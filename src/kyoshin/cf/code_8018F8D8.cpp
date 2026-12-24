@@ -536,8 +536,8 @@ int CfResBuffer::refreshUI(u16 a, u32 b, u32*, u32) {
         UIBattleMarkFlags82();
     }
     if (b != 0) {
-        CUICfManager_createQueuedMenus();
-        CUICfManager_prepareMenus();
+        CUICfManager::queueMiniMap();
+        CUICfManager::requestHudMenus();
     }
     return 0;
 }
@@ -714,14 +714,14 @@ int CfResBuffer::clear80000(u16, u32, u32*, u32) {
 
 int CfResBuffer::flushUI(u16, u32, u32*, u32) {
     UIBattleMarkFlags82();
-    CUICfManager_createQueuedMenus();
-    CUICfManager_prepareMenus();
+    CUICfManager::queueMiniMap();
+    CUICfManager::requestHudMenus();
     return 0;
 }
 
 int CfResBuffer::cond338C8(u16, u32, u32*, u32) {
     if (MiniMapHasGlobalData() == 0) {
-        CUICfManager_createQueuedMenus();
+        CUICfManager::queueMiniMap();
     }
     return 0;
 }

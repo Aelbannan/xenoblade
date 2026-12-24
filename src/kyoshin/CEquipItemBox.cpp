@@ -101,8 +101,8 @@ void CEquipItemGrid::rebuildEIBGridPage(u8 v, u8 b, u8 hi) {
                             s16 gemId = CItem_initItemImplInstances(equip)->getSlotGemId(equip, p);
                             if (gemId != -1 && gemId == cell->unk0) {
                                 cell->unk3 = 2;
-                                for (u8 q = 0; q < code80135FDC_getByte_64077(); q++) {
-                                    u8 pc = GetCollectedFlagByte(q);
+                                for (u8 q = 0; q < getPartyCount(); q++) {
+                                    u8 pc = getPartyPcId(q);
                                     cf::CtrlObjectParamEntry* chara = CtrlObjectParam_GetCharEntry(pc);
                                     s16 equipCheck = 0;
                                     switch (slotCat) {
@@ -174,8 +174,8 @@ void CEquipItemGrid::rebuildEIBGridPage(u8 v, u8 b, u8 hi) {
                     }
                 }
             }
-            for (u8 q = 0; q < code80135FDC_getByte_64077(); q++) {
-                u8 pc = GetCollectedFlagByte(q);
+            for (u8 q = 0; q < getPartyCount(); q++) {
+                u8 pc = getPartyPcId(q);
                 cf::CtrlObjectParamEntry* chara = CtrlObjectParam_GetCharEntry(pc);
                 s16 equipCheck = 0;
                 switch (v) {
@@ -1836,7 +1836,7 @@ void CEquipItemBox::handleEIBConfirm() {
     u8 owned = grid->getEIBByte3(idx);
     if (owned != 0 && mSysWin1.isOpened() == 0) {
         u8 member = (unk_1fc >> 8) & 0xff;
-        if (GetCollectedFlagByte(member) != grid->getEIBByte2(idx)) {
+        if (getPartyPcId(member) != grid->getEIBByte2(idx)) {
             // Held by another party member: ask before moving it.
             unk_41 = EIB_STATE_CONFIRM;
             u32 msg0 = 134;
@@ -1922,7 +1922,7 @@ void CEquipItemBox::handleEIBConfirm() {
         gemSlot = 0;
     }
     cf::CtrlObjectParamEntry* entry =
-        CtrlObjectParam_GetCharEntry(GetCollectedFlagByte(member));
+        CtrlObjectParam_GetCharEntry(getPartyPcId(member));
     if (member < 3) {
         u32 searchTypes[3] = {0x10, 0x100000, 0x200000};
         CfEnumListHolder holder;
@@ -1987,7 +1987,7 @@ void CEquipItemBox::handleEIBConfirm() {
                         CItem_initItemImplInstances(piece)->setSlotGemId(piece, gemSlot, itemId);
                     }
                     playUISound(20);
-                    incrementEventCounter(119);
+                    countPlayAward(119);
                 }
                 unk_1fe = 1;
             }
@@ -2048,7 +2048,7 @@ void CEquipItemBox::handleEIBConfirm() {
                 CItem_initItemImplInstances(piece)->setSlotGemId(piece, gemSlot, itemId);
             }
             playUISound(20);
-            incrementEventCounter(119);
+            countPlayAward(119);
         }
         unk_1fe = 1;
     }
@@ -2074,7 +2074,7 @@ void CEquipItemBox::handleEIBConfirm() {
             }
         }
         if (filled == 8) {
-            incrementEventCounter(120);
+            countPlayAward(120);
         }
     }
 }
@@ -2136,7 +2136,7 @@ void CEquipItemBox::setEIBBoxInfo(CItemBoxInfo* info) { mpItemBoxInfo = info; }
 // category and the kind to rebuildEIBGridPage and refresh the page list.
 void CEquipItemBox::eibApplySelect(u32 param, void* item) {
     u8 arg = (param >> 8) & 0xFF;
-    u8 b = (param != 0) ? GetCollectedFlagByte(arg) : 0;
+    u8 b = (param != 0) ? getPartyPcId(arg) : 0;
     CEquipItemGrid* grid = &mGrid;
     u8 lo = unk_1fc & 0xF;
     u8 hi = (unk_1fc >> 4) & 0xF;
@@ -2238,7 +2238,7 @@ int CEquipItemBox::isEIBSelectBlocked() {
         CEquipItemGrid* grid = &mGrid;
         if (grid->getEIBByte6(idx) == 0) return 0;
         if ((u16)grid->getEIBItemKind(idx) == 0) return 0;
-        u16 member = GetCollectedFlagByte((unk_1fc >> 8) & 0xff);
+        u16 member = getPartyPcId((unk_1fc >> 8) & 0xff);
         cf::CtrlObjectParamEntry* entry = CtrlObjectParam_GetCharEntry(member);
         if (member >= 9) return 0;
         if (unk_36c[unk_373] == 2 && member == grid->getEIBByte2(idx)) return 0;
@@ -2276,7 +2276,7 @@ int CEquipItemBox::eibRowMatches() {
     idx = (u8)(unk_1f4 + unk_1f5 * 5);
     if (grid->getEIBByte3(idx) == 0) return 0;
     u8 cat = (u8)((unk_1fc >> 8) & 0xff);
-    u8 b = GetCollectedFlagByte(cat);
+    u8 b = getPartyPcId(cat);
     u8 a = (u8)grid->getEIBByte2(idx);
     if (b != a) return 0;
     u16 kind = (u16)grid->getEIBItemKind(idx);
@@ -2297,7 +2297,7 @@ int CEquipItemBox::getEIBSelCat() {
 u32 CEquipItemBox::findEIBEquipSlot() {
     s16 target;  // declared before items so MWCC colors it r31 (retail order)
     cf::CtrlObjectParamEntry* items;
-    items = CtrlObjectParam_GetCharEntry(GetCollectedFlagByte((unk_1fc >> 8) & 0xFF));
+    items = CtrlObjectParam_GetCharEntry(getPartyPcId((unk_1fc >> 8) & 0xFF));
     u8 idx = (u8)((u8)unk_1f5 * 5 + unk_1f4);
     target = mGrid.getEIBItemId(idx);
     CEquipItemBoxSlotDef slots[6] = {
@@ -2349,7 +2349,7 @@ int CEquipItemBox::eibHudPrompt() {
     if (mSysWin1.isOpened() != 0) return 0;
     if (mSysWin2.isOpened() != 0) return 0;
     // MWCC lowers both flags via the subfic/srwi / bool-move idioms.
-    bool manyParty = code80135FDC_getByte_64077() > 1;
+    bool manyParty = getPartyCount() > 1;
     nw4r::lyt::Pane* pane =
         field_38->GetRootPane()->FindPaneByName("nul_inf", true);
     bool vis = pane->IsVisible();
@@ -2407,7 +2407,7 @@ int CEquipItemBox::eibHudPrompt() {
 }
 
 // Returns 1 when the lookup byte of the grid cell selected by (unk_1f5) equals
-// GetCollectedFlagByte's category byte; an unk_1f5 of -1 always returns 0.
+// getPartyPcId's category byte; an unk_1f5 of -1 always returns 0.
 int CEquipItemBox::isEIBCatMatch() {
     u32 a;
     u8 row = (u8)unk_1f5;
@@ -2416,7 +2416,7 @@ int CEquipItemBox::isEIBCatMatch() {
     u32 cat = (unk_1fc >> 8) & 0xff;
     CEquipItemGrid* grid = &mGrid;
     a = grid->getEIBByte2(row);
-    u32 b = GetCollectedFlagByte(cat);
+    u32 b = getPartyPcId(cat);
     return b == a;
 }
 
@@ -2456,7 +2456,7 @@ void CEquipItemBox::eibSysWin1Done() {
 // to the unmangled retail name.
 void CEquipItemBox::closeEIBSortMenu() {
     if (field_38 == 0 || field_34 == 0) return;
-    BuildSlotItemLists(0);
+    updatePartyList(0);
     unk_42 = 1;
 }
 
@@ -2677,7 +2677,7 @@ void CEquipItemBox::rebuildEIBPage(int a) {
     u8 page = unk_36c[unk_373];
     u8 b;
     u8 cat = (u8)((unk_1fc >> 8) & 0xFF);
-    if (unk_1fc != 0) b = (u8)GetCollectedFlagByte(cat);
+    if (unk_1fc != 0) b = (u8)getPartyPcId(cat);
     else b = 0;
     u8 lo = (u8)(unk_1fc & 0xF);
     u8 hi = (u8)((unk_1fc >> 4) & 0xF);
@@ -2742,7 +2742,7 @@ void CEquipItemBox::rebuildEIBPage(int a) {
 void CEquipItemBox::refreshEIBPageDisp() {
     char buf1[0x20];
     char buf2[0x20];
-    u8 b = GetCollectedFlagByte((unk_1fc >> 8) & 0xFF);
+    u8 b = getPartyPcId((unk_1fc >> 8) & 0xFF);
     CEquipItemGrid* grid = &mGrid;
     u8 pages = grid->countEIBPages();
     if (pages > 1) {
@@ -3200,11 +3200,11 @@ void CEquipItemBox::rebuildEIBEquipPage(int a, CItemData* b) {
     for (u8 i = 1; i <= 10; i++) {
         sprintf(nb, "equip_pc%d", i);
         if ((u8)BdatGetU8Direct(g, (const char*)nb, kind2)) {
-            f += GetFloatTableEntry(i);
+            f += getAttackInterval(i);
             break;
         }
     }
-    BlendFloatAvgScale(rateA, rateB, 0, f);
+    calcDamageRate(rateA, rateB, 0, f);
     char* str = BdatTouchStringCell("MNU_item", "name", 0xb);
     sprintf(buf, "%d%s%d", rateA, str, rateB);
     LayoutSetTextBoxText(field_38, "txt_value02", buf, 0);
@@ -3514,8 +3514,8 @@ int CEquipItemBox::useEIBSelectedItem() {
         }
         u8 member = 0;
         if (type != 3) {
-            for (u8 i = 0; i < code80135FDC_getByte_64077(); i++) {
-                u8 owner = GetCollectedFlagByte(i);
+            for (u8 i = 0; i < getPartyCount(); i++) {
+                u8 owner = getPartyPcId(i);
                 if (owner == grid->getEIBByte2(idx)) {
                     member = i + 1;
                     break;
@@ -3537,7 +3537,7 @@ int CEquipItemBox::useEIBSelectedItem() {
                     cf::CfObjectPc* pc =
                         getCfObjectPc(static_cast<cf::CfObjectMove*>(info->object));
                     if (type != 3) {
-                        cf::CtrlObjectParamEntry* owner = CtrlObjectParam_GetCharEntry(GetCollectedFlagByte(member));
+                        cf::CtrlObjectParamEntry* owner = CtrlObjectParam_GetCharEntry(getPartyPcId(member));
                         switch (type) {
                         case 2:
                             owner->setEquipSlot5(-1);
@@ -3587,7 +3587,7 @@ int CEquipItemBox::useEIBSelectedItem() {
                 }
             }
         } else if (type != 3) {
-            cf::CtrlObjectParamEntry* owner = CtrlObjectParam_GetCharEntry(GetCollectedFlagByte(member));
+            cf::CtrlObjectParamEntry* owner = CtrlObjectParam_GetCharEntry(getPartyPcId(member));
             switch (type) {
             case 2:
                 owner->setEquipSlot5(-1);
@@ -3679,10 +3679,10 @@ bool CEquipItemBox::OnFileEvent(CEventFile* ev) {
         buildLayout(&field_38, field_30, "mf02_eqbox.brlyt");
         bindLayoutAnimTransform(field_38, &field_3C, field_30, "mf02_eqbox_box_in.brlan");
         ApplyFontToTxtPanes(field_38->GetRootPane(), CDeviceFont::getFontInfo(1)->getFont());
-        nw4r::ut::PackedFont* font60 = getPackedFont();
+        nw4r::ut::PackedFont* font60 = getBattleFont01();
         setLayoutTextBoxFont(field_38, "txt_pg00", font60);
         setLayoutTextBoxFont(field_38, "txt_pg01", font60);
-        nw4r::ut::PackedFont* font9C = CUICfManager_getPackedFont9C();
+        nw4r::ut::PackedFont* font9C = getBattleFont02();
         for (u8 i = 1; i <= 0x1e; i++) {
             char buf2[0x20];
             sprintf(buf2, "txt_num%02d", i);
@@ -3728,7 +3728,7 @@ bool CEquipItemBox::OnFileEvent(CEventFile* ev) {
         mPageCur.initLayout();
         ccur18 = CCur18(CUICfManager_getArcResourceAccessor());
         ccur18.initLayout();
-        nw4r::ut::PackedFont* labelFont = CUICfManager_getPackedFont9C();
+        nw4r::ut::PackedFont* labelFont = getBattleFont02();
         setLayoutTextBoxFont(field_38, "txt_value02", labelFont);
         setLayoutTextBoxFont(field_38, "txt_value08", labelFont);
         setLayoutTextBoxFont(field_38, "txt_value09", labelFont);

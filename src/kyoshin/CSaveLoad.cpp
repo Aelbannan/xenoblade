@@ -1287,7 +1287,7 @@ void CSaveLoad::onFile(int, int, int completed, int msgKind) {
             gCSaveLoadInstance->mState = SAVE_LOAD_STATE_12;
             gCSaveLoadInstance->mData.bindSlots();
         }
-        code80135FDC_thunk_BFE8C(0x80);
+        stopSoundSlots(0x80);
     } else {
         gCSaveLoadInstance->mState = SAVE_LOAD_STATE_11;
         // Local pointer so MWCC reuses it for the mSub.mState/mSub.mIdle pair
@@ -1324,7 +1324,7 @@ bool CSaveLoad::OnFileEvent(CEventFile* pEventFile) {
                             CDeviceFont::getFontInfo(1))->getFont());
 
     // Japanese-only caption strings applied to fixed pane names
-    nw4r::ut::PackedFont* fontD8 = CUICfManager_getPackedFontD8();
+    nw4r::ut::PackedFont* fontD8 = getBattleFont03();
     if (fontD8 != nullptr) {
         setLayoutTextBoxFont(mLayout, "txt_lv01", fontD8);
         setLayoutTextBoxFont(mLayout, "txt_lvpara01", fontD8);
@@ -1335,7 +1335,7 @@ bool CSaveLoad::OnFileEvent(CEventFile* pEventFile) {
     }
 
     // Localized caption strings applied to fifteen fixed pane names
-    nw4r::ut::PackedFont* font9C = CUICfManager_getPackedFont9C();
+    nw4r::ut::PackedFont* font9C = getBattleFont02();
     if (font9C != nullptr) {
         setLayoutTextBoxFont(mLayout, "txt_tm01_00", font9C);
         setLayoutTextBoxFont(mLayout, "txt_tm01_01", font9C);

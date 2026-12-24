@@ -112,7 +112,7 @@ void CMenuCollepedia::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
         return;
-    if (IsMenuState621F0() == 0) return;
+    if (isMenuEnabled() == 0) return;
 
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
@@ -243,11 +243,11 @@ void CMenuCollepedia::Colle_HandleInput() {
 }
 
 // Same idle+advance check as Colle_OpenMenu, but marks the menu as closing
-// (mField54 = 1) instead of opening.
+// (mRemoveRequest = 1) instead of opening.
 void CMenuCollepedia::Colle_MarkClosing() {
     if (this->mTitleAHelp.func_801C4124() != 0) {
         if ((&this->mCollepedia)->getInputOk() != 0) {
-            this->mField54 = 1;
+            this->mRemoveRequest = 1;
         }
     }
 }
@@ -276,7 +276,7 @@ void CMenuCollepedia::Colle_CloseMenu() {
             playUISound(6);
         }
         this->mState = COLLEPEDIA_STATE_CLOSED;
-        this->mField54 = 1;
+        this->mRemoveRequest = 1;
     }
 }
 

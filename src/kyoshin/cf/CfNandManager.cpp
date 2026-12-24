@@ -451,7 +451,7 @@ int NandImageMake(void* buf, bool flag) {
     crc = OSCalcCRC16((const u8*)&image->names, sizeof(CfNandSaveNameTable));
     NandSetTag(&image->tboxTag, 'TBOX', 0x400, crc);
 
-    memcpy(image->optdBlob, Class_80296898::getInstance(), sizeof(image->optdBlob));
+    memcpy(image->optdBlob, CGameOption::getInstance(), sizeof(image->optdBlob));
     NandSetTag(&image->optdTag, 'OPTD', 0x40, OSCalcCRC16(image->optdBlob, sizeof(image->optdBlob)));
     return 1;
 }

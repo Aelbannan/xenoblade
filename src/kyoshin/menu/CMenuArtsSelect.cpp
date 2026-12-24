@@ -103,6 +103,7 @@ static const s16 sModeTextIds[5] = {1, 2, 3, 4, 1};
 #include "kyoshin/menu/CMenuPTGauge.hpp"
 #include "kyoshin/menu/CMenuTutorial.hpp"
 #include "kyoshin/menu/CMenuSelectShop.hpp"
+#include "kyoshin/CUICfManager.hpp"
 
 // Plain member-init ctor: IUIBattle/CTTask base init, interface vptrs, then
 // the per-slot pointer clears.
@@ -339,8 +340,8 @@ void CMenuArtsSelect::Init() {
     unk308 = 4;
 
     bindEntryPanes();
-    BuildSlotItemLists(0);
-    unk31C = code80135FDC_getByte_64077();
+    updatePartyList(0);
+    unk31C = getPartyCount();
 
     mScn->addRenderCB(this, 0xa, 0);
 
@@ -410,7 +411,7 @@ void CMenuArtsSelect::Term() {
         BpsStateSingletonToInt()->mCursor.reset();
     }
     if (unk334 != 0) {
-        CUICfManager_queueMoveBaseMenu();
+        CUICfManager::queueMainMenu();
     }
 }
 
@@ -469,7 +470,7 @@ void CMenuArtsSelect::Move() {
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & (1u << 21)) != 0) {
         return;
     }
-    if (!IsMenuState621F0()) {
+    if (!isMenuEnabled()) {
         return;
     }
 
@@ -484,7 +485,7 @@ void CMenuArtsSelect::Move() {
     updateSlotStates();
 
     {
-        bool visible = GetSysStateFlag21();
+        bool visible = isArtsHelpShown();
         unk26C[0]->SetVisible(visible);
         unk26C[1]->SetVisible(visible);
         unk26C[2]->SetVisible(visible);
@@ -749,7 +750,7 @@ void CMenuArtsSelect::cbRenderBefore(CScn*) {
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & (1u << 21)) != 0) {
         return;
     }
-    if (!IsMenuState621F0()) {
+    if (!isMenuEnabled()) {
         return;
     }
     if (gmGameFlags & 0xAFA40000u) {

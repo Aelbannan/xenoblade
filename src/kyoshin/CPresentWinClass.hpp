@@ -1,13 +1,21 @@
 #pragma once
 
-// CPresentWin class definition only, so owners that embed a CPresentWin by
-// value (CItemBoxGrid) can include it without CPresentWin.hpp's helpers.
 #include <types.h>
 #include <nw4r/lyt.h>
 #include "monolib/work/IWorkEvent.hpp"
 
+// The gift window of the item menu: pick the party member who gives the item, then the one who
+// gets it, and the affinity of the two changes.
 class CPresentWin : public IWorkEvent {
 public:
+    enum State {
+        STATE_CLOSED = 0,
+        STATE_OPENING = 1,
+        STATE_OPEN = 2,
+        STATE_CLOSING = 3,
+        STATE_RESULT = 4
+    };
+
     CPresentWin();
     virtual ~CPresentWin();
 
@@ -18,44 +26,45 @@ public:
     u32 isActive();
     u32 isSettled();
     void open();
-    void advanceState();
-    void showRank();
-    void setAnimText(u16 idx);
-    void stepCounterBack();
-    void stepCounter();
-    void dispatchCounterStepBack();
-    void togglePath();
-    u32 getPath();
-    u32 isBusy();
-    u8 getRankA();
-    u8 getRankB();
+    void close();
+    void give();
+    void setItem(u16 itemNo);
+    void prevPc();
+    void nextPc();
+    void movePrevPc();
+    void toggleReceiver();
+    u32 isPickingReceiver();
+    u32 isGiven();
+    nw4r::math::VEC3 getFacePos();
+    u8 getGiver();
+    u8 getReceiver();
     void stepOpenAnim();
     void stepCloseAnim();
     void stepResultAnim();
-    void repaintItemA();
-    void repaintItemB();
-    void collectData();
-    u8 lookupRank(u32 index);
+    void showGiver();
+    void showReceiver();
+    void collectParty();
+    u8 getPcId(u32 index);
 
     nw4r::lyt::ArcResourceAccessor* mAccessor; // 0x04
-    nw4r::lyt::Layout* mpLayout;              // 0x08
-    nw4r::lyt::AnimTransform* mpAnimTrans0;    // 0x0C
-    nw4r::lyt::AnimTransform* mpAnimTrans1;    // 0x10
-    nw4r::lyt::Pane* mPane14;                  // 0x14
-    nw4r::lyt::Pane* mPane18;                  // 0x18
-    nw4r::lyt::Pane* mPane1C;                  // 0x1C
-    nw4r::lyt::Pane* mPane20;                  // 0x20
-    nw4r::lyt::Pane* mPane24;                  // 0x24
-    nw4r::lyt::Pane* mPane28;                  // 0x28
-    nw4r::lyt::Pane* mPane2C;                  // 0x2C
-    u8 mField30;                               // 0x30
-    u8 mField31;                               // 0x31
-    u8 mField32;                               // 0x32
-    u8 mField33;                               // 0x33
-    u16 mField34;                              // 0x34-0x35 (item id read by showPresentRank)
-    u8 mField36;                               // 0x36
-    u8 mField37;                               // 0x37
-    u8 mField38;                               // 0x38
-    u8 mDataArray[8];                          // 0x39-0x40 (indexed by lookupPresentRank)
-    u8 mDataCount;                             // 0x41
+    nw4r::lyt::Layout* mpLayout;               // 0x08
+    nw4r::lyt::AnimTransform* mAnimIn;         // 0x0C
+    nw4r::lyt::AnimTransform* mAnimResult;     // 0x10
+    nw4r::lyt::Pane* mPropPane;                // 0x14 "nul_proportion", scaled on a wide screen
+    nw4r::lyt::Pane* mGiverFace;               // 0x18
+    nw4r::lyt::Pane* mReceiverFace;            // 0x1C
+    nw4r::lyt::Pane* mGiverName;               // 0x20
+    nw4r::lyt::Pane* mReceiverName;            // 0x24
+    nw4r::lyt::Pane* mGiverPic;                // 0x28
+    nw4r::lyt::Pane* mReceiverPic;             // 0x2C
+    u8 mIsActive;                              // 0x30
+    u8 mPickReceiver;                          // 0x31 0 while the giver is picked
+    u8 mGiver;                                 // 0x32 index into mParty
+    u8 mReceiver;                              // 0x33 index into mParty
+    u16 mItemNo;                               // 0x34 row of the item list
+    u8 mIsGiven;                               // 0x36 the result was shown, only closing is left
+    u8 mState;                                 // 0x37
+    u8 mIsSettled;                             // 0x38 no animation is running
+    u8 mParty[8];                              // 0x39 character ids
+    u8 mPartyCount;                            // 0x41
 };

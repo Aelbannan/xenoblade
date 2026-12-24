@@ -174,7 +174,7 @@ void CIBLTab::buildTabEntries(u8 kind, u16 row, u8 pc) {
         u8 map = (u8)gCurFldMapRow;
         Bdat_GetTable_AA34();
         BdatHeader* fp = getFP(lists[map - 1]);
-        u16 affinity = CtrlRemote_TouchBitByArg((u8)MapValueToRank6(map) + 0x21);
+        u16 affinity = CtrlRemote_TouchBitByArg((u8)getMapTown(map) + 0x21);
         u16 listRow;
         if (affinity >= 8000) {
             listRow = BdatGetU8Direct(::cf::CfBdat::getFldNpcList(), "exc_id5", row);
@@ -1207,7 +1207,7 @@ void CItemBoxLine::ResolveEntry() {
             if (field50 != 7) return;
             CIBLTab* tabs = &unk3A4;
             tabs->allocEntryStock((u8)(unk38C + unk38E), (u8)field392);
-            u8 v = GetCollectedFlagByte(field39F);
+            u8 v = getPartyPcId(field39F);
             tabs->buildTabEntries(tabEntries[field6D], field394, v);
             RefreshLineState();
             RebuildTabList();
@@ -1331,7 +1331,7 @@ void CItemBoxLine::ResetCursorB8(bool show) { mCurB8.ShowTwoSubPanes(show); }
 // underflows), re-format the tab name overlay, then refresh the whole line.
 // ============================================================================
 void CItemBoxLine::Info2SelectPrev() {
-    u8 b = code80135FDC_getByte_64077();
+    u8 b = getPartyCount();
     field39F--;
     if (field39F < 0) {
         field39F = b - 1;
@@ -1348,7 +1348,7 @@ void CItemBoxLine::Info2SelectPrev() {
 // refresh the whole line and beep.
 // ============================================================================
 void CItemBoxLine::Info2SelectNext() {
-    u8 maxPos = code80135FDC_getByte_64077();
+    u8 maxPos = getPartyCount();
     field39F++;
     if (field39F >= maxPos) {
         field39F = 0;
@@ -1442,7 +1442,7 @@ u8 CItemBoxLine::ResolveFocusId() {
     if (mNumSel.IsOpen()) return 0;
     if (mSysWin.isOpened()) return 0;
     if (mCurB8.BothSubPanesOn()) return 0xa;
-    bool flag = code80135FDC_getByte_64077() > 1;
+    bool flag = getPartyCount() > 1;
     if (field3A0 != 0) return 0xb;
     if (unk38C == -1) {
         if (tabCount > 1) {
@@ -1566,7 +1566,7 @@ void CItemBoxLine::CompactTabList() {
         || gItemBoxLineMnuItemMesBTable == 0 || gItemBoxLineMnuSkillTable == 0) {
         return;
     }
-    BuildSlotItemLists(0);
+    updatePartyList(0);
     if (field390 == 2) unk3A4.field93 = 1;
     CIBLTab* tabs = &unk3A4;
     for (u8 i = 0; i < tabCount; i++) {
@@ -1793,7 +1793,7 @@ void CItemBoxLine::RebuildTabList() {
 // declarations to keep the relocs external.
 // ============================================================================
 void CItemBoxLine::RefreshLineState() {
-    u8 sel = GetCollectedFlagByte(field39F);
+    u8 sel = getPartyPcId(field39F);
     unk3A4.buildTabEntries(tabEntries[field6D],
                   field394, (u8)sel);
     RefreshTabPanes();
@@ -2094,11 +2094,11 @@ void CItemBoxLine::ShowSlotCounts(u32 itemData) {
     for (u8 i = 1; i <= 10; i++) {
         sprintf(buf, "equip_pc%d", i);
         if (BdatGetU8Direct((const void*)table, (const char*)buf, kind) != 0) {
-            speed += GetFloatTableEntry(i);
+            speed += getAttackInterval(i);
             break;
         }
     }
-    BlendFloatAvgScale(dmgLow, dmgHi, 0, speed);
+    calcDamageRate(dmgLow, dmgHi, 0, speed);
 
     // Format the damage range, armor values and attack/guard rates.
     ml::FixStr<32> str;
@@ -2495,7 +2495,7 @@ bool CItemBoxLine::OnFileEvent(CEventFile* evt) {
         ApplyFontToTxtPanes(root, (const nw4r::ut::Font*)(fontObj->getFont()));
 
         // Seed the seven slot-name textboxes with the line text.
-        nw4r::ut::PackedFont* font9C = CUICfManager_getPackedFont9C();
+        nw4r::ut::PackedFont* font9C = getBattleFont02();
         for (u8 i = 1; i <= 7; i++) {
             char buf[0x20];
             sprintf(buf, "txt_buyvalue%02d", i);
@@ -2523,7 +2523,7 @@ bool CItemBoxLine::OnFileEvent(CEventFile* evt) {
         }
 
         // Bind the line text into the sixteen label panes.
-        nw4r::ut::PackedFont* labelFont = CUICfManager_getPackedFont9C();
+        nw4r::ut::PackedFont* labelFont = getBattleFont02();
         setLayoutTextBoxFont(this->field40, "txt_value02", labelFont);
         setLayoutTextBoxFont(this->field40, "txt_value08", labelFont);
         setLayoutTextBoxFont(this->field40, "txt_value09", labelFont);

@@ -13,11 +13,11 @@ namespace cf {
 // FlagEvent1 entry) and the two @12@ adjustor thunks of the IFlagEvent table.
 class CHelp_LandMark : public CHelp, IFlagEvent {
 public:
-    CHelp_LandMark(u32 owner, u32 param, s32 landmarkId);
+    CHelp_LandMark(u32 seenFlag, u32 tutorialId, s32 landmarkId);
     virtual ~CHelp_LandMark();
 
     virtual void reset();
-    virtual UNKWORD isTriggered();
+    virtual int isTriggered();
     virtual void FlagEvent1(int eventId, int arg2, int arg3);
 
     s32 mLandmarkId; // +0x10 name-guess: offset of the landmark flag event id from 0x20C8

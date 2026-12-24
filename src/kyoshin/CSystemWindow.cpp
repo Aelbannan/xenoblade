@@ -77,7 +77,7 @@ void CSystemWindow::Move() {
     //  B -> beq continue / b exit)
     if (CTaskGame::getInstance()->isFlag01Set() || (gmPauseFlags & 0x200000))
         return;
-    if (IsMenuState621F0() == 0) return;
+    if (isMenuEnabled() == 0) return;
 
     switch (mState) {
     case SYS_WIN_STATE_WAIT_READY: {
@@ -114,8 +114,8 @@ void CSystemWindow::Move() {
     case SYS_WIN_STATE_CLOSING:
         // Closing transition finished - hand control back to the UI.
         if (mSysWin.isActive()) {
-            mField67 = 0;
-            mField64 = 1;
+            mIsBlocking = 0;
+            mRemoveRequest = 1;
         }
         break;
     }
@@ -128,7 +128,7 @@ void CSystemWindow::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
         return;
-    if (IsMenuState621F0() == 0)
+    if (isMenuEnabled() == 0)
         return;
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
@@ -214,7 +214,7 @@ void CSysWinSelect::Move() {
     // Bail out if the task is busy or the global render flag is set.
     if (CTaskGame::getInstance()->isFlag01Set() || (gmPauseFlags & 0x200000))
         return;
-    if (IsMenuState621F0() == 0) return;
+    if (isMenuEnabled() == 0) return;
 
     switch (mState) {
     case SYS_WIN_SELECT_STATE_WAIT_READY:
@@ -244,8 +244,8 @@ void CSysWinSelect::Move() {
     case SYS_WIN_SELECT_STATE_CLOSING:
         // Closing transition finished - hand control back to the UI.
         if (mSysWin.isActive()) {
-            mField67 = 0;
-            mField64 = 1;
+            mIsBlocking = 0;
+            mRemoveRequest = 1;
         }
         break;
     }
@@ -258,7 +258,7 @@ void CSysWinSelect::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
         return;
-    if (IsMenuState621F0() == 0)
+    if (isMenuEnabled() == 0)
         return;
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
@@ -309,7 +309,7 @@ void CSysWinSelect::handleInput() {
         // Confirm: close the window and record the chosen row index.
         mState = CSysWinSelect::SYS_WIN_SELECT_STATE_CLOSING;
         mSysWin.advancePhase3();
-        mField60 = (s8)mCursorSel + 1;
+        mSelectNum = (s8)mCursorSel + 1;
         mCur18.SetVisible(0);
         playUISound(3);
     } else if (up != 0) {

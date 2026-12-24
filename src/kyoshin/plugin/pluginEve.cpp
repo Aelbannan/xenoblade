@@ -2,7 +2,7 @@
 // Replace stubs with high-level C/C++ during decomp.
 
 #include "kyoshin/harness_catalog.hpp"
-#include "kyoshin/CUIWindowManagerApi.hpp"
+#include "kyoshin/CUIWindowManager.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "monolib/math/CCol4.hpp"
@@ -13,6 +13,7 @@
 
 #include "kyoshin/cf/CtrlRemoteApi.hpp" // global data/flag memory reader
 #include "kyoshin/cf/CfAward.hpp"
+#include "kyoshin/CFlagBuffer.hpp"
 
 
 

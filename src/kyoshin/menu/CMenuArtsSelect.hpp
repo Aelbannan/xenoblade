@@ -127,5 +127,4 @@ public:
 // ---------------------------------------------------------------------------
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 // ---------------------------------------------------------------------------
-extern "C" void CUICfManager_queueMoveBaseMenu();
 

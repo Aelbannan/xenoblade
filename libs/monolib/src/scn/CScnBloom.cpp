@@ -53,9 +53,9 @@ void CScnBloom::drawFilter(CScn* scene) {
             setupLightTevAlpha(GX_TEVSTAGE0, 0, GX_TEVPREV);
             tex->blitViewRect(0, 1);
 
-            // Tile sizes: viewport divided by mUnk44, rounded up to an even
+            // Tile sizes: the view divided by mTileDivisor, rounded up to an even
             // count (odd quotient gets incremented).
-            s32 div = mUnk44;
+            s32 div = mTileDivisor;
             u16 tileW = rect.mSize.x / div;
             u16 tileH = rect.mSize.y / div;
             if (tileW & 1)
@@ -63,7 +63,7 @@ void CScnBloom::drawFilter(CScn* scene) {
             if (tileH & 1)
                 tileH += 1;
 
-            GXInitTexObjFilter(&tex->mTexObj, (GXTexFilter)mUnk18, (GXTexFilter)mUnk1C);
+            GXInitTexObjFilter(&tex->mTexObj, (GXTexFilter)mMinFilter, (GXTexFilter)mMagFilter);
             GXLoadTexObj(&tex->mTexObj, GX_TEXMAP0);
 
             ml::CRect16 rect2;
@@ -79,8 +79,8 @@ void CScnBloom::drawFilter(CScn* scene) {
             CDeviceGX::getCacheInstance()->updateCmd1Words(0, 4, 5, 0, 0);
             GXLoadTexObj(&tex->mTexObj, GX_TEXMAP0);
             drawTexturedQuad(&rect, &col2, &col3);
-            CDeviceGX::getCacheInstance()->updateCmd1Words(mUnk34, mUnk38,
-                                       mUnk3C, mUnk40, 0);
+            CDeviceGX::getCacheInstance()->updateCmd1Words(mBlendType, mBlendSrc,
+                                       mBlendDst, mBlendOp, 0);
 
             // Blur step size: color alpha divided by the extracted-texture
             // count.
@@ -102,8 +102,8 @@ void CScnBloom::drawFilter(CScn* scene) {
                 GXLoadTexObj(&mTexObj, GX_TEXMAP1);
             }
             for (int i = 0; i < count; i++) {
-                GXInitTexObjFilter(&bufs[i]->mTexObj, (GXTexFilter)mUnk2C,
-                                   (GXTexFilter)mUnk30);
+                GXInitTexObjFilter(&bufs[i]->mTexObj, (GXTexFilter)mBlurMinFilter,
+                                   (GXTexFilter)mBlurMagFilter);
                 GXLoadTexObj(&bufs[i]->mTexObj, GX_TEXMAP0);
                 drawTexturedQuad(&rect, &col, &col3);
             }

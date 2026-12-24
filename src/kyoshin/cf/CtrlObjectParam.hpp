@@ -97,7 +97,7 @@ namespace cf {
     // -- Party slot block (work+0x1F98, CtrlObjectParam_GetSlotTableBase) ----------------
     // Character row ids, in three groups that retail also walks as one run of twelve
     // (validate, NandSaveBuild). The groups are arrays of their own: retail tests
-    // `i < 3` before loading the same address from either one (BuildSlotItemLists),
+    // `i < 3` before loading the same address from either one (updatePartyList),
     // which a single array would fold. Menus copy the whole 0x30 block by value.
     union CtrlObjectParamPartyIds {
         // Row id `index`, counted through the groups. The index is unsigned: retail loops
@@ -107,7 +107,7 @@ namespace cf {
         struct {
             int arr1[3];  // +0x00..0x0B: the battle members (slot type 1)
             int arr2[6];  // +0x0C..0x23: the reserve members (slot type 2)
-            int arr3[3];  // +0x24..0x2F: trailing ids (BuildSlotItemLists listC)
+            int arr3[3];  // +0x24..0x2F: trailing ids (updatePartyList listC)
         };
         int all[12];
     };  // 0x30

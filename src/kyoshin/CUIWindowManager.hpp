@@ -1,44 +1,16 @@
 #pragma once
-#include "kyoshin/cf/CtrlRemoteApi.hpp"
-#include "kyoshin/code_800B06A4Api.hpp"
-#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
+
+#include <types.h>
 #include "kyoshin/cf/IFlagEvent.hpp"
+#include "monolib/util/MemManager.hpp"
 #include "monolib/util/reslist.hpp"
 #include "monolib/work/CTTask.hpp"
-#include "monolib/util/MemManager.hpp"
-#include "monolib/work/CWorkThreadSystem.hpp"
-#include "kyoshin/plugin/ocBdat.hpp"
-#include "kyoshin/cf/CfBdat.hpp"  // gQuestBdatTables
-#include <new>
-#include <string.h>
-#include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
-#include "kyoshin/code_80135FDC_Bdat.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
-#include "kyoshin/CUICfManager_Res.hpp"
-#include "kyoshin/CUICfManager.hpp"
-#include "kyoshin/CUIWindowManagerApi.hpp"
-#include "kyoshin/cf/CItemBlockApi.hpp"
 
-class IUIWindow;
-class IUIWindowSubView; // timer view behind IUIWindow::unk5C (defined in CUIWindowManager.cpp)
-class CTalkWindow;
-class CCol6Invite;
 class CProcess;
 class CScn;
-class CSimpleEveTalkWin;
-class CMenuKizunaTalk;
-class CSysWinScenarioLog;
-class CSysWinSave;
-
-
-// C-ABI factory/guard imports used by the remaining window creators in this
-// TU (retail unmangled symbols; owning TUs: CQuestWindow / CSystemWindow /
-// CSimpleEveTalkWin / code_80135FDC). C linkage so call relocs bind to the
-// literal retail names.
-// Quest-menu open guard (owner: CMenuQstCnt.hpp): nonzero blocks creation.
-class CMenuQstCnt;
-void GetItemMulti_ClearDoneLatch();
-void TalkWin_ClearFlag_BDD0();
+class CScnNw4r;
+class IUIWindow;
+struct CItemFour;
 
 class CUIWindowManager : public CTTask<CUIWindowManager>, public cf::IFlagEvent{
 public:
@@ -62,36 +34,60 @@ public:
     // cf::IFlagEvent: window-open dispatch keyed on the flag-event id.
     virtual void FlagEvent1(int id, int arg2, int arg3);
 
-public:
+    // Each returns the new window, or null when there is no manager or the
+    // window cannot open. Those with force put a request in the list of the
+    // CUICfManager instead of opening over another window, unless force is set.
+    static CUIWindowManager* getInstance();
+    static IUIWindow* createTalk(u32 objectId, const char* text, u32 voice);
+    // The talk window closes itself after its last page.
+    static void closeTalkWhenDone(u32 objectId);
+    // With ask the windows close with their animation, otherwise they go at once.
+    static void closeTalks(int ask);
+    static IUIWindow* createEveTalk(u32 objectId, const char* text);
+    static IUIWindow* createSystemWindow(const char* str, CScn* scene, u32 force);
+    static IUIWindow* createSystemWindow(const char* str1, const char* str2, CScn* scene, u32 force);
+    static IUIWindow* createSysWinBuff(u32 id);
+    static IUIWindow* createSysWinScenarioLog();
+    static IUIWindow* createSysWinSelect(const char* str1, const char* str2, const char* str3);
+    static IUIWindow* createQuestWin(u32 questId, u32 state, u32 force);
+    static IUIWindow* createMenuUpdate(int mode, u32 id, s32 arg2, s32 arg3);
+    static IUIWindow* createLandTelop(u32 landmark, u32 arg);
+    static IUIWindow* createCol6System();
+    static IUIWindow* createCol6Hint();
+    static IUIWindow* createCol6Invite(u32 mode, u32 arg1, u32 arg2);
+    static IUIWindow* createCol6CheckBat();
+    static IUIWindow* createSelectShop(u32 shopId);
+    static IUIWindow* createItemExchange(u32 id);
+    static IUIWindow* createGetItemMulti(u32 itemId1, u32 itemId2, u32 itemId3, u32 itemId4, u32 itemId5,
+                                         bool a6, bool force, bool a8, bool a9);
+    static IUIWindow* createGetItemMulti(CItemFour* box, u32 force);
+    static IUIWindow* createKizunaTalk(u32 charId);
+    // The two differ in the kind of the target.
+    static IUIWindow* createQstCnt0(u32 questId, u32 targetId, u32 count, u32 goal);
+    static IUIWindow* createQstCnt1(u32 questId, u32 targetId, u32 count, u32 goal);
+    static IUIWindow* createBattleEnd(u32 id);
+    static IUIWindow* createPTChangeNotice(u32 force);
+    static IUIWindow* createSysWinSave();
+    static IUIWindow* createBattleChain(u32 id);
+    // A window is open that scripts and talks wait for.
+    static int isBlocking(int);
+    // Answer of the last selection, counted from 1; 0 while there is none.
+    static u32 getSelectNum();
+    static void clearSelectNum();
+    static void closeAll(bool ask, bool force);
+
     //0x00-0x54 CTTask
     //0x54-0x58 cf::IFlagEvent
-    CScn* mScene; //0x58 - scene stored from pScene and passed to the window factories
-    reslist<IUIWindow*> mWindowList1; //0x5C - primary window queue
-    reslist<IUIWindow*> mWindowList2; //0x7C - secondary window queue
-    CProcess* mChildCTestProcess; //0x9C - child CTest process flagged for removal on Term
-    bool mRequestRemoveAllWindows; //0xA0 - request: remove flagged/all windows in both queues
-    bool mForceUpdateMarkRequest; //0xA1 - request: force update-mark on all windows in both queues
-    char unkA2[0xA4 - 0xA2]; //0xA2
+    CScn* mScene;                        //0x58
+    reslist<IUIWindow*> mWindowList;     //0x5C
+    reslist<IUIWindow*> mTalkWindowList; //0x7C
+    CProcess* mWindowParent;             //0x9C - parent task of the windows
+    bool mRemoveAll;                     //0xA0 - remove every window
+    bool mCloseAll;                      //0xA1 - ask every window to close
 
-    // The retail window creators UIWin_Create5DCD0Win / UIWin_CreateSaveWin / UIWin_CreateBEDE0Win
-    // / UIWin_CreateKizunaTalk / UIWin_CreateSysWinBuff are free functions (unmangled retail
-    // symbols) that push newly created windows onto mWindowList1, so the data
-    // members above are public for them. The singleton ctor/dtor stay private.
-
-public:
     static CUIWindowManager* spInstance;
 
 private:
     virtual ~CUIWindowManager();
     void Init();
-
 }; //size = 0xA4
-
-class CTTask_CUIWindowManager {
-public:
-    virtual ~CTTask_CUIWindowManager();
-
-    // TODO: add fields
-};
-
-

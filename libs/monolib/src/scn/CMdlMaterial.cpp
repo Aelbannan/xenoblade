@@ -93,13 +93,13 @@ void CMdlMaterial::setupFromModel(CScnItemModelNw4r* arg) {
 
         // Four ambient channels per material; post-increment writes the next
         // slot index before the call (matches the retail store ordering).
-        chan.GXGetChanAmbColor((GXChannelID)0,
+        chan.GXGetChanAmbColor(GX_COLOR0,
                                &buffer[field_0x0C++]);
-        chan.GXGetChanAmbColor((GXChannelID)2,
+        chan.GXGetChanAmbColor(GX_ALPHA0,
                                &buffer[field_0x0C++]);
-        chan.GXGetChanAmbColor((GXChannelID)1,
+        chan.GXGetChanAmbColor(GX_COLOR1,
                                &buffer[field_0x0C++]);
-        chan.GXGetChanAmbColor((GXChannelID)3,
+        chan.GXGetChanAmbColor(GX_ALPHA1,
                                &buffer[field_0x0C++]);
 
         // Scan the material's user-data block for an item matching the target
@@ -211,10 +211,10 @@ int CMdlMaterial::applyAmbientAll(const f32* rgb) {
                                                   mat.GetID());
         nw4r::g3d::ResMatChan chan = access.GetResMatChan(false);
 
-        chan.GXSetChanAmbColor((GXChannelID)0, color);
-        chan.GXSetChanAmbColor((GXChannelID)2, color);
-        chan.GXSetChanAmbColor((GXChannelID)1, color);
-        chan.GXSetChanAmbColor((GXChannelID)3, color);
+        chan.GXSetChanAmbColor(GX_COLOR0, color);
+        chan.GXSetChanAmbColor(GX_ALPHA0, color);
+        chan.GXSetChanAmbColor(GX_COLOR1, color);
+        chan.GXSetChanAmbColor(GX_ALPHA1, color);
     }
 
     return true;
@@ -247,10 +247,10 @@ int CMdlMaterial::applyAmbientByLight(const f32* rgb, s32 lightSet) {
                                                   mat.GetID());
         nw4r::g3d::ResMatChan chan = access.GetResMatChan(false);
 
-        chan.GXSetChanAmbColor((GXChannelID)0, color);
-        chan.GXSetChanAmbColor((GXChannelID)2, color);
-        chan.GXSetChanAmbColor((GXChannelID)1, color);
-        chan.GXSetChanAmbColor((GXChannelID)3, color);
+        chan.GXSetChanAmbColor(GX_COLOR0, color);
+        chan.GXSetChanAmbColor(GX_ALPHA0, color);
+        chan.GXSetChanAmbColor(GX_COLOR1, color);
+        chan.GXSetChanAmbColor(GX_ALPHA1, color);
 
         applied = true;
     }
@@ -275,10 +275,10 @@ int CMdlMaterial::applyAmbientArray() {
                                                   mat.GetID());
         nw4r::g3d::ResMatChan chan = access.GetResMatChan(false);
 
-        chan.GXSetChanAmbColor((GXChannelID)0, buffer[colorIdx++]);
-        chan.GXSetChanAmbColor((GXChannelID)2, buffer[colorIdx++]);
-        chan.GXSetChanAmbColor((GXChannelID)1, buffer[colorIdx++]);
-        chan.GXSetChanAmbColor((GXChannelID)3, buffer[colorIdx++]);
+        chan.GXSetChanAmbColor(GX_COLOR0, buffer[colorIdx++]);
+        chan.GXSetChanAmbColor(GX_ALPHA0, buffer[colorIdx++]);
+        chan.GXSetChanAmbColor(GX_COLOR1, buffer[colorIdx++]);
+        chan.GXSetChanAmbColor(GX_ALPHA1, buffer[colorIdx++]);
     }
 
     return true;

@@ -76,7 +76,7 @@
 #include "kyoshin/CMainMenu.hpp"
 #include "kyoshin/menu/CMenuPause.hpp"
 #include "kyoshin/CSysWinBuff.hpp"
-#include "kyoshin/CUIWindowManagerApi.hpp"
+#include "kyoshin/CUIWindowManager.hpp"
 #include "kyoshin/code_8028130C.hpp"
 #include "kyoshin/cf/CtrlPc.hpp"
 #include "kyoshin/CUIBattleManager.hpp"
@@ -346,7 +346,6 @@ struct UnkDestructible {
 #include "kyoshin/cf/CItem.hpp"
 
 
-extern "C" void CUICfManager_setFlagState(int value);
 
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 
@@ -381,6 +380,7 @@ cf::CfObject* gmSpawnMask8000();
 #include "kyoshin/menu/CMenuBattlePlayerState.hpp"
 #include "kyoshin/menu/CMenuItemExchange.hpp"
 #include "kyoshin/menu/CMenuMapSelectSC.hpp"
+#include "kyoshin/CFlagBuffer.hpp"
 
 
 namespace cf { class CfObjectPc; }
@@ -873,10 +873,10 @@ void cf::CfGameManager::func_8007CBEC() {
     if ((pad->mPressedButtonFlags & 0x200) == 0) {
         return;
     }
-    if (code80135FDC_getByte_64059() != 0) {
+    if (isKizunaTalk() != 0) {
         return;
     }
-    CUICfManager_queuePauseMenu();
+    CUICfManager::queuePauseMenu();
     gmBaseTimeScale = 30.0f;
 }
 
@@ -1255,7 +1255,7 @@ void cf::CfGameManager::func_8007D84C() {
     CfSoundMan_ClearFxEffect(0, 0);
     CfSoundMan_ClearFxEffect(1, 0);
     UIBattleRemoveAll(0);
-    CUICfManager_setFlagState(0);
+    CUICfManager::closeAll(0);
     if (gEventSequenceFlags.test(0x40)) {
         gEventSequenceFlags.reset(0x40);
     }
@@ -1523,7 +1523,7 @@ bool cf::CfGameManager::isManagerInitialized() {
 void cf::CfGameManager::teardownGameManager() {
     gmPauseFlags |= 0x200000;
     UIBattleRemoveAll(0);
-    CUICfManager_setFlagState(0);
+    CUICfManager::closeAll(0);
     CCharVoiceMan_DestroySingleton();
     cf::CBattleManager::getBattleStateB();
     destroyHelpManager();
@@ -2855,7 +2855,7 @@ void cf::CfGameManager::addTableValueWithClamp(s32 first, s32 second, s32 increm
     value += increment;
     cf::CfGameManager::clampValueToRange(0, &value, 5000);
     CtrlRemote_SetSharedBit(index + 0x28, value);
-    UIWin_CreateMenuUpdate(5, 0, index, increment);
+    CUIWindowManager::createMenuUpdate(5, 0, index, increment);
 }
 
 
@@ -3376,12 +3376,12 @@ void cf::CfGameManager::queueSceneEventA(u32 first, u32 second, const ml::CVec3*
 }
 
 void cf::CfGameManager::queueSceneEventB(u32 first, u32 second, const ml::CVec3* pos, const char* name, float value) {
-    CUICfManager_setFlagState(0);
+    CUICfManager::closeAll(0);
     cf::CfGameManager::func_800838F4(1, first, second, pos, name, value);
 }
 
 void cf::CfGameManager::queueSceneEventC(u32 first, u32 second, const ml::CVec3* pos, const char* name, u32 fifth, u32 sixth, u32 seventh, u32 eighth, float value) {
-    CUICfManager_setFlagState(0);
+    CUICfManager::closeAll(0);
     cf::CfGameManager::getInstance();
     gmFlagPairs48[1] = seventh;
     gmFlagPairs48[0] = fifth;
@@ -3501,7 +3501,7 @@ void cf::CfGameManager::warpToLandmark(u16 landmarkId, u32 restart) {
 
     if (restart) {
         resetGameFlags(0);
-        cf::CHelpManager::sInstance->mField17 = 1;
+        cf::CHelpManager::sInstance->mAfterGameOver = 1;
         SysWinLog_CheckOpenGate();
     } else {
         u32 warps = cf::CfGameManager::getEventValue40(0x69) + 1;
@@ -3750,7 +3750,7 @@ void cf::CfGameManager::resetBattlePresentation() {
         memset(&battle->unk94, 0, 0x100);
         battle->setPartyMaskFlag(2, 0);
     }
-    MenuStateInitFlags();
+    initMenuState();
     manager->func_8007D84C();
     gmGameFlags &= ~0x400000;
     gmPauseFlags &= ~0x100000;
@@ -3834,7 +3834,7 @@ void cf::CfGameManager::func_800853C8() {
         MenuSnd_StopSlot0Clear_9318(1, 0.0f);
         MenuSnd_StopSlot1_9424(0.0f);
         CfSoundMan_StopMaskedSlots(0x20, 0xf);
-        UIWin_SweepQueue(0);
+        CUIWindowManager::closeTalks(0);
         cf::CfScript_SleepReq2();
         if (gm->field_0x88 != -1) {
             ml::CCol4 value;

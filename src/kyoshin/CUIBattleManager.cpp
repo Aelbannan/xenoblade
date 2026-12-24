@@ -152,12 +152,12 @@ void CUIBattleManager::Move() {
 
     mtl::MemManager::getHandleMEM2();
 
-    if ((unk82 & 1) != 0 && getPackedFont() != 0) {
+    if ((unk82 & 1) != 0 && getBattleFont01() != 0) {
         unk82 &= ~1;
         UIBattleCreatePlayerState();
     }
 
-    if ((unk82 & 2) != 0 && getPackedFont() != 0) {
+    if ((unk82 & 2) != 0 && getBattleFont01() != 0) {
         unk82 &= 0xfd;
         if (CUIBattleManager::spInstance != NULL) {
             if (CUICfManager_getArcResourceAccessor() == NULL) {
@@ -173,7 +173,7 @@ void CUIBattleManager::Move() {
         }
     }
 
-    if ((unk82 & 8) != 0 && getPackedFont() != 0) {
+    if ((unk82 & 8) != 0 && getBattleFont01() != 0) {
         unk82 &= 0xf7;
         if (CUIBattleManager::spInstance != NULL) {
             if (CUICfManager_getArcResourceAccessor() == NULL) {
@@ -189,7 +189,7 @@ void CUIBattleManager::Move() {
         }
     }
 
-    if ((unk82 & 0x10) != 0 && getPackedFont() != 0) {
+    if ((unk82 & 0x10) != 0 && getBattleFont01() != 0) {
         unk82 &= 0xef;
         if (CUIBattleManager::spInstance != NULL) {
             bool locked = CtrlRemote_TouchBitByArg(0x3357) == 0;
@@ -209,7 +209,7 @@ void CUIBattleManager::Move() {
         }
     }
 
-    if ((unk82 & 0x20) != 0 && getPackedFont() != 0) {
+    if ((unk82 & 0x20) != 0 && getBattleFont01() != 0) {
         unk82 &= 0xdf;
         if (CUIBattleManager::spInstance != NULL) {
             if (CUICfManager_getArcResourceAccessor() == NULL) {

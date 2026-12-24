@@ -133,7 +133,7 @@ void CMenuFade::Move() {
         mCurrFrame -= mFadeOut;
         if (mCurrFrame <= 0.0f) {
             mCurrFrame = 0.0f;
-            mField54 = 1;
+            mRemoveRequest = 1;
         }
         mAnimDefault->SetFrame(mCurrFrame);
         mLayout->Animate(0);
@@ -189,6 +189,6 @@ BOOL isFadeActive(CMenuFade* fade) {
     return fade->mFadeActive;
 }
 void triggerFadeMenu(CMenuFade* fade) {
-    fade->mField54 = 1;
+    fade->mRemoveRequest = 1;
 }
 

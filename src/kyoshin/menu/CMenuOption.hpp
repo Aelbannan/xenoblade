@@ -14,8 +14,8 @@
  *
  * Offsets:
  *   0x00: CTTask<IUICf> base   -- task header, null move/draw slots
- *   0x54: u8 mField54          -- phase/state flag (IUICf)
- *   0x55: u8 mField55          (IUICf)
+ *   0x54: u8 mRemoveRequest          -- phase/state flag (IUICf)
+ *   0x55: u8 mCloseRequest          (IUICf)
  *   0x58: IScnRender           -- render-callback subobject (vptr)
  *   0x5C: CScn* mScene         -- owning scene
  *   0x60: CBgTex mBgTex        -- background layout widget

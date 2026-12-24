@@ -101,7 +101,7 @@ void IdTable_SeekIndex(int idx) {
 // us-80263d14 - draw the shared message centered horizontally,
 // above the bottom of the frame buffer (PAL-safe height offset).
 void TextState_DrawStaged() {
-    if (Class_80296898::getInstance()->mConfigData[0x22] == 0) {
+    if (CGameOption::getInstance()->mShowSubtitle == 0) {
         return;
     }
     if (textStateEnabled == 0) {

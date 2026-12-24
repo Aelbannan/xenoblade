@@ -24,7 +24,7 @@ struct RectRegion;
 CScnBlend::CScnBlend() {
     // First 0-store is consumed by the flags OR (store-to-load forward); the
     // second (redundant) store keeps the physical stw at the end of the block.
-    field_0x68 = 0;
+    mBlendOp = 0;
 
     RectRegion tmp;
     tmp.color.r = 1.0f;
@@ -36,12 +36,12 @@ CScnBlend::CScnBlend() {
     tmp.tint.b = 0.0f;
     mRect = tmp;
 
-    mBlendFlags = (u8)((u32)field_0x68 | 3);
-    field_0x58 = 4;
-    field_0x5C = 1;
-    field_0x60 = 4;
-    field_0x64 = 1;
-    field_0x68 = 0;
+    mBlendFlags = (u8)((u32)mBlendOp | 3);
+    mTexFormat = GX_TF_RGB565;
+    mBlendType = GX_BM_BLEND;
+    mBlendSrc = GX_BL_SRCALPHA;
+    mBlendDst = GX_BL_ONE;
+    mBlendOp = 0;
 }
 
 // MWCC destructors return the object pointer (see trailing mr r3, r30 in retail).
@@ -87,14 +87,14 @@ void CScnBlend::drawFilter(CScn* scene) {
         if (!(ths->mBlendFlags & 1)) {
             // Direct path: no texture, no texture matrix.
             setupLightVtxFormat(GX_VTXFMT0, 0);
-            CDeviceGX::getCacheInstance()->updateCmd1Words(ths->field_0x5C,
-                                       ths->field_0x60, ths->field_0x64,
-                                       ths->field_0x68, 0);
+            CDeviceGX::getCacheInstance()->updateCmd1Words(ths->mBlendType,
+                                       ths->mBlendSrc, ths->mBlendDst,
+                                       ths->mBlendOp, 0);
             GXSetNumTexGens(0);
             GXSetNumTevStages(1);
             GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD_NULL, GX_TEXMAP_NULL,
                           GX_COLOR0A0);
-            if (ths->field_0x5C != 3) {
+            if (ths->mBlendType != GX_BM_SUBTRACT) {
                 setupLightTevColor(GX_TEVSTAGE0, 0, GX_TEVPREV);
                 setupLightTevAlpha(GX_TEVSTAGE0, 0, GX_TEVPREV);
             } else {
@@ -117,28 +117,28 @@ void CScnBlend::drawFilter(CScn* scene) {
                 tw = (u16)rect.mSize.x;
                 th = (u16)rect.mSize.y;
             }
-            ExtendedTexObj* tex = texWork->allocBuffer(tw, th, ths->field_0x58);
+            ExtendedTexObj* tex = texWork->allocBuffer(tw, th, ths->mTexFormat);
             if (tex == NULL) {
                 // Allocation failure: retail exits without the cache restore.
                 return;
             }
             tex->blitViewRect((ths->mBlendFlags >> 1) & 1, 0);
             setupLightVtxFormat(GX_VTXFMT0, 1);
-            CDeviceGX::getCacheInstance()->updateCmd1Words(ths->field_0x5C,
-                                       ths->field_0x60,
-                                       ths->field_0x64,
-                                       ths->field_0x68, 0);
+            CDeviceGX::getCacheInstance()->updateCmd1Words(ths->mBlendType,
+                                       ths->mBlendSrc,
+                                       ths->mBlendDst,
+                                       ths->mBlendOp, 0);
             GXSetNumTexGens(1);
             GXSetTexCoordGen2(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0,
                               GX_IDENTITY, GX_FALSE, GX_PTIDENTITY);
-            if (ths->field_0x5C != 3) {
+            if (ths->mBlendType != GX_BM_SUBTRACT) {
                 // Single TEV stage: raster color * texture * (-tint*255)
                 // held in TEV register 3.
                 GXColorS10 tevColor = {0, 0, 0, 0};
                 tevColor.r = (s16)(255.0f * -ths->mRect.tint.r);
                 tevColor.g = (s16)(255.0f * -ths->mRect.tint.g);
                 tevColor.b = (s16)(255.0f * -ths->mRect.tint.b);
-                GXSetTevColorS10((GXTevRegID)3, tevColor);
+                GXSetTevColorS10(GX_TEVREG2, tevColor);
                 GXSetNumTevStages(1);
                 GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, GX_TEXMAP0,
                               GX_COLOR0A0);

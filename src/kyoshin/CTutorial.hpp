@@ -118,10 +118,7 @@ public:
 // Fire a per-window sound/effect event by id (retail reloc
 // playUISound__FUl; declared with C++ linkage so MWCC mangles it).
 
-// Font/sound helpers (retail reloc getPackedFont__Fv; C++ linkage so MWCC
-// mangles the free function).
-
-// Remaining helpers from the MenuStateInitFlags translation unit (same signatures
+// Remaining helpers from the initMenuState translation unit (same signatures
 // as code_80135FDC.hpp so the mangled/unmangled reloc names are unchanged).
 extern "C" void CtrlRemote_SetSharedBit(u32 destination, u32 value);
 

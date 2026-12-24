@@ -1302,7 +1302,7 @@ int cf::CtrlObjectParamEntry::learnArtsSlots() {
                     break;
                 }
             }
-            cf::CHelpManager::sInstance->mLearnArtsFlag = 1;
+            cf::CHelpManager::sInstance->mLearnedArts = 1;
         }
     }
     if (actor1 != 0) {
@@ -1371,7 +1371,7 @@ void cf::CtrlObjectParamEntry::claimArtsSlotRow(int arg2) {
         syncParamFromActor();
         actor->CActorParam_rearmArtsList();
     }
-    cf::CHelpManager::sInstance->mLearnArtsFlag = 1;
+    cf::CHelpManager::sInstance->mLearnedArts = 1;
 }
 
 // CtrlObjectParam_AdjustPartyArtsLevel (char arts/level helper) is defined below; CtrlObjectParam_ApplyArtsRankUp

@@ -20,6 +20,7 @@ static float delta = 0.0f;
 #include "monolib/scn/code_804BC9EC.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/cf/CtrlPc.hpp"
+#include "kyoshin/CFlagBuffer.hpp"
 
 // .data 0xD8: PMF dispatch tables and column-name pointer tables (the
 // column names are unpooled literals: long ones in .rodata 80507AA0-80507B3C,

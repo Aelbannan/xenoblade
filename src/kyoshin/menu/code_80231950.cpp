@@ -83,9 +83,9 @@ void SArtsSub8022FA58Short::rebuildUI() {
     u8 i;
 
     // Reset per-slot state for every active player slot.
-    BuildSlotItemLists(1);
-    for (i = 0; i < code80135FDC_getByte_64077(); i++) {
-        u8 v = GetCollectedFlagByte(i);
+    updatePartyList(1);
+    for (i = 0; i < getPartyCount(); i++) {
+        u8 v = getPartyPcId(i);
         if (v != 0) {
             CtrlObjectParam_GetCharEntry(v)->syncParamFromActorEx(1);
         }
@@ -128,7 +128,7 @@ void SArtsSub8022FA58Short::rebuildUI() {
     field_0x08->GetRootPane()->SetTranslate(pos);
 
     // Single-player builds also refresh the two help captions.
-    if (code80135FDC_getByte_64077() <= 1) {
+    if (getPartyCount() <= 1) {
         field_0x00->GetRootPane()->FindPaneByName("pic_pcbs01", 1)->SetVisible(false);
         field_0x00->GetRootPane()->FindPaneByName("pic_pcbs02", 1)->SetVisible(false);
     }
@@ -315,9 +315,9 @@ void SArtsSub8022FA58Short::refreshDisplay() {
 // first `count` arts entries that pass the (v>8) / (v==4 && locked) filters.
 void SArtsSub8022FA58Short::build() {
     field_0x21 = 0;
-    u8 count = code80135FDC_getByte_64077();
+    u8 count = getPartyCount();
     for (u8 i = 0; i < count; i++) {
-        u8 v = GetCollectedFlagByte(i);
+        u8 v = getPartyPcId(i);
         if (v > 8) continue;
         if (v == 4 && CtrlObjectParam_GetCharEntry(v)->getCurrentRowKey() != 0) continue;
         u8 idx = field_0x21;
@@ -2311,7 +2311,7 @@ u32 CArtsList::CMenuArtsSet_getHelpMode() {
     if (mSubObj74.IsStateGE6() != 0) return 0;
     if (mSubObj124.field_0x15 != 0) return 0x42;
     if (CMenuArtsSet_isListBusy() != 0) return 0x40;
-    int more = code80135FDC_getByte_64077() > 1;
+    int more = getPartyCount() > 1;
     if (mSubObj148.field_0x22 != 0) {          // abs 0x16A
         if (mSubObj148.getSelectedId() == 0) {
             u8 r = 0x49;
@@ -2475,7 +2475,7 @@ bool CArtsList::OnFileEvent(CEventFile* pEventFile) {
     nw4r::ut::Font* font =
         CDeviceFont::getFontInfo(1)->getFont();
     ApplyFontToTxtPanes(pane, font);
-    nw4r::ut::PackedFont* font9C = CUICfManager_getPackedFont9C();
+    nw4r::ut::PackedFont* font9C = getBattleFont02();
     if (font9C != 0) {
         setLayoutTextBoxFont(field_0x1C,
                                                 "txt_ap00", font9C);

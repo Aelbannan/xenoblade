@@ -48,7 +48,7 @@ CSysWinScenarioLog::CSysWinScenarioLog(CScn* scene)
     : mFileHandle74(NULL), mFileHandle78(NULL), mMemRegion(), mScene(scene), mState(0),
       mpTagProcessor(NULL), mpAccessor(NULL), mpLayout(NULL), mpAnim(NULL) {
     cf::CfGameManager::setPresentationFlag(true);
-    code80135FDC_postIncByte_64080();
+    pushMenuDepth();
 }
 
 // ---------------------------------------------------------------------------
@@ -114,8 +114,8 @@ void CSysWinScenarioLog::Term() {
     IScnRender* render = this;
     mScene->removeRenderCB(render);
 
-    DecMenuCounter64080();
-    if (code80135FDC_getByte_64080() == 0) {
+    popMenuDepth();
+    if (getMenuDepth() == 0) {
         cf::CfGameManager::setPresentationFlag(false);
     }
 }
@@ -133,7 +133,7 @@ void CSysWinScenarioLog::Move() {
         (gmPauseFlags & 0x200000) != 0) {
         return;
     }
-    if (IsMenuState621F0() == 0) {
+    if (isMenuEnabled() == 0) {
         return;
     }
     if (CMenuTutorial::isCreated() != 0) {
@@ -169,8 +169,8 @@ void CSysWinScenarioLog::Move() {
         }
         case 3:
             if (AnimRewindFrame(mpAnim, 1.0f) != 0) {
-                mField67 = 0;
-                mField64 = 1;
+                mIsBlocking = 0;
+                mRemoveRequest = 1;
             }
             break;
         }
@@ -196,7 +196,7 @@ void CSysWinScenarioLog::cbRenderBefore(CScn*) {
     // Separate single-condition early returns fold to direct branches
     // (an || chain would put a spurious branch-over-branch on the last
     // disjunct).
-    if (IsMenuState621F0() == 0) {
+    if (isMenuEnabled() == 0) {
         return;
     }
     if (CMenuTutorial::isCreated() != 0) {

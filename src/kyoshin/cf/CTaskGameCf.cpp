@@ -130,7 +130,7 @@ void CTaskGameCf::setPooledMove(){
             (pTaskGame->getScene())->startFade(0, ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f));
         }
 
-        MenuStateInitFlags();
+        initMenuState();
         cf::CfObjectSelectorObj::create();
 
         // No mission ids queued: fresh campaign (extra controller setup path).
@@ -158,7 +158,7 @@ void CTaskGameCf::setPooledMove(){
             gmPauseFlags &= ~0x40000000u;
         }
 
-        CUICfManager_createInstance(CTaskManager::GetRootProcGame(), pTaskGame->getScene(), -1);
+        CUICfManager::create(CTaskManager::GetRootProcGame(), pTaskGame->getScene(), -1);
         cf::CTaskREvent::create(CTaskManager::GetRootProcRealTime(), pTaskGame->getScene(), pTaskGame->unk70);
 
         if(newCampaign){
@@ -192,12 +192,12 @@ void CTaskGameCf::setPooledMove(){
     }
 
     void CTaskGameCf::tickExitCheck(){
-        if(Class_80296898::getInstance()->mFrameCount == 0){
+        if(CGameOption::getInstance()->mBrightness == 0){
             u8 frame = 10;
-            Class_80296898::getInstance()->mFrameCount = frame;
+            CGameOption::getInstance()->mBrightness = frame;
         }
 
-        CDeviceVI::setGammaValue(Class_80296898::getInstance()->mFrameCount - 1);
+        CDeviceVI::setGammaValue(CGameOption::getInstance()->mBrightness - 1);
 
         if(chkFlagBit(0)){
             setFlagBit(0, false);
@@ -216,8 +216,8 @@ void CTaskGameCf::setPooledMove(){
                 (pTaskGame->getScene())->startFade(0, ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f));
             }
 
-            if(UIWin_GetInstance()){
-                UIWin_GetInstance()->SetRemove();
+            if(CUIWindowManager::getInstance()){
+                CUIWindowManager::getInstance()->SetRemove();
             }
 
             ::UIBattleRemoveAll(0);

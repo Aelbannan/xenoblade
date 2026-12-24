@@ -133,8 +133,7 @@ void CMenuMakeCrystal::Init() {
     // CMakeCrystalWin::operator= is inlined here; the member assignments it
     // calls (CModelDispMakeCrystal, CMCCrystalBox, CLoad, ...) are emitted
     // out of line in this unit.
-    mCrystalWin = CMakeCrystalWin(reinterpret_cast<u32>(this),
-                                  *reinterpret_cast<u32*>(reinterpret_cast<u8*>(this) + 0x5C));
+    mCrystalWin = CMakeCrystalWin(this, mScene);
 
     // Register the render callback (the IScnRender sub-object at +0x58) with
     // the owning scene.
@@ -155,7 +154,7 @@ void CMenuMakeCrystal::Init() {
 
 void CMenuMakeCrystal::Term() {
     CDeviceVI::waitForDrawDone();
-    CUICfManager_createQueuedMenus();
+    CUICfManager::queueMiniMap();
     mScene->setPauseFlag(1);
     IScnRender* render = this;
     mScene->removeRenderCB(render);
@@ -227,7 +226,7 @@ void CMenuMakeCrystal::Move() {
 void CMenuMakeCrystal::cbRenderBefore(CScn*) {
     if (CTaskGame::getInstance()->isFlag01Set() || (gmPauseFlags & 0x200000))
         return;
-    if (IsMenuState621F0() == 0)
+    if (isMenuEnabled() == 0)
         return;
     GXSetZMode(GX_DISABLE, GX_NEVER, GX_DISABLE);
     nw4r::lyt::DrawInfo drawInfo;
@@ -253,10 +252,10 @@ CMenuMakeCrystal* CMenuMakeCrystal::create(CProcess* parent, CScn* scene) {
 }
 
 bool CMenuMakeCrystal::isCreated() { return sInstance != nullptr; }
-void* MakeCrystalGetWinData() {
+CScn* CMenuMakeCrystal::getScene() {
     CMenuMakeCrystal* p = CMenuMakeCrystal::sInstance;
     if (p != 0) {
-        return reinterpret_cast<void*>(p->mCrystalWin.mkCrystalGetWord10());
+        return p->mCrystalWin.getScene();
     }
     return 0;
 }

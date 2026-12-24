@@ -3,6 +3,12 @@
 #include "kyoshin/menu/CMenuFade.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/CUIWindowManager.hpp"
+#include "kyoshin/CUICfManager.hpp"
+#include "kyoshin/CUICfManager_Res.hpp"
+#include "kyoshin/code_800B06A4Api.hpp"
+#include "kyoshin/code_80135FDC_Bdat.hpp"
+#include "kyoshin/code_80135FDC_State.hpp"
+#include "monolib/work/CWorkThreadSystem.hpp"
 #include "kyoshin/menu/CMenuUpdate.hpp"
 #include "kyoshin/menu/CMenuSelectShop.hpp"
 #include "kyoshin/CSimpleEveTalkWin.hpp"
@@ -37,8 +43,10 @@
 #include <string.h>
 
 CUIWindowManager* CUIWindowManager::spInstance;
-u16 sUiWinTimer;
+u16 sSelectNum;
 void CtrlRemote_ResetSlotArrayObj(void* obj);
+void GetItemMulti_ClearDoneLatch();
+void TalkWin_ClearFlag_BDD0();
 
 typedef reslist<IUIWindow*>::iterator WindowIter;
 typedef _reslist_node<IUIWindow*> WindowNode;
@@ -49,18 +57,18 @@ typedef _reslist_node<IUIWindow*> WindowNode;
 // scene's alloc handle). Closes with the global timer-id reset.
 CUIWindowManager::CUIWindowManager(CScn* pScene, mtl::ALLOC_HANDLE mHandle)
     : mScene(pScene) {
-    mChildCTestProcess = NULL;
-    mRequestRemoveAllWindows = false;
-    mForceUpdateMarkRequest = false;
+    mWindowParent = NULL;
+    mRemoveAll = false;
+    mCloseAll = false;
 
-    mWindowList1.reserve(pScene->getAllocHandle(), 8);
-    mWindowList2.reserve(pScene->getAllocHandle(), 8);
+    mWindowList.reserve(pScene->getAllocHandle(), 8);
+    mTalkWindowList.reserve(pScene->getAllocHandle(), 8);
 
     Col6_ClearGlobals_D0B8();
     resetQuestWindow();
     GetItemMulti_ClearDoneLatch();
     TalkWin_ClearFlag_BDD0();
-    sUiWinTimer = 0;
+    sSelectNum = 0;
 }
 
 // Retail dtor: destroys the two reslist window queues (the reslist dtors
@@ -68,7 +76,7 @@ CUIWindowManager::CUIWindowManager(CScn* pScene, mtl::ALLOC_HANDLE mHandle)
 // and the delete-this guard driven by the r4 delete flag.
 CUIWindowManager::~CUIWindowManager() {}
 
-CUIWindowManager* UIWin_GetInstance() {
+CUIWindowManager* CUIWindowManager::getInstance() {
     return CUIWindowManager::spInstance;
 }
 
@@ -77,7 +85,7 @@ CUIWindowManager* UIWin_GetInstance() {
 
 void CUIWindowManager::Init() {
     CTest* inst = new (CWorkThreadSystem::getWorkMem()) CTest();
-    mChildCTestProcess = inst;
+    mWindowParent = inst;
     inst->Regist(CUIWindowManager::spInstance, false);
     cf::IFlagEvent* flagEvent = this; // implicit MI conversion -- do not static_cast / ternary / if
     CtrlRemote_FetchSharedBufPtr();
@@ -89,13 +97,13 @@ void CUIWindowManager::Term() {
     CtrlRemote_FetchSharedBufPtr();
     CtrlRemote_ResetSlotArrayByIndex((u32)flagEvent);
 
-    mChildCTestProcess->SetRemove();
+    mWindowParent->SetRemove();
     CUIWindowManager::spInstance = NULL;
 }
 
-static inline s32 getWindowTimer(IUIWindow* window) {
+static inline s32 getWindowSelectNum(IUIWindow* window) {
     if (window->mTagProc == NULL) {
-        return window->mField60;
+        return window->mSelectNum;
     }
     return window->mTagProc->field_828;
 }
@@ -108,63 +116,63 @@ void CUIWindowManager::Move() {
     WindowIter pending[16];
     int count;
 
-    for (WindowIter it = spInstance->mWindowList1.begin(); it != spInstance->mWindowList1.end(); ++it) {
-        s32 timer = getWindowTimer(*it);
-        if (timer > 0) {
-            sUiWinTimer = (u16)timer;
+    for (WindowIter it = spInstance->mWindowList.begin(); it != spInstance->mWindowList.end(); ++it) {
+        s32 selectNum = getWindowSelectNum(*it);
+        if (selectNum > 0) {
+            sSelectNum = (u16)selectNum;
             break;
         }
     }
-    for (WindowIter it = spInstance->mWindowList2.begin(); it != spInstance->mWindowList2.end(); ++it) {
-        s32 timer = getWindowTimer(*it);
-        if (timer > 0) {
-            sUiWinTimer = (u16)timer;
+    for (WindowIter it = spInstance->mTalkWindowList.begin(); it != spInstance->mTalkWindowList.end(); ++it) {
+        s32 selectNum = getWindowSelectNum(*it);
+        if (selectNum > 0) {
+            sSelectNum = (u16)selectNum;
             break;
         }
     }
 
-    for (WindowIter it = mWindowList1.begin(); it != mWindowList1.end(); ++it) {
-        if ((*it)->mField65 != 0 || mForceUpdateMarkRequest != 0) {
-            for (WindowIter walk = mWindowList1.begin(); walk != mWindowList1.end(); ++walk) {
-                (*walk)->mField65 = 1;
+    for (WindowIter it = mWindowList.begin(); it != mWindowList.end(); ++it) {
+        if ((*it)->mCloseRequest != 0 || mCloseAll != 0) {
+            for (WindowIter walk = mWindowList.begin(); walk != mWindowList.end(); ++walk) {
+                (*walk)->mCloseRequest = 1;
             }
             break;
         }
     }
 
-    for (WindowIter it = mWindowList2.begin(); it != mWindowList2.end(); ++it) {
-        if ((*it)->mField65 != 0 || mForceUpdateMarkRequest != 0) {
-            for (WindowIter walk = mWindowList2.begin(); walk != mWindowList2.end(); ++walk) {
-                (*walk)->mField65 = 1;
+    for (WindowIter it = mTalkWindowList.begin(); it != mTalkWindowList.end(); ++it) {
+        if ((*it)->mCloseRequest != 0 || mCloseAll != 0) {
+            for (WindowIter walk = mTalkWindowList.begin(); walk != mTalkWindowList.end(); ++walk) {
+                (*walk)->mCloseRequest = 1;
             }
             break;
         }
     }
 
     count = 0;
-    for (WindowIter it = mWindowList1.begin(); it != mWindowList1.end(); ++it) {
-        if ((*it)->mField64 != 0 || mRequestRemoveAllWindows != 0) {
+    for (WindowIter it = mWindowList.begin(); it != mWindowList.end(); ++it) {
+        if ((*it)->mRemoveRequest != 0 || mRemoveAll != 0) {
             (*it)->SetRemove();
             pending[count++] = it;
         }
     }
     for (int i = 0; i < count; i++) {
-        mWindowList1.erase(pending[i]);
+        mWindowList.erase(pending[i]);
     }
 
     count = 0;
-    for (WindowIter it = mWindowList2.begin(); it != mWindowList2.end(); ++it) {
-        if ((*it)->mField64 != 0 || mRequestRemoveAllWindows != 0) {
+    for (WindowIter it = mTalkWindowList.begin(); it != mTalkWindowList.end(); ++it) {
+        if ((*it)->mRemoveRequest != 0 || mRemoveAll != 0) {
             (*it)->SetRemove();
             pending[count++] = it;
         }
     }
     for (int i = 0; i < count; i++) {
-        mWindowList2.erase(pending[i]);
+        mTalkWindowList.erase(pending[i]);
     }
 
-    mRequestRemoveAllWindows = false;
-    mForceUpdateMarkRequest = false;
+    mRemoveAll = false;
+    mCloseAll = false;
 }
 
 // Window-creation dispatcher keyed on the request id. Each accepted range
@@ -198,16 +206,16 @@ void CUIWindowManager::FlagEvent1(int id, int arg2, int arg3) {
                 return;
             }
             if (BdatGetU8Direct(
-                    gQuestBdatTables[SearchThresholdIdx(id - 0x220)],
+                    gQuestBdatTables[getQuestMapId(id - 0x220)],
                     "qst_genre", id - 0x220) == 2) {
                 return;
             }
-            CMenuUpdate* win = MenuUpdate_SpawnProcessForMode(CUIWindowManager::spInstance->mChildCTestProcess,
+            CMenuUpdate* win = MenuUpdate_SpawnProcessForMode(CUIWindowManager::spInstance->mWindowParent,
                                             CUIWindowManager::spInstance->mScene, 1, id - 0x220, 0, 0);
             if (win == NULL) {
                 return;
             }
-            reslist<IUIWindow*>& list = CUIWindowManager::spInstance->mWindowList1;
+            reslist<IUIWindow*>& list = CUIWindowManager::spInstance->mWindowList;
             list.insert(list.end(), win);
         }
         break;
@@ -218,12 +226,12 @@ void CUIWindowManager::FlagEvent1(int id, int arg2, int arg3) {
         if (inst == NULL) {
             return;
         }
-        CMenuUpdate* win = MenuUpdate_SpawnProcessForMode(inst->mChildCTestProcess,
+        CMenuUpdate* win = MenuUpdate_SpawnProcessForMode(inst->mWindowParent,
                                         inst->mScene, 2, 0, 0, 0);
         if (win == NULL) {
             return;
         }
-        reslist<IUIWindow*>& list = CUIWindowManager::spInstance->mWindowList1;
+        reslist<IUIWindow*>& list = CUIWindowManager::spInstance->mWindowList;
         list.insert(list.end(), win);
         break;
     }
@@ -246,12 +254,12 @@ void CUIWindowManager::FlagEvent1(int id, int arg2, int arg3) {
         if (inst == NULL) {
             return;
         }
-        CMenuUpdate* win = MenuUpdate_SpawnProcessForMode(inst->mChildCTestProcess,
+        CMenuUpdate* win = MenuUpdate_SpawnProcessForMode(inst->mWindowParent,
                                         inst->mScene, 2, 0, 0, 0);
         if (win == NULL) {
             return;
         }
-        reslist<IUIWindow*>& list = CUIWindowManager::spInstance->mWindowList1;
+        reslist<IUIWindow*>& list = CUIWindowManager::spInstance->mWindowList;
         list.insert(list.end(), win);
         break;
     }
@@ -266,11 +274,11 @@ void CUIWindowManager::FlagEvent1(int id, int arg2, int arg3) {
         int landmark = id - 0x20c8;
         CUIWindowManager* inst = CUIWindowManager::spInstance;
         if (inst != NULL) {
-            CMenuLandTelop* win = CMenuLandTelop::create(inst->mChildCTestProcess,
+            CMenuLandTelop* win = CMenuLandTelop::create(inst->mWindowParent,
                                             inst->mScene,
                                             landmark, 0);
             if (win != NULL) {
-                reslist<IUIWindow*>& list = CUIWindowManager::spInstance->mWindowList1;
+                reslist<IUIWindow*>& list = CUIWindowManager::spInstance->mWindowList;
                 list.insert(list.end(), win);
             }
         }
@@ -298,9 +306,9 @@ CUIWindowManager* CUIWindowManager::create(CProcess* pParent, CScnNw4r* pScene,
     return spInstance;
 }
 
-// existing window with the same id first (retail splices the node out of the
-// reslist). Returns 0 when the singleton or layout manager is absent.
-IUIWindow* UIWin_CreateTalkWin(u32 id, const char* msgSrc, u32 a3) {
+// Talk window. An open one of the same speaker is removed first, and the new one
+// is told that it replaced it.
+IUIWindow* CUIWindowManager::createTalk(u32 objectId, const char* text, u32 voice) {
     CUIWindowManager* inst = CUIWindowManager::spInstance;
     if (inst == NULL) {
         return NULL;
@@ -309,17 +317,17 @@ IUIWindow* UIWin_CreateTalkWin(u32 id, const char* msgSrc, u32 a3) {
         return NULL;
     }
 
-    // An open window with the same id is retired and unlinked (first match
+    // An open window with the same objectId is retired and unlinked (first match
     // only); the new window is then told whether it replaced one.
     bool found = false;
     {
         // A node walk, not reslist iterators: through operator*'s reference
-        // MWCC emits the id compare with its operands swapped. n is defined
+        // MWCC emits the objectId compare with its operands swapped. n is defined
         // before sentinel: that order puts the sentinel in r3 (retail alloc).
-        WindowNode* n = CUIWindowManager::spInstance->mWindowList2.mStartNodePtr->mNext;
-        WindowNode* sentinel = CUIWindowManager::spInstance->mWindowList2.mStartNodePtr;
+        WindowNode* n = CUIWindowManager::spInstance->mTalkWindowList.mStartNodePtr->mNext;
+        WindowNode* sentinel = CUIWindowManager::spInstance->mTalkWindowList.mStartNodePtr;
         for (; n != sentinel; n = n->mNext) {
-            if (n->mItem->mField68 == id) {
+            if (n->mItem->mObjectId == objectId) {
                 n->mItem->SetRemove();
                 found = true;
                 WindowNode* prev = n->mPrev;
@@ -333,66 +341,60 @@ IUIWindow* UIWin_CreateTalkWin(u32 id, const char* msgSrc, u32 a3) {
     }
 
     // Retail queues the factory result without a null check.
-    CTalkWindow* win = TalkWin_Create_CC78(CUIWindowManager::spInstance->mChildCTestProcess,
-                                           CUIWindowManager::spInstance->mScene, id, msgSrc,
-                                           found, 0, a3);
-    reslist<IUIWindow*>& list = CUIWindowManager::spInstance->mWindowList2;
+    CTalkWindow* win = TalkWin_Create_CC78(CUIWindowManager::spInstance->mWindowParent,
+                                           CUIWindowManager::spInstance->mScene, objectId, text,
+                                           found, 0, voice);
+    reslist<IUIWindow*>& list = CUIWindowManager::spInstance->mTalkWindowList;
     list.insert(list.end(), win);
     return win;
 }
 
-// Window-list lookup: find the secondary-queue window whose id matches,
-// then dynamic_cast it to the talk-window type and set its +0xAC show flag.
-void UIWin_ShowTalkWindow(u32 id) {
+// The talk window of this speaker closes itself after its last page.
+void CUIWindowManager::closeTalkWhenDone(u32 objectId) {
     CUIWindowManager* inst = CUIWindowManager::spInstance;
     if (inst == NULL) {
         return;
     }
-    if (id == 0) {
+    if (objectId == 0) {
         return;
     }
 
-    for (WindowIter it = inst->mWindowList2.begin(); it != inst->mWindowList2.end(); ++it) {
-        u32 winId = (*it)->mField68;
-        if (winId == id) {
+    for (WindowIter it = inst->mTalkWindowList.begin(); it != inst->mTalkWindowList.end(); ++it) {
+        u32 winId = (*it)->mObjectId;
+        if (winId == objectId) {
             CTalkWindow* talk = dynamic_cast<CTalkWindow*>(*it);
             if (talk != NULL) {
-                talk->field_AC = 1;
+                talk->mCloseWhenDone = 1;
             }
             return;
         }
     }
 }
 
-// Window-queue sweep (retail UIWin_SweepQueue): walk the secondary queue. With
-// mode == 0 mark each window for removal (mIsRemove + field_0x66) and collect
-// the nodes; with mode != 0 just set the update-mark (field_0x65). Collected
-// nodes are unlinked from the list (MWCC auto-unrolls the unlink loop by 8).
-void UIWin_SweepQueue(int mode) {
+// Asks the talk windows to close, or removes them at once.
+void CUIWindowManager::closeTalks(int ask) {
     if (CUIWindowManager::spInstance == NULL) {
         return;
     }
 
     WindowIter pending[16];
     int count = 0;
-    for (WindowIter it = CUIWindowManager::spInstance->mWindowList2.begin(); it != CUIWindowManager::spInstance->mWindowList2.end(); ++it) {
-        if (mode != 0) {
-            (*it)->mField65 = 1;
+    for (WindowIter it = CUIWindowManager::spInstance->mTalkWindowList.begin(); it != CUIWindowManager::spInstance->mTalkWindowList.end(); ++it) {
+        if (ask != 0) {
+            (*it)->mCloseRequest = 1;
         } else {
-            (*it)->mField66 = 1;
+            (*it)->mForceClose = 1;
             (*it)->SetRemove();
             pending[count++] = it;
         }
     }
     for (int i = 0; i < count; i++) {
-        CUIWindowManager::spInstance->mWindowList2.erase(pending[i]);
+        CUIWindowManager::spInstance->mTalkWindowList.erase(pending[i]);
     }
 }
 
-// Window factory: create the simple eve-talk window on the secondary queue.
-// Returns 0 when the manager singleton is absent, the layout manager is not
-// ready, or the factory declined (message handed to the existing window).
-IUIWindow* UIWin_CreateEveTalkWin(u32 text, const char* msgSrc) {
+// Talk window without a name plate. Null when an open one took the text.
+IUIWindow* CUIWindowManager::createEveTalk(u32 objectId, const char* text) {
     CUIWindowManager* inst = CUIWindowManager::spInstance;
     if (inst == NULL) {
         return NULL;
@@ -402,19 +404,17 @@ IUIWindow* UIWin_CreateEveTalkWin(u32 text, const char* msgSrc) {
     }
     // Retail reloads the singleton for the factory args (its live range
     // ends at the guard check) instead of keeping it in a saved register.
-    CSimpleEveTalkWin* win = eveTalkWinCreateRegister(CUIWindowManager::spInstance->mChildCTestProcess, CUIWindowManager::spInstance->mScene, text, msgSrc, 0);
+    CSimpleEveTalkWin* win = eveTalkWinCreateRegister(CUIWindowManager::spInstance->mWindowParent, CUIWindowManager::spInstance->mScene, objectId, text, 0);
     if (win == NULL) {
         return NULL;
     }
-    reslist<IUIWindow*>& list = CUIWindowManager::spInstance->mWindowList2;
+    reslist<IUIWindow*>& list = CUIWindowManager::spInstance->mTalkWindowList;
     list.insert(list.end(), win);
     return win;
 }
 
-// Window factory: create a system window on the primary queue. `str` is a
-// non-empty string (the window title); returns 0 when the singleton is absent,
-// the string is empty, or the entry check rejects the request.
-IUIWindow* UIWin_CreateSysWin0(const char* str, CScn* scene, u32 force) {
+// System window with one text. An empty text opens nothing.
+IUIWindow* CUIWindowManager::createSystemWindow(const char* str, CScn* scene, u32 force) {
     CUIWindowManager* inst = CUIWindowManager::spInstance;
     if (inst == NULL) {
         return NULL;
@@ -422,222 +422,204 @@ IUIWindow* UIWin_CreateSysWin0(const char* str, CScn* scene, u32 force) {
     if (str[0] == 0) {
         return NULL;
     }
-    if (force == 0 && CUICfManager_claimSlotFormatted(str) != 0) {
+    if (force == 0 && CUICfManager::requestMessage(str) != 0) {
         return NULL;
     }
     CSystemWindow* win = SysWinCreateSingleton(
-        CUIWindowManager::spInstance->mChildCTestProcess,
+        CUIWindowManager::spInstance->mWindowParent,
         scene != NULL ? scene : CUIWindowManager::spInstance->mScene, 0, str, NULL);
     if (win == NULL) {
         return NULL;
     }
-    reslist<IUIWindow*>& list = CUIWindowManager::spInstance->mWindowList1;
+    reslist<IUIWindow*>& list = CUIWindowManager::spInstance->mWindowList;
     list.insert(list.end(), win);
     return win;
 }
 
-// Window factory: create a system window on the primary queue (flag = 1
-// variant). Returns 0 when the singleton is absent or the entry check rejects.
-IUIWindow* UIWin_CreateSysWin1(const char* str1, const char* str2, CScn* scene, u32 force) {
+// System window with two texts.
+IUIWindow* CUIWindowManager::createSystemWindow(const char* str1, const char* str2, CScn* scene, u32 force) {
     CUIWindowManager* inst = CUIWindowManager::spInstance;
     if (inst == NULL) {
         return NULL;
     }
-    if (force == 0 && CUICfManager_claimSlotByTwoIds(str1, str2) != 0) {
+    if (force == 0 && CUICfManager::requestMessage(str1, str2) != 0) {
         return NULL;
     }
     CSystemWindow* win = SysWinCreateSingleton(
-        CUIWindowManager::spInstance->mChildCTestProcess,
+        CUIWindowManager::spInstance->mWindowParent,
         scene != NULL ? scene : CUIWindowManager::spInstance->mScene, 1, str1, str2);
     if (win == NULL) {
         return NULL;
     }
-    reslist<IUIWindow*>& list = CUIWindowManager::spInstance->mWindowList1;
+    reslist<IUIWindow*>& list = CUIWindowManager::spInstance->mWindowList;
     list.insert(list.end(), win);
     return win;
 }
 
-// Retail window creator: create a CSysWinBuff window under the manager's
-// parent/scene and queue it on the primary window list.
-// Same body shape as CUICfManager's CF_QUEUE_MENU creators: save the
-// factory result in a volatile stack-homed savedRet, re-read the singleton,
-// walk the free-slot list with an i/byteOff cursor pair, then setItem+splice.
-IUIWindow* UIWin_CreateSysWinBuff(u32 id) {
+// Window about a buff.
+IUIWindow* CUIWindowManager::createSysWinBuff(u32 id) {
     CUIWindowManager* inst = CUIWindowManager::spInstance;
     if (inst == NULL) {
         return NULL;
     }
-    CSysWinBuff* win = CSysWinBuff::create(inst->mChildCTestProcess, inst->mScene, (u16)id);
+    CSysWinBuff* win = CSysWinBuff::create(inst->mWindowParent, inst->mScene, (u16)id);
     if (win == NULL) {
         return NULL;
     }
-    reslist<IUIWindow*>& list = CUIWindowManager::spInstance->mWindowList1;
+    reslist<IUIWindow*>& list = CUIWindowManager::spInstance->mWindowList;
     list.insert(list.end(), win);
     return win;
 }
 
-// Window creator (void): create through CSysWinScenarioLog::create and queue on the
-// primary window list. Retail spills the result to the frame across the
-// inlined push_back scan.
-IUIWindow* UIWin_CreateExtraWin() {
+// Scenario log window.
+IUIWindow* CUIWindowManager::createSysWinScenarioLog() {
     CUIWindowManager* inst = CUIWindowManager::spInstance;
     if (inst == NULL) {
         return NULL;
     }
-    CSysWinScenarioLog* win = CSysWinScenarioLog::create(inst->mChildCTestProcess, inst->mScene);
+    CSysWinScenarioLog* win = CSysWinScenarioLog::create(inst->mWindowParent, inst->mScene);
     if (win == NULL) {
         return NULL;
     }
-    reslist<IUIWindow*>& list = CUIWindowManager::spInstance->mWindowList1;
+    reslist<IUIWindow*>& list = CUIWindowManager::spInstance->mWindowList;
     list.insert(list.end(), win);
     return win;
 }
 
-// Retail window creator (same body shape as UIWin_CreateSysWinBuff).
-IUIWindow* UIWin_Create25070Win(const char* str1, const char* str2, const char* str3) {
+// System window with a question and two answers (script command winSysSelect).
+IUIWindow* CUIWindowManager::createSysWinSelect(const char* str1, const char* str2, const char* str3) {
     CUIWindowManager* inst = CUIWindowManager::spInstance;
     if (inst == NULL) {
         return NULL;
     }
-    CSysWinSelect* win = SysWinSelectCreate(inst->mChildCTestProcess, inst->mScene, str1, str2, str3);
+    CSysWinSelect* win = SysWinSelectCreate(inst->mWindowParent, inst->mScene, str1, str2, str3);
     if (win == NULL) {
         return NULL;
     }
-    reslist<IUIWindow*>& list = CUIWindowManager::spInstance->mWindowList1;
+    reslist<IUIWindow*>& list = CUIWindowManager::spInstance->mWindowList;
     list.insert(list.end(), win);
     return win;
 }
 
-// Window factory: create the quest window on the primary queue. Returns 0
-// when the manager singleton is absent or the entry check rejects the id;
-// note this creator does NOT null-check the factory result before queueing.
-IUIWindow* UIWin_CreateQuestWin(u32 id, u32 flag, u32 force) {
+// Quest window.
+IUIWindow* CUIWindowManager::createQuestWin(u32 questId, u32 state, u32 force) {
     CUIWindowManager* inst = CUIWindowManager::spInstance;
     if (inst == NULL) {
         return NULL;
     }
-    if (force == 0 && CUICfManager_claimSlotByIdState(id, flag) != 0) {
+    if (force == 0 && CUICfManager::requestQuest(questId, state) != 0) {
         return NULL;
     }
     // Retail queues the factory result without a null check.
-    CQuestWindow* win = createQuestWindow(CUIWindowManager::spInstance->mChildCTestProcess,
-                                          CUIWindowManager::spInstance->mScene, id, flag);
-    reslist<IUIWindow*>& list = CUIWindowManager::spInstance->mWindowList1;
+    CQuestWindow* win = createQuestWindow(CUIWindowManager::spInstance->mWindowParent,
+                                          CUIWindowManager::spInstance->mScene, questId, state);
+    reslist<IUIWindow*>& list = CUIWindowManager::spInstance->mWindowList;
     list.insert(list.end(), win);
     return win;
 }
 
-// Window factory: create a window through the CMenuUpdate factory and queue
-// it on the primary window list. Type 1 (quest) windows are rejected when the
-// quest table already reports the row as shown. Retail inlines
-// reslist::push_back (find-first-empty-slot + splice onto the sentinel).
-IUIWindow* UIWin_CreateMenuUpdate(int first, u32 second, s32 third,
-                                    s32 fourth) {
+// Update notice. Quests of genre 2 get none.
+IUIWindow* CUIWindowManager::createMenuUpdate(int mode, u32 id, s32 arg2,
+                                    s32 arg3) {
     CUIWindowManager* inst = CUIWindowManager::spInstance;
     if (inst == NULL) {
         return NULL;
     }
-    if (first == 1) {
-        int idx = (int)SearchThresholdIdx(second);
+    if (mode == 1) {
+        int idx = (int)getQuestMapId(id);
         if (BdatGetU8Direct(gQuestBdatTables[idx], "qst_genre",
-                              second) == 2) {
+                              id) == 2) {
             return NULL;
         }
     }
     CMenuUpdate* win = MenuUpdate_SpawnProcessForMode(
-        CUIWindowManager::spInstance->mChildCTestProcess, CUIWindowManager::spInstance->mScene,
-        first, (int)second, (int)third, (int)fourth);
+        CUIWindowManager::spInstance->mWindowParent, CUIWindowManager::spInstance->mScene,
+        mode, (int)id, (int)arg2, (int)arg3);
     if (win == NULL) {
         return NULL;
     }
-    reslist<IUIWindow*>& list = CUIWindowManager::spInstance->mWindowList1;
+    reslist<IUIWindow*>& list = CUIWindowManager::spInstance->mWindowList;
     list.insert(list.end(), win);
     return win;
 }
 
-// Retail window creator (same body shape as UIWin_CreateSysWinBuff).
-IUIWindow* UIWin_Create44EE4Win(u32 a1, u32 a2) {
+// Name of a landmark.
+IUIWindow* CUIWindowManager::createLandTelop(u32 landmark, u32 arg) {
     CUIWindowManager* inst = CUIWindowManager::spInstance;
     if (inst == NULL) {
         return NULL;
     }
-    CMenuLandTelop* win = CMenuLandTelop::create(inst->mChildCTestProcess, inst->mScene, (u16)a1, (u8)a2);
+    CMenuLandTelop* win = CMenuLandTelop::create(inst->mWindowParent, inst->mScene, (u16)landmark, (u8)arg);
     if (win == NULL) {
         return NULL;
     }
-    reslist<IUIWindow*>& list = CUIWindowManager::spInstance->mWindowList1;
+    reslist<IUIWindow*>& list = CUIWindowManager::spInstance->mWindowList;
     list.insert(list.end(), win);
     return win;
 }
 
-// Retail window creator: create the window from col6SysCreate and queue it
-// on the primary window list.
-IUIWindow* UIWin_Create602F4Win() {
+// Reconstruction of Colony 6 (script command createCol6Sys).
+IUIWindow* CUIWindowManager::createCol6System() {
     CUIWindowManager* inst = CUIWindowManager::spInstance;
     if (inst == NULL) {
         return NULL;
     }
-    CCol6System* win = col6SysCreate(inst->mChildCTestProcess, inst->mScene);
+    CCol6System* win = col6SysCreate(inst->mWindowParent, inst->mScene);
     if (win == NULL) {
         return NULL;
     }
-    reslist<IUIWindow*>& list = CUIWindowManager::spInstance->mWindowList1;
+    reslist<IUIWindow*>& list = CUIWindowManager::spInstance->mWindowList;
     list.insert(list.end(), win);
     return win;
 }
 
-// Retail window creator: create the Col6 hint window and queue it on the
-// primary window list.
-IUIWindow* UIWin_Create5DCD0Win() {
+// Colony 6 hint window.
+IUIWindow* CUIWindowManager::createCol6Hint() {
     CUIWindowManager* inst = CUIWindowManager::spInstance;
     if (inst == NULL) {
         return NULL;
     }
-    CCol6Hint* win = col6HintAlloc(inst->mChildCTestProcess, inst->mScene);
+    CCol6Hint* win = col6HintAlloc(inst->mWindowParent, inst->mScene);
     if (win == NULL) {
         return NULL;
     }
-    reslist<IUIWindow*>& list = CUIWindowManager::spInstance->mWindowList1;
+    reslist<IUIWindow*>& list = CUIWindowManager::spInstance->mWindowList;
     list.insert(list.end(), win);
     return win;
 }
 
-// Retail window creator: construct a CCol6Invite subobject on the manager's
-// flagged child window and queue the resulting window handle.
-IUIWindow* UIWin_CreateCol6Invite(u32 a1, u32 a2, u32 a3) {
+// Colony 6 invitation.
+IUIWindow* CUIWindowManager::createCol6Invite(u32 mode, u32 arg1, u32 arg2) {
     CUIWindowManager* inst = CUIWindowManager::spInstance;
     if (inst == NULL) {
         return NULL;
     }
-    CCol6Invite* win = CCol6Invite::Create(inst->mChildCTestProcess, a1, a2, a3);
+    CCol6Invite* win = CCol6Invite::Create(inst->mWindowParent, mode, arg1, arg2);
     if (win == NULL) {
         return NULL;
     }
-    reslist<IUIWindow*>& list = CUIWindowManager::spInstance->mWindowList1;
+    reslist<IUIWindow*>& list = CUIWindowManager::spInstance->mWindowList;
     list.insert(list.end(), win);
     return win;
 }
 
-// Window creator (int): construct a CCol6CheckBat subobject on the flagged
-// child (mChildCTestProcess) and queue the result on the primary window list.
-IUIWindow* UIWin_CreateCol6Check() {
+// Messages after a Colony 6 battle.
+IUIWindow* CUIWindowManager::createCol6CheckBat() {
     CUIWindowManager* inst = CUIWindowManager::spInstance;
     if (inst == NULL) {
         return NULL;
     }
-    CCol6CheckBat* win = CCol6CheckBat::Create(inst->mChildCTestProcess);
+    CCol6CheckBat* win = CCol6CheckBat::Create(inst->mWindowParent);
     if (win == NULL) {
         return NULL;
     }
-    reslist<IUIWindow*>& list = CUIWindowManager::spInstance->mWindowList1;
+    reslist<IUIWindow*>& list = CUIWindowManager::spInstance->mWindowList;
     list.insert(list.end(), win);
     return win;
 }
 
-// Retail window creator: create the shop-select window and queue it on the
-// primary list (expanded inlined reslist::push_back). A quest-menu open guard
-// can veto the creation.
-IUIWindow* UIWin_CreateShopWin(u32 id) {
+// Choice between buying and selling. Not while a quest count is shown.
+IUIWindow* CUIWindowManager::createSelectShop(u32 shopId) {
     if (CUIWindowManager::spInstance == NULL) {
         return NULL;
     }
@@ -645,211 +627,198 @@ IUIWindow* UIWin_CreateShopWin(u32 id) {
         return NULL;
     }
     CUIWindowManager* inst = CUIWindowManager::spInstance;
-    CMenuSelectShop* win = CMenuSelectShop::create(inst->mChildCTestProcess, inst->mScene, id);
+    CMenuSelectShop* win = CMenuSelectShop::create(inst->mWindowParent, inst->mScene, shopId);
     if (win == NULL) {
         return NULL;
     }
-    reslist<IUIWindow*>& list = CUIWindowManager::spInstance->mWindowList1;
+    reslist<IUIWindow*>& list = CUIWindowManager::spInstance->mWindowList;
     list.insert(list.end(), win);
     return (IUIWindow*)(void*)win;
 }
 
-// Retail window creator: create the item-exchange window and queue it on the
-// primary window list.
-IUIWindow* UIWin_CreateBEDE0Win(u32 id) {
+// Item exchange window.
+IUIWindow* CUIWindowManager::createItemExchange(u32 id) {
     CUIWindowManager* inst = CUIWindowManager::spInstance;
     if (inst == NULL) {
         return NULL;
     }
-    CMenuItemExchange* win = CMenuItemExchange::create(inst->mChildCTestProcess, inst->mScene, id);
+    CMenuItemExchange* win = CMenuItemExchange::create(inst->mWindowParent, inst->mScene, id);
     if (win == NULL) {
         return NULL;
     }
-    reslist<IUIWindow*>& list = CUIWindowManager::spInstance->mWindowList1;
+    reslist<IUIWindow*>& list = CUIWindowManager::spInstance->mWindowList;
     list.insert(list.end(), win);
     return win;
 }
 
-// Window factory: create an item-multi window on the primary queue. The
-// entry guard only runs when arg7 is clear. The 9th argument is a byte flag
-// forwarded to the factory (retail reads it from the stack slot's low byte).
-IUIWindow* UIWin_CreateItemMulti(u32 a1, u32 a2, u32 a3, u32 a4, u32 a5,
-                                    bool a6, bool a7, bool a8, bool a9) {
+// Window for up to four items by id.
+IUIWindow* CUIWindowManager::createGetItemMulti(u32 itemId1, u32 itemId2, u32 itemId3, u32 itemId4, u32 itemId5,
+                                    bool a6, bool force, bool a8, bool a9) {
     // Retail homes the stack byte arg into a callee-saved register with a
     // single lbz at entry and forwards it unmasked.
     CUIWindowManager* inst = CUIWindowManager::spInstance;
     if (inst == NULL) {
         return NULL;
     }
-    if (!a7 && CUICfManager_claimSlotByIds(a1, a2, a3, a4, a5)) {
+    if (!force && CUICfManager::requestItemIds(itemId1, itemId2, itemId3, itemId4, itemId5)) {
         return NULL;
     }
     CMenuGetItemMulti* win = GetItemMulti_CreateInstance(
-        CUIWindowManager::spInstance->mChildCTestProcess, CUIWindowManager::spInstance->mScene,
-        a1, a2, a3, a4, a6, a8, a9);
+        CUIWindowManager::spInstance->mWindowParent, CUIWindowManager::spInstance->mScene,
+        itemId1, itemId2, itemId3, itemId4, a6, a8, a9);
     if (win == NULL) {
         return NULL;
     }
-    reslist<IUIWindow*>& list = CUIWindowManager::spInstance->mWindowList1;
+    reslist<IUIWindow*>& list = CUIWindowManager::spInstance->mWindowList;
     list.insert(list.end(), win);
     return win;
 }
 
-// Window factory: create an item-multi related window on the primary queue.
-// Returns 0 when the singleton is absent, the entry guard rejects (only
-// consulted when arg2 is clear), or the factory returned 0.
-IUIWindow* UIWin_CreateB4790Win(CItemFour* box, u32 force) {
+// The same window for item records.
+IUIWindow* CUIWindowManager::createGetItemMulti(CItemFour* box, u32 force) {
     CUIWindowManager* inst = CUIWindowManager::spInstance;
     if (inst == NULL) {
         return NULL;
     }
-    if (force == 0 && CUICfManager_claimSlotByTemplate(box) != 0) {
+    if (force == 0 && CUICfManager::requestItems(box) != 0) {
         return NULL;
     }
-    CMenuGetItemMulti* win = GetItemMulti_CreateSimple(CUIWindowManager::spInstance->mChildCTestProcess,
+    CMenuGetItemMulti* win = GetItemMulti_CreateSimple(CUIWindowManager::spInstance->mWindowParent,
                                                CUIWindowManager::spInstance->mScene, box);
     if (win == NULL) {
         return NULL;
     }
-    reslist<IUIWindow*>& list = CUIWindowManager::spInstance->mWindowList1;
+    reslist<IUIWindow*>& list = CUIWindowManager::spInstance->mWindowList;
     list.insert(list.end(), win);
     return win;
 }
 
-// Retail window creator: create the kizuna-talk window and queue it on the
-// primary window list.
-IUIWindow* UIWin_CreateKizunaTalk(u32 charId) {
+// Heart-to-heart window.
+IUIWindow* CUIWindowManager::createKizunaTalk(u32 charId) {
     CUIWindowManager* inst = CUIWindowManager::spInstance;
     if (inst == NULL) {
         return NULL;
     }
-    CMenuKizunaTalk* win = CMenuKizunaTalk::create(CUIWindowManager::spInstance->mChildCTestProcess, CUIWindowManager::spInstance->mScene, charId);
+    CMenuKizunaTalk* win = CMenuKizunaTalk::create(CUIWindowManager::spInstance->mWindowParent, CUIWindowManager::spInstance->mScene, charId);
     if (win == NULL) {
         return NULL;
     }
-    reslist<IUIWindow*>& list = CUIWindowManager::spInstance->mWindowList1;
+    reslist<IUIWindow*>& list = CUIWindowManager::spInstance->mWindowList;
     list.insert(list.end(), win);
     return win;
 }
 
-// Retail window creator: create the quest-log menu window and queue it.
-// The trailing entry byte passed to the factory is a literal 0 here.
-IUIWindow* UIWin_CreateQuestLog0(u32 a1, u32 a2, u32 a3, u32 a4) {
-    CUIWindowManager* inst = CUIWindowManager::spInstance;
-    if (inst == NULL) {
-        return NULL;
-    }
-    CMenuQstCnt* win = CMenuQstCnt::create(
-        inst->mChildCTestProcess, inst->mScene,
-        (u16)a1, (u16)a2, (u8)a3, (u8)a4, 0);
-    if (win == NULL) {
-        return NULL;
-    }
-    reslist<IUIWindow*>& list = CUIWindowManager::spInstance->mWindowList1;
-    list.insert(list.end(), win);
-    return win;
-}
-
-// Same shape as UIWin_CreateQuestLog0 with the literal entry byte set to 1.
-IUIWindow* UIWin_CreateQuestLog1(u32 a1, u32 a2, u32 a3, u32 a4) {
+// Quest count notice.
+IUIWindow* CUIWindowManager::createQstCnt0(u32 questId, u32 targetId, u32 count, u32 goal) {
     CUIWindowManager* inst = CUIWindowManager::spInstance;
     if (inst == NULL) {
         return NULL;
     }
     CMenuQstCnt* win = CMenuQstCnt::create(
-        inst->mChildCTestProcess, inst->mScene,
-        (u16)a1, (u16)a2, (u8)a3, (u8)a4, 1);
+        inst->mWindowParent, inst->mScene,
+        (u16)questId, (u16)targetId, (u8)count, (u8)goal, 0);
     if (win == NULL) {
         return NULL;
     }
-    reslist<IUIWindow*>& list = CUIWindowManager::spInstance->mWindowList1;
+    reslist<IUIWindow*>& list = CUIWindowManager::spInstance->mWindowList;
     list.insert(list.end(), win);
     return win;
 }
 
-// Retail window creator (same body shape as UIWin_CreateSysWinBuff): factory call,
-// volatile stack-homed savedRet, singleton re-read, free-slot cursor walk,
-// expanded setItem + splice.
-IUIWindow* UIWin_Create6F8B0Win(u32 id) {
+// Quest count notice for the other kind of target.
+IUIWindow* CUIWindowManager::createQstCnt1(u32 questId, u32 targetId, u32 count, u32 goal) {
     CUIWindowManager* inst = CUIWindowManager::spInstance;
     if (inst == NULL) {
         return NULL;
     }
-    CMenuBattleEnd* win = CMenuBattleEnd::create(inst->mChildCTestProcess, inst->mScene, 2, id);
+    CMenuQstCnt* win = CMenuQstCnt::create(
+        inst->mWindowParent, inst->mScene,
+        (u16)questId, (u16)targetId, (u8)count, (u8)goal, 1);
     if (win == NULL) {
         return NULL;
     }
-    reslist<IUIWindow*>& list = CUIWindowManager::spInstance->mWindowList1;
+    reslist<IUIWindow*>& list = CUIWindowManager::spInstance->mWindowList;
     list.insert(list.end(), win);
     return win;
 }
 
-// Retail window creator: create the party-change-notice window and queue it.
-// When flag is clear, an entry guard can still veto the creation.
-IUIWindow* UIWin_CreatePTChange(u32 flag) {
+// Battle end window.
+IUIWindow* CUIWindowManager::createBattleEnd(u32 id) {
+    CUIWindowManager* inst = CUIWindowManager::spInstance;
+    if (inst == NULL) {
+        return NULL;
+    }
+    CMenuBattleEnd* win = CMenuBattleEnd::create(inst->mWindowParent, inst->mScene, 2, id);
+    if (win == NULL) {
+        return NULL;
+    }
+    reslist<IUIWindow*>& list = CUIWindowManager::spInstance->mWindowList;
+    list.insert(list.end(), win);
+    return win;
+}
+
+// Notice that the party changed.
+IUIWindow* CUIWindowManager::createPTChangeNotice(u32 force) {
     // No local caching of the singleton here: retail reloads the global
     // around each call instead of keeping it in a saved register.
     if (CUIWindowManager::spInstance == NULL) {
         return NULL;
     }
-    if (flag == 0 && CUICfManager_tryResetSlots()) {
+    if (force == 0 && CUICfManager::requestPTChangeNotice()) {
         return NULL;
     }
-    CMenuPTChangeNotice* win = PTNotice_Create_3B9C(CUIWindowManager::spInstance->mChildCTestProcess, CUIWindowManager::spInstance->mScene);
+    CMenuPTChangeNotice* win = PTNotice_Create_3B9C(CUIWindowManager::spInstance->mWindowParent, CUIWindowManager::spInstance->mScene);
     if (win == NULL) {
         return NULL;
     }
-    reslist<IUIWindow*>& list = CUIWindowManager::spInstance->mWindowList1;
+    reslist<IUIWindow*>& list = CUIWindowManager::spInstance->mWindowList;
     list.insert(list.end(), win);
     return win;
 }
 
-// Retail window creator: create the save window (CSysWinSave) and queue it on
-// the primary window list.
-IUIWindow* UIWin_CreateSaveWin() {
+// Question whether to save.
+IUIWindow* CUIWindowManager::createSysWinSave() {
     CUIWindowManager* inst = CUIWindowManager::spInstance;
     if (inst == NULL) {
         return NULL;
     }
-    CSysWinSave* win = CSysWinSave::create(inst->mChildCTestProcess, inst->mScene);
+    CSysWinSave* win = CSysWinSave::create(inst->mWindowParent, inst->mScene);
     if (win == NULL) {
         return NULL;
     }
-    reslist<IUIWindow*>& list = CUIWindowManager::spInstance->mWindowList1;
+    reslist<IUIWindow*>& list = CUIWindowManager::spInstance->mWindowList;
     list.insert(list.end(), win);
     return win;
 }
 
-// Retail window creator (same body shape as UIWin_CreateSysWinBuff).
-IUIWindow* UIWin_CreateAA2A0Win(u32 id) {
+// Chain attack window.
+IUIWindow* CUIWindowManager::createBattleChain(u32 id) {
     CUIWindowManager* inst = CUIWindowManager::spInstance;
     if (inst == NULL) {
         return NULL;
     }
-    CMenuBattleChain* win = CMenuBattleChain::create(inst->mChildCTestProcess, inst->mScene, (u8)id);
+    CMenuBattleChain* win = CMenuBattleChain::create(inst->mWindowParent, inst->mScene, (u8)id);
     if (win == NULL) {
         return NULL;
     }
-    reslist<IUIWindow*>& list = CUIWindowManager::spInstance->mWindowList1;
+    reslist<IUIWindow*>& list = CUIWindowManager::spInstance->mWindowList;
     list.insert(list.end(), win);
     return win;
 }
 
-// Pending-update query: returns 1 when any window on either queue has its
-// 0x67 pending flag set, or when one of the external activity guards reports
-// nonzero.
-int UIWin_HasPendingUpdate(int) {
+// A window is open that scripts and talks wait for (script command winTalkWait).
+int CUIWindowManager::isBlocking(int) {
     CUIWindowManager* inst = CUIWindowManager::spInstance;
     if (inst == NULL) {
         return 0;
     }
-    for (WindowIter it = inst->mWindowList1.begin(); it != inst->mWindowList1.end(); ++it) {
-        if ((*it)->mField67 != 0) {
+    for (WindowIter it = inst->mWindowList.begin(); it != inst->mWindowList.end(); ++it) {
+        if ((*it)->mIsBlocking != 0) {
             return 1;
         }
     }
-    for (WindowIter it = inst->mWindowList2.begin(); it != inst->mWindowList2.end(); ++it) {
-        if ((*it)->mField67 != 0) {
+    for (WindowIter it = inst->mTalkWindowList.begin(); it != inst->mTalkWindowList.end(); ++it) {
+        if ((*it)->mIsBlocking != 0) {
             return 1;
         }
     }
@@ -865,40 +834,37 @@ int UIWin_HasPendingUpdate(int) {
     return 0;
 }
 
-u32 UIWin_GetTimer()
+// Script command getSelectNum.
+u32 CUIWindowManager::getSelectNum()
 {
-    return sUiWinTimer;
+    return sSelectNum;
 }
 
-void UIWin_ClearTimer() {
-    sUiWinTimer = 0;
+void CUIWindowManager::clearSelectNum() {
+    sSelectNum = 0;
 }
 
-// Bulk window-list control (retail UIWin_ControlWindowLists). With arg1 set, marks every
-// window on both queues with the flag selected by arg2 (0x66 when set, 0x65
-// when clear). With arg1 clear, tears both queues down: each primary-queue
-// window is remove-flagged (SetRemove) and unlinked, then each
-// secondary-queue window is marked (0x66 + SetRemove) and unlinked. The
-// unlink passes collect iterators into a local array first.
-void UIWin_ControlWindowLists(bool arg1, bool arg2) {
+// With ask the windows get a close request (or the forced one), otherwise they
+// are removed at once.
+void CUIWindowManager::closeAll(bool ask, bool force) {
     if (CUIWindowManager::spInstance == NULL) {
         return;
     }
 
-    if (arg1) {
-        if (arg2) {
-            for (WindowIter it = CUIWindowManager::spInstance->mWindowList1.begin(); it != CUIWindowManager::spInstance->mWindowList1.end(); ++it) {
-                (*it)->mField66 = 1;
+    if (ask) {
+        if (force) {
+            for (WindowIter it = CUIWindowManager::spInstance->mWindowList.begin(); it != CUIWindowManager::spInstance->mWindowList.end(); ++it) {
+                (*it)->mForceClose = 1;
             }
-            for (WindowIter it = CUIWindowManager::spInstance->mWindowList2.begin(); it != CUIWindowManager::spInstance->mWindowList2.end(); ++it) {
-                (*it)->mField66 = 1;
+            for (WindowIter it = CUIWindowManager::spInstance->mTalkWindowList.begin(); it != CUIWindowManager::spInstance->mTalkWindowList.end(); ++it) {
+                (*it)->mForceClose = 1;
             }
         } else {
-            for (WindowIter it = CUIWindowManager::spInstance->mWindowList1.begin(); it != CUIWindowManager::spInstance->mWindowList1.end(); ++it) {
-                (*it)->mField65 = 1;
+            for (WindowIter it = CUIWindowManager::spInstance->mWindowList.begin(); it != CUIWindowManager::spInstance->mWindowList.end(); ++it) {
+                (*it)->mCloseRequest = 1;
             }
-            for (WindowIter it = CUIWindowManager::spInstance->mWindowList2.begin(); it != CUIWindowManager::spInstance->mWindowList2.end(); ++it) {
-                (*it)->mField65 = 1;
+            for (WindowIter it = CUIWindowManager::spInstance->mTalkWindowList.begin(); it != CUIWindowManager::spInstance->mTalkWindowList.end(); ++it) {
+                (*it)->mCloseRequest = 1;
             }
         }
     } else {
@@ -906,22 +872,22 @@ void UIWin_ControlWindowLists(bool arg1, bool arg2) {
         int count;
 
         count = 0;
-        for (WindowIter it = CUIWindowManager::spInstance->mWindowList1.begin(); it != CUIWindowManager::spInstance->mWindowList1.end(); ++it) {
+        for (WindowIter it = CUIWindowManager::spInstance->mWindowList.begin(); it != CUIWindowManager::spInstance->mWindowList.end(); ++it) {
             (*it)->SetRemove();
             pending[count++] = it;
         }
         for (int i = 0; i < count; i++) {
-            CUIWindowManager::spInstance->mWindowList1.erase(pending[i]);
+            CUIWindowManager::spInstance->mWindowList.erase(pending[i]);
         }
 
         count = 0;
-        for (WindowIter it = CUIWindowManager::spInstance->mWindowList2.begin(); it != CUIWindowManager::spInstance->mWindowList2.end(); ++it) {
-            (*it)->mField66 = 1;
+        for (WindowIter it = CUIWindowManager::spInstance->mTalkWindowList.begin(); it != CUIWindowManager::spInstance->mTalkWindowList.end(); ++it) {
+            (*it)->mForceClose = 1;
             (*it)->SetRemove();
             pending[count++] = it;
         }
         for (int i = 0; i < count; i++) {
-            CUIWindowManager::spInstance->mWindowList2.erase(pending[i]);
+            CUIWindowManager::spInstance->mTalkWindowList.erase(pending[i]);
         }
     }
 }

@@ -6,22 +6,21 @@
 namespace cf {
 class CHelp_EndEvent : public CHelpSwitch {
 public:
-    CHelp_EndEvent(u32 owner, u32 param, const char* eventName) : CHelpSwitch(owner, param) {
+    CHelp_EndEvent(u32 seenFlag, u32 tutorialId, const char* eventName) : CHelpSwitch(seenFlag, tutorialId) {
         mEventName = eventName;
     }
 
-    virtual UNKWORD isTriggered();
+    virtual int isTriggered();
 
     const char* mEventName; // 0x10 (mFlag at 0xC from CHelpSwitch) - name-guess: event name matched against gmBdatNameText in isTriggered(); NULL matches on the gmGameFlags bit alone
 };
 
-// TIPS variant: same trigger, but dispatchHelp refreshes the party menu instead of queueing the
-// tutorial popup. All virtuals are inline, so the vtable is emitted (weak) by
+// TIPS variant: same trigger, but dispatchHelp only shows a notice and does not open the tutorial. All virtuals are inline, so the vtable is emitted (weak) by
 // CHelpManager.o, the TU that constructs it.
 class CHelp_EndEventTIPS : public CHelp_EndEvent {
 public:
-    CHelp_EndEventTIPS(u32 owner, u32 param, const char* eventName) : CHelp_EndEvent(owner, param, eventName) {}
+    CHelp_EndEventTIPS(u32 seenFlag, u32 tutorialId, const char* eventName) : CHelp_EndEvent(seenFlag, tutorialId, eventName) {}
 
-    virtual void dispatchHelp() { refreshPartyMenu(); }
+    virtual void dispatchHelp() { showTips(); }
 };
 }

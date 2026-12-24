@@ -10,17 +10,16 @@
 namespace cf {
 
 // cf::CfResTboxImpl: the treasure-box resource impl. Derives from
-// cf::CfResObjImpl (same 0x1C layout); overrides the state dispatch (0x0C),
-// the default param (0x20) and the active poll (0x60).
+// cf::CfResObjImpl.
 class CfResTboxImpl : public CfResObjImpl {
 public:
     CfResTboxImpl(CfObjectMove* parent);
     virtual ~CfResTboxImpl();
-    virtual void ResObj_DispatchState_CCE0();
-    virtual int ResObj_DefaultParam_C880();
-    virtual int ResObj_PollActive_C950() const;
-    void ResTbox_OpenResource();
-    void ResTbox_EmptyStub91B0();
+    virtual void update();
+    virtual int getObjectTypeMask();
+    virtual int getSoundRecord() const;
+    void load();
+    void idle();
 };
 
 } // namespace cf

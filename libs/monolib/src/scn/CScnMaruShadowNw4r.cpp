@@ -87,43 +87,43 @@ int MaruShadowSetupTexturePipe(CScn* scene) {
             &imgPtr, &texW, &texH, &texFmt, &minLod, &maxLod, &lodBias);
 
         GXInitTexObj(&texObj, imgPtr, texW, texH, texFmt,
-                     (GXTexWrapMode)0, (GXTexWrapMode)0, lodBias);
-        GXInitTexObjLOD(&texObj, (GXTexFilter)1, (GXTexFilter)1, 0.0f,
+                     GX_CLAMP, GX_CLAMP, lodBias);
+        GXInitTexObjLOD(&texObj, GX_LINEAR, GX_LINEAR, 0.0f,
                         0.0f, 0.0f, (u8)0, (u8)0,
-                        (GXAnisotropy)0);
+                        GX_ANISO_1);
 
         GXClearVtxDesc();
-        GXSetVtxDesc((GXAttr)9, (GXAttrType)1);
-        GXSetVtxDesc((GXAttr)13, (GXAttrType)1);
-        GXSetVtxAttrFmt((GXVtxFmt)0, (GXAttr)9, (GXCompCnt)1, (GXCompType)4, 0);
-        GXSetVtxAttrFmt((GXVtxFmt)0, (GXAttr)13, (GXCompCnt)1, (GXCompType)0, 0);
-        GXSetCullMode((GXCullMode)0);
-        GXSetZMode(1, (GXCompare)3, 0);
-        GXSetAlphaCompare((GXCompare)4, 0, (GXAlphaOp)0, (GXCompare)3, 255);
+        GXSetVtxDesc(GX_VA_POS, GX_DIRECT);
+        GXSetVtxDesc(GX_VA_TEX0, GX_DIRECT);
+        GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_POS, GX_POS_XYZ, GX_F32, 0);
+        GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_TEX0, GX_TEX_ST, GX_U8, 0);
+        GXSetCullMode(GX_CULL_NONE);
+        GXSetZMode(1, GX_LEQUAL, 0);
+        GXSetAlphaCompare(GX_GREATER, 0, GX_AOP_AND, GX_LEQUAL, 255);
         GXSetAlphaUpdate(0);
-        GXSetBlendMode((GXBlendMode)1, (GXBlendFactor)4, (GXBlendFactor)5,
-                       (GXLogicOp)0);
-        GXSetChanCtrl((GXChannelID)4, (u8)0, (GXColorSrc)0, (GXColorSrc)0,
-                      (GXLightID)0, (GXDiffuseFn)0, (GXAttnFn)2);
+        GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA,
+                       GX_LO_CLEAR);
+        GXSetChanCtrl(GX_COLOR0A0, (u8)0, GX_SRC_REG, GX_SRC_REG,
+                      GX_LIGHT_NULL, GX_DF_NONE, GX_AF_NONE);
         GXSetNumTevStages(1);
         GXSetNumIndStages(0);
-        GXSetTevOrder((GXTevStageID)0, (GXTexCoordID)0, (GXTexMapID)0,
-                      (GXChannelID)4);
-        GXSetTevColorIn((GXTevStageID)0, (GXTevColorArg)15, (GXTevColorArg)15,
-                        (GXTevColorArg)15, (GXTevColorArg)10);
-        GXSetTevColorOp((GXTevStageID)0, (GXTevOp)0, (GXTevBias)0, (GXTevScale)0, 1,
-                        (GXTevRegID)0);
-        GXSetTevAlphaIn((GXTevStageID)0, (GXTevAlphaArg)5, (GXTevAlphaArg)7,
-                        (GXTevAlphaArg)4, (GXTevAlphaArg)7);
-        GXSetTevAlphaOp((GXTevStageID)0, (GXTevOp)0, (GXTevBias)0, (GXTevScale)0, 1,
-                        (GXTevRegID)0);
+        GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, GX_TEXMAP0,
+                      GX_COLOR0A0);
+        GXSetTevColorIn(GX_TEVSTAGE0, GX_CC_ZERO, GX_CC_ZERO,
+                        GX_CC_ZERO, GX_CC_RASC);
+        GXSetTevColorOp(GX_TEVSTAGE0, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, 1,
+                        GX_TEVPREV);
+        GXSetTevAlphaIn(GX_TEVSTAGE0, GX_CA_RASA, GX_CA_ZERO,
+                        GX_CA_TEXA, GX_CA_ZERO);
+        GXSetTevAlphaOp(GX_TEVSTAGE0, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, 1,
+                        GX_TEVPREV);
         GXSetNumTexGens(1);
-        GXSetTexCoordGen2((GXTexCoordID)0, (GXTexGenType)1, (GXTexGenSrc)4, 60, 0,
+        GXSetTexCoordGen2(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, 60, 0,
                           125);
-        GXLoadTexObj(&texObj, (GXTexMapID)0);
+        GXLoadTexObj(&texObj, GX_TEXMAP0);
 
         scene->copyProjMtx(projMtx, -1);
-        GXSetProjection(projMtx.mtx, (GXProjectionType)0);
+        GXSetProjection(projMtx.mtx, GX_PERSPECTIVE);
         GXSetCurrentMtx(0);
         return 1;
     }

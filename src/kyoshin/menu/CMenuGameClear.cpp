@@ -192,7 +192,7 @@ void CMenuGameClear::Move() {
         }
         break;
     case CMenuGameClear::GAME_CLEAR_STATE_1:
-        mField54 = 1;
+        mRemoveRequest = 1;
         break;
     case CMenuGameClear::GAME_CLEAR_STATE_2:
         if (mSysWin.isActive()) {
@@ -299,7 +299,7 @@ void CMenuGameClear::Move() {
     case CMenuGameClear::GAME_CLEAR_STATE_11:
         if (mSysWin.isActive()) {
             mField70 = CMenuGameClear::GAME_CLEAR_STATE_12;
-            CUICfManager_queueGCItemMenu(2);
+            CUICfManager::queueGCItemMenu(2);
         }
         break;
     case CMenuGameClear::GAME_CLEAR_STATE_12:
@@ -327,7 +327,7 @@ void CMenuGameClear::Move() {
     case CMenuGameClear::GAME_CLEAR_STATE_15:
         if (mSysWin.isActive()) {
             mField70 = CMenuGameClear::GAME_CLEAR_STATE_16;
-            CUICfManager_queueGCItemMenu(4);
+            CUICfManager::queueGCItemMenu(4);
         }
         break;
     case CMenuGameClear::GAME_CLEAR_STATE_16:
@@ -355,7 +355,7 @@ void CMenuGameClear::Move() {
     case CMenuGameClear::GAME_CLEAR_STATE_19:
         if (mSysWin.isActive()) {
             mField70 = CMenuGameClear::GAME_CLEAR_STATE_20;
-            CUICfManager_queueGCItemMenu(5);
+            CUICfManager::queueGCItemMenu(5);
         }
         break;
     case CMenuGameClear::GAME_CLEAR_STATE_20:
@@ -383,7 +383,7 @@ void CMenuGameClear::Move() {
     case CMenuGameClear::GAME_CLEAR_STATE_23:
         if (mSysWin.isActive()) {
             mField70 = CMenuGameClear::GAME_CLEAR_STATE_24;
-            CUICfManager_queueGCItemMenu(6);
+            CUICfManager::queueGCItemMenu(6);
         }
         break;
     case CMenuGameClear::GAME_CLEAR_STATE_24:
@@ -411,7 +411,7 @@ void CMenuGameClear::Move() {
     case CMenuGameClear::GAME_CLEAR_STATE_27:
         if (mSysWin.isActive()) {
             mField70 = CMenuGameClear::GAME_CLEAR_STATE_28;
-            CUICfManager_queueGCItemMenu(7);
+            CUICfManager::queueGCItemMenu(7);
         }
         break;
     case CMenuGameClear::GAME_CLEAR_STATE_28:
@@ -439,7 +439,7 @@ void CMenuGameClear::Move() {
     case CMenuGameClear::GAME_CLEAR_STATE_31:
         if (mSysWin.isActive()) {
             mField70 = CMenuGameClear::GAME_CLEAR_STATE_32;
-            CUICfManager_queueGCItemMenu(8);
+            CUICfManager::queueGCItemMenu(8);
         }
         break;
     case CMenuGameClear::GAME_CLEAR_STATE_32:
@@ -467,7 +467,7 @@ void CMenuGameClear::Move() {
     case CMenuGameClear::GAME_CLEAR_STATE_35:
         if (mSysWin.isActive()) {
             mField70 = CMenuGameClear::GAME_CLEAR_STATE_36;
-            CUICfManager_queueGCItemMenu(11);
+            CUICfManager::queueGCItemMenu(11);
         }
         break;
     case CMenuGameClear::GAME_CLEAR_STATE_36:
@@ -497,7 +497,7 @@ void CMenuGameClear::Move() {
     case CMenuGameClear::GAME_CLEAR_STATE_39:
         if (mSysWin.isActive()) {
             mField70 = CMenuGameClear::GAME_CLEAR_STATE_40;
-            CUICfManager_queueSaveMenu(1, 0);
+            CUICfManager::queueSaveMenu(1, 0);
         }
         break;
     case CMenuGameClear::GAME_CLEAR_STATE_40:
@@ -527,7 +527,7 @@ void CMenuGameClear::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
         return;
-    if (IsMenuState621F0() != 0) {
+    if (isMenuEnabled() != 0) {
         GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
         nw4r::lyt::DrawInfo drawInfo;
         SetWideLocAdjust(&drawInfo);

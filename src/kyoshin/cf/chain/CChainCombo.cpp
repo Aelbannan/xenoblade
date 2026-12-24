@@ -4,7 +4,7 @@
 #include <monolib/math/Random.hpp>
 #include "kyoshin/cf/chain/CChainEffect.hpp"
 #include "kyoshin/menu/CMenuBattleChain.hpp"
-#include "kyoshin/CUIWindowManagerApi.hpp"
+#include "kyoshin/CUIWindowManager.hpp"
 
 // name-guess: three-entry second-gauge payout table named from payoutChainCombo.
 static int sChainComboPayoutValues[3] = {0x708, 0x4b0, 0x258};
@@ -46,7 +46,7 @@ void cf::CChainCombo::update(CfObjectActor* actor) {
     }
 
     mArtsType = newArtsType;
-    UIWin_CreateAA2A0Win(newArtsType);
+    CUIWindowManager::createBattleChain(newArtsType);
 
     if (mComboCount < 5) {
         mComboCount++;

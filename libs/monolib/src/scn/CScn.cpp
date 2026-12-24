@@ -392,7 +392,7 @@ CScnBloomView* CScn::getBloom() {
 }
 
 // Scene factory: builds and registers a CScnNw4r, then initialises its subsystems.
-CScnNw4r* CScnNw4r::create(CProcess* parent, const char* name, u32 size, u32 handle, void* param) {
+CScnNw4r* CScnNw4r::create(CProcess* parent, const char* name, u32 size, u32 handle, const ScnInitParam* param) {
     ml::FixStr<32> str(true);
     str.format("%s(%s)", "CScn", name);
 
@@ -404,7 +404,7 @@ CScnNw4r* CScnNw4r::create(CProcess* parent, const char* name, u32 size, u32 han
     CScnNw4r* scn = new (CWorkThreadSystem::getWorkMem()) CScnNw4r();
 
     scn->Regist(parent, false);
-    scn->initSubsystems(handle, size, str.c_str(), static_cast<const ScnInitParam*>(param));
+    scn->initSubsystems(handle, size, str.c_str(), param);
     return scn;
 }
 

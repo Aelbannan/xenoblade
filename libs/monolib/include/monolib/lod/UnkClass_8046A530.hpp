@@ -5,10 +5,6 @@
 #include "monolib/math/CVec3.hpp"
 #include "monolib/math/CMat34.hpp"
 
-// Forward declaration: LODMemMan is defined in LODMemMan.hpp, which includes
-// this header.  Only pointer/reference access is needed here.
-namespace LOD { class LODMemMan; }
-
 namespace LOD {
 
 /**
@@ -31,41 +27,36 @@ struct LODElement_8046A530 {
     ml::CMat34 mMtxB;          // 0x84  orientation from point 0 to point 1
 };
 
-/**
- * Unknown LOD sub-object (0x1220 bytes), embedded in UnkClass_8046D144 at
- * offset 0xabc.
- *
- * Methods are listed in symbol order.
- */
+// Wandering points and swinging chains that the elements of a map follow.
 class UnkClass_8046A530 {
 public:
-    /* 8046E500 */ UnkClass_8046A530();
-    /* 8046E554 */ ~UnkClass_8046A530();
-    /* 8046E594 */ void initLodState();
-    /* 8046EAA8 */ void isLodActive(int flags, f32 scale);
-    /* 8046EAAC */ void setVariation(int type);
-    /* 8046EB24 */ void advanceLodAnim(int flags, f32 scale);
-    /* 8046ECFC */ void updateLodWalk(LODWalkElem_8046A530* e);
-    /* 8046F07C */ void updateLodBatch0(LODElement_8046A530* e, f32 rate);
-    /* 8046FAB0 */ void updateLodBatch1(LODElement_8046A530* e, f32 rate);
-    /* 80470550 */ void updateLodBatch2(LODElement_8046A530* e, f32 rate);
+    UnkClass_8046A530();
+    ~UnkClass_8046A530();
+    void initLodState();
+    void isLodActive(int flags, f32 scale);
+    void setVariation(int type);
+    void advanceLodAnim(int flags, f32 scale);
+    void updateLodWalk(LODWalkElem_8046A530* e);
+    void updateLodBatch0(LODElement_8046A530* e, f32 rate);
+    void updateLodBatch1(LODElement_8046A530* e, f32 rate);
+    void updateLodBatch2(LODElement_8046A530* e, f32 rate);
 
     LODWalkElem_8046A530 mWalks[8]; // 0x000..0x11f
     LODElement_8046A530 mElems[24]; // 0x120..0x11ff  three sets of eight, by record type
 
 private:
-    f32 field_0x1200;               // 0x1200
-    f32 field_0x1204;               // 0x1204
-    f32 field_0x1208;               // 0x1208
+    f32 field_0x1200;
+    f32 field_0x1204;
+    f32 field_0x1208;
 
 public:
-    f32 field_0x120C;               // 0x120c base scale copy (UnkClass_8046D144::setBaseScale)
+    f32 mPlaySpeed;                 // 0x120C
 
 private:
-    f32 field_0x1210;               // 0x1210
-    f32 field_0x1214;               // 0x1214
-    f32 field_0x1218;               // 0x1218
-    u32 field_0x121C;               // 0x121c variation type (setVariation)
+    f32 field_0x1210;
+    f32 field_0x1214;
+    f32 field_0x1218;
+    u32 mVariation;                 // 0x121C
 };
 
 } // namespace LOD

@@ -50,7 +50,7 @@ struct CActParamHolder {
 // OnScheduleDelete); MWCC emits the @4@/@8@ this-adjust thunks.
 class CModelDispEquip : public IWorkEvent, IActParamEvent, CScheduleChild {
 public:
-    CModelDispEquip(u32 somePtr, s32 equipSlot);
+    CModelDispEquip(CScn* scene, s32 equipSlot);
     virtual ~CModelDispEquip();
     virtual bool OnFileEvent(CEventFile* event);
     virtual void actParamNop0(CActParamAnim* parent, int kind, int index);
@@ -101,7 +101,7 @@ public:
 
     // ---- Layout ----
     // +0x00/+0x04/+0x08: IWorkEvent / IActParamEvent / CScheduleChild vptrs.
-    CScn* somePtr;  // 0x0C owning scene
+    CScn* mScene;  // 0x0C owning scene
     CActParamHolder actParamHolder; // 0x10 (extends to 0x100C, covers the
                                     // equipPtrs/currentActor/animPtrs tail)
     u32 weaponId;  // 0x100C

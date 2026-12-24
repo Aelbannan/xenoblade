@@ -8,6 +8,7 @@
 #include "kyoshin/makecrystal/CMCCrystalBox.hpp"
 #include "kyoshin/makecrystal/CModelDispMakeCrystal.hpp"
 
+class CMenuMakeCrystal;
 class CScn;
 class CView;
 
@@ -18,13 +19,13 @@ class CView;
 // carries the cbRenderBefore render callback.
 class CMakeCrystalWin : public IWorkEvent, public IScnRender {
 public:
-    CMakeCrystalWin(u32 arg4, u32 arg5);
+    CMakeCrystalWin(CMenuMakeCrystal* menu, CScn* menuScene);
     virtual ~CMakeCrystalWin();
     virtual void cbRenderBefore(CScn* scene);
 
-    /* 0x08 */ u32 field_08;            // ctor arg 1
-    /* 0x0C */ u32 field_0C;            // ctor arg 2
-    /* 0x10 */ CScn* mScene;            // owning scene (0 until assigned)
+    /* 0x08 */ CMenuMakeCrystal* mMenu;
+    /* 0x0C */ CScn* mMenuScene;
+    /* 0x10 */ CScn* mScene;            // scene of this window, null until it is built
     /* 0x14 */ CView* mThread;          // child view (0 until opened)
     /* 0x18 */ CTitleAHelp mTitleAHelp;             // sizeof 0x38
     /* 0x50 */ CModelDispMakeCrystal mModelDisp;    // sizeof 0x2DD8
@@ -53,7 +54,7 @@ public:
     void mkCrystalTeardown();
     void mkCrystalTick();
     u32 mkCrystalGetFlag4361();
-    u32 mkCrystalGetWord10();
+    CScn* getScene();
     void mkCrystalDismissToState1();
     void mkCrystalToState2Idle();
     void mkCrystalToState3Box();

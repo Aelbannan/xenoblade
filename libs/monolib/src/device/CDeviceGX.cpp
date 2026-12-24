@@ -19,7 +19,7 @@ const char* CDeviceGX::someString = "GPCost";
 // Static members are declared once in CDeviceGX.hpp and defined here.
 
 float CDeviceGX::sCostTime = 0.0f;
-GXPixelFmt CDeviceGX::pixelFormat = (GXPixelFmt)0;
+GXPixelFmt CDeviceGX::pixelFormat = GX_PF_RGB8_Z24;
 CDeviceGX* CDeviceGX::spInstance = nullptr;
 CGXCache* CDeviceGX::cacheInstance = nullptr;
 

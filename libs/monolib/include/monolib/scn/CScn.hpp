@@ -50,6 +50,15 @@ struct ScnInitParam {
             mGroupMax[i] = 0x50;
         }
     }
+    ScnInitParam(CScn* parentScene, f32 smallPercent, u16 maxScnObj, u16 groupMax, u16 maxAnim) {
+        mParentScene = parentScene;
+        mSmallPercent = smallPercent;
+        mMaxScnObj = maxScnObj;
+        mMaxAnim = maxAnim;
+        for (int i = 0; i < 10; i++) {
+            mGroupMax[i] = groupMax;
+        }
+    }
 
     CScn* mParentScene; //0x00 (name-guess)
     u32 field_0x4;      //0x04

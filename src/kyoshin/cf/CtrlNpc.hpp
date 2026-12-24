@@ -4,7 +4,7 @@ namespace cf { class CfObjectMove; }
 #include "kyoshin/cf/CfCamSymbols.hpp"
 #include "kyoshin/code_800A3B24.hpp"
 #include "kyoshin/code_800B06A4Api.hpp"
-#include "kyoshin/CUIWindowManagerApi.hpp"
+#include "kyoshin/CUIWindowManager.hpp"
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
 #include <types.h>
 #include <revolution/MTX.h>  // nw4r::math::VEC3 (segment-projection helper decl)

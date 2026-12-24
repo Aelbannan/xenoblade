@@ -10,13 +10,12 @@
 #include "kyoshin/CMainMenu.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
-#include "kyoshin/CUIWindowManagerApi.hpp"
+#include "kyoshin/CUIWindowManager.hpp"
 #include "kyoshin/makecrystal/CMenuMakeCrystal.hpp"
 #include "monolib/device/CDeviceFont.hpp"
 #include "monolib/core/CPadManager.hpp"
 #include "kyoshin/CSysWinBuff.hpp"
 
-extern "C" bool CUICfManager_hasInUseSlot();   // menu-system close (CUICfManager.cpp)
 
 // Presentation/mode bitfield (sibling of gmGameFlags; split1 .sbss).
 #include "kyoshin/cf/CfGameManagerData.hpp"
@@ -41,8 +40,6 @@ class CSysWinBuff;
 #include "kyoshin/code_801F3BE0.hpp"
 
 // Menu dispatch handlers (defined in CUICfManager.cpp / menu TUs)
-extern "C" void CUICfManager_queueSkipTimerMenu();
-extern "C" void CUICfManager_openSaveMenu();
 #include "kyoshin/IUICf.hpp"
 #include "kyoshin/CBaseCur.hpp"
 #include "kyoshin/code_80135FDC.hpp"
@@ -184,11 +181,11 @@ void CMainMenu::moveWaitLoad() {
 void CMainMenu::moveMain() {
     // Main-menu frame update: gate on the system window, refresh the menu
     // availability flags, then dispatch on the current state.
-    if (IsMenuState621F0() == 0) {
+    if (isMenuEnabled() == 0) {
         return;
     }
     if (gmGameFlags & 0xAFE40000) {
-        mField54 = 1;
+        mRemoveRequest = 1;
         return;
     }
     if (SysWinLog_GetInstance() != 0) return;
@@ -237,7 +234,7 @@ void CMainMenu::moveMain() {
         if (advanceAnimTransform(field_0x84, 1.0f) == 0) {
             break;
         }
-        mField54 = 1;
+        mRemoveRequest = 1;
         field_0xE0 = 0;
         break;
     case 4:
@@ -245,10 +242,10 @@ void CMainMenu::moveMain() {
         if (this->isInputBlocked() == 0 && CMenuTutorial::isCreated() == 0) {
             switch (field_0xC0) {
             case 0:
-                CUICfManager_queueMapSelectMenu();
+                CUICfManager::queueMapSelectMenu();
                 break;
             case 3:
-                CUICfManager_queuePTStateMenu();
+                CUICfManager::queuePTStateMenu();
                 break;
             }
         }
@@ -356,7 +353,7 @@ void CMainMenu::cbRenderBefore(CScn*) {
     // B -> beq continue / b exit (same shape as CMiniMap::cbRenderBefore).
     if (CTaskGame::getInstance()->isFlag01Set() || (gmPauseFlags & 0x200000))
         return;
-    if (!IsMenuState621F0())
+    if (!isMenuEnabled())
         return;
     if (gmGameFlags & 0xAFE40000)
         return;
@@ -428,7 +425,7 @@ u32 CMainMenu_CheckOpenState() {
 }
 
 void CMainMenu::requestClose() {
-    mField54 = 1;
+    mRemoveRequest = 1;
 }
 
 // Move the sub-cursor to the selected entry of the open page.
@@ -616,7 +613,7 @@ void CMainMenu::dispatchState() {
             return;
         }
         if (bPressed != 0) {
-            UIWin_CreateExtraWin();
+            CUIWindowManager::createSysWinScenarioLog();
         }
     }
 }
@@ -829,7 +826,7 @@ void CMainMenu::handleSubInput() {
         playUISound(6);
         menu->field_0xE0 = 7;
     } else if (bPressed != 0) {
-        UIWin_CreateExtraWin();
+        CUIWindowManager::createSysWinScenarioLog();
     }
 
 tail:
@@ -880,36 +877,36 @@ void CMainMenu::dispatchMenuState() {
         switch (menu->field_0xC0) {
         case 1:
             switch (menu->field_0xC4) {
-            case 0: CUICfManager_queueBaseMenuItem(); break;
-            case 1: CUICfManager_queueMakeCrystalMenu(); break;
-            case 2: CUICfManager_queueCollepediaMenu(); break;
+            case 0: CUICfManager::queueItemMenu(); break;
+            case 1: CUICfManager::queueMakeCrystalMenu(); break;
+            case 2: CUICfManager::queueCollepediaMenu(); break;
             }
             break;
         case 2:
             switch (menu->field_0xC4) {
-            case 0: CUICfManager_queueArtsSetMenu(); break;
-            case 1: CUICfManager_queuePassiveSkillMenu(); break;
+            case 0: CUICfManager::queueArtsSetMenu(); break;
+            case 1: CUICfManager::queuePassiveSkillMenu(); break;
             }
             break;
         case 4:
             switch (menu->field_0xC4) {
-            case 0: CUICfManager_queueQuestLogMenu(0); break;
-            case 1: CUICfManager_queueKizunagramMenu(1); break;
-            case 2: CUICfManager_queueKizunaTalkMenu(); break;
-            case 3: CUICfManager_queuePlayAwardMenu(); break;
+            case 0: CUICfManager::queueQuestLogMenu(0); break;
+            case 1: CUICfManager::queueKizunagramMenu(1); break;
+            case 2: CUICfManager::queueKizunaTalkListMenu(); break;
+            case 3: CUICfManager::queuePlayAwardMenu(); break;
             }
             break;
         case 5:
             switch (menu->field_0xC4) {
-            case 0: CUICfManager_queueSkipTimerMenu(); break;
-            case 1: CUICfManager_queueTutorialListMenu(0); break;
+            case 0: CUICfManager::queueSkipTimerMenu(); break;
+            case 1: CUICfManager::queueTutorialListMenu(0); break;
             }
             break;
         case 6:
             switch (menu->field_0xC4) {
-            case 0: CUICfManager_queueSaveMenu(0, 1); break;
-            case 1: CUICfManager_openSaveMenu(); break;
-            case 2: CUICfManager_queueOptionMenu(1); break;
+            case 0: CUICfManager::queueSaveMenu(0, 1); break;
+            case 1: CUICfManager::openSaveMenu(); break;
+            case 2: CUICfManager::queueOptionMenu(1); break;
             }
             break;
         }
@@ -948,7 +945,7 @@ int CMainMenu::isInputBlocked() {
         cf::CfGameManager::isAnyFieldFlagSet() != 0) {
         return 1;
     }
-    return CUICfManager_hasInUseSlot();
+    return CUICfManager::hasQuestRequest();
 }
 
 void CMainMenu::refreshFlags() {
@@ -973,8 +970,8 @@ void CMainMenu::refreshFlags() {
     if (saveOk != 0) {
         d0 = 1;
     } else {
-        BuildSlotItemLists(1);
-        d0 = code80135FDC_getByte_64077() < 2;
+        updatePartyList(1);
+        d0 = getPartyCount() < 2;
     }
     menu->mSubItemLocked[1] = d0;
 

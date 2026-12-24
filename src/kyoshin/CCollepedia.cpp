@@ -19,6 +19,7 @@
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/CTaskGame.hpp"
 #include "kyoshin/cf/CItemImpl.hpp"
+#include "kyoshin/CUIWindowManager.hpp"
 #include <nw4r/ut/ut_PackedFont.h>
 
 // name-guess: 30-entry BDAT category row lookup table owned by this TU.
@@ -144,7 +145,7 @@ void CLPPageInfo::setupDetPg() {
     u32 fontHandle = (u32)fontObj->getFont();
     ApplyFontToTxtPanes(rootPane, (const nw4r::ut::Font*)fontHandle);
 
-    nw4r::ut::PackedFont* font9C = CUICfManager_getPackedFont9C();
+    nw4r::ut::PackedFont* font9C = getBattleFont02();
     setLayoutTextBoxFont(mpLayout, "txt_sysmes03_00", font9C);
     setLayoutTextBoxFont(mpLayout, "txt_sysmes04_00", font9C);
 
@@ -1116,7 +1117,7 @@ void CCollepedia::onConfirm() {
             case 7: playUISound(0x51); break;
             case 8: playUISound(0x52); break;
             }
-            incrementEventCounter(0x84);
+            countPlayAward(0x84);
         } else {
             // Detail page confirm: schedule sound 6 instead.
             playUISound(6);
@@ -1258,7 +1259,7 @@ void CCollepedia::enterDetail() {
 }
 
 // us-80257cf0
-// If CSysWin is active, set state, look up table entry, format string, call UIWin_CreateItemMulti
+// If CSysWin is active, set state, look up table entry, format string, call CUIWindowManager::createGetItemMulti
 void collepediaCreateItemMulti(CCollepedia* this_) {
     if (!this_->mSysWin.isActive()) return;
 
@@ -1267,7 +1268,7 @@ void collepediaCreateItemMulti(CCollepedia* this_) {
     u16 pageEntry = sClpPageCategoryTable[this_->mCatalog.getPageCat()];
     u16 firstRow = pageEntry + 1;
     u16 itemId = BdatGetU16Direct(gpClpCollectMsgTable, "itemID", firstRow + this_->field_D9);
-    UIWin_CreateItemMulti(itemId, 0, 0, 0, 0, 0, 0, 0, 0);
+    CUIWindowManager::createGetItemMulti(itemId, 0, 0, 0, 0, 0, 0, 0, 0);
 }
 
 // us-80257d9c
@@ -1286,8 +1287,8 @@ void CCollepedia::openComplete() {
     mSysWin.applyKind(1);
     mSysWin.openPhase1();
 
-    incrementEventCounter(0x85);
-    incrementEventCounter(0x86);
+    countPlayAward(0x85);
+    countPlayAward(0x86);
 
     CTaskGame_openStream(0, "snd/adx/j02.adx", MenuSnd_GetMasterVol_95EC(),
                          mtl::MemManager::getHandleMEM2(), 2, 1, 0);
@@ -1303,7 +1304,7 @@ void CCollepedia::playTblSe() {
     // Table lookup folded into the call so the index comes straight from getPageCat
     u32 result = BdatGetU16Direct(gpClpCollectMsgTable, "itemID",
         sClpPageCategoryTable[mCatalog.getPageCat() & 0xFF]);
-    UIWin_CreateItemMulti((u16)result, 0, 0, 0, 0, 0, 0, 0, 0);
+    CUIWindowManager::createGetItemMulti((u16)result, 0, 0, 0, 0, 0, 0, 0, 0);
 }
 
 // us-80257efc
@@ -1484,7 +1485,7 @@ bool CCollepedia::OnFileEvent(CEventFile* pEventFile) {
         // Bind the device font into every text pane via the root pane.
         ApplyFontToTxtPanes(field_38->GetRootPane(), CDeviceFont::getFontInfo(1)->getFont());
 
-        nw4r::ut::PackedFont* font = getPackedFont();
+        nw4r::ut::PackedFont* font = getBattleFont01();
         setLayoutTextBoxFont(field_38, "txt_pg00", font);
         setLayoutTextBoxFont(field_38, "txt_pg01", font);
         setLayoutTextBoxFont(field_38, "txt_cmp", font);

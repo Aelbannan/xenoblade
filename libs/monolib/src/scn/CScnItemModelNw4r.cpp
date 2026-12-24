@@ -672,33 +672,33 @@ void CScnItemModelNw4r::vfuncB4(u32 enable) {
         GXTevColorChan chan;
         nw4r::g3d::ResTev tev = access.GetResTevEx();
         // Retail keeps the four swap-table slots fully unrolled.
-        if (tev.GXGetTevSwapModeTable((GXTevSwapSel)0, &chan, &chan,
+        if (tev.GXGetTevSwapModeTable(GX_TEV_SWAP0, &chan, &chan,
                                       &chan, &chan)) {
-            tev.GXSetTevSwapModeTable((GXTevSwapSel)0,
+            tev.GXSetTevSwapModeTable(GX_TEV_SWAP0,
                                       (GXTevColorChan)c0,
                                       (GXTevColorChan)c1,
                                       (GXTevColorChan)c2,
                                       (GXTevColorChan)c3);
         }
-        if (tev.GXGetTevSwapModeTable((GXTevSwapSel)1, &chan, &chan,
+        if (tev.GXGetTevSwapModeTable(GX_TEV_SWAP1, &chan, &chan,
                                       &chan, &chan)) {
-            tev.GXSetTevSwapModeTable((GXTevSwapSel)1,
+            tev.GXSetTevSwapModeTable(GX_TEV_SWAP1,
                                       (GXTevColorChan)c0,
                                       (GXTevColorChan)c1,
                                       (GXTevColorChan)c2,
                                       (GXTevColorChan)c3);
         }
-        if (tev.GXGetTevSwapModeTable((GXTevSwapSel)2, &chan, &chan,
+        if (tev.GXGetTevSwapModeTable(GX_TEV_SWAP2, &chan, &chan,
                                       &chan, &chan)) {
-            tev.GXSetTevSwapModeTable((GXTevSwapSel)2,
+            tev.GXSetTevSwapModeTable(GX_TEV_SWAP2,
                                       (GXTevColorChan)c0,
                                       (GXTevColorChan)c1,
                                       (GXTevColorChan)c2,
                                       (GXTevColorChan)c3);
         }
-        if (tev.GXGetTevSwapModeTable((GXTevSwapSel)3, &chan, &chan,
+        if (tev.GXGetTevSwapModeTable(GX_TEV_SWAP3, &chan, &chan,
                                       &chan, &chan)) {
-            tev.GXSetTevSwapModeTable((GXTevSwapSel)3,
+            tev.GXSetTevSwapModeTable(GX_TEV_SWAP3,
                                       (GXTevColorChan)c0,
                                       (GXTevColorChan)c1,
                                       (GXTevColorChan)c2,

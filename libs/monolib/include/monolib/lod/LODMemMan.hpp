@@ -4,123 +4,261 @@
 #include "monolib/util/FixStr.hpp"
 #include "monolib/math/CVec3.hpp"
 #include "monolib/math/CMat34.hpp"
+#include <nw4r/math/math_types.h>
 
 class CEventFile;
 class CFileHandle;
 class CScn;
 class CLight;
 
-// LOD element and pool-block records shared by the LODMemMan.cpp and
-// code_80471450.cpp TUs.
-// 0x20-byte LOD element.  The element also participates in an index-linked list: +0x16 holds the next
-// element index (sentinel sLodLinkSentinel), +0x1A the element's own index,
-// and +0x1C/+0x1E/+0x1F are per-element byte state.
-struct LODElem20 {
-    u32 field_0x0;                 // 0x00 flag word (checkLodFlagState)
-    f32 field_0x4;                 // 0x04 active value
-    f32 field_0x8;                 // 0x08 cached value
-    s16 field_0xC;                 // 0x0c LOD distance value
-    s16 field_0xE;                 // 0x0e LOD kind (0xff = no kind)
-    s16 mLinks[3];                 // 0x10 next element index, one per draw chain
-    u16 field_0x16;                // 0x16 next element index (list link)
-    s16 field_0x18;                // 0x18 resolved type index
-    s16 field_0x1A;                // 0x1a own element index (list link)
-    u8  field_0x1C;                // 0x1c
-    u8  field_0x1D;                // 0x1d
-    u8  field_0x1E;                // 0x1e
-    u8  field_0x1F;                // 0x1f
+// name-guess (all records of this header and their members).
+
+// State of one map element. The elements link to each other by index; a list
+// ends with sLodLinkSentinel.
+struct LODElem {
+    u32 mFlags;                // 0x00 bit 0: mSlot is a child block, bit 1: hidden, bit 5: does not loop,
+                               //      bit 6: stopped, bit 7: plays backwards, bit 8: stops at the next frame,
+                               //      bit 12: has groups, bit 13: group fade, bit 16: in the active list
+    f32 mFrame;                // 0x04 animation frame
+    f32 mEndFrame;             // 0x08 last animation frame
+    s16 mNearAlpha;            // 0x0C fades out close to the camera (0..255)
+    s16 mAlpha;                // 0x0E (0..255)
+    s16 mLinks[3];             // 0x10 next element of each draw chain
+    u16 mNextActive;           // 0x16 next element of the active list
+    s16 mSlot;                 // 0x18 type index, or child block
+    s16 mIndex;                // 0x1A own index
+    u8  mGroupFrame;           // 0x1C frames since the group changed
+    u8  mMoverEntry;           // 0x1D its entry in the scene collision
+    u8  mGroup;                // 0x1E
+    u8  mPrevGroup;            // 0x1F
 
     void checkLodFlagState();
 };
 
-// 0x48-byte LOD descriptor of one element (also LodDrawRecords48): where the
-// element is drawn, its size, and what gates the per-element updates.
-struct LODElem48 {
-    ml::CVec3 mPos;                // 0x00 base position
-    f32 mMtx[9];                   // 0x0c local rotation, row by row
-    f32 field_0x30;                // 0x30 billboard width scale
-    f32 field_0x34;                // 0x34 billboard height scale
-    f32 field_0x38;                // 0x38 culling radius
-    s16 field_0x3C;                // 0x3c depth scale (setLodDepthScale)
-    u16 field_0x3E;                // 0x3e
-    u16 field_0x40;                // 0x40 element id
-    u16 field_0x42;                // 0x42 enabled flag (nonzero)
-    u16 field_0x44;                // 0x44 flag bits (bit 1: byte param, bit 5: matrix table, bit 6: ps source)
-    u8  field_0x46;                // 0x46 byte parameter
-    u8  field_0x47;                // 0x47 record index into the +0x98 array
+// Where an element is placed, and how it is animated.
+struct LODElemDesc {
+    ml::CVec3 mPos;            // 0x00
+    f32 mMtx[9];               // 0x0C rotation, row by row
+    f32 mScaleX;               // 0x30 billboard width scale
+    f32 mScaleY;               // 0x34 billboard height scale
+    f32 mRadius;               // 0x38 culling radius
+    s16 mAmbientScale;         // 0x3C fixed point (setLodDepthScale)
+    u16 mLightScale;           // 0x3E fixed point (LODG3dMgr::setLightScale)
+    u16 mId;                   // 0x40
+    u16 mFrameCount;           // 0x42 0: not animated
+    u16 mFlags;                // 0x44 bit 1: has mSpeed, bit 3: has mColiIndex, bit 4: has groups,
+                               //      bit 5: drawn with an LODAnimElem, bit 6: own move direction
+    u8  mSpeed;                // 0x46 in tenths
+    u8  mColiIndex;            // 0x47 LODColiRecord index
 };
 
-// 0x18-byte LOD type descriptor (LOD::UnkClass_8046D144::field_0x94, LodDrawRecords18).  The u16
-// at +0x04 gates the element-chain link bits; the f32 at +0x10 is the
-// distance threshold used by linkElementToChains.
-struct LODTypeDesc18 {
-    u32 field_0x0;       // 0x00 resource index, or offset of the draw object in the shared buffer
-    u16 mFlags;          // 0x04
-    u16 field_0x6;       // 0x06 kind (1: direct model, 0x8000 flag on +4: ResFile)
+// What an element is drawn as. An element can have one per distance.
+struct LODTypeDesc {
+    u32 mData;                 // 0x00 model index, draw object offset or block index, by mKind and mFlags
+    u16 mFlags;                // 0x04 bits 0-2: draw chains, bit 7: fades out near the camera, bit 15: in a block
+    u16 mKind;                 // 0x06 1: model of the ResFile, else LodDrawDispatchTable index + 2
     u8  mPad_08[0x0C - 0x08];
-    f32 field_0xC;       // 0x0C activation distance
-    f32 mThreshold;      // 0x10
+    f32 mDrawDistance;         // 0x0C
+    f32 mFadeDistanceSq;       // 0x10
     u8  mPad_14[0x18 - 0x14];
 };
 
-// 0x48-byte record of one animated element (also LodMatrixDataTable): the
-// matrix it is drawn with and the state updateLodFrame animates.
-struct LODOut48 {
-    ml::CMat34 mMtx;           // 0x00 world matrix
-    ml::CVec3 mPos;            // 0x30 world position
-    f32 field_0x3C;            // 0x3c speed factor of field_0x44 (random)
-    f32 field_0x40;            // 0x40 time in the cycle (up to LODDesc74::field_0x44)
-    f32 field_0x44;            // 0x44 rotation angle in degrees
-
-    // name-guesses. updateLodFrame reads both through calls that return the value.
-    f32 getSpeed() const { return field_0x3C; }
-    f32 getTime() const { return field_0x40; }
+// Element indices, or box indices.
+struct LODIndexList {
+    u16 mCount;
+    u16 mEntries[1];           // mCount entries
 };
 
-// 0x20-byte pool block (allocatePoolBlock / findPoolBlockById list node).
+// An element and what it is drawn as.
+struct LODTypedElem {
+    u16 mType;                 // LODTypeDesc index
+    u16 mElem;                 // LODElem and LODElemDesc index
+};
+
+struct LODTypedElemList {
+    u16 mCount;
+    LODTypedElem mEntries[1];  // mCount entries
+};
+
+// Box of the visibility tree: its elements are looked at while the camera is
+// inside.
+struct LODBoxElem {
+    ml::CVec3 mMax;            // 0x00
+    ml::CVec3 mMin;            // 0x0C
+    u32 mBoxListOffset;        // 0x18 LODIndexList of the boxes inside, 0: none
+    u32 mElemListOffset;       // 0x1C LODTypedElemList, 0: none
+};
+
+// Moves its elements along a line and turns them.
+struct LODAnimDesc {
+    u8  mPad_00[0x4];
+    u16 mElemCount;            // 0x04
+    u16 mTypeCount;            // 0x06 used entries of mTypes
+    u8  mPad_08[0x18 - 0x8];
+    u32 mElemOffset;           // 0x18 element indices
+    u16 mTypes[4];             // 0x1C types by distance
+    u32 mFlags;                // 0x24 bit 0: stands still, bit 1: random start, bits 2-4: turns around x, y, z
+    nw4r::math::VEC3 mMoveDir; // 0x28
+    f32 mTurnX;                // 0x34 turns per cycle
+    f32 mTurnY;                // 0x38
+    f32 mTurnZ;                // 0x3C
+    f32 mDistance;             // 0x40 way moved in one cycle
+    f32 mPeriod;               // 0x44 frames of a cycle
+    u8  mPad_48[0x74 - 0x48];
+};
+
+// Texture names whose palettes a scene model provides.
+struct LODTexNameGroup {
+    u32 mCount;                // 0x00
+    u8  mPad_04[0x10 - 0x04];
+    u32 mNameOffsets[1];       // 0x10 mCount entries, from the start of the group
+};
+
+// Header of a map LOD file. The offsets count from the start of the file.
+struct LODFileHeader {
+    enum { MAGIC = 'LODI', SIZE = 0xC00 };
+
+    u32 mMagic;                // 0x00
+    u32 mVersion;              // 0x04
+    u32 mFlags;                // 0x08 bit 4: has mTexNameOffset
+    u32 mMdlFileOffset;        // 0x0C ResFile of the models, 0: none
+    u8  mPad_10[0x14 - 0x10];
+    u32 mSize;                 // 0x14 up to the first block
+    u32 mTypeOffset;           // 0x18 LODTypeDesc
+    u32 mTypeCount;            // 0x1C
+    u32 mStateOffset;          // 0x20 LodStateRec
+    u8  mPad_24[0x28 - 0x24];
+    u32 mTexSelOffset;         // 0x28 LodTexSel
+    u8  mPad_2C[0x30 - 0x2C];
+    u32 mElemOffset;           // 0x30 LODElemDesc
+    u32 mElemCount;            // 0x34
+    u32 mBoxOffset;            // 0x38 LODBoxElem
+    u8  mPad_3C[0x40 - 0x3C];
+    u32 mTexFileOffset;        // 0x40 ResFile of the textures
+    u32 mHasTexFile;           // 0x44
+    u32 mTexCoordOffset;       // 0x48
+    u8  mPad_4C[0x50 - 0x4C];
+    u32 mColorOffset;          // 0x50
+    u8  mPad_54[0x58 - 0x54];
+    u32 mCurveOffset;          // 0x58 LOD::LODCacheHeader
+    u32 mIndTexMtxOffset;      // 0x5C LodIndTexMtxEntry
+    u8  mPad_60[0x64 - 0x60];
+    u32 mColiOffset;           // 0x64 LODColiRecord
+    u32 mAnimOffset;           // 0x68 u16 LODAnimElem index per element, then LODAnimDesc
+    u32 mAnimDescCount;        // 0x6C
+    u32 mTexNameOffset;        // 0x70 LODTexNameGroup
+    u32 mBlocks[2];            // 0x74 offset and size per block (loaded when an element comes near)
+
+    template <typename T> T* getData(u32 offset) { return (T*)((u8*)this + offset); }
+};
+
+// Header of a block: like the file, with one draw object.
+struct LODBlockHeader {
+    u8  mPad_00[0x04];
+    u32 mStateOffset;          // 0x04 LodStateRec
+    u8  mPad_08[0x0C - 0x08];
+    u32 mTexSelOffset;         // 0x0C LodTexSel
+    u8  mPad_10[0x14 - 0x10];
+    u32 mTexFileOffset;        // 0x14 ResFile of the textures
+    u8  mPad_18[0x1C - 0x18];
+    u32 mDrawObjOffset;        // 0x1C LOD::LodDrawObject
+    u32 mCurveOffset;          // 0x20 LOD::LODCacheHeader
+    u32 mIndTexMtxOffset;      // 0x24 LodIndTexMtxEntry
+
+    template <typename T> T* getData(u32 offset) { return (T*)((u8*)this + offset); }
+};
+
+// Position, rotation (Euler angles in radians) and scale, in the
+// order the animation curves address the nine values.
+struct LodTransform {
+    nw4r::math::VEC3 mPos;     // 0x00
+    nw4r::math::VEC3 mRot;     // 0x0C
+    nw4r::math::VEC3 mScale;   // 0x18
+};
+
+// Node of a draw object's hierarchy.
+struct LodNode {
+    u16 mFlags;                // 0x00 bit 0: drawn with, bit 1: has mMtx, bit 2: moves collision
+    u8  mXformType;            // 0x02 sColiXformDispatch index: which values are not at rest
+    u8  mMtxSlot;              // 0x03 GX matrix slot
+    u16 mParent;               // 0x04 1-based, 0 = none
+    u16 mCurveList;            // 0x06 list of the animated values (sLodCurveListOffsets)
+    nw4r::math::VEC3 mPos;     // 0x08 added to the animated position
+    nw4r::math::VEC3 mRot;     // 0x14 start values of the transform
+    nw4r::math::VEC3 mScale;   // 0x20
+    Mtx mMtx;                  // 0x2C
+    u8  mPad_5C[0x68 - 0x5C];
+};
+
+// Collision of a moving element.
+struct LODColiRecord {
+    u32 mFlags;                // 0x00 bit 0: moves with a draw object, bit 1: visibility curve, bit 2: mLoopFrame is set
+    u32 mCurveList;            // 0x04 list of the visibility curve (sLodCurveListOffsets)
+    u16 mTypeIndex;            // 0x08 type whose draw object moves
+    u16 mLoopFrame;            // 0x0A start of the looping part
+    u8  mPad_0C[0x1C - 0x0C];
+};
+
+// Collision side of the records (coli/code_804A6C60.cpp).
+void ColiLodBuildRecordMatrix(ml::CMat34* mtx, LodNode* node);
+s32 ColiLodLookupRecordBin(const LODColiRecord* record);
+
+// An element that an LODAnimDesc moves.
+struct LODAnimElem {
+    ml::CMat34 mMtx;           // 0x00
+    ml::CVec3 mPos;            // 0x30
+    f32 mSpeed;                // 0x3C factor of mAngle (random)
+    f32 mTime;                 // 0x40 frame of the cycle (up to LODAnimDesc::mPeriod)
+    f32 mAngle;                // 0x44 in degrees
+
+    // updateAnimElements reads both through calls that return the value.
+    f32 getSpeed() const { return mSpeed; }
+    f32 getTime() const { return mTime; }
+};
+
+// Memory of a block. The pool is a list of them; the data follows the header.
 struct LODPoolBlock {
-    u32 mFlags;              // 0x00 (bit 0: in use, bit 1: ready)
-    u32 mSize;               // 0x04
-    LODPoolBlock* mNext;     // 0x08
-    u32 field_0xC;           // 0x0C
-    u32 mId;                 // 0x10
-    u32 field_0x14;          // 0x14 block size (acquireResFileSlot checks alignment)
-    u8  mPad_18[0x20 - 0x18];// 0x18..0x1F
+    u32 mFlags;                // 0x00 bit 0: in use, bit 1: loaded
+    u32 mSize;                 // 0x04 with this header
+    LODPoolBlock* mNext;       // 0x08
+    u32 field_0xC;             // 0x0C
+    u32 mId;                   // 0x10
+    u8  mPad_14[0x20 - 0x14];
 
     u32 getSize() const { return mSize; }
+    LODBlockHeader* getData() { return (LODBlockHeader*)(this + 1); }
 };
 
 namespace nw4r {
 namespace g3d {
 class ResFile;
+class ResTexPlttInfo;
 class ScnProc;
 }
 }
 
 namespace LOD {
 
-class UnkClass_8046D144;
-
 /**
- * LOD file / element-pool manager.  0x78 bytes, IWorkEvent-derived; the retail
- * RTTI record at 0x80663848 (name string "LOD::LODMemMan", base list
- * IWorkEvent) belongs to this object's vtable (retail .data 0x8056DB08), which
- * code_80471450.cpp emits with OnFileEvent, the first out-of-line virtual.
- *
- * It is embedded at LOD::UnkClass_8046D144 +0xA44 and drives the asynchronous
- * archive read (CDeviceFile callbacks + OnFileEvent) and the per-id pool
- * block bookkeeping.  Its low fields have nothing to do with the enclosing
- * manager's fields at the same offsets - the two objects are distinct.
+ * Memory and loading of a map LOD file: the file itself, the tables made from
+ * it, and the pool its blocks are loaded into when an element comes near.
+ * The class name is from RTTI; the member names are guesses.
  */
 class LODMemMan : public IWorkEvent {
 public:
-    LODMemMan();
+    LODMemMan() : mName(true) {
+        mData = 0;
+        mSecondaryData = 0;
+        mFlags = 0;
+        mFile = 0;
+        mName = "";
+    }
     virtual ~LODMemMan() {}
     virtual bool OnFileEvent(CEventFile* evt);
 
     void initElementBuffers(u32 handle, u32 size);
     void driveArchiveLoadState();
-    u8* getOrCreatePoolData(int id);
+    LODBlockHeader* getOrCreatePoolData(int id);
     static void allocPersistentBuffer(u32 handle, u32 size);
     static void freePersistentBuffer();
     void resetManagerState();
@@ -128,34 +266,34 @@ public:
     void clearFlagAndResetName();
     void setArchiveReadyFlag();
     u32 getFlags() const { return mFlags; }
-    u8* getData() const { return mData; }
-    void allocSecondaryBuffers(u32 count20, u32 count18, u32 count48,
-                               u32 count4, u8** outBase, u8** out18,
-                               u8** out48, u8** out4);
-    void adjustBufferOffsets(int unused, int unused2, int delta);
+    LODFileHeader* getData() const { return mData; }
+    void allocSecondaryBuffers(u32 elemCount, u32 typeCount, u32 animCount, u32 texNameCount,
+                               LODElem** elems, LODElem*** chains, LODAnimElem** anims,
+                               nw4r::g3d::ResTexPlttInfo** texPlttInfos);
+    void adjustBufferOffsets(int elemCount, int typeCount, int fileSize);
 
-    static void handleViewUpdate(nw4r::g3d::ScnProc* proc, int param);
-    static void delegateMergeToSub(LODMemMan* memMan, u32 target);
-    static void freePoolBlock(LODPoolBlock* list, u32 target);
-    static u8* allocatePoolBlock(LODPoolBlock* memMan, u32 size, int id);
-    static LODPoolBlock* findPoolBlockById(LODPoolBlock* memMan, int id);
-    static void markPoolBlockReady(LODPoolBlock* list, u32 target);
+    static void handleViewUpdate(nw4r::g3d::ScnProc* proc, bool opa);
+    static void delegateMergeToSub(LODMemMan* memMan, LODBlockHeader* data);
+    static void freePoolBlock(LODPoolBlock* list, LODBlockHeader* data);
+    static LODBlockHeader* allocatePoolBlock(LODPoolBlock* list, u32 size, int id);
+    static LODPoolBlock* findPoolBlockById(LODPoolBlock* list, int id);
+    static void markPoolBlockReady(LODPoolBlock* list, LODBlockHeader* data);
     static void initPool(LODPoolBlock* list, u32 size);
 
 private:
-    /* 0x04 */ u8* mData;            // archive header / element data buffer
-    /* 0x08 */ u8* mSecondaryData;   // secondary (element-record) buffer
-    /* 0x0C */ LODPoolBlock* mPool;  // first pool block
-    /* 0x10 */ u32 field_0x10;        // (not used by the matched functions)
-    /* 0x14 */ u32 field_0x14;        // (not used by the matched functions)
-    /* 0x18 */ s32 mCount_18;        // element count
-    /* 0x1C */ u8* mView_1C;         // view pointer
-    /* 0x20 */ u32 mFlags;           // archive/state flag word
-    /* 0x24 */ u8* mBlock;           // allocated pool block
-    /* 0x28 */ u32 mBlockOffset;     // size-table offset of mBlock
-    /* 0x2C */ u32 mBlockSize;       // size-table size of mBlock
-    /* 0x30 */ CFileHandle* mFile;   // archive file handle
-    /* 0x34 */ ml::FixStr<64> mName; // archive name string
+    /* 0x04 */ LODFileHeader* mData;  // the file
+    /* 0x08 */ u8* mSecondaryData;    // tables made from it (allocSecondaryBuffers)
+    /* 0x0C */ LODPoolBlock* mPool;   // first pool block
+    /* 0x10 */ u32 field_0x10;
+    /* 0x14 */ u32 field_0x14;
+    /* 0x18 */ s32 mPoolSize;
+    /* 0x1C */ u32 mDataSize;         // size of the memory at mData, pool included
+    /* 0x20 */ u32 mFlags;            // loading state
+    /* 0x24 */ LODBlockHeader* mBlock; // block that is being loaded
+    /* 0x28 */ u32 mBlockOffset;      // its place in the file
+    /* 0x2C */ u32 mBlockSize;
+    /* 0x30 */ CFileHandle* mFile;
+    /* 0x34 */ ml::FixStr<64> mName;  // path of the file
 };
 
 } // namespace LOD

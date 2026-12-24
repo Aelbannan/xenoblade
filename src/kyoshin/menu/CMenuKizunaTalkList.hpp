@@ -15,7 +15,7 @@ struct CPad;
  * Kizuna (Friendship) Talk List screen process.
  *
  * Layout:
- *   0x00: IUICf base        -- CTTask task base + mField54/mField55 (0x58 bytes)
+ *   0x00: IUICf base        -- CTTask task base + mRemoveRequest/mCloseRequest (0x58 bytes)
  *   0x58: IScnRender        -- render-callback interface (vptr only)
  *   0x5C: CProcess*         -- parent process reference
  *   0x60: CBgTex            -- background layout widget (0x20 bytes)

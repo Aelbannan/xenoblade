@@ -97,7 +97,7 @@ void CMenuKizunaTalk::Term() {
 void CMenuKizunaTalk::Move() {
     if (CTaskGame::getInstance()->isFlag01Set() || (gmPauseFlags & 0x200000))
         return;
-    if (IsMenuState621F0() == 0)
+    if (isMenuEnabled() == 0)
         return;
 
     switch (mMoveState) {
@@ -135,7 +135,7 @@ void CMenuKizunaTalk::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
         return;
-    if (IsMenuState621F0() == 0)
+    if (isMenuEnabled() == 0)
         return;
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
@@ -316,12 +316,12 @@ void driveKizunaTalkPad(CMenuKizunaTalk* window) {
     switch (window->mWindowState) {
     case CMenuKizunaTalk::KIZUNA_TALK_WINDOW_STATE_TALK:
         if (left != 0) {
-            window->mField60 = 2;
+            window->mSelectNum = 2;
             playUISound(3);
             window->mMoveState = 4;
             window->mSysWin.advancePhase3();
         } else if (right != 0) {
-            window->mField60 = 2;
+            window->mSelectNum = 2;
             window->mMoveState = 4;
             playUISound(6);
             window->mSysWin.advancePhase3();
@@ -329,11 +329,11 @@ void driveKizunaTalkPad(CMenuKizunaTalk* window) {
         break;
     case CMenuKizunaTalk::KIZUNA_TALK_WINDOW_STATE_LOAD:
         if (left != 0) {
-            window->mField60 = 2;
+            window->mSelectNum = 2;
             playUISound(3);
             window->mMoveState = 4;
         } else if (right != 0) {
-            window->mField60 = 2;
+            window->mSelectNum = 2;
             window->mMoveState = 4;
             playUISound(6);
         }
@@ -356,7 +356,7 @@ void driveKizunaTalkPad(CMenuKizunaTalk* window) {
         } else if (left != 0) {
             // Left: confirm the current page and advance the window.
             s8 page = window->mPage;
-            window->mField60 = page + 1;
+            window->mSelectNum = page + 1;
             if (page == 0) {
                 playUISound(0x37);
             } else {
@@ -366,7 +366,7 @@ void driveKizunaTalkPad(CMenuKizunaTalk* window) {
             window->mSysWin.advancePhase3();
             window->mCur.SetVisible(0);
         } else if (right != 0) {
-            window->mField60 = 2;
+            window->mSelectNum = 2;
             window->mMoveState = 4;
             playUISound(6);
             window->mSysWin.advancePhase3();
@@ -384,17 +384,17 @@ void pollKizunaTalkReady(CMenuKizunaTalk* window) {
     switch (window->mWindowState) {
     case CMenuKizunaTalk::KIZUNA_TALK_WINDOW_STATE_TALK:
         if (window->mSysWin.isActive() != 0) {
-            window->mField64 = 1;
+            window->mRemoveRequest = 1;
         }
         break;
     case CMenuKizunaTalk::KIZUNA_TALK_WINDOW_STATE_LOAD:
         if (AnimRewindFrame(window->mAnim, 1.0f) != 0) {
-            window->mField64 = 1;
+            window->mRemoveRequest = 1;
         }
         break;
     case CMenuKizunaTalk::KIZUNA_TALK_WINDOW_STATE_LEAVE:
         if (window->mSysWin.isActive() != 0) {
-            window->mField64 = 1;
+            window->mRemoveRequest = 1;
         }
         break;
     }

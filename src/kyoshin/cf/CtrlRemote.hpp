@@ -74,7 +74,6 @@ void CCharVoiceMan_EnqueueOrderVoice2();
 
 // Menu base teardown/recreate (menu/CMenuArtsSelect.cpp; retail exports the
 // unmangled C-ABI name).
-extern "C" u32 CUICfManager_queueMoveBaseMenu();
 
 // ---------------------------------------------------------------------------
 // Imports / views used by CtrlRemote_ArtsWindowDispatch.

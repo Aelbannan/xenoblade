@@ -7,7 +7,7 @@
 
 #include "kyoshin/CTaskGame.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"  // cf::CfGameManager::getCurrentPad / isClassicController
-#include "kyoshin/code_80135FDC.hpp"     // IsMenuState621F0 / SetWideLocAdjust
+#include "kyoshin/code_80135FDC.hpp"     // isMenuEnabled / SetWideLocAdjust
 #include "monolib/core/CPadManager.hpp"   // CPad::mPressedButtonFlags
 #include "monolib/util/MemManager.hpp"
 #include "monolib/device/CDeviceVI.hpp"
@@ -17,6 +17,7 @@
 #include <nw4r/lyt/lyt_drawInfo.h>
 #include "kyoshin/CTitleAHelp.hpp"
 #include "kyoshin/CTitleAHelpImports.hpp"
+#include "kyoshin/CUICfManager.hpp"
 
 // Retail constructor: out-of-line, so the factory (CMenuQuestLog::create) emits a
 // real `bl` to it. The IUICf/CTTask base chain and the IScnRender vptr store
@@ -25,7 +26,7 @@ CMenuQuestLog::CMenuQuestLog(CScn* scene, u32 arg2)
     : mScene(scene), mBgTex(0), mTitleAHelp(0, 0), mQstLogList(0),
       mQuestId(arg2), mState(QUEST_LOG_STATE_INIT) {
     cf::CfGameManager::setPresentationFlag(1);
-    code80135FDC_postIncByte_64080();
+    pushMenuDepth();
 }
 
 CMenuQuestLog::~CMenuQuestLog() {}
@@ -68,10 +69,10 @@ void CMenuQuestLog::Term() {
     mQstLogList.Teardown();
     mQstLogInfo.TeardownLayout();
     sInstance = nullptr;
-    DecMenuCounter64080();
-    if (code80135FDC_getByte_64080() == 0)
+    popMenuDepth();
+    if (getMenuDepth() == 0)
         cf::CfGameManager::setPresentationFlag(false);
-    CUICfManager_setTimeout30();
+    CUICfManager::startMapSelectWait();
 }
 
 void CMenuQuestLog::Move() {
@@ -95,7 +96,7 @@ void CMenuQuestLog::Move() {
         }
         playUISound(6);
         mState = QUEST_LOG_STATE_CLOSE_REQUEST;
-        mField54 = 1;
+        mRemoveRequest = 1;
     }
 
     // State machine (jumptable dispatch on the state byte).
@@ -142,7 +143,7 @@ void CMenuQuestLog::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
         return;
-    if (IsMenuState621F0() == 0)
+    if (isMenuEnabled() == 0)
         return;
 
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
@@ -269,7 +270,7 @@ void handleQuestLogInput(CMenuQuestLog* questLog) {
 // Same gate as gateQuestLogList but toggles the +0x54 byte to 1.
 void flagQuestLogReady(CMenuQuestLog* questLog) {
     if (questLog->mTitleAHelp.func_801C4124() && questLog->mQstLogList.IsSortEnabled())
-        questLog->mField54 = 1;
+        questLog->mRemoveRequest = 1;
 }
 
 void selectQuestLogEntry(CMenuQuestLog* questLog)

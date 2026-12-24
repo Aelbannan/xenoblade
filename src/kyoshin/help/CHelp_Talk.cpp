@@ -25,7 +25,7 @@ void CHelp_Talk::reset() {
 // the store schedule before the mTalkTargetId load, as in retail
 // (`li r0,1 ; stb ; lwz`); dropping it hoists the load above the store.
 // Everything else (control flow, sizes, save set, register colours) matches.
-UNKWORD CHelp_Talk::isTriggered() {
+int CHelp_Talk::isTriggered() {
     // Get the current voice action for player 0.
     CfObjectActor* voice = MapFx_ResolveOwner(CfGameManager::getPlayer(0));
     bool voiceActive = false;

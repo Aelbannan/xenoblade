@@ -14,7 +14,7 @@
 #include "monolib/lib/UnkClass_8045F564.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
-// code80135FDC_getByte_64059: owner decl (u8 return) lives in
+// isKizunaTalk: owner decl (u8 return) lives in
 // CfGameManagerUnityHelpers.hpp, which isn't self-contained here; local
 // caller-shape copy with the owner's exact signature until that header is
 // includable (owner: kyoshin/code_80135FDC).
@@ -37,6 +37,8 @@
 #include "kyoshin/menu/CMenuKizunaTalk.hpp"
 #include "kyoshin/menu/CMenuQstCnt.hpp"
 #include "kyoshin/menu/CMenuTutorial.hpp"
+#include "kyoshin/CUICfManager.hpp"
+#include "kyoshin/CUIWindowManager.hpp"
 
 // name-guess: the open window.
 CMenuUpdate* gpMenuUpdate;
@@ -117,7 +119,7 @@ void CMenuUpdate::Move() {
     // b exit (CMenuShopBuy::Move shape).
     if (taskGame->isFlag01Set() || testResInfoFlag(0x200000))
         return;
-    if (IsMenuState621F0() == 0) return;
+    if (isMenuEnabled() == 0) return;
     if (CheckBootGates()) return;
 
     switch ((int)mMode) {
@@ -136,7 +138,7 @@ void CMenuUpdate::cbRenderBefore(CScn*) {
     // Short-circuit OR gate (CMenuShopBuy::cbRenderBefore shape).
     if (taskGame->isFlag01Set() || testResInfoFlag(0x200000))
         return;
-    if (IsMenuState621F0() == 0) return;
+    if (isMenuEnabled() == 0) return;
     if (CheckBootGates()) return;
 
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
@@ -153,12 +155,12 @@ void CMenuUpdate::cbRenderBefore(CScn*) {
 // registered, otherwise allocates a CMenuUpdate (0x130 bytes from work mem).
 // The ctor result redefines obj so the pointer stays in r3 across the call.
 CMenuUpdate* MenuUpdate_SpawnProcessForMode(CProcess* process, CScn* scene, int mode, int arg1, int arg2, int arg3) {
-    if (mode == 2) { MenuUpdate_MarkByte15Ready(getGlobalA10()); }
+    if (mode == 2) { cf::CHelpManager::getInstance()->setKizunaChanged(); }
     if (mode == 6) {
         u16 result = BdatGetU16Direct(getGlobal0E0(), "help", arg1);
         if (!result) return 0;
         if (CtrlRemote_TouchBitByArg(arg1 + 0x3214)) {
-            if (GetSysStateFlag22()) {
+            if (isBuffHelpOnce()) {
                 return 0;
             }
         } else {
@@ -177,8 +179,9 @@ CMenuUpdate* MenuUpdate_SpawnProcessForMode(CProcess* process, CScn* scene, int 
     return gpMenuUpdate;
 }
 
-void MenuUpdate_MarkByte15Ready(cf::CHelpManager* helpManager) { helpManager->mField15 = 1; }
-cf::CHelpManager* getGlobalA10() { return cf::CHelpManager::sInstance; }
+// Retail has these two getters here, between the functions of this unit.
+void cf::CHelpManager::setKizunaChanged() { mKizunaChanged = 1; }
+cf::CHelpManager* cf::CHelpManager::getInstance() { return cf::CHelpManager::sInstance; }
 BdatHeader* getGlobal0E0() { return ::cf::CfBdat::spBtlBuffListFileData; }
 void MenuUpdate_SignalGlobalField64() {
     if (gpMenuUpdate) {
@@ -549,7 +552,7 @@ void CMenuUpdate::UpsertEntry(int type, u32 arg1, u32 arg2, u32 arg3) {
 // CheckBootGates - pause/transition guard; decrements a fade timer in 0x12C
 int CMenuUpdate::CheckBootGates() {
     CMenuUpdate* obj = this;
-    if (!code80135FDC_getByte_64059() && !cf::CfGameManager::isGlobalCamFlagSet(0x1000000) &&
+    if (!isKizunaTalk() && !cf::CfGameManager::isGlobalCamFlagSet(0x1000000) &&
         cf::CfGameManager::isGlobalCamFlagSet((int)0xBFE40000)) {
         return 1;
     }
@@ -624,7 +627,7 @@ void CMenuUpdate::MaintainActive() {
         // Confirm-button handling on the state-machine side.
         CPad* pad = cf::CfGameManager::getCurrentPad();
         if (pad->mPressedButtonFlags & 0x200) {
-            if (code80135FDC_getByte_64059() || CUICfManager_hasInUseSlot() || hasQuestWindow() ||
+            if (isKizunaTalk() || CUICfManager::hasQuestRequest() || hasQuestWindow() ||
                 CMenuQstCnt::isCreated()) {
                 playUISound(5);
             } else {
@@ -635,10 +638,10 @@ void CMenuUpdate::MaintainActive() {
                 if (!(v >= 1.0f) || !(obj->mFloat12C <= 0.0f)) {
                 } else {
                     switch (obj->mCurrent.mType) {
-                    case 1: CUICfManager_queueQuestLogMenu(obj->mCurrent.mArg1 & 0xFFFF); break;
-                    case 2: CUICfManager_queueKizunagramMenu(0); break;
-                    case 6: UIWin_CreateSysWinBuff(obj->mCurrent.mArg1 & 0xFFFF); break;
-                    case 3: CUICfManager_queueTutorialListMenu(obj->mCurrent.mArg1 & 0xFFFF); break;
+                    case 1: CUICfManager::queueQuestLogMenu(obj->mCurrent.mArg1 & 0xFFFF); break;
+                    case 2: CUICfManager::queueKizunagramMenu(0); break;
+                    case 6: CUIWindowManager::createSysWinBuff(obj->mCurrent.mArg1 & 0xFFFF); break;
+                    case 3: CUICfManager::queueTutorialListMenu(obj->mCurrent.mArg1 & 0xFFFF); break;
                     }
                 }
             }
@@ -661,7 +664,7 @@ void CMenuUpdate::GuardFirstEntry() {
     if (cf::CfGameManager::isGlobalCamFlagSet(0x1000000) && obj->mEntries[0].mType != 4 &&
         obj->mEntries[0].mType != 5)
         return;
-    if (CUICfManager_hasInUseSlot() || hasQuestWindow() || CMenuQstCnt::isCreated())
+    if (CUICfManager::hasQuestRequest() || hasQuestWindow() || CMenuQstCnt::isCreated())
         return;
 
     if (obj->mEntries[0].mType == 0) {

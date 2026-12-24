@@ -455,7 +455,7 @@ bool CMCCrystalInfo::OnFileEvent(CEventFile* pEventFile)
 
         // If a character set is loaded, stamp every text pane with it.
 
-        nw4r::ut::PackedFont* font9C = CUICfManager_getPackedFont9C();
+        nw4r::ut::PackedFont* font9C = getBattleFont02();
         if (font9C != 0) {
             setLayoutTextBoxFont(mLayout, "txt_value30", font9C);
             setLayoutTextBoxFont(mLayout, "txt_value31", font9C);

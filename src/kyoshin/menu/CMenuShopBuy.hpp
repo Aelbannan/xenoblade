@@ -52,8 +52,8 @@ struct ShopBuyData {
  * Shop buy menu screen process.
  *
  * Layout (Term / dtor / phase handlers):
- *   0x00: IUICf           -- task base (CTTask<IUICf>) + mField54/mField55
- *   0x54: u8 mField54     -- closing-state flag (written by ShopBuy_MarkClosing)
+ *   0x00: IUICf           -- task base (CTTask<IUICf>) + mRemoveRequest/mCloseRequest
+ *   0x54: u8 mRemoveRequest     -- closing-state flag (written by ShopBuy_MarkClosing)
  *   0x58: IScnRender      -- render-callback subobject (base, vptr)
  *   0x5C: CScn*           -- owning scene (removeRenderCB target in Term)
  *   0x60: u32 mPageId   -- ctor arg 3 (passed as (u16) pageId to CItemBoxLine in Init)

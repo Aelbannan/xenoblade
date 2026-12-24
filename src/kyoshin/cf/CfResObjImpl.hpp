@@ -12,33 +12,30 @@ namespace cf {
 class CfObjectMove;      // fwd; CfObjectMove_initAnimTarget operand (real def in object/CfObjectMove.hpp)
 
 // Slot entry returned by CfSoundMan_TouchSlotById (CfSoundMan slot lookup); +0x00 holds
-// the active sound object, which ResObj_NotifySound_C888 calls SetPlayerPriority on.
+// the active sound object, which playSound calls SetPlayerPriority on.
 // cf::CfResObjImpl - plain-object resource impl (retail __vt__ at .data
 // 0x80530F44: RTTI + 0 + 25 slots; base list names cf::CfResImpl).
 class CfResObjImpl : public CfResImpl {
 public:
     CfResObjImpl(CfObjectMove* parent);
     virtual ~CfResObjImpl() {}                                                  // 0x08
-    virtual void ResObj_DispatchState_CCE0();                                   // 0x0C
-    virtual int ResObj_IsInUse_C860() const;                                    // 0x14
-    virtual int ResObj_DefaultParam_C880();                                     // 0x20
-    virtual void ResObj_SetWork_CD68(int index, u32 value) {                    // 0x30
+    virtual void update();                                                      // 0x0C
+    virtual int isReady() const;                                                // 0x14
+    virtual int getObjectTypeMask();                                            // 0x20
+    virtual void setResId(int index, u32 value) {                               // 0x30
         if (index < 2) {
-            field_14[index] = value;
+            mResIds[index] = value;
         }
     }
-    virtual u32 ResObj_GetWork_CCBC(int index);                                 // 0x34
-    virtual void ResObj_NotifySound_C888(int arg2, int arg3, int arg4, f32 f1, f32 f2); // 0x54
-    virtual int ResObj_PollActive_C950() const;                                 // 0x60
+    virtual u32 getResId(int index);                                            // 0x34
+    virtual void playSound(int soundId, int arg3, int priority, f32 volume, f32 maxVolume); // 0x54
+    virtual int getSoundRecord() const;                                         // 0x60
 
-    // Non-virtual state handlers dispatched through the function-local
-    // static PTMF table in ResObj_DispatchState_CCE0 (retail .data
-    // 0x80530F20 + .sbss guard 0x80664270).
-    // name-guess: no JP/US symbol names exist for these two handlers.
-    void ResObj_ReleaseModels_C98C();
-    void ResObj_Noop_CCDC();
+    // State handlers run by update (name-guesses).
+    void load();
+    void idle();
 
-    /* 0x14 */ u32 field_14[2];
+    /* 0x14 */ u32 mResIds[2]; // resource tokens: 0 = motion, 1 = model
 };
 
 } // namespace cf

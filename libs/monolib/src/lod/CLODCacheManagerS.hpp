@@ -9,10 +9,10 @@
 class CScn;
 struct LodTexSel;
 struct LodStateRec;
-struct LODElem20;
-struct LODElem48;
-struct LODTypeDesc18;
-struct LODOut48;
+struct LODElem;
+struct LODElemDesc;
+struct LODTypeDesc;
+struct LODAnimElem;
 
 void setLodFadeScalars(s16 mode, f32 a, f32 b, f32 c);
 
@@ -20,112 +20,93 @@ namespace LOD {
 class LODG3dMgr;
 class UnkClass_8046A530;
 
-// One table reference in the LOD cache file header: byte offset from the file
-// base and the table's element count.
+// name-guess (all structs of this header): place of a table in the curve data.
 struct LODTableRef {
-    u32 offset;
+    u32 offset;   // from LODCacheHeader
     u32 count;
 };
 
-// LOD cache file header (CLODCacheManagerS::initLodTables binds each table).
+// The curves of a file or of a block.
 struct LODCacheHeader {
-    LODTableRef records;      // 0x00 CLODCacheManagerS records
-    LODTableRef dist;         // 0x08 LODDistEntry
-    LODTableRef pairOffsets;  // 0x10 u32 pair offsets
-    LODTableRef pairs;        // 0x18 u16 pair table
-    LODTableRef levels;       // 0x20 LODLevelEntry
-    LODTableRef shorts;       // 0x28 LODShortEntry
-    LODTableRef cacheIndex;   // 0x30 LODCacheIndex
+    LODTableRef curves;       // 0x00 LODCurve
+    LODTableRef linearKeys;   // 0x08 LODLinearKey
+    LODTableRef listOffsets;  // 0x10 u32, start of each curve list
+    LODTableRef lists;        // 0x18 u16, count and curve indices
+    LODTableRef hermiteKeys;  // 0x20 LODHermiteKey
+    LODTableRef texKeys;      // 0x28 LODTexKey
+    LODTableRef visibleKeys;  // 0x30 LODVisibleKey
 };
 
 struct UnkClass_804645CC;
 
-/**
- * LOD linear distance-table entry (sLodDistTable, stride 8).
- * near is a float distance (0x00); far is an unsigned cutoff (0x04).
- */
-struct LODDistEntry {
-    f32 near;   // 0x00
-    u16 far;    // 0x04
+// Key of a linear curve.
+struct LODLinearKey {
+    f32 mValue;       // 0x00
+    u16 mFrame;       // 0x04
 };
 
-/**
- * LOD level-table entry (sLodLevelTable, stride 0x10) used by the cubic
- * Hermite interpolator: value (0x00), outgoing tangent (0x04), incoming
- * tangent (0x08) and an unsigned far cutoff (0x0C).
- */
-struct LODLevelEntry {
-    f32 f00;    // 0x00
-    f32 f04;    // 0x04
-    f32 f08;    // 0x08
-    u16 far;    // 0x0C
+// Key of a Hermite curve.
+struct LODHermiteKey {
+    f32 mValue;       // 0x00
+    f32 mTangentOut;  // 0x04
+    f32 mTangentIn;   // 0x08
+    u16 mFrame;       // 0x0C
 };
 
-/**
- * LOD short-table entry (sLodShortTable, stride 8) backing the 2D
- * interpolator.  val is a signed sample, outX/outY are output words, and
- * far is an unsigned cutoff.
- */
-struct LODShortEntry {
-    s16 val;    // 0x00
-    s16 outX;   // 0x02
-    s16 outY;   // 0x04
-    u16 far;    // 0x06
+// Key of a texture curve.
+struct LODTexKey {
+    s16 mValue;       // 0x00 number of the key, decides which one is nearer
+    s16 mTexIndex;    // 0x02
+    s16 mPlttIndex;   // 0x04
+    u16 mFrame;       // 0x06
 };
 
-/**
- * LOD distance-key element (index table sLodCacheIndexTable, stride 4).
- * near is a signed distance (0x00), far an unsigned cutoff (0x02).
- */
-struct LODCacheIndex {
-    s16 field_0x0;   // 0x00 near distance
-    u16 far;         // 0x02 far cutoff
+// Key of a visibility curve.
+struct LODVisibleKey {
+    s16 mVisible;     // 0x00
+    u16 mFrame;       // 0x02
 };
 
-/**
- * LOD terrain state manager.  Only the fields touched by the recovered
- * functions are declared; remainder is opaque.
- */
+// Draw code of the elements: dispatch by type, time of day, texture matrices.
 class UnkClass_8046368C {
 public:
-    u8  pad_00[8];
-    u16 field_0x8;   // 0x08 lookup-table index
     static void selectCubicLookup();
     static void selectLinearLookup();
-    // Record-pair matrix builders (sLodRecordDispatchTable entries): each
-    // applies one looked-up value to the 2x4 texture matrix being built.
+    // sLodRecordDispatchTable: apply the value of a curve to a texture matrix.
     static void addMtxTransX(Mtx mtx, f32 value);
     static void addMtxTransY(Mtx mtx, f32 value);
     static void dispatchLodPair(Mtx mtx, s32 index);
     static void setLodRotation(Mtx mtx, f32 angle);
     static f32 getLodCacheObject(s32 index);
-    static void setupLodFrame(const Mtx* input, LODTypeDesc18* types, LODG3dMgr* g3dMgr, u8* texBase70, u8* clrBase74, UnkClass_8046A530* swings, LODElem48* elems, LODOut48* outs, const u16* outIndices);
-    static void dispatchLodDraw(LODElem20* p);
+    static void setupLodFrame(const Mtx* input, LODTypeDesc* types, LODG3dMgr* g3dMgr, u8* texCoords, u8* colors, UnkClass_8046A530* swings, LODElemDesc* elems, LODAnimElem* outs, const u16* outIndices);
+    static void dispatchLodDraw(LODElem* p);
     static void bindLodCache(u32 index, u32 value, f32 scale);
-    static s32 dispatchLodPick(const LODTypeDesc18* obj);
-    static s32 isRangeActive(const UnkClass_804645CC* rec);
+    static s32 dispatchLodPick(const LODTypeDesc* obj);
+    static s32 isRecordVisible(const UnkClass_804645CC* rec);
 };
 
+// A single billboard, drawn without a command stream; and the GX state of all
+// draw code.
 struct UnkClass_804645CC {
-    u16 field_0x00;
-    u16 field_0x02;
-    u16 field_0x04[4];
-    f32 field_0x0C;
-    f32 field_0x10;
-    f32 field_0x14;
-    f32 field_0x18;
-    u16 field_0x1C;
-    u16 field_0x1E;
-    u16 field_0x20;
-    u8  field_0x22;
-    u8  field_0x23;
-    u8  field_0x24;
+    u16 mStateIndex;
+    u16 mTexCoordSel;
+    u16 mTexCoords[4];
+    f32 mHalfWidth;
+    f32 mTop;
+    f32 mViewOffset;
+    f32 mBottom;
+    u16 mColorIndex;
+    u16 mStartMinute;
+    u16 mEndMinute;
+    u8  mFadeInMinutes;
+    u8  mFadeOutMinutes;
+    u8  mFlags;
     u8  pad_25[3];
-    u16 field_0x28;
-    u16 field_0x2A;
+    u16 mGroup;
+    u16 mGroupFadeFrames;
 
-    static void drawLodRecordExt(UnkClass_804645CC* rec, LODElem48* obj);
-    static void drawLodRecord(UnkClass_804645CC* rec, LODElem48* obj);
+    static void drawLodRecordExt(UnkClass_804645CC* rec, LODElemDesc* obj);
+    static void drawLodRecord(UnkClass_804645CC* rec, LODElemDesc* obj);
     static void updateLodState();
     static void refreshLodView();
     static void resetLodFlags();
@@ -136,13 +117,13 @@ struct UnkClass_804645CC {
     static void setupLodTev(LodStateRec* rec);
 };
 
-// Live LOD record dispatch function pointer (set by selectCubicLookup/69C).
-typedef f32 (*LODRecordFn)(const CLODCacheManagerS* rec);
+// Value of a curve at sLodFrame.
+typedef f32 (*LODRecordFn)(const LODCurve* rec);
 
-// Per-kind record draw entry point (LodDrawDispatchTable): (record, draw params).
+// Draws an element: (draw object or billboard, LODElemDesc).
 typedef void (*LodDrawFn)(void*, void*);
 
 } // namespace LOD
 
-// [.data] per-kind record draw dispatch table (defined in UnkClass_8046368C.cpp).
+// By LODTypeDesc::mKind - 2 (UnkClass_8046368C.cpp).
 extern LOD::LodDrawFn LodDrawDispatchTable[3];

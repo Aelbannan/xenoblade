@@ -1479,7 +1479,7 @@ void CFloorMapMarkerLayout::PlaceTypedMarkers() {
         u8 j;
         u8 rowCount;
         u8 onFloor;
-        if (!func_80138574(fp, i + 1)) continue;
+        if (!isMapMarkShown(fp, i + 1)) continue;
         u8 type = BdatGetU8Direct(fp, "type", i + 1);
         if (!type) continue;
         u16 rowId = BdatGetU16Direct(fp, "marker", i + 1);
@@ -1569,7 +1569,7 @@ void CFloorMapMarkerLayout::PlaceTypedMarkers() {
             break;
         }
         case 6: {
-            if (CheckState2CC8Active(rowId)) continue;
+            if (isGimmickMarkDone(rowId)) continue;
             foundPos = *(const nw4r::math::VEC3*)getUnk80664658()->findPosByRow(rowId);
             placed = 1;
             sprintf(buf, "pic_gmk%d", i + 1);
@@ -1606,7 +1606,7 @@ void CFloorMapMarkerLayout::PlaceTypedMarkers() {
         // Pick the picture kind from the selected row's BDAT entry: kind 1
         // directly, otherwise re-check when the "relate_no" column is nonzero.
         u16 sel = BdatGetU16Direct(fp, "quest_no", i + 1);
-        u8 tbl = SearchThresholdIdx(sel);
+        u8 tbl = getQuestMapId(sel);
         u32 entry = (u32)gQuestBdatTables[tbl];
         int ok = BdatGetU8Direct((const void*)entry, "qst_genre", sel) == 1;
         if (!ok) {

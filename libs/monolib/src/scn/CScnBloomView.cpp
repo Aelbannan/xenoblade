@@ -30,11 +30,11 @@ CScnBloomView::CScnBloomView(CScn* scene) {
     ml::CCol4 blurColor(1.0f, 1.0f, 1.0f, 0.5f);
     ml::CVec3 blurScale(0.0f, 0.0f, 0.0f);
     mBlurColor = blurColor;
-    mBlurScale = blurScale;
-    mViewportX = 1;
-    mViewportY = 4;
-    mViewportW = 1;
-    mViewportH = 0;
+    mBlurTint = blurScale;
+    mBlurBlendType = GX_BM_BLEND;
+    mBlurBlendSrc = GX_BL_SRCALPHA;
+    mBlurBlendDst = GX_BL_ONE;
+    mBlurBlendOp = GX_LO_CLEAR;
     mColor = ml::CCol4::white;
 }
 
@@ -151,8 +151,8 @@ void CScnBloomView::renderCached() {
     ml::CCol4 col3(0.0f, 0.0f, 1.0f, 1.0f);
     ml::CCol4 col2(1.0f, 1.0f, 1.0f, 1.0f);
 
-    // Tile counts: viewport / mUnk44 rounded up to even, as in CScnBloom::drawFilter.
-    s32 div = mUnk44;
+    // Tile sizes: the view divided by mTileDivisor, rounded up to even, as in CScnBloom::drawFilter.
+    s32 div = mTileDivisor;
     u16 tileW = rect.mSize.x / div;
     u16 tileH = rect.mSize.y / div;
     if (tileW & 1)
@@ -165,7 +165,7 @@ void CScnBloomView::renderCached() {
     if (tex == NULL)
         return;
 
-    GXInitTexObjFilter(&tex->mTexObj, (GXTexFilter)1, (GXTexFilter)1);
+    GXInitTexObjFilter(&tex->mTexObj, GX_LINEAR, GX_LINEAR);
     tex->blitRect(&rect, 1, 0);
     setupLightVtxFormat(GX_VTXFMT0, 1);
     GXSetNumTexGens(1);
@@ -201,16 +201,16 @@ void CScnBloomView::renderCached() {
     setupLightTevColor(GX_TEVSTAGE0, 2, GX_TEVPREV);
     setupLightTevAlpha(GX_TEVSTAGE0, 0, GX_TEVPREV);
     CDeviceGX::getCacheInstance()->updateCmd1Words(0, 4, 5, 0, 0);
-    GXInitTexObjFilter(&mTexture->mTexObj, (GXTexFilter)1, (GXTexFilter)1);
+    GXInitTexObjFilter(&mTexture->mTexObj, GX_LINEAR, GX_LINEAR);
     GXLoadTexObj(&mTexture->mTexObj, GX_TEXMAP0);
     drawTexturedQuad(&rect, &col2, &col3);
-    CDeviceGX::getCacheInstance()->updateCmd1Words(mUnk34, mUnk38, mUnk3C,
-                               mUnk40, 0);
+    CDeviceGX::getCacheInstance()->updateCmd1Words(mBlendType, mBlendSrc, mBlendDst,
+                               mBlendOp, 0);
 
     ml::CCol4 col(mColor.r, mColor.g, mColor.b, mColor.a / count);
 
     for (int i = 0; i < count; i++) {
-        GXInitTexObjFilter(&bufs[i]->mTexObj, (GXTexFilter)mUnk2C, (GXTexFilter)mUnk30);
+        GXInitTexObjFilter(&bufs[i]->mTexObj, (GXTexFilter)mBlurMinFilter, (GXTexFilter)mBlurMagFilter);
         GXLoadTexObj(&bufs[i]->mTexObj, GX_TEXMAP0);
         drawTexturedQuad(&rect, &col, &col3);
     }
@@ -228,21 +228,21 @@ void CScnBloomView::renderCached() {
 
 // ============================================================================
 // drawBlurPass (0x8049E934) - configure TEV stages and draw the bloom quad.
-// The mUnk34==3 path uses two TEV stages (gaussian), otherwise a single
-// constant-color stage. The blur scale (mBlurScale, negated * 255) feeds the
+// Subtractive blending uses two TEV stages, the others a single stage with a
+// constant colour. The negated tint feeds the
 // TEV color; the blur tint color is passed to drawTexturedQuad.
 // ============================================================================
 void CScnBloomView::drawBlurPass(ExtendedTexObj* tex, ml::CRect16* rect) {
     CGXCache* cache = CDeviceGX::getCacheInstance();
-    cache->updateCmd1Words(mViewportX, mViewportY, mViewportW, mViewportH, 0);
+    cache->updateCmd1Words(mBlurBlendType, mBlurBlendSrc, mBlurBlendDst, mBlurBlendOp, 0);
     GXSetNumTexGens(1);
     GXSetTexCoordGen2(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, GX_IDENTITY, GX_FALSE, GX_PTIDENTITY);
-    if (mUnk34 != 3) {
+    if (mBlendType != GX_BM_SUBTRACT) {
         GXColorS10 tevColor = {0, 0, 0, 0};
-        tevColor.r = (s16)(255.0f * -mBlurScale.x);
-        tevColor.g = (s16)(255.0f * -mBlurScale.y);
-        tevColor.b = (s16)(255.0f * -mBlurScale.z);
-        GXSetTevColorS10((GXTevRegID)3, tevColor);
+        tevColor.r = (s16)(255.0f * -mBlurTint.x);
+        tevColor.g = (s16)(255.0f * -mBlurTint.y);
+        tevColor.b = (s16)(255.0f * -mBlurTint.z);
+        GXSetTevColorS10(GX_TEVREG2, tevColor);
         GXSetNumTevStages(1);
         GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR0A0);
         GXSetTevColorOp(GX_TEVSTAGE0, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);

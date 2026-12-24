@@ -44,11 +44,17 @@ extern int Tok_FormatStr(ml::FixStr<64>& buf, u32 packed, int prefixFlag, int su
 extern int EvtSeqGetStateBit14(void);
 extern int EvtSeqGetStateBit5(void);
 
-// Archive entry ("KYP" header: count at +0x8, 0x10-byte entries at +0x10).
+// "KYP" archive: a header followed by the entry table. Offsets count from the start of the file.
 struct KypEntry {
     /* 0x0 */ u32 mOffset;
     /* 0x4 */ u32 mSize;
     /* 0x8 */ char mName[8];
+};
+struct KypHeader {
+    /* 0x00 */ char mMagic[8];
+    /* 0x08 */ u32 mCount;
+    /* 0x0C */ u32 unk0C;
+    /* 0x10 */ KypEntry mEntries[1];
 };
 
 // Model archive section names tried in stepSetup.
@@ -450,14 +456,15 @@ void CREvtModelObj::stepLoad() {
 // When `data` is an archive ("KYP"), sets `model` to its first model section.
 inline void CREvtModelObj::findPackModel(u8* data, u8*& model) {
     if (data[0] == 'K' && data[1] == 'Y' && data[2] == 'P') {
+        KypHeader* header = reinterpret_cast<KypHeader*>(data);
         const char** ext;
         u32 i = 0;
-        KypEntry* entry = reinterpret_cast<KypEntry*>(data + 0x10);
-        for (; i < *reinterpret_cast<u32*>(data + 8); i++, entry++) {
+        KypEntry* entry = header->mEntries;
+        for (; i < header->mCount; i++, entry++) {
             const char* name;
             for (ext = sModelExts; (name = *ext) != nullptr; ext++) {
                 if (memcmp(entry->mName, name, strlen(name)) == 0) {
-                    model = data + entry->mOffset;
+                    model = reinterpret_cast<u8*>(entry->mOffset + reinterpret_cast<u32>(data));
                     break;
                 }
             }
@@ -572,7 +579,24 @@ void CREvtModelObj::stepSetup() {
             if (resKind == 0) return;
             setFlag(0x11);
 
-            findPackModel(data, data);
+            // Same search as findPackModel; here the section replaces the file pointer itself.
+            u8* base = data;
+            if (data[0] == 'K' && data[1] == 'Y' && data[2] == 'P') {
+                KypHeader* header = reinterpret_cast<KypHeader*>(data);
+                KypEntry* entry = header->mEntries;
+                const char* name;
+                u32 count = header->mCount;
+                for (u32 i = 0; i < count; i++, entry++) {
+                    for (const char** ext = sModelExts; (name = *ext) != nullptr; ext++) {
+                        if (memcmp(entry->mName, name, strlen(name)) == 0) {
+                            data = reinterpret_cast<u8*>(entry->mOffset + reinterpret_cast<u32>(data));
+                            break;
+                        }
+                    }
+                    if (data != base) break;
+                }
+                mFlag64 = 1;
+            }
 
             if (mExtractData == nullptr) {
                 mExtractData = data;

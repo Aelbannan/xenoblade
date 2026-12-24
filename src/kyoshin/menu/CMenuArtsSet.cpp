@@ -93,7 +93,7 @@ void CMenuArtsSet::Move() {
         break;
     case 3:
         if (mTitleAHelp.func_801C4124() != 0 && mList.CMenuArtsSet_getReadyFlag() != 0) {
-            mField54 = 1;
+            mRemoveRequest = 1;
         }
         break;
     }
@@ -106,7 +106,7 @@ void CMenuArtsSet::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
         return;
-    if (IsMenuState621F0() == 0) return;
+    if (isMenuEnabled() == 0) return;
 
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
@@ -157,7 +157,7 @@ void artsMenuInput(CMenuArtsSet* menu) {
         // the list is idle and more than one character is in the party.
         int switchChar = 0;
         if (menu->mList.CMenuArtsSet_isBusy() == 0 &&
-            code80135FDC_getByte_64077() > 1) {
+            getPartyCount() > 1) {
             switchChar = 1;
         }
         menu->mList.CMenuArtsSet_setArmedFlag(0);
@@ -213,7 +213,7 @@ void artsMenuInput(CMenuArtsSet* menu) {
                     playUISound(6);
                 }
                 menu->mState = 4;
-                menu->mField54 = 1;
+                menu->mRemoveRequest = 1;
             }
         }
     } else {
@@ -221,7 +221,7 @@ void artsMenuInput(CMenuArtsSet* menu) {
         menu->mList.CMenuArtsSet_setArmedFlag(0);
         if ((pad->mPad.mHeldButtonFlags & 0x00001000) != 0 &&
             menu->mList.CMenuArtsSet_isBusy() == 0 &&
-            code80135FDC_getByte_64077() > 1) {
+            getPartyCount() > 1) {
             if (menu->mTimer > 1.0f) {
                 playUISound(2);
             }
@@ -279,7 +279,7 @@ void artsMenuInput(CMenuArtsSet* menu) {
                     playUISound(6);
                 }
                 menu->mState = 4;
-                menu->mField54 = 1;
+                menu->mRemoveRequest = 1;
             }
         }
     }

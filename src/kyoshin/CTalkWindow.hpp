@@ -3,7 +3,7 @@
 #include <types.h>
 #include "kyoshin/code_800B06A4Api.hpp"
 #include "kyoshin/CTagProcessorApi.hpp"
-#include "kyoshin/CUIWindowManagerApi.hpp"
+#include "kyoshin/CUIWindowManager.hpp"
 class CActParamAnim;
 
 #include "monolib/work/CProcess.hpp"
@@ -47,7 +47,7 @@ class CScn;
  *   0xA1  mTailOverFlag - shows pic_tail_over and flips the projected Y (ctor arg) // name-guess
  *   0xA4  mPageIndex    - page index (into the page-pane-name table)
  *   0xA8  mPagePosIndex - page-position table index (TalkWinPagePos)
- *   0xAC  field_AC      - set by UIWin_ShowTalkWindow in CUIWindowManager (not renamed: that TU is outside this unit)
+ *   0xAC  mCloseWhenDone - close after the last page (CUIWindowManager::closeTalkWhenDone)
  *   0xB0  mWindowState  - window state (0..5 dispatch in Move)
  *   0xB4  mVoiceEnable  - gates character-voice playback (ctor arg) // name-guess
  */
@@ -80,7 +80,7 @@ public:
     u8    _A2[2];                       // 0xA2
     int   mPageIndex;                     // 0xA4 page index
     u32   mPagePosIndex;                     // 0xA8 page-position index
-    u32   field_AC;                     // 0xAC
+    u32   mCloseWhenDone;               // 0xAC
     int   mWindowState;                     // 0xB0 window state
     u8    mVoiceEnable;                     // 0xB4 voice-enable flag // name-guess
     u8    _B5[3];                       // 0xB5

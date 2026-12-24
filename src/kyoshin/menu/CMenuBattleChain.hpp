@@ -183,8 +183,6 @@ extern u32 chainTextColorT3;
 extern u32 chainTextWhiteT8;
 extern u32 chainTextColorT8;
 
-// Font-pane helper (retail mangled name getPackedFont__Fv).
-
 // Singleton factory (chain-attack menu of the given chain type).
 
 void tickChainCounter(CMenuBattleChain* menu);

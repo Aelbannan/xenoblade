@@ -2,7 +2,6 @@
 
 #include "kyoshin/cf/IFlagEvent.hpp"
 #include "kyoshin/menu/CMenuArtsSelectApi.hpp"
-#include "kyoshin/CUIWindowManagerApi.hpp"
 #include "monolib/device/CFileHandle.hpp"
 #include "monolib/work.hpp"
 #include "monolib/util/reslist.hpp"
@@ -16,15 +15,9 @@
 
 
 
-// --- imports for the free menu-create / probe helpers (CUICfManager.cpp) ---
-// Signature choices match co-included headers (CTaskGame.hpp, CMenuQstCnt.hpp,
-// CMainMenu.hpp) so TUs that include several of these headers stay legal.
-class IUIWindow;
-
 int CMainMenu_IsOpen();  // matches CTaskGame.hpp
 u32 GetItemMulti_IsActiveFlag();  // canonical u32 form (per CMenuGetItemMulti.cpp def / CVision.hpp)
 class CSysWinBuff;
-// (getInstance__11CSysWinBuffFv replaced by CSysWinBuff::getInstance)
 #include "kyoshin/cf/CtrlRemoteApi.hpp"      // resource getter (CMiniMap.cpp)
 bool hasQuestWindow();                    // close-quest-menu gate (CQuestWindow.cpp)
 extern const char lbl_8066DCF8[4];  // empty glyph-group string (CDeviceFontInfoExt.cpp)
@@ -35,54 +28,32 @@ extern const char lbl_8066DCF8[4];  // empty glyph-group string (CDeviceFontInfo
 // Memory-handle getter for the ctor's node-pool allocation (CUIWindowManager.hpp).
 class CScn;
 
-struct CUICfSlotList;
-// This unit's own slot helpers (flat retail names; bodies live in the .cpp).
-extern "C" int CUICfManager_claimFreeSlotByIndex(CUICfSlotList* list, u8 index);
-extern "C" void CUICfManager_sortSlotsByFlag(CUICfSlotList* list);          // slot-rebuild helper (this unit)
-extern "C" void CUICfManager_sortSlotList(CUICfSlotList* list);          // slot re-sort helper (this unit)
-extern "C" void CUICfManager_dispatchFreeSlot(CUICfSlotList* list);          // slot dispatch + rebuild (this unit)
-extern "C" int CUICfManager_prepareMenus(); // flat helper using the real manager fields
-class CMenuMiniMap2;
-class CMenuEnemyState;
-CMenuMiniMap2* CUICfManager_createQueuedMenus();   // create + queue the minimap menu
-CMenuEnemyState* CUICfManager_queueEventMenu();     // create + queue the event menu
-// --- flat imports for the free-menu helpers (CUICfManager_dispatchFreeSlot family) ---
-// Caller-shape CTaskGame imports (the full CTaskGame.hpp conflicts with this
-// TU's local flat decls for gmScene; declared with
-// the verbatim retail names per the CLibCri caller-shape scheme in CTaskGame.hpp).
-class CTaskGame;
-// Sound/battle-state gates (member-shaped C-ABI imports; CfSoundMan.hpp and
-// CMainMenu.hpp declare the same flat names but pull nw4r/snd.h / CMainMenu
-// classes into this TU).
-// (dead isSceneActive__Q22cf13CfGameManagerFv removed)
-// Window/IUI helpers (flat retail names; defining TU is CUIWindowManager.cpp).
-IUIWindow* UIWin_CreatePTChange(u32 flag);
+// One UI request that has to wait until no other window is open.
+struct CUICfRequest {
+    // The kinds are sorted in this order, so a lower one is shown first.
+    enum Kind {
+        KIND_PT_CHANGE_NOTICE = 0,
+        KIND_TUTORIAL = 1,  // mTutorialId
+        KIND_ITEM_IDS = 2,  // mItemIds
+        KIND_ITEMS = 3,     // mItems
+        KIND_QUEST = 4,     // mQuest
+        KIND_MESSAGE = 5,   // mText
+        KIND_MESSAGE_2 = 6, // mText and mText2
+        KIND_NONE = 7
+    };
 
-// 0x40-byte string buffer inside a swap record (struct assignment makes
+    // Arguments of the quest window; copied as one 4-byte block.
+    struct Quest {
+        u16 id;
+        u8 state;
+    };
+    struct Text {
+        char mString[0x40];
+    };
 
-struct CUICfSwapStr {
-    char b[0x40];
-};
-
-// Quest-window request argument; copied as one 4-byte block.
-struct CUICfQuestArg {
-    u16 id;
-    u8 state;
-};
-
-// One queued UI request (0x168 bytes, 8 of them at manager +0x14C). The
-// request kind sits in field_0 (7 = free) with a small argument in field_1;
-// mItems carries up to four item records (claimFreeSlotByCopy), and the
-// trailing ids / strings carry the other request kinds' arguments.
-// The user default constructor (kind 7, everything else cleared) is what
-// the manager's slot array and Init's per-slot template run; the user copy
-// constructor re-prints the two strings with "%s" (the two sdata format
-// strings), while assignment stays implicit (member-wise: the four
-// CItemData::operator= calls, then a plain copy of the trailing words).
-struct CUICfSwapSlot {
-    CUICfSwapSlot() {
-        field_0 = 7;
-        field_1 = 0;
+    CUICfRequest() {
+        mKind = KIND_NONE;
+        mTutorialId = 0;
         mItems.mCount = 0;
         mItemIds[0] = 0;
         mItemIds[1] = 0;
@@ -91,45 +62,83 @@ struct CUICfSwapSlot {
         mItemIds[4] = 0;
         mQuest.id = 0;
         mQuest.state = 0;
-        strE6.b[0] = 0;
-        str126.b[0] = 0;
+        mText.mString[0] = 0;
+        mText2.mString[0] = 0;
     }
-    CUICfSwapSlot(const CUICfSwapSlot& other);
+    CUICfRequest(const CUICfRequest& other);
 
-    u8 field_0;                  // +0x00 request kind (7 = free)
-    u8 field_1;                  // +0x01 argument / state
-    CItemFour mItems;            // +0x04 four item records, count at +0xD4
-    u16 mItemIds[5];             // +0xD8 item-window ids
-    CUICfQuestArg mQuest;        // +0xE2 quest-window id and state
-    CUICfSwapStr strE6;          // +0xE6
-    CUICfSwapStr str126;         // +0x126
-}; // size 0x168
+    u8 mKind;          // 0x000
+    u8 mTutorialId;    // 0x001
+    CItemFour mItems;  // 0x004
+    u16 mItemIds[5];   // 0x0D8
+    Quest mQuest;      // 0x0E2
+    Text mText;        // 0x0E6
+    Text mText2;       // 0x126
+}; // size: 0x168
 
-// The manager's request list (+0x14C): eight slots, then the byte that
-// suppresses the re-sort after a claim (+0xB40, manager +0xC8C).
-struct CUICfSlotList {
-    ~CUICfSlotList();
-    // Free every slot.
+// name-guess: the waiting UI requests of the manager. The script command
+// isPrioReq asks whether there is one.
+struct CUICfRequestList {
+    ~CUICfRequestList();
     void Reset() {
         for (u8 i = 0; i < 8; i++) {
-            CUICfSwapSlot& slot = mSlots[i];
-            slot = CUICfSwapSlot();
+            CUICfRequest& request = mRequests[i];
+            request = CUICfRequest();
         }
     }
-    bool hasQuestSlot() const;
-    CUICfSwapSlot mSlots[8];     // +0x000
-    u8 mNoSort;                  // +0xB40
-}; // size 0xB44
+    bool hasQuest() const;
+    int isBusy();
+
+    void openNext();
+    // Each returns 1 when the window has to wait, and 0 when it can open now.
+    int addPTChangeNotice();
+    int addTutorial(u8 id);
+    int addItems(CItemFour* items);
+    int addItemIds(u16 id1, u16 id2, u16 id3, u16 id4, u16 id5);
+    int addQuest(u16 id, u32 state);
+    int addMessage(const char* text);
+    int addMessage(const char* text, const char* text2);
+    void sortByKind();
+    void moveFreeToEnd();
+
+    CUICfRequest mRequests[8]; // 0x000
+    u8 mKeepOrder;             // 0xB40 - new requests are not sorted by kind
+}; // size: 0xB44
 
 class IUICf;
 
-// Pool node of the menu queue (reslist<IUICf*>, manager +0x124).
-typedef _reslist_node<IUICf*> CUICfListNode;
-
-class CUICfManager;
-
-// Flat retail helper that fills the CTTask move-function words; it needs
-// member access to the protected CTTask base storage.
+class CMainMenu;
+class CMenuArtsSet;
+class CMenuBattleMode;
+class CMenuCollepedia;
+class CMenuEnemyState;
+class CMenuFade;
+class CMenuGCItem;
+class CMenuGameClear;
+class CMenuGetItem;
+class CMenuItem;
+class CMenuKeyAssign;
+class CMenuKizunaTalkList;
+class CMenuKizunagram;
+class CMenuLvUp;
+class CMenuMakeCrystal;
+class CMenuMapSelect;
+class CMenuMapSelectSC;
+class CMenuMiniMap2;
+class CMenuOption;
+class CMenuPTState;
+class CMenuPassiveSkill;
+class CMenuPause;
+class CMenuPlayAward;
+class CMenuQuestLog;
+class CMenuSave;
+class CMenuShopBuy;
+class CMenuShopSell;
+class CMenuSkipTimer;
+class CMenuSymbolMark;
+class CMenuTutorial;
+class CMenuTutorialList;
+class CMenuZeal;
 
 class CUICfManager : public CTTask<CUICfManager>, public IWorkEvent, public cf::IFlagEvent {
 public:
@@ -163,106 +172,88 @@ public:
     int checkMenuOpenGate();
     int isWorldMapBusy();
 
-    void setTimeout30() { unk120 = 30; }
     u16 getFlags() const { return mFlags; }
-    void setFlagState(bool value) {
-        if (value) {
-            mMarkFlag = 1;
-        } else {
-            mClearFlag = 1;
-        }
-        mFlags = 0;
-    }
-    void* getArcResourceAccessor() const {
-        return mArcResourceAccessor;
-    }
-    void setFieldC8C(u8 value) {
-        mSlotList.mNoSort = value;
-    }
-    nw4r::ut::PackedFont* getPackedFont60() { return &mPackedFont60; }
-    nw4r::ut::PackedFont* getPackedFont9C() { return &mPackedFont9C; }
-    nw4r::ut::PackedFont* getPackedFontD8() { return &mPackedFontD8; }
 
-private:
-    friend int CUICfManager_prepareMenus();
+    // Each creates its menu and puts it in the menu list. All of them do
+    // nothing while there is no manager or the menu cannot open.
+    static CMenuKeyAssign* queueKeyAssignMenu();
+    static CMenuSymbolMark* queueSymbolMarkMenu();
+    static CMenuBattleMode* queueBattleModeMenu();
+    static CMenuLvUp* queueLvUpMenu();
+    static CMainMenu* queueMainMenu();
+    static CMenuMiniMap2* queueMiniMap();
+    static CMenuQuestLog* queueQuestLogMenu(u32 arg);
+    static int requestHudMenus();
+    static CMenuEnemyState* queueEnemyStateMenu();
+    static CMenuSkipTimer* queueSkipTimerMenu();
+    static CMenuItem* queueItemMenu();
+    static CMenuItem* queueItemMenu(u32 category, CScn* scene, u32 loadBdatFiles);
+    static CMenuZeal* queueZealMenu(u32 param, f32 value);
+    static CMenuShopBuy* queueShopBuyMenu(u32 param);
+    static CMenuShopSell* queueShopSellMenu();
+    static CMenuPTState* queuePTStateMenu();
+    static CMenuMakeCrystal* queueMakeCrystalMenu();
+    static CMenuArtsSet* queueArtsSetMenu();
+    static CMenuMapSelect* queueMapSelectMenu();
+    static CMenuMapSelectSC* queueMapSelectSCMenu();
+    static CMenuPause* queuePauseMenu();
+    static CMenuCollepedia* queueCollepediaMenu();
+    static CMenuKizunagram* queueKizunagramMenu(u32 arg);
+    static CMenuPassiveSkill* queuePassiveSkillMenu();
+    static CMenuPlayAward* queuePlayAwardMenu();
+    static CMenuKizunaTalkList* queueKizunaTalkListMenu();
+    static CMenuSave* queueSaveMenu(bool arg0, bool arg1);
+    static CMenuSave* openSaveMenu();
+    static CMenuTutorial* queueTutorialMenu(u32 id, CScn* scene, u32 keepSlot);
+    static CMenuOption* queueOptionMenu(u32 arg);
+    static CMenuTutorialList* queueTutorialListMenu(u32 arg);
+    static CMenuGameClear* queueGameClearMenu();
+    static CMenuGCItem* queueGCItemMenu(u32 arg);
+    static CMenuGetItem* queueGetItemMenu(u32 arg);
+    static CMenuGetItem* queueGetItemTextMenu(const char* text);
+    static CMenuGetItem* queueGetItemMultiMenu(u32 arg);
+    static CMenuFade* queueFadeMenu(s32 state, s32 dir, f32 wait, f32 fadeIn, f32 fadeOut);
+    static void startMapSelectWait();
+    static void closeAll(int value);
+    static int requestPTChangeNotice();
+    static int requestItems(CItemFour* src);
+    static int requestItemIds(u16 a1, u16 a2, u16 a3, u16 a4, u16 a5);
+    static int requestQuest(u16 id, u32 state);
+    static int requestMessage(const char* str);
+    static int requestMessage(const char* str1, const char* str2);
+    static int isPrioReq();
+    static bool hasQuestRequest();
+    static void setKeepRequestOrder(u8 value);
+
+    // What to create once the layout archive is there.
+    enum Flags {
+        FLAG_MAIN_MENU = 0x1,
+        FLAG_MINI_MAP = 0x2,
+        FLAG_HUD = 0x4, // all of the following
+        FLAG_KEY_ASSIGN = 0x8,
+        FLAG_ENEMY_STATE = 0x10,
+        FLAG_SYMBOL_MARK = 0x20,
+        FLAG_BATTLE_MODE = 0x40,
+        FLAG_LV_UP = 0x80
+    };
 
     // 0x054-0x058 IWorkEvent
     // 0x058-0x05C cf::IFlagEvent
-public:
     nw4r::lyt::ArcResourceAccessor* mArcResourceAccessor; // 0x05C
-    nw4r::ut::PackedFont mPackedFont60;                  // 0x060
-    nw4r::ut::PackedFont mPackedFont9C;                  // 0x09C
-    nw4r::ut::PackedFont mPackedFontD8;                  // 0x0D8
+    nw4r::ut::PackedFont mBattleFont01;                  // 0x060
+    nw4r::ut::PackedFont mBattleFont02;                  // 0x09C
+    nw4r::ut::PackedFont mBattleFont03;                  // 0x0D8
     CFileHandle* mFileHandle;                            // 0x114
-    int unk118;                                          // 0x118
-    CScn* unk11C;                                        // 0x11C owning scene
-    u32 unk120;                                          // 0x120 - Move countdown
-    reslist<IUICf*> mEventQueue;                         // 0x124 - queued menus
-    CProcess* unk144;                                    // 0x144
-    u8 mClearFlag;                                       // 0x148
-    u8 mMarkFlag;                                        // 0x149
-    CUICfSlotList mSlotList;                             // 0x14C
-    u16 mFlags;                                          // 0xC90 - Move bitflags
-    u8 unkC92[2];                                        // 0xC92
+    mtl::ALLOC_HANDLE mAllocHandle;                      // 0x118
+    CScn* mScene;                                        // 0x11C
+    u32 mMapSelectWait;                                  // 0x120 - frames until the map menu may open
+    reslist<IUICf*> mMenuList;                           // 0x124
+    CProcess* mMenuParent;                               // 0x144 - parent task of the menus
+    u8 mRemoveAll;                                       // 0x148 - remove every menu
+    u8 mCloseAll;                                        // 0x149 - ask every menu to close
+    CUICfRequestList mRequestList;                       // 0x14C
+    u16 mFlags;                                          // 0xC90 - Flags
 
     CUICfManager(CScnNw4r* pScene, mtl::ALLOC_HANDLE mHandle);
     virtual ~CUICfManager();
 }; // size = 0xC94
-
-// Canonical C++ declarations for this unit's exported free functions.
-class CMenuArtsSet;
-class CMenuCollepedia;
-class CMenuGCItem;
-class CMenuGameClear;
-class CMenuFade;
-class CMenuGetItem;
-class CMenuItem;
-class CMenuKizunaTalkList;
-class CMenuKizunagram;
-class CMenuMakeCrystal;
-class CMenuMapSelect;
-class CMenuMapSelectSC;
-class CMenuOption;
-class CMenuPTState;
-class CMenuPassiveSkill;
-class CMenuPause;
-class CMenuPlayAward;
-class CMenuQuestLog;
-class CMenuSave;
-class CMenuShopBuy;
-class CMenuShopSell;
-class CMenuTutorialList;
-class CMenuZeal;
-CMenuQuestLog* CUICfManager_queueQuestLogMenu(u32 arg);
-CMenuItem* CUICfManager_queueBaseMenuItem();
-extern "C" CMenuItem* CUICfManager_queuePauseItemMenu(u32 category, CScn* scene, u32 loadBdatFiles);
-CMenuZeal* CUICfManager_queueFactoryMenu(u32 param, f32 value);
-CMenuShopBuy* CUICfManager_queueShopBuyMenu(u32 param);
-CMenuShopSell* CUICfManager_queueShopSellMenu();
-CMenuPTState* CUICfManager_queuePTStateMenu();
-extern "C" void CUICfManager_setTimeout30();
-CMenuMakeCrystal* CUICfManager_queueMakeCrystalMenu();
-CMenuArtsSet* CUICfManager_queueArtsSetMenu();
-CMenuMapSelect* CUICfManager_queueMapSelectMenu();
-CMenuMapSelectSC* CUICfManager_queueWorldMapMenu();
-CMenuPause* CUICfManager_queuePauseMenu();
-CMenuCollepedia* CUICfManager_queueCollepediaMenu();
-CMenuKizunagram* CUICfManager_queueKizunagramMenu(u32 arg);
-CMenuPassiveSkill* CUICfManager_queuePassiveSkillMenu();
-CMenuPlayAward* CUICfManager_queuePlayAwardMenu();
-CMenuKizunaTalkList* CUICfManager_queueKizunaTalkMenu();
-CMenuSave* CUICfManager_queueSaveMenu(bool arg0, bool arg1);
-CMenuGCItem* CUICfManager_queueGCItemMenu(u32 arg);
-CMenuOption* CUICfManager_queueOptionMenu(u32 arg);
-CMenuTutorialList* CUICfManager_queueTutorialListMenu(u32 arg);
-CMenuGameClear* CUICfManager_queueGameClearMenu();
-CMenuFade* CUICfManager_queueFadeMenu(s32 state, s32 dir, f32 wait, f32 fadeIn, f32 fadeOut);
-CMenuGetItem* CUICfManager_queueGetItemMenuNarrowed(u32 arg);
-CMenuGetItem* CUICfManager_queueGetItemMenuText(const char* text);
-CMenuGetItem* CUICfManager_queueMultiGetItemMenu(u32 arg);
-int CUICfManager_tryResetSlots();
-int CUICfManager_claimSlotByTemplate(CItemFour* src);
-int CUICfManager_claimSlotByIds(u16 a1, u16 a2, u16 a3, u16 a4, u16 a5);
-int CUICfManager_claimSlotByIdState(u16 id, u32 state);
-int CUICfManager_claimSlotFormatted(const char* str);
-int CUICfManager_claimSlotByTwoIds(const char* str1, const char* str2);

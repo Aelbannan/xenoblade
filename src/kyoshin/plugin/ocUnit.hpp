@@ -6,7 +6,7 @@
  */
 
 #include <cstring>
-#include "kyoshin/CUIWindowManagerApi.hpp"
+#include "kyoshin/CUIWindowManager.hpp"
 
 #include "monolib/vm/yvm2.h"
 #include "kyoshin/cf/object/CActorParam.hpp"

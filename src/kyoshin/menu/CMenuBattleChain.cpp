@@ -78,7 +78,7 @@ void CMenuBattleChain::Init() {
     bindLayoutAnimTransform(mLayout, &mAnim4, CUICfManager_getArcResourceAccessor(), "mf70_cf54_sideinfo_break.brlan");
 
     nw4r::lyt::Pane* rootPane = mLayout->GetRootPane();
-    ApplyFontToTxtPanes(rootPane, (const nw4r::ut::Font*)getPackedFont());
+    ApplyFontToTxtPanes(rootPane, (const nw4r::ut::Font*)getBattleFont01());
 
     // Retail emits two consecutive UnbindAllAnimation dispatches on mLayout
     // here, before the first BindAnimation / SetAnimationEnable pair.
@@ -88,7 +88,7 @@ void CMenuBattleChain::Init() {
     mLayout->SetAnimationEnable(mAnim0, true);
     mLayout->Animate(0);
 
-    mField67 = 0;
+    mIsBlocking = 0;
 
     mScn->addRenderCB(this, 0xa, 0);
 
@@ -111,7 +111,7 @@ void CMenuBattleChain::Move() {
     if (CTaskGame::getInstance()->isFlag01Set() || (gmPauseFlags & 0x200000)) {
         return;
     }
-    if (IsMenuState621F0() == 0) {
+    if (isMenuEnabled() == 0) {
         return;
     }
     switch (mField9C) {
@@ -172,7 +172,7 @@ void CMenuBattleChain::Move() {
         }
         break;
     case CMenuBattleChain::CHAIN_MENU_STATE_FINISHED:
-        mField64 = 1;
+        mRemoveRequest = 1;
         break;
     }
     mLayout->Animate(0);
@@ -184,7 +184,7 @@ void CMenuBattleChain::cbRenderBefore(CScn*) {
     if (CTaskGame::getInstance()->isFlag01Set() || (gmPauseFlags & 0x200000)) {
         return;
     }
-    if (IsMenuState621F0() == 0) {
+    if (isMenuEnabled() == 0) {
         return;
     }
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);

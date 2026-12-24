@@ -1,7 +1,7 @@
 #include "kyoshin/help/CHelp_OpenPartyMenu.hpp"
 
 namespace cf {
-UNKWORD CHelp_OpenPartyMenu::getMenuFlag() {
+int CHelp_OpenPartyMenu::isForced() {
     return true;
 }
 } // namespace cf

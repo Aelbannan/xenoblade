@@ -326,7 +326,7 @@ bool CTutorial::OnFileEvent(CEventFile* pEventFile) {
         nw4r::lyt::Pane* rootPane = mpLayout->GetRootPane();
         ApplyFontToTxtPanes(rootPane, CDeviceFont::getFontInfo(1)->getFont());
 
-        nw4r::ut::PackedFont* font = getPackedFont();
+        nw4r::ut::PackedFont* font = getBattleFont01();
         if (font != 0) {
             setLayoutTextBoxFont(mpLayout, "txt_pg00", font);
             setLayoutTextBoxFont(mpLayout, "txt_pg01", font);

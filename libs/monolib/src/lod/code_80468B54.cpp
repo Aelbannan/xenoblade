@@ -6,33 +6,28 @@
 #include "libs/monolib/src/lod/CLODCacheManagerS.hpp"
 #include "libs/monolib/src/lod/code_80468434.hpp"
 
-extern "C" {
-extern ml::CVec3 sLodGlobalVecA;
-extern ml::CVec3 sLodCameraEyePos;
-}
-
 namespace LOD {
 
 
-void UnkClass_804645CC::drawLodRecord(UnkClass_804645CC* rec, LODElem48* obj) {
-    setLodDepthScale(obj->field_0x3C);
+void UnkClass_804645CC::drawLodRecord(UnkClass_804645CC* rec, LODElemDesc* obj) {
+    setLodDepthScale(obj->mAmbientScale);
 
-    if ((rec->field_0x24 & sLodMask) != 0) {
-        if ((rec->field_0x24 & 2) != 0) {
-            if (applyLodRangeFade(rec->field_0x1E * 60, rec->field_0x20 * 60,
-                                  rec->field_0x22 * 60, rec->field_0x23 * 60) != 0) {
+    if ((rec->mFlags & sLodMask) != 0) {
+        if ((rec->mFlags & 2) != 0) {
+            if (applyLodTimeFade(rec->mStartMinute * 60, rec->mEndMinute * 60,
+                                  rec->mFadeInMinutes * 60, rec->mFadeOutMinutes * 60) != 0) {
                 return;
             }
         } else {
             resetLodFlags();
         }
 
-        if (updateLodFade(rec->field_0x24) != 0) {
+        if (updateLodFade(rec->mFlags) != 0) {
             return;
         }
 
-        if ((rec->field_0x24 & 0x80) != 0) {
-            if (getLodFadeRatio(rec->field_0x28, rec->field_0x2A) != 0) {
+        if ((rec->mFlags & 0x80) != 0) {
+            if (getLodFadeRatio(rec->mGroup, rec->mGroupFadeFrames) != 0) {
                 return;
             }
         }
@@ -40,14 +35,14 @@ void UnkClass_804645CC::drawLodRecord(UnkClass_804645CC* rec, LODElem48* obj) {
         resetLodFlags();
     }
 
-    selectLodTexCoord(rec->field_0x02);
-    applyLodRecState(rec->field_0x00);
+    selectLodTexCoord(rec->mTexCoordSel);
+    applyLodRecState(rec->mStateIndex);
     refreshLodView();
 
     ml::CVec3 v[5];
-    nw4r::math::VEC3Scale(v[0], sLodGlobalVecA, obj->field_0x30 * rec->field_0x0C);
-    v[4].set(0.0f, obj->field_0x34 * rec->field_0x10, 0.0f);
-    v[1].set(0.0f, obj->field_0x34 * rec->field_0x18, 0.0f);
+    nw4r::math::VEC3Scale(v[0], sLodCameraRight, obj->mScaleX * rec->mHalfWidth);
+    v[4].set(0.0f, obj->mScaleY * rec->mTop, 0.0f);
+    v[1].set(0.0f, obj->mScaleY * rec->mBottom, 0.0f);
 
     nw4r::math::VEC3Sub(v[2], v[1], v[0]);
     nw4r::math::VEC3Add(v[1], v[1], v[0]);
@@ -56,42 +51,42 @@ void UnkClass_804645CC::drawLodRecord(UnkClass_804645CC* rec, LODElem48* obj) {
 
     GXBegin(GX_QUADS, GX_VTXFMT0, 4);
 
-    if (rec->field_0x14) {
+    if (rec->mViewOffset) {
         ml::CVec3 dir;
         ml::CVec3 drawPos;
-        if ((obj->field_0x44 & 0x20) != 0) {
-            const LODOut48* mat = LodMatrixDataTable;
+        if ((obj->mFlags & 0x20) != 0) {
+            const LODAnimElem* mat = LodMatrixDataTable;
             mat += LodMatrixIndexTable[LodMatrixSlotBias];
             ml::CVec3 matPos = mat->mMtx.getTranslation();
             nw4r::math::VEC3Sub(dir, sLodCameraEyePos, matPos);
             dir.normalizeSub();
-            nw4r::math::VEC3Scale(drawPos, dir, rec->field_0x14);
+            nw4r::math::VEC3Scale(drawPos, dir, rec->mViewOffset);
             nw4r::math::VEC3Add(drawPos, drawPos, matPos);
         } else {
             nw4r::math::VEC3Sub(dir, sLodCameraEyePos, obj->mPos);
             dir.normalizeSub();
-            nw4r::math::VEC3Scale(drawPos, dir, rec->field_0x14);
+            nw4r::math::VEC3Scale(drawPos, dir, rec->mViewOffset);
             nw4r::math::VEC3Add(drawPos, drawPos, obj->mPos);
         }
 
         for (int i = 0; i < 4; i++) {
             GXPosition3f32(drawPos.x + v[i].x, drawPos.y + v[i].y, drawPos.z + v[i].z);
-            GXColor1x16(rec->field_0x1C);
-            GXTexCoord1x8(rec->field_0x04[i]);
+            GXColor1x16(rec->mColorIndex);
+            GXTexCoord1x8(rec->mTexCoords[i]);
         }
-    } else if ((obj->field_0x44 & 0x20) != 0) {
+    } else if ((obj->mFlags & 0x20) != 0) {
         u16 idx = LodMatrixIndexTable[LodMatrixSlotBias];
-        const LODOut48* mat = &LodMatrixDataTable[idx];
+        const LODAnimElem* mat = &LodMatrixDataTable[idx];
         for (int i = 0; i < 4; i++) {
             GXPosition3f32(mat->mMtx.m[0][3] + v[i].x, mat->mMtx.m[1][3] + v[i].y, mat->mMtx.m[2][3] + v[i].z);
-            GXColor1x16(rec->field_0x1C);
-            GXTexCoord1x8(rec->field_0x04[i]);
+            GXColor1x16(rec->mColorIndex);
+            GXTexCoord1x8(rec->mTexCoords[i]);
         }
     } else {
         for (int i = 0; i < 4; i++) {
             GXPosition3f32(obj->mPos.x + v[i].x, obj->mPos.y + v[i].y, obj->mPos.z + v[i].z);
-            GXColor1x16(rec->field_0x1C);
-            GXTexCoord1x8(rec->field_0x04[i]);
+            GXColor1x16(rec->mColorIndex);
+            GXTexCoord1x8(rec->mTexCoords[i]);
         }
     }
 }

@@ -6,16 +6,16 @@
 namespace cf {
 class CHelp_GameOver : public CHelp {
 public:
-    CHelp_GameOver(u32 owner, u32 param, s32 minQueuedFileEventCount, u8 flag) : CHelp(owner, param) {
-        mMinQueuedFileEventCount = minQueuedFileEventCount;
-        mFlag10 = flag;
+    CHelp_GameOver(u32 seenFlag, u32 tutorialId, s32 minScenario, u8 needsEnemies) : CHelp(seenFlag, tutorialId) {
+        mMinScenario = minScenario;
+        mNeedsEnemies = needsEnemies;
     }
 
-    virtual UNKWORD isTriggered();
+    virtual int isTriggered();
 
     // Minimum CfGameManager::getQueuedFileEventCount() for this help to
     // trigger; 0 disables the gate (see isTriggered).
-    s32 mMinQueuedFileEventCount; // 0xC
-    u8 mFlag10; // 0x10
+    s32 mMinScenario; // 0xC
+    u8 mNeedsEnemies; // 0x10 - only when the battle was not won
 };
 } // namespace cf

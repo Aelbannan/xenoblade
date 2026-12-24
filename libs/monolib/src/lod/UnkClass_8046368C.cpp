@@ -1,14 +1,5 @@
-// LOD terrain-render state manager (monolib/src/lod/UnkClass_8046368C).
-//
-// Private downstream fork decompilation.  Every entry point keeps its retail
-// (shortened) "...Fv" mangled name via extern "C"; the real ABI arguments are
-// passed explicitly, per docs/MWCC_CASES.md "Fv ABI note" (Metrowerks
-// passes extra registers even on Fv names; data tables reference the short
-// names).
-//
-// The unit owns the camera basis vectors, the view matrices and the per-record
-// matrix tables (.bss), and drives a bank of sbss pointer/flag globals shared
-// with the neighbouring LOD translation units.
+// State shared by the LOD draw code: the view, the element that is drawn and the
+// fades. Dispatches the elements to the draw code of their type.
 
 #include <harness_catalog.h>
 #include <revolution/GX.h>
@@ -25,40 +16,34 @@
 
 extern const u32 sLodMask = 0xFE;
 
-// sbss state globals (small data, r13-relative).
-// ---------------------------------------------------------------------------
-u8* LodBufferBase;  // base of the current LOD shared buffer
+LODFileHeader* LodBufferBase;  // current file
 u8* LodCurrentObject;
 u8* LodTexCoordArray;
 u8* LodColorArray;
-LODTypeDesc18* LodDrawRecords18;
-LODElem48* LodDrawRecords48;
+LODTypeDesc* LodTypeDescs;
+LODElemDesc* LodElemDescs;
 nw4r::g3d::ResFile* LodCurrentResFile;
 LOD::LODG3dMgr* LodObjectRecords;
 const u16* LodMatrixIndexTable;
-LODOut48* LodMatrixDataTable;
+LODAnimElem* LodMatrixDataTable;
 s32 LodTexcoordHighWater;
 s32 LodObjectIndex;
 s32 LodMatrixCacheSlot;
 const Mtx* LodMatrixCachePtr;
 s32 LodMatrixSlotBias;
-f32 LodCachedDistance;
+f32 LodNodeMtxFrame;
 s32 LodFadeAlpha;
 LOD::UnkClass_8046A530* LodMatrixRecordBase;
 u32 LodStateFlags;
 u32 LodCurrentRecordId;
-s32 LodDistanceLimit;
+s32 LodTimeOfDay;
 u32 LodFadeGroupA;
 u32 LodFadeGroupB;
 u32 LodFadeGroupValue;
 s16 LodNormalStride;
 
-// ---------------------------------------------------------------------------
-// [.bss] 0x80657FB0-0x80658348 (0x398): camera basis, view matrices and the
-// per-record matrix tables.
-// ---------------------------------------------------------------------------
-ml::CVec3 sLodGlobalVecA;            // camera right axis (x axis in view space)
-ml::CVec3 sLodVec3Scratch;           // camera up axis (y axis in view space)
+ml::CVec3 sLodCameraRight;            // camera right axis (x axis in view space)
+ml::CVec3 sLodCameraUp;           // camera up axis (y axis in view space)
 ml::CVec3 sLodCameraEyePos;          // camera position
 ml::CMat34 sLodFixedViewMatrix;      // inverse of the camera matrix
 ml::CMat34 LodViewMatrix;
@@ -66,42 +51,20 @@ f32 LodFadeScalars[4];
 ml::CMat34 LodMatrixWorkArea[8];
 ml::CMat34 LodBillboardMatrixTable[8]; // normal matrices of the current record
 
-// ---------------------------------------------------------------------------
-// Retail dispatch tables (.data).
-// ---------------------------------------------------------------------------
+// Tests whether the draw data of a type is shown at the current time of day.
 typedef s32 (*LodPickFn)(void*);
 
-// ---------------------------------------------------------------------------
-// Small record layouts.
-// ---------------------------------------------------------------------------
-typedef struct LodCacheObj {
-    u32 f00;
-    u32 f04;
-    u32 f08;
-    u32 f0C;
-    u32 f10;
-    u32 f14;
-    u32 f18;
-    u32 f1C;
-    u32 f20;
-    u32 f24;
-} LodCacheObj;
-
+// By LODTypeDesc::mKind - 2.
 LOD::LodDrawFn LodDrawDispatchTable[3] = {
     (LOD::LodDrawFn)&LOD::UnkClass_804645CC::drawLodRecordExt,
     (LOD::LodDrawFn)&LOD::UnkClass_80468434::dispatchLodRecord,
     (LOD::LodDrawFn)&LOD::UnkClass_804645CC::drawLodRecord,
 };
 LodPickFn LodPickDispatchTable[3] = {
-    (LodPickFn)&LOD::UnkClass_8046368C::isRangeActive,
+    (LodPickFn)&LOD::UnkClass_8046368C::isRecordVisible,
     (LodPickFn)&LOD::UnkClass_80468434::dispatchLodRecords,
-    (LodPickFn)&LOD::UnkClass_8046368C::isRangeActive,
+    (LodPickFn)&LOD::UnkClass_8046368C::isRecordVisible,
 };
-
-typedef struct LodVtxPool {
-    u32 f00;
-    u32 version;
-} LodVtxPool;
 
 // Normalize a view axis; a zero-length axis becomes ml::CVec3::zero.
 static inline void normalizeLodAxis(ml::CVec3& axis) {
@@ -112,33 +75,31 @@ static inline void normalizeLodAxis(ml::CVec3& axis) {
     }
 }
 
-// ===========================================================================
-// us-804677e4  setupLodFrame  (frame setup: matrices, vertex formats, GX)
-// ===========================================================================
+// Start of a draw pass.
 void LOD::UnkClass_8046368C::setupLodFrame(
-    const Mtx* input, LODTypeDesc18* types, LODG3dMgr* g3dMgr, u8* texBase70,
-    u8* clrBase74, UnkClass_8046A530* swings, LODElem48* elems, LODOut48* outs, const u16* outIndices) {
-    LodDrawRecords18 = types;
+    const Mtx* input, LODTypeDesc* types, LODG3dMgr* g3dMgr, u8* texCoords,
+    u8* colors, UnkClass_8046A530* swings, LODElemDesc* elems, LODAnimElem* outs, const u16* outIndices) {
+    LodTypeDescs = types;
     LodStateFlags = 0;
     sLodFixedViewMatrix = *(const ml::CMat34*)input;
     LodObjectRecords = g3dMgr;
-    LodTexCoordArray = texBase70;
-    LodColorArray = clrBase74;
+    LodTexCoordArray = texCoords;
+    LodColorArray = colors;
     LodMatrixRecordBase = swings;
-    LodDrawRecords48 = elems;
+    LodElemDescs = elems;
     LodMatrixIndexTable = outIndices;
     LodMatrixDataTable = outs;
 
     sLodFixedViewMatrix.invert(&sLodFixedViewMatrix);
     GXSetCurrentMtx(0);
-    LodVtxPool* pool = (LodVtxPool*)LodBufferBase;
+    LODFileHeader* file = LodBufferBase;
     LOD::UnkClass_8046368C::selectLinearLookup();
 
     GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_POS, GX_POS_XYZ, GX_F32, 0);
-    if (pool->version >= 0x3EE) {
+    if (file->mVersion >= 0x3EE) {
         GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_NRM, GX_NRM_XYZ, GX_S16, 14);
         LodNormalStride = 6;
-        if (pool->version >= 0x3EF) {
+        if (file->mVersion >= 0x3EF) {
             LOD::UnkClass_8046368C::selectCubicLookup();
         }
     } else {
@@ -171,21 +132,20 @@ void LOD::UnkClass_8046368C::setupLodFrame(
     rot.m[1][3] = 0.0f;
     rot.m[2][3] = 0.0f;
 
-    sLodGlobalVecA.set(1.0f, 0.0f, 0.0f);
-    sLodVec3Scratch.set(0.0f, 1.0f, 0.0f);
-    PSMTXMultVec(rot.mtx, (Vec*)&sLodGlobalVecA, (Vec*)&sLodGlobalVecA);
-    PSMTXMultVec(rot.mtx, (Vec*)&sLodVec3Scratch, (Vec*)&sLodVec3Scratch);
-    normalizeLodAxis(sLodGlobalVecA);
-    normalizeLodAxis(sLodVec3Scratch);
+    sLodCameraRight.set(1.0f, 0.0f, 0.0f);
+    sLodCameraUp.set(0.0f, 1.0f, 0.0f);
+    PSMTXMultVec(rot.mtx, (Vec*)&sLodCameraRight, (Vec*)&sLodCameraRight);
+    PSMTXMultVec(rot.mtx, (Vec*)&sLodCameraUp, (Vec*)&sLodCameraUp);
+    normalizeLodAxis(sLodCameraRight);
+    normalizeLodAxis(sLodCameraUp);
 
     LodCurrentRecordId = (u32)-1;
-    LodCachedDistance = 1000000.0f;
+    LodNodeMtxFrame = 1000000.0f;
     GXLoadPosMtxImm(sLodFixedViewMatrix.mtx, 0);
 }
 
-// ===========================================================================
-// us-80467bf4  uploadLodMatrix  (matrix slot upload with 1-entry cache)
-// ===========================================================================
+// Loads the matrices of something that swings: the fixed point of the chain and its
+// two moving points.
 void uploadLodMatrix(s32 index, s32 offset, const Mtx* mtx) {
     s32 slot = (index << 3) + ((LodMatrixSlotBias + offset) & 7);
 
@@ -217,74 +177,64 @@ void uploadLodMatrix(s32 index, s32 offset, const Mtx* mtx) {
     LodStateFlags |= 0x4;
 }
 
-// ===========================================================================
-// us-80467d14  dispatchLodDraw  (per-record draw dispatch)
-// ===========================================================================
-void LOD::UnkClass_8046368C::dispatchLodDraw(LODElem20* p) {
-    LODTypeDesc18* rec = &LodDrawRecords18[p->field_0x18];
+// Draws an element of the file.
+void LOD::UnkClass_8046368C::dispatchLodDraw(LODElem* p) {
+    LODTypeDesc* rec = &LodTypeDescs[p->mSlot];
 
-    if (LodCurrentRecordId != rec->field_0x0) {
+    if (LodCurrentRecordId != rec->mData) {
         LodStateFlags |= 0x01;
         LodStateFlags &= ~0xC2;
     } else {
         LodStateFlags &= ~0xC1;
     }
 
-    LodMatrixSlotBias = p->field_0x1A;
-    LodFadeAlpha = p->field_0xC;
-    setLodColorFactor(p->field_0xE);
+    LodMatrixSlotBias = p->mIndex;
+    LodFadeAlpha = p->mNearAlpha;
+    setLodColorFactor(p->mAlpha);
 
-    if (p->field_0x0 & 0x1000) {
-        LodFadeGroupA = p->field_0x1E;
-        if (p->field_0x0 & 0x2000) {
-            LodFadeGroupB = p->field_0x1F;
-            LodFadeGroupValue = p->field_0x1C;
+    if (p->mFlags & 0x1000) {
+        LodFadeGroupA = p->mGroup;
+        if (p->mFlags & 0x2000) {
+            LodFadeGroupB = p->mPrevGroup;
+            LodFadeGroupValue = p->mGroupFrame;
             LodStateFlags |= 0x40;
         }
-        LodDrawDispatchTable[rec->field_0x6 - 2](LodBufferBase + rec->field_0x0,
-                                       &LodDrawRecords48[p->field_0x1A]);
+        LodDrawDispatchTable[rec->mKind - 2](LodBufferBase->getData<void>(rec->mData),
+                                       &LodElemDescs[p->mIndex]);
         if ((LodStateFlags & 0x40) && !(LodStateFlags & 0x80)) {
-            p->field_0x0 &= ~0x2000u;
+            p->mFlags &= ~0x2000u;
         }
     } else {
-        LodDrawDispatchTable[rec->field_0x6 - 2](LodBufferBase + rec->field_0x0,
-                                       &LodDrawRecords48[p->field_0x1A]);
+        LodDrawDispatchTable[rec->mKind - 2](LodBufferBase->getData<void>(rec->mData),
+                                       &LodElemDescs[p->mIndex]);
     }
 
-    LodCurrentRecordId = rec->field_0x0;
+    LodCurrentRecordId = rec->mData;
 }
 
-// ===========================================================================
-// us-80467e80  bindLodCache  (cache object bind + dispatch)
-// ===========================================================================
+// Draws an element of a block.
 void LOD::UnkClass_8046368C::bindLodCache(u32 index, u32 value, f32 scale) {
     LodStateFlags |= 0x3;
     LodCurrentResFile = &LodObjectRecords->mChildren[index].mResFile;
 
-    LodCacheObj* obj = (LodCacheObj*)LodObjectRecords->mChildren[index].mBlock;
-    u8* addr824 = (u8*)obj + obj->f24;
-    u8* addr820 = (u8*)obj + obj->f0C;
-    u8* addr81C = (u8*)obj + obj->f04;
-    LodStateRecords = (LodStateRec*)addr81C;
-    LodTexSelRecords = (LodTexSel*)addr820;
-    LodIndTexMtxRecords = (LodIndTexMtxEntry*)addr824;
+    LODBlockHeader* block = LodObjectRecords->mChildren[index].mBlock;
+    LodIndTexMtxEntry* indTexMtx = block->getData<LodIndTexMtxEntry>(block->mIndTexMtxOffset);
+    LodTexSel* texSel = block->getData<LodTexSel>(block->mTexSelOffset);
+    LodStateRec* state = block->getData<LodStateRec>(block->mStateOffset);
+    LodStateRecords = state;
+    LodTexSelRecords = texSel;
+    LodIndTexMtxRecords = indTexMtx;
 
-    LOD::CLODCacheManagerS::initLodTables((u8*)obj + obj->f20);
+    LOD::LODCurve::initLodTables(block->getData<u8>(block->mCurveOffset));
 
     LodMatrixSlotBias = value;
-    LodDrawDispatchTable[1]((u8*)obj + obj->f1C, &LodDrawRecords48[value]);
+    LodDrawDispatchTable[1](block->getData<void>(block->mDrawObjOffset), &LodElemDescs[value]);
 }
 
-// ===========================================================================
-// us-80467f30  func_80463F60  (pick dispatch, tail call)
-// ===========================================================================
-s32 LOD::UnkClass_8046368C::dispatchLodPick(const LODTypeDesc18* obj) {
-    return LodPickDispatchTable[obj->field_0x6 - 2](LodBufferBase + obj->field_0x0);
+s32 LOD::UnkClass_8046368C::dispatchLodPick(const LODTypeDesc* obj) {
+    return LodPickDispatchTable[obj->mKind - 2](LodBufferBase->getData<void>(obj->mData));
 }
 
-// ===========================================================================
-// us-80467f5c  func_80463F8C  (conditional scalar updates, args in f1..f3)
-// ===========================================================================
 void setLodFadeScalars(s16 mode, f32 a, f32 b, f32 c) {
     if (0.0f != a) {
         LodFadeScalars[0] = a;
@@ -301,19 +251,13 @@ void setLodFadeScalars(s16 mode, f32 a, f32 b, f32 c) {
     LodFadeScalars[2] = c;
 }
 
-// ===========================================================================
-// us-80467fc8  func_80463FF8  (range crosses the distance limit?)
-// ===========================================================================
-s32 LOD::UnkClass_8046368C::isRangeActive(const LOD::UnkClass_804645CC* rec) {
-    if (rec->field_0x24 & 0x2) {
-        return isLodRangeStraddlesLimit(rec->field_0x1E * 60, rec->field_0x20 * 60);
+s32 LOD::UnkClass_8046368C::isRecordVisible(const LOD::UnkClass_804645CC* rec) {
+    if (rec->mFlags & 0x2) {
+        return isLodTimeInRange(rec->mStartMinute * 60, rec->mEndMinute * 60);
     }
     return 1;
 }
 
-// ===========================================================================
-// us-8046803c  bindLodVertexArrays  (register vertex arrays with GX)
-// ===========================================================================
 void bindLodVertexArrays(s32 count) {
     if (!(LodStateFlags & 0x2)) {
         LodStateFlags |= 0x2;
@@ -337,9 +281,8 @@ void bindLodVertexArrays(s32 count) {
     GXSetCullMode(GX_CULL_NONE);
 }
 
-// ===========================================================================
-// us-804680f8  updateLodFade  (flag-driven fade update, returns "unchanged")
-// ===========================================================================
+// Fades by the closeness of the camera and by the look of the map the command
+// belongs to. True when it is not shown.
 s32 updateLodFade(u32 arg) {
     if (arg & 0x4) {
         s32 v = LodFadeAlpha;
@@ -392,9 +335,7 @@ s32 updateLodFade(u32 arg) {
     return 0;
 }
 
-// ===========================================================================
-// us-8046828c  getLodFadeRatio  (fade ratio by group id)
-// ===========================================================================
+// Fades by the group of the element. True when it is not shown.
 s32 getLodFadeRatio(s32 a, u32 b) {
     if (LodStateFlags & 0x40) {
         if ((s32)LodFadeGroupA == a) {
@@ -418,15 +359,13 @@ s32 getLodFadeRatio(s32 a, u32 b) {
     return 0;
 }
 
-// ===========================================================================
-// us-804683a8  applyLodRangeFade  (range fade with entry/exit interpolation)
-// ===========================================================================
-s32 applyLodRangeFade(s32 a, s32 b, s32 da, s32 db) {
+// Fades by the time of day. True when it is not shown.
+s32 applyLodTimeFade(s32 a, s32 b, s32 da, s32 db) {
     if (a > b) {
-        if (a <= LodDistanceLimit) {
+        if (a <= LodTimeOfDay) {
             if (da != 0) {
-                if (a + da > LodDistanceLimit) {
-                    setLodFadeAlpha(255 - ((a + da - LodDistanceLimit) * 255) / da);
+                if (a + da > LodTimeOfDay) {
+                    setLodFadeAlpha(255 - ((a + da - LodTimeOfDay) * 255) / da);
                 } else {
                     LOD::UnkClass_804645CC::resetLodFlags();
                 }
@@ -435,10 +374,10 @@ s32 applyLodRangeFade(s32 a, s32 b, s32 da, s32 db) {
             }
             return 0;
         }
-        if (b >= LodDistanceLimit) {
+        if (b >= LodTimeOfDay) {
             if (db != 0) {
-                if (b - db < LodDistanceLimit) {
-                    setLodFadeAlpha(((b - LodDistanceLimit) * 255) / db);
+                if (b - db < LodTimeOfDay) {
+                    setLodFadeAlpha(((b - LodTimeOfDay) * 255) / db);
                 } else {
                     LOD::UnkClass_804645CC::resetLodFlags();
                 }
@@ -447,13 +386,13 @@ s32 applyLodRangeFade(s32 a, s32 b, s32 da, s32 db) {
             }
             return 0;
         }
-    } else if (a <= LodDistanceLimit && b >= LodDistanceLimit) {
-        if (da != 0 && a + da > LodDistanceLimit) {
-            setLodFadeAlpha(255 - ((a + da - LodDistanceLimit) * 255) / da);
+    } else if (a <= LodTimeOfDay && b >= LodTimeOfDay) {
+        if (da != 0 && a + da > LodTimeOfDay) {
+            setLodFadeAlpha(255 - ((a + da - LodTimeOfDay) * 255) / da);
             return 0;
         }
-        if (db != 0 && b - db < LodDistanceLimit) {
-            setLodFadeAlpha(((b - LodDistanceLimit) * 255) / db);
+        if (db != 0 && b - db < LodTimeOfDay) {
+            setLodFadeAlpha(((b - LodTimeOfDay) * 255) / db);
             return 0;
         }
         LOD::UnkClass_804645CC::resetLodFlags();
@@ -462,13 +401,10 @@ s32 applyLodRangeFade(s32 a, s32 b, s32 da, s32 db) {
     return 1;
 }
 
-// ===========================================================================
-// us-804684ec  isLodRangeStraddlesLimit  (does [a,b] straddle the distance limit?)
-// ===========================================================================
-s32 isLodRangeStraddlesLimit(s32 a, s32 b) {
+s32 isLodTimeInRange(s32 a, s32 b) {
     s32 lim;
     if (a > b) {
-        lim = LodDistanceLimit;
+        lim = LodTimeOfDay;
         if (a <= lim) {
             return 1;
         }
@@ -476,7 +412,7 @@ s32 isLodRangeStraddlesLimit(s32 a, s32 b) {
             return 1;
         }
     } else {
-        lim = LodDistanceLimit;
+        lim = LodTimeOfDay;
         if (a <= lim) {
             if (b >= lim) {
                 return 1;

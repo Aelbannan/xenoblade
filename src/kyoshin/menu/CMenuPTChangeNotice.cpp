@@ -78,13 +78,13 @@ void CMenuPTChangeNotice::Term() {
     // Unless the notice handed over to the party menu, give the field back.
     if (!mOpenPTMenu && !hasQuestWindow()) {
         cf::CfGameManager::setPresentationFlag(false);
-        CUICfManager_setTimeout30();
+        CUICfManager::startMapSelectWait();
     }
     cf::CfGameManager::recoverFieldState(true);
 }
 
 void CMenuPTChangeNotice::Move() {
-    if (IsMenuState621F0() && mLayout90 != 0 && !(gmGameFlags & 0xAFA40000)) {
+    if (isMenuEnabled() && mLayout90 != 0 && !(gmGameFlags & 0xAFA40000)) {
         switch (mState) {
         case PT_NOTICE_STATE_START:
             mState = PT_NOTICE_STATE_OPENING;
@@ -183,8 +183,8 @@ bool CMenuPTChangeNotice::OnFileEvent(CEventFile* evt) {
 
         // Battle (bm) and reserve (rs) member slots: filled slots show the
         // member's icon, empty ones are hidden.
-        BuildSlotItemLists(0);
-        u8 count = code80135FDC_getByte_64077();
+        updatePartyList(0);
+        u8 count = getPartyCount();
         for (u8 i = 0; i < 7; i++) {
             if (i >= count) {
                 if (i < 3) {
@@ -197,7 +197,7 @@ bool CMenuPTChangeNotice::OnFileEvent(CEventFile* evt) {
                     pane->SetVisible(false);
                 }
             } else {
-                u8 pc = GetCollectedFlagByte(i);
+                u8 pc = getPartyPcId(i);
                 if (i < 3) {
                     sprintf(paneName, "pic_bm%02d_fc", i + 1);
                 } else {
@@ -212,7 +212,7 @@ bool CMenuPTChangeNotice::OnFileEvent(CEventFile* evt) {
         }
 
         // Affinity (gs) slots: same pattern with the NPC relation textures.
-        u8 affinityCount = code80135FDC_getByte_6407E();
+        u8 affinityCount = getPartyNpcCount();
         for (u8 i = 0; i < 3; i++) {
             if (i >= affinityCount) {
                 sprintf(paneName, "pic_gs%02d_bs", i + 1);
@@ -221,7 +221,7 @@ bool CMenuPTChangeNotice::OnFileEvent(CEventFile* evt) {
                     pane->SetVisible(false);
                 }
             } else {
-                u8 npc = GetCollectedFlagWord8(i);
+                u8 npc = getPartyNpcId(i);
                 sprintf(paneName, "pic_gs%02d_fc", i + 1);
                 u16 file = BdatGetU16Direct(cf::CfBdat::spFldNpcListFileData, "rlt_texture", npc);
                 TPLPalette* tex = (TPLPalette*)CUICfManager_getArcResourceAccessor()->GetResource('timg', MakeTplNameSysFile(file), NULL);
@@ -243,7 +243,7 @@ void CMenuPTChangeNotice::cbRenderBefore(CScn*) {
     if (CTaskGame::getInstance()->isFlag01Set() || (gmPauseFlags & 0x200000)) {
         return;
     }
-    if (IsMenuState621F0() && mLayout90 != 0 && !(gmGameFlags & 0xAFA40000)) {
+    if (isMenuEnabled() && mLayout90 != 0 && !(gmGameFlags & 0xAFA40000)) {
         GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
         nw4r::lyt::DrawInfo drawInfo;
         SetWideLocAdjust(&drawInfo);
@@ -296,8 +296,8 @@ void CMenuPTChangeNotice::moveWait() {
             mState = PT_NOTICE_STATE_CLOSING;
             playUISound(14);
             mOpenPTMenu = 1;
-            mField64 = 1;
-            CUICfManager_queuePTStateMenu();
+            mRemoveRequest = 1;
+            CUICfManager::queuePTStateMenu();
         }
     }
 }
@@ -306,6 +306,6 @@ void CMenuPTChangeNotice::moveWait() {
 // window manager to close the notice.
 void CMenuPTChangeNotice::moveClose() {
     if (AnimRewindFrame(mAnim94, 1.0f) != 0) {
-        mField64 = 1;
+        mRemoveRequest = 1;
     }
 }

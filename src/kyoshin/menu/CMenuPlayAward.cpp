@@ -93,7 +93,7 @@ void CMenuPlayAward::Move() {
             playUISound(6);
         }
         mPhaseState = 4;
-        mField54 = 1;
+        mRemoveRequest = 1;
     }
 
     // Phase state machine (dispatch on mPhaseState, 0x1160).
@@ -121,7 +121,7 @@ void CMenuPlayAward::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
         return;
-    if (IsMenuState621F0() == 0) return;
+    if (isMenuEnabled() == 0) return;
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
     SetWideLocAdjust(&drawInfo);
@@ -231,6 +231,6 @@ void CMenuPlayAward::PlayAward_Phase2_HandleInput() {
 // "ready" state, mark the menu as closing (byte at 0x54 = 1).
 void CMenuPlayAward::PlayAward_Phase3_RequestClose() {
     if (mTitleAHelp.func_801C4124() != 0 && mPlayAwardList.IsReadyFlag() != 0) {
-        mField54 = 1;
+        mRemoveRequest = 1;
     }
 }

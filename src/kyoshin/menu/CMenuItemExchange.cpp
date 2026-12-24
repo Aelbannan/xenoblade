@@ -141,7 +141,7 @@ void CMenuItemExchange::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
         return;
-    if (IsMenuState621F0() != 0) {
+    if (isMenuEnabled() != 0) {
         GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
         nw4r::lyt::DrawInfo drawInfo;
         SetWideLocAdjust(&drawInfo);
@@ -211,10 +211,10 @@ void CMenuItemExchange::Phase2Idle() {
     if (cf::CfGameManager::isClassicController(-1) != 0) {
         mItemBoxLine.ResetCursorB8(false);
         if ((pad->mTurboPressButtonFlags & 0x02000000) != 0 && mItemBoxLine.IsBusy() == 0 &&
-            code80135FDC_getByte_64077() > 1) {
+            getPartyCount() > 1) {
             mItemBoxLine.Info2SelectPrev();
         } else if ((pad->mTurboPressButtonFlags & 0x04000000) != 0 && mItemBoxLine.IsBusy() == 0 &&
-                   code80135FDC_getByte_64077() > 1) {
+                   getPartyCount() > 1) {
             mItemBoxLine.Info2SelectNext();
         } else if ((pad->mPad.mPressedButtonFlags & 0x00200000) != 0) {
             mItemBoxLine.ResolveEntry();
@@ -248,7 +248,7 @@ void CMenuItemExchange::Phase2Idle() {
     } else {
         mItemBoxLine.ResetCursorB8(false);
         if ((pad->mPad.mHeldButtonFlags & 0x1000) != 0 && mItemBoxLine.IsBusy() == 0 &&
-            code80135FDC_getByte_64077() > 1) {
+            getPartyCount() > 1) {
             if (mFloat511C > 1.0f) {
                 playUISound(2);
             }
@@ -300,7 +300,7 @@ void CMenuItemExchange::GateFrom3() {
     if (mTitleAHelp.func_801C4124() != 0 &&
         mItemBoxLine.IsReadyFlag() != 0 &&
         mItemBoxGrid.GetField61() != 0) {
-        mField64 = 1;
+        mRemoveRequest = 1;
     }
 }
 

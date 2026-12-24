@@ -5,6 +5,7 @@
 #include "kyoshin/CSysWinSave.hpp"
 #include "kyoshin/CSysWin.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
+#include "kyoshin/CUICfManager.hpp"
 // cf::CChainCombo's
 // "cf::CChainCombo" type-name string belong to CChainCombo.o (retail .data
 // 0x80538994 / .sdata 0x80662B08 / .rodata 0x8050FD50): the class is
@@ -119,7 +120,7 @@ void CSysWinSave::Move() {
     CTaskGame::getInstance();
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
         return;
-    if (IsMenuState621F0() == 0) return;
+    if (isMenuEnabled() == 0) return;
 
     switch (mFlagDC) {
     case SYS_WIN_SAVE_STATE_INIT: {
@@ -157,9 +158,9 @@ void CSysWinSave::Move() {
         // Closing transition finished - hand control back to the UI.
         if (mSysWin.isActive()) {
             if (mFlagDD == 0)
-                CUICfManager_queueSaveMenu(1, 1);
-            mField67 = 0;
-            mField64 = 1;
+                CUICfManager::queueSaveMenu(1, 1);
+            mIsBlocking = 0;
+            mRemoveRequest = 1;
         }
         break;
     }
@@ -177,7 +178,7 @@ void CSysWinSave::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
         return;
-    if (IsMenuState621F0() == 0) return;
+    if (isMenuEnabled() == 0) return;
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
     SetWideLocAdjust(&drawInfo);
@@ -279,4 +280,3 @@ void CSysWinSave::HandleInput() {
 // compiler-emitted (the "CSysWinSave" type-name string and the weak RTTI
 // record come with them). cf::CChainCombo's vtable/RTTI/name string live in
 // CChainCombo.o, before this run.
-u32 save_sbss_padA0C = 0; // (retail .sbss is 8B; content ignored by gate)

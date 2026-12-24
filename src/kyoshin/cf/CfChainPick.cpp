@@ -94,8 +94,9 @@ extern "C" int CfCmd_PickChain(CfChainPickResult* result, cf::CfObjectActor* act
         if (static_cast<cf::CfObjectMove*>(actor) == holder.get()->getObjectAt(i)) continue;
         cands[count] = static_cast<cf::CfObjectActor*>(
             static_cast<cf::CfObjectMove*>(holder.get()->getObjectAt(i)));
-        ml::CVec3 diff = *cands[count]->CfObject_getPosVector() - *actor->CfObject_getPosVector();
-        dists[count] = diff.length() - cands[count]->mColi.mExtent.x;
+        dists[count] = ml::CVec3::difference(*cands[count]->CfObject_getPosVector(),
+                                             *actor->CfObject_getPosVector()).length() -
+                       cands[count]->mColi.mExtent.x;
         count++;
     }
     // Move the nearer of the first two candidates into slot 0.

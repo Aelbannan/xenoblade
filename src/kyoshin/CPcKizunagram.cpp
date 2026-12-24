@@ -575,7 +575,7 @@ bool CPcKizunagram::OnFileEvent(CEventFile* event) {
         IDeviceFontInfo* font = CDeviceFont::getFontInfo(1);
         u32 fontResult = (u32)font->getFont();
         ApplyFontToTxtPanes(rootPane, (const nw4r::ut::Font*)fontResult);
-        CUICfManager_getPackedFont9C();
+        getBattleFont02();
 
         mLayout->SetAnimationEnable(mAnimTransform, true);
         mLayout->Animate(0);

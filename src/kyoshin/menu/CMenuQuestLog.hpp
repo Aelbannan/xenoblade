@@ -96,7 +96,6 @@ struct CQuestLogPadData {
 // BgTex_Release_3D9C: CBgTex member (kyoshin/CBgTex.hpp)
 
 // Term tail helpers.
-extern "C" void CUICfManager_setTimeout30();
 
 // Singleton pointer for the quest-log menu (.sbss).
 
@@ -119,4 +118,4 @@ extern "C" void CUICfManager_setTimeout30();
 // Save/skip system busy queries (retail unmangled).
 // Frame counter post-increment helper (code_80135FDC.cpp).
 
-// Quest-log menu factory (us-8011d7bc), queued by CUICfManager_queueQuestLogMenu.
+// Quest-log menu factory (us-8011d7bc), queued by CUICfManager::queueQuestLogMenu.

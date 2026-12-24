@@ -3,7 +3,7 @@
 #include "kyoshin/menu/CMenuFade.hpp"
 #include "kyoshin/plugin/pluginUi.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
-#include "kyoshin/CUIWindowManagerApi.hpp"
+#include "kyoshin/CUIWindowManager.hpp"
 #include "kyoshin/CfEnumListHolder.hpp"
 #include "kyoshin/cfsys/CfObjectImpl.hpp"
 #include "monolib/util.hpp"
@@ -12,6 +12,7 @@
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/object/CfObjectPc.hpp"
 #include "kyoshin/cf/CfObjectEnumList.hpp"
+#include "kyoshin/CUICfManager.hpp"
 
 using namespace ml;
 
@@ -40,7 +41,7 @@ static int winTalk(VMThread* pThread) {
     int winId = vmArgIntGet(2, arg);
     arg = vmArgPtrGet(pThread, 2);
     const char* str = vmArgStringGet(3, arg);
-    UIWin_CreateTalkWin(winId, str, 1);
+    CUIWindowManager::createTalk(winId, str, 1);
     return 0;
 }
 // pcTalk: start a party-chat line. Args: (member id). The id is passed to
@@ -56,7 +57,7 @@ int pcTalk(VMThread* pThread) {
 
 // winTalkWait: park the thread while a talk window is open.
 int winTalkWait(VMThread* pThread) {
-    if (UIWin_HasPendingUpdate(1)) {
+    if (CUIWindowManager::isBlocking(1)) {
         vmWaitModeSet(pThread);
     } else {
         PcBattleTalkObj* obj =
@@ -70,7 +71,7 @@ int winTalkWait(VMThread* pThread) {
 }
 // Talk window without a name plate: open with mode 0.
 int winTalkNoName(VMThread* pThread) {
-    UIWin_CreateEveTalkWin(0, vmArgStringGet(2, vmArgPtrGet(pThread, 1)));
+    CUIWindowManager::createEveTalk(0, vmArgStringGet(2, vmArgPtrGet(pThread, 1)));
     return 0;
 }
 
@@ -88,7 +89,7 @@ int fadeIn_1(VMThread* pThread) {
     } else {
         v2 = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
     }
-    CUICfManager_queueFadeMenu(2, v2, -1.0f, -1.0f, (float)v1);
+    CUICfManager::queueFadeMenu(2, v2, -1.0f, -1.0f, (float)v1);
     return 0;
 }
 // Fade-out script command: (duration, count?). The duration is cast to float
@@ -102,7 +103,7 @@ int fadeOut_1(VMThread* pThread) {
     } else {
         v2 = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
     }
-    CUICfManager_queueFadeMenu(0, v2, -1.0f, (float)(s32)v1, -1.0f);
+    CUICfManager::queueFadeMenu(0, v2, -1.0f, (float)(s32)v1, -1.0f);
     return 0;
 }
 // .data: VM plugin command table (38 name/function pairs + null terminator).
@@ -156,11 +157,11 @@ int fadeWait_1(VMThread* pThread) {
     return 0;
 }
 int createCol6Sys(VMThread* pThread) {
-    UIWin_Create602F4Win();
+    CUIWindowManager::createCol6System();
     return 0;
 }
 int createCol6Hint(VMThread* pThread) {
-    UIWin_Create5DCD0Win();
+    CUIWindowManager::createCol6Hint();
     return 0;
 }
 // Colosseum 6 invite: three int args, narrowed to u16/u8/u8 by the callee
@@ -172,7 +173,7 @@ int createCol6Invite(VMThread* pThread) {
     int b = vmArgIntGet(3, arg);
     arg = vmArgPtrGet(pThread, 3);
     int c = vmArgIntGet(4, arg);
-    UIWin_CreateCol6Invite((u16)a, (u8)b, (u8)c);
+    CUIWindowManager::createCol6Invite((u16)a, (u8)b, (u8)c);
     return 0;
 }
 int createCol6Init(VMThread* pThread) {
@@ -180,15 +181,15 @@ int createCol6Init(VMThread* pThread) {
     return 0;
 }
 int checkCol6Bat(VMThread* pThread) {
-    UIWin_CreateCol6Check();
+    CUIWindowManager::createCol6CheckBat();
     return 0;
 }
 int simpleEventStart(VMThread* pThread) {
-    MenuStateSet64058();
+    startSimpleEvent();
     return 0;
 }
 int simpleEventEnd(VMThread* pThread) {
-    code80135FDC_clearByte_64058();
+    endSimpleEvent();
     return 0;
 }
 // setTrust: adjust a character's trust value (clamped to [0, 5000]) and spawn
@@ -243,7 +244,7 @@ int setTrust(VMThread* pThread) {
         // Spawn the effect on the arg1 player slot.
         holder.get()->startEnumObjects(tbl.values[arg1], 0);
         if (holder.get()->mObjList.mCount >= 1) {
-            if (code80135FDC_getByte_64059() == 0) {
+            if (isKizunaTalk() == 0) {
                 cf::CfObjEnumList::sObjInfo* item = holder.get()->getEntryAt(0);
                 cf::CfObjectMove* cast =
                     dynamic_cast<cf::CfObjectMove*>(static_cast<cf::CfObject*>(item->object));
@@ -255,7 +256,7 @@ int setTrust(VMThread* pThread) {
         // Same for the arg2 slot; both must succeed before notifying.
         holder.get()->startEnumObjects(tbl.values[arg2], 0);
         if (holder.get()->mObjList.mCount >= 1) {
-            if (code80135FDC_getByte_64059() == 0) {
+            if (isKizunaTalk() == 0) {
                 cf::CfObjEnumList::sObjInfo* item = holder.get()->getEntryAt(0);
                 cf::CfObjectMove* cast =
                     dynamic_cast<cf::CfObjectMove*>(static_cast<cf::CfObject*>(item->object));
@@ -265,7 +266,7 @@ int setTrust(VMThread* pThread) {
         }
 
         if (done >= 2) {
-            UIWin_CreateMenuUpdate(5, 0, arg3, arg4);
+            CUIWindowManager::createMenuUpdate(5, 0, arg3, arg4);
         }
     }
     return 0;
@@ -321,18 +322,18 @@ int setItemMulti(VMThread* pThread) {
         b = vmArgBoolGet(idx, arg);
     }
 
-    UIWin_CreateItemMulti(v1, v2, v3, v4, 0, 1, 0, 1, b != 0);
+    CUIWindowManager::createGetItemMulti(v1, v2, v3, v4, 0, 1, 0, 1, b != 0);
     return 0;
 }
 // Kizuna-talk command: read the script int argument and hand it to the
 // kizuna-talk handler.
 int setKizunaTalk(VMThread* pThread) {
-    UIWin_CreateKizunaTalk(vmArgIntGet(2, vmArgPtrGet(pThread, 1)));
+    CUIWindowManager::createKizunaTalk(vmArgIntGet(2, vmArgPtrGet(pThread, 1)));
     return 0;
 }
 // System message window: text argument, no extra args.
 int winSys(VMThread* pThread) {
-    UIWin_CreateSysWin0(vmArgStringGet(2, vmArgPtrGet(pThread, 1)), 0, 0);
+    CUIWindowManager::createSystemWindow(vmArgStringGet(2, vmArgPtrGet(pThread, 1)), 0, 0);
     return 0;
 }
 // System select window: three string args handed to the window factory.
@@ -343,14 +344,14 @@ int winSysSelect(VMThread* pThread) {
     const char* str2 = vmArgStringGet(3, arg);
     arg = vmArgPtrGet(pThread, 3);
     const char* str3 = vmArgStringGet(4, arg);
-    UIWin_Create25070Win(str1, str2, str3);
+    CUIWindowManager::createSysWinSelect(str1, str2, str3);
     return 0;
 }
 // Store the select-window's current item index as the script return value.
 int getSelectNum(VMThread* pThread) {
     VMArg arg;
     arg.type = 3;
-    arg.value.uintVal = UIWin_GetTimer();
+    arg.value.uintVal = CUIWindowManager::getSelectNum();
     vmRetValSet(pThread, &arg);
     return 1;
 }
@@ -371,7 +372,7 @@ int mesGetArts(VMThread* pThread) {
 
     ml::FixStr<64> str;
     str.format("%s%s%s", row, sName, sIdx);
-    UIWin_CreateSysWin1(str.mString, sFoot, 0, 0);
+    CUIWindowManager::createSystemWindow(str.mString, sFoot, 0, 0);
     return 0;
 }
 
@@ -380,7 +381,7 @@ int mesGetArts(VMThread* pThread) {
 // caption comes from the fixed string-table entry at +0xD (index 11/12).
 static void mesPTSet(int id, int captionIdx) {
     char* name = BdatGetPtrDirect(::cf::CfBdat::spBtlPcListFileData, "name", id);
-    UIWin_CreateSysWin1(name, BdatTouchStringCell("MNU_sysmes", "name", captionIdx), 0, 0);
+    CUIWindowManager::createSystemWindow(name, BdatTouchStringCell("MNU_sysmes", "name", captionIdx), 0, 0);
 }
 int mesAddPT(VMThread* pThread) {
     VMArg* arg = vmArgPtrGet(pThread, 1);
@@ -396,7 +397,7 @@ int mesSubPT(VMThread* pThread) {
 // (entry at offset 13/14) and open a system window with it.
 static int mesVisionSet(int index) {
     // Retail always reads the entry at +0xD; only the table index differs.
-    UIWin_CreateSysWin0(BdatTouchStringCell("MNU_sysmes", "name", index), 0, 0);
+    CUIWindowManager::createSystemWindow(BdatTouchStringCell("MNU_sysmes", "name", index), 0, 0);
     return 0;
 }
 int mesVisionON() { return mesVisionSet(0xd); }
@@ -404,11 +405,11 @@ int mesVisionOFF() { return mesVisionSet(0xe); }
 // Monado activation/deactivation messages: pull the string table entry into
 // the scratch area at table+0xd, then open it in a system window.
 int mesMonadoON() {
-    UIWin_CreateSysWin0(BdatTouchStringCell("MNU_sysmes", "name", 0xf), 0, 0);
+    CUIWindowManager::createSystemWindow(BdatTouchStringCell("MNU_sysmes", "name", 0xf), 0, 0);
     return 0;
 }
 int mesMonadoOFF() {
-    UIWin_CreateSysWin0(BdatTouchStringCell("MNU_sysmes", "name", 0x10), 0, 0);
+    CUIWindowManager::createSystemWindow(BdatTouchStringCell("MNU_sysmes", "name", 0x10), 0, 0);
     return 0;
 }
 // Retail symbol is the .Fb form (bool param) though args pass via r4/r5.
@@ -417,34 +418,34 @@ int mesMonadoOFF() {
 
 int ptChangeNotice(){
     cf::CfGameManager::enablePadFlags(-1, 1);
-    UIWin_CreatePTChange(0);
+    CUIWindowManager::createPTChangeNotice(0);
     return 0;
 }
 int save() {
-    if (!(gmPauseFlags & 0x40000000)) UIWin_CreateSaveWin();
+    if (!(gmPauseFlags & 0x40000000)) CUIWindowManager::createSysWinSave();
     return 0;
 }
 int kizunaTalkStart() {
-    MenuStateSet64059Notify();
+    startKizunaTalk();
     gmPauseFlags |= 0x1000;
     cf::CfGameManager::prepareTextBuffer();
     return 0;
 }
 int kizunaTalkEnd(){
     gmPauseFlags &= ~0x1000;
-    code80135FDC_clearByte_64059();
+    endKizunaTalk();
     return 0;
 }
 // Report priority-request window state: type 2 when busy, type 1 otherwise.
 int isPrioReq(VMThread* pThread) {
     VMArg arg;
-    int busy = CUICfManager_isUIBusy();
+    int busy = CUICfManager::isPrioReq();
     arg.type = !busy + 1;
     vmRetValSet(pThread, &arg);
     return 1;
 }
 int gameClear(VMThread* pThread) {
-    CUICfManager_queueGameClearMenu();
+    CUICfManager::queueGameClearMenu();
     return 0;
 }
 // setLastTalkNpc: find the character-table row whose key field (table entry
@@ -472,16 +473,16 @@ int setLastTalkNpc(VMThread* pThread) {
 // result type is TRUE(2)/FALSE(1).
 int isSETalkVoiceWait(VMThread* pThread) {
     VMArg arg;
-    arg.type = (MenuStateCheck64064or30() == 0) + 1;
+    arg.type = (isTalkVoiceWait() == 0) + 1;
     vmRetValSet(pThread, &arg);
     return 1;
 }
 int setSETalkVoiceWait(VMThread* pThread) {
-    code80135FDC_setByte_64064();
+    setTalkVoiceWait();
     return 0;
 }
 int clearSETalkVoiceWait(VMThread* pThread) {
-    MenuStateClear64064();
+    clearTalkVoiceWait();
     return 0;
 }
 

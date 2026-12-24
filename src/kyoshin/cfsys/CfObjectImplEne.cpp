@@ -19,6 +19,8 @@
 #include "kyoshin/CfEnumListHolder.hpp"
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
 #include "kyoshin/cf/CfObjectEnumList.hpp"
+#include "kyoshin/CUIWindowManager.hpp"
+#include "kyoshin/CFlagBuffer.hpp"
 
 // The retail .sdata pointer owns this string; define it here so the emitted
 // small-data address matches the object that strstr reads in the original.
@@ -142,7 +144,7 @@ void cf::CfObjectImplEne::onBattleChange() {
 
         if (*mActor->CActorParam_UnkVirtualFunc104() > 1.0f && !mActor->hasActorStatus(0x20000000)) {
             if (mActor->CActorParam_UnkVirtualFunc172() != 0) {
-                UIWin_CreateItemMulti(mActor->CActorParam_UnkVirtualFunc172(), 0, 0, 0, 0, 1, 0, 1, 0);
+                CUIWindowManager::createGetItemMulti(mActor->CActorParam_UnkVirtualFunc172(), 0, 0, 0, 0, 1, 0, 1, 0);
             }
             mActor->dispatchItemLoad(0x20000000);
         }
@@ -157,7 +159,7 @@ void cf::CfObjectImplEne::onBattleChange() {
                 mActor->setStateBitMask(0x400);
                 if (!mActor->hasActorStatus(0x20000000)) {
                     if (mActor->CActorParam_UnkVirtualFunc172() != 0) {
-                        UIWin_CreateItemMulti(mActor->CActorParam_UnkVirtualFunc172(), 0, 0, 0, 0, 1, 0, 1, 0);
+                        CUIWindowManager::createGetItemMulti(mActor->CActorParam_UnkVirtualFunc172(), 0, 0, 0, 0, 1, 0, 1, 0);
                     }
                     mActor->dispatchItemLoad(0x20000000);
                 }

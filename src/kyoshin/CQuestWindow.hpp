@@ -1,7 +1,7 @@
 #pragma once
 #include "kyoshin/code_8025FB10.hpp"
 #include "kyoshin/cf/CfBdat.hpp"  // gQuestBdatTables
-#include "kyoshin/CUIWindowManagerApi.hpp"
+#include "kyoshin/CUIWindowManager.hpp"
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include <types.h>
 #include "kyoshin/CTaskGameEff.hpp"
@@ -139,13 +139,12 @@ struct CTagProcessor;
 
 // C-ABI UI / misc imports used by Term, closeQuestWindow, handleQuestInput.
 
-void CUICfManager_setTimeout30();
 void CtrlRemote_SetSharedBit(u32 owner, u32 flag);
 
 
 
 // CUICfManager font helpers (OnFileEvent binds the font and rebuilds the
-// cursor). CUICfManager_getPackedFont9C returns the font string, CUICfManager_getArcResourceAccessor the shared
+// cursor). getBattleFont02 returns the font string, CUICfManager_getArcResourceAccessor the shared
 // arc accessor.
 
 // BDAT archive attach helpers (OnFileEvent common-archive branch).

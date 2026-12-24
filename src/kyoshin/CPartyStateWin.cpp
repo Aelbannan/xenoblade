@@ -36,8 +36,8 @@
 #include "monolib/scn/CScnVirtualLight.hpp"
 #include "kyoshin/cf/object/CfObjectPc.hpp"
 
-CPartyStateWin::CPartyStateWin(u32 arg1, u32 arg2)
-    : mArg1(arg1), mArg2(arg2), mScene(0), mWork14(0), mTitleHelp(0, 0), mModelDisp(0),
+CPartyStateWin::CPartyStateWin(CMenuPTState* menu, CScn* menuScene)
+    : mMenu(menu), mMenuScene(menuScene), mScene(0), mWork14(0), mTitleHelp(0, 0), mModelDisp(0),
       mModelDispEquip(0, 0), mSysWin(0) {
     field_6BE4 = PARTY_STATE_OPEN;
     field_6BE5 = 0;
@@ -62,11 +62,11 @@ void CPartyStateWin::OpenWindow() {
     mWork14->setMsgFlag4(false);
 
     CPartyMemBudget mem;
-    PartyGaugeRecord gauge(mArg2, 0.0f, 0x20, 0x20, 0x10);
+    ScnInitParam param(mMenuScene, 0.0f, 0x20, 0x20, 0x10);
     mtl::ALLOC_HANDLE handle = mem.pickHandle(0x90000);
 
     mScene = CScnNw4r::create(CTaskManager::GetRootProcScn(), "CPartyStateScn", 0x90000,
-                              handle, &gauge);
+                              handle, &param);
     mScene->swapViewParam(mWork14, 0);
     registerEffScene(mScene);
     mScene->getVirtualLight()->initLights2();
@@ -75,13 +75,13 @@ void CPartyStateWin::OpenWindow() {
     mTitleHelp = CTitleAHelp(BdatTouchStringCell("MNU_party", "name", 1), 0x10);
     mTitleHelp.CTitleAHelp_load();
 
-    mModelDisp = CModelDisp((u8*)mScene);
+    mModelDisp = CModelDisp(mScene);
     mModelDisp.initPoseSlots();
 
     mPartyState = CPartyState();
     loadPartyLayoutArc(&mPartyState);
 
-    mModelDispEquip = CModelDispEquip((u32)mScene, 0);
+    mModelDispEquip = CModelDispEquip(mScene, 0);
     mModelDispEquip.SyncScalePose();
 
     mEquipChange = CEquipChange();
@@ -283,7 +283,7 @@ void CPartyStateWin::StatePartyInput() {
         cancelPartySelect(&mPartyState);
         RefreshTitleHelp();
         if (mPartyState.isPartyCloseRequested() != 0) {
-            BuildSlotItemLists(0);
+            updatePartyList(0);
             mTitleHelp.markReplayClose();
             startPartyPanelClose(&mPartyState);
             mModelDisp.startFadeIn();
@@ -316,7 +316,7 @@ void CPartyStateWin::StatePartyInput() {
         // than one member. Same cfgIsZero idiom as CPartyStateWin::RefreshTitleHelp: the
         // == 0 normalization's srwi. flag feeds the branch directly.
         u32 cfgIsZero = (CtrlRemote_TouchBitByArg(0x3358) == 0);
-        if (cfgIsZero || code80135FDC_getByte_64077() <= 1) {
+        if (cfgIsZero || getPartyCount() <= 1) {
         } else {
             confirmPartySelect(&mPartyState);
             RefreshTitleHelp();
@@ -397,7 +397,7 @@ void CPartyStateWin::StateEquipInput() {
         // -- classic-controller chain --
         mEquipChange.ShowSubPanes(0);
         if ((cfPad->mTurboPressButtonFlags & 0x02000000) != 0 &&
-            code80135FDC_getByte_64077() > 1 &&
+            getPartyCount() > 1 &&
             mEquipChange.IsSortOrSubPage() == 0 &&
             mEquipChange.IsWeaponRow() == 0) {
             if (mEquipChange.CheckBoxOpen() != 0 &&
@@ -412,7 +412,7 @@ void CPartyStateWin::StateEquipInput() {
                 playUISound(0xA);
             }
         } else if ((cfPad->mTurboPressButtonFlags & 0x04000000) != 0 &&
-            code80135FDC_getByte_64077() > 1 &&
+            getPartyCount() > 1 &&
             mEquipChange.IsSortOrSubPage() == 0 &&
             mEquipChange.IsWeaponRow() == 0) {
             if (mEquipChange.CheckBoxOpen() != 0 &&
@@ -512,7 +512,7 @@ void CPartyStateWin::StateEquipInput() {
         // -- Wii-layout chain --
         mEquipChange.ShowSubPanes(0);
         if ((cfPad->mPad.mHeldButtonFlags & 0x00001000) != 0 &&
-            code80135FDC_getByte_64077() > 1 &&
+            getPartyCount() > 1 &&
             mEquipChange.IsSortOrSubPage() == 0 &&
             mEquipChange.IsWeaponRow() == 0) {
             if (field_6BE8 > 1.0f) {
@@ -867,7 +867,7 @@ void CPartyStateWin::RefreshTitleHelp() {
     u8 helpRows[] = {0x10, 0x12, 0x11, 0x13};
     u8 val = func_801FD5C4(&mPartyState);
     u32 cfgIsZero = (CtrlRemote_TouchBitByArg(0x3358) == 0);
-    if (cfgIsZero || code80135FDC_getByte_64077() <= 1) {
+    if (cfgIsZero || getPartyCount() <= 1) {
         if (val == 0) {
             val = 3;
         }
@@ -886,7 +886,7 @@ void CPartyStateWin::cbRenderBefore(CScn*) {
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000)) {
         return;
     }
-    if (IsMenuState621F0() == 0) {
+    if (isMenuEnabled() == 0) {
         return;
     }
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);

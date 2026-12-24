@@ -2,6 +2,8 @@
 
 #include <types.h>
 
+class CScn;
+
 namespace cf {
 
 // Base of every tutorial-help trigger (size 0xC, vptr at +0x8).
@@ -12,26 +14,29 @@ namespace cf {
 // whose vtables need them.
 class CHelp {
 public:
-    CHelp(u32 owner, u32 param);
+    CHelp(u32 seenFlag, u32 tutorialId);
 
-    u32 mOwner; // 0x0 opaque owner handle (passed as u32)
-    u32 mParam; // 0x4 tutorial menu id
+    u32 mSeenFlag;   // 0x0 - game flag that is set once the help was shown
+    u32 mTutorialId; // 0x4
     // 0x8: vtable
 
     virtual void reset() {}                          // +0x08
     virtual void dispatchHelp();                     // +0x0C
-    virtual UNKWORD isTriggered() = 0;               // +0x10
-    virtual UNKWORD getMenuArg() { return 0; }       // +0x14 tutorial menu argument
-    virtual UNKWORD getMenuFlag() { return 0; }      // +0x18 tutorial menu flag
+    virtual int isTriggered() = 0;               // +0x10
+    virtual CScn* getScene() { return 0; }       // +0x14 scene of the tutorial, null for the default
+    virtual int isForced() { return 0; }      // +0x18 open it although another window is open
 
-    void refreshPartyMenu();
+    // Only shows a notice with which the player can open the tutorial.
+    void showTips();
+
+    static u32 isTutorialOpen();
 };
 
 // A help with an on/off switch byte; setSwitch / changeSwitch report the
 // switch's edges to the leaf triggers.
 class CHelpSwitch : public CHelp {
 public:
-    CHelpSwitch(u32 owner, u32 param) : CHelp(owner, param) {}
+    CHelpSwitch(u32 seenFlag, u32 tutorialId) : CHelp(seenFlag, tutorialId) {}
 
     virtual void reset();                            // +0x08
     virtual u32 setSwitch(u32 flag);                 // +0x1C 1 on an off->on edge
@@ -46,6 +51,4 @@ public:
 // C++ mangled declaration exists; C linkage is the repo-wide pattern for
 // these (see include/functions.hpp, CHelp_ArtsSet.hpp). Signatures match
 // the retail call sites verbatim.
-extern "C" void CUICfManager_queueTutorialMenu(u32 param0, UNKWORD param1, UNKWORD param2);
 extern "C" void CtrlRemote_SetSharedBit(u32, u32);
-u32 CHelp_ForwardPartyNotice(); // CHelp.cpp: forwards to CMenuTutorial::isCreated

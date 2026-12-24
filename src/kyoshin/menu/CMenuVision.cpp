@@ -293,10 +293,10 @@ void CMenuVision::Init() {
             setLayoutTextBoxFont(e.mLayout, "txt_action_00", devFont);
             setLayoutTextBoxFont(e.mLayout, "txt_action_01", devFont);
         } else if (i == 3) {
-            nw4r::ut::PackedFont* font = getPackedFont();
+            nw4r::ut::PackedFont* font = getBattleFont01();
             setLayoutTextBoxFont(e.mLayout, "txt_damage_g", font);
         } else if (i == 5) {
-            nw4r::ut::PackedFont* font = getPackedFont();
+            nw4r::ut::PackedFont* font = getBattleFont01();
             setLayoutTextBoxFont(e.mLayout, "txt_time_num", font);
         }
     }
@@ -329,7 +329,7 @@ void CMenuVision::Move() {
     if (CTaskGame::getInstance()->isFlag01Set() || (gmPauseFlags & 0x200000) != 0) {
         return;
     }
-    if (!IsMenuState621F0()) {
+    if (!isMenuEnabled()) {
         return;
     }
     if (gmGameFlags & 0x2000000) {
@@ -421,7 +421,7 @@ void CMenuVision::cbRenderBefore(CScn*) {
     if (CTaskGame::getInstance()->isFlag01Set() || (gmPauseFlags & 0x200000)) {
         return;
     }
-    if (!IsMenuState621F0()) {
+    if (!isMenuEnabled()) {
         return;
     }
     if (gmGameFlags & 0x2000000) {

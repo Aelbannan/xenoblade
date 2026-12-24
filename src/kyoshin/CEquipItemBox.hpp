@@ -13,7 +13,7 @@
 #include <monolib/work/CEventFile.hpp>  // CEventFile (OnFileEvent param)
 #include "kyoshin/code_80135FDC_Bdat.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
-#include "kyoshin/CUICfManager_Res.hpp"  // getPackedFont
+#include "kyoshin/CUICfManager_Res.hpp"  // getBattleFont01
 #include "kyoshin/CItemBoxGrid_Color.hpp"  // CColorS10
 #include "kyoshin/CTitleAHelp.hpp"  // setGXColorS10 (defined in CTitleAHelp.cpp)
 #include "kyoshin/plugin/ocBdat.hpp"

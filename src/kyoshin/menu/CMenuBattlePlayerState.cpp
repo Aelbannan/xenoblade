@@ -191,7 +191,7 @@ void CPcSelectCursor01::reset() {
 void CMenuBattleDamageQueue::build(u8 index) {
     buildLayout(&mLayout, mAccessor, "mf71_battle17_exp01.brlyt");
     bindLayoutAnimTransform(mLayout, &field_08, mAccessor, "mf71_battle17_exp01_in.brlan");
-    ApplyFontToTxtPanes(mLayout->GetRootPane(), CUICfManager_getPackedFont9C());
+    ApplyFontToTxtPanes(mLayout->GetRootPane(), getBattleFont02());
     mLayout->SetAnimationEnable(field_08, true);
     field_08->SetFrame(0.0f);
     mLayout->Animate(0);
@@ -301,9 +301,9 @@ void CMenuBattlePlayerState::Init() {
 
             bindLayoutAnimTransform(slot.mMainLayout, &slot.mMainAnim, CUICfManager_getArcResourceAccessor(), "mf71_battle62_pcinfo_info_in.brlan");
 
-            ApplyFontToTxtPanes(slot.mMainLayout->GetRootPane(), CUICfManager_getPackedFont9C());
-            setLayoutTextBoxFont(slot.mMainLayout, "txt_lv00", CUICfManager_getPackedFontD8());
-            setLayoutTextBoxFont(slot.mMainLayout, "txt_lv01", CUICfManager_getPackedFontD8());
+            ApplyFontToTxtPanes(slot.mMainLayout->GetRootPane(), getBattleFont02());
+            setLayoutTextBoxFont(slot.mMainLayout, "txt_lv00", getBattleFont03());
+            setLayoutTextBoxFont(slot.mMainLayout, "txt_lv01", getBattleFont03());
 
             sBpsPaneColorWhite = PaneMatGetS16QuadByName(slot.mMainLayout, "txt_hp", 1);
             sBpsPaneColorGold.a = sBpsPaneColorWhite.a;
@@ -468,7 +468,7 @@ void CMenuBattlePlayerState::Move() {
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & (1u << 21)) != 0) {
         return;
     }
-    if (!IsMenuState621F0()) {
+    if (!isMenuEnabled()) {
         return;
     }
     if (mSkipRender != 0) {
@@ -679,7 +679,7 @@ void CMenuBattlePlayerState::cbRenderBefore(CScn*) {
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & (1u << 21)) != 0) {
         return;
     }
-    if (!IsMenuState621F0()) {
+    if (!isMenuEnabled()) {
         return;
     }
     if (mSkipRender != 0) {

@@ -43,8 +43,8 @@ FxParams cfCamEventWeightTable[12] = {
     {2.0f, ml::CVec3(0.02f, 0.1f, 0.01f), ml::CVec3(1.0f, 0.05f, 0.05f), 0.0f, 1.0f, 0.0f, 4.0f, 1.0f, 0.07f},
 };
 // Last .data object of this TU (JP map: CfGameManager owns the next 0xF0).
-char sCfCamEventCamName1[0xA] = "cam_name1";
-char cfCamEventSdaFloat[8] = "rate1";
+char sCfCamEventCamName1[] = "cam_name1";
+char cfCamEventSdaFloat[] = "rate1";
 CfCamDataTable cfCamEventDataTable;
 
 // Back to an empty track interpolated with `method`.
@@ -1440,15 +1440,15 @@ void CamEvtProgramEventCam(int idx) {
         shakeStartCol.format("shake%dStime", i);
         shakeEndCol.format("shake%dEtime", i);
 
-        u16 colA = getBdatStringColumnValue(mgr, camTimeCol.mString, idx).h;
+        u16 camTime = getBdatStringColumnValue(mgr, camTimeCol.mString, idx).h;
         int haveNext = 1;
         if (i < 6) {
             // Peek at row i+1's follow column to pick the blend mode.
             camTimeCol.format("cam%dTime", i + 1);
-            u16 colNext = getBdatStringColumnValue(mgr, camTimeCol.mString, idx).h;
-            haveNext = (colNext == 0);
+            u16 nextCamTime = getBdatStringColumnValue(mgr, camTimeCol.mString, idx).h;
+            haveNext = (nextCamTime == 0);
         }
-        if (i > 1 && colA == 0) break;
+        if (i > 1 && camTime == 0) break;
 
         // Position and look-at columns hold hundredths of a unit.
         pos.x = 0.01f * (s32)getBdatStringColumnValue(mgr, posXCol.mString, idx).w;
@@ -1457,8 +1457,8 @@ void CamEvtProgramEventCam(int idx) {
         lookat.x = 0.01f * (s32)getBdatStringColumnValue(mgr, lookXCol.mString, idx).w;
         lookat.y = 0.01f * (s32)getBdatStringColumnValue(mgr, lookYCol.mString, idx).w;
         lookat.z = 0.01f * (s32)getBdatStringColumnValue(mgr, lookZCol.mString, idx).w;
-        u8 colAc = getBdatStringColumnValue(mgr, fovCol.mString, idx).b;
-        lift = (f32)colAc;
+        u8 fov = getBdatStringColumnValue(mgr, fovCol.mString, idx).b;
+        lift = (f32)fov;
         int nextMode = 0;
         if (haveNext != 0) nextMode = 4;
 
@@ -1469,14 +1469,13 @@ void CamEvtProgramEventCam(int idx) {
         }
         cf::CfGameManager::isEffectReady(angle, &pos, &lookat, lift, nextMode);
 
-        // Optional per-row cam-table entry (follow column w70 -> index,
-        // w5c -> duration).
-        int w84 = getBdatStringColumnValue(mgr, shakeTypeCol.mString, idx).b;
-        u16 w70 = getBdatStringColumnValue(mgr, shakeStartCol.mString, idx).h;
-        u16 w5c = getBdatStringColumnValue(mgr, shakeEndCol.mString, idx).h;
-        u16 nextIdx = angle + w70;
-        if (w84 != 0) CamEvtStartFx(w84 + 6, nextIdx, w5c);
-        angle += colA;
+        // Optional camera shake: type, start frame inside this row, end time.
+        u8 shakeType = getBdatStringColumnValue(mgr, shakeTypeCol.mString, idx).asU8();
+        u16 shakeStart = getBdatStringColumnValue(mgr, shakeStartCol.mString, idx).h;
+        u16 shakeEnd = getBdatStringColumnValue(mgr, shakeEndCol.mString, idx).h;
+        u16 shakeFrame = angle + shakeStart;
+        if (shakeType != 0) CamEvtStartFx(shakeType + 6, shakeFrame, shakeEnd);
+        angle += camTime;
     }
 
     // Tail: program the final blend from the last row's values.

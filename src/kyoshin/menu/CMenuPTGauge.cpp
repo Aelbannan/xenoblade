@@ -139,7 +139,7 @@ void CMenuPTGauge::Term() {
  * Gate sequence (shared with cbRenderBefore):
  *   1. CTaskGame pause (isFlag01Set) -> skip
  *   2. gmPauseFlags bit 21 (IBM bit 10; realtime event busy) -> skip
- *   3. IsMenuState621F0 (battle inactive) -> skip
+ *   3. isMenuEnabled (battle inactive) -> skip
  *   4. gmGameFlags & 0xAFA40000 (UI suppress mask) -> skip
  *
  * FSM phases (mPhase):
@@ -159,7 +159,7 @@ void CMenuPTGauge::Move() {
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & (1u << 21)) != 0) { // IBM bit 10 = realtime event busy
         return;
     }
-    if (!IsMenuState621F0()) {
+    if (!isMenuEnabled()) {
         return;
     }
     if (gmGameFlags & 0xAFA40000u) { // UI suppress composite mask (event/talk/vision)
@@ -318,7 +318,7 @@ void CMenuPTGauge::cbRenderBefore(CScn*) {
         (gmPauseFlags & 0x200000) != 0) { // IBM bit 10 = realtime event busy
         return;
     }
-    if (!IsMenuState621F0()) {
+    if (!isMenuEnabled()) {
         return;
     }
     if (mPhase == 0) { // gauge not initialised yet

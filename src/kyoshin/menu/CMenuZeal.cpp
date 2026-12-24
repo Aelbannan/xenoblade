@@ -156,7 +156,7 @@ void CMenuZeal::Move() {
     CTaskGame::getInstance();
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
         return;
-    if (IsMenuState621F0() == 0)
+    if (isMenuEnabled() == 0)
         return;
     if (cf::CfGameManager::isSceneLoading())
         return;
@@ -171,7 +171,7 @@ void CMenuZeal::Move() {
 
     if (mField_BE != 0) {
         if (mField_9C == 0.0f) {
-            mField54 = 1;
+            mRemoveRequest = 1;
         }
         mField_BD = 0;
         return;
@@ -282,7 +282,7 @@ void CMenuZeal::Move() {
             if (mField_9C) {
                 mField_BE = 1;
             } else {
-                mField54 = 1;
+                mRemoveRequest = 1;
             }
         }
         break;
@@ -325,7 +325,7 @@ void CMenuZeal::cbRenderBefore(CScn*) {
     if (CTaskGame::isFlag01Set() != 0 || (gmPauseFlags & 0x200000) != 0) {
         return;
     }
-    if (!IsMenuState621F0()) {
+    if (!isMenuEnabled()) {
         return;
     }
     if (mField_BD == 0) {
@@ -362,7 +362,7 @@ CMenuZeal* CMenuZeal::create(CProcess* parent, CScn* scene, int a3, float f1) {
     if (existing != 0) {
         // Bitwise-OR the three gate flags into a local so MWCC keeps the
         // retail `lbz/or/or.` shape instead of short-circuiting to branches.
-        u8 flags = existing->mField_BE | existing->mField54 | existing->mField_A1;
+        u8 flags = existing->mField_BE | existing->mRemoveRequest | existing->mField_A1;
         if (flags == 0) {
             return 0;
         }

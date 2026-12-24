@@ -388,9 +388,9 @@ union CItemBoxSlotFlagsAny {
 // 0x34-byte per-slot comparison record built by buildItemBoxCmpRecord / buildItemBox2CmpRecord
 // and copied out as one unit. The three flag banks at +0x1D/+0x24/+0x2B hold
 // per-slot {1,2,0} comparison results (candidate vs current item values); the
-// word0 float is the BlendFloatAvgScale result and word4 the name ratio.
+// word0 float is the calcDamageRate result and word4 the name ratio.
 struct CItemBoxCompRecord {
-    f32 blendScore;       // 0x00 (BlendFloatAvgScale result)
+    f32 blendScore;       // 0x00 (calcDamageRate result)
     s16 s2C;       // 0x04
     s16 s2E;       // 0x06
     s16 s30;       // 0x08

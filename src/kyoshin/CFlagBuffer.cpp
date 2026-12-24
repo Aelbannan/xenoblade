@@ -1,5 +1,5 @@
 #include "kyoshin/CFlagBuffer.hpp"
-#include "kyoshin/CUIWindowManagerApi.hpp"
+#include "kyoshin/CUIWindowManager.hpp"
 #include "kyoshin/CQuestWindow.hpp"
 #include "kyoshin/cf/CItemBlockApi.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
@@ -287,7 +287,7 @@ int CFlagBuffer::updateItemAvail(int type, int value, int count, int category) {
                                 changed = 1;
                             }
                             if (mQuestLogMode == 0 || mQuestLogMode == 3) {
-                                UIWin_CreateQuestLog0(mQuestId, (u16)value, (u8)done, row->mEntryLimits[j]);
+                                CUIWindowManager::createQstCnt0(mQuestId, (u16)value, (u8)done, row->mEntryLimits[j]);
                             }
                         }
                     }
@@ -324,7 +324,7 @@ int CFlagBuffer::updateItemAvail(int type, int value, int count, int category) {
                                 changed = 1;
                             }
                             if (mQuestLogMode != 2) {
-                                UIWin_CreateQuestLog1(mQuestId, (u16)value,
+                                CUIWindowManager::createQstCnt1(mQuestId, (u16)value,
                                                       (u8)CItem_sumFamilyByte6(row->mEntryValues[j]),
                                                       row->mEntryLimits[j]);
                             }
@@ -345,7 +345,7 @@ int CFlagBuffer::updateItemAvail(int type, int value, int count, int category) {
                         }
                         if (ok) {
                             cells[j]++;
-                            UIWin_CreateMenuUpdate(1, mQuestId, 0, 0);
+                            CUIWindowManager::createMenuUpdate(1, mQuestId, 0, 0);
                         }
                     }
                 } else if (type == QUEST_GOAL_QUEST) {
@@ -373,7 +373,7 @@ int CFlagBuffer::updateItemAvail(int type, int value, int count, int category) {
                                 cells[j] = 1;
                                 changed = 1;
                                 if (mQuestLogMode != 2) {
-                                    UIWin_CreateQuestLog1(mQuestId, row->mEntryValues[j],
+                                    CUIWindowManager::createQstCnt1(mQuestId, row->mEntryValues[j],
                                                           (u8)CItem_sumFamilyByte6(row->mEntryValues[j]),
                                                           row->mEntryLimits[j]);
                                 }
@@ -390,7 +390,7 @@ int CFlagBuffer::updateItemAvail(int type, int value, int count, int category) {
                         cells[j] = 1;
                         changed = 1;
                         if (mQuestLogMode != 2) {
-                            UIWin_CreateQuestLog1(mQuestId, row->mEntryValues[j],
+                            CUIWindowManager::createQstCnt1(mQuestId, row->mEntryValues[j],
                                                   (u8)CItem_sumFamilyByte6(row->mEntryValues[j]), row->mEntryLimits[j]);
                         }
                         int itemType = getBdatStringColumnValue(
@@ -450,7 +450,7 @@ int CFlagBuffer::updateItemAvail(int type, int value, int count, int category) {
             return 0;
         }
         if (changed != 0) {
-            UIWin_CreateMenuUpdate(1, mQuestId, 0, 0);
+            CUIWindowManager::createMenuUpdate(1, mQuestId, 0, 0);
         }
         if (mFlagMemoryState != oldState) {
             return 1;

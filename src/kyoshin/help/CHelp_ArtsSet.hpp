@@ -7,17 +7,17 @@ namespace cf {
 // size: 0x10
 class CHelp_ArtsSet : public CHelp {
 public:
-    CHelp_ArtsSet(u32 owner, u32 param, s32 minQueuedFileEventCount) : CHelp(owner, param) {
-        mMinQueuedFileEventCount = minQueuedFileEventCount;
+    CHelp_ArtsSet(u32 seenFlag, u32 tutorialId, s32 minScenario) : CHelp(seenFlag, tutorialId) {
+        mMinScenario = minScenario;
     }
 
     // Help-availability predicate (CHelpManager help-list check): false until
     // the sequence counter (CfGameManager::getQueuedFileEventCount) reaches
-    // mMinQueuedFileEventCount (0 disables the gate), then true iff the
+    // mMinScenario (0 disables the gate), then true iff the
     // Arts-Set menu instance exists (CMenuArtsSet::isCreated).
-    virtual UNKWORD isTriggered();
+    virtual int isTriggered();
 
-    s32 mMinQueuedFileEventCount; // 0xC - name-guess: minimum getQueuedFileEventCount() that arms this help
+    s32 mMinScenario; // 0xC - name-guess: minimum getQueuedFileEventCount() that arms this help
 };
 } // namespace cf
 

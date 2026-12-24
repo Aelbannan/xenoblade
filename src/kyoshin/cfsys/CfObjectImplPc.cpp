@@ -32,6 +32,7 @@
 #include "kyoshin/cf/CfObjectEnumList.hpp"
 #include "kyoshin/cf/object/CAIActionApi.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
+#include "kyoshin/CUICfManager.hpp"
 
 // TU-local C-ABI import (moved out of CfObjectImplPc.hpp so that header stays
 // co-includable with kyoshin/cf/object/CfObjectMove.hpp). Only this TU uses it.
@@ -831,7 +832,7 @@ void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqPara
     if ((res->mFlagsArray[0].flags & 0x62) != 0) {
         return;
     }
-    CUICfManager_queueFactoryMenu(4, 1.0f);
+    CUICfManager::queueZealMenu(4, 1.0f);
 }
 
 // Player side of the move-state transition: queues state 0x1B instead when a

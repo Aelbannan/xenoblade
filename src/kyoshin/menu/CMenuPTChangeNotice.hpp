@@ -34,7 +34,7 @@ class CScn;
  * one word longer (0xC4) than its siblings'.
  *
  *   0x00  IUIWindow base (CProcess header, Move/Draw ptmf hooks, layout/state
- *         fields at +0x54..+0x68; mField64 is the close request)
+ *         fields at +0x54..+0x68; mRemoveRequest is the close request)
  *   0x6C  IWorkEvent base (async arc load completion)
  *   0x70  IScnRender base (render callback registered with the scene)
  *   0x74  mMemRegion  - MEM2 region the layout is built in

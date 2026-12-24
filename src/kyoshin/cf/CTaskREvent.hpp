@@ -111,7 +111,7 @@ extern "C" {
 
     // Imports for CTaskREvent::updateBusyDimming
 
-    // (Class_80296898::getInstance() is declared in its own header.)
+    // (CGameOption::getInstance() is declared in its own header.)
     bool TalkWin_IsActive_CD24();
     // Imports for Move (CRI player state / frame timing / object lists)
 

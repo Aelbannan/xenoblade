@@ -18,23 +18,6 @@
 // Retail symbol name is a placeholder guess (the call passes -1 in r3).
 #include "kyoshin/cf/CfGameManager.hpp"
 
-/* 'timg' texture record resolved through the shared arc accessor: +0x8 points
- * at a pointer to the {u16 width, u16 height} pair used to size the panes. */
-struct CNumSelectTimgDims {
-    u16 m00;
-    u16 m02;
-};
-
-struct CNumSelectTimgRef {
-    CNumSelectTimgDims* dims; // 0x0
-};
-
-struct CNumSelectTimg {
-    u32 unk0;                // 0x0
-    u32 unk4;                // 0x4
-    CNumSelectTimgRef* unk8; // 0x8
-};
-
 CNumSelect::CNumSelect(u8 region)
     : mFileHandle(NULL), mArcResAcc(NULL), mpLayout(NULL), mAnimIn(NULL),
       mAnimLoop(NULL), mAnimOn(NULL), mOpen(0), mLoaded(0), mIdle(1),
@@ -235,8 +218,8 @@ bool CNumSelect::OnFileEvent(CEventFile* evt) {
 
         nw4r::lyt::Pane* rootPane = mpLayout->GetRootPane();
         ApplyFontToTxtPanes(rootPane, CDeviceFont::getFontInfo(1)->getFont());
-        setLayoutTextBoxFont(mpLayout, "txt_value", CUICfManager_getPackedFont9C());
-        setLayoutTextBoxFont(mpLayout, "txt_total", CUICfManager_getPackedFont9C());
+        setLayoutTextBoxFont(mpLayout, "txt_value", getBattleFont02());
+        setLayoutTextBoxFont(mpLayout, "txt_total", getBattleFont02());
 
         mpLayout->UnbindAllAnimation();
         mpLayout->GetRootPane()->FindPaneByName("nul_shslct", true)->SetVisible(false);
@@ -259,22 +242,22 @@ bool CNumSelect::OnFileEvent(CEventFile* evt) {
         const char* key = (cf::CfGameManager::isClassicController(-1) != 0) ? "fileID_2" : "fileID_1";
         u16 fileId = BdatGetU16ByTableKey("MNU_kyeassign", key, 0x2b);
         char* tplName = MakeTplNameSysFile(fileId);
-        CNumSelectTimg* timg =
-            (CNumSelectTimg*)CUICfManager_getArcResourceAccessor()->GetResource(0x74696d67, tplName, 0);
+        TPLPalette* timg =
+            (TPLPalette*)CUICfManager_getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, tplName, 0);
         if (timg != NULL) {
-            PaneSetTexPaletteByName(mpLayout, "pic_btn00", (TPLPalette*)timg);
-            PaneSetTexPaletteByName(mpLayout, "pic_btn01", (TPLPalette*)timg);
-            u16 h = timg->unk8->dims->m02;
-            u16 w = timg->unk8->dims->m00;
+            PaneSetTexPaletteByName(mpLayout, "pic_btn00", timg);
+            PaneSetTexPaletteByName(mpLayout, "pic_btn01", timg);
+            u16 width = timg->descriptorArray->textureHeader->width;
+            u16 height = timg->descriptorArray->textureHeader->height;
 
             nw4r::lyt::Pane* paneA = mpLayout->GetRootPane()->FindPaneByName("pic_btn00", true);
             if (paneA != NULL) {
-                nw4r::lyt::Size sz(h, w);
+                nw4r::lyt::Size sz(width, height);
                 paneA->SetSize(sz);
             }
             nw4r::lyt::Pane* paneB = mpLayout->GetRootPane()->FindPaneByName("pic_btn01", true);
             if (paneB != NULL) {
-                nw4r::lyt::Size sz(h, w);
+                nw4r::lyt::Size sz(width, height);
                 paneB->SetSize(sz);
             }
         }

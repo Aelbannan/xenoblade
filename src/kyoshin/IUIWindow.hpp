@@ -11,21 +11,9 @@ class Layout;
 struct CTagProcessor;
 
 /*
- * Shared base of every UI window (menus, system windows, talk windows).
- *
- * Layout (retail sizeof 0x6C):
- *   0x00-0x53  CTTask<IUIWindow> (CProcess header + the Move/Draw ptmf hooks
- *              at 0x3C / 0x48)
- *   0x54       mLayout      - the window's layout, built in Init
- *   0x58       mField58
- *   0x5C       mTagProc     - message tag processor (CTalkWindow::Init); its
- *                             +0x828 timer is read by CUIWindowManager::Move
- *   0x60       mField60     - timer word, initialised to -1
- *   0x64       mField64     - pending-removal flag (CUIWindowManager)
- *   0x65       mField65     - pending mark
- *   0x66       mField66     - removal mark
- *   0x67       mField67     - pending flag, initialised to 1
- *   0x68       mField68     - window id
+ * Shared base of every UI window (menus, system windows, talk windows). The
+ * windows are children of CUIWindowManager, which removes one when
+ * mRemoveRequest is set and asks a talk window to close through mCloseRequest.
  *
  * Init/Term stay pure (inherited from CProcess), which is why the retail
  * IUIWindow vtable has null entries in slots 2 and 3.
@@ -33,18 +21,18 @@ struct CTagProcessor;
 class IUIWindow : public CTTask<IUIWindow> {
 public:
     IUIWindow()
-        : mLayout(NULL), mField58(0), mTagProc(0), mField60(-1), mField64(0), mField65(0),
-          mField66(0), mField67(1), mField68(0) {}
+        : mLayout(NULL), mField58(0), mTagProc(0), mSelectNum(-1), mRemoveRequest(0), mCloseRequest(0),
+          mForceClose(0), mIsBlocking(1), mObjectId(0) {}
 
     virtual ~IUIWindow() {}
 
-    nw4r::lyt::Layout* mLayout; // 0x54
+    nw4r::lyt::Layout* mLayout; // 0x54 built in Init
     void* mField58;             // 0x58
-    CTagProcessor* mTagProc;    // 0x5C
-    s32 mField60;               // 0x60
-    u8 mField64;                // 0x64
-    u8 mField65;                // 0x65
-    u8 mField66;                // 0x66
-    u8 mField67;                // 0x67
-    u32 mField68;               // 0x68
+    CTagProcessor* mTagProc;    // 0x5C message tags, only in talk windows
+    s32 mSelectNum;             // 0x60 picked choice, -1 until there is one
+    u8 mRemoveRequest;          // 0x64
+    u8 mCloseRequest;           // 0x65
+    u8 mForceClose;             // 0x66
+    u8 mIsBlocking;             // 0x67 counts for CUIWindowManager::isBlocking
+    u32 mObjectId;              // 0x68
 }; // size: 0x6C

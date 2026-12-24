@@ -67,69 +67,69 @@ void CLibCriMoviePlay::setupMovieGfx(unsigned int texMapStage1, unsigned int tex
     GXSetNumTexGens(2);
 
     // Tex coord gen 0 and 1
-    GXSetTexCoordGen2((GXTexCoordID)0, (GXTexGenType)1, (GXTexGenSrc)4, 0x3C, (GXBool)0, (GXPTTexMtx)0x7D);
-    GXSetTexCoordGen2((GXTexCoordID)1, (GXTexGenType)1, (GXTexGenSrc)4, 0x3C, (GXBool)0, (GXPTTexMtx)0x7D);
+    GXSetTexCoordGen2(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, GX_IDENTITY, GX_FALSE, GX_PTIDENTITY);
+    GXSetTexCoordGen2(GX_TEXCOORD1, GX_TG_MTX2x4, GX_TG_TEX0, GX_IDENTITY, GX_FALSE, GX_PTIDENTITY);
 
     GXSetNumTevStages(4);
 
     // TEV Stage 0 - YUV->RGB (CbCr texture)
-    GXSetTevOrder((GXTevStageID)0, (GXTexCoordID)0, (GXTexMapID)texMapStage02, (GXChannelID)0xFF);
-    GXSetTevColorIn((GXTevStageID)0, (GXTevColorArg)0xF, (GXTevColorArg)8, (GXTevColorArg)0xE, (GXTevColorArg)2);
-    GXSetTevColorOp((GXTevStageID)0, (GXTevOp)0, (GXTevBias)0, (GXTevScale)0, (GXBool)0, (GXTevRegID)0);
-    GXSetTevAlphaIn((GXTevStageID)0, (GXTevAlphaArg)7, (GXTevAlphaArg)4, (GXTevAlphaArg)6, (GXTevAlphaArg)1);
-    GXSetTevAlphaOp((GXTevStageID)0, (GXTevOp)1, (GXTevBias)0, (GXTevScale)0, (GXBool)0, (GXTevRegID)0);
-    GXSetTevKColorSel((GXTevStageID)0, (GXTevKColorSel)0xC);
-    GXSetTevKAlphaSel((GXTevStageID)0, (GXTevKAlphaSel)0x1C);
-    GXSetTevSwapMode((GXTevStageID)0, (GXTevSwapSel)0, (GXTevSwapSel)1);
+    GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, (GXTexMapID)texMapStage02, GX_COLOR_NULL);
+    GXSetTevColorIn(GX_TEVSTAGE0, GX_CC_ZERO, GX_CC_TEXC, GX_CC_KONST, GX_CC_C0);
+    GXSetTevColorOp(GX_TEVSTAGE0, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_FALSE, GX_TEVPREV);
+    GXSetTevAlphaIn(GX_TEVSTAGE0, GX_CA_ZERO, GX_CA_TEXA, GX_CA_KONST, GX_CA_A0);
+    GXSetTevAlphaOp(GX_TEVSTAGE0, GX_TEV_SUB, GX_TB_ZERO, GX_CS_SCALE_1, GX_FALSE, GX_TEVPREV);
+    GXSetTevKColorSel(GX_TEVSTAGE0, GX_TEV_KCSEL_K0);
+    GXSetTevKAlphaSel(GX_TEVSTAGE0, GX_TEV_KASEL_K0_A);
+    GXSetTevSwapMode(GX_TEVSTAGE0, GX_TEV_SWAP0, GX_TEV_SWAP1);
 
     // TEV Stage 1 - YUV->RGB (Y texture)
-    GXSetTevOrder((GXTevStageID)1, (GXTexCoordID)1, (GXTexMapID)texMapStage1, (GXChannelID)0xFF);
-    GXSetTevColorIn((GXTevStageID)1, (GXTevColorArg)0xF, (GXTevColorArg)8, (GXTevColorArg)0xE, (GXTevColorArg)0);
-    GXSetTevColorOp((GXTevStageID)1, (GXTevOp)0, (GXTevBias)0, (GXTevScale)1, (GXBool)0, (GXTevRegID)0);
-    GXSetTevAlphaIn((GXTevStageID)1, (GXTevAlphaArg)7, (GXTevAlphaArg)4, (GXTevAlphaArg)6, (GXTevAlphaArg)0);
-    GXSetTevAlphaOp((GXTevStageID)1, (GXTevOp)0, (GXTevBias)0, (GXTevScale)1, (GXBool)0, (GXTevRegID)0);
-    GXSetTevKColorSel((GXTevStageID)1, (GXTevKColorSel)0xD);
-    GXSetTevKAlphaSel((GXTevStageID)1, (GXTevKAlphaSel)0x1D);
-    GXSetTevSwapMode((GXTevStageID)1, (GXTevSwapSel)0, (GXTevSwapSel)0);
+    GXSetTevOrder(GX_TEVSTAGE1, GX_TEXCOORD1, (GXTexMapID)texMapStage1, GX_COLOR_NULL);
+    GXSetTevColorIn(GX_TEVSTAGE1, GX_CC_ZERO, GX_CC_TEXC, GX_CC_KONST, GX_CC_CPREV);
+    GXSetTevColorOp(GX_TEVSTAGE1, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_2, GX_FALSE, GX_TEVPREV);
+    GXSetTevAlphaIn(GX_TEVSTAGE1, GX_CA_ZERO, GX_CA_TEXA, GX_CA_KONST, GX_CA_APREV);
+    GXSetTevAlphaOp(GX_TEVSTAGE1, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_2, GX_FALSE, GX_TEVPREV);
+    GXSetTevKColorSel(GX_TEVSTAGE1, GX_TEV_KCSEL_K1);
+    GXSetTevKAlphaSel(GX_TEVSTAGE1, GX_TEV_KASEL_K1_A);
+    GXSetTevSwapMode(GX_TEVSTAGE1, GX_TEV_SWAP0, GX_TEV_SWAP0);
 
     // TEV Stage 2 - color combination (CbCr texture)
-    GXSetTevOrder((GXTevStageID)2, (GXTexCoordID)0, (GXTexMapID)texMapStage02, (GXChannelID)0xFF);
-    GXSetTevColorIn((GXTevStageID)2, (GXTevColorArg)0xF, (GXTevColorArg)8, (GXTevColorArg)0xE, (GXTevColorArg)0);
-    GXSetTevColorOp((GXTevStageID)2, (GXTevOp)0, (GXTevBias)0, (GXTevScale)0, (GXBool)1, (GXTevRegID)0);
-    GXSetTevAlphaIn((GXTevStageID)2, (GXTevAlphaArg)7, (GXTevAlphaArg)4, (GXTevAlphaArg)6, (GXTevAlphaArg)0);
-    GXSetTevAlphaOp((GXTevStageID)2, (GXTevOp)1, (GXTevBias)0, (GXTevScale)0, (GXBool)1, (GXTevRegID)0);
-    GXSetTevKColorSel((GXTevStageID)2, (GXTevKColorSel)0xE);
-    GXSetTevKAlphaSel((GXTevStageID)2, (GXTevKAlphaSel)0x1E);
-    GXSetTevSwapMode((GXTevStageID)2, (GXTevSwapSel)0, (GXTevSwapSel)2);
+    GXSetTevOrder(GX_TEVSTAGE2, GX_TEXCOORD0, (GXTexMapID)texMapStage02, GX_COLOR_NULL);
+    GXSetTevColorIn(GX_TEVSTAGE2, GX_CC_ZERO, GX_CC_TEXC, GX_CC_KONST, GX_CC_CPREV);
+    GXSetTevColorOp(GX_TEVSTAGE2, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
+    GXSetTevAlphaIn(GX_TEVSTAGE2, GX_CA_ZERO, GX_CA_TEXA, GX_CA_KONST, GX_CA_APREV);
+    GXSetTevAlphaOp(GX_TEVSTAGE2, GX_TEV_SUB, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
+    GXSetTevKColorSel(GX_TEVSTAGE2, GX_TEV_KCSEL_K2);
+    GXSetTevKAlphaSel(GX_TEVSTAGE2, GX_TEV_KASEL_K2_A);
+    GXSetTevSwapMode(GX_TEVSTAGE2, GX_TEV_SWAP0, GX_TEV_SWAP2);
 
     // TEV Stage 3 - final output
-    GXSetTevOrder((GXTevStageID)3, (GXTexCoordID)0xFF, (GXTexMapID)0xFF, (GXChannelID)0xFF);
-    GXSetTevColorIn((GXTevStageID)3, (GXTevColorArg)0, (GXTevColorArg)1, (GXTevColorArg)0xE, (GXTevColorArg)0xF);
-    GXSetTevColorOp((GXTevStageID)3, (GXTevOp)0, (GXTevBias)0, (GXTevScale)0, (GXBool)1, (GXTevRegID)0);
-    GXSetTevAlphaIn((GXTevStageID)3, (GXTevAlphaArg)7, (GXTevAlphaArg)7, (GXTevAlphaArg)7, (GXTevAlphaArg)7);
-    GXSetTevAlphaOp((GXTevStageID)3, (GXTevOp)0, (GXTevBias)0, (GXTevScale)0, (GXBool)1, (GXTevRegID)0);
-    GXSetTevSwapMode((GXTevStageID)3, (GXTevSwapSel)0, (GXTevSwapSel)0);
-    GXSetTevKColorSel((GXTevStageID)3, (GXTevKColorSel)0xF);
+    GXSetTevOrder(GX_TEVSTAGE3, GX_TEXCOORD_NULL, GX_TEXMAP_NULL, GX_COLOR_NULL);
+    GXSetTevColorIn(GX_TEVSTAGE3, GX_CC_CPREV, GX_CC_APREV, GX_CC_KONST, GX_CC_ZERO);
+    GXSetTevColorOp(GX_TEVSTAGE3, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
+    GXSetTevAlphaIn(GX_TEVSTAGE3, GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO);
+    GXSetTevAlphaOp(GX_TEVSTAGE3, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
+    GXSetTevSwapMode(GX_TEVSTAGE3, GX_TEV_SWAP0, GX_TEV_SWAP0);
+    GXSetTevKColorSel(GX_TEVSTAGE3, GX_TEV_KCSEL_K3);
 
     // YUV -> RGB conversion constants.
     // NOTE: the TEVREG1 enum value in this header tree is off by one from
     // retail.
     GXColorS10 tevColor = { -111, 0, -138, 68 };
-    GXSetTevColorS10((GXTevRegID)1, tevColor);
+    GXSetTevColorS10(GX_TEVREG0, tevColor);
 
     GXColor kColor0 = { 0x66, 0x00, 0xFF, 0x32 };
     GXColor kColor1 = { 0x94, 0x00, 0x94, 0x94 };
     GXColor kColor2 = { 0xCB, 0x00, 0x05, 0xCF };
     GXColor kColor3 = { 0x00, 0xFF, 0x00, 0x00 };
-    GXSetTevKColor((GXTevKColorID)0, kColor0);
-    GXSetTevKColor((GXTevKColorID)1, kColor1);
-    GXSetTevKColor((GXTevKColorID)2, kColor2);
-    GXSetTevKColor((GXTevKColorID)3, kColor3);
+    GXSetTevKColor(GX_KCOLOR0, kColor0);
+    GXSetTevKColor(GX_KCOLOR1, kColor1);
+    GXSetTevKColor(GX_KCOLOR2, kColor2);
+    GXSetTevKColor(GX_KCOLOR3, kColor3);
 
     // Set swap mode tables
-    GXSetTevSwapModeTable(GX_TEV_SWAP0, (GXTevColorChan)0, (GXTevColorChan)1, (GXTevColorChan)2, (GXTevColorChan)3);
-    GXSetTevSwapModeTable(GX_TEV_SWAP1, (GXTevColorChan)0, (GXTevColorChan)3, (GXTevColorChan)3, (GXTevColorChan)3);
-    GXSetTevSwapModeTable(GX_TEV_SWAP2, (GXTevColorChan)0, (GXTevColorChan)0, (GXTevColorChan)3, (GXTevColorChan)0);
+    GXSetTevSwapModeTable(GX_TEV_SWAP0, GX_CH_RED, GX_CH_GREEN, GX_CH_BLUE, GX_CH_ALPHA);
+    GXSetTevSwapModeTable(GX_TEV_SWAP1, GX_CH_RED, GX_CH_ALPHA, GX_CH_ALPHA, GX_CH_ALPHA);
+    GXSetTevSwapModeTable(GX_TEV_SWAP2, GX_CH_RED, GX_CH_RED, GX_CH_ALPHA, GX_CH_RED);
 
     GXSetNumChans(0);
     GXSetNumIndStages(0);
@@ -374,7 +374,7 @@ bool CLibCriMoviePlay::renderMovie(int id, const ml::CRect16& rect) {
         GXSetZMode(GX_FALSE, GX_LEQUAL, GX_FALSE);
 
         // Identity matrices for texture and position transforms
-        GXLoadTexMtxImm((const f32(*)[4])identity__Q22ml6CMat34, GX_TEXMTX0, (GXMtxType)1);
+        GXLoadTexMtxImm((const f32(*)[4])identity__Q22ml6CMat34, GX_TEXMTX0, GX_MTX_2x4);
 
         GXClearVtxDesc();
         GXSetVtxDesc(GX_VA_POS, GX_DIRECT);
@@ -382,11 +382,11 @@ bool CLibCriMoviePlay::renderMovie(int id, const ml::CRect16& rect) {
         GXLoadPosMtxImm((const f32(*)[4])identity__Q22ml6CMat34, GX_PNMTX0);
         GXSetCurrentMtx(GX_PNMTX0);
 
-        GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_POS, (GXCompCnt)1, (GXCompType)3, 0);
-        GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_TEX0, (GXCompCnt)1, (GXCompType)4, 0);
+        GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_POS, GX_POS_XYZ, GX_S16, 0);
+        GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_TEX0, GX_TEX_ST, GX_F32, 0);
 
         // Retail GX_QUADS is 0x98 (vendored enum differs)
-        GXBegin((GXPrimitive)0x98, GX_VTXFMT0, 4);
+        GXBegin(GX_TRIANGLESTRIP, GX_VTXFMT0, 4);
 
         GXPosition3s16(rect.mPos.x, rect.mPos.y, 0);
         GXTexCoord1f32(0.0f);
@@ -621,9 +621,9 @@ void CLibCriMoviePlay::viBeforeDrawDone() {
                             // Initialize Y texture object
                             GXInitTexObj(&entry->mTexObjY, entry->mTexBufY,
                                          entry->mTexWidth, entry->mTexHeight,
-                                         (GXTexFmt)1, (GXTexWrapMode)0, (GXTexWrapMode)0, GX_FALSE);
-                            GXInitTexObjLOD(&entry->mTexObjY, (GXTexFilter)0, (GXTexFilter)0,
-                                            0.0f, 0.0f, 0.0f, (GXBool)0, (GXBool)0, (GXAnisotropy)0);
+                                         GX_TF_I8, GX_CLAMP, GX_CLAMP, GX_FALSE);
+                            GXInitTexObjLOD(&entry->mTexObjY, GX_NEAR, GX_NEAR,
+                                            0.0f, 0.0f, 0.0f, GX_FALSE, GX_FALSE, GX_ANISO_1);
                         }
 
                         if (entry->mTexBufCbCr == nullptr) {
@@ -653,10 +653,10 @@ void CLibCriMoviePlay::viBeforeDrawDone() {
 
                             // Initialize CbCr texture object
                             GXInitTexObj(&entry->mTexObjCbCr, entry->mTexBufCbCr,
-                                         cw, ch, (GXTexFmt)3,
-                                         (GXTexWrapMode)0, (GXTexWrapMode)0, GX_FALSE);
-                            GXInitTexObjLOD(&entry->mTexObjCbCr, (GXTexFilter)0, (GXTexFilter)0,
-                                            0.0f, 0.0f, 0.0f, (GXBool)0, (GXBool)0, (GXAnisotropy)0);
+                                         cw, ch, GX_TF_IA8,
+                                         GX_CLAMP, GX_CLAMP, GX_FALSE);
+                            GXInitTexObjLOD(&entry->mTexObjCbCr, GX_NEAR, GX_NEAR,
+                                            0.0f, 0.0f, 0.0f, GX_FALSE, GX_FALSE, GX_ANISO_1);
                         }
                     }
 

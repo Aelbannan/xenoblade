@@ -3,67 +3,48 @@
 #include <nw4r/math.h>
 #include <monolib/math/CVec3.hpp>
 
-// .sbss 0x806658C0 (8B): initialized-flag byte + 7 pad bytes (the retail
-// splitter sized the flag symbol 8B). The singleton object buffer (0x28B)
-// and the three foreign float constants below are the unit's only other
-// data: the floats live in other units' ranges and stay extern.
-struct SFlag_806658C0 {
-    s8 flag;      // 0x00 initialized flag
-    u8 pad[7];    // 0x01..0x07
-};
-
-struct SFlag_806658C0 sUnkSingletonInitFlag;
-u8 sUnkClass8047CA88Storage[sizeof(UnkClass_8047CA88)];
-
-UnkClass_8047CA88* UnkClass_8047CA88::getInstance(){
-    if(!sUnkSingletonInitFlag.flag){
-        sUnkSingletonInitFlag.flag = 1;
-    }
-    return (UnkClass_8047CA88*)&sUnkClass8047CA88Storage;
+UnkClass_8047CA88* UnkClass_8047CA88::getInstance() {
+    static UnkClass_8047CA88 instance;
+    return &instance;
 }
 
-void UnkClass_8047CA88::mpfQueryRadiusNodes(UnkParam_8047CA88* node) {
-    // Project the node centre onto the segment, clamped to its end points.
+void UnkClass_8047CA88::mpfQueryRadiusNodes(MpfCullNode* node) {
+    // Point of the view axis nearest to the node, between its two ends.
     ml::CVec3 tmp;
     nw4r::math::VEC3Sub(tmp, node->pos, getOrigin());
-    f32 t = field_14 * ml::CVec3::dot(field_08, tmp);
+    f32 t = mInvAxisSq * ml::CVec3::dot(mAxis, tmp);
     if (0.0f > t) t = 0.0f;
     if (1.0f < t) t = 1.0f;
-    nw4r::math::VEC3Scale(tmp, field_08, t);
-    nw4r::math::VEC3Add(tmp, *field_04, tmp);
+    nw4r::math::VEC3Scale(tmp, mAxis, t);
+    nw4r::math::VEC3Add(tmp, *mOrigin, tmp);
 
-    f32 radius = field_18 * (t * sBillboardProbeScaleB) + node->radius;
-
-    // Distance from the node centre to that closest point.
+    // The cone widens with the distance from the camera.
+    f32 radius = mLength * (t * sBillboardProbeScaleB) + node->radius;
     nw4r::math::VEC3Sub(tmp, node->pos, tmp);
     if (ml::CVec3::dot(tmp, tmp) < radius * radius) {
         if (node->type != 0) {
-            const u16* idx = (u16*)field_24 + node->index;
+            const u16* child = &mChildren[node->index];
             int count = node->count;
             for (int i = 0; i < count; i++) {
-                mpfQueryRadiusNodes((UnkParam_8047CA88*)field_1C + idx[i]);
+                mpfQueryRadiusNodes(&mNodes[child[i]]);
             }
         } else {
-            UnkDrawObj::getInstance()->mpfCullMarkLayers(
-                field_20 + node->index, node->count);
+            UnkDrawObj::getInstance()->mpfCullMarkLayers(&mRuns[node->index], node->count);
         }
     }
 }
 
-void UnkClass_8047CA88::mpfRunDescQuery(
-    u8* desc, ml::CVec3* dataPtr, ml::CVec3* vec, f32 scale)
-{
-    u32 off = *(u32*)(desc + 0x24);
-    field_04 = dataPtr;
-    u8* base = desc + off;
+void UnkClass_8047CA88::mpfRunDescQuery(UnkDesc8047BB54* desc, ml::CVec3* origin, ml::CVec3* dir, f32 length) {
+    MpfsysVtxTables* tables = desc->getData<MpfsysVtxTables>(desc->field_0x24);
+    mOrigin = origin;
 
-    field_08 = *vec * scale;
-    field_14 = 1.0f / ml::CVec3::dot(field_08, field_08);
+    mAxis = *dir * length;
+    mInvAxisSq = 1.0f / ml::CVec3::dot(mAxis, mAxis);
 
-    field_20 = (const UnkLayerRun*)(desc + *(u32*)(base + 4));
-    field_24 = desc + *(u32*)(base + 8);
-    field_18 = scale;
-    field_1C = base + 0x20;
+    mRuns = desc->getData<UnkLayerRun>(tables->ofsRuns);
+    mChildren = desc->getData<u16>(tables->ofsChildren);
+    mLength = length;
+    mNodes = tables->nodes;
 
-    mpfQueryRadiusNodes((UnkParam_8047CA88*)(base + 0x20));
+    mpfQueryRadiusNodes(tables->nodes);
 }

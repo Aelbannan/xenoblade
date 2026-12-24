@@ -8,12 +8,12 @@ namespace cf {
 
 class CHelp_EnemyCount : public CHelp {
 public:
-    CHelp_EnemyCount(u32 owner, u32 param) : CHelp(owner, param) {
+    CHelp_EnemyCount(u32 seenFlag, u32 tutorialId) : CHelp(seenFlag, tutorialId) {
         mTimer = 0;
     }
 
     virtual void reset();
-    virtual UNKWORD isTriggered();
+    virtual int isTriggered();
 
     s32 mTimer;      // 0xC countdown to triggering (set to 60 while input is disabled)
     u32 mSavedFlags; // 0x10 saved enabled input flags, restored on trigger

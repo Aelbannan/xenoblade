@@ -7,7 +7,7 @@
 #include <nw4r/ut/ut_PackedFont.h>
 
 extern void playUISound(u32);
-extern void incrementEventCounter(u32);
+extern void countPlayAward(u32);
 
 // drawLayout's retail symbol is the Itanium-mangled name
 // drawLayout__FPQ34nw4r3lyt6LayoutPQ34nw4r3lyt8DrawInfoii. Declaring the
@@ -40,7 +40,7 @@ void CMCCylinderGauge::init() {
     bindLayoutAnimTransform(mLayout, &mAnimTrans14, mArcResourceAccessor, "mf10_cry01_gage_full.brlan");
     bindLayoutAnimTransform(mLayout, &mAnimTrans18, mArcResourceAccessor, "mf10_cry01_gage_out.brlan");
 
-    setLayoutTextBoxFont(mLayout, "txt_sylinder", getPackedFont());
+    setLayoutTextBoxFont(mLayout, "txt_sylinder", getBattleFont01());
     setLayoutTextBoxNumber(mLayout, "txt_sylinder", unk25);
 
     unk28 = 0.0f;
@@ -181,7 +181,7 @@ void CMCCylinderGauge::updateFill() {
                 playUISound(0xb1);
             } else {
                 unk28 = 1.0f;
-                incrementEventCounter(0x80);
+                countPlayAward(0x80);
             }
         }
     }

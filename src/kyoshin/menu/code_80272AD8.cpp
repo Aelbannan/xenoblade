@@ -129,7 +129,7 @@ void CPlayAwardEntryArray::buildEntries() {
         mEntries[page][field_1008[page]++] = CPlayAwardEntry(s1, s2);
 
         // Remember the scroll position for the entry the player is on.
-        u8 cur = code80135FDC_getByte_6407F();
+        u8 cur = getLastPlayAward();
         if (cur != 0 && cur == val) {
             mPageIndex = page;
             s16 c = (s16)(field_1008[page] - 1);
@@ -600,7 +600,7 @@ bool CPlayAwardList::OnFileEvent(CEventFile* event) {
         IDeviceFontInfo* fontObj = CDeviceFont::getFontInfo(1);
         ApplyFontToTxtPanes(rootPane, fontObj->getFont());
 
-        setLayoutTextBoxFont(mLayout20, "txt_val01", CUICfManager_getPackedFont9C());
+        setLayoutTextBoxFont(mLayout20, "txt_val01", getBattleFont02());
         this->BindCloseAnims();
         mLayout20->Animate(0);
 

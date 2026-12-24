@@ -2,7 +2,7 @@
 // Replace stubs with high-level C/C++ during decomp.
 
 #include "kyoshin/cf/CfGameManager.hpp"
-#include "kyoshin/CUIWindowManagerApi.hpp"
+#include "kyoshin/CUIWindowManager.hpp"
 #include <nw4r/lyt/lyt_drawInfo.h>
 #include "kyoshin/menu/CMenuMapSelectSC.hpp"
 #include "kyoshin/CSysWin.hpp"
@@ -130,7 +130,7 @@ void CMenuMapSelectSC::Move() {
         MapSelectSCCommitCursorIdle(this);
         break;
     case MAP_SELECT_SC_STATE_DONE:
-        mField54 = 1;
+        mRemoveRequest = 1;
         break;
     }
     mTitleAHelp.updateHelp();
@@ -141,7 +141,7 @@ void CMenuMapSelectSC::Move() {
 void CMenuMapSelectSC::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000)) return;
-    if (IsMenuState621F0() == 0) return;
+    if (isMenuEnabled() == 0) return;
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
     SetWideLocAdjust(&drawInfo);
@@ -188,7 +188,7 @@ void MapSelectSCPrepFloorMap(CMenuMapSelectSC* menu) {
         (&menu->mFloorMap)->SetMapTable((u8)gCurFldMapRow);
         menu->mFloorMap.LoadMapFiles();
         menu->mState = CMenuMapSelectSC::MAP_SELECT_SC_STATE_SHOW_MAP_TEXT;
-        UIWin_ControlWindowLists(1, 0);
+        CUIWindowManager::closeAll(1, 0);
     }
 }
 

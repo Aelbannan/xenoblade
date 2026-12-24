@@ -2,7 +2,7 @@
 // Replace stubs with high-level C/C++ during decomp.
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/cf/CfGimmick.hpp"
-#include "kyoshin/CUIWindowManagerApi.hpp"
+#include "kyoshin/CUIWindowManager.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/code_800A3B24.hpp"
 #include "kyoshin/cf/CHelpManager.hpp"
@@ -49,6 +49,7 @@ int CMainMenu_CheckOpenState();
 #include "kyoshin/cf/CfResReloadImpl.hpp"
 #include "kyoshin/cf/CItemBlockApi.hpp"
 #include "kyoshin/menu/CMenuMapSelectSC.hpp"
+#include "kyoshin/CFlagBuffer.hpp"
 
 
 // External data (retail linker symbols)
@@ -502,17 +503,17 @@ void CfMapItemManager::tryPickupMapItem() {
     CItemData* record = CItem_thunkAllocRecord(itemId, 1);
     if (record == 0) return;
     if (record->mWord.mKind == 10) {
-        cf::CHelpManager::sInstance->mField14 = 1;
+        cf::CHelpManager::sInstance->mGotCollectible = 1;
     }
     expireItem(item);
     cf::CfSoundMan::playActorSound(0, 0x45, 0, 0, 0.6f);
     if (isEventActive()) {
         // Value items are taken for good.
-        CUICfManager_queueGetItemMenuNarrowed(itemId);
+        CUICfManager::queueGetItemMenu(itemId);
         CtrlRemote_SetSharedBit(item->mRow + 0x2b9c, 1);
         item->clear();
     } else {
-        CUICfManager_queueGetItemMenuNarrowed(itemId);
+        CUICfManager::queueGetItemMenu(itemId);
         BdatValue minutes = getBdatStringColumnValue(::cf::CfBdat::spFldMapListFileData, "e_repoptime", gCurFldMapRow);
         if (minutes.b != 0) {
             item->field_14 = 0;

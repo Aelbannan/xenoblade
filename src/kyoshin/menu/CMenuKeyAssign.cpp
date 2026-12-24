@@ -103,10 +103,10 @@ void CMenuKeyAssign::Move() {
     if (CTaskGame::isFlag01Set() != 0 || (gmPauseFlags & (1u << 21))) {
         return;
     }
-    if (IsMenuState621F0() == 0) {
+    if (isMenuEnabled() == 0) {
         return;
     }
-    if (GetSysStateFlag20() == 0) {
+    if (isKeyAssignShown() == 0) {
         return;
     }
     if (gmGameFlags & 0xafa40000u) {
@@ -432,13 +432,13 @@ void CMenuKeyAssign::cbRenderBefore(CScn*) {
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & (1u << 21))) {
         return;
     }
-    if (!IsMenuState621F0()) {
+    if (!isMenuEnabled()) {
         return;
     }
     if (getUnk80664658()->mFlags & (1u << 20)) {
         return;
     }
-    if (!GetSysStateFlag20()) {
+    if (!isKeyAssignShown()) {
         return;
     }
     if (gmGameFlags & 0xafa40000u) {

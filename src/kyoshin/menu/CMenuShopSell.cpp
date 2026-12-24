@@ -135,7 +135,7 @@ void CMenuShopSell::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
         return;
-    if (IsMenuState621F0() == 0) return;
+    if (isMenuEnabled() == 0) return;
 
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
@@ -273,6 +273,6 @@ void CMenuShopSell::HandlePhase3() {
     // pattern) so the caller compares with cmpi (retail), not a byte mask.
     if (mTitleAHelp.func_801C4124() != 0 &&
         mItemBoxGrid.GetField61() != 0) {
-        mField54 = 1;
+        mRemoveRequest = 1;
     }
 }

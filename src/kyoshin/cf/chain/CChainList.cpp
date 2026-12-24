@@ -28,6 +28,7 @@ namespace cf { class CfObjectActor; }
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/cf/chain/CChainActorInline.hpp"
 #include "kyoshin/cf/CActParamAnimGame.hpp"
+#include "kyoshin/CUIWindowManager.hpp"
 
 // Zeroes the actor list: clears the pointer array, count, and flag.
 void cf::CChainMember::Clear() {
@@ -185,8 +186,8 @@ int cf::CChainMember::CheckCondition(int target, int check) {
 void cf::CChainCounter::drain() {
     if (mValue > 0) {
         requestCancelChain();
-        UIWin_GetInstance();
-        UIWin_Create6F8B0Win(mValue);
+        CUIWindowManager::getInstance();
+        CUIWindowManager::createBattleEnd(mValue);
         Chain_EmitTallyEvents(mValue);
         mValue = 0;
     }

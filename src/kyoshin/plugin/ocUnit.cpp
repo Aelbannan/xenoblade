@@ -4,7 +4,7 @@
 #include "kyoshin/cf/object/CfObjectModel.hpp"
 #include "kyoshin/cf/object/CAIAction.hpp"
 #include "kyoshin/cf/object/CfObjectSelectorObj.hpp"
-#include "kyoshin/CUIWindowManagerApi.hpp"
+#include "kyoshin/CUIWindowManager.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/cf/object/CfObjectColl.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
@@ -716,13 +716,13 @@ static int winTalk(VMThread* pThread, int handle) {
     const char* str = vmArgStringGet(2, vmArgPtrGet(pThread, 1));
     obj = ArtsSelect_Lookup(ArtsSelect_GetContainer(), handle);
     cf::CfObjectActor* player = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
-    UIWin_CreateTalkWin((u32)((cf::CfObjectModel*)obj)->field_0x74, str, 1);
+    CUIWindowManager::createTalk((u32)((cf::CfObjectModel*)obj)->field_0x74, str, 1);
     u32 flags = obj->unk64;
     if (flags & 0x8) {
         if (((cf::CObjectState*)obj)->setStateBitMask0(1, 1) == 0) {
             ((cf::CObjectState*)obj)->setStateBitMask(1);
         }
-        if (!code80135FDC_getByte_64058()) {
+        if (!isSimpleEvent()) {
             // Ask the battle side whether the player may talk; if not, end
             // the player's current action.
             if (player->hasActorStatus(1) == 0) {
@@ -771,7 +771,7 @@ int winAutoTalk(VMThread* pThread, int handle) {
     const char* str = vmArgStringGet(2, arg1);
     CArtsSelectContainer* ctx = ArtsSelect_GetContainer();
     cf::CfObject* obj = ArtsSelect_Lookup(ctx, handle);
-    UIWin_CreateTalkWin((u32)((cf::CfObjectModel*)obj)->field_0x74, str, 1);
+    CUIWindowManager::createTalk((u32)((cf::CfObjectModel*)obj)->field_0x74, str, 1);
     return 0;
 }
 
@@ -780,7 +780,7 @@ int winAutoTalk(VMThread* pThread, int handle) {
 int winTalkSelect(VMThread* pThread, int handle) {
     VMArg retVal;
     retVal.type = 3;
-    retVal.value.uintVal = UIWin_GetTimer();
+    retVal.value.uintVal = CUIWindowManager::getSelectNum();
     vmRetValSet(pThread, &retVal);
     return 1;
 }
@@ -796,7 +796,7 @@ int winTalkToSimpleEve(VMThread* pThread, int handle) {
     str = vmArgStringGet(2, arg1);
     CArtsSelectContainer* ctx = ArtsSelect_GetContainer();
     obj = ArtsSelect_Lookup(ctx, handle);
-    UIWin_CreateEveTalkWin((u32)((cf::CfObjectModel*)obj)->field_0x74, str);
+    CUIWindowManager::createEveTalk((u32)((cf::CfObjectModel*)obj)->field_0x74, str);
     if (obj->unk64 & 0x8) {
         if (!((cf::CObjectState*)obj)->setStateBitMask0(1, 1)) {
             ((cf::CObjectState*)obj)->setStateBitMask(1);

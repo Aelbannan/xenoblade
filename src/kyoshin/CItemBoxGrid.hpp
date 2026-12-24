@@ -1,6 +1,6 @@
 #pragma once
 #include "kyoshin/code_8025FB10.hpp"
-#include "kyoshin/CUIWindowManagerApi.hpp"
+#include "kyoshin/CUIWindowManager.hpp"
 #include "kyoshin/CItemBoxGridApi.hpp"
 
 struct CTagProcessor;
@@ -272,7 +272,7 @@ public:
 // list); receives its archives through IWorkEvent::OnFileEvent.
 class CItemBoxGrid : public IWorkEvent {
 public:
-    CItemBoxGrid(u8 mode, u16 unk5, u32 unk6, u8 unk7);
+    CItemBoxGrid(u8 mode, u16 unk5, CScn* menuScene, u8 unk7);
     virtual ~CItemBoxGrid();
     virtual bool OnFileEvent(CEventFile* pEventFile);
 
@@ -341,7 +341,7 @@ public:
     void ShowCellIcon(u32 kind, CItemData* item, u16 idx, u32 bt);
     void ShowCellBadge(u32 kind, CItemData* item, u16 idx);
 
-    u32 field_04;                         // +0x04
+    CScn* mMenuScene;                     // +0x04
     UnkClass_8045F564 mRegion08;          // +0x08
     UnkClass_8045F564 mRegion18;          // +0x18
     CFileHandle* field_28;                // +0x28 file handle

@@ -31,7 +31,8 @@
 #include <string.h>
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/CTagProcessorBase.hpp"
-#include "kyoshin/CUIWindowManagerApi.hpp"
+#include "kyoshin/CUIWindowManager.hpp"
+#include "kyoshin/CUICfManager.hpp"
 // .data (retail 0x8052DF70): page-pane names indexed by mPageIndex. The two
 // short literals are also spelled directly in Init, hence the duplicate
 // .sdata2 copies retail carries.
@@ -68,14 +69,14 @@ u32 gTalkWinLiveCount = 0; // name-guess: live talk-window counter (retail .sbss
 // CProcess base, then the inlined CTTask<IUIWindow>/IUIWindow base ctors (base
 // vptr + null Move/Draw pmf hooks + layout/state members), the composite and
 // sub-vptrs, the embedded layout-build region and the animation/state fields.
-// The window id (IUIWindow::mField68) is stored last.
+// The window id (IUIWindow::mObjectId) is stored last.
 // ---------------------------------------------------------------------------
 CTalkWindow::CTalkWindow(CScn* scene, u32 sourceId, u16* msg, u32 defaultAnimFlag, u32 tailOverFlag,
                          u32 voiceEnable)
     : mScene(scene), mMemRegion(), mAnimIn(0), mAnimDefault(0), mAnimOut(0),
       mAnimFadeOut(0), mAnimFadeIn(0), mMsgBuffer(msg), mDefaultAnimFlag(defaultAnimFlag), mTailOverFlag(tailOverFlag),
-      mPageIndex(0), mPagePosIndex(0), field_AC(0), mWindowState(CTalkWindow::TALK_WINDOW_STATE_INTRO), mVoiceEnable(voiceEnable) {
-    mField68 = sourceId;
+      mPageIndex(0), mPagePosIndex(0), mCloseWhenDone(0), mWindowState(CTalkWindow::TALK_WINDOW_STATE_INTRO), mVoiceEnable(voiceEnable) {
+    mObjectId = sourceId;
 }
 
 // ---------------------------------------------------------------------------
@@ -107,7 +108,7 @@ void CTalkWindow::Init() {
     gTalkWinLiveCount++;
 
     mTagProc = new (CLibLayout::getAllocHandle()) CTagProcessor();
-    mTagProc->Proc(mMsgBuffer, mField68, 38.0f, 38.0f);
+    mTagProc->Proc(mMsgBuffer, mObjectId, 38.0f, 38.0f);
     CTagProcessor* tagProc = mTagProc;
 
     // The message's mode tag either opens another window (1-7) or shows the
@@ -116,38 +117,38 @@ void CTalkWindow::Init() {
     switch (type) {
     case 1: {
         f32 wait = tagProc->field_814.field_08;
-        CUICfManager_queueFadeMenu(tagProc->field_814.field_06, 0, wait, -1.0f, -1.0f);
-        mField64 = 1;
+        CUICfManager::queueFadeMenu(tagProc->field_814.field_06, 0, wait, -1.0f, -1.0f);
+        mRemoveRequest = 1;
         break;
     }
     case 2:
-        UIWin_CreateQuestWin(tagProc->field_814.field_04, 0, 0);
-        mField64 = 1;
+        CUIWindowManager::createQuestWin(tagProc->field_814.field_04, 0, 0);
+        mRemoveRequest = 1;
         break;
     case 3: {
-        cf::CfObject* s3 = findObjectById(mField68);
+        cf::CfObject* s3 = findObjectById(mObjectId);
         if (s3 != 0) {
             s3->setPointEnabled(0);
         }
-        mField64 = 1;
+        mRemoveRequest = 1;
         break;
     }
     case 4:
-        mField64 = 1;
+        mRemoveRequest = 1;
         break;
     case 5: {
-        cf::CfObject* s5 = findObjectById(mField68);
-        UIWin_CreateBEDE0Win(s5->unk8C_3);
-        mField64 = 1;
+        cf::CfObject* s5 = findObjectById(mObjectId);
+        CUIWindowManager::createItemExchange(s5->unk8C_3);
+        mRemoveRequest = 1;
         break;
     }
     case 6:
-        UIWin_CreateShopWin(tagProc->field_814.field_04);
-        mField64 = 1;
+        CUIWindowManager::createSelectShop(tagProc->field_814.field_04);
+        mRemoveRequest = 1;
         break;
     case 7:
-        CUICfManager_queueMakeCrystalMenu();
-        mField64 = 1;
+        CUICfManager::queueMakeCrystalMenu();
+        mRemoveRequest = 1;
         break;
     case 0:
     case 8: {
@@ -174,7 +175,7 @@ void CTalkWindow::Init() {
         paneB0->AllocStringBuffer(0x20);
 
         char* msg = GetBdatNameByNumId(static_cast<const char*>(
-            findObjectById(mField68)->CObjectParam_getParamPtr()));
+            findObjectById(mObjectId)->CObjectParam_getParamPtr()));
         LayoutSetTextBoxFmtValue(mLayout, "txt_name", msg, 0);
         LayoutSetTextBoxFmtValue(mLayout, "txt_shadow_01", msg, 0);
         LayoutSetTextBoxFmtValue(mLayout, "txt_shadow_02", msg, 0);
@@ -341,7 +342,7 @@ void CTalkWindow::Term() {
 void CTalkWindow::Move() {
     CTaskGame::getInstance();
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000)) return;
-    if (IsMenuState621F0() == 0) return;
+    if (isMenuEnabled() == 0) return;
     if (cf::CfGameManager::isSceneLoading() != 0) return;
     updateTalkWindow();
 
@@ -355,7 +356,7 @@ void CTalkWindow::Move() {
     case CTalkWindow::TALK_WINDOW_STATE_ADVANCE:
         if (advanceAnimTransform(mAnimOut, 1.0f) != 0) {
             mScene->removeRenderCB(this);
-            mField64 = 1;
+            mRemoveRequest = 1;
             mWindowState = CTalkWindow::TALK_WINDOW_STATE_CLOSED;
         }
         break;
@@ -411,9 +412,9 @@ void CTalkWindow::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
         return;
-    if (IsMenuState621F0() == 0)
+    if (isMenuEnabled() == 0)
         return;
-    if (findObjectById(mField68) == 0)
+    if (findObjectById(mObjectId) == 0)
         return;
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
@@ -447,10 +448,10 @@ extern "C" bool TalkWin_IsActive_CD24() {
 }
 
 void CTalkWindow::updateTalkWindow() {
-    cf::CfObject* speaker = findObjectById(mField68);
+    cf::CfObject* speaker = findObjectById(mObjectId);
     if (speaker == nullptr) {
         mScene->removeRenderCB(this);
-        mField64 = 1;
+        mRemoveRequest = 1;
         mWindowState = CTalkWindow::TALK_WINDOW_STATE_CLOSED;
         return;
     }
@@ -660,8 +661,8 @@ void CTalkWindow::driveTalkIntro() {
     f32 frame = 1.0f;
     if (advanceAnimTransform(mAnimIn, frame) == 0) return;
     if (mVoiceEnable != 0) {
-        if (code80135FDC_getByte_64058() == 0) {
-            cf::CfObject* obj = findObjectById(mField68);
+        if (isSimpleEvent() == 0) {
+            cf::CfObject* obj = findObjectById(mObjectId);
             if (obj != 0) {
                 cf::CfObjectMove* src = func_800BBC0C(obj);
                 // Re-read mTalkC4 at each use: retail reloads the field
@@ -677,8 +678,8 @@ void CTalkWindow::driveTalkIntro() {
                     }
                 }
             }
-        } else if (code80135FDC_getByte_64059() != 0) {
-            cf::CfObject* obj = findObjectById(mField68);
+        } else if (isKizunaTalk() != 0) {
+            cf::CfObject* obj = findObjectById(mObjectId);
             if (obj != 0) {
                 cf::CfObjectMove* src = func_800BBC0C(obj);
                 src->mSubObj98->vfunc58(1, 0);
@@ -709,7 +710,7 @@ void CTalkWindow::driveTalkMessage() {
     p3 = static_cast<nw4r::lyt::TextBox*>(mLayout->GetRootPane()->FindPaneByName("txt_name", true));
 
     int state;
-    if (GetSysStateFlag31() != 0) {
+    if (isTalkTextInstant() != 0) {
         state = TagProcPumpMessage(mTagProc, p1, p2, p3);
     } else {
         CPad* pad = cf::CfGameManager::getCurrentPad();
@@ -735,13 +736,13 @@ void CTalkWindow::driveTalkMessage() {
         mAnimFadeOut->SetFrame(0.0f);
         playUISound(0x2b);
         mWindowState = CTalkWindow::TALK_WINDOW_STATE_ACCEPT_FADE;
-    } else if (state == 0 || mField65 != 0 || mField66 != 0) {
+    } else if (state == 0 || mCloseRequest != 0 || mForceClose != 0) {
         // Page-advance path: clear the pending flag, run the character-voice
         // playback, then switch the enabled animations to state 3.
-        if (mField65 != 0) mField65 = 0;
+        if (mCloseRequest != 0) mCloseRequest = 0;
         if (mVoiceEnable != 0) {
-            if (code80135FDC_getByte_64058() == 0) {
-                cf::CfObject* obj = findObjectById(mField68);
+            if (isSimpleEvent() == 0) {
+                cf::CfObject* obj = findObjectById(mObjectId);
                 if (obj != 0) {
                     cf::CfObjectMove* src = func_800BBC0C(obj);
                     if (src->mTarget[0] != 0) {
@@ -752,8 +753,8 @@ void CTalkWindow::driveTalkMessage() {
                         }
                     }
                 }
-            } else if (code80135FDC_getByte_64059() != 0) {
-                cf::CfObject* obj = findObjectById(mField68);
+            } else if (isKizunaTalk() != 0) {
+                cf::CfObject* obj = findObjectById(mObjectId);
                 if (obj != 0) {
                     cf::CfObjectMove* src = func_800BBC0C(obj);
                     src->mSubObj98->vfunc58(0, 0);
@@ -781,12 +782,12 @@ void CTalkWindow::driveTalkMessage() {
         }
         mWindowState = CTalkWindow::TALK_WINDOW_STATE_ADVANCE;
     } else {
-        // Page-loop flag flips (only reached when mField65/mField66 are clear).
+        // Page-loop flag flips (only reached when mCloseRequest/mForceClose are clear).
         if (state == 1) {
-            if (mField65 == 0) mField65 = 1;
+            if (mCloseRequest == 0) mCloseRequest = 1;
         } else if (state == 3) {
-            mField67 = 0;
-            if (field_AC != 0) mField65 = 1;
+            mIsBlocking = 0;
+            if (mCloseWhenDone != 0) mCloseRequest = 1;
         }
     }
 

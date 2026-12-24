@@ -2,7 +2,7 @@
 
 #include <stdio.h>
 #include "kyoshin/cf/CfBdat.hpp"
-#include "kyoshin/CUIWindowManagerApi.hpp"
+#include "kyoshin/CUIWindowManager.hpp"
 
 #include "kyoshin/IUIWindow.hpp"
 #include "monolib/work/IWorkEvent.hpp"
@@ -216,5 +216,4 @@ extern char* sCol6ArcPath;   // .sdata arc-path pointer
 void Col6_ClearGlobals_D0B8();
 int Col6_ScanItemSlots_D310();
 void Col6_ReserveBoxSlot_D3A0();
-extern "C" void CUICfManager_setMessageWindowVisible(u8 enable);                                // message-window show/hide
 #include "kyoshin/cf/CfGameManagerData.hpp"

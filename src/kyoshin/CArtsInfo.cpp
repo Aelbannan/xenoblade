@@ -2156,7 +2156,7 @@ bool CArtsInfo::OnFileEvent(CEventFile* event) {
         IDeviceFontInfo* fontObj1 = CDeviceFont::getFontInfo(1);
         ApplyFontToTxtPanes(root1, (const nw4r::ut::Font*)((u32)fontObj1->getFont()));
 
-        nw4r::ut::PackedFont* font9C = CUICfManager_getPackedFont9C();
+        nw4r::ut::PackedFont* font9C = getBattleFont02();
         if (font9C != 0) {
             setLayoutTextBoxFont(mpLayout1, "txt_ap00", font9C);
             setLayoutTextBoxFont(mpLayout1, "txt_ap", font9C);

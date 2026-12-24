@@ -2,7 +2,7 @@
 
 namespace cf {
 
-UNKWORD CHelp_CloseQuestMenu::isTriggered() {
+int CHelp_CloseQuestMenu::isTriggered() {
     return setSwitch(hasQuestWindow() == 0);
 }
 

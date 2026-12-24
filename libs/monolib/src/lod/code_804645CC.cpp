@@ -1,11 +1,5 @@
-// Decompilation of monolib/src/lod/code_804645CC
-// LOD::UnkClass_804645CC - LOD billboard/quad renderer state + draw routines.
-//
-// Retail symbols use shortened Fv names in symbols.txt (the DOL is stripped),
-// while several entry points receive data in r3/r4/f1.  These explicit retail
-// name entry points model the extra ABI values as ordinary C++ parameters, as
-// documented in docs/MWCC_CASES.md.  Register usage follows the retail
-// ABI (r3 is the first explicit value).
+// GX state of the map LOD draw code: textures, TEV stages, channels and fog from
+// the state records of a file.
 
 #include "nw4r_g3d.mch"
 #include <harness_catalog.h>
@@ -36,8 +30,7 @@
 
 using namespace LOD;
 
-// [.bss] 0x80658348 and [.sbss] 0x806657D0: GX state latches of the LOD
-// renderer.
+// What is set in GX now, so that it is set only when it changes.
 ml::CCol4 sAmbientScaleLut;
 ml::CCol4 sAmbientAltScaleLut;
 int sLodAttnFnTable[3];
@@ -59,7 +52,7 @@ u32 sLodLightMask1;
 u32 sLodLightMask2;
 u32 sLodTevStageMask;
 s32 sLastFogIndex;
-f32 sLastLodDistance;
+f32 sLastLodFrame;
 u32 sLodTexCoordFnBase;
 f32 sAmbientAlphaScale;
 const nw4r::g3d::ResTexPlttInfo* sLodTexPlttInfo;
@@ -70,10 +63,7 @@ LodStateRec* LodStateRecords;
 LodTexSel* LodTexSelRecords;
 LodIndTexMtxEntry* LodIndTexMtxRecords;
 
-// Render-state dispatch tables. They are file-static, so MWCC pools them into
-// one .data block and addresses every table from a single base register (the
-// retail lis/addi base + addi offset + lwzx pattern in applyLodRecState and
-// setupLodTev). Definition order is the pool order.
+typedef void (*LodTexCoordSetup)(GXAttrType, s32);
 typedef void (*LodCallFn)();
 typedef u32 (*LodTevStageFn)(GXTevStageID, GXTevRegID, GXTevScale, GXTevKColorSel);
 typedef void (*LodTexGenFn)(GXTexCoordID, const LodTexSel*);
@@ -81,38 +71,38 @@ typedef void (*LodAmbColorFn)(GXColor*);
 
 // Vertex-descriptor setup per texcoord layout (selectLodTexCoord).
 static LodTexCoordSetup sLodTexCoordSetupTable[13] = {
-    (LodTexCoordSetup)&UnkClass_80466348::setupVtxDescPosTex,
-    (LodTexCoordSetup)&UnkClass_80466348::setupVtxDescPosClrTex,
-    (LodTexCoordSetup)&UnkClass_80466348::setupVtxDescPosNrmTex,
-    (LodTexCoordSetup)&UnkClass_80466348::setupVtxDescPosNrmClrTex,
-    (LodTexCoordSetup)&UnkClass_80466348::setupVtxDescPosNrmTex2,
-    (LodTexCoordSetup)&UnkClass_80466348::setupVtxDescPosNrmClrTex2,
-    (LodTexCoordSetup)&UnkClass_80466348::setupVtxDescPosClrIndexed,
-    (LodTexCoordSetup)&UnkClass_80466348::setupVtxDescPnPosTex,
-    (LodTexCoordSetup)&UnkClass_80466348::setupVtxDescPnPosClrTex,
-    (LodTexCoordSetup)&UnkClass_80466348::setupVtxDescPnPosNrmTex,
-    (LodTexCoordSetup)&UnkClass_80466348::setupVtxDescPnPosNrmClrTex,
-    (LodTexCoordSetup)&UnkClass_80466348::setupVtxDescPnPosNrmTex3,
-    (LodTexCoordSetup)&UnkClass_80466348::setupVtxDescPnPosNrmClrTex3
+    &UnkClass_80466348::setupVtxDescPosTex,
+    &UnkClass_80466348::setupVtxDescPosClrTex,
+    &UnkClass_80466348::setupVtxDescPosNrmTex,
+    &UnkClass_80466348::setupVtxDescPosNrmClrTex,
+    &UnkClass_80466348::setupVtxDescPosNrmTex2,
+    &UnkClass_80466348::setupVtxDescPosNrmClrTex2,
+    &UnkClass_80466348::setupVtxDescPosClrIndexed,
+    &UnkClass_80466348::setupVtxDescPnPosTex,
+    &UnkClass_80466348::setupVtxDescPnPosClrTex,
+    &UnkClass_80466348::setupVtxDescPnPosNrmTex,
+    &UnkClass_80466348::setupVtxDescPnPosNrmClrTex,
+    &UnkClass_80466348::setupVtxDescPnPosNrmTex3,
+    &UnkClass_80466348::setupVtxDescPnPosNrmClrTex3
 };
 
 // TEV stage setup per texture selector (setupLodTev).
 static LodTevStageFn sLodTevStageSetupTable[15] = {
-    (LodTevStageFn)&UnkClass_80466348::tevStageTexRasc,
-    (LodTevStageFn)&UnkClass_80466348::tevStageTexC0AlphaA0,
+    &UnkClass_80466348::tevStageTexRasc,
+    &UnkClass_80466348::tevStageTexC0AlphaA0,
     &UnkClass_80466348::tevStageTexKonstC0,
     &UnkClass_80466348::tevStageTexKonstSubC0,
-    (LodTevStageFn)&UnkClass_80466348::tevStageTexMulC0,
-    (LodTevStageFn)&UnkClass_80466348::tevStageTexAlpha,
+    &UnkClass_80466348::tevStageTexMulC0,
+    &UnkClass_80466348::tevStageTexAlpha,
     &UnkClass_80466348::tevStageTexKonstOnly,
-    (LodTevStageFn)&UnkClass_80466348::tevStageTexRascReg0,
-    (LodTevStageFn)&UnkClass_80466348::tevStageTexRascReg1,
+    &UnkClass_80466348::tevStageTexRascReg0,
+    &UnkClass_80466348::tevStageTexRascReg1,
     &UnkClass_80466348::tevStageC0C1Tex,
     &UnkClass_80466348::tevStageC0C1TexAlpha,
-    (LodTevStageFn)&UnkClass_80466348::tevStageC0TexAlphaBlend,
-    (LodTevStageFn)&UnkClass_80466348::tevStageKonstTexReg1,
-    (LodTevStageFn)&UnkClass_80466348::tevStageRascTexC0,
-    (LodTevStageFn)&UnkClass_80466348::tevStageRascTexSubC0
+    &UnkClass_80466348::tevStageC0TexAlphaBlend,
+    &UnkClass_80466348::tevStageKonstTexReg1,
+    &UnkClass_80466348::tevStageRascTexC0,
+    &UnkClass_80466348::tevStageRascTexSubC0
 };
 
 // Alpha-compare mode per record (applyLodRecState).
@@ -151,9 +141,9 @@ static LodAmbColorFn sLodAmbColorTable[12] = {
     &UnkClass_80466348::setAmbColorScaledAlpha1,
     &UnkClass_80466348::setAmbColorAlphaSimple,
     &UnkClass_80466348::setAmbColorScaledAlpha2,
-    (LodAmbColorFn)&UnkClass_80466348::setAmbColorWithAlpha1,
-    (LodAmbColorFn)&UnkClass_80466348::setAmbColorWithAlpha0,
-    (LodAmbColorFn)&UnkClass_80466348::setAmbColorWithAlpha2,
+    &UnkClass_80466348::setAmbColorWithAlpha1,
+    &UnkClass_80466348::setAmbColorWithAlpha0,
+    &UnkClass_80466348::setAmbColorWithAlpha2,
     &UnkClass_80466348::setAmbColorComposite1,
     &UnkClass_80466348::setAmbColorComposite2,
     &UnkClass_80466348::setAmbColorComposite3
@@ -188,13 +178,7 @@ static LodCallFn sLodAlphaChanTable[9] = {
 // GX light count per record.
 static s32 sLodLightCountTable[9] = { 1, 0, 1, 1, 0, 1, 2, 2, -1 };
 
-// drawLodRecordExt (0x8046859C) and drawLodRecord (0x80468B54) are separate
-// preceding TUs (each has its own 8-byte .sdata2 0.0f pool at 0x8066A608 and
-// 0x8066A610).
-
-// ---------------------------------------------------------------------------
-// us-8046910c  setupLodTexFog  (frame tex-matrix + fog state setup)
-// ---------------------------------------------------------------------------
+// Start of a draw pass.
 void LOD::UnkClass_804645CC::setupLodTexFog(CScn* item, LODG3dMgr* lights) {
     const CLightEnv& env = item->mLightMan->mLight->mEnv;
     sAmbientScaleLut = env.mSlotColors[1];
@@ -207,7 +191,7 @@ void LOD::UnkClass_804645CC::setupLodTexFog(CScn* item, LODG3dMgr* lights) {
     sLastAlphaChanMode = 0;
     sLodTevStageMask = -1;
     sCachedCurrentMtx = 0;
-    sLastLodDistance = (-1.0f);
+    sLastLodFrame = (-1.0f);
     sLodTexCoordFnBase = 0;
     sLodTexPlttInfo = 0;
     sLodDrawFlags = 0;
@@ -251,17 +235,15 @@ void selectLodTexCoord(s32 value) {
     LodTexCoordSetup handler = sLodTexCoordSetupTable[((u32)value >> 1) & 0x1F];
     s32 highByte = value >> 8;
     sLastTexCoordSel = value;
-    handler(lowBit + 2, highByte);
+    handler((GXAttrType)(lowBit + GX_INDEX8), highByte);
 }
 
-// ---------------------------------------------------------------------------
-// us-8046931c  applyLodRecState  (per-record render-state apply)
-// ---------------------------------------------------------------------------
+// Sets up the state of a record.
 void LOD::UnkClass_804645CC::applyLodRecState(s32 value) {
     LodStateRec* rec = &LodStateRecords[value];
 
-    if ((rec->field_0x0C & 0x40) != 0) {
-        f32 cur = LOD::UnkClass_8046368C::getLodCacheObject(rec->field_0x1E);
+    if ((rec->mFlags & 0x40) != 0) {
+        f32 cur = LOD::UnkClass_8046368C::getLodCacheObject(rec->mAlphaCurve);
         f32 delta = 1.0f - cur;
         if (1.0f != delta) {
             s32 fade = sAmbientAlpha;
@@ -270,36 +252,34 @@ void LOD::UnkClass_804645CC::applyLodRecState(s32 value) {
         }
     }
 
-    // Texcoord handler dispatch (shared table, +0xB0), then the light/
-    // texture reload through the memory manager.
-    sLodAmbColorTable[sLodTexCoordFnBase + rec->field_0x09](&rec->field_0x14);
-    int lightIdx = sLodLightCountTable[rec->field_0x0A];
+    sLodAmbColorTable[sLodTexCoordFnBase + rec->mAmbientMode](&rec->mAmbColor);
+    int lightIdx = sLodLightCountTable[rec->mLightMode];
     sLodG3dMgr->reloadChildGxLights(lightIdx);
 
     // A record that is already loaded is set up again only when it follows the
-    // LOD distance and that has changed.
+    // animation frame and that has changed.
     if ((sLodDrawFlags & 0x6) != 0) {
         if (sLastBlendRec == value + 3000) {
-            if ((rec->field_0x0C & 0x20) != 0) {
-                f32 dist = sLodThresholdDist;
-                if (sLastLodDistance == dist) return;
+            if ((rec->mFlags & 0x20) != 0) {
+                f32 dist = sLodFrame;
+                if (sLastLodFrame == dist) return;
             } else {
                 return;
             }
         } else {
-            sLodAlphaChanTable[rec->field_0x0A]();
+            sLodAlphaChanTable[rec->mLightMode]();
             GXSetAlphaCompare(GX_GEQUAL, 1, GX_AOP_AND, GX_LEQUAL, 255);
-            if (rec->field_0x04 != 0) {
-                sLodBlendModeTable[rec->field_0x04]();
+            if (rec->mBlendMode != 0) {
+                sLodBlendModeTable[rec->mBlendMode]();
             } else {
                 GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA,
                                GX_LO_CLEAR);
             }
             sLastBlendRec = value + 3000;
             if (sLastStateRec == value) {
-                if ((rec->field_0x0C & 0x20) != 0) {
-                    f32 dist = sLodThresholdDist;
-                    if (sLastLodDistance == dist) return;
+                if ((rec->mFlags & 0x20) != 0) {
+                    f32 dist = sLodFrame;
+                    if (sLastLodFrame == dist) return;
                 } else {
                     return;
                 }
@@ -307,9 +287,9 @@ void LOD::UnkClass_804645CC::applyLodRecState(s32 value) {
         }
     } else {
         if (sLastBlendRec == value) {
-            if ((rec->field_0x0C & 0x20) != 0) {
-                f32 dist = sLodThresholdDist;
-                if (sLastLodDistance == dist) return;
+            if ((rec->mFlags & 0x20) != 0) {
+                f32 dist = sLodFrame;
+                if (sLastLodFrame == dist) return;
             } else {
                 return;
             }
@@ -319,13 +299,13 @@ void LOD::UnkClass_804645CC::applyLodRecState(s32 value) {
                 GXSetChanCtrl(GX_ALPHA0, GX_DISABLE, GX_SRC_REG, GX_SRC_VTX,
                               GX_LIGHT0, GX_DF_NONE, GX_AF_NONE);
             }
-            sLodAlphaCompareTable[rec->field_0x06]();
-            sLodBlendModeTable[rec->field_0x04]();
+            sLodAlphaCompareTable[rec->mAlphaCompare]();
+            sLodBlendModeTable[rec->mBlendMode]();
             sLastBlendRec = value;
             if (sLastStateRec == value) {
-                if ((rec->field_0x0C & 0x20) != 0) {
-                    f32 dist = sLodThresholdDist;
-                    if (sLastLodDistance == dist) return;
+                if ((rec->mFlags & 0x20) != 0) {
+                    f32 dist = sLodFrame;
+                    if (sLastLodFrame == dist) return;
                 } else {
                     return;
                 }
@@ -333,9 +313,9 @@ void LOD::UnkClass_804645CC::applyLodRecState(s32 value) {
         }
     }
 
-    GXSetChanMatColor(GX_COLOR0A0, rec->field_0x10);
-    GXSetCullMode((GXCullMode)rec->field_0x05);
-    s32 fogId = rec->field_0x07;
+    GXSetChanMatColor(GX_COLOR0A0, rec->mMatColor);
+    GXSetCullMode((GXCullMode)rec->mCullMode);
+    s32 fogId = rec->mFogId;
     if (fogId != 0) {
         if (sLastFogIndex != fogId) {
             sLastFogIndex = fogId;
@@ -345,15 +325,15 @@ void LOD::UnkClass_804645CC::applyLodRecState(s32 value) {
         sLastFogIndex = 0;
         nw4r::g3d::G3DState::LoadFog(0x40);
     }
-    sLodColorChanTable[rec->field_0x0A]();
+    sLodColorChanTable[rec->mLightMode]();
     UnkClass_804645CC::setupLodTev(rec);
 
-    u16 zFlags = rec->field_0x0C;
+    u16 zFlags = rec->mFlags;
     GXSetZMode((GXBool)((zFlags >> 1) & 1), GX_LEQUAL, (GXBool)(zFlags & 1));
 
     sLodDrawFlags &= ~1u;
     sLastStateRec = (u32)value;
-    sLastLodDistance = sLodThresholdDist;
+    sLastLodFrame = sLodFrame;
 }
 
 void LOD::UnkClass_804645CC::refreshLodView() {
@@ -375,14 +355,13 @@ void setLodFadeAlpha(s32 value) {
     sLodDrawFlags |= 2;
 }
 
-// Store 0xFF into the pending-value slot and clear flag bit 1 of the state word.
+// Fully visible again.
 void LOD::UnkClass_804645CC::resetLodFlags() {
     sAmbientAlpha = 0xFF;
     sLodDrawFlags &= ~2u;
 }
 
-// Scale the pending colour value: convert s32 to f32, scale, and round back to s32.
-// (retail free function scaleLodFadeAlpha__Ff)
+// Fades the pending alpha further.
 void scaleLodFadeAlpha(f32 scale) {
     s32 value = sAmbientAlpha;
     f32 fv = (f32)value;
@@ -390,8 +369,7 @@ void scaleLodFadeAlpha(f32 scale) {
     sAmbientAlpha = (s32)(fv * scale);
 }
 
-// 0xFF clears the colourfulness flag; otherwise record the colour and its alpha
-// divisor (6) into the shared state. (retail free function setLodColorFactor__Fl)
+// Alpha of the element (255: opaque).
 void setLodColorFactor(s32 value) {
     if (value == 0xFF) {
         sLodDrawFlags &= 0xFFFFFFFB;
@@ -409,19 +387,17 @@ void LOD::UnkClass_804645CC::setLodDepthScale(s16 value) {
     OSs16tof32(&local, &sAmbientIntensityScale);
 }
 
-// ---------------------------------------------------------------------------
-// us-804697d0  buildLodTexObj  (texture object build + bind)
-// ---------------------------------------------------------------------------
+// Loads the texture of a selector.
 void LOD::UnkClass_804645CC::buildLodTexObj(LodTexSel* sel, GXTexMapID map,
                                             f32 lodBias) {
     int idxA;
     int idxB;
     nw4r::g3d::ResTex tex;
 
-    if ((sel->field_0x07 & 0x20) != 0) {
-        // Indices live in the LOD cache manager's sample area.
-        CLODCacheManagerS::fetchSampleXY(&idxA, &idxB, sel->field_0x0A);
-        if ((sel->field_0x07 & 0x10) != 0) {
+    if ((sel->mFlags & 0x20) != 0) {
+        // Animated texture.
+        LODCurve::getTexKey(&idxA, &idxB, sel->mTexAnim);
+        if ((sel->mFlags & 0x10) != 0) {
             if (sLodTexPlttInfo != NULL) {
                 tex = sLodTexPlttInfo[idxA].GetResTex();
             } else {
@@ -431,9 +407,9 @@ void LOD::UnkClass_804645CC::buildLodTexObj(LodTexSel* sel, GXTexMapID map,
             tex = LodCurrentResFile->GetResTex(idxA);
         }
     } else {
-        idxA = sel->field_0x00;
-        idxB = sel->field_0x02;
-        if ((sel->field_0x07 & 0x10) != 0) {
+        idxA = sel->mTexIndex;
+        idxB = sel->mPlttIndex;
+        if ((sel->mFlags & 0x10) != 0) {
             if (sLodTexPlttInfo != NULL) {
                 tex = sLodTexPlttInfo[idxA].GetResTex();
             } else {
@@ -452,7 +428,7 @@ void LOD::UnkClass_804645CC::buildLodTexObj(LodTexSel* sel, GXTexMapID map,
         // Colour-index textures: fetch/refresh the palette, then build a CI
         // texture object with the shared TLUT slot.
         nw4r::g3d::ResPltt pltt;
-        if ((sel->field_0x07 & 0x10) != 0) {
+        if ((sel->mFlags & 0x10) != 0) {
             if (sLodTexPlttInfo != NULL) {
                 tex = sLodTexPlttInfo[idxA].GetResTex();
             } else {
@@ -479,8 +455,8 @@ void LOD::UnkClass_804645CC::buildLodTexObj(LodTexSel* sel, GXTexMapID map,
         GXLoadTlut(&tlutObj, tlutName);
 
         GXInitTexObjCI(&texObj, image, width, height, (GXTexFmt)ciFmt,
-                       (GXTexWrapMode)((sel->field_0x07 >> 0) & 3),
-                       (GXTexWrapMode)((sel->field_0x07 >> 2) & 3), mipMap,
+                       (GXTexWrapMode)((sel->mFlags >> 0) & 3),
+                       (GXTexWrapMode)((sel->mFlags >> 2) & 3), mipMap,
                        tlutName);
     } else {
         void* image;
@@ -490,8 +466,8 @@ void LOD::UnkClass_804645CC::buildLodTexObj(LodTexSel* sel, GXTexMapID map,
         tex.GetTexObjParam(&image, &width, &height, &fmt, &minLod, &maxLod,
                            &mipMap);
         GXInitTexObj(&texObj, image, width, height, fmt,
-                     (GXTexWrapMode)((sel->field_0x07 >> 0) & 3),
-                     (GXTexWrapMode)((sel->field_0x07 >> 2) & 3), mipMap);
+                     (GXTexWrapMode)((sel->mFlags >> 0) & 3),
+                     (GXTexWrapMode)((sel->mFlags >> 2) & 3), mipMap);
     }
 
     if (mipMap != 0) {
@@ -505,9 +481,6 @@ void LOD::UnkClass_804645CC::buildLodTexObj(LodTexSel* sel, GXTexMapID map,
     GXLoadTexObj(&texObj, map);
 }
 
-// ---------------------------------------------------------------------------
-// us-80469b90  setupLodTev  (per-stage TEV order/combiner configuration)
-// ---------------------------------------------------------------------------
 // Extra stage that multiplies the previous register-0 result by the lit colour.
 static inline void setupRascReg0Stage(GXTevStageID stage, GXTevScale scale) {
     GXSetTevOrder(stage, GX_TEXCOORD_NULL, GX_TEXMAP_NULL, GX_COLOR0A0);
@@ -521,101 +494,101 @@ void LOD::UnkClass_804645CC::setupLodTev(LodStateRec* rec) {
     u32 numTexGens = 0;
     u32 numTevStages = 0;
     u32 numIndStages = 0;
-    u16 count = rec->field_0x02;
+    u16 count = rec->mTexCount;
 
     if (count != 0) {
         numTexGens = count;
-        LodTexSel* tex = &LodTexSelRecords[rec->field_0x00];
-        LodIndTexMtxEntry* ind = &LodIndTexMtxRecords[rec->field_0x1C];
+        LodTexSel* tex = &LodTexSelRecords[rec->mTexSelIndex];
+        LodIndTexMtxEntry* ind = &LodIndTexMtxRecords[rec->mIndTexMtx];
         s32 i = 0;
         if (count > 1) {
             s32 last = count - 2;
             for (i = 0; i <= last; i++) {
-                if ((tex[i].field_0x07 & 0x40) != 0) {
+                if ((tex[i].mFlags & 0x40) != 0) {
                     GXSetIndTexOrder((GXIndTexStageID)numIndStages,
                                      (GXTexCoordID)i, (GXTexMapID)i);
-                    sLodTexGenTable[tex[i].field_0x04]((GXTexCoordID)i, &tex[i]);
-                    buildLodTexObj(&tex[i], (GXTexMapID)i, rec->field_0x18);
+                    sLodTexGenTable[tex[i].mTexGen]((GXTexCoordID)i, &tex[i]);
+                    buildLodTexObj(&tex[i], (GXTexMapID)i, rec->mTexLodBias);
                     sLodTevStageMask |= 1u << (numTevStages - 1);
                     GXSetTevIndWarp((GXTevStageID)(numTevStages - 1),
                                     (GXIndTexStageID)numIndStages, GX_TRUE,
                                     GX_FALSE,
                                     (GXIndTexMtxID)(numIndStages + 1));
                     f32 offset[2][3];
-                    offset[0][0] = ind->field_0x00;
+                    offset[0][0] = ind->mScaleS;
                     offset[0][1] = 0.0f;
                     offset[0][2] = 0.0f;
                     offset[1][0] = 0.0f;
-                    offset[1][1] = ind->field_0x04;
+                    offset[1][1] = ind->mScaleT;
                     offset[1][2] = 0.0f;
                     GXSetIndTexMtx((GXIndTexMtxID)(numIndStages + 1), offset,
                                    1);
                     numIndStages++;
                     ind++;
                 } else {
-                    sLodTexGenTable[tex[i].field_0x04]((GXTexCoordID)i, &tex[i]);
+                    sLodTexGenTable[tex[i].mTexGen]((GXTexCoordID)i, &tex[i]);
                     GXSetTevOrder((GXTevStageID)numTevStages, (GXTexCoordID)i,
                                   (GXTexMapID)i, GX_COLOR0A0);
-                    buildLodTexObj(&tex[i], (GXTexMapID)i, rec->field_0x18);
-                    if ((tex[i + 1].field_0x07 & 0x40) != 0) {
+                    buildLodTexObj(&tex[i], (GXTexMapID)i, rec->mTexLodBias);
+                    if ((tex[i + 1].mFlags & 0x40) != 0) {
                         if (i == last &&
-                            (rec->field_0x0C & 0x8) == 0) {
-                            LodTevStageFn fn = sLodTevStageSetupTable[tex[i].field_0x05];
+                            (rec->mFlags & 0x8) == 0) {
+                            LodTevStageFn fn = sLodTevStageSetupTable[tex[i].mTevSetup];
                             numTevStages +=
                                 fn((GXTevStageID)numTevStages, GX_TEVPREV,
-                                   (GXTevScale)rec->field_0x08,
-                                   (GXTevKColorSel)tex[i].field_0x06);
+                                   (GXTevScale)rec->mTevScale,
+                                   (GXTevKColorSel)tex[i].mKonstColor);
                         } else {
-                            LodTevStageFn fn = sLodTevStageSetupTable[tex[i].field_0x05];
+                            LodTevStageFn fn = sLodTevStageSetupTable[tex[i].mTevSetup];
                             numTevStages +=
                                 fn((GXTevStageID)numTevStages, GX_TEVREG0,
                                    GX_CS_SCALE_1,
-                                   (GXTevKColorSel)tex[i].field_0x06);
+                                   (GXTevKColorSel)tex[i].mKonstColor);
                         }
                     } else {
                         if ((sLodTevStageMask & (1u << numTevStages)) != 0) {
                             sLodTevStageMask &= ~(1u << numTevStages);
                             GXSetTevDirect((GXTevStageID)numTevStages);
                         }
-                        LodTevStageFn fn = sLodTevStageSetupTable[tex[i].field_0x05];
+                        LodTevStageFn fn = sLodTevStageSetupTable[tex[i].mTevSetup];
                         numTevStages +=
                             fn((GXTevStageID)numTevStages, GX_TEVREG0,
                                GX_CS_SCALE_1,
-                               (GXTevKColorSel)tex[i].field_0x06);
+                               (GXTevKColorSel)tex[i].mKonstColor);
                     }
                 }
             }
         }
 
-        if ((tex[i].field_0x07 & 0x40) != 0) {
+        if ((tex[i].mFlags & 0x40) != 0) {
             GXSetIndTexOrder((GXIndTexStageID)numIndStages, (GXTexCoordID)i,
                              (GXTexMapID)i);
-            sLodTexGenTable[tex[i].field_0x04]((GXTexCoordID)i, &tex[i]);
+            sLodTexGenTable[tex[i].mTexGen]((GXTexCoordID)i, &tex[i]);
             GXSetIndTexCoordScale((GXIndTexStageID)numIndStages, GX_ITS_1,
                                   GX_ITS_1);
-            buildLodTexObj(&tex[i], (GXTexMapID)i, rec->field_0x18);
+            buildLodTexObj(&tex[i], (GXTexMapID)i, rec->mTexLodBias);
             sLodTevStageMask |= 1u << (numTevStages - 1);
             GXSetTevIndWarp((GXTevStageID)(numTevStages - 1),
                             (GXIndTexStageID)numIndStages, GX_TRUE, GX_FALSE,
                             (GXIndTexMtxID)(numIndStages + 1));
             f32 offset[2][3];
-            offset[0][0] = ind->field_0x00;
+            offset[0][0] = ind->mScaleS;
             offset[0][1] = 0.0f;
             offset[0][2] = 0.0f;
             offset[1][0] = 0.0f;
-            offset[1][1] = ind->field_0x04;
+            offset[1][1] = ind->mScaleT;
             offset[1][2] = 0.0f;
             GXSetIndTexMtx((GXIndTexMtxID)(numIndStages + 1), offset, 1);
             numIndStages++;
-            if ((rec->field_0x0C & 0x8) != 0) {
+            if ((rec->mFlags & 0x8) != 0) {
                 if ((sLodTevStageMask & (1u << numTevStages)) != 0) {
                     sLodTevStageMask &= ~(1u << numTevStages);
                     GXSetTevDirect((GXTevStageID)numTevStages);
                 }
-                setupRascReg0Stage((GXTevStageID)numTevStages, (GXTevScale)rec->field_0x08);
+                setupRascReg0Stage((GXTevStageID)numTevStages, (GXTevScale)rec->mTevScale);
                 numTevStages++;
             }
-        } else if ((rec->field_0x0C & 0x10) != 0) {
+        } else if ((rec->mFlags & 0x10) != 0) {
             if ((sLodTevStageMask & (1u << numTevStages)) != 0) {
                 sLodTevStageMask &= ~(1u << numTevStages);
                 GXSetTevDirect((GXTevStageID)numTevStages);
@@ -631,45 +604,45 @@ void LOD::UnkClass_804645CC::setupLodTev(LodStateRec* rec) {
             GXSetTevAlphaOp((GXTevStageID)numTevStages, GX_TEV_ADD, GX_TB_ZERO,
                             GX_CS_SCALE_1, GX_TRUE, GX_TEVREG0);
             numTevStages++;
-            sLodTexGenTable[tex[i].field_0x04]((GXTexCoordID)i, &tex[i]);
+            sLodTexGenTable[tex[i].mTexGen]((GXTexCoordID)i, &tex[i]);
             GXSetTevOrder((GXTevStageID)numTevStages, (GXTexCoordID)i,
                           (GXTexMapID)i, GX_COLOR0A0);
-            buildLodTexObj(&tex[i], (GXTexMapID)i, rec->field_0x18);
+            buildLodTexObj(&tex[i], (GXTexMapID)i, rec->mTexLodBias);
             if ((sLodTevStageMask & (1u << numTevStages)) != 0) {
                 sLodTevStageMask &= ~(1u << numTevStages);
                 GXSetTevDirect((GXTevStageID)numTevStages);
             }
-            LodTevStageFn fn = sLodTevStageSetupTable[tex[i].field_0x05];
+            LodTevStageFn fn = sLodTevStageSetupTable[tex[i].mTevSetup];
             numTevStages +=
                 fn((GXTevStageID)numTevStages, GX_TEVPREV,
-                   (GXTevScale)rec->field_0x08,
-                   (GXTevKColorSel)tex[i].field_0x06);
+                   (GXTevScale)rec->mTevScale,
+                   (GXTevKColorSel)tex[i].mKonstColor);
         } else {
-            sLodTexGenTable[tex[i].field_0x04]((GXTexCoordID)i, &tex[i]);
+            sLodTexGenTable[tex[i].mTexGen]((GXTexCoordID)i, &tex[i]);
             GXSetTevOrder((GXTevStageID)numTevStages, (GXTexCoordID)i,
                           (GXTexMapID)i, GX_COLOR0A0);
-            buildLodTexObj(&tex[i], (GXTexMapID)i, rec->field_0x18);
+            buildLodTexObj(&tex[i], (GXTexMapID)i, rec->mTexLodBias);
             if ((sLodTevStageMask & (1u << numTevStages)) != 0) {
                 sLodTevStageMask &= ~(1u << numTevStages);
                 GXSetTevDirect((GXTevStageID)numTevStages);
             }
-            if ((rec->field_0x0C & 0x8) != 0) {
-                LodTevStageFn fn = sLodTevStageSetupTable[tex[i].field_0x05];
+            if ((rec->mFlags & 0x8) != 0) {
+                LodTevStageFn fn = sLodTevStageSetupTable[tex[i].mTevSetup];
                 numTevStages +=
                     fn((GXTevStageID)numTevStages, GX_TEVREG0, GX_CS_SCALE_1,
-                       (GXTevKColorSel)tex[i].field_0x06);
+                       (GXTevKColorSel)tex[i].mKonstColor);
                 if ((sLodTevStageMask & (1u << numTevStages)) != 0) {
                     sLodTevStageMask &= ~(1u << numTevStages);
                     GXSetTevDirect((GXTevStageID)numTevStages);
                 }
-                setupRascReg0Stage((GXTevStageID)numTevStages, (GXTevScale)rec->field_0x08);
+                setupRascReg0Stage((GXTevStageID)numTevStages, (GXTevScale)rec->mTevScale);
                 numTevStages++;
             } else {
-                LodTevStageFn fn = sLodTevStageSetupTable[tex[i].field_0x05];
+                LodTevStageFn fn = sLodTevStageSetupTable[tex[i].mTevSetup];
                 numTevStages +=
                     fn((GXTevStageID)numTevStages, GX_TEVPREV,
-                       (GXTevScale)rec->field_0x08,
-                       (GXTevKColorSel)tex[i].field_0x06);
+                       (GXTevScale)rec->mTevScale,
+                       (GXTevKColorSel)tex[i].mKonstColor);
             }
         }
     } else {
@@ -683,7 +656,7 @@ void LOD::UnkClass_804645CC::setupLodTev(LodStateRec* rec) {
         GXSetTevColorIn(GX_TEVSTAGE0, GX_CC_ZERO, GX_CC_RASC, GX_CC_ONE,
                         GX_CC_ZERO);
         GXSetTevColorOp(GX_TEVSTAGE0, GX_TEV_ADD, GX_TB_ZERO,
-                        (GXTevScale)rec->field_0x08, GX_TRUE, GX_TEVPREV);
+                        (GXTevScale)rec->mTevScale, GX_TRUE, GX_TEVPREV);
         GXSetTevAlphaIn(GX_TEVSTAGE0, GX_CA_ZERO, GX_CA_RASA, GX_CA_KONST,
                         GX_CA_ZERO);
         GXSetTevAlphaOp(GX_TEVSTAGE0, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1,
@@ -695,38 +668,7 @@ void LOD::UnkClass_804645CC::setupLodTev(LodStateRec* rec) {
     GXSetNumIndStages((u8)numIndStages);
 }
 
-// ---------------------------------------------------------------------------
-// LOD::UnkClass_80466348 (retail 0x8046A318..0x8046C404). Same TU as the
-// code above: both halves share one .sdata2 pool (0.0f..A630 are
-// used by functions on both sides, including this half's sinit) and JP
-// assigns the .data block to the combined unit.
-//
-// LOD material/vertex-format state setters: GX channel/alpha setup, TEV
-// register combiners, vertex-descriptor setup, alpha/blend modes, tex-gen
-// and matrix upload, ambient-color emission, and the TU's .ctors static
-// initializer (sinit_804683E8).
-//
-// The shortened "...Fv" names in symbols.txt are placeholders: the entry
-// points receive their real ABI arguments in the parameter registers (see
-// docs/MWCC_CASES.md "Fv ABI note").  They are real static members of
-// LOD::UnkClass_80466348 with those explicit parameters, so MWCC emits the
-// accurate mangled names and the TU's .data dispatch tables link to them.
-
-#include <harness_catalog.h>
-#include <revolution/GX.h>
-#include "monolib/lod/LODMemMan.hpp"
-#include "monolib/lod/code_804645CC.hpp"
-
-
-using namespace LOD;
-
-// ---- shared LOD renderer data (.bss, non-small-data access) ----
-// per-channel ambient scale LUT (written by sinit)
-
-
-
 void LOD::UnkClass_80466348::setColorChanRegReg1() {
-    // Latch the "diffuse channel setup" state, then emit it once.
     if (sLastColorChanMode != 1) {
         sLastColorChanMode = 1;
         GXSetChanCtrl(GX_COLOR0, GX_ENABLE, GX_SRC_REG, GX_SRC_REG,
@@ -736,7 +678,6 @@ void LOD::UnkClass_80466348::setColorChanRegReg1() {
 }
 
 void LOD::UnkClass_80466348::setColorChanRegReg2() {
-    // Latch the "diffuse channel setup" state, then emit it once.
     if (sLastColorChanMode != 2) {
         sLastColorChanMode = 2;
         GXSetChanCtrl(GX_COLOR0, GX_ENABLE, GX_SRC_REG, GX_SRC_REG,
@@ -746,7 +687,6 @@ void LOD::UnkClass_80466348::setColorChanRegReg2() {
 }
 
 void LOD::UnkClass_80466348::setColorChanRegVtx1() {
-    // Latch the "diffuse channel setup" state, then emit it once.
     if (sLastColorChanMode != 3) {
         sLastColorChanMode = 3;
         GXSetChanCtrl(GX_COLOR0, GX_ENABLE, GX_SRC_REG, GX_SRC_VTX,
@@ -756,7 +696,6 @@ void LOD::UnkClass_80466348::setColorChanRegVtx1() {
 }
 
 void LOD::UnkClass_80466348::setColorChanRegVtx2() {
-    // Latch the "diffuse channel setup" state, then emit it once.
     if (sLastColorChanMode != 4) {
         sLastColorChanMode = 4;
         GXSetChanCtrl(GX_COLOR0, GX_ENABLE, GX_SRC_REG, GX_SRC_VTX,
@@ -766,7 +705,6 @@ void LOD::UnkClass_80466348::setColorChanRegVtx2() {
 }
 
 void LOD::UnkClass_80466348::setColorChanRegReg3() {
-    // Latch the "diffuse channel setup" state, then emit it once.
     if (sLastColorChanMode != 5) {
         sLastColorChanMode = 5;
         GXSetChanCtrl(GX_COLOR0, GX_ENABLE, GX_SRC_REG, GX_SRC_REG,
@@ -776,7 +714,6 @@ void LOD::UnkClass_80466348::setColorChanRegReg3() {
 }
 
 void LOD::UnkClass_80466348::setColorChanRegVtx3() {
-    // Latch the "diffuse channel setup" state, then emit it once.
     if (sLastColorChanMode != 6) {
         sLastColorChanMode = 6;
         GXSetChanCtrl(GX_COLOR0, GX_ENABLE, GX_SRC_REG, GX_SRC_VTX,
@@ -786,7 +723,6 @@ void LOD::UnkClass_80466348::setColorChanRegVtx3() {
 }
 
 void LOD::UnkClass_80466348::setColorChanDisable() {
-    // Latch the "diffuse+specular channel setup" state, then emit it once.
     if (sLastColorChanMode != 7) {
         sLastColorChanMode = 7;
         GXSetChanCtrl(GX_COLOR0, GX_ENABLE, GX_SRC_REG, GX_SRC_VTX, GX_LIGHT_NULL, GX_DF_NONE, GX_AF_NONE);
@@ -794,7 +730,6 @@ void LOD::UnkClass_80466348::setColorChanDisable() {
 }
 
 void LOD::UnkClass_80466348::setAlphaChanVtx() {
-    // Latch the "alpha channel setup" state, then emit it once.
     if (sLastAlphaChanMode != 1) {
         sLastAlphaChanMode = 1;
         GXSetChanCtrl(GX_ALPHA0, GX_ENABLE, GX_SRC_REG, GX_SRC_VTX, GX_LIGHT_NULL, GX_DF_NONE, GX_AF_NONE);
@@ -802,89 +737,73 @@ void LOD::UnkClass_80466348::setAlphaChanVtx() {
 }
 
 void LOD::UnkClass_80466348::setAlphaChanReg() {
-    // Latch the "alpha channel setup" state, then emit it once.
     if (sLastAlphaChanMode != 2) {
         sLastAlphaChanMode = 2;
         GXSetChanCtrl(GX_ALPHA0, GX_ENABLE, GX_SRC_REG, GX_SRC_REG, GX_LIGHT_NULL, GX_DF_NONE, GX_AF_NONE);
     }
 }
 
-// TEV combiner: texel * raster colour and texel * raster alpha, written to
-// the caller-supplied output register with the caller-supplied scale.
-u32 LOD::UnkClass_80466348::tevStageTexRasc(GXTevStageID stage, GXTevRegID out_a, GXTevScale scale) {
+// TEV setup of one texture; each returns the number of stages it takes.
+u32 LOD::UnkClass_80466348::tevStageTexRasc(GXTevStageID stage, GXTevRegID out, GXTevScale scale, GXTevKColorSel sel) {
     GXSetTevColorIn(stage, GX_CC_ZERO, GX_CC_RASC, GX_CC_TEXC, GX_CC_ZERO);
-    GXSetTevColorOp(stage, GX_TEV_ADD, GX_TB_ZERO, scale, GX_TRUE, out_a);
+    GXSetTevColorOp(stage, GX_TEV_ADD, GX_TB_ZERO, scale, GX_TRUE, out);
     GXSetTevAlphaIn(stage, GX_CA_ZERO, GX_CA_RASA, GX_CA_TEXA, GX_CA_ZERO);
-    GXSetTevAlphaOp(stage, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, out_a);
+    GXSetTevAlphaOp(stage, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, out);
     return 1;
 }
 
-// TEV combiner: (const-colour * texel) + texel-alpha colour, alpha = A0,
-// written to the caller-supplied output register/scale.
-u32 LOD::UnkClass_80466348::tevStageTexC0AlphaA0(GXTevStageID stage, GXTevRegID out_a, GXTevScale scale) {
+u32 LOD::UnkClass_80466348::tevStageTexC0AlphaA0(GXTevStageID stage, GXTevRegID out, GXTevScale scale, GXTevKColorSel sel) {
     GXSetTevColorIn(stage, GX_CC_C0, GX_CC_TEXC, GX_CC_TEXA, GX_CC_ZERO);
-    GXSetTevColorOp(stage, GX_TEV_ADD, GX_TB_ZERO, scale, GX_TRUE, out_a);
+    GXSetTevColorOp(stage, GX_TEV_ADD, GX_TB_ZERO, scale, GX_TRUE, out);
     GXSetTevAlphaIn(stage, GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO, GX_CA_A0);
-    GXSetTevAlphaOp(stage, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, out_a);
+    GXSetTevAlphaOp(stage, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, out);
     return 1;
 }
 
-// TEV combiner: select the constant colour, (texel * KONST) + C0 colour,
-// alpha = A0; output register/scale from the caller.
-u32 LOD::UnkClass_80466348::tevStageTexKonstC0(GXTevStageID stage, GXTevRegID out_a, GXTevScale scale, GXTevKColorSel sel) {
+u32 LOD::UnkClass_80466348::tevStageTexKonstC0(GXTevStageID stage, GXTevRegID out, GXTevScale scale, GXTevKColorSel sel) {
     GXSetTevKColorSel(stage, sel);
     GXSetTevColorIn(stage, GX_CC_ZERO, GX_CC_TEXC, GX_CC_KONST, GX_CC_C0);
-    GXSetTevColorOp(stage, GX_TEV_ADD, GX_TB_ZERO, scale, GX_TRUE, out_a);
+    GXSetTevColorOp(stage, GX_TEV_ADD, GX_TB_ZERO, scale, GX_TRUE, out);
     GXSetTevAlphaIn(stage, GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO, GX_CA_A0);
-    GXSetTevAlphaOp(stage, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, out_a);
+    GXSetTevAlphaOp(stage, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, out);
     return 1;
 }
 
-// TEV combiner: select the constant colour, (texel * KONST) - C0 colour
-// (SUB), (texel * KONST) + A0 alpha; output register/scale from the caller.
-u32 LOD::UnkClass_80466348::tevStageTexKonstSubC0(GXTevStageID stage, GXTevRegID out_a, GXTevScale scale, GXTevKColorSel sel) {
+u32 LOD::UnkClass_80466348::tevStageTexKonstSubC0(GXTevStageID stage, GXTevRegID out, GXTevScale scale, GXTevKColorSel sel) {
     GXSetTevKColorSel(stage, sel);
     GXSetTevColorIn(stage, GX_CC_ZERO, GX_CC_TEXC, GX_CC_KONST, GX_CC_C0);
-    GXSetTevColorOp(stage, GX_TEV_SUB, GX_TB_ZERO, scale, GX_TRUE, out_a);
+    GXSetTevColorOp(stage, GX_TEV_SUB, GX_TB_ZERO, scale, GX_TRUE, out);
     GXSetTevAlphaIn(stage, GX_CA_ZERO, GX_CA_TEXA, GX_CA_KONST, GX_CA_A0);
-    GXSetTevAlphaOp(stage, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, out_a);
+    GXSetTevAlphaOp(stage, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, out);
     return 1;
 }
 
-// TEV combiner: texel * const-colour colour, texel-alpha + A0 alpha;
-// output register/scale from the caller.
-u32 LOD::UnkClass_80466348::tevStageTexMulC0(GXTevStageID stage, GXTevRegID out_a, GXTevScale scale) {
+u32 LOD::UnkClass_80466348::tevStageTexMulC0(GXTevStageID stage, GXTevRegID out, GXTevScale scale, GXTevKColorSel sel) {
     GXSetTevColorIn(stage, GX_CC_ZERO, GX_CC_TEXC, GX_CC_C0, GX_CC_ZERO);
-    GXSetTevColorOp(stage, GX_TEV_ADD, GX_TB_ZERO, scale, GX_TRUE, out_a);
+    GXSetTevColorOp(stage, GX_TEV_ADD, GX_TB_ZERO, scale, GX_TRUE, out);
     GXSetTevAlphaIn(stage, GX_CA_ZERO, GX_CA_TEXA, GX_CA_A0, GX_CA_ZERO);
-    GXSetTevAlphaOp(stage, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, out_a);
+    GXSetTevAlphaOp(stage, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, out);
     return 1;
 }
 
-// TEV combiner: texel-alpha * texel colour, alpha = TEXA; output
-// register/scale from the caller.
-u32 LOD::UnkClass_80466348::tevStageTexAlpha(GXTevStageID stage, GXTevRegID out_a, GXTevScale scale) {
+u32 LOD::UnkClass_80466348::tevStageTexAlpha(GXTevStageID stage, GXTevRegID out, GXTevScale scale, GXTevKColorSel sel) {
     GXSetTevColorIn(stage, GX_CC_ZERO, GX_CC_TEXA, GX_CC_TEXC, GX_CC_ZERO);
-    GXSetTevColorOp(stage, GX_TEV_ADD, GX_TB_ZERO, scale, GX_TRUE, out_a);
+    GXSetTevColorOp(stage, GX_TEV_ADD, GX_TB_ZERO, scale, GX_TRUE, out);
     GXSetTevAlphaIn(stage, GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO, GX_CA_TEXA);
-    GXSetTevAlphaOp(stage, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, out_a);
+    GXSetTevAlphaOp(stage, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, out);
     return 1;
 }
 
-// TEV combiner: select the constant colour, texel * KONST colour,
-// KONST + texel-alpha alpha; output register/scale from the caller.
-u32 LOD::UnkClass_80466348::tevStageTexKonstOnly(GXTevStageID stage, GXTevRegID out_a, GXTevScale scale, GXTevKColorSel sel) {
+u32 LOD::UnkClass_80466348::tevStageTexKonstOnly(GXTevStageID stage, GXTevRegID out, GXTevScale scale, GXTevKColorSel sel) {
     GXSetTevKColorSel(stage, sel);
     GXSetTevColorIn(stage, GX_CC_ZERO, GX_CC_TEXC, GX_CC_KONST, GX_CC_ZERO);
-    GXSetTevColorOp(stage, GX_TEV_ADD, GX_TB_ZERO, scale, GX_TRUE, out_a);
+    GXSetTevColorOp(stage, GX_TEV_ADD, GX_TB_ZERO, scale, GX_TRUE, out);
     GXSetTevAlphaIn(stage, GX_CA_ZERO, GX_CA_KONST, GX_CA_TEXA, GX_CA_ZERO);
-    GXSetTevAlphaOp(stage, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, out_a);
+    GXSetTevAlphaOp(stage, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, out);
     return 1;
 }
 
-// TEV combiner: texel * raster colour/alpha written to TEVREG0; the scale
-// comes from the caller (r4 is a dead slot in the retail ABI).
-u32 LOD::UnkClass_80466348::tevStageTexRascReg0(GXTevStageID stage, u32, GXTevScale scale) {
+u32 LOD::UnkClass_80466348::tevStageTexRascReg0(GXTevStageID stage, GXTevRegID out, GXTevScale scale, GXTevKColorSel sel) {
     GXSetTevColorIn(stage, GX_CC_ZERO, GX_CC_RASC, GX_CC_TEXC, GX_CC_ZERO);
     GXSetTevColorOp(stage, GX_TEV_ADD, GX_TB_ZERO, scale, GX_TRUE, GX_TEVREG0);
     GXSetTevAlphaIn(stage, GX_CA_ZERO, GX_CA_RASA, GX_CA_TEXA, GX_CA_ZERO);
@@ -892,9 +811,7 @@ u32 LOD::UnkClass_80466348::tevStageTexRascReg0(GXTevStageID stage, u32, GXTevSc
     return 1;
 }
 
-// TEV combiner: texel * raster colour to TEVREG1, alpha = A0 to TEVREG0;
-// scale from the caller (r4 is a dead slot in the retail ABI).
-u32 LOD::UnkClass_80466348::tevStageTexRascReg1(GXTevStageID stage, u32, GXTevScale scale) {
+u32 LOD::UnkClass_80466348::tevStageTexRascReg1(GXTevStageID stage, GXTevRegID out, GXTevScale scale, GXTevKColorSel sel) {
     GXSetTevColorIn(stage, GX_CC_ZERO, GX_CC_RASC, GX_CC_TEXC, GX_CC_ZERO);
     GXSetTevColorOp(stage, GX_TEV_ADD, GX_TB_ZERO, scale, GX_TRUE, GX_TEVREG1);
     GXSetTevAlphaIn(stage, GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO, GX_CA_A0);
@@ -902,41 +819,33 @@ u32 LOD::UnkClass_80466348::tevStageTexRascReg1(GXTevStageID stage, u32, GXTevSc
     return 1;
 }
 
-// TEV combiner: select the constant colour, C0 * C1 + texel colour,
-// raster-alpha + A0 alpha; output register/scale from the caller.
-u32 LOD::UnkClass_80466348::tevStageC0C1Tex(GXTevStageID stage, GXTevRegID out_a, GXTevScale scale, GXTevKColorSel sel) {
+u32 LOD::UnkClass_80466348::tevStageC0C1Tex(GXTevStageID stage, GXTevRegID out, GXTevScale scale, GXTevKColorSel sel) {
     GXSetTevKColorSel(stage, sel);
     GXSetTevColorIn(stage, GX_CC_C0, GX_CC_C1, GX_CC_TEXC, GX_CC_ZERO);
-    GXSetTevColorOp(stage, GX_TEV_ADD, GX_TB_ZERO, scale, GX_TRUE, out_a);
+    GXSetTevColorOp(stage, GX_TEV_ADD, GX_TB_ZERO, scale, GX_TRUE, out);
     GXSetTevAlphaIn(stage, GX_CA_ZERO, GX_CA_TEXA, GX_CA_RASA, GX_CA_A0);
-    GXSetTevAlphaOp(stage, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, out_a);
+    GXSetTevAlphaOp(stage, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, out);
     return 1;
 }
 
-// TEV combiner: select the constant colour, C0 * C1 + texel-alpha colour,
-// raster-alpha + A0 alpha; output register/scale from the caller.
-u32 LOD::UnkClass_80466348::tevStageC0C1TexAlpha(GXTevStageID stage, GXTevRegID out_a, GXTevScale scale, GXTevKColorSel sel) {
+u32 LOD::UnkClass_80466348::tevStageC0C1TexAlpha(GXTevStageID stage, GXTevRegID out, GXTevScale scale, GXTevKColorSel sel) {
     GXSetTevKColorSel(stage, sel);
     GXSetTevColorIn(stage, GX_CC_C0, GX_CC_C1, GX_CC_TEXA, GX_CC_ZERO);
-    GXSetTevColorOp(stage, GX_TEV_ADD, GX_TB_ZERO, scale, GX_TRUE, out_a);
+    GXSetTevColorOp(stage, GX_TEV_ADD, GX_TB_ZERO, scale, GX_TRUE, out);
     GXSetTevAlphaIn(stage, GX_CA_ZERO, GX_CA_TEXA, GX_CA_RASA, GX_CA_A0);
-    GXSetTevAlphaOp(stage, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, out_a);
+    GXSetTevAlphaOp(stage, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, out);
     return 1;
 }
 
-// TEV combiner: C0 * texel + texel-alpha + C0 colour, alpha = A0; output
-// register/scale from the caller.
-u32 LOD::UnkClass_80466348::tevStageC0TexAlphaBlend(GXTevStageID stage, GXTevRegID out_a, GXTevScale scale) {
+u32 LOD::UnkClass_80466348::tevStageC0TexAlphaBlend(GXTevStageID stage, GXTevRegID out, GXTevScale scale, GXTevKColorSel sel) {
     GXSetTevColorIn(stage, GX_CC_C0, GX_CC_TEXC, GX_CC_TEXA, GX_CC_C0);
-    GXSetTevColorOp(stage, GX_TEV_ADD, GX_TB_ZERO, scale, GX_TRUE, out_a);
+    GXSetTevColorOp(stage, GX_TEV_ADD, GX_TB_ZERO, scale, GX_TRUE, out);
     GXSetTevAlphaIn(stage, GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO, GX_CA_A0);
-    GXSetTevAlphaOp(stage, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, out_a);
+    GXSetTevAlphaOp(stage, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, out);
     return 1;
 }
 
-// TEV combiner: select the constant colour, KONST * texel colour to TEVREG1,
-// alpha = A0 to TEVREG0; scale from the caller (r4 is a dead ABI slot).
-u32 LOD::UnkClass_80466348::tevStageKonstTexReg1(GXTevStageID stage, u32, GXTevScale scale, GXTevKColorSel sel) {
+u32 LOD::UnkClass_80466348::tevStageKonstTexReg1(GXTevStageID stage, GXTevRegID out, GXTevScale scale, GXTevKColorSel sel) {
     GXSetTevKColorSel(stage, sel);
     GXSetTevColorIn(stage, GX_CC_ZERO, GX_CC_KONST, GX_CC_TEXC, GX_CC_ZERO);
     GXSetTevColorOp(stage, GX_TEV_ADD, GX_TB_ZERO, scale, GX_TRUE, GX_TEVREG1);
@@ -945,32 +854,23 @@ u32 LOD::UnkClass_80466348::tevStageKonstTexReg1(GXTevStageID stage, u32, GXTevS
     return 1;
 }
 
-// TEV combiner: texel * raster + C0 colour, alpha = A0; output
-// register/scale from the caller.
-u32 LOD::UnkClass_80466348::tevStageRascTexC0(GXTevStageID stage, GXTevRegID out_a, GXTevScale scale) {
+u32 LOD::UnkClass_80466348::tevStageRascTexC0(GXTevStageID stage, GXTevRegID out, GXTevScale scale, GXTevKColorSel sel) {
     GXSetTevColorIn(stage, GX_CC_ZERO, GX_CC_RASC, GX_CC_TEXC, GX_CC_C0);
-    GXSetTevColorOp(stage, GX_TEV_ADD, GX_TB_ZERO, scale, GX_TRUE, out_a);
+    GXSetTevColorOp(stage, GX_TEV_ADD, GX_TB_ZERO, scale, GX_TRUE, out);
     GXSetTevAlphaIn(stage, GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO, GX_CA_A0);
-    GXSetTevAlphaOp(stage, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, out_a);
+    GXSetTevAlphaOp(stage, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, out);
     return 1;
 }
 
-// TEV combiner: (texel * raster) - C0 colour (SUB), texel * raster + A0
-// alpha; output register/scale from the caller.
-u32 LOD::UnkClass_80466348::tevStageRascTexSubC0(GXTevStageID stage, GXTevRegID out_a, GXTevScale scale) {
+u32 LOD::UnkClass_80466348::tevStageRascTexSubC0(GXTevStageID stage, GXTevRegID out, GXTevScale scale, GXTevKColorSel sel) {
     GXSetTevColorIn(stage, GX_CC_ZERO, GX_CC_RASC, GX_CC_TEXC, GX_CC_C0);
-    GXSetTevColorOp(stage, GX_TEV_SUB, GX_TB_ZERO, scale, GX_TRUE, out_a);
+    GXSetTevColorOp(stage, GX_TEV_SUB, GX_TB_ZERO, scale, GX_TRUE, out);
     GXSetTevAlphaIn(stage, GX_CA_ZERO, GX_CA_RASA, GX_CA_TEXA, GX_CA_A0);
-    GXSetTevAlphaOp(stage, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, out_a);
+    GXSetTevAlphaOp(stage, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, out);
     return 1;
 }
 
-// Vertex-descriptor setup: clear, enable POS, then `count` texcoords fed
-// directly from this object's attribute data (the vtx-desc type is the
-// attrType argument; count arrives in r4 per the retail ...Fv ABI).
 void LOD::UnkClass_80466348::setupVtxDescPosTex(GXAttrType attrType, s32 count) {
-    // Clear all vertex descriptors, then enable position + a run of texcoords,
-    // all fed directly from this object's attribute data.
     GXClearVtxDesc();
     GXSetVtxDesc(GX_VA_POS, attrType);
     for (s32 i = 0; i < count; i++) {
@@ -979,8 +879,6 @@ void LOD::UnkClass_80466348::setupVtxDescPosTex(GXAttrType attrType, s32 count) 
 }
 
 void LOD::UnkClass_80466348::setupVtxDescPosClrTex(GXAttrType attrType, s32 count) {
-    // Clear all vertex descriptors, then enable position, color0 and a run of
-    // texcoords, all fed directly from this object's attribute data.
     GXClearVtxDesc();
     GXSetVtxDesc(GX_VA_POS, attrType);
     GXSetVtxDesc(GX_VA_CLR0, attrType);
@@ -990,8 +888,6 @@ void LOD::UnkClass_80466348::setupVtxDescPosClrTex(GXAttrType attrType, s32 coun
 }
 
 void LOD::UnkClass_80466348::setupVtxDescPosNrmTex(GXAttrType attrType, s32 count) {
-    // Clear all vertex descriptors, then enable position, normal and a run of
-    // texcoords, all fed directly from this object's attribute data.
     GXClearVtxDesc();
     GXSetVtxDesc(GX_VA_POS, attrType);
     GXSetVtxDesc(GX_VA_NRM, attrType);
@@ -1000,11 +896,7 @@ void LOD::UnkClass_80466348::setupVtxDescPosNrmTex(GXAttrType attrType, s32 coun
     }
 }
 
-// Vertex-descriptor setup: clear, enable POS + NRM + CLR0, then `count`
-// texcoords fed directly from this object's attribute data.
 void LOD::UnkClass_80466348::setupVtxDescPosNrmClrTex(GXAttrType attrType, s32 count) {
-    // Clear all vertex descriptors, then enable position, normal, color0 and a
-    // run of texcoords, all fed directly from this object's attribute data.
     GXClearVtxDesc();
     GXSetVtxDesc(GX_VA_POS, attrType);
     GXSetVtxDesc(GX_VA_NRM, attrType);
@@ -1015,8 +907,6 @@ void LOD::UnkClass_80466348::setupVtxDescPosNrmClrTex(GXAttrType attrType, s32 c
 }
 
 void LOD::UnkClass_80466348::setupVtxDescPosNrmTex2(GXAttrType attrType, s32 count) {
-    // Clear all vertex descriptors, then enable position, normal and a run of
-    // texcoords, all fed directly from this object's attribute data.
     GXClearVtxDesc();
     GXSetVtxDesc(GX_VA_POS, attrType);
     GXSetVtxDesc(GX_VA_NRM, attrType);
@@ -1025,11 +915,7 @@ void LOD::UnkClass_80466348::setupVtxDescPosNrmTex2(GXAttrType attrType, s32 cou
     }
 }
 
-// Vertex-descriptor setup: clear, enable POS + NRM + CLR0, then `count`
-// texcoords fed directly from this object's attribute data.
 void LOD::UnkClass_80466348::setupVtxDescPosNrmClrTex2(GXAttrType attrType, s32 count) {
-    // Clear all vertex descriptors, then enable position, normal, color0 and a
-    // run of texcoords, all fed directly from this object's attribute data.
     GXClearVtxDesc();
     GXSetVtxDesc(GX_VA_POS, attrType);
     GXSetVtxDesc(GX_VA_NRM, attrType);
@@ -1040,7 +926,6 @@ void LOD::UnkClass_80466348::setupVtxDescPosNrmClrTex2(GXAttrType attrType, s32 
 }
 
 void LOD::UnkClass_80466348::setupVtxDescPosClrIndexed(GXAttrType attrType, s32 count) {
-    // Clear all vertex descriptors, then enable position + color0 with fixed
     // stream types and a run of indexed texcoords.
     GXClearVtxDesc();
     GXSetVtxDesc(GX_VA_POS, GX_DIRECT);
@@ -1050,10 +935,7 @@ void LOD::UnkClass_80466348::setupVtxDescPosClrIndexed(GXAttrType attrType, s32 
     }
 }
 
-// Vertex-descriptor setup: clear, enable PNMTXIDX + POS, then `count`
-// texcoords fed directly from this object's attribute data.
 void LOD::UnkClass_80466348::setupVtxDescPnPosTex(GXAttrType attrType, s32 count) {
-    // Clear all vertex descriptors, then enable the position/normal matrix
     // index (direct) plus position and a run of texcoords fed directly from
     // this object's attribute data.
     GXClearVtxDesc();
@@ -1064,12 +946,7 @@ void LOD::UnkClass_80466348::setupVtxDescPnPosTex(GXAttrType attrType, s32 count
     }
 }
 
-// Vertex-descriptor setup: clear, enable PNMTXIDX + POS + CLR0, then
-// `count` texcoords fed directly from this object's attribute data.
-// Vertex-descriptor setup: clear, enable PNMTXIDX + POS + CLR0, then
-// `count` texcoords fed directly from this object's attribute data.
 void LOD::UnkClass_80466348::setupVtxDescPnPosClrTex(GXAttrType attrType, s32 count) {
-    // Clear all vertex descriptors, then enable the position/normal matrix
     // index (direct), position + color0 fed directly from this object's
     // attribute data, and a run of texcoords.
     GXClearVtxDesc();
@@ -1081,10 +958,7 @@ void LOD::UnkClass_80466348::setupVtxDescPnPosClrTex(GXAttrType attrType, s32 co
     }
 }
 
-// Vertex-descriptor setup: clear, enable PNMTXIDX + POS + NRM, then
-// `count` texcoords fed directly from this object's attribute data.
 void LOD::UnkClass_80466348::setupVtxDescPnPosNrmTex(GXAttrType attrType, s32 count) {
-    // Clear all vertex descriptors, then enable the position/normal matrix
     // index (direct), position + normal fed directly from this object's
     // attribute data, and a run of texcoords.
     GXClearVtxDesc();
@@ -1096,12 +970,8 @@ void LOD::UnkClass_80466348::setupVtxDescPnPosNrmTex(GXAttrType attrType, s32 co
     }
 }
 
-// Vertex-descriptor setup: clear, enable PNMTXIDX + POS + NRM + CLR0, then
-// `count` texcoords fed directly from this object's attribute data.
 void LOD::UnkClass_80466348::setupVtxDescPnPosNrmClrTex(GXAttrType attrType, s32 count) {
-    // Clear all vertex descriptors, then enable the position/normal matrix
     // index (direct), position, normal, color0 and a run of texcoords,
-    // all fed directly from this object's attribute data.
     GXClearVtxDesc();
     GXSetVtxDesc(GX_VA_PNMTXIDX, GX_DIRECT);
     GXSetVtxDesc(GX_VA_POS, attrType);
@@ -1112,10 +982,7 @@ void LOD::UnkClass_80466348::setupVtxDescPnPosNrmClrTex(GXAttrType attrType, s32
     }
 }
 
-// Vertex-descriptor setup: clear, enable PNMTXIDX + POS + NRM, then
-// `count` texcoords fed directly from this object's attribute data.
 void LOD::UnkClass_80466348::setupVtxDescPnPosNrmTex3(GXAttrType attrType, s32 count) {
-    // Clear all vertex descriptors, then enable the position/normal matrix
     // index (direct), position + normal fed directly from this object's
     // attribute data, and a run of texcoords.
     GXClearVtxDesc();
@@ -1127,10 +994,7 @@ void LOD::UnkClass_80466348::setupVtxDescPnPosNrmTex3(GXAttrType attrType, s32 c
     }
 }
 
-// Vertex-descriptor setup: clear, enable PNMTXIDX + POS + NRM + CLR0, then
-// `count` texcoords fed directly from this object's attribute data.
 void LOD::UnkClass_80466348::setupVtxDescPnPosNrmClrTex3(GXAttrType attrType, s32 count) {
-    // Clear all vertex descriptors, then enable the position/normal matrix
     // index (direct), position, normal, color0 and a run of texcoords, all
     // fed directly from this object's attribute data.
     GXClearVtxDesc();
@@ -1198,30 +1062,26 @@ void LOD::UnkClass_80466348::setTexGenMtx3x4Pos(GXTexCoordID coord, const LodTex
     GXSetTexCoordGen2(coord, GX_TG_MTX3x4, GX_TG_POS, GX_TEXMTX0, GX_FALSE, GX_PTIDENTITY);
 }
 
-// Matrix-upload helper: build the LOD pair matrix via the record dispatcher,
-// upload it as tex-mtx 0x21, and bind tex-gen with the caller's texcoord id.
+// The texture coordinate through an animated matrix.
 void LOD::UnkClass_80466348::loadTexMtxAndSetGen(GXTexCoordID coord, const LodTexSel* sel) {
     Mtx mtx;
-    UnkClass_8046368C::dispatchLodPair(mtx, sel->field_0x08);
+    UnkClass_8046368C::dispatchLodPair(mtx, sel->mTexMtx);
     GXLoadTexMtxImm(mtx, GX_TEXMTX1, GX_MTX_2x4);
     GXSetTexCoordGen2(coord, GX_TG_MTX2x4, (GXTexGenSrc)(coord + GX_TG_TEX0), GX_TEXMTX1, GX_FALSE, GX_PTIDENTITY);
 }
 
-void LOD::UnkClass_80466348::loadTexMtxImmPos() { GXLoadTexMtxImm((const float(*)[4])this, 30, GX_MTX_3x4); }
+void LOD::UnkClass_80466348::loadTexMtxImmPos(const Mtx mtx) { GXLoadTexMtxImm(mtx, 30, GX_MTX_3x4); }
 
-void LOD::UnkClass_80466348::loadTexMtxConcat() {
-    // Concatenate the fixed LOD matrix with this object's matrix, then upload it.
-    Mtx mtx;
-    PSMTXConcat(sLodFixedTexMtx.m, (const f32(*)[4])this, mtx);
-    GXLoadTexMtxImm(mtx, 30, GX_MTX_3x4);
+void LOD::UnkClass_80466348::loadTexMtxConcat(const Mtx mtx) {
+    Mtx texMtx;
+    PSMTXConcat(sLodFixedTexMtx.m, mtx, texMtx);
+    GXLoadTexMtxImm(texMtx, 30, GX_MTX_3x4);
 }
 
-// The object's leading bytes are the ambient colour (a GXColor view of the
-// same memory the tex-gen/matrix uploaders use as a matrix); the retail
-// ...Fv entry point receives it in r3 per the MWCC_CASES "Fv ABI note".
+// Ambient colour of a record: scaled by the light colour of the map or not, and
+// darkened by the fade alpha or not. The composite ones also apply the alpha of
+// the element.
 void LOD::UnkClass_80466348::setAmbColorScaled1(GXColor* color) {
-    // Ambient color: each RGB byte is scaled by its own LUT factor and the
-    // shared s16-derived scale, then clamped to 255; alpha is the raw latch.
     s32 r = (s32)(sAmbientIntensityScale * ((f32)color->r * sAmbientScaleLut.r));
     s32 g = (s32)(sAmbientIntensityScale * ((f32)color->g * sAmbientScaleLut.g));
     s32 b = (s32)(sAmbientIntensityScale * ((f32)color->b * sAmbientScaleLut.b));
@@ -1233,15 +1093,11 @@ void LOD::UnkClass_80466348::setAmbColorScaled1(GXColor* color) {
 }
 
 void LOD::UnkClass_80466348::setAmbColorDirect(GXColor* color) {
-    // Build the color-and-alpha ambient color from this object's RGB bytes and
-    // the shared alpha latch, then emit it.
     GXColor out = { color->r, color->g, color->b, (u8)sAmbientAlpha };
     GXSetChanAmbColor(GX_COLOR0A0, out);
 }
 
 void LOD::UnkClass_80466348::setAmbColorScaled2(GXColor* color) {
-    // Ambient color: each RGB byte is scaled by its own LUT factor and the
-    // shared s16-derived scale, then clamped to 255; alpha is the raw latch.
     s32 r = (s32)(sAmbientIntensityScale * ((f32)color->r * sAmbientAltScaleLut.r));
     s32 g = (s32)(sAmbientIntensityScale * ((f32)color->g * sAmbientAltScaleLut.g));
     s32 b = (s32)(sAmbientIntensityScale * ((f32)color->b * sAmbientAltScaleLut.b));
@@ -1253,9 +1109,6 @@ void LOD::UnkClass_80466348::setAmbColorScaled2(GXColor* color) {
 }
 
 void LOD::UnkClass_80466348::setAmbColorScaledAlpha1(GXColor* color) {
-    // Ambient color: each RGB byte is scaled by its LUT factor and the shared
-    // alpha-derived scale (A630 * latch * 806657E4), then clamped to 255;
-    // alpha is the raw latch.
     f32 scale = 0.003921569f * (f32)sAmbientAlpha;
     scale = scale * sAmbientIntensityScale;
     s32 r = (s32)(scale * ((f32)color->r * sAmbientScaleLut.r));
@@ -1269,8 +1122,6 @@ void LOD::UnkClass_80466348::setAmbColorScaledAlpha1(GXColor* color) {
 }
 
 void LOD::UnkClass_80466348::setAmbColorAlphaSimple(GXColor* color) {
-    // Ambient color: each RGB byte is scaled by the alpha latch (converted
-    // through s32->f32) times the shared A630 factor; alpha stays raw.
     f32 scale = 0.003921569f * (f32)sAmbientAlpha;
     GXColor out = {
         (u8)(s32)((f32)color->r * scale),
@@ -1282,9 +1133,6 @@ void LOD::UnkClass_80466348::setAmbColorAlphaSimple(GXColor* color) {
 }
 
 void LOD::UnkClass_80466348::setAmbColorScaledAlpha2(GXColor* color) {
-    // Ambient color: each RGB byte is scaled by its LUT factor and the shared
-    // alpha-derived scale (A630 * latch * 806657E4), then clamped to 255;
-    // alpha is the raw latch.
     f32 scale = 0.003921569f * (f32)sAmbientAlpha;
     scale = scale * sAmbientIntensityScale;
     s32 r = (s32)(scale * ((f32)color->r * sAmbientAltScaleLut.r));
@@ -1297,12 +1145,10 @@ void LOD::UnkClass_80466348::setAmbColorScaledAlpha2(GXColor* color) {
     GXSetChanAmbColor(GX_COLOR0A0, out);
 }
 
-void LOD::UnkClass_80466348::setAmbColorWithAlpha1(UnkClass_80466348* obj) {
-    // Ambient color: each RGB byte is scaled by its LUT factor and 806657E4,
-    // then clamped to 255; alpha is the latch scaled by 80665808.
-    s32 r = (s32)((f32)obj->field_0x0 * sAmbientScaleLut.r * sAmbientIntensityScale);
-    s32 g = (s32)((f32)obj->field_0x1 * sAmbientScaleLut.g * sAmbientIntensityScale);
-    s32 b = (s32)((f32)obj->field_0x2 * sAmbientScaleLut.b * sAmbientIntensityScale);
+void LOD::UnkClass_80466348::setAmbColorWithAlpha1(GXColor* color) {
+    s32 r = (s32)((f32)color->r * sAmbientScaleLut.r * sAmbientIntensityScale);
+    s32 g = (s32)((f32)color->g * sAmbientScaleLut.g * sAmbientIntensityScale);
+    s32 b = (s32)((f32)color->b * sAmbientScaleLut.b * sAmbientIntensityScale);
     if (r > 255) r = 255;
     if (g > 255) g = 255;
     if (b > 255) b = 255;
@@ -1315,24 +1161,22 @@ void LOD::UnkClass_80466348::setAmbColorWithAlpha1(UnkClass_80466348* obj) {
     GXSetChanAmbColor(GX_COLOR0A0, out);
 }
 
-void LOD::UnkClass_80466348::setAmbColorWithAlpha0(UnkClass_80466348* obj) {
+void LOD::UnkClass_80466348::setAmbColorWithAlpha0(GXColor* color) {
     f32 conv = (f32)sAmbientAlpha;
     f32 scaled = conv * sAmbientAlphaScale;
-    GXColor color = {
-        obj->field_0x0,
-        obj->field_0x1,
-        obj->field_0x2,
+    GXColor out = {
+        color->r,
+        color->g,
+        color->b,
         (u8)(s32)scaled,
     };
-    GXSetChanAmbColor(GX_COLOR0A0, color);
+    GXSetChanAmbColor(GX_COLOR0A0, out);
 }
 
-void LOD::UnkClass_80466348::setAmbColorWithAlpha2(UnkClass_80466348* obj) {
-    // Ambient color: each RGB byte is scaled by its LUT factor and 806657E4,
-    // then clamped to 255; alpha is the latch scaled by 80665808.
-    s32 r = (s32)((f32)obj->field_0x0 * sAmbientAltScaleLut.r * sAmbientIntensityScale);
-    s32 g = (s32)((f32)obj->field_0x1 * sAmbientAltScaleLut.g * sAmbientIntensityScale);
-    s32 b = (s32)((f32)obj->field_0x2 * sAmbientAltScaleLut.b * sAmbientIntensityScale);
+void LOD::UnkClass_80466348::setAmbColorWithAlpha2(GXColor* color) {
+    s32 r = (s32)((f32)color->r * sAmbientAltScaleLut.r * sAmbientIntensityScale);
+    s32 g = (s32)((f32)color->g * sAmbientAltScaleLut.g * sAmbientIntensityScale);
+    s32 b = (s32)((f32)color->b * sAmbientAltScaleLut.b * sAmbientIntensityScale);
     if (r > 255) r = 255;
     if (g > 255) g = 255;
     if (b > 255) b = 255;
@@ -1346,9 +1190,6 @@ void LOD::UnkClass_80466348::setAmbColorWithAlpha2(UnkClass_80466348* obj) {
 }
 
 void LOD::UnkClass_80466348::setAmbColorComposite1(GXColor* color) {
-    // Ambient color: each RGB byte is scaled by its LUT factor and the shared
-    // alpha-derived scale (80665808 * A630 * latch * 806657E4), then clamped
-    // to 255; alpha is the raw latch.
     f32 scale = 0.003921569f * (f32)sAmbientAlpha;
     scale = scale * sAmbientIntensityScale;
     scale = sAmbientAlphaScale * scale;
@@ -1363,8 +1204,6 @@ void LOD::UnkClass_80466348::setAmbColorComposite1(GXColor* color) {
 }
 
 void LOD::UnkClass_80466348::setAmbColorComposite2(GXColor* color) {
-    // Ambient color: each RGB byte is scaled by the alpha latch (converted
-    // through s32->f32) times the A630 and 80665808 factors; alpha stays raw.
     f32 scale = 0.003921569f * (f32)sAmbientAlpha;
     scale = scale * sAmbientAlphaScale;
     GXColor out = {
@@ -1377,9 +1216,6 @@ void LOD::UnkClass_80466348::setAmbColorComposite2(GXColor* color) {
 }
 
 void LOD::UnkClass_80466348::setAmbColorComposite3(GXColor* color) {
-    // Ambient color: each RGB byte is scaled by its LUT factor and the shared
-    // alpha-derived scale (80665808 * A630 * latch * 806657E4), then clamped
-    // to 255; alpha is the raw latch.
     f32 scale = 0.003921569f * (f32)sAmbientAlpha;
     scale = scale * sAmbientIntensityScale;
     scale = sAmbientAlphaScale * scale;

@@ -59,7 +59,7 @@ void CMenuBattleDamage::Init() {
 
         {
             nw4r::lyt::Pane* root = e.mLayout0->GetRootPane();
-            u32 font = (u32)getPackedFont();
+            u32 font = (u32)getBattleFont01();
             ApplyFontToTxtPanes(root, (const nw4r::ut::Font*)font);
         }
         e.mLayout0->UnbindAllAnimation();
@@ -111,7 +111,7 @@ void CMenuBattleDamage::Move() {
     if (CTaskGame::getInstance()->isFlag01Set() ||
         (gmPauseFlags & 0x200000))
         return;
-    if (!IsMenuState621F0()) return;
+    if (!isMenuEnabled()) return;
     if (mActiveCount == 0) return;
 
     for (u8 i = 0; i < 0x20; i++) {
@@ -183,7 +183,7 @@ void CMenuBattleDamage::cbRenderBefore(CScn*) {
     if (CTaskGame::getInstance()->isFlag01Set() ||
         (gmPauseFlags & 0x200000))
         return;
-    if (!IsMenuState621F0()) return;
+    if (!isMenuEnabled()) return;
     if (mActiveCount == 0) return;
 
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
@@ -257,7 +257,7 @@ extern "C" void BtlDmg_FilterNotifyDamage(int actorId, int value, u32 flags) {
     if (spBattleDamageMenu == NULL) {
         return;
     }
-    if (!GetSysStateFlag24()) {
+    if (!isBattleTelopShown()) {
         return;
     }
     if (flags == 0) {

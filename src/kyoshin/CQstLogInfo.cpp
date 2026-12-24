@@ -5,7 +5,7 @@
 #include "kyoshin/harness_catalog.hpp"
 #include "monolib/lib/CLibLayout.hpp"
 #include "kyoshin/CQstLogInfo.hpp"
-#include "kyoshin/CUIWindowManagerApi.hpp"
+#include "kyoshin/CUIWindowManager.hpp"
 #include "kyoshin/CTagProcessor.hpp"
 #include "kyoshin/code_80135FDC.hpp"
 #include "monolib/device/CDeviceFile.hpp"
@@ -87,6 +87,7 @@ char* sQstLogBdatColumnNames[] = {
 
 #include "kyoshin/plugin/ocBdat.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
+#include "kyoshin/CFlagBuffer.hpp"
 
 
 // Constructor: IWorkEvent base, the mMemRegion member ctor, then the
@@ -125,7 +126,7 @@ void CQstLogInfo::LoadArcHandle() {
 void CQstLogInfo::LoadCommonArchive() {
     mCommonArcHandle = CDeviceFile::readCommonArchiveFile(
         KyoshinHeap::getMenuBdatBuffer(),
-        sQstLogTplNames[SearchThresholdIdx(mQuestIdSlot)], // name-guess: .data[0x78] of 30 quest TPL names ("t05.tpl", "mf00_reg20_cat06.tpl", …)
+        sQstLogTplNames[getQuestMapId(mQuestIdSlot)], // name-guess: .data[0x78] of 30 quest TPL names ("t05.tpl", "mf00_reg20_cat06.tpl", …)
         this, 0, 0);
     mLoadedFlag = 0;
 }
@@ -254,7 +255,7 @@ void CQstLogInfo::SwapAnimEnableDual() {
 void CQstLogInfo::RefreshQuestDisplay() {
     ClearAllLogPanes();
     u8 v = (u8)CtrlRemote_TouchBitByArg(mQuestIdSlot + 0x220);
-    u32 idx = SearchThresholdIdx(mQuestIdSlot);
+    u32 idx = getQuestMapId(mQuestIdSlot);
     UpdateNameIconPane((const char*)gQuestBdatTables[idx], mQuestIdSlot, v);
     UpdateClearReasonPane((const char*)gQuestBdatTables[idx], mQuestIdSlot);
     UpdateExpRewardPane((const char*)mBdatTable, mQuestIdSlot);
@@ -846,7 +847,7 @@ bool CQstLogInfo::OnFileEvent(CEventFile* event) {
         ApplyFontToTxtPanes(rootPane,
             CDeviceFont::getFontInfo(1)->getFont());
 
-        nw4r::ut::PackedFont* font9C = CUICfManager_getPackedFont9C();
+        nw4r::ut::PackedFont* font9C = getBattleFont02();
         if (font9C != 0) {
             setLayoutTextBoxFont(mLayout, "txt_gold00", font9C);
             setLayoutTextBoxFont(mLayout, "txt_gold01", font9C);
@@ -877,7 +878,7 @@ bool CQstLogInfo::OnFileEvent(CEventFile* event) {
     } else if (mCommonArcHandle == event->mFileHandle) {
         CBdat::setBdatEntry(2, mCommonArcHandle->getData());
         Bdat_GetTable_AA34();
-        mBdatTable = (u32)getFP(sQstLogBdatColumnNames[SearchThresholdIdx(mQuestIdSlot)]); // name-guess: .data[0x70] of BDAT column strings ("d%s", "eva_rate", "pc_arts", …)
+        mBdatTable = (u32)getFP(sQstLogBdatColumnNames[getQuestMapId(mQuestIdSlot)]); // name-guess: .data[0x70] of BDAT column strings ("d%s", "eva_rate", "pc_arts", …)
         this->RefreshQuestDisplay();
         mLoadedFlag = 1;
         mCommonArcHandle = 0;

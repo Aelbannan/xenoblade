@@ -75,8 +75,8 @@ void CSysWinBuff::Term() {
     sInstance = nullptr;
     IScnRender* render = this;
     mScene->removeRenderCB(render);
-    DecMenuCounter64080();
-    if (code80135FDC_getByte_64080() == 0)
+    popMenuDepth();
+    if (getMenuDepth() == 0)
         cf::CfGameManager::setPresentationFlag(false);
 }
 
@@ -89,10 +89,10 @@ void CSysWinBuff::Move() {
     CTaskGame::getInstance();
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
         return;
-    if (IsMenuState621F0() == 0) return;
+    if (isMenuEnabled() == 0) return;
     if (CMenuTutorial::isCreated() != 0) return;
     if ((gmGameFlags & 0x4000000) != 0) {
-        mField64 = 1;
+        mRemoveRequest = 1;
         return;
     }
 
@@ -126,8 +126,8 @@ void CSysWinBuff::Move() {
     }
     case SYS_WIN_BUFF_STATE_CLOSING:
         if (mSysWin.isActive()) {
-            mField67 = 0;
-            mField64 = 1;
+            mIsBlocking = 0;
+            mRemoveRequest = 1;
         }
         break;
     }
@@ -144,7 +144,7 @@ void CSysWinBuff::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
         return;
-    if (!IsMenuState621F0()) return;
+    if (!isMenuEnabled()) return;
     if (CMenuTutorial::isCreated() != 0) return;
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;

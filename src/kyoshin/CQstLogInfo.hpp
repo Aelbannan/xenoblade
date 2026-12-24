@@ -37,7 +37,7 @@ class CQstLogInfo;
 // BDAT manager (C-linkage free function; the CBdat:: form would mangle).
 
 // BDAT table handles used by the quest-log sub-updates (.sbss).
-// Quest-category name table indexed by SearchThresholdIdx (split1 .data).
+// Quest-category name table indexed by getQuestMapId (split1 .data).
 extern char* sQstLogBdatColumnNames[];
 
 class CQstLogInfo;

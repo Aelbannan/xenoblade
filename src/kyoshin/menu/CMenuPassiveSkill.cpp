@@ -112,7 +112,7 @@ void CMenuPassiveSkill::cbRenderBefore(CScn*) {
     // (bit 21 of the shared mode word) is clear.
     CTaskGame::getInstance();
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000)) return;
-    if (IsMenuState621F0() == 0) return;
+    if (isMenuEnabled() == 0) return;
 
     // Inner block: scope-exit dtor auto-emits the retail direct
     // `bl __dt__Q34nw4r3lyt8DrawInfoFv(drawInfo, -1)`; an explicit
@@ -216,7 +216,7 @@ void dispatchPassiveSkillInput(CMenuPassiveSkill* menu) {
     if (isClassic != 0) {
         // -- classic-controller chain --
         int special = 0;
-        if (code80135FDC_getByte_64077() > 1 && menu->mPassiveSkill.isSyswinOrLearned() == 0) {
+        if (getPartyCount() > 1 && menu->mPassiveSkill.isSyswinOrLearned() == 0) {
             special = 1;
         }
         menu->mPassiveSkill.setByte180(0);
@@ -251,7 +251,7 @@ void dispatchPassiveSkillInput(CMenuPassiveSkill* menu) {
         // -- Wii chain --
         menu->mPassiveSkill.setByte180(0);
         u32 first = pad->mPad.mHeldButtonFlags;
-        if ((first & 0x00001000) != 0 && code80135FDC_getByte_64077() > 1 &&
+        if ((first & 0x00001000) != 0 && getPartyCount() > 1 &&
             menu->mPassiveSkill.isSyswinOrLearned() == 0) {
             // Reset the idle timer (sound op 2 when it had run past the F4
             // threshold), re-arm the state byte and handle the turbo masks.
@@ -300,7 +300,7 @@ void dispatchPassiveSkillInput(CMenuPassiveSkill* menu) {
 // Same shape as updatePassiveSkillMenu but writes the +0x54 state flag instead.
 void setPassiveSkillReady(CMenuPassiveSkill* menu) {
     if (menu->mTitleAHelp.func_801C4124() != 0 && menu->mPassiveSkill.getActiveIfBusy() != 0) {
-        menu->mField54 = 1;
+        menu->mRemoveRequest = 1;
     }
 }
 
@@ -341,7 +341,7 @@ void confirmPassiveSkillMenu(CMenuPassiveSkill* menu) {
             playUISound(6);
         }
         menu->mState = CMenuPassiveSkill::PASSIVE_SKILL_MENU_STATE_CLOSED;
-        menu->mField54 = 1;
+        menu->mRemoveRequest = 1;
     }
 }
 

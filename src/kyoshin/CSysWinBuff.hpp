@@ -62,7 +62,7 @@ public:
     CSysWinBuff(CScn* scene, u16 arg)
         : mFileHandle(NULL), mScene(scene), mSysWin(0), mFlagB8(SYS_WIN_BUFF_STATE_WAIT_READY), mArgBA(arg) {
         cf::CfGameManager::setPresentationFlag(true);
-        code80135FDC_postIncByte_64080();
+        pushMenuDepth();
     }
     virtual ~CSysWinBuff();
     static CSysWinBuff* create(CProcess* registerParent, CScn* scene, u16 arg);

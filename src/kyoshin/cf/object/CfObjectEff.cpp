@@ -4,7 +4,7 @@
 #include "kyoshin/cf/CfRes.hpp"  // CfRes_getInstPtr*/getPcGridEntry (ResInfoEntry slots)
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/object/CfObjectEff.hpp"
-#include "kyoshin/CUIWindowManagerApi.hpp"
+#include "kyoshin/CUIWindowManager.hpp"
 #include "kyoshin/cf/code_800F42AC.hpp"
 #include "kyoshin/realtimeevt/CREvtEffect.hpp"
 #include "kyoshin/cf/object/CfObjectModel.hpp"

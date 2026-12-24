@@ -151,7 +151,7 @@ void CMenuKizunaTalkList::Move() {
             playUISound(6);
         }
         mState = KIZUNA_TALK_LIST_STATE_CLOSED;
-        mField54 = 1;
+        mRemoveRequest = 1;
     }
 
     switch (mState) {
@@ -181,7 +181,7 @@ void CMenuKizunaTalkList::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
         return;
-    if (IsMenuState621F0() == 0) return;
+    if (isMenuEnabled() == 0) return;
 
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
@@ -287,6 +287,6 @@ void KizunaList_Phase2Input(CMenuKizunaTalkList* menu) {
 void KizunaList_Phase3Flag(CMenuKizunaTalkList* menu) {
     if (menu->mTitleAHelp.func_801C4124() != 0 &&
         (&menu->mKizunaTalkList)->needsTalkRebuild() != 0) {
-        menu->mField54 = 1;
+        menu->mRemoveRequest = 1;
     }
 }

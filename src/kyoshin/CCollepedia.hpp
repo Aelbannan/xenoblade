@@ -2,7 +2,7 @@
 
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
-#include "kyoshin/CUIWindowManagerApi.hpp"
+#include "kyoshin/CUIWindowManager.hpp"
 #include "monolib/work/IWorkEvent.hpp"
 
 #include <types.h>

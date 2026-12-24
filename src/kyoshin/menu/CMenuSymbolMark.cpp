@@ -146,10 +146,10 @@ public:
         if (CtrlRemote_TouchBitByArg(0x20) <= 4) {
             return;
         }
-        if (IsMenuState621F0() == 0) {
+        if (isMenuEnabled() == 0) {
             return;
         }
-        if (GetSysStateFlag25() == 0) {
+        if (isSymbolMarkShown() == 0) {
             return;
         }
         if (gmGameFlags & 0xAFA40200) {
@@ -364,7 +364,7 @@ CSymbolMarkLayout::~CSymbolMarkLayout() {}
 
 void CSymbolMarkLayout::init() {
     buildLayout(&mLayout, CUICfManager_getArcResourceAccessor(), "mf70_cf10_dst.brlyt");
-    ApplyFontToTxtPanes(mLayout->GetRootPane(), CUICfManager_getPackedFont9C());
+    ApplyFontToTxtPanes(mLayout->GetRootPane(), getBattleFont02());
     LayoutSetTextBoxFmtValue(mLayout, "txt_km", "", 0);
     setVisible("txt_km", false);
     setVisible("pic_other", false);
@@ -416,15 +416,15 @@ void CSymbolMarkLayout::draw() {
 // Is one of this game's quests open in genre 1?
 int CSymbolMarkLayout::isNew() {
     for (u32 rank = 1; rank < 27; rank++) {
-        u16 start = GetU16PairEntry((u16)rank);
+        u16 start = getFirstQuestId((u16)rank);
         if (start == 0) {
             continue;
         }
-        u16 end = GetU16PairEntry((u16)(rank + 1));
+        u16 end = getFirstQuestId((u16)(rank + 1));
         for (u16 id = start; id < end; id++) {
             u32 kind = (u8)CtrlRemote_TouchBitByArg(id + 0x220);
             if ((kind != 0 && kind != 0xc8 && kind != 0xfe && kind != 0xff) != 0 &&
-                BdatGetU8Direct(gQuestBdatTables[SearchThresholdIdx(id)], "qst_genre", id) == 1) {
+                BdatGetU8Direct(gQuestBdatTables[getQuestMapId(id)], "qst_genre", id) == 1) {
                 return 1;
             }
         }
@@ -477,7 +477,7 @@ CMenuSymbolMark::CMenuSymbolMark(CScn* scn) : mScn(scn) {
         Bdat_GetTable_AA34();
         mIconFP = getFP("SYS_iconlist");
         mMarkerMaxRow = Bdat_GetMaxRow_B1EC(mMarkerFP);
-        mQuestFirstRow = GetU16PairEntry((u16)(mapIndex + 1));
+        mQuestFirstRow = getFirstQuestId((u16)(mapIndex + 1));
         mQuestFP = gQuestBdatTables[mapIndex];
         u32 questCount = Bdat_GetMaxRow_B1EC(mQuestFP);
         mQuestEndRow = questCount + mQuestFirstRow;
@@ -502,7 +502,7 @@ void CMenuSymbolMark::Init() {
         SymbolMarkEntry& entry = mEntries[i];
         buildLayout(&entry.layout, CUICfManager_getArcResourceAccessor(), "mf70_cf10_tagicon.brlyt");
         entry.layout->Animate();
-        ApplyFontToTxtPanes(entry.layout->GetRootPane(), getPackedFont());
+        ApplyFontToTxtPanes(entry.layout->GetRootPane(), getBattleFont01());
     }
     mInitialized = true;
     mScn->addRenderCB(this, 7, 0);
@@ -619,7 +619,7 @@ void CMenuSymbolMark::Move() {
     if (mMarkerFP == nullptr) {
         return;
     }
-    if (IsMenuState621F0() == 0) {
+    if (isMenuEnabled() == 0) {
         return;
     }
     if (gmGameFlags & 0xAFA40000) {
@@ -658,7 +658,7 @@ void CMenuSymbolMark::Move() {
 void CMenuSymbolMark::cbRenderBefore(CScn*) {
     if (CTaskGame::getInstance()->isFlag01Set() || (gmPauseFlags & 0x200000)) return;
     if (mMarkerFP == nullptr) return;
-    if (IsMenuState621F0() == 0) return;
+    if (isMenuEnabled() == 0) return;
     if (getUnk80664658()->mFlags & 0x100000) return;
     if (gmGameFlags & 0xAFA40000) return;
     if (mEntryCount == 0) return;
@@ -800,7 +800,7 @@ void CMenuSymbolMark::SymMark_RebuildEntryBuf() {
     memset(mMarkerRows, 0, sizeof(mMarkerRows));
     BdatHeader* fp = mMarkerFP;
     for (u32 id = 1; id <= mMarkerMaxRow; id++) {
-        if (func_80138574(fp, id) == 0) {
+        if (isMapMarkShown(fp, id) == 0) {
             continue;
         }
         if (BdatGetU8Direct(fp, "type", id) == 0) {
@@ -998,7 +998,7 @@ void CMenuSymbolMark::SymMark_AddRangeMarks() {
             if (npcId != object->unk8C_3) {
                 continue;
             }
-            if (CheckEntryConditions(mQuestFP, row) == 0) {
+            if (canTakeQuest(mQuestFP, row) == 0) {
                 continue;
             }
             if (isInView(*object->CfObject_getPosVector()) && isNewMark(object->field_0x74)) {
@@ -1020,7 +1020,7 @@ void CMenuSymbolMark::SymMark_SyncBufMarks() {
         u8 type = BdatGetU8Direct(fp, "type", row);
         u16 marker = BdatGetU16Direct(fp, "marker", row);
         u16 quest = BdatGetU16Direct(fp, "quest_no", row);
-        questFP = gQuestBdatTables[(u8)SearchThresholdIdx(quest)];
+        questFP = gQuestBdatTables[(u8)getQuestMapId(quest)];
         bool isStory = BdatGetU8Direct(questFP, "qst_genre", quest) == 1;
         bool isRelateNew = false;
         if (!isStory) {
@@ -1151,7 +1151,7 @@ void CMenuSymbolMark::SymMark_SyncBufMarks() {
             }
             break;
         case 6:
-            if (isNewMark(row) && !CheckState2CC8Active(marker)) {
+            if (isNewMark(row) && !isGimmickMarkDone(marker)) {
                 nw4r::math::VEC3 rec = *static_cast<const nw4r::math::VEC3*>(*getUnk80664658()->findPosByRow(marker));
                 if (isInView(rec)) {
                     mEntries[mEntryCount].nameId = row;

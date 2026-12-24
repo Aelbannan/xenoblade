@@ -6,7 +6,7 @@ extern char gmBdatNameText[0x24];
 
 namespace cf {
 
-UNKWORD CHelp_EndEvent::isTriggered() {
+int CHelp_EndEvent::isTriggered() {
     u32 v;
 
     if (mEventName != NULL) {

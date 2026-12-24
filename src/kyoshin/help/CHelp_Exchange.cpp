@@ -2,7 +2,7 @@
 #include "kyoshin/menu/CMenuItemExchange.hpp"
 
 namespace cf {
-UNKWORD CHelp_Exchange::isTriggered() {
+int CHelp_Exchange::isTriggered() {
     return CMenuItemExchange::isCreated();
 }
 } // namespace cf

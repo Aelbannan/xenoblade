@@ -82,7 +82,7 @@ public:
 
 // C-linkage helpers from other units (retail symbols are unmangled).
 // The cursor visibility/placement helpers are CBaseCur/CCur22 members
-// (CBaseCur.hpp); BuildSlotItemLists is declared in CEquipItemBox.hpp.
+// (CBaseCur.hpp); updatePartyList is declared in CEquipItemBox.hpp.
 
 // Party-select helpers (unmangled retail symbols).
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"

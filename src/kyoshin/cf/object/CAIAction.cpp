@@ -2874,20 +2874,33 @@ void cf::CAIAction::rebootAction() {
         mOwner->CObjectParam_signalActionEnd(0);
 }
 
+// Copies the entry's art name and its action sub-entries into the action table (name-guess).
+inline void cf::CAIAction::installEntry(const cf::CAIActionTableEntry* entry) {
+    char name[0x11];
+    std::memcpy(name, entry->name, 0x10);
+    name[0x10] = 0;
+    mArtsName = name;
+    const cf::CAIActionSubEntry* s = entry->actions;
+    for (int j = 0; j < entry->actionCount; j++) {
+        storeEntry(j, s->b0, s->b2, s->b3, s->b5, s->b4, s->b6, s->b7, s->b8, s->b9,
+                   s->b10, s->b11, 0);
+        s++;
+    }
+}
+
 // Walks the AI config table (*gAIActionTable): finds the entry whose id
 // matches (0x70/0x65 derived from the owner flags when sel == 0, else sel
 // itself) and whose arts id matches (the owner's current arts id when
 // sel == 0, else 0). The table's u16 fields are stored byte-swapped
-// (little-endian export), so they go through aiSwap16 on load. On a hit the action ring is cleared,
-// the art name is recorded (mArtsName), and the
-// entry's 0xC-byte action sub-entries are installed via CAIAction::storeEntry.
+// (little-endian export), so they go through aiSwap16 on load. On a hit installEntry copies
+// the art name and the action sub-entries into the action table, which the faction default clears first.
 // sel doubles as the lookup id throughout: retail keeps it in one
 // callee-saved register, re-derived to 0x70/0x65/0x63 as the walk proceeds.
 void cf::CAIAction::installArts(u32 sel, u32 want) {
     cf::CAIActionTable* table = gAIActionTable;
     u16 count = aiSwap16(table->count);
-    const cf::CAIActionTableEntry* e = table->entries;
     const cf::CAIActionTableEntry* p;
+    const cf::CAIActionTableEntry* e = table->entries;
 
     if (sel == 0) {
         // Faction default: owner bit 2 picks set 0x70, bit 4 picks set 0x65,
@@ -2898,27 +2911,11 @@ void cf::CAIAction::installArts(u32 sel, u32 want) {
         else if (flags & 0x4)
             sel = 0x65;
         if (sel != 0) {
-            int i = 0;
-            CAIActionEntry* p = ring.entries;
-            while (i < 0xA0) {
-                std::memset(p, 0, sizeof(CAIActionEntry));
-                p++;
-                i++;
-            }
+            resetEntries();
             for (int k = 0; k < count; k++) {
                 u16 arts = aiSwap16(e->artsId);
                 if (e->id == sel && arts == mOwner->unk8C_3) {
-                    char name[0x11];
-                    std::memcpy(name, e->name, 0x10);
-                    name[0x10] = 0;
-                    mArtsName = name;
-                    int j;
-                    const cf::CAIActionSubEntry* s = e->actions;
-                    for (j = 0; j < e->actionCount; j++) {
-                        storeEntry(j, s->b0, s->b2, s->b3, s->b5, s->b4, s->b6, s->b7, s->b8, s->b9,
-                                   s->b10, s->b11, 0);
-                        s++;
-                    }
+                    installEntry(e);
                     return;
                 }
                 e = (const cf::CAIActionTableEntry*)(e->actions + e->actionCount);
@@ -2933,17 +2930,7 @@ void cf::CAIAction::installArts(u32 sel, u32 want) {
     for (int k = 0; k < count; k++) {
         u16 arts = aiSwap16(p->artsId);
         if (p->id == sel && arts == want) {
-            char name[0x11];
-            std::memcpy(name, p->name, 0x10);
-            name[0x10] = 0;
-            mArtsName = name;
-            int j;
-            const cf::CAIActionSubEntry* s = p->actions;
-            for (j = 0; j < p->actionCount; j++) {
-                storeEntry(j, s->b0, s->b2, s->b3, s->b5, s->b4, s->b6, s->b7, s->b8, s->b9,
-                           s->b10, s->b11, 0);
-                s++;
-            }
+            installEntry(p);
             return;
         }
         p = (const cf::CAIActionTableEntry*)(p->actions + p->actionCount);

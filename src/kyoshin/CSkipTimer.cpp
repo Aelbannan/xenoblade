@@ -36,7 +36,7 @@ void CSkipTimer2::init() {
     buildLayout(&mLayout, mAccessor, "mf85_opt00_clock01.brlyt");
     bindLayoutAnimTransform(mLayout, &mAnim, mAccessor, "mf85_opt00_clock01_in.brlan");
     bindAnim();
-    setLayoutTextBoxFont(mLayout, "txt_time", CUICfManager_getPackedFontD8());
+    setLayoutTextBoxFont(mLayout, "txt_time", getBattleFont03());
     nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName("txt_time", true);
     pane->SetVisible(false);
     setReady();

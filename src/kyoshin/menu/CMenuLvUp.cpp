@@ -208,7 +208,7 @@ void CMenuLvUp::Move() {
     if (CTaskGame::getInstance()->isFlag01Set() ||
         (gmPauseFlags & 0x200000))
         return;
-    if (!IsMenuState621F0()) return;
+    if (!isMenuEnabled()) return;
     if (gmGameFlags & 0xbfe40000) return;
     if (cf::CfGameManager::isSceneLoading()) return;
 
@@ -248,8 +248,8 @@ void CMenuLvUp::Move() {
                      mEntries[2].mState) != 0;
     }
 
-    if (mField55 != 0) {
-        mField54 = 1;
+    if (mCloseRequest != 0) {
+        mRemoveRequest = 1;
     }
 }
 
@@ -260,7 +260,7 @@ void CMenuLvUp::cbRenderBefore(CScn*) {
     if (CTaskGame::getInstance()->isFlag01Set() ||
         (gmPauseFlags & 0x200000))
         return;
-    if (!IsMenuState621F0()) return;
+    if (!isMenuEnabled()) return;
     if (gmGameFlags & 0xbfe40000) return;
     if (cf::CfGameManager::isSceneLoading()) return;
     if (mMenuActive == 0) return;

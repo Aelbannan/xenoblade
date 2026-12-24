@@ -205,6 +205,7 @@ int classifyBattleCommand(int);
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"
+#include "kyoshin/CFlagBuffer.hpp"
 // --- forward decls for same-TU battle functions defined later in this file ---
 // Retail bool-normalize for (byte & mask): neg/or/rlwinm -> 0/1 (not >>n&1).
 #define bmByteBit01(byte, mask) \
@@ -8080,7 +8081,7 @@ s32 cf::CBattleManager::func_800EC918(cf::CfObjectActor* pc, cf::CfObjectActor* 
             }
             chainResult = 0;
         }
-        CUICfManager_queueMultiGetItemMenu((u8)chainResult);
+        CUICfManager::queueGetItemMultiMenu((u8)chainResult);
         CCharVoiceMan_EnqueueArtsVoice(pc, selectedArts);
         return 1;                                      // li r3,1 ; b .L_800F41D4
     }
@@ -8665,7 +8666,7 @@ void cf::CBattleManager::onActorsEmpty() {
 
                     list = holder.get();
                     if (list->mObjList.mCount != 0) {
-                        UIWin_CreateB4790Win(&sCItemFourSharedBlock, 0);
+                        CUIWindowManager::createGetItemMulti(&sCItemFourSharedBlock, 0);
 
                         CItem_clearSharedBox();
 

@@ -63,7 +63,7 @@ public:
     u8  mState;                     // 0xC8
     u8  mPadC9[3];                  // 0xC9-0xCB
     u32 mSelIndex;                  // 0xCC
-    u32 mShopListId;              // 0xD0 shop-list id (ctor arg 3; passed to CUICfManager_queueShopBuyMenu)
+    u32 mShopListId;              // 0xD0 shop-list id (ctor arg 3; passed to CUICfManager::queueShopBuyMenu)
 
     enum State {
         SHOP_SELECT_STATE_SHOW = 0,

@@ -1596,7 +1596,7 @@ int setIgnorePal(VMThread* vmThread) {
 
 // --- isVoiceJP (us-8004b5f4) ---
 int isVoiceJP(VMThread* vmThread) {
-    int lang = Class_80296898::getInstance()->mConfigData[0x0C];
+    int lang = CGameOption::getInstance()->mVoiceLanguage;
 
     VMArg ret;
     ret.type = (lang != 1) + VM_TYPE_TRUE;

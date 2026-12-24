@@ -27,25 +27,6 @@ void Pause_HandleExitInput(CMenuPause* p);
 
 // ---- Declarations private to this unit ----
 
-// C-linkage imports (retail symbol names -- these identifiers are pre-mangled
-// or unmangled in retail, so they must keep C linkage to bind to the literal
-// name).
-
-
-// Texture object returned by ArcResourceAccessor::GetResource for the 'timg'
-// tag. mChain (+0x08) -> mDims (+0x00) carries the 2D dimension header.
-struct CMenuPauseTexDims {
-    u16 field_0x0; // +0x00
-    u16 field_0x2; // +0x02
-};
-struct CMenuPauseTexChain {
-    CMenuPauseTexDims* mDims; // +0x00
-};
-struct CMenuPauseTexObj {
-    u8 _0[0x8];
-    CMenuPauseTexChain* mChain; // +0x08
-};
-
 // func_800853C8 is declared as a non-static member in CfGameManager.hpp;
 // the call needs that declaration fixed first. The other imports that used
 // to sit here were unused; the live calls use their real headers.
@@ -94,21 +75,17 @@ void CMenuPause::Init() {
                                                       : "fileID_1",
             0x6b);
         char* handle = MakeTplNameSysFile(msg);
-        void* tex = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, handle, NULL);
+        TPLPalette* tex = (TPLPalette*)CUICfManager_getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, handle, NULL);
         if (tex != NULL) {
-            PaneSetTexPaletteByName(mLayout, (const char*)((void*)"pic_btn00"), (TPLPalette*)tex);
-            // u16 -> f32 via MWCC's own 0x43300000 double-trick conversion:
-            // the width/height reads are hoisted ahead of FindPaneByName and
-            // the Size copy lands as two stfs pairs (pane + stack scratch).
-            CMenuPauseTexDims* dims =
-                ((CMenuPauseTexObj*)tex)->mChain->mDims;
-            u16 texHeight = dims->field_0x2;
-            u16 texWidth = dims->field_0x0;
+            PaneSetTexPaletteByName(mLayout, "pic_btn00", tex);
+            TPLHeader* header = tex->descriptorArray->textureHeader;
+            u16 width = header->width;
+            u16 height = header->height;
             nw4r::lyt::Pane* pane = mLayout->GetRootPane()
                                          ->FindPaneByName("pic_btn00",
                                                           true);
             if (pane != NULL) {
-                pane->SetSize(nw4r::lyt::Size(texHeight, texWidth));
+                pane->SetSize(nw4r::lyt::Size(width, height));
             }
         }
     }
@@ -122,18 +99,17 @@ void CMenuPause::Init() {
                                                       : "fileID_1",
             0x6c);
         char* handle = MakeTplNameSysFile(msg);
-        void* tex = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, handle, NULL);
+        TPLPalette* tex = (TPLPalette*)CUICfManager_getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, handle, NULL);
         if (tex != NULL) {
-            PaneSetTexPaletteByName(mLayout, (const char*)((void*)"pic_btn01"), (TPLPalette*)tex);
-            CMenuPauseTexDims* dims =
-                ((CMenuPauseTexObj*)tex)->mChain->mDims;
-            u16 texHeight = dims->field_0x2;
-            u16 texWidth = dims->field_0x0;
+            PaneSetTexPaletteByName(mLayout, (const char*)((void*)"pic_btn01"), tex);
+            TPLHeader* header = tex->descriptorArray->textureHeader;
+            u16 width = header->width;
+            u16 height = header->height;
             nw4r::lyt::Pane* pane = mLayout->GetRootPane()
                                          ->FindPaneByName("pic_btn01",
                                                           true);
             if (pane != NULL) {
-                pane->SetSize(nw4r::lyt::Size(texHeight, texWidth));
+                pane->SetSize(nw4r::lyt::Size(width, height));
             }
         }
     }
@@ -179,7 +155,7 @@ void CMenuPause::Move() {
 exit:
     return;
 body:
-    if (!IsMenuState621F0()) {
+    if (!isMenuEnabled()) {
         goto exit;
     }
     if (mLayout == NULL) {
@@ -203,7 +179,7 @@ body:
         if (AnimRewindFrame(mAnim,
                           1.0f) != 0) {
             mState = 0;
-            mField54 = 1;
+            mRemoveRequest = 1;
         }
         break;
     }
@@ -222,7 +198,7 @@ void CMenuPause::cbRenderBefore(CScn*) {
 done:
     return;
 body:
-    if (!IsMenuState621F0()) {
+    if (!isMenuEnabled()) {
         goto done;
     }
 
@@ -275,7 +251,7 @@ void Pause_HandleExitInput(CMenuPause* p) {
         second = (pad->mPressedButtonFlags >> 5) & 1;
     }
     if (first) {
-        MenuStateClear64064();
+        clearTalkVoiceWait();
         cf::CfGameManager::func_800853C8();
         CfSoundMan_PlayRequest(0, 3, 0, 0.6f);
         CfSoundMan_PlayRequest(0, 0xe, 0, 0.6f);

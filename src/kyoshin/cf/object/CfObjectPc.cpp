@@ -20,6 +20,7 @@
 #include "kyoshin/cf/CSuddenCommu.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/cf/CActParamAnimGame.hpp"
+#include "kyoshin/CUIWindowManager.hpp"
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 
 // Gravity (32.2 ft/s^2). Opens this TU's .sdata2; CfResPcImpl reads it by
@@ -301,7 +302,7 @@ void cf::CfObjectPc::CfObject_UnkVirtualFunc4() {
                 return;
             }
         } else {
-            if (active != 0 && UIWin_HasPendingUpdate(1) == 0) {
+            if (active != 0 && CUIWindowManager::isBlocking(1) == 0) {
                 dispatchItemLoad(3);
                 this->CObjectParam_signalActionEnd(0);
                 this->CfObjectModel_bindModelTo(0, "JUhead");

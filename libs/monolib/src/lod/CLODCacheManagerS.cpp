@@ -1,104 +1,76 @@
-// LOD cache-record distance manager (monolib/src/lod/CLODCacheManagerS).
-//
-// Private downstream fork decompilation.  Retail symbols are the (shortened)
-// "...Fv" names; real ABI arguments are passed explicitly (Metrowerks passes
-// extra registers even on Fv names -- see docs/MWCC_CASES.md "Fv ABI
-// note", and the sibling TU UnkClass_8046368C.cpp uses the same convention).
+// Animation curves of the map LOD files.
 
 #include <harness_catalog.h>
 #include <revolution/MTX.h>
 
 #include "libs/monolib/src/lod/CLODCacheManagerS.hpp"
 
-// ---------------------------------------------------------------------------
-// Shared sbss / sdata2 data (retail symbol names).
-// ---------------------------------------------------------------------------
-
-LOD::CLODCacheManagerS* sLodCacheRecords;  // cache records, stride 0xC
-LOD::LODDistEntry* sLodDistTable;   // distance table, stride 8
-LOD::LODLevelEntry* sLodLevelTable;   // level table, stride 0x10
-LOD::LODShortEntry* sLodShortTable;   // short table, stride 8
-LOD::LODCacheIndex* sLodCacheIndexTable;   // distance-key index table, stride 4
-u32* sLodPairOffsets;    // index -> pair-table offset
-u16* sLodPairTable;   // pair table, stride 2
-f32 sLodThresholdDist;     // LOD threshold distance
-u16 sLodEntryKeyThreshold;     // per-entry distance key threshold
+LOD::LODCurve* sLodCurves;
+LOD::LODLinearKey* sLodLinearKeys;
+LOD::LODHermiteKey* sLodHermiteKeys;
+LOD::LODTexKey* sLodTexKeys;
+LOD::LODVisibleKey* sLodVisibleKeys;
+u32* sLodCurveListOffsets;
+u16* sLodCurveLists;
+f32 sLodFrame;     // the frame the curves are read at
+u16 sLodFrameInt;  // its integer part
 
 using namespace LOD;
 
-// ===========================================================================
-// us-80467504  initLodTables  (bind LOD tables into the sbss bases)
-// ===========================================================================
-void CLODCacheManagerS::initLodTables(u8* buf)
+void LODCurve::initLodTables(u8* buf)
 {
-    // The LOD cache file opens with {offset, count} references to its tables;
-    // each table base is the file base plus the table's offset.
     const LODCacheHeader* hdr = reinterpret_cast<const LODCacheHeader*>(buf);
-    sLodCacheRecords = reinterpret_cast<CLODCacheManagerS*>(buf + hdr->records.offset);
-    sLodDistTable = reinterpret_cast<LODDistEntry*>(buf + hdr->dist.offset);
-    sLodPairOffsets = reinterpret_cast<u32*>(buf + hdr->pairOffsets.offset);
-    sLodPairTable = reinterpret_cast<u16*>(buf + hdr->pairs.offset);
-    sLodLevelTable = reinterpret_cast<LODLevelEntry*>(buf + hdr->levels.offset);
-    sLodCacheIndexTable = reinterpret_cast<LODCacheIndex*>(buf + hdr->cacheIndex.offset);
-    sLodShortTable = reinterpret_cast<LODShortEntry*>(buf + hdr->shorts.offset);
+    sLodCurves = reinterpret_cast<LODCurve*>(buf + hdr->curves.offset);
+    sLodLinearKeys = reinterpret_cast<LODLinearKey*>(buf + hdr->linearKeys.offset);
+    sLodCurveListOffsets = reinterpret_cast<u32*>(buf + hdr->listOffsets.offset);
+    sLodCurveLists = reinterpret_cast<u16*>(buf + hdr->lists.offset);
+    sLodHermiteKeys = reinterpret_cast<LODHermiteKey*>(buf + hdr->hermiteKeys.offset);
+    sLodVisibleKeys = reinterpret_cast<LODVisibleKey*>(buf + hdr->visibleKeys.offset);
+    sLodTexKeys = reinterpret_cast<LODTexKey*>(buf + hdr->texKeys.offset);
 }
 
-// ===========================================================================
-// us-804670e8  lerpDistEntry  (linear distance lookup)
-//
-// Return the base level distance when it precedes the sweep, the last bin
-// distance when it follows, otherwise linearly interpolate the two bins
-// that straddle the current LOD threshold key.
-// ===========================================================================
-f32 CLODCacheManagerS::lerpDistEntry(const CLODCacheManagerS* rec)
+f32 LODCurve::evalLinear(const LODCurve* rec)
 {
-    if (sLodThresholdDist <= (f32)rec->field_0x0) {
-        return sLodDistTable[rec->field_0x8].near;
+    if (sLodFrame <= (f32)rec->mFirstFrame) {
+        return sLodLinearKeys[rec->mFirstKey].mValue;
     }
-    if (sLodThresholdDist >= (f32)rec->field_0x2) {
-        return sLodDistTable[rec->field_0x8 + rec->field_0x6 - 1].near;
+    if (sLodFrame >= (f32)rec->mLastFrame) {
+        return sLodLinearKeys[rec->mFirstKey + rec->mKeyCount - 1].mValue;
     }
 
-    u16 key = sLodEntryKeyThreshold;
-    s32 cnt = rec->field_0x6;
-    const LODDistEntry* next = &sLodDistTable[rec->field_0x8 + 1];
+    u16 key = sLodFrameInt;
+    s32 cnt = rec->mKeyCount;
+    const LODLinearKey* next = &sLodLinearKeys[rec->mFirstKey + 1];
     for (s32 j = 1; j < cnt; j++) {
-        if (key < next->far) {
-            const LODDistEntry* prev = next - 1;
-            f32 range = next->far - prev->far;
-            f32 offset = sLodThresholdDist - prev->far;
+        if (key < next->mFrame) {
+            const LODLinearKey* prev = next - 1;
+            f32 range = next->mFrame - prev->mFrame;
+            f32 offset = sLodFrame - prev->mFrame;
             f32 t = offset / range;
-            return next->near * t + prev->near * (1.0f - t);
+            return next->mValue * t + prev->mValue * (1.0f - t);
         }
         next++;
     }
     return 0.0f;
 }
 
-// ===========================================================================
-// us-8046720c  catmullRomBin  (cubic Hermite distance lookup)
-//
-// Same sweep as lerpDistEntry, but the straddling pair is interpolated with a
-// cubic Hermite curve: f00 is the value, f04 the outgoing tangent and f08 the
-// incoming tangent of each level sample.
-// ===========================================================================
-f32 CLODCacheManagerS::catmullRomBin(const CLODCacheManagerS* rec)
+f32 LODCurve::evalHermite(const LODCurve* rec)
 {
-    if (sLodThresholdDist <= (f32)rec->field_0x0) {
-        return sLodLevelTable[rec->field_0x8].f00;
+    if (sLodFrame <= (f32)rec->mFirstFrame) {
+        return sLodHermiteKeys[rec->mFirstKey].mValue;
     }
-    if (sLodThresholdDist >= (f32)rec->field_0x2) {
-        return sLodLevelTable[rec->field_0x8 + rec->field_0x6 - 1].f00;
+    if (sLodFrame >= (f32)rec->mLastFrame) {
+        return sLodHermiteKeys[rec->mFirstKey + rec->mKeyCount - 1].mValue;
     }
 
-    u16 key = sLodEntryKeyThreshold;
-    s32 cnt = rec->field_0x6;
-    const LODLevelEntry* next = &sLodLevelTable[rec->field_0x8 + 1];
+    u16 key = sLodFrameInt;
+    s32 cnt = rec->mKeyCount;
+    const LODHermiteKey* next = &sLodHermiteKeys[rec->mFirstKey + 1];
     for (s32 j = 1; j < cnt; j++) {
-        if (key < next->far) {
-            const LODLevelEntry* prev = next - 1;
-            f32 range = next->far - prev->far;
-            f32 offset = sLodThresholdDist - prev->far;
+        if (key < next->mFrame) {
+            const LODHermiteKey* prev = next - 1;
+            f32 range = next->mFrame - prev->mFrame;
+            f32 offset = sLodFrame - prev->mFrame;
             f32 t = offset / range;
             f32 t2 = t * t;
             f32 t3 = t * t2;
@@ -106,53 +78,44 @@ f32 CLODCacheManagerS::catmullRomBin(const CLODCacheManagerS* rec)
             f32 h10 = t3 - 2.0f * t2 + t;
             f32 h01 = -2.0f * t3 + 3.0f * t2;
             f32 h11 = t3 - t2;
-            return prev->f00 * h00 + prev->f04 * h10 + next->f00 * h01 + next->f08 * h11;
+            return prev->mValue * h00 + prev->mTangentOut * h10 + next->mValue * h01 + next->mTangentIn * h11;
         }
         next++;
     }
     return 0.0f;
 }
 
-// ===========================================================================
-// us-8046736c  fetchSampleXY  (2D distance -> integer sample lookup)
-//
-// Looks up a cache record by the pair table, linearly interpolates the
-// straddling samples and rounds the result.  Emits the next bin's word pair
-// (outX/outY) when the rounded value equals its sample, else the previous
-// bin's pair.
-//
-// Retail does not return after the two range clamps: both fall through to the
-// bin search below.
-// ===========================================================================
-void CLODCacheManagerS::fetchSampleXY(int* outA, int* outB, u32 index)
+// The texture of the nearer key. Before the first and after the last key the search
+// still runs, and sets both to 0.
+void LODCurve::getTexKey(int* outA, int* outB, u32 index)
 {
-    u16 kind = sLodPairTable[sLodPairOffsets[index] + 1];
-    const CLODCacheManagerS* rec = &sLodCacheRecords[kind];
+    u16 kind = sLodCurveLists[sLodCurveListOffsets[index] + 1];
+    const LODCurve* rec = &sLodCurves[kind];
 
-    if (sLodThresholdDist <= (f32)rec->field_0x0) {
-        *outA = sLodShortTable[rec->field_0x8].outX;
-        *outB = sLodShortTable[rec->field_0x8].outY;
-    } else if (sLodThresholdDist >= (f32)rec->field_0x2) {
-        *outA = sLodShortTable[rec->field_0x8 + rec->field_0x6 - 1].outX;
-        *outB = sLodShortTable[rec->field_0x8 + rec->field_0x6 - 1].outY;
+    if (sLodFrame <= (f32)rec->mFirstFrame) {
+        *outA = sLodTexKeys[rec->mFirstKey].mTexIndex;
+        *outB = sLodTexKeys[rec->mFirstKey].mPlttIndex;
+    } else if (sLodFrame >= (f32)rec->mLastFrame) {
+        *outA = sLodTexKeys[rec->mFirstKey + rec->mKeyCount - 1].mTexIndex;
+        *outB = sLodTexKeys[rec->mFirstKey + rec->mKeyCount - 1].mPlttIndex;
     }
 
-    u16 key = sLodEntryKeyThreshold;
-    s32 cnt = rec->field_0x6;
-    const LODShortEntry* next = &sLodShortTable[rec->field_0x8 + 1];
+    u16 key = sLodFrameInt;
+    s32 cnt = rec->mKeyCount;
+    const LODTexKey* next = &sLodTexKeys[rec->mFirstKey + 1];
     for (s32 j = 1; j < cnt; j++) {
-        if (key < next->far) {
-            const LODShortEntry* prev = next - 1;
-            f32 range = next->far - prev->far;
-            f32 offset = sLodThresholdDist - prev->far;
+        if (key < next->mFrame) {
+            const LODTexKey* prev = next - 1;
+            f32 range = next->mFrame - prev->mFrame;
+            f32 offset = sLodFrame - prev->mFrame;
             f32 t = offset / range;
-            f32 value = next->val * t + prev->val * (1.0f - t);
-            if ((s32)(value + 0.5f) == next->val) {
-                *outA = next->outX;
-                *outB = next->outY;
+            f32 value = next->mValue * t + prev->mValue * (1.0f - t);
+            if ((s32)(value + 0.5f) == next->mValue) {
+                *outA = next->mTexIndex;
+                *outB = next->mPlttIndex;
             } else {
-                *outA = prev->outX;
-                *outB = prev->outY;
+                *outA = prev->mTexIndex;
+                *outB = prev->mPlttIndex;
             }
             return;
         }
@@ -162,32 +125,22 @@ void CLODCacheManagerS::fetchSampleXY(int* outA, int* outB, u32 index)
     *outB = 0;
 }
 
-// ===========================================================================
-// us-80467560  findCutBinIdx  (distance-bin lookup: which index cuts?)
-//
-// Returns nonzero when the index element preceding the first bin whose far
-// cutoff exceeds the per-entry key lies inside the given near/far sweep.
-// Byte-identical FULL_MATCH target (fixed u16->f32 float-conv codegen).
-// ===========================================================================
-s32 CLODCacheManagerS::findCutBinIdx() const
+s32 LODCurve::isVisible() const
 {
-    // Sweep up to the near distance: report the first element's near state.
-    if (sLodThresholdDist <= (f32)(u32)field_0x0) {
-        return sLodCacheIndexTable[field_0x8].field_0x0 != 0;
+    if (sLodFrame <= (f32)(u32)mFirstFrame) {
+        return sLodVisibleKeys[mFirstKey].mVisible != 0;
     }
 
-    // Sweep past the far distance: report the last element's near state.
-    if (sLodThresholdDist >= (f32)(u32)field_0x2) {
-        return sLodCacheIndexTable[field_0x8 + field_0x6 - 1].field_0x0 != 0;
+    if (sLodFrame >= (f32)(u32)mLastFrame) {
+        return sLodVisibleKeys[mFirstKey + mKeyCount - 1].mVisible != 0;
     }
 
-    // Inside the sweep: walk forward until a bin's far cutoff exceeds the key.
-    u16 key = sLodEntryKeyThreshold;
-    s32 cnt = (s32)field_0x6;
-    LODCacheIndex* e = &sLodCacheIndexTable[field_0x8 + 1];
+    u16 key = sLodFrameInt;
+    s32 cnt = (s32)mKeyCount;
+    LODVisibleKey* e = &sLodVisibleKeys[mFirstKey + 1];
     for (s32 j = 1; j < cnt; j++) {
-        if (key < e->far) {
-            return (e - 1)->field_0x0 != 0;
+        if (key < e->mFrame) {
+            return (e - 1)->mVisible != 0;
         }
         e++;
     }

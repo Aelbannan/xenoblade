@@ -858,7 +858,7 @@ void cf::CTaskREvent::updateBusyDimming(int arg) {
     }
     if (busy != 0) {
         if (gmGameFlags.test(0x00040000) &&
-            Class_80296898::getInstance()->mConfigData[0x20] == 0) {
+            CGameOption::getInstance()->mTalkVoiceWait == 0) {
             busy = 0;
         }
         if (!gmGameFlags.test(0x02040000) &&

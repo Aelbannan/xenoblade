@@ -75,7 +75,7 @@ void CMenuSkipTimer::Move() {
                 playUISound(6);
             }
             mState = STATE_CLOSED;
-            mField54 = 1;
+            mRemoveRequest = 1;
         }
     }
 
@@ -95,7 +95,7 @@ void CMenuSkipTimer::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
         return;
-    if (IsMenuState621F0() == 0) return;
+    if (isMenuEnabled() == 0) return;
 
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
@@ -180,6 +180,6 @@ void CMenuSkipTimer::updateSelect() {
 void CMenuSkipTimer::updateClosing() {
     if (mTitleAHelp.func_801C4124() != 0 &&
         mSkipTimer.isIdle() != 0) {
-        mField54 = 1;
+        mRemoveRequest = 1;
     }
 }

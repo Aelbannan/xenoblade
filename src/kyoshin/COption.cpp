@@ -45,7 +45,7 @@ static bool sOptionBclnVisible[21] = {
 };
 
 // Working copy of the game configuration that the option rows edit.
-Class_80296898 gOptionConfigEdit;
+CGameOption gOptionConfigEdit;
 // Voice-language value last pushed to the game objects.
 u8 gOptionVoiceLanguage;
 
@@ -449,9 +449,9 @@ void COption::advanceState6To3() {
 void COption::tickConfigSync() {
     if (mSyncState == 0) {
         if (mDialogChoice == 0) {
-            u8 voiceLanguage = Class_80296898::getInstance()->mConfigData[0xC];
-            updateConfig(gOptionConfigEdit.mSlotFlags, true);
-            if (voiceLanguage != Class_80296898::getInstance()->mConfigData[0xC]) {
+            u8 voiceLanguage = CGameOption::getInstance()->mVoiceLanguage;
+            updateConfig(&gOptionConfigEdit, true);
+            if (voiceLanguage != CGameOption::getInstance()->mVoiceLanguage) {
                 if (cf::CfGameManager::isManagerInitialized() && !(gmPauseFlags & 0x1000000)) {
                     for (cf::CfObject* obj = firstObjB68(); obj != nullptr; obj = nextObjB68(obj)) {
                         static_cast<cf::CfObjectMove*>(obj)->relaySubB0Slot2C();
@@ -461,8 +461,8 @@ void COption::tickConfigSync() {
                     }
                 }
             }
-            if (voiceLanguage != Class_80296898::getInstance()->mConfigData[0xC]) {
-                gOptionVoiceLanguage = Class_80296898::getInstance()->mConfigData[0xC];
+            if (voiceLanguage != CGameOption::getInstance()->mVoiceLanguage) {
+                gOptionVoiceLanguage = CGameOption::getInstance()->mVoiceLanguage;
             }
         }
         mSyncState = 1;
@@ -507,7 +507,7 @@ void COption::syncConfigAndRefresh() {
     if (mArcAccessor != 0) {
         mIsReady = 1;
         mIsLoaded = 1;
-        memcpy(&gOptionConfigEdit, Class_80296898::getInstance(), sizeof(Class_80296898));
+        memcpy(&gOptionConfigEdit, CGameOption::getInstance(), sizeof(CGameOption));
         refreshRows();
     }
 }
@@ -543,9 +543,9 @@ void COption::refreshRows() {
 u16 COption::readConfigCell(u8 row) {
     switch (row) {
     case 0:
-        return gOptionConfigEdit.mConfigData[0xC];
+        return gOptionConfigEdit.mVoiceLanguage;
     case 1:
-        switch (gOptionConfigEdit.mFrameCount) {
+        switch (gOptionConfigEdit.mBrightness) {
         case 8:
             return 0;
         case 10:
@@ -559,43 +559,43 @@ u16 COption::readConfigCell(u8 row) {
         }
         break;
     case 2:
-        return gOptionConfigEdit.mConfigData[0x10];
+        return gOptionConfigEdit.mShowKeyAssign;
     case 3:
-        return gOptionConfigEdit.mConfigData[0x11];
+        return gOptionConfigEdit.mShowArtsHelp;
     case 4:
-        return gOptionConfigEdit.mConfigData[0x13];
+        return gOptionConfigEdit.mShowEnemyIcon;
     case 5:
-        return gOptionConfigEdit.mConfigData[0x12];
+        return gOptionConfigEdit.mBuffHelpOnce;
     case 6:
-        return gOptionConfigEdit.mConfigData[0x14];
+        return gOptionConfigEdit.mShowBattleTelop;
     case 7:
-        return gOptionConfigEdit.mConfigData[0x15];
+        return gOptionConfigEdit.mShowSymbolMark;
     case 8:
-        return gOptionConfigEdit.mSlotFlags[0];
+        return gOptionConfigEdit.mCameraDirY;
     case 9:
-        return gOptionConfigEdit.mSlotFlags[1];
+        return gOptionConfigEdit.mCameraDirX;
     case 10:
-        return gOptionConfigEdit.mSlotFlags[2];
+        return gOptionConfigEdit.mCameraSpeedY;
     case 11:
-        return gOptionConfigEdit.mSlotFlags[3];
+        return gOptionConfigEdit.mCameraSpeedX;
     case 12:
-        return gOptionConfigEdit.mSlotFlags[4];
+        return gOptionConfigEdit.mCameraZoomSpeed;
     case 13:
-        return gOptionConfigEdit.mSlotFlags[5];
+        return gOptionConfigEdit.mCameraHeight;
     case 14:
-        return gOptionConfigEdit.mSlotFlags[6];
+        return gOptionConfigEdit.mCameraSlope;
     case 15:
-        return gOptionConfigEdit.mSlotFlags[7];
+        return gOptionConfigEdit.mCameraTarget;
     case 16:
-        return gOptionConfigEdit.mConfigData[0x0];
+        return gOptionConfigEdit.mShowMiniMap;
     case 17:
-        return gOptionConfigEdit.mConfigData[0x1];
+        return gOptionConfigEdit.mRotateMiniMap;
     case 18:
-        return gOptionConfigEdit.mConfigData[0x20];
+        return gOptionConfigEdit.mTalkVoiceWait;
     case 19:
-        return gOptionConfigEdit.mConfigData[0x22];
+        return gOptionConfigEdit.mShowSubtitle;
     case 20:
-        return gOptionConfigEdit.mConfigData[0x21];
+        return gOptionConfigEdit.mInstantTalkText;
     }
     return 0;
 }
@@ -607,67 +607,67 @@ u16 COption::readCurrentConfigCell() {
 void COption::writeConfigCell(u8 value) {
     switch (mRowTop + mRow) {
     case 0:
-        gOptionConfigEdit.mConfigData[0xC] = value;
+        gOptionConfigEdit.mVoiceLanguage = value;
         break;
     case 1:
-        gOptionConfigEdit.mFrameCount = value;
+        gOptionConfigEdit.mBrightness = value;
         break;
     case 2:
-        gOptionConfigEdit.mConfigData[0x10] = value;
+        gOptionConfigEdit.mShowKeyAssign = value;
         break;
     case 3:
-        gOptionConfigEdit.mConfigData[0x11] = value;
+        gOptionConfigEdit.mShowArtsHelp = value;
         break;
     case 4:
-        gOptionConfigEdit.mConfigData[0x13] = value;
+        gOptionConfigEdit.mShowEnemyIcon = value;
         break;
     case 5:
-        gOptionConfigEdit.mConfigData[0x12] = value;
+        gOptionConfigEdit.mBuffHelpOnce = value;
         break;
     case 6:
-        gOptionConfigEdit.mConfigData[0x14] = value;
+        gOptionConfigEdit.mShowBattleTelop = value;
         break;
     case 7:
-        gOptionConfigEdit.mConfigData[0x15] = value;
+        gOptionConfigEdit.mShowSymbolMark = value;
         break;
     case 8:
-        gOptionConfigEdit.mSlotFlags[0] = value;
+        gOptionConfigEdit.mCameraDirY = value;
         break;
     case 9:
-        gOptionConfigEdit.mSlotFlags[1] = value;
+        gOptionConfigEdit.mCameraDirX = value;
         break;
     case 10:
-        gOptionConfigEdit.mSlotFlags[2] = value;
+        gOptionConfigEdit.mCameraSpeedY = value;
         break;
     case 11:
-        gOptionConfigEdit.mSlotFlags[3] = value;
+        gOptionConfigEdit.mCameraSpeedX = value;
         break;
     case 12:
-        gOptionConfigEdit.mSlotFlags[4] = value;
+        gOptionConfigEdit.mCameraZoomSpeed = value;
         break;
     case 13:
-        gOptionConfigEdit.mSlotFlags[5] = value;
+        gOptionConfigEdit.mCameraHeight = value;
         break;
     case 14:
-        gOptionConfigEdit.mSlotFlags[6] = value;
+        gOptionConfigEdit.mCameraSlope = value;
         break;
     case 15:
-        gOptionConfigEdit.mSlotFlags[7] = value;
+        gOptionConfigEdit.mCameraTarget = value;
         break;
     case 16:
-        gOptionConfigEdit.mConfigData[0x0] = value;
+        gOptionConfigEdit.mShowMiniMap = value;
         break;
     case 17:
-        gOptionConfigEdit.mConfigData[0x1] = value;
+        gOptionConfigEdit.mRotateMiniMap = value;
         break;
     case 18:
-        gOptionConfigEdit.mConfigData[0x20] = value;
+        gOptionConfigEdit.mTalkVoiceWait = value;
         break;
     case 19:
-        gOptionConfigEdit.mConfigData[0x22] = value;
+        gOptionConfigEdit.mShowSubtitle = value;
         break;
     case 20:
-        gOptionConfigEdit.mConfigData[0x21] = value;
+        gOptionConfigEdit.mInstantTalkText = value;
         break;
     }
 }
@@ -678,116 +678,116 @@ void COption::configIncrement() {
     u8 max = getCellMax();
     switch (mRowTop + mRow) {
     case 0:
-        if (++gOptionConfigEdit.mConfigData[0xC] >= max) {
-            gOptionConfigEdit.mConfigData[0xC] = 0;
+        if (++gOptionConfigEdit.mVoiceLanguage >= max) {
+            gOptionConfigEdit.mVoiceLanguage = 0;
         }
         break;
     case 1:
-        if ((gOptionConfigEdit.mFrameCount += 2) > max) {
-            gOptionConfigEdit.mFrameCount = 8;
+        if ((gOptionConfigEdit.mBrightness += 2) > max) {
+            gOptionConfigEdit.mBrightness = 8;
         }
         break;
     case 2:
-        if (++gOptionConfigEdit.mConfigData[0x10] >= max) {
-            gOptionConfigEdit.mConfigData[0x10] = 0;
+        if (++gOptionConfigEdit.mShowKeyAssign >= max) {
+            gOptionConfigEdit.mShowKeyAssign = 0;
         }
         break;
     case 3:
-        if (++gOptionConfigEdit.mConfigData[0x11] >= max) {
-            gOptionConfigEdit.mConfigData[0x11] = 0;
+        if (++gOptionConfigEdit.mShowArtsHelp >= max) {
+            gOptionConfigEdit.mShowArtsHelp = 0;
         }
         break;
     case 4:
-        if (++gOptionConfigEdit.mConfigData[0x13] >= max) {
-            gOptionConfigEdit.mConfigData[0x13] = 0;
+        if (++gOptionConfigEdit.mShowEnemyIcon >= max) {
+            gOptionConfigEdit.mShowEnemyIcon = 0;
         }
         break;
     case 5:
-        if (++gOptionConfigEdit.mConfigData[0x12] >= max) {
-            gOptionConfigEdit.mConfigData[0x12] = 0;
+        if (++gOptionConfigEdit.mBuffHelpOnce >= max) {
+            gOptionConfigEdit.mBuffHelpOnce = 0;
         }
         break;
     case 6:
-        if (++gOptionConfigEdit.mConfigData[0x14] >= max) {
-            gOptionConfigEdit.mConfigData[0x14] = 0;
+        if (++gOptionConfigEdit.mShowBattleTelop >= max) {
+            gOptionConfigEdit.mShowBattleTelop = 0;
         }
         break;
     case 7:
-        if (++gOptionConfigEdit.mConfigData[0x15] >= max) {
-            gOptionConfigEdit.mConfigData[0x15] = 0;
+        if (++gOptionConfigEdit.mShowSymbolMark >= max) {
+            gOptionConfigEdit.mShowSymbolMark = 0;
         }
         break;
     case 8:
-        if (++gOptionConfigEdit.mSlotFlags[0] >= max) {
-            gOptionConfigEdit.mSlotFlags[0] = 0;
+        if (++gOptionConfigEdit.mCameraDirY >= max) {
+            gOptionConfigEdit.mCameraDirY = 0;
         }
         break;
     case 9:
-        if (++gOptionConfigEdit.mSlotFlags[1] >= max) {
-            gOptionConfigEdit.mSlotFlags[1] = 0;
+        if (++gOptionConfigEdit.mCameraDirX >= max) {
+            gOptionConfigEdit.mCameraDirX = 0;
         }
         break;
     case 10:
-        if (gOptionConfigEdit.mSlotFlags[2] == 0) {
-            gOptionConfigEdit.mSlotFlags[2] = max - 1;
+        if (gOptionConfigEdit.mCameraSpeedY == 0) {
+            gOptionConfigEdit.mCameraSpeedY = max - 1;
         } else {
-            gOptionConfigEdit.mSlotFlags[2]--;
+            gOptionConfigEdit.mCameraSpeedY--;
         }
         break;
     case 11:
-        if (gOptionConfigEdit.mSlotFlags[3] == 0) {
-            gOptionConfigEdit.mSlotFlags[3] = max - 1;
+        if (gOptionConfigEdit.mCameraSpeedX == 0) {
+            gOptionConfigEdit.mCameraSpeedX = max - 1;
         } else {
-            gOptionConfigEdit.mSlotFlags[3]--;
+            gOptionConfigEdit.mCameraSpeedX--;
         }
         break;
     case 12:
-        if (gOptionConfigEdit.mSlotFlags[4] == 0) {
-            gOptionConfigEdit.mSlotFlags[4] = max - 1;
+        if (gOptionConfigEdit.mCameraZoomSpeed == 0) {
+            gOptionConfigEdit.mCameraZoomSpeed = max - 1;
         } else {
-            gOptionConfigEdit.mSlotFlags[4]--;
+            gOptionConfigEdit.mCameraZoomSpeed--;
         }
         break;
     case 13:
-        if (gOptionConfigEdit.mSlotFlags[5] == 0) {
-            gOptionConfigEdit.mSlotFlags[5] = max - 1;
+        if (gOptionConfigEdit.mCameraHeight == 0) {
+            gOptionConfigEdit.mCameraHeight = max - 1;
         } else {
-            gOptionConfigEdit.mSlotFlags[5]--;
+            gOptionConfigEdit.mCameraHeight--;
         }
         break;
     case 14:
-        if (++gOptionConfigEdit.mSlotFlags[6] >= max) {
-            gOptionConfigEdit.mSlotFlags[6] = 0;
+        if (++gOptionConfigEdit.mCameraSlope >= max) {
+            gOptionConfigEdit.mCameraSlope = 0;
         }
         break;
     case 15:
-        if (++gOptionConfigEdit.mSlotFlags[7] >= max) {
-            gOptionConfigEdit.mSlotFlags[7] = 0;
+        if (++gOptionConfigEdit.mCameraTarget >= max) {
+            gOptionConfigEdit.mCameraTarget = 0;
         }
         break;
     case 16:
-        if (++gOptionConfigEdit.mConfigData[0x0] >= max) {
-            gOptionConfigEdit.mConfigData[0x0] = 0;
+        if (++gOptionConfigEdit.mShowMiniMap >= max) {
+            gOptionConfigEdit.mShowMiniMap = 0;
         }
         break;
     case 17:
-        if (++gOptionConfigEdit.mConfigData[0x1] >= max) {
-            gOptionConfigEdit.mConfigData[0x1] = 0;
+        if (++gOptionConfigEdit.mRotateMiniMap >= max) {
+            gOptionConfigEdit.mRotateMiniMap = 0;
         }
         break;
     case 18:
-        if (++gOptionConfigEdit.mConfigData[0x20] >= max) {
-            gOptionConfigEdit.mConfigData[0x20] = 0;
+        if (++gOptionConfigEdit.mTalkVoiceWait >= max) {
+            gOptionConfigEdit.mTalkVoiceWait = 0;
         }
         break;
     case 19:
-        if (++gOptionConfigEdit.mConfigData[0x22] >= max) {
-            gOptionConfigEdit.mConfigData[0x22] = 0;
+        if (++gOptionConfigEdit.mShowSubtitle >= max) {
+            gOptionConfigEdit.mShowSubtitle = 0;
         }
         break;
     case 20:
-        if (++gOptionConfigEdit.mConfigData[0x21] >= max) {
-            gOptionConfigEdit.mConfigData[0x21] = 0;
+        if (++gOptionConfigEdit.mInstantTalkText >= max) {
+            gOptionConfigEdit.mInstantTalkText = 0;
         }
         break;
     }
@@ -799,142 +799,142 @@ void COption::configDecrement() {
     u8 max = getCellMax();
     switch (mRowTop + mRow) {
     case 0:
-        if (gOptionConfigEdit.mConfigData[0xC] == 0) {
-            gOptionConfigEdit.mConfigData[0xC] = max - 1;
+        if (gOptionConfigEdit.mVoiceLanguage == 0) {
+            gOptionConfigEdit.mVoiceLanguage = max - 1;
         } else {
-            gOptionConfigEdit.mConfigData[0xC]--;
+            gOptionConfigEdit.mVoiceLanguage--;
         }
         break;
     case 1:
-        if (gOptionConfigEdit.mFrameCount == 8) {
-            gOptionConfigEdit.mFrameCount = max;
+        if (gOptionConfigEdit.mBrightness == 8) {
+            gOptionConfigEdit.mBrightness = max;
         } else {
-            gOptionConfigEdit.mFrameCount -= 2;
+            gOptionConfigEdit.mBrightness -= 2;
         }
         break;
     case 2:
-        if (gOptionConfigEdit.mConfigData[0x10] == 0) {
-            gOptionConfigEdit.mConfigData[0x10] = max - 1;
+        if (gOptionConfigEdit.mShowKeyAssign == 0) {
+            gOptionConfigEdit.mShowKeyAssign = max - 1;
         } else {
-            gOptionConfigEdit.mConfigData[0x10]--;
+            gOptionConfigEdit.mShowKeyAssign--;
         }
         break;
     case 3:
-        if (gOptionConfigEdit.mConfigData[0x11] == 0) {
-            gOptionConfigEdit.mConfigData[0x11] = max - 1;
+        if (gOptionConfigEdit.mShowArtsHelp == 0) {
+            gOptionConfigEdit.mShowArtsHelp = max - 1;
         } else {
-            gOptionConfigEdit.mConfigData[0x11]--;
+            gOptionConfigEdit.mShowArtsHelp--;
         }
         break;
     case 4:
-        if (gOptionConfigEdit.mConfigData[0x13] == 0) {
-            gOptionConfigEdit.mConfigData[0x13] = max - 1;
+        if (gOptionConfigEdit.mShowEnemyIcon == 0) {
+            gOptionConfigEdit.mShowEnemyIcon = max - 1;
         } else {
-            gOptionConfigEdit.mConfigData[0x13]--;
+            gOptionConfigEdit.mShowEnemyIcon--;
         }
         break;
     case 5:
-        if (gOptionConfigEdit.mConfigData[0x12] == 0) {
-            gOptionConfigEdit.mConfigData[0x12] = max - 1;
+        if (gOptionConfigEdit.mBuffHelpOnce == 0) {
+            gOptionConfigEdit.mBuffHelpOnce = max - 1;
         } else {
-            gOptionConfigEdit.mConfigData[0x12]--;
+            gOptionConfigEdit.mBuffHelpOnce--;
         }
         break;
     case 6:
-        if (gOptionConfigEdit.mConfigData[0x14] == 0) {
-            gOptionConfigEdit.mConfigData[0x14] = max - 1;
+        if (gOptionConfigEdit.mShowBattleTelop == 0) {
+            gOptionConfigEdit.mShowBattleTelop = max - 1;
         } else {
-            gOptionConfigEdit.mConfigData[0x14]--;
+            gOptionConfigEdit.mShowBattleTelop--;
         }
         break;
     case 7:
-        if (gOptionConfigEdit.mConfigData[0x15] == 0) {
-            gOptionConfigEdit.mConfigData[0x15] = max - 1;
+        if (gOptionConfigEdit.mShowSymbolMark == 0) {
+            gOptionConfigEdit.mShowSymbolMark = max - 1;
         } else {
-            gOptionConfigEdit.mConfigData[0x15]--;
+            gOptionConfigEdit.mShowSymbolMark--;
         }
         break;
     case 8:
-        if (gOptionConfigEdit.mSlotFlags[0] == 0) {
-            gOptionConfigEdit.mSlotFlags[0] = max - 1;
+        if (gOptionConfigEdit.mCameraDirY == 0) {
+            gOptionConfigEdit.mCameraDirY = max - 1;
         } else {
-            gOptionConfigEdit.mSlotFlags[0]--;
+            gOptionConfigEdit.mCameraDirY--;
         }
         break;
     case 9:
-        if (gOptionConfigEdit.mSlotFlags[1] == 0) {
-            gOptionConfigEdit.mSlotFlags[1] = max - 1;
+        if (gOptionConfigEdit.mCameraDirX == 0) {
+            gOptionConfigEdit.mCameraDirX = max - 1;
         } else {
-            gOptionConfigEdit.mSlotFlags[1]--;
+            gOptionConfigEdit.mCameraDirX--;
         }
         break;
     case 10:
-        if (++gOptionConfigEdit.mSlotFlags[2] >= max) {
-            gOptionConfigEdit.mSlotFlags[2] = 0;
+        if (++gOptionConfigEdit.mCameraSpeedY >= max) {
+            gOptionConfigEdit.mCameraSpeedY = 0;
         }
         break;
     case 11:
-        if (++gOptionConfigEdit.mSlotFlags[3] >= max) {
-            gOptionConfigEdit.mSlotFlags[3] = 0;
+        if (++gOptionConfigEdit.mCameraSpeedX >= max) {
+            gOptionConfigEdit.mCameraSpeedX = 0;
         }
         break;
     case 12:
-        if (++gOptionConfigEdit.mSlotFlags[4] >= max) {
-            gOptionConfigEdit.mSlotFlags[4] = 0;
+        if (++gOptionConfigEdit.mCameraZoomSpeed >= max) {
+            gOptionConfigEdit.mCameraZoomSpeed = 0;
         }
         break;
     case 13:
-        if (++gOptionConfigEdit.mSlotFlags[5] >= max) {
-            gOptionConfigEdit.mSlotFlags[5] = 0;
+        if (++gOptionConfigEdit.mCameraHeight >= max) {
+            gOptionConfigEdit.mCameraHeight = 0;
         }
         break;
     case 14:
-        if (gOptionConfigEdit.mSlotFlags[6] == 0) {
-            gOptionConfigEdit.mSlotFlags[6] = max - 1;
+        if (gOptionConfigEdit.mCameraSlope == 0) {
+            gOptionConfigEdit.mCameraSlope = max - 1;
         } else {
-            gOptionConfigEdit.mSlotFlags[6]--;
+            gOptionConfigEdit.mCameraSlope--;
         }
         break;
     case 15:
-        if (gOptionConfigEdit.mSlotFlags[7] == 0) {
-            gOptionConfigEdit.mSlotFlags[7] = max - 1;
+        if (gOptionConfigEdit.mCameraTarget == 0) {
+            gOptionConfigEdit.mCameraTarget = max - 1;
         } else {
-            gOptionConfigEdit.mSlotFlags[7]--;
+            gOptionConfigEdit.mCameraTarget--;
         }
         break;
     case 16:
-        if (gOptionConfigEdit.mConfigData[0x0] == 0) {
-            gOptionConfigEdit.mConfigData[0x0] = max - 1;
+        if (gOptionConfigEdit.mShowMiniMap == 0) {
+            gOptionConfigEdit.mShowMiniMap = max - 1;
         } else {
-            gOptionConfigEdit.mConfigData[0x0]--;
+            gOptionConfigEdit.mShowMiniMap--;
         }
         break;
     case 17:
-        if (gOptionConfigEdit.mConfigData[0x1] == 0) {
-            gOptionConfigEdit.mConfigData[0x1] = max - 1;
+        if (gOptionConfigEdit.mRotateMiniMap == 0) {
+            gOptionConfigEdit.mRotateMiniMap = max - 1;
         } else {
-            gOptionConfigEdit.mConfigData[0x1]--;
+            gOptionConfigEdit.mRotateMiniMap--;
         }
         break;
     case 18:
-        if (gOptionConfigEdit.mConfigData[0x20] == 0) {
-            gOptionConfigEdit.mConfigData[0x20] = max - 1;
+        if (gOptionConfigEdit.mTalkVoiceWait == 0) {
+            gOptionConfigEdit.mTalkVoiceWait = max - 1;
         } else {
-            gOptionConfigEdit.mConfigData[0x20]--;
+            gOptionConfigEdit.mTalkVoiceWait--;
         }
         break;
     case 19:
-        if (gOptionConfigEdit.mConfigData[0x22] == 0) {
-            gOptionConfigEdit.mConfigData[0x22] = max - 1;
+        if (gOptionConfigEdit.mShowSubtitle == 0) {
+            gOptionConfigEdit.mShowSubtitle = max - 1;
         } else {
-            gOptionConfigEdit.mConfigData[0x22]--;
+            gOptionConfigEdit.mShowSubtitle--;
         }
         break;
     case 20:
-        if (gOptionConfigEdit.mConfigData[0x21] == 0) {
-            gOptionConfigEdit.mConfigData[0x21] = max - 1;
+        if (gOptionConfigEdit.mInstantTalkText == 0) {
+            gOptionConfigEdit.mInstantTalkText = max - 1;
         } else {
-            gOptionConfigEdit.mConfigData[0x21]--;
+            gOptionConfigEdit.mInstantTalkText--;
         }
         break;
     }
@@ -978,28 +978,28 @@ void COption::refreshCursorPanes() {
 }
 
 int COption::isConfigDirty() {
-    Class_80296898* current = Class_80296898::getInstance();
-    if (gOptionConfigEdit.mConfigData[0xC] != current->mConfigData[0xC]) return 1;
-    if (gOptionConfigEdit.mFrameCount != current->mFrameCount) return 1;
-    if (gOptionConfigEdit.mConfigData[0x10] != current->mConfigData[0x10]) return 1;
-    if (gOptionConfigEdit.mConfigData[0x11] != current->mConfigData[0x11]) return 1;
-    if (gOptionConfigEdit.mConfigData[0x13] != current->mConfigData[0x13]) return 1;
-    if (gOptionConfigEdit.mConfigData[0x12] != current->mConfigData[0x12]) return 1;
-    if (gOptionConfigEdit.mConfigData[0x14] != current->mConfigData[0x14]) return 1;
-    if (gOptionConfigEdit.mConfigData[0x15] != current->mConfigData[0x15]) return 1;
-    if (gOptionConfigEdit.mSlotFlags[0] != current->mSlotFlags[0]) return 1;
-    if (gOptionConfigEdit.mSlotFlags[1] != current->mSlotFlags[1]) return 1;
-    if (gOptionConfigEdit.mSlotFlags[2] != current->mSlotFlags[2]) return 1;
-    if (gOptionConfigEdit.mSlotFlags[3] != current->mSlotFlags[3]) return 1;
-    if (gOptionConfigEdit.mSlotFlags[4] != current->mSlotFlags[4]) return 1;
-    if (gOptionConfigEdit.mSlotFlags[5] != current->mSlotFlags[5]) return 1;
-    if (gOptionConfigEdit.mSlotFlags[6] != current->mSlotFlags[6]) return 1;
-    if (gOptionConfigEdit.mSlotFlags[7] != current->mSlotFlags[7]) return 1;
-    if (gOptionConfigEdit.mConfigData[0x0] != current->mConfigData[0x0]) return 1;
-    if (gOptionConfigEdit.mConfigData[0x1] != current->mConfigData[0x1]) return 1;
-    if (gOptionConfigEdit.mConfigData[0x20] != current->mConfigData[0x20]) return 1;
-    if (gOptionConfigEdit.mConfigData[0x22] != current->mConfigData[0x22]) return 1;
-    return gOptionConfigEdit.mConfigData[0x21] != current->mConfigData[0x21];
+    CGameOption* current = CGameOption::getInstance();
+    if (gOptionConfigEdit.mVoiceLanguage != current->mVoiceLanguage) return 1;
+    if (gOptionConfigEdit.mBrightness != current->mBrightness) return 1;
+    if (gOptionConfigEdit.mShowKeyAssign != current->mShowKeyAssign) return 1;
+    if (gOptionConfigEdit.mShowArtsHelp != current->mShowArtsHelp) return 1;
+    if (gOptionConfigEdit.mShowEnemyIcon != current->mShowEnemyIcon) return 1;
+    if (gOptionConfigEdit.mBuffHelpOnce != current->mBuffHelpOnce) return 1;
+    if (gOptionConfigEdit.mShowBattleTelop != current->mShowBattleTelop) return 1;
+    if (gOptionConfigEdit.mShowSymbolMark != current->mShowSymbolMark) return 1;
+    if (gOptionConfigEdit.mCameraDirY != current->mCameraDirY) return 1;
+    if (gOptionConfigEdit.mCameraDirX != current->mCameraDirX) return 1;
+    if (gOptionConfigEdit.mCameraSpeedY != current->mCameraSpeedY) return 1;
+    if (gOptionConfigEdit.mCameraSpeedX != current->mCameraSpeedX) return 1;
+    if (gOptionConfigEdit.mCameraZoomSpeed != current->mCameraZoomSpeed) return 1;
+    if (gOptionConfigEdit.mCameraHeight != current->mCameraHeight) return 1;
+    if (gOptionConfigEdit.mCameraSlope != current->mCameraSlope) return 1;
+    if (gOptionConfigEdit.mCameraTarget != current->mCameraTarget) return 1;
+    if (gOptionConfigEdit.mShowMiniMap != current->mShowMiniMap) return 1;
+    if (gOptionConfigEdit.mRotateMiniMap != current->mRotateMiniMap) return 1;
+    if (gOptionConfigEdit.mTalkVoiceWait != current->mTalkVoiceWait) return 1;
+    if (gOptionConfigEdit.mShowSubtitle != current->mShowSubtitle) return 1;
+    return gOptionConfigEdit.mInstantTalkText != current->mInstantTalkText;
 }
 
 bool COption::OnFileEvent(CEventFile* pEventFile) {

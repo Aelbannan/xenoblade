@@ -9,9 +9,9 @@ namespace cf {
 // inline the manager's static ctor calls (CHelpManager.o emits it).
 class CHelp_ToAttack : public CHelp {
 public:
-    CHelp_ToAttack(u32 owner, u32 param) : CHelp(owner, param) { reset(); }
+    CHelp_ToAttack(u32 seenFlag, u32 tutorialId) : CHelp(seenFlag, tutorialId) { reset(); }
 
-    virtual UNKWORD isTriggered();
+    virtual int isTriggered();
     virtual void reset() {
         mCachedAButtonState = 0;
         mCachedZButtonState = 0;

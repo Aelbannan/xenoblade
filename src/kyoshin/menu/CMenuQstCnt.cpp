@@ -77,9 +77,6 @@ QstEntry& QstEntry::operator=(const QstEntry& other) {
 CMenuQstCnt::~CMenuQstCnt() {}
 #pragma pop
 
-// C++-linkage retail symbol (getPackedFont__Fv): returns a u32 message/flag
-// value used to fill the text fields below.
-
 void CMenuQstCnt::Init() {
     // Retail Init is -O4,s shaped (_savegpr_29 prologue, elf-vector frame).
 #pragma push
@@ -99,9 +96,9 @@ void CMenuQstCnt::Init() {
     ApplyFontToTxtPanes(rootPane, fontObj->getFont());
 
     // First three text fields are filled straight from the message table.
-    setLayoutTextBoxFont(mLayout, "txt_value00", getPackedFont());
-    setLayoutTextBoxFont(mLayout, "txt_value01", getPackedFont());
-    setLayoutTextBoxFont(mLayout, "txt_para00", getPackedFont());
+    setLayoutTextBoxFont(mLayout, "txt_value00", getBattleFont01());
+    setLayoutTextBoxFont(mLayout, "txt_value01", getBattleFont01());
+    setLayoutTextBoxFont(mLayout, "txt_para00", getBattleFont01());
 
     LayoutSetTextBoxFmtValue(mLayout, "txt_questtitle", "", 0);
     LayoutSetTextBoxFmtValue(mLayout, "txt_en", "", 0);
@@ -119,7 +116,7 @@ void CMenuQstCnt::Init() {
     mAnim88->SetFrame(0.0f);
     mLayout->Animate(0);
 
-    mField67 = 0;
+    mIsBlocking = 0;
     this->RefreshDisplay();
 
     mScene->addRenderCB(this, 0xa, 0);
@@ -146,7 +143,7 @@ void CMenuQstCnt::Move() {
     // Single short-circuit OR so MWCC emits: func test -> bne exit;
     // bit test -> beq continue / b exit (CSystemWindow::Move shape).
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000)) return;
-    if (!IsMenuState621F0()) return;
+    if (!isMenuEnabled()) return;
     if (!gmTestGameFlags(1u << 24) && gmTestGameFlags(0xAFE40000u)) return;
     if (cf::CfGameManager::isSceneLoading()) return;
     if (gmGameFlags & (1u << 9)) return;
@@ -180,7 +177,7 @@ void CMenuQstCnt::cbRenderBefore(CScn*) {
     if (CTaskGame::getInstance()->isFlag01Set() ||
         (gmPauseFlags & 0x200000))
         return;
-    if (IsMenuState621F0() == 0) return;
+    if (isMenuEnabled() == 0) return;
     if (!gmTestGameFlags(1u << 24) && gmTestGameFlags(0xAFE40000u)) return;
     if (cf::CfGameManager::isSceneLoading()) return;
     {
@@ -193,7 +190,7 @@ void CMenuQstCnt::cbRenderBefore(CScn*) {
     if (CMenuTutorial::isCreated()) return;
     if (GetItemMulti_IsActiveFlag()) return;
     if (SysWinGetSingleton()) return;
-    if (mField64 != 0) return;
+    if (mRemoveRequest != 0) return;
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
     SetWideLocAdjust(&drawInfo);
@@ -205,7 +202,7 @@ void CMenuQstCnt::cbRenderBefore(CScn*) {
 // allocate + construct + register a fresh menu (returning the object).
 CMenuQstCnt* CMenuQstCnt::create(CProcess* parent, CScn* scene, u16 a, u16 b, u8 c, u8 d, u8 e) {
     CMenuQstCnt* g = sInstance;
-    if (g != 0 && g->mField64 == 0) {
+    if (g != 0 && g->mRemoveRequest == 0) {
         int changed = 0;
         if (g->mSelEntry.questId == a) {
             if (g->mSelEntry.targetId != b) {
@@ -255,7 +252,7 @@ int CMenuQstCnt::isCreated() { return sInstance != nullptr; }
 
 void invalidateQstFlag() {
     if (CMenuQstCnt::sInstance != 0) {
-        CMenuQstCnt::sInstance->mField64 = 1;
+        CMenuQstCnt::sInstance->mRemoveRequest = 1;
     }
 }
 
@@ -292,7 +289,7 @@ void CMenuQstCnt::TickToOpened() {
 void CMenuQstCnt::FinishAnim() {
     if (AnimRewindFrame(mAnim88, 1.0f) == 0) return;
     if (mEntries[0].questId == 0) {
-        mField64 = 1;
+        mRemoveRequest = 1;
         return;
     }
     mValue90 = 0.0f;
@@ -329,7 +326,7 @@ void CMenuQstCnt::RefreshDisplay() {
     if (this->mSelEntry.count > this->mSelEntry.goal) {
         this->mSelEntry.count = this->mSelEntry.goal;
     }
-    u32 v = SearchThresholdIdx(this->mSelEntry.questId);
+    u32 v = getQuestMapId(this->mSelEntry.questId);
     char* s = BdatGetPtrDirect(gQuestBdatTables[v], "title", this->mSelEntry.questId);
     LayoutSetTextBoxFmtValue(this->mLayout, "txt_questtitle", s, 0);
     if (this->mSelEntry.targetKind == 0) {

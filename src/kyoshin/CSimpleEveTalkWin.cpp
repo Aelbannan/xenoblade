@@ -27,7 +27,7 @@ u8 sEveTalkWinTerminated = 0;
 CSimpleEveTalkWin::CSimpleEveTalkWin(CScn* scene, u32 text, u8* msgBuf, u8 flag)
     : mScene(scene), mTagProcessor(0), mIntroAnim(0), mCursorInAnim(0), mCursorDefAnim(0),
       mMsgBuf(msgBuf), mDefaultAnimSetFlag(flag), mWindowState(1), mPageAnimState(CSimpleEveTalkWin::EVE_TALK_PAGE_ANIM_START) {
-    mField68 = text;
+    mObjectId = text;
 }
 
 CSimpleEveTalkWin::~CSimpleEveTalkWin() {}
@@ -44,7 +44,7 @@ void CSimpleEveTalkWin::Init() {
     CTagProcessorSE* tagProc = new (mem) CTagProcessorSE();
     mTagProcessor = tagProc;
 
-    tagProc->Proc(mMsgBuf, mField68, 38.0f, 38.0f);
+    tagProc->Proc(mMsgBuf, mObjectId, 38.0f, 38.0f);
 
     CTagProcessorSE* tagFields = mTagProcessor;
     if (tagFields->field_814.field_00 == TagParam::TAG_PARAM_CODE_FADE) {
@@ -53,9 +53,9 @@ void CSimpleEveTalkWin::Init() {
         // float before the 0x81A byte.
         f32 voiceVol = tagFields->field_814.field_08;
         u8 voiceId = tagFields->field_814.field_06;
-        CUICfManager_queueFadeMenu(voiceId, 0, voiceVol, -1.0f,
+        CUICfManager::queueFadeMenu(voiceId, 0, voiceVol, -1.0f,
                       -1.0f);
-        mField64 = 1;
+        mRemoveRequest = 1;
         return;
     }
 
@@ -84,10 +84,10 @@ void CSimpleEveTalkWin::Init() {
         PaneSetTexPaletteByName(mLayout, "pic_cursor00", tex);
     }
 
-    if (mField68 != 0) {
+    if (mObjectId != 0) {
         // Real message: fill the five name fields from the talk source.
         char* msgText = reinterpret_cast<char*>(
-            findObjectById(mField68)
+            findObjectById(mObjectId)
                 ->CObjectParam_getParamPtr());
         LayoutSetTextBoxFmtValue(mLayout, "txt_name", msgText, 0);
         LayoutSetTextBoxFmtValue(mLayout, "txt_name_r", msgText, 0);
@@ -120,7 +120,7 @@ void CSimpleEveTalkWin::Init() {
 
     // Without a talk source the window is a bare frame: pin it to its default
     // position.
-    if (mField68 == 0) {
+    if (mObjectId == 0) {
         mLayout->GetRootPane()->SetTranslate(nw4r::math::VEC3(
             0.0f, 193.0f, 0.0f));
     }
@@ -163,7 +163,7 @@ void CSimpleEveTalkWin::Move() {
     CTaskGame::getInstance();
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
         return;
-    if (IsMenuState621F0() == 0) return;
+    if (isMenuEnabled() == 0) return;
     if (CMenuPause::isInitialized()) return;
 
     switch (mWindowState) {
@@ -172,7 +172,7 @@ void CSimpleEveTalkWin::Move() {
         // to the cursor animation set and enter the advance state.
         if (advanceAnimTransform(mIntroAnim, 1.0f) != 0) {
             CSimpleTalkFields* src = reinterpret_cast<CSimpleTalkFields*>(
-                findObjectById(mField68));
+                findObjectById(mObjectId));
             if (src != 0) {
                 src->voice98->play(1, 0);
             }
@@ -192,7 +192,7 @@ void CSimpleEveTalkWin::Move() {
         if (AnimRewindFrame(mIntroAnim, 1.0f) != 0) {
             CDeviceVI::waitForDrawDone();
             mScene->removeRenderCB(this);
-            mField64 = 1;
+            mRemoveRequest = 1;
             spEveTalkWinInstance = 0;
             mWindowState = 0;
             sEveTalkWinTerminated = 1;
@@ -207,7 +207,7 @@ void CSimpleEveTalkWin::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
         return;
-    if (IsMenuState621F0() == 0)
+    if (isMenuEnabled() == 0)
         return;
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
@@ -242,8 +242,8 @@ CSimpleEveTalkWin* eveTalkWinCreateRegister(CProcess* parent, CScn* scene, u32 t
 
 void eveTalkWinSetReuseText(CSimpleEveTalkWin* owner,
                                                     u32 textId, u8* msgBuf) {
-    owner->mField67 = 1;
-    owner->mField68 = textId;
+    owner->mIsBlocking = 1;
+    owner->mObjectId = textId;
     owner->mMsgBuf = msgBuf;
 
     // Drop the old layout and tag processor (nested null checks are the
@@ -270,15 +270,15 @@ void eveTalkWinSetReuseText(CSimpleEveTalkWin* owner,
     CTagProcessorSE* tagProc = new (mem) CTagProcessorSE();
     owner->mTagProcessor = tagProc;
 
-    tagProc->Proc(owner->mMsgBuf, owner->mField68, 38.0f, 38.0f);
+    tagProc->Proc(owner->mMsgBuf, owner->mObjectId, 38.0f, 38.0f);
 
     CTagProcessorSE* tagFields = owner->mTagProcessor;
     if (tagFields->field_814.field_00 == TagParam::TAG_PARAM_CODE_FADE) {
         f32 voiceVol = tagFields->field_814.field_08;
         u8 voiceId = tagFields->field_814.field_06;
-        CUICfManager_queueFadeMenu(voiceId, 0, voiceVol, -1.0f,
+        CUICfManager::queueFadeMenu(voiceId, 0, voiceVol, -1.0f,
                       -1.0f);
-        owner->mField64 = 1;
+        owner->mRemoveRequest = 1;
         return;
     }
 
@@ -317,11 +317,11 @@ void eveTalkWinSetReuseText(CSimpleEveTalkWin* owner,
         PaneSetTexPaletteByName(owner->mLayout, "pic_cursor00", tex);
     }
 
-    if (owner->mField68 != 0) {
+    if (owner->mObjectId != 0) {
         // Real message: fill the five name fields from the talk source, then
         // start the voice line.
         char* msgText = reinterpret_cast<char*>(
-            findObjectById(owner->mField68)
+            findObjectById(owner->mObjectId)
                 ->CObjectParam_getParamPtr());
         LayoutSetTextBoxFmtValue(owner->mLayout, "txt_name", msgText, 0);
         LayoutSetTextBoxFmtValue(owner->mLayout, "txt_name_r", msgText, 0);
@@ -329,7 +329,7 @@ void eveTalkWinSetReuseText(CSimpleEveTalkWin* owner,
         LayoutSetTextBoxFmtValue(owner->mLayout, "txt_name_o", msgText, 0);
         LayoutSetTextBoxFmtValue(owner->mLayout, "txt_name_u", msgText, 0);
         CSimpleTalkFields* src = reinterpret_cast<CSimpleTalkFields*>(
-            findObjectById(owner->mField68));
+            findObjectById(owner->mObjectId));
         if (src != 0) {
             src->voice98->play(1, 0);
         }
@@ -360,7 +360,7 @@ void eveTalkWinSetReuseText(CSimpleEveTalkWin* owner,
 
     // Without a talk source the window is a bare frame: pin it to its default
     // position.
-    if (owner->mField68 == 0) {
+    if (owner->mObjectId == 0) {
         owner->mLayout->GetRootPane()->SetTranslate(nw4r::math::VEC3(
             0.0f, 193.0f, 0.0f));
     }
@@ -395,7 +395,7 @@ void eveTalkWinAdvancePage(CSimpleEveTalkWin* owner) {
         // Selection accepted: play the confirm voice.
         TagProcStartMessage(owner->mTagProcessor, pane);
         CSimpleTalkFields* src = reinterpret_cast<CSimpleTalkFields*>(
-            findObjectById(owner->mField68));
+            findObjectById(owner->mObjectId));
         if (src != 0) {
             src->voice98->play(1, 0);
         }
@@ -431,11 +431,11 @@ void eveTalkWinAdvancePage(CSimpleEveTalkWin* owner) {
             }
             break;
         }
-    } else if (state == 0 || owner->mField65 != 0 || owner->mField66 != 0) {
+    } else if (state == 0 || owner->mCloseRequest != 0 || owner->mForceClose != 0) {
         // Page advance: stop the current voice, switch to the next page's
         // animation set and let the window close when the page ends.
         CSimpleTalkFields* src = reinterpret_cast<CSimpleTalkFields*>(
-            findObjectById(owner->mField68));
+            findObjectById(owner->mObjectId));
         if (src != 0) {
             src->voice98->play(0, 0);
         }
@@ -445,13 +445,13 @@ void eveTalkWinAdvancePage(CSimpleEveTalkWin* owner) {
         owner->mWindowState = 3;
     } else {
         // Still waiting on the page: re-arm the cursor (state 1) or close the
-        // window (state 3). The redundant mField65 re-check is retail shape.
+        // window (state 3). The redundant mCloseRequest re-check is retail shape.
         if (state == 1) {
-            if (owner->mField65 == 0) {
-                owner->mField65 = 1;
+            if (owner->mCloseRequest == 0) {
+                owner->mCloseRequest = 1;
             }
         } else if (state == 3) {
-            owner->mField67 = 0;
+            owner->mIsBlocking = 0;
         }
     }
 }

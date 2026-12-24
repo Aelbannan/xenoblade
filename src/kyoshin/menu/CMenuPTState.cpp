@@ -24,6 +24,7 @@
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/CUIBattleManager.hpp"
+#include "kyoshin/CUICfManager.hpp"
 
 
 // Member dtors (~CPartyStateWin, ~CBgTex) and the CProcess base dtor are
@@ -39,7 +40,7 @@ void CMenuPTState::Init() {
     cf::CfGameManager::processEffectList();
     mBgTex = CBgTex(0);
     mBgTex.BgTex_Acquire_3C14();
-    mPartyStateWin = CPartyStateWin((u32)this, (u32)mScene);
+    mPartyStateWin = CPartyStateWin(this, mScene);
 
     mScene->addRenderCB(this, 0xd, 1);
     mScene->setPauseFlag(0);
@@ -54,7 +55,7 @@ void CMenuPTState::Term() {
     sInstance = nullptr;
     cf::CfGameManager::processEventList();
     cf::CfGameManager::setPresentationFlag(false);
-    CUICfManager_setTimeout30();
+    CUICfManager::startMapSelectWait();
 }
 
 // Per-frame party-menu update: gate on task state, run the open/close input
@@ -107,7 +108,7 @@ void CMenuPTState::Move() {
         case MENU_PT_PHASE_DONE:
             // System window opened over us: flag completion on the owner.
             if (UIBattleGetFlagE8() != 0) {
-                mField54 = 1;
+                mRemoveRequest = 1;
             }
             break;
         }
@@ -125,7 +126,7 @@ void CMenuPTState::cbRenderBefore(CScn*) {
     if (CTaskGame::isFlag01Set() != 0 || (gmPauseFlags & (1u << 21)) != 0) {
         return;
     }
-    if (IsMenuState621F0() == 0) {
+    if (isMenuEnabled() == 0) {
         return;
     }
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);

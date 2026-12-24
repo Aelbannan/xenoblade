@@ -1,38 +1,29 @@
 #include "kyoshin/help/CHelp.hpp"
-#include "kyoshin/CUIWindowManagerApi.hpp"
+#include "kyoshin/CUIWindowManager.hpp"
 #include "kyoshin/menu/CMenuTutorial.hpp"
+#include "kyoshin/CUICfManager.hpp"
 
 namespace cf {
 
-CHelp::CHelp(u32 owner, u32 param) {
-    mOwner = owner;
-    mParam = param;
+CHelp::CHelp(u32 seenFlag, u32 tutorialId) {
+    mSeenFlag = seenFlag;
+    mTutorialId = tutorialId;
 }
 
 void CHelp::dispatchHelp() {
-    UNKWORD flag = getMenuFlag();
-    UNKWORD arg = getMenuArg();
-    CUICfManager_queueTutorialMenu(static_cast<u8>(mParam), arg, flag);
-    CtrlRemote_SetSharedBit(mOwner, 1);
+    int force = isForced();
+    CScn* scene = getScene();
+    CUICfManager::queueTutorialMenu(static_cast<u8>(mTutorialId), scene, force);
+    CtrlRemote_SetSharedBit(mSeenFlag, 1);
 }
 
-} // namespace cf
-
-// Unmangled retail free function (symbols.txt `CHelp_ForwardPartyNotice`): a C-style
-// thunk that tail-jumps to CMenuTutorial::isCreated (the party-change-notice gate).
-// CHelpManager.cpp calls it as a bare free function, so C linkage is required
-// to emit the unmangled symbol name.
-u32 CHelp_ForwardPartyNotice() {
+u32 CHelp::isTutorialOpen() {
     return CMenuTutorial::isCreated();
 }
 
-namespace cf {
-
-// Close/refresh the party menu: UIWin_CreateMenuUpdate(mode 3) on this instance's
-// parameter, then re-arms the interface via CtrlRemote_SetSharedBit.
-void CHelp::refreshPartyMenu() {
-    UIWin_CreateMenuUpdate(3, mParam, 0, 0);
-    CtrlRemote_SetSharedBit(mOwner, 1);
+void CHelp::showTips() {
+    CUIWindowManager::createMenuUpdate(3, mTutorialId, 0, 0);
+    CtrlRemote_SetSharedBit(mSeenFlag, 1);
 }
 
 void CHelpSwitch::reset() {

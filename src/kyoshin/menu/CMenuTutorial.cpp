@@ -24,11 +24,11 @@
 #include "kyoshin/CTitleAHelp.hpp"
 #include "kyoshin/CTitleAHelpImports.hpp"
 #include "kyoshin/code_80135FDC_Bdat.hpp"
+#include "kyoshin/CUICfManager.hpp"
 
 // ---- Declarations private to this unit ----
 
 
-extern "C" void CUICfManager_setTimeout30();
 
 // DrawInfo layout setup (retail MANGLED name
 // SetWideLocAdjust__FPQ34nw4r3lyt8DrawInfo; declared as plain C++ so MWCC
@@ -43,7 +43,7 @@ CMenuTutorial* CMenuTutorial::sInstance;
 // ---- Constructor / destructor ----
 
 // Retail constructor (unmangled global in US, `__ct__CMenuTutorial`). The IUICf
-// base (CTTask PTMF slots, mField54/mField55) and the IScnRender sub-vtable are
+// base (CTTask PTMF slots, mRemoveRequest/mCloseRequest) and the IScnRender sub-vtable are
 // set up by the base-class ctors; members follow in declaration order (parent
 // ref, CTutorial, CTitleAHelp), then the body stores the state bytes and the
 // input-flag snapshot.
@@ -61,7 +61,7 @@ CMenuTutorial::CMenuTutorial(CScn* scene, u32 arg2)
         cf::CfGameManager::setPresentationFlag(1);
     }
 
-    code80135FDC_postIncByte_64080();
+    pushMenuDepth();
     mSavedInputFlags = cf::CfGameManager::getEnabledInputFlags();
 
     // Re-enable the input-flag set the player had before the tutorial:
@@ -109,12 +109,12 @@ void CMenuTutorial::Term() {
     cf::CfGameManager::enablePadFlags((u32)-1, false);
     cf::CfGameManager::enablePadFlags(mSavedInputFlags, true);
 
-    DecMenuCounter64080();
+    popMenuDepth();
     if (mSomething == 0) {
-        if (code80135FDC_getByte_64080() == 0) {
+        if (getMenuDepth() == 0) {
             cf::CfGameManager::setPresentationFlag(0);
         }
-        CUICfManager_setTimeout30();
+        CUICfManager::startMapSelectWait();
     }
 }
 
@@ -152,7 +152,7 @@ void CMenuTutorial::cbRenderBefore(CScn*) {
     // (0x200000) is set.
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
         return;
-    if (IsMenuState621F0() == 0) {
+    if (isMenuEnabled() == 0) {
         return;
     }
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
@@ -282,6 +282,6 @@ void CMenuTutorial::handlePhase2() {
 void CMenuTutorial::handlePhase3() {
     if (mTitleAHelp.func_801C4124() != 0 &&
         mTutorial.Tutorial_GetField47Mark() != 0) {
-        mField54 = 1;
+        mRemoveRequest = 1;
     }
 }

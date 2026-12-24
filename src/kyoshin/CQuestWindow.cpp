@@ -9,7 +9,7 @@
 #include "kyoshin/code_8025FB10.hpp"
 #include "kyoshin/CQuestWindow.hpp"
 #include "kyoshin/CCol6SystemApi.hpp"
-#include "kyoshin/CUIWindowManagerApi.hpp"
+#include "kyoshin/CUIWindowManager.hpp"
 #include "kyoshin/code_80135FDC.hpp"              // advanceAnimTransform (anim frame wait)
 #include "kyoshin/cf/CfPadTask.hpp"               // cf::CfPadTask::setInputDisableTime
 #include "kyoshin/CTagProcessor.hpp"              // CTagProcessor (tag alloc)
@@ -27,6 +27,7 @@
 #include "kyoshin/plugin/ocBdat.hpp"
 #include "kyoshin/menu/CMenuPTChangeNotice.hpp"
 #include "kyoshin/menu/CMenuPTState.hpp"
+#include "kyoshin/CUICfManager.hpp"
 
 const char* gQuestWindowArcPath = "menu/jp/QstWin.arc";
 
@@ -133,7 +134,7 @@ CQuestWindow::CQuestWindow(CScn* scn, u32 id, u32 flag)
 
     gQuestWindowRefCount = gQuestWindowRefCount + 1;
     cf::CfGameManager::setPresentationFlag(true);
-    code80135FDC_postIncByte_64080();
+    pushMenuDepth();
     mSavedPadFlags = cf::CfGameManager::getEnabledInputFlags();
 
     // Classic-pad pad-flag mask when the detected pad type is CLASSIC.
@@ -188,7 +189,7 @@ void CQuestWindow::Init() {
     IWorkEvent* evt = this;
     mpCommonArcFile = CDeviceFile::readCommonArchiveFile(
         KyoshinHeap::getMenuBdatBuffer(),
-        gQuestCommonArcNames[SearchThresholdIdx(mQuestId)], evt, 0, 0);
+        gQuestCommonArcNames[getQuestMapId(mQuestId)], evt, 0, 0);
     IWorkEvent* evt2 = this;
     mpWindowArcFile = CDeviceFile::readFile(
         mtl::MemManager::getHandleMEM2(), gQuestWindowArcPath, evt2, 0, 0);
@@ -222,12 +223,12 @@ void CQuestWindow::Term() {
     mMemRegion.deleteRegion();
     cf::CfGameManager::enablePadFlags(-1, 0);
     cf::CfGameManager::enablePadFlags(mSavedPadFlags, 1);
-    DecMenuCounter64080();
+    popMenuDepth();
     if (GetItemMulti_IsActiveFlag() == 0) {
-        if (code80135FDC_getByte_64080() == 0) {
+        if (getMenuDepth() == 0) {
             cf::CfGameManager::setPresentationFlag(false);
         }
-        CUICfManager_setTimeout30();
+        CUICfManager::startMapSelectWait();
     }
     gQuestWindowRefCount = gQuestWindowRefCount - 1;
 }
@@ -248,7 +249,7 @@ void CQuestWindow::installMoveHook() {
 // layout animation and run the cursor update.
 // ---------------------------------------------------------------------------
 void CQuestWindow::updateWindow() {
-    if (IsMenuState621F0() == 0) return;
+    if (isMenuEnabled() == 0) return;
     switch (mWindowState) {
     case QUEST_WINDOW_STATE_INIT:
         cf::CfGameManager::setPresentationFlag(true);
@@ -308,7 +309,7 @@ bool CQuestWindow::OnFileEvent(CEventFile* event) {
             CDeviceFont::getFontInfo(1);
         ApplyFontToTxtPanes(rootPane, fontInfo->getFont());
 
-        nw4r::ut::PackedFont* font9C = CUICfManager_getPackedFont9C();
+        nw4r::ut::PackedFont* font9C = getBattleFont02();
         if (font9C != 0) {
             setLayoutTextBoxFont(mLayout, "txt_gold00", font9C);
             setLayoutTextBoxFont(mLayout, "txt_gold01", font9C);
@@ -343,7 +344,7 @@ bool CQuestWindow::OnFileEvent(CEventFile* event) {
         CBdat::setBdatEntry(2, fileData);
         Bdat_GetTable_AA34();
         mQuestFileDataPtr =
-            (u32)getFP(gQuestBdatTableNames[SearchThresholdIdx(mQuestId)]);
+            (u32)getFP(gQuestBdatTableNames[getQuestMapId(mQuestId)]);
         refreshQuestContent();
         mpCommonArcFile = 0;
         return true;
@@ -359,7 +360,7 @@ bool CQuestWindow::OnFileEvent(CEventFile* event) {
 void CQuestWindow::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000)) return;
-    if (IsMenuState621F0() == 0) return;
+    if (isMenuEnabled() == 0) return;
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
     SetWideLocAdjust(&drawInfo);
@@ -439,9 +440,9 @@ void CQuestWindow::handleQuestInput() {
         }
         if (back) {
             if (mCursorIndex >= 0) {
-                mField60 = mCursorIndex + 1;
+                mSelectNum = mCursorIndex + 1;
                 if (mCursorIndex != 0) {
-                    code80135FDC_setByte_6405B();
+                    refuseQuestAffinity();
                 }
                 playUISound(3);
                 mWindowState = QUEST_WINDOW_STATE_CLOSING;
@@ -481,7 +482,7 @@ void CQuestWindow::handleQuestInput() {
         if (back) {
             if (mCursorIndex >= 0) {
                 mCursorIndex = 0;
-                mField60 = 1;
+                mSelectNum = 1;
                 playUISound(3);
                 mWindowState = QUEST_WINDOW_STATE_CLOSING;
                 mCursor.SetVisible(0);
@@ -517,7 +518,7 @@ void CQuestWindow::closeQuestWindow() {
     if ((s32)mCloseEffectIndex > 0) {
         bindIndexedEffect(mCloseEffectIndex, cf::CfGameManager::getPlayer(0));
     }
-    mField64 = 1;
+    mRemoveRequest = 1;
     if (mReportOnly == 0) return;
     if (mRewardExp != 0) {
         for (int i = 1; i <= 8; i++) {
@@ -533,24 +534,24 @@ void CQuestWindow::closeQuestWindow() {
     u32 money = CItemBlock_getMoney();
     CItemBlock_setMoney(money + mRewardMoney);
     if (mRewardMesKind != 1 && mRewardItemIds[0] != 0) {
-        UIWin_CreateItemMulti(mRewardItemIds[0], mRewardItemIds[1], mRewardItemIds[2],
+        CUIWindowManager::createGetItemMulti(mRewardItemIds[0], mRewardItemIds[1], mRewardItemIds[2],
                       0, 1, 1, 0, 1, 0);
     }
-    int qIdx = SearchThresholdIdx(mQuestId);
+    int qIdx = getQuestMapId(mQuestId);
     u8 r = BdatGetU8Direct(gQuestBdatTables[qIdx],
                          "qst_genre", mQuestId);
     if (r == 0 || r == 3) {
-        incrementEventCounter(0xb4);
-        incrementEventCounter(0xb5);
-        incrementEventCounter(0xb6);
-        incrementEventCounter(0xb7);
-        incrementEventCounter(0xb8);
+        countPlayAward(0xb4);
+        countPlayAward(0xb5);
+        countPlayAward(0xb6);
+        countPlayAward(0xb7);
+        countPlayAward(0xb8);
     }
     if (mQuestId - 0x100 <= 4) {
         CtrlRemote_SetSharedBit(mQuestId + 0x704, 2);
         char* msg = BdatTouchStringCell("MNU_col6", "name",
                                   0x81);
-        UIWin_CreateSysWin0(msg, 0, 0);
+        CUIWindowManager::createSystemWindow(msg, 0, 0);
         const s8 data[5] = { 3, 6, 9, 12, 15 };
         s16 s = (s16)CtrlRemote_TouchBitByArg(0x7fc);
         u32 idx = mQuestId - 0x100;
@@ -558,7 +559,7 @@ void CQuestWindow::closeQuestWindow() {
         CtrlRemote_SetSharedBit(0x7fc, s);
         if (Col6_ScanItemSlots_D310() != 0) {
             Col6_ReserveBoxSlot_D3A0();
-            UIWin_CreateCol6Check();
+            CUIWindowManager::createCol6CheckBat();
         }
     }
 }
@@ -581,7 +582,7 @@ void CQuestWindow::refreshQuestContent() {
     u32 questId;
     int table;
     questId = mQuestId;
-    table = SearchThresholdIdx(questId);
+    table = getQuestMapId(questId);
     questRow = gQuestBdatTables[table];
 
     mRewardExp =
@@ -852,7 +853,7 @@ void CQuestWindow::refreshQuestContent() {
                     sprintf(buf, "up_famous_A");
                 }
                 u16 fame = BdatGetU16Direct(questRow, buf, questId);
-                u32 town = BdatGetRankByName(BdatGetU16Direct(questRow, "npc_id", questId));
+                u32 town = getNpcTown(BdatGetU16Direct(questRow, "npc_id", questId));
                 if (fame != 0) {
                     int bit = (u8)town + 0x21;
                     int total = CtrlRemote_TouchBitByArg(bit);
@@ -860,7 +861,7 @@ void CQuestWindow::refreshQuestContent() {
                     if (total < 0) total = 0;
                     if (total > 10000) total = 10000;
                     CtrlRemote_SetSharedBit(bit, total);
-                    UIWin_CreateMenuUpdate(4, cf::CfGameManager::getPlayer(0)->unk8C_3, (u8)town, fame);
+                    CUIWindowManager::createMenuUpdate(4, cf::CfGameManager::getPlayer(0)->unk8C_3, (u8)town, fame);
                     if (fame != 0) {
                         mCloseEffectIndex = 0xc6;
                         playUISound(0x34);

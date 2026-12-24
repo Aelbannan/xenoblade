@@ -24,7 +24,7 @@ class CScn;
  * eveTalkWinCreateRegister). Vtable: CTTask<IUIWindow>
  * primary, IWorkEvent@0x6C, IScnRender@0x70. Size 0xB0.
  *
- *   0x68  (IUIWindow::mField68) message text id (ctor arg)
+ *   0x68  (IUIWindow::mObjectId) message text id (ctor arg)
  *   0x88  tag-processor object (0x840-byte heap block; deleted via vtable in
  *         Term, viewed as AnimTransform* so the delete goes through its vtable
  *         dtor slot like the retail code)

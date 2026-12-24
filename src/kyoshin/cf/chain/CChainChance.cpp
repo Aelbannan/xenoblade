@@ -111,7 +111,7 @@ void cf::CChainChance::tickCount() {
     }
     if (flag != 0) {
         float snd = sChainSoundRates[mField0A];
-        CUICfManager_queueFactoryMenu(3, snd);
+        CUICfManager::queueZealMenu(3, snd);
         // Both counters are read before either store; the wrap check uses
         // the already-updated field0A value.
         int nextB = mField08 + 1;

@@ -37,6 +37,7 @@
 #include "kyoshin/help/CHelp_EtherMake.hpp"
 #include "kyoshin/help/CHelp_Pg.hpp"
 #include "kyoshin/help/CHelp_LandMark.hpp"
+#include "kyoshin/CUICfManager.hpp"
 
 
 // The help objects: one static instance per tutorial help, polled through
@@ -133,41 +134,41 @@ static cf::CHelp_EtherMake sHelp47(0x3386, 0x47);
 static cf::CHelp_EtherMakeTIPS sHelp53(0x3392, 0x53);
 static cf::CHelp_Pg sHelp2C(0x336B, 0x2C, 300.0f);
 
-static void* sScenarioHelpList03[] = {&sHelp02, &sHelp03, &sHelp04, NULL};
-static void* sScenarioHelpList05[] = {&sHelp05, &sHelp06, &sHelp07, &sHelp08, &sHelp09, &sHelp0A, &sHelp0B, NULL};
-static void* sScenarioHelpList06[] = {&sHelp0C, &sHelp12, &sHelp0D, &sHelp0E, &sHelp26, &sHelp57, &sHelp22, &sHelp23, NULL};
-static void* sScenarioHelpList08[] = {&sHelp0F, &sHelp10, &sHelp24, NULL};
-static void* sScenarioHelpList0C[] = {&sHelp13, NULL};
-static void* sScenarioHelpList0D[] = {&sHelp14, &sHelp27, NULL};
-static void* sScenarioHelpList0E[] = {&sHelp20, &sHelp15, &sHelp19, &sHelp2E, &sHelp29, NULL};
-static void* sScenarioHelpList10[] = {&sHelp16, &sHelp17, &sHelp2A, &sHelp2B, NULL};
-static void* sScenarioHelpList11[] = {&sHelp18, &sHelp44, &sHelp1A, &sHelp1B, &sHelp5A, NULL};
-static void* sScenarioHelpList12[] = {&sHelp28, NULL};
-static void* sScenarioHelpList14[] = {&sHelp11, NULL};
-static void* sScenarioHelpList19[] = {&sHelp1D, NULL};
-static void* sScenarioHelpList1A[] = {&sHelp1E, NULL};
-static void* sScenarioHelpList21[] = {&sHelp2D, &sHelp59, NULL};
-static void* sScenarioHelpList23[] = {&sHelp54, NULL};
-static void* sScenarioHelpList2C[] = {&sHelp21, NULL};
-static void* sScenarioHelpList35[] = {&sHelp31, NULL};
-static void* sScenarioHelpList36[] = {&sHelp32, NULL};
-static void* sScenarioHelpList37[] = {&sHelp1F, &sHelp30, NULL};
-static void* sScenarioHelpList38[] = {&sHelp5D, &sHelp33, &sHelp48, NULL};
-static void* sScenarioHelpList3C[] = {&sHelp34, NULL};
-static void* sScenarioHelpList46[] = {&sHelp1C, &sHelp35, &sHelp5B, NULL};
-static void* sScenarioHelpList60[] = {&sHelp36, NULL};
-static void* sScenarioHelpList65[] = {&sHelp25, NULL};
-static void* sScenarioHelpList67[] = {&sHelp37, NULL};
-static void* sScenarioHelpList6F[] = {&sHelp49, NULL};
-static void* sScenarioHelpList7C[] = {&sHelp5E, NULL};
-static void* sScenarioHelpList81[] = {&sHelp5C, &sHelp38, NULL};
-static void* sScenarioHelpList8A[] = {&sHelp39, NULL};
-static void* sScenarioHelpListAF[] = {&sHelp4A, NULL};
-static void* sScenarioHelpListD5[] = {&sHelp4D, NULL};
-static void* sScenarioHelpList114[] = {&sHelp3A, NULL};
+static cf::CHelp* sScenarioHelpList03[] = {&sHelp02, &sHelp03, &sHelp04, NULL};
+static cf::CHelp* sScenarioHelpList05[] = {&sHelp05, &sHelp06, &sHelp07, &sHelp08, &sHelp09, &sHelp0A, &sHelp0B, NULL};
+static cf::CHelp* sScenarioHelpList06[] = {&sHelp0C, &sHelp12, &sHelp0D, &sHelp0E, &sHelp26, &sHelp57, &sHelp22, &sHelp23, NULL};
+static cf::CHelp* sScenarioHelpList08[] = {&sHelp0F, &sHelp10, &sHelp24, NULL};
+static cf::CHelp* sScenarioHelpList0C[] = {&sHelp13, NULL};
+static cf::CHelp* sScenarioHelpList0D[] = {&sHelp14, &sHelp27, NULL};
+static cf::CHelp* sScenarioHelpList0E[] = {&sHelp20, &sHelp15, &sHelp19, &sHelp2E, &sHelp29, NULL};
+static cf::CHelp* sScenarioHelpList10[] = {&sHelp16, &sHelp17, &sHelp2A, &sHelp2B, NULL};
+static cf::CHelp* sScenarioHelpList11[] = {&sHelp18, &sHelp44, &sHelp1A, &sHelp1B, &sHelp5A, NULL};
+static cf::CHelp* sScenarioHelpList12[] = {&sHelp28, NULL};
+static cf::CHelp* sScenarioHelpList14[] = {&sHelp11, NULL};
+static cf::CHelp* sScenarioHelpList19[] = {&sHelp1D, NULL};
+static cf::CHelp* sScenarioHelpList1A[] = {&sHelp1E, NULL};
+static cf::CHelp* sScenarioHelpList21[] = {&sHelp2D, &sHelp59, NULL};
+static cf::CHelp* sScenarioHelpList23[] = {&sHelp54, NULL};
+static cf::CHelp* sScenarioHelpList2C[] = {&sHelp21, NULL};
+static cf::CHelp* sScenarioHelpList35[] = {&sHelp31, NULL};
+static cf::CHelp* sScenarioHelpList36[] = {&sHelp32, NULL};
+static cf::CHelp* sScenarioHelpList37[] = {&sHelp1F, &sHelp30, NULL};
+static cf::CHelp* sScenarioHelpList38[] = {&sHelp5D, &sHelp33, &sHelp48, NULL};
+static cf::CHelp* sScenarioHelpList3C[] = {&sHelp34, NULL};
+static cf::CHelp* sScenarioHelpList46[] = {&sHelp1C, &sHelp35, &sHelp5B, NULL};
+static cf::CHelp* sScenarioHelpList60[] = {&sHelp36, NULL};
+static cf::CHelp* sScenarioHelpList65[] = {&sHelp25, NULL};
+static cf::CHelp* sScenarioHelpList67[] = {&sHelp37, NULL};
+static cf::CHelp* sScenarioHelpList6F[] = {&sHelp49, NULL};
+static cf::CHelp* sScenarioHelpList7C[] = {&sHelp5E, NULL};
+static cf::CHelp* sScenarioHelpList81[] = {&sHelp5C, &sHelp38, NULL};
+static cf::CHelp* sScenarioHelpList8A[] = {&sHelp39, NULL};
+static cf::CHelp* sScenarioHelpListAF[] = {&sHelp4A, NULL};
+static cf::CHelp* sScenarioHelpListD5[] = {&sHelp4D, NULL};
+static cf::CHelp* sScenarioHelpList114[] = {&sHelp3A, NULL};
 
 // Help objects polled in every scenario (CHelpManager::mLists[1]).
-void* sDefaultHelpItemList[] = {
+cf::CHelp* sDefaultHelpList[] = {
     &sHelp3B,
     &sHelp3C,
     &sHelp3D,
@@ -194,7 +195,7 @@ void* sDefaultHelpItemList[] = {
     NULL,
 };
 
-// Scenario sequence (CHelpManager::mField10) -> help objects polled in it.
+// Scenario sequence (CHelpManager::mScenario) -> help objects polled in it.
 cf::CHelpTableEntry sScenarioHelpTable[] = {
     {0x03, sScenarioHelpList03},
     {0x05, sScenarioHelpList05},
@@ -249,42 +250,42 @@ cf::CHelpManager::~CHelpManager() {}
 
 // Bind the item array whose key matches the current scenario sequence.
 inline void cf::CHelpManager::bindScenarioHelp() {
-    for (int i = 0; sScenarioHelpTable[i].mKey != 0; i++) {
-        if (mField10 == sScenarioHelpTable[i].mKey) {
-            mLists[0].bindItems(sScenarioHelpTable[i].mItems, 0);
+    for (int i = 0; sScenarioHelpTable[i].mScenario != 0; i++) {
+        if (mScenario == sScenarioHelpTable[i].mScenario) {
+            mLists[0].bindHelps(sScenarioHelpTable[i].mHelps, 0);
             return;
         }
     }
-    mLists[0].bindItems(NULL, 0);
+    mLists[0].bindHelps(NULL, 0);
 }
 
 void cf::CHelpManager::reset() {
-    mField10 = -1;
-    mLearnArtsFlag = 0;
-    mField17 = 0;
-    mField18 = 0;
-    mLists[0].bindItems(NULL, 0);
-    mLists[1].bindItems(NULL, 0);
-    mField10 = cf::CfGameManager::getQueuedFileEventCount();
-    mLists[1].bindItems(sDefaultHelpItemList, 1);
+    mScenario = -1;
+    mLearnedArts = 0;
+    mAfterGameOver = 0;
+    mEnemiesLeft = 0;
+    mLists[0].bindHelps(NULL, 0);
+    mLists[1].bindHelps(NULL, 0);
+    mScenario = cf::CfGameManager::getQueuedFileEventCount();
+    mLists[1].bindHelps(sDefaultHelpList, 1);
     bindScenarioHelp();
 }
 
 void cf::CHelpManager::update() {
     if (gmPauseFlags & 0x1000000) return;
     // Re-sync the list when the scenario sequence moved on.
-    if (mField10 != (s32)cf::CfGameManager::getQueuedFileEventCount()) {
-        mField10 = (s32)cf::CfGameManager::getQueuedFileEventCount();
-        mLists[1].bindItems(sDefaultHelpItemList, 1);
+    if (mScenario != (s32)cf::CfGameManager::getQueuedFileEventCount()) {
+        mScenario = (s32)cf::CfGameManager::getQueuedFileEventCount();
+        mLists[1].bindHelps(sDefaultHelpList, 1);
         bindScenarioHelp();
     }
-    mLists[0].clear();
-    mLists[1].clear();
-    // Refresh the "learned arts" popup state (mirrors isPopupReady).
-    mField14 = 0;
-    mField15 = 0;
+    mLists[0].update();
+    mLists[1].update();
+    // Refresh the "learned arts" popup state (mirrors isAfterGameOver).
+    mGotCollectible = 0;
+    mKizunaChanged = 0;
     int cond;
-    if (mField17 == 0) {
+    if (mAfterGameOver == 0) {
         cond = 0;
     } else if (cf::CfGameManager::isSceneReadyForInput() == 0) {
         cond = 0;
@@ -294,32 +295,32 @@ void cf::CHelpManager::update() {
         cond = 1;
     }
     if (cond != 0) {
-        mField17 = 0;
+        mAfterGameOver = 0;
     }
 }
 
 void cf::CHelpManager::fireArtsLearnedHint() {
     // One-time "arts learned" hint: fire the popup and mark it seen.
     if (CtrlRemote_TouchBitByArg((u32)0x3395) == 0) {
-        CUICfManager_queueTutorialMenu(0x56, 0, 0);
+        CUICfManager::queueTutorialMenu(0x56, 0, 0);
         CtrlRemote_SetSharedBit(0x3395, 1);
     }
 }
 
 void cf::CHelpManager::dispatchScenarioHelp() {
-    if (mField10 == 3) {
+    if (mScenario == 3) {
         // bool local: MWCC's -O4,p idiom for the != 0 check (neg/or/srwi).
-        bool isActive = CtrlRemote_TouchBitByArg(sHelp04.mOwner) != 0;
+        bool isActive = CtrlRemote_TouchBitByArg(sHelp04.mSeenFlag) != 0;
         if (!isActive) {
             sHelp04.dispatchHelp();
         }
     }
-    if (mField10 == 5) {
-        bool isActive = CtrlRemote_TouchBitByArg(sHelp07.mOwner) != 0;
+    if (mScenario == 5) {
+        bool isActive = CtrlRemote_TouchBitByArg(sHelp07.mSeenFlag) != 0;
         if (!isActive) {
             sHelp07.dispatchHelp();
         }
-        bool isActive2 = CtrlRemote_TouchBitByArg(sHelp08.mOwner) != 0;
+        bool isActive2 = CtrlRemote_TouchBitByArg(sHelp08.mSeenFlag) != 0;
         if (!isActive2) {
             sHelp08.dispatchHelp();
         }
@@ -331,12 +332,12 @@ void cf::CHelpManager::updateBattleHelpState(cf::CfObjectActor* obj) {
     if (obj->field_0x6C & 0x10000) {
         // During battle: record whether the actor list (mActorList3) is
         // non-empty via the inlined reslist size walk.
-        mField18 = (u8)(cf::CBattleManager::getInstance()->mActorList3.size() != 0);
+        mEnemiesLeft = (u8)(cf::CBattleManager::getInstance()->mActorList3.size() != 0);
     }
 }
 
-int cf::CHelpManager::isPopupReady() {
-    if (mField17 == 0) {
+int cf::CHelpManager::isAfterGameOver() {
+    if (mAfterGameOver == 0) {
         return 0;
     }
     if (cf::CfGameManager::isSceneReadyForInput() == 0) {

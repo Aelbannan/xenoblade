@@ -21,7 +21,7 @@
 
 
 /*
- * Constructor. The IUICf base (CTTask + mField54/mField55) and the IScnRender
+ * Constructor. The IUICf base (CTTask + mRemoveRequest/mCloseRequest) and the IScnRender
  * sub-object are constructed by the compiler; the members are initialised in
  * declaration order, then the item box line is built in place (raw storage),
  * then the scalar tail (state 0 + float init).
@@ -124,7 +124,7 @@ void CMenuShopBuy::cbRenderBefore(CScn*) {
     if (CTaskGame::getInstance()->isFlag01Set() ||
         (gmPauseFlags & 0x200000))
         return;
-    if (IsMenuState621F0() == 0) return;
+    if (isMenuEnabled() == 0) return;
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
     SetWideLocAdjust(&drawInfo);
@@ -194,11 +194,11 @@ void CMenuShopBuy::ShopBuy_HandleInput() {
         mItemBoxLine.ResetCursorB8(0);
         if ((pad->mTurboPressButtonFlags & 0x02000000) &&
             mItemBoxLine.IsBusy() == 0 &&
-            code80135FDC_getByte_64077() > 1) {
+            getPartyCount() > 1) {
             mItemBoxLine.Info2SelectPrev();
         } else if ((pad->mTurboPressButtonFlags & 0x04000000) &&
                    mItemBoxLine.IsBusy() == 0 &&
-                   code80135FDC_getByte_64077() > 1) {
+                   getPartyCount() > 1) {
             mItemBoxLine.Info2SelectNext();
         } else if (pad->mPad.mPressedButtonFlags & 0x00200000) {
             mItemBoxLine.ResolveEntry();
@@ -229,7 +229,7 @@ void CMenuShopBuy::ShopBuy_HandleInput() {
         mItemBoxLine.ResetCursorB8(0);
         if ((pad->mPad.mHeldButtonFlags & 0x1000) &&
             mItemBoxLine.IsBusy() == 0 &&
-            code80135FDC_getByte_64077() > 1) {
+            getPartyCount() > 1) {
             if (mFloat6FC > 1.0f) playUISound(2);
             mFloat6FC = 0.0f;
             mItemBoxLine.ResetCursorB8(1);
@@ -270,7 +270,7 @@ void CMenuShopBuy::ShopBuy_HandleInput() {
 void CMenuShopBuy::ShopBuy_MarkClosing() {
     if (mTitleAHelp.func_801C4124() != 0) {
         if (mItemBoxLine.IsReadyFlag() != 0) {
-            mField54 = 1;
+            mRemoveRequest = 1;
         }
     }
 }

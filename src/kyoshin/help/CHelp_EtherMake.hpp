@@ -6,20 +6,19 @@
 namespace cf {
 class CHelp_EtherMake : public CHelp {
 public:
-    CHelp_EtherMake(u32 owner, u32 param) : CHelp(owner, param) {}
+    CHelp_EtherMake(u32 seenFlag, u32 tutorialId) : CHelp(seenFlag, tutorialId) {}
 
-    virtual UNKWORD isTriggered();
-    virtual UNKWORD getMenuArg();
+    virtual int isTriggered();
+    virtual CScn* getScene();
 };
 
-// TIPS variant: same trigger, but dispatchHelp refreshes the party menu instead of queueing the
-// tutorial popup. All virtuals are inline, so the vtable is emitted (weak) by
+// TIPS variant: same trigger, but dispatchHelp only shows a notice and does not open the tutorial. All virtuals are inline, so the vtable is emitted (weak) by
 // CHelpManager.o, the TU that constructs it.
 class CHelp_EtherMakeTIPS : public CHelp_EtherMake {
 public:
-    CHelp_EtherMakeTIPS(u32 owner, u32 param) : CHelp_EtherMake(owner, param) {}
+    CHelp_EtherMakeTIPS(u32 seenFlag, u32 tutorialId) : CHelp_EtherMake(seenFlag, tutorialId) {}
 
-    virtual void dispatchHelp() { refreshPartyMenu(); }
+    virtual void dispatchHelp() { showTips(); }
 };
 } // namespace cf
 

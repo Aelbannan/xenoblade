@@ -27,23 +27,13 @@
 class CLoad;
 #include "kyoshin/CLoad.hpp"
 #include "kyoshin/CBattery.hpp"
-
-// Scene-create parameter block (stack local passed as r7 to
-// create__8CScnNw4rFv; offsets match the retail sp+0x18 frame layout).
-struct CTaskGameScnCreateParam {
-    u32 field00;   // +0x00
-    u8 pad04[4];
-    f32 field08;   // +0x08
-    u16 field0C;   // +0x0C
-    u16 arr[10];   // +0x0E..+0x20
-    u16 field22;   // +0x22
-};
 #include "kyoshin/CSaveLoad.hpp"
 #include "kyoshin/CTaskGamePic.hpp"
 #include "kyoshin/menu/CMenuTitle.hpp"
 #include "kyoshin/menu/CMenuGCItem.hpp"
 #include "kyoshin/menu/CMenuOption.hpp"
 #include "kyoshin/menu/CMenuSave.hpp"
+#include "kyoshin/CUICfManager.hpp"
 
 // Name of the game scene.
 static const char* sTaskGameSceneName = "GM";
@@ -136,27 +126,18 @@ void CTaskGame::Init(){
         mEnumListBusy[i] = 0;
     }
 
-    // Scene-create parameter block: defaults filled in first, then the
-    // per-element overrides (retail keeps both store sequences).
-    CTaskGameScnCreateParam param;
-    param.field00 = 0;
-    param.field08 = 10.0f;
-    param.field0C = 0x100;
-    param.field22 = 0x40;
-    for (int j = 0; j < 10; j++) {
-        param.arr[j] = 0x50;
-    }
-    param.arr[0] = 3;
-    param.arr[1] = 0x40;
-    param.arr[2] = 3;
-    param.arr[3] = 3;
-    param.arr[4] = 3;
-    param.arr[5] = 3;
-    param.arr[6] = 0x80;
-    param.arr[7] = 0xA0;
-    param.arr[8] = 0xF0;
-    param.arr[9] = 3;
-    param.field22 = 0x100;
+    ScnInitParam param;
+    param.mGroupMax[0] = 3;
+    param.mGroupMax[1] = 0x40;
+    param.mGroupMax[2] = 3;
+    param.mGroupMax[3] = 3;
+    param.mGroupMax[4] = 3;
+    param.mGroupMax[5] = 3;
+    param.mGroupMax[6] = 0x80;
+    param.mGroupMax[7] = 0xA0;
+    param.mGroupMax[8] = 0xF0;
+    param.mGroupMax[9] = 3;
+    param.mMaxAnim = 0x100;
 
     unk74 = CScnNw4r::create(CTaskManager::GetRootProcScn(), sTaskGameSceneName, 0x440000,
                              mtl::MemManager::getHandleMEM1(), &param);
@@ -791,7 +772,7 @@ void CTaskGame::moveShowTitle() {
 // the title music with the scene's alloc handle
 // (CTaskGame_openStream). Pokes the unkD4 event object; then when unk68 bit 0x1000
 // is set: clear bit 0x800, and by unkF4 mode clear the unkF0 object's +0x39
-// busy byte (0), run the CUICfManager_openSaveMenu / CUICfManager_queueOptionMenu pair and store the
+// busy byte (0), run the CUICfManager::openSaveMenu / CUICfManager::queueOptionMenu pair and store the
 // scene's isFadeSettled result into unk188 (1/2), then push the float
 // constants through the vec4 setter into the scene at framerate/2 and switch
 // the move hook to &CTaskGame::moveLoadCaption. Otherwise clear the unkF0
@@ -814,10 +795,10 @@ void CTaskGame::moveTitleTick() {
                     unkF0 = 0;
                 }
             } else if (f4 == 1) {
-                CUICfManager_openSaveMenu();
+                CUICfManager::openSaveMenu();
                 unk188 = static_cast<u8>(unk74->isFadeSettled());
             } else if (f4 == 2) {
-                CUICfManager_queueOptionMenu(0);
+                CUICfManager::queueOptionMenu(0);
                 unk188 = static_cast<u8>(unk74->isFadeSettled());
             }
             unk74->startFade(CDeviceVI::getTargetFramerate() >> 1,

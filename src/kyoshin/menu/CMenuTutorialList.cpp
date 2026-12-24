@@ -54,7 +54,7 @@ CMenuTutorialList::~CMenuTutorialList() {}
 
 void CMenuTutorialList::Init() {
     cf::CfGameManager::setPresentationFlag(1);
-    code80135FDC_postIncByte_64080();
+    pushMenuDepth();
 
     // Re-initialise the embedded widgets: assignment from a temporary (the
     // implicit operator= copies member by member, then the temporary is
@@ -86,8 +86,8 @@ void CMenuTutorialList::Term() {
 
     sInstance = nullptr;
 
-    DecMenuCounter64080();
-    if (code80135FDC_getByte_64080() == 0) {
+    popMenuDepth();
+    if (getMenuDepth() == 0) {
         cf::CfGameManager::setPresentationFlag(0);
     }
 }
@@ -111,7 +111,7 @@ void CMenuTutorialList::Move() {
         }
         playUISound(6);
         mFlag = TUTORIAL_LIST_PHASE_OPEN_SEQ;
-        mField54 = 1;
+        mRemoveRequest = 1;
     }
 
     // Phase state machine (jumptable dispatch on the phase byte).
@@ -151,7 +151,7 @@ void CMenuTutorialList::Move() {
 void CMenuTutorialList::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000)) return;
-    if (IsMenuState621F0() == 0) return;
+    if (isMenuEnabled() == 0) return;
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
     SetWideLocAdjust(&drawInfo);
@@ -276,7 +276,7 @@ void CMenuTutorialList::PhaseConfirm() {
 void CMenuTutorialList::PhaseClose() {
     if (mTitleAHelp.func_801C4124() != 0) {
         if (mTutorialList.TutorialList_IsInitialized() != 0) {
-            mField54 = 1;
+            mRemoveRequest = 1;
         }
     }
 }

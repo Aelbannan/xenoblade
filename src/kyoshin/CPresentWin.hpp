@@ -3,7 +3,6 @@
 #include "kyoshin/cf/CfBdat.hpp"
 
 #include <types.h>
-#include "kyoshin/CPresentWinApi.hpp"
 #include "monolib/device/CDeviceFont.hpp"
 #include "kyoshin/code_80135FDC_Bdat.hpp"
 #include <nw4r/lyt.h>
@@ -13,23 +12,3 @@
 #include "kyoshin/CPresentWinClass.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/CUICfManager_Res.hpp"
-
-
-// tag. mChain (+0x08) -> mDims (+0x00) carries the 2D dimension header.
-struct CPresentTexDims;
-struct CPresentTexChain {
-    CPresentTexDims* mDims; // +0x00
-};
-struct CPresentTexDims {
-    u16 mW; // +0x00
-    u16 mH; // +0x02
-};
-struct CPresentTexObj {
-    void* mVtable;            // +0x00
-    void* _pad_04;            // +0x04
-    CPresentTexChain* mChain; // +0x08
-};
-
-// BDAT table handle (sda21) used by the item-name/message lookups
-
-

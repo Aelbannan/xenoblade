@@ -1,14 +1,5 @@
-// monolib model draw dispatchers (with and without vertex colors).
-//
-// The four draw routines are the two virtual slots of the MPFDraw-derived
-// dispatchers.  The retail symbol map still spells them `Fv` while their
-// bodies consume (data, list) in r4/r5; the real member signatures are
-// canonical here and the configuration names were renamed to match their
-// emitted C++ manglings.  MWCC emits the vtables, base lists and RTTI.
-//
-// Local variables are declared (uninitialized) at the top of each function
-// in the order the retail register allocation implies: MWCC hands out
-// callee-saved GPRs from r31 downwards in declaration order.
+// Drawing of the small models of a map, such as grass: once for every corner in a list. The paired versions
+// draw the first half of the list, faded.
 
 #include "monolib/mpfsys/MPFDrawMdlNoColor.hpp"
 #include "monolib/mpfsys/MPFDrawMdlColor.hpp"
@@ -16,10 +7,10 @@
 
 #include <revolution/GX.h>
 
-// Draw data header handed to the model draw routines (dispatch arg r4).
+// Model to draw. Offsets are relative to sMpfDrawDataBase.
 struct MPFDrawMdlData {
-    u32 polyListOff; // +0x00: arena offset of the polygon list
-    u32 matListOff;  // +0x04: arena offset of the material table
+    u32 polyListOff; // +0x00: polygon list
+    u32 matListOff;  // +0x04: material table
     u16 polyCount;   // +0x08: polygons drawn per group
     u8 gap0A[4];     // +0x0A
     u8 mtxSelect;    // +0x0E: position-matrix select for the group setup
@@ -39,9 +30,9 @@ struct MPFDrawMdlMat {
 
 // Polygon descriptor used by the no-color draws (0x10 bytes).
 struct MPFDrawMdlPolyNoColor {
-    u32 posOff; // +0x00: arena offset of the position array
-    u32 texOff; // +0x04: arena offset of the texcoord array
-    u32 dlOff;  // +0x08: arena offset of the display list
+    u32 posOff; // +0x00: position array
+    u32 texOff; // +0x04: texcoord array
+    u32 dlOff;  // +0x08: display list
     u16 matIdx; // +0x0C
     u16 dlSize; // +0x0E: display list size in bytes
 };
@@ -50,22 +41,22 @@ struct MPFDrawMdlPolyNoColor {
 struct MPFDrawMdlPolyColor {
     u32 posOff; // +0x00
     u32 texOff; // +0x04
-    u32 clrOff; // +0x08: arena offset of the color array
+    u32 clrOff; // +0x08: color array
     u32 dlOff;  // +0x0C
     u16 matIdx; // +0x10
     u16 dlSize; // +0x12
 };
 
-// Group object list for the "draw all groups" variants (894/BA0).
+// Corners to draw at; `count` is one more than their number.
 struct MPFDrawMdlGroupList {
-    u32 count;                              // +0x00
-    mpfsys::UnkClass_80471EC8* groups[1];   // +0x04
+    u32 count;     // +0x00
+    int slots[1];  // +0x04
 };
 
-// Group entry for the "draw half" variants (A1C/D40): object + parameter.
+// Corner with the alpha to draw with.
 struct MPFDrawMdlGroupPair {
-    mpfsys::UnkClass_80471EC8* obj; // +0x00
-    f32 param;                      // +0x04
+    int slot;   // +0x00
+    f32 alpha;  // +0x04
 };
 
 struct MPFDrawMdlGroupPairList {
@@ -83,12 +74,10 @@ MPFDrawMdlColor* MPFDrawMdlColor::getInstance(){
 
 } // namespace mpfsys
 
-// mpfsys::MPFDrawMdlNoColor::drawAllNoColor() - draw every group, no vertex
-// colors.
 void mpfsys::MPFDrawMdlNoColor::draw(void* dataRaw, void* listRaw) {
     MPFDrawMdlData* data = static_cast<MPFDrawMdlData*>(dataRaw);
     const MPFDrawMdlGroupList* list = static_cast<const MPFDrawMdlGroupList*>(listRaw);
-    mpfsys::UnkClass_80471EC8* const* slot;
+    const int* slot;
     const MPFDrawMdlPolyNoColor* poly;
     const MPFDrawMdlPolyNoColor* polys;
     const MPFDrawMdlMat* mats;
@@ -117,10 +106,10 @@ void mpfsys::MPFDrawMdlNoColor::draw(void* dataRaw, void* listRaw) {
 
     mpfsys::UnkClass_80471EC8::disableZMode();
 
-    slot = list->groups;
+    slot = list->slots;
     for (i = 1; i < list->count; slot++, i++) {
-        mpfsys::UnkClass_80471EC8::loadLayerMatrix((int)*slot, tevStage, data->scale, data->mtxSelect);
-        (*slot)->applyMatColor();
+        mpfsys::UnkClass_80471EC8::loadLayerMatrix(*slot, tevStage, data->scale, data->mtxSelect);
+        mpfsys::UnkClass_80471EC8::applyMatColor(*slot);
 
         poly = polys;
         for (j = 0; j < data->polyCount; poly++, j++) {
@@ -140,8 +129,6 @@ void mpfsys::MPFDrawMdlNoColor::draw(void* dataRaw, void* listRaw) {
     GXSetCurrentMtx(0);
 }
 
-// mpfsys::MPFDrawMdlNoColor::drawHalfNoColor() - draw the first half of the
-// groups (pair list), no vertex colors.
 void mpfsys::MPFDrawMdlNoColor::drawPaired(void* dataRaw, void* listRaw) {
     MPFDrawMdlData* data = static_cast<MPFDrawMdlData*>(dataRaw);
     const MPFDrawMdlGroupPairList* list = static_cast<const MPFDrawMdlGroupPairList*>(listRaw);
@@ -173,9 +160,9 @@ void mpfsys::MPFDrawMdlNoColor::drawPaired(void* dataRaw, void* listRaw) {
     pair = list->pairs;
     pairCount = list->count / 2;
     for (i = 0; i < pairCount; i++, pair++) {
-        mpfsys::UnkClass_80471EC8::setKeyAlpha(pair->param);
-        mpfsys::UnkClass_80471EC8::loadLayerMatrix((int)pair->obj, tevStage, data->scale, data->mtxSelect);
-        pair->obj->applyMatColor();
+        mpfsys::UnkClass_80471EC8::setKeyAlpha(pair->alpha);
+        mpfsys::UnkClass_80471EC8::loadLayerMatrix(pair->slot, tevStage, data->scale, data->mtxSelect);
+        mpfsys::UnkClass_80471EC8::applyMatColor(pair->slot);
 
         poly = polys;
         for (j = 0; j < data->polyCount; poly++, j++) {
@@ -196,12 +183,10 @@ void mpfsys::MPFDrawMdlNoColor::drawPaired(void* dataRaw, void* listRaw) {
     GXSetCurrentMtx(0);
 }
 
-// mpfsys::MPFDrawMdlColor::drawAllWithColor() - draw every group with vertex
-// colors.
 void mpfsys::MPFDrawMdlColor::draw(void* dataRaw, void* listRaw) {
     MPFDrawMdlData* data = static_cast<MPFDrawMdlData*>(dataRaw);
     const MPFDrawMdlGroupList* list = static_cast<const MPFDrawMdlGroupList*>(listRaw);
-    mpfsys::UnkClass_80471EC8* const* slot;
+    const int* slot;
     const MPFDrawMdlPolyColor* poly;
     const MPFDrawMdlPolyColor* polys;
     const MPFDrawMdlMat* mats;
@@ -230,10 +215,10 @@ void mpfsys::MPFDrawMdlColor::draw(void* dataRaw, void* listRaw) {
         mpfsys::UnkClass_80471EC8::disableAlphaBlend();
     }
 
-    slot = list->groups;
+    slot = list->slots;
     for (i = 1; i < list->count; slot++, i++) {
-        mpfsys::UnkClass_80471EC8::loadLayerMatrix((int)*slot, tevStage, data->scale, data->mtxSelect);
-        (*slot)->applyTevColor();
+        mpfsys::UnkClass_80471EC8::loadLayerMatrix(*slot, tevStage, data->scale, data->mtxSelect);
+        mpfsys::UnkClass_80471EC8::applyTevColor(*slot);
 
         poly = polys;
         for (j = 0; j < data->polyCount; poly++, j++) {
@@ -254,8 +239,6 @@ void mpfsys::MPFDrawMdlColor::draw(void* dataRaw, void* listRaw) {
     GXSetCurrentMtx(0);
 }
 
-// mpfsys::MPFDrawMdlColor::drawHalfWithColor() - draw the first half of the
-// groups (pair list) with vertex colors.
 void mpfsys::MPFDrawMdlColor::drawPaired(void* dataRaw, void* listRaw) {
     MPFDrawMdlData* data = static_cast<MPFDrawMdlData*>(dataRaw);
     const MPFDrawMdlGroupPairList* list = static_cast<const MPFDrawMdlGroupPairList*>(listRaw);
@@ -287,9 +270,9 @@ void mpfsys::MPFDrawMdlColor::drawPaired(void* dataRaw, void* listRaw) {
     pair = list->pairs;
     pairCount = list->count / 2;
     for (i = 0; i < pairCount; i++, pair++) {
-        mpfsys::UnkClass_80471EC8::setKeyAlpha(pair->param);
-        mpfsys::UnkClass_80471EC8::loadLayerMatrix((int)pair->obj, tevStage, data->scale, data->mtxSelect);
-        pair->obj->applyTevColor();
+        mpfsys::UnkClass_80471EC8::setKeyAlpha(pair->alpha);
+        mpfsys::UnkClass_80471EC8::loadLayerMatrix(pair->slot, tevStage, data->scale, data->mtxSelect);
+        mpfsys::UnkClass_80471EC8::applyTevColor(pair->slot);
 
         poly = polys;
         for (j = 0; j < data->polyCount; poly++, j++) {

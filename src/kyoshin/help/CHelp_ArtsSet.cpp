@@ -3,8 +3,8 @@
 #include "kyoshin/menu/CMenuArtsSet.hpp"
 
 namespace cf {
-UNKWORD CHelp_ArtsSet::isTriggered() {
-    if (mMinQueuedFileEventCount != 0 && (s32)CfGameManager::getQueuedFileEventCount() < mMinQueuedFileEventCount) {
+int CHelp_ArtsSet::isTriggered() {
+    if (mMinScenario != 0 && (s32)CfGameManager::getQueuedFileEventCount() < mMinScenario) {
         return false;
     }
     return CMenuArtsSet::isCreated();

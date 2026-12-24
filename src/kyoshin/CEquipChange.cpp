@@ -298,7 +298,7 @@ void CEquipChange::CursorUp() {
             mEquipItemBox.eibNavUp();
         return;
     }
-    code80135FDC_getByte_64077();
+    getPartyCount();
     switch (field_98) {
     case 0: field_98 = 12; break;
     case 1: field_98 = 0; break;
@@ -336,7 +336,7 @@ void CEquipChange::CursorRight() {
             mEquipItemBox.eibNavRight();
         return;
     }
-    code80135FDC_getByte_64077();
+    getPartyCount();
     switch (field_98) {
     case 0: field_98 = 4; break;
     case 1: field_98 = 4; break;
@@ -419,7 +419,7 @@ void CEquipChange::ConfirmSelect() {
         return;
     }
     // gate closed branch (.L_80204A8C)
-    cf::CtrlObjectParamEntry* data = CtrlObjectParam_GetCharEntry(GetCollectedFlagByte(field_99));
+    cf::CtrlObjectParamEntry* data = CtrlObjectParam_GetCharEntry(getPartyPcId(field_99));
     if (data->mParam.unk15F0 == 1) {
         if ((u8)MapCursorToCat() == 3)
             return;
@@ -464,7 +464,7 @@ void CEquipChange::RefreshCategory(u8 cat) {
     int cur3a = MapCursorToSlot();
     if ((u8)cur38 == 3) {
         int flag = 0;
-        cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry(GetCollectedFlagByte(field_99));
+        cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry(getPartyPcId(field_99));
         if ((u8)cur3a <= 3) {
             s16 id = obj->equip.items[5];
             if (id != -1) {
@@ -557,7 +557,7 @@ int CEquipChange::MapCursorToSlot() {
 // a category-restricted item cannot be equipped; 1 after the generic refresh; 2/3 from the weapon-
 // row paths.
 int CEquipChange::RunMainFlow() {
-    cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry(GetCollectedFlagByte(field_99));
+    cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry(getPartyPcId(field_99));
     if (obj->mParam.unk15F0 == 1) {
         s8 cur = field_98;
         if (cur == 0 || cur == 4 || cur == 6 || cur == 8 || cur == 10 || cur == 12)
@@ -770,7 +770,7 @@ int CEquipChange::GetLockedState() {
 int CEquipChange::GetMenuId() {
     if (mSubCur.BothSubPanesOn() != 0)
         return 0x2E;
-    u8 b = code80135FDC_getByte_64077();
+    u8 b = getPartyCount();
     int flag = (int)((u32)(1 - b) >> 31);
     if (mEquipItemBox.getEIBOpenFlag() != 0)
         return mEquipItemBox.eibHudPrompt();
@@ -791,7 +791,7 @@ int CEquipChange::GetEquippedResId(u32 param) {
     if (mEquipItemBox.getEIBOpenFlag() != 0) {
         if (param == 0 && mEquipItemBox.isEIBCatMatch() == 0)
             return 0;
-        cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry(GetCollectedFlagByte(field_99));
+        cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry(getPartyPcId(field_99));
         // signed compare (retail cmpi chain) - category value 2/4/5/6/7/8
         int selCat = (u8)mEquipItemBox.getEIBSelCat();
         CItemData* item;
@@ -809,7 +809,7 @@ int CEquipChange::GetEquippedResId(u32 param) {
             return item->field_00 >> 20;
     } else {
         // box gate closed - key off the cursor-run flag field_98
-        cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry(GetCollectedFlagByte(field_99));
+        cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry(getPartyPcId(field_99));
         s8 cursorRun = field_98;
         CItemData* item;
         // retail chain tests 0/4/6/8/10/11 (extsb. + cmpwi, all tests first)
@@ -987,7 +987,7 @@ void CEquipChange::RebuildCursorList() {
     s16 waistId;
     s16 legId;
     CItemData* weapon;
-    cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry(GetCollectedFlagByte(field_99));
+    cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry(getPartyPcId(field_99));
     obj->syncParamFromActorEx(1);
     obj->mParam.CActorParam_getBattleParams();
     obj->equip.getStats(5);
@@ -1216,7 +1216,7 @@ void CEqChCursorRec::set(const CEqChCursorRec& other) {
 // Resolve the item record under the current equip-change selection. Non-weapon categories look the
 // per-category equipped id up in the bdat row and return CItem_kindPtr(cat, id).
 CItemData* CEquipChange::ResolveEquipItem() {
-    cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry(GetCollectedFlagByte(field_99));
+    cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry(getPartyPcId(field_99));
     int gem;
     int cat = MapCursorToCat();
     if ((u8)cat != 3) {
@@ -1312,7 +1312,7 @@ bool CEquipChange::OnFileEvent(CEventFile* file) {
         ApplyFontToTxtPanes(root, fontObj->getFont());
 
         // Seed the label textboxes with the shared text object.
-        nw4r::ut::PackedFont* font9C = CUICfManager_getPackedFont9C();
+        nw4r::ut::PackedFont* font9C = getBattleFont02();
         if (font9C != NULL) {
             setLayoutTextBoxFont(field_34, "txt_num00", font9C);
             setLayoutTextBoxFont(field_34, "txt_num01", font9C);

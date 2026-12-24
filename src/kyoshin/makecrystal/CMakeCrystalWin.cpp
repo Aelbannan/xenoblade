@@ -23,8 +23,8 @@
 #include "monolib/scn/CScnVirtualLight.hpp"
 #include "monolib/util/MemManager.hpp"
 
-CMakeCrystalWin::CMakeCrystalWin(u32 arg4, u32 arg5)
-    : field_08(arg4), field_0C(arg5), mScene(0), mThread(0), mTitleAHelp(0, 0), mModelDisp(0),
+CMakeCrystalWin::CMakeCrystalWin(CMenuMakeCrystal* menu, CScn* menuScene)
+    : mMenu(menu), mMenuScene(menuScene), mScene(0), mThread(0), mTitleAHelp(0, 0), mModelDisp(0),
       mCrystalBox(0), mLoad(0) {
     field_4360 = CMakeCrystalWin::MAKE_CRYSTAL_STATE_DISMISS;
     field_4361 = 0;
@@ -40,8 +40,8 @@ void CMakeCrystalWin::mkCrystalBuildWin() {
     mThread->setClearColor(ml::CCol4(0.0f, 0.0f, 0.0f, 0.0f));
     mThread->setMsgFlag4(false);
 
-    PartyGaugeRecord record(field_0C, 20.0f, 0x20, 0x20, 8);
-    mScene = CScnNw4r::create(CTaskManager::GetRootProcScn(), "CMakeCrystalScn", 0xD0000, mtl::MemManager::getHandleMEM2(), &record);
+    ScnInitParam param(mMenuScene, 20.0f, 0x20, 0x20, 8);
+    mScene = CScnNw4r::create(CTaskManager::GetRootProcScn(), "CMakeCrystalScn", 0xD0000, mtl::MemManager::getHandleMEM2(), &param);
     mScene->swapViewParam(mThread, 0);
     mScene->mVirtualLight->initLights2();
     registerEffScene(mScene);
@@ -145,7 +145,7 @@ int CMakeCrystalWin::mkCrystalIsBusyState() {
     return result;
 }
 
-u32 CMakeCrystalWin::mkCrystalGetWord10() { return (u32)mScene; }
+CScn* CMakeCrystalWin::getScene() { return mScene; }
 
 // Retail 0x80212BE8: when the banner, crystal box and loading overlay are all
 // ready, dismiss them, mark the window state as 1 and play the crystal sound.
@@ -415,7 +415,7 @@ void CMakeCrystalWin::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
         return;
-    if (IsMenuState621F0() == 0)
+    if (isMenuEnabled() == 0)
         return;
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;

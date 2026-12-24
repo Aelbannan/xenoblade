@@ -61,7 +61,7 @@ void CMenuGCItem::Init() {
     mTitleAHelp = CTitleAHelp(BdatTouchStringCell("MNU_item", "name", 1), 118);
     mTitleAHelp.CTitleAHelp_load();
 
-    mItemBoxGrid = CItemBoxGrid(4, 0, (u32)mScene, 1);
+    mItemBoxGrid = CItemBoxGrid(4, 0, mScene, 1);
     mItemBoxGrid.ClearListSlots();
     if (mArg == 0) {
         mItemBoxGrid.PushToList(2);
@@ -130,7 +130,7 @@ void CMenuGCItem::Move() {
     case MENU_GC_ITEM_STATE_CLOSING:
         // Same idle+ready check, but sets the phase flag at 0x54 instead.
         if (mTitleAHelp.func_801C4124() != 0 && mItemBoxGrid.GetField61() != 0) {
-            mField54 = 1;
+            mRemoveRequest = 1;
         }
         break;
     }
@@ -147,7 +147,7 @@ void CMenuGCItem::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
         return;
-    if (IsMenuState621F0() == 0) return;
+    if (isMenuEnabled() == 0) return;
 
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;

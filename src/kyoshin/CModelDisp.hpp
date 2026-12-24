@@ -34,7 +34,7 @@ struct CModelDispSub {
 // no-op handlers, in that order.
 class CModelDisp : public IActParamEvent {
 public:
-    CModelDisp(u8* initParam);
+    CModelDisp(CScn* scene);
     virtual ~CModelDisp();
     virtual void actParamNop0(CActParamAnim* parent, int kind, int index);
     virtual void driveTransition(CActParamAnim* src, u32 kind, u32 arg2, u32 chainId, u32 extra);
@@ -52,7 +52,7 @@ public:
     void startFadeOut();
     void tickState();
 
-    CScn* mInitParam;            // 0x04 - owning scene
+    CScn* mScene;            // 0x04 - owning scene
     CModelDispSub mSubs[3];      // 0x08 - three sub-objects
     // name-guess: mFadeState/mDisplayAlpha/mFadeOutTimer/mDoneFlag (see tickState/driveFadeOut/driveFadeIn/getDoneFlag).
     u8 mFadeState;               // 0x2FD8 - fade state (0 idle, 1 fade-out, 2 slots active, 3 fade-in)

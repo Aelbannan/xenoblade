@@ -10,8 +10,8 @@
 namespace cf {
 class CHelp_ShopSel : public CHelp {
 public:
-    CHelp_ShopSel(u32 owner, u32 param) : CHelp(owner, param) {}
+    CHelp_ShopSel(u32 seenFlag, u32 tutorialId) : CHelp(seenFlag, tutorialId) {}
 
-    virtual UNKWORD isTriggered();
+    virtual int isTriggered();
 };
 } // namespace cf

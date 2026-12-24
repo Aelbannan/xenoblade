@@ -173,7 +173,7 @@ void CMCEffUpPrm::init() {
         buildLayout(&unkStructure->layout, mArcResourceAccessor, "mf10_cry02_prt03.brlyt");
         bindLayoutAnimTransform(unkStructure->layout, &unkStructure->animTrans, mArcResourceAccessor, "mf10_cry02_prt03_in.brlan");
         nw4r::lyt::Pane* rootPane = unkStructure->layout->GetRootPane();
-        ApplyFontToTxtPanes(rootPane, (const nw4r::ut::Font*)((u32)CUICfManager_getPackedFont9C()));
+        ApplyFontToTxtPanes(rootPane, (const nw4r::ut::Font*)((u32)getBattleFont02()));
         unkStructure->layout->SetAnimationEnable(unkStructure->animTrans, true);
         unkStructure->layout->Animate(0);
     }
@@ -718,7 +718,7 @@ void CMCEffCylinder::init() {
     bindLayoutAnimTransform(mLayout, &mAnimTrans10, mArcResourceAccessor, "mf10_cry06_chn_in.brlan");
     bindLayoutAnimTransform(mLayout, &mAnimTrans14, mArcResourceAccessor, "mf10_cry06_chn_change.brlan");
     bindLayoutAnimTransform(mLayout, &mAnimTrans18, mArcResourceAccessor, "mf10_cry06_chn_out.brlan");
-    nw4r::ut::PackedFont* font = getPackedFont();
+    nw4r::ut::PackedFont* font = getBattleFont01();
     if(font) {
         setLayoutTextBoxFont(mLayout, "txt_num", font);
     }

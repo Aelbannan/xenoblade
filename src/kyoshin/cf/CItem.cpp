@@ -6,7 +6,7 @@
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CItem.hpp"
 #include "monolib/device/CDeviceSC.hpp" // CDeviceSC::getLanguage
-#include "kyoshin/CUIWindowManagerApi.hpp"
+#include "kyoshin/CUIWindowManager.hpp"
 #include "monolib/math/Random.hpp"
 #include "monolib/util/MemManager.hpp"
 #include <algorithm>
@@ -2416,7 +2416,7 @@ s32 CItem_createBoxContents(u32 id) {
             // emits lis/addi pairs instead of reusing the cached pointer).
             CItemFour* box = &sItemFourBlock;
             box->refreshFourRec();
-            UIWin_CreateB4790Win(box, 0);
+            CUIWindowManager::createGetItemMulti(box, 0);
             return block->mCount != 0;
         }
     }

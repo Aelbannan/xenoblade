@@ -1,7 +1,7 @@
 #pragma once
 
 #include <types.h>
-#include "kyoshin/CUIWindowManagerApi.hpp"
+#include "kyoshin/CUIWindowManager.hpp"
 
 #include "monolib/util/FixStr.hpp"
 #include "monolib/work.hpp"
@@ -81,7 +81,6 @@ extern "C" void init__17UnkClass_8007DAE0FP8CScnNw4rP5CViewUs(CScnNw4r* scene, C
 // Alias so the call site reads cleanly next to the other manager setup calls.
 #define UnkClass_8007DAE0_init init__17UnkClass_8007DAE0FP8CScnNw4rP5CViewUs
 class CUIBattleManager;
-extern "C" void CUICfManager_createInstance(CProcess* pParent, CScnNw4r* pScene, s32 memHandle);
 namespace cf { struct CtrlObjectParamSlots; }
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 extern "C" void CTaskGame_setLoadScreen(int a, int b);

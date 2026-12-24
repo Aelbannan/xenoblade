@@ -244,16 +244,7 @@ bool COccCulling::isOccluded(const ml::CVec3& intersectPoint, float distance){
 bool COccCulling::isRayOccluded(const CVec3& rayStartPos, const CVec3& rayEndPos, UNKWORD flagBits){
     CVec3 rayDir = rayEndPos - rayStartPos;
     
-    //Looks like the normalize inline but isn't? (isZero inlined with retail epsilon label)
-    {
-        bool result = false;
-        bool temp = false;
-        if(ml::math::abs(rayDir.x) <= ml::epsilon && ml::math::abs(rayDir.y) <= ml::epsilon){
-            temp = true;
-        }
-        if(temp && ml::math::abs(rayDir.z) <= ml::epsilon) result = true;
-        if(result) return false;
-    }
+    if(rayDir.isZero()) return false;
     rayDir.normalizeSub();
     
     //Iterate through all entries of the second list

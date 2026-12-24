@@ -2,23 +2,20 @@
 
 #include <types.h>
 #include <revolution/GX.h>
+#include <revolution/MTX.h>
 
-typedef void (*LodTexCoordSetup)(s32, s32);
-
-// LOD fade / colour-factor state setters (defined in code_804645CC.cpp).
+// LOD fade / colour-factor state setters.
 void setLodFadeAlpha(s32 value);
 void scaleLodFadeAlpha(f32 scale);
 void setLodColorFactor(s32 value);
 
-// LOD material/vertex-format state setters (defined in code_804645CC.cpp).
+// LOD material/vertex-format state setters.
 struct LodTexSel;
 namespace LOD {
 class UnkClass_8046368C;
+// GX state of the draw code. Most of them are entries of the tables in
+// code_804645CC.cpp, which a LodStateRec or LodTexSel indexes.
 struct UnkClass_80466348 {
-    u8 field_0x0;   // ambient color R
-    u8 field_0x1;   // ambient color G
-    u8 field_0x2;   // ambient color B
-    u8 field_0x3;   // unknown; unused by this TU
     static void setColorChanRegReg1();
     static void setColorChanRegReg2();
     static void setColorChanRegVtx1();
@@ -28,21 +25,21 @@ struct UnkClass_80466348 {
     static void setColorChanDisable();
     static void setAlphaChanVtx();
     static void setAlphaChanReg();
-    static u32 tevStageTexRasc(GXTevStageID stage, GXTevRegID out_a, GXTevScale scale);
-    static u32 tevStageTexC0AlphaA0(GXTevStageID stage, GXTevRegID out_a, GXTevScale scale);
-    static u32 tevStageTexKonstC0(GXTevStageID stage, GXTevRegID out_a, GXTevScale scale, GXTevKColorSel sel);
-    static u32 tevStageTexKonstSubC0(GXTevStageID stage, GXTevRegID out_a, GXTevScale scale, GXTevKColorSel sel);
-    static u32 tevStageTexMulC0(GXTevStageID stage, GXTevRegID out_a, GXTevScale scale);
-    static u32 tevStageTexAlpha(GXTevStageID stage, GXTevRegID out_a, GXTevScale scale);
-    static u32 tevStageTexKonstOnly(GXTevStageID stage, GXTevRegID out_a, GXTevScale scale, GXTevKColorSel sel);
-    static u32 tevStageTexRascReg0(GXTevStageID stage, u32, GXTevScale scale);
-    static u32 tevStageTexRascReg1(GXTevStageID stage, u32, GXTevScale scale);
-    static u32 tevStageC0C1Tex(GXTevStageID stage, GXTevRegID out_a, GXTevScale scale, GXTevKColorSel sel);
-    static u32 tevStageC0C1TexAlpha(GXTevStageID stage, GXTevRegID out_a, GXTevScale scale, GXTevKColorSel sel);
-    static u32 tevStageC0TexAlphaBlend(GXTevStageID stage, GXTevRegID out_a, GXTevScale scale);
-    static u32 tevStageKonstTexReg1(GXTevStageID stage, u32, GXTevScale scale, GXTevKColorSel sel);
-    static u32 tevStageRascTexC0(GXTevStageID stage, GXTevRegID out_a, GXTevScale scale);
-    static u32 tevStageRascTexSubC0(GXTevStageID stage, GXTevRegID out_a, GXTevScale scale);
+    static u32 tevStageTexRasc(GXTevStageID stage, GXTevRegID out, GXTevScale scale, GXTevKColorSel sel);
+    static u32 tevStageTexC0AlphaA0(GXTevStageID stage, GXTevRegID out, GXTevScale scale, GXTevKColorSel sel);
+    static u32 tevStageTexKonstC0(GXTevStageID stage, GXTevRegID out, GXTevScale scale, GXTevKColorSel sel);
+    static u32 tevStageTexKonstSubC0(GXTevStageID stage, GXTevRegID out, GXTevScale scale, GXTevKColorSel sel);
+    static u32 tevStageTexMulC0(GXTevStageID stage, GXTevRegID out, GXTevScale scale, GXTevKColorSel sel);
+    static u32 tevStageTexAlpha(GXTevStageID stage, GXTevRegID out, GXTevScale scale, GXTevKColorSel sel);
+    static u32 tevStageTexKonstOnly(GXTevStageID stage, GXTevRegID out, GXTevScale scale, GXTevKColorSel sel);
+    static u32 tevStageTexRascReg0(GXTevStageID stage, GXTevRegID out, GXTevScale scale, GXTevKColorSel sel);
+    static u32 tevStageTexRascReg1(GXTevStageID stage, GXTevRegID out, GXTevScale scale, GXTevKColorSel sel);
+    static u32 tevStageC0C1Tex(GXTevStageID stage, GXTevRegID out, GXTevScale scale, GXTevKColorSel sel);
+    static u32 tevStageC0C1TexAlpha(GXTevStageID stage, GXTevRegID out, GXTevScale scale, GXTevKColorSel sel);
+    static u32 tevStageC0TexAlphaBlend(GXTevStageID stage, GXTevRegID out, GXTevScale scale, GXTevKColorSel sel);
+    static u32 tevStageKonstTexReg1(GXTevStageID stage, GXTevRegID out, GXTevScale scale, GXTevKColorSel sel);
+    static u32 tevStageRascTexC0(GXTevStageID stage, GXTevRegID out, GXTevScale scale, GXTevKColorSel sel);
+    static u32 tevStageRascTexSubC0(GXTevStageID stage, GXTevRegID out, GXTevScale scale, GXTevKColorSel sel);
     static void setupVtxDescPosTex(GXAttrType attrType, s32 count);
     static void setupVtxDescPosClrTex(GXAttrType attrType, s32 count);
     static void setupVtxDescPosNrmTex(GXAttrType attrType, s32 count);
@@ -68,17 +65,17 @@ struct UnkClass_80466348 {
     static void setTexGenMtx3x4Nrm(GXTexCoordID coord, const LodTexSel* sel);
     static void setTexGenMtx3x4Pos(GXTexCoordID coord, const LodTexSel* sel);
     static void loadTexMtxAndSetGen(GXTexCoordID coord, const LodTexSel* sel);
-    void loadTexMtxImmPos();
-    void loadTexMtxConcat();
+    static void loadTexMtxImmPos(const Mtx mtx);
+    static void loadTexMtxConcat(const Mtx mtx);
     static void setAmbColorScaled1(GXColor* color);
     static void setAmbColorDirect(GXColor* color);
     static void setAmbColorScaled2(GXColor* color);
     static void setAmbColorScaledAlpha1(GXColor* color);
     static void setAmbColorAlphaSimple(GXColor* color);
     static void setAmbColorScaledAlpha2(GXColor* color);
-    static void setAmbColorWithAlpha1(UnkClass_80466348* obj);
-    static void setAmbColorWithAlpha0(UnkClass_80466348* obj);
-    static void setAmbColorWithAlpha2(UnkClass_80466348* obj);
+    static void setAmbColorWithAlpha1(GXColor* color);
+    static void setAmbColorWithAlpha0(GXColor* color);
+    static void setAmbColorWithAlpha2(GXColor* color);
     static void setAmbColorComposite1(GXColor* color);
     static void setAmbColorComposite2(GXColor* color);
     static void setAmbColorComposite3(GXColor* color);

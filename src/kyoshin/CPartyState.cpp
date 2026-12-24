@@ -150,7 +150,7 @@ void startPartyPanelClose(CPartyState* partyState) {
 // Selection change: wrap the current selection by one step based on the party
 // member count, then run the shared refresh and play the cursor sound.
 void stepPartySelectBack(CPartyState* partyState) {
-    u8 memberCount = code80135FDC_getByte_64077();
+    u8 memberCount = getPartyCount();
     u8 cur = partyState->mPartySelectIndex;
     s8 s = (s8)cur;
     u8 next = (u8)(memberCount - 1);
@@ -169,7 +169,7 @@ void stepPartySelectBack(CPartyState* partyState) {
 // step forward by one (clamping to 3 once it passes the last member), then
 // run the shared refresh and play the confirm sound.
 void stepPartySelectFwd(CPartyState* partyState) {
-    u8 memberCount = code80135FDC_getByte_64077();
+    u8 memberCount = getPartyCount();
     u8 cur = partyState->mPartySelectIndex;
     s8 s = (s8)cur;
     u8 next = (u8)(memberCount - 1);
@@ -187,7 +187,7 @@ void stepPartySelectFwd(CPartyState* partyState) {
 // Selection page-down / left input: clamp the current member index against
 // the party size (2/3-per-row page clamp), then refresh and cue the cursor.
 void pageDownPartySelect(CPartyState* partyState) {
-    u8 memberCount = code80135FDC_getByte_64077();
+    u8 memberCount = getPartyCount();
     u8 cur = partyState->mPartySelectIndex;
     s8 s = (s8)cur;
     u8 next = (u8)(memberCount - 1);
@@ -221,7 +221,7 @@ void pageDownPartySelect(CPartyState* partyState) {
 // Selection page-up / right input: clamp the current member index against
 // the party size, then refresh and cue the cursor.
 void pageUpPartySelect(CPartyState* partyState) {
-    u8 memberCount = code80135FDC_getByte_64077();
+    u8 memberCount = getPartyCount();
     u8 cur = partyState->mPartySelectIndex;
     s8 s = (s8)cur;
     u8 next = (u8)(memberCount - 1);
@@ -258,13 +258,13 @@ void cancelPartySelect(CPartyState* partyState) {
     u8 cur = partyState->mPartySelectIndex;
     if ((s8)highlight != (s8)cur) {
         if ((s8)cur == 0) {
-            cf::CtrlObjectParamEntry* data = CtrlObjectParam_GetCharEntry(GetCollectedFlagByte(highlight));
+            cf::CtrlObjectParamEntry* data = CtrlObjectParam_GetCharEntry(getPartyPcId(highlight));
             if (data->mParam.unk15F0 == 1) {
                 playUISound(5);
                 return;
             }
         } else if ((s8)highlight == 0) {
-            cf::CtrlObjectParamEntry* data = CtrlObjectParam_GetCharEntry(GetCollectedFlagByte(cur));
+            cf::CtrlObjectParamEntry* data = CtrlObjectParam_GetCharEntry(getPartyPcId(cur));
             if (data->mParam.unk15F0 == 1) {
                 playUISound(5);
                 return;
@@ -318,13 +318,13 @@ void confirmPartySelect(CPartyState* partyState) {
     u8 cur = partyState->mPartySelectIndex;
     if ((s8)highlight != (s8)cur) {
         if ((s8)cur == 0) {
-            cf::CtrlObjectParamEntry* data = CtrlObjectParam_GetCharEntry(GetCollectedFlagByte(highlight));
+            cf::CtrlObjectParamEntry* data = CtrlObjectParam_GetCharEntry(getPartyPcId(highlight));
             if (data->mParam.unk15F0 == 1) {
                 playUISound(5);
                 return;
             }
         } else if ((s8)highlight == 0) {
-            cf::CtrlObjectParamEntry* data = CtrlObjectParam_GetCharEntry(GetCollectedFlagByte(cur));
+            cf::CtrlObjectParamEntry* data = CtrlObjectParam_GetCharEntry(getPartyPcId(cur));
             if (data->mParam.unk15F0 == 1) {
                 playUISound(5);
                 return;
@@ -390,7 +390,7 @@ void finishPartyPanelClose(CPartyState* partyState) {
 // auto would otherwise inline them into OnFileEvent and blow the split.
 void refreshPartyPanel(CPartyState* partyState) {
     if (partyState->mLayout != 0) {
-        BuildSlotItemLists(0);
+        updatePartyList(0);
         rebuildPartySelect(partyState);
         partyState->mIsPartySettled = 1;
         partyState->mPanelActive = 1;
@@ -443,7 +443,7 @@ void rebuildPartySelect(CPartyState* partyState) {
     u8 emptyPanes[7] = {0};
     u8 emptyCount = 0;
 
-    u8 count = code80135FDC_getByte_64077();
+    u8 count = getPartyCount();
     for (u8 i = 0; i < 3; i++) {
         if (i >= count) {
             emptyPanes[emptyCount++] = frontPanes[i];
@@ -471,7 +471,7 @@ void rebuildPartySelect(CPartyState* partyState) {
             pane->SetVisible(false);
             continue;
         }
-        u32 member = GetCollectedFlagByte(i);
+        u32 member = getPartyPcId(i);
         cf::CtrlObjectParamEntry* data = CtrlObjectParam_GetCharEntry(member);
         cf::CActorParam* s = &data->mParam;
         s32 v0 = s->CActorParam_getActorLevel();
@@ -527,7 +527,7 @@ void rebuildPartySelect(CPartyState* partyState) {
         }
     }
 
-    u8 count2 = code80135FDC_getByte_6407E();
+    u8 count2 = getPartyNpcCount();
     for (u8 k = 0; k < 3; k++) {
         if (k >= count2) {
             sprintf(buf38, "pic_guest%02d_bs", k + 1);
@@ -535,7 +535,7 @@ void rebuildPartySelect(CPartyState* partyState) {
             pane->SetVisible(false);
             continue;
         }
-        u8 m2 = GetCollectedFlagWord8(k);
+        u8 m2 = getPartyNpcId(k);
         if (m2 == 0) continue;
         u16 id = BdatGetU16Direct(::cf::CfBdat::spFldNpcListFileData, "rlt_texture", m2);
         char* name = MakeTplNameSysFile(id);
@@ -552,10 +552,10 @@ void rebuildPartySelect(CPartyState* partyState) {
 void swapPartyMembers(CPartyState* partyState) {
     cf::CtrlObjectParamSlots* party = CtrlObjectParam_GetSlotTableBase();
     // (u8) result cast instead of `& 0xFF` -- same mask, different VR birth.
-    u8 slotA = (u8)GetCollectedFlagByte((u8)partyState->mHighlightIndex);
-    party->swapValues(slotA, GetCollectedFlagByte(partyState->mPartySelectIndex));
-    BuildSlotItemLists(0);
-    cf::CfGameManager::func_80080888(GetCollectedFlagByte(0), 0);
+    u8 slotA = (u8)getPartyPcId((u8)partyState->mHighlightIndex);
+    party->swapValues(slotA, getPartyPcId(partyState->mPartySelectIndex));
+    updatePartyList(0);
+    cf::CfGameManager::func_80080888(getPartyPcId(0), 0);
     rebuildPartySelect(partyState);
     partyState->mHighlightIndex = -1;
     partyState->mIsPartyReady = 1;
@@ -674,7 +674,7 @@ bool CPartyState::OnFileEvent(CEventFile* pEventFile) {
         IDeviceFontInfo* font = CDeviceFont::getFontInfo(1);
         ApplyFontToTxtPanes(rootPane, font->getFont());
 
-        nw4r::ut::PackedFont* font9C = CUICfManager_getPackedFont9C();
+        nw4r::ut::PackedFont* font9C = getBattleFont02();
         if (font9C != 0) {
             setLayoutTextBoxFont(mLayout, "txt_othval02", font9C);
             setLayoutTextBoxFont(mLayout, "txt_othval03", font9C);
@@ -684,9 +684,9 @@ bool CPartyState::OnFileEvent(CEventFile* pEventFile) {
                 sprintf(buf68, "txt_pc%02dpara704", i);
                 setLayoutTextBoxFont(mLayout, buf68, font9C);
                 sprintf(buf68, "txt_pc%02dvalue700", i);
-                setLayoutTextBoxFont(mLayout, buf68, CUICfManager_getPackedFontD8());
+                setLayoutTextBoxFont(mLayout, buf68, getBattleFont03());
                 sprintf(buf68, "txt_pc%02dpara700", i);
-                setLayoutTextBoxFont(mLayout, buf68, CUICfManager_getPackedFontD8());
+                setLayoutTextBoxFont(mLayout, buf68, getBattleFont03());
                 sprintf(buf68, "txt_pc%02dvalue703", i);
                 setLayoutTextBoxFont(mLayout, buf68, font9C);
                 sprintf(buf68, "txt_pc%02dvalue704", i);

@@ -147,6 +147,8 @@ struct MPFDrawSlot {
     u16 capacity;           // 0x2A
     MPFDrawProbe probes[1]; // 0x2C
 
+    ~MPFDrawSlot() {}
+
     bool checkProbeRange();
 };
 

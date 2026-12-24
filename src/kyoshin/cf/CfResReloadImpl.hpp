@@ -37,38 +37,39 @@ public:
     CfResReloadImpl(CfObjectMove* parent);
 
     virtual ~CfResReloadImpl();                                                     // 0x08
-    virtual void ResObj_DispatchState_CCE0();                                       // 0x0C - PMTF dispatch
-    virtual void CfResObj_noop10();                                                 // 0x10 - bumpReloadDeviceCounts
-    virtual int ResObj_IsInUse_C860() const;                                        // 0x14 - isReloadTypeOk
-    virtual int CfObjectMove_relaySubB0Slot14() const;                              // 0x18 - isReloadInUse
-    virtual void ResObj_Noop_CD64();                                                // 0x1C - syncReloadObjectNameScale
-    virtual int ResObj_DefaultParam_C880();                                         // 0x20 - type id (12)
-    virtual void CfResObj_noop28();                                                 // 0x28 - resetReloadState
-    virtual void CfResObj_noop2C();                                                 // 0x2C - reregisterAndResetReload
-    virtual void ResObj_SetWork_CD68(int index, u32 value);                         // 0x30 - setWorkValue
-    virtual u32 ResObj_GetWork_CCBC(int index);                                     // 0x34 - getWorkValue
-    virtual int CfResObj_unk48(u32 arg);                                            // 0x48 - tryResolveReloadSlot30
-    virtual int CfResObj_unk4C(int arg);                                            // 0x4C - tryResolveReloadSlot10
-    virtual void ResObj_NotifySound_C888(int arg2, int arg3, int arg4, f32 f1, f32 f2); // 0x54 - playReloadSound
-    virtual void CfResObj_noop58(int arg2, int arg3);                               // 0x58 - stopReloadSound
-    virtual void CfResObj_unk5C(int arg2, bool arg3, int arg4);                     // 0x5C - pauseReloadSound
-    virtual int ResObj_PollActive_C950() const;                                     // 0x60 - getReloadAttrId
-    virtual int ResObj_ZeroStubA_CD54();                                            // 0x64 - sub-type id (1)
-    virtual int CfResObj_true68();                                                  // 0x68 - getReloadByte
+    virtual void update();                                                      // 0x0C
+    virtual void countEntryUsers();                                             // 0x10
+    virtual int isReady() const;                                                // 0x14
+    virtual int isModelLoaded() const;                                          // 0x18
+    virtual void setupModel();                                                  // 0x1C
+    virtual int getObjectTypeMask();                                            // 0x20
+    virtual void release();                                                     // 0x28
+    virtual void forceReload();                                                 // 0x2C
+    virtual void setResId(int index, u32 value);                                // 0x30
+    virtual u32 getResId(int index);                                            // 0x34
+    virtual int requestModel(u32 id);                                           // 0x48
+    virtual int requestMotion(int id);                                          // 0x4C
+    virtual void playSound(int soundId, int arg3, int priority, f32 volume, f32 maxVolume); // 0x54
+    virtual void stopSound(int soundId, int fade);                              // 0x58
+    virtual void pauseSound(int soundId, bool pause, int fade);                 // 0x5C
+    virtual int getSoundRecord() const;                                         // 0x60
+    virtual int vfunc64();                                                      // 0x64
+    virtual int getSizeUnits();                                                 // 0x68
 
-    // Non-virtual state handlers dispatched through the 4-entry PMTF table.
+    // State handlers run by update.
     void runReloadDrive();
     void advanceReload();
     void tickReloadState();
     void resetReloadIfFlagged();
+
     // Attribute id (entry +0x32 + 5) of the current state index, or -1.
     inline int resolveReloadAttrId() const;
 
 
-    /* 0x14 */ u32 field_14[2]; // work buffer (2 words)
-    /* 0x1C */ s16 field_1C;    // reload count/state
-    /* 0x1E */ u8 field_1E;     // flags
-    /* 0x1F */ u8 field_1F;     // flags
+    /* 0x14 */ u32 mResIds[2];   // resource tokens: 1 = the archive with model and motion
+    /* 0x1C */ s16 mReloadDelay; // frames until the archive is requested
+    /* 0x1E */ u8 mHoldTime;     // name-guess: ticks an enemy is held still after the load
+    /* 0x1F */ u8 mSizeUnits;    // archive size in units of 0xBD000 bytes, 0 = not known yet
 };
 
 
@@ -78,7 +79,7 @@ public:
 
 } // namespace cf
 
-// PMTF dispatch table (4 x 12-byte member pointers) selected by field_08 in
+// PMTF dispatch table (4 x 12-byte member pointers) selected by mState in
 // dispatchReloadState. Declared at global scope so MWCC keeps the retail name
 // unmangled; the (this->*table[idx])() call lowers to `bl __ptmf_scall`.
 typedef void (cf::CfResReloadImpl::*CfResReloadImplPMF)();

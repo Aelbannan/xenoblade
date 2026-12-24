@@ -16,7 +16,7 @@
 #include "kyoshin/cf/CfGimmick.hpp"
 #include "kyoshin/cf/CItem.hpp"
 #include "kyoshin/cf/CPartsChange.hpp"
-#include "kyoshin/CUIWindowManagerApi.hpp"
+#include "kyoshin/CUIWindowManager.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 
 #include "types.h"
@@ -181,34 +181,9 @@ public:
 
 // Global flag word tested by GimObjCheckStepBusy (bit 5 = object busy).
 
-// ---------------------------------------------------------------------------
-// C-linkage imports (unmangled retail symbols used by this TU).  These are
-// CfGimmick-family helpers / engine calls defined in other units; they have
-// C linkage in retail so extern "C" is required to emit the raw name.
-// ---------------------------------------------------------------------------
-extern "C" {
 #include "kyoshin/cf/CfMapObjList.hpp"
-// Cross-TU imports (retail names - C linkage keeps the raw names unmangled;
-// MWCC would otherwise append __F<argtypes> to global functions).
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 
-
-
-
-
-
-// cf::CfGameManager::getQueuedFileEventCount() / getResourceFromTable() are
-// declared in include/kyoshin/cf/CfGameManager.hpp; this TU has no call sites.
-// Step-table / sound helpers (GimObjUpdateStep / GimObjCleanupStepMachine).
-// Single shared flat-name form (extern "C" keeps MWCC from re-mangling;
-// see CfObjectImplMove.hpp).
-
-
-// cf::CfGameManager::getPlayer(int) / clearPlayerEffect() are declared in
-// include/kyoshin/cf/CfGameManager.hpp; this TU has no call sites.
-
-
-}
 void CfGimmick_SetGlobalFlag80000();
 void CfGimmick_SetGlobalFlagC0042();
 void CfGimmick_SetGlobalFlag8();

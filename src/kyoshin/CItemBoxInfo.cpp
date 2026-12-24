@@ -552,8 +552,8 @@ CItemBoxCompRecord CItemBoxInfo::BuildCmpRecord(u32 itemId) {
         if (rec.s2C >= 999) rec.s2C = 999;
         if (rec.s2E >= 999) rec.s2E = 999;
     }
-    for (u32 i = 0; (u8)i < (u8)code80135FDC_getByte_64077(); i++) {
-        u8 slot = GetCollectedFlagByte(i);
+    for (u32 i = 0; (u8)i < (u8)getPartyCount(); i++) {
+        u8 slot = getPartyPcId(i);
         char buf[0x20];
         sprintf(buf, "equip_pc%d", (u8)slot);
         // name-flag bank (+0x16): set when the slot tag resolves; slot 0xB
@@ -561,7 +561,7 @@ CItemBoxCompRecord CItemBoxInfo::BuildCmpRecord(u32 itemId) {
         rec.flags[0][(u8)i] = BdatGetU8Direct(global, buf, v2) != 0;
         if ((u8)slot == 0xb && v2 == 0x4c) rec.flags[0][(u8)i] = 1;
         if (rec.flags[0][(u8)i] == 0) continue;
-        rec.f38 += GetFloatTableEntry((u8)slot);
+        rec.f38 += getAttackInterval((u8)slot);
         cf::CtrlObjectParamEntry* lookup = CtrlObjectParam_GetCharEntry((u8)slot);
         CItemData* item = CItem_kindPtr(2, lookup->equip.items[5]);
         if (item == NULL || item->field_00 == 0) continue;
@@ -569,7 +569,7 @@ CItemBoxCompRecord CItemBoxInfo::BuildCmpRecord(u32 itemId) {
         u16 a = BdatGetU16Direct(global, "dmg_low", cat);
         u16 b = BdatGetU16Direct(global, "dmg_hi", cat);
         f32 ratio = (f32)((u8)BdatGetU8Direct(global, "speed", cat) / 10.0f);
-        f32 slotRatio = BlendFloatAvgScale((u32)a, (u32)b, 0, ratio);
+        f32 slotRatio = calcDamageRate((u32)a, (u32)b, 0, ratio);
         u8 v1ab = BdatGetU8Direct(global, "arm_phy", cat);
         u8 v1b3 = BdatGetU8Direct(global, "arm_eth", cat);
         if (rec.blendScore > slotRatio) rec.flags[1][(u8)i] = 1;
@@ -582,7 +582,7 @@ CItemBoxCompRecord CItemBoxInfo::BuildCmpRecord(u32 itemId) {
         else if (rec.s32 < v1b3) rec.flags[3][(u8)i] = 2;
         else rec.flags[3][(u8)i] = 0;
     }
-    rec.blendScore = BlendFloatAvgScale((u16)rec.s2C, (u16)rec.s2E, 0, rec.f38);
+    rec.blendScore = calcDamageRate((u16)rec.s2C, (u16)rec.s2E, 0, rec.f38);
     // 0x34-byte copy: pair-copy with s[1]/s[2] accesses reproduces the retail
     // mtctr lwzu/stwu 8-byte-pair loop (li r0,6 + 4-byte tail).
     return rec;
@@ -603,8 +603,8 @@ CItemBoxSlotFlags CItemBoxInfo::BuildSlotFlags(u32 item) {
     rec.v[1] = (u8)BdatGetU8Direct(global, "arm_eth", id);
     rec.v[2] = (u8)BdatGetU8Direct(global, "eva_rate", id);
     u8 reqKind = BdatGetU8Direct(::cf::CfBdat::spItmEquipListFileData, "arm_type", id);
-    for (u32 i = 0; (u8)i < (u8)code80135FDC_getByte_64077(); i++) {
-        u8 slot = GetCollectedFlagByte(i);
+    for (u32 i = 0; (u8)i < (u8)getPartyCount(); i++) {
+        u8 slot = getPartyPcId(i);
         char buf[0x20];
         sprintf(buf, "pc%d", (u8)slot);
         rec.equipable[(u8)i] = (u8)BdatGetU8Direct(::cf::CfBdat::spItmEquipListFileData, buf, id) != 0;
@@ -787,8 +787,8 @@ CItemBoxSelRec CItemBoxInfo::BuildSelRec(u32 item) {
     // count stays u32: retail keeps the raw call result (r28) and masks at
     // each (u8)count use (loop mask hoisted to r29).
     u8 count = BdatGetU8Direct(global, "pc_type", v2);
-    for (u32 i = 0; (u8)i < (u8)code80135FDC_getByte_64077(); i++) {
-        u8 a = GetCollectedFlagByte(i);
+    for (u32 i = 0; (u8)i < (u8)getPartyCount(); i++) {
+        u8 a = getPartyPcId(i);
         rec.selected[(u8)i] = a == (u8)count;
     }
     u8 key = BdatGetU8Direct(global, "get_arts", v2);
@@ -880,7 +880,7 @@ void CItemBoxInfo::RenderKind2(u16 arg2, CItemData* arg3, u32 arg4) {
     PaneMatSetTevColorsByName(mpLayout, "txt_para08", &itemBoxInfo_slotLabelTop, &itemBoxInfo_slotLabelBottom);
     PaneMatSetTevColorsByName(mpLayout, "txt_para22", &itemBoxInfo_slotValueTop, &itemBoxInfo_slotValueBottom);
     PaneMatSetTevColorsByName(mpLayout, "txt_para23", &itemBoxInfo_slotValueTop, &itemBoxInfo_slotValueBottom);
-    for (u32 i = 0; (u8)i < (u8)code80135FDC_getByte_64077(); i++) {
+    for (u32 i = 0; (u8)i < (u8)getPartyCount(); i++) {
         u8 flag = local.flags[0][(u8)i];
         u32 color = flag != 0 ? 0xFFFFFFFF : 0x777777FF;
         sprintf(paneName, "pic_pc%02d", (u8)i + 1);
@@ -905,14 +905,14 @@ void CItemBoxInfo::RenderKind2(u16 arg2, CItemData* arg3, u32 arg4) {
             }
         }
         if (flag != 0 && arg3 != NULL) {
-            u8 slot = (u8)GetCollectedFlagByte((u8)i);
+            u8 slot = (u8)getPartyPcId((u8)i);
             if (slot != 0) {
                 cf::CtrlObjectParamEntry* member = CtrlObjectParam_GetCharEntry(slot);
                 // Fixed equip category 2: candidate value read at member+0x26.
                 CItemData* item = CItem_kindPtr(2, member->equip.items[5]);
                 if (item != NULL && item->field_00 != 0 && arg3 == item) {
                     sprintf(label, "pic_eq%02d", (u8)i + 1);
-                    u8 otherSlot = GetCollectedFlagByte((arg4 >> 8) & 0xFF);
+                    u8 otherSlot = getPartyPcId((arg4 >> 8) & 0xFF);
                     TPLPalette* tex;
                     if ((s32)slot == (s32)otherSlot) {
                         tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696D67, "mf00_reg00_eq01.tpl", NULL));
@@ -983,7 +983,7 @@ void CItemBoxInfo::RenderDetail(u32 itemId, CItemData* record, u32 arg4) {
     PaneMatSetTevColorsByName(mpLayout, "txt_para08", &itemBoxInfo_slotValueTop, &itemBoxInfo_slotValueBottom);
     PaneMatSetTevColorsByName(mpLayout, "txt_para22", &itemBoxInfo_slotLabelTop, &itemBoxInfo_slotLabelBottom);
     PaneMatSetTevColorsByName(mpLayout, "txt_para23", &itemBoxInfo_slotLabelTop, &itemBoxInfo_slotLabelBottom);
-    for (u32 i = 0; (u8)i < (u8)code80135FDC_getByte_64077(); i++) {
+    for (u32 i = 0; (u8)i < (u8)getPartyCount(); i++) {
         u8 flag = flags.equipable[(u8)i];
         u32 color = flag != 0 ? 0xFFFFFFFF : 0x777777FF;
         sprintf(buf, "pic_pc%02d", (u8)i + 1);
@@ -1008,7 +1008,7 @@ void CItemBoxInfo::RenderDetail(u32 itemId, CItemData* record, u32 arg4) {
             }
         }
         if (flag == 0 || record == NULL) continue;
-        int slot = GetCollectedFlagByte(i);
+        int slot = getPartyPcId(i);
         if (slot == 0) continue;
         cf::CtrlObjectParamEntry* lookup = CtrlObjectParam_GetCharEntry(slot);
         u16 cat = BdatGetItemType((u32)itemId);
@@ -1023,7 +1023,7 @@ void CItemBoxInfo::RenderDetail(u32 itemId, CItemData* record, u32 arg4) {
         CItemData* r = CItem_kindPtr((u16)cat, value);
         if (r == NULL || r->field_00 == 0 || record != r) continue;
         sprintf(buf2, "pic_eq%02d", (u8)i + 1);
-        int curSlot = GetCollectedFlagByte((arg4 >> 8) & 0xFF);
+        int curSlot = getPartyPcId((arg4 >> 8) & 0xFF);
         TPLPalette* tex;
         if (slot == (u8)curSlot) {
             tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696D67, "mf00_reg00_eq01.tpl", NULL));
@@ -1308,7 +1308,7 @@ void CItemBoxInfo::RefreshSlotRows(u16 arg2) {
     char* label = BdatTouchStringCell(tbl, col, row);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_para80", label, 0);
     u32 color;
-    for (u32 i = 0; (u8)i < (u8)code80135FDC_getByte_64077(); i++) {
+    for (u32 i = 0; (u8)i < (u8)getPartyCount(); i++) {
         u8 flag = local.selected[(u8)i];
         color = 0x777777ff;
         if (flag) color = 0xFFFFFFFF;
@@ -1404,7 +1404,7 @@ void CItemBoxInfo::RenderKind3(u16 arg2, CItemData* arg3, u32 arg4) {
     LayoutSetTextBoxFmtValue(mpLayout, "txt_para52",
                              BdatTouchStringCell("MNU_item", "name", (u8)st + 0x15), 0);
 
-    for (u32 i = 0; (u8)i < (u8)code80135FDC_getByte_64077(); i++) {
+    for (u32 i = 0; (u8)i < (u8)getPartyCount(); i++) {
         caption.format("pic_pc%02d", (u8)i + 1);
         PaneSetVtxColorByName(mpLayout, caption.mString, -1);
         GXColorS10 colors[2] = { mColorA, mColorB };
@@ -1417,7 +1417,7 @@ void CItemBoxInfo::RenderKind3(u16 arg2, CItemData* arg3, u32 arg4) {
             }
         }
         if (arg3 == NULL) continue;
-        int slot = GetCollectedFlagByte(i);
+        int slot = getPartyPcId(i);
         if (slot == 0) continue;
         cf::CtrlObjectParamEntry* member = CtrlObjectParam_GetCharEntry(slot);
         // Equipment kinds and the member's equipped ids, weapon first.
@@ -1435,7 +1435,7 @@ void CItemBoxInfo::RenderKind3(u16 arg2, CItemData* arg3, u32 arg4) {
                 if (hit == NULL || hit->field_00 == 0 || arg3 != hit) continue;
                 caption.format("pic_eq%02d", (u8)i + 1);
                 TPLPalette* tex;
-                if (slot == GetCollectedFlagByte((arg4 >> 8) & 0xFF)) {
+                if (slot == getPartyPcId((arg4 >> 8) & 0xFF)) {
                     tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696d67, "mf00_reg00_eq01.tpl", NULL));
                 } else {
                     tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696d67, "mf00_reg00_eq00.tpl", NULL));
@@ -1524,7 +1524,7 @@ void CItemBoxInfo::SetupSlotPanes() {
     PaneMatSetTevColorsByName(mpLayout, "txt_para08", &itemBoxInfo_slotValueTop, &itemBoxInfo_slotValueBottom);
     PaneMatSetTevColorsByName(mpLayout, "txt_para22", &itemBoxInfo_slotValueTop, &itemBoxInfo_slotValueBottom);
     PaneMatSetTevColorsByName(mpLayout, "txt_para23", &itemBoxInfo_slotValueTop, &itemBoxInfo_slotValueBottom);
-    for (i = 0; (u8)i < (u8)code80135FDC_getByte_64077(); i++) {
+    for (i = 0; (u8)i < (u8)getPartyCount(); i++) {
         idx = (u8)i + 1;
         sprintf(buf, "pic_pc%02d", idx);
         PaneSetVtxColorByName(mpLayout, buf, 0x777777ff);
@@ -1573,7 +1573,7 @@ void CItemBoxInfo::ResetRowPanes() {
     PaneMatSetTevColorsByName(mpLayout, "txt_para08", &itemBoxInfo_slotValueTop, &itemBoxInfo_slotValueBottom);
     PaneMatSetTevColorsByName(mpLayout, "txt_para22", &itemBoxInfo_slotValueTop, &itemBoxInfo_slotValueBottom);
     PaneMatSetTevColorsByName(mpLayout, "txt_para23", &itemBoxInfo_slotValueTop, &itemBoxInfo_slotValueBottom);
-    for (i = 0; (u8)i < (u8)code80135FDC_getByte_64077(); i++) {
+    for (i = 0; (u8)i < (u8)getPartyCount(); i++) {
         idx = (u8)i + 1;
         sprintf(buf, "pic_pc%02d", idx);
         PaneSetVtxColorByName(mpLayout, buf, 0x777777ff);
@@ -1633,7 +1633,7 @@ void CItemBoxInfo::ApplySelColors() {
     u32 idx;
     // Retail re-evaluates the slot count on every iteration (bl in the
     // loop condition), so do not hoist the call.
-    for (u32 i = 0; (u8)i < (u8)code80135FDC_getByte_64077(); i++) {
+    for (u32 i = 0; (u8)i < (u8)getPartyCount(); i++) {
         idx = (u32)((u8)i + 1);
         sprintf(buf, "pic_pc%02d", idx);
         PaneSetVtxColorByName(mpLayout, buf, 0x777777ff);
@@ -1711,7 +1711,7 @@ void CItemBoxInfo::StampSlotTex() {
     u32 i;
     char bufElse[0x20];
     char buf[0x20];
-    u8 count = code80135FDC_getByte_64077();
+    u8 count = getPartyCount();
     u32 idx;
     for (i = 0; i < 7; i++) {
         if ((u8)i >= count) {
@@ -1719,7 +1719,7 @@ void CItemBoxInfo::StampSlotTex() {
             nw4r::lyt::Pane* pane = mpLayout->GetRootPane()->FindPaneByName(bufElse, true);
             pane->SetVisible(false);
         } else {
-            u8 slot = (u8)GetCollectedFlagByte((u8)i);
+            u8 slot = (u8)getPartyPcId((u8)i);
             u32 tag = 0x74696D67u;
             u32 nameId = (u16)BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, "tag_icon", slot);
             char* tplName = MakeTplNameSysFile(nameId);
@@ -1840,7 +1840,7 @@ void CItemBoxInfo::SetupDetail(u32 arg2, CItemData* arg3, u32 arg4) {
     }
 
     // ---- character setup ----
-    u8 memberId = GetCollectedFlagByte(memberRaw);
+    u8 memberId = getPartyPcId(memberRaw);
     int member = memberId;
     cf::CtrlObjectParamEntry* charObj = CtrlObjectParam_GetCharEntry(memberId);
     if (findObjB28ById(member) == NULL) {
@@ -3375,7 +3375,7 @@ bool CItemBoxInfo::OnFileEvent(CEventFile* file) {
         ApplyFontToTxtPanes(root, fontObj->getFont());
 
         // Seed the label textboxes with the shared text object.
-        nw4r::ut::PackedFont* font9C = CUICfManager_getPackedFont9C();
+        nw4r::ut::PackedFont* font9C = getBattleFont02();
         setLayoutTextBoxFont(mpLayout, "txt_value02", font9C);
         setLayoutTextBoxFont(mpLayout, "txt_value08", font9C);
         setLayoutTextBoxFont(mpLayout, "txt_value09", font9C);
@@ -3484,7 +3484,7 @@ bool CItemBoxInfo::OnFileEvent(CEventFile* file) {
             LayoutSetTextBoxFmtValue(mpLayout, "txt_gold01_00",
                           caption.c_str(), 0);
         } else if (mKind == 3) {
-            u8 kind = (u8)MapSexFlagGroup(mMode);
+            u8 kind = (u8)getNpcRace(mMode);
             char* s;
             if (kind == 0) {
                 s = BdatTouchStringCell("MNU_relate", "name", 0x24);
@@ -3822,8 +3822,8 @@ CItemBoxCompRecord CItemBoxInfo2::BuildCmpRecord(u32 itemId) {
         }
         // MWCC hoists these loop-invariant .sdata2 loads into callee-saved
         // f29/f30 when the globals are referenced directly.
-        for (u32 i = 0; (u8)i < (u8)code80135FDC_getByte_64077(); i++) {
-            u8 slot = GetCollectedFlagByte(i);
+        for (u32 i = 0; (u8)i < (u8)getPartyCount(); i++) {
+            u8 slot = getPartyPcId(i);
             char buf[0x20];
             sprintf(buf, "equip_pc%d", (u8)slot);
             // +0x16 flag bank: slot has a resolvable entry at all.
@@ -3831,7 +3831,7 @@ CItemBoxCompRecord CItemBoxInfo2::BuildCmpRecord(u32 itemId) {
             if ((u8)slot == 0xb && v2 == 0x4c) rec.flags[0][(u8)i] = 1;
             if (rec.flags[0][(u8)i] == 0) continue;
             // Accumulate the slot's stat contribution into the ratio total.
-            rec.f38 += GetFloatTableEntry((u8)slot);
+            rec.f38 += getAttackInterval((u8)slot);
             cf::CtrlObjectParamEntry* lookup = CtrlObjectParam_GetCharEntry((u8)slot);
             CItemData* item = CItem_kindPtr(2, lookup->equip.items[5]);
             if (item == NULL || item->field_00 == 0) continue;
@@ -3839,7 +3839,7 @@ CItemBoxCompRecord CItemBoxInfo2::BuildCmpRecord(u32 itemId) {
             u16 n1 = BdatGetU16Direct(global, "dmg_low", cat);
             u16 n2 = BdatGetU16Direct(global, "dmg_hi", cat);
             f32 ratio = (f32)((u8)BdatGetU8Direct(global, "speed", cat) / 10.0f);
-            f32 slotRatio = BlendFloatAvgScale((u32)n1, (u32)n2, 0, ratio);
+            f32 slotRatio = calcDamageRate((u32)n1, (u32)n2, 0, ratio);
             u8 v1ab = BdatGetU8Direct(global, "arm_phy", cat);
             u8 v1b3 = BdatGetU8Direct(global, "arm_eth", cat);
             if (rec.blendScore > slotRatio) rec.flags[1][(u8)i] = 1;
@@ -3852,7 +3852,7 @@ CItemBoxCompRecord CItemBoxInfo2::BuildCmpRecord(u32 itemId) {
             else if (rec.s32 < v1b3) rec.flags[3][(u8)i] = 2;
             else rec.flags[3][(u8)i] = 0;
         }
-        rec.blendScore = BlendFloatAvgScale((u16)rec.s2C, (u16)rec.s2E, 0, rec.f38);
+        rec.blendScore = calcDamageRate((u16)rec.s2C, (u16)rec.s2E, 0, rec.f38);
     }
     return rec;
 }
@@ -3877,8 +3877,8 @@ CItemBoxSlotFlags CItemBoxInfo2::BuildSlotFlags(u32 item) {
     rec.v[1] = (u8)BdatGetU8Direct(global, "arm_eth", id);
     rec.v[2] = (u8)BdatGetU8Direct(global, "eva_rate", id);
     u8 reqKind = BdatGetU8Direct(::cf::CfBdat::spItmEquipListFileData, "arm_type", id);
-    for (u32 i = 0; (u8)i < (u8)code80135FDC_getByte_64077(); i++) {
-        u8 slot = GetCollectedFlagByte(i);
+    for (u32 i = 0; (u8)i < (u8)getPartyCount(); i++) {
+        u8 slot = getPartyPcId(i);
         char buf[0x20];
         sprintf(buf, "pc%d", (u8)slot);
         rec.equipable[(u8)i] = (u8)BdatGetU8Direct(::cf::CfBdat::spItmEquipListFileData, buf, id) != 0;
@@ -4067,8 +4067,8 @@ CItemBoxSelRec CItemBoxInfo2::BuildSelRec(u32 item) {
     // count stays u32: retail keeps the raw call result (r28) and masks at
     // each (u8)count use (loop mask hoisted to r29).
     u8 count = BdatGetU8Direct(global, "pc_type", v2);
-    for (u32 i = 0; (u8)i < (u8)code80135FDC_getByte_64077(); i++) {
-        u8 a = GetCollectedFlagByte(i);
+    for (u32 i = 0; (u8)i < (u8)getPartyCount(); i++) {
+        u8 a = getPartyPcId(i);
         rec.selected[(u8)i] = a == (u8)count;
     }
     u8 key = BdatGetU8Direct(global, "get_arts", v2);
@@ -4121,7 +4121,7 @@ void CItemBoxInfo2::RenderKind2(u16 arg1, CItemData* arg2, u8 arg3) {
     CItemBoxCompRecord local = BuildCmpRecord(arg1);
     char paneName[0x20];
     char label[0x20];
-    for (u32 i = 0; (u8)i < (u8)code80135FDC_getByte_64077(); i++) {
+    for (u32 i = 0; (u8)i < (u8)getPartyCount(); i++) {
         u8 flag = local.flags[0][(u8)i];
         u32 color = 0x777777FF;
         if (flag != 0) color = 0xFFFFFFFF;
@@ -4147,7 +4147,7 @@ void CItemBoxInfo2::RenderKind2(u16 arg1, CItemData* arg2, u8 arg3) {
             }
         }
         if (flag != 0 && (arg2 != NULL || arg1 != 0)) {
-            u8 slot = (u8)GetCollectedFlagByte((u8)i);
+            u8 slot = (u8)getPartyPcId((u8)i);
             if (slot != 0) {
                 cf::CtrlObjectParamEntry* member = CtrlObjectParam_GetCharEntry(slot);
                 // Fixed equip category 2: candidate value read at member+0x26.
@@ -4155,7 +4155,7 @@ void CItemBoxInfo2::RenderKind2(u16 arg1, CItemData* arg2, u8 arg3) {
                 if (item != NULL && item->field_00 != 0) {
                     if (arg2 == item || arg1 == (u32)(item->mWord.mId)) {
                         sprintf(label, "pic_eq%02d", (u8)i + 1);
-                        u8 otherSlot = GetCollectedFlagByte(arg3);
+                        u8 otherSlot = getPartyPcId(arg3);
                         TPLPalette* tex;
                         if ((s32)slot == (s32)otherSlot) {
                             tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696D67, "mf00_reg00_eq01.tpl", NULL));
@@ -4187,7 +4187,7 @@ void CItemBoxInfo2::RenderDetail(u16 arg2, CItemData* arg3, u8 arg4) {
     // constant at its use site with a single addi.
     u32 darkBase = 0x77770000;
     u32 tagHi = 0x74690000;
-    for (u32 i = 0; (u8)i < (u8)code80135FDC_getByte_64077(); i++) {
+    for (u32 i = 0; (u8)i < (u8)getPartyCount(); i++) {
         u8 flag = record.equipable[(u8)i];
         u32 color = darkBase + 0x77ff;  // 0x777777ff
         if (flag != 0) color = 0xFFFFFFFF;
@@ -4213,7 +4213,7 @@ void CItemBoxInfo2::RenderDetail(u16 arg2, CItemData* arg3, u8 arg4) {
             }
         }
         if (flag != 0 && (arg3 != NULL || arg2 != 0)) {
-            int slot = GetCollectedFlagByte(i);
+            int slot = getPartyPcId(i);
             if (slot != 0) {
                 cf::CtrlObjectParamEntry* member = CtrlObjectParam_GetCharEntry(slot);
                 u16 category = BdatGetItemType((u32)arg2);
@@ -4230,7 +4230,7 @@ void CItemBoxInfo2::RenderDetail(u16 arg2, CItemData* arg3, u8 arg4) {
                     if (arg3 == item || arg2 == (item->mWord.mId)) {
                         sprintf(bufName, "pic_eq%02d", (u8)i + 1);
                         TPLPalette* tex;
-                        if (slot == GetCollectedFlagByte(arg4)) {
+                        if (slot == getPartyPcId(arg4)) {
                             tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(tagHi + 0x6d67, "mf00_reg00_eq01.tpl", NULL));
                         } else {
                             tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(tagHi + 0x6d67, "mf00_reg00_eq00.tpl", NULL));
@@ -4268,7 +4268,7 @@ void CItemBoxInfo2::RefreshSlotRows(u16 arg2) {
     char* label = BdatTouchStringCell(tbl, col, row);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_para80", label, 0);
     u32 color;
-    for (u32 i = 0; (u8)i < (u8)code80135FDC_getByte_64077(); i++) {
+    for (u32 i = 0; (u8)i < (u8)getPartyCount(); i++) {
         u8 flag = local.selected[(u8)i];
         color = 0x777777ff;
         if (flag) color = 0xFFFFFFFF;
@@ -4346,7 +4346,7 @@ void CItemBoxInfo2::RenderKind3(u16 arg2, CItemData* arg3, u8 arg4) {
     char* label = BdatTouchStringCell("MNU_item", "name", (u8)st + 0x15);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_para52", label, 0);
 
-    for (u32 i = 0; (u8)i < (u8)code80135FDC_getByte_64077(); i++) {
+    for (u32 i = 0; (u8)i < (u8)getPartyCount(); i++) {
         sprintf(textBuf, "pic_pc%02d", (u8)i + 1);
         PaneSetVtxColorByName(mpLayout, textBuf, -1);
         GXColorS10 colors[2] = { mColorA, mColorB };
@@ -4359,7 +4359,7 @@ void CItemBoxInfo2::RenderKind3(u16 arg2, CItemData* arg3, u8 arg4) {
             }
         }
         if (arg3 == NULL) continue;
-        int slot = GetCollectedFlagByte(i);
+        int slot = getPartyPcId(i);
         if (slot == 0) continue;
         cf::CtrlObjectParamEntry* member = CtrlObjectParam_GetCharEntry(slot);
         // Equipment kinds and the member's equipped ids, weapon first.
@@ -4377,7 +4377,7 @@ void CItemBoxInfo2::RenderKind3(u16 arg2, CItemData* arg3, u8 arg4) {
                 if (hit == NULL || hit->field_00 == 0 || arg3 != hit) continue;
                 sprintf(buf2, "pic_eq%02d", (u8)i + 1);
                 TPLPalette* tex;
-                if (slot == GetCollectedFlagByte(arg4)) {
+                if (slot == getPartyPcId(arg4)) {
                     tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696d67, "mf00_reg00_eq01.tpl", NULL));
                 } else {
                     tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696d67, "mf00_reg00_eq00.tpl", NULL));
@@ -4452,7 +4452,7 @@ void CItemBoxInfo2::SetupSlotPanes() {
     PaneMatSetTevColorsByName(mpLayout, "txt_para04", &itemBoxInfo_slotValueTop, &itemBoxInfo_slotValueBottom);
     PaneMatSetTevColorsByName(mpLayout, "txt_para08", &itemBoxInfo_slotValueTop, &itemBoxInfo_slotValueBottom);
     PaneMatSetTevColorsByName(mpLayout, "txt_para22", &itemBoxInfo_slotValueTop, &itemBoxInfo_slotValueBottom);
-    for (i = 0; (u8)i < (u8)code80135FDC_getByte_64077(); i++) {
+    for (i = 0; (u8)i < (u8)getPartyCount(); i++) {
         idx = (u8)i + 1;
         sprintf(buf, "pic_pc%02d", idx);
         PaneSetVtxColorByName(mpLayout, buf, 0x777777ff);
@@ -4499,7 +4499,7 @@ void CItemBoxInfo2::ResetRowPanes() {
     PaneMatSetTevColorsByName(mpLayout, "txt_para04", &itemBoxInfo_slotValueTop, &itemBoxInfo_slotValueBottom);
     PaneMatSetTevColorsByName(mpLayout, "txt_para08", &itemBoxInfo_slotValueTop, &itemBoxInfo_slotValueBottom);
     PaneMatSetTevColorsByName(mpLayout, "txt_para22", &itemBoxInfo_slotValueTop, &itemBoxInfo_slotValueBottom);
-    for (index = 0; (u8)index < (u8)code80135FDC_getByte_64077(); index++) {
+    for (index = 0; (u8)index < (u8)getPartyCount(); index++) {
         slot = (u8)index + 1;
         sprintf(text, "pic_pc%02d", slot);
         PaneSetVtxColorByName(mpLayout, text, 0x777777ff);
@@ -4553,7 +4553,7 @@ void CItemBoxInfo2::ApplySelColors() {
     u32 idx;
     // Retail re-evaluates the slot count on every iteration (bl in the
     // loop condition), so do not hoist the call.
-    for (u32 i = 0; (u8)i < (u8)code80135FDC_getByte_64077(); i++) {
+    for (u32 i = 0; (u8)i < (u8)getPartyCount(); i++) {
         idx = (u32)((u8)i + 1);
         sprintf(buf, "pic_pc%02d", idx);
         PaneSetVtxColorByName(mpLayout, buf, 0x777777ff);
@@ -4629,7 +4629,7 @@ void CItemBoxInfo2::StampSlotTex() {
     u32 i;
     char bufElse[0x20];
     char buf[0x20];
-    u8 count = code80135FDC_getByte_64077();
+    u8 count = getPartyCount();
     u32 idx;
     for (i = 0; i < 7; i++) {
         if ((u8)i >= count) {
@@ -4637,7 +4637,7 @@ void CItemBoxInfo2::StampSlotTex() {
             nw4r::lyt::Pane* pane = mpLayout->GetRootPane()->FindPaneByName(bufElse, true);
             pane->SetVisible(false);
         } else {
-            u8 slot = (u8)GetCollectedFlagByte((u8)i);
+            u8 slot = (u8)getPartyPcId((u8)i);
             u32 tag = 0x74696D67u;
             u32 nameId = (u16)BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, "tag_icon", slot);
             char* tplName = MakeTplNameSysFile(nameId);
@@ -4719,7 +4719,7 @@ void CItemBoxInfo2::SetupDetail(u16 arg2, CItemData* arg3, u8 arg4, u32 arg5) {
     }
 
     // ---- character setup ----
-    u8 memberId = GetCollectedFlagByte(arg4);
+    u8 memberId = getPartyPcId(arg4);
     int member = memberId;
     cf::CtrlObjectParamEntry* charObj = CtrlObjectParam_GetCharEntry(memberId);
     if (findObjB28ById(member) == NULL) {
@@ -5886,7 +5886,7 @@ bool CItemBoxInfo2::OnFileEvent(CEventFile* file) {
         ApplyFontToTxtPanes(root, fontObj->getFont());
 
         // Seed the label textboxes with the shared text object.
-        nw4r::ut::PackedFont* font9C = CUICfManager_getPackedFont9C();
+        nw4r::ut::PackedFont* font9C = getBattleFont02();
         setLayoutTextBoxFont(mpLayout, "txt_value02", font9C);
         setLayoutTextBoxFont(mpLayout, "txt_value08", font9C);
         setLayoutTextBoxFont(mpLayout, "txt_value09", font9C);
@@ -5970,7 +5970,7 @@ bool CItemBoxInfo2::OnFileEvent(CEventFile* file) {
             LayoutSetTextBoxFmtValue(mpLayout, "txt_gold01_00",
                           caption.c_str(), 0);
         } else if (mKind == 3) {
-            u8 kind = (u8)MapSexFlagGroup(mMode);
+            u8 kind = (u8)getNpcRace(mMode);
             char* s;
             if (kind == 0) {
                 s = BdatTouchStringCell("MNU_relate", "name", 0x24);

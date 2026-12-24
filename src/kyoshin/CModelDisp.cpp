@@ -18,7 +18,7 @@
 #include "kyoshin/cf/CfObjectEnumList.hpp"
 
 
-CModelDisp::CModelDisp(u8* initParam) : mInitParam((CScn*)initParam) {
+CModelDisp::CModelDisp(CScn* scene) : mScene(scene) {
 
     // Both .sdata2 floats are loaded into registers up front, then stored
     // after the flag-byte initialisation (retail load/store grouping).
@@ -52,7 +52,7 @@ CModelDisp::~CModelDisp() {
 // builds two vec3 temps with the CVec3(x, y, z) ctor, applies them to the pose via
 // ScnCamPointAt, then runs the fade-in state (updateSlots).
 void CModelDisp::initPoseSlots() {
-    CScnItemCamera* camera = mInitParam->findCamera(-1);
+    CScnItemCamera* camera = mScene->findCamera(-1);
     ScnCamPointAt(camera, ml::CVec3(0.0f, 1.5f, 5.0f), ml::CVec3(0.0f, 1.0f, 0.0f), 0.0f);
     updateSlots();
 }
@@ -228,7 +228,7 @@ void CModelDisp::updateSlots() {
         // both values like the retail branch chain.
         if (h->mModel == NULL && ok != false) {
             // Build: create the display model and rebind both anim slots.
-            h->mModel = mInitParam->loadModel(modelData, -1, 1);
+            h->mModel = mScene->loadModel(modelData, -1, 1);
             h->mModel->vfunc64(0);
             u32 stateBits = actor->CfObject_getSlotBits(1);
             h->equipPtrs[1] = (stateBits >> 10) & 0x3FF;
@@ -243,10 +243,10 @@ void CModelDisp::updateSlots() {
                     h->equipPtrs[j] = (bits >> 10) & 0x3FF;
                 }
             }
-            h->mMcaAnim = initMcaFile(mInitParam, actor->mMcaRes94,
+            h->mMcaAnim = initMcaFile(mScene, actor->mMcaRes94,
                                           "BBB");
             h->mStateAnim = initMcaFile(
-                mInitParam,
+                mScene,
                 actor->CfObjectModel_getAnimState(), "FFF");
             static_cast<CActParamAnim&>(h->actParam).initAnimState();
             h->actParam.attachAnimObj(h->mModel, h->mStateAnim, actor->CfObjectModel_getAnimState());
@@ -293,7 +293,7 @@ void CModelDisp::updateSlots() {
             ResInfoEntry* e3 = CfRes_getArrayElem18Idx(idx2);
             if (actor->field_0x6C & 0x1000) {
                 h->animModelPtrs[0] =
-                    mInitParam->loadModel((nw4r::g3d::ResFileData*)e3->field_0x2C->getResourceBase(e3, 0));
+                    mScene->loadModel((nw4r::g3d::ResFileData*)e3->field_0x2C->getResourceBase(e3, 0));
                 if (h->animModelPtrs[0] != NULL) {
                     h->mModel->vfuncC4(
                         h->animModelPtrs[0],
@@ -302,7 +302,7 @@ void CModelDisp::updateSlots() {
             }
             if (actor->field_0x6C & 0x2000) {
                 h->animModelPtrs[1] =
-                    mInitParam->loadModel((nw4r::g3d::ResFileData*)e3->field_0x2C->getResourceBase(e3, 0));
+                    mScene->loadModel((nw4r::g3d::ResFileData*)e3->field_0x2C->getResourceBase(e3, 0));
                 if (h->animModelPtrs[1] != NULL) {
                     h->mModel->vfuncC4(
                         h->animModelPtrs[1],
@@ -312,7 +312,7 @@ void CModelDisp::updateSlots() {
             if (actor->field_0x6C & 0x20000 &&
                 actor->CfObjectModel_getAnimFlags() != 0) {
                 CMcaFile mca(actor->CfObjectModel_getAnimFlags());
-                h->unk_55C = mInitParam->createItemAnim((nw4r::g3d::ResFileData*)mca.mDataAdj, "AAA");
+                h->unk_55C = mScene->createItemAnim((nw4r::g3d::ResFileData*)mca.mDataAdj, "AAA");
                 for (u8 j = 0; j < 2; j++) {
                     CScnItemModel* mp = h->animModelPtrs[j];
                     if (mp != NULL && h->unk_55C != NULL) {

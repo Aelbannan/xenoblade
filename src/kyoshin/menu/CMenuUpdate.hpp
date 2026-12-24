@@ -72,9 +72,9 @@ public:
     void GuardFirstEntry();
 
     // Accessors
-    void setField67(u8 val) { mField67 = val; }
-    int getField64() { return mField64; }  // int: retail callers test with a bare cmpwi
-    void setField64(u8 val) { mField64 = val; }
+    void setField67(u8 val) { mIsBlocking = val; }
+    int getField64() { return mRemoveRequest; }  // int: retail callers test with a bare cmpwi
+    void setField64(u8 val) { mRemoveRequest = val; }
 };
 
 // ---------------------------------------------------------------------------
@@ -82,9 +82,7 @@ public:
 // ---------------------------------------------------------------------------
 // BdatGetPtrDirect: declared with char* return in code_80135FDC.hpp
 // BdatTouchStringCell: declared with char* return in code_80135FDC.hpp (caller-tuned)
-extern "C" bool CUICfManager_hasInUseSlot();
 class IUIWindow;
-IUIWindow* UIWin_CreateSysWinBuff(u32 id);
 bool hasQuestWindow();
 
 
@@ -95,8 +93,6 @@ extern "C" void CtrlRemote_SetSharedBit(u32, u32);
 
 // C-linkage helpers for thunks
 extern "C" CMenuUpdate* MenuUpdate_SpawnProcessForMode(CProcess* process, CScn* scene, int mode, int arg1, int arg2, int arg3);
-void MenuUpdate_MarkByte15Ready(cf::CHelpManager* helpManager);
-cf::CHelpManager* getGlobalA10();
 BdatHeader* getGlobal0E0();
 extern "C" void MenuUpdate_SignalGlobalField64();
 f32 getSceneFadeRemain(CScn* scene);

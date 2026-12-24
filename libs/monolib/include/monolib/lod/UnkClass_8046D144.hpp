@@ -4,7 +4,7 @@
 #include <revolution/GX.h>                  // GXLightObj members
 #include <nw4r/g3d/res/g3d_resfile.h>
 #include <nw4r/g3d/res/g3d_resmat.h>
-#include <nw4r/math/math_types.h>          // nw4r::math::VEC3 members        // nw4r::g3d::ResFile member
+#include <nw4r/math/math_types.h>
 #include "monolib/math/CCol4.hpp"
 #include "monolib/lod/LODMemMan.hpp"
 #include "monolib/lod/UnkClass_8046A530.hpp"
@@ -13,12 +13,6 @@ class CEventFile;   // global (retail mangles P10CEventFile)
 class CFileHandle;
 class CScn;
 class CScnItem;
-struct LODElem20;     // TU-local element record (LODMemMan.cpp)
-struct LODTypeDesc18; // TU-local type descriptor (LODMemMan.cpp)
-struct LODRec1C;      // TU-local per-element record (LODMemMan.cpp)
-struct LODDesc74;     // TU-local type descriptor (LODMemMan.cpp)
-struct LODTypedElem;  // TU-local list entry (LODMemMan.cpp)
-struct LODBoxElem;    // TU-local box element (LODMemMan.cpp)
 
 namespace nw4r {
 namespace g3d {
@@ -29,10 +23,7 @@ class ScnGroup;
 }
 }
 
-class CTaskLOD;
 namespace LOD {
-
-class UnkClass_8046D144;
 
 /** One g3d object slot of the sub-manager (0xC bytes). */
 struct LODG3dSlot {
@@ -45,7 +36,7 @@ struct LODG3dSlot {
 /** One child-manager slot of the sub-manager (0xC bytes). */
 struct LODChildEntry {
     /* 0x00 */ nw4r::g3d::ResFile mResFile; // child resource file data
-    /* 0x04 */ u8* mBlock;                  // pool block holding the child manager
+    /* 0x04 */ LODBlockHeader* mBlock;      // loaded block
     /* 0x08 */ s16 mId;                     // element id (-1 while the slot is free)
     /* 0x0A */ u16 mFlags;                  // bit 0: bound
 };
@@ -60,7 +51,7 @@ struct LODChildLight {
 };
 
 /**
- * g3d sub-manager of a LOD manager, embedded at UnkClass_8046D144 +0x0CC
+ * g3d sub-manager of a LOD manager, embedded at LODManager +0x0CC
  * (0x978 bytes, no vtable of its own).
  *
  * It owns the scene group that holds the manager's g3d objects, the sixteen
@@ -79,7 +70,7 @@ public:
     void teardownSubEntries(LODMemMan* sub);
     void destroyAllG3dObjects();
     void notifyG3dManager(CScn* scene);
-    void initSceneGroup(u8* resBuf, CScn* scene);
+    void initSceneGroup(void* resFile, CScn* scene);
     void resetChildMasks();
     void resetLightColor();
     void setLightScale(s16 value);
@@ -88,10 +79,10 @@ public:
     void registerChildSlot(CLight* light, const f32 mtx[3][4], int index);
 
     // Model/resource slot binding (LODMemMan.cpp).
-    int bindResMdl(CScn* archive, u32 mdlIdx, u32 packed, const f32* mtxSrc);
+    int bindResMdl(CScn* scene, u32 mdlIdx, u32 elem, const LODElemDesc* desc);
     s32 acquireResFileSlot(LODMemMan* pool, s32 id, s32* out);
-    int bindModelToSlot(CScn* archive, nw4r::g3d::ResFile* resFile, u32 id,
-                        int mdlIdx, const f32* mtxSrc);
+    int bindModelToSlot(CScn* scene, nw4r::g3d::ResFile* resFile, u32 id,
+                        int mdlIdx, const LODElemDesc* desc);
 
     /* 0x000 */ nw4r::g3d::ScnGroup* mGroup;   // scene group holding the objects
     /* 0x004 */ nw4r::g3d::ResFile mResFile;   // bound g3d resource file
@@ -105,28 +96,18 @@ public:
 };
 
 /**
- * LOD manager.  0x1CE0 bytes; embedded in CTaskLOD at +0x5C and independently
- * allocated (size 0x1CE0) for the secondary LOD instance.
- *
- * Layout is anchored by the three embedded objects the ctor stores and the
- * dtor destroys:
- *   0x0A44  LOD::LODMemMan            (0x78, IWorkEvent; retail RTTI)
- *   0x0ABC  LOD::UnkClass_8046A530    (0x1220 sub-object)
- *   0x00CC  LOD::LODG3dMgr            (0x978 g3d sub-manager)
- *
- * The class has no vtable/RTTI of its own (retail emits no second RTTI record).
+ * Draws the elements of a map LOD file. CTaskLOD holds one, and makes another
+ * one while an event shows its own map. (name-guess, and all member names)
  */
-class UnkClass_8046D144 {
+class LODManager {
 public:
-    UnkClass_8046D144();
-    ~UnkClass_8046D144();
+    LODManager();
+    ~LODManager();
 
-    // Forwards (u32 handle, u32 size) to the embedded LODMemMan and tail-calls
-    // it (retail `addi r3,r3,0xA44; b ...`).
     void initElementBuffers(u32 handle, u32 size);
 
-    void rebuildFromSharedBuffer(u32 arg);
-    bool resetAndReload(u32 arg, CScn* view);
+    void rebuildFromSharedBuffer(LODFileHeader* file);
+    bool resetAndReload(LODFileHeader* file, CScn* scene);
     void resetFrameFields();
     void clearManagers();
     void teardownG3dObjects(int param);
@@ -136,89 +117,89 @@ public:
     void setPauseFlag(int param);
     void attachSceneObjects(CScnItem* item);
     void setLodScaleAndRefresh(float scale);
-    void setTimeParams(u32 a, u32 b, u32 c);
-    void clearElementFlag(int task);
-    void setElementFlag(int task);
-    void toggleElementFlag(int task, int flag);
-    bool isElementFlagClear(int task);
-    void setElementLodLevel(int task, f32 value);
-    void configureShrinkTargets(f32 val, int task, int flag);
-    void setElementVisibility(int task, int flag);
-    void setElementScale(int task, f32 value);
-    void refreshElementScale(int task);
-    f32 getElementScale(int task);
-    void updateElementVisibility(int task, int flag);
-    void setElementFlag80(int task, int flag);
-    void linkTaskElements(int task, int value);
-    u16 getElementState(int task);
-    void setElementCachedValue(int task, f32 value);
-    f32 getElementCachedValue(int task);
-    void updateSingleElement(int id);
-    void setBaseScale(float a);
-    float getBaseScale();
+    void setTime(u32 a, u32 b, u32 c);
+    void showElements(int id);
+    void hideElements(int id);
+    void setElementsVisible(int id, int flag);
+    bool isElementVisible(int id);
+    void setElementAlpha(int id, f32 value);
+    void fadeElements(f32 val, int id, int flag);
+    void setElementLoop(int id, int flag);
+    void setElementFrame(int id, f32 value);
+    void setElementLastFrame(int id);
+    f32 getElementFrame(int id);
+    void setElementPlaying(int id, int flag);
+    void setElementReverse(int id, int flag);
+    void setElementGroup(int id, int value);
+    u16 getElementGroup(int id);
+    void setElementEndFrame(int id, f32 value);
+    f32 getElementEndFrame(int id);
+    void updateElement(int id);
+    void setPlaySpeed(float a);
+    float getPlaySpeed();
     void configureFadeMode(int mode, int value, f32 fadeTime);
-    void updateSubObject(int type);
+    void setVariation(int type);
     void updateViewLayers(LODBoxElem* boxes);
     void updateBoxElement(LODBoxElem* box);
-    void refreshGroupFromList(u16 count, const LODTypedElem* list);
+    void linkBoxElements(u16 count, const LODTypedElem* list);
     void updateElementsByDesc();
     void refreshPaletteBinding();
-    void unlinkElement(LODElem20* elem);
-    void linkElementToChains(LODElem20* elem, u16 id, const ml::CVec3* v);
+    void unlinkElement(LODElem* elem);
+    void linkElementToChains(LODElem* elem, u16 id, const ml::CVec3* v);
     void rebuildElementChains(int count);
-    void updateElementLod(LODElem20* elem);
-    void updateLodFrame();
+    void updateElementAnim(LODElem* elem);
+    void updateAnimElements();
     void bindLodChildren(const nw4r::math::MTX34* viewMtx);
     void handleViewUpdate(int param);
-    static void dispatchViewUpdate(UnkClass_8046D144* memMan, int task);
+    static void dispatchViewUpdate(nw4r::g3d::ScnProc* proc, bool opa);
 
 public:
-    /* 0x000 */ nw4r::g3d::ResFile mResFile;       // ResFile block of the shared buffer
-    /* 0x004 */ LODElem20* field_0x4;             // 0x20-strided element list
-    /* 0x008 */ LODElem20** mPairs;               // { elem, next } chain pairs (rebuildElementChains)
-    /* 0x00C */ LODOut48* field_0xC;              // animated elements, in descriptor order
-    /* 0x010 */ LODElem20* field_0x10;            // index-list head
-    /* 0x014 */ LODElem20* field_0x14;            // index-list tail
-    /* 0x018 */ s32 mCount_18;                    // element count
-    /* 0x01C */ CScn* mView_1C;                   // owning scene
-    /* 0x020 */ ml::CVec3 mViewPos;       // view position (view matrix translation)
-    /* 0x02C */ ml::CVec3 mViewDir;       // view direction (view rotation * {0,0,-1})
-    /* 0x038 */ f32 field_0x38;                   // plane distance scale
-    /* 0x03C */ LODElem20* mHeadClr[3];           // chain heads of bit0-clear elements
-    /* 0x048 */ LODElem20* mHeadSet[3];           // chain heads of bit0-set elements
-    /* 0x054 */ LODElem20* mShrinkElems[2];      // configureShrinkTargets matches
-    /* 0x05C */ u8* field_0x5C;                   // shared buffer base
-    /* 0x060 */ LODBoxElem* field_0x60;           // 0x20-strided box elements
-    /* 0x064 */ u32* field_0x64;                  // used-element bitmap
-    /* 0x068 */ u32 field_0x68;                   // flag word (bit 4)
-    /* 0x06C */ u32 field_0x6C;                   // flag bits (bit 0: enabled)
-    /* 0x070 */ u32 field_0x70;                   // element-flag accumulator
-    /* 0x074 */ f32 field_0x74;                   // inner-radius factor
-    /* 0x078 */ f32 field_0x78;                   // outer-radius factor
-    /* 0x07C */ f32 mFloat_7C;                   // base scale
-    /* 0x080 */ f32 field_0x80;                   // scaled frame value
-    /* 0x084 */ f32 field_0x84;                   // second scale value (0.0f init)
-    /* 0x088 */ f32 field_0x88;                   // shrink-path stored scale
-    /* 0x08C */ f32 field_0x8C;                   // shrink-path stored value
-    /* 0x090 */ LODElem48* field_0x90;            // 0x48-strided descriptors
-    /* 0x094 */ LODTypeDesc18* field_0x94;        // 0x18-strided type descriptors
-    /* 0x098 */ LODRec1C* field_0x98;             // 0x1c-strided records
-    /* 0x09C */ LODDesc74* field_0x9C;            // 0x74-strided type descriptors
-    /* 0x0A0 */ u8* field_0xA0;                   // descriptor-array base
-    /* 0x0A4 */ s32 field_0xA4;                   // type-descriptor count
-    /* 0x0A8 */ nw4r::g3d::ScnProc* field_0xA8;    // scene proc (destroyed on reset)
-    /* 0x0AC */ nw4r::g3d::ScnProc* field_0xAC;    // scene proc (destroyed on reset)
-    /* 0x0B0 */ nw4r::g3d::ResTexPlttInfo* field_0xB0; // texture/palette block per texture name (refreshPaletteBinding)
-    /* 0x0B4 */ CScnItem* field_0xB4;             // model item whose palette is bound (attachSceneObjects)
-    /* 0x0B8 */ u16 field_0xB8;                   // time param (setTimeParams)
-    /* 0x0BA */ u16 field_0xBA;                   // time param
-    /* 0x0BC */ u16 field_0xBC;                   // time param
-    /* 0x0BE */ s16 field_0xBE;                   // fade mode (configureFadeMode)
-    /* 0x0C0 */ f32 mChannels[3];                 // distance channels (0..1, updateLodLayersForView)
-    /* 0x0CC */ LODG3dMgr mG3dMgr;               // g3d sub-manager (0x978)
-    /* 0x0A44 */ LOD::LODMemMan mMemMan;          // embedded archive/element manager
-    /* 0x0ABC */ LOD::UnkClass_8046A530 mSubObject; // embedded scene sub-object
-    /* 0x1CDC */ f32 field_0x1CDC;                // shared LOD distance scale
+    /* 0x000 */ nw4r::g3d::ResFile mResFile;  // textures of the file
+    /* 0x004 */ LODElem* mElems;
+    /* 0x008 */ LODElem** mTypeChains;               // per type and draw chain: first and last element
+    /* 0x00C */ LODAnimElem* mAnims;  // in the order of mAnimDescs
+    /* 0x010 */ LODElem* mActiveHead;  // elements that are animated
+    /* 0x014 */ LODElem* mActiveTail;
+    /* 0x018 */ s32 mElemCount;
+    /* 0x01C */ CScn* mScene;
+    /* 0x020 */ ml::CVec3 mViewPos;  // camera position
+    /* 0x02C */ ml::CVec3 mViewDir;  // camera direction
+    /* 0x038 */ f32 mViewDirInvLenSq;  // 1 / (length of mViewDir)^2
+    /* 0x03C */ LODElem* mHeadClr[3];  // draw chains of the elements of the file
+    /* 0x048 */ LODElem* mHeadSet[3];  // draw chains of the elements in blocks
+    /* 0x054 */ LODElem* mShrinkElems[2];  // elements that fade (fadeElements)
+    /* 0x05C */ LODFileHeader* mFile;
+    /* 0x060 */ LODBoxElem* mBoxes;
+    /* 0x064 */ u32* mSeenBits;  // elements already handled in this view
+    /* 0x068 */ u32 mDrawFlags;  // bits 0-3: draw chains in use, bit 4: test against the collision
+    /* 0x06C */ u32 mFlags;  // bit 0: enabled, bit 2: file is set up, bit 3: paused, bits 9-10: fading in, out
+    /* 0x070 */ u32 mTypeFlags;  // flags of all types in view
+    /* 0x074 */ f32 mConeSlope;  // view cone
+    /* 0x078 */ f32 mConeRadiusScale;
+    /* 0x07C */ f32 mPlaySpeed;  // play speed
+    /* 0x080 */ f32 mFrameStep;  // frames to advance
+    /* 0x084 */ f32 mFadeSpeed;  // of mChannels
+    /* 0x088 */ f32 mShrinkFrame;  // frames of the fade so far
+    /* 0x08C */ f32 mShrinkFrames;  // length of the fade
+    /* 0x090 */ LODElemDesc* mElemDescs;
+    /* 0x094 */ LODTypeDesc* mTypes;
+    /* 0x098 */ LODColiRecord* mColiRecords;
+    /* 0x09C */ LODAnimDesc* mAnimDescs;
+    /* 0x0A0 */ u16* mAnimIndices;              // LODAnimElem of each element
+    /* 0x0A4 */ s32 mAnimDescCount;
+    /* 0x0A8 */ nw4r::g3d::ScnProc* mOpaProc;
+    /* 0x0AC */ nw4r::g3d::ScnProc* mXluProc;
+    /* 0x0B0 */ nw4r::g3d::ResTexPlttInfo* mTexPlttInfos;  // per name of LODTexNameGroup
+    /* 0x0B4 */ CScnItem* mPaletteModel;             // model item whose palette is bound (attachSceneObjects)
+    /* 0x0B8 */ u16 mHour;  // time of day
+    /* 0x0BA */ u16 mMinute;
+    /* 0x0BC */ u16 mSecond;
+    /* 0x0BE */ s16 mFadeMode;  // channel that is faded in
+    /* 0x0C0 */ f32 mChannels[3];  // alternative looks of the map (0..1)
+    /* 0x0CC */ LODG3dMgr mG3dMgr;
+    /* 0x0A44 */ LOD::LODMemMan mMemMan;
+    /* 0x0ABC */ LOD::UnkClass_8046A530 mSubObject;  // swinging and wandering points
+    /* 0x1CDC */ f32 mColiLeadFrames;  // frames the collision is ahead of the drawing
 };
 
 } // namespace LOD

@@ -1,13 +1,4 @@
-// monolib/src/lod/code_80471450.cpp (JP 0x80471450; US text 0x80475420..0x80475E98)
-// LODG3dMgr light scales/GX light reload and the LODMemMan pool-block /
-// persistent-buffer / archive-load members.
-//
-// TU boundary evidence (docs/design/float_pool.md 4.1/S5): retail
-// .sdata2 0x8066A718..0x8066A728 (1.0f, 0x000000FF, 255.0f) duplicates the
-// LODMemMan pool's 1.0f/255 and is used only from initLightScales on; that
-// text alone references .rodata 0x80523D90 (the empty name) and .sbss 0x80665830
-// (LodMemPersistentBuffer), while everything before it references only
-// .sdata2 ..0x8066A714, the vtable and the RTTI name string.
+// Lights of the map LOD models, and the memory and loading of the LOD file.
 
 #include <harness_catalog.h>
 #include "monolib/lod/UnkClass_8046D144.hpp"
@@ -15,35 +6,19 @@
 #include "monolib/util/MemManager.hpp"      // mtl::MemManager
 #include "monolib/device/CDeviceFile.hpp"   // CDeviceFile
 #include "monolib/work/CEventFile.hpp"      // CEventFile
-#include <revolution/GX.h>                  // GXInitLightColor / GXLoadLightObjImm
+#include <revolution/GX.h>
+#include <revolution/os/OSFastCast.h>
 
 using LOD::LODChildLight;
 using LOD::LODG3dMgr;
 
-// .sbss 0x80665830: shared persistent buffer handle.
-int LodMemPersistentBuffer;
+// File memory that is kept over map changes.
+LODFileHeader* LodMemPersistentBuffer;
 
-// Buffer at field_0x4: 0x74-byte header followed by a per-id u32 table
-// (getOrCreatePoolData reads the two words at id*2 / id*2+1 to size a block).
-struct LODBuf74 {
-    u8  mPad_00[0x74];     // 0x00..0x73
-    u32 mPairs[64];        // 0x74.. per-id u32 table (2 words per id)
-};
-
-// ---------------------------------------------------------------------------
-// setLightScale: store the halfword param into the base light scale via the
-// GQR5 s16 fast cast (retail psq_l f0, 0(r4), 1, qr5 after an sth spill).
-#pragma push
-#include <revolution/os/OSFastCast.h>
-#pragma pop
 void LOD::LODG3dMgr::setLightScale(s16 value) {
     mLightScale = __OSs16tof32(&value);
 }
 
-// ---------------------------------------------------------------------------
-// initLightScales: initialise the high offset scale pair (+0x96C/+0x970) and
-// the +0x974 index to -1 (retail store order: 0x970, 0x96C, 0x974).
-// ---------------------------------------------------------------------------
 void LOD::LODG3dMgr::initLightScales() {
     f32 one = 1.0f;
     mStoredLightScale = one;
@@ -51,14 +26,8 @@ void LOD::LODG3dMgr::initLightScales() {
     mLastChildIdx = -1;
 }
 
-// ---------------------------------------------------------------------------
-// reloadChildGxLights: (re)load the child record's GX light objects.  On a new
-// child id the un-used slots are loaded first; then every used slot's colour
-// is recomputed from its direction floats (base scale * clamp limit, capped)
-// and the light object is re-initialised and loaded.  The manager keeps the
-// last-bound child id and the stored scale, so an unchanged repeat load is a
-// no-op.
-// ---------------------------------------------------------------------------
+// Loads the lights of a group, scaled for the element that is drawn. Does nothing
+// when the group and the scale are still the same.
 void LOD::LODG3dMgr::reloadChildGxLights(int childIdx) {
     if (childIdx == -1) return;
     LODChildLight* p = &mChildLights[childIdx];
@@ -73,9 +42,6 @@ void LOD::LODG3dMgr::reloadChildGxLights(int childIdx) {
             }
         }
     }
-    // Retail order: load the base scale, store the child id, load the clamp
-    // limit, store the scale, i = 0, load the base colour, then the hoisted
-    // shift-one.
     f32 scale = mLightScale;
     mLastChildIdx = childIdx;
     f32 limit = 255.0f;
@@ -100,14 +66,9 @@ void LOD::LODG3dMgr::reloadChildGxLights(int childIdx) {
     }
 }
 
-// ---------------------------------------------------------------------------
-// allocatePoolBlock: walk the 0x20-strided block list and carve a free block of
-// `size` (+0x20 header) out of the first block whose flag bit 0 is set and
-// whose capacity fits.  The block is marked, its tail split off as a new
-// block when at least 10240 bytes remain, and a pointer past the header is
-// returned.
-// ---------------------------------------------------------------------------
-u8* LOD::LODMemMan::allocatePoolBlock(LODPoolBlock* head, u32 size, int id) {
+// Memory for a block from the first free pool block that is large enough; the rest
+// of that stays free. 0 when there is none.
+LODBlockHeader* LOD::LODMemMan::allocatePoolBlock(LODPoolBlock* head, u32 size, int id) {
     LODPoolBlock* cur = head;
     s32 end = (s32)size + 32;
     while (cur) {
@@ -126,7 +87,7 @@ u8* LOD::LODMemMan::allocatePoolBlock(LODPoolBlock* head, u32 size, int id) {
                     nb->mNext = cur->mNext;
                     cur->mNext = nb;
                 }
-                return (u8*)&cur[1];
+                return cur->getData();
             }
         }
         cur = cur->mNext;
@@ -134,15 +95,12 @@ u8* LOD::LODMemMan::allocatePoolBlock(LODPoolBlock* head, u32 size, int id) {
     return 0;
 }
 
-// ---------------------------------------------------------------------------
-// freePoolBlock: free the pool block whose data starts at `target`.  When
-// the block before it is free too, that one takes over its size and link.
-// ---------------------------------------------------------------------------
-void LOD::LODMemMan::freePoolBlock(LODPoolBlock* list, u32 target) {
+// Frees a block, and joins it with the free one before it.
+void LOD::LODMemMan::freePoolBlock(LODPoolBlock* list, LODBlockHeader* data) {
     LODPoolBlock* cur = list;
     LODPoolBlock* prev = 0;
     while (cur) {
-        if ((u32)&cur[1] == target) {
+        if (cur->getData() == data) {
             cur->mFlags = 0;
             if (prev == 0) {
                 return;
@@ -159,10 +117,6 @@ void LOD::LODMemMan::freePoolBlock(LODPoolBlock* list, u32 target) {
     }
 }
 
-// ---------------------------------------------------------------------------
-// findPoolBlockById: walk the 0x20-strided block list and return the first block
-// whose flag bit 0 is set and whose id matches, or null.
-// ---------------------------------------------------------------------------
 LODPoolBlock* LOD::LODMemMan::findPoolBlockById(LODPoolBlock* head, int id) {
     LODPoolBlock* cur = head;
     while (cur) {
@@ -174,14 +128,11 @@ LODPoolBlock* LOD::LODMemMan::findPoolBlockById(LODPoolBlock* head, int id) {
     return 0;
 }
 
-// ---------------------------------------------------------------------------
-// markPoolBlockReady: walk the 0x20-strided block list; the block whose data area
-// (+0x20) matches `target` and whose flag bit 0 is set gets bit 1 set.
-// ---------------------------------------------------------------------------
-void LOD::LODMemMan::markPoolBlockReady(LODPoolBlock* list, u32 target) {
+// The block is loaded.
+void LOD::LODMemMan::markPoolBlockReady(LODPoolBlock* list, LODBlockHeader* data) {
     LODPoolBlock* cur = list;
     while (cur) {
-        if ((cur->mFlags & 1) && (u32)&cur[1] == target) {
+        if ((cur->mFlags & 1) && cur->getData() == data) {
             cur->mFlags |= 2;
             return;
         }
@@ -189,110 +140,64 @@ void LOD::LODMemMan::markPoolBlockReady(LODPoolBlock* list, u32 target) {
     }
 }
 
-// ---------------------------------------------------------------------------
-// initPool: one free block that covers the whole pool.
-// ---------------------------------------------------------------------------
+// One free block that covers the whole pool.
 void LOD::LODMemMan::initPool(LODPoolBlock* list, u32 size) {
     list->mFlags = 0;
     list->mNext = 0;
     list->mSize = size;
 }
 
-// ---------------------------------------------------------------------------
-// allocPersistentBuffer: release the shared persistent buffer (LodMemPersistentBuffer) if
-// present (retail keeps a redundant inner null-check doubling the beq), then
-// allocate a fresh 32-aligned block from `handle` into it.
-// ---------------------------------------------------------------------------
 void LOD::LODMemMan::allocPersistentBuffer(u32 handle, u32 size) {
-    int old = LodMemPersistentBuffer;
-    if (old != 0) {
-        if (old != 0) {
-            mtl::MemManager::deallocate((void*)old);
-            LodMemPersistentBuffer = 0;
-        }
+    if (LodMemPersistentBuffer) {
+        DELETE_OBJ(LodMemPersistentBuffer);
     }
-    LodMemPersistentBuffer = (int)mtl::MemManager::allocate_head(handle, size, 0x20);
+    LodMemPersistentBuffer = (LODFileHeader*)mtl::MemManager::allocate_head(handle, size, 0x20);
 }
 
-// ---------------------------------------------------------------------------
-// freePersistentBuffer: release the shared persistent buffer (LodMemPersistentBuffer) and
-// clear it (retail keeps a redundant inner null-check doubling the beq).
-// ---------------------------------------------------------------------------
 void LOD::LODMemMan::freePersistentBuffer() {
-    int old = LodMemPersistentBuffer;
-    if (old != 0) {
-        if (old != 0) {
-            mtl::MemManager::deallocate((void*)old);
-        }
+    if (LodMemPersistentBuffer) {
+        DELETE_OBJ(LodMemPersistentBuffer);
     }
     LodMemPersistentBuffer = 0;
 }
 
-// ---------------------------------------------------------------------------
-// initElementBuffers: (re)initialise the element buffer.  The secondary buffer
-// (+0x8) is released first, then - when `size` is nonzero - the element
-// buffer (+0x4) is either adopted from the shared persistent buffer
-// (LodMemPersistentBuffer) or freshly allocated from `handle`; a zero size only
-// releases the element buffer.  The tail re-seeds the name string and flags
-// exactly like resetManagerState.
-// ---------------------------------------------------------------------------
+// Memory for the file: the persistent buffer when there is one.
 void LOD::LODMemMan::initElementBuffers(u32 handle, u32 size) {
     if (mSecondaryData) {
-        if (mSecondaryData) {
-            mtl::MemManager::deallocate(mSecondaryData);
-            mSecondaryData = 0;
-        }
+        DELETE_OBJ(mSecondaryData);
     }
     if (size != 0) {
         if (LodMemPersistentBuffer != 0) {
-            mData = (u8*)LodMemPersistentBuffer;
+            mData = LodMemPersistentBuffer;
         } else {
             if (mData) {
-                if (mData) {
-                    mtl::MemManager::deallocate(mData);
-                    mData = 0;
-                }
+                DELETE_OBJ(mData);
             }
-            mData = (u8*)mtl::MemManager::allocate_head(handle, size, 0x20);
+            mData = (LODFileHeader*)mtl::MemManager::allocate_head(handle, size, 0x20);
         }
     } else {
         if (mData) {
-            if (mData) {
-                mtl::MemManager::deallocate(mData);
-                mData = 0;
-            }
+            DELETE_OBJ(mData);
         }
     }
     mPool = 0;
     mFlags = 1;
-    mView_1C = (u8*)size;
+    mDataSize = size;
     mFile = 0;
     mName = "";
 }
 
-// ---------------------------------------------------------------------------
-// resetManagerState: reset the manager.  The element buffers are released back to
-// the MemManager only while the global reset flag is clear (retail keeps a
-// redundant inner null-check that MWCC emits as a doubled beq), the file
-// handle is cancelled, and the reset-time name string is re-seeded into +0x34
-// with its length recorded at +0x74.
-// ---------------------------------------------------------------------------
+// Releases everything.
 void LOD::LODMemMan::resetManagerState() {
     if (LodMemPersistentBuffer == 0) {
         if (mData) {
-            if (mData) {
-                mtl::MemManager::deallocate(mData);
-                mData = 0;
-            }
+            DELETE_OBJ(mData);
         }
     } else {
         mData = 0;
     }
     if (mSecondaryData) {
-        if (mSecondaryData) {
-            mtl::MemManager::deallocate(mSecondaryData);
-            mSecondaryData = 0;
-        }
+        DELETE_OBJ(mSecondaryData);
     }
     if (mFile) {
         CDeviceFile::cancel(mFile);
@@ -303,11 +208,7 @@ void LOD::LODMemMan::resetManagerState() {
     mName = "";
 }
 
-// ---------------------------------------------------------------------------
-// cancelFileAndRelease: cancel the file handle at +0x30, clear flag bits of +0x20
-// (mask 0xFFFCFF8D), then release the +0x8 buffer (retail keeps a redundant
-// inner null-check doubling the beq).
-// ---------------------------------------------------------------------------
+// Stops loading and releases the tables, but keeps the memory of the file.
 void LOD::LODMemMan::cancelFileAndRelease() {
     if (mFile) {
         CDeviceFile::cancel(mFile);
@@ -315,42 +216,30 @@ void LOD::LODMemMan::cancelFileAndRelease() {
     }
     mFlags &= 0xFFFCFF8D;
     if (mSecondaryData) {
-        if (mSecondaryData) {
-            mtl::MemManager::deallocate(mSecondaryData);
-            mSecondaryData = 0;
-        }
+        DELETE_OBJ(mSecondaryData);
     }
 }
 
-// ---------------------------------------------------------------------------
-// clearFlagAndResetName: clear flag bit 2 of the +0x20 word and empty the name.
-// ---------------------------------------------------------------------------
 void LOD::LODMemMan::clearFlagAndResetName() {
     mFlags &= ~4u;
     mName = "";
 }
 
-// ---------------------------------------------------------------------------
-// allocSecondaryBuffers: (re)allocate the object's secondary buffer to hold `count20`
-// 0x20-byte elements, `count48` 0x48-byte descriptors and a count4*4-byte
-// table (0x20-aligned), followed by `count18` 0x18-byte records.  The old
-// buffer is released first; the output pointers receive the base and the
-// sub-region offsets.
-// ---------------------------------------------------------------------------
-void LOD::LODMemMan::allocSecondaryBuffers(u32 count20, u32 count18, u32 count48,
-                                           u32 count4, u8** outBase, u8** out18,
-                                           u8** out48, u8** out4) {
-    u32 size20 = count20 * 0x20;
-    u32 size48 = count48 * 0x48;
+// One allocation for all tables that are made from the file.
+void LOD::LODMemMan::allocSecondaryBuffers(u32 elemCount, u32 typeCount, u32 animCount, u32 texNameCount,
+                                           LODElem** elems, LODElem*** chains, LODAnimElem** anims,
+                                           nw4r::g3d::ResTexPlttInfo** texPlttInfos) {
+    u32 elemSize = elemCount * sizeof(LODElem);
+    u32 animSize = animCount * sizeof(LODAnimElem);
     u8* old = mSecondaryData;
-    u32 base;
-    u32 offset18;
-    u32 ofs;
-    base = size20 + size48 + count4 * 4;
-    base += 0x20 - (base & 0x1F);
-    offset18 = base;
-    base += count18 * 0x18;
-    base += 0x20 - (base & 0x1F);
+    u32 size;
+    u32 chainOffset;
+    u32 offset;
+    size = elemSize + animSize + texNameCount * sizeof(nw4r::g3d::ResTexPlttInfo);
+    size += 0x20 - (size & 0x1F);
+    chainOffset = size;
+    size += typeCount * (6 * sizeof(LODElem*));
+    size += 0x20 - (size & 0x1F);
     if (old != 0) {
         if (old != 0) {
             mtl::MemManager::deallocate(old);
@@ -358,94 +247,59 @@ void LOD::LODMemMan::allocSecondaryBuffers(u32 count20, u32 count18, u32 count48
         }
     }
     mSecondaryData = (u8*)mtl::MemManager::allocate_head(
-        mtl::MemManager::getHandleMEM1(), base, 0x20);
-    memset(mSecondaryData, 0, base);
-    *outBase = mSecondaryData;
-    ofs = size20;
-    if (count48 != 0) {
-        *out48 = mSecondaryData + size20;
-        ofs += size48;
+        mtl::MemManager::getHandleMEM1(), size, 0x20);
+    memset(mSecondaryData, 0, size);
+    *elems = (LODElem*)mSecondaryData;
+    offset = elemSize;
+    if (animCount != 0) {
+        *anims = (LODAnimElem*)(mSecondaryData + elemSize);
+        offset += animSize;
     }
-    if (count4 != 0) *out4 = mSecondaryData + ofs;
-    *out18 = mSecondaryData + offset18;
+    if (texNameCount != 0) *texPlttInfos = (nw4r::g3d::ResTexPlttInfo*)(mSecondaryData + offset);
+    *chains = (LODElem**)(mSecondaryData + chainOffset);
 }
 
-// ---------------------------------------------------------------------------
-// adjustBufferOffsets: when the +0x4 buffer is present, adjust the +0xC and +0x18
-// offsets by `delta` and tail-call initPool with the new base.
-// ---------------------------------------------------------------------------
-// ---------------------------------------------------------------------------
-// adjustBufferOffsets: when the +0x4 buffer is present, adjust the +0xC and +0x18
-// offsets by `delta` (retail: r4 = this->field_0x1C reload, r6 = delta; r5 is
-// an unused caller-leftover) and tail-call initPool with the new base
-// and the remaining size.
-// ---------------------------------------------------------------------------
-void LOD::LODMemMan::adjustBufferOffsets(int unk, int unused, int delta) {
+// The memory behind the file becomes the block pool.
+void LOD::LODMemMan::adjustBufferOffsets(int elemCount, int typeCount, int fileSize) {
     if (mData != 0) {
-        int rem = (int)mView_1C - delta;
-        mPool = (LODPoolBlock*)(mData + delta);
-        mCount_18 = rem;
-        LOD::LODMemMan::initPool(mPool, (u32)rem);
+        int rem = mDataSize - fileSize;
+        mPool = mData->getData<LODPoolBlock>(fileSize);
+        mPoolSize = rem;
+        LOD::LODMemMan::initPool(mPool, rem);
     }
 }
 
-// ---------------------------------------------------------------------------
-// getOrCreatePoolData: find the pool block tagged with `id`.  A ready block
-// (flag bit 1) returns its data area; an allocated-but-unready block returns
-// null.  When no block exists yet, a new one is carved from the pool with the
-// size recorded in the field_0x4 size table and the bookkeeping stored in
-// field_0x24..0x2C.
-// ---------------------------------------------------------------------------
-u8* LOD::LODMemMan::getOrCreatePoolData(int id) {
+// A loaded block, or 0 while it is not there; then starts to load it.
+LODBlockHeader* LOD::LODMemMan::getOrCreatePoolData(int id) {
     LODPoolBlock* block = LOD::LODMemMan::findPoolBlockById(mPool, id);
     if (block != 0) {
-        // Ready bit set: hand back the data area behind the block header.
         if (!(block->mFlags & 2)) return 0;
-        return (u8*)&block[1];
+        return block->getData();
     }
     if (!(mFlags & 0x70)) {
-        int id2 = id * 2;
-        LODBuf74* buf = (LODBuf74*)mData;
-        u32* arr = buf->mPairs;
-        // Retail re-reads arr[id2+1] for the mBlockSize store rather than
-        // reusing the allocator size argument.
-        u8* data = LOD::LODMemMan::allocatePoolBlock(mPool, arr[id2 + 1], id);
+        int idx = id * 2;
+        u32* blocks = mData->mBlocks;
+        LODBlockHeader* data = LOD::LODMemMan::allocatePoolBlock(mPool, blocks[idx + 1], id);
         if (data != 0) {
             mBlock = data;
-            mBlockOffset = arr[id2];
-            mBlockSize = arr[id2 + 1];
+            mBlockOffset = blocks[idx];
+            mBlockSize = blocks[idx + 1];
             mFlags |= 0x40;
         }
     }
     return 0;
 }
 
-// retail: lwz r3,0xC(r3); b freePoolBlock.
-void LOD::LODMemMan::delegateMergeToSub(LOD::LODMemMan* manager, u32 target) {
-    LOD::LODMemMan::freePoolBlock(manager->mPool, target);
+void LOD::LODMemMan::delegateMergeToSub(LOD::LODMemMan* manager, LODBlockHeader* data) {
+    LOD::LODMemMan::freePoolBlock(manager->mPool, data);
 }
 
 void LOD::LODMemMan::setArchiveReadyFlag() {
     mFlags |= 0x40000000;
 }
 
-// CDeviceFile archive header read through LODMemMan.field_0x4 (driveArchiveLoadState).
-struct LODArchiveHdr {
-    u32 mMagic;      // 0x00 "LODI"
-    u32 mVersion;    // 0x04
-    u8  mPad_08[0x14 - 0x08];
-    u32 mSize;       // 0x14
-    u8  mPad_18[0xC00 - 0x18];
-    u8  mPayload[1]; // +0xC00 archive payload
-};
-
-// ---------------------------------------------------------------------------
-// driveArchiveLoadState: drive the archive load state machine via the field_0x20 flag
-// bits.  Each of the three phases (data/file/entry) is gated by a bit pair;
-// when the archive-file bit is clear the object issues a read job through
-// CDeviceFile and marks the bit, and when both bits are set it advances the
-// phase mask instead.
-// ---------------------------------------------------------------------------
+// Loads in steps: first the header of the file, then the rest, then blocks as they
+// are asked for.
 void LOD::LODMemMan::driveArchiveLoadState() {
     u32 flags = mFlags;
     if (flags & 0x80000000u) return;
@@ -459,7 +313,7 @@ void LOD::LODMemMan::driveArchiveLoadState() {
         } else {
             mFlags = flags | 0x10000;
             mFile = CDeviceFile::readCommonArchiveFile(
-                mData, mName.c_str(), (IWorkEvent*)this, 0, 0xC00);
+                mData, mName.c_str(), this, 0, LODFileHeader::SIZE);
         }
     }
     flags = mFlags;
@@ -470,11 +324,11 @@ void LOD::LODMemMan::driveArchiveLoadState() {
             }
         } else {
             mFlags = flags | 0x10000;
-            LODArchiveHdr* hdr = (LODArchiveHdr*)mData;
-            if (hdr->mMagic == 0x4C4F4449u && hdr->mVersion >= 0x3ED) {
+            LODFileHeader* file = mData;
+            if (file->mMagic == LODFileHeader::MAGIC && file->mVersion >= 0x3ED) {
                 mFile = CDeviceFile::readCommonArchiveFile(
-                    hdr->mPayload, mName.c_str(), (IWorkEvent*)this,
-                    0xC00, hdr->mSize - 0xC00);
+                    file->getData<void>(LODFileHeader::SIZE), mName.c_str(), this,
+                    LODFileHeader::SIZE, file->mSize - LODFileHeader::SIZE);
             } else {
                 if (mFile) {
                     CDeviceFile::cancel(mFile);
@@ -482,10 +336,7 @@ void LOD::LODMemMan::driveArchiveLoadState() {
                 }
                 mFlags &= ~0x30072u;
                 if (mSecondaryData) {
-                    if (mSecondaryData) {
-                        mtl::MemManager::deallocate(mSecondaryData);
-                        mSecondaryData = 0;
-                    }
+                    DELETE_OBJ(mSecondaryData);
                 }
             }
         }
@@ -495,19 +346,17 @@ void LOD::LODMemMan::driveArchiveLoadState() {
         if (flags & 0x10000) {
             if (flags & 0x20000) {
                 mFlags = flags & ~0x30040u;
-                LOD::LODMemMan::markPoolBlockReady(mPool, (u32)mBlock);
+                LOD::LODMemMan::markPoolBlockReady(mPool, mBlock);
             }
         } else {
             mFlags = flags | 0x10000;
             mFile = CDeviceFile::readCommonArchiveFile(
-                mBlock, mName.c_str(), (IWorkEvent*)this, mBlockOffset, mBlockSize);
+                mBlock, mName.c_str(), this, mBlockOffset, mBlockSize);
         }
     }
 }
 
 bool LOD::LODMemMan::OnFileEvent(CEventFile* evt) {
-    // File-event hook: when the event carries the currently adopted file
-    // handle, clear the handle and set the in-use flag on the existing word.
     CFileHandle* current = mFile;
     if (current == evt->mFileHandle) {
         u32 flags = mFlags;

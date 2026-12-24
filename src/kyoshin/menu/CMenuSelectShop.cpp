@@ -24,6 +24,7 @@
 #include "monolib/scn/CScn.hpp"
 #include "kyoshin/menu/CMenuShopBuy.hpp"
 #include "kyoshin/menu/CMenuShopSell.hpp"
+#include "kyoshin/CUICfManager.hpp"
 
 // ---------------------------------------------------------------------------
 // CMenuSelectShop ctor (us-8018b39c)
@@ -123,7 +124,7 @@ void CMenuSelectShop::Move() {
     if (CTaskGame::getInstance()->isFlag01Set() ||
         (gmPauseFlags & 0x200000))
         return;
-    if (IsMenuState621F0() == 0) return;
+    if (isMenuEnabled() == 0) return;
     if (CMenuShopBuy::isCreated() || CMenuShopSell::isCreated())
         return;
 
@@ -230,11 +231,11 @@ void CMenuSelectShop::State2Input() {
         // Confirm: act on the selected shop entry (signed compare like retail).
         switch ((s32)mSelIndex) {
         case 0:
-            CUICfManager_queueShopBuyMenu(mShopListId);
+            CUICfManager::queueShopBuyMenu(mShopListId);
             playUISound(3);
             break;
         case 1:
-            CUICfManager_queueShopSellMenu();
+            CUICfManager::queueShopSellMenu();
             playUISound(3);
             break;
         case 2:
@@ -259,7 +260,7 @@ void CMenuSelectShop::State2Input() {
 void CMenuSelectShop::State3Done() {
     if (mSelShop.isShopWinAnimActive() != 0) {
         mState = SHOP_SELECT_STATE_CLOSED;
-        mField64 = 1;
+        mRemoveRequest = 1;
     }
 }
 
@@ -274,7 +275,7 @@ void CMenuSelectShop::cbRenderBefore(CScn*) {
     if (CTaskGame::getInstance()->isFlag01Set() ||
         (gmPauseFlags & 0x200000))
         return;
-    if (IsMenuState621F0() == 0) return;
+    if (isMenuEnabled() == 0) return;
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
     SetWideLocAdjust(&drawInfo);
@@ -297,12 +298,10 @@ CMenuSelectShop* CMenuSelectShop::create(CProcess* parent, CScn* pScene, u32 id)
         new (CWorkThreadSystem::getWorkMem())
             CMenuSelectShop(pScene, id);
     sInstance = obj;
-    reinterpret_cast<CProcess*>(obj)->Regist(parent, 0);
+    obj->Regist(parent, 0);
     return sInstance;
 }
 
 CMenuSelectShop* CMenuSelectShop::getInstance() { return sInstance; }
 
-// .sbss singleton; retail's slice is 8 bytes (pad word keeps the size).
 CMenuSelectShop* CMenuSelectShop::sInstance = nullptr;
-u32 selectShop_sbss_padEC = 0;

@@ -158,7 +158,6 @@ void CTaskGame_fadeStream(int frames, float volume);
 // CTaskGame_openVision / CTaskGame::moveStartMission call sites (same scheme as the CLibCri
 // caller-shape imports above). Flat retail names; the defining TUs emit
 // C-linkage symbols.
-extern "C" void CUICfManager_openSaveMenu();
 int formatVoiceFilePath(char* buffer, int index, int value);
 
 // cf::CTaskGameCf::create defined with the retail flat name (retail call

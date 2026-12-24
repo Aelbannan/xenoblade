@@ -41,6 +41,7 @@
 #include "kyoshin/cf/CSuddenCommu.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/cf/CActParamAnimGame.hpp"
+#include "kyoshin/CUICfManager.hpp"
 
 // Pad-config mask tables (US .data 0x80527E98 standard, 0x80527F10 classic
 // controller), indexed by pad action.
@@ -151,7 +152,7 @@ void cf::CtrlRemote::updateInput()
     u32 mask = getPadConfigEntry(21);
     CPad* sub = getActivePad();
     if ((sub->mPressedButtonFlags & mask) != 0) {
-        CUICfManager_queueMoveBaseMenu();
+        CUICfManager::queueMainMenu();
     }
 
     // Push one sample into the float ring: the constant while the cutscene

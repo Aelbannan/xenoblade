@@ -729,7 +729,7 @@ void CMCCrystalBox::stepCrystalBoxPageBack() {
             // 1 (with enough room) decrements -0x2D5 and re-syncs them, then
             // enters state 11 and plays back animation 12.
             if (this->kindPhase == 2) return;
-            u8 g = code80135FDC_getByte_64077();
+            u8 g = getPartyCount();
             if (this->kindPhase == 0) {
                 this->kindA--;
                 if (this->kindA < 0) {
@@ -785,7 +785,7 @@ void CMCCrystalBox::stepCrystalBoxPageBack() {
 // Retail 0x80216F9C: update-callback mirror of stepCrystalBoxPageBack with the
 // counter animation stepped FORWARD: gridCursorCol increments by the page size (8)
 // with carry into gridCursorRow; the window-kind path increments -0x2D4/-0x2D5
-// (wrapping at the byte from code80135FDC_getByte_64077) before entering
+// (wrapping at the byte from getPartyCount) before entering
 // state 11; the item-cursor path counts -0x2CC up to 9 then wraps to 0.
 void CMCCrystalBox::pageCrystalBoxCursorFwd() {
     if (this->sysWin.isOpened() != 0) return;
@@ -823,7 +823,7 @@ void CMCCrystalBox::pageCrystalBoxCursorFwd() {
             // kindPhase 1 increments -0x2D5 (also wrapping) and re-syncs the
             // pair when equal, then enters state 11 and plays animation 12.
             if (this->kindPhase == 2) return;
-            u8 g = code80135FDC_getByte_64077();
+            u8 g = getPartyCount();
             if (this->kindPhase == 0) {
                 this->kindA++;
                 if (this->kindA >= g) {
@@ -1175,7 +1175,7 @@ void CMCCrystalBox::handleCrystalBoxConfirm()
             kindPhase = kindPhase + 1;
             if (kindPhase == 1) {
                 kindB = kindA + 1;
-                if (kindB >= (int)code80135FDC_getByte_64077()) {
+                if (kindB >= (int)getPartyCount()) {
                     kindB = 0;
                 }
             }
@@ -1565,7 +1565,7 @@ void CMCCrystalBox::loadCrystalBoxArchive() {
     if (this->mLayout == 0 || this->mArcAcc1 == 0 || gpCrystalBoxSkillBdat == 0) {
         return;
     }
-    BuildSlotItemLists(1);
+    updatePartyList(1);
     initCrystalPageLabels();
     this->data.collectByTarget(this->field_14EC[this->pageIndex]);
     mSelTable = CMCCrystalSelTable();
@@ -2057,7 +2057,7 @@ void CMCCrystalBox::refreshCrystalBoxCursors() {
                 this->mCur11.SetVisible(1);
                 this->mCur16.SetVisible(0);
                 flag = 0;
-                if (code80135FDC_getByte_64077() > 2 || this->kindPhase != 1) {
+                if (getPartyCount() > 2 || this->kindPhase != 1) {
                     flag = 1;
                 }
                 this->mCur11.ShowTwoPanes(flag);
@@ -2300,7 +2300,7 @@ void CMCCrystalBox::playCrystalAnim14() {
 void CMCCrystalBox::showCrystalBoxStatus() {
     if (this->kindPhase == 0) {
         char* msg;
-        u8 v = GetCollectedFlagByte(this->kindA);
+        u8 v = getPartyPcId(this->kindA);
         msg = BdatTouchStringCell("MNU_crystal", "info", v + 10);
         LayoutSetTextBoxFmtValue(this->mLayout, "txt_pccmt01_00", msg, 0);
         msg = BdatTouchStringCell("MNU_crystal", "info", v + 18);
@@ -2326,7 +2326,7 @@ void CMCCrystalBox::showCrystalBoxStatus() {
                       "", 0);
     } else if (this->kindPhase == 1) {
         char* msg;
-        u8 v = GetCollectedFlagByte(this->kindB);
+        u8 v = getPartyPcId(this->kindB);
         int row = (v - 1) * 3;
         msg = BdatTouchStringCell("MNU_crystal", "info", row + 0x40);
         LayoutSetTextBoxFmtValue(this->mLayout, "txt_pccmt02_00", msg, 0);
@@ -2340,8 +2340,8 @@ void CMCCrystalBox::showCrystalBoxStatus() {
         if (res != 0) {
             PaneSetTexPaletteByName(this->mLayout, "pic_pcface02", res);
         }
-        int charA = GetCollectedFlagByte(this->kindA);
-        int charB = GetCollectedFlagByte(this->kindB);
+        int charA = getPartyPcId(this->kindA);
+        int charB = getPartyPcId(this->kindB);
         u16 id = LookupRelateValue(charA, charB);
         // u16-param view: retail emits clrlwi 16 on the id argument here.
         setLayoutTextBoxNumber(this->mLayout,
@@ -2535,7 +2535,7 @@ bool CMCCrystalBox::OnFileEvent(CEventFile* event) {
         nw4r::ut::Font* font = fontObj->getFont();
         ApplyFontToTxtPanes(rootPane, font);
         // Row/column count labels from the two shared counters.
-        nw4r::ut::PackedFont* font60 = getPackedFont();
+        nw4r::ut::PackedFont* font60 = getBattleFont01();
         if (font60 != 0) {
             setLayoutTextBoxFont(
                 mLayout, "txt_pg00", font60);
@@ -2544,7 +2544,7 @@ bool CMCCrystalBox::OnFileEvent(CEventFile* event) {
             setLayoutTextBoxFont(
                 mLayout, "txt_crnum00", font60);
         }
-        nw4r::ut::PackedFont* font9C = CUICfManager_getPackedFont9C();
+        nw4r::ut::PackedFont* font9C = getBattleFont02();
         if (font9C != 0) {
             for (u8 i = 1; i <= 30; i++) {
                 sprintf(buf, "txt_num%02d", i);
@@ -2604,7 +2604,7 @@ bool CMCCrystalBox::OnFileEvent(CEventFile* event) {
             }
         }
 
-        BuildSlotItemLists(1);
+        updatePartyList(1);
         LayoutSetTextBoxFmtValue(mLayout, "txt_kizuna01",
                       "", 0);
         LayoutSetTextBoxFmtValue(mLayout, "txt_pccmt01_00",
@@ -2618,7 +2618,7 @@ bool CMCCrystalBox::OnFileEvent(CEventFile* event) {
         LayoutSetTextBoxFmtValue(mLayout, "txt_pccmt02_02",
                       "", 0);
 
-        u8 v = GetCollectedFlagByte(0);
+        u8 v = getPartyPcId(0);
         LayoutSetTextBoxFmtValue(mLayout, "txt_pcname01",
                       BdatTouchStringCell("MNU_crystal", "info", 9), 0);
         LayoutSetTextBoxFmtValue(mLayout, "txt_pcname02",

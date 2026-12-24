@@ -251,7 +251,7 @@ void cf::CfObjectMove::CfObjectModel_releaseModelList() {
     // Base +0x17C (Model's empty releaseModelList), called non-virtually.
     this->CfObjectModel::CfObjectModel_releaseModelList();
     this->CfObjectMove_dropMoveRequest();
-    this->mSubObjB0->CfResObj_noop24();
+    this->mSubObjB0->cancelRequests();
 }
 } // namespace cf
 
@@ -281,7 +281,7 @@ namespace cf {
 void cf::CfObjectMove::CfObjectMove_dropMoveRequest() {
     // Forward to the +0xB0 sub-object's vtable slot +0x44, then clear the
     // two resource-request fields (retail stores 0 to +0x6DC / +0x6E0).
-    mSubObjB0->CfResObj_noop44();
+    mSubObjB0->releaseEffectRes();
     mField6DC = 0;
     mField6E0 = 0;
 }
@@ -359,7 +359,7 @@ void cf::CfObjectMove::resetMoveSpeed() {
 namespace cf {
 void cf::CfObjectMove::setSubB0ScaledRate(float v) {
     cf::CfResImpl* o = mSubObjB0;
-    o->field_04 = 30.0f * v;
+    o->mLoadDelay = 30.0f * v;
 }
 } // namespace cf
 
@@ -1653,7 +1653,7 @@ void cf::CfObjectMove::releaseVoiceHandle() {
 
 
 // retail: lwz r3,0xB0(r3); lhz r3,0xC(r3); blr
-u16 CfObjectMove_getSubB0FieldC(void* moveObj) { return ((cf::CfObjectMove*)moveObj)->mSubObjB0->field_0C; }
+u16 CfObjectMove_getSubB0FieldC(void* moveObj) { return ((cf::CfObjectMove*)moveObj)->mSubObjB0->mEntrySerial; }
 
 namespace cf {
 
@@ -1662,7 +1662,7 @@ namespace cf {
 // (Old setSubFieldC method body moved verbatim onto the retail name.)
 void cf::CfObjectMove::setSubB0FieldC(unsigned short val) {
     cf::CfResImpl* ptr = mSubObjB0;
-    ptr->field_0C = val;
+    ptr->mEntrySerial = val;
 }
 } // namespace cf
 
@@ -1670,7 +1670,7 @@ namespace cf {
 
 // Retail CfObjectMove::getSubB0FieldA: sign-extended load of the +0xB0 sub-object's +0xA
 // halfword. (Old getSubFieldA method body moved onto the retail name.)
-int cf::CfObjectMove::getSubB0FieldA() { return mSubObjB0->field_0A; }
+int cf::CfObjectMove::getSubB0FieldA() { return mSubObjB0->mEntryIndex; }
 } // namespace cf
 
 namespace cf {
@@ -1679,7 +1679,7 @@ namespace cf {
 // (Old setSubFieldA method body moved onto the retail name.)
 void cf::CfObjectMove::setSubB0FieldA(short val) {
     cf::CfResImpl* ptr = mSubObjB0;
-    ptr->field_0A = val;
+    ptr->mEntryIndex = val;
 }
 } // namespace cf
 
@@ -1687,7 +1687,7 @@ namespace cf {
 
 // Retail CfObjectMove::getSubB0FieldE: sign-extended load of the +0xB0 sub-object's +0xE
 // halfword. (Old getSubFieldE method body moved onto the retail name.)
-int cf::CfObjectMove::getSubB0FieldE() { return mSubObjB0->field_0E; }
+int cf::CfObjectMove::getSubB0FieldE() { return mSubObjB0->mSharedSlot; }
 } // namespace cf
 
 namespace cf {
@@ -1696,21 +1696,21 @@ namespace cf {
 // (Old setSubFieldE method body moved onto the retail name.)
 void cf::CfObjectMove::setSubB0FieldE(short val) {
     cf::CfResImpl* ptr = mSubObjB0;
-    ptr->field_0E = val;
+    ptr->mSharedSlot = val;
 }
 } // namespace cf
 
 namespace cf {
 
 int cf::CfObjectMove::CfObject_isMoveActiveNow() {
-    return this->mSubObjB0->ResObj_IsInUse_C860();
+    return this->mSubObjB0->isReady();
 }
 } // namespace cf
 
 namespace cf {
 
 int cf::CfObjectMove::CfObject_forwardSubObject() {
-    return this->mSubObjB0->CfObjectMove_relaySubB0Slot14();
+    return this->mSubObjB0->isModelLoaded();
 }
 } // namespace cf
 
@@ -1719,17 +1719,17 @@ int cf::CfObjectMove::CfObject_forwardSubObject() {
 
 namespace cf {
 
-// Slot 0x144: forwards to CfResObjImpl::ResObj_SetWork_CD68 (slot +0x30).
+// Slot 0x144.
 void cf::CfObjectMove::CfObject_setAnimSlotEntry(u32 idx, u32 value) {
-    this->mSubObjB0->ResObj_SetWork_CD68(idx, value);
+    this->mSubObjB0->setResId(idx, value);
 }
 } // namespace cf
 
 namespace cf {
 
-// Slot 0x148: forwards to CfResObjImpl::ResObj_GetWork_CCBC (slot +0x34).
+// Slot 0x148.
 u32 cf::CfObjectMove::CfObject_getSlotBits(u32 idx) {
-    this->mSubObjB0->ResObj_GetWork_CCBC(idx);
+    this->mSubObjB0->getResId(idx);
 }
 } // namespace cf
 
@@ -1741,16 +1741,16 @@ void cf::CfObjectMove::CfObject_refreshSubB0() {
     // +0x10 (Shift-padded view: the vptr sits at object+0x10). Retail
     // reloads mSubObjB0 for each call, so keep the two calls as separate
     // member accesses rather than a cached pointer.
-    this->mSubObjB0->ResObj_DispatchState_CCE0();
-    this->mSubObjB0->CfResObj_noop10();
+    this->mSubObjB0->update();
+    this->mSubObjB0->countEntryUsers();
 }
 } // namespace cf
 
 // Slot +0x38 relay, inlined into CfObjectMove::setModelListLock; the
 // out-of-line copy was dead-stripped in retail, but it places the weak
-// CfResImpl::CfResObj_false38 right after CfResObj_noop10.
+// CfResImpl::requestBattleMotion right after countEntryUsers.
 void cf::CfObjectMove::relaySubB0Slot38() {
-    mSubObjB0->CfResObj_false38();
+    mSubObjB0->requestBattleMotion();
 }
 
 namespace cf {
@@ -1832,7 +1832,7 @@ void cf::CfObjectMove::CfObjectModel_setModelVisible(int flag) {
 namespace cf {
 
 void* cf::CfObjectMove::CfObjectModel_checkTargetNode(void* arg) {
-    return (void*)this->mSubObjB0->CfResObj_unk48((u32)arg);
+    return (void*)this->mSubObjB0->requestModel((u32)arg);
 }
 } // namespace cf
 
@@ -1861,15 +1861,15 @@ namespace cf {
 int cf::CfObjectMove::CfObject_clearAnimEntry(u32 arg) {
     CfObjectModel_releaseModelList();
     mMcaRes94 = 0;
-    return mSubObjB0->CfResObj_unk4C(arg);
+    return mSubObjB0->requestMotion(arg);
 }
 } // namespace cf
 
 // Slot +0x3C relay, inlined into the CfObject_armAnimSlot* family; the
 // out-of-line copy was dead-stripped in retail, but it places the weak
-// CfResImpl::CfResObj_unk3C right after CfResObj_unk4C.
+// CfResImpl::requestWeapon right after requestMotion.
 void cf::CfObjectMove::relaySubB0Slot3C(u32 id, u32 flag) {
-    mSubObjB0->CfResObj_unk3C(id, flag);
+    mSubObjB0->requestWeapon(id, flag);
 }
 
 // Look up a bdat column (offset 0x7 into the column-name table) for the
@@ -1901,7 +1901,7 @@ u32 CfObjectMove_lookupBdatCol11(u32 id, u32 flag) {
 namespace cf {
 
 void cf::CfObjectMove::relaySubB0Slot40(int arg) {
-    mSubObjB0->CfResObj_noop40(arg);
+    mSubObjB0->setSuspended(arg);
 }
 } // namespace cf
 
@@ -2033,53 +2033,53 @@ void cf::CfObjectMove::CfObject_rearmAnimSlot(const char* value, u32 index) {
 
 namespace cf {
 // Retail symbol is a bcctr thunk that leaves the caller's r4/r5/r6/f1/f2 live
-// into CfResObjImpl::ResObj_NotifySound_C888 (slot +0x54).
+// into CfResObjImpl::playSound (slot +0x54).
 void cf::CfObjectMove::relaySubB0Slot54(int a, int b, int c, float f1, float f2) {
-    mSubObjB0->ResObj_NotifySound_C888(a, b, c, f1, f2);
+    mSubObjB0->playSound(a, b, c, f1, f2);
 }
 } // namespace cf
 
 namespace cf {
 extern "C" void CfObjectMove_relaySubB0Slot58(cf::CfObjectMove* moveObj, int arg2, int arg3) {
-    moveObj->mSubObjB0->CfResObj_noop58(arg2, arg3);
+    moveObj->mSubObjB0->stopSound(arg2, arg3);
 }
 } // namespace cf
 
 // Slot +0x5C relay: nothing calls it, so retail dead-stripped it, but it
-// places the weak CfResImpl::CfResObj_unk5C right after CfResObj_noop58.
+// places the weak CfResImpl::pauseSound right after stopSound.
 void cf::CfObjectMove::relaySubB0Slot5C(int arg2, int arg3, int arg4) {
-    mSubObjB0->CfResObj_unk5C(arg2, arg3, arg4);
+    mSubObjB0->pauseSound(arg2, arg3, arg4);
 }
 
 namespace cf {
 int cf::CfObjectMove::relaySubB0Slot60() {
-    return mSubObjB0->ResObj_PollActive_C950();
+    return mSubObjB0->getSoundRecord();
 }
 } // namespace cf
 
 namespace cf {
 void cf::CfObjectMove::relaySubB0Slot28() {
-    mSubObjB0->CfResObj_noop28();
+    mSubObjB0->release();
 }
 } // namespace cf
 
 namespace cf {
 void cf::CfObjectMove::relaySubB0Slot2C() {
-    mSubObjB0->CfResObj_noop2C();
+    mSubObjB0->forceReload();
 }
 } // namespace cf
 
 
 namespace cf {
 u32 cf::CfObjectMove::relaySubB0Slot68() {
-    return mSubObjB0->CfResObj_true68();
+    return mSubObjB0->getSizeUnits();
 }
 } // namespace cf
 
 namespace cf {
 
 
-// (isActive's `return 1` body is the already-FULL CfResObj_true68 twin; no
+// (isActive's `return 1` body is the already-FULL getSizeUnits twin; no
 // separate method body - retail keeps one copy.)
 
 // Retail CfObjectMove::setFlag6C9Bit0: insert the incoming bit into b0 of mFlags6C9

@@ -6,7 +6,7 @@
 #include "kyoshin/cf/CActParamAnimGame.hpp"
 #include "kyoshin/action/CActParamAnim.hpp"
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
-#include "kyoshin/CUIWindowManagerApi.hpp"
+#include "kyoshin/CUIWindowManager.hpp"
 #include "kyoshin/cf/CfPadData.hpp"
 
 #include "kyoshin/CTagProcessor.hpp"
@@ -760,12 +760,12 @@ int TagProcStepMessage(CTagProcessor* tag, nw4r::lyt::TextBox* textBox,
                 int value = (s16)tag->GetText()[5];
                 s8 kind = v1 >> 8;
                 s16 shown = 0;
-                if (code80135FDC_getByte_6405A() != 0) {
-                    if (code80135FDC_getByte_6405B() != 0) {
+                if (isQuestAffinity() != 0) {
+                    if (isQuestAffinityRefused() != 0) {
                         if (amount < 0) {
-                            amount = code80135FDC_getWord_6405C() * -1;
-                            shown = code80135FDC_getWord_64060() * -1;
-                            MenuStateClear6405A();
+                            amount = getQuestAffinityGain() * -1;
+                            shown = getQuestAffinityShown() * -1;
+                            endQuestAffinity();
                         }
                     } else {
                         int total = CtrlRemote_TouchBitByArg(target + 0x29);
@@ -782,11 +782,11 @@ int TagProcStepMessage(CTagProcessor* tag, nw4r::lyt::TextBox* textBox,
                         } else {
                             gain = amount;
                         }
-                        u32 time = code80135FDC_getWord_6405C();
+                        u32 time = getQuestAffinityGain();
                         time += gain;
-                        u32 sum = code80135FDC_getWord_64060();
+                        u32 sum = getQuestAffinityShown();
                         sum += amount;
-                        code80135FDC_setPair_6405C_64060(time, sum);
+                        setQuestAffinity(time, sum);
                     }
                 }
                 bool skip = false;
@@ -850,11 +850,11 @@ int TagProcStepMessage(CTagProcessor* tag, nw4r::lyt::TextBox* textBox,
                     switch (kind) {
                     case 1:
                         if (player != NULL) {
-                            UIWin_CreateMenuUpdate(4, player->unk8C_3, target, amount);
+                            CUIWindowManager::createMenuUpdate(4, player->unk8C_3, target, amount);
                         }
                         break;
                     case 2:
-                        UIWin_CreateMenuUpdate(5, 0, target + 1, amount);
+                        CUIWindowManager::createMenuUpdate(5, 0, target + 1, amount);
                         break;
                     }
                 }
@@ -1441,7 +1441,7 @@ int TagProcStepSEMessage(CTagProcessorSE* tag, nw4r::lyt::TextBox* textBox) {
             if (tag->field_824 < 3.0f) {
                 tag->field_824 += 1.0f;
             } else {
-                if (tag->field_824 < 10.0f && MenuStateCheck64064or30() == 0 &&
+                if (tag->field_824 < 10.0f && isTalkVoiceWait() == 0 &&
                     MenuSnd_QuerySlotLive_89A04(NULL) != 0) {
                     if (tag->field_804 != 0 && model != NULL) {
                         model->vfunc58(0, 0);
@@ -1460,7 +1460,7 @@ int TagProcStepSEMessage(CTagProcessorSE* tag, nw4r::lyt::TextBox* textBox) {
                     tag->field_810 += 2;
                     tag->field_820 += 2;
                     MenuSnd_SilenceByName_8986C(NULL, 0.0f);
-                } else if (MenuSnd_QuerySlotLive_89A04(NULL) != 0 && MenuStateCheck64064or30() != 0) {
+                } else if (MenuSnd_QuerySlotLive_89A04(NULL) != 0 && isTalkVoiceWait() != 0) {
                     tag->field_824 = 0.0f;
                     tag->field_810 += 2;
                     tag->field_820 += 2;
@@ -1713,9 +1713,9 @@ u16* CTagCodePresent::v14(u16* buf, wchar_t* str, TagParam* prm) {
 
 u16* CTagCodeQstStart::v14(u16* buf, wchar_t* arg, TagParam* prm) {
     u16* ret = buf;
-    // MenuStateSet6405A takes no arguments; its C-linkage declaration is the
+    // startQuestAffinity takes no arguments; its C-linkage declaration is the
     // canonical one in kyoshin/code_80135FDC_State.hpp (included by our header).
-    MenuStateSet6405A();
+    startQuestAffinity();
     return ret;
 }
 

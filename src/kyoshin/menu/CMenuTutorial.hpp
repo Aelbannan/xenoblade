@@ -11,7 +11,7 @@
  * Tutorial menu screen process (IUICf + IScnRender MI).
  *
  * Layout:
- *   0x00: IUICf             -- CTTask<IUICf> base (0x54 bytes), mField54/mField55 at 0x54/0x55
+ *   0x00: IUICf             -- CTTask<IUICf> base (0x54 bytes), mRemoveRequest/mCloseRequest at 0x54/0x55
  *   0x58: IScnRender        -- render-callback subobject (sub-vtable)
  *   0x5C: CScn*             -- owning scene
  *   0x60: CTutorial         -- tutorial widget member (0x54 bytes -> 0xB4)

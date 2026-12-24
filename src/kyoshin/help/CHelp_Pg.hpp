@@ -6,11 +6,11 @@
 namespace cf {
 class CHelp_Pg : public CHelp {
 public:
-    CHelp_Pg(u32 owner, u32 param, f32 threshold) : CHelp(owner, param) {
+    CHelp_Pg(u32 seenFlag, u32 tutorialId, f32 threshold) : CHelp(seenFlag, tutorialId) {
         mThreshold = threshold;
     }
 
-    virtual UNKWORD isTriggered();
+    virtual int isTriggered();
 
     f32 mThreshold; // 0xC
 };

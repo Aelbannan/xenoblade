@@ -1,6 +1,6 @@
 // World map screen UI process (kyoshin/menu/CMenuMapSelect).
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
-#include "kyoshin/CUIWindowManagerApi.hpp"
+#include "kyoshin/CUIWindowManager.hpp"
 #include <nw4r/lyt/lyt_drawInfo.h>
 #include "kyoshin/menu/CMenuMapSelect.hpp"
 #include "kyoshin/CMainMenu.hpp" // CMainMenu_GetInstancePtr
@@ -79,10 +79,10 @@ void CMenuMapSelect::Term() {
 
 // CMenuMapSelect state machine. States: 0 waits for bg/help/map resources,
 // 1 waits for help idle then arms the map, 2 runs the world map handler,
-// 3 waits help idle to raise mField54, 4 world map phase 2, 5 starts fade-in
+// 3 waits help idle to raise mRemoveRequest, 4 world map phase 2, 5 starts fade-in
 // for the floor map, 6 waits for the fade, 7 floor map handler, 8 starts
 // fade-out back to the world map, 9 waits for that fade, 10 exits the scene,
-// 11 marks completion in mField54.
+// 11 marks completion in mRemoveRequest.
 void CMenuMapSelect::Move() {
     if (CTaskGame::getInstance()->isFlag01Set() || (gmPauseFlags & 0x200000)) {
         return;
@@ -97,7 +97,7 @@ void CMenuMapSelect::Move() {
         mMapSel.init();
         mState = MAP_SELECT_STATE_WAIT_MAP;
         playUISound(0x6d);
-        UIWin_ControlWindowLists(1, 0);
+        CUIWindowManager::closeAll(1, 0);
         mScene->setPauseFlag(0);
         break;
 
@@ -114,7 +114,7 @@ void CMenuMapSelect::Move() {
     case MAP_SELECT_STATE_FLAG_READY:
         if (mTitleAHelp.func_801C4124() == 0) break;
         if (mMapSel.getInitFlag() == 0) break;
-        mField54 = 1;
+        mRemoveRequest = 1;
         break;
 
     case MAP_SELECT_STATE_FLOOR_SETUP:
@@ -170,7 +170,7 @@ void CMenuMapSelect::Move() {
         break;
 
     case MAP_SELECT_STATE_COMPLETE:
-        mField54 = 1;
+        mRemoveRequest = 1;
         break;
     }
 
@@ -188,7 +188,7 @@ void CMenuMapSelect::Move() {
 // map selector, floor map, title help and fade through a stack DrawInfo.
 void CMenuMapSelect::cbRenderBefore(CScn*) {
     if (CTaskGame::getInstance()->isFlag01Set() != 0 || (gmPauseFlags & 0x200000)) return;
-    if (IsMenuState621F0() == 0) return;
+    if (isMenuEnabled() == 0) return;
     if (mState >= MAP_SELECT_STATE_COMPLETE) return;
 
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);

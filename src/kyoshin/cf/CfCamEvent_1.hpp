@@ -40,7 +40,7 @@ extern FxParams cfCamEventWeightTable[12];
 using nw4r::math::CosFIdx;
 extern "C" CfCamDataTable cfCamEventDataTable;
 #include "kyoshin/cf/CfGameManager.hpp"
-extern char  cfCamEventSdaFloat[8];   // sdata column-name buffer (digit at +4)
+extern char  cfCamEventSdaFloat[6];   // sdata column-name buffer (digit at +4)
 extern char  sCfCamEventCamName1[0xA]; // data column-name buffer (digit at +8)
 using nw4r::math::Atan2FIdx;
 class CScn;

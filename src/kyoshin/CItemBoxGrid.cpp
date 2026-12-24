@@ -11,13 +11,12 @@
 #include "kyoshin/cf/object/CfObjectObj.hpp"
 #include "kyoshin/cf/object/CfObjectPc.hpp"
 #include "kyoshin/makecrystal/CMenuMakeCrystal.hpp"
-#include "kyoshin/CPresentWinApi.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/CNumSelect.hpp"
 #include "kyoshin/CItemBoxInfo.hpp"
 #include "kyoshin/CSortMenu.hpp"
 #include <new>
-#include "kyoshin/CUIWindowManagerApi.hpp"
+#include "kyoshin/CUIWindowManager.hpp"
 #include "kyoshin/CExchangeWin.hpp"
 #include "kyoshin/CBaseCur.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
@@ -37,6 +36,7 @@
 #include "monolib/util/MemManager.hpp"  // canonical mtl::MemManager::allocate
 #include "kyoshin/CTitleAHelp.hpp"  // setGXColorS10 (defined in CTitleAHelp.cpp)
 #include "kyoshin/CTagProcessorBase.hpp"
+#include "kyoshin/CFlagBuffer.hpp"
 #include <nw4r/ut/ut_PackedFont.h>
 
 // Retail helper forms used by this TU (kept out of CItemBoxGrid.hpp: owners
@@ -72,7 +72,7 @@ CItemBoxGridFull* CItemBoxGridFull::spInstance;
 CQuestItem::~CQuestItem() {}
 
 // Scan item ids 0x220+ grouped by the category ranges returned by
-// GetU16PairEntry and register teachable entries: an item qualifies when its
+// getFirstQuestId and register teachable entries: an item qualifies when its
 // type-specific name row (base-name key, or the +0xc8 teach key, or a free
 // ability slot) equals 2 and the paired look-up key is present, in which
 // case PushUniqueItemId pushes the id.
@@ -85,13 +85,13 @@ void CQuestItem::Rebuild() {
     u16 v;
     mCount = 0;
     for (cat = 1; cat < 0x1b; cat++) {
-        id = GetU16PairEntry((u16)cat);
+        id = getFirstQuestId((u16)cat);
         if (id == 0) continue;
-        end = GetU16PairEntry((u16)(cat + 1));
+        end = getFirstQuestId((u16)(cat + 1));
         for (; id < end; id++) {
             tp = CtrlRemote_TouchBitByArg(id + 0x220);
             if (tp >= 0xFE || tp == 0 || tp == 0xC8) continue;
-            tbl = gQuestBdatTables[SearchThresholdIdx(id)];
+            tbl = gQuestBdatTables[getQuestMapId(id)];
             if (BdatGetU8Direct(tbl, "type_succ_B1", id)) {
                 // Retail pushes the masked lookup value, not the raw item id:
                 // each `clrlwi. r4, r3, 16` result feeds PushUniqueItemId's r4.
@@ -312,9 +312,9 @@ void CItemBoxGridFull::PopulateGridEntries(u8 cat, int ownerIdx, u16 refItemId, 
                             s16 gemId = CItem_initItemImplInstances(subItem)->getSlotGemId(subItem, slot);
                             if (gemId != -1 && gemId == entry->id) {
                                 entry->mFlag0 = 2;
-                                for (u8 partyIdx = 0; partyIdx < code80135FDC_getByte_64077(); partyIdx++) {
+                                for (u8 partyIdx = 0; partyIdx < getPartyCount(); partyIdx++) {
                                     cf::CtrlObjectParamEntry* chara =
-                                        CtrlObjectParam_GetCharEntry(GetCollectedFlagByte(partyIdx));
+                                        CtrlObjectParam_GetCharEntry(getPartyPcId(partyIdx));
                                     s16 equipCheck = 0;
                                     switch (subCat) {
                                         case 2: equipCheck = chara->equip.items[5]; break;
@@ -360,8 +360,8 @@ void CItemBoxGridFull::PopulateGridEntries(u8 cat, int ownerIdx, u16 refItemId, 
                     continue;
                 }
             }
-            for (u8 partyIdx = 0; partyIdx < code80135FDC_getByte_64077(); partyIdx++) {
-                u8 pc = GetCollectedFlagByte(partyIdx);
+            for (u8 partyIdx = 0; partyIdx < getPartyCount(); partyIdx++) {
+                u8 pc = getPartyPcId(partyIdx);
                 cf::CtrlObjectParamEntry* chara = CtrlObjectParam_GetCharEntry(pc);
                 s16 equipCheck = 0;
                 switch (cat) {
@@ -507,9 +507,9 @@ u32 CItemBoxGridFull::GetCellSellPrice(u16 idx) {
             }
 
             u32 rate = 100;
-            u8 partyCount = code80135FDC_getByte_64077();
+            u8 partyCount = getPartyCount();
             for (u32 i = 0; (u8)i < partyCount; i++) {
-                u8 member = GetCollectedFlagByte((u8)i);
+                u8 member = getPartyPcId((u8)i);
                 cf::CtrlObjectParamEntry* charData = CtrlObjectParam_GetCharEntry(member);
                 counters = &charData->mStatusTable;
                 // Members with counter 0x93 add its summed values to the percentage.
@@ -543,10 +543,10 @@ u32 CItemBoxGridFull::GetScaledItemValue(u16 id, CItemData* item, int reserved) 
 
     if (item) {
         u32 base = 0x64;
-        u8 partyCount = code80135FDC_getByte_64077();
+        u8 partyCount = getPartyCount();
         u8 i;
         for (i = 0; i < partyCount; i++) {
-            u8 member = GetCollectedFlagByte(i);
+            u8 member = getPartyPcId(i);
             cf::CtrlObjectParamEntry* charData = CtrlObjectParam_GetCharEntry(member);
             counters = &charData->mStatusTable;
             // Members with counter 0x8F add its summed values to the percentage.
@@ -2096,8 +2096,8 @@ u8 CItemBoxGridFull::FindKindPoolIdx(CItemData* item) {
 // info (mode-derived kind), num select, exchange window (mode 2 only), the
 // two sys-wins (copied through the out-of-line InfoCfCopySysWin) and the
 // cell grid.
-CItemBoxGrid::CItemBoxGrid(u8 mode, u16 unk5, u32 unk6, u8 unk7)
-    : field_04(unk6),
+CItemBoxGrid::CItemBoxGrid(u8 mode, u16 unk5, CScn* menuScene, u8 unk7)
+    : mMenuScene(menuScene),
       field_28(0), field_2C(0), field_30(0), field_34(0), field_38(0),
       field_3C(0), field_40(0), field_44(0), field_48(0), field_4C(0), field_50(0),
       field_54(0), field_58(0), field_5C(0), field_60(0), field_61(1),
@@ -2697,8 +2697,8 @@ void CItemBoxGrid::GridMoveCursorDown() {
     if (mSubMenu.GridSubMenu_IsVisibleFlag()) return;
     if (mPresentWin.isActive()) {
         if (!mPresentWin.isSettled()) return;
-        if (mPresentWin.isBusy()) return;
-        mPresentWin.dispatchCounterStepBack();
+        if (mPresentWin.isGiven()) return;
+        mPresentWin.movePrevPc();
         playUISound(1);
         return;
     }
@@ -2775,8 +2775,8 @@ void CItemBoxGrid::GridMoveCursorUp() {
     if (mSubMenu.GridSubMenu_IsVisibleFlag()) return;
     if (mPresentWin.isActive()) {
         if (!mPresentWin.isSettled()) return;
-        if (mPresentWin.isBusy()) return;
-        mPresentWin.stepCounter();
+        if (mPresentWin.isGiven()) return;
+        mPresentWin.nextPc();
         playUISound(1);
         return;
     }
@@ -2961,17 +2961,17 @@ void CItemBoxGrid::HandleCancelBtn(int confirmed) {
     }
     if (mPresentWin.isActive()) {
         if (!mPresentWin.isSettled()) return;
-        if (mPresentWin.isBusy()) {
-            mPresentWin.advanceState();
+        if (mPresentWin.isGiven()) {
+            mPresentWin.close();
             this->field_58 = 0x11;
             UpdateCursors();
             mCur07.SetVisible(1);
             mCur11.SetVisible(0);
-        } else if (mPresentWin.getPath()) {
-            mPresentWin.togglePath();
-            mCur11.setRootPaneTranslate(&getPresentPaneWorldPos(&mPresentWin));
+        } else if (mPresentWin.isPickingReceiver()) {
+            mPresentWin.toggleReceiver();
+            mCur11.setRootPaneTranslate(&mPresentWin.getFacePos());
         } else {
-            mPresentWin.advanceState();
+            mPresentWin.close();
             this->field_58 = 0x11;
             UpdateCursors();
             mCur07.SetVisible(1);
@@ -3085,9 +3085,9 @@ void CItemBoxGrid::func_801CCAF0() {
     }
     if (mPresentWin.isActive()) {
         if (!mPresentWin.isSettled()) return;
-        if (mPresentWin.getPath()) {
-            if (mPresentWin.isBusy()) {
-                mPresentWin.advanceState();
+        if (mPresentWin.isPickingReceiver()) {
+            if (mPresentWin.isGiven()) {
+                mPresentWin.close();
                 field_58 = 0x11;
                 UpdateCursors();
                 mCur07.SetVisible(1);
@@ -3098,43 +3098,43 @@ void CItemBoxGrid::func_801CCAF0() {
                 CItemData* item = sub->GetCellItemPtr(entry);
                 u16 kind = sub->GetCellKind(entry);
                 s8 count = sub->CheckCellState(entry);
-                mPresentWin.showRank();
+                mPresentWin.give();
                 mCur11.SetVisible(0);
-                u8 teachType = mPresentWin.getRankA();
-                u8 teachState = mPresentWin.getRankB();
+                u8 teachType = mPresentWin.getGiver();
+                u8 teachState = mPresentWin.getReceiver();
                 BdatHeader* table;
                 if (teachState == 1) {
                     table = ::cf::CfBdat::getItmCollectList();
                     if (BdatGetU8Direct(table, "type", BdatGetItemId(kind)) == 7) {
-                        incrementEventCounter(0x87);
+                        countPlayAward(0x87);
                     }
                 } else if (teachState == 2) {
-                    if (item->mWord.mId == 0x75a) incrementEventCounter(0x88);
+                    if (item->mWord.mId == 0x75a) countPlayAward(0x88);
                 } else if (teachState == 4) {
-                    if (item->mWord.mId == 0x775) incrementEventCounter(0x8a);
+                    if (item->mWord.mId == 0x775) countPlayAward(0x8a);
                 } else if (teachState == 5) {
                     table = ::cf::CfBdat::getItmCollectList();
                     if (BdatGetU8Direct(table, "type", BdatGetItemId(kind)) == 2) {
-                        incrementEventCounter(0x8b);
+                        countPlayAward(0x8b);
                     }
                 }
                 if (teachType == 3 || teachType == 8) {
-                    if (teachState == 1) incrementEventCounter(0x89);
+                    if (teachState == 1) countPlayAward(0x89);
                 } else if (teachType == 6) {
                     table = ::cf::CfBdat::getItmCollectList();
                     if (BdatGetU8Direct(table, "type", BdatGetItemId(kind)) == 5) {
-                        incrementEventCounter(0x8d);
+                        countPlayAward(0x8d);
                     }
                 } else if (teachType == 7) {
-                    incrementEventCounter(0x8c);
+                    countPlayAward(0x8c);
                 }
-                if (item->mWord.mId == 0x867) incrementEventCounter(0x8e);
+                if (item->mWord.mId == 0x867) countPlayAward(0x8e);
                 DispatchItemEvt(item, count - 1);
                 RebuildGridCat();
             }
         } else {
-            mPresentWin.togglePath();
-            mCur11.setRootPaneTranslate(&getPresentPaneWorldPos(&mPresentWin));
+            mPresentWin.toggleReceiver();
+            mCur11.setRootPaneTranslate(&mPresentWin.getFacePos());
         }
         playUISound(3);
         return;
@@ -3328,15 +3328,15 @@ void CItemBoxGrid::func_801CCAF0() {
                 BdatGetItemId(field_52E);
                 CItem_thunkAllocRecord(field_52E, 1);
                 UIWin_BuildFlagBufRec(2, field_52E, 0);
-                incrementEventCounter(0xbb);
-                incrementEventCounter(0xbc);
-                incrementEventCounter(0xbd);
+                countPlayAward(0xbb);
+                countPlayAward(0xbc);
+                countPlayAward(0xbd);
                 switch (field_52E) {
-                case 2030: incrementEventCounter(190); break;
-                case 2101: incrementEventCounter(191); break;
-                case 2031: incrementEventCounter(192); break;
-                case 2103: incrementEventCounter(193); break;
-                case 2102: incrementEventCounter(194); break;
+                case 2030: countPlayAward(190); break;
+                case 2101: countPlayAward(191); break;
+                case 2031: countPlayAward(192); break;
+                case 2103: countPlayAward(193); break;
+                case 2102: countPlayAward(194); break;
                 }
             }
             mExchangeWin.ExWin_RequestClose();
@@ -3618,7 +3618,7 @@ void CItemBoxGrid::DispatchSubmenuConfirm() {
         CItemBoxGridFull* sub = &mGrid;
         u8 entry = field_525 * 10 + field_524;
         u16 kind = sub->GetCellKind(entry);
-        mPresentWin.setAnimText(kind & 0xFFFF);
+        mPresentWin.setItem(kind & 0xFFFF);
         mPresentWin.open();
         field_58 = 0xf;
         field_528 = 1;
@@ -3670,7 +3670,7 @@ void CItemBoxGrid::DispatchSubmenuConfirm() {
                     showDetail = 1;
                     seenNew = 1;
                     subMsg = BdatTouchStringCell("MNU_battle", "name", 0x3a);
-                    incrementEventCounter(0x46);
+                    countPlayAward(0x46);
                 }
                 break;
             case 3:
@@ -3683,8 +3683,8 @@ void CItemBoxGrid::DispatchSubmenuConfirm() {
                     showDetail = 1;
                     seenNew = 1;
                     subMsg = BdatTouchStringCell("MNU_battle", "name", 0x3b);
-                    incrementEventCounter(0x46);
-                    incrementEventCounter(0x47);
+                    countPlayAward(0x46);
+                    countPlayAward(0x47);
                 }
                 break;
             }
@@ -3749,7 +3749,7 @@ void CItemBoxGrid::FinishExchange() {
 void CItemBoxGrid::ShowPresentCur() {
     if (!mPresentWin.isSettled()) return;
     this->field_58 = 0x10;
-    mCur11.setRootPaneTranslate(&getPresentPaneWorldPos(&mPresentWin));
+    mCur11.setRootPaneTranslate(&mPresentWin.getFacePos());
     mCur11.SetVisible(1);
 }
 
@@ -4705,10 +4705,10 @@ bool CItemBoxGrid::OnFileEvent(CEventFile* pEventFile) {
         bindLayoutAnimTransform(field_44, &field_4C, field_3C, "mf02_box01_box_in_info.brlan");
         bindLayoutAnimTransform(field_44, &field_50, field_3C, "mf02_box01_box_slct.brlan");
         ApplyFontToTxtPanes(field_44->GetRootPane(), CDeviceFont::getFontInfo(1)->getFont());
-        nw4r::ut::PackedFont* font60 = getPackedFont();
+        nw4r::ut::PackedFont* font60 = getBattleFont01();
         setLayoutTextBoxFont(field_44, "txt_pg00", font60);
         setLayoutTextBoxFont(field_44, "txt_pg01", font60);
-        nw4r::ut::PackedFont* font9C = CUICfManager_getPackedFont9C();
+        nw4r::ut::PackedFont* font9C = getBattleFont02();
         for (u8 i = 1; i <= 0x1e; i++) {
             char nameBuf[0x20];
             sprintf(nameBuf, "txt_num%02d", i);
@@ -4720,7 +4720,7 @@ bool CItemBoxGrid::OnFileEvent(CEventFile* pEventFile) {
         field_44->SetAnimationEnable(field_50, 0);
         field_44->SetAnimationEnable(field_48, 1);
         field_44->Animate(0);
-        BuildSlotItemLists(0);
+        updatePartyList(0);
         // Bind the tag processor to the message pane.
         nw4r::lyt::Pane* tpPane = field_44->GetRootPane()->FindPaneByName("txt_comment", 1);
         if (tpPane != NULL) static_cast<nw4r::lyt::TextBox*>(tpPane)->SetTagProcessor(field_5C);
@@ -4801,9 +4801,9 @@ bool CItemBoxGrid::OnFileEvent(CEventFile* pEventFile) {
         // a highlight fade-in driven by PaneMatSetTevColorsByName with inline colour blocks.
         if (field_527 == 2) {
             cf::CActorParamStatusTable* chp;
-            u8 cnt = code80135FDC_getByte_64077();
+            u8 cnt = getPartyCount();
             for (u8 j = 0; j < cnt; j++) {
-                chp = &CtrlObjectParam_GetCharEntry(GetCollectedFlagByte(j))->mStatusTable;
+                chp = &CtrlObjectParam_GetCharEntry(getPartyPcId(j))->mStatusTable;
                 if (chp->TestBit(0x8f) || chp->TestBit(0x93)) {
                     CColorS10 cA = PaneMatGetS16QuadByName(field_44, "txt_buyvalue02", 0);
                     CColorS10 cB = PaneMatGetS16QuadByName(field_44, "txt_buyvalue02", 1);

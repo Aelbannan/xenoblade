@@ -69,4 +69,4 @@ public:
     };
 }; // size: 0x3410
 
-// Map-select (SC) singleton factory, queued by CUICfManager_queueWorldMapMenu.
+// Map-select (SC) singleton factory, queued by CUICfManager::queueMapSelectSCMenu.

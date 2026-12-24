@@ -23,9 +23,13 @@ inline const f32 getBillboardInvCount() {
 }
 
 struct MPFDrawCfg;
+struct MPFDrawSlot;
 
 // Map descriptor. Most fields are offsets from the descriptor itself.
 struct UnkDesc8047BB54 {
+    template <typename T>
+    T* getData(u32 offset) { return reinterpret_cast<T*>(reinterpret_cast<u8*>(this) + offset); }
+
     u32 field_0x0;        // +0x00 magic 'MPFF'
     u32 field_0x4;        // +0x04 revision (0x3EA)
     u32 field_0x8;        // +0x08 relative offset -> obj->field_0x10
@@ -41,15 +45,26 @@ struct UnkDesc8047BB54 {
     u32 field_0x30;       // +0x30 flag (bit 0 = xlu layers)
 };
 
-// Table offsets found through UnkDesc8047BB54::field_0x24, also relative to the descriptor.
-struct MpfsysVtxTables {
-    u32 ofsCorners;       // +0x00 billboard corner offsets
-    u8 field_0x4[0x8];
-    u32 ofsColors;        // +0x0C RGB565 colours
-    f32 field_0x10;       // +0x10
+// Node of the sphere tree over the elements of a map. (name-guess)
+struct MpfCullNode {
+    u8 count;       // 0x00 number of children or runs
+    u8 type;        // 0x01 0: leaf
+    u16 index;      // 0x02 first child number, or first run of a leaf
+    ml::CVec3 pos;  // 0x04
+    f32 radius;     // 0x10
 };
 
-struct UnkSceneDataObj;
+// Tables found through UnkDesc8047BB54::field_0x24. The offsets are relative to the descriptor.
+struct MpfsysVtxTables {
+    u32 ofsCorners;        // +0x00 billboard corner offsets
+    u32 ofsRuns;           // +0x04 UnkLayerRun records of the leaves
+    u32 ofsChildren;       // +0x08 child numbers of the inner nodes
+    u32 ofsColors;         // +0x0C RGB565 colours
+    f32 mViewDistance;     // +0x10
+    u8 field_0x14[0xC];
+    MpfCullNode nodes[1];  // +0x20 the first is the root
+};
+
 typedef struct _GXColor GXColor;
 class CScn;
 class CView;
@@ -75,7 +90,7 @@ class UnkClass_80471EC8 {
 public:
     bool tryAttach(UnkDesc8047BB54* desc, nw4r::g3d::ResFile* resFile, CScn* scene, CView* view);
     void update();
-    void submitDraw(UnkDesc8047BB54* desc, UnkSceneDataObj* slotChain, u8* drawCfg, u32 paintMode);
+    void submitDraw(UnkDesc8047BB54* desc, MPFDrawSlot* slotChain, u8* drawCfg, u32 paintMode);
     void buildDisplayList(const UnkDesc8047BB54* desc, MPFDrawCfg* cfg, u32 size);
     void setLayerScale(f32 scale);
     void clearFlag(int index);
@@ -88,8 +103,8 @@ public:
     void updateLayers();
     MpfsysLayerRec* getLayerRecord(u8 layerIndex);
     static void setupLayerDraw(s32 index, f32 scale);
-    static void drawMapLayer(UnkDesc8047BB54* desc, nw4r::g3d::ResFile* texBase, const ml::CMat34& camera, UnkSceneDataObj* slotChain, u8* drawCfg, u32 swapMode, f32 fovScale);
-    static void pushLayerDraw(UnkDesc8047BB54* desc, const ml::CMat34& camera, UnkSceneDataObj* slotChain, u8* drawCfg, f32 fovScale);
+    static void drawMapLayer(UnkDesc8047BB54* desc, nw4r::g3d::ResFile* texBase, const ml::CMat34& camera, MPFDrawSlot* slotChain, u8* drawCfg, u32 swapMode, f32 fovScale);
+    static void pushLayerDraw(UnkDesc8047BB54* desc, const ml::CMat34& camera, MPFDrawSlot* slotChain, u8* drawCfg, f32 fovScale);
     static void setupGfxMode0();
     static void setupGfxMode1();
     static void setupGfxMode2();
@@ -100,8 +115,8 @@ public:
     static void disableAlphaBlend();
     static void loadLayerMatrix(int idx, s32 layerIdx, f32 scale, u8 layerSel);
     static void loadTevKColor();
-    void applyMatColor();
-    void applyTevColor();
+    static void applyMatColor(int index);
+    static void applyTevColor(int index);
     static void setKeyAlpha(f32 value);
     static void setFogIndex(u8 fogIdx);
     static void resetAmbient();

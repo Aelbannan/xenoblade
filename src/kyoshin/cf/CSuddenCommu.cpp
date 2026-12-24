@@ -730,7 +730,7 @@ int CSuddenCommu::tickActive() {
                 field_1C += gmScene->getFrameDelta();
                 if (field_1C >= 30.0f) {
                     field_24 &= ~0x10;
-                    CUICfManager_queueFactoryMenu(2, 1.2f);
+                    CUICfManager::queueZealMenu(2, 1.2f);
                     field_1C = 0.0f;
                     field_24 |= 0x8;
                 }

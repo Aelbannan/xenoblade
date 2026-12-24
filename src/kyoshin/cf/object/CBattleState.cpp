@@ -1,5 +1,5 @@
 #include "kyoshin/cf/CfBdat.hpp"
-#include "kyoshin/CUIWindowManagerApi.hpp"
+#include "kyoshin/CUIWindowManager.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/IUIWindow.hpp"
@@ -191,14 +191,14 @@ void cf::CBattleState::CBattleState_enterStatusEntry(cf::CBattleStateEntry* arg)
             CfObjectActor* owner = this->CBattleState_getOwner();
             BtlDmg_FilterNotifyDamage(owner->field_0x74, arg->unk0C, 4);
         }
-        UIWin_CreateMenuUpdate(6, arg->unk0C, 0, 0);
+        CUIWindowManager::createMenuUpdate(6, arg->unk0C, 0, 0);
     } else {
         if (isBattleStatusKind0(arg->unk0C) && !(arg->unk30 & 0x800)) {
             u32 flags = arg->unk30;
             if (arg->unk2E == 0 || (flags & 2) || (flags & 0x400)) {
                 CfObjectActor* owner = this->CBattleState_getOwner();
                 BtlDmg_FilterNotifyDamage(owner->field_0x74, arg->unk0C, 1);
-                UIWin_CreateMenuUpdate(6, arg->unk0C, 0, 0);
+                CUIWindowManager::createMenuUpdate(6, arg->unk0C, 0, 0);
             }
         } else if (isBattleStatusKind1(arg->unk0C) && !(arg->unk30 & 0x800)) {
             u32 flags = arg->unk30;
@@ -210,13 +210,13 @@ void cf::CBattleState::CBattleState_enterStatusEntry(cf::CBattleStateEntry* arg)
                     CfObjectActor* owner = this->CBattleState_getOwner();
                     BtlDmg_FilterNotifyDamage(owner->field_0x74, arg->unk0C, 2);
                 }
-                UIWin_CreateMenuUpdate(6, arg->unk0C, 0, 0);
+                CUIWindowManager::createMenuUpdate(6, arg->unk0C, 0, 0);
             }
         } else if (isBattleEventKind3(arg->unk0C)) {
             if (!(arg->unk30 & 0x800)) {
                 CfObjectActor* owner = this->CBattleState_getOwner();
                 BtlDmg_FilterNotifyDamage(owner->field_0x74, arg->unk0C, 1);
-                UIWin_CreateMenuUpdate(6, arg->unk0C, 0, 0);
+                CUIWindowManager::createMenuUpdate(6, arg->unk0C, 0, 0);
             }
         }
     }

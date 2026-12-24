@@ -56,6 +56,7 @@ static const CVisionClassTableEntry visionEffectClassTable[4] = {
 // TUs declare several of them with different parameter types.
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
+#include "kyoshin/CFlagBuffer.hpp"
 extern "C" void CtrlRemote_SetSharedBit(u32 a, u32 b);
 u8* getGlobalSda();
 u32 GetItemMulti_IsActiveFlag(void);
@@ -307,7 +308,7 @@ void CVision::manageVisionPlayerCallbacks() {
             CBattleManager::getInstance()->refreshBattleActors(0.01f, 3);
         }
         if (isStateTimeReached(1.0f)) {
-            CUICfManager_queueFactoryMenu(5, 1.0f);
+            CUICfManager::queueZealMenu(5, 1.0f);
         }
         if (sub->field_824 & 0x80000) {
             setState(&CVision::openVisionForPairs);
@@ -633,7 +634,7 @@ void CVision::gateVisionByFusionParam() {
 
 // ---------------------------------------------------------------------------
 // us-801a7578: When the vision field is active, ask each player's battle
-// state whether it should show, and forward it to CUICfManager_queueFactoryMenu (retail
+// state whether it should show, and forward it to CUICfManager::queueZealMenu (retail
 // forwardVisionShowRequests).
 // ---------------------------------------------------------------------------
 void CVision::forwardVisionShowRequests() {

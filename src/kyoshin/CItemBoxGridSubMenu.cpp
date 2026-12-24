@@ -12,11 +12,6 @@
 #include "kyoshin/cf/CfGameManager.hpp"
 #include <nw4r/ut/ut_PackedFont.h>
 
-// C-linkage imports for this TU (playUISound__FUl, getPackedFont__Fv,
-// CUICfManager_getArcResourceAccessor,
-// drawLayout__FPQ34nw4r3lyt6LayoutPQ34nw4r3lyt8DrawInfoii) come from the
-// headers included above; all .sdata2 constants are TU-local literals.
-
 // Forward declarations for functions not in included headers
 
 CItemBoxGridSubMenu::CItemBoxGridSubMenu() {
@@ -47,7 +42,7 @@ void CItemBoxGridSubMenu::GridSubMenu_InitLayout(nw4r::lyt::ArcResourceAccessor*
     ApplyFontToTxtPanes(mLayout->GetRootPane(),
                         CDeviceFont::getFontInfo(1)->getFont());
 
-    nw4r::ut::PackedFont* font = getPackedFont();
+    nw4r::ut::PackedFont* font = getBattleFont01();
     setLayoutTextBoxFont(mLayout, "txt_point", font);
 
     mLayout->SetAnimationEnable(mAnimDefault, true);

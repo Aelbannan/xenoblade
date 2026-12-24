@@ -4,14 +4,14 @@
 #include "kyoshin/cf/CHelpManager.hpp"
 
 namespace cf {
-UNKWORD CHelp_GameOver::isTriggered() {
-    if (cf::CHelpManager::sInstance->isPopupReady() == 0) {
+int CHelp_GameOver::isTriggered() {
+    if (cf::CHelpManager::sInstance->isAfterGameOver() == 0) {
         return false;
     }
-    if (mMinQueuedFileEventCount != 0 && (s32)CfGameManager::getQueuedFileEventCount() < mMinQueuedFileEventCount) {
+    if (mMinScenario != 0 && (s32)CfGameManager::getQueuedFileEventCount() < mMinScenario) {
         return false;
     }
-    if (mFlag10 != 0 && cf::CHelpManager::sInstance->mField18 == 0) {
+    if (mNeedsEnemies != 0 && cf::CHelpManager::sInstance->mEnemiesLeft == 0) {
         return false;
     }
     return true;

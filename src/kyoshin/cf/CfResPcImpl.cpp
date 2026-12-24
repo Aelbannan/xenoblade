@@ -1,5 +1,4 @@
-// Auto-scaffolded catalog TU for kyoshin/cf/CfResPcImpl
-// Replace stubs with high-level C/C++ during decomp.
+// Resources of the playable characters: body parts, motion, weapons, sound, effects.
 
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/cf/CfResTag.hpp"
@@ -33,34 +32,26 @@
 
 using namespace cf;
 
-// Retail ctor: writes the parent ref last (after the constant fields),
-// zeroes the 8-slot table via memset and seeds the three state halfwords at
-// +0x38/+0x3A/+0x3C to -1. The parent's +0x8E halfword is cleared when a
-// parent is present.
 cf::CfResPcImpl::CfResPcImpl(CfObjectMove* parent)
-    : field_34(0), field_3E(3), field_40(0) {
-    field_00 = parent;
+    : mWeaponMotionEntry(0), mReloadDelay(3), mKeepPartIds(0) {
+    mObject = parent;
     if (parent != 0) {
         parent->field_0x8E = 0;
     }
-    memset(field_14, 0, sizeof(field_14));
-    field_38 = -1;
+    memset(mResIds, 0, sizeof(mResIds));
+    mMotionEntryIndex = -1;
     field_3A = -1;
-    field_3C = -1;
+    mWeaponMotionEntryIndex = -1;
 }
 
 // The object is sound-enabled (mFlags68 bit 0x200000) and its move is active.
 inline bool cf::CfResPcImpl::isParentLive() const {
-    return (field_00->mFlags68 & 0x200000) != 0 && field_00->CfObject_isMoveActiveNow() != 0;
+    return (mObject->mFlags68 & 0x200000) != 0 && mObject->CfObject_isMoveActiveNow() != 0;
 }
 
-// Retail dtor: re-installs the secondary vtable at +0x10, and when the
-// state at field_0E is valid and the parent's +0x68 flag bit 21 is set and
-// its vtable slot +0x74 reports the resource live, notifies the resource
-// (CfSoundMan_CloseRecord(state + 2)). The delete-flag path (__dl__FPv) is emitted
-// by MWCC for a non-trivial dtor automatically.
+// Close the sound record of the character.
 cf::CfResPcImpl::~CfResPcImpl() {
-    s16 state = field_0E;
+    s16 state = mSharedSlot;
     if (state >= 0) {
         bool live = isParentLive();
         if (live) {
@@ -69,148 +60,125 @@ cf::CfResPcImpl::~CfResPcImpl() {
     }
 }
 
-int cf::CfResPcImpl::ResObj_IsInUse_C860() const
+int cf::CfResPcImpl::isReady() const
 {
-    return (unsigned int)field_08 >= 3;
+    return (unsigned int)mState >= 3;
 }
 
-int cf::CfResPcImpl::ResObj_DefaultParam_C880() { return 2; }
+// Playable characters.
+int cf::CfResPcImpl::getObjectTypeMask() { return 2; }
 
-// CfResPcImpl_teardown - PC resource teardown: dispatches the parent's vtable slots
-// +0x1CC/+0x17C/+0x178 around CfModel_ReattachTrg, zeroes the parent's
-// +0x90/+0x94/+0x704 words, runs CfObjectMove::resetAnimModeArgs, then invalidates the three
-// state halfwords (+0x38/+0x3A/+0x3C) and clears the +0x34 slot.
-void cf::CfResPcImpl::CfResObj_noop28() {
-    field_00->CfObjectMove_detachModelList();
-    field_00->CfObjectModel_releaseModelList();
-    CfModel_ReattachTrg(field_00);
-    field_00->CfObjectModel_releaseModelSub();
-    field_00->field_0x90 = 0;
-    field_00->mMcaRes94 = 0;
-    field_00->mField704 = 0;
-    field_00->resetAnimModeArgs();
-    field_38 = -1;
+// Drop the models and forget the shared table entries.
+void cf::CfResPcImpl::release() {
+    mObject->CfObjectMove_detachModelList();
+    mObject->CfObjectModel_releaseModelList();
+    CfModel_ReattachTrg(mObject);
+    mObject->CfObjectModel_releaseModelSub();
+    mObject->field_0x90 = 0;
+    mObject->mMcaRes94 = 0;
+    mObject->mField704 = 0;
+    mObject->resetAnimModeArgs();
+    mMotionEntryIndex = -1;
     field_3A = -1;
-    field_3C = -1;
-    field_34 = 0;
+    mWeaponMotionEntryIndex = -1;
+    mWeaponMotionEntry = 0;
 }
 
-// EU-only PC-resource helper: when the parent flag bit 31 (0x80000000) is
-// set, queries the +0x10 table slot +0x34 for a resource object; when the
-// instance field is live and the local state at field_38 is positive,
-// notifies the resource (CfRes_tryReregisterSlot) and dispatches table slot +0x28.
-void cf::CfResPcImpl::CfResObj_noop2C() {
-    if (field_00->unk64 & 0x80000000) {
-        int res = ResObj_GetWork_CCBC(0);
+// Objects on shared table entries (bit 31) only: invalidate the motion entry
+// first, so that it is read again (used when the voice language changes).
+void cf::CfResPcImpl::forceReload() {
+    if (mObject->unk64 & 0x80000000) {
+        int res = getResId(0);
         if (res != 0) {
             ResInfoTable* inst = CfRes_getInstanceField();
-            s16 state = field_38;
+            s16 state = mMotionEntryIndex;
             if (inst != 0 && state > 0) {
                 CfRes_tryReregisterSlot(state, res);
-                CfResObj_noop28();
+                release();
             }
         }
     }
 }
 
-// Getter for the 8-slot table at +0x14; out-of-range indexes return 0.
-u32 cf::CfResPcImpl::ResObj_GetWork_CCBC(int idx)
+u32 cf::CfResPcImpl::getResId(int idx)
 {
     if (idx < 8) {
-        return field_14[idx];
+        return mResIds[idx];
     }
     return 0;
 }
 
-// CfResPcImpl::loadPcState - PC state load: dispatches the +0x28 slot, queries the
-// pc spawn record via CfGameManager::fillPcSpawnRecord and installs the queried ids into the
-// secondary-interface slots (+0x30) and the parent +0x70C..+0x712 words.
-// The +0x30 slot index order (0,1,2,4,3,5,6) matches retail.
-void cf::CfResPcImpl::loadPcState(int arg2) {
+// Start over with the character's spawn record: motion, body parts and weapons.
+// With keepPartIds the caller has set the tokens itself.
+void cf::CfResPcImpl::loadPcState(int keepPartIds) {
     CfSpawnRecord buf;
-    CfResObj_noop28();
-    cf::CfGameManager::fillPcSpawnRecord(field_00->unk8C_3, &buf, 0, 1);
-    field_40 = arg2;
-    if (arg2 == 0) {
-        ResObj_SetWork_CD68(0, buf.w00);
-        ResObj_SetWork_CD68(1, buf.w04);
-        ResObj_SetWork_CD68(2, buf.w08);
-        ResObj_SetWork_CD68(4, buf.w0C);
-        ResObj_SetWork_CD68(3, buf.w10);
-        ResObj_SetWork_CD68(5, buf.w14);
-        ResObj_SetWork_CD68(6, buf.w18);
+    release();
+    cf::CfGameManager::fillPcSpawnRecord(mObject->unk8C_3, &buf, 0, 1);
+    mKeepPartIds = keepPartIds;
+    if (keepPartIds == 0) {
+        setResId(0, buf.w00);
+        setResId(1, buf.w04);
+        setResId(2, buf.w08);
+        setResId(4, buf.w0C);
+        setResId(3, buf.w10);
+        setResId(5, buf.w14);
+        setResId(6, buf.w18);
     }
     if (buf.h1E != 0) {
-        ResObj_SetWork_CD68(7, buf.w18);
+        setResId(7, buf.w18);
     }
-    field_00->field_70C[0] = buf.h1C;
-    field_00->field_70C[1] = buf.h1E;
-    field_00->field_710[0] = buf.h20;
-    field_00->field_710[1] = buf.h22;
-    field_00->field_0x6C |= 0x1;
-    field_08 = 0;
-    field_3E = 3;
-    field_00->field_0x6C |= 0x1;
+    mObject->field_70C[0] = buf.h1C;
+    mObject->field_70C[1] = buf.h1E;
+    mObject->field_710[0] = buf.h20;
+    mObject->field_710[1] = buf.h22;
+    mObject->field_0x6C |= 0x1;
+    mState = 0;
+    mReloadDelay = 3;
+    mObject->field_0x6C |= 0x1;
 }
 
-// CfResPcImpl_notifySound - PC sound-notify: when the state at field_0E is valid and
-// the parent's +0x68 flag bit 21 is set and its vtable slot +0x74 reports
-// the resource live, sends (state+2, arg2, parent->field_0x74, f1, f2) to
-// CfSoundMan_PlayActorParam and, when the resulting sound slot holds a live sound object
-// and arg4 is nonzero, sets its player priority to arg4. arg3 (r5) is an
-// unused register-slot parameter (retail never reads it).
-void cf::CfResPcImpl::ResObj_NotifySound_C888(int arg2, int arg3, int arg4, f32 f1, f32 f2) {
-    s16 state = field_0E;
+// Play a sound of the character's record and give it the priority when one is
+// given. arg3 is never read.
+void cf::CfResPcImpl::playSound(int soundId, int arg3, int priority, f32 volume, f32 maxVolume) {
+    s16 state = mSharedSlot;
     if (state >= 0 && isParentLive()) {
-        cf::CfSoundSlot* slot = CfSoundMan_TouchSlotById((u16)CfSoundMan_PlayActorParam(state + 2, arg2, field_00->field_0x74, f1, f2));
-        if (slot != 0 && arg4 != 0 && slot->mHandle.IsAttachedSound()) {
-            slot->mHandle.detail_GetAttachedSound()->SetPlayerPriority(arg4);
+        cf::CfSoundSlot* slot = CfSoundMan_TouchSlotById((u16)CfSoundMan_PlayActorParam(state + 2, soundId, mObject->field_0x74, volume, maxVolume));
+        if (slot != 0 && priority != 0 && slot->mHandle.IsAttachedSound()) {
+            slot->mHandle.detail_GetAttachedSound()->SetPlayerPriority(priority);
         }
     }
 }
 
-// CfResPcImpl_notifyReloadSimple - same dispatch shape as CfResPcImpl_notifyReloadEvent but forwards state+2
-// with only two caller args to CfSoundMan_StopSlotByMode.
-void cf::CfResPcImpl::CfResObj_noop58(int arg2, int arg3) {
-    s16 state = field_0E;
+void cf::CfResPcImpl::stopSound(int soundId, int fade) {
+    s16 state = mSharedSlot;
     if (state >= 0 && isParentLive()) {
-        CfSoundMan_StopSlotByMode(state + 2, arg2, arg3);
+        CfSoundMan_StopSlotByMode(state + 2, soundId, fade);
     }
 }
 
-// CfResPcImpl_notifyReloadEvent - dispatch a reload-type message when the state at field_0E
-// is valid and the parent's +0x68 flag bit 21 (0x200000) is set and its
-// vtable slot +0x74 reports the resource live; forwards state+2 with the
-// three caller args to CfSoundMan_PauseSlotByMode.
-void cf::CfResPcImpl::CfResObj_unk5C(int arg2, bool arg3, int arg4) {
-    s16 state = field_0E;
+void cf::CfResPcImpl::pauseSound(int soundId, bool pause, int fade) {
+    s16 state = mSharedSlot;
     if (state >= 0 && isParentLive()) {
-        CfSoundMan_PauseSlotByMode(state + 2, arg2, arg3, arg4);
+        CfSoundMan_PauseSlotByMode(state + 2, soundId, pause, fade);
     }
 }
 
-// CfResPcImpl_getLiveStateId - returns state+2 when the state at field_0E is valid and
-// the parent's +0x68 flag bit 21 is set and its vtable slot +0x74 reports
-// the resource live; otherwise -1.
-int cf::CfResPcImpl::ResObj_PollActive_C950() const {
-    s16 state = field_0E;
+// Records 2..4 belong to the three shared slots.
+int cf::CfResPcImpl::getSoundRecord() const {
+    s16 state = mSharedSlot;
     if (state >= 0 && isParentLive()) {
         return state + 2;
     }
     return -1;
 }
 
-// CfResPcImpl_lookupPackedToken - PC lookup probe: when parent flag bit 1 is set and the
-// state at field_0A is valid, packs the parent's +0x8C slot id into a token
-// (0x3800AC0A when the id is 4 or 0xC/0xD and the bdat text id's bits 5..11
-// equal 0x2B, else 0x3800000A) and queries the table via CfRes_tryResolveByBits;
-// returns the packed token (0 when gated out). Retail reuses one register
-// for result/idx/packed, so the source reuses one int variable.
-int cf::CfResPcImpl::CfResObj_false38() {
+// Request the second motion file of a party member; characters 4, 12 and 13
+// have another one for weapon type 0x2B. Returns its token.
+int cf::CfResPcImpl::requestBattleMotion() {
     int result = 0;
-    cf::CfObjectMove* parent = field_00;
+    cf::CfObjectMove* parent = mObject;
     if (parent->unk64 & 0x2) {
-        s16 state = field_0A;
+        s16 state = mEntryIndex;
         result = parent->unk8C_3;
         if (state < 0) {
             return 0;
@@ -226,256 +194,216 @@ int cf::CfResPcImpl::CfResObj_false38() {
     return result;
 }
 
-// CfResPcImpl_teardownLookupEntry - PC resource teardown: detaches the active lookup entry's
-// resource object (CfRes_cancelPendingRead), cleans the entry (parent flag bit 1), then
-// clears the entry/reload slots at +0x6DC/+0x6E0. All parent accesses go
-// through impl->field_00 directly (retail reloads it at every site).
-void cf::CfResPcImpl::CfResObj_noop44() {
-    ResInfoEntry* entry = field_00->mField6DC;
+// Drop the effect archive that CfObjectMove_loadResourceById creates effects from.
+void cf::CfResPcImpl::releaseEffectRes() {
+    ResInfoEntry* entry = mObject->mField6DC;
     if (entry != 0) {
         entry->field_0x2C->cancelPendingRead(entry);
-        if (field_00->unk64 & 0x2) {
-            CfRes_releaseCachedBase(field_00->mField6DC, true);
+        if (mObject->unk64 & 0x2) {
+            CfRes_releaseCachedBase(mObject->mField6DC, true);
         }
     }
-    field_00->mField6DC = 0;
-    field_00->mField6E0 = 0;
+    mObject->mField6DC = 0;
+    mObject->mField6E0 = 0;
 }
 
-// CfResPcImpl::requestResourceByBits - PC resource request: when arg2 != 0 and the state at
-// field_0A is valid, queries the resource table with (state, arg2, 3); on
-// success dispatches the secondary vtable slot +0x30 with (arg3, arg2) and
-// sets parent flag bits 0x20/0x40/0x80/0x100/0x200 for arg3 == 1..5, then
-// resets the handler index field_08 to 1. Returns whether the query
-// succeeded.
-int cf::CfResPcImpl::requestResourceByBits(u32 arg2, u32 arg3) {
-    if (arg2 == 0) {
+// Request a body part model (slot 1..5) and note it in the matching load flag.
+int cf::CfResPcImpl::requestResourceByBits(u32 token, u32 part) {
+    if (token == 0) {
         return 0;
     }
-    s16 state = field_0A;
+    s16 state = mEntryIndex;
     if (state < 0) {
         return 0;
     }
-    int ret = CfRes_tryResolveByBits(state, arg2, 3);
+    int ret = CfRes_tryResolveByBits(state, token, 3);
     bool ok = ret != 0;
     if (ok) {
-        ResObj_SetWork_CD68(arg3, arg2);
-        if ((int)arg3 == 1) {
-            field_00->field_0x6C |= 0x20;
-        } else if ((int)arg3 == 2) {
-            field_00->field_0x6C |= 0x40;
-        } else if ((int)arg3 == 3) {
-            field_00->field_0x6C |= 0x80;
-        } else if ((int)arg3 == 4) {
-            field_00->field_0x6C |= 0x100;
-        } else if ((int)arg3 == 5) {
-            field_00->field_0x6C |= 0x200;
+        setResId(part, token);
+        if ((int)part == 1) {
+            mObject->field_0x6C |= 0x20;
+        } else if ((int)part == 2) {
+            mObject->field_0x6C |= 0x40;
+        } else if ((int)part == 3) {
+            mObject->field_0x6C |= 0x80;
+        } else if ((int)part == 4) {
+            mObject->field_0x6C |= 0x100;
+        } else if ((int)part == 5) {
+            mObject->field_0x6C |= 0x200;
         }
-        field_08 = 1;
+        mState = 1;
     }
     return ok;
 }
 
-// retail: clrlwi r5, r4, 22; b CfResPcImpl::requestResourceByBits (r5 = arg2 & 0x3FF)
-int cf::CfResPcImpl::CfResObj_unk48(u32 arg) {
-    return requestResourceByBits(arg, arg & 0x3FF);
+// The low bits of a part token are its slot.
+int cf::CfResPcImpl::requestModel(u32 id) {
+    return requestResourceByBits(id, id & 0x3FF);
 }
 
-// CfResPcImpl_probeAndDispatch0 - PC lookup probe: when the state at field_0A is valid,
-// queries the resource table with (field_38, arg2, 5) or (state, arg2, 3)
-// depending on parent flag bit 0; on success dispatches the secondary vtable
-// slot +0x30 with (0, arg2), sets parent flag bit 4 (0x10) and selects
-// handler index 1. Returns whether the query succeeded.
-int cf::CfResPcImpl::CfResObj_unk4C(int arg2) {
-    s16 v = field_0A;
+// Request the motion file, from the shared table for objects with bit 31.
+int cf::CfResPcImpl::requestMotion(int id) {
+    s16 v = mEntryIndex;
     if (v < 0) {
         return 0;
     }
     int ret;
-    if (field_00->unk64 & 0x80000000) {
-        ret = CfRes_tryResolveType0(field_38, arg2, 5);
+    if (mObject->unk64 & 0x80000000) {
+        ret = CfRes_tryResolveType0(mMotionEntryIndex, id, 5);
     } else {
-        ret = CfRes_tryResolveByBits(v, arg2, 3);
+        ret = CfRes_tryResolveByBits(v, id, 3);
     }
     bool ok = ret != 0;
     if (ok) {
-        ResObj_SetWork_CD68(0, arg2);
-        field_00->field_0x6C |= 0x10;
-        field_08 = 1;
+        setResId(0, id);
+        mObject->field_0x6C |= 0x10;
+        mState = 1;
     }
     return ok;
 }
 
-// CfResPcImpl_probeAndCapHandler - PC lookup probe: when the state at field_0A is valid,
-// queries the resource table with (field_3C, arg2, 5) or (state, arg2, 3)
-// depending on parent flag bit 0; on success sets parent flag bit 17
-// (0x20000) and caps the handler index field_08 at 2. Returns whether the
-// query succeeded.
-int cf::CfResPcImpl::ResObj_ZeroStubB_CD5C(int arg2) {
-    s16 v = field_0A;
+// Request the motion file of the weapon models.
+int cf::CfResPcImpl::requestWeaponMotion(int id) {
+    s16 v = mEntryIndex;
     if (v < 0) {
         return 0;
     }
     int ret;
-    if (field_00->unk64 & 0x80000000) {
-        ret = CfRes_tryResolveType0(field_3C, arg2, 5);
+    if (mObject->unk64 & 0x80000000) {
+        ret = CfRes_tryResolveType0(mWeaponMotionEntryIndex, id, 5);
     } else {
-        ret = CfRes_tryResolveByBits(v, arg2, 3);
+        ret = CfRes_tryResolveByBits(v, id, 3);
     }
     bool ok = ret != 0;
     if (ok) {
-        field_00->field_0x6C |= 0x20000;
-        if ((u32)field_08 > 1) {
-            field_08 = 2;
+        mObject->field_0x6C |= 0x20000;
+        if ((u32)mState > 1) {
+            mState = 2;
         }
     }
     return ok;
 }
 
-// CfResPcImpl_requestBdatResource - PC resource request: when arg3 <= 1 and the state at
-// field_0A is valid, notifies the parent vtable slot +0x1D0 with arg3,
-// resolves arg2 through bdat, queries the resource table with
-// (state, resolved, 3) and dispatches the secondary vtable slot +0x30 with
-// (6, arg2); on success sets parent flag bit 0x2000 (arg3 == 1) or 0x1000
-// and caps the handler index at 2; when the query failed, success is
-// reported only when arg2 == 0.
-int cf::CfResPcImpl::CfResObj_unk3C(u32 arg2, u32 arg3) {
-    if (arg3 > 1) {
+// Request the weapon model of a hand (0 or 1); no weapon (id 0) succeeds too.
+int cf::CfResPcImpl::requestWeapon(u32 id, u32 hand) {
+    if (hand > 1) {
         return 0;
     }
-    s16 state = field_0A;
+    s16 state = mEntryIndex;
     if (state < 0) {
         return 0;
     }
-    field_00->CfObjectMove_releaseSlotById(arg3);
-    int ret = CfRes_tryResolveByBits(state, cf::CfBdat::resolveWpnTok(arg2), 3);
+    mObject->CfObjectMove_releaseSlotById(hand);
+    int ret = CfRes_tryResolveByBits(state, cf::CfBdat::resolveWpnTok(id), 3);
     bool ok = ret != 0;
-    ResObj_SetWork_CD68(6, arg2);
+    setResId(6, id);
     if (ok) {
-        if ((int)arg3 == 1) {
-            field_00->field_0x6C |= 0x2000;
+        if ((int)hand == 1) {
+            mObject->field_0x6C |= 0x2000;
         } else {
-            field_00->field_0x6C |= 0x1000;
+            mObject->field_0x6C |= 0x1000;
         }
-        if (field_08 > 1) {
-            field_08 = 2;
+        if (mState > 1) {
+            mState = 2;
         }
-    } else if (arg2 == 0) {
+    } else if (id == 0) {
         ok = 1;
     }
     return ok;
 }
 
-// Setter for the 8-slot table at +0x14. Indexes 6/7 run the value through
-// the bdat token resolver first (retail: subi/cmplwi range test, then
-// resolveWpnTok__Q22cf6CfBdatFUl).
-void cf::CfResPcImpl::ResObj_SetWork_CD68(int idx, u32 value)
+// The two weapon slots take an item id and hold its model token.
+void cf::CfResPcImpl::setResId(int idx, u32 value)
 {
     if (idx < 8) {
         if ((u32)(idx - 6) <= 1) {
             value = cf::CfBdat::resolveWpnTok(value);
         }
-        field_14[idx] = value;
+        mResIds[idx] = value;
     }
 }
 
-// CfResPcImpl_cleanupStateCounters - PC per-state cleanup: when parent flag bit 0 is set and
-// the instance field is live, walks the three state halfwords at +0x38/
-// +0x3A/+0x3C; for each valid state (parent flag bit 16 clear) looks up the
-// resource entry by state and, when its +0x04 id matches the secondary
-// vtable slot +0x34 result, bumps the entry's +0x38 counter (and +0x3A too
-// when parent flag bit 0 of +0x6C is set).
-void cf::CfResPcImpl::CfResObj_noop10() {
-    if (!(field_00->unk64 & 0x80000000)) {
+// Count the object in the shared table entries that still hold its motion; the
+// second counter holds only the users that want it loaded.
+void cf::CfResPcImpl::countEntryUsers() {
+    if (!(mObject->unk64 & 0x80000000)) {
         return;
     }
     if (CfRes_getInstanceField() == 0) {
         return;
     }
     for (int i = 0; i < 3; i++) {
-        s16 state = (&field_38)[i];
+        s16 state = (&mMotionEntryIndex)[i];
         if (state < 0) {
             continue;
         }
-        if (field_00->unk64 & 0x10000) {
+        if (mObject->unk64 & 0x10000) {
             continue;
         }
-        cf::CfResPcEntry38* obj = (cf::CfResPcEntry38*)CfRes_getEntryPtrCol0(state);
+        ResInfoEntry* obj = CfRes_getEntryPtrCol0(state);
         if (obj == 0) {
             continue;
         }
-        if (obj->field_04 != (u32)ResObj_GetWork_CCBC(0)) {
+        if (obj->field_0x04 != (u32)getResId(0)) {
             continue;
         }
-        obj->field_38++;
-        if (field_00->field_0x6C & 0x1) {
-            obj->field_3A++;
+        obj->field_0x38++;
+        if (mObject->field_0x6C & 0x1) {
+            obj->field_0x3A++;
         }
     }
 }
 
-// CfResPcImpl_setResourceOpen - PC resource open/close: when arg2 != 0, dispatches the
-// parent vtable slots +0x1CC/+0x17C/+0x178 around CfModel_ReattachTrg, clears the
-// parent +0x90/+0x94/+0x704 words and the three state halfwords, folds the
-// parent +0x6C flag word (mask 0xFFD88C0C, then set bit 0x4), zeroes the
-// handler index, latches field_3E = 3 and, when the state at field_0E is
-// valid, notifies CfRes_decTblRefByIdx. When arg2 == 0, instead dispatches the
-// secondary vtable slot +0x38 and forwards (state, result) to
-// CfRes_setTblHandle, clears parent flag bit 0x4 and sets bit 0x1, then latches
-// field_3E = 3.
-void cf::CfResPcImpl::CfResObj_noop40(int arg2) {
-    if (arg2 != 0) {
-        field_00->CfObjectMove_detachModelList();
-        field_00->CfObjectModel_releaseModelList();
-        CfModel_ReattachTrg(field_00);
-        field_00->CfObjectModel_releaseModelSub();
-        field_00->field_0x90 = 0;
-        field_00->mMcaRes94 = 0;
-        field_00->mField704 = 0;
-        field_38 = -1;
+// Suspend: drop everything and give up the shared slot. Resume: take the slot
+// again and ask for a reload.
+void cf::CfResPcImpl::setSuspended(int suspended) {
+    if (suspended != 0) {
+        mObject->CfObjectMove_detachModelList();
+        mObject->CfObjectModel_releaseModelList();
+        CfModel_ReattachTrg(mObject);
+        mObject->CfObjectModel_releaseModelSub();
+        mObject->field_0x90 = 0;
+        mObject->mMcaRes94 = 0;
+        mObject->mField704 = 0;
+        mMotionEntryIndex = -1;
         field_3A = -1;
-        field_3C = -1;
-        field_00->field_0x6C &= 0xFFD88C0C;
-        field_00->field_0x6C |= 0x4;
-        s16 state = field_0E;
-        field_08 = 0;
-        field_3E = 3;
+        mWeaponMotionEntryIndex = -1;
+        mObject->field_0x6C &= 0xFFD88C0C;
+        mObject->field_0x6C |= 0x4;
+        s16 state = mSharedSlot;
+        mState = 0;
+        mReloadDelay = 3;
         if (state >= 0) {
             CfRes_decTblRefByIdx(state);
         }
     } else {
-        s16 state = field_0E;
+        s16 state = mSharedSlot;
         if (state >= 0) {
-            int result = CfResObj_false38();
+            int result = requestBattleMotion();
             CfRes_setTblHandle(state, result);
         }
-        field_00->field_0x6C &= ~0x4;
-        field_00->field_0x6C |= 0x1;
-        field_3E = 3;
+        mObject->field_0x6C &= ~0x4;
+        mObject->field_0x6C |= 0x1;
+        mReloadDelay = 3;
     }
 }
 
-// CfResPcImpl_reload - PC reload driver: dispatches the parent teardown slots,
-// clears the three state halfwords, then - when the game-manager state flag
-// and the parent +0x68 flag bit 20 allow - either decrements the field_3E
-// counter or performs a full reload: query the two table slots (+0x34 with 0
-// and 6), find/install the resource entries, run the slot-0xB area handling,
-// refresh the character-slot ids and finally dispatch the +0x50 slot (or
-// install the +0x34 slot result via CfRes_findMidEntry / findResEntry).
-// The weapon's model archive; not requested for shared (bit 31) objects.
-inline void cf::CfResPcImpl::requestWeaponModel(u32 token) {
-    if (field_0A >= 0 && !(field_00->unk64 & 0x80000000)) {
-        if (CfRes_tryResolveByBits(field_0A, token, 3) != 0) {
-            field_00->field_0x6C |= 0x40000;
+// The weapon's effect archive (token type 15); not requested for shared (bit 31)
+// objects.
+inline void cf::CfResPcImpl::requestWeaponEffect(u32 token) {
+    if (mEntryIndex >= 0 && !(mObject->unk64 & 0x80000000)) {
+        if (CfRes_tryResolveByBits(mEntryIndex, token, 3) != 0) {
+            mObject->field_0x6C |= 0x40000;
         }
     }
 }
 
-inline void cf::CfResPcImpl::requestWeaponAnim(u32 token) {
-    if (token != 0 && field_0A >= 0) {
-        if (CfRes_tryResolveByBits(field_0A, token, 3) != 0) {
-            field_00->field_0x6C |= 0x200000;
-            field_08 = 1;
+// The weapon's sound archive (token type 20).
+inline void cf::CfResPcImpl::requestWeaponSound(u32 token) {
+    if (token != 0 && mEntryIndex >= 0) {
+        if (CfRes_tryResolveByBits(mEntryIndex, token, 3) != 0) {
+            mObject->field_0x6C |= 0x200000;
+            mState = 1;
         }
     }
 }
@@ -483,57 +411,58 @@ inline void cf::CfResPcImpl::requestWeaponAnim(u32 token) {
 inline void cf::CfResPcImpl::requestWeaponRes(u32 id) {
     u32 part = (id >> 20) & 0x7F;
     if (part != 0) {
-        if (field_00->unk8C_3 == 0xB) {
-            requestWeaponModel(0x7E300400);
-            requestWeaponAnim(0xA6300400);
+        if (mObject->unk8C_3 == 0xB) {
+            requestWeaponEffect(0x7E300400);
+            requestWeaponSound(0xA6300400);
         } else {
-            requestWeaponModel((part << 10) | 0x78000000 | ((u32)field_00->unk8C_3 << 20));
-            requestWeaponAnim((part << 10) | 0xA0000000 | ((u32)field_00->unk8C_3 << 20));
+            requestWeaponEffect((part << 10) | 0x78000000 | ((u32)mObject->unk8C_3 << 20));
+            requestWeaponSound((part << 10) | 0xA0000000 | ((u32)mObject->unk8C_3 << 20));
         }
     } else {
-        field_00->field_0x6C &= ~0x40000;
+        mObject->field_0x6C &= ~0x40000;
     }
 }
 
+// State 0: drop the old models, wait mReloadDelay frames and request all files.
 void cf::CfResPcImpl::reload() {
-    field_00->CfObjectMove_detachModelList();
-    field_00->CfObjectModel_releaseModelList();
-    CfModel_ReattachTrg(field_00);
-    field_00->CfObjectModel_releaseModelSub();
-    field_00->CfObjectMove_releaseSlotById(0);
-    field_00->CfObjectMove_releaseSlotById(1);
-    field_00->field_0x90 = 0;
-    field_00->mMcaRes94 = 0;
-    field_38 = -1;
+    mObject->CfObjectMove_detachModelList();
+    mObject->CfObjectModel_releaseModelList();
+    CfModel_ReattachTrg(mObject);
+    mObject->CfObjectModel_releaseModelSub();
+    mObject->CfObjectMove_releaseSlotById(0);
+    mObject->CfObjectMove_releaseSlotById(1);
+    mObject->field_0x90 = 0;
+    mObject->mMcaRes94 = 0;
+    mMotionEntryIndex = -1;
     field_3A = -1;
-    field_3C = -1;
-    field_34 = 0;
+    mWeaponMotionEntryIndex = -1;
+    mWeaponMotionEntry = 0;
     if (cf::CfGameManager::getEffectFlagState() == 0) {
         return;
     }
-    if (!(field_00->mFlags68 & 0x100000)) {
+    if (!(mObject->mFlags68 & 0x100000)) {
         return;
     }
-    if (field_0A < 0) {
+    if (mEntryIndex < 0) {
         return;
     }
     bool cond = gmTestGameFlags(0x2000400) || gmTestGameFlags(0x40000);
     ResInfoTable* inst = CfRes_getInstanceField();
-    if (field_00->testFlags6C(0x2)) {
-        field_00->field_0x6C &= ~0x3;
+    if (mObject->testFlags6C(0x2)) {
+        mObject->field_0x6C &= ~0x3;
         return;
     }
-    if (!field_00->testFlags6C(0x1)) {
+    if (!mObject->testFlags6C(0x1)) {
         return;
     }
-    if (field_3E > 0) {
-        field_3E--;
+    if (mReloadDelay > 0) {
+        mReloadDelay--;
         return;
     }
-    int v034_0 = ResObj_GetWork_CCBC(0);
-    int v034_6 = ResObj_GetWork_CCBC(6);
+    int v034_0 = getResId(0);
+    int v034_6 = getResId(6);
     int runSync = 1;
-    if (field_00->unk64 & 0x80000000) {
+    if (mObject->unk64 & 0x80000000) {
         int reloadReady = 0;
         if (inst != 0) {
             int ret;
@@ -548,12 +477,12 @@ void cf::CfResPcImpl::reload() {
                 u32 sp14;
                 ResInfoEntry* found = inst->findResEntry((u32)v034_0, &sp18, &sp14);
                 if (found != 0) {
-                    field_38 = (u16)sp14;
+                    mMotionEntryIndex = (u16)sp14;
                     reloadReady = 1;
                     found->field_0x0C = 0;
                 }
                 if (v034_6 != 0 &&
-                    ((field_00->field_0x6C & 0x80000) || (field_00->field_0x6C & 0x100000))) {
+                    ((mObject->field_0x6C & 0x80000) || (mObject->field_0x6C & 0x100000))) {
                     reloadReady = 1;
                     runSync = 1;
                 }
@@ -563,79 +492,79 @@ void cf::CfResPcImpl::reload() {
             return;
         }
     }
-    if (field_00->unk64 & 0x2) {
-        if (ResObj_GetWork_CCBC(6) != 0) {
-            requestWeaponRes(ResObj_GetWork_CCBC(6));
+    if (mObject->unk64 & 0x2) {
+        if (getResId(6) != 0) {
+            requestWeaponRes(getResId(6));
         }
     }
-    cf::CtrlObjectParamEntry* charData = CtrlObjectParam_GetCharEntry(field_00->unk8C_3);
+    cf::CtrlObjectParamEntry* charData = CtrlObjectParam_GetCharEntry(mObject->unk8C_3);
     u32 idx = 0;
     for (int i = 1; i <= 5; i++, idx++) {
-        int v = ResObj_GetWork_CCBC(i);
+        int v = getResId(i);
         u32 slotRes;
-        if (field_00->unk64 & 0x8) {
+        if (mObject->unk64 & 0x8) {
             slotRes = charData->getSlotRes((u16)(i - 1));
-        } else if (field_40 != 0) {
+        } else if (mKeepPartIds != 0) {
             slotRes = (u32)v;
         } else {
-            slotRes = bdatPcPartsRes(field_00->unk8C_3, (s16)(u16)charData->field_0E[(u16)idx], (u16)(idx + 1), 0);
+            slotRes = bdatPcPartsRes(mObject->unk8C_3, (s16)(u16)charData->field_0E[(u16)idx], (u16)(idx + 1), 0);
         }
         if ((u32)v != slotRes) {
             v = (int)slotRes;
-            ResObj_SetWork_CD68(i, slotRes);
+            setResId(i, slotRes);
         }
         requestResourceByBits((u32)v, (u32)i);
     }
-    if (field_00->unk64 & 0x2) {
-        field_00->setModelListLock(1);
+    if (mObject->unk64 & 0x2) {
+        mObject->setModelListLock(1);
     }
-    CfResObj_unk4C(v034_0);
+    requestMotion(v034_0);
     if (runSync != 0) {
-        if (field_00->field_0x6C & 0x100000) {
+        if (mObject->field_0x6C & 0x100000) {
             CfSpawnRecord buf;
-            cf::CfGameManager::fillPcSpawnRecord(field_00->unk8C_3, &buf, field_00->unk64 >> 31, 0);
-            field_00->field_70C[0] = buf.h1C;
-            field_00->field_70C[1] = buf.h1E;
+            cf::CfGameManager::fillPcSpawnRecord(mObject->unk8C_3, &buf, mObject->unk64 >> 31, 0);
+            mObject->field_70C[0] = buf.h1C;
+            mObject->field_70C[1] = buf.h1E;
         }
         for (int j = 0; j < 2; j++) {
-            if ((j == 0 && field_00->field_70C[0] != 0) || (j == 1 && field_00->field_70C[1] != 0)) {
-                int v = ResObj_GetWork_CCBC(j + 6);
+            if ((j == 0 && mObject->field_70C[0] != 0) || (j == 1 && mObject->field_70C[1] != 0)) {
+                int v = getResId(j + 6);
                 if (v != 0) {
-                    CfResObj_unk3C(v, j);
-                    if (field_00->field_70C[j] == 0) {
-                        field_00->field_70C[j] = 4;
+                    requestWeapon(v, j);
+                    if (mObject->field_70C[j] == 0) {
+                        mObject->field_70C[j] = 4;
                     }
                 }
             }
         }
     }
     int token = 0;
-    int v6 = ResObj_GetWork_CCBC(6);
+    int v6 = getResId(6);
     if (v6 != 0) {
         token = (v6 & 0x07F00000) | 0x58000400;
     }
-    if (field_00->unk64 & 0x2) {
+    if (mObject->unk64 & 0x2) {
         if (token != 0) {
-            ResObj_ZeroStubB_CD5C(token);
+            requestWeaponMotion(token);
         }
-    } else if ((field_00->unk64 & 0x80000000) && runSync != 0 &&
+    } else if ((mObject->unk64 & 0x80000000) && runSync != 0 &&
                (gmGameFlags & 0x40000) && inst != 0 && token != 0) {
         u32 sp10 = 0xFFFFFFFF;
-        u8* res = 0;
-        if (cf::CfGameManager::initParticleSystem(field_00->unk8C_3) != 0) {
-            res = (u8*)inst->findMidEntry((u32)token, &sp10);
+        ResInfoEntry* res = 0;
+        if (cf::CfGameManager::initParticleSystem(mObject->unk8C_3) != 0) {
+            res = (ResInfoEntry*)inst->findMidEntry((u32)token, &sp10);
         }
         if (res != 0) {
-            field_34 = (u32)res;
-            field_3C = -1;
-            field_00->field_0x6C |= 0x20000;
+            mWeaponMotionEntry = res;
+            mWeaponMotionEntryIndex = -1;
+            mObject->field_0x6C |= 0x20000;
         } else if (CfRes_tryDelegateLoad1(token, 4) != 0) {
             u32 spC;
             u32 sp8;
             ResInfoEntry* found = inst->findResEntry((u32)token, &spC, &sp8);
             if (found != 0) {
-                field_3C = (u16)sp8;
-                field_00->field_0x6C |= 0x20000;
+                mWeaponMotionEntryIndex = (u16)sp8;
+                mObject->field_0x6C |= 0x20000;
                 found->field_0x0C = 0;
             }
         }
@@ -643,65 +572,61 @@ void cf::CfResPcImpl::reload() {
 }
 
 
-// CfResPcImpl_advance - PC resource advance driver: validates the resource entries
-// (in-use checks on the +0x40 slots), builds the model/sound handles into
-// the parent slots (+0x90/+0x94/+0x98/+0x9C/+0x708/+0x6D4), folds the +0x6C
-// flag word, refreshes the player state and finally hands off to
-// CfResPcImpl_open. When the player is the current character and the event-flag
-// bit is set, a positioning block moves the player model (VEC3Add ps math)
-// and notifies the +0xB8 vtable slot.
+// The model file the character model is built from.
 inline u8* cf::CfResPcImpl::getBodyRes() {
     u8* res = 0;
-    if (ResObj_GetWork_CCBC(1) != 0) {
-        if (field_0A < 0) {
+    if (getResId(1) != 0) {
+        if (mEntryIndex < 0) {
             res = 0;
         } else {
-            u16 pcNo = field_00->unk8C_3;
-            ResInfoEntry* parts = CfRes_getPcGridEntry(field_0A, 0);
+            u16 pcNo = mObject->unk8C_3;
+            ResInfoEntry* parts = CfRes_getPcGridEntry(mEntryIndex, 0);
             res = (u8*)parts[1].field_0x2C->getResourceBase(&parts[1], pcNo);
         }
     }
     return res;
 }
 
+// State 1: when all files are in memory, build the character model with its parts,
+// the motion files and the effect archive, then try to open the weapons.
 void cf::CfResPcImpl::advance() {
-    s16 state = field_0A;
+    s16 state = mEntryIndex;
     if (state < 0) {
         return;
     }
-    u16 slot = field_00->unk8C_3;
+    u16 slot = mObject->unk8C_3;
     ResInfoEntry* a = CfRes_getPcGridEntry(state, 0);
     ResInfoEntry* b = (ResInfoEntry*)CfRes_getArrayElem12Idx(state);
     ResInfoEntry* c = (ResInfoEntry*)CfRes_getArrayElem22Idx(state);
     ResInfoEntry* f = (ResInfoEntry*)CfRes_getArrayElem20Idx(state);
-    bool usesSharedEntry = field_00->unk64 & 0x80000000;
+    bool usesSharedEntry = mObject->unk64 & 0x80000000;
     if (usesSharedEntry) {
-        b = (ResInfoEntry*)CfRes_getEntryPtrCol0(field_38);
+        b = (ResInfoEntry*)CfRes_getEntryPtrCol0(mMotionEntryIndex);
         c = 0;
     }
     int ok = 1;
-    int v = ResObj_GetWork_CCBC(0);
+    int v = getResId(0);
     if (b->field_0x04 != (u32)v) {
-        field_00->field_0x6C &= 0xFFD88C0F;
-        field_08 = 0;
+        mObject->field_0x6C &= 0xFFD88C0F;
+        mState = 0;
         // Log the mismatching resource handle through the format string.
         ml::FixStr<128> msg(true);
-        int v1 = ResObj_GetWork_CCBC(0);
-        int v2 = ResObj_GetWork_CCBC(0);
+        int v1 = getResId(0);
+        int v2 = getResId(0);
         msg.format("%s(%x)", Tok_FormatRes(v2)->c_str(), v1);
         return;
     }
-    if (field_00->testFlags6C(0x2)) {
-        field_00->field_0x6C &= 0xFFD88C0E;
-        field_08 = 0;
+    if (mObject->testFlags6C(0x2)) {
+        mObject->field_0x6C &= 0xFFD88C0E;
+        mState = 0;
         return;
     }
     int flag = 0;
-    if (field_00 == cf::CfGameManager::getPlayer(0) &&
+    if (mObject == cf::CfGameManager::getPlayer(0) &&
         gmGameFlags.test(0x4000)) {
         // Position the player: add a fixed offset to its current position,
         // optionally corrected by ScnRes_Notify5Ptr_E470, then place it (slot +0xB8).
-        ml::CVec3 pos = *field_00->CfObject_getPosVector();
+        ml::CVec3 pos = *mObject->CfObject_getPosVector();
         ml::CVec3 work = pos + ml::CVec3(0.0f, 2.0f, 0.0f);
         ml::CVec3 scratch;
         if (ScnRes_Notify5Ptr_E470(&work, &scratch, 0, 0, 0, -8.0f, 0.0f) != 0) {
@@ -710,12 +635,12 @@ void cf::CfResPcImpl::advance() {
         ScnRes_ResolveGroundHeight(&pos, &ml::CVec3(0.0f, 0.0f, 0.0f), 0x44A05, 0, 0, 0, 0.7f,
                       1.4f, -0.1f, ScnRes_slopeCos45,
                       0.3f);
-        field_00->CfObject_applyMoveOffset(&pos, 3.0f);
+        mObject->CfObject_applyMoveOffset(&pos, 3.0f);
         flag = 1;
     }
     for (int i = 1; i <= 5; i++) {
-        if (field_00->field_0x6C & 0x20) {
-            int v2 = ResObj_GetWork_CCBC(i);
+        if (mObject->field_0x6C & 0x20) {
+            int v2 = getResId(i);
             if (v2 != 0) {
                 ResInfoEntry* e = &a[i];
                 if ((e->field_0x2C)->isInUse(e) == 0) {
@@ -725,22 +650,22 @@ void cf::CfResPcImpl::advance() {
             }
         }
     }
-    if (field_00->field_0x6C & 0x10) {
+    if (mObject->field_0x6C & 0x10) {
         if ((b->field_0x2C)->isInUse(b) == 0) {
             ok = 0;
         }
     }
-    if (field_00->field_0x6C & 0x10000) {
+    if (mObject->field_0x6C & 0x10000) {
         if ((f->field_0x2C)->isInUse(f) == 0) {
             ok = 0;
         }
     }
-    if (field_00->field_0x6C & 0x40000) {
+    if (mObject->field_0x6C & 0x40000) {
         if ((c->field_0x2C)->isInUse(c) == 0) {
             ok = 0;
         }
     }
-    u32 f64 = field_00->unk64;
+    u32 f64 = mObject->unk64;
     if ((f64 & 0x80000000) && !(f64 & 0x10000) && gmGameFlags.test(0x09800000)) {
         return;
     }
@@ -750,143 +675,133 @@ void cf::CfResPcImpl::advance() {
     if (cf::CfGameManager::getEffectFlagState() == 0) {
         return;
     }
-    field_08++;
+    mState++;
     mtl::MemManager::setMemInitFlag(false);
-    if ((field_00->field_0x6C & 0x20) && field_00->mSubObj98 == 0) {
-        field_00->field_0x90 = getBodyRes();
-        CScnItemModel* hnd = CfRes_getScene()->loadModel((nw4r::g3d::ResFileData*)field_00->field_0x90, -1, 1);
+    if ((mObject->field_0x6C & 0x20) && mObject->mSubObj98 == 0) {
+        mObject->field_0x90 = getBodyRes();
+        CScnItemModel* hnd = CfRes_getScene()->loadModel((nw4r::g3d::ResFileData*)mObject->field_0x90, -1, 1);
         CScnItemModelNw4r* d = dynamic_cast<CScnItemModelNw4r*>(hnd);
-        field_00->installSub(d);
-        field_00->mSubObj98->resetAnimAtC("JUspA");
-        field_00->mSubObj98->flags7A4.set(0x400000);
-        if (field_00->mSubObj98 != 0) {
-            reinterpret_cast<CScnItemModel*>(field_00->mSubObj98)->vfunc64(0);
+        mObject->installSub(d);
+        mObject->mSubObj98->resetAnimAtC("JUspA");
+        mObject->mSubObj98->flags7A4.set(0x400000);
+        if (mObject->mSubObj98 != 0) {
+            reinterpret_cast<CScnItemModel*>(mObject->mSubObj98)->vfunc64(0);
         }
         for (int i = 2; i <= 5; i++) {
-            int v2 = ResObj_GetWork_CCBC(i);
+            int v2 = getResId(i);
             if (v2 != 0) {
                 u8* res = (u8*)(a[i].field_0x2C)->getResourceBase(&a[i], slot);
                 if (*(u32*)res != 0) {
-                    ((CScnItemModel*)field_00->mSubObj98)->attachModel((nw4r::g3d::ResFileData*)res);
+                    ((CScnItemModel*)mObject->mSubObj98)->attachModel((nw4r::g3d::ResFileData*)res);
                 }
             }
         }
     }
-    if (field_00->field_0x6C & 0x10) {
+    if (mObject->field_0x6C & 0x10) {
         ml::FixStr<64> name(true);
-        if (field_00->field_0x9C == 0) {
+        if (mObject->field_0x9C == 0) {
             Tok_FormatStr(name, b->field_0x04, 1, 0);
-            field_00->mMcaRes94 = (u8*)(b->field_0x2C)->getResourceBase(b, slot);
-            field_00->field_0x9C = initMcaFile(CfRes_getScene(),
-                                                         field_00->mMcaRes94,
+            mObject->mMcaRes94 = (u8*)(b->field_0x2C)->getResourceBase(b, slot);
+            mObject->field_0x9C = initMcaFile(CfRes_getScene(),
+                                                         mObject->mMcaRes94,
                                                          name.c_str());
         }
-        if (field_00->field_0x6C & 0x10000) {
-            if (field_00->mField6D4 == 0) {
+        if (mObject->field_0x6C & 0x10000) {
+            if (mObject->mField6D4 == 0) {
                 Tok_FormatStr(name, f->field_0x04, 1, 0);
-                field_00->mField708 = (u8*)(f->field_0x2C)->getResourceBase(f, slot);
-                field_00->mField6D4 = initMcaFile(CfRes_getScene(),
-                                                              field_00->mField708,
+                mObject->mField708 = (u8*)(f->field_0x2C)->getResourceBase(f, slot);
+                mObject->mField6D4 = initMcaFile(CfRes_getScene(),
+                                                              mObject->mField708,
                                                               name.c_str());
             }
         }
     }
-    if (field_00->field_0x6C & 0x40000) {
-        field_00->mField6DC = c;
-        int v6 = ResObj_GetWork_CCBC(6);
-        field_00->mField6E0 = ((u32)field_00->unk8C_3 << 20) | 0x78000000 | (((u32)v6 >> 20 & 0x7F) << 10);
+    if (mObject->field_0x6C & 0x40000) {
+        mObject->mField6DC = c;
+        int v6 = getResId(6);
+        mObject->mField6E0 = ((u32)mObject->unk8C_3 << 20) | 0x78000000 | (((u32)v6 >> 20 & 0x7F) << 10);
     }
     mtl::MemManager::setMemInitFlag(true);
-    bool b20 = field_00->mFlags68 & 0x100000;
-    if (field_00->mFlags68 & 0x100000) {
-        field_00->syncVisFlag(0);
-field_00->CfObject_syncModelRate(1.0f);
-        if (!(field_00->mFlags68 & 0x10000000)) {
-            field_00->setMoveSpeedGated(20.0f);
+    bool b20 = mObject->mFlags68 & 0x100000;
+    if (mObject->mFlags68 & 0x100000) {
+        mObject->syncVisFlag(0);
+mObject->CfObject_syncModelRate(1.0f);
+        if (!(mObject->mFlags68 & 0x10000000)) {
+            mObject->setMoveSpeedGated(20.0f);
         }
     }
-    if (field_00 != cf::CfGameManager::getPlayer(0)) {
-        field_00->field_6CC = 1;
+    if (mObject != cf::CfGameManager::getPlayer(0)) {
+        mObject->field_6CC = 1;
     }
-    field_00->initAnimTarget();
+    mObject->initAnimTarget();
     if (b20 != 0) {
-        field_00->mFlags68 |= 0x100000;
+        mObject->mFlags68 |= 0x100000;
     }
-    field_00->CfObject_setMoveValue(gCharacterGravity);
-    field_00->CfObjectMove_recordMoveValue(0.5f * gCharacterGravity);
-    if (field_00->unk64 & 0x2) {
-        field_00->setAnimModeArgs(1, 0, -1, 1);
+    mObject->CfObject_setMoveValue(gCharacterGravity);
+    mObject->CfObjectMove_recordMoveValue(0.5f * gCharacterGravity);
+    if (mObject->unk64 & 0x2) {
+        mObject->setAnimModeArgs(1, 0, -1, 1);
         if (flag != 0) {
-            if (field_00->mTarget[0] != 0) {
-                field_00->mTarget[0]->startFall();
-                field_00->mTarget[0]->field4EC.set(0x40);
+            if (mObject->mTarget[0] != 0) {
+                mObject->mTarget[0]->startFall();
+                mObject->mTarget[0]->field4EC.set(0x40);
             }
         }
     }
     open();
 }
 
-// CfResPcImpl_detachResources - PC resource detach: looks up six resource-table entries
-// by the state at field_0A and detaches each according to the parent +0x6C
-// flag bits (0x40000 -> b, 0x3000 -> d, 0x20000 -> e, 0x200000 -> c,
-// 0x10000 -> f, 0x10 -> a; the 0x40000 case also runs CfRes_releaseCachedBase with
-// cleanup), then folds the +0x6C flag word with 0xFFD88C0F and resets the
-// handler index field_08.
-void cf::CfResPcImpl::CfResObj_noop24() {
-    s16 state = field_0A;
+// Cancel the reads that the load flags name and clear the flags.
+void cf::CfResPcImpl::cancelRequests() {
+    s16 state = mEntryIndex;
     ResInfoEntry* a = (ResInfoEntry*)CfRes_getArrayElem12Idx(state);
     ResInfoEntry* b = (ResInfoEntry*)CfRes_getArrayElem22Idx(state);
     ResInfoEntry* c = (ResInfoEntry*)CfRes_getArrayElem21Idx(state);
     ResInfoEntry* d = (ResInfoEntry*)CfRes_getArrayElem18Idx(state);
     ResInfoEntry* e = (ResInfoEntry*)CfRes_getArrayElem19Idx(state);
     ResInfoEntry* f = (ResInfoEntry*)CfRes_getArrayElem20Idx(state);
-    if (field_00->field_0x6C & 0x40000) {
+    if (mObject->field_0x6C & 0x40000) {
         b->field_0x2C->cancelPendingRead(b);
         CfRes_releaseCachedBase(b, true);
     }
-    if (field_00->field_0x6C & 0x3000) {
+    if (mObject->field_0x6C & 0x3000) {
         d->field_0x2C->cancelPendingRead(d);
     }
-    if (field_00->field_0x6C & 0x20000) {
+    if (mObject->field_0x6C & 0x20000) {
         e->field_0x2C->cancelPendingRead(e);
     }
-    if (field_00->field_0x6C & 0x200000) {
+    if (mObject->field_0x6C & 0x200000) {
         c->field_0x2C->cancelPendingRead(c);
     }
-    if (field_00->field_0x6C & 0x10000) {
+    if (mObject->field_0x6C & 0x10000) {
         f->field_0x2C->cancelPendingRead(f);
     }
-    if (field_00->field_0x6C & 0x10) {
+    if (mObject->field_0x6C & 0x10) {
         a->field_0x2C->cancelPendingRead(a);
     }
-    field_00->field_0x6C &= 0xFFD88C0F;
-    field_08 = 0;
+    mObject->field_0x6C &= 0xFFD88C0F;
+    mState = 0;
 }
 
-// CfResPcImpl_open - PC resource open: looks up three table entries by the
-// state, validates the parent in-use flags through the entry objects' +0x40
-// slots, then builds the model objects (+0x6F8 and +0x6FC from entry_d's
-// +0x08 slot), installs the bdat ids into the model objects, loads the
-// CMcaFile handle and finally cleans up the slot handles. All parent
-// accesses go through impl->field_00 directly (retail reloads it at every
-// site; the model object at +0x98 is held in one register across the block).
+// State 2: build the weapon models and attach them to the character, then load
+// the weapon motion.
 void cf::CfResPcImpl::open() {
-    u32 slot = field_00->unk8C_3;
-    s16 state = field_0A;
+    u32 slot = mObject->unk8C_3;
+    s16 state = mEntryIndex;
     ResInfoEntry* entry_c = (ResInfoEntry*)CfRes_getArrayElem21Idx(state);
     ResInfoEntry* entry_d = (ResInfoEntry*)CfRes_getArrayElem18Idx(state);
     ResInfoEntry* entry_e = (ResInfoEntry*)CfRes_getArrayElem19Idx(state);
     int ok = 1;
-    if (field_00->unk64 & 0x80000000) {
-        if (field_00->testFlags6C(0x20000)) {
-            u32 installed = field_34;
-            s16 index = field_3C;
+    if (mObject->unk64 & 0x80000000) {
+        if (mObject->testFlags6C(0x20000)) {
+            ResInfoEntry* installed = mWeaponMotionEntry;
+            s16 index = mWeaponMotionEntryIndex;
             if (installed != 0) {
-                entry_e = (ResInfoEntry*)installed;
+                entry_e = installed;
             } else if (index >= 0) {
                 entry_e = (ResInfoEntry*)CfRes_getEntryPtrCol0(index);
             } else {
-                field_00->field_0x6C &= ~0x20000;
+                mObject->field_0x6C &= ~0x20000;
             }
         }
     }
@@ -903,103 +818,99 @@ void cf::CfResPcImpl::open() {
         {0.1f, 0.9f},
         {0.1f, 0.9f},
     };
-    if ((field_00->field_0x6C & 0x3000) &&
+    if ((mObject->field_0x6C & 0x3000) &&
         (entry_d->field_0x2C)->isInUse(entry_d) == 0) {
         ok = 0;
     }
-    if ((field_00->field_0x6C & 0x20000) &&
+    if ((mObject->field_0x6C & 0x20000) &&
         (entry_e->field_0x2C)->isInUse(entry_e) == 0) {
         ok = 0;
     }
-    if ((field_00->field_0x6C & 0x200000) &&
+    if ((mObject->field_0x6C & 0x200000) &&
         (entry_c->field_0x2C)->isInUse(entry_c) == 0) {
         ok = 0;
     }
     if (ok != 0) {
-        field_08++;
-        field_00->CfObjectMove_flushEffectSlots();
+        mState++;
+        mObject->CfObjectMove_flushEffectSlots();
         mtl::MemManager::setMemInitFlag(false);
-        CScnItemModelNw4r* obj98 = field_00->mSubObj98;
-        if ((field_00->field_0x6C & 0x1000) && field_00->mField6F8[0] == 0) {
-            field_00->mField700 = (nw4r::g3d::ResFileData*)(entry_d->field_0x2C)->getResourceBase(entry_d, slot);
-            if (((cf::CfResPc700Obj*)field_00->mField700)->field_00 != 0) {
-                field_00->mField6F8[0] = (CScnItemModel*)scnImN4BuildByIdx(gmScene, field_00->mField700, -1, 0, 0, 0x70);
-                if (field_00->mField6F8[0] != 0) {
-                    field_00->mField6F8[0]->flags7A4.set(0x400000);
+        CScnItemModelNw4r* obj98 = mObject->mSubObj98;
+        if ((mObject->field_0x6C & 0x1000) && mObject->mField6F8[0] == 0) {
+            mObject->mField700 = (nw4r::g3d::ResFileData*)(entry_d->field_0x2C)->getResourceBase(entry_d, slot);
+            if (((cf::CfResPc700Obj*)mObject->mField700)->field_00 != 0) {
+                mObject->mField6F8[0] = (CScnItemModel*)scnImN4BuildByIdx(gmScene, mObject->mField700, -1, 0, 0, 0x70);
+                if (mObject->mField6F8[0] != 0) {
+                    mObject->mField6F8[0]->flags7A4.set(0x400000);
                 }
-                if (obj98 != 0 && field_00->mField6F8[0] != 0) {
-                    if (!(field_00->unk64 & 0x2) || !(gmGameFlags & 0x2040400)) {
-                        f32 rate = field_00->CfObject_getProgressLow();
-                        field_00->mField6F8[0]->vfunc48(rate);
+                if (obj98 != 0 && mObject->mField6F8[0] != 0) {
+                    if (!(mObject->unk64 & 0x2) || !(gmGameFlags & 0x2040400)) {
+                        f32 rate = mObject->CfObject_getProgressLow();
+                        mObject->mField6F8[0]->vfunc48(rate);
                     }
-                    if (obj98->vfuncC4((CScnItemModel*)field_00->mField6F8[0], cf::CfBdat::getBdatStringEntry(field_00->field_70C[0]), 0) == 0) {
-                        field_00->CfObjectMove_releaseSlotById(0);
+                    if (obj98->vfuncC4((CScnItemModel*)mObject->mField6F8[0], cf::CfBdat::getBdatStringEntry(mObject->field_70C[0]), 0) == 0) {
+                        mObject->CfObjectMove_releaseSlotById(0);
                     } else {
-                        scnImN4SetShadowNd(obj98, cf::CfBdat::getBdatStringEntry(field_00->field_70C[0]), 1);
+                        scnImN4SetShadowNd(obj98, cf::CfBdat::getBdatStringEntry(mObject->field_70C[0]), 1);
                         if (slot <= 10) {
-                            scnImN4StampShadNd(obj98, cf::CfBdat::getBdatStringEntry(field_00->field_70C[0]), shadowSize[slot - 1][0], shadowSize[slot - 1][1]);
+                            scnImN4StampShadNd(obj98, cf::CfBdat::getBdatStringEntry(mObject->field_70C[0]), shadowSize[slot - 1][0], shadowSize[slot - 1][1]);
                         }
-                        field_00->mField6F8[0]->vfunc9C(2, 0);
+                        mObject->mField6F8[0]->vfunc9C(2, 0);
                     }
                 }
             }
         }
-        if ((field_00->field_0x6C & 0x2000) && field_00->mField6F8[1] == 0) {
-            field_00->mField700 = (nw4r::g3d::ResFileData*)(entry_d->field_0x2C)->getResourceBase(entry_d, slot);
-            if (((cf::CfResPc700Obj*)field_00->mField700)->field_00 != 0) {
-                field_00->mField6F8[1] = (CScnItemModel*)scnImN4BuildByIdx(gmScene, field_00->mField700, -1, 0, 0, 0x70);
-                if (field_00->mField6F8[1] != 0) {
-                    field_00->mField6F8[1]->flags7A4.set(0x400000);
+        if ((mObject->field_0x6C & 0x2000) && mObject->mField6F8[1] == 0) {
+            mObject->mField700 = (nw4r::g3d::ResFileData*)(entry_d->field_0x2C)->getResourceBase(entry_d, slot);
+            if (((cf::CfResPc700Obj*)mObject->mField700)->field_00 != 0) {
+                mObject->mField6F8[1] = (CScnItemModel*)scnImN4BuildByIdx(gmScene, mObject->mField700, -1, 0, 0, 0x70);
+                if (mObject->mField6F8[1] != 0) {
+                    mObject->mField6F8[1]->flags7A4.set(0x400000);
                 }
-                if (obj98 != 0 && field_00->mField6F8[1] != 0) {
-                    if ((field_00->unk64 & 0x2) && (gmGameFlags & 0x2040400)) {
-                        field_00->mField6F8[1]->vfunc48(1.0f);
+                if (obj98 != 0 && mObject->mField6F8[1] != 0) {
+                    if ((mObject->unk64 & 0x2) && (gmGameFlags & 0x2040400)) {
+                        mObject->mField6F8[1]->vfunc48(1.0f);
                     } else {
-                        f32 rate = field_00->CfObject_getProgressLow();
-                        field_00->mField6F8[1]->vfunc48(rate);
+                        f32 rate = mObject->CfObject_getProgressLow();
+                        mObject->mField6F8[1]->vfunc48(rate);
                     }
-                    if (obj98->vfuncC4((CScnItemModel*)field_00->mField6F8[1], cf::CfBdat::getBdatStringEntry(field_00->field_70C[1]), 0) == 0) {
-                        field_00->CfObjectMove_releaseSlotById(1);
+                    if (obj98->vfuncC4((CScnItemModel*)mObject->mField6F8[1], cf::CfBdat::getBdatStringEntry(mObject->field_70C[1]), 0) == 0) {
+                        mObject->CfObjectMove_releaseSlotById(1);
                     } else {
-                        scnImN4SetShadowNd(obj98, cf::CfBdat::getBdatStringEntry(field_00->field_70C[1]), 1);
+                        scnImN4SetShadowNd(obj98, cf::CfBdat::getBdatStringEntry(mObject->field_70C[1]), 1);
                         if (slot <= 10) {
-                            scnImN4StampShadNd(obj98, cf::CfBdat::getBdatStringEntry(field_00->field_70C[1]), shadowSize[slot - 1][0], shadowSize[slot - 1][1]);
+                            scnImN4StampShadNd(obj98, cf::CfBdat::getBdatStringEntry(mObject->field_70C[1]), shadowSize[slot - 1][0], shadowSize[slot - 1][1]);
                         }
-                        field_00->mField6F8[1]->vfunc9C(2, 0);
+                        mObject->mField6F8[1]->vfunc9C(2, 0);
                     }
                 }
             }
         }
-        if ((field_00->field_0x6C & 0x20000) && field_00->mField6D8 == 0) {
+        if ((mObject->field_0x6C & 0x20000) && mObject->mField6D8 == 0) {
             ml::FixStr<64> buf(true);
             Tok_FormatStr(buf, entry_e->field_0x04, 1, 0);
-            field_00->mField704 = (u8*)(entry_e->field_0x2C)->getResourceBase(entry_e, slot);
-            CMcaFile mca(field_00->mField704);
-            field_00->mField6D8 = CfRes_getScene()->createItemAnim((nw4r::g3d::ResFileData*)mca.mDataAdj, buf.c_str());
-            field_00->ensureAnimTargets();
+            mObject->mField704 = (u8*)(entry_e->field_0x2C)->getResourceBase(entry_e, slot);
+            CMcaFile mca(mObject->mField704);
+            mObject->mField6D8 = CfRes_getScene()->createItemAnim((nw4r::g3d::ResFileData*)mca.mDataAdj, buf.c_str());
+            mObject->ensureAnimTargets();
         }
-        if (!(field_00->mFlags68 & 0x100000)) {
+        if (!(mObject->mFlags68 & 0x100000)) {
             for (int i = 0; i < 2; i++) {
-                if (field_00->mField6F8[i] != 0) {
-                    ((CScnItemModel*)field_00->mField6F8[i])->setFlag2OnTree(0);
+                if (mObject->mField6F8[i] != 0) {
+                    ((CScnItemModel*)mObject->mField6F8[i])->setFlag2OnTree(0);
                 }
             }
         }
         mtl::MemManager::setMemInitFlag(true);
-        if (field_00->mSubObj38 != 0) {
-            field_00->mSubObj38->pushEventId();
+        if (mObject->mSubObj38 != 0) {
+            mObject->mSubObj38->pushEventId();
         }
     }
 }
 
-// CfResPcImpl_reloadStateMachine - PC reload state machine: with parent flag bit 0 of +0x6C
-// set, asks the player object (parent minus 0x3E9C) via its vtable slot
-// +0x2BC whether the resource is still in use; when it is not, clears that
-// flag bit. With bit 0 clear and bit 1 set, invalidates the three state
-// halfwords, notifies CfModel_ReleaseAll, clears the +0x6C flag bits and resets
-// the handler index.
+// State 3: loaded. Clear the reload request while the character may not change,
+// and drop the models when a release is requested.
 void cf::CfResPcImpl::reloadStateMachine() {
-    cf::CfObjectMove* parent = field_00;
+    cf::CfObjectMove* parent = mObject;
     u32 flags6C = parent->field_0x6C;
     if (flags6C & 0x1) {
         int ok = 1;
@@ -1011,22 +922,20 @@ void cf::CfResPcImpl::reloadStateMachine() {
             }
         }
         if (ok == 0) {
-            field_00->field_0x6C &= ~0x3;
+            mObject->field_0x6C &= ~0x3;
         }
     } else if (flags6C & 0x2) {
-        field_38 = -1;
+        mMotionEntryIndex = -1;
         field_3A = -1;
-        field_3C = -1;
+        mWeaponMotionEntryIndex = -1;
         CfModel_ReleaseAll(parent);
-        field_00->field_0x6C &= 0xFFD88C0D;
-        field_08 = 0;
+        mObject->field_0x6C &= 0xFFD88C0D;
+        mState = 0;
     }
 }
 
-// Dispatch one of the 4 reload handlers selected by field_08 (u16) when the
-// state at field_0A is valid (>= 0). MWCC lowers the pmf call to
-// mulli/lis/addi + `bl __ptmf_scall` against the local handler table.
-void cf::CfResPcImpl::ResObj_DispatchState_CCE0()
+// Run the handler of the current state while the object has a table row.
+void cf::CfResPcImpl::update()
 {
     static void (cf::CfResPcImpl::*table[4])() = {
         &cf::CfResPcImpl::reload,
@@ -1034,8 +943,8 @@ void cf::CfResPcImpl::ResObj_DispatchState_CCE0()
         &cf::CfResPcImpl::open,
         &cf::CfResPcImpl::reloadStateMachine,
     };
-    if (field_0A >= 0 && field_08 < 4) {
-        (this->*table[field_08])();
+    if (mEntryIndex >= 0 && mState < 4) {
+        (this->*table[mState])();
     }
 }
 

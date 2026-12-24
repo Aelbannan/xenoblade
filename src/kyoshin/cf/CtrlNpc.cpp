@@ -23,6 +23,8 @@
 #include "kyoshin/cf/CfTFile.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
+#include "kyoshin/CUIWindowManager.hpp"
+#include "kyoshin/CFlagBuffer.hpp"
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 // CfT_PlayRateGet is declared in CfGameManager.hpp as extern "C" float.
 
@@ -395,7 +397,7 @@ void cf::CtrlNpc::updateTalk() {
 
                 const char* text = getBdatStringColumnValue(talkList, "auto_mes", row).str;
                 message = text;
-                UIWin_CreateTalkWin(mField28->field_0x74, message.c_str(), 0);
+                CUIWindowManager::createTalk(mField28->field_0x74, message.c_str(), 0);
                 mBdatRowIndex = row;
                 break;
             }
@@ -413,7 +415,7 @@ void cf::CtrlNpc::updateTalk() {
         }
 
         if (mField28->setStateBitMask0(0x2000, 0) != 0) {
-            UIWin_ShowTalkWindow(mField28->field_0x74);
+            CUIWindowManager::closeTalkWhenDone(mField28->field_0x74);
         }
     }
 }

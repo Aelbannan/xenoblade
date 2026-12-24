@@ -461,8 +461,8 @@ void CMenuEnemyState::Init() {
     nw4r::lyt::Pane* rootPane = unk74->GetRootPane();
     ApplyFontToTxtPanes(rootPane, CDeviceFont::getFontInfo(1)->getFont());
 
-    setLayoutTextBoxFont(unk74, "txt_lv00", CUICfManager_getPackedFontD8());
-    setLayoutTextBoxFont(unk74, "txt_lv01", CUICfManager_getPackedFontD8());
+    setLayoutTextBoxFont(unk74, "txt_lv00", getBattleFont03());
+    setLayoutTextBoxFont(unk74, "txt_lv01", getBattleFont03());
 
     unk74->SetAnimationEnable(unk78, true);
     unk78->SetFrame(0.0f);
@@ -575,7 +575,7 @@ void CMenuEnemyState::Move() {
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & (1u << 21)) != 0) {
         return;
     }
-    if (!IsMenuState621F0()) {
+    if (!isMenuEnabled()) {
         return;
     }
     if (gmGameFlags & 0xAFA40000u) {
@@ -629,7 +629,7 @@ void CMenuEnemyState::Move() {
         }
 
         if (panel.panelType == 0) {
-            if (GetSysStateFlag23()) {
+            if (isEnemyIconShown()) {
                 panel.obj1->SetVisible(true);
                 panel.obj2->SetVisible(true);
                 panel.obj3->SetVisible(true);
@@ -736,7 +736,7 @@ void CMenuEnemyState::Move() {
         }
 
         if (panel.panelType == 0) {
-            if (!GetSysStateFlag23()) {
+            if (!isEnemyIconShown()) {
                 panel.obj1->SetVisible(false);
                 panel.obj2->SetVisible(false);
                 panel.obj3->SetVisible(false);
@@ -771,7 +771,7 @@ void CMenuEnemyState::cbRenderBefore(CScn*) {
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & (1u << 21)) != 0) {
         return;
     }
-    if (!IsMenuState621F0()) {
+    if (!isMenuEnabled()) {
         return;
     }
     if (gmGameFlags & 0xAFA40000u) {
@@ -992,7 +992,7 @@ void CMenuEnemyState::registerPanel(u32 actorId) {
 // CMenuEnemyState +0x54 marker (retail bare EneSt_MarkUnk54).
 void CMenuEnemyState::markUnk54() {
     CMenuEnemyState* state = this;
-    state->mField54 = 1;
+    state->mRemoveRequest = 1;
 }
 
 // EneSt_PositionPanel (us-80111b5c): position one enemy indicator panel. Projects

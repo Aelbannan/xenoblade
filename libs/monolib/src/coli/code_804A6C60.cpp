@@ -8,6 +8,7 @@
 #include <monolib/coli/code_804A6C60.hpp>
 #include <monolib/coli/CColiProc.hpp> // CColiProc/CColiObjCall/CColiWork hierarchy
 #include <monolib/lod/CLODCacheManagerS.hpp>
+#include <monolib/lod/LODMemMan.hpp>
 #include <monolib/math/CMat34.hpp>
 #include <monolib/math/CVec3.hpp>
 #include <monolib/util/MemManager.hpp>
@@ -17,217 +18,175 @@
 #include <revolution/mtx/vec.h>
 
 
-// Transform source handed to the matrix builders: the 9-float work buffer
-// ColiLodBuildRecordMatrix fills (translation, Euler angles in radians,
-// scale).
-struct CColiXformSrc {
-    VEC3 field_0x00;   // +0x00 translation
-    VEC3 field_0x0c;   // +0x0c Euler angles (x, y, z)
-    VEC3 field_0x18;   // +0x18 scale
-};
-
-// The draw record seen by the *Off builders: its +0x08 vector is added to
-// the source translation to form the matrix translation column.
-struct CColiXformExtra804A70F8 {
-    u8 _00[0x08];        // +0x00 .. +0x07
-    VEC3 field_0x08;     // +0x08 translation offset
-};
-
 // Matrix builders referenced by sColiXformDispatch (defined below).
-void ColiBuildXformTranslate(ml::CMat34* mtx, VEC3* pos, CColiXformExtra804A70F8* extra);
-void ColiBuildXformRotateOff(ml::CMat34* mtx, CColiXformSrc* src, CColiXformExtra804A70F8* extra);
-void ColiBuildXformRotScaleOff(ml::CMat34* mtx, CColiXformSrc* src, CColiXformExtra804A70F8* extra);
-void ColiBuildXformScaleOff(ml::CMat34* mtx, CColiXformSrc* src, CColiXformExtra804A70F8* extra);
-void ColiBuildXformRotate(ml::CMat34* mtx, CColiXformSrc* src);
-void ColiBuildXformRotScale(ml::CMat34* mtx, CColiXformSrc* src);
-void ColiBuildXformScale(ml::CMat34* mtx, CColiXformSrc* src);
+void ColiBuildXformTranslate(ml::CMat34* mtx, LodTransform* src, LodNode* node);
+void ColiBuildXformRotateOff(ml::CMat34* mtx, LodTransform* src, LodNode* node);
+void ColiBuildXformRotScaleOff(ml::CMat34* mtx, LodTransform* src, LodNode* node);
+void ColiBuildXformScaleOff(ml::CMat34* mtx, LodTransform* src, LodNode* node);
+void ColiBuildXformRotate(ml::CMat34* mtx, LodTransform* src, LodNode* node);
+void ColiBuildXformRotScale(ml::CMat34* mtx, LodTransform* src, LodNode* node);
+void ColiBuildXformScale(ml::CMat34* mtx, LodTransform* src, LodNode* node);
 
-// LOD draw-record view used by ColiLodBuildRecordMatrix (retail stride 0x68; only the
-// fields the matrix builder reads are declared).
-struct CColiLodRecA6C60 {
-    u16 field_0x0;       // 0x00 flags (bit 1 = concat self after dispatch)
-    u8  field_0x2;       // 0x02 dispatch-table index
-    u8  field_0x3;       // 0x03
-    u16 field_0x4;       // 0x04
-    u16 field_0x6;       // 0x06 LOD pair-table index
-    u8  _08[0x14 - 0x08];  // 0x08..0x13
-    f32 field_0x14[3];   // 0x14
-    f32 field_0x20[3];   // 0x20
-    Mtx field_0x2c;      // 0x2c..0x5b
+// Builds the matrix of a node from its transform, by LodNode::mXformType.
+typedef void (*LodXformFn)(ml::CMat34* mtx, LodTransform* src, LodNode* node);
+
+LodXformFn sColiXformDispatch[8] = {
+    &ColiBuildXformTranslate,
+    &ColiBuildXformRotateOff,
+    &ColiBuildXformRotScaleOff,
+    &ColiBuildXformScaleOff,
+    &ColiBuildXformRotate,
+    &ColiBuildXformRotScale,
+    &ColiBuildXformScale,
 };
 
-// Per-record LOD matrix dispatch table (target ColiLodBuildRecordMatrix): the entry
-// index is the record's field_0x2 byte; called with (out-matrix, buffer,
-// record).
-typedef void (*LodA6C60Fn)(f32*, f32*, CColiLodRecA6C60*);
-
-extern "C" u32 sColiXformDispatch[0x8] = { (u32)&ColiBuildXformTranslate, (u32)&ColiBuildXformRotateOff, (u32)&ColiBuildXformRotScaleOff, (u32)&ColiBuildXformScaleOff, (u32)&ColiBuildXformRotate, (u32)&ColiBuildXformRotScale, (u32)&ColiBuildXformScale, 0x00000000 };
-
-
-// LOD cache-record lookup for the +4 index: entry table → pair table →
-// record table, then tail-call the member distance-bin lookup (retail
-// `b findCutBinIdx`).
-// 0x1c-strided LOD record (cf. LODMemMan.cpp); +0x04 is the pair-table index.
-struct LODRec1C {
-    u32 field_0x0; // 0x00 flags
-    u32 field_0x4; // 0x04 pair-table index
-};
-
-// LOD record-matrix builder: zero the 9-float work buffer, then overwrite
-// slots 3..8 with the record's +0x14/+0x20 vectors, sweep the record's LOD
-// pair list to write each cache record's distance value into
-// buf[rec->field_0x4], dispatch through the per-record table at
-// sColiXformDispatch with (matrix, buf, record), and - when record bit 1 is
-// set - premultiply mtx by the record's +0x2c matrix.
-extern "C" void ColiLodBuildRecordMatrix(f32* mtx, CColiLodRecA6C60* obj) {
-    u16 idx = obj->field_0x6;
-    u32 entry = sLodPairOffsets[idx];
-    u16* pair = &sLodPairTable[entry];
+// Matrix of a node at the current frame: starts from its rest values and
+// replaces those that have a curve.
+void ColiLodBuildRecordMatrix(ml::CMat34* mtx, LodNode* node) {
+    u16 idx = node->mCurveList;
+    u32 entry = sLodCurveListOffsets[idx];
+    u16* pair = &sLodCurveLists[entry];
     u16 count = *pair;
     f32 buf[9] = {0};
     s32 i = 0;
-    buf[3] = obj->field_0x14[0];
-    buf[4] = obj->field_0x14[1];
-    buf[5] = obj->field_0x14[2];
-    buf[6] = obj->field_0x20[0];
-    buf[7] = obj->field_0x20[1];
-    buf[8] = obj->field_0x20[2];
+    buf[3] = node->mRot.x;
+    buf[4] = node->mRot.y;
+    buf[5] = node->mRot.z;
+    buf[6] = node->mScale.x;
+    buf[7] = node->mScale.y;
+    buf[8] = node->mScale.z;
     while (i < count) {
-    LOD::CLODCacheManagerS* rec =
-            &sLodCacheRecords[(u32)pair[1]];
-        buf[rec->field_0x4] = LOD::CLODCacheManagerS::catmullRomBin(rec);
+        LOD::LODCurve* rec =
+            &sLodCurves[(u32)pair[1]];
+        buf[rec->mKind] = LOD::LODCurve::evalHermite(rec);
         pair++;
         i++;
     }
-    ((LodA6C60Fn)sColiXformDispatch[obj->field_0x2])(mtx, buf, obj);
-    if (obj->field_0x0 & 0x2) {
-        PSMTXConcat(obj->field_0x2c, (const f32 (*)[4])mtx,
-                    (f32 (*)[4])mtx);
+    sColiXformDispatch[node->mXformType](mtx, (LodTransform*)buf, node);
+    if (node->mFlags & 0x2) {
+        PSMTXConcat(node->mMtx, mtx->mtx, mtx->mtx);
     }
 }
 
-s32 ColiLodLookupRecordBin(void* record) {
-    u32 idx = ((LODRec1C*)record)->field_0x4;
-    u32 n = sLodPairOffsets[idx];
-    u16 h = sLodPairTable[n + 1];
-    LOD::CLODCacheManagerS* rec =
-        &sLodCacheRecords[h];
-    return rec->findCutBinIdx();
+// Value of the visibility curve of a moving element's collision.
+s32 ColiLodLookupRecordBin(const LODColiRecord* record) {
+    u32 idx = record->mCurveList;
+    u32 n = sLodCurveListOffsets[idx];
+    u16 h = sLodCurveLists[n + 1];
+    LOD::LODCurve* rec =
+        &sLodCurves[h];
+    return rec->isVisible();
 }
 
-// Pure translation: identity rotation, translation column pos + extra offset.
-void ColiBuildXformTranslate(ml::CMat34* mtx, VEC3* pos,
-                             CColiXformExtra804A70F8* extra) {
-    mtx->set(1.0f, 0.0f, 0.0f, pos->x + extra->field_0x08.x,
-             0.0f, 1.0f, 0.0f, pos->y + extra->field_0x08.y,
-             0.0f, 0.0f, 1.0f, pos->z + extra->field_0x08.z);
+// Pure translation: identity rotation, translation column.
+void ColiBuildXformTranslate(ml::CMat34* mtx, LodTransform* src, LodNode* node) {
+    mtx->set(1.0f, 0.0f, 0.0f, src->mPos.x + node->mPos.x,
+             0.0f, 1.0f, 0.0f, src->mPos.y + node->mPos.y,
+             0.0f, 0.0f, 1.0f, src->mPos.z + node->mPos.z);
 }
 
 // Euler rotation (X, then Y, then Z concatenated on) plus translation: the
 // first non-zero angle sets the matrix (CMat34::setRot*), each later one is
 // concatenated on (CMat34::addRot*); with every angle zero the rotation part
-// is the identity. The translation column is src + extra offset.
-void ColiBuildXformRotateOff(ml::CMat34* mtx, CColiXformSrc* src,
-                             CColiXformExtra804A70F8* extra) {
+// is the identity. The translation column is mPos + node offset.
+void ColiBuildXformRotateOff(ml::CMat34* mtx, LodTransform* src, LodNode* node) {
     int count = 0;
-    if (src->field_0x0c.x) {
-        mtx->setRotX(src->field_0x0c.x);
+    if (src->mRot.x) {
+        mtx->setRotX(src->mRot.x);
         count++;
     }
-    if (src->field_0x0c.y) {
+    if (src->mRot.y) {
         if (count != 0) {
-            mtx->addRotY(src->field_0x0c.y);
+            mtx->addRotY(src->mRot.y);
         } else {
-            mtx->setRotY(src->field_0x0c.y);
+            mtx->setRotY(src->mRot.y);
         }
         count++;
     }
-    if (src->field_0x0c.z) {
+    if (src->mRot.z) {
         if (count != 0) {
-            mtx->addRotZ(src->field_0x0c.z);
+            mtx->addRotZ(src->mRot.z);
         } else {
-            mtx->setRotZ(src->field_0x0c.z);
+            mtx->setRotZ(src->mRot.z);
         }
     } else if (count == 0) {
         mtx->setUnit();
     }
-    mtx->m[0][3] = src->field_0x00.x + extra->field_0x08.x;
-    mtx->m[1][3] = src->field_0x00.y + extra->field_0x08.y;
-    mtx->m[2][3] = src->field_0x00.z + extra->field_0x08.z;
+    mtx->m[0][3] = src->mPos.x + node->mPos.x;
+    mtx->m[1][3] = src->mPos.y + node->mPos.y;
+    mtx->m[2][3] = src->mPos.z + node->mPos.z;
 }
 
-// ColiBuildXformRotScale followed by the translation column src + extra
+// ColiBuildXformRotScale followed by the translation column mPos + node
 // offset.
-void ColiBuildXformRotScaleOff(ml::CMat34* mtx, CColiXformSrc* src,
-                               CColiXformExtra804A70F8* extra) {
-    mtx->setScale(src->field_0x18.x, src->field_0x18.y, src->field_0x18.z);
-    if (src->field_0x0c.z) {
-        mtx->addRotZ(src->field_0x0c.z);
+void ColiBuildXformRotScaleOff(ml::CMat34* mtx, LodTransform* src, LodNode* node) {
+    mtx->setScale(src->mScale.x, src->mScale.y, src->mScale.z);
+    if (src->mRot.z) {
+        mtx->addRotZ(src->mRot.z);
     }
-    if (src->field_0x0c.y) {
-        mtx->addRotY(src->field_0x0c.y);
+    if (src->mRot.y) {
+        mtx->addRotY(src->mRot.y);
     }
-    if (src->field_0x0c.x) {
-        mtx->addRotX(src->field_0x0c.x);
+    if (src->mRot.x) {
+        mtx->addRotX(src->mRot.x);
     }
-    mtx->m[0][3] = src->field_0x00.x + extra->field_0x08.x;
-    mtx->m[1][3] = src->field_0x00.y + extra->field_0x08.y;
-    mtx->m[2][3] = src->field_0x00.z + extra->field_0x08.z;
+    mtx->m[0][3] = src->mPos.x + node->mPos.x;
+    mtx->m[1][3] = src->mPos.y + node->mPos.y;
+    mtx->m[2][3] = src->mPos.z + node->mPos.z;
 }
 
-// Scale matrix plus the translation column src + extra offset.
-void ColiBuildXformScaleOff(ml::CMat34* mtx, CColiXformSrc* src,
-                             CColiXformExtra804A70F8* extra) {
-    mtx->setScale(src->field_0x18.x, src->field_0x18.y, src->field_0x18.z);
-    mtx->m[0][3] = src->field_0x00.x + extra->field_0x08.x;
-    mtx->m[1][3] = src->field_0x00.y + extra->field_0x08.y;
-    mtx->m[2][3] = src->field_0x00.z + extra->field_0x08.z;
+// Scale matrix plus the translation column mPos + node offset.
+void ColiBuildXformScaleOff(ml::CMat34* mtx, LodTransform* src, LodNode* node) {
+    mtx->setScale(src->mScale.x, src->mScale.y, src->mScale.z);
+    mtx->m[0][3] = src->mPos.x + node->mPos.x;
+    mtx->m[1][3] = src->mPos.y + node->mPos.y;
+    mtx->m[2][3] = src->mPos.z + node->mPos.z;
 }
 
 // Euler rotation (Z, then Y, then X concatenated on): the first non-zero
 // angle sets the matrix (CMat34::setRot*), each later one is concatenated on
 // (CMat34::addRot*). With every angle zero the result is the identity.
-void ColiBuildXformRotate(ml::CMat34* mtx, CColiXformSrc* src) {
+void ColiBuildXformRotate(ml::CMat34* mtx, LodTransform* src, LodNode* node) {
     int count = 0;
-    if (src->field_0x0c.z) {
-        mtx->setRotZ(src->field_0x0c.z);
+    if (src->mRot.z) {
+        mtx->setRotZ(src->mRot.z);
         count++;
     }
-    if (src->field_0x0c.y) {
+    if (src->mRot.y) {
         if (count != 0) {
-            mtx->addRotY(src->field_0x0c.y);
+            mtx->addRotY(src->mRot.y);
         } else {
-            mtx->setRotY(src->field_0x0c.y);
+            mtx->setRotY(src->mRot.y);
         }
         count++;
     }
-    if (src->field_0x0c.x) {
+    if (src->mRot.x) {
         if (count != 0) {
-            mtx->addRotX(src->field_0x0c.x);
+            mtx->addRotX(src->mRot.x);
         } else {
-            mtx->setRotX(src->field_0x0c.x);
+            mtx->setRotX(src->mRot.x);
         }
     } else if (count == 0) {
         mtx->setUnit();
     }
 }
 
-// Scale matrix from src->field_0x18, then the Z / Y / X rotations
+// Scale matrix, then the Z / Y / X rotations
 // concatenated on for every non-zero Euler angle.
-void ColiBuildXformRotScale(ml::CMat34* mtx, CColiXformSrc* src) {
-    mtx->setScale(src->field_0x18.x, src->field_0x18.y, src->field_0x18.z);
-    if (src->field_0x0c.z) {
-        mtx->addRotZ(src->field_0x0c.z);
+void ColiBuildXformRotScale(ml::CMat34* mtx, LodTransform* src, LodNode* node) {
+    mtx->setScale(src->mScale.x, src->mScale.y, src->mScale.z);
+    if (src->mRot.z) {
+        mtx->addRotZ(src->mRot.z);
     }
-    if (src->field_0x0c.y) {
-        mtx->addRotY(src->field_0x0c.y);
+    if (src->mRot.y) {
+        mtx->addRotY(src->mRot.y);
     }
-    if (src->field_0x0c.x) {
-        mtx->addRotX(src->field_0x0c.x);
+    if (src->mRot.x) {
+        mtx->addRotX(src->mRot.x);
     }
 }
 
-// Scale matrix from src->field_0x18.
-void ColiBuildXformScale(ml::CMat34* mtx, CColiXformSrc* src) {
-    mtx->setScale(src->field_0x18.x, src->field_0x18.y, src->field_0x18.z);
+// Scale matrix.
+void ColiBuildXformScale(ml::CMat34* mtx, LodTransform* src, LodNode* node) {
+    mtx->setScale(src->mScale.x, src->mScale.y, src->mScale.z);
 }

@@ -1,5 +1,5 @@
 #include "monolib/scn/code_804BD8E8.hpp"
-#include "kyoshin/CUIWindowManagerApi.hpp"
+#include "kyoshin/CUIWindowManager.hpp"
 #include "monolib/scn/CScn.hpp"
 #include "libs/monolib/src/scn/CScnIdMan.hpp"
 #include "monolib/math/CVec3.hpp"
@@ -90,7 +90,7 @@ void CfObjectPoint::CfObject_UnkVirtualFunc4() {
     if (dist > 0.0f) {
         if (checkStateFlags8(1) != 0) {
             if (checkStateFlags(1) == 0) {
-                if (UIWin_HasPendingUpdate(1) == 0) {
+                if (CUIWindowManager::isBlocking(1) == 0) {
                     clearStateFlags8(1);
                 }
             }

@@ -1,7 +1,7 @@
 #pragma once
 
 #include "kyoshin/cf/CfBdat.hpp"
-#include "kyoshin/CUIWindowManagerApi.hpp"
+#include "kyoshin/CUIWindowManager.hpp"
 
 #include <types.h>
 #include <string.h>

@@ -44,7 +44,7 @@ public:
 #include "kyoshin/cf/CfGameManagerData.hpp"
 
 
-// Fade menu factory (us-80114760), queued by CUICfManager_queueFadeMenu.
+// Fade menu factory (us-80114760), queued by CUICfManager::queueFadeMenu.
 CMenuFade* getFadeMenu();
 BOOL isFadeActive(CMenuFade* fade);
 void triggerFadeMenu(CMenuFade* fade);

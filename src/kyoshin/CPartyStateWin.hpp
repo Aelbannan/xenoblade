@@ -27,6 +27,8 @@ class CProc;
 namespace nw4r { namespace lyt { class DrawInfo; } }
 
 
+class CMenuPTState;
+
 /*
  * Party-state window object (US retail).
  *
@@ -39,12 +41,12 @@ namespace nw4r { namespace lyt { class DrawInfo; } }
  */
 class CPartyStateWin : public IWorkEvent, public IScnRender {
 public:
-    CPartyStateWin(u32 arg1, u32 arg2);
+    CPartyStateWin(CMenuPTState* menu, CScn* menuScene);
     virtual ~CPartyStateWin();
     virtual void cbRenderBefore(CScn* scene);
 
-    u32 mArg1;                             // 0x08 ctor arg 1
-    u32 mArg2;                             // 0x0C ctor arg 2
+    CMenuPTState* mMenu;                   // 0x08 the menu that opened this window
+    CScn* mMenuScene;                      // 0x0C its scene
     CScn* mScene;                          // 0x10 owning scene (0 until assigned)
     CView* mWork14;                        // 0x14 child view (0 until assigned)
     CTitleAHelp mTitleHelp;                // 0x18
@@ -264,26 +266,6 @@ namespace cf { class CfObjectMove; }
 // TUs that include both headers. ABI is unchanged.
 extern "C" void* getCfObjectPc__FPQ22cf12CfObjectMove(void* objMove);
 namespace cf { class CfObjectPc; }
-
-// Set-up record handed to CScnNw4r::create.
-struct PartyGaugeRecord {
-    PartyGaugeRecord(u32 a, f32 f, u16 b, u16 c, u16 d) {
-        field_0 = a;
-        field_8 = f;
-        field_C = b;
-        field_22 = d;
-        for (int i = 0; i < 10; i++) {
-            gauge[i] = c;
-        }
-    }
-
-    u32 field_0;   // 0x00
-    u32 field_4;   // 0x04
-    f32 field_8;   // 0x08
-    u16 field_C;   // 0x0C
-    u16 gauge[10]; // 0x0E..0x22
-    u16 field_22;  // 0x22
-};
 
 // Factory imports (retail unmangled names; the embedded sub-object headers
 // cannot be included here - see the forward-decl note at the top).

@@ -9,20 +9,20 @@ namespace cf {
 
 class CfObjectActor;
 
-// 8-byte list holder embedded at CHelpManager +0x0 and +0x8. Holds a
-// NULL-terminated array of pointers to CHelp-derived objects; each element's
-// interface-table pointer sits at +0x8 (see CHelp).
+class CHelp;
+
+// A list of helps that are polled each frame.
 struct CHelpListHolder {
     CHelpListHolder();
 
-    // Binds a NULL-terminated CHelp array and resets each item.
-    void bindItems(void** items, u8 flag);
-    // Dispatches triggered items; drops the list once every item has fired.
-    void clear();
+    // helps ends with a null pointer. Resets each of them.
+    void bindHelps(CHelp** helps, u8 pollAll);
+    // Shows the helps that are triggered and were not shown before. Drops the
+    // list once all were shown.
+    void update();
 
-    void** mItems; // 0x0
-    u8 mFlag;      // 0x4
-    u8 pad_5[3];   // 0x5..0x7
+    CHelp** mHelps; // 0x0
+    u8 mPollAll;    // 0x4 - otherwise only the first one that was not shown yet
 };
 
 // Tutorial-help manager (size 0x20). The vptr follows the members (+0x1C);
@@ -30,21 +30,21 @@ struct CHelpListHolder {
 class CHelpManager {
 public:
     CHelpManager() {
-        mField10 = -1;
-        mField14 = 0;
-        mField15 = 0;
-        mLearnArtsFlag = 0;
-        mField17 = 0;
-        mField18 = 0;
+        mScenario = -1;
+        mGotCollectible = 0;
+        mKizunaChanged = 0;
+        mLearnedArts = 0;
+        mAfterGameOver = 0;
+        mEnemiesLeft = 0;
     }
 
     CHelpListHolder mLists[2]; // 0x0 [0] scenario list, [1] default list
-    s32 mField10;           // 0x10 scenario sequence (signed: retail compares with cmpw)
-    u8 mField14;            // 0x14
-    u8 mField15;            // 0x15
-    u8 mLearnArtsFlag;      // 0x16
-    u8 mField17;            // 0x17
-    u8 mField18;            // 0x18
+    s32 mScenario;      // 0x10 - scenario number that mLists[0] belongs to
+    u8 mGotCollectible; // 0x14 - a collection item was picked up
+    u8 mKizunaChanged;  // 0x15 - a notice about an affinity change was shown
+    u8 mLearnedArts;    // 0x16
+    u8 mAfterGameOver;  // 0x17 - the game continued after a game over
+    u8 mEnemiesLeft;    // 0x18 - the enemy list of the battle was not empty
     // 0x1C: vtable
 
     virtual ~CHelpManager();
@@ -57,11 +57,14 @@ public:
 
     void reset();
     void update();
+    // Both are defined in CMenuUpdate.cpp.
+    void setKizunaChanged();
+    static CHelpManager* getInstance();
     // Scenario-specific battle hints (CBattleManager).
     void dispatchScenarioHelp();
     void updateBattleHelpState(CfObjectActor* obj);
-    // Help-popup gate (also called by CHelp_GameOver).
-    int isPopupReady();
+    // The game continued after a game over and takes input again.
+    int isAfterGameOver();
 
 private:
     inline void bindScenarioHelp();
@@ -73,11 +76,10 @@ public:
     static CHelpManager* sInstance;
 };
 
-// 8-byte entry of the scenario-help table (sScenarioHelpTable): mKey is compared
-// against CHelpManager::mField10; mItems is a NULL-terminated CHelp array.
+// The helps of one scenario number.
 struct CHelpTableEntry {
-    s32 mKey;      // 0x0 (signed: retail compares with cmpw)
-    void** mItems; // 0x4
+    s32 mScenario;  // 0x0
+    CHelp** mHelps; // 0x4
 };
 
 // updateBattleHelpState takes the real battle actor state (its voice-state

@@ -5,7 +5,7 @@
 
 #include <types.h>
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
-#include "kyoshin/CUIWindowManagerApi.hpp"
+#include "kyoshin/CUIWindowManager.hpp"
 #include "kyoshin/CTaskGameEff.hpp"
 #include "kyoshin/code_80135FDC_Bdat.hpp"
 #include "monolib/vm/yvm2.h"
@@ -58,7 +58,6 @@ class IUIWindow;
 // CUICfManager, ocBdat).
 extern "C" {
 void CtrlRemote_SetSharedBit(u32 index, u32 value);
-int CUICfManager_isUIBusy();
 // Character-table row count (setLastTalkNpc).
 }
 
@@ -101,4 +100,3 @@ int setLastTalkNpc(VMThread* pThread);
 int isSETalkVoiceWait(VMThread* pThread);
 int setSETalkVoiceWait(VMThread* pThread);
 int clearSETalkVoiceWait(VMThread* pThread);
-IUIWindow* UIWin_CreateSaveWin();

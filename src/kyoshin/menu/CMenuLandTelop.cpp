@@ -44,7 +44,7 @@ CMenuLandTelop::~CMenuLandTelop() {}
 void CMenuLandTelop::Init() {
     buildTelopLayout();
     mQstCntActive = CMenuQstCnt::isCreated();
-    mField67 = 0;
+    mIsBlocking = 0;
     mScene->addRenderCB(this, 0xa, 0);
 }
 
@@ -73,7 +73,7 @@ void CMenuLandTelop::Move() {
     // Single short-circuit OR so MWCC emits: func test -> bne exit;
     // bit test -> beq continue / b exit (cbRenderBefore shape).
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x00200000)) return;
-    if (IsMenuState621F0() == 0) return;
+    if (isMenuEnabled() == 0) return;
     if (gmGameFlags & 0xBFE40000u) return;
 
     switch (mTelopMode) {
@@ -178,7 +178,7 @@ void CMenuLandTelop::Move() {
             // Banner finished animating in: consume the next queued entry.
             if (advanceAnimTransform(mAnimTransform, 1.0f)) {
                 if (consumeEntry() != 0) return;
-                mField64 = 1;
+                mRemoveRequest = 1;
             }
             break;
         }
@@ -205,7 +205,7 @@ void CMenuLandTelop::Move() {
         case 3:
             if (AnimRewindFrame(mAnimTransform, 1.0f)) {
                 if (consumeEntry() != 0) return;
-                mField64 = 1;
+                mRemoveRequest = 1;
             }
             break;
         }
@@ -221,7 +221,7 @@ void CMenuLandTelop::cbRenderBefore(CScn*) {
     // Single short-circuit OR so MWCC emits: func test -> bne exit;
     // bit test -> beq continue / b exit (CSystemWindow::Move shape).
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000)) return;
-    if (IsMenuState621F0() == 0) return;
+    if (isMenuEnabled() == 0) return;
     if (gmGameFlags & 0xBFE40000u) return;
     if (cf::CfGameManager::isSceneLoading()) return;
     if (mBannerBlocked != 0) return;
@@ -273,7 +273,7 @@ int isLandTelopIdle() {
 void requestLandTelop() {
     CMenuLandTelop* p = CMenuLandTelop::sInstance;
     if (p != 0) {
-        p->mField64 = 1;
+        p->mRemoveRequest = 1;
     }
 }
 

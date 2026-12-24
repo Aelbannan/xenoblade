@@ -1,6 +1,6 @@
 #pragma once
 #include "kyoshin/code_8025FB10.hpp"
-#include "kyoshin/CUIWindowManagerApi.hpp"
+#include "kyoshin/CUIWindowManager.hpp"
 
 // Imports shared by CChainActorList.cpp, CChainChance.cpp and CChainList.cpp (moved out of the public
 // CChainActorList.hpp, which keeps the classes).

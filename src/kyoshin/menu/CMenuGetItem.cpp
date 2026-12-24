@@ -150,7 +150,7 @@ void CMenuGetItem::Move() {
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & (1u << 21))) {
         return;
     }
-    if (!IsMenuState621F0()) {
+    if (!isMenuEnabled()) {
         return;
     }
     if (gmGameFlags & 0xbfe40000u) {
@@ -209,7 +209,7 @@ void CMenuGetItem::cbRenderBefore(CScn*) {
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & (1u << 21))) {
         return;
     }
-    if (!IsMenuState621F0()) {
+    if (!isMenuEnabled()) {
         return;
     }
     if (gmGameFlags & 0xbfe40000u) {
@@ -235,8 +235,8 @@ void CMenuGetItem::cbRenderBefore(CScn*) {
 CMenuGetItem* CMenuGetItem::createSingle(CProcess* registParent, CScn* parent, u32 arg) {
     CMenuGetItem* inst = sInstance;
     if (inst != 0 && !inst->isRemove()) {
-        if (inst->mField54 != 0) {
-            inst->mField54 = 0;
+        if (inst->mRemoveRequest != 0) {
+            inst->mRemoveRequest = 0;
         }
         CMenuGetItem::sInstance->RefreshSingle(arg);
         return 0;
@@ -256,8 +256,8 @@ CMenuGetItem* CMenuGetItem::createSingle(CProcess* registParent, CScn* parent, u
 CMenuGetItem* CMenuGetItem::createText(CProcess* registParent, CScn* parent, const char* text) {
     CMenuGetItem* inst = sInstance;
     if (inst != 0 && !inst->isRemove()) {
-        if (inst->mField54 != 0) {
-            inst->mField54 = 0;
+        if (inst->mRemoveRequest != 0) {
+            inst->mRemoveRequest = 0;
         }
         CMenuGetItem::sInstance->RefreshVariant(text);
         return 0;
@@ -277,8 +277,8 @@ CMenuGetItem* CMenuGetItem::createMulti(CProcess* registParent, CScn* parent, u3
                             u32 arg1) {
     CMenuGetItem* inst = sInstance;
     if (inst != 0 && !inst->isRemove()) {
-        if (inst->mField54 != 0) {
-            inst->mField54 = 0;
+        if (inst->mRemoveRequest != 0) {
+            inst->mRemoveRequest = 0;
         }
         CMenuGetItem::sInstance->AppendEntry(arg0, arg1);
         return 0;
@@ -301,7 +301,7 @@ int CMenuGetItem_GetField90() {
 
 void CMenuGetItem_SetField54() {
     if (CMenuGetItem::sInstance != NULL) {
-        CMenuGetItem::sInstance->mField54 = 1;
+        CMenuGetItem::sInstance->mRemoveRequest = 1;
     }
 }
 
@@ -437,7 +437,7 @@ void CMenuGetItem::TickDisplay() {
             return;
         }
     }
-    mField54 = 1;
+    mRemoveRequest = 1;
 }
 
 

@@ -2,41 +2,36 @@
 
 #include <types.h>
 
-// Canonical declarations of the LOD tables owned by
-// monolib/src/lod/CLODCacheManagerS.cpp.  The pointee layouts live with the
-// owner; callers only need the opaque types and the retail symbol names.
 namespace LOD {
-/**
- * LOD cache record.  Retail stride is 0xC bytes.  Shared with the
- * distance-table lookup functions (lerpDistEntry / catmullRomBin /
- * fetchSampleXY / findCutBinIdx).
- */
-struct CLODCacheManagerS {
-    u16 field_0x0;   // 0x00 near distance
-    u16 field_0x2;   // 0x02 far distance
-    u16 field_0x4;   // 0x04 record id (dispatch-table index)
-    u16 field_0x6;   // 0x06 entry count
-    u32 field_0x8;   // 0x08 table index
+// name-guess: animation curve of a map LOD file. Which key table it uses depends
+// on what reads it.
+struct LODCurve {
+    u16 mFirstFrame;   // 0x00
+    u16 mLastFrame;    // 0x02
+    u16 mKind;         // 0x04 which value it animates
+    u16 mKeyCount;     // 0x06
+    u32 mFirstKey;     // 0x08 index into the key table
 
     static void initLodTables(u8* buf);
-    s32 findCutBinIdx() const;
-    // Record lookups; stored as plain function pointers in sLodRecordLookupFn.
-    static f32 lerpDistEntry(const CLODCacheManagerS* rec);
-    static f32 catmullRomBin(const CLODCacheManagerS* rec);
-    static void fetchSampleXY(int* outA, int* outB, u32 index);
+    // Value at sLodFrame.
+    s32 isVisible() const;
+    static f32 evalLinear(const LODCurve* rec);
+    static f32 evalHermite(const LODCurve* rec);
+    static void getTexKey(int* outTex, int* outPltt, u32 list);
 };
-struct LODDistEntry;
-struct LODLevelEntry;
-struct LODShortEntry;
-struct LODCacheIndex;
+struct LODLinearKey;
+struct LODHermiteKey;
+struct LODTexKey;
+struct LODVisibleKey;
 }
 
-extern LOD::CLODCacheManagerS* sLodCacheRecords;  // cache records, stride 0xC
-extern LOD::LODDistEntry* sLodDistTable;          // distance table, stride 8
-extern u32* sLodPairOffsets;                      // index -> pair-table offset
-extern u16* sLodPairTable;                        // pair table, stride 2
-extern LOD::LODLevelEntry* sLodLevelTable;        // level table, stride 0x10
-extern LOD::LODShortEntry* sLodShortTable;        // short table, stride 8
-extern LOD::LODCacheIndex* sLodCacheIndexTable;   // distance-key index table
-extern f32 sLodThresholdDist;      // shared LOD distance threshold (written by LODMemMan)
-extern u16 sLodEntryKeyThreshold;  // integer truncation of sLodThresholdDist
+// Tables of the current file or block.
+extern LOD::LODCurve* sLodCurves;
+extern LOD::LODLinearKey* sLodLinearKeys;
+extern LOD::LODHermiteKey* sLodHermiteKeys;
+extern LOD::LODTexKey* sLodTexKeys;
+extern LOD::LODVisibleKey* sLodVisibleKeys;
+extern u32* sLodCurveListOffsets;  // start of each curve list
+extern u16* sLodCurveLists;        // count, then curve indices
+extern f32 sLodFrame;              // frame the curves are read at
+extern u16 sLodFrameInt;           // its integer part

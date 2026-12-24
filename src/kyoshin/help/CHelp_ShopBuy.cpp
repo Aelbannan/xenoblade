@@ -8,11 +8,11 @@
 #include "kyoshin/menu/CMenuShopSell.hpp"
 
 namespace cf {
-UNKWORD CHelp_ShopBuy::isTriggered() {
+int CHelp_ShopBuy::isTriggered() {
     return CMenuShopBuy::isCreated();
 }
 
-UNKWORD CHelp_ShopSel::isTriggered() {
+int CHelp_ShopSel::isTriggered() {
     return CMenuShopSell::isCreated();
 }
 } // namespace cf

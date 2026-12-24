@@ -155,7 +155,7 @@ struct CMiniMapGimmickData {
 
     // Quest table holding a quest id.
     static const void* GetQuestTable(u16 id) {
-        return gQuestBdatTables[(u8)SearchThresholdIdx(id)];
+        return gQuestBdatTables[(u8)getQuestMapId(id)];
     }
 };
 

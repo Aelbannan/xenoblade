@@ -36,14 +36,14 @@ QstData::QstData() {
 QstData::~QstData() {}
 
 // Rebuild the 0x400-entry quest-info table from the game's quest catalog.
-// Categories 1..0x1A (ranges from GetU16PairEntry) each contribute their quests;
+// Categories 1..0x1A (ranges from getFirstQuestId) each contribute their quests;
 // entries whose kind is 0 / 0xC8 are skipped.
 void QstData::Refresh() {
     mCount = 0;
     for (u16 cat = 1; cat < 0x1B; cat++) {
-        u16 id = GetU16PairEntry(cat);
+        u16 id = getFirstQuestId(cat);
         if (id == 0) continue;
-        u16 end = GetU16PairEntry((u16)(cat + 1));
+        u16 end = getFirstQuestId((u16)(cat + 1));
         for (; id < end; id++) {
             u8 flag = CtrlRemote_TouchBitByArg(id + 0x220);
             if (flag == 0 || flag == 0xC8) continue;
@@ -60,7 +60,7 @@ void QstData::Refresh() {
                 kind = 2;
                 break;
             }
-            u8 state = BdatGetU8Direct(gQuestBdatTables[SearchThresholdIdx(id)], "qst_genre", id);
+            u8 state = BdatGetU8Direct(gQuestBdatTables[getQuestMapId(id)], "qst_genre", id);
             if (state == 2) continue;
             u32 show = state == 1;
             if (kind == 3) show = 0;
@@ -599,7 +599,7 @@ void CQstLogList::RefreshRows() {
         if (i >= 10) break;
         QstInfo* entry = mQstData.GetInfo((u16)cur);
         questId = entry->mId;
-        u32 idx = SearchThresholdIdx(questId);
+        u32 idx = getQuestMapId(questId);
         u8 res = (u8)CtrlRemote_TouchBitByArg(questId + 0x220);
         DrawRow((const char*)gQuestBdatTables[idx], questId,
                       (u8)(i + 1), res, entry->mShow, entry->mState);

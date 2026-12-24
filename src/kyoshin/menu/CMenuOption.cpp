@@ -124,7 +124,7 @@ void CMenuOption::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
         return;
-    if (IsMenuState621F0() == 0)
+    if (isMenuEnabled() == 0)
         return;
 
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
@@ -172,7 +172,7 @@ void CMenuOption::advanceOptionPhase2() {
  * state and dispatches to the embedded COption's directional/confirm handlers
  * depending on which control the player pressed this frame, then repaints the
  * title/help bar with the option's current index and advances the phase state
- * machine (mState / mField54). */
+ * machine (mState / mRemoveRequest). */
 void CMenuOption::handleOptionInput() {
     if (mOption.isWindowReady() == 0) {
         return;
@@ -243,7 +243,7 @@ void CMenuOption::handleOptionInput() {
                 mainMenu->requestClose();
             }
             mState = MENU_OPTION_STATE_CLOSED;
-            mField54 = 1;
+            mRemoveRequest = 1;
         } else {
             mTitleAHelp.beginClose();
             mOption.confirmSelection();
@@ -256,7 +256,7 @@ void CMenuOption::handleOptionInput() {
  * phase 1 (writes the state byte at offset 0x54). */
 void CMenuOption::flagOptionPhase1() {
     if (mTitleAHelp.func_801C4124() != 0 && mOption.getLiveFlag() != 0) {
-        mField54 = 1;
+        mRemoveRequest = 1;
     }
 }
 

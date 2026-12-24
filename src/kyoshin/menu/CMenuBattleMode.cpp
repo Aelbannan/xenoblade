@@ -85,7 +85,7 @@ void CMenuBattleMode::Move() {
     // Gate: skip when the task is busy or the global mode bit (0x200000) is set.
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
         return;
-    if (IsMenuState621F0() == 0) {
+    if (isMenuEnabled() == 0) {
         return;
     }
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0xafa40000)) {
@@ -153,7 +153,7 @@ void CMenuBattleMode::cbRenderBefore(CScn*) {
     // Gate: skip when the task is busy or the global mode bit (0x200000) is set.
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
         return;
-    if (IsMenuState621F0() == 0) {
+    if (isMenuEnabled() == 0) {
         return;
     }
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0xafa40000)) {

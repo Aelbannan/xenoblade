@@ -8046,3 +8046,14 @@ Open:
 - Made-up padding removed, which lowers matched data: gPacketSeq 8 -> 2, signal_funcs 0x20 -> 0x1C, gammaSet 0x420 -> 0x41E, _wpadCheckCnt, _wpadSleepTime and _wpadRegisterShutdownFunc 2 -> 1, float_8066C010 8 -> 4.
 - Not done for lack of evidence: sud_lib's stripped tag writer.
 - Leads: SJRBF_GetFlowCnt into a header, a real file name for code_803A3AE4.c (memory part of the player).
+
+## Batch 71 (2026-12-24, lanes w2 round 7, w4 round 7, w1)
+
+- Names in finished kyoshin units: CUICfManager with its request list, CUIWindowManager's creators, the battle fonts, cf::CHelp, CPresentWin (gift window), the menu state block, the option class CGameOption, CMCGetItemBox and the cf::CfResImpl family. The evidence is what each creator allocates and loads, pane and message ids, BDAT columns and callers. Two older guesses were wrong: requestWeaponModel loads effects and requestWeaponAnim loads sound. Class names CGameOption, CMCGetItemList and CUICfRequestList are guesses.
+- CGameOption::init clears itself with memset. The class has no vtable. The old form named the first member with the size of the whole object, which only hid it from the counter.
+- ScnInitParam (monolib) replaces two private copies of the scene set-up record.
+- Map detail code: file headers, elements, visibility boxes and animation curves are structs. Casts sit in getData<T>(offset) of the headers instead of at each caller. Most member names are guesses, FLAG_PAINT_MODE among them. ~MemRegion still has assignments in its condition, 18 other spellings failed.
+- CREvtModelObj::stepSetup writes the KYP search out, stepLoad uses the inline one: the two have different register orders in retail. The section address is an integer sum (offset first), an allowance.
+- CAIAction::installEntry and CfCamEventManager::getSlotIndex are name-guesses.
+- cfCamEventSdaFloat was two bytes too long: hexdiff did not show it, objdiff did.
+- Leads: a const int& local stops the range fold of t == 3 || t == 4.

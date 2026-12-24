@@ -19,6 +19,8 @@
 #include <string.h>
 #include <math.h>
 #include "kyoshin/plugin/ocBdat.hpp"
+#include "kyoshin/CUICfManager.hpp"
+#include "kyoshin/CUIWindowManager.hpp"
 
 // Retail RTTI names reslist<cf::CfMapMineManager::MinePoint>.
 typedef cf::CfMapMineManager::MinePoint MinePoint;
@@ -411,7 +413,7 @@ void CfMapMineManager::UpdateMsgRing() {
     }
 
     if (expired) {
-        CUICfManager_queueGetItemMenuText(mMsgs[0].mText.c_str());
+        CUICfManager::queueGetItemTextMenu(mMsgs[0].mText.c_str());
         mMsgs.pop_front();
     }
 }
@@ -489,7 +491,7 @@ void CfMapMineManager::UpdateAll() {
     gmGameFlags &= ~0x80000000;
     MineIter nearest = findNearestPoint(mPoints, pos);
     if (nearest == MineIter(NULL) || cf::CfGameManager::isTimerActive() || !nearest->canMine() ||
-        UIWin_HasPendingUpdate(1) || CMainMenu_IsOpen() || (gmGameFlags & 0xAFA40000) != 0 ||
+        CUIWindowManager::isBlocking(1) || CMainMenu_IsOpen() || (gmGameFlags & 0xAFA40000) != 0 ||
         cf::CfGameManager::isAnyFieldFlagSet()) {
         return;
     }
@@ -548,7 +550,7 @@ void CfMapMineManager::UpdateAll() {
         }
         gmGameFlags |= 0x80000000;
     } else {
-        UIWin_CreateSysWin0(
+        CUIWindowManager::createSystemWindow(
             getBdatStringColumnValue(getFP("MNU_sysmes"), "name", 0x1B).str, NULL, 0);
     }
 }

@@ -80,7 +80,7 @@ void CMenuItem::Init() {
     mTitleAHelp.CTitleAHelp_load();
 
     // --- Re-initialise the embedded CItemBoxGrid via a temporary ---
-    mItemBoxGrid = CItemBoxGrid(mItemCategory == 0 ? ITEM_GRID_SINGLE : ITEM_GRID_MULTI, 0, (u32)mScene, mLoadBdatFiles);
+    mItemBoxGrid = CItemBoxGrid(mItemCategory == 0 ? ITEM_GRID_SINGLE : ITEM_GRID_MULTI, 0, mScene, mLoadBdatFiles);
 
     mItemBoxGrid.ClearListSlots();
 
@@ -148,7 +148,7 @@ void CMenuItem::Move() {
             }
             playUISound(6);
             mState = MENU_ITEM_STATE_CLOSED;
-            mField54 = 1;
+            mRemoveRequest = 1;
         }
     }
 
@@ -176,7 +176,7 @@ void CMenuItem::Move() {
     case MENU_ITEM_STATE_CLOSING:
         // Same idle+ready check, but sets the phase flag at 0x54 instead.
         if (mTitleAHelp.func_801C4124() != 0 && mItemBoxGrid.GetField61() != 0) {
-            mField54 = 1;
+            mRemoveRequest = 1;
         }
         break;
     }
@@ -190,7 +190,7 @@ void CMenuItem::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
         return;
-    if (IsMenuState621F0() == 0) return;
+    if (isMenuEnabled() == 0) return;
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
     SetWideLocAdjust(&drawInfo);

@@ -47,13 +47,13 @@
 #include "kyoshin/cf/CPartsChange.hpp"
 #include "kyoshin/cf/object/CfObjectEne.hpp"
 
-IUIWindow* UIWin_Create44EE4Win(u32 a1, u32 a2);
 int CfRes_acquireSlot(int id, int incRef, int incCount);
 
 // Forward declarations for callees used by my targets
 #include "kyoshin/cf/CfMapMineManager.hpp"  // cf::CfMapMineManager (ScanPoints, ctor/dtor)
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
+#include "kyoshin/CUIWindowManager.hpp"
 
 // Display and release radii of the current map row (loadLayoutScales).
 float sFactoryEventReslistSize = 90.0f;
@@ -2135,7 +2135,7 @@ s32 UnkClass_805764CC::scanAcquireTarget(cf::CfObjectMove* arg) {
                             CtrlRemote_SetSharedBit(0x3f, item->field_0x9C >> 16);
                         }
                         if (item->testResIdReady() != 0) {
-                            UIWin_Create44EE4Win(item->field_0x9C >> 16, 1);
+                            CUIWindowManager::createLandTelop(item->field_0x9C >> 16, 1);
                         } else {
                             item->setResIdReady(1);
                             if ((item->field_0x158 & 0x300) != 0) {

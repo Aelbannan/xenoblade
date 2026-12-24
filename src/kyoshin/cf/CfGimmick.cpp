@@ -17,6 +17,7 @@
 #include "kyoshin/cf/CfGameManager.hpp"   // cf::CfGameManager
 #include "kyoshin/cf/object/CfObjectEff.hpp"
 #include "kyoshin/cf/object/CfObjectPoint.hpp"
+#include "kyoshin/CUIWindowManager.hpp"
 
 // typed retail data (replaces old byte blobs): declared up top so MWCC emits
 // them before its own code-literal pool (else the int->double magics land at
@@ -677,9 +678,9 @@ void CfGimmickReg::UnregisterSpawnedObject() {
 // Post a message window with the given text; returns 0 while the message system
 // is not loaded or is already showing a window.
 static int postMessage(const char* name) {
-    if (UIWin_GetInstance() != 0 && CfGimmick_IsMessageSystemBusy() == 0) {
+    if (CUIWindowManager::getInstance() != 0 && CfGimmick_IsMessageSystemBusy() == 0) {
         sprintf(gGimmickMessageBuffer, "%s", name);
-        UIWin_CreateSysWin0(gGimmickMessageBuffer, 0, 0);
+        CUIWindowManager::createSystemWindow(gGimmickMessageBuffer, 0, 0);
         return 1;
     }
     return 0;

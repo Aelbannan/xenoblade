@@ -9,7 +9,7 @@
 namespace cf {
 
 
-UNKWORD CHelp_LearnArts::isTriggered() {
+int CHelp_LearnArts::isTriggered() {
     int bound;
     s16 threshold;
     cf::CtrlObjectParamArtsTable* arts;
@@ -21,7 +21,7 @@ UNKWORD CHelp_LearnArts::isTriggered() {
     if (cf::CfGameManager::isSceneLoading()) {
         return false;
     }
-    if (cf::CHelpManager::sInstance->mLearnArtsFlag == 0) {
+    if (cf::CHelpManager::sInstance->mLearnedArts == 0) {
         return false;
     }
     if (hasQuestWindow() != 0) {
@@ -39,7 +39,7 @@ UNKWORD CHelp_LearnArts::isTriggered() {
     // Clear the manager-side flag, then scan every party weapon-type row:
     // character 1 only checks its first 8 art slots, the rest check all 16.
     // Returns true as soon as some character knows >= mWpnTypeCount arts.
-    cf::CHelpManager::sInstance->mLearnArtsFlag = 0;
+    cf::CHelpManager::sInstance->mLearnedArts = 0;
     threshold = mWpnTypeCount;
     for (int character = 1; character <= 13; ++character) {
         cf::CtrlObjectParamEntry* charData = CtrlObjectParam_GetCharEntry((u16)character);

@@ -102,9 +102,6 @@ namespace nw4r { namespace lyt { class DrawInfo; } }
 // Same-TU helpers; retail symbols are unmangled, so C linkage keeps both the
 // definitions and the call relocs bound to the retail names.
 
-// Imports whose retail symbols are unmangled (plain global C++ would be
-// mangled by MWCC, e.g. CUICfManager_getPackedFont9C__Fv) -- C linkage keeps the call relocs
-// bound to the retail names.
 // GXColorS10-style shared slot colours (4 s16 channels each); the alpha
 // channel is refreshed from the layout panes during file load.
 extern CColorS10 sPane1Color0;

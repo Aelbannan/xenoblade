@@ -104,6 +104,7 @@ public:
     void resetEntries();
     int fetchAction(CAIActionSlot* out);
     void rebootAction();
+    void installEntry(const CAIActionTableEntry* entry);
     // sel picks the table set (0: derive it from the owner's faction); want is
     // the arts id the entry must carry when sel is given explicitly.
     void installArts(u32 sel, u32 want);

@@ -5,7 +5,7 @@
 
 #include <types.h>
 #include "kyoshin/code_800B06A4Api.hpp"
-#include "kyoshin/CUIWindowManagerApi.hpp"
+#include "kyoshin/CUIWindowManager.hpp"
 #include "kyoshin/IUIWindow.hpp"
 #include "monolib/work/IWorkEvent.hpp"
 #include "monolib/scn/IScnRender.hpp"
@@ -109,7 +109,7 @@ public:
     u32 mMoveState;       // +0x1F8 Move() per-frame sub-state (switch 0..11)
     u32 field_1FC;
     u8 mPadInputLockout;  // name-guess: +0x200 set in Init when pad held-bits are down; HandlePad returns early until they clear
-    u8 mPauseItemMenuFlag;// name-guess: +0x201 ctor arg (second ctor: 1); forwarded as the flag6 arg to CMenuItem::create via CUICfManager_queuePauseItemMenu
+    u8 mPauseItemMenuFlag;// name-guess: +0x201 ctor arg (second ctor: 1); forwarded as the flag6 arg to CMenuItem::create via CUICfManager::queueItemMenu
     u8 field_202[2];
     CFileHandle* mFileHandle;
     u8* mLoadedFileData;  // name-guess: +0x208 loaded file buffer stolen from mFileHandle in OnFileEvent, freed in Term

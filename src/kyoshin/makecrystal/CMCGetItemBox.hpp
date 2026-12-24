@@ -27,134 +27,132 @@ class Layout;
 class Pane;
 } }
 
-/* Item-box index structure at +0x314 of CMCGetItemBox.
-   An s16 offset table, count, counter and backing entry array.
-   The FixStr<64> at +0x108 and FixStr<128> at +0x14C are the short/long
-   item-name buffers (mLength at +0x148 / +0x1CC). */
-struct CMCItemBoxSub {
-    // Position in the entry array; -1 marks an unused place.
+// The items shown by CMCGetItemBox: those of one type in the caller's list, on pages of thirty.
+// (name-guess)
+struct CMCGetItemList {
+    // Position in the item list; -1 marks an unused place.
     struct Index {
         s16 value;
 
         Index() : value(-1) {}
     };
 
-    CMCItemBoxSub();
-    ~CMCItemBoxSub();
+    CMCGetItemList();
+    ~CMCGetItemList();
 
-    void refillMCItemSubTable(u16 type, CItemData* list, u8 num);
-    void nextMCItemSubPage();
-    void prevMCItemSubPage();
-    u16 getMCItemSubItemId(u32 index);
-    CItemData* getMCItemSubEntry(u32 index);
-    s8 getMCItemSubKind(u32 index);
-    char* getMCItemSubName(u16 index);
-    char* getMCItemSubText(u16 index);
+    void set(u16 itemType, CItemData* items, u8 itemCount);
+    void nextPage();
+    void prevPage();
+    // The index counts the places of the current page.
+    u16 getItemId(u32 index);
+    CItemData* getItem(u32 index);
+    s8 getRank(u32 index);
+    char* getName(u16 index);
+    char* getComment(u16 index);
 
-    Index table[0x80];              // 0x000-0x0FF: offset table
-    u16 count;                      // 0x100: number of entries
-    u8  pad_102;                    // 0x102 (also read as an index source)
-    u8  limit;                      // 0x103
-    s8  counter;                    // 0x104
-    ml::FixStr<64> shortName;       // 0x108-0x14B: short item-name buffer (mLength at 0x148)
-    ml::FixStr<128> name;           // 0x14C-0x1CF: item-text buffer (mLength at 0x1CC)
-    CItemData* listBase;      // 0x1D0: 52-byte Entry array base
-    u8  field_1D4;                  // 0x1D4
+    Index mIndices[0x80];           // 0x000
+    u16 mCount;                     // 0x100
+    u8 mItemType;                   // 0x102 3 is a gem, 9 a crystal
+    u8 mPageCount;                  // 0x103
+    s8 mPage;                       // 0x104
+    ml::FixStr<64> mName;           // 0x108
+    ml::FixStr<128> mComment;       // 0x14C
+    CItemData* mItems;              // 0x1D0
+    u8 mItemCount;                  // 0x1D4
 };
 
 // Item-impl virtual interface returned by CItem_initItemImplInstances (owner).
 #include "kyoshin/cf/CItemImpl.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
 
-/* Item-box widget of the crystal-crafting menu (RTTI "CMCGetItemBox", base
-   list IWorkEvent: retail vtable __vt__13CMCGetItemBox, dtor @+0x08,
-   OnFileEvent @+0x10, the rest of the IWorkEvent tree from the base). */
+// The list of the gems or crystals gained in the crystal menu, with the details of the item under
+// the cursor and a button that takes them all.
 class CMCGetItemBox : public IWorkEvent {
 public:
+    enum State {
+        ITEM_BOX_STATE_CLOSED = 0,
+        ITEM_BOX_STATE_OPEN = 1,
+        ITEM_BOX_STATE_OPEN_INFO = 2,
+        ITEM_BOX_STATE_OPENED = 3,
+        ITEM_BOX_STATE_CLOSE_INFO = 4,
+        ITEM_BOX_STATE_CLOSE = 5
+    };
+
     CMCGetItemBox();
     virtual ~CMCGetItemBox();
     virtual bool OnFileEvent(CEventFile* pEventFile);
 
-    int isMCGetItemBoxReady();
-    int isMCGetItemBoxGridMode();
-    void loadMCGetItemBoxFiles();
-    void updateMCGetItemBox();
-    void drawMCGetItemBox(nw4r::lyt::DrawInfo* di);
-    void teardownMCGetItemBox();
-    int isMCGetItemBoxActive();
-    void openMCGetItemBox(u16 arg, CItemData* entries, u8 count);
-    void confirmMCGetItemBox();
-    void moveMCGetItemBoxLeft();
-    void moveMCGetItemBoxRight();
-    void moveMCGetItemBoxUp();
-    void moveMCGetItemBoxDown();
-    void nextMCGetItemBoxPage();
-    void prevMCGetItemBoxPage();
-    void toggleMCGetItemBoxSysWin();
-    void openMCGetItemBoxSysWin();
-    u32 getMCGetItemBoxPageState();
-    void cacheMCGetItemBoxEntries();
-    void forwardMCSubObj88(u8 visible);
-    void advanceMCGetItemBox();
-    u32 getMCGetItemBoxKeyCode();
-    void openMCGetItemBoxPhase2();
-    void openMCGetItemBoxPhase1();
-    void closeMCGetItemBoxPhase1();
-    void closeMCGetItemBoxPhase2();
-    void activateMCGetItemBox();
-    void setMCSlotIconTex(u32 idx, CItemData* entry, u8 n);
-    void setMCSlotNameTex(u32 idx, CItemData* entry, u8 n);
-    void setMCGetItemBoxLabelText(int kind, u32 idx);
-    void initMCGetItemBoxList(u16 arg, CItemData* entries, u8 count);
-    void refreshMCGetItemBoxSlots();
-    void refreshMCGetItemBoxTexts();
-    void moveMCGetItemBoxCursor();
+    int isSettled();
+    int isInInfo();
+    void loadFiles();
+    void update();
+    void draw(nw4r::lyt::DrawInfo* di);
+    void term();
+    int isLoaded();
+    void open(u16 itemType, CItemData* entries, u8 count);
+    void close();
+    void moveLeft();
+    void moveRight();
+    void moveUp();
+    void moveDown();
+    void nextPage();
+    void prevPage();
+    void cancel();
+    void closeSysWin();
+    u32 checkTakeAll();
+    void takeAll();
+    void setButtonCursorVisible(u8 visible);
+    void inspect();
+    u32 getKeyHelpId();
+    void stepInfoOpenAnim();
+    void stepOpenAnim();
+    void stepInfoCloseAnim();
+    void stepCloseAnim();
+    void checkLoaded();
+    void setIconBase(u32 idx, CItemData* entry, u8 n);
+    void setIcon(u32 idx, CItemData* entry, u8 n);
+    void setRankText(int rank, u32 idx);
+    void setItems(u16 itemType, CItemData* entries, u8 count);
+    void showPage();
+    void showItem();
+    void moveCursor();
 
-    UnkClass_8045F564 memRegion1;    // 0x04-0x13
-    UnkClass_8045F564 memRegion2;    // 0x14-0x23
-    CFileHandle* fileHandle1;               // 0x24
-    CFileHandle* fileHandle2;               // 0x28
-    CFileHandle* fileHandle3;               // 0x2C
-    CFileHandle* fileHandle4;               // 0x30
-    u8* memManagerPtr;             // 0x34 (deallocated via mtl::MemManager)
-    nw4r::lyt::ArcResourceAccessor* arcAcc1;                   // 0x38
-    nw4r::lyt::ArcResourceAccessor* arcAcc2;                   // 0x3C
-    nw4r::lyt::Layout* layout40;     // 0x40 (root pane at +0x10)
-    nw4r::lyt::AnimTransform* animTrans1;                // 0x44
-    nw4r::lyt::AnimTransform* animTrans2;                // 0x48
-    u8 field_4C;                     // 0x4C
-    u8 field_4D;                     // 0x4D (0x4E-0x4F is natural padding)
-    CTagProcessor* objAt50;        // 0x50 text tag processor
-    u8 field_54;                     // 0x54
-    u8 mField55;                     // 0x55 (0x56-0x57 is natural padding)
-    CCur07 subObj_58;                // 0x58-0x6F
-    CCur09 subObj_70;                // 0x70-0x87
-    CCur16 subObj_88;                // 0x88-0x9F
-    CCur18 subObj_A0;                // 0xA0-0xB7
-    CSysWin sysWin_B8;               // 0xB8-0xF3
-    CItemBoxInfo itemBox;            // 0xF4-0x2FF (includes its CItemBoxPage at 0x1A4)
-    s8 field_300;                    // 0x300
-    s8 field_301;                    // 0x301 (also sort/index)
-    u8 field_302;                    // 0x302
-    u8 mField303;                    // 0x303
-    s8 field_304;                    // 0x304 (row)
-    s8 field_305;                    // 0x305 (column; 0x306-0x307 is natural padding)
-    nw4r::math::VEC3 mPageCursorPos; // 0x308 pic_pghole_on base translate (page 1)
-    CMCItemBoxSub sub_314;           // 0x314
-
-    enum State {
-        ITEM_BOX_STATE_CLOSED = 0,
-        ITEM_BOX_STATE_OPEN_PHASE1 = 1,
-        ITEM_BOX_STATE_OPEN_PHASE2 = 2,
-        ITEM_BOX_STATE_OPENED = 3,
-        ITEM_BOX_STATE_CLOSE_PHASE1 = 4,
-        ITEM_BOX_STATE_CLOSE_PHASE2 = 5
-    };
+    UnkClass_8045F564 mMemRegion;                       // 0x04
+    UnkClass_8045F564 mIconMemRegion;                   // 0x14
+    CFileHandle* mLayoutFile;                           // 0x24
+    CFileHandle* mIconFile;                             // 0x28
+    CFileHandle* mItemBdatFile;                         // 0x2C
+    CFileHandle* mMesBdatFile;                          // 0x30
+    u8* mMesBdatData;                                   // 0x34 from the memory manager
+    nw4r::lyt::ArcResourceAccessor* mArcAccessor;       // 0x38
+    nw4r::lyt::ArcResourceAccessor* mIconArcAccessor;   // 0x3C
+    nw4r::lyt::Layout* mLayout;                         // 0x40
+    nw4r::lyt::AnimTransform* mAnimIn;                  // 0x44
+    nw4r::lyt::AnimTransform* mAnimInfoIn;              // 0x48
+    u8 mIsActive;                                       // 0x4C
+    u8 mState;                                          // 0x4D
+    CTagProcessor* mTagProc;                            // 0x50
+    u8 mIsLoaded;                                       // 0x54
+    u8 mIsSettled;                                      // 0x55 no animation is running
+    CCur07 mCursor;                                     // 0x58
+    CCur09 mPageArrows;                                 // 0x70 drawn when there is more than one page
+    CCur16 mButtonCursor;                               // 0x88
+    CCur18 mInfoCursor;                                 // 0xA0
+    CSysWin mSysWin;                                    // 0xB8 help text of a detail
+    CItemBoxInfo mItemInfo;                             // 0xF4
+    s8 mRow;                                            // 0x300 0 to 9
+    s8 mColumn;                                         // 0x301 0 to 2, -1 on the button
+    u8 field_302;                                       // 0x302
+    u8 mInInfo;                                         // 0x303 the cursor is in the details
+    s8 mInfoRow;                                        // 0x304 0 to 2
+    s8 mInfoColumn;                                     // 0x305 0 to 3
+    nw4r::math::VEC3 mPageCursorPos;                    // 0x308 where the page mark stands for page 1
+    CMCGetItemList mList;                               // 0x314
 };
 
-// ---------------------------------------------------------------------------
-// C-linkage imports
-// ---------------------------------------------------------------------------
+// Item-impl virtual interface returned by CItem_initItemImplInstances (owner).
+#include "kyoshin/cf/CItemImpl.hpp"
+#include "kyoshin/plugin/ocBdat.hpp"
 
 // CItem_initItemImplInstances: canonical decl from CfGameManager.hpp.
 #include "kyoshin/CItemBoxGridApi.hpp"
@@ -163,10 +161,3 @@ public:
 extern BdatHeader* sCrystalItemTable;
 extern BdatHeader* sCrystalMesTable;
 extern BdatHeader* sItemMesTable;
-
-// ---------------------------------------------------------------------------
-// OnFileEvent / getMCItemSubText imports (retail symbol names verbatim)
-// ---------------------------------------------------------------------------
-
-
-

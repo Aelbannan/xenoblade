@@ -331,7 +331,7 @@ void UI::CPassiveSkillInfo::init() {
     nw4r::lyt::Pane* rootPane = mpLayout->GetRootPane();
     IDeviceFontInfo* font = CDeviceFont::getFontInfo(1);
     ApplyFontToTxtPanes(rootPane, font->getFont());
-    nw4r::ut::PackedFont* font9C = CUICfManager_getPackedFont9C();
+    nw4r::ut::PackedFont* font9C = getBattleFont02();
     if (font9C != 0) {
         setLayoutTextBoxFont(mpLayout, "txt_value01", font9C);
         setLayoutTextBoxFont(mpLayout, "txt_value02", font9C);
@@ -392,7 +392,7 @@ void UI::CPassiveSkillInfo::init() {
             pane2->SetSize(out);
         }
     }
-    if (code80135FDC_getByte_64077() <= 1) {
+    if (getPartyCount() <= 1) {
         nw4r::lyt::Pane* paneA = mpLayout->GetRootPane()->FindPaneByName(
             "pic_pcbs01", true);
         paneA->SetVisible(false);
@@ -1070,7 +1070,7 @@ void UI::CPassiveSkillLine::rebuildLayouts() {
     field_18->Animate(0);
     field_18->UnbindAllAnimation();
 
-    BuildSlotItemLists(1);
+    updatePartyList(1);
     for (u8 row = 0; row < 5; row++) {
         for (u8 col = 0; col < 5; col++) {
             nw4r::lyt::Layout** layout = &cells[row][col].mpLayout;
@@ -1302,7 +1302,7 @@ void UI::CPassiveSkillLine::openRefresh() {
     line->updateSkillTabs();
 
     u8 row = line->field_F5;
-    u8 chId = GetCollectedFlagByte(line->field_F3);
+    u8 chId = getPartyPcId(line->field_F3);
     int t = (chId - 1) * 5;
     u8 idx = (u8)(row + t + 1);
     char buf[0x20];
@@ -1401,7 +1401,7 @@ void UI::CPassiveSkillLine::incCharIdx() {
     if (line->field_E8 == UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_LEARNED) {
         return;
     }
-    u8 fresh = code80135FDC_getByte_64077();
+    u8 fresh = getPartyCount();
     line->field_F3++;
     if (line->field_F3 >= fresh) {
         line->field_F3 = 0;
@@ -1427,7 +1427,7 @@ void UI::CPassiveSkillLine::decCharIdx() {
     if (field_E8 == UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_LEARNED) {
         return;
     }
-    u8 fresh = code80135FDC_getByte_64077();
+    u8 fresh = getPartyCount();
     u8 remaining = (u8)(field_F3 - 1);
     field_F3 = remaining;
     if ((s8)remaining < 0) {
@@ -1788,7 +1788,7 @@ void UI::CPassiveSkillLine::handleInput() {
                 syncEquipState();
                 if (field_11E == 0) {
                     // Buy flow: store the selected skill in the slot and mark it learned.
-                    u8 ch = GetCollectedFlagByte(field_F3);
+                    u8 ch = getPartyPcId(field_F3);
                     u8 tab = field_F4;
                     cf::CActorParamStatusTable* charSkills = &CtrlObjectParam_GetCharEntry(ch)->mStatusTable;
                     u8 row = sPassiveSkillCharRows[ch - 1][tab - 1];
@@ -1800,7 +1800,7 @@ void UI::CPassiveSkillLine::handleInput() {
                     playUISound(0x93);
                 } else if (field_11E == 1) {
                     // Unlearn flow: clear the selected entry of the selected character.
-                    u8 ch = GetCollectedFlagByte(field_F3);
+                    u8 ch = getPartyPcId(field_F3);
                     cf::CActorParamStatusTable* charSkills = &CtrlObjectParam_GetCharEntry(ch)->mStatusTable;
                     u8 cost, notLearned;
                     u8 catIdx = 0;
@@ -1838,7 +1838,7 @@ void UI::CPassiveSkillLine::handleInput() {
             mpSysWin->advancePhase3();
         }
     } else if (field_E8 == UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_OPENED) {
-        u8 ch = GetCollectedFlagByte(field_F3);
+        u8 ch = getPartyPcId(field_F3);
         cf::CActorParamStatusTable* charSkills = &CtrlObjectParam_GetCharEntry(ch)->mStatusTable;
         if (field_F5 == charSkills->field_0x89C) {
             playUISound(5);
@@ -1860,7 +1860,7 @@ void UI::CPassiveSkillLine::handleInput() {
         }
     } else if (field_E8 == UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_LEARNED) {
         if (getCellFlag() != 0) {
-            u8 ch = GetCollectedFlagByte(field_F3);
+            u8 ch = getPartyPcId(field_F3);
             u8 tab = field_F4;
             cf::CActorParamStatusTable* charSkills = &CtrlObjectParam_GetCharEntry(ch)->mStatusTable;
             int linked = tab - 1;
@@ -1940,7 +1940,7 @@ void UI::CPassiveSkillLine::learnedClose() {
 
 // Skill-acquisition confirm handler: with the syswin present and its open
 // query clear, requires menu state 12. Walks the grid's field_EA entries that
-// are not the selected character (field_F3 via GetCollectedFlagByte) up to the
+// are not the selected character (field_F3 via getPartyPcId) up to the
 // +0xFD category slot, then reads that entry's learn record (row from
 // sPassiveSkillCharRows, slot +0xFE + 1). Not learned or no cost: sound 5.
 // Otherwise the skill byte of the cost row picks the outcome: category
@@ -1957,7 +1957,7 @@ void UI::CPassiveSkillLine::confirmAcquire() {
     if (field_E8 != UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_ENTER_C) {
         return;
     }
-    u8 ch = GetCollectedFlagByte(field_F3);
+    u8 ch = getPartyPcId(field_F3);
     cf::CActorParamStatusTable* charSkills = &CtrlObjectParam_GetCharEntry(ch)->mStatusTable;
     u8 catIdx = 0;
     u8 i;
@@ -2387,15 +2387,15 @@ void UI::CPassiveSkillLine::refreshNameTex() {
     u8 v = field_F3;
     s8 up = (s8)(v + 1);
     s8 down = (s8)(v - 1);
-    if (up >= code80135FDC_getByte_64077()) {
+    if (up >= getPartyCount()) {
         up = 0;
     }
     if (down < 0) {
-        down = (s8)(code80135FDC_getByte_64077() - 1);
+        down = (s8)(getPartyCount() - 1);
     }
-    u8 id = GetCollectedFlagByte(v);
-    u8 idUp = GetCollectedFlagByte((u8)up);
-    u8 idDown = GetCollectedFlagByte((u8)down);
+    u8 id = getPartyPcId(v);
+    u8 idUp = getPartyPcId((u8)up);
+    u8 idDown = getPartyPcId((u8)down);
     u16 msgId = BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, "icon_type2", id);
     char* text = MakeTplNameSysFile(msgId);
     void* resource = mArg->GetResource(0x74696d67, text, 0);
@@ -2419,7 +2419,7 @@ void UI::CPassiveSkillLine::updateSkillTabs() {
     char buf[0x20];
     field_8->GetRootPane()->FindPaneByName("nul_fc_slpt", true)->SetVisible(false);
     field_8->GetRootPane()->FindPaneByName("pic_fcbs_sl00", true)->SetVisible(true);
-    u8 id = GetCollectedFlagByte(field_F3);
+    u8 id = getPartyPcId(field_F3);
     for (u8 i = 1; i <= 5; i++) {
         sprintf(bufTab, "mf20_skl01_pc%02dcat%02d.tpl", id, i);
         TPLPalette* res = static_cast<TPLPalette*>(mArg->GetResource(0x74696d67, bufTab, 0));
@@ -2595,7 +2595,7 @@ void UI::CPassiveSkillLine::updateLearnGrid() {
     field_8->GetRootPane()->FindPaneByName("pic_fcbs_sl00", true)->SetVisible(false);
     char bufB[0x20];
     char bufA[0x20];
-    u8 id = GetCollectedFlagByte(field_F3);
+    u8 id = getPartyPcId(field_F3);
     u8 entry2 = id;
     u8 catBase = (id - 1) * 8;
     u8 v = 0;
@@ -2756,7 +2756,7 @@ void UI::CPassiveSkillLine::updateLearnGrid() {
             // the cells the current character has already linked.
             sprintf(bufB, "pic_curs_sl%02d_%02d", row + 1, i);
             field_8->GetRootPane()->FindPaneByName(bufB, true)->SetVisible(v1 == v);
-            u8 ch = GetCollectedFlagByte(field_F3);
+            u8 ch = getPartyPcId(field_F3);
             u8 tab = field_F4;
             CPcKizunaSlot* linked = &CtrlObjectParam_GetCharEntry(ch)->mStatusTable.charSlots[sPassiveSkillCharRows[ch - 1][tab - 1]];
             BOOL found = FALSE;
@@ -2781,7 +2781,7 @@ void UI::CPassiveSkillLine::updateLearnGrid() {
                 } else {
                     // SP left to the current character once the selected slot
                     // is emptied, against this skill's cost.
-                    cf::CActorParamStatusTable* own = CtrlObjectParam_GetCharEntry(GetCollectedFlagByte(field_F3))->getStatusTable();
+                    cf::CActorParamStatusTable* own = CtrlObjectParam_GetCharEntry(getPartyPcId(field_F3))->getStatusTable();
                     int used = 0;
                     for (u8 r = 0; r < 6; r++) {
                         for (u8 s = 1; s <= 5; s++) {
@@ -2790,7 +2790,7 @@ void UI::CPassiveSkillLine::updateLearnGrid() {
                             }
                         }
                     }
-                    u8 ownCh = GetCollectedFlagByte(field_F3);
+                    u8 ownCh = getPartyPcId(field_F3);
                     u8 ownRow = sPassiveSkillCharRows[ownCh - 1][field_F4 - 1];
                     if (own->charSlots[ownRow].GetEntry(field_FE + 1)->word != 0) {
                         used -= BdatGetU16Direct(gpPassiveSkillBdat, "point_SP", own->charSlots[ownRow].GetEntry(field_FE + 1)->word);
@@ -2827,7 +2827,7 @@ void UI::CPassiveSkillLine::updateLearnGrid() {
 // learned-type2), set the slot colours from the pane animation vectors, and
 // finally position the slot pane by the learned-slot count.
 void UI::CPassiveSkillLine::refreshLearnGrid() {
-    u8 id = GetCollectedFlagByte(field_F3);
+    u8 id = getPartyPcId(field_F3);
     cf::CActorParamStatusTable* charSkills = &CtrlObjectParam_GetCharEntry(id)->mStatusTable;
     field_18->GetRootPane()->FindPaneByName("nul_pt01", true)->SetVisible(false);
     field_18->GetRootPane()->FindPaneByName("nul_pt02", true)->SetVisible(false);
@@ -2956,11 +2956,11 @@ void UI::CPassiveSkillLine::updateStatePanes() {
         mSlotCur.setPos(pos);
         s8 col = field_F6;
         if (col != 0) {
-            u8 id = GetCollectedFlagByte(field_F3);
+            u8 id = getPartyPcId(field_F3);
             mInfo.refreshSkillCell(1, id, field_F5, col - 1, 0);
         } else {
             u8 row = field_F5;
-            u8 id = GetCollectedFlagByte(field_F3);
+            u8 id = getPartyPcId(field_F3);
             char valueBuf[0x20];
             u8 idx = (u8)(row + (id - 1) * 5 + 1);
             char* text = BdatGetPtrDirect(gpPassiveSkillCharBdat, "name", idx);
@@ -3028,7 +3028,7 @@ void UI::CPassiveSkillLine::updateStatePanes() {
         nw4r::lyt::Pane* scale = field_18->GetRootPane()->FindPaneByName("nul_proportion", true);
         nw4r::math::VEC3 pos = ScalePaneWorldPos(cell, scale, field_18->GetRootPane());
         mSlotCur.setPos(pos);
-        u8 id = GetCollectedFlagByte(field_F3);
+        u8 id = getPartyPcId(field_F3);
         cf::CActorParamStatusTable* charSkills = &CtrlObjectParam_GetCharEntry(id)->mStatusTable;
         u8 cnt = 0;
         u8 skill = 0;
@@ -3057,7 +3057,7 @@ void UI::CPassiveSkillLine::updateStatePanes() {
         nw4r::lyt::Pane* scale = field_8->GetRootPane()->FindPaneByName("nul_proportion", true);
         nw4r::math::VEC3 pos = ScalePaneWorldPos(cell, scale, field_8->GetRootPane());
         mSlotCur.setPos(pos);
-        u8 id = GetCollectedFlagByte(field_F3);
+        u8 id = getPartyPcId(field_F3);
         mInfo.refreshSkillCell(2, field_F4, field_F7, field_F8, id);
     }
 }
@@ -3075,7 +3075,7 @@ int UI::CPassiveSkillLine::getCellFlag() {
 // (fe+1)th 0x20-byte slot of record row+5). Returns 1 on the first learned row, 0 when
 // the slot counter exhausts 6 non-matching entries or the grid ends.
 int UI::CPassiveSkillLine::isLearned() {
-    u8 id = GetCollectedFlagByte(field_F3);
+    u8 id = getPartyPcId(field_F3);
     cf::CActorParamStatusTable* charSkills = &CtrlObjectParam_GetCharEntry(id)->mStatusTable;
     const u8* table = sPassiveSkillCharRows[id - 1];
     u8 count = field_F2;
@@ -3104,7 +3104,7 @@ int UI::CPassiveSkillLine::isLearned() {
 // CPassiveSkillLine::isLearned but tests the slot word at +0x0 of the row's slot
 // instead of the flag byte's bit 0.
 int UI::CPassiveSkillLine::isOccupied() {
-    u8 id = GetCollectedFlagByte(field_F3);
+    u8 id = getPartyPcId(field_F3);
     cf::CActorParamStatusTable* charSkills = &CtrlObjectParam_GetCharEntry(id)->mStatusTable;
     const u8* table = sPassiveSkillCharRows[id - 1];
     u8 count = field_F2;
@@ -3140,7 +3140,7 @@ int UI::CPassiveSkillLine::isOccupied() {
 // for the first three grid rows rebuild the scene's enemy list from the shared
 // scene-name table and clear the first matching CfObjectMove.
 void UI::CPassiveSkillLine::syncEquipState() {
-    u8 charId = GetCollectedFlagByte(field_F3);
+    u8 charId = getPartyPcId(field_F3);
     cf::CtrlObjectParamEntry* data =
         CtrlObjectParam_GetCharEntry(charId);
     s16 ids[5];
@@ -3290,7 +3290,7 @@ void UI::CPassiveSkillLine::refreshGridAlpha() {
 // record areas hold the given skill id (a non-zero word with a matching halfword id at
 // +4).
 u8 UI::CPassiveSkillLine::countSkillId(int id) {
-    cf::CActorParamStatusTable* charSkills = &CtrlObjectParam_GetCharEntry(GetCollectedFlagByte(field_F3))->mStatusTable;
+    cf::CActorParamStatusTable* charSkills = &CtrlObjectParam_GetCharEntry(getPartyPcId(field_F3))->mStatusTable;
     u8 count = 0;
     CPcKizunaSlot* rec;
     for (u8 row = 0; row < 5; row++) {
@@ -3570,7 +3570,7 @@ u8 UI::CPassiveSkill::pickOpenState() {
     if (skill->mLine.mInfo.mInit.field_18 != 0) {
         return 0x5f;
     }
-    u8 b = code80135FDC_getByte_64077();
+    u8 b = getPartyCount();
     int flag = (int)((u32)(1 - b) >> 31);
     {
         bool off = CtrlRemote_TouchBitByArg(0x3372) == 0;

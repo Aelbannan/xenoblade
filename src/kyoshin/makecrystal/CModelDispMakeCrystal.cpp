@@ -294,7 +294,7 @@ void CModelDispMakeCrystal::TickAll() {
     mScrollBar.UpdateDispatch();
     mSysWin.dispatchPhase();
     mCurEB4.Update();
-    mItemBox.updateMCGetItemBox();
+    mItemBox.update();
 }
 
 void CModelDispMakeCrystal::CleanupFiles() {
@@ -302,7 +302,7 @@ void CModelDispMakeCrystal::CleanupFiles() {
     TeardownUI();
     mSysWin.termLayout();
     mCurEB4.cleanup();
-    mItemBox.teardownMCGetItemBox();
+    mItemBox.term();
     closeFileHandle(&mFileHandle3C);
     releaseArcResourceAccessor(mField40);
     mField40 = nullptr;
@@ -329,7 +329,7 @@ void CModelDispMakeCrystal::DrawAll(nw4r::lyt::DrawInfo* drawInfo) {
     mEffCylinder.draw(drawInfo);
     mCurE20.DrawLayout(drawInfo);
     mScrollBar.draw(drawInfo);
-    mItemBox.drawMCGetItemBox(drawInfo);
+    mItemBox.draw(drawInfo);
     mSysWin.drawLayout(drawInfo);
     mCurEB4.DrawLayout(drawInfo);
 }
@@ -349,7 +349,7 @@ int CModelDispMakeCrystal::CheckReady() {
     if (mCrystalList.crystalListGetDataFlag() == 0) return 0;
     if (mScrollBar.isVisible() == 0) return 0;
     if (mSysWin.isReady() == 0) return 0;
-    return mItemBox.isMCGetItemBoxActive();
+    return mItemBox.isLoaded();
 }
 
 u32 CModelDispMakeCrystal::getCrystalStateB() { return field_2DC3; }
@@ -360,7 +360,7 @@ void CModelDispMakeCrystal::StartCharge() {
     if (field_BDC) return;
     field_BDC = 1;
     field_BE8 = 0;
-    int charId = GetCollectedFlagByte(mSlots[0].field_5ac);
+    int charId = getPartyPcId(mSlots[0].field_5ac);
     if (charId == 3 || charId == 8) {
         mGauge.setLevel(3);
     } else {
@@ -379,8 +379,8 @@ void CModelDispMakeCrystal::StartCharge() {
     ResetSlotList(0);
     // The colours are drawn by the rates of the second character.
     u8 second = mSlots[1].field_5ac;
-    GetCollectedFlagByte(mSlots[0].field_5ac);
-    int row = GetCollectedFlagByte(second) - 1;
+    getPartyPcId(mSlots[0].field_5ac);
+    int row = getPartyPcId(second) - 1;
     sCrystalProbState.mRates.c[0] = sCrystalColorTable[row].c[0];
     sCrystalProbState.mRates.c[1] = sCrystalColorTable[row].c[1];
     sCrystalProbState.mRates.c[2] = sCrystalColorTable[row].c[2];
@@ -452,7 +452,7 @@ void CModelDispMakeCrystal::StateSlotCheck() {
     }
     mEffStart.play();
     field_BDD = 0x1;
-    SpawnCrystalItem(0, GetCollectedFlagByte(mSlots[1].field_5ac));
+    SpawnCrystalItem(0, getPartyPcId(mSlots[1].field_5ac));
 }
 
 void CModelDispMakeCrystal::StateStartFx() {
@@ -467,7 +467,7 @@ void CModelDispMakeCrystal::StateStartFx() {
                 }
             }
             field_BDD = 0x2;
-            SpawnCrystalItem(0, GetCollectedFlagByte(mSlots[0].field_5ac));
+            SpawnCrystalItem(0, getPartyPcId(mSlots[0].field_5ac));
         }
     }
 }
@@ -495,7 +495,7 @@ void CModelDispMakeCrystal::TickRise() {
         }
     }
     field_BDD = 3;
-    SpawnCrystalItem(1, GetCollectedFlagByte(mSlots[1].field_5ac));
+    SpawnCrystalItem(1, getPartyPcId(mSlots[1].field_5ac));
 }
 
 void CModelDispMakeCrystal::StateChargeStep() {
@@ -507,7 +507,7 @@ void CModelDispMakeCrystal::StateChargeStep() {
         mSlots[0].playAnim(0x24);
     }
     field_BDD = 0x4;
-    SpawnCrystalItem(1, GetCollectedFlagByte(mSlots[0].field_5ac));
+    SpawnCrystalItem(1, getPartyPcId(mSlots[0].field_5ac));
 }
 
 // (was CMCVtA8: virtual dispatch at vtable offset +0xA8 returning a word.
@@ -527,10 +527,10 @@ void CModelDispMakeCrystal::FinishRound() {
     if (field_2DCC < 20.0f) return;
     field_2DCC = 0.0f;
     PlaceCrystals();
-    incrementEventCounter(0x79);
-    incrementEventCounter(0x7a);
-    incrementEventCounter(0x7b);
-    if (field_2DD0 == 0 && (GetCollectedFlagByte((u8)mSlots[0].field_5ac) & 0xFF) == 6) {
+    countPlayAward(0x79);
+    countPlayAward(0x7a);
+    countPlayAward(0x7b);
+    if (field_2DD0 == 0 && (getPartyPcId((u8)mSlots[0].field_5ac) & 0xFF) == 6) {
         field_2DD0 = 1;
         return;
     }
@@ -538,7 +538,7 @@ void CModelDispMakeCrystal::FinishRound() {
     u8 chArg = mSlots[0].field_5ac;
     field_BDD = 6;
     // Named call-result temp so the phase init lands after the extract.
-    int cres = (GetCollectedFlagByte(chArg));
+    int cres = (getPartyPcId(chArg));
     u8 phase = 0;
     if (cres == 1) phase = 1;
     s32 rv = ml::MTRand::getInstance()->rand31();
@@ -567,8 +567,8 @@ void CModelDispMakeCrystal::FinishRound() {
                 s->playAnim(0x25);
             }
         }
-        incrementEventCounter(0x7c);
-        incrementEventCounter(0x7d);
+        countPlayAward(0x7c);
+        countPlayAward(0x7d);
         SpawnCrystalItem(3, 0);
 }
 
@@ -628,7 +628,7 @@ void CModelDispMakeCrystal::StateChargeLoop() {
         // Delta drawn first, then the char-state lookup (retail order).
         s8 delta = (s8)((int)ml::MTRand::getInstance()->rand31() % 11);
         delta += 0x14;
-        int collectVal = GetCollectedFlagByte(mSlots[0].field_5ac);
+        int collectVal = getPartyPcId(mSlots[0].field_5ac);
         if (collectVal == 6) delta = (s8)((s8)delta * 2);
         s16 nv = field_2DC4 - (s8)delta;
         field_2DC4 = nv;
@@ -654,8 +654,8 @@ void CModelDispMakeCrystal::StateChargeLoop() {
 void CModelDispMakeCrystal::TrySlots()
 {
     field_2DCC = 30.0f;
-    if ((u8)code80135FDC_getByte_64077() > 2) {
-        u8 charId = (u8)GetCollectedFlagByte((u8)mSlots[1].field_5ac);
+    if ((u8)getPartyCount() > 2) {
+        u8 charId = (u8)getPartyPcId((u8)mSlots[1].field_5ac);
         for (u8 i = 0; i < 7; i++) {
             int id = mCrystalIds[i];
             if (id <= 0) continue;
@@ -696,8 +696,8 @@ void CModelDispMakeCrystal::TrySlots()
             ResetSlotList(0);
             mSupport.SetTexByIndex(mCrystalIds[i]);
             mSupport.StartState();
-            incrementEventCounter(0x7e);
-            incrementEventCounter(0x7f);
+            countPlayAward(0x7e);
+            countPlayAward(0x7f);
             playUISound(0x8e);
             SpawnCrystalItem(4, mCrystalIds[i]);
             mCrystalIds[i] = 0;
@@ -1221,10 +1221,10 @@ void CModelDispMakeCrystal::PickPassFail() {
     }
     if (found) {
         field_BDD = 0x17;
-        mItemBox.openMCGetItemBox(0x9, mStepTable, field_2DC0);
+        mItemBox.open(0x9, mStepTable, field_2DC0);
     } else {
         field_BDD = 0x1e;
-        mItemBox.openMCGetItemBox(0x3, mStepTable, field_2DC0);
+        mItemBox.open(0x3, mStepTable, field_2DC0);
     }
 }
 
@@ -1252,16 +1252,15 @@ void CModelDispMakeCrystal::MoveCursorPane()
     }
 
     if (trigger1) {
-        // Confirm/advance trigger: drive the makecrystal file-state machine.
-        if (mItemBox.isMCGetItemBoxGridMode() != 0) {
-            mItemBox.openMCGetItemBoxSysWin();
+        if (mItemBox.isInInfo() != 0) {
+            mItemBox.closeSysWin();
         } else {
-            switch ((u8)mItemBox.getMCGetItemBoxPageState()) {
+            switch ((u8)mItemBox.checkTakeAll()) {
             case 1:
                 // Proceed to the pass/fail tuning state.
                 field_BDD = 0x19;
-                mItemBox.cacheMCGetItemBoxEntries();
-                mItemBox.confirmMCGetItemBox();
+                mItemBox.takeAll();
+                mItemBox.close();
                 playUISound(3);
                 break;
             case 2: {
@@ -1276,31 +1275,31 @@ void CModelDispMakeCrystal::MoveCursorPane()
                 mSysWin.setTwoTextValues(b, c);
                 mSysWin.applyKind(0);
                 mSysWin.openPhase1();
-                mItemBox.forwardMCSubObj88(0);
+                mItemBox.setButtonCursorVisible(0);
                 playUISound(5);
                 break;
             }
             }
         }
     } else if (trigger2) {
-        mItemBox.toggleMCGetItemBoxSysWin();
+        mItemBox.cancel();
     } else if (cancel) {
-        mItemBox.moveMCGetItemBoxLeft();
+        mItemBox.moveLeft();
     } else if (dir) {
-        mItemBox.moveMCGetItemBoxRight();
+        mItemBox.moveRight();
     } else if (confirm) {
-        mItemBox.moveMCGetItemBoxUp();
+        mItemBox.moveUp();
     } else if (menu) {
-        mItemBox.moveMCGetItemBoxDown();
+        mItemBox.moveDown();
     } else if (trigger3) {
-        mItemBox.advanceMCGetItemBox();
+        mItemBox.inspect();
     }
 }
 
 // name-guess: state 0x19: if ready and a step entry has type 3, open item box (state 0x1e), else state 0x25
 void CModelDispMakeCrystal::openItemBoxIfStepType3()
 {
-    if (!mItemBox.isMCGetItemBoxReady()) return;
+    if (!mItemBox.isSettled()) return;
     u8 count = field_2DC0;
     int found = 0;
     // While-form loop: retail jumps to the condition before the first body
@@ -1314,7 +1313,7 @@ void CModelDispMakeCrystal::openItemBoxIfStepType3()
     }
     if (found) {
         field_BDD = 0x1e;
-        mItemBox.openMCGetItemBox(3, mStepTable, field_2DC0);
+        mItemBox.open(3, mStepTable, field_2DC0);
     } else {
         field_BDD = 0x25;
     }
@@ -1395,10 +1394,10 @@ void CModelDispMakeCrystal::StateConfirmStep() {
             CCharVoiceMan_FlushAll();
             MenuSnd_StopAllSlots_89C88();
             CTaskGame_stopVision();
-            CUICfManager_queuePauseItemMenu(0x9, mScene, 0x0);
+            CUICfManager::queueItemMenu(0x9, mScene, 0x0);
         } else {
             field_BDD = 0x19;
-            mItemBox.confirmMCGetItemBox();
+            mItemBox.close();
         }
     }
 }
@@ -1408,7 +1407,7 @@ void CModelDispMakeCrystal::StateItemMenuWait() {
     // and reset the crystal box file state machine.
     if (CMenuItem::isCreated() == 0) {
         field_BDD = 0x18;
-        mItemBox.forwardMCSubObj88(1);
+        mItemBox.setButtonCursorVisible(1);
     }
 }
 
@@ -1437,16 +1436,15 @@ void CModelDispMakeCrystal::handleItemBoxPadInput()
     }
 
     if (trigger1) {
-        // Confirm/advance trigger: drive the makecrystal file-state machine.
-        if (mItemBox.isMCGetItemBoxGridMode() != 0) {
-            mItemBox.openMCGetItemBoxSysWin();
+        if (mItemBox.isInInfo() != 0) {
+            mItemBox.closeSysWin();
         } else {
-            switch ((u8)mItemBox.getMCGetItemBoxPageState()) {
+            switch ((u8)mItemBox.checkTakeAll()) {
             case 1:
                 // Proceed to the pass/fail tuning state.
                 field_BDD = 0x20;
-                mItemBox.cacheMCGetItemBoxEntries();
-                mItemBox.confirmMCGetItemBox();
+                mItemBox.takeAll();
+                mItemBox.close();
                 playUISound(3);
                 break;
             case 2: {
@@ -1461,24 +1459,24 @@ void CModelDispMakeCrystal::handleItemBoxPadInput()
                 mSysWin.setTwoTextValues(b, c);
                 mSysWin.applyKind(0);
                 mSysWin.openPhase1();
-                mItemBox.forwardMCSubObj88(0);
+                mItemBox.setButtonCursorVisible(0);
                 playUISound(5);
                 break;
             }
             }
         }
     } else if (trigger2) {
-        mItemBox.toggleMCGetItemBoxSysWin();
+        mItemBox.cancel();
     } else if (cancel) {
-        mItemBox.moveMCGetItemBoxLeft();
+        mItemBox.moveLeft();
     } else if (dir) {
-        mItemBox.moveMCGetItemBoxRight();
+        mItemBox.moveRight();
     } else if (confirm) {
-        mItemBox.moveMCGetItemBoxUp();
+        mItemBox.moveUp();
     } else if (menu) {
-        mItemBox.moveMCGetItemBoxDown();
+        mItemBox.moveDown();
     } else if (trigger3) {
-        mItemBox.advanceMCGetItemBox();
+        mItemBox.inspect();
     }
 }
 
@@ -1550,10 +1548,10 @@ void CModelDispMakeCrystal::StateSuccessMenu() {
             CCharVoiceMan_FlushAll();
             MenuSnd_StopAllSlots_89C88();
             CTaskGame_stopVision();
-            CUICfManager_queuePauseItemMenu(0x3, mScene, 0x0);
+            CUICfManager::queueItemMenu(0x3, mScene, 0x0);
         } else {
             field_BDD = 0x20;
-            mItemBox.confirmMCGetItemBox();
+            mItemBox.close();
         }
     }
 }
@@ -1562,7 +1560,7 @@ void CModelDispMakeCrystal::StateSuccessWait() {
     // Same item-menu gate as CModelDispMakeCrystal::StateItemMenuWait, but for the success state (0x1f).
     if (CMenuItem::isCreated() == 0) {
         field_BDD = 0x1f;
-        mItemBox.forwardMCSubObj88(1);
+        mItemBox.setButtonCursorVisible(1);
     }
 }
 
@@ -1706,18 +1704,18 @@ void CModelDispMakeCrystal::ResetSlotList(u8 arg4) {
 
 void CModelDispMakeCrystal::RefreshSlotEntries() {
     cf::CActorParamStatusTable* table;
-    int flagA = GetCollectedFlagByte(mSlots[0].field_5ac);
-    int flagB = GetCollectedFlagByte(mSlots[1].field_5ac);
+    int flagA = getPartyPcId(mSlots[0].field_5ac);
+    int flagB = getPartyPcId(mSlots[1].field_5ac);
     field_2DC4 = (s16)(0.04f * LookupRelateValue(flagA, flagB) + 100.0f);
     field_2DC8 = 0;
     field_2DCC = 0.0f;
     field_2DC6 = field_2DC4 / 30;
     field_2DC7 = field_2DC4 / 20;
     for (u8 k = 0; k < 7; k++) {
-        if (k >= code80135FDC_getByte_64077()) {
+        if (k >= getPartyCount()) {
             mCrystalIds[k] = 0;
         } else {
-            mCrystalIds[k] = GetCollectedFlagByte(k);
+            mCrystalIds[k] = getPartyPcId(k);
         }
     }
     mCrystalIds[mSlots[0].field_5ac] = 0;
@@ -1731,7 +1729,7 @@ void CModelDispMakeCrystal::RefreshSlotEntries() {
 
 // Retail 0x80221D34: makecrystal state-machine dispatcher - dispatch the
 // crystal-charge state byte (+0xbdd) through a dense jump table. States
-// 0x16/0x1e/0x20 inline the file-state check (isMCGetItemBoxReady) and advance
+// 0x16/0x1e/0x20 inline the file-state check (isSettled) and advance
 // the state on success; every other state delegates to a state-runner.
 void CModelDispMakeCrystal::DispatchState() {
     switch (field_BDD) {
@@ -1761,7 +1759,7 @@ void CModelDispMakeCrystal::DispatchState() {
     case 0x17:
         // Charged state: wait for the crystal-box file state machine to be
         // ready, then move to the pass/fail tuning state (0x18).
-        if (mItemBox.isMCGetItemBoxReady()) field_BDD = 0x18;
+        if (mItemBox.isSettled()) field_BDD = 0x18;
         break;
     case 0x18: MoveCursorPane(); break;
     case 0x19: openItemBoxIfStepType3(); break;
@@ -1772,13 +1770,13 @@ void CModelDispMakeCrystal::DispatchState() {
     case 0x1e:
         // Tuning-cancel path: wait for the file state machine, then jump to
         // the item-menu-open state (0x1f).
-        if (mItemBox.isMCGetItemBoxReady()) field_BDD = 0x1f;
+        if (mItemBox.isSettled()) field_BDD = 0x1f;
         break;
     case 0x1f: handleItemBoxPadInput(); break;
     case 0x20:
         // Success confirm path: wait for the file state machine, then jump to
         // the success state (0x25).
-        if (mItemBox.isMCGetItemBoxReady()) field_BDD = 0x25;
+        if (mItemBox.isSettled()) field_BDD = 0x25;
         break;
     case 0x21: StateConfirmPrompt(); break;
     case 0x22: CheckItemMenuDone(); break;
@@ -1825,7 +1823,7 @@ void CModelDispMakeCrystal::PlaceCrystals() {
         s8 slot = ml::MTRand::getInstance()->rand(entries->mCount);
         s8 d = ml::MTRand::getInstance()->rand(8);
         d += 3;
-        int c = GetCollectedFlagByte(mSlots[0].field_5ac);
+        int c = getPartyPcId(mSlots[0].field_5ac);
         if (c == 2) {
             s8 bonus = (s8)ml::MTRand::getInstance()->rand(5) + 1;
             d += bonus;
@@ -1848,7 +1846,7 @@ void CModelDispMakeCrystal::PlaceCrystals() {
             ml::MTRand::getInstance()->rand(count);
             s8 d = ml::MTRand::getInstance()->rand(5);
             d += 1;
-            int c = GetCollectedFlagByte(mSlots[0].field_5ac);
+            int c = getPartyPcId(mSlots[0].field_5ac);
             if (c == 7) {
                 s8 bonus = (s8)ml::MTRand::getInstance()->rand(5) + 1;
                 d += bonus;
@@ -1866,7 +1864,7 @@ void CModelDispMakeCrystal::PlaceCrystals() {
     case 2: {
         // Gauge-tune: refresh the cylinder gauge fill with a char-dependent
         // constant, then flush the effect list.
-        int c = GetCollectedFlagByte(mSlots[0].field_5ac);
+        int c = getPartyPcId(mSlots[0].field_5ac);
         if (c == 5) {
             mGauge.addFillValue(
                 25.0f);
@@ -2059,11 +2057,11 @@ void CModelDispMakeCrystal::SpawnCrystalItem(int sel, u8 chIn)
         off = (s8)ml::MTRand::getInstance()->rand(2) != 0 ? 0xe11 : 0xe12;
         break;
     case 2:
-        ch = GetCollectedFlagByte((u8)mSlots[(s8)ml::MTRand::getInstance()->rand(2)].field_5ac);
+        ch = getPartyPcId((u8)mSlots[(s8)ml::MTRand::getInstance()->rand(2)].field_5ac);
         off = (s8)ml::MTRand::getInstance()->rand(2) != 0 ? 0xe13 : 0xe14;
         break;
     case 3:
-        ch = GetCollectedFlagByte((u8)mSlots[(s8)ml::MTRand::getInstance()->rand(2)].field_5ac);
+        ch = getPartyPcId((u8)mSlots[(s8)ml::MTRand::getInstance()->rand(2)].field_5ac);
         off = (s8)ml::MTRand::getInstance()->rand(2) != 0 ? 0xe19 : 0xe1a;
         break;
     case 4:
@@ -2071,15 +2069,15 @@ void CModelDispMakeCrystal::SpawnCrystalItem(int sel, u8 chIn)
         off = (s8)ml::MTRand::getInstance()->rand(2) != 0 ? 0xe17 : 0xe18;
         break;
     case 5:
-        ch = GetCollectedFlagByte((u8)mSlots[(s8)ml::MTRand::getInstance()->rand(2)].field_5ac);
+        ch = getPartyPcId((u8)mSlots[(s8)ml::MTRand::getInstance()->rand(2)].field_5ac);
         off = (s8)ml::MTRand::getInstance()->rand(2) != 0 ? 0xe1b : 0xe1c;
         break;
     case 6:
-        ch = GetCollectedFlagByte((u8)mSlots[(s8)ml::MTRand::getInstance()->rand(2)].field_5ac);
+        ch = getPartyPcId((u8)mSlots[(s8)ml::MTRand::getInstance()->rand(2)].field_5ac);
         off = (s8)ml::MTRand::getInstance()->rand(2) != 0 ? 0xe1d : 0xe1e;
         break;
     case 7:
-        ch = GetCollectedFlagByte((u8)mSlots[(s8)ml::MTRand::getInstance()->rand(2)].field_5ac);
+        ch = getPartyPcId((u8)mSlots[(s8)ml::MTRand::getInstance()->rand(2)].field_5ac);
         off = (s8)ml::MTRand::getInstance()->rand(2) != 0 ? 0xe15 : 0xe16;
         break;
     }
@@ -2217,7 +2215,7 @@ void CModelDispMakeCrystal::BuildCrystalList(CMCrystalDispSub* sub) {
 void CModelDispMakeCrystal::RebuildSubStruct(CMCrystalDispSub* sub) {
     if (sub->field_00 != 0) return;
     CtrlObjectParam_GetSlotTableBase();
-    int ch = GetCollectedFlagByte(sub->field_5ac);
+    int ch = getPartyPcId(sub->field_5ac);
     if (ch == 0) return;
     cf::CtrlObjectParamEntry* data = CtrlObjectParam_GetCharEntry(ch);
     sub->mCrystalVals[1] = bdatPcPartsRes(ch, (s16)(u16)data->field_0E[0], 1, 0);
@@ -2375,7 +2373,7 @@ bool CModelDispMakeCrystal::OnFileEvent(CEventFile* ev)
 }
 
 void CModelDispMakeCrystal::UnlinkFileSlot(int slotA, int slotB) {
-    mItemBox.loadMCGetItemBoxFiles();
+    mItemBox.loadFiles();
     // Same default camera as CModelDisp::initPoseSlots.
     CScnItemCamera* camera = mScene->findCamera(-1);
     ScnCamPointAt(camera, ml::CVec3(0.0f, 1.5f, 5.0f), ml::CVec3(0.0f, 1.0f, 0.0f), 0.0f);
@@ -2392,8 +2390,8 @@ void CModelDispMakeCrystal::UnlinkFileSlot(int slotA, int slotB) {
     mSlots[1].field_5ac = slotB;
     mSlots[0].field_5c8 = 0;
     mSlots[1].field_5c8 = 0;
-    GetCollectedFlagByte(slotA);
-    GetCollectedFlagByte(slotB);
+    getPartyPcId(slotA);
+    getPartyPcId(slotB);
     CtrlRemote_SetSharedBit(0xbd, 0);
     CtrlRemote_SetSharedBit(0xbf, 0);
 }
@@ -2405,7 +2403,7 @@ int CModelDispMakeCrystal::GetPromptState() {
     u8 state = field_BDD;
     if ((u8)(state + 0xee) <= 1) return 0x38;
     if (state == 0x18 || state == 0x1f)
-        return mItemBox.getMCGetItemBoxKeyCode();
+        return mItemBox.getKeyHelpId();
     return (state < 0x12) ? 0x3b : 0;
 }
 

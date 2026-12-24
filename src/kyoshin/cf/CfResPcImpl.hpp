@@ -22,19 +22,6 @@ class CfObjectImpl;  // kyoshin/cfsys/CfObjectImpl.hpp
 class CfObjectModel;
 
 
-// Resource object behind the lookup entry's +0x2C slot (the "child" passed
-// to CfRes_cancelPendingRead by CfResPcImpl_teardownLookupEntry).
-struct CfResPcEntryObj {
-    u8 field_00[4];
-};
-
-
-
-
-
-
-
-
 // Model objects at parent+0x6F8/+0x6FC are CScnItemModel (created by
 // scnImN4BuildByIdx in monolib/src/scn/CScnItemModel.cpp). Use CScnItemModel
 // virtuals directly: vfunc48(float) at +0x48, vfunc9C(u32,u32) at +0x9C.
@@ -46,86 +33,52 @@ struct CfResPc700Obj {
     /* 0x00 */ u8* field_00;
 };
 
-
-
-// Stack view of the CMcaFile object constructed by __ct__CMcaFile in
-// CfResPcImpl_open: vptr at +0x00, payload pointers at +0x08 / +0x0C (the
-// +0x0C word is the data-adjacent pointer passed to Scn_InitGlobalA).
-struct CfResPcMca {
-    u8 field_00[0x8];
-    /* 0x08 */ void* field_08;
-    /* 0x0C */ void* field_0C;
-};
-
-// Entry returned by findResEntry in CfResPcImpl_reload: the +0x0C word is
-// cleared on a successful install.
-typedef CfResFindEntry CfResPcFindEntry;
-
-
-
-
-
-
-
-
-
-
-
-// Byte view of the object returned by CtrlObjectParam_GetCharEntry: +0x18 holds the text
-// id (u16) read by CfResPcImpl_lookupPackedToken.
-
 // cf::CfResPcImpl - player-character resource impl (retail __vt__ at .data
 // 0x80532774: RTTI + 0 + 25 slots; base list names cf::CfResImpl).
 class CfResPcImpl : public CfResImpl {
 public:
     CfResPcImpl(CfObjectMove* parent);
     bool isParentLive() const;                                                  // name-guess
-    void requestWeaponModel(u32 token);                                         // name-guess
-    void requestWeaponAnim(u32 token);                                          // name-guess
+    void requestWeaponEffect(u32 token);                                        // name-guess
+    void requestWeaponSound(u32 token);                                         // name-guess
     void requestWeaponRes(u32 id);                                              // name-guess
     u8* getBodyRes();                                                           // name-guess: slot 1's resource
-    int requestResourceByBits(u32 arg2, u32 arg3);
-    void loadPcState(int arg2);
+    int requestResourceByBits(u32 token, u32 part);
+    void loadPcState(int keepPartIds);
     void reload();
     void advance();
     void open();
     void reloadStateMachine();
     virtual ~CfResPcImpl();                                                     // 0x08
-    virtual void ResObj_DispatchState_CCE0();                                   // 0x0C reload-handler dispatch
-    virtual void CfResObj_noop10();                                             // 0x10 cleanup state counters
-    virtual int ResObj_IsInUse_C860() const;                                    // 0x14 handler active
-    virtual int ResObj_DefaultParam_C880();                                     // 0x20 handler limit
-    virtual void CfResObj_noop24();                                             // 0x24 detach resources
-    virtual void CfResObj_noop28();                                             // 0x28 teardown
-    virtual void CfResObj_noop2C();                                             // 0x2C EU re-register on flag
-    virtual void ResObj_SetWork_CD68(int index, u32 value);                     // 0x30 slot table set
-    virtual u32 ResObj_GetWork_CCBC(int index);                                 // 0x34 slot table get
-    virtual int CfResObj_false38();                                             // 0x38 packed-token lookup
-    virtual int CfResObj_unk3C(u32 id, u32 flag);                               // 0x3C bdat resource request
-    virtual void CfResObj_noop40(int arg);                                      // 0x40 set resource open
-    virtual void CfResObj_noop44();                                             // 0x44 teardown lookup entry
-    virtual int CfResObj_unk48(u32 arg);                                        // 0x48 masked resource request
-    virtual int CfResObj_unk4C(int arg);                                        // 0x4C probe + dispatch 0
-    virtual int ResObj_ZeroStubB_CD5C(int arg);                                 // 0x50 probe + cap handler
-    virtual void ResObj_NotifySound_C888(int arg2, int arg3, int arg4, f32 f1, f32 f2); // 0x54
-    virtual void CfResObj_noop58(int arg2, int arg3);                           // 0x58 reload notify
-    virtual void CfResObj_unk5C(int arg2, bool arg3, int arg4);                 // 0x5C reload event notify
-    virtual int ResObj_PollActive_C950() const;                                 // 0x60 live state id
+    virtual void update();                                                      // 0x0C
+    virtual void countEntryUsers();                                             // 0x10
+    virtual int isReady() const;                                                // 0x14
+    virtual int getObjectTypeMask();                                            // 0x20
+    virtual void cancelRequests();                                              // 0x24
+    virtual void release();                                                     // 0x28
+    virtual void forceReload();                                                 // 0x2C
+    virtual void setResId(int index, u32 value);                                // 0x30
+    virtual u32 getResId(int index);                                            // 0x34
+    virtual int requestBattleMotion();                                          // 0x38
+    virtual int requestWeapon(u32 id, u32 hand);                                // 0x3C
+    virtual void setSuspended(int suspended);                                   // 0x40
+    virtual void releaseEffectRes();                                            // 0x44
+    virtual int requestModel(u32 id);                                           // 0x48
+    virtual int requestMotion(int id);                                          // 0x4C
+    virtual int requestWeaponMotion(int id);                                    // 0x50
+    virtual void playSound(int soundId, int arg3, int priority, f32 volume, f32 maxVolume); // 0x54
+    virtual void stopSound(int soundId, int fade);                              // 0x58
+    virtual void pauseSound(int soundId, bool pause, int fade);                 // 0x5C
+    virtual int getSoundRecord() const;                                         // 0x60
 
-    /* 0x14 */ u32 field_14[8]; // 8-slot table (ResObj_GetWork_CCBC / ResObj_SetWork_CD68)
-    /* 0x34 */ u32 field_34;
-    /* 0x38 */ s16 field_38; // state (-1 = invalid; lha by CfResObj_noop2C)
-    /* 0x3A */ s16 field_3A;
-    /* 0x3C */ s16 field_3C;
-    /* 0x3E */ s16 field_3E;
-    /* 0x40 */ u16 field_40;
+    /* 0x14 */ u32 mResIds[8]; // resource tokens: 0 = motion, 1..5 = body parts, 6/7 = weapons
+    /* 0x34 */ ResInfoEntry* mWeaponMotionEntry; // entry already in memory, else mWeaponMotionEntryIndex
+    /* 0x38 */ s16 mMotionEntryIndex;            // table row of the shared motion file, -1 = none
+    /* 0x3A */ s16 field_3A;                     // like its neighbours, but only ever set to -1
+    /* 0x3C */ s16 mWeaponMotionEntryIndex;      // table row of the shared weapon motion, -1 = none
+    /* 0x3E */ s16 mReloadDelay;                 // frames until reload requests the files
+    /* 0x40 */ u16 mKeepPartIds;                 // name-guess: use mResIds 1..5, not the worn equipment
 };
-
-
-
-
-
-
 
 } // namespace cf
 
@@ -137,26 +90,9 @@ namespace nw4r { namespace math { struct VEC3; } }
 
 namespace cf {
 
-// Entry returned by CfRes_getEntryPtrCol0 in CfResPcImpl_cleanupStateCounters: +0x04 resource id
-// (compared against the secondary vtable slot +0x34 result) and s16 counters
-// at +0x38/+0x3A (incremented on a hit).
-struct CfResPcEntry38 {
-    u8 field_00[0x04];
-    /* 0x04 */ u32 field_04;
-    u8 field_08[0x38 - 0x08];
-    /* 0x38 */ s16 field_38;
-    /* 0x3A */ s16 field_3A;
-};
-
-
-
-
-
 } // namespace cf
 
 // Forward decl so the C-ABI import below can name the type.
-
-
 
 // C-ABI import previously pulled in via cf/CfBdat.hpp (not included here;
 // see the note in CfResPcImpl.cpp).
@@ -202,8 +138,6 @@ int CfRes_tryDelegateLoad0(int a, int b);
 class CScn;
 CScn* CfRes_getScene();
 class CMcaFile;
-
-
 
 // Model-layer global passed as the first scnImN4BuildByIdx argument (.sbss).
 

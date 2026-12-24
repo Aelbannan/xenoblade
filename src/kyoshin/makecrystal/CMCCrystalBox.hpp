@@ -301,9 +301,8 @@ extern BdatHeader* gpCrystalBoxSkillBdat;
 // comes from kyoshin/cf/CfGameManager.hpp; call sites cast the item pointer.
 u16 CItemBlock_getFlag120EC(int);
 // OnFileEvent (code_80135FDC-unit) imports: unmangled retail symbols keep C
-// linkage; getPackedFont uses the plain C++ form that re-derives the retail
+// linkage; getBattleFont01 uses the plain C++ form that re-derives the retail
 // mangled name (cf::CfGameManager::isClassicController comes from its header).
-// C++ linkage so MWCC mangles to the retail getPackedFont__Fv.
 
 // State-machine anim-completion callbacks (defined in this TU; retail symbols
 // are unmangled). extern "C" first declaration keeps the switch call relocs

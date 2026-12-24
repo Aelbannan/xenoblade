@@ -6,9 +6,9 @@
 namespace cf {
 class CHelp_CloseItemMenu : public CHelpSwitch {
 public:
-    CHelp_CloseItemMenu(u32 owner, u32 param) : CHelpSwitch(owner, param) {}
+    CHelp_CloseItemMenu(u32 seenFlag, u32 tutorialId) : CHelpSwitch(seenFlag, tutorialId) {}
 
-    virtual UNKWORD isTriggered();
+    virtual int isTriggered();
 };
 } // namespace cf
 

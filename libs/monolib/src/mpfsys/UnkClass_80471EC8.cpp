@@ -51,7 +51,7 @@ void mpfsys::UnkClass_80471EC8::update(void) { updateLayers(); }
 
 // Draws the display-list part of a map, if it has one.
 void mpfsys::UnkClass_80471EC8::submitDraw(
-    UnkDesc8047BB54* desc, UnkSceneDataObj* slotChain, u8* drawCfg, u32 paintMode) {
+    UnkDesc8047BB54* desc, MPFDrawSlot* slotChain, u8* drawCfg, u32 paintMode) {
     sMpfsysDrawState = this;
     if (desc->field_0x10 != 0) {
         CScnItemCamera* camera = mCamera->findViewCamera(mView);

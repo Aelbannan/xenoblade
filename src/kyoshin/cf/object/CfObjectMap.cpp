@@ -66,9 +66,9 @@ void cf::CfObjectMap::setPointEnabled(int flag) {
         mSubObj98->setFlag2OnTree(flag);
         if (field_0x6C & 0x8000) {
             if (flag) {
-                mMpf.field_0x10 |= 4;
+                mMpf.mFlags |= UnkClass_8047BB54::FLAG_VISIBLE;
             } else {
-                mMpf.field_0x10 &= ~4;
+                mMpf.mFlags &= ~UnkClass_8047BB54::FLAG_VISIBLE;
             }
         }
         if (mEnvLgtCtrl) {
@@ -372,9 +372,9 @@ void cf::CfObjectMap::CfObjectModel_setMono(u32 enable) {
     UnkClass_8047BB54* sub = &mMpf;
     if (sub != 0) {
         if (enable != 0) {
-            sub->field_0x10 |= 8;
+            sub->mFlags |= UnkClass_8047BB54::FLAG_GREY;
         } else {
-            sub->field_0x10 &= ~8;
+            sub->mFlags &= ~UnkClass_8047BB54::FLAG_GREY;
         }
     }
     CTaskLOD::setLODFilterFlag(enable);
@@ -395,7 +395,6 @@ void cf::CfObjectModel::CfObjectModel_setModelVisible(int arg) {
 u8* cf::CfObjectModel::CfObjectModel_getAnimFlags() { return 0; }
 
 u8* cf::CfObjectModel::CfObjectModel_getAnimState() { return 0; }
-
 
 void cf::CfObjectModel::CfObject_applyMoveYaw(float value) {
     // Retail forwarder at 0xD4 -> slot 0xD0 (virtual CfObject_syncMoveHead).

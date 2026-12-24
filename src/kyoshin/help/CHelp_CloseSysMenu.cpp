@@ -2,7 +2,7 @@
 
 namespace cf {
 
-UNKWORD CHelp_CloseSysMenu::isTriggered() {
+int CHelp_CloseSysMenu::isTriggered() {
     return setSwitch(SysWinGetSingleton() == 0);
 }
 

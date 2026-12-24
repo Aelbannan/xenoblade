@@ -10,17 +10,17 @@ namespace cf {
 // virtuals are emitted (weak) by CHelpManager.o, the TU that constructs it.
 class CHelp_Always : public CHelp {
 public:
-    CHelp_Always(u32 owner, u32 param) : CHelp(owner, param) {}
+    CHelp_Always(u32 seenFlag, u32 tutorialId) : CHelp(seenFlag, tutorialId) {}
 
-    virtual UNKWORD isTriggered() { return 1; }
+    virtual int isTriggered() { return 1; }
 };
 
-// TIPS variant: dispatchHelp refreshes the party menu instead of queueing the tutorial popup.
+// TIPS variant: dispatchHelp only shows a notice and does not open the tutorial.
 class CHelp_AlwaysTIPS : public CHelp_Always {
 public:
-    CHelp_AlwaysTIPS(u32 owner, u32 param) : CHelp_Always(owner, param) {}
+    CHelp_AlwaysTIPS(u32 seenFlag, u32 tutorialId) : CHelp_Always(seenFlag, tutorialId) {}
 
-    virtual void dispatchHelp() { refreshPartyMenu(); }
+    virtual void dispatchHelp() { showTips(); }
 };
 
 } // namespace cf

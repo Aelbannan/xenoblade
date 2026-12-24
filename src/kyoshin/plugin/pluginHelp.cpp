@@ -7,11 +7,11 @@
 #include "monolib/vm/yvm2.h"
 #include "kyoshin/CUICfManager.hpp"
 #include "kyoshin/menu/CMenuTutorial.hpp"
+#include "kyoshin/CUIWindowManager.hpp"
 
 extern "C" {
 
     extern void CtrlRemote_SetSharedBit(u32 destination, u32 value);
-    u32 CUICfManager_queueTutorialMenu(u32 a0, u32 a1, u32 a2);
 
 
 }
@@ -21,7 +21,7 @@ extern "C" {
 /// records that it was shown. Waits while a tutorial is open.
 int gameStart(VMThread* pThread) {
     if (CtrlRemote_TouchBitByArg(0x3340) == 0) {
-        CUICfManager_queueTutorialMenu(1, 0, 0);
+        CUICfManager::queueTutorialMenu(1, 0, 0);
         CtrlRemote_SetSharedBit(0x3340, 1);
     }
 
@@ -36,7 +36,7 @@ int gameStart(VMThread* pThread) {
 /// records that it was shown. Waits while a tutorial is open.
 int itemVision(VMThread* pThread) {
     if (CtrlRemote_TouchBitByArg(0x337D) == 0) {
-        CUICfManager_queueTutorialMenu(0x3E, 0, 0);
+        CUICfManager::queueTutorialMenu(0x3E, 0, 0);
         CtrlRemote_SetSharedBit(0x337D, 1);
     }
 
@@ -55,7 +55,7 @@ int ptChange(VMThread* pThread) {
     }
 
     cf::CfGameManager::enablePadFlags(-1, true);
-    UIWin_CreatePTChange(0);
+    CUIWindowManager::createPTChangeNotice(0);
     return 0;
 }
 

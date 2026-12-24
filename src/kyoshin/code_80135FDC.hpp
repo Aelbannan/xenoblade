@@ -50,22 +50,21 @@ extern char gIconNameBuffer[];
 extern char gItemNameBuffer[];
 
 // menu state globals
-extern u8 gSysMenuActive;
-extern u8 gMenuStateMain;
-extern u8 gMenuNotifyFlag;
-extern u8 gMenuStateSecondary;
-extern u8 gMenuStateReady;
-extern u32 gMenuParamA;
-extern u32 gMenuParamB;
-extern u8 gMenuBlockedFlag;
+extern u8 gMenuEnabled;
+extern u8 gSimpleEvent;
+extern u8 gKizunaTalk;
+extern u8 gQuestAffinity;
+extern u8 gQuestAffinityRefused;
+extern u32 gQuestAffinityGain;
+extern u32 gQuestAffinityShown;
+extern u8 gTalkVoiceWait;
 extern BdatHeader* gSysFileListBdat;
 extern BdatHeader* gSysIconListBdat;
-// 7-byte indexed buffer (GetCollectedFlagByte indexes &lbl[idx]).
-extern u8 gCollectedFlags[7];
-extern u8 gCollectedFlagCount;
-extern u16 gSlotItemIds[3];
-extern u8 gSlotItemCount;
-extern u8 gMenuSubStateFlag;
+extern u8 gPartyPcIds[7];
+extern u8 gPartyCount;
+extern u16 gPartyNpcIds[3];
+extern u8 gPartyNpcCount;
+extern u8 gLastPlayAward;
 extern u8 gMenuDepth[8];
 extern const wchar_t* gSjisTablePtr;
 // Defined in cf/CfBdat.cpp.

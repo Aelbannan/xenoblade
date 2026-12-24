@@ -1480,7 +1480,7 @@ void cf::CTaskREvtSequence::StopSequence() {
     if (MiniMapHasGlobalData() == 0) {
         if (isEventPending() != 0 ||
             strstr(this->mPath.c_str(), "vs17210100") == 0) {
-            CUICfManager_createQueuedMenus();
+            CUICfManager::queueMiniMap();
         }
     }
     if (isFlag(0x2000)) {
@@ -1488,7 +1488,7 @@ void cf::CTaskREvtSequence::StopSequence() {
             UIBattleCreateVisionMenu();
         }
         if (EneSt_GetSingleton() == 0) {
-            CUICfManager_queueEventMenu();
+            CUICfManager::queueEnemyStateMenu();
         }
     }
 }

@@ -1,5 +1,5 @@
-// Translation unit for LOD::UnkClass_8046A530.
-// Full layout information is in UnkClass_8046A530.hpp.
+// Swinging chains and wandering points that move grass, leaves and billboards of
+// the map.
 
 #include <harness_catalog.h>
 #include <PowerPC_EABI_Support/MSL_C/MSL_Common/rand.h>
@@ -12,37 +12,18 @@
 #include "monolib/math/CQuat.hpp"
 #include "monolib/math/CVec3.hpp"      // ml::CVec3 + nw4r math inlines (VEC3*, FrSqrt, Warning)
 
-// .sdata2 constants are written as source literals; MWCC emits the TU's own
-// literal pool in first-use order, matching the retail 0x68-byte pool.
-
-// Warning() file / format rodata strings (nw4r db assert).
-
 using LOD::LODElement_8046A530;
 using LOD::LODWalkElem_8046A530;
 
-// ---------------------------------------------------------------------------
-// Constructor (retail 8046E500).  MWCC's implicit
-// member-array initialization of mElems[24] (whose elements hold ml::CVec3
-// v[7] with an empty ctor) produces the retail range check at +0x1d4..+0x1200,
-// followed by initLodState().
-// ---------------------------------------------------------------------------
 LOD::UnkClass_8046A530::UnkClass_8046A530() {
     this->initLodState();
 }
 
-// ---------------------------------------------------------------------------
-// Destructor (empty body): MWCC emits the deleting-dtor shape (operator
-// delete when the pointer and the deletion flag are both non-zero) and the
-// no-action extab record retail carries.
-// ---------------------------------------------------------------------------
 LOD::UnkClass_8046A530::~UnkClass_8046A530() {}
 
-
-// ---------------------------------------------------------------------------
-// initLodState: clears the walkers and chain velocities, gives every chain a
+// Clears the walkers and chain velocities, gives every chain a
 // random horizontal direction, and lays the chains out by batch: up from the
 // origin, down from it, and along X.
-// ---------------------------------------------------------------------------
 void LOD::UnkClass_8046A530::initLodState() {
     for (int i = 0; i < 8; i++) {
         mWalks[i].mVel.set(0.0f, 0.0f, 0.0f);
@@ -87,22 +68,17 @@ void LOD::UnkClass_8046A530::initLodState() {
     field_0x1200 = 0.3f;
     field_0x1204 = 0.1f;
     field_0x1208 = 0.6f;
-    field_0x120C = 1.0f;
+    mPlaySpeed = 1.0f;
     field_0x1210 = 1.0f;
     field_0x1214 = 10.0f;
     field_0x1218 = 10.0f;
-    field_0x121C = 0xa;
+    mVariation = 0xa;
 }
-
 
 void LOD::UnkClass_8046A530::isLodActive(int flags, f32 scale) { advanceLodAnim(flags, scale); }
 
-// ---------------------------------------------------------------------------
-// setVariation: record the type at 0x121c and set the 0x1200/0x1204/0x1208
-// floats from per-type constants.
-// ---------------------------------------------------------------------------
 void LOD::UnkClass_8046A530::setVariation(int type) {
-    field_0x121C = type;
+    mVariation = type;
     if (type == 0) {
         field_0x1200 = 0.0f;
         field_0x1204 = 0.0f;
@@ -126,14 +102,12 @@ void LOD::UnkClass_8046A530::setVariation(int type) {
     field_0x1208 = 1.5f;
 }
 
-// ---------------------------------------------------------------------------
-// advanceLodAnim: advance the animation by `scale`; when the countdown runs
+// Advance the animation by `scale`; when the countdown runs
 // out, pick a new countdown and blend factor, then step the walkers and the
 // chain batches that `flags` selects.
-// ---------------------------------------------------------------------------
 
 void LOD::UnkClass_8046A530::advanceLodAnim(int flags, f32 scale) {
-    f32 step = field_0x120C * scale;
+    f32 step = mPlaySpeed * scale;
     field_0x1210 = step;
     f32 counter = field_0x1218 - step;
     field_0x1218 = counter;
@@ -165,10 +139,8 @@ void LOD::UnkClass_8046A530::advanceLodAnim(int flags, f32 scale) {
     }
 }
 
-// ---------------------------------------------------------------------------
-// updateLodWalk: each walker turns its direction at random, is pushed along it
+// Each walker turns its direction at random, is pushed along it
 // with a damped velocity, and is pulled back when it strays from the origin.
-// ---------------------------------------------------------------------------
 void LOD::UnkClass_8046A530::updateLodWalk(LODWalkElem_8046A530* e) {
     ml::CVec3 t;
     ml::CVec3 tmp3;
@@ -209,11 +181,9 @@ void LOD::UnkClass_8046A530::updateLodWalk(LODWalkElem_8046A530* e) {
     nw4r::math::VEC3Scale(e->mVel, e->mVel, 1.0f - 0.03f * field_0x1210);
 }
 
-// ---------------------------------------------------------------------------
-// updateLodBatch0: moves one three-point chain (elements 0-7) that stands on
+// Moves one three-point chain (elements 0-7) that stands on
 // its fixed first point: a random push, two springs, a pull back to the rest
 // positions, then the two orientation matrices against the Y axis.
-// ---------------------------------------------------------------------------
 void LOD::UnkClass_8046A530::updateLodBatch0(LODElement_8046A530* e, f32 rate) {
     static f32 velocityScale = 0.005f;
     ml::CVec3 dir;
@@ -302,10 +272,8 @@ void LOD::UnkClass_8046A530::updateLodBatch0(LODElement_8046A530* e, f32 rate) {
     e->mVel[0].setZero();
 }
 
-// ---------------------------------------------------------------------------
-// updateLodBatch1: the same chain hanging down from its fixed first point
+// The same chain hanging down from its fixed first point
 // (elements 8-15); the push is random in all three axes.
-// ---------------------------------------------------------------------------
 void LOD::UnkClass_8046A530::updateLodBatch1(LODElement_8046A530* e, f32 rate) {
     static f32 velocityScale = 0.005f;
     ml::CVec3 dir;
@@ -394,9 +362,7 @@ void LOD::UnkClass_8046A530::updateLodBatch1(LODElement_8046A530* e, f32 rate) {
     e->mVel[0].setZero();
 }
 
-// ---------------------------------------------------------------------------
-// updateLodBatch2: the same chain lying along the X axis (elements 16-23).
-// ---------------------------------------------------------------------------
+// The same chain lying along the X axis (elements 16-23).
 void LOD::UnkClass_8046A530::updateLodBatch2(LODElement_8046A530* e, f32 rate) {
     static f32 velocityScale = 0.005f;
     ml::CVec3 dir;
@@ -485,26 +451,17 @@ void LOD::UnkClass_8046A530::updateLodBatch2(LODElement_8046A530* e, f32 rate) {
     e->mVel[0].setZero();
 }
 
-// ---------------------------------------------------------------------------
-// checkLodFlagState: OR 0x20000 into the flag word at 0x00 and store it.  If bit
-// 0x40 was set in the result, stop; otherwise clear bit 0x40 and set bit
-// 0x100.
-// ---------------------------------------------------------------------------
-void LODElem20::checkLodFlagState() {
-    u32 v = field_0x0 | 0x20000;
-    field_0x0 = v;
+// The frame was set from outside: updates the collision once, also of an element
+// that is stopped.
+void LODElem::checkLodFlagState() {
+    u32 v = mFlags | 0x20000;
+    mFlags = v;
     if (!(v & 0x40)) {
         return;
     }
-    field_0x0 = (v & ~0x40) | 0x100;
+    mFlags = (v & ~0x40) | 0x100;
 }
 
-/**
- * Forwarder tail call into the embedded LODMemMan's buffer init (retail:
- * `addi r3, r3, 0xa44; b LODMemMan::initElementBuffers`).  Called from the
- * CTaskLOD factory with (handle, size); the LODMemMan is a member of the
- * enclosing manager, so this is a method of that class.
- */
-void LOD::UnkClass_8046D144::initElementBuffers(u32 handle, u32 size) {
+void LOD::LODManager::initElementBuffers(u32 handle, u32 size) {
     mMemMan.initElementBuffers(handle, size);
 }

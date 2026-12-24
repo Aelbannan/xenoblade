@@ -18,6 +18,7 @@
 #include "kyoshin/cf/CfGameManager.hpp"
 
 #include "kyoshin/plugin/ocBdat.hpp"
+#include "kyoshin/CUIWindowManager.hpp"
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 
 
@@ -103,7 +104,7 @@ void CfObjectNpc::CfObject_UnkVirtualFunc4() {
             this->checkStateFlags8(1) != 0 &&
             this->checkStateFlags(1) == 0 &&
             this->checkStateFlags(0x10) == 0 &&
-            UIWin_HasPendingUpdate(1) == 0) {
+            CUIWindowManager::isBlocking(1) == 0) {
             if (this->mTimer > 0.1f) {
                 this->applyStateFlags(3);
                 static_cast<cf::CObjectParam*>(this)->CObjectParam_signalActionEnd(0);

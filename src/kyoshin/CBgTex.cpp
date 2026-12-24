@@ -41,7 +41,7 @@ void CBgTex::BgTex_SetupRegion_3A24() {
     } else if (regionId == 0x1A) {
         buildLayout(&mLayout, sCbgTexArcAccessor, "mf00_reg_bg07.brlyt");
     } else {
-        switch (MapValueToRank6(regionId)) {
+        switch (getMapTown(regionId)) {
         case 1:
             buildLayout(&mLayout, sCbgTexArcAccessor, "mf00_reg_bg01.brlyt");
             break;
@@ -89,7 +89,7 @@ bool CBgTex::BgTex_Acquire_3C14() {
     } else if (regionId == 0x1A) {
         file = "menu/jp/BgTex07.arc";
     } else {
-        switch (MapValueToRank6(regionId)) {
+        switch (getMapTown(regionId)) {
         case 1:
             file = "menu/jp/BgTex01.arc";
             break;

@@ -7,8 +7,8 @@
 namespace cf {
 class CHelp_ItemCole : public CHelp {
 public:
-    CHelp_ItemCole(u32 owner, u32 param) : CHelp(owner, param) {}
+    CHelp_ItemCole(u32 seenFlag, u32 tutorialId) : CHelp(seenFlag, tutorialId) {}
 
-    virtual UNKWORD isTriggered();
+    virtual int isTriggered();
 };
 } // namespace cf

@@ -111,8 +111,8 @@ FxParams sCamShakeParamsC = {
 // Camera-depth bdat table names (cfCam_reloadDefaults indexes it by camera id).
 const char* sCamBdatTableNameTable[3] = {"High", "Normal", "Low"};
 
-// cfCam_loadTuneTbl: refresh the shared camera tables from the Class_80296898
-// instance's selection bytes. inst->mSlotFlags[3] picks the 0x80527208 table entry (copied
+// cfCam_loadTuneTbl: refresh the shared camera tables from the CGameOption
+// instance's selection bytes. inst->mCameraSpeedX picks the 0x80527208 table entry (copied
 // cfCam_reloadDefaults: camera-default reload for camera id arg1. Builds two bdat
 // column names from the message string table, resolves the active game-manager
 // camera row (vtable slot 0x60 gate supplies the row override at +0x8C), reads
@@ -150,24 +150,24 @@ void cfCam_reloadDefaults(int arg1, int arg2) {
     }
 }
 
-// into the .sdata float 0x80661B3C); inst->mSlotFlags[2] picks the 0x8052721C table entry
+// into the .sdata float 0x80661B3C); inst->mCameraSpeedY picks the 0x8052721C table entry
 // and the +0x40/+0x44/+0x48/+0x74 .sdata floats. The two .sdata2 constants
 // stay in FPRs (f1/f0).
 void cfCam_loadTuneTbl() {
-    const Class_80296898* inst = Class_80296898::getInstance();
-    unsigned int idx3 = inst->mSlotFlags[3];
+    const CGameOption* inst = CGameOption::getInstance();
+    unsigned int idx3 = inst->mCameraSpeedX;
     cfCamVar_0p07f = cfCamTuneRatesA[idx3];
-    unsigned int idx2 = inst->mSlotFlags[2];
+    unsigned int idx2 = inst->mCameraSpeedY;
     cfCamVar_0p07f_alt2 = cfCamTuneRatesB[idx2];
     cfCamVar_0p3f = 0.045f;
     cfCamVar_0p3f_alt2 = 0.045f;
     cfCamVar_0p65f = 0.65f;
 }
 // Retail cfCam_refreshBA8: refresh cfCamVar_0p13f from the 0x80527230 table
-// using Class_80296898 selection byte 4.
+// using CGameOption selection byte 4.
 void cfCam_refreshBA8() {
-    const Class_80296898* inst = Class_80296898::getInstance();
-    unsigned char idx = inst->mSlotFlags[4];
+    const CGameOption* inst = CGameOption::getInstance();
+    unsigned char idx = inst->mCameraZoomSpeed;
     cfCamVar_0p13f = cfCamTuneRatesC[idx];
 }
 
@@ -179,7 +179,7 @@ inline ml::CVec3 cfCam_mtxGetTrans(const ml::CMat34& mtx) {
 // cfCam_initCamConsts: camera-constant init + selection-byte table refresh. Stores
 // the initial .sdata camera globals (positions, follow distance, flag word,
 // selection byte) from .sdata2 constants, then mirrors the three
-// Class_80296898 selection bytes through the 0x80527208 / 0x8052721C /
+// CGameOption selection bytes through the 0x80527208 / 0x8052721C /
 // 0x80527230 tables (cfCam_loadTuneTbl plus the +0x4 entry) and hands both args
 // to cfCam_reloadDefaults.
 void cfCam_initCamConsts(int arg1, int arg2) {
@@ -819,25 +819,25 @@ void cf::CfCamFollow::initFollowState(const ml::CVec3* src) {
     field_0x40 = *src;
     field_0x58 = *src;
 }
-// CfCamFollow::syncSelFlags: follow-cam flag sync from the Class_80296898 selection
+// CfCamFollow::syncSelFlags: follow-cam flag sync from the CGameOption selection
 // bytes. Bytes 0/1 toggle the 0x8/0x4 flags; byte 6 clears the 0x40000 flag
 // and zeroes the +0x21C/+0x220 distances. When the 0x80663DE0 gate is clear,
 // refresh the shared tables (cfCam_loadTuneTbl) and - if selection byte 5 differs
 // from the 0x80661BA4 state - run the state routine with flag 1.
 void cf::CfCamFollow::syncSelFlags() {
-    const Class_80296898* inst = Class_80296898::getInstance();
-    this->setFlag(8, inst->mSlotFlags[0] != 0);
-    this->setFlag(4, inst->mSlotFlags[1] != 0);
-    this->setFlag(0x40000, inst->mSlotFlags[6] == 0);
-    if (inst->mSlotFlags[6] == 0) {
+    const CGameOption* inst = CGameOption::getInstance();
+    this->setFlag(8, inst->mCameraDirY != 0);
+    this->setFlag(4, inst->mCameraDirX != 0);
+    this->setFlag(0x40000, inst->mCameraSlope == 0);
+    if (inst->mCameraSlope == 0) {
         unk21C = 0.0f;
         unk220 = 0.0f;
     }
     if (cfCamInitGate == 0) {
         cfCam_loadTuneTbl();
         cfCam_refreshBA8();
-        if ((unsigned int)inst->mSlotFlags[5] != (unsigned int)cfCamVar_1) {
-            cfCam_reloadDefaults(inst->mSlotFlags[5], 1);
+        if ((unsigned int)inst->mCameraHeight != (unsigned int)cfCamVar_1) {
+            cfCam_reloadDefaults(inst->mCameraHeight, 1);
         }
     }
 }
@@ -947,8 +947,8 @@ void cf::CfCamFollow::updateFollowCam(ml::CVec3* arg) {
         }
     }
     setClear1D4(0x20000000, 0);
-    const Class_80296898* inst = Class_80296898::getInstance();
-    if (inst->mSlotFlags[7] != 0) {
+    const CGameOption* inst = CGameOption::getInstance();
+    if (inst->mCameraTarget != 0) {
         // game-manager probe via vtable slot 0x60; its result is the
         // follow-target handle fed to the arts-state gate
         if (cfCam_artsGateClr(getTarget()) != 0 &&
@@ -1040,8 +1040,8 @@ void cf::CfCamFollow::updateYaw(const ml::CVec3* arg2, float* out1,
 // storing the float arg into +0x1F0 while engaged. Returns whether the
 // manager is running.
 int cf::CfCamFollow::maintainFlg(float val) {
-    const Class_80296898* inst = Class_80296898::getInstance();
-    if (inst->mSlotFlags[7] != 0) {
+    const CGameOption* inst = CGameOption::getInstance();
+    if (inst->mCameraTarget != 0) {
         if (this->testFlag(0x4000) == 0) {
             this->setFlag(0x4000, 1);
             if (this->testFlag(0x800000) != 0) {
@@ -1068,7 +1068,7 @@ int cf::CfCamFollow::maintainFlg(float val) {
             this->clearFlag(0x400000);
         }
     }
-    return inst->mSlotFlags[7] != 0 ? 1 : 0;
+    return inst->mCameraTarget != 0 ? 1 : 0;
 }
 // cfCam_copySavedState: copy a saved camera-state block (or id's object) into the
 // active camera-state buffer. Gates on the manager and the active object,

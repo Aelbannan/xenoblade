@@ -272,18 +272,17 @@ void CTitleAHelp::layoutHelpRow(u8 arg) {
             char* texName = MakeTplNameSysFile(keyVal);
 
             nw4r::lyt::ArcResourceAccessor* accessor = ::CUICfManager_getArcResourceAccessor();
-            void* resource = accessor->GetResource(
+            TPLPalette* resource = (TPLPalette*)accessor->GetResource(
                 nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, NULL);
 
             if (resource != nullptr) {
-                PaneSetTexPaletteByName(mLayout, (const char*)buf1, (TPLPalette*)resource);
+                PaneSetTexPaletteByName(mLayout, (const char*)buf1, resource);
 
                 nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName(buf1, true);
                 if (pane != nullptr) {
-                    // Resource -> pointer table -> image header (height @0, width @2).
-                    u32* texPtr = *(u32**)((u8*)resource + 8);
-                    u16 width = *(u16*)(*texPtr + 2);
-                    u16 height = *(u16*)(*texPtr + 0);
+                    TPLHeader* header = resource->descriptorArray->textureHeader;
+                    u16 width = header->width;
+                    u16 height = header->height;
                     pane->SetSize(nw4r::lyt::Size((f32)width, (f32)height));
                 }
             }

@@ -4,10 +4,6 @@
 #include <cstring>
 #include <cmath>
 
-// MemManager's static members are defined here, in retail address order.
-// rename_syms.py maps the retired retail slots to these real definitions.
-extern "C" {
-// .sdata 0x80663500-0x80663518 (declaration order = retail address order):
 const char* mtl::MemManager::scRegionNameMEM1 = "Mem1";
 const char* mtl::MemManager::scRegionNameMEM2 = "Mem2";
 mtl::ALLOC_HANDLE mtl::MemManager::sHandleMEM1 = INVALID_HANDLE;
@@ -17,10 +13,8 @@ bool mtl::MemManager::lbl_80665E38 = true;
 bool mtl::MemManager::lbl_80665E39 = true;
 u32 mtl::MemManager::MemRegion::sMaxSizeMEM1 = OS_MEM_MB_TO_B(6);
 
-// .bss 0x80653EE0: the region-array storage (retail sRegionBuffer).
-mtl::RawArray<mtl::MemManager::MemRegion, mtl::MAX_ALLOC_REGION> sRegionBuffer__Q23mtl10MemManager;
+mtl::RawArray<mtl::MemManager::MemRegion, mtl::MAX_ALLOC_REGION> mtl::MemManager::sRegionArray;
 
-// .sbss: declaration order and natural u32 alignment reproduce retail gaps.
 u32 mtl::MemManager::sRegionUniqueId;
 
 bool mtl::MemManager::lbl_80667E54;
@@ -28,7 +22,6 @@ bool mtl::MemManager::lbl_80667E54;
 u32 mtl::MemManager::MemRegion::sMaxSizeMEM2;
 
 bool mtl::MemManager::sIsOptimalAlloc;
-}
 
 namespace mtl {
 
@@ -52,10 +45,7 @@ DECOMP_INLINE MemManager::MemRegion::MemRegion() :
     unk6C(0) {}
 
 MemManager::MemRegion::~MemRegion() {
-    //Both operands assigned in-compare: the SDA-direct load keeps retail's
-    //first-emission slot and r4 color, the extra handle temp fixes the
-    //allocator graph, and the both-impure tie lists (member, SDA) like
-    //retail's cmpl. (Split declare for colors from assign for loads.)
+    //The assignments are needed: a plain comparison gives other code
     ALLOC_HANDLE handle;
     ALLOC_HANDLE hMEM1;
     //Must deallocate if this region is not the MEM1/MEM2 region
@@ -464,7 +454,7 @@ void MemManager::initialize() {
     sRegionUniqueId = 0;
     lbl_80665E39 = true;
     //Initialize the memory region array entries
-    sRegionBuffer__Q23mtl10MemManager.initialize();
+    sRegionArray.initialize();
 
     //Why assume that it starts from 0x80000000?
     void* mem1RegionLo = OSGetMEM1ArenaLo();
@@ -493,7 +483,6 @@ void MemManager::initialize() {
     sHandleMEM1 = create(mem1RegionMax,
         (u8*)OSGetMEM1ArenaHi() - (u8*)mem1RegionMax, scRegionNameMEM1);
 
-    // This is the same static member used by getHandleMEM2 / setHandleMEM2.
     sHandleMEM2 = create(OSGetMEM2ArenaLo(),
         (u8*)MEM2_REGION_END - (u8*)OSGetMEM2ArenaLo(), scRegionNameMEM2);
 }
@@ -652,7 +641,6 @@ Gets the allocation handle for the root MEM2 region.
 MEM2 is used for assets and other large allocations.
 */
 ALLOC_HANDLE MemManager::getHandleMEM2() {
-    // This is the same static member written by setHandleMEM2.
     return sHandleMEM2;
 }
 
@@ -661,7 +649,6 @@ Sets the allocation handle for the root MEM2 region.
 MEM2 is used for assets and other large allocations.
 */
 void MemManager::setHandleMEM2(ALLOC_HANDLE handle) {
-    // Same retail SDA slot as getHandleMEM2 (do not dual-write sHandleMEM2).
     sHandleMEM2 = handle;
 }
 
@@ -800,7 +787,7 @@ bool MemManager::deallocate(void* p) {
 Gets a pointer to the memory region indicated by 'handle'.
 */
 MemManager::MemRegion* MemManager::getRegion(ALLOC_HANDLE handle) {
-    return sRegionBuffer__Q23mtl10MemManager[ALLOC_HANDLE_REGION(handle)];
+    return sRegionArray[ALLOC_HANDLE_REGION(handle)];
 }
 
 /*
@@ -936,9 +923,6 @@ f32 MemManager::getPercentAlloc(ALLOC_HANDLE handle) {
         return 0.0f;
     }
 
-    // Plain u32->f32 casts: MWCC expands each as the store-0x43300000/lfd/
-    // fsubs-2^52 idiom in single precision (retail keeps lbl_eu_8066A1C8 as
-    // the shared .sdata2 correction constant).
     return (f32)(region->mSize - region->mFreeBytes) /
         (f32)region->mSize * 100.0f;
 }

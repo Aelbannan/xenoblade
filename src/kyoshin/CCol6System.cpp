@@ -28,6 +28,7 @@ class CfGameManager;
 #include "monolib/scn/code_804BC9EC.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
 #include "kyoshin/cf/object/CfObjectMap.hpp"
+#include "kyoshin/CUIWindowManager.hpp"
 
 // CItem_initItemImplInstances uses its canonical typed decl from
 // include/kyoshin/cf/CItem.hpp; the item pointer is cast at the call site.
@@ -85,26 +86,26 @@ void CCol6CheckBat::Term() {
 // window (sCol6QueuedWindowId + 0x100) when a window id is queued; either way the
 // bat ends up flagged done at +0x64.
 void CCol6CheckBat::Move() {
-    if (IsMenuState621F0() == 0) {
+    if (isMenuEnabled() == 0) {
         return;
     }
 
     if (sCol6QueuedWindowId >= 0) {
-        CUICfManager_setMessageWindowVisible(1);
+        CUICfManager::setKeepRequestOrder(1);
         char* msg = BdatTouchStringCell("MNU_col6", "name", 0x7f);
-        UIWin_CreateSysWin0(msg, 0, 0);
+        CUIWindowManager::createSystemWindow(msg, 0, 0);
         msg = BdatTouchStringCell("MNU_col6", "name", 0x80);
-        UIWin_CreateSysWin0(msg, 0, 0);
+        CUIWindowManager::createSystemWindow(msg, 0, 0);
 
-        UIWin_CreateQuestWin(sCol6QueuedWindowId + 0x100, 0, 0);
+        CUIWindowManager::createQuestWin(sCol6QueuedWindowId + 0x100, 0, 0);
         sCol6QueuedWindowId = -1;
-        CUICfManager_setMessageWindowVisible(0);
+        CUICfManager::setKeepRequestOrder(0);
 
         // Retail keeps a copy of this store in BOTH arms (the b-over-else
         // emits the extra branch); do not hoist it out of the if/else.
-        mField64 = 1;
+        mRemoveRequest = 1;
     } else {
-        mField64 = 1;
+        mRemoveRequest = 1;
     }
 }
 
@@ -235,7 +236,7 @@ void CCol6Hint::Term() {
 void CCol6Hint::Move() {
     // Three-term short-circuit gate: retail emits beq/beq for the first two
     // conditions and an inverted bne-body / b-over-exit pair for the last.
-    if (IsMenuState621F0() == 0 || mFlag98 == 0 ||
+    if (isMenuEnabled() == 0 || mFlag98 == 0 ||
         mScrollBar.isVisible() == 0) {
         return;
     }
@@ -303,13 +304,13 @@ void CCol6Hint::Move() {
                 s32 idx = mCursorRow + mTopRow;
                 u32 entry = mHintIds[idx];
                 if (entry != 0) {
-                    mField60 = (u8)BdatGetU8ByTableKey(
+                    mSelectNum = (u8)BdatGetU8ByTableKey(
                         "CL6_hintlist", "U_ID", entry);
                 } else {
-                    mField60 = 0xff;
+                    mSelectNum = 0xff;
                 }
             }
-            mField64 = 1;
+            mRemoveRequest = 1;
             break;
 
         default:
@@ -372,7 +373,7 @@ void CCol6Hint::cbRenderBefore(CScn*) {
         (gmPauseFlags & 0x200000) != 0) {
         return;
     }
-    if (IsMenuState621F0() == 0 || mFlag98 == 0 ||
+    if (isMenuEnabled() == 0 || mFlag98 == 0 ||
         mScrollBar.isVisible() == 0) {
         return;
     }
@@ -776,10 +777,10 @@ void CCol6System::finishRewards() {
     if (Col6_ScanItemSlots_D310() != 0) {
         Col6_ReserveBoxSlot_D3A0();
         mFieldA4 = CCol6System::COL6_SYS_STATE_21;
-        CUICfManager_queueFadeMenu(0, 0, -1.0f, -1.0f, -1.0f);
+        CUICfManager::queueFadeMenu(0, 0, -1.0f, -1.0f, -1.0f);
     } else {
         mFieldA4 = CCol6System::COL6_SYS_STATE_21;
-        CUICfManager_queueFadeMenu(0, 0, -1.0f, -1.0f, -1.0f);
+        CUICfManager::queueFadeMenu(0, 0, -1.0f, -1.0f, -1.0f);
     }
 }
 
@@ -880,7 +881,7 @@ void CCol6System::Term() {
 // post the camera moves through the CfGameManager API. All states fall
 // through to the common tail (anim-host tick, cursor/window updates).
 void CCol6System::Move() {
-    if (IsMenuState621F0() == 0 || mFlagA0 == 0 || mSysWin1.isReady() == 0 ||
+    if (isMenuEnabled() == 0 || mFlagA0 == 0 || mSysWin1.isReady() == 0 ||
         mSysWin2.isReady() == 0) {
         return;
     }
@@ -925,11 +926,11 @@ void CCol6System::Move() {
     case CCol6System::COL6_SYS_STATE_5:
         // Out anim done: resolve the target index from the player slot.
         if (AnimRewindFrame(mAnim90, 1.0f) == 0) break;
-        mField60 = 0xff;
-        if (mCurPlayer == 2) mField60 = 1;
-        else if (mCurPlayer == 1) mField60 = 2;
+        mSelectNum = 0xff;
+        if (mCurPlayer == 2) mSelectNum = 1;
+        else if (mCurPlayer == 1) mSelectNum = 2;
         mCurPlayer = 0;
-        mField64 = 1;
+        mRemoveRequest = 1;
         break;
 
     case CCol6System::COL6_SYS_STATE_6:
@@ -951,8 +952,8 @@ void CCol6System::Move() {
     case CCol6System::COL6_SYS_STATE_8:
         // Box anim done: resolve target.
         if (advanceAnimTransform(mAnim9C, 1.0f) == 0) break;
-        mField60 = 0xff;
-        mField64 = 1;
+        mSelectNum = 0xff;
+        mRemoveRequest = 1;
         break;
 
     case CCol6System::COL6_SYS_STATE_9:
@@ -980,7 +981,7 @@ void CCol6System::Move() {
         if (mSysWin1.isActive() == 0) break;
         if ((s8)mPadA5_1 == 0) {
             mFieldA4 = CCol6System::COL6_SYS_STATE_13;
-            CUICfManager_queueFadeMenu(0, 0, -1.0f, -1.0f,
+            CUICfManager::queueFadeMenu(0, 0, -1.0f, -1.0f,
                           -1.0f);
             SyncBoxSlot_0EE4(mCurPlayer);
         } else {
@@ -996,15 +997,15 @@ void CCol6System::Move() {
     case CCol6System::COL6_SYS_STATE_14:
         // Fade idle: resolve target and flag.
         if (getFadeMenu() != 0) break;
-        mField60 = 0xff;
-        mField64 = 1;
+        mSelectNum = 0xff;
+        mRemoveRequest = 1;
         break;
 
     case CCol6System::COL6_SYS_STATE_15:
         // Sound done: fade out and move the camera to the stored position.
         if (CfSoundMan_TouchSlotById(mFieldA2) != 0) break;
         mFieldA4 = CCol6System::COL6_SYS_STATE_16;
-        CUICfManager_queueFadeMenu(2, 0, -1.0f, -1.0f,
+        CUICfManager::queueFadeMenu(2, 0, -1.0f, -1.0f,
                       -1.0f);
         cf::CfGameManager::notifyBattleSystem(9, 0, 0, 0, 0);
         cf::CfGameManager::isEffectReady(0, &mCamPos, &mCamLookAt, 0.0f, 0);
@@ -1053,7 +1054,7 @@ void CCol6System::Move() {
             if (isFadeActive(fade) != 0) break;
         }
         mFieldA4 = CCol6System::COL6_SYS_STATE_14;
-        CUICfManager_queueFadeMenu(2, 0, -1.0f, -1.0f,
+        CUICfManager::queueFadeMenu(2, 0, -1.0f, -1.0f,
                       -1.0f);
         cf::CfGameManager::lookupEffectForResource(0, 0, 0);
         break;
@@ -1149,7 +1150,7 @@ void CCol6System::Move() {
             u16 id = BdatGetU16ByTableKey("CL6_rwdlist",
                                    "itemID",
                                    mCurPlayer + 1);
-            UIWin_CreateItemMulti(id, 0, 0, 0, 0, 1, 0, 1, 0);
+            CUIWindowManager::createGetItemMulti(id, 0, 0, 0, 0, 1, 0, 1, 0);
         }
         break;
 
@@ -1175,7 +1176,7 @@ void CCol6System::Move() {
                                      0x7c);
             u16 id = BdatGetU16ByTableKey("CL6_rwdlist",
                                    "itemID", 5);
-            UIWin_CreateItemMulti(id, 0, 0, 0, 0, 1, 0, 1, 0);
+            CUIWindowManager::createGetItemMulti(id, 0, 0, 0, 0, 1, 0, 1, 0);
         }
         break;
 
@@ -1219,7 +1220,7 @@ void CCol6System::Move() {
             }
         } else {
             mFieldA4 = CCol6System::COL6_SYS_STATE_21;
-            CUICfManager_queueFadeMenu(0, 0, -1.0f, -1.0f,
+            CUICfManager::queueFadeMenu(0, 0, -1.0f, -1.0f,
                           -1.0f);
         }
         break;
@@ -1274,7 +1275,7 @@ bool CCol6System::OnFileEvent(CEventFile* event) {
 
 // cbRenderBefore - draw both embedded windows through a stack DrawInfo.
 void CCol6System::cbRenderBefore(CScn*) {
-    if (IsMenuState621F0() == 0 || mFlagA0 == 0 ||
+    if (isMenuEnabled() == 0 || mFlagA0 == 0 ||
         mSysWin1.isReady() == 0 || mSysWin2.isReady() == 0) {
         return;
     }
@@ -1326,7 +1327,7 @@ void col6SysLayout(CCol6System* sys) {
     ApplyFontToTxtPanes(rootPane, fontObj->getFont());
 
     // If the font value is present, label all 21 count panes with it.
-    nw4r::ut::PackedFont* font9C = CUICfManager_getPackedFont9C();
+    nw4r::ut::PackedFont* font9C = getBattleFont02();
     if (font9C != 0) {
         setLayoutTextBoxFont(sys->mLayout, "txt_now02", font9C);
         setLayoutTextBoxFont(sys->mLayout, "txt_now_val01", font9C);
@@ -2180,7 +2181,7 @@ void CCol6System::OpenBox_2DB4() {
 
     mFieldA4 = CCol6System::COL6_SYS_STATE_23;
     f32 vol = -1.0f;
-    CUICfManager_queueFadeMenu(2, 0, vol, vol, vol);
+    CUICfManager::queueFadeMenu(2, 0, vol, vol, vol);
     cf::CfGameManager::notifyBattleSystem(9, 0, 0, 0, 0);
     cf::CfGameManager::isEffectReady(0, &mCamPos, &mCamLookAt, 0.0f, 0);
     cf::CfGameManager::notifyCameraManager();
@@ -2305,7 +2306,7 @@ void col6Win2Count(CCol6System* sys) {
 
         if (ok != 0) {
             sys->mFieldA4 = CCol6System::COL6_SYS_STATE_22;
-            CUICfManager_queueFadeMenu(0, 0, -1.0f, -1.0f,
+            CUICfManager::queueFadeMenu(0, 0, -1.0f, -1.0f,
                           -1.0f);
         } else if (big != 0) {
             // "player N joined" banner in window 2.
@@ -2323,11 +2324,11 @@ void col6Win2Count(CCol6System* sys) {
             if (Col6_ScanItemSlots_D310()) {
                 Col6_ReserveBoxSlot_D3A0();
                 sys->mFieldA4 = CCol6System::COL6_SYS_STATE_21;
-                CUICfManager_queueFadeMenu(0, 0, -1.0f, -1.0f, -1.0f);
+                CUICfManager::queueFadeMenu(0, 0, -1.0f, -1.0f, -1.0f);
                 return;
             }
             sys->mFieldA4 = CCol6System::COL6_SYS_STATE_21;
-            CUICfManager_queueFadeMenu(0, 0, -1.0f, -1.0f, -1.0f);
+            CUICfManager::queueFadeMenu(0, 0, -1.0f, -1.0f, -1.0f);
         }
     }
 }
@@ -2426,7 +2427,7 @@ void CCol6System::Win2Interact_378C() {
         if (sel != 5) {
             u16 id = BdatGetU16ByTableKey("CL6_rwdlist",
                                    "itemID", sel + 5);
-            UIWin_CreateItemMulti((u32)id, 0, 0, 0, 0, 1, 0, 1, 0);
+            CUIWindowManager::createGetItemMulti((u32)id, 0, 0, 0, 0, 1, 0, 1, 0);
         }
     }
 }
@@ -2461,11 +2462,11 @@ void col6Win2PerPl(CCol6System* sys) {
     if (Col6_ScanItemSlots_D310()) {
         Col6_ReserveBoxSlot_D3A0();
         sys->mFieldA4 = CCol6System::COL6_SYS_STATE_21;
-        CUICfManager_queueFadeMenu(0, 0, -1.0f, -1.0f, -1.0f);
+        CUICfManager::queueFadeMenu(0, 0, -1.0f, -1.0f, -1.0f);
         return;
     }
     sys->mFieldA4 = CCol6System::COL6_SYS_STATE_21;
-    CUICfManager_queueFadeMenu(0, 0, -1.0f, -1.0f, -1.0f);
+    CUICfManager::queueFadeMenu(0, 0, -1.0f, -1.0f, -1.0f);
 }
 
 // col6JoinCheck - window-2 player-count ladder: when the task is idle and the
@@ -2493,11 +2494,11 @@ void col6JoinCheck(CCol6System* sys) {
     if (Col6_ScanItemSlots_D310()) {
         Col6_ReserveBoxSlot_D3A0();
         sys->mFieldA4 = CCol6System::COL6_SYS_STATE_21;
-        CUICfManager_queueFadeMenu(0, 0, -1.0f, -1.0f, -1.0f);
+        CUICfManager::queueFadeMenu(0, 0, -1.0f, -1.0f, -1.0f);
         return;
     }
     sys->mFieldA4 = CCol6System::COL6_SYS_STATE_21;
-    CUICfManager_queueFadeMenu(0, 0, -1.0f, -1.0f, -1.0f);
+    CUICfManager::queueFadeMenu(0, 0, -1.0f, -1.0f, -1.0f);
 }
 
 // CCol6Invite::~CCol6Invite() - real member destructor; the base subobject
@@ -2529,12 +2530,12 @@ void CCol6Invite::Init() {
 
     ml::FixStr<128> buf;
     buf.format("%s<n>%s<n>%s +%d<n>%s +%d", str0, str1, str2, mArg3, str3, mArg4);
-    UIWin_CreateSysWin0(buf.mString, 0, 0);
+    CUIWindowManager::createSystemWindow(buf.mString, 0, 0);
 }
 
 // CCol6Invite::Term() - clear the pending flag and the singleton pointer.
 void CCol6Invite::Term() {
-    mField67 = 0;
+    mIsBlocking = 0;
     sInstance = 0;
 }
 
@@ -2550,10 +2551,10 @@ void CCol6Invite::Move() {
 
     if (Col6_ScanItemSlots_D310()) {
         Col6_ReserveBoxSlot_D3A0();
-        mField64 = 1;
+        mRemoveRequest = 1;
         return;
     }
-    mField64 = 1;
+    mRemoveRequest = 1;
 }
 
 #include <stdio.h>

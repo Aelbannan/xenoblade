@@ -184,7 +184,7 @@ void CKizunaLine::buildKizLineLayout() {
         PaneMatSetTevColorsByName(field0C, "pic_bg", &kizLineTevColorRegion1AFirst, &kizLineTevColorRegion1ASecond);
         PaneSetVtxColorPairsByName(field0C, "pic_bg", -1, 0x8CA0EBFF);
     } else {
-        switch (MapValueToRank6(lang)) {
+        switch (getMapTown(lang)) {
         case 1:
             PaneMatSetTevColorsByName(field0C, "pic_bg", &kizLineTevColorRank01First, &kizLineTevColorRank01Second);
             PaneSetVtxColorPairsByName(field0C, "pic_bg", 0xFFFFFFFF, 0xEEB88AFF);
@@ -351,7 +351,7 @@ void CKizunaLine::buildKizLineLayout() {
             continue;
         }
         u16 landmark = BdatGetU16Direct(mgr, "rlt_lnd", row);
-        u8 area = MapValueToRank6(BdatGetU8ByTableKey("landmarklist", "mapID", landmark));
+        u8 area = getMapTown(BdatGetU8ByTableKey("landmarklist", "mapID", landmark));
         sprintf(nameBuf, "pc_map%02d", area);
         field0C->GetRootPane()->FindPaneByName(nameBuf, true)->SetVisible(true);
         sprintf(nameBuf, "mapicon_%02d", area);
@@ -749,7 +749,7 @@ bool CKizunaLine::buildKizEntryPanes() {
         if (darken) {
             PaneSetVtxColorAll(pic, 0x777777ff);
         } else if (CtrlRemote_TouchBitByArg(0x20) >= 0x167) {
-            u8 sex = BdatGetSexFlag(id);
+            u8 sex = getNpcSex(id);
             if (sex == 2 || sex == 3) {
                 PaneSetVtxColorAll(pic, 0x777777ff);
             }
@@ -1171,7 +1171,7 @@ void CKizunaInfo::buildInfoLayout() {
     const nw4r::ut::Font* font =
         CDeviceFont::getFontInfo(1)->getFont();
     ApplyFontToTxtPanes(rootPane, font);
-    nw4r::ut::PackedFont* font9C = CUICfManager_getPackedFont9C();
+    nw4r::ut::PackedFont* font9C = getBattleFont02();
     setLayoutTextBoxFont(mField08, "txt_info03_00", font9C);
     setLayoutTextBoxFont(mField08, "txt_info03_02", font9C);
     setLayoutTextBoxFont(mField08, "txt_info03_03", font9C);
@@ -1271,7 +1271,7 @@ void CKizunaInfo::refreshKizLineDisplay(u16 v) {
     // color index; the low byte picks which timg texture tag to bind.
     u16 progRow = BdatGetU16Direct(mgr, "rlt_lnd", v);
     u8 colIdx = BdatGetU8ByTableKey("landmarklist", "mapID", progRow);
-    int rank = MapValueToRank6(colIdx);
+    int rank = getMapTown(colIdx);
     TPLPalette* texName = NULL;
     switch (rank) {
     case 1:
@@ -1304,7 +1304,7 @@ void CKizunaInfo::refreshKizLineDisplay(u16 v) {
 
     // Bond-stage label: stage indexes a per-language label table; stages above
     // 10 clamp to the first label.
-    switch (BdatGetSexFlag(v)) {
+    switch (getNpcSex(v)) {
     case 0:
         label = BdatTouchStringCell("MNU_relate", "name", 0x16);
         break;
@@ -1345,7 +1345,7 @@ void CKizunaInfo::refreshKizLineDisplay(u16 v) {
     LayoutSetTextBoxFmtValue(mField08, "txt_info04", label, 0);
 
     // Heart-level icon name from the heart-state table (0 hides the icon).
-    switch ((u8)MapSexFlagGroup(v)) {
+    switch ((u8)getNpcRace(v)) {
     case 0:
         label = NULL;
         break;

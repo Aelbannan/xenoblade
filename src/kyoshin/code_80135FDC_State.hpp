@@ -5,10 +5,8 @@
 class CFileHandle;
 struct BdatHeader;
 
-// Lean public header for kyoshin/code_80135FDC: the menu-state flags, the
-// collected/slot lists, the item / BDAT-id lookups and the misc. game-state
-// helpers of that unit (C++ linkage). Single canonical declaration of each
-// helper -- do NOT re-declare these anywhere else.
+// Game state and lookup helpers of kyoshin/code_80135FDC. Names marked name-guess say what the
+// callers use a value for, no text of the game confirms them.
 //
 //   row = BDAT row id (an integer; the item / character tables are keyed by
 //         the caller's id, never by a string)
@@ -17,59 +15,82 @@ struct BdatHeader;
 // the stored value (u8 flags, u16 cells). Retail callers that keep r3
 // unextended store the result in a local of the same narrow width; callers
 // that extend at receipt convert explicitly.
-// --- menu state flags (gMenuStateMain..80664080) ---
-void MenuStateInitFlags();
-// Col6 (colony 6) LOD character tables (script createCol6Init).
-void InitCol6LodTables();
-// Reveal every minimap area bit of map `v` (1..0x1D).
-void SetMapAllBits(u32 v);
-void MenuStateSet64058();
-void MenuStateClear6405A();
-void MenuStateSet6405A();
-void MenuStateSet64059Notify();
-void MenuStateClear64064();
-int MenuStateCheck64064or30();
-int IsMenuState621F0();
-int code80135FDC_getByte_64058();
-void code80135FDC_clearByte_64058();
-int code80135FDC_getByte_64059();
-void code80135FDC_clearByte_64059();
-int code80135FDC_getByte_6405A();
-int code80135FDC_getByte_6405B();
-void code80135FDC_setByte_6405B();
-void code80135FDC_setPair_6405C_64060(u32 a, u32 b);
-int code80135FDC_getWord_6405C();
-int code80135FDC_getWord_64060();
-void code80135FDC_setByte_64064();
-u8 code80135FDC_getByte_6407F();
-u8 code80135FDC_setByte_6407F(u8 value);
-// Menu nesting counter (gMenuDepth): post-increment / clamped
-// post-decrement; both return the previous value.
-u8 code80135FDC_getByte_64080();
-u8 code80135FDC_postIncByte_64080();
-u8 DecMenuCounter64080();
+void initMenuState();
+// 1 from the start on, nothing in the game clears it. Every menu checks it. (name-guess)
+int isMenuEnabled();
 
-// --- system state flags (Class_80296898 instance bytes) ---
-bool GetSysStateFlag10();
-int GetSysStateFlag11();
-int GetSysStateFlag20();
-bool GetSysStateFlag21();
-int GetSysStateFlag22();
-int GetSysStateFlag23();
-int GetSysStateFlag24();
-int GetSysStateFlag25();
-int GetSysStateFlag31();
-// Tests remote bit (id + 0x2CC8).
-int CheckState2CC8Active(u32 id);
+// Script functions simpleEventStart and simpleEventEnd.
+void startSimpleEvent();
+void endSimpleEvent();
+int isSimpleEvent();
+// Script functions kizunaTalkStart and kizunaTalkEnd. The start closes the open windows.
+void startKizunaTalk();
+void endKizunaTalk();
+int isKizunaTalk();
+// Script functions setSETalkVoiceWait, clearSETalkVoiceWait and isSETalkVoiceWait, the last one
+// also with the option of the same effect.
+void setTalkVoiceWait();
+void clearTalkVoiceWait();
+int isTalkVoiceWait();
 
-// --- party slot lists (gCollectedFlags u8[7] / gSlotItemIds u16[3]) ---
-// Rebuilds both lists from the slot table; a non-zero `skipFlagged` skips
-// characters whose +0x176C byte is 1.
-void BuildSlotItemLists(int skipFlagged);
-u8 code80135FDC_getByte_64077(); // u8 list length
-u8 code80135FDC_getByte_6407E(); // u16 list length
-u8 GetCollectedFlagByte(u8 idx);
-u8 GetCollectedFlagWord8(u32 idx);
+// Affinity handed out by the text of a quest from its start tag on. If the player refuses the
+// quest, the next negative amount takes back what was given. The gain is the part that fits
+// under the maximum, the shown amount is the one of the text. (name-guess)
+void startQuestAffinity();
+void endQuestAffinity();
+void refuseQuestAffinity();
+int isQuestAffinity();
+int isQuestAffinityRefused();
+void setQuestAffinity(u32 gain, u32 shown);
+int getQuestAffinityGain();
+int getQuestAffinityShown();
+
+// The award the player got last, where the award list opens.
+u8 getLastPlayAward();
+u8 setLastPlayAward(u8 award);
+// Adds one to the counter of a play award and queues the award when it is reached.
+void countPlayAward(u32 award);
+
+// Number of open windows that hold the presentation flag. push and pop return the value before.
+u8 getMenuDepth();
+u8 pushMenuDepth();
+u8 popMenuDepth();
+
+// --- settings of the option menu (CGameOption) ---
+bool isMiniMapShown();
+int isMiniMapRotating();
+int isKeyAssignShown();
+bool isArtsHelpShown();
+int isBuffHelpOnce();
+int isEnemyIconShown();
+int isBattleTelopShown();
+int isSymbolMarkShown();
+int isTalkTextInstant();
+
+// --- party list ---
+// Collects the characters of the party, the fighting ones first, and the up to three guests. A
+// non-zero skipFlagged leaves out characters whose byte at 0x176C is 1.
+void updatePartyList(int skipFlagged);
+u8 getPartyCount();
+u8 getPartyPcId(u8 idx);
+u8 getPartyNpcCount();
+u8 getPartyNpcId(u32 idx); // row of the FLD_npclist
+
+// Seconds between two auto attacks of a character, by which the item windows divide the average
+// damage of a weapon. (name-guess)
+f32 getAttackInterval(u32 pcId);
+f32 calcDamageRate(u32 low, u32 high, u32 bonus, f32 interval);
+
+// --- quests and map marks ---
+// The quests are numbered through all maps, each map has a range of its own.
+u16 getFirstQuestId(u32 mapId);
+u32 getQuestMapId(u32 questId);
+// Whether a quest is open to the player but not taken.
+u32 canTakeQuest(void* bdat, u32 id);
+// Checks the conditions of a row of a map's mark table (character, scenario, time, quest ...).
+u32 isMapMarkShown(void* bdat, u32 id);
+// Whether the mark of a gimmick (type 6) is done. (name-guess)
+int isGimmickMarkDone(u32 id);
 
 // --- item / character BDAT lookups ---
 char* MakeTplNameSysFile(u32 row);
@@ -81,34 +102,34 @@ u16 BdatGetItemId(u32 row);
 // BDAT file of the item's type table (0 when the item table is not loaded).
 BdatHeader* LookupItemTypeTable(u32 row);
 char* BuildItemNameStr(u32 row);
-u8 BdatGetSexFlag(u32 row);
-u32 MapSexFlagGroup(u32 row);
-u32 BdatGetRankByName(u32 row);
 // `str` is a decimal row id; returns the name cell for a positive id,
 // otherwise `str` itself.
 char* GetBdatNameByNumId(const char* str);
-u8 MapValueToRank6(int value);
-u32 SearchThresholdIdx(u32 value);
-u16 GetU16PairEntry(u32 idx);
-f32 GetFloatTableEntry(u32 idx);
-f32 BlendFloatAvgScale(u32 a, u32 b, u32 c, f32 scale);
-u32 func_80138574(void* bdat, u32 id);
-u32 CheckEntryConditions(void* bdat, u32 id);
 void ItemBlockSetDefaultFlags();
+
+// --- people of FLD_npclist ---
+u8 getNpcSex(u32 row);
+u32 getNpcRace(u32 row); // group of the sex column: 1 to 5 (name-guess)
+u32 getNpcTown(u32 row);
+u8 getMapTown(int mapId); // whose affinity counts on a map: 1 to 5, 0 is nobody's
 
 // --- affinity (relate) table ---
 u16 LookupRelateValue(int a, int b);
 void AdjustRelateValue(int a, int b, s8 delta);
 void FetchRelatePair(u8* outA, u8* outB, int idx);
 
+// Col6 (colony 6) LOD character tables (script createCol6Init).
+void InitCol6LodTables();
+
 // --- map reveal ---
+// Reveal every minimap area bit of map `v` (1..0x1D).
+void SetMapAllBits(u32 v);
 int GetMapItemBitFlag(u8 max, u8 count, u16 offset);
 void RevealMinimapArea();
 void TryRevealMapArea(u8 area);
-void code80135FDC_thunk_BFE8C(s32 mode);
+void stopSoundSlots(s32 mode);
 
 
 // --- retail C++-linkage helpers (mangled retail symbols) ---
 void playUISound(u32 id);
-void incrementEventCounter(u32 value);
 void closeFileHandle(CFileHandle** handle);

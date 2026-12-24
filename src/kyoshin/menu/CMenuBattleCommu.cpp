@@ -160,7 +160,7 @@ void CMenuBattleCommu::Move() {
         (gmPauseFlags & 0x200000) != 0) {
         return;
     }
-    if (IsMenuState621F0() == 0) {
+    if (isMenuEnabled() == 0) {
         return;
     }
     if (gmGameFlags & 0xafa40000) {
@@ -413,7 +413,7 @@ void CMenuBattleCommu::cbRenderBefore(CScn*) {
         return;
     }
 draw:
-    if (IsMenuState621F0() == 0) {
+    if (isMenuEnabled() == 0) {
         return;
     }
     if (gmGameFlags & 0xafa40000) {

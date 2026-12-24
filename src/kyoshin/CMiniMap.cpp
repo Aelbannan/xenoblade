@@ -67,6 +67,7 @@ const char* sMiniMapLayoutNames[28] = {
 #include "kyoshin/ObjListAccess.hpp"
 #include "kyoshin/menu/CMenuMapSelect.hpp"
 #include "kyoshin/menu/CMenuMapSelectSC.hpp"
+#include "kyoshin/CUICfManager.hpp"
 
 CMenuMiniMap2* spMiniMap2;
 float sClockFrameStep = 0.2f;                               // clock-hand frames per game minute
@@ -293,7 +294,7 @@ void CMiniMapGimmickData::InitGimmickTables(void* table, nw4r::lyt::Layout* layo
     }
 
     for (s32 j = 0; j < mRowCount; j++) {
-        u8 res = func_80138574(mBdatTable, j + 1);
+        u8 res = isMapMarkShown(mBdatTable, j + 1);
         mEnableTableA[j] = res;
         mEnableTableB[j] = res;
     }
@@ -315,7 +316,7 @@ u32 CMiniMapGimmickData::FillMarkerEntry() {
                                             : this->mEnableTableB);
         end = i + count;
         while (i < end) {
-            *(tab + i) = (u8)func_80138574(this->mBdatTable, i + 1);
+            *(tab + i) = (u8)isMapMarkShown(this->mBdatTable, i + 1);
             this->mFillCursor += 1;
             if (this->mFillCursor >= this->mRowCount) {
                 ret = 1;
@@ -506,7 +507,7 @@ void CMiniMapGimmickData::RebuildGimmickPanes() {
             break;
         }
         case 6: {
-            if (CheckState2CC8Active(id)) break;
+            if (isGimmickMarkDone(id)) break;
             bool onFloor = false;
             for (u8 k = 1; k <= count; k++) {
                 s16 height = BdatGetS16Direct(bdat, "height", k);
@@ -1139,7 +1140,7 @@ void CMiniMap::UpdateMapIcons() {
 
     // Characters offering one of the map's quests.
     u8 mapId = gCurFldMapRow;
-    u16 firstQuest = GetU16PairEntry(mapId);
+    u16 firstQuest = getFirstQuestId(mapId);
     void* quests = gQuestBdatTables[mapId - 1];
     u16 questCount = Bdat_GetMaxRow_B1EC(quests);
     if (filled) {
@@ -1152,7 +1153,7 @@ void CMiniMap::UpdateMapIcons() {
             for (u16 quest = firstQuest; quest < firstQuest + questCount; quest++) {
                 u16 npc = BdatGetU16Direct(quests, "npc_id", quest);
                 if (npc != o->unk8C_3) continue;
-                if (!CheckEntryConditions(quests, quest)) continue;
+                if (!canTakeQuest(quests, quest)) continue;
 
                 char name[0x20];
                 ml::CVec3 diff = *obj->CfObject_getPosVector() - *o->CfObject_getPosVector();
@@ -1336,7 +1337,7 @@ void CMiniMap::UpdateMapView() {
 
     nw4r::lyt::Pane* arrow = mLayout0C->GetRootPane()->FindPaneByName("pic_pc", true);
     nw4r::math::VEC3 rot(0.0f, 0.0f, heading);
-    if (GetSysStateFlag11() == 0) {
+    if (isMiniMapRotating() == 0) {
         rot.z += 180.0f;
         arrow->SetRotate(rot);
         map->SetRotate(nw4r::math::VEC3(0.0f, 0.0f, 0.0f));
@@ -1502,10 +1503,10 @@ void CMenuMiniMap2::Move() {
         } else {
             btn = (pad->mPressedButtonFlags >> 6) & 1;
         }
-        if (btn) CUICfManager_queueWorldMapMenu();
+        if (btn) CUICfManager::queueMapSelectSCMenu();
     }
     RevealMinimapArea();
-    if (mField55 != 0) mField54 = 1;
+    if (mCloseRequest != 0) mRemoveRequest = 1;
 }
 
 // cbRenderBefore: draw the clock layout and the minimap's sub-layout under a
@@ -1515,8 +1516,8 @@ void CMenuMiniMap2::cbRenderBefore(CScn*) {
     // B -> beq continue / b exit (same shape as CSystemWindow::Move).
     if (CTaskGame::getInstance()->isFlag01Set() || (gmPauseFlags & 0x200000))
         return;
-    if (!IsMenuState621F0()) return;
-    if (!GetSysStateFlag10()) return;
+    if (!isMenuEnabled()) return;
+    if (!isMiniMapShown()) return;
     if (getUnk80664658()->mFlags & 0x100000) return;
     if (gmGameFlags & 0xAFA40000) return;
     if (isVisionAnimating()) return;
@@ -1588,6 +1589,6 @@ void MiniMapSetActiveFlag()
 {
     if (spMiniMap2 != 0)
     {
-        spMiniMap2->mField54 = 1;
+        spMiniMap2->mRemoveRequest = 1;
     }
 }

@@ -28,8 +28,8 @@ void ModelDispEquip_StoreFloat4(float* dest, float a, float b, float c, float d)
 // ============================================================
 // us-80201254 | __ct__CModelDispEquip (constructor)
 // ============================================================
-CModelDispEquip::CModelDispEquip(u32 somePtr, s32 equipSlot)
-    : somePtr((CScn*)somePtr),
+CModelDispEquip::CModelDispEquip(CScn* scene, s32 equipSlot)
+    : mScene(scene),
       weaponId(0),
       equipSlot(equipSlot),
       state(MODEL_DISP_EQUIP_STATE_BUILD_DISPLAY),
@@ -74,7 +74,7 @@ CModelDispEquip::~CModelDispEquip() {}
 void CModelDispEquip::SyncScalePose() {
     scale1 = equipScaleBaseA;
     scale2 = equipScaleBaseB;
-    ScnCamPointAt(somePtr->findCamera(-1), scale1, scale2, 0.0f);
+    ScnCamPointAt(mScene->findCamera(-1), scale1, scale2, 0.0f);
 }
 
 // ============================================================
@@ -371,7 +371,7 @@ void CModelDispEquip::BuildPartyModel() {
             if (holder->mModel == 0 && ready != 0) {
                 // ---- build the display model (retail statement order) ----
                 holder->currentActor = actor;
-                holder->mModel = this->somePtr->loadModel(m, -1, 1);
+                holder->mModel = mScene->loadModel(m, -1, 1);
                 holder->mModel->vfunc64(0);
                 holder->equipPtrs[1] =
 ((u32)actor->CfObject_getSlotBits(1) >> 10) & 0x3FF;
@@ -386,8 +386,8 @@ if (actor->CfObject_getSlotBits(idx) != 0) {
 ((u32)actor->CfObject_getSlotBits(idx) >> 10) & 0x3FF;
                     }
                 }
-                holder->mMcaAnim = initMcaFile(this->somePtr, actor->mMcaRes94, "BBB");
-                holder->mStateAnim = initMcaFile(this->somePtr,
+                holder->mMcaAnim = initMcaFile(mScene, actor->mMcaRes94, "BBB");
+                holder->mStateAnim = initMcaFile(mScene,
                     actor->CfObjectModel_getAnimState(), "FFF");
                 holder->actParam.initAnimState();
                 holder->actParam.attachAnimObj(holder->mModel, holder->mStateAnim, actor->CfObjectModel_getAnimState());
@@ -400,7 +400,7 @@ if (actor->CfObject_getSlotBits(idx) != 0) {
                 this->colorA = 0.0f;
                 ResInfoEntry* mainSlot = CfRes_getArrayElem18Idx(be);
                 if ((actor->field_0x6C & 0x1000) != 0) {
-                    holder->animModelPtrs[0] = this->somePtr->loadModel((nw4r::g3d::ResFileData*)mainSlot->field_0x2C->getResourceBase(mainSlot, 0));
+                    holder->animModelPtrs[0] = mScene->loadModel((nw4r::g3d::ResFileData*)mainSlot->field_0x2C->getResourceBase(mainSlot, 0));
                     if (holder->animModelPtrs[0] != 0) {
                         holder->mModel->vfuncC4(
                             holder->animModelPtrs[0],
@@ -408,7 +408,7 @@ if (actor->CfObject_getSlotBits(idx) != 0) {
                     }
                 }
                 if ((actor->field_0x6C & 0x2000) != 0) {
-                    holder->animModelPtrs[1] = this->somePtr->loadModel((nw4r::g3d::ResFileData*)mainSlot->field_0x2C->getResourceBase(mainSlot, 0));
+                    holder->animModelPtrs[1] = mScene->loadModel((nw4r::g3d::ResFileData*)mainSlot->field_0x2C->getResourceBase(mainSlot, 0));
                     if (holder->animModelPtrs[1] != 0) {
                         holder->mModel->vfuncC4(
                             holder->animModelPtrs[1],
@@ -420,7 +420,7 @@ if (actor->CfObject_getSlotBits(idx) != 0) {
                 if ((actor->field_0x6C & 0x20000) != 0) {
                     if (actor->CfObjectModel_getAnimFlags() != 0) {
                         CMcaFile mca(actor->CfObjectModel_getAnimFlags());
-                        holder->unk_55C = this->somePtr->createItemAnim((nw4r::g3d::ResFileData*)mca.mDataAdj, "AAA");
+                        holder->unk_55C = mScene->createItemAnim((nw4r::g3d::ResFileData*)mca.mDataAdj, "AAA");
                         for (u8 i = 0; i < 2; i++) {
                             CScnItemModel* am =
                                 holder->animModelPtrs[i];
@@ -481,7 +481,7 @@ void CModelDispEquip::BuildEquipModel() {
     if (holder->mModel != 0) return;
 
     CtrlObjectParam_GetSlotTableBase();
-    u8 charId = (u8)GetCollectedFlagByte((u8)this->equipSlot);
+    u8 charId = (u8)getPartyPcId((u8)this->equipSlot);
     if (charId == 0) return;
 
     CModelDispCharRecord* rec = (CModelDispCharRecord*)CtrlObjectParam_GetCharEntry(charId);
@@ -595,7 +595,7 @@ void CModelDispEquip::BuildEquipModel() {
     // ---- build the display model ----
     // No cached model local: retail reloads holder->mModel (r30-based
     // lwz) before every use; an extra live value shifts the saved-reg pool.
-    holder->mModel = this->somePtr->loadModel(reinterpret_cast<nw4r::g3d::ResFileData*>(this->fileSlots[0].data), -1, 1);
+    holder->mModel = mScene->loadModel(reinterpret_cast<nw4r::g3d::ResFileData*>(this->fileSlots[0].data), -1, 1);
     holder->mModel->vfunc64(0);
     holder->mModel->setLeafFlag4000(1);
     holder->mModel->markTree100000(1);
@@ -612,17 +612,17 @@ void CModelDispEquip::BuildEquipModel() {
     nw4r::g3d::ResFileData* f5 = reinterpret_cast<nw4r::g3d::ResFileData*>(this->fileSlots[5].data);
     u8 wtype = (u8)BdatGetU8ByTableKey("ITM_wpnlist", "def_mount", rec->weaponId);
     if (wtype == 8) {
-        holder->animModelPtrs[0] = this->somePtr->loadModel(f5);
-        holder->animModelPtrs[1] = this->somePtr->loadModel(f5);
+        holder->animModelPtrs[0] = mScene->loadModel(f5);
+        holder->animModelPtrs[1] = mScene->loadModel(f5);
     } else {
         wtype = (u8)BdatGetU8ByTableKey("ITM_wpnlist", "bat_mount", rec->weaponId);
         if (wtype == 3) {
-            holder->animModelPtrs[0] = this->somePtr->loadModel(f5);
-            holder->animModelPtrs[1] = this->somePtr->loadModel(f5);
+            holder->animModelPtrs[0] = mScene->loadModel(f5);
+            holder->animModelPtrs[1] = mScene->loadModel(f5);
         } else if (wtype == 2) {
-            holder->animModelPtrs[0] = this->somePtr->loadModel(f5);
+            holder->animModelPtrs[0] = mScene->loadModel(f5);
         } else {
-            holder->animModelPtrs[1] = this->somePtr->loadModel(f5);
+            holder->animModelPtrs[1] = mScene->loadModel(f5);
         }
     }
 
@@ -646,8 +646,8 @@ void CModelDispEquip::BuildEquipModel() {
 
     u8* stateData = this->fileSlots[6].data;
     u8* mcaData = this->fileSlots[7].data;
-    holder->mMcaAnim = initMcaFile(this->somePtr, mcaData, "BBB");
-    holder->mStateAnim = initMcaFile(this->somePtr, stateData, "FFF");
+    holder->mMcaAnim = initMcaFile(mScene, mcaData, "BBB");
+    holder->mStateAnim = initMcaFile(mScene, stateData, "FFF");
     holder->actParam.initAnimState();
     holder->actParam.attachAnimObj(holder->mModel, holder->mStateAnim, stateData);
     holder->actParam.pushAnimNode(holder->mMcaAnim, mcaData);
@@ -660,7 +660,7 @@ void CModelDispEquip::BuildEquipModel() {
 
     itemAnimData = this->fileSlots[8].data;
     CMcaFile mca(itemAnimData);
-    holder->unk_55C = this->somePtr->createItemAnim((nw4r::g3d::ResFileData*)mca.mDataAdj, "AAA");
+    holder->unk_55C = mScene->createItemAnim((nw4r::g3d::ResFileData*)mca.mDataAdj, "AAA");
 
     // Wire both anim-model slots into the act-param array and start their anims.
     for (u8 i = 0; i < 2; i++) {
@@ -974,7 +974,7 @@ void CModelDispEquip::dispatchRequest(CActParamAnim* src, const CfMoveReqParam* 
             if (holder->animModelPtrs[i] != 0 &&
                 holder->animPtrs[i] == 0) {
                 CSchedule* effect =
-                    gEffectSystem.EffRoot_AddSchedReq(modelData, somePtr, val - 1, 1, 0);
+                    gEffectSystem.EffRoot_AddSchedReq(modelData, mScene, val - 1, 1, 0);
                 holder->animPtrs[i] = effect;
                 if (effect != 0) {
                     // Register as a schedule child: the base conversion
@@ -1034,7 +1034,7 @@ void CModelDispEquip::SetEquipSlot(s32 val) {
 void CModelDispEquip::NextEquipSlot() {
     ResetDisplay();
     equipSlot += 1;
-    if (equipSlot >= code80135FDC_getByte_64077())
+    if (equipSlot >= getPartyCount())
         equipSlot = 0;
     state21 = 0;
 }
@@ -1045,7 +1045,7 @@ void CModelDispEquip::NextEquipSlot() {
 void CModelDispEquip::PrevEquipSlot() {
     ResetDisplay();
     if (--equipSlot < 0)
-        equipSlot = code80135FDC_getByte_64077() - 1;
+        equipSlot = getPartyCount() - 1;
     state21 = 0;
 }
 
@@ -1087,7 +1087,7 @@ void CModelDispEquip::ScaleHeightUp() {
     scale2.y += 0.1f;
     if (scale2.y > 3.5f)
         scale2.y = 3.5f;
-    ScnCamPointAt(somePtr->findCamera(-1), scale1, scale2, 0.0f);
+    ScnCamPointAt(mScene->findCamera(-1), scale1, scale2, 0.0f);
 }
 
 // ============================================================
@@ -1101,7 +1101,7 @@ void CModelDispEquip::ScaleHeightDown() {
     scale2.y -= 0.1f;
     if (scale2.y < -1.5f)
         scale2.y = -1.5f;
-    ScnCamPointAt(somePtr->findCamera(-1), scale1, scale2, 0.0f);
+    ScnCamPointAt(mScene->findCamera(-1), scale1, scale2, 0.0f);
 }
 
 // ============================================================
@@ -1112,7 +1112,7 @@ void CModelDispEquip::ScaleDepthDown() {
     scale1.z -= 0.1f;
     if (scale1.z < 2.0f)
         scale1.z = 2.0f;
-    ScnCamPointAt(somePtr->findCamera(-1), scale1, scale2, 0.0f);
+    ScnCamPointAt(mScene->findCamera(-1), scale1, scale2, 0.0f);
 }
 
 // ============================================================
@@ -1123,7 +1123,7 @@ void CModelDispEquip::ScaleDepthUp() {
     scale1.z += 0.1f;
     if (scale1.z > 8.0f)
         scale1.z = 8.0f;
-    ScnCamPointAt(somePtr->findCamera(-1), scale1, scale2, 0.0f);
+    ScnCamPointAt(mScene->findCamera(-1), scale1, scale2, 0.0f);
 }
 
 // ============================================================
@@ -1146,7 +1146,7 @@ void CModelDispEquip::ResetColorStep() {
     }
     scale1 = equipScaleBaseA;
     scale2 = equipScaleBaseB;
-    ScnCamPointAt(somePtr->findCamera(-1), scale1, scale2, 0.0f);
+    ScnCamPointAt(mScene->findCamera(-1), scale1, scale2, 0.0f);
 }
 
 // ============================================================
@@ -1167,5 +1167,5 @@ void CModelDispEquip::ResetColorWhite() {
     }
     scale1 = equipScaleBaseA;
     scale2 = equipScaleBaseB;
-    ScnCamPointAt(somePtr->findCamera(-1), scale1, scale2, 0.0f);
+    ScnCamPointAt(mScene->findCamera(-1), scale1, scale2, 0.0f);
 }

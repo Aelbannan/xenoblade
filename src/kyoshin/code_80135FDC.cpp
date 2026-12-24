@@ -1,7 +1,7 @@
 // Auto-scaffolded catalog TU for kyoshin/code_80135FDC
 // Replace stubs with high-level C/C++ during decomp.
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
-#include "kyoshin/CUIWindowManagerApi.hpp"
+#include "kyoshin/CUIWindowManager.hpp"
 #include "monolib/lod/CTaskLOD.hpp"
 #include "monolib/core/CView.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
@@ -49,17 +49,10 @@ namespace nw4r { namespace math { f32 FrSqrt(f32 x); } }
 #include "kyoshin/plugin/ocBdat.hpp"
 
 
-
 #include "kyoshin/CTagProcessorBase.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/cf/object/CfObjectMap.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
-
-
-
-
-
-
 
 
 // --- helpers ---
@@ -72,20 +65,20 @@ namespace nw4r { namespace math { f32 FrSqrt(f32 x); } }
 // Real class tree recovered from retail vtables (see header).
 
 
-u8 gSysMenuActive = 1;
+u8 gMenuEnabled = 1;
 const wchar_t* gSjisTablePtr = L"SJIS";
 
 // ---------- init ----------
-void MenuStateInitFlags() {
-    gMenuStateMain = 0;
-    gMenuNotifyFlag = 0;
-    gMenuStateSecondary = 0;
-    gMenuStateReady = 0;
-    gMenuParamA = 0;
-    gSysMenuActive = 1;
+void initMenuState() {
+    gSimpleEvent = 0;
+    gKizunaTalk = 0;
+    gQuestAffinity = 0;
+    gQuestAffinityRefused = 0;
+    gQuestAffinityGain = 0;
+    gMenuEnabled = 1;
     gSysFileListBdat = 0;
     gSysIconListBdat = 0;
-    gMenuSubStateFlag = 0;
+    gLastPlayAward = 0;
 }
 
 // ---------- BDAT helpers ----------
@@ -535,39 +528,39 @@ void SetWideLocAdjust(nw4r::lyt::DrawInfo* drawInfo) {
     drawInfo->SetLocationAdjust(adj);
 }
 
-// Region value -> rank 0..5 (shared by MapValueToRank6 and the inlined copy in
-// BdatGetRankByName).
-u8 MapValueToRank6(int value) {
-    enum MapRank {
-        MAP_RANK_NONE = 0,
-        MAP_RANK_1 = 1,
-        MAP_RANK_2 = 2,
-        MAP_RANK_3 = 3,
-        MAP_RANK_4 = 4,
-        MAP_RANK_5 = 5
+// Region value -> rank 0..5 (shared by getMapTown and the inlined copy in
+// getNpcTown).
+u8 getMapTown(int mapId) {
+    enum Town {
+        TOWN_NONE = 0,
+        TOWN_1 = 1,
+        TOWN_2 = 2,
+        TOWN_3 = 3,
+        TOWN_4 = 4,
+        TOWN_5 = 5
     };
-    switch (value) {
+    switch (mapId) {
     case 2:
     case 3:
-        return MAP_RANK_1;
+        return TOWN_1;
     case 4:
     case 5:
     case 6:
     case 17:
     case 18:
-        return MAP_RANK_2;
+        return TOWN_2;
     case 7:
     case 8:
     case 9:
     case 10:
-        return MAP_RANK_3;
+        return TOWN_3;
     case 11:
     case 12:
     case 13:
     case 14:
     case 15:
     case 16:
-        return MAP_RANK_4;
+        return TOWN_4;
     case 19:
     case 20:
     case 21:
@@ -578,9 +571,9 @@ u8 MapValueToRank6(int value) {
     case 26:
     case 27:
     case 28:
-        return MAP_RANK_5;
+        return TOWN_5;
     }
-    return MAP_RANK_NONE;
+    return TOWN_NONE;
 }
 
 // Link-dead in retail (keeps its "mapID"/"landmarklist" string-pool slots;
@@ -589,11 +582,10 @@ u8 GetLandmarkMapId(u16 landmark) {
     return BdatGetU8ByTableKey("landmarklist", "mapID", landmark);
 }
 
-// Rank (0..5) of the map that NPC row `row`'s landmark lies on.
-u32 BdatGetRankByName(u32 row) {
+u32 getNpcTown(u32 row) {
     const BdatHeader* list = ::cf::CfBdat::spFldNpcListFileData;
     u16 landmark = BdatGetU16Direct(list, "rlt_lnd", row);
-    return MapValueToRank6(GetLandmarkMapId(landmark));
+    return getMapTown(GetLandmarkMapId(landmark));
 }
 
 u32 advanceAnimTransform(
@@ -727,22 +719,22 @@ void playUISound(u32 arg) {
     cf::CfSoundMan::playActorSound(0, arg, 0, 0, 0.6f);
 }
 
-void code80135FDC_thunk_BFE8C(s32 mode) {
+void stopSoundSlots(s32 mode) {
     CfSoundMan_StopSlotByMode(0, mode, 0);
 }
 
 // Link-dead in retail (keeps its initializer in .rodata, 0x80500118): the id counts of the
-// ranges whose first ids GetU16PairEntry returns.
-u32 GetU16PairCount(u32 idx) {
+// quest ranges whose first ids getFirstQuestId returns.
+u32 getQuestCount(u32 mapId) {
     u32 counts[28] = {
         1, 86, 30, 58, 87, 15, 35, 40, 114, 1, 30, 40, 75, 15,
         15, 40, 40, 30, 0, 60, 39, 1, 40, 30, 40, 0, 0, 0xFFFFFFFF
     };
-    return counts[idx - 1];
+    return counts[mapId - 1];
 }
 
-u16 GetU16PairEntry(u32 idx) {
-    u32 n = idx - 1;
+u16 getFirstQuestId(u32 mapId) {
+    u32 n = mapId - 1;
     u16 firstIds[28] = {
         0, 1, 86, 116, 174, 261, 276, 311, 351, 465, 466, 496, 536, 611,
         626, 641, 681, 721, 751, 811, 811, 850, 851, 891, 921, 961, 970, 0
@@ -750,15 +742,15 @@ u16 GetU16PairEntry(u32 idx) {
     return firstIds[n];
 }
 
-u32 SearchThresholdIdx(u32 val) {
-    u32 words[28] = {
+u32 getQuestMapId(u32 questId) {
+    u32 firstIds[28] = {
         0xFFFFFFFF, 0x00000001, 0x00000056, 0x00000074, 0x000000AE, 0x00000105, 0x00000114, 0x00000137,
         0x0000015F, 0x000001D1, 0x000001D2, 0x000001F0, 0x00000218, 0x00000263, 0x00000272, 0x00000281,
         0x000002A9, 0x000002D1, 0x000002EF, 0xFFFFFFFF, 0x0000032B, 0x00000352, 0x00000353, 0x0000037B,
         0x00000399, 0x000003C1, 0xFFFFFFFF, 0xFFFFFFFF
     };
     for (int i = 27; i >= 0; i--) {
-        if (val >= words[i]) return i;
+        if (questId >= firstIds[i]) return i;
     }
     return 0;
 }
@@ -780,7 +772,7 @@ static inline u8 readBdatU8(void* bdat, const char* col, u32 id) {
     return result.b;
 }
 
-u32 CheckEntryConditions(void* bdat, u32 id) {
+u32 canTakeQuest(void* bdat, u32 id) {
     if (CtrlRemote_TouchBitByArg(id + 0x220) != 0) return 0;
 
     const char* c1 = "flg_s";
@@ -837,7 +829,7 @@ u32 CheckEntryConditions(void* bdat, u32 id) {
     return (v8 - cur) == 0;
 }
 
-u32 func_80138574(void* bdat, u32 id) {
+u32 isMapMarkShown(void* bdat, u32 id) {
     cf::CfObject* player = cf::CfGameManager::getPlayer(0);
     if (player == NULL) return 0;
 
@@ -931,12 +923,12 @@ char* GetBdatNameByNumId(const char* str) {
     return BdatMenuName(v);
 }
 
-u8 BdatGetSexFlag(u32 row) {
+u8 getNpcSex(u32 row) {
     BdatHeader* list = ::cf::CfBdat::spFldNpcListFileData;
     return BdatGetU8Direct(list, "rlt_sex", row);
 }
 
-u32 MapSexFlagGroup(u32 row) {
+u32 getNpcRace(u32 row) {
     BdatHeader* list = ::cf::CfBdat::spFldNpcListFileData;
     u32 result = 0;
     u8 v = BdatGetU8Direct(list, "rlt_sex", row);
@@ -1043,12 +1035,9 @@ void releaseArcResourceAccessor(nw4r::lyt::ArcResourceAccessor* accessor) {
     }
 }
 
-// Collect the 3 battle members and the first 4 reserve members (ids > 0;
-// with arg set, skip characters whose param flag +0x15F0 is 1) into the u8
-// list, then the 3 trailing ids (arr3) into the u16 list.
-void BuildSlotItemLists(int arg) {
-    gCollectedFlagCount = 0;
-    gSlotItemCount = 0;
+void updatePartyList(int skipFlagged) {
+    gPartyCount = 0;
+    gPartyNpcCount = 0;
     cf::CtrlObjectParamPartyIds* list = &CtrlObjectParam_GetSlotTableBase()->ids;
     for (u8 i = 0; i < 7; i++) {
         u32 v;
@@ -1058,39 +1047,39 @@ void BuildSlotItemLists(int arg) {
             v = list->arr2[i - 3];
         }
         if ((s32)v > 0) {
-            if (arg != 0) {
+            if (skipFlagged != 0) {
                 cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry(v & 0xFFFF);
                 if (obj->mParam.unk15F0 != 1) {
-                    u8 n = gCollectedFlagCount;
-                    gCollectedFlags[n] = (u8)v;
-                    gCollectedFlagCount = n + 1;
+                    u8 n = gPartyCount;
+                    gPartyPcIds[n] = (u8)v;
+                    gPartyCount = n + 1;
                 }
             } else {
-                u8 n = gCollectedFlagCount;
-                gCollectedFlags[n] = (u8)v;
-                gCollectedFlagCount = n + 1;
+                u8 n = gPartyCount;
+                gPartyPcIds[n] = (u8)v;
+                gPartyCount = n + 1;
             }
         }
     }
     for (int j = 0; j < 3; j++) {
         int v = list->arr3[j];
         if (v > 0) {
-            gSlotItemIds[gSlotItemCount++] = v;
+            gPartyNpcIds[gPartyNpcCount++] = v;
         }
     }
 }
 
-u8 GetCollectedFlagByte(u8 idx) {
-    return gCollectedFlags[idx];
+u8 getPartyPcId(u8 idx) {
+    return gPartyPcIds[idx];
 }
 
-u8 code80135FDC_getByte_64077() { return gCollectedFlagCount; }
+u8 getPartyCount() { return gPartyCount; }
 
-u8 GetCollectedFlagWord8(u32 idx) {
-    return (u8)(gSlotItemIds[(u8)idx]);
+u8 getPartyNpcId(u32 idx) {
+    return (u8)(gPartyNpcIds[(u8)idx]);
 }
 
-u8 code80135FDC_getByte_6407E() { return gSlotItemCount; }
+u8 getPartyNpcCount() { return gPartyNpcCount; }
 
 u16 BdatGetItemType(u32 row) {
     BdatHeader* list = ::cf::CfBdat::spItmItemListFileData;
@@ -1268,11 +1257,11 @@ void PaneSetColorFieldPair(nw4r::lyt::Layout* layout, const char* name, u32 a, u
     }
 }
 
-f32 BlendFloatAvgScale(u32 a, u32 b, u32 c, f32 d) {
-    f32 fa = (f32)a;
-    f32 fb = (f32)b;
-    f32 fc = (f32)c;
-    return (0.5f * (fa + fb) + fc) / d;
+f32 calcDamageRate(u32 low, u32 high, u32 bonus, f32 interval) {
+    f32 fLow = (f32)low;
+    f32 fHigh = (f32)high;
+    f32 fBonus = (f32)bonus;
+    return (0.5f * (fLow + fHigh) + fBonus) / interval;
 }
 
 void InitCol6LodTables() {
@@ -1806,19 +1795,19 @@ void ItemBlockSetDefaultFlags() {
     CItemBlock_setFlag120EC(0xC, 0);
 }
 
-f32 GetFloatTableEntry(u32 idx) {
+f32 getAttackInterval(u32 pcId) {
     // Retail computes idx - 1 up front, then struct-copies the whole
     // 13-entry table to the stack, then scales the index.
-    u32 i = idx - 1;
+    u32 i = pcId - 1;
     f32 table[13] = { 1.5f, 2.0f, 1.7f, 1.7f, 3.7f, 1.5f, 1.9f, 1.7f, 1.7f, 1.6f, 1.5f, 1.7f, 1.7f };
     return table[i];
 }
 
-void incrementEventCounter(u32 value) {
+void countPlayAward(u32 award) {
     if (CtrlRemote_TouchBitByArg(0x20) <= 3) return;
     // retail divides the param as SIGNED (mulhw + srawi + sign-adjust), so
     // cast to int before the modulo even though the ABI type is unsigned.
-    u8 m = (u8)((int)value % 200);
+    u8 m = (u8)((int)award % 200);
     // bool temp: forces the retail neg/or/srwi. booleanize idiom for the
     // nonzero test (a plain != 0 would compile to cmpwi/bne)
     bool busy = (CtrlRemote_TouchBitByArg(m + 0x312C) != 0);
@@ -1882,9 +1871,9 @@ void incrementEventCounter(u32 value) {
     }
 }
 
-u8 code80135FDC_setByte_6407F(u8 val) { gMenuSubStateFlag = val; return val; }
+u8 setLastPlayAward(u8 award) { gLastPlayAward = award; return award; }
 
-u8 code80135FDC_getByte_6407F() { return gMenuSubStateFlag; }
+u8 getLastPlayAward() { return gLastPlayAward; }
 
 void TryRevealMapArea(u8 v) {
     if (v == 0 || v > 0x1D) return;
@@ -1906,13 +1895,13 @@ void TryRevealMapArea(u8 v) {
     }
 }
 
-unsigned char code80135FDC_postIncByte_64080() {
+unsigned char pushMenuDepth() {
     unsigned char v = gMenuDepth[0];
     gMenuDepth[0] = v + 1;
     return v;
 }
 
-u8 DecMenuCounter64080() {
+u8 popMenuDepth() {
     u8 val = gMenuDepth[0];
     u8 dec = val - 1;
     gMenuDepth[0] = dec;
@@ -1920,7 +1909,7 @@ u8 DecMenuCounter64080() {
     return val;
 }
 
-u8 code80135FDC_getByte_64080() { return gMenuDepth[0]; }
+u8 getMenuDepth() { return gMenuDepth[0]; }
 
 // Find the anim item matching arg: returns the first non-NULL result from the
 // direct item list / vt58 slot, recursing into child lists. The retail returns
@@ -1997,108 +1986,107 @@ void AnimJumpToLast(nw4r::lyt::Pane* pane, const nw4r::lyt::AnimResource* res) {
     }
 }
 
-void MenuStateSet64058() {
-    gMenuStateMain = 1;
+void startSimpleEvent() {
+    gSimpleEvent = 1;
 }
 
 
-void code80135FDC_clearByte_64058() { gMenuStateMain = 0; }
+void endSimpleEvent() { gSimpleEvent = 0; }
 
-int code80135FDC_getByte_64058() { return gMenuStateMain; }
+int isSimpleEvent() { return gSimpleEvent; }
 
-// retail: li r0,1; stb gMenuNotifyFlag; li r3,0; li r4,0; b UIWin_ControlWindowLists
-void MenuStateSet64059Notify() {
-    gMenuNotifyFlag = 1;
-    UIWin_ControlWindowLists(0, 0);
+void startKizunaTalk() {
+    gKizunaTalk = 1;
+    CUIWindowManager::closeAll(0, 0);
 }
 
-void code80135FDC_clearByte_64059() { gMenuNotifyFlag = 0; }
+void endKizunaTalk() { gKizunaTalk = 0; }
 
-int code80135FDC_getByte_64059() { return gMenuNotifyFlag; }
+int isKizunaTalk() { return gKizunaTalk; }
 
-void MenuStateSet6405A() {
-    gMenuStateReady = 0;
-    gMenuParamA = 0;
-    gMenuParamB = 0;
-    gMenuStateSecondary = 1;
-}
-
-
-void code80135FDC_setByte_6405B() { gMenuStateReady = 1; }
-
-int code80135FDC_getByte_6405A() { return gMenuStateSecondary; }
-
-int code80135FDC_getByte_6405B() { return gMenuStateReady; }
-
-void code80135FDC_setPair_6405C_64060(u32 a, u32 b) {
-    gMenuParamA = a;
-    gMenuParamB = b;
-}
-
-int code80135FDC_getWord_6405C(void) {
-    return gMenuParamA;
-}
-
-int code80135FDC_getWord_64060(void) {
-    return gMenuParamB;
-}
-
-void MenuStateClear6405A() {
-    gMenuStateSecondary = 0;
-    gMenuStateReady = 0;
-    gMenuParamA = 0;
-    gMenuParamB = 0;
+void startQuestAffinity() {
+    gQuestAffinityRefused = 0;
+    gQuestAffinityGain = 0;
+    gQuestAffinityShown = 0;
+    gQuestAffinity = 1;
 }
 
 
-int IsMenuState621F0() { return gSysMenuActive; }
+void refuseQuestAffinity() { gQuestAffinityRefused = 1; }
 
-int GetSysStateFlag11() {
-    return Class_80296898::getInstance()->mConfigData[0x01] != 0 ? 1 : 0;
+int isQuestAffinity() { return gQuestAffinity; }
+
+int isQuestAffinityRefused() { return gQuestAffinityRefused; }
+
+void setQuestAffinity(u32 gain, u32 shown) {
+    gQuestAffinityGain = gain;
+    gQuestAffinityShown = shown;
 }
 
-bool GetSysStateFlag10() {
-    return Class_80296898::getInstance()->mConfigData[0x00] != 0;
+int getQuestAffinityGain(void) {
+    return gQuestAffinityGain;
 }
 
-bool GetSysStateFlag21() {
-    return Class_80296898::getInstance()->mConfigData[0x11] != 0;
+int getQuestAffinityShown(void) {
+    return gQuestAffinityShown;
 }
 
-int GetSysStateFlag20() {
-    return (Class_80296898::getInstance()->mConfigData[0x10] != 0) ? 1 : 0;
+void endQuestAffinity() {
+    gQuestAffinity = 0;
+    gQuestAffinityRefused = 0;
+    gQuestAffinityGain = 0;
+    gQuestAffinityShown = 0;
 }
 
-void code80135FDC_setByte_64064() { gMenuBlockedFlag = 1; }
 
-void MenuStateClear64064() { gMenuBlockedFlag = 0; }
+int isMenuEnabled() { return gMenuEnabled; }
 
-int MenuStateCheck64064or30() {
-    if (gMenuBlockedFlag != 0) return 1;
-    return Class_80296898::getInstance()->mConfigData[0x20] != 0;
+int isMiniMapRotating() {
+    return CGameOption::getInstance()->mRotateMiniMap != 0 ? 1 : 0;
 }
 
-int GetSysStateFlag23() {
-    return Class_80296898::getInstance()->mConfigData[0x13] != 0;
+bool isMiniMapShown() {
+    return CGameOption::getInstance()->mShowMiniMap != 0;
 }
 
-int GetSysStateFlag31() {
-    return Class_80296898::getInstance()->mConfigData[0x21] != 0;
+bool isArtsHelpShown() {
+    return CGameOption::getInstance()->mShowArtsHelp != 0;
 }
 
-int GetSysStateFlag22() {
-    return (Class_80296898::getInstance()->mConfigData[0x12] != 0) ? 1 : 0;
+int isKeyAssignShown() {
+    return (CGameOption::getInstance()->mShowKeyAssign != 0) ? 1 : 0;
 }
 
-int GetSysStateFlag24() {
-    return Class_80296898::getInstance()->mConfigData[0x14] != 0;
+void setTalkVoiceWait() { gTalkVoiceWait = 1; }
+
+void clearTalkVoiceWait() { gTalkVoiceWait = 0; }
+
+int isTalkVoiceWait() {
+    if (gTalkVoiceWait != 0) return 1;
+    return CGameOption::getInstance()->mTalkVoiceWait != 0;
 }
 
-int GetSysStateFlag25() {
-    return Class_80296898::getInstance()->mConfigData[0x15] != 0;
+int isEnemyIconShown() {
+    return CGameOption::getInstance()->mShowEnemyIcon != 0;
 }
 
-int CheckState2CC8Active(u32 id) {
+int isTalkTextInstant() {
+    return CGameOption::getInstance()->mInstantTalkText != 0;
+}
+
+int isBuffHelpOnce() {
+    return (CGameOption::getInstance()->mBuffHelpOnce != 0) ? 1 : 0;
+}
+
+int isBattleTelopShown() {
+    return CGameOption::getInstance()->mShowBattleTelop != 0;
+}
+
+int isSymbolMarkShown() {
+    return CGameOption::getInstance()->mShowSymbolMark != 0;
+}
+
+int isGimmickMarkDone(u32 id) {
     int v = (int)CtrlRemote_TouchBitByArg(id + 0x2CC8);
     return (v == 1) ? 1 : 0;
 }
@@ -2109,18 +2097,18 @@ char gIconNameBuffer[0x80];
 char gItemNameBuffer[0x20];
 
 
-u8 gMenuStateMain;
-u8 gMenuNotifyFlag;
-u8 gMenuStateSecondary;
-u8 gMenuStateReady;
-u32 gMenuParamA;
-u32 gMenuParamB;
-u8 gMenuBlockedFlag;
+u8 gSimpleEvent;
+u8 gKizunaTalk;
+u8 gQuestAffinity;
+u8 gQuestAffinityRefused;
+u32 gQuestAffinityGain;
+u32 gQuestAffinityShown;
+u8 gTalkVoiceWait;
 BdatHeader* gSysFileListBdat;
 BdatHeader* gSysIconListBdat;
-u8 gCollectedFlags[7];
-u8 gCollectedFlagCount;
-u16 gSlotItemIds[3];
-u8 gSlotItemCount;
-u8 gMenuSubStateFlag;
+u8 gPartyPcIds[7];
+u8 gPartyCount;
+u16 gPartyNpcIds[3];
+u8 gPartyNpcCount;
+u8 gLastPlayAward;
 u8 gMenuDepth[8];

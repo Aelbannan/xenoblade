@@ -8,37 +8,32 @@
 #include "libs/monolib/src/scn/CVirtualLightObj.hpp"
 #include <new>
 
-extern "C" {
-}
-
 CScnBloomBase::CScnBloomBase() {
     initParams();
 }
 
 // ============================================================================
 // initParams (0x8049D7FC) - default bloom parameters.
-// Fills the color (1.0, 1.0, 1.0, 0.5), blend/filter modes, pass count, blur
-// samples and viewport divisors at 0x00-0x47.
 // ============================================================================
 void CScnBloomBase::initParams() {
     ml::CCol4 color(1.0f, 1.0f, 1.0f, 0.5f);
     mColor = color;
-    mBlendMode = 0x10;
-    mFilterType = 0xeb;
-    mTexFormat = 6;
-    mUnk18 = 1;
-    mUnk1C = 1;
-    mEnabled = 1;
-    mRenderMode = 3;
-    mThreshold = 1.5f;
-    mBlurSamples = 4;
-    mUnk2C = 1;
-    mUnk30 = 1;
-    mUnk34 = 1;
-    mUnk38 = 4;
-    mUnk3C = 1;
-    mUnk40 = 0;
-    mUnk44 = 8;
+    mMinLevel = 0x10;
+    mMaxLevel = 0xeb;
+    mTexFormat = GX_TF_RGBA8;
+    mMinFilter = GX_LINEAR;
+    mMagFilter = GX_LINEAR;
+    mFourTap = 1;
+    mPassNum = 3;
+    mBlurStep = 1.5f;
+    mBlurTexFormat = GX_TF_RGB565;
+    mBlurMinFilter = GX_LINEAR;
+    mBlurMagFilter = GX_LINEAR;
+    mBlendType = GX_BM_BLEND;
+    mBlendSrc = GX_BL_SRCALPHA;
+    mBlendDst = GX_BL_ONE;
+    mBlendOp = GX_LO_CLEAR;
+    mTileDivisor = 8;
 }
 
 CScnBloomBase::~CScnBloomBase() {}
@@ -59,7 +54,7 @@ int CScnBloomBase::extractBright(CScnTexWorkMan* work, ExtendedTexObj** bufs, in
     if (work == NULL)
         return 0;
 
-    GXInitTexObjFilter(&tex->mTexObj, (GXTexFilter)1, (GXTexFilter)1);
+    GXInitTexObjFilter(&tex->mTexObj, GX_LINEAR, GX_LINEAR);
     tex->blitRect(&rc, 0, 0);
 
     if (flag == 0) {
@@ -70,34 +65,34 @@ int CScnBloomBase::extractBright(CScnTexWorkMan* work, ExtendedTexObj** bufs, in
         // Two constant TEV colors built from the blend/filter mode params.
         GXColorS10 blendCol = {0, 0, 0, 0};
         GXColorS10 filterCol = {0, 0, 0, 0};
-        blendCol.r = mBlendMode;
-        blendCol.g = mBlendMode;
-        blendCol.b = mBlendMode;
-        filterCol.r = mFilterType;
-        filterCol.g = mFilterType;
-        filterCol.b = mFilterType;
+        blendCol.r = mMinLevel;
+        blendCol.g = mMinLevel;
+        blendCol.b = mMinLevel;
+        filterCol.r = mMaxLevel;
+        filterCol.g = mMaxLevel;
+        filterCol.b = mMaxLevel;
         GXSetNumTevStages(3);
         GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR0A0);
         GXSetTevOrder(GX_TEVSTAGE1, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR0A0);
         GXSetTevOrder(GX_TEVSTAGE2, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR0A0);
-        GXSetTevColorOp((GXTevStageID)0, (GXTevOp)0xe, (GXTevBias)0,
-                        (GXTevScale)0, GX_TRUE, (GXTevRegID)1);
-        GXSetTevColorIn((GXTevStageID)0, (GXTevColorArg)8, (GXTevColorArg)4,
-                        (GXTevColorArg)8, (GXTevColorArg)0xf);
-        GXSetTevColorS10((GXTevRegID)2, blendCol);
-        GXSetTevColorOp((GXTevStageID)1, (GXTevOp)0xe, (GXTevBias)0,
-                        (GXTevScale)0, GX_TRUE, (GXTevRegID)1);
-        GXSetTevColorIn((GXTevStageID)1, (GXTevColorArg)6, (GXTevColorArg)2,
-                        (GXTevColorArg)2, (GXTevColorArg)0xf);
-        GXSetTevColorS10((GXTevRegID)3, filterCol);
-        GXSetTevColorOp((GXTevStageID)2, (GXTevOp)0xe, (GXTevBias)0,
-                        (GXTevScale)0, GX_TRUE, (GXTevRegID)0);
-        GXSetTevColorIn((GXTevStageID)2, (GXTevColorArg)2, (GXTevColorArg)0xf,
-                        (GXTevColorArg)0xc, (GXTevColorArg)0xf);
+        GXSetTevColorOp(GX_TEVSTAGE0, GX_TEV_COMP_RGB8_GT, GX_TB_ZERO,
+                        GX_CS_SCALE_1, GX_TRUE, GX_TEVREG0);
+        GXSetTevColorIn(GX_TEVSTAGE0, GX_CC_TEXC, GX_CC_C1,
+                        GX_CC_TEXC, GX_CC_ZERO);
+        GXSetTevColorS10(GX_TEVREG1, blendCol);
+        GXSetTevColorOp(GX_TEVSTAGE1, GX_TEV_COMP_RGB8_GT, GX_TB_ZERO,
+                        GX_CS_SCALE_1, GX_TRUE, GX_TEVREG0);
+        GXSetTevColorIn(GX_TEVSTAGE1, GX_CC_C2, GX_CC_C0,
+                        GX_CC_C0, GX_CC_ZERO);
+        GXSetTevColorS10(GX_TEVREG2, filterCol);
+        GXSetTevColorOp(GX_TEVSTAGE2, GX_TEV_COMP_RGB8_GT, GX_TB_ZERO,
+                        GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
+        GXSetTevColorIn(GX_TEVSTAGE2, GX_CC_C0, GX_CC_ZERO,
+                        GX_CC_ONE, GX_CC_ZERO);
     }
 
     CDeviceGX::getCacheInstance()->updateCmd1Words(1, 0, 2, 0, 0);
-    GXInitTexObjFilter(&tex->mTexObj, (GXTexFilter)1, (GXTexFilter)1);
+    GXInitTexObjFilter(&tex->mTexObj, GX_LINEAR, GX_LINEAR);
     GXLoadTexObj(&tex->mTexObj, GX_TEXMAP0);
 
     drawTexturedQuad(&rc, &ml::CCol4(1.0f, 1.0f, 1.0f, 1.0f),
@@ -108,17 +103,17 @@ int CScnBloomBase::extractBright(CScnTexWorkMan* work, ExtendedTexObj** bufs, in
     setupLightTevColor(GX_TEVSTAGE0, 2, GX_TEVPREV);
     setupLightTevAlpha(GX_TEVSTAGE0, 0, GX_TEVPREV);
 
-    f32 scale = mEnabled ? 0.2f : 0.5;
+    f32 scale = mFourTap ? 0.2f : 0.5;
     ExtendedTexObj** pBuf = bufs;
     int count = 0;
-    while (count < mRenderMode && count < maxBufs) {
+    while (count < mPassNum && count < maxBufs) {
         if (rc.mSize.x < 1 || rc.mSize.y < 1)
             break;
         // Per-axis blur step in texture space.
-        f32 sx = mThreshold / rc.mSize.x;
-        f32 sy = mThreshold / rc.mSize.y;
+        f32 sx = mBlurStep / rc.mSize.x;
+        f32 sy = mBlurStep / rc.mSize.y;
 
-        *pBuf = work->allocBuffer(rc.mSize.x, rc.mSize.y, mBlurSamples);
+        *pBuf = work->allocBuffer(rc.mSize.x, rc.mSize.y, mBlurTexFormat);
         if (*pBuf == NULL)
             break;
 
@@ -126,8 +121,8 @@ int CScnBloomBase::extractBright(CScnTexWorkMan* work, ExtendedTexObj** bufs, in
             (*pBuf)->blitRect(&rc, 0, 0);
             CDeviceGX::getCacheInstance()->updateCmd1Words(0, 4, 5,
                                        0, 0);
-            GXInitTexObjFilter(&(*pBuf)->mTexObj, (GXTexFilter)mUnk2C,
-                               (GXTexFilter)mUnk30);
+            GXInitTexObjFilter(&(*pBuf)->mTexObj, (GXTexFilter)mBlurMinFilter,
+                               (GXTexFilter)mBlurMagFilter);
             GXLoadTexObj(&(*pBuf)->mTexObj, GX_TEXMAP0);
             drawTexturedQuad(&rc, &ml::CCol4(1.0f, 1.0f, 1.0f, scale),
                              &ml::CCol4(0.0f, 0.0f, 1.0f, 1.0f));
@@ -136,17 +131,17 @@ int CScnBloomBase::extractBright(CScnTexWorkMan* work, ExtendedTexObj** bufs, in
             CDeviceGX::getCacheInstance()->updateCmd1Words(0, 4, 5,
                                        0, 0);
             // Draw the previous capture back over the tile before sampling.
-            GXInitTexObjFilter(&pBuf[-1]->mTexObj, (GXTexFilter)mUnk2C,
-                               (GXTexFilter)mUnk30);
+            GXInitTexObjFilter(&pBuf[-1]->mTexObj, (GXTexFilter)mBlurMinFilter,
+                               (GXTexFilter)mBlurMagFilter);
             GXLoadTexObj(&pBuf[-1]->mTexObj, GX_TEXMAP0);
             drawTexturedQuad(&rc, &ml::CCol4(1.0f, 1.0f, 1.0f, scale),
                              &ml::CCol4(0.0f, 0.0f, 1.0f, 1.0f));
             (*pBuf)->blitRect(&rc, 0, 0);
         }
 
-        if (mEnabled == 0) {
+        if (mFourTap == 0) {
             CDeviceGX::getCacheInstance()->updateCmd1Words(1, 4, 1, 0, 0);
-            GXInitTexObjFilter(&(*pBuf)->mTexObj, (GXTexFilter)mUnk2C, (GXTexFilter)mUnk30);
+            GXInitTexObjFilter(&(*pBuf)->mTexObj, (GXTexFilter)mBlurMinFilter, (GXTexFilter)mBlurMagFilter);
             GXLoadTexObj(&(*pBuf)->mTexObj, GX_TEXMAP0);
             drawTexturedQuad(&rc, &ml::CCol4(1.0f, 1.0f, 1.0f, scale),
                              &ml::CCol4(sx, sy, 1.0f - sx, 1.0f - sy));
@@ -154,7 +149,7 @@ int CScnBloomBase::extractBright(CScnTexWorkMan* work, ExtendedTexObj** bufs, in
         } else {
             // Four diagonal taps, each added over the previous result.
             CDeviceGX::getCacheInstance()->updateCmd1Words(1, 4, 1, 0, 0);
-            GXInitTexObjFilter(&(*pBuf)->mTexObj, (GXTexFilter)mUnk2C, (GXTexFilter)mUnk30);
+            GXInitTexObjFilter(&(*pBuf)->mTexObj, (GXTexFilter)mBlurMinFilter, (GXTexFilter)mBlurMagFilter);
             GXLoadTexObj(&(*pBuf)->mTexObj, GX_TEXMAP0);
             drawTexturedQuad(&rc, &ml::CCol4(1.0f, 1.0f, 1.0f, scale),
                              &ml::CCol4(-sx, -sy, 1.0f - sx, 1.0f - sy));

@@ -58,7 +58,7 @@ void CMenuBattleEnd::Init() {
                             "mf70_cf53_sideinfo_renkei.brlan");
 
     nw4r::lyt::Pane* rootPane = mLayout->GetRootPane();
-    u32 fontResult = (u32)getPackedFont();
+    u32 fontResult = (u32)getBattleFont01();
     ApplyFontToTxtPanes(rootPane, (const nw4r::ut::Font*)fontResult);
 
     mLayout->UnbindAllAnimation();
@@ -85,7 +85,7 @@ void CMenuBattleEnd::Init() {
         playUISound(0x2c);
     }
 
-    mField67 = 0;
+    mIsBlocking = 0;
     mScene->addRenderCB(this, 0xa, 0);
 
     mMemRegion.validateHeap();
@@ -109,7 +109,7 @@ void CMenuBattleEnd::Move() {
     if (CTaskGame::getInstance()->isFlag01Set() ||
         (gmPauseFlags & 0x200000))
         return;
-    if (!IsMenuState621F0()) return;
+    if (!isMenuEnabled()) return;
     if (mState == 1) {
         advanceBattleEndQueue(this);
     }
@@ -121,7 +121,7 @@ void CMenuBattleEnd::cbRenderBefore(CScn*) {
     if (CTaskGame::getInstance()->isFlag01Set() ||
         (gmPauseFlags & 0x200000))
         return;
-    if (!IsMenuState621F0()) return;
+    if (!isMenuEnabled()) return;
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
     SetWideLocAdjust(&drawInfo);
@@ -192,7 +192,7 @@ void advanceBattleEndQueue(CMenuBattleEnd* obj) {
         }
     }
 
-    obj->mField64 = 1;
+    obj->mRemoveRequest = 1;
     obj->mState = 0;
 }
 

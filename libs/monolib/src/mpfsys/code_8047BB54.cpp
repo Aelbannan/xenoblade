@@ -3,6 +3,7 @@
 #include "monolib/mpfsys/code_8047BB54.hpp"
 #include "monolib/mpfsys/UnkClass_80471EC8.hpp"
 #include "monolib/mpfsys/code_8047C034.hpp"
+#include "monolib/mpfsys/MPFDrawDisplayList.hpp"
 #include "monolib/math/CVec3.hpp"
 #include "monolib/scn/CScnRootNw4r.hpp"
 #include "monolib/scn/CScnNw4r.hpp"
@@ -17,43 +18,25 @@
 #include "monolib/scn/CScn.hpp"
 #include "monolib/scn/CScnItemCamera.hpp"
 
-// Opaque scene-data object held by the global singleton slot
-// (UnkClass_8047BB54::spInstance) and by field_0x14 of the class below. The singleton slot
-// is (re)allocated as a 0xFA000-byte, 32-aligned block by createMpfInstance;
-// only pointer identity is used in this TU.
-struct UnkSceneDataObj {
-    u32 field_0x0;
-    ~UnkSceneDataObj() {}
-};
+MPFDrawSlot* UnkClass_8047BB54::spInstance;
 
-// Buffer header written by allocMpfBuffer at field_0x14.
-struct UnkBuf8047BB54 {
-    u32 field_0x0;        // +0x00 (a - headerSize)
-};
-
-// The singleton slot.
-UnkSceneDataObj* UnkClass_8047BB54::spInstance;
-
-// Map-attach entry: tear down the previous state, ask the embedded
-// UnkClass_80471EC8 to (re)attach the descriptor + ResFile, and on success
-// allocate the draw buffer, create the ScnProc callback node and append it
-// to the scene root group.
+// Attaches a map part file and adds its draw callback to the scene.
 int UnkClass_8047BB54::initMpfSystem(UnkDesc8047BB54* desc, CScn* cscn, CView* view) {
     clear();
     if (mSub.tryAttach(
             desc, &mResFile, cscn, view)) {
-        field_0xC = desc;
-        field_0x10 = 0x15;
+        mDesc = desc;
+        mFlags = FLAG_LOADED | FLAG_VISIBLE | FLAG_PAINT_MODE;
         allocMpfBuffer(0x96000, 0x64000);
         mSub.setLayerScale(4.0);
         u32 size;
         nw4r::g3d::ScnProc* proc = nw4r::g3d::ScnProc::Construct(
             getScnRoot45C(cscn), &size,
             &UnkClass_8047BB54::initMpfDrawBuffer, true, true, 0);
-        field_0x2E38 = proc;
+        mScnProc = proc;
         proc->SetUserData(this);
         nw4r::g3d::ScnObj* procCopy =
-            (nw4r::g3d::ScnObj*)field_0x2E38;
+            (nw4r::g3d::ScnObj*)mScnProc;
         nw4r::g3d::ScnGroup* group = getScnGroupChild(cscn, 8);
         group->PushBack(procCopy);
         return 1;
@@ -61,43 +44,41 @@ int UnkClass_8047BB54::initMpfSystem(UnkDesc8047BB54* desc, CScn* cscn, CView* v
     return 0;
 }
 
-// Gate on two flag bits; when both are set, forward into the embedded
-// subobject at +0x24 (tail call).
-// The view matrix is passed through untouched (update ignores it).
+// Moves the swinging parts while the map is visible.
 void UnkClass_8047BB54::checkMpfFlags(ml::CMat34* viewMtx) {
-    u32 flags = field_0x10;
-    if ((flags & 1) == 0) return;
-    if ((flags & 4) == 0) return;
+    u32 flags = mFlags;
+    if ((flags & FLAG_LOADED) == 0) return;
+    if ((flags & FLAG_VISIBLE) == 0) return;
     mSub.update();
 }
 
-// Buffer (re)allocation for the map draw: reuse the global scene-data slot
-// when present, otherwise allocate a fresh sizeA+sizeB block and lay out the
-// header. A failed allocation falls back to the full destructor.
+// Lays the draw buffer out: `sizeA` bytes of slots, with the mark lists at their end, and `sizeB` bytes of
+// display lists.
 void UnkClass_8047BB54::allocMpfBuffer(u32 sizeA, u32 sizeB) {
     if (spInstance) {
-        field_0x14 = spInstance;
+        mSlots = spInstance;
     } else {
-        if (field_0x14) {
-            if (field_0x14) {
-                operator delete(field_0x14);
-                field_0x14 = NULL;
+        if (mSlots) {
+            if (mSlots) {
+                operator delete(mSlots);
+                mSlots = NULL;
             }
         }
-        field_0x14 = (UnkSceneDataObj*)::operator new[](
+        mSlots = (MPFDrawSlot*)::operator new[](
             sizeA + sizeB, mtl::MemManager::getHandleMEM1(), 0x20);
     }
-    if (!field_0x14) {
+    if (!mSlots) {
         clear();
     } else {
-        field_0x10 |= 2;
-        memset(field_0x14, 0, 0x2c);
-        u32 headerSize = ((field_0xC->field_0xC << 8) + 1) << 2;
-        ((UnkBuf8047BB54*)field_0x14)->field_0x0 = sizeA - headerSize;
-        field_0x1C = (u8*)field_0x14 + (sizeA - headerSize);
-        ((UnkBuf8047BB54*)field_0x1C)->field_0x0 = 0x80;
-        field_0x18 = (u8*)field_0x14 + sizeA;
-        mSub.buildDisplayList(field_0xC, (MPFDrawCfg*)((u8*)field_0x14 + sizeA), sizeB);
+        mFlags |= FLAG_BUFFER;
+        memset(mSlots, 0, offsetof(MPFDrawSlot, probes));
+        // One list of 256 words for every layer and one for its fading elements, and the size word.
+        u32 markSize = ((mDesc->field_0xC << 8) + 1) << 2;
+        mSlots->size = sizeA - markSize;
+        mMarks = (u32*)((u8*)mSlots + (sizeA - markSize));
+        mMarks[0] = 0x80;
+        mDrawCfg = (u8*)mSlots + sizeA;
+        mSub.buildDisplayList(mDesc, (MPFDrawCfg*)((u8*)mSlots + sizeA), sizeB);
     }
 }
 
@@ -123,73 +104,65 @@ void UnkClass_8047BB54::flushMpfBuffer() {
     mSub.markDirty();
 }
 
-// Clear: reset the position, tear down the embedded ResFile
-// when its flag is set, free the scratch buffer unless the global scene is
-// present, then detach + destroy the G3D object held at +0x2E38.
 void UnkClass_8047BB54::clear() {
     mPos = ml::CVec3::zero;
-    field_0xC = 0;
-    if (field_0x10 & 1) {
+    mDesc = 0;
+    if (mFlags & FLAG_LOADED) {
         mResFile.Terminate();
     }
-    field_0x10 = 0;
+    mFlags = 0;
     if (spInstance == NULL) {
-        if (field_0x14) {
-            if (field_0x14) {
-                operator delete(field_0x14);
-                field_0x14 = NULL;
+        if (mSlots) {
+            if (mSlots) {
+                operator delete(mSlots);
+                mSlots = NULL;
             }
         }
     }
-    field_0x14 = NULL;
-    if (field_0x2E38 != NULL) {
+    mSlots = NULL;
+    if (mScnProc != NULL) {
         nw4r::g3d::ScnObj* scnObj = getScnGroupChild(mSub.mCamera, 8);
         if (((nw4r::g3d::ScnGroup*)scnObj)->Size() != 0) {
             ((nw4r::g3d::ScnGroup*)scnObj)->Remove(
-                (nw4r::g3d::ScnObj*)field_0x2E38);
-            field_0x2E38->Destroy();
+                (nw4r::g3d::ScnObj*)mScnProc);
+            mScnProc->Destroy();
         }
-        field_0x2E38 = NULL;
+        mScnProc = NULL;
     }
 }
 
-// ScnProc draw callback: gate on the ResFile/active flag bits and the scene
-// gate byte, then forward into the per-layer draws (mpfDrawLayerOpa for opa,
-// mpfDrawLayerXlu for xlu).
+// Draw callback of the scene node.
 void UnkClass_8047BB54::initMpfDrawBuffer(
     nw4r::g3d::ScnProc* proc, bool opa) {
     CView* view;
     CScnItemCamera* cam;
     UnkClass_8047BB54* self =
         (UnkClass_8047BB54*)proc->GetUserData();
-    if ((self->field_0x10 & 1) == 0) return;
-    if ((self->field_0x10 & 4) == 0) return;
+    if ((self->mFlags & FLAG_LOADED) == 0) return;
+    if ((self->mFlags & FLAG_VISIBLE) == 0) return;
     if (getScnRootPtr(self->mSub.mCamera)->mInBloomPass != 0) return;
     view = CView::getCurrentView();
     cam = Scn_GetCurrentScene()->findViewCamera(view);
     sMpfsysDrawState = &self->mSub;
     if (opa) {
         self->mSub.submitDraw(
-            self->field_0xC,
-            self->field_0x14, self->field_0x18, (self->field_0x10 >> 4) & 1);
+            self->mDesc,
+            self->mSlots, self->mDrawCfg, (self->mFlags >> 4) & 1);
         f32 f = cam->mFovY;
         UnkDrawObj::getInstance()->mpfDrawLayerOpa(
-            self->field_0xC, self->field_0x14,
-            self->field_0x18, self->field_0x1C, &self->mResFile,
-            cam->mTransform.mLocalMat, self->field_0x10 & 0x8, f);
+            self->mDesc, self->mSlots,
+            self->mDrawCfg, self->mMarks, &self->mResFile,
+            cam->mTransform.mLocalMat, self->mFlags & FLAG_GREY, f);
     } else {
         f32 f = cam->mFovY;
         UnkDrawObj::getInstance()->mpfDrawLayerXlu(
-            self->field_0xC, self->field_0x14,
-            self->field_0x18, self->field_0x1C, &self->mResFile,
-            cam->mTransform.mLocalMat, self->field_0x10 & 0x8, f);
+            self->mDesc, self->mSlots,
+            self->mDrawCfg, self->mMarks, &self->mResFile,
+            cam->mTransform.mLocalMat, self->mFlags & FLAG_GREY, f);
     }
 }
 
-// Global singleton re-init: free the old slot object, then allocate a fresh
-// 0xFA000-byte, 32-aligned block from the MEM1 region. The double null check
-// mirrors retail's delete-expansion shape (MWCC emits the freeing call under
-// two guards so the slot store stays inside the conditional).
+// Creates the draw buffer that all maps share.
 void UnkClass_8047BB54::createMpfInstance() {
     if (spInstance) {
         if (spInstance) {
@@ -197,14 +170,13 @@ void UnkClass_8047BB54::createMpfInstance() {
             spInstance = NULL;
         }
     }
-    spInstance = (UnkSceneDataObj*)::operator new[](
+    spInstance = (MPFDrawSlot*)::operator new[](
         0xFA000, mtl::MemManager::getHandleMEM1(), 0x20);
 }
 
-// Global singleton cleanup: free the slot object and clear the pointer.
 void UnkClass_8047BB54::destroyMpfInstance() {
-    if (UnkClass_8047BB54::spInstance) {
-        delete UnkClass_8047BB54::spInstance;
+    if (spInstance) {
+        delete spInstance;
     }
-    UnkClass_8047BB54::spInstance = NULL;
+    spInstance = NULL;
 }

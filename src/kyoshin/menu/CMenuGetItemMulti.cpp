@@ -41,6 +41,7 @@
 #include "kyoshin/CErrMes.hpp"
 #include "kyoshin/cf/CItemBlockApi.hpp"
 #include "kyoshin/menu/CMenuItem.hpp"
+#include "kyoshin/CFlagBuffer.hpp"
 
 // Owner definitions of this unit's .sbss block (0x806643A0..0x80664418).
 // Declared in CMenuGetItemMulti.hpp for other units.
@@ -187,7 +188,7 @@ void CMenuGetItemMulti::Init() {
 
     if (mItems.mCount != 0 || mHasItemData != 0) {
         cf::CfGameManager::setPresentationFlag(1);
-        code80135FDC_postIncByte_64080();
+        pushMenuDepth();
     }
 
     mFileHandle = CDeviceFile::readFile(memHandle, "common/jp/bdat_menu_mes.bin", this, 0, 0);
@@ -199,14 +200,14 @@ void CMenuGetItemMulti::Init() {
     IDeviceFontInfo* fontObject = CDeviceFont::getFontInfo(1);
     ApplyFontToTxtPanes(rootPane, fontObject->getFont());
 
-    nw4r::ut::PackedFont* font9C = CUICfManager_getPackedFont9C();
+    nw4r::ut::PackedFont* font9C = getBattleFont02();
     if (font9C != 0) {
         setLayoutTextBoxFont(mLayout, "txt_num01", font9C);
         setLayoutTextBoxFont(mLayout, "txt_num02", font9C);
         setLayoutTextBoxFont(mLayout, "txt_num03", font9C);
         setLayoutTextBoxFont(mLayout, "txt_num04", font9C);
 
-        font9C = CUICfManager_getPackedFont9C();
+        font9C = getBattleFont02();
         setLayoutTextBoxFont(mLayout, "txt_value02", font9C);
         setLayoutTextBoxFont(mLayout, "txt_value08", font9C);
         setLayoutTextBoxFont(mLayout, "txt_value09", font9C);
@@ -683,8 +684,8 @@ void CMenuGetItemMulti::Term() {
     gpItemMultiInstance = 0;
     gpItemMultiSkillBdat = 0;
     if (mItems.mCount != 0 || mHasItemData != 0) {
-        DecMenuCounter64080();
-        if (code80135FDC_getByte_64080() == 0) {
+        popMenuDepth();
+        if (getMenuDepth() == 0) {
             cf::CfGameManager::setPresentationFlag(0);
         }
         // Nested: when both outer conditions fail MWCC jumps the
@@ -729,7 +730,7 @@ void CMenuGetItemMulti::Move() {
     if (CTaskGame::getInstance()->isFlag01Set() != 0 || (gmPauseFlags & 0x200000) != 0) {
         return;
     }
-    if (!IsMenuState621F0()) {
+    if (!isMenuEnabled()) {
         return;
     }
 
@@ -754,7 +755,7 @@ void CMenuGetItemMulti::Move() {
         break;
     case 3:  // closing animation: flag the fade-out
         if (AnimRewindFrame(mAnim, 1.0f) == 0) break;
-        mField64 = 1;
+        mRemoveRequest = 1;
         break;
     case 4:  // closing: teardown handler
         this->PruneEntries();
@@ -777,7 +778,7 @@ void CMenuGetItemMulti::Move() {
             } else {
                 cat = BdatGetItemType(mVisibleItemIds[mMaxVisibleItems]) & 0xff;
             }
-            CUICfManager_queuePauseItemMenu((u8)cat, nullptr, mPauseItemMenuFlag);
+            CUICfManager::queueItemMenu((u8)cat, nullptr, mPauseItemMenuFlag);
             mMoveState = 0xb;
             mConfirmPending = 0;
         } else {
@@ -849,7 +850,7 @@ void CMenuGetItemMulti::cbRenderBefore(CScn*) {
     if (CTaskGame::getInstance()->isFlag01Set() != 0 || (gmPauseFlags & 0x200000) != 0) {
         return;
     }
-    if (!IsMenuState621F0()) {
+    if (!isMenuEnabled()) {
         return;
     }
     {
@@ -1486,12 +1487,12 @@ void CMenuGetItemMulti::ShowEquipped(int arg2,
         char buf[0x20];
         sprintf(buf, "equip_pc%d", (u8)i);
         if (BdatGetU8Direct(font, (const char*)buf, (u16)tableId) != 0) {
-            total += GetFloatTableEntry((u8)i);
+            total += getAttackInterval((u8)i);
             break;
         }
     }
 
-    BlendFloatAvgScale((u16)w1, (u16)w2, 0, total);
+    calcDamageRate((u16)w1, (u16)w2, 0, total);
 
     ml::FixStr<32> str;
     char* midText = BdatTouchStringCell("MNU_item", "name", 11);

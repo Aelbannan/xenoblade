@@ -80,7 +80,7 @@ void CMenuKizunagram::Init() {
     MenuSnd_StopAllSlots_89C88();
     CTaskGame_stopVision();
     cf::CfGameManager::setPresentationFlag(1);
-    code80135FDC_postIncByte_64080();
+    pushMenuDepth();
 
     mFade = CFade();
     mFade.StartLoad();
@@ -115,11 +115,11 @@ void CMenuKizunagram::Term() {
     mFade.Unload();
 
     sInstance = nullptr;
-    DecMenuCounter64080();
-    if (code80135FDC_getByte_64080() == 0) {
+    popMenuDepth();
+    if (getMenuDepth() == 0) {
         cf::CfGameManager::setPresentationFlag(0);
     }
-    CUICfManager_createQueuedMenus();
+    CUICfManager::queueMiniMap();
 }
 
 void CMenuKizunagram::Move() {
@@ -154,7 +154,7 @@ body:
             }
             playUISound(6);
             mState = 8;
-            mField54 = 1;
+            mRemoveRequest = 1;
         }
     }
     // Per-state helpers (0..10), then per-frame sub-object refresh.
@@ -182,7 +182,7 @@ void CMenuKizunagram::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
         return;
-    if (IsMenuState621F0() == 0)
+    if (isMenuEnabled() == 0)
         return;
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
@@ -377,7 +377,7 @@ merged:
 void CMenuKizunagram::KizunagramSetPhaseFlag54() {
     if (mTitleAHelp.func_801C4124() != 0 &&
         mKizunagram.kizChartOpen() != 0) {
-        mField54 = 1;
+        mRemoveRequest = 1;
     }
 }
 

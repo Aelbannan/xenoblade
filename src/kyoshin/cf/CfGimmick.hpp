@@ -1,7 +1,7 @@
 #pragma once
 
 #include "kyoshin/CSystemWindowApi.hpp"
-#include "kyoshin/CUIWindowManagerApi.hpp"
+#include "kyoshin/CUIWindowManager.hpp"
 #include <types.h>
 #include "monolib/math/CMat34.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"

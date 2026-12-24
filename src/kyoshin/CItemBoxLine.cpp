@@ -1950,8 +1950,8 @@ void CItemBoxLine::RefreshLineRows() {
 // ItemBoxLine_SetInfo2Item: dispatch on the active tab (tab entry type) and the item pick
 // kind to route to a tab-specific layout refresh / page-navigation helper.
 // ============================================================================
-void CItemBoxLine::SetInfo2Item(u32 itemData) {
-    ResetPageTables(itemData);
+void CItemBoxLine::SetInfo2Item(u16 itemData) {
+    ResetPageTables();
     setLayoutTextBoxNumber(field40, "txt_havenum", CItem_sumFamilyByte6(itemData));
     switch ((int)tabEntries[field6D]) {
     case 2:
@@ -1997,7 +1997,7 @@ void CItemBoxLine::SetInfo2Item(u32 itemData) {
 // ============================================================================
 // ItemBoxLine_ResetPageTables: reset the page word/vector tables and hide every line pane.
 // ============================================================================
-void CItemBoxLine::ResetPageTables(u32 itemData) {
+void CItemBoxLine::ResetPageTables() {
     for (u8 i = 0; i < 12; i++) {
         mPage.mItemIds[i] = 0;
         static_cast<nw4r::math::VEC3&>(mPage.mPos[i]) = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);

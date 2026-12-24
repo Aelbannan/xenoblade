@@ -8119,3 +8119,9 @@ Open:
 - Repeated blocks in CMCCrystalBox and CItemBoxInfo stay: these units are compiled for size, where a shared helper becomes a call.
 - Open: CBattleManager (61 gotos), casts in callers of the archive functions, about 400 casts in CItemBoxInfo to look at.
 - Leads: isEffectReady seems to start the camera move, gmGlobalFlag34 seems to mean "under a roof".
+
+## Batch 81 (2026-12-25, lane w8, menus, text and items)
+
+- Item ids are u16 in the item functions (getId, getKind, CItem_sumFamilyByte6, ShowDetail, SetInfo2Item). That matches CFlagBuffer::updateItemAvail and CMenuGetItemMulti::ShowDetail. BdatGetItemType, BdatGetItemId, ShowEquipped and ShowSlotCounts probably take u16 too.
+- CTaskREvent, CPassiveSkill and CMenuArtsSelect finished, CTagProcessor's Proc and TagProcStepMessage match (locals of a case declared at its top).
+- Two empty branches in retail (CTaskREvent::Move, CFlagBuffer::updateItemAvail) are written as an empty else-if, probably a debug print or assert of the original. The tested conditions are guesses and marked in the source. nextSlot is a name-guess.

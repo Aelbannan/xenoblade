@@ -252,7 +252,7 @@ void cf::CtrlObjectParamEntry::writeEquipSlot(int index, int value) {
             field_02[index] = item->mWord.mId;
         }
         if (index == 5 && field_00 == 1) {
-            u32 newSlot = item->getId();
+            u16 newSlot = item->getId();
             BdatHeader* bdat = ::cf::CfBdat::getItmWpnList();
             carryArtsOver(getBdatStringColumnValue(bdat, "wpn_type", newSlot).b,
                           getBdatStringColumnValue(bdat, "wpn_type", oldSlot).b);

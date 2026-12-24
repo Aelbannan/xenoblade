@@ -38,7 +38,7 @@ CItemData* CItem_kindPtr(u32 kind, s16 idx);
 // Item-family BDAT resolver: returns the family's BDAT handle and writes the
 // kind/row sub-ids into outA/outB.
 BdatHeader* CItem_resolveFamilyBdat(u32 v, u16* outA, u16* outB);
-u32 CItem_sumFamilyByte6(u32 family);
+u32 CItem_sumFamilyByte6(u16 family);
 CItemData* CItem_findOrCreateRec(u16 a, s16* pOut1, u32 b, u32* pOut2);
 CItemData* CItem_thunkAllocRecord(u16 a, u32 b);
 // Locate the record whose family id matches (null when none).

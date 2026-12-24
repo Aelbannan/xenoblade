@@ -2595,8 +2595,8 @@ void UI::CPassiveSkillLine::updateLearnGrid() {
     field_8->GetRootPane()->FindPaneByName("pic_fcbs_sl00", true)->SetVisible(false);
     char bufB[0x20];
     char bufA[0x20];
-    u8 id = getPartyPcId(field_F3);
-    u8 entry2 = id;
+    u8 entry2 = getPartyPcId(field_F3);
+    u8 id = entry2;
     u8 catBase = (id - 1) * 8;
     u8 v = 0;
     u8 cnt = 0;

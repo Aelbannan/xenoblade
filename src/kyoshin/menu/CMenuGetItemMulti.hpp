@@ -68,7 +68,7 @@ public:
     void SetCursorToWindowPane();
     void FitPanes();
     void RefreshList();
-    void ShowDetail(int arg2, CItemData* arg3);
+    void ShowDetail(u16 arg2, CItemData* arg3);
     void ClearRanks();
     void ShowEquipped(int arg2, CItemData* arg3);
     void ShowEntryDetailPanes(int arg2, CItemData* arg3);

@@ -530,7 +530,7 @@ config.libs = [
             Object(NonMatching, "kyoshin/cf/CfObjectEnumList.cpp"),
             Object(Matching, "kyoshin/cf/CfObjectSelectorObj.cpp"),
             Object(Matching, "kyoshin/CMainMenu.cpp"),
-            Object(NonMatching, "kyoshin/menu/CMenuArtsSelect.cpp"),
+            Object(Matching, "kyoshin/menu/CMenuArtsSelect.cpp"),
             Object(Matching, "kyoshin/menu/CMenuBattleDamage.cpp"),
             Object(Matching, "kyoshin/menu/CMenuBattlePlayerState.cpp"),
             Object(NonMatching, "kyoshin/menu/CMenuEnemyState.cpp"),
@@ -568,7 +568,7 @@ config.libs = [
             Object(Matching, "kyoshin/cf/CCharEffectObj.cpp"),
             Object(Matching, "kyoshin/cf/CCharEffectPc.cpp"),
             Object(Matching, "kyoshin/CCol6System.cpp"),
-            Object(NonMatching, "kyoshin/cf/CTaskREvent.cpp"),
+            Object(Matching, "kyoshin/cf/CTaskREvent.cpp"),
             Object(Matching, "kyoshin/cf/CInfoCf.cpp", extra_cflags=["-inline noauto"]),
             Object(Matching, "kyoshin/menu/CMenuItem.cpp"),
             Object(Matching, "kyoshin/realtimeevt/CREvtMem.cpp"),
@@ -707,7 +707,7 @@ config.libs = [
             Object(Matching, "kyoshin/code_8025FB10.cpp"),
             Object(Matching, "kyoshin/code_802618D8.cpp"),
             Object(Matching, "kyoshin/menu/CMenuPassiveSkill.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
-            Object(NonMatching, "kyoshin/CPassiveSkill.cpp", extra_cflags=["-O4,s", "-func_align 4"]),  # retail TU is -O4,s (size): no auto-inline, so the same-TU helpers stay out of line without any noinline/pragma scaffolding
+            Object(Matching, "kyoshin/CPassiveSkill.cpp", extra_cflags=["-O4,s", "-func_align 4"]),  # retail TU is -O4,s (size): no auto-inline, so the same-TU helpers stay out of line without any noinline/pragma scaffolding
             Object(Matching, "kyoshin/cf/CfGimmickEne.cpp"),
             Object(Matching, "kyoshin/menu/CMenuBattleEnd.cpp"),
             Object(Matching, "kyoshin/menu/CMenuPlayAward.cpp", extra_cflags=["-O4,s", "-func_align 4"]),  # -func_align 4 after -O4,s: retail tiles this unit's functions at 4 bytes (-O4,s alone re-aligns them to 16)

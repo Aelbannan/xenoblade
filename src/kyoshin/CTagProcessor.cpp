@@ -462,7 +462,7 @@ u16* CTagProcessorBase::Proc(const void* src, u32 c, f32 a, f32 b) {
     field_80c = b;
     field_810 = 0;
     while (*p != 0) {
-        count = 0;
+        int count = 0;
         memset(bigbuf, 0, sizeof(bigbuf));
         memset(scratchA, 0, sizeof(scratchA));
         if (p[0] == L'\r' && p[1] == L'\n') {
@@ -476,10 +476,9 @@ u16* CTagProcessorBase::Proc(const void* src, u32 c, f32 a, f32 b) {
             }
             SplitWStringTrim(scratchA, L'=', tokens);
             WcsToUpperInPlace(tokens[0]);
-            wcscpy(bigbuf, &p[count + 1] + 1);
-            const wchar_t* name = tokens[0];
+            wcscpy(bigbuf, p + 1 + (count + 1));
             for (const TagTableEntry* e = s_tagTable; e->name != NULL; e++) {
-                if (wcscmp(name, e->name) == 0) {
+                if (wcscmp(tokens[0], e->name) == 0) {
                     p = (wchar_t*)e->obj->v14((u16*)p, tokens[1], &field_814);
                     break;
                 }
@@ -753,11 +752,14 @@ int TagProcStepMessage(CTagProcessor* tag, nw4r::lyt::TextBox* textBox,
             case 0xB: {
                 // <0xB kind|.., target, amount, flag, value>: affinity change.
                 // Kind 1 is the player's affinity, kind 2 an area's.
+                int total;
+                int id;
+                int gain;
                 s16 v1 = tag->GetText()[1];
-                int target = (s16)tag->GetText()[2];
+                s16 target = tag->GetText()[2];
                 s16 amount = tag->GetText()[3];
-                int flag = (s16)tag->GetText()[4];
-                int value = (s16)tag->GetText()[5];
+                s16 flag = tag->GetText()[4];
+                s16 value = tag->GetText()[5];
                 s8 kind = v1 >> 8;
                 s16 shown = 0;
                 if (isQuestAffinity() != 0) {
@@ -768,12 +770,11 @@ int TagProcStepMessage(CTagProcessor* tag, nw4r::lyt::TextBox* textBox,
                             endQuestAffinity();
                         }
                     } else {
-                        int total = CtrlRemote_TouchBitByArg(target + 0x29);
+                        total = CtrlRemote_TouchBitByArg(target + 0x29);
                         total += amount;
                         if (total < 0) {
                             total = 0;
                         }
-                        int gain;
                         if (total > 5000) {
                             gain = amount - (total - 5000);
                             if (gain < 0) {
@@ -793,8 +794,8 @@ int TagProcStepMessage(CTagProcessor* tag, nw4r::lyt::TextBox* textBox,
                 switch (kind) {
                 case 1:
                     if (value != CtrlRemote_TouchBitByArg(flag + 0x608)) {
-                        int id = target + 0x21;
-                        int total = CtrlRemote_TouchBitByArg(id);
+                        id = target + 0x21;
+                        total = CtrlRemote_TouchBitByArg(id);
                         total += amount;
                         if (total < 0) {
                             total = 0;
@@ -808,8 +809,8 @@ int TagProcStepMessage(CTagProcessor* tag, nw4r::lyt::TextBox* textBox,
                     }
                     break;
                 case 2: {
-                    int id = target + 0x29;
-                    int total = CtrlRemote_TouchBitByArg(id);
+                    id = target + 0x29;
+                    total = CtrlRemote_TouchBitByArg(id);
                     total += amount;
                     if (total < 0) {
                         total = 0;

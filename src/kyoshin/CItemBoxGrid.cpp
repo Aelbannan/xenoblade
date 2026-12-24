@@ -1275,8 +1275,8 @@ inline float getCrystalRankRate(u8 rank) {
 // - types 2..8: price row scaled by 0x67F78 + 0x67F7C per slot count.
 // - anything else: plain price row lookup.
 u32 CItemBoxGridFull::GetItemBasePrice(CItemData* item) {
-    u32 kind = item->getId();
-    u32 type = item->getKind();
+    u16 kind = item->getId();
+    u16 type = item->getKind();
     u16 key = BdatGetItemId(kind);
     u32 result = 0;
 

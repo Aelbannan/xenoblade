@@ -134,10 +134,10 @@ public:
     void RefreshPageList();
     void RefreshTabLabels(unsigned int dir);
     void RefreshLineRows();
-    void ResetPageTables(u32 itemData);
+    void ResetPageTables();
     void ShowSlotCounts(u32 itemData);
     void ShowSlotCounters(u32 itemData);
-    void SetInfo2Item(u32 itemData);
+    void SetInfo2Item(u16 itemData);
     void ShowPageTabs(u32 itemData);
     void FormatGemName(u32 itemData);
     void FormatKindDName(u32 itemData);

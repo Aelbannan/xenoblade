@@ -1265,7 +1265,7 @@ void CMenuGetItemMulti::FitPanes() {
 // supplies the id and category instead of arg2). Category dispatch:
 //   2 -> equipped items, 3 -> rank item, 4-8 -> slotted items,
 //   9 -> key item, 10 -> art/talent, 13 -> quest item.
-void CMenuGetItemMulti::ShowDetail(int arg2, CItemData* arg3) {
+void CMenuGetItemMulti::ShowDetail(u16 arg2, CItemData* arg3) {
     ClearRanks();
     nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName(
         "nul_inf", true);
@@ -1273,8 +1273,8 @@ void CMenuGetItemMulti::ShowDetail(int arg2, CItemData* arg3) {
         pane->SetVisible(arg2 != 0);
     }
     if (arg2 != 0) {
-        setLayoutTextBoxNumber(mLayout, "txt_havenum", CItem_sumFamilyByte6((arg3 != 0) ? arg3->mWord.mId : arg2));
-        u8 cat = (arg3 != 0) ? arg3->mWord.mKind : BdatGetItemType(arg2);
+        setLayoutTextBoxNumber(mLayout, "txt_havenum", CItem_sumFamilyByte6((arg3 != 0) ? arg3->getId() : arg2));
+        u8 cat = (arg3 != 0) ? arg3->getKind() : BdatGetItemType(arg2);
         switch (cat) {
         case 2:
             ShowEquipped(arg2, arg3);

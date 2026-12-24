@@ -626,6 +626,9 @@ void cf::CTaskREvent::Move() {
                 if (++field_0x1D4 >= ARRAY_SIZE(sCTaskREventNameSuffixes)) {
                     field_0x1D4 = 0;
                 }
+            } else if (field_0xB0 != 0) {
+                // Retail has an empty branch here; the condition tested is a guess.
+                (void)0;
             }
         } else if ((gmPauseFlags & 0x01000000) != 0 && field_0xB0 != 0 && EvtSeqGetStateBit10() != 0) {
             if (!cf::CfGameManager::isSceneLoading()) {

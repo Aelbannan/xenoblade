@@ -318,7 +318,7 @@ int CFlagBuffer::updateItemAvail(int type, int value, int count, int category) {
                             if (j > 0 && sOrderedStates[j - 1][route] > mFlagMemoryState) ok = false;
                         }
                         if (ok) {
-                            if ((int)CItem_sumFamilyByte6((u16)value) >= row->mEntryLimits[j]) {
+                            if ((int)CItem_sumFamilyByte6(value) >= row->mEntryLimits[j]) {
                                 cells[j] = 1;
                                 cur = 1;
                                 changed = 1;
@@ -429,6 +429,9 @@ int CFlagBuffer::updateItemAvail(int type, int value, int count, int category) {
                             complete = false;
                             break;
                         }
+                    } else if (mNoReport != 0) {
+                        // Retail has an empty branch here; the condition tested is a guess.
+                        (void)0;
                     }
                     break;
                 }

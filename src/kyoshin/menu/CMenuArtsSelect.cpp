@@ -437,6 +437,16 @@ void CMenuArtsSelect::showArtText() {
     }
 }
 
+// The slot after this one; the ninth wraps to the first. Name-guess.
+static inline s32 nextSlot(s32 slot) {
+    if (slot == 8) {
+        slot = 0;
+    } else {
+        slot++;
+    }
+    return slot;
+}
+
 // State 0xA of a slot, next to updateSlotGauge (9) and updateSlotHighlight (0xB). Name-guess;
 // inlined in Move, whose registers put these locals one inline level down.
 inline void CMenuArtsSelect::updateSlotRecast(s32 i) {
@@ -653,7 +663,7 @@ void CMenuArtsSelect::Move() {
                 switch (unk2C0[i]) {
                 case 0xc: {
                     unk310 &= ~((1 << i) | (1 << (i + 9)));
-                    s32 nextIdx = (i == 8) ? 0 : i + 1;
+                    s32 nextIdx = nextSlot(i);
                     if (unk200[nextIdx]->IsVisible()) {
                         if (checkSlotUsable(i) != 0) {
                             unk104[i]->SetAnimationEnable(unk14C[i], false);
@@ -666,7 +676,7 @@ void CMenuArtsSelect::Move() {
                     break;
                 }
                 case 0xd: {
-                    s32 nextIdx = (i == 8) ? 0 : i + 1;
+                    s32 nextIdx = nextSlot(i);
                     if (unk200[nextIdx]->IsVisible()) {
                         unk310 |= (1 << i) | (1 << (i + 9));
                         if (advanceAnimTransform(unk128[i], 1.0f) != 0) {
@@ -824,7 +834,7 @@ void CMenuArtsSelect::cbRenderBefore(CScn*) {
                 }
 
                 for (s32 j = 0; j < 9; j++) {
-                    s32 nextIdx = (j == 8) ? 0 : (j + 1);
+                    s32 nextIdx = nextSlot(j);
                     if (unk200[nextIdx]->IsVisible()) {
                         u32 v = unk310;
                         bitI = 1u << j;

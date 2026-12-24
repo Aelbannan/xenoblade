@@ -865,7 +865,7 @@ int delItem(VMThread* pThread) {
 int totalItem(VMThread* pThread) {
     VMArg* arg = vmArgPtrGet(pThread, 1);
     int val = vmArgIntGet(2, arg);
-    int count = CItem_sumFamilyByte6(val & 0xFFFF);
+    int count = CItem_sumFamilyByte6(val);
     
     VMArg ret;
     ret.type = 3;

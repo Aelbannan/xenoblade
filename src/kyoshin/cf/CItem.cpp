@@ -1279,7 +1279,7 @@ u16 CItem_getNameIdFromFam(u16 value) {
 
 // Sum the +6 slot byte over every family-matching record in the item block
 // list returned by CItemBlock_getKindList (list of 52-byte CItemData records).
-u32 CItem_sumFamilyByte6(u32 family) {
+u32 CItem_sumFamilyByte6(u16 family) {
     u32 result = 0;
     if (family != 0) {
         s32 count, stride;

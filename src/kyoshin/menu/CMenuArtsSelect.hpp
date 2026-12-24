@@ -16,7 +16,7 @@ struct CTagProcessor;
 
 namespace cf { class CfObjectModel; class CfObjectEff; }
 
-// Arts-select battle menu. Retail vtable lbl_eu_8052C084 / RTTI base list
+// Arts-select battle menu. RTTI base list
 // lbl_eu_8052C158: CTTask<IUIBattle> primary, IWorkEvent@0x58,
 // IScnRender@0x5C, cf::IObjectInfo@0x60.
 class CMenuArtsSelect : public IUIBattle,

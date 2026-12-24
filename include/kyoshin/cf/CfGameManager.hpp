@@ -52,7 +52,7 @@ struct CtrlObjectParamSlots;
 // ((u8*)rawObj + 0x3E9C, same idiom as CfObjectActor.cpp) and dispatches its
 // real slots 0x10/0x20 (CObjectState::setStateBitFlag/clearStateFlags8).)
 
-// Byte-offset view used by func_8007CF64: reads a text-area value/enabled
+// Byte-offset view used by updateFieldBgm: reads a text-area value/enabled
 // pair at +0x48 / +0x4C from an entry base (or entry+0x24 secondary block).
 struct UnkTextAreaView {
     u8 field_0x0[0x48];
@@ -98,7 +98,7 @@ namespace cf{
         static void teardownGameManager();
         static void func_8007E514(int, int, char const*, int, int);
     static void setPauseMode(bool enabled);
-        static u32 getQueuedFileEventCount();
+        static u32 getStoryProgress();
         static bool isSceneLoading();
         static u32 getCurrentPadChannel();
         static cf::CfObjectMap* getGameSubManager();
@@ -124,7 +124,7 @@ namespace cf{
         // Per-player file streams (func_8007C6C0 allocates three CfTFile;
         // teardownGameManager cancels and deletes them).
         CfTFile* mFiles[3];
-        // Party warp target (func_800838F4 stores it; CfResBuffer::partyRebuild
+        // Party warp target (startMapJump stores it; CfResBuffer::partyRebuild
         // hands it to func_8007FF6C with mWarpYaw).
         ml::CVec3 mWarpPos;    // 0x0C
         // Player 0 displacement over the last frame (func_8007F9C4).
@@ -134,11 +134,11 @@ namespace cf{
         ml::FixStr<64> mScriptName;
         // Map name, "%02d%02d"-style (syncGameTime).
         ml::FixStr<16> mMapName;
-        u32 unk80;             // 0x80: nonzero holds the field BGM (func_8007D1A0)
+        u32 unk80;             // 0x80: nonzero holds the field BGM (updateBattleBgm)
         u8 unk84[2];
         u16 field_0x86;
         // Signed halfwords: func_800853C8 reads them with lha (reset-to -1
-        // sentinel), loadFieldPartyState writes them through u16 casts.
+        // sentinel), startEvent writes them through u16 casts.
         s16 field_0x88;
         s16 field_0x8A;
         s32 unk8C;
@@ -159,14 +159,14 @@ namespace cf{
         // sUnkFlags / spScene are exported globals gmGameFlags / gmScene
         // (declared in CfGameManagerData.hpp, defined in CfGameManager.cpp).
 public:
-    static void clearBdatTextEntries();
+    static void clearBgmEntries();
     // r3 is a mode flag (cmpwi r3,0), not `this`: callers pass 0/1.
     static void resetGameFlags(int mode);
     static void enableGameFlag(u32 flags);
-    static void func_8007C198(u32 mode, u32 first, u32 second, float value, u8 enabled);
-    static void queueBdatTextA(u32 first, u32 second, u8 enabled, float value);
-    static void queueBdatTextB(u32 first, u32 second, f32 value);
-    static void func_8007C374(u32 first, u32 second, f32 value, u8 enabled);
+    static void setBgmEntry(u32 mode, u32 first, u32 second, float value, u8 enabled);
+    static void setFieldBgm(u32 first, u32 second, u8 enabled, float value);
+    static void setNextFieldBgm(u32 first, u32 second, f32 value);
+    static void setTownBgm(u32 first, u32 second, f32 value, u8 enabled);
     ~CfGameManager();
     void resetManagerState();
     void func_8007C6C0(CScn* scene);
@@ -177,10 +177,10 @@ public:
     static void func_8007CBEC();
     void updateCameraState();
     static void updatePresentationTick();
-    void func_8007CF64();
+    void updateFieldBgm();
     static void disableGameFlag(u32 flags);
-    void func_8007D1A0();
-    static void prepareTextBuffer();
+    void updateBattleBgm();
+    static void restartFieldBgm();
     void notifyObjectMapChange();
     void func_8007D84C();
     static void* getResetDataPtr();
@@ -198,8 +198,8 @@ public:
     static bool transferMemberEquipment(u16 charId, u32 joining);
     static void resetItemGroupState(u16 dataId);
     static void syncItemGroups();
-    static void func_8007F1FC(void* inList, s32 mode);
-    static void setupBattleCamera(u32 charId, u32 itemId);
+    static void setParty(void* inList, s32 mode);
+    static void copyCharParam(u32 charId, u32 itemId);
     u16 getItemId();
     void** getObjectNodePtr();
     void linkItemNode();
@@ -213,9 +213,9 @@ public:
     void trackPlayerMove();
     static void refreshCameraIfCurrentView();
     static void resetCameraIfCurrentView();
-    static u32 queueCameraRequest(u8 first, u32 second, u32 third, u32* fourth, int fifth);
-    static bool checkAvailableValue(u32 mode);
-    static bool processBattleQueue(u32 mode);
+    static u32 pushSceneCommand(u8 first, u32 second, u32 third, u32* fourth, int fifth);
+    static bool cancelSceneCommand(u32 mode);
+    static bool hasSceneCommand(u32 mode);
     static void stubEmptyC(int flag);
     // Retail callers pass (0x1000, 0/1); the body is empty.
     static void stubEmptyD(int flag, int enable);
@@ -228,7 +228,7 @@ public:
     static void func_8008064C(cf::CfObject* gmObj, s32 mode, void* out);
     static CfObjectMove* spawnPartyActor(const ml::CVec3* pos, float yaw);
     // Retail callers pass (id & 0xFFFF, flag) in r3/r4.
-    static CfObjectMove* func_80080888(u16 id, u32 reset);
+    static CfObjectMove* changeLeader(u16 id, u32 reset);
     static u32 getVoiceFlag5D();
     static u8 getVoiceFlag6D();
     static CfObject* loadMapObjectByName(const char* name, u32 index);
@@ -258,35 +258,35 @@ public:
     static CfObject* isObjectFlagSet(u32 first, u32 second, CfObjectImpl* impl);
     static void assignCameraTarget(CfObject* target);
     static void maybeCreateCameraMember(bool special, int value);
-    static void lookupEffectForResource(u32 first, u32 second, u32 third);
-    static void createBattleEffect(u32 first, cf::CfObjectMove* second);
+    static void createFollowCamera(u32 first, u32 second, u32 third);
+    static void createCamera(u32 first, cf::CfObjectMove* second);
     static void updateBattleEffectState(u32 first, u32 third);
-    static void notifyBattleSystem(u32 mode, u32 second, u32 third, u32 fourth, CfObject* target);
-    static void notifyCameraManager();
-    static void isEffectReady(u16 add, ml::CVec3* pos, ml::CVec3* aim, f32 value, int mode);
-    static bool isCameraReady();
-    static void getCamManagerData(u32 mode);
+    static void startCameraEvent(u32 mode, u32 second, u32 third, u32 fourth, CfObject* target);
+    static void stepCameraEvent();
+    static void pushCameraEntry(u16 add, ml::CVec3* pos, ml::CVec3* aim, f32 value, int mode);
+    static bool isCameraEventActive();
+    static void setCameraMode(u32 mode);
     static CfCam* getCameraDataBlock();
     static CfCam* getActiveCameraObject();
-    static void resetFieldState(int popId);
-    static void syncFieldAndBattle(const char* name);
-    static void isFieldDataReady(u32 first, u32 second);
-    static void clearQueuedEvents(u32 value, bool makeCurrent);
+    static void addPopId(int popId);
+    static void setPopSheet(const char* name);
+    static void setMapPopSheet(u32 first, u32 second);
+    static void setStoryProgress(u32 value, bool makeCurrent);
     static u32 getResourceFromTable(u32 resourceId);
-    static bool isResourceFlagSet(u32 bit);
-    static bool setResourceFlag(u32 bit, bool enable);
+    static bool isCharJoined(u32 bit);
+    static bool setCharJoined(u32 bit, bool enable);
     static s32 getTableIndexForPair(s32 first, s32 second);
     static s32 getTableValueByPair(s32 first, s32 second);
     static void clampValueToRange(s32 minimum, s32* value, s32 maximum);
     static void addTableValueWithClamp(s32 first, s32 second, s32 increment);
-    static u32 isEventFlagActive(u32 data);
-    static void setEventFlag(u32 value, bool enable);
+    static u32 isAwardEarned(u32 data);
+    static void setAwardEarned(u32 value, bool enable);
     static bool isAllEventsDone();
-    static u32 getEventValue40(u32 id);
-    static void setEventManagerValue(u32 id, u32 value);
-    static void queueEventId(u32 id);
-    static void flushEventQueue();
-    static void drainEventQueue(u16* values);
+    static u32 getAwardCount(u32 id);
+    static void setAwardCount(u32 id, u32 value);
+    static void queueAward(u32 id);
+    static void flushAwardQueue();
+    static void copyAwardQueue(u16* values);
     static CfMapEffectManager* getMapEffectManager();
     static u32 getEffectFlagState();
     void linkEffectObjects(u32 first, u32 second);
@@ -322,22 +322,22 @@ public:
     }
     static void func_8008372C(const char* first, const char* second, u32 value);
     static void enableFlag40() { gmGameFlags.mBits |= 0x40; }
-    static void notifyFieldChange(const char* text);
-    static void func_800838F4(u32 mode, u32 mapId, u32 areaId, const ml::CVec3* pos, const char* name, float yaw);
+    static void loadCfEvent(const char* text);
+    static void startMapJump(u32 mode, u32 mapId, u32 areaId, const ml::CVec3* pos, const char* name, float yaw);
     static void disableFlag20() { gmGameFlags.mBits &= ~0x20; }
-    static void queueSceneEventA(u32 mapId, u32 areaId, const ml::CVec3* pos, const char* name, float yaw);
-    static void queueSceneEventB(u32 mapId, u32 areaId, const ml::CVec3* pos, const char* name, float yaw);
-    static void queueSceneEventC(u32 mapId, u32 areaId, const ml::CVec3* pos, const char* name, u32 fifth, u32 sixth, u32 seventh, u32 eighth, float yaw);
-    static void resetPlayerEffectsA();
+    static void jumpMap(u32 mapId, u32 areaId, const ml::CVec3* pos, const char* name, float yaw);
+    static void jumpMapFromField(u32 mapId, u32 areaId, const ml::CVec3* pos, const char* name, float yaw);
+    static void jumpMapWithEffect(u32 mapId, u32 areaId, const ml::CVec3* pos, const char* name, u32 fifth, u32 sixth, u32 seventh, u32 eighth, float yaw);
+    static void clearGimmickJump();
     static void resetPlayerEffectsB(u32 objectValue, u32 triggerFirstPlayer, float value);
     static void triggerPlayerEffects(u32 objectValue, u32 triggerFirstPlayer, float value);
     static void warpToLandmark(u16 landmarkId, u32 restart);
     static void beginGameOver(u32 faint);
     static void handleFieldTransition();
     static void processMapChange(u32 mask);
-    static bool isFieldTransitionReady();
+    static bool isEventResReady();
     static bool isFieldBlockedByFlag();
-    static int isAnyFieldFlagSet();
+    static int isEventActive();
     static void clearFieldFlagsA();
     static void func_80084CA4(u32 first, u32 second, u32 third, bool alternate);
     static void resetBattlePresentation();
@@ -346,19 +346,19 @@ public:
     void clearPartyMaskFlag();
     static void loadPartyResources(u32 value);
     static void func_800853C8();
-    static void func_8008566C(u32 mode, const ml::CCol4& color, u32 third);
+    static void startFade(u32 mode, const ml::CCol4& color, u32 third);
     static u32 isFadeIdle();
     static int isSceneReadyForInput();
     static bool isSceneActive();
     static void cleanupMapEffects();
-    static void updatePlayerContainers(u32 value);
+    static void setPartyPointsEnabled(u32 value);
     static void setEventRunning(int running);
-    static void loadFieldPartyState(u32 first, u32 second);
-    static void func_80085FB8(int mode);
-    static void processFieldLoad();
-    static void handleAreaChange(const char* name);
-    static void clearBattleFlagsAndQueue();
-    static bool processEventQueueB();
+    static void startEvent(u32 first, u32 second);
+    static void endEvent(int mode);
+    static void startRealtimeEvent();
+    static void playRealtimeEvent(const char* name);
+    static void endRealtimeEvent();
+    static bool isRealtimeEventActive();
     static void handleBattleEnd();
     static void finalizeGameState();
     void spawnLandmarkColliders();
@@ -370,7 +370,7 @@ public:
     static reslist<CfObject*>* spawnGimmickEntity();
     static reslist<CfObject*>* clearGimmickFlags();
     static int isGimmickActive(CfObjectMove* obj);
-    static u32 getGlobalWord64184Dup();
+    static u32 getMapId();
     static BdatHeader* getGlobalPtr6409C();
     static u32 getGlobalPtr640A8();
     static u32 getGlobalWord640A4();
@@ -381,13 +381,13 @@ public:
     static void setClockMinute(u16 minute);
     static void getClockTime(u16* hour, u16* minute);
     static bool isControllerReady();
-    static u32 getControllerWordA33C();
-    static u32 getControllerWordA37C();
-    static int getControllerWordA3BC();
-    static void resetControllerState(int speed);
-    static u32 clearControllerState();
+    static u32 getClockHour();
+    static u32 getClockMinute();
+    static int getClockSecond();
+    static void setTimeSpeed(int speed);
+    static u32 getTimeSpeed();
     static u32 getFieldD90Value();
-    static u32 getCurrentSlotIndex();
+    static u32 getTimeOfDay();
     static void setInputMaskByAmount(float amount);
     static bool isFlag010000Set();
     static bool isVisionPackLoaded();

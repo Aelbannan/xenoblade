@@ -143,7 +143,7 @@ int isNpcRowUsable(u32 idx, const char* p1, const char* p2, const char* p3,
         return 0;
     }
 
-    u16 range0 = (u16)cf::CfGameManager::getQueuedFileEventCount();
+    u16 range0 = (u16)cf::CfGameManager::getStoryProgress();
     BdatValue v20, v1c, v18, v14;
     v20 = getBdatStringColumnValue(bdat, p4, idx);
     v1c = getBdatStringColumnValue(bdat, p5, idx);

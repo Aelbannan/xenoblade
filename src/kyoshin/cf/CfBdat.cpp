@@ -78,7 +78,7 @@ void cf::CfBdat::loadBdatFileTable() {
         spEveBdatHandle = NULL;
     }
     if (gEveBdatData != NULL) {
-        CBdat::getEntry(3);
+        CBdat::clearEntry(3);
         if (gEveBdatData != NULL) {
             mtl::MemManager::deallocate(gEveBdatData);
         }

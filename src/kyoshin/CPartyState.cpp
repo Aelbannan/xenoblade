@@ -555,7 +555,7 @@ void swapPartyMembers(CPartyState* partyState) {
     u8 slotA = (u8)getPartyPcId((u8)partyState->mHighlightIndex);
     party->swapValues(slotA, getPartyPcId(partyState->mPartySelectIndex));
     updatePartyList(0);
-    cf::CfGameManager::func_80080888(getPartyPcId(0), 0);
+    cf::CfGameManager::changeLeader(getPartyPcId(0), 0);
     rebuildPartySelect(partyState);
     partyState->mHighlightIndex = -1;
     partyState->mIsPartyReady = 1;

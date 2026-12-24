@@ -8125,3 +8125,13 @@ Open:
 - Item ids are u16 in the item functions (getId, getKind, CItem_sumFamilyByte6, ShowDetail, SetInfo2Item). That matches CFlagBuffer::updateItemAvail and CMenuGetItemMulti::ShowDetail. BdatGetItemType, BdatGetItemId, ShowEquipped and ShowSlotCounts probably take u16 too.
 - CTaskREvent, CPassiveSkill and CMenuArtsSelect finished, CTagProcessor's Proc and TagProcStepMessage match (locals of a case declared at its top).
 - Two empty branches in retail (CTaskREvent::Move, CFlagBuffer::updateItemAvail) are written as an empty else-if, probably a debug print or assert of the original. The tested conditions are guesses and marked in the source. nextSlot is a name-guess.
+
+## Batch 82 (2026-12-25, lane w9, script commands, sound, weather, game manager)
+
+- What was called "reload" (code_8016F2E0) is the field weather: the wa_* and wb_* columns of the field map list describe two areas with a weather of their own, the wind columns are wind_M/D/E/N/WA/WB, and the value is compared with the column "weather". Hence CfWeather_* (guessed names) and CfNandWeatherBlock. The arts conditions 11 to 23 are the weather, not the chapter: ARTS_COND_WEATHER_n.
+- Sound manager: the float of the stop functions is a fade time. MenuSnd_* functions lose their address suffixes and are named after what the script commands ask for.
+- CfGameManager's functions that script commands call have names from those commands (startFade, setFieldBgm, jumpMap, startEvent and others). Clock functions return hour, minute, second.
+- ocMsg has two queues of ten messages with real types (yuka and npc). vmOCRegist is declared once, in yvm2.h.
+- With real names two workarounds went: six locals in CfWeather_load and a `+ 0x10000` range test in CfWeather_updateWeather.
+- CfCam: the tuning values that nothing writes (0, 1, 3) are const. Only 3 is proven by the code. General lead: a dynamically initialised global that nothing writes was const in retail, its loads move over stores.
+- Two stripped functions of CfGameManager, not written: a getter or player of a BGM entry's name after func_8007C374, and an "obj" twin of createMapObjectInstance.

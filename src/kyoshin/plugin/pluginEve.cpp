@@ -95,7 +95,7 @@ int setFlag(VMThread* pThread) {
 int getAwardFlagF16(VMThread* pThread) {
     VMArg arg;
     arg.value.uintVal =
-        cf::CfGameManager::getEventValue40(vmArgIntGet(2, vmArgPtrGet(pThread, 1)));
+        cf::CfGameManager::getAwardCount(vmArgIntGet(2, vmArgPtrGet(pThread, 1)));
     arg.type = VM_TYPE_INT;
     vmRetValSet(pThread, &arg);
     return 1;
@@ -111,17 +111,17 @@ int addAwardFlagF16(VMThread* pThread) {
     } else {
         add = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
     }
-    u32 sum = add + cf::CfGameManager::getEventValue40(id);
+    u32 sum = add + cf::CfGameManager::getAwardCount(id);
     if (sum > 0xffff)
         sum = 0xffff;
-    cf::CfGameManager::setEventManagerValue(id, sum);
+    cf::CfGameManager::setAwardCount(id, sum);
     return 0;
 }
 
 
 int setAwardFlagF1(VMThread* pThread) {
     // Set the award flag for the event passed as arg 1.
-    cf::CfGameManager::queueEventId(vmArgIntGet(2, vmArgPtrGet(pThread, 1)));
+    cf::CfGameManager::queueAward(vmArgIntGet(2, vmArgPtrGet(pThread, 1)));
     return 0;
 }
 
@@ -141,7 +141,7 @@ int realtimeEventStart(VMThread* pThread) {
         proceeding = 0;
     }
     if (proceeding != 0) {
-        cf::CfGameManager::processFieldLoad();
+        cf::CfGameManager::startRealtimeEvent();
         cf::CBattleManager::getInstance()->markList3ActorsFlag40();
     }
     return 0;
@@ -154,19 +154,19 @@ int realtimeEventPlay(VMThread* pThread) {
     if (gmPauseFlags & 0x1) {
         vmWaitModeSet(pThread);
     } else {
-        cf::CfGameManager::handleAreaChange(name);
+        cf::CfGameManager::playRealtimeEvent(name);
     }
     return 0;
 }
 
 int realtimeEventEnd(VMThread* pThread) {
-    cf::CfGameManager::clearBattleFlagsAndQueue();
+    cf::CfGameManager::endRealtimeEvent();
     return 0;
 }
 
 int waitRealtimeEvent(VMThread* pThread) {
     // Suspend the script while realtime event playback is active.
-    if (cf::CfGameManager::processEventQueueB()) {
+    if (cf::CfGameManager::isRealtimeEventActive()) {
         vmWaitModeSet(pThread);
     }
     return 0;
@@ -218,7 +218,7 @@ int fadeIn(VMThread* pThread) {
     } else {
         c = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
     }
-    cf::CfGameManager::checkAvailableValue(0x10);
+    cf::CfGameManager::cancelSceneCommand(0x10);
     ml::CCol4 color;
     if (c == 0) {
         color.r = 0.0f;
@@ -231,9 +231,9 @@ int fadeIn(VMThread* pThread) {
         color.b = 1.0f;
         color.a = 1.0f;
     }
-    cf::CfGameManager::func_8008566C(0, color, 1);
+    cf::CfGameManager::startFade(0, color, 1);
     color.a = 0.0f;
-    cf::CfGameManager::func_8008566C(frames & 0xffff, color, 1);
+    cf::CfGameManager::startFade(frames & 0xffff, color, 1);
     if ((gmGameFlags & 0x80) == 0) {
         gmPauseFlags |= 0x2;
     }
@@ -252,8 +252,8 @@ int fadeOut(VMThread* pThread) {
     } else {
         c = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
     }
-    cf::CfGameManager::checkAvailableValue(0x10);
-    bool fadeActive = cf::CfGameManager::processBattleQueue(0x19);
+    cf::CfGameManager::cancelSceneCommand(0x10);
+    bool fadeActive = cf::CfGameManager::hasSceneCommand(0x19);
     ml::CCol4 color;
     if (c == 0) {
         color.r = 0.0f;
@@ -266,7 +266,7 @@ int fadeOut(VMThread* pThread) {
         color.b = 1.0f;
         color.a = 1.0f;
     }
-    cf::CfGameManager::func_8008566C(frames & 0xffff, color, 1);
+    cf::CfGameManager::startFade(frames & 0xffff, color, 1);
     if ((gmGameFlags & 0x80) == 0 || fadeActive) {
         gmPauseFlags |= 0x2;
     }

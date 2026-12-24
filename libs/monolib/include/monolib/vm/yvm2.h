@@ -13,6 +13,7 @@ BOOL vmLink(u8* pData);
 BOOL vmUnlink(u8* pData);
 void vmExec();
 BOOL vmPluginRegist(const char* name, PluginFuncData* plugin_funcs);
+BOOL vmOCRegist(OCData* pOC);
 void vmStart(u8* pData);
 
 VMThread* vmThreadCreate(SBHeader* pData, u32 funcIndex);

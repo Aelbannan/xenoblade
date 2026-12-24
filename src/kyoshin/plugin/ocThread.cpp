@@ -1,13 +1,13 @@
 #include "kyoshin/plugin/ocThread.hpp"
+#include "kyoshin/plugin/ocMsg.hpp"
 
 // Script-facing "thread" plugin entry points. Each callback receives the
 // running VM thread plus its script arguments and reports the result through
 // vmRetValSet (return value 1 = a result was produced).
 
-// name-guess: shared OcMsg ring storage, retail .bss 0x805704C8 (getOcMsgList).
-OcThreadMsgStorage sOcMsgList;
-// name-guess: shared OcLog ring storage, retail .bss 0x80570538 (getOcLogList).
-OcThreadLogStorage sOcLogList;
+// The queues of the script objects "msgYuka" and "msgNpc" (ocMsg.cpp). name-guess
+OcMsgYuka sOcMsgYuka;
+OcMsgNpc sOcMsgNpc;
 
 // thread(funcId, subType): resolve the function id to an OC instance id and
 // return it as an OC-typed result; throws a VM exception if unresolved.
@@ -91,10 +91,10 @@ void ocThreadRegist() {
     vmOCRegist(sOcThreadData);
 }
 
-OcThreadListHdr* getOcMsgList() {
-    return &sOcMsgList;
+OcMsgYuka* getOcMsgYuka() {
+    return &sOcMsgYuka;
 }
 
-OcThreadListHdr* getOcLogList() {
-    return &sOcLogList;
+OcMsgNpc* getOcMsgNpc() {
+    return &sOcMsgNpc;
 }

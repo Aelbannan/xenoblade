@@ -1246,7 +1246,7 @@ int cf::CtrlObjectParamEntry::learnArtsSlots() {
     cf::CtrlObjectParamArtsRow* row;
     bool learnFlag = false;
     if (field_00 == 3) {
-        if (cf::CfGameManager::getQueuedFileEventCount() >= 0x1D) {   // retail cmpli
+        if (cf::CfGameManager::getStoryProgress() >= 0x1D) {   // retail cmpli
             return 0;
         }
     }
@@ -1399,7 +1399,7 @@ void CtrlObjectParam_AccumCharLevelRank(u32 rowIndex, int* outA, int* outB,
     if (lookup->TestBit(0x8D)) {
         *outB += lookup->SumValues(0x8D);
     }
-    u32 gameState = cf::CfGameManager::getCurrentSlotIndex();
+    u32 gameState = cf::CfGameManager::getTimeOfDay();
     if (lookup->TestBit(0x87) && gameState != 4) {
         *outA += lookup->SumValues(0x87);
     }
@@ -1584,7 +1584,7 @@ static bool raiseArtsLevelIfDue(cf::CtrlObjectParamEntry* self) { // name-guess
 // arts-change write (CActorParamStatusTable::AddCounter884) on party membership.
 void cf::CtrlObjectParamEntry::applyArtsRankUp(u32 value, u32 a, u32 b) {
     if (field_00 == 3) {
-        if (cf::CfGameManager::getQueuedFileEventCount() >= 0x1D) return;
+        if (cf::CfGameManager::getStoryProgress() >= 0x1D) return;
     }
     // Party members are CfObjectPc, which overrides Func88. (A call through CActorParam would
     // leave a copy of its inline body in this object; retail has none.)
@@ -1639,11 +1639,11 @@ void cf::CtrlObjectParamEntry::runPartyArtsFlow(int arg4, int arg5, int arg6, in
     v[1] = arg5;
     if (field_00 < 9) {
         if (!isPartyMember(field_00)) {
-            if (cf::CfGameManager::isResourceFlagSet(field_00) == 0) return;
+            if (cf::CfGameManager::isCharJoined(field_00) == 0) return;
         }
         if (field_00 == 3) {
             // Unsigned compare (retail cmpli cr0,0,r3,0x1D).
-            if (cf::CfGameManager::getQueuedFileEventCount() >= 0x1D) return;
+            if (cf::CfGameManager::getStoryProgress() >= 0x1D) return;
         }
         findObjB28ById(field_00);
         adjustPartyArtsLevel(&v[0], &v[1], &v[2], arg6, arg7, arg8);
@@ -1657,15 +1657,15 @@ void cf::CtrlObjectParamEntry::runPartyArtsFlow(int arg4, int arg5, int arg6, in
 
 void cf::CtrlObjectParamEntry::bumpArtsCounter(int arg4) {
     // Arts-change gate (same shape as CtrlObjectParam_WriteArtsCounter): valid row id < 9,
-    // nonzero delta, party member or isResourceFlagSet pass, and for row 3 the
+    // nonzero delta, party member or isCharJoined pass, and for row 3 the
     // frame counter below 0x1D - then bump the arts counter at +0x3534.
     u16 type = field_00;
     if (type >= 9 || arg4 == 0) return;
     if (!isPartyMember(type)) {
-        if (cf::CfGameManager::isResourceFlagSet(type) == 0) return;
+        if (cf::CfGameManager::isCharJoined(type) == 0) return;
     }
     if (field_00 == 3) {
-        if (cf::CfGameManager::getQueuedFileEventCount() >= 0x1D) return;
+        if (cf::CfGameManager::getStoryProgress() >= 0x1D) return;
     }
     mStatusTable.AddCounter884(arg4);
 }
@@ -1678,10 +1678,10 @@ void cf::CtrlObjectParamEntry::writeArtsCounter(u32 arg2) {
     u16 type = field_00;
     if (type >= 9 || arg2 == 0) return;
     if (!isPartyMember(type)) {
-        if (cf::CfGameManager::isResourceFlagSet(type) == 0) return;
+        if (cf::CfGameManager::isCharJoined(type) == 0) return;
     }
     if (field_00 == 3) {
-        if (cf::CfGameManager::getQueuedFileEventCount() >= 0x1D) return;
+        if (cf::CfGameManager::getStoryProgress() >= 0x1D) return;
     }
     mStatusTable.SetCounter884(arg2);
 }
@@ -1723,7 +1723,7 @@ inline void cf::CtrlObjectParamEntry::mirrorChart(int type) {
 int cf::CtrlObjectParamEntry::reapplyArtsSet() {
     int learned = 0;
     if (field_00 >= 9) return 0;
-    if (field_00 == 3 && cf::CfGameManager::getQueuedFileEventCount() >= 0x1D) return 0;
+    if (field_00 == 3 && cf::CfGameManager::getStoryProgress() >= 0x1D) return 0;
 
     int points = mStatusTable.data888[mStatusTable.field_0x89C];
     int row = mStatusTable.field_0x89C;

@@ -3460,7 +3460,7 @@ void UI::CPassiveSkill::draw(nw4r::lyt::DrawInfo* drawInfo) {
 // object, then clear each character's skill-charSkills pointer (rows 1..8).
 void UI::CPassiveSkill::teardown() {
     UI::CPassiveSkill* obj = this;
-    CBdat::getEntry(2);
+    CBdat::clearEntry(2);
     closeFileHandle(&obj->field_18);
     closeFileHandle(&obj->field_1C);
     obj->field_24 = 0;

@@ -2408,7 +2408,7 @@ after_331c:
 // each owning pointer.
 // name-guess: CFloorMap::Teardown
 void CFloorMap::Teardown() {
-    CBdat::getEntry(2);
+    CBdat::clearEntry(2);
     closeFileHandle(&field_24);
     closeFileHandle(&field_28);
     closeFileHandle(&field_2C);

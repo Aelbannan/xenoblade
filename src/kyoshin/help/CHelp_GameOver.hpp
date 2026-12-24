@@ -13,7 +13,7 @@ public:
 
     virtual int isTriggered();
 
-    // Minimum CfGameManager::getQueuedFileEventCount() for this help to
+    // Minimum CfGameManager::getStoryProgress() for this help to
     // trigger; 0 disables the gate (see isTriggered).
     s32 mMinScenario; // 0xC
     u8 mNeedsEnemies; // 0x10 - only when the battle was not won

@@ -8,6 +8,7 @@
 #include "monolib/util/FixStr.hpp"
 #include "kyoshin/cf/object/CAIActionSlot.hpp"
 #include "kyoshin/code_8025FB10.hpp"
+#include "kyoshin/cf/CfWeather.hpp"
 
 namespace cf {
 
@@ -139,7 +140,6 @@ namespace cf { class CObjectState; struct CBattleStateEntry; }
 // Imports used by CAIAction.cpp
 #include "kyoshin/cf/CfMapItemManager.hpp" // testActorStatus
 int isPcEffectSlotActive(int idx);
-u16 getReloadParam0(void);   // canonical u16 form (chapter/episode getter)
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 u16 CItem_getNameIdFromFam(u16 value);   // CItem.cpp
 #include "kyoshin/plugin/ocBdat.hpp"

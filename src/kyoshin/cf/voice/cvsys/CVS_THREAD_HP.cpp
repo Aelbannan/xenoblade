@@ -283,7 +283,7 @@ int HpVoice_CheckPair26(cf::CfObjectActor* a, cf::CfObjectActor* b) {
     }
     int memberA = HpVoice_MapSubState(a);
     int memberB = HpVoice_MapSubState(b);
-    return memberA == 2 && memberB == 6 && cf::CfGameManager::getQueuedFileEventCount() < 0x91u;
+    return memberA == 2 && memberB == 6 && cf::CfGameManager::getStoryProgress() < 0x91u;
 }
 
 // Whether the actors are members 1 and 3, before point 0x24 of the story.
@@ -296,7 +296,7 @@ int HpVoice_CheckPair13(cf::CfObjectActor* a, cf::CfObjectActor* b) {
     }
     int memberA = HpVoice_MapSubState(a);
     int memberB = HpVoice_MapSubState(b);
-    return memberA == 1 && memberB == 3 && cf::CfGameManager::getQueuedFileEventCount() < 0x24u;
+    return memberA == 1 && memberB == 3 && cf::CfGameManager::getStoryProgress() < 0x24u;
 }
 
 // Whether the actor is member 3, before point 0x24 of the story.
@@ -305,7 +305,7 @@ int HpVoice_CheckHpBase(cf::CfObjectActor* handle) {
         return 0;
     }
     int member = HpVoice_MapSubState(handle);
-    return member == 3 && cf::CfGameManager::getQueuedFileEventCount() < 0x24u;
+    return member == 3 && cf::CfGameManager::getStoryProgress() < 0x24u;
 }
 
 // Whether the actors are members 7 and 1, before point 0x85 of the story.
@@ -318,7 +318,7 @@ int HpVoice_CheckPairGate(cf::CfObjectActor* a, cf::CfObjectActor* b) {
     }
     int memberA = HpVoice_MapSubState(a);
     int memberB = HpVoice_MapSubState(b);
-    return memberA == 7 && memberB == 1 && cf::CfGameManager::getQueuedFileEventCount() < 0x85u;
+    return memberA == 7 && memberB == 1 && cf::CfGameManager::getStoryProgress() < 0x85u;
 }
 
 // Whether the actor is member 1, 3 or 7 and at most one member can speak.
@@ -358,5 +358,5 @@ int HpVoice_CheckIdleGate(cf::CfObjectActor* handle) {
 
 // Whether the story is before point 0x94.
 int HpVoice_SeqBelow94() {
-    return cf::CfGameManager::getQueuedFileEventCount() < 0x94;
+    return cf::CfGameManager::getStoryProgress() < 0x94;
 }

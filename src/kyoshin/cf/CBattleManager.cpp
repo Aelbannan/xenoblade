@@ -1678,7 +1678,7 @@ void cf::CBattleManager::prepareBattleMove(cf::CfObjectActor* arg1, cf::CfObject
                 }
                 chance -= (f32)prm2->field_36;
                 if (arg1->unk64 & 0x2) chance += 0.25f * (f32)prm1->field_36;
-                if ((int)cf::CfGameManager::getCurrentSlotIndex() == 4) {
+                if ((int)cf::CfGameManager::getTimeOfDay() == 4) {
                     if ((arg1->unk64 & 0x2) && arg1->CBattleState_isStatusActive(0xa2)) {
                         chance -= (f32)arg1->CBattleState_findStatusEntry(0xa2)->unk10;
                     } else if ((arg2->unk64 & 0x2) && arg2->CBattleState_isStatusActive(0xa2)) {
@@ -2904,16 +2904,16 @@ void cf::CBattleManager::emitBattleEvents(cf::CfObjectActor* attacker, cf::CfObj
             case cf::CAttackParam::ARTS_COND_NONE:
                 if (subObj->unk67 != cf::CAttackParam::ARTS_PROC_NONE) hit = 1;
                 break;
-            case cf::CAttackParam::ARTS_COND_CHAPTER_1: case cf::CAttackParam::ARTS_COND_CHAPTER_2:
-            case cf::CAttackParam::ARTS_COND_CHAPTER_3: case cf::CAttackParam::ARTS_COND_CHAPTER_4:
-            case cf::CAttackParam::ARTS_COND_CHAPTER_5: case cf::CAttackParam::ARTS_COND_CHAPTER_6:
-            case cf::CAttackParam::ARTS_COND_CHAPTER_7: case cf::CAttackParam::ARTS_COND_CHAPTER_8:
-            case cf::CAttackParam::ARTS_COND_CHAPTER_9: case cf::CAttackParam::ARTS_COND_CHAPTER_10:
-            case cf::CAttackParam::ARTS_COND_CHAPTER_11: case cf::CAttackParam::ARTS_COND_CHAPTER_12:
-            case cf::CAttackParam::ARTS_COND_CHAPTER_13:
+            case cf::CAttackParam::ARTS_COND_WEATHER_1: case cf::CAttackParam::ARTS_COND_WEATHER_2:
+            case cf::CAttackParam::ARTS_COND_WEATHER_3: case cf::CAttackParam::ARTS_COND_WEATHER_4:
+            case cf::CAttackParam::ARTS_COND_WEATHER_5: case cf::CAttackParam::ARTS_COND_WEATHER_6:
+            case cf::CAttackParam::ARTS_COND_WEATHER_7: case cf::CAttackParam::ARTS_COND_WEATHER_8:
+            case cf::CAttackParam::ARTS_COND_WEATHER_9: case cf::CAttackParam::ARTS_COND_WEATHER_10:
+            case cf::CAttackParam::ARTS_COND_WEATHER_11: case cf::CAttackParam::ARTS_COND_WEATHER_12:
+            case cf::CAttackParam::ARTS_COND_WEATHER_13:
             {
-                u16 chapter = getReloadParam0();
-                if (chapter == kind - (cf::CAttackParam::ARTS_COND_CHAPTER_1 - 1)) hit = 1;
+                u16 weather = CfWeather_get();
+                if (weather == kind - (cf::CAttackParam::ARTS_COND_WEATHER_1 - 1)) hit = 1;
                 break;
             }
             case cf::CAttackParam::ARTS_COND_MOVE_FLAG_04_PARTY:
@@ -4370,16 +4370,16 @@ void cf::CBattleManager::processBattleMove(cf::CfObjectActor* actor, cf::CfObjec
         case cf::CAttackParam::ARTS_COND_NONE:
             if (sub->unk67 != cf::CAttackParam::ARTS_PROC_NONE) hit = 1;
             break;
-        case cf::CAttackParam::ARTS_COND_CHAPTER_1: case cf::CAttackParam::ARTS_COND_CHAPTER_2:
-        case cf::CAttackParam::ARTS_COND_CHAPTER_3: case cf::CAttackParam::ARTS_COND_CHAPTER_4:
-        case cf::CAttackParam::ARTS_COND_CHAPTER_5: case cf::CAttackParam::ARTS_COND_CHAPTER_6:
-        case cf::CAttackParam::ARTS_COND_CHAPTER_7: case cf::CAttackParam::ARTS_COND_CHAPTER_8:
-        case cf::CAttackParam::ARTS_COND_CHAPTER_9: case cf::CAttackParam::ARTS_COND_CHAPTER_10:
-        case cf::CAttackParam::ARTS_COND_CHAPTER_11: case cf::CAttackParam::ARTS_COND_CHAPTER_12:
-        case cf::CAttackParam::ARTS_COND_CHAPTER_13:
+        case cf::CAttackParam::ARTS_COND_WEATHER_1: case cf::CAttackParam::ARTS_COND_WEATHER_2:
+        case cf::CAttackParam::ARTS_COND_WEATHER_3: case cf::CAttackParam::ARTS_COND_WEATHER_4:
+        case cf::CAttackParam::ARTS_COND_WEATHER_5: case cf::CAttackParam::ARTS_COND_WEATHER_6:
+        case cf::CAttackParam::ARTS_COND_WEATHER_7: case cf::CAttackParam::ARTS_COND_WEATHER_8:
+        case cf::CAttackParam::ARTS_COND_WEATHER_9: case cf::CAttackParam::ARTS_COND_WEATHER_10:
+        case cf::CAttackParam::ARTS_COND_WEATHER_11: case cf::CAttackParam::ARTS_COND_WEATHER_12:
+        case cf::CAttackParam::ARTS_COND_WEATHER_13:
         {
-            u16 chapter = getReloadParam0();
-            if (chapter == kind - (cf::CAttackParam::ARTS_COND_CHAPTER_1 - 1)) hit = 1;
+            u16 weather = CfWeather_get();
+            if (weather == kind - (cf::CAttackParam::ARTS_COND_WEATHER_1 - 1)) hit = 1;
             break;
         }
         case cf::CAttackParam::ARTS_COND_MOVE_FLAG_04_PARTY:
@@ -4391,7 +4391,7 @@ void cf::CBattleManager::processBattleMove(cf::CfObjectActor* actor, cf::CfObjec
         }
 
         if ((sub->unk78 & 0x800) && findFreeBattleSlot(move) == 0) hit = 0;
-        if (hit && (u32)(sub->unk66 - cf::CAttackParam::ARTS_COND_CHAPTER_1) > 12 &&
+        if (hit && (u32)(sub->unk66 - cf::CAttackParam::ARTS_COND_WEATHER_1) > 12 &&
             sub->unk66 != cf::CAttackParam::ARTS_COND_NONE) {
             move->mFlagsArray[0].flags |= 0x80000400;
         }
@@ -6274,7 +6274,7 @@ s32 cf::CBattleManager::func_800EC918(cf::CfObjectActor* pc, cf::CfObjectActor* 
     case 299: {
         // bl getInstance (result unused), then lis r3, 0x400 (0x04000000)
         if (!cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000)) {
-            seedReloadTmr(evt->unk10);        // lwz r3,0x10(r25); bl seedReloadTmr
+            CfWeather_setArea(evt->unk10);        // lwz r3,0x10(r25); bl CfWeather_setArea
         }
         break;                                  // b .L_800F4000
     }

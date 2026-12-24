@@ -280,7 +280,7 @@ void CKizunaTalkList::drawTalkList(nw4r::lyt::DrawInfo* pDrawInfo) {
 // Teardown (retail teardownTalkList): release the BDAT query state, file handles,
 // layout/accessor, cursor and scroll bar, and clear the shared-file pointer.
 void CKizunaTalkList::teardownTalkList() {
-    CBdat::getEntry(2);
+    CBdat::clearEntry(2);
     closeFileHandle(&this->mFileHandle);
     closeFileHandle(&this->mBdatHandle);
     this->mState84 = 0;

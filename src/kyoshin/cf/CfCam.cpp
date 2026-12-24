@@ -75,8 +75,8 @@ u8 cfCamVar_1_alt2 = 1;
 __attribute__((aligned(4))) float cfCamVar_0p4f = 0.4f;
 // Default camera state. The initialisers run in this order in the static initialiser.
 ml::CVec3 sCameraDefaults(0.0f, 1.1f, 0.0f); // default look-at offset
-float cfCamTuneScratch0 = ml::math::degToRad(-4.5f);
-float cfCamTuneScratch1 = ml::math::degToRad(20.0f);
+const float cfCamTuneScratch0 = ml::math::degToRad(-4.5f);
+const float cfCamTuneScratch1 = ml::math::degToRad(20.0f);
 float cfCamTuneScratch2 = 1.0f / cfCamVar_1p25f;
 const float cfCamTuneScratch3 = ml::math::degToRad(70.0f);
 float cfCamTuneScratch4 = ml::math::degToRad(-80.0f);

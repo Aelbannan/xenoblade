@@ -29,7 +29,7 @@ static inline s32 radToDegFixed(f32 rad) {
 
 int select(VMThread* pThread) {
     s32 mode = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
-    cf::CfGameManager::getCamManagerData(mode);
+    cf::CfGameManager::setCameraMode(mode);
     return 0;
 }
 
@@ -58,7 +58,7 @@ int restore(VMThread* pThread) {
     }
 
     // Retinal bool args: neg/or/srwi booleanize of each value (nonzero -> 1).
-    cf::CfGameManager::lookupEffectForResource(
+    cf::CfGameManager::createFollowCamera(
         (u32)(-cameraId | cameraId) >> 31,
         (u32)(-transitionTime | transitionTime) >> 31,
         0);
@@ -288,13 +288,13 @@ int keyBegin(VMThread* pThread) {
         target = ArtsSelect_Lookup(ArtsSelect_GetContainer(), oc->value.uintVal);
     }
 
-    cf::CfGameManager::notifyBattleSystem(
+    cf::CfGameManager::startCameraEvent(
         first, second, third, (u32)fourth & 0xFFFF, target);
     return 0;
 }
 
 int keyEnd(VMThread* pThread) {
-    cf::CfGameManager::notifyCameraManager();
+    cf::CfGameManager::stepCameraEvent();
     return 0;
 }
 
@@ -351,7 +351,7 @@ int keyAdd(VMThread* pThread) {
     cam.lookat.y = (f32)fixed5 / 4096.0f;
     cam.lookat.z = (f32)fixed6 / 4096.0f;
 
-    cf::CfGameManager::isEffectReady(
+    cf::CfGameManager::pushCameraEntry(
         first, &cam.pos, &cam.lookat, (f32)seventh / 4096.0f, extraArg);
     return 0;
 }
@@ -361,13 +361,13 @@ int isKeyMove(VMThread* pThread) {
     // is moving, VM_TYPE_FALSE (2) otherwise. `!x + 1` reproduces the
     // branchless cntlzw/srwi/addi idiom.
     VMArg ret;
-    ret.type = !cf::CfGameManager::isCameraReady() + 1;
+    ret.type = !cf::CfGameManager::isCameraEventActive() + 1;
     vmRetValSet(pThread, &ret);
     return 1;
 }
 
 int waitKeyMove(VMThread* pThread) {
-    if (cf::CfGameManager::isCameraReady()) {
+    if (cf::CfGameManager::isCameraEventActive()) {
         vmWaitModeSet(pThread);
     }
     return 0;

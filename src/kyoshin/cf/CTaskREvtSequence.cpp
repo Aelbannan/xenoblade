@@ -174,8 +174,8 @@ void EvtSeqSetBgmGateFlag(int a) {
         p->field_0x5C &= ~0x100;
     }
     if (a != 0) {
-        MenuSnd_StopSlot0Clear_9318(0, 0.0f);
-        MenuSnd_StopSlot1_9424(0.0f);
+        MenuSnd_StopBgm(0, 0.0f);
+        MenuSnd_StopSubBgm(0.0f);
     }
 }
 
@@ -236,7 +236,7 @@ void cf::CTaskREvtSequence::BootSequence() {
     }
     cf::CfGameManager::handleBattleEnd();
     cf::CfGameManager::getClockTime(&this->field_0x116, &this->field_0x118);
-    this->field_0x134 = (u16)getReloadParam2();
+    this->field_0x134 = (u16)CfWeather_getArea();
     mMoveFunc = &CTaskREvtSequence::BeginFileRead;
     if (isEventPending() == 0) {
         return;
@@ -498,11 +498,11 @@ void cf::CTaskREvtSequence::SetupObjLists() {
     u32 flags = this->field_0xC4->field_0x4C;
     if (flags & 0x1C) {
         if (flags & 0x4) {
-            seedReloadTmr(1);
+            CfWeather_setArea(1);
         } else if (flags & 0x8) {
-            seedReloadTmr(2);
+            CfWeather_setArea(2);
         } else if (flags & 0x10) {
-            seedReloadTmr(0);
+            CfWeather_setArea(0);
         }
         cf::CfGameManager::updatePresentationTick();
     }
@@ -651,9 +651,9 @@ void cf::CTaskREvtSequence::PumpCxStream() {
     // Fade the BGM back in unless both walk flags were raised while the
     // event manager was already ready.
     if (flag1 == 0 || flag2 == 0 || isEventPending() != 0) {
-        MenuSnd_StopSlot0Clear_9318(0, 0.16666667f);
-        MenuSnd_StopSlot1_9424(0.16666667f);
-        cf::CfGameManager::clearBdatTextEntries();
+        MenuSnd_StopBgm(0, 0.16666667f);
+        MenuSnd_StopSubBgm(0.16666667f);
+        cf::CfGameManager::clearBgmEntries();
     }
     if (isEventPending() != 0) {
         gmPauseFlags |= 0x800000;
@@ -1039,7 +1039,7 @@ void cf::CTaskREvtSequence::FinishSequence() {
     cf::CfGameManager::func_80086B5C(this->field_0x116,
                                      this->field_0x118, 0);
     ((CTaskEnvironment*)getGlobalSda())->SetClock(this->field_0x116, this->field_0x118, 0);
-    seedReloadTmr(this->field_0x134);
+    CfWeather_setArea(this->field_0x134);
     gmScene->mVirtualLight->valueD4 = 5.0f;
     if (isEventPending() != 0 && (gmPauseFlags & 0x01000000) == 0) {
         gmScene->startFade(0xF, ml::CCol4(0.0f, 0.0f, 0.0f, 0.0f));
@@ -1403,13 +1403,13 @@ void cf::CTaskREvtSequence::StopSequence() {
                     if (e->field_0x8 != 0 && e->field_0x8 >= (s32)this->field_0x104) {
                         switch (e->field_0xA) {
                         case UnkE8Table::EVT_SEQ_ENTRY_TYPE_BGM_SET:
-                            MenuSnd_SetBGM_89034(e->mBgmName, 1, e->GetFadeSec(), 1.0f);
+                            MenuSnd_PlaySubBgm(e->mBgmName, 1, e->GetFadeSec(), 1.0f);
                             break;
                         case UnkE8Table::EVT_SEQ_ENTRY_TYPE_BGM_RESTART:
                             // 0 always plays, 1 outside party slot 4, 2 only in it.
                             if (e->field_0xE == 0 || (e->field_0xE == 1 && !EvtSeqIsSlotIndexFour()) ||
                                 (e->field_0xE == 2 && EvtSeqIsSlotIndexFour())) {
-                                MenuSnd_RestartBGM_88D34(e->mBgmName, e->GetFadeSec(), 1.0f, 1);
+                                MenuSnd_PlayBgm(e->mBgmName, e->GetFadeSec(), 1.0f, 1);
                             }
                             break;
                         }
@@ -1437,8 +1437,8 @@ void cf::CTaskREvtSequence::StopSequence() {
         if ((gmPauseFlags & 0x01000000) == 0) {
             CTaskGame_resetStream();
         }
-        MenuSnd_StopSlot0Clear_9318(0, 0.0f);
-        MenuSnd_StopSlot1_9424(0.0f);
+        MenuSnd_StopBgm(0, 0.0f);
+        MenuSnd_StopSubBgm(0.0f);
     } else {
         if (isEventPending() != 0 && (gmPauseFlags & 0x01000000) == 0) {
             CTaskGame_resetStream();
@@ -1770,24 +1770,24 @@ void cf::CTaskREvtSequence::UpdateEvtTable() {
             f32 fadeSec = e->GetFadeSec();
             switch (e->field_0xA) {
             case UnkE8Table::EVT_SEQ_ENTRY_TYPE_BGM_SET:
-                MenuSnd_SetBGM_89034(e->mBgmName, 1, fadeSec, 1.0f);
+                MenuSnd_PlaySubBgm(e->mBgmName, 1, fadeSec, 1.0f);
                 this->field_0x108 = 1;
                 break;
             case UnkE8Table::EVT_SEQ_ENTRY_TYPE_BGM_RESTART:
                 // 0 always plays, 1 outside party slot 4, 2 only in it.
                 if (e->field_0xE == 0 || (e->field_0xE == 1 && !EvtSeqIsSlotIndexFour()) ||
                     (e->field_0xE == 2 && EvtSeqIsSlotIndexFour())) {
-                    MenuSnd_RestartBGM_88D34(e->mBgmName, fadeSec, 1.0f, 1);
+                    MenuSnd_PlayBgm(e->mBgmName, fadeSec, 1.0f, 1);
                 }
-                cf::CfGameManager::clearBdatTextEntries();
+                cf::CfGameManager::clearBgmEntries();
                 this->field_0x108 = 1;
                 break;
             case UnkE8Table::EVT_SEQ_ENTRY_TYPE_BGM_STOP:
-                MenuSnd_StopSlot0Clear_9318(0, fadeSec);
+                MenuSnd_StopBgm(0, fadeSec);
                 break;
             case UnkE8Table::EVT_SEQ_ENTRY_TYPE_SLOT_VOLUME:
-                MenuSnd_PushSlotVolume_896C(0, 0, 0.01f * e->mVolume, fadeSec);
-                MenuSnd_PushSlotVolume_896C(1, 0, 0.01f * e->mVolume, fadeSec);
+                MenuSnd_SetVolume(0, 0, 0.01f * e->mVolume, fadeSec);
+                MenuSnd_SetVolume(1, 0, 0.01f * e->mVolume, fadeSec);
                 break;
             case UnkE8Table::EVT_SEQ_ENTRY_TYPE_RESTRICT:
                 CtrlWork::setRestrict(1);
@@ -2069,7 +2069,7 @@ u32 EvtSeqIsSlotIndexFour() {
     if (p == 0) {
         return 0;
     }
-    return cf::CfGameManager::getCurrentSlotIndex() == 4;
+    return cf::CfGameManager::getTimeOfDay() == 4;
 }
 
 void EvtSeqXorSeqBuffer(const char* path, EvtC450Buf* buf, s32 limit) {

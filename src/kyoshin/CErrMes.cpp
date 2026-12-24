@@ -53,7 +53,7 @@ void loadErrMesTable() {
     sErrMesBdatData = CBdat::getFP("code_mes");
 }
 
-void touchErrMesEntry() { CBdat::getEntry(6); }
+void touchErrMesEntry() { CBdat::clearEntry(6); }
 
 // Error-screen message N: the UTF-8 "name" cell of row N of the code_mes table.
 static inline const char* getErrMesText(s32 index) {

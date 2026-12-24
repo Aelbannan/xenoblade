@@ -133,10 +133,10 @@ cf::CVS_THREAD* VisBreak_AllocVoiceHandle() {
     }
 
     int voiceId;
-    if (cf::CfGameManager::getQueuedFileEventCount() < 0x38u) {
+    if (cf::CfGameManager::getStoryProgress() < 0x38u) {
         // Early phase: voice IDs 0x65-0x66.
         voiceId = ml::math::mtRand(2) + 0x65;
-    } else if (cf::CfGameManager::getQueuedFileEventCount() < 0x62u) {
+    } else if (cf::CfGameManager::getStoryProgress() < 0x62u) {
         // Mid phase: voice IDs 0x67-0x68.
         voiceId = ml::math::mtRand(2) + 0x67;
     } else {

@@ -5,7 +5,7 @@
 #include "monolib/lod/CTaskLOD.hpp"
 #include "monolib/scn/CScn.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
-#include "kyoshin/cf/CfTFile.hpp" // CfT_FrameCountA (owner)
+#include "kyoshin/cf/CfTFile.hpp" // CfT_ClockHour (owner)
 #include "kyoshin/cf/object/CfObject.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
@@ -1257,7 +1257,7 @@ int cf::CfGimmickObject::GimObjGateOnStateFlags() {
     if (id != 0 && isFlag(0x80000) && pollNamePost(id))
         return 0;
     if (field_6E != 0) {
-        u32 seq = cf::CfGameManager::getQueuedFileEventCount();
+        u32 seq = cf::CfGameManager::getStoryProgress();
         if (field_6C > seq || seq > field_6E)
             return 0;
     }
@@ -1268,7 +1268,7 @@ int cf::CfGimmickObject::GimObjGateOnStateFlags() {
     if (field_142 != 0 && CfGimmick_CheckStateFlag1D44(field_142) == 0)
         return 0;
     if (field_15F != 0 || field_160 != 0) {
-        u16 t = CfT_FrameCountA();
+        u16 t = CfT_ClockHour();
         if (field_15F > field_160) {
             if (field_160 < t && t < field_15F)
                 return 0;
@@ -1295,7 +1295,7 @@ int cf::CfGimmickObject::GimObjGateStepAvailability() {
     for (int i = 0; i < 2; i++) {
         CfGimmickObjectArea* area = &field_84[i];
         if (area->field_06 != 0) {
-            u32 seq = cf::CfGameManager::getQueuedFileEventCount();
+            u32 seq = cf::CfGameManager::getStoryProgress();
             if (area->field_04 > seq || seq > area->field_06)
                 return 0;
         }
@@ -1334,7 +1334,7 @@ int cf::CfGimmickObject::GimObjTickStepGate() {
     }
     if (field_15E == 1) {
         if (field_6E != 0) {
-            u32 seq = cf::CfGameManager::getQueuedFileEventCount();
+            u32 seq = cf::CfGameManager::getStoryProgress();
             if (field_6C > seq || seq > field_6E) {
                 field_188 = 0;
                 return 0;
@@ -1343,7 +1343,7 @@ int cf::CfGimmickObject::GimObjTickStepGate() {
         for (int i = 0; i < 2; i++) {
             CfGimmickObjectArea* area = &field_84[i];
             if (area->field_06 != 0) {
-                u32 seq = cf::CfGameManager::getQueuedFileEventCount();
+                u32 seq = cf::CfGameManager::getStoryProgress();
                 if (area->field_04 > seq || seq > area->field_06) {
                     field_188 = 0;
                     return 0;
@@ -1482,7 +1482,7 @@ int cf::CfGimmickObject::GimObjDriveSpawnEffects() {
                 return 0;
             }
             if (field_6E != 0) {
-                u32 seq = cf::CfGameManager::getQueuedFileEventCount();
+                u32 seq = cf::CfGameManager::getStoryProgress();
                 if (field_6C <= seq && seq <= field_6E)
                     return 0;
             }
@@ -1491,7 +1491,7 @@ int cf::CfGimmickObject::GimObjDriveSpawnEffects() {
             for (int i = 0; i < 2; i++) {
                 CfGimmickObjectArea* area = &field_84[i];
                 if (area->field_06 != 0) {
-                    u32 seq = cf::CfGameManager::getQueuedFileEventCount();
+                    u32 seq = cf::CfGameManager::getStoryProgress();
                     if (area->field_04 <= seq && seq <= area->field_06)
                         return 0;
                 }

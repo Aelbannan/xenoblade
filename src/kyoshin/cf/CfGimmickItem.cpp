@@ -120,7 +120,7 @@ void cf::CfGimmickItem::workFrameUpdate() {
     // Only run while the current sequence counter sits inside the item's
     // active window [field_6C, field_6E] (either bound non-zero enables it).
     if (field_6C != 0 || field_6E != 0) {
-        u32 seq = cf::CfGameManager::getQueuedFileEventCount();
+        u32 seq = cf::CfGameManager::getStoryProgress();
         if (field_6C > seq || seq > field_6E)
             return;
     }

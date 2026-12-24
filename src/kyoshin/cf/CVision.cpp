@@ -352,7 +352,7 @@ void CVision::openVisionForPairs() {
     if (isStateTimeReached(0.5f)) {
         this->createVisionEffect(0);
         cf::CfSoundMan::playActorSound(0, 0x1be, 0, 0, 0.6f);
-        cf::CfGameManager::lookupEffectForResource(0, 0, 0);
+        cf::CfGameManager::createFollowCamera(0, 0, 0);
     }
     if (isStateTimeReached(0.8333334f)) {
         {
@@ -399,7 +399,7 @@ void CVision::runVisionIdleWindows() {
         CTaskGame_openVision(1, 0x130, 0.9f, (u32)mem, 2, 1);
     }
     if (isStateTimeReached(0.5f)) {
-        cf::CfGameManager::lookupEffectForResource(0, 0, 0);
+        cf::CfGameManager::createFollowCamera(0, 0, 0);
         cf::CfCamFollow::pushStateToActive(0);
     }
     if (isStateTimeReached(3.0f)) {
@@ -707,7 +707,7 @@ void CVision::runVisionResetWindows() {
         }
         this->driveVisionFxUpdates();
         this->clearVisionEffect(1);
-        cf::CfGameManager::lookupEffectForResource(0, 0, 0);
+        cf::CfGameManager::createFollowCamera(0, 0, 0);
         cf::CfCamFollow::pushStateToActive(0);
     }
     if (isStateTimeReached(0.6666667f)) {
@@ -1233,7 +1233,7 @@ void CVision::teardownVisionFx(int releaseFx) {
     }
     this->clearVisionEffect(1);
     if (releaseFx != 0) {
-        cf::CfGameManager::lookupEffectForResource(1, 0, 0);
+        cf::CfGameManager::createFollowCamera(1, 0, 0);
         cf::CfCamFollow::pushStateToActive(0);
     }
     CBattleManager::getInstance()->refreshBattleActors(1.0f, 0x13);

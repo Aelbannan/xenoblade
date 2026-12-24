@@ -327,14 +327,14 @@ void CtrlWork::tick() {
         return;
     }
 
-    int phase = cf::CfGameManager::getCurrentSlotIndex();
-    u16 area = cf::CfGameManager::getControllerWordA33C();
-    cf::CfGameManager::getControllerWordA37C(); // retail drops the result
+    int phase = cf::CfGameManager::getTimeOfDay();
+    u16 area = cf::CfGameManager::getClockHour();
+    cf::CfGameManager::getClockMinute(); // retail drops the result
 
     s32 first = Bdat_GetRowBase_B41C(tbl);
     s32 endRow = first + Bdat_GetMaxRow_B1EC(tbl);
-    u16 weather = getReloadParam0();
-    u16 story = cf::CfGameManager::getQueuedFileEventCount();
+    u16 weather = CfWeather_get();
+    u16 story = cf::CfGameManager::getStoryProgress();
 
     // The rain sounds 1-3 are kept on while the table has sound 0x65 or 0x66.
     bool hasRainSe = checkEffectTableReady(0x65) || checkEffectTableReady(0x66);

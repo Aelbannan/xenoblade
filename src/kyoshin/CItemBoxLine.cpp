@@ -684,8 +684,8 @@ void CItemBoxLine::DrawLayout(nw4r::lyt::DrawInfo* drawInfo) {
 // the four cursors, then destroy the embedded sub-systems.
 // ============================================================================
 void CItemBoxLine::UnloadFiles() {
-    CBdat::getEntry(2);
-    CBdat::getEntry(5);
+    CBdat::clearEntry(2);
+    CBdat::clearEntry(5);
     closeFileHandle(&field24);
     closeFileHandle(&field28);
     closeFileHandle(&field2C);

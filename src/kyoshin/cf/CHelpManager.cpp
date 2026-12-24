@@ -266,7 +266,7 @@ void cf::CHelpManager::reset() {
     mEnemiesLeft = 0;
     mLists[0].bindHelps(NULL, 0);
     mLists[1].bindHelps(NULL, 0);
-    mScenario = cf::CfGameManager::getQueuedFileEventCount();
+    mScenario = cf::CfGameManager::getStoryProgress();
     mLists[1].bindHelps(sDefaultHelpList, 1);
     bindScenarioHelp();
 }
@@ -274,8 +274,8 @@ void cf::CHelpManager::reset() {
 void cf::CHelpManager::update() {
     if (gmPauseFlags & 0x1000000) return;
     // Re-sync the list when the scenario sequence moved on.
-    if (mScenario != (s32)cf::CfGameManager::getQueuedFileEventCount()) {
-        mScenario = (s32)cf::CfGameManager::getQueuedFileEventCount();
+    if (mScenario != (s32)cf::CfGameManager::getStoryProgress()) {
+        mScenario = (s32)cf::CfGameManager::getStoryProgress();
         mLists[1].bindHelps(sDefaultHelpList, 1);
         bindScenarioHelp();
     }

@@ -12,6 +12,7 @@
 #include "kyoshin/CTaskGame.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "monolib/scn/CScn.hpp"
+#include "kyoshin/menu/MenuSndApi.hpp"
 
 // Render-gate mode bitfield (.sbss); bit 21 set means rendering is blocked.
 #include "kyoshin/cf/CfGameManagerData.hpp"
@@ -40,7 +41,6 @@ extern "C" {
 
 }
 void CTaskGame_stopVision();
-void MenuSnd_StopAllSlots_89C88();
 void CCharVoiceMan_FlushAll();
 
 // Real C++ declarations from the owning CMakeCrystalWin.hpp.
@@ -111,7 +111,7 @@ CMenuMakeCrystal::~CMenuMakeCrystal() {}
 
 void CMenuMakeCrystal::Init() {
     CCharVoiceMan_FlushAll();
-    MenuSnd_StopAllSlots_89C88();
+    MenuSnd_StopAll();
     CTaskGame_stopVision();
     cf::CfGameManager::setPresentationFlag(1);
 

@@ -349,7 +349,7 @@ reslist<MinePoint>::iterator CfMapMineManager::findNearestPoint(reslist<MinePoin
     file = cf::CfBdat::getCurMineList();
     area = gmGlobalFlag42;
     sub = gmGlobalFlag44;
-    u16 progress = cf::CfGameManager::getQueuedFileEventCount();
+    u16 progress = cf::CfGameManager::getStoryProgress();
     MineIter nearest(NULL);
     u32 selected = Selector_GetInstance() != NULL ? Selector_GetInstance()->getTargetId() : 0;
 
@@ -492,7 +492,7 @@ void CfMapMineManager::UpdateAll() {
     MineIter nearest = findNearestPoint(mPoints, pos);
     if (nearest == MineIter(NULL) || cf::CfGameManager::isTimerActive() || !nearest->canMine() ||
         CUIWindowManager::isBlocking(1) || CMainMenu_IsOpen() || (gmGameFlags & 0xAFA40000) != 0 ||
-        cf::CfGameManager::isAnyFieldFlagSet()) {
+        cf::CfGameManager::isEventActive()) {
         return;
     }
     cf::CfCam* cam = cf::CfGameManager::getCameraDataBlock();
@@ -525,27 +525,27 @@ void CfMapMineManager::UpdateAll() {
         }
         mMsgs.push_back(msg);
 
-        u32 total = cf::CfGameManager::getEventValue40(0x70) + 1;
-        cf::CfGameManager::setEventManagerValue(0x70, total);
+        u32 total = cf::CfGameManager::getAwardCount(0x70) + 1;
+        cf::CfGameManager::setAwardCount(0x70, total);
         if (total == 1) {
-            cf::CfGameManager::queueEventId(0x70);
+            cf::CfGameManager::queueAward(0x70);
         } else if (total == 50) {
-            cf::CfGameManager::queueEventId(0x71);
+            cf::CfGameManager::queueAward(0x71);
         } else if (total == 500) {
-            cf::CfGameManager::queueEventId(0x72);
+            cf::CfGameManager::queueAward(0x72);
         }
         if ((u16)CItem_initItemImplInstances(&item)->getRank(&item) >= 5) {
-            cf::CfGameManager::queueEventId(0x76);
+            cf::CfGameManager::queueAward(0x76);
         }
         if (good != 0) {
-            total = cf::CfGameManager::getEventValue40(0x73) + 1;
-            cf::CfGameManager::setEventManagerValue(0x73, total);
+            total = cf::CfGameManager::getAwardCount(0x73) + 1;
+            cf::CfGameManager::setAwardCount(0x73, total);
             if (total == 1) {
-                cf::CfGameManager::queueEventId(0x73);
+                cf::CfGameManager::queueAward(0x73);
             } else if (total == 7) {
-                cf::CfGameManager::queueEventId(0x74);
+                cf::CfGameManager::queueAward(0x74);
             } else if (total == 77) {
-                cf::CfGameManager::queueEventId(0x75);
+                cf::CfGameManager::queueAward(0x75);
             }
         }
         gmGameFlags |= 0x80000000;

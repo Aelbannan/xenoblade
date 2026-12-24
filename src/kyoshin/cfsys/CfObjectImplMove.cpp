@@ -639,9 +639,9 @@ void cf::CfObjectImplMove::repositionEffect() {
                     } else if (mActor->CActorParam_getHp() <= drain) {
                         clamped = true;
                         drain = mActor->CActorParam_getHp();
-                        if (cf::CfGameManager::getEventValue40(0x82) == 0) {
-                            cf::CfGameManager::setEventManagerValue(0x82, 1);
-                            cf::CfGameManager::queueEventId(0x82);
+                        if (cf::CfGameManager::getAwardCount(0x82) == 0) {
+                            cf::CfGameManager::setAwardCount(0x82, 1);
+                            cf::CfGameManager::queueAward(0x82);
                         }
                         if (cf::CBattleManager::getInstance() != nullptr) {
                             cf::CBattleManager::getInstance()->unk194.setClamped(0);

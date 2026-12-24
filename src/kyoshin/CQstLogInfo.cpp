@@ -155,7 +155,7 @@ void CQstLogInfo::DrawLayoutTail(nw4r::lyt::DrawInfo* drawInfo) {
 // delete the layout + tag processor, release the resource accessor and tear
 // down the scratch region.
 void CQstLogInfo::TeardownLayout() {
-    CBdat::getEntry(2);
+    CBdat::clearEntry(2);
     closeFileHandle(&mFileHandle);
     closeFileHandle(&mCommonArcHandle);
     mLayoutActive = 0;

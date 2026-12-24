@@ -10,6 +10,7 @@
 #include <nw4r/lyt/lyt_drawInfo.h>
 #include "kyoshin/menu/CMenuKizunagram.hpp"
 #include "kyoshin/CKizunagram.hpp"
+#include "kyoshin/menu/MenuSndApi.hpp"
 
 #include "monolib/work/CWorkThreadSystem.hpp"
 #include "monolib/core/CPadManager.hpp"   // CPad flag words (getCurrentPad)
@@ -72,12 +73,11 @@ CMenuKizunagram::CMenuKizunagram(CScn* pScene, int b)
 CMenuKizunagram::~CMenuKizunagram() {}
 
 void CCharVoiceMan_FlushAll();
-void MenuSnd_StopAllSlots_89C88();
 void CTaskGame_stopVision();
 
 void CMenuKizunagram::Init() {
     CCharVoiceMan_FlushAll();
-    MenuSnd_StopAllSlots_89C88();
+    MenuSnd_StopAll();
     CTaskGame_stopVision();
     cf::CfGameManager::setPresentationFlag(1);
     pushMenuDepth();

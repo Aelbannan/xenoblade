@@ -1075,7 +1075,7 @@ cf::CfCam* CfCamEventManager::releaseThenFire(u32 idx, cf::CfObject* target) {
 // Begin a camera of type `first` whose tracks use spline `second`; with `third` it blends in from the
 // stored pose over that many frames.
 void CfCamEventManager::start(u32 first, u32 second, u32 third, u32 fourth, cf::CfObject* target) {
-    cf::CfGameManager::getCamManagerData(first);
+    cf::CfGameManager::setCameraMode(first);
     resetTracks(first, second);
     mFollowTarget = target;
     cf::CfCam* gm = cf::CfGameManager::getCameraDataBlock();
@@ -1288,7 +1288,7 @@ int CfCamEventManager::updateFrame() {
             advanceBusy();
         }
     } else if (field_0x46) {
-        cf::CfGameManager::lookupEffectForResource(0, 0, field_0x44);
+        cf::CfGameManager::createFollowCamera(0, 0, field_0x44);
         field_0x46 = false;
     }
     return result;
@@ -1390,11 +1390,11 @@ void CamEvtProgramEventCam(int idx) {
 
     // Program the event-cam mode from column 0x19 (mode 2 forces the flag).
     u32 angle = 0;
-    cf::CfGameManager::getCamManagerData(8);
+    cf::CfGameManager::setCameraMode(8);
     u32 mode = getBdatStringColumnValue(mgr, "cammove", idx).b;
     cfCamEventManagerPtr->field_0x47 = 0;
     if (mode == 2) cfCamEventManagerPtr->field_0x47 = 1;
-    cf::CfGameManager::notifyBattleSystem(8, mode, 0, 0, 0);
+    cf::CfGameManager::startCameraEvent(8, mode, 0, 0, 0);
 
     // Mirror the dynamic-cast target's "busy" flag byte.
     u8 dynFlag = (getBdatStringColumnValue(mgr, "collision", idx).b != 0);
@@ -1464,10 +1464,10 @@ void CamEvtProgramEventCam(int idx) {
 
         // First frame of mode-1 runs an extra blend at mode 0.
         if (mode == 1 && i == 1) {
-            cf::CfGameManager::isEffectReady(angle, &pos, &lookat, lift, 0);
+            cf::CfGameManager::pushCameraEntry(angle, &pos, &lookat, lift, 0);
             angle += 1;
         }
-        cf::CfGameManager::isEffectReady(angle, &pos, &lookat, lift, nextMode);
+        cf::CfGameManager::pushCameraEntry(angle, &pos, &lookat, lift, nextMode);
 
         // Optional camera shake: type, start frame inside this row, end time.
         u8 shakeType = getBdatStringColumnValue(mgr, shakeTypeCol.mString, idx).asU8();
@@ -1484,13 +1484,13 @@ void CamEvtProgramEventCam(int idx) {
     cfCamEventManagerPtr->field_0x44 = getBdatStringColumnValue(mgr, "resetFrame", idx).h;
     cfCamEventManagerPtr->field_0x46 = 1;
     if (cfCamEventManagerPtr->field_0x42 != 0 && cfCamEventManagerPtr->field_0x44 != 0) {
-        cf::CfGameManager::isEffectReady(angle, &pos, &lookat, lift, 4);
+        cf::CfGameManager::pushCameraEntry(angle, &pos, &lookat, lift, 4);
         angle += cfCamEventManagerPtr->field_0x44;
         cfCamEventManagerPtr->pushCamPose(angle, 4);
     } else {
-        cf::CfGameManager::isEffectReady(angle, &pos, &lookat, lift, 0);
+        cf::CfGameManager::pushCameraEntry(angle, &pos, &lookat, lift, 0);
     }
-    cf::CfGameManager::notifyCameraManager();
+    cf::CfGameManager::stepCameraEvent();
 }
 
 

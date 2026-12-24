@@ -5,8 +5,8 @@
 // Play clock, calendar and frame timer (name-guess for the file). It was part of CfTFile.cpp:
 // the data of that range has two string pools and a vtable ahead of plain globals, which two
 // translation units give and one does not.
-int CfT_SelectDisplayMode(u16 a, u16 b);
-int CfT_GetClockTimeByMode(int mode);
+int CfT_FindTimeOfDay(u16 a, u16 b);
+int CfT_GetTimeOfDayStart(int mode);
 void CfT_SetPlayClock(u32 hour, u32 minute, u32 second);
 void CfT_SetPlayClockMinute(u32 minute);
 void CfT_SetPlayClockHour(u32 hour);
@@ -59,13 +59,13 @@ void func_80069EA8(int param);
 bool CfT_IsTvPal();
 u16 CfT_GetPlayClock(u16* hour, u16* minute);
 bool CfT_FrameInWindow();
-int CfT_FrameCountA();
-int CfT_FrameCountB();
-int CfT_FrameCountC();
-u32 CfT_FrameCounterLoad();
-int CfT_DispatchFrameCounts();
+int CfT_ClockHour();
+int CfT_ClockMinute();
+int CfT_ClockSecond();
+u32 CfT_GetTimeSpeed();
+int CfT_GetTimeOfDay();
 void CfT_AdvanceFrameTimer();
 u32 CfT_FrameTimerGet();
 void CfT_FrameTimerSet(u32* value);
 void CfT_ResetEventState();
-void CfT_FrameCounterStore(int val);
+void CfT_SetTimeSpeed(int val);

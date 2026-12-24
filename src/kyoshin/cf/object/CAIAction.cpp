@@ -530,8 +530,8 @@ int cf::CAIAction::judgeAction(const cf::CAIActionEntry* e, cf::CAIActionSlot* o
         }
         case 0x2F: case 0x30: case 0x31: case 0x32: case 0x33: case 0x34: case 0x35:
         case 0x36: case 0x37: case 0x38: case 0x39: case 0x3A: case 0x3B:
-            // World-state id must equal key-46.
-            if (k - 0x2E != getReloadParam0())
+            // The weather (1..13) must be the one named.
+            if (k - 0x2E != CfWeather_get())
                 return 0;
             break;
         case 0x3E: {

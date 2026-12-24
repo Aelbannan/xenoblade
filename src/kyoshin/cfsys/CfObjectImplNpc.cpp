@@ -72,7 +72,7 @@ void cf::CfObjectImplNpc::startDispatch()
     u32 out8;
     Tok_Unpack(mDriver->mTarget70, &out14, &out10, &outC, &out8);
     if (out14 == 2 && out10 == 8) {
-        if (cf::CfGameManager::getQueuedFileEventCount() >= 0x167) {
+        if (cf::CfGameManager::getStoryProgress() >= 0x167) {
             mDriver->mSubObj98->vfunc28("core", 0);
         }
     }

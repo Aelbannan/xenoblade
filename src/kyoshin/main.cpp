@@ -59,7 +59,7 @@ void OnBdatFileLoaded(void* pData, u32 length) {
 }
 
 void OnBdatFileUnloaded(void* pData, u32 length) {
-    CBdat::getEntry(0);
+    CBdat::clearEntry(0);
 }
 
 void OnAidatFileLoaded(void* pData, u32 length){

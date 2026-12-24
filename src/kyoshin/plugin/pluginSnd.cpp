@@ -31,7 +31,7 @@ int playBgm(VMThread* pThread) {
         enable = vmArgBoolGet(4, vmArgPtrGet(pThread, 3));
     }
     float fadeTime = (float)fixed / 4096.0f;
-    MenuSnd_RestartBGM_88D34(name, fadeTime, 1.0f, enable != 0);
+    MenuSnd_PlayBgm(name, fadeTime, 1.0f, enable != 0);
     return 0;
 }
 
@@ -45,7 +45,7 @@ int stopBgm(VMThread* pThread) {
         float converted = vmArgFixedGet(2, vmArgPtrGet(pThread, 1));
         fade = converted;
     }
-    MenuSnd_StopSlot0Clear_9318(1, (float)(int)fade / 4096.0f);
+    MenuSnd_StopBgm(1, (float)(int)fade / 4096.0f);
     return 0;
 }
 
@@ -82,7 +82,7 @@ int setFieldBgm(VMThread* pThread) {
     int fadeInt = (int)fadeFixed;
     int enable = vmArgOmitChk(pThread, idx) ? 0 : vmArgBoolGet(idx, vmArgPtrGet(pThread, idx++));
     float fadeTime = (float)fadeInt / 4096.0f;
-    cf::CfGameManager::queueBdatTextA(first, second, enable != 0, fadeTime);
+    cf::CfGameManager::setFieldBgm(first, second, enable != 0, fadeTime);
     return 0;
 }
 
@@ -117,7 +117,7 @@ int setTownBgm(VMThread* pThread) {
     }
     int fadeInt = (int)fadeFixed;
     int enable = vmArgOmitChk(pThread, idx) ? 0 : vmArgBoolGet(idx, vmArgPtrGet(pThread, idx++));
-    cf::CfGameManager::func_8007C374(first, second,
+    cf::CfGameManager::setTownBgm(first, second,
                                           (float)fadeInt / 4096.0f,
                                           enable != 0);
     return 0;
@@ -134,8 +134,8 @@ int stopFieldBgm(VMThread* pThread) {
         fadeFixed = converted;
     }
     float fadeTime = (float)(int)fadeFixed / 4096.0f;
-    cf::CfGameManager::queueBdatTextA(0, 0, 1, fadeTime);
-    MenuSnd_StopSlot0Clear_9318(1, fadeTime);
+    cf::CfGameManager::setFieldBgm(0, 0, 1, fadeTime);
+    MenuSnd_StopBgm(1, fadeTime);
     return 0;
 }
 
@@ -150,8 +150,8 @@ int stopTownBgm(VMThread* pThread) {
         fadeFixed = converted;
     }
     float fadeTime = (float)(int)fadeFixed / 4096.0f;
-    cf::CfGameManager::func_8007C374(0, 0, fadeTime, 1);
-    MenuSnd_StopSlot0Clear_9318(1, fadeTime);
+    cf::CfGameManager::setTownBgm(0, 0, fadeTime, 1);
+    MenuSnd_StopBgm(1, fadeTime);
     return 0;
 }
 
@@ -174,7 +174,7 @@ int setVolBgm(VMThread* pThread) {
         fade = converted;
     }
     int fadeInt = fade;
-    MenuSnd_SetBalancePush_96A8(0, (float)vol / 4096.0f,
+    MenuSnd_SetBgmVolume(0, (float)vol / 4096.0f,
                   (float)fadeInt / 4096.0f);
     return 0;
 }
@@ -193,7 +193,7 @@ int playVoice(VMThread* pThread) {
     } else {
         buf.clear();
     }
-    MenuSnd_TryPlayGated_97A0(buf.mString, 1, 0.0f);
+    MenuSnd_PlaySe(buf.mString, 1, 0.0f);
     return 0;
 }
 
@@ -217,16 +217,16 @@ int stopVoice(VMThread* pThread) {
         } else {
             buf.clear();
         }
-        MenuSnd_SilenceByName_8986C(buf.mString, 0.0f);
+        MenuSnd_StopSe(buf.mString, 0.0f);
     } else {
-        MenuSnd_SilenceByName_8986C(nullptr, 0.0f);
+        MenuSnd_StopSe(nullptr, 0.0f);
     }
     return 0;
 }
 
 // Script command: wait until the currently playing voice has stopped.
 int waitVoice(VMThread* pThread) {
-    if (MenuSnd_QuerySlotLive_89A04(nullptr) == 0) {
+    if (MenuSnd_IsSeStopped(nullptr) == 0) {
         vmWaitModeSet(pThread);
     }
     return 0;

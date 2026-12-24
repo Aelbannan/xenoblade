@@ -8,7 +8,7 @@ int CHelp_GameOver::isTriggered() {
     if (cf::CHelpManager::sInstance->isAfterGameOver() == 0) {
         return false;
     }
-    if (mMinScenario != 0 && (s32)CfGameManager::getQueuedFileEventCount() < mMinScenario) {
+    if (mMinScenario != 0 && (s32)CfGameManager::getStoryProgress() < mMinScenario) {
         return false;
     }
     if (mNeedsEnemies != 0 && cf::CHelpManager::sInstance->mEnemiesLeft == 0) {

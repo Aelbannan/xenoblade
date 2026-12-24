@@ -912,7 +912,7 @@ __declspec(noinline) void CSuddenCommu::playCue(int playerIdx, int num) {
         int base = (field_E == 0) ? 0x214 : 0x20B;
         result = base + sPcSlot[v2 - 1];
         if (player1->unk8C_3 == 2 && v2 == 6 &&
-            cf::CfGameManager::getQueuedFileEventCount() < 0x91) {
+            cf::CfGameManager::getStoryProgress() < 0x91) {
             result = 0x1FA;
         }
         break;

@@ -9,7 +9,7 @@
 struct SoundEntry {
     void reset() {
         handle = -1;
-        field_0x54 = 0;
+        priority = 0;
         field_0x56 = 0;
         status = 0;
         field_0x48 = 0.0f;
@@ -41,9 +41,9 @@ struct SoundEntry {
     u32 handle;               // 0x00
     ml::FixStr<64> name;      // 0x04
     float field_0x48;         // 0x48
-    float x;                  // 0x4C
-    float y;                  // 0x50
-    u16 field_0x54;           // 0x54
+    float volume;             // 0x4C
+    float groupVolume;        // 0x50: volume of the BGM or SE slots
+    u16 priority;             // 0x54
     u16 field_0x56;           // 0x56
     u16 status;               // 0x58
 };
@@ -89,7 +89,7 @@ public:
     ~MenuSndManager();
 
     void stopAllSlots();
-    void rampMasterVol();
+    void update();
 
     static SoundSlot* getSlot(s32 index) {
         MenuSndManager* mgr = gmSubManager60;
@@ -103,28 +103,30 @@ public:
 
 // Defined in kyoshin/menu/code_80187F14.cpp. C++ linkage: these signatures
 // produce the retail mangled symbol names.
-void MenuSnd_SetSlotsPause_8890(s32 active);
-s32 MenuSnd_IsSlotLive_892C(s32 index);
-void MenuSnd_PushSlotVolume_896C(s32 index, u32 type, float f1, float f2);
-void MenuSnd_StopSlot0Clear_9318(s32 clearName, float vol);
-void MenuSnd_StopSlot0Store_9390(const char* name);
-void MenuSnd_StopSlot1_9424(float vol);
-float MenuSnd_GetMasterVol_95EC();
-float MenuSnd_GetSeVol_96A0();
-const char* MenuSnd_GetNameBufB_9C34(); // name of the BGM slot 1 plays
-void MenuSnd_SetBalancePush_96A8(s32 index, float f1, float f2);
-void MenuSnd_SetSlotPan_9C40(s32 index, const ml::CVec3* pos, const CScnItemCamera* camera,
+void MenuSnd_PauseAll(s32 pause);
+s32 MenuSnd_IsSlotLive(s32 index);
+// Actions at the end of a fade are those of CLibCri::fadeStreamVolume.
+void MenuSnd_SetVolume(s32 index, u32 action, float volume, float fadeTime);
+void MenuSnd_StopBgm(s32 clearName, float fadeTime);
+void MenuSnd_StopBgmAndKeepName(const char* name);
+void MenuSnd_StopSubBgm(float fadeTime);
+float MenuSnd_GetBgmOptionVolume();
+float MenuSnd_GetSeOptionVolume();
+const char* MenuSnd_GetSubBgmName(); // name of the BGM slot 1 plays
+void MenuSnd_SetBgmVolume(s32 index, float volume, float fadeTime);
+void MenuSnd_SetSlotPan(s32 index, const ml::CVec3* pos, const CScnItemCamera* camera,
                              float minDist, float maxDist, float minVolume);
-void MenuSnd_ResetFadeTargetA_9C70();
-void MenuSnd_ResetFadeTargetB_9C7C();
-void MenuSnd_SetMasterAndPush_9510(float value);
-void MenuSnd_SetSeVolPush_95F4(float value);
-// C linkage (retail unmangled names).
-s32 MenuSnd_SetBGM_89034(const char* name, s32 flag, float f1, float f2);
-s32 MenuSnd_RestartBGM_88D34(const char* name, float f1, float f2, s32 flag);
-void MenuSnd_SilenceByName_8986C(const char* name, float vol);
+void MenuSnd_StartDuck();
+void MenuSnd_EndDuck();
+void MenuSnd_StopAll();
+void MenuSnd_SetBgmOptionVolume(float value);
+void MenuSnd_SetSeOptionVolume(float value);
+// fadeOld: also fade the sound that played in the slot, instead of cutting it off.
+s32 MenuSnd_PlaySubBgm(const char* name, s32 fadeOld, float fadeTime, float volume);
+s32 MenuSnd_PlayBgm(const char* name, float fadeTime, float volume, s32 fadeOld);
+void MenuSnd_StopSe(const char* name, float fadeTime);
 // 1 when the named sound is not playing (name == NULL: no SE slot 2..4 is live).
-s32 MenuSnd_QuerySlotLive_89A04(const char* name);
+s32 MenuSnd_IsSeStopped(const char* name);
 // Play the named sound in a free SE slot unless a scene or the flag gate
 // refuses; returns the slot, 0 when refused, -1 when the play failed.
-s32 MenuSnd_TryPlayGated_97A0(const char* name, s32 type, float vol);
+s32 MenuSnd_PlaySe(const char* name, s32 priority, float fadeTime);

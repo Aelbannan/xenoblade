@@ -819,7 +819,7 @@ void CCollepedia::drawWindow(nw4r::lyt::DrawInfo* drawInfo) {
 // us-80256e40
 // Cleanup CCollepedia: free files, layouts, sub-objects
 void CCollepedia::freeAllRes() {
-    CBdat::getEntry(2);
+    CBdat::clearEntry(2);
     closeFileHandle(&field_24);
     closeFileHandle(&field_28);
     closeFileHandle(&field_2C);
@@ -1254,7 +1254,7 @@ void CCollepedia::enterDetail() {
     mSysWin.applyKind(1);
     mSysWin.openPhase1();
 
-    CTaskGame_openStream(0, "snd/adx/j01.adx", MenuSnd_GetMasterVol_95EC(),
+    CTaskGame_openStream(0, "snd/adx/j01.adx", MenuSnd_GetBgmOptionVolume(),
                          mtl::MemManager::getHandleMEM2(), 2, 1, 0);
 }
 
@@ -1290,7 +1290,7 @@ void CCollepedia::openComplete() {
     countPlayAward(0x85);
     countPlayAward(0x86);
 
-    CTaskGame_openStream(0, "snd/adx/j02.adx", MenuSnd_GetMasterVol_95EC(),
+    CTaskGame_openStream(0, "snd/adx/j02.adx", MenuSnd_GetBgmOptionVolume(),
                          mtl::MemManager::getHandleMEM2(), 2, 1, 0);
 }
 

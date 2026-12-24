@@ -328,7 +328,7 @@ void cf::CtrlNpc::updateTalk() {
                     continue;
                 }
 
-                const char* time = gNpcTimeColumnNames[(u16)cf::CfGameManager::getControllerWordA33C() / 3];
+                const char* time = gNpcTimeColumnNames[(u16)cf::CfGameManager::getClockHour() / 3];
                 u8 open = getBdatStringColumnValue(talkList, time, row).b;
                 if (open == 0) {
                     continue;
@@ -405,7 +405,7 @@ void cf::CtrlNpc::updateTalk() {
             int row = mBdatRowIndex;
             if (row != 0) {
                 const char* time =
-                    gNpcTimeColumnNamesAlt[(u16)cf::CfGameManager::getControllerWordA33C() / 3];
+                    gNpcTimeColumnNamesAlt[(u16)cf::CfGameManager::getClockHour() / 3];
                 u8 open = getBdatStringColumnValue(talkList, time, row).b;
                 if (open == 0) {
                     mField28->clearStateFlags8(0x2000);
@@ -761,7 +761,7 @@ void cf::CtrlNpc::restartMoveTimer() {
     u16 hour;
     u16 minute;
     cf::CfGameManager::getClockTime(&hour, &minute);
-    cf::CfGameManager::clearControllerState();
+    cf::CfGameManager::getTimeSpeed();
     u32 tick = cf::CfGameManager::getFieldD90Value();
     if (hour < mWindowBegin || hour >= mWindowEnd) {
         return;
@@ -869,8 +869,8 @@ void cf::CtrlNpc::restartMoveTimer() {
 
     ml::CVec3 diff = pos - *mField28->CfObject_getPosVector();
     if (diff.x * diff.x + diff.z * diff.z > 9.0f || ml::math::abs(diff.y) >= 5.9f) {
-        u32 wordA = cf::CfGameManager::getControllerWordA33C();
-        cf::CfGameManager::getControllerWordA37C();
+        u32 wordA = cf::CfGameManager::getClockHour();
+        cf::CfGameManager::getClockMinute();
         if (gmGlobalFlag42 == 1 && mField28->unk8C_3 == 0x91 && (u16)wordA == 4) {
             if (skip) {
                 pos.y = -0.21f;
@@ -929,7 +929,7 @@ void cf::CtrlNpc::advanceWaypoint() {
         mActC6.mPending = 0;
     }
 
-    u32 frames = cf::CfGameManager::clearControllerState();
+    u32 frames = cf::CfGameManager::getTimeSpeed();
     f32 cap = (f32)frames > 8.0f ? 8.0f : (f32)frames;
 
     // Squared arrival distance per frame; tighter at the last waypoint.
@@ -1013,7 +1013,7 @@ void cf::CtrlNpc::restartTimerGated() {
     u16 id;
     u16 dummy;
     cf::CfGameManager::getClockTime(&id, &dummy);
-    cf::CfGameManager::clearControllerState();
+    cf::CfGameManager::getTimeSpeed();
     if (id < this->mWindowBegin || id >= this->mWindowEnd) {
         this->mBusyState = 0;
         this->restartMoveTimer();

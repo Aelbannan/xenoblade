@@ -185,7 +185,7 @@ void CTutorialList::TutorialList_DrawVisible(nw4r::lyt::DrawInfo* drawInfo) {
 // release the bound layout and resource accessor, then run the
 // cursor/scrollbar/sort-menu/region teardown helpers.
 void CTutorialList::TutorialList_ReleaseResources() {
-    CBdat::getEntry(4);
+    CBdat::clearEntry(4);
     closeFileHandle(&mFileHandle0);
     closeFileHandle(&mFileHandle1);
     mActive = 0;

@@ -1090,7 +1090,7 @@ bool ResInfoTable::updateGrids(bool param) {
     bool cond = gmTestGameFlags(0x20) || gmTestGameFlags(0x2000400);
     bool flag25 = gmTestGameFlags(0x40000);
 
-    if (cf::CfGameManager::processEventQueueB()) return false;
+    if (cf::CfGameManager::isRealtimeEventActive()) return false;
     if (flag25) return false;
 
     if (cond || flag25) {

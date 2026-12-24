@@ -188,7 +188,7 @@ int CfResBuffer::reloadMapSection(u16 arg2, u32 arg3, u32*, u32) {
     mManager->syncGameTime(arg2, (u16)arg3);
     mManager->clearPartyMaskFlag();
     cf::CfGameManager::enablePadFlags(0x1FE01EFF, true);
-    if (MenuSnd_IsSlotLive_892C(1) != 0) {
+    if (MenuSnd_IsSlotLive(1) != 0) {
         cf::CfGameManager::resetGameFlags(1);
     }
     CTaskGame_setLoadScreen(1, 0);
@@ -336,18 +336,18 @@ CfRes_tryRefreshByBits(((u32)gmGlobalFlag44 << 10) | (((u32)gmGlobalFlag42 << 20
             // moments earlier); volatile keeps MWCC from CSE-eliminating the
             // second read (same pattern as CfResPcImpl_handleFileEventLoad).
             gmPauseFlags |= 0x2;
-        } else if (cf::CfGameManager::getQueuedFileEventCount() == 0x11 &&
+        } else if (cf::CfGameManager::getStoryProgress() == 0x11 &&
                    gmGlobalFlag42 == 2 && gmGlobalFlag44 == 1 &&
                    CtrlRemote_TouchBitByArg(0x1e85) == 0) {
             gmPauseFlags |= 0x2;
-        } else if (cf::CfGameManager::getQueuedFileEventCount() == 0x53 &&
+        } else if (cf::CfGameManager::getStoryProgress() == 0x53 &&
                    gmGlobalFlag42 == 4 && gmGlobalFlag44 == 1 &&
                    ((gmGameFlags & 0x100000) | (gmGameFlags & 0x200)) == 0) {
             gmPauseFlags |= 0x2;
         }
         cf::CfResPcAreaEntry* entry = sMapAreaEventTable;
         for (u32 i = 0; i < 8; i++, entry++) {
-            if (cf::CfGameManager::getQueuedFileEventCount() == entry->field_00 &&
+            if (cf::CfGameManager::getStoryProgress() == entry->field_00 &&
                 entry->field_04 == gmGlobalFlag42 &&
                 entry->field_06 == gmGlobalFlag44 &&
                 ((gmGameFlags & 0x100000) | (gmGameFlags & 0x200)) == 0) {
@@ -359,7 +359,7 @@ CfRes_tryRefreshByBits(((u32)gmGlobalFlag44 << 10) | (((u32)gmGlobalFlag42 << 20
     gmGameFlags |= 0x800;
     mManager->mFiles[2]->copyPayload(mManager->mFiles[0]);
     if (((gmGameFlags & 0x100000) | (gmGameFlags & 0x200)) == 0) {
-        updateReloadTypeState(gmGlobalFlag42, gmGlobalFlag44);
+        CfWeather_setMap(gmGlobalFlag42, gmGlobalFlag44);
     }
     if (!(gmPauseFlags & 0x2000000)) {
         scanTboxByXY();
@@ -599,7 +599,7 @@ int CfResBuffer::openMenu12(u16 p1, u32 p2, u32* p3, u32 p4) {
         return 1;
     }
     gmGameFlags &= ~0x100;
-    cf::CfGameManager::func_80085FB8(0);
+    cf::CfGameManager::endEvent(0);
     cf::CfScript_ClearReq2();
     setMonoFlag(0);
     return 0;
@@ -653,7 +653,7 @@ int CfResBuffer::fadeSetup(u16, u32, u32*, u32) {
         v.g = f;
         v.b = f;
         v.a = f;
-        cf::CfGameManager::func_8008566C(0x1e, v, 1);
+        cf::CfGameManager::startFade(0x1e, v, 1);
         if (gmGameFlags & 0x80000) {
             pushRec(0x1c, 0x28, 0, 0, 0);
         }
@@ -743,7 +743,7 @@ int CfResBuffer::fadeClear(u16, u32, u32*, u32) {
         v.g = f;
         v.b = f;
         v.a = f;
-        cf::CfGameManager::func_8008566C(0x1e, v, 0);
+        cf::CfGameManager::startFade(0x1e, v, 0);
         cf::CfGameManager::cleanupMapEffects();
     }
     CtrlWork::setDisabled(0);

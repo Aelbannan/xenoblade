@@ -2,6 +2,7 @@
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/cf/CEventDataTable.hpp"
 #include "kyoshin/cf/EvtSeqApi.hpp"
+#include "kyoshin/cf/CfWeather.hpp"
 
 class CScnItemCamera;
 
@@ -120,7 +121,6 @@ extern "C" {
     // (CDeviceFile::readFile is declared in CDeviceFile.hpp.)
     //
 }
-u16 getReloadParam0();
 void CTaskGame_resetStream();
 int CTaskGame_playTimeGate();
 s32 CTaskGame_getStreamPos();

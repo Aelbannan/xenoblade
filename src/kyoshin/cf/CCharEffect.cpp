@@ -508,11 +508,11 @@ void CCharEffect::update() {
 int CharEffAlwaysTrue(cf::CCharEffect* effect) { return 1; }
 
 int CharEffIsTimeNot4(cf::CCharEffect* effect) {
-    return cf::CfGameManager::getCurrentSlotIndex() != 4;
+    return cf::CfGameManager::getTimeOfDay() != 4;
 }
 
 int CharEffIsTime4(cf::CCharEffect* effect) {
-    return cf::CfGameManager::getCurrentSlotIndex() == 4;
+    return cf::CfGameManager::getTimeOfDay() == 4;
 }
 
 // Tests status 0x802 of the battle actor's current state (1 without one).

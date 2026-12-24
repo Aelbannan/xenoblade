@@ -29,7 +29,7 @@
 
 // cf::CfGameManager error-message helper (ErrWin_RegEntryS1_48E4 dispatches 0x29/0x24).
 // Retail ships the no-arg-Fv mangled name verbatim; keep it under C linkage so
-// the call site binds to the retail symbol (same pattern as lookupEffectForResource).
+// the call site binds to the retail symbol (same pattern as createFollowCamera).
 namespace cf { class CfObjectMove; class CfObjectActor; }
 
 // Global window-active flags cleared by the Term functions (.sbss words).

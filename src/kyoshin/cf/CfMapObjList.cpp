@@ -99,7 +99,7 @@ void cf::CfMapObjList::spawnRow(int row) {
 
 /* Availability check for row `row` of the map-object table. Reads seven columns (c1..c7): if c1 is non-zero it must fall inside
    the [c2,c3] window around the cf game manager resource counter
-   (getResourceFromTable); otherwise a second counter (getQueuedFileEventCount) must fall in
+   (getResourceFromTable); otherwise a second counter (getStoryProgress) must fall in
    either the [c4,c5] or [c6,c7] window (a zero upper bound disables a
    window). Returns 1 when any applicable window contains the counter. */
 int cf::CfMapObjList::checkAvail(s32 row, const char* c1, const char* c2,
@@ -130,7 +130,7 @@ int cf::CfMapObjList::checkAvail(s32 row, const char* c1, const char* c2,
             return 0;
         }
     }
-    cur = cf::CfGameManager::getQueuedFileEventCount();
+    cur = cf::CfGameManager::getStoryProgress();
     v4 = getBdatStringColumnValue(bdat, c4, row);
     v5 = getBdatStringColumnValue(bdat, c5, row);
     v6 = getBdatStringColumnValue(bdat, c6, row);

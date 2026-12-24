@@ -112,7 +112,7 @@ void cf::CCharVoice::updatePosition()
     if ((flags & 2) || (flags & 0x80000000)) {
         if (mSoundHandle == -1) return;
 
-        if (MenuSnd_QuerySlotLive_89A04(mFileName) != 0) {
+        if (MenuSnd_IsSeStopped(mFileName) != 0) {
             mVoiceId     = -1;
             mSoundHandle = -1;
             return;
@@ -134,7 +134,7 @@ void cf::CCharVoice::updatePosition()
             pos = *mOwner->CfObject_getPosVector();
         }
 
-        MenuSnd_SetSlotPan_9C40(mSoundHandle, &pos, camera,
+        MenuSnd_SetSlotPan(mSoundHandle, &pos, camera,
                       10.0f, 40.0f, 0.5f);
 
     } else if (flags & 4) {
@@ -172,7 +172,7 @@ void cf::CCharVoice::stopVoiceA()
 
     if ((flags & 2) || (flags & 0x80000000)) {
         if (mSoundHandle != -1) {
-            MenuSnd_SilenceByName_8986C(mFileName, 0.0f);
+            MenuSnd_StopSe(mFileName, 0.0f);
             mVoiceId     = -1;
             mSoundHandle = -1;
         }
@@ -204,7 +204,7 @@ bool cf::CCharVoice::playGated(float volume,
 
         if ((flags & 2) || (flags & 0x80000000)) {
             if (mSoundHandle != -1) {
-                MenuSnd_SilenceByName_8986C(mFileName, 0.0f);
+                MenuSnd_StopSe(mFileName, 0.0f);
                 mVoiceId     = -1;
                 mSoundHandle = -1;
             }
@@ -224,7 +224,7 @@ bool cf::CCharVoice::playGated(float volume,
     if ((flags2 & 2) || (flags2 & 0x80000000)) {
         // Write the voice id (0..9999) as four digits into the file name, around the
         // separator at index 2.
-        float sndLevel = 0.0f;
+        float fadeTime = 0.0f;
         int v100 = voiceId / 100;
         int rem  = voiceId % 100;
         int a    = (u32)v100 / 10;                       // thousands
@@ -236,7 +236,7 @@ bool cf::CCharVoice::playGated(float volume,
         *((char*)((u32)mField34 + (u32)this) + 0x13) = '0' + c;
         *((char*)((u32)mField34 + (u32)this) + 0x14) = '0' + d;
 
-        s32 h = MenuSnd_TryPlayGated_97A0(mFileName, 1, sndLevel);
+        s32 h = MenuSnd_PlaySe(mFileName, 1, fadeTime);
         mSoundHandle = h;
 
         if (h != -1) {
@@ -272,7 +272,7 @@ void cf::CCharVoice::stopVoiceB()
 
     if ((flags & 2) || (flags & 0x80000000)) {
         if (mSoundHandle != -1) {
-            MenuSnd_SilenceByName_8986C(mFileName, 0.0f);
+            MenuSnd_StopSe(mFileName, 0.0f);
             mVoiceId     = -1;
             mSoundHandle = -1;
         }

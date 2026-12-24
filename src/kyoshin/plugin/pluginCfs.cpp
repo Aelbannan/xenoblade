@@ -6,6 +6,7 @@
 #include "monolib/lod/CTaskLOD.hpp"
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"  // CtrlObjectParam U16-row helpers (owner)
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
+#include "kyoshin/cf/CfWeather.hpp"
 // Plugin script functions
 
 // Retail calls CItemBlock_getKindSlot/CItemBlock_getGemOwner with a full-width character id (no truncation
@@ -42,12 +43,9 @@
 extern f32 sFieldResetFloat;
 
 // Imports whose definitions are C-linkage functions in other units (no owner
-// header declares them yet): CTaskGame, CItem, cf/code_8016F2E0, code_800B06A4,
-// CfObjectColl and monolib code_804BC9EC.
+// header declares them yet).
 extern "C" {
     void CTaskGame_setLoadScreen(int, int);
-    void updateReloadFloat(int);
-    void seedReloadTmr(int);
 
     // CDeviceVI::isTvFormatPal is a static member declared in CDeviceVI.hpp.
     // CItem_initItemImplInstances now uses its definition's
@@ -69,16 +67,14 @@ void CItemBlock_clearSlotCnt();
 void UIBattleReleaseAll();
 
 
-// Batch 1: Plugin functions (pluginCfs.cpp)
-// ============================================================================
-
 // --- setMapJumpArea (us-8004785c) ---
-// Two ids, the box corners, a radius and the two return positions, then an optional fade
-// (default 0x168), name, enable flag and the two text ids queued when the jump triggers.
+// Destination map and area, the ends and the radius of the trigger, the two ends of the line the
+// party arrives on; then optional: direction on arrival in degrees (360 keeps that of the leader),
+// a name that the area does not keep, enable flag, and the BGM of the destination for the day and the night.
 int setMapJumpArea(VMThread* pThread) {
     int idx = 16;
     int mapId = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
-    int jumpId = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
+    int areaId = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
     int minX = vmArgFixedGet(4, vmArgPtrGet(pThread, 3));
     int minY = vmArgFixedGet(5, vmArgPtrGet(pThread, 4));
     int minZ = vmArgFixedGet(6, vmArgPtrGet(pThread, 5));
@@ -93,11 +89,11 @@ int setMapJumpArea(VMThread* pThread) {
     int posBY = vmArgFixedGet(15, vmArgPtrGet(pThread, 14));
     int posBZ = vmArgFixedGet(16, vmArgPtrGet(pThread, 15));
 
-    int fade = getOptInt(pThread, idx, 0x168);
+    int yaw = getOptInt(pThread, idx, 0x168);
     const char* name = getOptString(pThread, idx, NULL);
     int flag = getOptInt(pThread, idx, 0);
-    int textA = getOptInt(pThread, idx, 0);
-    int textB = vmArgOmitChk(pThread, idx) ? 0 : vmArgIntGet(idx, vmArgPtrGet(pThread, idx++));
+    int bgmDay = getOptInt(pThread, idx, 0);
+    int bgmNight = vmArgOmitChk(pThread, idx) ? 0 : vmArgIntGet(idx, vmArgPtrGet(pThread, idx++));
 
     ml::CVec3 min;
     min.x = (float)minX / 4096.0f;
@@ -124,12 +120,12 @@ int setMapJumpArea(VMThread* pThread) {
 
         ml::CVec3 center = (min + max) * 0.5f;
         mgr->CfObject_setMoveTargetVec(&center);
-        mgr->setResIdPairName(mapId, jumpId, name);
+        mgr->setResIdPairName(mapId, areaId, name);
         mgr->setPointEnabled(flag != 0);
-        mgr->field_0x148 = fade;
+        mgr->field_0x148 = yaw;
     }
 
-    cf::CfGameManager::queueBdatTextB(textA, textB, 4.0f);
+    cf::CfGameManager::setNextFieldBgm(bgmDay, bgmNight, 4.0f);
     return 0;
 }
 
@@ -138,12 +134,12 @@ void cf::CfObjectPoint::CfObject_setMoveTargetVec(const ml::CVec3* vec) {
 }
 
 // --- setMapJumpAreaBox (us-80047e18) ---
-// setMapJumpArea for a box: two ids, box position, box size and return position, then the same
-// optional arguments.
+// setMapJumpArea with a box as trigger: destination map and area, box position, box size and
+// arrival position, then the same optional arguments.
 int setMapJumpAreaBox(VMThread* pThread) {
     int idx = 12;
     int mapId = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
-    int jumpId = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
+    int areaId = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
     int boxX = vmArgFixedGet(4, vmArgPtrGet(pThread, 3));
     int boxY = vmArgFixedGet(5, vmArgPtrGet(pThread, 4));
     int boxZ = vmArgFixedGet(6, vmArgPtrGet(pThread, 5));
@@ -154,11 +150,11 @@ int setMapJumpAreaBox(VMThread* pThread) {
     int posY = vmArgFixedGet(11, vmArgPtrGet(pThread, 10));
     int posZ = vmArgFixedGet(12, vmArgPtrGet(pThread, 11));
 
-    int fade = getOptInt(pThread, idx, 0x168);
+    int yaw = getOptInt(pThread, idx, 0x168);
     const char* name = getOptString(pThread, idx, NULL);
     int flag = getOptInt(pThread, idx, 0);
-    int textA = getOptInt(pThread, idx, 0);
-    int textB = vmArgOmitChk(pThread, idx) ? 0 : vmArgIntGet(idx, vmArgPtrGet(pThread, idx++));
+    int bgmDay = getOptInt(pThread, idx, 0);
+    int bgmNight = vmArgOmitChk(pThread, idx) ? 0 : vmArgIntGet(idx, vmArgPtrGet(pThread, idx++));
 
     ml::CVec3 box;
     box.x = (float)boxX / 4096.0f;
@@ -177,23 +173,22 @@ int setMapJumpAreaBox(VMThread* pThread) {
     if (mgr != NULL) {
         mgr->setupVecPair(&pos, &pos, 0.1f, 360.0f);
         mgr->setupRotBoxFromAVec(&box, &size, 0.0f);
-        mgr->setResIdPairName(mapId, jumpId, name);
+        mgr->setResIdPairName(mapId, areaId, name);
         mgr->setPointEnabled(flag != 0);
-        mgr->field_0x148 = fade;
+        mgr->field_0x148 = yaw;
     }
 
-    cf::CfGameManager::queueBdatTextB(textA, textB, 4.0f);
+    cf::CfGameManager::setNextFieldBgm(bgmDay, bgmNight, 4.0f);
     return 0;
 }
 
 // --- setWarpArea (us-80048238) ---
-// Builds a warp region from a base point plus two y-offset corners and a
-// mirrored corner pair, hands it to the manager, then stores the optional
-// fade timer and notifies through vtable slot 0x158.
+// setMapJumpArea with an upright trigger around one point (radius, height above and below it) and one
+// arrival position; four more ids: effect and sound on leaving, effect and sound on arriving.
 int setWarpArea(VMThread* pThread) {
     int idx = 16;
     int mapId = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
-    int jumpId = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
+    int areaId = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
     int x = vmArgFixedGet(4, vmArgPtrGet(pThread, 3));
     int y = vmArgFixedGet(5, vmArgPtrGet(pThread, 4));
     int z = vmArgFixedGet(6, vmArgPtrGet(pThread, 5));
@@ -203,16 +198,16 @@ int setWarpArea(VMThread* pThread) {
     int posX = vmArgFixedGet(10, vmArgPtrGet(pThread, 9));
     int posY = vmArgFixedGet(11, vmArgPtrGet(pThread, 10));
     int posZ = vmArgFixedGet(12, vmArgPtrGet(pThread, 11));
-    int resA = vmArgIntGet(13, vmArgPtrGet(pThread, 12));
-    int resB = vmArgIntGet(14, vmArgPtrGet(pThread, 13));
-    int resC = vmArgIntGet(15, vmArgPtrGet(pThread, 14));
-    int resD = vmArgIntGet(16, vmArgPtrGet(pThread, 15));
+    int effectOut = vmArgIntGet(13, vmArgPtrGet(pThread, 12));
+    int soundOut = vmArgIntGet(14, vmArgPtrGet(pThread, 13));
+    int effectIn = vmArgIntGet(15, vmArgPtrGet(pThread, 14));
+    int soundIn = vmArgIntGet(16, vmArgPtrGet(pThread, 15));
 
-    int fade = getOptInt(pThread, idx, 0x168);
+    int yaw = getOptInt(pThread, idx, 0x168);
     const char* name = getOptString(pThread, idx, NULL);
     int flag = getOptInt(pThread, idx, 0);
-    int textA = getOptInt(pThread, idx, 0);
-    int textB = vmArgOmitChk(pThread, idx) ? 0 : vmArgIntGet(idx, vmArgPtrGet(pThread, idx++));
+    int bgmDay = getOptInt(pThread, idx, 0);
+    int bgmNight = vmArgOmitChk(pThread, idx) ? 0 : vmArgIntGet(idx, vmArgPtrGet(pThread, idx++));
 
     float r = (float)radius / 4096.0f;
     float up = (float)top / 4096.0f;
@@ -235,34 +230,32 @@ int setWarpArea(VMThread* pThread) {
 
     cf::CfObjectColl* mgr = static_cast<cf::CfObjectColl*>(cf::CfGameManager::createBdatCollisionObj());
     if (mgr != NULL) {
-        mgr->setupVecsState6(&min, &max, resA, resB, resC, resD, r);
+        mgr->setupVecsState6(&min, &max, effectOut, soundOut, effectIn, soundIn, r);
         mgr->setupVecPair(&posA, &posB, r, 360.0f);
 
         ml::CVec3 center = (min + max) * 0.5f;
         mgr->CfObject_setMoveTargetVec(&center);
-        mgr->setResIdPairName(mapId, jumpId, name);
+        mgr->setResIdPairName(mapId, areaId, name);
         mgr->setPointEnabled(flag != 0);
-        mgr->field_0x148 = fade;
+        mgr->field_0x148 = yaw;
     }
 
-    cf::CfGameManager::queueBdatTextB(textA, textB, 4.0f);
+    cf::CfGameManager::setNextFieldBgm(bgmDay, bgmNight, 4.0f);
     return 0;
 }
 
 // --- setMapPreloadArea (us-800487dc) ---
-// All fixed-point -> float conversions happen up front; the warp height stays
-// live in a local across the manager fetch so MWCC colors it into the
-// callee-saved f31 (retail saves/restores f31 around the whole body).
+// Map and area to load, the ends and the radius of the trigger; optional: an enable flag.
 int setMapPreloadArea(VMThread* pThread) {
-    int argA = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
-    int argB = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
-    int fx0 = vmArgFixedGet(4, vmArgPtrGet(pThread, 3));
-    int fy0 = vmArgFixedGet(5, vmArgPtrGet(pThread, 4));
-    int fz0 = vmArgFixedGet(6, vmArgPtrGet(pThread, 5));
-    int fx1 = vmArgFixedGet(7, vmArgPtrGet(pThread, 6));
-    int fy1 = vmArgFixedGet(8, vmArgPtrGet(pThread, 7));
-    int fz1 = vmArgFixedGet(9, vmArgPtrGet(pThread, 8));
-    int fw = vmArgFixedGet(10, vmArgPtrGet(pThread, 9));
+    int mapId = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
+    int areaId = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
+    int startX = vmArgFixedGet(4, vmArgPtrGet(pThread, 3));
+    int startY = vmArgFixedGet(5, vmArgPtrGet(pThread, 4));
+    int startZ = vmArgFixedGet(6, vmArgPtrGet(pThread, 5));
+    int endX = vmArgFixedGet(7, vmArgPtrGet(pThread, 6));
+    int endY = vmArgFixedGet(8, vmArgPtrGet(pThread, 7));
+    int endZ = vmArgFixedGet(9, vmArgPtrGet(pThread, 8));
+    int radius = vmArgFixedGet(10, vmArgPtrGet(pThread, 9));
 
     int flag;
     if (vmArgOmitChk(pThread, 10)) {
@@ -271,28 +264,22 @@ int setMapPreloadArea(VMThread* pThread) {
         flag = vmArgIntGet(11, vmArgPtrGet(pThread, 10));
     }
 
-    // Stack-slot order matches retail: min block low (0x8, declared first),
-    // max block high (0x14); max converts first.
-    float boxMax[3];
-    float boxMin[3];
-
-    // Builtin biased int->float casts emit MWCC's 0x4330/xoris idiom; the
-    // The builtin cast pools one 2^52 magic double in this TU's .sdata2.
-    boxMax[0] = (float)(s32)fx0 / 4096.0f;
-    boxMax[1] = (float)(s32)fy0 / 4096.0f;
-    boxMax[2] = (float)(s32)fz0 / 4096.0f;
-    boxMin[0] = (float)(s32)fx1 / 4096.0f;
-    boxMin[1] = (float)(s32)fy1 / 4096.0f;
-    boxMin[2] = (float)(s32)fz1 / 4096.0f;
-    float scale = (float)(s32)fw / 4096.0f;
+    ml::CVec3 start;
+    start.x = (float)startX / 4096.0f;
+    start.y = (float)startY / 4096.0f;
+    start.z = (float)startZ / 4096.0f;
+    ml::CVec3 end;
+    end.x = (float)endX / 4096.0f;
+    end.y = (float)endY / 4096.0f;
+    end.z = (float)endZ / 4096.0f;
+    float r = (float)radius / 4096.0f;
 
     cf::CfObjectColl* mgr =
         static_cast<cf::CfObjectColl*>(cf::CfGameManager::createBdatCollisionObj());
     if (mgr != NULL) {
-        mgr->setupVecsState0((const ml::CVec3*)boxMax, (const ml::CVec3*)boxMin, scale);
-        mgr->setResIdPairName(argA, argB, 0);
+        mgr->setupVecsState0(&start, &end, r);
+        mgr->setResIdPairName(mapId, areaId, 0);
 
-        // Preload notifier dispatch through CfGameManager vtable slot 0x158.
         mgr->setPointEnabled(flag != 0);
     }
 
@@ -300,14 +287,16 @@ int setMapPreloadArea(VMThread* pThread) {
 }
 
 // --- mapJump (us-80048a5c) ---
+// Destination map and area, position and direction in degrees; optional: name of the script event and
+// the BGM of the town for the day and the night.
 int mapJump(VMThread* pThread) {
     int idx = 7;
-    int areaId = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
-    int subId = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
+    int mapId = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
+    int areaId = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
     int fx = vmArgFixedGet(4, vmArgPtrGet(pThread, 3));
     int fy = vmArgFixedGet(5, vmArgPtrGet(pThread, 4));
     int fz = vmArgFixedGet(6, vmArgPtrGet(pThread, 5));
-    int rot = vmArgIntGet(7, vmArgPtrGet(pThread, 6));
+    int yaw = vmArgIntGet(7, vmArgPtrGet(pThread, 6));
 
     const char* name;
     if (vmArgOmitChk(pThread, idx)) {
@@ -318,16 +307,16 @@ int mapJump(VMThread* pThread) {
         name = vmArgStringGet(idx, arg);
     }
 
-    int flag;
+    int bgmDay;
     if (vmArgOmitChk(pThread, idx)) {
-        flag = 0;
+        bgmDay = 0;
         idx++;
     } else {
         VMArg* arg = vmArgPtrGet(pThread, idx++);
-        flag = vmArgIntGet(idx, arg);
+        bgmDay = vmArgIntGet(idx, arg);
     }
 
-    int frames = vmArgOmitChk(pThread, idx) ? 0 : vmArgIntGet(idx, vmArgPtrGet(pThread, idx++));
+    int bgmNight = vmArgOmitChk(pThread, idx) ? 0 : vmArgIntGet(idx, vmArgPtrGet(pThread, idx++));
 
     // Fixed-point -> float position (MWCC 0x4330/xoris conversion idiom);
     // separate assignments let each result die immediately (no FPR saves)
@@ -336,17 +325,18 @@ int mapJump(VMThread* pThread) {
     pt.y = (float)(s32)fy / 4096.0f;
     pt.z = (float)(s32)fz / 4096.0f;
 
-    cf::CfGameManager::queueSceneEventA(areaId & 0xFFFF, subId & 0xFFFF,
+    cf::CfGameManager::jumpMap(mapId & 0xFFFF, areaId & 0xFFFF,
                                            &pt, name,
-                                           (float)rot);
-    cf::CfGameManager::func_8007C374(flag, frames, 4.0f, 1);
+                                           (float)yaw);
+    cf::CfGameManager::setTownBgm(bgmDay, bgmNight, 4.0f, 1);
     return 0;
 }
 
 // --- setMapPreloadArea2 (us-80048c84) ---
+// setMapPreloadArea with an upright trigger: foot, radius and height.
 int setMapPreloadArea2(VMThread* pThread) {
-    int argA = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
-    int argB = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
+    int mapId = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
+    int areaId = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
     int x = vmArgFixedGet(4, vmArgPtrGet(pThread, 3));
     int y = vmArgFixedGet(5, vmArgPtrGet(pThread, 4));
     int z = vmArgFixedGet(6, vmArgPtrGet(pThread, 5));
@@ -373,7 +363,7 @@ int setMapPreloadArea2(VMThread* pThread) {
         top = bottom;
         top.y += h;
         area->setupVecsState0(&bottom, &top, r);
-        area->setResIdPairName(argA, argB, NULL);
+        area->setResIdPairName(mapId, areaId, NULL);
         area->setPointEnabled(flag != 0);
     }
 
@@ -381,9 +371,8 @@ int setMapPreloadArea2(VMThread* pThread) {
 }
 
 // --- setEventArea (us-80048ecc) ---
-// Builds an event trigger area from a fixed-point base point plus top/bottom
-// y extents, hands it to the manager, tags it with two strings, then fires
-// the preload notifier (vtable slot 0x158) gated by an optional flag.
+// Trigger of a script event: name of the event, foot of the cylinder, radius and height; optional: a
+// tag that the area does not keep and an enable flag.
 int setEventArea(VMThread* pThread) {
     int idx = 7;
     const char* tag;
@@ -393,8 +382,8 @@ int setEventArea(VMThread* pThread) {
     int x = vmArgFixedGet(3, vmArgPtrGet(pThread, 2));
     int y = vmArgFixedGet(4, vmArgPtrGet(pThread, 3));
     int z = vmArgFixedGet(5, vmArgPtrGet(pThread, 4));
-    int topFixed = vmArgFixedGet(6, vmArgPtrGet(pThread, 5));
-    int bottomFixed = vmArgFixedGet(7, vmArgPtrGet(pThread, 6));
+    int radiusFixed = vmArgFixedGet(6, vmArgPtrGet(pThread, 5));
+    int heightFixed = vmArgFixedGet(7, vmArgPtrGet(pThread, 6));
 
     // Optional tag string (arg 7) and optional flag (arg 8).
     if (vmArgOmitChk(pThread, idx)) {
@@ -407,25 +396,22 @@ int setEventArea(VMThread* pThread) {
 
     int flag = vmArgOmitChk(pThread, idx) ? 0 : vmArgIntGet(idx, vmArgPtrGet(pThread, idx++));
 
-    // Fixed-point -> float conversions in retail store order; the three base
-    // coordinates stay contiguous so the array can be passed by pointer.
-    float box[3];
-    box[0] = (float)(s32)x / 4096.0f;
-    box[1] = (float)(s32)y / 4096.0f;
-    box[2] = (float)(s32)z / 4096.0f;
-    float top = (float)(s32)topFixed / 4096.0f;
-    float bottom = (float)(s32)bottomFixed / 4096.0f;
+    ml::CVec3 bottom;
+    bottom.x = (float)x / 4096.0f;
+    bottom.y = (float)y / 4096.0f;
+    bottom.z = (float)z / 4096.0f;
+    float radius = (float)radiusFixed / 4096.0f;
+    float height = (float)heightFixed / 4096.0f;
 
     cf::CfObjectColl* mgr = static_cast<cf::CfObjectColl*>(cf::CfGameManager::createBdatCollisionObj());
     if (mgr != NULL) {
-        ml::CVec3 pt;
-        pt.x = box[0];
-        pt.z = box[2];
-        pt.y = box[1] + bottom;
-        mgr->setupVecsState2((const ml::CVec3*)box, &pt, top);
+        ml::CVec3 top;
+        top.x = bottom.x;
+        top.z = bottom.z;
+        top.y = bottom.y + height;
+        mgr->setupVecsState2(&bottom, &top, radius);
         mgr->setResIdPathName(eventName, tag);
 
-        // Preload notifier dispatch through CfGameManager vtable slot 0x158.
         mgr->setPointEnabled(flag != 0);
     }
 
@@ -433,15 +419,16 @@ int setEventArea(VMThread* pThread) {
 }
 
 // --- delEventArea (us-80049130) ---
+// Without a name all event areas go.
 int delEventArea(VMThread* pThread) {
-    const char* str;
+    const char* name;
     if (vmArgOmitChk(pThread, 1)) {
-        str = 0;
+        name = 0;
     } else {
         VMArg* arg = vmArgPtrGet(pThread, 1);
-        str = vmArgStringGet(2, arg);
+        name = vmArgStringGet(2, arg);
     }
-    gmWalkByName(str);
+    gmWalkByName(name);
     return 0;
 }
 
@@ -510,7 +497,6 @@ int setTownArea(VMThread* pThread) {
             mgr->setNameSlot(name, 1);
         }
 
-        // Preload notifier dispatch through CfGameManager vtable slot 0x158.
         mgr->setPointEnabled(flag != 0);
     }
 
@@ -520,29 +506,29 @@ int setTownArea(VMThread* pThread) {
 // --- addPopID (us-8004953c) ---
 int addPopID(VMThread* pThread) {
     VMArg* arg = vmArgPtrGet(pThread, 1);
-    cf::CfGameManager::resetFieldState(vmArgIntGet(2, arg));
+    cf::CfGameManager::addPopId(vmArgIntGet(2, arg));
     return 0;
 }
 
 // --- setTimeSpeed (us-80049574) ---
 int setTimeSpeed(VMThread* pThread) {
     VMArg* arg = vmArgPtrGet(pThread, 1);
-    cf::CfGameManager::resetControllerState(vmArgIntGet(2, arg));
+    cf::CfGameManager::setTimeSpeed(vmArgIntGet(2, arg));
     return 0;
 }
 
 // --- setPopSheet (us-800495ac) ---
 int setPopSheet(VMThread* pThread) {
     VMArg* arg = vmArgPtrGet(pThread, 1);
-    cf::CfGameManager::syncFieldAndBattle(vmArgStringGet(2, arg));
+    cf::CfGameManager::setPopSheet(vmArgStringGet(2, arg));
     return 0;
 }
 
 // --- changeWalker (us-800495e4) ---
 int changeWalker(VMThread* pThread) {
     VMArg* arg = vmArgPtrGet(pThread, 1);
-    int val = vmArgIntGet(2, arg);
-    cf::CfGameManager::func_80080888(val, 1);
+    int charId = vmArgIntGet(2, arg);
+    cf::CfGameManager::changeLeader(charId, 1);
     return 0;
 }
 
@@ -559,7 +545,7 @@ int eventStart(VMThread* pThread) {
 
     // Fused ternary keeps the priority value in the return-value register
     // across both arms, matching retail's register allocation.
-    cf::CfGameManager::loadFieldPartyState(
+    cf::CfGameManager::startEvent(
         eventId,
         vmArgOmitChk(pThread, idx)
             ? 0
@@ -582,7 +568,7 @@ int eventEnd(VMThread* pThread) {
         VMArg* arg = vmArgPtrGet(pThread, 1);
         val = vmArgIntGet(2, arg);
     }
-    cf::CfGameManager::func_80085FB8(val);
+    cf::CfGameManager::endEvent(val);
     return 0;
 }
 
@@ -602,40 +588,41 @@ int setMono(VMThread* pThread) {
 }
 
 // --- setMapDispID (us-800497d8) ---
+// Show or hide a part of the map: its model, its part of the scene and its map effects.
 int setMapDispID(VMThread* pThread) {
-    int v26, v27, v28, v29, v30;
+    int dispId, show, model, scene, effect;
     
     {
         VMArg* arg = vmArgPtrGet(pThread, 1);
-        v26 = vmArgIntGet(2, arg);
+        dispId = vmArgIntGet(2, arg);
     }
     {
         VMArg* arg = vmArgPtrGet(pThread, 2);
-        v27 = vmArgBoolGet(3, arg);
+        show = vmArgBoolGet(3, arg);
     }
     {
         VMArg* arg = vmArgPtrGet(pThread, 3);
-        v28 = vmArgBoolGet(4, arg);
+        model = vmArgBoolGet(4, arg);
     }
     {
         VMArg* arg = vmArgPtrGet(pThread, 4);
-        v29 = vmArgBoolGet(5, arg);
+        scene = vmArgBoolGet(5, arg);
     }
     {
         VMArg* arg = vmArgPtrGet(pThread, 5);
-        v30 = vmArgBoolGet(6, arg);
+        effect = vmArgBoolGet(6, arg);
     }
     
     cf::CfObjectMap* gm = cf::CfGameManager::getGameSubManager();
     if (gm) {
-        if (v27) {
-            if (v28) CTaskLOD::activateLOD(v26);
-            if (v29) { getScnHandle()->clrSeenBit(v26); }
-            if (v30) gm->mMpf.forwardMpfCallB(v26);
+        if (show) {
+            if (model) CTaskLOD::activateLOD(dispId);
+            if (scene) { getScnHandle()->clrSeenBit(dispId); }
+            if (effect) gm->mMpf.forwardMpfCallB(dispId);
         } else {
-            if (v28) CTaskLOD::deactivateLOD(v26);
-            if (v29) { getScnHandle()->setSeenBit(v26); }
-            if (v30) gm->mMpf.forwardMpfCallC(v26);
+            if (model) CTaskLOD::deactivateLOD(dispId);
+            if (scene) { getScnHandle()->setSeenBit(dispId); }
+            if (effect) gm->mMpf.forwardMpfCallC(dispId);
         }
     }
     return 0;
@@ -645,13 +632,13 @@ int setMapDispID(VMThread* pThread) {
 int loadCfEvent(VMThread* pThread) {
     VMArg* arg = vmArgPtrGet(pThread, 1);
     const char* str = vmArgStringGet(2, arg);
-    cf::CfGameManager::notifyFieldChange(str);
+    cf::CfGameManager::loadCfEvent(str);
     return 0;
 }
 
 // --- waitCfEvent (us-80049950) ---
 int waitCfEvent(VMThread* pThread) {
-    if (cf::CfGameManager::isAnyFieldFlagSet()) {
+    if (cf::CfGameManager::isEventActive()) {
         vmWaitModeSet(pThread);
     }
     return 0;
@@ -660,14 +647,14 @@ int waitCfEvent(VMThread* pThread) {
 // --- isMainParty (us-80049990) ---
 int isMainParty(VMThread* pThread) {
     VMArg* arg = vmArgPtrGet(pThread, 1);
-    int val = vmArgIntGet(2, arg);
+    int charId = vmArgIntGet(2, arg);
     
     VMArg ret;
-    int out[2];
+    int out[2]; // kind of party (1 main, 2 reserve) and place in it
     out[0] = 0;
     out[1] = -1;
     cf::CtrlObjectParamSlots* data = CtrlObjectParam_GetSlotTableBase();
-    data->findTypeIndex(val, &out[0], &out[1]);
+    data->findTypeIndex(charId, &out[0], &out[1]);
     
     ret.type = (out[0] != 1) + VM_TYPE_TRUE;
     vmRetValSet(pThread, &ret);
@@ -677,14 +664,14 @@ int isMainParty(VMThread* pThread) {
 // --- isResvParty (us-80049a28) ---
 int isResvParty(VMThread* pThread) {
     VMArg* arg = vmArgPtrGet(pThread, 1);
-    int val = vmArgIntGet(2, arg);
+    int charId = vmArgIntGet(2, arg);
     
     VMArg ret;
-    int out[2];
+    int out[2]; // kind of party (1 main, 2 reserve) and place in it
     out[0] = 0;
     out[1] = -1;
     cf::CtrlObjectParamSlots* data = CtrlObjectParam_GetSlotTableBase();
-    data->findTypeIndex(val, &out[0], &out[1]);
+    data->findTypeIndex(charId, &out[0], &out[1]);
     
     ret.type = (out[0] != 2) + VM_TYPE_TRUE;
     vmRetValSet(pThread, &ret);
@@ -694,42 +681,40 @@ int isResvParty(VMThread* pThread) {
 // --- addParty (us-80049ac0) ---
 int addParty(VMThread* pThread) {
     VMArg* arg = vmArgPtrGet(pThread, 1);
-    int v31 = vmArgIntGet(2, arg);
+    int charId = vmArgIntGet(2, arg);
 
-    // out slot pair probed from the party manager (count / reserved)
+    // kind of party (1 main, 2 reserve) and place in it
     int out[2];
     out[0] = 0;
     out[1] = -1;
-    CtrlObjectParam_GetSlotTableBase()->findTypeIndex(v31, &out[0], &out[1]);
+    CtrlObjectParam_GetSlotTableBase()->findTypeIndex(charId, &out[0], &out[1]);
 
-    // count==2 (or the folded duplicate test) skips the group bookkeeping
-    int isEq = out[0] == 2;
-    if (isEq != 1 && isEq != 2) {
-        cf::CtrlObjectParamSlots* data2 = CtrlObjectParam_GetSlotTableBase();
-        int group = 0;
+    int inReserve = out[0] == 2;
+    if (inReserve != 1 && inReserve != 2) {
+        cf::CtrlObjectParamSlots* party = CtrlObjectParam_GetSlotTableBase();
+        int replaced = 0; // the other id of the same character leaves
 
-        if (v31 == 9)       group = 6;
-        else if (v31 == 10) group = 7;
-        else if (v31 == 6)  group = 9;
-        else if (v31 == 7)  group = 10;
-        else if (v31 == 12) group = 4;
-        else if (v31 == 13) group = 4;
+        if (charId == 9)       replaced = 6;
+        else if (charId == 10) replaced = 7;
+        else if (charId == 6)  replaced = 9;
+        else if (charId == 7)  replaced = 10;
+        else if (charId == 12) replaced = 4;
+        else if (charId == 13) replaced = 4;
 
-        if (group) data2->clearValue(group);
+        if (replaced) party->clearValue(replaced);
 
-        if (!data2->insertValue(v31, 1)) {
-            data2->insertValue(v31, 2);
+        if (!party->insertValue(charId, 1)) {
+            party->insertValue(charId, 2);
         }
     }
 
-    cf::CfGameManager::setResourceFlag(v31, 1);
+    cf::CfGameManager::setCharJoined(charId, 1);
     return 0;
 }
 
 // --- makeParty (us-80049bf8) ---
-// Reads a leader id plus six optional party ids and a warp flag, fills an
-// 18-byte u16 party record, snapshots each player's position/scale, applies
-// the party, then restores positions/scales through the player vtable.
+// The ids of up to seven characters, the leader first, and an optional flag that respawns the party
+// around the leader (default on). The three on the field keep their positions and directions.
 int makeParty(VMThread* pThread) {
     int idx = 2;
     int id0 = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
@@ -740,9 +725,8 @@ int makeParty(VMThread* pThread) {
     int id4 = getOptInt(pThread, idx, 0);
     int id5 = getOptInt(pThread, idx, 0);
     int id6 = getOptInt(pThread, idx, 0);
-    BOOL warpFlag = vmArgOmitChk(pThread, idx) ? TRUE : vmArgBoolGet(idx, vmArgPtrGet(pThread, idx++));
+    BOOL respawn = vmArgOmitChk(pThread, idx) ? TRUE : vmArgBoolGet(idx, vmArgPtrGet(pThread, idx++));
 
-    // 18-byte party record: seven u16 ids then zero tail
     u16 party[9];
     memset(party, 0, 0x12);
     party[0] = id0;
@@ -754,28 +738,26 @@ int makeParty(VMThread* pThread) {
     party[6] = id6;
 
     ml::CVec3 pos[3];
-    float scale[3];
-    // Zero scale held in a local across the loop so MWCC colors it into
-    // the callee-saved f31 (retail saves/restores f31).
-    float zeroF = 0.0f;
+    float yaw[3];
+    float zero = 0.0f;
     for (int i = 0; i < 3; i++) {
         pos[i] = ml::CVec3::zero;
-        scale[i] = zeroF;
+        yaw[i] = zero;
         cf::CfObjectMove* player = cf::CfGameManager::getPlayer(i);
         if (player != NULL) {
             pos[i] = *player->CfObject_getPosVector();
-            scale[i] = player->CfObject_getMoveHeadAngle();
+            yaw[i] = player->CfObject_getMoveHeadAngle();
         }
     }
 
-    cf::CfGameManager::func_8007F1FC(party, 1);
+    cf::CfGameManager::setParty(party, 1);
 
-    if (warpFlag != 0) {
-        cf::CtrlObjectParamSlots* d = CtrlObjectParam_GetSlotTableBase();
-        cf::CfGameManager::func_80080888(d->ids.arr1[0], 1);
+    if (respawn != 0) {
+        cf::CtrlObjectParamSlots* slots = CtrlObjectParam_GetSlotTableBase();
+        cf::CfGameManager::changeLeader(slots->ids.arr1[0], 1);
     }
 
-    if (cf::CfGameManager::getQueuedFileEventCount() == 1 &&
+    if (cf::CfGameManager::getStoryProgress() == 1 &&
         cf::CfGameManager::isVisionPackLoaded()) {
         UIBattleReleaseAll();
     }
@@ -784,7 +766,7 @@ int makeParty(VMThread* pThread) {
         cf::CfObjectMove* player = cf::CfGameManager::getPlayer(i);
         if (player != NULL) {
             player->CfObject_setMoveTargetVec(&pos[i]);
-            player->CfObject_setMoveHeadAngle(scale[i]);
+            player->CfObject_setMoveHeadAngle(yaw[i]);
         }
     }
 
@@ -801,42 +783,42 @@ float cf::CfObject::CfObject_getMoveHeadAngle() {
 // Rolling optional-arg walk; the index bump sits between argument setup and
 // the call in retail, written here as a post-increment on vmArgPtrGet's arg.
 int makeGuestParty(VMThread* pThread) {
-    int v30, v29;
+    int id0, id1;
     int v31 = 1;
     
-    if (vmArgOmitChk(pThread, 1)) { v30 = 0; v31 = 2; }
-    else { VMArg* arg = vmArgPtrGet(pThread, v31++); v30 = vmArgIntGet(v31, arg); }
+    if (vmArgOmitChk(pThread, 1)) { id0 = 0; v31 = 2; }
+    else { VMArg* arg = vmArgPtrGet(pThread, v31++); id0 = vmArgIntGet(v31, arg); }
     
-    if (vmArgOmitChk(pThread, v31)) { v29 = 0; v31++; }
-    else { VMArg* arg = vmArgPtrGet(pThread, v31++); v29 = vmArgIntGet(v31, arg); }
+    if (vmArgOmitChk(pThread, v31)) { id1 = 0; v31++; }
+    else { VMArg* arg = vmArgPtrGet(pThread, v31++); id1 = vmArgIntGet(v31, arg); }
     
     if (vmArgOmitChk(pThread, v31)) { v31 = 0; }
     else { VMArg* arg = vmArgPtrGet(pThread, v31++); v31 = vmArgIntGet(v31, arg); }
     
-    cf::CtrlObjectParamSlots* data = CtrlObjectParam_GetSlotTableBase();
-    data->ids.arr3[0] = v30 & 0xFFFF;
-    data->ids.arr3[1] = v29 & 0xFFFF;
-    data->ids.arr3[2] = v31 & 0xFFFF;
-    data->validate();
+    cf::CtrlObjectParamSlots* party = CtrlObjectParam_GetSlotTableBase();
+    party->ids.arr3[0] = id0 & 0xFFFF;
+    party->ids.arr3[1] = id1 & 0xFFFF;
+    party->ids.arr3[2] = v31 & 0xFFFF;
+    party->validate();
     return 0;
 }
 
 // --- delParty (us-8004a0a0) ---
 int delParty(VMThread* pThread) {
     VMArg* arg = vmArgPtrGet(pThread, 1);
-    int v31 = vmArgIntGet(2, arg);
-    cf::CtrlObjectParamSlots* data = CtrlObjectParam_GetSlotTableBase();
-    data->clearValue(v31);
+    int charId = vmArgIntGet(2, arg);
+    cf::CtrlObjectParamSlots* party = CtrlObjectParam_GetSlotTableBase();
+    party->clearValue(charId);
     return 0;
 }
 
 // --- addItem (us-8004a0ec) ---
 int addItem(VMThread* pThread) {
     VMArg* arg = vmArgPtrGet(pThread, 1);
-    int val = vmArgIntGet(2, arg);
+    int itemId = vmArgIntGet(2, arg);
     // Retail tests the record pointer through the int neg/or/srwi idiom
     // (no bool/compare form of the pointer reproduces it).
-    int result = (int)CItem_thunkAllocRecord(val, 1);
+    int result = (int)CItem_thunkAllocRecord(itemId, 1);
     
     VMArg ret;
     ret.type = !((u32)(-result | result) >> 31) + VM_TYPE_TRUE;
@@ -847,25 +829,25 @@ int addItem(VMThread* pThread) {
 // --- delItem (us-8004a160) ---
 int delItem(VMThread* pThread) {
     VMArg* arg = vmArgPtrGet(pThread, 1);
-    int v31 = vmArgIntGet(2, arg);
+    int itemId = vmArgIntGet(2, arg);
     
-    int val;
+    int count;
     if (vmArgOmitChk(pThread, 2)) {
-        val = 1;
+        count = 1;
     } else {
         VMArg* arg2 = vmArgPtrGet(pThread, 2);
-        val = vmArgIntGet(3, arg2);
+        count = vmArgIntGet(3, arg2);
     }
     
-    CItem_consumeFamilyCnt(v31 & 0xFFFF, val);
+    CItem_consumeFamilyCnt(itemId & 0xFFFF, count);
     return 0;
 }
 
 // --- totalItem (us-8004a1ec) ---
 int totalItem(VMThread* pThread) {
     VMArg* arg = vmArgPtrGet(pThread, 1);
-    int val = vmArgIntGet(2, arg);
-    int count = CItem_sumFamilyByte6(val);
+    int itemId = vmArgIntGet(2, arg);
+    int count = CItem_sumFamilyByte6(itemId);
     
     VMArg ret;
     ret.type = 3;
@@ -873,10 +855,6 @@ int totalItem(VMThread* pThread) {
     vmRetValSet(pThread, &ret);
     return 1;
 }
-
-// ============================================================================
-// Target functions to match (batch 2)
-// ============================================================================
 
 // --- equipItem (us-8004a24c) ---
 // Reads a character id plus five optional slot ids (rolling omitted-index,
@@ -1113,7 +1091,7 @@ int setWeaponSlot(VMThread* vmThread) {
 int waitEventRes(VMThread* vmThread) {
     int waitMode = 0;
 
-    if (!cf::CfGameManager::isFieldTransitionReady()) {
+    if (!cf::CfGameManager::isEventResReady()) {
         waitMode = 1;
     }
 
@@ -1151,53 +1129,49 @@ int setFade(VMThread* vmThread) {
     color.b = (float)(s32)fixedB / 4096.0f;
     color.a = (float)(s32)fixedA / 4096.0f;
 
-    cf::CfGameManager::func_8008566C(frames & 0xFFFF, color, 1);
+    cf::CfGameManager::startFade(frames & 0xFFFF, color, 1);
     return 0;
 }
 
 // --- applyPcPrm (us-8004ab9c) ---
+// Copy the parameters of one character to another one, which then no longer counts as joined.
 int applyPcPrm(VMThread* vmThread) {
-    int charId;
-    int param;
+    int srcCharId;
+    int dstCharId;
 
     {
         VMArg* arg = vmArgPtrGet(vmThread, 1);
-        charId = vmArgIntGet(2, arg);
+        srcCharId = vmArgIntGet(2, arg);
     }
 
     {
         VMArg* arg = vmArgPtrGet(vmThread, 2);
-        param = vmArgIntGet(3, arg);
+        dstCharId = vmArgIntGet(3, arg);
     }
 
     if (CtrlRemote_TouchBitByArg(0x3508)) {
         return 0;
     }
 
-    cf::CfGameManager::setupBattleCamera(charId, param);
-    cf::CfGameManager::setResourceFlag(param, 0);
+    cf::CfGameManager::copyCharParam(srcCharId, dstCharId);
+    cf::CfGameManager::setCharJoined(dstCharId, 0);
     return 0;
 }
 
 // --- setDispOffArea (us-8004ac34) ---
-// Looks up the map object referenced by the script OC argument and pushes a
-// display-offset area id onto it. The int->float conversion uses MWCC's
-// 0x4330/xoris double-magic idiom from the builtin int->float cast.
+// Hide the other characters near an object: the object and the distance from it. The distance is a
+// fixed-point argument that is used without the division by 4096.
 int setDispOffArea(VMThread* vmThread) {
     VMArg* arg = vmArgPtrGet(vmThread, 1);
     VMArg* ocObj = static_cast<VMArg*>(vmArgOCGet(2, arg));
     arg = vmArgPtrGet(vmThread, 2);
-    int areaId = vmArgFixedGet(3, arg);
+    int distance = vmArgFixedGet(3, arg);
 
     cf::CfObject* obj = ArtsSelect_Lookup(ArtsSelect_GetContainer(), ocObj->value.uintVal);
 
     if (obj != NULL) {
-        // The getInstance() factory singleton is passed as the callee's self.
-        // The int->float arg uses MWCC's builtin biased-conversion idiom
-        // (xoris/lis 0x4330/stw/stw/lfd/fsubs); its magic pools as a TU-local
-        // The compiler pools that magic once per TU (MWCC_CASES 7i/fsub-rule).
-        UnkClass_805764CC* box = getInstance();
-        box->setTrackedTarget(obj, 1, areaId);
+        UnkClass_805764CC* manager = getInstance();
+        manager->setTrackedTarget(obj, 1, distance);
     }
 
     return 0;
@@ -1239,7 +1213,7 @@ int setWeather(VMThread* vmThread) {
         weatherId = vmArgIntGet(2, arg);
     }
 
-    updateReloadFloat(weatherId);
+    CfWeather_set(weatherId);
     return 0;
 }
 
@@ -1252,11 +1226,12 @@ int setWeatherArea(VMThread* vmThread) {
         areaId = vmArgIntGet(2, arg);
     }
 
-    seedReloadTmr(areaId);
+    CfWeather_setArea(areaId);
     return 0;
 }
 
 // --- setGimmick (us-8004ade8) ---
+// Set the gimmicks with the id to a state: 0 start, 1 stop, 2 finished (only gimmicks of type 1).
 int setGimmick(VMThread* vmThread) {
     int gimmickId;
     int state;
@@ -1336,7 +1311,7 @@ int setActMapObj(VMThread* vmThread) {
 int getMapID(VMThread* vmThread) {
     VMArg ret;
     ret.type = 3;
-    ret.value.intVal = cf::CfGameManager::getGlobalWord64184Dup();
+    ret.value.intVal = cf::CfGameManager::getMapId();
     vmRetValSet(vmThread, &ret);
     return 1;
 }
@@ -1347,13 +1322,14 @@ int clearGimmickJump(VMThread* vmThread) {
     gmGameFlags = flags & ~0x80000;
 
     if (flags & 0x80) {
-        cf::CfGameManager::resetPlayerEffectsA();
+        cf::CfGameManager::clearGimmickJump();
     }
 
     return 0;
 }
 
 // --- partyMember (us-8004b02c) ---
+// Whether the place 1..3 of the main party is taken.
 int partyMember(VMThread* vmThread) {
     int memberIdx;
 
@@ -1363,10 +1339,10 @@ int partyMember(VMThread* vmThread) {
     }
 
     cf::CtrlObjectParamSlots* partyData = CtrlObjectParam_GetSlotTableBase();
-    int memberVal = partyData->ids.arr1[memberIdx - 1];
+    int charId = partyData->ids.arr1[memberIdx - 1];
 
     VMArg ret;
-    ret.type = !memberVal + VM_TYPE_TRUE;
+    ret.type = !charId + VM_TYPE_TRUE;
     vmRetValSet(vmThread, &ret);
     return 1;
 }

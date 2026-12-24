@@ -435,7 +435,7 @@ if (actor->CfObject_getSlotBits(idx) != 0) {
                     }
                 }
                 if (actor->unk8C_3 == 8) {
-                    if ((u32)cf::CfGameManager::getQueuedFileEventCount() >= 0x167) {
+                    if ((u32)cf::CfGameManager::getStoryProgress() >= 0x167) {
                         actor->mSubObj98->vfunc28("core", 0);
                     }
                 }
@@ -675,7 +675,7 @@ void CModelDispEquip::BuildEquipModel() {
 
     // Character 8 gets a special greeting at high progress.
     if (charId == 8) {
-        if ((u32)cf::CfGameManager::getQueuedFileEventCount() >= 0x167) {
+        if ((u32)cf::CfGameManager::getStoryProgress() >= 0x167) {
             holder->mModel->vfunc28("core", 0);
         }
     }

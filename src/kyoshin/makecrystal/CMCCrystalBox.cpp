@@ -369,7 +369,7 @@ void CMCCrystalBox::drawCrystalBox(nw4r::lyt::DrawInfo* di) {
 }
 
 void CMCCrystalBox::teardownCrystalBox() {
-    CBdat::getEntry(2);
+    CBdat::clearEntry(2);
     closeFileHandle(&mFileHandle0);
     closeFileHandle(&mFileHandle1);
     closeFileHandle(&mFileHandle2);

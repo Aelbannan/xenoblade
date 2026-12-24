@@ -7,7 +7,7 @@
 #include "monolib/math/CVec3.hpp"
 #include "monolib/util/fixed_ring.hpp"
 #include "kyoshin/cf/object/TBoxInfo.hpp"
-#include "kyoshin/cf/ReloadInfo.hpp"
+#include "kyoshin/cf/CfWeather.hpp"
 #include "kyoshin/cf/CfMapMineManager.hpp"
 #include "monolib/work/CTTask.hpp"
 #include "monolib/work/IWorkEvent.hpp"
@@ -414,7 +414,7 @@ struct CfNandSaveImage {
     CfNandSaveTagBlock itemTag;   // 0x11F50
     u8 itemBlob[0x12120];         // 0x11F60
     CfNandSaveTagBlock wthrTag;   // 0x24080
-    cf::ReloadInfo wthrBlock;    // 0x24090
+    cf::CfNandWeatherBlock wthrBlock;    // 0x24090
     u8 pad240A0[0x10];            // -> 0x240B0
     CfNandSaveTagBlock sndTag;    // 0x240B0
     CfNandSndArea sndArea;        // 0x240C0

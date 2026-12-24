@@ -70,7 +70,7 @@ void CSysWinBuff::Term() {
     CDeviceVI::waitForDrawDone();
     closeFileHandle(&mFileHandle);
     mSysWin.termLayout();
-    CBdat::getEntry(2);
+    CBdat::clearEntry(2);
     sBuffMenuBdat = 0;
     sInstance = nullptr;
     IScnRender* render = this;

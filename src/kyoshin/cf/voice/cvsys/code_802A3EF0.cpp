@@ -37,7 +37,7 @@ static inline int voiceTargetSubState(cf::CfObjectActor* actor) {
 
 // Mode-3 actors only talk while the file-event queue is short.
 static inline bool isQueueVoiceMode(cf::CfObjectActor* actor) {
-    return HpVoice_MapSubState(actor) == 3 && cf::CfGameManager::getQueuedFileEventCount() < 42;
+    return HpVoice_MapSubState(actor) == 3 && cf::CfGameManager::getStoryProgress() < 42;
 }
 
 static inline bool isRowOneMode(cf::CfObjectActor* actor) {

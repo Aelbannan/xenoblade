@@ -184,7 +184,7 @@ void CTaskEnvironment::Move() {
     if (cf::CfGameManager::isManagerInitialized() != 0) {
         u16 hour, minute;
         cf::CfGameManager::getClockTime(&hour, &minute);
-        u32 second = cf::CfGameManager::getControllerWordA3BC();
+        u32 second = cf::CfGameManager::getClockSecond();
         SetClock(hour, minute, second & 0xFFFF);
     } else if (field_0x58 == 0) {
         AdvanceClock(2.0f * mScene->getFrameDelta());

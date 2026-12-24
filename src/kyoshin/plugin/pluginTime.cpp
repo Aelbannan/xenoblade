@@ -4,19 +4,19 @@
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "monolib/vm/yvm2.h"
 
-// pluginTime getter: returns the value from CfGameManager::getCurrentSlotIndex() as an int.
+// pluginTime getter: returns the value from CfGameManager::getTimeOfDay() as an int.
 int range(VMThread* pThread) {
     VMArg result;
-    result.value.uintVal = cf::CfGameManager::getCurrentSlotIndex();
+    result.value.uintVal = cf::CfGameManager::getTimeOfDay();
     result.type = VM_TYPE_INT;
     vmRetValSet(pThread, &result);
     return 1;
 }
 
-// pluginTime getter: returns the value from CfGameManager::getControllerWordA33C() masked to u16 as an int.
+// pluginTime getter: returns the value from CfGameManager::getClockHour() masked to u16 as an int.
 int PlugTime_GetControllerWord(VMThread* pThread) {
     VMArg result;
-    u16 val = (u16)cf::CfGameManager::getControllerWordA33C();
+    u16 val = (u16)cf::CfGameManager::getClockHour();
     result.type = VM_TYPE_INT;
     result.value.uintVal = val;
     vmRetValSet(pThread, &result);

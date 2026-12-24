@@ -95,7 +95,7 @@ void CSysWinScenarioLog::Term() {
     CDeviceVI::waitForDrawDone();
     closeFileHandle(&mFileHandle74);
     closeFileHandle(&mFileHandle78);
-    CBdat::getEntry(2);
+    CBdat::clearEntry(2);
 
     if (mpLayout != 0) {
         delete mpLayout;

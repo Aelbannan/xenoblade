@@ -4,7 +4,7 @@
 
 namespace cf {
 int CHelp_ArtsSet::isTriggered() {
-    if (mMinScenario != 0 && (s32)CfGameManager::getQueuedFileEventCount() < mMinScenario) {
+    if (mMinScenario != 0 && (s32)CfGameManager::getStoryProgress() < mMinScenario) {
         return false;
     }
     return CMenuArtsSet::isCreated();

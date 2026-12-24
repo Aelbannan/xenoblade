@@ -49,9 +49,9 @@ void CErrMesEntry::regEntryS1(cf::CfObjectActor* owner) {
     }
     if (flag != 0) {
         if (owner->unk64 & 0x2) {
-            cf::CfGameManager::createBattleEffect(0x29, owner);
+            cf::CfGameManager::createCamera(0x29, owner);
         } else {
-            cf::CfGameManager::createBattleEffect(0x24, owner);
+            cf::CfGameManager::createCamera(0x24, owner);
         }
     }
 }
@@ -84,9 +84,9 @@ void CErrMesEntry::regEntryS2(cf::CfObjectActor* owner) {
                 cond = 0;
             }
             if (cond == 0) {
-                cf::CfGameManager::createBattleEffect(0x11, owner);
+                cf::CfGameManager::createCamera(0x11, owner);
             } else {
-                cf::CfGameManager::createBattleEffect(0x27, owner);
+                cf::CfGameManager::createCamera(0x27, owner);
             }
         }
     }
@@ -120,12 +120,12 @@ void CErrMesEntry::regEntryS3(cf::CfObjectActor* owner) {
                 cond = 0;
             }
             if (cond == 0) {
-                cf::CfGameManager::createBattleEffect(0x12, owner);
+                cf::CfGameManager::createCamera(0x12, owner);
             } else {
-                cf::CfGameManager::createBattleEffect(0x28, owner);
+                cf::CfGameManager::createCamera(0x28, owner);
             }
         } else {
-            cf::CfGameManager::createBattleEffect(0x25, owner);
+            cf::CfGameManager::createCamera(0x25, owner);
         }
     }
 }
@@ -134,7 +134,7 @@ void CErrMesEntry::regEntryS3(cf::CfObjectActor* owner) {
 // clear the embedded sub-object.
 void CErrMesEntry::resetRecord() {
     CErrMesEntry* entry = this;
-    cf::CfGameManager::lookupEffectForResource(0, 0, 0);
+    cf::CfGameManager::createFollowCamera(0, 0, 0);
     entry->field_0 = 0;
     entry->field_4 = 0;
     entry->field_8 = 0;

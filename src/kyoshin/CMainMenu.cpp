@@ -942,7 +942,7 @@ int CMainMenu::isInputBlocked() {
     if (getUnk80664658()->mFlags & 0x80000) return 1;
     // Presentation-flag / close gates.
     if (gmTestGameFlags(0x4) || gmTestGameFlags(0x400000) ||
-        cf::CfGameManager::isAnyFieldFlagSet() != 0) {
+        cf::CfGameManager::isEventActive() != 0) {
         return 1;
     }
     return CUICfManager::hasQuestRequest();

@@ -113,7 +113,7 @@ void CfT_SetPlayClock(u32 hour, u32 minute, u32 second) {
     y = (int)(float)fmod(gCfTPlayClockSeconds / 30.0f, 60.0);
     // Discarded fmod: retail still performs the call.
     fmod(gCfTPlayClockSeconds, 43200.0);
-    CfT_SelectDisplayMode((u16)x, (u16)y);
+    CfT_FindTimeOfDay((u16)x, (u16)y);
     gCfTPlayClockPrevSeconds = gCfTPlayClockSeconds;
     gCfTPlayClockSeconds = 1800.0f * (float)hour + 30.0f * (float)minute;
     gCfTPlayClockRemainder = 0.0f;
@@ -157,30 +157,30 @@ bool CfT_FrameInWindow() {
 
 // Play-time -> frame conversions: fmod the shared second counter against a
 // rate constant, round to int (frames).
-int CfT_FrameCountA() {
+int CfT_ClockHour() {
     return (int)(float)fmod(gCfTPlayClockSeconds / 1800.0f, 24.0);
 }
 
-int CfT_FrameCountB() {
+int CfT_ClockMinute() {
     return (int)(float)fmod(gCfTPlayClockSeconds / 30.0f, 60.0);
 }
 
-int CfT_FrameCountC() {
+int CfT_ClockSecond() {
     return (int)(2.0f * (float)fmod(gCfTPlayClockSeconds, 30.0));
 }
 
-void CfT_FrameCounterStore(int val) { gCfTFrameCounter[0] = val; }
+void CfT_SetTimeSpeed(int val) { gCfTFrameCounter[0] = val; }
 
-u32 CfT_FrameCounterLoad() { return gCfTFrameCounter[0]; }
+u32 CfT_GetTimeSpeed() { return gCfTFrameCounter[0]; }
 
 // Resolve the current clock time from the bdat table: the column names for
 // the given mode are picked from the string table, the cells read back as
 // bytes (minutes*60 + seconds). Falls back to the static u16 tables when the
 // bdat file or the column is unavailable.
-int CfT_GetClockTimeByMode(int mode) {
+int CfT_GetTimeOfDayStart(int mode) {
     Bdat_GetTable_AA34();
     u32 bdat = cf::CfGameManager::getGlobalPtr640A8();
-    int row = (int)cf::CfGameManager::getGlobalWord64184Dup();
+    int row = (int)cf::CfGameManager::getMapId();
     const char* pSec;
     const char* pMin;
     if (bdat != 0) {
@@ -216,14 +216,14 @@ int CfT_GetClockTimeByMode(int mode) {
 // and returns the first mode whose [start, end) minute window holds the
 // target; a window whose end is before its start wraps past the 0x5A0-minute
 // day. Falls back to mode 4.
-int CfT_SelectDisplayMode(u16 a, u16 b) {
+int CfT_FindTimeOfDay(u16 a, u16 b) {
     u16 target = b + a * 60;
     // Retail frame (0x40) reserves 10-entry tables; only [1..4] are used.
     u16 start[10];
     u16 end[10];
     int i;
     for (i = 1; i <= 4; i++) {
-        start[i] = (u16)CfT_GetClockTimeByMode(i);
+        start[i] = (u16)CfT_GetTimeOfDayStart(i);
     }
     for (i = 1; i <= 4; i++) {
         int next = i + 1;
@@ -243,11 +243,11 @@ int CfT_SelectDisplayMode(u16 a, u16 b) {
 // Truncated frame counts of the two play-time rates, passed to the
 // file-event entry matcher as u16 pairs. The intermediate fmod against
 // the 43200.0 period is a discarded calibration call kept for side effects.
-int CfT_DispatchFrameCounts() {
+int CfT_GetTimeOfDay() {
     int a = (int)(float)fmod(gCfTPlayClockSeconds / 1800.0f, 24.0);
     int b = (int)(float)fmod(gCfTPlayClockSeconds / 30.0f, 60.0);
     fmod(gCfTPlayClockSeconds, 43200.0);
-    return CfT_SelectDisplayMode((u16)a, (u16)b);
+    return CfT_FindTimeOfDay((u16)a, (u16)b);
 }
 
 // Advance the file-event frame timer (60 Hz sub-second / second / minute

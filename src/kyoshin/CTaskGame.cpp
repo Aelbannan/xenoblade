@@ -1431,7 +1431,7 @@ void CTaskGame::updateStream() {
                 if (unk68.test(0x80)) {
                     unk8E--;
                     if (unk8E <= 0) {
-                        MenuSnd_ResetFadeTargetB_9C7C();
+                        MenuSnd_EndDuck();
                         unk68.reset(0x80);
                     }
                 }
@@ -1663,7 +1663,7 @@ void CTaskGame::onErrMesWinSelect(int sel) {
 // unk68 0x40/0x80 flags from the a5/a6 args, and when the play-time gate
 // re-opens: re-seed the +0x130 caption FixStr<64> with the path, store the
 // unkDC budget, and behind the CfGameManager reset gate forward the stream
-// active state (setStreamPause) / run the MenuSnd_ResetFadeTargetA_9C70 sound reset and
+// active state (setStreamPause) / run the MenuSnd_StartDuck sound reset and
 // store the unk8E ticker. Finally ramp the CRI volume (CTaskGame_setStreamVol).
 void CTaskGame_openStream(u32 a1, const char* path, float volume, u32 a3, u32 a4, u32 a5, u32 a6) {
     if (gTaskGameInstance == 0) {
@@ -1729,7 +1729,7 @@ void CTaskGame_openStream(u32 a1, const char* path, float volume, u32 a3, u32 a4
             CLibCri::setStreamPause(gTaskGameInstance->unkD8, cf::CfGameManager::isSceneLoading());
         }
         if (gTaskGameInstance->unk68.test(0x80)) {
-            MenuSnd_ResetFadeTargetA_9C70();
+            MenuSnd_StartDuck();
             gTaskGameInstance->unk8E = static_cast<s16>(a6);
         }
     }
@@ -1837,7 +1837,7 @@ void CTaskGame_resetStream() {
         }
         if (cf::CfGameManager::isManagerInitialized() != 0) {
             if (gTaskGameInstance->unk68.test(0x80)) {
-                MenuSnd_ResetFadeTargetB_9C7C();
+                MenuSnd_EndDuck();
             }
         }
         gTaskGameInstance->unkDC = 2;

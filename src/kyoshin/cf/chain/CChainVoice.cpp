@@ -101,7 +101,7 @@ int CChain_PickVoiceId(int mode, cf::CfObjectActor* p1, cf::CfObjectActor* p2) {
         if (result == 0x7d8) {
             flag = 0;
             if (m1 == 2 && t2 == 6 &&
-                cf::CfGameManager::getQueuedFileEventCount() < 0x91) {
+                cf::CfGameManager::getStoryProgress() < 0x91) {
                 flag = 1;
             }
             if (flag != 0) result = 0xc25;

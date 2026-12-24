@@ -1,96 +1,96 @@
 #include "kyoshin/plugin/ocCfp.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 
-int cfp(VMThread* ths, int a, int val){
+// Script object "cfp": the clock of the game. A time index is a block of three hours, 0..7.
+
+int cfp(VMThread* ths, int a, int subType){
     VMArg arg;
-    arg.type = 9;
-    arg.unk2 = val;
+    arg.type = VM_TYPE_OC;
+    arg.unk2 = subType;
     arg.value.intVal = 0;
     vmRetValSet(ths, &arg);
     return 1;
 }
 
-int getCtrlWordA33C(VMThread* ths){
+int hour(VMThread* ths){
     VMArg arg;
-    arg.type = 3;
-    arg.value.intVal = (u16)cf::CfGameManager::getControllerWordA33C();
+    arg.type = VM_TYPE_INT;
+    arg.value.intVal = (u16)cf::CfGameManager::getClockHour();
     vmRetValSet(ths, &arg);
     return 1;
 }
 
 int min(VMThread* ths){
     VMArg arg;
-    arg.type = 3;
-    arg.value.intVal = (u16)cf::CfGameManager::getControllerWordA37C();
+    arg.type = VM_TYPE_INT;
+    arg.value.intVal = (u16)cf::CfGameManager::getClockMinute();
     vmRetValSet(ths, &arg);
     return 1;
 }
 
 int timeIdx(VMThread* ths){
     VMArg arg;
-    arg.type = 3;
-    arg.value.intVal = (u16)cf::CfGameManager::getControllerWordA33C() / 3;
+    arg.type = VM_TYPE_INT;
+    arg.value.intVal = (u16)cf::CfGameManager::getClockHour() / 3;
     vmRetValSet(ths, &arg);
     return 1;
 }
 
-int setCtrlConfigA(VMThread* ths){
+int setHour(VMThread* ths){
     VMArg* prop = (VMArg*)vmOCPropertyGet(ths);
-    u32 val = prop->value.uintVal;
-    cf::CfGameManager::setClockHour(val);
+    u32 hour = prop->value.uintVal;
+    cf::CfGameManager::setClockHour(hour);
     return 0;
 }
 
-int setCtrlConfigB(VMThread* ths){
+int setMin(VMThread* ths){
     VMArg* prop = (VMArg*)vmOCPropertyGet(ths);
-    u32 val = prop->value.uintVal;
-    cf::CfGameManager::setClockMinute(val);
+    u32 minute = prop->value.uintVal;
+    cf::CfGameManager::setClockMinute(minute);
     return 0;
 }
 
+// First hour of a time index.
 int getTimeIdxMin(VMThread* ths){
     VMArg* argPtr = vmArgPtrGet(ths, 1);
     int idx = vmArgIntGet(2, argPtr);
     VMArg arg;
     if (idx > 7) {
-        arg.type = 3;
+        arg.type = VM_TYPE_INT;
         arg.value.intVal = 0;
         vmOCExceptionThrow(ths);
         return 0;
     }
-    arg.type = 3;
+    arg.type = VM_TYPE_INT;
     arg.value.intVal = idx * 3;
     vmRetValSet(ths, &arg);
     return 1;
 }
 
+// First hour after a time index.
 int getTimeIdxMax(VMThread* ths){
     VMArg* argPtr = vmArgPtrGet(ths, 1);
     int idx = vmArgIntGet(2, argPtr);
     VMArg arg;
     if (idx > 7) {
-        arg.type = 3;
+        arg.type = VM_TYPE_INT;
         arg.value.intVal = 0;
         vmOCExceptionThrow(ths);
         return 0;
     }
     int val = idx + 1;
     arg.value.intVal = val * 3;
-    arg.type = 3;
+    arg.type = VM_TYPE_INT;
     vmRetValSet(ths, &arg);
     return 1;
-}
-
-extern "C" {
-BOOL vmOCRegist(OCData* pOC);
 }
 
 // ----- Retail data tables (all defined by this TU) -----
 // name-guess: VM "cfp" property table registered by ocCfpRegist; retail
 // .data object 0x80525CF0 (three entries plus a null terminator).
 static OCProperty sCfpProperties[4] = {
-    { "hour", (OCGetSetFunc)getCtrlWordA33C, (OCGetSetFunc)setCtrlConfigA, 0 },
-    { "min", (OCGetSetFunc)min, (OCGetSetFunc)setCtrlConfigB, 0 },
+    { "hour", (OCGetSetFunc)hour, (OCGetSetFunc)setHour, 0 },
+    { "min", (OCGetSetFunc)min, (OCGetSetFunc)setMin, 0 },
     { "timeIdx", (OCGetSetFunc)timeIdx, 0, 0 },
     { 0, 0, 0, 0 },
 };

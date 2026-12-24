@@ -511,20 +511,20 @@ inline void CCol6System::fadeOut() {
 }
 
 inline void CCol6System::playMoveStart(CCol6CameraMove& move) {
-    cf::CfGameManager::notifyBattleSystem(9, 0, 0, 0, 0);
-    cf::CfGameManager::isEffectReady(0, &move.mStart.mPos, &move.mStart.mRot, 0.0f, 0);
-    cf::CfGameManager::notifyCameraManager();
+    cf::CfGameManager::startCameraEvent(9, 0, 0, 0, 0);
+    cf::CfGameManager::pushCameraEntry(0, &move.mStart.mPos, &move.mStart.mRot, 0.0f, 0);
+    cf::CfGameManager::stepCameraEvent();
 }
 
 inline void CCol6System::playMoveEnd(CCol6CameraMove& move) {
-    cf::CfGameManager::notifyBattleSystem(9, 0, (s32)move.mFrames, move.mKey, 0);
-    cf::CfGameManager::isEffectReady(move.mFrames, &move.mEnd.mPos, &move.mEnd.mRot, 0.0f, move.mKey);
-    cf::CfGameManager::notifyCameraManager();
+    cf::CfGameManager::startCameraEvent(9, 0, (s32)move.mFrames, move.mKey, 0);
+    cf::CfGameManager::pushCameraEntry(move.mFrames, &move.mEnd.mPos, &move.mEnd.mRot, 0.0f, move.mKey);
+    cf::CfGameManager::stepCameraEvent();
 }
 
 // Tells which level the whole colony has reached.
 void CCol6System::showLevelMessage() {
-    if (cf::CfGameManager::isCameraReady() != 0) return;
+    if (cf::CfGameManager::isCameraEventActive() != 0) return;
     mState = STATE_LEVEL_MESSAGE;
     u8 level = CtrlRemote_TouchBitByArg(COL6_TOTAL_LEVEL);
     char* line1 = BdatTouchStringCell("MNU_col6", "name", level + 0x67);
@@ -722,13 +722,13 @@ void CCol6System::Move() {
         break;
 
     case STATE_REBUILD_MOVE2:
-        if (cf::CfGameManager::isCameraReady() != 0) break;
+        if (cf::CfGameManager::isCameraEventActive() != 0) break;
         mState = STATE_REBUILD_MOVE2_END;
         playMoveStart(mScene.mMove2);
         break;
 
     case STATE_REBUILD_MOVE2_END:
-        if (cf::CfGameManager::isCameraReady() != 0) break;
+        if (cf::CfGameManager::isCameraEventActive() != 0) break;
         mState = STATE_REBUILD_RESULT;
         playMoveEnd(mScene.mMove2);
         break;
@@ -745,7 +745,7 @@ void CCol6System::Move() {
         }
         mState = STATE_END;
         CUICfManager::queueFadeMenu(2, 0, -1.0f, -1.0f, -1.0f);
-        cf::CfGameManager::lookupEffectForResource(0, 0, 0);
+        cf::CfGameManager::createFollowCamera(0, 0, 0);
         break;
 
     case STATE_LEVEL_START:
@@ -763,13 +763,13 @@ void CCol6System::Move() {
         break;
 
     case STATE_LEVEL_MOVE2:
-        if (cf::CfGameManager::isCameraReady() != 0) break;
+        if (cf::CfGameManager::isCameraEventActive() != 0) break;
         mState = STATE_LEVEL_MOVE2_END;
         playMoveStart(mScene.mMove2);
         break;
 
     case STATE_LEVEL_MOVE2_END:
-        if (cf::CfGameManager::isCameraReady() != 0) break;
+        if (cf::CfGameManager::isCameraEventActive() != 0) break;
         mState = STATE_LEVEL_RESULT;
         playMoveEnd(mScene.mMove2);
         break;
@@ -1523,7 +1523,7 @@ void CCol6Scene::loadMove2(u32 row) {
 
 // Tells what was rebuilt and how many points and people it gave.
 void CCol6System::showResult() {
-    if (cf::CfGameManager::isCameraReady() != 0) {
+    if (cf::CfGameManager::isCameraEventActive() != 0) {
         return;
     }
 

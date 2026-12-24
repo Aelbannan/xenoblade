@@ -39,7 +39,8 @@ void CBdat::setBdatEntry(u32 idx, void* p) {
     CBdat::decodeEntries(p);
 }
 
-void CBdat::getEntry(u32 idx) {
+// Forget a loaded table file.
+void CBdat::clearEntry(u32 idx) {
     sBdatTables[idx] = 0;
 }
 
@@ -213,7 +214,7 @@ u32 CBdat::queryCell(void* bdat, const char* col, s32 row, s32 index){
     if (ok == 0) {
         return 0;
     }
-    return func_8003B748(hdr, colEntry, rowArg, indexArg);
+    return readBdatArrayCell(hdr, colEntry, rowArg, indexArg);
 }
 
 u32 CBdat::getArrayCount(void* bdat, const char* col) {
@@ -423,7 +424,8 @@ u32 CBdat::decodeValue(void* bdat, void* data, u32 elemType) {
     return val.w;
 }
 
-u32 func_8003B748(void* table, void* col, s32 row, s32 index){
+// Element `index` of an array column (column type 2) in the row; 0 outside the array.
+u32 readBdatArrayCell(void* table, void* col, s32 row, s32 index){
     BdatHeader* hdr = static_cast<BdatHeader*>(table);
     char* base = static_cast<char*>(table);
     u16 colOff = static_cast<BdatColEntry*>(col)->colHdrRel;

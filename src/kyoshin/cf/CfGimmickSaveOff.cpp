@@ -34,7 +34,7 @@ cf::CfGimmickSaveOff::~CfGimmickSaveOff() {}
 // then dispatch through the state jump table, then act on mType.
 void cf::CfGimmickSaveOff::CfGimmick_Update() {
     if (field_6E != 0) {
-        u32 count = cf::CfGameManager::getQueuedFileEventCount();
+        u32 count = cf::CfGameManager::getStoryProgress();
         if (field_6C > count || count > field_6E) {
             return;
         }

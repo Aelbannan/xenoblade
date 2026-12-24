@@ -371,9 +371,9 @@ void CfMapItemManager::tickRespawn(CfMapItem* item) {
 int CfMapItemManager::updateMapItems(const ml::CVec3* pos) {
     Bdat_GetTable_AA34();
     BdatHeader* table = getItemTable();
-    u16 weather = getReloadParam0();
-    u16 time = cf::CfGameManager::getCurrentSlotIndex();
-    u16 story = cf::CfGameManager::getQueuedFileEventCount();
+    u16 weather = CfWeather_get();
+    u16 time = cf::CfGameManager::getTimeOfDay();
+    u16 story = cf::CfGameManager::getStoryProgress();
     f32 farthest = 100.0f;
     int found = 0;
     int farthestIndex = 0;
@@ -474,7 +474,7 @@ int CfMapItemManager::updateMapItems(const ml::CVec3* pos) {
 void CfMapItemManager::tryPickupMapItem() {
     cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
     if (player == 0) return;
-    if ((gmGameFlags & 0x00400000) || cf::CfGameManager::isAnyFieldFlagSet() != 0 ||
+    if ((gmGameFlags & 0x00400000) || cf::CfGameManager::isEventActive() != 0 ||
         (gmGameFlags & 0xAFA40000) || cf::CfGameManager::isSceneActive() != 0 ||
         cf::CfGameManager::isSceneReadyForInput() == 0) {
         return;

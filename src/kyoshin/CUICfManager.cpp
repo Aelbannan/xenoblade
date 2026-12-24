@@ -1351,7 +1351,7 @@ int CUICfManager::checkMenuOpenGate() {
     }
 
     if (gmTestGameFlags(0xafe40000u)) return 1;
-    if (gmTestGameFlags(4) || cf::CfGameManager::isAnyFieldFlagSet() != 0) return 1;
+    if (gmTestGameFlags(4) || cf::CfGameManager::isEventActive() != 0) return 1;
 
     cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
     if (actor != NULL) {

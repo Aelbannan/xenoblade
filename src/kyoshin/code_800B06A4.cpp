@@ -558,9 +558,9 @@ cf::CfObject* UnkClass_805764CC::spawnMaskedObject(u32 mask, const CfSpawnRecord
         // Party member 3 leaves and 8 joins at story step 0x2A; outside that they get no slot.
         int slot = -1;
         needSlot = true;
-        if (pcId == 3 && cf::CfGameManager::getQueuedFileEventCount() >= 0x2a) {
+        if (pcId == 3 && cf::CfGameManager::getStoryProgress() >= 0x2a) {
             needSlot = false;
-        } else if (pcId == 8 && cf::CfGameManager::getQueuedFileEventCount() < 0x2a) {
+        } else if (pcId == 8 && cf::CfGameManager::getStoryProgress() < 0x2a) {
             needSlot = false;
         } else {
             slot = CfRes_acquireSlot(pcId, 1, 0);
@@ -1485,7 +1485,7 @@ void UnkClass_805764CC::reloadMatchingItems(reslist<cf::CfObject*>* list) {
     int small = testResInfoFlag(0x100) != 0;
     if (cf::CfGameManager::isSceneLoading() == 0 || big != 0) {
         if (small == 0) {
-        s32 ctx = CfT_DispatchFrameCounts();
+        s32 ctx = CfT_GetTimeOfDay();
         cf::CBattleManager::getInstance();
         reslist<cf::CfObject*>::iterator it = list->begin();
         while (it != list->end()) {
@@ -1609,7 +1609,7 @@ void UnkClass_805764CC::applyProximitySpeed(cf::CfObject* partner,
 void refreshCamItems(UnkClass_805764CC* mgr) {
     if (gflagHasMask(4) == 0) return;
     if (cf::CfGameManager::isSceneLoading() != 0) return;
-    cf::CfGameManager::updatePlayerContainers(0);
+    cf::CfGameManager::setPartyPointsEnabled(0);
     cf::CfObject* partner = findObjectById(mgr->field_0xCF4);
     float limit = mgr->field_0xCF8;
     if (partner != 0) {
@@ -2140,29 +2140,29 @@ s32 UnkClass_805764CC::scanAcquireTarget(cf::CfObjectMove* arg) {
                             item->setResIdReady(1);
                             if ((item->field_0x158 & 0x300) != 0) {
                                 // Sequence-counter ladders (ids 0x61/0x66).
-                                u32 n = cf::CfGameManager::getEventValue40(0x61) + 1;
-                                cf::CfGameManager::setEventManagerValue(0x61, n);
+                                u32 n = cf::CfGameManager::getAwardCount(0x61) + 1;
+                                cf::CfGameManager::setAwardCount(0x61, n);
                                 if (n == 1) {
-                                    cf::CfGameManager::queueEventId(0x61);
+                                    cf::CfGameManager::queueAward(0x61);
                                 } else if (n == 0xa) {
-                                    cf::CfGameManager::queueEventId(0x62);
+                                    cf::CfGameManager::queueAward(0x62);
                                 } else if (n == 0x28) {
-                                    cf::CfGameManager::queueEventId(0x63);
+                                    cf::CfGameManager::queueAward(0x63);
                                 } else if (n == 0x50) {
-                                    cf::CfGameManager::queueEventId(0x64);
+                                    cf::CfGameManager::queueAward(0x64);
                                 } else if (n == 0x96) {
-                                    cf::CfGameManager::queueEventId(0x65);
+                                    cf::CfGameManager::queueAward(0x65);
                                 }
                             }
                             if ((item->field_0x158 & 0x200) != 0) {
-                                u32 n = cf::CfGameManager::getEventValue40(0x66) + 1;
-                                cf::CfGameManager::setEventManagerValue(0x66, n);
+                                u32 n = cf::CfGameManager::getAwardCount(0x66) + 1;
+                                cf::CfGameManager::setAwardCount(0x66, n);
                                 if (n == 1) {
-                                    cf::CfGameManager::queueEventId(0x66);
+                                    cf::CfGameManager::queueAward(0x66);
                                 } else if (n == 6) {
-                                    cf::CfGameManager::queueEventId(0x67);
+                                    cf::CfGameManager::queueAward(0x67);
                                 } else if (n == 0xc) {
-                                    cf::CfGameManager::queueEventId(0x68);
+                                    cf::CfGameManager::queueAward(0x68);
                                 }
                             }
                         }
@@ -2185,13 +2185,13 @@ s32 UnkClass_805764CC::scanAcquireTarget(cf::CfObjectMove* arg) {
                         }
                     } else if (ty == 1 && !gate69 && !gate13) {
                         ml::CVec3 out30 = item->getLerpPos();
-                        cf::CfGameManager::queueSceneEventB(lo, hi, &out30, item->mNames[0].c_str(),
+                        cf::CfGameManager::jumpMapFromField(lo, hi, &out30, item->mNames[0].c_str(),
                                                             item->field_0x148);
                     } else if (ty == 6 && !gate69 && !gate13) {
                         if (!collHitsPooledObject(item) && (gmGameFlags & 0x00200000) == 0) {
                             ml::CVec3 out24 = item->getLerpPos();
                             float fv = item->field_0x148;
-                            cf::CfGameManager::queueSceneEventC(
+                            cf::CfGameManager::jumpMapWithEffect(
                                 lo, hi, &out24, item->mNames[0].c_str(), item->field_0x15C,
                                 item->field_0x15A, item->field_0x160, item->field_0x15E, fv);
                         }

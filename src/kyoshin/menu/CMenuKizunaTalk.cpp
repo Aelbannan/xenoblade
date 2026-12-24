@@ -70,7 +70,7 @@ void CMenuKizunaTalk::Init() {
 // singleton / BDAT globals.
 void CMenuKizunaTalk::Term() {
     CDeviceVI::waitForDrawDone();
-    CBdat::getEntry(2);
+    CBdat::clearEntry(2);
     closeFileHandle((CFileHandle**)&mFile1);
     closeFileHandle((CFileHandle**)&mFile2);
 
@@ -428,7 +428,7 @@ void checkKizunaGate(CMenuKizunaTalk* window) {
             }
         }
         if ((u16)value <= (u16)LookupRelateValue((u8)talk, (u8)talk2)) b3 = 1;
-        u8 cur = (u8)CfT_DispatchFrameCounts();
+        u8 cur = (u8)CfT_GetTimeOfDay();
         if ((u8)rank == 0 || (u8)rank == cur) b4 = 1;
         if (b1 != 0 && b2 != 0 && b3 != 0 && b4 != 0) {
             window->mWindowState = CMenuKizunaTalk::KIZUNA_TALK_WINDOW_STATE_LEAVE;

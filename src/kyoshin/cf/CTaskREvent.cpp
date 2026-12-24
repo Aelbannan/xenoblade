@@ -225,7 +225,7 @@ void evtFillCharEntry(u32 index) {
     u16 lo = 0;
     cf::CfGameManager::getClockTime(&hi, &lo);
     CtrlRemote_GetFileEventIds()->eventTable.mIds920[index] = (hi << 8) | lo;
-    CtrlRemote_GetFileEventIds()->eventTable.mFlags900[index] = getReloadParam0();
+    CtrlRemote_GetFileEventIds()->eventTable.mFlags900[index] = CfWeather_get();
 }
 
 // Finds the character table entry named `key` and packs its byte for the type and
@@ -1023,7 +1023,7 @@ bool cf::CTaskREvent::OnFileEvent(CEventFile* pEventFile) {
                             gmGameFlags &= ~0x02000000;
                             f32 f = 0.0f;
                             ml::CVec3 v(f, f, f);
-                            cf::CfGameManager::queueSceneEventA(
+                            cf::CfGameManager::jumpMap(
                                 (u32)(u16)out1, (u32)(u16)out2,
                                 &v, "abcd", f);
                             gmPauseFlags &= ~0x00100000;

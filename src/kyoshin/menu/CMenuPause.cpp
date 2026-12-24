@@ -35,7 +35,7 @@ CMenuPause::~CMenuPause() {}
 
 void CMenuPause::Init() {
     cf::CfGameManager::setPresentationFlag(true);
-    MenuSnd_SetSlotsPause_8890(1);
+    MenuSnd_PauseAll(1);
 
     // Scoped MEM2 region guard, then build the layout + animations.
     mMemRegion.createRegion((int)mtl::MemManager::getHandleMEM2(), 0x2000,
@@ -139,7 +139,7 @@ void CMenuPause::Term() {
     mMemRegion.deleteRegion();
 
     sInstance = nullptr;
-    MenuSnd_SetSlotsPause_8890(0);
+    MenuSnd_PauseAll(0);
     cf::CfGameManager::setPresentationFlag(false);
 }
 

@@ -47,7 +47,7 @@ void CVS_THREAD_TENSION_UP::update() {
             if (HpVoice_MapSubState(this->voiceHandle) != 4) {
                 early = 0;
             } else {
-                early = cf::CfGameManager::getQueuedFileEventCount() <= 3;
+                early = cf::CfGameManager::getStoryProgress() <= 3;
             }
             if (early) {
                 this->reversedFlag = 0;

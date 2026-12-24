@@ -175,7 +175,7 @@ void CQuestWindow::Term() {
     mpScn->removeRenderCB(render);
     closeFileHandle(&mpWindowArcFile);
     closeFileHandle(&mpCommonArcFile);
-    CBdat::getEntry(2);
+    CBdat::clearEntry(2);
     mCursor.cleanup();
     if (mLayout != 0) {
         delete mLayout;
@@ -459,7 +459,7 @@ void CQuestWindow::closeQuestWindow() {
     if (mRewardExp != 0) {
         for (int i = 1; i <= 8; i++) {
             cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry((u16)i);
-            if (cf::CfGameManager::isResourceFlagSet(i) != 0 ||
+            if (cf::CfGameManager::isCharJoined(i) != 0 ||
                 (i == 4 && obj->getCurrentRowKey() != 0)) {
                 int v = 0x64;
                 obj->mStatusTable.ApplyBonusPercent(0x89, v);

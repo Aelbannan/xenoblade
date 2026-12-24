@@ -125,6 +125,6 @@ extern "C" int Tok_FormatStr(ml::FixStr<64>& buf, u32 packed, int prefixFlag, in
 // __construct_array is declared once by the MWCC runtime owner header above.
 
 // cf::CfGameManager::getPlayer(int) is declared in kyoshin/cf/CfGameManager.hpp.
-// cf::CfGameManager::getQueuedFileEventCount() is declared in kyoshin/cf/CfGameManager.hpp.
+// cf::CfGameManager::getStoryProgress() is declared in kyoshin/cf/CfGameManager.hpp.
 
 // Free functions defined in this TU (real C++ linkage, retail-mangled names).

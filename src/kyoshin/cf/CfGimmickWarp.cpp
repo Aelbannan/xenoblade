@@ -247,7 +247,7 @@ void CfGimmickWarp::tryFire() {
 
     field_74 |= 0x10;
     if (field_6E != 0) {
-        u32 count = CfGameManager::getQueuedFileEventCount();
+        u32 count = CfGameManager::getStoryProgress();
         if (field_6C > count || count > field_6E) {
             return;
         }
@@ -435,7 +435,7 @@ void CfGimmickWarp::doWarp() {
     } else {
         mTimer = 20.0f;
         field_74 |= 2;
-        CfGameManager::func_8008566C(0x14, ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f), 1);
+        CfGameManager::startFade(0x14, ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f), 1);
     }
 }
 
@@ -475,7 +475,7 @@ void CfGimmickWarp::finishWarp() {
             field_74 |= 2;
             mTimer = 35.0f;
             ml::CCol4 fade(0.0f, 0.0f, 0.0f, 0.0f);
-            CfGameManager::func_8008566C(0x14, fade, 1);
+            CfGameManager::startFade(0x14, fade, 1);
         }
     }
 }

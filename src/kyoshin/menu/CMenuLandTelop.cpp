@@ -132,9 +132,9 @@ void CMenuLandTelop::Move() {
                 // then report it per registered land.
                 for (int i = 1; i <= 8; i++) {
                     if (i == 3 &&
-                        (u32)cf::CfGameManager::getQueuedFileEventCount() >= 0x1d)
+                        (u32)cf::CfGameManager::getStoryProgress() >= 0x1d)
                         continue;
-                    if (cf::CfGameManager::isResourceFlagSet(i) == 0)
+                    if (cf::CfGameManager::isCharJoined(i) == 0)
                         continue;
 
                     cf::CtrlObjectParamEntry* data = CtrlObjectParam_GetCharEntry((u16)i);
@@ -159,15 +159,15 @@ void CMenuLandTelop::Move() {
             // Area-entry cue; volume comes from the scene BGM level.
             switch (kind) {
             case 0:
-                CTaskGame_openStream(0, "snd/adx/j04.adx", MenuSnd_GetMasterVol_95EC(),
+                CTaskGame_openStream(0, "snd/adx/j04.adx", MenuSnd_GetBgmOptionVolume(),
                                      gmScene->getBaseHandle(), 2, 1, 0);
                 break;
             case 1:
-                CTaskGame_openStream(0, "snd/adx/j05.adx", MenuSnd_GetMasterVol_95EC(),
+                CTaskGame_openStream(0, "snd/adx/j05.adx", MenuSnd_GetBgmOptionVolume(),
                                      gmScene->getBaseHandle(), 2, 1, 0x5a);
                 break;
             case 2:
-                CTaskGame_openStream(0, "snd/adx/j03.adx", 0.5f * MenuSnd_GetMasterVol_95EC(),
+                CTaskGame_openStream(0, "snd/adx/j03.adx", 0.5f * MenuSnd_GetBgmOptionVolume(),
                                      gmScene->getBaseHandle(), 2, 1, 0);
                 break;
             }

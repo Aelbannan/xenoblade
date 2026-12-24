@@ -1596,7 +1596,7 @@ void cf::CfObjectImplPc::startDispatch()
     CfObjectImplMove::startDispatch();
     mActor->mTarget[0]->field0C.set(0x400000);
     if (mDriver->unk8C_3 == 8) {
-        if (cf::CfGameManager::getQueuedFileEventCount() >= 0x167) {
+        if (cf::CfGameManager::getStoryProgress() >= 0x167) {
             mDriver->mSubObj98->vfunc28("core", 0);
         }
     }

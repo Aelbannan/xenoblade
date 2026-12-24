@@ -2331,8 +2331,8 @@ void CItemBoxGrid::DrawItemBoxGrid(nw4r::lyt::DrawInfo* drawInfo) {
 void CItemBoxGrid::UnloadItemBox() {
 
     if (this->field_543) {
-        CBdat::getEntry(2);
-        CBdat::getEntry(5);
+        CBdat::clearEntry(2);
+        CBdat::clearEntry(5);
     }
 
     closeFileHandle(&field_28);
@@ -3642,7 +3642,7 @@ void CItemBoxGrid::DispatchSubmenuConfirm() {
         char* subMsg = 0;   // optional second dialog line
         u32 showDetail = 0;
 
-        if (cf::CfGameManager::isResourceFlagSet(nameIdx)) {
+        if (cf::CfGameManager::isCharJoined(nameIdx)) {
             cf::CtrlObjectParamEntry* save = CtrlObjectParam_GetCharEntry(nameIdx);
             // Learn state of art `artIdx` in the character's current arts row.
             u8 row = save->getCurrentRowKey();

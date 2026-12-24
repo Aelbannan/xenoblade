@@ -326,7 +326,7 @@ void CModelDisp::updateSlots() {
             }
             // Weapon-id-8 gate: announce via the actor's battle sub-object.
             if (actor->unk8C_3 == 8 &&
-                cf::CfGameManager::getQueuedFileEventCount() >= 0x167) {
+                cf::CfGameManager::getStoryProgress() >= 0x167) {
                 actor->mSubObj98->vfunc28("core", 0);
             }
             h->timer = 150;

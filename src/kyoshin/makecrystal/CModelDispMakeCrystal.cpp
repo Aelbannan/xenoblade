@@ -10,6 +10,7 @@
 #include "kyoshin/code_8025FB10.hpp"
 #include "kyoshin/CScrollBar.hpp"
 #include "monolib/lib/CLibLayout.hpp"
+#include "kyoshin/menu/MenuSndApi.hpp"
 
 #include "kyoshin/CTaskGameApi.hpp"
 #include "kyoshin/makecrystal/CModelDispMakeCrystal.hpp"
@@ -86,7 +87,6 @@ namespace cf { class CfObjectMove; }
 int isFinished(void* effect); // CMCEffStart.cpp (C++ linkage)
 
 void CTaskGame_stopVision(void);
-void MenuSnd_StopAllSlots_89C88(void);
 void CCharVoiceMan_FlushAll(void);
 
 static CMCCrystalProb sCrystalProbState;
@@ -1392,7 +1392,7 @@ void CModelDispMakeCrystal::StateConfirmStep() {
         if ((s8)mResultSel == 0) {
             field_BDD = 0x1d;
             CCharVoiceMan_FlushAll();
-            MenuSnd_StopAllSlots_89C88();
+            MenuSnd_StopAll();
             CTaskGame_stopVision();
             CUICfManager::queueItemMenu(0x9, mScene, 0x0);
         } else {
@@ -1546,7 +1546,7 @@ void CModelDispMakeCrystal::StateSuccessMenu() {
         if ((s8)mResultSel == 0) {
             field_BDD = 0x24;
             CCharVoiceMan_FlushAll();
-            MenuSnd_StopAllSlots_89C88();
+            MenuSnd_StopAll();
             CTaskGame_stopVision();
             CUICfManager::queueItemMenu(0x3, mScene, 0x0);
         } else {

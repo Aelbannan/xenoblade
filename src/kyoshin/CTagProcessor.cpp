@@ -1443,7 +1443,7 @@ int TagProcStepSEMessage(CTagProcessorSE* tag, nw4r::lyt::TextBox* textBox) {
                 tag->field_824 += 1.0f;
             } else {
                 if (tag->field_824 < 10.0f && isTalkVoiceWait() == 0 &&
-                    MenuSnd_QuerySlotLive_89A04(NULL) != 0) {
+                    MenuSnd_IsSeStopped(NULL) != 0) {
                     if (tag->field_804 != 0 && model != NULL) {
                         model->vfunc58(0, 0);
                     }
@@ -1460,15 +1460,15 @@ int TagProcStepSEMessage(CTagProcessorSE* tag, nw4r::lyt::TextBox* textBox) {
                     tag->field_824 = 0.0f;
                     tag->field_810 += 2;
                     tag->field_820 += 2;
-                    MenuSnd_SilenceByName_8986C(NULL, 0.0f);
-                } else if (MenuSnd_QuerySlotLive_89A04(NULL) != 0 && isTalkVoiceWait() != 0) {
+                    MenuSnd_StopSe(NULL, 0.0f);
+                } else if (MenuSnd_IsSeStopped(NULL) != 0 && isTalkVoiceWait() != 0) {
                     tag->field_824 = 0.0f;
                     tag->field_810 += 2;
                     tag->field_820 += 2;
                 }
             }
         } else if (frames == -2) {
-            if (MenuSnd_QuerySlotLive_89A04(NULL) != 0) {
+            if (MenuSnd_IsSeStopped(NULL) != 0) {
                 tag->field_824 = 0.0f;
                 tag->field_810 += 2;
                 tag->field_820 += 2;

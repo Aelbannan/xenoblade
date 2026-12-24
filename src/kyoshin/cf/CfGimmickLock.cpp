@@ -117,7 +117,7 @@ void cf::CfGimmickLock::CfGimmick_Update() {
     if ((gGimmickPartyFlags & 0x4) != 0 && (gmGameFlags & 0x10000000) == 0) {
         flag = 0;
     } else if (field_6E != 0) {
-        u32 count = cf::CfGameManager::getQueuedFileEventCount();
+        u32 count = cf::CfGameManager::getStoryProgress();
         if (field_6C > count || count > field_6E) {
             flag = 0;
         } else {

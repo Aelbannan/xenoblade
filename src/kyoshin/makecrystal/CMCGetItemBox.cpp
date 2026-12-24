@@ -318,8 +318,8 @@ void CMCGetItemBox::draw(nw4r::lyt::DrawInfo* di) {
 }
 
 void CMCGetItemBox::term() {
-    CBdat::getEntry(2);
-    CBdat::getEntry(5);
+    CBdat::clearEntry(2);
+    CBdat::clearEntry(5);
     closeFileHandle(&mLayoutFile);
     closeFileHandle(&mIconFile);
     closeFileHandle(&mItemBdatFile);

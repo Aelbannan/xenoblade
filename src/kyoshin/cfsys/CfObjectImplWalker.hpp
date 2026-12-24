@@ -45,7 +45,7 @@ void CfObjectMove_relaySubB0Slot58(void* sub, u32 a, u32 b);
 // Bdat table helpers.
 
 
-// cf::CfGameManager::isAnyFieldFlagSet (retail mangled C++ name).
+// cf::CfGameManager::isEventActive (retail mangled C++ name).
 // getInstance__11CSysWinBuffFv is declared in CMainMenu.hpp (already in scope).
 bool TalkWin_IsActive_CD24(void);
 void CtrlRemote_SetSharedBit(u32 destination, u32 value);

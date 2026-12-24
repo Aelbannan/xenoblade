@@ -134,7 +134,7 @@ void CArtsInfo::Draw(void* drawInfo) {
 // CArtsInfo::Cleanup - cleanup
 // .text:0x2C4, size 0xC4
 void CArtsInfo::Cleanup() {
-    CBdat::getEntry(2);
+    CBdat::clearEntry(2);
 
     closeFileHandle((CFileHandle**)&field_0x14);
     closeFileHandle((CFileHandle**)&field_0x18);

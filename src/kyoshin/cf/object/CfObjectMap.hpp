@@ -2,6 +2,7 @@
 
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/KyoshinHeap.hpp"
+#include "kyoshin/cf/CfWeather.hpp"
 
 #include <types.h>
 #include "kyoshin/cf/object/CfObjectModel.hpp"
@@ -46,8 +47,6 @@ extern "C" {
 
 
 }
-u32 getReloadParam2();
-u32 getReloadParam1();
 
 // Real C++ declaration from monolib/scn/CScnTimeApi.hpp.
 

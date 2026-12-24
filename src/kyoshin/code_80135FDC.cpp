@@ -6,7 +6,7 @@
 #include "monolib/core/CView.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
-#include "kyoshin/cf/CfResReloadImpl.hpp"  // getReloadParam0 (owner)
+#include "kyoshin/cf/CfResReloadImpl.hpp"  // CfWeather_get (owner)
 #include "kyoshin/cf/CfSoundMan.hpp"
 #include "monolib/lib/CLibLayout.hpp"
 #include "kyoshin/harness_catalog.hpp"
@@ -847,10 +847,10 @@ u32 isMapMarkShown(void* bdat, u32 id) {
         BdatHeader* fp = getFP("FLD_valpoplist");
         u16 key = BdatGetU16Direct(bdat, "marker", id);
         u8 v5 = BdatGetU8Direct(fp, "popTime", key);
-        if (v5 != 0 && v5 != CfT_DispatchFrameCounts()) return 0;
+        if (v5 != 0 && v5 != CfT_GetTimeOfDay()) return 0;
 
         u8 v6 = BdatGetU8Direct(fp, "wtrType", key);
-        if (v6 != 0 && v6 != getReloadParam0()) return 0;
+        if (v6 != 0 && v6 != CfWeather_get()) return 0;
     } else {
         u16 tick = 0;
         u16 other = 0;
@@ -1848,7 +1848,7 @@ void countPlayAward(u32 award) {
     case 0xA2: if (n == 0xC8) flag = 1; break;
     case 0xA9: {
         // separate counter: retail reuses the (dead) n register for the loop
-        // and calls queueEventId with the ORIGINAL m afterwards
+        // and calls queueAward with the ORIGINAL m afterwards
         u8 i;
         for (i = 1; i <= 5; i++) {
             if (CtrlRemote_TouchBitByArg(i + 0x21) < 0x1F40) return;
@@ -1867,7 +1867,7 @@ void countPlayAward(u32 award) {
     default: flag = 1; break;
     }
     if (flag) {
-        cf::CfGameManager::queueEventId(m);
+        cf::CfGameManager::queueAward(m);
     }
 }
 

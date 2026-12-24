@@ -1,5 +1,6 @@
 #pragma once
 #include "kyoshin/code_800B06A4Api.hpp"
+#include "kyoshin/cf/CfWeather.hpp"
 
 #include <types.h>
 #include <monolib/work/CProcess.hpp>
@@ -8,7 +9,7 @@
 #include "kyoshin/cf/CfResBuffer.hpp"
 
 
-// 4-float value type used by func_8008566C.
+// 4-float value type used by startFade.
 struct UnkFloat4 {
     float field_0x0;
     float field_0x4;
@@ -65,5 +66,4 @@ extern u16 gmGlobalFlag44;  // current area sub-id (reloadMapSection)
 void CfRes_runUpdatePipeline();
 void loadLayoutScales();
 int CfRes_tryRefreshByBits(int a, int b);
-extern "C" void updateReloadTypeState(u16 areaId, u16 subId);
 void scanTboxByXY();  // code_800B06A4.cpp (C++ linkage)

@@ -94,7 +94,7 @@ class CBdat {
 public:
     static void* clearEntries();
     static void setBdatEntry(u32, void*);
-    static void getEntry(u32 val);
+    static void clearEntry(u32 idx);
 
     // Raw-table queries; `bdat` is a loaded table image (BdatHeader at +0).
     static void decodeEntries(void* tbl);
@@ -121,11 +121,10 @@ u32 Bdat_GetRowBase_B41C(void* bdat);
 // parameter MUST be spelled s32 (= signed long under MWCC), never int - the
 // two are distinct types and names cannot be overloaded.
 extern "C" BdatValue getBdatStringColumnValue(void* bdat, const char* col, s32 index);
-u32 func_8003B748(void* table, void* col, s32 row, s32 index);
+u32 readBdatArrayCell(void* table, void* col, s32 row, s32 index);
 void Bdat_WriteVmArg_B800(VMArg* out, BdatValue* value, u32 type);
 int getVal(VMThread* t, void* bdat);
 int getArrayVal(VMThread* t, void* bdat);
-extern "C" BOOL vmOCRegist(OCData* pOC);
 
 
 

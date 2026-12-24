@@ -293,7 +293,7 @@ void cf::CfObjectMap::updateFrame() {
         this->mMpf.setMpfFloatParam(value);
     }
     CTaskLOD::updateLODFrame(value);
-    u32 v = getReloadParam2();
+    u32 v = CfWeather_getArea();
     if (getUnk80664658()->mFlags & 0x80) {
         v = getUnk80664658()->field_0x210 & 0xFFFF;
     }
@@ -312,7 +312,7 @@ void cf::CfObjectMap::updateFrame() {
     if (gmPauseFlags & 0x01000000) {
         v = 2;
     } else {
-        v = getReloadParam1() & 0xFFFF;
+        v = CfWeather_getWind() & 0xFFFF;
     }
     CTaskLOD::syncLODTask(v);
     if (&this->mMpf != 0) {

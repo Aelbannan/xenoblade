@@ -1407,7 +1407,7 @@ int cf::CActParamAnimGame::initAnimBlendVectors(ml::CVec3* pos, ml::CVec3* move)
         }
     }
 
-    if (cf::CfGameManager::getQueuedFileEventCount() == 49) {
+    if (cf::CfGameManager::getStoryProgress() == 49) {
         if (this->field4E8 != 0) {
             bool limited = this->field4E8->unk64 & 4;
             if (limited && step.length() > 0.2f) {
@@ -1572,9 +1572,9 @@ int cf::CActParamAnimGame::initAnimBlendVectors(ml::CVec3* pos, ml::CVec3* move)
                         if (damage >= 100) damage = 100;
                         this->field532 = damage;
                     } else if (this->field530.test(0x400) && fall >= 200.0f) {
-                        if (cf::CfGameManager::getEventValue40(131) == 0) {
-                            cf::CfGameManager::setEventManagerValue(131, 1);
-                            cf::CfGameManager::queueEventId(131);
+                        if (cf::CfGameManager::getAwardCount(131) == 0) {
+                            cf::CfGameManager::setAwardCount(131, 1);
+                            cf::CfGameManager::queueAward(131);
                         }
                     }
                 }

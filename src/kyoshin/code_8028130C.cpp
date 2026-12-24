@@ -48,7 +48,7 @@ u8 sSysWinLogDeviceLatches[8];   // name-guess: no map name; device latch bytes 
 // Adds amount to the scenario counter id, up to 0xFFFF, unless the scene is
 // frozen by a subwindow. Returns the counter.
 u32 SysWinLog_BumpEventValue(u32 id, u32 amount) {
-    u32 n = cf::CfGameManager::getEventValue40(id);
+    u32 n = cf::CfGameManager::getAwardCount(id);
     if (gNandTeardownFlag != 0) {
         return n;
     }
@@ -56,16 +56,16 @@ u32 SysWinLog_BumpEventValue(u32 id, u32 amount) {
     if (n >= 0xFFFF) {
         n = 0xFFFF;
     }
-    cf::CfGameManager::setEventManagerValue(id, n);
+    cf::CfGameManager::setAwardCount(id, n);
     return n;
 }
 
 // Queues the scenario event id while no file event is loading and the scene
 // is not frozen.
 void SysWinLog_QueueEvent(u32 id) {
-    bool booting = cf::CfGameManager::getQueuedFileEventCount() <= 3;
+    bool booting = cf::CfGameManager::getStoryProgress() <= 3;
     if (!booting && gNandTeardownFlag == 0) {
-        cf::CfGameManager::queueEventId(id);
+        cf::CfGameManager::queueAward(id);
     }
 }
 

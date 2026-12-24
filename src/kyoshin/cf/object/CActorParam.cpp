@@ -924,7 +924,7 @@ void cf::CActorParam::CActorParam_resetArtsStatus(cf::CtrlObjectParamEntry* arts
     if (CActorParam_getStatusTable() != NULL) {
         float hpRate = hp / hpMax;
         float inBattle = 0.0f;
-        int slot = cf::CfGameManager::getCurrentSlotIndex();
+        int slot = cf::CfGameManager::getTimeOfDay();
         bool lowHp = hpRate <= 0.5f;
         u32 state = *CActorState::unk4->getStateData();
         if (testActorStatus(this, &state, 0x803)) inBattle = 1.0f;
@@ -1409,12 +1409,12 @@ void cf::CActorParam::CActorParam_decayArtsMatrix(float f1) {
             rateB2 = rateB / ((float)(100 - sv) / 100.0f);
         }
         if (this->CActorParam_getStatusTable()->GetSum(0x5E, &sv) &&
-            (int)cf::CfGameManager::getCurrentSlotIndex() != 4) {
+            (int)cf::CfGameManager::getTimeOfDay() != 4) {
             rateB /= (float)(100 - sv) / 100.0f;
             f1 /= (float)(100 - sv) / 100.0f;
         }
         if (this->CActorParam_getStatusTable()->GetSum(0x5F, &sv) &&
-            (int)cf::CfGameManager::getCurrentSlotIndex() == 4) {
+            (int)cf::CfGameManager::getTimeOfDay() == 4) {
             rateB /= (float)(100 - sv) / 100.0f;
             f1 /= (float)(100 - sv) / 100.0f;
         }

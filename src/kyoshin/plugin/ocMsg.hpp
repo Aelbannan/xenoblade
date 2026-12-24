@@ -1,81 +1,77 @@
 #pragma once
 
 #include "monolib/vm/yvm2.h"
-#include "kyoshin/plugin/ocThread.hpp"
 
-// ---------------------------------------------------------------------------
-// ocMsg plugin: script-facing "OcMsg" / "OcLog" object-code handlers.
-//
-// These are VM opcode callbacks registered with the script VM through OCData
-// tables (see ocMsgRegist).
-// ---------------------------------------------------------------------------
+// Script objects "msgYuka" and "msgNpc": two message queues of ten entries. A script writes the
+// properties, "send" appends them to the queue, "receive" takes the next entry back into them.
+// The two queues are defined in ocThread.cpp.
 
-/* Ring-buffer header shared by the message lists. The data slots follow the
- * header: `capacity`-many entries of 8 or 12 bytes starting at offset 0x14,
- * each holding one or three u32 values mirrored to/from the owner object at
- * offsets 0x64/0x68 (or 0x8c/0x90/0x94). */
-struct OcMsgRingHdr {
-    u32 wrap;
-    u32 capacity;
-    u32 readIdx;
-    u32 writeIdx;
-    u32 count;
+// Ring indices, shared by both queues. The names are guesses.
+struct OcMsgRing {
+    OcMsgRing() { clear(); }
+
+    void clear() {
+        count = 0;
+        first = 0;
+        writeIdx = 0;
+        readIdx = 0;
+        last = 9;
+    }
+
+    s32 first;    // 0x00: slot after the last one
+    s32 last;     // 0x04
+    s32 readIdx;  // 0x08
+    s32 writeIdx; // 0x0C
+    s32 count;    // 0x10
 };
 
-/* Owner object for the two-value ring: header + 8-byte slots + values at 0x64/0x68. */
-struct OcMsgTwoValueObj {
-    u32 wrap;       /* 0x00 */
-    u32 capacity;   /* 0x04 */
-    u32 readIdx;    /* 0x08 */
-    u32 writeIdx;   /* 0x0C */
-    u32 count;      /* 0x10 */
-    u8 slots[0x50]; /* 0x14..0x63 (9*8 slots + pad to 0x64) */
-    u32 value0;     /* 0x64 */
-    u32 value1;     /* 0x68 */
+// Queue behind "msgYuka" (yuka: floor): attribute and number.
+struct OcMsgYuka : OcMsgRing {
+    struct Entry {
+        u32 atr;
+        u32 no;
+    };
+
+    Entry slots[10]; // 0x14
+    Entry entry;     // 0x64: the properties
 };
 
-/* Owner object for the three-value ring: values at 0x8C/0x90/0x94. */
-struct OcMsgThreeValueObj {
-    u32 wrap;       /* 0x00 */
-    u32 capacity;   /* 0x04 */
-    u32 readIdx;    /* 0x08 */
-    u32 writeIdx;   /* 0x0C */
-    u32 count;      /* 0x10 */
-    u8 slots[0x78]; /* 0x14..0x8B (9*12 slots + pad to 0x8C) */
-    u32 value0;     /* 0x8C */
-    u32 value1;     /* 0x90 */
-    u32 value2;     /* 0x94 */
+// Queue behind "msgNpc".
+struct OcMsgNpc : OcMsgRing {
+    struct Entry {
+        u32 id;
+        u32 talk;
+        u32 dir;
+    };
+
+    Entry slots[10]; // 0x14
+    Entry entry;     // 0x8C: the properties
 };
 
+OcMsgYuka* getOcMsgYuka();
+OcMsgNpc* getOcMsgNpc();
 
-/* Getters/setters for the two-value ring (offsets 0x64/0x68). */
-int msgYuka(VMThread* pThread, void*, s16 argType);
-int atr(VMThread* pThread, OcMsgTwoValueObj* target);
-int no(VMThread* pThread, OcMsgTwoValueObj* target);
-int OcMsgSetValue0(VMThread* pThread, OcMsgTwoValueObj* target);
-int OcMsgSetValue1(VMThread* pThread, OcMsgTwoValueObj* target);
+int msgYuka(VMThread* pThread, void*, s16 subType);
+int atr(VMThread* pThread, OcMsgYuka* msg);
+int no(VMThread* pThread, OcMsgYuka* msg);
+int setAtr(VMThread* pThread, OcMsgYuka* msg);
+int setNo(VMThread* pThread, OcMsgYuka* msg);
 
-/* Ring reset: clears indices and sets capacity = 9. */
-s32 init(void*, OcMsgRingHdr* list);
+int init(VMThread* pThread, OcMsgRing* ring);
+int isFull(VMThread* pThread, OcMsgRing* ring);
+int isEmpty(VMThread* pThread, OcMsgRing* ring);
 
-/* Typeof-style probes on the value at target+0x10. */
-int isFull(VMThread* pThread, OcMsgRingHdr* target);
-int isEmpty(VMThread* pThread, OcMsgRingHdr* target);
+int sendYuka(VMThread* pThread, OcMsgYuka* msg);
+int receiveYuka(VMThread* pThread, OcMsgYuka* msg);
 
-/* Push/pop one 8-byte slot between the ring and obj+0x64/0x68. */
-s32 OcMsgRingPushTwo(s32 ret, OcMsgRingHdr* list);
-s32 OcMsgRingPopTwo(s32 ret, OcMsgRingHdr* list);
-
-/* Same set for the three-value ring (offsets 0x8c/0x90/0x94). */
-int msgNpc(VMThread* pThread, void*, s16 argType);
-int id(VMThread* pThread, OcMsgThreeValueObj* target);
-int talk(VMThread* pThread, OcMsgThreeValueObj* target);
-int dir(VMThread* pThread, OcMsgThreeValueObj* target);
-int OcLogSetValue0(VMThread* pThread, OcMsgThreeValueObj* target);
-int OcLogSetValue1(VMThread* pThread, OcMsgThreeValueObj* target);
-int OcLogSetValue2(VMThread* pThread, OcMsgThreeValueObj* target);
-s32 OcLogRingPushThree(s32 ret, OcMsgRingHdr* list);
-s32 OcLogRingPopThree(s32 ret, OcMsgRingHdr* list);
+int msgNpc(VMThread* pThread, void*, s16 subType);
+int id(VMThread* pThread, OcMsgNpc* msg);
+int talk(VMThread* pThread, OcMsgNpc* msg);
+int dir(VMThread* pThread, OcMsgNpc* msg);
+int setId(VMThread* pThread, OcMsgNpc* msg);
+int setTalk(VMThread* pThread, OcMsgNpc* msg);
+int setDir(VMThread* pThread, OcMsgNpc* msg);
+int sendNpc(VMThread* pThread, OcMsgNpc* msg);
+int receiveNpc(VMThread* pThread, OcMsgNpc* msg);
 
 void ocMsgRegist();
-

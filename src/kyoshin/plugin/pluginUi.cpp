@@ -428,7 +428,7 @@ int save() {
 int kizunaTalkStart() {
     startKizunaTalk();
     gmPauseFlags |= 0x1000;
-    cf::CfGameManager::prepareTextBuffer();
+    cf::CfGameManager::restartFieldBgm();
     return 0;
 }
 int kizunaTalkEnd(){
@@ -436,11 +436,11 @@ int kizunaTalkEnd(){
     endKizunaTalk();
     return 0;
 }
-// Report priority-request window state: type 2 when busy, type 1 otherwise.
+// TRUE while a priority request is open.
 int isPrioReq(VMThread* pThread) {
     VMArg arg;
     int busy = CUICfManager::isPrioReq();
-    arg.type = !busy + 1;
+    arg.type = !busy + VM_TYPE_TRUE;
     vmRetValSet(pThread, &arg);
     return 1;
 }
@@ -469,11 +469,10 @@ int setLastTalkNpc(VMThread* pThread) {
     }
     return 0;
 }
-// isSETalkVoiceWait: report whether an SE-talk voice is still playing;
-// result type is TRUE(2)/FALSE(1).
+// TRUE while a talk voice is still to be waited for.
 int isSETalkVoiceWait(VMThread* pThread) {
     VMArg arg;
-    arg.type = (isTalkVoiceWait() == 0) + 1;
+    arg.type = (isTalkVoiceWait() == 0) + VM_TYPE_TRUE;
     vmRetValSet(pThread, &arg);
     return 1;
 }

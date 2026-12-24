@@ -2,12 +2,13 @@
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/code_800B06A4Api.hpp"
 #include "kyoshin/code_800A3B24.hpp"
-#include "kyoshin/cf/CfGameManager.hpp"  // canonical isResourceFlagSet decl
+#include "kyoshin/cf/CfGameManager.hpp"  // canonical isCharJoined decl
 #include "kyoshin/cf/CfSoundMan.hpp"     // real CfSoundMan::playActorSound
 #include "monolib/math/Random.hpp"       // real ml::math::mtRand
 #include <nw4r/math/math_triangular.h>   // real SinRad / CosRad
 #include <nw4r/db/db_assert.h>           // real nw4r::db::Warning
 #include "kyoshin/harness_catalog.hpp"
+#include "kyoshin/cf/CfWeather.hpp"
 
 #include "kyoshin/cf/CPartsChange.hpp"
 #include "kyoshin/cf/CfSpawnPose.hpp"
@@ -18,7 +19,7 @@
 #include "kyoshin/cf/object/CfObjectEne.hpp"  // spawned enemies (drop flag / level / kind words)
 #include "monolib/util/reslist.hpp"  // real _reslist_base layout for the manager list
 #include "kyoshin/util/fixvector.hpp"
-#include "kyoshin/cf/CfTFile.hpp"  // CfT_DispatchFrameCounts
+#include "kyoshin/cf/CfTFile.hpp"  // CfT_GetTimeOfDay
 #include "kyoshin/plugin/ocBdat.hpp"  // BdatValue cell narrowing
 #include "kyoshin/cf/CfMapEffectManager.hpp"  // MapFx_ResolveOwner
 #include "kyoshin/cf/CfMapItemManager.hpp"  // testActorStatus
@@ -529,13 +530,11 @@ cf::CfObjectEne* cf::CPartsChangeMan::SpawnEnemy(u16 id, u16 row, u16 group, CfP
     return ene;
 }
 
-// 0x11C: reload-parameter gate. Flags low nibble + the reload id (0..2) select
-// the ok path; then the same low nibble must name this slot (1..4) or the
-// whole gate passes vacuously when no low-nibble flag is set.
-u32 getReloadParam2();
+// Whether a row may appear now: 0x40 in the normal weather, 0x10 in weather area A, 0x20 in B;
+// bits 0-3 are the times of day (1..4), none meaning any time. No flags at all: always.
 int CPartsChange_CheckReloadGate(s32 slotId, u32 flags) {
     if (flags == 0) return 1;
-    u32 v = getReloadParam2();
+    u32 v = CfWeather_getArea();
     int ok = 0;
     if ((flags & 0x40) != 0 && (u16)v == 0) {
         ok = 1;
@@ -558,7 +557,7 @@ int CPartsChange_CheckReloadGate(s32 slotId, u32 flags) {
 //
 // The scenario window holds while the scenario flag lies in [S_FLG_MIN, S_FLG_MAX].
 static inline bool inScenarioWindow(BdatHeader* bdat, int row) {
-    u16 now = cf::CfGameManager::getQueuedFileEventCount();
+    u16 now = cf::CfGameManager::getStoryProgress();
     u16 lo = getBdatStringColumnValue(bdat, "S_FLG_MIN", row).h;
     u16 hi = getBdatStringColumnValue(bdat, "S_FLG_MAX", row).h;
     return lo <= now && now <= hi;
@@ -633,7 +632,7 @@ extern f32 sReslistGaugeB;
 u32 call47A8flag1(f32 scale, const ml::CVec3* posA, const ml::CVec3* posB, int modeNear, int modeScale, f32* outDist, u8* outHit);
 void cf::CPartsChangeMan::CheckPlayerReload(const ml::CVec3* pos, f32 radius) {
     int paused;
-    u32 frame = CfT_DispatchFrameCounts();
+    u32 frame = CfT_GetTimeOfDay();
     BdatHeader* bdat = CfGameManager::getGlobalPtr6409C();
     CfGameManager::getPlayer(0);
     paused = (gmPauseFlags >> 4) & 1;
@@ -748,7 +747,7 @@ void CPartsChange_UpdateCollectionState(u32 id) {
     awardCollectCount(id);
     if (isCollepediaId(id) == 0) return;
     for (s32 i = 1; i <= 8; i++) {
-        if (cf::CfGameManager::isResourceFlagSet((u32)i) != 0) {
+        if (cf::CfGameManager::isCharJoined((u32)i) != 0) {
             CtrlObjectParam_GetCharEntry((u16)i)->bumpArtsCounter(1);
         }
     }
@@ -791,7 +790,7 @@ char sSpawnNumKey[] = "ene?num";
 cf::CfPartyInfo* cf::CPartsChangeMan::DispatchChangeRecord(CfPartsElem4C* elem, u8* outSpawned, int force) {
     CfPartyInfo* slot = 0;
     BdatHeader* bdat = CfGameManager::getGlobalPtr6409C();
-    CfT_DispatchFrameCounts();
+    CfT_GetTimeOfDay();
     *outSpawned = 0;
     bool spawned = false;
     if (elem->field_1E & 4) {
@@ -1110,7 +1109,7 @@ void cf::CPartsChangeMan::UpdatePartyState(f32 radius) {
     UpdateElemSpeeds();
     bool busy = gmPauseFlags.test(0x30);
     bool forced = gEventSequenceFlags.test(0x100);
-    int frame = CfT_DispatchFrameCounts();
+    int frame = CfT_GetTimeOfDay();
     u32 eventFrame = gCfTEventFrameCounter;
     bool scaledA = gmPauseFlags.test(0x10);
     bool scaledB = gmPauseFlags.test(0x40);
@@ -1198,7 +1197,7 @@ char sEneIdKey[] = "ene?ID";
 // record that spawned anything.
 void cf::CPartsChangeMan::RebuildPartyTable(f32 radius) {
     BdatHeader* bdat = CfGameManager::getGlobalPtr6409C();
-    CfT_DispatchFrameCounts();
+    CfT_GetTimeOfDay();
     u32 count = mNear.size();
     for (int i = 0; i < count && i < 16; i++) {
         CfPartyInfoSortKey& key = mNear[i];

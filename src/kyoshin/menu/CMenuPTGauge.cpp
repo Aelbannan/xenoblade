@@ -13,8 +13,6 @@
 //   CActorParamStatusTable::SumValues extern "C" int form is the single winning decl).
 // - func_800F3970 -> single shared import on CBattleManager.hpp (pulled in
 //   via CBattleManager.hpp below; CChain.hpp's copy is gone).
-// - getReloadParam0 -> canonical extern "C" u16() form (CAIAction.hpp,
-//   matching CfMapEffectManager.hpp / code_80135FDC.hpp).
 #include "kyoshin/cf/chain/CChainActorList.hpp"
 // (MWCC -ipa file quirk: keep at least one line between the two includes -
 // dropping the remap block's lines outright perturbs pool/regalloc in

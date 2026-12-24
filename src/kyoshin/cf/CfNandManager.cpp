@@ -107,7 +107,7 @@ struct CfNandSaveImageV1 {
     CItemBlockV1 itemBlob;
     u8 itemPad[0x10];
     CfNandSaveTagBlock wthrTag;
-    cf::ReloadInfo wthrBlock;
+    cf::CfNandWeatherBlock wthrBlock;
     u8 pad27760[0x10];
     CfNandSaveTagBlock sndTag;
     CfNandSndArea sndArea;
@@ -306,7 +306,7 @@ u16 NandPackEntry(CfNandWorkBuf* dst) {
     // The pending event ids ride in entry 0's tail, halfword aligned.
     u8* ev = dst->entry[0].tail;
     if (((u32)ev & 1) != 0) ev = dst->entry[0].tail + 1;
-    cf::CfGameManager::drainEventQueue((u16*)ev);
+    cf::CfGameManager::copyAwardQueue((u16*)ev);
     return OSCalcCRC16((const u8*)dst, sizeof(CfNandWorkBuf));
 }
 
@@ -373,13 +373,13 @@ static inline u16 NandPackFlags(u8* dst) {
 
 // name-guess: the weather region, likewise.
 static inline u16 NandPackWeather(CfNandSaveImage* image) {
-    cf::ReloadInfo* dst = &image->wthrBlock;
-    initReloadInfoStruct(dst);
-    dst->field_0E = CtrlRemote_TouchBitByArg(0x3F);
-    if (dst->field_0E == 0) {
-        dst->field_0E = cf::CfGameManager::getEventCounterA();
+    cf::CfNandWeatherBlock* dst = &image->wthrBlock;
+    CfWeather_save(dst);
+    dst->landmarkId = CtrlRemote_TouchBitByArg(0x3F);
+    if (dst->landmarkId == 0) {
+        dst->landmarkId = cf::CfGameManager::getEventCounterA();
     }
-    return OSCalcCRC16((const u8*)&image->wthrBlock, sizeof(cf::ReloadInfo));
+    return OSCalcCRC16((const u8*)&image->wthrBlock, sizeof(cf::CfNandWeatherBlock));
 }
 
 // Assemble the on-media save image in the manager's staging buffer: the
@@ -425,8 +425,8 @@ int NandImageMake(void* buf, bool flag) {
 
     CfNandSndArea* snd = &image->sndArea;
     snd->f00 = getMasterVolume();
-    snd->f04 = MenuSnd_GetSeVol_96A0();
-    snd->f08 = MenuSnd_GetMasterVol_95EC();
+    snd->f04 = MenuSnd_GetSeOptionVolume();
+    snd->f08 = MenuSnd_GetBgmOptionVolume();
     snd->f0C = 0;
     crc = OSCalcCRC16((const u8*)&image->sndArea, sizeof(CfNandSndArea));
     NandSetTag(&image->sndTag, 'SNDS', 0x20, crc);
@@ -658,7 +658,7 @@ int NandApplySave(CfNandSaveImage* image) {
         const u16* events = (const u16*)(((u32)first->tail & 1) != 0 ? first->tail + 1 : first->tail);
         int n = 0;
         while (n < *events && n < 16) {
-            cf::CfGameManager::queueEventId(*events);
+            cf::CfGameManager::queueAward(*events);
             events++;
             n++;
         }
@@ -670,8 +670,8 @@ int NandApplySave(CfNandSaveImage* image) {
         gCfNandPartySnapshot = image->snapshot;
         memcpy(spItemBlock, image->itemBlob, 0x12120);
         cfCam_storeFollowD(&image->camBlock.mRelativePos, image->camBlock.f0C);
-        cf::ReloadInfo* wthr = &image->wthrBlock;
-        loadReloadInfo(wthr);
+        cf::CfNandWeatherBlock* wthr = &image->wthrBlock;
+        CfWeather_load(wthr);
         cf::CfGameManager::fadeOutGameEffects();
         mineLoadFromSave(image->mineRegion);
         CfNandSaveNameTable* names = &image->names;
@@ -685,7 +685,7 @@ int NandApplySave(CfNandSaveImage* image) {
         }
         u16 count = CtrlRemote_TouchBitByArg(0x3F);
         if (count == 0) {
-            count = wthr->field_0E;
+            count = wthr->landmarkId;
         }
         if (count != 0) {
             cf::CfGameManager::setEventCounterA(count);
@@ -814,11 +814,11 @@ int NandApplySave(CfNandSaveImage* image) {
 
         CfNandCamBlock* cam = &v1->camBlock;
         cfCam_storeFollowD(&cam->mRelativePos, cam->f0C);
-        loadReloadInfo(&v1->wthrBlock);
+        CfWeather_load(&v1->wthrBlock);
         CfNandSndArea* snd = &v1->sndArea;
         setMasterVolume(snd->f00, 0.0f);
-        MenuSnd_SetSeVolPush_95F4(snd->f04);
-        MenuSnd_SetMasterAndPush_9510(snd->f08);
+        MenuSnd_SetSeOptionVolume(snd->f04);
+        MenuSnd_SetBgmOptionVolume(snd->f08);
         mineLoadFromSave(v1->mineRegion);
         CfNandSaveNameTable* names = &v1->names;
         rebuildTboxPool();
@@ -1254,7 +1254,7 @@ void NandFlushEvts(cf::CfNandManager* manager) {
 u16 NandSaveBuild(CfNandSaveImage* image, CfNandSaveBuf* buf, bool slot) {
     std::memset(buf, 0, sizeof(CfNandSaveBuf));
     OSCalendarTime time;
-    buf->mScenarioCounter = (s16)cf::CfGameManager::getQueuedFileEventCount();
+    buf->mScenarioCounter = (s16)cf::CfGameManager::getStoryProgress();
     OSTicksToCalendarTime(OSGetTime(), &time);
     buf->mYear = time.year;
     buf->mMonth = time.month + 1;

@@ -1,6 +1,7 @@
 #pragma once
 #include "kyoshin/code_802618D8.hpp"
 #include "kyoshin/code_8025FB10.hpp"
+#include "kyoshin/cf/CfWeather.hpp"
 
 #include <types.h>
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
@@ -26,7 +27,6 @@ void EvtSeqSetBgmGateFlag(int a);
 // (C-linkage, retail unmangled names), CfGameManager helpers, the id getter
 // and the sound-system flag arm.
 int UIBattleHasPendingLoads();
-u32 getReloadParam2();
 void gmWalkByMask(u32 mask);
 // Event-manager readiness check (defined at global scope in CTaskREvent.cpp,
 // so C++ linkage mangles it back to the retail isEventPending__Fv).
@@ -323,7 +323,7 @@ public:
     u32 field_0x128;  // 0x128 (arena chunk size from CREvtMem::initArena)
     f32 field_0x12C;  // 0x12C (Init stores MaruShadowLoadGlobalFloat() here)
     u32 field_0x130;  // 0x130 (zero-check by EvtSeqAdvanceSequence)
-    u16 field_0x134;  // 0x134 (sequence id halfword from getReloadParam2)
+    u16 field_0x134;  // 0x134 weather area before the event, put back after it
     u8 gap136[0x02];  // 0x136-0x137
     u32 field_0x138;  // 0x138 (frame counter incremented by EvtSeqUpdateRealtimeEvents)
     u8 mBuf13C[0x100]; // 0x13C-0x23B (zeroed by the ctor; per-state-index byte

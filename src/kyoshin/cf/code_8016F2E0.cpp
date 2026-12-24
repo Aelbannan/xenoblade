@@ -1,8 +1,8 @@
-// kyoshin/cf/code_8016F2E0: reload-state globals and the map-reload
-// scheduler (timer seeding, bdat range/candidate checks, save/load of the
-// reload info). A separate retail TU from CfResReloadImpl: its own .sdata2
-// pool (starting at the 8-aligned 0x806676B0), @stringBase0 (.rodata
-// 0x80503140), .sbss globals and the trailing static initializer.
+// kyoshin/cf/code_8016F2E0: the weather of the field. A map has a normal weather and up to two
+// areas (A and B, the wa_* and wb_* columns of the field map list) where another weather can
+// break out for a while; the wind and the BGM volume follow the area. A separate retail TU from
+// CfResReloadImpl: its own .sdata2 pool (starting at the 8-aligned 0x806676B0), @stringBase0
+// (.rodata 0x80503140), .sbss globals and the trailing static initializer.
 
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/code_801A929C.hpp"
@@ -12,6 +12,7 @@
 #include "kyoshin/cf/object/CfObjectMove.hpp"  // CfObjectMove_setAnimModeArgs (owner decl)
 #include "kyoshin/cf/object/CfObjectActor.hpp"  // CActorParam_getScale on the owning actor
 #include "kyoshin/cf/CfResReloadImpl.hpp"
+#include "kyoshin/cf/CfWeather.hpp"
 #include "kyoshin/cf/CfTFile.hpp"
 #include "libs/monolib/src/scn/CScnItemModel.hpp"  // real owner of parent+0x98 (vfunc64/vfunc88)
 #include "kyoshin/cf/IResInfo.hpp"
@@ -21,158 +22,136 @@
 
 void* memset(void*, int, unsigned long);
 
-// Reload-state globals owned by this unit (.sbss / .sdata2). Defined here so
-// MWCC knows their addresses (enables load/store reordering like retail).
-u16 sReloadCount;
-u16 sReloadAreaId;
-u16 sReloadSubId;
-u16 sReloadParam1;
-u16 sReloadType;
-float sReloadTimer;
-ml::CFlags<u16> sReloadLocationChanged;  // bit 0: the area changed since the last reload
+u16 sWeather;
+u16 sWeatherMapId;
+u16 sWeatherMapSub;
+u16 sWeatherWind;
+u16 sWeatherArea;        // WEATHER_AREA_*
+float sWeatherTimer;     // frames until the weather changes
+ml::CFlags<u16> sWeatherMapChanged;  // bit 0: another map than the last time
 
 // Row of the current map in the field map list BDAT. The word-sized return is
-// what retail's register choice in reloadInRange shows; callers narrow it to
+// what retail's register choice in CfWeather_isInArea shows; callers narrow it to
 // the u16 row argument. name-guess: inlined everywhere, so no symbol survives.
 static inline u32 getCurFldMapRow() { return gCurFldMapRow; }
 
-u16 getReloadParam0() { return sReloadCount; }
+u16 CfWeather_get() { return sWeather; }
 
-extern "C" void updateReloadFloat(int param_1)
+void CfWeather_set(int weather)
 {
-    sReloadCount = param_1;
-    sReloadTimer = 120.0f * gCfTFrameRate;
+    sWeather = weather;
+    sWeatherTimer = 120.0f * gCfTFrameRate;
 }
 
-// Sound-slot fade delay for the current reload type: 1.0 while an event,
-// menu or pause flag is up, 0.7 when the type's battle effect table is ready.
-static inline float reloadDelay() {
-    float delay;
+// BGM volume in the current weather: 0.7 while the sound of an area's weather (0x65 for A, 0x66 for B) runs,
+// 1.0 otherwise and during events.
+static inline float weatherBgmVolume() {
+    float volume;
     if (gmTestGameFlags(0x00400000) || gmTestGameFlags(0x02000000 | 0x400)) {
-        delay = 1.0f;
+        volume = 1.0f;
     } else {
-        int sel = 0;
-        u16 p = sReloadType;
-        if (p == 1) {
-            sel = 0x65;
-        } else if (p == 2) {
-            sel = 0x66;
+        int soundId = 0;
+        u16 area = sWeatherArea;
+        if (area == WEATHER_AREA_A) {
+            soundId = 0x65;
+        } else if (area == WEATHER_AREA_B) {
+            soundId = 0x66;
         }
-        int ok = 0;
-        if (sel != 0) {
-            if (CtrlWork::checkEffectTableReady(sel) != 0) {
-                ok = 1;
+        int ready = 0;
+        if (soundId != 0) {
+            if (CtrlWork::checkEffectTableReady(soundId) != 0) {
+                ready = 1;
             }
         }
-        if (ok != 0) {
-            delay = 0.7f;
+        if (ready != 0) {
+            volume = 0.7f;
         } else {
-            delay = 1.0f;
+            volume = 1.0f;
         }
     }
-    return delay;
+    return volume;
 }
 
-// Refreshes the reload timer globals for a given type: stores the type,
-// seeds the reload counter (either a fixed 1 with a constant timer, or a
-// BDAT-derived value via calcReloadPrm), then picks the delay float by the
-// same flag/selector logic as getReloadDelay and drives the two sound slots.
-extern "C" void seedReloadTmr(u32 type) {
-    sReloadType = (u16)type;
-    if ((type & 0xFFFF) == 0) {
-        sReloadCount = 1;
-        sReloadTimer = 120.0f * gCfTFrameRate;
+// Enter an area (0: leave it): take its weather, or the normal one, and fade the BGM.
+void CfWeather_setArea(u32 area) {
+    sWeatherArea = (u16)area;
+    if ((area & 0xFFFF) == 0) {
+        sWeather = 1;
+        sWeatherTimer = 120.0f * gCfTFrameRate;
     } else {
-        u16 frames;
-        calcReloadPrm(sReloadType, 100, (u16)CfT_DispatchFrameCounts(), &frames, &sReloadCount);
-        sReloadTimer = (f32)frames * gCfTFrameRate;
+        u16 seconds;
+        CfWeather_rollArea(sWeatherArea, 100, (u16)CfT_GetTimeOfDay(), &seconds, &sWeather);
+        sWeatherTimer = (f32)seconds * gCfTFrameRate;
     }
-    float delay = reloadDelay();
-    MenuSnd_PushSlotVolume_896C(0, 0, delay, 2.0f);
-    MenuSnd_PushSlotVolume_896C(1, 0, delay, 2.0f);
+    float volume = weatherBgmVolume();
+    MenuSnd_SetVolume(0, 0, volume, 2.0f);
+    MenuSnd_SetVolume(1, 0, volume, 2.0f);
 }
 
-u32 getReloadParam2() { return sReloadType; }
+u32 CfWeather_getArea() { return sWeatherArea; }
 
-u32 getReloadParam1() { return sReloadParam1; }
+u32 CfWeather_getWind() { return sWeatherWind; }
 
-// Initializes a 0x10-byte struct from global reload params
-void initReloadInfoStruct(cf::ReloadInfo* info) {
-    memset(info, 0, sizeof(cf::ReloadInfo));
-    info->field_00 = sReloadTimer;
-    info->field_04 = sReloadCount;
-    info->field_06 = sReloadParam1;
-    info->field_0C = sReloadType;
-    info->field_08 = sReloadAreaId;
-    info->field_0A = sReloadSubId;
+// Fill in the weather block of the save file.
+void CfWeather_save(cf::CfNandWeatherBlock* info) {
+    memset(info, 0, sizeof(cf::CfNandWeatherBlock));
+    info->timer = sWeatherTimer;
+    info->weather = sWeather;
+    info->wind = sWeatherWind;
+    info->area = sWeatherArea;
+    info->mapId = sWeatherMapId;
+    info->mapSub = sWeatherMapSub;
 }
 
-// Reads a 0x10-byte reload-info struct back into the reload-state globals
-// (inverse of initReloadInfoStruct) and clears sReloadLocationChanged. Loads are
-// assigned in retail order; declarations are reversed to steer MWCC's
-// register colors toward retail's descending r7..r3.
-void loadReloadInfo(const cf::ReloadInfo* p) {
-    f32 v0;
-    u16 v5;
-    u16 v4;
-    u16 v3;
-    u16 v2;
-    u16 v1;
-    v0 = p->field_00;
-    v1 = p->field_04;
-    v2 = p->field_06;
-    v3 = p->field_0C;
-    v4 = p->field_08;
-    v5 = p->field_0A;
-    sReloadTimer = v0;
-    sReloadCount = v1;
-    sReloadParam1 = v2;
-    sReloadType = v3;
-    sReloadAreaId = v4;
-    sReloadSubId = v5;
-    sReloadLocationChanged = 0;
+// Take the weather back from the save file.
+void CfWeather_load(const cf::CfNandWeatherBlock* info) {
+    sWeatherTimer = info->timer;
+    sWeather = info->weather;
+    sWeatherWind = info->wind;
+    sWeatherArea = info->area;
+    sWeatherMapId = info->mapId;
+    sWeatherMapSub = info->mapSub;
+    sWeatherMapChanged = 0;
 }
-// Clears the reload-state globals.
-void clearReloadGlobals() {
+
+void CfWeather_clear() {
     f32 f = 0.0f;
-    sReloadCount = 0;
-    sReloadAreaId = 0;
-    sReloadSubId = 0;
-    sReloadParam1 = 0;
-    sReloadTimer = f;
-    sReloadType = 0;
-    sReloadLocationChanged = 0;
+    sWeather = 0;
+    sWeatherMapId = 0;
+    sWeatherMapSub = 0;
+    sWeatherWind = 0;
+    sWeatherTimer = f;
+    sWeatherArea = 0;
+    sWeatherMapChanged = 0;
 }
 
-extern "C" void updateReloadTypeState(u16 areaId, u16 subId) {
-    if (sReloadAreaId == areaId && sReloadSubId == subId) {
-        sReloadLocationChanged.clear(1);
+void CfWeather_setMap(u16 mapId, u16 mapSub) {
+    if (sWeatherMapId == mapId && sWeatherMapSub == mapSub) {
+        sWeatherMapChanged.clear(1);
     } else {
-        sReloadLocationChanged.set(1);
+        sWeatherMapChanged.set(1);
     }
-    sReloadTimer = 0.0f;
-    sReloadAreaId = areaId;
-    sReloadSubId = subId;
+    sWeatherTimer = 0.0f;
+    sWeatherMapId = mapId;
+    sWeatherMapSub = mapSub;
 }
 
 // name-guess: the retail string pool starts with an orphan "NONE" literal that has no surviving text reference; likely a dead-stripped debug-name helper. A real non-static function keeps MWCC's pool order while the linker drops the function itself.
-const char* CfResReloadImpl_debugTypeName() { return "NONE"; }
+const char* CfWeather_debugName() { return "NONE"; }
 
-// Whether `pos` lies inside the spawn area of reload type `type` (2 ->
-// "wb_*", 1 -> "wa_*" columns of the field map list BDAT row): within the
-// radius on the XZ plane and within the radius in height of the area centre.
-// An area with no radius always passes; `shrink` narrows the radius by 10.
-int reloadInRange(const ml::CVec3* pos, u32 type, int shrink) {
+// Whether `pos` lies inside a weather area: within the radius on the XZ plane and in height.
+// An area with no radius covers the map; `shrink` narrows the radius by 10.
+int CfWeather_isInArea(const ml::CVec3* pos, u32 area, int shrink) {
     BdatHeader* bdat = ::cf::CfBdat::spFldMapListFileData;
     u16 row = (u16)getCurFldMapRow();
     ml::CVec3 center;
     f32 radius;
-    if (type == 2) {
+    if (area == WEATHER_AREA_B) {
         center.x = getBdatStringColumnValue(bdat, "wb_size_X", row).s;
         center.y = getBdatStringColumnValue(bdat, "wb_size_Y", row).s;
         center.z = getBdatStringColumnValue(bdat, "wb_size_Z", row).s;
         radius = getBdatStringColumnValue(bdat, "wb_radius", row).h;
-    } else if (type == 1) {
+    } else if (area == WEATHER_AREA_A) {
         center.x = getBdatStringColumnValue(bdat, "wa_size_X", row).s;
         center.y = getBdatStringColumnValue(bdat, "wa_size_Y", row).s;
         center.z = getBdatStringColumnValue(bdat, "wa_size_Z", row).s;
@@ -192,254 +171,232 @@ int reloadInRange(const ml::CVec3* pos, u32 type, int shrink) {
     return 0;
 }
 
-// Checks reload type `type` (1 -> "a_S_FLG_*", 2 -> "b_S_FLG_*") against the
-// story-flag window of the field map list BDAT row. Returns 2 when the queued
-// file-event count lies outside [min, max] (or the window is empty); otherwise
-// 1 when the map's "mapATR" byte lacks the type's bit (4 for type 1, else
-// 0x10), 0 when it has it.
-int isReloadReady(u32 type) {
+// What the story says about an area's weather. Inside the area's story window it is decided by the
+// map attribute: 1 when the weather always holds, 0 when it never comes. 2 outside the window
+// (or without one), where it is left to chance.
+int CfWeather_checkStory(u32 area) {
     BdatHeader* bdat = ::cf::CfBdat::spFldMapListFileData;
     u16 row = (u16)getCurFldMapRow();
-    u16 gm = (u16)cf::CfGameManager::getQueuedFileEventCount();
+    u16 story = (u16)cf::CfGameManager::getStoryProgress();
     u16 min;
     u16 max;
-    if (type == 1) {
+    if (area == WEATHER_AREA_A) {
         min = getBdatStringColumnValue(bdat, "a_S_FLG_MIN", row).h;
         max = getBdatStringColumnValue(bdat, "a_S_FLG_MAX", row).h;
-    } else if (type == 2) {
+    } else if (area == WEATHER_AREA_B) {
         min = getBdatStringColumnValue(bdat, "b_S_FLG_MIN", row).h;
         max = getBdatStringColumnValue(bdat, "b_S_FLG_MAX", row).h;
     } else {
         max = 0;
         min = 0;
     }
-    if (gm < min) {
+    if (story < min) {
         return 2;
     }
     if (min == 0 && max == 0) {
         return 2;
     }
-    if (min <= gm && gm <= max) {
+    if (min <= story && story <= max) {
         u8 atr = getBdatStringColumnValue(bdat, "mapATR", row).b;
-        u32 mask = (type == 1) ? 0x4 : 0x10;
+        u32 mask = (area == WEATHER_AREA_A) ? 0x4 : 0x10;
         return (atr & mask) == 0;
     }
     return 2;
 }
 
-// Tests the "time" column flags of the field map list BDAT row for reload type
-// `type` (2 -> "wb_time", otherwise "wa_time"): bit 0 always passes; bit pairs
-// 1-2, 3-4, 5-6 and 7-8 pass for frame-count slots 1..4.
-int testReloadSub(u32 type, int sub) {
+// Whether an area's weather may appear at this time of day (1..4: morning, day, evening, night).
+// Bit 0 of the time column is "always"; then two bits for each time.
+int CfWeather_isAreaTime(u32 area, int timeOfDay) {
     u16 row = (u16)getCurFldMapRow();
-    BdatValue time = getBdatStringColumnValue(::cf::CfBdat::spFldMapListFileData, type == 2 ? "wb_time" : "wa_time", row);
+    BdatValue time = getBdatStringColumnValue(::cf::CfBdat::spFldMapListFileData, area == WEATHER_AREA_B ? "wb_time" : "wa_time", row);
     if (time.h & 1) {
         return 1;
     }
-    if ((time.h & 0x6) && sub == 1) {
+    if ((time.h & 0x6) && timeOfDay == 1) {
         return 1;
     }
-    if ((time.h & 0x18) && sub == 2) {
+    if ((time.h & 0x18) && timeOfDay == 2) {
         return 1;
     }
-    if ((time.h & 0x60) && sub == 3) {
+    if ((time.h & 0x60) && timeOfDay == 3) {
         return 1;
     }
-    if ((time.h & 0x180) && sub == 4) {
+    if ((time.h & 0x180) && timeOfDay == 4) {
         return 1;
     }
     return 0;
 }
 
-// Computes the spawn parameters for reload type `type` (2 -> the "wb_*"
-// columns, otherwise "wa_*") from the field map list BDAT row: returns the
-// pop rate (+5/+10 when the "time" flags match the frame-count slot arg3),
-// writes the type column to out2 and the end time * 10 frames, less a random
-// third, to out1. Flags 0x600 with arg2 < 3 instead write a fixed 360/720
-// window and return 100.
-u16 calcReloadPrm(u32 type, u32 arg2, int arg3, u16* out1, u16* out2) {
+// Weather of an area, its length in seconds and (returned) its chance in percent. The time column
+// raises the chance by 5 or 10 at its times of day; with bit 9 or 10 set, a roll below 3 gives
+// a certain weather of 6 or 12 minutes.
+u16 CfWeather_rollArea(u32 area, u32 roll, int timeOfDay, u16* outSeconds, u16* outWeather) {
     BdatHeader* bdat = ::cf::CfBdat::spFldMapListFileData;
     u16 row = (u16)getCurFldMapRow();
-    BdatValue popRate = getBdatStringColumnValue(bdat, type == 2 ? "wb_pop_rate" : "wa_pop_rate", row);
-    u16 rate = popRate.b;
-    BdatValue endTime = getBdatStringColumnValue(bdat, type == 2 ? "wb_end_time" : "wa_end_time", row);
-    u16 window = endTime.b;
-    BdatValue time = getBdatStringColumnValue(bdat, type == 2 ? "wb_time" : "wa_time", row);
-    BdatValue kind = getBdatStringColumnValue(bdat, type == 2 ? "wb_type" : "wa_type", row);
+    BdatValue popRateCell = getBdatStringColumnValue(bdat, area == WEATHER_AREA_B ? "wb_pop_rate" : "wa_pop_rate", row);
+    u16 chance = popRateCell.b;
+    BdatValue endTime = getBdatStringColumnValue(bdat, area == WEATHER_AREA_B ? "wb_end_time" : "wa_end_time", row);
+    u16 seconds = endTime.b;
+    BdatValue time = getBdatStringColumnValue(bdat, area == WEATHER_AREA_B ? "wb_time" : "wa_time", row);
+    BdatValue weatherCell = getBdatStringColumnValue(bdat, area == WEATHER_AREA_B ? "wb_type" : "wa_type", row);
 
-    window *= 10;
-    *out2 = kind.b;
-    *out1 = window;
+    seconds *= 10;
+    *outWeather = weatherCell.b;
+    *outSeconds = seconds;
 
-    if ((time.h & 0x600) && arg2 < 3) {
-        u16 fixed = 360;
+    if ((time.h & 0x600) && roll < 3) {
+        u16 special = 360;
         if (time.h & 0x400) {
-            fixed = 720;
+            special = 720;
         }
-        *out1 = fixed;
+        *outSeconds = special;
         return 100;
     }
-    if ((time.h & 0x6) && arg3 == 1) {
-        int bump = 5;
+    if ((time.h & 0x6) && timeOfDay == 1) {
+        int bonus = 5;
         if (time.h & 0x4) {
-            bump = 10;
+            bonus = 10;
         }
-        rate += bump;
-    } else if ((time.h & 0x18) && arg3 == 2) {
-        int bump = 5;
+        chance += bonus;
+    } else if ((time.h & 0x18) && timeOfDay == 2) {
+        int bonus = 5;
         if (time.h & 0x10) {
-            bump = 10;
+            bonus = 10;
         }
-        rate += bump;
-    } else if ((time.h & 0x60) && arg3 == 3) {
-        int bump = 5;
+        chance += bonus;
+    } else if ((time.h & 0x60) && timeOfDay == 3) {
+        int bonus = 5;
         if (time.h & 0x40) {
-            bump = 10;
+            bonus = 10;
         }
-        rate += bump;
-    } else if ((time.h & 0x180) && arg3 == 4) {
-        int bump = 5;
+        chance += bonus;
+    } else if ((time.h & 0x180) && timeOfDay == 4) {
+        int bonus = 5;
         if (time.h & 0x100) {
-            bump = 10;
+            bonus = 10;
         }
-        rate += bump;
+        chance += bonus;
     }
-    *out1 = (u16)(window - ml::math::mtRand(window / 3));
-    return rate;
+    *outSeconds = (u16)(seconds - ml::math::mtRand(seconds / 3));
+    return chance;
 }
 
-// Searches up to *counter reload candidates for one whose delay window fits
-// the current state: picks a random offset (mtRand) and queries the reload
-// helper, then validates the candidate against the type check (isReloadReady)
-// and the 64288-flag state. On success writes the reload info to out1..out3
-// and returns the candidate delay; on exhaustion resets to 0xB4 and returns 1.
-u16 getReloadCand(const ml::CVec3* pos, u16* out1, u16* counter, u16* out2,
-                  u16* out3) {
-    u16 locChanged;
-    u16 initial = *counter;
+// Next weather and its length in seconds: tries area B, then area A, and falls back to the normal
+// weather for three minutes. *area is the current area on entry and the chosen one on return; an
+// area does not follow itself unless the map changed. outRoll and outChance are the numbers
+// that decided it.
+u16 CfWeather_pickNext(const ml::CVec3* pos, u16* outSeconds, u16* area, u16* outRoll,
+                       u16* outChance) {
+    u16 mapChanged;
+    u16 oldArea = *area;
     if (::cf::CfBdat::spFldMapListFileData != 0) {
-        u16 rnd = (u16)CfT_DispatchFrameCounts();
-        locChanged = sReloadLocationChanged.test(1);
-        sReloadLocationChanged.clear(1);
-        u16 mrand = (u16)ml::math::mtRand(0x64);
-        for (*counter = 2; *counter >= 1; (*counter)--) {
-            u16 spA;
-            u16 spB;
-            if (reloadInRange(pos, *counter, 1) == 0) {
+        u16 timeOfDay = (u16)CfT_GetTimeOfDay();
+        mapChanged = sWeatherMapChanged.test(1);
+        sWeatherMapChanged.clear(1);
+        u16 roll = (u16)ml::math::mtRand(100);
+        for (*area = WEATHER_AREA_B; *area >= WEATHER_AREA_A; (*area)--) {
+            u16 seconds;
+            u16 newWeather;
+            if (CfWeather_isInArea(pos, *area, 1) == 0) {
                 continue;
             }
-            int typeRet = isReloadReady(*counter);
-            if (typeRet == 0) {
+            int story = CfWeather_checkStory(*area);
+            if (story == 0) {
                 continue;
             }
-            u16 mrand2 = (u16)ml::math::mtRand(0x64);
-            u16 ret = calcReloadPrm(*counter, mrand, rnd, &spA, &spB);
-            u16 spBv = spB;
-            if (spBv == 0) {
+            u16 areaRoll = (u16)ml::math::mtRand(100);
+            u16 areaChance = CfWeather_rollArea(*area, roll, timeOfDay, &seconds, &newWeather);
+            u16 weather = newWeather;
+            if (weather == 0) {
                 continue;
             }
-            if (ret == 0x64) {
-                mrand2 = mrand;
+            if (areaChance == 100) {
+                areaRoll = roll;
             }
-            u16 sel = ret;
-            if (typeRet == 1) {
-                sel = 0x64;
-            } else if (locChanged != 0) {
-                if (spBv == sReloadCount) {
-                    sel = 0x64;
+            u16 chance = areaChance;
+            if (story == 1) {
+                chance = 100;
+            } else if (mapChanged != 0) {
+                if (weather == sWeather) {
+                    chance = 100;
                 }
-            } else if (*counter == initial) {
+            } else if (*area == oldArea) {
                 continue;
             }
-            if (mrand2 >= sel) {
+            if (areaRoll >= chance) {
                 continue;
             }
-            *out1 = spA;
-            *out2 = mrand2;
-            *out3 = sel;
-            return spB;
+            *outSeconds = seconds;
+            *outRoll = areaRoll;
+            *outChance = chance;
+            return newWeather;
         }
     }
-    *counter = 0;
-    *out2 = 0;
-    *out3 = 0;
-    *out1 = 0xB4;
+    *area = WEATHER_AREA_NONE;
+    *outRoll = 0;
+    *outChance = 0;
+    *outSeconds = 180;
     return 1;
 }
 
-// Returns a delay/timer float: two flag checks against gmGameFlags
-// short-circuit to the default; otherwise the value depends on
-// sReloadType (1 -> 0x65, 2 -> 0x66) passing through CtrlWork::checkEffectTableReady.
-float getReloadDelay() { return reloadDelay(); }
+float CfWeather_getBgmVolume() { return weatherBgmVolume(); }
 
-// Main reload driver: when the type check (isReloadReady) reports 1, refresh
-// the reload-count global from the BDAT column for the current type; otherwise
-// tick the timer float and, once it expires, run the candidate search
-// (getReloadCand), convert the result to the timer and drive the sound slots.
-void runReloadMain(const ml::CVec3* pos) {
-    int typeRet = isReloadReady(sReloadType);
-    if (typeRet == 1) {
-        u16 p = sReloadType;
+// Count the current weather down and pick the next one when it is over, when `pos` leaves the
+// area or when the area's time of day has passed. A weather the story fixes stays.
+void CfWeather_updateWeather(const ml::CVec3* pos) {
+    int story = CfWeather_checkStory(sWeatherArea);
+    if (story == 1) {
+        u16 area = sWeatherArea;
         u16 row = (u16)getCurFldMapRow();
-        sReloadCount = getBdatStringColumnValue(::cf::CfBdat::spFldMapListFileData, p == 2 ? "wb_type" : "wa_type", row).b;
+        sWeather = getBdatStringColumnValue(::cf::CfBdat::spFldMapListFileData, area == WEATHER_AREA_B ? "wb_type" : "wa_type", row).b;
         return;
     }
-    // Compound -=: ties the subtract to the store so the stfs lands ahead
-    // of the compare like retail.
-    sReloadTimer -= CfT_PlayTimeGet();
-    if (sReloadTimer > 0.0f) {
-        u16 p = sReloadType;
-        if (p == 0) {
+    sWeatherTimer -= CfT_PlayTimeGet();
+    if (sWeatherTimer > 0.0f) {
+        u16 area = sWeatherArea;
+        if (area == WEATHER_AREA_NONE) {
             return;
         }
-        // (p + 0x10000 - 1) & 0xFFFF <= 1 lowers to retail's addis/subi pair.
-        u32 pw = p + 0x10000;
-        if ((u16)(pw - 1) <= 1 && reloadInRange(pos, p, 0) == 0) {
-            sReloadTimer = 0.0f;
+        if ((area == WEATHER_AREA_A || area == WEATHER_AREA_B) && CfWeather_isInArea(pos, area, 0) == 0) {
+            sWeatherTimer = 0.0f;
             return;
         }
-        u16 rnd = (u16)CfT_DispatchFrameCounts();
-        u16 r = (u16)testReloadSub(sReloadType, rnd);
-        if (r != 0 && typeRet != 0) {
+        u16 timeOfDay = (u16)CfT_GetTimeOfDay();
+        u16 isTime = (u16)CfWeather_isAreaTime(sWeatherArea, timeOfDay);
+        if (isTime != 0 && story != 0) {
             return;
         }
     }
-    // Timer expired (or the current spawn no longer applies): pick the next
-    // reload candidate and re-arm the timer.
-    u16 o1;
-    u16 o3;
-    u16 o2;
-    sReloadCount = getReloadCand(pos, &o1, &sReloadType, &o2, &o3);
-    sReloadTimer = (f32)o1 * gCfTFrameRate;
-    float delay = reloadDelay();
-    MenuSnd_PushSlotVolume_896C(0, 0, delay, 2.0f);
-    MenuSnd_PushSlotVolume_896C(1, 0, delay, 2.0f);
+    // Over (or out of place): pick the next one.
+    u16 seconds;
+    u16 chance;
+    u16 roll;
+    sWeather = CfWeather_pickNext(pos, &seconds, &sWeatherArea, &roll, &chance);
+    sWeatherTimer = (f32)seconds * gCfTFrameRate;
+    float volume = weatherBgmVolume();
+    MenuSnd_SetVolume(0, 0, volume, 2.0f);
+    MenuSnd_SetVolume(1, 0, volume, 2.0f);
 }
 
-// Weather column names read by updateReloadP1 for reload type 0, indexed by
-// the frame-count dispatch slot (the short literals land in .sdata2).
-const char* sWeatherColumnNames[] = {"", "wind_M", "wind_D", "wind_E", "wind_N", NULL};
+// Wind columns of the normal weather by time of day.
+const char* sWindColumnNames[] = {"", "wind_M", "wind_D", "wind_E", "wind_N", NULL};
 
-// Refreshes the reload param 1 global (sReloadParam1) from the field map list
-// BDAT when it is loaded; the column is selected by sReloadType (0 -> weather
-// column for the current frame-count dispatch slot, 1 -> "wind_WA",
-// 2 -> "wind_WB").
-static inline void readReloadParam1(BdatHeader* bdat, u16 row) {
+// Take the wind of the current area, or of the time of day outside the areas.
+static inline void updateWind(BdatHeader* bdat, u16 row) {
     if (bdat != 0) {
-        u16 p = sReloadType;
-        if (p == 0) {
-            sReloadParam1 = getBdatStringColumnValue(
-                bdat, sWeatherColumnNames[(u16)CfT_DispatchFrameCounts()], row).b;
-        } else if (p == 1) {
-            sReloadParam1 = getBdatStringColumnValue(bdat, "wind_WA", row).b;
-        } else if (p == 2) {
-            sReloadParam1 = getBdatStringColumnValue(bdat, "wind_WB", row).b;
+        u16 area = sWeatherArea;
+        if (area == WEATHER_AREA_NONE) {
+            sWeatherWind = getBdatStringColumnValue(
+                bdat, sWindColumnNames[(u16)CfT_GetTimeOfDay()], row).b;
+        } else if (area == WEATHER_AREA_A) {
+            sWeatherWind = getBdatStringColumnValue(bdat, "wind_WA", row).b;
+        } else if (area == WEATHER_AREA_B) {
+            sWeatherWind = getBdatStringColumnValue(bdat, "wind_WB", row).b;
         }
     }
 }
 
-// Refreshes sReloadParam1, then forwards the object to runReloadMain.
-extern "C" void updateReloadP1(const ml::CVec3* pos) {
-    readReloadParam1(::cf::CfBdat::spFldMapListFileData, getCurFldMapRow());
-    runReloadMain(pos);
+void CfWeather_update(const ml::CVec3* pos) {
+    updateWind(::cf::CfBdat::spFldMapListFileData, getCurFldMapRow());
+    CfWeather_updateWeather(pos);
 }

@@ -123,7 +123,7 @@ void CTutorial::Tutorial_DrawLayoutGated(nw4r::lyt::DrawInfo* drawInfo) {
 void CTutorial::Tutorial_TeardownTutorial() {
     CDeviceVI::waitForDrawDone();
     if (field_53 != 0) {
-        CBdat::getEntry(4);
+        CBdat::clearEntry(4);
     }
     closeFileHandle(&mFileHandle0);
     closeFileHandle(&mFileHandle1);

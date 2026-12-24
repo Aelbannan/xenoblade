@@ -668,7 +668,7 @@ void CMenuGetItemMulti::Term() {
     CDeviceVI::waitForDrawDone();
     IScnRender* render = static_cast<IScnRender*>(this);
     mScn->removeRenderCB(render);
-    CBdat::getEntry(5);
+    CBdat::clearEntry(5);
     closeFileHandle(&mFileHandle);
     if (mLoadedFileData != 0) {
         mtl::MemManager::deallocate(mLoadedFileData);

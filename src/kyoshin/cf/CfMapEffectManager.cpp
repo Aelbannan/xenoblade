@@ -8,7 +8,7 @@
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/object/CfObjectMap.hpp"
 #include "kyoshin/cf/object/CfObjectEff.hpp"  // cf::CfObjectEff definition
-#include "kyoshin/cf/CfResReloadImpl.hpp"  // getReloadParam0 (owner)
+#include "kyoshin/cf/CfResReloadImpl.hpp"  // CfWeather_get (owner)
 #include "kyoshin/plugin/ocBdat.hpp"
 #include "kyoshin/cf/CfMapMineManager.hpp" // extern "C" lookupWorkAtAddr/800B9404/8003B1EC/8003B41C
 #include "monolib/device/CDeviceSC.hpp"   // CDeviceSC::getLanguage
@@ -109,7 +109,7 @@ int CfMapEffectManager::checkRowRange(int index) {
             return 0;
         }
     }
-    u16 cur2 = cf::CfGameManager::getQueuedFileEventCount();
+    u16 cur2 = cf::CfGameManager::getStoryProgress();
     BdatValue start1 = getBdatStringColumnValue(bdat, "sflg1", index);
     BdatValue end1 = getBdatStringColumnValue(bdat, "eflg1", index);
     BdatValue start2 = getBdatStringColumnValue(bdat, "sflg2", index);
@@ -128,13 +128,13 @@ void CfMapEffectManager::forwardReload() { reloadFromBdat(); }
 // create the one matching the new state (BGM/ambient effect ids are
 // language-dependent). The 0x16/1 area-id pair disables the feature entirely.
 void CfMapEffectManager::updateSceneFx() {
-    cf::CfGameManager::getCurrentSlotIndex();
-    u16 cur0 = (u16)cf::CfGameManager::getControllerWordA33C();
-    u16 cur1 = (u16)cf::CfGameManager::getControllerWordA37C();
+    cf::CfGameManager::getTimeOfDay();
+    u16 cur0 = (u16)cf::CfGameManager::getClockHour();
+    u16 cur1 = (u16)cf::CfGameManager::getClockMinute();
     int type = 0;
     if (gmGlobalFlag42 != 0x16 || gmGlobalFlag44 != 1) {
         cf::CfGameManager::getGlobalPtr640A8();
-        cf::CfGameManager::getGlobalWord64184Dup();
+        cf::CfGameManager::getMapId();
         if (field_0x12E != cur0 || field_0x130 != cur1) {
             if ((int)cur0 == 4 && (int)cur1 == 0x3b) {
                 type = 0xb6;
@@ -142,13 +142,13 @@ void CfMapEffectManager::updateSceneFx() {
                     type = (CDeviceSC::getLanguage() - 1) * 2 + 0xcf;
                 }
                 u16 bgm = gCfTCalendarDay;
-                if (bgm != cf::CfGameManager::getEventValue40(0x6f)) {
-                    u32 next = cf::CfGameManager::getEventValue40(0x81) + 1;
-                    cf::CfGameManager::setEventManagerValue(0x81, next);
+                if (bgm != cf::CfGameManager::getAwardCount(0x6f)) {
+                    u32 next = cf::CfGameManager::getAwardCount(0x81) + 1;
+                    cf::CfGameManager::setAwardCount(0x81, next);
                     if (next == 0x16e) {
-                        cf::CfGameManager::queueEventId(0x81);
+                        cf::CfGameManager::queueAward(0x81);
                     }
-                    cf::CfGameManager::setEventManagerValue(0x6f, gCfTCalendarDay);
+                    cf::CfGameManager::setAwardCount(0x6f, gCfTCalendarDay);
                 }
             } else if ((int)cur0 == 0x12 && (int)cur1 == 0x3b) {
                 type = 0xb7;
@@ -199,10 +199,10 @@ void CfMapEffectManager::updateRow(int index, BdatHeader* bdat) {
     }
 
     int timeOk;
-    u32 phase = cf::CfGameManager::getCurrentSlotIndex();
-    u16 area = (u16)cf::CfGameManager::getControllerWordA33C();
-    cf::CfGameManager::getControllerWordA37C(); // result discarded (retail calls it)
-    u16 secs = getReloadParam0();
+    u32 phase = cf::CfGameManager::getTimeOfDay();
+    u16 area = (u16)cf::CfGameManager::getClockHour();
+    cf::CfGameManager::getClockMinute(); // result discarded (retail calls it)
+    u16 curWeather = CfWeather_get();
 
     BdatValue packNo = getBdatStringColumnValue(bdat, "pack_no", index);
     BdatValue weatherCell = getBdatStringColumnValue(bdat, "weather", index);
@@ -231,7 +231,7 @@ void CfMapEffectManager::updateRow(int index, BdatHeader* bdat) {
 
     int inRange = checkRowRange(index);
     timeOk = 1;
-    if (weather != 0 && weather != secs) {
+    if (weather != 0 && weather != curWeather) {
         timeOk = 0;
     }
 
@@ -243,7 +243,7 @@ void CfMapEffectManager::updateRow(int index, BdatHeader* bdat) {
     subs[1] = time2.b;
     BdatValue time3 = getBdatStringColumnValue(bdat, "playtime3", index);
     subs[2] = time3.b;
-    CfT_DispatchFrameCounts();
+    CfT_GetTimeOfDay();
     for (int i = 0; i < 3; i++) {
         if (i != 0 && subs[i] == 0) {
             continue;
@@ -356,10 +356,10 @@ void CfMapEffectManager::updateRow(int index, BdatHeader* bdat) {
 void CfMapEffectManager::reloadFromBdat() {
     CfMapEffectManager* pSelf = this;
     BdatHeader* bdat = ::cf::CfBdat::spCurMapEffListFileData;
-    u32 v = cf::CfGameManager::getCurrentSlotIndex();
-    u16 a = (u16)cf::CfGameManager::getControllerWordA33C();
-    u16 b = (u16)cf::CfGameManager::getControllerWordA37C();
-    u16 c = getReloadParam0();
+    u32 v = cf::CfGameManager::getTimeOfDay();
+    u16 a = (u16)cf::CfGameManager::getClockHour();
+    u16 b = (u16)cf::CfGameManager::getClockMinute();
+    u16 weather = CfWeather_get();
     int end;
     int i = (int)Bdat_GetRowBase_B41C(bdat);
     end = i + (int)Bdat_GetMaxRow_B1EC(bdat);
@@ -369,7 +369,7 @@ void CfMapEffectManager::reloadFromBdat() {
     pSelf->field_0x4 = v;
     pSelf->field_0x6 = a;
     pSelf->field_0x8 = b;
-    pSelf->field_0xA = c;
+    pSelf->field_0xA = weather;
 }
 
 int CfMapEffectManager::matchKind(int b, int c, int d) {

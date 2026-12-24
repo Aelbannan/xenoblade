@@ -1,7 +1,7 @@
 #pragma once
 
 #include "monolib/coli/CColiNode.hpp"
-#include "kyoshin/cf/ReloadInfo.hpp"
+#include "kyoshin/cf/CfWeather.hpp"
 #include "kyoshin/cf/object/CfObjectModel.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/menu/MenuSndApi.hpp"
@@ -18,11 +18,6 @@
 #include "kyoshin/code_800B06A4Api.hpp"  // evtTypeSlot7E (owner)
 
 #include <nw4r/snd/snd_BasicSound.h>
-
-// Defined in CfResReloadImpl.cpp; canonical declaration for all callers.
-u16 getReloadParam0();
-// Reload-count selector (same TU as getReloadParam0).
-extern "C" void seedReloadTmr(u32 type);
 
 namespace cf { class IResInfo; }
 class CScnItemAnim;
@@ -84,16 +79,6 @@ public:
 // unmangled; the (this->*table[idx])() call lowers to `bl __ptmf_scall`.
 typedef void (cf::CfResReloadImpl::*CfResReloadImplPMF)();
 
-// Reload-spawn helpers (defined in code_8016F2E0.cpp). `pos` is the player
-// position passed down from updateReloadP1.
-u16 calcReloadPrm(u32 type, u32 arg2, int arg3, u16* out1, u16* out2);
-int reloadInRange(const ml::CVec3* pos, u32 type, int shrink);
-int isReloadReady(u32 type);
-u16 getReloadCand(const ml::CVec3* pos, u16* out1, u16* counter, u16* out2, u16* out3);
-int testReloadSub(u32 type, int sub);
-void runReloadMain(const ml::CVec3* pos);
-
-
 // Forward decl for the C-ABI player helpers declared above.
 namespace cf { class CfObjectMove; }
 
@@ -123,25 +108,3 @@ int CfRes_tryResolveType0(int a, int b, int c);
 // More C-ABI imports (defined in CfSoundMan.cpp / CfRes.cpp /
 // code_801A929C.cpp); same extern "C" convention as above.
 #include "kyoshin/code_801A929C.hpp"
-// More C-ABI imports used by this unit's functions.
-// More C-ABI imports used by seedReloadTmr / tickReloadState / runReloadMain.
-
-// Flag words defined in CUICfManager.cpp (.sbss); read by tryResolveReloadSlot30 /
-// getReloadDelay.
-
-// BDAT table pointer and cached row index read by testReloadSub / updateReloadP1.
-
-// Reload-state globals owned by this unit (.sbss / .sdata2). Global-scope
-// declarations keep the retail symbol names unmangled.
-extern u16 sReloadCount;
-extern u16 sReloadAreaId;
-extern u16 sReloadSubId;
-extern u16 sReloadParam1;
-extern u16 sReloadType;
-extern float sReloadTimer;
-extern ml::CFlags<u16> sReloadLocationChanged;
-
-// Reload-cycle helpers defined in code_8016F2E0.cpp.
-void clearReloadGlobals();
-float getReloadDelay();
-extern "C" void updateReloadP1(const ml::CVec3* pos);

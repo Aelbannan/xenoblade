@@ -141,9 +141,9 @@ void cf::CfObjectImplWalker::onBattleChange() {
     {
         cf::CfObjectActor* playerObj = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
         if (mActor == playerObj) {
-            if (cf::CfGameManager::getEventValue40(0x82) == 0) {
-                cf::CfGameManager::setEventManagerValue(0x82, 1);
-                cf::CfGameManager::queueEventId(0x82);
+            if (cf::CfGameManager::getAwardCount(0x82) == 0) {
+                cf::CfGameManager::setAwardCount(0x82, 1);
+                cf::CfGameManager::queueAward(0x82);
             }
         }
     }
@@ -661,8 +661,8 @@ void cf::CfObjectImplWalker::dispatchObjectFunc52() {
         toggleTargetSel();
         return;
     }
-    u16 h = cf::CfGameManager::getControllerWordA33C();
-    u16 m = cf::CfGameManager::getControllerWordA37C();
+    u16 h = cf::CfGameManager::getClockHour();
+    u16 m = cf::CfGameManager::getClockMinute();
     u32 t = (u32)m + (u32)h * 60;
     if ((0x167 <= t && t <= 0x169) || (0x437 <= t && t <= 0x439)) return;
     if (getUnk80664658()->mFlags & 0x4000000) return;
@@ -687,7 +687,7 @@ void cf::CfObjectImplWalker::dispatchObjectFunc52() {
         if (mgr->CfObject_getProgressHigh() < 1.0f) return;
         if (!(mgr->mFlags68 & 0x100000) || (mgr->mFlags68 & 0x6000)) return;
         if (gmScene->isFadeInDone() == 0) return;
-        if (cf::CfGameManager::isAnyFieldFlagSet() != 0) return;
+        if (cf::CfGameManager::isEventActive() != 0) return;
         if (static_cast<cf::CtrlNpc*>(mgr->CfObject_getCurrentTarget())->isActive() != 0) return;
         if (CMenuQuestLog::isCreated() != 0 ||
             CMenuKizunagram::isCreated() != 0 ||
@@ -953,8 +953,8 @@ void cf::CfObjectImplWalker::tryStartBattle() {
     cf::CfObject* actor = findObjectById((int)Selector_GetInstance()->getTargetId());
     if (actor == 0) return;
     if (CMenuQstCnt::isCreated() != 0) return;
-    u16 h = cf::CfGameManager::getControllerWordA33C();
-    u16 m = cf::CfGameManager::getControllerWordA37C();
+    u16 h = cf::CfGameManager::getClockHour();
+    u16 m = cf::CfGameManager::getClockMinute();
     u32 t = (u32)m + (u32)h * 60;
     if ((0x167 <= t && t <= 0x169) || (0x437 <= t && t <= 0x439)) return;
 
@@ -1226,30 +1226,30 @@ void cf::CfObjectImplWalker::finishLeave() {
                 mField39C = 0;
                 // Bump the area step counters for the leaving area.
                 if (obj->mTbox.field_14 == 2) {
-                    u32 c = cf::CfGameManager::getEventValue40(0x6B) + 1;
-                    cf::CfGameManager::setEventManagerValue(0x6B, c);
+                    u32 c = cf::CfGameManager::getAwardCount(0x6B) + 1;
+                    cf::CfGameManager::setAwardCount(0x6B, c);
                     if (c == 10) {
-                        cf::CfGameManager::queueEventId(0x6B);
+                        cf::CfGameManager::queueAward(0x6B);
                     } else if (c == 0x32) {
-                        cf::CfGameManager::queueEventId(0x6C);
+                        cf::CfGameManager::queueAward(0x6C);
                     }
                 }
                 if (obj->mTbox.field_14 == 3) {
-                    u32 c = cf::CfGameManager::getEventValue40(0x6D) + 1;
-                    cf::CfGameManager::setEventManagerValue(0x6D, c);
+                    u32 c = cf::CfGameManager::getAwardCount(0x6D) + 1;
+                    cf::CfGameManager::setAwardCount(0x6D, c);
                     if (c == 1) {
-                        cf::CfGameManager::queueEventId(0x6D);
+                        cf::CfGameManager::queueAward(0x6D);
                     } else if (c == 10) {
-                        cf::CfGameManager::queueEventId(0x6E);
+                        cf::CfGameManager::queueAward(0x6E);
                     } else if (c == 0x32) {
-                        cf::CfGameManager::queueEventId(0x6F);
+                        cf::CfGameManager::queueAward(0x6F);
                     }
                 }
                 if (obj->mTbox.field_14 >= 2) {
-                    u32 c = cf::CfGameManager::getEventValue40(0xBA) + 1;
-                    cf::CfGameManager::setEventManagerValue(0xBA, c);
+                    u32 c = cf::CfGameManager::getAwardCount(0xBA) + 1;
+                    cf::CfGameManager::setAwardCount(0xBA, c);
                     if (c == 0x3E8) {
-                        cf::CfGameManager::queueEventId(0xBA);
+                        cf::CfGameManager::queueAward(0xBA);
                     }
                 }
             }

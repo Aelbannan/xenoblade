@@ -1378,7 +1378,7 @@ void CEquipItemBox::drawEIBBox(nw4r::lyt::DrawInfo* drawInfo) {
 // delete the layout object, release the arc accessors and both memory regions,
 // then tear down the embedded cursors, sort menu and both system windows.
 void CEquipItemBox::closeEIBBox() {
-    CBdat::getEntry(5);
+    CBdat::clearEntry(5);
     closeFileHandle(&field_24);
     closeFileHandle(&field_28);
     closeFileHandle(&field_2C);

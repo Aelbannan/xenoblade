@@ -168,6 +168,22 @@ unit must have no difference and there is no baseline; other units are only repo
 - `ours (no pointer)` where retail has a function or an object: a table written as zeros. Define it with the real names.
 - `ours (no pointer)` in plain numbers (a gamma or cipher table): the splitter took a number for an address and blanked
   it. Mark the symbol `noreloc` in `symbols.txt` and restore the number in the source.
+- `nothing of ours pairs with lbl_…`: a retail table that our object lacks, or a record that `symbols.txt` splits in
+  another place than the compiler.
+
+## Linked image (`run.py linked-image-gate`)
+
+The object gates cannot see what the linker makes of a unit. `tools/coop/linked_image_gate.py` links the built objects
+and compares the image with the retail DOL for every finished unit: size of each section, every word, what each
+relocated word points at, and functions or objects of ours that the linker dropped (about twenty seconds). There is no
+baseline. The checkpoint runs it, `precheck.py` does not.
+
+- `is stripped: nothing refers to it`: retail refers to it. Look for a call that is missing or goes to another copy, or a
+  table written without its pointers.
+- `retail points at X, ours …`: the caller uses another function, string or variable, or the first weak copy of an inline
+  function comes from another unit than in retail. An inline function defined in a class where retail has none emits such
+  a copy.
+- `retail has N bytes, our link M`: something in between was kept or dropped; read the unit's rows in the link map (`configure.py --map`).
 
 ## Review still matters
 

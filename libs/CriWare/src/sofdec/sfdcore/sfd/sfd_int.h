@@ -53,7 +53,7 @@ s32 SFSET_GetCond(SfdHandle* self, s32 id);
 void SFSET_SetCond(SfdHandle* self, s32 id, s32 val);
 
 /* sfd_trn.c */
-s32 SFTRN_Init(u8* work, s32 num);
+s32 SFTRN_Init(SfdTrLst* work, SfdTrLst* lst);
 void SFTRN_InitHn(SfdHandle* self, SfdTrn* trn, SfdCreateCfg* cfg, u8* mpvWork);
 s32 SFTRN_CallTrSetup(SfdHandle* self, s32 fn);
 s32 SFTRN_CallTrtTrif(SfdHandle* self, s32 trn, s32 fn, void* arg1, void* arg2);

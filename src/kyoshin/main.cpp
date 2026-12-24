@@ -102,6 +102,7 @@ const char* const sPkhFilenames[13] = {
 const char* sLanguageFolderPaths[8] = {
     "/jp/",
     "/en/",
+    "/en/",
     "/de/",
     "/fr/",
     "/sp/",
@@ -111,6 +112,7 @@ const char* sLanguageFolderPaths[8] = {
 
 const char* languageFolderPaths[8] = {
     "\\jp\\",
+    "\\en\\",
     "\\en\\",
     "\\de\\",
     "\\fr\\",

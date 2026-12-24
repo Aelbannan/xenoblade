@@ -465,10 +465,3 @@ bool CTitleAHelp::OnFileEvent(CEventFile* pEventFile) {
     return false;
 }
 
-inline CColorS10::CColorS10(s16 _r, s16 _g, s16 _b, s16 _a) {
-    a = _a;
-    b = _b;
-    g = _g;
-    r = _r;
-}
-

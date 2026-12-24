@@ -110,9 +110,20 @@ class PairingTest(unittest.TestCase):
         self.assertEqual(wrong(self.make("lbl_1", "a"), self.make("@5", "a")), [])
         self.assertEqual(wrong(self.make("lbl_1", "a"), self.make("@5", "b")), [("lbl_1", 0, "a", "b")])
 
-    def test_unpaired_table_is_counted_not_failed(self):
+    def test_table_without_a_partner_is_reported(self):
         slots, _n, lone = vg.compare(self.make("lbl_1", "a", False), self.make("@5", "b", False), dict)
         self.assertEqual((slots, lone), ([], ["lbl_1"]))
+
+    def test_table_is_paired_by_its_place_after_the_link(self):
+        retail, ours = self.make("lbl_1", "a", False), self.make("@5", "b", False)
+        slots, _n, lone = vg.compare(retail, ours, dict, linked=lambda: ours)
+        self.assertEqual(([tuple(s) for s in slots], lone), ([("lbl_1", 0, "a", "b")], []))
+
+    def test_compiler_numbers_do_not_pair_tables(self):
+        def make(first: str, second: str) -> Elf:
+            f, a, b = func("f"), obj(first, 0, 4), obj(second, 4, 4)
+            return elf([f, a, b], [(0, extern("x"), 0), (4, extern("y"), 0)], text=[(4, a, 0), (8, b, 0)])
+        self.assertEqual(wrong(make("@5", "@6"), make("@6", "@5")), [])
 
     def test_our_extra_tables_and_switch_tables_are_ignored(self):
         f, jt, weak = func("f", 0, 0x20), obj("jumptable_1", 0, 8), obj("__vt__1W", 8, 8)

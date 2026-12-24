@@ -14,7 +14,7 @@ namespace snd {
 
 class NandSoundArchive : public SoundArchive {
 private:
-    struct NandFileStream;
+    class NandFileStream;
 
 public:
     NandSoundArchive();

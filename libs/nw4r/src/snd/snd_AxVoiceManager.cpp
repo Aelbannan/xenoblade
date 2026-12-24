@@ -6,12 +6,6 @@ namespace nw4r {
 namespace snd {
 namespace detail {
 
-// Helper to access protected LinkListImpl members
-struct LinkListImplAccess : ut::detail::LinkListImpl {
-    using ut::detail::LinkListImpl::Erase;
-    using ut::detail::LinkListImpl::Insert;
-};
-
 AxVoiceManager& AxVoiceManager::GetInstance() {
     static AxVoiceManager instance;
     return instance;

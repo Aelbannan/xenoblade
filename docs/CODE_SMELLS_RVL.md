@@ -13,12 +13,12 @@ Tracks the same legacy TU smell families as `docs/CODE_SMELLS.md` for the hand-w
 
 | metric | count |
 |---|---|
-| extern "C" (total lines) | 404 |
-| extern "C" declarations (non-lbl_*) | 90 |
-| extern "C" definitions (forced names) | 20 |
+| extern "C" (total lines) | 380 |
+| extern "C" declarations (non-lbl_*) | 87 |
+| extern "C" definitions (forced names) | 19 |
 | `self`/register-style params | 0 |
-| `void*` (params + locals) | 726 |
-| `(void*)` casts | 142 |
+| `void*` (params + locals) | 725 |
+| `(void*)` casts | 141 |
 | raw pointer offset arithmetic | 69 |
 | deref-through-cast arithmetic | 3 |
 | inline asm / `register` (incl. asm kernels) | 208 |
@@ -27,7 +27,7 @@ Tracks the same legacy TU smell families as `docs/CODE_SMELLS.md` for the hand-w
 | DECOMP_ASM_INSN asm shims (ipcclt opword blocks — sanctioned) | 2 |
 | #pragma schedule once/twice | 0 |
 | assignment inside cast / init-list | 0 |
-| #pragma | 148 |
+| #pragma | 144 |
 
 ## void* context
 
@@ -37,7 +37,7 @@ Raw `void*` counts overstate the smell: the SDK surface legitimately uses `void*
 |---|---|---|---|---|---|---|
 | bte | 68 | 347 | 76 | 0 | 0 | 271 |
 | os | 34 | 120 | 3 | 0 | 0 | 117 |
-| hbm | 41 | 83 | 22 | 0 | 0 | 61 |
+| hbm | 41 | 81 | 20 | 0 | 0 | 61 |
 | mem | 5 | 44 | 0 | 0 | 0 | 44 |
 | gx | 15 | 34 | 3 | 0 | 0 | 31 |
 | usb | 1 | 33 | 0 | 0 | 0 | 33 |
@@ -75,7 +75,7 @@ No files carry the `void* self` offset-deref pattern.
 
 | TU | severity |
 |---|---|
-| libs/RVL_SDK/src/revolution/hbm/HBMBase.cpp | 102 |
+| libs/RVL_SDK/src/revolution/hbm/HBMBase.cpp | 77 |
 | libs/RVL_SDK/src/revolution/os/OSExec.c | 56 |
 | libs/RVL_SDK/src/revolution/wpad/WPAD.c | 47 |
 | libs/RVL_SDK/src/revolution/bte/bta/dm/bta_dm_act.c | 44 |
@@ -174,7 +174,7 @@ No files carry the `void* self` offset-deref pattern.
 | libs/RVL_SDK/src/revolution/gx/GXTexture.c | 0 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/RVL_SDK/src/revolution/gx/GXTransform.c | 0 | 0 | 0 | 0 | 5 | 0 | 0 | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/RVL_SDK/src/revolution/hbm/HBMAxSound.cpp | 0 | 0 | 1 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/hbm/HBMBase.cpp | 3 | 1 | 3 | 0 | 21 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 11 | 0 | 0 | 0 | 15 | 0 | 0 | 0 | 10 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/hbm/HBMBase.cpp | 0 | 0 | 3 | 0 | 20 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 15 | 0 | 0 | 0 | 10 | 0 | 0 | 0 | 0 | 0 |
 | libs/RVL_SDK/src/revolution/hbm/HBMCommon.cpp | 0 | 4 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/RVL_SDK/src/revolution/hbm/HBMController.cpp | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/RVL_SDK/src/revolution/hbm/HBMGUIManager.cpp | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -216,7 +216,7 @@ No files carry the `void* self` offset-deref pattern.
 | libs/RVL_SDK/src/revolution/mtx/quat.c | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 25 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/RVL_SDK/src/revolution/mtx/vec.c | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 21 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/RVL_SDK/src/revolution/nand/NANDCheck.c | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/nand/NANDCore.c | 0 | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/nand/NANDCore.c | 0 | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/RVL_SDK/src/revolution/nand/NANDLogging.c | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/RVL_SDK/src/revolution/nand/NANDOpenClose.c | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/RVL_SDK/src/revolution/nand/nand.c | 0 | 0 | 0 | 0 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -3563,8 +3563,6 @@ No files carry the `void* self` offset-deref pattern.
   "const_cast": 0,
   "cpp_undef": 15,
   "delete_void_ptr": 0,
-  "extern_c_nonlbl_decl": 3,
-  "extern_c_nonlbl_def": 1,
   "extern_cpp_decl": 3,
   "hand_libc_extern": 0,
   "hand_vptr_call": 0,
@@ -3574,13 +3572,13 @@ No files carry the `void* self` offset-deref pattern.
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
-  "ptr_to_int_cast": 11,
+  "ptr_to_int_cast": 2,
   "raw_hex_escape_str": 0,
   "reg_local": 0,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_assign": 0,
-  "void_ptr": 21
+  "void_ptr": 20
  },
  "libs/RVL_SDK/src/revolution/hbm/HBMCommon.cpp": {
   "asm_insn_shim": 0,
@@ -5005,7 +5003,7 @@ No files carry the `void* self` offset-deref pattern.
   "reg_local": 0,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
-  "self_assign": 2,
+  "self_assign": 0,
   "void_ptr": 7
  },
  "libs/RVL_SDK/src/revolution/nand/NANDLogging.c": {

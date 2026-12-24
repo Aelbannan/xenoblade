@@ -24,45 +24,13 @@ static BOOL nandIsRelativePath(const char* path);
 s32 nandGetType(const char* path, u8* type, NANDCommandBlock* block, BOOL async,
                 BOOL priv);
 
-/* Retail: exact-length string object; later strings use base+offset. */
-char __NANDVersion[] =
+const char* __NANDVersion =
     "<< RVL_SDK - NAND \trelease build: Feb 27 2009 10:05:16 (0x4302_145) >>";
 
-static NANDLibState s_libState = NAND_LIB_UNINITIALIZED;static char s_currentDir[64] ALIGN(32) = "/";
-/* Registered by NANDInit through the retail .data base. */
+static NANDLibState s_libState = NAND_LIB_UNINITIALIZED;
+static char s_currentDir[64] ALIGN(32) = "/";
 static OSShutdownFunctionInfo s_shutdownFuncInfo = {nandOnShutdown, 255};
-
-/* Registration helper from the SDK; NANDInit uses the equivalent base+offset
-   form required by the retail instruction sequence. */
-void nandRegisterShutdownFunction(void) {
-    OSRegisterShutdownFunction(&s_shutdownFuncInfo);
-}
-
 static char s_homeDir[64] ALIGN(32);
-
-/* Contiguous after version: +0xB0 /shared2, +0xBC pooled strings (0x94). */
-static char s_shared2Prefix[] = "/shared2";
-static char s_nandStringPool[0x94] =
-    "/shared2/\0\0\0"
-    "ISFS error code: %d\0"
-    "CAUTION!  Unexpected error code [%d] was found.\n\0\0\0\0"
-    "ISFS unexpected error code: %d\0\0"
-    "Failed to set home directory.\n\0";
-
-/* Retail .sdata 0x28; explicit_zero_data keeps "" / L"" out of .sbss. */
-static char* s_nandVersion = __NANDVersion;
-static char s_pathRoot[] = "/";
-#pragma explicit_zero_data on
-static char s_pathEmpty[4] = {0};
-#pragma explicit_zero_data off
-static char s_pathDot[] = ".";
-static char s_pathDotDot[] = "..";
-static char s_fmtAbsHead[] = "/%s";
-static char s_fmtJoinPath[] = "%s/%s";
-#pragma explicit_zero_data on
-static wchar_t s_wEmpty[2] = {0};
-#pragma explicit_zero_data off
-static wchar_t s_wSpace[] = L" ";
 
 void nandRemoveTailToken(char* newp, const char* oldp) {
     int i;
@@ -113,8 +81,8 @@ void nandGetHeadToken(char* head, char* rest, const char* path) {
 void nandGetRelativeName(char* name, const char* path) {
     int i;
 
-    if (strcmp(s_pathRoot, path) == 0) {
-        strcpy(name, s_pathEmpty);
+    if (strcmp("/", path) == 0) {
+        strcpy(name, "");
     } else {
         for (i = strlen(path) - 1; i >= 0; i--) {
             if (path[i] == '/') {
@@ -139,16 +107,16 @@ void nandConvertPath(char* abs, const char* dir, const char* rel) {
 
     nandGetHeadToken(head, rest, rel);
 
-    if (strcmp(head, s_pathDot) == 0) {
+    if (strcmp(head, ".") == 0) {
         nandConvertPath(abs, dir, rest);
-    } else if (strcmp(head, s_pathDotDot) == 0) {
+    } else if (strcmp(head, "..") == 0) {
         nandRemoveTailToken(notail, dir);
         nandConvertPath(abs, notail, rest);
     } else if (head[0] != '\0') {
-        if (strcmp(dir, s_pathRoot) == 0) {
-            sprintf(newdir, s_fmtAbsHead, head);
+        if (strcmp(dir, "/") == 0) {
+            sprintf(newdir, "/%s", head);
         } else {
-            sprintf(newdir, s_fmtJoinPath, dir, head);
+            sprintf(newdir, "%s/%s", dir, head);
         }
         nandConvertPath(abs, newdir, rest);
     } else {
@@ -162,13 +130,13 @@ static BOOL nandIsRelativePath(const char* path) {
 
 BOOL nandIsPrivatePath(const char* path) {
     size_t len = sizeof("/shared2") - 1;
-    return strncmp(path, s_shared2Prefix, len) == 0;
+    return strncmp(path, "/shared2", len) == 0;
 }
 
 BOOL nandIsUnderPrivatePath(const char* path) {
     size_t len = sizeof("/shared2/") - 1;
 
-    if (strncmp(path, s_nandStringPool, len) == 0 && path[len] != '\0') {
+    if (strncmp(path, "/shared2/", len) == 0 && path[len] != '\0') {
         return TRUE;
     }
 
@@ -182,8 +150,14 @@ BOOL nandIsInitialized(void) {
 typedef void (*NANDLoggingCallback)(BOOL result);
 BOOL NANDLoggingAddMessageAsync(NANDLoggingCallback cb, const char* fmt, ...);
 
+// name-guess: tells the codes between ISFS's internal range (0 to -23) and its
+// public one (-101 down). Retail keeps only the compares: nothing in the release
+// build uses the answer.
+static BOOL nandIsReservedErrorCode(s32 result) {
+    return result < -23 && result >= -100;
+}
+
 s32 nandConvertErrorCode(s32 result) {
-    char* strBase = __NANDVersion;
     int i;
 
     // clang-format off
@@ -241,42 +215,29 @@ s32 nandConvertErrorCode(s32 result) {
             if (result == -0x72 || result == -0x74 || result == -0x75 ||
                 result == -0x9 || result == -0xc) {
                 char msg[128] ALIGN(64);
-                sprintf(msg, strBase + 0xC8, result);
+                sprintf(msg, "ISFS error code: %d", result);
                 NANDLoggingAddMessageAsync(NULL, msg);
             }
-            /* Inlined nandReportErrorCode: cmpwi -23 / bge / cmpwi -100. */
-            if (result < -23) {
-                if (result < -100) {
-                    i = i;
-                }
-            }
+            nandIsReservedErrorCode(result);
             return errorMap[i + 1];
         }
     }
 
-    OSReport(strBase + 0xDC, result);
+    OSReport("CAUTION!  Unexpected error code [%d] was found.\n", result);
     {
         char msg[128] ALIGN(64);
-        sprintf(msg, strBase + 0x110, result);
+        sprintf(msg, "ISFS unexpected error code: %d", result);
         NANDLoggingAddMessageAsync(NULL, msg);
     }
-    {
-        s32 mapped = NAND_RESULT_UNKNOWN;
-        /* Inlined nandReportErrorCode: cmpwi -23 / bge / cmpwi -100. */
-        if (result < -23) {
-            if (result < -100) {
-                mapped = mapped;
-            }
-        }
-        return mapped;
-    }
+    nandIsReservedErrorCode(result);
+    return NAND_RESULT_UNKNOWN;
 }
 
 void nandGenerateAbsPath(char* abs, const char* rel) {
     s32 len;
 
     if (strlen(rel) == 0) {
-        strcpy(abs, s_pathEmpty);
+        strcpy(abs, "");
     } else if (nandIsRelativePath(rel)) {
         nandConvertPath(abs, s_currentDir, rel);
     } else {
@@ -289,8 +250,6 @@ void nandGenerateAbsPath(char* abs, const char* rel) {
 }
 
 s32 NANDInit(void) {
-    /* Keep .data base in one reg (r31+off) like retail, not __NANDVersion+off. */
-    char* strBase = __NANDVersion;
     s32 result;
     u64 tid;
     BOOL enabled;
@@ -321,20 +280,20 @@ s32 NANDInit(void) {
         }
 
         if (result == IPC_RESULT_OK) {
-            strcpy(strBase + 0x60, s_homeDir);
+            strcpy(s_currentDir, s_homeDir);
         }
 
         ESP_CloseLib();
 
         if (result != IPC_RESULT_OK) {
-            OSReport(strBase + 0x130);
+            OSReport("Failed to set home directory.\n");
         }
 
-        OSRegisterShutdownFunction((OSShutdownFunctionInfo*)(strBase + 0xa0));
+        OSRegisterShutdownFunction(&s_shutdownFuncInfo);
         enabled = OSDisableInterrupts();
         s_libState = NAND_LIB_INITIALIZED;
         OSRestoreInterrupts(enabled);
-        OSRegisterVersion(s_nandVersion);
+        OSRegisterVersion(__NANDVersion);
         return NAND_RESULT_OK;
     } else {
         enabled = OSDisableInterrupts();
@@ -383,7 +342,7 @@ s32 nandChangeDir(const char* path, NANDCommandBlock* block, BOOL async,
     // Retail duplicates absolute-path construction for the async/sync arms.
     if (async) {
         if (strlen(path) == 0) {
-            strcpy(block->path, s_pathEmpty);
+            strcpy(block->path, "");
         } else if (nandIsRelativePath(path)) {
             nandConvertPath(block->path, s_currentDir, path);
         } else {
@@ -396,7 +355,7 @@ s32 nandChangeDir(const char* path, NANDCommandBlock* block, BOOL async,
 
         // Inline private check: if/else TRUE/FALSE (not cntlzw from == 0).
         if (!priv) {
-            if (strncmp(block->path, s_shared2Prefix, sizeof("/shared2") - 1) ==
+            if (strncmp(block->path, "/shared2", sizeof("/shared2") - 1) ==
                 0) {
                 isPrivate = TRUE;
             } else {
@@ -416,7 +375,7 @@ s32 nandChangeDir(const char* path, NANDCommandBlock* block, BOOL async,
     MEMCLR(&stackPath);
 
     if (strlen(path) == 0) {
-        strcpy(stackPath, s_pathEmpty);
+        strcpy(stackPath, "");
     } else if (nandIsRelativePath(path)) {
         nandConvertPath(stackPath, s_currentDir, path);
     } else {
@@ -428,7 +387,7 @@ s32 nandChangeDir(const char* path, NANDCommandBlock* block, BOOL async,
     }
 
     if (!priv) {
-        if (strncmp(stackPath, s_shared2Prefix, sizeof("/shared2") - 1) == 0) {
+        if (strncmp(stackPath, "/shared2", sizeof("/shared2") - 1) == 0) {
             isPrivate = TRUE;
         } else {
             isPrivate = FALSE;
@@ -562,14 +521,14 @@ void NANDInitBanner(NANDBanner* banner, u32 flags, const wchar_t* title,
     banner->flags = flags;
     banner->magic = NAND_BANNER_MAGIC;
 
-    if (wcscmp(title, s_wEmpty) == 0) {
-        wcsncpy(banner->title, s_wSpace, NAND_BANNER_TITLE_MAX);
+    if (wcscmp(title, L"") == 0) {
+        wcsncpy(banner->title, L" ", NAND_BANNER_TITLE_MAX);
     } else {
         wcsncpy(banner->title, title, NAND_BANNER_TITLE_MAX);
     }
 
-    if (wcscmp(subtitle, s_wEmpty) == 0) {
-        wcsncpy(banner->subtitle, s_wSpace, NAND_BANNER_TITLE_MAX);
+    if (wcscmp(subtitle, L"") == 0) {
+        wcsncpy(banner->subtitle, L" ", NAND_BANNER_TITLE_MAX);
     } else {
         wcsncpy(banner->subtitle, subtitle, NAND_BANNER_TITLE_MAX);
     }

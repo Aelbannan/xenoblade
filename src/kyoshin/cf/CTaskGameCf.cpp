@@ -199,10 +199,8 @@ void CTaskGameCf::setPooledMove(){
 
         CDeviceVI::setGammaValue(Class_80296898::getInstance()->mFrameCount - 1);
 
-        // volatile forces MWCC to emit the retail load/test + reload/clear shape
-        volatile u32& flags = mFlags;
-        if(flags & 1){
-            flags &= ~1u;
+        if(chkFlagBit(0)){
+            setFlagBit(0, false);
 
             // Tear down the environment/culling/UI tasks (SetRemove = flag byte 0x39).
             if(getGlobalSda()){

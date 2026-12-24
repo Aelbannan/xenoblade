@@ -11,19 +11,21 @@ For every unit this walks the ``R_PPC_ADDR32`` relocations of the data objects
 (vtables, RTTI records, name lists, command tables) and compares each slot's
 target with retail's:
 
-* objects are paired by name; objects without a stable name (``lbl_...``,
-  ``@123``) are paired through the instruction that loads them, at the same
-  offset of the same function, and through the slots that point at them
+* objects are paired by name, except compiler-made ones (``@123``), whose
+  numbers mean nothing; those and unnamed ones (``lbl_...``) are paired through
+  the instruction that loads them, at the same offset of the same function,
+  through the slots that point at them, and last by their place in the section,
+  measured in the object as the linker leaves it (``lib/weak_dedup.py``)
 * a slot matches when both targets have the same name and offset, when both are
   data of this unit with the same contents (strings, base lists), compared
   recursively, or when both are at the same place in ``.bss``
 * where one side has a plain word, the word has to be the address of the other
   side's target: the splitter takes some table bytes for pointers
 
-A finished unit (objdiff ``metadata.complete``) must have no difference; there
-is no baseline.  Other units are only reported.  Objects that only ours has are
+A finished unit (objdiff ``metadata.complete``) must have no difference and no
+retail table without a partner; there is no baseline.  Other units are only reported.  Objects that only ours has are
 ignored (weak copies the linker drops), and switch tables belong to
-``jump-table-gate``.  A retail table that cannot be paired is counted, not failed.
+``jump-table-gate``.
 
 The gate reads existing objects, so build first under the lock.
 """
@@ -31,6 +33,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import sys
 from bisect import bisect_right
 from concurrent.futures import ProcessPoolExecutor
@@ -41,12 +44,14 @@ from typing import NamedTuple
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from tools.coop.lib.objread import Elf, Reloc, Symbol, read_elf  # noqa: E402
 from tools.coop.lib.reloc_canon import parse_symbols  # noqa: E402
+from tools.coop.lib.weak_dedup import linked_view  # noqa: E402
 
 # XB_REPO_ROOT: measure another checkout (checkpoint --isolated: .scratch/landtree)
 ROOT = Path(os.environ.get("XB_REPO_ROOT") or Path(__file__).resolve().parents[2]).resolve()
 
 STT_OBJECT, STT_FUNC = 1, 2
 R_PPC_ADDR32 = 1
+COMPILER_MADE = re.compile(r"@\d+")
 DATA_SECTIONS = (".data", ".rodata", ".sdata", ".sdata2")
 
 
@@ -145,7 +150,7 @@ def is_address_of(word: int, p: Place, addresses: dict) -> bool:
 
 def pair_tables(retail: Obj, ours: Obj) -> dict[str, str]:
     """Retail data object -> ours: by name, then by the code that loads both."""
-    pairs = {n: n for n in retail.tables if n in ours.tables}
+    pairs = {n: n for n in retail.tables if n in ours.tables and not COMPILER_MADE.fullmatch(n)}
     for name, f in retail.functions.items():
         g = ours.functions.get(name)
         if g is None or g.size != f.size:
@@ -175,10 +180,36 @@ def show(p: Place | None) -> str:
     return p.symbol.name + (f"+{p.offset:#x}" if p.offset else "")
 
 
-def compare(retail_elf: Elf, ours_elf: Elf, addresses=retail_addresses) -> tuple[list[Slot], int, list[str]]:
-    """(slots that differ, slots compared, retail tables without a partner)."""
+def pair_by_place(retail: Obj, linked: Obj, names: list[str]) -> dict[str, str]:
+    """Pairs for *names*: our object at the same offset of the same section after the link."""
+    at = {(linked.section(s), s.value): n for n, s in linked.tables.items()}
+    pairs = {}
+    for name in names:
+        s = retail.tables[name]
+        if partner := at.get((retail.section(s), s.value)):
+            pairs[name] = partner
+    return pairs
+
+
+def compare(retail_elf: Elf, ours_elf: Elf, addresses=retail_addresses, linked=None,
+            ) -> tuple[list[Slot], int, list[str]]:
+    """(slots that differ, slots compared, retail tables without a partner).
+
+    *linked* returns our object as the linker leaves it; it is asked for only
+    when a table has no partner otherwise.
+    """
     retail, ours = Obj(retail_elf), Obj(ours_elf)
     pairs = pair_tables(retail, ours)
+    wrong, compared, lone = compare_pairs(retail, ours, pairs, addresses)
+    if lone and linked is not None:
+        found = pair_by_place(retail, Obj(linked()), lone)
+        if found:
+            return compare_pairs(retail, ours, pairs | found, addresses)
+    return wrong, compared, lone
+
+
+def compare_pairs(retail: Obj, ours: Obj, pairs: dict[str, str], addresses
+                  ) -> tuple[list[Slot], int, list[str]]:
     wrong: list[Slot] = []
     unpaired: list[str] = []
     reached: set[str] = set()
@@ -211,8 +242,14 @@ def compare(retail_elf: Elf, ours_elf: Elf, addresses=retail_addresses) -> tuple
     return wrong, compared, [n for n in unpaired if n not in reached]
 
 
-def check_unit(paths: tuple[str, str]) -> tuple[list[Slot], int, list[str]]:
-    return compare(read_elf(paths[0]), read_elf(paths[1]))
+def check_unit(unit: tuple[str, bool, tuple[str, str]]) -> tuple[list[Slot], int, list[str]]:
+    name, finished, (retail, ours) = unit
+
+    def linked() -> Elf:
+        view = linked_view(Path(ours), ROOT, "us", name.removeprefix("main/"), retail_object=Path(retail))
+        return read_elf(view.path)
+
+    return compare(read_elf(retail), read_elf(ours), linked=linked if finished else None)
 
 
 def scan(root: Path = ROOT, jobs: int = 4) -> tuple[dict, dict, int, list[str], dict]:
@@ -235,7 +272,7 @@ def scan(root: Path = ROOT, jobs: int = 4) -> tuple[dict, dict, int, list[str], 
     compared = 0
     with ProcessPoolExecutor(jobs) as pool:
         for (name, finished, _), (wrong, n, lone) in zip(
-                units, pool.map(check_unit, [u[2] for u in units], chunksize=16)):
+                units, pool.map(check_unit, units, chunksize=16)):
             compared += n
             if finished and lone:
                 unpaired[name] = lone
@@ -248,9 +285,6 @@ def gate(verbose: bool = False, jobs: int = 4) -> int:
     failing, open_units, compared, missing, lone = scan(ROOT, jobs)
     print(f"vtable-slot-gate: {compared} pointer slot(s) compared, "
           f"{sum(map(len, lone.values()))} table(s) of finished units not paired")
-    if verbose:
-        for unit, tables in sorted(lone.items()):
-            print(f"  not paired: {unit} {' '.join(tables)}")
     if open_units:
         print(f"vtable-slot-gate: {sum(map(len, open_units.values()))} slot(s) differ in "
               f"{len(open_units)} unfinished unit(s) (reported only)")
@@ -261,10 +295,12 @@ def gate(verbose: bool = False, jobs: int = 4) -> int:
     for unit, slots in sorted(failing.items()):
         for s in slots:
             print(f"FAIL: {unit} {s.table}+{s.offset:#x}: retail {s.retail}, ours {s.ours}", file=sys.stderr)
+    for unit, tables in sorted(lone.items()):
+        print(f"FAIL: {unit}: nothing of ours pairs with {' '.join(tables)}", file=sys.stderr)
     if missing:
         print(f"FAIL: {len(missing)} finished unit(s) without a built object (build first): "
               + ", ".join(missing[:5]), file=sys.stderr)
-    if failing or missing:
+    if failing or missing or lone:
         print("  (a swapped vtable slot usually means the class declares its virtuals in another order)",
               file=sys.stderr)
         return 1
@@ -276,7 +312,7 @@ if __name__ == "__main__":
     import argparse
 
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--verbose", action="store_true", help="also list the slots of unfinished units and the tables without a partner")
+    ap.add_argument("--verbose", action="store_true", help="also list the slots of unfinished units")
     ap.add_argument("-j", "--jobs", type=int, default=4)
     args = ap.parse_args()
     sys.exit(gate(args.verbose, args.jobs))

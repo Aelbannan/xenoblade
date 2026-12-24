@@ -2,7 +2,6 @@
 #include "kyoshin/cf/CfBdat.hpp"
 #include <nw4r/lyt/lyt_drawInfo.h>
 #include <nw4r/ut/ut_PackedFont.h>
-extern "C" void* getFontInfo__11CDeviceFontFUl(u32 arg);
 
 #include "kyoshin/menu/CMenuVision.hpp"
 #include "kyoshin/CItemBoxGrid_Color.hpp"
@@ -40,13 +39,6 @@ static inline void menuVisionCopyQuad(GXColorS10& dst, const GXColorS10& src) {
     dst.g = src.g;
     dst.b = src.b;
     dst.a = src.a;
-}
-
-inline CColorS10::CColorS10(s16 _r, s16 _g, s16 _b, s16 _a) {
-    a = _a;
-    b = _b;
-    g = _g;
-    r = _r;
 }
 
 // Damage text colours (packed RGBA8, .sdata).
@@ -292,7 +284,7 @@ void CMenuVision::Init() {
         // Per-index special setup
         if (i == 1) {
             IDeviceFontInfo* fontObj = static_cast<IDeviceFontInfo*>(
-                getFontInfo__11CDeviceFontFUl(1));
+                CDeviceFont::getFontInfo(1));
             nw4r::ut::Font* devFont = fontObj->getFont();
 
             setLayoutTextBoxFont(e.mLayout, "txt_action_u", devFont);

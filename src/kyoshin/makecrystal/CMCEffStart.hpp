@@ -24,10 +24,8 @@ public:
     void update();
     void destroy();
     int isFinished();
-    // Retail vtable lbl_eu_80536114 word 4 (+0x10) is startInAnim (the slot
-    // dispatched by CModelDispMakeCrystal's state runners; the UpRed/UpBlue/
-    // UpGreen/UpRank/Divide leaves carry their play() at the same +0x10 word).
-    virtual void startInAnim();
+    // Starts the in animation; the leaves add their own state.
+    virtual void play();
     void updateInAnim();
 
     u8 unk4;
@@ -48,7 +46,7 @@ public:
     CMCEffUpRed(nw4r::lyt::ArcResourceAccessor*);
     virtual ~CMCEffUpRed();
     virtual void init();
-    void play();
+    virtual void play();
     CMCEffUpRed();
 };
 /******************************************************************************
@@ -61,7 +59,7 @@ public:
     CMCEffUpBlue(nw4r::lyt::ArcResourceAccessor*);
     virtual ~CMCEffUpBlue();
     virtual void init();
-    void play();
+    virtual void play();
     CMCEffUpBlue();
 };
 /******************************************************************************
@@ -74,7 +72,7 @@ public:
     CMCEffUpGreen(nw4r::lyt::ArcResourceAccessor*);
     virtual ~CMCEffUpGreen();
     virtual void init();
-    void play();
+    virtual void play();
     CMCEffUpGreen();
 };
 /******************************************************************************
@@ -219,7 +217,7 @@ public:
     CMCEffUpRank(nw4r::lyt::ArcResourceAccessor*);
     virtual ~CMCEffUpRank();
     virtual void init();
-    void play();
+    virtual void play();
     CMCEffUpRank();
 };
 /******************************************************************************
@@ -232,7 +230,7 @@ public:
     CMCEffDivide(nw4r::lyt::ArcResourceAccessor*);
     virtual ~CMCEffDivide();
     virtual void init();
-    void play();
+    virtual void play();
     CMCEffDivide();
 };
 /******************************************************************************

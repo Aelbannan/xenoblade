@@ -87,7 +87,7 @@ int CMCEffStart::isFinished() {
     return unk5;
 }
 
-void CMCEffStart::startInAnim() {
+void CMCEffStart::play() {
     unk4 = 1;
     mAnimTrans->SetFrame(0.0f);
     unk5 = 0;
@@ -118,7 +118,7 @@ void CMCEffUpRed::init() {
 }
 
 void CMCEffUpRed::play() {
-    CMCEffStart::startInAnim();
+    CMCEffStart::play();
     playUISound(0x8c); //140 Dec
 }
 /******************************************************************************
@@ -140,7 +140,7 @@ void CMCEffUpBlue::init() {
 }
 
 void CMCEffUpBlue::play() {
-    CMCEffStart::startInAnim();
+    CMCEffStart::play();
     playUISound(0x8c); //140 Dec
 }
 /******************************************************************************
@@ -162,7 +162,7 @@ void CMCEffUpGreen::init() {
 }
 
 void CMCEffUpGreen::play() {
-    CMCEffStart::startInAnim();
+    CMCEffStart::play();
     playUISound(0x8c); //140 Dec
 }
 /******************************************************************************
@@ -691,7 +691,7 @@ void CMCEffUpRank::init() {
 }
 
 void CMCEffUpRank::play() {
-    CMCEffStart::startInAnim();
+    CMCEffStart::play();
     playUISound(0x8d);
 }
 /******************************************************************************
@@ -714,7 +714,7 @@ void CMCEffDivide::init() {
 }
 
 void CMCEffDivide::play() {
-    CMCEffStart::startInAnim();
+    CMCEffStart::play();
     playUISound(0x8d);
 }
 /******************************************************************************

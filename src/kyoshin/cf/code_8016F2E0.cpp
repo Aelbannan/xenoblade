@@ -29,7 +29,7 @@ u16 sReloadSubId;
 u16 sReloadParam1;
 u16 sReloadType;
 float sReloadTimer;
-volatile u16 sReloadLocationChanged;  // volatile: getReloadCand re-reads it for the bit-0 clear
+ml::CFlags<u16> sReloadLocationChanged;  // bit 0: the area changed since the last reload
 
 // Row of the current map in the field map list BDAT. The word-sized return is
 // what retail's register choice in reloadInRange shows; callers narrow it to
@@ -146,9 +146,9 @@ void clearReloadGlobals() {
 
 extern "C" void updateReloadTypeState(u16 areaId, u16 subId) {
     if (sReloadAreaId == areaId && sReloadSubId == subId) {
-        sReloadLocationChanged &= 0xFFFE;
+        sReloadLocationChanged.clear(1);
     } else {
-        sReloadLocationChanged |= 0x1;
+        sReloadLocationChanged.set(1);
     }
     sReloadTimer = 0.0f;
     sReloadAreaId = areaId;
@@ -319,8 +319,8 @@ u16 getReloadCand(const ml::CVec3* pos, u16* out1, u16* counter, u16* out2,
     u16 initial = *counter;
     if (::cf::CfBdat::spFldMapListFileData != 0) {
         u16 rnd = (u16)CfT_DispatchFrameCounts();
-        locChanged = sReloadLocationChanged & 1;
-        sReloadLocationChanged &= 0xFFFE;
+        locChanged = sReloadLocationChanged.test(1);
+        sReloadLocationChanged.clear(1);
         u16 mrand = (u16)ml::math::mtRand(0x64);
         *counter = 2;
         while (*counter >= 1) {
@@ -447,9 +447,4 @@ static inline void readReloadParam1(BdatHeader* bdat, u16 row) {
 extern "C" void updateReloadP1(const ml::CVec3* pos) {
     readReloadParam1(::cf::CfBdat::spFldMapListFileData, getCurFldMapRow());
     runReloadMain(pos);
-}
-
-// Static initializer for the reload-state flags (.ctors entry).
-extern "C" void sinit_8016ED44() {
-    sReloadLocationChanged = 0;
 }

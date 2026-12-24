@@ -83,6 +83,10 @@ public:
     virtual void gatePresent(u32 id);
     virtual void initFields();
     virtual void updateState();
+    // Inline: the weak copy that survives follows CfObjectImplWalker's
+    // destructor. The callers in CfObjectEff, CfObjectMove and CfObjectPoint,
+    // linked earlier, have no copy: the root class only declares the slot.
+    virtual void noopA8(const ml::CVec3* vec) {}
     virtual void resetFull();
     virtual void pushEventId();
 

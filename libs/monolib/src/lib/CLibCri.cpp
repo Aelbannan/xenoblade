@@ -47,8 +47,7 @@ CLibCri* CLibCri::spInstance;
 extern "C" void (*sOldAXCallback)(void);
 void (*sOldAXCallback)(void);
 
-// Empty error callback (free function)
-void handleCriError() {}
+void handleCriError();
 
 // ============================================================================
 // CLibCri AX callback handler
@@ -127,15 +126,14 @@ int CLibCri::startMovie(const char* filename, u32 allocHandle, u32 allocHandle2,
     return CLibCriMoviePlay::startMovie(filename, allocHandle, allocHandle2, globalPause, waitFinish);
 }
 void CLibCri::stopMovie(int id) { CLibCriMoviePlay::stopMovie(id); }
+void CLibCri::setMoviePause(u32 id, bool pause) {
+    CLibCriMoviePlay::setMoviePause(pause, id);
+}
 void CLibCri::clearMoviePause(int id) { CLibCriMoviePlay::clearMovieGlobalPause(id); }
 bool CLibCri::isMovieGlobalPaused(int id) { return CLibCriMoviePlay::isMovieGlobalPaused(id); }
 bool CLibCri::isMoviePlaying(u32 id) { return CLibCriMoviePlay::isMoviePlaying(id); }
 bool CLibCri::renderMovie(int id, const ml::CRect16& rect) { return CLibCriMoviePlay::renderMovie(id, rect); }
 int CLibCri::getMovieWorkSize() { return CLibCriMoviePlay::getMovieWorkSize(); }
-
-void CLibCri::setMoviePause(u32 id, bool pause) {
-    CLibCriMoviePlay::setMoviePause(pause, id);
-}
 
 // Empty virtual override
 void CLibCri::wkUpdate() {}
@@ -203,6 +201,9 @@ bool CLibCri::wkStandbyLogout() {
     }
     return false;
 }
+
+// Empty error callback (free function)
+void handleCriError() {}
 
 // ============================================================================
 // IErrorWii virtual override

@@ -6,10 +6,38 @@
 
 struct SfdHandle;
 
+/* Transfer-module interface (JP map: SFD_tr_in_mem, SFD_tr_sd_mps,
+ * SFD_tr_vd_mpv, ...).  Slot order follows the SFxxx_ entry points each
+ * module exports.  The slots stay untyped (void*) because the decompiled
+ * entry points do not yet agree on one signature per slot (int/s32/void*
+ * returns differ between modules). */
+typedef struct SfdTrIf {          /* name-guess */
+    void* init;                   /* 0x00 */
+    void* finish;                 /* 0x04 */
+    void* execServer;             /* 0x08 */
+    void* create;                 /* 0x0C */
+    void* destroy;                /* 0x10 */
+    void* requestStop;            /* 0x14 */
+    void* start;                  /* 0x18 */
+    void* stop;                   /* 0x1C */
+    void* pause;                  /* 0x20 */
+    void* getWrite;               /* 0x24 */
+    void* addWrite;               /* 0x28 */
+    void* getRead;                /* 0x2C */
+    void* addRead;                /* 0x30 */
+    void* seek;                   /* 0x34 */
+    void* ext;                    /* 0x38 */
+} SfdTrIf;                        /* 0x3C */
+
+/* Transfer modules linked into the library, NULL behind the last one */
+typedef struct SfdTrLst {         /* name-guess */
+    const SfdTrIf* tr[15];        /* 0x00 */
+} SfdTrLst;                       /* 0x3c */
+
 /* SFD_Create parameter block.  mwsfdcre.c fills one and sfd_ply.c copies its
  * first 0x50 bytes into the player handle as the initial runtime config. */
 typedef struct SfdCreateCfg {
-    const void* const* trTbl; /* 0x00 transfer module of each stage, NULL = none */
+    const SfdTrIf* const* trTbl; /* 0x00 transfer module of each stage, NULL = none */
     u8* stmBuf;             /* 0x04 stream buffer, 32-byte aligned by sfply_InitHn */
     s32 bufSiz[8];          /* 0x08 size of each buffer slot inside stmBuf */
     s32 field_0x28;         /* 0x28 */
@@ -921,30 +949,6 @@ typedef struct SfdTrcRecIn {    /* name-guess: entry-only record */
     SfdTrcArgs entry;           /* 0x04 */
 } SfdTrcRecIn;                  /* 0x6C */
 
-/* Transfer-module interface (JP map: SFD_tr_in_mem, SFD_tr_sd_mps,
- * SFD_tr_vd_mpv, ...).  Slot order follows the SFxxx_ entry points each
- * module exports.  The slots stay untyped (void*) because the decompiled
- * entry points do not yet agree on one signature per slot (int/s32/void*
- * returns differ between modules). */
-typedef struct SfdTrIf {          /* name-guess */
-    void* init;                   /* 0x00 */
-    void* finish;                 /* 0x04 */
-    void* execServer;             /* 0x08 */
-    void* create;                 /* 0x0C */
-    void* destroy;                /* 0x10 */
-    void* requestStop;            /* 0x14 */
-    void* start;                  /* 0x18 */
-    void* stop;                   /* 0x1C */
-    void* pause;                  /* 0x20 */
-    void* getWrite;               /* 0x24 */
-    void* addWrite;               /* 0x28 */
-    void* getRead;                /* 0x2C */
-    void* addRead;                /* 0x30 */
-    void* seek;                   /* 0x34 */
-    void* ext;                    /* 0x38 */
-} SfdTrIf;                        /* 0x3C */
-
-
 /* ------------------------------------------------------------------------- */
 /* System work area                                                          */
 /* ------------------------------------------------------------------------- */
@@ -963,7 +967,7 @@ typedef struct SfdErrInf {
 
 /* Library parameters, see mwPlySfdInit() */
 typedef struct SfdInitCfg {
-    s32 field_0x00;        /* 0x00 */
+    SfdTrLst* trLst;       /* 0x00 modules to initialise */
     s32 vsyncRate;         /* 0x04 vertical syncs per 1000 seconds */
 } SfdInitCfg;              /* 0x08 */
 
@@ -981,12 +985,11 @@ typedef struct SfdTimCtx {
  * contexts and the library version word. */
 typedef struct SfdSys {
     s32 cond[100];         /* 0x000 condition words a new player starts with */
-    s32 field_0x190;       /* 0x190 */
-    s32 field_0x194;       /* 0x194 */
+    SfdInitCfg cfg;        /* 0x190 parameters given to SFD_Init() */
     s32 field_0x198;       /* 0x198 */
     SfdTimCtx tim;         /* 0x19c time-unit context */
     u8  field_0x1b0[0x04]; /* 0x1b0 buffer context scratch */
-    u8  trn[0x3c];         /* 0x1b4 transport setup table */
+    SfdTrLst trLst;        /* 0x1b4 copy of the module list */
     s32 field_0x1f0;       /* 0x1f0 */
     struct ADXT* adxt; /* 0x1f4 decoder kept over a reset */
     s32 field_0x1f8;       /* 0x1f8 */

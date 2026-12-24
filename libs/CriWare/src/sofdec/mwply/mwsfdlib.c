@@ -10,8 +10,20 @@
 
 /* Real CriWare rodata objects (JP map names, global linkage). */
 const struct { char build[0x30]; char append[0x24]; } mwsfd_ver_str = {{"\nMWSFD/WII Ver.4.95 Build:Oct 28 2009 21:13:31\n"}, {"Append: MW4302 WII30Jul2008Patch04\n"}};
-const u32 mwsfd_trentry[0xF] = {0};
-__attribute__((aligned(8))) const u32 mwsfd_initsfdpara[2] = {0, 0xEA24};
+extern const SfdTrIf SFD_tr_in_mem;
+extern const SfdTrIf SFD_tr_sd_mps;
+extern const SfdTrIf SFD_tr_vd_mpv;
+extern const SfdTrIf SFD_tr_vo_manu;
+extern const SfdTrIf SFD_tr_ad_adxt;
+extern const SfdTrIf SFD_tr_ao_auto_p;
+extern const SfdTrIf SFD_tr_uo;
+
+/* Transfer modules linked into the player. */
+const SfdTrLst mwsfd_trentry = {{
+    &SFD_tr_in_mem, &SFD_tr_sd_mps, &SFD_tr_vd_mpv, &SFD_tr_vo_manu,
+    &SFD_tr_ad_adxt, &SFD_tr_ao_auto_p, &SFD_tr_uo,
+}};
+const SfdInitCfg mwsfd_initsfdpara = {(SfdTrLst*)&mwsfd_trentry, 59940};
 const u32 mwsfd_siz_mwplyhn = 0x690;
 /* Real compiler string-table objects (JP map, local linkage). */
 __attribute__((aligned(4))) static const struct { char s0[0x10]; char s1[0x14]; } sMwPlyInitSfdFx_09C = {{"mwPlyInitSfdFx"},{"mwPlyFinishSfdFx"}};
@@ -267,7 +279,9 @@ s32 MWSFLIB_SetErrCode(s32 code) {
 
 /* Returns 0 or an error code, which is also recorded in the library work */
 s32 mwPlySfdInit(s32 vsyncRate) {
-    SfdInitCfg cfg = {mwsfd_initsfdpara[0], vsyncRate};
+    SfdInitCfg cfg = mwsfd_initsfdpara;
+
+    cfg.vsyncRate = vsyncRate;
 
     if (SFD_IsVersionCompatible("2.119", 0x39B0) != 1) {
         MWSFSVM_Error("E011081 mwPlySfdInit: Not compatible SFD Version.");

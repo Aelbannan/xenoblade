@@ -2931,7 +2931,14 @@ def main() -> int:
         help="Vtable and pointer-table slots of finished units against retail (no baseline)",
     )
     p_slot_gate.add_argument("--verbose", action="store_true",
-                             help="also list the slots of unfinished units and the tables without a partner")
+                             help="also list the slots of unfinished units")
+
+    p_image_gate = sub.add_parser(
+        "linked-image-gate",
+        help="The linked image against the retail DOL for every finished unit (no baseline)",
+    )
+    p_image_gate.add_argument("--verbose", action="store_true",
+                              help="every difference, and the pointers that were not checked")
 
     p_complete_gate = sub.add_parser(
         "complete-unit-gate",
@@ -3198,6 +3205,11 @@ def main() -> int:
         from tools.coop import vtable_slot_gate
 
         return vtable_slot_gate.gate(args.verbose)
+
+    if args.command == "linked-image-gate":
+        from tools.coop import linked_image_gate
+
+        return linked_image_gate.gate(args.verbose)
 
     if args.command == "complete-unit-gate":
         from tools.coop import complete_unit_gate

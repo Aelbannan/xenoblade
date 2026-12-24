@@ -25,13 +25,6 @@ using LOD::LODG3dMgr;
 int LodMemPersistentBuffer;
 u32 lbl_eu_80665834;
 
-// 0x0C-byte element-list header at the shared-buffer base (initElementList).
-struct LODElemList {
-    LODElem20* mHead;     // 0x00 first element
-    u32        mField_4;  // 0x04 payload word (set by the caller)
-    LODElem20* mTail;     // 0x08 second element
-};
-
 // Buffer at field_0x4: 0x74-byte header followed by a per-id u32 table
 // (getOrCreatePoolData reads the two words at id*2 / id*2+1 to size a block).
 struct LODBuf74 {
@@ -144,37 +137,27 @@ u8* LOD::LODMemMan::allocatePoolBlock(LODPoolBlock* head, u32 size, int id) {
 }
 
 // ---------------------------------------------------------------------------
-// mergeElementList: walk the element list (head at +0x8) and merge the element
-// whose +0x20 pointer equals `target` into the previous element: the flag
-// word is cleared when there is no previous element, otherwise (previous
-// element's flag bit 0 set) the previous element absorbs the target's +0x4
-// value and skips it via +0x8.
+// freePoolBlock: free the pool block whose data starts at `target`.  When
+// the block before it is free too, that one takes over its size and link.
 // ---------------------------------------------------------------------------
-void LOD::LODMemMan::mergeElementList(LODElem20* list, u32 target) {
-    u32* cur = (u32*)list;
-    u32* prev = 0;
+void LOD::LODMemMan::freePoolBlock(LODPoolBlock* list, u32 target) {
+    LODPoolBlock* cur = list;
+    LODPoolBlock* prev = 0;
     while (cur) {
-        if ((u32)&cur[8] == target) {
-            cur[0] = 0;
+        if ((u32)&cur[1] == target) {
+            cur->mFlags = 0;
             if (prev == 0) {
                 return;
             }
-            if ((prev[0] & 1) != 0) {
+            if ((prev->mFlags & 1) != 0) {
                 return;
             }
-            // Read the merge pair in retail load order (cur[1] before prev[1]):
-            // the volatile pins the source order (MWCC_CASES sfmps_pesfn
-            // load-pair rule - one-time state reads, no aliasing writes in
-            // scope), and declaring vp first makes the allocator land prev's
-            // word in r0 so the sum reuses it (add r0,r4,r0 like retail).
-            u32 vp;
-            u32 vc = *(volatile u32*)&cur[1];
-            vp = *(volatile u32*)&prev[1];
-            prev[1] = vc + vp;
-            prev[2] = cur[2];            return;
+            prev->mSize = cur->getSize() + prev->getSize();
+            prev->mNext = cur->mNext;
+            return;
         }
         prev = cur;
-        cur = (u32*)cur[2];
+        cur = cur->mNext;
     }
 }
 
@@ -209,13 +192,12 @@ void LOD::LODMemMan::markPoolBlockReady(LODPoolBlock* list, u32 target) {
 }
 
 // ---------------------------------------------------------------------------
-// initElementList: initialise the element-list head/tail links and buffer slot.
-// Auto-inline off so callers emit a real tail call (retail `b`).
+// initPool: one free block that covers the whole pool.
 // ---------------------------------------------------------------------------
-void LOD::LODMemMan::initElementList(LODElemList* head, u32 arg) {
-    head->mHead = 0;
-    head->mTail = 0;
-    head->mField_4 = arg;
+void LOD::LODMemMan::initPool(LODPoolBlock* list, u32 size) {
+    list->mFlags = 0;
+    list->mNext = 0;
+    list->mSize = size;
 }
 
 // ---------------------------------------------------------------------------
@@ -283,7 +265,7 @@ void LOD::LODMemMan::initElementBuffers(u32 handle, u32 size) {
             }
         }
     }
-    mElementList = 0;
+    mPool = 0;
     mFlags = 1;
     mView_1C = (u8*)size;
     mFile = 0;
@@ -318,7 +300,7 @@ void LOD::LODMemMan::resetManagerState() {
         CDeviceFile::cancel(mFile);
         mFile = 0;
     }
-    mElementList = 0;
+    mPool = 0;
     mFlags = 0;
     mName = "";
 }
@@ -392,20 +374,20 @@ void LOD::LODMemMan::allocSecondaryBuffers(u32 count20, u32 count18, u32 count48
 
 // ---------------------------------------------------------------------------
 // adjustBufferOffsets: when the +0x4 buffer is present, adjust the +0xC and +0x18
-// offsets by `delta` and tail-call initElementList with the new base.
+// offsets by `delta` and tail-call initPool with the new base.
 // ---------------------------------------------------------------------------
 // ---------------------------------------------------------------------------
 // adjustBufferOffsets: when the +0x4 buffer is present, adjust the +0xC and +0x18
 // offsets by `delta` (retail: r4 = this->field_0x1C reload, r6 = delta; r5 is
-// an unused caller-leftover) and tail-call initElementList with the new base
+// an unused caller-leftover) and tail-call initPool with the new base
 // and the remaining size.
 // ---------------------------------------------------------------------------
 void LOD::LODMemMan::adjustBufferOffsets(int unk, int unused, int delta) {
     if (mData != 0) {
         int rem = (int)mView_1C - delta;
-        mElementList = mData + delta;
+        mPool = (LODPoolBlock*)(mData + delta);
         mCount_18 = rem;
-        LOD::LODMemMan::initElementList((LODElemList*)(mData + delta), (u32)rem);
+        LOD::LODMemMan::initPool(mPool, (u32)rem);
     }
 }
 
@@ -417,7 +399,7 @@ void LOD::LODMemMan::adjustBufferOffsets(int unk, int unused, int delta) {
 // field_0x24..0x2C.
 // ---------------------------------------------------------------------------
 u8* LOD::LODMemMan::getOrCreatePoolData(int id) {
-    LODPoolBlock* block = LOD::LODMemMan::findPoolBlockById((LODPoolBlock*)mElementList, id);
+    LODPoolBlock* block = LOD::LODMemMan::findPoolBlockById(mPool, id);
     if (block != 0) {
         // Ready bit set: hand back the data area behind the block header.
         if (!(block->mFlags & 2)) return 0;
@@ -429,7 +411,7 @@ u8* LOD::LODMemMan::getOrCreatePoolData(int id) {
         u32* arr = buf->mPairs;
         // Retail re-reads arr[id2+1] for the mBlockSize store rather than
         // reusing the allocator size argument.
-        u8* data = LOD::LODMemMan::allocatePoolBlock((LODPoolBlock*)mElementList, arr[id2 + 1], id);
+        u8* data = LOD::LODMemMan::allocatePoolBlock(mPool, arr[id2 + 1], id);
         if (data != 0) {
             mBlock = data;
             mBlockOffset = arr[id2];
@@ -440,10 +422,9 @@ u8* LOD::LODMemMan::getOrCreatePoolData(int id) {
     return 0;
 }
 
-// retail: lwz r3,0xC(r3); b mergeElementList -- delegates to the element-list
-// header stored at +0xC of the LODMemMan.
+// retail: lwz r3,0xC(r3); b freePoolBlock.
 void LOD::LODMemMan::delegateMergeToSub(LOD::LODMemMan* manager, u32 target) {
-    LOD::LODMemMan::mergeElementList((LODElem20*)manager->mElementList, target);
+    LOD::LODMemMan::freePoolBlock(manager->mPool, target);
 }
 
 void LOD::LODMemMan::setArchiveReadyFlag() {
@@ -516,7 +497,7 @@ void LOD::LODMemMan::driveArchiveLoadState() {
         if (flags & 0x10000) {
             if (flags & 0x20000) {
                 mFlags = flags & ~0x30040u;
-                LOD::LODMemMan::markPoolBlockReady((LODPoolBlock*)mElementList, (u32)mBlock);
+                LOD::LODMemMan::markPoolBlockReady(mPool, (u32)mBlock);
             }
         } else {
             mFlags = flags | 0x10000;

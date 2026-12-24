@@ -7,6 +7,7 @@
 #include "monolib/lib/UnkClass_8045F564.hpp"
 #include "monolib/scn/IScnRender.hpp"
 #include "kyoshin/IUIWindow.hpp"
+#include "kyoshin/CItemBoxGrid_Color.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/menu/CBattleChainMenuState.hpp"
 
@@ -112,56 +113,55 @@ extern const char lbl_eu_8051088C[];
 // cbRenderBefore flag (.sbss); bit 0x200000 gates CMenuBattleChain::Move.
 #include "kyoshin/cf/CfGameManagerData.hpp"
 
-// Battle-chain pane colour records (4x u16; zero-init .sbss, filled at
-// startup by sinit_802AAF24, passed as pairs to PaneMatSetTevColorsByName).
-extern GXColorS10 chainIconColorT1A;
-extern GXColorS10 chainIconColorT1B;
-extern GXColorS10 chainIconColorT2A;
-extern GXColorS10 chainIconColorT2B;
-extern GXColorS10 chainIconColorT4A;
-extern GXColorS10 chainIconColorT4B;
-extern GXColorS10 chainIconColorT5A;
-extern GXColorS10 chainIconColorT5B;
-extern GXColorS10 chainIconColorT7A;
-extern GXColorS10 chainIconColorT7B;
-extern GXColorS10 chainIconColorT6A;
-extern GXColorS10 chainIconColorT6B;
-extern GXColorS10 chainIconColorT3A;
-extern GXColorS10 chainIconColorT3B;
-extern GXColorS10 chainIconColorT8A;
-extern GXColorS10 chainIconColorT8B;
-extern GXColorS10 chainIconGlossColorT1A;
-extern GXColorS10 chainIconGlossColorT1B;
-extern GXColorS10 chainIconGlossColorT2A;
-extern GXColorS10 chainIconGlossColorT2B;
-extern GXColorS10 chainIconGlossColorT4A;
-extern GXColorS10 chainIconGlossColorT4B;
-extern GXColorS10 chainIconGlossColorT5A;
-extern GXColorS10 chainIconGlossColorT5B;
-extern GXColorS10 chainIconGlossColorT7A;
-extern GXColorS10 chainIconGlossColorT7B;
-extern GXColorS10 chainIconGlossColorT6A;
-extern GXColorS10 chainIconGlossColorT6B;
-extern GXColorS10 chainIconGlossColorT3A;
-extern GXColorS10 chainIconGlossColorT3B;
-extern GXColorS10 chainIconGlossColorT8A;
-extern GXColorS10 chainIconGlossColorT8B;
-extern GXColorS10 chainBarColorT1A;
-extern GXColorS10 chainBarColorT1B;
-extern GXColorS10 chainBarColorT2A;
-extern GXColorS10 chainBarColorT2B;
-extern GXColorS10 chainBarColorT4A;
-extern GXColorS10 chainBarColorT4B;
-extern GXColorS10 chainBarColorT5A;
-extern GXColorS10 chainBarColorT5B;
-extern GXColorS10 chainBarColorT7A;
-extern GXColorS10 chainBarColorT7B;
-extern GXColorS10 chainBarColorT6A;
-extern GXColorS10 chainBarColorT6B;
-extern GXColorS10 chainBarColorT3A;
-extern GXColorS10 chainBarColorT3B;
-extern GXColorS10 chainBarColorT8A;
-extern GXColorS10 chainBarColorT8B;
+// Battle-chain pane colour records (set by the static initialiser, passed as pairs to PaneMatSetTevColorsByName).
+extern CColorS10 chainIconColorT1A;
+extern CColorS10 chainIconColorT1B;
+extern CColorS10 chainIconColorT2A;
+extern CColorS10 chainIconColorT2B;
+extern CColorS10 chainIconColorT4A;
+extern CColorS10 chainIconColorT4B;
+extern CColorS10 chainIconColorT5A;
+extern CColorS10 chainIconColorT5B;
+extern CColorS10 chainIconColorT7A;
+extern CColorS10 chainIconColorT7B;
+extern CColorS10 chainIconColorT6A;
+extern CColorS10 chainIconColorT6B;
+extern CColorS10 chainIconColorT3A;
+extern CColorS10 chainIconColorT3B;
+extern CColorS10 chainIconColorT8A;
+extern CColorS10 chainIconColorT8B;
+extern CColorS10 chainIconGlossColorT1A;
+extern CColorS10 chainIconGlossColorT1B;
+extern CColorS10 chainIconGlossColorT2A;
+extern CColorS10 chainIconGlossColorT2B;
+extern CColorS10 chainIconGlossColorT4A;
+extern CColorS10 chainIconGlossColorT4B;
+extern CColorS10 chainIconGlossColorT5A;
+extern CColorS10 chainIconGlossColorT5B;
+extern CColorS10 chainIconGlossColorT7A;
+extern CColorS10 chainIconGlossColorT7B;
+extern CColorS10 chainIconGlossColorT6A;
+extern CColorS10 chainIconGlossColorT6B;
+extern CColorS10 chainIconGlossColorT3A;
+extern CColorS10 chainIconGlossColorT3B;
+extern CColorS10 chainIconGlossColorT8A;
+extern CColorS10 chainIconGlossColorT8B;
+extern CColorS10 chainBarColorT1A;
+extern CColorS10 chainBarColorT1B;
+extern CColorS10 chainBarColorT2A;
+extern CColorS10 chainBarColorT2B;
+extern CColorS10 chainBarColorT4A;
+extern CColorS10 chainBarColorT4B;
+extern CColorS10 chainBarColorT5A;
+extern CColorS10 chainBarColorT5B;
+extern CColorS10 chainBarColorT7A;
+extern CColorS10 chainBarColorT7B;
+extern CColorS10 chainBarColorT6A;
+extern CColorS10 chainBarColorT6B;
+extern CColorS10 chainBarColorT3A;
+extern CColorS10 chainBarColorT3B;
+extern CColorS10 chainBarColorT8A;
+extern CColorS10 chainBarColorT8B;
 
 // Chain-type colour/position constants read by applyChainColorScheme (.sdata).
 extern u32 chainVtxColorT1;
@@ -193,9 +193,6 @@ extern u32 chainTextColorT8;
 
 // Singleton factory (chain-attack menu of the given chain type).
 CMenuBattleChain* createBattleChainMenu(CProcess* parent, CScn* scene, u8 chainType);
-
-// Static colour-table initializer (defined in CMenuBattleChain.cpp).
-extern "C" void sinit_802AAF24();
 
 void tickChainCounter(CMenuBattleChain* menu);
 void applyChainColorScheme(CMenuBattleChain* menu);

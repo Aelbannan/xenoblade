@@ -40,8 +40,7 @@ public:
 
     bool Prepare(const void* pWsdData, s32 wsdOffset,
                  WsdPlayer::StartOffsetType startType, s32 startOffset,
-                 int voices, const WsdPlayer::WsdCallback* pCallback,
-                 u32 callbackArg);
+                 const WsdPlayer::WsdCallback* pCallback, u32 callbackArg);
 
     void SetChannelPriority(int priority);
     void SetReleasePriorityFix(bool flag);

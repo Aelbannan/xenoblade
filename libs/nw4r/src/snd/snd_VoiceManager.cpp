@@ -7,62 +7,6 @@ namespace nw4r {
 namespace snd {
 namespace detail {
 
-// Helper to access protected LinkListImpl members
-struct LinkListImplAccess : ut::detail::LinkListImpl {
-    using ut::detail::LinkListImpl::Erase;
-    using ut::detail::LinkListImpl::Insert;
-};
-
-// Retail-accurate mirror of the Voice object field layout. The class defined
-// in snd_Voice.h has different (non-retail) member offsets, so the VoiceManager
-// list/priority logic below accesses fields through this mirror at their exact
-// retail offsets (node=0x11C, mPriority=0xA8, mCallback=0x94, mSyncFlag=0xA2,
-// mIsActive=0x9C, ...). Kept local to this TU like the mirror in snd_Voice.cpp.
-struct VoiceLayout {
-    u8 _pad0[0xC];                                 // 0x0
-    void* mAxVoice[2][4];                          // 0xC
-    float mVoiceOutParam[4][6];                    // 0x2C
-    int mChannelCount;                             // 0x8C
-    int mVoiceOutCount;                            // 0x90
-    void* mCallback;                               // 0x94
-    void* mCallbackArg;                            // 0x98
-    bool mIsActive;                                // 0x9C
-    bool mIsStarting;                              // 0x9D
-    bool mIsStarted;                               // 0x9E
-    bool mIsPause;                                 // 0x9F
-    bool mIsPausing;                               // 0xA0
-    u8 field_0xA1;                                 // 0xA1
-    u16 mSyncFlag;                                 // 0xA2
-    u8 mRemoteFilter;                              // 0xA4
-    u8 mBiquadType;                                // 0xA5
-    int mPriority;                                 // 0xA8
-    float mPan;                                    // 0xAC
-    float mSurroundPan;                            // 0xB0
-    float mLpfFreq;                                // 0xB4
-    float mBiquadFreq;                             // 0xB8
-    int mOutputLineFlag;                           // 0xBC
-    float mMainOutVolume;                          // 0xC0
-    float mMainSend;                               // 0xC4
-    float mFxSend[AUX_BUS_NUM];                    // 0xC8
-    float mRemoteOutVolume[WPAD_MAX_CONTROLLERS];  // 0xD4
-    float mRemoteSend[WPAD_MAX_CONTROLLERS];       // 0xE4
-    float mRemoteFxSend[WPAD_MAX_CONTROLLERS];     // 0xF4
-    float mPitch;                                  // 0x104
-    float mVolume;                                 // 0x108
-    float mVeInitVolume;                           // 0x10C
-    float mVeTargetVolume;                         // 0x110
-    int field_0x114;                               // 0x114
-    int field_0x118;                               // 0x118
-    ut::LinkListNode node;                         // 0x11C
-};
-
-// VoiceList equivalent over the retail-accurate overlay (node at 0x11C).
-// Cast a VoiceManager list member to this when iterating / inserting.
-typedef ut::LinkList<VoiceLayout, 0x11C> VoiceLayoutList;
-static inline Voice* ToVoice(VoiceLayout* pLayout) {
-    return reinterpret_cast<Voice*>(pLayout);
-}
-
 VoiceManager& VoiceManager::GetInstance() {
     static VoiceManager instance;
     return instance;
@@ -77,7 +21,7 @@ u32 VoiceManager::GetRequiredMemSize() {
 }
 
 u32 VoiceManager::GetRequiredMemSize(int numVoices) {
-    return numVoices * 0x124;
+    return numVoices * sizeof(Voice);
 }
 
 void VoiceManager::Setup(void* pBuffer, u32 size) {
@@ -85,15 +29,12 @@ void VoiceManager::Setup(void* pBuffer, u32 size) {
         return;
     }
 
-    u32 count = size / 0x124;
+    u32 count = size / sizeof(Voice);
     void* pPtr = pBuffer;
 
     for (u32 i = 0; i < count; i++) {
-        // Placement-new each slot; the node lives at offset 0x11C.
-        reinterpret_cast<VoiceLayoutList*>(&mFreeVoiceList)
-            ->PushBack(reinterpret_cast<VoiceLayout*>(new (pPtr) Voice()));
-
-        pPtr = static_cast<u8*>(pPtr) + 0x124;
+        mFreeVoiceList.PushBack(new (pPtr) Voice());
+        pPtr = static_cast<u8*>(pPtr) + sizeof(Voice);
     }
 
     mInitialized = true;
@@ -157,96 +98,36 @@ Voice* VoiceManager::AllocVoice(int channels, int voices, int priority,
 }
 
 void VoiceManager::FreeVoice(Voice* pVoice) {
-    BOOL enabled = OSDisableInterrupts();
+    ut::AutoInterruptLock lock;
 
     DisposeCallbackManager::GetInstance().UnregisterDisposeCallback(pVoice);
-
-    BOOL enabled2 = OSDisableInterrupts();
-
-    // Voice node lives at 0x11C within Voice (VoiceLayout mirror above).
-    ut::LinkListNode* pNode =
-        &reinterpret_cast<VoiceLayout*>(pVoice)->node;
-
-    // Erase from priority list
-    reinterpret_cast<LinkListImplAccess*>(&mPrioVoiceList)->Erase(pNode);
-
-    // Insert at back of free list (before the list end iterator).
-    ut::detail::LinkListImpl::Iterator it =
-        reinterpret_cast<LinkListImplAccess*>(&mFreeVoiceList)->GetEndIter();
-    reinterpret_cast<LinkListImplAccess*>(&mFreeVoiceList)->Insert(it, pNode);
-
-    OSRestoreInterrupts(enabled2);
-    OSRestoreInterrupts(enabled);
+    RemoveVoiceList(pVoice);
 }
 
 void VoiceManager::UpdateAllVoices() {
-    // Save this into a local so it lives in a callee-saved register across the
-    // three passes (matches retail keeping this in r29).
-    u8* pBase = reinterpret_cast<u8*>(this);
+    NW4R_UT_LINKLIST_FOREACH_SAFE (it, mPrioVoiceList, {
+        it->StopFinished();
+    })
 
-    ut::LinkListNode* pEnd;
-    ut::LinkListNode* pNode;
+    NW4R_UT_LINKLIST_FOREACH_SAFE (it, mPrioVoiceList, {
+        it->Calc();
+    })
 
-    // First pass: StopFinished on all voices
-    pEnd = reinterpret_cast<ut::LinkListNode*>(pBase + 0x8);
-    pNode = pEnd->GetNext();
-
-    while (pNode != pEnd) {
-        ut::LinkListNode* pCurr = pNode;
-        pNode = pNode->GetNext();
-        ToVoice(VoiceLayoutList::GetPointerFromNode(pCurr))
-            ->StopFinished();
-    }
-
-    // Second pass: Calc on all voices
-    pEnd = reinterpret_cast<ut::LinkListNode*>(pBase + 0x8);
-    pNode = pEnd->GetNext();
-
-    while (pNode != pEnd) {
-        ut::LinkListNode* pCurr = pNode;
-        pNode = pNode->GetNext();
-        ToVoice(VoiceLayoutList::GetPointerFromNode(pCurr))
-            ->Calc();
-    }
-
-    // Third pass: Update on all voices with interrupts disabled
     {
-        BOOL enabled = OSDisableInterrupts();
+        ut::AutoInterruptLock lock;
 
-        // Fresh locals so pass 3 gets its own register assignment
-        // (retail keeps the iterators apart from passes 1-2).
-        ut::LinkListNode* pUpdNode =
-            reinterpret_cast<ut::LinkListNode*>(pBase + 0x8)->GetNext();
-        ut::LinkListNode* pUpdEnd =
-            reinterpret_cast<ut::LinkListNode*>(pBase + 0x8);
-
-        while (pUpdNode != pUpdEnd) {
-            ut::LinkListNode* pCurr = pUpdNode;
-            pUpdNode = pUpdNode->GetNext();
-            ToVoice(VoiceLayoutList::GetPointerFromNode(pCurr))
-                ->Update();
-        }
-
-        OSRestoreInterrupts(enabled);
+        NW4R_UT_LINKLIST_FOREACH_SAFE (it, mPrioVoiceList, {
+            it->Update();
+        })
     }
 }
 
 void VoiceManager::NotifyVoiceUpdate() {
-    BOOL enabled = OSDisableInterrupts();
+    ut::AutoInterruptLock lock;
 
-    ut::LinkListNode* pNode;
-    ut::LinkListNode* pEnd =
-        reinterpret_cast<ut::LinkListNode*>(reinterpret_cast<u8*>(this) + 0x8);
-    pNode = pEnd->GetNext();
-
-    while (pNode != pEnd) {
-        ut::LinkListNode* pCurr = pNode;
-        pNode = pNode->GetNext();
-        ToVoice(VoiceLayoutList::GetPointerFromNode(pCurr))
-            ->ResetDelta();
-    }
-
-    OSRestoreInterrupts(enabled);
+    NW4R_UT_LINKLIST_FOREACH_SAFE (it, mPrioVoiceList, {
+        it->ResetDelta();
+    })
 }
 
 void VoiceManager::AppendVoiceList(Voice* pVoice) {
@@ -296,17 +177,13 @@ void VoiceManager::UpdateEachVoicePriority(const VoiceList::Iterator& rBegin,
 }
 
 void VoiceManager::UpdateAllVoicesSync(u32 syncFlag) {
-    BOOL enabled = OSDisableInterrupts();
-    VoiceLayoutList* list = reinterpret_cast<VoiceLayoutList*>(&mPrioVoiceList);
-    VoiceLayoutList::Iterator iter = list->GetBeginIter();
-    while (iter != list->GetEndIter()) {
-        VoiceLayout* voice = &*iter;
-        ++iter;
-        if (voice->mIsActive) {
-            voice->mSyncFlag |= syncFlag;
+    ut::AutoInterruptLock lock;
+
+    NW4R_UT_LINKLIST_FOREACH_SAFE (it, mPrioVoiceList, {
+        if (it->mIsActive) {
+            it->mSyncFlag |= syncFlag;
         }
-    }
-    OSRestoreInterrupts(enabled);
+    })
 }
 
 int VoiceManager::DropLowestPriorityVoice(int priority) {
@@ -336,6 +213,3 @@ int VoiceManager::DropLowestPriorityVoice(int priority) {
 } // namespace detail
 } // namespace snd
 } // namespace nw4r
-unsigned char absorb_pad_snd_VoiceManager_sbss_4[4];
-
-

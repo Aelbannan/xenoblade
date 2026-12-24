@@ -4,7 +4,7 @@
 An edit to a shared header can break units nobody was looking at. This builds the
 worktree, measures every unit whose object changed and compares the result with the
 same worktree before the edit, using the land gate's own code. It also runs the
-text-order and jump-table gates. It never writes to the ledger.
+text-order, jump-table and vtable-slot gates. It never writes to the ledger.
 
     .venv/bin/python3 tools/coop/precheck.py baseline      # once, before editing
     .venv/bin/python3 tools/coop/precheck.py list          # units the current edits can reach (no build)
@@ -39,7 +39,7 @@ FULL_BUILD_LOCK = Path("/tmp/xb/full-build.lock")
 MEASURE_LOCK = FULL_BUILD_LOCK.with_name("measure.lock")
 SEED = Path("/tmp/xb/precheck-seed.json")
 BASELINE = ROOT / "build" / "precheck_baseline.json"
-GATES = ("text-order-gate", "jump-table-gate")
+GATES = ("text-order-gate", "jump-table-gate", "vtable-slot-gate")
 # Not compiled into one unit: they can change how any unit is built, split or paired.
 GLOBAL_INPUTS = ("configure.py", "config/")
 

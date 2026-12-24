@@ -26,6 +26,16 @@ enum {
     kItemFlagBusy = 0x20,   // actor busy flag (spawned/attached)
 };
 
+// Indexed by the current state (field_9E).
+cf::CfGimmickItem::StateFunc cf::CfGimmickItem::sStateFuncs[6] = {
+    &cf::CfGimmickItem::workFrameUpdate,
+    &cf::CfGimmickItem::busyActivate,
+    &cf::CfGimmickItem::lodFxUpdate,
+    &cf::CfGimmickItem::collectScan,
+    &cf::CfGimmickItem::placeDispatch,
+    &cf::CfGimmickItem::noop,
+};
+
 cf::CfGimmickItem::CfGimmickItem(int rowId) {
     // Per-slot column names; the leading letter is rewritten for each slot
     // ('A'..'C'). Function scope matters: MWCC lets stores through a pointer
@@ -79,7 +89,7 @@ cf::CfGimmickItem::CfGimmickItem(int rowId) {
     this->field_A0 = 0;
     if (this->mLod[0] != 0) {
         CTaskLOD::attachLODObject(this->mLod[0], 0);
-        CTaskLOD::removeLODEntry(this->mLod[0], lbl_eu_80668448);
+        CTaskLOD::removeLODEntry(this->mLod[0], 0.0f);
     }
 
     if (CfGimmick_CheckStateFlag2CC8(this->field_64) != 0 && this->field_9C == 3) {
@@ -94,13 +104,13 @@ cf::CfGimmickItem::~CfGimmickItem() {
 
 void cf::CfGimmickItem::CfGimmick_Update() {
     // Dispatch the current state through the 12-byte PTMF table.
-    (this->*((cf::CfGimmickItemState*)lbl_eu_80535A50)[field_9E])();
+    (this->*sStateFuncs[field_9E])();
 
     if (field_74 & kItemFlagWork) {
         if (field_66 & 1) {
             // Attach an item object at the placement point while working.
             field_7C.UpdateProximity(&field_04, field_6A,
-                          lbl_eu_8066844C, 0, 0);
+                          5.0f, 0, 0);
         }
         field_74 &= ~kItemFlagWork;
     } else {
@@ -108,33 +118,33 @@ void cf::CfGimmickItem::CfGimmick_Update() {
     }
 }
 
-void GimItem_WorkFrameUpdate(cf::CfGimmickItem* item) {
+void cf::CfGimmickItem::workFrameUpdate() {
     // Only run while the current sequence counter sits inside the item's
     // active window [field_6C, field_6E] (either bound non-zero enables it).
-    if (item->field_6C != 0 || item->field_6E != 0) {
+    if (field_6C != 0 || field_6E != 0) {
         u32 seq = cf::CfGameManager::getQueuedFileEventCount();
-        if (item->field_6C > seq || seq > item->field_6E)
+        if (field_6C > seq || seq > field_6E)
             return;
     }
 
     // Respawn-gate: when field_94 is set, the current count must sit inside
     // the [field_96, field_97] window or the spawn is skipped.
-    if (item->field_94 != 0) {
-        int count = (int)cf::CfGameManager::getResourceFromTable(item->field_94);
-        if (item->field_97 > count || item->field_96 < count)
+    if (field_94 != 0) {
+        int count = (int)cf::CfGameManager::getResourceFromTable(field_94);
+        if (field_97 > count || field_96 < count)
             return;
     }
 
-    item->field_74 |= 0x10;
-    if (CfGimmick_CheckTriggerGated((u32)item->field_66, &item->mCollider, &item->field_04,
-                      &item->field_10.x, item->field_7C.field_00) == 0)
+    field_74 |= 0x10;
+    if (CfGimmick_CheckTriggerGated((u32)field_66, &mCollider, &field_04,
+                      &field_10.x, field_7C.field_00) == 0)
         return;
 
     // Every non-empty item slot must be collectible, otherwise abort.
     int ok = 0;
     for (int i = 0; i < 3; ++i) {
-        if (item->field_84[i] != 0) {
-            if (CItem_findRecByFamily(item->field_84[i]) == 0) {
+        if (field_84[i] != 0) {
+            if (CItem_findRecByFamily(field_84[i]) == 0) {
                 ok = 0;
                 break;
             }
@@ -143,20 +153,20 @@ void GimItem_WorkFrameUpdate(cf::CfGimmickItem* item) {
     }
 
     // While toggled-on, fire the per-frame effect at the placement point.
-    if (item->field_66 & 1) {
-        if (item->field_8E != 0) {
-            CfGimmick_PlaySoundAtPos(item->field_8E, &item->field_04);
+    if (field_66 & 1) {
+        if (field_8E != 0) {
+            CfGimmick_PlaySoundAtPos(field_8E, &field_04);
         }
     }
 
     if (ok) {
-        item->field_9E = 2;
+        field_9E = 2;
     } else {
-        item->field_9E = 1;
+        field_9E = 1;
     }
 }
 
-void GimItem_BusyActivate(cf::CfGimmickItem* item) {
+void cf::CfGimmickItem::busyActivate() {
     CfGimmick_SetGlobalFlagC0042();
 
     // a busy actor only stays when CfGimmick_IsMessageSystemBusy still reports work, and an
@@ -164,19 +174,19 @@ void GimItem_BusyActivate(cf::CfGimmickItem* item) {
     // paths branch to the shared `zero` merge (single `li r3,0`); the ready
     // paths set ok=1 and jump straight to the test.
     u32 ok;
-    if ((ok = item->field_6A) == 0) {
+    if ((ok = field_6A) == 0) {
         goto st4;
     }
-    if (item->field_74 & kItemFlagBusy) {
+    if (field_74 & kItemFlagBusy) {
         if (CfGimmick_IsMessageSystemBusy() != 0) {
             ok = 1;
         } else {
-            item->field_74 &= ~kItemFlagBusy;
+            field_74 &= ~kItemFlagBusy;
             goto zero;
         }
     } else {
-        CfGimmick_PostGimmickName(item->field_6A);
-        item->field_74 |= kItemFlagBusy;
+        CfGimmick_PostGimmickName(field_6A);
+        field_74 |= kItemFlagBusy;
         ok = 1;
     }
     goto test;
@@ -186,24 +196,24 @@ zero:
 test:
     if (ok == 0) {
 st4:
-        item->field_9E = 4;
+        field_9E = 4;
     }
 }
 
-void GimItem_LodFxUpdate(cf::CfGimmickItem* item) {
+void cf::CfGimmickItem::lodFxUpdate() {
     CfGimmick_SetGlobalFlagC0042();
 
     // While the 0x8 busy flag is clear, run the per-frame LOD filters, fire
     // the field_90 effect, link the area manager and play the field_92 sound.
-    if ((item->field_74 & 8) == 0) {
+    if ((field_74 & 8) == 0) {
         u8 fc;
         u8 lod;
-        if ((lod = item->mLod[0]) != 0 && (fc = item->field_9C) != 0) {
+        if ((lod = mLod[0]) != 0 && (fc = field_9C) != 0) {
             // Mode bits 0..3 select the CTaskLOD filter calls (same shape as
             // the CfGimmickEne per-LOD filter block).
             if ((fc & 4) != 0) {
                 if ((fc & 2) != 0) {
-                    CTaskLOD::removeLODEntry(lod, lbl_eu_80668448);
+                    CTaskLOD::removeLODEntry(lod, 0.0f);
                 } else {
                     CTaskLOD::clearLODEntry(lod);
                 }
@@ -220,48 +230,48 @@ void GimItem_LodFxUpdate(cf::CfGimmickItem* item) {
             } else {
                 CTaskLOD::addLODEntry(lod, 1);
             }
-            CTaskLOD::setLODObject(lod, item->field_99);
+            CTaskLOD::setLODObject(lod, field_99);
         }
 
-        item->field_74 |= 8;
-        if (item->field_90 != 0) {
-            CfGimmick_PlaySoundAtPos(item->field_90, &item->field_04);
+        field_74 |= 8;
+        if (field_90 != 0) {
+            CfGimmick_PlaySoundAtPos(field_90, &field_04);
         }
 
-        if (item->field_9B != 0) {
+        if (field_9B != 0) {
             cf::CfObjectEff* obj =
-                static_cast<cf::CfObjectEff*>(cf::CfGameManager::createBattleActor(item->field_9B, 0));
-            item->field_78 = obj;
+                static_cast<cf::CfObjectEff*>(cf::CfGameManager::createBattleActor(field_9B, 0));
+            field_78 = obj;
             if (obj != 0) {
-                obj->mFieldB0 = item;
+                obj->mFieldB0 = this;
             }
         }
 
-        if (item->field_92 != 0) {
-            CamEvtProgramEventCam(item->field_92);
+        if (field_92 != 0) {
+            CamEvtProgramEventCam(field_92);
         }
     }
 
     // Countdown: while field_A0 < field_98 just increment; once the window
     // expires, keep the item alive only if a busy actor still reports work
-    // (same ok/zero merge as GimItem_BusyActivate), otherwise reset to state 3.
-    if (item->field_A0 < item->field_98) {
-        item->field_A0++;
+    // (same ok/zero merge as busyActivate), otherwise reset to state 3.
+    if (field_A0 < field_98) {
+        field_A0++;
     } else {
         int ok;
-        if (item->field_8C == 0) {
+        if (field_8C == 0) {
             goto rst;
         }
-        if (item->field_74 & kItemFlagBusy) {
+        if (field_74 & kItemFlagBusy) {
             if (CfGimmick_IsMessageSystemBusy() != 0) {
                 ok = 1;
             } else {
-                item->field_74 &= ~kItemFlagBusy;
+                field_74 &= ~kItemFlagBusy;
                 goto zero;
             }
         } else {
-            CfGimmick_PostGimmickName(item->field_8C);
-            item->field_74 |= kItemFlagBusy;
+            CfGimmick_PostGimmickName(field_8C);
+            field_74 |= kItemFlagBusy;
             ok = 1;
         }
         goto test;
@@ -270,77 +280,43 @@ void GimItem_LodFxUpdate(cf::CfGimmickItem* item) {
     test:
         if (ok == 0) {
     rst:
-            item->field_74 &= ~8;
-            item->field_A0 = 0;
-            item->field_9E = 3;
+            field_74 &= ~8;
+            field_A0 = 0;
+            field_9E = 3;
         }
     }
 }
 
-void GimItem_CollectScan(cf::CfGimmickItem* item) {
+void cf::CfGimmickItem::collectScan() {
     for (int i = 0; i < 3; ++i) {
-        if (item->field_84[i] != 0 && (item->field_74 & (1 << i))) {
-            CItem_consumeFamilyCnt(item->field_84[i], 1);
+        if (field_84[i] != 0 && (field_74 & (1 << i))) {
+            CItem_consumeFamilyCnt(field_84[i], 1);
         }
     }
 
-    if (item->field_8A != 0) {
-        CItem_thunkAllocRecord(item->field_8A, 1);
+    if (field_8A != 0) {
+        CItem_thunkAllocRecord(field_8A, 1);
     }
 
-    if (item->field_9C == 3) {
-        item->field_9E = 5;
-    } else if (item->field_9C == 2) {
-        item->field_9E = 5;
+    if (field_9C == 3) {
+        field_9E = 5;
+    } else if (field_9C == 2) {
+        field_9E = 5;
     } else {
-        item->field_9E = 4;
+        field_9E = 4;
     }
 
-    if (item->field_64 != 0) {
-        CfGimmick_TriggerSound2CC8(item->field_64, 1);
-    }
-}
-
-void GimItem_PlaceDispatch(cf::CfGimmickItem* item) {
-    if ((item->field_66 & 1) != 0 ||
-        jumptable_eu_80535830[item->mCollider.kind](
-            &item->mCollider, &gGimmickAnchorPoint, &item->field_04) == 0) {
-        item->field_9E = 0;
+    if (field_64 != 0) {
+        CfGimmick_TriggerSound2CC8(field_64, 1);
     }
 }
 
-void GimItem_Noop() {}
+void cf::CfGimmickItem::placeDispatch() {
+    if ((field_66 & 1) != 0 ||
+        jumptable_eu_80535830[mCollider.kind](
+            &mCollider, &gGimmickAnchorPoint, &field_04) == 0) {
+        field_9E = 0;
+    }
+}
 
-// ----- typified retail data (replaces copy_data_sections) -----
-// .rodata: the RTTI class name "cf::CfGimmickItem" is compiler-emitted first.
-// .rodata BDAT column-name pool: the ctor passes plain string literals
-// ("rectype" .. "quest_Min"); MWCC pools them in first-use order, which
-// reproduces the retail layout byte-exactly. A prior revision kept
-// these bytes as a static pad + extern lbl_eu_805087AC refs; naming the pad
-// reschedules the ctor (92.1% -> 21.4%, verified), and the label has no rule
-// entry (frozen), so the honest original shape -- literals pooled by MWCC
-// -- is used and the synthetic row dissolves (no references remain).
-// MWCC does not pad section tails and named objects sort before the literal
-// pool, so retail's three trailing zero bytes ride inside the last pooled
-// literal ("quest_Min" + three explicit NULs; strcmp semantics identical).
-// .data PTMF state table: 6 x (this-delta 0, -1 marker, func addr).
-// Func slots are zero in-file (linker fills them); -1 words are immediates.
-__declspec(section ".data") __attribute__((used, aligned(4)))
-char lbl_eu_80535A50[0x48] = {
-    0x00,0x00,0x00,0x00, 0xFF,0xFF,0xFF,0xFF, 0x00,0x00,0x00,0x00,
-    0x00,0x00,0x00,0x00, 0xFF,0xFF,0xFF,0xFF, 0x00,0x00,0x00,0x00,
-    0x00,0x00,0x00,0x00, 0xFF,0xFF,0xFF,0xFF, 0x00,0x00,0x00,0x00,
-    0x00,0x00,0x00,0x00, 0xFF,0xFF,0xFF,0xFF, 0x00,0x00,0x00,0x00,
-    0x00,0x00,0x00,0x00, 0xFF,0xFF,0xFF,0xFF, 0x00,0x00,0x00,0x00,
-    0x00,0x00,0x00,0x00, 0xFF,0xFF,0xFF,0xFF, 0x00,0x00,0x00,0x00,
-};
-// .sdata2 float pool as four named non-const scalars (header declares them
-// extern f32, so const would collide with 10563). Non-const cannot fold and
-// __declspec(section) pins them to .sdata2; MWCC keeps the two 0.0f slots
-// separate and codegen is unchanged (ctor stays 92.1%). Landed this wave;
-// the struct + macro it replaces is gone.
-#pragma section data_type ".sdata2" ".sdata2"
-extern __declspec(section ".sdata2") f32 lbl_eu_80668448 = 0.0f;
-extern __declspec(section ".sdata2") f32 lbl_eu_8066844C = 5.0f;
-#pragma section data_type ".data" ".data"
-// ----- end typified retail data -----
+void cf::CfGimmickItem::noop() {}

@@ -116,6 +116,7 @@ import functools
 import json
 import re
 import sys
+from collections.abc import Iterator
 from pathlib import Path
 
 # XB_REPO_ROOT: measure another checkout (checkpoint --isolated: .scratch/landtree)
@@ -159,7 +160,6 @@ _FIRST_INCLUDE = re.compile(r"(?m)^[ \t]*#[ \t]*include\b")
 _DEFINE_LINE = re.compile(r"(?m)^[ \t]*#[ \t]*define[ \t]+([A-Za-z_]\w*)")
 _IFNDEF_GUARD = re.compile(r"(?m)^[ \t]*#[ \t]*ifndef[ \t]+([A-Za-z_]\w*)[ \t]*\r?\n[ \t]*#[ \t]*define[ \t]+\1\b")
 _CPP_TOP_STRUCT_DEF = re.compile(r"(?m)^(?:struct|class)\s+([A-Za-z_]\w*)\s*(?::[^{;]+)?\{")
-_TAG_DECL = re.compile(r"(?m)^[ \t]*(struct|class)\s+([A-Z][A-Za-z0-9_]*)\s*(?:;|:|\{)")
 _TODO_HACK_COMMENT = re.compile(r"//[^\n]*\b(?:HACK|FIXME|TODO|fakematch|fake match|workaround|XXX)\b", re.I)
 BLOB_NAME = (r"(?:lbl_eu_[0-9A-Fa-f]{8}|\w*(?:[Pp]ool|[Bb]lob|[Tt]able|"
              r"[Ss]trings?|[Dd]ata|[Nn]ames|[Bb]uffer))")
@@ -1133,6 +1133,37 @@ def dup_cpp_struct_counts(cpp_sources: list[tuple[str, Path]]) -> dict[str, int]
     return {u: sum(1 for nm in names if nm in dups) for u, names in per_unit.items()}
 
 
+_SCOPE_TOKEN = re.compile(
+    r"\bnamespace(?:\s+(?P<ns>[A-Za-z_]\w*))?\s*\{"
+    r"|^[ \t]*(?P<tag>struct|class)\s+(?P<name>[A-Z]\w*)\s*(?=[;{]|:(?!:))"
+    r"|[{};]", re.M)
+
+
+def iter_tag_decls(code: str) -> Iterator[tuple[str, str]]:
+    """(qualified name, tag) of every record declared in comment-stripped *code*.
+
+    ``nw4r::lyt::Pane`` is a class and ``nw4r::lyt::res::Pane`` a struct, so the
+    enclosing scopes are part of the name.
+    """
+    scopes: list[str] = []
+    pending = ""
+    for m in _SCOPE_TOKEN.finditer(code):
+        token = m.group(0)
+        if m.group("tag"):
+            pending = m.group("name")
+            yield "::".join([x for x in scopes if x] + [pending]), m.group("tag")
+        elif token.startswith("namespace"):
+            scopes.append(m.group("ns") or "")
+        elif token == "{":
+            scopes.append(pending)
+            pending = ""
+        elif token == "}":
+            if scopes:
+                scopes.pop()
+        else:
+            pending = ""
+
+
 def tag_mismatch_counts(unit_files: list[tuple[str, list[Path]]]) -> dict[str, int]:
     """Cross-TU count of `struct` vs `class` tag mismatches across project files."""
     kinds_by_name: dict[str, set[str]] = collections.defaultdict(set)
@@ -1141,9 +1172,9 @@ def tag_mismatch_counts(unit_files: list[tuple[str, list[Path]]]) -> dict[str, i
         names: set[str] = set()
         for path in paths:
             code = strip_comments(path.read_text(errors="replace"))
-            for m in _TAG_DECL.finditer(code):
-                kinds_by_name[m.group(2)].add(m.group(1))
-                names.add(m.group(2))
+            for name, tag in iter_tag_decls(code):
+                kinds_by_name[name].add(tag)
+                names.add(name)
         if names:
             per_unit[unit_name] = names
     mismatched = {nm for nm, ks in kinds_by_name.items() if len(ks) > 1}

@@ -57,9 +57,7 @@ public:
     virtual void dispatchObjectFunc52() {} // +0x9C
     virtual void initFields() = 0; // +0xA0
     virtual void updateState() = 0; // +0xA4
-    // Inline: its weak copy survives in CfObjectImplWalker (first in link
-    // order), after that TU's destructor.
-    virtual void noopA8(const ml::CVec3* vec) {} // +0xA8
+    virtual void noopA8(const ml::CVec3* vec) = 0; // +0xA8
     virtual void resetFull() = 0; // +0xAC
     virtual void pushEventId() = 0; // +0xB0
 

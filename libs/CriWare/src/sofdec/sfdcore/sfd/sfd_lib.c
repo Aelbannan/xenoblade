@@ -236,18 +236,13 @@ s32 SFD_Init(SfdInitCfg* cfg) {
 SfdErr fn_803C3400(SfdInitCfg* cfg) {
     SfdSys* sys = &SFLIB_libwork;
     SfdErr err;
-    s32 field_0x00;
-    s32 vsyncRate;
 
     UTY_MemsetDword(sys, 0, sizeof(*sys) / 4);
     MEM_Copy(sys->cond, SFPLY_cond_dfl, sizeof(sys->cond));
-    field_0x00 = cfg->field_0x00;
-    vsyncRate = cfg->vsyncRate;
-    sys->field_0x190 = field_0x00;
-    sys->field_0x194 = vsyncRate;
+    sys->cfg = *cfg;
     sys->field_0x198 = 0;
     sys->field_0x1f8 = 0x5A5A5A5A;
-    SFTIM_Init(&sys->tim, vsyncRate);
+    SFTIM_Init(&sys->tim, sys->cfg.vsyncRate);
     SFBUF_Init(&sys->field_0x1b0);
     sys->field_0x1f0 = 0;
     sys->adxt = NULL;
@@ -259,7 +254,7 @@ SfdErr fn_803C3400(SfdInitCfg* cfg) {
     sys->hn[5] = NULL;
     sys->hn[6] = NULL;
     sys->hn[7] = NULL;
-    err = SFTRN_Init(sys->trn, cfg->field_0x00);
+    err = SFTRN_Init(&sys->trLst, cfg->trLst);
     if (err != 0) return err;
     return 0;
 }

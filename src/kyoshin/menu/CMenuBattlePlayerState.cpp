@@ -35,13 +35,6 @@
 
 
 
-// Same inline ctor as CMenuVision.cpp / CTitleAHelp.cpp (stores a, b, g, r).
-inline CColorS10::CColorS10(s16 _r, s16 _g, s16 _b, s16 _a) {
-    a = _a;
-    b = _b;
-    g = _g;
-    r = _r;
-}
 
 CColorS10 sBpsPaneColorWhite(0xff, 0xff, 0xff, 0xff);
 CColorS10 sBpsPaneColorGold(0xb9, 0x92, 0x5c, 0xff);

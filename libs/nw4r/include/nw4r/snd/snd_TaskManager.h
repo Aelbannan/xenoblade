@@ -35,11 +35,7 @@ public:
     void CancelWaitTask();
 
 private:
-    // Inline (retail emits no standalone __ct__: GetInstance inlines the body).
-    TaskManager() : mCurrentTask(NULL), mCancelWaitTaskFlag(false) {
-        OSInitThreadQueue(&mAppendThreadQueue);
-        OSInitThreadQueue(&mDoneThreadQueue);
-    }
+    TaskManager();
 
     Task* PopTask();
     Task* GetNextTask();

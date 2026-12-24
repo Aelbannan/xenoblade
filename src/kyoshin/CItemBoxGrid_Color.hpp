@@ -7,7 +7,12 @@
 struct CColorS10 : public GXColorS10 {
     CColorS10() {}
     CColorS10(u32 rgba);
-    CColorS10(s16 _r, s16 _g, s16 _b, s16 _a);
+    CColorS10(s16 _r, s16 _g, s16 _b, s16 _a) {
+        a = _a;
+        b = _b;
+        g = _g;
+        r = _r;
+    }
     CColorS10(const GXColorS10& rhs) : GXColorS10(rhs) {}
     CColorS10& operator=(const GXColorS10& rhs) {
         GXColorS10::operator=(rhs);

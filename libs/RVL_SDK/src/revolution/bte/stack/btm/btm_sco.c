@@ -175,12 +175,30 @@ void btm_esco_conn_rsp(UINT16 sco_inx, UINT8 hci_status, BD_ADDR bda,
     }
 }
 
-/* Retail .data string pool entries (external so -ipa file keeps them; the
-   LogMsg trace strings below reference the shared "txbw" entry so the pool
-   reproduces the retail layout byte-for-byte). */
-char btm_sco_pool_tcs[] = "TCS accept SCO: Packet Types 0x%04x";
-char btm_sco_pool_cs[] = "BTM_CreateSco -> (e)SCO Link for ACL handle 0x%04x, Desired Type %d";
-char btm_sco_pool_tx[] = "      txbw 0x%x, rxbw 0x%x, lat 0x%x, voice 0x%x, retrans 0x%02x, pkt 0x%04x";
+/* BTM_CreateSco, btm_accept_sco_link, BTM_SetEScoMode and BTM_ReadEScoLinkParms:
+   nothing in the game calls them, so retail's linker dropped the code, but
+   their trace strings are still in .data, in this order. Bodies follow the
+   Broadcom stack on this file's types. */
+void btm_accept_sco_link(UINT16 sco_inx, tBTM_ESCO_PARAMS *p_setup,
+                         tBTM_SCO_CB *p_conn_cb, tBTM_SCO_CB *p_disc_cb)
+{
+    tSCO_CONN *p_sco;
+
+    if (sco_inx >= 3)
+        return;
+
+    p_sco = &SCO_CB->sco_db[sco_inx];
+    p_sco->p_conn_cb = p_conn_cb;
+    p_sco->p_disc_cb = p_disc_cb;
+    p_sco->link_type = BTM_LINK_TYPE_ESCO; /* Accept with all supported types */
+
+    if (SCO_CB->trace_level >= BT_TRACE_LEVEL_DEBUG)
+        LogMsg_1(TRACE_CTRL_GENERAL | TRACE_LAYER_BTM | TRACE_ORG_STACK |
+                 TRACE_TYPE_DEBUG, "TCS accept SCO: Packet Types 0x%04x",
+                 p_setup->packet_types);
+
+    btm_esco_conn_rsp(sco_inx, HCI_SUCCESS, p_sco->bd_addr, p_setup);
+}
 
 static tBTM_STATUS btm_send_connect_request(UINT16 acl_handle,
                                                tBTM_ESCO_PARAMS *p_setup)
@@ -207,7 +225,7 @@ static tBTM_STATUS btm_send_connect_request(UINT16 acl_handle,
         if (SCO_CB->trace_level >= BT_TRACE_LEVEL_API) {
             LogMsg_6(TRACE_CTRL_GENERAL | TRACE_LAYER_BTM | TRACE_ORG_STACK |
                      TRACE_TYPE_API,
-                     btm_sco_pool_tx,
+                     "      txbw 0x%x, rxbw 0x%x, lat 0x%x, voice 0x%x, retrans 0x%02x, pkt 0x%04x",
                      p_setup->tx_bw, p_setup->rx_bw, p_setup->max_latency,
                      p_setup->voice_contfmt, p_setup->retrans_effort,
                      temp_pkt_types);
@@ -225,6 +243,104 @@ static tBTM_STATUS btm_send_connect_request(UINT16 acl_handle,
     }
 
     return BTM_CMD_STARTED;
+}
+
+tBTM_STATUS BTM_CreateSco(BD_ADDR remote_bda, BOOLEAN is_orig, UINT16 pkt_types,
+                          UINT16 *p_sco_inx, tBTM_SCO_CB *p_conn_cb,
+                          tBTM_SCO_CB *p_disc_cb)
+{
+    tBTM_ESCO_PARAMS *p_setup;
+    tSCO_CONN *p = &SCO_CB->sco_db[0];
+    UINT16 xx;
+    UINT16 acl_handle = 0;
+    tBTM_PM_MODE md;
+    tBTM_PM_PWR_MD pm;
+
+    *p_sco_inx = BTM_INVALID_SCO_INDEX;
+
+    /* If originating, ensure that there is an ACL connection to the BD Address */
+    if (is_orig) {
+        if (!remote_bda ||
+            (acl_handle = BTM_GetHCIConnHandle(remote_bda)) == HCI_INVALID_HANDLE)
+            return (BTM_UNKNOWN_ADDR);
+    }
+
+    if (remote_bda) {
+        /* If any SCO is being established to the remote BD address, refuse this */
+        for (xx = 0; xx < 3; xx++, p++) {
+            if ((p->state == SCO_ST_CONNECTING || p->state == SCO_ST_LISTENING ||
+                 p->state == SCO_ST_PEND_UNPARK) &&
+                memcmp(p->bd_addr, remote_bda, BD_ADDR_LEN) == 0)
+                return (BTM_BUSY);
+        }
+    } else {
+        /* Support only 1 wildcard BD address at a time */
+        for (xx = 0; xx < 3; xx++, p++) {
+            if (p->state == SCO_ST_LISTENING && !p->rem_bd_known)
+                return (BTM_BUSY);
+        }
+    }
+
+    /* Try to find an unused control block, and kick off the SCO establishment */
+    for (xx = 0, p = &SCO_CB->sco_db[0]; xx < 3; xx++, p++) {
+        if (p->state == SCO_ST_UNUSED) {
+            if (remote_bda) {
+                if (is_orig) {
+                    /* can not create SCO link if in park mode */
+                    if (BTM_ReadPowerMode(remote_bda, &md) == BTM_SUCCESS &&
+                        md == BTM_PM_MD_PARK) {
+                        memset(&pm, 0, sizeof(pm));
+                        pm.mode = BTM_PM_MD_ACTIVE;
+                        BTM_SetPowerMode(BTM_PM_SET_ONLY_ID, remote_bda, &pm);
+                        p->state = SCO_ST_PEND_UNPARK;
+                    }
+                }
+                memcpy(p->bd_addr, remote_bda, BD_ADDR_LEN);
+                p->rem_bd_known = TRUE;
+            } else {
+                p->rem_bd_known = FALSE;
+            }
+
+            if (pkt_types == BTM_IGNORE_SCO_PKT_TYPE)
+                pkt_types = SCO_CB->def_esco_parms.packet_types;
+
+            p_setup = &p->esco_setup;
+            *p_setup = SCO_CB->def_esco_parms;
+            p_setup->packet_types =
+                (SCO_CB->desired_sco_mode == BTM_LINK_TYPE_SCO)
+                    ? (pkt_types & BTM_SCO_LINK_ONLY_MASK)
+                    : pkt_types;
+
+            p->p_conn_cb = p_conn_cb;
+            p->p_disc_cb = p_disc_cb;
+            p->hci_handle = HCI_INVALID_HANDLE;
+            p->is_orig = is_orig;
+
+            if (p->state != SCO_ST_PEND_UNPARK) {
+                if (is_orig) {
+                    if (SCO_CB->trace_level >= BT_TRACE_LEVEL_API)
+                        LogMsg_2(TRACE_CTRL_GENERAL | TRACE_LAYER_BTM |
+                                 TRACE_ORG_STACK | TRACE_TYPE_API,
+                                 "BTM_CreateSco -> (e)SCO Link for ACL handle 0x%04x, Desired Type %d",
+                                 acl_handle, SCO_CB->desired_sco_mode);
+
+                    if (btm_send_connect_request(acl_handle, p_setup) !=
+                        BTM_CMD_STARTED)
+                        return (BTM_NO_RESOURCES);
+
+                    p->state = SCO_ST_CONNECTING;
+                } else {
+                    p->state = SCO_ST_LISTENING;
+                }
+            }
+
+            *p_sco_inx = xx;
+            return (BTM_CMD_STARTED);
+        }
+    }
+
+    /* If here, all SCO blocks in use */
+    return (BTM_NO_RESOURCES);
 }
 
 void btm_sco_chk_pend_unpark(UINT8 hci_status, UINT16 hci_handle, UINT8 mode)
@@ -308,13 +424,6 @@ void btm_sco_conn_req(BD_ADDR bda, DEV_CLASS dev_class, UINT8 link_type)
 
     btm_esco_conn_rsp(3, HCI_ERR_HOST_REJECT_RESOURCES, bda, NULL);
 }
-
-/* Retail .data string pool: BTM_SetEScoMode / BTM_ReadEScoLinkParms / the
-   %08x txbw trace sit between btm_sco_conn_req and BTM_ChangeEScoLinkParms. */
-char btm_sco_pool_sem[] = "BTM_SetEScoMode -> mode %d";
-char btm_sco_pool_ses[] = "BTM_SetEScoMode -> mode SCO (eSCO not supported)";
-char btm_sco_pool_tx08[] = "    txbw 0x%08x, rxbw 0x%08x, max_lat 0x%04x, voice 0x%04x, pkt 0x%04x, rtx effort 0x%02x";
-char btm_sco_pool_rel[] = "BTM_ReadEScoLinkParms -> sco_inx 0x%04x";
 
 void btm_sco_connected(UINT8 hci_status, BD_ADDR bda, UINT16 hci_handle,
                        tBTM_ESCO_DATA *p_esco_data)
@@ -469,24 +578,72 @@ void btm_sco_acl_removed(BD_ADDR bda)
     } while (i < 3);
 }
 
-/* Retail keeps a real bl BTM_ChangeEScoLinkParms at the btm_sco_connected
-   call site; -ipa file must not inline the body or the call disappears
-   (same pattern as btm_sec_execute_procedure in btm_sec.c). */
-/* Retail .data string pool: BTM_ChangeEScoLinkParms trace strings (the
-   function reaches them as trace_pool + 0x248 / +0x28C). */
-char btm_sco_pool_ces[] = "BTM_ChangeEScoLinkParms -> SCO Link for handle 0x%04x, pkt 0x%04x";
-char btm_sco_pool_cee[] = "BTM_ChangeEScoLinkParms -> eSCO Link for handle 0x%04x";
-
 void btm_route_sco_data(BT_HDR* p_msg)
 {
     GKI_freebuf(p_msg);
 }
+tBTM_STATUS BTM_SetEScoMode(tBTM_SCO_TYPE sco_mode, tBTM_ESCO_PARAMS *p_parms)
+{
+    tBTM_ESCO_PARAMS *p_def = &SCO_CB->def_esco_parms;
+
+    if (SCO_CB->esco_supported) {
+        if (p_parms)
+            *p_def = *p_parms;
+
+        SCO_CB->desired_sco_mode = sco_mode;
+
+        if (SCO_CB->trace_level >= BT_TRACE_LEVEL_API)
+            LogMsg_1(TRACE_CTRL_GENERAL | TRACE_LAYER_BTM | TRACE_ORG_STACK |
+                     TRACE_TYPE_API, "BTM_SetEScoMode -> mode %d", sco_mode);
+    } else {
+        SCO_CB->desired_sco_mode = BTM_LINK_TYPE_SCO;
+        p_def->packet_types &= BTM_SCO_LINK_ONLY_MASK;
+        p_def->retrans_effort = 0;
+
+        if (SCO_CB->trace_level >= BT_TRACE_LEVEL_API)
+            LogMsg_0(TRACE_CTRL_GENERAL | TRACE_LAYER_BTM | TRACE_ORG_STACK |
+                     TRACE_TYPE_API,
+                     "BTM_SetEScoMode -> mode SCO (eSCO not supported)");
+    }
+
+    if (SCO_CB->trace_level >= BT_TRACE_LEVEL_DEBUG)
+        LogMsg_6(TRACE_CTRL_GENERAL | TRACE_LAYER_BTM | TRACE_ORG_STACK |
+                 TRACE_TYPE_DEBUG,
+                 "    txbw 0x%08x, rxbw 0x%08x, max_lat 0x%04x, voice 0x%04x, pkt 0x%04x, rtx effort 0x%02x",
+                 p_def->tx_bw, p_def->rx_bw, p_def->max_latency,
+                 p_def->voice_contfmt, p_def->packet_types,
+                 p_def->retrans_effort);
+
+    return (BTM_SUCCESS);
+}
+
+tBTM_STATUS BTM_ReadEScoLinkParms(UINT16 sco_inx, tBTM_ESCO_DATA *p_parms)
+{
+    tSCO_CONN *p_sco;
+
+    if (SCO_CB->trace_level >= BT_TRACE_LEVEL_API)
+        LogMsg_1(TRACE_CTRL_GENERAL | TRACE_LAYER_BTM | TRACE_ORG_STACK |
+                 TRACE_TYPE_API, "BTM_ReadEScoLinkParms -> sco_inx 0x%04x",
+                 sco_inx);
+
+    if (sco_inx < 3 && SCO_CB->sco_db[sco_inx].state >= SCO_ST_CONNECTED) {
+        p_sco = &SCO_CB->sco_db[sco_inx];
+        p_parms->rx_pkt_len = p_sco->rx_pkt_len;
+        p_parms->tx_pkt_len = p_sco->tx_pkt_len;
+        memcpy(p_parms->bd_addr, p_sco->bd_addr, BD_ADDR_LEN);
+        p_parms->link_type = p_sco->link_type;
+        p_parms->tx_interval = p_sco->tx_interval;
+        p_parms->retrans_window = p_sco->retrans_window;
+        p_parms->air_mode = p_sco->air_mode;
+        return (BTM_SUCCESS);
+    }
+
+    memset(p_parms, 0, sizeof(tBTM_ESCO_DATA));
+    return (BTM_WRONG_MODE);
+}
+
 tBTM_STATUS BTM_ChangeEScoLinkParms(UINT16 sco_inx, tBTM_CHG_ESCO_PARAMS* p_parms)
 {
-    /* Retail pools the trace strings under one base label (@1903) and reaches
-       them with +0x8c/+0x248/+0x28c; mirror that with a base-var so MWCC
-       emits the pool label instead of a ...data.0 section reloc. */
-    char *trace_pool = "btm_esco_conn_rsp -> No Resources";
     tSCO_CONN *p_sco;
     UINT16 temp_pkt_types;
     tBTM_ESCO_PARAMS *p_setup;
@@ -506,7 +663,8 @@ tBTM_STATUS BTM_ChangeEScoLinkParms(UINT16 sco_inx, tBTM_CHG_ESCO_PARAMS* p_parm
 
         if (SCO_CB->trace_level >= BT_TRACE_LEVEL_API) {
             LogMsg_2(TRACE_CTRL_GENERAL | TRACE_LAYER_BTM | TRACE_ORG_STACK |
-                     TRACE_TYPE_API, trace_pool + 0x248,
+                     TRACE_TYPE_API,
+                     "BTM_ChangeEScoLinkParms -> SCO Link for handle 0x%04x, pkt 0x%04x",
                      p_sco->hci_handle, p_setup->packet_types);
         }
 
@@ -527,13 +685,15 @@ tBTM_STATUS BTM_ChangeEScoLinkParms(UINT16 sco_inx, tBTM_CHG_ESCO_PARAMS* p_parm
 
         if (SCO_CB->trace_level >= BT_TRACE_LEVEL_API) {
             LogMsg_1(TRACE_CTRL_GENERAL | TRACE_LAYER_BTM | TRACE_ORG_STACK |
-                     TRACE_TYPE_API, trace_pool + 0x28c,
+                     TRACE_TYPE_API,
+                     "BTM_ChangeEScoLinkParms -> eSCO Link for handle 0x%04x",
                      p_sco->hci_handle);
         }
 
         if (btm_cb.trace_level >= BT_TRACE_LEVEL_API) {
             LogMsg_6(TRACE_CTRL_GENERAL | TRACE_LAYER_BTM | TRACE_ORG_STACK |
-                     TRACE_TYPE_API, trace_pool + 0x8c,
+                     TRACE_TYPE_API,
+                     "      txbw 0x%x, rxbw 0x%x, lat 0x%x, voice 0x%x, retrans 0x%02x, pkt 0x%04x",
                      p_setup->tx_bw, p_setup->rx_bw, p_parms->max_latency,
                      p_setup->voice_contfmt, p_parms->retrans_effort,
                      temp_pkt_types);

@@ -14,6 +14,16 @@ void ResPltt::DCStore(bool sync) {
     }
 }
 
+bool ResPltt::CheckRevision() const {
+    // @note retail accepts revisions 1 (current) and 3 (legacy)
+    u32 revision = GetRevision();
+    return revision == 3 || revision == 1;
+}
+
+ResFile ResTex::GetParent() {
+    return ofs_to_obj<ResFile>(ref().toResFileData);
+}
+
 bool ResTex::GetTexObjParam(void** ppTexData, u16* pWidth, u16* pHeight,
                             GXTexFmt* pFormat, f32* pMinLod, f32* pMaxLod,
                             GXBool* pMipMap) const {
@@ -94,25 +104,15 @@ bool ResTex::GetTexObjCIParam(void** ppTexData, u16* pWidth, u16* pHeight,
     return true;
 }
 
-void ResTex::Init() {
-    ResTexData& r = ref();
-    DC::FlushRangeNoSync(&r, r.header.size);
-}
-
-bool ResPltt::CheckRevision() const {
-    // @note retail accepts revisions 1 (current) and 3 (legacy)
-    u32 revision = GetRevision();
-    return revision == 3 || revision == 1;
-}
-
-ResFile ResTex::GetParent() {
-    return ofs_to_obj<ResFile>(ref().toResFileData);
-}
-
 bool ResTex::CheckRevision() const {
     // @note retail accepts revisions 1 (current) and 3 (legacy)
     u32 revision = GetRevision();
     return revision == 3 || revision == 1;
+}
+
+void ResTex::Init() {
+    ResTexData& r = ref();
+    DC::FlushRangeNoSync(&r, r.header.size);
 }
 
 } // namespace g3d

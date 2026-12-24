@@ -42,13 +42,6 @@ int sprintf(char*, const char*, ...);
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
 
-inline CColorS10::CColorS10(s16 _r, s16 _g, s16 _b, s16 _a) {
-    a = _a;
-    b = _b;
-    g = _g;
-    r = _r;
-}
-
 CMenuEnemyState* CMenuEnemyState::sInstance;
 
 // TEV colour pairs (black, white) of the target marker: the layout's own, then

@@ -52,10 +52,6 @@ public:
     s32 mField90;                   // 0x90: state word
 };
 
-// CDeviceFont font handle (retail called with a single argument; the second
-// layout parameter is left unset at this call site).
-extern "C" IDeviceFontInfo* getFontInfo__11CDeviceFontFUl(u32 arg);
-
 // Global data imports (MWCC does not mangle global-scope data names).
 extern CMenuBattleCommu* spMenuBattleCommuInstance;   // singleton instance pointer (.sbss)
 extern u32 __ptmf_null[3];                  // null pointer-to-member-function

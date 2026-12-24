@@ -24,7 +24,18 @@ class CfGimmickItem : public CfGimmick {
 public:
     CfGimmickItem(int rowId);
     virtual ~CfGimmickItem();
-    virtual void CfGimmick_Update();   // PTMF state dispatch + spawn/cleanup
+    virtual void CfGimmick_Update();   // runs the current state, then spawns or cleans up
+
+    // One per state.
+    void workFrameUpdate();
+    void busyActivate();
+    void lodFxUpdate();
+    void collectScan();
+    void placeDispatch();
+    void noop();
+
+    typedef void (CfGimmickItem::*StateFunc)();
+    static StateFunc sStateFuncs[6];
 
     /* 0x84 */ u16 field_84[3];          // per-slot item ids
     /* 0x8A */ u16 field_8A;
@@ -40,12 +51,9 @@ public:
     /* 0x9A */ u8 field_9A;
     /* 0x9B */ u8 field_9B;
     /* 0x9C */ u8 field_9C;              // mode byte (2 or 3 => state 5)
-    /* 0x9E */ u16 field_9E;             // current state (PTMF table index)
+    /* 0x9E */ u16 field_9E;             // current state (index into sStateFuncs)
     /* 0xA0 */ u16 field_A0;             // countdown timer vs field_98
 };
-
-// Pointer-to-member state table indexed by field_9E (12-byte entries).
-typedef void (CfGimmickItem::*CfGimmickItemState)();
 
 } // namespace cf
 
@@ -53,14 +61,3 @@ void CamEvtProgramEventCam(int idx);
 void CfGimmick_SetGlobalFlagC0042(void);
 
 // Area manager object factory (void* form matches CTaskGameEff.hpp).
-
-// Data symbols (global-scope objects, not mangled by MWCC).
-extern f32 lbl_eu_8066844C;            // spawn distance constant (sdata2)
-// NOTE: retail's 6-entry PTMF state table. Declared as untyped bytes (the
-// dispatch site casts to CfGimmickItemState*): a real PMF array cannot be
-// constructed from free functions, so the table is a byte blob with the
-// (0, -1, func) immediates spelled out. The cast is codegen-neutral.
-extern char lbl_eu_80535A50[];         // 6-entry PTMF state table bytes
-// (lbl_eu_805087AC retired: the column names are plain literals pooled by
-// MWCC; no synthetic reference remains.)
-extern f32 lbl_eu_80668448;            // LOD float constant (sdata2)

@@ -4,41 +4,25 @@
 #include <harness_catalog.h>
 #include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_types.h"
 
-struct SFD_TR_CONFIG;
-
-/* Setup/initializer function signature used by the SFD transport layer.
-   The first argument is the transport context; the remaining three are
-   transport-specific setup parameters (always NULL from this TU's calls). */
-typedef s32 (*SfdTrSetupFunc)(void* self, struct SFD_TR_CONFIG* a1,
-                              struct SFD_TR_CONFIG* a2, struct SFD_TR_CONFIG* a3);
-
-/* Object pointed to by each SFD_TR_CONFIG entry; its first word is a function pointer. */
-typedef struct SfdTrSetupObj {
-    /* 0x00 */ SfdTrSetupFunc func;
-} SfdTrSetupObj;
-
-/* Config block copied into the transport setup table by SFTRN_Init (0x3C bytes). */
-typedef struct SFD_TR_CONFIG {
-    /* 0x00 */ SfdTrSetupObj* setup[15];
-} SFD_TR_CONFIG;
+/* Entry point of a transfer module, as called through its interface table. */
+typedef s32 (*SfdTrFn)(SfdHandle* self, void* arg1, void* arg2, void* arg3);
 
 extern s32 SFLIB_SetErr(void* h, u32 err_code);
 extern u32 SFSET_SetCond(void* self, u32 idx, u32 val);
 static s32 sftrn_BuildAll(SfdHandle* self, void* config);
 static void sftrn_BuildSystem(SfdHandle* self, void* config);
 
-s32 SFTRN_Init(SFD_TR_CONFIG* self, SFD_TR_CONFIG* config) {
+s32 SFTRN_Init(SfdTrLst* work, SfdTrLst* lst) {
     s32 i;
     s32 ret = 0;
 
-    /* Copy the 15 setup pointers into the transport context. */
-    *self = *config;
+    *work = *lst;
 
-    /* Run each non-null setup entry's initializer; stop on first failure. */
+    /* Initialise every module; stop on the first failure. */
     for (i = 0; i < 15; i++) {
-        SfdTrSetupObj* obj = config->setup[i];
-        if (obj == NULL) break;
-        ret = obj->func(0, 0, 0, 0);
+        const SfdTrIf* tr = lst->tr[i];
+        if (tr == NULL) break;
+        ret = ((SfdTrFn)tr->init)(NULL, NULL, NULL, NULL);
         if (ret != 0) break;
     }
     return ret;
@@ -215,9 +199,9 @@ s32 SFTRN_CallTrSetup(SfdHandle* self, s32 idx) {
     s32 ret = 0;
     SfdTrn* tr = self->trn;
 
-    /* Call the idx-th setup function of each active transport work entry. */
+    /* Call the idx-th entry point of each active transport work entry. */
     for (i = 0; i < 9; i++, tr++) {
-        SfdTrSetupFunc* func_table = tr->table;
+        SfdTrFn* func_table = tr->table;
         if (func_table != NULL) {
             ret = func_table[idx](self, 0, 0, 0);
             if (ret != 0) break;

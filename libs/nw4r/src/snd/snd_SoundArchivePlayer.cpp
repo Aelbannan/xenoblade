@@ -1225,19 +1225,6 @@ SoundStartable::StartResult SoundArchivePlayer::PrepareStrmImpl(
     return SoundStartable::START_SUCCESS;
 }
 
-// Retail WaveSound::Prepare has NO 'voices' parameter (the sound's own
-// GetVoiceOutCount() supplies the budget); the locked header declares a stale
-// 7-parameter overload. The retail-named 6-parameter entry point is defined
-// with C linkage in snd_WaveSound.cpp - declare it here so call sites emit the
-// retail symbol.
-extern "C" bool Prepare__Q44nw4r3snd6detail9WaveSoundFPCvlQ54nw4r3snd6detail9WsdPlayer15StartOffsetTypelPCQ54nw4r3snd6detail9WsdPlayer11WsdCallbackUl(
-    detail::WaveSound* self, const void* pWsdData, s32 wsdOffset,
-    detail::WsdPlayer::StartOffsetType startType, s32 startOffset,
-    const detail::WsdPlayer::WsdCallback* pCallback, u32 callbackArg);
-
-// Retail PrepareWaveSoundImpl has no 'voices' parameter either (locked header
-// declares one), so like snd_WaveSound.cpp the retail-mangled entry point is
-// defined here as a free function with C linkage.
 SoundStartable::StartResult SoundArchivePlayer::PrepareWaveSoundImpl(
     detail::WaveSound* pSound,
     const SoundArchive::SoundInfo* pSndInfo,
@@ -1275,9 +1262,8 @@ SoundStartable::StartResult SoundArchivePlayer::PrepareWaveSoundImpl(
     }
     }
 
-    if (!Prepare__Q44nw4r3snd6detail9WaveSoundFPCvlQ54nw4r3snd6detail9WsdPlayer15StartOffsetTypelPCQ54nw4r3snd6detail9WsdPlayer11WsdCallbackUl(
-            pSound, pWsdBin, pWsdInfo->subNo, wsdOffsetType, startOffset,
-            &mWsdCallback, pSndInfo->fileId)) {
+    if (!pSound->Prepare(pWsdBin, pWsdInfo->subNo, wsdOffsetType, startOffset,
+                         &mWsdCallback, pSndInfo->fileId)) {
         return SoundStartable::START_ERR_UNKNOWN;
     }
 

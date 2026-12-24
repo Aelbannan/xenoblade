@@ -8,7 +8,6 @@
 class CEventFile;
 class CFileHandle;
 class CScn;
-struct LODElemList;
 class CLight;
 
 // LOD element and pool-block records shared by the LODMemMan.cpp and
@@ -83,6 +82,8 @@ struct LODPoolBlock {
     u32 mId;                 // 0x10
     u32 field_0x14;          // 0x14 block size (acquireResFileSlot checks alignment)
     u8  mPad_18[0x20 - 0x18];// 0x18..0x1F
+
+    u32 getSize() const { return mSize; }
 };
 
 namespace nw4r {
@@ -131,16 +132,16 @@ public:
 
     static void handleViewUpdate(nw4r::g3d::ScnProc* proc, int param);
     static void delegateMergeToSub(LODMemMan* memMan, u32 target);
-    static void mergeElementList(LODElem20* list, u32 target);
+    static void freePoolBlock(LODPoolBlock* list, u32 target);
     static u8* allocatePoolBlock(LODPoolBlock* memMan, u32 size, int id);
     static LODPoolBlock* findPoolBlockById(LODPoolBlock* memMan, int id);
     static void markPoolBlockReady(LODPoolBlock* list, u32 target);
-    static void initElementList(LODElemList* head, u32 arg);
+    static void initPool(LODPoolBlock* list, u32 size);
 
 private:
     /* 0x04 */ u8* mData;            // archive header / element data buffer
     /* 0x08 */ u8* mSecondaryData;   // secondary (element-record) buffer
-    /* 0x0C */ u8* mElementList;     // element-list header (pool block list)
+    /* 0x0C */ LODPoolBlock* mPool;  // first pool block
     /* 0x10 */ u32 field_0x10;        // (not used by the matched functions)
     /* 0x14 */ u32 field_0x14;        // (not used by the matched functions)
     /* 0x18 */ s32 mCount_18;        // element count

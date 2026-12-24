@@ -67,7 +67,7 @@ void CMenuBattleCommu::Init() {
     bindLayoutAnimTransform(mLayout, &mField8C,
                   accessor, "mf71_battle95_communi_bright_out.brlan");
 
-    IDeviceFontInfo* font = getFontInfo__11CDeviceFontFUl(1);
+    IDeviceFontInfo* font = static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1));
     nw4r::ut::Font* devFont = font->getFont();
 
     setLayoutTextBoxFont(mLayout,

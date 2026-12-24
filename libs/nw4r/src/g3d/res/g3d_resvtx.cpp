@@ -113,6 +113,39 @@ void ResVtxTexCoord::GetArray(const void** ppBase, u8* pStride) const {
 
 /******************************************************************************
  *
+ * ResVtxFurPos
+ *
+ ******************************************************************************/
+void ResVtxFurPos::SetArray(unsigned short idx) {
+    if (!IsValid()) {
+        return;
+    }
+
+    ResVtxFurPosData& r = ref();
+
+    int valid = 0;
+    int hasArray = 0;
+    if (r.toFurPosArray != 0 && (s32)idx < (s32)r.numLayer) {
+        hasArray = 1;
+    }
+    if (hasArray != 0) {
+        if ((s32)idx >= 0) {
+            valid = 1;
+        }
+    }
+
+    u8* pData;
+    if (valid != 0) {
+        pData = (u8*)&r + r.toFurPosArray + idx * r.ofsLayer;
+    } else {
+        pData = NULL;
+    }
+
+    GXSetArray(GX_VA_POS, pData, r.stride);
+}
+
+/******************************************************************************
+ *
  * DCStore
  *
  ******************************************************************************/
@@ -190,39 +223,6 @@ void ResVtxFurPos::DCStore(bool sync) {
     } else {
         DC::StoreRangeNoSync(pBase, size);
     }
-}
-
-/******************************************************************************
- *
- * ResVtxFurPos SetArray
- *
- ******************************************************************************/
-void ResVtxFurPos::SetArray(unsigned short idx) {
-    if (!IsValid()) {
-        return;
-    }
-
-    ResVtxFurPosData& r = ref();
-
-    int valid = 0;
-    int hasArray = 0;
-    if (r.toFurPosArray != 0 && (s32)idx < (s32)r.numLayer) {
-        hasArray = 1;
-    }
-    if (hasArray != 0) {
-        if ((s32)idx >= 0) {
-            valid = 1;
-        }
-    }
-
-    u8* pData;
-    if (valid != 0) {
-        pData = (u8*)&r + r.toFurPosArray + idx * r.ofsLayer;
-    } else {
-        pData = NULL;
-    }
-
-    GXSetArray(GX_VA_POS, pData, r.stride);
 }
 
 } // namespace g3d

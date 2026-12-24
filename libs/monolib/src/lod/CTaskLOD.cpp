@@ -9,44 +9,6 @@
 // The one live CTaskLOD instance (published by create).
 CTaskLOD* CTaskLOD::spInstance;
 
-// --- FULL_MATCH functions ---
-
-// Static entry points.  Each checks the singleton `spInstance` and, if set,
-// forwards its arguments to the active manager (mpActiveLOD at 0x1D40); MWCC
-// tail-calls the forwarding call (`b`).
-
-void CTaskLOD::notifyLODTick(float scale) {
-    if (spInstance) {
-        spInstance->mpActiveLOD->setLodScaleAndRefresh(scale);
-    }
-}
-
-void CTaskLOD::updateLODFrame(float scale) {
-    if (spInstance) {
-        spInstance->mpActiveLOD->setBaseScale(scale);
-    }
-}
-
-void CTaskLOD::enableLOD() {
-    if (spInstance) {
-        spInstance->mpActiveLOD->setPauseFlag(1);
-    }
-}
-
-void CTaskLOD::disableLOD() {
-    if (spInstance) {
-        spInstance->mpActiveLOD->setPauseFlag(0);
-    }
-}
-
-void CTaskLOD::bindTaskToLOD(CScnItem* item) {
-    if (spInstance) {
-        spInstance->mpActiveLOD->attachSceneObjects(item);
-    }
-}
-
-// --- Remaining harness stubs (empty bodies) ---
-
 CTaskLOD::CTaskLOD(CScn* scn, CView* view, u32 handle, u32 size)
     : mScn(scn), mView(view), mpSecondaryLOD(0), mpActiveLOD(&mLODMemMan) {
     if (size) {
@@ -139,6 +101,20 @@ void CTaskLOD::resetActiveLOD(void* data) {
     }
 }
 
+// Static entry points.  Each checks the singleton `spInstance` and, if set,
+// forwards its arguments to the active manager (mpActiveLOD at 0x1D40).
+void CTaskLOD::enableLOD() {
+    if (spInstance) {
+        spInstance->mpActiveLOD->setPauseFlag(1);
+    }
+}
+
+void CTaskLOD::disableLOD() {
+    if (spInstance) {
+        spInstance->mpActiveLOD->setPauseFlag(0);
+    }
+}
+
 // (Re)bind the singleton's active LOD: destroy the secondary instance, point
 // mpActiveLOD at the embedded mLODMemMan, and enable the LOD system.  The
 // whole body works on the global instance.
@@ -153,6 +129,24 @@ void CTaskLOD::restorePrimaryLOD() {
         }
         t->mpActiveLOD = &t->mLODMemMan;
         t->mLODMemMan.setPauseFlag(1);
+    }
+}
+
+void CTaskLOD::bindTaskToLOD(CScnItem* item) {
+    if (spInstance) {
+        spInstance->mpActiveLOD->attachSceneObjects(item);
+    }
+}
+
+void CTaskLOD::notifyLODTick(float scale) {
+    if (spInstance) {
+        spInstance->mpActiveLOD->setLodScaleAndRefresh(scale);
+    }
+}
+
+void CTaskLOD::updateLODFrame(float scale) {
+    if (spInstance) {
+        spInstance->mpActiveLOD->setBaseScale(scale);
     }
 }
 

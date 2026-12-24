@@ -7684,3 +7684,15 @@ object is removed as well, as mwld does. Needed for code_800B06A4's string pool 
 - CQuat's operator* and operator+ go through static by-value `scale` and `add` (guessed names), shown by the stack order in slerp.
 - reslist has one iterator template; const_iterator is `_reslist_iterator<T, const T&, const T*>`.
 - About 55 `*_hierarchy` labels in symbols.txt lack `scope:local`.
+
+## 2026-12-24: wrong pointers in finished units, linked image gate (w2 100-109)
+
+- Two gates are wired into the checkpoint. `vtable-slot-gate` compares pointer tables of the objects (also in precheck). `linked-image-gate` links the built objects and compares the
+  image with the retail DOL for every finished unit: it found tables without pointers, functions the linker dropped, and `NANDCore.c`, whose shutdown callback was never registered.
+- `faithful` tag_mismatch compares qualified names. Its drop from 72 to 0 comes from the counter, not from the source.
+- btm_sco.c: four stripped functions written back. Retail still carries their trace strings in this order; the bodies follow the Broadcom stack.
+- `CTaskGameCf::tickExitCheck` and code_80471450 lost their `volatile`: a const reader next to a non-const writer makes the compiler read twice.
+- In doubt: `LODPoolBlock::getSize()` (one use, found by search), `nandIsReservedErrorCode` (two compares whose answer is unused).
+- Guessed names: `SfdTrIf`, `SfdTrLst`, `freePoolBlock`, `initPool`, `VSNPrintfImpl`, `StrLenImpl`.
+- Leads: `tBTM_CB` in btm_int.h is not retail's 0x27C4 layout, so seven files keep their own view. Two `CfGimmickObject` types. Four hand-written initialisers nothing calls
+  (code_800B06A4, CfNandManager, CFloorMap, sinit_804CC2B4).

@@ -54,9 +54,11 @@ KNOWN_FAIL: dict[str, str] = {}
 STEPS = [
     ("build", ["./ninja", "-k", "0", "build/us/report.json"]),
     ("link-gate", [PY, "tools/coop/run.py", "link-gate"]),
+    ("linked-image-gate", [PY, "tools/coop/run.py", "linked-image-gate"]),
     ("extab-gate", [PY, "tools/coop/run.py", "extab-gate"]),
     ("text-order-gate", [PY, "tools/coop/run.py", "text-order-gate", "--ratchet"]),
     ("jump-table-gate", [PY, "tools/coop/run.py", "jump-table-gate", "--ratchet"]),
+    ("vtable-slot-gate", [PY, "tools/coop/run.py", "vtable-slot-gate"]),
     ("complete-unit-gate", [PY, "tools/coop/run.py", "complete-unit-gate", "--ratchet"]),
     ("registry", [PY, "tools/coop/registry_check.py"]),
     ("faithful", [PY, "tools/coop/run.py", "faithful", "--ratchet"]),

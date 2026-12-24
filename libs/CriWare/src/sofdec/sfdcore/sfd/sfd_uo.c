@@ -109,22 +109,21 @@ s32 SFUO_AddRead(SfdHandle* h) {
 int SFUO_Seek(void) { return 0x0; }
 
 /* SFD transport interface table for the UO channel. */
-__attribute__((aligned(8))) const void* const SFD_tr_uo[16] = {
-    (void*)SFUO_Init,
-    (void*)SFUO_Finish,
-    (void*)SFUO_ExecServer,
-    (void*)SFUO_Create,
-    (void*)SFUO_Destroy,
-    (void*)SFUO_RequestStop,
-    (void*)SFUO_Start,
-    (void*)SFUO_Stop,
-    (void*)SFUO_Pause,
-    (void*)SFUO_GetWrite,
-    (void*)SFUO_AddWrite,
-    (void*)SFUO_GetRead,
-    (void*)SFUO_AddRead,
-    (void*)SFUO_Seek,
-    0,
-    0,
+const SfdTrIf SFD_tr_uo = {
+    SFUO_Init,
+    SFUO_Finish,
+    SFUO_ExecServer,
+    SFUO_Create,
+    SFUO_Destroy,
+    SFUO_RequestStop,
+    SFUO_Start,
+    SFUO_Stop,
+    SFUO_Pause,
+    SFUO_GetWrite,
+    SFUO_AddWrite,
+    SFUO_GetRead,
+    SFUO_AddRead,
+    SFUO_Seek,
+    NULL,
 };
 

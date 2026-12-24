@@ -251,9 +251,7 @@
   "libs/monolib/include/monolib/lib/CLibStaticData.hpp": {
    "void_ptr": 3
   },
-  "libs/monolib/include/monolib/lib/CLibVM.hpp": {
-   "extern_c_nonlbl_decl": 1
-  },
+  "libs/monolib/include/monolib/lib/CLibVM.hpp": {},
   "libs/monolib/include/monolib/lib/UnkClass_8045F564.hpp": {},
   "libs/monolib/include/monolib/lib/UnkClass_80460308.hpp": {},
   "libs/monolib/include/monolib/lib/UnkClass_80460C34.hpp": {
@@ -831,9 +829,8 @@
    "reg_local": 1
   },
   "libs/monolib/src/lod/code_80471450.cpp": {
-   "c_style_prim_ptr_cast": 7,
-   "c_style_ptr_cast": 11,
-   "ptr_pun_deref": 2,
+   "c_style_prim_ptr_cast": 5,
+   "c_style_ptr_cast": 7,
    "ptr_to_int_cast": 2
   },
   "libs/monolib/src/math/CAttrTransform.cpp": {},
@@ -1471,9 +1468,7 @@
    "void_ptr": 3
   },
   "libs/nw4r/src/snd/snd_SoundArchivePlayer.cpp": {
-   "extern_c_nonlbl_decl": 1,
-   "self_params": 1,
-   "void_ptr": 66
+   "void_ptr": 65
   },
   "libs/nw4r/src/snd/snd_SoundHandle.cpp": {},
   "libs/nw4r/src/snd/snd_SoundHeap.cpp": {
@@ -1515,7 +1510,7 @@
    "void_ptr": 8
   },
   "libs/nw4r/src/snd/snd_VoiceManager.cpp": {
-   "void_ptr": 6
+   "void_ptr": 3
   },
   "libs/nw4r/src/snd/snd_WaveFile.cpp": {
    "const_cast": 1,
@@ -1523,10 +1518,7 @@
    "void_ptr": 5
   },
   "libs/nw4r/src/snd/snd_WaveSound.cpp": {
-   "cpp_undef": 1,
-   "extern_c_nonlbl_decl": 1,
-   "pre_include_define": 1,
-   "self_params": 1
+   "void_ptr": 1
   },
   "libs/nw4r/src/snd/snd_WaveSoundHandle.cpp": {},
   "libs/nw4r/src/snd/snd_WsdFile.cpp": {
@@ -2250,7 +2242,6 @@
   },
   "src/kyoshin/cf/CfGimmickEne.hpp": {},
   "src/kyoshin/cf/CfGimmickItem.cpp": {
-   "extern_cpp_decl": 2,
    "goto_count": 6,
    "void_ptr": 1
   },
@@ -2586,7 +2577,7 @@
   "src/kyoshin/cf/code_800F42AC.hpp": {},
   "src/kyoshin/cf/code_8016F2E0.cpp": {
    "extern_c_nonlbl_decl": 1,
-   "extern_c_nonlbl_def": 4,
+   "extern_c_nonlbl_def": 3,
    "goto_count": 5,
    "void_ptr": 4
   },
@@ -3200,15 +3191,11 @@
   "src/kyoshin/menu/CMenuBattleChain.cpp": {
    "c_style_ptr_cast": 1
   },
-  "src/kyoshin/menu/CMenuBattleChain.hpp": {
-   "extern_c_nonlbl_decl": 1
-  },
+  "src/kyoshin/menu/CMenuBattleChain.hpp": {},
   "src/kyoshin/menu/CMenuBattleCommu.cpp": {
    "void_ptr": 2
   },
-  "src/kyoshin/menu/CMenuBattleCommu.hpp": {
-   "extern_c_nonlbl_decl": 1
-  },
+  "src/kyoshin/menu/CMenuBattleCommu.hpp": {},
   "src/kyoshin/menu/CMenuBattleCommuApi.hpp": {},
   "src/kyoshin/menu/CMenuBattleDamage.cpp": {
    "extern_c_nonlbl_def": 2,
@@ -3393,17 +3380,12 @@
   },
   "src/kyoshin/menu/CMenuTutorialList.hpp": {},
   "src/kyoshin/menu/CMenuUpdate.cpp": {
-   "c_style_ptr_cast": 1,
    "char_literal_cast": 2
   },
   "src/kyoshin/menu/CMenuUpdate.hpp": {
-   "extern_c_nonlbl_decl": 5,
-   "void_ptr": 1
+   "extern_c_nonlbl_decl": 4
   },
-  "src/kyoshin/menu/CMenuVision.cpp": {
-   "extern_c_nonlbl_decl": 1,
-   "void_ptr": 1
-  },
+  "src/kyoshin/menu/CMenuVision.cpp": {},
   "src/kyoshin/menu/CMenuVision.hpp": {},
   "src/kyoshin/menu/CMenuZeal.cpp": {
    "c_style_ptr_cast": 2,
@@ -7133,6 +7115,14 @@
    "to": 1,
    "date": "2026-12-24",
    "reason": "CmText_FindEntryBySeq tests its table pointer for null in retail, which fits a free function and not a member"
+  },
+  {
+   "tu": "libs/nw4r/src/snd/snd_WaveSound.cpp",
+   "metric": "void_ptr",
+   "from": 0,
+   "to": 1,
+   "date": "2026-12-24",
+   "reason": "retail mangles Prepare with PCv: the parameter is const void*; a typedef hid it from the counter"
   }
  ]
 }

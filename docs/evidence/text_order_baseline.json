@@ -1,15 +1,6 @@
 {
  "_comment": "Shrink-only. Completed units whose .text function order differs from retail (value: functions out of place). See tools/coop/text_order_gate.py.",
- "units": {
-  "main/RVL_SDK/src/revolution/hbm/HBMAnmController": 1,
-  "main/RVL_SDK/src/revolution/hbm/nw4hbm/ut/ut_TextWriterBase": 47,
-  "main/RVL_SDK/src/revolution/os/__ppc_eabi_init": 1,
-  "main/monolib/src/lib/CLibCri": 2,
-  "main/monolib/src/lod/CTaskLOD": 5,
-  "main/nw4r/src/g3d/res/g3d_restex": 3,
-  "main/nw4r/src/g3d/res/g3d_resvtx": 1,
-  "main/nw4r/src/snd/snd_TaskManager": 2
- },
+ "units": {},
  "_raises": [
   {
    "unit": "main/nw4r/src/snd/snd_TaskManager",

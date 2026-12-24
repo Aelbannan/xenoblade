@@ -23,7 +23,7 @@ namespace cf{
         virtual void Term() override;
         virtual void Draw() override;
 
-        bool chkFlagBit(u32 bit){
+        bool chkFlagBit(u32 bit) const {
             return mFlags & (1 << bit);
         }
 

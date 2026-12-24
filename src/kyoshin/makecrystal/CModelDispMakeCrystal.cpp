@@ -93,13 +93,6 @@ static CMCCrystalProb sCrystalProbState;
 static ml::CVec3 sCrystalLeafVecA(1.05f, -0.15f, -1.3f);
 static ml::CVec3 sCrystalLeafVecB(0.0f, ml::math::degToRad(-20.0f), 0.0f);
 
-// (was CMCC8CFn: no-arg virtual dispatch at vtable offset +0x10 on the
-// CMCEff family (this+0xc8c/0xca4/0xcbc/0xcd4/0xd78/0xdcc/0xde4). Retail
-// tables (lbl_eu_80536114 et al.) carry startInAnim (Start/Failure) or play
-// (UpRed/UpBlue/UpGreen/UpRank/Divide) at the +0x10 word; startInAnim is now
-// a real virtual on CMCEffStart, so call sites dispatch through it and land
-// on the retail word for every leaf.)
-
 // (was CMCSysWinFn: virtual dispatch at vtable offset +0x88, the CSysWin call
 // in CModelDispMakeCrystal::InitFiles on this+0xe78. Retail table lbl_eu_80536510 word 34 is
 // CSysWin::loadSystemArc (def: sysWinInitFileRead); the call site now uses the
@@ -456,7 +449,7 @@ void CModelDispMakeCrystal::StateSlotCheck() {
             s->playAnim(0x22);
         }
     }
-    mEffStart.startInAnim();
+    mEffStart.play();
     field_BDD = 0x1;
     SpawnCrystalItem(0, GetCollectedFlagByte(mSlots[1].field_5ac));
 }
@@ -743,7 +736,7 @@ void CModelDispMakeCrystal::StateCrystalFull() {
     } else {
         // Failure: crystal count too low.
         field_BDD = 0xa;
-        mEffFailure.startInAnim();
+        mEffFailure.play();
         for (u8 i = 0; i < 2; i++) {
             CMCrystalDispSub* sub = &mSlots[i];
             if (sub->field_00) sub->playAnim(0x27);
@@ -797,7 +790,7 @@ void CModelDispMakeCrystal::StateCrystalChk() {
         if (entries->mSlots[0].m2 >= 0xc8) {
             field_BDD = 0xd;
             mEffCrystal.startChange();
-            mEffUpRank.startInAnim();
+            mEffUpRank.play();
             for (u8 i = 0; i < 2; i++) {
                 CMCrystalDispSub* s = &mSlots[i];
                 if (s->field_00) {
@@ -827,7 +820,7 @@ void CModelDispMakeCrystal::StateRankUp() {
     if (count >= 0x12c) {
         // Success path: full crystal count reached.
         field_BDD = 0xe;
-        mEffDivide.startInAnim();
+        mEffDivide.play();
         mEffCrystal.startSpecial();
         for (u8 i = 0; i < 2; i++) {
             CMCrystalDispSub* s = &mSlots[i];
@@ -1819,7 +1812,7 @@ void CModelDispMakeCrystal::PlaceCrystals() {
             d = sCrystalProbState.mStreak + 1;
         }
         entries->setSlotCount(slot, entries->getSlot(slot).m2 + d, d);
-        mEffUpRed.startInAnim();
+        mEffUpRed.play();
         AdvanceSlotEntries();
         ResetSlotList(0);
         playUISound(0x8d);
@@ -1843,7 +1836,7 @@ void CModelDispMakeCrystal::PlaceCrystals() {
             }
             entries->setSlotCount(i, entries->getSlot(i).m2 + d, d);
         }
-        mEffUpBlue.startInAnim();
+        mEffUpBlue.play();
         AdvanceSlotEntries();
         ResetSlotList(0);
         playUISound(0x8c);
@@ -1860,7 +1853,7 @@ void CModelDispMakeCrystal::PlaceCrystals() {
             mGauge.addFillValue(
                 0.0f);
         }
-        mEffUpGreen.startInAnim();
+        mEffUpGreen.play();
         playUISound(0xb0);
         break;
     }

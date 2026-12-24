@@ -11,6 +11,7 @@
 #include "kyoshin/plugin/ocBdat.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 #include "monolib/math/FloatUtils.hpp"  // H3 label-owner decl (ml::epsilon)
+#include "monolib/util/flagword.hpp"
 #include "kyoshin/cf/CfSoundMan.hpp"
 #include "kyoshin/cf/CfRes.hpp"
 #include "kyoshin/cf/CfResImpl.hpp"
@@ -137,7 +138,7 @@ extern u16 sReloadSubId;
 extern u16 sReloadParam1;
 extern u16 sReloadType;
 extern float sReloadTimer;
-extern volatile u16 sReloadLocationChanged;
+extern ml::CFlags<u16> sReloadLocationChanged;
 extern float lbl_eu_806676C8;
 
 // Reload-cycle helpers defined in code_8016F2E0.cpp.

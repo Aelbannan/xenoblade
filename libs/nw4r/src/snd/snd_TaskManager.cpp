@@ -9,6 +9,12 @@ TaskManager& TaskManager::GetInstance() {
     return instance;
 }
 
+// GetInstance is the only user and inlines it, so the link drops this copy.
+TaskManager::TaskManager() : mCurrentTask(NULL), mCancelWaitTaskFlag(false) {
+    OSInitThreadQueue(&mAppendThreadQueue);
+    OSInitThreadQueue(&mDoneThreadQueue);
+}
+
 void TaskManager::AppendTask(Task* pTask, TaskPriority priority) {
     ut::AutoInterruptLock lock;
 
@@ -151,6 +157,5 @@ void TaskManager::CancelWaitTask() {
 } // namespace detail
 } // namespace snd
 } // namespace nw4r
-unsigned char absorb_pad_snd_TaskManager_sbss_4[4];
 
 

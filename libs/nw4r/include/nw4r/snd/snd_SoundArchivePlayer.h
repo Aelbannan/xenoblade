@@ -56,18 +56,18 @@ public:
     virtual void InvalidateWaveData(const void* pStart,
                                     const void* pEnd); // at 0x10
 
+    virtual u32
+    detail_ConvertLabelStringToSoundId(const char* pLabel); // at 0x28
+
     virtual StartResult
     detail_SetupSound(SoundHandle* pHandle, u32 id, bool hold,
-                      const StartInfo* pStartInfo); // at 0x28
+                      const StartInfo* pStartInfo); // at 0x2C
 
     StartResult
     detail_SetupSoundImpl(SoundHandle* pHandle, u32 id,
                           detail::BasicSound::AmbientInfo* pArgInfo,
                           SoundActor* pActor, bool hold,
                           const StartInfo* pStartInfo);
-
-    virtual u32
-    detail_ConvertLabelStringToSoundId(const char* pLabel); // at 0x2C
 
     bool IsAvailable() const;
 

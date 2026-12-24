@@ -330,6 +330,15 @@ class ReportOnlyGaps(unittest.TestCase):
         self.assertEqual(tm["a"], 1)
         self.assertEqual(tm["b"], 1)
 
+    def test_tag_mismatch_compares_the_same_scope(self):
+        with tempfile.TemporaryDirectory() as td:
+            res, lyt, user = (Path(td) / n for n in ("res.h", "lyt.h", "user.cpp"))
+            res.write_text("namespace lyt { namespace res {\nstruct Pane { enum { A }; u8 x; };\nstruct Font;\n} }\n")
+            lyt.write_text("namespace lyt {\nclass Pane : public Base {\nclass Link;\n};\nclass Font;\n}\n")
+            user.write_text("namespace lyt {\nstruct Font;\n}\n")
+            tm = faithful.tag_mismatch_counts([("res", [res]), ("lyt", [lyt]), ("user", [user])])
+        self.assertEqual(tm, {"res": 0, "lyt": 1, "user": 1})
+
     def test_named_blob_offset_reads(self):
         src = (
             "char* a = lbl_eu_8050B00C + 0x58;\n"

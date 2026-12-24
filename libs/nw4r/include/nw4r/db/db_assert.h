@@ -9,7 +9,7 @@ namespace nw4r
     {
         // Forward declarations
         namespace detail {
-            class ConsoleHead;
+            struct ConsoleHead;
         }
 
 

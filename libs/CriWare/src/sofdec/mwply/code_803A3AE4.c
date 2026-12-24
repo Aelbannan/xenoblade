@@ -12,9 +12,9 @@ extern const SfdTrIf SFD_tr_vd_mpv;
 extern const SfdTrIf SFD_tr_ad_adxt;
 extern const SfdTrIf SFD_tr_vo_manu;
 extern const SfdTrIf SFD_tr_ao_auto_p;
-extern const void* const SFD_tr_uo[16];
+extern const SfdTrIf SFD_tr_uo;
 
-const void * const sSfdTrTblMode1[9] __attribute__((aligned(8))) = {
+const SfdTrIf* const sSfdTrTblMode1[9] __attribute__((aligned(8))) = {
     &SFD_tr_in_mem,
     &SFD_tr_sd_mps,
     &SFD_tr_vd_mpv,
@@ -22,10 +22,10 @@ const void * const sSfdTrTblMode1[9] __attribute__((aligned(8))) = {
     0,0,
     &SFD_tr_vo_manu,
     &SFD_tr_ao_auto_p,
-    SFD_tr_uo
+    &SFD_tr_uo
 };
 
-__attribute__((aligned(4))) const void * const sSfdTrTblMode2[9] = {
+const SfdTrIf* const sSfdTrTblMode2[9] = {
     &SFD_tr_in_mem,
     0,
     &SFD_tr_vd_mpv,
@@ -34,14 +34,14 @@ __attribute__((aligned(4))) const void * const sSfdTrTblMode2[9] = {
     0,0
 };
 
-__attribute__((aligned(4))) const void * const sSfdTrTblMode3[10] = {
+const SfdTrIf* const sSfdTrTblMode3[10] = {
     &SFD_tr_in_mem,
     &SFD_tr_sd_mps,
     &SFD_tr_vd_mpv,
     0,0,0,
     &SFD_tr_vo_manu,
     0,
-    SFD_tr_uo,
+    &SFD_tr_uo,
     0
 };
 

@@ -57,6 +57,9 @@ struct CAIActionTable {
 struct CAIActionRing {
     CAIActionRing() : unk4(0) {}
     bool testFlag(u16 mask) const { return (unk4 & mask) != 0; }
+    // name-guess. Retail numbers the locals of fixed_ring::erase in the opposite order here
+    // and in CVision, which calls it directly: here there is one more inline call around it.
+    void erase(int index) { queue.erase(index); }
 
     u32 unk0;                 // 0x0 
     u16 unk4;                 // 0x4 

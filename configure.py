@@ -2034,7 +2034,7 @@ config.libs = [
             Object(Matching, "monolib/src/scn/CLight.cpp"),
             Object(Matching, "monolib/src/scn/CScnEnvLgtCtrlResList.cpp", extra_cflags=["-inline noauto"]),
             Object(NonMatching, "monolib/src/scn/CScnEnvLgtCtrl.cpp", extra_cflags=["-inline noauto"]),
-            Object(NonMatching, "monolib/src/scn/CScnEnvLgtWork.cpp", extra_cflags=["-inline noauto"], link_transform={
+            Object(Matching, "monolib/src/scn/CScnEnvLgtWork.cpp", extra_cflags=["-inline noauto"], link_transform={
                 # Retail __sinit_ is global; MWCC emits it local.
                 "globalize": [r"__sinit_\CScnEnvLgtWork_cpp"],
             }),

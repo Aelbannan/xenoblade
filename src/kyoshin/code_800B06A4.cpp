@@ -2681,25 +2681,7 @@ s32 removeRingEntry(UnkClass_800B0AD8* ring, cf::CfObject** itemPtr) {
     if (idx == -1) {
         return idx;
     }
-    ring->unkB00 = ring->unkB00 - 1;
-    if ((u32)idx < (ring->unkB00 >> 1)) {
-        // Compact toward the head: shift [0, idx) down one slot, then
-        // advance the head past the freed low slot.
-        for (s32 i = idx - 1; i >= 0; i--) {
-            u32 src = (ring->unkAFC + i) % ring->unkB04;
-            ring->unkAF8[(src + 1) % ring->unkB04] =
-                ring->unkAF8[src];
-        }
-        ring->unkAFC = (ring->unkAFC + 1) % ring->unkB04;
-    } else {
-        // Compact toward the tail: shift [idx+1, count) down one slot.
-        for (u32 j = idx; j < ring->unkB00; j++) {
-            u32 cap = ring->unkB04;
-            u32 dst = (ring->unkAFC + j) % cap;
-            cf::CfObject* val = ring->unkAF8[(dst + 1) % cap];
-            ring->unkAF8[dst] = val;
-        }
-    }
+    ring->erase(idx);
     return idx;
 }
 

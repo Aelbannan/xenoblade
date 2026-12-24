@@ -13,6 +13,7 @@
 #include "monolib/util.hpp"
 #include "monolib/device/CDeviceFileCri.hpp"
 #include "monolib/device/CDeviceGX.hpp"
+#include "monolib/scn/CScnEnvLgtWork.hpp"
 #include "revolution/gx/GXTypes.h"
 
 // Retail imports for main.cpp - proper header so there is no local
@@ -172,7 +173,7 @@ int main(){
     setGeneralNandErrorMessage(getErrMesText08());
     setSaveNandErrorMessage(getErrMesText09());
     setExtraNandErrorMessage(getErrMesText10());
-    gErrMesInitFlag = 0;
+    gScnEnvLgtWorkFlag = false;
     mtl::MemManager::MemRegion::setRegionMaxSize(0x686000, 0);
     CDeviceVI::setUseStaticHandle(true);
     CDeviceGX::setValues(GX_PF_RGB8_Z24, 0x180000);

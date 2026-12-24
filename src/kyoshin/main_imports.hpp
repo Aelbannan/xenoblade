@@ -10,5 +10,3 @@ extern "C" {
 void func_eu_804520B0(const char* const* fileName);
 }
 
-// Data imports - at global scope plain extern is sufficient (no mangling).
-extern signed char gErrMesInitFlag;

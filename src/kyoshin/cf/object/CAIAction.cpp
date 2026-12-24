@@ -108,7 +108,7 @@ u32 cf::CAIAction::ringPrepend(const cf::CAIActionSlot* in) {
 void cf::CAIAction::ringCompact() {
     for (u32 i = 0; i < ring.queue.size(); i++) {
         if (ring.queue[i].entry.flags & 0x8) {
-            ring.queue.erase(i);
+            ring.erase(i);
             i--;
         }
     }
@@ -153,9 +153,8 @@ void cf::CAIAction::ringConsume(u32 index) {
         }
     }
 
-    u16 flags = slot->entry.flags;
-    if (flags & 2)
-        slot->entry.flags = flags & 0xfffd;
+    if (slot->entry.flags & 2)
+        slot->entry.flags &= ~2;
 
     cf::CAIActionSlot* trailer = &this->trailer;
     *trailer = this->ring.queue[index];
@@ -165,7 +164,7 @@ void cf::CAIAction::ringConsume(u32 index) {
     if (this->ring.testFlag(1) && (int)this->unkAFC == trailer->entry.b0)
         this->ring.unk4 &= ~1;
 
-    this->ring.queue.erase(index);
+    this->ring.erase(index);
 }
 void cf::CAIAction::storeEntry(int index, int b0, int b1, int b2, int b3, int b4, int b5, int b6,
                                int b7, int b8, int b9, int b10, int flags) {
@@ -330,12 +329,12 @@ int cf::CAIAction::fetchAction(cf::CAIActionSlot* out) {
             u16 flags = s->entry.flags;
             if (!(flags & 2) || (flags & 4) || s->unk14 < -15.0f) {
                 if ((s->unk1C >= 6 && s->unk1C <= 12) || ((flags & 4) && s->unk1C != 3)) {
-                    ring.queue.erase(i);
+                    ring.erase(i);
                     i--;
                     continue;
                 }
                 if ((s->getReason() == 4 || s->getReason() == 13) && s->unk14 < -3.0f) {
-                    ring.queue.erase(i);
+                    ring.erase(i);
                     ring.unk4 &= ~1;
                     i--;
                     continue;

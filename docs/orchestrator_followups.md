@@ -7714,3 +7714,16 @@ object is removed as well, as mwld does. Needed for code_800B06A4's string pool 
 - In doubt: `const u16 kind` (RebuildPartyTable) and `const u16 group` (FindActorForFileEvent) rest on code generation only and may stand in for an accessor.
 - Lead: definition order differs from retail in about ten open units (CCollepedia, CMenuEnemyState, CBattleManager, CView, CActParamAnim, CActParamData, CMenuArtsSelect, code_800A3B24,
   CtrlObjectParam, CAIAction, CfNandManager).
+
+## 2026-12-24: register capture for Wii/1.3, operand order rule (w3 201-207)
+
+- `tools/coop/wii13_capture.py` shows the register allocator's view of game code (usage and rules in docs/wii13_capture.md). Checked on 603 matched functions: identical objects, no wrong
+  colouring decision. It needs mwcc-tools' Docker image.
+- The front end orders the operands of `*` and `+` by cost while parsing: a variable costs 1, a call 4, also one that is inlined later. A lone swapped operand therefore shows whether a
+  value was read through an accessor or a call (findNodeContaining, SolveRowDirection, ComputeSpawnPoseBlend). `pi / 2.0f` keeps pi on the left, `pi * 0.5f` does not.
+- `CAIActionRing::erase` (guessed name): retail numbers the locals of fixed_ring::erase the other way round than in CVision, so there is one more inline call.
+- In doubt: `n = n * 20u` in scnLgtWalkFogGateEntry (a reassigned unsigned product is the only form found), and `erase` in code_800B06A4.
+- Open: updateFrame has one value over the neighbour limit. The extra reload in sortChildViews happens before colouring.
+- CScnEnvLgtWork is finished. Its last object was a stand-in `lbl_sd_12`; `main` cleared the same byte as "gErrMesInitFlag", a name of ours. It is one `bool` that starts true and that no
+  remaining code reads, now `gScnEnvLgtWorkFlag` (guessed name).
+- Lead: `func_eu_804520B0` in main_imports.hpp is still declared extern "C" with a placeholder name.

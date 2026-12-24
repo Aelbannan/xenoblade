@@ -69,7 +69,6 @@ struct CScnEnvLgtCtrlLgtEntry {
     u16 sel20;         // +0x20 current item (mItems)
     u16 sel22;         // +0x22 saved item (mPrevItems)
     u32 rowBase;       // +0x24 first word in mBlendRows
-    u32 getRowBase() const { return rowBase; }
 };
 
 // Ambient light (0x30 bytes).
@@ -184,7 +183,6 @@ struct CScnEnvLgtCtrlFogEnt {
     u16 idxSrc;     // +0x10 current row (mFogRows)
     u16 idxDst;     // +0x12 saved row (mPrevFogRows)
     u32 colBase;    // +0x14 first word in mBlendRows
-    u32 getColBase() const { return colBase; }
     u16 field_0x18; // +0x18
     u16 _1A;
     u8 _1C[0x08];
@@ -269,6 +267,8 @@ struct CScnEnvLgtCtrlLgtSlot {
 
 // Current colour of a light (0x14 bytes).
 struct CScnEnvLgtCtrlLgtItem20 {
+    f32 getF() const { return f; }
+
     ml::CCol3 mColor; // +0x00
     f32 f;            // +0x0C intensity
     CFlag32 mFlags;   // +0x10 bit 0: off, bit 1: held by a flash, bit 2: flash colour valid
@@ -287,6 +287,7 @@ struct CScnEnvLgtCtrlRow1C {
 struct CScnEnvLgtCtrlWorkDst40 {
     f32 getAttnRef() const { return mAttnRef; }
     f32 getAttnRefBright() const { return mAttnRefBright; }
+    f32 getWeight() const { return mWeight; }
 
     ml::CVec3 mPos;        // +0x00
     ml::CVec3 mDir;        // +0x0C

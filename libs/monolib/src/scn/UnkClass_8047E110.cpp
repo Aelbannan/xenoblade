@@ -52,8 +52,8 @@ s32 UnkClass_8047E110::findNodeContaining(const ml::CVec3* pos)
         for (;;) {
             const ScnKdSlot& scale = projSlotPool[node->slotB];
             const ScnKdSlot& origin = projSlotPool[node->slotA];
-            s32 ix = (pos->x - origin.x) * scale.x;
-            s32 iz = (pos->z - origin.z) * scale.z;
+            s32 ix = (pos->x - origin.getX()) * scale.getX();
+            s32 iz = (pos->z - origin.getZ()) * scale.getZ();
             if (ix < 0 || ix >= node->cellsX)
                 return -1;
             if (iz < 0 || iz >= node->cellsZ)

@@ -1242,8 +1242,8 @@ void cf::CBattleManager::initBattleActorState(cf::CfObjectActor* actor, u32 para
             holder.get()->filterInRange(&origin, 0, power);
         } else if (shape == cf::CAttackParam::ARTS_RANGE_TYPE_DUAL_CONE) {
             holder.get()->startEnumObjects(mask, 0x1000);
-            holder.get()->rebuildByDualCone(&origin, filter, power, range, facing + ml::pi * 0.5f,
-                                            range, facing - ml::pi * 0.5f);
+            holder.get()->rebuildByDualCone(&origin, filter, power, range, facing + ml::pi / 2.0f,
+                                            range, facing - ml::pi / 2.0f);
             holder.get()->filterInRange(&origin, 0, power);
         } else if (shape == cf::CAttackParam::ARTS_RANGE_TYPE_RANGE) {
             holder.get()->startEnumObjects(mask, 0x1000);

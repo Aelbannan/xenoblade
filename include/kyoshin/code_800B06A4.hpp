@@ -45,6 +45,22 @@ public:
     u32 getCount();
     u32 workBufSize();
     cf::CfObject** getRingElem(u32 index);
+    // Removes the entry at index, shifting whichever side of the ring is shorter over the gap.
+    void erase(s32 index) { // name-guess
+        unkB00--;
+        if ((u32)index < unkB00 / 2) {
+            for (s32 i = index - 1; i >= 0; i--) {
+                u32 src = (unkAFC + i) % unkB04;
+                unkAF8[(src + 1) % unkB04] = unkAF8[src];
+            }
+            unkAFC = (unkAFC + 1) % unkB04;
+        } else {
+            for (u32 j = index; j < unkB00; j++) {
+                u32 dst = (unkAFC + j) % unkB04;
+                unkAF8[dst] = unkAF8[(dst + 1) % unkB04];
+            }
+        }
+    }
     union {
         cf::CfObject* mRing[0x2BE]; // 0x000 sorted ring storage (unkAF8 points here)
         struct {

@@ -84,7 +84,6 @@ void mpfsys::UnkClass_80471EC8::buildDisplayList(
     cfg->capacity = (total - size) / (sizeof(MPFDispEntry) * 2);
 
     for (u32 i = 0; i < node->itemCount; i++, item++) {
-        int quad;
         u32 offset = i * 0x300;
         lists[offset] = 0x81; // GX_QUADS, vertex format 1
         u8* list = lists + offset;
@@ -92,19 +91,20 @@ void mpfsys::UnkClass_80471EC8::buildDisplayList(
         list[1] = 0;
         list[2] = MPFDispEntry::VERTEX_MAX;
         int pos = 3;
-        for (quad = 0; quad < MPFDispEntry::VERTEX_MAX / 4; quad++) {
-            list[pos] = vertex++;
-            list[pos + 1] = quad;
-            list[pos + 2] = item->texCoord[0];
-            list[pos + 3] = vertex++;
-            list[pos + 4] = quad;
-            list[pos + 5] = item->texCoord[1];
-            list[pos + 6] = vertex++;
-            list[pos + 7] = quad;
-            list[pos + 8] = item->texCoord[2];
-            list[pos + 9] = vertex++;
-            list[pos + 10] = quad;
-            list[pos + 11] = item->texCoord[3];
+        for (int quad = 0; quad < MPFDispEntry::VERTEX_MAX / 4; quad++) {
+            u8* quadList = &list[pos];
+            quadList[0] = vertex++;
+            quadList[1] = quad;
+            quadList[2] = item->texCoord[0];
+            quadList[3] = vertex++;
+            quadList[4] = quad;
+            quadList[5] = item->texCoord[1];
+            quadList[6] = vertex++;
+            quadList[7] = quad;
+            quadList[8] = item->texCoord[2];
+            quadList[9] = vertex++;
+            quadList[10] = quad;
+            quadList[11] = item->texCoord[3];
             pos += 12;
         }
         // Clear the rest of the list.

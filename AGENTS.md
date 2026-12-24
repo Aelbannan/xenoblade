@@ -40,6 +40,8 @@ The goal is to match the original source shape! No cheating, temporary hacks, or
   `.venv/bin/python3 /Users/ahmed/projects/mwcc-tools/wii_detour/capture.py --unit <full unit> --out-trace /tmp/xb/traces/<slug>.trace --analyze --function <sym> [--schedule]`
   (see `wii_detour/README.md`; the trace also loads into `mwcc-tools serve` for `trace.target`/`trace.search`/`trace.realize`), plus `tools/coop/regalloc_capture.py --backend auto` / `regalloc_explain.py`.
   Diagnostic only — every result must be verified with hexdiff.
+- **For game code (Wii/1.3)** use `.venv/bin/python3 tools/coop/wii13_capture.py <unit> -o /tmp/xb/traces/<slug> -f <function>` to see the
+  register allocator's view (needs Docker). `docs/wii13_capture.md` also has the rules for swapped operands and swapped registers: read it first.
 - **To try several spellings of a function**, use `.venv/bin/python3 tools/coop/variants.py <unit> <spec> -s <symbol>` instead of a
   throwaway script: it compiles every combination outside the tree (headers too) and ranks them by distance to retail. Format: `--help`.
 - **In a worktree, run `.venv/bin/python3 tools/coop/precheck.py` before handing over a patch** (`precheck.py baseline` before the first

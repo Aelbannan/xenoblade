@@ -67,9 +67,14 @@ struct ScnKdNode {
 };
 
 // x/z pair shared by the kd-tree nodes: grid origins and cell scales.
+// The accessors are guessed names; the operand order of the multiplications in
+// findNodeContaining shows that the scale was read through an inline call.
 struct ScnKdSlot {
     f32 x;
     f32 z;
+
+    const f32& getX() const { return x; }
+    const f32& getZ() const { return z; }
 };
 
 // Block referenced by WalkSpawnDesc::offRef: the bounds of the whole walk

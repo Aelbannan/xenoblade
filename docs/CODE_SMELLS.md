@@ -7,11 +7,11 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 
 ## Summary
 
-- Files scanned: 731 C++ TUs across `src/kyoshin`, `libs/monolib/src`, `libs/nw4r/src` + 661 headers across `src/kyoshin`, `include`, `libs/monolib/include`
+- Files scanned: 731 C++ TUs across `src/kyoshin`, `libs/monolib/src`, `libs/nw4r/src` + 662 headers across `src/kyoshin`, `include`, `libs/monolib/include`
 
 | metric | count |
 |---|---|
-| extern "C" (total lines) | 1741 |
+| extern "C" (total lines) | 1740 |
 | extern "C" declarations (non-lbl_*, imports) | 537 |
 | extern "C" definitions (forced names) | 115 |
 | ad-hoc C++ `extern` declarations in `.cpp` | 143 |
@@ -43,7 +43,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | DECOMP_ASM_INSN asm shims (fakematch candidate) | 2 |
 | #pragma schedule once/twice (fakematch candidate) | 0 |
 | assignment inside cast / init-list (fakematch candidate) | 0 |
-| #pragma | 919 |
+| #pragma | 920 |
 
 ## Top offenders (by cleanable severity)
 
@@ -66,10 +66,10 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 
 | tier | functions | bytes |
 |---|---|---|
-| accepted | 14556 | 3399352 |
-| **clean** | 6108 | 1444576 |
-| accepted but dirty | 1120 | 468628 |
-| accepted, body unlocated | 7328 | 1486148 |
+| accepted | 14563 | 3405536 |
+| **clean** | 6111 | 1446992 |
+| accepted but dirty | 1122 | 470464 |
+| accepted, body unlocated | 7330 | 1488080 |
 
 - Clean TUs (every target clean): **82** / 712
 
@@ -78,7 +78,7 @@ Dirty accepted functions by smell family (a function can hit several):
 | metric | dirty functions |
 |---|---|
 | void* | 449 |
-| c-ptr-cast | 221 |
+| c-ptr-cast | 222 |
 | c-prim-ptr | 176 |
 | reint-cast | 153 |
 | extC-def | 99 |
@@ -88,7 +88,7 @@ Dirty accepted functions by smell family (a function can hit several):
 | pseudo-member | 34 |
 | ptr-arith | 22 |
 | extC-decl | 21 |
-| extCpp-decl | 18 |
+| extCpp-decl | 19 |
 | asm | 15 |
 | ptr-pun | 11 |
 | cpp-undef | 8 |
@@ -119,7 +119,7 @@ Top TUs by accepted-but-dirty bytes:
 | src/kyoshin/CKizunagram.cpp | 5 | 6968 | 65 | 9972 |
 | src/kyoshin/code_80135FDC.cpp | 21 | 6264 | 86 | 18032 |
 | src/kyoshin/makecrystal/CMCCrystalBox.cpp | 5 | 6240 | 60 | 18756 |
-| libs/monolib/src/scn/CScnEnvLgtCtrl.cpp | 8 | 6096 | 37 | 7748 |
+| libs/monolib/src/scn/CScnEnvLgtCtrl.cpp | 8 | 6096 | 38 | 8728 |
 
 ## Actionable pointer arithmetic (curated, per-expression)
 
@@ -5023,6 +5023,30 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "self_assign": 0
  },
  "libs/monolib/include/monolib/scn/CScnBloomView.hpp": {
+  "asm_insn_shim": 0,
+  "c_style_prim_ptr_cast": 0,
+  "c_style_ptr_cast": 0,
+  "char_literal_cast": 0,
+  "const_cast": 0,
+  "cpp_undef": 0,
+  "delete_void_ptr": 0,
+  "extern_cpp_decl": 0,
+  "hand_libc_extern": 0,
+  "hand_vptr_call": 0,
+  "init_side_effect": 0,
+  "manual_dtor_call": 0,
+  "memset_this": 0,
+  "pre_include_define": 0,
+  "pseudo_member": 0,
+  "ptr_pun_deref": 0,
+  "ptr_to_int_cast": 0,
+  "raw_hex_escape_str": 0,
+  "reg_local": 0,
+  "reinterpret_cast": 0,
+  "schedule_pragma": 0,
+  "self_assign": 0
+ },
+ "libs/monolib/include/monolib/scn/CScnEnvLgtWork.hpp": {
   "asm_insn_shim": 0,
   "c_style_prim_ptr_cast": 0,
   "c_style_ptr_cast": 0,

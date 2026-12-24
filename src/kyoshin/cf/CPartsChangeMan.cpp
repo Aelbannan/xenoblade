@@ -422,9 +422,8 @@ int CPartsChange_ComputeSpawnPoseBlend(ml::CVec3* out, const ml::CVec3* base, bo
     static f32 sSpawnScatterFalloff[5] = { 1.0f, 0.75f, 0.5f, 0.25f, 0.0f };
     for (int i = 0; i < 5; i++) {
         angle = ml::math::mtRand(360);
-        int percent = ml::math::mtRand(100);
+        f32 dist = radius * (sSpawnScatterFalloff[i] * (0.01f * ml::math::mtRand(100)));
         *out = *base;
-        f32 dist = radius * (sSpawnScatterFalloff[i] * (0.01f * (f32)percent));
         rad = (f32)angle * ml::deg2rad;
         out->x += dist * nw4r::math::CosRad(rad);
         out->z += dist * nw4r::math::SinRad(rad);

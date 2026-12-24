@@ -1,6 +1,7 @@
 // monolib/src/scn/CScnEnvLgtWork.cpp
 #include <harness_catalog.h>
 #include "monolib/scn/CScn.hpp"
+#include "monolib/scn/CScnEnvLgtWork.hpp"
 #include <nw4r/db/db_assert.h>            // nw4r::db::Panic
 #include <nw4r/g3d/g3d_anmclr.h>
 #include <nw4r/g3d/g3d_anmobj.h>
@@ -631,7 +632,7 @@ void scnLgtSolveRowDirection(CScnEnvLgtCtrlWorkBlob* blob, CScnEnvLgtCtrlWorkDst
             dst->mFlags |= 1;
             return;
         }
-        dst->mWeight *= row->f;
+        dst->mWeight = dst->getWeight() * row->getF();
     }
 
     f32 weight = dst->mWeight;
@@ -726,7 +727,4 @@ CScnEnvLgtCtrlSampler sLgtWorkBlobGradFuncs[2] = {
 const u32 sLgtTargetModeTable[4] = { 4, 5, 6, 0 };
 const u32 sLgtTargetMaskTable[4] = { 4, 8, 16, 32 };
 
-// [.sdata] 0x80663AE8-0x80663B20 (0x38): 4 blend bounds + 4 compiler-emitted
-// RTTI locators + gErrMesInitFlag.
-
-extern "C" u32 lbl_sd_12[2] = { 0x01000000, 0x00000000 };
+bool gScnEnvLgtWorkFlag = true;

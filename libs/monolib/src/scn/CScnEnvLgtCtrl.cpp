@@ -851,8 +851,9 @@ void CScnEnvLgtCtrl::scnLgtRefreshEntryFade(const CScnEnvLgtCtrlLgtEntry* item) 
                         n++;
                     }
                 }
+                n = n * 16u; // words per slot: 4 rows of 4
                 const f32* cell;
-                const f32* rows = &this->mBlendRows[item->getRowBase() + n * 16];
+                const f32* rows = &this->mBlendRows[item->rowBase + n];
                 cell = &rows[row * 4];
                 color.r = cell[0];
                 color.g = cell[1];
@@ -1018,8 +1019,8 @@ void CScnEnvLgtCtrl::scnLgtWalkFogGateEntry(const CScnEnvLgtCtrlFogEnt* ent) {
                         n++;
                     }
                 }
-                scnLgtBlendRow5(&color.r, &start, &end, t, u,
-                                ent->getColBase() + n * 20, row);
+                n = n * 20u; // words per slot: 4 rows of 5
+                scnLgtBlendRow5(&color.r, &start, &end, t, u, ent->colBase + n, row);
                 this->field_0x04 |= 0x20;
                 blended = 1;
             }

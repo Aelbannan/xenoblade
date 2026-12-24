@@ -374,6 +374,7 @@
   "libs/monolib/include/monolib/scn/CScnBloom.hpp": {},
   "libs/monolib/include/monolib/scn/CScnBloomBase.hpp": {},
   "libs/monolib/include/monolib/scn/CScnBloomView.hpp": {},
+  "libs/monolib/include/monolib/scn/CScnEnvLgtWork.hpp": {},
   "libs/monolib/include/monolib/scn/CScnFadeMan.hpp": {},
   "libs/monolib/include/monolib/scn/CScnFilter.hpp": {},
   "libs/monolib/include/monolib/scn/CScnItem.hpp": {

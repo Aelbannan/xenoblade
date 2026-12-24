@@ -7705,3 +7705,12 @@ object is removed as well, as mwld does. Needed for code_800B06A4's string pool 
 - Rule: a list or ring reached both through a local reference and through the member is not merged. Seen in sortChildViews and updateMsg.
 - encodeScrambleSub lost its pragma, noinline and macros at the same score; it is still 20 bytes short.
 - In doubt: `CView::removeWorkID`, a single-use step (updateMsg copies the id once, 16 to 5 differences).
+
+## 2026-12-24: sweeps with the compiler rules (w4 101-106)
+
+- `tools/coop/edit_sweep.py` writes small declaration and type edits for every open function of a unit and ranks them. A hit is a hint, not a finding.
+- CPartsChangeMan's lists are kyoshin's `fixvector` (unsigned size); mtl's size() has to stay int. `ml::math::square`, `getKind`, `isQuestActive`, `GetItemMulti_GetFlag` are guessed names.
+- `isQuestActive` has one call site: retail's UpdatePartyState builds the inner result as a bool before the outer one, so there are two inline levels.
+- In doubt: `const u16 kind` (RebuildPartyTable) and `const u16 group` (FindActorForFileEvent) rest on code generation only and may stand in for an accessor.
+- Lead: definition order differs from retail in about ten open units (CCollepedia, CMenuEnemyState, CBattleManager, CView, CActParamAnim, CActParamData, CMenuArtsSelect, code_800A3B24,
+  CtrlObjectParam, CAIAction, CfNandManager).

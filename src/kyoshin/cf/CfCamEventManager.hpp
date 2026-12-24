@@ -47,6 +47,7 @@ struct CfCamEventShake {
     void addKey(const ml::CVec3& pos, u16 time, u16 kind, u16 mark);
     void unwrapYaw();
     CfCamEventElem& getElem(int idx) { return elems[idx]; }
+    u16 getKind(u32 idx) const { return elems[idx].c; }
     ml::CVec3* getPos(int idx) { return &elems[idx].pos; }
     int getCount() const { return count; }
     void start(bool isAngle);

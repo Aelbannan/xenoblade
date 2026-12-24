@@ -27,6 +27,12 @@ namespace ml{
         return nw4r::math::FSqrt(x);
     }
 
+    // name-guess: x squared. The inline call (not a bare `x * x`) gives retail's
+    // register order in CPartsChangeMan::CheckPlayerReload.
+    inline float square(float x){
+        return x * x;
+    }
+
     //Smaller of the two; keeps b when they are equal (CBattleManager::updateBattleAction, processBattleMove).
     inline float min(float a, float b) {
         return a < b ? a : b;

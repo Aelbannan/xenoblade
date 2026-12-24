@@ -1031,7 +1031,7 @@ void CMiniMap::UpdateMapIcons() {
                 switch (type) {
                 case 2: {
                     cf::CPartsChangeMan* parts = CPartsChange_GetLandmarkTable();
-                    for (CfPartsElem4C* pop = parts->mElems.mArray; pop != parts->mElems.mArray + parts->mElems.mCount; pop++) {
+                    for (CfPartsElem4C* pop = parts->mElems.mItems; pop != parts->mElems.mItems + parts->mElems.mCount; pop++) {
                         if (pop->field_1C != id) continue;
                         if (MiniMapIsOnPlayerFloor(pop->mPos.y)) {
                             diff = *obj->CfObject_getPosVector() - pop->mPos;

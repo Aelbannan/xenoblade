@@ -110,6 +110,8 @@ int CfCamEventShake::advance(int mode) {
     // An idle track only runs when forced and with data.
     if (active || (mode != 0 && count > 0)) {
         int after, prev, next;
+        const CfCamEventElem* from;
+        const CfCamEventElem* to;
         int startedFinished = 0;
         if (0.0f == val) {
             flag_finish = 1;
@@ -160,8 +162,8 @@ int CfCamEventShake::advance(int mode) {
         if (cur >= count - 2) {
             after = next;
         }
-        const CfCamEventElem* from = &elems[cur];
-        const CfCamEventElem* to = &elems[next];
+        from = &elems[cur];
+        to = &elems[next];
 
         f32 t = 0.0f;
         f32 span = to->id - from->id;
@@ -169,7 +171,7 @@ int CfCamEventShake::advance(int mode) {
             t = (val - from->id) / span;
 
         // Shape the interpolation parameter with the selected waveform.
-        switch (getElem(cur).c) {
+        switch (getKind(cur)) {
         case 1:
             t = 1.0f + ml::math::sin(t * ml::halfpi - ml::halfpi);
             break;

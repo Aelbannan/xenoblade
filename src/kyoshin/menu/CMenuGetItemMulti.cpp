@@ -165,6 +165,10 @@ static bool GetItemMulti_CanStoreItem(u16 id, u32 kind) {
     return false;
 }
 
+static inline bool GetItemMulti_GetFlag(BdatHeader* table, const char* column, u32 row) {
+    return BdatGetU8Direct(table, column, row) != 0;
+}
+
 void CMenuGetItemMulti::Init() {
     int memHandle = (int)mtl::MemManager::getHandleMEM2();
     mRegion.createRegion(
@@ -382,8 +386,8 @@ void CMenuGetItemMulti::Init() {
                 case 10: textureName = "mf00_reg20_cat09.tpl"; break;
                 case 11: {
                     BdatHeader* materialTbl = ::cf::CfBdat::spItmMaterialListFileData;
-                    bool rare = BdatGetU8Direct(materialTbl, "rare",
-                                                BdatGetItemId((u16)(entry->field_00 >> 20))) != 0;
+                    bool rare = GetItemMulti_GetFlag(materialTbl, "rare",
+                                                     BdatGetItemId((u16)(entry->field_00 >> 20)));
                     textureName = rare ? "mf00_reg20_cat12.tpl" : "mf00_reg20_cat10.tpl";
                     break;
                 }
@@ -525,7 +529,7 @@ void CMenuGetItemMulti::Init() {
             case 10: textureName = "mf00_reg20_cat09.tpl"; break;
             case 11: {
                 BdatHeader* materialTbl = ::cf::CfBdat::spItmMaterialListFileData;
-                bool rare = BdatGetU8Direct(materialTbl, "rare", tableId) != 0;
+                bool rare = GetItemMulti_GetFlag(materialTbl, "rare", tableId);
                 textureName = rare ? "mf00_reg20_cat12.tpl" : "mf00_reg20_cat10.tpl";
                 break;
             }
@@ -602,8 +606,7 @@ void CMenuGetItemMulti::Init() {
     {
         for (u8 i = 0; i < 4; ++i) {
             sprintf(fullPaneName, "pic_full%02d", i + 1);
-            bool visible = mPaneVisible[i];
-            mLayout->GetRootPane()->FindPaneByName(fullPaneName, true)->SetVisible(visible);
+            mLayout->GetRootPane()->FindPaneByName(fullPaneName, true)->SetVisible(mPaneVisible[i]);
         }
     }
 
@@ -1002,8 +1005,8 @@ void CMenuGetItemMulti::RefreshList() {
                 u32 cat2 = (raw >> 16) & 0xF;
                 int special2 = 0;
                 if (cat2 != 3 && cat2 != 9) {
-                    special2 = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "item_keep",
-                                             raw >> 20) != 0;
+                    special2 = GetItemMulti_GetFlag(::cf::CfBdat::spItmItemListFileData, "item_keep",
+                                                    raw >> 20);
                 }
                 if (cat2 == 12 || special2 != 0) {
                     mHasSpecialItem = 1;
@@ -1031,8 +1034,8 @@ void CMenuGetItemMulti::RefreshList() {
             case 10: textureName = "mf00_reg20_cat09.tpl"; break;
             case 11: {
                 BdatHeader* materialTbl = ::cf::CfBdat::spItmMaterialListFileData;
-                bool rare = BdatGetU8Direct(materialTbl, "rare",
-                                            BdatGetItemId((u16)(entry->field_00 >> 20))) != 0;
+                bool rare = GetItemMulti_GetFlag(materialTbl, "rare",
+                                                 BdatGetItemId((u16)(entry->field_00 >> 20)));
                 textureName = "mf00_reg20_cat10.tpl";
                 if (rare) {
                     textureName = "mf00_reg20_cat12.tpl";
@@ -1130,7 +1133,7 @@ void CMenuGetItemMulti::RefreshList() {
 
                 int keep = 0;
                 if (category != 3 && category != 9) {
-                    keep = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "item_keep", itemId) != 0;
+                    keep = GetItemMulti_GetFlag(::cf::CfBdat::spItmItemListFileData, "item_keep", itemId);
                 }
                 if (category == 12 || keep != 0) {
                     mHasSpecialItem = 1;
@@ -1157,7 +1160,7 @@ void CMenuGetItemMulti::RefreshList() {
             case 9: textureName = "mf00_reg20_cat06.tpl"; break;
             case 10: textureName = "mf00_reg20_cat09.tpl"; break;
             case 11: {
-                bool rare = BdatGetU8Direct(::cf::CfBdat::spItmMaterialListFileData, "rare", tableId) != 0;
+                bool rare = GetItemMulti_GetFlag(::cf::CfBdat::spItmMaterialListFileData, "rare", tableId);
                 textureName = "mf00_reg20_cat10.tpl";
                 if (rare) {
                     textureName = "mf00_reg20_cat12.tpl";
@@ -1229,8 +1232,7 @@ void CMenuGetItemMulti::RefreshList() {
     for (u8 i = 0; i < 4; ++i) {
         char buf[32];
         sprintf(buf, "pic_full%02d", i + 1);
-        bool visible = mPaneVisible[i];
-        mLayout->GetRootPane()->FindPaneByName(buf, true)->SetVisible(visible);
+        mLayout->GetRootPane()->FindPaneByName(buf, true)->SetVisible(mPaneVisible[i]);
     }
     if (mInitialSpecialItem != 0) {
         mHasSpecialItem = 1;

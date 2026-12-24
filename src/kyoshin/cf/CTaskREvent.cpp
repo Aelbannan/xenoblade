@@ -200,28 +200,6 @@ void setAutoSleep(u32 arg) {
     mgr->setAutoSleepFlag(arg);
 }
 
-// evtFillCharEntry: called with a table index by FlagEvent1; stub for an
-// as-yet-unmatched helper (C linkage inherited from the header declaration
-// so the retail plain symbol is emitted).
-// Fills one event-table index's character data: 7 rows of 5 bytes (byte
-// extracted from CfGameManager::getBdatEntryColumn(row, col) at bits 10-17), 7
-// words, then the id halfword (getClockTime output) and a flag byte.
-void evtFillCharEntry(u32 index) {
-    // Rows and columns are numbered from 1 in the table; column 5 is the word.
-    for (u32 row = 1; row < 8; row++) {
-        for (int col = 0; col <= 4; col++) {
-            CtrlRemote_GetFileEventIds()->eventTable.mBytes[index][row - 1][col] = cf::CfGameManager::getBdatEntryColumn(row, col) >> 10;
-        }
-        u32 word = cf::CfGameManager::getBdatEntryColumn(row, 5);
-        CtrlRemote_GetFileEventIds()->eventTable.mWords[index][row - 1] = word;
-    }
-    u16 hi = 0xC;
-    u16 lo = 0;
-    cf::CfGameManager::getClockTime(&hi, &lo);
-    CtrlRemote_GetFileEventIds()->eventTable.mIds920[index] = (hi << 8) | lo;
-    CtrlRemote_GetFileEventIds()->eventTable.mFlags900[index] = getReloadParam0();
-}
-
 // Walks the 32-entry event-id table; for each entry strictly above `lower`
 // and at most `upper`, forwards the index to evtFillCharEntry. Only runs when
 // `type` equals 0x20 (IFlagEvent handler).
@@ -246,6 +224,25 @@ void CEventDataTable::init() {
             }
         }
     }
+}
+
+// Fills one event-table index's character data: 7 rows of 5 bytes (byte
+// extracted from CfGameManager::getBdatEntryColumn(row, col) at bits 10-17), 7
+// words, then the id halfword (getClockTime output) and a flag byte.
+void evtFillCharEntry(u32 index) {
+    // Rows and columns are numbered from 1 in the table; column 5 is the word.
+    for (s32 row = 1; row < 8; row++) {
+        for (s32 col = 0; col <= 4; col++) {
+            CtrlRemote_GetFileEventIds()->eventTable.mBytes[index][row - 1][col] = cf::CfGameManager::getBdatEntryColumn(row, col) >> 10;
+        }
+        u32 word = cf::CfGameManager::getBdatEntryColumn(row, 5);
+        CtrlRemote_GetFileEventIds()->eventTable.mWords[index][row - 1] = word;
+    }
+    u16 hi = 0xC;
+    u16 lo = 0;
+    cf::CfGameManager::getClockTime(&hi, &lo);
+    CtrlRemote_GetFileEventIds()->eventTable.mIds920[index] = (hi << 8) | lo;
+    CtrlRemote_GetFileEventIds()->eventTable.mFlags900[index] = getReloadParam0();
 }
 
 // Finds the character-table entry named "vs" + suffix == `key` and packs its

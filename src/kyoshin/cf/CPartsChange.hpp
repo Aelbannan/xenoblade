@@ -3,7 +3,7 @@
 #include <types.h>
 #include <monolib/math/CVec3.hpp>
 #include "monolib/util/reslist.hpp"
-#include "monolib/util/fixed_vector.hpp"
+#include "kyoshin/util/fixvector.hpp"
 #include <cstring>
 
 class CScnItemModel;
@@ -69,7 +69,7 @@ struct CfPartsElem4C {
         }
     }
     // Members of the group (1-8) still owed to the field.
-    int getPending(u32 group) const { return field_39[group]; }
+    u8 getPending(u32 group) const { return field_39[group]; }
     bool TestFlag400() { return (field_1E & 0x400) != 0; }
     bool TestFlag8() { return (field_1E & 0x8) != 0; }
     void releaseMember(cf::CfObjectActor* actor, bool engaged);
@@ -176,8 +176,8 @@ public:
     void RemoveBattleEntry(CfObjectActor* obj);
     void ReleaseEntryWithDrop(CfObjectActor* obj, int silent, int dropEnabled);
 
-    /* 0x0000 */ mtl::fixed_vector<CfPartsElem4C, 0x200> mElems;
-    /* 0x9804 */ mtl::fixed_vector<CfPartyInfoSortKey, 0x200> mNear;
+    /* 0x0000 */ fixvector<CfPartsElem4C, 0x200> mElems;
+    /* 0x9804 */ fixvector<CfPartyInfoSortKey, 0x200> mNear;
     /* 0xA808 */ reslist<CfPartyInfo*> mPartyList;
     /* 0xA828 */ CfPartyInfo mWork[16];
     /* 0xB268 */ f32 mFieldB268;

@@ -12,6 +12,10 @@ public:
 
     void push_back(const T& value) { mItems[mCount++] = value; }
     T& back() { return mItems[mCount - 1]; }
+    T* begin() { return mItems; }
+    T* end() { return mItems + mCount; }
+    T& operator[](u32 index) { return mItems[index]; }
+    void clear() { mCount = 0; }
     u32 size() const { return mCount; }
 
     T mItems[N];

@@ -17,7 +17,7 @@
 #include "kyoshin/cf/object/CfObjectTbox.hpp"  // real Tbox object (field_73C)
 #include "kyoshin/cf/object/CfObjectEne.hpp"  // spawned enemies (drop flag / level / kind words)
 #include "monolib/util/reslist.hpp"  // real _reslist_base layout for the manager list
-#include "monolib/util/fixed_vector.hpp"
+#include "kyoshin/util/fixvector.hpp"
 #include "kyoshin/cf/CfTFile.hpp"  // CfT_DispatchFrameCounts
 #include "kyoshin/plugin/ocBdat.hpp"  // BdatValue cell narrowing
 #include "kyoshin/cf/CfMapEffectManager.hpp"  // MapFx_ResolveOwner
@@ -161,7 +161,7 @@ void cf::CPartsChangeMan::DispatchChangeList() { FlushChangeList(); }
 // keep those that pass lookupWorkAtAddr, then notify each via gmFileObject
 // and reset the list / 0xA40-byte work buffer.
 void cf::CPartsChangeMan::FlushChangeList() {
-    mtl::fixed_vector<cf::CfObjectMove*, 96> found;
+    fixvector<cf::CfObjectMove*, 96> found;
     for (reslist<cf::CfPartyInfo*>::iterator it = mPartyList.begin(); it != mPartyList.end(); ++it) {
         cf::CfPartyInfo* work = *it;
         if ((work->mFieldA0 & 1) != 0) {
@@ -296,7 +296,7 @@ void cf::CPartsChangeMan::LoadBdatTables() {
     }
     u32 rowBase = Bdat_GetRowBase_B41C(bdat);
     int rowCount = Bdat_GetMaxRow_B1EC(bdat);
-    mtl::fixed_vector<u32, 9> files;
+    fixvector<u32, 9> files;
     for (int i = 0; i < rowCount; i++) {
         u32 row = i + rowBase;
         ml::CVec3 pos;
@@ -566,11 +566,11 @@ static inline bool inScenarioWindow(BdatHeader* bdat, int row) {
     return lo <= now && now <= hi;
 }
 
-static inline bool isRowActive(BdatHeader* bdat, int row) {
-    u16 questId = getBdatStringColumnValue(bdat, "questID", row).h;
+static inline bool isQuestActive(BdatHeader* bdat, int row) {
+    BdatValue quest = getBdatStringColumnValue(bdat, "questID", row);
     u16 first = 1;
     u16 last = 0xFC;
-    u32 step = cf::CfGameManager::getResourceFromTable(questId);
+    u32 step = cf::CfGameManager::getResourceFromTable(quest.h);
     if (step != 0) {
         BdatValue exact = getBdatStringColumnValue(bdat, "quest_STFLG", row);
         if (exact.b != 0) {
@@ -578,13 +578,14 @@ static inline bool isRowActive(BdatHeader* bdat, int row) {
             first = exact.b;
         }
     }
-    bool questOk;
-    if (questId != 0 && (first > step || step > last)) {
-        questOk = false;
-    } else {
-        questOk = true;
+    if (quest.h != 0 && (first > step || step > last)) {
+        return false;
     }
-    if (!questOk) {
+    return true;
+}
+
+static inline bool isRowActive(BdatHeader* bdat, int row) {
+    if (!isQuestActive(bdat, row)) {
         return false;
     }
     return inScenarioWindow(bdat, row);
@@ -603,7 +604,7 @@ int cf::CPartsChangeMan::FindActorForFileEvent() {
     int changed = 0;
     for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
         cf::CfObjectMove* obj = static_cast<cf::CfObjectMove*>(*it);
-        int group = obj->mGroupId >> 4;
+        const u16 group = obj->mGroupId >> 4;
         if (group == 0) {
             continue;
         }
@@ -638,18 +639,12 @@ void cf::CPartsChangeMan::CheckPlayerReload(const ml::CVec3* pos, f32 radius) {
     BdatHeader* bdat = CfGameManager::getGlobalPtr6409C();
     CfGameManager::getPlayer(0);
     paused = (gmPauseFlags >> 4) & 1;
-    f32 radiusSq = radius * radius;
+    f32 radiusSq = ml::math::square(radius);
     mFieldB272 = frame;
     mNear.clear();
     for (CfPartsElem4C* rec = mElems.begin(); rec != mElems.end(); rec++) {
         f32 range = radius;
-        bool shown = true;
-        if (rec->mFlags24 != 0) {
-            bool visible = (rec->mFlags24 & 1) && !(rec->mFlags24 & 0x10);
-            if (!visible) {
-                shown = false;
-            }
-        }
+        bool shown = rec->mFlags24 == 0 || ((rec->mFlags24 & 1) && !(rec->mFlags24 & 0x10));
         rec->field_1E &= ~1;
         bool fixedRange = (rec->mFlags24 & 0x48) != 0;
         if (fixedRange) {
@@ -682,7 +677,8 @@ void cf::CPartsChangeMan::CheckPlayerReload(const ml::CVec3* pos, f32 radius) {
             inRange = true;
         } else if (flags & 0x40) {
             dist = 1.0f;
-            inRange = ml::math::abs(pos->y - rec->mPos.y) < 0.75f * sReslistGaugeB;
+            f32 limit = 0.75f * sReslistGaugeB;
+            inRange = ml::math::abs(pos->y - rec->mPos.y) < limit;
         }
         if (inRange && isRowActive(bdat, rec->field_1C)) {
             BdatValue gate = getBdatStringColumnValue(bdat, "POP_TIME", rec->field_1C);
@@ -694,7 +690,7 @@ void cf::CPartsChangeMan::CheckPlayerReload(const ml::CVec3* pos, f32 radius) {
                 CfPartyInfoSortKey entry;
                 entry.mElem = rec;
                 rec->field_1E |= 1;
-                entry.mDistSq = dist * dist;
+                entry.mDistSq = ml::math::square(dist);
                 if (entry.mDistSq < radiusSq) {
                     mNear.push_back(entry);
                 }
@@ -1276,9 +1272,9 @@ void cf::CPartsChangeMan::RebuildPartyTable(f32 radius) {
                 if (!(elem->field_1E & 8)) {
                     continue;
                 }
-                CfPartyInfo* owner = FindActorById(elem->field_22);
-                owner->RegisterEntry(ene, row, (u16)j);
-                owner->mField8C = scale;
+                slot = FindActorById(elem->field_22);
+                slot->RegisterEntry(ene, row, (u16)j);
+                slot->mField8C = scale;
                 ene->field_0x45c4 = level;
                 if (!(elem->mFlags24 & 2) && level == 0) {
                     continue;
@@ -1286,7 +1282,7 @@ void cf::CPartsChangeMan::RebuildPartyTable(f32 radius) {
                 if (j <= 1) {
                     continue;
                 }
-                u16 kind = ene->field_0x45c6;
+                const u16 kind = ene->field_0x45c6;
                 ml::CVec3 out;
                 CfSpawnPose info(ml::CVec3(*ene->CfObject_getPosVector()), ene->CfObject_getMoveHeadAngle(),
                                  level, kind, scale, ene->mColi.mExtent.x + ene->mColi.mExtent.x);

@@ -296,6 +296,7 @@ class Insn:
     name: str
     line: int
     regs: list[tuple[int, int, int]]   # (class, effect: 1 use, 2 def, 3 both; register number)
+    numbers: tuple[int, ...] = ()      # immediate operands
 
 
 @dataclasses.dataclass
@@ -333,11 +334,14 @@ def _insn(line: str, names: dict[int, str]) -> Insn:
     head, _, ops = line.partition(" ops=")
     f = dict(t.split("=", 1) for t in head.split()[1:])
     regs = []
+    numbers = []
     for op in ops.split():
         b = bytes.fromhex(op)
+        if b[0] == 2:
+            numbers.append(int.from_bytes(b[2:6], "little", signed=True))
         if b[0] == 0:  # register operand: class, effect, number
             regs.append((b[1], int.from_bytes(b[2:4], "little"), int.from_bytes(b[4:6], "little", signed=True)))
-    return Insn(f["p"], int(f["op"]), names.get(int(f["op"]), f["op"]), int(f.get("line", 0)), regs)
+    return Insn(f["p"], int(f["op"]), names.get(int(f["op"]), f["op"]), int(f.get("line", 0)), regs, tuple(numbers))
 
 
 def read_functions(trace: Path) -> list[Function]:

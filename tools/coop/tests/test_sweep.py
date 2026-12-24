@@ -1,5 +1,11 @@
 """The generator, the clone file and the class lookup of sweep.py; no compiler needed."""
+import contextlib
+import io
+import json
+import tempfile
 import unittest
+from pathlib import Path
+from unittest import mock
 
 from tools.coop import sweep
 from tools.coop.lib import cmini
@@ -123,6 +129,33 @@ class SweepTest(unittest.TestCase):
         assert sweep.machine_failure(1, "sh: fork: Resource temporarily unavailable")
         assert sweep.machine_failure(-15, "")
         assert sweep.machine_failure(127, "")
+
+    def test_choice_of_functions(self):
+        rows = [dict(unit="a", symbol="late", status="deferred"), dict(unit="a", symbol="near", status="best", base=8, best=4, finished=True),
+                dict(unit="a", symbol="none", status="best", base=8, best=8, finished=True), dict(unit="a", symbol="time", status="best", base=8, best=8, finished=False)]
+        ran = []
+
+        class Search:
+            def __init__(self, pool, unit, symbol, *_, **__):
+                ran.append(symbol)
+
+            def result(self):
+                return dict(symbol=ran[-1], status="deferred")
+
+        def run(*args):
+            ran.clear()
+            out.write_text("".join(json.dumps(r) + "\n" for r in rows))
+            with contextlib.redirect_stdout(io.StringIO()):
+                sweep.main(["run", "--out", str(out), *args])
+            return list(ran)
+
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.multiple(
+                sweep, Search=Search, own_group=lambda: None, key_of=lambda *a: "new", ProcessPoolExecutor=mock.MagicMock(),
+                open_functions=lambda what: [(8, dict(name="main/a"), r["symbol"]) for r in rows]):
+            out = Path(tmp) / "r.jsonl"
+            assert run("--alone", "only") == ["late"]
+            assert run("--again", "0.5") == ["near", "time"]
+            assert run("--skip", "a (near|time)$") == ["late", "none"]
 
 
 if __name__ == "__main__":

@@ -101,6 +101,41 @@ same code: `T value(T v) { return v; }`, where the caller loads the value, and `
 where the load is inside the inline function, as in a getter. `u32 id = value(obj->field_0x74)` leaves 6 rows in
 `CVision::setupVisionEngagement`, `u32 id = read(&obj->field_0x74)` and the real getter none.
 
+## From retail's registers to the declaration order
+
+`tools/coop/regorder.py` does the comparison for a function that differs from retail in registers only: it takes the graph from
+the capture, reads from the two objects which register each value has in retail, and looks for a numbering that gives them.
+
+```
+.venv/bin/python3 tools/coop/regorder.py kyoshin/cf/CfCam -s slerp__Q2...
+```
+
+| verdict | meaning | what to do |
+|---|---|---|
+| `order` | an order of the named locals gives every register | declare them in that order; an initialised one can be declared early and assigned where it was |
+| `value` | no order does, but other values moved in the numbering do; the output says where they belong | among the front end's values: read through an inline function, or assigned twice. Among the temporaries: no variable at all. A local's place for a front-end value: a variable instead of an inlined call |
+| `impossible` | two values that live together here share a register in retail, a value has two registers there, or a lower register was free | other statements; the output names the value |
+| `none` | nothing found | no proof |
+| `schedule` | the instructions differ in more than registers | not a question of registers yet |
+
+The order in which values are taken out of the graph: pass after pass in ascending number, everything with fewer than 29 (FPR 32)
+neighbours left; when a pass finds none, the value with the lowest cost per remaining neighbour goes, the highest number among
+equals. Colouring runs backwards through that. It was checked in three ways:
+
+- The different rounds of 59 units: about 4,090, the same order as the compiler in all but 7. Those 7 belong to five functions;
+  in some of them the compiler acts as if there was one register less. Not explained.
+- `regorder.py --check` on four units: 263 matched functions, 19,015 of 19,401 register operands placed, no contradiction.
+- One declaration moved in each of about 160 matched functions, captured again: in the 81 cases where numbers moved, the old graph
+  with the new numbers gave the new registers, also with inlined calls (52) and merged values (55). In these cases a moved
+  declaration changed nothing but the numbers. Where the code before colouring changes, the prediction does not apply.
+
+The other way round, with such a changed object in the place of retail's, the tool found the declaration order in 23 of 24 functions.
+
+Its first two `order` verdicts on open functions, `installArts` and `adjustPartyArtsLevel`, matched when written as source. If the
+order names a local that exists once per loop (`s` in `installArts`), only the right one of them helps: look up its line.
+
+A verdict says what to try. The order must come out of retail's registers, and hexdiff decides.
+
 ## A second branch right after a branch
 
 `b X; b X` in retail, where nothing jumps to the second one, is the body of an `else` that only leaves:

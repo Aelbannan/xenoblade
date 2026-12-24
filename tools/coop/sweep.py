@@ -1234,7 +1234,8 @@ def make_ctx(unit: dict, symbol: str, replace=(), nth: int = 0) -> dict | str:
 
 
 class Search:
-    def __init__(self, pool, unit: dict, symbol: str, limit: float, jobs: int, replace=(), root: Path | None = None, kinds=None):
+    def __init__(self, pool, unit: dict, symbol: str, limit: float, jobs: int, replace=(), root: Path | None = None, kinds=None, alone=""):
+        self.alone = alone
         self.pool, self.jobs, self.limit, self.symbol, self.kinds = pool, jobs, limit, symbol, kinds
         self.args = unit, symbol, replace
         self.c = make_ctx(*self.args)
@@ -1300,6 +1301,8 @@ class Search:
         if b[0] == 0:
             return dict(status="matches")
         self.whole = self.path
+        if self.alone == "later" and not c["clone"]:
+            return dict(status="deferred", base=b[0], note="needs one compile per variant")
         c.update(self.pool.submit(slim, str(self.path), base, b[2]).result())
         self.path = self.path.with_name("ctx-s")
         self.path.write_bytes(pickle.dumps(c))
@@ -1323,6 +1326,8 @@ class Search:
                 if nth:
                     return dict(status="skipped", note="overloads: none gives the function's code")
                 c["clone"] = False
+                if self.alone == "later":
+                    return dict(status="deferred", base=b[0], note="needs one compile per variant")
                 self.path = self.path.with_name("ctx1")
                 self.path.write_bytes(pickle.dumps(c))
         types, getters, inlines = tables(c["deps"], c["src"])
@@ -1429,7 +1434,7 @@ def rows_in(path: Path) -> list[dict]:
 
 
 def show(r: dict) -> str:
-    if r["status"] in ("skipped", "matches"):
+    if r["status"] in ("skipped", "matches", "deferred"):
         return f"   -         {r['unit']} {r['symbol'][:70]}: {r.get('note', 'matches')}"
     more = "" if r["finished"] else "  (time)"
     return f"{r['base']:>4} -> {r['best']:<4} {r['unit']} {r['symbol'][:70]} [{r['variants']} variants, {r['seconds']} s]{more} :: {'; '.join(r['way'])[:300]}"
@@ -1444,6 +1449,9 @@ def main(argv=None) -> int:
     ap.add_argument("--min", type=int, default=1, help="smallest distance to search")
     ap.add_argument("--max", type=int, default=10**6, help="largest distance to search")
     ap.add_argument("--skip", help="regular expression on 'unit symbol' of functions to leave out")
+    ap.add_argument("--alone", choices=("later", "only"), help="functions that need one compile per variant, which is slow: later = leave them "
+                    "for another run, only = just those that a run with 'later' left")
+    ap.add_argument("--again", type=float, metavar="SHARE", help="only functions whose last search ran out of time or got rid of this share of the rows")
     ap.add_argument("--kinds", help="only these edit kinds, comma separated")
     ap.add_argument("--min-gain", type=float, default=0.5, help="report: share of the rows gone (default 0.5)")
     ap.add_argument("--out", type=Path, default=OUT)
@@ -1475,9 +1483,16 @@ def main(argv=None) -> int:
     else:
         work = [(u, s, (), "") for d, u, s in open_functions(a.what) if a.min <= d <= a.max
                 and not (a.skip and re.search(a.skip, f"{u['name'].removeprefix('main/')} {s}"))]
-        done = {r.get("key") for r in rows_in(a.out)}
+        rows = rows_in(a.out)
+        done = {r.get("key") for r in rows}
+        last = {(r["unit"], r["symbol"]): r for r in rows}
+        was = lambda u, s: last.get((u["name"].removeprefix("main/"), s), {})
+        if a.alone == "only":
+            work = [w for w in work if was(*w[:2]).get("status") == "deferred"]
+        if a.again is not None:
+            work = [w for w in work if (r := was(*w[:2])).get("status") == "best" and (not r["finished"] or r["best"] <= r["base"] * (1 - a.again))]
     print(f"process id {os.getpid()}", flush=True)
-    extra = f"{a.time} {a.kinds}"
+    extra = f"{a.time} {a.kinds}" + (" alone" if a.alone == "only" else "")
     found = 0
     with ProcessPoolExecutor(a.jobs, initializer=follow_parent, initargs=(os.getpid(),)) as pool:
         for unit, symbol, replace, kind in work:
@@ -1485,7 +1500,7 @@ def main(argv=None) -> int:
             if key in done:
                 continue
             try:
-                r = Search(pool, unit, symbol, a.time, a.jobs, replace, kinds=kinds).result()
+                r = Search(pool, unit, symbol, a.time, a.jobs, replace, kinds=kinds, alone=a.alone or "").result()
             except (MachineError, OSError, BrokenProcessPool) as exc:   # nothing is recorded: the next run does it again
                 print(f"stopped at {unit['name']} {symbol}: {type(exc).__name__}: {exc}", flush=True)
                 pool.shutdown(wait=False, cancel_futures=True)

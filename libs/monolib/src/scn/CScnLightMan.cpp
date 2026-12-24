@@ -8,31 +8,23 @@
 #include "monolib/scn/code_804BF59C.hpp"
 #include "monolib/scn/CScnItemPool.hpp"
 
-// Flat retail helpers (C linkage keeps the exact retail symbol names).
-// Retail references this helper under its unmangled C name.
-
-// OPEN ITEM: the statements match retail, but its instruction order does not:
-// ours stores the vptr after `li r4,0` and needs one extra `mr` (0xC4 vs 0xC0).
-// Only `#pragma scheduling 603` reproduces it, and no other unit supports that
-// pragma, so it is not used here.
+// Creates the scene's default light (the scene makes only one of them), then takes
+// the pool's light with index 0 as the active one.
 CScnLightMan::CScnLightMan(CScn* scene) {
     CScnItemLight* item;
 
     mScene = scene;
-    item = constructItemLightNw4r(scene, 0, this);
-    mLight = item;
+    for (int i = 0; i < 1; i++) {
+        mLight = constructItemLightNw4r(mScene, i, this);
+    }
 
-    // Walk the scene pool's light-item list; keep the last item whose id is
-    // zero as the active light (the one that gets armed by CLightEnv::setEnable).
-    CScnLightList* list = (CScnLightList*)mScene->mItemPool->lookupSubPool(3);
-    CScnLightNode* node = list->sentinel->next;
-    while (node != list->sentinel) {
-        item = node->item;
+    CScnItemList* list = mScene->mItemPool->lookupSubPool(3);
+    for (CScnItemNode* node = list->mStartNodePtr->mNext; node != list->mStartNodePtr; node = node->mNext) {
+        item = (CScnItemLight*)node->mItem;
         item->mEnv.setEnable(item->mIndex == 0);
         if (item->mIndex == 0) {
             mLight = item;
         }
-        node = node->next;
     }
 }
 

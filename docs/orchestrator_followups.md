@@ -8166,3 +8166,8 @@ Open:
 - CfObjectEff::createEffect calls bindPartnerO_ and setTargetObj_ where our source had copies of their bodies.
 - Doubts: getActBranch and mActBranch (inferred only), isSameSide (rests on the PC and ENE bits).
 - Open: CtrlRemote_TouchBitByArg reads a game flag and CtrlRemote_SetSharedBit writes one, both need names. bindPartnerO_, setTargetObj_, setChild5CFl_ and setEffLockFg_ have odd endings that are ours.
+
+## Batch 87 (2026-12-25, lane w1, engine functions read anew)
+
+- MPFDrawBillLayTex is finished. `__declspec(align(4))` on two u32 tables switched the IR optimizer off in the functions that read them, so every earlier test of a plain conditional failed. Attribute and helper function are gone. Lead: other align attributes without a reason may hide the same thing, and results of variants tried under them are void.
+- CScnLightMan is finished. The light is created in a loop over a count of 1, like the ten lights of CScnCameraMan. The count is inferred from the instruction order and that sibling. Its list types were copies of CScnItemList.

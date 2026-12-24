@@ -140,15 +140,6 @@ void calcBillCorners(MPFDrawBillData* billboard, ml::CVec3* positions) {
     }
 }
 
-// Picks the corner colour order for a billboard: odd items use the reversed one.
-static inline const u32* getBlendOrder(u32 value) {
-    const u32* order = sBillBlendOrderAsc;
-    if (value & 1) {
-        order = sBillBlendOrderDesc;
-    }
-    return order;
-}
-
 void drawBillIndexed(MPFDrawBillData* billboard, ml::CVec3* positions, MPFDrawBillIndexList* list) {
     s32 mask = -1;
     s32 i;
@@ -177,7 +168,7 @@ void drawBillIndexed(MPFDrawBillData* billboard, ml::CVec3* positions, MPFDrawBi
         nw4r::math::VEC3Add(&vertex2, *corner, positions[first]);
         nw4r::math::VEC3Add(&vertex3, *corner, positions[first + 1]);
 
-        const u32* order = getBlendOrder(value);
+        const u32* order = value & 1 ? sBillBlendOrderDesc : sBillBlendOrderAsc; // corner colour order
         GXPosition3f32(vertex0.x, vertex0.y, vertex0.z);
         GXTexCoord1u16(*texCoord);
         GXColor1x8(billboard->colors[order[0]]);
@@ -211,7 +202,7 @@ void drawBillPaired(MPFDrawBillData* billboard, ml::CVec3* positions, MPFDrawBil
         const u16* texCoord = &sBillboardTexCoordTable[value];
         const ml::CVec3* corner = &sBillboardCornerTable[value];
         u32 first = ((value & MpfBillboardIndexMask) << 1 & mask) + 2;
-        const u32* order = getBlendOrder(value);
+        const u32* order = value & 1 ? sBillBlendOrderDesc : sBillBlendOrderAsc; // corner colour order
         nw4r::math::VEC3 vertex1;
         nw4r::math::VEC3 vertex3;
         nw4r::math::VEC3 vertex2;
@@ -581,6 +572,6 @@ void mpfsys::MPFDrawBillLayTex::drawPaired(void* billboardRaw, void* listRaw) {
 
 // [.rodata] 0x80523E00-0x80523E20: blend-order tables.  The RTTI name strings
 // that follow in retail are emitted by MWCC from the real dispatcher classes.
-extern "C" __declspec(align(4)) const u32 sBillBlendOrderAsc[4] = { 0x00000000, 0x00000001, 0x00000002, 0x00000003 };
-extern "C" __declspec(align(4)) const u32 sBillBlendOrderDesc[4] = { 0x00000003, 0x00000002, 0x00000001, 0x00000000 };
+extern "C" const u32 sBillBlendOrderAsc[4] = { 0x00000000, 0x00000001, 0x00000002, 0x00000003 };
+extern "C" const u32 sBillBlendOrderDesc[4] = { 0x00000003, 0x00000002, 0x00000001, 0x00000000 };
 

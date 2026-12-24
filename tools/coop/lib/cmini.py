@@ -141,6 +141,8 @@ class Node:
 
 
 class _P:
+    templates = False   # accept `f<T>(x)`; off, such an expression does not parse
+
     def __init__(self, toks: list[Tok], lo: int, hi: int, typenames: set[str], values: set[str]):
         self.t = toks
         self.i = lo
@@ -313,12 +315,27 @@ class _P:
             n = "".join(name)
             if p.text == "this":
                 return Node("this", lo, self.i, name="this")
-            # functional cast / template call: Foo<T>(x) -- bail
+            # template call foo<T>(x), Foo<T>::bar(x)
+            while self.templates and self.at("<") and n not in self.values and self._template_args_follow():
+                n += self.template_args()
+                while self.at("::") and self.peek(1) is not None and self.peek(1).kind == "id":
+                    self.i += 2
+                    n += "::" + self.t[self.i - 1].text
+            # anything else with template arguments -- bail
             if self.at("<") and n not in self.values:
                 if n in self.typenames or n[:1].isupper() or self._template_args_follow():
                     raise ParseError("template-id")
             return Node("id", lo, self.i, name=n)
         raise ParseError(f"unexpected {p.text!r}")
+
+    def template_args(self) -> str:
+        """Consume `<...>`; only after _template_args_follow() said yes."""
+        depth, start = 0, self.i
+        while True:
+            x = self.take().text
+            depth += (x == "<") - (x == ">") - 2 * (x == ">>")
+            if depth <= 0:
+                return "".join(t.text for t in self.t[start:self.i])
 
     def _template_args_follow(self) -> bool:
         """At '<': does a type-ish run close with '>' followed by '(' or '::'?"""
@@ -367,6 +384,8 @@ class _P:
                 m = self.take()
                 if m.kind != "id":
                     raise ParseError("member")
+                if self.templates and self.at("<") and self._template_args_follow():
+                    self.template_args()
                 e = Node("member", e.lo, self.i, p.text, [e], name=m.text)
             elif p.text in ("++", "--"):
                 self.i += 1
@@ -376,8 +395,9 @@ class _P:
 
 
 def parse_expr(toks: list[Tok], lo: int, hi: int, typenames: set[str], values: set[str],
-               min_prec: int = PREC_COMMA) -> Node:
+               min_prec: int = PREC_COMMA, templates: bool = False) -> Node:
     p = _P(toks, lo, hi, typenames, values)
+    p.templates = templates
     e = p.parse(min_prec)
     if p.i != hi:
         raise ParseError(f"trailing tokens at {toks[p.i].text!r}")

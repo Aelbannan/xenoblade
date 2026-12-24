@@ -93,8 +93,13 @@ Functions that match since the value goes through an inline function, with nothi
 | a whole loop or test | `ResolveSlotReplayIds`, `initMove` |
 
 It is not a reason to use getters everywhere: in several matched functions of the same units the direct read is the one that
-matches (`claimSlot`, `FillRankSlots`, `BuildNameRec`, `CMiniMap::UpdateMapIcons`). To find the value, wrap the
-initialiser of one local after the other in an inline function that returns its argument, and measure.
+matches (`claimSlot`, `FillRankSlots`, `BuildNameRec`, `CMiniMap::UpdateMapIcons`).
+
+To find the value, put one read after the other through an inline function and measure; `tools/coop/sweep.py` does that
+for a whole list of functions, together with the other small edits. Two probes are needed, because they do not give the
+same code: `T value(T v) { return v; }`, where the caller loads the value, and `T read(const T* p) { return *p; }`,
+where the load is inside the inline function, as in a getter. `u32 id = value(obj->field_0x74)` leaves 6 rows in
+`CVision::setupVisionEngagement`, `u32 id = read(&obj->field_0x74)` and the real getter none.
 
 ## A second branch right after a branch
 

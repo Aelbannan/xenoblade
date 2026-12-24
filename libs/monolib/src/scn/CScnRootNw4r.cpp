@@ -69,10 +69,7 @@ CScnRootNw4r::CScnRootNw4r(CScn* scn, const ScnInitParam* param) : CScnRoot(scn)
     // Per-slot alloc regions: create from the region handle when the viewport
     // scale is positive, otherwise fall back to the MEM2 handle.
     if (smallPercent > 0.0f) {
-        mGroup[0].mHandle =
-            mtl::MemManager::create(
-                mem->mAllocId,
-                rem - 0x100, "NW4R Mem");
+        mGroup[0].mHandle = mtl::MemManager::create(mem->mAllocId, rem - 0x100, "NW4R Mem");
     } else {
         mGroup[0].mHandle = mtl::MemManager::getHandleMEM2();
     }
@@ -84,10 +81,7 @@ CScnRootNw4r::CScnRootNw4r(CScn* scn, const ScnInitParam* param) : CScnRoot(scn)
     mAlloc[0].heapParam2 = mGroup[0].mHandle;
 
     if (smallPercent > 0.0f) {
-        mGroup[1].mHandle =
-            mtl::MemManager::create(
-                mpScn->mMem->mAllocId,
-                rem2 - 0x100, "NW4R Mem(P)");
+        mGroup[1].mHandle = mtl::MemManager::create(mpScn->mMem->mAllocId, rem2 - 0x100, "NW4R Mem(P)");
     } else {
         mGroup[1].mHandle = mtl::MemManager::getHandleMEM2();
     }
@@ -99,10 +93,7 @@ CScnRootNw4r::CScnRootNw4r(CScn* scn, const ScnInitParam* param) : CScnRoot(scn)
     mAlloc[1].heapParam2 = mGroup[1].mHandle;
 
     if (smallPercent > 0.0f) {
-        mGroup[2].mHandle =
-            mtl::MemManager::create(
-                mpScn->mMem->mAllocId,
-                bufsz - 0x100, "NW4R Mem(S)");
+        mGroup[2].mHandle = mtl::MemManager::create(mpScn->mMem->mAllocId, bufsz - 0x100, "NW4R Mem(S)");
     } else {
         mGroup[2].mHandle = mtl::MemManager::getHandleMEM2();
     }
@@ -114,8 +105,7 @@ CScnRootNw4r::CScnRootNw4r(CScn* scn, const ScnInitParam* param) : CScnRoot(scn)
     mAlloc[2].heapParam2 = mGroup[2].mHandle;
 
     if (smallPercent > 0.0f) {
-        mGroup[3].mHandle =
-            mtl::MemManager::create(mGroup[2].mHandle, bufsz / 2, "NW4R Mem(A)");
+        mGroup[3].mHandle = mtl::MemManager::create(mGroup[2].mHandle, bufsz / 2, "NW4R Mem(A)");
     } else {
         mGroup[3].mHandle = mtl::MemManager::getHandleMEM2();
     }
@@ -142,8 +132,7 @@ CScnRootNw4r::CScnRootNw4r(CScn* scn, const ScnInitParam* param) : CScnRoot(scn)
     mAlloc[5].heapParam2 = mtl::MemManager::getHandleMEM2();
 
     // Build the nw4r scene root from the second allocator slot.
-    mScnRoot = nw4r::g3d::ScnRoot::Construct(&mAlloc[1], NULL, 10,
-                                                maxScnObj, 0x20, 4);
+    mScnRoot = nw4r::g3d::ScnRoot::Construct(&mAlloc[1], NULL, 10, maxScnObj, 0x20, 4);
 
     // Bloom object (handled by the scene-root allocator).
     mBloom = new (getGroupHandle()) CScnBloomView(scn);
@@ -153,8 +142,7 @@ CScnRootNw4r::CScnRootNw4r(CScn* scn, const ScnInitParam* param) : CScnRoot(scn)
         MEMAllocator* alloc = ((u32)(mGroup[2].mHandle + 0x10000) == 0xFFFF)
                                   ? &mAlloc[0]
                                   : &mAlloc[2];
-        nw4r::g3d::ScnGroup* group =
-            nw4r::g3d::ScnGroup::Construct(alloc, NULL, groupMax[i]);
+        nw4r::g3d::ScnGroup* group = nw4r::g3d::ScnGroup::Construct(alloc, NULL, groupMax[i]);
         mScnRoot->PushBack(group);
         group->SetScnObjCallback(this);
         group->EnableScnObjCallbackTiming(nw4r::g3d::ScnObj::CALLBACK_TIMING_A);
@@ -217,8 +205,7 @@ void CScnRootNw4r::ApplyCamera(CScnItemCamera* cam) {
     camera.SetProjectionMtxDirectly((const nw4r::math::MTX44*)&cam->mProjMtx2);
     camera.SetCameraMtxDirectly(*(const nw4r::math::MTX34*)&cam->mTransform.mLocalMatInv);
 
-    CGXCacheViewportRect* viewport =
-        CDeviceGX::getCacheInstance()->getViewRectGX();
+    CGXCacheViewportRect* viewport = CDeviceGX::getCacheInstance()->getViewRectGX();
     camera.SetViewport(viewport->x, viewport->y, viewport->width, viewport->height);
 
 
@@ -355,8 +342,7 @@ void CScnRootNw4r::DrawDispatch(int flag) {
         mScnRoot->DrawOpa();
         mScnRoot->DrawXlu();
 
-        CScnDrawList* list =
-            (CScnDrawList*)mpScn->mItemPool->lookupSubPool(1);
+        CScnDrawList* list = (CScnDrawList*)mpScn->mItemPool->lookupSubPool(1);
         CDeviceGX::getCacheInstance()->resetGXStateA();
         CViewRoot::updateViewRoot();
 
@@ -375,15 +361,13 @@ void CScnRootNw4r::DrawDispatch(int flag) {
         }
         mInBloomPass = 1;
 
-        CScnDrawList* list =
-            (CScnDrawList*)mpScn->mItemPool->lookupSubPool(1);
+        CScnDrawList* list = (CScnDrawList*)mpScn->mItemPool->lookupSubPool(1);
         // Collect redraw requests from every item in the draw list.
         CScnDrawNode* node;
         CScnDrawNode* nodeClear;
         int pending = mRedrawReq;
         mRedrawReq = 0;
-        for (node = list->mStartNodePtr->mNext;
-             node != list->mStartNodePtr; node = node->mNext) {
+        for (node = list->mStartNodePtr->mNext; node != list->mStartNodePtr; node = node->mNext) {
             pending = (node->mItem->SyncBuf824Flags(1) | pending) != 0;
         }
 

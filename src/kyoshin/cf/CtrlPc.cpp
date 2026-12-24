@@ -16,6 +16,7 @@
 #include "kyoshin/cf/object/CfObjectObj.hpp" // getCfObjectPc
 #include "kyoshin/cf/object/CfObjectSelectorObj.hpp"
 #include "kyoshin/cf/CArtsSet.hpp"
+#include "kyoshin/cf/CArtsParam.hpp" // artsFlatIndex
 #include "kyoshin/cf/CPcEffect07.hpp"
 #include "kyoshin/cfsys/CfObjectImpl.hpp"
 #include "kyoshin/cf/code_800F42AC.hpp"
@@ -316,7 +317,7 @@ void cf::CtrlPc::installArtsAction(char arg1, char arg2) {
     cf::CAIActionSlot slot;
 
     u16 artsBase = this->player()->getArtsSet()->unk0;
-    int artsIdx = arg1 + ((s16)artsBase * 8 + 0x11);
+    int artsIdx = artsFlatIndex(artsBase, arg1) + 0x11;
     u16 mask = cf::CBattleManager::getInstance()->unk20C8.isRunning() ? 0x1800 : 0x804;
 
     if (arg2 != -1) {

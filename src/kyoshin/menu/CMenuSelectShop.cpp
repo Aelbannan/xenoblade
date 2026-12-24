@@ -44,9 +44,7 @@ CMenuSelectShop::CMenuSelectShop(CScn* scene, u32 id)
 // construction order: CCur18@0xB0, CSelShopWin@0x88, CLayoutRegion@0x78,
 // then the IUIWindow base. The nested flag dispatch selects operator delete.
 // ---------------------------------------------------------------------------
-#pragma push
 CMenuSelectShop::~CMenuSelectShop() {}
-#pragma pop
 
 // ---------------------------------------------------------------------------
 // CMenuSelectShop::Init  (us-8018b504)

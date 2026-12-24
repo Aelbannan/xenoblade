@@ -53,11 +53,9 @@ void CMdlAnmUV::RegisterPairs(CScnItemModelNw4r* model) {
     }
 
     // Base pair, stage -1: the prefix node and the base material.
-    nw4r::g3d::ResNode baseNode =
-        nw4r::g3d::ResMdl(model->field_0x146C).GetResNode(sJuViewName);
+    nw4r::g3d::ResNode baseNode = nw4r::g3d::ResMdl(model->field_0x146C).GetResNode(sJuViewName);
     if (baseNode.IsValid()) {
-        nw4r::g3d::ResMat baseMat =
-            nw4r::g3d::ResMdl(model->field_0x146C).GetResMat(sMtIrisMatName);
+        nw4r::g3d::ResMat baseMat = nw4r::g3d::ResMdl(model->field_0x146C).GetResMat(sMtIrisMatName);
         if (baseMat.IsValid()) {
             this->field_08[this->field_38] = baseNode.GetID();
             this->field_18[this->field_38] = baseMat.GetID();
@@ -157,24 +155,16 @@ int CMdlAnmUV::PushPairSRT(u32 nodeId, const nw4r::g3d::ChrAnmResult* result) {
                 continue;
             }
         }
-        nw4r::g3d::ScnMdl::CopiedMatAccess cma(
-            this->field_04->field_0x147C,
-            this->field_18[i]);
+        nw4r::g3d::ScnMdl::CopiedMatAccess cma(this->field_04->field_0x147C, this->field_18[i]);
         texSrt = cma.GetResTexSrt(false);
         if (!texSrt.IsValid()) {
             continue;
         }
         ml::CMat34 mtx;
         if ((this->field_3c != 0 && i == 0) || this->field_3d != 0) {
-            mtx.set(
-                1.0f, 0.0f, 0.0f, -t.z,
-                0.0f, 1.0f, 0.0f, -t.y,
-                0.0f, 0.0f, 1.0f, 0.0f);
+            mtx.set(1.0f, 0.0f, 0.0f, -t.z, 0.0f, 1.0f, 0.0f, -t.y, 0.0f, 0.0f, 1.0f, 0.0f);
         } else {
-            mtx.set(
-                1.0f, 0.0f, 0.0f, -t.x,
-                0.0f, 1.0f, 0.0f, -t.z,
-                0.0f, 0.0f, 1.0f, 0.0f);
+            mtx.set(1.0f, 0.0f, 0.0f, -t.x, 0.0f, 1.0f, 0.0f, -t.z, 0.0f, 0.0f, 1.0f, 0.0f);
         }
         texSrt.SetEffectMtx(0, mtx);
         texSrt.SetEffectMtx(1, mtx);

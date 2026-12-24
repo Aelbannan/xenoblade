@@ -115,9 +115,6 @@ int CScnColiHandle::getMoverEntry(int idx) {
     return sColiMoverState.getMoverEntry(idx);
 }
 
-// Retail saves/restores GPRs via _savegpr_14/_restgpr_14 helpers here while
-// CScnColiHandle::parseChunks uses inline stmw/lmw - reproduce with a per-function pragma.
-#pragma use_lmw_stmw off
 void CScnColiHandle::render(const ml::CMat34& viewMtx, const ml::CMat44& projMtx) {
     // Debug view of the collision data: every chunk-1 triangle near the camera,
     // then the chunk-0xB/0xC volumes and the chunk-0x13 movers whose seen bit is
@@ -317,8 +314,6 @@ void CScnColiHandle::render(const ml::CMat34& viewMtx, const ml::CMat44& projMtx
         break;
     }
 }
-
-#pragma use_lmw_stmw on
 
 // ===== Dissolved monolibdata2 (blob surgery) data owned by this TU =====
 // [.sbss] 0x80665968-0x80665970.

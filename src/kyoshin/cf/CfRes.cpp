@@ -1929,16 +1929,9 @@ cf::CfResTask* cf::CfResTask::create(CProcess* parent, CScn* scene) {
 
 void cf::CfResTask::Draw() {}
 
-// .sdata2 archive keys (defined before the .sdata pointers below).
-__declspec(section ".sdata2") __attribute__((aligned(8), used))
-const char lbl_eu_806661F0[4] = "KYP";
-__declspec(section ".sdata2") __attribute__((used))
-const char lbl_eu_806661F4[0x0C] = "DAP1";
-// .sdata archive-key pointers (MWCC emits compiler RTTIs + "." right after).
-__attribute__((aligned(8), used))
-const char* gResKeyKyp = lbl_eu_806661F0;
-__attribute__((used))
-const char* gResKeyDap1 = lbl_eu_806661F4;
+// Archive keys.
+const char* gResKeyKyp = "KYP";
+const char* gResKeyDap1 = "DAP1";
 cf::CfResTask* gCfResManager;
 cf::CfRes* gCfResInstance;
 CScn* gCfResScene;

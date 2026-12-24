@@ -73,13 +73,9 @@ QstEntry& QstEntry::operator=(const QstEntry& other) {
 // `bl __dt__9IUIWindowFv`), the MEM2 region runs its member dtor, then the
 // deleting path calls operator delete.
 // ---------------------------------------------------------------------------
-#pragma push
 CMenuQstCnt::~CMenuQstCnt() {}
-#pragma pop
 
 void CMenuQstCnt::Init() {
-    // Retail Init is -O4,s shaped (_savegpr_29 prologue, elf-vector frame).
-#pragma push
     // Set up the scoped MEM2 region guard, then build the layout/animations.
     mMemRegion.createRegion((int)mtl::MemManager::getHandleMEM2(), 0x4000,
                             "CMenuQstCnt", 0);
@@ -124,7 +120,6 @@ void CMenuQstCnt::Init() {
     mMemRegion.validateHeap();
     mReady = 1;
 }
-#pragma pop
 
 void CMenuQstCnt::Term() {
     CDeviceVI::waitForDrawDone();

@@ -69,10 +69,7 @@ u32 cfCamVar_1 = 1;
 float cfCamVar_0p13f = 0.13f;
 float cfCamVar_30p0f_alt3 = 30.0f;
 u8 cfCamVar_1_alt2 = 1;
-// The alignment is inferred: nop07C0, the only function that uses this float, compiles with the
-// expression optimiser off in retail (the mType range test keeps both compares), and an aligned
-// object is what turns it off. Retail bytes cannot show which of its operands carried it.
-__attribute__((aligned(4))) float cfCamVar_0p4f = 0.4f;
+float cfCamVar_0p4f = 0.4f;
 // Default camera state. The initialisers run in this order in the static initialiser.
 ml::CVec3 sCameraDefaults(0.0f, 1.1f, 0.0f); // default look-at offset
 float cfCamTuneScratch0 = ml::math::degToRad(-4.5f);
@@ -2066,7 +2063,7 @@ void cf::CfCamFollow::nop07C0(ml::CVec3* a, const ml::CVec3& b) {
                          this->testFollowFlag(0x8000000) != 0) ||
                         this->testFollowFlag(0x4000) != 0) {
                         target = 0.1f;
-                    } else if (mType >= 0x10 && mType <= 0x2B) {
+                    } else if (0x10 <= mType && mType <= 0x2B) {
                         target = 0.3f;
                         unk228 += (target - unk228) * 0.3f;
                         unk248 = 0.0f;

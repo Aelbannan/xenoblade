@@ -15,7 +15,7 @@
 namespace cf {}
 using namespace cf;
 
-__attribute__((used)) const void* sGimmickLockIdColumns[2] = { "popID1", nullptr };
+const void* sGimmickLockIdColumns[2] = { "popID1", nullptr };
 
 // Unregister the inner region (subA) from the collision manager.
 inline void cf::CfGimmickLock::releaseInnerRegion() {

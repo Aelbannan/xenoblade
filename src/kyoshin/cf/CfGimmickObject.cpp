@@ -28,7 +28,6 @@ static float delta = 0.0f;
 // come before the code so MWCC's compiler-generated GimObjDispatchStateRefresh dispatch
 // table lands after them at 0xD8, exactly like retail (zeros + section
 // relocs in the .o). Every object sits on an aligned offset.
-__attribute__((used))
 cf::CfGimmickObjectPMF cf::CfGimmickObject::sGateStateHandlers[6] = {
     &cf::CfGimmickObject::GimObjGateOnStateFlags,
     &cf::CfGimmickObject::GimObjGateStepAvailability,
@@ -37,7 +36,6 @@ cf::CfGimmickObjectPMF cf::CfGimmickObject::sGateStateHandlers[6] = {
     &cf::CfGimmickObject::GimObjStepDone,
     &cf::CfGimmickObject::GimObjCheckStepBusy,
 };
-__attribute__((used))
 cf::CfGimmickObjectPMF cf::CfGimmickObject::sStepStateHandlers[6] = {
     &cf::CfGimmickObject::GimObjAdvanceStep,
     &cf::CfGimmickObject::GimObjAdvanceStep,

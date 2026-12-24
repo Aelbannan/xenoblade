@@ -53,8 +53,7 @@ void CMdlMouth::bindModel(CScnItemModelNw4r* model) {
 
     // Bind the named node if present; the inner panics are DB_ASSERTs on the
     // same validity check, so MWCC reuses the outer compare (dead code).
-    nw4r::g3d::ResNode node =
-        nw4r::g3d::ResMdl(model->field_0x146C).GetResNode(sMouthNodeName);
+    nw4r::g3d::ResNode node = nw4r::g3d::ResMdl(model->field_0x146C).GetResNode(sMouthNodeName);
     if (node.IsValid()) {
         field_0x0C = node.GetID();
         field_0x20 = node.GetRotate().z;
@@ -63,11 +62,9 @@ void CMdlMouth::bindModel(CScnItemModelNw4r* model) {
 
     // Scan materials for the eye-material name and stash its id. Each call
     // builds a fresh temporary ResMdl from the model resource (retail shape).
-    u32 num =
-        nw4r::g3d::ResMdl(model->field_0x146C).GetResMatNumEntries();
+    u32 num = nw4r::g3d::ResMdl(model->field_0x146C).GetResMatNumEntries();
     for (u32 i = 0; i < num; i++) {
-        const nw4r::g3d::ResMat resMat =
-            nw4r::g3d::ResMdl(model->field_0x146C).GetResMat(i);
+        const nw4r::g3d::ResMat resMat = nw4r::g3d::ResMdl(model->field_0x146C).GetResMat(i);
         const char* nm = resMat.ofs_to_ptr<char>(resMat.ref().name);
         if (strstr(nm, sMouthEyeMaterialName) != NULL) {
             field_0x24 = resMat.GetID();
@@ -173,8 +170,7 @@ void CMdlMouth::teardown() {
     if ((u32)idx >= 3) {
         idx = 2;
     }
-    nw4r::g3d::ScnMdl* scnMdl =
-        field_0x04->field_0x147C;
+    nw4r::g3d::ScnMdl* scnMdl = field_0x04->field_0x147C;
     nw4r::g3d::ScnMdl::CopiedMatAccess cma(scnMdl, (u32)field_0x24);
     nw4r::g3d::ResTexSrt srt = cma.GetResTexSrt(false);
     if (srt.IsValid()) {

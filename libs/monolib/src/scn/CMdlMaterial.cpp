@@ -78,29 +78,22 @@ void CMdlMaterial::setupFromModel(CScnItemModelNw4r* arg) {
     } else {
         // Fallback: allocate via MemManager (buffer owned by this object).
         u32 handle = arg->mParent->getGroupHandle();
-        buffer = (GXColor*)::operator new[](
-            resMdl.GetResMatNumEntries() * 16, handle);
+        buffer = (GXColor*)::operator new[](resMdl.GetResMatNumEntries() * 16, handle);
     }
 
     u32 counter;
     u32 matIdx;
     for (matIdx = 0, counter = 0; matIdx < resMdl.GetResMatNumEntries(); matIdx++) {
         nw4r::g3d::ResMat resMat = resMdl.GetResMat(matIdx);
-        nw4r::g3d::ScnMdl::CopiedMatAccess access(
-            arg->field_0x147C,
-            resMat.GetID());
+        nw4r::g3d::ScnMdl::CopiedMatAccess access(arg->field_0x147C, resMat.GetID());
         nw4r::g3d::ResMatChan chan = access.GetResMatChan(false);
 
         // Four ambient channels per material; post-increment writes the next
         // slot index before the call (matches the retail store ordering).
-        chan.GXGetChanAmbColor(GX_COLOR0,
-                               &buffer[field_0x0C++]);
-        chan.GXGetChanAmbColor(GX_ALPHA0,
-                               &buffer[field_0x0C++]);
-        chan.GXGetChanAmbColor(GX_COLOR1,
-                               &buffer[field_0x0C++]);
-        chan.GXGetChanAmbColor(GX_ALPHA1,
-                               &buffer[field_0x0C++]);
+        chan.GXGetChanAmbColor(GX_COLOR0, &buffer[field_0x0C++]);
+        chan.GXGetChanAmbColor(GX_ALPHA0, &buffer[field_0x0C++]);
+        chan.GXGetChanAmbColor(GX_COLOR1, &buffer[field_0x0C++]);
+        chan.GXGetChanAmbColor(GX_ALPHA1, &buffer[field_0x0C++]);
 
         // Scan the material's user-data block for an item matching the target
         // name; accumulate its S32 value into the 16-bit table.
@@ -175,13 +168,11 @@ void CMdlMaterial::applyCullByGroup(int show, u32 subIdx) {
             continue;
         }
 
-        nw4r::g3d::ResMat mat =
-            nw4r::g3d::ResMdl(field_0x04->field_0x146C).GetResMat((int)(entry / 10));
+        nw4r::g3d::ResMat mat = nw4r::g3d::ResMdl(field_0x04->field_0x146C).GetResMat((int)(entry / 10));
         nw4r::g3d::ScnMdl::CopiedMatAccess access(field_0x04->field_0x147C, mat.GetID());
         nw4r::g3d::ResGenMode genMode = access.GetResGenMode(false);
         nw4r::g3d::ResGenMode matGenMode = mat.GetResGenMode();
-        genMode.GXSetCullMode(show ? matGenMode.GXGetCullMode()
-                                         : GX_CULL_ALL);
+        genMode.GXSetCullMode(show ? matGenMode.GXGetCullMode() : GX_CULL_ALL);
     }
 }
 
@@ -203,12 +194,9 @@ int CMdlMaterial::applyAmbientAll(const f32* rgb) {
 
     GXColor color = packAmbientColor(rgb);
 
-    for (u32 i = 0;
-         i < nw4r::g3d::ResMdl(field_0x04->field_0x146C).GetResMatNumEntries(); i++) {
-        nw4r::g3d::ResMat mat =
-            nw4r::g3d::ResMdl(field_0x04->field_0x146C).GetResMat(i);
-        nw4r::g3d::ScnMdl::CopiedMatAccess access(field_0x04->field_0x147C,
-                                                  mat.GetID());
+    for (u32 i = 0; i < nw4r::g3d::ResMdl(field_0x04->field_0x146C).GetResMatNumEntries(); i++) {
+        nw4r::g3d::ResMat mat = nw4r::g3d::ResMdl(field_0x04->field_0x146C).GetResMat(i);
+        nw4r::g3d::ScnMdl::CopiedMatAccess access(field_0x04->field_0x147C, mat.GetID());
         nw4r::g3d::ResMatChan chan = access.GetResMatChan(false);
 
         chan.GXSetChanAmbColor(GX_COLOR0, color);
@@ -232,10 +220,8 @@ int CMdlMaterial::applyAmbientByLight(const f32* rgb, s32 lightSet) {
 
     GXColor color = packAmbientColor(rgb);
 
-    for (u32 i = 0;
-         i < nw4r::g3d::ResMdl(field_0x04->field_0x146C).GetResMatNumEntries(); i++) {
-        nw4r::g3d::ResMat mat =
-            nw4r::g3d::ResMdl(field_0x04->field_0x146C).GetResMat(i);
+    for (u32 i = 0; i < nw4r::g3d::ResMdl(field_0x04->field_0x146C).GetResMatNumEntries(); i++) {
+        nw4r::g3d::ResMat mat = nw4r::g3d::ResMdl(field_0x04->field_0x146C).GetResMat(i);
 
         if (lightSet != -1) {
             nw4r::g3d::ResMatMisc misc = mat.GetResMatMisc();
@@ -243,8 +229,7 @@ int CMdlMaterial::applyAmbientByLight(const f32* rgb, s32 lightSet) {
                 continue;
             }
         }
-        nw4r::g3d::ScnMdl::CopiedMatAccess access(field_0x04->field_0x147C,
-                                                  mat.GetID());
+        nw4r::g3d::ScnMdl::CopiedMatAccess access(field_0x04->field_0x147C, mat.GetID());
         nw4r::g3d::ResMatChan chan = access.GetResMatChan(false);
 
         chan.GXSetChanAmbColor(GX_COLOR0, color);
@@ -267,12 +252,9 @@ int CMdlMaterial::applyAmbientArray() {
 
     u32 colorIdx = 0;
 
-    for (u32 i = 0;
-         i < nw4r::g3d::ResMdl(field_0x04->field_0x146C).GetResMatNumEntries(); i++) {
-        nw4r::g3d::ResMat mat =
-            nw4r::g3d::ResMdl(field_0x04->field_0x146C).GetResMat(i);
-        nw4r::g3d::ScnMdl::CopiedMatAccess access(field_0x04->field_0x147C,
-                                                  mat.GetID());
+    for (u32 i = 0; i < nw4r::g3d::ResMdl(field_0x04->field_0x146C).GetResMatNumEntries(); i++) {
+        nw4r::g3d::ResMat mat = nw4r::g3d::ResMdl(field_0x04->field_0x146C).GetResMat(i);
+        nw4r::g3d::ScnMdl::CopiedMatAccess access(field_0x04->field_0x147C, mat.GetID());
         nw4r::g3d::ResMatChan chan = access.GetResMatChan(false);
 
         chan.GXSetChanAmbColor(GX_COLOR0, buffer[colorIdx++]);

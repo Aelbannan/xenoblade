@@ -26,11 +26,9 @@ CLoad::CLoad(u8 arg)
 
 
 
-#pragma push
 CLoad::~CLoad() {
     // mMemRegion's destructor runs automatically after the body.
 }
-#pragma pop
 
 
 
@@ -168,9 +166,7 @@ void CLoad::markFileArrived() {
 
 
 // File-load completion callback: builds the loading-screen layout from the
-// freshly loaded archive and starts its animations. Retail builds this with
-// the size pipeline ([stmw r29]/lmw frame).
-#pragma push
+// freshly loaded archive and starts its animations.
 bool CLoad::OnFileEvent(CEventFile* pEventFile) {
     if (mFileHandle == pEventFile->mFileHandle) {
         mMemRegion.createRegion(mtl::MemManager::getHandleMEM2(), 0x1400,
@@ -207,7 +203,6 @@ bool CLoad::OnFileEvent(CEventFile* pEventFile) {
     }
     return false;
 }
-#pragma pop
 
 
 // __vt__5CLoad, its .sdata RTTI descriptor and the IWorkEvent base list are

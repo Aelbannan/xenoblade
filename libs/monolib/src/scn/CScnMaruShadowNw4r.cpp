@@ -72,14 +72,10 @@ int MaruShadowSetupTexturePipe(CScn* scene) {
         void* imgPtr;
         resFile.Init();
         nw4r::g3d::ResTex resTex = resFile.GetResTex(sMaruShadowTexName);
-        resTex.GetTexObjParam(
-            &imgPtr, &texW, &texH, &texFmt, &minLod, &maxLod, &lodBias);
+        resTex.GetTexObjParam(&imgPtr, &texW, &texH, &texFmt, &minLod, &maxLod, &lodBias);
 
-        GXInitTexObj(&texObj, imgPtr, texW, texH, texFmt,
-                     GX_CLAMP, GX_CLAMP, lodBias);
-        GXInitTexObjLOD(&texObj, GX_LINEAR, GX_LINEAR, 0.0f,
-                        0.0f, 0.0f, (u8)0, (u8)0,
-                        GX_ANISO_1);
+        GXInitTexObj(&texObj, imgPtr, texW, texH, texFmt, GX_CLAMP, GX_CLAMP, lodBias);
+        GXInitTexObjLOD(&texObj, GX_LINEAR, GX_LINEAR, 0.0f, 0.0f, 0.0f, (u8)0, (u8)0, GX_ANISO_1);
 
         GXClearVtxDesc();
         GXSetVtxDesc(GX_VA_POS, GX_DIRECT);
@@ -90,25 +86,17 @@ int MaruShadowSetupTexturePipe(CScn* scene) {
         GXSetZMode(1, GX_LEQUAL, 0);
         GXSetAlphaCompare(GX_GREATER, 0, GX_AOP_AND, GX_LEQUAL, 255);
         GXSetAlphaUpdate(0);
-        GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA,
-                       GX_LO_CLEAR);
-        GXSetChanCtrl(GX_COLOR0A0, (u8)0, GX_SRC_REG, GX_SRC_REG,
-                      GX_LIGHT_NULL, GX_DF_NONE, GX_AF_NONE);
+        GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_CLEAR);
+        GXSetChanCtrl(GX_COLOR0A0, (u8)0, GX_SRC_REG, GX_SRC_REG, GX_LIGHT_NULL, GX_DF_NONE, GX_AF_NONE);
         GXSetNumTevStages(1);
         GXSetNumIndStages(0);
-        GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, GX_TEXMAP0,
-                      GX_COLOR0A0);
-        GXSetTevColorIn(GX_TEVSTAGE0, GX_CC_ZERO, GX_CC_ZERO,
-                        GX_CC_ZERO, GX_CC_RASC);
-        GXSetTevColorOp(GX_TEVSTAGE0, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, 1,
-                        GX_TEVPREV);
-        GXSetTevAlphaIn(GX_TEVSTAGE0, GX_CA_RASA, GX_CA_ZERO,
-                        GX_CA_TEXA, GX_CA_ZERO);
-        GXSetTevAlphaOp(GX_TEVSTAGE0, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, 1,
-                        GX_TEVPREV);
+        GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR0A0);
+        GXSetTevColorIn(GX_TEVSTAGE0, GX_CC_ZERO, GX_CC_ZERO, GX_CC_ZERO, GX_CC_RASC);
+        GXSetTevColorOp(GX_TEVSTAGE0, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, 1, GX_TEVPREV);
+        GXSetTevAlphaIn(GX_TEVSTAGE0, GX_CA_RASA, GX_CA_ZERO, GX_CA_TEXA, GX_CA_ZERO);
+        GXSetTevAlphaOp(GX_TEVSTAGE0, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, 1, GX_TEVPREV);
         GXSetNumTexGens(1);
-        GXSetTexCoordGen2(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, 60, 0,
-                          125);
+        GXSetTexCoordGen2(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, 60, 0, 125);
         GXLoadTexObj(&texObj, GX_TEXMAP0);
 
         scene->copyProjMtx(projMtx, -1);

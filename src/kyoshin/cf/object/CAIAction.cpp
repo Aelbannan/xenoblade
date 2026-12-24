@@ -288,10 +288,16 @@ int cf::CAIAction::fetchAction(cf::CAIActionSlot* out) {
         bool rebound = false;
         for (int i = 0; i < (int)ring.queue.mSize; i++) {
             cf::CAIActionSlot* s = &ring.queue[i];
-            if ((s->entry.flags & 1) == 0)
+            // Retail tests flag 1 twice, the first time without a branch: something was
+            // chosen per kind of entry, with the same result both ways. Name and meaning
+            // are a guess: the time an entry may still have to wait.
+            f32 limit = 0.0f;
+            if (s->entry.flags & 1)
+                limit = 0.0f;
+            else
                 pending++;
             int hit = tagDispatch(s);
-            if (s->mDelay <= 0.0f && hit) {
+            if (s->mDelay <= limit && hit) {
                 u32 id = s->mTargetId;
                 if (id != 0 && id != mOwner->CObjectParam_getTargetId() &&
                     id != mOwner->getObjectId() && (s->entry.flags & 0x400)) {
@@ -384,11 +390,11 @@ int cf::CAIAction::fetchAction(cf::CAIActionSlot* out) {
 
 
 
-// Weighted random pick: every item holds 100 tickets.
-static inline int aiPick(const int* items, int n) {
+// Weighted random pick out of n items, 100 tickets each: the position of the winner.
+static inline int aiPick(int n) {
     int tickets = n * 100;
     int lot = rand() % tickets;
-    return items[lot / 100];
+    return lot / 100;
 }
 
 // CAIAction::judgeAction - evaluate one AI action entry for the owner and fill
@@ -445,15 +451,15 @@ int cf::CAIAction::judgeAction(const cf::CAIActionEntry* e, cf::CAIActionSlot* o
             h.get()->startEnumObjects(sel, 0x800);
             switch (a[i]) {
             case 1:
-                if ((u32)b[i] != h.get()->mObjList.mCount)
+                if ((u32)b[i] != h.get()->mObjList.size())
                     return 0;
                 break;
             case 2:
-                if (h.get()->mObjList.mCount < (u32)b[i])
+                if (h.get()->mObjList.size() < (u32)b[i])
                     return 0;
                 break;
             case 3:
-                if (h.get()->mObjList.mCount > (u32)b[i])
+                if (h.get()->mObjList.size() > (u32)b[i])
                     return 0;
                 break;
             }
@@ -468,15 +474,15 @@ int cf::CAIAction::judgeAction(const cf::CAIActionEntry* e, cf::CAIActionSlot* o
             h.get()->startEnumObjects(sel, 0x800);
             switch (a[i]) {
             case 4:
-                if ((u32)b[i] != h.get()->mObjList.mCount)
+                if ((u32)b[i] != h.get()->mObjList.size())
                     return 0;
                 break;
             case 5:
-                if (h.get()->mObjList.mCount < (u32)b[i])
+                if (h.get()->mObjList.size() < (u32)b[i])
                     return 0;
                 break;
             case 6:
-                if (h.get()->mObjList.mCount > (u32)b[i])
+                if (h.get()->mObjList.size() > (u32)b[i])
                     return 0;
                 break;
             }
@@ -540,9 +546,8 @@ int cf::CAIAction::judgeAction(const cf::CAIActionEntry* e, cf::CAIActionSlot* o
             cf::CtrlObjectParamEntry* ch = CtrlObjectParam_GetCharEntry(mOwner->mDataIndex);
             u16 id = CItem_getNameIdFromFam(ch->field_02[4]);
             if (id) {
-                BdatValue col = getBdatStringColumnValue((void*)::cf::CfBdat::spItmEquipListFileData,
-                                                 "arm_type", id);
-                if (col.b - 3 != b[i])
+                int type = getBdatStringColumnValue((void*)::cf::CfBdat::spItmEquipListFileData, "arm_type", id).b - 3;
+                if (type != b[i])
                     return 0;
             }
             break;
@@ -729,7 +734,7 @@ int cf::CAIAction::judgeAction(const cf::CAIActionEntry* e, cf::CAIActionSlot* o
         if (!(mOwner->mKindFlags & cf::CfObject::KIND_PC)) {
             CfEnumListHolder h;
             h.get()->startEnumObjects(0x20, 0x800);
-            for (u32 i = 0; i < h.get()->mObjList.mCount; i++) {
+            for (u32 i = 0; i < h.get()->mObjList.size(); i++) {
                 cf::CfObjectActor* obj = MapFx_ResolveOwner(h.get()->getObjectAt(i));
                 if (obj != 0) {
                     if (obj->hasActorStatus(0x1F) || obj->checkStateFlags(0x800))
@@ -753,8 +758,9 @@ int cf::CAIAction::judgeAction(const cf::CAIActionEntry* e, cf::CAIActionSlot* o
             }
         }
         if (count != 0) {
-            int idx = aiPick(buf, count);
-            out->mArtsSlot = idx;
+            // The slot test below takes the drawn position, not the slot number (retail does).
+            int idx = aiPick(count);
+            out->mArtsSlot = buf[idx];
             if (out->mArts == 0
                 && mOwner->getArtsSet()->getArtsSlotAtCnt((s16)idx))
                 out->mArts = mOwner->getArtsSet()->getArtsParamByIdx(idx);
@@ -783,12 +789,11 @@ int cf::CAIAction::judgeAction(const cf::CAIActionEntry* e, cf::CAIActionSlot* o
         if (mOwner->isStatusActive(0xCB))
             return 0;
         out->mArtsSlot = -1;
-        int want = out->entry.b9 - 0x11;
-        int sel;
+        int idx = out->entry.b9 - 0x11;
         for (int j = 0; j < 0x10; j++) {
             if (getArtsSlotByFlatIdx(mOwner->getArtsSet(), (s16)j)) {
-                if (want == mOwner->getArtsSet()->getArtsParamByIdx(j)->mIdx) {
-                    sel = out->mArtsSlot = j;
+                if (idx == mOwner->getArtsSet()->getArtsParamByIdx(j)->mIdx) {
+                    idx = out->mArtsSlot = j;
                     break;
                 }
             }
@@ -796,8 +801,8 @@ int cf::CAIAction::judgeAction(const cf::CAIActionEntry* e, cf::CAIActionSlot* o
         if (out->mArtsSlot == -1)
             return 0;
 
-        if (getArtsSlotByFlatIdx(mOwner->getArtsSet(), (s16)sel)) {
-            cf::CArtsParam* param = mOwner->getArtsSet()->getArtsParamByIdx(sel);
+        if (getArtsSlotByFlatIdx(mOwner->getArtsSet(), (s16)idx)) {
+            cf::CArtsParam* param = mOwner->getArtsSet()->getArtsParamByIdx(idx);
             if (mOwner->isStatusActive(0x117) && isBattleEventKind3(param->mStType))
                 return 0;
             if (ArtsGateClear(param, mOwner, 0x200) == 0)
@@ -837,9 +842,6 @@ int cf::CAIAction::judgeAction(const cf::CAIActionEntry* e, cf::CAIActionSlot* o
     }
     return 0;
 }
-
-// Flat index of an arts slot (inverse of getArtsSlotByFlatIdx).
-static inline int artsFlatIndex(s16 row, s16 col) { return col + row * 8; }
 
 // Checks whether the queued action (class tag at byte 0xD) can run now,
 // resolving its target and arts record on the way. Returns 1 when it can;
@@ -1053,7 +1055,7 @@ int cf::CAIAction::tagDispatch(cf::CAIActionSlot* in) {
                         { buf[n] = i; n++; }
                 }
                 if (n != 0) {
-                    in->mArtsSlot = aiPick(buf, n);
+                    in->mArtsSlot = buf[aiPick(n)];
                     idx = in->mArtsSlot;
                 }
             }
@@ -1210,7 +1212,7 @@ int cf::CAIAction::tagDispatch(cf::CAIActionSlot* in) {
     case cf::CAIActionEntry::AI_ACTION_TYPE_89: case cf::CAIActionEntry::AI_ACTION_TYPE_90: {
         in->entry.flags |= 0x400;
         if (in->mArts == 0) {
-            int idx;
+            s32 idx;
             if (in->entry.b9 == cf::CAIActionEntry::AI_ACTION_TYPE_4) {
                 idx = in->mArtsSlot;
                 if (idx == -1) {
@@ -1221,9 +1223,9 @@ int cf::CAIAction::tagDispatch(cf::CAIActionSlot* in) {
                             { buf[n] = i; n++; }
                     }
                     if (n != 0) {
-                        int col = aiPick(buf, n);
+                        idx = buf[aiPick(n)];
                         int row = mOwner->getArtsSet()->unk0;
-                        idx = artsFlatIndex(row, col);
+                        idx = artsFlatIndex(row, idx);
                         in->mArtsSlot = idx;
                     }
                 }
@@ -1261,9 +1263,9 @@ int cf::CAIAction::tagDispatch(cf::CAIActionSlot* in) {
                         n++;
                     }
                     if (n != 0) {
-                        int col = aiPick(buf, n);
+                        idx = buf[aiPick(n)];
                         int row = mOwner->getArtsSet()->unk0;
-                        idx = artsFlatIndex(row, col);
+                        idx = artsFlatIndex(row, idx);
                         in->entry.b9 = cf::CAIActionEntry::AI_ACTION_TYPE_4;
                         in->mArtsSlot = idx;
                     } else {
@@ -1295,9 +1297,9 @@ int cf::CAIAction::tagDispatch(cf::CAIActionSlot* in) {
                         n++;
                     }
                     if (n != 0) {
-                        int col = aiPick(buf, n);
+                        idx = buf[aiPick(n)];
                         int row = mOwner->getArtsSet()->unk0;
-                        idx = artsFlatIndex(row, col);
+                        idx = artsFlatIndex(row, idx);
                         in->mArtsSlot = idx;
                     }
                 }

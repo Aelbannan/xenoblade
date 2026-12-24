@@ -83,9 +83,6 @@ enum MenuVisionActorMode3C {
     MENU_VISION_MODE3C_3 = 3
 };
 
-#pragma push
-#pragma inline_max_size(10000)
-
 static inline TPLPalette* menuVisionResource(const char* name) {
     return static_cast<TPLPalette*>(static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, name, 0)));
 }
@@ -1041,7 +1038,6 @@ void driveVisionUpdate(int flags) {
     }
 }
 
-#pragma pop
 
 // Reset every active vision slot to state 4 (bar-sustain anim): disable
 // anims 1-3 and 5-8, enable anim4 and rewind it to frame 0. When `sel` is

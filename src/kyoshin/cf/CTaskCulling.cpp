@@ -4,7 +4,6 @@
 #include <cstring>
 
 // Buffer header for spInstance->unk94 (occ culling data)
-#pragma pack(push, 1)
 struct OccBufferHead {
     char magic[4];   // "occ\0"
     u8 _04[2];       // padding
@@ -20,7 +19,6 @@ struct OccFrustumEntry {
     u32 field_24;      // 0x24
     u8 _28[0x0C];      // 0x28-0x33 padding
 };
-#pragma pack(pop)
 
 // The singleton is the class's real static member; MWCC emits its mangled name.
 cf::CTaskCulling* cf::CTaskCulling::spInstance;

@@ -24,7 +24,7 @@
 // the sdata2 head and shift the pool). Order within each section matches retail.
 extern "C" {
 f32 gGimmickDropOffset = 1.0f;
-__attribute__((used)) float gGimmickMoveRateScale = 1.0f;
+float gGimmickMoveRateScale = 1.0f;
 }
 // Retail emits its numeric .sdata2 pool from plain source literals, in
 // first-use order; no named duplicates are defined here.
@@ -50,7 +50,6 @@ u16 gGimmickInitFlags;
 // Shared bdat column names. The pointers are mutable (.data) and the area
 // letter / digit prefixes are patched in place, so writers cast away const.
 extern "C" {
-__attribute__((used, aligned(8)))
 const char* gGimmickBdatColumns[18] = {
     "A_posX", "A_posY", "A_posZ",
     "A_area_x", "A_area_py", "A_area_my",
@@ -60,7 +59,7 @@ const char* gGimmickBdatColumns[18] = {
     "S_FLG_MIN", "S_FLG_MAX", "quest_FLG",
     "quest_STFLG", "name1",
 };
-__attribute__((used)) const void* gGimmickFallbackName[2] = { "MESS ERR", nullptr };
+const void* gGimmickFallbackName[2] = { "MESS ERR", nullptr };
 }
 // Builds/inverts the gimmick collider placement matrix (see definition below).
 
@@ -850,7 +849,6 @@ int CfGimmick_CheckerBoxLocal(CfGimmickCollider* collider, const ml::CVec3* poin
 }
 
 extern "C" {
-__attribute__((used))
 CfGimmickChecker jumptable_eu_80535830[5] = {
     (CfGimmickChecker)CfGimmick_CheckerKind0Always,
     (CfGimmickChecker)CfGimmick_CheckerCylinderXZ,

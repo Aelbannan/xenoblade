@@ -8221,3 +8221,11 @@ Open:
 - makeObbPlanes takes its centre as a const value. The function never writes it, and retail moves loads of it over stores, which the compiler does only for const objects.
 - Four align attributes changed nothing and are gone. The remaining ones switch the optimiser off in functions that retail compiled unoptimised, for an unknown reason.
 - Open: rebuildEIBKind2Cells matches with a const_cast. Held back until the getters are const.
+
+## Batch 95 (2026-12-25, lanes w6, w3)
+
+- Every pragma, align and used attribute in kyoshin and monolib was removed in turn and the whole object compared. Those that change nothing are gone. The packed records of CItemBoxInfo.hpp, CtrlObjectParam.hpp and ocBdat.hpp need theirs.
+- CfCamFollow::nop07C0: the range test is `0x10 <= mType && mType <= 0x2B`. Wii/1.3 keeps both compares for this form only, as retail does. The align attribute that stood in for it is gone.
+- installArtsAction: one shared inline artsFlatIndex, already used by CAIAction.
+- fetchAction: retail tests flag 1 twice, the second time with an unused result. A value chosen by the flag, equal both ways, gives this. The variable and its meaning are guesses and marked so.
+- judgeAction: retail tests the arts with the drawn position, not with the slot number.

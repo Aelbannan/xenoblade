@@ -1045,8 +1045,6 @@ void CTaskGame_offerLoadCap() {
         taskGame->setLoadingCaption(0, 0, "acbd", 1);
     }
 }
-// __declspec(noinline): retail callers (CTaskGame::moveReqExit) call this out of
-// line; without it MWCC inlines the instance/flag test into the caller.
 bool CTaskGame::isFlag01Set() {
     extern CTaskGame* gTaskGameInstance;
     if (gTaskGameInstance == nullptr) return 1;
@@ -1486,8 +1484,7 @@ CTaskGame* CTaskGame::create(CView* pView, CWorkThread* pThread, int initFlag){
 }
 // Retail CTaskGame::allocEnumList: find the first non-busy slot in the global
 // CTaskGame instance's 4-entry object registry, mark it busy, and return
-// its object; null when all four slots are busy. __declspec(noinline):
-// retail callers (CTaskGame_enumListCtor / CTaskGame_enumListFill) call it out of line.
+// its object; null when all four slots are busy.
 cf::CfObjEnumList* CTaskGame::allocEnumList() {
     CTaskGame* game = gTaskGameInstance;
     for (u32 i = 0; i < 4; i++) {
@@ -1545,8 +1542,6 @@ void CTaskGame::setNandFlag80000(u32 a, u32 b, u32 c) {
     unk68.set(0x80000, a);
     unkFC = c;
 }
-// __declspec(noinline): retail CTaskGame_nandCallback tail-calls these out of line;
-// without it MWCC inlines the stub bodies into the dispatcher.
 void CTaskGame::setNandFlag800(u32 a, u32 b, u32 c) {
     unk68.reset(0x100);
     unk68.set(0x800, a);
@@ -1611,8 +1606,6 @@ void CTaskGame_callCGameInit() {
 // extracted bit is set.
 // -O4,s: retail booleanizes with the subic/subfe setnz shape
 // (MWCC only emits it under size optimization, cf. CPartyStateWin).
-// __declspec(noinline): retail keeps every caller's bl out-of-line (the
-// attribute only affects call sites; the body itself is untouched).
 int CTaskGame::padConfirm() {
     CPad* pad = cf::CfGameManager::getCurrentPad();
     if (cf::CfGameManager::isClassicController(-1) != 0) {
@@ -1794,9 +1787,6 @@ int CTaskGame_openVision(u32 a, u32 b, float f, u32 c, u32 d, u32 e) {
 
 // gate (CTaskGame_playTimeGate) is open, forward (unkD8 handle, volume) to the CRI
 // streaming-play setter. The global instance is re-read after the call.
-// __declspec(noinline): retail CTaskGame_openStream calls it out of line
-// (fmr f1, f31; bl CTaskGame_setStreamVol); without it MWCC inlines the 5-instruction
-// gate body into the caller.
 void CTaskGame_setStreamVol(float f1) {
     if (gTaskGameInstance != nullptr && CTaskGame_playTimeGate() != 0) {
         CLibCri::setStreamVolume(gTaskGameInstance->unkD8, f1);
@@ -1827,8 +1817,6 @@ extern "C" int CTaskGame_isStreamPaused() {
 // The global instance is re-read after each call (retail shape).
 // -O4,s: retail saves r30-r31 with a single stmw (MWCC merges
 // the callee-saved saves only under size optimization).
-// __declspec(noinline): retail callers (CTaskGame_stopVision / CTaskGame::updateStream) call
-// this out of line; without it MWCC inlines the 0xC4 body into them.
 void CTaskGame_resetStream() {
     if (gTaskGameInstance != nullptr) {
         if ((u32)(gTaskGameInstance->unkD8 + 0x10000) != 0xFFFF) {

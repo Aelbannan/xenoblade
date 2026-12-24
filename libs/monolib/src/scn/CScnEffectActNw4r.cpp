@@ -164,8 +164,7 @@ ml::CVec3 CScnEffectActNw4r::EffectActNw4rGetActPos(const char* name) const {
     }
     CScnItemModel* link = this->mpMgr->field_0x7C4;
     if (link != 0) {
-        nw4r::math::MTX34* act =
-            link->vfuncA8()->EffectActNw4rFindActGated(name);
+        nw4r::math::MTX34* act = link->vfuncA8()->EffectActNw4rFindActGated(name);
         float z = act->_23;
         float y = act->_13;
         float x = act->_03;

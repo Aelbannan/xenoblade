@@ -38,8 +38,7 @@ void CMdlAnmEye::RegisterMats(CScnItemModelNw4r* model) {
     u32 num = nw4r::g3d::ResMdl(model->field_0x146C)
                   .GetResMatNumEntries();
     for (u32 i = 0; i < num; i++) {
-        const nw4r::g3d::ResMat mat =
-            nw4r::g3d::ResMdl(model->field_0x146C)
+        const nw4r::g3d::ResMat mat = nw4r::g3d::ResMdl(model->field_0x146C)
                 .GetResMat(i);
         const char* nm = mat.ofs_to_ptr<char>(mat.ref().name);
         if (nm == strstr(nm, sLeftEyeMaterialPrefix)) {
@@ -49,8 +48,7 @@ void CMdlAnmEye::RegisterMats(CScnItemModelNw4r* model) {
         }
     }
     for (u32 j = 0; j < num; j++) {
-        const nw4r::g3d::ResMat mat =
-            nw4r::g3d::ResMdl(model->field_0x146C)
+        const nw4r::g3d::ResMat mat = nw4r::g3d::ResMdl(model->field_0x146C)
                 .GetResMat(j);
         const char* nm = mat.ofs_to_ptr<char>(mat.ref().name);
         if (nm == strstr(nm, mdlAnmUVGetGlobal74())) {
@@ -108,9 +106,7 @@ void CMdlAnmEye::TickBlink() {
         break;
     }
     for (s32 i = 0; i < this->field_1C; i++) {
-        nw4r::g3d::ScnMdl::CopiedMatAccess cma(
-            this->field_04->field_0x147C,
-            this->field_08[i]);
+        nw4r::g3d::ScnMdl::CopiedMatAccess cma(this->field_04->field_0x147C, this->field_08[i]);
         nw4r::g3d::ResTexSrt texSrt = cma.GetResTexSrt(false);
         if (!texSrt.IsValid()) continue;
         nw4r::math::MTX34 mtx;

@@ -313,9 +313,6 @@ void mpfsys::MpfDrawState::simulateLayer(MpfsysLayerRec* rec, f32 rate) {
     rec->mVel[0].setZero();
 }
 
-// Scene-side time-step provider (returns a scalar in f1).
-
-#pragma push
 void mpfsys::MpfDrawState::updateLayers() {
     // Decay the shared scale by the scene-provided step; when it bottoms out,
     // re-randomise both the scale and the wobble amplitude.
@@ -345,7 +342,6 @@ void mpfsys::MpfDrawState::updateLayers() {
         rec++;
     }
 }
-#pragma pop
 
 MpfsysLayerRec* mpfsys::MpfDrawState::getLayerRecord(u8 layerIndex) {
     return mLayers[layerIndex];

@@ -19,6 +19,8 @@ float getArtsGaugeRate(const cf::CAttackParam* artsParam);    // table[clamp(idx
 
 // Arts-set / attack-set record lookups.
 int getArtsSlotByFlatIdx(const cf::CArtsSet* set, int index);
+// Flat index of an arts slot, the inverse of getArtsSlotByFlatIdx (name-guess).
+static inline s32 artsFlatIndex(s16 row, s16 col) { return col + row * 8; }
 cf::CArtsParam* getArtsParamAtCnt(cf::CArtsSet* set, unsigned int index);
 cf::CArtsParam* lookupArtsParamById(cf::CArtsSet* artsSet, int id);
 

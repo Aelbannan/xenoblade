@@ -25,11 +25,6 @@
 #include "monolib/scn/CScn.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 
-#pragma section data_type ".data" ".data"
-
-#pragma section data_type ".data" ".bss"
-// typed .bss/.sbss zero-fill (nobits compare sizes only; small sbss objects
-// stay in .sbss automatically, no section attr needed).
 u8 sNandDirEntryBuffer[0x200] __attribute__((aligned(32))); // directory listing and the per-slot save headers
 CfNandPartySnapshot gCfNandPartySnapshot;
 cf::CfNandManager* gpCfNandManager;
@@ -49,8 +44,6 @@ unsigned short gCfNandRestoredEventFlag;
 unsigned int gNandDirEntryCount; // name-guess: nand.readdir entry count; no retail name at 0x80664778
 u8* gpCfNandCaptureBuf;
 u8* gpCfNandCaptureBufTail;
-
-#pragma section code_type ".text" ".text"
 
 // Local copies of the save-image / work-entry views (the unit header cannot
 // be included here: it redeclares this TU's .sbss/.bss labels with different

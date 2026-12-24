@@ -40,7 +40,7 @@
 #include "kyoshin/plugin/ocBdat.hpp"
 
 // The vision's default state, which initBattleActorState compares against.
-__attribute__((used)) cf::CVision::StateFunc lbl_eu_8052B110 = &cf::CVision::runVisionResetWindows;
+cf::CVision::StateFunc lbl_eu_8052B110 = &cf::CVision::runVisionResetWindows;
 
 // Tension and score changes: the selector picks the actors, the value 999 means "back to
 // state 4" and the last byte is a percentage.
@@ -5242,9 +5242,6 @@ fail:
 void cf::CBattleManager::runBattleEvent(cf::CfObjectActor* accessor, cf::CBattleStateEntry* event, cf::CActorMove* target) {
     func_800EC918(0, accessor, event, target);
 }
-#pragma push
-#pragma inline_max_size(10000)
-#pragma inline_max_total_size(100000)
 
 s32 cf::CBattleManager::func_800EC918(cf::CfObjectActor* pc, cf::CfObjectActor* acc, cf::CBattleStateEntry* evt, cf::CActorMove* tgt) {
     f32 power = 0.0f;
@@ -7441,7 +7438,6 @@ s32 cf::CBattleManager::func_800EC918(cf::CfObjectActor* pc, cf::CfObjectActor* 
 
     return 1;
 }
-#pragma pop
 
 // The target is immune: marks the move and shows it. Always returns 0.
 s32 cf::CBattleManager::applyHitStop9(cf::CfObjectActor* accessor, cf::CBattleStateEntry* evt, cf::CActorMove* target) {

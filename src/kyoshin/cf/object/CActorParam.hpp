@@ -66,12 +66,6 @@ namespace cf {
 
     // One use of an arts or attack, from the choice to the last hit.
     //size: 0xBC
-    //
-    // pack(4): the u64 alias view below would otherwise give the union 8-byte
-    // alignment, which pads the member to 0xC0 and 8-aligns it in CActorParam
-    // (retail stride/base are 0xBC / 0x2A84). Retail accesses the q* words as
-    // lwz pairs, so the packed form matches its codegen too.
-#pragma pack(push, 4)
     struct CActorMove {
         u32 unk0;
         u32 mTargetId; // object id of the main target
@@ -233,10 +227,8 @@ namespace cf {
             FLAG_BIT_31 = (1 << 31),
         };
     };
-#pragma pack(pop)
 
     //size: 0x52
-#pragma pack(push, 1)
     struct CActorStatRates {
         CActorStatRates() {
             std::memset(this, 0, sizeof(*this)); //wtf??
@@ -254,7 +246,6 @@ namespace cf {
         s16 field_3E[8]; // copied as word pairs, like CActorStats::field_60..6E
         CElemToleranceTable unk4E;
     };
-#pragma pack(pop)
 
     //size: 0x78
     //

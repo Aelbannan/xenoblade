@@ -112,7 +112,7 @@ unsigned long CSuddenCommu::isStateActive() {
 // Sudden-commu availability gate. Returns 0 while the commu state machine is
 // live (field_14 non-zero) or the battle/voice system is busy, 1 when the
 // commu may start. Read-only - no side effects on self.
-__declspec(noinline) int CSuddenCommu::canStart() {
+int CSuddenCommu::canStart() {
     if (field_14 != 0) return 0;
     bool voiceRes = (getGameFlag(FLAG_TUTORIAL_SUDDEN_COMMU) == 0);
     if (voiceRes) return 0;
@@ -147,7 +147,7 @@ __declspec(noinline) int CSuddenCommu::canStart() {
 // truncated result. Then commit the count to the party gauge and either reset
 // the commu state (field_C == 4) or re-arm the partner pairing.
 //
-__declspec(noinline) void CSuddenCommu::tallyParty() {
+void CSuddenCommu::tallyParty() {
     u32 total = sSuddenCommuGaugeBase;
 
     for (int i = 0; i < 3; i++) {
@@ -245,7 +245,7 @@ __declspec(noinline) void CSuddenCommu::tallyParty() {
 // state 4 -> full reset + voice-action probe (0x803) and vf314 kick;
 // state 0 -> record state 0xB, probe 0x803 and chain vf308/vf304;
 // otherwise just reset. A missing player also resets.
-__declspec(noinline) void CSuddenCommu::resolvePhaseState() {
+void CSuddenCommu::resolvePhaseState() {
     cf::CfObjectActor* player = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(field_4));
     if (player != 0) {
         s16 state = field_C;
@@ -460,7 +460,7 @@ static inline bool isPartyBusy() {
 // else-return, switch(found) case-0/default, cached s16 local) compiles to
 // a single merged exit - MWCC threads them all. Same class as the
 // documented us-801bc48c duplicated-exit wall in dispatchAttacker.
-__declspec(noinline) void CSuddenCommu::tryStart(int playerIdx, int type, cf::CfObjectActor* player, int arg5) {
+void CSuddenCommu::tryStart(int playerIdx, int type, cf::CfObjectActor* player, int arg5) {
     // Start-roll thresholds per commu type, indexed by status count. Local to the function: retail reads
     // them past the field_E store, which it does not do for a table at file scope.
     static u8 sType0Thresholds[8] = { 15, 10, 5, 10, 15 };
@@ -878,7 +878,7 @@ static const u16 sPartyVoiceAlt[9] = { 0x25B, 0x25E, 0x25E, 0x89F, 0x89D, 0xDB9,
 // line, 1 = random entry from the field_E table, 2/3 = fixed ids, 4 =
 // character-specific (matches partner voice ids), 5 = party table.
 // Written as an if/else chain (retail emits a compare chain, not a jumptable).
-__declspec(noinline) void CSuddenCommu::playCue(int playerIdx, int num) {
+void CSuddenCommu::playCue(int playerIdx, int num) {
     // Companion line ids of case 1 (+ field_E * 100).
     static u16 sCompanionVoiceIds[3] = { 0x3EB, 0x3EC, 0x3EE };
 

@@ -165,10 +165,6 @@ namespace cf {
         clearArtsRecord();
     }
 
-    // Out-of-line (retail keeps this a standalone 0xE8 function that callers
-    // reach with a direct bl; the in-class inline body made MWCC auto-inline
-    // it into CArtsParam::clearArtsRecord instead).
-    #pragma auto_inline off
 void CAttackParam::clearArtsRecord(){
         mName.clear();
         mHelp = 0;
@@ -210,7 +206,6 @@ void CAttackParam::clearArtsRecord(){
         std::memset(mRate, 0, sizeof(mRate));
         std::memset(mGrow, 0, sizeof(mGrow));
     }
-    #pragma auto_inline on
 }
 
 

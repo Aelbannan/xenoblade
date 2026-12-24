@@ -40,8 +40,8 @@ void draw(CMCEffStart*, nw4r::lyt::DrawInfo*);
 
 // (was CMCryMove: virtual dispatch on the crystal-charged actor's embedded
 // CfObjectMove at +0x3e9c, at +0x74 (no args) and +0x148 (index arg). These
-// are cf::CfObject::CfObject_isMoveActiveNow (int, +0x74) and
-// cf::CfObject::CfObject_getSlotBits (u32, +0x148, retail index arity)
+// are cf::CfObject::isReady (int, +0x74) and
+// cf::CfObject::getResId (u32, +0x148, retail index arity)
 // (cf. CModelDispEquip.hpp); call sites now use the owning class directly.)
 
 // (was CMCModel: virtual dispatch on the built model object (sub->field_00)

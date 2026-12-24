@@ -521,7 +521,7 @@ void CMenuBattlePlayerState::Move() {
                     100.0f * (static_cast<f32>(hp) / static_cast<f32>(maxHp));
             }
 
-            slot->mActorByteSnapshot = static_cast<u8>(actor->unk8C_3);
+            slot->mActorByteSnapshot = static_cast<u8>(actor->mDataIndex);
             slot->mActorStatusTable = actor->getStatusTable();
 
             {
@@ -577,7 +577,7 @@ void CMenuBattlePlayerState::Move() {
                         if (id != 0) {
                             cf::CfObject* handle = findObjectById(id);
                             if (handle != NULL) {
-                                u32 bits = handle->unk64;
+                                u32 bits = handle->mKindFlags;
                                 if (bits & 4) {
                                     slot->mDirtyFlag = 1;
                                 }
@@ -758,10 +758,10 @@ extern "C" void BpsStateQueueDamage(int id, u32 a, u32 b, u32 c) {
     if (handle == NULL) {
         return;
     }
-    if ((handle->unk64 & 2) == 0) {
+    if ((handle->mKindFlags & cf::CfObject::KIND_PC) == 0) {
         return;
     }
-    u8 idxByte = handle->unk8C_3 & 0xFF;
+    u8 idxByte = handle->mDataIndex & 0xFF;
     cf::CtrlObjectParamPartyIds party = CtrlObjectParam_GetSlotTableBase()->ids;
 
     for (u8 i = 0; i < 3; i++) {

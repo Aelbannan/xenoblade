@@ -13,7 +13,7 @@ int CHelp_EnemyEnable::isTriggered() {
     reslist<cf::CfObject*>* list = getReslistB48();
     for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
         CfObjectEne* obj = getEffOwner__(*it);
-        if (!obj->CfObject_isMoveActiveNow()) {
+        if (!obj->isReady()) {
             return false;
         }
     }

@@ -234,7 +234,7 @@ int CVS_THREAD_BATTLE_BEGIN::selectVoiceId(cf::CfObjectActor* handle) {
         r = 3;
         break;
     case 3: {
-        int y = handle->unk8C_3;
+        int y = handle->mDataIndex;
         r = (((y - 8) == 0) ? 1 : 0) + 4;
         break;
     }
@@ -275,7 +275,7 @@ int CVS_THREAD_BATTLE_BEGIN::GetPriority() {
 // Play a battle-start line: when the manager flags are active, compute the
 // embedded voice pointer and play the 0x1E-byte voice for the current ID.
 cf::CVS_THREAD* BtlBeg_PlayLine_0344(cf::CfObjectActor* handle) {
-    if (!(handle->unk64 & 0x04)) return NULL;
+    if (!(handle->mKindFlags & cf::CfObject::KIND_ENE)) return NULL;
     cf::CfObjectActor* h = handle;
     cf::CfObjectMove* vp = h;
     RequestVoicePlayback(vp, BmVoice_FindPoolA(handle), 0x1e);

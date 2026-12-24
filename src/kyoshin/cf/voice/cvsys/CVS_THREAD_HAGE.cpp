@@ -13,8 +13,8 @@ namespace cf {
 // object is placement-constructed in the voice arena and the first
 // voice-event handler is installed.
 CVS_THREAD_HAGE* CVS_THREAD_HAGE::create(cf::CfObjectActor* owner1, cf::CfObjectActor* owner2) {
-    if (!(owner1->unk64 & 2)) return NULL;
-    if (!(owner2->unk64 & 2)) return NULL;
+    if (!(owner1->mKindFlags & cf::CfObject::KIND_PC)) return NULL;
+    if (!(owner2->mKindFlags & cf::CfObject::KIND_PC)) return NULL;
 
     if (CCharVoiceMan_DispatchById(0xF0, 1) == NULL) return NULL;
 

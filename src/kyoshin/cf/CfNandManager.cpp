@@ -241,9 +241,9 @@ u16 NandCopyParty(CfNandPartySnapshot* snapshot) {
     for (int i = 0; i < 3; i++) {
         cf::CfObjectMove* player = cf::CfGameManager::getPlayer(i);
         if (player != 0) {
-            ml::CVec3* pos = player->CfObject_getPosVector();
+            ml::CVec3* pos = player->getPosVector();
             entry->mPos = *pos;
-            entry->mAngle = player->CfObject_getScaledAngle();
+            entry->mAngle = player->getRotYDeg();
         } else {
             entry->mPos = gmAimPoint;
             entry->mAngle = gmNandFloat54;

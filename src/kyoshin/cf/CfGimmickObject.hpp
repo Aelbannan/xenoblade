@@ -52,7 +52,7 @@ struct CfGimmickLodFrame {
 struct CfGimmickObjectStep {
     /* 0x00 */ u16 field_00;   // activation frames (seeds field_170)
     /* 0x02 */ u16 field_02;   // camera-event id passed to CamEvtProgramEventCam
-    /* 0x04 */ u8 field_04;    // map-object status id (CfObjectMove_setAnimModeArgs)
+    /* 0x04 */ u8 field_04;    // map-object status id (startAct)
     /* 0x05 */ u8 field_05;    // LOD flags (CfGimmickLodFrame alias)
     /* 0x06 */ u8 field_06;    // LOD id byte (CfGimmickLodFrame alias)
     /* 0x07 */ u8 field_07;    // area-manager id (createBattleActor)

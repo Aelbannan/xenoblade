@@ -1012,13 +1012,13 @@ float cf::CActorParam::getMaxHp() { return mCurrentStats.maxHp; }
 // lands in r5 like retail (__wpadInfoCallback precedent).
 bool cf::CActParamAnimGame::tryLinkActive(u32 type) {
     CfObjectMove* link = field4F4;
-    if (link != 0 && link->_714 != 0) {
+    if (link != 0 && link->mWeaponDrawn != 0) {
         startAnimDual(type);
         return true;
     }
     if (link == 0) {
         link = field4E8;
-        if (link != 0 && link->_714 != 0) {
+        if (link != 0 && link->mWeaponDrawn != 0) {
             startAnimDual(type);
             return true;
         }
@@ -1409,7 +1409,7 @@ int cf::CActParamAnimGame::initAnimBlendVectors(ml::CVec3* pos, ml::CVec3* move)
 
     if (cf::CfGameManager::getStoryProgress() == 49) {
         if (this->field4E8 != 0) {
-            bool limited = this->field4E8->unk64 & 4;
+            bool limited = this->field4E8->mKindFlags & cf::CfObject::KIND_ENE;
             if (limited && step.length() > 0.2f) {
                 step.normalizeSub();
                 step *= 0.2f;
@@ -1611,9 +1611,9 @@ int cf::CActParamAnimGame::initAnimBlendVectors(ml::CVec3* pos, ml::CVec3* move)
 
 // Actor-facing position/heading update: reads the +0x4E8 link's current
 // position (CObjectParam_getTargetId id gate, then findObjectById),
-// diffs the action source's CfObject_getPosVector position vector against
+// diffs the action source's getPosVector position vector against
 // this object's position, and when the delta is non-trivial, orients the
-// link toward the actor (CfObject_setMoveHeadAngle) with the heading from
+// link toward the actor (setRotY) with the heading from
 // Atan2FIdx.
 void cf::CActParamAnimGame::aimAtActorPos() {
     // The link is read again for every call.
@@ -1621,20 +1621,20 @@ void cf::CActParamAnimGame::aimAtActorPos() {
     if (this->field4E8->CObjectParam_getTargetId() == 0) return;
     void* src = findObjectById((int)this->field4E8->CObjectParam_getTargetId());
     if (src == 0) return;
-    ml::CVec3 d = *((cf::CfObject*)src)->CfObject_getPosVector() - this->mVec3A8;
+    ml::CVec3 d = *((cf::CfObject*)src)->getPosVector() - this->mVec3A8;
     if (d.isZero()) return;
     this->field0C.set(0x1000000);
-    this->field4E8->CfObject_setMoveHeadAngle(nw4r::math::Atan2Rad(d.x, d.z));
+    this->field4E8->setRotY(nw4r::math::Atan2Rad(d.x, d.z));
 }
 
 // Forwards the +0x444 scalar to the +0xC4 virtual slot of the object at
 // +0x4E8 (tail call; retail keeps no stack frame). Real virtual dispatch
-// (CfObject_setMoveHeadAngle) so MWCC emits the r12 vtable load.
+// (setRotY) so MWCC emits the r12 vtable load.
 void cf::CActParamAnimGame::syncYawToLink() {
     cf::CfObject* region = field4E8;
     if (region == 0) return;
     f32 value = field444;
-    region->CfObject_setMoveHeadAngle(value);
+    region->setRotY(value);
 }
 
 bool cf::CActParamAnimGame::pushYawToLink() {

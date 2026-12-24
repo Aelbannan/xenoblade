@@ -16,8 +16,8 @@ namespace cf {
 // object is placement-constructed in the voice arena and the first
 // voice-event handler is installed.
 CVS_THREAD_REVIVE* CVS_THREAD_REVIVE::create(cf::CfObjectActor* owner1, cf::CfObjectActor* owner2) {
-    if (!(owner1->unk64 & 2)) return NULL;
-    if (!(owner2->unk64 & 2)) return NULL;
+    if (!(owner1->mKindFlags & cf::CfObject::KIND_PC)) return NULL;
+    if (!(owner2->mKindFlags & cf::CfObject::KIND_PC)) return NULL;
 
     if (CCharVoiceMan_DispatchById(0xE6, 1) == NULL) return NULL;
 
@@ -140,7 +140,7 @@ int CVS_THREAD_REVIVE::GetPriority() {
 // handle buffer, then play voice (arg + 0x1005) via RequestVoicePlayback.
 cf::CVS_THREAD* ReviveVxInitVoice6E(cf::CfObjectActor* handle, int arg) {
     // Handle must have its 0x3F00 field's bit 1 set
-    if (!(handle->unk64 & 2)) return NULL;
+    if (!(handle->mKindFlags & cf::CfObject::KIND_PC)) return NULL;
 
     // Handle must be voice-idle (CActorParam +0x2BC)
     if (handle->isDead() != 0) return NULL;
@@ -157,7 +157,7 @@ cf::CVS_THREAD* ReviveVxInitVoice6E(cf::CfObjectActor* handle, int arg) {
 // handle buffer, then play voice 0x100E via RequestVoicePlayback.
 cf::CVS_THREAD* ReviveVxInitVoice3C(cf::CfObjectActor* handle) {
     // Handle must have its 0x3F00 field's bit 1 set
-    if (!(handle->unk64 & 2)) return NULL;
+    if (!(handle->mKindFlags & cf::CfObject::KIND_PC)) return NULL;
 
     // Handle must be voice-idle (CActorParam +0x2BC)
     if (handle->isDead() != 0) return NULL;

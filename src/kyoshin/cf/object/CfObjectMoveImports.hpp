@@ -8,22 +8,22 @@
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 
-// Scene/manager queries used by CfObjectMove_testMoveProximity / CfObjectMove_resetMoveTarget / CfObjectMove_initAnimTarget.
+// Scene/manager queries used by isNearCamera / moveByController / setupModel.
 class CScn;
 CScn* CfRes_getScene();
 // +0x98 sub-object flag query (CfObjectModel.cpp, retail unmangled name) used
-// by CfObject_update.
+// by update.
 // CActParamAnim helpers (defined in kyoshin/cf/CActParamAnimGame.cpp,
 // retail unmangled names). tickAnimFrame releases a +0xC8 target;
 // pushAnimNode / attachAnimObj attach model lists to the +0xC4 target;
-// startAnimModeA family drives the +0xC4 target's page state (CfObjectMove_initAnimTarget).
-// CfObjectMove_initAnimTarget's bdat-flag tail calls ScnEnvLgt_EnableFlag100
+// startAnimModeA family drives the +0xC4 target's page state (setupModel).
+// setupModel's bdat-flag tail calls ScnEnvLgt_EnableFlag100
 // (monolib/scn/code_804BF59C.hpp, via CScnItemModel.hpp) on the model's
 // env-light block.
 // nw4r math sweep functions come from <nw4r/math.h>; the real C++ declarations
 // emit the retail mangled symbols.
 // vtable +0x14C flag-word bit queries (defined in CfObjectModel.cpp as plain
-// global C++ functions) used by CfObjectMove_initAnimTarget's dispatch tail. extern "C":
+// global C++ functions) used by setupModel's dispatch tail. extern "C":
 // the retail symbols are the unmangled names.
 
 // bdat column lookup helper (defined in kyoshin/cf/CfBdat.cpp, retail
@@ -32,7 +32,7 @@ CScn* CfRes_getScene();
 // declare it.
 
 // One-arg call form of the CActParamAnim translation helper (defined 2-arg
-// in kyoshin/action/CActParamAnim.cpp). Retail CfObject_syncMoveTarget
+// in kyoshin/action/CActParamAnim.cpp). Retail setPos
 // calls it with only r3 set - r4 is left as the incoming vec, which the
 // base call below consumes (same scheme as the CfObjectModel setAnimSubPos
 // use). C linkage keeps the call-site reloc at the unmangled retail name.
@@ -41,23 +41,23 @@ CScn* CfRes_getScene();
 // retail unmangled names). setTurnScale is the float-taking translation
 // helper; startAnimSlot is declared in CActParamAnim.hpp.
 
-// CActParamAnim-view helpers used by CfObjectMove::ensureAnimTargets (defined in
+// CActParamAnim-view helpers used by CfObjectMove::setupWeaponActs (defined in
 // kyoshin/action/CActParamAnim.cpp / CActParamAnimGame.cpp, retail
 // unmangled names; the canonical CModelDispEquip.hpp declarations take
 // CActParamAnim*/CScnItemModel*, and that menu header is not included here).
 // attachAnimObj
 // attaches a model list + state with a vtable-query parameter;
 // getAnimModelId returns the C4 target's page id.
-// Heap query + MemManager allocate used by CfObjectMove::ensureAnimTargets's +0xC8 target
+// Heap query + MemManager allocate used by CfObjectMove::setupWeaponActs's +0xC8 target
 // construction (defined in CfRes.cpp / monolib; same declarations as
 // CfCamEvent.hpp, which is not included here).
 u32 CfRes_getHeapHandle();
-// Model sub-object helper used by CfObjectMove::ensureAnimTargets's tail (defined in the
+// Model sub-object helper used by CfObjectMove::setupWeaponActs's tail (defined in the
 // monolib scene library, same family as setFlag2OnTree in
 // CfObjectModel.hpp).
 // CModelDisp release helper (defined in kyoshin/makecrystal/
 // CModelDispMakeCrystal.cpp, retail unmangled name). Called by
-// CfObjectMove_detachModelList for each +0xC8/+0xCC target while the
+// releaseWeaponMotion for each +0xC8/+0xCC target while the
 // +0x6D8 model list is present.
 // CActParamAnim field setter (defined in kyoshin/action/CActParamAnim.cpp,
 // retail unmangled name; the retail body is stw r4,0x8(r3); blr). C

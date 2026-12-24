@@ -39,7 +39,7 @@ static const f32 sChainSoundRates[4] = { 1.0f, 1.2f, 1.4f, 1.6f };
 
 // When the chain flag bit 1 is set, query a value and emit threshold events.
 void Chain_EmitThresholdEvents(cf::CfObjectActor* actor) {
-    if (actor->cf::CfObject::unk64 & 2) {
+    if (actor->cf::CfObject::mKindFlags & cf::CfObject::KIND_PC) {
         u32 v = SysWinLog_BumpEventValue(0x2f, 1);
         if (v >= 1) {
             SysWinLog_QueueEvent(0x2f);
@@ -74,7 +74,7 @@ void Chain_EmitTallyEvents(unsigned int param) {
 
 
 void Chain_EmitCountEvents(cf::CfObjectActor* actor) {
-    if (actor->cf::CfObject::unk64 & 2) {
+    if (actor->cf::CfObject::mKindFlags & cf::CfObject::KIND_PC) {
         sChainActorEventCount++;
         if (sChainActorEventCount >= 4) {
             SysWinLog_QueueEvent(0x36);
@@ -146,7 +146,7 @@ int cf::CChainChance::checkChanceRoll(cf::CfObjectActor* objA,
         return 0;
     }
     u16 base = sStatusChanceTable[objA->getTensionLevel()];
-    u16 affinity = cf::CfGameManager::getTableValueByPair(objA->unk8C_3, objB->unk8C_3);
+    u16 affinity = cf::CfGameManager::getTableValueByPair(objA->mDataIndex, objB->mDataIndex);
     u16 capped = affinity;
     u16 bonus = objA->getStatusTable() != 0
                     ? objA->getStatusTable()->SumValues(0x6b)

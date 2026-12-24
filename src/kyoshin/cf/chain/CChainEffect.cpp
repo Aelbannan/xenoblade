@@ -27,7 +27,7 @@ static inline bool unbindMatchingObject(s32 id, u32 actor) {
          node = node->field_00) {
         cf::CfObjectEff* item =
             static_cast<cf::CfObjectEff*>(CollObjHasFlag64Bit5(node->field_08));
-        if (item != 0 && id == item->unk8C_3 &&
+        if (item != 0 && id == item->mDataIndex &&
             (actor == 0 || actor == (u32)static_cast<cf::CfObjectActor*>(item->mField9C))) {
             getInstance()->removeManagedObject(item);
             return true;

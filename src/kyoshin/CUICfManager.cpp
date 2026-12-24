@@ -535,15 +535,15 @@ void CUICfManager::Move() {
         // Give every enemy in view a state bar.
         CfEnumListHolder holder;
         holder.get()->startEnumObjects(0x130, 0);
-        holder.get()->filterInRange(cf::CfGameManager::getPlayer(0)->CfObject_getPosVector(), 0, 100.0f);
+        holder.get()->filterInRange(cf::CfGameManager::getPlayer(0)->getPosVector(), 0, 100.0f);
 
         CScnItemCamera* camera = mScene->findCamera(-1);
         ml::CVec3 camPos = camera->mTransform.mPrevPos;
         ml::CVec3 camTarget = camera->mTarget;
         for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
             cf::CfObject* obj = holder.get()->getEntryAt(i)->object;
-            if (obj == NULL || obj->CfObject_checkSubReady() == 0 || lookupWorkAtAddr(obj) == 0) continue;
-            ml::CVec3 pos = *holder.get()->getEntryAt(i)->object->CfObject_getPosVector();
+            if (obj == NULL || obj->isVisible() == 0 || lookupWorkAtAddr(obj) == 0) continue;
+            ml::CVec3 pos = *holder.get()->getEntryAt(i)->object->getPosVector();
             if (CheckViewAngle60(camPos, camTarget, pos) != 0) {
                 CMenuEnemyState::create(mMenuParent, mScene, holder.get()->getObjectIdAt(i));
             }

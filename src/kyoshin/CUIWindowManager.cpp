@@ -236,8 +236,8 @@ void CUIWindowManager::FlagEvent1(int id, int arg2, int arg3) {
                 int sel = player->CObjectParam_getTargetId();
                 if (sel != 0) {
                     cf::CfObject* target = findObjectById(sel);
-                    if (target != NULL && (target->unk64 & 8) != 0) {
-                        CtrlObjectParam_SetWorkTailValue(target->unk8C_3);
+                    if (target != NULL && (target->mKindFlags & cf::CfObject::KIND_NPC) != 0) {
+                        CtrlObjectParam_SetWorkTailValue(target->mDataIndex);
                     }
                 }
             }

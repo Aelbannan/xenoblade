@@ -147,8 +147,8 @@ int CfMapMineManager::RespawnPoint(MinePoint* pt) {
         BdatValue text = getBdatStringColumnValue(names, "name", nameId);
         name = text.str;
         ObjPoint_SetName_13FC(point, name.c_str(), 0xC);
-        point->setPointEnabled(1);
-        point->CfObject_setMoveTargetVec(&pt->mPos);
+        point->setVisible(1);
+        point->setPos(&pt->mPos);
         point->mFlag90 = 0;
     }
 
@@ -477,7 +477,7 @@ void CfMapMineManager::UpdateAll() {
 
     UpdateMsgRing();
     UpdateSounds();
-    ml::CVec3 pos(*player->CfObject_getPosVector());
+    ml::CVec3 pos(*player->getPosVector());
     pos.y += 1.0f;
 
     if (mTime > 0.0f) {
@@ -573,7 +573,7 @@ void CfMapMineManager::PlayCollectSfx(u32 kind, void* pos) {
         static_cast<cf::CfObjectEff*>(cf::CfGameManager::createNpcActor(sfx));
     if (obj == 0) return;
     obj->bindPartnerO_(player, NULL);
-    obj->CfObject_setMoveTargetVec((const ml::CVec3*)pos);
+    obj->setPos((const ml::CVec3*)pos);
 }
 
 // ---------------------------------------------------------------------------

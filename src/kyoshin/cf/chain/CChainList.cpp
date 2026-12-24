@@ -125,8 +125,8 @@ void cf::CChainMember::StepTargets(int target) {
             if (i != next) {
                 cf::CChainActor* other = mActors[next];
                 cf::CfGameManager::addTableValueWithClamp(
-                    mActors[i]->unk0->unk8C_3,
-                    other->unk0->unk8C_3, 0xa);
+                    mActors[i]->unk0->mDataIndex,
+                    other->unk0->mDataIndex, 0xa);
             }
         }
     }

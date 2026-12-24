@@ -25,7 +25,7 @@ CVS_THREAD_EHP* CVS_THREAD_EHP::create(cf::CfObjectActor* handle, cf::CfObjectAc
     if (hp >= 0) {
         return NULL;
     }
-    if ((handle->unk64 & 4) == 0) {
+    if ((handle->mKindFlags & cf::CfObject::KIND_ENE) == 0) {
         return NULL;
     }
 
@@ -351,7 +351,7 @@ cf::CVS_THREAD* playEhpStartVoice(cf::CfObjectActor* voiceHandle) {
     reslist<cf::CfObject*>* list;
     played = 0;
 
-    if ((voiceHandle->field_0x6C & 0x10000) == 0) {
+    if ((voiceHandle->mLoadFlags & 0x10000) == 0) {
         return NULL;
     }
     if (voiceHandle->isDead() != 0) {

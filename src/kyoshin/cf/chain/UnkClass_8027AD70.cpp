@@ -12,7 +12,7 @@ void UnkClass_8027AD70::resetIndices() {
 // come from the 3 player slots, enemies (bit 2) from the 56 enemy slots. The
 // cursor skips slots still bound to a battle object, wrapping at the end.
 CChainActor* UnkClass_8027AD70::allocActor(CfObjectActor* obj) {
-    if (obj->unk64 & 2) {
+    if (obj->mKindFlags & cf::CfObject::KIND_PC) {
         while (mPlayerActors[mPlayerIndex].unk0 != 0) {
             if (++mPlayerIndex >= 3) {
                 mPlayerIndex = 0;
@@ -21,7 +21,7 @@ CChainActor* UnkClass_8027AD70::allocActor(CfObjectActor* obj) {
         mPlayerActors[mPlayerIndex].attach(obj);
         return &mPlayerActors[mPlayerIndex];
     }
-    if (obj->unk64 & 4) {
+    if (obj->mKindFlags & cf::CfObject::KIND_ENE) {
         while (mEnemyActors[mEnemyIndex].unk0 != 0) {
             if (++mEnemyIndex >= 0x38) {
                 mEnemyIndex = 0;

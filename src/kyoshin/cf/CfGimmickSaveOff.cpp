@@ -54,7 +54,7 @@ void cf::CfGimmickSaveOff::CfGimmick_Update() {
         reslist<cf::CfObject*>* list = getReslistB48();
         _reslist_node<cf::CfObject*>* entry = list->mStartNodePtr->mNext;
         while (entry != list->mStartNodePtr) {
-            cf::CtrlEnemy* target = static_cast<cf::CtrlEnemy*>(entry->mItem->CfObject_getCurrentTarget());
+            cf::CtrlEnemy* target = static_cast<cf::CtrlEnemy*>(entry->mItem->getController());
             if (target != NULL) {
                 target->mMove.markActiveSteady();
             }

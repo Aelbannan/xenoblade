@@ -67,7 +67,6 @@ namespace cf{
     class CfPadData;
     class CfObject;
     class CfCam;
-    struct CfObjectSub54;
     class CfObjectMove;
     //unofficial name
     class CfGameManager{

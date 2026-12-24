@@ -295,7 +295,7 @@ void CUIBattleManager::Move() {
                         u32 handle = getCfObjectPc(player)->CObjectParam_getTargetId();
                         if (handle != 0) {
                             cf::CfObject* obj = findObjectById(handle);
-                            if (obj != NULL && (obj->unk64 & 4) != 0) {
+                            if (obj != NULL && (obj->mKindFlags & cf::CfObject::KIND_ENE) != 0) {
                                 if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x1000000) == 0 &&
                                     CMainMenu_IsOpen() == 0) {
                                     if (UIBattleArtsSelectHandle != handle ||

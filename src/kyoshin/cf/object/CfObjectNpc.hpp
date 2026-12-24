@@ -6,17 +6,7 @@
 
 #include "kyoshin/plugin/ocBdat.hpp"
 
-// C-ABI helper imports used by CfObjectNpc (retail-unmangled symbols).
-void CfObjectMove_setRegionAttached(void* obj, int flag);
 u32 CfRes_getAllocHandle();
-
-
-// CfResPcImpl.cpp / CfResReloadImpl.cpp). Only forward declarations here -
-// including CfResReloadImpl.hpp would collide its typed CfObjectMove_setRegionAttached
-// declaration with the void* form above.
-namespace cf { class CfResPcImpl; }
-
-
 
 namespace cf {
     // size: 0x724
@@ -27,8 +17,8 @@ namespace cf {
         CfObjectNpc(int heapFlag);
         virtual ~CfObjectNpc();                       //0x54
 
-        virtual int CfObject_initialize(CfObjectImpl* impl);       //0x58 (initialise NPC flags)
-        virtual void CfObject_update();      //0x60 (per-frame dialogue update)
+        virtual int initialize(CfObjectImpl* impl);       //0x58 (initialise NPC flags)
+        virtual void update();      //0x60 (per-frame dialogue update)
         virtual void CObjectParam_loadRow();  //0x48 (load NPC BDAT params)
 
         virtual void loadIconType();                  //0x224

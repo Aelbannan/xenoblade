@@ -480,7 +480,7 @@ void CfMapItemManager::tryPickupMapItem() {
         return;
     }
 
-    ml::CVec3 pos = *player->CfObject_getPosVector();
+    ml::CVec3 pos = *player->getPosVector();
     pos.y += 1.0f;
     int index = updateMapItems(&pos);
     if (index == 0) return;

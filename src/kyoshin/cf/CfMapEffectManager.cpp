@@ -192,7 +192,7 @@ void CfMapEffectManager::updateRow(int index, BdatHeader* bdat) {
         if (erase.b != 0) {
             CfObjectEff* obj = field_0x0C[index];
             if (obj != 0) {
-                obj->setPointEnabled(0);
+                obj->setVisible(0);
                 return;
             }
         }
@@ -314,14 +314,14 @@ void CfMapEffectManager::updateRow(int index, BdatHeader* bdat) {
             rot.x = ml::math::degToRad(degrees.x);
             rot.y = ml::math::degToRad(degrees.y);
             rot.z = ml::math::degToRad(degrees.z);
-            newObj->CfObject_setMoveTargetVec(&pos);
-            newObj->CfObject_setRotVec(&rot);
+            newObj->setPos(&pos);
+            newObj->setRot(&rot);
             if (extra != 0) {
                 newObj->bindPartnerO_(static_cast<cf::CfObjectModel*>(extra), NULL);
             }
-            int camFlag = cf::CfGameManager::getGameSubManager()->CfObjectModel_getSubFlag04();
+            int camFlag = cf::CfGameManager::getGameSubManager()->isMono();
             newObj->setChild5CFl_(camFlag);
-            newObj->setPointEnabled(field_0x138);
+            newObj->setVisible(field_0x138);
 
             if (progFrame.h != 0) {
                 if (getBdatStringColumnValue(bdat, "skip", index).b != 0) {
@@ -412,12 +412,12 @@ void CfMapEffectManager::setSlotFlag(int flag) {
     }
 }
 
-void CfMapEffectManager::setPointEnabled(int arg) {
+void CfMapEffectManager::setVisible(int arg) {
     if (sInstance == 0) return;
     for (int i = 0; i < 0x24; i++) {
         CfObjectEff* obj = sInstance->field_0x0C[i];
         if (obj != 0) {
-            obj->setPointEnabled(arg);
+            obj->setVisible(arg);
         }
     }
     sInstance->field_0x138 = arg;
@@ -455,7 +455,7 @@ void CfMapEffectManager::setGlobalFloat(float val) { gMapEffectFlashScale = val;
 cf::CfObjectActor* MapFx_ResolveOwner(void* obj) {
     cf::CfObjectMove* move = static_cast<cf::CfObjectMove*>(obj);
     if (move != 0) {
-        u32 flags = move->unk64;
+        u32 flags = move->mKindFlags;
         if ((flags & 0x2) != 0 || (flags & 0x4) != 0) {
             return static_cast<cf::CfObjectActor*>(move);
         }

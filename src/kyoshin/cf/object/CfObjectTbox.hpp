@@ -17,7 +17,7 @@ namespace cf {
     virtual ~CfObjectTbox();
     // name-guess (slot 0x60): update. Sets the point enabled from the
     // global event flag, then runs the CfObjectObj update.
-    virtual void CfObject_update();
+    virtual void update();
     // name-guess: forwards to the Tbox impl's syncChildState.
     void syncChildState(s16 flag);
     TboxInfo* getTboxInfo() { return &mTbox; }

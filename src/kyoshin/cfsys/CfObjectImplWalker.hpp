@@ -37,7 +37,6 @@ namespace cf { class CfObjectMove; class CtrlBase; }
 extern "C" {
 
 void MenuUpdate_SignalGlobalField64(void);
-void CfObjectMove_relaySubB0Slot58(void* sub, u32 a, u32 b);
 
 
 // Enum-list / selector helpers (CfObjectEnumList + selector subsystem).

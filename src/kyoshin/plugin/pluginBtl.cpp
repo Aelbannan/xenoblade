@@ -35,7 +35,7 @@
 // cf::CActorParam::setTensionLevel, TP 0x150 ->
 // setTp, attack flags +0x08/+0x10 ->
 // cf::CfWalkMoveSub::m08/m10, target getter +0xAC ->
-// cf::CfObject::CfObject_getPosVector.)
+// cf::CfObject::getPosVector.)
 
 // ArtsSelect_GetContainer/ArtsSelect_Lookup: canonical decls in kyoshin/code_801862C0.hpp.
 
@@ -124,7 +124,7 @@ int attackEne(VMThread* pThread) {
     // Count is re-read via the holder accessor every iteration (retail shape).
     for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
         cf::CfObjectActor* unit = MapFx_ResolveOwner(holder.get()->getObjectAt(i));
-        if (targetId == unit->unk8C_3) {
+        if (targetId == unit->mDataIndex) {
             cf::CBattleManager::getInstance()->registerBattleActor(unit);
         }
     }
@@ -151,8 +151,8 @@ int selectTgt(VMThread* pThread) {
         list->startEnumObjects(0x100, 0x802);
         cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
         // Target getter at vtable+0xAC is
-        // cf::CfObject::CfObject_getPosVector on the player object.
-        ml::CVec3* target = ((cf::CfObject*)player)->CfObject_getPosVector();
+        // cf::CfObject::getPosVector on the player object.
+        ml::CVec3* target = ((cf::CfObject*)player)->getPosVector();
         list = holder.get();
         list->sortEntriesByDistance(target);
         Selector_GetInstance()->setRequestParams(0x80000003, 0, 0);

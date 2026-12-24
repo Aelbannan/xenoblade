@@ -32,11 +32,11 @@ CfObjectEff* CCharEffectEne::getObj(u32 idx, s32 id) {
             if (entry < 0x200) {
                 result = static_cast<CfObjectEff*>(CfGameManager::createNpcActor(entry));
             } else {
-                result = mManager->CfObjectMove_loadResourceById(entry - 0x200);
+                result = mManager->createEffect(entry - 0x200);
             }
         }
     } else {
-        result = mManager->CfObjectMove_loadResourceById((u32)id);
+        result = mManager->createEffect((u32)id);
     }
     return result;
 }

@@ -31,14 +31,14 @@ const float gCharacterGravity = 32.2f;
 // place on the CfObjectMove subobject (the upcast carries the retail null
 // guard), then runs the enable hook.
 cf::CfObjectPc::CfObjectPc() {
-    mSubObjB0 = new (CfRes_getAllocHandle()) cf::CfResPcImpl(this);
-    CfObject_reset();
+    mRes = new (CfRes_getAllocHandle()) cf::CfResPcImpl(this);
+    resetState();
 }
 
 // Releases the move targets through the Pc override; the base destructors
 // follow inline.
 cf::CfObjectPc::~CfObjectPc() {
-    CfObject_releaseMoveTargets();
+    release();
 }
 
 // Per-frame PC setup: refreshes the CfResPcImpl resource object and runs
@@ -49,14 +49,14 @@ cf::CfObjectPc::~CfObjectPc() {
 // Every retail caller loads r4 (0, or walkListByItemId's second argument)
 // before the call; it is forwarded untouched as loadPcState's argument.
 void cf::CfObjectPc::setupFrame(u32 arg) {
-    static_cast<cf::CfResPcImpl*>(this->mSubObjB0)->loadPcState(arg);
+    static_cast<cf::CfResPcImpl*>(this->mRes)->loadPcState(arg);
     this->resetArtsState();
     this->loadAttackSet();
     this->dispatchPlayerBranch();
     if (this == cf::CfGameManager::getPlayer(0)) {
         UIBattleReleaseAll();
     }
-    if (this->unk8C_3 == 4) {
+    if (this->mDataIndex == 4) {
         // Declared in this order for MWCC register coloring
         // (names/file/data/col -> r31/r30/r29/r28); assigned in retail's
         // runtime order.
@@ -66,7 +66,7 @@ void cf::CfObjectPc::setupFrame(u32 arg) {
         BdatHeader* file;
         cf::CtrlObjectParamEntry* data;
         int col;
-        data = CtrlObjectParam_GetCharEntry(this->unk8C_3);
+        data = CtrlObjectParam_GetCharEntry(this->mDataIndex);
         file = static_cast<BdatHeader*>(::cf::CfBdat::spBtlPcListFileData);
         col = 4;
         // Signed compare (cmpi) in retail.
@@ -88,19 +88,19 @@ void cf::CfObjectPc::setupFrame(u32 arg) {
 // First call is a Class_-qualified direct bl to CfObjectModel's slot +0x58
 // impl. Keep Class_ form: retail uses bl,
 // not virtual dispatch.
-int cf::CfObjectPc::CfObject_initialize(CfObjectImpl* impl) {
-    this->cf::CfObjectModel::CfObject_initialize(impl);
+int cf::CfObjectPc::initialize(CfObjectImpl* impl) {
+    this->cf::CfObjectModel::initialize(impl);
     // Retail tests this with a record-form mask keeping only bit 0 (msb):
     // source shape (x & 0x80000000).
-    if (!(unk64 & 0x80000000)) {
-        field_0x6C |= 1;
+    if (!(mKindFlags & 0x80000000)) {
+        mLoadFlags |= 1;
     }
-    this->setPointEnabled(1);
-    (*(&static_cast<cf::CfObjectMove&>(*this))).setModelDisplayFlag(1);
-    this->CfObjectModel_setModelVisible(1);
+    this->setVisible(1);
+    (*(&static_cast<cf::CfObjectMove&>(*this))).setShadowVisible(1);
+    this->setWeaponVisible(1);
     dispatchItemLoad(0x8000000);
     dispatchItemLoad(0x10000000);
-    CfObjectMove_setRegionAttached(&static_cast<CfObjectMove&>(*this), 1);
+    setColiEnabled(1);
     CColiNode* coli = &mColi;
     coli->SetMoveVec2(0, 0.6f, 1.8f);
     coli->mLevel = 100;
@@ -108,20 +108,20 @@ int cf::CfObjectPc::CfObject_initialize(CfObjectImpl* impl) {
 }
 
 
-void cf::CfObjectPc::CfObject_releaseMoveTargets() {
+void cf::CfObjectPc::release() {
     clearRecasts();
     clearTimedStatuses();
     initTension();
     // Look up the arts data object for this PC's index, then write the
     // per-entry value at +0x17C from the CActorParam virtual 0x28C result.
     cf::CtrlObjectParamEntry* artsData = CtrlObjectParam_GetCharEntry(
-        unk8C_3);
+        mDataIndex);
     CActorParam_copyAll(&artsData->mParam,
 getActorParam());
 }
 
-void cf::CfObjectPc::CfObject_reset() {
-    field_6CC = 1;
+void cf::CfObjectPc::resetState() {
+    mShadowMono = 1;
     dispatchItemLoad(0x00100000);
     mDamageTimer = 0.0f;
 }
@@ -133,19 +133,19 @@ void cf::CfObjectPc::CfObject_reset() {
 // vtable slot for the virtual member (same pattern as enablePcFlag).
 void cf::CfObjectPc::CObjectParam_loadRow() {
     cf::CtrlObjectParamEntry* data = CtrlObjectParam_GetCharEntry(
-        unk8C_3);
+        mDataIndex);
     // Recomputed lookup: retail keeps both results live (the first feeds
     // CtrlObjectParam_RefreshCharEntry across the call, the second forms the +0x3534 pointer).
     cf::CtrlObjectParamEntry* data2 = CtrlObjectParam_GetCharEntry(
-        unk8C_3);
+        mDataIndex);
     mStatusTable = &data2->mStatusTable;
     data->refreshCharEntry(0);
     this->dispatchPlayerBranch();
     // Plain virtual calls: they dispatch through the CfObjectMove base at
     // +0x3E9C (retail re-materializes addi r3, r30, 0x3E9C for each).
-    this->CfObject_setMoveValue(gCharacterGravity);
-    this->CfObject_setMoveScale(5.0f / gCharacterGravity);
-    this->CfObjectMove_recordMoveValue(0.5f * gCharacterGravity);
+    this->setRunSpeed(gCharacterGravity);
+    this->setMoveSpeedRate(5.0f / gCharacterGravity);
+    this->setWalkSpeed(0.5f * gCharacterGravity);
 }
 
 
@@ -155,7 +155,7 @@ void cf::CfObjectPc::CObjectParam_loadRow() {
 // flag at +0x1A is non-zero ("occupied"); stops at the first hit.
 void cf::CfObjectPc::scanArtsEntries() {
     cf::CtrlObjectParamEntry* data = CtrlObjectParam_GetCharEntry(
-        unk8C_3);
+        mDataIndex);
     for (int i = 0; i <= 5; i++) {
         if (data->equip.getStats(i)->field_1A != 0) break;
     }
@@ -166,7 +166,7 @@ void cf::CfObjectPc::scanArtsEntries() {
 // artsData+0x17C through its vtable slot 0x20C, feeds the result to this
 // object's slot 0x21C, then runs slot 0x28C and stores via CActorParam_copyAll.
 void cf::CfObjectPc::applyArtsEntry(u32 destRow, s32 itemId) {
-    if ((u32)itemId == (u32)unk8C_3) {
+    if ((u32)itemId == (u32)mDataIndex) {
         CtrlObjectParam_CopyCharRow(destRow, itemId);
         cf::CtrlObjectParamEntry* data =
             CtrlObjectParam_GetCharEntry(itemId & 0xFFFF);
@@ -181,15 +181,15 @@ void cf::CfObjectPc::applyArtsEntry(u32 destRow, s32 itemId) {
 
 // Looks up the data object for the index at +0x3F28, then runs its ctor.
 void cf::CfObjectPc::loadArtsSet() {
-    CtrlObjectParam_GetCharEntry(unk8C_3)->rebuildArtsSet();
+    CtrlObjectParam_GetCharEntry(mDataIndex)->rebuildArtsSet();
 }
 
 void cf::CfObjectPc::loadAttackSet() {
-    (CtrlObjectParam_GetCharEntry(unk8C_3))->initArtsSlotSet();
+    (CtrlObjectParam_GetCharEntry(mDataIndex))->initArtsSlotSet();
 }
 
 int cf::CfObjectPc::resetArtsState() {
-    return (CtrlObjectParam_GetCharEntry(unk8C_3))->learnArtsSlots();
+    return (CtrlObjectParam_GetCharEntry(mDataIndex))->learnArtsSlots();
 }
 
 // Adjuster-style override (retail mangled name is arg-less Fv but the vtable
@@ -197,7 +197,7 @@ int cf::CfObjectPc::resetArtsState() {
 // by the index at +0x3F28, passing the extra value through.
 void cf::CfObjectPc::applyArtsParam(int param) {
     if (param == 0) return;
-    (CtrlObjectParam_GetCharEntry(unk8C_3))->claimArtsSlotRow(param);
+    (CtrlObjectParam_GetCharEntry(mDataIndex))->claimArtsSlotRow(param);
 }
 
 void cf::CfObjectPc::dispatchPlayerBranch() {
@@ -226,11 +226,11 @@ void cf::CfObjectPc::resetActionTable() {
 
 void cf::CfObjectPc::setupActionTable() {
     resetEntries();
-    if (unk8C_3 == 4) {
+    if (mDataIndex == 4) {
         // Arts-count bdat row: enable the art column when the string value's
         // first byte is '1' (the value is returned packed; read its low byte).
         cf::CtrlObjectParamEntry* artsData = CtrlObjectParam_GetCharEntry(
-            unk8C_3);
+            mDataIndex);
         if (getBdatStringColumnValue(::cf::CfBdat::spItmWpnListFileData,
             "wpn_type", artsData->field_02[5]).sb == 1) {
         installArts(0x70, 0xd);
@@ -248,14 +248,14 @@ void cf::CfObjectPc::triggerActionRefreshB() { this->dispatchPlayerBranch(); }
 // between the cancel path (slot 0x20 of the +0x8 sub-object) and the full
 // update: battle-manager list probe, action-table probes 0x65..0x6D/0x35,
 // gauge scale refresh (+0x8C slot x global scale), flag OR-ing, and the
-// player-only event branches; finally CfObjectMove::CfObject_update
+// player-only event branches; finally CfObjectMove::update
 // (Class_-qualified CfObjectMove::UnkVirtualFunc4 for a direct bl).
 
 
 // Retail symbol is the arg-less Fv member; defined as a free function with
 // C linkage so the first gate probe reads the state pointer straight off
 // the incoming parameter register like retail (lwz r3, 0x4(r3)).
-void cf::CfObjectPc::CfObject_update() {
+void cf::CfObjectPc::update() {
     // Status 0x35 is on while the player is idle outside of battle.
     bool busy = hasActorStatus(0x803) | hasActorStatus(0xE);
     busy |= refreshGauge(busy);
@@ -294,22 +294,22 @@ void cf::CfObjectPc::CfObject_update() {
     if (this == cf::CfGameManager::getPlayer(0)) {
         if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x1000000)) {
             if (active == 0 && this->checkStateFlags(1) == 0) {
-                if (mSubObj98 != NULL) {
-                    mSubObj98->flags7A4.set(0x80000000);
+                if (mModel != NULL) {
+                    mModel->flags7A4.set(0x80000000);
                 }
-                this->CfObject_refreshSubB0();
-                this->CfObject_updateMoveRate();
+                this->updateResource();
+                this->updateFade();
                 return;
             }
         } else {
             if (active != 0 && CUIWindowManager::isBlocking(1) == 0) {
                 dispatchItemLoad(3);
                 this->CObjectParam_setTargetId(0);
-                this->CfObjectModel_bindModelTo(0, "JUhead");
+                this->lookAtNode(0, "JUhead");
             }
         }
     }
-    this->cf::CfObjectMove::CfObject_update();
+    this->cf::CfObjectMove::update();
 }
 
 // Gauge-scale refresh: runs the CActorParam base handler, then reads a text
@@ -362,7 +362,7 @@ int cf::CfObjectPc::getExpToNextLevel() {
 // state via slots 0x290/0x35C/0x5EC, then notifies the effect target.
 void cf::CfObjectPc::gainExpApSp(u32 arg1, u32 arg2, u32 arg3) {
     cf::CtrlObjectParamEntry* arts =
-        CtrlObjectParam_GetCharEntry(unk8C_3);
+        CtrlObjectParam_GetCharEntry(mDataIndex);
     // Clamp cap 0x5F5E0FF; keep the subtraction inline at each use so MWCC
     // recomputes it (lis/subi) instead of caching it in a register.
     u32 v1604 = mExp + arg1;
@@ -396,7 +396,7 @@ void cf::CfObjectPc::gainExpApSp(u32 arg1, u32 arg2, u32 arg3) {
             if (testActorStatus(this, &state, 6) ||
                 ((state2 = *mObjectState->getStateData()),
                     testActorStatus(this, &state2, 9))) {
-                setAnimModeArgs(0x1B, 0, 6, 1);
+                startAct(0x1B, 0, 6, 1);
             }
         }
     }
@@ -411,7 +411,7 @@ int cf::CfObjectPc::levelUp() {
     int spent = this->getExpToNextLevel();
     if (spent <= 0) {
         cf::CtrlObjectParamEntry* data =
-            CtrlObjectParam_GetCharEntry(unk8C_3);
+            CtrlObjectParam_GetCharEntry(mDataIndex);
         data->raiseArtsLevelBy(1);
         this->setTableStats(
             data->mParam.getTableStats());
@@ -439,12 +439,12 @@ int cf::CfObjectPc::refreshGauge(int flag) {
     if (this->mTarget[0] != NULL) {
         if (this->mTarget[0]->field4EC & 0x100000) {
             // slot 0x210 false -> primary slot 0x608 cancel call
-            if (!this->CfObjectMove_isEffectSlotUsed(0x25)) {
-                this->CfObjectMove_attachEffectSlot(0x25, 0, -1, 0, 0);
+            if (!this->hasEffect(0x25)) {
+                this->startEffect(0x25, 0, -1, 0, 0);
             }
         } else {
-            if (this->CfObjectMove_isEffectSlotUsed(0x25)) {
-                this->CfObjectMove_transferSlotBits(0x25);
+            if (this->hasEffect(0x25)) {
+                this->stopEffect(0x25);
             }
         }
         if ((this->mTarget[0]->field4EC & 0x100) != 0 &&
@@ -470,7 +470,7 @@ int cf::CfObjectPc::refreshGauge(int flag) {
                 if (material != key) continue;
                 if (channel != getBdatStringColumnValue(bdat, "map", row).h) continue;
                 u8 interval = getBdatStringColumnValue(bdat, "interval", row).b;
-                this->mDamageTimer += cf::CfGameManager::getScene()->getFrameDelta() * this->CfObject_getMoveSpeedRate();
+                this->mDamageTimer += cf::CfGameManager::getScene()->getFrameDelta() * this->getActSpeed();
                 if (this->mDamageTimer >= interval * 30) {
                 f32 baseDamage = getBdatStringColumnValue(bdat, "dmg", row).b;
                 f32 dmg = 0.01f * (baseDamage * this->getMaxHp());
@@ -506,13 +506,13 @@ int cf::CfObjectPc::refreshGauge(int flag) {
 // even though the retail mangled name is arg-less. Small args delegate to the
 // base CfObjectMove implementation; larger ones forward a sub-object pointer
 // to cf::CfObjectImplPc::forwardVf0C.
-void cf::CfObjectPc::CfObjectMove_attachEffectSlot(int a, u32 b, int c, u16 d, u8 e) {
+void cf::CfObjectPc::startEffect(int a, u32 b, int c, u16 d, u8 e) {
     if (a < 0x2c) {
         // CfObjectMove sub-object at this+0x3E9C. Forward all five args so
         // r4-r8 stay live into the base Fv forced-name (retail arity Fv).
-        CfObjectMove::CfObjectMove_attachEffectSlot(a, b, c, d, e);
+        CfObjectMove::startEffect(a, b, c, d, e);
     } else {
-        cf::CfObjectImplPc* impl = static_cast<cf::CfObjectImplPc*>(mSubObj38);
+        cf::CfObjectImplPc* impl = static_cast<cf::CfObjectImplPc*>(mImpl);
         if (impl != NULL) {
             impl->forwardVf0C(a, b, c, d, e);
         }

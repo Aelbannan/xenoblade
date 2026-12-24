@@ -111,7 +111,7 @@ int CfRes_tryRefreshSlot16C(int a, int b);
 // CfResPcImpl_detachResources (resource lookup / notify helpers, defined in CfRes.cpp).
 void CfRes_decTblRefByIdx(int idx);
 void CfRes_setTblHandle(int a, int b);
-#include "kyoshin/cf/object/CfObjectModel.hpp"  // CfModel_ReleaseAll / CfModel_ReattachTrg
+#include "kyoshin/cf/object/CfObjectModel.hpp"
 
 
 // Game-manager flag words read/written by CfResPcImpl_handleMapChangeEvent / CfResPcImpl_loadFileEventTable /

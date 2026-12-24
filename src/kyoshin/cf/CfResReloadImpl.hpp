@@ -21,7 +21,7 @@
 
 namespace cf { class IResInfo; }
 class CScnItemAnim;
-namespace cf { class CfObjectModel; }  // CfModel_ReattachTrg operand
+namespace cf { class CfObjectModel; }
 
 namespace cf {
 
@@ -98,10 +98,7 @@ namespace cf { class CfObjectModel; } class CScnItemModelNw4r;
 class CScn;
 CScn* CfRes_getScene();
 void CfRes_stub_63990();
-// CfModel_SyncVisFlag/CfObjectMove_initAnimTarget are owned by kyoshin/cf/object/CfObjectMove.hpp
-// (single extern "C" decl; overloading C-ABI functions is illegal).
-void CfObjectMove_setRegionAttached(void* parent, int flag);
-// CfObjectMove_setAnimModeArgs is owned by kyoshin/cf/object/CfObjectMove.hpp.
+// startAct is owned by kyoshin/cf/object/CfObjectMove.hpp.
 
 
 int CfRes_tryResolveType0(int a, int b, int c);

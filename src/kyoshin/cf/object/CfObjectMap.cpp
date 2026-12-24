@@ -24,16 +24,16 @@
 
 // Slot 0x58: load the map named by the packed id at +0x70 through slot 0x18C;
 // 1 when no id is bound.
-int cf::CfObjectMap::CfObject_initialize(CfObjectImpl* impl) {
+int cf::CfObjectMap::initialize(CfObjectImpl* impl) {
     int ret = 1;
-    if (this->mTarget70) {
-        ret = (int)this->CfObjectModel_checkTargetNode((void*)this->mTarget70);
+    if (this->mResToken) {
+        ret = this->requestModel(this->mResToken);
     }
     return ret;
 }
 
-void cf::CfObjectMap::CfObject_releaseMoveTargets() {
-    this->CfObjectModel_releaseModelSub();
+void cf::CfObjectMap::release() {
+    this->releaseModel();
     if (this->mIdItem != 0) {
         Scn_ReleaseItem(this->mIdItem);
         this->mIdItem = 0;
@@ -43,7 +43,7 @@ void cf::CfObjectMap::CfObject_releaseMoveTargets() {
         this->mMpfData = 0;
         CDeviceVI::waitForDrawDone();
         this->mMpf.resetMpfInstance();
-        this->field_0x6C &= ~0x8000;
+        this->mLoadFlags &= ~0x8000;
     }
     if (this->mHasLod != 0) {
         CTaskLOD::resetActiveLOD(0);
@@ -58,10 +58,10 @@ void cf::CfObjectMap::CfObject_releaseMoveTargets() {
 }
 
 // Slot 0x158: show/hide the map model and its effect object.
-void cf::CfObjectMap::setPointEnabled(int flag) {
-    if (mSubObj98) {
-        mSubObj98->setFlag2OnTree(flag);
-        if (field_0x6C & 0x8000) {
+void cf::CfObjectMap::setVisible(int flag) {
+    if (mModel) {
+        mModel->setFlag2OnTree(flag);
+        if (mLoadFlags & 0x8000) {
             if (flag) {
                 mMpf.mFlags |= MpfMapPart::FLAG_VISIBLE;
             } else {
@@ -77,13 +77,13 @@ void cf::CfObjectMap::setPointEnabled(int flag) {
 // When the +0x6C bit-15 flag is set, refresh the region pairing through the
 // shared scene-view globals and re-bind the +0xF0 sub-object's +0x9C offset.
 void cf::CfObjectMap::refreshRegion() {
-    if (field_0x6C & 0x8000) {
+    if (mLoadFlags & 0x8000) {
         CScnItemCamera* camera = gmScene->findViewCamera(gmCurrentView);
         mMpf.checkMpfFlags(&camera->mTransform.mLocalMat);
     }
 }
 
-void cf::CfObjectMap::CfObject_reset() {
+void cf::CfObjectMap::resetState() {
     field_0x8E = 0;
 }
 
@@ -91,7 +91,7 @@ void cf::CfObjectMap::CfObject_reset() {
 void cf::CfObjectMap::updateNone() {}
 
 int cf::CfObjectMap::resolveResource(u32 a, u32 b) {
-    this->CfObjectModel_releaseModelSub();
+    this->releaseModel();
     if (this->mIdItem != 0) {
         Scn_ReleaseItem(this->mIdItem);
         this->mIdItem = 0;
@@ -101,7 +101,7 @@ int cf::CfObjectMap::resolveResource(u32 a, u32 b) {
         this->mMapId = Tok_Pack08(a, b);
         this->mFlags68 &= 0x40000000;
         this->field_0x8E = 1;
-        this->mTarget70 = handle;
+        this->mResToken = handle;
     }
     u32 packed = this->mMapId;
     if (packed != 0) {
@@ -113,7 +113,7 @@ int cf::CfObjectMap::resolveResource(u32 a, u32 b) {
         int size = CDeviceFile::getFileSize(buf.c_str(), 1);
         if (size > 0) {
             u32 rounded = (size + 0x7FF) & ~0x7FF;
-            ResInfoEntry* res = CfRes_getInstPtr134();
+            ResInfoEntry* res = CfRes_getMapLodEntry();
             if (res->field_0x2C->cmpField4Eq(res, Tok_Pack08(field1, field2)) != 0 && KyoshinHeap::getLodBuffer() != 0) {
                 this->mLodData = KyoshinHeap::getLodBuffer();
                 this->mHasLod = 1;
@@ -136,9 +136,8 @@ int cf::CfObjectMap::resolveResource(u32 a, u32 b) {
 }
 
 // Slot 0x18C: load the map for a packed id (bits 20..26 / 10..19).
-void* cf::CfObjectMap::CfObjectModel_checkTargetNode(void* packedId) {
-    u32 v = (u32)packedId;
-    return (void*)resolveResource(Tok_GetParam1(v), Tok_GetParam2(v));
+int cf::CfObjectMap::requestModel(u32 id) {
+    return resolveResource(Tok_GetParam1(id), Tok_GetParam2(id));
 }
 
 void cf::CfObjectMap::updateEvents() {
@@ -149,9 +148,9 @@ void cf::CfObjectMap::updateEvents() {
     ml::CVec3* pDir2;
     ResInfoEntry* resB;
     ResInfoEntry* resC;
-    resA = CfRes_getInstPtrBC();
-    resB = CfRes_getInstPtr80();
-    resC = CfRes_getInstPtrF8();
+    resA = CfRes_getPreloadMapEntry();
+    resB = CfRes_getMapEntry();
+    resC = CfRes_getMapIdEntry();
     u32 packed = this->mMapId;
     field1 = Tok_GetParam1(packed);
     field2 = Tok_GetParam2(packed);
@@ -213,7 +212,7 @@ void cf::CfObjectMap::updateEvents() {
     }
     int loadedFlag;
     if (this->mHasLod != 0) {
-        ResInfoEntry* res = CfRes_getInstPtr134();
+        ResInfoEntry* res = CfRes_getMapLodEntry();
         loadedFlag = res->field_0x2C->isInUse(res);
     } else {
         loadedFlag = 1;
@@ -225,10 +224,10 @@ void cf::CfObjectMap::updateEvents() {
         this->field_0x8E++;
         ml::FixStr<64> buf;
         Tok_FormatStr(buf, resB->field_0x04, 1, 0);
-        this->field_0x90 = (u8*)resB->field_0x2C->getLazyField10(resB);
+        this->mModelData = (u8*)resB->field_0x2C->getLazyField10(resB);
         this->mIdData = resC->field_0x2C->getLazyField20(resC);
-        CScnItemModelNw4r* sub = scnImN4BuildByIdx(gmScene, (nw4r::g3d::ResFileData*)this->field_0x90, 5, 1, 0, 0x30);
-        this->installSub(sub);
+        CScnItemModelNw4r* sub = scnImN4BuildByIdx(gmScene, (nw4r::g3d::ResFileData*)this->mModelData, 5, 1, 0, 0x30);
+        this->setModel(sub);
         this->mNodePool.clearPoolData();
         if (this->mIdData != 0) {
             this->mIdItem = gmScene->createItemId(this->mIdData, buf.c_str());
@@ -238,12 +237,12 @@ void cf::CfObjectMap::updateEvents() {
         if (this->mMpfData != 0) {
             if (this->mMpf.initMpfSystem((MpfFileHeader*)this->mMpfData,
                                                gmScene, gmCurrentView) != 0) {
-                this->field_0x6C |= 0x8000;
+                this->mLoadFlags |= 0x8000;
             }
         }
         if (this->mLodData != 0) {
             CTaskLOD::acquireLODResource(this->mLodData, 0);
-            CTaskLOD::bindTaskToLOD(this->mSubObj98);
+            CTaskLOD::bindTaskToLOD(this->mModel);
             CTaskLOD::notifyLODTick(0.0f);
         }
         if (this->mLgtEnvData != 0) {
@@ -343,15 +342,15 @@ static void (cf::CfObjectMap::*sUpdateFuncs[])() = {
     &cf::CfObjectMap::updateFrame,
 };
 
-void cf::CfObjectMap::CfObject_update() {
+void cf::CfObjectMap::update() {
     u16 idx = this->field_0x8E;
     if (idx < 3) {
         (this->*sUpdateFuncs[idx])();
     }
 }
 
-void cf::CfObjectMap::CfObject_pushRefreshValue(float f) {
-    CScnItemModel* model = this->mSubObj98;
+void cf::CfObjectMap::setActSpeed(float f) {
+    CScnItemModel* model = this->mModel;
     this->mPlaySpeed = f;
     if (model != 0) {
         model->setLeafDist7B0(f);
@@ -360,9 +359,9 @@ void cf::CfObjectMap::CfObject_pushRefreshValue(float f) {
 
 // Slot 0x190: forward the red-mono flag to the sub model, then mirror it
 // into the map effect flag, the LOD filter and the map-effect slots.
-void cf::CfObjectMap::CfObjectModel_setMono(u32 enable) {
-    if (mSubObj98 != 0) {
-        mSubObj98->vfuncB4(enable);
+void cf::CfObjectMap::setMono(u32 enable) {
+    if (mModel != 0) {
+        mModel->vfuncB4(enable);
     }
     MpfMapPart* sub = &mMpf;
     if (sub != 0) {
@@ -380,29 +379,29 @@ void cf::CfObjectMap::CfObjectModel_setMono(u32 enable) {
 
 // Weak copies of CfObjectModel inline-virtual bodies (retail places them in
 // this TU's .text).
-void cf::CfObjectModel::CfObjectModel_setModelVisible(int arg) {
+void cf::CfObjectModel::setWeaponVisible(int arg) {
     if (arg != 0)
         mFlags68 |= 0x200000;
     else
         mFlags68 &= ~0x200000;
 }
 
-u8* cf::CfObjectModel::CfObjectModel_getAnimFlags() { return 0; }
+u8* cf::CfObjectModel::getWeaponMotionData() { return 0; }
 
-u8* cf::CfObjectModel::CfObjectModel_getAnimState() { return 0; }
+u8* cf::CfObjectModel::getBattleMotionData() { return 0; }
 
-void cf::CfObjectModel::CfObject_applyMoveYaw(float value) {
-    // Retail forwarder at 0xD4 -> slot 0xD0 (virtual CfObject_syncMoveHead).
-    this->CfObject_syncMoveHead(value);
+void cf::CfObjectModel::snapRotYDeg(float value) {
+    // Retail forwarder at 0xD4 -> slot 0xD0 (virtual setRotYDeg).
+    this->setRotYDeg(value);
 }
 
-void cf::CfObjectModel::CfObject_setMoveYaw(float value) {
-    // Retail forwarder at 0xC8 -> slot 0xC4 (virtual CfObject_setMoveHeadAngle).
-    this->CfObject_setMoveHeadAngle(value);
+void cf::CfObjectModel::snapRotY(float value) {
+    // Retail forwarder at 0xC8 -> slot 0xC4 (virtual setRotY).
+    this->setRotY(value);
 }
 
-void cf::CfObjectMap::CfObject_UnkVirtualFunc7(const ml::CVec3* vec) {}
+void cf::CfObjectMap::vfunc6C(const ml::CVec3* vec) {}
 
 cf::CfObjectMap::~CfObjectMap() {
-    CfObject_releaseMoveTargets();
+    release();
 }

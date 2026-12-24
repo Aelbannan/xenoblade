@@ -44,11 +44,11 @@ void CErrMesEntry::regEntryS1(cf::CfObjectActor* owner) {
     } else {
         entry->field_0 = owner->mObjectId;
         entry->field_4 = 1;
-        entry->field_8 = (u8)((owner->unk64 >> 1) & 1);
+        entry->field_8 = (u8)((owner->mKindFlags >> 1) & 1);
         flag = 1;
     }
     if (flag != 0) {
-        if (owner->unk64 & 0x2) {
+        if (owner->mKindFlags & cf::CfObject::KIND_PC) {
             cf::CfGameManager::createCamera(0x29, owner);
         } else {
             cf::CfGameManager::createCamera(0x24, owner);
@@ -68,11 +68,11 @@ void CErrMesEntry::regEntryS2(cf::CfObjectActor* owner) {
     } else {
         entry->field_0 = owner->mObjectId;
         entry->field_4 = 2;
-        entry->field_8 = (u8)((owner->unk64 >> 1) & 1);
+        entry->field_8 = (u8)((owner->mKindFlags >> 1) & 1);
         flag = 1;
     }
     if (flag != 0) {
-        if (owner->unk64 & 0x2) {
+        if (owner->mKindFlags & cf::CfObject::KIND_PC) {
             cf::CfObjectActor* src =
                 MapFx_ResolveOwner(findObjectById(owner->CObjectParam_getTargetId()));
             // Materialise the battle-counter check as a 0/1 word (retail keeps
@@ -104,11 +104,11 @@ void CErrMesEntry::regEntryS3(cf::CfObjectActor* owner) {
     } else {
         entry->field_0 = owner->mObjectId;
         entry->field_4 = 3;
-        entry->field_8 = (u8)((owner->unk64 >> 1) & 1);
+        entry->field_8 = (u8)((owner->mKindFlags >> 1) & 1);
         flag = 1;
     }
     if (flag != 0) {
-        if (owner->unk64 & 0x2) {
+        if (owner->mKindFlags & cf::CfObject::KIND_PC) {
             cf::CfObjectActor* src =
                 MapFx_ResolveOwner(findObjectById(owner->CObjectParam_getTargetId()));
             // Materialise the battle-counter check as a 0/1 word (retail keeps

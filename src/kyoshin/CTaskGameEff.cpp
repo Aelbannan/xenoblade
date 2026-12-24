@@ -126,7 +126,7 @@ CTaskGameEff* createGameEffTask(CProcess* parent, CScn* scene) {
 cf::CfObjectEff* attachEffectById(cf::CfObjectActor* target, cf::CfObjectActor* host, u32 id, u32 mode) {
     cf::CfObjectEff* obj;
     if (mode == 1) {
-        obj = host->CfObjectMove_loadResourceById(id);
+        obj = host->createEffect(id);
     } else if (mode == 2) {
         obj = static_cast<cf::CfObjectEff*>(cf::CfGameManager::createBattleActor(id, 0));
     } else {
@@ -154,7 +154,7 @@ void* bindIndexedEffect(int index, void* manager) {
     if (obj != nullptr && manager != nullptr) {
         obj->bindPartnerO_((cf::CfObjectModel*)manager, NULL);
         cf::CfObjectMove* move = static_cast<cf::CfObjectMove*>(manager);
-        CScnItemModelNw4r* data = move->mSubObj98;
+        CScnItemModelNw4r* data = move->mModel;
         if (data != nullptr) {
             obj->setChild34Sc_(&data->mScale);
         }

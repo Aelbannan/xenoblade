@@ -32,7 +32,7 @@ void cf::CCharVoice::attachOwner(cf::CfObjectModel* owner)
 {
     if (owner == nullptr) return;
 
-    u32 flags = owner->unk64;
+    u32 flags = owner->mKindFlags;
 
     // Normal/battle profile selector: bit0(MSB)=0x80000000, bit30=2, bit29=4.
     if ((flags & 2) || (flags & 0x80000000)) {
@@ -42,7 +42,7 @@ void cf::CCharVoice::attachOwner(cf::CfObjectModel* owner)
         float px;
         u32   posType;
         float pz;
-        Tok_Unpack(owner->mTarget70,
+        Tok_Unpack(owner->mResToken,
                       (u32*)&pz, &posType, (u32*)&px, (u32*)&py);
 
         if (posType == 8) posType = 3;
@@ -107,7 +107,7 @@ void cf::CCharVoice::updatePosition()
 {
     if (mOwner == nullptr) return;
 
-    u32 flags = mOwner->unk64;
+    u32 flags = mOwner->mKindFlags;
 
     if ((flags & 2) || (flags & 0x80000000)) {
         if (mSoundHandle == -1) return;
@@ -121,8 +121,8 @@ void cf::CCharVoice::updatePosition()
         CScnItemCamera* camera = gmScene->findCamera(-1);
 
         ml::CVec3 pos;
-        if (mOwner->CfObject_getSubPosWord() != 0) {
-            ml::CMat34* mp = mOwner->CfObject_getSubPosWord();
+        if (mOwner->getMoveNodeMatrix() != 0) {
+            ml::CMat34* mp = mOwner->getMoveNodeMatrix();
             float x, y, z;   // decl order fixes FPR homes (x=f0, y=f1, z=f2)
             z = mp->m[2][3];     // retail loads z, y, x but stores x, y, z
             y = mp->m[1][3];
@@ -131,7 +131,7 @@ void cf::CCharVoice::updatePosition()
             pos.y = y;
             pos.z = z;
         } else {
-            pos = *mOwner->CfObject_getPosVector();
+            pos = *mOwner->getPosVector();
         }
 
         MenuSnd_SetSlotPan(mSoundHandle, &pos, camera,
@@ -147,8 +147,8 @@ void cf::CCharVoice::updatePosition()
         }
 
         ml::CVec3 pos;
-        if (mOwner->CfObject_getSubPosWord() != 0) {
-            ml::CMat34* mp = mOwner->CfObject_getSubPosWord();
+        if (mOwner->getMoveNodeMatrix() != 0) {
+            ml::CMat34* mp = mOwner->getMoveNodeMatrix();
             float x, y, z;   // decl order fixes FPR homes (x=f0, y=f1, z=f2)
             z = mp->m[2][3];     // retail loads z, y, x but stores x, y, z
             y = mp->m[1][3];
@@ -157,7 +157,7 @@ void cf::CCharVoice::updatePosition()
             pos.y = y;
             pos.z = z;
         } else {
-            pos = *mOwner->CfObject_getPosVector();
+            pos = *mOwner->getPosVector();
         }
 
         CfSoundMan_WriteSlotParam(mBattleSndHandle, &pos);
@@ -168,7 +168,7 @@ void cf::CCharVoice::stopVoiceA()
 {
     if (mOwner == nullptr) return;
 
-    u32 flags = mOwner->unk64;
+    u32 flags = mOwner->mKindFlags;
 
     if ((flags & 2) || (flags & 0x80000000)) {
         if (mSoundHandle != -1) {
@@ -179,7 +179,7 @@ void cf::CCharVoice::stopVoiceA()
     } else if (flags & 4) {
         u16 bh = mBattleSndHandle;
         if (bh != 0xFFFF) {
-            int slot = static_cast<cf::CfObjectMove*>(mOwner)->relaySubB0Slot60();
+            int slot = static_cast<cf::CfObjectMove*>(mOwner)->getSoundRecord();
             CfSoundMan_ApplySlotStop(slot, bh, 0);
             mVoiceId          = -1;
             mBattleSndHandle  = 0xFFFF;
@@ -200,7 +200,7 @@ bool cf::CCharVoice::playGated(float volume,
     mPriorityCheck = priority;
 
     if (mOwner != 0) {
-        u32 flags = mOwner->unk64;
+        u32 flags = mOwner->mKindFlags;
 
         if ((flags & 2) || (flags & 0x80000000)) {
             if (mSoundHandle != -1) {
@@ -211,7 +211,7 @@ bool cf::CCharVoice::playGated(float volume,
         } else if (flags & 4) {
             u16 bh = mBattleSndHandle;
             if (bh != 0xFFFF) {
-                int slot = static_cast<cf::CfObjectMove*>(mOwner)->relaySubB0Slot60();
+                int slot = static_cast<cf::CfObjectMove*>(mOwner)->getSoundRecord();
                 CfSoundMan_ApplySlotStop(slot, bh, 0);
                 mVoiceId          = -1;
                 mBattleSndHandle  = 0xFFFF;
@@ -219,7 +219,7 @@ bool cf::CCharVoice::playGated(float volume,
         }
     }
 
-    u32 flags2 = mOwner->unk64;
+    u32 flags2 = mOwner->mKindFlags;
 
     if ((flags2 & 2) || (flags2 & 0x80000000)) {
         // Write the voice id (0..9999) as four digits into the file name, around the
@@ -247,7 +247,7 @@ bool cf::CCharVoice::playGated(float volume,
         return false;
     }
     else if (flags2 & 4) {
-        int slot = static_cast<cf::CfObjectMove*>(mOwner)->relaySubB0Slot60();
+        int slot = static_cast<cf::CfObjectMove*>(mOwner)->getSoundRecord();
         if (slot < 0) return false;
 
         u16 h = cf::CfSoundMan::playActorSound(slot, voiceId, 0, 0, volume);
@@ -268,7 +268,7 @@ void cf::CCharVoice::stopVoiceB()
 {
     if (mOwner == nullptr) return;
 
-    u32 flags = mOwner->unk64;
+    u32 flags = mOwner->mKindFlags;
 
     if ((flags & 2) || (flags & 0x80000000)) {
         if (mSoundHandle != -1) {
@@ -279,7 +279,7 @@ void cf::CCharVoice::stopVoiceB()
     } else if (flags & 4) {
         u16 bh = mBattleSndHandle;
         if (bh != 0xFFFF) {
-            int slot = static_cast<cf::CfObjectMove*>(mOwner)->relaySubB0Slot60();
+            int slot = static_cast<cf::CfObjectMove*>(mOwner)->getSoundRecord();
             CfSoundMan_ApplySlotStop(slot, bh, 0);
             mVoiceId          = -1;
             mBattleSndHandle  = 0xFFFF;

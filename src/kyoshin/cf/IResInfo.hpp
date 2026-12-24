@@ -371,21 +371,21 @@ struct ResInfoTable : ResInfoEntryTable {
     void destroyResList();
     void resetAllEntries();
     ResInfoEntry* findResEntry(u32 id, u32* outIndex, u32* outValue);
-    ResInfoEntry* getEntryPtr(int a, int b);
+    ResInfoEntry* getEneNpcEntry(int a, int b);
     int hashIndex11(int a);
-    ResInfoEntry* getEntryPtrGrid(int a, int b);
+    ResInfoEntry* getPcEntry(int a, int b);
 
     // Single category slots (CfRes.cpp).
-    ResInfoEntry* getEntry2();
-    ResInfoEntry* getEntry3();
-    ResInfoEntry* getEntry4();
-    ResInfoEntry* getEntry5();
-    ResInfoEntry* getEntry6();
-    ResInfoEntry* getEntry7();
-    ResInfoEntry* getEntry8();
-    ResInfoEntry* getEntry9();
-    ResInfoEntry* getEntry10();
-    ResInfoEntry* getEntry11();
+    ResInfoEntry* getMapEntry();
+    ResInfoEntry* getPreloadMapEntry();
+    ResInfoEntry* getMapIdEntry();
+    ResInfoEntry* getMapLodEntry();
+    ResInfoEntry* getMapObjEntry();
+    ResInfoEntry* getMapSeEntry();
+    ResInfoEntry* getMapBdatEntry();
+    ResInfoEntry* getEffectEntry();
+    ResInfoEntry* getCommonSeEntry();
+    ResInfoEntry* getTboxEntry();
 
     inline int findIdIndex(u32 id, int start, int end) const {
         for (int i = start; i < end; i++) {

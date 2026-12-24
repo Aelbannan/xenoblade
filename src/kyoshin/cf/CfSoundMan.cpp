@@ -77,7 +77,7 @@ s32 CfSoundSlot::readSlotPosition(ml::CVec3* out) {
         field_0x2A |= 4;
         CfObject* obj = findObjectById(mSoundId);
         if (obj != 0) {
-            ml::CMat34* mtx = obj->CfObject_getPosSample(field_0x2C);
+            ml::CMat34* mtx = obj->getEffectPointMatrix(field_0x2C);
             if (mtx != 0) {
                 ml::CVec3 pos = mtx->getTranslation();
                 *out = pos;
@@ -89,10 +89,10 @@ s32 CfSoundSlot::readSlotPosition(ml::CVec3* out) {
         field_0x2A |= 2;
         CfObjectModel* obj = static_cast<CfObjectModel*>(findObjectById(mSoundId));
         if (obj != 0) {
-            if (obj != 0 && obj->mSubObj98 != 0) {
-                *out = ml::CVec3(obj->mSubObj98->mBoundCenter);
+            if (obj != 0 && obj->mModel != 0) {
+                *out = ml::CVec3(obj->mModel->mBoundCenter);
             } else {
-                *out = *obj->CfObject_getPosVector();
+                *out = *obj->getPosVector();
             }
             return 1;
         }
@@ -437,7 +437,7 @@ u32 CfSoundRecord::playSoundSimple(s32 param, u32 soundId,
         CfSoundSlot* slot = findSlotById(slotId);
         slot->field_0x2A |= 1;
         slot->mSoundId = soundId;
-        slot->mPos = *src->CfObject_getPosVector();
+        slot->mPos = *src->getPosVector();
         slot->field_0x18 = gainArg2;
         slot->field_0x1C = gainArg1;
         slot->updateSlot();

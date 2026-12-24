@@ -31,7 +31,7 @@ void cf::CfObjectSelectorObj::runRequest() {
     }
     mList.startEnumObjects(mEnumType, mEnumFilter);
     if (0.0f != mRange) {
-        ml::CVec3* spot = mSource->CfObject_getPosVector();
+        ml::CVec3* spot = mSource->getPosVector();
         mList.filterInRange(spot, 0, mRange);
     }
 
@@ -39,22 +39,22 @@ void cf::CfObjectSelectorObj::runRequest() {
         // Mark the entries outside the selection cone and drop them.
         for (u32 i = 0; i < mList.mObjList.mCount; i++) {
             cf::CfObjEnumList::sObjInfo* info = mList.getEntryAt(i);
-            if (info->object->unk64 & 4) {
+            if (info->object->mKindFlags & cf::CfObject::KIND_ENE) {
                 continue;
             }
             if (info->field_14 > mConeRange) {
                 info->field_18 |= 0x70;
             }
-            if (info->object->unk64 & 0x100) {
+            if (info->object->mKindFlags & cf::CfObject::KIND_TBOX) {
                 continue;
             }
             f32 range = mConeRange;
-            cf::CfObjectMove* aux = func_800BBC0C(info->object);
+            cf::CfObjectMove* aux = getMoveObject(info->object);
             if (aux != NULL) {
                 range += aux->mColi.mExtent.x;
             }
-            if (!isInCone(*info->object->CfObject_getPosVector(), range, mConeAngle, mOwner->CfObject_getMoveHeadAngle(),
-                          *mOwner->CfObject_getPosVector())) {
+            if (!isInCone(*info->object->getPosVector(), range, mConeAngle, mOwner->getRotY(),
+                          *mOwner->getPosVector())) {
                 info->field_18 |= 0x70;
             }
         }
@@ -63,7 +63,7 @@ void cf::CfObjectSelectorObj::runRequest() {
 
     mList.filterOnScreen(mScene, 1);
     if (mResult == 0) {
-        ml::CVec3* spot = mSource->CfObject_getPosVector();
+        ml::CVec3* spot = mSource->getPosVector();
         mList.sortEntriesByDistance(spot);
         u32 got = mList.findFirstCleanObjectId();
         mResult = got;
@@ -183,7 +183,7 @@ void cf::CfObjectSelectorData::resetState() {
 // request when no valid candidate survives.
 
 void cf::CfObjectSelectorData::frameUpdate() {
-    if (mOwner == NULL || mOwner->mSubObj38 == NULL) return;
+    if (mOwner == NULL || mOwner->mImpl == NULL) return;
 
     mPrimary.runRequest();
     mSecondary.runRequest();
@@ -204,51 +204,51 @@ void cf::CfObjectSelectorData::frameUpdate() {
 
     if (mOwner->hasActorStatus(3)) {
         cf::CfObject* target = findObjectById(spCfObjectSelectorDataInstance->mPrimary.mResult);
-        if (!(mFlags & 0x400) && !(mFlags & 0x100) && (target == NULL || !(target->unk64 & 4))) {
+        if (!(mFlags & 0x400) && !(mFlags & 0x100) && (target == NULL || !(target->mKindFlags & cf::CfObject::KIND_ENE))) {
             mList1.startEnumObjects(0xB00, 0x8802);
             mList2.startEnumObjects(0x1000, 2);
-            ml::CVec3* pos = mOwner->CfObject_getPosVector();
+            ml::CVec3* pos = mOwner->getPosVector();
             mList1.rebuildByDistanceCone(pos, 0, sObjSelectorConeRange, sObjSelectorConeAngle,
-                                         mOwner->CfObject_getMoveHeadAngle());
-            mList2.filterInRange(mOwner->CfObject_getPosVector(), 0, sObjSelectorConeRange);
+                                         mOwner->getRotY());
+            mList2.filterInRange(mOwner->getPosVector(), 0, sObjSelectorConeRange);
             mList1.appendEnumEntries(&mList2);
-            mList1.sortEntriesByDistance(mOwner->CfObject_getPosVector());
+            mList1.sortEntriesByDistance(mOwner->getPosVector());
 
             if (mList1.mObjList.mCount != 0) {
-                if (!mOwner->mSubObj38->hasAnyFlags(0x20000) || mOwner->CfObject_getCurrentTarget()->mField14 > 0.01f ||
+                if (!mOwner->mImpl->hasAnyFlags(0x20000) || mOwner->getController()->mField14 > 0.01f ||
                     mPrevCount != mList2.mObjList.mCount) {
-                    u32 flags = findObjectById(mList1.getObjectIdAt(0))->unk64;
+                    u32 flags = findObjectById(mList1.getObjectIdAt(0))->mKindFlags;
                     if ((flags & 8) || (flags & 0x100) || (flags & 0x4000) || (flags & 0x8000)) {
                         spCfObjectSelectorDataInstance->fetchResult();
                         spCfObjectSelectorDataInstance->issueRequest(0x80000004, 0x4002, mList1.getObjectIdAt(0));
-                        mOwner->mSubObj38->toggleObjectMask8(0x40000, true);
+                        mOwner->mImpl->toggleObjectMask8(0x40000, true);
                     }
-                    mOwner->mSubObj38->toggleObjectMask8(0x20000, true);
+                    mOwner->mImpl->toggleObjectMask8(0x20000, true);
                 } else {
                     bool found = false;
                     cf::CfObject* current = findObjectById(spCfObjectSelectorDataInstance->mPrimary.mResult);
                     for (u32 i = 0; i < mList1.mObjList.mCount; i++) {
                         cf::CfObject* obj = findObjectById(mList1.getObjectIdAt(i));
                         if (obj == current) {
-                            u32 flags = obj->unk64;
+                            u32 flags = obj->mKindFlags;
                             if ((flags & 8) || (flags & 0x100) || (flags & 0x4000) || (flags & 0x8000)) {
                                 found = true;
                                 break;
                             }
                         }
                     }
-                    mOwner->mSubObj38->toggleObjectMask8(0x40000, found);
+                    mOwner->mImpl->toggleObjectMask8(0x40000, found);
                 }
             } else {
-                mOwner->mSubObj38->clearObjectFlags(0x40000);
-                mOwner->mSubObj38->clearObjectFlags(0x20000);
+                mOwner->mImpl->clearObjectFlags(0x40000);
+                mOwner->mImpl->clearObjectFlags(0x20000);
             }
             mPrevCount = mList2.mObjList.mCount;
         } else {
-            mOwner->mSubObj38->clearObjectFlags(0x40000);
+            mOwner->mImpl->clearObjectFlags(0x40000);
         }
     } else {
-        mOwner->mSubObj38->clearObjectFlags(0x40000);
+        mOwner->mImpl->clearObjectFlags(0x40000);
     }
 
     setActive(0);

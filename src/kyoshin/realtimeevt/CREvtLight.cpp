@@ -93,7 +93,7 @@ void cf::CREvtLight::vfunc_04() {}
 // Calls vfunc 0xAC on target to get position, computes distance from
 // this->mPos (0x3C), returns PSVECMag of the difference.
 f32 cf::CfObject::getDistTo(cf::CfObject* target) {
-    nw4r::math::VEC3* pos = reinterpret_cast<nw4r::math::VEC3*>(target->CfObject_getPosVector());
+    nw4r::math::VEC3* pos = reinterpret_cast<nw4r::math::VEC3*>(target->getPosVector());
     nw4r::math::VEC3 diff = *pos - *reinterpret_cast<nw4r::math::VEC3*>(&mPos);
     nw4r::math::VEC3 mag;
     Vec* pMag = mag;
@@ -108,8 +108,8 @@ f32 cf::CfObject::getDistTo(cf::CfObject* target) {
 // Computes horizontal angle from this to target, returns state (1, 2, or 4)
 // based on angle thresholds.
 int cf::CfObject::getAngleState(cf::CfObject* target) {
-    // Get target position via CfObject vtable slot 0xAC (CfObject_getPosVector)
-    ml::CVec3* rawPos = target->CfObject_getPosVector();
+    // Get target position via CfObject vtable slot 0xAC (getPosVector)
+    ml::CVec3* rawPos = target->getPosVector();
     nw4r::math::VEC3* pos = reinterpret_cast<nw4r::math::VEC3*>(rawPos);
 
     // diff = targetPos - thisPos via VEC3::operator- (paired-single block),

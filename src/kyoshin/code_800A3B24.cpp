@@ -253,7 +253,7 @@ int VecMath_SegSphereProbe(cf::CfObject* obj, const ml::CVec3& a, const ml::CVec
     // against the sphere radius; on a hit push the closest point out to the
     // sphere surface and write it to out. Returns whether any offset hit.
     static float heights[] = {1.0f, 1.7f, 0.1f};
-    ml::CVec3 d = *obj->CfObject_getPosVector();
+    ml::CVec3 d = *obj->getPosVector();
     ml::CVec3 closest;
     float t;
     if (out != 0) *out = d;
@@ -271,7 +271,7 @@ int VecMath_SegSphereProbe(cf::CfObject* obj, const ml::CVec3& a, const ml::CVec
         ml::CVec3 dir = d - closest;
         if (dir.isZero()) {
             // Coincident centers: retry from the object's reference point.
-            ml::CVec3 back = *obj->CfObject_getPosVector() - obj->mSubObj54.mPos;
+            ml::CVec3 back = *obj->getPosVector() - obj->mMoveDelta;
             dir = back - closest;
             if (dir.isZero()) return 1;
         }
@@ -279,7 +279,7 @@ int VecMath_SegSphereProbe(cf::CfObject* obj, const ml::CVec3& a, const ml::CVec
         float dist = 0.25f + radius;
         d.x = dir.x * dist;
         d.z = dir.z * dist;
-        d.y = obj->CfObject_getPosVector()->y - closest.y;
+        d.y = obj->getPosVector()->y - closest.y;
         *out = d + closest;
     }
     return cond;
@@ -310,7 +310,7 @@ static inline bool sphereOverlap(const ml::CVec3* a, const ml::CVec3* b, float r
 int VecMath_PushOutCircleXZ(cf::CfObject* obj, const ml::CVec3& point, float radius, ml::CVec3* out) {
     // Whether point is within the object's radius (centre raised by 1), on the XZ plane. When
     // it is and out is given, out is the point pushed out to the boundary.
-    ml::CVec3 d = *obj->CfObject_getPosVector();
+    ml::CVec3 d = *obj->getPosVector();
     if (out != 0) *out = d;
     d.y += 1.0f;
     int cond = VecMath_CircleOverlapXZ(&d, &point, 0.25f, radius);
@@ -319,7 +319,7 @@ int VecMath_PushOutCircleXZ(cf::CfObject* obj, const ml::CVec3& point, float rad
         dir.y = 0.0f;
         if (dir.isZero()) {
             // Coincident centers: retry from the object's reference point.
-            ml::CVec3 back = *obj->CfObject_getPosVector() - obj->mSubObj54.mPos;
+            ml::CVec3 back = *obj->getPosVector() - obj->mMoveDelta;
             dir = back - point;
             dir.y = 0.0f;
             if (dir.isZero()) return 1;
@@ -328,7 +328,7 @@ int VecMath_PushOutCircleXZ(cf::CfObject* obj, const ml::CVec3& point, float rad
         float dist = 0.25f + radius;
         d.x = dir.x * dist;
         d.z = dir.z * dist;
-        d.y = obj->CfObject_getPosVector()->y - point.y;
+        d.y = obj->getPosVector()->y - point.y;
         *out = d + point;
     }
     return cond;
@@ -362,7 +362,7 @@ bool VecMath_PushApartCircles(const ml::CVec3& a, const ml::CVec3& b, ml::CVec3*
 int VecMath_PushOutSphere(cf::CfObject* obj, const ml::CVec3& point, float radius, ml::CVec3* out) {
     // Whether point is within the object's radius (centre raised by 1). When
     // it is and out is given, out is the point pushed out to the boundary.
-    ml::CVec3 d = *obj->CfObject_getPosVector();
+    ml::CVec3 d = *obj->getPosVector();
     if (out != 0) *out = d;
     d.y += 1.0f;
     int cond = sphereOverlap(&point, &d, radius, 0.25f);
@@ -370,7 +370,7 @@ int VecMath_PushOutSphere(cf::CfObject* obj, const ml::CVec3& point, float radiu
         ml::CVec3 dir = d - point;
         if (dir.isZero()) {
             // Coincident centers: retry from the object's reference point.
-            ml::CVec3 back = *obj->CfObject_getPosVector() - obj->mSubObj54.mPos;
+            ml::CVec3 back = *obj->getPosVector() - obj->mMoveDelta;
             dir = back - point;
             if (dir.isZero()) return 1;
         }
@@ -378,7 +378,7 @@ int VecMath_PushOutSphere(cf::CfObject* obj, const ml::CVec3& point, float radiu
         float dist = 0.25f + radius;
         d.x = dir.x * dist;
         d.z = dir.z * dist;
-        d.y = obj->CfObject_getPosVector()->y - point.y;
+        d.y = obj->getPosVector()->y - point.y;
         *out = d + point;
     }
     return cond;
@@ -389,7 +389,7 @@ int VecMath_PushOutCylinder(cf::CfObject* obj, const ml::CVec3& point, ml::CVec3
     // Whether the raised centre (pos + (0,1,0)) is in the cylinder of the given
     // radius and height standing on point. When it is and out is given, out is the
     // point pushed out through the side.
-    ml::CVec3 d = *obj->CfObject_getPosVector();
+    ml::CVec3 d = *obj->getPosVector();
     if (out != 0) *out = d;
     d.y += 1.0f;
     int inHeight;
@@ -402,7 +402,7 @@ int VecMath_PushOutCylinder(cf::CfObject* obj, const ml::CVec3& point, ml::CVec3
             dir.y = 0.0f;
             if (dir.isZero()) {
                 // Coincident centers: retry from the object's reference point.
-                ml::CVec3 back = *obj->CfObject_getPosVector() - obj->mSubObj54.mPos;
+                ml::CVec3 back = *obj->getPosVector() - obj->mMoveDelta;
                 dir = back - point;
                 dir.y = 0.0f;
                 if (dir.isZero()) return 1;
@@ -411,7 +411,7 @@ int VecMath_PushOutCylinder(cf::CfObject* obj, const ml::CVec3& point, ml::CVec3
             float dist = 0.25f + radius;
             d.x = dir.x * dist;
             d.z = dir.z * dist;
-            d.y = obj->CfObject_getPosVector()->y - point.y;
+            d.y = obj->getPosVector()->y - point.y;
         }
         *out = d + point;
     }
@@ -452,7 +452,7 @@ int VecMath_PushOutBoxMtx(cf::CfObject* obj, const ml::CVec3& a, const ml::CVec3
     // projected onto the face the object's reference direction leaves through, at
     // the object's height.
     ml::CVec3 clamped;
-    ml::CVec3 d = *obj->CfObject_getPosVector();
+    ml::CVec3 d = *obj->getPosVector();
     if (out != 0) *out = d;
     ml::CVec3 min(a);
     ml::CVec3 max(b);
@@ -474,7 +474,7 @@ int VecMath_PushOutBoxMtx(cf::CfObject* obj, const ml::CVec3& a, const ml::CVec3
         // The face the reference direction leaves through.
         ml::CVec3 normal;
         ml::CVec3 corner;
-        ml::CVec3 dir = *obj->CfObject_getPosVector() - obj->mSubObj54.mPos;
+        ml::CVec3 dir = *obj->getPosVector() - obj->mMoveDelta;
         if (dir.z <= min.z) {
             normal = ml::CVec3(0.0f, 0.0f, -1.0f);
             corner = min;
@@ -494,7 +494,7 @@ int VecMath_PushOutBoxMtx(cf::CfObject* obj, const ml::CVec3& a, const ml::CVec3
         plane.mNormal = normal;
         plane.mDist = nw4r::math::VEC3Dot(normal, corner);
         *out = projectOnPlane(plane, clamped);
-        out->y = obj->CfObject_getPosVector()->y;
+        out->y = obj->getPosVector()->y;
     }
     return cond;
 }

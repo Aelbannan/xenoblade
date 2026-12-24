@@ -55,11 +55,11 @@ void cf::CfObjectImplMove::updateState() {
         noopDC();
         repositionEffect();
     }
-    u32 flags = mDriver->unk64;
+    u32 flags = mDriver->mKindFlags;
     if ((flags & 2) != 0 || (flags & 0x80) != 0) {
         getCharEffect()->update();
     }
-    if (mDriver->field_0x90 != 0 && (mDriver->unk64 & 2) != 0) {
+    if (mDriver->mModelData != 0 && (mDriver->mKindFlags & cf::CfObject::KIND_PC) != 0) {
         mVoice.updatePosition();
     }
 }
@@ -69,8 +69,8 @@ void cf::CfObjectImplMove::updateState() {
 // flag-word object (+0xb0 word zeroed, bit 0x40 set, pointer released).
 void cf::CfObjectImplMove::resetFull() {
     cf::CfObjectActor* actor = mActor;
-    if (actor != 0 && actor->mSubObj98 != 0) {
-        actor->mSubObj98->removeCallback(this);
+    if (actor != 0 && actor->mModel != 0) {
+        actor->mModel->removeCallback(this);
     }
     if (getCharEffect() != 0) {
         getCharEffect()->detachAllSlots();
@@ -84,7 +84,7 @@ void cf::CfObjectImplMove::resetFull() {
 }
 
 void cf::CfObjectImplMove::pushEventId() {
-    CScnItemModelNw4r* model = mDriver->mSubObj98;
+    CScnItemModelNw4r* model = mDriver->mModel;
     if (model == 0) {
         return;
     }
@@ -94,7 +94,7 @@ void cf::CfObjectImplMove::pushEventId() {
 void cf::CfObjectImplMove::onBattleChange() {}
 
 inline ::CScnItemModel* cf::CfObjectImplMove::getAttachModel(int i) const {
-    return mDriver->mField6F8[i];
+    return mDriver->mWeaponModels[i];
 }
 
 // name-guess: actorHasStatus. Reads the actor's status-holder id word and
@@ -131,7 +131,7 @@ void cf::CfObjectImplMove::dispatchStart(const cf::CBattleStateEntry* param) {
             mActor->clearStatusId(0xf0);
         if (mActor->isStatusActive(0xf1) != 0)
             mActor->clearStatusId(0xf1);
-        mActor->setAnimModeArgs(0xb, 0, -1, 1);
+        mActor->startAct(0xb, 0, -1, 1);
         break;
     case 0xf:
         if ((param->mFlags & 8) == 0)
@@ -153,10 +153,10 @@ void cf::CfObjectImplMove::dispatchStart(const cf::CBattleStateEntry* param) {
                 // reports 5.
             cf::CfObjectMove& move = *mActor;
             if (move.mTarget[0]->field374 != 5) {
-                move.setAnimModeArgs(0xc, 0, -1, 1);
+                move.startAct(0xc, 0, -1, 1);
                 cf::CfObjectMove& move2 = *mActor;
                 if (move2.mTarget[0]->field374 != 5)
-                    move2.setAnimModeArgs(0x31, 0, -1, 1);
+                    move2.startAct(0x31, 0, -1, 1);
             }
             } else {
                 mActor->clearTrailer();
@@ -207,16 +207,16 @@ void cf::CfObjectImplMove::dispatchStart(const cf::CBattleStateEntry* param) {
             // probe (both id 0xa) gates the 0x31 request; retail emits both
             // arms as separate bodies.
             cf::CfObjectActor* ac = mActor;
-            if ((ac->unk64 & 2) != 0) {
+            if ((ac->mKindFlags & cf::CfObject::KIND_PC) != 0) {
                 if (actorHasStatus(ac, 0xa) != 0)
-                    mActor->setAnimModeArgs(0x31, 0, -1, 1);
+                    mActor->startAct(0x31, 0, -1, 1);
             } else {
                 if (actorHasStatus(ac, 0xa) != 0)
-                    mActor->setAnimModeArgs(0x31, 0, -1, 1);
+                    mActor->startAct(0x31, 0, -1, 1);
             }
         } else {
             if (actorHasStatus(mActor, 0x805) == 0)
-                mActor->setAnimModeArgs(0x31, 0, -1, 1);
+                mActor->startAct(0x31, 0, -1, 1);
         }
         // Release handlers 0xee..0xf8.
         if (mActor->isStatusActive(0xee) != 0)
@@ -247,37 +247,37 @@ void cf::CfObjectImplMove::dispatch204(u32 id) {
     // Case order is retail's body emission order (MWCC emits in source order).
     switch (id) {
     case 9:
-        mActor->CfObjectMove_attachEffectSlot(0x1f, 0, -1, 0, 0);
+        mActor->startEffect(0x1f, 0, -1, 0, 0);
         break;
     case 6:
-        mActor->CfObjectMove_attachEffectSlot(0x28, 0, -1, 0, 0);
+        mActor->startEffect(0x28, 0, -1, 0, 0);
         break;
     case 12:
-        mActor->CfObjectMove_attachEffectSlot(0x29, 0, -1, 0, 0);
+        mActor->startEffect(0x29, 0, -1, 0, 0);
         break;
     case 11:
-        mActor->CfObjectMove_attachEffectSlot(0x2a, 0, -1, 0, 0);
+        mActor->startEffect(0x2a, 0, -1, 0, 0);
         break;
     case 0xce:
-        mActor->CfObjectMove_attachEffectSlot(0x1c, 0, -1, 0, 0);
+        mActor->startEffect(0x1c, 0, -1, 0, 0);
         break;
     case 0xcf:
-        mActor->CfObjectMove_attachEffectSlot(0x1e, 0, -1, 0, 0);
+        mActor->startEffect(0x1e, 0, -1, 0, 0);
         break;
     case 0xd0:
-        mActor->CfObjectMove_attachEffectSlot(0x1e, 0, -1, 0, 0);
+        mActor->startEffect(0x1e, 0, -1, 0, 0);
         break;
     case 0xd1:
-        mActor->CfObjectMove_attachEffectSlot(0x1d, 0, -1, 0, 0);
+        mActor->startEffect(0x1d, 0, -1, 0, 0);
         break;
     case 15:
-        mActor->CfObjectMove_attachEffectSlot(0x1, 0, -1, 0, 0);
+        mActor->startEffect(0x1, 0, -1, 0, 0);
         break;
     case 0x111:
-        mActor->CfObjectMove_attachEffectSlot(0x20, 0, -1, 0, 0);
+        mActor->startEffect(0x20, 0, -1, 0, 0);
         break;
     case 0x112:
-        mActor->CfObjectMove_attachEffectSlot(0x21, 0, -1, 0, 0);
+        mActor->startEffect(0x21, 0, -1, 0, 0);
         break;
     }
 }
@@ -339,12 +339,12 @@ void cf::CfObjectImplMove::dispatchEvent(const cf::CBattleStateEntry* param) {
         if (mActor->isDead() != 0)
             break;
         cf::CfObjectMove& sub = *mActor;
-        if ((sub.unk64 & 2) != 0) {
+        if ((sub.mKindFlags & cf::CfObject::KIND_PC) != 0) {
             if ((sub.mTarget[0]->field4EC & 2) == 0) {
-                sub.setAnimModeArgs(0x30, 0, -1, 1);
+                sub.startAct(0x30, 0, -1, 1);
             }
         } else {
-            sub.setAnimModeArgs(0x30, 0, -1, 1);
+            sub.startAct(0x30, 0, -1, 1);
         }
         break;
     }
@@ -385,8 +385,8 @@ void cf::CfObjectImplMove::dispatchEvent(const cf::CBattleStateEntry* param) {
         if (mActor->isDead() != 0)
             break;
         cf::CfObjectMove& subF = *mActor;
-        if ((subF.unk64 & 2) != 0)
-            subF.setAnimModeArgs(0x31, 0, -1, 1);
+        if ((subF.mKindFlags & cf::CfObject::KIND_PC) != 0)
+            subF.startAct(0x31, 0, -1, 1);
         break;
     }
     case 0x33:
@@ -425,47 +425,47 @@ void cf::CfObjectImplMove::gateEventCmd(u32 id) {
     }
     switch (id) {
     case 9:
-        mActor->CfObjectMove_transferSlotBits(0x1f);
+        mActor->stopEffect(0x1f);
         break;
     case 6:
-        mActor->CfObjectMove_transferSlotBits(0x28);
+        mActor->stopEffect(0x28);
         break;
     case 12:
-        mActor->CfObjectMove_transferSlotBits(0x29);
+        mActor->stopEffect(0x29);
         break;
     case 11:
-        mActor->CfObjectMove_transferSlotBits(0x2a);
+        mActor->stopEffect(0x2a);
         break;
     case 0xce:
         // Event 0xce is gated on the +0x8 sub-object's handler accepting it;
         // only then issue command 0x1c.
         if (mActor->isStatusActive(0xce) == 0) {
-            mActor->CfObjectMove_transferSlotBits(0x1c);
+            mActor->stopEffect(0x1c);
         }
         break;
     case 0xcf:
-        mActor->CfObjectMove_transferSlotBits(0x1e);
+        mActor->stopEffect(0x1e);
         break;
     case 0xd0:
-        mActor->CfObjectMove_transferSlotBits(0x1e);
+        mActor->stopEffect(0x1e);
         break;
     case 0xd1:
-        mActor->CfObjectMove_transferSlotBits(0x1d);
+        mActor->stopEffect(0x1d);
         break;
     case 15:
-        mActor->CfObjectMove_transferSlotBits(0x1);
+        mActor->stopEffect(0x1);
         break;
     case 0x111:
-        mActor->CfObjectMove_transferSlotBits(0x20);
+        mActor->stopEffect(0x20);
         break;
     case 0x112:
-        mActor->CfObjectMove_transferSlotBits(0x21);
+        mActor->stopEffect(0x21);
         break;
     case 0x113:
     case 0x114:
     case 0x115:
     case 0x116:
-        mActor->CfObjectMove_transferSlotBits(0x26);
+        mActor->stopEffect(0x26);
         break;
     }
 }
@@ -515,7 +515,7 @@ void cf::CfObjectImplMove::sweepMoveEffects() {
             mst.ring.queue.mSize = 0;
             mst.ring.queue.mFront = 0;
             mActor->clearTrailer();
-            mActor->setAnimModeArgs(0x31, 0, -1, 1);
+            mActor->startAct(0x31, 0, -1, 1);
         } else {
             mActor->dispatchItemLoad(5);
             mActor->clearAttackTimer();
@@ -532,7 +532,7 @@ void cf::CfObjectImplMove::sweepMoveEffects() {
 void cf::CfObjectImplMove::noopDC() {}
 
 inline ml::CMat34* cf::CfObjectImplMove::getJointMtx(const char* name) {
-    CScnItemModelNw4r* model = mActor->mSubObj98;
+    CScnItemModelNw4r* model = mActor->mModel;
     if (model == nullptr) {
         return nullptr;
     }
@@ -545,7 +545,7 @@ inline ml::CMat34* cf::CfObjectImplMove::getJointMtx(const char* name) {
     if (mField20 == 0xFFFFFFFF) {
         return nullptr;
     }
-    return (ml::CMat34*)mActor->mSubObj98->vfunc40(mField20);
+    return (ml::CMat34*)mActor->mModel->vfunc40(mField20);
 }
 
 // Dead-stripped float-pool prefix: retail pools 4.0f between 1.0f and
@@ -573,10 +573,10 @@ void cf::CfObjectImplMove::repositionEffect() {
     if (t > 0.0f && evt->field4AC != 8) {
         mActor->getChestHeight();
         cf::CfObjectMove& sub = *mActor;
-        if ((sub.unk64 & 2) != 0 &&
+        if ((sub.mKindFlags & cf::CfObject::KIND_PC) != 0 &&
             ((gmGameFlags & 0x2000000) | (gmGameFlags & 0x400)) == 0 && t > 0.6f) {
             t = evt->field4FC;
-            if (t - ((ml::CVec3*)sub.CfObject_getPosVector())->y < 2.0f) {
+            if (t - ((ml::CVec3*)sub.getPosVector())->y < 2.0f) {
                 ml::CVec3* src = dispatchObjectFunc23();
                 ml::CVec3 pos;
                 pos.x = src->x;
@@ -584,7 +584,7 @@ void cf::CfObjectImplMove::repositionEffect() {
                 pos.z = src->z;
                 ml::CMat34* mtx = getJointMtx(sMoveNeckJoint);
                 if (mtx == nullptr) {
-                    CScnItemModelNw4r* model = mDriver->mSubObj98;
+                    CScnItemModelNw4r* model = mDriver->mModel;
                     if (model != nullptr && model->flags7A4.test(0x40000000)) {
                         mtx = model->field_0x14AC;
                     }
@@ -606,7 +606,7 @@ void cf::CfObjectImplMove::repositionEffect() {
                     }
                 }
                 if (mLinkEff != nullptr) {
-                    mLinkEff->CfObject_setMoveTargetVec(&pos);
+                    mLinkEff->setPos(&pos);
                     release = false;
                 }
             }
@@ -623,7 +623,7 @@ void cf::CfObjectImplMove::repositionEffect() {
             f32 drain = mActor->getMaxHp();
             drain = drain * rate / 100.0f;
             bool clamped = false;
-            if ((mActor->unk64 & 2) != 0) {
+            if ((mActor->mKindFlags & cf::CfObject::KIND_PC) != 0) {
                 if ((gmGameFlags & 0x200) != 0) {
                     drain = 0.0f;
                 } else {
@@ -679,7 +679,7 @@ void cf::CfObjectImplMove::repositionEffect() {
             mField24 = 0.0f;
         }
     }
-    if ((mDriver->field_0x6C & 0x10000) != 0 && sMoveImplEffectCooldown > 0) {
+    if ((mDriver->mLoadFlags & 0x10000) != 0 && sMoveImplEffectCooldown > 0) {
         sMoveImplEffectCooldown--;
     }
 }
@@ -704,7 +704,7 @@ void cf::CfObjectImplMove::driveRequest(CActParamAnim* src, const CfMoveParam* p
     if (src != mDriver->mTarget[0]) {
         return;
     }
-    CScnItemModelNw4r* evt = mDriver->mSubObj98;
+    CScnItemModelNw4r* evt = mDriver->mModel;
     if (evt != nullptr && evt->vfunc4C() > 0.9f) {
         return;
     }
@@ -719,7 +719,7 @@ void cf::CfObjectImplMove::driveRequest(CActParamAnim* src, const CfMoveParam* p
     } else if (mode == 2) {
         obj = static_cast<cf::CfObjectEff*>(cf::CfGameManager::createBattleActor(param->field_0xC, 0));
     } else if (mode == 1) {
-        obj = mDriver->CfObjectMove_loadResourceById(param->field_0xC);
+        obj = mDriver->createEffect(param->field_0xC);
     }
     if (obj == nullptr) {
         return;
@@ -728,8 +728,8 @@ void cf::CfObjectImplMove::driveRequest(CActParamAnim* src, const CfMoveParam* p
         // Reposition: start from the driver's position, prefer the
         // translation of its world matrix when present, and hand the result
         // to the effect's setMoveTargetVec.
-        ml::CMat34* mtx = mDriver->CfObject_getSubPosWord();
-        ml::CVec3* ac = (ml::CVec3*)mDriver->CfObject_getPosVector();
+        ml::CMat34* mtx = mDriver->getMoveNodeMatrix();
+        ml::CVec3* ac = (ml::CVec3*)mDriver->getPosVector();
         ml::CVec3 pos;
         pos.x = ac->x;
         pos.y = ac->y;
@@ -737,15 +737,15 @@ void cf::CfObjectImplMove::driveRequest(CActParamAnim* src, const CfMoveParam* p
         if (mtx != nullptr) {
             pos = mtx->getTranslation();
         }
-        obj->CfObject_setMoveTargetVec(&pos);
+        obj->setPos(&pos);
         return;
     }
     // Common path: attach to the driver, pass the flag, then dispatch by
     // effect type (MWCC folds the == chain into a bit test + range check).
     obj->bindPartnerO_(mDriver, NULL);
     obj->setEffLockFg_(bit7);
-    if (mDriver->mSubObj98 != 0) {
-        obj->setChild34Sc_(&mDriver->mSubObj98->mScale);
+    if (mDriver->mModel != 0) {
+        obj->setChild34Sc_(&mDriver->mModel->mScale);
     }
     bool keep = type7 == 1 || type7 == 4 || type7 == 5 || type7 == 6 || type7 == 0x85 || type7 == 0x86;
     if (keep) {
@@ -813,11 +813,11 @@ void cf::CfObjectImplMove::dispatchRequest(CActParamAnim* src, const CfMoveReqPa
         if ((u8)(param->field_1C[0] - 0x30) <= 9) {
             digit = atoi(&param->field_1C[0]);
         }
-        if (getAttachModel(0) != 0 && mDriver->CfObjectMove_isEffectSlotUsed(0xa) == 0) {
-            mDriver->CfObjectMove_attachEffectSlot(0xa, 0, digit, 0, 0);
+        if (getAttachModel(0) != 0 && mDriver->hasEffect(0xa) == 0) {
+            mDriver->startEffect(0xa, 0, digit, 0, 0);
         }
-        if (getAttachModel(1) != 0 && mDriver->CfObjectMove_isEffectSlotUsed(0xb) == 0) {
-            mDriver->CfObjectMove_attachEffectSlot(0xb, 0, digit, 0, 0);
+        if (getAttachModel(1) != 0 && mDriver->hasEffect(0xb) == 0) {
+            mDriver->startEffect(0xb, 0, digit, 0, 0);
         }
         break;
     }
@@ -826,18 +826,18 @@ void cf::CfObjectImplMove::dispatchRequest(CActParamAnim* src, const CfMoveReqPa
             atoi(&param->field_1C[0]);
         }
         if (getAttachModel(0) != 0) {
-            mDriver->CfObjectMove_transferSlotBits(0xa);
-            mDriver->CfObjectMove_transferSlotBits(0xc);
-            mDriver->CfObjectMove_transferSlotBits(0xe);
+            mDriver->stopEffect(0xa);
+            mDriver->stopEffect(0xc);
+            mDriver->stopEffect(0xe);
         }
         if (getAttachModel(1) != 0) {
-            mDriver->CfObjectMove_transferSlotBits(0xb);
-            mDriver->CfObjectMove_transferSlotBits(0xd);
-            mDriver->CfObjectMove_transferSlotBits(0xf);
+            mDriver->stopEffect(0xb);
+            mDriver->stopEffect(0xd);
+            mDriver->stopEffect(0xf);
         }
         // When the actor's 0x3f28 state halfword is 1, raise command 0x27 too.
-        if (mActor->unk8C_3 == 1) {
-            mDriver->CfObjectMove_transferSlotBits(0x27);
+        if (mActor->mDataIndex == 1) {
+            mDriver->stopEffect(0x27);
         }
         break;
     }
@@ -847,10 +847,10 @@ void cf::CfObjectImplMove::dispatchRequest(CActParamAnim* src, const CfMoveReqPa
             digit = atoi(&param->field_1C[0]);
         }
         if (getAttachModel(0) != 0) {
-            mDriver->CfObjectMove_attachEffectSlot(0xc, 0, digit, 0, 0);
+            mDriver->startEffect(0xc, 0, digit, 0, 0);
         }
         if (getAttachModel(1) != 0) {
-            mDriver->CfObjectMove_attachEffectSlot(0xd, 0, digit, 0, 0);
+            mDriver->startEffect(0xd, 0, digit, 0, 0);
         }
         break;
     }
@@ -859,10 +859,10 @@ void cf::CfObjectImplMove::dispatchRequest(CActParamAnim* src, const CfMoveReqPa
             atoi(&param->field_1C[0]);
         }
         if (getAttachModel(0) != 0) {
-            mDriver->CfObjectMove_transferSlotBits(0xc);
+            mDriver->stopEffect(0xc);
         }
         if (getAttachModel(1) != 0) {
-            mDriver->CfObjectMove_transferSlotBits(0xd);
+            mDriver->stopEffect(0xd);
         }
         break;
     }
@@ -874,18 +874,18 @@ void cf::CfObjectImplMove::dispatchRequest(CActParamAnim* src, const CfMoveReqPa
         f32 val = param->field_C_f;
         if (getAttachModel(0) != 0) {
             if (val != 0.0f) {
-                mDriver->CfObjectMove_attachEffectSlot(0xe, 0, digit, 0, 0);
+                mDriver->startEffect(0xe, 0, digit, 0, 0);
             }
             if (val == 2.0f) {
-                mDriver->CfObjectMove_transferSlotBits(0xa);
+                mDriver->stopEffect(0xa);
             }
         }
         if (getAttachModel(1) != 0) {
             if (val != 0.0f) {
-                mDriver->CfObjectMove_attachEffectSlot(0xf, 0, digit, 0, 0);
+                mDriver->startEffect(0xf, 0, digit, 0, 0);
             }
             if (val == 2.0f) {
-                mDriver->CfObjectMove_transferSlotBits(0xb);
+                mDriver->stopEffect(0xb);
             }
         }
         break;
@@ -893,15 +893,15 @@ void cf::CfObjectImplMove::dispatchRequest(CActParamAnim* src, const CfMoveReqPa
     case CfMoveReqParam::CF_MOVE_REQUEST_MODE_TRANSFER_AND_ATTACH: {
         f32 val = param->field_C_f;
         if (getAttachModel(0) != 0) {
-            mDriver->CfObjectMove_transferSlotBits(0xe);
+            mDriver->stopEffect(0xe);
             if (val == 2.0f) {
-                mDriver->CfObjectMove_attachEffectSlot(0xa, 0, -1, 0, 0);
+                mDriver->startEffect(0xa, 0, -1, 0, 0);
             }
         }
         if (getAttachModel(1) != 0) {
-            mDriver->CfObjectMove_transferSlotBits(0xf);
+            mDriver->stopEffect(0xf);
             if (val == 2.0f) {
-                mDriver->CfObjectMove_attachEffectSlot(0xb, 0, -1, 0, 0);
+                mDriver->startEffect(0xb, 0, -1, 0, 0);
             }
         }
         break;
@@ -912,7 +912,7 @@ void cf::CfObjectImplMove::dispatchRequest(CActParamAnim* src, const CfMoveReqPa
         if ((u8)(param->field_1C[0] - 0x30) <= 9) {
             digit = atoi(&param->field_1C[0]);
         }
-        mDriver->CfObjectMove_attachEffectSlot(0x15, aid, digit, 0, param->field_B);
+        mDriver->startEffect(0x15, aid, digit, 0, param->field_B);
         break;
     }
     case CfMoveReqParam::CF_MOVE_REQUEST_MODE_ATTACH_EFFECT_16: {
@@ -920,7 +920,7 @@ void cf::CfObjectImplMove::dispatchRequest(CActParamAnim* src, const CfMoveReqPa
         if ((u8)(param->field_1C[0] - 0x30) <= 9) {
             digit = atoi(&param->field_1C[0]);
         }
-        mDriver->CfObjectMove_attachEffectSlot(0x16, 0, digit, 0, param->field_B);
+        mDriver->startEffect(0x16, 0, digit, 0, param->field_B);
         break;
     }
     case CfMoveReqParam::CF_MOVE_REQUEST_MODE_ATTACH_EFFECT_17: {
@@ -928,7 +928,7 @@ void cf::CfObjectImplMove::dispatchRequest(CActParamAnim* src, const CfMoveReqPa
         if ((u8)(param->field_1C[0] - 0x30) <= 9) {
             digit = atoi(&param->field_1C[0]);
         }
-        mDriver->CfObjectMove_attachEffectSlot(0x17, 0, digit, 0, param->field_B);
+        mDriver->startEffect(0x17, 0, digit, 0, param->field_B);
         break;
     }
     case CfMoveReqParam::CF_MOVE_REQUEST_MODE_ATTACH_EFFECT_18: {
@@ -937,7 +937,7 @@ void cf::CfObjectImplMove::dispatchRequest(CActParamAnim* src, const CfMoveReqPa
         if ((u8)(param->field_1C[0] - 0x30) <= 9) {
             digit = atoi(&param->field_1C[0]);
         }
-        mDriver->CfObjectMove_attachEffectSlot(0x18, aid, digit, 0, param->field_B);
+        mDriver->startEffect(0x18, aid, digit, 0, param->field_B);
         break;
     }
     case CfMoveReqParam::CF_MOVE_REQUEST_MODE_ATTACH_EFFECT_19: {
@@ -945,18 +945,18 @@ void cf::CfObjectImplMove::dispatchRequest(CActParamAnim* src, const CfMoveReqPa
         if ((u8)(param->field_1C[0] - 0x30) <= 9) {
             digit = atoi(&param->field_1C[0]);
         }
-        mDriver->CfObjectMove_attachEffectSlot(0x19, 0, digit, 0, param->field_B);
+        mDriver->startEffect(0x19, 0, digit, 0, param->field_B);
         break;
     }
     case CfMoveReqParam::CF_MOVE_REQUEST_MODE_SET_EFFECT_BIT:
-        mDriver->CfObjectMove_setEffectSlotBit(0x19);
+        mDriver->killEffect(0x19);
         break;
     case CfMoveReqParam::CF_MOVE_REQUEST_MODE_ATTACH_EFFECT_1A: {
         int digit = -1;
         if ((u8)(param->field_1C[0] - 0x30) <= 9) {
             digit = atoi(&param->field_1C[0]);
         }
-        mDriver->CfObjectMove_attachEffectSlot(0x1a, 0, digit, 0, param->field_B);
+        mDriver->startEffect(0x1a, 0, digit, 0, param->field_B);
         break;
     }
     case CfMoveReqParam::CF_MOVE_REQUEST_MODE_ATTACH_EFFECT_1B: {
@@ -964,7 +964,7 @@ void cf::CfObjectImplMove::dispatchRequest(CActParamAnim* src, const CfMoveReqPa
         if ((u8)(param->field_1C[0] - 0x30) <= 9) {
             digit = atoi(&param->field_1C[0]);
         }
-        mDriver->CfObjectMove_attachEffectSlot(0x1b, 0, digit, 0, param->field_B);
+        mDriver->startEffect(0x1b, 0, digit, 0, param->field_B);
         break;
     }
     case CfMoveReqParam::CF_MOVE_REQUEST_MODE_ATTACH_EFFECT_26: {
@@ -972,7 +972,7 @@ void cf::CfObjectImplMove::dispatchRequest(CActParamAnim* src, const CfMoveReqPa
         if ((u8)(param->field_1C[0] - 0x30) <= 9) {
             digit = atoi(&param->field_1C[0]);
         }
-        mDriver->CfObjectMove_attachEffectSlot(0x26, 0, digit, 0, param->field_B);
+        mDriver->startEffect(0x26, 0, digit, 0, param->field_B);
         break;
     }
     case CfMoveReqParam::CF_MOVE_REQUEST_MODE_ATTACH_EFFECT_27: {
@@ -985,7 +985,7 @@ void cf::CfObjectImplMove::dispatchRequest(CActParamAnim* src, const CfMoveReqPa
         if ((u8)(param->field_1C[0] - 0x30) <= 9) {
             digit = atoi(&param->field_1C[0]);
         }
-        mDriver->CfObjectMove_attachEffectSlot(0x27, 0, digit, 0, param->field_B);
+        mDriver->startEffect(0x27, 0, digit, 0, param->field_B);
         break;
     }
     case CfMoveReqParam::CF_MOVE_REQUEST_MODE_ATTACH_EFFECT_2B: {
@@ -993,7 +993,7 @@ void cf::CfObjectImplMove::dispatchRequest(CActParamAnim* src, const CfMoveReqPa
         if ((u8)(param->field_1C[0] - 0x30) <= 9) {
             digit = atoi(&param->field_1C[0]);
         }
-        mDriver->CfObjectMove_attachEffectSlot(0x2b, 0, digit, 0, param->field_B);
+        mDriver->startEffect(0x2b, 0, digit, 0, param->field_B);
         break;
     }
     }
@@ -1017,11 +1017,11 @@ void cf::CfObjectImplMove::driveMoveSounds(CActParamAnim* src, const CfMoveSndPa
         range = 30.0f;
     }
     ml::CMat34* bone = nullptr;
-    if (param->boneName[0] != '\0' && drv->mSubObj98 != 0) {
-        bone = (ml::CMat34*)drv->mSubObj98->vfunc3C(param->boneName);
+    if (param->boneName[0] != '\0' && drv->mModel != 0) {
+        bone = (ml::CMat34*)drv->mModel->vfunc3C(param->boneName);
     }
     if (param->mode == 2) {
-        mDriver->relaySubB0Slot54(param->soundId, param->relayId, 0,
+        mDriver->playSound(param->soundId, param->relayId, 0,
             0.01f * param->volume * (1.0f - gmScene->getFadeColor()->a), range);
     } else if (param->mode == 0 || param->mode == 1) {
         u32 linked = param->mode == 1 ? 1 : 0;
@@ -1043,7 +1043,7 @@ void cf::CfObjectImplMove::driveMoveSounds(CActParamAnim* src, const CfMoveSndPa
 // scale), fade a shake scale from 1 down to 0 across the threshold band and
 // fire the camera shake with the parameter block's vectors scaled by it.
 void cf::CfObjectImplMove::triggerCamShake(CActParamAnim* src, CfMoveCd460Arg* param) {
-    CScnItemModelNw4r* evt = mActor->mSubObj98;
+    CScnItemModelNw4r* evt = mActor->mModel;
     if (evt == nullptr) {
         return;
     }
@@ -1061,7 +1061,7 @@ void cf::CfObjectImplMove::triggerCamShake(CActParamAnim* src, CfMoveCd460Arg* p
 
     f32 thresh = param->field_40;
     if (0.0f == thresh) {
-        CScnItemModelNw4r* cur = mActor->mSubObj98;
+        CScnItemModelNw4r* cur = mActor->mModel;
         thresh = 4.0f * cur->mBoundRadius;
     }
     if (dist > thresh) {
@@ -1088,19 +1088,18 @@ void cf::CfObjectImplMove::triggerCamShake(CActParamAnim* src, CfMoveCd460Arg* p
     CamEvtForwardShakeFlag(&shake, 0);
 }
 
-void CfObjectMove_setRegionAttached(void*, int);
 
 void cf::CfObjectImplMove::matchIdSetRegion(CActParamAnim* src, u32 region) {
     cf::CfObjectMove* inner = mDriver;
     if (src == inner->mTarget[0]) {
-        CfObjectMove_setRegionAttached(inner, region);
+        inner->setColiEnabled(region);
     }
 }
 
 // Move-state transition driver (shared entry): gates on the bound move id,
 // toggles the 0x1000 state bits on the driver sub-object, runs the
 // chainId==2 stats-entry presentation chain, executes the per-kind body, then
-// forwards the transition to the partner actor linked at mActionSrcHandle.
+// forwards the transition to the partner actor linked at mPartnerId.
 void cf::CfObjectImplMove::driveTransition(CActParamAnim* src, u32 kind, u32, u32 chainId, u32 extraParam) {
     cf::CfObjectActor* other;
     if (src != mDriver->mTarget[0]) {
@@ -1135,7 +1134,7 @@ void cf::CfObjectImplMove::driveTransition(CActParamAnim* src, u32 kind, u32, u3
                 CfObjectImplMove::gateEventCmd(entry->mArts->unk48);
             }
         }
-        mActor->CfObject_pushRefreshExtra(1.0f);
+        mActor->setActSpeedScale(1.0f);
         if (kind != 2 && kind != 0x11) {
             if (!cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000)) {
                 if (kind == 0x2d) {
@@ -1165,7 +1164,7 @@ void cf::CfObjectImplMove::driveTransition(CActParamAnim* src, u32 kind, u32, u3
     switch (kind) {
     case 0x31:
         // Leaving the move: end the vision this actor holds, then settle as for 1.
-        mActor->CfObjectMove_setEffectSlotBit(0);
+        mActor->killEffect(0);
         if (cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj() != nullptr) {
             cf::CVisionSub* vision = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
             if (vision->isOwner(mActor->mObjectId) &&
@@ -1181,7 +1180,7 @@ void cf::CfObjectImplMove::driveTransition(CActParamAnim* src, u32 kind, u32, u3
     case 1: {
         cf::CfObjectActor* actor = mActor;
         if (actor->getMoveState() >= 0xb && actor->getMoveState() <= 0xf) {
-            if (actor->getMoveState() == 0xf && 0x9c5 <= actor->unk8C_3 && actor->unk8C_3 <= 0x9c7) {
+            if (actor->getMoveState() == 0xf && 0x9c5 <= actor->mDataIndex && actor->mDataIndex <= 0x9c7) {
                 actor->dispatchItemLoad(0x10);
                 break;
             }
@@ -1223,8 +1222,8 @@ void cf::CfObjectImplMove::driveTransition(CActParamAnim* src, u32 kind, u32, u3
     case 7:
         // Full teardown: clear counters, reset the move buffer state and hand
         // the actor back to the battle/voice managers.
-        mActor->CfObjectMove_setEffectSlotBit(0);
-        mActor->CfObjectMove_setEffectSlotBit(2);
+        mActor->killEffect(0);
+        mActor->killEffect(2);
         mActor->dispatchItemLoad(8);
         mActor->setStateBitFlag(0x200);
         mActor->setStateBitFlag(0x100);
@@ -1235,12 +1234,12 @@ void cf::CfObjectImplMove::driveTransition(CActParamAnim* src, u32 kind, u32, u3
         break;
     case 0x11:
         mActor->dispatchItemLoad(0x10);
-        mActor->CfObjectMove_attachEffectSlot(0, 0, -1, 0, 0);
+        mActor->startEffect(0, 0, -1, 0, 0);
         break;
     case 0xb:
         mActor->clearStateWord4();
-        mActor->CfObjectMove_setEffectSlotBit(0);
-        mActor->CfObjectMove_setEffectSlotBit(2);
+        mActor->killEffect(0);
+        mActor->killEffect(2);
         mActor->dispatchItemLoad(0x16);
         break;
     case 0xc:
@@ -1252,7 +1251,7 @@ void cf::CfObjectImplMove::driveTransition(CActParamAnim* src, u32 kind, u32, u3
         break;
     case 0x1d:
         mActor->clearStateWord4();
-        if ((mActor->unk64 & 2) == 0 || (mActor->mTarget[0]->field4EC & 2) == 0) {
+        if ((mActor->mKindFlags & cf::CfObject::KIND_PC) == 0 || (mActor->mTarget[0]->field4EC & 2) == 0) {
             mActor->mTarget[0]->setAnimCount(0xb);
             mActor->dispatchItemLoad(0x19);
         }
@@ -1263,7 +1262,7 @@ void cf::CfObjectImplMove::driveTransition(CActParamAnim* src, u32 kind, u32, u3
         break;
     case 0x1e:
         mActor->clearStateWord4();
-        if ((mActor->unk64 & 2) == 0 || (mActor->mTarget[0]->field4EC & 2) == 0) {
+        if ((mActor->mKindFlags & cf::CfObject::KIND_PC) == 0 || (mActor->mTarget[0]->field4EC & 2) == 0) {
             mActor->mTarget[0]->setAnimCount(0xb);
             mActor->dispatchItemLoad(0x1a);
         }
@@ -1276,9 +1275,9 @@ void cf::CfObjectImplMove::driveTransition(CActParamAnim* src, u32 kind, u32, u3
     case 5:
         // Reset body: drop the effect slots and the queued actions.
         mActor->mTarget[0]->setAnimCount(0xb);
-        mActor->CfObjectMove_setEffectSlotBit(0);
-        mActor->CfObjectMove_setEffectSlotBit(1);
-        mActor->CfObjectMove_setEffectSlotBit(2);
+        mActor->killEffect(0);
+        mActor->killEffect(1);
+        mActor->killEffect(2);
         mActor->clearStateWord4();
         mActor->ring.queue.clear();
         mActor->dispatchItemLoad(0x1c);
@@ -1292,7 +1291,7 @@ void cf::CfObjectImplMove::driveTransition(CActParamAnim* src, u32 kind, u32, u3
         break;
     case 2: {
         // Under status 9 the refresh rate follows the actor's field_28 percentage.
-        mActor->CfObjectMove_setEffectSlotBit(0);
+        mActor->killEffect(0);
         cf::CBattleManager::getInstance()->initBattleActorState(mActor, extraParam);
         if ((s32)mActor->getMove()->mActionNo >= 0x10) {
             mActor->dispatchItemLoad(0xa);
@@ -1304,12 +1303,12 @@ void cf::CfObjectImplMove::driveTransition(CActParamAnim* src, u32 kind, u32, u3
         if (actorHasStatus(mActor, 9) != 0) {
             f32 val = mActor->getRateBonus2()->attackSpeed;
             if (val > 0.0f) {
-                mActor->CfObject_pushRefreshExtra(1.0f + val / 100.0f);
+                mActor->setActSpeedScale(1.0f + val / 100.0f);
             } else {
-                mActor->CfObject_pushRefreshExtra(1.0f / (1.0f + -val / 100.0f));
+                mActor->setActSpeedScale(1.0f / (1.0f + -val / 100.0f));
             }
-            if (0.0f == mActor->CfObject_readRefreshValue()) {
-                mActor->CfObject_pushRefreshExtra(1.0f);
+            if (0.0f == mActor->getActSpeedScale()) {
+                mActor->setActSpeedScale(1.0f);
             }
         }
         break;
@@ -1344,21 +1343,21 @@ void cf::CfObjectImplMove::driveTransition(CActParamAnim* src, u32 kind, u32, u3
         break;
     }
 
-    // Partner forward: when this actor links a partner (mActionSrcHandle), swap
+    // Partner forward: when this actor links a partner (mPartnerId), swap
     // the bound move objects through slot 0x110 and replay the transition on
     // the partner actor; otherwise clear the link.
-    if (mActor->mActionSrcHandle != 0) {
-        other = MapFx_ResolveOwner(findObjectById((int)mActor->mActionSrcHandle));
+    if (mActor->mPartnerId != 0) {
+        other = MapFx_ResolveOwner(findObjectById((int)mActor->mPartnerId));
         if (other != nullptr && other->mTarget[0] != nullptr) {
-            u32 count = mActor->CfObject_getCurrentTarget()->mField18;
-            CActInput* input = other->CfObject_getCurrentTarget();
+            u32 count = mActor->getController()->mField18;
+            CActInput* input = other->getController();
             input->mField18 = count;
-            other->CfObjectMove_setTargetC4Arg(mActor->getActionSrcId());
+            other->setActBranch(mActor->getActBranch());
             other->mTarget[0]->setAnimCount(mActor->getMoveState());
-            other->setAnimModeArgs(kind, 0, -1, 1);
-            mActor->clearActionSrcId();
+            other->startAct(kind, 0, -1, 1);
+            mActor->clearActBranch();
         } else {
-            mActor->mActionSrcHandle = 0;
+            mActor->mPartnerId = 0;
         }
     }
 }
@@ -1509,13 +1508,13 @@ void cf::CfObjectImplMove::syncBattleRoster(u32) {
 }
 
 // Rebind the driver sub-object: store the request word at +0x04, resolve the
-// source object via func_800BBC0C into +0x14, then derive the actor pointer
+// source object via getMoveObject into +0x14, then derive the actor pointer
 // back from it (source - 0x3e9c) when its slot-0x200 probe succeeds.
 void cf::CfObjectImplMove::bindDriver(CfObject* obj) {
     mObject = obj;
-    cf::CfObjectMove* src = func_800BBC0C(obj);
+    cf::CfObjectMove* src = getMoveObject(obj);
     mDriver = src;
-    if (src->CfObjectMove_hasActorScale() != 0) {
+    if (src->isActor() != 0) {
         mActor = static_cast<cf::CfObjectActor*>(obj);
     } else {
         mActor = 0;
@@ -1527,25 +1526,25 @@ void cf::CfObjectImplMove::bindDriver(CfObject* obj) {
 // 1; then, if an event object is bound, push the resulting active state into
 // its slot-0x88 callback.
 void cf::CfObjectImplMove::startDispatch() {
-    if ((mDriver->unk64 & 4) != 0 && (gmGameFlags & 0x40000) == 0) {
+    if ((mDriver->mKindFlags & cf::CfObject::KIND_ENE) != 0 && (gmGameFlags & 0x40000) == 0) {
         toggleObjectMask8(0x100, 1);
-        if (mDriver->mSubObj98 == 0) {
+        if (mDriver->mModel == 0) {
             return;
         }
         if (hasAnyFlags(0x200) != 0) {
-            mDriver->mSubObj98->vfunc88(1);
+            mDriver->mModel->vfunc88(1);
         } else {
-            mDriver->mSubObj98->vfunc88(hasAnyFlags(0x100));
+            mDriver->mModel->vfunc88(hasAnyFlags(0x100));
         }
     } else {
         toggleObjectMask8(0x100, 0);
-        if (mDriver->mSubObj98 == 0) {
+        if (mDriver->mModel == 0) {
             return;
         }
         if (hasAnyFlags(0x200) != 0) {
-            mDriver->mSubObj98->vfunc88(1);
+            mDriver->mModel->vfunc88(1);
         } else {
-            mDriver->mSubObj98->vfunc88(hasAnyFlags(0x100));
+            mDriver->mModel->vfunc88(hasAnyFlags(0x100));
         }
     }
 }
@@ -1556,14 +1555,14 @@ void cf::CfObjectImplMove::startDispatch() {
 // result of the fallback query vf40(0x100).
 void cf::CfObjectImplMove::syncEffectState(bool param) {
     toggleObjectMask8(0x100, param);
-    if (mDriver->mSubObj98 == 0) {
+    if (mDriver->mModel == 0) {
         return;
     }
     if (hasAnyFlags(0x200) != 0) {
-        mDriver->mSubObj98->vfunc88(1);
+        mDriver->mModel->vfunc88(1);
     } else {
         u32 state = hasAnyFlags(0x100);
-        mDriver->mSubObj98->vfunc88(state);
+        mDriver->mModel->vfunc88(state);
     }
 }
 
@@ -1588,13 +1587,13 @@ void cf::CfObjectImplMove::execCallback(CScnItemModelNw4r* model) {
 // the move timers, then drives the effect manager, the attach helper and the
 // positional sound.
 void cf::CfObjectImplMove::presentEffect() {
-    if (mDriver->mSubObj98 == nullptr) {
+    if (mDriver->mModel == nullptr) {
         return;
     }
     ml::CMat34* mtx = getJointMtx(sMoveNeckJoint);
     // No live joint: fall back to the event's stored result object.
     if (mtx == nullptr) {
-        CScnItemModelNw4r* fb = mDriver->mSubObj98;
+        CScnItemModelNw4r* fb = mDriver->mModel;
         if (fb->flags7A4.test(0x40000000)) {
             mtx = fb->field_0x14AC;
         }
@@ -1621,12 +1620,12 @@ void cf::CfObjectImplMove::presentEffect() {
         if (sMoveImplEffectCooldown > 0) {
             flag = 1;
         }
-    } else if ((sub->field_0x6C & 0x10000) != 0) {
+    } else if ((sub->mLoadFlags & 0x10000) != 0) {
         sMoveImplEffectCooldown = 0x3c;
     }
     cf::CfObjectEff* mgr =
         static_cast<cf::CfObjectEff*>(cf::CfGameManager::createNpcActor(kind));
-    mgr->CfObject_setMoveTargetVec(&vec);
+    mgr->setPos(&vec);
     ml::CCol4 color;
     mDriver->getAmbientColor(color);
     mgr->setChildV40__(&color);
@@ -1653,7 +1652,7 @@ inline void cf::CfObjectImplMove::playContactSound(int sndId) {
 // anim params). Above water the splash takes over.
 void cf::CfObjectImplMove::groundProbeA(const CfMoveContact* param) {
     cf::CfObjectMove* driver = mDriver;
-    if (driver->mSubObj98 == nullptr) {
+    if (driver->mModel == nullptr) {
         return;
     }
     if (driver->mTarget[0] == nullptr) {
@@ -1666,9 +1665,9 @@ void cf::CfObjectImplMove::groundProbeA(const CfMoveContact* param) {
     // The contact point is local to the named node, or to the model itself.
     ml::CMat34* mtx;
     if (param->boneName[0] == '\0') {
-        mtx = &driver->mSubObj98->getLeafActData()->mLocalMat;
+        mtx = &driver->mModel->getLeafActData()->mLocalMat;
     } else {
-        mtx = driver->CfObject_findNodeMatrix(param->boneName);
+        mtx = driver->findNodeMatrix(param->boneName);
     }
     if (mtx == nullptr) {
         return;
@@ -1698,7 +1697,7 @@ void cf::CfObjectImplMove::groundProbeA(const CfMoveContact* param) {
         f32 waterY = mDriver->mTarget[0]->field4FC;
         pos.y = 0.01f + waterY;
         cf::CfObjectEff* eff = static_cast<cf::CfObjectEff*>(cf::CfGameManager::createNpcActor(0x15));
-        eff->CfObject_setMoveTargetVec(&pos);
+        eff->setPos(&pos);
         ml::CCol4 color;
         mDriver->getAmbientColor(color);
         eff->setChildV40__(&color);
@@ -1717,7 +1716,7 @@ void cf::CfObjectImplMove::groundProbeA(const CfMoveContact* param) {
         } else if (attr == 5) {
             sndId = 0xcf;
             effId = 0x18;
-            if ((mDriver->unk64 & 2) != 0 && mDriver->unk8C_3 == 6) {
+            if ((mDriver->mKindFlags & cf::CfObject::KIND_PC) != 0 && mDriver->mDataIndex == 6) {
                 effId = 0x1a;
             }
         } else if (attr == 6) {
@@ -1753,7 +1752,7 @@ void cf::CfObjectImplMove::groundProbeA(const CfMoveContact* param) {
         if (attr == 5) {
             pos.y += 0.04f;
         }
-        eff->CfObject_setMoveTargetVec(&pos);
+        eff->setPos(&pos);
 
         // Turn to the driver's heading, then tilt onto the ground.
         ml::CQuat heading;
@@ -1763,7 +1762,7 @@ void cf::CfObjectImplMove::groundProbeA(const CfMoveContact* param) {
         quat *= heading;
         ml::CVec3 rot;
         quat.getRotXYZ(&rot);
-        eff->CfObject_setRotVec(&rot);
+        eff->setRot(&rot);
         ml::CCol4 color;
         mDriver->getAmbientColor(color);
         eff->setChildV40__(&color);
@@ -1779,7 +1778,7 @@ void cf::CfObjectImplMove::groundProbeA(const CfMoveContact* param) {
 // bounding radius.
 void cf::CfObjectImplMove::groundProbeB(const CfMoveContact* param) {
     cf::CfObjectMove* driver = mDriver;
-    if (driver->mSubObj98 == nullptr) {
+    if (driver->mModel == nullptr) {
         return;
     }
     if (driver->mTarget[0] == nullptr) {
@@ -1791,9 +1790,9 @@ void cf::CfObjectImplMove::groundProbeB(const CfMoveContact* param) {
 
     ml::CMat34* mtx;
     if (param->boneName[0] == '\0') {
-        mtx = &driver->mSubObj98->getLeafActData()->mLocalMat;
+        mtx = &driver->mModel->getLeafActData()->mLocalMat;
     } else {
-        mtx = driver->CfObject_findNodeMatrix(param->boneName);
+        mtx = driver->findNodeMatrix(param->boneName);
     }
     if (mtx == nullptr) {
         return;
@@ -1808,7 +1807,7 @@ void cf::CfObjectImplMove::groundProbeB(const CfMoveContact* param) {
     ml::CVec3 normal;
     ScnRes_CopyEntryMid(&normal, 0);
 
-    f32 radius = mDriver->mSubObj98->mBoundRadius;
+    f32 radius = mDriver->mModel->mBoundRadius;
     if (mDriver->mTarget[0]->field4F8 > 0.0f) {
         // In water.
         if (!(mDriver->mTarget[0]->field4F8 <= 0.6f)) {
@@ -1817,11 +1816,11 @@ void cf::CfObjectImplMove::groundProbeB(const CfMoveContact* param) {
         f32 waterY = mDriver->mTarget[0]->field4FC;
         pos.y = 0.01f + waterY;
         cf::CfObjectEff* eff = static_cast<cf::CfObjectEff*>(cf::CfGameManager::createNpcActor(0x2d));
-        eff->CfObject_setMoveTargetVec(&pos);
+        eff->setPos(&pos);
         ml::CCol4 color;
         mDriver->getAmbientColor(color);
         eff->setChildV40__(&color);
-        if ((mDriver->unk64 & 4) != 0) {
+        if ((mDriver->mKindFlags & cf::CfObject::KIND_ENE) != 0) {
             eff->setChild34Sc_(&ml::CVec3(0.6f * radius, 0.6f * radius, 0.6f * radius));
         }
         int sndId = 0x19a;
@@ -1853,7 +1852,7 @@ void cf::CfObjectImplMove::groundProbeB(const CfMoveContact* param) {
         if (attr == 5) {
             pos.y += 0.04f;
         }
-        eff->CfObject_setMoveTargetVec(&pos);
+        eff->setPos(&pos);
 
         ml::CQuat heading;
         heading.setAxisAngle(ml::CVec3::unitY, mDriver->mTarget[0]->field444);
@@ -1862,11 +1861,11 @@ void cf::CfObjectImplMove::groundProbeB(const CfMoveContact* param) {
         quat *= heading;
         ml::CVec3 rot;
         quat.getRotXYZ(&rot);
-        eff->CfObject_setRotVec(&rot);
+        eff->setRot(&rot);
         ml::CCol4 color;
         mDriver->getAmbientColor(color);
         eff->setChildV40__(&color);
-        if ((mDriver->unk64 & 4) != 0) {
+        if ((mDriver->mKindFlags & cf::CfObject::KIND_ENE) != 0) {
             eff->setChild34Sc_(&ml::CVec3(0.6f * radius, 0.6f * radius, 0.6f * radius));
         }
     }

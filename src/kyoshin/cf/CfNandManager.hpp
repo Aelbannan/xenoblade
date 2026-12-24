@@ -227,7 +227,7 @@ extern f32 gmNandFloat54;
 // 0x10-byte party snapshot entry {position + angle} filled by NandCopyParty.
 struct CfNandPartyEntry {
     ml::CVec3 mPos; // 0x00
-    f32 mAngle;     // 0x0C: scaled facing angle (CfObject_getScaledAngle)
+    f32 mAngle;     // 0x0C: scaled facing angle (getRotYDeg)
 };
 
 // 12-byte info struct returned by the player vtable slot +0xAC.

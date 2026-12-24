@@ -31,7 +31,7 @@ public:
     void reloadFromBdat();
     int matchKind(int b, int c, int d);
     void setSlotFlag(int flag);
-    static void setPointEnabled(int enable);
+    static void setVisible(int enable);
     static void pushFlash(float first, float second);
     static void setGlobalFloat(float val);
 

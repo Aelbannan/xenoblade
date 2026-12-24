@@ -2157,14 +2157,14 @@ void CModelDispMakeCrystal::BuildCrystalList(CMCrystalDispSub* sub) {
     int ready = actor != nullptr ? 1 : 0;
     nw4r::g3d::ResFileData* modelData = 0;
     if (actor != nullptr) {
-        modelData = reinterpret_cast<nw4r::g3d::ResFileData*>(actor->field_0x90);
+        modelData = reinterpret_cast<nw4r::g3d::ResFileData*>(actor->mModelData);
         if (modelData == 0) ready = 0;
-        if (actor->CfObject_isMoveActiveNow() == 0) ready = 0;
+        if (actor->isReady() == 0) ready = 0;
         if (sub->mSubBufs[5].mData == 0) {
             if (sub->mSubBufs[5].mHandle == 0) {
                 // Load the crystal model file for this actor.
                 char buf[0x20];
-                int ch = actor->unk8C_3;
+                int ch = actor->mDataIndex;
                 if (ch == 3) ch = 8;
                 sprintf(buf, "/chr/jp/pc/mu%02d%02d%02d.mca", ch, 0, 10);
                 sub->mSubBufs[5].mHandle = CDeviceFile::readFile(
@@ -2178,16 +2178,16 @@ void CModelDispMakeCrystal::BuildCrystalList(CMCrystalDispSub* sub) {
         // Build the crystal display model for this slot.
         sub->field_00 = mScene->loadModel(modelData, -1, 1);
         sub->mCrystalVals[1] =
-            (actor->CfObject_getSlotBits(1) >> 10) & 0x3ff;
-        s16 be = actor->getSubB0FieldA();
-        ResInfoEntry* params = CfRes_getPcGridEntry(be, 0);
+            (actor->getResId(1) >> 10) & 0x3ff;
+        s16 be = actor->getResEntryIndex();
+        ResInfoEntry* params = CfRes_getPcEntry(be, 0);
         // Crystal attachment points 2..5; do-while keeps the retail loop shape.
         for (u8 idx = 2; idx <= 5; idx++) {
-            if (actor->CfObject_getSlotBits(idx) != 0) {
-                nw4r::g3d::ResFileData* obj = (nw4r::g3d::ResFileData*)params[idx].field_0x2C->getResourceBase(&params[idx], actor->unk8C_3);
+            if (actor->getResId(idx) != 0) {
+                nw4r::g3d::ResFileData* obj = (nw4r::g3d::ResFileData*)params[idx].field_0x2C->getResourceBase(&params[idx], actor->mDataIndex);
                 sub->field_00->attachModel(obj);
                 sub->mCrystalVals[idx] =
-                    (actor->CfObject_getSlotBits(idx) >> 10) & 0x3ff;
+                    (actor->getResId(idx) >> 10) & 0x3ff;
             }
         }
         u8* handle = static_cast<u8*>(sub->mSubBufs[5].mData);

@@ -21,7 +21,6 @@ namespace cf { class CfResPcImpl; }
 // unmangled names, so the declarations need C linkage to emit the exact
 // reloc symbols (CtrlObjectParam_GetCharEntry is declared in kyoshin/CArtsInfo.hpp).
 
-void CfObjectMove_setRegionAttached(void* obj, int flag);      // CfObjectMove.cpp
 void CtrlObjectParam_CopyCharRow(u32 rowA, u32 rowB);   // CtrlObjectParam.cpp
 unsigned long CfRes_getAllocHandle();   // bdat heap handle getter
 // NOTE: retail keeps the virtual-call result in r3 across the second arg's
@@ -57,10 +56,10 @@ namespace cf {
     public:
         CfObjectPc();
         virtual ~CfObjectPc();                        //0x5A0
-        virtual int CfObject_initialize(CfObjectImpl* impl);       //0x5D4 (CfObject slot 0x58: initialise)
-        virtual void CfObject_reset();      //0x5D8 (CfObject slot 0x5C: enable hook)
-        virtual void CfObject_update();      //0x5DC (CfObject slot 0x60: per-frame update)
-        virtual void CfObject_releaseMoveTargets();   //0x5E0 (CfObject slot 0x68)
+        virtual int initialize(CfObjectImpl* impl);       //0x5D4 (CfObject slot 0x58: initialise)
+        virtual void resetState();      //0x5D8 (CfObject slot 0x5C: enable hook)
+        virtual void update();      //0x5DC (CfObject slot 0x60: per-frame update)
+        virtual void release();   //0x5E0 (CfObject slot 0x68)
         virtual void CObjectParam_loadRow();  //0x5E4 (CObjectParam slot 0x48: refresh arts data)
         virtual void scanArtsEntries();               //0x5E8
         virtual int resetArtsState();                 //0x5EC
@@ -70,7 +69,7 @@ namespace cf {
         virtual void setupActionTable();              //0x5FC
         virtual void triggerActionRefreshA();         //0x600
         virtual void triggerActionRefreshB();         //0x604
-        virtual void CfObjectMove_attachEffectSlot(int a, u32 b, int c, u16 d, u8 e); //0x608 (CfObjectMove slot 0x204)
+        virtual void startEffect(int a, u32 b, int c, u16 d, u8 e); //0x608 (CfObjectMove slot 0x204)
 
         // Overrides that reuse an existing offset-0 slot (CActorParam tail).
         virtual void updateStats(CtrlObjectParamEntry* arts);            //0xA4

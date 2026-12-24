@@ -136,7 +136,7 @@ void CfGimmickEne::CfGimmick_Update() {
 void CfGimmickEne::CfGimmick_UpdateColliderMatrix() {}
 
 void CfGimmickEne::bindActor(CfObjectEne* actor) {
-    if (mEneId == actor->unk8C_3) {
+    if (mEneId == actor->mDataIndex) {
         mActor = actor;
         mArts = 0;
         if (!(mState & 4)) {

@@ -420,7 +420,7 @@ void CGimmickGlobal::updateGlobal() {
                 memcpy(savedBits, seenBits, sizeof(savedBits));
                 memcpy(seenBits, gGimmickPartySlotState, sizeof(savedBits));
                 sColiQueryState.linkedMatrixFlag = 0;
-                if (ScnRes_RegPassSelect_E2E8(player->CfObject_getPosVector(), 0x44A05, 0, 0, 3.5f) &&
+                if (ScnRes_RegPassSelect_E2E8(player->getPosVector(), 0x44A05, 0, 0, 3.5f) &&
                     ScnRes_AnyEntryValued_E5C8()) {
                     setFlag(0x8);
                 }
@@ -458,13 +458,13 @@ void CGimmickGlobal::setVisionResumeDist(f32 value) {
         obj = static_cast<cf::CfObjectActor*>(*it);
         u32 local = *obj->mObjectState->getStateData();
         if (testActorStatus(obj, &local, 3) == 0)
-            obj->CfObject_pushRefreshValue(value);
+            obj->setActSpeed(value);
         ++it;
     }
     for (s32 i = 0; i < 3; i++) {
         cf::CfObjectActor* player = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(i));
         if (player)
-            player->CfObject_pushRefreshValue(value);
+            player->setActSpeed(value);
     }
 }
 

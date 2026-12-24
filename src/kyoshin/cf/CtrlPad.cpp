@@ -63,7 +63,7 @@ void cf::CtrlPad::updateAim() {
     int unlock = 0;
     int aimOn = 0;
     int aimOff = 0;
-    player()->mSubObj38->toggleObjectMask8(0x400, 1);
+    player()->mImpl->toggleObjectMask8(0x400, 1);
     if (isHeld(getPadConfigEntry(0x12))) {
         if (target != 0 && !isHeld(3)) {
             if (isLongHeld(getPadConfigEntry(0x12))) {
@@ -77,34 +77,34 @@ void cf::CtrlPad::updateAim() {
     }
     // Clear the lock-on request when its button is released.
     if (!isHeld(getPadConfigEntry(0x10))) {
-        player()->mSubObj38->clearObjectFlags(0x2000);
+        player()->mImpl->clearObjectFlags(0x2000);
     }
     if (unlock != 0) {
-        player()->mSubObj38->toggleObjectMask8(0x2000, 1);
+        player()->mImpl->toggleObjectMask8(0x2000, 1);
         if ((cam->mFlags.mBits & 0x10) != 0) {
             cam->clearFlag(0x10);
-            if (player()->mSubObj38->hasAnyFlags(0x400) == 0) {
+            if (player()->mImpl->hasAnyFlags(0x400) == 0) {
                 aimOff = 1;
             }
         }
     }
     if (lock != 0) {
         if ((cam->mFlags.mBits & 0x10) == 0) {
-            if (player()->mSubObj38->hasAnyFlags(0x2000) == 0) {
+            if (player()->mImpl->hasAnyFlags(0x2000) == 0) {
                 cam->setFlag(0x10, 1);
                 aimOn = 1;
             }
         }
     }
     if ((cam->mFlags.mBits & 0x10) != 0) {
-        cam->setLookatSrc(target->CfObject_getPosVector());
+        cam->setLookatSrc(target->getPosVector());
     }
     if (isShortPressed(getPadConfigEntry(0x13))) {
         cam->setFlag(0x20, 1);
     }
-    cam->setFlag(3, player()->mSubObj38->hasAnyFlags(0x400) == 0);
+    cam->setFlag(3, player()->mImpl->hasAnyFlags(0x400) == 0);
     if (isPressed(getPadConfigEntry(0x14))) {
-        int on = player()->mSubObj38->hasAnyFlags(0x1000);
+        int on = player()->mImpl->hasAnyFlags(0x1000);
         if (on != 0) {
             aimOff = 1;
         }
@@ -113,10 +113,10 @@ void cf::CtrlPad::updateAim() {
         }
     }
     // Facing-angle sync: aim the player at the lock-on target.
-    if (player()->mSubObj38->hasAnyFlags(0x1000) != 0) {
+    if (player()->mImpl->hasAnyFlags(0x1000) != 0) {
         if (target != 0) {
-            ml::CVec3* p1 = player()->CfObject_getPosVector();
-            ml::CVec3* p2 = target->CfObject_getPosVector();
+            ml::CVec3* p1 = player()->getPosVector();
+            ml::CVec3* p2 = target->getPosVector();
             ml::CVec3 d = *p2 - *p1;
             mField10 = 0.0245436926f * nw4r::math::Atan2FIdx(d.x, d.z);
         } else {
@@ -128,13 +128,13 @@ void cf::CtrlPad::updateAim() {
         aimOn = 0;
     }
     if (aimOn != 0) {
-        if (player()->mSubObj38->hasAnyFlags(0x1000) == 0) {
-            player()->mSubObj38->toggleObjectMask8(0x1000, 1);
+        if (player()->mImpl->hasAnyFlags(0x1000) == 0) {
+            player()->mImpl->toggleObjectMask8(0x1000, 1);
         }
     }
     if (aimOff != 0) {
-        if (player()->mSubObj38->hasAnyFlags(0x1000) != 0) {
-            player()->mSubObj38->clearObjectFlags(0x1000);
+        if (player()->mImpl->hasAnyFlags(0x1000) != 0) {
+            player()->mImpl->clearObjectFlags(0x1000);
         }
     }
 }

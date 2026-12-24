@@ -200,7 +200,7 @@ void CREvtModelPc::loadFiles() {
         if (forceLoad == 0) {
             for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::getGimmickListHead()->begin();
                  it != cf::CfGameManager::getGimmickListHead()->end(); it++) {
-                u16 id = static_cast<cf::CfObjectActor*>(*it)->unk8C_3;
+                u16 id = static_cast<cf::CfObjectActor*>(*it)->mDataIndex;
                 if ((id == 8 && decB == 3) || (id == 3 && decB == 8)) {
                     forceLoad = 1;
                     break;
@@ -214,7 +214,7 @@ void CREvtModelPc::loadFiles() {
         cf::CfObjectActor* live = 0;
         for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::getGimmickListHead()->begin();
              it != cf::CfGameManager::getGimmickListHead()->end(); it++) {
-            Tok_Unpack((*it)->mTarget70, &objA, &objB, &objC, &objD);
+            Tok_Unpack((*it)->mResToken, &objA, &objB, &objC, &objD);
             if (decB == objB && decC == 1) {
                 live = static_cast<cf::CfObjectActor*>(*it);
                 break;
@@ -237,11 +237,11 @@ void CREvtModelPc::loadFiles() {
         int skipLoad = 0;
         if (!haveTokens) {
             if (live != 0 && !EvtSeqGetStateBit12()) {
-                mFileHandle[0] = live->CfObject_getSlotBits(1);
-                mFileHandle[1] = live->CfObject_getSlotBits(2);
-                mFileHandle[2] = live->CfObject_getSlotBits(3);
-                mFileHandle[3] = live->CfObject_getSlotBits(4);
-                mFileHandle[4] = live->CfObject_getSlotBits(5);
+                mFileHandle[0] = live->getResId(1);
+                mFileHandle[1] = live->getResId(2);
+                mFileHandle[2] = live->getResId(3);
+                mFileHandle[3] = live->getResId(4);
+                mFileHandle[4] = live->getResId(5);
             } else if (decC == 1 && !EvtSeqGetStateBit12()) {
                 if (forceLoad == 0) {
                     cf::CfGameManager::syncFieldData(decB, 0);
@@ -513,7 +513,7 @@ int CREvtModelPc::vfunc_20() {
     for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::getGimmickListHead()->begin();
          it != cf::CfGameManager::getGimmickListHead()->end(); it++) {
         u32 objEntryId, objParam1, objParam2, objParam3;
-        Tok_Unpack((*it)->mTarget70, &objEntryId, &objParam1, &objParam2, &objParam3);
+        Tok_Unpack((*it)->mResToken, &objEntryId, &objParam1, &objParam2, &objParam3);
 
         // Already loaded if a live character object matches this request.
         if (param1 == objParam1 && param2 == 1) {

@@ -716,17 +716,17 @@ void cf::CTaskREvtSequence::StartSequence() {
         for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::getGimmickListHead()->begin();
              it != cf::CfGameManager::getGimmickListHead()->end(); it++) {
             cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(*it);
-            actor->setPointEnabled(0);
-            actor->CfObjectModel_setModelVisible(0);
-            if (actor->mSubObj98 != 0) {
-                actor->mSubObj98->vfunc84(1);
+            actor->setVisible(0);
+            actor->setWeaponVisible(0);
+            if (actor->mModel != 0) {
+                actor->mModel->vfunc84(1);
             }
         }
     }
     {
         for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::getGimmickList()->begin();
              it != cf::CfGameManager::getGimmickList()->end(); it++) {
-            static_cast<cf::CfObjectActor*>(*it)->setPointEnabled(0);
+            static_cast<cf::CfObjectActor*>(*it)->setVisible(0);
         }
     }
     // Ready scan over the realtime-event list from the camera slot on: any
@@ -752,11 +752,11 @@ void cf::CTaskREvtSequence::StartSequence() {
             for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::spawnGimmickEntity()->begin();
                  it != cf::CfGameManager::spawnGimmickEntity()->end(); it++) {
                 cf::CfObjectModel* model = static_cast<cf::CfObjectModel*>(*it);
-                if (model->mSubObj98 != 0) {
-                    model->mSubObj98->vfunc80(1);
+                if (model->mModel != 0) {
+                    model->mModel->vfunc80(1);
                 }
             }
-            cf::CfMapEffectManager::setPointEnabled(0);
+            cf::CfMapEffectManager::setVisible(0);
         }
     }
     if (isEventPending() != 0) {
@@ -1313,10 +1313,10 @@ void cf::CTaskREvtSequence::StopSequence() {
         for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::getGimmickListHead()->begin();
              it != cf::CfGameManager::getGimmickListHead()->end(); it++) {
             cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(*it);
-            actor->setPointEnabled(1);
-            actor->CfObjectModel_setModelVisible(1);
-            if (actor->mSubObj98 != 0) {
-                actor->mSubObj98->vfunc84(0);
+            actor->setVisible(1);
+            actor->setWeaponVisible(1);
+            if (actor->mModel != 0) {
+                actor->mModel->vfunc84(0);
             }
         }
     }
@@ -1324,7 +1324,7 @@ void cf::CTaskREvtSequence::StopSequence() {
     {
         for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::getGimmickList()->begin();
              it != cf::CfGameManager::getGimmickList()->end(); it++) {
-            static_cast<cf::CfObjectActor*>(*it)->setPointEnabled(1);
+            static_cast<cf::CfObjectActor*>(*it)->setVisible(1);
         }
     }
     // Stop the tasks on the third list unless presentation mode is armed and
@@ -1334,11 +1334,11 @@ void cf::CTaskREvtSequence::StopSequence() {
         for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::spawnGimmickEntity()->begin();
              it != cf::CfGameManager::spawnGimmickEntity()->end(); it++) {
             cf::CfObjectModel* model = static_cast<cf::CfObjectModel*>(*it);
-            if (model->mSubObj98 != 0) {
-                model->mSubObj98->vfunc80(0);
+            if (model->mModel != 0) {
+                model->mModel->vfunc80(0);
             }
         }
-        cf::CfMapEffectManager::setPointEnabled(1);
+        cf::CfMapEffectManager::setVisible(1);
     }
     if (isEventPending() != 0) {
         bindPadSubobjects(1);
@@ -1971,7 +1971,7 @@ u32 EvtSeqResolvePackedResId(u32 resId) {
     for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::getGimmickListHead()->begin();
          it != cf::CfGameManager::getGimmickListHead()->end(); it++) {
         cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(*it);
-        CScnItemModel* part = actor->mField6F8[0];
+        CScnItemModel* part = actor->mWeaponModels[0];
         if (part != 0) {
             u32 packed = Tok_ParseFile(part->getName());
             Tok_Unpack(packed, &b0, &b1, &b2, &b3);
@@ -1979,7 +1979,7 @@ u32 EvtSeqResolvePackedResId(u32 resId) {
                 return packed;
             }
         }
-        part = actor->mField6F8[1];
+        part = actor->mWeaponModels[1];
         if (part != 0) {
             u32 packed = Tok_ParseFile(part->getName());
             Tok_Unpack(packed, &b0, &b1, &b2, &b3);

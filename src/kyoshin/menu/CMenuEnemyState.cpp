@@ -3,7 +3,7 @@
 #include "kyoshin/cf/CPartsChange.hpp"
 #include "kyoshin/code_800B06A4Api.hpp"
 #include "kyoshin/menu/CMenuEnemyState.hpp"
-#include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"  // CfObjectModel::mSubObj98 flags7A4
+#include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"  // CfObjectModel::mModel flags7A4
 #include "kyoshin/cf/object/CfObjectSelectorObj.hpp"
 #include "kyoshin/cf/object/CfObjectPoint.hpp"
 #include "kyoshin/cf/object/CfObjectEne.hpp"
@@ -290,8 +290,8 @@ void CPcSelectCursor::EneSt_CursorUpdate() {
         }
         arrow->SetVisible(true);
 
-        ml::CMat34* sample = target->CfObject_getPosSample(100);
-        ml::CVec3 pos = sample != nullptr ? sample->getTranslation() : *target->CfObject_getPosVector();
+        ml::CMat34* sample = target->getEffectPointMatrix(100);
+        ml::CVec3 pos = sample != nullptr ? sample->getTranslation() : *target->getPosVector();
 
         CScnItemCamera* camera = field04->findCamera(-1);
         ml::CVec3 screen;
@@ -310,7 +310,7 @@ void CPcSelectCursor::EneSt_CursorUpdate() {
         if (screen.y > 160.0f) {
             screen.y = 160.0f;
             ml::CVec3 base;
-            CamMan_ProjectToScreen(&base, camera, *target->CfObject_getPosVector());
+            CamMan_ProjectToScreen(&base, camera, *target->getPosVector());
             base.y -= 224.0f;
             base.y *= -1.0f;
             base.y -= 16.0f;
@@ -556,7 +556,7 @@ inline void CMenuEnemyState::pulseTarget(cf::CfObject* obj, u32 targetId) {
         cf::CfObject* previous = findObjectById(static_cast<int>(unk830));
         if (previous != NULL) {
             if (previous != NULL) {
-                static_cast<cf::CfObjectModel*>(previous)->notifyReady();
+                static_cast<cf::CfObjectModel*>(previous)->resetAmbientColor();
             }
         }
         unk830 = targetId;
@@ -567,7 +567,7 @@ inline void CMenuEnemyState::pulseTarget(cf::CfObject* obj, u32 targetId) {
     pulse.x = size;
     pulse.y = size;
     pulse.z = 1.0f;
-    CfModel_GetSpeedRate(model, &pulse.x);
+    model->setAmbientColor(&pulse.x);
 }
 
 void CMenuEnemyState::Move() {
@@ -596,7 +596,7 @@ void CMenuEnemyState::Move() {
             u32 targetId = Selector_GetInstance()->getTargetId();
             if (targetId != 0) {
                 cf::CfObject* obj = findObjectById(static_cast<int>(targetId));
-                if (obj != NULL && obj->isKind(0x4)) {
+                if (obj != NULL && obj->isKind(cf::CfObject::KIND_ENE)) {
                     pulseTarget(obj, targetId);
                     noTarget = false;
                 }
@@ -607,7 +607,7 @@ void CMenuEnemyState::Move() {
                 cf::CfObject* h = findObjectById(static_cast<int>(unk830));
                 if (h != NULL) {
                     if (h != NULL) {
-                        static_cast<cf::CfObjectModel*>(h)->notifyReady();
+                        static_cast<cf::CfObjectModel*>(h)->resetAmbientColor();
                     }
                 }
                 unk830 = 0;
@@ -646,7 +646,7 @@ void CMenuEnemyState::Move() {
         // r24 in retail's loop = result of MapFx_ResolveOwner (not the early target).
         cf::CfObjectActor* actor2 = MapFx_ResolveOwner(handle);
         int skipDist = 0;
-        if (actor2 != NULL && actor2->mSubObj98 != NULL && actor2->mSubObj98->flags7A4.bit(26)) {
+        if (actor2 != NULL && actor2->mModel != NULL && actor2->mModel->flags7A4.bit(26)) {
             skipDist = 1;
         }
 
@@ -658,7 +658,7 @@ void CMenuEnemyState::Move() {
         // Distance cull + frustum test only when panelType==0 and pc!=NULL.
         // Retail skips both when either gate fails (falls through to flag work).
         if (panel.panelType == 0 && pc != NULL) {
-            if ((*pc->CfObject_getPosVector() - *handle->CfObject_getPosVector()).lenSq() > 10000.0f) {
+            if ((*pc->getPosVector() - *handle->getPosVector()).lenSq() > 10000.0f) {
                 panel.visible = 0;
                 continue;
             }
@@ -666,7 +666,7 @@ void CMenuEnemyState::Move() {
             CScnItemCamera* camera = unk60->findCamera(-1);
             ml::CVec3 eye = camera->mTransform.mPrevPos;
             ml::CVec3 target = camera->mTarget;
-            ml::CVec3 pos = *handle->CfObject_getPosVector();
+            ml::CVec3 pos = *handle->getPosVector();
             if (!CheckViewAngle60(eye, target, pos)) {
                 panel.visible = 0;
                 continue;
@@ -697,11 +697,11 @@ void CMenuEnemyState::Move() {
         this->EneSt_UpdatePanelHighlight(&panel);
 
         {
-            ml::CMat34* sample = handle->CfObject_getPosSample(100);
-            ml::CVec3 posA = sample != nullptr ? sample->getTranslation() : *handle->CfObject_getPosVector();
-            ml::CVec3 posB = *handle->CfObject_getPosVector();
+            ml::CMat34* sample = handle->getEffectPointMatrix(100);
+            ml::CVec3 posA = sample != nullptr ? sample->getTranslation() : *handle->getPosVector();
+            ml::CVec3 posB = *handle->getPosVector();
 
-            if (handle->isKind(0x4000) || handle->isKind(0x8000)) {
+            if (handle->isKind(cf::CfObject::KIND_POINT) || handle->isKind(cf::CfObject::KIND_ATTR)) {
                 // Map icons sit one unit higher.
                 if (handle != NULL
                     && static_cast<cf::CfObjectPoint*>(handle)->getKind() == cf::CfObjectPoint::CF_OBJECT_POINT_KIND_MAP_ICON) {
@@ -907,13 +907,13 @@ void CMenuEnemyState::registerPanel(u32 actorId) {
     // Retail keeps one base (r30) for the panel entry.
     MenuEnemyPanel* panel = &state->panels[freeIdx];
     // Mirror the actor's flag word bits onto the panel state bytes.
-    panel->unk1C = static_cast<u8>((obj->unk64 >> 1) & 1);
-    panel->unk1D = static_cast<u8>((obj->unk64 >> 2) & 1);
-    panel->unk1E = static_cast<u8>((obj->unk64 >> 3) & 1);
-    panel->unk1F = static_cast<u8>((obj->unk64 >> 14) & 1);
+    panel->unk1C = static_cast<u8>((obj->mKindFlags >> 1) & 1);
+    panel->unk1D = static_cast<u8>((obj->mKindFlags >> 2) & 1);
+    panel->unk1E = static_cast<u8>((obj->mKindFlags >> 3) & 1);
+    panel->unk1F = static_cast<u8>((obj->mKindFlags >> 14) & 1);
     panel->unk20 = 0;
     if (panel->unk1F == 0) {
-        panel->unk1F = static_cast<u8>((obj->unk64 >> 15) & 1);
+        panel->unk1F = static_cast<u8>((obj->mKindFlags >> 15) & 1);
     }
 
     panel->actorId = actorId;
@@ -923,9 +923,9 @@ void CMenuEnemyState::registerPanel(u32 actorId) {
     panel->unk24 = 0;
     panel->panelType = 0;
 
-    ml::CMat34* sample = obj->CfObject_getPosSample(100);
-    ml::CVec3 posA = sample != nullptr ? sample->getTranslation() : *obj->CfObject_getPosVector();
-    ml::CVec3 posB = *obj->CfObject_getPosVector();
+    ml::CMat34* sample = obj->getEffectPointMatrix(100);
+    ml::CVec3 posA = sample != nullptr ? sample->getTranslation() : *obj->getPosVector();
+    ml::CVec3 posB = *obj->getPosVector();
     EneSt_PositionPanel(panel, posA, posB);
 
     // The marker is tinted by what the target is.
@@ -1157,9 +1157,9 @@ void CMenuEnemyState::EneSt_UpdatePanelHighlight(MenuEnemyPanel* panel) {
         this->field80->SetVisible(true);
         cf::CfObjectActor* actor2 = (MapFx_ResolveOwner(obj));
         u32 special = 0;
-        if ((obj->unk64 & (1 << 2)) != 0) {
+        if ((obj->mKindFlags & cf::CfObject::KIND_ENE) != 0) {
             // int local so the 0x96b/0x9c9 compares emit signed cmpwi.
-            int id = obj->unk8C_3;
+            int id = obj->mDataIndex;
             if ((u32)(id - 0x967) <= 1 || id == 0x96b || id == 0x9c9) {
                 special = 1;
             }
@@ -1194,7 +1194,7 @@ void CMenuEnemyState::EneSt_UpdatePanelHighlight(MenuEnemyPanel* panel) {
         cf::CfObjectEne* sub = getEffOwner__(obj);
         if (sub != NULL) {
             u8 v = BdatGetU8Direct(::cf::CfBdat::spCurBtlEneListFileData, "frame",
-                                 sub->unk8C_3);
+                                 sub->mDataIndex);
             // Retail clrlwi's the result - keep the u8 narrowing.
             switch (v) {
             case 1:
@@ -1438,9 +1438,9 @@ void CMenuEnemyState::EneSt_RefreshNameColor(MenuEnemyPanel* panel) {
     s32 special = 0;
     cf::CfObject* obj =
         findObjectById(static_cast<int>(panel->actorId));
-    if (obj != NULL && (obj->unk64 & (1 << 2)) != 0) {
+    if (obj != NULL && (obj->mKindFlags & cf::CfObject::KIND_ENE) != 0) {
         // Signed int id: retail uses cmpwi against 0x96b/0x9c9.
-        int id = obj->unk8C_3;
+        int id = obj->mDataIndex;
         if ((u32)(id - 0x967) <= 1 || id == 0x96b || id == 0x9c9) {
             special = 1;
         }
@@ -1649,18 +1649,18 @@ void CMenuEnemyState::EneSt_RefreshMenu() {
 
         // Mirror the actor's flag word bits onto the panel state bytes
         // (retail emits lwz+extrwi per bit).
-                panel->unk1C = ((obj->unk64 >> 1) & 1);
-        panel->unk1D = ((obj->unk64 >> 2) & 1);
-        panel->unk1E = ((obj->unk64 >> 3) & 1);
-        panel->unk1F = ((obj->unk64 >> 14) & 1);
+                panel->unk1C = ((obj->mKindFlags >> 1) & 1);
+        panel->unk1D = ((obj->mKindFlags >> 2) & 1);
+        panel->unk1E = ((obj->mKindFlags >> 3) & 1);
+        panel->unk1F = ((obj->mKindFlags >> 14) & 1);
         panel->unk20 = 0;
         panel->unk21 = 0;
         panel->unk22 = 0;
         if (panel->unk1F == 0) {
-            panel->unk1F = ((obj->unk64 >> 15) & 1);
+            panel->unk1F = ((obj->mKindFlags >> 15) & 1);
         }
         if (panel->unk1F == 0) {
-            u8 fv = ((obj->unk64 >> 8) & 1);
+            u8 fv = ((obj->mKindFlags >> 8) & 1);
             panel->unk1F = fv;
             panel->unk20 = fv;
         }
@@ -1682,9 +1682,9 @@ void CMenuEnemyState::EneSt_RefreshMenu() {
         panel->unk24 = 0;
         panel->panelType = 1;
 
-        ml::CMat34* sample = obj->CfObject_getPosSample(100);
-        ml::CVec3 posA = sample != nullptr ? sample->getTranslation() : *obj->CfObject_getPosVector();
-        ml::CVec3 posB = *obj->CfObject_getPosVector();
+        ml::CMat34* sample = obj->getEffectPointMatrix(100);
+        ml::CVec3 posA = sample != nullptr ? sample->getTranslation() : *obj->getPosVector();
+        ml::CVec3 posB = *obj->getPosVector();
         EneSt_PositionPanel(panel, posA, posB);
 
         // The marker is tinted by what the target is.
@@ -1780,16 +1780,16 @@ void CMenuEnemyState::EneSt_RefreshMenu() {
         this->field82C = lastId;
 
         // Mirror the actor's flag word bits onto the panel state bytes.
-                panel->unk1C = ((obj->unk64 >> 1) & 1);
-        panel->unk1D = ((obj->unk64 >> 2) & 1);
-        panel->unk1E = ((obj->unk64 >> 3) & 1);
-        panel->unk1F = ((obj->unk64 >> 14) & 1);
+                panel->unk1C = ((obj->mKindFlags >> 1) & 1);
+        panel->unk1D = ((obj->mKindFlags >> 2) & 1);
+        panel->unk1E = ((obj->mKindFlags >> 3) & 1);
+        panel->unk1F = ((obj->mKindFlags >> 14) & 1);
         panel->unk20 = 0;
         if (panel->unk1F == 0) {
-            panel->unk1F = ((obj->unk64 >> 15) & 1);
+            panel->unk1F = ((obj->mKindFlags >> 15) & 1);
         }
         if (panel->unk1F == 0) {
-            u8 fv = ((obj->unk64 >> 8) & 1);
+            u8 fv = ((obj->mKindFlags >> 8) & 1);
             panel->unk1F = fv;
             panel->unk20 = fv;
         }
@@ -1801,9 +1801,9 @@ void CMenuEnemyState::EneSt_RefreshMenu() {
         panel->unk24 = 0;
         panel->panelType = 1;
 
-        ml::CMat34* sample = obj->CfObject_getPosSample(100);
-        ml::CVec3 posA = sample != nullptr ? sample->getTranslation() : *obj->CfObject_getPosVector();
-        ml::CVec3 posB = *obj->CfObject_getPosVector();
+        ml::CMat34* sample = obj->getEffectPointMatrix(100);
+        ml::CVec3 posA = sample != nullptr ? sample->getTranslation() : *obj->getPosVector();
+        ml::CVec3 posB = *obj->getPosVector();
         EneSt_PositionPanel(panel, posA, posB);
 
         // The marker is tinted by what the target is.

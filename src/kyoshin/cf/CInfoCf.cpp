@@ -31,7 +31,7 @@ void CInfoCf::setStarted() {
 void CInfoCf::refreshSettings() {
     CfGameManager::getInstance();
     mGameFlags = getGameFlags();
-    CfRes_getInstPtrBC();
+    CfRes_getPreloadMapEntry();
     mPreloadBuffer = KyoshinHeap::getPreloadBuffer();
     u32 size = KyoshinHeap::getPreloadSharedSize();
     u32 flags = mFlags & ~FLAG_CAN_START;

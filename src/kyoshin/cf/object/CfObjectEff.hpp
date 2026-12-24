@@ -32,7 +32,7 @@ class CfObjectModel;
 
 namespace cf {
 
-// Effect sources are ResInfoEntry records (cf. CfRes_getInstPtr170's
+// Effect sources are ResInfoEntry records (cf. CfRes_getMapObjEntry's
 // ResInfoEntry* cast in CfResObjImpl.cpp): +0x0C is the validity word
 // gating the 0x10/0x11 types, +0x2C is the cf::IResInfo whose vtable slot
 // 0x40 (cf::IResInfo::isInUse) validates the entry.
@@ -44,9 +44,9 @@ namespace cf {
 // then CfObjectEff's own appended virtuals at +0x188..+0x1A4.
 class CfObjectEff : public CfObject, CScheduleChild {
 public:
-    // 0x70-0x8F live in CfObject: mTarget70 (packed type/id, top 5 bits =
+    // 0x70-0x8F live in CfObject: mResToken (packed type/id, top 5 bits =
     // type), mObjectId, mObjectName/
-    // mObjectNameLen (effect name), unk8C_3 (effect count; createEffect_
+    // mObjectNameLen (effect name), mDataIndex (effect count; createEffect_
     // passes count-1), field_0x8E (ptmf-table dispatch counter).
     // 0x90: CScheduleChild sub-object (vptr only).
     CSchedule* mChildEff;    // 0x94 effect schedule (EffRoot_AddSchedReq)
@@ -76,29 +76,29 @@ public:
     virtual ~CfObjectEff();
 
     // CfObject overrides (retail .text order).
-    virtual int CfObject_initialize(CfObjectImpl* impl);            // 0x58
-    virtual void CfObject_releaseMoveTargets();                     // 0x68 (effect cleanup)
-    virtual void CfObject_UnkVirtualFunc7(const ml::CVec3* vec);                        // 0x6C (impl slot-0xA8 notify)
-    virtual void CfObject_setImpl(CfObjectImpl* impl);              // 0x70
-    virtual void setPointEnabled(int flag);                         // 0x158
-    virtual void CfObject_pushRefreshValue(float v);                // 0x88
-    virtual void CfObject_setMoveTargetVec(const ml::CVec3* vec);   // 0x9C
-    virtual void CfObject_syncMoveTarget(const ml::CVec3* vec);     // 0xA8
-    virtual void CfObject_snapMoveTarget(const ml::CVec3* pos, float scale); // 0xB4
-    virtual void CfObject_applyMoveOffset(const ml::CVec3* vec, float amount); // 0xB8
-    virtual void CfObject_setPosXZ(float x, float z);               // 0xA0
-    virtual void CfObject_setRotVec(const ml::CVec3* vec);          // 0xBC
-    virtual void* CfObject_getField48();                            // 0xC0
-    virtual void CfObject_setMoveHeadAngle(float y);                // 0xC4
-    virtual float CfObject_getMoveHeadAngle();                      // 0xCC
-    virtual void CfObject_syncMoveHead(float deg);                  // 0xD0
-    virtual float CfObject_getScaledAngle();                        // 0xD8
-    virtual void CfObject_setObjScale(float value);                 // 0xDC
-    virtual float CfObject_getObjScale();                           // 0xE0
-    virtual void CfObject_update();                        // 0x60 (per-frame effect update)
-    virtual int CfObject_checkSubReady();    // 0x160 (enabled flag)
-    virtual void CfObject_applyMoveYaw(float deg);                  // 0xD4
-    virtual void CfObject_setMoveYaw(float value);                  // 0xC8
+    virtual int initialize(CfObjectImpl* impl);            // 0x58
+    virtual void release();                     // 0x68 (effect cleanup)
+    virtual void vfunc6C(const ml::CVec3* vec);                        // 0x6C (impl slot-0xA8 notify)
+    virtual void setImpl(CfObjectImpl* impl);              // 0x70
+    virtual void setVisible(int flag);                         // 0x158
+    virtual void setActSpeed(float v);                // 0x88
+    virtual void setPos(const ml::CVec3* vec);   // 0x9C
+    virtual void warp(const ml::CVec3* vec);     // 0xA8
+    virtual void setPosOnGround(const ml::CVec3* pos, float scale); // 0xB4
+    virtual void warpToGround(const ml::CVec3* vec, float amount); // 0xB8
+    virtual void setPosXZ(float x, float z);               // 0xA0
+    virtual void setRot(const ml::CVec3* vec);          // 0xBC
+    virtual ml::CVec3* getRot();                            // 0xC0
+    virtual void setRotY(float y);                // 0xC4
+    virtual float getRotY();                      // 0xCC
+    virtual void setRotYDeg(float deg);                  // 0xD0
+    virtual float getRotYDeg();                        // 0xD8
+    virtual void setObjScale(float value);                 // 0xDC
+    virtual float getObjScale();                           // 0xE0
+    virtual void update();                        // 0x60 (per-frame effect update)
+    virtual int isVisible();    // 0x160 (enabled flag)
+    virtual void snapRotYDeg(float deg);                  // 0xD4
+    virtual void snapRotY(float value);                  // 0xC8
 
     // Appended virtuals (retail vtable +0x188..+0x1A4, declaration order).
     virtual u32 hasChildEffs_();               // +0x188

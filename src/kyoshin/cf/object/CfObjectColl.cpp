@@ -43,26 +43,26 @@ void CfCollCircleImpl::drawDebug(CfObjectColl* coll) {
     gx.setCol(col);
 
     u32 uval = static_cast<u32>(coll->field_0xB8);
-    ml::CVec3* pos = coll->CfObject_getPosVector();
+    ml::CVec3* pos = coll->getPosVector();
     gx.renderCircle(*pos, 0x24, static_cast<float>(uval));
 }
 
 int CfCollCircleImpl::pushOut(CfObjectColl* coll, CfObject* obj, ml::CVec3* out, float offset) {
     u32 uval = static_cast<u32>(coll->field_0xB8);
-    ml::CVec3* pos = coll->CfObject_getPosVector();
+    ml::CVec3* pos = coll->getPosVector();
     return VecMath_PushOutCircleXZ(obj, *pos, static_cast<float>(uval), out);
 }
 
 // ---- CfCollSphereImpl ----
 void CfCollSphereImpl::drawDebug(CfObjectColl* coll) {
     u32 uval = static_cast<u32>(coll->field_0xB8);
-    ml::CVec3* pos = coll->CfObject_getPosVector();
+    ml::CVec3* pos = coll->getPosVector();
     cf::CfDebugDrawManager::renderSphere(pos, static_cast<float>(uval));
 }
 
 int CfCollSphereImpl::pushOut(CfObjectColl* coll, CfObject* obj, ml::CVec3* out, float offset) {
     u32 uval = static_cast<u32>(coll->field_0xB8);
-    ml::CVec3* pos = coll->CfObject_getPosVector();
+    ml::CVec3* pos = coll->getPosVector();
     return VecMath_PushOutSphere(obj, *pos, static_cast<float>(uval), out);
 }
 
@@ -89,7 +89,7 @@ void CfCollAABBImpl::drawDebug(CfObjectColl* coll) {
     mat.m[2][3] = 0.0f;
 
     // world position via CfObject virtual at +0xAC
-    mat.replaceTranslation(*coll->CfObject_getPosVector());
+    mat.replaceTranslation(*coll->getPosVector());
 
     ml::CCol4 lineCol;
     if ((int)coll->field_0x94 == 1) {
@@ -230,25 +230,25 @@ extern "C" u32 Tok_ParseFile(const char* path);
 // Null-guarded bit-15 flag test on +0x64
 // set (retail keeps the object pointer in r3 and tests with r0 via bclr 4,2).
 cf::CfObjectColl* CollObjHasFlag64Bit15(cf::CfObject* obj) {
-    if (obj && (obj->unk64 & 0x8000))
+    if (obj && (obj->mKindFlags & cf::CfObject::KIND_ATTR))
         return static_cast<cf::CfObjectColl*>(obj);
     return 0;
 }
 
 namespace cf {
 
-int CfObjectColl::CfObject_initialize(CfObjectImpl* impl) {
+int CfObjectColl::initialize(CfObjectImpl* impl) {
     field_0x154 = 0.0f;
-    CfObject_setImpl(impl);
+    setImpl(impl);
     return true;
 }
 
 CfObjectColl::~CfObjectColl() {
-    CfObject_releaseMoveTargets();
+    release();
 }
 
-void CfObjectColl::CfObject_reset() {
-    setPointEnabled(1);
+void CfObjectColl::resetState() {
+    setVisible(1);
 }
 
 } // namespace cf
@@ -273,15 +273,15 @@ cf::CfCollImpl* getCollImpl(cf::CfObjectColl* coll) {
 
 namespace cf {
 
-void CfObjectColl::CfObject_UnkVirtualFunc7(const ml::CVec3* vec) {
-    CfObjectPoint::CfObject_UnkVirtualFunc7(vec);
+void CfObjectColl::vfunc6C(const ml::CVec3* vec) {
+    CfObjectPoint::vfunc6C(vec);
 }
 
 } // namespace cf
 
 // Null-guarded bit-13 flag test on +0x68: reject when the object is marked
 // as coll-disabled, optionally fetch the current vector through the CfObject
-// slot at vtable +0xAC (CfObject_getPosVector), then run the resource load
+// slot at vtable +0xAC (getPosVector), then run the resource load
 // through the coll-impl singleton (cf::CfCollImpl slot +0x0C) and drive the
 // per-state +0x154 timer update.
 // Retail symbol is flat/unmangled; C linkage keeps the emitted name
@@ -294,7 +294,7 @@ int cf::CfObjectColl::loadResourceTimed(CfObject* obj, ml::CVec3* out, float f1)
     if (flags & 0x00040000)
         return 0;
     if (!(flags & 0x00010000) && out != NULL) {
-        *out = *obj->CfObject_getPosVector();
+        *out = *obj->getPosVector();
         out = NULL; // vector already captured; loader receives a null sink
     }
     int ok = getCollImpl(this)->pushOut(this, obj, out, f1);
@@ -344,7 +344,7 @@ int cf::CfObjectColl::loadResourceTimed(CfObject* obj, ml::CVec3* out, float f1)
             field_0x150 = VecMath_SegmentParam(
                 mSegStart,
                 mSegEnd,
-                *obj->CfObject_getPosVector());
+                *obj->getPosVector());
         }
     }
     return ok;
@@ -353,14 +353,14 @@ int cf::CfObjectColl::loadResourceTimed(CfObject* obj, ml::CVec3* out, float f1)
 
 namespace cf {
 
-void CfObjectColl::CfObject_syncMoveTarget(const ml::CVec3* vec) {
-    CfObject_setMoveTargetVec(vec);
+void CfObjectColl::warp(const ml::CVec3* vec) {
+    setPos(vec);
 }
 
 // Snap to the ground through slot 0xB4, then commit the snapped position.
-void CfObjectColl::CfObject_applyMoveOffset(const ml::CVec3* vec, float amount) {
-    CfObject_snapMoveTarget(vec, amount);
-    CfObject_setMoveTargetVec(&mPos);
+void CfObjectColl::warpToGround(const ml::CVec3* vec, float amount) {
+    setPosOnGround(vec, amount);
+    setPos(&mPos);
 }
 
 } // namespace cf
@@ -369,7 +369,7 @@ void CfObjectColl::CfObject_applyMoveOffset(const ml::CVec3* vec, float amount) 
 // timer reset and flag bit 0.
 void cf::CfObjectColl::setupVecsState6(const ml::CVec3* a, const ml::CVec3* b,
                    u32 p4, u32 p5, u32 p6, u32 p7, float val) {
-    this->CfObject_setMoveTargetVec(a);
+    this->setPos(a);
     this->mSegStart = *a;
     this->mSegEnd = *b;
     this->field_0xB8 = val;
@@ -386,7 +386,7 @@ void cf::CfObjectColl::setupVecsState6(const ml::CVec3* a, const ml::CVec3* b,
 // Two-point shape: refresh through vtable slot 0x9C, store both endpoints and
 // the radius, then stamp shape 5 / state 1.
 void cf::CfObjectColl::setupVecsState1(const ml::CVec3* a, const ml::CVec3* b, float val) {
-    this->CfObject_setMoveTargetVec(a);
+    this->setPos(a);
     this->mSegStart = *a;
     this->mSegEnd = *b;
     this->field_0xB8 = val;
@@ -398,7 +398,7 @@ void cf::CfObjectColl::setupVecsState1(const ml::CVec3* a, const ml::CVec3* b, f
 // Store the lerp endpoint pair and its two scalars after refreshing through
 // vtable slot 0x9C.
 void cf::CfObjectColl::setupVecPair(const ml::CVec3* a, const ml::CVec3* b, float f1, float f2) {
-    this->CfObject_setMoveTargetVec(a);
+    this->setPos(a);
     this->mLerpStart = *a;
     this->mLerpEnd = *b;
     this->field_0xD4 = f1;
@@ -420,7 +420,7 @@ void cf::CfObjectColl::setupRotBoxFromAVec(ml::CVec3* a, const ml::CVec3* ext,
     this->mSegStart = *a;
     this->mSegEnd = *a;
     this->field_0xB8 = 0.0f;
-    this->CfObject_setMoveTargetVec(a);
+    this->setPos(a);
     ml::CMat34& mat = this->mBoxMtx;
     this->mBoxMin.x = -ext->x;
     this->mBoxMin.y = 0.0f;
@@ -465,7 +465,7 @@ ml::CVec3 cf::CfObjectColl::getLerpPos() {
 // markers of CMiniMap::UpdateMapIcons take it straight from the call.
 ml::CVec3 cf::CfObjectColl::getCenterPos() {
     if ((int)field_0x98 == 3) {
-        return *CfObject_getPosVector();
+        return *getPosVector();
     }
     ml::CVec3 center = (mSegStart + mSegEnd) * 0.5f;
     return center;
@@ -474,7 +474,7 @@ ml::CVec3 cf::CfObjectColl::getCenterPos() {
 // Two-point shape: refresh through vtable slot 0x9C, store both endpoints and
 // the radius, then stamp shape 4 / state 0.
 void cf::CfObjectColl::setupVecsState0(const ml::CVec3* a, const ml::CVec3* b, float val) {
-    this->CfObject_setMoveTargetVec(a);
+    this->setPos(a);
     this->mSegStart = *a;
     this->mSegEnd = *b;
     this->field_0xB8 = val;
@@ -485,7 +485,7 @@ void cf::CfObjectColl::setupVecsState0(const ml::CVec3* a, const ml::CVec3* b, f
 // Two-point shape: refresh through vtable slot 0x9C, store both endpoints and
 // the radius, then stamp shape 4 / state 2.
 void cf::CfObjectColl::setupVecsState2(const ml::CVec3* a, const ml::CVec3* b, float val) {
-    this->CfObject_setMoveTargetVec(a);
+    this->setPos(a);
     this->mSegStart = *a;
     this->mSegEnd = *b;
     this->field_0xB8 = val;
@@ -496,7 +496,7 @@ void cf::CfObjectColl::setupVecsState2(const ml::CVec3* a, const ml::CVec3* b, f
 // Two-point shape: refresh through vtable slot 0x9C, store both endpoints and
 // the radius, then stamp shape 4 / state 3.
 void cf::CfObjectColl::setupVecsState3(const ml::CVec3* a, const ml::CVec3* b, float val) {
-    this->CfObject_setMoveTargetVec(a);
+    this->setPos(a);
     this->mSegStart = *a;
     this->mSegEnd = *b;
     this->field_0xB8 = val;
@@ -507,7 +507,7 @@ void cf::CfObjectColl::setupVecsState3(const ml::CVec3* a, const ml::CVec3* b, f
 // Two-point shape: refresh through vtable slot 0x9C, store both endpoints and
 // the radius, then stamp shape 4 / state 5.
 void cf::CfObjectColl::setupVecsState5(const ml::CVec3* a, const ml::CVec3* b, float val) {
-    this->CfObject_setMoveTargetVec(a);
+    this->setPos(a);
     this->mSegStart = *a;
     this->mSegEnd = *b;
     this->field_0xB8 = val;
@@ -519,7 +519,7 @@ void cf::CfObjectColl::setupVecsState5(const ml::CVec3* a, const ml::CVec3* b, f
 // 0xD8 block, build a Y-rotation matrix at +0xF0 (angle scaled to FIdx space),
 // invert it in place, then stamp the state words 0x98=3 / 0x94=5.
 void cf::CfObjectColl::setupRotBoxState5(ml::CVec3* pos, const ml::CVec3* ext, float angle) {
-    this->CfObject_setMoveTargetVec(pos);
+    this->setPos(pos);
     ml::CMat34& mat = this->mBoxMtx;
     ml::CVec3 e;
     e.x = ext->x;
@@ -558,7 +558,7 @@ void cf::CfObjectColl::setupRotBoxState5(ml::CVec3* pos, const ml::CVec3* ext, f
 // the radius, then stamp shape 4 / state 4.
 void cf::CfObjectColl::setupVecsState4(const ml::CVec3* a, const ml::CVec3* b, float val) {
     field_0x154 = 0.0f;
-    CfObject_setMoveTargetVec(a);
+    setPos(a);
     mSegStart = *a;
     mSegEnd = *b;
     field_0xB8 = val;
@@ -572,7 +572,7 @@ void cf::CfObjectColl::setupVecsState4(const ml::CVec3* a, const ml::CVec3* b, f
 // pos is intentionally non-const: retail relies on potential aliasing with
 // the matrix block, which keeps both translation stores alive.
 void cf::CfObjectColl::setupRotBoxState4Timed(ml::CVec3* pos, const ml::CVec3* ext, float angle) {
-    CfObject_setMoveTargetVec(pos);
+    setPos(pos);
     ml::CMat34& mat = mBoxMtx;
     ml::CVec3 e;
     e.x = ext->x;

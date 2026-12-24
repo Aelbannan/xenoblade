@@ -25,7 +25,7 @@ OrderConfigEntry sOrderConfigTable[8] = {
 // Look up the order-config row keyed by the object's +0x3F28 id.
 static inline OrderConfigEntry* findOrderConfig(cf::CfObjectActor* obj) {
     for (OrderConfigEntry* e = sOrderConfigTable; e->key != 0; e++) {
-        if (e->key == obj->unk8C_3) {
+        if (e->key == obj->mDataIndex) {
             return e;
         }
     }

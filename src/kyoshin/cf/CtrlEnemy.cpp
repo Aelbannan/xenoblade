@@ -34,7 +34,7 @@ cf::CtrlEnemy::~CtrlEnemy() {
 // +0x8C gauge, run the self vtable slots 0x8C then 0x58.
 void cf::CtrlEnemy::updateInput() {
     this->mField4 = 0;
-    if (this->field_0x80->CfObject_getMoveSpeedRate() > 0.0f) {
+    if (this->field_0x80->getActSpeed() > 0.0f) {
         this->decideAction();
         this->parseActEntry();
     }
@@ -153,20 +153,20 @@ void cf::CtrlEnemy::decideAction() {
             || this->field_0x80->hasActorStatus(0x6)
             || this->field_0x80->hasActorStatus(0x806)) {
         if (this->field_0x80->checkStateFlags(0x4) != 0) {
-            if (!this->field_0x80->CfObject_getMoveFactor()) {
+            if (!this->field_0x80->getMoveSpeedRate()) {
                 this->field_0x80->setStateBitFlag(0x4);
             } else {
                 this->mField14 = 0.0f;
-                this->field_0x80->CfObject_setMoveHeadAngle(this->mFieldC);
-                this->field_0x80->setAnimModeArgs(0x3, 0, -0x1, 0x1);
+                this->field_0x80->setRotY(this->mFieldC);
+                this->field_0x80->startAct(0x3, 0, -0x1, 0x1);
                 this->field_0x80->setStateBitFlag(0x4);
             }
         }
     }
 }
 
-float cf::CfObjectMove::CfObject_getMoveFactor() {
-    return mField6EC;
+float cf::CfObjectMove::getMoveSpeedRate() {
+    return mSpeedRate;
 }
 
 // Picks an enemy to attack on sight: lists the candidates for the actor's way
@@ -182,32 +182,32 @@ int cf::CtrlEnemy::pickNearestEnemy() {
     }
 
     // Eye position: the head sample, else one unit above the actor.
-    ml::CMat34* head = this->field_0x80->CfObject_getPosSample(0x64);
+    ml::CMat34* head = this->field_0x80->getEffectPointMatrix(0x64);
     ml::CVec3 eye;
     eye.set(head != 0 ? head->getTranslation()
-                      : *this->field_0x80->CfObject_getPosVector() + ml::CVec3(0.0f, 1.0f, 0.0f));
+                      : *this->field_0x80->getPosVector() + ml::CVec3(0.0f, 1.0f, 0.0f));
 
     CfEnumListHolder holder;
     switch (*this->field_0x80->getDetects()) {
     case 1: {
         holder.get()->startEnumObjects(0x20, 0x900);
-        ml::CVec3* pos = this->field_0x80->CfObject_getPosVector();
+        ml::CVec3* pos = this->field_0x80->getPosVector();
         holder.rebuildByDistanceCone(pos, 0, *this->field_0x80->getSearchRange(),
                                      *this->field_0x80->getSearchAngle(),
-                                     this->field_0x80->CfObject_getMoveHeadAngle());
+                                     this->field_0x80->getRotY());
         holder.get()->filterLineOfSight(&eye, 0);
         break;
     }
     case 2: {
         holder.get()->startEnumObjects(0x20, 0xa00);
-        ml::CVec3* pos = this->field_0x80->CfObject_getPosVector();
+        ml::CVec3* pos = this->field_0x80->getPosVector();
         holder.filterInRange(pos, 0, *this->field_0x80->getSearchRange());
         holder.get()->filterLineOfSight(&eye, 0);
         break;
     }
     case 3: {
         holder.get()->startEnumObjects(0x20, 0x800);
-        ml::CVec3* pos = this->field_0x80->CfObject_getPosVector();
+        ml::CVec3* pos = this->field_0x80->getPosVector();
         holder.filterInRange(pos, 0, *this->field_0x80->getSearchRange());
         holder.get()->filterArtsKind(0);
         holder.get()->filterLineOfSight(&eye, 0);
@@ -215,7 +215,7 @@ int cf::CtrlEnemy::pickNearestEnemy() {
     }
     case 4: {
         holder.get()->startEnumObjects(0x20, 0x800);
-        ml::CVec3* pos = this->field_0x80->CfObject_getPosVector();
+        ml::CVec3* pos = this->field_0x80->getPosVector();
         holder.filterInRange(pos, 0, *this->field_0x80->getSearchRange());
         holder.get()->filterValueBelow(0, 0.15f);
         break;
@@ -239,7 +239,7 @@ int cf::CtrlEnemy::pickNearestEnemy() {
             continue;
         }
 
-        f32 distSq = (*obj->CfObject_getPosVector() - *this->field_0x80->CfObject_getPosVector()).lenSq();
+        f32 distSq = (*obj->getPosVector() - *this->field_0x80->getPosVector()).lenSq();
         // The status against this enemy's way of noticing shortens its range.
         if (this->field_0x80->mActorFlags & 0x10000) {
             if (obj->isStatusActive(0xba)) {
@@ -288,7 +288,7 @@ int cf::CtrlEnemy::pickSameTypeEnemy() {
     CfEnumListHolder holder;
     this->field_0x80->getDetects();
     holder.get()->startEnumObjects(0x80000000, 0);
-    ml::CVec3* pos = this->field_0x80->CfObject_getPosVector();
+    ml::CVec3* pos = this->field_0x80->getPosVector();
     f32 gauge = *this->field_0x80->getSearchRange();
     holder.get()->filterInRange(pos, 0, gauge);
     for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {

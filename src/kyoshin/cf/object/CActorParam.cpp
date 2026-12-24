@@ -403,7 +403,7 @@ cf::CActorParam* CActorParam_copyAll(cf::CActorParam* dst, cf::CActorParam* src)
 // (CObjectState.hpp), called directly without a local helper.
 
 // The embedded move subobject (actor+0x3E9C) slots +0x4C/+0xAC are
-// CObjectParam_getTargetId / CfObject_getPosVector (CObjectParam.hpp /
+// CObjectParam_getTargetId / getPosVector (CObjectParam.hpp /
 // CfObject.hpp), called directly without a local helper.
 
 // Secondary arts-row object at sub (owner: cf::CAttackParam arts family,
@@ -737,7 +737,7 @@ unk28_done:
                 if (!this->getOwner()) break;
                 if (this->getOwner()->mTarget[0] == 0) break;
                 if (!(this->getOwner()->mTarget[0]->field4EC & 2)) break;
-                if (!(this->getOwner()->unk64 & 2)) break;
+                if (!(this->getOwner()->mKindFlags & cf::CfObject::KIND_PC)) break;
                 this->removeStatusEntry(e);
                 break;
             }
@@ -749,13 +749,13 @@ unk28_done:
                 if ((this->mActorFlags & 0x40000) && testActorStatus(this, this->mObjectState->getStateData(), 0x16)) break;
                 {
                     CfEnumListHolder holder;
-                    if (this->getOwner()->unk64 & 2) {
+                    if (this->getOwner()->mKindFlags & cf::CfObject::KIND_PC) {
                         holder.get()->startEnumObjects(0x4000, 0x800);
-                        ml::CVec3* pos = this->getOwner()->CfObject_getPosVector();
+                        ml::CVec3* pos = this->getOwner()->getPosVector();
                         holder.get()->filterInRange(pos, 0, (float)e->mValue2);
                     } else {
                         holder.get()->startEnumObjects(0x20, 0x800);
-                        ml::CVec3* pos = this->getOwner()->CfObject_getPosVector();
+                        ml::CVec3* pos = this->getOwner()->getPosVector();
                         holder.get()->filterInRange(pos, 0, (float)e->mValue2);
                     }
                     cf::CBattleStateEntry st;
@@ -807,13 +807,13 @@ unk28_done:
                 if (this->isStatusActive(0x109)) range *= 2.5f;
                 {
                     CfEnumListHolder holder;
-                    if (this->getOwner()->unk64 & 2) {
+                    if (this->getOwner()->mKindFlags & cf::CfObject::KIND_PC) {
                         holder.get()->startEnumObjects(0x20, 0x800);
-                        ml::CVec3* pos = this->getOwner()->CfObject_getPosVector();
+                        ml::CVec3* pos = this->getOwner()->getPosVector();
                         holder.get()->filterInRange(pos, 0, range);
                     } else {
                         holder.get()->startEnumObjects(0x4000, 0x800);
-                        ml::CVec3* pos = this->getOwner()->CfObject_getPosVector();
+                        ml::CVec3* pos = this->getOwner()->getPosVector();
                         holder.get()->filterInRange(pos, 0, range);
                     }
                     cf::CBattleStateEntry st;
@@ -1183,8 +1183,8 @@ void cf::CActorParam::updateStats(cf::CtrlObjectParamEntry* arts) {
         this->mCurrentStats.delay *= (100 - this->mRateBonus1.attackSpeed) / 100.0f;
     }
 
-    if (getOwner() != NULL && (getOwner()->unk64 & 2)) {
-        float limit = 40.0f / *getOwner()->CfObject_getMoveRateScale();
+    if (getOwner() != NULL && (getOwner()->mKindFlags & cf::CfObject::KIND_PC)) {
+        float limit = 40.0f / *getOwner()->getRunSpeed();
         if (this->mCurrentStats.speedRate < 0.0f) this->mCurrentStats.speedRate = 0.0f;
         else if (this->mCurrentStats.speedRate > limit) this->mCurrentStats.speedRate = limit;
     }
@@ -1194,7 +1194,7 @@ void cf::CActorParam::updateStats(cf::CtrlObjectParamEntry* arts) {
     UnkVirtualFunc173();
     this->mCurrentStats.critRate += (s16)this->mCurrentStats.getAttLev();
 
-    if (getOwner() != NULL && (getOwner()->unk64 & 2)) {
+    if (getOwner() != NULL && (getOwner()->mKindFlags & cf::CfObject::KIND_PC)) {
         if (this->mCurrentStats.maxHp < 0.0f) this->mCurrentStats.maxHp = 0.0f;
         else if (this->mCurrentStats.maxHp > 9999.0f) this->mCurrentStats.maxHp = 9999.0f;
     }
@@ -1224,8 +1224,8 @@ void cf::CActorParam::updateStats(cf::CtrlObjectParamEntry* arts) {
     this->mRateBonus2 = this->mRateBonus1;
     std::memset(&this->mRateBonus1, 0, sizeof(this->mRateBonus1));
 
-    if (getOwner() != NULL && (getOwner()->unk64 & 2)) {
-        cf::CtrlObjectParamEntry* entry = CtrlObjectParam_GetCharEntry(getOwner()->unk8C_3);
+    if (getOwner() != NULL && (getOwner()->mKindFlags & cf::CfObject::KIND_PC)) {
+        cf::CtrlObjectParamEntry* entry = CtrlObjectParam_GetCharEntry(getOwner()->mDataIndex);
         if (entry != NULL) {
             // Mirror the result into the character record's own param.
             *entry->mParam.getCurrentStats() = this->mCurrentStats;
@@ -1244,8 +1244,8 @@ void cf::CActorParam::updateStats(cf::CtrlObjectParamEntry* arts) {
 void cf::CActorParam::addEquipStats(cf::CtrlObjectParamEntry* arg) {
     if (arg == NULL) {
         if (this->getOwner() == NULL) return;
-        if (!(this->getOwner()->unk64 & 2)) return;
-        arg = CtrlObjectParam_GetCharEntry(this->getOwner()->unk8C_3);
+        if (!(this->getOwner()->mKindFlags & cf::CfObject::KIND_PC)) return;
+        arg = CtrlObjectParam_GetCharEntry(this->getOwner()->mDataIndex);
     }
     this->mEquipEvasion = 0;
     bool unarmored = true;
@@ -1483,7 +1483,7 @@ void cf::CActorParam::addTpForAttack(const CActorMove* move) {
         bonus += (float)this->findStatusEntry(0x98)->mValue2;
     }
     if (arts->unk78 & 0x40000000) {
-        if ((this->getOwner()->unk64 & 2) && this->getOwner()->unk8C_3 == 5) {
+        if ((this->getOwner()->mKindFlags & cf::CfObject::KIND_PC) && this->getOwner()->mDataIndex == 5) {
             if (this->isStatusActive(0xC9) != 0) {
                 rate *= (1.0f - (float)this->findStatusEntry(0xC9)->mValue / 100.0f);
             }
@@ -1635,7 +1635,7 @@ void cf::CActorParam::addTpForDamage(const CActorMove* move) {
     }
 
     if (this->getStatusTable() != NULL) {
-        if (this->getOwner()->unk64 & 2) {
+        if (this->getOwner()->mKindFlags & cf::CfObject::KIND_PC) {
             if (this->isDead() == 0) {
                 s32 v;
                 if (this->getStatusTable()->GetSum(0x37, &v)) {
@@ -1652,7 +1652,7 @@ void cf::CActorParam::addTpForDamage(const CActorMove* move) {
                             holder.get()->startEnumObjects(0x20, 0x800);
                             for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
                                 cf::CfObjectActor* actor =MapFx_ResolveOwner(holder.get()->getObjectAt(i));
-                                if (actor->unk8C_3 == 1) {
+                                if (actor->mDataIndex == 1) {
                                     int heal = (int)((float)v *
                                                    (this->getMaxHp() / 100.0f));
                                     heal *= cf::CBattleManager::getInstance()->calcBattleDamage(0, this->getOwner(), 0);
@@ -1829,9 +1829,9 @@ void cf::CActorParam::clearTimedStatuses() {
     }
     if (this->getOwner() != NULL) {
         cf::CfObjectActor* o1 = this->getOwner();
-        if (o1->unk64 & 2) {
+        if (o1->mKindFlags & cf::CfObject::KIND_PC) {
             cf::CfObjectActor* o2 = this->getOwner();
-            if (o2->unk8C_3 == 5) {
+            if (o2->mDataIndex == 5) {
                 this->setTp(0.0f);
             }
         }
@@ -2126,14 +2126,14 @@ void cf::CActorParam::addTension(int arg) {
     if (mTension.mLevel <= 0) {
         if (this->getStatusTable() != NULL) {
             cf::CfObjectActor* obj = this->getOwner();
-            if (obj->unk64 & 2) {
+            if (obj->mKindFlags & cf::CfObject::KIND_PC) {
                 if (this->getStatusTable()->TestBit(0x73) != 0) {
                     CfEnumListHolder holder;
                     cf::CfObjEnumList* list = holder.get();
                     list->startEnumObjects(0x20, 0);
                     for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
                         cf::CfObjectActor* actor = MapFx_ResolveOwner(holder.get()->getObjectAt(i));
-                        if (actor->unk8C_3 == 1) {
+                        if (actor->mDataIndex == 1) {
                             mTension.setLevel(1);
                             mTension.mValue = 0;
                             return;
@@ -2184,14 +2184,14 @@ void cf::CActorParam::setTensionLevel(int arg) {
     if (arg <= 0) {
         if (this->getStatusTable() != NULL) {
             cf::CfObjectActor* obj = this->getOwner();
-            if (obj->unk64 & 2) {
+            if (obj->mKindFlags & cf::CfObject::KIND_PC) {
                 if (this->getStatusTable()->TestBit(0x73) != 0) {
                     CfEnumListHolder holder;
                     cf::CfObjEnumList* list = holder.get();
                     list->startEnumObjects(0x20, 0);
                     for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
                         cf::CfObjectActor* actor = MapFx_ResolveOwner(holder.get()->getObjectAt(i));
-                        if (actor->unk8C_3 == 1) {
+                        if (actor->mDataIndex == 1) {
                             return;
                         }
                     }
@@ -2268,14 +2268,14 @@ void cf::CActorParam::subTensionLevel(int arg) {
     if (this->mTension.mLevel <= 0) {
         if (this->getStatusTable() != NULL) {
             cf::CfObjectActor* o = this->getOwner();
-            if (o->unk64 & 2) {
+            if (o->mKindFlags & cf::CfObject::KIND_PC) {
                 if (this->getStatusTable()->TestBit(0x73) != 0) {
                     CfEnumListHolder holder;
                     cf::CfObjEnumList* list = holder.get();
                     list->startEnumObjects(0x20, 0);
                     for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
                         cf::CfObjectActor* actor = MapFx_ResolveOwner(holder.get()->getObjectAt(i));
-                        if (actor->unk8C_3 == 1) {
+                        if (actor->mDataIndex == 1) {
                             mTension.setLevel(1);
                             mTension.mValue = 0;
                             return;

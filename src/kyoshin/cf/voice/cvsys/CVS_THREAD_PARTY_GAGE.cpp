@@ -159,7 +159,7 @@ int CVS_THREAD_PARTY_GAGE::GetPriority() {
 // actively playing, and a handle buffer can be allocated, play a random
 // party-gauge voice (base 0x385) through the sound system.
 cf::CVS_THREAD* PartyGage_InitVoiceId_8628(cf::CfObjectActor* handle) {
-    if ((handle->unk64 & 2) == 0) return NULL;
+    if ((handle->mKindFlags & cf::CfObject::KIND_PC) == 0) return NULL;
     if (handle->isDead() != 0) return NULL;
     if (CCharVoiceMan_DispatchById(0xc8, 1) == NULL) return NULL;
 

@@ -978,13 +978,13 @@ void ResInfoTable::tickIfFlagged() {
 
 // Flag tests and grid index helpers
 
-ResInfoEntry* ResInfoTable::getEntryPtr(int a, int b) {
+ResInfoEntry* ResInfoTable::getEneNpcEntry(int a, int b) {
     return &entries[a + b + 0x59];
 }
 
 int ResInfoTable::hashIndex11(int a) { return a * 11 + 13; }
 
-ResInfoEntry* ResInfoTable::getEntryPtrGrid(int a, int b) {
+ResInfoEntry* ResInfoTable::getPcEntry(int a, int b) {
     return &entries[b + a * 11 + 12];
 }
 

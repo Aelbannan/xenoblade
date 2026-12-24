@@ -50,7 +50,6 @@ namespace cf {
 
 class CfObject;
 struct CBattleStateEntry;
-struct CfObjectSub54;
 class IPcEffect;
 
 class CfObjectImplMove : public CfObjectImpl,
@@ -110,7 +109,7 @@ public:
     void groundProbeA(const CfMoveContact* contact);
     void groundProbeB(const CfMoveContact* contact);
 
-    cf::CfObjectMove* mDriver;       // 0x14 (bound object's move part, func_800BBC0C)
+    cf::CfObjectMove* mDriver;       // 0x14 (bound object's move part, getMoveObject)
     cf::CfObjectActor* mActor;              // 0x18 (owning actor, when the driver has one)
     CfObjectEff* mLinkEff;           // 0x1C (attached effect; releaseEffect drops it)
     u32 mField20;                    // 0x20

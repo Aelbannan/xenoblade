@@ -685,7 +685,7 @@ bool CTutorialList::OnFileEvent(CEventFile* event) {
 // handle-buffer allocation, then play voice 0xDD2 through the embedded
 // +0x3E9C sub-object. Always returns 0.
 cf::CVS_THREAD* TutorialList_PlayTutorialVoice(cf::CfObjectActor* handle) {
-    if ((handle->unk64 & 0x2) == 0) return 0;
+    if ((handle->mKindFlags & cf::CfObject::KIND_PC) == 0) return 0;
     if (handle->isDead() != 0) return 0;
     if (HpVoice_MapSubState(handle) != 5) return 0;
     if (CCharVoiceMan_DispatchById(0xa0, 1) == 0) return 0;

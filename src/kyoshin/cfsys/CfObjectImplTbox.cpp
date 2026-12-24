@@ -63,7 +63,7 @@ void spawnOpenEffect(cf::CfObjectImplTbox* impl, const ml::CVec3* pos) {
             static_cast<cf::CfObjectEff*>(cf::CfGameManager::createNpcActor(type));
         if (eff != nullptr) {
             ml::CCol4 color;
-            eff->CfObject_setMoveTargetVec(&(*pos + ml::CVec3(0.0f, 0.01f, 0.0f)));
+            eff->setPos(&(*pos + ml::CVec3(0.0f, 0.01f, 0.0f)));
             impl->mDriver->getAmbientColor(color);
             eff->setChildV40__(&color);
         }
@@ -93,7 +93,7 @@ static inline void attachChildEffect(cf::CfObjectImplTbox* impl) {
     eff->mFieldB0 = impl;
     impl->mChild = eff;
     eff->bindPartnerO_(impl->mDriver, NULL);
-    eff->CfObject_setObjScale(impl->mDriver->CfObject_getObjScale());
+    eff->setObjScale(impl->mDriver->getObjScale());
     impl->syncChildState(2);
 
     ml::CCol4 color;
@@ -116,10 +116,10 @@ void cf::CfObjectImplTbox::tickState0() {
         if (target->mVec3C0.y < 0.001f) {
             // The static type is CfObject* so the call binds the real virtual
             // (CfObjectModel/CfObjectMove declare a non-virtual homonym).
-            spawnOpenEffect(this, static_cast<cf::CfObject*>(obj)->CfObject_getPosVector());
+            spawnOpenEffect(this, static_cast<cf::CfObject*>(obj)->getPosVector());
         }
 
-        if (mDriver->field_0x90 != 0) {
+        if (mDriver->mModelData != 0) {
             target->field504 = 0.1f;
             target->field50C = 0.4f;
         }

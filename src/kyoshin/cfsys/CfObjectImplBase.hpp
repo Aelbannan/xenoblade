@@ -13,7 +13,6 @@ class CActInput;
 namespace cf {
 
 struct CBattleStateEntry;
-struct CfObjectSub54;
 
 // name-guess: slot names follow the retail symbols of the bodies that fill
 // them in the CfObjectImplMove vtable (+0x2C..+0xB0).
@@ -32,19 +31,19 @@ public:
     virtual u32 getObjectFlags() { return mFlags; } // +0x3C
     // The weak copy that survives sits after its first caller, in pluginUi.
     virtual bool hasAnyFlags(u32 mask) { return (mFlags & mask) != 0; } // +0x40
-    virtual void dispatchObjectFunc19(const ml::CVec3* vec) { mObject->CfObject_setMoveTargetVec(vec); } // +0x44
-    virtual ml::CVec3* dispatchObjectFunc23() { return mObject->CfObject_getPosVector(); } // +0x48
-    virtual void dispatchObjectFuncC4(float value) { mObject->CfObject_setMoveHeadAngle(value); } // +0x4C
-    virtual void dispatchObjectFunc31() { mObject->CfObject_getMoveHeadAngle(); } // +0x50
-    virtual CfObjectSub54* getObjectSub54Ptr() { return &mObject->mSubObj54; } // +0x54
-    virtual void dispatchObjectFunc58() { mObject->CfObject_getMoveRateScale(); } // +0x58
-    virtual void dispatchObjectFunc56() { mObject->CfObject_getHeightDiff(); } // +0x5C
-    virtual void dispatchObjectFunc46(CActInput* arg) { mObject->CfObject_setMoveTargetPtr(arg); } // +0x60
-    virtual void dispatchObjectFunc48() { mObject->CfObject_getCurrentTarget(); } // +0x64
+    virtual void dispatchObjectFunc19(const ml::CVec3* vec) { mObject->setPos(vec); } // +0x44
+    virtual ml::CVec3* dispatchObjectFunc23() { return mObject->getPosVector(); } // +0x48
+    virtual void dispatchObjectFuncC4(float value) { mObject->setRotY(value); } // +0x4C
+    virtual void dispatchObjectFunc31() { mObject->getRotY(); } // +0x50
+    virtual ml::CVec3* getMoveDelta() { return &mObject->mMoveDelta; } // +0x54
+    virtual void dispatchObjectFunc58() { mObject->getRunSpeed(); } // +0x58
+    virtual void dispatchObjectFunc56() { mObject->getHeight(); } // +0x5C
+    virtual void dispatchObjectFunc46(CActInput* arg) { mObject->setController(arg); } // +0x60
+    virtual void dispatchObjectFunc48() { mObject->getController(); } // +0x64
     // Two overload sets, this one and clearObjectFlags: retail emits their members in declaration
     // order, and all other virtuals of the class in reverse. name-guess
-    virtual ml::CMat34* getNodeMatrix(const char* name) { return mObject->CfObject_findNodeMatrix(name); } // +0x68
-    virtual ml::CMat34* getNodeMatrix(u32 idx) { return mObject->CfObject_getIndexedNodeMatrix(idx); } // +0x6C
+    virtual ml::CMat34* getNodeMatrix(const char* name) { return mObject->findNodeMatrix(name); } // +0x68
+    virtual ml::CMat34* getNodeMatrix(u32 idx) { return mObject->getNodeMatrix(idx); } // +0x6C
     virtual void rebindHandler(u32 id) = 0; // +0x70
     virtual void startDispatch() = 0; // +0x74
     virtual void sweepReposition() = 0; // +0x78

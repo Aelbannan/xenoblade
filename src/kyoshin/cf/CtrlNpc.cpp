@@ -33,9 +33,9 @@
 void cf::CtrlBase::commitHeadAngle(f32 angle) {
     mFieldC = angle;
     if (mField28 != nullptr) {
-        mField28->CfObject_setMoveHeadAngle(angle);
-        if (mField28->CfObject_isMoveActiveNow() != 0) {
-            mField28->setAnimModeArgs(3, 0, -1, 1);
+        mField28->setRotY(angle);
+        if (mField28->isReady() != 0) {
+            mField28->startAct(3, 0, -1, 1);
         }
     }
 }
@@ -49,13 +49,13 @@ cf::CtrlNpc::CtrlNpc(void* owner) : CtrlBase(owner), mMove(this) {
     mWaitTimer = 0;
     mWanderTimer = 0;
     mBusyState = 0;
-    field_C0 = 0;
+    mMoveMode = 0;
     mCarryArmFlag = 0;
     mCarryFlag = 0;
     mWaypointIdx = 0;
-    field_D4 = 10.0f;
+    mWalkRadius = 10.0f;
     mArrivedFlag = 0;
-    field_DE = 0x1e;
+    mWalkIdleTime = 0x1e;
     mHeadingTrackFlag = 0;
     mSavedAnimPage = 0;
     mSavedHeadAngle = 0.0f;
@@ -63,37 +63,37 @@ cf::CtrlNpc::CtrlNpc(void* owner) : CtrlBase(owner), mMove(this) {
 
 // Sets the action. Leaving a walk action (4 or 5) within reach of the saved position counts as an
 // arrival; otherwise the walk is broken off with the idle animation.
-void cf::CtrlNpc::setAction(u32 param) {
+void cf::CtrlNpc::setMoveMode(u32 param) {
     mField28->CObjectParam_getObjectName();
     mArrivedFlag = 0;
-    if (param != field_C0 && (field_C0 == 4 || field_C0 == 5)) {
-        ml::CVec3 diff = mSavedPos - *mField28->CfObject_getPosVector();
-        if (mField28->CfObject_checkSubReady() != 0 && (gmPauseFlags & 0x04000000) == 0 && diff.lenSq() < 4.0f) {
+    if (param != mMoveMode && (mMoveMode == 4 || mMoveMode == 5)) {
+        ml::CVec3 diff = mSavedPos - *mField28->getPosVector();
+        if (mField28->isVisible() != 0 && (gmPauseFlags & 0x04000000) == 0 && diff.lenSq() < 4.0f) {
             mArrivedFlag++;
-            if (field_C0 == 4) {
-                mField28->CfObjectMove_setTargetC4Arg(0);
+            if (mMoveMode == 4) {
+                mField28->setActBranch(0);
                 mField2C |= 0x10;
-            } else if (field_C0 == 5) {
+            } else if (mMoveMode == 5) {
                 mField2C |= 0x8;
             }
         } else if (param <= 3) {
-            mField28->setAnimModeArgs(1, 1, -1, 1);
+            mField28->startAct(1, 1, -1, 1);
         }
     }
     mSavedAnimPage = 0;
     mHeadingTrackFlag = 0;
-    field_C0 = param;
+    mMoveMode = param;
     mField14 = 0.0f;
     mBusyState = 0;
 }
 
 // TU-local view of the CfObjectMove +0xC4 target word written by
-// CfObjectMove_UnkVirtualFunc6 (exact layout; the target class is unnamed).
+// CfObjectMove::setActBranch (exact layout; the target class is unnamed).
 struct CtrlNpcC4Target {
     u8 _pad[0x37C];            // 0x00-0x37B
     unsigned long field_37C;  // 0x37C-0x37F
 };
-void cf::CfObjectMove::CfObjectMove_setTargetC4Arg(u32 val) {
+void cf::CfObjectMove::setActBranch(u32 val) {
     CtrlNpcC4Target* ptr = reinterpret_cast<CtrlNpcC4Target*>(this->mTarget[0]);
     if (ptr != 0)
         ptr->field_37C = val;
@@ -116,12 +116,12 @@ void cf::CtrlNpc::updateInput() {
 // either progress float of the character's model sits strictly inside (0, 1),
 // restart its dynamics.
 inline void cf::CtrlNpc::settleSearchModel() {
-    if (this->mField28->mSubObj98 != 0 &&
-        ((0.0f < this->mField28->CfObject_getProgressHigh() &&
-          this->mField28->CfObject_getProgressHigh() < 1.0f) ||
-         (0.0f < this->mField28->CfObject_getProgressLow() &&
-          this->mField28->CfObject_getProgressLow() < 1.0f)))
-        scnImN4DynStart(this->mField28->mSubObj98);
+    if (this->mField28->mModel != 0 &&
+        ((0.0f < this->mField28->getAppearAlpha() &&
+          this->mField28->getAppearAlpha() < 1.0f) ||
+         (0.0f < this->mField28->getTransparency() &&
+          this->mField28->getTransparency() < 1.0f)))
+        scnImN4DynStart(this->mField28->mModel);
 }
 
 void cf::CtrlNpc::updateAction() {
@@ -134,38 +134,38 @@ void cf::CtrlNpc::updateAction() {
     if ((this->mField28->mFlags68 & 0x00100000) == 0 &&
         this->mField28->checkStateFlags(1) != 0) {
         this->mField28->setStateBitFlag(1);
-        this->mField28->CfObjectModel_bindModelTo(nullptr, "JUhead");
+        this->mField28->lookAtNode(nullptr, "JUhead");
     }
 
     if ((this->mField2C & 0x08) != 0) {
         this->mField14 = 0.0f;
-        CScnItemModel* search = this->mField28->mSubObj98;
+        CScnItemModel* search = this->mField28->mModel;
         if (search == 0 || search->getLeafAnimDist() < 1.0f ||
             this->mField28->mTarget[0] == 0) {
             this->mField2C &= ~0x08;
             if (search != 0 && this->mAnimAlt2 >= 1) {
-                this->mField28->setAnimModeArgs(this->mAnimAlt2, 1, -1, 1);
+                this->mField28->startAct(this->mAnimAlt2, 1, -1, 1);
                 this->mField2C |= 0x10;
             }
         }
     } else if ((this->mField2C & 0x10) != 0) {
         // retail keeps this as an int tested with cmpi, not a bool.
-        int ready = this->mField28->CfObject_checkTargetState();
+        int ready = this->mField28->isActIdle();
         if (ready == 0) {
-            CScnItemModel* s = this->mField28->mSubObj98;
+            CScnItemModel* s = this->mField28->mModel;
             if (s != 0 && s->flags7A4.test(0x00010000))
                 ready = 1;
         }
         if (ready != 0) {
             this->mField2C &= ~0x10;
-            this->mField28->mField6C4 = 1;
+            this->mField28->mActId = 1;
         }
     } else {
-        u16 act = this->field_C0;
+        u16 act = this->mMoveMode;
         if ((u16)(act + 0xFFFF) <= 1) {
             // actions 1..2: movement/walk handlers.
             if (this->mField28 != 0 &&
-                (this->mField28->CfObject_checkSubReady() != 0 ||
+                (this->mField28->isVisible() != 0 ||
                  (this->mField28->mFlags68 & 0x2000) != 0)) {
                 int be = this->mBusyState;
                 if (be >= 0) {
@@ -206,8 +206,8 @@ void cf::CtrlNpc::updateAction() {
 
     if (this->mField28->checkStateFlags(4) != 0 && this->mField28->mTarget[0] != 0) {
         this->mField14 = 0.0f;
-        this->mField28->CfObject_setMoveHeadAngle(this->mFieldC);
-        this->mField28->setAnimModeArgs(3, 0, -1, 1);
+        this->mField28->setRotY(this->mFieldC);
+        this->mField28->startAct(3, 0, -1, 1);
         this->mField28->setStateBitFlag(4);
     }
 }
@@ -230,7 +230,7 @@ void cf::CtrlNpc::updateTalk() {
         if (mField28->checkStateFlags8(1) != 0) {
             mField28->setStateBitFlag(1);
         } else if (mHeadingTrackFlag != 0) {
-            f32 d = mSavedHeadAngle - mField28->CfObject_getMoveHeadAngle();
+            f32 d = mSavedHeadAngle - mField28->getRotY();
             if (ml::math::abs(d) <= 0.1f) {
                 mHeadingTrackFlag = 0;
             }
@@ -242,17 +242,17 @@ void cf::CtrlNpc::updateTalk() {
                 findObjectById(mField28->CObjectParam_getTargetId());
             if (target != 0 && mField28->mTarget[0] != 0) {
                 int animId = mField28->mTarget[0]->getAnimModelId();
-                u16 npcId = mField28->unk8C_3;
+                u16 npcId = mField28->mDataIndex;
                 bool turnHead = true;
                 if ((npcId == 1 || npcId == 8 || npcId == 0x13) && 0x21 <= animId &&
                     animId <= 0x26) {
                     turnHead = false;
                 }
                 if (turnHead) {
-                    CScnItemModel* search = mField28->mSubObj98;
+                    CScnItemModel* search = mField28->mModel;
                     if (search != 0) {
                         if ((u32)search->vfunc44("JUhead") != 0xFFFFFFFF) {
-                            mField28->CfObjectModel_bindModelTo(
+                            mField28->lookAtNode(
                                 static_cast<cf::CfObjectActor*>(target), "JUhead");
                         }
                     }
@@ -262,14 +262,14 @@ void cf::CtrlNpc::updateTalk() {
                         mSavedAnimPage = animId;
                     }
                     if (mHeadingTrackFlag == 0) {
-                        mSavedHeadAngle = mField28->CfObject_getMoveHeadAngle();
+                        mSavedHeadAngle = mField28->getRotY();
                     }
-                    const ml::CVec3* selfPos = mField28->CfObject_getPosVector();
-                    const ml::CVec3* tgtPos = target->CfObject_getPosVector();
+                    const ml::CVec3* selfPos = mField28->getPosVector();
+                    const ml::CVec3* tgtPos = target->getPosVector();
                     ml::CVec3 toTarget = *tgtPos - *selfPos;
                     f32 h = nw4r::math::Atan2Rad(toTarget.x, toTarget.z);
-                    mField28->CfObject_setMoveHeadAngle(h);
-                    mField28->setAnimModeArgs(3, 0, -1, 1);
+                    mField28->setRotY(h);
+                    mField28->startAct(3, 0, -1, 1);
                 } else {
                     mSavedAnimPage = 0;
                 }
@@ -286,16 +286,16 @@ void cf::CtrlNpc::updateTalk() {
         // Not in the talk state: put the heading and animation back.
         if (mField28->checkStateFlags(1) == 0) {
             if (mField28->setStateBitMask0(1, 0) != 0 && mSavedAnimPage != 0) {
-                mField28->CfObject_setMoveHeadAngle(mSavedHeadAngle);
-                mField28->setAnimModeArgs(3, 0, -1, 1);
+                mField28->setRotY(mSavedHeadAngle);
+                mField28->startAct(3, 0, -1, 1);
                 if (mField28->checkStateFlags8(0x1000) == 0) {
-                    mField28->setAnimModeArgs(mSavedAnimPage, 0, -1, 1);
+                    mField28->startAct(mSavedAnimPage, 0, -1, 1);
                     mSavedAnimPage = 0;
                 }
             }
             if (mSavedAnimPage != 0 && mField28->checkStateFlags8(0x1000) == 0 &&
                 mField28->checkStateFlags8(1) == 0) {
-                mField28->setAnimModeArgs(mSavedAnimPage, 0, -1, 1);
+                mField28->startAct(mSavedAnimPage, 0, -1, 1);
                 mSavedAnimPage = 0;
             }
         }
@@ -313,7 +313,7 @@ void cf::CtrlNpc::updateTalk() {
             mBdatRowIndex = 0;
             // First of the character's six talk rows whose conditions all hold.
             for (u32 i = 0; i < 6; i++) {
-                int row = getBdatStringColumnValue(npcList, gNpcAutotalkColumnNames[i], mField28->unk8C_3).b;
+                int row = getBdatStringColumnValue(npcList, gNpcAutotalkColumnNames[i], mField28->mDataIndex).b;
                 if (row == 0) {
                     continue;
                 }
@@ -420,25 +420,22 @@ void cf::CtrlNpc::updateTalk() {
     }
 }
 
-// 0x800952D0: record the movement range (mWindowBegin/164) and duration, then
-// copy `count` 12-byte elements from src into the +0xE0 target array. Bulk
-// copies run in 8-element groups (retail unrolls each group into 24 word
-// loads/stores).
-void CtrlNpcInitMoveWindow(cf::CtrlNpc* npc, u32 a, u32 b, int count,
-                   const ml::CVec3* src, f32 f) {
+// 0x800952D0: walk along `count` points between two times of the day (script
+// movePoint), then turn to `angle` (degrees, 360 = leave it).
+void cf::CtrlNpc::movePoints(u32 begin, u32 end, int count, const ml::CVec3* points, f32 angle) {
     // Retail evaluates the frame-count expression before any stores.
-    npc->mWindowFrames = (s16)((b - a) * 60);
-    npc->mWindowBegin = a;
-    npc->mWindowEnd = b;
-    npc->mBusyState = 0;
-    npc->field_C0 = 3;
-    npc->mWaypointIdx = 1;
-    npc->mEndHeading = f;
-    npc->mTargetCount = (s16)count;
+    mWindowFrames = (s16)((end - begin) * 60);
+    mWindowBegin = begin;
+    mWindowEnd = end;
+    mBusyState = 0;
+    mMoveMode = 3;
+    mWaypointIdx = 1;
+    mEndHeading = angle;
+    mTargetCount = (s16)count;
     // Retail's 8-way unroll + overflow guard comes from MWCC itself here.
     for (int i = 0; i < count; i++) {
-        ml::CVec3& dstElem = npc->mTargets[i];
-        dstElem = src[i];
+        ml::CVec3& dstElem = mTargets[i];
+        dstElem = points[i];
     }
 }
 
@@ -447,7 +444,7 @@ void CtrlNpcInitMoveWindow(cf::CtrlNpc* npc, u32 a, u32 b, int count,
 // a distance check picks a turn amount (jittered/continued), the
 // heading is stored to field_0C, and the character is kicked if it is idle.
 void cf::CtrlNpc::setupMoveAction(const ml::CVec3* vec, f32 scale, f32 paramB) {
-    ml::CVec3* pos = this->mField28->CfObject_getPosVector();
+    ml::CVec3* pos = this->mField28->getPosVector();
     this->mTargets[0] = *pos;
     this->mTargets[1] = *vec;
     this->mEndHeading = paramB;
@@ -463,7 +460,7 @@ void cf::CtrlNpc::setupMoveAction(const ml::CVec3* vec, f32 scale, f32 paramB) {
     f32 len2 = v.x * v.x + v.z * v.z;
     f32 len = nw4r::math::FSqrt(len2);
     f32 rate = (3.6f * len) / scale;
-    rate = rate / *this->mField28->CfObject_getMoveRateScale();
+    rate = rate / *this->mField28->getRunSpeed();
     f32 clampedRate = rate < 0.1f ? 0.1f
              : (rate > 1.0f ? 1.0f : rate);
     this->mField14 = 0.0f;
@@ -477,8 +474,8 @@ void cf::CtrlNpc::setupMoveAction(const ml::CVec3* vec, f32 scale, f32 paramB) {
 // 0x800956C0: store the action-setup fields, then dispatch: a zero action id
 // arms the movement sub-object (CtrlMoveNpc at +0x30), anything else runs
 // the generic action setup.
-void cf::CtrlNpc::setupAction(const ml::CVec3* vec, f32 scale, f32 paramB, bool run) {
-    this->field_C0 = 6;
+void cf::CtrlNpc::moveTo(const ml::CVec3* vec, f32 scale, f32 paramB, bool run) {
+    this->mMoveMode = 6;
     this->mActC6.mAction = run;
     this->mEndHeading = paramB;
     this->mBusyState = 1;
@@ -489,10 +486,10 @@ void cf::CtrlNpc::setupAction(const ml::CVec3* vec, f32 scale, f32 paramB, bool 
 }
 
 // 0x800956F4: action-advance query - whether the NPC may advance from its
-// current busy state (mBusyState) given the action kind (field_C0).
-int cf::CtrlNpc::canAdvanceAction() const {
+// current busy state (mBusyState) given the action kind (mMoveMode).
+int cf::CtrlNpc::isMoveEnd() const {
     int result = 0;
-    u32 c0 = this->field_C0;
+    u32 c0 = this->mMoveMode;
     if (c0 == 3) {
         if ((gmPauseFlags & 0x04000000) != 0) {
             if (this->mBusyState == 2)
@@ -516,73 +513,73 @@ int cf::CtrlNpc::canAdvanceAction() const {
 
 // 0x800957CC: store the target position words and flags, then activate the
 // character object if it is in one of the "in action" states (0x21..0x2A).
-void cf::CtrlNpc::storeTargetActivate(const ml::CVec3* vec) {
+void cf::CtrlNpc::initWalk(const ml::CVec3* vec) {
     this->mField14 = 0.0f;
     this->mTargetPos = *vec;
     this->mBusyState = 1;
     this->mSavedAnimPage = 0;
     cf::CfObjectMove* obj = this->mField28;
-    if (obj->mField6C4 < 0x21)
+    if (obj->mActId < 0x21)
         return;
-    if (obj->mField6C4 > 0x2a)
+    if (obj->mActId > 0x2a)
         return;
-    obj->mField6C4 = 1;
+    obj->mActId = 1;
 }
 
 // 0x8009581C: reset the movement target to the character's current position
 // and arm the action fields (kind 4) with the given id.
-void cf::CtrlNpc::armMoveTarget4(u32 val) {
+void cf::CtrlNpc::loopMotion(u32 val) {
     this->mField14 = 0.0f;
     this->mBusyState = 0;
-    this->field_C0 = 4;
+    this->mMoveMode = 4;
     this->mAnimMain = val;
     this->mAnimAlt1 = val;
     this->mAnimAlt2 = val;
-    this->mSavedPos = *this->mField28->CfObject_getPosVector();
+    this->mSavedPos = *this->mField28->getPosVector();
     this->mSavedAnimPage = 0;
-    this->mField28->mField6C4 = val;
+    this->mField28->mActId = val;
 }
 
 // 0x800958B4: reset the movement target to the character's current position
 // and arm the action fields (kind 5); the 0x16E/0x170 ids are clamped into
 // [0, 0x68) (out-of-range ids become 0).
-void cf::CtrlNpc::armMoveTarget5(int animMain, int animAlt1, int animAlt2) {
+void cf::CtrlNpc::corpMotion(int animMain, int animAlt1, int animAlt2) {
     this->mField14 = 0.0f;
     this->mBusyState = 0;
-    this->field_C0 = 5;
+    this->mMoveMode = 5;
     this->mAnimMain = animMain;
     int ok5 = (animAlt1 >= 0) && !(animAlt1 >= 0x68);
     this->mAnimAlt1 = ok5 ? animAlt1 : 0;
     int ok6 = (animAlt2 >= 0) && !(animAlt2 >= 0x68);
     this->mAnimAlt2 = ok6 ? animAlt2 : 0;
-    this->mSavedPos = *this->mField28->CfObject_getPosVector();
+    this->mSavedPos = *this->mField28->getPosVector();
     this->mSavedAnimPage = 0;
     s16 state = this->mAnimMain != 0 ? this->mAnimMain : this->mAnimAlt1;
-    this->mField28->mField6C4 = state;
+    this->mField28->mActId = state;
 }
 
 // 0x800959A0: record the flag byte, then activate the character object if it
 // is in one of the "in action" states (0x21..0x2A).
-void cf::CtrlNpc::setFlagActivate(u8 val) {
+void cf::CtrlNpc::setScheduleType(u8 val) {
     this->mCarryArmFlag = val;
     cf::CfObjectMove* obj = this->mField28;
-    if (obj->mField6C4 < 0x21)
+    if (obj->mActId < 0x21)
         return;
-    if (obj->mField6C4 > 0x2a)
+    if (obj->mActId > 0x2a)
         return;
-    obj->mField6C4 = 1;
+    obj->mActId = 1;
 }
 
-float cf::CfObjectModel::CfObject_getProgressHigh() { return this->mMoveRates.x; }
+float cf::CfObjectModel::getAppearAlpha() { return this->mAppearAlpha; }
 
-float cf::CfObjectModel::CfObject_getProgressLow() { return static_cast<cf::CfObjectModel*>(this)->field_A0; }
+float cf::CfObjectModel::getTransparency() { return this->mTransparency; }
 
 // 0x800959D8: when the character object's primary anim target (mTarget0) is set, feed the
 // halfword mAnimMain into the battle-status helper and bump the busy counter.
 void cf::CtrlNpc::fireAnimMode16C() {
     cf::CfObjectMove* obj = this->mField28;
     if (obj->mTarget[0] != 0) {
-        obj->setAnimModeArgs(this->mAnimMain, 0, -1, 1);
+        obj->startAct(this->mAnimMain, 0, -1, 1);
         this->mBusyState += 1;
     }
 }
@@ -594,9 +591,9 @@ void cf::CtrlNpc::fireAnimMode16CorE() {
     cf::CfObjectMove* obj = this->mField28;
     if (obj->mTarget[0] != 0) {
         if (this->mAnimMain != 0) {
-            obj->setAnimModeArgs(this->mAnimMain, 1, -1, 1);
+            obj->startAct(this->mAnimMain, 1, -1, 1);
         } else {
-            obj->setAnimModeArgs(this->mAnimAlt1, 1, -1, 1);
+            obj->startAct(this->mAnimAlt1, 1, -1, 1);
             this->mBusyState += 1;
         }
         this->mBusyState += 1;
@@ -609,10 +606,10 @@ void cf::CtrlNpc::fireAnimMode16CorE() {
 void cf::CtrlNpc::fireAnimModeIdleE() {
     cf::CfObjectMove* obj = this->mField28;
     CActParamAnim* flag = obj->mTarget[0];
-    if (flag != 0 && (obj->CfObject_queryTargetState() != 0 || flag->getAnimModelId() == 1)) {
+    if (flag != 0 && (obj->isActEnd() != 0 || flag->getAnimModelId() == 1)) {
         if (this->mAnimAlt1 != 0) {
-            int zero = (this->mField28->CfObject_getNpcTargetAction() == 0);
-            this->mField28->setAnimModeArgs(this->mAnimAlt1, zero, -1, 1);
+            int zero = (this->mField28->getPrevMoveMode() == 0);
+            this->mField28->startAct(this->mAnimAlt1, zero, -1, 1);
         }
         this->mBusyState += 1;
     }
@@ -624,7 +621,7 @@ void cf::CtrlNpc::noop() {}
 // getter (vtable +0xac), record it, and either bump the busy counter or reset
 // the movement flag.
 void cf::CtrlNpc::syncTargetFromPos() {
-    this->mTargetPos = *this->mField28->CfObject_getPosVector();
+    this->mTargetPos = *this->mField28->getPosVector();
     this->mWanderTimer = 0;
     if (this->mField28->mTarget[0] != 0)
         this->mBusyState += 1;
@@ -641,14 +638,14 @@ void cf::CtrlNpc::turnToTarget() {
     if (obj->mTarget[0] != 0 && obj->checkStateFlags8(0x1000) != 0)
         return;
     const ml::CVec3* posf =
-        this->mField28->CfObject_getPosVector();
+        this->mField28->getPosVector();
     const ml::CVec3* tgt = &this->mTargetPos;
     // Inline VEC3Sub into a stack temp, then a component copy, like retail.
     ml::CVec3* posm = const_cast<ml::CVec3*>(posf);
     ml::CVec3 v = *tgt - *posm;
     f32 heading;
     // Far: aim at the target; close: wander.
-    f32 radSq = 0.8f * (this->field_D4 * this->field_D4);
+    f32 radSq = 0.8f * (this->mWalkRadius * this->mWalkRadius);
     if (v.x * v.x + v.z * v.z >= radSq) {
         // Jittered aim; the angle stays in a callee-saved float across the
         // rand call, and the rand int promotes straight to double like
@@ -664,7 +661,7 @@ void cf::CtrlNpc::turnToTarget() {
             // Retail evaluates the rand int-to-float conversion before the
             // _vD8() virtual call (the value lives in f31 across the call).
             f32 rnd = ml::math::mtRand(60);
-            f32 base = 180.0f + this->mField28->CfObject_getScaledAngle();
+            f32 base = 180.0f + this->mField28->getRotYDeg();
             heading = base + rnd;
             heading *= ml::deg2rad;
         } else {
@@ -684,10 +681,10 @@ void cf::CtrlNpc::updateMovement() {
     // CVec3::sub lowers to the VEC3Sub paired-single kernel into an inner
     // temp plus component copy; retail keeps both stack regions alive.
     const ml::CVec3* posf =
-        this->mField28->CfObject_getPosVector();
+        this->mField28->getPosVector();
     ml::CVec3 diff =
         this->mTargetPos - *posf;
-    f32 rangeSq = this->field_D4 * this->field_D4;
+    f32 rangeSq = this->mWalkRadius * this->mWalkRadius;
     if (diff.x * diff.x + diff.z * diff.z > rangeSq) {
         if (this->mTurnTimer < 0)
             this->mWaitTimer = 0;
@@ -718,16 +715,16 @@ void cf::CtrlNpc::updateMovement() {
         this->mWaitTimer -= 1;
         this->mTurnTimer -= 1;
     }
-    this->mField14 = this->mField28->CfObject_getMoveFactor();
+    this->mField14 = this->mField28->getMoveSpeedRate();
     if (this->mWaitTimer <= 0) {
-        // Retail loads field_DE once and reuses it for both the store and
+        // Retail loads mWalkIdleTime once and reuses it for both the store and
         // the zero test.
-        s16 de = this->field_DE;
+        s16 de = this->mWalkIdleTime;
         this->mTurnTimer = de;
         this->mWaitTimer = 0;
         this->mBusyState += 1;
         this->mField14 = 0.0f;
-        if (this->field_C0 == 1 || de == 0) {
+        if (this->mMoveMode == 1 || de == 0) {
             this->mTurnTimer = 0;
             this->mBusyState = 1;
         }
@@ -816,8 +813,8 @@ void cf::CtrlNpc::restartMoveTimer() {
     } else if (ratio < 0.0f) {
         ratio = 0.0f;
     }
-    f32 scale = *mField28->CfObject_getMoveRateScale();
-    f32 speed = mField28->CfObject_getMoveFactor();
+    f32 scale = *mField28->getRunSpeed();
+    f32 speed = mField28->getMoveSpeedRate();
     speed *= scale;
     f32 walked = 1000.0f * ((f32)(u32)mElapsedFrames * speed) / 3600.0f;
     walked = walked > ml::epsilon ? walked / total : 0.0f;
@@ -826,10 +823,10 @@ void cf::CtrlNpc::restartMoveTimer() {
     }
 
     mBusyState++;
-    field_D4 = 0.0f;
+    mWalkRadius = 0.0f;
     ml::CVec3 pos = mTargets[0];
     int next = 1;
-    f32 heading = mField28->CfObject_getMoveHeadAngle();
+    f32 heading = mField28->getRotY();
     bool place = testPauseFlags(0x04000000);
 
     if (ratio >= 1.0f) {
@@ -838,16 +835,16 @@ void cf::CtrlNpc::restartMoveTimer() {
         pos = mTargets[last];
         ml::CVec3 leg = mTargets[last] - mTargets[prev];
         heading = nw4r::math::Atan2Rad(leg.x, leg.z);
-        mField28->CfObject_applyMoveOffset(&pos, 50.0f);
+        mField28->warpToGround(&pos, 50.0f);
         CColiNode& coli = mField28->mColi;
-        coli.SetPos(mField28->CfObject_getPosVector());
+        coli.SetPos(mField28->getPosVector());
         if ((int)mEndHeading != 360) {
-            mField28->CfObject_setMoveYaw(mEndHeading * ml::deg2rad);
+            mField28->snapRotY(mEndHeading * ml::deg2rad);
         }
         mBusyState++;
         advanceWaypoint();
         if (skip) {
-            field_D4 = 0.0f;
+            mWalkRadius = 0.0f;
         }
         mBusyState = 2;
         mField14 = 0.0f;
@@ -867,42 +864,42 @@ void cf::CtrlNpc::restartMoveTimer() {
         ratio -= part;
     }
 
-    ml::CVec3 diff = pos - *mField28->CfObject_getPosVector();
+    ml::CVec3 diff = pos - *mField28->getPosVector();
     if (diff.x * diff.x + diff.z * diff.z > 9.0f || ml::math::abs(diff.y) >= 5.9f) {
         u32 wordA = cf::CfGameManager::getClockHour();
         cf::CfGameManager::getClockMinute();
-        if (gmGlobalFlag42 == 1 && mField28->unk8C_3 == 0x91 && (u16)wordA == 4) {
+        if (gmGlobalFlag42 == 1 && mField28->mDataIndex == 0x91 && (u16)wordA == 4) {
             if (skip) {
                 pos.y = -0.21f;
-                mField28->CfObject_syncMoveTarget(&pos);
+                mField28->warp(&pos);
             } else {
                 pos.y += 2.0f;
-                mField28->CfObject_applyMoveOffset(&pos, 1000.0f);
+                mField28->warpToGround(&pos, 1000.0f);
             }
-        } else if (gmGlobalFlag42 == 10 && mField28->unk8C_3 == 0x2fa) {
+        } else if (gmGlobalFlag42 == 10 && mField28->mDataIndex == 0x2fa) {
             pos.y += 2.0f;
             ml::CVec3 ground = pos;
             VecMath_GroundProbeDual(&pos, &ground, 0x44A09, 100.0f, 0.0f);
-            mField28->CfObject_syncMoveTarget(&ground);
+            mField28->warp(&ground);
         } else {
-            mField28->CfObject_applyMoveOffset(&pos, 1000.0f);
+            mField28->warpToGround(&pos, 1000.0f);
         }
         mWaypointIdx = next;
         if (place) {
-            mField28->CfObject_setMoveYaw(heading);
+            mField28->snapRotY(heading);
         } else {
             commitHeadAngle(heading);
         }
     } else {
         if (place) {
-            mField28->CfObject_setMoveYaw(heading);
+            mField28->snapRotY(heading);
         } else {
             commitHeadAngle(heading);
         }
         mWaypointIdx = next;
     }
 
-    mMoveFactor = mField28->CfObject_getMoveFactor();
+    mMoveFactor = mField28->getMoveSpeedRate();
     if (mMoveFactor < 0.1f) {
         mMoveFactor = 0.1f;
     }
@@ -916,7 +913,7 @@ void cf::CtrlNpc::restartMoveTimer() {
 // movement progress into the turn speed.
 void cf::CtrlNpc::advanceWaypoint() {
     const ml::CVec3& target = mTargets[mWaypointIdx];
-    ml::CVec3 diff = target - *mField28->CfObject_getPosVector();
+    ml::CVec3 diff = target - *mField28->getPosVector();
     f32 distSq = diff.x * diff.x + diff.z * diff.z;
 
     if (mField28->getAnimTarget() != nullptr && mField28->checkStateFlags8(0x1000) != 0) {
@@ -945,7 +942,7 @@ void cf::CtrlNpc::advanceWaypoint() {
     // A character that has not moved for 30 updates on a short route counts as arrived.
     if (mField28->getAnimTarget() != nullptr) {
         if ((mField28->getAnimTarget()->field4EC & 0x02000000) != 0 && mTargetCount <= 2) {
-            f32 speed = PSVECMag(*mField28->getSubObj54());
+            f32 speed = PSVECMag(*mField28->getMoveDelta());
             if (mWanderTimer < 30 && speed < 0.1f) {
                 mWanderTimer++;
             } else {
@@ -960,42 +957,42 @@ void cf::CtrlNpc::advanceWaypoint() {
     f32 gap = reachSq - distSq;
     if (distSq <= reachSq ||
         (ml::math::abs(gap) < 0.3f &&
-         VecMath_IsNearSegXZ(mSavedPos, *mField28->CfObject_getPosVector(), target, reachSq))) {
+         VecMath_IsNearSegXZ(mSavedPos, *mField28->getPosVector(), target, reachSq))) {
         mWaypointIdx++;
         if (mWaypointIdx >= mTargetCount) {
             mField14 = 0.0f;
-            mField28->CfObject_snapMoveTarget(&target, 50.0f);
-            mField28->CfObject_getScaledAngle();
+            mField28->setPosOnGround(&target, 50.0f);
+            mField28->getRotYDeg();
             if ((int)mEndHeading != 360) {
                 commitHeadAngle(mEndHeading * ml::deg2rad);
             }
             if (gmPauseFlags & 0x04000000) {
-                field_D4 = 0.0f;
+                mWalkRadius = 0.0f;
             } else {
-                field_D4 = 5.0f;
+                mWalkRadius = 5.0f;
             }
             mBusyState++;
             return;
         }
-        diff = mTargets[mWaypointIdx] - *mField28->CfObject_getPosVector();
+        diff = mTargets[mWaypointIdx] - *mField28->getPosVector();
     } else {
-        mMoveFactor = mField28->CfObject_getMoveFactor();
+        mMoveFactor = mField28->getMoveSpeedRate();
         if (isLast) {
             // Slow down on the way in.
             f32 range = 1.0f;
-            f32 slowest = 0.3f * mField28->CfObject_getMoveFactor();
+            f32 slowest = 0.3f * mField28->getMoveSpeedRate();
             if (slowest < 0.1f) {
                 slowest = 0.1f;
             }
-            if (mField28->CfObject_getMoveFactor() >= 1.0f) {
-                slowest = 0.09f * mField28->CfObject_getMoveFactor();
+            if (mField28->getMoveSpeedRate() >= 1.0f) {
+                slowest = 0.09f * mField28->getMoveSpeedRate();
                 if (slowest < 0.1f) {
                     slowest = 0.1f;
                 }
                 range = 2.0f;
             }
             if (distSq < range * range) {
-                mMoveFactor = slowest + (mField28->CfObject_getMoveFactor() - slowest) *
+                mMoveFactor = slowest + (mField28->getMoveSpeedRate() - slowest) *
                                             (1.0f - (range - VecMath_SafeSqrtF(distSq)) / range);
             }
         }
@@ -1003,7 +1000,7 @@ void cf::CtrlNpc::advanceWaypoint() {
 
     mFieldC = nw4r::math::Atan2Rad(diff.x, diff.z);
     mField14 = mMoveFactor * (f32)frames;
-    mSavedPos = *mField28->CfObject_getPosVector();
+    mSavedPos = *mField28->getPosVector();
 }
 
 // 0x80096E60: query the game manager's current id halfword; when it falls
@@ -1025,7 +1022,7 @@ void cf::CtrlNpc::restartTimerGated() {
 // move helper; otherwise decay the remaining-duration timer and advance the
 // action state.
 int cf::CtrlNpc::approachTarget() {
-    ml::CVec3* posf = this->mField28->CfObject_getPosVector();
+    ml::CVec3* posf = this->mField28->getPosVector();
     ml::CVec3* tgt = &this->mTargets[1];
     // operator- emits the paired-single diff kernel matching retail.
     ml::CVec3 diff = *tgt - *posf;
@@ -1052,7 +1049,7 @@ int cf::CtrlNpc::approachTarget() {
             return 1;
     }
     this->mField14 = 0.0f;
-    this->field_D4 = 0.0f;
+    this->mWalkRadius = 0.0f;
     if (this->mEndHeading < 360.0f) {
         commitHeadAngle(this->mEndHeading * ml::deg2rad);
     }
@@ -1075,21 +1072,21 @@ void cf::CtrlNpc::advanceBehavior() {
         } else if (this->mEndHeading < 360.0f) {
             this->mBusyState = 2;
         } else {
-            this->field_D4 = 5.0f;
+            this->mWalkRadius = 5.0f;
             this->mBusyState = 3;
         }
     } else if (this->mBusyState == 2) {
         if (this->mField28->mTarget[0] == 0 ||
             this->mField28->checkStateFlags8(0x1000) == 0) {
-            this->field_D4 = 5.0f;
+            this->mWalkRadius = 5.0f;
             this->mBusyState = 3;
         }
     } else if (this->mBusyState == 3) {
         // CfT_PlayRateGet's float return is declared in CfTFile.hpp.
-        f32 v = this->field_D4 - CfT_PlayRateGet();
-        this->field_D4 = v;
+        f32 v = this->mWalkRadius - CfT_PlayRateGet();
+        this->mWalkRadius = v;
         if (v <= 0.0f) {
-            this->field_D4 = 0.0f;
+            this->mWalkRadius = 0.0f;
             this->mBusyState = 4;
         }
     }

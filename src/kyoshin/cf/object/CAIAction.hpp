@@ -37,7 +37,7 @@ struct CAIActionTableEntry {
     u8 id;                   // 0x00 - selection id
     u8 field_01;             // 0x01
     u16 artsId;              // 0x02 - stored byte-swapped; matched vs owner
-                             //        mOwner->unk8C_3 (or 0)
+                             //        mOwner->mDataIndex (or 0)
     char name[0x10];         // 0x04 - art name
     u8 actionCount;          // 0x14
     u8 field_15;             // 0x15

@@ -18,7 +18,6 @@
 extern "C" {
 int Tok_FormatStr(ml::FixStr<64>& buf, u32 packed, int prefixFlag, int suffixFlag);
 }
-void CfObjectMove_setRegionAttached(void* obj, int flag);
 
 // C++-mangled imports (declared so MWCC emits the retail mangled names).
 

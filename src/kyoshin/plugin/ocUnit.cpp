@@ -26,7 +26,6 @@ extern u16 gmGlobalFlag42;
 extern u16 gmGlobalFlag44;
 
 // CfObjectColl.cpp C symbol (no owner header declaration).
-void CfObjectMove_setRegionAttached(void* obj, int flag);
 
 // Checks whether the current OC context object can start a battle/talk
 // interaction. Returns 1 to block, 0 to allow.
@@ -42,16 +41,16 @@ int isTalkBlocked(void* obj) {
     s32 v2;
     s32 ok;
     s32 is12;
-    cur = func_800BBC0C(static_cast<cf::CfObject*>(obj));
+    cur = getMoveObject(static_cast<cf::CfObject*>(obj));
     if (cur != NULL && !(gmPauseFlags & 0x04000000)) {
         // Booleanize the state byte's low bit (MWCC clrlwi/neg/or/srwi idiom).
-        bit = cur->mFlags6C9 & 1;
+        bit = cur->mActFlags & 1;
         talkable = (u32)(-bit | bit) >> 31;
-        cur->setFlag6C9Bit0(0);
-        if (!(gmGameFlags & 0x00400000) && (((cf::CfObject*)cur)->unk64 & 8)) {
+        cur->setModeChange(0);
+        if (!(gmGameFlags & 0x00400000) && (((cf::CfObject*)cur)->mKindFlags & cf::CfObject::KIND_NPC)) {
             ca = cur;
-            v1 = ca->CfObject_getNpcActionState();
-            v2 = ca->CfObject_getNpcTargetAction();
+            v1 = ca->getMoveMode();
+            v2 = ca->getPrevMoveMode();
             ok = 0;
             if (gmGlobalFlag42 == 4 && gmGlobalFlag44 == 1) {
                 ok = 1;
@@ -103,7 +102,7 @@ int unit(VMThread* pThread, int handle, u16 unk) {
             Bdat_GetTable_AA34();
             BdatHeader* file = getFP("FLD_npclist");
             if (getBdatStringColumnValue(file, "remove", idx).b == 0) {
-                found->unk64 |= 0x10000000;
+                found->mKindFlags |= 0x10000000;
             }
         }
     } else if (strcmp(str, "BTL_enelist") == 0 || strcmp(str, "ene") == 0) {
@@ -146,7 +145,7 @@ int getPosX(VMThread* pThread, int handle) {
     cf::CfObject* obj = ArtsSelect_Lookup(ctx, handle);
     VMArg retVal;
     retVal.type = 4;
-    retVal.value.intVal = (int)(4096.0f * obj->CfObject_getPosVector()->x);
+    retVal.value.intVal = (int)(4096.0f * obj->getPosVector()->x);
     vmRetValSet(pThread, &retVal);
     return 1;
 }
@@ -156,7 +155,7 @@ int getPosY(VMThread* pThread, int handle) {
     cf::CfObject* obj = ArtsSelect_Lookup(ctx, handle);
     VMArg retVal;
     retVal.type = 4;
-    retVal.value.intVal = (int)(4096.0f * obj->CfObject_getPosVector()->y);
+    retVal.value.intVal = (int)(4096.0f * obj->getPosVector()->y);
     vmRetValSet(pThread, &retVal);
     return 1;
 }
@@ -166,7 +165,7 @@ int getPosZ(VMThread* pThread, int handle) {
     cf::CfObject* obj = ArtsSelect_Lookup(ctx, handle);
     VMArg retVal;
     retVal.type = 4;
-    retVal.value.intVal = (int)(4096.0f * obj->CfObject_getPosVector()->z);
+    retVal.value.intVal = (int)(4096.0f * obj->getPosVector()->z);
     vmRetValSet(pThread, &retVal);
     return 1;
 }
@@ -176,7 +175,7 @@ int dir(VMThread* pThread, int handle) {
     cf::CfObject* obj = ArtsSelect_Lookup(ctx, handle);
     VMArg retVal;
     retVal.type = 3;
-    retVal.value.intVal = (int)obj->CfObject_getScaledAngle();
+    retVal.value.intVal = (int)obj->getRotYDeg();
     vmRetValSet(pThread, &retVal);
     return 1;
 }
@@ -197,7 +196,7 @@ int bdid(VMThread* pThread, int handle) {
     cf::CfObject* obj = ArtsSelect_Lookup(ctx, handle);
     VMArg retVal;
     retVal.type = 3;
-    retVal.value.uintVal = ((cf::CfObjectModel*)obj)->unk8C_3;
+    retVal.value.uintVal = ((cf::CfObjectModel*)obj)->mDataIndex;
     vmRetValSet(pThread, &retVal);
     return 1;
 }
@@ -245,14 +244,14 @@ int setPosX(VMThread* pThread, int handle) {
     cf::CfObject* obj = ArtsSelect_Lookup(ctx, handle);
     VMArg* prop = (VMArg*)vmOCPropertyGet(pThread);
     ml::CVec3 vec;
-    ml::CVec3* p = obj->CfObject_getPosVector();
+    ml::CVec3* p = obj->getPosVector();
     vec.x = p->x;
     vec.y = p->y;
     vec.z = p->z;
     // Signed OC property -> float via the 0x43300000 double-conversion trick
     // (fsubs, no frsp); magic subtrahend is the retail lbl_eu_80665C38.
     vec.x = (s32)prop->value.uintVal / 4096.0f;
-    obj->CfObject_syncMoveTarget((const ml::CVec3*)&vec);
+    obj->warp((const ml::CVec3*)&vec);
     return 0;
 }
 
@@ -263,13 +262,13 @@ int setPosY(VMThread* pThread, int handle) {
     cf::CfObject* obj = ArtsSelect_Lookup(ctx, handle);
     VMArg* prop = (VMArg*)vmOCPropertyGet(pThread);
     ml::CVec3 vec;
-    ml::CVec3* p = obj->CfObject_getPosVector();
+    ml::CVec3* p = obj->getPosVector();
     vec.x = p->x;
     vec.y = p->y;
     vec.z = p->z;
     // Same conversion as setPosX, written to the vector's Y.
     vec.y = (s32)prop->value.uintVal / 4096.0f;
-    obj->CfObject_syncMoveTarget((const ml::CVec3*)&vec);
+    obj->warp((const ml::CVec3*)&vec);
     return 0;
 }
 
@@ -280,14 +279,14 @@ int setPosZ(VMThread* pThread, int handle) {
     cf::CfObject* obj = ArtsSelect_Lookup(ctx, handle);
     VMArg* prop = (VMArg*)vmOCPropertyGet(pThread);
     ml::CVec3 vec;
-    ml::CVec3* p = obj->CfObject_getPosVector();
+    ml::CVec3* p = obj->getPosVector();
     vec.x = p->x;
     vec.y = p->y;
     vec.z = p->z;
     // Signed OC property -> float via the 0x43300000 double-conversion trick
     // (fsubs, no frsp); magic subtrahend is the retail lbl_eu_80665C38.
     vec.z = (s32)prop->value.uintVal / 4096.0f;
-    obj->CfObject_syncMoveTarget((const ml::CVec3*)&vec);
+    obj->warp((const ml::CVec3*)&vec);
     return 0;
 }
 
@@ -299,7 +298,7 @@ int setObjYaw(VMThread* pThread, int handle) {
     // dispatched to vtable slot 0xC8.
     VMArg* prop = (VMArg*)vmOCPropertyGet(pThread);
     float f = (float)(s32)prop->value.uintVal * ml::deg2rad;
-    obj->CfObject_setMoveYaw(f);
+    obj->snapRotY(f);
     return 0;
 }
 
@@ -317,7 +316,7 @@ bool isValid() { return false; }
 int setGround(VMThread* pThread, int handle) {
     CArtsSelectContainer* ctx = ArtsSelect_GetContainer();
     cf::CfObject* obj = ArtsSelect_Lookup(ctx, handle);
-    ml::CVec3* p = obj->CfObject_getPosVector();
+    ml::CVec3* p = obj->getPosVector();
     struct {
         float x;
         float y;
@@ -326,10 +325,10 @@ int setGround(VMThread* pThread, int handle) {
     vec.x = p->x;
     vec.y = p->y;
     vec.z = p->z;
-    obj->CfObject_applyMoveOffset(reinterpret_cast<const ml::CVec3*>(&vec),
+    obj->warpToGround(reinterpret_cast<const ml::CVec3*>(&vec),
                                    1000.0f);
-    if (!(gmGameFlags & 0xAFA40000) && (obj->unk64 & 8)) {
-        static_cast<cf::CfObjectMove*>(obj)->syncRegionToPos();
+    if (!(gmGameFlags & 0xAFA40000) && (obj->mKindFlags & cf::CfObject::KIND_NPC)) {
+        static_cast<cf::CfObjectMove*>(obj)->syncNpcColi();
     }
     if (obj != 0 && obj == (cf::CfObject*)cf::CfGameManager::getPlayer(0) &&
         (gmGameFlags & 0x00400000)) {
@@ -351,9 +350,9 @@ int dispOn(VMThread* pThread, int handle) {
     // flag == 0: show via vtable slot 0x158; otherwise route through the
     // external display helper.
     if (flag == 0) {
-        obj->setPointEnabled(1);
+        obj->setVisible(1);
     } else {
-        static_cast<cf::CfObjectMove*>(obj)->attachMoveRegion();
+        static_cast<cf::CfObjectMove*>(obj)->appear();
     }
     return 0;
 }
@@ -371,8 +370,8 @@ int dispOff(VMThread* pThread, int handle) {
     cf::CfObject* obj = ArtsSelect_Lookup(ctx, handle);
     // If the current display object still accepts display-off, bail out
     // before hiding this object.
-    cf::CfObject* disp = (cf::CfObject*)static_cast<cf::CfObjectMove*>(obj)->getSelfIfActive();
-    if (disp != 0 && !(disp->unk64 & 0x10000)) {
+    cf::CfObject* disp = (cf::CfObject*)static_cast<cf::CfObjectMove*>(obj)->getNpc();
+    if (disp != 0 && !(disp->mKindFlags & 0x10000)) {
         if (((cf::CObjectState*)disp)->checkStateFlags8(1) != 0 ||
             ((cf::CObjectState*)disp)->checkStateFlags(1) != 0) {
             return 0;
@@ -381,9 +380,9 @@ int dispOff(VMThread* pThread, int handle) {
     // flag == 0: hide via vtable slot 0x158; otherwise route through the
     // external display helper.
     if (flag == 0) {
-        obj->setPointEnabled(0);
+        obj->setVisible(0);
     } else {
-        ((cf::CfObjectMove*)obj)->detachMoveRegion();
+        ((cf::CfObjectMove*)obj)->disappear();
     }
     return 0;
 }
@@ -401,9 +400,9 @@ int forceDispOff(VMThread* pThread, int handle) {
     CArtsSelectContainer* ctx = ArtsSelect_GetContainer();
     cf::CfObject* obj = ArtsSelect_Lookup(ctx, handle);
     if (arg == 0) {
-        obj->setPointEnabled(0);
+        obj->setVisible(0);
     } else {
-        ((cf::CfObjectMove*)obj)->detachMoveRegion();
+        ((cf::CfObjectMove*)obj)->disappear();
     }
     return 0;
 }
@@ -416,7 +415,7 @@ int dispWeapon(VMThread* pThread, int handle) {
     // dynamic_cast the OC object to a CfObjectMove and toggle its model.
     cf::CfObjectMove* move = dynamic_cast<cf::CfObjectMove*>(obj);
     if (move) {
-        move->CfObjectModel_setModelVisible(b != 0);
+        move->setWeaponVisible(b != 0);
     }
     return 0;
 }
@@ -444,7 +443,7 @@ int moveMode(VMThread* pThread, int handle) {
         vmOCExceptionThrow(pThread);
         return 0;
     }
-    obj->CfObject_forwardNpcAction(args[index]);
+    obj->setMoveMode(args[index]);
     return 0;
 }
 
@@ -453,7 +452,7 @@ int getMoveMode(VMThread* pThread, int handle) {
     cf::CfObject* obj = ArtsSelect_Lookup(ctx, handle);
     VMArg retVal;
     retVal.type = 3;
-    retVal.value.intVal = obj->CfObject_getNpcActionState();
+    retVal.value.intVal = obj->getMoveMode();
     vmRetValSet(pThread, &retVal);
     return 1;
 }
@@ -477,7 +476,7 @@ int walkR(VMThread* pThread, int handle) {
     // Fixed-point walk range -> float via MWCC's s32 double-trick, then
     // dispatched to the 0x1EC NPC move-range slot.
     float f = (float)(s32)fixed / 4096.0f;
-    ((cf::CfObjectMove*)obj)->CfObjectMove_setNpcMoveRange(f);
+    ((cf::CfObjectMove*)obj)->setWalkRadius(f);
     return 0;
 }
 
@@ -487,7 +486,7 @@ int walkIdleTime(VMThread* pThread, int handle) {
     CArtsSelectContainer* ctx = ArtsSelect_GetContainer();
     cf::CfObject* obj = ArtsSelect_Lookup(ctx, handle);
     // Convert the frame count to time units using the target framerate.
-    ((cf::CfObjectMove*)obj)->CfObjectMove_writeTargetField(arg * CDeviceVI::getTargetFramerate());
+    ((cf::CfObjectMove*)obj)->setWalkIdleTime(arg * CDeviceVI::getTargetFramerate());
     return 0;
 }
 
@@ -506,7 +505,7 @@ int initWalk(VMThread* pThread, int handle) {
     vec.x = (float)(s32)rotX / 4096.0f;
     vec.y = (float)(s32)rotY / 4096.0f;
     vec.z = (float)(s32)rotZ / 4096.0f;
-    obj->CfObjectMove_advanceNpcTarget(&vec);
+    obj->initWalk(&vec);
     return 0;
 }
 
@@ -538,7 +537,7 @@ int movePoint(VMThread* pThread, int handle) {
         vmOCExceptionThrow(pThread);
         return 0;
     }
-    Vec3f start = *(Vec3f*)obj->CfObject_getPosVector();
+    Vec3f start = *(Vec3f*)obj->getPosVector();
     out = pts;
     for (int i = 0; i < count; i += 3) {
         // Fixed-point array elements -> floats via the signed 2^52 conversion
@@ -548,14 +547,14 @@ int movePoint(VMThread* pThread, int handle) {
         out->z = (s32)(vmArrayGet(pThread, arr, i + 2))->value.intVal / 4096.0f;
         out++;
     }
-    ((cf::CfObjectMove*)obj)->CfObjectMove_refreshNpcState(modeA, modeB, count / 3 + 1, (ml::CVec3*)&start, (float)angle);
+    ((cf::CfObjectMove*)obj)->movePoints(modeA, modeB, count / 3 + 1, (ml::CVec3*)&start, (float)angle);
     return 0;
 }
 
 int isMoveEnd(VMThread* pThread, int handle) {
     CArtsSelectContainer* ctx = ArtsSelect_GetContainer();
     cf::CfObject* obj = ArtsSelect_Lookup(ctx, handle);
-    int busy = ((cf::CfObjectMove*)obj)->CfObjectMove_queryNpcAdvance();
+    int busy = ((cf::CfObjectMove*)obj)->isMoveEnd();
     // VM bool retval: type 2 (false) when idle, 1 (true) when busy.
     VMArg retVal;
     retVal.type = (u8)((((-busy) | busy) >> 31) + 2);
@@ -567,7 +566,7 @@ int waitMoveEnd(VMThread* pThread, int handle) {
     CArtsSelectContainer* ctx = ArtsSelect_GetContainer();
     cf::CfObject* obj = ArtsSelect_Lookup(ctx, handle);
     // If the object's "busy" check (vtable[0x1E8]) is false, hold the script.
-    if (((cf::CfObjectMove*)obj)->CfObjectMove_queryNpcAdvance() == 0) {
+    if (((cf::CfObjectMove*)obj)->isMoveEnd() == 0) {
         vmWaitModeSet(pThread);
         return 0;
     }
@@ -579,7 +578,7 @@ int waitMoveEnd(VMThread* pThread, int handle) {
 // int angle (default 0x168) and an optional bool flag. The coords become a
 // position vector and frames*secPerFrame the time step; the vector, step, angle
 // and flag go to vtable slot 0x1E4
-// (CfObjectMove_updateNpcTarget).
+// (moveTo).
 int moveTo(VMThread* pThread, int handle) {
     int frames = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
     int posX = vmArgFixedGet(3, vmArgPtrGet(pThread, 2));
@@ -602,7 +601,7 @@ int moveTo(VMThread* pThread, int handle) {
     pos.x = posX / 4096.0f;
     pos.y = posY / 4096.0f;
     pos.z = posZ / 4096.0f;
-    obj->CfObjectMove_updateNpcTarget(&pos, distance, angle, flag);
+    obj->moveTo(&pos, distance, angle, flag);
     return 0;
 }
 
@@ -611,7 +610,7 @@ int loopMotion(VMThread* pThread, int handle) {
     int arg = vmArgIntGet(2, ptr);
     CArtsSelectContainer* ctx = ArtsSelect_GetContainer();
     cf::CfObject* obj = ArtsSelect_Lookup(ctx, handle);
-    ((cf::CfObjectMove*)obj)->CfObjectMove_commandNpcTarget(arg);
+    ((cf::CfObjectMove*)obj)->loopMotion(arg);
     return 0;
 }
 
@@ -625,14 +624,14 @@ int corpMotion(VMThread* pThread, int handle) {
     int c = vmArgIntGet(4, a3);
     CArtsSelectContainer* ctx = ArtsSelect_GetContainer();
     cf::CfObjectMove* obj = (cf::CfObjectMove*)ArtsSelect_Lookup(ctx, handle);
-    obj->CfObjectMove_restartNpcTarget(a, b, c);
+    obj->corpMotion(a, b, c);
     return 0;
 }
 
 int isTalk(VMThread* pThread, int handle) {
     CArtsSelectContainer* ctx = ArtsSelect_GetContainer();
     cf::CfObject* obj = ArtsSelect_Lookup(ctx, handle);
-    u32 flags = obj->unk64;
+    u32 flags = obj->mKindFlags;
     VMArg retVal;
     if ((flags & 0x4) || (flags & 0x2)) {
         // Battle-side talk permission check on the owning actor.
@@ -660,7 +659,7 @@ int isTalk(VMThread* pThread, int handle) {
 int onEvent(VMThread* pThread, int handle) {
     CArtsSelectContainer* ctx = ArtsSelect_GetContainer();
     cf::CfObject* obj = ArtsSelect_Lookup(ctx, handle);
-    u32 flags = obj->unk64;
+    u32 flags = obj->mKindFlags;
     VMArg retVal;
     if ((flags & 0x8) || (flags & 0x2) || (flags & 0x4000) || (flags & 0x8000)) {
         // Talkable / event object: ask the state machine (vtable slot 0x2C)
@@ -692,7 +691,7 @@ int onEventAutoTalk(VMThread* pThread, int handle) {
     CArtsSelectContainer* ctx = ArtsSelect_GetContainer();
     cf::CfObject* obj = ArtsSelect_Lookup(ctx, handle);
     VMArg retVal;
-    if (obj->unk64 & 0x8) {
+    if (obj->mKindFlags & cf::CfObject::KIND_NPC) {
         // State-mask query through vtable slot 0x2C: report TRUE/FALSE type.
         if (((cf::CObjectState*)obj)->setStateBitMask0(0x2000, 1) != 0) {
             retVal.type = 1;
@@ -717,7 +716,7 @@ static int winTalk(VMThread* pThread, int handle) {
     obj = ArtsSelect_Lookup(ArtsSelect_GetContainer(), handle);
     cf::CfObjectActor* player = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
     CUIWindowManager::createTalk((u32)((cf::CfObjectModel*)obj)->mObjectId, str, 1);
-    u32 flags = obj->unk64;
+    u32 flags = obj->mKindFlags;
     if (flags & 0x8) {
         if (((cf::CObjectState*)obj)->setStateBitMask0(1, 1) == 0) {
             ((cf::CObjectState*)obj)->setStateBitMask(1);
@@ -754,7 +753,7 @@ int holdTalk(VMThread* pThread, int handle) {
     }
     CArtsSelectContainer* ctx = ArtsSelect_GetContainer();
     cf::CfObject* obj = ArtsSelect_Lookup(ctx, handle);
-    if (obj->unk64 & 0x8) {
+    if (obj->mKindFlags & cf::CfObject::KIND_NPC) {
         if (boolVal) {
             ((cf::CObjectState*)obj)->setStateBitMask(0x10);
         } else {
@@ -797,11 +796,11 @@ int winTalkToSimpleEve(VMThread* pThread, int handle) {
     CArtsSelectContainer* ctx = ArtsSelect_GetContainer();
     obj = ArtsSelect_Lookup(ctx, handle);
     CUIWindowManager::createEveTalk((u32)((cf::CfObjectModel*)obj)->mObjectId, str);
-    if (obj->unk64 & 0x8) {
+    if (obj->mKindFlags & cf::CfObject::KIND_NPC) {
         if (!((cf::CObjectState*)obj)->setStateBitMask0(1, 1)) {
             ((cf::CObjectState*)obj)->setStateBitMask(1);
         }
-    } else if ((obj->unk64 & 0x4000) || (obj->unk64 & 0x8000)) {
+    } else if ((obj->mKindFlags & cf::CfObject::KIND_POINT) || (obj->mKindFlags & cf::CfObject::KIND_ATTR)) {
         if (!((cf::CObjectState*)obj)->checkStateFlags8(1)) {
             ((cf::CObjectState*)obj)->setStateBitMask(1);
         }
@@ -824,10 +823,10 @@ int setAct(VMThread* pThread, int handle) {
     }
     CArtsSelectContainer* ctx = ArtsSelect_GetContainer();
     cf::CfObjectMove* obj = (cf::CfObjectMove*)ArtsSelect_Lookup(ctx, handle);
-    obj->setAnimModeArgs(actionId, 0, -1, 1);
+    obj->startAct(actionId, 0, -1, 1);
     if (fixedParam != 1) {
         float f = (float)(s32)fixedParam / 4096.0f;
-        obj->CfObject_pushRefreshValue(f);
+        obj->setActSpeed(f);
     }
     return 0;
 }
@@ -840,7 +839,7 @@ int setActSpd(VMThread* pThread, int handle) {
     CArtsSelectContainer* ctx = ArtsSelect_GetContainer();
     cf::CfObjectMove* obj = (cf::CfObjectMove*)ArtsSelect_Lookup(ctx, handle);
     float f = (float)(s32)fixedVal / 4096.0f;
-    obj->CfObject_pushRefreshValue(f);
+    obj->setActSpeed(f);
     return 0;
 }
 
@@ -872,46 +871,46 @@ int lookAt(VMThread* pThread, int handle) {
         cf::CfObject* target = ArtsSelect_Lookup(ArtsSelect_GetContainer(), targetOC->value.uintVal);
         cf::CfObjectModel* actor = dynamic_cast<cf::CfObjectModel*>(target);
         if (actor != NULL) {
-            if ((actor->unk64 & 0x2) || (actor->unk64 & 0x8)) {
+            if ((actor->mKindFlags & cf::CfObject::KIND_PC) || (actor->mKindFlags & cf::CfObject::KIND_NPC)) {
                 // Talkable/event actor: only look when the looking object has a bone
                 // target set and the actor owns one of the known attach bones.
                 if (mover->mTarget[0] != NULL) {
-                    if (actor->CfObject_findNodeMatrix("JUhead")) {
+                    if (actor->findNodeMatrix("JUhead")) {
                         if (snap) {
-                            mover->CfObjectModel_snapToBone(actor, "JUhead");
+                            mover->keepLookAtNode(actor, "JUhead");
                         } else {
-                            mover->CfObjectModel_bindModelTo(actor, "JUhead");
+                            mover->lookAtNode(actor, "JUhead");
                         }
-                    } else if (actor->CfObject_findNodeMatrix("JUheadA")) {
+                    } else if (actor->findNodeMatrix("JUheadA")) {
                         if (snap) {
-                            mover->CfObjectModel_snapToBone(actor, "JUheadA");
+                            mover->keepLookAtNode(actor, "JUheadA");
                         } else {
-                            mover->CfObjectModel_bindModelTo(actor, "JUheadA");
+                            mover->lookAtNode(actor, "JUheadA");
                         }
-                    } else if (actor->CfObject_findNodeMatrix("move")) {
+                    } else if (actor->findNodeMatrix("move")) {
                         if (snap) {
-                            mover->CfObjectModel_snapToBone(actor, "move");
+                            mover->keepLookAtNode(actor, "move");
                         } else {
-                            mover->CfObjectModel_bindModelTo(actor, "move");
+                            mover->lookAtNode(actor, "move");
                         }
                     }
                 }
             } else {
                 if (snap) {
-                    mover->CfObjectModel_snapToBone(actor, "move");
+                    mover->keepLookAtNode(actor, "move");
                 } else {
-                    mover->CfObjectModel_bindModelTo(actor, "move");
+                    mover->lookAtNode(actor, "move");
                 }
             }
         } else {
             // Target is not an actor: aim straight at its position vector.
-            mover->CfObjectModel_aimAtPosition(target->CfObject_getPosVector());
+            mover->lookAt(target->getPosVector());
         }
-        mover->CfObjectModel_setBoneRotate(rotate != 0);
+        mover->setLookAtTurn(rotate != 0);
     } else {
         // No target: face the default direction via slot 0x1B0 with NULL
         // (no rotate-flag call in this path).
-        mover->CfObjectModel_snapToBone(NULL, "JUhead");
+        mover->keepLookAtNode(NULL, "JUhead");
     }
     return 0;
 }
@@ -924,8 +923,8 @@ int turn(VMThread* pThread, int handle) {
     CArtsSelectContainer* ctx = ArtsSelect_GetContainer();
     cf::CfObjectMove* obj = (cf::CfObjectMove*)ArtsSelect_Lookup(ctx, handle);
     float f = (float)(s32)angle * ml::deg2rad;
-    obj->CfObject_setMoveHeadAngle(f);
-    obj->setAnimModeArgs(3, 0, -1, 1);
+    obj->setRotY(f);
+    obj->startAct(3, 0, -1, 1);
     return 0;
 }
 
@@ -934,8 +933,8 @@ int turn(VMThread* pThread, int handle) {
 int setPcNpcWeapon(VMThread* pThread, int handle) {
     CArtsSelectContainer* ctx = ArtsSelect_GetContainer();
     cf::CfObject* obj = ArtsSelect_Lookup(ctx, handle);
-    if (obj && (obj->unk64 & 0x80000000)) {
-        obj->field_0x6C |= 0x00080000;
+    if (obj && (obj->mKindFlags & 0x80000000)) {
+        obj->mLoadFlags |= 0x00080000;
     }
     return 0;
 }
@@ -945,8 +944,8 @@ int setPcNpcWeapon(VMThread* pThread, int handle) {
 int setPcNpcWeapon2(VMThread* pThread, int handle) {
     CArtsSelectContainer* ctx = ArtsSelect_GetContainer();
     cf::CfObject* obj = ArtsSelect_Lookup(ctx, handle);
-    if (obj && (obj->unk64 & 0x80000000)) {
-        obj->field_0x6C |= 0x00100000;
+    if (obj && (obj->mKindFlags & 0x80000000)) {
+        obj->mLoadFlags |= 0x00100000;
     }
     return 0;
 }
@@ -968,13 +967,13 @@ int getTargetOC(VMThread* pThread, int handle) {
     if (ocHandle) {
         cf::CfObject* target = ArtsSelect_Lookup(ArtsSelect_GetContainer(), ocHandle);
         const char* typeName;
-        if (target->unk64 & 0x80) {
+        if (target->mKindFlags & cf::CfObject::KIND_OBJ) {
             typeName = "obj";
-        } else if (target->unk64 & 0x4000) {
+        } else if (target->mKindFlags & cf::CfObject::KIND_POINT) {
             typeName = "point";
-        } else if (target->unk64 & 0x20) {
+        } else if (target->mKindFlags & cf::CfObject::KIND_EFFECT) {
             typeName = "effect";
-        } else if (target->unk64 & 0x8000) {
+        } else if (target->mKindFlags & cf::CfObject::KIND_ATTR) {
             typeName = "attr";
         } else {
             typeName = "unit";
@@ -1001,7 +1000,7 @@ int getTargetID(VMThread* pThread, int handle) {
         u32 id = obj->CObjectParam_getTargetId();
         cf::CfObject* target = ArtsSelect_Lookup(ArtsSelect_GetContainer(), id);
         retVal.type = 3;
-        retVal.value.uintVal = ((cf::CfObjectModel*)target)->unk8C_3;
+        retVal.value.uintVal = ((cf::CfObjectModel*)target)->mDataIndex;
     }
     vmRetValSet(pThread, &retVal);
     return 1;
@@ -1012,7 +1011,7 @@ int getTargetID(VMThread* pThread, int handle) {
 int isPC(VMThread* pThread, int handle) {
     CArtsSelectContainer* ctx = ArtsSelect_GetContainer();
     cf::CfObject* obj = ArtsSelect_Lookup(ctx, handle);
-    u32 isType = (obj->unk64 >> 1) & 1;
+    u32 isType = (obj->mKindFlags >> 1) & 1;
     VMArg retVal;
     retVal.type = isType ? 1 : 2;
     vmRetValSet(pThread, &retVal);
@@ -1024,7 +1023,7 @@ int isPC(VMThread* pThread, int handle) {
 int isNPC(VMThread* pThread, int handle) {
     CArtsSelectContainer* ctx = ArtsSelect_GetContainer();
     cf::CfObject* obj = ArtsSelect_Lookup(ctx, handle);
-    u32 isType = (obj->unk64 >> 3) & 1;
+    u32 isType = (obj->mKindFlags >> 3) & 1;
     VMArg retVal;
     retVal.type = isType ? 1 : 2;
     vmRetValSet(pThread, &retVal);
@@ -1036,7 +1035,7 @@ int isNPC(VMThread* pThread, int handle) {
 int isENE(VMThread* pThread, int handle) {
     CArtsSelectContainer* ctx = ArtsSelect_GetContainer();
     cf::CfObject* obj = ArtsSelect_Lookup(ctx, handle);
-    u32 isType = (obj->unk64 >> 2) & 1;
+    u32 isType = (obj->mKindFlags >> 2) & 1;
     VMArg retVal;
     retVal.type = isType ? 1 : 2;
     vmRetValSet(pThread, &retVal);
@@ -1049,7 +1048,7 @@ int isPT(VMThread* pThread, int handle) {
     CArtsSelectContainer* ctx = ArtsSelect_GetContainer();
     cf::CfObject* obj = ArtsSelect_Lookup(ctx, handle);
     u8 retVal;
-    if ((obj->unk64 & 0x4000) || (obj->unk64 & 0x8000)) {
+    if ((obj->mKindFlags & cf::CfObject::KIND_POINT) || (obj->mKindFlags & cf::CfObject::KIND_ATTR)) {
         retVal = 1;
     } else {
         retVal = 2;
@@ -1164,7 +1163,7 @@ int setColi(VMThread* pThread, int handle) {
     cf::CfObject* obj = ArtsSelect_Lookup(ctx, handle);
     cf::CfObjectMove* actor = dynamic_cast<cf::CfObjectMove*>(obj);
     if (actor) {
-        CfObjectMove_setRegionAttached(actor, enable ? 1 : 0);
+        actor->setColiEnabled(enable ? 1 : 0);
     }
     return 0;
 }
@@ -1177,7 +1176,7 @@ int setEye(VMThread* pThread, int handle) {
     CArtsSelectContainer* ctx = ArtsSelect_GetContainer();
     cf::CfObject* obj = ArtsSelect_Lookup(ctx, handle);
     if (obj) {
-        static_cast<cf::CfObjectMove*>(obj)->setMoveModeField(target);
+        static_cast<cf::CfObjectMove*>(obj)->setEye(target);
     }
     return 0;
 }
@@ -1190,7 +1189,7 @@ int setGravity(VMThread* pThread, int handle) {
     CArtsSelectContainer* ctx = ArtsSelect_GetContainer();
     cf::CfObjectMove* obj = (cf::CfObjectMove*)ArtsSelect_Lookup(ctx, handle);
     if (obj) {
-        obj->CfObject_setMoveBusyState(enable ? 0 : 1);
+        obj->setGravityOff(enable ? 0 : 1);
     }
     return 0;
 }
@@ -1209,7 +1208,7 @@ int setDyRstOff(VMThread* pThread, int handle) {
         } else {
             obj->mFlags68 &= ~0x8000;
         }
-        CScnItemModelNw4r* model = ((cf::CfObjectModel*)obj)->mSubObj98;
+        CScnItemModelNw4r* model = ((cf::CfObjectModel*)obj)->mModel;
         if (model) {
             if (enable) {
                 model->flags7A8.set(0x1000);
@@ -1229,7 +1228,7 @@ int dispShadow(VMThread* pThread, int handle) {
     CArtsSelectContainer* ctx = ArtsSelect_GetContainer();
     cf::CfObject* obj = ArtsSelect_Lookup(ctx, handle);
     if (obj) {
-        ((cf::CfObjectMove*)obj)->setModelDisplayFlag(enable ? 1 : 0);
+        ((cf::CfObjectMove*)obj)->setShadowVisible(enable ? 1 : 0);
     }
     return 0;
 }
@@ -1240,9 +1239,9 @@ int setModeChange(VMThread* pThread, int handle) {
     VMArg* ptr = vmArgPtrGet(pThread, 1);
     int enable = vmArgBoolGet(2, ptr);
     CArtsSelectContainer* ctx = ArtsSelect_GetContainer();
-    cf::CfObjectMove* gameObj = func_800BBC0C(ArtsSelect_Lookup(ctx, handle));
+    cf::CfObjectMove* gameObj = getMoveObject(ArtsSelect_Lookup(ctx, handle));
     if (gameObj) {
-        gameObj->setFlag6C9Bit0(enable);
+        gameObj->setModeChange(enable);
     }
     return 0;
 }
@@ -1373,7 +1372,7 @@ int setRot(VMThread* pThread, int handle) {
     f32 radY = ((f32)rotY / 4096.0f) * ml::deg2rad;
     f32 radZ = ((f32)rotZ / 4096.0f) * ml::deg2rad;
     ml::CVec3 vec(radX, radY, radZ);
-    obj->CfObject_setRotVec(&vec);
+    obj->setRot(&vec);
     return 0;
 }
 
@@ -1384,7 +1383,7 @@ int gravity(VMThread* pThread, int handle) {
     int enable = vmArgBoolGet(2, ptr);
     CArtsSelectContainer* ctx = ArtsSelect_GetContainer();
     cf::CfObject* obj = ArtsSelect_Lookup(ctx, handle);
-    obj->CfObject_setMoveBusyState(enable ? 0 : 1);
+    obj->setGravityOff(enable ? 0 : 1);
     return 0;
 }
 
@@ -1468,7 +1467,7 @@ int pointOnA(VMThread* pThread, int handle) {
     }
     CArtsSelectContainer* ctx = ArtsSelect_GetContainer();
     cf::CfObject* obj = ArtsSelect_Lookup(ctx, handle);
-    obj->setPointEnabled(1);
+    obj->setVisible(1);
     return 0;
 }
 
@@ -1481,7 +1480,7 @@ int pointOffA(VMThread* pThread, int handle) {
     }
     CArtsSelectContainer* ctx = ArtsSelect_GetContainer();
     cf::CfObject* obj = ArtsSelect_Lookup(ctx, handle);
-    obj->setPointEnabled(0);
+    obj->setVisible(0);
     return 0;
 }
 
@@ -1544,7 +1543,7 @@ int effect(VMThread* pThread, int handle, int retType) {
     }
     cf::CfGameManager::getInstance();
     if ((gmGameFlags & 0x00040000) != 0) {
-        result->unk64 |= 0x00010000;
+        result->mKindFlags |= 0x00010000;
     }
     gmGameFlags = (hadFlag != 0) ? (gmGameFlags | 0x00040000u)
                                      : (gmGameFlags & ~0x00040000u);
@@ -1569,7 +1568,7 @@ int pointOnB(VMThread* pThread, int handle) {
     }
     CArtsSelectContainer* ctx = ArtsSelect_GetContainer();
     cf::CfObject* obj = ArtsSelect_Lookup(ctx, handle);
-    obj->setPointEnabled(1);
+    obj->setVisible(1);
     return 0;
 }
 
@@ -1582,7 +1581,7 @@ int pointOffB(VMThread* pThread, int handle) {
     }
     CArtsSelectContainer* ctx = ArtsSelect_GetContainer();
     cf::CfObject* obj = ArtsSelect_Lookup(ctx, handle);
-    obj->setPointEnabled(0);
+    obj->setVisible(0);
     return 0;
 }
 
@@ -1644,9 +1643,9 @@ int setWeaponCas(VMThread* pThread, int handle) {
             cf::CfObjectMove* follow = (cf::CfObjectMove*)parent;
             CScnItemModel* followTarget = 0;
             if (follow->mTarget[1] != NULL) {
-                followTarget = follow->mField6F8[0];
+                followTarget = follow->mWeaponModels[0];
             } else if (follow->mTarget[2] != NULL) {
-                followTarget = follow->mField6F8[1];
+                followTarget = follow->mWeaponModels[1];
             }
             if (followTarget) {
                 child = followTarget->getEffectActOwner();
@@ -1713,7 +1712,7 @@ int attr(VMThread* pThread, int handle, int retType) {
     if (battleMgr) {
         static_cast<cf::CfObjectColl*>(battleMgr)->field_0x94 = 5;
         static_cast<cf::CfObjectColl*>(battleMgr)->storeResIdRaw((u16)param);
-        battleMgr->setPointEnabled(0);
+        battleMgr->setVisible(0);
     }
     if (!battleMgr) {
         vmOCExceptionThrow(pThread);
@@ -1740,7 +1739,7 @@ int pointOnC(VMThread* pThread, int handle) {
     }
     CArtsSelectContainer* ctx = ArtsSelect_GetContainer();
     cf::CfObject* obj = ArtsSelect_Lookup(ctx, handle);
-    obj->setPointEnabled(1);
+    obj->setVisible(1);
     return 0;
 }
 
@@ -1753,7 +1752,7 @@ int pointOffC(VMThread* pThread, int handle) {
     }
     CArtsSelectContainer* ctx = ArtsSelect_GetContainer();
     cf::CfObject* obj = ArtsSelect_Lookup(ctx, handle);
-    obj->setPointEnabled(0);
+    obj->setVisible(0);
     return 0;
 }
 
@@ -1769,7 +1768,7 @@ int setSize(VMThread* pThread, int handle) {
     float fDistX = (float)(s32)distX / 4096.0f;
     float fDistY = (float)(s32)distY / 4096.0f;
     if (obj) {
-        ml::CVec3* pos = obj->CfObject_getPosVector();
+        ml::CVec3* pos = obj->getPosVector();
         ml::CVec3 target;
         target = *pos;
         target.y += fDistY;
@@ -1800,7 +1799,7 @@ int setBox(VMThread* pThread, int handle) {
     float fAngle = (float)(s32)angle / 4096.0f;
 
     if (obj != NULL) {
-        ml::CVec3* moveObj = obj->CfObject_getPosVector();
+        ml::CVec3* moveObj = obj->getPosVector();
         ml::CVec3 pos;
         pos.x = fx;
         pos.y = fy;
@@ -1834,7 +1833,7 @@ int inside(VMThread* pThread, int handle) {
         ok = coll->loadResourceTimed(target, (ml::CVec3*)0,
                            0.0f);
         // When the target is an embedded move object, gate on the game state.
-        if (ok != 0 && (target->unk64 & 0x2)) {
+        if (ok != 0 && (target->mKindFlags & cf::CfObject::KIND_PC)) {
             if (cf::CfGameManager::isPlayerInEventRange(0) == false) {
                 ok = 0;
             }
@@ -1873,7 +1872,7 @@ int insideNormal(VMThread* pThread, int handle) {
     if (target != 0) {
         ok = coll->loadResourceTimed(target, (ml::CVec3*)0,
                            0.0f);
-        if (!(target->unk64 & 0x2)) {
+        if (!(target->mKindFlags & cf::CfObject::KIND_PC)) {
             ok = 0;
         }
     }

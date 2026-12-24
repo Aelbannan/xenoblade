@@ -66,7 +66,7 @@ int CChain_PickVoiceId(int mode, cf::CfObjectActor* p1, cf::CfObjectActor* p2) {
         int t2;
         bool cont;
         cont = ml::math::mtRand(2) != 0;
-        int v1 = p1->unk8C_3;
+        int v1 = p1->mDataIndex;
         if (v1 == 8) m1 = 3;
         else if (v1 == 9) m1 = 8;
         else if (v1 == 0xa) m1 = 9;
@@ -74,7 +74,7 @@ int CChain_PickVoiceId(int mode, cf::CfObjectActor* p1, cf::CfObjectActor* p2) {
         else if (v1 == 0xc) m1 = 0xb;
         else if (v1 == 0xd) m1 = 0xc;
         else m1 = v1;
-        int v2 = p2->unk8C_3;
+        int v2 = p2->mDataIndex;
         if (v2 == 8) t2 = 3;
         else if (v2 == 9) t2 = 8;
         else if (v2 == 0xa) t2 = 9;
@@ -110,7 +110,7 @@ int CChain_PickVoiceId(int mode, cf::CfObjectActor* p1, cf::CfObjectActor* p2) {
     }
     case 2: {
         int m;
-        int v = p1->unk8C_3;
+        int v = p1->mDataIndex;
         if (v == 8) m = 3;
         else if (v == 9) m = 8;
         else if (v == 0xa) m = 9;
@@ -124,7 +124,7 @@ int CChain_PickVoiceId(int mode, cf::CfObjectActor* p1, cf::CfObjectActor* p2) {
     }
     case 3: {
         int m;
-        int v = p1->unk8C_3;
+        int v = p1->mDataIndex;
         if (v == 8) m = 3;
         else if (v == 9) m = 8;
         else if (v == 0xa) m = 9;

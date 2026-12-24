@@ -98,7 +98,7 @@ bool isFusionHpLagging(cf::CfObjectActor* actor) {
     if (actor == NULL || (target = actor->mTarget[0]) == NULL) {
         return true;
     }
-    return target->mVec3E4.y - actor->CfObject_getPosVector()->y < -2.0f;
+    return target->mVec3E4.y - actor->getPosVector()->y < -2.0f;
 }
 
 cf::CVision::CVision() {
@@ -267,7 +267,7 @@ void CVision::openVisionPairEngage() {
                 }
                 u32 id = obj->mObjectId;
                 if (sub->field_00 != id && sub->field_04 != id) {
-                    obj->CfObjectModel_setMono(1);
+                    obj->setMono(1);
                 }
                 i++;
             }
@@ -367,7 +367,7 @@ void CVision::openVisionForPairs() {
                 }
                 u32 id = obj->mObjectId;
                 if (sub->field_00 != id && sub->field_04 != id) {
-                    obj->CfObjectModel_setMono(1);
+                    obj->setMono(1);
                 }
                 i++;
             }
@@ -438,21 +438,21 @@ void CVision::resumeVisionFromFader() {
     if (isStateTimeReached(0.0f)) {
         // Virtual dispatches through the retail vtable slots (typed casts so
         // MWCC emits the standard r12 mtctr/bctrl member-call sequence).
-        p1->CfObject_pushRefreshValue(1.0f);
+        p1->setActSpeed(1.0f);
         if (sub->field_824 & 0x20000) {
-            p1->CfObjectMove_setTargetC4Arg(1);
-            p1->setAnimModeArgs(0x11, 1, -1, 1);
+            p1->setActBranch(1);
+            p1->startAct(0x11, 1, -1, 1);
         } else {
-            p1->setAnimModeArgs(0x1, 1, -1, 1);
+            p1->startAct(0x1, 1, -1, 1);
         }
         p1->dispatchItemLoad(0x4000);
         if (p1 != p2) {
-            p2->CfObject_pushRefreshValue(1.0f);
-            p2->setAnimModeArgs(0x1, 1, -1, 1);
+            p2->setActSpeed(1.0f);
+            p2->startAct(0x1, 1, -1, 1);
             p2->dispatchItemLoad(0x4000);
             p2->ring.unk4 |= 0x2;
         }
-        if (p2->unk64 & 0x2) {
+        if (p2->mKindFlags & cf::CfObject::KIND_PC) {
             if (isFusionHpLagging(p2)) {
                 this->teardownVisionFx(1);
             }
@@ -477,7 +477,7 @@ void CVision::resumeVisionFromFader() {
 void CVision::checkSecondFusionVision() {
     CVisionSub* sub = getActiveSub();
     cf::CfObjectActor* p2 = MapFx_ResolveOwner(findObjectById(sub->field_04));
-    if (p2->unk64 & 0x2) {
+    if (p2->mKindFlags & cf::CfObject::KIND_PC) {
         if (isFusionHpLagging(p2)) {
             this->teardownVisionFx(1);
         }
@@ -697,7 +697,7 @@ void CVision::runVisionResetWindows() {
                     this->teardownVisionFx(1);
                     return;
                 }
-                obj->CfObjectModel_setMono(0);
+                obj->setMono(0);
                 i++;
             }
         }
@@ -798,7 +798,7 @@ void CVision::driveSubVisionFx() {
             p.entry.b2 = cf::CAIActionEntry::AI_ACTION_TARGET_DEFAULT;
         }
         fu->ringPrepend(&p);
-        fu->setAnimModeArgs(1, 0, -1, 1);
+        fu->startAct(1, 0, -1, 1);
         if (fu->fetchAction(&p) == 0) {
             fu->clearRingBits0006();
             CBattleManager::getInstance()->refreshBattleActors(1.0f, 0x13);
@@ -857,7 +857,7 @@ int CVision::installVisionStateCallback(cf::CfObjectActor* obj) {
     if (!mState) {
         return 0;
     }
-    if ((obj->unk64 & 0x4) == 0) {
+    if ((obj->mKindFlags & cf::CfObject::KIND_ENE) == 0) {
         return 0;
     }
     CVisionSub* sub = getActiveSub();
@@ -885,7 +885,7 @@ int CVision::installVisionStateCallback(cf::CfObjectActor* obj) {
 // `obj` (with `r5` supplying the target actor), then HP/damage timing checks
 // and the vision-callback install via vt_14. Returns 1 on success.
 int CVision::tryEngageVisionCutscene(cf::CfObjectActor* obj, cf::CActorMove* move) {
-    if ((obj->unk64 & 0x4) == 0) {
+    if ((obj->mKindFlags & cf::CfObject::KIND_ENE) == 0) {
         return 0;
     }
     if (obj->isDead() != 0) {
@@ -968,7 +968,7 @@ int CVision::tryEngageVisionCutscene(cf::CfObjectActor* obj, cf::CActorMove* mov
     }
 
     // Cancel while the target's remaining-HP delta falls below the threshold.
-    if (target->unk64 & 0x2) {
+    if (target->mKindFlags & cf::CfObject::KIND_PC) {
         if (isFusionHpLagging(target)) {
             return 0;
         }
@@ -1054,8 +1054,8 @@ int CVision::setupVisionEngagement(cf::CfObjectActor* obj, cf::CfObjectActor* ob
         CtrlRemote_SetSharedBit(0x30e3, 0);
         UIWin_FlagBufClear(UIWin_BuildFlagBuf(0x375));
     }
-    if (obj->unk64 & 0x4) {
-        u16 h = obj->unk8C_3;
+    if (obj->mKindFlags & cf::CfObject::KIND_ENE) {
+        u16 h = obj->mDataIndex;
         if (h == 0x967 || h == 0x96b || h == 0x96c || h == 0x969) {
             sub->field_824 |= 0x40000;
         }
@@ -1204,7 +1204,7 @@ void CVision::driveVisionFxUpdates() {
             return;
         }
         if (obj->testFlagA4___(2)) {
-            int id = obj->unk8C_3;
+            int id = obj->mDataIndex;
             if ((id < 0xa1 || 0xa4 < id) && (id < 0xb8 || 0xb8 < id)) {
                 obj->mFlags68 |= 0x40;
             }
@@ -1225,7 +1225,7 @@ void CVision::teardownVisionFx(int releaseFx) {
             return;
         }
         // Virtual dispatch through vtable slot 0x190.
-        obj->CfObjectModel_setMono(0);
+        obj->setMono(0);
     }
     if (getGlobalSda() != 0) {
         u8* sda = getGlobalSda();
@@ -1474,7 +1474,7 @@ void CVision::routeVisionSlotFx(CVisionSub* slot, int mode, int voiceEnabled, cf
             if (pl->getStatusTable()->TestBit(0x8c) == 0) continue;
             rates = data;
             s32 n = (s32)(*(rates.f + mode - 1) * fu->getExp());
-            cf::CtrlObjectParamEntry* handle = CtrlObjectParam_GetCharEntry(pl->unk8C_3);
+            cf::CtrlObjectParamEntry* handle = CtrlObjectParam_GetCharEntry(pl->mDataIndex);
             handle->runPartyArtsFlow(n, 0, fu->getLevel(), 0, 0, 1);
         }
     }

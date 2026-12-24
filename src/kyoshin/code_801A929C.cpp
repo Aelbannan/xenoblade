@@ -114,7 +114,7 @@ void CtrlState::tick(ml::CVec3* unk4, int farArg) {
         if (obj == NULL) {
             return;
         }
-        mPos = *obj->CfObject_getPosTriple();
+        mPos = *obj->getModelPos();
     }
 
     // Presentation bit 13 or the camera gate enables the shared-singleton
@@ -474,7 +474,7 @@ void CtrlWork::tick() {
         }
 
         if (play) {
-            mEntries[idx].tick(player->CfObject_getPosVector(), fullVolume);
+            mEntries[idx].tick(player->getPosVector(), fullVolume);
         } else {
             CtrlState& state = mEntries[idx];
             state.stop(60);

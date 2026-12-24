@@ -7,7 +7,7 @@
 
 // name-guess: colour the model's ambient light multiplies with.
 inline void cf::CfObjectModel::getAmbientColor(ml::CCol4& color) const {
-    CScnItemModelNw4r* model = mSubObj98;
+    CScnItemModelNw4r* model = mModel;
     color.r = model->mEnvLight.mAmbMul.x;
     color.g = model->mEnvLight.mAmbMul.y;
     color.b = model->mEnvLight.mAmbMul.z;

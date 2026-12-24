@@ -332,8 +332,8 @@ int checkArtsFull(cf::CAttackParam* param, cf::CfObjectActor* actor, int flags) 
 
     // Gate 0x20: is there a valid target in range?
     if (!(flags & 0x20)) {
-        bool isParty = owner->unk64 & 2;
-        if (isParty && owner->unk8C_3 == 7 && (param->unk78 & 0x80000000) && (int)param->unk77 == 0x10) {
+        bool isParty = owner->mKindFlags & cf::CfObject::KIND_PC;
+        if (isParty && owner->mDataIndex == 7 && (param->unk78 & 0x80000000) && (int)param->unk77 == 0x10) {
             if (!hasAnyActiveSlot()) {
                 result |= 0x80;
             } else {
@@ -360,7 +360,7 @@ int checkArtsFull(cf::CAttackParam* param, cf::CfObjectActor* actor, int flags) 
                 };
                 if ((int)param->unk5C != 2) {
                     CfEnumListHolder holder;
-                    bool isPartyOwner = owner->unk64 & 2;
+                    bool isPartyOwner = owner->mKindFlags & cf::CfObject::KIND_PC;
                     u32 kinds = targetKinds[(int)param->unk5C][!isPartyOwner];
                     f32 radius = param->unk60;
                     int rangeType = param->unk5E;
@@ -388,25 +388,25 @@ int checkArtsFull(cf::CAttackParam* param, cf::CfObjectActor* actor, int flags) 
                         radius = *owner->getHitRangeNear();
                     }
 
-                    ml::CMat34* pose = owner->CfObject_getPosSample(100);
-                    ml::CVec3 pos = pose ? pose->getTranslation() : *owner->CfObject_getPosVector();
-                    pos.y -= (pos.y - owner->CfObject_getPosVector()->y) / 2.0f;
-                    f32 height = pos.y - owner->CfObject_getPosVector()->y;
+                    ml::CMat34* pose = owner->getEffectPointMatrix(100);
+                    ml::CVec3 pos = pose ? pose->getTranslation() : *owner->getPosVector();
+                    pos.y -= (pos.y - owner->getPosVector()->y) / 2.0f;
+                    f32 height = pos.y - owner->getPosVector()->y;
                     if (height) {
                         radius = nw4r::math::FSqrt(height * height + radius * radius);
                     }
                     if (cf::CBattleManager::getInstance()->isChainActive()) {
-                        pos = *owner->CfObject_getPosVector();
+                        pos = *owner->getPosVector();
                     }
 
                     u32 options = 8;
-                    bool isPartyActor = owner->unk64 & 2;
+                    bool isPartyActor = owner->mKindFlags & cf::CfObject::KIND_PC;
                     if (isPartyActor) options = 0;
-                    bool isEnemy = owner->unk64 & 4;
+                    bool isEnemy = owner->mKindFlags & cf::CfObject::KIND_ENE;
                     if (isEnemy) {
-                        if (owner->unk8C_3 == 0x8b3 || owner->unk8C_3 == 0x8b4 || owner->unk8C_3 == 0x8a0 ||
-                            owner->unk8C_3 == 0x6c5 || owner->unk8C_3 == 0x5f2 || owner->unk8C_3 == 0x607 ||
-                            owner->unk8C_3 == 0x60b || owner->unk8C_3 == 0x11c || owner->unk8C_3 == 0x9c5) {
+                        if (owner->mDataIndex == 0x8b3 || owner->mDataIndex == 0x8b4 || owner->mDataIndex == 0x8a0 ||
+                            owner->mDataIndex == 0x6c5 || owner->mDataIndex == 0x5f2 || owner->mDataIndex == 0x607 ||
+                            owner->mDataIndex == 0x60b || owner->mDataIndex == 0x11c || owner->mDataIndex == 0x9c5) {
                             options = 0;
                         }
                     }
@@ -453,7 +453,7 @@ int checkArtsFull(cf::CAttackParam* param, cf::CfObjectActor* actor, int flags) 
                     }
 
                     if (param->unk78 & 0x10000) {
-                        holder.get()->filterLineOfSight(&(*owner->CfObject_getPosVector() + ml::CVec3(0.0f, 1.0f, 0.0f)), 0);
+                        holder.get()->filterLineOfSight(&(*owner->getPosVector() + ml::CVec3(0.0f, 1.0f, 0.0f)), 0);
                     }
 
                     int targetCount = 0;
@@ -462,12 +462,12 @@ int checkArtsFull(cf::CAttackParam* param, cf::CfObjectActor* actor, int flags) 
                         cf::CfObjectActor* target = MapFx_ResolveOwner(holder.get()->getObjectAt(i));
                         if (target == 0) continue;
                         if (!(param->unk78 & 0x40000000)) {
-                            ml::CVec3 diff = *target->CfObject_getPosVector() - *owner->CfObject_getPosVector();
+                            ml::CVec3 diff = *target->getPosVector() - *owner->getPosVector();
                             f32 angle = nw4r::math::Atan2Rad(diff.x, diff.z);
-                            angle -= owner->CfObject_getMoveHeadAngle();
+                            angle -= owner->getRotY();
                             while (ml::pi <= angle) angle -= ml::tau;
                             while (angle < -ml::pi) angle += ml::tau;
-                            if (!target->mColi.QuerySpecDispatch(*owner->CfObject_getPosVector(), 0, 1)) {
+                            if (!target->mColi.QuerySpecDispatch(*owner->getPosVector(), 0, 1)) {
                                 if (-(*owner->getAttackAngle() / 2.0f) > angle) continue;
                                 if (angle >= *owner->getAttackAngle() / 2.0f) continue;
                             }
@@ -485,7 +485,7 @@ int checkArtsFull(cf::CAttackParam* param, cf::CfObjectActor* actor, int flags) 
                             targetCount++;
                         }
                     }
-                    if ((owner->unk64 & 4) && hasOwnTarget == 0 && (int)param->unk5C != 11) result |= 0x20;
+                    if ((owner->mKindFlags & cf::CfObject::KIND_ENE) && hasOwnTarget == 0 && (int)param->unk5C != 11) result |= 0x20;
                     if (targetCount == 0) result |= 0x20;
                 }
             }
@@ -520,9 +520,9 @@ int checkArtsFull(cf::CAttackParam* param, cf::CfObjectActor* actor, int flags) 
         }
     }
 
-    // Gate 0x200: rules of single arts, by party character (unk8C_3).
-    if (!(flags & 0x200) && (owner->unk64 & 2)) {
-        if (owner->unk8C_3 == 1) {
+    // Gate 0x200: rules of single arts, by party character (mDataIndex).
+    if (!(flags & 0x200) && (owner->mKindFlags & cf::CfObject::KIND_PC)) {
+        if (owner->mDataIndex == 1) {
             if (param->unk78 & 0x80000000) {
                 if ((int)param->unk48 == 0xea) {
                     if (owner->getTp() < 100.0f) result |= 0x80;
@@ -542,18 +542,18 @@ int checkArtsFull(cf::CAttackParam* param, cf::CfObjectActor* actor, int flags) 
                 }
             }
         }
-        if (owner->unk8C_3 == 2 && (param->unk78 & 0x40000000)) {
+        if (owner->mDataIndex == 2 && (param->unk78 & 0x40000000)) {
             if ((int)param->unk48 == 0xff && owner->mHeldStatusId == 0) result |= 0x80;
             if (owner->isStatusActive(0xeb) && (int)param->unk48 != 0xeb) result |= 0x80;
         }
-        if (owner->unk8C_3 == 5) {
+        if (owner->mDataIndex == 5) {
             if (param->unk78 & 0x40000000) {
                 if ((owner->mTarget[0] ? owner->mTarget[0]->field374 : 0) == 0xe) result |= 0x80;
                 if ((owner->mTarget[0] ? owner->mTarget[0]->field374 : 0) == 0xd) result |= 0x80;
             }
             if (owner->getTp() >= 100.0f) result |= 0x80;
         }
-        if (owner->unk8C_3 == 6 && (param->unk78 & 0x40000000)) {
+        if (owner->mDataIndex == 6 && (param->unk78 & 0x40000000)) {
             if ((int)param->unk48 == 0xf8) {
                 CfEnumListHolder summons;
                 summons.get()->startEnumObjects(0x20, 0x800);
@@ -561,7 +561,7 @@ int checkArtsFull(cf::CAttackParam* param, cf::CfObjectActor* actor, int flags) 
             }
             if ((int)param->unk48 == 0x119 && owner->getTensionLevel() < 3) result |= 0x80;
         }
-        if (owner->unk8C_3 == 7) {
+        if (owner->mDataIndex == 7) {
             if (param->unk78 & 0x80000000) {
                 if (owner->hasActorStatus(0xb)) result |= 0x80;
                 if (!hasAnyActiveSlot()) result |= 0x80;
@@ -589,7 +589,7 @@ int checkArtsFull(cf::CAttackParam* param, cf::CfObjectActor* actor, int flags) 
                 }
             }
         }
-        if (owner->unk8C_3 == 8 && (param->unk78 & 0x40000000)) {
+        if (owner->mDataIndex == 8 && (param->unk78 & 0x40000000)) {
             if ((int)param->unk77 == 0xf && owner->getTensionLevel() != 4) result |= 0x80;
         }
     }

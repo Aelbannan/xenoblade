@@ -115,7 +115,7 @@ static __inline VoiceIdListEntry* bmFindEntry(cf::CfObjectActor* owner) {
     int cur;
     VoiceIdListEntry* p = bmVoiceIdTable;
     while ((cur = p->id) != 0) {
-        if (cur == (s32)owner->unk8C_3)
+        if (cur == (s32)owner->mDataIndex)
             return p;
         p++;
     }
@@ -150,7 +150,7 @@ int BmVoice_FindGated(cf::CfObjectActor* thread,
 
     // A party member in state 1 whose current motion is 0x10 to 0x17.
     int gated;
-    if (!(handle->unk64 & 2)) {
+    if (!(handle->mKindFlags & cf::CfObject::KIND_PC)) {
         gated = 0;
     } else if (HpVoice_MapSubState(handle) != 1) {
         gated = 0;
@@ -249,14 +249,14 @@ int BmVoice_FindPoolC(cf::CfObjectActor* owner) {
 
 // Whether the actor may speak and the table has an entry for its event.
 int BmVoice_HasEntry(cf::CfObjectActor* owner) {
-    if (!(owner->unk64 & 4))
+    if (!(owner->mKindFlags & cf::CfObject::KIND_ENE))
         return 0;
     return bmFindEntry(owner) != NULL;
 }
 
 // The voice of a move, by its weapon.
 cf::CVS_THREAD* BmVoice_PlayA0(cf::CfObjectActor* owner) {
-    if (!(owner->unk64 & 4))
+    if (!(owner->mKindFlags & cf::CfObject::KIND_ENE))
         return NULL;
     cf::CfObjectMove* voicePtr = owner;
     int voiceId = BmVoice_FindEquip(owner);
@@ -266,7 +266,7 @@ cf::CVS_THREAD* BmVoice_PlayA0(cf::CfObjectActor* owner) {
 
 // The voice of an attack on `handle`.
 cf::CVS_THREAD* BmVoice_Play12C(cf::CfObjectActor* owner, cf::CfObjectActor* handle, int id) {
-    if (!(owner->unk64 & 4))
+    if (!(owner->mKindFlags & cf::CfObject::KIND_ENE))
         return NULL;
     cf::CfObjectMove* voicePtr = owner;
     int voiceId = BmVoice_FindGated(owner, handle, id);
@@ -276,7 +276,7 @@ cf::CVS_THREAD* BmVoice_Play12C(cf::CfObjectActor* owner, cf::CfObjectActor* han
 
 
 cf::CVS_THREAD* BmVoice_Play0A(cf::CfObjectActor* owner) {
-    if (!(owner->unk64 & 4))
+    if (!(owner->mKindFlags & cf::CfObject::KIND_ENE))
         return NULL;
     cf::CfObjectMove* voicePtr = owner;
     int voiceId = BmVoice_FindPoolB(owner);
@@ -288,7 +288,7 @@ cf::CVS_THREAD* BmVoice_Play0A(cf::CfObjectActor* owner) {
 cf::CVS_THREAD* BmVoice_PlayReqB4(cf::CfObjectActor* owner, int param) {
     if (param >= 0)
         return NULL;
-    if (!(owner->unk64 & 4))
+    if (!(owner->mKindFlags & cf::CfObject::KIND_ENE))
         return NULL;
     cf::CfObjectMove* voicePtr = owner;
     int voiceId = BmVoice_FindRatio(owner, param);
@@ -297,7 +297,7 @@ cf::CVS_THREAD* BmVoice_PlayReqB4(cf::CfObjectActor* owner, int param) {
 }
 
 cf::CVS_THREAD* BmVoice_Play32(cf::CfObjectActor* owner) {
-    if (!(owner->unk64 & 4))
+    if (!(owner->mKindFlags & cf::CfObject::KIND_ENE))
         return NULL;
     cf::CfObjectMove* voicePtr = owner;
     int voiceId = BmVoice_FindPoolC(owner);
@@ -391,7 +391,7 @@ int CVS_THREAD_BATTLE_MAIN::GetPriority() { return 270; }
 
 // Plays a voice of an actor who is alive. Always returns null.
 cf::CVS_THREAD* BmVoice_PlayGated(cf::CfObjectActor* owner, int param, int size) {
-    if (!(owner->unk64 & 2))
+    if (!(owner->mKindFlags & cf::CfObject::KIND_PC))
         return NULL;
     if (owner->isDead() != 0)
         return NULL;

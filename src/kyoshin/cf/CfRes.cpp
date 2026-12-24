@@ -499,13 +499,13 @@ void CfRes_tryReregisterSlot(int index, u32 packed) {
 }
 
 // Scan the 7x6 resource grid (rows x columns) for an in-flight
-// load request (CfRes_getPcGridEntry's +0x28 flag); 0 while any request is pending,
+// load request (CfRes_getPcEntry's +0x28 flag); 0 while any request is pending,
 // 1 when the grid is idle or the manager is unavailable.
 int CfRes_isGridLoadIdle() {
     if (CfRes_getInstance() != 0) {
         for (int row = 0; row < 7; row++) {
             for (int col = 1; col <= 6; col++) {
-                ResInfoEntry* entry = CfRes_getPcGridEntry(row, col);
+                ResInfoEntry* entry = CfRes_getPcEntry(row, col);
                 if (entry != 0 && entry->field_0x28 != 0) {
                     return 0;
                 }
@@ -560,141 +560,127 @@ CFileHandle* CfRes_readCommonArchive(void* buffer, const char* path, IWorkEvent*
 }
 
 // Entry (id, a) of the high grid, null without a CfRes.
-ResInfoEntry* CfRes_getPcGridEntry(int id, int a) {
+ResInfoEntry* CfRes_getPcEntry(int id, int a) {
     if (!CfRes_getInstance())
         return 0;
-    return CfRes_getInstance()->getPcGridEntryAt(id, a);
+    return CfRes_getInstance()->getPcEntry(id, a);
 }
 
-// Return the manager's array-elem-12 slot if the manager exists
-ResInfoEntry* CfRes_getArrayElem12Idx(int arg) {
+ResInfoEntry* CfRes_getPcMotionEntry(int slot) {
     if (CfRes_getInstance() != 0) {
-        return CfRes_getInstance()->getArrayElem12(arg);
+        return CfRes_getInstance()->getPcMotionEntry(slot);
     }
     return 0;
 }
 
-// Return the manager's array-elem-21 slot if the manager exists
-ResInfoEntry* CfRes_getArrayElem21Idx(int arg) {
+ResInfoEntry* CfRes_getPcSoundEntry(int slot) {
     if (CfRes_getInstance() != 0) {
-        return CfRes_getInstance()->getArrayElem21(arg);
+        return CfRes_getInstance()->getPcSoundEntry(slot);
     }
     return 0;
 }
 
-// Return the manager's array-elem-22 slot if the manager exists
-ResInfoEntry* CfRes_getArrayElem22Idx(int arg) {
+ResInfoEntry* CfRes_getPcEffectEntry(int slot) {
     if (CfRes_getInstance() != 0) {
-        return CfRes_getInstance()->getArrayElem22(arg);
+        return CfRes_getInstance()->getPcEffectEntry(slot);
     }
     return 0;
 }
 
-// Return the manager's array-elem-18 slot if the manager exists
-ResInfoEntry* CfRes_getArrayElem18Idx(int arg) {
+ResInfoEntry* CfRes_getPcWeaponEntry(int slot) {
     if (CfRes_getInstance() != 0) {
-        return CfRes_getInstance()->getArrayElem18(arg);
+        return CfRes_getInstance()->getPcWeaponEntry(slot);
     }
     return 0;
 }
 
-// Return the manager's array-elem-19 slot if the manager exists
-ResInfoEntry* CfRes_getArrayElem19Idx(int arg) {
+ResInfoEntry* CfRes_getPcWeaponMotionEntry(int slot) {
     if (CfRes_getInstance() != 0) {
-        return CfRes_getInstance()->getArrayElem19(arg);
+        return CfRes_getInstance()->getPcWeaponMotionEntry(slot);
     }
     return 0;
 }
 
-// Return the manager's array-elem-20 slot if the manager exists
-ResInfoEntry* CfRes_getArrayElem20Idx(int arg) {
+ResInfoEntry* CfRes_getPcBattleMotionEntry(int slot) {
     if (CfRes_getInstance() != 0) {
-        return CfRes_getInstance()->getArrayElem20(arg);
+        return CfRes_getInstance()->getPcBattleMotionEntry(slot);
     }
     return 0;
 }
 
-// Return instance->getEntryPtrAt(arg, 0) if the manager exists
-ResInfoEntry* CfRes_getEntryPtrCol0(int arg) {
+ResInfoEntry* CfRes_getEneNpcEntry(int arg) {
     if (CfRes_getInstance() != 0) {
-        return CfRes_getInstance()->getEntryPtrAt(arg, 0);
+        return CfRes_getInstance()->getEneNpcEntry(arg, 0);
     }
     return 0;
 }
 
-// Return the manager's +0x80 region if the CfRes manager exists
-ResInfoEntry* CfRes_getInstPtr80() {
+ResInfoEntry* CfRes_getMapEntry() {
     if (CfRes_getInstance() != 0) {
-        return CfRes_getInstance()->getEntry2();
+        return CfRes_getInstance()->getMapEntry();
     }
     return 0;
 }
 
-ResInfoEntry* ResInfoTable::getEntry2() { return &entries[2]; }
+ResInfoEntry* ResInfoTable::getMapEntry() { return &entries[2]; }
 
-// Return the manager's +0xbc region if the CfRes manager exists
-ResInfoEntry* CfRes_getInstPtrBC() {
+ResInfoEntry* CfRes_getPreloadMapEntry() {
     if (CfRes_getInstance() != 0) {
-        return CfRes_getInstance()->getEntry3();
+        return CfRes_getInstance()->getPreloadMapEntry();
     }
     return 0;
 }
 
-ResInfoEntry* ResInfoTable::getEntry3() { return &entries[3]; }
+ResInfoEntry* ResInfoTable::getPreloadMapEntry() { return &entries[3]; }
 
-// Return the manager's +0xf8 region if the CfRes manager exists
-ResInfoEntry* CfRes_getInstPtrF8() {
+ResInfoEntry* CfRes_getMapIdEntry() {
     if (CfRes_getInstance() != 0) {
-        return CfRes_getInstance()->getEntry4();
+        return CfRes_getInstance()->getMapIdEntry();
     }
     return 0;
 }
 
-ResInfoEntry* ResInfoTable::getEntry4() { return &entries[4]; }
+ResInfoEntry* ResInfoTable::getMapIdEntry() { return &entries[4]; }
 
-// Return the manager's +0x134 region if the CfRes manager exists
-ResInfoEntry* CfRes_getInstPtr134() {
+ResInfoEntry* CfRes_getMapLodEntry() {
     if (CfRes_getInstance() != 0) {
-        return CfRes_getInstance()->getEntry5();
+        return CfRes_getInstance()->getMapLodEntry();
     }
     return 0;
 }
 
-ResInfoEntry* ResInfoTable::getEntry5() { return &entries[5]; }
+ResInfoEntry* ResInfoTable::getMapLodEntry() { return &entries[5]; }
 
-// Return the manager's +0x170 region if the CfRes manager exists
-ResInfoEntry* CfRes_getInstPtr170() {
+ResInfoEntry* CfRes_getMapObjEntry() {
     if (CfRes_getInstance() != 0) {
-        return CfRes_getInstance()->getEntry6();
+        return CfRes_getInstance()->getMapObjEntry();
     }
     return 0;
 }
 
-ResInfoEntry* ResInfoTable::getEntry6() { return &entries[6]; }
+ResInfoEntry* ResInfoTable::getMapObjEntry() { return &entries[6]; }
 
-// Return the manager's +0x29c region if the CfRes manager exists
-ResInfoEntry* CfRes_getInstPtr29C() {
+ResInfoEntry* CfRes_getTboxEntry() {
     if (CfRes_getInstance() != 0) {
-        return CfRes_getInstance()->getEntry11();
+        return CfRes_getInstance()->getTboxEntry();
     }
     return 0;
 }
 
-ResInfoEntry* ResInfoTable::getEntry11() { return &entries[11]; }
+ResInfoEntry* ResInfoTable::getTboxEntry() { return &entries[11]; }
 
-// Return the manager's +0x224 region if the CfRes manager exists
-ResInfoEntry* CfRes_getInstPtr224() {
+ResInfoEntry* CfRes_getEffectEntry() {
     if (CfRes_getInstance() != 0) {
-        return CfRes_getInstance()->getEntry9();
+        return CfRes_getInstance()->getEffectEntry();
     }
     return 0;
 }
 
-ResInfoEntry* ResInfoTable::getEntry9() { return &entries[9]; }
+ResInfoEntry* ResInfoTable::getEffectEntry() { return &entries[9]; }
 
-ResInfoEntry* ResInfoTable::getEntry10() { return &entries[10]; }
+ResInfoEntry* ResInfoTable::getCommonSeEntry() { return &entries[10]; }
 
-ResInfoEntry* ResInfoTable::getEntry7() { return &entries[7]; }
+ResInfoEntry* ResInfoTable::getMapSeEntry() { return &entries[7]; }
 
 // Publish the owning scene, init the resource table, and
 // reset every slot of both entry tables (-1 = all).
@@ -1346,7 +1332,7 @@ int cf::CfRes::dispatchLoad(u32 packed, int flag, int kind) {
         ResInfoEntry* entry;
         int size = CfRes_getPackedFileSize(packed);
         if (flag != 0) {
-            entry = CfRes_getInstPtrBC();
+            entry = CfRes_getPreloadMapEntry();
             entry->cancelPendingRead();
             if (!entry->isField4Zero()) {
                 entry->clear();
@@ -1523,7 +1509,7 @@ int cf::CfRes::resolveGridToken(int a, int b, int d, int e) {
     if (a < 0) {
         return 0;
     }
-    ResInfoEntry* entry = mTable.getEntryPtrGrid(a, d);
+    ResInfoEntry* entry = mTable.getPcEntry(a, d);
     if (entry->cmpField4Eq((u32)b) != 0) {
         if (entry->isInUse() != 0) {
             if ((u32)(d - 9) <= 1) {
@@ -1588,7 +1574,7 @@ void cf::CfRes::reregisterTableEntry(int index, u32 packed) {
     if (packed == 0) {
         return;
     }
-    ResInfoEntry* entry = mTable.getEntryPtr(index, 0);
+    ResInfoEntry* entry = mTable.getEneNpcEntry(index, 0);
     if (entry == 0) {
         return;
     }
@@ -1613,7 +1599,7 @@ int cf::CfRes::resolveTableToken(int a, int b, int d, int e) {
     if (b == 0) {
         return b;
     }
-    ResInfoEntry* entry = mTable.getEntryPtr(a, d);
+    ResInfoEntry* entry = mTable.getEneNpcEntry(a, d);
     if (entry->cmpField4Eq((u32)b) != 0) {
         if (entry->isInUse() != 0) {
             entry->onLoaded();
@@ -1638,8 +1624,8 @@ int cf::CfRes::resolveAndLinkB8(int a, int b, int c) {
     int v;
     ResInfoEntry* p1;
     v = resolveSlotB8(a, b, c);
-    p1 = mTable.getEntry2();
-    p2 = mTable.getEntry3();
+    p1 = mTable.getMapEntry();
+    p2 = mTable.getPreloadMapEntry();
     if (v != 0 && p2->getField18() != 0) {
         u32 field18 = p2->getField18();
         void* vc = p1->getResourceBase(0);
@@ -1656,7 +1642,7 @@ int cf::CfRes::resolveAndLinkB8(int a, int b, int c) {
 // token on failure.
 int cf::CfRes::resolveSlotB8(int a, int b, int c) {
     int result = (int)Tok_Pack08((u32)a, (u32)b);
-    ResInfoEntry* slot = mTable.getEntry3();
+    ResInfoEntry* slot = mTable.getPreloadMapEntry();
     if (result == 0) {
         return result;
     }
@@ -1681,7 +1667,7 @@ int cf::CfRes::resolveSlotB8(int a, int b, int c) {
 // pipeline (dispatchArchiveRead), zeroing the token on failure.
 int cf::CfRes::resolveSlotF4(int a, int b, int c) {
     u32 packed = Tok_Pack08((u32)a, (u32)b);
-    ResInfoEntry* slot = mTable.getEntry4();
+    ResInfoEntry* slot = mTable.getMapIdEntry();
     if (slot->cmpField4Eq(packed) != 0) {
         return (int)packed;
     }
@@ -1707,7 +1693,7 @@ int cf::CfRes::resolveSlotF4(int a, int b, int c) {
 // pipeline (dispatchArchiveRead), zeroing the token on failure.
 int cf::CfRes::resolveSlot130(int a, int b, int c, int d) {
     u32 packed = Tok_Pack08((u32)b, (u32)c);
-    ResInfoEntry* slot = mTable.getEntry5();
+    ResInfoEntry* slot = mTable.getMapLodEntry();
     if (slot->cmpField4Eq(packed) != 0) {
         return (int)packed;
     }
@@ -1731,7 +1717,7 @@ int cf::CfRes::resolveSlot130(int a, int b, int c, int d) {
 // +0x16c slot; when the slot's vtable probe returns an object, pack the
 // game-manager fields and store them into the slot.
 void cf::CfRes::updateSlot16C(u32 size) {
-    ResInfoEntry* p = mTable.getEntry6();
+    ResInfoEntry* p = mTable.getMapObjEntry();
     p->update(false, false, false);
     void* vc = p->getResourceBase(0);
     if (vc != 0) {
@@ -1749,7 +1735,7 @@ void cf::CfRes::updateSlot16C(u32 size) {
 // request id unchanged; otherwise detach it, rebuild the path and dispatch
 // the archive read (buildPathAndRead), zeroing the request id on failure.
 int cf::CfRes::resolveSlot16C(int a, int b) {
-    ResInfoEntry* slot = mTable.getEntry6();
+    ResInfoEntry* slot = mTable.getMapObjEntry();
     if (a == 0) {
         return a;
     }
@@ -1774,7 +1760,7 @@ int cf::CfRes::resolveSlot16C(int a, int b) {
 // archive-read pipeline (dispatchArchiveRead), zeroing the token on failure.
 int cf::CfRes::resolveSlot1E4(int a, int b, int c) {
     int result = (int)Tok_Pack08((u32)a, (u32)b);
-    ResInfoEntry* slot = mTable.getEntry8();
+    ResInfoEntry* slot = mTable.getMapBdatEntry();
     if (slot->cmpField4Eq(result) != 0) {
         CfRes_setE28Mask(0x2000);
         return result;
@@ -1789,11 +1775,11 @@ int cf::CfRes::resolveSlot1E4(int a, int b, int c) {
     return result;
 }
 
-ResInfoEntry* ResInfoTable::getEntry8() { return &entries[8]; }
+ResInfoEntry* ResInfoTable::getMapBdatEntry() { return &entries[8]; }
 
 // CfRes_resolveSlot220: twin of CfRes_resolveSlot16C over the +0x220 slot (see there).
 int cf::CfRes::resolveSlot220(int a, int b) {
-    ResInfoEntry* slot = mTable.getEntry9();
+    ResInfoEntry* slot = mTable.getEffectEntry();
     if (a == 0) {
         return a;
     }
@@ -1819,9 +1805,9 @@ int cf::CfRes::resolveSlotByBits(int a, int b) {
     u32 bits = CfRes_extractBits27_5(a);
     ResInfoEntry* slot = 0;
     if (bits == 0x12) {
-        slot = mTable.getEntry10();
+        slot = mTable.getCommonSeEntry();
     } else if (bits == 0x13) {
-        slot = mTable.getEntry7();
+        slot = mTable.getMapSeEntry();
     }
     if (slot == 0 || a == 0) {
         return a;
@@ -1844,7 +1830,7 @@ int cf::CfRes::resolveSlotByBits(int a, int b) {
 // CfRes_resolveSlot298: resolve a packed resource token through the
 // +0x298 slot (twin of CfRes_resolveSlot16C over the +0x16C slot).
 int cf::CfRes::resolveSlot298(int a, int b) {
-    ResInfoEntry* slot = mTable.getEntry11();
+    ResInfoEntry* slot = mTable.getTboxEntry();
     if (a == 0) {
         return a;
     }

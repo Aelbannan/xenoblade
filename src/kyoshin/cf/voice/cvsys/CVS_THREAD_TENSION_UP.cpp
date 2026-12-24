@@ -14,7 +14,7 @@ namespace cf {
 // slot is reserved first, then the object is placement-constructed in the
 // voice arena and the first voice-event handler is installed.
 CVS_THREAD_TENSION_UP* CVS_THREAD_TENSION_UP::create(cf::CfObjectActor* owner, int index) {
-    if ((owner->unk64 & 2) == 0) return NULL;
+    if ((owner->mKindFlags & cf::CfObject::KIND_PC) == 0) return NULL;
     if (index < 3) return NULL;
 
     if (CCharVoiceMan_DispatchById(0x82, 1) == NULL) return NULL;

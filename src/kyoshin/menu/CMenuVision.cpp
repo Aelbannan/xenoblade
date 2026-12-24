@@ -621,7 +621,7 @@ void driveVisionUpdate(int flags) {
         if (actor == 0) {
             return;
         }
-        if (actor->unk64 & 4) {
+        if (actor->mKindFlags & cf::CfObject::KIND_ENE) {
             cf::CfObjectActor* actorBase = menuVisionActor(actor);
             if (battle->field_824 & 0x20000) {
                 image = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_god01.tpl", 0));
@@ -630,7 +630,7 @@ void driveVisionUpdate(int flags) {
                 case 3: case 4: case 5: case 6: case 8: case 12:
                     image = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm00.tpl", 0)); break;
                 case 1:
-                    if (actorBase->unk8C_3 == 0x1A1) {
+                    if (actorBase->mDataIndex == 0x1A1) {
                         image = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm05.tpl", 0));
                     } else {
                         image = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm01.tpl", 0));
@@ -643,7 +643,7 @@ void driveVisionUpdate(int flags) {
                 case 10:
                     image = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm11.tpl", 0)); break;
                 case 2:
-                    switch (actorBase->unk8C_3) {
+                    switch (actorBase->mDataIndex) {
                     case 0x3D: case 0x3E: case 0x4B5:
                     case 0x5FF: case 0x600: case 0x601: case 0x961:
                         image = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm04.tpl", 0)); break;
@@ -663,7 +663,7 @@ void driveVisionUpdate(int flags) {
                     }
                     break;
                 case 11:
-                    switch (actorBase->unk8C_3) {
+                    switch (actorBase->mDataIndex) {
                     case 0x965: image = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm02.tpl", 0)); break;
                     case 0x961: image = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm04.tpl", 0)); break;
                     case 0x962: case 0x963: image = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm05.tpl", 0)); break;
@@ -783,14 +783,14 @@ void driveVisionUpdate(int flags) {
             if (actor == 0) {
                 return;
             }
-            u32 actorFlags = actor->unk64;
+            u32 actorFlags = actor->mKindFlags;
             if (actorFlags & 4) {
                 cf::CfObjectActor* actorBase = menuVisionActor(actor);
                 switch (menuVisionActorKind(actorBase)) {
                 case 3: case 4: case 5: case 6: case 8: case 12:
                     image = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm00.tpl", 0)); break;
                 case 1:
-                    if (actorBase->unk8C_3 == 0x1A1) {
+                    if (actorBase->mDataIndex == 0x1A1) {
                         image = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm05.tpl", 0));
                     } else {
                         image = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm01.tpl", 0));
@@ -803,7 +803,7 @@ void driveVisionUpdate(int flags) {
                 case 10:
                     image = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm11.tpl", 0)); break;
                 case 2:
-                    switch (actorBase->unk8C_3) {
+                    switch (actorBase->mDataIndex) {
                     case 0x3D: case 0x3E: case 0x4B5:
                     case 0x5FF: case 0x600: case 0x601: case 0x961:
                         image = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm04.tpl", 0)); break;
@@ -823,7 +823,7 @@ void driveVisionUpdate(int flags) {
                     }
                     break;
                 case 11:
-                    switch (actorBase->unk8C_3) {
+                    switch (actorBase->mDataIndex) {
                     case 0x965: image = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm02.tpl", 0)); break;
                     case 0x961: image = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm04.tpl", 0)); break;
                     case 0x962: case 0x963: image = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm05.tpl", 0)); break;
@@ -839,7 +839,7 @@ void driveVisionUpdate(int flags) {
                     break;
                 }
             } else if (actorFlags & 2) {
-                switch (menuVisionActor(actor)->unk8C_3) {
+                switch (menuVisionActor(actor)->mDataIndex) {
                 case 1: image = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_pc01.tpl", 0)); break;
                 case 2: image = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_pc02.tpl", 0)); break;
                 case 3: image = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_pc03.tpl", 0)); break;

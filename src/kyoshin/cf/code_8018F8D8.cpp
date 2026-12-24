@@ -20,7 +20,7 @@
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/menu/CMenuZeal.hpp"
 #include "kyoshin/CTaskGameImports.hpp"
-#include "kyoshin/cf/object/CfObjectMove.hpp"  // CfObjectMove_setAnimModeArgs (owner decl)
+#include "kyoshin/cf/object/CfObjectMove.hpp"  // startAct (owner decl)
 #include "kyoshin/cf/object/CActorParam.hpp"  // CActorParam real virtuals (0x158/0x18C/0x190/0x2BC/0x308)
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/CVision.hpp"
@@ -182,7 +182,7 @@ int CfResBuffer::reloadMapSection(u16 arg2, u32 arg3, u32*, u32) {
     mManager->unkA0->releaseHandle();
     mManager->mMapObjList->freeSlots();
     cf::CfBdat::resetMapBdatFileDataPointers();
-    ResInfoEntry* entry = CfRes_getInstPtr170();
+    ResInfoEntry* entry = CfRes_getMapObjEntry();
     entry->field_0x2C->cancelPendingRead(entry);
     cf::CfGameManager::loadPartyResources(1);
     mManager->syncGameTime(arg2, (u16)arg3);
@@ -299,7 +299,7 @@ int CfResBuffer::loadPlayerOrEvent2(u16 arg2, u32 arg3, u32* arg4, u32 arg5) {
     int result = 0;
     cf::CfGameManager* manager = mManager;
     cf::CfObjectMap* obj = manager->unk90;
-    if (obj != 0 && obj->CfObject_isMoveActiveNow() == 0) {
+    if (obj != 0 && obj->isReady() == 0) {
         pushBackwards(2, arg2, arg3, arg4, arg5);
         result = 1;
     } else {
@@ -407,8 +407,8 @@ static inline void restorePartyPlacement() {
                 if (tag != 0) player->mFlags68 |= 0x10;
                 else player->mFlags68 &= ~0x10;
                 ml::CVec3 pos = snapshot->mEntry[i].mPos + ml::CVec3(0.0f, 0.01f, 0.0f);
-                player->CfObject_syncMoveTarget(&pos);
-                player->CfObject_applyMoveYaw(snapshot->mEntry[i].mAngle);
+                player->warp(&pos);
+                player->snapRotYDeg(snapshot->mEntry[i].mAngle);
             }
         }
     }
@@ -476,8 +476,8 @@ int CfResBuffer::partyMove(u16 a, u32 b, u32* c, u32 d) {
                     ml::CVec3 pos;
                     cf::CfGameManager::func_8008064C(mManager->unk94[0], i, &pos);
                     if (!(gmPauseFlags & 0x80)) {
-                        mManager->unk94[i]->CfObject_syncMoveTarget(&pos);
-                        mManager->unk94[i]->CfObject_setMoveYaw(mManager->unk94[0]->CfObject_getMoveHeadAngle());
+                        mManager->unk94[i]->warp(&pos);
+                        mManager->unk94[i]->snapRotY(mManager->unk94[0]->getRotY());
                     }
                 }
             }
@@ -485,7 +485,7 @@ int CfResBuffer::partyMove(u16 a, u32 b, u32* c, u32 d) {
     }
 
     cf::CfObjectMove* e0 = mManager->unk94[0];
-    if (e0 != 0 && e0->CfObject_isMoveActiveNow() == 0) {
+    if (e0 != 0 && e0->isReady() == 0) {
         pushBackwards(4, a, b, c, d);
         return 1;
     }
@@ -628,7 +628,7 @@ int CfResBuffer::fwd16IfItem(u16 p1, u32 p2, u32* p3, u32 p4) {
 int CfResBuffer::setPAnimMode(u16 p1, u32, u32*, u32) {
     cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
     if (player != 0) {
-        player->setAnimModeArgs((int)p1, 0, 0, 1);
+        player->startAct((int)p1, 0, 0, 1);
     }
     return 0;
 }
@@ -688,8 +688,8 @@ int CfResBuffer::partyMenuDisp(u16 cmd, u32 a2, u32* a3, u32 a4) {
                 // Clear the tint-request bit (bit 3 from MSB) then run the
                 // +0x168 virtual tint setter and the gauge reset helper.
                 player->mFlags68 &= ~0x10000000;
-                player->CfObject_syncModelRate(1.0f);
-                player->setMoveSpeedGated(10.0f);
+                player->setTransparency(1.0f);
+                player->fadeIn(10.0f);
             }
         }
         pushRec(6, 0x1e, 0, 0, 0);

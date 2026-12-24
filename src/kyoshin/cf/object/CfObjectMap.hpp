@@ -86,16 +86,16 @@ namespace cf {
         virtual ~CfObjectMap();
 
         // CfObject / CfObjectModel slot overrides (base slot names).
-        virtual int CfObject_initialize(CfObjectImpl* impl);            //0x58 resolve the bound map id
-        virtual void CfObject_reset();                        //0x5C clear map state
-        virtual void CfObject_update();                        //0x60 dispatch map state
-        virtual void CfObject_releaseMoveTargets();                     //0x68 release map resources
-        virtual void CfObject_UnkVirtualFunc7(const ml::CVec3* vec);                        //0x6C
-        virtual int CfObject_isMoveActiveNow();                        //0x74 map ready (CfGameManager.cpp)
-        virtual void CfObject_pushRefreshValue(float f);                //0x88
-        virtual void setPointEnabled(int flag);                         //0x158 map visibility
-        virtual void* CfObjectModel_checkTargetNode(void* packedId);    //0x18C load map by packed id
-        virtual void CfObjectModel_setMono(u32 enable); //0x190 red-mono flag (also map effect / LOD filter)
+        virtual int initialize(CfObjectImpl* impl);            //0x58 resolve the bound map id
+        virtual void resetState();                        //0x5C clear map state
+        virtual void update();                        //0x60 dispatch map state
+        virtual void release();                     //0x68 release map resources
+        virtual void vfunc6C(const ml::CVec3* vec);                        //0x6C
+        virtual int isReady();                        //0x74 map ready (CfGameManager.cpp)
+        virtual void setActSpeed(float f);                //0x88
+        virtual void setVisible(int flag);                         //0x158 map visibility
+        virtual int requestModel(u32 id);    //0x18C load map by packed id
+        virtual void setMono(u32 enable); //0x190 red-mono flag (also map effect / LOD filter)
 
         void refreshRegion();
         void updateNone();

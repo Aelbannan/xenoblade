@@ -21,7 +21,7 @@ class CfObjectMove;
 class CActParamAnimGame : public ::CActParamAnim {
 public:
     CActParamAnimGame();
-    // Target ctor used by CfObjectMove_ensureAnimTargets (retail 0x8005AA64).
+    // Target ctor used by setupWeaponActs (retail 0x8005AA64).
     CActParamAnimGame(CfObjectMove* owner);
     virtual ~CActParamAnimGame();
     // CActParamAnim virtual overrides (retail vtable slots +0xE0 / +0xE4).

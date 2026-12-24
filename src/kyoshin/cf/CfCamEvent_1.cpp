@@ -339,25 +339,25 @@ void CfCamEventManager::copyFrom(CScnItemCamera* src) {
 ml::CVec3 CamEvtCalcAimPoint(cf::CfObject* src) {
     ml::CVec3 out;
     if (src != nullptr) {
-        ml::CMat34* body = src->CfObject_getPosSample(100);
-        ml::CMat34* anchor = src->CfObject_getSubPosWord();
+        ml::CMat34* body = src->getEffectPointMatrix(100);
+        ml::CMat34* anchor = src->getMoveNodeMatrix();
         if (body != nullptr) {
             ml::CVec3 pos = body->getTranslation();
             out = pos;
-            if (anchor != nullptr && (src->unk64 & 4)) {
+            if (anchor != nullptr && (src->mKindFlags & cf::CfObject::KIND_ENE)) {
                 u32 token = Tok_Pack20(5, 4, 1);
-                if (token == src->mTarget70) {
+                if (token == src->mResToken) {
                     ml::CVec3 anchorPos = anchor->getTranslation();
-                    f32 lift = anchorPos.y - src->CfObject_getPosVector()->y;
+                    f32 lift = anchorPos.y - src->getPosVector()->y;
                     if (lift > 0.0f) out.y += lift;
                 }
             }
 
-            if (out.y > src->CfObject_getPosVector()->y) {
-                if (src->unk64 & 2) {
+            if (out.y > src->getPosVector()->y) {
+                if (src->mKindFlags & cf::CfObject::KIND_PC) {
                     out.y -= 0.25f;
                 } else {
-                    f32 base = src->CfObject_getPosVector()->y;
+                    f32 base = src->getPosVector()->y;
                     f32 height = out.y - base;
                     if (height >= 1.5f) {
                         out.y = 0.8f * height + base;
@@ -366,11 +366,11 @@ ml::CVec3 CamEvtCalcAimPoint(cf::CfObject* src) {
                     }
                 }
             } else {
-                out = *src->CfObject_getPosVector();
+                out = *src->getPosVector();
                 out.y += 1.5f;
             }
         } else {
-            out = *src->CfObject_getPosVector();
+            out = *src->getPosVector();
             out.y += 1.5f;
         }
     } else {
@@ -413,7 +413,7 @@ static inline ml::CVec3 CamEvtObjectPoint(cf::CfObject* obj, ml::CVec3& offset, 
 // 1 actor a, 2 actor b, 3 the middle of both, 4 already a world point.
 void CamEvtSolveAimPair(ml::CVec3& out1, ml::CVec3& out2, cf::CfObjectActor* a, cf::CfObjectActor* b,
                         const ml::CVec3& v1, const ml::CVec3& v2, u16 c1, u16 c2, u8 s0, u8 s1) {
-    f32 scale = a->CfObject_getMoveHeadAngle();
+    f32 scale = a->getRotY();
     if (c1 == 4) {
         out1 = v1;
         out2 = v2;
@@ -426,15 +426,15 @@ void CamEvtSolveAimPair(ml::CVec3& out1, ml::CVec3& out2, cf::CfObjectActor* a, 
         // Look at the middle of the two actors, along the line between them.
         aim = (aim + CamEvtCalcAimPoint(b)) * 0.5f;
 
-        ml::CVec3* posA = a->CfObject_getPosVector();
-        ml::CVec3* posB = b->CfObject_getPosVector();
+        ml::CVec3* posA = a->getPosVector();
+        ml::CVec3* posB = b->getPosVector();
         ml::CVec3 diff = *posB - *posA;
         scale = 0.024543693f * Atan2FIdx(diff.x, diff.z);
-        if (a == b) scale = a->CfObject_getMoveHeadAngle();
+        if (a == b) scale = a->getRotY();
         if (c1 == 1 && c2 == 1) {
-            scale = a->CfObject_getMoveHeadAngle();
+            scale = a->getRotY();
         } else if (c1 == 2 && c2 == 2) {
-            scale = b->CfObject_getMoveHeadAngle();
+            scale = b->getRotY();
         }
         extentB = b->mColi.mExtent;
     }
@@ -477,8 +477,8 @@ void CamEvtSolveAimPair(ml::CVec3& out1, ml::CVec3& out2, cf::CfObjectActor* a, 
     if (c1 == 1 && c2 == 1 && Selector_GetInstance() != 0) {
         cf::CfObject* handle = findObjectById((int)Selector_GetInstance()->mPrimary.mResult);
         if (handle != 0) {
-            f32 ya = a->CfObject_getPosVector()->y;
-            ml::CVec3* vb = handle->CfObject_getPosVector();
+            f32 ya = a->getPosVector()->y;
+            ml::CVec3* vb = handle->getPosVector();
             if (vb->y - ya >= 1.0f) {
                 if (ScnRes_VertRayForward_E398(&out2, 1.5f, 0.0f, 0x44a05, 0, 0)) {
                     ml::CVec3 ground;
@@ -754,7 +754,7 @@ int CfCamEventManager::setupFollowCam(int unk34, cf::CfObject* srcArg, CfCamData
     u32 mainTarget = src->getMove()->getMainTargetId();
     cf::CfObject* followObj = src;
     if (mainTarget == 0) {
-        followObj = func_800BBC0C(findObjectById((int)id));
+        followObj = getMoveObject(findObjectById((int)id));
     }
     cf::CfObjectActor* srcVoice = MapFx_ResolveOwner(static_cast<cf::CfObject*>(src));
     cf::CfObjectActor* otherVoice = MapFx_ResolveOwner(followObj);
@@ -763,7 +763,7 @@ int CfCamEventManager::setupFollowCam(int unk34, cf::CfObject* srcArg, CfCamData
         cam->h10 == 2 || cam->h10 == 3) {
         // One of the points hangs on the second actor.
         if (mainTarget == 0) {
-            followObj = func_800BBC0C(findObjectById(src->CObjectParam_getTargetId()));
+            followObj = getMoveObject(findObjectById(src->CObjectParam_getTargetId()));
             if (unk34 == 0x2B) {
                 followObj = CamEvtFindTarget(cf::CfGameManager::getPlayer(0));
                 mFollowTarget = followObj;
@@ -790,8 +790,8 @@ int CfCamEventManager::setupFollowCam(int unk34, cf::CfObject* srcArg, CfCamData
     field_0x48 = cam->h02;
     field_0x4C = cam->h04;
     CScnItemCamera* blk = getSlot(0)->mCamera;
-    ml::CVec3* va = followObj->CfObject_getPosVector();
-    ml::CVec3* vb = src->CfObject_getPosVector();
+    ml::CVec3* va = followObj->getPosVector();
+    ml::CVec3* vb = src->getPosVector();
     if (VecMath_IsTurnLeftXZ(blk->mTransform.mPrevPos, *vb, *va) != 0 &&
         !testEvent(0x10)) {
         field_0x48 |= 0x10000;
@@ -858,7 +858,7 @@ int CfCamEventManager::buildFollowState(int unk34, cf::CfObject* srcArg, u32 row
     u32 follow = src->getMove()->mTargetId;
     if (follow == 0)
         follow = field3F10;
-    cf::CfObjectMove* other = func_800BBC0C(findObjectById((int)follow));
+    cf::CfObjectMove* other = getMoveObject(findObjectById((int)follow));
     if (other == 0)
         return 0;
 
@@ -916,21 +916,21 @@ ml::CVec3 CamEvtBlendSlotVecs(cf::CfObject* src, cf::CfObject* other, u16 mode, 
     ml::CMat34 frame;
     if (mode == 1) {
         ml::CVec3 pos = CamEvtCalcAimPoint(src);
-        frame.setRotY(src->CfObject_getMoveHeadAngle());
+        frame.setRotY(src->getRotY());
         frame.replaceTranslation(pos);
     } else if (mode == 2) {
-        if (other->CfObject_getSubPosWord() != nullptr) {
-            frame = *other->CfObject_getSubPosWord();
+        if (other->getMoveNodeMatrix() != nullptr) {
+            frame = *other->getMoveNodeMatrix();
         } else {
             ml::CVec3 pos = CamEvtCalcAimPoint(other);
-            frame.setRotY(other->CfObject_getMoveHeadAngle());
+            frame.setRotY(other->getRotY());
             frame.replaceTranslation(pos);
         }
     } else {
         ml::CVec3 srcAim = CamEvtCalcAimPoint(src);
         ml::CVec3 otherAim = CamEvtCalcAimPoint(other);
         ml::CVec3 mid = (srcAim + otherAim) * 0.5f;
-        ml::CVec3 diff = *other->CfObject_getPosVector() - *src->CfObject_getPosVector();
+        ml::CVec3 diff = *other->getPosVector() - *src->getPosVector();
         frame.setRotY(diff.getYaw());
         if (sel == 1) {
             mid = srcAim;
@@ -1155,7 +1155,7 @@ void CfCamEventManager::dispatchState(u16 frame, int kind, CamEventVecSrc* pose,
         ml::CVec3 pos(pose->pos);
         ml::CVec3 lookat(pose->lookat);
         if (mFollowTarget != 0) {
-            ml::CVec3* origin = mFollowTarget->CfObject_getPosVector();
+            ml::CVec3* origin = mFollowTarget->getPosVector();
             nw4r::math::VEC3Sub(pos, pos, *origin);
             nw4r::math::VEC3Sub(lookat, lookat, *origin);
         }
@@ -1250,7 +1250,7 @@ int CfCamEventManager::updateFrame() {
                     eye.z = at.z - ofs.z;
                     eye.y = at.y + ofs.y;
                     if (mFollowTarget != nullptr) {
-                        ml::CVec3* ofs = mFollowTarget->CfObject_getPosVector();
+                        ml::CVec3* ofs = mFollowTarget->getPosVector();
                         nw4r::math::VEC3Add(eye, eye, *ofs);
                         nw4r::math::VEC3Add(at, at, *ofs);
                     }

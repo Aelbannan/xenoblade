@@ -68,9 +68,7 @@
   "include/kyoshin/cf/object/CfObjectPoint.hpp": {
    "void_ptr": 1
   },
-  "include/kyoshin/code_800B06A4.hpp": {
-   "void_ptr": 2
-  },
+  "include/kyoshin/code_800B06A4.hpp": {},
   "include/kyoshin/code_802B9064.hpp": {},
   "include/kyoshin/makecrystal/CMCCrystalSupport.hpp": {},
   "include/lang.h": {},
@@ -2152,12 +2150,10 @@
    "c_style_prim_ptr_cast": 1,
    "c_style_ptr_cast": 3
   },
-  "src/kyoshin/cf/CfResObjImpl.hpp": {
-   "void_ptr": 1
-  },
+  "src/kyoshin/cf/CfResObjImpl.hpp": {},
   "src/kyoshin/cf/CfResPcImpl.cpp": {
    "c_style_prim_ptr_cast": 6,
-   "c_style_ptr_cast": 21,
+   "c_style_ptr_cast": 7,
    "reinterpret_cast": 1
   },
   "src/kyoshin/cf/CfResPcImpl.hpp": {
@@ -2167,9 +2163,7 @@
    "c_style_ptr_cast": 1,
    "goto_count": 1
   },
-  "src/kyoshin/cf/CfResReloadImpl.hpp": {
-   "void_ptr": 1
-  },
+  "src/kyoshin/cf/CfResReloadImpl.hpp": {},
   "src/kyoshin/cf/CfResReloadViews.hpp": {},
   "src/kyoshin/cf/CfResTag.hpp": {},
   "src/kyoshin/cf/CfResTboxImpl.cpp": {
@@ -2235,9 +2229,6 @@
   },
   "src/kyoshin/cf/CtrlNpc.hpp": {
    "void_ptr": 1
-  },
-  "src/kyoshin/cf/CtrlNpcApi.hpp": {
-   "self_params": 1
   },
   "src/kyoshin/cf/CtrlObjectParam.cpp": {
    "extern_c_nonlbl_def": 1,
@@ -2398,9 +2389,7 @@
    "void_ptr": 1
   },
   "src/kyoshin/cf/object/CTensionGauge.hpp": {},
-  "src/kyoshin/cf/object/CfObject.hpp": {
-   "void_ptr": 1
-  },
+  "src/kyoshin/cf/object/CfObject.hpp": {},
   "src/kyoshin/cf/object/CfObjectActor.cpp": {},
   "src/kyoshin/cf/object/CfObjectActor.hpp": {
    "extern_c_nonlbl_decl": 2,
@@ -2413,46 +2402,38 @@
    "extern_c_nonlbl_decl": 1
   },
   "src/kyoshin/cf/object/CfObjectEff.cpp": {
-   "ptr_to_int_cast": 1,
-   "reinterpret_cast": 8,
-   "void_ptr": 2
-  },
-  "src/kyoshin/cf/object/CfObjectEff.hpp": {
+   "reinterpret_cast": 5,
    "void_ptr": 1
   },
+  "src/kyoshin/cf/object/CfObjectEff.hpp": {},
   "src/kyoshin/cf/object/CfObjectEne.cpp": {
    "c_style_prim_ptr_cast": 1
   },
   "src/kyoshin/cf/object/CfObjectMap.cpp": {
    "c_style_prim_ptr_cast": 1,
    "c_style_ptr_cast": 1,
-   "ptr_to_int_cast": 1,
    "reinterpret_cast": 1,
-   "void_ptr": 2
+   "void_ptr": 1
   },
   "src/kyoshin/cf/object/CfObjectMap.hpp": {
    "extern_c_nonlbl_decl": 1,
-   "void_ptr": 5
+   "void_ptr": 4
   },
   "src/kyoshin/cf/object/CfObjectModel.cpp": {
    "c_style_prim_ptr_cast": 1,
    "c_style_ptr_cast": 1,
-   "reinterpret_cast": 5,
-   "void_ptr": 2
+   "reinterpret_cast": 5
   },
   "src/kyoshin/cf/object/CfObjectModel.hpp": {
    "extern_c_nonlbl_decl": 1,
-   "void_ptr": 3
+   "void_ptr": 1
   },
   "src/kyoshin/cf/object/CfObjectModelInline.hpp": {},
   "src/kyoshin/cf/object/CfObjectMove.cpp": {
-   "extern_c_nonlbl_def": 1,
-   "pseudo_member": 3,
-   "reinterpret_cast": 1,
-   "void_ptr": 4
+   "void_ptr": 1
   },
   "src/kyoshin/cf/object/CfObjectMove.hpp": {
-   "void_ptr": 2
+   "void_ptr": 1
   },
   "src/kyoshin/cf/object/CfObjectMoveImports.hpp": {},
   "src/kyoshin/cf/object/CfObjectNpc.cpp": {
@@ -2460,15 +2441,12 @@
    "ptr_pun_deref": 1,
    "reinterpret_cast": 1
   },
-  "src/kyoshin/cf/object/CfObjectNpc.hpp": {
-   "void_ptr": 1
-  },
+  "src/kyoshin/cf/object/CfObjectNpc.hpp": {},
   "src/kyoshin/cf/object/CfObjectObj.cpp": {},
   "src/kyoshin/cf/object/CfObjectObj.hpp": {},
   "src/kyoshin/cf/object/CfObjectPc.cpp": {},
   "src/kyoshin/cf/object/CfObjectPc.hpp": {
-   "extern_c_nonlbl_decl": 3,
-   "void_ptr": 1
+   "extern_c_nonlbl_decl": 3
   },
   "src/kyoshin/cf/object/CfObjectPoint.cpp": {
    "c_style_prim_ptr_cast": 1,
@@ -2613,8 +2591,7 @@
    "goto_count": 6
   },
   "src/kyoshin/cfsys/CfObjectImplEne.hpp": {
-   "extern_c_nonlbl_decl": 1,
-   "void_ptr": 1
+   "extern_c_nonlbl_decl": 1
   },
   "src/kyoshin/cfsys/CfObjectImplMove.cpp": {
    "c_style_ptr_cast": 3,
@@ -2634,10 +2611,7 @@
    "c_style_prim_ptr_cast": 5,
    "goto_count": 1
   },
-  "src/kyoshin/cfsys/CfObjectImplPc.hpp": {
-   "extern_c_nonlbl_decl": 1,
-   "void_ptr": 1
-  },
+  "src/kyoshin/cfsys/CfObjectImplPc.hpp": {},
   "src/kyoshin/cfsys/CfObjectImplTbox.cpp": {},
   "src/kyoshin/cfsys/CfObjectImplTbox.hpp": {},
   "src/kyoshin/cfsys/CfObjectImplWalker.cpp": {
@@ -2646,8 +2620,7 @@
    "void_ptr": 2
   },
   "src/kyoshin/cfsys/CfObjectImplWalker.hpp": {
-   "extern_c_nonlbl_decl": 4,
-   "void_ptr": 1
+   "extern_c_nonlbl_decl": 3
   },
   "src/kyoshin/cfsys/CfWalkerCore.hpp": {
    "void_ptr": 3
@@ -2996,7 +2969,6 @@
    "extern_c_nonlbl_decl": 1
   },
   "src/kyoshin/menu/CMenuPause.cpp": {
-   "c_style_prim_ptr_cast": 1,
    "c_style_ptr_cast": 2,
    "goto_count": 9,
    "pseudo_member": 1
@@ -3111,7 +3083,7 @@
    "c_style_ptr_cast": 13,
    "extern_cpp_decl": 3,
    "reinterpret_cast": 1,
-   "void_ptr": 4
+   "void_ptr": 3
   },
   "src/kyoshin/plugin/ocUnit.hpp": {
    "extern_c_nonlbl_decl": 1

@@ -12,7 +12,7 @@
 
 namespace cf {
 
-    class CfObject; // real owner of position slot at +0xAC (CfObject_getPosVector)
+    class CfObject; // real owner of position slot at +0xAC (getPosVector)
 
     // Collision callback for the enemy/PC wall-steer probes (retail RTTI
     // "cf::CtrlEneAiCall"); one static instance, sEneColiProbeBuffer.

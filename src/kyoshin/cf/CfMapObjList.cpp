@@ -76,24 +76,24 @@ void cf::CfMapObjList::spawnRow(int row) {
     rot.y = ml::math::degToRad(rotDeg.y);
     rot.z = ml::math::degToRad(rotDeg.z);
     if (ground != 0) {
-        mObjects[row]->CfObject_applyMoveOffset(&pos, 1000.0f);
+        mObjects[row]->warpToGround(&pos, 1000.0f);
     } else {
-        mObjects[row]->CfObject_syncMoveTarget(&pos);
+        mObjects[row]->warp(&pos);
     }
     // Retail copies the current position out and never uses it.
-    ml::CVec3 curPos = *mObjects[row]->CfObject_getPosVector();
-    mObjects[row]->CfObject_setRotVec(&rot);
-    mObjects[row]->CfObject_setObjScale(scale);
+    ml::CVec3 curPos = *mObjects[row]->getPosVector();
+    mObjects[row]->setRot(&rot);
+    mObjects[row]->setObjScale(scale);
     int visible = (gravity == 0);
-    mObjects[row]->CfObject_setMoveBusyState(visible);
-    mObjects[row]->CfObject_setMoveReadyFlag(visible);
+    mObjects[row]->setGravityOff(visible);
+    mObjects[row]->setPosLocked(visible);
 
     u8 disp = getBdatStringColumnValue(bdat, "disp", row).b;
     cf::CfObject* obj = mObjects[row];
     if (disp != 0) {
-        obj->field_0x6C |= 0x10000000;
+        obj->mLoadFlags |= 0x10000000;
     } else {
-        obj->field_0x6C &= ~0x10000000;
+        obj->mLoadFlags &= ~0x10000000;
     }
 }
 
@@ -183,12 +183,12 @@ void cf::CfMapObjList::notifyAll(int enable) {
             if (widget == NULL) {
                 continue;
             }
-            CScnItemModelNw4r* model = static_cast<cf::CfObjectModel*>(widget)->mSubObj98;
+            CScnItemModelNw4r* model = static_cast<cf::CfObjectModel*>(widget)->mModel;
             if (model == NULL) {
                 continue;
             }
             int armed = 0;
-            u32 flag6C = widget->field_0x6C;
+            u32 flag6C = widget->mLoadFlags;
             if ((flag6C & 0x10000000) != 0 && enable != 0) {
                 armed = 1;
             }
@@ -206,7 +206,7 @@ void cf::CfMapObjList::updateRow(int row) {
     bool flag = (gmGameFlags & 0x02000400) != 0;
     BdatHeader* bdat = ::cf::CfBdat::spCurMapObjListFileData;
     if (getBdatStringColumnValue(bdat, "erase", row).b != 0) {
-        mObjects[row]->setPointEnabled(!flag);
+        mObjects[row]->setVisible(!flag);
     }
     // While flagged, the action refresh only runs with bit 24 of the second
     // flag word set.
@@ -216,7 +216,7 @@ void cf::CfMapObjList::updateRow(int row) {
             checkAvail(row, "act_questID", "act_qst_sflg", "act_qst_eflg", "act_sflg1",
                              "act_eflg1", "act_sflg2", "act_eflg2") != 0 &&
             action != mStates[row]) {
-            static_cast<cf::CfObjectMove*>(mObjects[row])->setAnimModeArgs(action, 1, -1, 1);
+            static_cast<cf::CfObjectMove*>(mObjects[row])->startAct(action, 1, -1, 1);
             mStates[row] = action;
         }
     }

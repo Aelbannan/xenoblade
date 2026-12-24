@@ -31,7 +31,7 @@ static bool hasNoState2Actor(cf::CActorMove* move) {
         if (id != 0) {
             cf::CfObjectActor* actor =
                 MapFx_ResolveOwner(findObjectById((int)id));
-            if (actor != NULL && (actor->unk64 & 2) != 0 &&
+            if (actor != NULL && (actor->mKindFlags & cf::CfObject::KIND_PC) != 0 &&
                 HpVoice_MapSubState(actor) == 2) {
                 return false;
             }
@@ -135,10 +135,10 @@ void CVS_THREAD_BUF::DetachThreadVoice(cf::CfObjectMove* voice) {
 // when one of them cannot speak.
 int BufVxFillSchedDesc(CVSPlayQueue* queue, cf::CfObjectActor* owner1, cf::CfObjectActor* owner2,
                        UNKTYPE* arg) {
-    if ((owner1->unk64 & 2) == 0) {
+    if ((owner1->mKindFlags & cf::CfObject::KIND_PC) == 0) {
         return 0;
     }
-    if (owner2 == NULL || (owner2->unk64 & 2) == 0) {
+    if (owner2 == NULL || (owner2->mKindFlags & cf::CfObject::KIND_PC) == 0) {
         return 0;
     }
     if (owner1->isDead() != 0) {

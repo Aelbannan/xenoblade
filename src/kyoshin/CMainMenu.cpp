@@ -806,7 +806,7 @@ void CMainMenu::handleSubInput() {
             cf::CfObjectActor* player =
                 static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
             if (player != 0 && player->mAnimTarget != 0) {
-                player->CfObject_setMoveTargetVec(&player->mAnimTarget->mVec3B4);
+                player->setPos(&player->mAnimTarget->mVec3B4);
             }
         }
         playUISound(0x6b);

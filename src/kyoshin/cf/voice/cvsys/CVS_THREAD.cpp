@@ -31,7 +31,7 @@ float sVoiceRangeFar = 1000.0f;
 // Inline thread helpers shared by the virtuals and the C-ABI entry points.
 static inline int isVoicePlaying(cf::CVS_THREAD* thread) {
     if (thread->mTarget != 0 && thread->mTargetSub >= 0) {
-        int active = ((cf::CfObjectMove*)thread->mTarget)->checkSubCounter(thread->mTargetSub);
+        int active = ((cf::CfObjectMove*)thread->mTarget)->isVoicePlaying(thread->mTargetSub);
         if (!active) {
             thread->mTarget = 0;
             thread->mTargetSub = -1;
@@ -43,7 +43,7 @@ static inline int isVoicePlaying(cf::CVS_THREAD* thread) {
 
 static inline void stopVoice(cf::CVS_THREAD* thread) {
     if (thread->mTarget != 0) {
-        ((cf::CfObjectMove*)thread->mTarget)->releaseVoiceHandle();
+        ((cf::CfObjectMove*)thread->mTarget)->stopVoice();
     }
     thread->mTarget = 0;
     thread->mTargetSub = -1;
@@ -57,7 +57,7 @@ static inline int requestSceneVoice(cf::CfObjectMove* voice, int voiceId, int pr
         return 0;
     }
     cf::CfObject* obj = (cf::CfObject*)voice;
-    if (obj->unk64 & 4) {
+    if (obj->mKindFlags & cf::CfObject::KIND_ENE) {
         return obj->requestVoice(voiceId, priority,
             sVoiceVolumeScale * (1.0f - gmScene->getFadeColor()->a),
             sVoiceRangeFar);
@@ -117,7 +117,7 @@ void StopThreadVoice(cf::CVS_THREAD* thread) {
 // Stops the voice of a thread.
 void releaseThreadVoice(cf::CVS_THREAD* thread) {
     if (thread->mTarget != 0) {
-        ((cf::CfObjectMove*)thread->mTarget)->releaseVoiceHandle();
+        ((cf::CfObjectMove*)thread->mTarget)->stopVoice();
     }
 }
 

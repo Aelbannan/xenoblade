@@ -142,7 +142,7 @@ namespace cf{
         void followUpBattleMove(cf::CfObjectActor* actor, cf::CfObjectActor* target, cf::CActorMove* move);
         void evalBattleTarget(cf::CfObjectActor* actor);
 
-        // mActorList2 holds the party-side actors (CfObject::unk64 & 2).
+        // mActorList2 holds the party-side actors (CfObject::mKindFlags & cf::CfObject::KIND_PC).
         u32 getPartyActorCount() const {
             return mActorList2.size();
         }

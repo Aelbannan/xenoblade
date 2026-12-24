@@ -20,11 +20,11 @@
 using cf::CtrlMoveBase;
 
 // Position source: data->mField28 is a CfObject (vtable slot 0xAC is
-// CfObject_getPosVector). Real owning class is CfObject, not a TU-local
+// getPosVector). Real owning class is CfObject, not a TU-local
 // pad with _vNNN dummies. Call the real virtual directly.
 static inline ml::CVec3* getPos(CtrlMoveBase* move) {
     cf::CtrlBase* data = move->mpDataPtr;
-    return data->mField28->CfObject_getPosVector();
+    return data->mField28->getPosVector();
 }
 
 // Normalize a vector; a zero-length vector is replaced by ml::CVec3::zero.
@@ -258,7 +258,7 @@ int CtrlMoveBase::seekTo(ml::CVec3* out, u8* outFlag, const ml::CVec3* src, int 
 
 // aimMoveTarget - horizontal direction toward a source point (0x210)
 void CtrlMoveBase::aimMove(ml::CVec3* dst, const ml::CVec3* src, int flag) {
-    ml::CVec3* pos = this->mpDataPtr->mField28->CfObject_getPosVector();
+    ml::CVec3* pos = this->mpDataPtr->mField28->getPosVector();
     ml::CVec3 diff = *src - *pos;
     *dst = diff;
     normalizeOrZero(dst);

@@ -23,8 +23,6 @@ class CActParamAnimGame;
 
 } // namespace cf
 
-extern "C" void CfObjectMove_relaySubB0Slot58(void* sub, u32 a, u32 b);
-
 namespace cf { class CPcEffect07; }
 void dropPendingFx(cf::CPcEffect07* data);
 

@@ -126,40 +126,40 @@ public:
     int resolveSlotByBits(int a, int b);
     int resolveSlot298(int a, int b);
 
-    // Resource-table accessors (CfRes.cpp, 0x80063444-0x80063900): single
-    // category slots entries[2..11], row slots entries[idx * 11 + NN], and
-    // the two grid lookups forwarded to the embedded table.
-    ResInfoEntry* getPcGridEntryAt(int a, int b) {
-        return mTable.getEntryPtrGrid(a, b);
+    // Entries of the resource table (ResInfoTable). Entries 2..11 hold one file
+    // each; from 12 on every party character has a row of 11 entries: 0 motion,
+    // 6 weapon model, 7 weapon motion, 8 battle motion, 9 sound, 10 effect.
+    ResInfoEntry* getPcEntry(int a, int b) {
+        return mTable.getPcEntry(a, b);
     }
-    ResInfoEntry* getArrayElem12(int idx) {
-        return &mTable.entries[idx * 11 + 12];
+    ResInfoEntry* getPcMotionEntry(int slot) {
+        return &mTable.entries[slot * 11 + 12];
     }
-    ResInfoEntry* getArrayElem18(int idx) {
-        return &mTable.entries[idx * 11 + 18];
+    ResInfoEntry* getPcWeaponEntry(int slot) {
+        return &mTable.entries[slot * 11 + 18];
     }
-    ResInfoEntry* getArrayElem19(int idx) {
-        return &mTable.entries[idx * 11 + 19];
+    ResInfoEntry* getPcWeaponMotionEntry(int slot) {
+        return &mTable.entries[slot * 11 + 19];
     }
-    ResInfoEntry* getArrayElem20(int idx) {
-        return &mTable.entries[idx * 11 + 20];
+    ResInfoEntry* getPcBattleMotionEntry(int slot) {
+        return &mTable.entries[slot * 11 + 20];
     }
-    ResInfoEntry* getArrayElem21(int idx) {
-        return &mTable.entries[idx * 11 + 21];
+    ResInfoEntry* getPcSoundEntry(int slot) {
+        return &mTable.entries[slot * 11 + 21];
     }
-    ResInfoEntry* getArrayElem22(int idx) {
-        return &mTable.entries[idx * 11 + 22];
+    ResInfoEntry* getPcEffectEntry(int slot) {
+        return &mTable.entries[slot * 11 + 22];
     }
-    ResInfoEntry* getEntryPtrAt(int a, int b) {
-        return mTable.getEntryPtr(a, b);
+    ResInfoEntry* getEneNpcEntry(int a, int b) {
+        return mTable.getEneNpcEntry(a, b);
     }
-    ResInfoEntry* getEntry2() { return &mTable.entries[2]; }
-    ResInfoEntry* getEntry3() { return &mTable.entries[3]; }
-    ResInfoEntry* getEntry4() { return &mTable.entries[4]; }
-    ResInfoEntry* getEntry5() { return &mTable.entries[5]; }
-    ResInfoEntry* getEntry6() { return &mTable.entries[6]; }
-    ResInfoEntry* getEntry11() { return &mTable.entries[11]; }
-    ResInfoEntry* getEntry9() { return &mTable.entries[9]; }
+    ResInfoEntry* getMapEntry() { return &mTable.entries[2]; }
+    ResInfoEntry* getPreloadMapEntry() { return &mTable.entries[3]; }
+    ResInfoEntry* getMapIdEntry() { return &mTable.entries[4]; }
+    ResInfoEntry* getMapLodEntry() { return &mTable.entries[5]; }
+    ResInfoEntry* getMapObjEntry() { return &mTable.entries[6]; }
+    ResInfoEntry* getTboxEntry() { return &mTable.entries[11]; }
+    ResInfoEntry* getEffectEntry() { return &mTable.entries[9]; }
 
     // Archive-read pipeline: the CfRes is the IWorkEvent the read reports to.
     int tryLoadFromCache(void* b, u32 c, const char* path, int size, ResInfoEntry* e);
@@ -222,18 +222,18 @@ int CfRes_tryResolveSlotF4(int a, int b, int c);
 int CfRes_tryResolveSlot130(int a, int b, int c, int d);
 void CfRes_tryUpdateSlot16C(u32 size);
 
-// Resource-table slots of the singleton (null when no CfRes exists):
-// entries[idx * 11 + NN] rows, column 0 of a group, and fixed slots.
-ResInfoEntry* CfRes_getArrayElem12Idx(int arg);
-ResInfoEntry* CfRes_getArrayElem18Idx(int arg);
-ResInfoEntry* CfRes_getArrayElem19Idx(int arg);
-ResInfoEntry* CfRes_getArrayElem20Idx(int arg);
-ResInfoEntry* CfRes_getArrayElem21Idx(int arg);
-ResInfoEntry* CfRes_getArrayElem22Idx(int arg);
-ResInfoEntry* CfRes_getEntryPtrCol0(int arg);
-ResInfoEntry* CfRes_getInstPtr170();
-ResInfoEntry* CfRes_getInstPtr224();
-ResInfoEntry* CfRes_getInstPtr29C();
+// The same entries of the singleton, null when no CfRes exists. slot: place in
+// the party's rows; index: 0..7 for the enemy and npc models of the field.
+ResInfoEntry* CfRes_getPcMotionEntry(int slot);
+ResInfoEntry* CfRes_getPcWeaponEntry(int slot);
+ResInfoEntry* CfRes_getPcWeaponMotionEntry(int slot);
+ResInfoEntry* CfRes_getPcBattleMotionEntry(int slot);
+ResInfoEntry* CfRes_getPcSoundEntry(int slot);
+ResInfoEntry* CfRes_getPcEffectEntry(int slot);
+ResInfoEntry* CfRes_getEneNpcEntry(int index);
+ResInfoEntry* CfRes_getMapObjEntry();
+ResInfoEntry* CfRes_getEffectEntry();
+ResInfoEntry* CfRes_getTboxEntry();
 
 // "DAP1" map archive: the header and one record per packed file.
 struct CfResExtRec {
@@ -301,7 +301,7 @@ u8* CfRes_lookupNameByType(void* archive, int type, u32* out);
 
 // Same-unit resource-table accessor (stub defined in CfRes.cpp; C linkage so
 // call relocs carry the retail unmangled name).
-ResInfoEntry* CfRes_getPcGridEntry(int id, int a);
+ResInfoEntry* CfRes_getPcEntry(int id, int a);
 
 // Packed resource token `a` with its kind (bits 27-31) replaced by `b`.
 inline unsigned long CfRes_packShift27(unsigned long a, unsigned long b) {

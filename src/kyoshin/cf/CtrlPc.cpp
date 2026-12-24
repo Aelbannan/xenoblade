@@ -31,7 +31,7 @@ cf::CtrlPc::CtrlPc(CfObjectMove* owner, int arg)
     : CtrlAct(owner), mMovePc(this, owner), mPad(0), mField1D8(arg) {
     mPad = CfGameManager::getCurrentPad();
     if (owner != 0) {
-        mPos7C = *owner->CfObject_getPosVector();
+        mPos7C = *owner->getPosVector();
     } else {
         mPos7C = ml::CVec3::zero;
     }
@@ -75,7 +75,7 @@ void cf::CtrlPc::updateInput() {
             cf::CActParamAnimGame* t = player()->mTarget[0];
             if ((t->getFlags4EC() & 0x10) == 0) {
                 t->field4EC |= 0x10;
-                f32 y = player()->CfObject_getPosVector()->y;
+                f32 y = player()->getPosVector()->y;
                 player()->mTarget[0]->field510 = y;
             }
         } else if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000) == 0) {
@@ -157,8 +157,8 @@ void cf::CtrlPc::decideAction() {
          player()->hasActorStatus(0x806)) &&
         player()->checkStateFlags(4) != 0) {
         mField14 = 0.0f;
-        player()->CfObject_setMoveHeadAngle(mFieldC);
-        player()->setAnimModeArgs(3, 0, -1, 1);
+        player()->setRotY(mFieldC);
+        player()->startAct(3, 0, -1, 1);
         player()->setStateBitFlag(4);
     }
 }
@@ -181,7 +181,7 @@ void cf::CtrlPc::handleMenuSelect() {
         case 2: {
             player()->addTension(0x19);
             dispatchPadAction(5);
-            cf::CfObjectEff* hand = player()->CfObjectMove_loadResourceById(0x5f);
+            cf::CfObjectEff* hand = player()->createEffect(0x5f);
             if (hand != 0) {
                 cf::CfObjectMove* tgt = player();
                 hand->bindPartnerO_(tgt, NULL);
@@ -190,7 +190,7 @@ void cf::CtrlPc::handleMenuSelect() {
         }
         case 1: {
             dispatchPadAction(5);
-            cf::CfObjectEff* hand = player()->CfObjectMove_loadResourceById(0x5f);
+            cf::CfObjectEff* hand = player()->createEffect(0x5f);
             if (hand != 0) {
                 cf::CfObjectMove* tgt = player();
                 hand->bindPartnerO_(tgt, NULL);
@@ -218,7 +218,7 @@ void cf::CtrlPc::handleMenuSelect() {
     // Combo-window guard: while the pad id is 4 and the combo counter is in
     // [7,10], the dispatch below is suppressed. Each probe re-issues the
     // slot-0x298 virtual (retail calls it three times).
-    if (player()->unk8C_3 == 4) {
+    if (player()->mDataIndex == 4) {
         if (player()->getActionNo() != 0) {
             if (player()->getActionNo() >= 7) {
                 if (player()->getActionNo() <= 0xA) {
@@ -280,11 +280,11 @@ int cf::CtrlPc::isPadIdle() {
     if (CMainMenu_GetInstancePtr() != 0) {
         return 0;
     }
-    if (player()->mSubObj38->hasAnyFlags(0x400) != 0 && inBattle == 0 &&
+    if (player()->mImpl->hasAnyFlags(0x400) != 0 && inBattle == 0 &&
         chainActive == 0) {
         return 0;
     }
-    if (player()->mSubObj38->hasAnyFlags(0x40000) != 0) {
+    if (player()->mImpl->hasAnyFlags(0x40000) != 0) {
         return 0;
     }
 
@@ -351,7 +351,7 @@ void cf::CtrlPc::installArtsAction(char arg1, char arg2) {
     }
 
     cf::CfObjectActor* src = MapFx_ResolveOwner(findObjectById((int)this->player()->CObjectParam_getTargetId()));
-    if (src == this->player() || this->player()->sharesMoveFlags(src) != 0) {
+    if (src == this->player() || this->player()->isSameSide(src) != 0) {
         this->player()->CObjectParam_setTargetId(0);
     }
     this->player()->ringPrepend(&slot);
@@ -363,7 +363,7 @@ void cf::CtrlPc::dispatchPadAction(s8 arg) {
     if (arg == 5) {
         cf::CAIActionSlot slot;
         u16 mask = cf::CBattleManager::getInstance()->unk20C8.isRunning() ? 0x1000 : 4;
-        if (this->player()->unk8C_3 == 4) {
+        if (this->player()->mDataIndex == 4) {
             if (this->player()->getActionNo() >= 7 &&
                 this->player()->getActionNo() <= 9) {
                 s32 actionNo = this->player()->getActionNo();
@@ -392,7 +392,7 @@ void cf::CtrlPc::dispatchPadAction(s8 arg) {
                 }
                 this->player()->ringPrepend(&slot);
             }
-        } else if (this->player()->unk8C_3 == 7) {
+        } else if (this->player()->mDataIndex == 7) {
             cf::CActorMove* stats = this->player()->getMove();
             stats->unk7C = 0;
             slot.entry.b9 = 5;
@@ -420,10 +420,10 @@ void cf::CtrlPc::dispatchPadAction(s8 arg) {
     } else if (arg == 6) {
         cf::CBattleManager::getInstance()->mChain.TryActivateChain(0);
     } else if (arg == 1) {
-        cf::CfObjectImplPc* pc = dynamic_cast<cf::CfObjectImplPc*>(this->player()->mSubObj38);
+        cf::CfObjectImplPc* pc = dynamic_cast<cf::CfObjectImplPc*>(this->player()->mImpl);
         if (pc != 0) {
             pc->setField380(this->player()->CObjectParam_getTargetId());
-            this->player()->setAnimModeArgs(0x1B, 0, 0x63, 1);
+            this->player()->startAct(0x1B, 0, 0x63, 1);
         }
     }
 }
@@ -440,7 +440,7 @@ u32 cf::CtrlPc::findSyncSource() {
     f32 radius = 10.0f;
     CfEnumListHolder holder;
     holder.get()->startEnumObjects(0x80000002, 0);
-    holder.get()->filterInRange(this->player()->CfObject_getPosVector(), 0, radius);
+    holder.get()->filterInRange(this->player()->getPosVector(), 0, radius);
     u32 id;
     for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
         id = holder.get()->getObjectIdAt(i);
@@ -482,7 +482,7 @@ int cf::CtrlPc::checkBlockedProbe() {
 // arts selection is usable, syncing the active entry's arts flag byte from the
 // matching row/column record.
 int cf::CtrlPc::vfunc80() {
-    if (player()->unk8C_3 == 7) {
+    if (player()->mDataIndex == 7) {
         cf::CActorMove* rec = player()->getSelectedMove();
         cf::CAttackParam* arts = rec->mArts;
         if (rec->mFlags[1].flags & 0x800) {
@@ -540,12 +540,12 @@ void cf::CtrlPc::vfunc84() {
     cf::CActorMove* rec = player()->getSelectedMove();
     cf::CAttackParam* arts = rec->mArts;
     u32 flags;
-    if (player()->unk8C_3 == 2) {
+    if (player()->mDataIndex == 2) {
         mField24 = -1;
         if ((rec->mFlags[1].flags & 0x800) && (int)arts->unk77 == 0x10 && player()->mHeldStatusId != 0) {
             rec->unk4C = mField24 = 1;
         }
-    } else if (player()->unk8C_3 == 5) {
+    } else if (player()->mDataIndex == 5) {
         flags = rec->mFlags[1].flags;
         if (!(flags & 0x800) && (flags & 0x400)) {
             int type = arts->unk77;
@@ -563,7 +563,7 @@ void cf::CtrlPc::vfunc84() {
 // Retail 0x800994C8: the dummy pad while the player's state holds 0x800 or
 // the global cam flag 0x10000000 is up, else the pad cached by the ctor.
 CPad* cf::CtrlPc::getActivePad() const {
-    if (player()->mSubObj38->hasAnyFlags(0x800) != 0) {
+    if (player()->mImpl->hasAnyFlags(0x800) != 0) {
         return CPadManager::getDummyPad();
     }
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x10000000) != 0) {

@@ -73,11 +73,11 @@ public:
         : field_0x94(0), field_0x98(1), field_0x9C(0), field_0x148(360.0f), field_0x158(0) {}
 
     virtual ~CfObjectColl();
-    virtual int CfObject_initialize(CfObjectImpl* impl);                       //0x58
-    virtual void CfObject_reset();                                   //0x5C
-    virtual void CfObject_UnkVirtualFunc7(const ml::CVec3* vec);               //0x6C
-    virtual void CfObject_syncMoveTarget(const ml::CVec3* vec);                //0xA8
-    virtual void CfObject_applyMoveOffset(const ml::CVec3* vec, float amount); //0xB8
+    virtual int initialize(CfObjectImpl* impl);                       //0x58
+    virtual void resetState();                                   //0x5C
+    virtual void vfunc6C(const ml::CVec3* vec);               //0x6C
+    virtual void warp(const ml::CVec3* vec);                //0xA8
+    virtual void warpToGround(const ml::CVec3* vec, float amount); //0xB8
 
     s32 field_0x94;                    // state (signed: retail cmpwi)
     u32 field_0x98;                    // shape kind (selects the CfCollImpl)

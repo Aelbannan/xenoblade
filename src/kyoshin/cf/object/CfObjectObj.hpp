@@ -12,20 +12,20 @@ namespace cf {
 cf::CfObjectPc* getCfObjectPc(cf::CfObjectMove* objMove);
 
 namespace cf {
-    // 0x71C CfObjectMove base (mField718 at 0x718-0x71B) + u16 field_71C
+    // 0x71C CfObjectMove base (mShownTransparency at 0x718-0x71B) + u16 field_71C
     // This TU owns __vt__Q22cf11CfObjectObj and its RTTI (key function:
     // the out-of-line virtual destructor).
     class CfObjectObj : public CfObjectMove {
     public:
         //0x0: vtable 1
-        //0x0-71C: CfObjectMove (mField718 is the base's last field)
+        //0x0-71C: CfObjectMove (mShownTransparency is the base's last field)
 
         // name-guess (slot 0x48, retail empty): reset.
         virtual void CObjectParam_loadRow();
-        int CfObject_initialize(CfObjectImpl* impl);
+        int initialize(CfObjectImpl* impl);
         // name-guess (slot 0x60): update. Runs the move update, then flushes a
         // pending helper id.
-        virtual void CfObject_update();
+        virtual void update();
 
         CfObjectObj();
         virtual ~CfObjectObj();

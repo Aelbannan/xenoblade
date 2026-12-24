@@ -30,11 +30,11 @@ CfObjectEff* CCharEffectPc::getObj(u32 idx, s32 id) {
                     obj->bindPartnerO_(mManager, NULL);
                 }
             } else {
-                obj = mManager->CfObjectMove_loadResourceById(entry - 0x200);
+                obj = mManager->createEffect(entry - 0x200);
             }
         }
     } else {
-        obj = mManager->CfObjectMove_loadResourceById((u32)id);
+        obj = mManager->createEffect((u32)id);
     }
     return obj;
 }
@@ -48,24 +48,24 @@ void CCharEffectPc::applyEffect(CfObjectEff* eff, u32 type, u32 flags) {
     IEffectAct* act;
     u32 lock, subtype;
     mgr = mManager;
-    if (mgr->mSubObj98 == nullptr) return;
+    if (mgr->mModel == nullptr) return;
     lock = (flags >> 7) & 1;
     subtype = flags & 0x7F;
     act = 0;
     CfObjectActor* actor = static_cast<CfObjectActor*>(mgr);
     model = nullptr;
     if (type == 0xA || type == 0xC || type == 0xE || type == 0x19 || subtype == 2) {
-        model = actor->mField6F8[0];
+        model = actor->mWeaponModels[0];
     } else if (type == 0xB || type == 0xD || type == 0xF || subtype == 3) {
-        model = actor->mField6F8[1];
+        model = actor->mWeaponModels[1];
     }
     if (model != nullptr) {
         act = model->vfuncA8();
     }
     eff->bindPartnerO_(mManager, act);
     eff->setEffLockFg_(lock);
-    eff->setChild34Sc_(&mManager->mSubObj98->mScale);
-    eff->setChildF50G_(mManager->mSubObj98->getLeafDist7B0());
+    eff->setChild34Sc_(&mManager->mModel->mScale);
+    eff->setChildF50G_(mManager->mModel->getLeafDist7B0());
 }
 
 } // namespace cf

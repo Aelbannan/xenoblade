@@ -22,16 +22,16 @@ public:
 
     virtual ~CfObjectPoint();
     virtual void CObjectParam_loadRow();                 //0x48 load name/icon from bdat
-    virtual int CfObject_initialize(CfObjectImpl* impl);         //0x58
-    virtual void CfObject_reset();                     //0x5C
-    virtual void CfObject_update();                     //0x60
-    virtual void CfObject_releaseMoveTargets();                  //0x68
-    virtual void CfObject_UnkVirtualFunc7(const ml::CVec3* vec); //0x6C
-    virtual void CfObject_setImpl(CfObjectImpl* impl);           //0x70
-    virtual void CfObject_setMoveTargetVec(const ml::CVec3* vec); //0x9C (defined in pluginCfs.cpp)
-    virtual void CfObject_setPosXZ(float x, float z);            //0xA0
-    virtual void setPointEnabled(int flag);                      //0x158
-    virtual int CfObject_checkSubReady() { return (mFlags68 >> 20) & 1; } //0x160
+    virtual int initialize(CfObjectImpl* impl);         //0x58
+    virtual void resetState();                     //0x5C
+    virtual void update();                     //0x60
+    virtual void release();                  //0x68
+    virtual void vfunc6C(const ml::CVec3* vec); //0x6C
+    virtual void setImpl(CfObjectImpl* impl);           //0x70
+    virtual void setPos(const ml::CVec3* vec); //0x9C (defined in pluginCfs.cpp)
+    virtual void setPosXZ(float x, float z);            //0xA0
+    virtual void setVisible(int flag);                      //0x158
+    virtual int isVisible() { return (mFlags68 >> 20) & 1; } //0x160
 
     // Object kind (0x91), widened to int for comparisons.
     int getKind() const { return mFlag91; }

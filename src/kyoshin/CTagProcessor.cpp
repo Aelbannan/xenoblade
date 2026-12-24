@@ -650,11 +650,11 @@ int TagProcStepMessage(CTagProcessor* tag, nw4r::lyt::TextBox* textBox,
 
     text[0] = 0;
     model = NULL;
-    speaker = func_800BBC0C(findObjectById(tag->field_804));
+    speaker = getMoveObject(findObjectById(tag->field_804));
     if (speaker != NULL) {
-        model = speaker->mSubObj98;
+        model = speaker->mModel;
     }
-    player = func_800BBC0C(cf::CfGameManager::getPlayer(0));
+    player = getMoveObject(cf::CfGameManager::getPlayer(0));
 
     for (int i = 0;; i++) {
         entry = &s_tagTable[i];
@@ -851,7 +851,7 @@ int TagProcStepMessage(CTagProcessor* tag, nw4r::lyt::TextBox* textBox,
                     switch (kind) {
                     case 1:
                         if (player != NULL) {
-                            CUIWindowManager::createMenuUpdate(4, player->unk8C_3, target, amount);
+                            CUIWindowManager::createMenuUpdate(4, player->mDataIndex, target, amount);
                         }
                         break;
                     case 2:
@@ -1383,9 +1383,9 @@ int TagProcStepSEMessage(CTagProcessorSE* tag, nw4r::lyt::TextBox* textBox) {
     }
 
     CScnItemModelNw4r* model = NULL;
-    cf::CfObjectMove* speaker = func_800BBC0C(findObjectById(tag->field_804));
+    cf::CfObjectMove* speaker = getMoveObject(findObjectById(tag->field_804));
     if (speaker != NULL) {
-        model = speaker->mSubObj98;
+        model = speaker->mModel;
     }
 
     wchar_t text[0x100];

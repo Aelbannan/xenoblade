@@ -363,10 +363,10 @@ void CModelDispEquip::BuildPartyModel() {
             int ready = actor != 0;
             nw4r::g3d::ResFileData* m = 0;
             if (actor != 0) {
-                m = reinterpret_cast<nw4r::g3d::ResFileData*>(actor->field_0x90);
+                m = reinterpret_cast<nw4r::g3d::ResFileData*>(actor->mModelData);
                 if (m == 0) ready = 0;
-                if (actor->CfObject_isMoveActiveNow() == 0) ready = 0;
-                if (this->LoadModelArc(actor->unk8C_3) == 0) ready = 0;
+                if (actor->isReady() == 0) ready = 0;
+                if (this->LoadModelArc(actor->mDataIndex) == 0) ready = 0;
             }
             if (holder->mModel == 0 && ready != 0) {
                 // ---- build the display model (retail statement order) ----
@@ -374,52 +374,52 @@ void CModelDispEquip::BuildPartyModel() {
                 holder->mModel = mScene->loadModel(m, -1, 1);
                 holder->mModel->vfunc64(0);
                 holder->equipPtrs[1] =
-((u32)actor->CfObject_getSlotBits(1) >> 10) & 0x3FF;
-                s16 be = actor->getSubB0FieldA();
-                ResInfoEntry* param = CfRes_getPcGridEntry(be, 0);
+((u32)actor->getResId(1) >> 10) & 0x3FF;
+                s16 be = actor->getResEntryIndex();
+                ResInfoEntry* param = CfRes_getPcEntry(be, 0);
                 // u8 index: retail emits clrlwi/mulli address math + cmplwi/ble
                 for (u8 idx = 2; idx <= 5; idx++) {
-if (actor->CfObject_getSlotBits(idx) != 0) {
+if (actor->getResId(idx) != 0) {
                         cf::IResInfo* obj = param[idx].field_0x2C;
-                        holder->mModel->attachModel(reinterpret_cast<nw4r::g3d::ResFileData*>(obj->getResourceBase(&param[idx], actor->unk8C_3)));
+                        holder->mModel->attachModel(reinterpret_cast<nw4r::g3d::ResFileData*>(obj->getResourceBase(&param[idx], actor->mDataIndex)));
                         holder->equipPtrs[idx] =
-((u32)actor->CfObject_getSlotBits(idx) >> 10) & 0x3FF;
+((u32)actor->getResId(idx) >> 10) & 0x3FF;
                     }
                 }
-                holder->mMcaAnim = initMcaFile(mScene, actor->mMcaRes94, "BBB");
+                holder->mMcaAnim = initMcaFile(mScene, actor->mMotionData, "BBB");
                 holder->mStateAnim = initMcaFile(mScene,
-                    actor->CfObjectModel_getAnimState(), "FFF");
+                    actor->getBattleMotionData(), "FFF");
                 holder->actParam.initAnimState();
-                holder->actParam.attachAnimObj(holder->mModel, holder->mStateAnim, actor->CfObjectModel_getAnimState());
-                holder->actParam.pushAnimNode(holder->mMcaAnim, actor->mMcaRes94);
+                holder->actParam.attachAnimObj(holder->mModel, holder->mStateAnim, actor->getBattleMotionData());
+                holder->actParam.pushAnimNode(holder->mMcaAnim, actor->mMotionData);
                 holder->actParam.field0C.reset(0x100);
                 holder->actParam.setAnimSubPos(ml::CVec3(0.2f, 0.0f, 0.0f));
                 holder->actParam.field0C.set(0x160);
                 ModelDispEquip_SetActParamParent(&holder->actParam, this);
                 color = ml::CVec3(0.2f, 0.0f, 0.0f);
                 this->colorA = 0.0f;
-                ResInfoEntry* mainSlot = CfRes_getArrayElem18Idx(be);
-                if ((actor->field_0x6C & 0x1000) != 0) {
+                ResInfoEntry* mainSlot = CfRes_getPcWeaponEntry(be);
+                if ((actor->mLoadFlags & 0x1000) != 0) {
                     holder->animModelPtrs[0] = mScene->loadModel((nw4r::g3d::ResFileData*)mainSlot->field_0x2C->getResourceBase(mainSlot, 0));
                     if (holder->animModelPtrs[0] != 0) {
                         holder->mModel->vfuncC4(
                             holder->animModelPtrs[0],
-                            actor->getBdatNameCol7(0), 0);
+                            actor->getDefMountName(0), 0);
                     }
                 }
-                if ((actor->field_0x6C & 0x2000) != 0) {
+                if ((actor->mLoadFlags & 0x2000) != 0) {
                     holder->animModelPtrs[1] = mScene->loadModel((nw4r::g3d::ResFileData*)mainSlot->field_0x2C->getResourceBase(mainSlot, 0));
                     if (holder->animModelPtrs[1] != 0) {
                         holder->mModel->vfuncC4(
                             holder->animModelPtrs[1],
-                            actor->getBdatNameCol7(1), 0);
+                            actor->getDefMountName(1), 0);
                     }
                 }
                 // Retail nests the actParam walk inside both 0x20000 and
                 // getAnimFlags() so the two beqs skip the loop as well.
-                if ((actor->field_0x6C & 0x20000) != 0) {
-                    if (actor->CfObjectModel_getAnimFlags() != 0) {
-                        CMcaFile mca(actor->CfObjectModel_getAnimFlags());
+                if ((actor->mLoadFlags & 0x20000) != 0) {
+                    if (actor->getWeaponMotionData() != 0) {
+                        CMcaFile mca(actor->getWeaponMotionData());
                         holder->unk_55C = mScene->createItemAnim((nw4r::g3d::ResFileData*)mca.mDataAdj, "AAA");
                         for (u8 i = 0; i < 2; i++) {
                             CScnItemModel* am =
@@ -428,15 +428,15 @@ if (actor->CfObject_getSlotBits(idx) != 0) {
                                 continue;
                             holder->actParams[i].field378 = i;
                             holder->actParams[i].setStateFlags();
-                            holder->actParams[i].attachAnimObj(am, holder->unk_55C, actor->CfObjectModel_getAnimFlags());
+                            holder->actParams[i].attachAnimObj(am, holder->unk_55C, actor->getWeaponMotionData());
                             startAnimSlot(&holder->actParams[i],
                                           (int)(u32)holder->actParam.getAnimModelId(), 0, -1, 0);
                         }
                     }
                 }
-                if (actor->unk8C_3 == 8) {
+                if (actor->mDataIndex == 8) {
                     if ((u32)cf::CfGameManager::getStoryProgress() >= 0x167) {
-                        actor->mSubObj98->vfunc28("core", 0);
+                        actor->mModel->vfunc28("core", 0);
                     }
                 }
                 holder->timer = 0x96;
@@ -632,7 +632,7 @@ void CModelDispEquip::BuildEquipModel() {
         if (sub != 0) {
             holder->mModel->vfuncC4(
                 holder->animModelPtrs[0],
-                CfModel_GetBdatString(sub), 0);
+                getWeaponMountName(sub), 0);
         }
     }
     if (holder->animModelPtrs[1] != 0) {
@@ -640,7 +640,7 @@ void CModelDispEquip::BuildEquipModel() {
         if (sub != 0) {
             holder->mModel->vfuncC4(
                 holder->animModelPtrs[1],
-                CfModel_GetBdatString(sub), 0);
+                getWeaponMountName(sub), 0);
         }
     }
 
@@ -806,7 +806,7 @@ void CModelDispEquip::RearmAnimSlot(const char* name, int index) {
 
 void CModelDispEquip::RearmAnimSlotChecked(cf::CfObjectPc* actor, const char* name, int index) {
     if (actor == 0) return;
-    if (CfModel_UpdateBdat(name) <= 0) return;
+    if (findWeaponMount(name) <= 0) return;
     CActParamHolder* holder = &actParamHolder;
     if (holder->animModelPtrs[index] == 0) return;
     // Stop + re-arm the animation-model slot (same shape as CModelDispEquip::RearmAnimSlot),
@@ -833,8 +833,8 @@ void CModelDispEquip::actParamNop0(CActParamAnim* parent, int kind, int index) {
 // us-80202ca8 | CModelDispEquip::SwapPartyEquip
 // ============================================================
 // Stop the previous equipment model and hand the picked name record to
-// CModelDispEquip::RearmAnimSlotChecked: `kind` 0 uses the anim slot (CfObjectMove::getBdatNameCol11), `kind` 1 the
-// equipment slot (CfObjectMove::getBdatNameCol7); `subKind` picks the slot index.
+// CModelDispEquip::RearmAnimSlotChecked: `kind` 0 uses the anim slot (CfObjectMove::getBatMountName), `kind` 1 the
+// equipment slot (CfObjectMove::getDefMountName); `subKind` picks the slot index.
 void CModelDispEquip::SwapPartyEquip(CActParamAnim* parent,
                               int kind, int subKind) {
     CActParamHolder* holder = &actParamHolder;
@@ -859,11 +859,11 @@ void CModelDispEquip::SwapPartyEquip(CActParamAnim* parent,
                 switch (subKind) {
                 case 0:
                     idx = 0;
-                    res = actor->getBdatNameCol11(idx);
+                    res = actor->getBatMountName(idx);
                     break;
                 case 1:
                     idx = 1;
-                    res = actor->getBdatNameCol11(idx);
+                    res = actor->getBatMountName(idx);
                     break;
                 }
                 if (res != 0) RearmAnimSlotChecked(actor, res, idx);
@@ -872,11 +872,11 @@ void CModelDispEquip::SwapPartyEquip(CActParamAnim* parent,
                 switch (subKind) {
                 case 0:
                     idx = 0;
-                    res = actor->getBdatNameCol7(idx);
+                    res = actor->getDefMountName(idx);
                     break;
                 case 1:
                     idx = 1;
-                    res = actor->getBdatNameCol7(idx);
+                    res = actor->getDefMountName(idx);
                     break;
                 }
                 if (res != 0) RearmAnimSlotChecked(actor, res, idx);
@@ -905,11 +905,11 @@ void CModelDispEquip::SwapWeaponEquip(CActParamAnim* unused,
         switch (subKind) {
         case 0:
             index = 0;
-            arg = CfModel_GetBdatString((u8)bdatBitFromCol(weaponId, "bat_mount", 0));
+            arg = getWeaponMountName((u8)bdatBitFromCol(weaponId, "bat_mount", 0));
             break;
         case 1:
             index = 1;
-            arg = CfModel_GetBdatString((u8)bdatBitFromCol(weaponId, "bat_mount", 1));
+            arg = getWeaponMountName((u8)bdatBitFromCol(weaponId, "bat_mount", 1));
             break;
         }
         if (arg != 0)
@@ -919,11 +919,11 @@ void CModelDispEquip::SwapWeaponEquip(CActParamAnim* unused,
         switch (subKind) {
         case 0:
             index = 0;
-            arg = CfModel_GetBdatString((u8)bdatBitFromCol(weaponId, "def_mount", 0));
+            arg = getWeaponMountName((u8)bdatBitFromCol(weaponId, "def_mount", 0));
             break;
         case 1:
             index = 1;
-            arg = CfModel_GetBdatString((u8)bdatBitFromCol(weaponId, "def_mount", 1));
+            arg = getWeaponMountName((u8)bdatBitFromCol(weaponId, "def_mount", 1));
             break;
         }
         if (arg != 0)

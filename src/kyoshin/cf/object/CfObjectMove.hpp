@@ -2,8 +2,6 @@
 
 #include "kyoshin/cf/CActParamAnimGame.hpp"
 
-#include "kyoshin/cf/CtrlNpcApi.hpp"
-
 #include <types.h>
 namespace nw4r { namespace g3d { struct ResFileData; } }
 class CActParamAnim;
@@ -31,58 +29,25 @@ struct CVec3;
 
 // Retail data labels referenced by this unit.
 #include "kyoshin/cf/CfGameManagerData.hpp"
-// Global flag word (bits 25/9) gating CfObjectMove_tickSpeed's flag block. Non-volatile
+// Global flag word (bits 25/9) gating updateTransparency's flag block. Non-volatile
 // extern so the type agrees with CSystemWindow.hpp and the .sbss definition in
 // CUICfManager.cpp; reads that must stay separate use explicit volatile casts
 // in CfObjectMove.cpp (retail loads it twice there - see the double-lwz note).
-extern u16 gmGlobalFlag42;   // mode words checked by CfObject_applyMoveOffset (== 4 / == 1)
+extern u16 gmGlobalFlag42;   // mode words checked by CfObjectMove::setPos (== 4 / == 1)
 extern u16 gmGlobalFlag44;
-// ScnRes_ResolveGroundHeight tail factor used by CfObjectMove_resetMoveTarget.
 #include "monolib/scn/code_804BD8E8.hpp" // ScnRes_slopeCos45
 
-// Scene-time query (CfGameManager.cpp, retail unmangled name): returns the
-// current time value from the shared scene object. extern "C" keeps the
-// call-site reloc at the unmangled retail name (docs/MWCC_CASES.md sec 2).
-// Retail sbss bdat globals used by CfObjectMove_initAnimTarget.
-// One-arg call form of the CActParamAnim translation helper (defined 2-arg
-// in kyoshin/action/CActParamAnim.cpp). Retail CfObject_setMoveTargetVec
-// calls it with only r3 set. C linkage keeps the retail unmangled name.
-
-// Second heap handle query (retail unmangled name, same family as
-// CfRes_getHeapHandle): used by CfObject_createMoveTarget's CtrlEnemy/CtrlNpc
-// allocations.
+// Second heap handle query, same family as CfRes_getHeapHandle: used by
+// createController for the CtrlEnemy/CtrlNpc allocations.
 u32 CfRes_getAllocHandle();
-// Region-library helpers (retail unmangled names, defined outside this unit):
-// ColiNodeReleaseBuffer is the +0x60C region sub-object release called from
-// CfObjectModel_releaseModelSub (CfObjectMove); CfModel_SyncVisFlag forwards a
-// visibility flag to the +0x98 sub-object (CfObjectModel.cpp).
-// Movement-position update (defined in this TU below; forward-declared here
-// because CfObject_updateMoveRate calls it). extern "C" keeps the call-site
-// reloc at the unmangled retail name.
-// (tickSpeed moved to cf::CfObjectMove::tickSpeed)
-// Movement-speed helper (defined in this TU below) and the status query used
-// by CfObjectMove::tickSpeed. extern "C" keeps the call-site relocs unmangled.
-// (testMoveProximity moved to cf::CfObjectMove::testMoveProximity)
-// Same-TU movement/position helpers (defined in CfObjectMove.cpp below;
-// CfObject_update dispatches CfObjectMove::refreshPosition).
-// (refreshPosition moved to cf::CfObjectMove::refreshPosition)
-// (resetMoveTarget moved to cf::CfObjectMove::resetMoveTarget)
-// (initAnimTarget moved to cf::CfObjectMove::initAnimTarget)
-// TU-private imports of CfObjectMove.cpp live in CfObjectMoveImports.hpp.
-
+// Imports only CfObjectMove.cpp needs live in CfObjectMoveImports.hpp.
 
 namespace cf {
-    // Byte view of CfObjectMove::mFlags6C9 as bitfields (MWCC lays out the
-    // first-declared field at the MSB). top3 spans word bits 24-26; clearing
-    // it emits the retail rlwinm r0,r0,0,27,23 that CfObjectMove::setAnimModeArgs keeps (a
-    // plain byte AND folds the mask to 27,31 via range analysis). mid4 spans
-    // word bits 27-30 and b0 is word bit 31: the ctor's flag init assigns
-    // mid4 = 10 and b0 = 0, which MWCC decomposes into the retail
-    // li r3,5; rlwimi r0,r3,1,27,30; clrrwi r0,r0,1 sequence.
-    struct CfFlags6C9 {
-        u8 top3 : 3;   // word bits 24-26
-        u8 mid4 : 4;   // word bits 27-30
-        u8 b0 : 1;     // word bit 31
+    // CfObjectMove::mActFlags as bitfields.
+    struct CfActBits {
+        u8 mNoBlend : 3;    // start the act at once instead of blending into it
+        u8 mEye : 4;        // picture of the eye texture (script setEye), 5 at first
+        u8 mModeChange : 1; // script setModeChange
     };
     //min size: 0x71c
     // Key function: the out-of-line virtual destructor, so this TU owns
@@ -106,121 +71,116 @@ namespace cf {
         // name-guess: move state of the object's own anim target (0 when it has none).
         s32 getMoveState() const { return mTarget[0] != 0 ? mTarget[0]->field374 : 0; }
         // One of the two attached part models, NULL when absent.
-        ::CScnItemModel* getAttachModel(int i) { return mField6F8[i]; }
+        ::CScnItemModel* getAttachModel(int i) { return mWeaponModels[i]; }
         CfObjectMove();
         virtual ~CfObjectMove();                                        //0x54
 
         // CObjectParam / CfObject / CfObjectModel overrides (slot order).
-        virtual void CfObject_update();                        //0x60
-        virtual void CfObject_updateMoveRate();                         //0x64
-        virtual void CfObject_releaseMoveTargets();                     //0x68
-        virtual void CfObject_UnkVirtualFunc7(const ml::CVec3* vec);                        //0x6C
-        virtual int CfObject_isMoveActiveNow();                        //0x74
-        virtual int CfObject_forwardSubObject();                        //0x78
-        virtual void CfObject_refreshSubB0();                           //0x80
-        virtual int CfObject_queryTargetState();                        //0x84
-        virtual void CfObject_pushRefreshValue(float value);            //0x88
-        virtual float CfObject_getMoveSpeedRate();                      //0x8C
+        virtual void update();                        //0x60
+        virtual void updateFade();                         //0x64
+        virtual void release();                     //0x68
+        virtual void vfunc6C(const ml::CVec3* vec);                        //0x6C
+        virtual int isReady();                        //0x74
+        virtual int isModelLoaded();                        //0x78
+        virtual void updateResource();                           //0x80
+        virtual int isActEnd();                        //0x84
+        virtual void setActSpeed(float value);            //0x88
+        virtual float getActSpeed();                      //0x8C
         // name-guess: frames this update covers, scaled by the object's speed rate.
         float getFrameStep() {
             CScn* scene = gmScene;
-            return scene->getFrameDelta() * CfObject_getMoveSpeedRate();
+            return scene->getFrameDelta() * getActSpeed();
         }
-        virtual void CfObject_pushRefreshExtra(float value);            //0x90
-        virtual float CfObject_readRefreshValue();                      //0x94
-        virtual int CfObject_checkTargetState();                        //0x98
-        virtual void CfObject_setMoveTargetVec(const ml::CVec3* vec);   //0x9C
-        virtual void CfObject_syncMoveTarget(const ml::CVec3* vec);     //0xA8
-        virtual ml::CVec3* CfObject_getPosVector();                     //0xAC
-        virtual void CfObject_snapMoveTarget(const ml::CVec3* pos, float scale); //0xB4
-        virtual void CfObject_applyMoveOffset(const ml::CVec3* vec, float amount); //0xB8
-        virtual void CfObject_setRotVec(const ml::CVec3* vec);          //0xBC
-        virtual void CfObject_setMoveHeadAngle(float value);            //0xC4
-        virtual void CfObject_setMoveYaw(float value);                  //0xC8
-        virtual void CfObject_syncMoveHead(float deg);                  //0xD0
-        virtual void CfObject_applyMoveYaw(float deg);                  //0xD4
-        virtual int CfObject_resetAnimSlots(u32 arg);                   //0xE4
-        virtual int CfObject_clearAnimEntry(u32 arg);                   //0xE8
-        virtual int CfObject_armAnimSlot0(u32 id, const char* tag);          //0xEC
-        virtual int CfObject_armAnimSlot0(u32 id, u32 nameIdx);         //0xF0
-        virtual int CfObject_armAnimSlot1(u32 id, const char* tag);          //0xF8
-        virtual int CfObject_armAnimSlot1(u32 id, u32 nameIdx);         //0xFC
-        virtual void CfObject_rearmAnimSlot(const char* name, u32 index);      //0x104
-        virtual void CfObject_setMoveTargetPtr(CActInput* arg);              //0x108
-        virtual void CfObject_createMoveTarget(int kind);               //0x10C
-        virtual CActInput* CfObject_getCurrentTarget() {                     //0x110
+        virtual void setActSpeedScale(float value);            //0x90
+        virtual float getActSpeedScale();                      //0x94
+        virtual int isActIdle();                        //0x98
+        virtual void setPos(const ml::CVec3* vec);   //0x9C
+        virtual void warp(const ml::CVec3* vec);     //0xA8
+        virtual ml::CVec3* getPosVector();                     //0xAC
+        virtual void setPosOnGround(const ml::CVec3* pos, float scale); //0xB4
+        virtual void warpToGround(const ml::CVec3* vec, float amount); //0xB8
+        virtual void setRot(const ml::CVec3* vec);          //0xBC
+        virtual void setRotY(float value);            //0xC4
+        virtual void snapRotY(float value);                  //0xC8
+        virtual void setRotYDeg(float deg);                  //0xD0
+        virtual void snapRotYDeg(float deg);                  //0xD4
+        virtual int loadModel(u32 arg);                   //0xE4
+        virtual int loadMotion(u32 arg);                   //0xE8
+        virtual int equipWeapon0(u32 id, const char* tag);          //0xEC
+        virtual int equipWeapon0(u32 id, u32 nameIdx);         //0xF0
+        virtual int equipWeapon1(u32 id, const char* tag);          //0xF8
+        virtual int equipWeapon1(u32 id, u32 nameIdx);         //0xFC
+        virtual void setWeaponMount(const char* name, u32 index);      //0x104
+        virtual void setController(CActInput* arg);              //0x108
+        virtual void createController(int kind);               //0x10C
+        virtual CActInput* getController() {                     //0x110
             if (mTarget[0] != NULL) return mTarget[0]->owner08;
-            return mTarget6C0;
+            return mController;
         }
-        virtual void CfObject_forwardNpcAction(int action);             //0x114
-        virtual int CfObject_getNpcActionState() { return field_6CE; }  //0x118
-        virtual int CfObject_getNpcTargetAction() { return field_6CF; } //0x11C
-        virtual void CfObject_setMoveValue(float value);                //0x134
-        virtual f32* CfObject_getMoveRateScale();                       //0x138
+        virtual void setMoveMode(int action);             //0x114
+        virtual int getMoveMode() { return mMoveMode; }  //0x118
+        virtual int getPrevMoveMode() { return mPrevMoveMode; } //0x11C
+        virtual void setRunSpeed(float value);                //0x134
+        virtual f32* getRunSpeed();                       //0x138
 
-        void tickSpeed();
-        int testMoveProximity();
-        void refreshPosition();
-        void resetMoveTarget();
-        void initAnimTarget();
-        virtual void CfObject_setMoveScale(float value);                //0x13C
-        virtual float CfObject_getMoveFactor();                         //0x140
-        virtual void CfObject_setAnimSlotEntry(u32 a, u32 b);           //0x144
-        virtual u32 CfObject_getSlotBits(u32 idx);                      //0x148
-        virtual void CfObject_setMoveBusyState(int flag);               //0x150
-        virtual void CfObject_setMoveReadyFlag(int flag);               //0x154
-        virtual void setPointEnabled(int flag);                         //0x158
-        virtual void CfObject_syncModelRate(float value);               //0x168
-        virtual void CfObjectModel_releaseModelSub();                   //0x178
-        virtual void CfObjectModel_releaseModelList();                  //0x17C
-        virtual u8* CfObjectModel_getAnimState();                       //0x184
-        virtual u8* CfObjectModel_getAnimFlags();                       //0x188
-        virtual void* CfObjectModel_checkTargetNode(void* arg);         //0x18C
-        virtual void CfObjectModel_detachEffectSlot(void* arg);         //0x1BC
-        virtual void CfObjectModel_setModelVisible(int flag);           //0x1C0
+        void updateTransparency();
+        int isNearCamera();
+        void updatePosition();
+        void moveByController();
+        void setupModel();
+        virtual void setMoveSpeedRate(float value);                //0x13C
+        virtual float getMoveSpeedRate();                         //0x140
+        virtual void setResId(u32 a, u32 b);           //0x144
+        virtual u32 getResId(u32 idx);                      //0x148
+        virtual void setGravityOff(int flag);               //0x150
+        virtual void setPosLocked(int flag);               //0x154
+        virtual void setVisible(int flag);                         //0x158
+        virtual void setTransparency(float value);               //0x168
+        virtual void releaseModel();                   //0x178
+        virtual void releaseMotion();                  //0x17C
+        virtual u8* getBattleMotionData();                       //0x184
+        virtual u8* getWeaponMotionData();                       //0x188
+        virtual int requestModel(u32 id);         //0x18C
+        virtual void removeEffect(void* arg);         //0x1BC
+        virtual void setWeaponVisible(int flag);           //0x1C0
 
         // New CfObjectMove virtuals (0x1C8..0x220).
-        virtual void CfObjectMove_dropMoveRequest();  //0x1C8
-        virtual void CfObjectMove_detachModelList();  //0x1CC
-        virtual void CfObjectMove_releaseSlotById(int arg);  //0x1D0
-        virtual void CfObjectMove_recordMoveValue(float value);  //0x1D4
-        virtual f32* CfObjectMove_getMovementRate();  //0x1D8 (&mField6E8)
-        virtual void CfObjectMove_setTargetC4Arg(u32 arg);  //0x1DC
+        virtual void releaseEffectRes();  //0x1C8
+        virtual void releaseWeaponMotion();  //0x1CC
+        virtual void releaseWeapon(int arg);  //0x1D0
+        virtual void setWalkSpeed(float value);  //0x1D4
+        virtual f32* getWalkSpeed();  //0x1D8 (&mWalkSpeed)
+        virtual void setActBranch(u32 arg);  //0x1DC
         // Overrides CObjectParam slot 0x40. Retail emits its @16028@ thunk between those of
         // hasActorScale and setTargetC4Arg, so it was declared among the class's own virtuals.
         virtual const char* CObjectParam_getObjectName();
-        // Retail ocUnit call sites leave args live into these bctrs (walkR
-        // f1, CED0 mullw r4, CF48 stack vec r4, D060 r4-r7/f1, D570 r4,
-        // D5DC r4-r6); the impls ignore them (CtrlNpc tails / direct
-        // stores).
-        virtual void CfObjectMove_refreshNpcState(int modeA, int modeB, int count, const ml::CVec3* start, double angle);  //0x1E0
-        // Forwarded unchanged to CtrlNpc::setupAction on the movement target.
-        virtual void CfObjectMove_updateNpcTarget(const ml::CVec3* vec, float step, float angle, bool run);  //0x1E4
-        virtual int CfObjectMove_queryNpcAdvance() const;  //0x1E8 (1, or the CtrlNpc action-advance query)
-        virtual void CfObjectMove_setNpcMoveRange(float value); //0x1EC
-        // Legacy Unk spelling (non-virtual inline alias): same-arity forwarder.
-        void CfObjectMove_UnkVirtualFunc6(u32 arg) { CfObjectMove_setTargetC4Arg(arg); } //0x1DC
-        virtual void CfObjectMove_writeTargetField(int value); //0x1F0
-        virtual void CfObjectMove_advanceNpcTarget(const ml::CVec3* vec); //0x1F4
-        virtual void CfObjectMove_commandNpcTarget(int arg); //0x1F8
-        virtual void CfObjectMove_restartNpcTarget(int a, int b, int c); //0x1FC
-        virtual int CfObjectMove_hasActorScale() { return 0; } //0x200 (tested != 0 in syncReloadObjectNameScale)
-        virtual void CfObjectMove_attachEffectSlot(int a, u32 b, int c, u16 d, u8 e); //0x204
-        virtual void CfObjectMove_setEffectSlotBit(u32 arg); //0x208
-        virtual void CfObjectMove_transferSlotBits(u32 flag); //0x20C
-        virtual int CfObjectMove_isEffectSlotUsed(u32 flag); //0x210
-        virtual void CfObjectMove_signalEffectSlot(u32 arg); //0x214
-        virtual void CfObjectMove_flushEffectSlots(); //0x218
-        virtual void CfObjectMove_setAllEffectBits(); //0x21C
-        virtual CfObjectEff* CfObjectMove_loadResourceById(u32 id); //0x220 (loader result; 0 when mField6DC/mField6E0 NULL)
+        virtual void movePoints(u32 begin, u32 end, int count, const ml::CVec3* points, float angle);  //0x1E0
+        // The npc controller does these.
+        virtual void moveTo(const ml::CVec3* vec, float step, float angle, bool run);  //0x1E4
+        virtual int isMoveEnd() const;  //0x1E8 (1, or the CtrlNpc action-advance query)
+        virtual void setWalkRadius(float value); //0x1EC
+        virtual void setWalkIdleTime(int value); //0x1F0
+        virtual void initWalk(const ml::CVec3* vec); //0x1F4
+        virtual void loopMotion(int arg); //0x1F8
+        virtual void corpMotion(int a, int b, int c); //0x1FC
+        virtual int isActor() { return 0; } //0x200 (tested != 0 in syncReloadObjectNameScale)
+        virtual void startEffect(int a, u32 b, int c, u16 d, u8 e); //0x204
+        virtual void killEffect(u32 arg); //0x208
+        virtual void stopEffect(u32 flag); //0x20C
+        virtual int hasEffect(u32 flag); //0x210
+        virtual void setEffectsVisible(u32 arg); //0x214
+        virtual void clearStatusEffects(); //0x218
+        virtual void killAllEffects(); //0x21C
+        virtual CfObjectEff* createEffect(u32 id); //0x220 (loader result; 0 when mEffectResEntry/mEffectResToken NULL)
 
-        void detachMoveRegion();
-        void resetMoveSpeed();
-        void setSubB0ScaledRate(float v);
-        void updateSpeedA8(u32 arg);
-        void ensureAnimTargets();
-        ml::CVec3* getSubObj54();
-        void setAnimModeArgs(int anim, int noBlend, int tag, int seed);
+        void disappear();
+        void stopFade();
+        void setLoadDelay(float seconds);
+        void updateCameraAlpha(u32 arg);
+        void setupWeaponActs();
+        ml::CVec3* getMoveDelta();
+        // Play an act. noBlend: start at once; tag: kept in mActTag.
+        void startAct(int anim, int noBlend, int tag, int seed);
         // name-guess: no animation, or its state bit 0x8000 is clear.
         int isAnimFlag8000Clear() const {
             int clear = 1;
@@ -231,68 +191,74 @@ namespace cf {
         f32 getColiRadius() const { return mColi.mExtent.x; }
         // Movement rate over the rate scale (callers check the scale first).
         f32 getRateRatio() {
-            f32 scale = *CfObject_getMoveRateScale();
-            return *CfObjectMove_getMovementRate() / scale;
+            f32 scale = *getRunSpeed();
+            return *getWalkSpeed() / scale;
         }
-        void resetAnimModeArgs();
-        void forwardNpcSignal(u8 enable);
-        void setModelDisplayFlag(int flag);
-        void setModelListLock(int flag);
-        void relaySubB0Slot38();
-        void relaySubB0Slot3C(u32 id, u32 flag);
-        void relaySubB0Slot5C(int arg2, int arg3, int arg4);
-        void setMoveSpeedGated(float value);
-        void setMoveSpeed(float value);
-        void attachMoveRegion();
-        void syncRegionToPos();
-        void setMoveModeField(u32 value);
-        int checkSubCounter(int value);
-        void releaseVoiceHandle();
-        void setSubB0FieldC(unsigned short val);
-        int getSubB0FieldA();
-        void setSubB0FieldA(short val);
-        int getSubB0FieldE();
-        void setSubB0FieldE(short val);
-        const char* getBdatNameCol7(u32 flag);
-        const char* getBdatNameCol11(u32 flag);
-        void relaySubB0Slot40(int arg);
-        void relaySubB0Slot54(int a, int b, int c, float f1, float f2);
-        int relaySubB0Slot60();
-        void relaySubB0Slot28();
-        void relaySubB0Slot2C();
-        u32 relaySubB0Slot68();
-        void setFlag6C9Bit0(unsigned long bit);
-        CfObjectMove* getSelfIfActive();
+        void resetAct();
+        void setScheduleType(u8 enable);  // script setScheduleType, npc only
+        void setShadowVisible(int flag);
+        void useBattleMotion(int flag);
+        void requestBattleMotion();
+        void requestWeapon(u32 id, u32 hand);
+        void pauseSound(int soundId, bool pause, int fade);
+        // Change the transparency over a number of frames; stopFade leaves it as it is.
+        void fadeIn(float frames);
+        void fadeOut(float frames);
+        // Blend the object in with its shadow and collision, or out (script dispOn, dispOff).
+        void appear();
+        void syncNpcColi();
+        void setEye(u32 value);  // script setEye: picture of the eye texture
+        int isVoicePlaying(int value);
+        void stopVoice();
+        // Entry of the resource (index and serial number) and its shared slot (CfResImpl).
+        u16 getResEntrySerial();
+        void setResEntrySerial(u16 serial);
+        int getResEntryIndex();
+        void setResEntryIndex(s16 index);
+        int getSharedSlot();
+        void setSharedSlot(s16 slot);
+        const char* getDefMountName(u32 hand);
+        const char* getBatMountName(u32 hand);
+        void setColiEnabled(int enabled);
+        void setResSuspended(int suspended);
+        void playSound(int soundId, int arg3, int priority, f32 volume, f32 maxVolume);
+        void stopSound(int soundId, int fade);
+        int getSoundRecord();
+        void releaseRes();
+        void reloadRes();
+        u32 getSizeUnits();
+        void setModeChange(unsigned long bit);  // script setModeChange
+        CfObjectMove* getNpc();
         CColiNode* getColi() { return &mColi; }
 
         //0x0: vtable
-        //0x0-C3: CfObjectModel (mFieldC0 at +0xC0)
+        //0x0-C3: CfObjectModel (mSavedEffectActs at +0xC0)
         // 0xC4-0xCF: primary + 2 sub anim targets. mAnimTarget aliases the
         // head slot: retail clears it in the mem-init (the +0xC4 store
         // precedes the mAnimGame/mColi ctor calls) while the slots are still
-        // walked as an array (CfObject_pushRefreshValue/Extra loops).
+        // walked as an array (setActSpeed/Extra loops).
         union {
             cf::CActParamAnimGame* mTarget[3];
             cf::CActParamAnimGame* mAnimTarget;
         };
-        CActParamAnimGame mAnimGame; // 0xD0-0x60B primary anim target (mTarget[0] once initAnimTarget runs)
+        CActParamAnimGame mAnimGame; // 0xD0-0x60B primary anim target (mTarget[0] once setupModel runs)
         // 0x60C-0x6BF collision node. Its
         // field_0x24[3..5] (0x63C) is the extent the camera follow limit
         // reads (CamEvtSolveAimPair); field_0xa8 (0x6B4) the behaviour flags;
         // field_0xac (0x6B8) is set to 2 when the region attaches
         // (CfResObjImpl); field_0xb2 (0x6BE) the chain actor's 0x64/0xEC.
         CColiNode mColi;
-        CActInput* mTarget6C0;    // 0x6C0-0x6C3 input controller (Ctrl*; owned)
-        u32 mField6C4;           // 0x6C4-0x6C7 (CfObjectMove::resetAnimModeArgs stores 1)
-        s8 mField6C8;            // 0x6C8 (CfObjectMove::resetAnimModeArgs stores -1)
+        CActInput* mController;  // 0x6C0 what moves the object (CtrlPc/CtrlNpc/CtrlEnemy/CtrlRemote, owned)
+        u32 mActId;              // 0x6C4 act that runs, 1 = wait (startAct)
+        s8 mActTag;              // 0x6C8 its tag, -1 = none
         union {
-            u8 mFlags6C9;         // 0x6C9
-            CfFlags6C9 mMode6C9;
+            u8 mActFlags;        // 0x6C9
+            CfActBits mActBits;
         };
-        s16 _6CA;               // 0x6CA-0x6CB (ctor stores -1)
-        u16 field_6CC;          // 0x6CC-0x6CD (u16 read by CfObjectMove::setModelDisplayFlag)
-        s8 field_6CE;           // 0x6CE
-        s8 field_6CF;            // 0x6CF
+        s16 mControllerKind;     // 0x6CA argument of the last createController, -1 = none yet
+        u16 mShadowMono;         // 0x6CC put into the model together with the shadow (setShadowVisible)
+        s8 mMoveMode;            // 0x6CE last setMoveMode
+        s8 mPrevMoveMode;        // 0x6CF the npc controller's mode before that
         u16 mGroupId;           // 0x6D0-0x6D1 group id (high 12 bits) / slot (low nibble); ctor stores 0
         // name-guess: group id and slot nibble.
         void setGroupId(u16 index, u32 slot) {
@@ -301,29 +267,31 @@ namespace cf {
             mGroupId = value;
         }
         u8 _6D2[2];             // 0x6D2-0x6D3
-        CScnItemAnim* mField6D4; // 0x6D4-0x6D7 anim item (initMcaFile of mField708)
-        CScnItemAnim* mField6D8; // 0x6D8-0x6DB anim item (CScn::createItemAnim)
-        ResInfoEntry* mField6DC; // 0x6DC-0x6DF loaded resource entry (CfObjectMove_loadResourceById)
-        u32 mField6E0;           // 0x6E0-0x6E3 packed resource token (CfObjectMove_loadResourceById)
-        float mField6E4;          // 0x6E4-0x6E7 (CfObject_setMoveValue stores f1)
-        float mField6E8;          // 0x6E8-0x6EB (CfObjectMove_recordMoveValue)
-        float mField6EC;          // 0x6EC-0x6EF (ctor stores lbl_eu_80666A88)
-        float mMoveSpeed;         // 0x6F0-0x6F3
-        u8 _6F4;                 // 0x6F4 (ctor stores 0)
-        u8 _6F5[3];             // 0x6F5-0x6F7
-        ::CScnItemModel* mField6F8[2]; // 0x6F8-0x6FF attached part models (slots walked by CfObjectModel_setModelVisible)
-        nw4r::g3d::ResFileData* mField700; // 0x700 accessory model ResFile (ctor stores 0)
-        u8* mField704;           // 0x704-0x707 (CfObjectMove_detachModelList clears with 0x6D8)
-        u8* mField708;           // 0x708-0x70B (ctor stores 0)
-        u16 field_70C[2];        // 0x70C-0x70F (bdat id array written by CfObject_UnkVirtualFunc45)
-        u16 field_710[2];        // 0x710-0x713 (bdat index array read by CfObjectMove_getBdatNameCol7 / CfObjectMove_getBdatNameCol11)
-        u8 _714;                 // 0x714
-        u8 unk715[3];            // 0x715-0x717
-        float mField718;         // 0x718-0x71B (ctor stores lbl_eu_80666A88)
+        CScnItemAnim* mBattleMotion; // 0x6D4 motions with the weapon drawn (from mBattleMotionData)
+        CScnItemAnim* mWeaponMotion; // 0x6D8 motions of the weapon models (from mWeaponMotionData)
+        ResInfoEntry* mEffectResEntry; // 0x6DC effect file: where it is loaded
+        u32 mEffectResToken;         // 0x6E0 and its packed id (createEffect)
+        float mRunSpeed;             // 0x6E4 enemy table run_speed
+        float mWalkSpeed;            // 0x6E8 enemy table move_speed
+        float mSpeedRate;            // 0x6EC
+        float mFadeTime;             // 0x6F0 frames of the running fadeIn or fadeOut
+        u8 mBlocksView;              // 0x6F4 the object is between camera and player (isNearCamera)
+        u8 _6F5[3];                  // 0x6F5
+        ::CScnItemModel* mWeaponModels[2]; // 0x6F8 right and left hand
+        nw4r::g3d::ResFileData* mWeaponResFile; // 0x700
+        u8* mWeaponMotionData;       // 0x704 .mca file
+        u8* mBattleMotionData;       // 0x708 .mca file
+        u16 mWeaponMounts[2];        // 0x70C node the weapon hangs on (findWeaponMount)
+        u16 mWeaponIds[2];           // 0x710 row in the weapon table
+        u8 mWeaponDrawn;             // 0x714
+        u8 unk715[3];                // 0x715
+        float mShownTransparency;    // 0x718 what updateTransparency gave the model last
     };
 }
-int func_800BE8F4(cf::CfObjectMove* moveObj);
+int getVoicePriority(cf::CfObjectMove* moveObj);
+u32 getWeaponDefMount(u32 id, u32 hand);
+u32 getWeaponBatMount(u32 id, u32 hand);
 
 // Inline bodies: retail emits them once, in the first object with the vtable (CfObjectEne).
-inline u8* cf::CfObjectMove::CfObjectModel_getAnimFlags() { return this->mField704; }
-inline u8* cf::CfObjectMove::CfObjectModel_getAnimState() { return this->mField708; }
+inline u8* cf::CfObjectMove::getWeaponMotionData() { return this->mWeaponMotionData; }
+inline u8* cf::CfObjectMove::getBattleMotionData() { return this->mBattleMotionData; }

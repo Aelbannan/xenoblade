@@ -53,18 +53,18 @@ namespace cf {
         CfObjectActor();
         // Tail of the CfObjectMove group, in declaration order (0x5A0..0x5D0).
         virtual ~CfObjectActor() {}                     //0x5A0
-        virtual int CfObjectMove_hasActorScale() { return 1; } //0x5A4 (Move slot 0x200)
+        virtual int isActor() { return 1; } //0x5A4 (Move slot 0x200)
         virtual void clearStatusPair();  //0x5A8
         virtual void flushStatusPair();  //0x5AC
         virtual void takeDamageValue(float value, int arg);  //0x5B0
-        virtual float CfObject_getMoveHeadAngle();      //0x5B4 (CfObject slot 0xCC)
+        virtual float getRotY();      //0x5B4 (CfObject slot 0xCC)
         virtual float getAdjustedFacing();  //0x5B8
         virtual float readActionScale();  //0x5BC
-        virtual int sharesMoveFlags(CfObjectActor* other);  //0x5C0
-        virtual void CfObject_pushRefreshValue(float value); //0x5C4 (CfObject slot 0x88)
-        virtual void CfObjectMove_setTargetC4Arg(u32 id); //0x5C8 (Move slot 0x1DC)
-        virtual u32 getActionSrcId() { return mActionSrcId; } //0x5CC
-        virtual void clearActionSrcId() { mActionSrcId = -1; } //0x5D0
+        virtual int isSameSide(CfObjectActor* other);  //0x5C0
+        virtual void setActSpeed(float value); //0x5C4 (CfObject slot 0x88)
+        virtual void setActBranch(u32 id); //0x5C8 (Move slot 0x1DC)
+        virtual u32 getActBranch() { return mActBranch; } //0x5CC
+        virtual void clearActBranch() { mActBranch = -1; } //0x5D0
 
         // Query one actor status: the state word is copied out of the
         // CActorState sub-object and passed by address to testActorStatus.
@@ -99,7 +99,7 @@ namespace cf {
         //0x0000-0x3380: CActorParam
         //0x3380-0x3E9C: CAIAction
         //0x3E9C-0x45B8: CfObjectMove
-        u32 mActionSrcHandle; // 0x45B8 (handle id resolved by findObjectById)
-        u32 mActionSrcId;     // 0x45BC (ctor seeds -1)
+        u32 mPartnerId; // 0x45B8 (handle id resolved by findObjectById)
+        u32 mActBranch;     // 0x45BC (ctor seeds -1)
     };
 }

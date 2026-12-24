@@ -178,7 +178,7 @@ public:
                 return;
             }
             CScnItemCamera* camera = scene->findCamera(-1);
-            ml::CVec3 dir = *player->CfObject_getPosVector() - mPos;
+            ml::CVec3 dir = *player->getPosVector() - mPos;
             float pitch = ml::math::atan2Rad(dir.y, ml::math::sqrt(dir.x * dir.x + dir.z * dir.z));
             float yaw = -ml::math::atan2Rad(dir.x, -dir.z);
  yaw -= ml::pi + camera->mTransform.mPrevRot.y;
@@ -542,13 +542,13 @@ inline void CMenuSymbolMark::storeNear(u32 id, const ml::CVec3& pos, ml::CMat34*
     if (player == nullptr) {
         return;
     }
-    if ((*player->CfObject_getPosVector() - pos).lenSq() < 900.0f) {
+    if ((*player->getPosVector() - pos).lenSq() < 900.0f) {
         SymMark_Store(id, pos, posSample, trackObject, false);
     }
 }
 
 // Retail vtable-4 slot 0x228 (no args, int result; retail cmpwi 3): the
-// occupant is cf::CfObjectActor's CfObjectActor_UnkVirtualFunc2 (Ene table
+// occupant is CfObjectActor::flushStatusPair (Ene table
 // lbl_eu_80528A18: loadResourceById@0x220, __dt__@0x224, UVF2@0x228; the
 // Ene impl returns int). A decl on CfObjectMove would append/shift the
 // Actor/Ene tables, and an Actor* spelling needs a -0x3E9C this-adjustment
@@ -571,13 +571,13 @@ public:
 inline void CMenuSymbolMark::addMapIconMarks() {
     for (u32 i = 0; i < mIdsBCount; i++) {
         cf::CfObject* object = findObjectById(mArray6A8[i]);
-        if (object == nullptr || object->CfObject_checkSubReady() == 0) {
+        if (object == nullptr || object->isVisible() == 0) {
             continue;
         }
         u32 id = object->mObjectId;
         if (static_cast<cf::CfObjectPoint*>(object)->getKind() == cf::CfObjectPoint::CF_OBJECT_POINT_KIND_MAP_ICON && isNewMark(id)) {
             mEntries[mEntryCount].nameId = id;
-            storeNear(0xF, *object->CfObject_getPosVector(), object->CfObject_getPosSample(100), false);
+            storeNear(0xF, *object->getPosVector(), object->getEffectPointMatrix(100), false);
         }
     }
 }
@@ -586,12 +586,12 @@ inline void CMenuSymbolMark::addMapIconMarks() {
 inline void CMenuSymbolMark::addShopMarks() {
     for (u32 i = 0; i < mIdsACount; i++) {
         cf::CfObject* object = findObjectById(mArray4A0[i]);
-        if (object == nullptr || object->CfObject_checkSubReady() == 0) {
+        if (object == nullptr || object->isVisible() == 0) {
             continue;
         }
         if (static_cast<CMenuMarkModeProbe*>(object)->getMarkMode() == 3 && isNewMark(object->mObjectId)) {
             mEntries[mEntryCount].nameId = object->mObjectId;
-            storeNear(0xC, *object->CfObject_getPosVector(), object->CfObject_getPosSample(100), true);
+            storeNear(0xC, *object->getPosVector(), object->getEffectPointMatrix(100), true);
         }
     }
 }
@@ -600,12 +600,12 @@ inline void CMenuSymbolMark::addShopMarks() {
 inline void CMenuSymbolMark::addTargetMarks() {
     for (u32 i = 0; i < mIdsBCount; i++) {
         cf::CfObject* object = findObjectById(mArray6A8[i]);
-        if (object == nullptr || object->CfObject_checkSubReady() == 0) {
+        if (object == nullptr || object->isVisible() == 0) {
             continue;
         }
         if (static_cast<int>(static_cast<cf::CfObjectColl*>(object)->mFlag91) == cf::CfObjectPoint::CF_OBJECT_POINT_KIND_TARGET && isNewMark(object->mObjectId)) {
             mEntries[mEntryCount].nameId = object->mObjectId;
-            storeNear(0x10, *object->CfObject_getPosVector(), object->CfObject_getPosSample(100), false);
+            storeNear(0x10, *object->getPosVector(), object->getEffectPointMatrix(100), false);
         }
     }
 }
@@ -696,7 +696,7 @@ void CMenuSymbolMark::SymMark_Store(u32 id, const ml::CVec3& pos, ml::CMat34* po
     if (id == 7) {
         cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
         if (player != nullptr) {
-            ml::CVec3 diff = pos - *player->CfObject_getPosVector();
+            ml::CVec3 diff = pos - *player->getPosVector();
             int distance = PSVECMag(diff);
             setLayoutTextBoxNumber(entry->layout, "txt_km", distance);
             mRenderItem->setDistance(distance);
@@ -778,11 +778,11 @@ void CMenuSymbolMark::SymMark_Refresh() {
                 entry->visible = false;
                 continue;
             }
-            if ((entry->kindId - 9) <= 1 && object->CfObject_checkSubReady() == 0) {
+            if ((entry->kindId - 9) <= 1 && object->isVisible() == 0) {
                 entry->visible = false;
                 continue;
             }
-            SymMark_Place(entry, *object->CfObject_getPosVector(), object->CfObject_getPosSample(100), false);
+            SymMark_Place(entry, *object->getPosVector(), object->getEffectPointMatrix(100), false);
         } else {
             SymMark_Place(entry, entry->pos, entry->posSample, false);
         }
@@ -859,10 +859,10 @@ void CMenuSymbolMark::SymMark_RebuildIdsB() {
         if (object == nullptr) {
             continue;
         }
-        if (!(object->unk64 & 0x4000) && !(object->unk64 & 0x8000)) {
+        if (!(object->mKindFlags & cf::CfObject::KIND_POINT) && !(object->mKindFlags & cf::CfObject::KIND_ATTR)) {
             continue;
         }
-        if (!isInView(*object->CfObject_getPosVector())) {
+        if (!isInView(*object->getPosVector())) {
             continue;
         }
         mArray6A8[mIdsBCount++] = object->mObjectId;
@@ -896,8 +896,8 @@ void CMenuSymbolMark::SymMark_AddTouchMark() {
                 return;
             }
             mEntries[mEntryCount].nameId = object->mObjectId;
-            SymMark_Store(7, *object->CfObject_getPosVector(), object->CfObject_getPosSample(100), false, false);
-            mRenderItem->setTarget(object->CfObject_getPosVector());
+            SymMark_Store(7, *object->getPosVector(), object->getEffectPointMatrix(100), false, false);
+            mRenderItem->setTarget(object->getPosVector());
             return;
         }
         return;
@@ -928,15 +928,15 @@ void CMenuSymbolMark::SymMark_AddTouchMark() {
         reslist<cf::CfObject*>* list = getReslistBC8();
         for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
             cf::CfObject* object = *it;
-            if ((!(object->unk64 & 0x4000) && !(object->unk64 & 0x8000)) || marker != object->unk8C_3) {
+            if ((!(object->mKindFlags & cf::CfObject::KIND_POINT) && !(object->mKindFlags & cf::CfObject::KIND_ATTR)) || marker != object->mDataIndex) {
                 continue;
             }
             if (!isNewMark(object->mObjectId)) {
                 return;
             }
             mEntries[mEntryCount].nameId = object->mObjectId;
-            SymMark_Store(7, *object->CfObject_getPosVector(), object->CfObject_getPosSample(100), false, false);
-            mRenderItem->setTarget(object->CfObject_getPosVector());
+            SymMark_Store(7, *object->getPosVector(), object->getEffectPointMatrix(100), false, false);
+            mRenderItem->setTarget(object->getPosVector());
             return;
         }
         return;
@@ -948,15 +948,15 @@ void CMenuSymbolMark::SymMark_AddTouchMark() {
         reslist<cf::CfObject*>* list = getReslistB68();
         for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
             cf::CfObject* object = *it;
-            if (marker != object->unk8C_3) {
+            if (marker != object->mDataIndex) {
                 continue;
             }
             if (!isNewMark(object->mObjectId)) {
                 return;
             }
             mEntries[mEntryCount].nameId = object->mObjectId;
-            SymMark_Store(7, *object->CfObject_getPosVector(), object->CfObject_getPosSample(100), true, false);
-            mRenderItem->setTarget(object->CfObject_getPosVector());
+            SymMark_Store(7, *object->getPosVector(), object->getEffectPointMatrix(100), true, false);
+            mRenderItem->setTarget(object->getPosVector());
             return;
         }
         return;
@@ -968,15 +968,15 @@ void CMenuSymbolMark::SymMark_AddTouchMark() {
         reslist<cf::CfObject*>* list = getReslistB68();
         for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
             cf::CfObject* object = *it;
-            if (marker != object->unk8C_3) {
+            if (marker != object->mDataIndex) {
                 continue;
             }
             if (!isNewMark(object->mObjectId)) {
                 return;
             }
             mEntries[mEntryCount].nameId = object->mObjectId;
-            SymMark_Store(7, *object->CfObject_getPosVector(), object->CfObject_getPosSample(100), true, false);
-            mRenderItem->setTarget(object->CfObject_getPosVector());
+            SymMark_Store(7, *object->getPosVector(), object->getEffectPointMatrix(100), true, false);
+            mRenderItem->setTarget(object->getPosVector());
             return;
         }
         return;
@@ -990,20 +990,20 @@ void CMenuSymbolMark::SymMark_AddTouchMark() {
 void CMenuSymbolMark::SymMark_AddRangeMarks() {
     for (u32 i = 0; i < mIdsACount; i++) {
         cf::CfObject* object = findObjectById(mArray4A0[i]);
-        if (object == nullptr || object->CfObject_checkSubReady() == 0) {
+        if (object == nullptr || object->isVisible() == 0) {
             continue;
         }
         for (u32 row = mQuestFirstRow; row < mQuestEndRow; row++) {
             u16 npcId = BdatGetU16Direct(mQuestFP, "npc_id", row);
-            if (npcId != object->unk8C_3) {
+            if (npcId != object->mDataIndex) {
                 continue;
             }
             if (canTakeQuest(mQuestFP, row) == 0) {
                 continue;
             }
-            if (isInView(*object->CfObject_getPosVector()) && isNewMark(object->mObjectId)) {
+            if (isInView(*object->getPosVector()) && isNewMark(object->mObjectId)) {
                 mEntries[mEntryCount].nameId = object->mObjectId;
-                storeNear(0xA, *object->CfObject_getPosVector(), object->CfObject_getPosSample(100), true);
+                storeNear(0xA, *object->getPosVector(), object->getEffectPointMatrix(100), true);
             }
         }
     }
@@ -1036,25 +1036,25 @@ void CMenuSymbolMark::SymMark_SyncBufMarks() {
         case 1:
             for (u32 j = 0; j < mIdsACount; j++) {
                 cf::CfObject* object = findObjectById(mArray4A0[j]);
-                if (object == nullptr || (!isStory && object->CfObject_checkSubReady() == 0)) {
+                if (object == nullptr || (!isStory && object->isVisible() == 0)) {
                     continue;
                 }
-                if (object->unk8C_3 != marker) {
+                if (object->mDataIndex != marker) {
                     continue;
                 }
-                if (!isInView(*object->CfObject_getPosVector())) { continue; }
+                if (!isInView(*object->getPosVector())) { continue; }
                 u32 id = object->mObjectId;
                 if (isNewMark(id)) {
                     mEntries[mEntryCount].nameId = id;
                     if (isStory) {
-                        SymMark_Store(5, *object->CfObject_getPosVector(), object->CfObject_getPosSample(100), true, false);
+                        SymMark_Store(5, *object->getPosVector(), object->getEffectPointMatrix(100), true, false);
                     } else {
                         u32 kind = 9;
                         if (isRelateNew) {
                             kind = 10;
                         }
-                        storeNear(kind, *object->CfObject_getPosVector(),
-                                  object->CfObject_getPosSample(100), true);
+                        storeNear(kind, *object->getPosVector(),
+                                  object->getEffectPointMatrix(100), true);
                     }
                     break;
                 }
@@ -1063,25 +1063,25 @@ void CMenuSymbolMark::SymMark_SyncBufMarks() {
         case 2:
             for (u32 j = 0; j < mIdsBCount; j++) {
                 cf::CfObject* object = findObjectById(mArray6A8[j]);
-                if (object == nullptr || (!isStory && object->CfObject_checkSubReady() == 0)) {
+                if (object == nullptr || (!isStory && object->isVisible() == 0)) {
                     continue;
                 }
-                if (object->unk8C_3 != marker) {
+                if (object->mDataIndex != marker) {
                     continue;
                 }
-                if (!isInView(*object->CfObject_getPosVector())) { continue; }
+                if (!isInView(*object->getPosVector())) { continue; }
                 u32 id = object->mObjectId;
                 if (isNewMark(id)) {
                     mEntries[mEntryCount].nameId = id;
                     if (isStory) {
-                        SymMark_Store(5, *object->CfObject_getPosVector(), object->CfObject_getPosSample(100), false, false);
+                        SymMark_Store(5, *object->getPosVector(), object->getEffectPointMatrix(100), false, false);
                     } else {
                         u32 kind = 9;
                         if (isRelateNew) {
                             kind = 10;
                         }
-                        SymMark_Store(kind, *object->CfObject_getPosVector(),
-                                      object->CfObject_getPosSample(100), false, false);
+                        SymMark_Store(kind, *object->getPosVector(),
+                                      object->getEffectPointMatrix(100), false, false);
                     }
                     break;
                 }
@@ -1175,7 +1175,7 @@ void CMenuSymbolMark::SymMark_SyncBufMarks() {
 void CMenuSymbolMark::SymMark_AddKindMarks() {
     for (u32 i = 0; i < mIdsBCount; i++) {
         cf::CfObject* object = findObjectById(mArray6A8[i]);
-        if (object == nullptr || object->CfObject_checkSubReady() == 0) {
+        if (object == nullptr || object->isVisible() == 0) {
             continue;
         }
         switch (static_cast<cf::CfObjectColl*>(object)->mFlag91) {
@@ -1183,28 +1183,28 @@ void CMenuSymbolMark::SymMark_AddKindMarks() {
         case cf::CfObjectPoint::CF_OBJECT_POINT_KIND_SYMBOL_MARK:
             if (isNewMark(object->mObjectId)) {
                 mEntries[mEntryCount].nameId = object->mObjectId;
-                storeNear(0x17, *object->CfObject_getPosVector(), object->CfObject_getPosSample(100), false);
+                storeNear(0x17, *object->getPosVector(), object->getEffectPointMatrix(100), false);
             }
             break;
 
         case cf::CfObjectPoint::CF_OBJECT_POINT_KIND_10:
             if (isNewMark(object->mObjectId)) {
                 mEntries[mEntryCount].nameId = object->mObjectId;
-                storeNear(0x15, *object->CfObject_getPosVector(), object->CfObject_getPosSample(100), false);
+                storeNear(0x15, *object->getPosVector(), object->getEffectPointMatrix(100), false);
             }
             break;
 
         case cf::CfObjectPoint::CF_OBJECT_POINT_KIND_11:
             if (isNewMark(object->mObjectId)) {
                 mEntries[mEntryCount].nameId = object->mObjectId;
-                storeNear(0x16, *object->CfObject_getPosVector(), object->CfObject_getPosSample(100), false);
+                storeNear(0x16, *object->getPosVector(), object->getEffectPointMatrix(100), false);
             }
             break;
 
         case cf::CfObjectPoint::CF_OBJECT_POINT_KIND_15:
             if (isNewMark(object->mObjectId)) {
                 mEntries[mEntryCount].nameId = object->mObjectId;
-                storeNear(0x18, *object->CfObject_getPosVector(), object->CfObject_getPosSample(100), false);
+                storeNear(0x18, *object->getPosVector(), object->getEffectPointMatrix(100), false);
             }
             break;
 

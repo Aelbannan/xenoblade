@@ -95,8 +95,8 @@ void cf::CChainState::Tmr_Update() {
 
         mWave.update();
         tickChainTimer(&field_84);
-        if (field_4 != 0) field_4->CfObject_pushRefreshValue(1.0f);
-        if (field_8 != 0) field_8->CfObject_pushRefreshValue(1.0f);
+        if (field_4 != 0) field_4->setActSpeed(1.0f);
+        if (field_8 != 0) field_8->setActSpeed(1.0f);
     }
 }
 
@@ -243,7 +243,7 @@ void cf::CChainState::Tmr_Advance() {
             // Do not advance while the arts-select target battle object is
             // flagged as busy (field_3374 bits 14/15).
             int chk;
-            if (this->field_8->unk8C_3 != 1) {
+            if (this->field_8->mDataIndex != 1) {
                 chk = 0;
             } else {
                 if ((this->field_8->mActorFlags & 0x4000) == 0 &&
@@ -303,12 +303,12 @@ void cf::CChainState::Tmr_SetActive(int val) {
             if (owner == 0) {
                 distSq = 99999.0f;
             } else {
-                ml::CVec3 diff = *owner->CfObject_getPosVector() - *actor->CfObject_getPosVector();
+                ml::CVec3 diff = *owner->getPosVector() - *actor->getPosVector();
                 distSq = diff.lenSq();
             }
             if (distSq < 2500.0f)
                 this->field_8->CObjectParam_setTargetId(this->field_C);
-            if (this->field_8->unk8C_3 != 5)
+            if (this->field_8->mDataIndex != 5)
                 this->field_8->fillTp();
             else
                 this->field_8->setTp(0.0f);
@@ -318,7 +318,7 @@ void cf::CChainState::Tmr_SetActive(int val) {
             this->field_8->clearRingBits0006();
             this->field_8->mObjectState->clearStateFlags8(0x4000);
             if (mWave.mObject != 0)
-                CfModel_GetSpeedRate(&static_cast<cf::CfObjectMove&>(*mWave.mObject), &ml::CCol3::white.r);
+                mWave.mObject->setAmbientColor(&ml::CCol3::white.r);
             mWave.clear();
             this->mChainTemp.restoreSlots(this->field_8);
         }
@@ -365,7 +365,7 @@ int cf::CChainState::Tmr_Start(cf::CfObjectActor* p1, cf::CfObjectActor* p2, u32
     field_8 = p2;
     field_C = p3;
     visionSharedStateFlags |= 1;
-    startChainTimer(&field_84, (p1->unk64 >> 1) & 1);
+    startChainTimer(&field_84, (p1->mKindFlags >> 1) & 1);
     field_84.mTimer = 0.0f;
     field_84.mEnabled = 1;
     field_84.mPaused = 1;
@@ -384,7 +384,7 @@ static inline int isConeReverseArts(cf::CfObjectActor* obj, int slot) {
 
 // Actor kind 5 has no talent arts (slot 8).
 static inline int isMissingSlot(cf::CfObjectActor* obj, int slot) {
-    return obj->unk8C_3 == 5 && slot == 8;
+    return obj->mDataIndex == 5 && slot == 8;
 }
 
 // Usage check of an arts slot; slot 8 is the talent arts.
@@ -424,7 +424,7 @@ int cf::CChainState::Tmr_IsUsable(cf::CfObjectActor* obj) {
     if (testActorStatus(obj, &id1, 0x803) == 0) return 0;
     u32 id2 = *obj->mObjectState->getStateData();
     if (testActorStatus(obj, &id2, 0x1a) != 0) return 0;
-    if (obj->unk8C_3 == 5) {
+    if (obj->mDataIndex == 5) {
         if (obj->isStatusActive(0xf0) != 0) return 0;
         if (obj->isStatusActive(0xf1) != 0) return 0;
         u32 id3 = *obj->mObjectState->getStateData();

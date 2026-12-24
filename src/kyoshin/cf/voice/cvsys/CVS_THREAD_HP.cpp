@@ -35,7 +35,7 @@ CVS_THREAD_HP* CVS_THREAD_HP::create(cf::CfObjectActor* handle, int arg) {
     if (arg >= 0) {
         return NULL;
     }
-    if ((handle->unk64 & 2) == 0) {
+    if ((handle->mKindFlags & cf::CfObject::KIND_PC) == 0) {
         return NULL;
     }
 
@@ -154,7 +154,7 @@ int HpVoice_InitPlayerVoice(cf::CfObjectActor* handle) {
 // actively playing, and a handle buffer can be allocated, play a random
 // HP-change voice (base 0xC81) through the sound system. Always returns 0.
 int HpVoice_InitVoiceId(cf::CfObjectActor* handle) {
-    if ((handle->unk64 & 2) == 0) {
+    if ((handle->mKindFlags & cf::CfObject::KIND_PC) == 0) {
         return 0;
     }
     if (handle->isDead() != 0) {
@@ -173,7 +173,7 @@ int HpVoice_InitVoiceId(cf::CfObjectActor* handle) {
 // The party member (1..7) that a character id stands for: 8 is another form of
 // member 3; the ids after it move down by one.
 int HpVoice_MapSubState(cf::CfObjectActor* handle) {
-    int id = handle->unk8C_3;
+    int id = handle->mDataIndex;
     if (id == 8) {
         return 3;
     }

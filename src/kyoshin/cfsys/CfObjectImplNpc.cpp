@@ -26,11 +26,11 @@ void cf::CfObjectImplNpc::initFields()
 {
     mTalkIndex = -1;
     CfObjectImplMove::initFields();
-    if ((mDriver->unk64 & 0x80000000) != 0) {
+    if ((mDriver->mKindFlags & 0x80000000) != 0) {
         mVoice.attachOwner(mDriver);
     }
     if (mDriver != 0) {
-        const char* name = Tok_FormatRes((u32)mDriver->mTarget70)->c_str();
+        const char* name = Tok_FormatRes((u32)mDriver->mResToken)->c_str();
         for (u32 i = 0; i < 10; i++) {
             if (strstr(name, NpcResNames[i]) != 0) {
                 toggleObjectMask8(0x400, true);
@@ -47,12 +47,12 @@ void cf::CfObjectImplNpc::updateState()
 {
     if (mDriver != 0) {
         noopDC();
-        if (mDriver->field_0x90 != 0) {
+        if (mDriver->mModelData != 0) {
             s16 idx = mTalkIndex;
             if (idx >= 0) {
-                mDriver->mSubObj98->vfunc5C(sNpcTalkValues[idx]);
+                mDriver->mModel->vfunc5C(sNpcTalkValues[idx]);
             }
-            if ((mDriver->unk64 & 0x80000000) != 0) {
+            if ((mDriver->mKindFlags & 0x80000000) != 0) {
                 mVoice.updatePosition();
             }
         }
@@ -70,10 +70,10 @@ void cf::CfObjectImplNpc::startDispatch()
     u32 out10;
     u32 outC;
     u32 out8;
-    Tok_Unpack(mDriver->mTarget70, &out14, &out10, &outC, &out8);
+    Tok_Unpack(mDriver->mResToken, &out14, &out10, &outC, &out8);
     if (out14 == 2 && out10 == 8) {
         if (cf::CfGameManager::getStoryProgress() >= 0x167) {
-            mDriver->mSubObj98->vfunc28("core", 0);
+            mDriver->mModel->vfunc28("core", 0);
         }
     }
 }

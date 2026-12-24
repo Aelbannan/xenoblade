@@ -13,8 +13,8 @@ namespace cf {
 // object is placement-constructed in the voice arena and the first
 // voice-event handler is installed.
 CVS_THREAD_FAINT* CVS_THREAD_FAINT::create(cf::CfObjectActor* owner1, cf::CfObjectActor* owner2) {
-    if (!(owner1->unk64 & 2)) return NULL;
-    if (!(owner2->unk64 & 2)) return NULL;
+    if (!(owner1->mKindFlags & cf::CfObject::KIND_PC)) return NULL;
+    if (!(owner2->mKindFlags & cf::CfObject::KIND_PC)) return NULL;
 
     if (CCharVoiceMan_DispatchById(0xF0, 1) == NULL) return NULL;
 
@@ -115,9 +115,9 @@ int CVS_THREAD_FAINT::GetPriority() {
 // handle, bails if the owner voice is already the current one (0xA), and
 // otherwise plays the 0x2BF line.
 cf::CVS_THREAD* playFaintVoice(cf::CfObjectActor* handle) {
-    if (!(handle->unk64 & 2)) return NULL;
+    if (!(handle->mKindFlags & cf::CfObject::KIND_PC)) return NULL;
     if (CCharVoiceMan_DispatchById(0xa, 1) == NULL) return NULL;
-    if (func_800BE8F4(&static_cast<cf::CfObjectMove&>(*handle)) == 0xa) return NULL;
+    if (getVoicePriority(&static_cast<cf::CfObjectMove&>(*handle)) == 0xa) return NULL;
 
     cf::CfObjectMove* voice = handle;
     RequestVoicePlayback(voice, 0x2bf, 0xa);

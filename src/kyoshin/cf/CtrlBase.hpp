@@ -18,7 +18,7 @@ class CfObjectMove;
 class CtrlBase : public CActInput {
 public:
     CtrlBase(void* owner) {
-        mField28 = func_800BBC0C(static_cast<CfObject*>(owner));
+        mField28 = getMoveObject(static_cast<CfObject*>(owner));
         mField2C = 0;
     }
     virtual ~CtrlBase() {}

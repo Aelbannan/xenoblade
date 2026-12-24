@@ -43,12 +43,12 @@ void beginNpcMove(CtrlMoveNpc* ths, const ml::CVec3* vec, f32 scale, f32 paramB)
     ths->mHeadAngleDeg = paramB;
 
     ths->mMoveRateScale =
-        *reinterpret_cast<float*>(ths->mpDataPtr->mField28->CfObject_getMoveRateScale());
+        *reinterpret_cast<float*>(ths->mpDataPtr->mField28->getRunSpeed());
     ths->mStartFrame = gCfTEventFrameCounter;
     ths->mApproachSpeed = 0.1f;
     ths->mpDataPtr->mField14 = 0.0f;
 
-    ml::CVec3* pos = ths->mpDataPtr->mField28->CfObject_getPosVector();
+    ml::CVec3* pos = ths->mpDataPtr->mField28->getPosVector();
     ml::CVec3 diff = *vec - *pos;
     float len2 = diff.x * diff.x + diff.z * diff.z;
 
@@ -86,7 +86,7 @@ int NpcMove_DispatchState(CtrlMoveNpc* ths) {
 namespace cf {
 void CtrlMoveNpc::tickNpcMove() {
     const ml::CVec3* pos =
-        mpDataPtr->mField28->CfObject_getPosVector();
+        mpDataPtr->mField28->getPosVector();
 
     ml::CVec3 v2;
     ml::CVec3 v = mTargetPos - *pos;

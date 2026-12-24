@@ -157,14 +157,14 @@ void SysWinLog_CheckOpenGate() {
 // then, when the embedded player matches, runs a 1..7 ladder (0x3F..0x45) and
 // marks the shown flag.
 void SysWinLog_AdvanceOwnerLadder(cf::CfObjectActor* owner) {
-    if ((owner->unk64 & 0x2) == 0) {
+    if ((owner->mKindFlags & cf::CfObject::KIND_PC) == 0) {
         return;
     }
     // Guard 1: base==1 with the sub-state value exactly 7 forces an early
     // return. The test is computed into a result (retail's cntlzw boolean),
     // with the else-branches written first so MWCC keeps retail's layout.
     {
-        u16 h = owner->unk8C_3;
+        u16 h = owner->mDataIndex;
         int base = (h == 0x8) ? 3 : h;
         int result;
         if (base != 1) {
@@ -184,7 +184,7 @@ void SysWinLog_AdvanceOwnerLadder(cf::CfObjectActor* owner) {
     // Guard 2: base==5 with the sub-state value in [7,14] forces an early
     // return.
     {
-        u16 h = owner->unk8C_3;
+        u16 h = owner->mDataIndex;
         int base = (h == 0x8) ? 3 : h;
         int result;
         if (base != 5) {
@@ -228,7 +228,7 @@ void SysWinLog_AdvanceOwnerLadder(cf::CfObjectActor* owner) {
     // when force-flagged.
     if (owner == cf::CfGameManager::getPlayer(0) ||
         (owner->trailer.entry.flags & 0x1000)) {
-        u16 h3 = owner->unk8C_3;
+        u16 h3 = owner->mDataIndex;
         int base3 = (h3 == 0x8) ? 3 : h3;
         if (base3 == 1) {
             if (SysWinLog_BumpEventValue(0x3F, 1) >= 0x64) {
@@ -276,7 +276,7 @@ void SysWinLog_AdvanceOwnerLadder(cf::CfObjectActor* owner) {
 // the 0x26/0x38 counters, then marks the global flags and increments the
 // open-window counter.
 void SysWinLog_PollSequenceProgress(cf::CfObjectActor* owner, s32 value, cf::CActorMove* arg) {
-    if (owner->unk64 & 0x2) {
+    if (owner->mKindFlags & cf::CfObject::KIND_PC) {
         if (value >= 0xBB8) {
             SysWinLog_QueueEvent(0x1);
         }
@@ -342,7 +342,7 @@ void SysWinLog_PollSequenceProgress(cf::CfObjectActor* owner, s32 value, cf::CAc
 void SysWinLog_DriveCounters(cf::CActorParam* device, cf::CActorParam* other);
 
 void SysWinLog_DrivePair(cf::CfObjectActor* first, cf::CfObjectActor* second) {
-    if ((first->unk64 & 4) != 0 && (second->unk64 & 2) != 0) {
+    if ((first->mKindFlags & cf::CfObject::KIND_ENE) != 0 && (second->mKindFlags & cf::CfObject::KIND_PC) != 0) {
         cf::CActorParam* devOther = (cf::CActorParam*)second->getActorParam();
         SysWinLog_DriveCounters((cf::CActorParam*)first->getActorParam(), devOther);
     }
@@ -488,7 +488,7 @@ void SysWinLog_DriveCounters(cf::CActorParam* device, cf::CActorParam* other) {
 void SysWinLog_LatchOneShot(cf::CActorParam* device) {
     int flag = 0;
     if (device->getOwner() != 0 &&
-        (static_cast<cf::CfObjectActor*>(device->getOwner())->unk64 & 4)) {
+        (static_cast<cf::CfObjectActor*>(device->getOwner())->mKindFlags & cf::CfObject::KIND_ENE)) {
         flag = 1;
     }
     if (flag != 0) {
@@ -505,7 +505,7 @@ void SysWinLog_LatchOneShot(cf::CActorParam* device) {
 void SysWinLog_GateDevice(cf::CActorParam* device) {
     bool flag = false;
     if (device->getOwner() != 0 &&
-        (static_cast<cf::CfObjectActor*>(device->getOwner())->unk64 & 0x4)) {
+        (static_cast<cf::CfObjectActor*>(device->getOwner())->mKindFlags & cf::CfObject::KIND_ENE)) {
         flag = true;
     }
     if (flag == false || sSysWinLogDeviceLatches[0] != 0 ||
@@ -538,7 +538,7 @@ static inline cf::CfObjectActor* findDeviceOwner() {
     reslist<cf::CfObject*>* list = getListB28();
     for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
         cf::CfObjectActor* owner = static_cast<cf::CfObjectActor*>(*it);
-        u16 id = owner->unk8C_3;
+        u16 id = owner->mDataIndex;
         int result;
         if (id == 1) {
             result = (owner->mActorFlags & 0x4000) != 0 || (owner->mActorFlags & 0x8000) != 0;
@@ -557,7 +557,7 @@ static inline cf::CfObjectActor* findDeviceOwner() {
 void SysWinLog_ScanDeviceOwners(cf::CActorParam* device) {
     int flag = 0;
     if (device->getOwner() != 0 &&
-        (static_cast<cf::CfObjectActor*>(device->getOwner())->unk64 & 4)) {
+        (static_cast<cf::CfObjectActor*>(device->getOwner())->mKindFlags & cf::CfObject::KIND_ENE)) {
         flag = 1;
     }
     if (flag == 0 || sSysWinLogDeviceLatches[0] != 0 ||
@@ -573,7 +573,7 @@ void SysWinLog_ScanDeviceOwners(cf::CActorParam* device) {
 // member of the battle manager's list, resolve the owner's device object via
 // its vtable and drive the scenario-log counters for that device.
 void SysWinLog_GateOwner(cf::CfObjectActor* owner) {
-    if ((owner->unk64 & 4) != 0) {
+    if ((owner->mKindFlags & cf::CfObject::KIND_ENE) != 0) {
         if (cf::CBattleManager::getInstance()->listHasValue(owner) != 0) {
             SysWinLog_DriveCounters((cf::CActorParam*)owner->getActorParam(), 0);
         }
@@ -584,7 +584,7 @@ void SysWinLog_GateOwner(cf::CfObjectActor* owner) {
 // counter passes 100.
 void SysWinLog_TickCounter0B(void* flagObj) {
     cf::CfObjectActor* owner = static_cast<cf::CfObjectActor*>(flagObj);
-    if ((owner->unk64 & 0x2) != 0) {
+    if ((owner->mKindFlags & cf::CfObject::KIND_PC) != 0) {
         u32 n = SysWinLog_BumpEventValue(0xB, 1);
         if (n >= 0x64) {
             SysWinLog_QueueEvent(0xB);

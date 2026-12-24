@@ -73,20 +73,20 @@ CREvtModelMap::~CREvtModelMap()
     if (mIsGuest) {
         setVisible(0);
         if (cf::CfGameManager::getGameSubManager()) {
-            cf::CfGameManager::getGameSubManager()->setPointEnabled(1);
+            cf::CfGameManager::getGameSubManager()->setVisible(1);
         }
         CTaskLOD::enableLOD();
         if (mCreatureCount > 0) {
             s32 i = 0;
             for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::spawnGimmickEntity()->begin();
                  it != cf::CfGameManager::spawnGimmickEntity()->end(); it++, i++) {
-                (*it)->setPointEnabled(mCreatureState[i] != 0);
+                (*it)->setVisible(mCreatureState[i] != 0);
             }
         }
         sLoadingGuest = 0;
         if (cf::CfGameManager::getMapEffectManager()) {
             cf::CfGameManager::getMapEffectManager();
-            cf::CfMapEffectManager::setPointEnabled(1);
+            cf::CfMapEffectManager::setVisible(1);
         }
     }
     reset();
@@ -159,7 +159,7 @@ void CREvtModelMap::disablePoints()
     }
     if (cf::CfGameManager::getGameSubManager()) {
         cf::CfGameManager* mgr = (cf::CfGameManager*)cf::CfGameManager::getGameSubManager();
-        reinterpret_cast<cf::CfObject*>(mgr)->setPointEnabled(0);
+        reinterpret_cast<cf::CfObject*>(mgr)->setVisible(0);
         CTaskLOD::disableLOD();
     }
 }
@@ -170,7 +170,7 @@ void CREvtModelMap::enablePoints()
         return;
     }
     cf::CfGameManager* mgr = (cf::CfGameManager*)cf::CfGameManager::getGameSubManager();
-    reinterpret_cast<cf::CfObject*>(mgr)->setPointEnabled(1);
+    reinterpret_cast<cf::CfObject*>(mgr)->setVisible(1);
     CTaskLOD::enableLOD();
 }
 
@@ -191,7 +191,7 @@ void CREvtModelMap::loadFiles()
         mCallback = static_cast<void (CREvtObj::*)()>(&CREvtModelMap::update);
         mFlags |= 0x11;
         cf::CfObjectMap* mgr = cf::CfGameManager::getGameSubManager();
-        Tok_FormatStr(mBasePath, mgr->mTarget70, 1, 0);
+        Tok_FormatStr(mBasePath, mgr->mResToken, 1, 0);
         mBasePath += ".lod";
     } else {
         ml::FixStr<32> baseBuf;
@@ -326,7 +326,7 @@ void CREvtModelMap::onEvent(u32 visible)
     if (mVisible != visible) {
         if (mIsGuest) {
             if (cf::CfGameManager::getGameSubManager()) {
-                cf::CfGameManager::getGameSubManager()->setPointEnabled(visible);
+                cf::CfGameManager::getGameSubManager()->setVisible(visible);
             }
             if (visible) {
                 CTaskLOD::restorePrimaryLOD();
@@ -339,18 +339,18 @@ void CREvtModelMap::onEvent(u32 visible)
             }
             if (cf::CfGameManager::getMapEffectManager()) {
                 cf::CfGameManager::getMapEffectManager();
-                cf::CfMapEffectManager::setPointEnabled(visible);
+                cf::CfMapEffectManager::setVisible(visible);
             }
             s32 i = 0;
             for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::spawnGimmickEntity()->begin();
                  it != cf::CfGameManager::spawnGimmickEntity()->end(); it++) {
                 if (!visible) {
-                    int v = (*it)->CfObject_checkSubReady();
+                    int v = (*it)->isVisible();
                     mCreatureState[i] = (u8)v;
                     mCreatureCount++;
-                    (*it)->setPointEnabled(0);
+                    (*it)->setVisible(0);
                 } else {
-                    (*it)->setPointEnabled(mCreatureState[i] != 0);
+                    (*it)->setVisible(mCreatureState[i] != 0);
                 }
                 i++;
             }
@@ -405,7 +405,7 @@ void CREvtModelMap::setVisible(int visible)
 {
     if (mIsGuest) {
         if (cf::CfGameManager::getGameSubManager()) {
-            cf::CfGameManager::getGameSubManager()->CfObjectModel_setMono(visible);
+            cf::CfGameManager::getGameSubManager()->setMono(visible);
         }
         if (getGlobalSda()) {
             u8* sda = getGlobalSda();

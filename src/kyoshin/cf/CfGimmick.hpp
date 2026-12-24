@@ -113,7 +113,7 @@ struct CfGimmickVec3u {
 // (vtable slots +0x74, +0xAC, +0xCC, +0x160 and raw field +0xC4).
 
 // CfGimmick::field_78 dispatch at +0x88 is driven through the CfObject view
-// (CfObject_pushRefreshValue slot, float arity) at the CfGimmick_PushRefreshValue
+// (setActSpeed slot, float arity) at the CfGimmick_PushRefreshValue
 // definition in CfGimmick.cpp.
 
 // ---------------------------------------------------------------------------
@@ -153,7 +153,7 @@ extern "C" const void* gGimmickFallbackName[2];
 
 // Column-capacity helpers (CBdat row begin/count).
 
-// Player per-heal helpers paired with CfObject_syncModelRate (+0x168).
+// Player per-heal helpers paired with setTransparency (+0x168).
 
 // CfSoundMan_PlayLinkedParam(u32 mode, u32 value, u32 playerValue, float first, float second)
 // u32 spellings (not unsigned int): must match CfObjectImplMove.hpp/UnityHelpers exactly

@@ -407,17 +407,17 @@ void CfGimmickWarp::doWarp() {
             if (ScnRes_VertRayForward_E398(&probe, -4.0f, ScnRes_slopeCos45, 0, 0, 0)) {
                 ScnRes_CopyEntryHead(&pos, 0);
             }
-            leader->CfObject_syncMoveTarget(&pos);
-            leader->CfObject_setMoveYaw(yaw);
+            leader->warp(&pos);
+            leader->snapRotY(yaw);
 
             for (int i = 1; i < 3; i++) {
                 CfObjectActor* actor = static_cast<CfObjectActor*>(CfGameManager::getPlayer(i));
                 if (actor != 0) {
                     CfSpawnPose record(ml::CVec3(pos), yaw, 6, i, 2.0f, 0.0f);
                     if (record.ComputeSpawnPose(&dest) != 0) {
-                        actor->CfObject_syncMoveTarget(&dest);
-                        actor->CfObject_setMoveYaw(yaw);
-                        cf::CtrlPc* ctrl = (cf::CtrlPc*)actor->CfObject_getCurrentTarget();
+                        actor->warp(&dest);
+                        actor->snapRotY(yaw);
+                        cf::CtrlPc* ctrl = (cf::CtrlPc*)actor->getController();
                         if (ctrl != 0) {
                             ctrl->mMovePc.resetAndSetPos(&pos);
                         }
@@ -457,7 +457,7 @@ void CfGimmickWarp::finishWarp() {
                 for (int i = 0; i < 3; i++) {
                     CfObjectMove* player = CfGameManager::getPlayer(i);
                     if (player != 0) {
-                        player->CfObject_syncModelRate(1.0f);
+                        player->setTransparency(1.0f);
                     }
                 }
             }

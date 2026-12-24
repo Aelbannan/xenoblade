@@ -192,7 +192,7 @@ void CCharVoiceMan_Tick(){
         if (!(gmGameFlags & 0x00400000)) {
             cf::CfObjectPc* br = getCfObjectPc(cf::CfGameManager::getPlayer(0));
             if (br != 0) {
-                cf::CfObjectImpl* edge = br->mSubObj38;
+                cf::CfObjectImpl* edge = br->mImpl;
                 if (edge != 0 && edge->hasAnyFlags(0x800) == 0) {
                     if (m->mPendingActionId != 0) {
                         cf::CfObjectActor* src = MapFx_ResolveOwner(findObjectById((BOOL)m->mPendingActionId));
@@ -325,9 +325,9 @@ interactStore:
 // set shared bit (0x3508 + voice id) to 1.
 void CCharVoiceMan_CheckAutoTalk(cf::CfObjectActor* actor) {
     cf::CCharVoiceMan* m = spCharVoiceMan;
-    if (!(actor->unk64 & 0x2))
+    if (!(actor->mKindFlags & cf::CfObject::KIND_PC))
         return;
-    if (actor->unk8C_3 != 1)
+    if (actor->mDataIndex != 1)
         return;
     int v = actor->mTarget[0]->owner08->mField18;
     if (v < 0x10)
@@ -383,11 +383,11 @@ bool cf::CVS_THREAD::IsReleasable() { return true; }
 // If the actor is in battle and its state checks pass, find the voice action of its
 // target and play a battle or level voice.
 int cf::CfObjectActor::CharVoiceMan_TryPlayCharVoice() {
-    if (!(this->unk64 & 0x2))
+    if (!(this->mKindFlags & cf::CfObject::KIND_PC))
         return 0;
     if (this->isDead() != 0)
         return 0;
-    if (this->unk8C_3 != 1)
+    if (this->mDataIndex != 1)
         return 0;
     // State already registers either slot 0xCF or 0xD0; otherwise bail.
     if (this->isStatusActive(0xcf) == 0 && this->isStatusActive(0xd0) == 0)
@@ -396,7 +396,7 @@ int cf::CfObjectActor::CharVoiceMan_TryPlayCharVoice() {
     cf::CfObjectActor* target = MapFx_ResolveOwner(findObjectById((BOOL)moveRes));
     if (target == 0)
         return 0;
-    if (target->unk8C_3 != 0x10c)
+    if (target->mDataIndex != 0x10c)
         return 0;
     BmVoice_PlayGated(this, 0xfa5, 0x14);
     return 1;
@@ -469,12 +469,12 @@ void CCharVoiceMan_EnqueueBreakAndGaugeVoice(cf::CfObjectActor* target, cf::CfOb
 // battle-voice node (gated on battle count + actor flag); otherwise enqueue a
 // plain voice node.
 void CCharVoiceMan_TriggerBattleOrPlainVoice(cf::CfObjectActor* actor) {
-    if (actor->unk64 & 0x2) {
+    if (actor->mKindFlags & cf::CfObject::KIND_PC) {
         if (gmGameFlags & 0x00400000)
             return;
         int useBattle = 0;
         if (cf::CBattleManager::getInstance()->unk194.gaugeValue < 0x64 &&
-            (actor->field_0x6C & 0x10000))
+            (actor->mLoadFlags & 0x10000))
             useBattle = 1;
         cf::CVS_THREAD* node = chainVoiceActorTrigger(actor, useBattle);
         addVoiceThread(node);
@@ -534,9 +534,9 @@ void CCharVoiceMan_ClearPlayerVoiceCount(cf::CfObjectActor* actor) {
 void CCharVoiceMan_PlayPairVoice(cf::CfObjectActor* actor, cf::CfObjectActor* other) {
     if (gmGameFlags & 0x00400000)
         return;
-    if ((actor->unk64 & 0x2) == 0)
+    if ((actor->mKindFlags & cf::CfObject::KIND_PC) == 0)
         return;
-    if ((other->unk64 & 0x4) == 0)
+    if ((other->mKindFlags & cf::CfObject::KIND_ENE) == 0)
         return;
     cf::CCharVoiceMan* m = spCharVoiceMan;
     float f = m->mVoiceTimer / 30.0f;
@@ -551,7 +551,7 @@ void CCharVoiceMan_PlayPairVoice(cf::CfObjectActor* actor, cf::CfObjectActor* ot
 void CCharVoiceMan_EnqueueDamageVoice(cf::CfObjectActor* actor, cf::CfObjectActor* other, int value) {
     if (gmGameFlags & 0x00400000)
         return;
-    if (actor->unk64 & 0x2) {
+    if (actor->mKindFlags & cf::CfObject::KIND_PC) {
         cf::CVS_THREAD* node = cf::CVS_THREAD_HP::create(actor, value);
         addVoiceThread(node);
     } else {
@@ -876,7 +876,7 @@ int CCharVoiceMan_IsNodeActive(u32 arg) {
 // bits 0x2/0x4/0x8 at +0x64), broadcast to every matching type of voice node.
 void cf::CCharVoiceMan::FactoryEvent2(cf::CfObject* actor) {
     cf::CCharVoiceMan* man = this;
-    u32 flags = actor->unk64;
+    u32 flags = actor->mKindFlags;
     if (!(flags & 0x2) && !(flags & 0x8) && !(flags & 0x4))
         return;
     bool match;
@@ -909,7 +909,7 @@ int CCharVoiceMan_CheckBattleGauge(cf::CCharVoiceMan* man) {
         other = (cf::CfObjectActor*)((u8*)other - 0x3E9C);
     if (other == 0)
         return 0;
-    if (!(other->unk64 & 0x4))
+    if (!(other->mKindFlags & cf::CfObject::KIND_ENE))
         return 0;
 
     int diff = actor->getLevel() - 3;

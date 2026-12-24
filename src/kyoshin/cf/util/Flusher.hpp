@@ -38,7 +38,7 @@ namespace cf {
                 if (mCounter >= 35) mCounter = 0;
                 f32 rate = sin(3.14f * (f32)mCounter / 35.0f);
                 ml::CCol3 col = ml::CCol3::lerp(ml::CCol3::red, ml::CCol3::white, rate);
-                CfModel_GetSpeedRate(&static_cast<CfObjectMove&>(*mObject), &col.r);
+                mObject->setAmbientColor(&col.r);
             }
         }
     };

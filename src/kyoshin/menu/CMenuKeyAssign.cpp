@@ -149,7 +149,7 @@ void CMenuKeyAssign::Move() {
                     }
                     handled = 1;
                 } else {
-                    cf::CfObjectImplPc* pc = static_cast<cf::CfObjectImplPc*>(player->mSubObj38);
+                    cf::CfObjectImplPc* pc = static_cast<cf::CfObjectImplPc*>(player->mImpl);
                     int result = pc->mChainPick.mResult;
                     int pick = pc->mChainPick.mVisionPick;
                     switch (result) {
@@ -204,16 +204,16 @@ void CMenuKeyAssign::Move() {
                     openKeyAssignButtons(0x18, 1, 9, 0, 0, 1);
                 }
             }
-        } else if (player != 0 && player->mSubObj38->hasAnyFlags(0x40000)) {
+        } else if (player != 0 && player->mImpl->hasAnyFlags(0x40000)) {
             if (cf::CBattleManager::getInstance()->mActorList1.size() == 0) {
                 int id = player->CObjectParam_getTargetId();
                 if (id != 0) {
                     cf::CfObject* target = findObjectById(id);
                     if (target != 0) {
-                        u32 flags = target->unk64;
+                        u32 flags = target->mKindFlags;
                         if (flags & 0x8) {
                             cf::CfObjectNpc* npc = static_cast<cf::CfObjectNpc*>(
-                                static_cast<cf::CfObjectMove*>(target)->getSelfIfActive());
+                                static_cast<cf::CfObjectMove*>(target)->getNpc());
                             switch (npc->getIconType()) {
                             case 3:
                                 openKeyAssignColumns(0x10, 1, 0);
@@ -311,7 +311,7 @@ void CMenuKeyAssign::Move() {
         } else if (CMenuArtsSelect_isCreated() != 0) {
             int handled = 0;
             if (arts != 0 && arts->hasActorStatus(0x803) != 0) {
-                cf::CfObjectImplPc* pc = static_cast<cf::CfObjectImplPc*>(player->mSubObj38);
+                cf::CfObjectImplPc* pc = static_cast<cf::CfObjectImplPc*>(player->mImpl);
                 int result = pc->mChainPick.mResult;
                 int pick = pc->mChainPick.mVisionPick;
                 switch (result) {
@@ -355,16 +355,16 @@ void CMenuKeyAssign::Move() {
                     openKeyAssignColumns(0x18, 1, 0);
                 }
             }
-        } else if (player != 0 && player->mSubObj38->hasAnyFlags(0x40000)) {
+        } else if (player != 0 && player->mImpl->hasAnyFlags(0x40000)) {
             if (cf::CBattleManager::getInstance()->mActorList1.size() == 0) {
                 int id = player->CObjectParam_getTargetId();
                 if (id != 0) {
                     cf::CfObject* target = findObjectById(id);
                     if (target != 0) {
-                        u32 flags = target->unk64;
+                        u32 flags = target->mKindFlags;
                         if (flags & 0x8) {
                             cf::CfObjectNpc* npc = static_cast<cf::CfObjectNpc*>(
-                                static_cast<cf::CfObjectMove*>(target)->getSelfIfActive());
+                                static_cast<cf::CfObjectMove*>(target)->getNpc());
                             switch (npc->getIconType()) {
                             case 3:
                                 openKeyAssignColumns(0x10, 1, 0);

@@ -100,7 +100,7 @@ void CfGimmick::CfGimmick_UpdateColliderMatrix() {
 void cf::CfGimmick::PushRefreshValue(float value) {
     if (field_78 == 0)
         return;
-    field_78->CfObject_pushRefreshValue(value);
+    field_78->setActSpeed(value);
 }
 
 // Build a rotation/placement matrix for the gimmick's collider box from its
@@ -190,18 +190,18 @@ void CfGimmick_UpdatePartyAnchorState(const cf::CfObjectPoint* partyId, s32 flag
         cf::CfObject* player = (cf::CfObject*)cf::CfGameManager::getPlayer(0);
         // Integer-copy the target position (retail lwz/stw, no f32 path):
         // loads are hoisted x,y then stored y,x, then z - mirror with temps.
-        CfGimmickVec3u* target = (CfGimmickVec3u*)player->CfObject_getPosVector();
+        CfGimmickVec3u* target = (CfGimmickVec3u*)player->getPosVector();
         u32 tx = target->x;
         u32 ty = target->y;
         CfGimmickVec3u& dst = (CfGimmickVec3u&)gGimmickAnchorPoint;
         dst.y = ty;
         dst.x = tx;
         dst.z = target->z;
-        gGimmickFixedRotationAngle = player->CfObject_getMoveHeadAngle();
+        gGimmickFixedRotationAngle = player->getRotY();
         gGimmickPartyId = partyId;
         if (flagA) gGimmickPartyFlags |= 0x20;
         if (flagB) gGimmickPartyFlags |= 0x40;
-        if (((cf::CfObjectMove*)player)->mTarget[0] != 0 && player->CfObject_isMoveActiveNow() && player->CfObject_checkSubReady() &&
+        if (((cf::CfObjectMove*)player)->mTarget[0] != 0 && player->isReady() && player->isVisible() &&
             (gmGameFlags & 0x80) != 0) {
             gGimmickPartyFlags |= 0x2;
         }
@@ -491,14 +491,14 @@ int CfGimmick_QueryTrigger(u32 mask, CfGimmickCollider* gimmick, const ml::CVec3
         // Fight-list scan, then optionally the player scan.
         reslist<cf::CfObject*>* list = getReslistB48();
         for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
-            if (jumptable_eu_80535830[gimmick->kind](gimmick, (*it)->CfObject_getPosVector(), point))
+            if (jumptable_eu_80535830[gimmick->kind](gimmick, (*it)->getPosVector(), point))
                 return 1;
         }
         if (mask & 0x80) {
             if (mask & 0x10) {
                 cf::CfObjectActor* base = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
                 if (cfIsPlayerActive(base)) {
-                    if (jumptable_eu_80535830[gimmick->kind](gimmick, base->CfObject_getPosVector(), point))
+                    if (jumptable_eu_80535830[gimmick->kind](gimmick, base->getPosVector(), point))
                         return 1;
                 }
             } else {
@@ -507,7 +507,7 @@ int CfGimmick_QueryTrigger(u32 mask, CfGimmickCollider* gimmick, const ml::CVec3
                         continue;
                     cf::CfObjectActor* base = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(i));
                     if (cfIsPlayerActive(base)) {
-                        if (jumptable_eu_80535830[gimmick->kind](gimmick, base->CfObject_getPosVector(), point))
+                        if (jumptable_eu_80535830[gimmick->kind](gimmick, base->getPosVector(), point))
                             return 1;
                     }
                 }
@@ -517,13 +517,13 @@ int CfGimmick_QueryTrigger(u32 mask, CfGimmickCollider* gimmick, const ml::CVec3
         // Enemy list.
         reslist<cf::CfObject*>* list = getReslistB68();
         for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
-            if (jumptable_eu_80535830[gimmick->kind](gimmick, (*it)->CfObject_getPosVector(), point))
+            if (jumptable_eu_80535830[gimmick->kind](gimmick, (*it)->getPosVector(), point))
                 return 1;
         }
     } else if (mask & 0x10) {
         cf::CfObjectActor* base = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
         if (cfIsPlayerActive(base)) {
-            if (jumptable_eu_80535830[gimmick->kind](gimmick, base->CfObject_getPosVector(), point))
+            if (jumptable_eu_80535830[gimmick->kind](gimmick, base->getPosVector(), point))
                 return 1;
         }
     } else {
@@ -532,7 +532,7 @@ int CfGimmick_QueryTrigger(u32 mask, CfGimmickCollider* gimmick, const ml::CVec3
                 continue;
             cf::CfObjectActor* base = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(i));
             if (cfIsPlayerActive(base)) {
-                if (jumptable_eu_80535830[gimmick->kind](gimmick, base->CfObject_getPosVector(), point))
+                if (jumptable_eu_80535830[gimmick->kind](gimmick, base->getPosVector(), point))
                     return 1;
             }
         }
@@ -595,12 +595,12 @@ void CfGimmick_ApplyPartyMoveSpeed(float value) {
         CfObjectMove* player = CfGameManager::getPlayer(i);
         if (player != nullptr) {
             if (value != zero) {
-                // +0x168 = CfObject_syncModelRate (CfObjectMove
+                // +0x168 = setTransparency (CfObjectMove
                 // implicitly overrides the slot, so no view cast is needed).
-                player->CfObject_syncModelRate(zero);
-                player->setMoveSpeed(value);
+                player->setTransparency(zero);
+                player->fadeOut(value);
             } else {
-                player->CfObject_syncModelRate(1.0f);
+                player->setTransparency(1.0f);
             }
         }
     }
@@ -613,10 +613,10 @@ void CfGimmick_ApplyPartyMoveSpeedGated(float value) {
         if (player != nullptr) {
             if (value != zero) {
                 // Same +0x168 slot as CfGimmick_ApplyPartyMoveSpeed (no view cast needed).
-                player->CfObject_syncModelRate(1.0f);
-                player->setMoveSpeedGated(value);
+                player->setTransparency(1.0f);
+                player->fadeIn(value);
             } else {
-                player->CfObject_syncModelRate(zero);
+                player->setTransparency(zero);
             }
         }
     }
@@ -659,9 +659,9 @@ cf::CfObjectPoint* CfGimmick_SpawnNamedObject(const char* name, int other, const
         }
 
         // Activate, then reposition the object above the requested point.
-        obj->setPointEnabled(1);
+        obj->setVisible(1);
         ml::CVec3 pos(point->x, 1.5f + point->y, point->z);
-        obj->CfObject_setMoveTargetVec(&pos);
+        obj->setPos(&pos);
         obj->mFlag90 = 1;
         return obj;
     }

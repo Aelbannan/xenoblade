@@ -171,7 +171,7 @@ void CMenuBattleCommu::Move() {
     cf::CfObjectActor* actor = MapFx_ResolveOwner(player);
     if (actor != 0) {
         if (actor->hasActorStatus(0x803) != 0) {
-            cf::CfObjectImplPc* battle = static_cast<cf::CfObjectImplPc*>(player->mSubObj38);
+            cf::CfObjectImplPc* battle = static_cast<cf::CfObjectImplPc*>(player->mImpl);
             s32 count = battle->mChainPick.mVisionPick;
             s32 state = battle->mChainPick.mResult;
             if (count > 1) {
@@ -234,7 +234,7 @@ void CMenuBattleCommu::Move() {
                 if (count == 1) {
                     char buf[0x40];
                     char* name;
-                    u8 value = (u8)target->unk8C_3;
+                    u8 value = (u8)target->mDataIndex;
                     name = BdatTouchStringCell("MNU_kyeassign", "help",
                                                0x1f);
                     if (value != 0) {
@@ -268,7 +268,7 @@ void CMenuBattleCommu::Move() {
                                   "txt_mess", buf, 0);
                 } else {
                     char buf[0x40];
-                    value = (u8)target->unk8C_3;
+                    value = (u8)target->mDataIndex;
                     name = BdatTouchStringCell("MNU_kyeassign", "help",
                                                0x20);
                     if (value != 0) {
@@ -427,7 +427,7 @@ draw:
     cf::CfObjectActor* actor = MapFx_ResolveOwner(player);
     if (actor != 0) {
         if (actor->hasActorStatus(0x803) != 0) {
-            cf::CfObjectImplPc* battle = dynamic_cast<cf::CfObjectImplPc*>(player->mSubObj38);
+            cf::CfObjectImplPc* battle = dynamic_cast<cf::CfObjectImplPc*>(player->mImpl);
             if (battle->mChainPick.mResult == cf::CfObjectImplPc::PC_BATTLE_STATE_NONE) {
                 return;
             }
@@ -515,7 +515,7 @@ void CMenuBattleCommu::show() {
         return;
     }
 
-    cf::CfObjectImplPc* battle = static_cast<cf::CfObjectImplPc*>(player->mSubObj38);
+    cf::CfObjectImplPc* battle = static_cast<cf::CfObjectImplPc*>(player->mImpl);
     int handled = 0;
     s32 state = battle->mChainPick.mResult;
     s32 count = battle->mChainPick.mVisionPick;
@@ -582,7 +582,7 @@ void CMenuBattleCommu::show() {
         if (count == 1) {
             char buf[0x40];
             char* name;
-            u8 value = (u8)target->unk8C_3;
+            u8 value = (u8)target->mDataIndex;
             name = BdatTouchStringCell("MNU_kyeassign", "help",
                                        0x1f);
             if (value != 0) {
@@ -616,7 +616,7 @@ void CMenuBattleCommu::show() {
                           "txt_mess", buf, 0);
         } else {
             char buf[0x40];
-            value = (u8)target->unk8C_3;
+            value = (u8)target->mDataIndex;
             name = BdatTouchStringCell("MNU_kyeassign", "help",
                                        0x20);
             if (value != 0) {
@@ -722,7 +722,7 @@ void CMenuBattleCommu::advanceAnim80() {
     if (actor != 0) {
         if (actor->hasActorStatus(0x803) != 0) {
             int isSpecial = 0;
-            cf::CfObjectImplPc* battle = dynamic_cast<cf::CfObjectImplPc*>(player->mSubObj38);
+            cf::CfObjectImplPc* battle = dynamic_cast<cf::CfObjectImplPc*>(player->mImpl);
             s32 state = battle->mChainPick.mResult;
             switch (state) {
             case cf::CfObjectImplPc::PC_BATTLE_STATE_1: isSpecial = 1; break;

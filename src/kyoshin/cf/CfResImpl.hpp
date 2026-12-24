@@ -37,7 +37,7 @@ public:
     virtual int isReady() const = 0;                            // 0x14: models built, last state reached
     virtual int isModelLoaded() const { return isReady(); }     // 0x18: also while waiting for mLoadDelay
     virtual void setupModel() {}                                // 0x1C: name, impl event and scale after a load
-    virtual int getObjectTypeMask() = 0;                        // 0x20: CfObject::unk64 type bits served
+    virtual int getObjectTypeMask() = 0;                        // 0x20: CfObject::mKindFlags type bits served
     virtual void cancelRequests() {}                            // 0x24: cancel all pending reads
     virtual void release() {}                                   // 0x28: drop the models, start over
     virtual void forceReload() {}                               // 0x2C: invalidate the entry, then release

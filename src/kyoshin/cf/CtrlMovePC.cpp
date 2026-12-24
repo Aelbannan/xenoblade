@@ -94,9 +94,9 @@ inline void cf::CtrlMovePC::releaseTask() {
 inline void cf::CtrlMovePC::probeGroundAhead(const ml::CVec3& dir) {
     if (!(mFlags50 & 0x400u)) {
         mFlags50 |= 0x400u;
-        ml::CVec3 probe(mpDataPtr->mField28->CfObject_getPosVector()->x + 0.5f * dir.x,
-                        2.0f + mpDataPtr->mField28->CfObject_getPosVector()->y,
-                        mpDataPtr->mField28->CfObject_getPosVector()->z + 0.5f * dir.z);
+        ml::CVec3 probe(mpDataPtr->mField28->getPosVector()->x + 0.5f * dir.x,
+                        2.0f + mpDataPtr->mField28->getPosVector()->y,
+                        mpDataPtr->mField28->getPosVector()->z + 0.5f * dir.z);
         if (ScnRes_VertRayForward_E398(&probe, -4.0f, 0.0f, 0x4a05, 0, 0) != 0) {
             if (ScnRes_EntryFlagThunk_E5A4(0x20000, 0) != 0) {
                 mFlags50 |= 0x1000u;
@@ -162,7 +162,7 @@ void cf::CtrlMovePC::resetState() {
 // state-machine dispatch loop (0xAC).
 // ============================================================================
 void cf::CtrlMovePC::topTickDispatch() {
-    f32 v = mObject->CfObject_getMoveSpeedRate();
+    f32 v = mObject->getActSpeed();
     if (0.0f == v) {
         return;
     }
@@ -258,7 +258,7 @@ int cf::CtrlMovePC::updateTop() {
         mFlags4C |= 0x00800000u;
         this->clearNodeFlags();
         releaseTask();
-        mVecD8 = *mObject->CfObject_getPosVector();
+        mVecD8 = *mObject->getPosVector();
         mFloatParam1 = 32.0f;      // 32.0
         mObject->mColi.setLevel(100);
         static_cast<cf::CtrlAct*>(mpDataPtr)->updateData70();
@@ -287,7 +287,7 @@ int cf::CtrlMovePC::updateTop() {
     cf::CtrlObjectParamSlots* party = CtrlObjectParam_GetSlotTableBase();
     int i;
     int id;
-    u16 charId = mObject->unk8C_3;
+    u16 charId = mObject->mDataIndex;
     int mine = 0;
     int other = 0;
     for (i = 1; i < 3; i++) {
@@ -307,15 +307,15 @@ int cf::CtrlMovePC::updateTop() {
     mPlayer = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
     if (mPlayer != 0 && mine != 0 && mObject->getMainAnimTarget() != 0 && mPlayer->getMainAnimTarget() != 0) {
         mVec6C = mPos;
-        mPos = *mPlayer->CfObject_getPosVector();
-        mFloat100 = mPlayer->CfObject_getMoveHeadAngle();
+        mPos = *mPlayer->getPosVector();
+        mFloat100 = mPlayer->getRotY();
         if (mFlags4C & 0x80000000u) {
             mVec6C = mPos;
             mFlags4C &= ~0x80000000u;
         }
 
         // --- direction and distance to the leader ---
-        mVec84.sub(mPos, *mObject->CfObject_getPosVector());
+        mVec84.sub(mPos, *mObject->getPosVector());
         mDistFC = mVec84.length();
         f32 dist = mDistFC;
         if (dist) {
@@ -359,7 +359,7 @@ int cf::CtrlMovePC::updateTop() {
             } else {
                 if (!(mFlags50 & 0x8u)) {
                     mVec9C = mPos;
-                    mVec9C.y = mObject->CfObject_getPosVector()->y;
+                    mVec9C.y = mObject->getPosVector()->y;
                     if (own->field0C.test(0x2)) {
                         mFlags50 |= 0x8u;
                     }
@@ -393,7 +393,7 @@ int cf::CtrlMovePC::updateTop() {
         // --- fixed goal (0x1000, mVecCC) from the map gimmick or the animation flags ---
         if (!(mFlags4C & 0x1000u)) {
             if (getUnk80664658()->mFlags & 0x8000u) {
-                if (getUnk80664658()->probeLockAccept(mObject->CfObject_getPosVector()) == 0) {
+                if (getUnk80664658()->probeLockAccept(mObject->getPosVector()) == 0) {
                     mFlags4C |= 0x1000u;
                     mVecCC = mPos;
                 }
@@ -417,8 +417,8 @@ int cf::CtrlMovePC::updateTop() {
                     mFlags4C &= ~0xA000u;
                 }
                 if (mFlags4C & 0x1000u) {
-                    f32 dx = mVecCC.x - mObject->CfObject_getPosVector()->x;
-                    f32 dz = mVecCC.z - mObject->CfObject_getPosVector()->z;
+                    f32 dx = mVecCC.x - mObject->getPosVector()->x;
+                    f32 dz = mVecCC.z - mObject->getPosVector()->z;
                     if (dx * dx + dz * dz <= 0.25f) {
                         mFlags4C |= 0x2000u;
                         mVecCC = mPos;
@@ -433,7 +433,7 @@ int cf::CtrlMovePC::updateTop() {
             mFlags4C |= 0x400u;
         }
 
-        cf::CtrlPc* leadCtrl = (cf::CtrlPc*)mPlayer->CfObject_getCurrentTarget();
+        cf::CtrlPc* leadCtrl = (cf::CtrlPc*)mPlayer->getController();
         if (leadCtrl != 0) {
             f32 speed = leadCtrl->mField14;
             if (speed >= 0.6f) {
@@ -462,13 +462,13 @@ int cf::CtrlMovePC::updateTop() {
 
         // --- ticks we have stood still ---
         ml::CVec3 diff;
-        diff.sub(mVecA8, *mObject->CfObject_getPosVector());
+        diff.sub(mVecA8, *mObject->getPosVector());
         if (diff.lenSq() <= 1.0f) {
             if (++mArr124[0] >= 1000) {
                 mArr124[0] = 1000;
             }
         } else {
-            mVecA8 = *mObject->CfObject_getPosVector();
+            mVecA8 = *mObject->getPosVector();
             mArr124[0] = 0;
             mArr124[1] = 0;
             mArr124[2] = 0;
@@ -506,14 +506,14 @@ int cf::CtrlMovePC::updateTop() {
                         requestReposition();
                     } else {
                         ml::CVec3 moved;
-                        moved.sub(mVecD8, *mObject->CfObject_getPosVector());
+                        moved.sub(mVecD8, *mObject->getPosVector());
                         if (moved.lenSq() <= 225.0f) {
                             if (++mArr124[10] >= 300) {
                                 mArr124[10] = 0;
                                 requestReposition();
                             }
                         } else {
-                            mVecD8 = *mObject->CfObject_getPosVector();
+                            mVecD8 = *mObject->getPosVector();
                             mArr124[10] = 0;
                         }
                     }
@@ -546,7 +546,7 @@ int cf::CtrlMovePC::updateTop() {
             mFlags50 &= ~0x80000u;
         } else {
             cf::CtrlPc* otherCtrl =
-                (cf::CtrlPc*)cf::CfGameManager::getPlayer(other)->CfObject_getCurrentTarget();
+                (cf::CtrlPc*)cf::CfGameManager::getPlayer(other)->getController();
             if (otherCtrl != 0) {
                 if (otherCtrl->mMovePc.mShort120 == 2) {
                     mShort120 = 1;
@@ -656,13 +656,13 @@ void cf::CtrlMovePC::func_8019A9C4() {
         // Too far from the leader, and from the object it is tied to: ask for a new spot.
         if (mPlayer != 0) {
             ml::CVec3 diff;
-            diff.sub(*mPlayer->CfObject_getPosVector(), *mObject->CfObject_getPosVector());
+            diff.sub(*mPlayer->getPosVector(), *mObject->getPosVector());
             if (400.0f <= diff.lenSq() || 8.0f <= ml::math::abs(diff.y)) {
                 if (mPlayer->CObjectParam_getTargetId() != 0) {
                     cf::CfObjectActor* tied = MapFx_ResolveOwner(
                         findObjectById(mPlayer->CObjectParam_getTargetId()));
                     if (tied != 0) {
-                        diff.sub(*tied->CfObject_getPosVector(), *mObject->CfObject_getPosVector());
+                        diff.sub(*tied->getPosVector(), *mObject->getPosVector());
                         if (400.0f <= diff.lenSq() || 8.0f <= ml::math::abs(diff.y)) {
                             mFlags4C |= 0x80u;
                         }
@@ -684,8 +684,8 @@ void cf::CtrlMovePC::func_8019A9C4() {
     }
 
     mVec6C = mPos;
-    mPos = *mPlayer->CfObject_getPosVector();
-    mFloat100 = mPlayer->CfObject_getMoveHeadAngle();
+    mPos = *mPlayer->getPosVector();
+    mFloat100 = mPlayer->getRotY();
     if (mFlags4C & 0x80000000u) {
         mVec6C = mPos;
         mFlags4C &= ~0x80000000u;
@@ -725,30 +725,30 @@ void cf::CtrlMovePC::func_8019A9C4() {
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000) != 0
         || cf::CBattleManager::getInstance()->mChain.isBattleType()
         || cf::CBattleManager::isChainRunning()) {
-        mVecA8 = *mObject->CfObject_getPosVector();
+        mVecA8 = *mObject->getPosVector();
         mArr124[8] = 0;
         return;
     }
 
     // --- count the ticks we stand still while far from the leader ---
     ml::CVec3 diff;
-    diff.sub(mVecA8, *mObject->CfObject_getPosVector());
-    cf::CtrlPc* ctrl = (cf::CtrlPc*)mObject->CfObject_getCurrentTarget();
+    diff.sub(mVecA8, *mObject->getPosVector());
+    cf::CtrlPc* ctrl = (cf::CtrlPc*)mObject->getController();
     if (diff.lenSq() <= 1.0f && ctrl->mField14 >= 0.1f && condC == 0) {
-        diff.sub(mPos, *mObject->CfObject_getPosVector());
+        diff.sub(mPos, *mObject->getPosVector());
         if (diff.lenSq() >= 2500.0f) {
             mArr124[8]++;
         } else {
-            mVecA8 = *mObject->CfObject_getPosVector();
+            mVecA8 = *mObject->getPosVector();
             mArr124[8] = 0;
         }
     } else {
-        mVecA8 = *mObject->CfObject_getPosVector();
+        mVecA8 = *mObject->getPosVector();
         mArr124[8] = 0;
     }
 
     if ((getUnk80664658()->mFlags & 0x8000u) && !(mFlags4C & 0x20u)) {
-        if (getUnk80664658()->probeLockAccept(mObject->CfObject_getPosVector()) != 0) {
+        if (getUnk80664658()->probeLockAccept(mObject->getPosVector()) != 0) {
             mFlags4C |= 0x20u;
         } else {
             mFlags4C |= 0x80u;
@@ -756,7 +756,7 @@ void cf::CtrlMovePC::func_8019A9C4() {
     }
 
     // --- warp next to the leader when stuck, too far away or asked to ---
-    diff.sub(mPos, *mObject->CfObject_getPosVector());
+    diff.sub(mPos, *mObject->getPosVector());
     if (mArr124[8] >= 210 || diff.lenSq() >= 10000.0f || (mFlags4C & 0x180u)) {
         if (mObject->getHp() <= 0.0f) {
             return;
@@ -791,9 +791,9 @@ void cf::CtrlMovePC::func_8019A9C4() {
             return;
         }
         mFlags4C &= ~0x180u;
-        mObject->CfObject_syncMoveTarget(&spot);
-        mObject->CfObject_syncModelRate(1.0f);
-        mObject->setMoveSpeedGated(20.0f);
+        mObject->warp(&spot);
+        mObject->setTransparency(1.0f);
+        mObject->fadeIn(20.0f);
         if (mObject->getMainAnimTarget() != 0) {
             mObject->getMainAnimTarget()->mAnimOffset = ml::CVec3::zero;
         }
@@ -836,7 +836,7 @@ int cf::CtrlMovePC::updateWalk() {
                 mArr124[3] = 0;
             } else {
                 ml::CVec3 diff;
-                diff.sub(*mObject->CfObject_getPosVector(), mVecC0);
+                diff.sub(*mObject->getPosVector(), mVecC0);
                 if (mFlags4C & 0x04000000u) {
                     if (diff.x * diff.x + diff.z * diff.z <= 2.25f) {
                         mArr124[3] = 0;
@@ -862,9 +862,9 @@ int cf::CtrlMovePC::updateWalk() {
                 f32 angle = mFloat104
                           + side * (ml::quarterpi + 0.5f * ml::quarterpi * (mArr124[3] & 1));
                 ml::CVec3 dir(ml::math::sin(angle), 0.0f, ml::math::cos(angle));
-                ml::CVec3 from(mObject->CfObject_getPosVector()->x,
-                               0.5f + mObject->CfObject_getPosVector()->y,
-                               mObject->CfObject_getPosVector()->z);
+                ml::CVec3 from(mObject->getPosVector()->x,
+                               0.5f + mObject->getPosVector()->y,
+                               mObject->getPosVector()->z);
                 ml::CVec3 spot = from + dir * 5.0f;
                 if (sEneColiProbe->walkSegment(&mObject->mColi, from, spot, 0, 0,
                         &sEneColiProbeBuffer) == 0) {
@@ -885,7 +885,7 @@ int cf::CtrlMovePC::updateWalk() {
                     mArr124[3] = -60;
                 }
                 ml::CVec3 diff;
-                diff.sub(*mObject->CfObject_getPosVector(), mVecC0);
+                diff.sub(*mObject->getPosVector(), mVecC0);
                 if (diff.x * diff.x + diff.z * diff.z <= 0.25f) {
                     goal = &mVec54;
                 }
@@ -897,9 +897,9 @@ int cf::CtrlMovePC::updateWalk() {
         pathLevel = mPlayer->mColi.mLevel;
         mPlayer->mColi.setLevel(pathLevel - 3);
         if (mVec90.x || mVec90.z) {
-            ml::CVec3 from(mObject->CfObject_getPosVector()->x,
-                           0.5f + mObject->CfObject_getPosVector()->y,
-                           mObject->CfObject_getPosVector()->z);
+            ml::CVec3 from(mObject->getPosVector()->x,
+                           0.5f + mObject->getPosVector()->y,
+                           mObject->getPosVector()->z);
             if (sEneColiProbe->walkSegment(&mObject->mColi, from,
                     from + mVec90 * 2.0f, 0, 0, &sEneColiProbeBuffer) != 0) {
                 if (mArr124[3]++ >= 15) {
@@ -907,7 +907,7 @@ int cf::CtrlMovePC::updateWalk() {
                     mFloat104 = ml::math::atan2Rad(mVec90.x, mVec90.z);
                     f32 angle = mFloat104 + ml::pi;
                     ml::CVec3 back(ml::math::sin(angle), 0.0f, ml::math::cos(angle));
-                    mVecC0 = *mObject->CfObject_getPosVector() + back * 3.0f;
+                    mVecC0 = *mObject->getPosVector() + back * 3.0f;
                     if (this->followRoute(&mVecC0, 1) != 0) {
                         goal = &mVecC0;
                         mFlags4C |= 0x06000000u;
@@ -925,11 +925,11 @@ int cf::CtrlMovePC::updateWalk() {
 
     // ---- common tail: follow the route node while one is held ----
     if (mpSomePtr != 0) {
-        if (mpSomePtr->updateWalker(mpDataPtr->mField28->CfObject_getPosVector(), goal,
+        if (mpSomePtr->updateWalker(mpDataPtr->mField28->getPosVector(), goal,
                 0.0f, 0.0f, 1) != 0) {
             mFlags4C &= ~0x01000000u;
             ml::CVec3 dir;
-            dir = *goal - *mpDataPtr->mField28->CfObject_getPosVector();
+            dir = *goal - *mpDataPtr->mField28->getPosVector();
             if (dir.x || dir.y || dir.z) {
                 dir.normalizeSub();
             }
@@ -1054,8 +1054,8 @@ int cf::CtrlMovePC::updateApproach() {
                     if (p == 0 || mShort122 == i) {
                         continue;
                     }
-                    if (diff.sub(*p->CfObject_getPosVector(), mPos).lenSq() <= mDistFC * mDistFC) {
-                        if (diff.sub(*p->CfObject_getPosVector(), *mObject->CfObject_getPosVector()).lenSq() <= 12.25f) {
+                    if (diff.sub(*p->getPosVector(), mPos).lenSq() <= mDistFC * mDistFC) {
+                        if (diff.sub(*p->getPosVector(), *mObject->getPosVector()).lenSq() <= 12.25f) {
                             follow = 1;
                         }
                     }
@@ -1105,7 +1105,7 @@ int cf::CtrlMovePC::updateApproach() {
 
     // --- goal distance bookkeeping ---
     ml::CVec3 delta;
-    delta.sub(*mObject->CfObject_getPosVector(), mVec54);
+    delta.sub(*mObject->getPosVector(), mVec54);
     f32 dist2;
     if (delta.y * delta.y <= 9.0f || (mFlags50 & 1u)) {
         dist2 = delta.x * delta.x + delta.z * delta.z;      // horizontal only
@@ -1265,9 +1265,9 @@ int cf::CtrlMovePC::facingSinCosUpdate() {
     if (mFlags4C & 0x00040000u) {        // rlwinm. bit 13
         mVec90.y = 0.0f;      // 0x94 = 0.0
         cf::CfObjectActor* w = mObject;
-        f32 s = w->CfObject_getMoveHeadAngle();                 // vtable 0x5b4
+        f32 s = w->getRotY();                 // vtable 0x5b4
         mVec90.x = ml::math::sin(s);
-        f32 c = mObject->CfObject_getMoveHeadAngle();
+        f32 c = mObject->getRotY();
         mVec90.z = ml::math::cos(c);
         this->setFacing((const ml::CVec3*)&mVec90, 1.0f);
     } else {
@@ -1303,10 +1303,10 @@ int cf::CtrlMovePC::steerToGoal() {
     goal = goalSel;
 
     ml::CVec3 dGoal;
-    dGoal.sub(*mObject->CfObject_getPosVector(), goal);
+    dGoal.sub(*mObject->getPosVector(), goal);
     int act = 0;
     ml::CVec3 dSelf;
-    dSelf.sub(*mObject->CfObject_getPosVector(), mPos);
+    dSelf.sub(*mObject->getPosVector(), mPos);
     f32 dist = dSelf.lenSq();
 
     // First non-this party member; take it when it is at least as close as we
@@ -1318,7 +1318,7 @@ int cf::CtrlMovePC::steerToGoal() {
             continue;
         }
         ml::CVec3 diff;
-        diff.sub(*p->CfObject_getPosVector(), mPos);
+        diff.sub(*p->getPosVector(), mPos);
         f32 other = diff.lenSq();
         if (dist > other || (dist == other && mShort122 == 2)) {
             best = p;
@@ -1328,7 +1328,7 @@ int cf::CtrlMovePC::steerToGoal() {
 
     if (best != 0) {
         ml::CVec3 diff;
-        f32 other = diff.sub(*mObject->CfObject_getPosVector(), *best->CfObject_getPosVector()).lenSq();
+        f32 other = diff.sub(*mObject->getPosVector(), *best->getPosVector()).lenSq();
         if (dist > other) {
             dist = other;
             dSelf = diff;
@@ -1384,8 +1384,8 @@ int cf::CtrlMovePC::steerToGoal() {
         }
 
         // --- steer: rotate the facing toward the approach vector ---
-        ml::CVec3 facing(ml::math::sin(mObject->CfObject_getMoveHeadAngle()), 0.0f,
-                         ml::math::cos(mObject->CfObject_getMoveHeadAngle()));
+        ml::CVec3 facing(ml::math::sin(mObject->getRotY()), 0.0f,
+                         ml::math::cos(mObject->getRotY()));
         ml::CVec3 right;
         facing.cross(right, ml::CVec3(0.0f, 1.0f, 0.0f));
         // Right vector is flattened onto the XZ plane before normalizing.
@@ -1420,7 +1420,7 @@ int cf::CtrlMovePC::steerToGoal() {
                 work.x = work.z = 0.0f;
                 ml::CVec3 dir = work;
                 dir.normalizeSub();
-                ml::CVec3 from = *mObject->CfObject_getPosVector() - dir * 0.3f;
+                ml::CVec3 from = *mObject->getPosVector() - dir * 0.3f;
                 if (isSegmentBlocked(from - facing, from + facing, 0, 0x2000) == 0) {
                     if (dGoal.x || dGoal.z) {
                         hit = 0;
@@ -1441,7 +1441,7 @@ int cf::CtrlMovePC::steerToGoal() {
                 work.y = 0.0f;
                 ml::CVec3 dir = work;
                 dir.normalizeSub();
-                ml::CVec3 from = *mObject->CfObject_getPosVector() - dir * 0.3f;
+                ml::CVec3 from = *mObject->getPosVector() - dir * 0.3f;
                 if (isSegmentBlocked(from - facing, from + facing, 0, 0x2000) == 0) {
                     if (dGoal.y) {
                         hit = 0;
@@ -1494,10 +1494,10 @@ int cf::CtrlMovePC::updateFollow() {
             cf::CfObjectMove* p = cf::CfGameManager::getPlayer(i);
             if (p != NULL && mShort122 != i) {
                 ml::CVec3 d;
-                if (d.sub(*p->CfObject_getPosVector(), mPos).lenSq() <= mDistFC * mDistFC) {
+                if (d.sub(*p->getPosVector(), mPos).lenSq() <= mDistFC * mDistFC) {
                     // Keep to the far side of the first member in range.
                     bestLen = nw4r::math::FSqrt(
-                        d.sub(*p->CfObject_getPosVector(), *mObject->CfObject_getPosVector()).lenSq());
+                        d.sub(*p->getPosVector(), *mObject->getPosVector()).lenSq());
                     if (bestLen) {
                         goal = d / bestLen;
                     }
@@ -1509,7 +1509,7 @@ int cf::CtrlMovePC::updateFollow() {
         if (bestLen < 4.0f) {
             if (bestLen < 3.0f) {
                 if (mFlags4C & 0x20000000u) {
-                    ml::CVec3 dir = *mObject->CfObject_getPosVector() - goal;
+                    ml::CVec3 dir = *mObject->getPosVector() - goal;
                     if (this->followRoute(&dir, 1) != 0) {
                         this->chaseTarget(&mVec90, &dir);
                         this->setFacing(&mVec90, 0.2f);
@@ -1598,7 +1598,7 @@ int cf::CtrlMovePC::updateReposition() {
             if (p == 0 || mObject == p) {
                 continue;
             }
-            ml::CVec3* pp = p->CfObject_getPosVector();
+            ml::CVec3* pp = p->getPosVector();
             v.sub(*pp, target);
             if (v.x * v.x + v.z * v.z < 0.4899999797344208f
                 && ml::math::abs(v.y) < 2.0f) {
@@ -1688,10 +1688,10 @@ int cf::CtrlMovePC::updateReposition() {
 
     // Reset the embedded move object: query handle, apply facing angle and
     // state, then clear the move-sub velocity.
-    mObject->CfObject_syncMoveTarget((const ml::CVec3*)&goal);
-    mObject->CfObject_setMoveYaw(mFloat100);
-    mObject->CfObject_syncModelRate(1.0f);
-    mObject->setMoveSpeedGated(20.0f);
+    mObject->warp((const ml::CVec3*)&goal);
+    mObject->snapRotY(mFloat100);
+    mObject->setTransparency(1.0f);
+    mObject->fadeIn(20.0f);
 
     if (mObject->getMainAnimTarget() != 0) {
         setAnimPosVec(mObject->getMainAnimTarget(), &ml::CVec3::zero);
@@ -1739,7 +1739,7 @@ int cf::CtrlMovePC::tickState() {
                     dir.y = 0.0f;
                     if (dir.x || dir.y || dir.z) {
                         dir.normalizeSub();
-                        ml::CVec3 probe = *mObject->CfObject_getPosVector() + dir;
+                        ml::CVec3 probe = *mObject->getPosVector() + dir;
                         probe.y += 1.0f;
                         if (ScnRes_VertRayForward_E398(&probe, -3.0f, ScnRes_slopeCos45, 0x44a05, 0, 0) != 0
                             && ScnRes_EntryFlagThunk_E5A4(0x400, 0) != 0) {
@@ -1773,9 +1773,9 @@ int cf::CtrlMovePC::tickState() {
     if (hold) {
         if (mDistFC < 2.0f) {
             if (mFlags4C & 0x20000000u) {
-                ml::CVec3 dir = *mObject->CfObject_getPosVector() - mVec78;
+                ml::CVec3 dir = *mObject->getPosVector() - mVec78;
                 this->chaseTarget(&mVec90, &dir);
-                dir = *mObject->CfObject_getPosVector() + mVec90 * 0.8f;
+                dir = *mObject->getPosVector() + mVec90 * 0.8f;
                 dir.y += 2.0f;
                 int clear = 0;
                 if (ScnRes_VertRayForward_E398(&dir, -4.0f, ScnRes_slopeCos45, 0x4a05, 0, 0) != 0) {
@@ -1875,9 +1875,9 @@ int cf::CtrlMovePC::counterFacingUpdate() {
         cf::CActParamAnimGame* sub = w->getMainAnimTarget();
         u16 flag = sub->field530;
         if ((flag & 1u) == 0) {                // clrlwi. bit 31
-            f32 a = w->CfObject_getMoveHeadAngle();             // vtable 0x5b4
+            f32 a = w->getRotY();             // vtable 0x5b4
             mVec90.x = ml::math::sin(a);
-            f32 b = mObject->CfObject_getMoveHeadAngle();
+            f32 b = mObject->getRotY();
             mVec90.z = ml::math::cos(b);
             this->setFacing((const ml::CVec3*)&mVec90, 1.0f);
             return 0;
@@ -1900,7 +1900,7 @@ f32 cf::CtrlMovePC::probeGoalAngle() {
     ml::CVec3 goal = mVec54;
     goal.y += 1.0f;
     for (int i = 0; i < 2; i++) {
-        f32 ang = mObject->CfObject_getMoveHeadAngle();
+        f32 ang = mObject->getRotY();
         for (int j = 0; j < 4; j++) {
             ml::CVec3 dir(2.0f * ml::math::sin(ang), 0.0f, 2.0f * ml::math::cos(ang));
             ml::CVec3 normal;
@@ -1917,7 +1917,7 @@ f32 cf::CtrlMovePC::probeGoalAngle() {
         }
         goal.y -= 3.0f;
     }
-    return mObject->CfObject_getMoveHeadAngle();
+    return mObject->getRotY();
 }
 // ============================================================================
 // updatePairFollow - pair-follow mode update (0x2A8 bytes)
@@ -1941,7 +1941,7 @@ void cf::CtrlMovePC::updatePairFollow() {
             int hold = 1;
             if (mObject->getMainAnimTarget()->field4EC.test(0x100u)) {
                 ml::CVec3 diff;
-                diff.sub(*mObject->CfObject_getPosVector(), mVecF0);
+                diff.sub(*mObject->getPosVector(), mVecF0);
                 if (diff.lenSq() <= 0.36f) {
                     hold = 0;
                     mFlags50 &= ~0x200u;
@@ -1983,7 +1983,7 @@ void cf::CtrlMovePC::updatePairFollow() {
         // Probe rings around the character until a reachable ground spot appears.
         for (int i = 0; i < 4; i++) {
             if (mArr124[16] < 0xF0) {
-                ml::CVec3 probe(*mObject->CfObject_getPosVector());
+                ml::CVec3 probe(*mObject->getPosVector());
                 probe.y += 5.0f;
                 f32 angle = (mArr124[16] & 7) * ml::quarterpi;
                 f32 radius = 1.0f + (mArr124[16] >> 4);

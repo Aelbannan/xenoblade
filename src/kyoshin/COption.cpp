@@ -454,10 +454,10 @@ void COption::tickConfigSync() {
             if (voiceLanguage != CGameOption::getInstance()->mVoiceLanguage) {
                 if (cf::CfGameManager::isManagerInitialized() && !(gmPauseFlags & 0x1000000)) {
                     for (cf::CfObject* obj = firstObjB68(); obj != nullptr; obj = nextObjB68(obj)) {
-                        static_cast<cf::CfObjectMove*>(obj)->relaySubB0Slot2C();
+                        static_cast<cf::CfObjectMove*>(obj)->reloadRes();
                     }
                     for (cf::CfObject* obj = firstObjB48(); obj != nullptr; obj = nextObjB48(obj)) {
-                        static_cast<cf::CfObjectMove*>(obj)->relaySubB0Slot2C();
+                        static_cast<cf::CfObjectMove*>(obj)->reloadRes();
                     }
                 }
             }

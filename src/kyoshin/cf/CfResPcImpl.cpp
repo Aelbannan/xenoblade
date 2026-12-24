@@ -46,7 +46,7 @@ cf::CfResPcImpl::CfResPcImpl(CfObjectMove* parent)
 
 // The object is sound-enabled (mFlags68 bit 0x200000) and its move is active.
 inline bool cf::CfResPcImpl::isParentLive() const {
-    return (mObject->mFlags68 & 0x200000) != 0 && mObject->CfObject_isMoveActiveNow() != 0;
+    return (mObject->mFlags68 & 0x200000) != 0 && mObject->isReady() != 0;
 }
 
 // Close the sound record of the character.
@@ -66,18 +66,18 @@ int cf::CfResPcImpl::isReady() const
 }
 
 // Playable characters.
-int cf::CfResPcImpl::getObjectTypeMask() { return 2; }
+int cf::CfResPcImpl::getObjectTypeMask() { return cf::CfObject::KIND_PC; }
 
 // Drop the models and forget the shared table entries.
 void cf::CfResPcImpl::release() {
-    mObject->CfObjectMove_detachModelList();
-    mObject->CfObjectModel_releaseModelList();
-    CfModel_ReattachTrg(mObject);
-    mObject->CfObjectModel_releaseModelSub();
-    mObject->field_0x90 = 0;
-    mObject->mMcaRes94 = 0;
-    mObject->mField704 = 0;
-    mObject->resetAnimModeArgs();
+    mObject->releaseWeaponMotion();
+    mObject->releaseMotion();
+    mObject->detachEffects();
+    mObject->releaseModel();
+    mObject->mModelData = 0;
+    mObject->mMotionData = 0;
+    mObject->mWeaponMotionData = 0;
+    mObject->resetAct();
     mMotionEntryIndex = -1;
     field_3A = -1;
     mWeaponMotionEntryIndex = -1;
@@ -87,7 +87,7 @@ void cf::CfResPcImpl::release() {
 // Objects on shared table entries (bit 31) only: invalidate the motion entry
 // first, so that it is read again (used when the voice language changes).
 void cf::CfResPcImpl::forceReload() {
-    if (mObject->unk64 & 0x80000000) {
+    if (mObject->mKindFlags & 0x80000000) {
         int res = getResId(0);
         if (res != 0) {
             ResInfoTable* inst = CfRes_getInstanceField();
@@ -113,7 +113,7 @@ u32 cf::CfResPcImpl::getResId(int idx)
 void cf::CfResPcImpl::loadPcState(int keepPartIds) {
     CfSpawnRecord buf;
     release();
-    cf::CfGameManager::fillPcSpawnRecord(mObject->unk8C_3, &buf, 0, 1);
+    cf::CfGameManager::fillPcSpawnRecord(mObject->mDataIndex, &buf, 0, 1);
     mKeepPartIds = keepPartIds;
     if (keepPartIds == 0) {
         setResId(0, buf.w00);
@@ -127,14 +127,14 @@ void cf::CfResPcImpl::loadPcState(int keepPartIds) {
     if (buf.h1E != 0) {
         setResId(7, buf.w18);
     }
-    mObject->field_70C[0] = buf.h1C;
-    mObject->field_70C[1] = buf.h1E;
-    mObject->field_710[0] = buf.h20;
-    mObject->field_710[1] = buf.h22;
-    mObject->field_0x6C |= 0x1;
+    mObject->mWeaponMounts[0] = buf.h1C;
+    mObject->mWeaponMounts[1] = buf.h1E;
+    mObject->mWeaponIds[0] = buf.h20;
+    mObject->mWeaponIds[1] = buf.h22;
+    mObject->mLoadFlags |= 0x1;
     mState = 0;
     mReloadDelay = 3;
-    mObject->field_0x6C |= 0x1;
+    mObject->mLoadFlags |= 0x1;
 }
 
 // Play a sound of the character's record and give it the priority when one is
@@ -177,9 +177,9 @@ int cf::CfResPcImpl::getSoundRecord() const {
 int cf::CfResPcImpl::requestBattleMotion() {
     int result = 0;
     cf::CfObjectMove* parent = mObject;
-    if (parent->unk64 & 0x2) {
+    if (parent->mKindFlags & cf::CfObject::KIND_PC) {
         s16 state = mEntryIndex;
-        result = parent->unk8C_3;
+        result = parent->mDataIndex;
         if (state < 0) {
             return 0;
         }
@@ -194,17 +194,17 @@ int cf::CfResPcImpl::requestBattleMotion() {
     return result;
 }
 
-// Drop the effect archive that CfObjectMove_loadResourceById creates effects from.
+// Drop the effect archive that createEffect creates effects from.
 void cf::CfResPcImpl::releaseEffectRes() {
-    ResInfoEntry* entry = mObject->mField6DC;
+    ResInfoEntry* entry = mObject->mEffectResEntry;
     if (entry != 0) {
         entry->field_0x2C->cancelPendingRead(entry);
-        if (mObject->unk64 & 0x2) {
-            CfRes_releaseCachedBase(mObject->mField6DC, true);
+        if (mObject->mKindFlags & cf::CfObject::KIND_PC) {
+            CfRes_releaseCachedBase(mObject->mEffectResEntry, true);
         }
     }
-    mObject->mField6DC = 0;
-    mObject->mField6E0 = 0;
+    mObject->mEffectResEntry = 0;
+    mObject->mEffectResToken = 0;
 }
 
 // Request a body part model (slot 1..5) and note it in the matching load flag.
@@ -221,15 +221,15 @@ int cf::CfResPcImpl::requestResourceByBits(u32 token, u32 part) {
     if (ok) {
         setResId(part, token);
         if ((int)part == 1) {
-            mObject->field_0x6C |= 0x20;
+            mObject->mLoadFlags |= 0x20;
         } else if ((int)part == 2) {
-            mObject->field_0x6C |= 0x40;
+            mObject->mLoadFlags |= 0x40;
         } else if ((int)part == 3) {
-            mObject->field_0x6C |= 0x80;
+            mObject->mLoadFlags |= 0x80;
         } else if ((int)part == 4) {
-            mObject->field_0x6C |= 0x100;
+            mObject->mLoadFlags |= 0x100;
         } else if ((int)part == 5) {
-            mObject->field_0x6C |= 0x200;
+            mObject->mLoadFlags |= 0x200;
         }
         mState = 1;
     }
@@ -248,7 +248,7 @@ int cf::CfResPcImpl::requestMotion(int id) {
         return 0;
     }
     int ret;
-    if (mObject->unk64 & 0x80000000) {
+    if (mObject->mKindFlags & 0x80000000) {
         ret = CfRes_tryResolveType0(mMotionEntryIndex, id, 5);
     } else {
         ret = CfRes_tryResolveByBits(v, id, 3);
@@ -256,7 +256,7 @@ int cf::CfResPcImpl::requestMotion(int id) {
     bool ok = ret != 0;
     if (ok) {
         setResId(0, id);
-        mObject->field_0x6C |= 0x10;
+        mObject->mLoadFlags |= 0x10;
         mState = 1;
     }
     return ok;
@@ -269,14 +269,14 @@ int cf::CfResPcImpl::requestWeaponMotion(int id) {
         return 0;
     }
     int ret;
-    if (mObject->unk64 & 0x80000000) {
+    if (mObject->mKindFlags & 0x80000000) {
         ret = CfRes_tryResolveType0(mWeaponMotionEntryIndex, id, 5);
     } else {
         ret = CfRes_tryResolveByBits(v, id, 3);
     }
     bool ok = ret != 0;
     if (ok) {
-        mObject->field_0x6C |= 0x20000;
+        mObject->mLoadFlags |= 0x20000;
         if ((u32)mState > 1) {
             mState = 2;
         }
@@ -293,15 +293,15 @@ int cf::CfResPcImpl::requestWeapon(u32 id, u32 hand) {
     if (state < 0) {
         return 0;
     }
-    mObject->CfObjectMove_releaseSlotById(hand);
+    mObject->releaseWeapon(hand);
     int ret = CfRes_tryResolveByBits(state, cf::CfBdat::resolveWpnTok(id), 3);
     bool ok = ret != 0;
     setResId(6, id);
     if (ok) {
         if ((int)hand == 1) {
-            mObject->field_0x6C |= 0x2000;
+            mObject->mLoadFlags |= 0x2000;
         } else {
-            mObject->field_0x6C |= 0x1000;
+            mObject->mLoadFlags |= 0x1000;
         }
         if (mState > 1) {
             mState = 2;
@@ -326,7 +326,7 @@ void cf::CfResPcImpl::setResId(int idx, u32 value)
 // Count the object in the shared table entries that still hold its motion; the
 // second counter holds only the users that want it loaded.
 void cf::CfResPcImpl::countEntryUsers() {
-    if (!(mObject->unk64 & 0x80000000)) {
+    if (!(mObject->mKindFlags & 0x80000000)) {
         return;
     }
     if (CfRes_getInstanceField() == 0) {
@@ -337,10 +337,10 @@ void cf::CfResPcImpl::countEntryUsers() {
         if (state < 0) {
             continue;
         }
-        if (mObject->unk64 & 0x10000) {
+        if (mObject->mKindFlags & 0x10000) {
             continue;
         }
-        ResInfoEntry* obj = CfRes_getEntryPtrCol0(state);
+        ResInfoEntry* obj = CfRes_getEneNpcEntry(state);
         if (obj == 0) {
             continue;
         }
@@ -348,7 +348,7 @@ void cf::CfResPcImpl::countEntryUsers() {
             continue;
         }
         obj->field_0x38++;
-        if (mObject->field_0x6C & 0x1) {
+        if (mObject->mLoadFlags & 0x1) {
             obj->field_0x3A++;
         }
     }
@@ -358,18 +358,18 @@ void cf::CfResPcImpl::countEntryUsers() {
 // again and ask for a reload.
 void cf::CfResPcImpl::setSuspended(int suspended) {
     if (suspended != 0) {
-        mObject->CfObjectMove_detachModelList();
-        mObject->CfObjectModel_releaseModelList();
-        CfModel_ReattachTrg(mObject);
-        mObject->CfObjectModel_releaseModelSub();
-        mObject->field_0x90 = 0;
-        mObject->mMcaRes94 = 0;
-        mObject->mField704 = 0;
+        mObject->releaseWeaponMotion();
+        mObject->releaseMotion();
+        mObject->detachEffects();
+        mObject->releaseModel();
+        mObject->mModelData = 0;
+        mObject->mMotionData = 0;
+        mObject->mWeaponMotionData = 0;
         mMotionEntryIndex = -1;
         field_3A = -1;
         mWeaponMotionEntryIndex = -1;
-        mObject->field_0x6C &= 0xFFD88C0C;
-        mObject->field_0x6C |= 0x4;
+        mObject->mLoadFlags &= 0xFFD88C0C;
+        mObject->mLoadFlags |= 0x4;
         s16 state = mSharedSlot;
         mState = 0;
         mReloadDelay = 3;
@@ -382,8 +382,8 @@ void cf::CfResPcImpl::setSuspended(int suspended) {
             int result = requestBattleMotion();
             CfRes_setTblHandle(state, result);
         }
-        mObject->field_0x6C &= ~0x4;
-        mObject->field_0x6C |= 0x1;
+        mObject->mLoadFlags &= ~0x4;
+        mObject->mLoadFlags |= 0x1;
         mReloadDelay = 3;
     }
 }
@@ -391,9 +391,9 @@ void cf::CfResPcImpl::setSuspended(int suspended) {
 // The weapon's effect archive (token type 15); not requested for shared (bit 31)
 // objects.
 inline void cf::CfResPcImpl::requestWeaponEffect(u32 token) {
-    if (mEntryIndex >= 0 && !(mObject->unk64 & 0x80000000)) {
+    if (mEntryIndex >= 0 && !(mObject->mKindFlags & 0x80000000)) {
         if (CfRes_tryResolveByBits(mEntryIndex, token, 3) != 0) {
-            mObject->field_0x6C |= 0x40000;
+            mObject->mLoadFlags |= 0x40000;
         }
     }
 }
@@ -402,7 +402,7 @@ inline void cf::CfResPcImpl::requestWeaponEffect(u32 token) {
 inline void cf::CfResPcImpl::requestWeaponSound(u32 token) {
     if (token != 0 && mEntryIndex >= 0) {
         if (CfRes_tryResolveByBits(mEntryIndex, token, 3) != 0) {
-            mObject->field_0x6C |= 0x200000;
+            mObject->mLoadFlags |= 0x200000;
             mState = 1;
         }
     }
@@ -411,28 +411,28 @@ inline void cf::CfResPcImpl::requestWeaponSound(u32 token) {
 inline void cf::CfResPcImpl::requestWeaponRes(u32 id) {
     u32 part = (id >> 20) & 0x7F;
     if (part != 0) {
-        if (mObject->unk8C_3 == 0xB) {
+        if (mObject->mDataIndex == 0xB) {
             requestWeaponEffect(0x7E300400);
             requestWeaponSound(0xA6300400);
         } else {
-            requestWeaponEffect((part << 10) | 0x78000000 | ((u32)mObject->unk8C_3 << 20));
-            requestWeaponSound((part << 10) | 0xA0000000 | ((u32)mObject->unk8C_3 << 20));
+            requestWeaponEffect((part << 10) | 0x78000000 | ((u32)mObject->mDataIndex << 20));
+            requestWeaponSound((part << 10) | 0xA0000000 | ((u32)mObject->mDataIndex << 20));
         }
     } else {
-        mObject->field_0x6C &= ~0x40000;
+        mObject->mLoadFlags &= ~0x40000;
     }
 }
 
 // State 0: drop the old models, wait mReloadDelay frames and request all files.
 void cf::CfResPcImpl::reload() {
-    mObject->CfObjectMove_detachModelList();
-    mObject->CfObjectModel_releaseModelList();
-    CfModel_ReattachTrg(mObject);
-    mObject->CfObjectModel_releaseModelSub();
-    mObject->CfObjectMove_releaseSlotById(0);
-    mObject->CfObjectMove_releaseSlotById(1);
-    mObject->field_0x90 = 0;
-    mObject->mMcaRes94 = 0;
+    mObject->releaseWeaponMotion();
+    mObject->releaseMotion();
+    mObject->detachEffects();
+    mObject->releaseModel();
+    mObject->releaseWeapon(0);
+    mObject->releaseWeapon(1);
+    mObject->mModelData = 0;
+    mObject->mMotionData = 0;
     mMotionEntryIndex = -1;
     field_3A = -1;
     mWeaponMotionEntryIndex = -1;
@@ -449,7 +449,7 @@ void cf::CfResPcImpl::reload() {
     bool cond = gmTestGameFlags(0x2000400) || gmTestGameFlags(0x40000);
     ResInfoTable* inst = CfRes_getInstanceField();
     if (mObject->testFlags6C(0x2)) {
-        mObject->field_0x6C &= ~0x3;
+        mObject->mLoadFlags &= ~0x3;
         return;
     }
     if (!mObject->testFlags6C(0x1)) {
@@ -462,7 +462,7 @@ void cf::CfResPcImpl::reload() {
     int v034_0 = getResId(0);
     int v034_6 = getResId(6);
     int runSync = 1;
-    if (mObject->unk64 & 0x80000000) {
+    if (mObject->mKindFlags & 0x80000000) {
         int reloadReady = 0;
         if (inst != 0) {
             int ret;
@@ -482,7 +482,7 @@ void cf::CfResPcImpl::reload() {
                     found->field_0x0C = 0;
                 }
                 if (v034_6 != 0 &&
-                    ((mObject->field_0x6C & 0x80000) || (mObject->field_0x6C & 0x100000))) {
+                    ((mObject->mLoadFlags & 0x80000) || (mObject->mLoadFlags & 0x100000))) {
                     reloadReady = 1;
                     runSync = 1;
                 }
@@ -492,22 +492,22 @@ void cf::CfResPcImpl::reload() {
             return;
         }
     }
-    if (mObject->unk64 & 0x2) {
+    if (mObject->mKindFlags & cf::CfObject::KIND_PC) {
         if (getResId(6) != 0) {
             requestWeaponRes(getResId(6));
         }
     }
-    cf::CtrlObjectParamEntry* charData = CtrlObjectParam_GetCharEntry(mObject->unk8C_3);
+    cf::CtrlObjectParamEntry* charData = CtrlObjectParam_GetCharEntry(mObject->mDataIndex);
     u32 idx = 0;
     for (int i = 1; i <= 5; i++, idx++) {
         int v = getResId(i);
         u32 slotRes;
-        if (mObject->unk64 & 0x8) {
+        if (mObject->mKindFlags & cf::CfObject::KIND_NPC) {
             slotRes = charData->getSlotRes((u16)(i - 1));
         } else if (mKeepPartIds != 0) {
             slotRes = (u32)v;
         } else {
-            slotRes = bdatPcPartsRes(mObject->unk8C_3, (s16)(u16)charData->field_0E[(u16)idx], (u16)(idx + 1), 0);
+            slotRes = bdatPcPartsRes(mObject->mDataIndex, (s16)(u16)charData->field_0E[(u16)idx], (u16)(idx + 1), 0);
         }
         if ((u32)v != slotRes) {
             v = (int)slotRes;
@@ -515,24 +515,24 @@ void cf::CfResPcImpl::reload() {
         }
         requestResourceByBits((u32)v, (u32)i);
     }
-    if (mObject->unk64 & 0x2) {
-        mObject->setModelListLock(1);
+    if (mObject->mKindFlags & cf::CfObject::KIND_PC) {
+        mObject->useBattleMotion(1);
     }
     requestMotion(v034_0);
     if (runSync != 0) {
-        if (mObject->field_0x6C & 0x100000) {
+        if (mObject->mLoadFlags & 0x100000) {
             CfSpawnRecord buf;
-            cf::CfGameManager::fillPcSpawnRecord(mObject->unk8C_3, &buf, mObject->unk64 >> 31, 0);
-            mObject->field_70C[0] = buf.h1C;
-            mObject->field_70C[1] = buf.h1E;
+            cf::CfGameManager::fillPcSpawnRecord(mObject->mDataIndex, &buf, mObject->mKindFlags >> 31, 0);
+            mObject->mWeaponMounts[0] = buf.h1C;
+            mObject->mWeaponMounts[1] = buf.h1E;
         }
         for (int j = 0; j < 2; j++) {
-            if ((j == 0 && mObject->field_70C[0] != 0) || (j == 1 && mObject->field_70C[1] != 0)) {
+            if ((j == 0 && mObject->mWeaponMounts[0] != 0) || (j == 1 && mObject->mWeaponMounts[1] != 0)) {
                 int v = getResId(j + 6);
                 if (v != 0) {
                     requestWeapon(v, j);
-                    if (mObject->field_70C[j] == 0) {
-                        mObject->field_70C[j] = 4;
+                    if (mObject->mWeaponMounts[j] == 0) {
+                        mObject->mWeaponMounts[j] = 4;
                     }
                 }
             }
@@ -543,28 +543,28 @@ void cf::CfResPcImpl::reload() {
     if (v6 != 0) {
         token = (v6 & 0x07F00000) | 0x58000400;
     }
-    if (mObject->unk64 & 0x2) {
+    if (mObject->mKindFlags & cf::CfObject::KIND_PC) {
         if (token != 0) {
             requestWeaponMotion(token);
         }
-    } else if ((mObject->unk64 & 0x80000000) && runSync != 0 &&
+    } else if ((mObject->mKindFlags & 0x80000000) && runSync != 0 &&
                (gmGameFlags & 0x40000) && inst != 0 && token != 0) {
         u32 sp10 = 0xFFFFFFFF;
         ResInfoEntry* res = 0;
-        if (cf::CfGameManager::initParticleSystem(mObject->unk8C_3) != 0) {
+        if (cf::CfGameManager::initParticleSystem(mObject->mDataIndex) != 0) {
             res = (ResInfoEntry*)inst->findMidEntry((u32)token, &sp10);
         }
         if (res != 0) {
             mWeaponMotionEntry = res;
             mWeaponMotionEntryIndex = -1;
-            mObject->field_0x6C |= 0x20000;
+            mObject->mLoadFlags |= 0x20000;
         } else if (CfRes_tryDelegateLoad1(token, 4) != 0) {
             u32 spC;
             u32 sp8;
             ResInfoEntry* found = inst->findResEntry((u32)token, &spC, &sp8);
             if (found != 0) {
                 mWeaponMotionEntryIndex = (u16)sp8;
-                mObject->field_0x6C |= 0x20000;
+                mObject->mLoadFlags |= 0x20000;
                 found->field_0x0C = 0;
             }
         }
@@ -579,8 +579,8 @@ inline u8* cf::CfResPcImpl::getBodyRes() {
         if (mEntryIndex < 0) {
             res = 0;
         } else {
-            u16 pcNo = mObject->unk8C_3;
-            ResInfoEntry* parts = CfRes_getPcGridEntry(mEntryIndex, 0);
+            u16 pcNo = mObject->mDataIndex;
+            ResInfoEntry* parts = CfRes_getPcEntry(mEntryIndex, 0);
             res = (u8*)parts[1].field_0x2C->getResourceBase(&parts[1], pcNo);
         }
     }
@@ -594,20 +594,20 @@ void cf::CfResPcImpl::advance() {
     if (state < 0) {
         return;
     }
-    u16 slot = mObject->unk8C_3;
-    ResInfoEntry* a = CfRes_getPcGridEntry(state, 0);
-    ResInfoEntry* b = (ResInfoEntry*)CfRes_getArrayElem12Idx(state);
-    ResInfoEntry* c = (ResInfoEntry*)CfRes_getArrayElem22Idx(state);
-    ResInfoEntry* f = (ResInfoEntry*)CfRes_getArrayElem20Idx(state);
-    bool usesSharedEntry = mObject->unk64 & 0x80000000;
+    u16 slot = mObject->mDataIndex;
+    ResInfoEntry* a = CfRes_getPcEntry(state, 0);
+    ResInfoEntry* b = CfRes_getPcMotionEntry(state);
+    ResInfoEntry* c = CfRes_getPcEffectEntry(state);
+    ResInfoEntry* f = CfRes_getPcBattleMotionEntry(state);
+    bool usesSharedEntry = mObject->mKindFlags & 0x80000000;
     if (usesSharedEntry) {
-        b = (ResInfoEntry*)CfRes_getEntryPtrCol0(mMotionEntryIndex);
+        b = CfRes_getEneNpcEntry(mMotionEntryIndex);
         c = 0;
     }
     int ok = 1;
     int v = getResId(0);
     if (b->field_0x04 != (u32)v) {
-        mObject->field_0x6C &= 0xFFD88C0F;
+        mObject->mLoadFlags &= 0xFFD88C0F;
         mState = 0;
         // Log the mismatching resource handle through the format string.
         ml::FixStr<128> msg(true);
@@ -617,7 +617,7 @@ void cf::CfResPcImpl::advance() {
         return;
     }
     if (mObject->testFlags6C(0x2)) {
-        mObject->field_0x6C &= 0xFFD88C0E;
+        mObject->mLoadFlags &= 0xFFD88C0E;
         mState = 0;
         return;
     }
@@ -626,7 +626,7 @@ void cf::CfResPcImpl::advance() {
         gmGameFlags.test(0x4000)) {
         // Position the player: add a fixed offset to its current position,
         // optionally corrected by ScnRes_Notify5Ptr_E470, then place it (slot +0xB8).
-        ml::CVec3 pos = *mObject->CfObject_getPosVector();
+        ml::CVec3 pos = *mObject->getPosVector();
         ml::CVec3 work = pos + ml::CVec3(0.0f, 2.0f, 0.0f);
         ml::CVec3 scratch;
         if (ScnRes_Notify5Ptr_E470(&work, &scratch, 0, 0, 0, -8.0f, 0.0f) != 0) {
@@ -635,11 +635,11 @@ void cf::CfResPcImpl::advance() {
         ScnRes_ResolveGroundHeight(&pos, &ml::CVec3(0.0f, 0.0f, 0.0f), 0x44A05, 0, 0, 0, 0.7f,
                       1.4f, -0.1f, ScnRes_slopeCos45,
                       0.3f);
-        mObject->CfObject_applyMoveOffset(&pos, 3.0f);
+        mObject->warpToGround(&pos, 3.0f);
         flag = 1;
     }
     for (int i = 1; i <= 5; i++) {
-        if (mObject->field_0x6C & 0x20) {
+        if (mObject->mLoadFlags & 0x20) {
             int v2 = getResId(i);
             if (v2 != 0) {
                 ResInfoEntry* e = &a[i];
@@ -650,22 +650,22 @@ void cf::CfResPcImpl::advance() {
             }
         }
     }
-    if (mObject->field_0x6C & 0x10) {
+    if (mObject->mLoadFlags & 0x10) {
         if ((b->field_0x2C)->isInUse(b) == 0) {
             ok = 0;
         }
     }
-    if (mObject->field_0x6C & 0x10000) {
+    if (mObject->mLoadFlags & 0x10000) {
         if ((f->field_0x2C)->isInUse(f) == 0) {
             ok = 0;
         }
     }
-    if (mObject->field_0x6C & 0x40000) {
+    if (mObject->mLoadFlags & 0x40000) {
         if ((c->field_0x2C)->isInUse(c) == 0) {
             ok = 0;
         }
     }
-    u32 f64 = mObject->unk64;
+    u32 f64 = mObject->mKindFlags;
     if ((f64 & 0x80000000) && !(f64 & 0x10000) && gmGameFlags.test(0x09800000)) {
         return;
     }
@@ -677,70 +677,70 @@ void cf::CfResPcImpl::advance() {
     }
     mState++;
     mtl::MemManager::setMemInitFlag(false);
-    if ((mObject->field_0x6C & 0x20) && mObject->mSubObj98 == 0) {
-        mObject->field_0x90 = getBodyRes();
-        CScnItemModel* hnd = CfRes_getScene()->loadModel((nw4r::g3d::ResFileData*)mObject->field_0x90, -1, 1);
+    if ((mObject->mLoadFlags & 0x20) && mObject->mModel == 0) {
+        mObject->mModelData = getBodyRes();
+        CScnItemModel* hnd = CfRes_getScene()->loadModel((nw4r::g3d::ResFileData*)mObject->mModelData, -1, 1);
         CScnItemModelNw4r* d = dynamic_cast<CScnItemModelNw4r*>(hnd);
-        mObject->installSub(d);
-        mObject->mSubObj98->resetAnimAtC("JUspA");
-        mObject->mSubObj98->flags7A4.set(0x400000);
-        if (mObject->mSubObj98 != 0) {
-            reinterpret_cast<CScnItemModel*>(mObject->mSubObj98)->vfunc64(0);
+        mObject->setModel(d);
+        mObject->mModel->resetAnimAtC("JUspA");
+        mObject->mModel->flags7A4.set(0x400000);
+        if (mObject->mModel != 0) {
+            reinterpret_cast<CScnItemModel*>(mObject->mModel)->vfunc64(0);
         }
         for (int i = 2; i <= 5; i++) {
             int v2 = getResId(i);
             if (v2 != 0) {
                 u8* res = (u8*)(a[i].field_0x2C)->getResourceBase(&a[i], slot);
                 if (*(u32*)res != 0) {
-                    ((CScnItemModel*)mObject->mSubObj98)->attachModel((nw4r::g3d::ResFileData*)res);
+                    ((CScnItemModel*)mObject->mModel)->attachModel((nw4r::g3d::ResFileData*)res);
                 }
             }
         }
     }
-    if (mObject->field_0x6C & 0x10) {
+    if (mObject->mLoadFlags & 0x10) {
         ml::FixStr<64> name(true);
-        if (mObject->field_0x9C == 0) {
+        if (mObject->mMotion == 0) {
             Tok_FormatStr(name, b->field_0x04, 1, 0);
-            mObject->mMcaRes94 = (u8*)(b->field_0x2C)->getResourceBase(b, slot);
-            mObject->field_0x9C = initMcaFile(CfRes_getScene(),
-                                                         mObject->mMcaRes94,
+            mObject->mMotionData = (u8*)(b->field_0x2C)->getResourceBase(b, slot);
+            mObject->mMotion = initMcaFile(CfRes_getScene(),
+                                                         mObject->mMotionData,
                                                          name.c_str());
         }
-        if (mObject->field_0x6C & 0x10000) {
-            if (mObject->mField6D4 == 0) {
+        if (mObject->mLoadFlags & 0x10000) {
+            if (mObject->mBattleMotion == 0) {
                 Tok_FormatStr(name, f->field_0x04, 1, 0);
-                mObject->mField708 = (u8*)(f->field_0x2C)->getResourceBase(f, slot);
-                mObject->mField6D4 = initMcaFile(CfRes_getScene(),
-                                                              mObject->mField708,
+                mObject->mBattleMotionData = (u8*)(f->field_0x2C)->getResourceBase(f, slot);
+                mObject->mBattleMotion = initMcaFile(CfRes_getScene(),
+                                                              mObject->mBattleMotionData,
                                                               name.c_str());
             }
         }
     }
-    if (mObject->field_0x6C & 0x40000) {
-        mObject->mField6DC = c;
+    if (mObject->mLoadFlags & 0x40000) {
+        mObject->mEffectResEntry = c;
         int v6 = getResId(6);
-        mObject->mField6E0 = ((u32)mObject->unk8C_3 << 20) | 0x78000000 | (((u32)v6 >> 20 & 0x7F) << 10);
+        mObject->mEffectResToken = ((u32)mObject->mDataIndex << 20) | 0x78000000 | (((u32)v6 >> 20 & 0x7F) << 10);
     }
     mtl::MemManager::setMemInitFlag(true);
     bool b20 = mObject->mFlags68 & 0x100000;
     if (mObject->mFlags68 & 0x100000) {
-        mObject->syncVisFlag(0);
-mObject->CfObject_syncModelRate(1.0f);
+        mObject->showModel(0);
+mObject->setTransparency(1.0f);
         if (!(mObject->mFlags68 & 0x10000000)) {
-            mObject->setMoveSpeedGated(20.0f);
+            mObject->fadeIn(20.0f);
         }
     }
     if (mObject != cf::CfGameManager::getPlayer(0)) {
-        mObject->field_6CC = 1;
+        mObject->mShadowMono = 1;
     }
-    mObject->initAnimTarget();
+    mObject->setupModel();
     if (b20 != 0) {
         mObject->mFlags68 |= 0x100000;
     }
-    mObject->CfObject_setMoveValue(gCharacterGravity);
-    mObject->CfObjectMove_recordMoveValue(0.5f * gCharacterGravity);
-    if (mObject->unk64 & 0x2) {
-        mObject->setAnimModeArgs(1, 0, -1, 1);
+    mObject->setRunSpeed(gCharacterGravity);
+    mObject->setWalkSpeed(0.5f * gCharacterGravity);
+    if (mObject->mKindFlags & cf::CfObject::KIND_PC) {
+        mObject->startAct(1, 0, -1, 1);
         if (flag != 0) {
             if (mObject->mTarget[0] != 0) {
                 mObject->mTarget[0]->startFall();
@@ -754,54 +754,54 @@ mObject->CfObject_syncModelRate(1.0f);
 // Cancel the reads that the load flags name and clear the flags.
 void cf::CfResPcImpl::cancelRequests() {
     s16 state = mEntryIndex;
-    ResInfoEntry* a = (ResInfoEntry*)CfRes_getArrayElem12Idx(state);
-    ResInfoEntry* b = (ResInfoEntry*)CfRes_getArrayElem22Idx(state);
-    ResInfoEntry* c = (ResInfoEntry*)CfRes_getArrayElem21Idx(state);
-    ResInfoEntry* d = (ResInfoEntry*)CfRes_getArrayElem18Idx(state);
-    ResInfoEntry* e = (ResInfoEntry*)CfRes_getArrayElem19Idx(state);
-    ResInfoEntry* f = (ResInfoEntry*)CfRes_getArrayElem20Idx(state);
-    if (mObject->field_0x6C & 0x40000) {
-        b->field_0x2C->cancelPendingRead(b);
-        CfRes_releaseCachedBase(b, true);
+    ResInfoEntry* motion = CfRes_getPcMotionEntry(state);
+    ResInfoEntry* effect = CfRes_getPcEffectEntry(state);
+    ResInfoEntry* sound = CfRes_getPcSoundEntry(state);
+    ResInfoEntry* weapon = CfRes_getPcWeaponEntry(state);
+    ResInfoEntry* weaponMotion = CfRes_getPcWeaponMotionEntry(state);
+    ResInfoEntry* battleMotion = CfRes_getPcBattleMotionEntry(state);
+    if (mObject->mLoadFlags & 0x40000) {
+        effect->field_0x2C->cancelPendingRead(effect);
+        CfRes_releaseCachedBase(effect, true);
     }
-    if (mObject->field_0x6C & 0x3000) {
-        d->field_0x2C->cancelPendingRead(d);
+    if (mObject->mLoadFlags & 0x3000) {
+        weapon->field_0x2C->cancelPendingRead(weapon);
     }
-    if (mObject->field_0x6C & 0x20000) {
-        e->field_0x2C->cancelPendingRead(e);
+    if (mObject->mLoadFlags & 0x20000) {
+        weaponMotion->field_0x2C->cancelPendingRead(weaponMotion);
     }
-    if (mObject->field_0x6C & 0x200000) {
-        c->field_0x2C->cancelPendingRead(c);
+    if (mObject->mLoadFlags & 0x200000) {
+        sound->field_0x2C->cancelPendingRead(sound);
     }
-    if (mObject->field_0x6C & 0x10000) {
-        f->field_0x2C->cancelPendingRead(f);
+    if (mObject->mLoadFlags & 0x10000) {
+        battleMotion->field_0x2C->cancelPendingRead(battleMotion);
     }
-    if (mObject->field_0x6C & 0x10) {
-        a->field_0x2C->cancelPendingRead(a);
+    if (mObject->mLoadFlags & 0x10) {
+        motion->field_0x2C->cancelPendingRead(motion);
     }
-    mObject->field_0x6C &= 0xFFD88C0F;
+    mObject->mLoadFlags &= 0xFFD88C0F;
     mState = 0;
 }
 
 // State 2: build the weapon models and attach them to the character, then load
 // the weapon motion.
 void cf::CfResPcImpl::open() {
-    u32 slot = mObject->unk8C_3;
+    u32 slot = mObject->mDataIndex;
     s16 state = mEntryIndex;
-    ResInfoEntry* entry_c = (ResInfoEntry*)CfRes_getArrayElem21Idx(state);
-    ResInfoEntry* entry_d = (ResInfoEntry*)CfRes_getArrayElem18Idx(state);
-    ResInfoEntry* entry_e = (ResInfoEntry*)CfRes_getArrayElem19Idx(state);
+    ResInfoEntry* entry_c = CfRes_getPcSoundEntry(state);
+    ResInfoEntry* entry_d = CfRes_getPcWeaponEntry(state);
+    ResInfoEntry* entry_e = CfRes_getPcWeaponMotionEntry(state);
     int ok = 1;
-    if (mObject->unk64 & 0x80000000) {
+    if (mObject->mKindFlags & 0x80000000) {
         if (mObject->testFlags6C(0x20000)) {
             ResInfoEntry* installed = mWeaponMotionEntry;
             s16 index = mWeaponMotionEntryIndex;
             if (installed != 0) {
                 entry_e = installed;
             } else if (index >= 0) {
-                entry_e = (ResInfoEntry*)CfRes_getEntryPtrCol0(index);
+                entry_e = CfRes_getEneNpcEntry(index);
             } else {
-                mObject->field_0x6C &= ~0x20000;
+                mObject->mLoadFlags &= ~0x20000;
             }
         }
     }
@@ -818,91 +818,91 @@ void cf::CfResPcImpl::open() {
         {0.1f, 0.9f},
         {0.1f, 0.9f},
     };
-    if ((mObject->field_0x6C & 0x3000) &&
+    if ((mObject->mLoadFlags & 0x3000) &&
         (entry_d->field_0x2C)->isInUse(entry_d) == 0) {
         ok = 0;
     }
-    if ((mObject->field_0x6C & 0x20000) &&
+    if ((mObject->mLoadFlags & 0x20000) &&
         (entry_e->field_0x2C)->isInUse(entry_e) == 0) {
         ok = 0;
     }
-    if ((mObject->field_0x6C & 0x200000) &&
+    if ((mObject->mLoadFlags & 0x200000) &&
         (entry_c->field_0x2C)->isInUse(entry_c) == 0) {
         ok = 0;
     }
     if (ok != 0) {
         mState++;
-        mObject->CfObjectMove_flushEffectSlots();
+        mObject->clearStatusEffects();
         mtl::MemManager::setMemInitFlag(false);
-        CScnItemModelNw4r* obj98 = mObject->mSubObj98;
-        if ((mObject->field_0x6C & 0x1000) && mObject->mField6F8[0] == 0) {
-            mObject->mField700 = (nw4r::g3d::ResFileData*)(entry_d->field_0x2C)->getResourceBase(entry_d, slot);
-            if (((cf::CfResPc700Obj*)mObject->mField700)->field_00 != 0) {
-                mObject->mField6F8[0] = (CScnItemModel*)scnImN4BuildByIdx(gmScene, mObject->mField700, -1, 0, 0, 0x70);
-                if (mObject->mField6F8[0] != 0) {
-                    mObject->mField6F8[0]->flags7A4.set(0x400000);
+        CScnItemModelNw4r* obj98 = mObject->mModel;
+        if ((mObject->mLoadFlags & 0x1000) && mObject->mWeaponModels[0] == 0) {
+            mObject->mWeaponResFile = (nw4r::g3d::ResFileData*)(entry_d->field_0x2C)->getResourceBase(entry_d, slot);
+            if (((cf::CfResPc700Obj*)mObject->mWeaponResFile)->field_00 != 0) {
+                mObject->mWeaponModels[0] = (CScnItemModel*)scnImN4BuildByIdx(gmScene, mObject->mWeaponResFile, -1, 0, 0, 0x70);
+                if (mObject->mWeaponModels[0] != 0) {
+                    mObject->mWeaponModels[0]->flags7A4.set(0x400000);
                 }
-                if (obj98 != 0 && mObject->mField6F8[0] != 0) {
-                    if (!(mObject->unk64 & 0x2) || !(gmGameFlags & 0x2040400)) {
-                        f32 rate = mObject->CfObject_getProgressLow();
-                        mObject->mField6F8[0]->vfunc48(rate);
+                if (obj98 != 0 && mObject->mWeaponModels[0] != 0) {
+                    if (!(mObject->mKindFlags & cf::CfObject::KIND_PC) || !(gmGameFlags & 0x2040400)) {
+                        f32 rate = mObject->getTransparency();
+                        mObject->mWeaponModels[0]->vfunc48(rate);
                     }
-                    if (obj98->vfuncC4((CScnItemModel*)mObject->mField6F8[0], cf::CfBdat::getBdatStringEntry(mObject->field_70C[0]), 0) == 0) {
-                        mObject->CfObjectMove_releaseSlotById(0);
+                    if (obj98->vfuncC4((CScnItemModel*)mObject->mWeaponModels[0], cf::CfBdat::getBdatStringEntry(mObject->mWeaponMounts[0]), 0) == 0) {
+                        mObject->releaseWeapon(0);
                     } else {
-                        scnImN4SetShadowNd(obj98, cf::CfBdat::getBdatStringEntry(mObject->field_70C[0]), 1);
+                        scnImN4SetShadowNd(obj98, cf::CfBdat::getBdatStringEntry(mObject->mWeaponMounts[0]), 1);
                         if (slot <= 10) {
-                            scnImN4StampShadNd(obj98, cf::CfBdat::getBdatStringEntry(mObject->field_70C[0]), shadowSize[slot - 1][0], shadowSize[slot - 1][1]);
+                            scnImN4StampShadNd(obj98, cf::CfBdat::getBdatStringEntry(mObject->mWeaponMounts[0]), shadowSize[slot - 1][0], shadowSize[slot - 1][1]);
                         }
-                        mObject->mField6F8[0]->vfunc9C(2, 0);
+                        mObject->mWeaponModels[0]->vfunc9C(2, 0);
                     }
                 }
             }
         }
-        if ((mObject->field_0x6C & 0x2000) && mObject->mField6F8[1] == 0) {
-            mObject->mField700 = (nw4r::g3d::ResFileData*)(entry_d->field_0x2C)->getResourceBase(entry_d, slot);
-            if (((cf::CfResPc700Obj*)mObject->mField700)->field_00 != 0) {
-                mObject->mField6F8[1] = (CScnItemModel*)scnImN4BuildByIdx(gmScene, mObject->mField700, -1, 0, 0, 0x70);
-                if (mObject->mField6F8[1] != 0) {
-                    mObject->mField6F8[1]->flags7A4.set(0x400000);
+        if ((mObject->mLoadFlags & 0x2000) && mObject->mWeaponModels[1] == 0) {
+            mObject->mWeaponResFile = (nw4r::g3d::ResFileData*)(entry_d->field_0x2C)->getResourceBase(entry_d, slot);
+            if (((cf::CfResPc700Obj*)mObject->mWeaponResFile)->field_00 != 0) {
+                mObject->mWeaponModels[1] = (CScnItemModel*)scnImN4BuildByIdx(gmScene, mObject->mWeaponResFile, -1, 0, 0, 0x70);
+                if (mObject->mWeaponModels[1] != 0) {
+                    mObject->mWeaponModels[1]->flags7A4.set(0x400000);
                 }
-                if (obj98 != 0 && mObject->mField6F8[1] != 0) {
-                    if ((mObject->unk64 & 0x2) && (gmGameFlags & 0x2040400)) {
-                        mObject->mField6F8[1]->vfunc48(1.0f);
+                if (obj98 != 0 && mObject->mWeaponModels[1] != 0) {
+                    if ((mObject->mKindFlags & cf::CfObject::KIND_PC) && (gmGameFlags & 0x2040400)) {
+                        mObject->mWeaponModels[1]->vfunc48(1.0f);
                     } else {
-                        f32 rate = mObject->CfObject_getProgressLow();
-                        mObject->mField6F8[1]->vfunc48(rate);
+                        f32 rate = mObject->getTransparency();
+                        mObject->mWeaponModels[1]->vfunc48(rate);
                     }
-                    if (obj98->vfuncC4((CScnItemModel*)mObject->mField6F8[1], cf::CfBdat::getBdatStringEntry(mObject->field_70C[1]), 0) == 0) {
-                        mObject->CfObjectMove_releaseSlotById(1);
+                    if (obj98->vfuncC4((CScnItemModel*)mObject->mWeaponModels[1], cf::CfBdat::getBdatStringEntry(mObject->mWeaponMounts[1]), 0) == 0) {
+                        mObject->releaseWeapon(1);
                     } else {
-                        scnImN4SetShadowNd(obj98, cf::CfBdat::getBdatStringEntry(mObject->field_70C[1]), 1);
+                        scnImN4SetShadowNd(obj98, cf::CfBdat::getBdatStringEntry(mObject->mWeaponMounts[1]), 1);
                         if (slot <= 10) {
-                            scnImN4StampShadNd(obj98, cf::CfBdat::getBdatStringEntry(mObject->field_70C[1]), shadowSize[slot - 1][0], shadowSize[slot - 1][1]);
+                            scnImN4StampShadNd(obj98, cf::CfBdat::getBdatStringEntry(mObject->mWeaponMounts[1]), shadowSize[slot - 1][0], shadowSize[slot - 1][1]);
                         }
-                        mObject->mField6F8[1]->vfunc9C(2, 0);
+                        mObject->mWeaponModels[1]->vfunc9C(2, 0);
                     }
                 }
             }
         }
-        if ((mObject->field_0x6C & 0x20000) && mObject->mField6D8 == 0) {
+        if ((mObject->mLoadFlags & 0x20000) && mObject->mWeaponMotion == 0) {
             ml::FixStr<64> buf(true);
             Tok_FormatStr(buf, entry_e->field_0x04, 1, 0);
-            mObject->mField704 = (u8*)(entry_e->field_0x2C)->getResourceBase(entry_e, slot);
-            CMcaFile mca(mObject->mField704);
-            mObject->mField6D8 = CfRes_getScene()->createItemAnim((nw4r::g3d::ResFileData*)mca.mDataAdj, buf.c_str());
-            mObject->ensureAnimTargets();
+            mObject->mWeaponMotionData = (u8*)(entry_e->field_0x2C)->getResourceBase(entry_e, slot);
+            CMcaFile mca(mObject->mWeaponMotionData);
+            mObject->mWeaponMotion = CfRes_getScene()->createItemAnim((nw4r::g3d::ResFileData*)mca.mDataAdj, buf.c_str());
+            mObject->setupWeaponActs();
         }
         if (!(mObject->mFlags68 & 0x100000)) {
             for (int i = 0; i < 2; i++) {
-                if (mObject->mField6F8[i] != 0) {
-                    ((CScnItemModel*)mObject->mField6F8[i])->setFlag2OnTree(0);
+                if (mObject->mWeaponModels[i] != 0) {
+                    ((CScnItemModel*)mObject->mWeaponModels[i])->setFlag2OnTree(0);
                 }
             }
         }
         mtl::MemManager::setMemInitFlag(true);
-        if (mObject->mSubObj38 != 0) {
-            mObject->mSubObj38->pushEventId();
+        if (mObject->mImpl != 0) {
+            mObject->mImpl->pushEventId();
         }
     }
 }
@@ -911,10 +911,10 @@ void cf::CfResPcImpl::open() {
 // and drop the models when a release is requested.
 void cf::CfResPcImpl::reloadStateMachine() {
     cf::CfObjectMove* parent = mObject;
-    u32 flags6C = parent->field_0x6C;
+    u32 flags6C = parent->mLoadFlags;
     if (flags6C & 0x1) {
         int ok = 1;
-        if (parent->unk64 & 0x2) {
+        if (parent->mKindFlags & cf::CfObject::KIND_PC) {
             // The parent is the CfObjectMove subobject of an actor; the
             // downcast carries the retail null-guarded subi.
             if (static_cast<cf::CfObjectActor*>(parent)->isDead() != 0) {
@@ -922,14 +922,14 @@ void cf::CfResPcImpl::reloadStateMachine() {
             }
         }
         if (ok == 0) {
-            mObject->field_0x6C &= ~0x3;
+            mObject->mLoadFlags &= ~0x3;
         }
     } else if (flags6C & 0x2) {
         mMotionEntryIndex = -1;
         field_3A = -1;
         mWeaponMotionEntryIndex = -1;
-        CfModel_ReleaseAll(parent);
-        mObject->field_0x6C &= 0xFFD88C0D;
+        parent->releaseModelAndMotion();
+        mObject->mLoadFlags &= 0xFFD88C0D;
         mState = 0;
     }
 }

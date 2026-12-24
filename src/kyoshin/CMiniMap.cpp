@@ -194,7 +194,7 @@ void MiniMapTable::PlaceMarkers(u32 row) {
     u8 best = 0;
     for (u8 i = 1; i <= count; i++) {
         s16 height = BdatGetS16Direct(bdat, "height", i);
-        if (height > player->CfObject_getPosVector()->y) {
+        if (height > player->getPosVector()->y) {
             best = i;
             break;
         }
@@ -217,7 +217,7 @@ void MiniMapTable::PlaceMarkers(u32 row) {
             }
         }
 
-        ml::CVec3 diff = *player->CfObject_getPosVector() - mMarkerPositions[0][j];
+        ml::CVec3 diff = *player->getPosVector() - mMarkerPositions[0][j];
         if (diff.lenSq() > rangeSq || !found) {
             if (mPaneAttached[j] != 0) {
                 mMarkerParentPane->RemoveChild(mMarkerPanes[0][j]);
@@ -336,7 +336,7 @@ void CMiniMapGimmickData::UpdateGimmickRows() {
         static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
     if (player == NULL) return;
 
-    ml::CVec3 ppos = *player->CfObject_getPosVector();
+    ml::CVec3 ppos = *player->getPosVector();
     f32 radius = 60.0f * mScale;
     f32 rangeSq = (45.0f * mScale) * (45.0f * mScale);
 
@@ -377,7 +377,7 @@ void CMiniMapGimmickData::RebuildGimmickPanes() {
     u8 best = 0;
     for (u8 i = 1; i <= count; i++) {
         s16 height = BdatGetS16Direct(bdat, "height", i);
-        if (height > player->CfObject_getPosVector()->y) {
+        if (height > player->getPosVector()->y) {
             best = i;
             break;
         }
@@ -396,18 +396,18 @@ void CMiniMapGimmickData::RebuildGimmickPanes() {
             reslist<cf::CfObject*>* list = getReslistB68();
             for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
                 cf::CfObject* obj = *it;
-                if (id != obj->unk8C_3) continue;
-                if (!mQuestValidFlags[i] && !obj->CfObject_checkSubReady()) continue;
+                if (id != obj->mDataIndex) continue;
+                if (!mQuestValidFlags[i] && !obj->isVisible()) continue;
                 bool onFloor = false;
                 for (u8 k = 1; k <= count; k++) {
                     s16 height = BdatGetS16Direct(bdat, "height", k);
-                    if (height > obj->CfObject_getPosVector()->y) {
+                    if (height > obj->getPosVector()->y) {
                         if (best == k) onFloor = true;
                         break;
                     }
                 }
                 if (onFloor) {
-                    mRowPositions[mLiveRowCount] = *obj->CfObject_getPosVector();
+                    mRowPositions[mLiveRowCount] = *obj->getPosVector();
                     found = true;
                     sprintf(name, "pic_obj%d", obj->mObjectId);
                 }
@@ -419,19 +419,19 @@ void CMiniMapGimmickData::RebuildGimmickPanes() {
             reslist<cf::CfObject*>* list = getReslistBC8();
             for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
                 cf::CfObject* obj = *it;
-                if (!(obj->unk64 & 0x4000) && !(obj->unk64 & 0x8000)) continue;
-                if (id != obj->unk8C_3) continue;
-                if (!mQuestValidFlags[i] && !obj->CfObject_checkSubReady()) continue;
+                if (!(obj->mKindFlags & cf::CfObject::KIND_POINT) && !(obj->mKindFlags & cf::CfObject::KIND_ATTR)) continue;
+                if (id != obj->mDataIndex) continue;
+                if (!mQuestValidFlags[i] && !obj->isVisible()) continue;
                 bool onFloor = false;
                 for (u8 k = 1; k <= count; k++) {
                     s16 height = BdatGetS16Direct(bdat, "height", k);
-                    if (height > obj->CfObject_getPosVector()->y) {
+                    if (height > obj->getPosVector()->y) {
                         if (best == k) onFloor = true;
                         break;
                     }
                 }
                 if (onFloor) {
-                    mRowPositions[mLiveRowCount] = *obj->CfObject_getPosVector();
+                    mRowPositions[mLiveRowCount] = *obj->getPosVector();
                     found = true;
                     sprintf(name, "pic_point%d", obj->mObjectId);
                 }
@@ -653,7 +653,7 @@ static inline u8 MiniMapGetPlayerRow() {
     u8 row = 0;
     cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
     if (player == NULL) return 0;
-    ml::CVec3 pos = *player->CfObject_getPosVector();
+    ml::CVec3 pos = *player->getPosVector();
     u8 count = Bdat_GetMaxRow_B1EC(spMiniMapBdat);
     for (u8 i = 1; i <= count; i++) {
         s16 height = BdatGetS16Direct(spMiniMapBdat, "height", i);
@@ -966,7 +966,7 @@ void CMiniMap::UpdateMapIcons() {
 
     CfEnumListHolder holder;
     holder.get()->startEnumObjects(0xB00, 0);
-    holder.get()->filterInRange(cf::CfGameManager::getPlayer(0)->CfObject_getPosVector(), 0, 36.0f * mMarkerScale);
+    holder.get()->filterInRange(cf::CfGameManager::getPlayer(0)->getPosVector(), 0, 36.0f * mMarkerScale);
 
     if (sMiniMapFrameCounter++ > 30) {
         sMiniMapFrameCounter = 0;
@@ -997,9 +997,9 @@ void CMiniMap::UpdateMapIcons() {
                     reslist<cf::CfObject*>* list = prepareReslistArg(1);
                     for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
                         cf::CfObject* o = *it;
-                        if (MiniMapIsOnPlayerFloor(o->CfObject_getPosVector()->y)) {
-                            diff = *obj->CfObject_getPosVector() - *o->CfObject_getPosVector();
-                            sprintf(name, "pic_attr%d", o->unk8C_3);
+                        if (MiniMapIsOnPlayerFloor(o->getPosVector()->y)) {
+                            diff = *obj->getPosVector() - *o->getPosVector();
+                            sprintf(name, "pic_attr%d", o->mDataIndex);
                         }
                     }
                     break;
@@ -1035,7 +1035,7 @@ void CMiniMap::UpdateMapIcons() {
                     for (CfPartsElem4C* pop = parts->mElems.mItems; pop != parts->mElems.mItems + parts->mElems.mCount; pop++) {
                         if (pop->field_1C != id) continue;
                         if (MiniMapIsOnPlayerFloor(pop->mPos.y)) {
-                            diff = *obj->CfObject_getPosVector() - pop->mPos;
+                            diff = *obj->getPosVector() - pop->mPos;
                             sprintf(name, "pic_pop%d", pop->field_1C);
                             break;
                         }
@@ -1046,10 +1046,10 @@ void CMiniMap::UpdateMapIcons() {
                     reslist<cf::CfObject*>* list = getReslistBC8();
                     for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
                         cf::CfObject* o = *it;
-                        if (!(o->unk64 & 0x4000) && !(o->unk64 & 0x8000)) continue;
-                        if (id != o->unk8C_3) continue;
-                        if (MiniMapIsOnPlayerFloor(o->CfObject_getPosVector()->y)) {
-                            diff = *obj->CfObject_getPosVector() - *o->CfObject_getPosVector();
+                        if (!(o->mKindFlags & cf::CfObject::KIND_POINT) && !(o->mKindFlags & cf::CfObject::KIND_ATTR)) continue;
+                        if (id != o->mDataIndex) continue;
+                        if (MiniMapIsOnPlayerFloor(o->getPosVector()->y)) {
+                            diff = *obj->getPosVector() - *o->getPosVector();
                             sprintf(name, "pic_point%d", o->mObjectId);
                             break;
                         }
@@ -1060,9 +1060,9 @@ void CMiniMap::UpdateMapIcons() {
                     reslist<cf::CfObject*>* list = getReslistB68();
                     for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
                         cf::CfObject* o = *it;
-                        if (id != o->unk8C_3) continue;
-                        if (MiniMapIsOnPlayerFloor(o->CfObject_getPosVector()->y)) {
-                            diff = *obj->CfObject_getPosVector() - *o->CfObject_getPosVector();
+                        if (id != o->mDataIndex) continue;
+                        if (MiniMapIsOnPlayerFloor(o->getPosVector()->y)) {
+                            diff = *obj->getPosVector() - *o->getPosVector();
                             sprintf(name, "pic_objnpc%d", o->mObjectId);
                             break;
                         }
@@ -1073,9 +1073,9 @@ void CMiniMap::UpdateMapIcons() {
                     reslist<cf::CfObject*>* list = getReslistB68();
                     for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
                         cf::CfObject* o = *it;
-                        if (id != o->unk8C_3) continue;
-                        if (MiniMapIsOnPlayerFloor(o->CfObject_getPosVector()->y)) {
-                            diff = *obj->CfObject_getPosVector() - *o->CfObject_getPosVector();
+                        if (id != o->mDataIndex) continue;
+                        if (MiniMapIsOnPlayerFloor(o->getPosVector()->y)) {
+                            diff = *obj->getPosVector() - *o->getPosVector();
                             sprintf(name, "pic_objpcnpc%d", o->mObjectId);
                             break;
                         }
@@ -1116,12 +1116,12 @@ void CMiniMap::UpdateMapIcons() {
             u32 objId = holder.get()->getObjectIdAt(i);
             cf::CfObject* o = findObjectById(objId);
             if (o == NULL) continue;
-            if (!o->CfObject_checkSubReady()) continue;
-            if (!(o->unk64 & 0x4000) && !(o->unk64 & 0x8000)) continue;
-            if (!MiniMapIsOnPlayerFloor(o->CfObject_getPosVector()->y)) continue;
+            if (!o->isVisible()) continue;
+            if (!(o->mKindFlags & cf::CfObject::KIND_POINT) && !(o->mKindFlags & cf::CfObject::KIND_ATTR)) continue;
+            if (!MiniMapIsOnPlayerFloor(o->getPosVector()->y)) continue;
 
             char name[0x20];
-            ml::CVec3 diff = *obj->CfObject_getPosVector() - *o->CfObject_getPosVector();
+            ml::CVec3 diff = *obj->getPosVector() - *o->getPosVector();
             s32 gx = (s32)(diff.x / mMarkerScale);
             s32 gz = (s32)(diff.z / mMarkerScale);
             gx *= -1;
@@ -1147,16 +1147,16 @@ void CMiniMap::UpdateMapIcons() {
         for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
             cf::CfObject* o = findObjectById(holder.get()->getObjectIdAt(i));
             if (o == NULL) continue;
-            if ((o->unk64 & 8) == 0) continue;
-            if (!MiniMapIsOnPlayerFloor(o->CfObject_getPosVector()->y)) continue;
+            if ((o->mKindFlags & cf::CfObject::KIND_NPC) == 0) continue;
+            if (!MiniMapIsOnPlayerFloor(o->getPosVector()->y)) continue;
 
             for (u16 quest = firstQuest; quest < firstQuest + questCount; quest++) {
                 u16 npc = BdatGetU16Direct(quests, "npc_id", quest);
-                if (npc != o->unk8C_3) continue;
+                if (npc != o->mDataIndex) continue;
                 if (!canTakeQuest(quests, quest)) continue;
 
                 char name[0x20];
-                ml::CVec3 diff = *obj->CfObject_getPosVector() - *o->CfObject_getPosVector();
+                ml::CVec3 diff = *obj->getPosVector() - *o->getPosVector();
                 s32 gx = (s32)(diff.x / mMarkerScale);
                 s32 gz = (s32)(diff.z / mMarkerScale);
                 gx *= -1;
@@ -1179,13 +1179,13 @@ void CMiniMap::UpdateMapIcons() {
         u32 objId = holder.get()->getObjectIdAt(i);
         cf::CfObject* o = findObjectById(objId);
         if (o == NULL) continue;
-        if (!o->CfObject_checkSubReady()) continue;
-        if ((o->unk64 & 8) == 0) continue;
-        if (static_cast<cf::CfObjectNpc*>(static_cast<cf::CfObjectMove*>(o)->getSelfIfActive())->getIconType() != 3) continue;
-        if (!MiniMapIsOnPlayerFloor(o->CfObject_getPosVector()->y)) continue;
+        if (!o->isVisible()) continue;
+        if ((o->mKindFlags & cf::CfObject::KIND_NPC) == 0) continue;
+        if (static_cast<cf::CfObjectNpc*>(static_cast<cf::CfObjectMove*>(o)->getNpc())->getIconType() != 3) continue;
+        if (!MiniMapIsOnPlayerFloor(o->getPosVector()->y)) continue;
 
         char name[0x20];
-        ml::CVec3 diff = *obj->CfObject_getPosVector() - *o->CfObject_getPosVector();
+        ml::CVec3 diff = *obj->getPosVector() - *o->getPosVector();
         s32 gx = (s32)(diff.x / mMarkerScale);
         s32 gz = (s32)(diff.z / mMarkerScale);
         gx *= -1;
@@ -1206,13 +1206,13 @@ void CMiniMap::UpdateMapIcons() {
         u32 objId = holder.get()->getObjectIdAt(i);
         cf::CfObject* o = findObjectById(objId);
         if (o == NULL) continue;
-        if (!o->CfObject_checkSubReady()) continue;
-        if (!(o->unk64 & 0x4000) && !(o->unk64 & 0x8000)) continue;
+        if (!o->isVisible()) continue;
+        if (!(o->mKindFlags & cf::CfObject::KIND_POINT) && !(o->mKindFlags & cf::CfObject::KIND_ATTR)) continue;
         if (static_cast<cf::CfObjectPoint*>(o)->getKind() != cf::CfObjectPoint::CF_OBJECT_POINT_KIND_TARGET) continue;
-        if (!MiniMapIsOnPlayerFloor(o->CfObject_getPosVector()->y)) continue;
+        if (!MiniMapIsOnPlayerFloor(o->getPosVector()->y)) continue;
 
         char name[0x20];
-        ml::CVec3 diff = *obj->CfObject_getPosVector() - *o->CfObject_getPosVector();
+        ml::CVec3 diff = *obj->getPosVector() - *o->getPosVector();
         s32 gx = (s32)(diff.x / mMarkerScale);
         s32 gz = (s32)(diff.z / mMarkerScale);
         gx *= -1;
@@ -1234,11 +1234,11 @@ void CMiniMap::UpdateMapIcons() {
             u32 objId = holder.get()->getObjectIdAt(i);
             cf::CfObject* o = findObjectById(objId);
             if (o == NULL) continue;
-            if (!o->CfObject_checkSubReady()) continue;
-            if (!MiniMapIsOnPlayerFloor(o->CfObject_getPosVector()->y)) continue;
+            if (!o->isVisible()) continue;
+            if (!MiniMapIsOnPlayerFloor(o->getPosVector()->y)) continue;
 
             char name[0x20];
-            ml::CVec3 diff = *obj->CfObject_getPosVector() - *o->CfObject_getPosVector();
+            ml::CVec3 diff = *obj->getPosVector() - *o->getPosVector();
             s32 gx = (s32)(diff.x / mMarkerScale);
             s32 gz = (s32)(diff.z / mMarkerScale);
             gx *= -1;
@@ -1252,7 +1252,7 @@ void CMiniMap::UpdateMapIcons() {
                 if (o->isKind(0x80000000)) {
                     icon = 17;
                     color = 0xFF8C1EFF;
-                } else if (o->isKind(8)) {
+                } else if (o->isKind(cf::CfObject::KIND_NPC)) {
                     switch (static_cast<cf::CfObjectNpc*>(o)->getIconType()) {
                     case 2:
                         icon = 18;
@@ -1264,7 +1264,7 @@ void CMiniMap::UpdateMapIcons() {
                         color = 0xFF8C1EFF;
                         break;
                     }
-                } else if (o->isKind(4)) {
+                } else if (o->isKind(cf::CfObject::KIND_ENE)) {
                     icon = 20;
                     color = 0xEE1100FF;
                 }
@@ -1280,10 +1280,10 @@ void CMiniMap::UpdateMapIcons() {
     reslist<cf::CfObject*>* jumps = prepareReslistC28();
     for (reslist<cf::CfObject*>::iterator it = jumps->begin(); it != jumps->end(); ++it) {
         cf::CfObject* o = *it;
-        if (!MiniMapIsOnPlayerFloor(o->CfObject_getPosVector()->y)) continue;
+        if (!MiniMapIsOnPlayerFloor(o->getPosVector()->y)) continue;
 
         f32 range = 36.0f * mMarkerScale;
-        ml::CVec3 diff = ml::CVec3::difference(*obj->CfObject_getPosVector(), static_cast<cf::CfObjectColl*>(o)->getCenterPos());
+        ml::CVec3 diff = ml::CVec3::difference(*obj->getPosVector(), static_cast<cf::CfObjectColl*>(o)->getCenterPos());
         if (diff.lenSq() > range * range) continue;
 
         char name[0x20];
@@ -1318,8 +1318,8 @@ void CMiniMap::UpdateMapView() {
     ml::CVec3 pos;
     cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
     if (player != NULL) {
-        pos = *player->CfObject_getPosVector();
-        heading = 180.0f * player->CfObject_getMoveHeadAngle() / ml::pi;
+        pos = *player->getPosVector();
+        heading = 180.0f * player->getRotY() / ml::pi;
     } else {
         pos.set(0.0f, 0.0f, 0.0f);
     }

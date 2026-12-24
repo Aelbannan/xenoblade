@@ -9,7 +9,7 @@ class CScnItemModel; // fwd; real owner of parent+0x98 model (hot header)
 
 namespace cf {
 
-class CfObjectMove;      // fwd; CfObjectMove_initAnimTarget operand (real def in object/CfObjectMove.hpp)
+class CfObjectMove;      // kyoshin/cf/object/CfObjectMove.hpp
 
 // Slot entry returned by CfSoundMan_TouchSlotById (CfSoundMan slot lookup); +0x00 holds
 // the active sound object, which playSound calls SetPlayerPriority on.
@@ -46,13 +46,11 @@ public:
 
 #include "kyoshin/cf/IResInfo.hpp"  // ResInfoEntry, CfRes_findEntryById
 
-// CfRes_getInstPtr170: return the manager's +0x170 region (entry-table base) if
+// CfRes_getMapObjEntry: return the manager's +0x170 region (entry-table base) if
 // the CfRes manager exists (CfRes.cpp).
 namespace cf { class CfObjectModel; } class CScnItemModelNw4r;
 #include "kyoshin/cf/CMcaFile.hpp"
 class CScn;
 CScn* CfRes_getScene();
-// (initAnimTarget moved to cf::CfObjectMove::initAnimTarget)
-void CfObjectMove_setRegionAttached(void* parent, int flag);
 #include "kyoshin/cf/CfSoundMan.hpp"
 

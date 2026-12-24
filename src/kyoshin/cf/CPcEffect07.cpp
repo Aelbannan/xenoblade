@@ -91,7 +91,7 @@ s32 spawnPcEffect(u32 type, s32 slot) {
     // the actor's sample matrix for this slot.
     gpPcEffectData->mEntries[slot].mObj = obj;
     gpPcEffectData->mEntries[slot].mMat =
-        gpPcEffectData->mField0C->CfObject_getPosSample(sSlotSampleIds[slot]);
+        gpPcEffectData->mField0C->getEffectPointMatrix(sSlotSampleIds[slot]);
     gpPcEffectData->mEntries[slot].mActive = 1;
 
     // Push the transform's translation and rotation into the object.
@@ -101,9 +101,9 @@ s32 spawnPcEffect(u32 type, s32 slot) {
     f32 y = mat->m[1][3];
     f32 x = mat->m[0][3];
     ml::CVec3 pos(x, y, z);
-    obj->CfObject_setMoveTargetVec(&pos);
+    obj->setPos(&pos);
     gpPcEffectData->mEntries[slot].mMat->getRotXYZ(rot);
-    obj->CfObject_setRotVec(&rot);
+    obj->setRot(&rot);
 
     // Record the type byte in the entry and globally, reset the cooldown.
     gpPcEffectData->mEntries[slot].mId = type;
@@ -286,11 +286,11 @@ int countActiveSlots() {
 CfObjectEff* CPcEffect07::createEffect(s32 id, s32 sel, s32 amount, s32) {
     CfObjectEff* result;
     if (sel >= 0) {
-        result = mField0C->CfObjectMove_loadResourceById(0);
+        result = mField0C->createEffect(0);
     } else {
         // Negative selectors index the wstring table of slot ids (id - 0x700).
         s32 tblIdx = id - 0x700;
-        result = mField0C->CfObjectMove_loadResourceById(sEffectResIds[tblIdx]);
+        result = mField0C->createEffect(sEffectResIds[tblIdx]);
     }
     if (amount > 0 && result != NULL && result->mChildEff != NULL) {
         result->mChildEff->SetStepIntervals((f32)amount, 1.0f);
@@ -373,9 +373,9 @@ void CPcEffect07::update() {
             f32 y = mat->m[1][3];
             f32 x = mat->m[0][3];
             ml::CVec3 pos(x, y, z);
-            e->mObj->CfObject_setMoveTargetVec(&pos);
+            e->mObj->setPos(&pos);
             mEntries[i].mMat->getRotXYZ(rot);
-            e->mObj->CfObject_setRotVec(&rot);
+            e->mObj->setRot(&rot);
         }
     }
 }

@@ -1,4 +1,4 @@
-// (CfObjectMove_setAnimModeArgs / testActorStatus now have single unified owner-header
+// (startAct / testActorStatus now have single unified owner-header
 // decls; no pre-include renames needed here.)
 #include "kyoshin/cf/object/CfObject.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
@@ -18,7 +18,7 @@ int voice_play(VMThread* pThread) {
     for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
         cf::CfObjectPc* pc = static_cast<cf::CfObjectPc*>(*it);
         if (pc->isDead() == 0) {
-            if (charId == pc->unk8C_3) {
+            if (charId == pc->mDataIndex) {
                 pc->requestVoice(voiceId, 0x14, 1.0f, 30.0f);
                 break;
             }

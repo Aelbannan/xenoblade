@@ -335,7 +335,7 @@ void cf::CfGimmickObject::finishStep() {
 // mode byte (+0x15E), clears the pending 0x400 state bit and gates the LOD
 // re-register on the +0x162/+0x163 id bytes. Then scans the +0xA4 step table
 // over [a, b): picks the last non-0.0f map-object status / area-manager id /
-// sound entry, refreshes the linked map object (CfObjectMove_setAnimModeArgs) and the area
+// sound entry, refreshes the linked map object (startAct) and the area
 // manager attach, updates the +0x190/+0x192 sound state, and finally applies
 // per-LOD frame updates to both registered LOD tasks.
 void cf::CfGimmickObject::GimObjActivateStepRange(int a, int b) {
@@ -391,9 +391,9 @@ void cf::CfGimmickObject::GimObjActivateStepRange(int a, int b) {
                 u32 f = this->field_74;
                 if ((f & 0x10000) != 0 && (f & 0x8000) != 0 &&
                     (f & 0x01000000) != 0)
-                    reinterpret_cast<cf::CfObjectMove*>(obj)->setAnimModeArgs(0x24, 0, lodId, 1);
+                    reinterpret_cast<cf::CfObjectMove*>(obj)->startAct(0x24, 0, lodId, 1);
                 else
-                    reinterpret_cast<cf::CfObjectMove*>(obj)->setAnimModeArgs(statusId, 0, lodId, 1);
+                    reinterpret_cast<cf::CfObjectMove*>(obj)->startAct(statusId, 0, lodId, 1);
             }
         }
     }
@@ -446,8 +446,8 @@ void cf::CfGimmickObject::GimObjActivateStepRange(int a, int b) {
         if ((effFlags & 0x10) != 0) {
             // Attach position basis (+0x04) and the reference height so the
             // area manager tracks the gimmick.
-            this->field_78->CfObject_setMoveTargetVec(&this->field_04);
-            this->field_78->CfObject_setMoveHeadAngle(this->field_10.y);
+            this->field_78->setPos(&this->field_04);
+            this->field_78->setRotY(this->field_10.y);
         }
     } else if (effClear != 0) {
         this->clearManagerBinding();
@@ -562,7 +562,7 @@ void cf::CfGimmickObject::GimObjRefreshLodTasks(int mode) {
     if (this->field_68 != 0) {
         cf::CfObjectMove* mapObj = (cf::CfObjectMove*)cf::CfMapObjList::getEntry(this->field_68);
         if (mapObj != 0) {
-            mapObj->setPointEnabled(mode);
+            mapObj->setVisible(mode);
             mapObj->mColi.SetMoveEnable(mode);
         }
     }
@@ -730,7 +730,7 @@ int cf::CfGimmickObject::GimObjUpdateStepCountdowns() {
 // GimObjUpdateStep - per-step gimmick update. The +0xA4 step table (indexed by
 // field_188, 16 bytes per entry) drives: a +0x170 activation countdown,
 // camera events (CamEvtProgramEventCam), per-LOD frame updates (GimObjApplyLodFrame), the
-// +0x68 map-object status (CfObjectMove_setAnimModeArgs), a player-control reset (getPlayer
+// +0x68 map-object status (startAct), a player-control reset (getPlayer
 // slot 0x110 -> CtrlMovePC::condFullReset), the area-manager attach (createBattleActor with
 // vtable slots 0x9C/0xC4) and the step sound (CfSoundMan_ApplySlotStop / playActorSound /
 // CfGimmick_PlaySoundAtPosScaled / CfGimmick_PlaySoundAtPos, plus the CfSoundMan_TouchSlotById volume slot).
@@ -758,7 +758,7 @@ void cf::CfGimmickObject::GimObjUpdateStep() {
     if (step->field_04 != 0 && this->field_68 != 0) {
         u8* obj = (u8*)cf::CfMapObjList::getEntry(this->field_68);
         if (obj != 0)
-            reinterpret_cast<cf::CfObjectMove*>(obj)->setAnimModeArgs(step->field_04, 0, step->field_06, 1);
+            reinterpret_cast<cf::CfObjectMove*>(obj)->startAct(step->field_04, 0, step->field_06, 1);
     }
 
     if (step->field_08 & 0x4) {
@@ -775,7 +775,7 @@ void cf::CfGimmickObject::GimObjUpdateStep() {
         for (int i = 1; i < 3; i++) {
             cf::CfObjectMove* pc = cf::CfGameManager::getPlayer(i);
             if (pc != NULL) {
-                cf::CtrlPc* ctrl = (cf::CtrlPc*)pc->CfObject_getCurrentTarget();
+                cf::CtrlPc* ctrl = (cf::CtrlPc*)pc->getController();
                 if (ctrl != NULL)
                     ctrl->mMovePc.condFullReset(1);
             }
@@ -790,8 +790,8 @@ void cf::CfGimmickObject::GimObjUpdateStep() {
         if (eff != 0) {
             eff->mFieldB0 = this;
             if (step->field_08 & 0x10) {
-                this->field_78->CfObject_setMoveTargetVec(&this->field_04);
-                this->field_78->CfObject_setMoveHeadAngle(this->field_10.y);
+                this->field_78->setPos(&this->field_04);
+                this->field_78->setRotY(this->field_10.y);
             }
         }
     }
@@ -937,8 +937,8 @@ void cf::CfGimmickObject::GimObjDispatchStateRefresh(u8 arg) {
         if (this->field_68 != 0) {
             cf::CfObjectMove* obj = (cf::CfObjectMove*)cf::CfMapObjList::getEntry(this->field_68);
             if (obj != 0) {
-                obj->CfObject_syncModelRate(1.0f);
-                obj->setMoveSpeedGated(20.0f);
+                obj->setTransparency(1.0f);
+                obj->fadeIn(20.0f);
             }
         }
         GimObjRefreshLodTasks(1);
@@ -950,8 +950,8 @@ void cf::CfGimmickObject::GimObjDispatchStateRefresh(u8 arg) {
         if (this->field_68 != 0) {
             cf::CfObjectMove* obj = (cf::CfObjectMove*)cf::CfMapObjList::getEntry(this->field_68);
             if (obj != 0) {
-                obj->CfObject_syncModelRate(1.0f);
-                obj->setMoveSpeedGated(20.0f);
+                obj->setTransparency(1.0f);
+                obj->fadeIn(20.0f);
             }
         }
         GimObjRefreshLodTasks(1);
@@ -963,8 +963,8 @@ void cf::CfGimmickObject::GimObjDispatchStateRefresh(u8 arg) {
         if (this->field_68 != 0) {
             cf::CfObjectMove* obj = (cf::CfObjectMove*)cf::CfMapObjList::getEntry(this->field_68);
             if (obj != 0) {
-                obj->CfObject_syncModelRate(1.0f);
-                obj->setMoveSpeedGated(20.0f);
+                obj->setTransparency(1.0f);
+                obj->fadeIn(20.0f);
             }
         }
         GimObjRefreshLodTasks(1);
@@ -977,8 +977,8 @@ void cf::CfGimmickObject::GimObjDispatchStateRefresh(u8 arg) {
             if (this->field_68 != 0) {
                 cf::CfObjectMove* obj = (cf::CfObjectMove*)cf::CfMapObjList::getEntry(this->field_68);
                 if (obj != 0) {
-                    obj->CfObject_syncModelRate(1.0f);
-                    obj->setMoveSpeed(20.0f);
+                    obj->setTransparency(1.0f);
+                    obj->fadeOut(20.0f);
                 }
             }
             GimObjRefreshLodTasks(1);
@@ -992,8 +992,8 @@ void cf::CfGimmickObject::GimObjDispatchStateRefresh(u8 arg) {
             if (this->field_68 != 0) {
                 cf::CfObjectMove* obj = (cf::CfObjectMove*)cf::CfMapObjList::getEntry(this->field_68);
                 if (obj != 0) {
-                    obj->CfObject_syncModelRate(1.0f);
-                    obj->setMoveSpeed(20.0f);
+                    obj->setTransparency(1.0f);
+                    obj->fadeOut(20.0f);
                 }
             }
             GimObjRefreshLodTasks(1);
@@ -1007,8 +1007,8 @@ void cf::CfGimmickObject::GimObjDispatchStateRefresh(u8 arg) {
             if (this->field_68 != 0) {
                 cf::CfObjectMove* obj = (cf::CfObjectMove*)cf::CfMapObjList::getEntry(this->field_68);
                 if (obj != 0) {
-                    obj->CfObject_syncModelRate(1.0f);
-                    obj->setMoveSpeed(20.0f);
+                    obj->setTransparency(1.0f);
+                    obj->fadeOut(20.0f);
                 }
             }
             GimObjRefreshLodTasks(1);
@@ -1398,7 +1398,7 @@ int cf::CfGimmickObject::GimObjDriveSpawnEffects() {
         } else if (mode & 0xC0) {
             reslist<cf::CfObject*>* list = getReslistB48();
             for (_reslist_node<cf::CfObject*>* n = list->mStartNodePtr->mNext; n != list->mStartNodePtr; n = n->mNext) {
-                if (jumptable_eu_80535830[field_F4.kind](&field_F4, n->mItem->CfObject_getPosVector(),
+                if (jumptable_eu_80535830[field_F4.kind](&field_F4, n->mItem->getPosVector(),
                                                          &field_04) != 0) {
                     result = 0;
                     break;
@@ -1408,14 +1408,14 @@ int cf::CfGimmickObject::GimObjDriveSpawnEffects() {
                 if (field_66 & 0x10) {
                     cf::CfObjectMove* pc = cf::CfGameManager::getPlayer(0);
                     if (pc != 0 &&
-                        jumptable_eu_80535830[field_F4.kind](&field_F4, pc->CfObject_getPosVector(),
+                        jumptable_eu_80535830[field_F4.kind](&field_F4, pc->getPosVector(),
                                                              &field_04) != 0)
                         result = 0;
                 } else {
                     for (int i = 0; i < 3; i++) {
                         cf::CfObjectMove* pc = cf::CfGameManager::getPlayer(i);
                         if (pc != 0 &&
-                            jumptable_eu_80535830[field_F4.kind](&field_F4, pc->CfObject_getPosVector(),
+                            jumptable_eu_80535830[field_F4.kind](&field_F4, pc->getPosVector(),
                                                                  &field_04) != 0) {
                             result = 0;
                             break;
@@ -1426,7 +1426,7 @@ int cf::CfGimmickObject::GimObjDriveSpawnEffects() {
         } else if (gGimmickPartyFlags & 0x4) {
             reslist<cf::CfObject*>* list = getReslistB68();
             for (_reslist_node<cf::CfObject*>* n = list->mStartNodePtr->mNext; n != list->mStartNodePtr; n = n->mNext) {
-                if (jumptable_eu_80535830[field_F4.kind](&field_F4, n->mItem->CfObject_getPosVector(),
+                if (jumptable_eu_80535830[field_F4.kind](&field_F4, n->mItem->getPosVector(),
                                                          &field_04) != 0) {
                     result = 0;
                     break;
@@ -1435,14 +1435,14 @@ int cf::CfGimmickObject::GimObjDriveSpawnEffects() {
         } else if (mode & 0x10) {
             cf::CfObjectMove* pc = cf::CfGameManager::getPlayer(0);
             if (pc != 0 &&
-                jumptable_eu_80535830[field_F4.kind](&field_F4, pc->CfObject_getPosVector(),
+                jumptable_eu_80535830[field_F4.kind](&field_F4, pc->getPosVector(),
                                                      &field_04) != 0)
                 result = 0;
         } else {
             for (int i = 0; i < 3; i++) {
                 cf::CfObjectMove* pc = cf::CfGameManager::getPlayer(i);
                 if (pc != 0 &&
-                    jumptable_eu_80535830[field_F4.kind](&field_F4, pc->CfObject_getPosVector(),
+                    jumptable_eu_80535830[field_F4.kind](&field_F4, pc->getPosVector(),
                                                          &field_04) != 0) {
                     result = 0;
                     break;
@@ -1516,7 +1516,7 @@ int cf::CfGimmickObject::GimObjDriveSpawnEffects() {
                     for (int j = 0; j < count; j++) {
                         cf::CfObjectActor* base = found[j];
                         base->mFlags68 |= 0x40;
-                        base->field_0x6C |= 0x08000000;
+                        base->mLoadFlags |= 0x08000000;
                         cf::CfGameManager::releaseObject(base);
                     }
                 }

@@ -94,8 +94,8 @@ extern "C" int CfCmd_PickChain(CfChainPickResult* result, cf::CfObjectActor* act
         if (static_cast<cf::CfObjectMove*>(actor) == holder.get()->getObjectAt(i)) continue;
         cands[count] = static_cast<cf::CfObjectActor*>(
             static_cast<cf::CfObjectMove*>(holder.get()->getObjectAt(i)));
-        dists[count] = ml::CVec3::difference(*cands[count]->CfObject_getPosVector(),
-                                             *actor->CfObject_getPosVector()).length() -
+        dists[count] = ml::CVec3::difference(*cands[count]->getPosVector(),
+                                             *actor->getPosVector()).length() -
                        cands[count]->mColi.mExtent.x;
         count++;
     }
@@ -116,7 +116,7 @@ extern "C" int CfCmd_PickChain(CfChainPickResult* result, cf::CfObjectActor* act
         for (int k = 0; k < count; k++) {
             cand = cands[k];
             if (cand->isDead() != 0 &&
-                cand->CfObject_queryTargetState() != 0 &&
+                cand->isActEnd() != 0 &&
                 cand->mTarget[0]->getAnimModelId() == 5 &&
                 !cand->hasActorStatus(0x1d) &&
                 cf::CBattleManager::getInstance()->unk194.gaugeValue >= 100 &&

@@ -18,7 +18,7 @@
 // object (bit 0x4000); otherwise NULL. Retail symbol getValidObject__FPv.
 cf::CfObjectPoint* getValidObject(void* obj) {
     if (obj != NULL) {
-        if (static_cast<cf::CfObject*>(obj)->unk64 & 0x4000) {
+        if (static_cast<cf::CfObject*>(obj)->mKindFlags & cf::CfObject::KIND_POINT) {
             return static_cast<cf::CfObjectPoint*>(obj);
         }
     }
@@ -27,8 +27,8 @@ cf::CfObjectPoint* getValidObject(void* obj) {
 
 namespace cf {
 
-int CfObjectPoint::CfObject_initialize(CfObjectImpl* impl) {
-    CfObject_setImpl(impl);
+int CfObjectPoint::initialize(CfObjectImpl* impl) {
+    setImpl(impl);
     return 1;
 }
 
@@ -36,11 +36,11 @@ CfObjectPoint::~CfObjectPoint() {
     if (mFlags68 & 0x40000000) {
         ArtsSelect_Remove(ArtsSelect_GetContainer(), this);
     }
-    CfObject_releaseMoveTargets();
+    release();
 }
 
-void CfObjectPoint::CfObject_reset() {
-    setPointEnabled(1);
+void CfObjectPoint::resetState() {
+    setVisible(1);
     mFlag91 = cf::CfObjectPoint::CF_OBJECT_POINT_KIND_NONE;
     mFlag90 = 0;
 }
@@ -48,8 +48,8 @@ void CfObjectPoint::CfObject_reset() {
 void CfObjectPoint::CObjectParam_loadRow() {
     Bdat_GetTable_AA34();
     u8* fp = (u8*)getFP(mObjectName);
-    CObjectParam_setObjectName(getBdatStringColumnValue(fp, "name", unk8C_3).str);
-    mFlag91 = getBdatStringColumnValue(fp, "icon_type", unk8C_3).b;
+    CObjectParam_setObjectName(getBdatStringColumnValue(fp, "name", mDataIndex).str);
+    mFlag91 = getBdatStringColumnValue(fp, "icon_type", mDataIndex).b;
 }
 
 } // namespace cf
@@ -65,19 +65,19 @@ extern "C" void ObjPoint_SetName_13FC(cf::CfObjectPoint* ths, const char* name, 
 
 namespace cf {
 
-void CfObjectPoint::CfObject_releaseMoveTargets() {
-    if (mSubObj38 != nullptr) {
-        mSubObj38->resetFull();
-        if (mSubObj38 != nullptr) {
-            delete mSubObj38;
-            mSubObj38 = nullptr;
+void CfObjectPoint::release() {
+    if (mImpl != nullptr) {
+        mImpl->resetFull();
+        if (mImpl != nullptr) {
+            delete mImpl;
+            mImpl = nullptr;
         }
     }
-    mTarget70 = 0;
+    mResToken = 0;
     mFlags68 &= 0x40000000;
 }
 
-void CfObjectPoint::CfObject_update() {
+void CfObjectPoint::update() {
     setStateBitMask3();
 
     if ((gmGameFlags & 0x01000000) != 0) {
@@ -102,31 +102,31 @@ void CfObjectPoint::CfObject_update() {
         setStateBitFlag(1);
     }
 
-    if (mSubObj38 != nullptr) {
-        mSubObj38->updateState();
+    if (mImpl != nullptr) {
+        mImpl->updateState();
     }
 }
 
 // Forwards the position to the driver impl (slot 0xA8).
-void CfObjectPoint::CfObject_UnkVirtualFunc7(const ml::CVec3* vec) {
-    if (mSubObj38 == nullptr)
+void CfObjectPoint::vfunc6C(const ml::CVec3* vec) {
+    if (mImpl == nullptr)
         return;
-    mSubObj38->noopA8(vec);
+    mImpl->noopA8(vec);
 }
 
-void CfObjectPoint::CfObject_setImpl(CfObjectImpl* impl) {
-    if (mSubObj38 != nullptr) {
-        delete mSubObj38;
-        mSubObj38 = nullptr;
+void CfObjectPoint::setImpl(CfObjectImpl* impl) {
+    if (mImpl != nullptr) {
+        delete mImpl;
+        mImpl = nullptr;
     }
-    mSubObj38 = impl;
+    mImpl = impl;
     if (impl != nullptr) {
         impl->bindDriver(this);
-        mSubObj38->initFields();
+        mImpl->initFields();
     }
 }
 
-void CfObjectPoint::setPointEnabled(int enable) {
+void CfObjectPoint::setVisible(int enable) {
     if (enable != 0) {
         mFlags68 |= 0x00100000;
     } else {
@@ -136,7 +136,7 @@ void CfObjectPoint::setPointEnabled(int enable) {
 
 // Places the point at (x, z), snapping y to the ground under it when the
 // scene's collision manager has data.
-void CfObjectPoint::CfObject_setPosXZ(float x, float z) {
+void CfObjectPoint::setPosXZ(float x, float z) {
     ml::CVec3 pos;
     ml::CVec3 first;
     ml::CVec3 second;

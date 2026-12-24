@@ -104,7 +104,7 @@ void CCharEffect::init(CfObjectMove* manager, CfObjectActor* battleObj) {
     }
     if (manager != NULL) {
         u32 a, b, c, d;
-        Tok_Unpack(manager->mTarget70, &a, &b, &c, &d);
+        Tok_Unpack(manager->mResToken, &a, &b, &c, &d);
         if (a == 4 && b == 7 && c == 1 && d >= 1 && d <= 6) {
             mFlags |= 4;
         }
@@ -112,10 +112,10 @@ void CCharEffect::init(CfObjectMove* manager, CfObjectActor* battleObj) {
 }
 
 // Forwards the point-enable flag to every loaded effect.
-void CCharEffect::setPointEnabled(u32 enable) {
+void CCharEffect::setVisible(u32 enable) {
     for (u32 i = 0; i < 44; i++) {
         if (mEffects[i] != NULL) {
-            mEffects[i]->setPointEnabled(enable);
+            mEffects[i]->setVisible(enable);
         }
     }
 }
@@ -294,11 +294,11 @@ bool CCharEffect::isSlotOccupied(int idx) {
 // apply flags (bit 7) or the manager's param byte list; per-type actions copy
 // the model scale or scale the effect by the model radius.
 void CCharEffect::applyEffect(CfObjectEff* eff, u32 type, u32 flags) {
-    if (mManager->mSubObj98 == NULL) return;
+    if (mManager->mModel == NULL) return;
 
     u32 x = ((flags >> 7) & 1) | hasParamByteVal(&mManager->mTarget[0]->mData, type);
     bool lock = (x != 0);
-    if (strstr(mManager->mSubObj98->getName(), "en014911") != NULL && type == 3) {
+    if (strstr(mManager->mModel->getName(), "en014911") != NULL && type == 3) {
         lock = 1;
     }
 
@@ -307,12 +307,12 @@ void CCharEffect::applyEffect(CfObjectEff* eff, u32 type, u32 flags) {
 
     s8 action = sCharEffTypeAction[type];
     if (action == 1) {
-        eff->setChild34Sc_(&mManager->mSubObj98->mScale);
+        eff->setChild34Sc_(&mManager->mModel->mScale);
     } else if (action == 2) {
-        eff->CfObject_setObjScale(0.25f * mManager->mSubObj98->mBoundRadius);
+        eff->setObjScale(0.25f * mManager->mModel->mBoundRadius);
     }
 
-    eff->setChildF50G_(mManager->mSubObj98->getLeafDist7B0());
+    eff->setChildF50G_(mManager->mModel->getLeafDist7B0());
 }
 
 // Runs one slot's state machine: predicate -> request/release bits; a request
@@ -390,21 +390,21 @@ void CCharEffect::updateSlot(u32 idx) {
                 *active |= bit;
                 applyEffect(eff, idx, mApplyFlags[idx]);
                 eff->setTargetObj_(mTargets[idx]);
-                eff->CfObject_pushRefreshValue(mManager->CfObject_getMoveSpeedRate());
+                eff->setActSpeed(mManager->getActSpeed());
                 eff->mFieldB0 = this;
                 if (mIntervals[idx] != 0 && eff->mChildEff != NULL) {
                     eff->mChildEff->SetStepIntervals((f32)mIntervals[idx], 1.0f);
                 }
                 if (idx == 3) {
                     u32 a, b, c, d;
-                    Tok_Unpack(mManager->mTarget70, &a, &b, &c, &d);
+                    Tok_Unpack(mManager->mResToken, &a, &b, &c, &d);
                     if (a == 4 && b == 20 && c == 2 && d == 1) {
                         CfObjectEne* found = NULL;
                         reslist<CfObject*>::iterator it = CfGameManager::getGimmickList()->begin();
                         for (; it != CfGameManager::getGimmickList()->end(); ++it) {
                             CfObjectEne* ene = getEffOwner__(*it);
                             if (ene != NULL) {
-                                Tok_Unpack(ene->mTarget70, &a, &b, &c, &d);
+                                Tok_Unpack(ene->mResToken, &a, &b, &c, &d);
                                 if (b == 1 && c == 58) {
                                     found = ene;
                                     break;

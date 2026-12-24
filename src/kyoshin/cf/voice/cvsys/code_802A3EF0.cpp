@@ -53,7 +53,7 @@ static inline cf::CfObjectMove* actorVoice(cf::CfObjectActor* actor) {
 }
 
 cf::CVS_THREAD* FindThreadVoiceNode(cf::CfObjectActor* actor) {
-    if (!(actor->unk64 & 2)) {
+    if (!(actor->mKindFlags & cf::CfObject::KIND_PC)) {
         return NULL;
     }
     if (actor->isDead()) {
@@ -266,7 +266,7 @@ int SelectBattleVoice(cf::CfObjectActor* actor) {
 }
 
 cf::CVS_THREAD* PlayRandomVoice(cf::CfObjectActor* actor) {
-    if (!(actor->unk64 & 2)) {
+    if (!(actor->mKindFlags & cf::CfObject::KIND_PC)) {
         return NULL;
     }
     if (actor->isDead()) {

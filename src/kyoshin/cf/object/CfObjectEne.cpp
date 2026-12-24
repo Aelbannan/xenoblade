@@ -29,7 +29,7 @@
 // static_cast walks back over CfObjectEne's CfObjectMove base (+0x3E9C) and
 // carries its own null guard (the retail `beqlr cr1`).
 cf::CfObjectEne* getEffOwner__(cf::CfObject* obj) {
-    if (obj != 0 && (obj->unk64 & 0x4) != 0) {
+    if (obj != 0 && (obj->mKindFlags & cf::CfObject::KIND_ENE) != 0) {
         return static_cast<cf::CfObjectEne*>(obj);
     }
     return 0;
@@ -41,7 +41,7 @@ namespace cf {
 // subobject (the upcast carries the retail null guard).
 CfObjectEne::CfObjectEne()
     : field_0x45c0(0), field_0x45c6(0), field_0x45c8(0), field_0x45ca(0), field_0x45cc(0.0f) {
-    mSubObjB0 = new (CfRes_getAllocHandle()) cf::CfResReloadImpl(static_cast<CfObjectMove*>(this));
+    mRes = new (CfRes_getAllocHandle()) cf::CfResReloadImpl(static_cast<CfObjectMove*>(this));
 }
 
 
@@ -51,7 +51,7 @@ CfObjectEne::~CfObjectEne() {
     if (getUnk80664658() != 0) {
         getUnk80664658()->unbindEnemyActor(this);
     }
-    CfObject_releaseMoveTargets();
+    release();
 }
 
 } // namespace cf
@@ -59,14 +59,14 @@ CfObjectEne::~CfObjectEne() {
 
 // Slot 0x58 (initialise). Runs the CfObjectModel step, enables
 // the point, raises three actor flags and seeds the +0x44A8 collision region.
-int cf::CfObjectEne::CfObject_initialize(CfObjectImpl* impl) {
-    CfObjectModel::CfObject_initialize(impl);
-    setPointEnabled(1);
-    setModelDisplayFlag(1);
+int cf::CfObjectEne::initialize(CfObjectImpl* impl) {
+    CfObjectModel::initialize(impl);
+    setVisible(1);
+    setShadowVisible(1);
     dispatchItemLoad(0x100000);
     dispatchItemLoad(0x08000000);
     dispatchItemLoad(0x10000000);
-    CfObjectMove_setRegionAttached(&static_cast<CfObjectMove&>(*this), 1);
+    setColiEnabled(1);
     CColiNode* coli = &mColi;
     coli->SetMoveVec2(0, 0.6f, 1.8f);
     coli->mLevel = 0xC8;
@@ -83,8 +83,8 @@ int cf::CfObjectEne::CfObject_initialize(CfObjectImpl* impl) {
 // applyEnemyReward and slot +0x20. Then accumulates `scene time * sub8C` into
 // updateTick, and when the game-manager bit 0x100 is set applies the
 // +0x3F34 target's bit-0x80000000 flag + subobject slots +0x80/+0x64, else
-// runs the CfObjectMove subobject's CfObject_update.
-void cf::CfObjectEne::CfObject_update() {
+// runs the CfObjectMove subobject's update (+0x60).
+void cf::CfObjectEne::update() {
     // CActorState::mObjectState = the CfObjectMove state sub-object (this+0x3E9C).
     u32 wordA = *mObjectState->getStateData();
     u32 wordB;
@@ -102,7 +102,7 @@ void cf::CfObjectEne::CfObject_update() {
     }
     // the scene-time source is loaded before the getMoveSpeedRate call (retail r31)
     ::CScn* sceneTimeSrc = gmScene;
-    f32 sub = this->CfObject_getMoveSpeedRate();
+    f32 sub = this->getActSpeed();
     // retail multiplies as time * sub
     f32 t = sceneTimeSrc->getFrameDelta();
     f32 f = t * sub;
@@ -111,14 +111,14 @@ void cf::CfObjectEne::CfObject_update() {
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x1000000) != 0 &&
         ((wordC = *mObjectState->getStateData()),
          testActorStatus(this, &wordC, 0x1)) == 0) {
-        CScnItemModelNw4r* p = this->mSubObj98;
+        CScnItemModelNw4r* p = this->mModel;
         if (p != 0)
             p->flags7A4.set(0x80000000);
-        this->CfObject_refreshSubB0();
-        this->CfObject_updateMoveRate();
+        this->updateResource();
+        this->updateFade();
     } else {
         // retail: direct bl to the concrete implementation (not a vdispatch)
-        CfObjectMove::CfObject_update();
+        CfObjectMove::update();
     }
 }
 
@@ -135,65 +135,65 @@ void cf::CfObjectEne::CObjectParam_loadRow() {
     BdatHeader* bdat = getFP(this->mObjectName);
     // +0x3E9C CfObjectMove: slot +0x3C = CObjectParam_setObjectName.
     CObjectParam_setObjectName(
-        getBdatStringColumnValue(bdatArts, "name", this->unk8C_3).str);
-    this->setSize(getBdatStringColumnValue(bdat, "size", this->unk8C_3).b);
-    this->setScale(getBdatStringColumnValue(bdat, "scale", this->unk8C_3).b / 10.0f);
-    this->setFamily(getBdatStringColumnValue(bdat, "family", this->unk8C_3).b);
-    this->mNamed = getBdatStringColumnValue(bdat, "named", this->unk8C_3).b;
-    u32 flags = this->mActorFlags | getBdatStringColumnValue(bdat, "flag", this->unk8C_3).w;
+        getBdatStringColumnValue(bdatArts, "name", this->mDataIndex).str);
+    this->setSize(getBdatStringColumnValue(bdat, "size", this->mDataIndex).b);
+    this->setScale(getBdatStringColumnValue(bdat, "scale", this->mDataIndex).b / 10.0f);
+    this->setFamily(getBdatStringColumnValue(bdat, "family", this->mDataIndex).b);
+    this->mNamed = getBdatStringColumnValue(bdat, "named", this->mDataIndex).b;
+    u32 flags = this->mActorFlags | getBdatStringColumnValue(bdat, "flag", this->mDataIndex).w;
     this->mActorFlags = flags;
     if (!(flags & 0x800)) {
         int moveSpeed;
         int runSpeed;
-        moveSpeed = getBdatStringColumnValue(bdat, "move_speed", this->unk8C_3).b;
-        CfObjectMove_recordMoveValue(moveSpeed);
-        runSpeed = getBdatStringColumnValue(bdat, "run_speed", this->unk8C_3).b;
-        CfObject_setMoveValue(runSpeed);
-        CfObject_setMoveScale(1.0f);
+        moveSpeed = getBdatStringColumnValue(bdat, "move_speed", this->mDataIndex).b;
+        setWalkSpeed(moveSpeed);
+        runSpeed = getBdatStringColumnValue(bdat, "run_speed", this->mDataIndex).b;
+        setRunSpeed(runSpeed);
+        setMoveSpeedRate(1.0f);
         if (moveSpeed == 0 || runSpeed == 0) this->mActorFlags |= 0x1000;
     }
-    this->setDetects(getBdatStringColumnValue(bdat, "detects", this->unk8C_3).b);
-    this->setAssist(getBdatStringColumnValue(bdat, "assist", this->unk8C_3).b != 0);
-    this->setSearchRange(getBdatStringColumnValue(bdat, "search_range", this->unk8C_3).h);
-    f32 searchAngle = getBdatStringColumnValue(bdat, "search_angle", this->unk8C_3).h;
+    this->setDetects(getBdatStringColumnValue(bdat, "detects", this->mDataIndex).b);
+    this->setAssist(getBdatStringColumnValue(bdat, "assist", this->mDataIndex).b != 0);
+    this->setSearchRange(getBdatStringColumnValue(bdat, "search_range", this->mDataIndex).h);
+    f32 searchAngle = getBdatStringColumnValue(bdat, "search_angle", this->mDataIndex).h;
     this->setSearchAngle(searchAngle * ml::deg2rad);
     this->setDownGaugeMax(1);
     this->setFaintGaugeMax(1);
     this->setDownTime(4.0f);
     this->setFaintTime(4.0f);
     this->setAttackAngle(2.0f * (ml::pi / 3.0f));
-    this->mFaintGuard |= getBdatStringColumnValue(bdat, "faint_grd", this->unk8C_3).b;
-    this->mDownGuard |= getBdatStringColumnValue(bdat, "down_grd", this->unk8C_3).b;
-    this->mElemTolDir |= getBdatStringColumnValue(bdat, "elem_tol_dir", this->unk8C_3).h;
+    this->mFaintGuard |= getBdatStringColumnValue(bdat, "faint_grd", this->mDataIndex).b;
+    this->mDownGuard |= getBdatStringColumnValue(bdat, "down_grd", this->mDataIndex).b;
+    this->mElemTolDir |= getBdatStringColumnValue(bdat, "elem_tol_dir", this->mDataIndex).h;
     // +0x8 CBattleState: slots +0x7C/+0x84.
-    addAntiState(getBdatStringColumnValue(bdat, "anti_state", this->unk8C_3).h);
-    addResiState(getBdatStringColumnValue(bdat, "resi_state", this->unk8C_3).h);
-    if (getBdatStringColumnValue(bdat, "front_angle", this->unk8C_3).b != 0) {
-        this->setFrontAngle((ml::pi / 180.0f) * getBdatStringColumnValue(bdat, "front_angle", this->unk8C_3).b);
+    addAntiState(getBdatStringColumnValue(bdat, "anti_state", this->mDataIndex).h);
+    addResiState(getBdatStringColumnValue(bdat, "resi_state", this->mDataIndex).h);
+    if (getBdatStringColumnValue(bdat, "front_angle", this->mDataIndex).b != 0) {
+        this->setFrontAngle((ml::pi / 180.0f) * getBdatStringColumnValue(bdat, "front_angle", this->mDataIndex).b);
     }
     cf::CActorStats* g = this->getTableStats();
-    g->level = getBdatStringColumnValue(bdat, "lv", this->unk8C_3).b;
-    f32 w = (f32)(s32)(getBdatStringColumnValue(bdat, "hp", this->unk8C_3).h * 100);
+    g->level = getBdatStringColumnValue(bdat, "lv", this->mDataIndex).b;
+    f32 w = (f32)(s32)(getBdatStringColumnValue(bdat, "hp", this->mDataIndex).h * 100);
     g->maxHp = w;
     g->hp = w;
     g->tp = 0.0f;
     g->maxTp = 100.0f;
-    g->str = getBdatStringColumnValue(bdat, "str", this->unk8C_3).s;
-    g->agi = getBdatStringColumnValue(bdat, "agi", this->unk8C_3).s;
-    g->eth = getBdatStringColumnValue(bdat, "eth", this->unk8C_3).s;
-    g->delay = getBdatStringColumnValue(bdat, "delay", this->unk8C_3).b / 10.0f;
-    g->hitRangeNear = getBdatStringColumnValue(bdat, "hit_range_near", this->unk8C_3).h / 100.0f;
-    g->hitRangeFar = getBdatStringColumnValue(bdat, "hit_range_far", this->unk8C_3).h / 100.0f;
-    g->doubleAttack = getBdatStringColumnValue(bdat, "dbl_atk", this->unk8C_3).b;
-    g->counter = getBdatStringColumnValue(bdat, "cnt_atk", this->unk8C_3).b;
-    g->elemPhx = getBdatStringColumnValue(bdat, "elem_phx", this->unk8C_3).b;
-    g->elemEth = getBdatStringColumnValue(bdat, "elem_eth", this->unk8C_3).b;
+    g->str = getBdatStringColumnValue(bdat, "str", this->mDataIndex).s;
+    g->agi = getBdatStringColumnValue(bdat, "agi", this->mDataIndex).s;
+    g->eth = getBdatStringColumnValue(bdat, "eth", this->mDataIndex).s;
+    g->delay = getBdatStringColumnValue(bdat, "delay", this->mDataIndex).b / 10.0f;
+    g->hitRangeNear = getBdatStringColumnValue(bdat, "hit_range_near", this->mDataIndex).h / 100.0f;
+    g->hitRangeFar = getBdatStringColumnValue(bdat, "hit_range_far", this->mDataIndex).h / 100.0f;
+    g->doubleAttack = getBdatStringColumnValue(bdat, "dbl_atk", this->mDataIndex).b;
+    g->counter = getBdatStringColumnValue(bdat, "cnt_atk", this->mDataIndex).b;
+    g->elemPhx = getBdatStringColumnValue(bdat, "elem_phx", this->mDataIndex).b;
+    g->elemEth = getBdatStringColumnValue(bdat, "elem_eth", this->mDataIndex).b;
     // three redundant column reads follow; the first feeds the +0x73 byte from
     // the raw return (clrlwi 28), the next two are dead with constant stores
-    g->elemTol.mEntries[3].mBits = (u8)(getBdatStringColumnValue(bdat, "elem_tol", this->unk8C_3).w & 0xF);
-    getBdatStringColumnValue(bdat, "elem_tol", this->unk8C_3);
+    g->elemTol.mEntries[3].mBits = (u8)(getBdatStringColumnValue(bdat, "elem_tol", this->mDataIndex).w & 0xF);
+    getBdatStringColumnValue(bdat, "elem_tol", this->mDataIndex);
     g->elemTol.mEntries[0].mBits = 0;
-    getBdatStringColumnValue(bdat, "elem_tol", this->unk8C_3);
+    getBdatStringColumnValue(bdat, "elem_tol", this->mDataIndex);
     g->elemTol.mEntries[2].mBits = 0;
     this->mTpAtk = 0;
     this->mTpArts = 0;
@@ -208,11 +208,11 @@ void cf::CfObjectEne::CObjectParam_loadRow() {
         BdatHeader* levelTable = ::cf::CfBdat::getFetchCache();
         int levelUp = getBdatStringColumnValue(levelTable, sLvCol, (u16)level).asS8();
         int scaleUp = getBdatStringColumnValue(levelTable, sScaleCol, (u16)level).asS8();
-        u8 baseScale = getBdatStringColumnValue(bdat, "scale", this->unk8C_3).b;
-        int hpUp = getBdatStringColumnValue(bdat, "Lv_up_hp", this->unk8C_3).h;
-        int strUp = getBdatStringColumnValue(bdat, "Lv_up_str", this->unk8C_3).h;
-        int agiUp = getBdatStringColumnValue(bdat, "Lv_up_agi", this->unk8C_3).h;
-        int ethUp = getBdatStringColumnValue(bdat, "Lv_up_eth", this->unk8C_3).h;
+        u8 baseScale = getBdatStringColumnValue(bdat, "scale", this->mDataIndex).b;
+        int hpUp = getBdatStringColumnValue(bdat, "Lv_up_hp", this->mDataIndex).h;
+        int strUp = getBdatStringColumnValue(bdat, "Lv_up_str", this->mDataIndex).h;
+        int agiUp = getBdatStringColumnValue(bdat, "Lv_up_agi", this->mDataIndex).h;
+        int ethUp = getBdatStringColumnValue(bdat, "Lv_up_eth", this->mDataIndex).h;
         int scale = baseScale + scaleUp;
         // Unique monsters (ene_type bit 0x20) take the scale unreduced.
         if (getBdatStringColumnValue(levelTable, "ene_type", (u16)level).b & 0x20) {
@@ -232,26 +232,26 @@ void cf::CfObjectEne::CObjectParam_loadRow() {
         if (g->eth < 1) g->eth = 1;
         g->maxHp = g->hp;
     } else {
-        this->setScale(0.1f * (f32)(s32)getBdatStringColumnValue(bdat, "scale", this->unk8C_3).b);
-        this->unk64 |= 0x04000000;
+        this->setScale(0.1f * (f32)(s32)getBdatStringColumnValue(bdat, "scale", this->mDataIndex).b);
+        this->mKindFlags |= 0x04000000;
     }
     u32 growRow = g->level;
     if (growRow > 99) growRow = 99;
     BdatHeader* growTable = ::cf::CfBdat::spBtlGrowListFileData;
     u32 baseExp = getBdatStringColumnValue(growTable, "en_exp", growRow).h;
     u32 baseAp = getBdatStringColumnValue(growTable, "en_ap", growRow).h;
-    int expRate = getBdatStringColumnValue(bdat, "exp", this->unk8C_3).s + 10;
+    int expRate = getBdatStringColumnValue(bdat, "exp", this->mDataIndex).s + 10;
     baseExp = baseExp * expRate / 10;
     baseAp = baseAp * expRate / 10;
     this->mExp = baseExp;
     this->mAp = baseAp;
-    this->mSpikeElem = getBdatStringColumnValue(bdat, "spike_elem", this->unk8C_3).b;
+    this->mSpikeElem = getBdatStringColumnValue(bdat, "spike_elem", this->mDataIndex).b;
     if (this->mSpikeElem != 0) {
-        int kind = getBdatStringColumnValue(bdat, "spike_type", this->unk8C_3).b;
-        this->mSpikeRange = getBdatStringColumnValue(bdat, "spike_range", this->unk8C_3).b;
-        this->mSpikeDmg = getBdatStringColumnValue(bdat, "spike_dmg", this->unk8C_3).b * 10;
-        this->mSpikeState = getBdatStringColumnValue(bdat, "spike_state", this->unk8C_3).b;
-        this->mSpikeStateVal = getBdatStringColumnValue(bdat, "spike_state_val", this->unk8C_3).b;
+        int kind = getBdatStringColumnValue(bdat, "spike_type", this->mDataIndex).b;
+        this->mSpikeRange = getBdatStringColumnValue(bdat, "spike_range", this->mDataIndex).b;
+        this->mSpikeDmg = getBdatStringColumnValue(bdat, "spike_dmg", this->mDataIndex).b * 10;
+        this->mSpikeState = getBdatStringColumnValue(bdat, "spike_state", this->mDataIndex).b;
+        this->mSpikeStateVal = getBdatStringColumnValue(bdat, "spike_state_val", this->mDataIndex).b;
         if (kind == 2) this->mSpikeElem = this->mSpikeElem + 5;
         if (kind == 3) this->mSpikeElem = this->mSpikeElem + 10;
         if (!(this->mActorFlags & 0x40000)) {
@@ -271,7 +271,7 @@ void cf::CfObjectEne::CObjectParam_loadRow() {
                 (cf::CBattleStateEntry*)&bufa);
         }
     }
-    int limit = getBdatStringColumnValue(bdat, "limit", this->unk8C_3).b;
+    int limit = getBdatStringColumnValue(bdat, "limit", this->mDataIndex).b;
     if (limit != 0) {
         cf::CfEneSetupBuf bufb;
         std::memset(&bufb, 0, 0x34);
@@ -283,7 +283,7 @@ void cf::CfObjectEne::CObjectParam_loadRow() {
         enterStatusEntry(
             (cf::CBattleStateEntry*)&bufb);
     }
-    this->mDropVlb = getBdatStringColumnValue(bdat, "drop_vlb", this->unk8C_3).h;
+    this->mDropVlb = getBdatStringColumnValue(bdat, "drop_vlb", this->mDataIndex).h;
     this->setCurrentStats(this->getTableStats());
     loadAttackSet();
     loadArtsSet();
@@ -307,7 +307,7 @@ void cf::CActorParam::setFamily(u32 val) { this->mFamily = val; }
 
 
 
-void cf::CfObjectMove::CfObject_setMoveScale(float val) { this->mField6EC = val; }
+void cf::CfObjectMove::setMoveSpeedRate(float val) { this->mSpeedRate = val; }
 
 
 
@@ -345,7 +345,7 @@ void cf::CfObjectEne::initEnemyBdatParams() {
     Bdat_GetTable_AA34();
     BdatValue col = getBdatStringColumnValue(getFP(this->mObjectName),
                                      "chest_height",
-                                     this->unk8C_3);
+                                     this->mDataIndex);
     f32 base = this->getScale();
     f32 scaled = 0.01f * (f32)col.h;
     this->setChestHeight(scaled * base);
@@ -369,21 +369,21 @@ void cf::CfObjectEne::initEnemyBdatParams() {
 void cf::CfObjectEne::loadArtsSet() {
     Bdat_GetTable_AA34();
     BdatHeader* bdat = getFP(mObjectName);
-    BdatValue arts1 = getBdatStringColumnValue(bdat, "arts1", unk8C_3);
+    BdatValue arts1 = getBdatStringColumnValue(bdat, "arts1", mDataIndex);
     getArtsSet()->setArtsSlotByIdx(arts1.h, 0);
-    BdatValue arts2 = getBdatStringColumnValue(bdat, "arts2", unk8C_3);
+    BdatValue arts2 = getBdatStringColumnValue(bdat, "arts2", mDataIndex);
     getArtsSet()->setArtsSlotByIdx(arts2.h, 1);
-    BdatValue arts3 = getBdatStringColumnValue(bdat, "arts3", unk8C_3);
+    BdatValue arts3 = getBdatStringColumnValue(bdat, "arts3", mDataIndex);
     getArtsSet()->setArtsSlotByIdx(arts3.h, 2);
-    BdatValue arts4 = getBdatStringColumnValue(bdat, "arts4", unk8C_3);
+    BdatValue arts4 = getBdatStringColumnValue(bdat, "arts4", mDataIndex);
     getArtsSet()->setArtsSlotByIdx(arts4.h, 3);
-    BdatValue arts5 = getBdatStringColumnValue(bdat, "arts5", unk8C_3);
+    BdatValue arts5 = getBdatStringColumnValue(bdat, "arts5", mDataIndex);
     getArtsSet()->setArtsSlotByIdx(arts5.h, 4);
-    BdatValue arts6 = getBdatStringColumnValue(bdat, "arts6", unk8C_3);
+    BdatValue arts6 = getBdatStringColumnValue(bdat, "arts6", mDataIndex);
     getArtsSet()->setArtsSlotByIdx(arts6.h, 5);
-    BdatValue arts7 = getBdatStringColumnValue(bdat, "arts7", unk8C_3);
+    BdatValue arts7 = getBdatStringColumnValue(bdat, "arts7", mDataIndex);
     getArtsSet()->setArtsSlotByIdx(arts7.h, 6);
-    BdatValue arts8 = getBdatStringColumnValue(bdat, "arts8", unk8C_3);
+    BdatValue arts8 = getBdatStringColumnValue(bdat, "arts8", mDataIndex);
     getArtsSet()->setArtsSlotByIdx(arts8.h, 7);
 
     Bdat_GetTable_AA34();
@@ -460,11 +460,11 @@ void cf::CfObjectEne::loadArtsSet() {
 void cf::CfObjectEne::loadAttackSet() {
     Bdat_GetTable_AA34();
     BdatHeader* bdat = getFP(this->mObjectName);
-    BdatValue atk1 = getBdatStringColumnValue(bdat, "atk1", this->unk8C_3);
+    BdatValue atk1 = getBdatStringColumnValue(bdat, "atk1", this->mDataIndex);
     getAttackSet()->setArtsId(0, atk1.h);
-    BdatValue atk2 = getBdatStringColumnValue(bdat, "atk2", this->unk8C_3);
+    BdatValue atk2 = getBdatStringColumnValue(bdat, "atk2", this->mDataIndex);
     getAttackSet()->setArtsId(1, atk2.h);
-    BdatValue atk3 = getBdatStringColumnValue(bdat, "atk3", this->unk8C_3);
+    BdatValue atk3 = getBdatStringColumnValue(bdat, "atk3", this->mDataIndex);
     getAttackSet()->setArtsId(2, atk3.h);
     getAttackSet()->setArtsId(3, 0);
     getAttackSet()->setArtsId(4, 0);
@@ -559,7 +559,7 @@ void cf::CfObjectEne::applyEnemyReward() {
         if (channel != getBdatStringColumnValue(bdat, "map", row).h) continue;
         u8 interval = getBdatStringColumnValue(bdat, "interval", row).b;
         scene = gmScene;
-        field_0x45cc += scene->getFrameDelta() * CfObject_getMoveSpeedRate();
+        field_0x45cc += scene->getFrameDelta() * getActSpeed();
         if (field_0x45cc >= (f32)(interval * 30)) {
             f32 damage = getBdatStringColumnValue(bdat, "dmg", row).b;
             f32 amount = 0.01f * (damage * getMaxHp());

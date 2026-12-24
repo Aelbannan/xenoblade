@@ -47,7 +47,7 @@ public:
     virtual void applyEffect(CfObjectEff* eff, u32 type, u32 flags); // 0x1C
 
     void init(CfObjectMove* manager, CfObjectActor* battleObj);
-    void setPointEnabled(u32 enable);
+    void setVisible(u32 enable);
     void detachAllSlots();
     void registerSlot(u32 idx, CfObjectModel* target, s16 id, u16 interval, u8 flags);
     void setSlotBit(u32 idx);

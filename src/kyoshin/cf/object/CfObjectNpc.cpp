@@ -36,9 +36,9 @@ class CfResReloadImpl;  // pointer type only; its ctor decl stays in the reserve
 // CfResReloadImpl otherwise).
 CfObjectNpc::CfObjectNpc(int heapFlag) {
     if (heapFlag != 0) {
-        mSubObjB0 = new (CfRes_getAllocHandle()) cf::CfResPcImpl(this);
+        mRes = new (CfRes_getAllocHandle()) cf::CfResPcImpl(this);
     } else {
-        mSubObjB0 = new (CfRes_getAllocHandle()) cf::CfResReloadImpl(this);
+        mRes = new (CfRes_getAllocHandle()) cf::CfResReloadImpl(this);
     }
 
     // The 0x34 word is an unnamed CObjectParam gap word (cf. CfObjectModel
@@ -56,15 +56,15 @@ CfObjectNpc::CfObjectNpc(int heapFlag) {
 // 0x800BFE00
 CfObjectNpc::~CfObjectNpc() {
     // Run the model-side cleanup via virtual dispatch (retail vtable slot 0x68).
-    this->CfObject_releaseMoveTargets();
+    this->release();
 }
 
 // 0x800BFE74
-int CfObjectNpc::CfObject_initialize(CfObjectImpl* impl) {
-    this->CfObjectModel::CfObject_initialize(impl);
+int CfObjectNpc::initialize(CfObjectImpl* impl) {
+    this->CfObjectModel::initialize(impl);
     mFlags68 |= 0x100000;
-    ((cf::CfObjectMove*)this)->setModelDisplayFlag(1);
-    CfObjectMove_setRegionAttached(this, 1);
+    ((cf::CfObjectMove*)this)->setShadowVisible(1);
+    setColiEnabled(1);
     mColi.SetMoveVec2(0, 0.6f, 1.8f);
     mColi.mLevel = 0x15E;
     return 1;
@@ -73,7 +73,7 @@ int CfObjectNpc::CfObject_initialize(CfObjectImpl* impl) {
 // 0x800BFEE4
 // Per-frame NPC update: decides whether to show the NPC's dialogue bubble
 // and advances the trigger timer.
-void CfObjectNpc::CfObject_update() {
+void CfObjectNpc::update() {
     this->setStateBitMask3();
 
     bool resetTimer = true;
@@ -89,12 +89,12 @@ void CfObjectNpc::CfObject_update() {
             this->checkStateFlags(1) == 0 &&
             this->checkStateFlags(0x10) == 0) {
             // Fast path: flag the model and reset the trigger timer.
-            CScnItemModelNw4r* model = this->mSubObj98;
+            CScnItemModelNw4r* model = this->mModel;
             if (model != nullptr) {
                 model->flags7A4.set(0x80000000);
             }
-            this->CfObject_refreshSubB0();
-            this->CfObject_updateMoveRate();
+            this->updateResource();
+            this->updateFade();
             this->mTimer = 0.0f;
             return;   // retail b .L_800C014C (skips the vfunc4 hook)
         }
@@ -108,14 +108,14 @@ void CfObjectNpc::CfObject_update() {
             if (this->mTimer > 0.1f) {
                 this->applyStateFlags(3);
                 static_cast<cf::CObjectParam*>(this)->CObjectParam_setTargetId(0);
-                static_cast<cf::CfObjectModel*>(this)->CfObjectModel_bindModelTo(nullptr, "JUhead");
+                static_cast<cf::CfObjectModel*>(this)->lookAtNode(nullptr, "JUhead");
                 this->mTimer = 0.0f;
             } else {
                 // Local forces the scene-pointer load before the slot call,
                 // matching retail's r31 hoist.
                 CScn* scene = gmScene;
                 this->mTimer += scene->getFrameDelta() *
-                                static_cast<cf::CfObject*>(this)->CfObject_getMoveSpeedRate() / 30.0f;            }
+                                static_cast<cf::CfObject*>(this)->getActSpeed() / 30.0f;            }
             resetTimer = false;
         }
     }
@@ -124,7 +124,7 @@ void CfObjectNpc::CfObject_update() {
         this->mTimer = 0.0f;
     }
     // Direct (non-virtual) base call, matching retail's bl.
-    this->CfObjectMove::CfObject_update();
+    this->CfObjectMove::update();
 }
 
 // 0x800C016C
@@ -139,28 +139,28 @@ void CfObjectNpc::CObjectParam_loadRow() {
     // Length-probe the name column: if it exceeds 0x1F chars, fall back to
     // the fixed string baked into the column-name table at +0xC.
     if (strlen(getBdatStringColumnValue(
-            fp, "name", unk8C_3).str) > 0x1F) {
+            fp, "name", mDataIndex).str) > 0x1F) {
         static_cast<cf::CObjectParam*>(this)->CObjectParam_setObjectName("OVER");
     } else {
-        static_cast<cf::CObjectParam*>(this)->CObjectParam_setObjectName(getBdatStringColumnValue(fp, "name", unk8C_3).str);
+        static_cast<cf::CObjectParam*>(this)->CObjectParam_setObjectName(getBdatStringColumnValue(fp, "name", mDataIndex).str);
     }
 
-    static_cast<cf::CfObject*>(this)->CfObject_setMoveValue(25.0f);
-    static_cast<cf::CfObjectMove*>(this)->CfObjectMove_recordMoveValue(12.5f);
+    static_cast<cf::CfObject*>(this)->setRunSpeed(25.0f);
+    static_cast<cf::CfObjectMove*>(this)->setWalkSpeed(12.5f);
 
     // Speed column (+0x11): byte payload scaled by the model's current scale.
     // (f32) on the byte is MWCC's builtin u8->float conversion: it subtracts
     // the TU's 2^52 pool double, emitted after the eight float literals above.
     BdatValue col11 = getBdatStringColumnValue(
-        fp, "move_speed", unk8C_3);
-    static_cast<cf::CfObject*>(this)->CfObject_setMoveScale(
+        fp, "move_speed", mDataIndex);
+    static_cast<cf::CfObject*>(this)->setMoveSpeedRate(
         (f32)col11.b /
-        *static_cast<cf::CfObject*>(this)->CfObject_getMoveRateScale());
+        *static_cast<cf::CfObject*>(this)->getRunSpeed());
 
     // Fade column (+0x1C): halfword payload divided by the fade-scale factor.
     BdatValue col1c = getBdatStringColumnValue(
-        fp, "scale", unk8C_3);
-    static_cast<cf::CfObject*>(this)->CfObject_setObjScale(
+        fp, "scale", mDataIndex);
+    static_cast<cf::CfObject*>(this)->setObjScale(
         (f32)col1c.h / 100.0f);
 
     loadIconType();
@@ -170,7 +170,7 @@ void CfObjectNpc::CObjectParam_loadRow() {
 void CfObjectNpc::loadIconType() {
     Bdat_GetTable_AA34();
     u8* fp = (u8*)getFP(mObjectName);
-    u16 row = unk8C_3;
+    u16 row = mDataIndex;
     mIconType = getBdatStringColumnValue(fp, "icon_type", row).b;
 }
 
@@ -179,7 +179,7 @@ int CfObjectNpc::getRltMeet() {
     if (mRltMeet == -1) {
         Bdat_GetTable_AA34();
         u8* fp = (u8*)getFP(mObjectName);
-        u16 row = unk8C_3;
+        u16 row = mDataIndex;
         // Lazily load the rlt_meet value from the BDAT column on first access.
         const char* v = getBdatStringColumnValue(fp, "rlt_meet", row).str;
         // Pointer's low halfword holds the rlt_meet id (deref form, not a

@@ -60,15 +60,15 @@ void cf::CfObjectImplPc::initFields()
     u32 out10;
     u32 outC;
     u32 out8;
-    Tok_Unpack(mDriver->mTarget70, &out14, &out10, &outC, &out8);
+    Tok_Unpack(mDriver->mResToken, &out14, &out10, &outC, &out8);
     if (out10 == 7) {
         mField378 = new (CfRes_getHeapHandle())
             cf::CPcEffect07(static_cast<cf::CfObjectActor*>(mDriver));
     }
-    if (mActor->unk8C_3 == 1) {
+    if (mActor->mDataIndex == 1) {
         cf::CArtsSet* p = mActor->getArtsSet();
         p->unk0 = 0;
-        mActor->CfObjectMove_transferSlotBits(0x27);
+        mActor->stopEffect(0x27);
     }
 }
 
@@ -90,7 +90,7 @@ void cf::CfObjectImplPc::onBattleChange()
 {
     CfObjectImplMove::onBattleChange();
     // Characters whose arts depend on the battle state.
-    u16 id = mActor->unk8C_3;
+    u16 id = mActor->mDataIndex;
     if (id == 1) {
         if (mActor->isStatusActive(0xea)) {
             if (mActor->getTpRatio() < 1.0f) {
@@ -179,7 +179,7 @@ void cf::CfObjectImplPc::onBattleChange()
                         cf::CfObjectActor* pl =
                             MapFx_ResolveOwner((u8*)cf::CfGameManager::getPlayer(i));
                         if (pl != 0 && !pl->hasActorStatus(0x1c)) {
-                            pl->setAnimModeArgs(5, 0, -1, 1);
+                            pl->startAct(5, 0, -1, 1);
                         }
                     }
                     // Retail leaves h58's scope straight to the recount
@@ -204,7 +204,7 @@ void cf::CfObjectImplPc::onBattleChange()
                     if (h50.get()->mObjList.mCount != 0) {
                         mActor->addHp(1.0f);
                         mActor->initTension();
-                        mActor->setAnimModeArgs(0x2f, 1, -1, 1);
+                        mActor->startAct(0x2f, 1, -1, 1);
                         mActor->setStateBitMask(0x200);
                     }
                 }
@@ -214,7 +214,7 @@ void cf::CfObjectImplPc::onBattleChange()
                    !mActor->hasActorStatus(0x19)) {
             // Out of HP and not down yet.
             if (mActor->hasActorStatus(0x04000000)) {
-                mActor->setAnimModeArgs(5, 0, -1, 1);
+                mActor->startAct(5, 0, -1, 1);
                 if (mActor->mTarget[0] == 0) {
                     mActor->dispatchItemLoad(0x1c);
                 }
@@ -237,7 +237,7 @@ void cf::CfObjectImplPc::onBattleChange()
                     other->setTensionValue(length / 2);
                 }
             }
-            mActor->setAnimModeArgs(5, 0, -1, 1);
+            mActor->startAct(5, 0, -1, 1);
             // The two actors of a running vision keep their gauges and stay
             // registered with the battle.
             cf::CVisionSub* vision = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
@@ -337,8 +337,8 @@ void cf::CfObjectImplPc::sweepMoveEffects()
         // (v2BC == 0) or its +0x3F00 bit 30 is set; otherwise re-arm the
         // 0x800000 flag via the fallback path below.
         cf::CfObjectActor* obj = MapFx_ResolveOwner((u8*)findObjectById((int)mActor->CObjectParam_getTargetId()));
-        if (obj == 0 || obj->CfObject_checkSubReady() == 0 ||
-            (obj->isDead() != 0 && (obj->unk64 & 2) == 0)) {
+        if (obj == 0 || obj->isVisible() == 0 ||
+            (obj->isDead() != 0 && (obj->mKindFlags & cf::CfObject::KIND_PC) == 0)) {
             // vtable offset 0x70 (declared index 26).
             rebindHandler(0);
             mActor->dispatchItemLoad(0x800000);
@@ -388,7 +388,7 @@ void cf::CfObjectImplPc::sweepMoveEffects()
             if (mActor->hasActorStatus(0x806) != 0) {
                 mActor->ring.queue.clear();
                 mActor->clearTrailer();
-                mActor->setAnimModeArgs(0x31, 0, -1, 1);
+                mActor->startAct(0x31, 0, -1, 1);
             } else if (mActor->hasActorStatus(0x803) != 0) {
                 mActor->setStateBitMask(0x200);
             }
@@ -398,7 +398,7 @@ void cf::CfObjectImplPc::sweepMoveEffects()
 
 void cf::CfObjectImplPc::execCallback(CScnItemModelNw4r* model)
 {
-    if (mField378 != 0 && mActor->field_0x90 != 0) {
+    if (mField378 != 0 && mActor->mModelData != 0) {
         mField378->update();
     }
     CfObjectImplMove::execCallback(model);
@@ -421,38 +421,38 @@ void cf::CfObjectImplPc::actParamNop0(CActParamAnim* parent, int arg3, int arg4)
         switch (arg4) {
         case 0:
             slot = 0;
-            name = pc->getBdatNameCol11(0);
+            name = pc->getBatMountName(0);
             break;
         case 1:
             slot = 1;
-            name = pc->getBdatNameCol11(1);
+            name = pc->getBatMountName(1);
             break;
         }
         if (strcmp(name, "") == 0) {
             name = 0;
         }
         if (name != 0) {
-            pc->CfObject_rearmAnimSlot(name, slot);
-            pc->_714 = 1;
+            pc->setWeaponMount(name, slot);
+            pc->mWeaponDrawn = 1;
         }
         break;
     case 1:
         switch (arg4) {
         case 0:
             slot = 0;
-            name = pc->getBdatNameCol7(0);
+            name = pc->getDefMountName(0);
             break;
         case 1:
             slot = 1;
-            name = pc->getBdatNameCol7(1);
+            name = pc->getDefMountName(1);
             break;
         }
         if (strcmp(name, "") == 0) {
             name = 0;
         }
         if (name != 0) {
-            pc->CfObject_rearmAnimSlot(name, slot);
-            pc->_714 = 0;
+            pc->setWeaponMount(name, slot);
+            pc->mWeaponDrawn = 0;
         }
         break;
     }
@@ -473,9 +473,9 @@ void cf::CfObjectImplPc::driveRequest(CActParamAnim* src, const CfMoveParam* mov
     bool right = type == 3 || type == 6 || type == 0x86;
     CScnItemModel* model = 0;
     if (src == actor->mTarget[1] || left) {
-        model = actor->mField6F8[0];
+        model = actor->mWeaponModels[0];
     } else if (src == actor->mTarget[2] || right) {
-        model = actor->mField6F8[1];
+        model = actor->mWeaponModels[1];
     }
     if (model != 0) {
         partner = model->vfuncA8();
@@ -486,8 +486,8 @@ void cf::CfObjectImplPc::driveRequest(CActParamAnim* src, const CfMoveParam* mov
         if (eff != 0) {
             eff->bindPartnerO_(actor, partner);
             eff->setEffLockFg_(lock);
-            if (mDriver->mSubObj98 != 0) {
-                eff->setChild34Sc_(&mDriver->mSubObj98->mScale);
+            if (mDriver->mModel != 0) {
+                eff->setChild34Sc_(&mDriver->mModel->mScale);
             }
         }
     } else if (moveParam->field_0xA == 2) {
@@ -495,8 +495,8 @@ void cf::CfObjectImplPc::driveRequest(CActParamAnim* src, const CfMoveParam* mov
         if (eff != 0) {
             eff->bindPartnerO_(actor, partner);
             eff->setEffLockFg_(lock);
-            if (mDriver->mSubObj98 != 0) {
-                eff->setChild34Sc_(&mDriver->mSubObj98->mScale);
+            if (mDriver->mModel != 0) {
+                eff->setChild34Sc_(&mDriver->mModel->mScale);
             }
         }
     } else if (moveParam->field_0xA == 1) {
@@ -504,23 +504,23 @@ void cf::CfObjectImplPc::driveRequest(CActParamAnim* src, const CfMoveParam* mov
         if (type == 1) {
             cf::CActorMove* stats = mActor->getMoveAt(mActor->getMoveIndex());
             if ((stats != 0 && ((stats->mFlags[0].flags & 0x1) || (stats->mFlags[1].flags & 0x100))) ||
-                (stats == 0 && actor->unk8C_3 == 6 && moveParam->field_0xC == 0x6B)) {
-                eff = actor->CfObjectMove_loadResourceById(moveParam->field_0xC);
+                (stats == 0 && actor->mDataIndex == 6 && moveParam->field_0xC == 0x6B)) {
+                eff = actor->createEffect(moveParam->field_0xC);
                 if (eff != 0) {
                     eff->bindPartnerO_(actor, partner);
                     eff->setEffLockFg_(lock);
-                    if (mDriver->mSubObj98 != 0) {
-                        eff->setChild34Sc_(&mDriver->mSubObj98->mScale);
+                    if (mDriver->mModel != 0) {
+                        eff->setChild34Sc_(&mDriver->mModel->mScale);
                     }
                 }
             }
         } else {
-            eff = actor->CfObjectMove_loadResourceById(moveParam->field_0xC);
+            eff = actor->createEffect(moveParam->field_0xC);
             if (eff != 0) {
                 eff->bindPartnerO_(actor, partner);
                 eff->setEffLockFg_(lock);
-                if (mDriver->mSubObj98 != 0) {
-                    eff->setChild34Sc_(&mDriver->mSubObj98->mScale);
+                if (mDriver->mModel != 0) {
+                    eff->setChild34Sc_(&mDriver->mModel->mScale);
                 }
             }
         }
@@ -543,8 +543,8 @@ void cf::CfObjectImplPc::driveRequest(CActParamAnim* src, const CfMoveParam* mov
             }
             if (target != 0) {
                 eff->setTargetObj_(target);
-                if (target->mSubObj98 != 0) {
-                    eff->setChild34Sc_(&target->mSubObj98->mScale);
+                if (target->mModel != 0) {
+                    eff->setChild34Sc_(&target->mModel->mScale);
                 }
             }
             eff->setEffLockFg_(lock);
@@ -593,7 +593,7 @@ void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqPara
                 if ((res->mFlags[0].flags & 0x62) != 0) {
                     break;
                 }
-                static_cast<cf::CtrlPc*>(mActor->CfObject_getCurrentTarget())->dispatchPadAction(5);
+                static_cast<cf::CtrlPc*>(mActor->getController())->dispatchPadAction(5);
                 break;
             }
 
@@ -602,7 +602,7 @@ void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqPara
                 if (res == 0) {
                     return;
                 }
-                if ((res->unk64 & 2) == 0) {
+                if ((res->mKindFlags & cf::CfObject::KIND_PC) == 0) {
                     return;
                 }
                 if (res->getTensionLevel() >= 2) {
@@ -616,17 +616,17 @@ void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqPara
                     res->setTensionValue(length / 2);
                 }
                 cf::CBattleManager::getInstance()->func_800F3970(mActor, res, 6, 0);
-                cf::CfGameManager::addTableValueWithClamp(mActor->unk8C_3,
-                                                       res->unk8C_3, 0x14);
+                cf::CfGameManager::addTableValueWithClamp(mActor->mDataIndex,
+                                                       res->mDataIndex, 0x14);
                 if (res->hasActorStatus(6) || res->hasActorStatus(9)) {
-                    res->setAnimModeArgs(0x1b, 0, 6, 1);
+                    res->startAct(0x1b, 0, 6, 1);
                 }
                 if (mActor->getStatusTable() == 0) {
                     break;
                 }
                 s32 value;
                 // Character 1 also hands the target statuses 0x5f and 0x58-0x5a.
-                if (mActor->unk8C_3 == 1 && res->getStatusTable() != 0) {
+                if (mActor->mDataIndex == 1 && res->getStatusTable() != 0) {
                     f32 effF;
                     if (res->getStatusTable()->QuerySumFloat(0x2f, &value, &effF)) {
                         cf::CBattleStateEntry eff;
@@ -644,7 +644,7 @@ void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqPara
                         cf::CBattleManager::getInstance()->fireActorEvent918(res, &eff, 0);
                     }
                 }
-                if (mActor->unk8C_3 == 0xb) {
+                if (mActor->mDataIndex == 0xb) {
                     res->setTp(100.0f);
                 }
                 if (mActor->getStatusTable()->GetSum(0x43, &value)) {
@@ -656,7 +656,7 @@ void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqPara
                     }
                 }
                 if (mActor->getStatusTable()->GetSum(0x60, &value)) {
-                    cf::CfGameManager::addTableValueWithClamp(mActor->unk8C_3, res->unk8C_3, value);
+                    cf::CfGameManager::addTableValueWithClamp(mActor->mDataIndex, res->mDataIndex, value);
                 }
                 break;
             }
@@ -668,7 +668,7 @@ void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqPara
                 if (res == 0) {
                     return;
                 }
-                if ((res->unk64 & 2) == 0) {
+                if ((res->mKindFlags & cf::CfObject::KIND_PC) == 0) {
                     return;
                 }
                 res->clearStatusPair();
@@ -679,8 +679,8 @@ void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqPara
                 } else {
                     cf::CBattleManager::getInstance()->func_800F3970(mActor, res, 7, 0);
                 }
-                cf::CfGameManager::addTableValueWithClamp(mActor->unk8C_3,
-                                                       res->unk8C_3, 0x14);
+                cf::CfGameManager::addTableValueWithClamp(mActor->mDataIndex,
+                                                       res->mDataIndex, 0x14);
                 break;
             }
 
@@ -690,7 +690,7 @@ void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqPara
                 if (res == 0) {
                     return;
                 }
-                if ((res->unk64 & 2) == 0) {
+                if ((res->mKindFlags & cf::CfObject::KIND_PC) == 0) {
                     return;
                 }
                 res->flushStatusPair();
@@ -699,8 +699,8 @@ void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqPara
                 } else {
                     cf::CBattleManager::getInstance()->func_800F3970(mActor, res, 7, 0);
                 }
-                cf::CfGameManager::addTableValueWithClamp(mActor->unk8C_3,
-                                                       res->unk8C_3, 0x14);
+                cf::CfGameManager::addTableValueWithClamp(mActor->mDataIndex,
+                                                       res->mDataIndex, 0x14);
                 break;
             }
 
@@ -714,13 +714,13 @@ void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqPara
                 if (res == 0) {
                     return;
                 }
-                if ((res->unk64 & 2) == 0) {
+                if ((res->mKindFlags & cf::CfObject::KIND_PC) == 0) {
                     return;
                 }
                 if (!res->hasActorStatus(0x1c)) {
                     return;
                 }
-                res->setAnimModeArgs(0x2f, 1, -1, 1);
+                res->startAct(0x2f, 1, -1, 1);
                 s32 dmg = 100;
                 if (mActor->getStatusTable() != 0) {
                     s32 o18;
@@ -729,8 +729,8 @@ void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqPara
                     }
                 }
                 cf::CBattleManager::getInstance()->unk194.addClamped(-dmg);
-                cf::CfGameManager::addTableValueWithClamp(mActor->unk8C_3,
-                                                       res->unk8C_3, 0x14);
+                cf::CfGameManager::addTableValueWithClamp(mActor->mDataIndex,
+                                                       res->mDataIndex, 0x14);
                 CCharVoiceMan_EnqueueGaugeResultVoice(mActor, res);
                 SysWinLog_TickCounter23();
                 break;
@@ -773,7 +773,7 @@ void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqPara
                 // gauge display, then pick a handler from the copied entry table
                 // indexed by the current battle id.
                 cf::CfObjectImplPc* dc = dynamic_cast<cf::CfObjectImplPc*>(
-                    (cf::CfObjectImpl*)mActor->mSubObj38);
+                    (cf::CfObjectImpl*)mActor->mImpl);
                 if (dc == 0) {
                     return;
                 }
@@ -793,11 +793,11 @@ void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqPara
                     obj->setStateBitMask(0x100);
                 }
                 u32 tbl[9] = {0, 0x3D, 0x3D, 0x3D, 0x3D, 0x3D, 0x3D, 0x49, 0x43};
-                if (mActor->unk8C_3 > 8) {
+                if (mActor->mDataIndex > 8) {
                     break;
                 }
                 cf::CfObjectMove* tgt = obj;
-                bindIndexedEffect(tbl[mActor->unk8C_3], tgt);
+                bindIndexedEffect(tbl[mActor->mDataIndex], tgt);
                 break;
             }
         } while (0);
@@ -814,12 +814,12 @@ void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqPara
     if (strcmp(reqParam->field_1C, "INPUT") != 0) {
         return;
     }
-    if (mActor->unk8C_3 != 4) {
+    if (mActor->mDataIndex != 4) {
         return;
     }
     res = mActor->getMove();
     sub = res->mArts;
-    cf::CtrlObjectParamArtsBlock* info = CtrlObjectParam_GetCharEntry(mActor->unk8C_3)->equip.getStats(5);
+    cf::CtrlObjectParamArtsBlock* info = CtrlObjectParam_GetCharEntry(mActor->mDataIndex)->equip.getStats(5);
     if (info->field_1C != 0) {
         return;
     }
@@ -848,7 +848,7 @@ void cf::CfObjectImplPc::driveTransition(CActParamAnim* src, u32 kind, u32 arg2,
     if (chainId == 0x2f) {
         if (move.checkStateFlags(0x200000) != 0) {
             mActor->setStateBitFlag(0x200000);
-            mActor->setAnimModeArgs(0x1b, 0, 6, 1);
+            mActor->startAct(0x1b, 0, 6, 1);
             return;
         }
     }
@@ -882,31 +882,31 @@ void cf::CfObjectImplPc::driveTransition(CActParamAnim* src, u32 kind, u32 arg2,
     case 1:
         // States 0xC-0xE of characters 2 and 5 last as long as their status.
         if (mActor->getMoveState() == 0xc) {
-            switch (mActor->unk8C_3) {
+            switch (mActor->mDataIndex) {
             case 2:
                 if (mActor->isStatusActive(0xeb) == 0) {
-                    mActor->setAnimModeArgs(0x31, 0, -1, 1);
+                    mActor->startAct(0x31, 0, -1, 1);
                 }
                 break;
             case 5:
                 if (mActor->isStatusActive(0xef) == 0) {
-                    mActor->setAnimModeArgs(0x31, 0, -1, 1);
+                    mActor->startAct(0x31, 0, -1, 1);
                 }
                 break;
             }
         } else if (mActor->getMoveState() == 0xd) {
-            switch (mActor->unk8C_3) {
+            switch (mActor->mDataIndex) {
             case 5:
                 if (mActor->isStatusActive(0xf0) == 0) {
-                    mActor->setAnimModeArgs(0x31, 0, -1, 1);
+                    mActor->startAct(0x31, 0, -1, 1);
                 }
                 break;
             }
         } else if (mActor->getMoveState() == 0xe) {
-            switch (mActor->unk8C_3) {
+            switch (mActor->mDataIndex) {
             case 5:
                 if (mActor->isStatusActive(0xf1) == 0) {
-                    mActor->setAnimModeArgs(0x31, 0, -1, 1);
+                    mActor->startAct(0x31, 0, -1, 1);
                 }
                 break;
             }
@@ -1159,7 +1159,7 @@ void cf::CfObjectImplPc::battleStartEffects()
         }
     }
 
-    if (mActor->sharesMoveFlags(target)) {
+    if (mActor->isSameSide(target)) {
         return;
     }
     s32 targetLevel = target->getLevel();
@@ -1296,7 +1296,7 @@ void cf::CfObjectImplPc::resetStateDriver()
     blk2.ring.queue.mSize = cleared;
     blk2.ring.queue.mFront = cleared;
     mActor->clearAllMoves();
-    if (mActor->unk8C_3 == 7) {
+    if (mActor->mDataIndex == 7) {
         dropPendingFx(0);
     }
     if (mActor->isDead() == 0) {
@@ -1328,18 +1328,18 @@ void cf::CfObjectImplPc::dispatchStart(const cf::CBattleStateEntry* param)
     switch (param->mId) {
     case 0x10a:
         // slot 0x204: (id, 0, 0x61, 0, 0)
-        mActor->CfObjectMove_attachEffectSlot(0x1a, 0, 0x61, 0, 0);
+        mActor->startEffect(0x1a, 0, 0x61, 0, 0);
         break;
     }
     switch (param->mId) {
     case 0xea:
-        mActor->relaySubB0Slot54(0x66, 0, 0, 1.0f, 30.0f);
+        mActor->playSound(0x66, 0, 0, 1.0f, 30.0f);
         break;
     case 0xf0:
-        mActor->relaySubB0Slot54(0x66, 0, 0, 1.0f, 30.0f);
+        mActor->playSound(0x66, 0, 0, 1.0f, 30.0f);
         break;
     case 0x10a:
-        mActor->relaySubB0Slot54(0x66, 0, 0, 1.0f, 30.0f);
+        mActor->playSound(0x66, 0, 0, 1.0f, 30.0f);
         break;
     }
     if (cf::CBattleManager::getInstance()->mChain.HasMemberEntry(mActor) == 0) {
@@ -1383,25 +1383,25 @@ void cf::CfObjectImplPc::dispatchEvent(const cf::CBattleStateEntry* param)
     switch (param->mId) {
     case 0xea:
         // Battle start: clear the idle flag word via vtable 0x27C.
-        if (mActor->unk8C_3 == 1) {
+        if (mActor->mDataIndex == 1) {
             cf::CArtsSet* set = mActor->getArtsSet();
             set->unk0 = 0;
         }
         break;
     case 0xeb: {
         cf::CfObjectMove& sub = *mActor;
-        if (sub.unk8C_3 == 2 && sub.mTarget[0]->field374 != 0xb) {
-            sub.setAnimModeArgs(0x31, 0, -1, 1);
+        if (sub.mDataIndex == 2 && sub.mTarget[0]->field374 != 0xb) {
+            sub.startAct(0x31, 0, -1, 1);
         }
         break;
     }
     case 0xef: {
         cf::CfObjectMove& sub = *mActor;
-        if (sub.unk8C_3 == 5) {
+        if (sub.mDataIndex == 5) {
             s32 state = sub.mTarget[0]->field374;
             if (state != 0xb) {
                 if (state == 0xc) {
-                    sub.setAnimModeArgs(0x31, 0, -1, 1);
+                    sub.startAct(0x31, 0, -1, 1);
                 } else {
                     sub.mTarget[0]->setAnimCount(0xb);
                 }
@@ -1411,22 +1411,22 @@ void cf::CfObjectImplPc::dispatchEvent(const cf::CBattleStateEntry* param)
     }
     case 0xf0: {
         cf::CfObjectMove& sub = *mActor;
-        if (sub.unk8C_3 == 5 && sub.mTarget[0]->field374 != 0xb) {
-            sub.setAnimModeArgs(0x31, 0, -1, 1);
+        if (sub.mDataIndex == 5 && sub.mTarget[0]->field374 != 0xb) {
+            sub.startAct(0x31, 0, -1, 1);
             CCharVoiceMan_EnqueuePcStateVoice(mActor);
         }
         break;
     }
     case 0xf1: {
         cf::CfObjectMove& sub = *mActor;
-        if (sub.unk8C_3 == 5 && sub.mTarget[0]->field374 != 0xb) {
-            sub.setAnimModeArgs(0x31, 0, -1, 1);
+        if (sub.mDataIndex == 5 && sub.mTarget[0]->field374 != 0xb) {
+            sub.startAct(0x31, 0, -1, 1);
         }
         break;
     }
     case 0xf8:
         if (mActor->isDead() == 0) {
-            mActor->setAnimModeArgs(0x2f, 0, -1, 1);
+            mActor->startAct(0x2f, 0, -1, 1);
             // Re-dispatch a synthetic 0x93 event (float payload swapped)
             // into the battle manager.
             cf::CBattleStateEntry copy = *param;
@@ -1448,13 +1448,13 @@ void cf::CfObjectImplPc::dispatchEvent(const cf::CBattleStateEntry* param)
     }
     switch (param->mId) {
     case 0xea:
-        CfObjectMove_relaySubB0Slot58(&static_cast<cf::CfObjectMove&>(*mActor), 0x66, 0);
+        mActor->stopSound(0x66, 0);
         break;
     case 0xf0:
-        CfObjectMove_relaySubB0Slot58(&static_cast<cf::CfObjectMove&>(*mActor), 0x66, 0);
+        mActor->stopSound(0x66, 0);
         break;
     case 0x10a:
-        CfObjectMove_relaySubB0Slot58(&static_cast<cf::CfObjectMove&>(*mActor), 0x66, 0);
+        mActor->stopSound(0x66, 0);
         break;
     }
     CfObjectImplMove::dispatchEvent(param);
@@ -1484,7 +1484,7 @@ void cf::CfObjectImplPc::gateEventCmd(u32 param)
     }
     switch (param) {
     case 0xee:
-        mActor->CfObjectMove_transferSlotBits(0x15);
+        mActor->stopEffect(0x15);
         break;
     case 0xed:
     case 0xf2:
@@ -1501,32 +1501,32 @@ void cf::CfObjectImplPc::gateEventCmd(u32 param)
     case 0x106:
     case 0x10b:
     case 0x10c:
-        mActor->CfObjectMove_transferSlotBits(0x16);
+        mActor->stopEffect(0x16);
         break;
     case 0xf4:
-        mActor->CfObjectMove_transferSlotBits(0x18);
+        mActor->stopEffect(0x18);
         break;
     case 0xf5:
-        mActor->CfObjectMove_transferSlotBits(0x17);
+        mActor->stopEffect(0x17);
         break;
     case 0xef:
     case 0xf0:
     case 0xf1:
-        mActor->CfObjectMove_transferSlotBits(0x19);
+        mActor->stopEffect(0x19);
         break;
     case 0xf6:
     case 0x109:
     case 0x10a:
-        mActor->CfObjectMove_transferSlotBits(0x1a);
+        mActor->stopEffect(0x1a);
         break;
     case 0xf7:
-        mActor->CfObjectMove_transferSlotBits(0x1b);
+        mActor->stopEffect(0x1b);
         break;
     case 0xf8:
-        mActor->CfObjectMove_transferSlotBits(0x16);
+        mActor->stopEffect(0x16);
         break;
     case 0xea:
-        mActor->CfObjectMove_transferSlotBits(0x27);
+        mActor->stopEffect(0x27);
         break;
     }
     CfObjectImplMove::gateEventCmd(param);
@@ -1565,16 +1565,16 @@ int cf::CfObjectImplPc::battleActorRecount()
         }
     }
     if (mField37C > prev) {
-        v = mActor->CfObjectMove_isEffectSlotUsed(0x11);
-        mActor->CfObjectMove_setEffectSlotBit(0x11);
-        mActor->CfObjectMove_attachEffectSlot(0x11, 0, -1, 0, 0);
+        v = mActor->hasEffect(0x11);
+        mActor->killEffect(0x11);
+        mActor->startEffect(0x11, 0, -1, 0, 0);
         if (v == 0) {
             cf::CfSoundMan::playActorSound(0, 0x5c, 0, 0, 1.0f);
         }
         return 1;
     }
     if (mField37C == 0) {
-        mActor->CfObjectMove_setEffectSlotBit(0x11);
+        mActor->killEffect(0x11);
     }
     return 0;
 }
@@ -1595,9 +1595,9 @@ void cf::CfObjectImplPc::startDispatch()
 {
     CfObjectImplMove::startDispatch();
     mActor->mTarget[0]->field0C.set(0x400000);
-    if (mDriver->unk8C_3 == 8) {
+    if (mDriver->mDataIndex == 8) {
         if (cf::CfGameManager::getStoryProgress() >= 0x167) {
-            mDriver->mSubObj98->vfunc28("core", 0);
+            mDriver->mModel->vfunc28("core", 0);
         }
     }
 }

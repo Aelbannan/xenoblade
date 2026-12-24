@@ -101,7 +101,7 @@ void CMenuPause::Init() {
         char* handle = MakeTplNameSysFile(msg);
         TPLPalette* tex = (TPLPalette*)CUICfManager_getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, handle, NULL);
         if (tex != NULL) {
-            PaneSetTexPaletteByName(mLayout, (const char*)((void*)"pic_btn01"), tex);
+            PaneSetTexPaletteByName(mLayout, "pic_btn01", tex);
             TPLHeader* header = tex->descriptorArray->textureHeader;
             u16 width = header->width;
             u16 height = header->height;

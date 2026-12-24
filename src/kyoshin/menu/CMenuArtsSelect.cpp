@@ -77,7 +77,7 @@
 // Fake vtables folded onto real owners (Wave 31):
 // +0x30 -> cf::CObjectState::getStateData (party status)
 // +0x4C -> cf::CObjectParam::CObjectParam_getTargetId (move id)
-// +0xAC -> cf::CfObject::CfObject_getPosVector (position)
+// +0xAC -> cf::CfObject::getPosVector (position)
 // +0x54 -> cf::CBattleState::getEntryByIndex (arts slot)
 // +0x128/+0x160/+0x278/+0x27C/+0x158 -> cf::CActorParam getHp/getArtsGaugeRatio/getArtsSetBlock/getArtsSet/getArtsGauge
 // +0x14 -> cf::CAttackParam::getArtsGaugeMax (vptr at +0x84)
@@ -968,7 +968,7 @@ static inline int hasStatus(cf::CfObjectActor* actor, u32 id) {
 // Shulk (member 1) carries battle state 0xEA, which unlocks the extra talent mode.
 static inline bool hasPlayerState234() {
     cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
-    if (actor->unk8C_3 == 1) {
+    if (actor->mDataIndex == 1) {
         for (int i = 0; i < 104; i++) {
             if (actor->getEntryByIndex(i)->mId == 0xEA) return true;
         }
@@ -981,7 +981,7 @@ inline bool CMenuArtsSelect::isTalentGaugeReady() {
     if (unk324 != 4 || unk328 != 4) return true;
     cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
     if (player != NULL) {
-        u8 id = player->unk8C_3;
+        u8 id = player->mDataIndex;
         if (id == 5 || id == 7) return true;
         if (CtrlObjectParam_GetCharEntry(id)->mParam.getTp() == 100.0f) return true;
     }
@@ -1247,7 +1247,7 @@ void CMenuArtsSelect::func_80104454() {
                     cf::CtrlObjectParamSlots* slots = CtrlObjectParam_GetSlotTableBase();
                     for (s32 i = 0; i < 3; i++) {
                         s32 id = slots->ids.arr1[i];
-                        if (id != actor->unk8C_3 &&
+                        if (id != actor->mDataIndex &&
                             static_cast<cf::CfObjectActor*>(findObjB28ById(id))->getHp() > 0.0f) {
                             unk330 = i;
                             break;
@@ -1441,9 +1441,9 @@ void CMenuArtsSelect::handleConfirm() {
             s32 id = slots->ids.arr1[i];
             cf::CfObjectMove* member = findObjB28ById(id);
             if (member != NULL && static_cast<cf::CfObjectActor*>(member)->getHp() > 0.0f) {
-                if (!excludeSelf || id != player->unk8C_3) {
+                if (!excludeSelf || id != player->mDataIndex) {
                     ml::CVec3 screen;
-                    CamMan_ProjectToScreen(&screen, camera, *member->CfObject_getPosVector());
+                    CamMan_ProjectToScreen(&screen, camera, *member->getPosVector());
                     screenX[count] = screen.x;
                     order[count] = i;
                     count++;
@@ -1510,7 +1510,7 @@ void CMenuArtsSelect::handleConfirm() {
                     holder.get()->startEnumObjects(partyKinds[(u8)i], 0);
                     if (holder.get()->mObjList.mCount != 0) {
                         cf::CfObjectModel* first = static_cast<cf::CfObjectModel*>(holder.get()->getEntryAt(0)->object);
-                        if (first != NULL && member->unk8C_3 == first->unk8C_3) {
+                        if (first != NULL && member->mDataIndex == first->mDataIndex) {
                             target = i;
                             break;
                         }
@@ -1626,7 +1626,7 @@ void CMenuArtsSelect::driveArtsGauge() {
         cf::CArtsParam* rc = actor->getArtsSet2()->getArtsParamRC(2, 0);
         if (rc->unk74 != 0) {
             if (checkArtsFull(rc, actor, 0) & 0x100) flag = 1;
-            if (actor->unk8C_3 == 7 && flag != 0 && checkTalentUse() == 0) {
+            if (actor->mDataIndex == 7 && flag != 0 && checkTalentUse() == 0) {
                 flag = 0;
             }
         }
@@ -1686,7 +1686,7 @@ void CMenuArtsSelect::driveTalentGauge() {
             cf::CArtsParam* rc = arts->getArtsParamRC(2, 0);
             if (rc->unk74 != 0) {
                 if (checkArtsFull(rc, actor, 0) & 0x100) flag = 1;
-                if (actor->unk8C_3 == 7 && flag != 0 && checkTalentUse() == 0) {
+                if (actor->mDataIndex == 7 && flag != 0 && checkTalentUse() == 0) {
                     flag = 0;
                 }
             }
@@ -1939,7 +1939,7 @@ static inline void getTalentArtId(u16 memberId, u32& code) {
 
 // ---------------------------------------------------------------------------
 // refreshHelpText (us-80107dc8) -- refresh the arts name/help text panes.
-// The player actor's mode u16 (unk8C_3) selects a result code (0 = clear
+// The player actor's mode u16 (mDataIndex) selects a result code (0 = clear
 // text, small codes = fixed ids, 8 probes the item record table for a
 // category byte); non-zero results are formatted into the two text panes.
 // ---------------------------------------------------------------------------
@@ -1949,7 +1949,7 @@ void CMenuArtsSelect::refreshHelpText() {
 
     if (actor != NULL) {
         u32 code;
-        getTalentArtId(actor->unk8C_3, code);
+        getTalentArtId(actor->mDataIndex, code);
         if (code != 0) {
             BdatGetU16ByTableKey("pc_arts", "name", code);
             char* nameStr = BdatTouchStringCell("pc_arts", "name", code);
@@ -1987,7 +1987,7 @@ void CMenuArtsSelect::refreshPaneTextures() {
 
     if (unk328 == 4) {
         u32 code;
-        getTalentArtId(move->unk8C_3, code);
+        getTalentArtId(move->mDataIndex, code);
         iconBaseId = BdatGetU16ByTableKey("pc_arts", "icon_base", code);
         iconId = BdatGetU16ByTableKey("pc_arts", "icon", code);
     }
@@ -2031,7 +2031,7 @@ int CMenuArtsSelect::shouldStayOpen() {
             if (ret == 0) return 1;
             cf::CfObject* src = findObjectById((int)ret);
             if (src == NULL) return 1;
-            if ((src->unk64 & 0x4) == 0) return 1;
+            if ((src->mKindFlags & cf::CfObject::KIND_ENE) == 0) return 1;
         }
     }
     if (unk334 != 0) return 1;
@@ -2060,8 +2060,8 @@ int CMenuArtsSelect::isSlotAvailable(s32 index) {
             cf::CfObject* target = findObjectById(targetId);
             if (target != NULL) {
                 // Too far from the target: 30 m for a large one, 25 m otherwise.
-                ml::CVec3 diff = *actor->CfObject_getPosVector() - *target->CfObject_getPosVector();
-                if (target->unk64 & 0x8000000) {
+                ml::CVec3 diff = *actor->getPosVector() - *target->getPosVector();
+                if (target->mKindFlags & 0x8000000) {
                     if (diff.lenSq() > 900.0f) return 1;
                 } else {
                     if (diff.lenSq() > 625.0f) return 1;
@@ -2073,7 +2073,7 @@ int CMenuArtsSelect::isSlotAvailable(s32 index) {
         cf::CArtsParam* param = actor->getArtsSet2()->getArtsParamRC(2, 0);
         if (param->unk74 == 0) return 0;
         if (checkArtsFull(param, actor, 0) & 0x20) return 1;
-        if (actor->unk8C_3 == 7 && !checkTalentUse()) return 1;
+        if (actor->mDataIndex == 7 && !checkTalentUse()) return 1;
     }
     return 0;
 }
@@ -2181,7 +2181,7 @@ void CMenuArtsSelect::updateSlotStates() {
     for (u8 i = 0; i < 8; i++) {
         cf::CArtsParam* param = getArtsParamAtCnt(arts, i);
         u32 artId = param->unk28;
-        if (unk298 >= 2 && actor->unk8C_3 == 1 && artId != 0) {
+        if (unk298 >= 2 && actor->mDataIndex == 1 && artId != 0) {
             if (unk340 == 0) {
                 if (3 <= artId && artId <= 10) {
                     unk340 = static_cast<u16>(artId);
@@ -2333,7 +2333,7 @@ int CMenuArtsSelect::checkTalentUse() {
     if (unk324 != 4 || unk328 != 4) return 1;
     cf::CfObjectPc* actor = getCfObjectPc(cf::CfGameManager::getPlayer(0));
     if (actor != NULL) {
-        if ((u8)actor->unk8C_3 != 7) return 1;
+        if ((u8)actor->mDataIndex != 7) return 1;
         cf::CActParamAnimGame* sub = actor->mTarget[0];
         if (sub == NULL) return 0;
         int v = countActiveSlots();

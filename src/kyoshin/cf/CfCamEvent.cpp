@@ -173,7 +173,7 @@ void CfCamEvent::frameDriver() {
     }
 
     if (flagByte != 0 || follow) {
-        syncCamFlags(func_800BBC0C(o164));
+        syncCamFlags(getMoveObject(o164));
         if (follow) {
             // Follow path: keep the aim point on-screen by clamping it
             // against the ground-probe results, then forward to the
@@ -228,12 +228,12 @@ void CfCamEvent::frameDriver() {
         for (reslist<CfObject*>::iterator it = CfGameManager::getFirstGimmick()->begin();
              it != CfGameManager::getFirstGimmick()->end(); ++it) {
             CfObjectModel* payload = static_cast<CfObjectModel*>(*it);
-            if (payload->mSubObj98 != 0) {
+            if (payload->mModel != 0) {
                 if ((payload->mFlags68 & 0x8000) == 0) {
-                    scnImN4DynStart(payload->mSubObj98);
+                    scnImN4DynStart(payload->mModel);
                 }
-                payload->mSubObj98->setValue7E8(1);
-                scnImN4SetShadFlg(payload->mSubObj98);
+                payload->mModel->setValue7E8(1);
+                scnImN4SetShadFlg(payload->mModel);
             }
         }
     }

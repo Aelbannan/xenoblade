@@ -8156,3 +8156,13 @@ Open:
 - CActorParam's constructor matches: the four tolerance bytes of the stats blocks are a class of their own (CElemToleranceTable, guessed name). The evidence is that the constructor addresses the end of the bytes apart from the flag word behind them.
 - spCurParamSub belongs to CActParamData.cpp, the only file that uses it. The JP splits already said so.
 - variants.py reports the compile error, not an earlier warning.
+
+## Batch 86 (2026-12-25, lane w2 round 8, names of the object family)
+
+- Virtual functions of CfObject, CfObjectModel, CfObjectMove and CfObjectActor are named after the script commands that call them (command tables of plugin/ocUnit.cpp) or after what they read or forward to. A name without such proof carries name-guess, slots without any stay vfuncNN.
+- The entries of the resource table have names (map, preload map, id, lod, object, sound, bdat, effect, tbox, and per party character motion, weapon, weapon motion, battle motion, sound, effect).
+- CfObject::ObjectKind names the low bits of mKindFlags. Evidence: spawnMaskedObject creates one class per bit, the script functions isPC, isENE and isNPC test the same bits. Masks above 0xFFFF stay numbers.
+- CtrlNpcApi.hpp is gone, its functions are members of CtrlNpc. CfObjectMove::stopSound was extern "C" with three private declarations.
+- CfObjectEff::createEffect calls bindPartnerO_ and setTargetObj_ where our source had copies of their bodies.
+- Doubts: getActBranch and mActBranch (inferred only), isSameSide (rests on the PC and ENE bits).
+- Open: CtrlRemote_TouchBitByArg reads a game flag and CtrlRemote_SetSharedBit writes one, both need names. bindPartnerO_, setTargetObj_, setChild5CFl_ and setEffLockFg_ have odd endings that are ours.

@@ -91,7 +91,7 @@ void CChainActorPc::update() {
         }
     }
     if ((unk6C & 1) || (unk6C & 2)) {
-        if (0.0f < unk0->CfObject_getMoveSpeedRate()) {
+        if (0.0f < unk0->getActSpeed()) {
             unk0->mColi.SetMoveEnable(1);
         } else {
             unk0->mColi.SetMoveEnable(0);
@@ -202,14 +202,14 @@ int CChainActorPc::getSlotType() {
         SLOT_TYPE_NOT_MEMBER = 3
     };
     cf::CtrlObjectParamSlots* config = CtrlObjectParam_GetSlotTableBase();
-    u16 value = unk0->unk8C_3;
+    u16 value = unk0->mDataIndex;
     if (value == config->ids.arr1[0]) return SLOT_TYPE_PARTY_0;
     if (value == config->ids.arr1[1]) return SLOT_TYPE_PARTY_1;
     if (value == config->ids.arr1[2]) return SLOT_TYPE_PARTY_2;
     return SLOT_TYPE_NOT_MEMBER;
 }
 int CChainActorPc::getCharaId() {
-    int value = unk0->unk8C_3;
+    int value = unk0->mDataIndex;
     if (value == 8) return 3;
     if (value == 9) return 8;
     if (value == 10) return 9;
@@ -259,7 +259,7 @@ void CChainActorPc::setRunKey(int key) {
 int findChainBattleActor(cf::CChainActorPc* actor) {
     CfEnumListHolder holder;
     holder.get()->startEnumObjects(0x80000002, 0);
-    ml::CVec3* pos = actor->unk0->CfObject_getPosVector();
+    ml::CVec3* pos = actor->unk0->getPosVector();
     holder.get()->sortEntriesByDistance(pos);
     if (holder.get()->mObjList.mCount == 0) {
         return 0;

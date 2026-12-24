@@ -13,7 +13,7 @@ int CCharVoiceMan_DispatchById(int a, int b);
 
 cf::CVS_THREAD* BattleGaugeTierVoiceGate(cf::CfObjectActor* actor, f32 curVal, f32 prevVal) {
     // Gauge must be enabled (flag bit 1) and the value currently rising.
-    if (!(actor->unk64 & 2)) {
+    if (!(actor->mKindFlags & cf::CfObject::KIND_PC)) {
         return 0;
     }
     if (curVal <= prevVal) {

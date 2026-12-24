@@ -19,7 +19,7 @@
 cf::CfObjectObj::CfObjectObj() {
     field_71C = 0;
     if (dynamic_cast<CfObjectTbox*>(this) == 0) {
-        mSubObjB0 = new (CfRes_getAllocHandle()) CfResObjImpl(this);
+        mRes = new (CfRes_getAllocHandle()) CfResObjImpl(this);
     }
 }
 
@@ -27,13 +27,13 @@ cf::CfObjectObj::CfObjectObj() {
 // run the slot +0x68 virtual cleanup; MWCC appends the CfObjectMove base
 // dtor call (flag 0) and the delete-flag wrapper.
 cf::CfObjectObj::~CfObjectObj() {
-    CfObject_releaseMoveTargets();
+    release();
 }
 
 // us-800c04d0  - simple bool/int return after a virtual init call.
-int cf::CfObjectObj::CfObject_initialize(CfObjectImpl* impl) {
+int cf::CfObjectObj::initialize(CfObjectImpl* impl) {
     // Qualified call forces direct (non-virtual) dispatch to the CfObjectModel impl.
-    this->CfObjectModel::CfObject_initialize(impl);
+    this->CfObjectModel::initialize(impl);
     return 1;
 }
 
@@ -45,43 +45,43 @@ void cf::CfObjectObj::CObjectParam_loadRow() {}
 // flags on arg4/arg5. Returns 1.
 int cf::CfObjectObj::setup(u32 arg4, u32 arg5) {
     // 0x17c then 0x178 virtual init calls on the model.
-    CfObjectModel_releaseModelList();
-    CfObjectModel_releaseModelSub();
+    releaseMotion();
+    releaseModel();
     // Clear the resource handle / object type pair.
-    field_0x90 = 0;
-    mMcaRes94 = 0;
-    // vtable+0x144 helper dispatch (CfObject_setAnimSlotEntry, retail
+    mModelData = 0;
+    mMotionData = 0;
+    // vtable+0x144 helper dispatch (setResId, retail
     // 2-arg slot); genuine virtual dispatch reproduces the r12
     // double-load with args-then-dispatch ordering.
-    CfObject_setAnimSlotEntry(1, arg4);
-    CfObject_setAnimSlotEntry(0, arg5);
+    setResId(1, arg4);
+    setResId(0, arg5);
     // Mark the sub-object active (+0xB0 is CfResObjImpl*; field_08 is u16).
-    static_cast<cf::CfResObjImpl*>(mSubObjB0)->mState = 1;
+    static_cast<cf::CfResObjImpl*>(mRes)->mState = 1;
     if (arg4 != 0)
-        field_0x6C |= 0x20;
+        mLoadFlags |= 0x20;
     if (arg5 != 0)
-        field_0x6C |= 0x10;
+        mLoadFlags |= 0x10;
     return 1;
 }
 
 // us-800c05d8  - run the model update, then consume a pending helper id.
-void cf::CfObjectObj::CfObject_update() {
+void cf::CfObjectObj::update() {
     // Qualified call forces direct (non-virtual) dispatch to CfObjectMove's
     // member impl (retail uses a plain bl, not a vtable dispatch).
-    this->CfObjectMove::CfObject_update();
-    if (this->CfObject_isMoveActiveNow() != 0 && this->field_71C != 0) {
-        static_cast<CfObjectImplObj*>(this->mSubObj38)->syncSlotState(this->field_71C);
+    this->CfObjectMove::update();
+    if (this->isReady() != 0 && this->field_71C != 0) {
+        static_cast<CfObjectImplObj*>(this->mImpl)->syncSlotState(this->field_71C);
         this->field_71C = 0;
     }
 }
 
 // us-800c063c  - dispatch a helper id, or store it if not dispatchable.
-// Retail branches straight to the epilogue when mSubObj38 is null (no store
-// then); the id is stored only when mSubObj38 != 0 but the virtual check fails.
+// Retail branches straight to the epilogue when mImpl is null (no store
+// then); the id is stored only when mImpl != 0 but the virtual check fails.
 void cf::CfObjectObj::setMoveId(u16 id) {
-    if (mSubObj38 != 0) {
-        if (CfObject_isMoveActiveNow() != 0) {
-            static_cast<CfObjectImplObj*>(mSubObj38)->syncSlotState(id);
+    if (mImpl != 0) {
+        if (isReady() != 0) {
+            static_cast<CfObjectImplObj*>(mImpl)->syncSlotState(id);
             field_71C = 0;
         } else {
             field_71C = id;
@@ -92,7 +92,7 @@ void cf::CfObjectObj::setMoveId(u16 id) {
 // us-800c06b0  - recover the owning CfObjectPc from its embedded CfObjectMove
 // subobject. Only valid when the subobject's player flag is set.
 cf::CfObjectPc* getCfObjectPc(cf::CfObjectMove* objMove) {
-    if (objMove != 0 && (objMove->unk64 & 0x2) != 0) {
+    if (objMove != 0 && (objMove->mKindFlags & cf::CfObject::KIND_PC) != 0) {
         return static_cast<cf::CfObjectPc*>(objMove);
     }
     return 0;

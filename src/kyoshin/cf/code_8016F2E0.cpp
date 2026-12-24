@@ -9,7 +9,7 @@
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/object/CfObjectEff.hpp"
 #include "kyoshin/cf/object/CfObjectModel.hpp"
-#include "kyoshin/cf/object/CfObjectMove.hpp"  // CfObjectMove_setAnimModeArgs (owner decl)
+#include "kyoshin/cf/object/CfObjectMove.hpp"  // startAct (owner decl)
 #include "kyoshin/cf/object/CfObjectActor.hpp"  // getScale on the owning actor
 #include "kyoshin/cf/CfResReloadImpl.hpp"
 #include "kyoshin/cf/CfWeather.hpp"

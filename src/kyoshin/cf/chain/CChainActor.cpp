@@ -137,7 +137,7 @@ inline int cf::CChainActor::isInRange(int target) {
     if (target == 0) return 0;
     cf::CfObjectActor* obj = MapFx_ResolveOwner(findObjectById(target));
     if (obj == 0) return 0;
-    ml::CVec3 diff = *unk0->CfObject_getPosVector() - *obj->CfObject_getPosVector();
+    ml::CVec3 diff = *unk0->getPosVector() - *obj->getPosVector();
     if ((unk6C & 1) == 0) {
         if (1225.0f <= nw4r::math::VEC3Dot(diff, diff)) return 0;
     } else {
@@ -224,8 +224,8 @@ int cf::CChainActor::checkArtsUsable(int menuGated) {
 int cf::CChainActor::checkFacing() {
     cf::CfObjectActor* target = MapFx_ResolveOwner(findObjectById(getRunKey()));
     if (target != 0) {
-        f32 heading = unk0->CfObject_getMoveHeadAngle();
-        ml::CVec3 diff = *target->CfObject_getPosVector() - *unk0->CfObject_getPosVector();
+        f32 heading = unk0->getRotY();
+        ml::CVec3 diff = *target->getPosVector() - *unk0->getPosVector();
         f32 angle = nw4r::math::Atan2Rad(diff.x, diff.z);
         while (angle < heading - ml::pi) angle += ml::tau;
         while (heading + ml::pi < angle) angle -= ml::tau;
@@ -241,7 +241,7 @@ int cf::CChainActor::checkFacing() {
 
 // Whether the actor stands still and is free to act.
 int cf::CChainActor::checkVoice() const {
-    if (0.0f < unk0->CfObject_getCurrentTarget()->mField14) return 0;
+    if (0.0f < unk0->getController()->mField14) return 0;
     if (unk0->hasActorStatus(0x1000)) return 0;
     CfObjectActor* actor = unk0;
     if (actor->mTarget[0] != 0 && actor->mTarget[0]->getAnimModelId() == 0x31) return 0;

@@ -124,8 +124,8 @@ void CMenuBattleDamage::Move() {
         ml::CVec3 screen(e.mScreenX, e.mScreenY, 0.0f);
         cf::CfObject* actor = findObjectById(e.mActorId);
         if (actor != NULL) {
-            const ml::CMat34* bone = actor->CfObject_getPosSample(0xfa);
-            ml::CVec3 world = bone != NULL ? bone->getTranslation() : *actor->CfObject_getPosVector();
+            const ml::CMat34* bone = actor->getEffectPointMatrix(0xfa);
+            ml::CVec3 world = bone != NULL ? bone->getTranslation() : *actor->getPosVector();
             if (bone == NULL) {
                 world.y += 1.0f;
             }
@@ -308,7 +308,7 @@ void CMenuBattleDamage::BtlDmg_SpawnPopup(int actorId, int value, u32 flags) {
         CMenuBattleDamageEntry& o = this->mEntries[i];
         if (o.mActive != 0) {
             cf::CfObject* a = findObjectById(o.mActorId);
-            if (a != NULL && (a->unk64 & 2)) {
+            if (a != NULL && (a->mKindFlags & cf::CfObject::KIND_PC)) {
                 aliveCount++;
             }
             if (o.mZOrder > maxZ) {
@@ -328,8 +328,8 @@ void CMenuBattleDamage::BtlDmg_SpawnPopup(int actorId, int value, u32 flags) {
     bool fromParty = false;
     cf::CfObject* actor = findObjectById(e.mActorId);
     if (actor != NULL) {
-        const ml::CMat34* bone = actor->CfObject_getPosSample(0xfa);
-        ml::CVec3 world = bone != NULL ? bone->getTranslation() : *actor->CfObject_getPosVector();
+        const ml::CMat34* bone = actor->getEffectPointMatrix(0xfa);
+        ml::CVec3 world = bone != NULL ? bone->getTranslation() : *actor->getPosVector();
         if (bone == NULL) {
             world.y += 1.0f;
         }
@@ -340,7 +340,7 @@ void CMenuBattleDamage::BtlDmg_SpawnPopup(int actorId, int value, u32 flags) {
         screen.y *= -1.0f;
         screen.z = 0.0f;
         // Actors with bit 1 spread their popups left and right by the number already shown.
-        fromParty = (actor->unk64 & 2) != 0;
+        fromParty = (actor->mKindFlags & cf::CfObject::KIND_PC) != 0;
         if (fromParty) {
             switch (aliveCount % 3) {
             case 0:

@@ -973,7 +973,7 @@ nw4r::math::VEC3 CFloorMapMarkerLayout::ResolveMapPos() {
         cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
         if (player == NULL)
             return result;
-        ml::CVec3* pos = ((cf::CfObject*)player)->CfObject_getPosVector();
+        ml::CVec3* pos = ((cf::CfObject*)player)->getPosVector();
         result.x = pos->x;
         result.y = pos->y;
         result.z = pos->z;
@@ -1497,8 +1497,8 @@ void CFloorMapMarkerLayout::PlaceTypedMarkers() {
             reslist<cf::CfObject*>* glist = getReslistB68();
             for (reslist<cf::CfObject*>::iterator it = glist->begin(); it != glist->end(); ++it) {
                 cf::CfObject* obj = *it;
-                if (rowId != obj->unk8C_3) continue;
-                foundPos = *static_cast<const nw4r::math::VEC3*>(*obj->CfObject_getPosVector());
+                if (rowId != obj->mDataIndex) continue;
+                foundPos = *static_cast<const nw4r::math::VEC3*>(*obj->getPosVector());
                 placed = 1;
                 sprintf(buf, "pic_npc%d", obj->mObjectId);
                 found = 1;
@@ -1526,9 +1526,9 @@ void CFloorMapMarkerLayout::PlaceTypedMarkers() {
             reslist<cf::CfObject*>* glist = getReslistBC8();
             for (reslist<cf::CfObject*>::iterator it = glist->begin(); it != glist->end(); ++it) {
                 cf::CfObject* obj = *it;
-                if (!((obj->unk64 & 0x4000) || (obj->unk64 & 0x8000))) continue;
-                if (rowId != obj->unk8C_3) continue;
-                foundPos = *static_cast<const nw4r::math::VEC3*>(*obj->CfObject_getPosVector());
+                if (!((obj->mKindFlags & cf::CfObject::KIND_POINT) || (obj->mKindFlags & cf::CfObject::KIND_ATTR))) continue;
+                if (rowId != obj->mDataIndex) continue;
+                foundPos = *static_cast<const nw4r::math::VEC3*>(*obj->getPosVector());
                 placed = 1;
                 sprintf(buf, "pic_point%d", obj->mObjectId);
                 break;
@@ -1641,11 +1641,11 @@ void CFloorMapMarkerLayout::PlaceLandmarks() {
         u8 count;
         u8 found;
         cf::CfObject* g = *it;
-        if (g->CfObject_checkSubReady() == NULL) continue;
-        if ((g->unk64 & 0x4000) == 0 && (g->unk64 & 0x8000) == 0) continue;
+        if (g->isVisible() == NULL) continue;
+        if ((g->mKindFlags & cf::CfObject::KIND_POINT) == 0 && (g->mKindFlags & cf::CfObject::KIND_ATTR) == 0) continue;
         if (static_cast<cf::CfObjectColl*>(g)->getKind() != 6) continue;
 
-        nw4r::math::VEC3 pv = *static_cast<const nw4r::math::VEC3*>(*g->CfObject_getPosVector());
+        nw4r::math::VEC3 pv = *static_cast<const nw4r::math::VEC3*>(*g->getPosVector());
         f32 py = pv.y;
 
         found = 0;
@@ -1713,7 +1713,7 @@ void CFloorMapMarkerLayout::PlaceWorldMarker() {
             reslist<cf::CfObject*>* glist = prepareReslistArg(1);
             for (reslist<cf::CfObject*>::iterator it = glist->begin(); it != glist->end(); ++it) {
                 cf::CfObject* g = *it;
-                vec = *static_cast<const nw4r::math::VEC3*>(*g->CfObject_getPosVector());
+                vec = *static_cast<const nw4r::math::VEC3*>(*g->getPosVector());
                 sprintf(buf, "pic_attr%d", g->mObjectId);
                 break;
             }
@@ -1742,9 +1742,9 @@ void CFloorMapMarkerLayout::PlaceWorldMarker() {
             reslist<cf::CfObject*>* glist = getReslistBC8();
             for (reslist<cf::CfObject*>::iterator it = glist->begin(); it != glist->end(); ++it) {
                 cf::CfObject* g = *it;
-                if ((g->unk64 & 0x4000) != 0 || (g->unk64 & 0x8000) != 0) {
-                    if (type == g->unk8C_3) {
-                        vec = *static_cast<const nw4r::math::VEC3*>(*g->CfObject_getPosVector());
+                if ((g->mKindFlags & cf::CfObject::KIND_POINT) != 0 || (g->mKindFlags & cf::CfObject::KIND_ATTR) != 0) {
+                    if (type == g->mDataIndex) {
+                        vec = *static_cast<const nw4r::math::VEC3*>(*g->getPosVector());
                         sprintf(buf, "pic_point%d", g->mObjectId);
                         break;
                     }
@@ -1757,8 +1757,8 @@ void CFloorMapMarkerLayout::PlaceWorldMarker() {
             reslist<cf::CfObject*>* glist = getReslistB68();
             for (reslist<cf::CfObject*>::iterator it = glist->begin(); it != glist->end(); ++it) {
                 cf::CfObject* g = *it;
-                if (type == g->unk8C_3) {
-                    vec = *static_cast<const nw4r::math::VEC3*>(*g->CfObject_getPosVector());
+                if (type == g->mDataIndex) {
+                    vec = *static_cast<const nw4r::math::VEC3*>(*g->getPosVector());
                     sprintf(buf, "pic_npc%d", g->mObjectId);
                     found = 1;
                     break;
@@ -1785,8 +1785,8 @@ void CFloorMapMarkerLayout::PlaceWorldMarker() {
             reslist<cf::CfObject*>* glist = getReslistB68();
             for (reslist<cf::CfObject*>::iterator it = glist->begin(); it != glist->end(); ++it) {
                 cf::CfObject* g = *it;
-                if (type == g->unk8C_3) {
-                    vec = *static_cast<const nw4r::math::VEC3*>(*g->CfObject_getPosVector());
+                if (type == g->mDataIndex) {
+                    vec = *static_cast<const nw4r::math::VEC3*>(*g->getPosVector());
                     sprintf(buf, "pic_npc%d", g->mObjectId);
                     found = 1;
                     break;
@@ -1865,7 +1865,7 @@ void CFloorMapMarkerLayout::PlacePlayerMarker() {
     cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
     if (player == NULL) return;
 
-    const nw4r::math::VEC3* playerPos = *((cf::CfObject*)player)->CfObject_getPosVector();
+    const nw4r::math::VEC3* playerPos = *((cf::CfObject*)player)->getPosVector();
     nw4r::math::VEC3 pos = *playerPos;
     if (!isOnFloor(pos.y)) return;
 
@@ -1917,7 +1917,7 @@ void CFloorMapMarkerLayout::PlacePlayerMarkerScaled() {
     cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
     if (player == NULL) return;
 
-    const nw4r::math::VEC3* playerPos = *((cf::CfObject*)player)->CfObject_getPosVector();
+    const nw4r::math::VEC3* playerPos = *((cf::CfObject*)player)->getPosVector();
     nw4r::math::VEC3 pos = *playerPos;
     if (!isOnFloor(pos.y)) return;
 
@@ -1932,7 +1932,7 @@ void CFloorMapMarkerLayout::PlacePlayerMarkerScaled() {
     pane->FindPaneByName("ico_pc", true)->AppendChild(pic);
 
     // Turn the marker to the player's facing.
-    f32 angle = ((cf::CfObject*)player)->CfObject_getMoveHeadAngle();
+    f32 angle = ((cf::CfObject*)player)->getRotY();
     f32 deg = 180.0f + 180.0f * angle / ml::pi;
     pos.x = pos.y = 0.0f;
     pos.z = deg;
@@ -3012,7 +3012,7 @@ u8 CFloorMap::FindFloorRow() {
                 for (u8 i = 1; i <= count; i++) {
                     // Compare floor height against player y in double precision.
                     s16 val = BdatGetS16Direct(spFloorDataTable, "height", i);
-                    f32 y = ((cf::CfObject*)player)->CfObject_getPosVector()->y;
+                    f32 y = ((cf::CfObject*)player)->getPosVector()->y;
                     if ((f32)val > y) {
                         result = i;
                         break;

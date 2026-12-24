@@ -26,7 +26,7 @@ namespace cf {
 // in the voice arena and the first voice-event handler is installed.
 CVS_THREAD_VISION_BREAK* CVS_THREAD_VISION_BREAK::create(cf::CfObjectActor* handle, int param) {
     if (param <= 0) return NULL;
-    if ((handle->unk64 & 2) == 0) return NULL;
+    if ((handle->mKindFlags & cf::CfObject::KIND_PC) == 0) return NULL;
 
     // Voice-idle check (CActorParam +0x2BC).
     if (handle->isDead() != 0) return NULL;
@@ -68,7 +68,7 @@ void CVS_THREAD_VISION_BREAK::dispatchPlayback() {
         // MapFx_ResolveOwner returns a cf::CfObjectActor*, and the CCharVoice is embedded at +0x3E9C.
         cf::CfObjectActor* resultHandle = MapFx_ResolveOwner(obj);
         if (resultHandle != NULL) {
-            resultHandle->releaseVoiceHandle();
+            resultHandle->stopVoice();
         }
     }
 

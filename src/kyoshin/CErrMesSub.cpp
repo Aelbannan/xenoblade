@@ -85,7 +85,7 @@ static inline bool isBlockingView(const ml::CVec3& eye, const ml::CVec3& target,
 
 // Same test with the object's own collision extent.
 static inline bool isBlockingView(const ml::CVec3& eye, const ml::CVec3& target, cf::CfObjectMove* obj) {
-    return isBlockingView(eye, target, *obj->CfObject_getPosVector(), obj->mColi.mExtent.y,
+    return isBlockingView(eye, target, *obj->getPosVector(), obj->mColi.mExtent.y,
                           obj->mColi.mExtent.x);
 }
 
@@ -95,30 +95,30 @@ static inline bool isBlockingView(const ml::CVec3& eye, const ml::CVec3& target,
 void CErrMesSub::playVoice(cf::CfObjectActor* player, cf::CfObjectActor* candidate,
                            CScnItemCamera* camera) {
     ml::CVec3 eye = camera->mTransform.mPrevPos;
-    ml::CVec3 target = *candidate->CfObject_getPosVector();
+    ml::CVec3 target = *candidate->getPosVector();
 
     reslist<cf::CfObject*>* list = getListB28();
     for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
         cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(*it);
         if (actor == player) {
-            actor->_6F4 = false;
+            actor->mBlocksView = false;
         } else {
-            actor->_6F4 = isBlockingView(eye, target, *actor->CfObject_getPosVector(), 1.75f, 0.75f);
+            actor->mBlocksView = isBlockingView(eye, target, *actor->getPosVector(), 1.75f, 0.75f);
         }
     }
     reslist<cf::CfObject*>* glist = getReslistB48();
     for (reslist<cf::CfObject*>::iterator it = glist->begin(); it != glist->end(); ++it) {
         cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(*it);
         if (actor == candidate) {
-            actor->_6F4 = false;
+            actor->mBlocksView = false;
         } else {
-            actor->_6F4 = isBlockingView(eye, target, actor);
+            actor->mBlocksView = isBlockingView(eye, target, actor);
         }
     }
     reslist<cf::CfObject*>* elist = getReslistC08();
     for (reslist<cf::CfObject*>::iterator it = elist->begin(); it != elist->end(); ++it) {
         cf::CfObjectMove* obj = static_cast<cf::CfObjectMove*>(*it);
-        obj->_6F4 = isBlockingView(eye, target, *obj->CfObject_getPosVector(), 0.1f, 1.0f);
+        obj->mBlocksView = isBlockingView(eye, target, *obj->getPosVector(), 0.1f, 1.0f);
     }
     this->isActive = 1;
 }
@@ -130,16 +130,16 @@ void CErrMesSub::playVoice(cf::CfObjectActor* player, cf::CfObjectActor* candida
 void CErrMesSub::Win_ClearAllLists() {
     reslist<cf::CfObject*>* list = getListB28();
     for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
-        static_cast<cf::CfObjectActor*>(*it)->_6F4 = 0;
+        static_cast<cf::CfObjectActor*>(*it)->mBlocksView = 0;
     }
     reslist<cf::CfObject*>* glist = getReslistB48();
     for (reslist<cf::CfObject*>::iterator it = glist->begin(); it != glist->end(); ++it) {
-        static_cast<cf::CfObjectActor*>(*it)->_6F4 = 0;
+        static_cast<cf::CfObjectActor*>(*it)->mBlocksView = 0;
     }
 
     reslist<cf::CfObject*>* elist = getReslistC08();
     for (reslist<cf::CfObject*>::iterator it = elist->begin(); it != elist->end(); ++it) {
-        static_cast<cf::CfObjectMove*>(*it)->_6F4 = 0;
+        static_cast<cf::CfObjectMove*>(*it)->mBlocksView = 0;
     }
 
     this->isActive = 0;
@@ -176,9 +176,9 @@ extern "C" cf::CVS_THREAD* ErrWin_PlayBattleVoice_5970(cf::CfObjectActor* owner,
 // (0x900..0x902) or -1. C linkage so the definition emits the retail
 // unmangled name ErrWin_PickOwnerRand_5AC8.
 int ErrWin_PickOwnerRand_5AC8(cf::CfObjectActor* a, cf::CfObjectActor* b, cf::CfObjectActor* c) {
-    if (!(a->unk64 & 0x4)) return -1;
-    if (!(b->unk64 & 0x2)) return -1;
-    if (!(c->unk64 & 0x2)) return -1;
+    if (!(a->mKindFlags & cf::CfObject::KIND_ENE)) return -1;
+    if (!(b->mKindFlags & cf::CfObject::KIND_PC)) return -1;
+    if (!(c->mKindFlags & cf::CfObject::KIND_PC)) return -1;
     if (ml::math::mtRand(100) >= 25) return -1;
     int x = HpVoice_MapSubState(b);
     int y = HpVoice_MapSubState(c);

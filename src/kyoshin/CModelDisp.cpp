@@ -197,29 +197,29 @@ void CModelDisp::updateSlots() {
         cf::CActParamAnimGame* ap;
         nw4r::g3d::ResFileData* modelData = 0;
         if (actor != NULL) {
-            modelData = reinterpret_cast<nw4r::g3d::ResFileData*>(actor->field_0x90);
+            modelData = reinterpret_cast<nw4r::g3d::ResFileData*>(actor->mModelData);
             if (modelData == 0)
                 ok = false;
-            s16 idx = actor->getSubB0FieldA();
-            ResInfoEntry* table = CfRes_getPcGridEntry(idx, 0);
+            s16 idx = actor->getResEntryIndex();
+            ResInfoEntry* table = CfRes_getPcEntry(idx, 0);
             for (u8 j = 2; j <= 5; j++) {
-                if (actor->CfObject_getSlotBits(j) == 0)
+                if (actor->getResId(j) == 0)
                     continue;
                 ResInfoEntry* ps = &table[j];
-                if (ps->field_0x2C->getResourceBase(ps, actor->unk8C_3) == NULL) {
+                if (ps->field_0x2C->getResourceBase(ps, actor->mDataIndex) == NULL) {
                     ok = false;
                     break;
                 }
             }
-            if (actor->mMcaRes94 == 0 ||
-                actor->CfObjectModel_getAnimState() == 0)
+            if (actor->mMotionData == 0 ||
+                actor->getBattleMotionData() == 0)
                 ok = false;
-            ResInfoEntry* e = CfRes_getArrayElem18Idx(idx);
+            ResInfoEntry* e = CfRes_getPcWeaponEntry(idx);
             if (e->field_0x2C->getResourceBase(e, 0) == NULL)
                 ok = false;
             if (e->field_0x2C->isInUse(e) == 0)
                 ok = false;
-            if (actor->CfObjectModel_getAnimFlags() == 0)
+            if (actor->getWeaponMotionData() == 0)
                 ok = false;
         }
         // Retail gate: rebuild when the slot is empty and the actor validated
@@ -230,27 +230,27 @@ void CModelDisp::updateSlots() {
             // Build: create the display model and rebind both anim slots.
             h->mModel = mScene->loadModel(modelData, -1, 1);
             h->mModel->vfunc64(0);
-            u32 stateBits = actor->CfObject_getSlotBits(1);
+            u32 stateBits = actor->getResId(1);
             h->equipPtrs[1] = (stateBits >> 10) & 0x3FF;
-            s16 idx2 = actor->getSubB0FieldA();
-            ResInfoEntry* table2 = CfRes_getPcGridEntry(idx2, 0);
+            s16 idx2 = actor->getResEntryIndex();
+            ResInfoEntry* table2 = CfRes_getPcEntry(idx2, 0);
             for (u8 j = 2; j <= 5; j++) {
-                if (actor->CfObject_getSlotBits(j) != 0) {
+                if (actor->getResId(j) != 0) {
                     ResInfoEntry* ps = &table2[j];
-                    nw4r::g3d::ResFileData* p = reinterpret_cast<nw4r::g3d::ResFileData*>(ps->field_0x2C->getResourceBase(ps, actor->unk8C_3));
+                    nw4r::g3d::ResFileData* p = reinterpret_cast<nw4r::g3d::ResFileData*>(ps->field_0x2C->getResourceBase(ps, actor->mDataIndex));
                     h->mModel->attachModel(p);
-                    u32 bits = actor->CfObject_getSlotBits(j);
+                    u32 bits = actor->getResId(j);
                     h->equipPtrs[j] = (bits >> 10) & 0x3FF;
                 }
             }
-            h->mMcaAnim = initMcaFile(mScene, actor->mMcaRes94,
+            h->mMcaAnim = initMcaFile(mScene, actor->mMotionData,
                                           "BBB");
             h->mStateAnim = initMcaFile(
                 mScene,
-                actor->CfObjectModel_getAnimState(), "FFF");
+                actor->getBattleMotionData(), "FFF");
             static_cast<CActParamAnim&>(h->actParam).initAnimState();
-            h->actParam.attachAnimObj(h->mModel, h->mStateAnim, actor->CfObjectModel_getAnimState());
-            h->actParam.pushAnimNode(h->mMcaAnim, actor->mMcaRes94);
+            h->actParam.attachAnimObj(h->mModel, h->mStateAnim, actor->getBattleMotionData());
+            h->actParam.pushAnimNode(h->mMcaAnim, actor->mMotionData);
             // Clear act-param flag bit 8, then restart its chain buffer.
             h->actParam.field0C.reset(0x100);
             startAnimSlot(&h->actParam, 1, 0, -1, 0);
@@ -271,7 +271,7 @@ void CModelDisp::updateSlots() {
                 subZ = -1.0f;
                 break;
             }
-            if (actor->unk8C_3 == 6) {
+            if (actor->mDataIndex == 6) {
                 switch (i) {
                 case 0:
                     subY = 0.25f;
@@ -290,28 +290,28 @@ void CModelDisp::updateSlots() {
             // out of line only with the pointer-to-int conversion in its body.
             h->actParam.field04 = reinterpret_cast<u32>(this);
             h->actParam.mData.mEvent = this;
-            ResInfoEntry* e3 = CfRes_getArrayElem18Idx(idx2);
-            if (actor->field_0x6C & 0x1000) {
+            ResInfoEntry* e3 = CfRes_getPcWeaponEntry(idx2);
+            if (actor->mLoadFlags & 0x1000) {
                 h->animModelPtrs[0] =
                     mScene->loadModel((nw4r::g3d::ResFileData*)e3->field_0x2C->getResourceBase(e3, 0));
                 if (h->animModelPtrs[0] != NULL) {
                     h->mModel->vfuncC4(
                         h->animModelPtrs[0],
-                        actor->getBdatNameCol7(0), 0);
+                        actor->getDefMountName(0), 0);
                 }
             }
-            if (actor->field_0x6C & 0x2000) {
+            if (actor->mLoadFlags & 0x2000) {
                 h->animModelPtrs[1] =
                     mScene->loadModel((nw4r::g3d::ResFileData*)e3->field_0x2C->getResourceBase(e3, 0));
                 if (h->animModelPtrs[1] != NULL) {
                     h->mModel->vfuncC4(
                         h->animModelPtrs[1],
-                        actor->getBdatNameCol7(1), 0);
+                        actor->getDefMountName(1), 0);
                 }
             }
-            if (actor->field_0x6C & 0x20000 &&
-                actor->CfObjectModel_getAnimFlags() != 0) {
-                CMcaFile mca(actor->CfObjectModel_getAnimFlags());
+            if (actor->mLoadFlags & 0x20000 &&
+                actor->getWeaponMotionData() != 0) {
+                CMcaFile mca(actor->getWeaponMotionData());
                 h->unk_55C = mScene->createItemAnim((nw4r::g3d::ResFileData*)mca.mDataAdj, "AAA");
                 for (u8 j = 0; j < 2; j++) {
                     CScnItemModel* mp = h->animModelPtrs[j];
@@ -319,15 +319,15 @@ void CModelDisp::updateSlots() {
                         h->actParams[j].field378 = j;
                         ap = &h->actParams[j];
                         ap->setStateFlags();
-                        ap->attachAnimObj(mp, h->unk_55C, actor->CfObjectModel_getAnimFlags());
+                        ap->attachAnimObj(mp, h->unk_55C, actor->getWeaponMotionData());
                         startAnimSlot(ap, 1, 0, -1, 0);
                     }
                 }
             }
             // Weapon-id-8 gate: announce via the actor's battle sub-object.
-            if (actor->unk8C_3 == 8 &&
+            if (actor->mDataIndex == 8 &&
                 cf::CfGameManager::getStoryProgress() >= 0x167) {
-                actor->mSubObj98->vfunc28("core", 0);
+                actor->mModel->vfunc28("core", 0);
             }
             h->timer = 150;
             h->mModel->vfunc48(mDisplayAlpha);
@@ -366,7 +366,7 @@ void CModelDisp::flushSlotAnims() {
 void CModelDisp::rebindSlot(cf::CfObjectPc* actor, s32 idx, const char* name, s32 slotIdx) {
     if (actor == NULL)
         return;
-    if (CfModel_UpdateBdat(name) <= 0)
+    if (findWeaponMount(name) <= 0)
         return;
     {
         // Slot table is addressed word-wise off the sub-object base.
@@ -407,11 +407,11 @@ void CModelDisp::actParamNop0(CActParamAnim* param, int enable, int slotIdx) {
                         switch (slotIdx) {
                         case 0:
                             flag = 0;
-                            res = actor->getBdatNameCol11(0);
+                            res = actor->getBatMountName(0);
                             break;
                         case 1:
                             flag = 1;
-                            res = actor->getBdatNameCol11(1);
+                            res = actor->getBatMountName(1);
                             break;
                         }
                         if (res != NULL) {
@@ -422,11 +422,11 @@ void CModelDisp::actParamNop0(CActParamAnim* param, int enable, int slotIdx) {
                         switch (slotIdx) {
                         case 0:
                             flag = 0;
-                            res = actor->getBdatNameCol7(0);
+                            res = actor->getDefMountName(0);
                             break;
                         case 1:
                             flag = 1;
-                            res = actor->getBdatNameCol7(1);
+                            res = actor->getDefMountName(1);
                             break;
                         }
                         if (res != NULL) {

@@ -791,7 +791,7 @@ void CQuestWindow::refreshQuestContent() {
                     if (total < 0) total = 0;
                     if (total > 10000) total = 10000;
                     CtrlRemote_SetSharedBit(bit, total);
-                    CUIWindowManager::createMenuUpdate(4, cf::CfGameManager::getPlayer(0)->unk8C_3, (u8)town, fame);
+                    CUIWindowManager::createMenuUpdate(4, cf::CfGameManager::getPlayer(0)->mDataIndex, (u8)town, fame);
                     if (fame != 0) {
                         mCloseEffectIndex = 0xc6;
                         playUISound(0x34);

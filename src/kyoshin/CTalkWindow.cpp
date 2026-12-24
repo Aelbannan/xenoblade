@@ -13,7 +13,7 @@
 // IUIWindow / CTTask<IUIWindow> / IWorkEvent destructor bodies are inlined
 // into this TU (cs. CSysWinBuff / CSysWinSave).
 #include "kyoshin/CTalkWindow.hpp"
-#include "kyoshin/cf/object/CfObjectModel.hpp"  // func_800BBC0C
+#include "kyoshin/cf/object/CfObjectModel.hpp"  // getMoveObject
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/cf/CActParamAnimGame.hpp"
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
@@ -128,7 +128,7 @@ void CTalkWindow::Init() {
     case 3: {
         cf::CfObject* s3 = findObjectById(mObjectId);
         if (s3 != 0) {
-            s3->setPointEnabled(0);
+            s3->setVisible(0);
         }
         mRemoveRequest = 1;
         break;
@@ -138,7 +138,7 @@ void CTalkWindow::Init() {
         break;
     case 5: {
         cf::CfObject* s5 = findObjectById(mObjectId);
-        CUIWindowManager::createItemExchange(s5->unk8C_3);
+        CUIWindowManager::createItemExchange(s5->mDataIndex);
         mRemoveRequest = 1;
         break;
     }
@@ -457,9 +457,9 @@ void CTalkWindow::updateTalkWindow() {
 
     // Anchor the window at the speaker's head node, or at its position when
     // the model has none.
-    const ml::CMat34* headMtx = speaker->CfObject_findNodeMatrix("ep100");
+    const ml::CMat34* headMtx = speaker->findNodeMatrix("ep100");
     ml::CVec3 speakerPos = headMtx != nullptr ? headMtx->getTranslation()
-                                              : *speaker->CfObject_getPosVector();
+                                              : *speaker->getPosVector();
 
     ml::CVec3 windowPos;
     CamMan_ProjectToScreen(&windowPos, mScene->findCamera(-1), speakerPos);
@@ -663,14 +663,14 @@ void CTalkWindow::driveTalkIntro() {
         if (isSimpleEvent() == 0) {
             cf::CfObject* obj = findObjectById(mObjectId);
             if (obj != 0) {
-                cf::CfObjectMove* src = func_800BBC0C(obj);
+                cf::CfObjectMove* src = getMoveObject(obj);
                 // Re-read mTalkC4 at each use: retail reloads the field
                 // around the voice call (memory-clobber), and keeping it in
                 // a local would shrink the body by two loads.
                 if (src->mTarget[0] != 0) {
                     // Talk-stop flag: leave the intro playing.
                     if (src->mTarget[0]->mData.mSubA.mField00.test(0x80)) return;
-                    src->mSubObj98->vfunc58(1, 0);
+                    src->mModel->vfunc58(1, 0);
                     int page = src->mTarget[0]->getAnimModelId();
                     if (page < 0x21 || 0x26 < page) {
                         startAnimSlot(src->mTarget[0], 0x1f, 0, -1, 0);
@@ -680,8 +680,8 @@ void CTalkWindow::driveTalkIntro() {
         } else if (isKizunaTalk() != 0) {
             cf::CfObject* obj = findObjectById(mObjectId);
             if (obj != 0) {
-                cf::CfObjectMove* src = func_800BBC0C(obj);
-                src->mSubObj98->vfunc58(1, 0);
+                cf::CfObjectMove* src = getMoveObject(obj);
+                src->mModel->vfunc58(1, 0);
             }
         }
     }
@@ -743,9 +743,9 @@ void CTalkWindow::driveTalkMessage() {
             if (isSimpleEvent() == 0) {
                 cf::CfObject* obj = findObjectById(mObjectId);
                 if (obj != 0) {
-                    cf::CfObjectMove* src = func_800BBC0C(obj);
+                    cf::CfObjectMove* src = getMoveObject(obj);
                     if (src->mTarget[0] != 0) {
-                        src->mSubObj98->vfunc58(0, 0);
+                        src->mModel->vfunc58(0, 0);
                         int page = src->mTarget[0]->getAnimModelId();
                         if (page < 0x21 || 0x26 < page) {
                             startAnimSlot(src->mTarget[0], 1, 0, -1, 0);
@@ -755,8 +755,8 @@ void CTalkWindow::driveTalkMessage() {
             } else if (isKizunaTalk() != 0) {
                 cf::CfObject* obj = findObjectById(mObjectId);
                 if (obj != 0) {
-                    cf::CfObjectMove* src = func_800BBC0C(obj);
-                    src->mSubObj98->vfunc58(0, 0);
+                    cf::CfObjectMove* src = getMoveObject(obj);
+                    src->mModel->vfunc58(0, 0);
                 }
             }
         }

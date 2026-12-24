@@ -191,7 +191,7 @@ void cf::CfGimmickLock::CfGimmick_Update() {
                         field_1F8 = 0;
                         player = cf::CfGameManager::getPlayer(0);
                         f32 radius = player->mColi.mExtent.x;
-                        ml::CVec3* target = player->CfObject_getPosVector();
+                        ml::CVec3* target = player->getPosVector();
                         if (subA.CheckMoveRadius(*target, 0.01f + radius, 1, 0) != 0) {
                             if ((field_74 & 0x8) == 0) {
                                 CfGimmick_PostGimmickName(field_6A);
@@ -370,23 +370,23 @@ void cf::CfGimmickLock::Activate() {
         // retail reload sequence instead of caching the pointer.
         if (field_78 != 0) {
             field_78->mFieldB0 = this;
-            field_78->CfObject_setMoveHeadAngle(field_10.y);
+            field_78->setRotY(field_10.y);
             if (mCollider.kind - 3 <= 1) {
                 ml::CVec3 vec(
                     mCollider.extents[0] / 30.0f,
                     (0.5f * (mCollider.extents[1] - mCollider.extents[2])) / 30.0f,
                     mCollider.extents[3] / 30.0f);
-                field_78->CfObject_setMoveTargetVec(&field_04);
+                field_78->setPos(&field_04);
                 field_78->setChild34Sc_(&vec);
             } else {
-                field_78->CfObject_setMoveTargetVec(&field_04);
-                field_78->CfObject_setObjScale(mCollider.extents[0] / 30.0f);
+                field_78->setPos(&field_04);
+                field_78->setObjScale(mCollider.extents[0] / 30.0f);
             }
             // Touch the target of every fight-list entry.
             reslist<cf::CfObject*>* list = getReslistB48();
             for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
                 cf::CfObjectMove* entry = static_cast<cf::CfObjectMove*>(*it);
-                void* target = entry->CfObject_getCurrentTarget();
+                void* target = entry->getController();
                 if (target != 0) {
                     static_cast<cf::CtrlEnemy*>(target)->mMove.markActiveSteady();
                 }
@@ -402,7 +402,7 @@ void cf::CfGimmickLock::Activate() {
                     mCollider.extents[3] / 30.0f);
                 mgr->setChild34Sc_(&vec);
             } else {
-                mgr->CfObject_setObjScale(mCollider.extents[0] / 30.0f);
+                mgr->setObjScale(mCollider.extents[0] / 30.0f);
             }
         }
     }

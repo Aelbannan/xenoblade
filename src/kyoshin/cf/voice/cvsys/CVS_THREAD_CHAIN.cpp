@@ -66,13 +66,13 @@ int cf::CVS_THREAD_CHAIN::GetPriority() {
 // is not the chain-stop marker; then reserves a 0x12C buffer and plays either
 // a random chain voice (flag==0) or a fixed chain voice (flag!=0). Returns NULL.
 cf::CVS_THREAD* chainVoiceLifetimeHandler(cf::CfObjectActor* handle, int flag) {
-    if ((handle->unk64 & 2) == 0) {
+    if ((handle->mKindFlags & cf::CfObject::KIND_PC) == 0) {
         return NULL;
     }
     if (handle->isDead() != 0) {
         return NULL;
     }
-    if (func_800BE8F4(&static_cast<cf::CfObjectMove&>(*handle)) == 0x12C) {
+    if (getVoicePriority(&static_cast<cf::CfObjectMove&>(*handle)) == 0x12C) {
         return NULL;
     }
     if (CCharVoiceMan_DispatchById(0x12C, 1) == nullptr) {
@@ -95,7 +95,7 @@ cf::CVS_THREAD* chainVoiceLifetimeHandler(cf::CfObjectActor* handle, int flag) {
 // reserved, then a random chain voice (mtRand(2) + 0x321) is played. Always
 // returns NULL.
 cf::CVS_THREAD* chainVoiceActorTrigger(cf::CfObjectActor* handle, int flag) {
-    if ((handle->unk64 & 2) == 0) {
+    if ((handle->mKindFlags & cf::CfObject::KIND_PC) == 0) {
         return NULL;
     }
     if (CCharVoiceMan_DispatchById(0xA, 1) == nullptr) {

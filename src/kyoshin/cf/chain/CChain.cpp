@@ -15,7 +15,7 @@
 #include "monolib/math/Random.hpp"
 #include "kyoshin/cf/object/CAIActionApi.hpp"
 #include "kyoshin/cf/CSuddenCommu.hpp"
-// CfObjectMove_setAnimModeArgs is also declared locally (with different arg spellings) by
+// startAct is also declared locally (with different arg spellings) by
 // CBattleManager.cpp / CVision.cpp, which include CChain.hpp via
 // CBattleManager.hpp - keep it out of the header like the trio above.
 // (func_800F3970: single shared decl on kyoshin/cf/CBattleManager.hpp.)
@@ -270,7 +270,7 @@ void cf::CChain::TickChain() {
         mChainMember.setRunKeys(getCurrentActor()->getRunKey());
         visionSharedStateFlags |= 1;
         mChainMenu.requestArtsRef();
-        getCurrentActor()->unk0->setAnimModeArgs(0x1b, 0, 3, 1);
+        getCurrentActor()->unk0->startAct(0x1b, 0, 3, 1);
         cf::CBattleManager::getInstance()->func_800F3970(getCurrentActor()->unk0, 0, 0, 0);
         mChainChance.reset();
         CChain_ResetVoiceMgr();
@@ -466,7 +466,7 @@ void cf::CChain::TickChain() {
         if (mChainMember.CheckCondition(6, 1) == 0) break;
         if (mHead.field_8 != 0) {
             for (s8 i = 0; i < mChainMember.getCount(); i++) {
-                getMemberObject(i)->setAnimModeArgs(0x1b, 0, 5, 1);
+                getMemberObject(i)->startAct(0x1b, 0, 5, 1);
             }
             bool backward = ml::math::mtRand(2) != 0;
             s8 index = mHead.field_0;
@@ -521,7 +521,7 @@ void cf::CChain::AdvanceChainLink() {
     mHead.field_6 = 1;
     mHead.field_A = 0;
     mHead.field_10 = 0;
-    mHead.field_14 = actor->unk0->CfObject_getMoveHeadAngle();
+    mHead.field_14 = actor->unk0->getRotY();
     mChainTimer1.unk0 = 0x96;
     mChainMember.setRunKeys(actor->getRunKey());
     actor->unk0->clearStatusId(0xeb);
@@ -549,7 +549,7 @@ void cf::CChain::TryExtend() {
     if (mHead.field_6 != 0) {
         // Wait until the member stops turning, or the timer runs out.
         f32 heading = mHead.field_14;
-        mHead.field_14 = actor->unk0->CfObject_getMoveHeadAngle();
+        mHead.field_14 = actor->unk0->getRotY();
         if ((actor->checkVoice() != 0 && mHead.field_14 == heading) || mChainTimer1.unk0 <= 0) {
             mErrMes.regEntryS2(actor->unk0);
             mChainMenu.requestAnimReset();
@@ -628,7 +628,7 @@ void cf::CChain::DriveChainExtend() {
 // every chain sub-object. Returns 1 on success.
 int cf::CChain::TryActivateChain(cf::CfObjectActor* param) {
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000)) return 0;
-    if (param != 0 && (param->cf::CfObject::unk64 & 4) != 0) {
+    if (param != 0 && (param->cf::CfObject::mKindFlags & cf::CfObject::KIND_ENE) != 0) {
         if (cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj() != 0) return 0;
     }
     if (param == 0) {
@@ -641,13 +641,13 @@ int cf::CChain::TryActivateChain(cf::CfObjectActor* param) {
     mChainMember.StepTargets(1);
     mChainActorList.setMoveLocks(1);
     startChainTimer(&mChainTime,
-                  (u8)((param->cf::CfObject::unk64 >> 1) & 1));
+                  (u8)((param->cf::CfObject::mKindFlags >> 1) & 1));
     mChainMember.LinkList(0, -1);
     cf::CChainActor* actor = mChainMember.FindKey(param);
     actor->makeEffect();
     mHead.field_1 = -1;
     mHead.field_0 = 0;
-    mHead.field_8 = (u8)((param->cf::CfObject::unk64 >> 1) & 1);
+    mHead.field_8 = (u8)((param->cf::CfObject::mKindFlags >> 1) & 1);
     mChainChance.mGauge.mValue = 0;
     mChainCombo.func1();
     mChainMenu.trackChainPlayer();
@@ -696,7 +696,7 @@ void cf::CChain::NotifyStateChange(u32 param) {
 
 // Chara id of the battle object.
 int cf::CChainActor::getCharaId() {
-    return unk0->unk8C_3;
+    return unk0->mDataIndex;
 }
 
 // Head flag +0x10 when the target is the player leader. name-guess
@@ -727,7 +727,7 @@ int cf::CChain::ValidateTarget(cf::CfObjectActor* target) {
 bool cf::CChain::isValidChain(cf::CfObjectActor* actor, int a3) {
     if (chainIsBattleType(this)) {
         if (mHead.field_2 != cf::CHAIN_STATE_TRY_EXTEND) return true;
-        if (actor->unk8C_3 == 5 && a3 != 0) return true;
+        if (actor->mDataIndex == 5 && a3 != 0) return true;
     }
     return false;
 }
@@ -786,7 +786,7 @@ int cf::CChain::ScanGimmickArts() {
         // Retail folds the null check into a conditional subtract on the
         // same register (a null entry just faults through the id read).
         obj = static_cast<cf::CfObjectActor*>(node->mItem);
-        if (obj->unk8C_3 == 0x9C5) {
+        if (obj->mDataIndex == 0x9C5) {
             local = *(int*)obj->mObjectState->getStateData();
             if (testActorStatus(obj, &local, 0xA) == 0) return 0;
             cf::CActorMove* holder = obj->getSelectedMove();

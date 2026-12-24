@@ -138,7 +138,7 @@ inline CfPartsElem4C* cf::CPartsChangeMan::findElem(u16 key) {
 void CPartsChange_ClearElemTimerForObj(cf::CfObjectEne* ene) {
     cf::CPartsChangeMan* mgr = spPartsActorTable;
     if (mgr == 0) return;
-    if ((ene->unk64 & 0x4) == 0) return;
+    if ((ene->mKindFlags & cf::CfObject::KIND_ENE) == 0) return;
     if (ene->field_0x45c0 == 0) return;
     int key = ene->mGroupId >> 4;
     ene->fillHpAndValue08(1);
@@ -393,8 +393,8 @@ int CPartsChange_AverageGimmickOffsets(ml::CVec3* out, const ml::CVec3* pos, f32
     while (it != list->end()) {
         cf::CfObject* item = *it;
         ++it;
-        f32 a = item->CfObject_getObjScale();
-        ml::CVec3* p = item->CfObject_getPosVector();
+        f32 a = item->getObjScale();
+        ml::CVec3* p = item->getPosVector();
         if (VecMath_PushApartCircles(*pos, *p, &tmp, f1, a)) {
             nw4r::math::VEC3Add(*out, *out, tmp);
             count++;
@@ -478,14 +478,14 @@ cf::CfObjectEne* cf::CPartsChangeMan::SpawnEnemy(u16 id, u16 row, u16 group, CfP
     }
     CfObjectMove* player = CfGameManager::getPlayer(0);
     u8 blocked;
-    u32 inRange = call47A8flag0(10.0f + mFieldB268, player->CfObject_getPosVector(), &pos, 1,
+    u32 inRange = call47A8flag0(10.0f + mFieldB268, player->getPosVector(), &pos, 1,
                                 (elem->field_1E >> 6) & 1, &dist, &blocked);
     u16 flags = elem->field_20;
     if (flags & 0x10) {
         inRange = true;
     } else if (flags & 0x40) {
         f32 limit = 0.75f * sReslistGaugeB;
-        inRange = ml::math::abs(player->CfObject_getPosVector()->y - pos.y) < limit;
+        inRange = ml::math::abs(player->getPosVector()->y - pos.y) < limit;
     }
     if (!inRange) {
         return 0;
@@ -494,35 +494,35 @@ cf::CfObjectEne* cf::CPartsChangeMan::SpawnEnemy(u16 id, u16 row, u16 group, CfP
         CfGameManager::func_80081A40("BTL_enelist", id, row, group));
     if (ene != 0) {
         if (scatter) {
-            ene->CfObject_applyMoveOffset(&pos, 1000.0f);
+            ene->warpToGround(&pos, 1000.0f);
         } else {
-            ene->unk64 |= 0x08000000;
-            ene->CfObject_setMoveBusyState(1);
-            ene->CfObject_syncMoveTarget(&pos);
+            ene->mKindFlags |= 0x08000000;
+            ene->setGravityOff(1);
+            ene->warp(&pos);
         }
         if (!shown) {
             if ((elem->mFlags24 & 0x10) && !(elem->field_1E & 0x10)) {
-                ene->setAnimModeArgs(0x1C, 0, -1, 1);
+                ene->startAct(0x1C, 0, -1, 1);
                 ene->field_0x45ca |= 2;
             } else if (elem->mFlags24 & 0x20) {
-                ene->setAnimModeArgs(1, 1, 0, 1);
+                ene->startAct(1, 1, 0, 1);
                 ene->field_0x45ca |= 4;
             } else if (elem->mFlags24 & 0x80) {
-                ene->setAnimModeArgs(1, 1, 1, 1);
+                ene->startAct(1, 1, 1, 1);
                 ene->field_0x45ca |= 8;
             }
             if (elem->mFlags24 & 0x40) {
-                ene->setSubB0ScaledRate(5.0f);
+                ene->setLoadDelay(5.0f);
             }
         }
         if (elem->mFlags24 & 4) {
             ene->mFlags68 |= 0x08000000;
-            ene->unk64 |= 0x02000000;
+            ene->mKindFlags |= 0x02000000;
         }
         if (!shown) {
             ene->mFlags68 |= 0x04000000;
         }
-        ene->CfObject_syncMoveHead(angle);
+        ene->setRotYDeg(angle);
         ene->mGroupId = (row << 4) + group;
         BdatValue gv = getBdatStringColumnValue(bdat, "routeID", row);
         ene->field_0x45c2 = gv.h;
@@ -883,7 +883,7 @@ cf::CfPartyInfo* cf::CPartsChangeMan::DispatchChangeRecord(CfPartsElem4C* elem, 
                     if (j <= 1) {
                         continue;
                     }
-                    CfSpawnPose info(ml::CVec3(*ene->CfObject_getPosVector()), ene->CfObject_getMoveHeadAngle(),
+                    CfSpawnPose info(ml::CVec3(*ene->getPosVector()), ene->getRotY(),
                                      level, ene->GetField45C6(), scale,
                                      ene->getColi()->GetExtent()->x + ene->getColi()->GetExtent()->x);
                     if (static_cast<CfObjectMove&>(*ene).getBit27_64()) {
@@ -892,9 +892,9 @@ cf::CfPartyInfo* cf::CPartsChangeMan::DispatchChangeRecord(CfPartsElem4C* elem, 
                     ml::CVec3 out;
                     if (info.ComputeSpawnPose(&out)) {
                         if (static_cast<CfObjectMove&>(*ene).getBit27_64()) {
-                            ene->CfObject_setMoveTargetVec(&out);
+                            ene->setPos(&out);
                         } else {
-                            ene->CfObject_applyMoveOffset(&out, 50.0f);
+                            ene->warpToGround(&out, 50.0f);
                         }
                     }
                 }
@@ -1133,7 +1133,7 @@ void cf::CPartsChangeMan::UpdatePartyState(f32 radius) {
     mFieldB26C = radius;
     if (mFieldB278 != 0 || (eventFrame & 3) == 0 || frame != mFieldB272 || busy || forced || radiusChanged) {
         releaseEmptyParties();
-        CheckPlayerReload(player->CfObject_getPosVector(), radius);
+        CheckPlayerReload(player->getPosVector(), radius);
         if (!busy && !forced && mFieldB278 == 0) {
             return;
         }
@@ -1276,16 +1276,16 @@ void cf::CPartsChangeMan::RebuildPartyTable(f32 radius) {
                     continue;
                 }
                 ml::CVec3 out;
-                CfSpawnPose info(ml::CVec3(*ene->CfObject_getPosVector()), ene->CfObject_getMoveHeadAngle(),
+                CfSpawnPose info(ml::CVec3(*ene->getPosVector()), ene->getRotY(),
                                  level, ene->GetField45C6(), scale, ene->mColi.mExtent.x + ene->mColi.mExtent.x);
-                if (ene->unk64 & 0x08000000) {
+                if (ene->mKindFlags & 0x08000000) {
                     info.field_2D = 0;
                 }
                 if (info.ComputeSpawnPose(&out)) {
-                    if (ene->unk64 & 0x08000000) {
-                        ene->CfObject_setMoveTargetVec(&out);
+                    if (ene->mKindFlags & 0x08000000) {
+                        ene->setPos(&out);
                     } else {
-                        ene->CfObject_applyMoveOffset(&out, 50.0f);
+                        ene->warpToGround(&out, 50.0f);
                     }
                 }
             }
@@ -1327,7 +1327,7 @@ CfPartsElem4C* cf::CPartsChangeMan::FindEntryById(u32 id) {
 // The element an enemy actor was spawned from: the row id lives in the high
 // 12 bits of its group id (only for actors flagged as parts-change spawns).
 CfPartsElem4C* cf::CPartsChangeMan::FindPartsElem(CfObjectActor* obj) {
-    if ((obj->unk64 & 0x4) != 0) {
+    if ((obj->mKindFlags & cf::CfObject::KIND_ENE) != 0) {
         u16 raw = obj->mGroupId;
         u32 idx = (u32)((s32)raw >> 4);
         if (idx != 0) {
@@ -1348,7 +1348,7 @@ CfPartsElem4C* cf::CPartsChangeMan::FindPartsElem(CfObjectActor* obj) {
 
 // Whether the actor is still engaged: battle-locked, or flagged busy.
 static inline bool isActorEngaged(cf::CfObjectActor* actor) {
-    return actor->isDead() || (actor->field_0x6C & 0x08000000) != 0;
+    return actor->isDead() || (actor->mLoadFlags & 0x08000000) != 0;
 }
 
 // Move one spawned enemy out of its element's live count: into the engaged
@@ -1372,9 +1372,9 @@ inline void CfPartsElem4C::releaseMember(cf::CfObjectActor* actor, bool engaged)
 // its full engaged count, and the element's live flag cleared when no
 // members remain.
 void cf::CPartsChangeMan::RemoveBattleEntry(cf::CfObjectActor* obj) {
-    if ((obj->unk64 & 0x4) == 0) return;
+    if ((obj->mKindFlags & cf::CfObject::KIND_ENE) == 0) return;
     bool engaged = isActorEngaged(obj);
-    if ((obj->unk64 & 0x04000000) != 0) {
+    if ((obj->mKindFlags & 0x04000000) != 0) {
         CBattleManager* battle = CBattleManager::getInstance();
         if (!engaged) {
             CfPartyInfo* slot = FindActorById(static_cast<CfObjectEne*>(obj)->field_0x45c0);
@@ -1464,7 +1464,7 @@ void CPartsChange_ResetBattleEntry(cf::CfObjectEne* ene, u32 a, u32 b) {
     if (ene == 0) return;
     if (spPartsActorTable == 0) return;
     bool flag = false;
-    if (ene->isDead() || (ene->field_0x6C & 0x08000000) != 0) {
+    if (ene->isDead() || (ene->mLoadFlags & 0x08000000) != 0) {
         flag = true;
     }
     if (flag) {
@@ -1521,9 +1521,9 @@ void CPartsChange_SpawnItemDrop(u32 id, u32 row, ml::CVec3* pos, u32 fromSlot, f
     cf::CfObjectTbox* actor = spawnVoiceActor(n, row, pos, ang);
     ml::CVec3 vec = *pos;
     vec.y += 0.1f;
-    actor->CfObject_setMoveTargetVec(&vec);
-    actor->CfObject_setMoveHeadAngle(ang);
-    actor->CfObject_setObjScale(1.5f);
+    actor->setPos(&vec);
+    actor->setRotY(ang);
+    actor->setObjScale(1.5f);
     actor->field_73C = id;
     copyTboxFromObj(actor);
     cf::CfSoundMan::playActorSound(0, sPartsChangeDropSoundIds[n], 0, 0, 1.0f);
@@ -1554,14 +1554,14 @@ void cf::CPartsChangeMan::ReleaseEntryWithDrop(cf::CfObjectActor* obj, int silen
             if (engaged && silent == 0 && dropEnabled != 0) {
                 u16 row = slot->mField9A;
                 u32 dropId = obj->mObjectId;
-                CPartsChange_SpawnItemDrop(dropId, row, obj->CfObject_getPosVector(), 1, obj->CfObject_getMoveHeadAngle());
+                CPartsChange_SpawnItemDrop(dropId, row, obj->getPosVector(), 1, obj->getRotY());
             }
         }
     } else if (slotId == 0 && engaged && silent == 0 &&
                dropEnabled != 0) {
         u16 row = obj->getDataIndex();
         u32 dropId = obj->mObjectId;
-        CPartsChange_SpawnItemDrop(dropId, row, obj->CfObject_getPosVector(), 0, obj->CfObject_getMoveHeadAngle());
+        CPartsChange_SpawnItemDrop(dropId, row, obj->getPosVector(), 0, obj->getRotY());
     }
     if (slot == 0) {
         CfPartsElem4C* elem = FindPartsElem(obj);
@@ -1684,7 +1684,7 @@ inline void cf::CfPartyInfo::releaseMembers() {
     for (s32 i = 0; i < 16; i++) {
         cf::CfObjectActor* act = PcActorOf(mSlots[i][0]);
         if (act != 0) {
-            act->unk64 &= ~0x04000000u;
+            act->mKindFlags &= ~0x04000000u;
         } else if (PcActorOf(mSlots[i][0]) != 0) {
             mSlots[i][0] = 0;
         }
@@ -1704,10 +1704,10 @@ void cf::CfPartyInfo::ResolveSlotReplayIds() {
     releaseMembers();
     cf::CfObjectActor* act0 = PcActorOf(mSlots[0][0]);
     if (act0 != 0) {
-        act0->unk64 |= 0x04000000u;
-        mField98 = act0->unk8C_3;
+        act0->mKindFlags |= 0x04000000u;
+        mField98 = act0->mDataIndex;
         if ((mFieldA0 & 4) == 0 || mField9A == 0) {
-            mField9A = act0->unk8C_3;
+            mField9A = act0->mDataIndex;
         }
     } else {
         mField98 = 0;

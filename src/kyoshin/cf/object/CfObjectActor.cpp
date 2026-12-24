@@ -27,8 +27,8 @@ namespace cf {
 CfObjectActor::CfObjectActor() : CActorParam(static_cast<CfObjectMove*>(this), NULL) {
     dispatchItemLoad(3);
     setOwner(this);
-    mActionSrcHandle = 0;
-    mActionSrcId = -1;
+    mPartnerId = 0;
+    mActBranch = -1;
 }
 
 // Both bases carry a name slot (CBattleState via CActorParam, and
@@ -56,8 +56,8 @@ void Vision_CopyEngageActor(cf::CfObjectActor* obj, cf::CVisionSlot* dst) {
     dst->mLastTargetId = obj->getLastTargetId();
     dst->mArtsSet = *obj->getArtsSet2();
     dst->mAttackSet = *obj->getAttackSet2();
-    dst->mPos = *obj->CfObject_getPosVector();
-    dst->mHeadAngle = obj->CfObject_getMoveHeadAngle();
+    dst->mPos = *obj->getPosVector();
+    dst->mHeadAngle = obj->getRotY();
     dst->mAnimPos = obj->mTarget[0]->mVec3C0;
     obj->saveQueue(&dst->unk3F9C, &dst->unk3D8C);
     dst->w_3FC4 = obj->mTarget[0]->field374;
@@ -81,8 +81,8 @@ void Vision_CopyEngageActor(cf::CfObjectActor* obj, cf::CVisionSlot* dst) {
     dst->block4720 = *obj->getMoveSnapshot();
     memcpy(dst->items, obj->mMoves, sizeof(dst->items));
     dst->w_47DC = obj->mMoveIndex;
-    dst->w_47E0 = obj->CfObject_getCurrentTarget()->mField18;
-    dst->w_47E4 = obj->CfObject_getCurrentTarget()->mField1C;
+    dst->w_47E0 = obj->getController()->mField18;
+    dst->w_47E4 = obj->getController()->mField1C;
     dst->mTension = *obj->getTensionGauge();
 }
 
@@ -92,7 +92,7 @@ void Vision_CopyFxActor(cf::CfObjectActor* obj, cf::CVisionSlot* src) {
     for (int i = 0; i < 0x68; i++) {
         cf::CBattleStateEntry* entry = &obj->mStatus.entries[i];
         if (entry->mId != 0) {
-            obj->mSubObj38->dispatch204(entry->mId);
+            obj->mImpl->dispatch204(entry->mId);
         }
     }
     obj->setAttackTimer(src->mAttackTimer);
@@ -111,36 +111,36 @@ void Vision_CopyFxActor(cf::CfObjectActor* obj, cf::CVisionSlot* src) {
     *obj->getMoveSnapshot() = src->block4720;
     memcpy(obj->mMoves, src->items, sizeof(src->items));
     obj->mMoveIndex = src->w_47DC;
-    obj->CfObject_getCurrentTarget()->mField18 = src->w_47E0;
-    obj->CfObject_getCurrentTarget()->mField1C = src->w_47E4;
+    obj->getController()->mField18 = src->w_47E0;
+    obj->getController()->mField1C = src->w_47E4;
     obj->mTension = src->mTension;
     obj->mTarget[0]->setAnimCount(src->w_3FC4);
     if (src->w_3FBC == 6) {
         obj->mTarget[0]->setBlendGate(1);
     }
-    obj->CfObject_setMoveTargetVec(&src->mPos);
+    obj->setPos(&src->mPos);
     obj->mTarget[0]->field488 = src->f_3D88;
     if (obj->mTarget[0]->field4C0 != 0) {
         obj->mTarget[0]->clrAnimEff();
         *obj->getSelectedMove() = src->block4720;
     }
     if (src->w_3FBC == 0x1B) {
-        obj->setAnimModeArgs(1, 1, -1, 1);
+        obj->startAct(1, 1, -1, 1);
     } else if (src->w_3FBC == 2) {
-        if (obj->unk64 & 2) {
-            if (obj->unk8C_3 == 2) {
+        if (obj->mKindFlags & cf::CfObject::KIND_PC) {
+            if (obj->mDataIndex == 2) {
                 if (obj->mTarget[0]->field374 == 12) {
                     obj->mTarget[0]->setAnimCount(11);
                 }
-            } else if (obj->unk8C_3 == 5) {
+            } else if (obj->mDataIndex == 5) {
                 if (12 <= obj->mTarget[0]->field374 && obj->mTarget[0]->field374 <= 14) {
                     obj->mTarget[0]->setAnimCount(11);
                 }
             }
         }
-        obj->setAnimModeArgs(src->w_3FBC, 1, src->w_47E8, 1);
+        obj->startAct(src->w_3FBC, 1, src->w_47E8, 1);
     } else {
-        obj->setAnimModeArgs(src->w_3FBC, 1, -1, 1);
+        obj->startAct(src->w_3FBC, 1, -1, 1);
     }
     obj->mTarget[0]->setAttachRate(src->f_3FC0);
     setAnimPosVec(obj->mTarget[0], &src->mAnimPos);
@@ -157,13 +157,13 @@ void Vision_CopyFxActor(cf::CfObjectActor* obj, cf::CVisionSlot* src) {
         }
     }
     if (src->w_3FC4 == 0) {
-        obj->mSubObj38->actParamNop0(NULL, 1, 0);
-        obj->mSubObj38->actParamNop0(NULL, 1, 1);
+        obj->mImpl->actParamNop0(NULL, 1, 0);
+        obj->mImpl->actParamNop0(NULL, 1, 1);
     }
-    obj->CfObject_setMoveTargetVec(&src->mPos);
-    obj->CfObject_setMoveYaw(src->mHeadAngle);
-    obj->CfObject_syncModelRate(0.0f);
-    obj->resetMoveSpeed();
+    obj->setPos(&src->mPos);
+    obj->snapRotY(src->mHeadAngle);
+    obj->setTransparency(0.0f);
+    obj->stopFade();
 }
 
 namespace cf {
@@ -180,7 +180,7 @@ void CfObjectActor::notifyEntryUpdated(CBattleStateEntry* arg) {
     CActorParam::notifyEntryUpdated(arg);
     switch (arg->mId) {
     case 0xE5:
-        CfObject_syncModelRate(0.5f);
+        setTransparency(0.5f);
         break;
     case 0x10: {
         if ((mActorFlags & 0x40000) != 0 && mSpikeElem != 0) {
@@ -202,7 +202,7 @@ void CfObjectActor::notifyEntryUpdated(CBattleStateEntry* arg) {
     default:
         break;
     }
-    mSubObj38->dispatchStart(arg);
+    mImpl->dispatchStart(arg);
 }
 
 void CfObjectActor::notifyEntryRemoved(CBattleStateEntry* arg) {
@@ -210,7 +210,7 @@ void CfObjectActor::notifyEntryRemoved(CBattleStateEntry* arg) {
     int v = arg->mId;
     switch (v) {
     case 0xE5:
-        CfObject_syncModelRate(0.0f);
+        setTransparency(0.0f);
         break;
     case 0x10: {
         if ((mActorFlags & 0x40000) != 0 && mSpikeElem != 0) {
@@ -221,7 +221,7 @@ void CfObjectActor::notifyEntryRemoved(CBattleStateEntry* arg) {
     default:
         break;
     }
-    mSubObj38->dispatchEvent(arg);
+    mImpl->dispatchEvent(arg);
 }
 
 void CfObjectActor::clearStatusPair() {
@@ -495,20 +495,20 @@ void CfObjectActor::revive(int val) {
     u32* idPtr = this->mObjectState->getStateData();
     u32 id = *idPtr;
     if (testActorStatus(this, &id, 0x1c) != 0) {
-        setAnimModeArgs(0x2f, 1, -1, 1);  // +0x3E9C: CfObjectMove subobject
+        startAct(0x2f, 1, -1, 1);  // +0x3E9C: CfObjectMove subobject
     }
 }
 
 void CfObjectActor::setScale(float v) {
     mScale = v;
-    CfObject_setObjScale(v);
+    setObjScale(v);
 }
 
 float CfObjectActor::getScale() {
-    return CfObject_getObjScale();
+    return getObjScale();
 }
 
-float CfObjectActor::CfObject_getMoveHeadAngle() {
+float CfObjectActor::getRotY() {
     return mRot.y;
 }
 
@@ -530,20 +530,20 @@ float CfObjectActor::readActionScale() {
     return p->unk7C;
 }
 
-int CfObjectActor::sharesMoveFlags(cf::CfObjectActor* arg) {
+int CfObjectActor::isSameSide(cf::CfObjectActor* arg) {
     if (arg == 0) return 0;
     if (arg == this) return 0;
-    u32 selfFlags = unk64;
-    if ((selfFlags & 2) != 0 && (arg->unk64 & 2) != 0) return 1;
-    if ((selfFlags & 4) != 0 && (arg->unk64 & 4) != 0) return 1;
+    u32 selfFlags = mKindFlags;
+    if ((selfFlags & 2) != 0 && (arg->mKindFlags & KIND_PC) != 0) return 1;
+    if ((selfFlags & 4) != 0 && (arg->mKindFlags & KIND_ENE) != 0) return 1;
     return 0;
 }
 
-void CfObjectActor::CfObject_pushRefreshValue(float value) {
+void CfObjectActor::setActSpeed(float value) {
     // Forward to the CfObjectMove base, then re-dispatch on the actor behind
     // the action-source handle when its +0x64 flags select it.
-    CfObjectMove::CfObject_pushRefreshValue(value);
-    u32 p = mActionSrcHandle;
+    CfObjectMove::setActSpeed(value);
+    u32 p = mPartnerId;
     if (p != 0) {
         cf::CfObjectMove* src = static_cast<cf::CfObjectMove*>(findObjectById(p));
         // Merged condition: both false paths share one zeroing block. The
@@ -554,23 +554,23 @@ void CfObjectActor::CfObject_pushRefreshValue(float value) {
         // duplicate the body.
         cf::CfObjectActor* actor;
         if (src != 0 &&
-            ((src->unk64 & 2) != 0 ||
-             (src->unk64 & 4) != 0)) {
+            ((src->mKindFlags & KIND_PC) != 0 ||
+             (src->mKindFlags & KIND_ENE) != 0)) {
             actor = static_cast<cf::CfObjectActor*>(src);
         } else {
             actor = 0;
         }
         if (actor != 0) {
-            actor->CfObject_pushRefreshValue(value);
+            actor->setActSpeed(value);
         }
     }
 }
 
-void CfObjectActor::CfObjectMove_setTargetC4Arg(u32 id) {
+void CfObjectActor::setActBranch(u32 id) {
     if (mTarget[0] != 0) {
         mTarget[0]->field37C = id;
     }
-    mActionSrcId = id;
+    mActBranch = id;
 }
 
 } // namespace cf

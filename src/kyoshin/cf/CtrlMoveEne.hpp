@@ -195,7 +195,7 @@ public:
 } // namespace cf
 
 inline f32 cf::CtrlMoveEne::getMoveRate() {
-    return *mpDataPtr->getMove()->CfObject_getMoveRateScale()
+    return *mpDataPtr->getMove()->getRunSpeed()
                ? mpDataPtr->getMove()->getRateRatio()
                : 0.0f;
 }

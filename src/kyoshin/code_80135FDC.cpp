@@ -834,7 +834,7 @@ u32 isMapMarkShown(void* bdat, u32 id) {
     if (player == NULL) return 0;
 
     u8 v1 = BdatGetU8Direct(bdat, "main_PC", id);
-    if (v1 != 0 && v1 != player->unk8C_3) return 0;
+    if (v1 != 0 && v1 != player->mDataIndex) return 0;
 
     u16 v2 = BdatGetU16Direct(bdat, "scenario_s", id);
     u16 v3 = BdatGetU16Direct(bdat, "scenario_e", id);
@@ -1691,7 +1691,7 @@ void RevealMinimapArea() {
         "minimaplist1701", "minimaplist1801", "minimaplist1901", "minimaplist2001",
         "minimaplist2101", "minimaplist2201", "minimaplist2301", "minimaplist2401",
     };
-    nw4r::math::VEC3* pos = *player->CfObject_getPosVector();
+    nw4r::math::VEC3* pos = *player->getPosVector();
     ml::CVec3 mapPos = *(const ml::CVec3*)pos;
     mapPos.x /= scale;
     mapPos.z /= scale;

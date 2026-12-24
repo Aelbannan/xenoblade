@@ -599,7 +599,7 @@ void SArts3042C::claimSlot(s32 val) {
         cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
         if (player != NULL) {
             cf::CfObjectPc* pc = getCfObjectPc(player);
-            if (pc != NULL && field_0x26 == pc->unk8C_3) {
+            if (pc != NULL && field_0x26 == pc->mDataIndex) {
                 pc->loadArtsSet();
             }
         }
@@ -633,7 +633,7 @@ void SArts3042C::claimSlot(s32 val) {
         cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
         if (player != NULL) {
             cf::CfObjectPc* pc = getCfObjectPc(player);
-            if (pc != NULL && field_0x26 == pc->unk8C_3) {
+            if (pc != NULL && field_0x26 == pc->mDataIndex) {
                 pc->loadArtsSet();
             }
         }

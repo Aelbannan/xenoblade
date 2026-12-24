@@ -733,7 +733,7 @@ void cf::CTaskREvent::Move() {
                  it != cf::CfGameManager::getGimmickListHead()->end(); it++) {
                 cf::CfObjectPc* pc = getCfObjectPc(static_cast<cf::CfObjectMove*>(*it));
                 if (pc != 0) {
-                    CScnItemModelNw4r* model = pc->mSubObj98;
+                    CScnItemModelNw4r* model = pc->mModel;
                     if (model != 0 && model->flags7A4.test(0x10)) {
                         battleFade = 1;
                     }
@@ -748,7 +748,7 @@ void cf::CTaskREvent::Move() {
                  it != cf::CfGameManager::getGimmickListHead()->end(); it++) {
                 cf::CfObjectPc* pc = getCfObjectPc(static_cast<cf::CfObjectMove*>(*it));
                 if (pc != 0) {
-                    pc->CfObject_syncModelRate(0.99f);
+                    pc->setTransparency(0.99f);
                 }
             }
             for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::getGimmickList()->begin();
@@ -756,9 +756,9 @@ void cf::CTaskREvent::Move() {
                 cf::CfObjectEne* ene = getEffOwner__(*it);
                 if (ene != 0) {
                     u32 o0, o1, o2, o3;
-                    Tok_Unpack(ene->mTarget70, &o0, &o1, &o2, &o3);
+                    Tok_Unpack(ene->mResToken, &o0, &o1, &o2, &o3);
                     if (!(o1 == 1 && o2 == 0x3b)) {
-                        ene->CfObject_syncModelRate(0.99f);
+                        ene->setTransparency(0.99f);
                     }
                 }
             }
@@ -770,7 +770,7 @@ void cf::CTaskREvent::Move() {
                  it != cf::CfGameManager::getGimmickListHead()->end(); it++) {
                 cf::CfObjectPc* pc = getCfObjectPc(static_cast<cf::CfObjectMove*>(*it));
                 if (pc != 0) {
-                    pc->CfObject_syncModelRate(0.0f);
+                    pc->setTransparency(0.0f);
                 }
             }
             for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::getGimmickList()->begin();
@@ -778,9 +778,9 @@ void cf::CTaskREvent::Move() {
                 cf::CfObjectEne* ene = getEffOwner__(*it);
                 if (ene != 0) {
                     u32 o0, o1, o2, o3;
-                    Tok_Unpack(ene->mTarget70, &o0, &o1, &o2, &o3);
+                    Tok_Unpack(ene->mResToken, &o0, &o1, &o2, &o3);
                     if (!(o1 == 1 && o2 == 0x3b)) {
-                        ene->CfObject_syncModelRate(0.0f);
+                        ene->setTransparency(0.0f);
                     }
                 }
             }

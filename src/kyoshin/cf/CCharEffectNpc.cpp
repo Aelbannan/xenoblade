@@ -24,10 +24,10 @@ CfObjectEff* CCharEffectNpc::getObj(u32 idx, s32 id) {
     if (id < 0) {
         u16 entry = sNpcEffectIds[idx];
         if (entry != 0) {
-            obj = mManager->CfObjectMove_loadResourceById(entry);
+            obj = mManager->createEffect(entry);
         }
     } else {
-        obj = mManager->CfObjectMove_loadResourceById((u32)id);
+        obj = mManager->createEffect((u32)id);
     }
     if (obj != nullptr) {
         obj->bindPartnerO_(mManager, NULL);

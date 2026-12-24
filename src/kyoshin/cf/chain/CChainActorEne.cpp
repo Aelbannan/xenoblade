@@ -84,7 +84,7 @@ int cf::CChainActorEne::isPrimary() const {
     cf::CfObjectEne* obj = getEffOwner__(unk0);
     if (obj != 0) {
         if (obj == CPartsChange_GetActorTable()->FindActorByObj(obj)) return 1;
-        if (obj->unk8C_3 == 0x96b) return 1;
+        if (obj->mDataIndex == 0x96b) return 1;
     }
     return 0;
 }
@@ -93,14 +93,14 @@ int cf::CChainActorEne::isPrimary() const {
 // chain types when the ids differ. Requires the flag bit at 0x3f00 on the
 // second object.
 int cf::CChainActorEne::isChainableWith(CfObjectActor* arg2) {
-    if (arg2->unk64 & 4) {
+    if (arg2->mKindFlags & cf::CfObject::KIND_ENE) {
         cf::CfObject* a1 = unk0;
         cf::CfObjectEne* e1 = getEffOwner__(a1);
         cf::CfObjectEne* e2 = getEffOwner__(arg2);
         if (e1->field_0x45c0 == e2->field_0x45c0) return 1;
-        int s1 = (e1->unk8C_3 == 0x96b) || (e1->unk8C_3 == 0x96c);
+        int s1 = (e1->mDataIndex == 0x96b) || (e1->mDataIndex == 0x96c);
         if (s1) {
-            int s2 = (e2->unk8C_3 == 0x96b) || (e2->unk8C_3 == 0x96c);
+            int s2 = (e2->mDataIndex == 0x96b) || (e2->mDataIndex == 0x96c);
             if (s2) return 1;
         }
     }
@@ -115,7 +115,7 @@ int cf::CChainActorEne::isChainableWith(CfObjectActor* arg2) {
 // Special enemy-chain types (0x96b/0x96c) share the 0x96b timeline.
 inline bool cf::CChainActorEne::isChainEneSpecial(cf::CfObjectEne* obj) {
     if (obj != 0) {
-        return obj->unk8C_3 == 0x96b || obj->unk8C_3 == 0x96c;
+        return obj->mDataIndex == 0x96b || obj->mDataIndex == 0x96c;
     }
     return false;
 }
@@ -125,7 +125,7 @@ inline cf::CfObjectEne* cf::CChainActorEne::findChainEneTimeline() {
     GlistList* list = (GlistList*)getReslistB48();
     for (GlistNode* node = list->field_04->next; node != list->field_04; node = node->next) {
         cf::CfObjectEne* o = getEffOwner__(node->obj);
-        if (o != 0 && (int)o->unk8C_3 == 0x96b) {
+        if (o != 0 && (int)o->mDataIndex == 0x96b) {
             return o;
         }
     }
@@ -177,8 +177,8 @@ int cf::CChainActorEne::getSlotType() {
     cf::CfObject* addr = unk0;
     cf::CfObjectEne* obj = getEffOwner__(addr);
     if (obj != 0) {
-        if (obj->unk8C_3 == 0x96b) return 0;
-        if (obj->unk8C_3 == 0x96c) return 1;
+        if (obj->mDataIndex == 0x96b) return 0;
+        if (obj->mDataIndex == 0x96c) return 1;
         int v = isPrimary();
         // 3 when hook false, 2 when true - a small-constant ternary if-converts
         // to MWCC's branchless neg/or/srawi/addi (sign mask of v plus 3).

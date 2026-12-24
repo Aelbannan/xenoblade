@@ -1,7 +1,7 @@
 // Auto-scaffolded catalog TU for kyoshin/cf/object/CfObjectEff
 // Replace stubs with high-level C/C++ during decomp.
 #include "kyoshin/cf/CfCamSymbols.hpp"
-#include "kyoshin/cf/CfRes.hpp"  // CfRes_getInstPtr*/getPcGridEntry (ResInfoEntry slots)
+#include "kyoshin/cf/CfRes.hpp"
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/object/CfObjectEff.hpp"
 #include "kyoshin/CUIWindowManager.hpp"
@@ -17,7 +17,7 @@
 // Effect downcast: the object when its +0x64 effect bit is set, else null. Each
 // object unit opens with its own (getEffOwner__, getValidObject, ...).
 void* CollObjHasFlag64Bit5(void* param_1) {
-    if (param_1 != NULL && (((cf::CfObject*)param_1)->unk64 & 0x20)) {
+    if (param_1 != NULL && (((cf::CfObject*)param_1)->mKindFlags & cf::CfObject::KIND_EFFECT)) {
         return param_1;
     }
     return NULL;
@@ -49,15 +49,15 @@ CfObjectEff::CfObjectEff() {
 }
 } // namespace cf
 
-// cf::CfObject::CfObject_reset is inline (CfObject.hpp); its weak copy lands here.
+// cf::CfObject::resetState is inline (CfObject.hpp); its weak copy lands here.
 
 // cf::CfObject::~CfObject is inline (CfObject.hpp); its weak copy lands here.
 
-// cf::CfObject::CfObject_releaseMoveTargets is inline (CfObject.hpp); its weak copy lands here.
+// cf::CfObject::release is inline (CfObject.hpp); its weak copy lands here.
 
 namespace cf {
-int CfObjectEff::CfObject_initialize(CfObjectImpl* impl) {
-    CfObject_setImpl(impl);
+int CfObjectEff::initialize(CfObjectImpl* impl) {
+    setImpl(impl);
     return 1;
 }
 u32 CfObjectEff::hasChildEffs_() { return mChildEff != nullptr; }
@@ -71,33 +71,33 @@ void CfObjectEff::detachChildEf() {
 } // namespace cf
 
 namespace cf {
-void CfObjectEff::CfObject_releaseMoveTargets() {
+void CfObjectEff::release() {
     if (mFieldB0 != nullptr) {
         mFieldB0->releaseEffect(this);
         mFieldB0 = nullptr;
     }
-    if (mSubObj38 != nullptr) {
-        mSubObj38->resetFull();
-        if (mSubObj38 != nullptr) {
-            delete mSubObj38;
-            mSubObj38 = nullptr;
+    if (mImpl != nullptr) {
+        mImpl->resetFull();
+        if (mImpl != nullptr) {
+            delete mImpl;
+            mImpl = nullptr;
         }
     }
     if (hasChildEffs_() != 0) {
         if (mField9C != nullptr) {
-            reinterpret_cast<cf::CfObjectModel*>(mField9C)->CfObjectModel_detachEffectSlot(this);
+            reinterpret_cast<cf::CfObjectModel*>(mField9C)->removeEffect(this);
         }
         if (mFieldA0 != nullptr) {
-            reinterpret_cast<cf::CfObjectModel*>(mFieldA0)->CfObjectModel_detachEffectSlot(this);
+            reinterpret_cast<cf::CfObjectModel*>(mFieldA0)->removeEffect(this);
         }
         detachChildEf();
     }
-    mTarget70 = 0;
+    mResToken = 0;
     mFlags68 &= 0x40000000;
 }
 } // namespace cf
 
-void cf::CfObjectModel::CfObjectModel_detachEffectSlot(void*) {}
+void cf::CfObjectModel::removeEffect(void*) {}
 
 namespace cf {
 // Real member form of retail detachPrtnrA___Q22cf11CfObjectEffFv: its Fv
@@ -136,27 +136,27 @@ bool cf::CfObjectEff::detachBoundO_(u8* arg) {
     }
     return false;
 }
-void CfObjectEff::CfObject_UnkVirtualFunc7(const ml::CVec3* vec) {
+void CfObjectEff::vfunc6C(const ml::CVec3* vec) {
     // Forwards to the driver impl's slot +0xA8 (tail virtual call).
-    if (mSubObj38 != 0) {
-        mSubObj38->noopA8(vec);
+    if (mImpl != 0) {
+        mImpl->noopA8(vec);
     }
 }
 // Replaces the driver impl: delete the old one, then bind and initialise
 // the new one.
-void CfObjectEff::CfObject_setImpl(CfObjectImpl* impl) {
-    if (mSubObj38 != 0) {
-        delete mSubObj38;
-        mSubObj38 = 0;
+void CfObjectEff::setImpl(CfObjectImpl* impl) {
+    if (mImpl != 0) {
+        delete mImpl;
+        mImpl = 0;
     }
-    mSubObj38 = impl;
+    mImpl = impl;
     if (impl != 0) {
         impl->bindDriver(this);
-        mSubObj38->initFields();
+        mImpl->initFields();
     }
 }
 // Slot 0x158: effect enable flag (0x100000 in mFlags68).
-void CfObjectEff::setPointEnabled(int flag) {
+void CfObjectEff::setVisible(int flag) {
     if (flag)
         this->mFlags68 |= 0x100000;
     else
@@ -189,7 +189,7 @@ void cf::CfObjectEff::setChildScl__(float first, float second) {
 }
 
 namespace cf {
-void CfObjectEff::CfObject_pushRefreshValue(float v) {
+void CfObjectEff::setActSpeed(float v) {
     CSchedule* child = mChildEff;
     if (child != nullptr) child->field_0x50 = v;
 }
@@ -216,7 +216,7 @@ void cf::CfObjectEff::setChildV40__(const ml::CCol4* src) {
 
 namespace cf {
 // Slot 0x9C: position into the child effect and the object.
-void CfObjectEff::CfObject_setMoveTargetVec(const ml::CVec3* vec) {
+void CfObjectEff::setPos(const ml::CVec3* vec) {
     CSchedule* child = this->mChildEff;
     if (child != nullptr) {
         child->mPos = *vec;
@@ -228,14 +228,14 @@ void CfObjectEff::CfObject_setMoveTargetVec(const ml::CVec3* vec) {
 } // namespace cf
 
 // Slot 0xA8: pure forward to slot 0x9C (r4 stays live -> bctr tail call).
-void cf::CfObjectEff::CfObject_syncMoveTarget(const ml::CVec3* vec) {
-    CfObject_setMoveTargetVec(vec);
+void cf::CfObjectEff::warp(const ml::CVec3* vec) {
+    setPos(vec);
 }
 
 // Slot 0xB4: ground-snap through the base implementation, then copy the
 // position into the child.
-void cf::CfObjectEff::CfObject_snapMoveTarget(const ml::CVec3* src, float scale) {
-    this->CfObject::CfObject_snapMoveTarget(src, scale);
+void cf::CfObjectEff::setPosOnGround(const ml::CVec3* src, float scale) {
+    this->CfObject::setPosOnGround(src, scale);
     CSchedule* child = this->mChildEff;
     this->mFlags68 |= 0x100;
     // Early-return shape: the retail branch targets the shared epilogue.
@@ -245,36 +245,36 @@ void cf::CfObjectEff::CfObject_snapMoveTarget(const ml::CVec3* src, float scale)
 }
 
 // Slot 0xB8: pure forward to slot 0xB4 (r4/f1 stays live -> bctr tail call).
-void cf::CfObjectEff::CfObject_applyMoveOffset(const ml::CVec3* pos, float scale) {
-    CfObject_snapMoveTarget(pos, scale);
+void cf::CfObjectEff::warpToGround(const ml::CVec3* pos, float scale) {
+    setPosOnGround(pos, scale);
 }
 
 namespace cf {
 // Slot 0xA0: snap to (x, 0.5, z).
-void CfObjectEff::CfObject_setPosXZ(float a, float b) {
+void CfObjectEff::setPosXZ(float a, float b) {
     float arr[3];
     arr[0] = a;
     arr[1] = 0.5f;
     arr[2] = b;
-    this->CfObject_snapMoveTarget(reinterpret_cast<ml::CVec3*>(arr),
+    this->setPosOnGround(reinterpret_cast<ml::CVec3*>(arr),
                                     1000.0f);
 }
 
 // Slot 0xBC: rotation into the child effect and the object.
-void CfObjectEff::CfObject_setRotVec(const ml::CVec3* vec) {
+void CfObjectEff::setRot(const ml::CVec3* vec) {
     CSchedule* child = this->mChildEff;
     if (child != nullptr) {
         child->mRot = *vec;
     }
     this->mRot = *vec;
 }
-void* CfObjectEff::CfObject_getField48() {
+ml::CVec3* CfObjectEff::getRot() {
     if (mChildEff != nullptr)
         return &mChildEff->mRot;
     return &mRot;
 }
 // Slot 0xC4: rotation Y (child vector rebuilt with the new Y).
-void CfObjectEff::CfObject_setMoveHeadAngle(float a) {
+void CfObjectEff::setRotY(float a) {
     CSchedule* child = this->mChildEff;
     if (child != nullptr) {
         ml::CVec3 rot(child->mRot.x, a, child->mRot.z);
@@ -284,7 +284,7 @@ void CfObjectEff::CfObject_setMoveHeadAngle(float a) {
 }
 } // namespace cf
 
-float cf::CfObjectEff::CfObject_getMoveHeadAngle() {
+float cf::CfObjectEff::getRotY() {
     if (mChildEff != nullptr) {
         return mChildEff->mRot.y;
     }
@@ -293,19 +293,19 @@ float cf::CfObjectEff::CfObject_getMoveHeadAngle() {
 
 namespace cf {
 // Slot 0xD0: degrees -> slot 0xC4.
-void CfObjectEff::CfObject_syncMoveHead(float value) {
+void CfObjectEff::setRotYDeg(float value) {
     // Scale the value by the global factor, then dispatch through vtable
-    // slot 0xC4 (CfObject_setMoveHeadAngle - float scale, matches the
+    // slot 0xC4 (setRotY - float scale, matches the
     // retail occupant ACDFC(float) at that slot).
-    this->CfObject_setMoveHeadAngle(value * ml::deg2rad);
+    this->setRotY(value * ml::deg2rad);
 }
-float CfObjectEff::CfObject_getScaledAngle() {
-    float result = CfObject_getMoveHeadAngle();
+float CfObjectEff::getRotYDeg() {
+    float result = getRotY();
     return result * ml::rad2deg;
 }
 } // namespace cf
 
-void cf::CfObjectEff::CfObject_setObjScale(float value) {
+void cf::CfObjectEff::setObjScale(float value) {
     if (!(this->mFlagsA4 & 0x4)) {
         CSchedule* child = this->mChildEff;
         if (child != nullptr) {
@@ -317,7 +317,7 @@ void cf::CfObjectEff::CfObject_setObjScale(float value) {
             v.z = value;
             child->mScale = v;
         }
-        this->mFloat60 = value;
+        this->mObjScale = value;
     }
 }
 
@@ -327,14 +327,14 @@ void cf::CfObjectEff::setChild34Sc_(const ml::CVec3* scale) {
     if (child != nullptr) {
         child->mScale = *scale;
     }
-    static_cast<cf::CfObject*>(this)->mFloat60 = scale->x;
+    static_cast<cf::CfObject*>(this)->mObjScale = scale->x;
 }
 
-float cf::CfObjectEff::CfObject_getObjScale() {
+float cf::CfObjectEff::getObjScale() {
     if (mChildEff != nullptr) {
         return mChildEff->mScale.y;
     }
-    return static_cast<cf::CfObject*>(this)->mFloat60;
+    return static_cast<cf::CfObject*>(this)->mObjScale;
 }
 
 namespace cf {
@@ -350,13 +350,13 @@ void cf::CfObjectEff::setEffLockFg_(u32 flag) {
 
 // r4 = object, r5 = partner. Stores both on the owner, then when a child
 // effect exists and only the object is set, resolves the partner via
-// CfModel_GetEffOwner (a lookup) before writing it to the child.
+// CfObjectModel::getEffectAct before writing it to the child.
 void cf::CfObjectEff::bindPartnerO_(CfObjectModel* object, IEffectAct* partner) {
     mFieldAC = partner;
     mField9C = object;
     if (mChildEff != nullptr) {
         if (object != nullptr && partner == nullptr) {
-            partner = CfModel_GetEffOwner(object);
+            partner = object->getEffectAct();
         }
         mChildEff->field_0x14 = partner;
     }
@@ -364,7 +364,7 @@ void cf::CfObjectEff::bindPartnerO_(CfObjectModel* object, IEffectAct* partner) 
 void cf::CfObjectEff::setTargetObj_(CfObjectModel* target) {
     if (mChildEff != nullptr) {
         if (target != nullptr)
-            mChildEff->field_0x18 = CfModel_GetEffOwner(target);
+            mChildEff->field_0x18 = target->getEffectAct();
         else
             mChildEff->field_0x18 = nullptr;
     }
@@ -384,16 +384,16 @@ void (CfObjectEff::*CfObjectEff::sUpdateFuncs[2])() = {
 
 void CfObjectEff::createEffect() {
     // Gated by the game-manager flag; the effect type is packed in the top
-    // 5 bits of mTarget70. The 0x10/0x11 types also require the source's +0xC
+    // 5 bits of mResToken. The 0x10/0x11 types also require the source's +0xC
     // word to be clear, otherwise the whole update is skipped.
     if (cf::CfGameManager::getEffectFlagState() == 0) return;
     if (this->mFlags68 & 0x40) return;
-    u32 type = this->mTarget70 >> 27;
+    u32 type = this->mResToken >> 27;
     ResInfoEntry* source = nullptr;
     if (type == 0xe) {
-        source = CfRes_getInstPtr224();
+        source = CfRes_getEffectEntry();
     } else if (type == 0xc) {
-        source = CfRes_getInstPtr170();
+        source = CfRes_getMapObjEntry();
     } else if (type == 0xf) {
         source = this->mFieldA8;
     } else if (type >= 0x10 && type <= 0x11) {
@@ -412,7 +412,7 @@ void CfObjectEff::createEffect() {
         valid = false;
     }
     if (!valid) return;
-    u8* bdat = CfRes_findEntryById(source, this->mTarget70);
+    u8* bdat = CfRes_findEntryById(source, this->mResToken);
     if (bdat == 0) bdat = CfRes_findKypEntryA(source);
     if (bdat != 0 && &gEffectSystem != nullptr) {
         // Drop dead partner objects before creating the effect.
@@ -429,42 +429,20 @@ void CfObjectEff::createEffect() {
             return;
         }
         CScn* scene = this->mFieldBC;
-        // One u32 slot is reused for the bound flag and later for the
-        // mFieldA0 value; MWCC keeps the same callee-saved register for a
-        // single variable across both live ranges, matching retail's r30.
         u32 work = this->mFlagsA4 & 1;
         if (scene == 0) scene = CfRes_getScene();
-        if (this->unk8C_3 != 0) {
+        if (this->mDataIndex != 0) {
             this->mChildEff =
-                gEffectSystem.EffRoot_AddSchedReq(bdat, scene, this->unk8C_3 - 1, work, 0);
+                gEffectSystem.EffRoot_AddSchedReq(bdat, scene, this->mDataIndex - 1, work, 0);
         }
         this->mField98 = bdat;
         if (this->mChildEff != 0) {
-            this->CfObject_setMoveTargetVec(
+            this->setPos(
                 &this->mPos);
-            this->CfObject_setRotVec(&this->mRot);
-            this->CfObject_setObjScale(this->mFloat60);
-            // The child may have been torn down by the slot calls above;
-            // retail re-checks it before each partner write. The partner and
-            // source-object loads are hoisted above the guard so MWCC emits
-            // them before the branch, matching retail's schedule.
-            IEffectAct* partner = this->mFieldAC;
-            cf::CfObjectModel* f9c = this->mField9C;
-            if (this->mChildEff != 0) {
-                if (f9c != 0 && partner == 0) {
-                    partner = CfModel_GetEffOwner(f9c);
-                }
-                this->mChildEff->field_0x14 = partner;
-            }
-            work = reinterpret_cast<u32>(this->mFieldA0);
-            if (this->mChildEff != 0) {
-                if (work != 0) {
-                    this->mChildEff->field_0x18 = CfModel_GetEffOwner(reinterpret_cast<cf::CfObjectModel*>(work));
-                } else {
-                    this->mChildEff->field_0x18 = 0;
-                }
-            }
-            this->mFieldA0 = reinterpret_cast<cf::CfObjectModel*>(work);
+            this->setRot(&this->mRot);
+            this->setObjScale(this->mObjScale);
+            this->bindPartnerO_(this->mField9C, this->mFieldAC);
+            this->setTargetObj_(this->mFieldA0);
             const char* name = this->mChildEff->FindName();
             this->CObjectParam_setObjectName(name);
             this->mFieldB4 = 1;
@@ -484,26 +462,26 @@ void CfObjectEff::decCounterA6() {
 }
 
 
-void CfObjectEff::CfObject_update() {
+void CfObjectEff::update() {
     // Dispatch through the ptmf table (0x18 bytes before the CfObjectEff
     // vtable) while the u16 counter at 0x8E stays below 2.
     if (field_0x8E < 2) {
         (this->*sUpdateFuncs[field_0x8E])();
     }
-    if (mSubObj38 != nullptr) {
-        mSubObj38->updateState();
+    if (mImpl != nullptr) {
+        mImpl->updateState();
     }
     if (mChildEff != nullptr) {
         // Sync the child's flag bit 14 (0x4000) with the slot-0x160 status
-        // (CfObject_checkSubReady, no args: retail leaves r4 live across both
+        // (isVisible, no args: retail leaves r4 live across both
         // calls). `active` is materialized before the opaque virtual call, so
         // MWCC keeps the neg/or/srwi booleanize idiom and compares with xor.
         // Bitfield read converted to bool: MWCC emits the extrwi +
         // neg/or/srwi booleanize for this shape.
         bool flagSet = mChildEff->field_0x00.b14;
-        int status = this->CfObject_checkSubReady();
+        int status = this->isVisible();
         if (flagSet ^ status) {
-            status = this->CfObject_checkSubReady();
+            status = this->isVisible();
             mChildEff->field_0x00.b14 = status;
         }
     }
@@ -514,7 +492,7 @@ void CfObjectEff::CfObject_update() {
         }
     }
 }
-int CfObjectEff::CfObject_checkSubReady() {
+int CfObjectEff::isVisible() {
     return ((mFlags68 >> 20) & 1);
 }
 } // namespace cf
@@ -598,10 +576,10 @@ void cf::CfObjectEff::OnScheduleDelete(CSchedule* arg) {
     if (this->mField9C != nullptr &&
         arg->field_0x14 != 0 &&
         lookupWorkAtAddr(this->mField9C) != 0) {
-        this->mField9C->CfObjectModel_detachEffectSlot(this);
+        this->mField9C->removeEffect(this);
     }
     if (this->mFieldA0 != nullptr && lookupWorkAtAddr(this->mFieldA0) != 0) {
-        this->mFieldA0->CfObjectModel_detachEffectSlot(this);
+        this->mFieldA0->removeEffect(this);
     }
     this->mChildEff = nullptr;
     u32 flags = this->mFlags68;
@@ -610,7 +588,7 @@ void cf::CfObjectEff::OnScheduleDelete(CSchedule* arg) {
 CfObjectEff::~CfObjectEff() {
     // MWCC stores both vptrs, dispatches the slot-0x68 cleanup and inlines
     // ~CScheduleChild / ~CfObject plus the delete flag guard.
-    this->CfObject_releaseMoveTargets();
+    this->release();
 }
 // Real member form of retail testFlagA4_____Q22cf11CfObjectEffFv: its Fv
 // suffix was an uneducated guess (the body consumes a u16 mask).
@@ -624,9 +602,9 @@ bool cf::CfObjectEff::testFlagA4___(u16 flags) {
 
 
 
-void cf::CfObjectEff::CfObject_applyMoveYaw(float deg) { CfObject_syncMoveHead(deg); }
+void cf::CfObjectEff::snapRotYDeg(float deg) { setRotYDeg(deg); }
 
-void cf::CfObjectEff::CfObject_setMoveYaw(float value) { CfObject_setMoveHeadAngle(value); }
+void cf::CfObjectEff::snapRotY(float value) { setRotY(value); }
 
 
 

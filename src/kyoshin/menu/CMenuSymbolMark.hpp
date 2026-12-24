@@ -38,7 +38,7 @@ struct SymbolMarkEntry {
     bool trackObject;           // 0x0D nameId is an object handle: follow the object
     u8 scaleByDistance;         // 0x0E placed in the world and scaled, else slid along the screen
     ml::CVec3 pos;              // 0x10
-    ml::CMat34* posSample;      // 0x1C actor pose (CfObject_getPosSample), null: use pos
+    ml::CMat34* posSample;      // 0x1C actor pose (getEffectPointMatrix), null: use pos
 };
 
 class CMenuSymbolMark : public IUICf, public IWorkEvent, public IScnRender {

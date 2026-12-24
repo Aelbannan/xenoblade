@@ -18,30 +18,30 @@ cf::CfObjectTbox::CfObjectTbox() {
     // The +0xB0 resource is a CfResTboxImpl (vptr at +0x10, deleting dtor at
     // slot +0x08); delete emits the retail li r4,1 + virtual dispatch, and
     // its null guard is retail's second beq (single cmpwi, two beqs).
-    if (mSubObjB0 != 0) {
-        delete mSubObjB0;
-        mSubObjB0 = 0;
+    if (mRes != 0) {
+        delete mRes;
+        mRes = 0;
     }
     mTbox.field_14 = 1;
     mTbox.field_18 = 0;
     mTbox.field_00 = 0;
-    mSubObjB0 = new (CfRes_getAllocHandle()) CfResTboxImpl(this);
+    mRes = new (CfRes_getAllocHandle()) CfResTboxImpl(this);
 }
 
 // Member dtor: MWCC emits the vtable restore, the CfObjectObj base dtor
 // call and the delete-flag wrapper.
 cf::CfObjectTbox::~CfObjectTbox() {
     // Run the CfObject cleanup routine; MWCC then emits the base dtor + deletion.
-    CfObject_releaseMoveTargets();
+    release();
 }
 
-void cf::CfObjectTbox::CfObject_update() {
+void cf::CfObjectTbox::update() {
     // Pull the eventFlags bit 22 (0x400000); pass its inverse as the arg.
-    this->setPointEnabled(!(gmGameFlags & 0x400000));
-    CfObjectObj::CfObject_update();
+    this->setVisible(!(gmGameFlags & 0x400000));
+    CfObjectObj::update();
 }
 
 void cf::CfObjectTbox::syncChildState(s16 flag) {
-    cf::CfObjectImpl* ptr = mSubObj38;
+    cf::CfObjectImpl* ptr = mImpl;
     if (ptr != 0) static_cast<cf::CfObjectImplTbox*>(ptr)->syncChildState(flag);
 }

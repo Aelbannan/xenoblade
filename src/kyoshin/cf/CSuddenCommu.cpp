@@ -28,7 +28,7 @@
 #include "kyoshin/cf/object/CActorParam.hpp"
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
-#include "kyoshin/cfsys/CfObjectImpl.hpp" // CfObjectImplPc::mChainPick (player mSubObj38)
+#include "kyoshin/cfsys/CfObjectImpl.hpp" // CfObjectImplPc::mChainPick (player mImpl)
 #include "kyoshin/cf/object/CfObjectEff.hpp" // voice-cue effect (field_20p)
 #include "kyoshin/cfsys/CfObjectImplMove.hpp"
 #include "kyoshin/CUICfManager.hpp"
@@ -60,7 +60,7 @@ static inline bool isActorBusy(cf::CfObjectActor* actor) {
     if (actor->hasActorStatus(0x18)) return true;
     if (actor->hasActorStatus(0x1a)) return true;
     if (actor->hasActorStatus(0x19)) return true;
-    return static_cast<CfObjectImplPc*>(actor->mSubObj38)->mChainPick.mResult != 0;
+    return static_cast<CfObjectImplPc*>(actor->mImpl)->mChainPick.mResult != 0;
 }
 
 // Constructor: clears the flag word, the voice id and the cue, then runs the
@@ -124,7 +124,7 @@ __declspec(noinline) int CSuddenCommu::canStart() {
     if (GetZealObjPtr() != 0) return 0;
     cf::CfObjectActor* player = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
     if (player == 0) return 0;
-    if (sSuddenCommuSpecialPcId == player->unk8C_3) {
+    if (sSuddenCommuSpecialPcId == player->mDataIndex) {
         // Both the A (0xA) and B (0xB) voice probes must be idle before the
         // commu can start; then the current voice action must be in the 7..9
         // window (anything else means the commu is blocked).
@@ -233,7 +233,7 @@ __declspec(noinline) void CSuddenCommu::tallyParty() {
                 if (field_4 == j) continue;
                 cf::CfObjectActor* other = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(j));
                 if (other == 0) continue;
-                cf::CfGameManager::addTableValueWithClamp(partner->unk8C_3, other->unk8C_3, limit);
+                cf::CfGameManager::addTableValueWithClamp(partner->mDataIndex, other->mDataIndex, limit);
             }
         }
     }
@@ -286,7 +286,7 @@ __declspec(noinline) void CSuddenCommu::resolvePhaseState() {
 // The missing 4B accounts for the whole remaining diff (10 shifted tail
 // slots, 10 branch-displacement words, both restgpr reloc sites).
 void CSuddenCommu::dispatchAttacker(cf::CfObjectActor* attacker, cf::CfObjectActor* target, cf::CActorMove* move) {
-    if (!(attacker->unk64 & 0x2)) return;
+    if (!(attacker->mKindFlags & cf::CfObject::KIND_PC)) return;
     if (canStart() == 0) return;
     for (int i = 0; i < 3; i++) {
         cf::CfObjectActor* player = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(i));
@@ -330,7 +330,7 @@ void CSuddenCommu::dispatchPartner(cf::CfObjectActor* attacker, cf::CfObjectActo
     if (canStart() == 0) return;
     int mode;
     cf::CfObjectActor* match;
-    if (target->unk64 & 0x2) {
+    if (target->mKindFlags & cf::CfObject::KIND_PC) {
         mode = 2;
         match = target;
     } else {
@@ -381,7 +381,7 @@ void CSuddenCommu::rearmTimer() {
                 player = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(i));
                 if (player == 0) continue;
                 if (isActorBusy(player)) flag29 = 0;
-                if (player->unk8C_3 == 0xa) return;
+                if (player->mDataIndex == 0xa) return;
                 count28++;
             }
             if (flag29 != 0 && count28 >= 2) {
@@ -395,7 +395,7 @@ void CSuddenCommu::rearmTimer() {
                 if (getUnk80664658()->mFlags & 2) return;
                 cf::CfObjectActor* pG = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
                 if (pG == 0) return;
-                if (sSuddenCommuSpecialPcId == pG->unk8C_3) {
+                if (sSuddenCommuSpecialPcId == pG->mDataIndex) {
                     if (pG->hasActorStatus(0xa) != 0 ||
                         pG->hasActorStatus(0xb) != 0) {
                         if (pG->getActionNo() >= 7 &&
@@ -545,7 +545,7 @@ void CSuddenCommu::enterBattle() {
         cue = (cf::CfObjectEff*)bindIndexedEffect(0xC0, static_cast<cf::CfObjectMove*>(player));
         field_20p = cue;
         if (cue != 0) {
-            cue->CfObject_pushRefreshValue(5.0f);
+            cue->setActSpeed(5.0f);
             // Typed re-read through field_20p (see header note): the typed
             // access path lets MWCC order the float-arg load before this
             // store, matching retail.
@@ -725,7 +725,7 @@ int CSuddenCommu::tickActive() {
                 // Cue countdown: tick the cue; on timeout open the zeal window
                 // and move to the input phase (0x8).
                 if (field_20p != 0) {
-                    field_20p->CfObject_pushRefreshValue(5.0f);
+                    field_20p->setActSpeed(5.0f);
                 }
                 field_1C += gmScene->getFrameDelta();
                 if (field_1C >= 30.0f) {
@@ -737,7 +737,7 @@ int CSuddenCommu::tickActive() {
             } else if (flags & 0x8) {
                 // Input phase: keep the cue ticking while the pad is polled.
                 if (field_20p != 0) {
-                    field_20p->CfObject_pushRefreshValue(5.0f);
+                    field_20p->setActSpeed(5.0f);
                 }
                 field_1C += gmScene->getFrameDelta();
                 // Pad dispatch: read the commu button, release the current cue,
@@ -758,7 +758,7 @@ int CSuddenCommu::tickActive() {
                 if (field_20p != 0) {
                     field_20p->mFieldB0 = 0;
                     field_20p->setChildB59__(1);
-                    field_20p->CfObject_pushRefreshValue(1.0f);
+                    field_20p->setActSpeed(1.0f);
                     field_20p = 0;
                 }
                 if (padBit != 0) {
@@ -907,18 +907,18 @@ __declspec(noinline) void CSuddenCommu::playCue(int playerIdx, int num) {
         break;
     case 4: {
         cf::CfObjectActor* player2 = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(field_4));
-        u16 v2 = player2->unk8C_3;
+        u16 v2 = player2->mDataIndex;
         if (v2 > 0xB) return;
         int base = (field_E == 0) ? 0x214 : 0x20B;
         result = base + sPcSlot[v2 - 1];
-        if (player1->unk8C_3 == 2 && v2 == 6 &&
+        if (player1->mDataIndex == 2 && v2 == 6 &&
             cf::CfGameManager::getStoryProgress() < 0x91) {
             result = 0x1FA;
         }
         break;
     }
     case 5: {
-        u16 v1 = player1->unk8C_3;
+        u16 v1 = player1->mDataIndex;
         if (v1 > 0xB) return;
         int idx = sPcSlot[v1 - 1] - 1;
         if (field_E == 0)

@@ -693,7 +693,7 @@ void CMenuGetItemMulti::Term() {
         if (mItems.mCount != 0) {
             gmGameFlags &= ~0x200000u;
             cf::CfObject* srcObj = findObjectById(cf::CfGameManager::getInstance()->unk80);
-            if (srcObj != 0 && (srcObj->unk64 & 0x100) != 0) {
+            if (srcObj != 0 && (srcObj->mKindFlags & cf::CfObject::KIND_TBOX) != 0) {
                 cf::CfGameManager::getInstance()->unk80 = 0;
                 removeTboxById(srcObj);
                 srcObj->mFlags68 |= 0x60;

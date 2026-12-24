@@ -119,9 +119,9 @@ int setMapJumpArea(VMThread* pThread) {
         mgr->setupVecsState1(&min, &max, r);
 
         ml::CVec3 center = (min + max) * 0.5f;
-        mgr->CfObject_setMoveTargetVec(&center);
+        mgr->setPos(&center);
         mgr->setResIdPairName(mapId, areaId, name);
-        mgr->setPointEnabled(flag != 0);
+        mgr->setVisible(flag != 0);
         mgr->field_0x148 = yaw;
     }
 
@@ -129,7 +129,7 @@ int setMapJumpArea(VMThread* pThread) {
     return 0;
 }
 
-void cf::CfObjectPoint::CfObject_setMoveTargetVec(const ml::CVec3* vec) {
+void cf::CfObjectPoint::setPos(const ml::CVec3* vec) {
     mPos = *vec;
 }
 
@@ -174,7 +174,7 @@ int setMapJumpAreaBox(VMThread* pThread) {
         mgr->setupVecPair(&pos, &pos, 0.1f, 360.0f);
         mgr->setupRotBoxFromAVec(&box, &size, 0.0f);
         mgr->setResIdPairName(mapId, areaId, name);
-        mgr->setPointEnabled(flag != 0);
+        mgr->setVisible(flag != 0);
         mgr->field_0x148 = yaw;
     }
 
@@ -234,9 +234,9 @@ int setWarpArea(VMThread* pThread) {
         mgr->setupVecPair(&posA, &posB, r, 360.0f);
 
         ml::CVec3 center = (min + max) * 0.5f;
-        mgr->CfObject_setMoveTargetVec(&center);
+        mgr->setPos(&center);
         mgr->setResIdPairName(mapId, areaId, name);
-        mgr->setPointEnabled(flag != 0);
+        mgr->setVisible(flag != 0);
         mgr->field_0x148 = yaw;
     }
 
@@ -280,7 +280,7 @@ int setMapPreloadArea(VMThread* pThread) {
         mgr->setupVecsState0(&start, &end, r);
         mgr->setResIdPairName(mapId, areaId, 0);
 
-        mgr->setPointEnabled(flag != 0);
+        mgr->setVisible(flag != 0);
     }
 
     return 0;
@@ -364,7 +364,7 @@ int setMapPreloadArea2(VMThread* pThread) {
         top.y += h;
         area->setupVecsState0(&bottom, &top, r);
         area->setResIdPairName(mapId, areaId, NULL);
-        area->setPointEnabled(flag != 0);
+        area->setVisible(flag != 0);
     }
 
     return 0;
@@ -412,7 +412,7 @@ int setEventArea(VMThread* pThread) {
         mgr->setupVecsState2(&bottom, &top, radius);
         mgr->setResIdPathName(eventName, tag);
 
-        mgr->setPointEnabled(flag != 0);
+        mgr->setVisible(flag != 0);
     }
 
     return 0;
@@ -497,7 +497,7 @@ int setTownArea(VMThread* pThread) {
             mgr->setNameSlot(name, 1);
         }
 
-        mgr->setPointEnabled(flag != 0);
+        mgr->setVisible(flag != 0);
     }
 
     return 0;
@@ -745,8 +745,8 @@ int makeParty(VMThread* pThread) {
         yaw[i] = zero;
         cf::CfObjectMove* player = cf::CfGameManager::getPlayer(i);
         if (player != NULL) {
-            pos[i] = *player->CfObject_getPosVector();
-            yaw[i] = player->CfObject_getMoveHeadAngle();
+            pos[i] = *player->getPosVector();
+            yaw[i] = player->getRotY();
         }
     }
 
@@ -765,8 +765,8 @@ int makeParty(VMThread* pThread) {
     for (int i = 0; i < 3; i++) {
         cf::CfObjectMove* player = cf::CfGameManager::getPlayer(i);
         if (player != NULL) {
-            player->CfObject_setMoveTargetVec(&pos[i]);
-            player->CfObject_setMoveHeadAngle(yaw[i]);
+            player->setPos(&pos[i]);
+            player->setRotY(yaw[i]);
         }
     }
 
@@ -775,7 +775,7 @@ int makeParty(VMThread* pThread) {
 
 // Kept out of line here: retail's cfCam_nop2194 reaches this body through a
 // direct bl, which an in-class inline would fold away.
-float cf::CfObject::CfObject_getMoveHeadAngle() {
+float cf::CfObject::getRotY() {
     return this->mRot.y;
 }
 
@@ -1195,9 +1195,9 @@ int setScheduleType(VMThread* vmThread) {
     cf::CfObjectMove* obj = static_cast<cf::CfObjectMove*>(ArtsSelect_Lookup(ArtsSelect_GetContainer(), ocObj->value.uintVal));
 
     if (obj != NULL) {
-        int flags = (int)obj->unk64;
+        int flags = (int)obj->mKindFlags;
         if (flags & 0x08) {
-            obj->forwardNpcSignal(enable != 0);
+            obj->setScheduleType(enable != 0);
         }
     }
 
@@ -1300,7 +1300,7 @@ int setActMapObj(VMThread* vmThread) {
     cf::CfObjectMove* mapObj = static_cast<cf::CfObjectMove*>(cf::CfMapObjList::getEntry(mapObjId & 0xFFFF));
     if (mapObj != NULL) {
         if (mapObj->mTarget[0] != 0) {
-            mapObj->setAnimModeArgs(state, 0, -1, 1);
+            mapObj->startAct(state, 0, -1, 1);
         }
     }
 
@@ -1379,7 +1379,7 @@ int partyWarp(VMThread* vmThread) {
     for (int i = 1; i < 3; i++) {
         cf::CfObjectMove* player = cf::CfGameManager::getPlayer(i);
         if (player != NULL) {
-            cf::CtrlPc* ctrl = (cf::CtrlPc*)player->CfObject_getCurrentTarget();
+            cf::CtrlPc* ctrl = (cf::CtrlPc*)player->getController();
             if (ctrl != NULL) {
                 ctrl->mMovePc.condFullReset(1);
             }

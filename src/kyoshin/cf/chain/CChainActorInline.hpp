@@ -22,7 +22,7 @@ namespace cf {
     }
 
     // Party actors chain while CfObject +0x64 bit 1 is set.
-    inline int CChainActorPc::isChainableWith(CfObjectActor* obj) { return (obj->unk64 >> 1) & 1; }
+    inline int CChainActorPc::isChainableWith(CfObjectActor* obj) { return (obj->mKindFlags >> 1) & 1; }
 
     inline float getActorStatusRate(CfObjectActor* obj, int id) {
         if (obj->getStatusTable() != 0) {

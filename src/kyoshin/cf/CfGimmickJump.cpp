@@ -44,7 +44,7 @@ static inline f32 wrapRad(f32 angle) {
 inline void CfGimmickJump::calcLiftSoundPos(ml::CVec3* pos) {
     CfObjectMove* player = CfGameManager::getPlayer(0);
     if (player != 0) {
-        pos->y = player->CfObject_getPosVector()->y;
+        pos->y = player->getPosVector()->y;
     }
     if (pos->y > mTop + field_04.y) {
         pos->y = mTop + field_04.y;
@@ -178,25 +178,25 @@ void CfGimmickJump::moveRiders() {
                         f32 step = 0.3f * gmScene->getFrameDelta();
                         f32 dx = step * mPullX[i];
                         f32 dz = step * mPullZ[i];
-                        ml::CVec3 pos(dx + actor->CfObject_getPosVector()->x,
-                                      actor->CfObject_getPosVector()->y,
-                                      dz + actor->CfObject_getPosVector()->z);
+                        ml::CVec3 pos(dx + actor->getPosVector()->x,
+                                      actor->getPosVector()->y,
+                                      dz + actor->getPosVector()->z);
                         f32 ex = pos.x - mLandPos.x;
                         f32 ez = pos.z - mLandPos.z;
                         if (ex * ex + ez * ez >= 1.0f) {
                             done = false;
-                            actor->CfObject_setMoveTargetVec(&pos);
-                            if (mLandYaw != actor->CfObject_getMoveHeadAngle()) {
-                                f32 diff = wrapRad(mLandYaw - actor->CfObject_getMoveHeadAngle());
+                            actor->setPos(&pos);
+                            if (mLandYaw != actor->getRotY()) {
+                                f32 diff = wrapRad(mLandYaw - actor->getRotY());
                                 f32 yaw;
                                 if (diff > 0.1f) {
-                                    yaw = wrapRad(0.1f + actor->CfObject_getMoveHeadAngle());
+                                    yaw = wrapRad(0.1f + actor->getRotY());
                                 } else if (diff < -0.1f) {
-                                    yaw = wrapRad(actor->CfObject_getMoveHeadAngle() - 0.1f);
+                                    yaw = wrapRad(actor->getRotY() - 0.1f);
                                 } else {
                                     yaw = wrapRad(mLandYaw);
                                 }
-                                actor->CfObject_setMoveYaw(yaw);
+                                actor->snapRotY(yaw);
                             }
                         }
                     }
@@ -239,7 +239,7 @@ void CfGimmickJump::startLift() {
         return;
     }
 
-    if (jumptable_eu_80535830[mClCollider.kind](&mClCollider, actor->CfObject_getPosVector(), &field_04) == 0) {
+    if (jumptable_eu_80535830[mClCollider.kind](&mClCollider, actor->getPosVector(), &field_04) == 0) {
         mTimer = 0.0f;
         field_74 &= ~0x2000;
         return;
@@ -270,8 +270,8 @@ void CfGimmickJump::startLift() {
         if (field_78 != 0) {
             field_78->mFieldB0 = this;
             if ((mEffectAttr & 0x10) != 0) {
-                field_78->CfObject_setMoveTargetVec(&field_04);
-                field_78->CfObject_setMoveHeadAngle(field_10.y);
+                field_78->setPos(&field_04);
+                field_78->setRotY(field_10.y);
             }
         } else {
             return;
@@ -318,11 +318,11 @@ void CfGimmickJump::runLift() {
             if ((field_74 & (2 << i)) == 0) {
                 CfObjectActor* actor = static_cast<CfObjectActor*>(CfGameManager::getPlayer(i));
                 if (actor != 0 && getRiderAnim(actor) != 0 &&
-                    jumptable_eu_80535830[mLiftCollider.kind](&mLiftCollider, actor->CfObject_getPosVector(),
+                    jumptable_eu_80535830[mLiftCollider.kind](&mLiftCollider, actor->getPosVector(),
                                                               &field_04) != 0 &&
-                    actor->CfObject_getPosVector()->y <= mLiftOffset + field_04.y) {
+                    actor->getPosVector()->y <= mLiftOffset + field_04.y) {
                     field_74 |= 2 << i;
-                    mRiderY[i] = actor->CfObject_getPosVector()->y;
+                    mRiderY[i] = actor->getPosVector()->y;
                 }
             }
         }
@@ -339,9 +339,9 @@ void CfGimmickJump::runLift() {
                 mRiderY[i] += step;
                 CActParamAnimGame* anim = getRiderAnim(actor);
                 if (anim != 0) {
-                    ml::CVec3 pos(actor->CfObject_getPosVector()->x, mRiderY[i],
-                                  actor->CfObject_getPosVector()->z);
-                    actor->CfObject_setMoveTargetVec(&pos);
+                    ml::CVec3 pos(actor->getPosVector()->x, mRiderY[i],
+                                  actor->getPosVector()->z);
+                    actor->setPos(&pos);
                     anim->setAnimHeight(0.0f);
                     anim->field4EC |= 0x4000000;
                     if (i == 0) {
@@ -354,8 +354,8 @@ void CfGimmickJump::runLift() {
                         if (testFlag(0x1000)) {
                             // Head for the landing point.
                             field_74 |= 0x80 << i;
-                            mPullX[i] = mLandPos.x - actor->CfObject_getPosVector()->x;
-                            mPullZ[i] = mLandPos.z - actor->CfObject_getPosVector()->z;
+                            mPullX[i] = mLandPos.x - actor->getPosVector()->x;
+                            mPullZ[i] = mLandPos.z - actor->getPosVector()->z;
                             f32 len = nw4r::math::FSqrt(mPullX[i] * mPullX[i] + mPullZ[i] * mPullZ[i]);
                             if (len) {
                                 f32 inv = 1.0f / len;

@@ -979,8 +979,8 @@ void cf::CfObjEnumList::rebuildByDistanceCone(ml::CVec3* spot, u32 flags,
             targetDist += aux->mColi.mExtent.x;
         }
         // Entries outside the cone are marked 0x40.
-        bool rejected = !isInCone(*obj->CfObject_getPosVector(), *spot, targetDist,
-                                  cone, angleOffset);
+        bool rejected = !isInCone(*obj->CfObject_getPosVector(), targetDist,
+                                  cone, angleOffset, *spot);
         // Precise aux-side cone probe rescues coarse rejections (accept on
         // nonzero); the FD3FC fallback double-checks coarse acceptances
         // (reject on zero).
@@ -1026,11 +1026,11 @@ void cf::CfObjEnumList::rebuildByDualCone(ml::CVec3* spot, u32 flags,
             targetDist += aux->mColi.mExtent.x;
         }
         // Entries outside both cones are marked 0x40.
-        bool rejected = !isInCone(*obj->CfObject_getPosVector(), *spot, targetDist,
-                                  cone, angleOffset);
+        bool rejected = !isInCone(*obj->CfObject_getPosVector(), targetDist,
+                                  cone, angleOffset, *spot);
         if (rejected) {
-            rejected = !isInCone(*obj->CfObject_getPosVector(), *spot, targetDist,
-                                 cone2, angleMax);
+            rejected = !isInCone(*obj->CfObject_getPosVector(), targetDist,
+                                 cone2, angleMax, *spot);
         }
         if ((obj->mFlags68 & 0x20000000) && rejected && aux != 0) {
             // Both cone pairs must miss for the entry to stay rejected.

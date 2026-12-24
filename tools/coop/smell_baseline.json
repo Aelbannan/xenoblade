@@ -1614,7 +1614,7 @@
   },
   "src/kyoshin/CEquipChange.cpp": {
    "reinterpret_cast": 1,
-   "void_ptr": 4
+   "void_ptr": 3
   },
   "src/kyoshin/CEquipChange.hpp": {
    "extern_c_nonlbl_decl": 1,

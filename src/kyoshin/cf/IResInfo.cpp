@@ -1063,7 +1063,7 @@ void ResInfoTable::updateFlaggedGrid() {
 // ============================================================
 void ResInfoTable::tickIfFlagged() {
     bool f40, f10, flag2;
-    flag2 = testWordFlag(&flags, 2) != 0;
+    flag2 = checkMask(2) != 0;
     f10 = testResInfoFlag(0x10) != 0;
     f40 = testResInfoFlag(0x40) != 0;
 
@@ -1072,9 +1072,9 @@ void ResInfoTable::tickIfFlagged() {
         orFlags(1);
     }
 
-    if (testWordFlag(&flags, 1)) {
+    if (checkMask(1)) {
         updateGrids(flag2);
-        clearWordFlag(&flags, 2);
+        clearMask(2);
     }
 }
 
@@ -1082,12 +1082,12 @@ void ResInfoTable::tickIfFlagged() {
 // Flag tests and grid index helpers
 // ============================================================
 
-bool testWordFlag(const u32* p, u32 mask) {
-    return (*p & mask) != 0;
+int ResInfoEntryTable::checkMask(u32 mask) const {
+    return (flags & mask) != 0;
 }
 
-void clearWordFlag(u32* words, u32 mask) {
-    *words &= ~mask;
+void ResInfoEntryTable::clearMask(u32 mask) {
+    flags &= ~mask;
 }
 
 ResInfoEntry* ResInfoTable::getEntryPtr(int a, int b) {

@@ -981,8 +981,12 @@ void CEquipChange::RefreshCursorPos() {
 // front. Every processed entry is appended to the cursor record array handed to CEqChCursorRec::set
 // so the cursors land on real entries only.
 void CEquipChange::RebuildCursorList() {
-    const void* list;
-    u16 skillId;
+    s16 headId;
+    s16 bodyId;
+    s16 armId;
+    s16 waistId;
+    s16 legId;
+    CItemData* weapon;
     cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry(GetCollectedFlagByte(field_99));
     obj->syncParamFromActorEx(1);
     obj->mParam.CActorParam_getBattleParams();
@@ -992,12 +996,12 @@ void CEquipChange::RebuildCursorList() {
     u8 recCount = 0;
     CEqChCursorRec recs[8];
 
-    s16 headId = obj->equip.items[0];
-    s16 bodyId = obj->equip.items[1];
-    s16 armId = obj->equip.items[2];
-    s16 waistId = obj->equip.items[3];
-    s16 legId = obj->equip.items[4];
-    CItemData* weapon = CItem_kindPtr(2, obj->equip.items[5]);
+    headId = obj->equip.items[0];
+    bodyId = obj->equip.items[1];
+    armId = obj->equip.items[2];
+    waistId = obj->equip.items[3];
+    legId = obj->equip.items[4];
+    weapon = CItem_kindPtr(2, obj->equip.items[5]);
     CItemData* armor[5];
     armor[0] = CItem_kindPtr(4, headId);
     armor[1] = CItem_kindPtr(5, bodyId);
@@ -1024,6 +1028,8 @@ void CEquipChange::RebuildCursorList() {
         }
 
         for (u8 i = 0; i < 3; i++) {
+            BdatHeader* list = NULL;
+            u16 skillId = 0;
             char gemPane[0x20];
             char gemPane1[0x20];
             char iconPane[0x20];
@@ -1101,6 +1107,8 @@ void CEquipChange::RebuildCursorList() {
     }
 
     for (u8 i = 0; i < 5; i++) {
+        BdatHeader* list = NULL;
+        u16 skillId = 0;
         char namePane[0x20];
         char namePane1[0x20];
         char gemPane[0x20];

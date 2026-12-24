@@ -523,11 +523,6 @@ u32 CItemBoxGridFull::GetCellSellPrice(u16 idx) {
     return 0;
 }
 
-// Round to the nearest integer, ties away from zero.
-s32 RoundHalfAway0(float f) {
-    return f + (f > 0.0f ? 0.5 : -0.5);
-}
-
 // Item value: base price from GetShopItemValue, then scaled by the party's
 // equipment-skill bonus when a concrete item (not a bare kind) is passed.
 // The category is a conditional dereference: retail keeps `obj = item ?

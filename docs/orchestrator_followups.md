@@ -7798,3 +7798,13 @@ object is removed as well, as mwld does. Needed for code_800B06A4's string pool 
 - Getters are not used everywhere on purpose: in some matched functions of the same units only the direct read matches.
 - Leads: PlacePlayerMarker 17 to 2 and CfObjectEne vfunc4 10 to 2; StepMoveList has two registers swapped; CTaskREvent::Move and updateItemAvail lack one dead branch each
   (about 50 spellings failed); 29 `void*` table locals should be `BdatHeader*`.
+
+## 2026-12-24: tag parameters, item kinds, five units finished (w5 301-307)
+
+- Finished: CActParamAnimGame, CfObjectSelectorObj, CtrlMovePC, CQstLogInfo, CEquipChange.
+- TagParam has four constructors and an assignment operator; the callers build a temporary, copy it and destroy it, as retail does. `reslist::size()` replaces a counting helper,
+  RoundHalfAway0 is inline in the header (three units use it, retail has one copy after its first caller), the kind and flag tests are members.
+- Rules: arguments are evaluated right to left, so the parameter order of an inline helper shows in the order of the calls (isInCone). `T x = NULL;` at the declaration changes the order of
+  first appearance although the store is removed.
+- Guessed names: IsKind9State1, ResInfoEntryTable::checkMask and clearMask. In doubt: `(u16)` on a u16 field in cbRenderBefore.
+- Leads: CPartsChange_RemoveListNode and unlinkNodesByKey are probably one non-inline list template. CfRes has every function equal, the position of a stripped CfResTask constructor blocks it.

@@ -24,10 +24,6 @@ struct CTagProcessorBase;
 struct CTagProcessor;
 struct CTagProcessorSE;
 
-// Tag-param blocks (12 bytes): reset to zero / init from a code and a value.
-void TagParamClear(TagParam* p);
-void initTagParam(TagParam* p, unsigned char code, unsigned char value, float speed);
-
 // Talk-window message pump: run TagProcStepMessage until it reports a page or
 // section end (<= 4); 3 when the message is exhausted.
 int TagProcPumpMessage(CTagProcessor* tagProc, nw4r::lyt::TextBox* textBox,

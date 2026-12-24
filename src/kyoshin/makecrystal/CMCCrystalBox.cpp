@@ -1735,7 +1735,7 @@ void CMCCrystalBox::setCrystalSlotCapacity(u16 id, CItemData* item, u8 i) {
     if (it != 0) {
         CItemImpl* inst = CItem_initItemImplInstances(it);
         if ((u16)inst->isCylinder(it) == 0) {
-            if (it->IsKind9State2() != 0 || isCrystalKindGem(it) != 0 ||
+            if (it->IsKind9State2() != 0 || it->IsKind9State1() != 0 ||
                 it->mWord.mKind == 9) {
                 const char* m = 0;
                 switch ((u16)CItem_initItemImplInstances(it)
@@ -1808,11 +1808,6 @@ void CMCCrystalBox::setCrystalSlotCapacity(u16 id, CItemData* item, u8 i) {
     }
 }
 
-// Item-kind check: vtable word bits 16-19 == 9 and byte at +7 has flag 1.
-int isCrystalKindGem(CItemData* item) {
-    return item->mWord.mKind == 9 && item->mByte7.mState == 1;
-}
-
 // Retail 0x80219A64: mirror of setCrystalSlotCapacity with the two countdown pane
 // labels at different offsets.
 void CMCCrystalBox::setCrystalSlotCapAlt(u16 id, CItemData* item, u8 i) {
@@ -1821,7 +1816,7 @@ void CMCCrystalBox::setCrystalSlotCapAlt(u16 id, CItemData* item, u8 i) {
     if (it != 0) {
         CItemImpl* inst = CItem_initItemImplInstances(it);
         if ((u16)inst->isCylinder(it) == 0) {
-            if (it->IsKind9State2() != 0 || isCrystalKindGem(it) != 0 ||
+            if (it->IsKind9State2() != 0 || it->IsKind9State1() != 0 ||
                 it->mWord.mKind == 9) {
                 const char* m = 0;
                 switch ((u16)CItem_initItemImplInstances(it)

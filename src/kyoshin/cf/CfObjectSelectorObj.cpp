@@ -55,9 +55,8 @@ void cf::CfObjectSelectorObj::runRequest() {
             if (aux != NULL) {
                 range += aux->mColi.mExtent.x;
             }
-            ml::CVec3* ownerPos = mOwner->CfObject_getPosVector();
-            f32 facing = mOwner->CfObject_getMoveHeadAngle();
-            if (!isInCone(*info->object->CfObject_getPosVector(), *ownerPos, range, mConeAngle, facing)) {
+            if (!isInCone(*info->object->CfObject_getPosVector(), range, mConeAngle, mOwner->CfObject_getMoveHeadAngle(),
+                          *mOwner->CfObject_getPosVector())) {
                 info->field_18 |= 0x70;
             }
         }
@@ -68,8 +67,7 @@ void cf::CfObjectSelectorObj::runRequest() {
     if (mResult == 0) {
         ml::CVec3* spot = mSource->CfObject_getPosVector();
         mList.sortEntriesByDistance(spot);
-        u32 got =
-            mList.findFirstCleanObjectId();
+        u32 got = mList.findFirstCleanObjectId();
         mResult = got;
         mFlags &= ~0xCu;
         if (got == 0) {

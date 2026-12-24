@@ -55,7 +55,6 @@ extern s16 sPartsChangeLoadState;
 extern "C" void fireLvUpMode2(u32 actorId);
 
 u32 CfRes_getAllocHandle();
-int CPartsChange_CountListNodes(reslist<CfPartyInfo*>* list);
 void CPartsChange_RemoveListNode(reslist<CfPartyInfo*>* list, CfPartyInfo* const* key);
 
 
@@ -1448,28 +1447,12 @@ void cf::CPartsChangeMan::ResolveActorEntry(u32 id) {
         CfPartsElem4C* entry = FindEntryById(v);
         if (entry != 0) entry->field_22 = 0;
         actor->Init();
-        if (CPartsChange_CountListNodes(&mPartyList) != 0) {
+        if (mPartyList.size() != 0) {
             CPartsChange_RemoveListNode(&mPartyList, &actor);
         }
     }
 }
 #pragma dont_inline reset
-
-int CPartsChange_CountListNodes(reslist<CfPartyInfo*>* list) {
-    // Retail colours: end=r5, cur=r4, n=r3. Declare cur before end so the
-    // allocator gives end the later volatile (r5) after cur claims r4.
-    _reslist_node<CfPartyInfo*>* cur;
-    _reslist_node<CfPartyInfo*>* end;
-    int n;
-    end = list->mStartNodePtr;
-    n = 0;
-    cur = end->mNext;
-    while (cur != end) {
-        cur = cur->mNext;
-        n++;
-    }
-    return n;
-}
 
 // 0x58: drop the container from the live manager (unlink + count-0 delete).
 void CPartsChange_TeardownContainer(cf::CfObjectEne* ene, int flags) {

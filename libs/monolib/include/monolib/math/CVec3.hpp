@@ -82,7 +82,7 @@ namespace ml {
         
         CVec3 operator-() const {
             CVec3 out;
-            scale(out, *this, -1.0f);
+            *(nw4r::math::VEC3*)&out = *(const nw4r::math::VEC3*)this * -1.0f;
             return out;
         }
 

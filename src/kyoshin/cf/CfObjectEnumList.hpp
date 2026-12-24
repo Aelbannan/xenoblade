@@ -107,7 +107,7 @@ public:
 
 // Whether `pos` lies within `range` of `origin` and inside the sector of width
 // `cone` around the heading `angle`.
-static inline bool isInCone(const ml::CVec3& pos, const ml::CVec3& origin, float range, float cone, float angle) {
+static inline bool isInCone(const ml::CVec3& pos, float range, float cone, float angle, const ml::CVec3& origin) {
     ml::CVec3 diff = pos - origin;
     float dist = PSVECMag(diff);
     float ang = ml::math::atan2Rad(diff.x, diff.z) - angle;

@@ -251,6 +251,8 @@ struct ResInfoEntryTable {
 
     ResInfoEntryTable();
     void orFlags(u32 bits);
+    int checkMask(u32 mask) const; // name-guess
+    void clearMask(u32 mask);      // name-guess
 };
 
 struct ResInfoTable : ResInfoEntryTable {
@@ -328,11 +330,8 @@ extern u32 gmQueuedEventCount;
 void CfRes_releaseCachedBase(ResInfoEntry* entry, bool cleanup);
 void CfRes_attachEntryData(ResInfoEntry* entry, u32* data, u32 size);
 
-// Flag-word helpers (IResInfo.cpp): the global pause-flag test and the
-// ResInfoTable flag-word test/clear.
+// The global pause-flag test (IResInfo.cpp).
 bool testResInfoFlag(u32 flags);
-bool testWordFlag(const u32* p, u32 mask);
-void clearWordFlag(u32* words, u32 mask);
 
 // Packed-token formatter (kyoshin/code_800AA008.cpp) and sound-manager
 // slot helpers (kyoshin/cf/CfSoundMan.cpp) - retail C symbol names.

@@ -336,49 +336,44 @@ TagTableEntry s_tagTable[] = {
 };
 }  // namespace
 
-// Reset a tag-param block to all zero (float field takes the sdata2 constant).
-// via bl and the retail reloc name is the flat TagParamClear.
-void TagParamClear(TagParam* p) {
-    p->field_00 = TagParam::TAG_PARAM_CODE_CLEAR;
-    p->field_01 = 0;
-    p->field_02 = 0;
-    p->field_03 = 0;
-    p->field_04 = 0;
-    p->field_06 = 0;
-    p->field_08 = 0.0f;
+TagParam::TagParam() {
+    field_00 = TAG_PARAM_CODE_CLEAR;
+    field_01 = 0;
+    field_02 = 0;
+    field_03 = 0;
+    field_04 = 0;
+    field_06 = 0;
+    field_08 = 0.0f;
 }
 
-// Init a tag-param block from a byte code and a u16 value.
-void initTagParam(TagParam* p, unsigned char code, unsigned char value, float speed) {
-    p->field_00 = code;
-    p->field_01 = 0;
-    p->field_02 = 0;
-    p->field_03 = 0;
-    p->field_04 = 0;
-    p->field_06 = value;
-    p->field_08 = speed;
+TagParam::TagParam(u8 code, u8 kind, f32 speed) {
+    field_00 = code;
+    field_01 = 0;
+    field_02 = 0;
+    field_03 = 0;
+    field_04 = 0;
+    field_06 = kind;
+    field_08 = speed;
 }
 
-// Init a tag-param block with a byte code (field_00) and a u16 value (field_04).
-void TagParamInitCodeU16(TagParam* p, u8 a, u16 b) {
-    p->field_00 = a;
-    p->field_01 = 0;
-    p->field_02 = 0;
-    p->field_03 = 0;
-    p->field_04 = b;
-    p->field_06 = 0;
-    p->field_08 = 0.0f;
+TagParam::TagParam(u8 code, u16 value) {
+    field_00 = code;
+    field_01 = 0;
+    field_02 = 0;
+    field_03 = 0;
+    field_04 = value;
+    field_06 = 0;
+    field_08 = 0.0f;
 }
 
-// Init a tag-param block with a byte code (field_00) only.
-void TagParamInitCode(TagParam* p, u8 a) {
-    p->field_00 = a;
-    p->field_01 = 0;
-    p->field_02 = 0;
-    p->field_03 = 0;
-    p->field_04 = 0;
-    p->field_06 = 0;
-    p->field_08 = 0.0f;
+TagParam::TagParam(u8 code) {
+    field_00 = code;
+    field_01 = 0;
+    field_02 = 0;
+    field_03 = 0;
+    field_04 = 0;
+    field_06 = 0;
+    field_08 = 0.0f;
 }
 
 // Empty out-of-line destructor: auto-inlined at every local/temporary below,
@@ -390,27 +385,10 @@ TagParam::~TagParam() {}
 // ctor provides the compiler-generated nw4r base-ctor call and the vptr store
 // to the compiler-emitted vtable -- placement new would add a null beq the
 // retail does not have.
-CTagProcessorBase::CTagProcessorBase() {
-    field_804 = 0;
-    field_808 = 0.0f;
-    field_80c = 0.0f;
-    field_810 = 0;
-    TagParamClear(&field_814);
+CTagProcessorBase::CTagProcessorBase()
+    : field_804(0), field_808(0.0f), field_80c(0.0f), field_810(0) {
     memset(mBuf, 0, sizeof(mBuf));
-    TagParam tmp;
-    TagParamClear(&tmp);
-    copyTagParam(&field_814, &tmp);
-}
-
-// Copy a 12-byte tag-param block byte-by-byte.
-void copyTagParam(TagParam* dst, const TagParam* src) {
-    dst->field_00 = src->field_00;
-    dst->field_01 = src->field_01;
-    dst->field_02 = src->field_02;
-    dst->field_03 = src->field_03;
-    dst->field_04 = src->field_04;
-    dst->field_06 = src->field_06;
-    dst->field_08 = src->field_08;
+    field_814 = TagParam();
 }
 
 // Deleting destructor for CTagProcessorBase (retail __dt__17CTagProcessorBaseFv):
@@ -1699,10 +1677,7 @@ void TagProcBuildOpenText(CTagProcessorBase* msg, nw4r::lyt::Pane* pane,
 }
 
 u16* CTagCodeMakeCrystal::v14(u16* buf, wchar_t* arg, TagParam* prm) {
-    TagParam* dst = prm;
-    TagParam p;
-    TagParamInitCode(&p, TagParam::TAG_PARAM_CODE_MAKE_CRYSTAL);
-    copyTagParam(dst, &p);
+    *prm = TagParam(TagParam::TAG_PARAM_CODE_MAKE_CRYSTAL);
     return buf;
 }
 
@@ -1712,19 +1687,14 @@ u16* CTagCodeMakeCrystal::v14(u16* buf, wchar_t* arg, TagParam* prm) {
 u16* CTagCodeShop::v14(u16* buf, wchar_t* str, TagParam* prm) {
     WcsToUpperInPlace(str);
     wchar_t* endptr = 0;
-    TagParam p;
     long val = wcstol(str, &endptr, 10);
-    TagParamInitCodeU16(&p, TagParam::TAG_PARAM_CODE_SHOP, (u16)val);
-    copyTagParam(prm, &p);
+    *prm = TagParam(TagParam::TAG_PARAM_CODE_SHOP, (u16)val);
     return buf;
 }
 
 // Same stmw/lmw save-merge + copy-order fix as Select2's writer.
 u16* CTagCodeExchange::v14(u16* buf, wchar_t* arg, TagParam* prm) {
-    TagParam* dst = prm;
-    TagParam p;
-    TagParamInitCode(&p, TagParam::TAG_PARAM_CODE_EXCHANGE);
-    copyTagParam(dst, &p);
+    *prm = TagParam(TagParam::TAG_PARAM_CODE_EXCHANGE);
     return buf;
 }
 
@@ -1733,9 +1703,7 @@ u16* CTagCodeExchange::v14(u16* buf, wchar_t* arg, TagParam* prm) {
 u16* CTagCodeTailOff::v14(u16* buf, wchar_t* arg, TagParam* prm) {
     u16* ret = buf;
     TagParam* target = prm;
-    TagParam tmp;
-    TagParamInitCode(&tmp, TagParam::TAG_PARAM_CODE_SELECTOR);
-    copyTagParam(target, &tmp);
+    *target = TagParam(TagParam::TAG_PARAM_CODE_SELECTOR);
     target->field_01 |= 1;
     return ret;
 }
@@ -1744,10 +1712,8 @@ u16* CTagCodeTailOff::v14(u16* buf, wchar_t* arg, TagParam* prm) {
 u16* CTagCodePresent::v14(u16* buf, wchar_t* str, TagParam* prm) {
     WcsToUpperInPlace(str);
     wchar_t* endptr = 0;
-    TagParam p;
     long val = wcstol(str, &endptr, 10);
-    TagParamInitCodeU16(&p, TagParam::TAG_PARAM_CODE_PRESENT, (u16)val);
-    copyTagParam(prm, &p);
+    *prm = TagParam(TagParam::TAG_PARAM_CODE_PRESENT, (u16)val);
     return buf;
 }
 
@@ -1761,10 +1727,7 @@ u16* CTagCodeQstStart::v14(u16* buf, wchar_t* arg, TagParam* prm) {
 
 // Same stmw/lmw save-merge + copy-order fix as Select2's writer.
 u16* CTagCodeInvisible::v14(u16* buf, wchar_t* arg, TagParam* prm) {
-    TagParam* dst = prm;
-    TagParam p;
-    TagParamInitCode(&p, TagParam::TAG_PARAM_CODE_INVISIBLE);
-    copyTagParam(dst, &p);
+    *prm = TagParam(TagParam::TAG_PARAM_CODE_INVISIBLE);
     return buf;
 }
 
@@ -1772,10 +1735,8 @@ u16* CTagCodeInvisible::v14(u16* buf, wchar_t* arg, TagParam* prm) {
 u16* CTagCodeQuest::v14(u16* buf, wchar_t* str, TagParam* prm) {
     WcsToUpperInPlace(str);
     wchar_t* endptr = 0;
-    TagParam p;
     long val = wcstol(str, &endptr, 10);
-    TagParamInitCodeU16(&p, TagParam::TAG_PARAM_CODE_QUEST, (u16)val);
-    copyTagParam(prm, &p);
+    *prm = TagParam(TagParam::TAG_PARAM_CODE_QUEST, (u16)val);
     return buf;
 }
 
@@ -1789,7 +1750,6 @@ u16* CTagCodeQuest::v14(u16* buf, wchar_t* str, TagParam* prm) {
 // conversion scratch at +0x68, which a 16-pointer array reproduces.
 u16* CTagCodeFade::v14(u16* ret, wchar_t* str, TagParam* dst) {
     wchar_t* tokens[16];
-    TagParam p;
     int count = SplitWStringTrim(str, 0x3a, tokens);
     u8 idx = 0;
     WcsToUpperInPlace(tokens[0]);
@@ -1803,12 +1763,9 @@ u16* CTagCodeFade::v14(u16* ret, wchar_t* str, TagParam* dst) {
         WcsToUpperInPlace(tokens[1]);
         wchar_t* endptr = 0;
         long val = wcstol(tokens[1], &endptr, 10);
-        initTagParam(&p, TagParam::TAG_PARAM_CODE_FADE, idx, (f32)val);
-        copyTagParam(dst, &p);
+        *dst = TagParam(TagParam::TAG_PARAM_CODE_FADE, idx, (f32)val);
     } else {
-        TagParam q;
-        initTagParam(&q, TagParam::TAG_PARAM_CODE_FADE, idx, -1.0f);
-        copyTagParam(dst, &q);
+        *dst = TagParam(TagParam::TAG_PARAM_CODE_FADE, idx, -1.0f);
     }
     return ret;
 }
@@ -2070,9 +2027,7 @@ u16* CTagCodePos::v14(u16* ret, wchar_t* str, TagParam* dst) {
         v = 8;
     else if (wcscmp(str, L"BRIGHT") == 0)
         v = 9;
-    TagParam p;
-    TagParamInitCode(&p, TagParam::TAG_PARAM_CODE_SELECTOR);
-    copyTagParam(dst, &p);
+    *dst = TagParam(TagParam::TAG_PARAM_CODE_SELECTOR);
     dst->field_03 = v;
     dst->field_01 |= 0x2;
     return ret;
@@ -2093,9 +2048,7 @@ u16* CTagCodeType::v14(u16* ret, wchar_t* str, TagParam* dst) {
         v = 2;
     else if (wcscmp(str, L"THINK") == 0)
         v = 3;
-    TagParam p;
-    TagParamInitCode(&p, TagParam::TAG_PARAM_CODE_SELECTOR);
-    copyTagParam(dst, &p);
+    *dst = TagParam(TagParam::TAG_PARAM_CODE_SELECTOR);
     dst->field_02 = v;
     dst->field_01 |= 0x4;
     return ret;

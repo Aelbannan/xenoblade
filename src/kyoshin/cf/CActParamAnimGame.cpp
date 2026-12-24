@@ -1138,7 +1138,8 @@ bool cf::CActParamAnimGame::refineHitNorm() {
     dir.normalizeSub();
     dest = dir * 1.3f + pos;
     if (ScnRes_SegQueryForward_E348(&pos, &dest, this->field4A8, 0, 0) == 0) {
-        if (ScnRes_VertRayForward_E398(&dest, -2.0f, ScnRes_slopeCos45, this->field4A8, 0, 0) == 0) {
+        u32 mask = this->field4A8;
+        if (ScnRes_VertRayForward_E398(&dest, -2.0f, ScnRes_slopeCos45, mask, 0, 0) == 0) {
             // Look back at the ledge (wall mask 0x2000, no region filter).
             dest.y -= 2.0f;
             dir = dest - dir * 2.0f;

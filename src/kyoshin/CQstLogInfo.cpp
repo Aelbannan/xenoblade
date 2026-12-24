@@ -335,7 +335,6 @@ void CQstLogInfo::UpdateExpRewardPane(const char* table, u32 key) {
 // into the layout; the odd/even variant of each format picks the column. The
 // kind != 1 path repeats the fixed rows (loop over i) and binds them by name.
 void CQstLogInfo::UpdateBandObjectives(const char* table, u32 key, u8 v) {
-    u32 idx;
     char bufE8[0x20];
     char bufC8[0x20];
     char bufA8[0x20];
@@ -357,7 +356,7 @@ void CQstLogInfo::UpdateBandObjectives(const char* table, u32 key, u8 v) {
             mLayout->GetRootPane()->FindPaneByName(
                               "pic_ch01", true)->SetVisible(true);
         }
-        idx = 1;
+        u32 idx = 1;
         if (v >= 0x6F) {
             bool odd = ((s32)v >= 0xFC ? v - 1 : v) & 1;
             if (odd) {
@@ -482,6 +481,8 @@ void CQstLogInfo::UpdateBandObjectives(const char* table, u32 key, u8 v) {
                               buf68, true)->SetVisible(true);
         }
     } else {
+        u32 idx;
+        char* s2;
         char* s = BdatGetPtrDirect((const void*)mBdatTable,
                                 "info_prog", key);
         LayoutSetTextBoxFmtValue(mLayout, "txt_subtit01", s,
@@ -490,7 +491,8 @@ void CQstLogInfo::UpdateBandObjectives(const char* table, u32 key, u8 v) {
                           "txt_subtit01", true)->SetVisible(true);
         mLayout->GetRootPane()->FindPaneByName(
                           "pic_chbx01", true)->SetVisible(true);
-        u32 kind = (s32)v >= 0xFC ? v - 1 : v;
+        int kind = v;
+        if (kind >= 0xFC) kind--;
         CFlagBuffer* queryBuf = UIWin_BuildFlagBuf(key);
         bool odd = kind & 1;
         u32 notOdd = !odd;
@@ -498,8 +500,8 @@ void CQstLogInfo::UpdateBandObjectives(const char* table, u32 key, u8 v) {
             mLayout->GetRootPane()->FindPaneByName(
                               "pic_ch01", true)->SetVisible(true);
         }
-        idx = 1;
-        for (u8 i = 0; i < 3; i++) {
+        u8 i;
+        for (i = 0, idx = 1; i < 3; i++) {
             if (odd) {
                 sprintf(buf48, "type_succ_A%d", i + 2);
             } else {
@@ -512,8 +514,8 @@ void CQstLogInfo::UpdateBandObjectives(const char* table, u32 key, u8 v) {
                 } else {
                     sprintf(buf48, "info_succ_B%d", i + 1);
                 }
-                char* s2 = BdatGetPtrDirect((const void*)mBdatTable,
-                                         buf48, key);
+                s2 = BdatGetPtrDirect((const void*)mBdatTable,
+                                    buf48, key);
                 sprintf(buf48, "txt_subtit%02d", idx + 1);
                 LayoutSetTextBoxFmtValue(mLayout, buf48, s2, mTagProcessor);
                 mLayout->GetRootPane()->FindPaneByName(
@@ -540,8 +542,8 @@ void CQstLogInfo::UpdateBandObjectives(const char* table, u32 key, u8 v) {
         }
         if (v >= 0xFC) {
             if (BdatGetU8Direct((const void*)table, "no_report", key) == 0) {
-                char* s2 = BdatGetPtrDirect((const void*)mBdatTable,
-                                         "info_report", key);
+                s2 = BdatGetPtrDirect((const void*)mBdatTable,
+                                    "info_report", key);
                 sprintf(buf28, "txt_subtit%02d", idx + 1);
                 LayoutSetTextBoxFmtValue(mLayout, buf28, s2, mTagProcessor);
                 mLayout->GetRootPane()->FindPaneByName(
@@ -558,7 +560,7 @@ void CQstLogInfo::UpdateBandObjectives(const char* table, u32 key, u8 v) {
             }
         }
         if (v >= 0xFE) {
-            char* s2 = (v & 1) != 0
+            s2 = (v & 1) != 0
                 ? BdatGetPtrDirect((const void*)mBdatTable,
                                 "info_end_B", key)
                 : BdatGetPtrDirect((const void*)mBdatTable,

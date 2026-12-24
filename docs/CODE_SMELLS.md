@@ -16,7 +16,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | extern "C" definitions (forced names) | 112 |
 | ad-hoc C++ `extern` declarations in `.cpp` | 119 |
 | `self`/register-style params | 14 |
-| `void*` (params + locals) | 1509 |
+| `void*` (params + locals) | 1508 |
 | raw pointer offset arithmetic | 44 |
 | deref-through-cast arithmetic | 9 |
 | inline asm / `register` | 117 |
@@ -66,10 +66,10 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 
 | tier | functions | bytes |
 |---|---|---|
-| accepted | 14587 | 3436528 |
-| **clean** | 6141 | 1466372 |
+| accepted | 14593 | 3449148 |
+| **clean** | 6133 | 1467104 |
 | accepted but dirty | 1103 | 471660 |
-| accepted, body unlocated | 7343 | 1498496 |
+| accepted, body unlocated | 7357 | 1510384 |
 
 - Clean TUs (every target clean): **83** / 713
 
@@ -108,7 +108,7 @@ Top TUs by accepted-but-dirty bytes:
 | libs/monolib/src/effect/code_804CC2B8.cpp | 14 | 18604 | 17 | 12476 |
 | src/kyoshin/CEquipItemBox.cpp | 17 | 10780 | 72 | 27420 |
 | src/kyoshin/CKizunagram.cpp | 6 | 10696 | 65 | 9972 |
-| src/kyoshin/cf/CfNandManager.cpp | 11 | 9240 | 21 | 3240 |
+| src/kyoshin/cf/CfNandManager.cpp | 11 | 9240 | 22 | 3468 |
 | src/kyoshin/cf/CfObjectEnumList.cpp | 2 | 8712 | 12 | 10588 |
 | src/kyoshin/cfsys/CfObjectImplPc.cpp | 4 | 8636 | 15 | 10520 |
 | src/kyoshin/cfsys/CfObjectImplWalker.cpp | 8 | 8308 | 13 | 6552 |
@@ -118,7 +118,7 @@ Top TUs by accepted-but-dirty bytes:
 | src/kyoshin/CCol6System.cpp | 16 | 7036 | 23 | 17616 |
 | src/kyoshin/CUICfManager.cpp | 20 | 6984 | 44 | 10316 |
 | src/kyoshin/code_80135FDC.cpp | 21 | 6264 | 86 | 18032 |
-| src/kyoshin/makecrystal/CMCCrystalBox.cpp | 5 | 6240 | 61 | 19300 |
+| src/kyoshin/makecrystal/CMCCrystalBox.cpp | 5 | 6240 | 60 | 19252 |
 
 ## Actionable pointer arithmetic (curated, per-expression)
 
@@ -500,7 +500,7 @@ No view debt detected in the scanned roots.
 | src/kyoshin/CCollepedia.cpp | 0 | 0 | 0 | 0 | 7 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 3 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 |
 | src/kyoshin/CCollepedia.hpp | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/CCur.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/CEquipChange.cpp | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/CEquipChange.cpp | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/CEquipChange.hpp | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/CEquipItemBox.cpp | 0 | 0 | 0 | 0 | 15 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 1 | 0 | 13 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/CEquipItemBox.hpp | 1 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -16922,7 +16922,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "reinterpret_cast": 1,
   "schedule_pragma": 0,
   "self_assign": 0,
-  "void_ptr": 4
+  "void_ptr": 3
  },
  "src/kyoshin/CEquipChange.hpp": {
   "asm_insn_shim": 0,

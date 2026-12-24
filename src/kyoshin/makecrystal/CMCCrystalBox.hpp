@@ -295,8 +295,6 @@ public:
 extern BdatHeader* gpCrystalBoxSkillBdat;
 // Selection-table helpers on the +0x1480 box-head scratch (not CMCCrystalBox).
 // Crystal-slot refresh callbacks (defined in this TU).
-// Item-kind check (defined in this TU).
-int isCrystalKindGem(CItemData* item);
 // Message-resource / text helpers shared with the other kyoshin menu TUs.
 
 

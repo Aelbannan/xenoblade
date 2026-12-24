@@ -1486,18 +1486,13 @@ void NandTeardown() {
 // buffer and flush it, then disarm. Body recovered from CfNandManager.ctx.c.
 void cf::CfNandManager::cbRenderBefore(CScn*) {
     if (gCfNandCaptureState == NAND_CAPTURE_ARMED) {
-        u16 h1;
-        u16 h2;
-        h1 = CDeviceVI::getRenderModeObj()->efbHeight;
-        GXSetTexCopySrc(0, 0, CDeviceVI::getRenderModeObj()->fbWidth, h1);
-        h2 = CDeviceVI::getRenderModeObj()->efbHeight;
-        GXSetTexCopyDst(CDeviceVI::getRenderModeObj()->fbWidth, h2, (GXTexFmt)6, (GXBool)0);
+        GXSetTexCopySrc(0, 0, CDeviceVI::getRenderModeObj()->fbWidth, (u16)CDeviceVI::getRenderModeObj()->efbHeight);
+        GXSetTexCopyDst(CDeviceVI::getRenderModeObj()->fbWidth, (u16)CDeviceVI::getRenderModeObj()->efbHeight, (GXTexFmt)6, (GXBool)0);
         GXCopyTex(gpCfNandCaptureBufTail, 0);
         GXPixModeSync();
         GXInvalidateTexAll();
         u32 size1 = GXGetTexBufferSize(0xa4, 0x74, 4, 0, 0);
-        h1 = CDeviceVI::getRenderModeObj()->efbHeight;
-        u32 size2 = GXGetTexBufferSize(CDeviceVI::getRenderModeObj()->fbWidth, h1, 6, 0, 0);
+        u32 size2 = GXGetTexBufferSize(CDeviceVI::getRenderModeObj()->fbWidth, (u16)CDeviceVI::getRenderModeObj()->efbHeight, 6, 0, 0);
         DCFlushRange(gpCfNandCaptureBuf, size1 + size2);
         gCfNandCaptureState = NAND_CAPTURE_COPIED;
     }

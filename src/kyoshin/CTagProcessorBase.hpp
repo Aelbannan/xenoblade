@@ -32,7 +32,22 @@ struct TagParam {
         TAG_PARAM_CODE_SELECTOR = 8
     };
 
+    TagParam();
+    TagParam(u8 code);
+    TagParam(u8 code, u16 value);
+    TagParam(u8 code, u8 kind, f32 speed);
     ~TagParam();
+
+    TagParam& operator=(const TagParam& other) {
+        field_00 = other.field_00;
+        field_01 = other.field_01;
+        field_02 = other.field_02;
+        field_03 = other.field_03;
+        field_04 = other.field_04;
+        field_06 = other.field_06;
+        field_08 = other.field_08;
+        return *this;
+    }
 };
 
 /* Tag-processor objects (0x858 / 0x840 heap blocks). Layout: vtable pointer

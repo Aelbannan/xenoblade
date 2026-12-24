@@ -31,7 +31,6 @@ struct TagVec3 {
 
 // The tag-writer family's free functions are declared once in
 // kyoshin/CTagProcessorApi.hpp (included above).
-void copyTagParam(TagParam* dst, const TagParam* src);  // 12-byte tag-param copy
 
 // Shared-bit write (cf/CtrlRemote.cpp; C linkage there). startAnimSlot comes
 // from kyoshin/action/CActParamAnim.hpp.

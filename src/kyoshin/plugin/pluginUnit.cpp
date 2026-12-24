@@ -43,8 +43,7 @@ static inline bool hasEnteredState(cf::CfObjectActor* actor, u32 state) {
     bool entered = false;
     u32 previous = *static_cast<u32*>(actor->mObjectState->setStateBitMask2());
     if (!testActorStatus(actor, &previous, state)) {
-        u32 current = *actor->mObjectState->getStateData();
-        if (testActorStatus(actor, &current, state)) {
+        if (actor->hasActorStatus(state)) {
             entered = true;
         }
     }
@@ -253,7 +252,7 @@ int onPcArtsAttack(VMThread* pThread) {
     if (!cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000) && actor != nullptr) {
         if (hasEnteredState(actor, 10)) {
             cf::CAttackParam* attack = actor->getMove()->mArts;
-            if (attack != nullptr && artsType == attack->unk77) {
+            if (attack != nullptr && artsType == attack->mIdx) {
                 result.type = VM_TYPE_TRUE;
             }
         }
@@ -280,15 +279,15 @@ int onEneArtsAttack(VMThread* pThread) {
     if (!cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000) && actor != nullptr) {
         if (hasEnteredState(actor, 10)) {
             attack = actor->getMove()->mArts;
-            if (attack != nullptr && artsType == attack->unk77) {
+            if (attack != nullptr && artsType == attack->mIdx) {
                 if (mode == 1) {
                     cf::CVisionSub* vision = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
-                    if (vision != nullptr && vision->getSubObject() == attack) {
+                    if (vision != nullptr && vision->getArts() == attack) {
                         result.type = VM_TYPE_TRUE;
                     }
                 } else if (mode == 2) {
                     cf::CVisionSub* vision = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
-                    if (vision != nullptr && vision->getSubObject() == attack && (vision->field_824 & 0x4000)) {
+                    if (vision != nullptr && vision->getArts() == attack && (vision->mFlags & 0x4000)) {
                         result.type = VM_TYPE_TRUE;
                     }
                 } else {

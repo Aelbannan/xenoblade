@@ -617,13 +617,13 @@ void driveVisionUpdate(int flags) {
             return;
         }
         TPLPalette* image = 0;
-        cf::CfObject* actor = findObjectById(battle->field_00);
+        cf::CfObject* actor = findObjectById(battle->mActorId);
         if (actor == 0) {
             return;
         }
         if (actor->mKindFlags & cf::CfObject::KIND_ENE) {
             cf::CfObjectActor* actorBase = menuVisionActor(actor);
-            if (battle->field_824 & 0x20000) {
+            if (battle->mFlags & 0x20000) {
                 image = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_god01.tpl", 0));
             } else {
                 switch (menuVisionActorKind(actorBase)) {
@@ -694,7 +694,7 @@ void driveVisionUpdate(int flags) {
     if (flags & 2) {
         CMenuVision* menu = CMenuVision::sInstance;
         CMenuVisionEntry& entry = menu->mEntries[1];
-        const char* artsName = battle->getOptSubObject()->mName.c_str();
+        const char* artsName = battle->getOptArts()->mName.c_str();
         LayoutSetTextBoxFmtValue(entry.mLayout, "txt_action_u", artsName, 0);
         LayoutSetTextBoxFmtValue(entry.mLayout, "txt_action_o", artsName, 0);
         LayoutSetTextBoxFmtValue(entry.mLayout, "txt_action_l", artsName, 0);
@@ -705,7 +705,7 @@ void driveVisionUpdate(int flags) {
         u32 color1 = visionTextColorNeutral;
         u32 color2 = visionPaneColorNeutralFirst;
         u32 color3 = visionPaneColorNeutralSecond;
-        cf::CfObjectActor* actor = menuVisionActor(findObjectById(battle->field_00));
+        cf::CfObjectActor* actor = menuVisionActor(findObjectById(battle->mActorId));
         if (actor == 0) {
             return;
         }
@@ -713,7 +713,7 @@ void driveVisionUpdate(int flags) {
         if (info == 0) {
             return;
         }
-        switch ((int)info->unk42) {
+        switch ((int)info->mArtsType) {
         case MENU_VISION_MODE42_1:
             color1 = visionTextColorMode42One;
             color2 = visionPaneColorMode42OneFirst;
@@ -725,7 +725,7 @@ void driveVisionUpdate(int flags) {
             color3 = visionPaneColorMode42TenSecond;
             break;
         default:
-            switch ((int)info->unk3C) {
+            switch ((int)info->mAtkType) {
             case MENU_VISION_MODE3C_1:
                 color1 = visionTextColorMode3COne;
                 color2 = visionPaneColorMode3COneFirst;
@@ -746,7 +746,7 @@ void driveVisionUpdate(int flags) {
         PaneSetColorFieldSingle(entry.mLayout, "txt_action_r", color1);
         PaneSetColorFieldPair(entry.mLayout, "txt_action_01", color2, color3);
 
-        u16 range = battle->getSubObject()->unk5E;
+        u16 range = battle->getArts()->mRangeType;
         TPLPalette* image;
         switch (range) {
         case 4:
@@ -776,10 +776,10 @@ void driveVisionUpdate(int flags) {
             entry.mLayout->GetRootPane()->FindPaneByName("pic_targeticon", true);
         pane->SetVisible(true);
         TPLPalette* image = 0;
-        if (battle->field_824 & 0x20000) {
+        if (battle->mFlags & 0x20000) {
             image = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_god00.tpl", 0));
         } else {
-            cf::CfObject* actor = findObjectById(battle->field_04);
+            cf::CfObject* actor = findObjectById(battle->mTargetId);
             if (actor == 0) {
                 return;
             }
@@ -878,13 +878,13 @@ void driveVisionUpdate(int flags) {
         statusAlt->SetVisible(false);
         panic->SetVisible(false);
 
-        if (battle->field_824 & 0x20000) {
+        if (battle->mFlags & 0x20000) {
             entry.mLayout->GetRootPane()->FindPaneByName("pic_infinity", true)->SetVisible(true);
         } else {
             entry.mLayout->GetRootPane()->FindPaneByName("txt_damage_g", true)->SetVisible(true);
-            if ((battle->unk10.mFlags[0].flags & 1) || (battle->unk10.mFlags[1].flags & 0x100) || battle->getSummedInt() > 0) {
+            if ((battle->mMove.mFlags[0].flags & 1) || (battle->mMove.mFlags[1].flags & 0x100) || battle->getVisionDamage() > 0) {
                 setLayoutTextBoxNumber(
-                    entry.mLayout, "txt_damage_g", battle->getSummedInt());
+                    entry.mLayout, "txt_damage_g", battle->getVisionDamage());
                 entry.mLayout->GetRootPane()->FindPaneByName("txt_damage_g", true)->SetScale(nw4r::math::VEC2(0.63f, 0.63f));
             } else {
                 char* text = BdatTouchStringCell("MNU_battle", "name", 11);
@@ -896,7 +896,7 @@ void driveVisionUpdate(int flags) {
             GXColorS10 second = visionTevColorDefaultSecond;
             u32 color1 = visionPaneColorNeutralFirst;
             u32 color2 = visionPaneColorNeutralSecond;
-            cf::CfObjectActor* actor = menuVisionActor(findObjectById(battle->field_00));
+            cf::CfObjectActor* actor = menuVisionActor(findObjectById(battle->mActorId));
             if (actor == 0) {
                 return;
             }
@@ -904,7 +904,7 @@ void driveVisionUpdate(int flags) {
             if (info == 0) {
                 return;
             }
-            switch ((int)info->unk42) {
+            switch ((int)info->mArtsType) {
             case MENU_VISION_MODE42_1:
                 menuVisionCopyQuad(first, visionTevColorMode42OneFirst);
                 menuVisionCopyQuad(second, visionTevColorMode42OneSecond);
@@ -918,7 +918,7 @@ void driveVisionUpdate(int flags) {
                 color2 = visionPaneColorMode42TenAltSecond;
                 break;
             default:
-                switch ((int)info->unk3C) {
+                switch ((int)info->mAtkType) {
                 case MENU_VISION_MODE3C_1:
                     menuVisionCopyQuad(first, visionTevColorMode3C1First);
                     menuVisionCopyQuad(second, visionTevColorMode3C1Second);
@@ -937,7 +937,7 @@ void driveVisionUpdate(int flags) {
             PaneSetColorFieldPair(entry.mLayout, "txt_damage_g", color1, color2);
             PaneMatSetTevColorsByName(entry.mLayout, "txt_damage_g", (const GXColorS10*)&first, (const GXColorS10*)&second);
 
-            u32 buffIds[2] = {battle->field_828[0], battle->field_828[1]};
+            u32 buffIds[2] = {battle->mStatusIds[0], battle->mStatusIds[1]};
             if (buffIds[0] == buffIds[1]) {
                 buffIds[1] = 0;
             }
@@ -1008,9 +1008,9 @@ void driveVisionUpdate(int flags) {
                 }
             }
 
-            if (battle->field_04 != 0) {
-                cf::CfObjectActor* target = menuVisionActor(findObjectById(battle->field_04));
-                if (target != 0 && (battle->field_824 & 0x400)) {
+            if (battle->mTargetId != 0) {
+                cf::CfObjectActor* target = menuVisionActor(findObjectById(battle->mTargetId));
+                if (target != 0 && (battle->mFlags & 0x400)) {
                     entry.mLayout->GetRootPane()->FindPaneByName("pic_pic_death", true)->SetVisible(true);
                 }
             }
@@ -1021,7 +1021,7 @@ void driveVisionUpdate(int flags) {
     if (flags & 0x10) {
         CMenuVision* menu = CMenuVision::sInstance;
         CMenuVisionEntry& entry = menu->mEntries[5];
-        int value = (int)battle->getRoundedMetric();
+        int value = (int)battle->getTimeLeft();
         if (value > 999) {
             value = 999;
         } else if (value < 0) {

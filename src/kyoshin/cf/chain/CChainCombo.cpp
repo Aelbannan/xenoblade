@@ -29,7 +29,7 @@ namespace cf{
 
 void cf::CChainCombo::update(CfObjectActor* actor) {
     // Call vtable[0x2a4] on actor, get a pointer to a sub-object.
-    int newArtsType = actor->getSelectedMove()->mArts->unk3E;
+    int newArtsType = actor->getSelectedMove()->mArts->mChainType;
     int oldArtsType = mArtsType;
 
     // Reset combo count if arts type changed (but not to/from 8).

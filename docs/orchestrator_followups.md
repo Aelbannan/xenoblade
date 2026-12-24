@@ -8185,3 +8185,11 @@ Open:
 - mpv_mcy is finished. MPVMC16_OneRef4p_TuneC reads the pixels one after the other through moving pointers. Doubts: the order of the declarations was found by search and is partly irregular, and `src0 -= 17` followed by `src0 += pitch` stays as two statements because retail adds the pitch late.
 - CFT_Ycc420plnToY84C44 stays open. 17612 test compiles over 28 compiler versions give no C form that keeps four separate stfdu, so the vendor probably used inline assembler. No vendor source shows it and the macro alone does not match the function (6 rows left), so it is not used.
 - Unmoved by any compiler version or flag set: cvFsAddDev (18 rows), lsc_StatWait (1).
+
+## Batch 90 (2026-12-25, lane w10 round 14, arts and action records)
+
+- CAttackParam members carry the names of the BDAT columns loaded into them (pc_arts, ene_arts, ene_atk). CAIActionSlot, CVisionSub and CVisionSlot say which ids are actors and targets.
+- 93 places that copied the object state and tested it call hasActorStatus. Each was tried alone and kept only where the code stayed equal. Three places change with every spelling and stay (CUIBattleManager, CMenuEnemyState, CChain).
+- hasActorStatus belongs to CfObjectActor: on CActorState it breaks the code of CChainActor::checkVoice and the string order of four units.
+- CHelp_ArtsAttack read the state through a raw offset and a dummy class. With the accessor its object gains a weak getStateData, as its neighbours have.
+- Guesses: mOrderTargetId, ARTS_PROC_DOWN_FIXED. unk2B and CVisionSub::field_08 have no evidence and stay neutral.

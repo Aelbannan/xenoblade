@@ -316,8 +316,8 @@ static inline void resetEnumeratedBattleActors() {
 }
 
 // Arts-data category (+0x3C) / art type (+0x40), read as int (retail cmpwi).
-static inline int artsCategory(const cf::CAttackParam* arts) { return arts->unk3C; }
-static inline int artsType(const cf::CAttackParam* arts) { return arts->unk40; }
+static inline int artsCategory(const cf::CAttackParam* arts) { return arts->mAtkType; }
+static inline int artsType(const cf::CAttackParam* arts) { return arts->mElem; }
 
 // Battle-actor registration: actors already in mActorList1 only refresh the
 // busy check; unregistered idle actors are pushed into the lists, notified
@@ -360,7 +360,7 @@ static inline f32 relativeBearing(f32 x, f32 z, f32 facing) {
 }
 
 // Party slot (1-based) an arts record belongs to.
-static inline int artsOwnerSlot(const cf::CAttackParam* arts) { return arts->unk44; }
+static inline int artsOwnerSlot(const cf::CAttackParam* arts) { return arts->mDmgTime; }
 
 
 // emitBattleEvents (retail 0x800E13D0, 0x125C bytes): battle-event emission and
@@ -418,11 +418,11 @@ static inline s32 hasStatus(cf::CfObjectActor* o, int id) {
 
 static inline void installSlot(cf::CfObjectActor* obj, cf::CfObjectActor* src, u8 typeByte) {
     cf::CAIActionSlot slot;
-    slot.unk00 = src->mObjectId;
+    slot.mTargetId = src->mObjectId;
     slot.entry.b9 = typeByte;
     slot.entry.b10 = 0x64;
-    slot.unk12 = -1;
-    slot.unk14 = 0.0f;
+    slot.mArtsSlot = -1;
+    slot.mDelay = 0.0f;
     slot.entry.flags = 0;
     slot.entry.b2 = cf::CAIActionEntry::AI_ACTION_TARGET_PASSTHROUGH;
     obj->ringPrepend(&slot);
@@ -555,26 +555,26 @@ namespace cf {
             cf::CAttackParam* sub = param->mArts;
 
             if(sub != nullptr){
-                if(sub->unk78 & CActorMove::FLAG_BIT_24){
+                if(sub->mFlags & CActorMove::FLAG_BIT_24){
                     if((s32)pObjectEne->getFamily() == 1 ||
                     (s32)pObjectEne->getFamily() == 2){
-                        if(!(sub->unk78 & CActorMove::FLAG_BIT_9)){
+                        if(!(sub->mFlags & CActorMove::FLAG_BIT_9)){
                             CfSoundMan::playActorSound(0, 0x1B4, 0, 0, 0.6f);
                             return;
                         }
-                    }else if(!(sub->unk78 & CActorMove::FLAG_BIT_9)){
+                    }else if(!(sub->mFlags & CActorMove::FLAG_BIT_9)){
                         CfSoundMan::playActorSound(0, 0x1B5, 0, 0, 0.6f);
                         return;
                     }
-                }else if((sub->unk78 & CActorMove::FLAG_BIT_25)
-                && !(sub->unk78 & CActorMove::FLAG_BIT_9)){
+                }else if((sub->mFlags & CActorMove::FLAG_BIT_25)
+                && !(sub->mFlags & CActorMove::FLAG_BIT_9)){
                     CfSoundMan::playActorSound(0, 0x1B5, 0, 0, 0.6f);
                     return;
                 }
                 
-                u16 type = sub->unk40;
+                u16 type = sub->mElem;
                 if((s32)type == 1){
-                    if(sub->unk78 & CActorMove::FLAG_BIT_8){
+                    if(sub->mFlags & CActorMove::FLAG_BIT_8){
                         CfSoundMan::playActorSound(0, 0x1AF, 0, 0, 0.6f);
                     }else{
                         //likely an inline
@@ -591,7 +591,7 @@ namespace cf {
                         }
                     }
                 }else if((s32)type == 2){
-                    if(sub->unk78 & CActorMove::FLAG_BIT_8){
+                    if(sub->mFlags & CActorMove::FLAG_BIT_8){
                         CfSoundMan::playActorSound(0, 0x1AC, 0, 0, 0.6f);
                     }else{
                         //likely an inline
@@ -735,7 +735,7 @@ float cf::CBattleManager::calcBattleDamage(cf::CfObjectActor* obj, cf::CfObjectA
         }
 
         if (target->getStatusTable() != nullptr && src != nullptr &&
-            (src->unk78 & 0x40000000) && artsCategory(src) == 3) {
+            (src->mFlags & 0x40000000) && artsCategory(src) == 3) {
             if (target->getStatusTable()->GetSum(0x3e, &v) != 0) {
                 result += 0.01f * (f32)v;
             }
@@ -752,21 +752,21 @@ float cf::CBattleManager::calcBattleDamage(cf::CfObjectActor* obj, cf::CfObjectA
         }
 
         if (obj->getStatusTable() != nullptr) {
-            if (src != nullptr && (src->unk78 & 0x40000000) && artsCategory(src) == 3) {
+            if (src != nullptr && (src->mFlags & 0x40000000) && artsCategory(src) == 3) {
                 if (obj->getStatusTable()->GetSum(0x3d, &v) != 0) {
                     result += 0.01f * (f32)v;
                 }
             }
 
             // Art type 5 on the source: 0x42 value
-            if (src != nullptr && (src->unk78 & 0x40000000) && artsType(src) == 5) {
+            if (src != nullptr && (src->mFlags & 0x40000000) && artsType(src) == 5) {
                 if (obj->getStatusTable()->GetSum(0x42, &v) != 0) {
                     result += 0.01f * (f32)v;
                 }
             }
 
             // Generic 0x3f value against the target's move-flag / hit-rate gate
-            if (src != nullptr && (src->unk78 & 0x40000000)) {
+            if (src != nullptr && (src->mFlags & 0x40000000)) {
                 if (obj->getStatusTable()->GetSum(0x3f, &v) != 0 &&
                     target != nullptr &&
                     obj->isSameSide(target) != 0 &&
@@ -1164,15 +1164,15 @@ void cf::CBattleManager::initBattleActorState(cf::CfObjectActor* actor, u32 para
         CfEnumListHolder holder;
 
         f32 power = subObj->getRadius();
-        f32 range = ml::math::degToRad(subObj->unk64);
-        u32 mask = enumMask[subObj->unk5C][!(actor->mKindFlags & cf::CfObject::KIND_PC)];
-        s32 shape = subObj->unk5E;
+        f32 range = ml::math::degToRad(subObj->mRangeVal);
+        u32 mask = enumMask[subObj->mTargetType][!(actor->mKindFlags & cf::CfObject::KIND_PC)];
+        s32 shape = subObj->mRangeType;
 
         // Skill modifier 0x77 raises the base power inside its window.
         s32 bonus;
         if (actor->getStatusTable() != 0 &&
             actor->getStatusTable()->GetSum(0x77, &bonus) != 0 &&
-            (subObj->unk78 & 0x40000000) && 20.0f >= power && power >= 15.0f) {
+            (subObj->mFlags & 0x40000000) && 20.0f >= power && power >= 15.0f) {
             power += (f32)bonus;
             if (power > 25.0f) {
                 power = 25.0f;
@@ -1180,8 +1180,8 @@ void cf::CBattleManager::initBattleActorState(cf::CfObjectActor* actor, u32 para
         }
 
         // Doubled power for the flagged actor class.
-        if ((subObj->unk78 & 0x40000000) && (actor->mKindFlags & cf::CfObject::KIND_ENE) &&
-            subObj->unk2C) {
+        if ((subObj->mFlags & 0x40000000) && (actor->mKindFlags & cf::CfObject::KIND_ENE) &&
+            subObj->mCast) {
             power *= 2.0f;
         }
 
@@ -1205,7 +1205,7 @@ void cf::CBattleManager::initBattleActorState(cf::CfObjectActor* actor, u32 para
         }
 
         // Status 0x95 forces a cone with its own angle.
-        if (!(subObj->unk78 & 0x40000000)) {
+        if (!(subObj->mFlags & 0x40000000)) {
             cf::CBattleStateEntry* entry = actor->findStatusEntry(0x95);
             if (entry != nullptr) {
                 range = (f32)entry->mValue * ml::deg2rad;
@@ -1243,19 +1243,19 @@ void cf::CBattleManager::initBattleActorState(cf::CfObjectActor* actor, u32 para
             holder.get()->filterInRange(&origin, filter, power);
         } else if (shape == cf::CAttackParam::ARTS_RANGE_TYPE_SWEEP) {
             holder.get()->startEnumObjects(mask, 0x1000);
-            range = (f32)subObj->unk64 / 100.0f;
+            range = (f32)subObj->mRangeVal / 100.0f;
             holder.get()->filterInSweep(&origin, power, range, facing, filter);
             holder.get()->filterInRange(&origin, 0, power);
         } else if (shape == cf::CAttackParam::ARTS_RANGE_TYPE_TARGET_RANGE) {
             holder.get()->startEnumObjects(mask, 0x1000);
-            range = (f32)subObj->unk64 / 100.0f;
+            range = (f32)subObj->mRangeVal / 100.0f;
             ml::CVec3* pos = res->getPosVector();
             holder.get()->filterInRange(pos, filter, range);
         } else if (shape == cf::CAttackParam::ARTS_RANGE_TYPE_ENUM_ONLY) {
             holder.get()->startEnumObjects(mask, 0x1000);
         } else {
             holder.get()->clear();
-            if ((int)subObj->unk5C == 2) {
+            if ((int)subObj->mTargetType == 2) {
                 holder.get()->appendObjectById(actor->mObjectId);
             } else {
                 holder.get()->appendObjectById(res->mObjectId);
@@ -1264,7 +1264,7 @@ void cf::CBattleManager::initBattleActorState(cf::CfObjectActor* actor, u32 para
         }
 
         // Self-targeting arts always include the user.
-        if ((int)subObj->unk5C == 2) {
+        if ((int)subObj->mTargetType == 2) {
             bool found = false;
             u32 selfId;
             for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
@@ -1288,7 +1288,7 @@ void cf::CBattleManager::initBattleActorState(cf::CfObjectActor* actor, u32 para
         for (; i < holder.get()->mObjList.mCount; i++) {
             cf::CfObjectActor* o = MapFx_ResolveOwner(holder.get()->getObjectAt(i));
             if (o->isDead() == 0 &&
-                ((int)subObj->unk5C != 0xB || o != actor)) {
+                ((int)subObj->mTargetType != 0xB || o != actor)) {
                 sub->mTargetIds[n++] = o->mObjectId;
             }
         }
@@ -1305,13 +1305,13 @@ void cf::CBattleManager::initBattleActorState(cf::CfObjectActor* actor, u32 para
 
     if (!cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000)) {
         if (!actor->isStatusActive(0x2F)) {
-            subObj->unk80 = subObj->getArtsGaugeMax();
+            subObj->mRecastLeft = subObj->getRecast();
         }
         if (!actor->isStatusActive(0x30)) {
             actor->addValue08(0.0f);
         }
         if (!actor->isStatusActive(0x31)) {
-            f32 penalty = (f32)(s32)subObj->unk34;
+            f32 penalty = (f32)(s32)subObj->mTp;
             if (penalty < 0.0f) {
                 if (actor->isStatusActive(0x12C)) {
                     cf::CBattleStateEntry* entry = actor->findStatusEntry(0x12C);
@@ -1326,15 +1326,15 @@ void cf::CBattleManager::initBattleActorState(cf::CfObjectActor* actor, u32 para
     }
 
     if (actor->mDataIndex == 1 && (actor->mKindFlags & cf::CfObject::KIND_PC) &&
-        (subObj->unk78 & 0x4000)) {
+        (subObj->mFlags & 0x4000)) {
         cf::CArtsSet* artsSet = actor->getArtsSet();
         artsSet->unk0 = 0;
         actor->clearStatusId(0xEA);
     }
 
-    if (subObj->unk78 & 0x40000000) {
+    if (subObj->mFlags & 0x40000000) {
         if (actor->mKindFlags & cf::CfObject::KIND_PC) {
-            if (subObj->unk28 != 1) {
+            if (subObj->mArtsId != 1) {
                 bindIndexedEffect(0x7A, static_cast<cf::CfObjectMove*>(actor));
                 s32 voiceId = 0;
                 if (actor->getStatusTable() != 0) {
@@ -1344,7 +1344,7 @@ void cf::CBattleManager::initBattleActorState(cf::CfObjectActor* actor, u32 para
                 cf::CBattleManager::spInstance->func_800F3970(actor, nullptr, 0x0B, voiceId);
             }
         } else {
-            if (subObj->unk78 & 0x80000000) {
+            if (subObj->mFlags & 0x80000000) {
                 bindIndexedEffect(0x7D, static_cast<cf::CfObjectMove*>(actor));
             } else {
                 bindIndexedEffect(0x7C, static_cast<cf::CfObjectMove*>(actor));
@@ -1366,11 +1366,11 @@ void cf::CBattleManager::initBattleActorState(cf::CfObjectActor* actor, u32 para
             cf::CActorParamStatusTable* skill3 = actor->getStatusTable();
             if (skill3->TestBit(0x3C) != 0) {
                 if (sub->mFlags[1].flags & 0x800) {
-                    if (subObj->unk28 != 1) {
+                    if (subObj->mArtsId != 1) {
                         actor->setTensionLevel(actor->getTensionLevel() + 1);
                     }
                 } else if (sub->mFlags[1].flags & 0x400) {
-                    if (subObj->unk78 & 0x4000) {
+                    if (subObj->mFlags & 0x4000) {
                         actor->setTensionLevel(actor->getTensionLevel() + 1);
                     }
                 }
@@ -1435,7 +1435,7 @@ void cf::CBattleManager::dispatchBattleAI(cf::CfObjectActor* obj, cf::CfObjectAc
     }
 
     // Dispatch by the linked sub-object's move type.
-    switch(sub->unk3C){
+    switch(sub->mAtkType){
     case cf::CAttackParam::ARTS_ATK_TYPE_1:
     case cf::CAttackParam::ARTS_ATK_TYPE_2:
         setupBattleMove(obj, enemy, move);
@@ -1477,7 +1477,7 @@ void cf::CBattleManager::setupBattleMove(cf::CfObjectActor* obj, cf::CfObjectAct
         }
     }
 
-    if (arts->unk78 & 0x8) {
+    if (arts->mFlags & 0x8) {
         move->mFlags[0].flags |= 0x80000001;
     } else {
         prepareBattleMove(obj, enemy, move);
@@ -1497,14 +1497,14 @@ enemy->getMoveSpeedRate() &&
 
             if (enemy->isStatusActive(0xCE) && (move->mFlags[1].flags & 0x800)) {
                 cf::CBattleStateEntry* entry = (cf::CBattleStateEntry*)enemy->findTopStatusEntry(0xCE);
-                s32 val = arts->getArtsFlagByte();
+                s32 val = arts->getArtsLevel();
                 if (entry->mValue >= val) flag = 1;
             }
 
         if (flag == 0 &&
-            (!(arts->unk78 & 0x2000) ||
+            (!(arts->mFlags & 0x2000) ||
              artsOwnerSlot(arts) == obj->getMoveIndex() + 1)) {
-            int type = arts->unk58;
+            int type = arts->mKbType;
             if (type == 1) {
                 if (!enemy->isStatusActive(0xF) &&
                     !enemy->isStatusActive(0x10)) {
@@ -1551,12 +1551,12 @@ void cf::CBattleManager::handleBattleMoveEvent(cf::CfObjectActor* attacker, cf::
 
         if (enemy->isStatusActive(0xCE) && (move->mFlags[1].flags & 0x800)) {
             cf::CBattleStateEntry* entry = (cf::CBattleStateEntry*)enemy->findTopStatusEntry(0xCE);
-            s32 val = arts->getArtsFlagByte();
+            s32 val = arts->getArtsLevel();
             if (entry->mValue >= val) flag = 1;
         }
 
         if (flag == 0) {
-            int type = arts->unk58;
+            int type = arts->mKbType;
             if (type == 1) {
                 if (!enemy->isStatusActive(0xF) &&
                     !enemy->isStatusActive(0x10)) {
@@ -1595,13 +1595,13 @@ void cf::CBattleManager::handleMoveType45(cf::CfObjectActor* obj, cf::CfObjectAc
             if (move->mFlags[1].flags & 0x400) {
                 int result = getFirstFreeSlot();
                 if (result != -1) {
-                    spawnPcEffect(subObj->unk40, -1);
+                    spawnPcEffect(subObj->mElem, -1);
                 }
             }
         }
     }
     
-    switch (subObj->unk3C) {
+    switch (subObj->mAtkType) {
     case cf::CAttackParam::ARTS_ATK_TYPE_5:
     case cf::CAttackParam::ARTS_ATK_TYPE_6:
         setupBattleMove(obj, enemy, move);
@@ -1629,8 +1629,8 @@ void cf::CBattleManager::prepareBattleMove(cf::CfObjectActor* arg1, cf::CfObject
 
     s32 hitVal = 0;
     s32 res = 0;
-    if (sub->unk78 & 0x8) res = 2;
-    if ((arg1->mKindFlags & cf::CfObject::KIND_ENE) && (sub->unk78 & 0x80000000)) res = 2;
+    if (sub->mFlags & 0x8) res = 2;
+    if ((arg1->mKindFlags & cf::CfObject::KIND_ENE) && (sub->mFlags & 0x80000000)) res = 2;
     if (move->mFlags[1].flags & 0x1000) res = 2;
 
     if (res == 0) {
@@ -1645,8 +1645,8 @@ void cf::CBattleManager::prepareBattleMove(cf::CfObjectActor* arg1, cf::CfObject
             !arg2->isStatusActive(0x106) && arg2->mTarget[0] != nullptr &&
             arg2->mTarget[0]->getAnimModelId() != 0x31) {
             f32 chance = 0.0f;
-            if ((int)sub->unk3C == cf::CAttackParam::ARTS_ATK_TYPE_1 ||
-                (int)sub->unk3C == cf::CAttackParam::ARTS_ATK_TYPE_5) {
+            if ((int)sub->mAtkType == cf::CAttackParam::ARTS_ATK_TYPE_1 ||
+                (int)sub->mAtkType == cf::CAttackParam::ARTS_ATK_TYPE_5) {
                 // Evade chance.
                 f32 lo = 0.0f;
                 f32 hi = 95.0f;
@@ -1694,7 +1694,7 @@ void cf::CBattleManager::prepareBattleMove(cf::CfObjectActor* arg1, cf::CfObject
                     if (arg2->getHpRatio() < 0.15f) chance -= 25.0f;
                 }
                 if (arg2->isStatusActive(0x114)) chance += 200.0f;
-                chance -= (f32)(sub->unk36 * sub->getArtsFlagByte());
+                chance -= (f32)(sub->mDex * sub->getArtsLevel());
                 f32 rate = chance + (f32)(prm2->agi - prm1->agi);
                 if (rate < lo) {
                     rate = lo;
@@ -1715,7 +1715,7 @@ void cf::CBattleManager::prepareBattleMove(cf::CfObjectActor* arg1, cf::CfObject
                 if ((arg1->mKindFlags & cf::CfObject::KIND_PC) && arg1->getTensionLevel() == 1) chance += 25.0f;
                 if (arg1->getStatusTable() != 0) {
                     if (arg1->getStatusTable()->TestBit(0x82)) {
-                        chance -= (f32)(sub->unk36 * sub->getArtsFlagByte());
+                        chance -= (f32)(sub->mDex * sub->getArtsLevel());
                     }
                     s32 q;
                     if (arg1->getStatusTable()->GetSum(0x7E, &q) &&
@@ -1734,7 +1734,7 @@ void cf::CBattleManager::prepareBattleMove(cf::CfObjectActor* arg1, cf::CfObject
                 } else if (lv < -2 || lv > 2) {
                     chance += (f32)(lv * 6);
                 }
-                if (arg1->mKindFlags & cf::CfObject::KIND_PC) chance -= (f32)(sub->unk36 * sub->getArtsFlagByte());
+                if (arg1->mKindFlags & cf::CfObject::KIND_PC) chance -= (f32)(sub->mDex * sub->getArtsLevel());
                 if (chance < lo) {
                     chance = lo;
                 } else if (chance > hi) {
@@ -1754,11 +1754,11 @@ void cf::CBattleManager::prepareBattleMove(cf::CfObjectActor* arg1, cf::CfObject
 
     if (move->mFlags[1].flags & 0x1000) return;
 
-    if ((int)sub->unk3C == cf::CAttackParam::ARTS_ATK_TYPE_1 ||
-        (int)sub->unk3C == cf::CAttackParam::ARTS_ATK_TYPE_5) {
+    if ((int)sub->mAtkType == cf::CAttackParam::ARTS_ATK_TYPE_1 ||
+        (int)sub->mAtkType == cf::CAttackParam::ARTS_ATK_TYPE_5) {
         // Guard: a hit on a target that can still react may be turned into a
         // guaranteed full-damage guard by the target type.
-        if (!(sub->unk78 & 0x8) && (move->mFlags[0].flags & 1)) {
+        if (!(sub->mFlags & 0x8) && (move->mFlags[0].flags & 1)) {
             s32 threshold = 100;
             if ((int)arg2->getFamily() == 1) {
                 if (arg2->isStatusActive(0x9) || arg2->isStatusActive(0xf) ||
@@ -1791,8 +1791,8 @@ void cf::CBattleManager::prepareBattleMove(cf::CfObjectActor* arg1, cf::CfObject
                 }
             }
         }
-    } else if ((int)sub->unk3C == cf::CAttackParam::ARTS_ATK_TYPE_2 ||
-               (int)sub->unk3C == cf::CAttackParam::ARTS_ATK_TYPE_6) {
+    } else if ((int)sub->mAtkType == cf::CAttackParam::ARTS_ATK_TYPE_2 ||
+               (int)sub->mAtkType == cf::CAttackParam::ARTS_ATK_TYPE_6) {
         if (arg2->isStatusActive(0xf7) && arg2->isSameSide(arg1) == 0 &&
             (move->mFlags[0].flags & 1)) {
             arg2->findStatusEntry(0xf7);
@@ -1815,11 +1815,11 @@ void cf::CBattleManager::prepareBattleMove(cf::CfObjectActor* arg1, cf::CfObject
             arg2->isStatusActive(0xf8)) {
             crit = 1;
         }
-        if (crit == 0 && (int)sub->unk3C != cf::CAttackParam::ARTS_ATK_TYPE_1) crit = 1;
+        if (crit == 0 && (int)sub->mAtkType != cf::CAttackParam::ARTS_ATK_TYPE_1) crit = 1;
         if (crit == 0 && arg2->isStatusActive(0xeb) && !(move->mFlags[1].flags & 0x800)) crit = 2;
         if (crit == 0 && arg2->isStatusActive(0x10c) && !(move->mFlags[1].flags & 0x800)) crit = 2;
-        if (crit == 0 && (arg1->mKindFlags & cf::CfObject::KIND_ENE) && (sub->unk78 & 0x80000000)) crit = 1;
-        if (sub->unk78 & 0x8) crit = 1;
+        if (crit == 0 && (arg1->mKindFlags & cf::CfObject::KIND_ENE) && (sub->mFlags & 0x80000000)) crit = 1;
+        if (sub->mFlags & 0x8) crit = 1;
         if (crit == 0) {
             s32 thr;
             if (arg2->mKindFlags & cf::CfObject::KIND_PC) {
@@ -1906,8 +1906,8 @@ void cf::CBattleManager::func_800DCB54(cf::CfObjectActor* attacker, cf::CfObject
         cf::CActorStats* res20C = target->getTableStats();
 
         // 0x5230: type gate -- only 1 and 5 take the main block (lhz + signed cmpi)
-        if ((s32)sub->unk3C == cf::CAttackParam::ARTS_ATK_TYPE_1 ||
-            (s32)sub->unk3C == cf::CAttackParam::ARTS_ATK_TYPE_5) {
+        if ((s32)sub->mAtkType == cf::CAttackParam::ARTS_ATK_TYPE_1 ||
+            (s32)sub->mAtkType == cf::CAttackParam::ARTS_ATK_TYPE_5) {
         // MAIN BLOCK (types 1/5), 0x800DD730
         // ================================================================
         f32 baseRate;
@@ -1938,7 +1938,7 @@ void cf::CBattleManager::func_800DCB54(cf::CfObjectActor* attacker, cf::CfObject
         rateGap += baseRate;                                     // 0x800DD804
 
         // 0x800DD80C: sub->unk78 bit24 (0x80) -> average r25
-        if (sub->unk78 & 0x80) {
+        if (sub->mFlags & 0x80) {
             atkValue = (atkValue + atkParam->agi) / 2;
         }
 
@@ -1968,7 +1968,7 @@ void cf::CBattleManager::func_800DCB54(cf::CfObjectActor* attacker, cf::CfObject
 
         // --- guard path: move->mFlagsArray[1].flags bit21 (0x200) ---
         if (move->mFlags[1].flags & 0x200) {
-            s32 rangeValue = sub->getRangeValue(0);
+            s32 rangeValue = sub->getRate(0);
             if (attacker->isKind(cf::CfObject::KIND_PC)) {
                 // Dual fctiwz spills (retail sp+168/176): keep both floats live.
                 atkValue += atkParam->dmgLow;
@@ -1995,10 +1995,10 @@ void cf::CBattleManager::func_800DCB54(cf::CfObjectActor* attacker, cf::CfObject
                 atkValue += (s32)move->mRolls[4] % (s32)(atkParam->dmgHi - atkParam->dmgLow + 1.0f);
             }
             // three sub-vtable calls; lo/hi stay live across call3 (retail r18/r19)
-            s32 lo = sub->getRangeValue(0);
-            s32 hi = sub->getRangeValue(1);
+            s32 lo = sub->getRate(0);
+            s32 hi = sub->getRate(1);
             roll = move->mRolls[4];
-            s32 base = sub->getRangeValue(0);
+            s32 base = sub->getRate(0);
             s32 picked = base + roll % (hi - lo + 1);
             s32 diff = atkValue - tgtValue;
             move->mBaseDamage = (f32)diff * (f32)picked / 100.0f;
@@ -2030,7 +2030,7 @@ void cf::CBattleManager::func_800DCB54(cf::CfObjectActor* attacker, cf::CfObject
                 // MAIN: bonus applies when combo target type != 1
                 if ((target->hasActorStatus(0x806) != 0 || (target->trailer.entry.flags & 0x20)) &&
                     target->getSelectedMove()->mArts != nullptr &&
-                    (s32)target->getSelectedMove()->mArts->unk3C != cf::CAttackParam::ARTS_ATK_TYPE_1 &&
+                    (s32)target->getSelectedMove()->mArts->mAtkType != cf::CAttackParam::ARTS_ATK_TYPE_1 &&
                     target->getSelectedMove()->mArts->getArtsType() != 1) {
                     move->mDamageRate += 0.5f;                 // 0x800DDD48
                 }
@@ -2060,12 +2060,12 @@ void cf::CBattleManager::func_800DCB54(cf::CfObjectActor* attacker, cf::CfObject
 
         // --- 0x800DDE7C: art-type dispatch (guard: !data 0x13) ---
         if (!target->isStatusActive(0x13)) {
-            if (resistCheck(tgtParam, 2, sub->unk40, 200)) {
+            if (resistCheck(tgtParam, 2, sub->mElem, 200)) {
                 move->mFlags[0].flags |= 0x80000800;
                 move->mBaseDamage *= -1.0f;
-            } else if (resistCheck(tgtParam, 0, sub->unk40, 100)) {
+            } else if (resistCheck(tgtParam, 0, sub->mElem, 100)) {
                 move->mBaseDamage *= 0.5f;
-            } else if (weakCheck(tgtParam, sub->unk40)) {
+            } else if (weakCheck(tgtParam, sub->mElem)) {
                 move->mDamageRate += 0.25f;
             }
         }
@@ -2084,7 +2084,7 @@ void cf::CBattleManager::func_800DCB54(cf::CfObjectActor* attacker, cf::CfObject
         if (target->isStatusActive(0xCE)) {
             if (move->mFlags[1].flags & 0x800) {
                 cf::CBattleStateEntry* entry = (cf::CBattleStateEntry*)target->findTopStatusEntry(0xCE);
-                if ((s32)(u32)entry->mValue >= sub->getArtsFlagByte()) {
+                if ((s32)(u32)entry->mValue >= sub->getArtsLevel()) {
                     move->mBaseDamage = 1.0f;
                     move->mFlags[0].flags |= 0x80002000;
                 }
@@ -2106,7 +2106,7 @@ void cf::CBattleManager::func_800DCB54(cf::CfObjectActor* attacker, cf::CfObject
             critRate += sCritRateByStatusCount[attacker->getTensionLevel()];
         }
         bool critBoost = false;
-        if ((sub->unk78 & 0x4) &&
+        if ((sub->mFlags & 0x4) &&
             (target->mActorFlags & 0x100)) {   // bit23 -> 0x100
             critBoost = true;
             critRate += 0x19;
@@ -2114,7 +2114,7 @@ void cf::CBattleManager::func_800DCB54(cf::CfObjectActor* attacker, cf::CfObject
         if (sub->testFlag(0x10)) {
             critRate += attacker->getTp() / 2;
         }
-        if (sub->unk78 & 0x2) {
+        if (sub->mFlags & 0x2) {
             critRate = 100;
         }
         {
@@ -2209,7 +2209,7 @@ void cf::CBattleManager::func_800DCB54(cf::CfObjectActor* attacker, cf::CfObject
             // --- guard path: move->mFlagsArray[1].flags bit21 (0x200) ---
             if (move->mFlags[1].flags & 0x200) {
                 // 0x800DEAC0: variance computation
-                s32 rangeValue = sub->getRangeValue(0);
+                s32 rangeValue = sub->getRate(0);
                 if (attacker->isKind(cf::CfObject::KIND_PC)) {
                     atkValue += atkParam->dmgLow;
                     atkValue += (s32)move->mRolls[4] % (s32)(atkParam->dmgHi - atkParam->dmgLow + 1.0f);
@@ -2235,10 +2235,10 @@ void cf::CBattleManager::func_800DCB54(cf::CfObjectActor* attacker, cf::CfObject
                     atkValue += (s32)move->mRolls[4] % (s32)(atkParam->dmgHi - atkParam->dmgLow + 1.0f);
                 }
                 // three sub-vtable calls; lo/hi stay live across call3 (retail r18/r19)
-                s32 lo = sub->getRangeValue(0);
-                s32 hi = sub->getRangeValue(1);
+                s32 lo = sub->getRate(0);
+                s32 hi = sub->getRate(1);
                 roll = move->mRolls[4];
-                s32 base = sub->getRangeValue(0);
+                s32 base = sub->getRate(0);
                 s32 picked = base + roll % (hi - lo + 1);
                 s32 diff = atkValue - tgtValue;
                 move->mBaseDamage = (f32)diff * (f32)picked / 100.0f;
@@ -2292,13 +2292,13 @@ void cf::CBattleManager::func_800DCB54(cf::CfObjectActor* attacker, cf::CfObject
                         if (st->GetSum(0x4E, &sv)) {
                             move->mDamageRate += (f32)sv / 100.0f;
                         }
-                        if ((int)sub->unk40 == 6) {
+                        if ((int)sub->mElem == 6) {
                             st = attacker->getStatusTable();
                             if (st->GetSum(0x55, &sv)) {
                                 move->mDamageRate += (f32)sv / 100.0f;
                             }
                         }
-                        if ((int)sub->unk40 == 8) {
+                        if ((int)sub->mElem == 8) {
                             st = attacker->getStatusTable();
                             if (st->GetSum(0x56, &sv)) {
                                 move->mDamageRate += (f32)sv / 100.0f;
@@ -2317,7 +2317,7 @@ void cf::CBattleManager::func_800DCB54(cf::CfObjectActor* attacker, cf::CfObject
                     // ALT: bonus applies when combo target type == 1
                     if ((target->hasActorStatus(0x806) != 0 || (target->trailer.entry.flags & 0x20)) &&
                         target->getSelectedMove()->mArts != nullptr &&
-                        (s32)target->getSelectedMove()->mArts->unk3C == cf::CAttackParam::ARTS_ATK_TYPE_1 &&
+                        (s32)target->getSelectedMove()->mArts->mAtkType == cf::CAttackParam::ARTS_ATK_TYPE_1 &&
                         target->getSelectedMove()->mArts->getArtsType() != 1) {
                         move->mDamageRate += 0.5f;             // 0x800DF11C
                     }
@@ -2342,17 +2342,17 @@ void cf::CBattleManager::func_800DCB54(cf::CfObjectActor* attacker, cf::CfObject
 
             // --- 0x800DF228: art-type dispatch (guard: !data 0x13) ---
             if (!target->isStatusActive(0x13)) {
-                if (resistCheck(tgtParam, 2, sub->unk40, 200)) {
+                if (resistCheck(tgtParam, 2, sub->mElem, 200)) {
                     move->mFlags[0].flags |= 0x80000800;
                     move->mBaseDamage *= -1.0f;
-                } else if (resistCheck(tgtParam, 0, sub->unk40, 100)) {
+                } else if (resistCheck(tgtParam, 0, sub->mElem, 100)) {
                     move->mBaseDamage *= 0.5f;
-                } else if (weakCheck(tgtParam, sub->unk40)) {
+                } else if (weakCheck(tgtParam, sub->mElem)) {
                     move->mDamageRate += 0.25f;
                 }
             }
             // Only for ether arts (0x800DF93C): the attacker's status 0x4E raises element 6.
-            if ((int)sub->unk40 == 6) {
+            if ((int)sub->mElem == 6) {
                 if (attacker->isStatusActive(0x4E)) {
                     cf::CBattleStateEntry* entry = attacker->findStatusEntry(0x4E);
                     move->mDamageRate += 0.01f * (f32)(s32)(u32)entry->mValue;
@@ -2370,7 +2370,7 @@ void cf::CBattleManager::func_800DCB54(cf::CfObjectActor* attacker, cf::CfObject
             if (target->isStatusActive(0xCE)) {
                 if (move->mFlags[1].flags & 0x800) {
                     cf::CBattleStateEntry* entry = (cf::CBattleStateEntry*)target->findTopStatusEntry(0xCE);
-                    if ((s32)(u32)entry->mValue >= sub->getArtsFlagByte()) {
+                    if ((s32)(u32)entry->mValue >= sub->getArtsLevel()) {
                         move->mBaseDamage = 1.0f;
                         move->mFlags[0].flags |= 0x80002000;
                     }
@@ -2385,7 +2385,7 @@ void cf::CBattleManager::func_800DCB54(cf::CfObjectActor* attacker, cf::CfObject
                     critRate += sCritRateByStatusCount[attacker->getTensionLevel()];
                 }
                 bool critBoost = false;
-                if ((sub->unk78 & 0x4) &&
+                if ((sub->mFlags & 0x4) &&
                     (target->mActorFlags & 0x100)) {
                     critBoost = true;
                     critRate += 0x19;
@@ -2393,7 +2393,7 @@ void cf::CBattleManager::func_800DCB54(cf::CfObjectActor* attacker, cf::CfObject
                 if (sub->testFlag(0x10)) {
                     critRate += attacker->getTp() / 2;
                 }
-                if (sub->unk78 & 0x2) {
+                if (sub->mFlags & 0x2) {
                     critRate = 100;
                 }
                 // ALT crit: no 0x59/0x5A status checks (MAIN-only).
@@ -2521,7 +2521,7 @@ post_dispatch:;
     // ================================================================
     // 0x800E0090: sub->unk48 == 0x108 -- count active skill entries
     // ================================================================
-    if ((s32)sub->unk48 == 0x108) {
+    if ((s32)sub->mStType == 0x108) {
         s32 count = 0;
         for (f32 i = 0.0f; i < 32.0f; i += 1.0f) {
             if (target->getDebuffEntry((s32)i)->mId != 0) count++;
@@ -2548,16 +2548,16 @@ post_dispatch:;
             s32 sv;
             if (move->mFlags[1].flags & 0x400) {
                 st = target->getStatusTable();
-                if (st->GetSum(0x4E, &sv) && (int)sub->unk40 == 6) {
+                if (st->GetSum(0x4E, &sv) && (int)sub->mElem == 6) {
                     move->mDamageRate += (f32)sv / 100.0f;
                 }
                 st = target->getStatusTable();
-                if (st->GetSum(0x4E, &sv) && (int)sub->unk40 == 8) {
+                if (st->GetSum(0x4E, &sv) && (int)sub->mElem == 8) {
                     move->mDamageRate += (f32)sv / 100.0f;
                 }
             }
-            if ((int)sub->unk3C == cf::CAttackParam::ARTS_ATK_TYPE_1 ||
-                (int)sub->unk3C == cf::CAttackParam::ARTS_ATK_TYPE_5) {
+            if ((int)sub->mAtkType == cf::CAttackParam::ARTS_ATK_TYPE_1 ||
+                (int)sub->mAtkType == cf::CAttackParam::ARTS_ATK_TYPE_5) {
                 st = target->getStatusTable();
                 if (st->GetSum(0x4F, &sv)) {
                     move->mDamageRate *= 1.0f - (f32)sv / 100.0f;
@@ -2568,7 +2568,7 @@ post_dispatch:;
                     move->mDamageRate *= 1.0f - (f32)sv / 100.0f;
                 }
                 st = target->getStatusTable();
-                if (st->GetSum(0x54, &sv) && sub->unk5E != cf::CAttackParam::ARTS_RANGE_TYPE_NORMAL) {
+                if (st->GetSum(0x54, &sv) && sub->mRangeType != cf::CAttackParam::ARTS_RANGE_TYPE_NORMAL) {
                     move->mDamageRate *= 1.0f - (f32)sv / 100.0f;
                 }
             }
@@ -2730,7 +2730,7 @@ post_dispatch:;
 
             s32 rem = (s32)move->mRolls[11] % 100;
             f32 mult = 1.0f;
-            s32 th[3] = { move->mArts->getArtsFlagByte() / 2 + 3, move->mArts->getArtsFlagByte() + 10, 100 };
+            s32 th[3] = { move->mArts->getArtsLevel() / 2 + 3, move->mArts->getArtsLevel() + 10, 100 };
             f32 rates[3] = { 8.0f, 4.0f, 2.0f };
             for (int i = 0; i < 3; i++) {
                 if ((rem -= th[i]) < 0) {
@@ -2858,10 +2858,10 @@ void cf::CBattleManager::emitBattleEvents(cf::CfObjectActor* attacker, cf::CfObj
     attacker->getCurrentStats();
     target->getCurrentStats();
 
-    if (!move->testFlag(cf::CActorMove::FLAG_BIT_3) || (subObj->unk78 & 0x800)) {
+    if (!move->testFlag(cf::CActorMove::FLAG_BIT_3) || (subObj->mFlags & 0x800)) {
         s32 hit = 0;
-        if (!(subObj->unk78 & 0x2000) || artsOwnerSlot(subObj) == attacker->getMoveIndex() + 1) {
-            u8 kind = subObj->unk66;
+        if (!(subObj->mFlags & 0x2000) || artsOwnerSlot(subObj) == attacker->getMoveIndex() + 1) {
+            u8 kind = subObj->mSpCond;
             switch (kind) {
             case cf::CAttackParam::ARTS_COND_TARGET_ACTOR_TYPE_PARTY:
                 if (attacker->mActorFlags & 0x8000) {
@@ -2885,10 +2885,10 @@ void cf::CBattleManager::emitBattleEvents(cf::CfObjectActor* attacker, cf::CfObj
             case cf::CAttackParam::ARTS_COND_ATTACKER_STATUS_C1:
                 if (attacker->isStatusActive(0xC1)) hit = 1;
                 break;
-            case cf::CAttackParam::ARTS_COND_TARGET_STATUS_10:
+            case cf::CAttackParam::ARTS_COND_TARGET_DOWN:
                 if (target->isStatusActive(0x10)) hit = 1;
                 break;
-            case cf::CAttackParam::ARTS_COND_TARGET_STATUS_0F:
+            case cf::CAttackParam::ARTS_COND_TARGET_FAINT:
                 if (target->isStatusActive(0x0F)) hit = 1;
                 break;
             case cf::CAttackParam::ARTS_COND_SELF_TARGET:
@@ -2902,7 +2902,7 @@ void cf::CBattleManager::emitBattleEvents(cf::CfObjectActor* attacker, cf::CfObj
                 if (move->mDamage >= target->getHp()) hit = 1;
                 break;
             case cf::CAttackParam::ARTS_COND_NONE:
-                if (subObj->unk67 != cf::CAttackParam::ARTS_PROC_NONE) hit = 1;
+                if (subObj->mSpProc != cf::CAttackParam::ARTS_PROC_NONE) hit = 1;
                 break;
             case cf::CAttackParam::ARTS_COND_WEATHER_1: case cf::CAttackParam::ARTS_COND_WEATHER_2:
             case cf::CAttackParam::ARTS_COND_WEATHER_3: case cf::CAttackParam::ARTS_COND_WEATHER_4:
@@ -2926,7 +2926,7 @@ void cf::CBattleManager::emitBattleEvents(cf::CfObjectActor* attacker, cf::CfObj
                 break;
             }
 
-            if ((subObj->unk78 & 0x800) && findFreeBattleSlot(move) == 0) hit = 0;
+            if ((subObj->mFlags & 0x800) && findFreeBattleSlot(move) == 0) hit = 0;
             if (!(move->mFlags[0].flags & 0x10000000)) {
                 move->mDamage = move->mBaseDamage * move->mDamageRate;
             }
@@ -2934,31 +2934,31 @@ void cf::CBattleManager::emitBattleEvents(cf::CfObjectActor* attacker, cf::CfObj
             if (hit) {
                 cf::CBattleStateEntry ev;
                 std::memset(&ev, 0, sizeof(ev));
-                switch (subObj->unk67) {
+                switch (subObj->mSpProc) {
                 case cf::CAttackParam::ARTS_PROC_POWER_MOD:
                     if (move->mFlags[1].flags & 0x10) break;
-                    move->mDamageRate += (f32)(subObj->unk68 - 1);
+                    move->mDamageRate += (f32)(subObj->mSpVal1 - 1);
                     move->mDamage = move->mBaseDamage * move->mDamageRate;
                     if (attacker->getStatusTable() != 0 &&
                         attacker->getStatusTable()->TestBit(0x9C) &&
-                        (int)subObj->unk66 == cf::CAttackParam::ARTS_COND_MOVE_FLAG_02) {
+                        (int)subObj->mSpCond == cf::CAttackParam::ARTS_COND_MOVE_FLAG_02) {
                         move->mDamageRate += 1.0f;
                     }
                     break;
-                case cf::CAttackParam::ARTS_PROC_EVENT_10_AREA:
+                case cf::CAttackParam::ARTS_PROC_DOWN:
                     ev.mGiverId = attacker->mObjectId;
                     ev.mSourceKey = (u32)subObj;
                     ev.mId = 0x10;
                     ev.mValue = 0;
-                    ev.mTimeLeft = (f32)subObj->unk68;
+                    ev.mTimeLeft = (f32)subObj->mSpVal1;
                     ev.mInterval = 0.0f;
-                    if (subObj->unk78 & 0x800) {
+                    if (subObj->mFlags & 0x800) {
                         emitBattleMoveEvents(attacker, attacker, &ev, move);
                     } else {
                         emitBattleMoveEvents(attacker, target, &ev, move);
                     }
                     break;
-                case cf::CAttackParam::ARTS_PROC_EVENT_10_ALLIES: {
+                case cf::CAttackParam::ARTS_PROC_DOWN_OTHERS: {
                     ev.mGiverId = attacker->mObjectId;
                     ev.mSourceKey = (u32)subObj;
                     ev.mId = 0x10;
@@ -2975,7 +2975,7 @@ void cf::CBattleManager::emitBattleEvents(cf::CfObjectActor* attacker, cf::CfObj
                     }
                     break;
                 }
-                case cf::CAttackParam::ARTS_PROC_EVENT_10_SINGLE:
+                case cf::CAttackParam::ARTS_PROC_DOWN_FIXED:
                     ev.mGiverId = attacker->mObjectId;
                     ev.mSourceKey = (u32)subObj;
                     ev.mId = 0x10;
@@ -2984,14 +2984,14 @@ void cf::CBattleManager::emitBattleEvents(cf::CfObjectActor* attacker, cf::CfObj
                     ev.mInterval = 0.0f;
                     emitBattleMoveEvents(attacker, target, &ev, move);
                     break;
-                case cf::CAttackParam::ARTS_PROC_EVENT_0F_AREA:
+                case cf::CAttackParam::ARTS_PROC_FAINT:
                     ev.mGiverId = attacker->mObjectId;
                     ev.mSourceKey = (u32)subObj;
                     ev.mId = 0x0F;
                     ev.mValue = 0;
-                    ev.mTimeLeft = (f32)subObj->unk68;
+                    ev.mTimeLeft = (f32)subObj->mSpVal1;
                     ev.mInterval = 0.0f;
-                    if (subObj->unk78 & 0x800) {
+                    if (subObj->mFlags & 0x800) {
                         emitBattleMoveEvents(attacker, attacker, &ev, move);
                     } else {
                         emitBattleMoveEvents(attacker, target, &ev, move);
@@ -3001,8 +3001,8 @@ void cf::CBattleManager::emitBattleEvents(cf::CfObjectActor* attacker, cf::CfObj
                     ev.mGiverId = attacker->mObjectId;
                     ev.mSourceKey = (u32)subObj;
                     ev.mId = 0xDC;
-                    ev.mValue = subObj->unk68;
-                    if (subObj->unk78 & 0x800) {
+                    ev.mValue = subObj->mSpVal1;
+                    if (subObj->mFlags & 0x800) {
                         emitBattleMoveEvents(attacker, attacker, &ev, move);
                     } else {
                         emitBattleMoveEvents(attacker, target, &ev, move);
@@ -3011,11 +3011,11 @@ void cf::CBattleManager::emitBattleEvents(cf::CfObjectActor* attacker, cf::CfObj
                 case cf::CAttackParam::ARTS_PROC_EVENT_DEFAULT:
                     ev.mGiverId = attacker->mObjectId;
                     ev.mSourceKey = (u32)subObj;
-                    ev.mId = (s32)subObj->unk68;
-                    ev.mValue = subObj->unk6A;
-                    ev.mTimeLeft = subObj->getLevelRate();
-                    ev.mInterval = subObj->unk54;
-                    if (subObj->unk78 & 0x800) {
+                    ev.mId = (s32)subObj->mSpVal1;
+                    ev.mValue = subObj->mSpVal2;
+                    ev.mTimeLeft = subObj->getStatusTime();
+                    ev.mInterval = subObj->mStInterval;
+                    if (subObj->mFlags & 0x800) {
                         emitBattleMoveEvents(attacker, attacker, &ev, move);
                     } else {
                         emitBattleMoveEvents(attacker, target, &ev, move);
@@ -3031,19 +3031,19 @@ void cf::CBattleManager::emitBattleEvents(cf::CfObjectActor* attacker, cf::CfObj
     }
 
     // Secondary event (sub+0x48).
-    if (!move->testFlag(cf::CActorMove::FLAG_BIT_3) || (subObj->unk78 & 0x400)) {
-        if (!(subObj->unk78 & 0x2000) || artsOwnerSlot(subObj) == attacker->getMoveIndex() + 1) {
-            if (subObj->unk48 != 0) {
+    if (!move->testFlag(cf::CActorMove::FLAG_BIT_3) || (subObj->mFlags & 0x400)) {
+        if (!(subObj->mFlags & 0x2000) || artsOwnerSlot(subObj) == attacker->getMoveIndex() + 1) {
+            if (subObj->mStType != 0) {
                 cf::CBattleStateEntry ev;
                 std::memset(&ev, 0, sizeof(ev));
                 ev.mGiverId = attacker->mObjectId;
                 ev.mSourceKey = (u32)subObj;
-                ev.mId = subObj->unk48;
-                ev.mValue = subObj->getLevelValue();
-                ev.mValue2 = subObj->unk4C;
-                ev.mTimeLeft = subObj->getLevelRate();
-                ev.mInterval = subObj->unk54;
-                if (subObj->unk78 & 0x400) {
+                ev.mId = subObj->mStType;
+                ev.mValue = subObj->getStatusValue();
+                ev.mValue2 = subObj->mStVal2;
+                ev.mTimeLeft = subObj->getStatusTime();
+                ev.mInterval = subObj->mStInterval;
+                if (subObj->mFlags & 0x400) {
                     emitBattleMoveEvents(attacker, attacker, &ev, move);
                 } else {
                     emitBattleMoveEvents(attacker, target, &ev, move);
@@ -3093,7 +3093,7 @@ void cf::CBattleManager::emitBattleEvents(cf::CfObjectActor* attacker, cf::CfObj
     }
 
     // Arts-type 3: HP damage plus the dot / proc-rate statuses.
-    if ((int)subObj->unk3C == cf::CAttackParam::ARTS_ATK_TYPE_3 && move->getRoundedDamage() > 0) {
+    if ((int)subObj->mAtkType == cf::CAttackParam::ARTS_ATK_TYPE_3 && move->getRoundedDamage() > 0) {
         if (!(move->mFlags[1].flags & 0x10)) {
             move->mTargetHp -= move->getRoundedDamage();
         }
@@ -3205,7 +3205,7 @@ void cf::CBattleManager::evalBattleTarget(cf::CfObjectActor* actor) {
         // member's 0x118 hook.
         if (action->isDead() == 0 &&
             !cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000) &&
-            (targetPtr->unk78 & 0x8000)) {
+            (targetPtr->mFlags & 0x8000)) {
             CfEnumListHolder holder;
             holder.get()->startEnumObjects(0x20, 0);
             for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
@@ -3277,7 +3277,7 @@ void cf::CBattleManager::evalBattleTarget(cf::CfObjectActor* actor) {
     // the target is a type-1/2 object with the 0x400 move flag.
     if (actor->isStatusActive(0xC0)) {
         if (targetPtr != nullptr) {
-            if ((u32)(targetPtr->unk3C - cf::CAttackParam::ARTS_ATK_TYPE_1) <= 1) {
+            if ((u32)(targetPtr->mAtkType - cf::CAttackParam::ARTS_ATK_TYPE_1) <= 1) {
                 if (src->mFlags[1].flags & 0x400) {
                     actor->clearStatusId(0xC0);
                 }
@@ -3290,13 +3290,13 @@ void cf::CBattleManager::evalBattleTarget(cf::CfObjectActor* actor) {
         if (actor->mKindFlags & cf::CfObject::KIND_PC) {
             if (static_cast<cf::CfObjectMove*>(actor) == cf::CfGameManager::getPlayer(0)) {
                 if (targetPtr != nullptr) {
-                    if ((targetPtr->unk78 & 0x40000000) && (int)targetPtr->unk48 == 9) {
+                    if ((targetPtr->mFlags & 0x40000000) && (int)targetPtr->mStType == 9) {
                         cf::CAIActionSlot slot;
-                        slot.unk00 = actor->mObjectId;
+                        slot.mTargetId = actor->mObjectId;
                         slot.entry.b9 = cf::CAIActionEntry::AI_ACTION_TYPE_1;
                         slot.entry.b10 = 0x64;
-                        slot.unk12 = 0;
-                        slot.unk14 = 5.0f;
+                        slot.mArtsSlot = 0;
+                        slot.mDelay = 5.0f;
                         slot.entry.flags = 0;
                         slot.entry.b2 = cf::CAIActionEntry::AI_ACTION_TARGET_PASSTHROUGH;
                         actor->ringPrepend(&slot);
@@ -3328,7 +3328,7 @@ void cf::CBattleManager::evalBattleTarget(cf::CfObjectActor* actor) {
             cf::CAttackParam* arts = src->mArts;
             actor->pushMove();    // result discarded in retail
             if (arts != nullptr) {
-                s32 lv = arts->unk44;
+                s32 lv = arts->mDmgTime;
                 s32 cur = actor->getMoveIndex();
                 if (lv > cur) {
                     cf::CActorMove* src2 = actor->getMove();
@@ -3359,14 +3359,14 @@ void cf::CBattleManager::dispatchBattleMove(cf::CfObjectActor* actor, cf::CfObje
 
     cf::CAttackParam* sub = moveArg->mArts;                       // r31 (0x800E30B8)
     if (sub == nullptr) return;
-    if (sub->unk78 & 0x8000) return;         // 0x800E30C4
+    if (sub->mFlags & 0x8000) return;         // 0x800E30C4
 
     if (CheckUnk84Flag(0x10)) return;                           // 0x800E30D0
     giver->addTpForAttack(moveArg);                                          // 0x800E30F0
 
     cf::CActorMove local = *moveArg;  // 0x800E3108 copy
 
-    switch (sub->unk3C) {
+    switch (sub->mAtkType) {
     case cf::CAttackParam::ARTS_ATK_TYPE_1:
     case cf::CAttackParam::ARTS_ATK_TYPE_2:
         updateBattleAction(actor, target, move);
@@ -3391,8 +3391,8 @@ void cf::CBattleManager::dispatchBattleMove(cf::CfObjectActor* actor, cf::CfObje
     if (local.mFlags[1].flags & 0xC00) {                            // 0x800E3334
         bool canCounter = false;
         if (sub != nullptr) {
-            if (sub->unk78 & 0x80000000) {
-                u16 id28 = sub->unk28;
+            if (sub->mFlags & 0x80000000) {
+                u16 id28 = sub->mArtsId;
                 if ((id28 >= 0x2A && id28 <= 0x2C) || (id28 >= 0x3D && id28 <= 0x3E) || id28 == 1) {
                     canCounter = true;
                 }
@@ -3420,7 +3420,7 @@ void cf::CBattleManager::dispatchBattleMove(cf::CfObjectActor* actor, cf::CfObje
 
     if (local.mFlags[1].flags & 0xC00) {                            // 0x800E342C
         if (giver->isStatusActive(0xC1)) {
-            if ((sub->unk78 & 0x2000) &&
+            if ((sub->mFlags & 0x2000) &&
                 (artsOwnerSlot(sub) != giver->getMoveIndex() + 1) &&
 
                 (local.mFlags[0].flags & 1) && !(local.mFlags[0].flags & 0x2) &&
@@ -3438,7 +3438,7 @@ void cf::CBattleManager::dispatchBattleMove(cf::CfObjectActor* actor, cf::CfObje
     if (local.mFlags[1].flags & 0x800) {                            // 0x800E34C8
         if (victim->isStatusActive(0xCE)) {
             if (giver != victim) {                                // 0x800E34E8
-                if (sub->unk78 & 0x2000) {
+                if (sub->mFlags & 0x2000) {
                     if (artsOwnerSlot(sub) != giver->getMoveIndex() + 1) return;
                 }
                 if ((local.mFlags[0].flags & 1) || (local.mFlags[1].flags & 0x100)) {
@@ -3473,7 +3473,7 @@ void cf::CBattleManager::updateBattleAction(cf::CfObjectActor* attacker, cf::CfO
     if (target->isStatusActive(0xCE) &&
         (move->mFlags[1].flags & 0x800) && !(move->mFlags[0].flags & 0x2000)) {
         cf::CBattleStateEntry* guard = (cf::CBattleStateEntry*)target->findTopStatusEntry(0xCE);
-        if (guard->mValue >= sub->getArtsFlagByte()) {
+        if (guard->mValue >= sub->getArtsLevel()) {
             move->mBaseDamage = 1.0f;
             move->mDamage = 1.0f;
             move->mFlags[0].flags = (move->mFlags[0].flags | 0x80002000) & ~0x30000;
@@ -3482,8 +3482,8 @@ void cf::CBattleManager::updateBattleAction(cf::CfObjectActor* attacker, cf::CfO
 
     // Status 0xEB halves type-1/5 arts damage.
     if (target->isStatusActive(0xEB) && !(move->mFlags[0].flags & 0x2)) {
-        if ((int)sub->unk3C == cf::CAttackParam::ARTS_ATK_TYPE_1 ||
-            (int)sub->unk3C == cf::CAttackParam::ARTS_ATK_TYPE_5) {
+        if ((int)sub->mAtkType == cf::CAttackParam::ARTS_ATK_TYPE_1 ||
+            (int)sub->mAtkType == cf::CAttackParam::ARTS_ATK_TYPE_5) {
             move->mFlags[0].flags &= ~0x30000;
             if (!move->testFlag1(0x800)) {
                 move->mFlags[0].flags |= 0x80000002;
@@ -3514,7 +3514,7 @@ void cf::CBattleManager::updateBattleAction(cf::CfObjectActor* attacker, cf::CfO
 
                 s32 rem = (s32)move->mRolls[11] % 100;
                 f32 rate = 1.0f;
-                s32 th[3] = { move->mArts->getArtsFlagByte() / 2 + 3, move->mArts->getArtsFlagByte() + 10, 100 };
+                s32 th[3] = { move->mArts->getArtsLevel() / 2 + 3, move->mArts->getArtsLevel() + 10, 100 };
                 f32 rates[3] = { 8.0f, 4.0f, 2.0f };
                 for (int i = 0; i < 3; i++) {
                     if ((rem -= th[i]) < 0) {
@@ -3550,7 +3550,7 @@ void cf::CBattleManager::updateBattleAction(cf::CfObjectActor* attacker, cf::CfO
             isArtsHit = true;
         }
         if (move->mArts == nullptr) return;
-        if (!(sub->unk78 & 0x2000) || artsOwnerSlot(sub) == attacker->getMoveIndex() + 1) {
+        if (!(sub->mFlags & 0x2000) || artsOwnerSlot(sub) == attacker->getMoveIndex() + 1) {
             processBattleMove(attacker, target, move);
         }
 
@@ -3709,12 +3709,12 @@ SysWinLog_PollSequenceProgress(attacker, appliedDamage, move);
                     data = &attacker->mTarget[0]->mData;
                     attachEffectById(who, attacker, data->getLiveParamPtr()->unk0A, data->getLiveParamPtr()->unk08);
                 } else {
-                    if (sub->unk78 & 0x100) {
-                        attachEffectById(target, attacker, sElementEffectTable[sub->unk40][1], 0);
-                    } else if (sub->unk78 & 0x200) {
-                        attachEffectById(target, attacker, sElementEffectTable[sub->unk40][2], 0);
+                    if (sub->mFlags & 0x100) {
+                        attachEffectById(target, attacker, sElementEffectTable[sub->mElem][1], 0);
+                    } else if (sub->mFlags & 0x200) {
+                        attachEffectById(target, attacker, sElementEffectTable[sub->mElem][2], 0);
                     } else {
-                        attachEffectById(target, attacker, sElementEffectTable[sub->unk40][0], 0);
+                        attachEffectById(target, attacker, sElementEffectTable[sub->mElem][0], 0);
                     }
                 }
             }
@@ -4074,7 +4074,7 @@ SysWinLog_PollSequenceProgress(attacker, appliedDamage, move);
                 if (mChain.HasMemberEntry(target) == 0) {
                     s32 chainSlot = 0;
                     if (localMove.mFlags[1].flags & 0x200) {
-                        chainSlot = sub->unk77;
+                        chainSlot = sub->mIdx;
                         if (chainSlot >= 3) chainSlot -= 3;
                     } else if (localMove.mFlags[1].flags & 0x400) {
                         if (rand() & 1) chainSlot = 1;
@@ -4190,7 +4190,7 @@ void cf::CBattleManager::processBattleMove(cf::CfObjectActor* actor, cf::CfObjec
     }
 
     // Arts-type 3: counter-hit damage and the reflect statuses.
-    if ((int)sub->unk3C == cf::CAttackParam::ARTS_ATK_TYPE_3 && move->getRoundedDamage() > 0) {
+    if ((int)sub->mAtkType == cf::CAttackParam::ARTS_ATK_TYPE_3 && move->getRoundedDamage() > 0) {
         if (target->isStatusActive(0x106)) {
             target->findStatusEntry(0x106);
             if (!(move->mFlags[1].flags & 0x800)) {
@@ -4198,7 +4198,7 @@ void cf::CBattleManager::processBattleMove(cf::CfObjectActor* actor, cf::CfObjec
 
                 s32 rem = (s32)move->mRolls[11] % 100;
                 f32 rate = 1.0f;
-                s32 th[3] = { move->mArts->getArtsFlagByte() / 2 + 3, move->mArts->getArtsFlagByte() + 10, 100 };
+                s32 th[3] = { move->mArts->getArtsLevel() / 2 + 3, move->mArts->getArtsLevel() + 10, 100 };
                 f32 rates[3] = { 8.0f, 4.0f, 2.0f };
                 for (int i = 0; i < 3; i++) {
                     if ((rem -= th[i]) < 0) {
@@ -4323,8 +4323,8 @@ void cf::CBattleManager::processBattleMove(cf::CfObjectActor* actor, cf::CfObjec
 
     s32 hit = 0;
     f32 rateBonus = 0.0f;
-    if (!move->testFlag(cf::CActorMove::FLAG_BIT_3) || (sub->unk78 & 0x800)) {
-        u8 kind = sub->unk66;
+    if (!move->testFlag(cf::CActorMove::FLAG_BIT_3) || (sub->mFlags & 0x800)) {
+        u8 kind = sub->mSpCond;
         switch (kind) {
         case cf::CAttackParam::ARTS_COND_TARGET_ACTOR_TYPE_PARTY:
             if (actor->mActorFlags & 0x8000) {
@@ -4348,10 +4348,10 @@ void cf::CBattleManager::processBattleMove(cf::CfObjectActor* actor, cf::CfObjec
         case cf::CAttackParam::ARTS_COND_ATTACKER_STATUS_C1:
             if (actor->isStatusActive(0xC1)) hit = 1;
             break;
-        case cf::CAttackParam::ARTS_COND_TARGET_STATUS_10:
+        case cf::CAttackParam::ARTS_COND_TARGET_DOWN:
             if (target->isStatusActive(0x10)) hit = 1;
             break;
-        case cf::CAttackParam::ARTS_COND_TARGET_STATUS_0F:
+        case cf::CAttackParam::ARTS_COND_TARGET_FAINT:
             if (target->isStatusActive(0x0F)) hit = 1;
             break;
         case cf::CAttackParam::ARTS_COND_SELF_TARGET:
@@ -4368,7 +4368,7 @@ void cf::CBattleManager::processBattleMove(cf::CfObjectActor* actor, cf::CfObjec
             }
             break;
         case cf::CAttackParam::ARTS_COND_NONE:
-            if (sub->unk67 != cf::CAttackParam::ARTS_PROC_NONE) hit = 1;
+            if (sub->mSpProc != cf::CAttackParam::ARTS_PROC_NONE) hit = 1;
             break;
         case cf::CAttackParam::ARTS_COND_WEATHER_1: case cf::CAttackParam::ARTS_COND_WEATHER_2:
         case cf::CAttackParam::ARTS_COND_WEATHER_3: case cf::CAttackParam::ARTS_COND_WEATHER_4:
@@ -4390,32 +4390,32 @@ void cf::CBattleManager::processBattleMove(cf::CfObjectActor* actor, cf::CfObjec
             break;
         }
 
-        if ((sub->unk78 & 0x800) && findFreeBattleSlot(move) == 0) hit = 0;
-        if (hit && (u32)(sub->unk66 - cf::CAttackParam::ARTS_COND_WEATHER_1) > 12 &&
-            sub->unk66 != cf::CAttackParam::ARTS_COND_NONE) {
+        if ((sub->mFlags & 0x800) && findFreeBattleSlot(move) == 0) hit = 0;
+        if (hit && (u32)(sub->mSpCond - cf::CAttackParam::ARTS_COND_WEATHER_1) > 12 &&
+            sub->mSpCond != cf::CAttackParam::ARTS_COND_NONE) {
             move->mFlags[0].flags |= 0x80000400;
         }
         if (hit) {
-            if (actor->isKind(cf::CfObject::KIND_PC) && sub->unk66 != cf::CAttackParam::ARTS_COND_NONE) {
+            if (actor->isKind(cf::CfObject::KIND_PC) && sub->mSpCond != cf::CAttackParam::ARTS_COND_NONE) {
                 unk194.addClamped(0x14);
             }
-            if ((int)sub->unk67 == cf::CAttackParam::ARTS_PROC_SPECIAL) {
-                rateBonus += (f32)sub->unk68 / 10.0f;
+            if ((int)sub->mSpProc == cf::CAttackParam::ARTS_PROC_SPECIAL) {
+                rateBonus += (f32)sub->mSpVal1 / 10.0f;
             }
         }
     }
 
     // Secondary event (sub+0x48).
-    if ((!move->testFlag(cf::CActorMove::FLAG_BIT_3) || (sub->unk78 & 0x400)) && sub->unk48 != 0) {
+    if ((!move->testFlag(cf::CActorMove::FLAG_BIT_3) || (sub->mFlags & 0x400)) && sub->mStType != 0) {
         cf::CBattleStateEntry ev;
         std::memset(&ev, 0, sizeof(ev));
         ev.mGiverId = actor->mObjectId;
         ev.mSourceKey = (u32)sub;
-        ev.mId = sub->unk48;
-        ev.mValue = sub->getLevelValue();
-        ev.mValue2 = sub->unk4C;
-        ev.mTimeLeft = rateBonus + sub->getLevelRate();
-        ev.mInterval = sub->unk54;
+        ev.mId = sub->mStType;
+        ev.mValue = sub->getStatusValue();
+        ev.mValue2 = sub->mStVal2;
+        ev.mTimeLeft = rateBonus + sub->getStatusTime();
+        ev.mInterval = sub->mStInterval;
         switch (ev.mId) {
         case 0xD5:
         case 0x107:
@@ -4426,7 +4426,7 @@ void cf::CBattleManager::processBattleMove(cf::CfObjectActor* actor, cf::CfObjec
             if (actor->mActorFlags & 0x8000) ev.mId = 0xD0;
             break;
         }
-        if (sub->unk78 & 0x400) {
+        if (sub->mFlags & 0x400) {
             func_800EC918(actor, actor, &ev, move);
         } else {
             func_800EC918(actor, target, &ev, move);
@@ -4436,24 +4436,24 @@ void cf::CBattleManager::processBattleMove(cf::CfObjectActor* actor, cf::CfObjec
     if (hit) {
         cf::CBattleStateEntry ev;
         std::memset(&ev, 0, sizeof(ev));
-        switch (sub->unk67) {
+        switch (sub->mSpProc) {
         case cf::CAttackParam::ARTS_PROC_ARTS_GAUGE:
-            actor->addTp((f32)sub->unk68);
+            actor->addTp((f32)sub->mSpVal1);
             break;
-        case cf::CAttackParam::ARTS_PROC_EVENT_10_AREA:
+        case cf::CAttackParam::ARTS_PROC_DOWN:
             ev.mGiverId = actor->mObjectId;
             ev.mSourceKey = (u32)sub;
             ev.mId = 0x10;
             ev.mValue = 0;
-            ev.mTimeLeft = (f32)sub->unk68;
+            ev.mTimeLeft = (f32)sub->mSpVal1;
             ev.mInterval = 0.0f;
-            if (sub->unk78 & 0x800) {
+            if (sub->mFlags & 0x800) {
                 func_800EC918(actor, actor, &ev, move);
             } else {
                 func_800EC918(actor, target, &ev, move);
             }
             break;
-        case cf::CAttackParam::ARTS_PROC_EVENT_10_ALLIES: {
+        case cf::CAttackParam::ARTS_PROC_DOWN_OTHERS: {
             ev.mGiverId = actor->mObjectId;
             ev.mSourceKey = (u32)sub;
             ev.mId = 0x10;
@@ -4470,7 +4470,7 @@ void cf::CBattleManager::processBattleMove(cf::CfObjectActor* actor, cf::CfObjec
             }
             break;
         }
-        case cf::CAttackParam::ARTS_PROC_EVENT_10_SINGLE:
+        case cf::CAttackParam::ARTS_PROC_DOWN_FIXED:
             ev.mGiverId = actor->mObjectId;
             ev.mSourceKey = (u32)sub;
             ev.mId = 0x10;
@@ -4480,28 +4480,28 @@ void cf::CBattleManager::processBattleMove(cf::CfObjectActor* actor, cf::CfObjec
             func_800EC918(actor, target, &ev, move);
             break;
         case cf::CAttackParam::ARTS_PROC_TENSION:
-            actor->addTension(sub->unk68);
+            actor->addTension(sub->mSpVal1);
             break;
-        case cf::CAttackParam::ARTS_PROC_EVENT_0F_AREA:
+        case cf::CAttackParam::ARTS_PROC_FAINT:
             ev.mGiverId = actor->mObjectId;
             ev.mSourceKey = (u32)sub;
             ev.mId = 0x0F;
             ev.mValue = 0;
-            ev.mTimeLeft = (f32)sub->unk68;
+            ev.mTimeLeft = (f32)sub->mSpVal1;
             ev.mInterval = 0.0f;
-            if (sub->unk78 & 0x800) {
+            if (sub->mFlags & 0x800) {
                 func_800EC918(actor, actor, &ev, move);
             } else {
                 func_800EC918(actor, target, &ev, move);
             }
             break;
         case cf::CAttackParam::ARTS_PROC_HP_DAMAGE:
-            if (sub->unk78 & 0x800) {
-                s16 amount = sub->unk68;
+            if (sub->mFlags & 0x800) {
+                s16 amount = sub->mSpVal1;
                 f32 rate = actor->getMaxHp() / 100.0f;
                 actor->addHp(-(rate * amount));
             } else {
-                s16 amount = sub->unk68;
+                s16 amount = sub->mSpVal1;
                 f32 rate = actor->getMaxHp() / 100.0f;
                 target->addHp(-(rate * amount));
             }
@@ -4510,8 +4510,8 @@ void cf::CBattleManager::processBattleMove(cf::CfObjectActor* actor, cf::CfObjec
             ev.mGiverId = actor->mObjectId;
             ev.mSourceKey = (u32)sub;
             ev.mId = 0xDC;
-            ev.mValue = sub->unk68;
-            if (sub->unk78 & 0x800) {
+            ev.mValue = sub->mSpVal1;
+            if (sub->mFlags & 0x800) {
                 func_800EC918(actor, actor, &ev, move);
             } else {
                 func_800EC918(actor, target, &ev, move);
@@ -4520,11 +4520,11 @@ void cf::CBattleManager::processBattleMove(cf::CfObjectActor* actor, cf::CfObjec
         case cf::CAttackParam::ARTS_PROC_EVENT_DEFAULT:
             ev.mGiverId = actor->mObjectId;
             ev.mSourceKey = (u32)sub;
-            ev.mId = (s32)sub->unk68;
-            ev.mValue = sub->unk6A;
-            ev.mTimeLeft = sub->getLevelRate();
-            ev.mInterval = sub->unk54;
-            if (sub->unk78 & 0x800) {
+            ev.mId = (s32)sub->mSpVal1;
+            ev.mValue = sub->mSpVal2;
+            ev.mTimeLeft = sub->getStatusTime();
+            ev.mInterval = sub->mStInterval;
+            if (sub->mFlags & 0x800) {
                 func_800EC918(actor, actor, &ev, move);
             } else {
                 func_800EC918(actor, target, &ev, move);
@@ -4541,7 +4541,7 @@ void cf::CBattleManager::processBattleMove(cf::CfObjectActor* actor, cf::CfObjec
     }
 
     // Arts-type 3: hit reaction animation.
-    if ((int)sub->unk3C == cf::CAttackParam::ARTS_ATK_TYPE_3 &&
+    if ((int)sub->mAtkType == cf::CAttackParam::ARTS_ATK_TYPE_3 &&
         !hasStatus(target, 0x0A) && !hasStatus(target, 0x0B) &&
         !hasStatus(target, 0x16) && !hasStatus(target, 0x18) && !hasStatus(target, 0x19) &&
         !hasStatus(target, 0x1A) && !hasStatus(target, 0x1B)) {
@@ -4664,7 +4664,7 @@ void cf::CBattleManager::followUpBattleMove(cf::CfObjectActor* actor, cf::CfObje
         if (actor->getMoveIndex() != 1) return;
         int boosted = actor->isStatusActive(0x10A);
         if (sub == nullptr) return;
-        if ((u32)(sub->unk3C - cf::CAttackParam::ARTS_ATK_TYPE_5) <= 1) {   // types 5,6
+        if ((u32)(sub->mAtkType - cf::CAttackParam::ARTS_ATK_TYPE_5) <= 1) {   // types 5,6
             updateBattleAction(actor, target, move);
         } else {
             processBattleMove(actor, target, move);
@@ -4702,7 +4702,7 @@ void cf::CBattleManager::preCalcTotalDamage(cf::CfObjectActor* actor, f32* outDa
     if (sub == nullptr) return;
 
     // Hit count: 1 per sub-object flag, else a single hit.
-    if ((s32)sub->unk43 == 1) *outCount = sub->unk44;
+    if ((s32)sub->mDmgType == 1) *outCount = sub->mDmgTime;
     else *outCount = 1;
 
     // Clear the selection flag on the action, the 3 party members, and obj.
@@ -4763,20 +4763,20 @@ void cf::CBattleManager::previewBattleDamage(cf::CVisionSub* actor, cf::CActorPa
 
     *outDamage = 0.0f;
     *outFlag = 0;
-    std::memset(actor->field_828, 0, sizeof(actor->field_828));
+    std::memset(actor->mStatusIds, 0, sizeof(actor->mStatusIds));
 
     if (action == nullptr) return;
     if (subObj == nullptr) return;
 
     // Talent-gauge-full one-round path: the preview becomes the computed value.
-    if (actor->field_824 & 0x20000) {  // bit14 (rlwinm 14,14)
-        *outDamage = (f32)(s32)(intptr_t)actor->getSummedInt();
+    if (actor->mFlags & 0x20000) {  // bit14 (rlwinm 14,14)
+        *outDamage = (f32)(s32)(intptr_t)actor->getVisionDamage();
         return;
     }
 
     // Party size / arts-count gate for the preview loop.
-    if ((s32)subObj->unk43 == 1) {
-        *outFlag = subObj->unk44;
+    if ((s32)subObj->mDmgType == 1) {
+        *outFlag = subObj->mDmgTime;
     } else {
         *outFlag = 1;
     }
@@ -4792,7 +4792,7 @@ void cf::CBattleManager::previewBattleDamage(cf::CVisionSub* actor, cf::CActorPa
     obj->updateStats(0);
     action->updateStats(0);
 
-    actor->unk10.mFlags[1].flags &= ~0x1000;
+    actor->mMove.mFlags[1].flags &= ~0x1000;
 
     // Store the base damage into the target move slots (0x6C/0x68) and zero
     // the tick counters (each store re-fetches the slot via 0x298).
@@ -4830,13 +4830,13 @@ void cf::CBattleManager::previewBattleDamage(cf::CVisionSub* actor, cf::CActorPa
 
         if (obj->getMoveIndex() == 0) {
             // Snapshot into the actor's displayed stat block (0x10..0xC8).
-            actor->unk10 = *obj->getMove();
+            actor->mMove = *obj->getMove();
         } else {
             u32 fl = (obj->getMove())->mFlags[0].flags;
             if (fl & 0x80000000) {
-                actor->unk10.mFlags[0].flags |= fl;
+                actor->mMove.mFlags[0].flags |= fl;
             } else {
-                actor->unk10.mFlags[1].flags |= fl;
+                actor->mMove.mFlags[1].flags |= fl;
             }
         }
 
@@ -4845,9 +4845,9 @@ void cf::CBattleManager::previewBattleDamage(cf::CVisionSub* actor, cf::CActorPa
             *(const cf::CActorMove*)slot;
 
         if (slot->mFlags[1].flags & 0x1000) {
-            actor->field_828[0] = 0;
-            actor->unk10.mFlags[1].flags |= 0x40001000;
-            actor->field_828[1] = 0;
+            actor->mStatusIds[0] = 0;
+            actor->mMove.mFlags[1].flags |= 0x40001000;
+            actor->mStatusIds[1] = 0;
         }
 
         // Round base+variance to the nearest int and accumulate.
@@ -4865,7 +4865,7 @@ void cf::CBattleManager::previewBattleDamage(cf::CVisionSub* actor, cf::CActorPa
     *dst = *src;
 
     if (*outDamage < 0.0f) *outDamage = 0.0f;
-    if (*outFlag > 1) actor->unk10.mDamage = *outDamage;
+    if (*outFlag > 1) actor->mMove.mDamage = *outDamage;
 }
 
 // ---- spreadChainArtsHits (0x800EA63C) --------------------------------------------
@@ -5221,8 +5221,8 @@ void cf::CBattleManager::refreshBattleActors(f32 value, int flags) {
                 vision = nullptr;
             }
             if (vision != nullptr) {
-                cf::CfObjectActor* ownerA = MapFx_ResolveOwner(findObjectById((s32)vision->field_00));
-                cf::CfObjectActor* ownerB = MapFx_ResolveOwner(findObjectById((s32)vision->field_04));
+                cf::CfObjectActor* ownerA = MapFx_ResolveOwner(findObjectById((s32)vision->mActorId));
+                cf::CfObjectActor* ownerB = MapFx_ResolveOwner(findObjectById((s32)vision->mTargetId));
     ownerA->setActSpeed((float)value);
     ownerB->setActSpeed((float)value);
                 h2.get()->startEnumObjects(0x80000, 0);
@@ -5327,7 +5327,7 @@ s32 cf::CBattleManager::emitBattleMoveEvents(cf::CfObjectActor* actorA /*r25*/, 
         if (stat != nullptr && (stat->mFlags[1].flags & 0x800)) {
             if (isBattleStatusKind1(evt->mId)) {
                 cf::CBattleStateEntry* e = (cf::CBattleStateEntry*)actorB->findTopStatusEntry(206);
-                if (e->mValue >= (s32)subObj->getArtsFlagByte()) {
+                if (e->mValue >= (s32)subObj->getArtsLevel()) {
                     stat->mFlags[0].flags |= 0x80002000;
                     goto fail_10;
                 }
@@ -5482,7 +5482,7 @@ s32 cf::CBattleManager::emitBattleMoveEvents(cf::CfObjectActor* actorA /*r25*/, 
             else if (type == 6) power = 0.0f;
             cf::CAttackParam* sub = a298->mArts;
             if (((u32)sub & 3) == 0 && (u32)sub >= 0x80000000u && (u32)sub < 0x93800000u) {
-                power += 2.5f * (f32)sub->getArtsFlagByte();
+                power += 2.5f * (f32)sub->getArtsLevel();
             }
             s32 roll = IsValidPtr(stat) ? (s32)stat->mRolls[12] : ml::math::mtRand(100);
             if ((s32)power <= roll) brk = 1;
@@ -5724,7 +5724,7 @@ s32 cf::CBattleManager::emitBattleMoveEvents(cf::CfObjectActor* actorA /*r25*/, 
             if ((s32)stat->mRolls[11] % 100 >= evt->mValue) goto fail;
             // Both arms of the sub-object type split are identical in retail
             // (0x148C0 and 0x14904); kept as two blocks to mirror the codegen.
-            if (subObj != nullptr && (int)subObj->unk3C == cf::CAttackParam::ARTS_ATK_TYPE_3) {
+            if (subObj != nullptr && (int)subObj->mAtkType == cf::CAttackParam::ARTS_ATK_TYPE_3) {
                 if (actorA != actorB) {
                     if (stat->mDamage < actorB->getMaxHp()) stat->mDamage = actorB->getMaxHp();
                 }
@@ -5757,7 +5757,7 @@ s32 cf::CBattleManager::emitBattleMoveEvents(cf::CfObjectActor* actorA /*r25*/, 
     // ---- cmd 224: damage calculation via sub-object art levels (0x14A1C). ----
     case 224: {
         if (stat == nullptr) break;
-        s32 base = subObj->getLevelValue();   // r29
+        s32 base = subObj->getStatusValue();   // r29
         base = (s32)(0.01f * ((f32)base * actorB->getMaxHp()));
         stat->mAddedDamage = (f32)base;
         base *= stat->mDamageRate + calcBattleDamage(actorA, actorA, stat);
@@ -5773,16 +5773,16 @@ s32 cf::CBattleManager::emitBattleMoveEvents(cf::CfObjectActor* actorA /*r25*/, 
         // f29 = 0.01f * (f32)stat->unk84[0]   (kept live across the vfunc calls)
         f32 scaled = 0.01f * (f32)(s32)stat->mRolls[0];
         // first vfunc_C: art level of sub-object +0x84 vtable[0x0C]
-        s32 v1 = subObj->getRangeValue(0);       // r31
+        s32 v1 = subObj->getRate(0);       // r31
         // second vfunc_C: recompute level (retail calls it again)
-        s32 v2 = subObj->getRangeValue(1);
+        s32 v2 = subObj->getRate(1);
         // scaled *= (v2 - v1)
         f32 power = scaled * (f32)(v2 - v1);
         // round-half-away-from-zero (retail: +0.5 / -0.5 doubles + fctiwz)
         f64 rnd = power > 0.0f ? 0.5 : -0.5;
         f32 rounded = (f32)(s32)(power + rnd);                          // f29
         // recompute v2 with a THIRD vfunc_C call, then store the new power.
-        s32 v2b = subObj->getRangeValue(0);
+        s32 v2b = subObj->getRate(0);
         f32 pct = 0.01f * (rounded + (f32)v2b);
         stat->mDamage = (f32)mult * pct;
         // accumulate from the damage helper.
@@ -5790,7 +5790,7 @@ s32 cf::CBattleManager::emitBattleMoveEvents(cf::CfObjectActor* actorA /*r25*/, 
         f32 total = stat->mDamageRate + dmg;
         if (actorA->mKindFlags & cf::CfObject::KIND_PC) {
             if (actorA->mDataIndex == 5) {
-                s16 bonus = subObj->unk34;
+                s16 bonus = subObj->mTp;
                 f32 gauge = actorA->getTp();
                 s32 v = (s32)(gauge + (f32)bonus);
                 if (v < 0) v = 0;
@@ -5798,7 +5798,7 @@ s32 cf::CBattleManager::emitBattleMoveEvents(cf::CfObjectActor* actorA /*r25*/, 
                 total += (f32)(50 - v) / 200.0f;
             }
         }
-        if (subObj->unk48 == 263) {
+        if (subObj->mStType == 263) {
             s32 count = 0;
             for (f32 x = 0.0f; x < 32.0f; x += 1.0f) {
                 if (actorB->getDebuffEntry((int)x)->mId != 0) count++;
@@ -5827,14 +5827,14 @@ s32 cf::CBattleManager::emitBattleMoveEvents(cf::CfObjectActor* actorA /*r25*/, 
     {
         cf::CVisionSub* vobj = cf::CBattleManager::spInstance != 0 ? mVision.getActiveSub() : nullptr;
         if (vobj != nullptr && actorA != nullptr) {
-            if (actorA->mObjectId == vobj->field_00 &&
-                actorB->mObjectId == vobj->field_04) {
+            if (actorA->mObjectId == vobj->mActorId &&
+                actorB->mObjectId == vobj->mTargetId) {
                 if (evt->mGroup == 0 || (evt->mFlags & 2)) {
                     if (evt->mId != 220 && isBattleStatusKind1(evt->mId)) {
-                        if (vobj->field_828[0] == 0) {
-                            vobj->field_828[0] = evt->mId;
+                        if (vobj->mStatusIds[0] == 0) {
+                            vobj->mStatusIds[0] = evt->mId;
                         } else {
-                            vobj->field_828[1] = evt->mId;
+                            vobj->mStatusIds[1] = evt->mId;
                         }
                     }
                 }
@@ -5937,14 +5937,14 @@ s32 cf::CBattleManager::func_800EC918(cf::CfObjectActor* pc, cf::CfObjectActor* 
 
         if (evt->mGroup == 0 || (evt->mFlags & 0x2)) {
             if (isBattleStatusKind1(evt->mId)) {
-                u16 artsId = artsData->unk46;
+                u16 artsId = artsData->mHate;
                 s32 level = pc->getLevel();
                 s32 product = (s32)artsId * (level + 14);
                 f32 fprod = (f32)product;
                 acc->addHate(pc, 0.0f, power * fprod, 0.0f);
 
             } else if (isBattleEventKind3(evt->mId)) {
-                u16 artsId = artsData->unk46;
+                u16 artsId = artsData->mHate;
                 s32 level = pc->getLevel();
                 s32 product = (s32)artsId * (level + 14);
                 s32 damage = (s32)(power * (f32)product);
@@ -5952,7 +5952,7 @@ s32 cf::CBattleManager::func_800EC918(cf::CfObjectActor* pc, cf::CfObjectActor* 
 
             } else if (isBattleStatusKind0(evt->mId)) {
                 if (evt->mGroup == 0) {
-                    u16 artsId = artsData->unk46;
+                    u16 artsId = artsData->mHate;
                     s32 level = pc->getLevel();
                     s32 product = (s32)artsId * (level + 14);
                     s32 damage = (s32)(power * (f32)product);
@@ -6030,7 +6030,7 @@ s32 cf::CBattleManager::func_800EC918(cf::CfObjectActor* pc, cf::CfObjectActor* 
     if (acc->isStatusActive(0xCE) && tgt != nullptr && (tgt->mFlags[1].flags & 0x800) &&
         isBattleStatusKind1(evt->mId)) {
         cf::CBattleStateEntry* entryCE = (cf::CBattleStateEntry*)acc->findTopStatusEntry(0xCE);
-        if (entryCE->mValue >= artsData->getArtsFlagByte()) {
+        if (entryCE->mValue >= artsData->getArtsLevel()) {
             tgt->mFlags[0].flags |= 0x80002000;
             return applyHitStop10(acc, evt, tgt);
         }
@@ -6304,7 +6304,7 @@ s32 cf::CBattleManager::func_800EC918(cf::CfObjectActor* pc, cf::CfObjectActor* 
             else if (state == 6) power = 0.0f;
             cf::CAttackParam* pcArts = pcStat->mArts;
             if (pcArts != nullptr) {
-                power += 2.5f * (f32)pcArts->getArtsFlagByte();
+                power += 2.5f * (f32)pcArts->getArtsLevel();
             }
             s32 rollVal = tgt != nullptr ? (s32)tgt->mRolls[12] : ml::math::mtRand(100);
             if ((s32)power <= rollVal) flag = 1;
@@ -6723,7 +6723,7 @@ s32 cf::CBattleManager::func_800EC918(cf::CfObjectActor* pc, cf::CfObjectActor* 
     case 51: {
         if (artsData != nullptr) {                    // cmpwi r16,0; beq .L_800EF880
             // lbz 0x6f; subi 1; lha 0x4a; mullw; add; mulli 10; sth 0x14
-            evt->mValue2 = artsData->getLevelValue() * 10;
+            evt->mValue2 = artsData->getStatusValue() * 10;
         } else {
             // .L_800EF880: acc->getMaxHp() float scale -> field_14
             //   f1 = vf12C(acc); (f32)(s32)field_10 / 100.0f * f1; fctiwz
@@ -6736,7 +6736,7 @@ s32 cf::CBattleManager::func_800EC918(cf::CfObjectActor* pc, cf::CfObjectActor* 
     case 206: {
         if (evt->mValue != 0) break;               // bne .L_800F4000
         if (artsData != nullptr) {                  // beq .L_800F4000
-            evt->mValue = artsData->getArtsFlagByte();          // stw r3, 0x10(r25)
+            evt->mValue = artsData->getArtsLevel();          // stw r3, 0x10(r25)
         }
         break;                                      // b .L_800F4000
     }
@@ -6744,7 +6744,7 @@ s32 cf::CBattleManager::func_800EC918(cf::CfObjectActor* pc, cf::CfObjectActor* 
     case 54: {
         if (artsData != nullptr) {                  // beq .L_800F4000
             // subi r3, r3, 1; lha r0, 0x14(r25); extsh; add; sth
-            evt->mValue2 += (s16)(artsData->getArtsFlagByte() - 1);
+            evt->mValue2 += (s16)(artsData->getArtsLevel() - 1);
         }
         break;                                      // b .L_800F4000
     }
@@ -6857,7 +6857,7 @@ s32 cf::CBattleManager::func_800EC918(cf::CfObjectActor* pc, cf::CfObjectActor* 
             f32 prod;
             if (artsData != nullptr) {              // beq .L_800EFE44
                 // lhz r15, 0x46(r16); pc->getLevel(); addi +0xe; mullw
-                artsId = artsData->unk46;
+                artsId = artsData->mHate;
                 s32 level = pc->getLevel();
                 prod = statusRate * (f32)((s32)artsId * (level + 14));
             } else {
@@ -7010,7 +7010,7 @@ s32 cf::CBattleManager::func_800EC918(cf::CfObjectActor* pc, cf::CfObjectActor* 
 
         if (pc->isStatusActive(0xED)) {
             // .L_800F0570: status 0xED path -- AOE via filtered actor list
-            f32 f28b = (artsData != nullptr) ? artsData->unk60
+            f32 f28b = (artsData != nullptr) ? artsData->mRange
                                              : 0.0f;
             CfEnumListHolder holder;
             holder.get()->startEnumObjects(0x100, 0);  // li r4,0x100; li r5,0
@@ -7054,7 +7054,7 @@ s32 cf::CBattleManager::func_800EC918(cf::CfObjectActor* pc, cf::CfObjectActor* 
                 return 0;                           // li r3,0; b .L_800F41D4
             }
             // .L_800F0734
-            if (artsData != nullptr && (int)artsData->unk3C == cf::CAttackParam::ARTS_ATK_TYPE_3) {
+            if (artsData != nullptr && (int)artsData->mAtkType == cf::CAttackParam::ARTS_ATK_TYPE_3) {
                 if (pc != acc) {               // cmplw r23,r24; beq .L_800F0780
                     // vf11C(acc, -vf12C(acc))
                     acc->addHp(-acc->getMaxHp());
@@ -7119,7 +7119,7 @@ s32 cf::CBattleManager::func_800EC918(cf::CfObjectActor* pc, cf::CfObjectActor* 
             objId = acc->mObjectId;        // lwz r14, 0x3f10(r24)
             f32 prod;
             if (artsData != nullptr) {              // beq .L_800F0A40
-                artsId = artsData->unk46;  // lhz r15, 0x46(r16)
+                artsId = artsData->mHate;  // lhz r15, 0x46(r16)
                 s32 level = pc->getLevel();
                 prod = dmg * (f32)((s32)artsId * (level + 14));
             } else {
@@ -7327,8 +7327,8 @@ s32 cf::CBattleManager::func_800EC918(cf::CfObjectActor* pc, cf::CfObjectActor* 
         // Single enum-list holder reused by all three passes (retail r1+0x58);
         // constructed before the arts reads, destroyed once at the end.
         CfEnumListHolder holder;
-        f32 artsRange = artsData != nullptr ? artsData->unk60 : 0.0f;
-        u32 artsId = artsData != nullptr ? artsData->unk46 : 0;
+        f32 artsRange = artsData != nullptr ? artsData->mRange : 0.0f;
+        u32 artsId = artsData != nullptr ? artsData->mHate : 0;
 
         evt->mGroup = evt->mId;
         cf::CBattleStateEntry case243Event = *evt;
@@ -8092,7 +8092,7 @@ s32 cf::CBattleManager::func_800EC918(cf::CfObjectActor* pc, cf::CfObjectActor* 
         if (acc->isStatusActive(0x112)) {
             cf::CAttackParam* artsData = tgt->mArts;
             s32 artsVal;
-            artsVal = artsData->getArtsFlagByte();
+            artsVal = artsData->getArtsLevel();
             s32 rate = artsVal * 5 + 50;               // slwi 2 ; add ; addi 0x32
             if (pc->getTensionLevel() == 1) rate -= 25;   // subi r14,r14,0x19
             if (pc->getTensionLevel() == 0) rate = 0;     // li r14,0
@@ -8136,12 +8136,12 @@ s32 cf::CBattleManager::func_800EC918(cf::CfObjectActor* pc, cf::CfObjectActor* 
             for (s32 idx = 0; idx <= 1; idx++) {       // r17=0 ; cmpwi 1 ; ble
                 for (s32 slot = 0; slot < 8; slot++) { // r18=0 ; cmpwi 8 ; blt
                     cf::CArtsParam* artsParam = pc->getArtsSet()->getArtsParamRC2(idx, slot);
-                    if ((int)artsParam->unk3C == cf::CAttackParam::ARTS_ATK_TYPE_4 &&
-                        artsNo == artsParam->unk40) {
+                    if ((int)artsParam->mAtkType == cf::CAttackParam::ARTS_ATK_TYPE_4 &&
+                        artsNo == artsParam->mElem) {
                         case287Event.mId = eventTypes[i];       // lwzx ; sth 0x25c
-                        case287Event.mValue = artsParam->getLevelValue();
+                        case287Event.mValue = artsParam->getStatusValue();
                         case287Event.mValue2 =
-                                     artsParam->unk4C;   // sth 0x264
+                                     artsParam->mStVal2;   // sth 0x264
                         cf::CBattleManager::spInstance->func_800EC918(pc, acc, &case287Event, nullptr);
                         break;                         // b .L_800F38DC (outer cont.)
                     }
@@ -8358,7 +8358,7 @@ s32 cf::CBattleManager::applyHitStop9(cf::CfObjectActor* accessor, cf::CBattleSt
     if (evtFlags & 0x2000) return 0;
 
     cf::CAttackParam* subObj = (target != nullptr) ? target->mArts : nullptr;
-    if (subObj == nullptr || (s32)subObj->unk3C == cf::CAttackParam::ARTS_ATK_TYPE_3) {
+    if (subObj == nullptr || (s32)subObj->mAtkType == cf::CAttackParam::ARTS_ATK_TYPE_3) {
         BtlDmg_SetField779(0);
         BtlDmg_SetByte778(0);
         BtlDmg_SetByte777(0);
@@ -8392,7 +8392,7 @@ s32 cf::CBattleManager::applyHitStop10(cf::CfObjectActor* accessor, cf::CBattleS
         // goto ret0 (skip function calls)
     } else {
         cf::CAttackParam* subObj = (target != nullptr) ? target->mArts : nullptr;
-        if (subObj == nullptr || (s32)subObj->unk3C == cf::CAttackParam::ARTS_ATK_TYPE_3) {
+        if (subObj == nullptr || (s32)subObj->mAtkType == cf::CAttackParam::ARTS_ATK_TYPE_3) {
             BtlDmg_SetField779(0);
             BtlDmg_SetByte778(0);
             BtlDmg_SetByte777(0);

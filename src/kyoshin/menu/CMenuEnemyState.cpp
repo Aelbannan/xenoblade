@@ -284,8 +284,8 @@ void CPcSelectCursor::EneSt_CursorUpdate() {
     if (target != NULL) {
         // Retail re-calls getInstance here (second reloc) instead of reusing bm.
         cf::CVisionSub* bt = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
-        if (bt != NULL && bt->field_04 != 0 &&
-            target->mObjectId == bt->field_04) {
+        if (bt != NULL && bt->mTargetId != 0 &&
+            target->mObjectId == bt->mTargetId) {
             arrow = this->field34;
         }
         arrow->SetVisible(true);
@@ -954,8 +954,7 @@ void CMenuEnemyState::registerPanel(u32 actorId) {
     cf::CfObjectActor* actor2 = (MapFx_ResolveOwner(obj));
     if (actor2 == NULL) return;
 
-    u32 v = *actor2->mObjectState->getStateData();
-    panel->drawLayout0Flag = static_cast<u8>(testActorStatus(actor2, &v, 0x802));
+    panel->drawLayout0Flag = static_cast<u8>(actor2->hasActorStatus(0x802));
 
     panel->unk24 = actor2->getLevel();
 
@@ -1206,18 +1205,15 @@ void CMenuEnemyState::EneSt_UpdatePanelHighlight(MenuEnemyPanel* panel) {
             }
         }
 
-        u32 v1 = *actor2->mObjectState->getStateData();
-        u32 v2;
-        if (testActorStatus(actor2, &v1, 0xa) != 0 ||
-            (v2 = *actor2->mObjectState->getStateData(),
-             testActorStatus(actor2, &v2, 9) != 0)) {
+        if (actor2->hasActorStatus(0xa) != 0 ||
+            actor2->hasActorStatus(9) != 0) {
             // Slot 164: MWCC prepends 2 dtor entries to the view vtable
             // (dispatch offset = n*4 + 8), so 0x298 == m164.
             cf::CActorMove* v298 = actor2->getMove();
             if (v298->mArts != NULL) {
                 cf::CAttackParam* o50 = v298->mArts;
-                if ((o50->unk78 & (1 << 30)) != 0) {
-                    float rest = o50->unk7C;
+                if ((o50->mFlags & (1 << 30)) != 0) {
+                    float rest = o50->mCastLeft;
                     if (0.0f == rest) {
                         LayoutSetTextBoxFmtValue(this->unk74, "txt_name_enemmy",
                                       reinterpret_cast<char*>(o50), 0);
@@ -1351,13 +1347,13 @@ void CMenuEnemyState::updateIndicator(MenuEnemyPanel* panel, f32 v128, f32 v12c)
     // otherwise the panel actor must be the battle manager's current target.
     // Written bit-clear-first so MWCC lays the compare path as fallthrough
     // and branches forward over it to the unk1C check (retail layout).
-    if ((bmRes->field_824 & 0x20000) == 0) {
+    if ((bmRes->mFlags & 0x20000) == 0) {
         cf::CfObject* cur =
             findObjectById(static_cast<int>(panel->actorId));
         if (cur == NULL) {
             return;
         }
-        u32 targetId = bmRes->field_04;
+        u32 targetId = bmRes->mTargetId;
         if (targetId == 0) {
             return;
         }
@@ -1377,7 +1373,7 @@ void CMenuEnemyState::updateIndicator(MenuEnemyPanel* panel, f32 v128, f32 v12c)
     // The double damage adjustment is formed before the divisor test so the
     // fsubs pair sits between the compare and the branch (retail schedule).
     // hp-adjusted ratio: the double difference is formed before the tests.
-    f32 hpDiff = v128 - static_cast<f32>(bmRes->getSummedInt());
+    f32 hpDiff = v128 - static_cast<f32>(bmRes->getVisionDamage());
     f32 ratio = 0.0f;
     if (v12c > 0.0f && hpDiff > 0.0f) {
         ratio = hpDiff / v12c;
@@ -1393,7 +1389,7 @@ void CMenuEnemyState::updateIndicator(MenuEnemyPanel* panel, f32 v128, f32 v12c)
 
     // Pane f3: only when either battle-status bit is set - re-highlight and
     // reset its y (x/z preserved through the temp).
-    if (((bmRes->field_824 & 0x400) != 0) || ((bmRes->field_824 & 0x20000) != 0)) {
+    if (((bmRes->mFlags & 0x400) != 0) || ((bmRes->mFlags & 0x20000) != 0)) {
         nw4r::lyt::Pane* pp = panel->layout1->GetRootPane()
                 ->FindPaneByName("pic_pic_death", true);
         pp->SetVisible(true);
@@ -1715,8 +1711,7 @@ void CMenuEnemyState::EneSt_RefreshMenu() {
         if (panel->unk1F == 0) {
             cf::CfObjectActor* actor2 = (MapFx_ResolveOwner(obj));
             if (actor2 != NULL) {
-                u32 v = *actor2->mObjectState->getStateData();
-                panel->drawLayout0Flag = static_cast<u8>(testActorStatus(actor2, &v, 0x802));
+                panel->drawLayout0Flag = static_cast<u8>(actor2->hasActorStatus(0x802));
 
                 panel->unk24 = actor2->getLevel();
 
@@ -1834,8 +1829,7 @@ void CMenuEnemyState::EneSt_RefreshMenu() {
         if (panel->unk1F == 0) {
             cf::CfObjectActor* actor2 = (MapFx_ResolveOwner(obj));
             if (actor2 != NULL) {
-                u32 v2 = *actor2->mObjectState->getStateData();
-                panel->drawLayout0Flag = static_cast<u8>(testActorStatus(actor2, &v2, 0x802));
+                panel->drawLayout0Flag = static_cast<u8>(actor2->hasActorStatus(0x802));
 
                 panel->unk24 = actor2->getLevel();
 

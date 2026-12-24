@@ -2187,9 +2187,7 @@
   },
   "src/kyoshin/cf/CfTime.hpp": {},
   "src/kyoshin/cf/CfWeather.hpp": {},
-  "src/kyoshin/cf/CtrlAct.cpp": {
-   "c_style_prim_ptr_cast": 6
-  },
+  "src/kyoshin/cf/CtrlAct.cpp": {},
   "src/kyoshin/cf/CtrlAct.hpp": {},
   "src/kyoshin/cf/CtrlBase.hpp": {
    "void_ptr": 1
@@ -2270,9 +2268,7 @@
    "ptr_to_int_cast": 1
   },
   "src/kyoshin/cf/chain/CChain.hpp": {},
-  "src/kyoshin/cf/chain/CChainActor.cpp": {
-   "c_style_prim_ptr_cast": 1
-  },
+  "src/kyoshin/cf/chain/CChainActor.cpp": {},
   "src/kyoshin/cf/chain/CChainActor.hpp": {},
   "src/kyoshin/cf/chain/CChainActorEne.cpp": {
    "c_style_ptr_cast": 1,
@@ -2283,9 +2279,7 @@
   "src/kyoshin/cf/chain/CChainActorList.cpp": {},
   "src/kyoshin/cf/chain/CChainActorList.hpp": {},
   "src/kyoshin/cf/chain/CChainActorListImports.hpp": {},
-  "src/kyoshin/cf/chain/CChainActorPc.cpp": {
-   "c_style_prim_ptr_cast": 2
-  },
+  "src/kyoshin/cf/chain/CChainActorPc.cpp": {},
   "src/kyoshin/cf/chain/CChainActorPc.hpp": {},
   "src/kyoshin/cf/chain/CChainApi.hpp": {},
   "src/kyoshin/cf/chain/CChainBattleObj.hpp": {},
@@ -2301,9 +2295,7 @@
    "void_ptr": 4
   },
   "src/kyoshin/cf/chain/CChainImports.hpp": {},
-  "src/kyoshin/cf/chain/CChainList.cpp": {
-   "reinterpret_cast": 2
-  },
+  "src/kyoshin/cf/chain/CChainList.cpp": {},
   "src/kyoshin/cf/chain/CChainMember.hpp": {},
   "src/kyoshin/cf/chain/CChainTemp.hpp": {},
   "src/kyoshin/cf/chain/CChainTime.cpp": {},
@@ -2723,12 +2715,8 @@
    "extern_c_nonlbl_decl": 1
   },
   "src/kyoshin/help/CHelp_Always.hpp": {},
-  "src/kyoshin/help/CHelp_ArtsAttack.cpp": {
-   "reinterpret_cast": 2
-  },
-  "src/kyoshin/help/CHelp_ArtsAttack.hpp": {
-   "void_ptr": 1
-  },
+  "src/kyoshin/help/CHelp_ArtsAttack.cpp": {},
+  "src/kyoshin/help/CHelp_ArtsAttack.hpp": {},
   "src/kyoshin/help/CHelp_ArtsSet.cpp": {},
   "src/kyoshin/help/CHelp_ArtsSet.hpp": {},
   "src/kyoshin/help/CHelp_CkKizuna.cpp": {},

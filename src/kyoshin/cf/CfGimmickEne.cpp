@@ -237,8 +237,7 @@ void CfGimmickEne::waitArts() {
     }
     if (testFlag(0x40)) {
         actor = mActor;
-        u32 id = *actor->mObjectState->getStateData();
-        if (testActorStatus(actor, &id, 10)) {
+        if (actor->hasActorStatus(10)) {
             return;
         }
         field_74 &= ~0x40;
@@ -249,10 +248,9 @@ void CfGimmickEne::waitArts() {
         }
     } else {
         actor = mActor;
-        u32 id = *actor->mObjectState->getStateData();
-        if (testActorStatus(actor, &id, 10)) {
+        if (actor->hasActorStatus(10)) {
             CArtsParam* arts = (CArtsParam*)mActor->getMove()->mArts;
-            if (arts != 0 && (arts->unk78 & 0x40000000) && mArts == arts) {
+            if (arts != 0 && (arts->mFlags & 0x40000000) && mArts == arts) {
                 field_74 |= 0x40;
                 if (mState & 2) {
                     return;

@@ -34,16 +34,16 @@ static inline f32 roundf_to_f32(f32 v) {
 /// 0; otherwise prefers the owner actor's status-0x10 value plus the
 /// sub-object's, then the fader value while the vision camera flag is up,
 /// then the sub-object's own value.
-f32 cf::CVisionSub::getRoundedMetric() {
-    if (field_0C == NULL)
+f32 cf::CVisionSub::getTimeLeft() {
+    if (mArts == NULL)
         return 0.0f;
 
-    cf::CfObjectActor* actor = MapFx_ResolveOwner(findObjectById((int)field_00));
+    cf::CfObjectActor* actor = MapFx_ResolveOwner(findObjectById((int)mActorId));
     if (actor->isStatusActive(0x10) != 0) {
         cf::CBattleStateEntry* entry = actor->findStatusEntry(0x10);
         double round;
         f32 a = entry->mTimeLeft;
-        f32 b = field_0C->unk7C;
+        f32 b = mArts->mCastLeft;
         f32 sum = a + b;
         if (sum > 0.0f)
             round = 0.5;
@@ -52,58 +52,58 @@ f32 cf::CVisionSub::getRoundedMetric() {
         return (f32)((s32)((double)sum + round));
     }
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000))
-        return roundf_to_f32(field_830);
-    return roundf_to_f32(field_0C->unk7C);
+        return roundf_to_f32(mTimeMax);
+    return roundf_to_f32(mArts->mCastLeft);
 }
 
 /// Returns a normalized ratio depending on status flags:
-/// bit 20 of field_824 -> 0; vision camera flag -> 1; no sub-object -> 0;
-/// else sub->field_7C / field_830.
+/// bit 20 of mFlags -> 0; vision camera flag -> 1; no sub-object -> 0;
+/// else mArts->mCastLeft / mTimeMax.
 f32 cf::CVisionSub::getRatio() {
-    if (field_824 & 0x100000)
+    if (mFlags & 0x100000)
         return 0.0f;
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000))
         return 1.0f;
-    if (field_0C == 0)
+    if (mArts == 0)
         return 0.0f;
-    return field_0C->unk7C / field_830;
+    return mArts->mCastLeft / mTimeMax;
 }
 
 /// (Re)initialises the record: clears all slots, resets the first five
 /// items and zeroes the status flags. When the bit-17 status flag is set,
 /// first tears down the window with id 0x375.
 void cf::CVisionSub::reset() {
-    if (field_824 & 0x20000) {
+    if (mFlags & 0x20000) {
         if (UIWin_QueryPageFlag(0x375) == 0) {
             CtrlRemote_SetSharedBit(0x30e3, 0);
             UIWin_FlagBufClear(UIWin_BuildFlagBuf(0x375));
         }
     }
-    field_04 = 0;
-    field_00 = 0;
+    mTargetId = 0;
+    mActorId = 0;
     field_08 = 0;
-    field_0C = 0;
-    field_830 = 0.0f;
-    memset(field_828, 0, 8);
-    unk10.init();
+    mArts = 0;
+    mTimeMax = 0.0f;
+    memset(mStatusIds, 0, 8);
+    mMove.init();
     for (int i = 0; i < 5; i++) {
         items[i].init();
     }
-    field_824 = 0;
+    mFlags = 0;
 }
 
 /// Applies status-flag priority to a combined size value, rounding to int.
-/// bit 17 of field_824 -> 99999; otherwise the move block's rounded damage.
-int cf::CVisionSub::getSummedInt() {
-    if (field_824 & 0x20000)
+/// bit 17 of mFlags -> 99999; otherwise the move block's rounded damage.
+int cf::CVisionSub::getVisionDamage() {
+    if (mFlags & 0x20000)
         return 99999;
-    return unk10.getRoundedDamage();
+    return mMove.getRoundedDamage();
 }
 
 /// Returns whether neither the actor's self object id nor its own id word
 /// matches the engaged target id (field_04).
 int cf::CVisionSub::isDistinctFrom(cf::CfObjectActor* actor) {
-    void* target = (void*)field_04;
+    void* target = (void*)mTargetId;
     int result = 0;
     // Pointer compare keeps the call result as the left cmplw operand; an
     // integer compare is commuted by MWCC (retail: cmplw r3, r30).
@@ -112,10 +112,10 @@ int cf::CVisionSub::isDistinctFrom(cf::CfObjectActor* actor) {
     return result;
 }
 
-/// Decodes low 5 bits of field_824: returns 5/4/3/2 for the top-priority bit
+/// Decodes low 5 bits of mFlags: returns 5/4/3/2 for the top-priority bit
 /// that is set, else the value of bit 4.
 int cf::CVisionSub::decodeFlagPriority() {
-    u32 flags = field_824;
+    u32 flags = mFlags;
     if (flags & 1)
         return 5;
     if (flags & 2)
@@ -127,11 +127,11 @@ int cf::CVisionSub::decodeFlagPriority() {
     return (flags & 0x10) != 0 ? 1 : 0;
 }
 
-cf::CAttackParam* cf::CVisionSub::getSubObject() {
-    return field_0C;
+cf::CAttackParam* cf::CVisionSub::getArts() {
+    return mArts;
 }
 
-cf::CAttackParam* cf::CVisionSub::getOptSubObject() {
-    cf::CAttackParam* v = field_0C;
+cf::CAttackParam* cf::CVisionSub::getOptArts() {
+    cf::CAttackParam* v = mArts;
     return v ? v : 0;
 }

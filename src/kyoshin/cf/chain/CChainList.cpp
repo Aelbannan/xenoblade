@@ -164,8 +164,7 @@ int cf::CChainMember::CheckCondition(int target, int check) {
         p = mActors;
         for (int i = 0; i < (int)mCount; i++) {
             obj = (*p)->unk0;
-            u32 local = *reinterpret_cast<int*>(obj->mObjectState->getStateData());
-            if (testActorStatus(obj, &local, target) != 0) return 1;
+            if (obj->hasActorStatus(target) != 0) return 1;
             p++;
         }
         return 0;
@@ -174,8 +173,7 @@ int cf::CChainMember::CheckCondition(int target, int check) {
     p = mActors;
     for (int i = 0; i < (int)mCount; i++) {
         obj = (*p)->unk0;
-        u32 local = *reinterpret_cast<int*>(obj->mObjectState->getStateData());
-        if (testActorStatus(obj, &local, target) == 0) return 0;
+        if (obj->hasActorStatus(target) == 0) return 0;
         p++;
     }
     return 1;
@@ -201,7 +199,7 @@ void cf::CChainTemp::saveSlots(cf::CfObjectActor* owner){
     for (int i = 0; i < 3; i++) {
         for (int j = 0; j < 8; j++) {
             if (arts->getArtsSlotRC((short)i, (short)j) != 0) {
-                mSlots[i][j] = ((cf::CAttackParam*)arts->getArtsParamRC2(i, j))->unk80;
+                mSlots[i][j] = ((cf::CAttackParam*)arts->getArtsParamRC2(i, j))->mRecastLeft;
             } else {
                 mSlots[i][j] = 0.0f;
             }
@@ -219,7 +217,7 @@ void cf::CChainTemp::restoreSlots(cf::CfObjectActor* owner){
     for (int i = 0; i < 3; i++) {
         for (int j = 0; j < 8; j++) {
             if (arts->getArtsSlotRC((short)i, (short)j) != 0) {
-                ((cf::CAttackParam*)arts->getArtsParamRC2(i, j))->unk80 = mSlots[i][j];
+                ((cf::CAttackParam*)arts->getArtsParamRC2(i, j))->mRecastLeft = mSlots[i][j];
             }
         }
     }

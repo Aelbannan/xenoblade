@@ -456,8 +456,7 @@ void CGimmickGlobal::setVisionResumeDist(f32 value) {
     reslist<cf::CfObject*>::iterator it = list->begin();
     while (it != list->end()) {
         obj = static_cast<cf::CfObjectActor*>(*it);
-        u32 local = *obj->mObjectState->getStateData();
-        if (testActorStatus(obj, &local, 3) == 0)
+        if (obj->hasActorStatus(3) == 0)
             obj->setActSpeed(value);
         ++it;
     }

@@ -15,8 +15,8 @@ namespace cf { class CfObject; }
 
 // CArtsSelectSlot: one (object id, object) entry.
 struct CArtsSelectSlot {
-    u32 unk00;            // +0x00: object id (CfObject +0x74; 0 = free slot)
-    cf::CfObject* unk04;  // +0x04: the registered object
+    u32 mObjectId;            // +0x00: object id (CfObject +0x74; 0 = free slot)
+    cf::CfObject* mObject;  // +0x04: the registered object
 };
 
 // One hash bucket: 46 entries x 8 bytes = 0x170 stride.
@@ -30,8 +30,8 @@ public:
 class CArtsSelectContainer {
 public:
     CArtsSelectBucket buckets[16]; // 0x000..0x16FF
-    u32 field_1700;                // cached id
-    cf::CfObject* field_1704;      // cached object
+    u32 mCachedId;                // cached id
+    cf::CfObject* mCachedObject;      // cached object
 };
 
 // Object-id registry helpers (defined in code_801862C0.cpp).

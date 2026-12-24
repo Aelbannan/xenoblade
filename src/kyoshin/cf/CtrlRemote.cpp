@@ -939,8 +939,7 @@ void cf::CtrlRemote::menuComboSweep()
         return;
     }
     cf::CfObjectActor* pl = player();
-    u32 v = *pl->mObjectState->getStateData();
-    if (testActorStatus(pl, &v, 0x803) == 0) {
+    if (pl->hasActorStatus(0x803) == 0) {
         return;
     }
     u32 bs = cf::CBattleManager::getInstance()->mChain.mHead.field_2;
@@ -991,10 +990,10 @@ void cf::CtrlRemote::menuComboSweep()
                  i < holder1.get()->mObjList.mCount;
                  i++) {
                 cf::CfObjectActor* acc = MapFx_ResolveOwner(holder1.get()->getObjectAt(i));
-                if (acc->unkB18 != 0 || (acc->ring.unk4 & 0x10) != 0) {
+                if (acc->mOrderTargetId != 0 || (acc->ring.unk4 & 0x10) != 0) {
                     flag = true;
                 }
-                acc->unkB18 = 0;
+                acc->mOrderTargetId = 0;
                 acc->ring.unk4 &= ~0x10;
             }
             if (flag) {
@@ -1018,10 +1017,10 @@ void cf::CtrlRemote::menuComboSweep()
                     // Retail reloads the voice handle id from the handle each
                     // iteration (lwz r4, 0x74(r31) inside the loop body).
                     u32 hv = handle->getObjectId();
-                    if (acc->unkB18 != hv || (acc->ring.unk4 & 0x10) != 0) {
+                    if (acc->mOrderTargetId != hv || (acc->ring.unk4 & 0x10) != 0) {
                         flag2 = true;
                     }
-                    acc->unkB18 = hv;
+                    acc->mOrderTargetId = hv;
                     acc->ring.unk4 &= ~0x10;
                 }
                 if (flag2) {
@@ -1044,7 +1043,7 @@ void cf::CtrlRemote::menuComboSweep()
                          i < holder3.get()->mObjList.mCount;
                          i++) {
                         cf::CfObjectActor* acc = MapFx_ResolveOwner(holder3.get()->getObjectAt(i));
-                        acc->unkB18 = 0;
+                        acc->mOrderTargetId = 0;
                         flag3 = true;
                         acc->ring.unk4 |= 0x10;
                     }
@@ -1078,7 +1077,6 @@ void cf::CtrlRemote::artsWindowDispatch()
     u32 mask;
     cf::CVisionSub* ea;
     s32 page;
-    u32 gateVal;
 
     sub = static_cast<CfObjectImplPc*>(player()->mImpl);
     mode = CfCmd_PickChain(&sub->mChainPick, sub->mActor, 0, 0);
@@ -1126,15 +1124,14 @@ void cf::CtrlRemote::artsWindowDispatch()
             if (ea != NULL) {
                 page = fd->getZealResult();
                 if ((u32)(page - 1) <= 1) {
-                    ea->field_824 |= 0x00080000;
+                    ea->mFlags |= 0x00080000;
                 }
             }
         }
     }
 
     cf::CfObjectActor* pl = player();
-    gateVal = *pl->mObjectState->getStateData();
-    if (testActorStatus(pl, &gateVal, 0xA) != 0) {
+    if (pl->hasActorStatus(0xA) != 0) {
         return;
     }
 
@@ -1143,11 +1140,11 @@ void cf::CtrlRemote::artsWindowDispatch()
 
     switch (mode) {
     case 1:
-        prm.unk00 = obj374->getObjectId();
+        prm.mTargetId = obj374->getObjectId();
         prm.entry.b9 = cf::CAIActionEntry::AI_ACTION_TYPE_53;
         prm.entry.b10 = 100;
-        prm.unk12 = 0;
-        prm.unk14 = 0.0f;
+        prm.mArtsSlot = 0;
+        prm.mDelay = 0.0f;
         prm.entry.flags = 0;
         prm.entry.b2 = cf::CAIActionEntry::AI_ACTION_TARGET_PASSTHROUGH;
         if (player()->mTarget[0] != NULL) {
@@ -1156,11 +1153,11 @@ void cf::CtrlRemote::artsWindowDispatch()
         }
         break;
     case 2:
-        prm.unk00 = obj374->getObjectId();
+        prm.mTargetId = obj374->getObjectId();
         prm.entry.b9 = cf::CAIActionEntry::AI_ACTION_TYPE_54;
         prm.entry.b10 = 100;
-        prm.unk12 = 0;
-        prm.unk14 = 0.0f;
+        prm.mArtsSlot = 0;
+        prm.mDelay = 0.0f;
         prm.entry.flags = 0;
         prm.entry.b2 = cf::CAIActionEntry::AI_ACTION_TARGET_PASSTHROUGH;
         if (player()->mTarget[0] != NULL) {
@@ -1169,11 +1166,11 @@ void cf::CtrlRemote::artsWindowDispatch()
         }
         break;
     case 3:
-        prm.unk00 = obj374->getObjectId();
+        prm.mTargetId = obj374->getObjectId();
         prm.entry.b9 = cf::CAIActionEntry::AI_ACTION_TYPE_55;
         prm.entry.b10 = 100;
-        prm.unk12 = 0;
-        prm.unk14 = 0.0f;
+        prm.mArtsSlot = 0;
+        prm.mDelay = 0.0f;
         prm.entry.flags = 0;
         prm.entry.b2 = cf::CAIActionEntry::AI_ACTION_TARGET_PASSTHROUGH;
         if (player()->mTarget[0] != NULL) {
@@ -1182,11 +1179,11 @@ void cf::CtrlRemote::artsWindowDispatch()
         }
         break;
     case 7:
-        prm.unk00 = obj374->getObjectId();
+        prm.mTargetId = obj374->getObjectId();
         prm.entry.b9 = cf::CAIActionEntry::AI_ACTION_TYPE_59;
         prm.entry.b10 = 100;
-        prm.unk12 = 0;
-        prm.unk14 = 0.0f;
+        prm.mArtsSlot = 0;
+        prm.mDelay = 0.0f;
         prm.entry.flags = 0;
         prm.entry.b2 = cf::CAIActionEntry::AI_ACTION_TARGET_PASSTHROUGH;
         if (player()->mTarget[0] != NULL) {
@@ -1195,11 +1192,11 @@ void cf::CtrlRemote::artsWindowDispatch()
         }
         break;
     case 8:
-        prm.unk00 = obj374->getObjectId();
+        prm.mTargetId = obj374->getObjectId();
         prm.entry.b9 = cf::CAIActionEntry::AI_ACTION_TYPE_60;
         prm.entry.b10 = 100;
-        prm.unk12 = 0;
-        prm.unk14 = 0.0f;
+        prm.mArtsSlot = 0;
+        prm.mDelay = 0.0f;
         prm.entry.flags = 0;
         prm.entry.b2 = cf::CAIActionEntry::AI_ACTION_TARGET_PASSTHROUGH;
         if (player()->mTarget[0] != NULL) {
@@ -1213,7 +1210,7 @@ void cf::CtrlRemote::artsWindowDispatch()
         }
         {
             vision = &cf::CBattleManager::getInstance()->mVision;
-            chainId = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj()->field_00;
+            chainId = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj()->mActorId;
             if (cf::CBattleManager::getInstance()->unk20C8.Tmr_Start(
                     player(), obj374, chainId) != 0) {
                 CCharVoiceMan_PushChainVoiceNode(player(), obj374);

@@ -203,7 +203,7 @@ int BmVoice_FindEquip(cf::CfObjectActor* owner) {
     if (equip == NULL)
         return -1;
 
-    return bmDrawVoice(p->weapon[equip->unk77], 2);
+    return bmDrawVoice(p->weapon[equip->mIdx], 2);
 }
 
 // The voice for how much of the gauge is left after a change by `arg`: one per
@@ -314,9 +314,7 @@ CVS_THREAD_BATTLE_MAIN* CVS_THREAD_BATTLE_MAIN::create(int arg) {
     if (handle == NULL)
         return NULL;
 
-    u32 captured =
-        *handle->mObjectState->getStateData();
-    if (testActorStatus(handle, &captured, 0x803) == 0)
+    if (handle->hasActorStatus(0x803) == 0)
         return NULL;
 
     if (handle->isDead() != 0)

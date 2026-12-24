@@ -109,14 +109,14 @@ void cf::CtrlAct::updateActMain() {
             if (this->mPlayer->ring.queue.mSize != 0) {
                 for (int i = 0; i < (int)this->mPlayer->ring.queue.mSize; i++) {
                     cf::CAIActionSlot& e = this->mPlayer->ring.queue[i];
-                    if (e.unk18 != 0) {
+                    if (e.mArts != 0) {
                         if (e.entry.b9 == cf::CAIActionEntry::AI_ACTION_TYPE_3) {
                             float* h = this->mPlayer->getHitRangeNear();
                             if (height > h[0]) {
                                 height = this->mPlayer->getHitRangeNear()[0];
                             }
                         } else {
-                            f32 h = e.unk18->unk60;
+                            f32 h = e.mArts->mRange;
                             if (height > h) {
                                 height = h;
                             }
@@ -325,31 +325,31 @@ void cf::CtrlAct::parseActEntry() {
 
     if (mPlayer->fetchAction(&entry) != 0) {
         if (entry.entry.flags & 0x20) {
-            if (entry.unk1C == 2) {
+            if (entry.mReason == 2) {
                 return;
             }
             cf::CActorMove* move = mPlayer->getSelectedMove();
             move->init();
-            move->mTargetId = entry.unk00;
-            move->mArts = entry.unk18;
+            move->mTargetId = entry.mTargetId;
+            move->mArts = entry.mArts;
             if ((mPlayer->mKindFlags & cf::CfObject::KIND_PC) && cf::CAIActionEntry::AI_ACTION_TYPE_5 <= entry.entry.b9 &&
                 entry.entry.b9 <= cf::CAIActionEntry::AI_ACTION_TYPE_12) {
-                move->mActionNo = move->mArts->unk76 + 7;
+                move->mActionNo = move->mArts->mActIdx + 7;
                 move->mFlags[1].flags |= 0x40000800;
             } else {
-                move->mActionNo = move->mArts->unk76 + 0x10;
+                move->mActionNo = move->mArts->mActIdx + 0x10;
                 if ((mPlayer->mKindFlags & cf::CfObject::KIND_ENE) && move->mArts->getArtsType() == 1) {
                     move->mFlags[1].flags |= 0x40000800;
                 } else {
                     move->mFlags[1].flags |= 0x40000400;
                 }
             }
-            if (move->mArts->unk78 & 0x8000) {
+            if (move->mArts->mFlags & 0x8000) {
                 mPlayer->setActBranch(1);
             }
             if (mPlayer->hasActorStatus(0x806) == 0) {
                 mPlayer->startAct(0x11, 0, -1, 1);
-                entry.unk18->unk7C = entry.unk18->unk2C;
+                entry.mArts->mCastLeft = entry.mArts->mCast;
                 cf::CBattleManager::getInstance()->CBattleMan_TickVision(mPlayer, move);
             }
             return;
@@ -399,23 +399,23 @@ void cf::CtrlAct::parseActEntry() {
             runArtsAttack(&entry);
             break;
         case cf::CAIActionEntry::AI_ACTION_TYPE_53:
-            MapFx_ResolveOwner(findObjectById(entry.unk00));
+            MapFx_ResolveOwner(findObjectById(entry.mTargetId));
             mPlayer->startAct(0x1b, 0, 4, 1);
             break;
         case cf::CAIActionEntry::AI_ACTION_TYPE_54: {
-            cf::CfObjectActor* src = MapFx_ResolveOwner(findObjectById(entry.unk00));
+            cf::CfObjectActor* src = MapFx_ResolveOwner(findObjectById(entry.mTargetId));
             mPlayer->startAct(0x1b, 0, 1, 1);
             CCharVoiceMan_EnqueueCtrlActVoiceA(mPlayer, src);
             break;
         }
         case cf::CAIActionEntry::AI_ACTION_TYPE_55: {
-            cf::CfObjectActor* src = MapFx_ResolveOwner(findObjectById(entry.unk00));
+            cf::CfObjectActor* src = MapFx_ResolveOwner(findObjectById(entry.mTargetId));
             mPlayer->startAct(0x1b, 0, 0, 1);
             CCharVoiceMan_EnqueueCtrlActVoiceB(mPlayer, src);
             break;
         }
         case cf::CAIActionEntry::AI_ACTION_TYPE_59: {
-            cf::CfObjectActor* src = MapFx_ResolveOwner(findObjectById(entry.unk00));
+            cf::CfObjectActor* src = MapFx_ResolveOwner(findObjectById(entry.mTargetId));
             mPlayer->startAct(0x1b, 0, 2, 1);
             CCharVoiceMan_EnqueueCtrlActVoiceC(mPlayer, src);
             break;
@@ -473,7 +473,7 @@ void cf::CtrlAct::parseActEntry() {
             ctrlActSetupActionKind(CtrlActFlags::CTRL_ACT_KIND_DECAY_TIMER, 0);
             break;
         case cf::CAIActionEntry::AI_ACTION_TYPE_56: {
-            cf::CfObjectActor* target = MapFx_ResolveOwner(findObjectById(entry.unk00));
+            cf::CfObjectActor* target = MapFx_ResolveOwner(findObjectById(entry.mTargetId));
             if (target != nullptr) {
                 target->ring.unk4 |= 8;
             }
@@ -507,8 +507,8 @@ void cf::CtrlAct::parseActEntry() {
         case cf::CAIActionEntry::AI_ACTION_TYPE_78:
         case cf::CAIActionEntry::AI_ACTION_TYPE_79:
         case cf::CAIActionEntry::AI_ACTION_TYPE_80: {
-            cf::CAttackParam* arts = mPlayer->getArtsSet()->getArtsParamByIdx(entry.unk12);
-            arts->unk80 = arts->getArtsGaugeMax();
+            cf::CAttackParam* arts = mPlayer->getArtsSet()->getArtsParamByIdx(entry.mArtsSlot);
+            arts->mRecastLeft = arts->getRecast();
             break;
         }
         case cf::CAIActionEntry::AI_ACTION_TYPE_81:
@@ -528,13 +528,13 @@ void cf::CtrlAct::parseActEntry() {
             break;
         }
     } else if (entry.entry.flags & 0x20) {
-        switch (entry.unk1C) {
+        switch (entry.mReason) {
         case 4:
         case 5:
         case 6:
         case 10:
             mPlayer->trailer.entry.flags &= ~0x20;
-            entry.unk18->unk7C = 0.0f;
+            entry.mArts->mCastLeft = 0.0f;
             mPlayer->startAct(0x31, 0, -1, 1);
             mPlayer->clearTrailer();
             break;
@@ -546,7 +546,7 @@ void cf::CtrlAct::parseActEntry() {
             break;
         }
     } else {
-        u32 id = entry.unk00;
+        u32 id = entry.mTargetId;
         u32 self = mPlayer->CObjectParam_getTargetId();
         if (self != id && (entry.entry.flags & 0x400)) {
             mPlayer->mImpl->rebindHandler(id);
@@ -558,10 +558,10 @@ void cf::CtrlAct::parseActEntry() {
 // rate. Calls the +0x0C virtual on itself (retail r12 ABI dispatch). The
 // (f32)(int) product conversion emits MWCC's 2^52 trick
 // (lis 0x4330 / xoris / lfd / fsubs) for the signed int -> float cast.
-float cf::CAttackParam::getArtsGaugeMax() {
-    int prod = unk6C[4] * (getArtsFlagByte() - 1);
+float cf::CAttackParam::getRecast() {
+    int prod = mGrow[4] * (getArtsLevel() - 1);
     float fprod = (float)prod;
-    return unk30 * (1.0f - (fprod / 100.0f));
+    return mRecast * (1.0f - (fprod / 100.0f));
 }
 
 // Attack-action setup: gate on the player and source
@@ -574,11 +574,11 @@ int cf::CtrlAct::dispatchEntry(cf::CAIActionSlot* entry) {
     // compiler reloads it per block like the retail code; the casts only
     // select real virtual dispatch through the cf::CfObjectActor interface.
     cf::CActorMove* sub = this->mPlayer->getSelectedMove();
-    sub->mTargetId = entry->unk00;
+    sub->mTargetId = entry->mTargetId;
     int kind = 0;
     cf::CfObjectActor* p;
     u8 b = entry->entry.b9;
-    s16 atkIndex = entry->unk12;
+    s16 atkIndex = entry->mArtsSlot;
     if (b == cf::CAIActionEntry::AI_ACTION_TYPE_2 ||
         b == cf::CAIActionEntry::AI_ACTION_TYPE_3 || (u8)(b + 0xac) <= 1) {
         kind = b;
@@ -586,40 +586,25 @@ int cf::CtrlAct::dispatchEntry(cf::CAIActionSlot* entry) {
     int ok = 1;
     {
         p = this->mPlayer;
-        u32 local14;
-        if (testActorStatus(p,
-                          (u32*)(local14 = *(u32*)p->mObjectState->getStateData(), &local14),
-                          9)
-            == 0) {
+        if (p->hasActorStatus(9) == 0) {
             p = this->mPlayer;
-            u32 local10;
-            if (testActorStatus(p,
-                              (u32*)(local10 = *(u32*)p->mObjectState->getStateData(),
-                                     &local10),
-                              6)
-                == 0) {
+            if (p->hasActorStatus(6) == 0) {
                 p = this->mPlayer;
-                u32 localC;
-                if (testActorStatus(p,
-                                  (u32*)(localC = *(u32*)p->mObjectState->getStateData(),
-                                         &localC),
-                                  0x12)
-                    == 0) {
+                if (p->hasActorStatus(0x12) == 0) {
                     return 0;
                 }
             }
         }
     }
     cf::CfObjectActor* src =
-        MapFx_ResolveOwner(findObjectById((int)entry->unk00));
+        MapFx_ResolveOwner(findObjectById((int)entry->mTargetId));
     if (src == NULL) {
         return 0;
     }
     if (src->isDead() != 0) {
         return 0;
     }
-    u32 local8 = *src->mObjectState->getStateData();
-    if (testActorStatus(src, &local8, 0x100000) == 0) {
+    if (src->hasActorStatus(0x100000) == 0) {
         return 0;
     }
     if (src == this->mPlayer) {
@@ -632,9 +617,9 @@ int cf::CtrlAct::dispatchEntry(cf::CAIActionSlot* entry) {
         cf::CAttackParam* atk = base->getAtkParam(atkIndex);
         cf::CActorMove* state = this->mPlayer->getSelectedMove();
         state->init();
-        state->mArts = entry->unk18;
-        state->mTargetId = entry->unk00;
-        int atkCount = atk->unk76 + 1;
+        state->mArts = entry->mArts;
+        state->mTargetId = entry->mTargetId;
+        int atkCount = atk->mActIdx + 1;
         this->mField18 = atkCount;
         state->mActionNo = atkCount;
         // kind selects extra bits in the 0x78 flag word: base 0x40000200,
@@ -658,8 +643,8 @@ int cf::CtrlAct::dispatchEntry(cf::CAIActionSlot* entry) {
 // arts container and battle state are probed, restored, and the facing
 // virtuals run before the block is committed.
 int cf::CtrlAct::runArtsAttack(cf::CAIActionSlot* entry) {
-    s16 atkIndex = entry->unk12;
-    cf::CfObjectActor* src = MapFx_ResolveOwner(findObjectById((int)entry->unk00));
+    s16 atkIndex = entry->mArtsSlot;
+    cf::CfObjectActor* src = MapFx_ResolveOwner(findObjectById((int)entry->mTargetId));
     int arts = getArtsSlotByFlatIdx(this->mPlayer->getArtsSet(), atkIndex);
     cf::CAttackParam* atk = this->mPlayer->getArtsSet()->getArtsParamByIdx(atkIndex);
     if (arts == 0) {
@@ -672,30 +657,30 @@ int cf::CtrlAct::runArtsAttack(cf::CAIActionSlot* entry) {
         return 0;
     }
     if (cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj() != 0) {
-        if ((cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj()->field_824 & 0x100000) == 0
+        if ((cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj()->mFlags & 0x100000) == 0
             && cf::CBattleManager::getInstance()->mVision.installVisionStateCallback(this->mPlayer) != 0) {
             return 0;
         }
     }
     cf::CActorMove* sub = this->mPlayer->getSelectedMove();
     cf::CVisionSub* vs = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
-    if (vs != 0 && vs->field_00 == this->mPlayer->mObjectId) {
+    if (vs != 0 && vs->mActorId == this->mPlayer->mObjectId) {
         // battle target matches: keep the existing block
     } else if ((sub->mFlags[1].flags & 0x08000000) == 0) {
         // fresh state block
         sub->init();
     }
-    sub->mArts = entry->unk18;
-    sub->mTargetId = entry->unk00;
+    sub->mArts = entry->mArts;
+    sub->mTargetId = entry->mTargetId;
     if ((this->mPlayer->mKindFlags & cf::CfObject::KIND_PC) &&
         cf::CAIActionEntry::AI_ACTION_TYPE_5 <= entry->entry.b9 &&
         entry->entry.b9 <= cf::CAIActionEntry::AI_ACTION_TYPE_12) {
-        int count = atk->unk76 + 7;
+        int count = atk->mActIdx + 7;
         this->mField18 = count;
         sub->mActionNo = count;
         sub->mFlags[1].flags |= 0x40000800;
     } else {
-        int count = atk->unk76 + 0x10;
+        int count = atk->mActIdx + 0x10;
         this->mField18 = count;
         sub->mActionNo = count;
         if ((this->mPlayer->mKindFlags & cf::CfObject::KIND_ENE) && atk->getArtsType() == 1) {
@@ -710,19 +695,19 @@ int cf::CtrlAct::runArtsAttack(cf::CAIActionSlot* entry) {
         this->mPlayer->clearStatusId(0xeb);
         return 1;
     }
-    if (isBattleEventKind3(atk->unk48) != 0) {
+    if (isBattleEventKind3(atk->mStType) != 0) {
         if (this->mPlayer->mHeldStatusId != 0) {
             u8 v = (((cf::CBattleManager*)cf::CBattleManager::getInstance())->mChain.mHead.field_2);
             bool chaining = cf::CHAIN_STATE_START <= v && v <= cf::CHAIN_STATE_END_VOICES;
             if (!chaining &&
                 (this->mPlayer->trailer.entry.flags & 0x1000) == 0) {
-                if (this->mPlayer->mHeldStatusId == atk->unk48) {
+                if (this->mPlayer->mHeldStatusId == atk->mStType) {
                     this->mPlayer->clearStatusId(this->mPlayer->mHeldStatusId);
                     return 1;
                 }
             } else {
                 cf::CBattleState& state = *this->mPlayer;
-                if (this->mPlayer->mHeldStatusId == 0xea && (s32)atk->unk48 == 0xea) {
+                if (this->mPlayer->mHeldStatusId == 0xea && (s32)atk->mStType == 0xea) {
                     state.clearStatusId(this->mPlayer->mHeldStatusId);
                     return 1;
                 }
@@ -1155,8 +1140,7 @@ void cf::CtrlAct::ctrlActState4Handler() {
     f32 x8;
     cf::CfObjectActor* player = ((cf::CfObjectActor*)this->mPlayer);
     {
-        u32 local = *player->mObjectState->getStateData();
-        if (testActorStatus(player, &local, 0x807) == 0) {
+        if (player->hasActorStatus(0x807) == 0) {
             memset(&this->mPos30, 0, 0x2c);
             this->mPlayer->requestItemLoad(0x40);
             return;
@@ -1357,9 +1341,7 @@ void cf::CtrlAct::loadActionSrc() {
 // path.
 void cf::CtrlAct::ctrlActHandleCase4Move() {
     cf::CfObjectActor* player = ((cf::CfObjectActor*)this->mPlayer);
-    u32 id = *player->mObjectState->getStateData();
-    u32 local = id;
-    if (testActorStatus(player, &local, 0x807) == 0) {
+    if (player->hasActorStatus(0x807) == 0) {
         memset(&this->mPos30, 0, 0x2c);
         this->mPlayer->requestItemLoad(0x40);
     } else {

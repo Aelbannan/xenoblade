@@ -97,13 +97,6 @@ inline ::CScnItemModel* cf::CfObjectImplMove::getAttachModel(int i) const {
     return mDriver->mWeaponModels[i];
 }
 
-// name-guess: actorHasStatus. Reads the actor's status-holder id word and
-// tests `id` against it (retail re-reads the actor per call).
-static inline s32 actorHasStatus(cf::CfObjectActor* actor, u32 id) {
-    u32 v = *actor->mObjectState->getStateData();
-    return testActorStatus(actor, &v, id);
-}
-
 // Move-start dispatcher: plays the entry sound for ids 0x111/0x112, then
 // runs the per-id jump-table body (embedded-handler teardown, driver state
 // resets, and move-state requests), and finally forwards the param through
@@ -144,11 +137,11 @@ void cf::CfObjectImplMove::dispatchStart(const cf::CBattleStateEntry* param) {
             mst.ring.queue.mFront = 0;
         }
         mActor->ringCompact();
-        mActor->unkB18 = 0;
+        mActor->mOrderTargetId = 0;
         mActor->ring.unk4 &= ~0x10;
         // Retail caches the actor in r29 for exactly this probe pair.
         {
-            if (actorHasStatus(mActor, 0x805) == 0) {
+            if (mActor->hasActorStatus(0x805) == 0) {
                 // Re-request the base move state unless the c4 object
                 // reports 5.
             cf::CfObjectMove& move = *mActor;
@@ -185,14 +178,14 @@ void cf::CfObjectImplMove::dispatchStart(const cf::CBattleStateEntry* param) {
     case 6:
         // Registration probe 0x802: on success push command 0x100 into the
         // embedded sub-object.
-        if (actorHasStatus(mActor, 0x802) != 0)
+        if (mActor->hasActorStatus(0x802) != 0)
             mActor->setStateBitMask(0x100);
         break;
     case 9:
     case 0xb:
         // Clear the request word and presentation bit and tear down the
         // buffer, then share the 0xa/0xc-0xe sub-object teardown.
-        mActor->unkB18 = 0;
+        mActor->mOrderTargetId = 0;
         mActor->ring.unk4 &= ~0x10;
         mActor->clearTrailer();
         // fallthrough
@@ -208,14 +201,14 @@ void cf::CfObjectImplMove::dispatchStart(const cf::CBattleStateEntry* param) {
             // arms as separate bodies.
             cf::CfObjectActor* ac = mActor;
             if ((ac->mKindFlags & cf::CfObject::KIND_PC) != 0) {
-                if (actorHasStatus(ac, 0xa) != 0)
+                if (ac->hasActorStatus(0xa) != 0)
                     mActor->startAct(0x31, 0, -1, 1);
             } else {
-                if (actorHasStatus(ac, 0xa) != 0)
+                if (ac->hasActorStatus(0xa) != 0)
                     mActor->startAct(0x31, 0, -1, 1);
             }
         } else {
-            if (actorHasStatus(mActor, 0x805) == 0)
+            if (mActor->hasActorStatus(0x805) == 0)
                 mActor->startAct(0x31, 0, -1, 1);
         }
         // Release handlers 0xee..0xf8.
@@ -307,21 +300,21 @@ void cf::CfObjectImplMove::dispatchEvent(const cf::CBattleStateEntry* param) {
             break;
         cf::CVisionSub* bmId = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
         if (bmId == nullptr ||
-            mActor->mObjectId != bmId->field_00)
+            mActor->mObjectId != bmId->mActorId)
             break;
-        cf::CAttackParam* src = bmId->getSubObject();
+        cf::CAttackParam* src = bmId->getArts();
         cf::CAIActionSlot req;
         if (src != nullptr) {
-            u8 id = src->unk77;
+            u8 id = src->mIdx;
             req.entry.b9 = cf::CAIActionEntry::AI_ACTION_TYPE_90;
-            req.unk12 = id;
-            req.unk14 = 0.0f;
+            req.mArtsSlot = id;
+            req.mDelay = 0.0f;
             req.entry.flags = 0;
             req.entry.b2 = cf::CAIActionEntry::AI_ACTION_TARGET_DEFAULT;
         } else {
             req.entry.b9 = cf::CAIActionEntry::AI_ACTION_TYPE_4;
-            req.unk12 = -1;
-            req.unk14 = 0.0f;
+            req.mArtsSlot = -1;
+            req.mDelay = 0.0f;
             req.entry.flags = 0;
             req.entry.b2 = cf::CAIActionEntry::AI_ACTION_TARGET_DEFAULT;
         }
@@ -332,9 +325,9 @@ void cf::CfObjectImplMove::dispatchEvent(const cf::CBattleStateEntry* param) {
         // Handler re-registration: all three probes must come back empty;
         // then request state 0x30 unless the driver flag (or its +0x4ec
         // mirror on the +0xc4 object) blocks it.
-        if (actorHasStatus(mActor, 0x1a) != 0)
+        if (mActor->hasActorStatus(0x1a) != 0)
             break;
-        if (actorHasStatus(mActor, 0x19) != 0)
+        if (mActor->hasActorStatus(0x19) != 0)
             break;
         if (mActor->isDead() != 0)
             break;
@@ -355,20 +348,20 @@ void cf::CfObjectImplMove::dispatchEvent(const cf::CBattleStateEntry* param) {
             break;
         cf::CVisionSub* bmId = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
         if (bmId != nullptr &&
-            mActor->mObjectId == bmId->field_00) {
-            cf::CAttackParam* src = bmId->getSubObject();
+            mActor->mObjectId == bmId->mActorId) {
+            cf::CAttackParam* src = bmId->getArts();
             cf::CAIActionSlot req;
             if (src != nullptr) {
-                u8 id = src->unk77;
+                u8 id = src->mIdx;
                 req.entry.b9 = cf::CAIActionEntry::AI_ACTION_TYPE_90;
-                req.unk12 = id;
-                req.unk14 = 0.0f;
+                req.mArtsSlot = id;
+                req.mDelay = 0.0f;
                 req.entry.flags = 0;
                 req.entry.b2 = cf::CAIActionEntry::AI_ACTION_TARGET_DEFAULT;
             } else {
                 req.entry.b9 = cf::CAIActionEntry::AI_ACTION_TYPE_4;
-                req.unk12 = -1;
-                req.unk14 = 0.0f;
+                req.mArtsSlot = -1;
+                req.mDelay = 0.0f;
                 req.entry.flags = 0;
                 req.entry.b2 = cf::CAIActionEntry::AI_ACTION_TARGET_DEFAULT;
             }
@@ -376,11 +369,11 @@ void cf::CfObjectImplMove::dispatchEvent(const cf::CBattleStateEntry* param) {
         }
         // Handler probes (ids 0x805/0x1a/0x19), then a conditional 0x31
         // move-state request gated on the driver flag word.
-        if (actorHasStatus(mActor, 0x805) != 0)
+        if (mActor->hasActorStatus(0x805) != 0)
             break;
-        if (actorHasStatus(mActor, 0x1a) != 0)
+        if (mActor->hasActorStatus(0x1a) != 0)
             break;
-        if (actorHasStatus(mActor, 0x19) != 0)
+        if (mActor->hasActorStatus(0x19) != 0)
             break;
         if (mActor->isDead() != 0)
             break;
@@ -493,8 +486,8 @@ void cf::CfObjectImplMove::sweepMoveEffects() {
     } else if (mActor->CObjectParam_getTargetId() == 0) {
         mActor->dispatchItemLoad(0x800000);
     }
-    if ((actorHasStatus(mActor, 6) != 0 || actorHasStatus(mActor, 0x806) != 0) &&
-        (actorHasStatus(mActor, 0x400000) != 0 || actorHasStatus(mActor, 0x800000) != 0)) {
+    if ((mActor->hasActorStatus(6) != 0 || mActor->hasActorStatus(0x806) != 0) &&
+        (mActor->hasActorStatus(0x400000) != 0 || mActor->hasActorStatus(0x800000) != 0)) {
         CfEnumListHolder holder;
         holder.get()->startEnumObjects(0x20, 0x800);
         ml::CVec3* pos = dispatchObjectFunc23();
@@ -506,10 +499,10 @@ void cf::CfObjectImplMove::sweepMoveEffects() {
             cf::CfObjectActor* arg =
                 static_cast<cf::CfObjectActor*>(static_cast<cf::CfObjectMove*>(holder.get()->getObjectAt(0)));
             mActor->addHate(arg, 0.0f, 0.0f, 0.0f);
-            if (actorHasStatus(mActor, 0x806) == 0) {
+            if (mActor->hasActorStatus(0x806) == 0) {
                 mActor->clearTrailer();
             }
-        } else if (actorHasStatus(mActor, 0x806) != 0) {
+        } else if (mActor->hasActorStatus(0x806) != 0) {
             // No targets left: clear the driver state and re-register the sub-object.
             cf::CAIAction& mst = *mActor;
             mst.ring.queue.mSize = 0;
@@ -524,7 +517,7 @@ void cf::CfObjectImplMove::sweepMoveEffects() {
             }
         }
     }
-    if (actorHasStatus(mActor, 5) != 0 && *mActor->getAttackTimer() > 0.0f) {
+    if (mActor->hasActorStatus(5) != 0 && *mActor->getAttackTimer() > 0.0f) {
         mActor->setStateBitMask(0x200);
     }
 }
@@ -1123,15 +1116,15 @@ void cf::CfObjectImplMove::driveTransition(CActParamAnim* src, u32 kind, u32, u3
         // Presentation chain: walk the actor's stats entry list; when a chained
         // item carries a live state halfword, raise it on this object.
         if (mActor->getMoveAt(0)->mArts != nullptr) {
-            if (mActor->getMoveAt(0)->mArts->unk48 != 0) {
+            if (mActor->getMoveAt(0)->mArts->mStType != 0) {
                 CActorMove* entry = mActor->getMoveAt(0);
-                gatePresent(entry->mArts->unk48);
+                gatePresent(entry->mArts->mStType);
             }
         }
         if ((mActor->getMoveAt(0)->mFlags[1].flags & 0x400) != 0) {
             if (mActor->getMoveIndex() == 0) {
                 CActorMove* entry = mActor->getMoveAt(0);
-                CfObjectImplMove::gateEventCmd(entry->mArts->unk48);
+                CfObjectImplMove::gateEventCmd(entry->mArts->mStType);
             }
         }
         mActor->setActSpeedScale(1.0f);
@@ -1156,7 +1149,7 @@ void cf::CfObjectImplMove::driveTransition(CActParamAnim* src, u32 kind, u32, u3
     if (kind == 0x31) {
         if (!cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000)) {
             if (cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj() == nullptr ||
-                (cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj()->field_824 & 0x100000) == 0) {
+                (cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj()->mFlags & 0x100000) == 0) {
                 mActor->clearAllMoves();
             }
         }
@@ -1172,7 +1165,7 @@ void cf::CfObjectImplMove::driveTransition(CActParamAnim* src, u32 kind, u32, u3
                 mActor->isStatusActive(9) == 0 &&
                 mActor->isStatusActive(0xc) == 0 &&
                 mActor->isStatusActive(0xb) == 0 &&
-                (cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj()->field_824 & 0x100000) == 0) {
+                (cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj()->mFlags & 0x100000) == 0) {
                 cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj()->reset();
             }
         }
@@ -1187,8 +1180,8 @@ void cf::CfObjectImplMove::driveTransition(CActParamAnim* src, u32 kind, u32, u3
             if (cf::CBattleManager::getInstance()->listHasValue(actor) == 0) {
                 cf::CfObjectActor* member = mActor;
                 if ((member->mActorFlags & 0x08000000) == 0 &&
-                    actorHasStatus(member, 0x1d) == 0 &&
-                    actorHasStatus(mActor, 8) == 0 &&
+                    member->hasActorStatus(0x1d) == 0 &&
+                    mActor->hasActorStatus(8) == 0 &&
                     mActor->checkStateFlags(0x200) == 0) {
                     cf::CBattleManager::getInstance()->registerBattleActor(mActor);
                 }
@@ -1203,7 +1196,7 @@ void cf::CfObjectImplMove::driveTransition(CActParamAnim* src, u32 kind, u32, u3
             actor->dispatchItemLoad(0x11);
         } else if (actor->getMoveState() == 0xa) {
             actor->dispatchItemLoad(0x10);
-        } else if (actorHasStatus(actor, 1) == 0 && actorHasStatus(mActor, 2) == 0) {
+        } else if (actor->hasActorStatus(1) == 0 && mActor->hasActorStatus(2) == 0) {
             mActor->setStateBitFlag(0x200);
             mActor->dispatchItemLoad(3);
         }
@@ -1281,7 +1274,7 @@ void cf::CfObjectImplMove::driveTransition(CActParamAnim* src, u32 kind, u32, u3
         mActor->clearStateWord4();
         mActor->ring.queue.clear();
         mActor->dispatchItemLoad(0x1c);
-        mActor->unkB18 = 0;
+        mActor->mOrderTargetId = 0;
         mActor->ring.unk4 &= ~0x10;
         break;
     case 0x2f:
@@ -1300,7 +1293,7 @@ void cf::CfObjectImplMove::driveTransition(CActParamAnim* src, u32 kind, u32, u3
         } else {
             mActor->dispatchItemLoad(9);
         }
-        if (actorHasStatus(mActor, 9) != 0) {
+        if (mActor->hasActorStatus(9) != 0) {
             f32 val = mActor->getRateBonus2()->attackSpeed;
             if (val > 0.0f) {
                 mActor->setActSpeedScale(1.0f + val / 100.0f);
@@ -1314,29 +1307,29 @@ void cf::CfObjectImplMove::driveTransition(CActParamAnim* src, u32 kind, u32, u3
         break;
     }
     case 4:
-        if (actorHasStatus(mActor, 0x802) != 0) {
+        if (mActor->hasActorStatus(0x802) != 0) {
             mActor->dispatchItemLoad(0xe);
             mActor->setStateBitMask(0x100);
-        } else if (actorHasStatus(mActor, 0x805) != 0) {
+        } else if (mActor->hasActorStatus(0x805) != 0) {
             mActor->dispatchItemLoad(0xf);
         } else {
             mActor->dispatchItemLoad(0xd);
         }
         break;
     case 0x2c:
-        if (actorHasStatus(mActor, 0x802) != 0) {
+        if (mActor->hasActorStatus(0x802) != 0) {
             mActor->setStateBitMask(0x100);
         }
         mActor->dispatchItemLoad(0x12);
         break;
     case 0x2e:
-        if (actorHasStatus(mActor, 0x802) != 0) {
+        if (mActor->hasActorStatus(0x802) != 0) {
             mActor->setStateBitMask(0x100);
         }
         mActor->dispatchItemLoad(0x13);
         break;
     case 0x2d:
-        if (actorHasStatus(mActor, 0x802) != 0) {
+        if (mActor->hasActorStatus(0x802) != 0) {
             mActor->setStateBitMask(0x100);
         }
         mActor->dispatchItemLoad(0x14);
@@ -1396,10 +1389,10 @@ void cf::CfObjectImplMove::resetStateDriver() {
     cf::CActorMove* item = mActor->getMoveAt(0);
     if (item->mArts != nullptr) {
         cf::CActorMove* item2 = mActor->getMoveAt(0);
-        if (item2->mArts->unk48 != 0) {
+        if (item2->mArts->mStType != 0) {
             // Chained item's state halfword is live: forward it as an event id.
             cf::CActorMove* item3 = mActor->getMoveAt(0);
-            gatePresent(item3->mArts->unk48);
+            gatePresent(item3->mArts->mStType);
         }
     }
     item = mActor->getMoveAt(0);
@@ -1407,7 +1400,7 @@ void cf::CfObjectImplMove::resetStateDriver() {
         // Only when the actor's 0x2a8 probe is empty, re-raise the event.
         if (mActor->getMoveIndex() == 0) {
             cf::CActorMove* item4 = mActor->getMoveAt(0);
-            CfObjectImplMove::gateEventCmd(item4->mArts->unk48);
+            CfObjectImplMove::gateEventCmd(item4->mArts->mStType);
         }
     }
     // Release the embedded handler for ids 0xf (slot 0x20) and 0x100
@@ -1419,7 +1412,7 @@ void cf::CfObjectImplMove::resetStateDriver() {
     mActor->CObjectParam_setTargetId(0);
     mActor->dispatchItemLoad(0x08000000);
     mActor->dispatchItemLoad(0x10000000);
-    mActor->unkB18 = 0;
+    mActor->mOrderTargetId = 0;
     mActor->ring.unk4 &= ~0x10;
     cf::CAIAction& mst = *mActor;
     mst.unkAFC = 1;
@@ -1446,13 +1439,11 @@ void cf::CfObjectImplMove::resolveActorRef() {
 void cf::CfObjectImplMove::rebindHandler(u32 id) {
     // Retail reloads mActor (actor) from memory before every use.
     cf::CfObjectActor* actor = mActor;
-    u32 valA = *actor->mObjectState->getStateData();
-    if (testActorStatus(actor, &valA, 0xa) != 0) {
+    if (actor->hasActorStatus(0xa) != 0) {
         return;
     }
     actor = mActor;
-    u32 valB = *actor->mObjectState->getStateData();
-    if (testActorStatus(actor, &valB, 0xb) != 0) {
+    if (actor->hasActorStatus(0xb) != 0) {
         return;
     }
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000)) {
@@ -1484,7 +1475,7 @@ void cf::CfObjectImplMove::syncBattleRoster(u32) {
     if (bmRes == nullptr) {
         return;
     }
-    cf::CfObjectActor* found = MapFx_ResolveOwner(findObjectById((int)bmRes->field_00));
+    cf::CfObjectActor* found = MapFx_ResolveOwner(findObjectById((int)bmRes->mActorId));
     if (found != mActor) {
         return;
     }

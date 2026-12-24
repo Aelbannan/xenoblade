@@ -655,8 +655,8 @@ int CfCamEventManager::pickWeightedRow(int type_, cf::CfObjectActor* src, cf::Cf
     typeA = 2;
     if (src != other) {
         if (arts == 0) return 0;
-        state = arts->unk60 <= 4.0f;
-        typeB = arts->unk5E;
+        state = arts->mRange <= 4.0f;
+        typeB = arts->mRangeType;
         typeA = other->mSize;
     }
 

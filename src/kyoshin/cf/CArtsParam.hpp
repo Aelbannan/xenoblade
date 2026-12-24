@@ -11,7 +11,7 @@ class CArtsSet;
 class CfObjectActor;
 }
 
-// Arts-table lookups indexed by the clamped CAttackParam::unk5A rate class.
+// Arts-table lookups indexed by the clamped knock-back level (CAttackParam::mKbLevel).
 float getArtsFacing(const cf::CAttackParam* artsParam);       // table[clamp(idx,0,4)]
 float getArtsClampedRate(const cf::CAttackParam* artsParam);  // table[clamp(idx,0,5)]
 f32 getArtsScaledSpeed(const cf::CAttackParam* artsParam);    // per-frame-scaled table
@@ -25,7 +25,7 @@ cf::CArtsParam* lookupArtsParamById(cf::CArtsSet* artsSet, int id);
 // Arts usability: checkArtsFull returns the raw gate-flag word, canAIUseArts
 // accepts the arts only when every set flag was allowed by the caller.
 int checkArtsFull(cf::CAttackParam* param, cf::CfObjectActor* actor, int flags);
-// True for arts whose gauge kind (unk5C) is 11.
+// True for arts whose target type (mTargetType) is 11.
 int isArtsSpecialKind(const cf::CAttackParam* artsParam);
 bool hasArtsGauge(const cf::CAttackParam* artsParam);
 int canAIUseArts(cf::CAttackParam* param, cf::CfObjectActor* actor, int flags);

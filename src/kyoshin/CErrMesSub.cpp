@@ -161,8 +161,7 @@ extern "C" cf::CVS_THREAD* ErrWin_PlayBattleVoice_5970(cf::CfObjectActor* owner,
     if (voiceId <= 0) return 0;
 
     // Query the attacker's arts-state word and gate on it.
-    u32 val = *hA->mObjectState->getStateData();
-    if (testActorStatus(hA, &val, 0x803) == 0) return 0;
+    if (hA->hasActorStatus(0x803) == 0) return 0;
     if (CCharVoiceMan_DispatchById(0xa0, 1) == 0) return 0;
 
     RequestVoicePlayback(static_cast<cf::CfObjectMove*>(hA), voiceId, 0xa0);

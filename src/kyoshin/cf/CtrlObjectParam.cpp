@@ -887,7 +887,7 @@ void cf::CtrlObjectParamEntry::rebuildArtsSet() {
                 BdatValue idx = getBdatStringColumnValue(artsList, "idx", id);
                 mParam.getArtsSet()->setArtsSlotRC(id, 0, i);
                 cf::CArtsParam* arts = mParam.getArtsSet()->getArtsParamRC2(0, i);
-                arts->unk88 = &table->rows[rowIdx].arts[idx.b];
+                arts->mLearnState = &table->rows[rowIdx].arts[idx.b];
             }
         }
         if (field_00 == 1) {
@@ -897,7 +897,7 @@ void cf::CtrlObjectParamEntry::rebuildArtsSet() {
                     BdatValue idx = getBdatStringColumnValue(artsList, "idx", id);
                     mParam.getArtsSet()->setArtsSlotRC(id, 1, i);
                     cf::CArtsParam* arts = mParam.getArtsSet()->getArtsParamRC2(1, i);
-                    arts->unk88 = &table->rows[rowIdx].arts[idx.b];
+                    arts->mLearnState = &table->rows[rowIdx].arts[idx.b];
                 }
             }
         }
@@ -907,7 +907,7 @@ void cf::CtrlObjectParamEntry::rebuildArtsSet() {
                 BdatValue idx = getBdatStringColumnValue(artsList, "idx", id);
                 mParam.getArtsSet()->setArtsSlotRC(id, 2, i);
                 cf::CArtsParam* arts = mParam.getArtsSet()->getArtsParamRC2(2, i);
-                arts->unk88 = &table->rows[rowIdx].arts[idx.b];
+                arts->mLearnState = &table->rows[rowIdx].arts[idx.b];
             }
         }
     } else {
@@ -922,51 +922,51 @@ void cf::CtrlObjectParamEntry::rebuildArtsSet() {
             if (id == 0) {
                 arts->clearArtsRecord();
             } else {
-                arts->unk28 = id;
+                arts->mArtsId = id;
                 BdatValue name = getBdatStringColumnValue(artsList, "name", id);
                 arts->mName = name.str;
-                arts->unk78 = getBdatStringColumnValue(artsList, "flag", id).h;
-                arts->unk2C = getBdatStringColumnValue(artsList, "cast", id).b / 10.0f;
-                arts->unk30 = getBdatStringColumnValue(artsList, "recast", id).b;
-                arts->unk34 = (s8)getBdatStringColumnValue(artsList, "tp", id).b;
-                arts->unk36 = (s8)getBdatStringColumnValue(artsList, "dex", id).b;
-                arts->unk38[0] = getBdatStringColumnValue(artsList, "rate1", id).s;
-                arts->unk38[1] = getBdatStringColumnValue(artsList, "rate2", id).s;
-                arts->unk42 = getBdatStringColumnValue(artsList, "arts_type", id).b;
-                arts->unk3C = getBdatStringColumnValue(artsList, "atk_type", id).b;
-                arts->unk3E = getBdatStringColumnValue(artsList, "chain_type", id).b;
-                arts->unk40 = getBdatStringColumnValue(artsList, "elem", id).b;
-                arts->unk43 = getBdatStringColumnValue(artsList, "dmg_type", id).b;
-                arts->unk44 = getBdatStringColumnValue(artsList, "dmg_time", id).b;
-                arts->unk46 = getBdatStringColumnValue(artsList, "hate", id).h;
-                arts->unk58 = getBdatStringColumnValue(artsList, "kb_type", id).b;
-                arts->unk5A = getBdatStringColumnValue(artsList, "kb_lv", id).b;
-                arts->unk5C = getBdatStringColumnValue(artsList, "tgt", id).b;
-                arts->unk5E = getBdatStringColumnValue(artsList, "range_type", id).b;
-                arts->unk60 = getBdatStringColumnValue(artsList, "range", id).h / 100.0f;
-                arts->unk64 = getBdatStringColumnValue(artsList, "range_val", id).h;
-                arts->mpNameStr = getBdatStringColumnValue(artsList, "help", id).str;
-                arts->unk48 = getBdatStringColumnValue(artsList, "st_type", id).h;
-                arts->unk4A = getBdatStringColumnValue(artsList, "st_val", id).b;
-                arts->unk4C = getBdatStringColumnValue(artsList, "st_val2", id).b;
-                arts->unk50 = getBdatStringColumnValue(artsList, "st_time", id).h / 10.0f;
-                arts->unk54 = getBdatStringColumnValue(artsList, "st_itv", id).b / 10.0f;
-                arts->unk66 = getBdatStringColumnValue(artsList, "sp_cnd", id).b;
-                arts->unk67 = getBdatStringColumnValue(artsList, "sp_proc", id).b;
-                arts->unk68 = getBdatStringColumnValue(artsList, "sp_val1", id).s;
-                arts->unk6A = getBdatStringColumnValue(artsList, "sp_val2", id).s;
-                arts->unk6C[0] = getBdatStringColumnValue(artsList, "grow_powl", id).b;
-                arts->unk6C[1] = getBdatStringColumnValue(artsList, "grow_powh", id).b;
-                arts->unk6C[2] = getBdatStringColumnValue(artsList, "grow_st_time", id).b;
-                arts->unk6C[3] = getBdatStringColumnValue(artsList, "grow_st_val", id).b;
-                arts->unk6C[4] = getBdatStringColumnValue(artsList, "glow_recast", id).b;
-                arts->unk72 = getBdatStringColumnValue(artsList, "icon", id).h;
-                arts->unk74 = getBdatStringColumnValue(artsList, "icon_base", id).h;
-                arts->unk76 = getBdatStringColumnValue(artsList, "act_idx", id).b;
-                arts->unk77 = getBdatStringColumnValue(artsList, "idx", id).b;
-                arts->unk78 |= 0x40000000;
-                if (arts->unk42 == 1) {
-                    arts->unk78 |= 0x80000000;
+                arts->mFlags = getBdatStringColumnValue(artsList, "flag", id).h;
+                arts->mCast = getBdatStringColumnValue(artsList, "cast", id).b / 10.0f;
+                arts->mRecast = getBdatStringColumnValue(artsList, "recast", id).b;
+                arts->mTp = (s8)getBdatStringColumnValue(artsList, "tp", id).b;
+                arts->mDex = (s8)getBdatStringColumnValue(artsList, "dex", id).b;
+                arts->mRate[0] = getBdatStringColumnValue(artsList, "rate1", id).s;
+                arts->mRate[1] = getBdatStringColumnValue(artsList, "rate2", id).s;
+                arts->mArtsType = getBdatStringColumnValue(artsList, "arts_type", id).b;
+                arts->mAtkType = getBdatStringColumnValue(artsList, "atk_type", id).b;
+                arts->mChainType = getBdatStringColumnValue(artsList, "chain_type", id).b;
+                arts->mElem = getBdatStringColumnValue(artsList, "elem", id).b;
+                arts->mDmgType = getBdatStringColumnValue(artsList, "dmg_type", id).b;
+                arts->mDmgTime = getBdatStringColumnValue(artsList, "dmg_time", id).b;
+                arts->mHate = getBdatStringColumnValue(artsList, "hate", id).h;
+                arts->mKbType = getBdatStringColumnValue(artsList, "kb_type", id).b;
+                arts->mKbLevel = getBdatStringColumnValue(artsList, "kb_lv", id).b;
+                arts->mTargetType = getBdatStringColumnValue(artsList, "tgt", id).b;
+                arts->mRangeType = getBdatStringColumnValue(artsList, "range_type", id).b;
+                arts->mRange = getBdatStringColumnValue(artsList, "range", id).h / 100.0f;
+                arts->mRangeVal = getBdatStringColumnValue(artsList, "range_val", id).h;
+                arts->mHelp = getBdatStringColumnValue(artsList, "help", id).str;
+                arts->mStType = getBdatStringColumnValue(artsList, "st_type", id).h;
+                arts->mStVal = getBdatStringColumnValue(artsList, "st_val", id).b;
+                arts->mStVal2 = getBdatStringColumnValue(artsList, "st_val2", id).b;
+                arts->mStTime = getBdatStringColumnValue(artsList, "st_time", id).h / 10.0f;
+                arts->mStInterval = getBdatStringColumnValue(artsList, "st_itv", id).b / 10.0f;
+                arts->mSpCond = getBdatStringColumnValue(artsList, "sp_cnd", id).b;
+                arts->mSpProc = getBdatStringColumnValue(artsList, "sp_proc", id).b;
+                arts->mSpVal1 = getBdatStringColumnValue(artsList, "sp_val1", id).s;
+                arts->mSpVal2 = getBdatStringColumnValue(artsList, "sp_val2", id).s;
+                arts->mGrow[0] = getBdatStringColumnValue(artsList, "grow_powl", id).b;
+                arts->mGrow[1] = getBdatStringColumnValue(artsList, "grow_powh", id).b;
+                arts->mGrow[2] = getBdatStringColumnValue(artsList, "grow_st_time", id).b;
+                arts->mGrow[3] = getBdatStringColumnValue(artsList, "grow_st_val", id).b;
+                arts->mGrow[4] = getBdatStringColumnValue(artsList, "glow_recast", id).b;
+                arts->mIcon = getBdatStringColumnValue(artsList, "icon", id).h;
+                arts->mIconBase = getBdatStringColumnValue(artsList, "icon_base", id).h;
+                arts->mActIdx = getBdatStringColumnValue(artsList, "act_idx", id).b;
+                arts->mIdx = getBdatStringColumnValue(artsList, "idx", id).b;
+                arts->mFlags |= 0x40000000;
+                if (arts->mArtsType == 1) {
+                    arts->mFlags |= 0x80000000;
                 }
             }
         }
@@ -978,8 +978,8 @@ void cf::CtrlObjectParamEntry::rebuildArtsSet() {
             for (int j = 0; j < 8; j++) {
                 cf::CArtsParam* arts = mParam.getArtsSet()->getArtsParamRC2(0, i);
                 cf::CArtsParam* prev = old.getArtsParamRC2(0, j);
-                if (arts->unk28 == prev->unk28) {
-                    arts->unk80 = prev->unk80;
+                if (arts->mArtsId == prev->mArtsId) {
+                    arts->mRecastLeft = prev->mRecastLeft;
                 }
             }
         }
@@ -1034,29 +1034,29 @@ void cf::CtrlObjectParamEntry::initArtsSlotSet() {
                 atk->clearArtsRecord();
             } else {
                 atk->mName = getBdatStringColumnValue(fp, "name", slot).asStr();
-                atk->unk78 = getBdatStringColumnValue(fp, "flag", slot).h;
-                atk->unk2C = 0.0f;
-                atk->unk30 = 0.0f;
-                atk->unk36 = (s16)(s8)getBdatStringColumnValue(fp, "dex", slot).b;
-                atk->unk38[0] = getBdatStringColumnValue(fp, "rate", slot).b;
-                atk->unk38[1] = 0;
-                atk->unk40 = 0;
-                atk->unk42 = 0;
-                atk->unk3C = 0;
-                atk->unk43 = 1;
-                atk->unk44 = 1;
-                atk->unk46 = 0;
-                atk->unk58 = 0;
-                atk->unk5A = 0;
-                atk->unk5C = 1;
-                atk->unk5E = 0;
+                atk->mFlags = getBdatStringColumnValue(fp, "flag", slot).h;
+                atk->mCast = 0.0f;
+                atk->mRecast = 0.0f;
+                atk->mDex = (s16)(s8)getBdatStringColumnValue(fp, "dex", slot).b;
+                atk->mRate[0] = getBdatStringColumnValue(fp, "rate", slot).b;
+                atk->mRate[1] = 0;
+                atk->mElem = 0;
+                atk->mArtsType = 0;
+                atk->mAtkType = 0;
+                atk->mDmgType = 1;
+                atk->mDmgTime = 1;
+                atk->mHate = 0;
+                atk->mKbType = 0;
+                atk->mKbLevel = 0;
+                atk->mTargetType = 1;
+                atk->mRangeType = 0;
                 f32 v = *mParam.getAttackAngle();
-                atk->unk64 = (s16)(v * ml::rad2deg);
+                atk->mRangeVal = (s16)(v * ml::rad2deg);
                 u8 action = getBdatStringColumnValue(fp, "act_idx", slot).b;
-                atk->unk76 = action;
-                atk->unk77 = action;
-                if (equip.stats[5].field_1E & 8) atk->unk78 |= 0x2000000;
-                if (equip.stats[5].field_1E & 7) atk->unk78 |= 0x1000000;
+                atk->mActIdx = action;
+                atk->mIdx = action;
+                if (equip.stats[5].field_1E & 8) atk->mFlags |= 0x2000000;
+                if (equip.stats[5].field_1E & 7) atk->mFlags |= 0x1000000;
             }
         }
         cf::CfObjectActor* actor = findObjB28ById(field_00);
@@ -1299,7 +1299,7 @@ int cf::CtrlObjectParamEntry::learnArtsSlots() {
                 if (row->palette[sel][off] == 0) {
                     row->palette[sel][off] = artsId;
                     row->dirty = 1;
-                    mParam.getArtsSet()->getArtsParamRC2(sel, off)->unk88 = slotRow;
+                    mParam.getArtsSet()->getArtsParamRC2(sel, off)->mLearnState = slotRow;
                     mParam.getArtsSet()->setArtsSlotRC(artsId, sel, off);
                     break;
                 }

@@ -128,8 +128,7 @@ static inline bool areAllActorsFree() {
             return false;
         }
         cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(*it);
-        u32 x = *actor->mObjectState->getStateData();
-        if (testActorStatus(actor, &x, 0x1d) != 0) {
+        if (actor->hasActorStatus(0x1d) != 0) {
             return false;
         }
     }

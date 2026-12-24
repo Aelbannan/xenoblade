@@ -116,7 +116,7 @@ public:
     u32 unkAFC;        // 0xAFC
     ml::FixStr<16> mArtsName; // 0xB00 name of the installed table entry
     CfObjectActor* mOwner; // 0xB14 owning actor (this CAIAction is its base at +0x3380)
-    u32 unkB18;        // 0xB18
+    u32 mOrderTargetId; // 0xB18 name-guess: object the player ordered this actor to attack (CtrlRemote.cpp), 0 = none
 };
 
 // Inline in retail (weak copies in CfObjectEne.cpp and wherever else a

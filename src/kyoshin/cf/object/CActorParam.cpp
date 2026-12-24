@@ -408,7 +408,7 @@ cf::CActorParam* CActorParam_copyAll(cf::CActorParam* dst, cf::CActorParam* src)
 
 // Secondary arts-row object at sub (owner: cf::CAttackParam arts family,
 // vptr at +0x84 after its members, cf. CArtsSet.hpp).
-// Slot 0xC is getArtsFlagByte (u8 count); call sites dispatch
+// Slot 0xC is getArtsLevel (u8 count); call sites dispatch
 // through the real base virtual directly, so MWCC emits the retail shape
 // (lwz r12, 0x84(rX) / lwz r12, 0xC(r12) / bctrl) with no manual dispatch.
 
@@ -1315,9 +1315,9 @@ void cf::CActorParam::addEquipStats(cf::CtrlObjectParamEntry* arg) {
         if (this->getAttackSet()->getArtsId(i) == 0) continue;
         cf::CAttackParam* atk = this->getAttackSet()->getAtkParam(i);
         int level = weapon->field_1D;
-        atk->unk40 = level;
-        atk->unk3C = getArtsTier(level);
-        atk->unk60 = this->mCurrentStats.hitRangeFar ? this->mCurrentStats.hitRangeFar : this->mCurrentStats.hitRangeNear;
+        atk->mElem = level;
+        atk->mAtkType = getArtsTier(level);
+        atk->mRange = this->mCurrentStats.hitRangeFar ? this->mCurrentStats.hitRangeFar : this->mCurrentStats.hitRangeNear;
     }
 }
 // us-8017cdb0: CActorParam::updateHateEntries (vtable 0x350). Entries of
@@ -1421,17 +1421,17 @@ void cf::CActorParam::updateRecasts(float f1) {
             if (!testActorStatus(this, this->mObjectState->getStateData(), 0x805)) {
                 if (!testActorStatus(this, this->mObjectState->getStateData(), 0x18) &&
                     !this->isStatusActive(0xF)) {
-                    switch (p->unk48) {
+                    switch (p->mStType) {
                     case 0xD5: case 0x11E: case 0x107: case 0xFA:
-                        if (p->unk7C > minVal) {
-                            p->unk7C -= rateA2;
-                            if (p->unk7C < minVal) p->unk7C = minVal;
+                        if (p->mCastLeft > minVal) {
+                            p->mCastLeft -= rateA2;
+                            if (p->mCastLeft < minVal) p->mCastLeft = minVal;
                         }
                         break;
                     default:
-                        if (p->unk7C > minVal) {
-                            p->unk7C -= rateA;
-                            if (p->unk7C < minVal) p->unk7C = minVal;
+                        if (p->mCastLeft > minVal) {
+                            p->mCastLeft -= rateA;
+                            if (p->mCastLeft < minVal) p->mCastLeft = minVal;
                         }
                         break;
                     }
@@ -1439,23 +1439,23 @@ void cf::CActorParam::updateRecasts(float f1) {
             }
             if (!this->isStatusActive(0xF) && !this->isStatusActive(0xC) &&
                 !this->isStatusActive(0xF6)) {
-                switch (p->unk48) {
+                switch (p->mStType) {
                 case 0xD5: case 0x11E: case 0x107: case 0xFA:
-                    if (p->unk80 > minVal) {
-                        p->unk80 -= rateB2;
-                        if (p->unk80 < minVal) p->unk80 = minVal;
+                    if (p->mRecastLeft > minVal) {
+                        p->mRecastLeft -= rateB2;
+                        if (p->mRecastLeft < minVal) p->mRecastLeft = minVal;
                     }
                     break;
                 case 0xEF:
-                    if (p->unk80 > minVal) {
-                        p->unk80 -= f1;
-                        if (p->unk80 < minVal) p->unk80 = minVal;
+                    if (p->mRecastLeft > minVal) {
+                        p->mRecastLeft -= f1;
+                        if (p->mRecastLeft < minVal) p->mRecastLeft = minVal;
                     }
                     break;
                 default:
-                    if (p->unk80 > minVal) {
-                        p->unk80 -= rateB;
-                        if (p->unk80 < minVal) p->unk80 = minVal;
+                    if (p->mRecastLeft > minVal) {
+                        p->mRecastLeft -= rateB;
+                        if (p->mRecastLeft < minVal) p->mRecastLeft = minVal;
                     }
                     break;
                 }
@@ -1473,7 +1473,7 @@ void cf::CActorParam::addTpForAttack(const CActorMove* move) {
     CAttackParam* arts = move->mArts;
     if (arts == NULL) return;
     if (!move->testFlag(1)) return;
-    int kind = arts->unk44;
+    int kind = arts->mDmgTime;
     if (kind != 1) {
         if (this->getMoveIndex()) return;
     }
@@ -1482,17 +1482,17 @@ void cf::CActorParam::addTpForAttack(const CActorMove* move) {
         rate = 1.0f + (float)this->findStatusEntry(0x98)->mValue / 100.0f;
         bonus += (float)this->findStatusEntry(0x98)->mValue2;
     }
-    if (arts->unk78 & 0x40000000) {
+    if (arts->mFlags & 0x40000000) {
         if ((this->getOwner()->mKindFlags & cf::CfObject::KIND_PC) && this->getOwner()->mDataIndex == 5) {
             if (this->isStatusActive(0xC9) != 0) {
                 rate *= (1.0f - (float)this->findStatusEntry(0xC9)->mValue / 100.0f);
             }
         }
-        if (!(arts->unk78 & 0x4000)) {
+        if (!(arts->mFlags & 0x4000)) {
             this->addTp((float)this->mTpArts * rate + bonus);
         }
-        if (arts->unk78 & 0x20) {
-            this->addTp((float)arts->getArtsFlagByte());
+        if (arts->mFlags & 0x20) {
+            this->addTp((float)arts->getArtsLevel());
         }
     } else {
         this->addTp((float)this->mTpAtk * rate + bonus);
@@ -1530,7 +1530,7 @@ void cf::CActorParam::applyStatusHeal(const CActorMove* move) {
 // and an actor sweep (list type 0x20, filter 0x800) applying the arts
 // magnitude to the target.
 void cf::CActorParam::addTpForDamage(const CActorMove* move) {
-    u32 flags = move->mArts->unk78;
+    u32 flags = move->mArts->mFlags;
     if (flags & 0x40000000) {
         if (!(flags & 0x4000)) {
             this->addTp((float)this->mTpArtsDmg);
@@ -1904,7 +1904,7 @@ void cf::CActorParam::clearRecasts() {
             cf::CArtsSet* arts = this->getArtsSet();
             if (arts->getArtsSlotRC(i, j) != 0) {
                 cf::CAttackParam* p = this->getArtsSet()->getArtsParamRC2(i, j);
-                p->unk80 = def;
+                p->mRecastLeft = def;
             }
         }
     }
@@ -1918,7 +1918,7 @@ void cf::CActorParam::clearCasts() {
             cf::CArtsSet* arts = this->getArtsSet();
             if (arts->getArtsSlotRC(i, j) != 0) {
                 cf::CAttackParam* p = this->getArtsSet()->getArtsParamRC2(i, j);
-                p->unk7C = def;
+                p->mCastLeft = def;
             }
         }
     }

@@ -153,8 +153,7 @@ static inline void updateAutoTalk(cf::CCharVoiceMan* m) {
     cf::CfObjectActor* src = HpVoice_FindBySubState(1);
     cf::CfObjectActor* player = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
     if (src != 0 && player != 0) {
-        u32 state = *src->mObjectState->getStateData();
-        if (testActorStatus(src, &state, 6) == 0)
+        if (src->hasActorStatus(6) == 0)
             return;
         if (!(gmGameFlags & 0x00400000))
             BmVoice_PlayGated(player, 0xbb9, 0x14);
@@ -351,7 +350,7 @@ void CCharVoiceMan_HookBattleSlotVoice(cf::CfObjectActor* a, cf::CfObjectActor* 
             if (a != 0 && b != 0) {
                 u32 af = a->mObjectId;
                 u32 bf = b->mObjectId;
-                if (bf == bs->field_00 || bf == bs->field_04)
+                if (bf == bs->mActorId || bf == bs->mTargetId)
                     m->mPendingActorId = af;
             }
         }

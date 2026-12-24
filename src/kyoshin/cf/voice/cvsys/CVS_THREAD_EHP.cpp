@@ -309,11 +309,7 @@ cf::CVS_THREAD* selectEhpVoicePair(int a, int b) {
         return NULL;
     }
 
-    // The actor's +0x04 Move sub-object (CObjectState::getStateData, +0x30)
-    // yields the category value used by the testActorStatus gate.
-    cf::CObjectState* subobj = handle->mObjectState;
-    u32 value = *subobj->getStateData();
-    if (testActorStatus(handle, &value, 0x803) == 0) {
+    if (handle->hasActorStatus(0x803) == 0) {
         return NULL;
     }
 
@@ -363,11 +359,7 @@ cf::CVS_THREAD* playEhpStartVoice(cf::CfObjectActor* voiceHandle) {
     for (it = list->begin(); it != list->end(); ++it) {
         handle = static_cast<cf::CfObjectActor*>(*it);
         if (handle->isDead() == 0) {
-            // Category check through the actor's +0x04 Move sub-object
-            // (CObjectState::getStateData, +0x30).
-            cf::CObjectState* subobj = handle->mObjectState;
-            u32 value = *subobj->getStateData();
-            if (testActorStatus(handle, &value, 0x803) != 0) {
+            if (handle->hasActorStatus(0x803) != 0) {
                 played = 1;
                 break;
             }

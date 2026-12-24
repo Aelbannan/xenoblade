@@ -1230,8 +1230,7 @@ void cf::CfObjEnumList::filterActorStatus(u32 arg1, u32 options) {
         if (actor == 0) {
             continue;
         }
-        u32 val = *actor->mObjectState->getStateData();
-        bool rejected = testActorStatus(actor, &val, (int)arg1) == 0;
+        bool rejected = actor->hasActorStatus((int)arg1) == 0;
         if (arg1 == 0x1c && !rejected && actor->isActEnd() == 0) {
             rejected = !rejected;   // rejected is provably 0 here -> becomes 1
         }
@@ -1268,10 +1267,8 @@ void cf::CfObjEnumList::filterActorStatus(u32 arg1, u32 arg2, u32 options) {
             continue;
         }
         bool rejected = false;
-        u32 val1 = *actor->mObjectState->getStateData();
-        if (testActorStatus(actor, &val1, (int)arg1) == 0) {
-            u32 val2 = *actor->mObjectState->getStateData();
-            if (testActorStatus(actor, &val2, (int)arg2) == 0) {
+        if (actor->hasActorStatus((int)arg1) == 0) {
+            if (actor->hasActorStatus((int)arg2) == 0) {
                 rejected = true;
             }
         }
@@ -1587,13 +1584,12 @@ void cf::CfObjEnumList::filterArtsGroup(int arg1, u32 options) {
         if (actor == 0) {
             continue;
         }
-        u32 val = *actor->mObjectState->getStateData();
-        bool rejected = testActorStatus(actor, &val, 0x806) == 0;
+        bool rejected = actor->hasActorStatus(0x806) == 0;
         if (!rejected) {
             cf::CAttackParam* blk =
                 actor->getMove()->mArts;
             if (blk != 0) {
-                if (arg1 != blk->unk42) {
+                if (arg1 != blk->mArtsType) {
                     rejected = true;
                 }
             } else {
@@ -1632,11 +1628,10 @@ void cf::CfObjEnumList::filterArtsKind(u32 options) {
             continue;
         }
         bool rejected = true;
-        u32 val = *actor->mObjectState->getStateData();
-        if (testActorStatus(actor, &val, 0xa) != 0) {
+        if (actor->hasActorStatus(0xa) != 0) {
             cf::CAttackParam* blk = actor->getMove()->mArts;
             if (blk != 0) {
-                int t = blk->unk3C;
+                int t = blk->mAtkType;
                 if (t == 2 || t == 3 || t == 6) {
                     rejected = false;
                 }

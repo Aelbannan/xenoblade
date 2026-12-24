@@ -176,7 +176,7 @@ struct CtrlActRotFrame {
 
 
 // (case 22 dispatches through the real cf::CAttackParam virtual
-// getArtsGaugeMax, CArtsSet.hpp; no local pad.)
+// getRecast, CArtsSet.hpp; no local pad.)
 
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)

@@ -32,13 +32,6 @@ void fillChainStock() {
     cf::CBattleManager::getInstance()->unk194.setClamped(0x12c);
 }
 
-// testActorStatus against the actor's current state word (the CfObjectMove
-// sub-object behind CActorState +0x4, slot 0x30 getStateData).
-static inline int isChainActorStatus(cf::CfObjectActor* actor, u32 flag) {
-    u32 v = *(int*)actor->mObjectState->getStateData();
-    return testActorStatus(actor, &v, flag);
-}
-
 namespace cf {
 
 // Resets the actor (base attach) and clears the chain effect link.
@@ -65,8 +58,8 @@ void CChainActorPc::update() {
                     unk0->clearStatusId(0xf1);
                 }
             }
-            if (isChainActorStatus(unk0, 0xb)) {
-                if (isChainActorStatus(unk0, 0xb)) {
+            if (unk0->hasActorStatus(0xb)) {
+                if (unk0->hasActorStatus(0xb)) {
                     unk0->mObjectState->clearStateFlags8(0xb);
                 }
             }
@@ -84,7 +77,7 @@ void CChainActorPc::update() {
                 }
             }
         }
-        if (isChainActorStatus(unk0, 6)) {
+        if (unk0->hasActorStatus(6)) {
             unk0->mColi.mLevel = 0xec;
         } else {
             unk0->mColi.mLevel = 0x64;
@@ -230,8 +223,7 @@ int CChainActorPc::isLocked() {
             return 1;
         }
         CfObjectActor* obj = unk0;
-        u32 id = *(int*)obj->mObjectState->getStateData();
-        if (testActorStatus(obj, &id, 0xb)) {
+        if (obj->hasActorStatus(0xb)) {
             return 1;
         }
         obj = unk0;

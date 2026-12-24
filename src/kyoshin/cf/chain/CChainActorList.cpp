@@ -261,8 +261,7 @@ int cf::CChainActorList::CheckActivatable(cf::CfObjectActor* key) {
     if (obj->isStatusActive(0xcb) != 0) return 0;
     if (obj->isStatusActive(0xf8) != 0) return 0;
     // The battle object's arts-selection state must not match the no-chain id.
-    u32 local = *obj->mObjectState->getStateData();
-    if (testActorStatus(obj, &local, 0x1f) != 0) return 0;
+    if (obj->hasActorStatus(0x1f) != 0) return 0;
     if (obj->mTarget[0]->getAnimModelId() == 0x31)
         return 0;
     if (actor->checkArtsUsable(1) == 0) return 0;
@@ -292,9 +291,7 @@ int cf::CChainActorList::HasValidTarget() {
     while (node != mChainActorList.mStartNodePtr) {
         if (node->mItem->unk0->isStatusActive(0x10c) == 0 &&
             node->mItem->unk0->isStatusActive(0xf8) == 0) {
-            obj = node->mItem->unk0;
-            u32 local = *node->mItem->unk0->mObjectState->getStateData();
-            if (testActorStatus(obj, &local, 0x801) != 0) return 1;
+            if (node->mItem->unk0->hasActorStatus(0x801) != 0) return 1;
         }
         node = node->mNext;
     }

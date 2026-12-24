@@ -23,12 +23,12 @@ void ArtsSelect_Clear(CArtsSelectContainer* tbl) {
     int j;
     for (i = 0; i < 16; i++, bucket++) {
         for (j = 0; j < 46; j++) {
-            bucket->slots[j].unk00 = 0;
-            bucket->slots[j].unk04 = NULL;
+            bucket->slots[j].mObjectId = 0;
+            bucket->slots[j].mObject = NULL;
         }
     }
-    tbl->field_1700 = 0;
-    tbl->field_1704 = NULL;
+    tbl->mCachedId = 0;
+    tbl->mCachedObject = NULL;
     // Clears in place; there is no result to hand back.
 }
 
@@ -37,9 +37,9 @@ u32 ArtsSelect_Insert(CArtsSelectContainer* tbl, cf::CfObject* obj) {
     u32 id = obj->getObjectId();
     for (int i = 0; i < 46; i++) {
         CArtsSelectSlot* slot = &tbl->buckets[(s32)id % 16].slots[i];
-        if (slot->unk00 == 0) {
-            tbl->buckets[(s32)id % 16].slots[i].unk00 = id;
-            tbl->buckets[(s32)id % 16].slots[i].unk04 = obj;
+        if (slot->mObjectId == 0) {
+            tbl->buckets[(s32)id % 16].slots[i].mObjectId = id;
+            tbl->buckets[(s32)id % 16].slots[i].mObject = obj;
             return id;
         }
     }
@@ -48,8 +48,8 @@ u32 ArtsSelect_Insert(CArtsSelectContainer* tbl, cf::CfObject* obj) {
 
 u32 ArtsSelect_CacheEntry(CArtsSelectContainer* container, cf::CfObject* obj) {
     u32 id = obj->getObjectId();
-    container->field_1700 = id;
-    container->field_1704 = obj;
+    container->mCachedId = id;
+    container->mCachedObject = obj;
     return id;
 }
 
@@ -58,9 +58,9 @@ void ArtsSelect_Remove(CArtsSelectContainer* tbl, cf::CfObject* obj) {
     s32 id = obj->getObjectId();
     for (int i = 0; i < 46; i++) {
         CArtsSelectSlot* slot = &tbl->buckets[id % 16].slots[i];
-        if (slot->unk00 == id) {
-            tbl->buckets[id % 16].slots[i].unk00 = 0;
-            tbl->buckets[id % 16].slots[i].unk04 = NULL;
+        if (slot->mObjectId == id) {
+            tbl->buckets[id % 16].slots[i].mObjectId = 0;
+            tbl->buckets[id % 16].slots[i].mObject = NULL;
             return;
         }
     }
@@ -70,13 +70,13 @@ void ArtsSelect_Remove(CArtsSelectContainer* tbl, cf::CfObject* obj) {
 // its cached object; otherwise search bucket (id % 16); a miss falls back to
 // findObjectById(id).
 cf::CfObject* ArtsSelect_Lookup(CArtsSelectContainer* tbl, int slot) {
-    if (tbl->field_1700 == slot) {
-        return tbl->field_1704;
+    if (tbl->mCachedId == slot) {
+        return tbl->mCachedObject;
     }
     for (int j = 0; j < 46; j++) {
         CArtsSelectSlot* e = &tbl->buckets[slot % 16].slots[j];
-        if (e->unk00 == slot) {
-            return tbl->buckets[slot % 16].slots[j].unk04;
+        if (e->mObjectId == slot) {
+            return tbl->buckets[slot % 16].slots[j].mObject;
         }
     }
     cf::CfObject* r = findObjectById(slot);

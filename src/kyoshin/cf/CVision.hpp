@@ -48,44 +48,34 @@ namespace cf{
         f32 f[5];
     };
 
-    // Typed view of the actor reference held at battle-object +0x50
-    // (u16 gate flag at 0x3C, flag word at 0x78).
-    class CVisionActor50 {
-    public:
-        u8 unk0[0x3C];
-        u16 field_3C;               // 0x3C
-        u8 unk3E[0x78 - 0x3E];
-        u32 field_78;               // 0x78 flag bits (bit 0x1000)
-    };
-
     class CVisionSub {
     public:
-        u32 field_00;        // 0x00 model / id
-        u32 field_04;        // 0x04
-        u32 field_08;        // 0x08
-        CAttackParam* field_0C;  // 0x0C (selected arts record)
-        CActorMove unk10; // 0x10 (0xBC, ends 0xCC)
-        CActorMove items[10]; // 0xCC (10 x 0xBC = 0x758, ends 0x824)
-        u32 field_824;       // 0x824 flag bits
-        u32 field_828[2];    // 0x828 (memset 8 in reset)
-        f32 field_830;       // 0x830 (effective alpha/fader)
+        u32 mActorId;          // 0x00 object id of the actor whose art is foreseen (0 = free record)
+        u32 mTargetId;         // 0x04 object id of its target
+        u32 field_08;          // 0x08
+        CAttackParam* mArts;   // 0x0C foreseen art
+        CActorMove mMove;      // 0x10
+        CActorMove items[10];  // 0xCC
+        u32 mFlags;            // 0x824
+        u32 mStatusIds[2];     // 0x828
+        f32 mTimeMax;          // 0x830 cast time the countdown started from (getRatio divides by it)
 
         CVisionSub() {
-            field_824 = 0;
+            mFlags = 0;
             reset();
         }
 
         // Defined in kyoshin/cf/code_800F42AC.cpp.
-        f32 getRoundedMetric();
+        f32 getTimeLeft();
         f32 getRatio();
         void reset();
-        int getSummedInt();
+        int getVisionDamage();
         int isDistinctFrom(CfObjectActor* actor);
         int decodeFlagPriority();
-        CAttackParam* getSubObject();
-        CAttackParam* getOptSubObject();
+        CAttackParam* getArts();
+        CAttackParam* getOptArts();
         // name-guess: isOwner. The vision belongs to the actor with this id.
-        bool isOwner(u32 id) const { return field_00 == id; }
+        bool isOwner(u32 id) const { return mActorId == id; }
     };
 
     // Member-function pointer triplet (ptmf) at CVision+0x261B8.

@@ -159,7 +159,7 @@ void cf::CChain::StartArtsCombo(cf::CfObjectActor* target) {
     if (mHead.field_8 == 0) return;
     cf::CActorMove* holder = target->getSelectedMove();
     cf::CAttackParam* arts = holder->mArts;
-    mHead.field_9 = isArtsUsable(arts->unk48, 1) ? 0 : 1;
+    mHead.field_9 = isArtsUsable(arts->mStType, 1) ? 0 : 1;
 }
 
 // Raises the damage by the rate of one actor status. name-guess
@@ -172,7 +172,7 @@ static inline void addDamageRate(cf::CActorMove* damage, cf::CfObjectActor* obj,
 // Whether the current art has no hit left. name-guess
 static inline int isLastHit(cf::CfObjectActor* obj) {
     if (obj->getSelectedMove()->mArts != 0) {
-        int hitCount = obj->getSelectedMove()->mArts->unk44;
+        int hitCount = obj->getSelectedMove()->mArts->mDmgTime;
         if (obj->getMoveIndex() < hitCount - 1) return 0;
     }
     return 1;
@@ -315,8 +315,8 @@ void cf::CChain::TickChain() {
         setRunKeys(actor);
         cf::CAIActionSlot slot;
         slot.entry.b9 = cf::CAIActionEntry::AI_ACTION_TYPE_14;
-        slot.unk12 = -1;
-        slot.unk14 = 0.0f;
+        slot.mArtsSlot = -1;
+        slot.mDelay = 0.0f;
         slot.entry.flags = 0;
         slot.entry.b2 = cf::CAIActionEntry::AI_ACTION_TARGET_DEFAULT;
         actor->unk0->ringAppend(&slot);
@@ -791,7 +791,7 @@ int cf::CChain::ScanGimmickArts() {
             if (testActorStatus(obj, &local, 0xA) == 0) return 0;
             cf::CActorMove* holder = obj->getSelectedMove();
             if (holder->mArts == 0) return 0;
-            return (holder->mArts->unk77 == 4)
+            return (holder->mArts->mIdx == 4)
                        ? 1
                        : 0;
         }

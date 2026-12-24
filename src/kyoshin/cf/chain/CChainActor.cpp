@@ -43,16 +43,15 @@ void cf::CChainActor::update() {
             unk0->clearStatusId(0x10);
         if (unk0->isStatusActive(0xcb) != 0)
             unk0->clearStatusId(0xcb);
-        if (unk0->unkB18 != 0)
-            unk0->unkB18 = 0;
+        if (unk0->mOrderTargetId != 0)
+            unk0->mOrderTargetId = 0;
     }
     if (unk6C & 2) {
         if (!unk0->ring.testFlag(2)) {
             unk0->ring.unk4 |= 2;
         }
         cf::CfObjectActor* battleObj = unk0;
-        u32 local = *(int*)battleObj->mObjectState->getStateData();
-        if (testActorStatus(battleObj, &local, 0x4000) == 0) {
+        if (battleObj->hasActorStatus(0x4000) == 0) {
             unk0->dispatchItemLoad(0x4000);
         }
     }
@@ -164,7 +163,7 @@ inline int cf::CChainActor::isReverseArts(int slot) {
     if (0 > slot || 8 <= slot) return 0;
     cf::CArtsParam* arts = getArtsParamAtCnt(unk0->getArtsSet(), slot);
     if (checkArtsFull(arts, unk0, ~1) != 0) return 0;
-    return arts->unk5E == cf::CAttackParam::ARTS_RANGE_TYPE_CONE_REVERSE;
+    return arts->mRangeType == cf::CAttackParam::ARTS_RANGE_TYPE_CONE_REVERSE;
 }
 
 inline int cf::CChainActor::isTalentReady(int slot) {

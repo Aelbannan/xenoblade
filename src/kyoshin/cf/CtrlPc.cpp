@@ -331,17 +331,17 @@ void cf::CtrlPc::installArtsAction(char arg1, char arg2) {
         } else if (arg2 == 2) {
             holder.get()->startEnumObjects(0x200000, 0);
         }
-        slot.unk00 = holder.get()->findFirstCleanObjectId();
+        slot.mTargetId = holder.get()->findFirstCleanObjectId();
         slot.entry.b9 = artsIdx;
         slot.entry.b10 = 0x64;
-        slot.unk12 = 0;
-        slot.unk14 = 0.0f;
+        slot.mArtsSlot = 0;
+        slot.mDelay = 0.0f;
         slot.entry.flags = mask;
         slot.entry.b2 = 0x25;
     } else {
         slot.entry.b9 = artsIdx;
-        slot.unk12 = 0;
-        slot.unk14 = 0.0f;
+        slot.mArtsSlot = 0;
+        slot.mDelay = 0.0f;
         slot.entry.flags = mask;
         if (!(mask & 0x200)) {
             slot.entry.b2 = 6;
@@ -371,8 +371,8 @@ void cf::CtrlPc::dispatchPadAction(s8 arg) {
                     this->player()->mTarget[0]->clrAnimEff();
                 }
                 slot.entry.b9 = actionNo - 1;
-                slot.unk12 = 0;
-                slot.unk14 = 0.0f;
+                slot.mArtsSlot = 0;
+                slot.mDelay = 0.0f;
                 slot.entry.flags = mask;
                 if (!(mask & 0x200)) {
                     slot.entry.b2 = 6;
@@ -382,8 +382,8 @@ void cf::CtrlPc::dispatchPadAction(s8 arg) {
                 this->player()->ringPrepend(&slot);
             } else {
                 slot.entry.b9 = 5;
-                slot.unk12 = 0;
-                slot.unk14 = 0.0f;
+                slot.mArtsSlot = 0;
+                slot.mDelay = 0.0f;
                 slot.entry.flags = mask;
                 if (!(mask & 0x200)) {
                     slot.entry.b2 = 6;
@@ -396,8 +396,8 @@ void cf::CtrlPc::dispatchPadAction(s8 arg) {
             cf::CActorMove* stats = this->player()->getMove();
             stats->unk7C = 0;
             slot.entry.b9 = 5;
-            slot.unk12 = 0;
-            slot.unk14 = 0.0f;
+            slot.mArtsSlot = 0;
+            slot.mDelay = 0.0f;
             slot.entry.flags = mask;
             if (!(mask & 0x200)) {
                 slot.entry.b2 = 6;
@@ -407,8 +407,8 @@ void cf::CtrlPc::dispatchPadAction(s8 arg) {
             this->player()->ringPrepend(&slot);
         } else {
             slot.entry.b9 = 5;
-            slot.unk12 = 0;
-            slot.unk14 = 0.0f;
+            slot.mArtsSlot = 0;
+            slot.mDelay = 0.0f;
             slot.entry.flags = mask;
             if (!(mask & 0x200)) {
                 slot.entry.b2 = 6;
@@ -494,19 +494,19 @@ int cf::CtrlPc::vfunc80() {
                 return 0;
             }
             for (int i = 1; i < 8; i++) {
-                if (chain == player()->getArtsSet()->getArtsParamRC2(2, i)->unk40) {
+                if (chain == player()->getArtsSet()->getArtsParamRC2(2, i)->mElem) {
                     rec->mArts = player()->getArtsSet()->getArtsParamRC2(2, i);
-                    mField18 = rec->mArts->unk76 + 7;
+                    mField18 = rec->mArts->mActIdx + 7;
                     rec->mActionNo = mField18;
                     int found = 0;
                     cf::CAttackParam* cur;
                     for (int row = 0; row <= 1; row++) {
                         for (int col = 0; col < 8; col++) {
                             cf::CArtsParam* p = player()->getArtsSet()->getArtsParamRC2(row, col);
-                            if ((int)p->unk3C == 4) {
+                            if ((int)p->mAtkType == 4) {
                                 cur = rec->mArts;
-                                if ((int)cur->unk40 == (int)p->unk40) {
-                                    cur->setArtsFlagByte(p->getArtsFlagByte());
+                                if ((int)cur->mElem == (int)p->mElem) {
+                                    cur->setArtsLevel(p->getArtsLevel());
                                     found = 1;
                                     break;
                                 }
@@ -521,8 +521,8 @@ int cf::CtrlPc::vfunc80() {
             }
             return 0;
         } else {
-            if ((rec->mFlags[1].flags & 0x400) != 0 && (int)arts->unk3C == 4 &&
-                arts->unk40 != 0 && getFirstFreeSlot() == -1) {
+            if ((rec->mFlags[1].flags & 0x400) != 0 && (int)arts->mAtkType == 4 &&
+                arts->mElem != 0 && getFirstFreeSlot() == -1) {
                 return 0;
             }
         }
@@ -530,8 +530,8 @@ int cf::CtrlPc::vfunc80() {
     return 1;
 }
 
-void cf::CAttackParam::setArtsFlagByte(int val) { unk2A = val; }
-int cf::CAttackParam::getArtsFlagByte() { return unk2A; }
+void cf::CAttackParam::setArtsLevel(int val) { mLevel = val; }
+int cf::CAttackParam::getArtsLevel() { return mLevel; }
 
 // Retail CtrlPc_UpdatePadTriState: writes the tri-state pad state (-1/0/1)
 // into mField24 and the player's move record, from the actor's move state
@@ -542,13 +542,13 @@ void cf::CtrlPc::vfunc84() {
     u32 flags;
     if (player()->mDataIndex == 2) {
         mField24 = -1;
-        if ((rec->mFlags[1].flags & 0x800) && (int)arts->unk77 == 0x10 && player()->mHeldStatusId != 0) {
+        if ((rec->mFlags[1].flags & 0x800) && (int)arts->mIdx == 0x10 && player()->mHeldStatusId != 0) {
             rec->unk4C = mField24 = 1;
         }
     } else if (player()->mDataIndex == 5) {
         flags = rec->mFlags[1].flags;
         if (!(flags & 0x800) && (flags & 0x400)) {
-            int type = arts->unk77;
+            int type = arts->mIdx;
             if (type == 0 || type == 2 || type == 3) {
                 if (rec->mTargetId == player()->mObjectId) {
                     rec->unk4C = mField24 = 1;

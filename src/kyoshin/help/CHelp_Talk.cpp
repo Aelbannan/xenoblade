@@ -31,10 +31,7 @@ int CHelp_Talk::isTriggered() {
     bool voiceActive = false;
 
     if (voice != nullptr) {
-        u32* ret = voice->mObjectState->getStateData();
-        u32 localVal = *ret;
-
-        if (testActorStatus(voice, &localVal, 1) != 0) {
+        if (voice->hasActorStatus(1) != 0) {
             voiceActive = true;
         }
     }

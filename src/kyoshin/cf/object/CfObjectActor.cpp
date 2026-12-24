@@ -447,9 +447,7 @@ void CfObjectActor::addDownGauge(int delta) {
     } else if ((s16)sum > max) {
         mDownGauge = (u16)max;
     }
-    u32* idPtr = this->mObjectState->getStateData();
-    u32 id = *idPtr;
-    if (testActorStatus(this, &id, 0x802) != 0) {
+    if (hasActorStatus(0x802) != 0) {
         // MWCC evaluates == right-to-left: retail calls 0x178 first, 0x174 second.
         if (this->getDownGauge() == this->getDownGaugeMax()) {
             int mx = this->getDownGaugeMax();
@@ -470,9 +468,7 @@ void CfObjectActor::addFaintGauge(int delta) {
     } else if ((s16)sum > max) {
         mFaintGauge = (u16)max;
     }
-    u32* idPtr = this->mObjectState->getStateData();
-    u32 id = *idPtr;
-    if (testActorStatus(this, &id, 0x802) != 0) {
+    if (hasActorStatus(0x802) != 0) {
         s16 cur2 = mFaintGauge;
         s16 max2 = mFaintGaugeMax;
         int sum2 = cur2 + (s16)delta;
@@ -492,9 +488,7 @@ void CfObjectActor::addFaintGauge(int delta) {
 
 void CfObjectActor::revive(int val) {
     this->cf::CActorParam::revive(val);
-    u32* idPtr = this->mObjectState->getStateData();
-    u32 id = *idPtr;
-    if (testActorStatus(this, &id, 0x1c) != 0) {
+    if (hasActorStatus(0x1c) != 0) {
         startAct(0x2f, 1, -1, 1);  // +0x3E9C: CfObjectMove subobject
     }
 }
@@ -525,9 +519,9 @@ float CfObjectActor::getAdjustedFacing() {
 }
 
 float CfObjectActor::readActionScale() {
-    cf::CAttackParam* p = trailer.unk18;
+    cf::CAttackParam* p = trailer.mArts;
     if (p == 0) return -1.0f;
-    return p->unk7C;
+    return p->mCastLeft;
 }
 
 int CfObjectActor::isSameSide(cf::CfObjectActor* arg) {

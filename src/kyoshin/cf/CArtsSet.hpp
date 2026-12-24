@@ -19,45 +19,47 @@ namespace cf {
     class CAttackParam {
     public:
         ml::FixStr<32> mName; // 0x00 (mLength at 0x20)
-        const char* mpNameStr; // 0x24 arts name string (arts-select menu labels)
-        u16 unk28;
-        u8 unk2A;
+        // 0x24..0x77 are the columns of the BDAT arts tables (pc_arts, ene_arts, ene_atk) under their
+        // column names; CtrlObjectParam.cpp and CfObjectEne.cpp load them.
+        const char* mHelp;  // 0x24 "help"
+        u16 mArtsId;        // 0x28 row number
+        u8 mLevel;          // 0x2A "lv"
         u8 unk2B;
-        float unk2C;
-        float unk30;
-        s16 unk34;
-        s16 unk36;
-        s16 unk38[2]; // cleared by one 4-byte memset; read as two lha (0x38/0x3A)
-        u16 unk3C;
-        u8 unk3E;
-        u16 unk40;
-        u8 unk42;
-        u8 unk43;
-        u8 unk44;
-        u16 unk46;
-        u16 unk48;
-        s16 unk4A;
-        s16 unk4C;
-        float unk50;
-        float unk54;
-        u16 unk58;
-        u16 unk5A;
-        u16 unk5C;
-        u16 unk5E;
-        float unk60;
-        u16 unk64;
-        u8 unk66;
-        u8 unk67;
-        s16 unk68;
-        s16 unk6A;
-        u8 unk6C[5];
-        u16 unk72;
-        u16 unk74;
-        u8 unk76;
-        u8 unk77;
-        u32 unk78;
-        float unk7C;
-        float unk80;
+        float mCast;        // 0x2C "cast"
+        float mRecast;      // 0x30 "recast"
+        s16 mTp;            // 0x34 "tp"
+        s16 mDex;           // 0x36 "dex"
+        s16 mRate[2];       // 0x38 "rate1", "rate2"
+        u16 mAtkType;       // 0x3C "atk_type"
+        u8 mChainType;      // 0x3E "chain_type"
+        u16 mElem;          // 0x40 "elem"
+        u8 mArtsType;       // 0x42 "arts_type"
+        u8 mDmgType;        // 0x43 "dmg_type"
+        u8 mDmgTime;        // 0x44 "dmg_time"
+        u16 mHate;          // 0x46 "hate"
+        u16 mStType;        // 0x48 "st_type"
+        s16 mStVal;         // 0x4A "st_val"
+        s16 mStVal2;        // 0x4C "st_val2"
+        float mStTime;      // 0x50 "st_time"
+        float mStInterval;  // 0x54 "st_itv"
+        u16 mKbType;        // 0x58 "kb_type"
+        u16 mKbLevel;       // 0x5A "kb_lv"
+        u16 mTargetType;    // 0x5C "tgt"
+        u16 mRangeType;     // 0x5E "range_type"
+        float mRange;       // 0x60 "range"
+        u16 mRangeVal;      // 0x64 "range_val"
+        u8 mSpCond;         // 0x66 "sp_cnd"
+        u8 mSpProc;         // 0x67 "sp_proc"
+        s16 mSpVal1;        // 0x68 "sp_val1"
+        s16 mSpVal2;        // 0x6A "sp_val2"
+        u8 mGrow[5];        // 0x6C growth per level: "grow_powl", "grow_powh", "grow_st_time", "grow_st_val", "glow_recast"
+        u16 mIcon;          // 0x72 "icon"
+        u16 mIconBase;      // 0x74 "icon_base"
+        u8 mActIdx;         // 0x76 "act_idx"
+        u8 mIdx;            // 0x77 "idx"
+        u32 mFlags;         // 0x78
+        float mCastLeft;    // 0x7C seconds until the cast ends (CActorParam::updateRecasts)
+        float mRecastLeft;  // 0x80 seconds until the art is ready again
 
         enum ArtsType {
             ARTS_ATK_TYPE_NONE = 0,
@@ -86,8 +88,8 @@ namespace cf {
             ARTS_COND_MOVE_FLAG_04 = 2,
             ARTS_COND_MOVE_FLAG_02 = 3,
             ARTS_COND_ATTACKER_STATUS_C1 = 4,
-            ARTS_COND_TARGET_STATUS_10 = 5,
-            ARTS_COND_TARGET_STATUS_0F = 6,
+            ARTS_COND_TARGET_DOWN = 5,
+            ARTS_COND_TARGET_FAINT = 6,
             ARTS_COND_SELF_TARGET = 7,
             ARTS_COND_TARGET_HP_BELOW_POWER = 8,
             ARTS_COND_TARGET_ACTOR_TYPE_PARTY = 9,
@@ -116,13 +118,13 @@ namespace cf {
             ARTS_PROC_POWER_MOD = 3,
             ARTS_PROC_HP_DAMAGE = 5,
             ARTS_PROC_EVENT_DC = 6,
-            ARTS_PROC_EVENT_10_AREA = 7,
-            ARTS_PROC_EVENT_0F_AREA = 8,
+            ARTS_PROC_DOWN = 7,
+            ARTS_PROC_FAINT = 8,
             ARTS_PROC_SPECIAL = 9,
             ARTS_PROC_EVENT_C1 = 10,
-            ARTS_PROC_EVENT_10_ALLIES = 11,
+            ARTS_PROC_DOWN_OTHERS = 11,
             ARTS_PROC_TENSION = 12,
-            ARTS_PROC_EVENT_10_SINGLE = 13
+            ARTS_PROC_DOWN_FIXED = 13
         };
 
         // 0x84: vtable
@@ -130,42 +132,42 @@ namespace cf {
         CAttackParam();
 
         // Help text of the art, or an empty string when it has none.
-        const char* getHelpText() const { return mpNameStr != NULL ? mpNameStr : ""; }
+        const char* getHelpText() const { return mHelp != NULL ? mHelp : ""; }
 
         virtual void clearArtsRecord();      // +0x08
         // +0x0C returns full-word: both retail callers use the bctrl result
-        // with no rlwinm extend (CtrlAct.s getArtsGaugeMax subi/mullw direct;
+        // with no rlwinm extend (CtrlAct.s getRecast subi/mullw direct;
         // CActorParam.s xoris direct).
-        virtual int getArtsFlagByte();       // +0x0C
-        virtual void setArtsFlagByte(int val); // +0x10
-        virtual float getArtsGaugeMax();     // +0x14
+        virtual int getArtsLevel();       // +0x0C
+        virtual void setArtsLevel(int val); // +0x10
+        virtual float getRecast();     // +0x14 recast time at the art's level
 
         // BDAT column "arts_type". Retail compares it as an int everywhere.
-        int getArtsType() const { return unk42; }
+        int getArtsType() const { return mArtsType; }
 
         // name-guess: arts gauge the art uses up. Retail keeps the value in a temporary of its own.
-        int getGaugeCost() const { return unk34; }
+        int getTpCost() const { return mTp; }
 
         // name-guess: enumeration radius of the art. Retail numbers it like a call result (initBattleActorState).
-        float getRadius() const { return unk60; }
+        float getRadius() const { return mRange; }
 
-        // One bit of the arts flag word (unk78).
-        u32 testFlag(u32 bit) const { return unk78 & bit; }
+        // One bit of the arts flag word (mFlags).
+        u32 testFlag(u32 bit) const { return mFlags & bit; }
 
-        float getLevelRate() { return unk50 + unk6C[2] / 10.0f * (getArtsFlagByte() - 1); }
-        int getLevelValue() { return unk4A + unk6C[3] * (getArtsFlagByte() - 1); }
-        int getRangeValue(int i) { return unk38[i] + unk6C[i] * (getArtsFlagByte() - 1); }
+        float getStatusTime() { return mStTime + mGrow[2] / 10.0f * (getArtsLevel() - 1); }
+        int getStatusValue() { return mStVal + mGrow[3] * (getArtsLevel() - 1); }
+        int getRate(int i) { return mRate[i] + mGrow[i] * (getArtsLevel() - 1); }
     };
 
     // size: 0x8C. Overrides +0x08/+0x0C/+0x10 and inherits +0x14.
     class CArtsParam : public CAttackParam {
     public:
-        CtrlObjectParamArtsState* unk88; // 0x88: claimed slot's learn state (set by learnArtsSlots)
+        CtrlObjectParamArtsState* mLearnState; // 0x88: claimed slot's learn state (set by learnArtsSlots)
 
         CArtsParam();
-        virtual void clearArtsRecord();       // +0x08 base clear + unk88 = 0
-        virtual int getArtsFlagByte();        // +0x0C *unk88 byte, else unk2A
-        virtual void setArtsFlagByte(int val); // +0x10 *unk88 byte = val
+        virtual void clearArtsRecord();       // +0x08 base clear + mLearnState = 0
+        virtual int getArtsLevel();        // +0x0C *mLearnState byte, else mLevel
+        virtual void setArtsLevel(int val); // +0x10 *mLearnState byte = val
     };
 
     //size: 0x38. The implicit copy moves unk0 and unk2 as halfwords and the

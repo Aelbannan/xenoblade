@@ -109,7 +109,7 @@ void cf::CChainState::Tmr_CheckArts(cf::CfObjectActor* obj) {
     if ((obj->trailer.entry.flags & 0x1000) == 0) return;
 
     cf::CActorMove* action = obj->getMove();
-    bool artsUnusable = (isArtsUsable(action->mArts->unk48, 1) == 0);
+    bool artsUnusable = (isArtsUsable(action->mArts->mStType, 1) == 0);
     if (artsUnusable) {
         f32 sum = action->mDamage + action->mAddedDamage;
         int count;
@@ -217,12 +217,10 @@ void cf::CChainState::Tmr_Advance() {
     cf::CfGameManager::resetBattleGauge();
 
     cf::CfObjectActor* o1 = this->field_4;
-    u32 id1 = *o1->mObjectState->getStateData();
-    if (testActorStatus(o1, &id1, 0x4000) == 0)
+    if (o1->hasActorStatus(0x4000) == 0)
         this->field_4->dispatchItemLoad(0x4000);
     cf::CfObjectActor* o2 = this->field_8;
-    u32 id2 = *o2->mObjectState->getStateData();
-    if (testActorStatus(o2, &id2, 0x4000) == 0)
+    if (o2->hasActorStatus(0x4000) == 0)
         this->field_8->dispatchItemLoad(0x4000);
 
     if (this->field_4->mTarget[0] != 0)
@@ -379,7 +377,7 @@ static inline int isConeReverseArts(cf::CfObjectActor* obj, int slot) {
     if (0 > slot || slot >= 8) return 0;
     cf::CAttackParam* arts = (cf::CAttackParam*)getArtsParamAtCnt(obj->getArtsSet(), slot);
     if (checkArtsFull(arts, obj, -2) != 0) return 0;
-    return arts->unk5E == cf::CAttackParam::ARTS_RANGE_TYPE_CONE_REVERSE;
+    return arts->mRangeType == cf::CAttackParam::ARTS_RANGE_TYPE_CONE_REVERSE;
 }
 
 // Actor kind 5 has no talent arts (slot 8).
@@ -420,15 +418,12 @@ int cf::CChainState::Tmr_StartUsable(cf::CfObjectActor* obj) {
 
 int cf::CChainState::Tmr_IsUsable(cf::CfObjectActor* obj) {
     if (obj->isDead() != 0) return 0;
-    u32 id1 = *obj->mObjectState->getStateData();
-    if (testActorStatus(obj, &id1, 0x803) == 0) return 0;
-    u32 id2 = *obj->mObjectState->getStateData();
-    if (testActorStatus(obj, &id2, 0x1a) != 0) return 0;
+    if (obj->hasActorStatus(0x803) == 0) return 0;
+    if (obj->hasActorStatus(0x1a) != 0) return 0;
     if (obj->mDataIndex == 5) {
         if (obj->isStatusActive(0xf0) != 0) return 0;
         if (obj->isStatusActive(0xf1) != 0) return 0;
-        u32 id3 = *obj->mObjectState->getStateData();
-        if (testActorStatus(obj, &id3, 0xb) != 0) return 0;
+        if (obj->hasActorStatus(0xb) != 0) return 0;
         f32 a = obj->getTp();
         f32 b = obj->getMaxTp();
         if (b <= a) return 0;

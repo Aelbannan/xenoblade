@@ -492,15 +492,15 @@ struct CAIActionSlot {
         memset(this, 0, sizeof(CAIActionSlot));
     }
 
-    u32 unk00;            // 0x00
+    u32 mTargetId;            // 0x00
     CAIActionEntry entry; // 0x04 .. 0x11
-    s16 unk12;            // 0x12
-    f32 unk14;            // 0x14
-    CAttackParam* unk18;  // 0x18 selected arts record (judgeAction)
-    s32 unk1C;            // 0x1C
-    // Reason code tagDispatch leaves in unk1C. fetchAction's retry test reads it through
+    s16 mArtsSlot;            // 0x12
+    f32 mDelay;            // 0x14
+    CAttackParam* mArts;  // 0x18 selected arts record (judgeAction)
+    s32 mReason;            // 0x1C
+    // Reason code tagDispatch leaves in mReason. fetchAction's retry test reads it through
     // this const accessor: retail reloads +0x1C there instead of reusing the plain load.
-    s32 getReason() const { return unk1C; }
+    s32 getReason() const { return mReason; }
 };
 
 // Fixed 16-slot queue embedded in CAIAction (+0xC) and CVisionSlot (+0x3D8C); retail keeps the

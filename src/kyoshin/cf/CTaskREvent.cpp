@@ -728,7 +728,7 @@ void cf::CTaskREvent::Move() {
     u32 battleFade = 0;
     if ((gmGameFlags & 0x04000000) != 0) {
         cf::CVisionSub* vision = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
-        if (vision != 0 && (vision->field_824 & 0x00020000) != 0) {
+        if (vision != 0 && (vision->mFlags & 0x00020000) != 0) {
             for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::getGimmickListHead()->begin();
                  it != cf::CfGameManager::getGimmickListHead()->end(); it++) {
                 cf::CfObjectPc* pc = getCfObjectPc(static_cast<cf::CfObjectMove*>(*it));

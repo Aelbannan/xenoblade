@@ -347,7 +347,7 @@ void cf::CtrlMoveEne::UpdateBattleAI() {
                 obj->mColi.mFlags |= 0x200;
                 cf::CAttackParam* attack = obj->getSelectedMove()->mArts;
                 if (attack != 0) {
-                    int kind = attack->unk3C;
+                    int kind = attack->mAtkType;
                     inAttack = 1;
                     if (kind != 1 && kind != 2) {
                         inAttack = 0;
@@ -642,16 +642,12 @@ void cf::CtrlMoveEne::updateBattleMove() {
             // fresh state word); on a hit kill the enemy via the flag object
             // and the sub-object's +0x150 slot.
             ctrl->mStateFlags &= ~0x10000u;
-            u32 w1 = *obj->mObjectState->getStateData();
-            if (testActorStatus(obj, &w1, 0x1C) != 0) {
+            if (obj->hasActorStatus(0x1C) != 0) {
                 f60->setSnapFlags(0, 1, 0.0f);
                 obj->setGravityOff(0);
             } else {
-                u32 w2 = *obj->mObjectState->getStateData();
-                u32 w3;
-                if (testActorStatus(obj, &w2, 0x805) != 0 ||
-                    (w3 = *obj->mObjectState->getStateData(),
-                     testActorStatus(obj, &w3, 0x18)) != 0) {
+                if (obj->hasActorStatus(0x805) != 0 ||
+                    obj->hasActorStatus(0x18) != 0) {
                     f60->setSnapFlags(0, 1, 0.0f);
                     obj->setGravityOff(0);
                 }

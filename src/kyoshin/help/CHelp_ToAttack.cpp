@@ -15,30 +15,19 @@
 UNKWORD cf::CHelp_ToAttack::isTriggered() {
     cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
     cf::CfObjectPc* battleObj = getCfObjectPc(player);
-    u32 valA;
-    u32 valB;
-    u32 valC;
-    u32 valD;
     if (battleObj != 0) {
         if (mCachedAButtonState != 0) {
-            valA = *battleObj->mObjectState->getStateData();
-            if (testActorStatus(battleObj, &valA, 0x7) == 0) {
+            if (battleObj->hasActorStatus(0x7) == 0) {
                 return 1;
             }
         }
         if (mCachedZButtonState != 0) {
-            valB = *battleObj->mObjectState->getStateData();
-            if (testActorStatus(battleObj, &valB, 0x08000000) == 0) {
+            if (battleObj->hasActorStatus(0x08000000) == 0) {
                 return 1;
             }
         }
-        int rc;
-        valC = *battleObj->mObjectState->getStateData();
-        rc = testActorStatus(battleObj, &valC, 0x7);
-        mCachedAButtonState = rc;
-        valD = *battleObj->mObjectState->getStateData();
-        rc = testActorStatus(battleObj, &valD, 0x08000000);
-        mCachedZButtonState = rc;
+        mCachedAButtonState = battleObj->hasActorStatus(0x7);
+        mCachedZButtonState = battleObj->hasActorStatus(0x08000000);
         return 0;
     }
     return 0;

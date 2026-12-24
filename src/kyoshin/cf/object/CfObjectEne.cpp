@@ -86,11 +86,8 @@ int cf::CfObjectEne::initialize(CfObjectImpl* impl) {
 // runs the CfObjectMove subobject's update (+0x60).
 void cf::CfObjectEne::update() {
     // CActorState::mObjectState = the CfObjectMove state sub-object (this+0x3E9C).
-    u32 wordA = *mObjectState->getStateData();
-    u32 wordB;
-    if (testActorStatus(this, &wordA, 0x803) == 0 &&
-        ((wordB = *mObjectState->getStateData()),
-         testActorStatus(this, &wordB, 0xE)) == 0) {
+    if (hasActorStatus(0x803) == 0 &&
+        hasActorStatus(0xE) == 0) {
         if (isStatusActive(0x35) == 0) {
             enterStatusId(0x35);
         }
@@ -107,10 +104,8 @@ void cf::CfObjectEne::update() {
     f32 t = sceneTimeSrc->getFrameDelta();
     f32 f = t * sub;
     updateTick(1, f);
-    u32 wordC;
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x1000000) != 0 &&
-        ((wordC = *mObjectState->getStateData()),
-         testActorStatus(this, &wordC, 0x1)) == 0) {
+        hasActorStatus(0x1) == 0) {
         CScnItemModelNw4r* p = this->mModel;
         if (p != 0)
             p->flags7A4.set(0x80000000);
@@ -363,9 +358,9 @@ void cf::CfObjectEne::initEnemyBdatParams() {
 // step 6) through the primary vtable slot +0x27C arts-set, then for each
 // non-zero slot loads the CArtsParam record (getArtsParamByIdx), copies the
 // name, fills the typed fields from the bdat columns, dispatches the +0x84
-// record vtable slot 2 (+0x8) for slots with (u16)(unk3C - 1) <= 1 and
-// unk44 == 0, accumulates the +0x78 flag bits (0x40000000 always,
-// 0x80000000 for unk42 == 1) and scales the +0x2C gauge by the 0x8000 bit.
+// record vtable slot 2 (+0x8) for slots with (u16)(mAtkType - 1) <= 1 and
+// mDmgTime == 0, accumulates the mFlags bits (0x40000000 always,
+// 0x80000000 for mArtsType == 1) and scales mCast by the 0x8000 bit.
 void cf::CfObjectEne::loadArtsSet() {
     Bdat_GetTable_AA34();
     BdatHeader* bdat = getFP(mObjectName);
@@ -393,57 +388,57 @@ void cf::CfObjectEne::loadArtsSet() {
         if (slot == 0) continue;
         cf::CArtsParam* arts = getArtsSet()->getArtsParamByIdx(i);
         arts->mName = getBdatStringColumnValue(bdat2, "name", slot).str;
-        arts->unk78 = getBdatStringColumnValue(bdat2, "flag", slot).w;
-        arts->unk2C = (f32)getBdatStringColumnValue(bdat2, "cast", slot).b / 10.0f;
+        arts->mFlags = getBdatStringColumnValue(bdat2, "flag", slot).w;
+        arts->mCast = (f32)getBdatStringColumnValue(bdat2, "cast", slot).b / 10.0f;
         u8 e5 = getBdatStringColumnValue(bdat2, "recast", slot).b;
         if (e5 == 0xFF) {
-            arts->unk30 = 10000.0f;
+            arts->mRecast = 10000.0f;
         } else {
             e5 = getBdatStringColumnValue(bdat2, "recast", slot).b;
-            arts->unk30 = (f32)e5;
+            arts->mRecast = (f32)e5;
         }
-        arts->unk34 = (s8)getBdatStringColumnValue(bdat2, "tp", slot).b;
-        arts->unk36 = (s8)getBdatStringColumnValue(bdat2, "dex", slot).b;
-        arts->unk38[0] = getBdatStringColumnValue(bdat2, "rate1", slot).s;
-        arts->unk38[1] = getBdatStringColumnValue(bdat2, "rate2", slot).s;
-        arts->unk42 = getBdatStringColumnValue(bdat2, "arts_type", slot).b;
+        arts->mTp = (s8)getBdatStringColumnValue(bdat2, "tp", slot).b;
+        arts->mDex = (s8)getBdatStringColumnValue(bdat2, "dex", slot).b;
+        arts->mRate[0] = getBdatStringColumnValue(bdat2, "rate1", slot).s;
+        arts->mRate[1] = getBdatStringColumnValue(bdat2, "rate2", slot).s;
+        arts->mArtsType = getBdatStringColumnValue(bdat2, "arts_type", slot).b;
         u8 a2b = getBdatStringColumnValue(bdat2, "lv", slot).b;
         if (a2b != 0)
-            arts->unk2A = getBdatStringColumnValue(bdat2, "lv", slot).b;
-        arts->unk3C = getBdatStringColumnValue(bdat2, "atk_type", slot).b;
-        arts->unk40 = getBdatStringColumnValue(bdat2, "elem", slot).b;
-        arts->unk43 = getBdatStringColumnValue(bdat2, "dmg_type", slot).b;
-        arts->unk44 = getBdatStringColumnValue(bdat2, "dmg_time", slot).b;
-        arts->unk46 = 0;
+            arts->mLevel = getBdatStringColumnValue(bdat2, "lv", slot).b;
+        arts->mAtkType = getBdatStringColumnValue(bdat2, "atk_type", slot).b;
+        arts->mElem = getBdatStringColumnValue(bdat2, "elem", slot).b;
+        arts->mDmgType = getBdatStringColumnValue(bdat2, "dmg_type", slot).b;
+        arts->mDmgTime = getBdatStringColumnValue(bdat2, "dmg_time", slot).b;
+        arts->mHate = 0;
         // simple attack classes (field_0x3C in {0,1}) without the 0x44 flag are
         // initialized through the record vtable and skipped
-        if ((arts->unk3C == cf::CAttackParam::ARTS_ATK_TYPE_1 || arts->unk3C == cf::CAttackParam::ARTS_ATK_TYPE_2) && arts->unk44 == 0) {
+        if ((arts->mAtkType == cf::CAttackParam::ARTS_ATK_TYPE_1 || arts->mAtkType == cf::CAttackParam::ARTS_ATK_TYPE_2) && arts->mDmgTime == 0) {
             arts->clearArtsRecord();
             continue;
         }
-        arts->unk58 = getBdatStringColumnValue(bdat2, "kb_type", slot).b;
-        arts->unk5A = getBdatStringColumnValue(bdat2, "kb_lv", slot).b;
-        arts->unk5C = getBdatStringColumnValue(bdat2, "tgt", slot).b;
-        arts->unk5E = getBdatStringColumnValue(bdat2, "range_type", slot).b;
-        arts->unk60 = getBdatStringColumnValue(bdat2, "range", slot).h / 100.0f +
+        arts->mKbType = getBdatStringColumnValue(bdat2, "kb_type", slot).b;
+        arts->mKbLevel = getBdatStringColumnValue(bdat2, "kb_lv", slot).b;
+        arts->mTargetType = getBdatStringColumnValue(bdat2, "tgt", slot).b;
+        arts->mRangeType = getBdatStringColumnValue(bdat2, "range_type", slot).b;
+        arts->mRange = getBdatStringColumnValue(bdat2, "range", slot).h / 100.0f +
                       getTableStats()->hitRangeNear;
-        arts->unk64 = getBdatStringColumnValue(bdat2, "range_val", slot).h;
-        arts->unk76 = getBdatStringColumnValue(bdat2, "act_idx", slot).b;
-        arts->unk77 = getBdatStringColumnValue(bdat2, "idx", slot).b;
-        arts->unk48 = getBdatStringColumnValue(bdat2, "st_type", slot).h;
-        arts->unk4A = getBdatStringColumnValue(bdat2, "st_val", slot).b;
-        arts->unk4C = getBdatStringColumnValue(bdat2, "st_val2", slot).b;
-        arts->unk50 = (f32)getBdatStringColumnValue(bdat2, "st_time", slot).h / 10.0f;
-        arts->unk54 = (f32)getBdatStringColumnValue(bdat2, "st_itv", slot).b / 10.0f;
-        arts->unk66 = getBdatStringColumnValue(bdat2, "sp_cnd", slot).b;
-        arts->unk67 = getBdatStringColumnValue(bdat2, "sp_proc", slot).b;
-        arts->unk68 = getBdatStringColumnValue(bdat2, "sp_val1", slot).s;
-        arts->unk6A = getBdatStringColumnValue(bdat2, "sp_val2", slot).s;
-        arts->unk78 |= 0x40000000;
-        if (arts->unk42 == 1)
-            arts->unk78 |= 0x80000000;
-        if (arts->unk78 & 0x8000)
-            arts->unk2C *= 100.0f;
+        arts->mRangeVal = getBdatStringColumnValue(bdat2, "range_val", slot).h;
+        arts->mActIdx = getBdatStringColumnValue(bdat2, "act_idx", slot).b;
+        arts->mIdx = getBdatStringColumnValue(bdat2, "idx", slot).b;
+        arts->mStType = getBdatStringColumnValue(bdat2, "st_type", slot).h;
+        arts->mStVal = getBdatStringColumnValue(bdat2, "st_val", slot).b;
+        arts->mStVal2 = getBdatStringColumnValue(bdat2, "st_val2", slot).b;
+        arts->mStTime = (f32)getBdatStringColumnValue(bdat2, "st_time", slot).h / 10.0f;
+        arts->mStInterval = (f32)getBdatStringColumnValue(bdat2, "st_itv", slot).b / 10.0f;
+        arts->mSpCond = getBdatStringColumnValue(bdat2, "sp_cnd", slot).b;
+        arts->mSpProc = getBdatStringColumnValue(bdat2, "sp_proc", slot).b;
+        arts->mSpVal1 = getBdatStringColumnValue(bdat2, "sp_val1", slot).s;
+        arts->mSpVal2 = getBdatStringColumnValue(bdat2, "sp_val2", slot).s;
+        arts->mFlags |= 0x40000000;
+        if (arts->mArtsType == 1)
+            arts->mFlags |= 0x80000000;
+        if (arts->mFlags & 0x8000)
+            arts->mCast *= 100.0f;
     }
 }
 
@@ -477,29 +472,29 @@ void cf::CfObjectEne::loadAttackSet() {
         if (atkId == 0) continue;
         cf::CAttackParam* atk = getAttackSet()->getAtkParam(i);
         atk->mName = getBdatStringColumnValue(atkTable, "name", atkId).asStr();
-        atk->unk78 = getBdatStringColumnValue(atkTable, "flag", atkId).h;
-        atk->unk2C = 0.0f;
-        atk->unk30 = 0.0f;
-        atk->unk36 = (s8)getBdatStringColumnValue(atkTable, "dex", atkId).b;
-        atk->unk38[0] = getBdatStringColumnValue(atkTable, "rate", atkId).b;
-        atk->unk38[1] = 0;
-        atk->unk42 = 0;
-        atk->unk3C = getBdatStringColumnValue(atkTable, "atk_type", atkId).b;
-        atk->unk40 = getBdatStringColumnValue(atkTable, "elem", atkId).b;
-        atk->unk43 = 1;
-        atk->unk44 = 1;
-        atk->unk46 = 0;
-        atk->unk58 = 0;
-        atk->unk5A = 0;
-        atk->unk5C = 1;
-        atk->unk5E = cf::CAttackParam::ARTS_RANGE_TYPE_NORMAL;
-        atk->unk60 = getTableStats()->hitRangeFar
+        atk->mFlags = getBdatStringColumnValue(atkTable, "flag", atkId).h;
+        atk->mCast = 0.0f;
+        atk->mRecast = 0.0f;
+        atk->mDex = (s8)getBdatStringColumnValue(atkTable, "dex", atkId).b;
+        atk->mRate[0] = getBdatStringColumnValue(atkTable, "rate", atkId).b;
+        atk->mRate[1] = 0;
+        atk->mArtsType = 0;
+        atk->mAtkType = getBdatStringColumnValue(atkTable, "atk_type", atkId).b;
+        atk->mElem = getBdatStringColumnValue(atkTable, "elem", atkId).b;
+        atk->mDmgType = 1;
+        atk->mDmgTime = 1;
+        atk->mHate = 0;
+        atk->mKbType = 0;
+        atk->mKbLevel = 0;
+        atk->mTargetType = 1;
+        atk->mRangeType = cf::CAttackParam::ARTS_RANGE_TYPE_NORMAL;
+        atk->mRange = getTableStats()->hitRangeFar
                          ? getTableStats()->hitRangeFar
                          : getTableStats()->hitRangeNear;
         f32 angle = *getAttackAngle();
-        atk->unk64 = (s16)(angle * ml::rad2deg);
-        atk->unk76 = getBdatStringColumnValue(atkTable, "act_idx", atkId).b;
-        atk->unk77 = getBdatStringColumnValue(atkTable, "idx", atkId).b;
+        atk->mRangeVal = (s16)(angle * ml::rad2deg);
+        atk->mActIdx = getBdatStringColumnValue(atkTable, "act_idx", atkId).b;
+        atk->mIdx = getBdatStringColumnValue(atkTable, "idx", atkId).b;
     }
 }
 

@@ -193,7 +193,7 @@ namespace cf {
         bool isArtsActive() {
             CAttackParam* arts = mArts;
             if (arts != NULL) {
-                return isBattleStatusKind0(arts->unk48) || isArtsUsable(arts->unk48, 1);
+                return isBattleStatusKind0(arts->mStType) || isArtsUsable(arts->mStType, 1);
             }
             return false;
         }

@@ -76,8 +76,7 @@ void cf::CfObjectImplEne::updateState() {
     cf::CfObjectEne* ene = getEffOwner__(mDriver);
     if ((ene->field_0x45ca & 2) == 0) {
         battleObj = mActor;
-        u32 id = *battleObj->mObjectState->getStateData();
-        if (testActorStatus(battleObj, &id, 0x803) == 0) actorOk = 1;
+        if (battleObj->hasActorStatus(0x803) == 0) actorOk = 1;
     }
     if (actorOk != 0) {
         cf::CfObjectActor* battleObj = mActor;
@@ -187,7 +186,7 @@ void cf::CfObjectImplEne::onBattleChange() {
             // An enemy shown in a vision stays registered.
             cf::CVisionSub* vision = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
             if (!(cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000) != 0 && vision != 0 &&
-                  (vision->field_04 == mActor->mObjectId || vision->field_00 == mActor->mObjectId))) {
+                  (vision->mTargetId == mActor->mObjectId || vision->mActorId == mActor->mObjectId))) {
                 mActor->setColiEnabled(0);
                 scanTimelineCount();
                 cf::CBattleManager::getInstance()->bumpUnk94Key(mActor->mDataIndex);

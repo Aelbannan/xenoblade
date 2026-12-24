@@ -110,8 +110,8 @@ void cf::CfObjectImplPc::onBattleChange()
             !mActor->isStatusActive(0xf1) && mActor->hasActorStatus(6)) {
             cf::CAIActionSlot slot;
             slot.entry.b9 = cf::CAIActionEntry::AI_ACTION_TYPE_6;
-            slot.unk12 = 0;
-            slot.unk14 = 0.0f;
+            slot.mArtsSlot = 0;
+            slot.mDelay = 0.0f;
             slot.entry.flags = 0;
             slot.entry.b2 = cf::CAIActionEntry::AI_ACTION_TARGET_DEFAULT;
             mActor->ringPrepend(&slot);
@@ -242,7 +242,7 @@ void cf::CfObjectImplPc::onBattleChange()
             // registered with the battle.
             cf::CVisionSub* vision = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
             if (!cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000) || vision == 0 ||
-                (vision->field_04 != mActor->mObjectId && vision->field_00 != mActor->mObjectId)) {
+                (vision->mTargetId != mActor->mObjectId && vision->mActorId != mActor->mObjectId)) {
                 mActor->resetBattleValues();
                 mActor->clearAttackTimer();
                 mActor->clearDownGauge();
@@ -598,7 +598,7 @@ void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqPara
             }
 
             if (strcmp(reqParam->field_1C, "ENCO") == 0) {
-                cf::CfObjectActor* res = MapFx_ResolveOwner(findObjectById((int)actor->trailer.unk00));
+                cf::CfObjectActor* res = MapFx_ResolveOwner(findObjectById((int)actor->trailer.mTargetId));
                 if (res == 0) {
                     return;
                 }
@@ -664,7 +664,7 @@ void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqPara
             if (strcmp(reqParam->field_1C, "AWAKE") == 0) {
                 // Like +7 but drives the arts container with ids 9 / 0xb and
                 // notifies with kind 7 (no duplicated call, no query ladder).
-                cf::CfObjectActor* res = MapFx_ResolveOwner(findObjectById((int)actor->trailer.unk00));
+                cf::CfObjectActor* res = MapFx_ResolveOwner(findObjectById((int)actor->trailer.mTargetId));
                 if (res == 0) {
                     return;
                 }
@@ -686,7 +686,7 @@ void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqPara
 
             if (strcmp(reqParam->field_1C, "HELP") == 0) {
                 // Same shape as +0xC minus the arts dispatch, slot 0x5AC.
-                cf::CfObjectActor* res = MapFx_ResolveOwner(findObjectById((int)actor->trailer.unk00));
+                cf::CfObjectActor* res = MapFx_ResolveOwner(findObjectById((int)actor->trailer.mTargetId));
                 if (res == 0) {
                     return;
                 }
@@ -710,7 +710,7 @@ void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqPara
                 if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000)) {
                     return;
                 }
-                cf::CfObjectActor* res = MapFx_ResolveOwner(findObjectById((int)actor->trailer.unk00));
+                cf::CfObjectActor* res = MapFx_ResolveOwner(findObjectById((int)actor->trailer.mTargetId));
                 if (res == 0) {
                     return;
                 }
@@ -826,7 +826,7 @@ void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqPara
     if ((res->mFlags[1].flags & 0x800) == 0) {
         return;
     }
-    if ((s32)sub->unk76 >= 3) {
+    if ((s32)sub->mActIdx >= 3) {
         return;
     }
     if ((res->mFlags[0].flags & 0x62) != 0) {
@@ -1262,17 +1262,17 @@ void cf::CfObjectImplPc::resetStateDriver()
         mActor->clearStatusId(0xea);
     }
     if ((mActor->getMoveAt(0))->mArts != 0) {
-        if ((mActor->getMoveAt(0))->mArts->unk48 != 0) {
+        if ((mActor->getMoveAt(0))->mArts->mStType != 0) {
             // Named local forces retail's mr-copy of the fresh query result.
             cf::CActorMove* res = mActor->getMoveAt(0);
-            gatePresent(res->mArts->unk48);
+            gatePresent(res->mArts->mStType);
         }
     }
     if (((mActor->getMoveAt(0))->mFlags[1].flags & 0x400) != 0) {
         // Target vanished while the retry flag is set: re-dispatch its id.
         if (mActor->getMoveIndex() == 0) {
             cf::CActorMove* res = mActor->getMoveAt(0);
-            CfObjectImplMove::gateEventCmd(res->mArts->unk48);
+            CfObjectImplMove::gateEventCmd(res->mArts->mStType);
         }
     }
     mActor->clearStatusId(0xf);
@@ -1285,7 +1285,7 @@ void cf::CfObjectImplPc::resetStateDriver()
     // Zero held in a local: retail keeps it in r30 across the three stores.
     s32 cleared = 0;
     s32 enable = 1;
-    mActor->unkB18 = cleared;
+    mActor->mOrderTargetId = cleared;
     mActor->ring.unk4 &= 0xFFEF;
     cf::CAIAction* blk = &static_cast<cf::CAIAction&>(*mActor);
     blk->unkAFC = enable;
@@ -1535,8 +1535,8 @@ void cf::CfObjectImplPc::gateEventCmd(u32 param)
 void cf::CfObjectImplPc::syncBattleRoster(u32 id)
 {
     cf::CfObjectActor* actor = mActor;
-    if (actor->unkB18 != 0 && id != 0) {
-        actor->unkB18 = id;
+    if (actor->mOrderTargetId != 0 && id != 0) {
+        actor->mOrderTargetId = id;
     }
     CfObjectImplMove::syncBattleRoster(id);
 }

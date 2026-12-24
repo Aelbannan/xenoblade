@@ -12,14 +12,7 @@ int CHelp_ArtsAttack::isTriggered() {
     CfObjectPc* objPc = getCfObjectPc(CfGameManager::getPlayer(0));
 
     if (objPc != nullptr) {
-        PcSub4VtIf* sub = *reinterpret_cast<PcSub4VtIf**>(reinterpret_cast<u8*>(objPc) + 4);
-        u32* ret = static_cast<u32*>(sub->_q030());
-        u32 localVal = *ret;
-
-        u32 funcResult = testActorStatus(objPc, &localVal, 0xA);
-        u32 boolVal = funcResult == 0;
-
-        return setSwitch(boolVal);
+        return setSwitch(!objPc->hasActorStatus(0xA));
     }
 
     return false;

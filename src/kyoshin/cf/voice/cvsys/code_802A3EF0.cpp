@@ -111,14 +111,14 @@ int CheckEquipVoiceTarget(cf::CfObjectActor* actor) {
         if (equip == NULL) {
             return -1;
         }
-        sub = equip->unk77 + 0x10;
+        sub = equip->mIdx + 0x10;
     }
     if (HpVoice_MapSubState(actor) == 10) {
         cf::CAttackParam* equip = actor->getSelectedMove()->mArts;
         if (equip == NULL) {
             return -1;
         }
-        sub = equip->unk77 + 0x10;
+        sub = equip->mIdx + 0x10;
     }
     bool loud = true;
     if (actorVoice(actor) == cf::CfGameManager::getPlayer(0) && ml::math::mtRand(2) == 0) {
@@ -227,7 +227,7 @@ int SelectBattleVoice(cf::CfObjectActor* actor) {
         }
         cf::CAttackParam* equip = actor->getSelectedMove()->mArts;
         if (equip != NULL) {
-            switch (equip->unk28) {
+            switch (equip->mArtsId) {
             case 0x77: return loud ? 0xDD1 : 0xDBF;
             case 0x78: return loud ? 0xDD2 : 0xDBD;
             case 0x79: return loud ? 0xDD3 : 0xDAD;

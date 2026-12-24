@@ -391,11 +391,8 @@ void cf::CfObjectPc::gainExpApSp(u32 arg1, u32 arg2, u32 arg3) {
         fireLvUpCombo(mObjectId, this->resetArtsState());
         if (!cf::CBattleManager::getInstance()->isChainActive() &&
             cf::CBattleManager::getInstance()->unk20C8.field_0 == 0) {
-            u32 state = *mObjectState->getStateData();
-            u32 state2;
-            if (testActorStatus(this, &state, 6) ||
-                ((state2 = *mObjectState->getStateData()),
-                    testActorStatus(this, &state2, 9))) {
+            if (hasActorStatus(6) ||
+                hasActorStatus(9)) {
                 startAct(0x1B, 0, 6, 1);
             }
         }

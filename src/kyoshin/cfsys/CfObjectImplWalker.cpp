@@ -158,8 +158,7 @@ L2DE0:
 
     {
         cf::CfObjectActor* bo = mActor;
-        u32 v = *bo->mObjectState->getStateData();
-        if (testActorStatus(bo, &v, 0x1c) == 0) goto L30FC;
+        if (bo->hasActorStatus(0x1c) == 0) goto L30FC;
     }
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000) != 0) goto L2EA0;
 
@@ -179,8 +178,8 @@ L2EA0:
         if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000) == 0) goto L2EE8;
         if (rec == 0) goto L2EE8;
         // Either record id matching our move sub-object handle disarms.
-        if (rec->field_04 == mActor->mObjectId) goto L30FC;
-        if (rec->field_00 == mActor->mObjectId) goto L30FC;
+        if (rec->mTargetId == mActor->mObjectId) goto L30FC;
+        if (rec->mActorId == mActor->mObjectId) goto L30FC;
     }
 L2EE8:
     {
@@ -243,8 +242,7 @@ L30FC:
     // Re-run the 0x1c query; on a miss the timer resets.
     {
         cf::CfObjectActor* bo2 = mActor;
-        u32 v2 = *bo2->mObjectState->getStateData();
-        if (testActorStatus(bo2, &v2, 0x1c) != 0) goto L313C;
+        if (bo2->hasActorStatus(0x1c) != 0) goto L313C;
         mField3A0 = 0.0f;
     }
 L313C:
@@ -542,21 +540,17 @@ void cf::CfObjectImplWalker::driveTransition(CActParamAnim* src, u32 cmd, u32 a4
             break;
         case 0x2: {
             cf::CfObjectActor* bo = mActor;
-            u32 v = *bo->mObjectState->getStateData();
-            if (testActorStatus(bo, &v, 3) != 0) {
+            if (bo->hasActorStatus(3) != 0) {
                 cf::CBattleManager::getInstance()->registerBattleActor(mActor);
             }
             break;
         }
         case 0x4: {
             cf::CfObjectActor* bo = mActor;
-            u32 v2 = *bo->mObjectState->getStateData();
-            u32 v3;
             // Either target query hitting arms the battle-exit notification.
-            if (testActorStatus(bo, &v2, 1) != 0) goto battle_exit;
+            if (bo->hasActorStatus(1) != 0) goto battle_exit;
             bo = mActor;
-            v3 = *bo->mObjectState->getStateData();
-            if (testActorStatus(bo, &v3, 2) == 0) goto battle_skip;
+            if (bo->hasActorStatus(2) == 0) goto battle_skip;
         battle_exit:
             mActor->dispatchItemLoad(0xE);
             CUIWindowManager::closeAll(1, 0);

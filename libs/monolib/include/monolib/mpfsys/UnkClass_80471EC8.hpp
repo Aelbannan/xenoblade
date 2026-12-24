@@ -163,6 +163,7 @@ extern s32 MpfTevSetupState;
 extern s16 MpfBoundTextureIndex;
 extern s16 MpfGfxMode;
 extern s16 MpfFogIndex;
+extern void* sLastBillDrawData;                    // data argument of the last MPFDraw call (billboards and models)
 extern u32 MpfTevZModeFlags;                       // shared TEV/Z-mode flag state
 // Defined in mpfsys/code_804774D0.cpp (pushLayerDraw / setupMapView publish them).
 extern u32* sMpfDispListBitMaskTable;              // 256-bit layer flag array (UnkClass_80471EC8::mFlags)

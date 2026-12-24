@@ -1513,7 +1513,7 @@ void LOD::UnkClass_8046D144::updateViewLayers(LODBoxElem* view) {
     if (view->field_0x1C != 0) {
         u8* group = field_0x5C + view->field_0x1C;
         u16 count = *(u16*)group;
-        refreshGroupFromList(count, (LODTypedElem*)(group + 2));
+        refreshGroupFromList(count, (const LODTypedElem*)(group + 2));
     }
     updateElementsByDesc();
 }
@@ -1545,14 +1545,14 @@ void LOD::UnkClass_8046D144::updateBoxElement(LODBoxElem* box) {
     if (box->field_0x1C != 0) {
         u8* group = field_0x5C + box->field_0x1C;
         u16 count = *(u16*)group;
-        refreshGroupFromList(count, (LODTypedElem*)(group + 2));
+        refreshGroupFromList(count, (const LODTypedElem*)(group + 2));
     }
 }
 
 // refreshGroupFromList: links every element of a box's list that is near enough
 // and inside the view cone into the draw chains.  The bitmap at field_0x64
 // keeps an element that several boxes list from being handled twice.
-void LOD::UnkClass_8046D144::refreshGroupFromList(u16 count, LODTypedElem* list) {
+void LOD::UnkClass_8046D144::refreshGroupFromList(u16 count, const LODTypedElem* list) {
     ml::CVec3 delta;
     ml::CVec3 side;
     for (int i = 0; i < count; i++, list++) {

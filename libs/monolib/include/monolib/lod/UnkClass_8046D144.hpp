@@ -160,7 +160,7 @@ public:
     void updateSubObject(int type);
     void updateViewLayers(LODBoxElem* boxes);
     void updateBoxElement(LODBoxElem* box);
-    void refreshGroupFromList(u16 count, LODTypedElem* list);
+    void refreshGroupFromList(u16 count, const LODTypedElem* list);
     void updateElementsByDesc();
     void refreshPaletteBinding();
     void unlinkElement(LODElem20* elem);

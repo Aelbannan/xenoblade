@@ -43,8 +43,6 @@ extern GXColor sMpfKeyColor;
 extern MpfsysTevEntry* MpfTevEntryTable;
 
 
-extern u32 sLastBillDrawData;
-
 // Camera of the current draw, taken apart by setMpfCamera.
 ml::CVec3 sMpfProbeRefVec3;     // position
 ml::CVec3 sColiProbeCoefVec;    // unit view direction
@@ -259,7 +257,7 @@ void mpfsys::UnkClass_80471EC8::drawMapLayer(
     MpfTevSetupState = 1;
     MpfGfxMode = 0;
     MpfTevZModeFlags = 0;
-    sLastBillDrawData = 0;
+    sLastBillDrawData = NULL;
     MpfDrawWalkConfig = drawCfg;
     MpfSlotChainHead = (MPFDrawSlot*)slotChain;
 
@@ -643,7 +641,7 @@ s32 MpfTevSetupState;
 s16 MpfBoundTextureIndex;
 s16 MpfGfxMode;
 s16 MpfFogIndex;
-u32 sLastBillDrawData;
+void* sLastBillDrawData;
 u32* sMpfDispListBitMaskTable;
 MpfsysTevEntry* MpfTevEntryTable;
 u32 MpfTevZModeFlags;

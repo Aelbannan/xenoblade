@@ -7919,3 +7919,10 @@ object is removed as well, as mwld does. Needed for code_800B06A4's string pool 
 - CriWare mwsfdcre finished. mwPlyCalcWorkCprmSfd has the frame buffer calculation written out, CreateSfd keeps the helper: retail numbers width and height the other way round in the two, so they do not share one body. DOUBT: which of the two has it written out is not determined, both give retail.
 - mwsfdcre .bss tail: `mwsfd_sisjadr` is named by the JP map. The 0x8C bytes after it have no known name or type. Declared as `mwsfd_unreferenced`; it may be several variables.
 - docs/MWCC_PATTERNS.md: how Wii/1.1 numbers and colours values, read from the compiler oracle.
+## Batch 57 (2026-12-24, lane w9, first fresh reading)
+
+- MPFDrawCross::draw and drawPaired: `draw(void*, void*)` copies its raw parameter to a typed local first and goes on using the raw one for the comparison with the last draw data. One form fits all six draw functions of the unit.
+- `sLastBillDrawData` had three declarations (u32 and two record types). It takes billboard and model data, so it is one `void*` in UnkClass_80471EC8.hpp. The smell ceiling for void* goes up by one in two files for that.
+- LOD::UnkClass_8046D144::refreshGroupFromList takes a const list. LODMemMan is finished with it.
+- Not applied: `dot(normal, pos)` in CPlane::set takes CScnItemCamera::rebuild from 9 rows to 7. There is no evidence for that order besides the count.
+- Doubt: comparing and storing the raw parameter instead of the typed local was chosen by the match.

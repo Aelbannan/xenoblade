@@ -322,7 +322,9 @@
   "libs/monolib/include/monolib/mpfsys/MPFDrawMdlNoColor.hpp": {
    "void_ptr": 2
   },
-  "libs/monolib/include/monolib/mpfsys/UnkClass_80471EC8.hpp": {},
+  "libs/monolib/include/monolib/mpfsys/UnkClass_80471EC8.hpp": {
+   "void_ptr": 1
+  },
   "libs/monolib/include/monolib/mpfsys/code_8047BB54.hpp": {},
   "libs/monolib/include/monolib/mpfsys/code_8047C034.hpp": {},
   "libs/monolib/include/monolib/mpfsys/code_8047CA88.hpp": {
@@ -861,8 +863,8 @@
    "c_style_prim_ptr_cast": 14,
    "c_style_ptr_cast": 6,
    "deref_arith": 1,
-   "extern_cpp_decl": 5,
-   "void_ptr": 2
+   "extern_cpp_decl": 4,
+   "void_ptr": 3
   },
   "libs/monolib/src/mpfsys/code_8047BB54.cpp": {
    "c_style_prim_ptr_cast": 3,
@@ -7091,6 +7093,22 @@
    "to": 1,
    "date": "2026-12-24",
    "reason": "clear moved from CfGameManager.cpp into the class, body unchanged, retail has its copy where an inline member stands"
+  },
+  {
+   "tu": "libs/monolib/include/monolib/mpfsys/UnkClass_80471EC8.hpp",
+   "metric": "void_ptr",
+   "from": 0,
+   "to": 1,
+   "date": "2026-12-24",
+   "reason": "sLastBillDrawData holds the untyped data argument of draw(void*, void*), billboard and model data in turn. One declaration replaces three that contradicted each other"
+  },
+  {
+   "tu": "libs/monolib/src/mpfsys/code_804774D0.cpp",
+   "metric": "void_ptr",
+   "from": 2,
+   "to": 3,
+   "date": "2026-12-24",
+   "reason": "definition of sLastBillDrawData, was u32"
   }
  ]
 }

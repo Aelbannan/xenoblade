@@ -73,12 +73,6 @@ struct MPFDrawMdlGroupPairList {
     MPFDrawMdlGroupPair pairs[1];  // +0x04
 };
 
-extern "C" {
-
-extern MPFDrawMdlData* sLastBillDrawData;          // last draw data handed to the unit
-
-} // extern "C"
-
 
 namespace mpfsys {
 

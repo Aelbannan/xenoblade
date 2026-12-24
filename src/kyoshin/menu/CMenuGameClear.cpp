@@ -54,11 +54,11 @@
 // CMenuGCItem.cpp: true while the GC-item menu singleton exists. Declared here
 // because CMenuGCItem.hpp pulls in CItemBoxGrid.hpp, whose CItem import forms
 // clash with CItem.hpp.
-int CMenuGCItem_IsActive();
 void CtrlObjectParam_ClearItemSlotsBitmap();
 
 // Global data imports (MWCC does not mangle global-scope data names).
 #include "kyoshin/cf/CfGameManagerData.hpp"
+#include "kyoshin/menu/CMenuGCItem.hpp"
 
 // CMenuGameClear singleton storage.
 CMenuGameClear* CMenuGameClear::sInstance;
@@ -153,7 +153,7 @@ void CMenuGameClear::Term() {
     ((CBaseCur*)&mCursor)->cleanup();
     mMemRegion.deleteRegion();
 
-    sInstance = 0;
+    sInstance = nullptr;
 
     cf::CfGameManager::enablePadFlags(-1, false);
     cf::CfGameManager::setPresentationFlag(0);
@@ -225,7 +225,7 @@ void CMenuGameClear::Move() {
         }
         break;
     case CMenuGameClear::GAME_CLEAR_STATE_5:
-        if (MenuTutorialIsCreated()) {
+        if (CMenuTutorial::isCreated()) {
             break;
         }
         if (mField71 != 0) {
@@ -303,7 +303,7 @@ void CMenuGameClear::Move() {
         }
         break;
     case CMenuGameClear::GAME_CLEAR_STATE_12:
-        if (!CMenuGCItem_IsActive()) {
+        if (!CMenuGCItem::isCreated()) {
             mSysWin.switchKindPane(CSysWin::SYS_WIN_KIND_PANE_2C_SINGLE);
             char* text = BdatTouchStringCell("MNU_sysmes", "name", 108);
             mSysWin.setKindContent(text, NULL);
@@ -331,7 +331,7 @@ void CMenuGameClear::Move() {
         }
         break;
     case CMenuGameClear::GAME_CLEAR_STATE_16:
-        if (!CMenuGCItem_IsActive()) {
+        if (!CMenuGCItem::isCreated()) {
             mSysWin.switchKindPane(CSysWin::SYS_WIN_KIND_PANE_2C_SINGLE);
             char* text = BdatTouchStringCell("MNU_sysmes", "name", 109);
             mSysWin.setKindContent(text, NULL);
@@ -359,7 +359,7 @@ void CMenuGameClear::Move() {
         }
         break;
     case CMenuGameClear::GAME_CLEAR_STATE_20:
-        if (!CMenuGCItem_IsActive()) {
+        if (!CMenuGCItem::isCreated()) {
             mSysWin.switchKindPane(CSysWin::SYS_WIN_KIND_PANE_2C_SINGLE);
             char* text = BdatTouchStringCell("MNU_sysmes", "name", 110);
             mSysWin.setKindContent(text, NULL);
@@ -387,7 +387,7 @@ void CMenuGameClear::Move() {
         }
         break;
     case CMenuGameClear::GAME_CLEAR_STATE_24:
-        if (!CMenuGCItem_IsActive()) {
+        if (!CMenuGCItem::isCreated()) {
             mSysWin.switchKindPane(CSysWin::SYS_WIN_KIND_PANE_2C_SINGLE);
             char* text = BdatTouchStringCell("MNU_sysmes", "name", 111);
             mSysWin.setKindContent(text, NULL);
@@ -415,7 +415,7 @@ void CMenuGameClear::Move() {
         }
         break;
     case CMenuGameClear::GAME_CLEAR_STATE_28:
-        if (!CMenuGCItem_IsActive()) {
+        if (!CMenuGCItem::isCreated()) {
             mSysWin.switchKindPane(CSysWin::SYS_WIN_KIND_PANE_2C_SINGLE);
             char* text = BdatTouchStringCell("MNU_sysmes", "name", 112);
             mSysWin.setKindContent(text, NULL);
@@ -443,7 +443,7 @@ void CMenuGameClear::Move() {
         }
         break;
     case CMenuGameClear::GAME_CLEAR_STATE_32:
-        if (!CMenuGCItem_IsActive()) {
+        if (!CMenuGCItem::isCreated()) {
             mSysWin.switchKindPane(CSysWin::SYS_WIN_KIND_PANE_2C_SINGLE);
             char* text = BdatTouchStringCell("MNU_sysmes", "name", 113);
             mSysWin.setKindContent(text, NULL);
@@ -471,7 +471,7 @@ void CMenuGameClear::Move() {
         }
         break;
     case CMenuGameClear::GAME_CLEAR_STATE_36:
-        if (!CMenuGCItem_IsActive()) {
+        if (!CMenuGCItem::isCreated()) {
             mSysWin.switchKindPane(CSysWin::SYS_WIN_KIND_PANE_2C_SINGLE);
             char* text = BdatTouchStringCell("MNU_sysmes", "name", 114);
             mSysWin.setKindContent(text, NULL);
@@ -501,7 +501,7 @@ void CMenuGameClear::Move() {
         }
         break;
     case CMenuGameClear::GAME_CLEAR_STATE_40:
-        if (!isSaveMenuActive()) {
+        if (!CMenuSave::isCreated()) {
             mSysWin.switchKindPane(CSysWin::SYS_WIN_KIND_PANE_30_SINGLE);
             char* titleText = BdatTouchStringCell("MNU_sysmes", "name", 104);
             char* yesText = BdatTouchStringCell("MNU_sysmes", "name", 105);
@@ -557,7 +557,7 @@ inline CMenuGameClear::CMenuGameClear(CScn* scene)
  * stored instance (0 if one already exists).
  */
 CMenuGameClear* CMenuGameClear::create(CProcess* parent, CScn* scene) {
-    if (sInstance != 0) {
+    if (sInstance != nullptr) {
         return 0;
     }
 
@@ -567,8 +567,8 @@ CMenuGameClear* CMenuGameClear::create(CProcess* parent, CScn* scene) {
     return sInstance;
 }
 
-unsigned long ClearMenu_IsPresent() {
-    return CMenuGameClear::sInstance != 0;
+u32 CMenuGameClear::isCreated() {
+    return sInstance != nullptr;
 }
 
 // Shared input-handler shape (ClearMenu_ConfirmInput selects -> state 4,

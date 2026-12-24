@@ -48,5 +48,4 @@ public:
 // the retail call sites verbatim.
 extern "C" void CUICfManager_queueTutorialMenu(u32 param0, UNKWORD param1, UNKWORD param2);
 extern "C" void CtrlRemote_SetSharedBit(u32, u32);
-u32 MenuTutorialIsCreated();
-u32 CHelp_ForwardPartyNotice(); // CHelp.cpp: forwards to MenuTutorialIsCreated
+u32 CHelp_ForwardPartyNotice(); // CHelp.cpp: forwards to CMenuTutorial::isCreated

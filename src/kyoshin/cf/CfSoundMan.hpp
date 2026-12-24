@@ -225,9 +225,6 @@ extern cf::CfSoundMan* gSoundManInstance;
 
 // Sound-start gate helpers (defined in other TUs; C ABI so the call relocs
 // bind to the retail-unmangled names).
-u32 SysWinSaveIsCreated();
-u32 isSaveMenuActive();
-u32 ClearMenu_IsPresent();
 
 // Sound-id counter for freshly allocated slots (retail .sdata u16; read and
 // written by CfSoundMan_StartSlotSound when a new slot id is assigned).
@@ -245,9 +242,6 @@ extern "C" void CfSoundMan_PlayFailHook();
 
 // Sound-start gate helpers (defined in other TUs; C ABI so the call relocs
 // bind to the retail-unmangled names).
-u32 SysWinSaveIsCreated();
-u32 isSaveMenuActive();
-u32 ClearMenu_IsPresent();
 
 // Sound-id counter for freshly allocated slots (retail .sdata u16; read and
 // written by CfSoundMan_StartSlotSound when a new slot id is assigned).
@@ -280,7 +274,6 @@ struct CfSndPoseBlock {
 
 // Sound-start gate helpers used by cf::CfSoundMan::playActorSound (defined in
 // other TUs).
-u32 Pause_IsActive();
 class CScn;
 CScn* CfRes_getScene();
 

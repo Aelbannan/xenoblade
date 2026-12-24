@@ -236,7 +236,7 @@ void CMenuBattleDamage::cbRenderBefore(CScn*) {
 // otherwise allocates the 0x77c-byte object from the work-thread region,
 // constructs it with the owning scene, registers it under `parent` and
 // returns the singleton.
-CMenuBattleDamage* BtlDmg_Create(CProcess* parent, CScn* scene) {
+CMenuBattleDamage* CMenuBattleDamage::create(CProcess* parent, CScn* scene) {
     if (spBattleDamageMenu != 0) {
         return 0;
     }

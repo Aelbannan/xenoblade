@@ -23,7 +23,6 @@
 // Option-menu helper entry points and imports (retail unmangled names; moved
 // here from the header, which now carries only the class).
 
-extern "C" u32 hasOptionMenu();
 
 
 // Move()/cbRenderBefore() callees.
@@ -59,12 +58,12 @@ extern "C" u32 hasOptionMenu();
 // library D1 __dt__8CProcessFv at 0x804474D0).
 
 // name-guess: 0x80664A38 holds the live option-menu instance pointer.
-u32 gOptionMenuPtr[2] = { 0, 0 };
+CMenuOption* CMenuOption::sInstance = nullptr;
 
 /* Constructor. The IUICf base builds the task header and the IScnRender
  * subobject sits at +0x58; the widgets are built by the initialiser list. */
-CMenuOption::CMenuOption(CProcess* parent, u32 arg)
-    : mParentRef(parent), mBgTex(0), mTitleAHelp(0, 0), mOption(0) {
+CMenuOption::CMenuOption(CScn* scene, u32 arg)
+    : mScene(scene), mBgTex(0), mTitleAHelp(0, 0), mOption(0) {
     mState = MENU_OPTION_STATE_ADVANCE_PHASE1;
     mArg = arg;
 }
@@ -89,19 +88,19 @@ void CMenuOption::Init() {
     mOption.rebuildWidgets();
 
     // Register the widget as an IScnRender render callback on its parent scene.
-    reinterpret_cast<CScn*>(mParentRef)->addRenderCB(this, 0xd, 0);
+    mScene->addRenderCB(this, 0xd, 0);
 }
 
 void CMenuOption::Term() {
     CDeviceVI::waitForDrawDone();
 
-    reinterpret_cast<CScn*>(mParentRef)->removeRenderCB(this);
+    mScene->removeRenderCB(this);
 
     mBgTex.BgTex_Release_3D9C();
     mTitleAHelp.teardown();
     mOption.teardown();
 
-    gOptionMenuPtr[0] = 0;
+    sInstance = nullptr;
     cf::CfGameManager::setPresentationFlag(0);
 }
 
@@ -136,20 +135,17 @@ void CMenuOption::cbRenderBefore(CScn*) {
     mTitleAHelp.drawHelp(&drawInfo);
 }
 
-/* Singleton factory (retail unmangled symbol, called from CUICfManager). Returns
- * 0 if an instance is already live; otherwise constructs the screen in work
- * memory, stores it in the shared flag and registers it under `registParent`. */
-CMenuOption* createOptionMenu(CProcess* registParent, CProcess* parent, u32 arg) {
-    if (gOptionMenuPtr[0] != 0) {
+CMenuOption* CMenuOption::create(CProcess* registParent, CScn* scene, u32 arg) {
+    if (sInstance != nullptr) {
         return NULL;
     }
-    CMenuOption* obj = new (CWorkThreadSystem::getWorkMem()) CMenuOption(parent, arg);
-    gOptionMenuPtr[0] = (u32)obj;
+    CMenuOption* obj = new (CWorkThreadSystem::getWorkMem()) CMenuOption(scene, arg);
+    CMenuOption::sInstance = obj;
     obj->Regist(registParent, false);
-    return (CMenuOption*)gOptionMenuPtr[0];
+    return CMenuOption::sInstance;
 }
 
-u32 hasOptionMenu() { return gOptionMenuPtr[0] != 0; }
+u32 CMenuOption::isCreated() { return sInstance != nullptr; }
 
 /* Advance the option menu to phase 1 once the background texture, title bar
  * and option panel are all ready, then start the panel intro animations and

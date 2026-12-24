@@ -35,6 +35,10 @@ public:
     virtual void Move();
     virtual void cbRenderBefore(CScn* scene);
 
+    static CMenuKizunagram* create(CProcess* parent, CScn* pScene, int b);
+    static u32 isCreated();
+    static CMenuKizunagram* sInstance;
+
 private:
     void KizunagramBeginFadeIn();
     void KizunagramBeginLoadFadeIn();
@@ -59,6 +63,4 @@ public:
     /* 0x21C */ u8 mState;
     /* 0x21D */ u8 mHelpVisible;
     /* 0x21E */ u8 field_0x21E;
-}; // size: 0x220 (allocation size used by KizunagramCreateSingleton)
-CMenuKizunagram* KizunagramCreateSingleton(CProcess* parent, CScn* pScene, int b);
-u32 KizunagramIsCreated();
+}; // size: 0x220 (allocation size used by CMenuKizunagram::create)

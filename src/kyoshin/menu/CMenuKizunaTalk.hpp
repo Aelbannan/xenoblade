@@ -31,7 +31,7 @@ namespace lyt {
 // The cursor is likewise a real CCur18 temporary built at its call site.
 
 /*
- * Kizuna (friendship) talk screen - singleton, created by createKizunaTalkSingleton.
+ * Kizuna (friendship) talk screen - singleton, created by CMenuKizunaTalk::create.
  *
  * Retail layout (ctor / dtor / Term):
  *   0x00  IUIWindow base (0x6C)
@@ -60,6 +60,8 @@ class CEventFile;
 
 class CMenuKizunaTalk : public IUIWindow, public IWorkEvent, public IScnRender {
 public:
+    static CMenuKizunaTalk* create(CProcess* parent, CScn* scene, u32 charId);
+    static bool isCreated();
     static CMenuKizunaTalk* sInstance;
 
     CMenuKizunaTalk(CScn* scene, u32 charId);
@@ -93,7 +95,6 @@ public:
 };
 
 // Singleton factory: NULL when the talk screen already exists.
-CMenuKizunaTalk* createKizunaTalkSingleton(CProcess* parent, CScn* scene, u32 charId);
 
 // Move's per-state handlers (mMoveState = 0..4), defined after Move in the TU.
 void kickoffKizunaWindow(CMenuKizunaTalk* window);

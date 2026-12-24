@@ -1,128 +1,121 @@
 #pragma once
 
 #include <types.h>
+#include "kyoshin/CSysWin.hpp"
+#include "monolib/device/CFileHandle.hpp"
 #include "monolib/lib/UnkClass_8045F564.hpp"
 #include "monolib/work/CEventFile.hpp"
-#include "monolib/device/CFileHandle.hpp"
 #include "monolib/work/IWorkEvent.hpp"
-#include "kyoshin/CSysWin.hpp"
 
 #include <nw4r/lyt.h>
 
-/*
-  Skip-timer widget backing data. Used by CMenuSkipTimer for cutscene skip UI.
-
-  Two layout-compatible (non-polymorphic) classes, matching the CBgTex/CBattery
-  pattern: 0x0 holds a manually-set vtable pointer; retail dtors do not reset it
-  (so the classes must NOT be virtual here, or MWCC would emit a vtable store).
-
-  CSkipTimer owns a memory region, nw4r layout/animation handles, state flags,
-  a CSysWin panel blob (0x3C bytes at +0x34), and a nested CSkipTimer2 sub-
-  controller (0x28 bytes at +0x70). Total size 0x98 bytes.
-*/
-
-// Abstract class matching vtable slot 2 (offset 0x8) of the object that
-// CSkipTimer2::mField18 points to. Pure virtual so MWCC emits no vtable.
-class UnkObjField18 {
-public:
-    virtual void vf2(int) = 0;  // slot 2 (0x08) - release-style virtual
-};
+// The screen that changes the time of day: a clock (CSkipTimer), the chosen time as digital text
+// over a picture of that part of the day (CSkipTimer2), and the message window that opens
+// when the player confirms it. The class names are retail's (RTTI); member names come from the layout, pane and message
+// names and from what the code does.
 
 class CSkipTimer2 {
 public:
-    CSkipTimer2(void* parent = nullptr);
+    enum State {
+        STATE_CLOSED = 0,
+        STATE_OPENING = 1,
+        STATE_OPEN = 2,
+        STATE_CLOSING = 3,
+        STATE_PICTURE_OUT = 4,
+        STATE_PICTURE_IN = 5
+    };
+
+    CSkipTimer2(nw4r::lyt::ArcResourceAccessor* accessor = nullptr);
     virtual ~CSkipTimer2();
 
-    /* 0x04 */ UnkClass_8045F564 mMemRegion;  // scratch region for layout build
-    /* 0x14 */ void* mParent;            // parent handle, set at construction
-    /* 0x18 */ UnkObjField18* mField18;  // object released via vtable[2]
-    /* 0x1C */ nw4r::lyt::AnimTransform* mAnimTransform;
-    /* 0x20 */ u8 mField20;              // init 0
-    /* 0x21 */ u8 mField21;              // init 0
-    /* 0x22 */ u8 mField22;              // init 0
-    /* 0x23 */ u8 mField23;              // init 1
-    /* 0x24 */ u8 mField24;              // init 0
+    void init();
+    void update();
+    void term();
+    void open(u8 picture);
+    void changePicture(u8 picture);
+    void setTimeText(int hour, int minute);
+    void updateOpening();
+    void updateClosing();
+    void updatePictureOut();
+    void updatePictureIn();
+    void setReady();
+    void bindAnim();
+    void showPicture(u8 picture);
+
+    UnkClass_8045F564 mMemRegion;               // 0x04
+    nw4r::lyt::ArcResourceAccessor* mAccessor;  // 0x14 - owned by CSkipTimer
+    nw4r::lyt::Layout* mLayout;                 // 0x18
+    nw4r::lyt::AnimTransform* mAnim;            // 0x1C
+    u8 mVisible;                                // 0x20
+    u8 mState;                                  // 0x21
+    u8 mReady;                                  // 0x22 - only written
+    u8 mIdle;                                   // 0x23 - no animation is running
+    u8 mPicture;                                // 0x24 - 1 to 7, pane nul_bg00 to nul_bg06
 };
-// Total size: 0x28 bytes
+// size: 0x28
 
 class CSkipTimer : public IWorkEvent {
 public:
+    enum State {
+        STATE_CLOSED = 0,
+        STATE_OPENING = 1,
+        STATE_OPENING_PICTURE = 2,
+        STATE_SELECT = 3,
+        STATE_CLOSING_PICTURE = 4,
+        STATE_CLOSING = 5,
+        STATE_OPENING_WINDOW = 6,
+        STATE_CLOSING_WINDOW = 7
+    };
+
     CSkipTimer();
     virtual ~CSkipTimer();
 
     virtual bool OnFileEvent(CEventFile* pEventFile);
 
-    // Returns the skip-timer active flag at +0x30.
-    u8 getActive() const { return mActive; }
+    void load();
+    void update();
+    void draw(nw4r::lyt::DrawInfo* drawInfo);
+    void term();
+    int isReady();
+    int isIdle();
+    int isDone();
+    void nextHour();
+    void prevHour();
+    void open();
+    void close();
+    // The confirm and cancel buttons. Without the message window, confirm opens it and cancel ends
+    // the screen; with it, either button sets the clock.
+    void confirm();
+    void cancel();
+    // Is the message window open, or the screen finished?
+    int isBusy();
+    void updateOpening();
+    void updateOpeningPicture();
+    void updateClosingPicture();
+    void updateClosing();
+    void updateOpeningWindow();
+    void updateClosingWindow();
+    void start();
+    void updateClock();
+    // Number of the picture for the chosen hour.
+    int getPicture();
+    void bindOpenAnim();
+    void bindClockAnim();
 
-    // --- member fields ---
-    /* 0x04 */ UnkClass_8045F564 mMemRegion;      // scratch region for layout build
-    /* 0x14 */ CFileHandle* mFileHandle;          // file handle, freed in CSkipTimerTeardown
-    /* 0x18 */ nw4r::lyt::Layout* mLayout;        // layout 1 (pane stamping / accessor release)
-    /* 0x1C */ nw4r::lyt::Layout* mLayout2;       // layout 2 (draw + animation binding)
-    /* 0x20 */ nw4r::lyt::AnimTransform* mAnimTransform20;
-    /* 0x24 */ nw4r::lyt::AnimTransform* mAnimTransform24;
-    /* 0x28 */ u8 mField28;                       // init 0
-    /* 0x29 */ u8 mField29;                       // init 0
-    /* 0x2A */ u8 mField2A;                       // init 0
-    /* 0x2B */ u8 mField2B;                       // init 1
-    /* 0x2C */ s16 mField2C;                      // init 0 (switch key)
-    /* 0x2E */ s16 mField2E;                      // init 0
-    /* 0x30 */ u8 mActive;                        // active flag; init 0, read by getActive
-    /* 0x34 */ CSysWin mSysWin;
-    /* 0x70 */ CSkipTimer2 mSkipTimer2;
-    void OnFwdGate();
-    void ReengageInput();
-    void EndSkip();
-    void OnReverseDone();
-    void ActivateSkipUI();
-    void LockSkipButton();
-    void UpdateSlotFrame();
-
-    enum SkipState {
-        SKIP_STATE_IDLE = 0,
-        SKIP_STATE_FWD_GATE = 1,
-        SKIP_STATE_REENGAGE = 2,
-        SKIP_STATE_HOLD = 3,
-        SKIP_STATE_LEAVE_SKIP = 4,
-        SKIP_STATE_REVERSE_DONE = 5,
-        SKIP_STATE_ACTIVATE_UI = 6,
-        SKIP_STATE_LOCK_SKIP = 7
-    };
+    UnkClass_8045F564 mMemRegion;               // 0x04
+    CFileHandle* mFileHandle;                   // 0x14
+    nw4r::lyt::ArcResourceAccessor* mAccessor;  // 0x18
+    nw4r::lyt::Layout* mLayout;                 // 0x1C
+    nw4r::lyt::AnimTransform* mOpenAnim;        // 0x20
+    nw4r::lyt::AnimTransform* mClockAnim;       // 0x24 - one round is one day
+    u8 mVisible;                                // 0x28
+    u8 mState;                                  // 0x29
+    u8 mReady;                                  // 0x2A
+    u8 mIdle;                                   // 0x2B - no animation is running
+    s16 mHour;                                  // 0x2C
+    s16 mMinute;                                // 0x2E
+    u8 mDone;                                   // 0x30 - clock set or cancelled
+    CSysWin mSysWin;                            // 0x34
+    CSkipTimer2 mSkipTimer2;                    // 0x70
 };
-// Total size: 0x98 bytes (verified via CMenuSkipTimer mTimerData[0x98])
-
-// Free functions owned by this TU. Retail emits these with bare C names, so
-// each has one C-linkage declaration here rather than a per-caller copy.
-void CSkipTimer2RebuildLayout(CSkipTimer2* timer);
-void CSkipTimer2DriveState(CSkipTimer2* timer);
-void CSkipTimer2Reset(CSkipTimer2* timer);
-void CSkipTimer2Start(CSkipTimer2* timer, u8 arg);
-void CSkipTimer2HoldRelease(CSkipTimer2* timer, u8 arg);
-void CSkipTimerStampSlotText(CSkipTimer2* timer, int arg1, int arg2);
-void CSkipTimer2OnFwdDone(CSkipTimer2* timer);
-void CSkipTimer2OnRewindDone(CSkipTimer2* timer);
-void CSkipTimer2OnSlotChangeRewindDone(CSkipTimer2* timer); // name-guess: state 4, rewinds then selects the new slot pane
-void CSkipTimer2OnAdvanceEnd(CSkipTimer2* timer);
-void CSkipTimer2MarkActive(CSkipTimer2* timer);
-void CSkipTimer2RebindAnim(CSkipTimer2* timer);
-void CSkipTimer2SelectSlotPane(CSkipTimer2* timer, u8 arg);
-
-void CSkipTimer_BeginLoad(CSkipTimer* timer);
-void CSkipTimerTick(CSkipTimer* timer);
-void CSkipTimerDraw(CSkipTimer* timer, nw4r::lyt::DrawInfo* drawInfo);
-void CSkipTimerTeardown(CSkipTimer* timer);
-int CSkipTimerIsReady(CSkipTimer* timer);
-int CSkipTimerGetSkipButton(CSkipTimer* timer);
-int isSkipActive(CSkipTimer* timer);
-void CSkipTimerNextKey(CSkipTimer* timer);
-void CSkipTimerPrevKey(CSkipTimer* timer);
-void CSkipTimerFlagButton(CSkipTimer* timer);
-void CSkipTimerLeaveSkip(CSkipTimer* timer);
-void CSkipTimerConfirmSkip(CSkipTimer* timer);
-void CSkipTimerEngageSkip(CSkipTimer* timer);
-int CSkipTimerIsEngaged(CSkipTimer* timer);
-void CSkipTimerActivateTimer(CSkipTimer* timer);
-int CSkipTimerMapKeyToAction(CSkipTimer* timer);
-void CSkipTimerBindAnim20(CSkipTimer* timer);
-void CSkipTimerBindAnim24(CSkipTimer* timer);
+// size: 0x98

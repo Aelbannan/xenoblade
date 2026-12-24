@@ -25,6 +25,8 @@
 #include <new>
 #include <revolution/gx/GXPixel.h>                 // GXSetZMode
 #include "kyoshin/plugin/ocBdat.hpp"
+#include "kyoshin/menu/CMenuPTChangeNotice.hpp"
+#include "kyoshin/menu/CMenuPTState.hpp"
 
 const char* gQuestWindowArcPath = "menu/jp/QstWin.arc";
 
@@ -185,7 +187,7 @@ bool isQuestWindowOpen() {
 void CQuestWindow::Init() {
     IWorkEvent* evt = this;
     mpCommonArcFile = CDeviceFile::readCommonArchiveFile(
-        KyoshinHeap_GetField44(),
+        KyoshinHeap::getMenuBdatBuffer(),
         gQuestCommonArcNames[SearchThresholdIdx(mQuestId)], evt, 0, 0);
     IWorkEvent* evt2 = this;
     mpWindowArcFile = CDeviceFile::readFile(
@@ -231,10 +233,10 @@ void CQuestWindow::Term() {
 }
 
 // Install the retail Move-hook ptmf (+0x3C) only while no party / other menu
-// is active (PTNotice_IsActive_3C10, menuPTStateIsActive) and the window's own idle gates
+// is active (CMenuPTChangeNotice::isCreated, CMenuPTState::isCreated) and the window's own idle gates
 // (0x88/0x8C) are both clear.
 void CQuestWindow::installMoveHook() {
-    if (PTNotice_IsActive_3C10() == 0 && menuPTStateIsActive() == 0 &&
+    if (CMenuPTChangeNotice::isCreated() == 0 && CMenuPTState::isCreated() == 0 &&
         mpWindowArcFile == 0 && mpCommonArcFile == 0) {
         mMoveFunc = static_cast<MoveFunc>(&CQuestWindow::updateWindow);
     }

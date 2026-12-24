@@ -124,7 +124,7 @@ void CQstLogInfo::LoadArcHandle() {
 // clearing the loaded flag mLoadedFlag.
 void CQstLogInfo::LoadCommonArchive() {
     mCommonArcHandle = CDeviceFile::readCommonArchiveFile(
-        KyoshinHeap_GetField44(),
+        KyoshinHeap::getMenuBdatBuffer(),
         sQstLogTplNames[SearchThresholdIdx(mQuestIdSlot)], // name-guess: .data[0x78] of 30 quest TPL names ("t05.tpl", "mf00_reg20_cat06.tpl", …)
         this, 0, 0);
     mLoadedFlag = 0;

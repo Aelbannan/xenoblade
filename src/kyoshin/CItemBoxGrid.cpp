@@ -2162,7 +2162,7 @@ CItemBoxGrid::~CItemBoxGrid() {
 void CItemBoxGrid::LoadItemBoxFiles() {
     mtl::ALLOC_HANDLE allocHandle = mtl::MemManager::getHandleMEM2();
 
-    if (MakeCrystalIsCreated()) {
+    if (CMenuMakeCrystal::isCreated()) {
         if (mtl::MemManager::getMaxAllocSize(mtl::MemManager::getHandleMEM1()) >= 0x38000) {
             allocHandle = mtl::MemManager::getHandleMEM1();
         }
@@ -2174,7 +2174,7 @@ void CItemBoxGrid::LoadItemBoxFiles() {
     field_2C = CDeviceFile::readFile(allocHandle, "menu/jp/tpl/ItemIcon.arc", this, 0, 0);
 
     if (field_543) {
-        field_30 = CDeviceFile::readCommonArchiveFile(KyoshinHeap_GetField44(), "common/jp/bdat_menu_item.bin", this, 0, 0);
+        field_30 = CDeviceFile::readCommonArchiveFile(KyoshinHeap::getMenuBdatBuffer(), "common/jp/bdat_menu_item.bin", this, 0, 0);
 
         allocHandle = mtl::MemManager::getHandleMEM2();
         field_34 = CDeviceFile::readFile(allocHandle, "common/jp/bdat_menu_mes.bin", this, 0, 0);

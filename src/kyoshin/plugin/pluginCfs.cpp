@@ -662,11 +662,11 @@ int setMapDispID(VMThread* pThread) {
         if (v27) {
             if (v28) CTaskLOD::activateLOD(v26);
             if (v29) { getScnHandle()->clrSeenBit(v26); }
-            if (v30) gm->field_0xF0.forwardMpfCallB(v26);
+            if (v30) gm->mMpf.forwardMpfCallB(v26);
         } else {
             if (v28) CTaskLOD::deactivateLOD(v26);
             if (v29) { getScnHandle()->setSeenBit(v26); }
-            if (v30) gm->field_0xF0.forwardMpfCallC(v26);
+            if (v30) gm->mMpf.forwardMpfCallC(v26);
         }
     }
     return 0;

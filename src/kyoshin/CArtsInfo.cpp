@@ -86,7 +86,7 @@ void CArtsInfo::LoadFiles() {
 
     field_0x18 =
         (int)CDeviceFile::readCommonArchiveFile(
-            KyoshinHeap_GetField44(), "common/jp/bdat_menu_arts.bin",
+            KyoshinHeap::getMenuBdatBuffer(), "common/jp/bdat_menu_arts.bin",
             this, 0, 0);
 }
 

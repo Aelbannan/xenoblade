@@ -23,8 +23,6 @@ class IUIWindow;
 
 int CMainMenu_IsOpen();  // matches CTaskGame.hpp
 u32 GetItemMulti_IsActiveFlag();  // canonical u32 form (per CMenuGetItemMulti.cpp def / CVision.hpp)
-u32 PTNotice_IsActive_3C10();  // definition: CMenuPTChangeNotice.cpp
-u32 MenuTutorialIsCreated();  // definition: CMenuTutorial.cpp (u32)
 class CSysWinBuff;
 // (getInstance__11CSysWinBuffFv replaced by CSysWinBuff::getInstance)
 #include "kyoshin/cf/CtrlRemoteApi.hpp"      // resource getter (CMiniMap.cpp)
@@ -57,7 +55,6 @@ class CTaskGame;
 // CMainMenu.hpp declare the same flat names but pull nw4r/snd.h / CMainMenu
 // classes into this TU).
 // (dead isSceneActive__Q22cf13CfGameManagerFv removed)
-extern "C" bool isQuestLogMenuActive();
 // Window/IUI helpers (flat retail names; defining TU is CUIWindowManager.cpp).
 IUIWindow* UIWin_CreatePTChange(u32 flag);
 

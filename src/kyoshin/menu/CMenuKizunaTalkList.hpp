@@ -25,7 +25,7 @@ struct CPad;
  */
 class CMenuKizunaTalkList : public IUICf, public IScnRender {
 public:
-    CMenuKizunaTalkList(CProcess* parent);
+    CMenuKizunaTalkList(CScn* scene);
     virtual ~CMenuKizunaTalkList();
 
     virtual void Init();
@@ -33,11 +33,12 @@ public:
     virtual void Move();
     virtual void cbRenderBefore(CScn* scene);
 
-    static CMenuKizunaTalkList* create(CProcess* registParent, CProcess* parent);
+    static CMenuKizunaTalkList* create(CProcess* registParent, CScn* scene);
 
+    static u32 isCreated();
     static CMenuKizunaTalkList* sInstance;
 
-    CProcess* mParentRef;            // 0x5C
+    CScn* mScene;  // 0x5C
     CBgTex mBgTex;                   // 0x60
     CTitleAHelp mTitleAHelp;         // 0x80
     CKizunaTalkList mKizunaTalkList; // 0xB8

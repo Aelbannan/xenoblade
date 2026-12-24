@@ -28,6 +28,7 @@
 // harness_catalog include chain; CfPadData.hpp supplies the struct layout.
 #include "kyoshin/cf/CfPadData.hpp"
 #include "kyoshin/CTitleAHelpImports.hpp"
+#include "kyoshin/menu/CMenuTutorial.hpp"
 
 // Struct view of the null pointer-to-member-function constant. Reading
 // through named members keeps MWCC from emitting duplicate @l references.
@@ -64,7 +65,7 @@ void CMenuArtsSet::Term() {
     mBgTex.BgTex_Release_3D9C();
     mTitleAHelp.teardown();
     mList.CMenuArtsSet_teardown();
-    sInstance = 0;
+    sInstance = nullptr;
     cf::CfGameManager::setPresentationFlag(0);
 }
 
@@ -120,7 +121,7 @@ CMenuArtsSet* CMenuArtsSet::sInstance;
 // Singleton factory: returns NULL when the instance already exists. The
 // singleton store + Regist run even when allocation failed (retail shape).
 CMenuArtsSet* CMenuArtsSet::create(CProcess* parent, CScn* scene) {
-    if (sInstance != 0) {
+    if (sInstance != nullptr) {
         return 0;
     }
     CMenuArtsSet* menu = new (CWorkThreadSystem::getWorkMem()) CMenuArtsSet(scene);
@@ -129,8 +130,8 @@ CMenuArtsSet* CMenuArtsSet::create(CProcess* parent, CScn* scene) {
     return sInstance;
 }
 
-unsigned long CMenuArtsSet_isCreated() {
-    return CMenuArtsSet::sInstance != 0;
+u32 CMenuArtsSet::isCreated() {
+    return sInstance != nullptr;
 }
 
 // Per-frame input dispatch for the arts menu (retail artsMenuInput). After
@@ -139,7 +140,7 @@ unsigned long CMenuArtsSet_isCreated() {
 // held button-flag combinations and dispatches to the cursor/window handlers;
 // the shared tail syncs the title help bar from the list state.
 void artsMenuInput(CMenuArtsSet* menu) {
-    if (MenuTutorialIsCreated() != 0) {
+    if (CMenuTutorial::isCreated() != 0) {
         return;
     }
 

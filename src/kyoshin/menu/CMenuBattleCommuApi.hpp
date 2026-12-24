@@ -8,6 +8,4 @@ class CMenuBattleCommu;
 class CProcess;
 class CScn;
 
-CMenuBattleCommu* battleCommuCreateRegister(CProcess* parent, CScn* scene);
 void battleCommuDisableAnims();
-bool battleCommuIsActive();

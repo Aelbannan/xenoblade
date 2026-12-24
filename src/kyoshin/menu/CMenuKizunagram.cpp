@@ -42,7 +42,7 @@ void MiniMapSetActiveFlag();
 
 
 // name-guess: 0x806647E0 is the sole CMenuKizunagram singleton slot.
-CMenuKizunagram* sKizunaInstance;
+CMenuKizunagram* CMenuKizunagram::sInstance;
 #include "kyoshin/cf/CfGameManagerData.hpp"
 
 
@@ -114,7 +114,7 @@ void CMenuKizunagram::Term() {
     mLoad.teardownLayout();
     mFade.Unload();
 
-    sKizunaInstance = 0;
+    sInstance = nullptr;
     DecMenuCounter64080();
     if (code80135FDC_getByte_64080() == 0) {
         cf::CfGameManager::setPresentationFlag(0);
@@ -199,23 +199,23 @@ void CMenuKizunagram::cbRenderBefore(CScn*) {
 }
 
 // ---------------------------------------------------------------------------
-// KizunagramCreateSingleton (us-802594c8) - create the kizuna-gram singleton: returns 0
+// CMenuKizunagram::create (us-802594c8) - create the kizuna-gram singleton: returns 0
 // when it already exists, otherwise allocates the object (0x220 bytes),
 // constructs it, stores the singleton and registers it as a CProcess child
 // of `parent`.
 // ---------------------------------------------------------------------------
-CMenuKizunagram* KizunagramCreateSingleton(CProcess* parent, CScn* pScene, int b) {
-    if (sKizunaInstance != 0) {
+CMenuKizunagram* CMenuKizunagram::create(CProcess* parent, CScn* pScene, int b) {
+    if (sInstance != nullptr) {
         return 0;
     }
 
     CMenuKizunagram* obj = new (CWorkThreadSystem::getWorkMem()) CMenuKizunagram(pScene, b);
-    sKizunaInstance = obj;
+    CMenuKizunagram::sInstance = obj;
     obj->Regist(parent, false);
-    return sKizunaInstance;
+    return CMenuKizunagram::sInstance;
 }
 
-unsigned long KizunagramIsCreated(void) { return sKizunaInstance != 0; }
+u32 CMenuKizunagram::isCreated() { return sInstance != nullptr; }
 
 // ---------------------------------------------------------------------------
 // KizunagramBeginFadeIn (us-80259554)

@@ -61,7 +61,7 @@ CMenuKizunaTalk::~CMenuKizunaTalk() {}
 void CMenuKizunaTalk::Init() {
     IWorkEvent* evt = this;
     mFile2 = CDeviceFile::readCommonArchiveFile(
-        KyoshinHeap_GetField44(), "common/jp/bdat_menu_kzn.bin", evt, 0, 0);
+        KyoshinHeap::getMenuBdatBuffer(), "common/jp/bdat_menu_kzn.bin", evt, 0, 0);
     CtrlRemote_SetSharedBit(mCharId + 0x3440, 1);
 }
 
@@ -154,8 +154,8 @@ void CMenuKizunaTalk::cbRenderBefore(CScn*) {
 // work memory and register it under `parent`. Returns 0 when the singleton
 // already exists.
 // ---------------------------------------------------------------------------
-CMenuKizunaTalk* createKizunaTalkSingleton(CProcess* parent, CScn* scene, u32 charId) {
-    if (CMenuKizunaTalk::sInstance != 0) {
+CMenuKizunaTalk* CMenuKizunaTalk::create(CProcess* parent, CScn* scene, u32 charId) {
+    if (sInstance != nullptr) {
         return 0;
     }
     mtl::ALLOC_HANDLE mem = CWorkThreadSystem::getWorkMem();
@@ -165,7 +165,7 @@ CMenuKizunaTalk* createKizunaTalkSingleton(CProcess* parent, CScn* scene, u32 ch
 }
 
 // (CMenuKizunaTalk::sInstance != 0) - the size-optimized subic/subfe form.
-bool isKizunaTalkActive() { return CMenuKizunaTalk::sInstance != 0; }
+bool CMenuKizunaTalk::isCreated() { return sInstance != nullptr; }
 
 // ---------------------------------------------------------------------------
 // Window-state kickoff (retail kickoffKizunaWindow): refresh the availability gate

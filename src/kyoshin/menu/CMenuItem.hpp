@@ -42,6 +42,7 @@ public:
 
     static CMenuItem* create(CProcess* parent, CScn* scene, u8 category, u32 loadBdatFiles);
 
+    static u32 isCreated();
     static CMenuItem* sInstance;
 
     void HandleInput();

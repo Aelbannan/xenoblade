@@ -167,6 +167,7 @@ public:
     void PlayAward_Phase3_RequestClose();
 
     static CMenuPlayAward* create(CProcess* parent, CScn* scene);
+    static u32 isCreated();
     static CMenuPlayAward* sInstance;
 
     // IUICf task base (0x00-0x57) and the IScnRender subobject (0x58) come first.

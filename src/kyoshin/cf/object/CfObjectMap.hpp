@@ -59,26 +59,27 @@ namespace cf {
     class CfObjectMap : public CfObjectModel {
     public:
         u8 field_0xC4[0xDC - 0xC4];        // 0xC4-0xDB (0x0-0xC3: CfObjectModel)
-        void* field_0xDC;                  // 0xDC
-        void* field_0xE0;                  // 0xE0
-        void* field_0xE4;                  // 0xE4
-        void* field_0xE8;                  // 0xE8
-        CScnItemId* field_0xEC;            // 0xEC map collision item (CScn::createItemId)
-        UnkClass_8047BB54 field_0xF0;      // 0xF0-0x2F2B
-        UnkClass_8047CD0C field_0x2F2C;    // 0x2F2C-0x2F37 node-pool owner
-        u32 field_0x2F38;                  // 0x2F38 packed map id
+        // Resource data of the loaded map; the memory belongs to KyoshinHeap or the resource cache.
+        void* mIdData;                     // 0xDC
+        void* mMpfData;                    // 0xE0
+        void* mLodData;                    // 0xE4
+        void* mLgtEnvData;                 // 0xE8
+        CScnItemId* mIdItem;            // 0xEC map collision item (CScn::createItemId)
+        UnkClass_8047BB54 mMpf;      // 0xF0-0x2F2B
+        UnkClass_8047CD0C mNodePool;    // 0x2F2C-0x2F37 node-pool owner
+        u32 mMapId;                  // 0x2F38 packed map id
         IScnEnvCtl* mEnvLgtCtrl;          // 0x2F3C map env-light controller
-        u8 field_0x2F40;                   // 0x2F40
-        bool field_0x2F41;                 // 0x2F41
+        u8 mHasLod;                   // 0x2F40
+        bool mDimLight;                    // 0x2F41 darker light written while game flag 0x2000000 is set (name-guess)
         u8 field_0x2F42[2];                // 0x2F42-0x2F43
-        u32 field_0x2F44;                  // 0x2F44
-        float field_0x2F48;                // 0x2F48
+        u32 mSettleFrames;                 // 0x2F44 frames after loading in which LOD and light apply at once (name-guess)
+        float mPlaySpeed;                  // 0x2F48 factor on the frame time (name-guess)
         u8 field_0x2F4C[0x2F50 - 0x2F4C];  // 0x2F4C-0x2F4F
 
         // Inline ctor (retail inlines it into spawnMaskedObject's 0x200 case).
         CfObjectMap()
-            : field_0xDC(0), field_0xE0(0), field_0xE4(0), field_0xE8(0), field_0xEC(0),
-              field_0x2F38(0), mEnvLgtCtrl(0), field_0x2F40(0), field_0x2F48(1.0f) {}
+            : mIdData(0), mMpfData(0), mLodData(0), mLgtEnvData(0), mIdItem(0),
+              mMapId(0), mEnvLgtCtrl(0), mHasLod(0), mPlaySpeed(1.0f) {}
 
         // Key function: the out-of-line dtor puts __vt__Q22cf11CfObjectMap in
         // this TU (retail .data 0x80529128). It re-runs the 0x68 teardown

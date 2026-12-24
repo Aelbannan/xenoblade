@@ -21,14 +21,18 @@
  * (0x2240) and the state byte at 0x2284. */
 class CMenuQuestLog : public IUICf, public IScnRender {
 public:
-    CMenuQuestLog(CProcess* parent, u32 arg2);
+    CMenuQuestLog(CScn* scene, u32 arg2);
     virtual ~CMenuQuestLog();
     virtual void Init();
     virtual void Term();
     virtual void Move();
     virtual void cbRenderBefore(CScn* scene);
 
-    CProcess* mScene;         // 0x5C: owning scene/parent process
+    static CMenuQuestLog* create(CProcess* owner, CScn* scene, u32 arg2);
+    static bool isCreated();
+    static CMenuQuestLog* sInstance;
+
+    CScn* mScene;  // 0x5C
     CBgTex mBgTex;            // 0x60-0x7F: background layout widget
     CTitleAHelp mTitleAHelp;  // 0x80-0xB7: title/help bar
     CQstLogList mQstLogList;  // 0xB8-0x223F: quest log list widget
@@ -95,7 +99,6 @@ struct CQuestLogPadData {
 extern "C" void CUICfManager_setTimeout30();
 
 // Singleton pointer for the quest-log menu (.sbss).
-extern CMenuQuestLog* spQuestLogMenuInstance[2];
 
 // Global mode bitfield (bit 0x200000 gates the quest-log Move/render paths);
 // declared in kyoshin/CTaskGame.hpp, which this TU avoids including (see the
@@ -117,4 +120,3 @@ extern CMenuQuestLog* spQuestLogMenuInstance[2];
 // Frame counter post-increment helper (code_80135FDC.cpp).
 
 // Quest-log menu factory (us-8011d7bc), queued by CUICfManager_queueQuestLogMenu.
-CMenuQuestLog* createQuestLogMenu(CProcess* owner, CProcess* parent, u32 arg2);

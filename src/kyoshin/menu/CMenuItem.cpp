@@ -48,7 +48,7 @@ extern void playUISound(u32);
 // BgTex_IsLoaded_3E34: CBgTex member (kyoshin/CBgTex.hpp)
 
 
-// Global: UI state flag read by InfoCfGetUiFlags.
+// Global: UI state flag read by CInfoCf::getGameFlags.
 
 // Members and bases are destroyed by the compiler.
 CMenuItem::~CMenuItem() {}
@@ -219,7 +219,7 @@ CMenuItem* CMenuItem::create(CProcess* parent, CScn* scene, u8 category, u32 loa
     return sInstance;
 }
 
-unsigned long ItemMenu_IsPresent(void) { return CMenuItem::sInstance != nullptr; }
+u32 CMenuItem::isCreated() { return sInstance != nullptr; }
 
 /* Item-menu main input handler. Syncs the help bar to the grid mode, then
  * decodes the pad: turbo/pressed masks for cancel/page-turn/decide, and

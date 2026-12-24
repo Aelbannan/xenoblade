@@ -175,7 +175,7 @@ CMenuTutorialList* CMenuTutorialList::create(CProcess* parent, CScn* scene, u16 
     return sInstance;
 }
 
-extern "C" unsigned long CMenuTutorialList_IsActive(void) { return CMenuTutorialList::sInstance != nullptr; }
+u32 CMenuTutorialList::isCreated() { return sInstance != nullptr; }
 
 // Phase 0 -> 1 (open): once the background, title bar and list data are all
 // ready, run the list open sequence (title bar + list) and play the open

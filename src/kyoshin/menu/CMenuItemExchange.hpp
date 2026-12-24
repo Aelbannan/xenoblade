@@ -41,6 +41,10 @@ public:
     virtual void Move();
     virtual void cbRenderBefore(CScn* scene);
 
+    static CMenuItemExchange* create(CProcess* registParent, CScn* scene, u32 arg);
+    static bool isCreated();
+    static CMenuItemExchange* sInstance;
+
     void Phase0Load();
     void GateFrom1();
     void Phase2Idle();
@@ -75,7 +79,6 @@ public:
 };
 
 // Singleton factory: NULL when the screen already exists.
-CMenuItemExchange* ItemEx_Create(CProcess* registParent, CScn* scene, u32 arg);
 
 #include "monolib/scn/CScn.hpp"
 
@@ -98,7 +101,6 @@ namespace nw4r { namespace lyt { class DrawInfo; } }
 // Input-handler callees (retail unmangled names). isClassicController keeps the
 // u32 return declared by CItemBoxGrid.hpp (included above) - do not redeclare.
 // setPresentationFlag: canonical cf::CfGameManager::setPresentationFlag(bool).
-u32 MenuTutorialIsCreated();
 
 // Move()/phase-handler callees (retail unmangled names).
 // BgTex_Tick_3D54: CBgTex member (kyoshin/CBgTex.hpp)

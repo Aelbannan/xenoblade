@@ -41,6 +41,7 @@ public:
 
     static CMenuGameClear* create(CProcess* parent, CScn* scene);
 
+    static u32 isCreated();
     static CMenuGameClear* sInstance;
 
     /* 0x5C */ CScn* mScene;

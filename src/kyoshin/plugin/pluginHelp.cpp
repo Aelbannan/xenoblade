@@ -6,6 +6,7 @@
 #include "kyoshin/plugin/pluginHelp.hpp"
 #include "monolib/vm/yvm2.h"
 #include "kyoshin/CUICfManager.hpp"
+#include "kyoshin/menu/CMenuTutorial.hpp"
 
 extern "C" {
 
@@ -14,7 +15,6 @@ extern "C" {
 
 
 }
-extern u32 MenuTutorialIsCreated();
 
 
 /// Script command: show the game-start tutorial (menu 1) once; bit 0x3340
@@ -25,7 +25,7 @@ int gameStart(VMThread* pThread) {
         CtrlRemote_SetSharedBit(0x3340, 1);
     }
 
-    if (MenuTutorialIsCreated() != 0) {
+    if (CMenuTutorial::isCreated() != 0) {
         vmWaitModeSet(pThread);
     }
 
@@ -40,7 +40,7 @@ int itemVision(VMThread* pThread) {
         CtrlRemote_SetSharedBit(0x337D, 1);
     }
 
-    if (MenuTutorialIsCreated() != 0) {
+    if (CMenuTutorial::isCreated() != 0) {
         vmWaitModeSet(pThread);
     }
 
@@ -49,7 +49,7 @@ int itemVision(VMThread* pThread) {
 
 /// Script command: open the party-change menu, after any open tutorial closes.
 int ptChange(VMThread* pThread) {
-    if (MenuTutorialIsCreated() != 0) {
+    if (CMenuTutorial::isCreated() != 0) {
         vmWaitModeSet(pThread);
         return 0;
     }

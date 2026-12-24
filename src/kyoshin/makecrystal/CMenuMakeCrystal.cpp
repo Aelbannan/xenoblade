@@ -252,7 +252,7 @@ CMenuMakeCrystal* CMenuMakeCrystal::create(CProcess* parent, CScn* scene) {
     return sInstance;
 }
 
-bool MakeCrystalIsCreated() { return CMenuMakeCrystal::sInstance != nullptr; }
+bool CMenuMakeCrystal::isCreated() { return sInstance != nullptr; }
 void* MakeCrystalGetWinData() {
     CMenuMakeCrystal* p = CMenuMakeCrystal::sInstance;
     if (p != 0) {

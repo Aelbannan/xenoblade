@@ -39,20 +39,20 @@ int cf::CfObjectMap::CfObject_initialize(CfObjectImpl* impl) {
 
 void cf::CfObjectMap::CfObject_releaseMoveTargets() {
     this->CfObjectModel_releaseModelSub();
-    if (this->field_0xEC != 0) {
-        Scn_ReleaseItem(this->field_0xEC);
-        this->field_0xEC = 0;
+    if (this->mIdItem != 0) {
+        Scn_ReleaseItem(this->mIdItem);
+        this->mIdItem = 0;
     }
-    this->field_0x2F2C.resetPoolState();
-    if (this->field_0xE0 != 0) {
-        this->field_0xE0 = 0;
+    this->mNodePool.resetPoolState();
+    if (this->mMpfData != 0) {
+        this->mMpfData = 0;
         CDeviceVI::waitForDrawDone();
-        this->field_0xF0.resetMpfInstance();
+        this->mMpf.resetMpfInstance();
         this->field_0x6C &= ~0x8000;
     }
-    if (this->field_0x2F40 != 0) {
+    if (this->mHasLod != 0) {
         CTaskLOD::resetActiveLOD(0);
-        this->field_0x2F40 = 0;
+        this->mHasLod = 0;
     }
     IScnEnvCtl* resource = this->mEnvLgtCtrl;
     if (resource != 0) {
@@ -68,9 +68,9 @@ void cf::CfObjectMap::setPointEnabled(int flag) {
         mSubObj98->setFlag2OnTree(flag);
         if (field_0x6C & 0x8000) {
             if (flag) {
-                field_0xF0.field_0x10 |= 4;
+                mMpf.field_0x10 |= 4;
             } else {
-                field_0xF0.field_0x10 &= ~4;
+                mMpf.field_0x10 &= ~4;
             }
         }
         if (mEnvLgtCtrl) {
@@ -84,7 +84,7 @@ void cf::CfObjectMap::setPointEnabled(int flag) {
 void cf::CfObjectMap::refreshRegion() {
     if (field_0x6C & 0x8000) {
         CScnItemCamera* camera = gmScene->findViewCamera(gmCurrentView);
-        field_0xF0.checkMpfFlags(&camera->mTransform.mLocalMat);
+        mMpf.checkMpfFlags(&camera->mTransform.mLocalMat);
     }
 }
 
@@ -97,18 +97,18 @@ void cf::CfObjectMap::updateNone() {}
 
 int cf::CfObjectMap::resolveResource(u32 a, u32 b) {
     this->CfObjectModel_releaseModelSub();
-    if (this->field_0xEC != 0) {
-        Scn_ReleaseItem(this->field_0xEC);
-        this->field_0xEC = 0;
+    if (this->mIdItem != 0) {
+        Scn_ReleaseItem(this->mIdItem);
+        this->mIdItem = 0;
     }
     int handle = CfRes_tryResolveLink(a, b, 3);
     if (handle != 0) {
-        this->field_0x2F38 = Tok_Pack08(a, b);
+        this->mMapId = Tok_Pack08(a, b);
         this->mFlags68 &= 0x40000000;
         this->field_0x8E = 1;
         this->mTarget70 = handle;
     }
-    u32 packed = this->field_0x2F38;
+    u32 packed = this->mMapId;
     if (packed != 0) {
         ml::FixStr<64> buf;
         int field1 = (packed >> 20) & 0x7F;
@@ -119,9 +119,9 @@ int cf::CfObjectMap::resolveResource(u32 a, u32 b) {
         if (size > 0) {
             u32 rounded = (size + 0x7FF) & ~0x7FF;
             ResInfoEntry* res = CfRes_getInstPtr134();
-            if (res->field_0x2C->cmpField4Eq(res, Tok_Pack08(field1, field2)) != 0 && KyoshinHeap_GetField18() != 0) {
-                this->field_0xE4 = KyoshinHeap_GetField18();
-                this->field_0x2F40 = 1;
+            if (res->field_0x2C->cmpField4Eq(res, Tok_Pack08(field1, field2)) != 0 && KyoshinHeap::getLodBuffer() != 0) {
+                this->mLodData = KyoshinHeap::getLodBuffer();
+                this->mHasLod = 1;
             } else {
                 res->field_0x2C->cancelPendingRead(res);
                 res->field_0x04 = 0;
@@ -130,9 +130,9 @@ int cf::CfObjectMap::resolveResource(u32 a, u32 b) {
                 res->field_0x00 = 0;
                 res->field_0x24 = 0;
                 res->field_0x20 = 0;
-                this->field_0xE4 = KyoshinHeap_AllocFld18(rounded);
-                if (CfRes_tryResolveSlot130((u32)this->field_0xE4, field1, field2, 4) != 0) {
-                    this->field_0x2F40 = 1;
+                this->mLodData = KyoshinHeap::allocLodBuffer(rounded);
+                if (CfRes_tryResolveSlot130((u32)this->mLodData, field1, field2, 4) != 0) {
+                    this->mHasLod = 1;
                 }
             }
         }
@@ -157,7 +157,7 @@ void cf::CfObjectMap::updateEvents() {
     resA = CfRes_getInstPtrBC();
     resB = CfRes_getInstPtr80();
     resC = CfRes_getInstPtrF8();
-    u32 packed = this->field_0x2F38;
+    u32 packed = this->mMapId;
     field1 = (packed >> 20) & 0x7F;
     field2 = (packed >> 10) & 0x3FF;
 
@@ -174,24 +174,24 @@ void cf::CfObjectMap::updateEvents() {
                 u32 flag = 0;
                 char* delegate = CfRes_extType(static_cast<char*>(iter), (s16)i, &type, &fieldC, &field10);
                 if (type == 1) {
-                    KyoshinHeap_AllocFld10(field10);
+                    KyoshinHeap::allocMapBuffer(field10);
                     obj = resB->field_0x2C->getResourceBase(resB, 0);
                 } else if (type == 2) {
-                    obj = KyoshinHeap_AllocFld14(field10);
-                    this->field_0xE0 = obj;
+                    obj = KyoshinHeap::allocMapMpfBuffer(field10);
+                    this->mMpfData = obj;
                 } else if (type == 3) {
                     obj = resC->field_0x2C->getLazyField20(resC);
-                    this->field_0xDC = obj;
+                    this->mIdData = obj;
                 } else if (type == 4) {
-                    obj = KyoshinHeap_GetField1C();
-                    this->field_0xE8 = obj;
+                    obj = KyoshinHeap::getLgtEnvBuffer();
+                    this->mLgtEnvData = obj;
                 } else if (type == 6) {
-                    obj = KyoshinHeap_AllocFld34(field10);
+                    obj = KyoshinHeap::allocObjBuffer(field10);
                     CfRes_tryUpdateSlot16C(field10);
                 } else if (type == 5) {
                     obj = cf::CTaskCulling::getOccBuffer();
                 } else if (type == 7) {
-                    obj = KyoshinHeap_GetField40();
+                    obj = KyoshinHeap::getMapBdatBuffer();
                     flag = 1;
                 }
                 if (obj != 0) {
@@ -202,7 +202,7 @@ void cf::CfObjectMap::updateEvents() {
                 }
             }
             resB->field_0x00 &= ~0x10;
-            if (this->field_0xDC == 0) {
+            if (this->mIdData == 0) {
                 CfRes_tryResolveSlotF4(field1, field2, 3);
             }
         }
@@ -213,11 +213,11 @@ void cf::CfObjectMap::updateEvents() {
     if (resB->field_0x2C->isInUse(resB) == 0) {
         goto done;
     }
-    if (this->field_0xDC == 0 && resC->field_0x2C->isInUse(resC) == 0) {
+    if (this->mIdData == 0 && resC->field_0x2C->isInUse(resC) == 0) {
         goto done;
     }
     int loadedFlag;
-    if (this->field_0x2F40 != 0) {
+    if (this->mHasLod != 0) {
         ResInfoEntry* res = CfRes_getInstPtr134();
         loadedFlag = res->field_0x2C->isInUse(res);
     } else {
@@ -231,28 +231,28 @@ void cf::CfObjectMap::updateEvents() {
         ml::FixStr<64> buf;
         Tok_FormatStr(buf, resB->field_0x04, 1, 0);
         this->field_0x90 = (u8*)resB->field_0x2C->getLazyField10(resB);
-        this->field_0xDC = resC->field_0x2C->getLazyField20(resC);
+        this->mIdData = resC->field_0x2C->getLazyField20(resC);
         CScnItemModelNw4r* sub = scnImN4BuildByIdx(gmScene, (nw4r::g3d::ResFileData*)this->field_0x90, 5, 1, 0, 0x30);
         this->installSub(sub);
-        this->field_0x2F2C.clearPoolData();
-        if (this->field_0xDC != 0) {
-            this->field_0xEC = gmScene->createItemId(this->field_0xDC, buf.c_str());
-            this->field_0x2F2C.initNodePool(mtl::MemManager::getHandleMEM1(), 0xAF000, 0x32);
-            this->field_0x2F2C.initFromConfig((u8*)this->field_0xDC);
+        this->mNodePool.clearPoolData();
+        if (this->mIdData != 0) {
+            this->mIdItem = gmScene->createItemId(this->mIdData, buf.c_str());
+            this->mNodePool.initNodePool(mtl::MemManager::getHandleMEM1(), 0xAF000, 0x32);
+            this->mNodePool.initFromConfig((u8*)this->mIdData);
         }
-        if (this->field_0xE0 != 0) {
-            if (this->field_0xF0.initMpfSystem((UnkDesc8047BB54*)this->field_0xE0,
+        if (this->mMpfData != 0) {
+            if (this->mMpf.initMpfSystem((UnkDesc8047BB54*)this->mMpfData,
                                                gmScene, gmCurrentView) != 0) {
                 this->field_0x6C |= 0x8000;
             }
         }
-        if (this->field_0xE4 != 0) {
-            CTaskLOD::acquireLODResource(this->field_0xE4, 0);
+        if (this->mLodData != 0) {
+            CTaskLOD::acquireLODResource(this->mLodData, 0);
             CTaskLOD::bindTaskToLOD(this->mSubObj98);
             CTaskLOD::notifyLODTick(0.0f);
         }
-        if (this->field_0xE8 != 0) {
-            this->mEnvLgtCtrl = gmScene->mLgtCtrl->scnLgtCreateEnvController(this->field_0xE8, 7);
+        if (this->mLgtEnvData != 0) {
+            this->mEnvLgtCtrl = gmScene->mLgtCtrl->scnLgtCreateEnvController(this->mLgtEnvData, 7);
             if (this->mEnvLgtCtrl != 0) {
                 this->mEnvLgtCtrl->scnLgtSetSlotBits(1, 1);
 
@@ -275,11 +275,11 @@ void cf::CfObjectMap::updateEvents() {
                     this->mEnvLgtCtrl->scnLgtWriteSlotScale(0, 0, &col3, 46.0f);
                     this->mEnvLgtCtrl->scnLgtSetSlotCurve(0, 0, 0x12, 0x1E, 5, 0x1E, 0x1E);
                 }
-                this->field_0x2F41 = 0;
+                this->mDimLight = 0;
             }
         }
     }
-    this->field_0x2F44 = 10;
+    this->mSettleFrames = 10;
     cf::CTaskCulling::reloadOccFrustums();
     if (gmScene->getFrameDelta() > 0.05f) {
         gmScene->setTimeScale(1.0f);
@@ -292,12 +292,12 @@ done:
 
 void cf::CfObjectMap::updateFrame() {
     float scale = gmScene->getFrameDelta();
-    float value = this->field_0x2F48 * scale;
+    float value = this->mPlaySpeed * scale;
     if (gmGameFlags & 0x04000000) {
         value = 0.0f;
     }
-    if (&this->field_0xF0 != 0) {
-        this->field_0xF0.setMpfFloatParam(value);
+    if (&this->mMpf != 0) {
+        this->mMpf.setMpfFloatParam(value);
     }
     CTaskLOD::updateLODFrame(value);
     u32 v = getReloadParam2();
@@ -305,9 +305,9 @@ void cf::CfObjectMap::updateFrame() {
         v = getUnk80664658()->field_0x210 & 0xFFFF;
     }
     value = 60.0f;
-    this->field_0x2F44--;
-    if ((s32)this->field_0x2F44 < 0) {
-        this->field_0x2F44 = 0;
+    this->mSettleFrames--;
+    if ((s32)this->mSettleFrames < 0) {
+        this->mSettleFrames = 0;
     } else {
         value = 0.0f;
     }
@@ -322,21 +322,21 @@ void cf::CfObjectMap::updateFrame() {
         v = getReloadParam1() & 0xFFFF;
     }
     CTaskLOD::syncLODTask(v);
-    if (&this->field_0xF0 != 0) {
-        this->field_0xF0.forwardMpfCallA(v);
+    if (&this->mMpf != 0) {
+        this->mMpf.forwardMpfCallA(v);
     }
     IScnEnvCtl* fx = this->mEnvLgtCtrl;
     if (fx != 0) {
         if (gmGameFlags & 0x02000000) {
-            if (this->field_0x2F41 == 0) {
+            if (this->mDimLight == 0) {
                 ml::CCol3 vec(0.085f, 0.111f, 0.19f);
                 fx->scnLgtWriteSlotScale(0, 0, &vec, 10000.0f);
-                this->field_0x2F41 = !this->field_0x2F41;
+                this->mDimLight = !this->mDimLight;
             }
-        } else if (this->field_0x2F41 != 0) {
+        } else if (this->mDimLight != 0) {
             ml::CCol3 vec(0.15f, 0.15f, 0.15f);
             fx->scnLgtWriteSlotScale(0, 0, &vec, 46.0f);
-            this->field_0x2F41 = !this->field_0x2F41;
+            this->mDimLight = !this->mDimLight;
         }
     }
 }
@@ -359,7 +359,7 @@ void cf::CfObjectMap::CfObject_UnkVirtualFunc4() {
 
 void cf::CfObjectMap::CfObject_pushRefreshValue(float f) {
     CScnItemModel* model = this->mSubObj98;
-    this->field_0x2F48 = f;
+    this->mPlaySpeed = f;
     if (model != 0) {
         model->setLeafDist7B0(f);
     }
@@ -371,7 +371,7 @@ void cf::CfObjectMap::CfObjectModel_setMono(u32 enable) {
     if (mSubObj98 != 0) {
         mSubObj98->vfuncB4(enable);
     }
-    UnkClass_8047BB54* sub = &field_0xF0;
+    UnkClass_8047BB54* sub = &mMpf;
     if (sub != 0) {
         if (enable != 0) {
             sub->field_0x10 |= 8;

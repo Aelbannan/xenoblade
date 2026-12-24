@@ -17,6 +17,7 @@
 #include "kyoshin/CTitleAHelp.hpp"
 #include "kyoshin/CTitleAHelpImports.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
+#include "kyoshin/menu/CMenuTutorial.hpp"
 
 
 /*
@@ -85,7 +86,7 @@ void CMenuShopBuy::Term() {
     mTitleAHelp.teardown();
     mItemBoxLine.UnloadFiles();
 
-    CMenuShopBuy::sInstance = 0;
+    sInstance = nullptr;
     cf::CfGameManager::setPresentationFlag(0);
 }
 
@@ -136,18 +137,18 @@ void CMenuShopBuy::cbRenderBefore(CScn*) {
 // the work heap, construct the CMenuShopBuy, publish it to the singleton flag
 // and register it as a CProcess child of `parent`. Returns the singleton (or 0
 // when one already exists).
-CMenuShopBuy* ShopBuy_CreateMenu(CProcess* parent, CScn* scene, u32 arg) {
-    if (CMenuShopBuy::sInstance != 0)
+CMenuShopBuy* CMenuShopBuy::create(CProcess* parent, CScn* scene, u32 arg) {
+    if (sInstance != nullptr)
         return 0;
 
     CMenuShopBuy* obj = new (CWorkThreadSystem::getWorkMem()) CMenuShopBuy(scene, arg);
-    CMenuShopBuy::sInstance = obj;
+    sInstance = obj;
     obj->Regist(parent, 0);
-    return CMenuShopBuy::sInstance;
+    return sInstance;
 }
 
 // (CMenuShopBuy::sInstance != 0)
-bool ShopBuy_HasInstance() { return CMenuShopBuy::sInstance != 0; }
+bool CMenuShopBuy::isCreated() { return sInstance != nullptr; }
 
 // Phase 0 -> 1 (open): once the background, title bar and item box line are
 // all ready, run the open sequence (title bar + item box line) and play the
@@ -179,7 +180,7 @@ void CMenuShopBuy::ShopBuy_AdvancePhase() {
 // branches differ only in the flag layout (input-enabled vs pointer-input
 // controller); each handler ends by jumping to the shared focus-refresh.
 void CMenuShopBuy::ShopBuy_HandleInput() {
-    if (MenuTutorialIsCreated() != 0) return;
+    if (CMenuTutorial::isCreated() != 0) return;
 
     // Timer clamped to 10.0f, reset to 0.0f on confirm.
     mFloat6FC += 1.0f;

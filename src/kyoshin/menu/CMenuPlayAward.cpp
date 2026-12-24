@@ -68,7 +68,7 @@ void CMenuPlayAward::Term() {
     mTitleAHelp.teardown();
     mPlayAwardList.ReleaseList();
 
-    sInstance = 0;
+    sInstance = nullptr;
     cf::CfGameManager::setPresentationFlag(0);
 }
 
@@ -145,7 +145,7 @@ CMenuPlayAward* CMenuPlayAward::create(CProcess* parent, CScn* scene) {
 }
 
 // Menus ask whether an award screen is live before drawing it.
-unsigned long PlayAward_IsActive(void) { return CMenuPlayAward::sInstance != 0; }
+u32 CMenuPlayAward::isCreated() { return sInstance != nullptr; }
 
 // Help-bar show: when the background, title/help bar and award list are all
 // ready, display the help bar, play its sound, and flag the menu (mPhaseState = 1).

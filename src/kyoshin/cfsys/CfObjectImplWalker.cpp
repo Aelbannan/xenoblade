@@ -35,6 +35,10 @@
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/cf/CfObjectEnumList.hpp"
 #include "kyoshin/CSysWinBuff.hpp"
+#include "kyoshin/menu/CMenuKizunagram.hpp"
+#include "kyoshin/menu/CMenuQstCnt.hpp"
+#include "kyoshin/menu/CMenuQuestLog.hpp"
+#include "kyoshin/menu/CMenuTutorialList.hpp"
 
 // name-guess: player priority of the talk start/end sounds. Inlined at its three
 // call sites; its 80.0f opens retail's .sdata2.
@@ -665,7 +669,7 @@ void cf::CfObjectImplWalker::dispatchObjectFunc52() {
         actor = findObjectById((int)mActor->CObjectParam_getSelfObjectId());
     }
     if (actor == 0) return;
-    if (QstCnt_HasInstance_6B94() != 0) return;
+    if (CMenuQstCnt::isCreated() != 0) return;
     cf::CActParamAnimGame* bf = mActor->mTarget[0];
     if (bf != 0) {
         if (bf->field530 & 1) return;
@@ -683,9 +687,9 @@ void cf::CfObjectImplWalker::dispatchObjectFunc52() {
         if (gmScene->isFadeInDone() == 0) return;
         if (cf::CfGameManager::isAnyFieldFlagSet() != 0) return;
         if (static_cast<cf::CtrlNpc*>(mgr->CfObject_getCurrentTarget())->isActive() != 0) return;
-        if (isQuestLogMenuActive() != 0 ||
-            KizunagramIsCreated() != 0 ||
-            CMenuTutorialList_IsActive() != 0 ||
+        if (CMenuQuestLog::isCreated() != 0 ||
+            CMenuKizunagram::isCreated() != 0 ||
+            CMenuTutorialList::isCreated() != 0 ||
             CSysWinBuff::getInstance() != 0) return;
         cf::CfObjectMove& move = *mActor;
         cf::CActParamAnimGame* bsub = move.mTarget[0];
@@ -753,9 +757,9 @@ void cf::CfObjectImplWalker::dispatchObjectFunc52() {
             getUnk80664658()->field_0x218 = actor;
             return;
         }
-        if (isQuestLogMenuActive() != 0 ||
-            KizunagramIsCreated() != 0 ||
-            CMenuTutorialList_IsActive() != 0 ||
+        if (CMenuQuestLog::isCreated() != 0 ||
+            CMenuKizunagram::isCreated() != 0 ||
+            CMenuTutorialList::isCreated() != 0 ||
             CSysWinBuff::getInstance() != 0) return;
         MenuUpdate_SignalGlobalField64();
         point->setStateBitMask(1);
@@ -946,7 +950,7 @@ void cf::CfObjectImplWalker::tryStartBattle() {
     if (gmGameFlags & 0x9048000) return;
     cf::CfObject* actor = findObjectById((int)Selector_GetInstance()->getTargetId());
     if (actor == 0) return;
-    if (QstCnt_HasInstance_6B94() != 0) return;
+    if (CMenuQstCnt::isCreated() != 0) return;
     u16 h = cf::CfGameManager::getControllerWordA33C();
     u16 m = cf::CfGameManager::getControllerWordA37C();
     u32 t = (u32)m + (u32)h * 60;
@@ -959,9 +963,9 @@ void cf::CfObjectImplWalker::tryStartBattle() {
         if (!(mgr->mFlags68 & 0x100000) || (mgr->mFlags68 & 0x6000)) return;
         if (mgr->checkStateFlags8(0x1000) != 0) return;
         UIWin_ControlWindowLists(1, 1);
-        if (isQuestLogMenuActive() != 0 ||
-            KizunagramIsCreated() != 0 ||
-            CMenuTutorialList_IsActive() != 0 ||
+        if (CMenuQuestLog::isCreated() != 0 ||
+            CMenuKizunagram::isCreated() != 0 ||
+            CMenuTutorialList::isCreated() != 0 ||
             CSysWinBuff::getInstance() != 0) return;
         MenuUpdate_SignalGlobalField64();
         mgr->setStateBitMask(1);

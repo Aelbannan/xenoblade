@@ -254,8 +254,8 @@ unsigned long CMenuPause::isInitialized() {
     return sInstance != nullptr;
 }
 
-unsigned long Pause_IsActive() {
-    CMenuPause* p = CMenuPause::sInstance;
+u32 CMenuPause::isActive() {
+    CMenuPause* p = sInstance;
     if (p == NULL) {
         return 0;
     }

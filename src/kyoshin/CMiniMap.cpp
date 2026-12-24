@@ -65,6 +65,8 @@ const char* sMiniMapLayoutNames[28] = {
 #include "kyoshin/code_801862C0.hpp"  // Bdat_GetMaxRow_B1EC
 #include "kyoshin/cf/CfObjectEnumList.hpp"
 #include "kyoshin/ObjListAccess.hpp"
+#include "kyoshin/menu/CMenuMapSelect.hpp"
+#include "kyoshin/menu/CMenuMapSelectSC.hpp"
 
 CMenuMiniMap2* spMiniMap2;
 float sClockFrameStep = 0.2f;                               // clock-hand frames per game minute
@@ -1422,7 +1424,7 @@ void CMenuMiniMap2::Move() {
     // (first test bne-exit, second test beq-continue / b-exit).
     if (CTaskGame::getInstance()->isFlag01Set() ||
         (gmPauseFlags & 0x200000)) return;
-    if (isMapSelectActive() || MapSelectSCIsCreated()) return;
+    if (CMenuMapSelect::isCreated() || CMenuMapSelectSC::isCreated()) return;
 
     switch (mDisplayState) {
     case 0: {

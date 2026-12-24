@@ -25,6 +25,7 @@ public:
     static CMenuMakeCrystal* create(CProcess* parent, CScn* scene);
     void MakeCrystalInitWin(); // builds the crystal window once the background texture is loaded
 
+    static bool isCreated();
     static CMenuMakeCrystal* sInstance;
 
     /* 0x5C */ CScn* mScene;
@@ -42,5 +43,4 @@ public:
 }; // size: 0x43E8
 
 // C++-linkage helpers owned by kyoshin/makecrystal/CMenuMakeCrystal.
-bool MakeCrystalIsCreated();
 void* MakeCrystalGetWinData();

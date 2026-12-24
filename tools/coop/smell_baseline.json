@@ -70,10 +70,6 @@
   "include/kyoshin/cf/object/CfObjectPoint.hpp": {
    "void_ptr": 1
   },
-  "include/kyoshin/code_800A75FC.hpp": {
-   "extern_c_nonlbl_decl": 1,
-   "void_ptr": 1
-  },
   "include/kyoshin/code_800B06A4.hpp": {
    "void_ptr": 2
   },
@@ -1694,7 +1690,7 @@
   "src/kyoshin/CLoad.cpp": {},
   "src/kyoshin/CLoad.hpp": {},
   "src/kyoshin/CMainMenu.cpp": {
-   "extern_c_nonlbl_decl": 5,
+   "extern_c_nonlbl_decl": 3,
    "goto_count": 9
   },
   "src/kyoshin/CMainMenu.hpp": {},
@@ -1823,13 +1819,10 @@
   },
   "src/kyoshin/CSimpleEveTalkWin.hpp": {},
   "src/kyoshin/CSkipTimer.cpp": {
-   "pseudo_member": 1,
-   "reinterpret_cast": 42,
-   "void_ptr": 2
+   "reinterpret_cast": 2,
+   "void_ptr": 1
   },
-  "src/kyoshin/CSkipTimer.hpp": {
-   "void_ptr": 2
-  },
+  "src/kyoshin/CSkipTimer.hpp": {},
   "src/kyoshin/CSortMenu.cpp": {
    "c_style_prim_ptr_cast": 3,
    "void_ptr": 1
@@ -1912,7 +1905,7 @@
   },
   "src/kyoshin/CTaskGameEvt.hpp": {},
   "src/kyoshin/CTaskGameImports.hpp": {
-   "extern_c_nonlbl_decl": 8
+   "extern_c_nonlbl_decl": 7
   },
   "src/kyoshin/CTaskGamePic.cpp": {
    "c_style_ptr_cast": 2,
@@ -1971,7 +1964,7 @@
    "void_ptr": 1
   },
   "src/kyoshin/CUICfManager.hpp": {
-   "extern_c_nonlbl_decl": 8,
+   "extern_c_nonlbl_decl": 7,
    "void_ptr": 1
   },
   "src/kyoshin/CUICfManager_Res.hpp": {
@@ -1994,7 +1987,7 @@
    "void_ptr": 1
   },
   "src/kyoshin/KyoshinHeap.hpp": {
-   "void_ptr": 30
+   "void_ptr": 49
   },
   "src/kyoshin/QstData.hpp": {},
   "src/kyoshin/UnkClass_805764CC.hpp": {},
@@ -2056,9 +2049,11 @@
   "src/kyoshin/cf/CHelpManager.hpp": {
    "extern_c_nonlbl_decl": 1
   },
-  "src/kyoshin/cf/CInfoCf.cpp": {},
+  "src/kyoshin/cf/CInfoCf.cpp": {
+   "void_ptr": 1
+  },
   "src/kyoshin/cf/CInfoCf.hpp": {
-   "extern_c_nonlbl_decl": 1
+   "void_ptr": 2
   },
   "src/kyoshin/cf/CItem.cpp": {
    "c_style_prim_ptr_cast": 17,
@@ -2133,7 +2128,7 @@
   "src/kyoshin/cf/CTaskREvtSequence.cpp": {
    "c_style_prim_ptr_cast": 8,
    "c_style_ptr_cast": 4,
-   "reinterpret_cast": 6,
+   "reinterpret_cast": 5,
    "void_ptr": 2
   },
   "src/kyoshin/cf/CTaskREvtSequence.hpp": {},
@@ -2353,9 +2348,7 @@
   "src/kyoshin/cf/CfResTboxImpl.hpp": {
    "void_ptr": 1
   },
-  "src/kyoshin/cf/CfScript.cpp": {
-   "c_style_prim_ptr_cast": 3
-  },
+  "src/kyoshin/cf/CfScript.cpp": {},
   "src/kyoshin/cf/CfScript.hpp": {},
   "src/kyoshin/cf/CfSoundMan.cpp": {
    "c_style_ptr_cast": 6,
@@ -2556,12 +2549,15 @@
   "src/kyoshin/cf/code_801C1064.cpp": {
    "c_style_prim_ptr_cast": 1,
    "c_style_ptr_cast": 2,
-   "extern_c_nonlbl_def": 4
+   "extern_c_nonlbl_def": 4,
+   "void_ptr": 1
   },
   "src/kyoshin/cf/code_801C2C14.cpp": {
-   "reinterpret_cast": 3
+   "void_ptr": 2
   },
-  "src/kyoshin/cf/code_801C2C14.hpp": {},
+  "src/kyoshin/cf/code_801C2C14.hpp": {
+   "void_ptr": 3
+  },
   "src/kyoshin/cf/code_802B371C.cpp": {
    "extern_c_nonlbl_def": 1
   },
@@ -2886,7 +2882,7 @@
    "void_ptr": 2
   },
   "src/kyoshin/cfsys/CfObjectImplWalker.hpp": {
-   "extern_c_nonlbl_decl": 5,
+   "extern_c_nonlbl_decl": 4,
    "void_ptr": 1
   },
   "src/kyoshin/cfsys/CfWalkerCore.hpp": {
@@ -2896,7 +2892,8 @@
    "void_ptr": 5
   },
   "src/kyoshin/code_800A34C8.hpp": {
-   "void_ptr": 6
+   "reinterpret_cast": 1,
+   "void_ptr": 7
   },
   "src/kyoshin/code_800A3B24.cpp": {
    "extern_c_nonlbl_decl": 1,
@@ -2907,9 +2904,8 @@
    "extern_c_nonlbl_decl": 2
   },
   "src/kyoshin/code_800A75FC.cpp": {
-   "pseudo_member": 7,
-   "ptr_to_int_cast": 2,
-   "void_ptr": 34
+   "ptr_to_int_cast": 1,
+   "void_ptr": 41
   },
   "src/kyoshin/code_800AA008.cpp": {
    "const_cast": 1,
@@ -3173,9 +3169,7 @@
   "src/kyoshin/menu/CMenuEnemyState.hpp": {},
   "src/kyoshin/menu/CMenuFade.cpp": {},
   "src/kyoshin/menu/CMenuFade.hpp": {},
-  "src/kyoshin/menu/CMenuGCItem.cpp": {
-   "reinterpret_cast": 2
-  },
+  "src/kyoshin/menu/CMenuGCItem.cpp": {},
   "src/kyoshin/menu/CMenuGCItem.hpp": {},
   "src/kyoshin/menu/CMenuGameClear.cpp": {
    "c_style_prim_ptr_cast": 1
@@ -3208,9 +3202,7 @@
    "void_ptr": 2
   },
   "src/kyoshin/menu/CMenuKizunaTalk.hpp": {},
-  "src/kyoshin/menu/CMenuKizunaTalkList.cpp": {
-   "reinterpret_cast": 2
-  },
+  "src/kyoshin/menu/CMenuKizunaTalkList.cpp": {},
   "src/kyoshin/menu/CMenuKizunaTalkList.hpp": {},
   "src/kyoshin/menu/CMenuKizunagram.cpp": {
    "goto_count": 4
@@ -3230,19 +3222,11 @@
   "src/kyoshin/menu/CMenuMapSelect.cpp": {},
   "src/kyoshin/menu/CMenuMapSelect.hpp": {},
   "src/kyoshin/menu/CMenuMapSelectSC.cpp": {
-   "extern_cpp_decl": 1,
-   "reinterpret_cast": 4
+   "extern_cpp_decl": 1
   },
   "src/kyoshin/menu/CMenuMapSelectSC.hpp": {},
-  "src/kyoshin/menu/CMenuOption.cpp": {
-   "c_style_ptr_cast": 1,
-   "extern_c_nonlbl_decl": 1,
-   "ptr_to_int_cast": 1,
-   "reinterpret_cast": 2
-  },
-  "src/kyoshin/menu/CMenuOption.hpp": {
-   "extern_c_nonlbl_decl": 2
-  },
+  "src/kyoshin/menu/CMenuOption.cpp": {},
+  "src/kyoshin/menu/CMenuOption.hpp": {},
   "src/kyoshin/menu/CMenuPTChangeNotice.cpp": {
    "c_style_ptr_cast": 4
   },
@@ -3276,19 +3260,15 @@
    "extern_cpp_decl": 1
   },
   "src/kyoshin/menu/CMenuQstCnt.hpp": {
-   "extern_c_nonlbl_decl": 2
+   "extern_c_nonlbl_decl": 1
   },
   "src/kyoshin/menu/CMenuQuestLog.cpp": {
-   "c_style_ptr_cast": 1,
-   "extern_c_nonlbl_def": 1,
-   "reinterpret_cast": 2
+   "c_style_ptr_cast": 1
   },
   "src/kyoshin/menu/CMenuQuestLog.hpp": {
    "extern_c_nonlbl_decl": 1
   },
-  "src/kyoshin/menu/CMenuSave.cpp": {
-   "reinterpret_cast": 2
-  },
+  "src/kyoshin/menu/CMenuSave.cpp": {},
   "src/kyoshin/menu/CMenuSave.hpp": {},
   "src/kyoshin/menu/CMenuSelectShop.cpp": {
    "reinterpret_cast": 1
@@ -3297,9 +3277,7 @@
    "extern_c_nonlbl_decl": 1
   },
   "src/kyoshin/menu/CMenuShopBuy.cpp": {},
-  "src/kyoshin/menu/CMenuShopBuy.hpp": {
-   "extern_c_nonlbl_decl": 1
-  },
+  "src/kyoshin/menu/CMenuShopBuy.hpp": {},
   "src/kyoshin/menu/CMenuShopSell.cpp": {},
   "src/kyoshin/menu/CMenuShopSell.hpp": {},
   "src/kyoshin/menu/CMenuSkipTimer.cpp": {},
@@ -3314,13 +3292,10 @@
   },
   "src/kyoshin/menu/CMenuTitle.hpp": {},
   "src/kyoshin/menu/CMenuTutorial.cpp": {
-   "extern_c_nonlbl_decl": 1,
-   "reinterpret_cast": 2
+   "extern_c_nonlbl_decl": 1
   },
   "src/kyoshin/menu/CMenuTutorial.hpp": {},
-  "src/kyoshin/menu/CMenuTutorialList.cpp": {
-   "extern_c_nonlbl_def": 1
-  },
+  "src/kyoshin/menu/CMenuTutorialList.cpp": {},
   "src/kyoshin/menu/CMenuTutorialList.hpp": {},
   "src/kyoshin/menu/CMenuUpdate.cpp": {},
   "src/kyoshin/menu/CMenuUpdate.hpp": {
@@ -3430,8 +3405,7 @@
   "src/kyoshin/plugin/pluginGame.cpp": {},
   "src/kyoshin/plugin/pluginGame.hpp": {},
   "src/kyoshin/plugin/pluginHelp.cpp": {
-   "extern_c_nonlbl_decl": 2,
-   "extern_cpp_decl": 1
+   "extern_c_nonlbl_decl": 2
   },
   "src/kyoshin/plugin/pluginHelp.hpp": {},
   "src/kyoshin/plugin/pluginMain.cpp": {},
@@ -3483,12 +3457,14 @@
    "void_ptr": 1
   },
   "src/kyoshin/realtimeevt/CREvtMem.cpp": {
-   "c_style_prim_ptr_cast": 4,
-   "ptr_to_int_cast": 2
+   "ptr_to_int_cast": 1,
+   "reinterpret_cast": 1,
+   "void_ptr": 3
   },
   "src/kyoshin/realtimeevt/CREvtMem.hpp": {
-   "c_style_prim_ptr_cast": 1,
-   "extern_c_nonlbl_decl": 5
+   "ptr_to_int_cast": 1,
+   "reinterpret_cast": 1,
+   "void_ptr": 2
   },
   "src/kyoshin/realtimeevt/CREvtModel.cpp": {
    "c_style_ptr_cast": 2,
@@ -3520,8 +3496,7 @@
   "src/kyoshin/realtimeevt/CREvtModelPc.cpp": {
    "extern_c_nonlbl_decl": 1,
    "extern_cpp_decl": 2,
-   "reinterpret_cast": 3,
-   "void_ptr": 6
+   "void_ptr": 9
   },
   "src/kyoshin/realtimeevt/CREvtModelPc.hpp": {
    "void_ptr": 1
@@ -7109,6 +7084,126 @@
    "to": 3,
    "date": "2026-12-24",
    "reason": "definition of sLastBillDrawData, was u32"
+  },
+  {
+   "tu": "src/kyoshin/KyoshinHeap.hpp",
+   "metric": "void_ptr",
+   "from": 30,
+   "to": 49,
+   "date": "2026-12-24",
+   "reason": "19 buffer fields of the class that were integers are pointers now, their getters already returned void*"
+  },
+  {
+   "tu": "src/kyoshin/code_800A75FC.cpp",
+   "metric": "void_ptr",
+   "from": 34,
+   "to": 41,
+   "date": "2026-12-24",
+   "reason": "blocks held as integers in locals are pointers now, and the three shared block helpers take or return them. The (void*) casts are gone in return"
+  },
+  {
+   "tu": "src/kyoshin/code_800A34C8.hpp",
+   "metric": "void_ptr",
+   "from": 6,
+   "to": 7,
+   "date": "2026-12-24",
+   "reason": "contains() takes the block to look up as an untyped pointer like alloc and free"
+  },
+  {
+   "tu": "src/kyoshin/code_800A34C8.hpp",
+   "metric": "reinterpret_cast",
+   "from": 0,
+   "to": 1,
+   "date": "2026-12-24",
+   "reason": "contains() compares pointers into the block list instead of integers, one cast from the header to bytes"
+  },
+  {
+   "tu": "src/kyoshin/realtimeevt/CREvtMem.cpp",
+   "metric": "void_ptr",
+   "from": 0,
+   "to": 3,
+   "date": "2026-12-24",
+   "reason": "event memory allocator, alloc returns and free takes untyped memory, was u8* that the callers cast"
+  },
+  {
+   "tu": "src/kyoshin/realtimeevt/CREvtMem.cpp",
+   "metric": "reinterpret_cast",
+   "from": 0,
+   "to": 1,
+   "date": "2026-12-24",
+   "reason": "alignment padding is computed from the arena address, the arena fields are pointers now"
+  },
+  {
+   "tu": "src/kyoshin/realtimeevt/CREvtMem.hpp",
+   "metric": "void_ptr",
+   "from": 0,
+   "to": 2,
+   "date": "2026-12-24",
+   "reason": "declarations of alloc and free, was u8* that the callers cast"
+  },
+  {
+   "tu": "src/kyoshin/realtimeevt/CREvtMem.hpp",
+   "metric": "reinterpret_cast",
+   "from": 0,
+   "to": 1,
+   "date": "2026-12-24",
+   "reason": "alignment of the arena start is computed from its address"
+  },
+  {
+   "tu": "src/kyoshin/realtimeevt/CREvtMem.hpp",
+   "metric": "ptr_to_int_cast",
+   "from": 0,
+   "to": 1,
+   "date": "2026-12-24",
+   "reason": "the same cast as in the line above, counted a second time by this metric"
+  },
+  {
+   "tu": "src/kyoshin/realtimeevt/CREvtModelPc.cpp",
+   "metric": "void_ptr",
+   "from": 6,
+   "to": 9,
+   "date": "2026-12-24",
+   "reason": "three locals hold memory from CREvtMem::alloc, was int and cast back to a pointer"
+  },
+  {
+   "tu": "src/kyoshin/cf/CInfoCf.cpp",
+   "metric": "void_ptr",
+   "from": 0,
+   "to": 1,
+   "date": "2026-12-24",
+   "reason": "getPreloadBuffer returns a raw file buffer, was u32"
+  },
+  {
+   "tu": "src/kyoshin/cf/CInfoCf.hpp",
+   "metric": "void_ptr",
+   "from": 0,
+   "to": 2,
+   "date": "2026-12-24",
+   "reason": "preload buffer field and its getter, was u32"
+  },
+  {
+   "tu": "src/kyoshin/cf/code_801C1064.cpp",
+   "metric": "void_ptr",
+   "from": 0,
+   "to": 1,
+   "date": "2026-12-24",
+   "reason": "local holds the FX work buffer from KyoshinHeap, was u32"
+  },
+  {
+   "tu": "src/kyoshin/cf/code_801C2C14.cpp",
+   "metric": "void_ptr",
+   "from": 0,
+   "to": 2,
+   "date": "2026-12-24",
+   "reason": "FX work buffer parameter passed on to the sound library, was u32"
+  },
+  {
+   "tu": "src/kyoshin/cf/code_801C2C14.hpp",
+   "metric": "void_ptr",
+   "from": 0,
+   "to": 3,
+   "date": "2026-12-24",
+   "reason": "FX work buffer field and parameters, was u32"
   }
  ]
 }

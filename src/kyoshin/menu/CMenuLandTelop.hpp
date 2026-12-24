@@ -36,15 +36,15 @@ struct CLandTelopEntry {
 };
 
 /*
- * Land-telop menu screen process (singleton landTelopInstance, created by
- * createLandTelop). CTTask<IUIWindow> primary, IWorkEvent@0x6C,
+ * Land-telop menu screen process (singleton CMenuLandTelop::sInstance, created by
+ * CMenuLandTelop::create). CTTask<IUIWindow> primary, IWorkEvent@0x6C,
  * IScnRender@0x70. Size 0xE4.
  *
  *   0x74 CScn* owning scene
  *   0x78 UnkClass_8045F564 embedded region (0x10 bytes)
  *   0x88..0xE0 layout-anim / control fields (0x8C u16, 0x8E u8 set from the
  *             ctor args; 0x9A..0xDA the 16-entry queue)
- *   0xE0 bool flag (restored from QstCnt_HasInstance_6B94 in Init)
+ *   0xE0 bool flag (restored from CMenuQstCnt::isCreated in Init)
  */
 class CMenuLandTelop : public IUIWindow, public IWorkEvent, public IScnRender {
 public:
@@ -54,6 +54,10 @@ public:
     virtual void Term();
     virtual void Move();
     virtual void cbRenderBefore(CScn* scene);
+
+    static CMenuLandTelop* create(CProcess* parent, CScn* scene, u16 opt, u8 param);
+    static int isSideInfo();
+    static CMenuLandTelop* sInstance;
     void buildTelopLayout();
     void retarget(u16 opt, u8 param);
     int consumeEntry();
@@ -65,11 +69,11 @@ public:
     u8  mTelopMode;                            // 0x8E screen variant/mode (ctor param: 0 syswin, 1 sideinfo)
     s32 mState;                                // 0x90 show/animate/hold/hide state machine
     f32 mStateTimer;                           // 0x94 frame counter while mState == 2
-    u8  mGetItemActive;                        // 0x98 cached CMenuGetItem_IsActive()
+    u8  mGetItemActive;                        // 0x98 cached CMenuGetItem::isCreated()
     CLandTelopEntry mEntries[16];              // 0x9A (16 * 4 = 0x40 bytes -> 0xDA)
     u8  mBannerBlocked;                        // 0xDA set while a blocking screen parks the banner (mode 0)
     f32 mBannerBlockTimer;                     // 0xDC frames since unblock; clears mBannerBlocked after >3
-    u8  mQstCntActive;                         // 0xE0 cached QstCnt_HasInstance_6B94()
+    u8  mQstCntActive;                         // 0xE0 cached CMenuQstCnt::isCreated()
 
     enum TelopMode {
         TELOP_MODE_SYSWIN = 0,
@@ -83,8 +87,6 @@ public:
 
 
 // Singleton factory: NULL when a telop already exists.
-CMenuLandTelop* createLandTelop(CProcess* parent, CScn* scene, u16 opt, u8 param);
-int QstCnt_HasInstance_6B94();  // owner: CMenuQstCnt.hpp
 
 // C++-linkage helpers (retail symbols are their mangled forms).
 
@@ -116,17 +118,13 @@ int QstCnt_HasInstance_6B94();  // owner: CMenuQstCnt.hpp
 
 
 
-u32 PTNotice_IsActive_3C10();                      // party-change notice gate
 u32 GetItemMulti_IsActiveFlag();                      // block-condition gate
-u32 MenuTutorialIsCreated();                      // party-change notice gate
 bool hasQuestWindow();                      // quest-menu gate (CQuestWindow.cpp)
 
 // C++-linkage import (retail symbol is the mangled playUISound__FUl).
 
 // Global data imports (sbss/rodata; MWCC does not mangle global-scope data).
-extern CMenuLandTelop* landTelopInstance;
 
-int isLandTelopActive();
 int isLandTelopIdle();
 void requestLandTelop();
 int getLandTelopE0();

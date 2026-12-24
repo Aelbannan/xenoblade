@@ -475,7 +475,7 @@ void CMenuArtsSelect::Move() {
 
     mSelState.set(-1, -1, -1);
 
-    if ((gmGameFlags & 0xAFA40000) || cf::CfGameManager::isSceneLoading() || ShopSel_GetSingleton() ||
+    if ((gmGameFlags & 0xAFA40000) || cf::CfGameManager::isSceneLoading() || CMenuSelectShop::getInstance() ||
         getQuestWindow() || CSysWinBuff::getInstance() != NULL || EneSt_GetSingleton() == NULL ||
         BpsStateSingletonToInt() == NULL) {
         return;
@@ -755,7 +755,7 @@ void CMenuArtsSelect::cbRenderBefore(CScn*) {
     if (gmGameFlags & 0xAFA40000u) {
         return;
     }
-    if (ShopSel_GetSingleton()) {
+    if (CMenuSelectShop::getInstance()) {
         return;
     }
     if (getQuestWindow()) {
@@ -997,7 +997,7 @@ static inline void endKizunaAnim() {
 void CMenuArtsSelect::func_80104454() {
     unk308 &= ~0x10;
 
-    if (MenuTutorialIsCreated() != 0) return;
+    if (CMenuTutorial::isCreated() != 0) return;
 
     if (shouldStayOpen() != 0) {
         unk80->SetAnimationEnable(unk84, false);

@@ -14,7 +14,7 @@ CMenuFade* spFadeMenu; // name-guess: only this TU owns the fade-menu pointer at
 // Fade parameters: fadeIn / fadeOut are frames for the full animation (turned
 // into per-tick steps in Init; negative means one step of 1.0), wait is the
 // hold time in ticks (negative means 25). state 1 holds and then fades out;
-// any other state stays at full cover until createFadeMenu asks for the
+// any other state stays at full cover until CMenuFade::create asks for the
 // fade-out. dir picks the pane colour (0 = 0xff, 1 = all bits).
 CMenuFade::CMenuFade(CScn* scn, s32 state, s32 dir, f32 fadeIn, f32 wait, f32 fadeOut)
     : mScn(scn), mAnimDefault(NULL), mCurrFrame(0.0f), mFadeIn(fadeIn), mWait(wait),
@@ -159,7 +159,7 @@ void CMenuFade::cbRenderBefore(CScn*) {
 // Factory: build and register the single fade menu under `parent`. When one is
 // already running, retarget it to fade out (recomputing the fade-out step) and
 // return NULL.
-CMenuFade* createFadeMenu(CProcess* parent, CScn* scn, s32 state, s32 dir, f32 fadeIn,
+CMenuFade* CMenuFade::create(CProcess* parent, CScn* scn, s32 state, s32 dir, f32 fadeIn,
                                      f32 wait, f32 fadeOut) {
     if (spFadeMenu != NULL) {
         f32 frameSize = (f32)spFadeMenu->mAnimDefault->GetFrameSize();

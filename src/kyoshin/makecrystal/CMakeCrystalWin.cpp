@@ -130,7 +130,7 @@ u32 CMakeCrystalWin::mkCrystalGetFlag4361() { return field_4361; }
 // Retail 0x802149C8: returns 0 only when the game is not busy and the crystal
 // box is inactive and the window state is a non-zero value below 7.
 int CMakeCrystalWin::mkCrystalIsBusyState() {
-    if (MenuTutorialIsCreated() != 0) {
+    if (CMenuTutorial::isCreated() != 0) {
         return 1;
     }
     if (mCrystalBox.getCrystalBoxSysWin() != 0) {
@@ -176,7 +176,7 @@ void CMakeCrystalWin::mkCrystalToState2Idle() {
 // to state 4/3 once the box settles; the d-pad and page buttons drive the
 // box cursor. The banner always shows the box's current action.
 void CMakeCrystalWin::mkCrystalToState3Box() {
-    if (MenuTutorialIsCreated() == 0) {
+    if (CMenuTutorial::isCreated() == 0) {
         cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
         int confirm;
         int cancel;

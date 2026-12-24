@@ -9,6 +9,9 @@
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/menu/CMenuPause.hpp"
+#include "kyoshin/menu/CMenuGameClear.hpp"
+#include "kyoshin/menu/CMenuSave.hpp"
+#include "kyoshin/CSysWinSave.hpp"
 
 using namespace cf;
 
@@ -123,8 +126,8 @@ u32 CfSoundMan_PlayRequest(u32 a, u32 b, u32 c, float volume) {
     // lookup, skipping the pause-state check below.
     if ((gmGameFlags & 0x400000) != 0 &&
         cf::CfGameManager::isSceneActive() != 0) {
-        if (SysWinSaveIsCreated() == 0 && isSaveMenuActive() == 0 &&
-            ClearMenu_IsPresent() == 0 && CMenuPause::isInitialized() == 0) {
+        if (CSysWinSave::isCreated() == 0 && CMenuSave::isCreated() == 0 &&
+            CMenuGameClear::isCreated() == 0 && CMenuPause::isInitialized() == 0) {
             return 0xFFFF;
         }
     } else if ((gmPauseFlags & 0x1000000) == 0 &&
@@ -159,8 +162,8 @@ u32 cf::CfSoundMan::playActorSound(u32 idx, u32 a, u32 b, u32 c, float volume) {
             cf::CfGameManager::isSceneActive() != 0) {
             // During an event, any active UI layer (movie wipe, talk window,
             // staff roll, pause menu) cancels the request.
-            if (SysWinSaveIsCreated() == 0 && isSaveMenuActive() == 0 &&
-                ClearMenu_IsPresent() == 0 && !CMenuPause::isInitialized()) {
+            if (CSysWinSave::isCreated() == 0 && CMenuSave::isCreated() == 0 &&
+                CMenuGameClear::isCreated() == 0 && !CMenuPause::isInitialized()) {
                 return 0xFFFF;
             }
         } else if ((gmPauseFlags & 0x1000000) == 0) {
@@ -170,7 +173,7 @@ u32 cf::CfSoundMan::playActorSound(u32 idx, u32 a, u32 b, u32 c, float volume) {
             // Scale the volume by the scene's remaining display time unless
             // the pause overlay covers record 0.
             int covered = 0;
-            if (Pause_IsActive() != 0 && idx == 0) {
+            if (CMenuPause::isActive() != 0 && idx == 0) {
                 covered = 1;
             }
             if (covered == 0) {
@@ -361,8 +364,8 @@ void CfSoundMan_PauseAllRecords(bool pause, int fade) {
 }
 
 // Applies an FX effect to manager FX-slot `idx` and sweeps all 13 records
-// with the new FX-send volume. The work-buffer size comes from
-// KyoshinHeap_GetField4C; the whole op is guarded on the sound system being
+// with the new FX-send volume. The work buffer comes from
+// KyoshinHeap::getFxBuffer; the whole op is guarded on the sound system being
 // initialized (checked twice, around the effect application) and the
 // FX-slot array being present.
 void CfSoundMan_ApplyFxSendAll(int idx, int fxType, float volume) {
@@ -370,12 +373,12 @@ void CfSoundMan_ApplyFxSendAll(int idx, int fxType, float volume) {
     if (!nw4r::snd::SoundSystem::IsInitializedSoundSystem()) {
         return;
     }
-    FxSoundSlot* fxSlots = gSoundManInstance ? gSoundManInstance->mFx.mSlot : 0;
-    if (fxSlots == 0) {
+    FxSoundPair* fx = gSoundManInstance ? &gSoundManInstance->mFx : nullptr;
+    if (fx == nullptr) {
         return;
     }
-    u32 memSize = (u32)KyoshinHeap_GetField4C(idx);
-    if (func_801C358C(fxSlots, idx, fxType, memSize, 0x20000) == 0) {
+    void* buffer = KyoshinHeap::getFxBuffer(idx);
+    if (!fx->applyEffect(idx, fxType, buffer, 0x20000)) {
         return;
     }
     if (!nw4r::snd::SoundSystem::IsInitializedSoundSystem()) {
@@ -396,15 +399,15 @@ void CfSoundMan_ApplyFxSendAll(int idx, int fxType, float volume) {
 }
 
 // Clears the FX effect on manager FX-slot `index` with the given fade frame
-// count (retail clearFxSlotEffect), guarded on the sound system being initialized
+// count, guarded on the sound system being initialized
 // and the FX-slot array being present.
 void CfSoundMan_ClearFxEffect(u32 index, u32 frame) {
     if (!nw4r::snd::SoundSystem::IsInitializedSoundSystem()) {
         return;
     }
-    FxSoundSlot* slots = gSoundManInstance ? gSoundManInstance->mFx.mSlot : 0;
-    if (slots == 0) {
+    FxSoundPair* fx = gSoundManInstance ? &gSoundManInstance->mFx : nullptr;
+    if (fx == nullptr) {
         return;
     }
-    clearFxSlotEffect(slots, index, frame);
+    fx->clearEffect(index, frame);
 }

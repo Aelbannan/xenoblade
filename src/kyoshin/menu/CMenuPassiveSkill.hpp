@@ -29,6 +29,7 @@ public:
     virtual void cbRenderBefore(CScn* scene);
 
     static CMenuPassiveSkill* create(CProcess* parent, CScn* scene);
+    static u32 isCreated();
     static CMenuPassiveSkill* sInstance;
 
     /* 0x5C */ CScn* mScnRef;            // owning scene (addRenderCB / removeRenderCB target)
@@ -53,7 +54,6 @@ public:
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 
-unsigned long hasPassiveSkillMenu();
 void pollPassiveSkillReady(CMenuPassiveSkill* menu);
 void updatePassiveSkillMenu(CMenuPassiveSkill* menu);
 void dispatchPassiveSkillInput(CMenuPassiveSkill* menu);

@@ -4,7 +4,6 @@
 
 namespace cf {
 struct CtrlObjectParamSlots;
-struct CtrlObjectParamArtsList;
 struct CtrlObjectParamArtsView;
 struct CtrlObjectParamEntry;
 struct CtrlObjectParamEquipStats;

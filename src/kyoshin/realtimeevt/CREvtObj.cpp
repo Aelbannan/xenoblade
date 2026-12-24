@@ -3,7 +3,7 @@
 // (camera, effect, light, model, movie). Size 0x14.
 //
 // Objects live in the CREvtMem arena: the class has its own operator
-// new/delete, so the deleting destructor releases through freeEvtMemPtr.
+// new/delete, so the deleting destructor releases through CREvtMem::free.
 
 #include "kyoshin/realtimeevt/CREvtObj.hpp"
 
@@ -21,11 +21,11 @@ void CREvtObj::vfunc_1C() {
 }
 
 void* CREvtObj::operator new(size_t size) {
-    return allocEvtMemAligned(size, 4, 1);
+    return CREvtMem::alloc(size, 4, 1);
 }
 
 void CREvtObj::operator delete(void* p) {
-    freeEvtMemPtr(static_cast<u8*>(p));
+    CREvtMem::free(p);
 }
 
 CScnItemModel* CREvtObj::vfunc_0C() { return 0; }

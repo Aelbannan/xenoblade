@@ -77,8 +77,8 @@
 // setPresentationFlag: canonical cf::CfGameManager::setPresentationFlag(bool).
 
 
-CMenuKizunaTalkList::CMenuKizunaTalkList(CProcess* parent)
-    : mParentRef(parent), mBgTex(0), mTitleAHelp(0, 0), mKizunaTalkList(0), mState(KIZUNA_TALK_LIST_STATE_SHOW) {}
+CMenuKizunaTalkList::CMenuKizunaTalkList(CScn* scene)
+    : mScene(scene), mBgTex(0), mTitleAHelp(0, 0), mKizunaTalkList(0), mState(KIZUNA_TALK_LIST_STATE_SHOW) {}
 
 CMenuKizunaTalkList::~CMenuKizunaTalkList() {}
 
@@ -109,7 +109,7 @@ void CMenuKizunaTalkList::Init() {
 
     (&this->mKizunaTalkList)->initTalkList();
 
-    reinterpret_cast<CScn*>(mParentRef)->addRenderCB(this, 0xd, 0);
+    mScene->addRenderCB(this, 0xd, 0);
 }
 
 // Tear the talk-list screen down: remove the render callback from the parent
@@ -118,7 +118,7 @@ void CMenuKizunaTalkList::Init() {
 void CMenuKizunaTalkList::Term() {
     CDeviceVI::waitForDrawDone();
 
-    reinterpret_cast<CScn*>(mParentRef)->removeRenderCB(this);
+    mScene->removeRenderCB(this);
 
     mBgTex.BgTex_Release_3D9C();
     mTitleAHelp.teardown();
@@ -195,18 +195,18 @@ CMenuKizunaTalkList* CMenuKizunaTalkList::sInstance;
 
 // Only one kizuna talk-list screen exists at a time. Returns the stored
 // instance (or 0 if one already exists).
-CMenuKizunaTalkList* CMenuKizunaTalkList::create(CProcess* registParent, CProcess* parent) {
+CMenuKizunaTalkList* CMenuKizunaTalkList::create(CProcess* registParent, CScn* scene) {
     if (sInstance != nullptr) {
         return nullptr;
     }
 
-    CMenuKizunaTalkList* menu = new (CWorkThreadSystem::getWorkMem()) CMenuKizunaTalkList(parent);
+    CMenuKizunaTalkList* menu = new (CWorkThreadSystem::getWorkMem()) CMenuKizunaTalkList(scene);
     sInstance = menu;
     menu->Regist(registParent, false);
     return sInstance;
 }
 
-unsigned long KizunaList_IsPresent(void) { return CMenuKizunaTalkList::sInstance != nullptr; }
+u32 CMenuKizunaTalkList::isCreated() { return sInstance != nullptr; }
 
 // void stub_us_8027490c() {} // empty retail stub; nothing references it
 // within this split, so it is not emitted.

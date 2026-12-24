@@ -36,9 +36,7 @@ class CSysWinSave;
 // CSimpleEveTalkWin / code_80135FDC). C linkage so call relocs bind to the
 // literal retail names.
 // Quest-menu open guard (owner: CMenuQstCnt.hpp): nonzero blocks creation.
-int QstCnt_HasInstance_6B94();
 class CMenuQstCnt;
-CMenuQstCnt* QstCnt_GetOrCreate(CProcess* parent, CScn* scene, u16 a, u16 b, u8 c, u8 d, u8 e);
 void GetItemMulti_ClearDoneLatch();
 void TalkWin_ClearFlag_BDD0();
 

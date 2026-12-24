@@ -33,6 +33,7 @@ public:
     void cbRenderBefore(CScn* scene);
 
     static CMenuShopSell* create(CProcess* parent, CScn* scene);
+    static bool isCreated();
     static CMenuShopSell* sInstance;
 
     void HandlePhase0();
@@ -54,4 +55,3 @@ public:
     };
 };
 
-bool MenuShopSellIsCreated();

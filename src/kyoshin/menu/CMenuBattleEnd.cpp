@@ -129,14 +129,14 @@ void CMenuBattleEnd::cbRenderBefore(CScn*) {
 }
 
 // ---------------------------------------------------------------------------
-// createBattleEndMenu - task entry: if an instance already exists, queue the new
+// CMenuBattleEnd::create - task entry: if an instance already exists, queue the new
 // request onto it; otherwise allocate (0xbc bytes on the work heap), construct
 // and register the battle-end screen under `parent`.
 // ---------------------------------------------------------------------------
-CMenuBattleEnd* createBattleEndMenu(CProcess* parent, CScn* scene, u8 mode,
+CMenuBattleEnd* CMenuBattleEnd::create(CProcess* parent, CScn* scene, u8 mode,
                                          u32 param) {
-    if (CMenuBattleEnd::sInstance != 0) {
-        queueBattleEndEntry(CMenuBattleEnd::sInstance, mode, param);
+    if (sInstance != nullptr) {
+        queueBattleEndEntry(sInstance, mode, param);
         return 0;
     }
     CMenuBattleEnd* obj =

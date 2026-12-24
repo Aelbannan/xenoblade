@@ -37,6 +37,10 @@ public:
     virtual void Move();
     virtual void cbRenderBefore(CScn* scene);
 
+    static CMenuCollepedia* create(CProcess* registParent, CScn* scene);
+    static int isCreated();
+    static CMenuCollepedia* sInstance;
+
     void Colle_NavigateBack();
     void Colle_CloseMenu();
     void Colle_OpenMenu();
@@ -62,7 +66,6 @@ public:
 };
 
 // Singleton factory (us-8013C8F0 region): NULL when an instance already exists.
-CMenuCollepedia* CollepediaCreateSingleton(CProcess* registParent, CScn* scene);
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim).
 

@@ -1581,7 +1581,7 @@ int cf::CfCamFollow::selectCamTarget(ml::CVec3* arg, float* out1, float* out2) {
         busy = ((int)cf::CfGameManager::testGlobalE24() | cf::CfGameManager::getE24Bit22() |
                      cf::CfGameManager::getE28Bit24()) != 0;
         uiBusy = 1;
-        if (battleCommuIsActive() == 0 && GetZealObjPtr() == 0) {
+        if (CMenuBattleCommu::isActive() == 0 && GetZealObjPtr() == 0) {
             uiBusy = 0;
         }
         if (this->testFlag(0x400) == 0 && !busy &&

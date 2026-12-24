@@ -27,7 +27,6 @@ class CSysWinBuff;
 // setPresentationFlag: canonical cf::CfGameManager::setPresentationFlag(bool).
 #include "kyoshin/KyoshinHeap.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
-u32 MenuTutorialIsCreated();
 
 // CSysWinBuff::OnFileEvent's body lives in the .cpp (retail keeps it out of
 // line at 0x80276F08: the IWorkEvent sub-vtable slot holds the compiler's
@@ -73,6 +72,8 @@ public:
     virtual void Move();
     virtual void cbRenderBefore(CScn* scene);
     virtual bool OnFileEvent(CEventFile* pEventFile);
+
+    static CSysWinBuff* sInstance;
 
     static CSysWinBuff* getInstance();
 

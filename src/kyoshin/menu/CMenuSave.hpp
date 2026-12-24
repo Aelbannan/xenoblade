@@ -13,7 +13,7 @@ class CProcess;
 // Menu save/load screen process (IUICf task + IScnRender render callback).
 class CMenuSave : public IUICf, public IScnRender {
 public:
-    CMenuSave(CProcess* parent, bool arg208, bool arg209, bool arg20A);
+    CMenuSave(CScn* scene, bool arg208, bool arg209, bool arg20A);
     virtual ~CMenuSave();
 
     virtual void Init();
@@ -31,12 +31,13 @@ private:
 public:
 
     // Only one save menu exists at a time (subsequent calls return NULL).
-    static CMenuSave* create(CProcess* parent, CProcess* parentRef, bool arg208,
+    static CMenuSave* create(CProcess* parent, CScn* scene, bool arg208,
                              bool arg209, bool arg20A);
 
+    static u32 isCreated();
     static CMenuSave* sInstance;
 
-    /* 0x5C */ CProcess* mParentRef;
+    /* 0x5C */ CScn* mScene;
     /* 0x60 */ CBgTex mBgTex;
     /* 0x80 */ CTitleAHelp mTitleAHelp;
     /* 0xB8 */ CSaveLoad mSaveLoad;
@@ -55,4 +56,3 @@ public:
 }; // size: 0x20C
 
 // True while the save menu singleton exists (CMenuSave.cpp).
-unsigned long isSaveMenuActive();

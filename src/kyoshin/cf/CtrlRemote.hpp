@@ -51,7 +51,6 @@ void CCharVoiceMan_EnqueueOrderVoice2();
 #include "kyoshin/cf/object/CBattleState.hpp"
 
 // nw4r math helpers and battle-manager chain probe (retail C-ABI names).
-u32 SkipTimer_IsActiveFlag();
 
 // Debug-assert strings pooled by the Warning call in func_80098EF8 (retail
 // .data at 0x80526324 / 0x80526300).

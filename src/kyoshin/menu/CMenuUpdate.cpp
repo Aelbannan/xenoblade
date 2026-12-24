@@ -22,6 +22,7 @@
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CHelpManager.hpp"
 #include "kyoshin/cf/IResInfo.hpp"
+#include "kyoshin/menu/CMenuSkipTimer.hpp"
 #include "monolib/util/FixStr.hpp"
 #include <revolution/gx/GXPixel.h>
 #include <revolution/gx/GXTypes.h>
@@ -33,6 +34,9 @@
 #include <nw4r/lyt/lyt_arcResourceAccessor.h>
 #include "monolib/util/MemManager.hpp"  // canonical mtl::MemManager::allocate
 #include "monolib/device/CDeviceFont.hpp"
+#include "kyoshin/menu/CMenuKizunaTalk.hpp"
+#include "kyoshin/menu/CMenuQstCnt.hpp"
+#include "kyoshin/menu/CMenuTutorial.hpp"
 
 // name-guess: the open window.
 CMenuUpdate* gpMenuUpdate;
@@ -549,12 +553,12 @@ int CMenuUpdate::CheckBootGates() {
         cf::CfGameManager::isGlobalCamFlagSet((int)0xBFE40000)) {
         return 1;
     }
-    if (MenuTutorialIsCreated()) obj->mFloat12C = 4.0f;
+    if (CMenuTutorial::isCreated()) obj->mFloat12C = 4.0f;
     if (cf::CfGameManager::isSceneLoading()) return 1;
     if (cf::CfGameManager::isSceneActive()) return 1;
     if (!cf::CfGameManager::isSceneReadyForInput()) return 1;
-    if (isKizunaTalkActive()) return 1;
-    if (SkipTimer_IsActiveFlag()) return 1;
+    if (CMenuKizunaTalk::isCreated()) return 1;
+    if (CMenuSkipTimer::isCreated()) return 1;
     // Clamp: subtract the fade step into the field, then clamp.
     // 0.0f is const-qualified so the load may hoist above the
     // member store, reproducing retail's sub/store/cmp/store order.
@@ -621,7 +625,7 @@ void CMenuUpdate::MaintainActive() {
         CPad* pad = cf::CfGameManager::getCurrentPad();
         if (pad->mPressedButtonFlags & 0x200) {
             if (code80135FDC_getByte_64059() || CUICfManager_hasInUseSlot() || hasQuestWindow() ||
-                QstCnt_HasInstance_6B94()) {
+                CMenuQstCnt::isCreated()) {
                 playUISound(5);
             } else {
                 f32 v = getSceneFadeRemain(CfRes_getGameScene());
@@ -657,7 +661,7 @@ void CMenuUpdate::GuardFirstEntry() {
     if (cf::CfGameManager::isGlobalCamFlagSet(0x1000000) && obj->mEntries[0].mType != 4 &&
         obj->mEntries[0].mType != 5)
         return;
-    if (CUICfManager_hasInUseSlot() || hasQuestWindow() || QstCnt_HasInstance_6B94())
+    if (CUICfManager_hasInUseSlot() || hasQuestWindow() || CMenuQstCnt::isCreated())
         return;
 
     if (obj->mEntries[0].mType == 0) {

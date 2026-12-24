@@ -136,7 +136,7 @@ void CMenuPTGauge::Term() {
     }
 
     mLayoutMem.deleteRegion();
-    spPTGaugeInstance = NULL;
+    CMenuPTGauge::sInstance = NULL;
 }
 
 /**
@@ -343,18 +343,18 @@ void CMenuPTGauge::cbRenderBefore(CScn*) {
 // Singleton factory: creates the PT Gauge on the work-thread heap, registers
 // it as a child of `parent`, and caches it in the global pointer. Returns
 // NULL when the gauge already exists.
-CMenuPTGauge* PTGaugeCreate(CProcess* parent, CScn* scene) {
-    if (spPTGaugeInstance != NULL) {
+CMenuPTGauge* CMenuPTGauge::create(CProcess* parent, CScn* scene) {
+    if (sInstance != NULL) {
         return NULL;
     }
     CMenuPTGauge* gauge = new (CWorkThreadSystem::getWorkMem()) CMenuPTGauge(scene);
-    spPTGaugeInstance = gauge;
+    CMenuPTGauge::sInstance = gauge;
     gauge->Regist(parent, false);
-    return spPTGaugeInstance;
+    return CMenuPTGauge::sInstance;
 }
 
 CMenuPTGauge* getPTGaugeWord() {
-    return spPTGaugeInstance;
+    return CMenuPTGauge::sInstance;
 }
 
 
@@ -362,7 +362,7 @@ CMenuPTGauge* getPTGaugeWord() {
 void PTGaugeTickSP() {
     // When the gauge is active (phase 2) on the default action and the party
     // value hits 300, switch to the special action with a 300-frame counter.
-    CMenuPTGauge* self = spPTGaugeInstance;
+    CMenuPTGauge* self = CMenuPTGauge::sInstance;
     if (self->mPhase == 2) {
         if (self->mActionIdx < 1) {
             cf::CBattleManager* bm = cf::CBattleManager::getInstance();
@@ -571,4 +571,4 @@ void CMenuPTGauge::PTGaugeIdlAct(s32 partyVal) {
 }
 
 // Live instance
-CMenuPTGauge* spPTGaugeInstance;
+CMenuPTGauge* CMenuPTGauge::sInstance;

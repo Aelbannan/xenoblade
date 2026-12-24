@@ -23,7 +23,7 @@
 #include <revolution/GX.h>
 #include "monolib/scn/CScn.hpp"
 
-CMenuBattleCommu* spMenuBattleCommuInstance = 0;
+CMenuBattleCommu* CMenuBattleCommu::sInstance = nullptr;
 
 CMenuBattleCommu::CMenuBattleCommu(CScn* scene)
     : mScene(scene), mLayout(0), mField78(0), mField7C(0), mField80(0),
@@ -149,7 +149,7 @@ void CMenuBattleCommu::Term() {
     }
 
     mMemRegion.deleteRegion();
-    spMenuBattleCommuInstance = 0;
+    CMenuBattleCommu::sInstance = 0;
 }
 
 void CMenuBattleCommu::Move() {
@@ -449,15 +449,15 @@ draw:
 // `parent`. The singleton store + Regist run even when the allocation failed
 // (r3 stays NULL).
 // ---------------------------------------------------------------------------
-CMenuBattleCommu* battleCommuCreateRegister(CProcess* parent, CScn* scene) {
-    if (spMenuBattleCommuInstance != 0) {
+CMenuBattleCommu* CMenuBattleCommu::create(CProcess* parent, CScn* scene) {
+    if (sInstance != nullptr) {
         return 0;
     }
 
     CMenuBattleCommu* obj = new (CWorkThreadSystem::getWorkMem()) CMenuBattleCommu(scene);
-    spMenuBattleCommuInstance = obj;
+    CMenuBattleCommu::sInstance = obj;
     obj->Regist(parent, false);
-    return spMenuBattleCommuInstance;
+    return CMenuBattleCommu::sInstance;
 }
 
 // ---------------------------------------------------------------------------
@@ -467,7 +467,7 @@ CMenuBattleCommu* battleCommuCreateRegister(CProcess* parent, CScn* scene) {
 // the "open" cue.
 // ---------------------------------------------------------------------------
 void battleCommuDisableAnims() {
-    CMenuBattleCommu* self = spMenuBattleCommuInstance;
+    CMenuBattleCommu* self = CMenuBattleCommu::sInstance;
     if (self == 0) {
         return;
     }
@@ -484,15 +484,15 @@ void battleCommuDisableAnims() {
     self->mField8C->SetFrame(0.0f);
     // The virtual calls above may alias the global, so re-read the singleton
     // for the final store (retail reloads it).
-    spMenuBattleCommuInstance->mField90 = 6;
+    CMenuBattleCommu::sInstance->mField90 = 6;
     playUISound(0x3f);
 }
 
 // Singleton active check: true when the instance exists and its +0x90 state
 // word is set.
-bool battleCommuIsActive() {
+bool CMenuBattleCommu::isActive() {
     bool ret = false;
-    if (spMenuBattleCommuInstance != 0 && spMenuBattleCommuInstance->mField90 != 0) {
+    if (sInstance != nullptr && sInstance->mField90 != 0) {
         ret = true;
     }
     return ret;

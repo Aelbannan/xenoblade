@@ -282,6 +282,5 @@ struct CMCCrystalProb {
 // (removed unused premangled __ct__17UnkClass_8045F564Fv / __as__17UnkClass_8045F564)
 extern "C" void __construct_array(void*, void*, void*, u32, u32);
 // Defined in CMenuItem.cpp with C++ linkage.
-unsigned long ItemMenu_IsPresent();
 
 

@@ -158,11 +158,9 @@ void CtrlRemote_SetSharedBit(u32 owner, u32 flag);
 // Copy 2 floats from src to self+0x4C (refreshQuestContent cursor-pane placement).
 }
 #include "kyoshin/KyoshinHeap.hpp"
-u32 PTNotice_IsActive_3C10();                       // party-change notice screen active?
 u32 CtrlObjectParam_GetWorkField50();
 void CtrlObjectParam_SetWorkField50(u16);
 u32 GetItemMulti_IsActiveFlag();
-u32 menuPTStateIsActive();                       // party-state screen active?
 
 CQuestWindow* createQuestWindow(CProcess* parent, CScn* scene, u32 id, u32 flag);
 

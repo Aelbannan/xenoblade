@@ -58,8 +58,6 @@ extern const char* sMiniMapLayoutNames[];
 unsigned long CtrlObjectParam_GetWorkField50();
 bool isVisionAnimating();
 // Move() gate/state helpers.
-u32 isMapSelectActive();
-bool MapSelectSCIsCreated();
 
 namespace cf {
 class CfObjectColl;

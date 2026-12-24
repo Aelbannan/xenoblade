@@ -86,10 +86,7 @@ extern "C" bool CUICfManager_hasInUseSlot();
 class IUIWindow;
 IUIWindow* UIWin_CreateSysWinBuff(u32 id);
 bool hasQuestWindow();
-int QstCnt_HasInstance_6B94();  // owner: CMenuQstCnt.hpp
 
-bool isKizunaTalkActive();
-u32 SkipTimer_IsActiveFlag();
 
 class CScn;
 

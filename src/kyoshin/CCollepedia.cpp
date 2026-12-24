@@ -733,7 +733,7 @@ void CCollepedia::startLoads() {
         mtl::MemManager::getHandleMEM2(), "menu/jp/tpl/ItemIcon.arc", this, 0, 0);
 
     field_2C = CDeviceFile::readCommonArchiveFile(
-        KyoshinHeap_GetField44(), "common/jp/bdat_menu_item.bin", this, 0, 0);
+        KyoshinHeap::getMenuBdatBuffer(), "common/jp/bdat_menu_item.bin", this, 0, 0);
 
     // Virtual call on CSysWin at this+0x9C: loadSystemArc at vtable +0x88.
     mSysWin.loadSystemArc();

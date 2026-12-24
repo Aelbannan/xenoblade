@@ -4,13 +4,15 @@
 // declaration order), which only a single TU produces.
 #include "kyoshin/help/CHelp_ShopBuy.hpp"
 #include "kyoshin/help/CHelp_ShopSel.hpp"
+#include "kyoshin/menu/CMenuShopBuy.hpp"
+#include "kyoshin/menu/CMenuShopSell.hpp"
 
 namespace cf {
 UNKWORD CHelp_ShopBuy::isTriggered() {
-    return ShopBuy_HasInstance();
+    return CMenuShopBuy::isCreated();
 }
 
 UNKWORD CHelp_ShopSel::isTriggered() {
-    return MenuShopSellIsCreated();
+    return CMenuShopSell::isCreated();
 }
 } // namespace cf

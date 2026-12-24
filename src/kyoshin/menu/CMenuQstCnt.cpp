@@ -25,6 +25,8 @@
 #include "kyoshin/menu/CMenuQstCnt.hpp"
 #include "kyoshin/CUICfManager_Res.hpp"
 #include <nw4r/ut/ut_PackedFont.h>
+#include "kyoshin/menu/CMenuPTChangeNotice.hpp"
+#include "kyoshin/menu/CMenuQuestLog.hpp"
 
 extern void playUISound(u32);
 
@@ -156,9 +158,9 @@ void CMenuQstCnt::Move() {
         f32 result = 1.0f - camDist;
         if (result < 1.0f) return;
     }
-    if (isQuestLogMenuActive()) return;
-    if (PTNotice_IsActive_3C10()) return;
-    if (MenuTutorialIsCreated()) return;
+    if (CMenuQuestLog::isCreated()) return;
+    if (CMenuPTChangeNotice::isCreated()) return;
+    if (CMenuTutorial::isCreated()) return;
     if (GetItemMulti_IsActiveFlag()) return;
     if (SysWinGetSingleton()) return;
     // Retail compares the state with signed cmpi.
@@ -187,8 +189,8 @@ void CMenuQstCnt::cbRenderBefore(CScn*) {
         f32 result = 1.0f - camDist;
         if (result < 1.0f) return;
     }
-    if (PTNotice_IsActive_3C10()) return;
-    if (MenuTutorialIsCreated()) return;
+    if (CMenuPTChangeNotice::isCreated()) return;
+    if (CMenuTutorial::isCreated()) return;
     if (GetItemMulti_IsActiveFlag()) return;
     if (SysWinGetSingleton()) return;
     if (mField64 != 0) return;
@@ -201,8 +203,8 @@ void CMenuQstCnt::cbRenderBefore(CScn*) {
 // Quest-log menu factory/update. When the singleton already exists and is
 // active, only sync the new selection into it (returning 0); otherwise
 // allocate + construct + register a fresh menu (returning the object).
-CMenuQstCnt* QstCnt_GetOrCreate(CProcess* parent, CScn* scene, u16 a, u16 b, u8 c, u8 d, u8 e) {
-    CMenuQstCnt* g = CMenuQstCnt::sInstance;
+CMenuQstCnt* CMenuQstCnt::create(CProcess* parent, CScn* scene, u16 a, u16 b, u8 c, u8 d, u8 e) {
+    CMenuQstCnt* g = sInstance;
     if (g != 0 && g->mField64 == 0) {
         int changed = 0;
         if (g->mSelEntry.questId == a) {
@@ -249,7 +251,7 @@ CMenuQstCnt* QstCnt_GetOrCreate(CProcess* parent, CScn* scene, u16 a, u16 b, u8 
 }
 
 // (sInstance != 0) - retail lwz sda21; subic; subfe
-int QstCnt_HasInstance_6B94() { return CMenuQstCnt::sInstance != 0; }
+int CMenuQstCnt::isCreated() { return sInstance != nullptr; }
 
 void invalidateQstFlag() {
     if (CMenuQstCnt::sInstance != 0) {

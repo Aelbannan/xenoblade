@@ -199,9 +199,9 @@ void CMenuBattleChain::cbRenderBefore(CScn*) {
  * the work heap, construct the menu and register it under the parent process.
  */
 // (memberized: switchChainType -> CMenuBattleChain::switchChainType; declaration moved into class CMenuBattleChain)
-CMenuBattleChain* createBattleChainMenu(CProcess* parent, CScn* scene, u8 chainType) {
-if (CMenuBattleChain::sInstance != NULL) {
-        CMenuBattleChain::sInstance->switchChainType(chainType);
+CMenuBattleChain* CMenuBattleChain::create(CProcess* parent, CScn* scene, u8 chainType) {
+if (sInstance != NULL) {
+        sInstance->switchChainType(chainType);
         return NULL;
     }
     u32 heap = CWorkThreadSystem::getWorkMem();

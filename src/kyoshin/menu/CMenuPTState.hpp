@@ -15,7 +15,7 @@ namespace cf { class CfObjectMove; }
 // subobject at +0x58, then the embedded widgets.
 class CMenuPTState : public IUICf, public IScnRender {
 public:
-    CMenuPTState(CProcess* storedParent);
+    CMenuPTState(CScn* scene);
     virtual ~CMenuPTState();
 
     virtual void Init();
@@ -23,11 +23,12 @@ public:
     virtual void Move();
     virtual void cbRenderBefore(CScn* scene);
 
-    static CMenuPTState* create(CProcess* parent, CProcess* storedParent);
+    static CMenuPTState* create(CProcess* parent, CScn* scene);
+    static u32 isCreated();
     static CMenuPTState* sInstance;
 
     // --- member fields ---
-    CProcess* mStoredParent;       // 0x5C
+    CScn* mScene;  // 0x5C
     CBgTex mBgTex;                 // 0x60
     CPartyStateWin mPartyStateWin; // 0x80
     u8 mPhase;                // 0x6C6C

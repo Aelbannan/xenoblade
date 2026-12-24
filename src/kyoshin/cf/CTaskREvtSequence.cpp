@@ -67,6 +67,7 @@
 #include "revolution/cx/CXStreamingUncompression.h"
 #include "kyoshin/realtimeevt/CREvtObj.hpp"
 #include "kyoshin/realtimeevt/CREvtModel.hpp"
+#include "kyoshin/menu/CMenuVision.hpp"
 
 cf::CTaskREvtSequence* spEvtSeqState;
 
@@ -250,7 +251,7 @@ void cf::CTaskREvtSequence::BeginFileRead() {
     // file: the name lives at +0x60 and the IWorkEvent callback sub-object at
     // +0x54 (null-guarded address-of-member). Finally install the 3-word ptmf
     // table with the same store order as Init (0x40, 0x3C, 0x44).
-    InfoCfSetBit2ClearBit1();
+    CInfoCf::setStarted();
     // Upcast to the +0x54 IWorkEvent secondary base; MWCC null-guards the
     // adjustment (retail: cmpwi/mr/beq/addi).
     IWorkEvent* evt = this;
@@ -269,12 +270,12 @@ void cf::CTaskREvtSequence::LoadSeqFile() {
     UnkFileHeader* hdr = this->field_0xC0;
     u32 size = hdr->field_0x18;
     u16 flags = hdr->field_0x46;
-    this->field_0x128 = initEvtMemArena(flags << 11, size);
+    this->field_0x128 = CREvtMem::initArena(flags << 11, size);
     if (this->field_0xC0 != 0) {
         mtl::MemManager::deallocate(this->field_0xC0);
         this->field_0xC0 = 0;
     }
-    this->field_0xC4 = reinterpret_cast<EvtSeqData*>(allocEvtMemAligned(size, 0x20, 0));
+    this->field_0xC4 = static_cast<EvtSeqData*>(CREvtMem::alloc(size, 0x20, 0));
     IWorkEvent* evt = this;
     this->field_0xBC = CDeviceFile::readCommonArchiveFile(
         this->field_0xC4, this->mPath.c_str(), evt, 0,
@@ -516,7 +517,7 @@ void cf::CTaskREvtSequence::SetupObjLists() {
         MiniMapSetActiveFlag();
     }
     if (this->field_0x5C & 0x2000) {
-        if (isVisionMenuActive() != 0) {
+        if (CMenuVision::isCreated() != 0) {
             activateVisionMenu();
         }
         if (EneSt_GetSingleton() != 0) {
@@ -1082,7 +1083,7 @@ void cf::CTaskREvtSequence::AdvanceSequence(u32 idx) {
         this->field_0x120 = (UnkSeq120*)((u8*)adv + adv->field_0x28);
         this->field_0x5C = flags | 0x4;
     } else {
-        u8* alloc = getEvtMemSlot(this->field_0x130 == 0);
+        u8* alloc = CREvtMem::getChunk(this->field_0x130 == 0);
         this->field_0x11C = alloc;
         s32 size = entry->field_0x10;
         s32 rem = size % 0x800;
@@ -1459,7 +1460,7 @@ void cf::CTaskREvtSequence::StopSequence() {
         gmScene->removeRenderCB(this);
         __dt__80261B1C();
     }
-    freeEvtMemAll();
+    CREvtMem::freeChunks();
     cf::CfGameManager::finalizeGameState();
     if (cf::CfGameManager::getGameSubManager() != nullptr) {
         if (cf::CfGameManager::getGameSubManager()->mEnvLgtCtrl != nullptr) {
@@ -1483,7 +1484,7 @@ void cf::CTaskREvtSequence::StopSequence() {
         }
     }
     if (isFlag(0x2000)) {
-        if (isVisionMenuActive() == 0) {
+        if (CMenuVision::isCreated() == 0) {
             UIBattleCreateVisionMenu();
         }
         if (EneSt_GetSingleton() == 0) {

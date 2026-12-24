@@ -47,8 +47,8 @@ CMenuTutorial* CMenuTutorial::sInstance;
 // set up by the base-class ctors; members follow in declaration order (parent
 // ref, CTutorial, CTitleAHelp), then the body stores the state bytes and the
 // input-flag snapshot.
-CMenuTutorial::CMenuTutorial(CProcess* parent, u32 arg2)
-    : mParentRef(parent), mTutorial(0, 0), mTitleAHelp(nullptr, 0) {
+CMenuTutorial::CMenuTutorial(CScn* scene, u32 arg2)
+    : mScene(scene), mTutorial(0, 0), mTitleAHelp(nullptr, 0) {
     mIsInitialised = MENU_TUTORIAL_STATE_PHASE0;
     mType = arg2;
     mSomething = 0;
@@ -94,13 +94,13 @@ void CMenuTutorial::Init() {
 
     // Register this screen's IScnRender subobject as a render callback on the
     // owning scene.
-    reinterpret_cast<CScn*>(mParentRef)->addRenderCB(this, 0x11, 0);
+    mScene->addRenderCB(this, 0x11, 0);
 }
 
 void CMenuTutorial::Term() {
     CDeviceVI::waitForDrawDone();
 
-    reinterpret_cast<CScn*>(mParentRef)->removeRenderCB(this);
+    mScene->removeRenderCB(this);
 
     mTitleAHelp.teardown();
     mTutorial.Tutorial_TeardownTutorial();
@@ -170,17 +170,17 @@ void CMenuTutorial::cbRenderBefore(CScn*) {
  * register it as a child of `owner`. Returns the stored instance (or nullptr if
  * it already exists).
  */
-CMenuTutorial* CMenuTutorial::create(CProcess* owner, CProcess* parent, u32 arg2) {
+CMenuTutorial* CMenuTutorial::create(CProcess* owner, CScn* scene, u32 arg2) {
     if (sInstance != nullptr) {
         return nullptr;
     }
-    CMenuTutorial* menu = new (CWorkThreadSystem::getWorkMem()) CMenuTutorial(parent, arg2);
+    CMenuTutorial* menu = new (CWorkThreadSystem::getWorkMem()) CMenuTutorial(scene, arg2);
     sInstance = menu;
     menu->Regist(owner, false);
     return sInstance;
 }
 
-unsigned long MenuTutorialIsCreated(void) { return CMenuTutorial::sInstance != nullptr; }
+u32 CMenuTutorial::isCreated() { return sInstance != nullptr; }
 
 // ---- Phase handlers ----
 

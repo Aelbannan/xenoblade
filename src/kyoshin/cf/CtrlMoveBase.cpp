@@ -63,7 +63,7 @@ inline bool CtrlMoveBase::ensureWalkNode() {
     if (this->mpSomePtr == NULL) {
         cf::CfObjectMap* gm = cf::CfGameManager::getGameSubManager();
         if (gm != NULL) {
-            UnkClass_8047CD0C* pool = &gm->field_0x2F2C;
+            UnkClass_8047CD0C* pool = &gm->mNodePool;
             if (pool != NULL) {
                 if (pool->mData == NULL) {
                     return false;
@@ -117,7 +117,7 @@ int CtrlMoveBase::updateMove(ml::CVec3* out, const ml::CVec3* src, int lerp, int
     if (mpSomePtr == 0) {
         cf::CfObjectMap* map = cf::CfGameManager::getGameSubManager();
         if (map != 0) {
-            UnkClass_8047CD0C* pool = &map->field_0x2F2C;
+            UnkClass_8047CD0C* pool = &map->mNodePool;
             if (pool != 0) {
                 if (pool->mData == 0) {
                     // No walk data yet: head straight for the goal.
@@ -314,8 +314,8 @@ void CtrlMoveBase::initMove() {}
 void CtrlMoveBase::releaseWalkNode() {
     if (this->mpSomePtr != 0) {
         cf::CfObjectMap* gm = cf::CfGameManager::getGameSubManager();
-        if (gm && &gm->field_0x2F2C) {
-            gm->field_0x2F2C.releaseNode(this->mpSomePtr);
+        if (gm && &gm->mNodePool) {
+            gm->mNodePool.releaseNode(this->mpSomePtr);
         }
         this->mpSomePtr = 0;
     }

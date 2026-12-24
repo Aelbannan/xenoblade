@@ -31,8 +31,8 @@ CMenuMapSelect* CMenuMapSelect::sInstance;
 // Retail builds the IUICf task, the render base and the member widgets in the
 // same function as the factory, so the constructor is defined inline here and
 // is folded into create().
-inline CMenuMapSelect::CMenuMapSelect(CProcess* parentRef)
-    : mParent(parentRef), mBgTex(0), mTitleAHelp(0, 0), mState(MAP_SELECT_STATE_WAIT_RESOURCES), mTimer(0.0f) {}
+inline CMenuMapSelect::CMenuMapSelect(CScn* scene)
+    : mScene(scene), mBgTex(0), mTitleAHelp(0, 0), mState(MAP_SELECT_STATE_WAIT_RESOURCES), mTimer(0.0f) {}
 
 CMenuMapSelect::~CMenuMapSelect() {}
 
@@ -56,16 +56,16 @@ void CMenuMapSelect::Init() {
 
     mFloorMap = CFloorMap();
 
-    static_cast<CScn*>(mParent)->addRenderCB(this, 0xd, 1);
+    mScene->addRenderCB(this, 0xd, 1);
 }
 
 
 
 void CMenuMapSelect::Term() {
     CDeviceVI::waitForDrawDone();
-    (static_cast<CScn*>(mParent))->setPauseFlag(1);
+    mScene->setPauseFlag(1);
 
-    static_cast<CScn*>(mParent)->removeRenderCB(this);
+    mScene->removeRenderCB(this);
 
     mBgTex.BgTex_Release_3D9C();
     mTitleAHelp.teardown();
@@ -98,7 +98,7 @@ void CMenuMapSelect::Move() {
         mState = MAP_SELECT_STATE_WAIT_MAP;
         playUISound(0x6d);
         UIWin_ControlWindowLists(1, 0);
-        (static_cast<CScn*>(mParent))->setPauseFlag(0);
+        mScene->setPauseFlag(0);
         break;
 
     case MAP_SELECT_STATE_WAIT_MAP:
@@ -210,22 +210,22 @@ void CMenuMapSelect::cbRenderBefore(CScn*) {
 // Allocates the process from the work heap, constructs it, registers it under
 // the parent and returns the singleton (null if it already exists).
 // ---------------------------------------------------------------------------
-CMenuMapSelect* CMenuMapSelect::create(CProcess* parent, CProcess* parentRef) {
+CMenuMapSelect* CMenuMapSelect::create(CProcess* parent, CScn* scene) {
     if (sInstance != nullptr) {
         return nullptr;
     }
 
-    CMenuMapSelect* menu = new (CWorkThreadSystem::getWorkMem()) CMenuMapSelect(parentRef);
+    CMenuMapSelect* menu = new (CWorkThreadSystem::getWorkMem()) CMenuMapSelect(scene);
     sInstance = menu;
     menu->Regist(parent, false);
     return sInstance;
 }
 
 // ---------------------------------------------------------------------------
-// isMapSelectActive -- singleton guard
+// CMenuMapSelect::isCreated -- singleton guard
 // ---------------------------------------------------------------------------
-u32 isMapSelectActive() {
-    return CMenuMapSelect::sInstance != nullptr;
+u32 CMenuMapSelect::isCreated() {
+    return sInstance != nullptr;
 }
 
 // ---------------------------------------------------------------------------

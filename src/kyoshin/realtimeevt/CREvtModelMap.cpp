@@ -324,9 +324,9 @@ void CREvtModelMap::onEvent(u32 visible)
         cf::CfGameManager* mgr = (cf::CfGameManager*)cf::CfGameManager::getGameSubManager();
         if (mgr) {
             if (REvtCam_IsMode2B0Eq1()) {
-                cf::CfGameManager::getGameSubManager()->field_0xF0.field_0x10 &= ~4;
+                cf::CfGameManager::getGameSubManager()->mMpf.field_0x10 &= ~4;
             } else if (visible) {
-                cf::CfGameManager::getGameSubManager()->field_0xF0.field_0x10 |= 4;
+                cf::CfGameManager::getGameSubManager()->mMpf.field_0x10 |= 4;
             }
         }
     }
@@ -406,9 +406,9 @@ set_guest_flags:
         s32 isZero = (REvtCam_IsMode2B0Eq2() == 0);
         cf::CfObjectMap* m3 = cf::CfGameManager::getGameSubManager();
         if (isZero) {
-            m3->field_0xF0.field_0x10 |= 0x10;
+            m3->mMpf.field_0x10 |= 0x10;
         } else {
-            m3->field_0xF0.field_0x10 &= ~0x10;
+            m3->mMpf.field_0x10 &= ~0x10;
         }
     }
 }

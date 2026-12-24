@@ -41,7 +41,6 @@ char sMapItemPerScratchKey[] = "itm?Per";
 extern "C" {
 void CtrlRemote_SetSharedBit(u32 v, u32 w);
 }
-bool MapSelectSCIsCreated();
 int CMainMenu_CheckOpenState();
 #include "kyoshin/code_8028130C.hpp"
 #include "kyoshin/CUICfManager.hpp"
@@ -49,6 +48,7 @@ int CMainMenu_CheckOpenState();
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/CfResReloadImpl.hpp"
 #include "kyoshin/cf/CItemBlockApi.hpp"
+#include "kyoshin/menu/CMenuMapSelectSC.hpp"
 
 
 // External data (retail linker symbols)
@@ -482,7 +482,7 @@ void CfMapItemManager::tryPickupMapItem() {
     if (cf::CfGameManager::func_80083118(0) == 0) return;
     cf::CfObjectActor* actor = MapFx_ResolveOwner(player);
     if (actor == 0) return;
-    if (CMainMenu_CheckOpenState() != 0 || MapSelectSCIsCreated()) return;
+    if (CMainMenu_CheckOpenState() != 0 || CMenuMapSelectSC::isCreated()) return;
 
     // Not in battle, and in one of the statuses 3 / 4.
     bool inBattle = false;

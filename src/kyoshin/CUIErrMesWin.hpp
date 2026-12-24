@@ -84,7 +84,7 @@ public:
 
 // Singleton creator (us-802b7864). Returns 0 when the window already exists.
 // The scene handle is the retail `u32` (JP mangles the parameter as Ul).
-// name-guess: modelled on the retail sibling SysWinLog_Create(CProcess*, u8*)
+// name-guess: modelled on the retail sibling CSysWinScenarioLog::create(CProcess*, u8*)
 // and the JP ErrWin_* prefix of this TU's helpers.
 class CProcess;
 CUIErrMesWin* ErrWin_Create(CProcess* parent, CScn* scene, u16 msgId, u8 kind);

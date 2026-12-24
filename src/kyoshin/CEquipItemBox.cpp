@@ -1308,7 +1308,7 @@ void CEquipItemBox::loadEIBFiles() {
                                            "menu/jp/tpl/ItemIcon.arc",
                                            this, 0, 0);
     CDeviceFile::setHandleFlag1(field_28);
-    field_2C = CDeviceFile::readCommonArchiveFile(KyoshinHeap_GetField44(),
+    field_2C = CDeviceFile::readCommonArchiveFile(KyoshinHeap::getMenuBdatBuffer(),
                                                         "common/jp/bdat_menu_mes.bin",
                                                         this, 0, 0);
     mSortMenu.Init();

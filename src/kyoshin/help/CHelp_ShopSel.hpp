@@ -6,7 +6,6 @@
 // ---------------------------------------------------------------------------
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 // ---------------------------------------------------------------------------
-bool MenuShopSellIsCreated();
 
 namespace cf {
 class CHelp_ShopSel : public CHelp {

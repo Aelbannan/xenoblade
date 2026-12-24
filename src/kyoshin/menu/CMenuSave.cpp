@@ -47,8 +47,8 @@ void NandAllocBufs();
  * Constructor. The widgets are built by the initialiser list; the trailing
  * stores and the presentation flag follow.
  */
-CMenuSave::CMenuSave(CProcess* parent, bool arg208, bool arg209, bool arg20A)
-    : mParentRef(parent), mBgTex(0), mTitleAHelp(0, 0), mSaveLoad(0, 0) {
+CMenuSave::CMenuSave(CScn* scene, bool arg208, bool arg209, bool arg20A)
+    : mScene(scene), mBgTex(0), mTitleAHelp(0, 0), mSaveLoad(0, 0) {
     mField208 = arg208;
     mField209 = arg209;
     mField20A = arg20A;
@@ -98,13 +98,13 @@ void CMenuSave::Init() {
     mSaveLoad.loadSaveData();
 
     // Register this screen as a render callback on the parent scene.
-    reinterpret_cast<CScn*>(mParentRef)->addRenderCB(this, 0xd, 0);
+    mScene->addRenderCB(this, 0xd, 0);
 }
 
 void CMenuSave::Term() {
     CDeviceVI::waitForDrawDone();
 
-    reinterpret_cast<CScn*>(mParentRef)->removeRenderCB(this);
+    mScene->removeRenderCB(this);
 
     mBgTex.BgTex_Release_3D9C();
     mTitleAHelp.teardown();
@@ -171,16 +171,16 @@ CMenuSave* CMenuSave::sInstance;
  * Factory: lazily allocate + construct the single save-menu instance and
  * register it as a child of `parent`. Returns the stored instance (or NULL if it
  * already exists). The last three args are forwarded to the constructor, with
- * `parentRef` becoming mParentRef.
+ * `parentRef` becoming mScene.
  */
-CMenuSave* CMenuSave::create(CProcess* parent, CProcess* parentRef, bool arg208,
+CMenuSave* CMenuSave::create(CProcess* parent, CScn* scene, bool arg208,
                              bool arg209, bool arg20A) {
     if (sInstance != nullptr) {
         return nullptr;
     }
 
     CMenuSave* menu = new (CWorkThreadSystem::getWorkMem())
-        CMenuSave(parentRef, arg208, arg209, arg20A);
+        CMenuSave(scene, arg208, arg209, arg20A);
     sInstance = menu;
     menu->Regist(parent, false);
     return sInstance;
@@ -188,7 +188,7 @@ CMenuSave* CMenuSave::create(CProcess* parent, CProcess* parentRef, bool arg208,
 
 void stub_us_802908bc() {}
 
-unsigned long isSaveMenuActive(void) { return CMenuSave::sInstance != nullptr; }
+u32 CMenuSave::isCreated() { return sInstance != nullptr; }
 
 /* Once the background, title bar and save-load panel are all ready, pull the
  * save-slot data, update the title bar, and play the open sound. */

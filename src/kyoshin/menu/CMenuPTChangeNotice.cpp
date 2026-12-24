@@ -32,6 +32,7 @@
 #include "kyoshin/cf/CfPadTask.hpp"
 #include "kyoshin/CTaskGame.hpp"
 #include "kyoshin/CUICfManager.hpp"
+#include "kyoshin/menu/CMenuTutorial.hpp"
 
 // Arc holding the notice layout and its in animation.
 const char* sPtChangeNoticeArcPath = "menu/jp/PtChangeNotice.arc";
@@ -261,7 +262,7 @@ CMenuPTChangeNotice* PTNotice_Create_3B9C(CProcess* parent, CScn* scene) {
     return CMenuPTChangeNotice::sInstance;
 }
 
-u32 PTNotice_IsActive_3C10() { return CMenuPTChangeNotice::sInstance != 0; }
+u32 CMenuPTChangeNotice::isCreated() { return sInstance != nullptr; }
 
 // Play the in animation; once it has run, wait for input.
 void CMenuPTChangeNotice::moveOpen() {
@@ -273,7 +274,7 @@ void CMenuPTChangeNotice::moveOpen() {
 // Wait for input: confirm just closes the notice; the second button closes
 // it and opens the party menu, when the party menu is available.
 void CMenuPTChangeNotice::moveWait() {
-    if (MenuTutorialIsCreated() != 0) {
+    if (CMenuTutorial::isCreated() != 0) {
         return;
     }
     CPad* pad = cf::CfGameManager::getCurrentPad();

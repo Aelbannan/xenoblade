@@ -341,13 +341,13 @@ CMCCrystalBox::~CMCCrystalBox() {}
 void CMCCrystalBox::initCrystalBoxResources() {
     // Resource archives: sort menu (+0x24), crystal info (+0x28), common
     // (+0x2C). The first two use the heap handle, the third the common-archive
-    // file after KyoshinHeap_GetField44's handle setup.
+    // file after KyoshinHeap::getMenuBdatBuffer's handle setup.
     this->mFileHandle0 = CDeviceFile::readFile(
         mtl::MemManager::getHandleMEM1(), "menu/jp/McCrystalBox.arc", this, 0, 0);
     this->mFileHandle1 = CDeviceFile::readFile(
         mtl::MemManager::getHandleMEM2(), "menu/jp/tpl/ItemIcon.arc", this, 0, 0);
     this->mFileHandle2 = CDeviceFile::readCommonArchiveFile(
-        KyoshinHeap_GetField44(), "common/jp/bdat_menu_mes.bin", this, 0, 0);
+        KyoshinHeap::getMenuBdatBuffer(), "common/jp/bdat_menu_mes.bin", this, 0, 0);
 
     // Re-init the sort menu from a default temp: copy every member except the
     // +0x6C s32 array (retail copies the mem region, pointer fields, flags,

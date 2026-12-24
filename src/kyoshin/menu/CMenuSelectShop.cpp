@@ -22,6 +22,8 @@
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "monolib/scn/CScn.hpp"
+#include "kyoshin/menu/CMenuShopBuy.hpp"
+#include "kyoshin/menu/CMenuShopSell.hpp"
 
 // ---------------------------------------------------------------------------
 // CMenuSelectShop ctor (us-8018b39c)
@@ -106,7 +108,7 @@ void CMenuSelectShop::Term() {
     mSelShop.teardownShopWin();
     mCursor.cleanup();
     mMemRegion.deleteRegion();
-    spCMenuSelectShopInstance = 0;
+    sInstance = nullptr;
 }
 
 // ---------------------------------------------------------------------------
@@ -122,7 +124,7 @@ void CMenuSelectShop::Move() {
         (gmPauseFlags & 0x200000))
         return;
     if (IsMenuState621F0() == 0) return;
-    if (ShopBuy_HasInstance() || MenuShopSellIsCreated())
+    if (CMenuShopBuy::isCreated() || CMenuShopSell::isCreated())
         return;
 
     // Compare-chain switch (retail groups all tests, then the case bodies).
@@ -282,25 +284,25 @@ void CMenuSelectShop::cbRenderBefore(CScn*) {
 }
 
 // ---------------------------------------------------------------------------
-// ShopSel_CreateSingleton  (us-8018bb40)
+// CMenuSelectShop::create  (us-8018bb40)
 // Factory: allocate the CMenuSelectShop singleton from work memory, run its
 // ctor, store it in the .sbss global and register it as a CProcess child of
 // `parent`. Returns 0 when the singleton already exists.
 // ---------------------------------------------------------------------------
-CMenuSelectShop* ShopSel_CreateSingleton(CProcess* parent, CScn* pScene, u32 id) {
-    if (spCMenuSelectShopInstance != 0)
+CMenuSelectShop* CMenuSelectShop::create(CProcess* parent, CScn* pScene, u32 id) {
+    if (sInstance != nullptr)
         return 0;
 
     CMenuSelectShop* obj =
         new (CWorkThreadSystem::getWorkMem())
             CMenuSelectShop(pScene, id);
-    spCMenuSelectShopInstance = obj;
+    sInstance = obj;
     reinterpret_cast<CProcess*>(obj)->Regist(parent, 0);
-    return spCMenuSelectShopInstance;
+    return sInstance;
 }
 
-CMenuSelectShop* ShopSel_GetSingleton() { return spCMenuSelectShopInstance; }
+CMenuSelectShop* CMenuSelectShop::getInstance() { return sInstance; }
 
 // .sbss singleton; retail's slice is 8 bytes (pad word keeps the size).
-CMenuSelectShop* spCMenuSelectShopInstance = NULL;
+CMenuSelectShop* CMenuSelectShop::sInstance = nullptr;
 u32 selectShop_sbss_padEC = 0;

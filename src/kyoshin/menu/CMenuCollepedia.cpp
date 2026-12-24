@@ -19,9 +19,9 @@
 
 #include "kyoshin/cf/CfGameManagerData.hpp"
 
-// name-guess: retail CollepediaCreateSingleton allocates a CMenuCollepedia and
-// stores it here; Colle_HasInstance reads it and Term clears it.
-CMenuCollepedia* spCollepediaInstance;
+// name-guess: retail CMenuCollepedia::create allocates a CMenuCollepedia and
+// stores it here; CMenuCollepedia::isCreated reads it and Term clears it.
+CMenuCollepedia* CMenuCollepedia::sInstance;
 
 // This-unit phase handlers (retail-unmangled func_ names), referenced by
 // Colle_HandleInput before their definitions below. extern "C" keeps the call
@@ -79,7 +79,7 @@ void CMenuCollepedia::Term() {
     mTitleAHelp.teardown();
     mCollepedia.freeAllRes();
 
-    spCollepediaInstance = 0;
+    sInstance = nullptr;
     cf::CfGameManager::setPresentationFlag(0);
 }
 
@@ -125,17 +125,17 @@ void CMenuCollepedia::cbRenderBefore(CScn*) {
 // Factory: refuse if an instance already exists, otherwise construct it in the
 // work memory, record it as the singleton, register it under `registParent`
 // and return the stored instance.
-CMenuCollepedia* CollepediaCreateSingleton(CProcess* registParent, CScn* scene) {
-    if (spCollepediaInstance != nullptr) {
+CMenuCollepedia* CMenuCollepedia::create(CProcess* registParent, CScn* scene) {
+    if (sInstance != nullptr) {
         return nullptr;
     }
     CMenuCollepedia* menu = new (CWorkThreadSystem::getWorkMem()) CMenuCollepedia(scene);
-    spCollepediaInstance = menu;
+    CMenuCollepedia::sInstance = menu;
     menu->Regist(registParent, false);
-    return spCollepediaInstance;
+    return CMenuCollepedia::sInstance;
 }
 
-int Colle_HasInstance(void) { return spCollepediaInstance != 0; }
+int CMenuCollepedia::isCreated() { return sInstance != nullptr; }
 
 // Once the bg texture, title bar and collepedia window are all ready, pick
 // the help prompt (claimable or not), start the panel intro, open the

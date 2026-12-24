@@ -278,11 +278,11 @@ void CfScriptManager::init() {
         // Per-slot VM constructor (retail: if/else-if chain, cmpwi/cmplwi).
         u8* vmCtx = nullptr;
         if (i == 0) {
-            vmCtx = (u8*)KyoshinHeap_GetFieldA0();
+            vmCtx = static_cast<u8*>(KyoshinHeap::getScriptWork0());
         } else if (i == 1) {
-            vmCtx = (u8*)KyoshinHeap_GetFieldA4();
+            vmCtx = static_cast<u8*>(KyoshinHeap::getScriptWork1());
         } else if (i == 2) {
-            vmCtx = (u8*)KyoshinHeap_GetFieldA8();
+            vmCtx = static_cast<u8*>(KyoshinHeap::getScriptWork2());
         }
 
         script.mVmContext = vmCtx;

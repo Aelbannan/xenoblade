@@ -42,8 +42,8 @@ CMenuGCItem* CMenuGCItem::sInstance;
  * pointer at 0x5C, the BgTex and title/help members, the item-box grid, then
  * the state bytes.
  */
-inline CMenuGCItem::CMenuGCItem(CProcess* parent, u32 arg)
-    : mParentRef(parent), mBgTex(0), mTitleAHelp(nullptr, 0), mItemBoxGrid(0, 0, 0, 1) {
+inline CMenuGCItem::CMenuGCItem(CScn* scene, u32 arg)
+    : mScene(scene), mBgTex(0), mTitleAHelp(nullptr, 0), mItemBoxGrid(0, 0, 0, 1) {
     mState = MENU_GC_ITEM_STATE_INIT;
     mArg = arg;
 }
@@ -61,7 +61,7 @@ void CMenuGCItem::Init() {
     mTitleAHelp = CTitleAHelp(BdatTouchStringCell("MNU_item", "name", 1), 118);
     mTitleAHelp.CTitleAHelp_load();
 
-    mItemBoxGrid = CItemBoxGrid(4, 0, (u32)mParentRef, 1);
+    mItemBoxGrid = CItemBoxGrid(4, 0, (u32)mScene, 1);
     mItemBoxGrid.ClearListSlots();
     if (mArg == 0) {
         mItemBoxGrid.PushToList(2);
@@ -81,7 +81,7 @@ void CMenuGCItem::Init() {
     }
     mItemBoxGrid.LoadItemBoxFiles();
 
-    reinterpret_cast<CScn*>(mParentRef)->addRenderCB(this, 13, 0);
+    mScene->addRenderCB(this, 13, 0);
 }
 
 /* Tear the GC-item screen down: wait for the draw callback to finish, remove
@@ -90,7 +90,7 @@ void CMenuGCItem::Init() {
 void CMenuGCItem::Term() {
     CDeviceVI::waitForDrawDone();
 
-    reinterpret_cast<CScn*>(mParentRef)->removeRenderCB(this);
+    mScene->removeRenderCB(this);
 
     mBgTex.BgTex_Release_3D9C();
     mTitleAHelp.teardown();
@@ -162,18 +162,18 @@ void CMenuGCItem::cbRenderBefore(CScn*) {
  * work memory, record it as the singleton, register it under `registParent`
  * and return the stored instance.
  */
-CMenuGCItem* CMenuGCItem::create(CProcess* registParent, CProcess* parent, u32 arg) {
+CMenuGCItem* CMenuGCItem::create(CProcess* registParent, CScn* scene, u32 arg) {
     if (sInstance != nullptr) {
         return nullptr;
     }
-    CMenuGCItem* obj = new (CWorkThreadSystem::getWorkMem()) CMenuGCItem(parent, arg);
+    CMenuGCItem* obj = new (CWorkThreadSystem::getWorkMem()) CMenuGCItem(scene, arg);
     sInstance = obj;
     obj->Regist(registParent, false);
     return sInstance;
 }
 
-int CMenuGCItem_IsActive() {
-    return CMenuGCItem::sInstance != nullptr;
+int CMenuGCItem::isCreated() {
+    return sInstance != nullptr;
 }
 
 /*

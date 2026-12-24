@@ -50,13 +50,14 @@ struct UnkBattleEntry {
  *   0x90  mAnim90     - currently playing animation
  *   0x94  mEntries[4] - queued {flag,param} requests
  *   0xB4  mState (s8), 0xB5 mMode, 0xB8 mParam
- * retail sizeof = 0xBC (what createBattleEndMenu allocates).
+ * retail sizeof = 0xBC (what CMenuBattleEnd::create allocates).
  */
 class CMenuBattleEnd : public IUIWindow, public IWorkEvent, public IScnRender {
 public:
     CMenuBattleEnd(CScn* scene, u8 mode, u32 param);
     virtual ~CMenuBattleEnd();
 
+    static CMenuBattleEnd* create(CProcess* parent, CScn* scene, u8 mode, u32 param);
     static CMenuBattleEnd* sInstance;
 
     virtual void Init();
@@ -77,7 +78,6 @@ public:
 };
 
 // Global entry points (the factory and the queue helpers are not members).
-CMenuBattleEnd* createBattleEndMenu(CProcess* parent, CScn* scene, u8 mode, u32 param);
 void advanceBattleEndQueue(CMenuBattleEnd* obj);
 void queueBattleEndEntry(CMenuBattleEnd* obj, u8 flag, u32 param);
 

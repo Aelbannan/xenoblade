@@ -41,6 +41,9 @@ struct CTaskGameScnCreateParam {
 #include "kyoshin/CSaveLoad.hpp"
 #include "kyoshin/CTaskGamePic.hpp"
 #include "kyoshin/menu/CMenuTitle.hpp"
+#include "kyoshin/menu/CMenuGCItem.hpp"
+#include "kyoshin/menu/CMenuOption.hpp"
+#include "kyoshin/menu/CMenuSave.hpp"
 
 // Name of the game scene.
 static const char* sTaskGameSceneName = "GM";
@@ -854,7 +857,7 @@ void CTaskGame::moveLoadCaption() {
     }
 }
 // Target us-800424cc: window/save-menu gates then move-hook switch. When the
-// window-state gate (CTaskGame::windowGate) and the save-menu gate (isSaveMenuActive)
+// window-state gate (CTaskGame::windowGate) and the save-menu gate (CMenuSave::isCreated)
 // are both clear: switch the move hook to &CTaskGame::moveTitleTick, then
 // depending on the unk188 flag run the scene empty-per-frame stub with a vec4
 // (last component 1.0f when unk188 is set, else all 0.0f) and arg1 0 or framerate/2, clear unk188, set the unkF0
@@ -863,7 +866,7 @@ void CTaskGame::moveAfterSave() {
     if (windowGate() != 0) {
         return;
     }
-    if (isSaveMenuActive() != 0) {
+    if (CMenuSave::isCreated() != 0) {
         return;
     }
     mMoveFunc = &CTaskGame::moveTitleTick;
@@ -880,13 +883,13 @@ void CTaskGame::moveAfterSave() {
     unk68.reset(0x1000);
 }
 // Target us-800425c0: window/option-menu gates then move-hook switch. Same
-// shape as CTaskGame::moveAfterSave but gated on hasOptionMenu and pool
+// shape as CTaskGame::moveAfterSave but gated on CMenuOption::isCreated and pool
 // &CTaskGame::moveTitleTick.
 void CTaskGame::moveAfterOpt() {
     if (windowGate() != 0) {
         return;
     }
-    if (hasOptionMenu() != 0) {
+    if (CMenuOption::isCreated() != 0) {
         return;
     }
     mMoveFunc = &CTaskGame::moveTitleTick;
@@ -1214,7 +1217,7 @@ void CTaskGame::cbRenderBefore(CScn* scene) {
         if (EvtSeqGetStateBit10() != 0) {
             goto L_8004316C;
         }
-        if (CMenuGCItem_IsActive() != 0) {
+        if (CMenuGCItem::isCreated() != 0) {
             goto L_8004316C;
         }
         {
@@ -1311,7 +1314,7 @@ L_8004321C:
             if (EvtSeqGetStateBit10() != 0) {
                 goto L_80043454;
             }
-            if (CMenuGCItem_IsActive() != 0) {
+            if (CMenuGCItem::isCreated() != 0) {
                 goto L_80043454;
             }
             goto L_80043460;

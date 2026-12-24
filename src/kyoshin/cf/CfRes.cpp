@@ -435,10 +435,10 @@ void CfRes_runUpdatePipeline() {
     if (cf::CfGameManager::checkFlags_48000() == 0 && CfRes_checkFlags_2000400() == 0) goto run;
     return;
 run:
-    KyoshinHeap_HasActive54();
+    KyoshinHeap::hasPreloadWhole();
     CfRes_callFunc_67E78();
     CfRes_callFunc_67FE0();
-    KyoshinHeap_GetField54();
+    KyoshinHeap::getPreloadWhole();
 }
 
 int cf::CfGameManager::checkFlags_48000() {
@@ -1426,7 +1426,7 @@ int cf::CfRes::dispatchLoad(u32 packed, int flag, int kind) {
                 if (bits == 4 || bits == 3 || bits == 0x16) {
                     need += 0x3800;
                 }
-                check = KyoshinHeap_AllocNode(-((need + 0x7ff) & ~0x7FF), 1) == NULL;
+                check = KyoshinHeap::allocPreload(-((need + 0x7ff) & ~0x7FF), 1) == NULL;
             }
         }
 
@@ -1447,7 +1447,7 @@ int cf::CfRes::dispatchLoad(u32 packed, int flag, int kind) {
                         }
                         rounded = (size + 0x7ff) & ~0x7FF;
                         if (check != 0) {
-                            buf = KyoshinHeap_Alloc38(rounded);
+                            buf = KyoshinHeap::allocRes(rounded);
                             if (buf == NULL) {
                                 // Cache full: walk the MEM2 / MEM1 / scene-heap chain.
                                 inst->orFlags(2);
@@ -1489,7 +1489,7 @@ int cf::CfRes::dispatchLoad(u32 packed, int flag, int kind) {
                                 entry->field_0x24 = CfRes_getE30();
                             }
                         } else {
-                            buf = KyoshinHeap_AllocNode(-(int)rounded, 0);
+                            buf = KyoshinHeap::allocPreload(-(int)rounded, 0);
                         }
                         kind = PRIORITY_NORMAL;
                     } else {
@@ -1499,17 +1499,17 @@ int cf::CfRes::dispatchLoad(u32 packed, int flag, int kind) {
                             gran++;
                         }
                         rounded = gran * 0xBD000;
-                        buf = KyoshinHeap_Alloc38(rounded);
+                        buf = KyoshinHeap::allocRes(rounded);
                         if (buf == NULL) {
                             CfRes_setE28Mask(0x40);
                         }
                     }
                     if (buf != NULL) {
                         CfRes_attachEntryData(entry, (u32*)buf, rounded);
-                        if (KyoshinHeap_Contains38(buf) != 0) {
-                            KyoshinHeap_Register38(buf, 0, packed);
-                        } else if (KyoshinHeap_Contains78(buf) != 0) {
-                            KyoshinHeap_Register78(buf, 0, packed);
+                        if (KyoshinHeap::containsRes(buf) != 0) {
+                            KyoshinHeap::setResInfo(buf, 0, packed);
+                        } else if (KyoshinHeap::containsPreload(buf) != 0) {
+                            KyoshinHeap::setPreloadInfo(buf, 0, packed);
                         }
                         result = CfRes_tryResolveType0(outC, packed, kind) != 0;
                     } else {
@@ -1721,7 +1721,7 @@ int cf::CfRes::resolveAndLinkB8(int a, int b, int c) {
 // CfRes_resolveSlotB8 (0x80065810): resolve a packed resource token through the
 // +0xB8 slot. Packs (a, b); when the slot already tracks the token, return it.
 // Otherwise clean the slot, obtain the lookup object (falling back to
-// KyoshinHeap_GetActive54) and dispatch the archive read (buildPathAndRead), zeroing the
+// KyoshinHeap::getPreloadBuffer) and dispatch the archive read (buildPathAndRead), zeroing the
 // token on failure.
 int cf::CfRes::resolveSlotB8(int a, int b, int c) {
     int result = (int)Tok_Pack08((u32)a, (u32)b);
@@ -1735,7 +1735,7 @@ int cf::CfRes::resolveSlotB8(int a, int b, int c) {
     slot->cancelPendingRead();
     void* vc = slot->getResourceBase(0);
     if (vc == 0) {
-        vc = KyoshinHeap_GetActive54();
+        vc = KyoshinHeap::getPreloadBuffer();
         ((ResInfoEntry*)slot)->data = (u32*)vc;
     }
     if (buildPathAndRead(vc, result, slot, c) == 0) {

@@ -100,6 +100,7 @@ public:
 
     void switchChainType(u8 arg);
 
+    static CMenuBattleChain* create(CProcess* parent, CScn* scene, u8 chainType);
     static CMenuBattleChain* sInstance;
 }; // size: 0xA0
 
@@ -185,7 +186,6 @@ extern u32 chainTextColorT8;
 // Font-pane helper (retail mangled name getPackedFont__Fv).
 
 // Singleton factory (chain-attack menu of the given chain type).
-CMenuBattleChain* createBattleChainMenu(CProcess* parent, CScn* scene, u8 chainType);
 
 void tickChainCounter(CMenuBattleChain* menu);
 void applyChainColorScheme(CMenuBattleChain* menu);

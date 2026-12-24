@@ -139,7 +139,7 @@ void CTutorialList::TutorialList_LoadLayoutFiles() {
     mFileHandle0 = CDeviceFile::readFile(
         mtl::MemManager::getHandleMEM2(), "menu/jp/TutorialList.arc", this, 0, 0);
     mFileHandle1 = CDeviceFile::readCommonArchiveFile(
-        KyoshinHeap_GetField44(),
+        KyoshinHeap::getMenuBdatBuffer(),
         "/common/jp/bdat_menu_ttrl.bin", this, 0, 0);
     mScrollBar.loadLayoutArc();
     mSortMenu.Init();

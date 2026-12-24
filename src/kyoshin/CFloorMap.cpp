@@ -2149,7 +2149,7 @@ const char* FloorMap_GetFloorLayoutName(u8 mapId) {
 void CFloorMap::LoadMapFiles() {
     mtl::ALLOC_HANDLE handle = mtl::MemManager::getHandleMEM2();
     field_24 = CDeviceFile::readFile(handle, "menu/jp/FloorMap.arc", this, 0, 0);
-    field_30 = CDeviceFile::readCommonArchiveFile(KyoshinHeap_GetField44(), "/common/jp/bdat_menu_map.bin", this, 0, 0);
+    field_30 = CDeviceFile::readCommonArchiveFile(KyoshinHeap::getMenuBdatBuffer(), "/common/jp/bdat_menu_map.bin", this, 0, 0);
     // Per-map floor archive paths, indexed by map id - 1 (map 1 has none;
     // maps 16-1 and 16-2 share floor_ma1601).
     const char* archives[28] = {

@@ -39,19 +39,19 @@ void CMenuPTState::Init() {
     cf::CfGameManager::processEffectList();
     mBgTex = CBgTex(0);
     mBgTex.BgTex_Acquire_3C14();
-    mPartyStateWin = CPartyStateWin((u32)this, (u32)mStoredParent);
+    mPartyStateWin = CPartyStateWin((u32)this, (u32)mScene);
 
-    static_cast<CScn*>(mStoredParent)->addRenderCB(this, 0xd, 1);
-    (static_cast<CScn*>(mStoredParent))->setPauseFlag(0);
+    mScene->addRenderCB(this, 0xd, 1);
+    mScene->setPauseFlag(0);
 }
 
 void CMenuPTState::Term() {
     CDeviceVI::waitForDrawDone();
-    (static_cast<CScn*>(mStoredParent))->setPauseFlag(1);
-    static_cast<CScn*>(mStoredParent)->removeRenderCB(this);
+    mScene->setPauseFlag(1);
+    mScene->removeRenderCB(this);
     mBgTex.BgTex_Release_3D9C();
     mPartyStateWin.TeardownWindow();
-    sInstance = 0;
+    sInstance = nullptr;
     cf::CfGameManager::processEventList();
     cf::CfGameManager::setPresentationFlag(false);
     CUICfManager_setTimeout30();
@@ -135,23 +135,23 @@ void CMenuPTState::cbRenderBefore(CScn*) {
 }
 // Constructor: builds the IUICf base, the IScnRender subobject, and the members.
 // Retail has no separate constructor function: the allocating factory inlines it.
-inline CMenuPTState::CMenuPTState(CProcess* storedParent)
-    : mStoredParent(storedParent), mBgTex(0), mPartyStateWin(0, 0), mPhase(MENU_PT_PHASE_OPEN) {}
+inline CMenuPTState::CMenuPTState(CScn* scene)
+    : mScene(scene), mBgTex(0), mPartyStateWin(0, 0), mPhase(MENU_PT_PHASE_OPEN) {}
 
 // create: singleton factory (retail `__ct__CMenuPTState`). Fails if the singleton
 // already exists; otherwise allocates + constructs, publishes it, and registers it
 // under `parent`.
 CMenuPTState* CMenuPTState::sInstance;
 
-CMenuPTState* CMenuPTState::create(CProcess* parent, CProcess* storedParent) {
+CMenuPTState* CMenuPTState::create(CProcess* parent, CScn* scene) {
     if (sInstance != nullptr) {
         return nullptr;
     }
-    CMenuPTState* menu = new (CWorkThreadSystem::getWorkMem()) CMenuPTState(storedParent);
+    CMenuPTState* menu = new (CWorkThreadSystem::getWorkMem()) CMenuPTState(scene);
     sInstance = menu;
     menu->Regist(parent, false);
     return sInstance;
 }
 
 // Singleton-existence query.
-unsigned long menuPTStateIsActive() { return CMenuPTState::sInstance != 0; }
+u32 CMenuPTState::isCreated() { return sInstance != nullptr; }

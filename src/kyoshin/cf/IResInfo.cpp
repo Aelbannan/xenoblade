@@ -83,13 +83,13 @@ void IResInfo::cancelPendingRead(ResInfoEntry* entry) {
     entry->field_0x14 = 0;
 }
 
-void* IResInfo::getLazyField20(ResInfoEntry* entry) { return KyoshinHeap_GetField20(); }
-void* IResInfo::getLazyField10(ResInfoEntry* entry) { return KyoshinHeap_GetField10(); }
+void* IResInfo::getLazyField20(ResInfoEntry* entry) { return KyoshinHeap::getIdBuffer(); }
+void* IResInfo::getLazyField10(ResInfoEntry* entry) { return KyoshinHeap::getMapBuffer(); }
 
 // ============================================================
 // IResInfoMap
 // ============================================================
-void* IResInfoMap::getResourceBase(ResInfoEntry* entry, int arg) { return KyoshinHeap_GetField10(); }
+void* IResInfoMap::getResourceBase(ResInfoEntry* entry, int arg) { return KyoshinHeap::getMapBuffer(); }
 
 // Bit-4/bit-3/bit-6 mask gates on the +0 flags word, then the +4 word must
 // be non-zero and the +0x28 word zero.
@@ -115,7 +115,7 @@ int IResInfoMap::isAvailable(ResInfoEntry* entry) { return isInUse(entry); }
 // ============================================================
 // IResInfoPreloadMap
 // ============================================================
-void* IResInfoPreloadMap::getResourceBase(ResInfoEntry* entry, int arg) { return KyoshinHeap_GetActive54(); }
+void* IResInfoPreloadMap::getResourceBase(ResInfoEntry* entry, int arg) { return KyoshinHeap::getPreloadBuffer(); }
 
 void IResInfoPreloadMap::onRelease(ResInfoEntry* entry) {}
 
@@ -124,14 +124,14 @@ void IResInfoPreloadMap::onLoaded(ResInfoEntry* entry) {}
 // ============================================================
 // IResInfoID / IResInfoLOD
 // ============================================================
-void* IResInfoID::getResourceBase(ResInfoEntry* entry, int arg) { return KyoshinHeap_GetField20(); }
+void* IResInfoID::getResourceBase(ResInfoEntry* entry, int arg) { return KyoshinHeap::getIdBuffer(); }
 
-void* IResInfoLOD::getResourceBase(ResInfoEntry* entry, int arg) { return KyoshinHeap_GetField18(); }
+void* IResInfoLOD::getResourceBase(ResInfoEntry* entry, int arg) { return KyoshinHeap::getLodBuffer(); }
 
 // ============================================================
 // IResInfoEffect
 // ============================================================
-void* IResInfoEffect::getResourceBase(ResInfoEntry* entry, int arg) { return KyoshinHeap_GetFieldAC(); }
+void* IResInfoEffect::getResourceBase(ResInfoEntry* entry, int arg) { return KyoshinHeap::getEffectBuffer(); }
 
 void IResInfoEffect::onRelease(ResInfoEntry* entry) {}
 
@@ -158,10 +158,10 @@ u32 IResInfoEffect::lookupNameSlot2(ResInfoEntry* entry) { return entry->field_0
 void* IResInfoSe::getResourceBase(ResInfoEntry* entry, int arg) {
     u8 val = entry->field_0x32;
     if (val == 10) {
-        return KyoshinHeap_GetField38();
+        return KyoshinHeap::getSeBuffer0();
     }
     if (val == 7) {
-        return KyoshinHeap_GetField3C();
+        return KyoshinHeap::getSeBuffer1();
     }
     return 0;
 }
@@ -199,9 +199,9 @@ void IResInfoSe::onLoaded(ResInfoEntry* entry) {
 // ============================================================
 // IResInfoTBox / IResInfoObj
 // ============================================================
-void* IResInfoTBox::getResourceBase(ResInfoEntry* entry, int arg) { return KyoshinHeap_GetField50(); }
+void* IResInfoTBox::getResourceBase(ResInfoEntry* entry, int arg) { return KyoshinHeap::getTBoxBuffer(); }
 
-void* IResInfoObj::getResourceBase(ResInfoEntry* entry, int arg) { return KyoshinHeap_GetField34(); }
+void* IResInfoObj::getResourceBase(ResInfoEntry* entry, int arg) { return KyoshinHeap::getObjBuffer(); }
 
 void IResInfoObj::onRelease(ResInfoEntry* entry) {}
 
@@ -231,7 +231,7 @@ void IResInfoObj::onLoaded(ResInfoEntry* entry) {
 // IResInfoMapBdat
 // ============================================================
 void* IResInfoMapBdat::getResourceBase(ResInfoEntry* entry, int arg) {
-    return KyoshinHeap_GetField40();
+    return KyoshinHeap::getMapBdatBuffer();
 }
 
 void IResInfoMapBdat::onRelease(ResInfoEntry* entry) {
@@ -250,32 +250,32 @@ void IResInfoMapBdat::onLoaded(ResInfoEntry* entry) {
 // type - 1 to the subtype's table base, type 6 reads the subtype's base + 96k,
 // and types 0 and 7-10 map the entry index (guarded < 3) through per-type accessors.
 void* IResInfoPc::getResourceBase(ResInfoEntry* entry, int arg) {
-    int ret = 0;
+    u8* ret = NULL;
     u8 type = entry->field_0x33;
     u8 subtype = entry->field_0x32;
     s16 v34 = entry->field_0x34;
 
     switch (type) {
-    case 1: ret = KyoshinHeap_GetBaseTblRaw(subtype) + KyoshinHeap_GetPtrTblB(arg, 0); break;
-    case 2: ret = KyoshinHeap_GetBaseTblRaw(subtype) + KyoshinHeap_GetPtrTblB(arg, 1); break;
-    case 3: ret = KyoshinHeap_GetBaseTblRaw(subtype) + KyoshinHeap_GetPtrTblB(arg, 2); break;
-    case 4: ret = KyoshinHeap_GetBaseTblRaw(subtype) + KyoshinHeap_GetPtrTblB(arg, 3); break;
-    case 5: ret = KyoshinHeap_GetBaseTblRaw(subtype) + KyoshinHeap_GetPtrTblB(arg, 4); break;
-    case 6: ret = KyoshinHeap_GetBaseTblPlus96k(subtype); break;
-    case 0: if (v34 < 3) ret = KyoshinHeap_GetBlk90Plus32k(v34); break;
-    case 8: if (v34 < 3) ret = KyoshinHeap_GetBlk90Raw(v34); break;
-    case 7: if (v34 < 3) ret = KyoshinHeap_GetBlk90PlusFA(v34); break;
-    case 9: if (v34 < 3) ret = KyoshinHeap_GetBlk94(v34); break;
-    case 10: if (v34 < 3) ret = KyoshinHeap_GetBlk98(v34); break;
+    case 1: ret = KyoshinHeap::getPcBuffer(subtype) + KyoshinHeap::getPcPartOffset(arg, 0); break;
+    case 2: ret = KyoshinHeap::getPcBuffer(subtype) + KyoshinHeap::getPcPartOffset(arg, 1); break;
+    case 3: ret = KyoshinHeap::getPcBuffer(subtype) + KyoshinHeap::getPcPartOffset(arg, 2); break;
+    case 4: ret = KyoshinHeap::getPcBuffer(subtype) + KyoshinHeap::getPcPartOffset(arg, 3); break;
+    case 5: ret = KyoshinHeap::getPcBuffer(subtype) + KyoshinHeap::getPcPartOffset(arg, 4); break;
+    case 6: ret = KyoshinHeap::getPcBufferPart6(subtype); break;
+    case 0: if (v34 < 3) ret = KyoshinHeap::getPcSharedPart0(v34); break;
+    case 8: if (v34 < 3) ret = KyoshinHeap::getPcSharedPart8(v34); break;
+    case 7: if (v34 < 3) ret = KyoshinHeap::getPcSharedPart7(v34); break;
+    case 9: if (v34 < 3) ret = KyoshinHeap::getPcSoundBuffer(v34); break;
+    case 10: if (v34 < 3) ret = KyoshinHeap::getPcEffectBuffer(v34); break;
     }
-    return (void*)ret;
+    return ret;
 }
 
 int IResInfoPc::lookupNameSlot2cached(ResInfoEntry* entry) {
     int ret = 0;
     u8 t = entry->field_0x33;
     s16 v = entry->field_0x34;
-    if (t == 10 && v < 3) ret = KyoshinHeap_GetBlk98(v);
+    if (t == 10 && v < 3) ret = (int)KyoshinHeap::getPcEffectBuffer(v);
     return ret;
 }
 
@@ -308,7 +308,7 @@ bool IResInfoPc::checkLimit(ResInfoEntry* entry, u32 value, u32 param) {
     case 2:
     case 3:
     case 4:
-    case 5: mask = KyoshinHeap_GetPtrTblA(slot, type - 1); break;
+    case 5: mask = KyoshinHeap::getPcPartSize(slot, type - 1); break;
     case 6: mask = 0x10000; break;
     case 8: mask = 0x32000; break;
     case 0: mask = 0xC8000; break;
@@ -515,11 +515,11 @@ bool ResInfoEntry::update( bool paramLoad, bool paramFade, bool paramCancel) {
                 }
             }
             CDeviceVI::waitForDrawDone();
-            if (KyoshinHeap_Contains38(this->data)) {
-                KyoshinHeap_Free38(this->data);
+            if (KyoshinHeap::containsRes(this->data)) {
+                KyoshinHeap::freeRes(this->data);
             } else {
-                if (KyoshinHeap_Contains78(this->data)) {
-                    KyoshinHeap_Free78(this->data, 1);
+                if (KyoshinHeap::containsPreload(this->data)) {
+                    KyoshinHeap::freePreload(this->data, 1);
                 } else if (this->data != 0) {
                     mtl::MemManager::deallocate(this->data);
                     this->data = 0;
@@ -530,11 +530,11 @@ bool ResInfoEntry::update( bool paramLoad, bool paramFade, bool paramCancel) {
             if (this->field_0x2C->isReading(this) != 0) {
                 CDeviceFile::cancel(this->field_0x28);
                 this->field_0x28 = 0;
-                if (KyoshinHeap_Contains38(this->data)) {
-                    KyoshinHeap_Free38(this->data);
+                if (KyoshinHeap::containsRes(this->data)) {
+                    KyoshinHeap::freeRes(this->data);
                 } else {
-                    if (KyoshinHeap_Contains78(this->data)) {
-                        KyoshinHeap_Free78(this->data, 1);
+                    if (KyoshinHeap::containsPreload(this->data)) {
+                        KyoshinHeap::freePreload(this->data, 1);
                     } else if (this->data != 0) {
                         mtl::MemManager::deallocate(this->data);
                         this->data = 0;
@@ -545,7 +545,7 @@ bool ResInfoEntry::update( bool paramLoad, bool paramFade, bool paramCancel) {
             if (paramLoad) {
                 // Fade start: pick an initial counter value from the global
                 // mode bits and the entry flags.
-                int st = KyoshinHeap_GetCount38();
+                int st = KyoshinHeap::getFreeResUnits();
                 // Global mode word is read twice (retail keeps two loads).
                 u32 f24a = gmGameFlags;
                 int mode = 1;
@@ -608,7 +608,7 @@ bool ResInfoEntry::update( bool paramLoad, bool paramFade, bool paramCancel) {
                             CfSoundMan_CloseRecord(this->field_0x32 + 5);
                             this->field_0x00 &= ~0x800;
                         }
-                        KyoshinHeap_Free38(this->field_0x0C);
+                        KyoshinHeap::freeRes(this->field_0x0C);
                         didWork = true;
                     }
                 }
@@ -618,7 +618,7 @@ bool ResInfoEntry::update( bool paramLoad, bool paramFade, bool paramCancel) {
                     CfSoundMan_CloseRecord(this->field_0x32 + 5);
                     this->field_0x00 &= ~0x800;
                 }
-                KyoshinHeap_Free38(this->data);
+                KyoshinHeap::freeRes(this->data);
                 didWork = true;
             }
         }
@@ -960,7 +960,7 @@ void ResInfoTable::updateHighGrid(bool param) {
 
 // CfRes_updateHighGridFiltered (0xD0)
 void ResInfoTable::updateHighGridFiltered(bool param) {
-    if (KyoshinHeap_HasActive54()) return;
+    if (KyoshinHeap::hasPreloadWhole()) return;
     for (int i = 0x61; i < 0x81; i++) {
         void* r = entries[i].getResource();
         if (r != 0) {
@@ -995,7 +995,7 @@ void ResInfoTable::reloadLoadedEntries() {
     for (int i = 0x59; i < 0x81; i++) {
         void* r = entries[i].getResource();
         if (r != 0) {
-            if (KyoshinHeap_Contains38(r)) {
+            if (KyoshinHeap::containsRes(r)) {
                 entries[i].update(1, 1, 0);
             }
         }
@@ -1013,7 +1013,7 @@ void ResInfoTable::updateLowGrid(bool param) {
     bool flagResult = (flags24 & 0x40000) | (flags24 & 0x8000);
     for (int i = 0x59; i < 0x61; i++) {
         void* r = entries[i].getResource();
-        if (r != 0 && KyoshinHeap_Contains38(r)) {
+        if (r != 0 && KyoshinHeap::containsRes(r)) {
             if (entries[i].field_0x3A == 0) {
                 if (entries[i].field_0x2C->isInUse(&entries[i]) != 0) {
                     u32 fl = entries[i].field_0x00;
@@ -1041,7 +1041,7 @@ void ResInfoTable::updateFlaggedGrid() {
     bool waited = false;
     for (int i = 0x59; i < 0x81; i++) {
         void* r = entries[i].getResource();
-        if (r != 0 && KyoshinHeap_Contains38(r)) {
+        if (r != 0 && KyoshinHeap::containsRes(r)) {
             if (entries[i].field_0x3A == 0) {
                 if (entries[i].field_0x2C->isInUse(&entries[i]) != 0) {
                     bool hasFlag2 = true;
@@ -1222,7 +1222,7 @@ bool ResInfoTable::updateGrids(bool param) {
 
     for (int i = 0x59; i < 0x81; i++) {
         res = entries[i].getResource();
-        if (res != 0 && KyoshinHeap_Contains38(res)) {
+        if (res != 0 && KyoshinHeap::containsRes(res)) {
             bool unload = false;
             if (i >= 0x61) {
                 if (mUnloadTimer <= 0.0f) {

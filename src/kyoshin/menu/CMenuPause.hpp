@@ -24,6 +24,7 @@ public:
     static CMenuPause* create(CProcess* parent, CScn* scene);
     static unsigned long isInitialized();
 
+    static u32 isActive();
     static CMenuPause* sInstance;
 
     /* 0x60 */ CScn* mScene;

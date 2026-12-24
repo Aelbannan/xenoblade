@@ -1,5 +1,6 @@
 #include "kyoshin/help/CHelp.hpp"
 #include "kyoshin/CUIWindowManagerApi.hpp"
+#include "kyoshin/menu/CMenuTutorial.hpp"
 
 namespace cf {
 
@@ -18,11 +19,11 @@ void CHelp::dispatchHelp() {
 } // namespace cf
 
 // Unmangled retail free function (symbols.txt `CHelp_ForwardPartyNotice`): a C-style
-// thunk that tail-jumps to MenuTutorialIsCreated (the party-change-notice gate).
+// thunk that tail-jumps to CMenuTutorial::isCreated (the party-change-notice gate).
 // CHelpManager.cpp calls it as a bare free function, so C linkage is required
 // to emit the unmangled symbol name.
 u32 CHelp_ForwardPartyNotice() {
-    return MenuTutorialIsCreated();
+    return CMenuTutorial::isCreated();
 }
 
 namespace cf {

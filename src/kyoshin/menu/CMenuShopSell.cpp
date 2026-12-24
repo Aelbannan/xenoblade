@@ -25,7 +25,6 @@
 // HandlePhase2 pad/flag callees (retail unmangled names). IsItemBoxActive is
 // declared int so the caller compares with cmpwi directly; GetPromptState is
 // declared int so the (u8) cast at the tail emits the retail clrlwi.
-u32 MenuTutorialIsCreated();
 
 // Retail-unmangled callee names (US strips the member manglings for these
 // func_ helpers; GetField61 keeps its bare name too). int returns keep the
@@ -42,6 +41,7 @@ u32 MenuTutorialIsCreated();
 
 // Shop-sell render-gate mode bitfield (.sbss; bit 21 = busy).
 #include "kyoshin/cf/CfGameManagerData.hpp"
+#include "kyoshin/menu/CMenuTutorial.hpp"
 
 /* Constructor: bases and members are built in layout order, then the state
  * byte is cleared. */
@@ -95,7 +95,7 @@ void CMenuShopSell::Term() {
     mTitleAHelp.teardown();
     mItemBoxGrid.UnloadItemBox();
 
-    sInstance = 0;
+    sInstance = nullptr;
     cf::CfGameManager::setPresentationFlag(0);
 }
 
@@ -153,7 +153,7 @@ CMenuShopSell* CMenuShopSell::sInstance;
  * singleton and register it as a CProcess child of `parent`. Returns the
  * singleton (or 0 when one already exists). */
 CMenuShopSell* CMenuShopSell::create(CProcess* parent, CScn* scene) {
-    if (sInstance != 0) {
+    if (sInstance != nullptr) {
         return 0;
     }
 
@@ -164,7 +164,7 @@ CMenuShopSell* CMenuShopSell::create(CProcess* parent, CScn* scene) {
 }
 
 // (CMenuShopSell::sInstance != 0)
-bool MenuShopSellIsCreated() { return CMenuShopSell::sInstance != 0; }
+bool CMenuShopSell::isCreated() { return sInstance != nullptr; }
 
 /* Phase 0 -> 1 (open): once the background, title bar and item grid are all
  * ready, run the open sequence (title bar + item grid) and play the open
@@ -195,7 +195,7 @@ void CMenuShopSell::HandlePhase1() {
 // branches differ only in the button-bit layout (pointer-input controller vs
 // plain pad); each handler ends by jumping to the shared focus refresh.
 void CMenuShopSell::HandlePhase2() {
-    if (MenuTutorialIsCreated() != 0) return;
+    if (CMenuTutorial::isCreated() != 0) return;
 
     // Read the frame's inputs for the current controller layout, then act on
     // the first one set (confirm, cancel, cursor, sort, detail, category).

@@ -28,6 +28,7 @@
 #include "kyoshin/cf/CfMapEffectManager.hpp"
 #include "kyoshin/code_801862C0.hpp"
 #include "kyoshin/menu/CMenuArtsSelectApi.hpp"
+#include "kyoshin/menu/CMenuPTState.hpp"
 
 
 // (Actor slots now fold onto their owners: tension 0x304 ->
@@ -37,7 +38,6 @@
 // cf::CfObject::CfObject_getPosVector.)
 
 // ArtsSelect_GetContainer/ArtsSelect_Lookup: canonical decls in kyoshin/code_801862C0.hpp.
-u32 menuPTStateIsActive();
 
 // --- pluginBtl function implementations ---
 
@@ -195,7 +195,7 @@ int voiceEvent(VMThread* pThread) {
 int isVoiceEvent(VMThread* pThread) {
     int result = 0;
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x10000000) != 0) {
-        if (!CMenuArtsSelect_isCreated() && menuPTStateIsActive() == 0) {
+        if (!CMenuArtsSelect_isCreated() && CMenuPTState::isCreated() == 0) {
             result = 1;
         }
     }

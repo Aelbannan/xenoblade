@@ -178,7 +178,6 @@ extern CMenuGetItemColor gItemMultiPaneColor0D;
 // System-window lifecycle queries used by Move's state machine.
 // Item-menu active check (CMenuItem.cpp) and item-created callback (CUICfManager.cpp).
 // Defined in CMenuItem.cpp with C++ linkage.
-unsigned long ItemMenu_IsPresent();
 // Rank-window geometry helpers (CItemBoxInfo.cpp family).
 namespace cf { class CfObject; }
 // UI sound effect (retail pre-mangled name).

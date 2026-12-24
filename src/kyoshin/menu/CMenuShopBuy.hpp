@@ -79,6 +79,8 @@ public:
     void ShopBuy_HandleInput();
     void ShopBuy_MarkClosing();
 
+    static CMenuShopBuy* create(CProcess* parent, CScn* scene, u32 arg);
+    static bool isCreated();
     static CMenuShopBuy* sInstance;
 
     CScn* mScene;               // 0x5C: owning scene
@@ -105,7 +107,6 @@ public:
 
 // ShopBuy_HandleInput pad/flag callees (retail unmangled names). ItemBoxLine_IsBusy is
 // declared int (not u8) so the caller compares with cmpwi directly.
-u32 MenuTutorialIsCreated();
 // CTitleAHelp::CTitleAHelp_load() is declared in kyoshin/CTitleAHelp.hpp.
 // BgTex_Acquire_3C14: CBgTex member (kyoshin/CBgTex.hpp)
 
@@ -122,7 +123,6 @@ u32 MenuTutorialIsCreated();
 // factory (retail unmangled name). Their definitions follow Move in the TU,
 // so -inline auto cannot inline them into Move (retail keeps real bls; see
 // MWCC_CASES -inline auto same-TU helpers).
-extern "C" CMenuShopBuy* ShopBuy_CreateMenu(CProcess* parent, CScn* scene, u32 arg);
 
 // Other retail-named helpers.
 // unsigned int (not u32 = unsigned long): must match CItemBoxLine.hpp's

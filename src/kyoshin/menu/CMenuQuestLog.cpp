@@ -18,11 +18,11 @@
 #include "kyoshin/CTitleAHelp.hpp"
 #include "kyoshin/CTitleAHelpImports.hpp"
 
-// Retail constructor: out-of-line, so the factory (createQuestLogMenu) emits a
+// Retail constructor: out-of-line, so the factory (CMenuQuestLog::create) emits a
 // real `bl` to it. The IUICf/CTTask base chain and the IScnRender vptr store
 // are emitted by the compiler.
-CMenuQuestLog::CMenuQuestLog(CProcess* parent, u32 arg2)
-    : mScene(parent), mBgTex(0), mTitleAHelp(0, 0), mQstLogList(0),
+CMenuQuestLog::CMenuQuestLog(CScn* scene, u32 arg2)
+    : mScene(scene), mBgTex(0), mTitleAHelp(0, 0), mQstLogList(0),
       mQuestId(arg2), mState(QUEST_LOG_STATE_INIT) {
     cf::CfGameManager::setPresentationFlag(1);
     code80135FDC_postIncByte_64080();
@@ -51,7 +51,7 @@ void CMenuQuestLog::Init() {
     mQstLogInfo.LoadArcHandle();
 
     // Register the render callback (IScnRender base at +0x58).
-    reinterpret_cast<CScn*>(mScene)->addRenderCB(this, 0x10, 0);
+    mScene->addRenderCB(this, 0x10, 0);
 }
 
 // ---------------------------------------------------------------------------
@@ -62,12 +62,12 @@ void CMenuQuestLog::Init() {
 // ---------------------------------------------------------------------------
 void CMenuQuestLog::Term() {
     CDeviceVI::waitForDrawDone();
-    reinterpret_cast<CScn*>(mScene)->removeRenderCB(this);
+    mScene->removeRenderCB(this);
     mBgTex.BgTex_Release_3D9C();
     mTitleAHelp.teardown();
     mQstLogList.Teardown();
     mQstLogInfo.TeardownLayout();
-    spQuestLogMenuInstance[0] = 0;
+    sInstance = nullptr;
     DecMenuCounter64080();
     if (code80135FDC_getByte_64080() == 0)
         cf::CfGameManager::setPresentationFlag(false);
@@ -157,7 +157,7 @@ void CMenuQuestLog::cbRenderBefore(CScn*) {
 }
 
 // ---------------------------------------------------------------------------
-// ---- createQuestLogMenu (us-8011d7bc) ------------------------------------------
+// ---- CMenuQuestLog::create (us-8011d7bc) ------------------------------------------
 // Factory: lazily allocate + construct the single quest-log menu instance and
 // register it as a child of `owner`. Returns the stored singleton (or 0 if it
 // already exists). Regist is called even when the allocation failed, matching
@@ -165,18 +165,17 @@ void CMenuQuestLog::cbRenderBefore(CScn*) {
 // ---------------------------------------------------------------------------
 // CProcess::Regist is declared in monolib/work/CProcess.hpp.
 
-CMenuQuestLog* createQuestLogMenu(CProcess* owner, CProcess* parent, u32 arg2) {
-    if (spQuestLogMenuInstance[0] != 0) {
+CMenuQuestLog* CMenuQuestLog::create(CProcess* owner, CScn* scene, u32 arg2) {
+    if (sInstance != nullptr) {
         return 0;
     }
-    CMenuQuestLog* obj = new (CWorkThreadSystem::getWorkMem()) CMenuQuestLog(parent, arg2);
-    spQuestLogMenuInstance[0] = obj;
+    CMenuQuestLog* obj = new (CWorkThreadSystem::getWorkMem()) CMenuQuestLog(scene, arg2);
+    CMenuQuestLog::sInstance = obj;
     obj->Regist(owner, false);
-    return spQuestLogMenuInstance[0];
+    return CMenuQuestLog::sInstance;
 }
 
-// (spQuestLogMenuInstance != 0) - retail lwz sda21; subic; subfe
-extern "C" bool isQuestLogMenuActive() { return spQuestLogMenuInstance[0] != 0; }
+bool CMenuQuestLog::isCreated() { return sInstance != nullptr; }
 
 // State-machine step for state 1: once the background layout, title help,
 // list and info widget are all ready, open the title help + list, set state 1
@@ -357,4 +356,4 @@ void reopenQuestLogList(CMenuQuestLog* questLog) {
 }
 
 // sbss singleton (retail 0x8: pointer + emitted zero word).
-CMenuQuestLog* spQuestLogMenuInstance[2] = { 0, 0 };
+CMenuQuestLog* CMenuQuestLog::sInstance = nullptr;

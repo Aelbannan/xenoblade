@@ -26,7 +26,7 @@ class ArcResourceAccessor;
 
 /*
  * Battle commu menu screen process (singleton, built by
- * battleCommuCreateRegister). Retail vtable lbl_eu_80533638: CTTask<IUIBattle>
+ * CMenuBattleCommu::create). Retail vtable lbl_eu_80533638: CTTask<IUIBattle>
  * primary, IWorkEvent@0x58, IScnRender@0x5C. Size 0x94.
  */
 class CMenuBattleCommu : public IUIBattle, public IWorkEvent, public IScnRender {
@@ -37,6 +37,10 @@ public:
     virtual void Term();
     virtual void Move();
     virtual void cbRenderBefore(CScn* scene);
+
+    static CMenuBattleCommu* create(CProcess* parent, CScn* scene);
+    static bool isActive();
+    static CMenuBattleCommu* sInstance;
     void show();
     void advanceAnim80();
 
@@ -53,7 +57,6 @@ public:
 };
 
 // Global data imports (MWCC does not mangle global-scope data names).
-extern CMenuBattleCommu* spMenuBattleCommuInstance;   // singleton instance pointer (.sbss)
 extern u32 __ptmf_null[3];                  // null pointer-to-member-function
 
 // UI sound effect cue (mangles to playUISound__FUl).
@@ -62,6 +65,4 @@ class CProcess;
 class CScn;
 
 // C++-linkage helpers owned by kyoshin/menu/CMenuBattleCommu.
-CMenuBattleCommu* battleCommuCreateRegister(CProcess* parent, CScn* scene);
 void battleCommuDisableAnims();
-bool battleCommuIsActive();

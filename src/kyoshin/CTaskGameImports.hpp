@@ -80,8 +80,6 @@ void CTaskGame_nandCallback(u32 mode, u32 a, u32 b, u32 c);
 // r3 (mr r3, r30 before the call), which only a with-arg call emits.
 // Menu-state gates (flat retail names; defined in CMenuSave.cpp /
 // CMenuOption.cpp). CTaskGame::moveAfterSave / CTaskGame::moveAfterOpt branch on them.
-u32 isSaveMenuActive();
-extern "C" u32 hasOptionMenu();
 // Hbm state toggle (flat retail names; defined in CLibHbm.cpp). Retail
 // CTaskGame::moveNandReset disables via setHbmActiveFlag then re-enables via setHbmStopFlag.
 extern "C" void DevFile_SetByteA9(u8 value);
@@ -205,7 +203,6 @@ CScn* CfRes_setScene(CScn* scene);
 extern "C" void __ct__8009D604();
 // Effect-task factory (defined in CTaskGameEff.cpp with the flat name).
 void createGameEffTask(CProcess* parent, CScn* scene);
-int CMenuGCItem_IsActive();
 int CMainMenu_IsOpen();
 
 // nw4r DrawInfo raw-storage helpers (retail pre-mangled names; same scheme

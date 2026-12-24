@@ -247,7 +247,7 @@ int CfResBuffer::cleanupMgrSlotTable2(u32 arg2, u32 arg3) {
 // CfResPcImpl_cleanupMgrSlots - slot cleanup: when the inner manager's +0x82C flag bit 2
 // is clear, walks the 8-byte slot records (count at inner+0xE56) and, for
 // each live handle, ensures the manager global is initialized
-// (KyoshinHeap_AllocFld34(0x200000) when KyoshinHeap_GetField34() reports empty) and resets
+// (KyoshinHeap::allocObjBuffer(0x200000) when KyoshinHeap::getObjBuffer() reports empty) and resets
 // the slot via CfRes_tryRefreshSlot16C(handle, 4); then runs CfResPcImpl_refreshMapAreaEvents, the
 // manager's notifyObjectMapChange and runMgrTeardownSeq, and returns 0.
 int CfResBuffer::cleanupMgrSlots() {
@@ -257,8 +257,8 @@ int CfResBuffer::cleanupMgrSlots() {
         for (int i = 0; i < tab->cnt5; i++) {
             u32 obj = tab->set5[i].hash;
             if (obj != 0) {
-                if (KyoshinHeap_GetField34() == 0) {
-                    KyoshinHeap_AllocFld34(0x200000);
+                if (KyoshinHeap::getObjBuffer() == 0) {
+                    KyoshinHeap::allocObjBuffer(0x200000);
                 }
                 CfRes_tryRefreshSlot16C((int)obj, 4);
             }

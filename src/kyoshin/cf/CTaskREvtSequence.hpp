@@ -32,7 +32,7 @@ void gmWalkByMask(u32 mask);
 // so C++ linkage mangles it back to the retail isEventPending__Fv).
 u32 isEventPending();
 
-// Realtime-event arena allocator (initEvtMemArena / allocEvtMemAligned).
+// Realtime-event arena allocator (initArena / alloc).
 #include "kyoshin/realtimeevt/CREvtMem.hpp"
 #include "kyoshin/realtimeevt/CREvtLight.hpp"
 #include "kyoshin/realtimeevt/CREvtCamera.hpp"
@@ -76,7 +76,6 @@ void CCharVoiceMan_FlushAll();
 // helper (CREvtModel.cpp), CfGameManager gates and the vision-arm pair
 // (CMenuVision.cpp).
 // updatePresentationTick is now cf::CfGameManager::updatePresentationTick().
-u32 isVisionMenuActive();
 void activateVisionMenu();
 
 // Imports for EvtSeqOnFileEvent (async file-event handler): scene dim helper
@@ -318,10 +317,10 @@ public:
     u16 field_0x116;  // 0x116 (id halfword pair published by EvtSeqBootSequence)
     u16 field_0x118;  // 0x118
     u8 gap11A[0x02];  // 0x11A-0x11B
-    u8* field_0x11C;  // 0x11C (getEvtMemSlot arena slot: CX decompression target)
+    u8* field_0x11C;  // 0x11C (CREvtMem chunk: CX decompression target)
     UnkSeq120* field_0x120;    // 0x120 (walk cursor advanced by EvtSeqAdvanceSequence)
     const u8* field_0x124;  // 0x124 (CX source position: read buffer of field_0xFC)
-    u32 field_0x128;  // 0x128 (arena chunk size from initEvtMemArena)
+    u32 field_0x128;  // 0x128 (arena chunk size from CREvtMem::initArena)
     f32 field_0x12C;  // 0x12C (Init stores MaruShadowLoadGlobalFloat() here)
     u32 field_0x130;  // 0x130 (zero-check by EvtSeqAdvanceSequence)
     u16 field_0x134;  // 0x134 (sequence id halfword from getReloadParam2)

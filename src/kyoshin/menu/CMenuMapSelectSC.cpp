@@ -61,8 +61,8 @@ extern u32 __ptmf_null[3];    // null pointer-to-member-function constant
 // Out-of-line constructor (retail keeps it as its own function; the member
 // initialisers run in declaration order: parent ref, CTitleAHelp, CFade,
 // CFloorMap, then the state byte and timer).
-CMenuMapSelectSC::CMenuMapSelectSC(CProcess* parent)
-    : mParentRef(parent), mTitleAHelp(0, 0), mState(MAP_SELECT_SC_STATE_WAIT_READY), mTimer(0.0f) {}
+CMenuMapSelectSC::CMenuMapSelectSC(CScn* scene)
+    : mScene(scene), mTitleAHelp(0, 0), mState(MAP_SELECT_SC_STATE_WAIT_READY), mTimer(0.0f) {}
 
 CMenuMapSelectSC::~CMenuMapSelectSC() {}
 
@@ -85,20 +85,20 @@ void CMenuMapSelectSC::Init() {
     mFloorMap = CFloorMap();
 
     // Register the widget as an IScnRender render callback on its parent scene.
-    reinterpret_cast<CScn*>(mParentRef)->addRenderCB(this, 0xd, 1);
+    mScene->addRenderCB(this, 0xd, 1);
 }
 
 void CMenuMapSelectSC::Term() {
     CDeviceVI::waitForDrawDone();
-    (reinterpret_cast<CScn*>(mParentRef))->setPauseFlag(1);
+    mScene->setPauseFlag(1);
 
-    reinterpret_cast<CScn*>(mParentRef)->removeRenderCB(this);
+    mScene->removeRenderCB(this);
 
     mTitleAHelp.teardown();
     (&mFade)->Unload();
     mFloorMap.Teardown();
 
-    sInstance = 0;
+    sInstance = nullptr;
     cf::CfGameManager::setPresentationFlag(0);
 }
 
@@ -155,20 +155,20 @@ CMenuMapSelectSC* CMenuMapSelectSC::sInstance;
 // Create the world-map (SC) singleton: returns 0 when it already exists,
 // otherwise allocates the object (0x3410 bytes), constructs it in place, stores
 // the singleton and registers it as a CProcess child of `parent`.
-CMenuMapSelectSC* MapSelectSCCreate(CProcess* parent, CProcess* arg) {
-    if (CMenuMapSelectSC::sInstance != 0) {
+CMenuMapSelectSC* CMenuMapSelectSC::create(CProcess* parent, CScn* scene) {
+    if (sInstance != nullptr) {
         return 0;
     }
 
     playUISound(4);
-    CMenuMapSelectSC* obj = new (CWorkThreadSystem::getWorkMem()) CMenuMapSelectSC(arg);
+    CMenuMapSelectSC* obj = new (CWorkThreadSystem::getWorkMem()) CMenuMapSelectSC(scene);
     CMenuMapSelectSC::sInstance = obj;
     obj->Regist(parent, false);
     return CMenuMapSelectSC::sInstance;
 }
 
 // (sInstance != 0)
-bool MapSelectSCIsCreated() { return CMenuMapSelectSC::sInstance != 0; }
+bool CMenuMapSelectSC::isCreated() { return sInstance != nullptr; }
 
 // World-map phase 0: wait for the title/help bar and fade to be ready, then
 // start the fade-in animation and advance to phase 1.
@@ -184,7 +184,7 @@ void MapSelectSCBeginFadeIn(CMenuMapSelectSC* menu) {
 // the confirm sound.
 void MapSelectSCPrepFloorMap(CMenuMapSelectSC* menu) {
     if (menu->mFade.IsVisible() != 0) {
-        (reinterpret_cast<CScn*>(menu->mParentRef))->setPauseFlag(0);
+        menu->mScene->setPauseFlag(0);
         (&menu->mFloorMap)->SetMapTable((u8)gCurFldMapRow);
         menu->mFloorMap.LoadMapFiles();
         menu->mState = CMenuMapSelectSC::MAP_SELECT_SC_STATE_SHOW_MAP_TEXT;

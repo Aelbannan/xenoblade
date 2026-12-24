@@ -4,56 +4,58 @@
 
 namespace cf {
 
-// CREvtMem - realtime event memory manager (singleton)
-// Size: 0x2C
-// Singleton pointer is CREvtMem::sInstance.
+// Memory of the realtime events (size 0x2C, member of cf::CTaskREvent). The arena is the preload
+// buffer that cf::CInfoCf reports. Two equal chunks for the streamed sequence data come first; the
+// sequence file and the event objects are carved off behind them. What does not fit goes to MEM2
+// (chunks) or MEM1 (objects).
 class CREvtMem {
 public:
     CREvtMem();
     virtual ~CREvtMem();
 
-    // name-guess: sole singleton pointer at 0x80664260, written by the ctor.
+    // The functions work on the one instance (name-guess, like the function names).
+
+    // Sets up the arena and allocates both chunks. chunkSize 0 means 1 MB; the chunks leave
+    // `reserve` bytes of the arena free. Returns the chunk size.
+    static u32 initArena(u32 chunkSize, u32 reserve);
+    // Gives back the chunks that came from MEM2.
+    static void freeChunks();
+    // Carves an aligned block off the arena. When it is full, falls back to MEM1 if asked to.
+    static void* alloc(u32 size, u32 alignment, int useMEM1);
+    // Frees a block that came from the heap; blocks inside the arena are left alone.
+    static void free(void* ptr);
+    static u8* getChunk(u32 index);
+
     static CREvtMem* sInstance;
 
-    // Carve a 256-byte aligned block from the realtime-event arena.
-    u8* allocArena(u32 size) {
-        u32 pos = currentPos;
-        if (pos + size > arenaEnd) {
+private:
+    enum {
+        FLAG_CHUNK0_MEM2 = 0x2,
+        FLAG_CHUNK1_MEM2 = 0x4
+    };
+
+    // Carves a 256-byte aligned block off the arena.
+    u8* carveChunk(u32 size) {
+        u8* pos = mArenaPos;
+        if (pos + size > mArenaEnd) {
             return nullptr;
         }
-        u32 low = pos & 0xFF;
+        u32 rem = reinterpret_cast<u32>(pos) & 0xFF;
         u32 pad = 0;
-        if (low != 0) pad = 0x100 - low;
-        currentPos += size + pad;
-        return (u8*)(pos + pad);
+        if (rem != 0) pad = 0x100 - rem;
+        mArenaPos += size + pad;
+        return pos + pad;
     }
 
-    /* 0x04 */ u32 flags;
-    /* 0x08 */ u32 field_08;  // start1
-    /* 0x0C */ u32 field_0C;  // size1
-    /* 0x10 */ u8* ptr1;      // MEM2 allocation 1 / arena carve
-    /* 0x14 */ u8* ptr2;      // MEM2 allocation 2 / arena carve
-    /* 0x18 */ u32 arenaStart;
-    /* 0x1C */ u32 arenaEnd;
-    /* 0x20 */ u32 arenaSize;
-    /* 0x24 */ u32 currentPos;
-    /* 0x28 */ f32 someFloat;
+    u32 mFlags;        // 0x04
+    u8* mRegionStart;  // 0x08
+    u32 mRegionSize;   // 0x0C
+    u8* mChunks[2];    // 0x10
+    u8* mArenaStart;   // 0x18
+    u8* mArenaEnd;     // 0x1C
+    u32 mArenaSize;    // 0x20
+    u8* mArenaPos;     // 0x24
+    f32 field_0x28;    // 0x28 - only cleared
 };
 
 } // namespace cf
-
-// Arena bounds helpers imported from the CInfoCf TU (bodies in
-// kyoshin/cf/CInfoCf.cpp, reading singleton lbl_eu_80664250).
-u32 InfoCfGetUnk0C();
-u32 InfoCfGetUnk10();
-
-// Initialise the arena and allocate the two realtime-event chunks.
-extern "C" u32 initEvtMemArena(u32 size, u32 offset);
-// Release both chunks if they were backed by MEM2 allocations.
-extern "C" void freeEvtMemAll(void);
-// Aligned allocation: carve from the arena while it fits, else heap/MEM1.
-extern "C" u8* allocEvtMemAligned(u32 size, u32 alignment, int useMEM1);
-// Free a pointer only if it came from outside the arena (heap-backed).
-extern "C" void freeEvtMemPtr(u8* ptr);
-// Indexed accessor over the pointer slot array starting at ptr1 (+0x10).
-extern "C" u8* getEvtMemSlot(u32 idx);

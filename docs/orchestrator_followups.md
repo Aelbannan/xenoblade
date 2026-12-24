@@ -7934,3 +7934,12 @@ object is removed as well, as mwld does. Needed for code_800B06A4's string pool 
 - isSkillLocked returns int: DOUBT, the reason is the registers of rebuildPartySelect.
 - Guessed names: getCenterPos, getLerpPos, createClockPanes, updateSlotRecast, Tok_GetParam1/2/3.
 - Leads: cf/code_8018F8D8, code_800AA008, CfTFile, CfObjectMap and CfBdat unpack tokens by hand and could use Tok_GetParam1/2/3. CtrlObjectParam_AvgPartyArtsLevel can use isSkillLocked().
+## Batch 59 (2026-12-24, lane w2 round 6, cleanliness)
+
+- KyoshinHeap: about 45 free functions `KyoshinHeap_GetFieldNN` are static members named after the resource class that uses the buffer (cf::IResInfo*, RTTI). The heap's block list is cf::HeapBlockList (was called CtrlObjectParamArtsList, a wrong guess).
+- cf::CREvtMem and cf::CInfoCf: functions are members; memory is void* where it was int or u32, so void* ceilings go up in ten files (reasons in smell_baseline.json).
+- CSkipTimer, CSkipTimer2, CMenuSkipTimer: the screen that changes the time of day; functions as members, states as enums, the layout is an nw4r Layout instead of a made-up class.
+- Menu screens: one scheme, `create`, `isCreated`, `sInstance`, as members; the scene argument is CScn* where it was CProcess* with a cast. Singleton pointers are 4 bytes in symbols.txt, the other 4 were alignment, two fake two-element arrays are gone.
+- cf::CfObjectMap fields named after the file extensions and functions that take them.
+- Names are guesses except classes and pane or file names; retail keeps no function names.
+- Left because retail has it: the repeated block in CSkipTimer::confirm/cancel, the parameter copies in CSkipTimer2::setTimeText, HeapBlockList::printInfo formatting unread strings, CInfoCf::InfoCfNoopVirt (empty, meaning unknown).

@@ -115,14 +115,15 @@ extern "C" CMenuSkipTimer* CUICfManager_queueSkipTimerMenu();
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/CActParamAnimGame.hpp"
+#include "kyoshin/menu/CMenuPTChangeNotice.hpp"
 
 // ---------------------------------------------------------------------------
 // Busy test shared by the slot claims: any open notice/tutorial/item/quest/
 // system window, or any of the 8 init slots not free (state 7).
 static inline int CUICfManager_isWindowBusy() {
-    if (PTNotice_IsActive_3C10() != 0)
+    if (CMenuPTChangeNotice::isCreated() != 0)
         return 1;
-    if (MenuTutorialIsCreated() != 0)
+    if (CMenuTutorial::isCreated() != 0)
         return 1;
     if (GetItemMulti_IsActiveFlag() != 0)
         return 1;
@@ -234,9 +235,9 @@ extern "C" void CUICfManager_dispatchFreeSlot(CUICfSlotList* list) {
 // the slot list (CUICfManager_sortSlotsByFlag) unless the 0xb40 byte is set.
 int CUICfManager_tryResetFreeSlot(CUICfSlotList* list) {
     int flag;
-    if (PTNotice_IsActive_3C10() != 0) {
+    if (CMenuPTChangeNotice::isCreated() != 0) {
         flag = 1;
-    } else if (MenuTutorialIsCreated() != 0) {
+    } else if (CMenuTutorial::isCreated() != 0) {
         flag = 1;
     } else if (GetItemMulti_IsActiveFlag() != 0) {
         flag = 1;
@@ -808,7 +809,7 @@ void CUICfManager::FlagEvent1(int id, int a1, int a2) {
         code80135FDC_setByte_6407F(award);
         if (CUICfManager::spInstance != NULL) {
             CMenuGetItem* menu =
-                CMenuGetItem_CreateMulti(CUICfManager::spInstance->unk144, CUICfManager::spInstance->unk11C, award, 1);
+                CMenuGetItem::createMulti(CUICfManager::spInstance->unk144, CUICfManager::spInstance->unk11C, award, 1);
             if (menu != NULL) {
                 reslist<IUICf*>& queue = CUICfManager::spInstance->mEventQueue;
                 queue.insert(queue.end(), menu);
@@ -947,7 +948,7 @@ CMenuQuestLog* CUICfManager_queueQuestLogMenu(u32 arg) {
     if (CUICfManager::spInstance == NULL) {
         return NULL;
     }
-    CMenuQuestLog* menu = createQuestLogMenu(CUICfManager::spInstance->unk144, CUICfManager::spInstance->unk11C, (u16)arg);
+    CMenuQuestLog* menu = CMenuQuestLog::create(CUICfManager::spInstance->unk144, CUICfManager::spInstance->unk11C, (u16)arg);
     if (menu == NULL) {
         return NULL;
     }
@@ -1039,7 +1040,7 @@ extern "C" CMenuItem* CUICfManager_queuePauseItemMenu(u32 category, CScn* scene,
     return menu;
 }
 
-// us-80134a1c: create + queue a menu via ZealMenuCreateSingleton; the function's own
+// us-80134a1c: create + queue a CMenuZeal; the function's own
 // u32 param passes straight through as the factory's 3rd arg (kept live in
 // r5 across the singleton loads). Same shape as CUICfManager_queueMapSelectMenu otherwise.
 CMenuZeal* CUICfManager_queueFactoryMenu(u32 param, f32 value) {
@@ -1062,7 +1063,7 @@ CMenuShopBuy* CUICfManager_queueShopBuyMenu(u32 param) {
     if (CUICfManager::spInstance == NULL) {
         return NULL;
     }
-    CMenuShopBuy* menu = ShopBuy_CreateMenu(CUICfManager::spInstance->unk144, CUICfManager::spInstance->unk11C, param);
+    CMenuShopBuy* menu = CMenuShopBuy::create(CUICfManager::spInstance->unk144, CUICfManager::spInstance->unk11C, param);
     if (menu == NULL) {
         return NULL;
     }
@@ -1148,7 +1149,7 @@ CMenuMapSelect* CUICfManager_queueMapSelectMenu() {
 }
 
 // us-8013500c: probe CUICfManager_isWorldMapBusy, then create the world-map menu via
-// MapSelectSCCreate and queue it.
+// CMenuMapSelectSC::create and queue it.
 CMenuMapSelectSC* CUICfManager_queueWorldMapMenu() {
     if (CUICfManager::spInstance == NULL) {
         return NULL;
@@ -1156,7 +1157,7 @@ CMenuMapSelectSC* CUICfManager_queueWorldMapMenu() {
     if (CUICfManager::spInstance->isWorldMapBusy() != 0) {
         return NULL;
     }
-    CMenuMapSelectSC* menu = MapSelectSCCreate(CUICfManager::spInstance->unk144, CUICfManager::spInstance->unk11C);
+    CMenuMapSelectSC* menu = CMenuMapSelectSC::create(CUICfManager::spInstance->unk144, CUICfManager::spInstance->unk11C);
     if (menu == NULL) {
         return NULL;
     }
@@ -1189,7 +1190,7 @@ CMenuCollepedia* CUICfManager_queueCollepediaMenu() {
     if (CUICfManager::spInstance == NULL) {
         return NULL;
     }
-    CMenuCollepedia* menu = CollepediaCreateSingleton(CUICfManager::spInstance->unk144, CUICfManager::spInstance->unk11C);
+    CMenuCollepedia* menu = CMenuCollepedia::create(CUICfManager::spInstance->unk144, CUICfManager::spInstance->unk11C);
     if (menu == NULL) {
         return NULL;
     }
@@ -1205,7 +1206,7 @@ CMenuKizunagram* CUICfManager_queueKizunagramMenu(u32 arg) {
     if (CUICfManager::spInstance == NULL) {
         return NULL;
     }
-    CMenuKizunagram* menu = KizunagramCreateSingleton(CUICfManager::spInstance->unk144, CUICfManager::spInstance->unk11C, arg);
+    CMenuKizunagram* menu = CMenuKizunagram::create(CUICfManager::spInstance->unk144, CUICfManager::spInstance->unk11C, arg);
     if (menu == NULL) {
         return NULL;
     }
@@ -1285,10 +1286,10 @@ extern "C" CMenuSave* CUICfManager_openSaveMenu() {
     return menu;
 }
 
-// CUICfManager_queueTutorialMenu: create the tutorial menu via MenuTutorialCreate and queue it.
+// CUICfManager_queueTutorialMenu: create the tutorial menu and queue it.
 // arg0 = slot index (u8), arg1 = scene id (or the manager's own when 0),
 // arg2 = skip-reset flag (0 resets the slot via CUICfManager_claimFreeSlotByIndex first).
-extern "C" CMenuTutorial* CUICfManager_queueTutorialMenu(u32 id, CProcess* parent, u32 keepSlot) {
+extern "C" CMenuTutorial* CUICfManager_queueTutorialMenu(u32 id, CScn* scene, u32 keepSlot) {
     if (CUICfManager::spInstance == NULL) {
         return NULL;
     }
@@ -1303,7 +1304,7 @@ extern "C" CMenuTutorial* CUICfManager_queueTutorialMenu(u32 id, CProcess* paren
             return NULL;
         }
     }
-    CMenuTutorial* menu = CMenuTutorial::create(CUICfManager::spInstance->unk144, parent != NULL ? parent : CUICfManager::spInstance->unk11C, (u8)id);
+    CMenuTutorial* menu = CMenuTutorial::create(CUICfManager::spInstance->unk144, scene != NULL ? scene : CUICfManager::spInstance->unk11C, (u8)id);
     if (menu == NULL) {
         return NULL;
     }
@@ -1324,7 +1325,7 @@ CMenuOption* CUICfManager_queueOptionMenu(u32 arg) {
     if (CUICfManager::spInstance == NULL) {
         return NULL;
     }
-    CMenuOption* menu = createOptionMenu(CUICfManager::spInstance->unk144, CUICfManager::spInstance->unk11C, arg);
+    CMenuOption* menu = CMenuOption::create(CUICfManager::spInstance->unk144, CUICfManager::spInstance->unk11C, arg);
     if (menu == NULL) {
         return NULL;
     }
@@ -1382,7 +1383,7 @@ CMenuGetItem* CUICfManager_queueGetItemMenuNarrowed(u32 arg) {
     if (CUICfManager::spInstance == NULL) {
         return NULL;
     }
-    CMenuGetItem* menu = CMenuGetItem_CreateSingle(CUICfManager::spInstance->unk144, CUICfManager::spInstance->unk11C, (u16)arg);
+    CMenuGetItem* menu = CMenuGetItem::createSingle(CUICfManager::spInstance->unk144, CUICfManager::spInstance->unk11C, (u16)arg);
     if (menu == NULL) {
         return NULL;
     }
@@ -1396,7 +1397,7 @@ CMenuGetItem* CUICfManager_queueGetItemMenuText(const char* text) {
     if (CUICfManager::spInstance == NULL) {
         return NULL;
     }
-    CMenuGetItem* menu = CMenuGetItem_CreateVariant(CUICfManager::spInstance->unk144, CUICfManager::spInstance->unk11C, text);
+    CMenuGetItem* menu = CMenuGetItem::createText(CUICfManager::spInstance->unk144, CUICfManager::spInstance->unk11C, text);
     if (menu == NULL) {
         return NULL;
     }
@@ -1410,7 +1411,7 @@ CMenuGetItem* CUICfManager_queueMultiGetItemMenu(u32 arg) {
     if (CUICfManager::spInstance == NULL) {
         return NULL;
     }
-    CMenuGetItem* menu = CMenuGetItem_CreateMulti(CUICfManager::spInstance->unk144, CUICfManager::spInstance->unk11C, (u8)arg, 0);
+    CMenuGetItem* menu = CMenuGetItem::createMulti(CUICfManager::spInstance->unk144, CUICfManager::spInstance->unk11C, (u8)arg, 0);
     if (menu == NULL) {
         return NULL;
     }
@@ -1419,13 +1420,13 @@ CMenuGetItem* CUICfManager_queueMultiGetItemMenu(u32 arg) {
     return menu;
 }
 
-// us-80135f38: create the fade menu via createFadeMenu and queue it. The first
+// us-80135f38: create the fade menu via CMenuFade::create and queue it. The first
 // two float params reach the factory swapped (retail fmr f0,f1 / f1=f2 / f2=f0).
 CMenuFade* CUICfManager_queueFadeMenu(s32 state, s32 dir, f32 wait, f32 fadeIn, f32 fadeOut) {
     if (CUICfManager::spInstance == NULL) {
         return NULL;
     }
-    CMenuFade* menu = createFadeMenu(CUICfManager::spInstance->unk144, CUICfManager::spInstance->unk11C, state, dir, fadeIn, wait, fadeOut);
+    CMenuFade* menu = CMenuFade::create(CUICfManager::spInstance->unk144, CUICfManager::spInstance->unk11C, state, dir, fadeIn, wait, fadeOut);
     if (menu == NULL) {
         return NULL;
     }
@@ -1591,8 +1592,8 @@ int CUICfManager::checkMenuOpenGate() {
     if ((gmGameFlags & 0x200) != 0) return 1;
     bool locked = !CtrlRemote_TouchBitByArg(0x334b);
     if (locked) return 1;
-    if (MenuTutorialIsCreated() != 0) return 1;
-    if (isQuestLogMenuActive() != 0) return 1;
+    if (CMenuTutorial::isCreated() != 0) return 1;
+    if (CMenuQuestLog::isCreated() != 0) return 1;
     if (CMenuArtsSelect_isCreated() != 0) return 1;
     if (hasQuestWindow() != 0) return 1;
     if ((getUnk80664658()->mFlags & (1 << 19)) != 0) return 2;
@@ -1633,10 +1634,10 @@ int CUICfManager::isWorldMapBusy() {
     if (GetItemMulti_IsActiveFlag() != 0) {
         return 1;
     }
-    if (PTNotice_IsActive_3C10() != 0) {
+    if (CMenuPTChangeNotice::isCreated() != 0) {
         return 1;
     }
-    if (MenuTutorialIsCreated() != 0) {
+    if (CMenuTutorial::isCreated() != 0) {
         return 1;
     }
     if (CSysWinBuff::getInstance() != 0) {

@@ -165,7 +165,7 @@ void CUIBattleManager::Move() {
             } else {
                 CUIBattleManager::spInstance->unk82 &= 0xfd;
                 CMenuBattleDamage* retCreate96B8 =
-                    BtlDmg_Create(CUIBattleManager::spInstance->unk7C, CUIBattleManager::spInstance->unk58);
+                    CMenuBattleDamage::create(CUIBattleManager::spInstance->unk7C, CUIBattleManager::spInstance->unk58);
                 if (retCreate96B8 != NULL) {
                     CUIBattleManager::spInstance->mChildList.push_back(retCreate96B8);
                 }
@@ -181,7 +181,7 @@ void CUIBattleManager::Move() {
             } else {
                 CUIBattleManager::spInstance->unk82 &= 0xf7;
                 CMenuVision* retCreateACCE0 =
-                    createVisionMenu(CUIBattleManager::spInstance->unk7C, CUIBattleManager::spInstance->unk58);
+                    CMenuVision::create(CUIBattleManager::spInstance->unk7C, CUIBattleManager::spInstance->unk58);
                 if (retCreateACCE0 != NULL) {
                     CUIBattleManager::spInstance->mChildList.push_back(retCreateACCE0);
                 }
@@ -200,7 +200,7 @@ void CUIBattleManager::Move() {
             } else {
                 CUIBattleManager::spInstance->unk82 &= 0xef;
                 CMenuPTGauge* retCreate87694 =
-                    PTGaugeCreate(CUIBattleManager::spInstance->unk7C,
+                    CMenuPTGauge::create(CUIBattleManager::spInstance->unk7C,
                                   CUIBattleManager::spInstance->unk58);
                 if (retCreate87694 != NULL) {
                     CUIBattleManager::spInstance->mChildList.push_back(retCreate87694);
@@ -217,7 +217,7 @@ void CUIBattleManager::Move() {
             } else {
                 CUIBattleManager::spInstance->unk82 &= 0xdf;
                 CMenuBattleCommu* retCreateB0E0C =
-                    battleCommuCreateRegister(CUIBattleManager::spInstance->unk7C, CUIBattleManager::spInstance->unk58);
+                    CMenuBattleCommu::create(CUIBattleManager::spInstance->unk7C, CUIBattleManager::spInstance->unk58);
                 if (retCreateB0E0C != NULL) {
                     CUIBattleManager::spInstance->mChildList.push_back(retCreateB0E0C);
                 }
@@ -481,7 +481,7 @@ CUIBattleChild* UIBattleCreatePlayerState() {
 }
 
 // Retail UIBattleCreateVisionMenu: create/bind request variant using bit 3 of unk82 and
-// the createVisionMenu factory (no assets-ready gating, unlike UIBattleCreatePlayerState).
+// the CMenuVision::create factory (no assets-ready gating, unlike UIBattleCreatePlayerState).
 // Same push_back of the derived pointer as UIBattleCreatePlayerState.
 CUIBattleChild* UIBattleCreateVisionMenu() {
     CMenuVision* savedRet;
@@ -494,7 +494,7 @@ CUIBattleChild* UIBattleCreateVisionMenu() {
         return NULL;
     }
     CUIBattleManager::spInstance->unk82 &= ~8u;
-    savedRet = createVisionMenu(CUIBattleManager::spInstance->unk7C, CUIBattleManager::spInstance->unk58);
+    savedRet = CMenuVision::create(CUIBattleManager::spInstance->unk7C, CUIBattleManager::spInstance->unk58);
     if (savedRet == NULL) {
         return NULL;
     }

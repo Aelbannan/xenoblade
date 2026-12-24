@@ -70,6 +70,8 @@ public:
     virtual void Move();
     virtual void cbRenderBefore(CScn* scene);
 
+    static CMenuBattleDamage* create(CProcess* parent, CScn* scene);
+
     CScn* mScn;                   // 0x60 owning scene
     UnkClass_8045F564 mMemRegion; // 0x64 layout memory region
     CMenuBattleDamageEntry mEntries[0x20]; // 0x74..0x773 damage entries

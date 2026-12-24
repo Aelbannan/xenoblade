@@ -1,4 +1,5 @@
 #include "kyoshin/action/CActParamAnim.hpp"
+#include "kyoshin/menu/CMenuSkipTimer.hpp"
 #include "kyoshin/cf/voice/CCharVoiceMan.hpp"
 #include "kyoshin/cf/CfCamBase.hpp"
 // Auto-scaffolded catalog TU for kyoshin/cf/CtrlRemote
@@ -234,7 +235,7 @@ void cf::CtrlRemote::decideAction()
         player()->CBattleState_isStatusActive(0xa) != 0 ||
         player()->CBattleState_isStatusActive(0xb) != 0 ||
         (getUnk80664658()->mFlags & 2) != 0 ||
-        SkipTimer_IsActiveFlag() != 0 ||
+        CMenuSkipTimer::isCreated() != 0 ||
         (gmGameFlags & 0x8428A000) != 0 ||
         gmTestPauseFlags(0x20030) ||
         cf::CfPadTask::isInputDisabled() != 0 ||
@@ -969,7 +970,7 @@ void cf::CtrlRemote::menuComboSweep()
         if (player()->mSubObj38->hasAnyFlags(0x400) != 0) {
             return;
         }
-        if (battleCommuIsActive() != 0) {
+        if (CMenuBattleCommu::isActive() != 0) {
             return;
         }
         if (GetZealObjPtr() != 0) {

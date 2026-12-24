@@ -16,20 +16,7 @@
 #include "monolib/core/CPadManager.hpp"
 #include "kyoshin/CSysWinBuff.hpp"
 
-// Menu singleton/state guards (defined in their owning menu TUs)
-// Defined in CMenuItem.cpp with C++ linkage.
-unsigned long ItemMenu_IsPresent();
-u32 isMapSelectActive();   // map-select menu active (CMenuMapSelect.cpp)
-u32 Colle_HasInstance();   // collepedia active (CMenuCollepedia.cpp)
-u32 PlayAward_IsActive();   // play-award active (CMenuPlayAward.cpp)
-u32 KizunaList_IsPresent();   // kizuna-talk-list active (CMenuKizunaTalkList.cpp)
-extern "C" u32 hasOptionMenu();   // option menu active (CMenuOption.cpp)
-extern "C" u32 CMenuTutorialList_IsActive();   // tutorial-list active (CMenuTutorialList.cpp)
-u32 isSaveMenuActive();   // save-menu active (CMenuSave.cpp)
-u32 SkipTimer_IsActiveFlag();   // update menu active (CMenuUpdate.cpp)
 extern "C" bool CUICfManager_hasInUseSlot();   // menu-system close (CUICfManager.cpp)
-u32 menuPTStateIsActive();   // party-state screen active (CMenuPTState.cpp)
-u32 CMenuArtsSet_isCreated();   // arts-set menu active (CMenuArtsSet.cpp)
 
 // Presentation/mode bitfield (sibling of gmGameFlags; split1 .sbss).
 #include "kyoshin/cf/CfGameManagerData.hpp"
@@ -37,8 +24,6 @@ u32 CMenuArtsSet_isCreated();   // arts-set menu active (CMenuArtsSet.cpp)
 // Resource/flag getter (resource id -> value; defined in CMiniMap.cpp).
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 
-// Another menu-open gate (kizuna-talk-list / message-log family).
-u32 hasPassiveSkillMenu();
 // Live scenario-log window, non-null while it is open (CSysWinScenarioLog.cpp).
 class CSysWinScenarioLog;
 CSysWinScenarioLog* SysWinLog_GetInstance();
@@ -49,6 +34,7 @@ class CSysWinBuff;
 #include "kyoshin/cf/CfGameManager.hpp"
 
 #include "kyoshin/CTaskGame.hpp"
+#include "kyoshin/menu/CMenuSkipTimer.hpp"
 
 #include "kyoshin/cf/CBattleManager.hpp"
 
@@ -73,6 +59,19 @@ extern "C" void CUICfManager_openSaveMenu();
 #include <nw4r/math/math_types.h>
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/CActParamAnimGame.hpp"
+#include "kyoshin/menu/CMenuArtsSet.hpp"
+#include "kyoshin/menu/CMenuCollepedia.hpp"
+#include "kyoshin/menu/CMenuItem.hpp"
+#include "kyoshin/menu/CMenuKizunaTalkList.hpp"
+#include "kyoshin/menu/CMenuMapSelect.hpp"
+#include "kyoshin/menu/CMenuOption.hpp"
+#include "kyoshin/menu/CMenuPTState.hpp"
+#include "kyoshin/menu/CMenuPassiveSkill.hpp"
+#include "kyoshin/menu/CMenuPlayAward.hpp"
+#include "kyoshin/menu/CMenuQuestLog.hpp"
+#include "kyoshin/menu/CMenuSave.hpp"
+#include "kyoshin/menu/CMenuTutorial.hpp"
+#include "kyoshin/menu/CMenuTutorialList.hpp"
 
 CMainCur::~CMainCur() {}
 
@@ -194,21 +193,21 @@ void CMainMenu::moveMain() {
     }
     if (SysWinLog_GetInstance() != 0) return;
     if (CSysWinBuff::getInstance() != 0) return;
-    if (menuPTStateIsActive() != 0) return;
-    if (ItemMenu_IsPresent() != 0) return;
-    if (isQuestLogMenuActive() != 0) return;
-    if (MakeCrystalIsCreated() != 0) return;
-    if (CMenuArtsSet_isCreated() != 0) return;
-    if (isMapSelectActive() != 0) return;
-    if (Colle_HasInstance() != 0) return;
-    if (KizunagramIsCreated() != 0) return;
-    if (hasPassiveSkillMenu() != 0) return;
-    if (PlayAward_IsActive() != 0) return;
-    if (KizunaList_IsPresent() != 0) return;
-    if (isSaveMenuActive() != 0) return;
-    if (hasOptionMenu() != 0) return;
-    if (SkipTimer_IsActiveFlag() != 0) return;
-    if (CMenuTutorialList_IsActive() != 0) return;
+    if (CMenuPTState::isCreated() != 0) return;
+    if (CMenuItem::isCreated() != 0) return;
+    if (CMenuQuestLog::isCreated() != 0) return;
+    if (CMenuMakeCrystal::isCreated() != 0) return;
+    if (CMenuArtsSet::isCreated() != 0) return;
+    if (CMenuMapSelect::isCreated() != 0) return;
+    if (CMenuCollepedia::isCreated() != 0) return;
+    if (CMenuKizunagram::isCreated() != 0) return;
+    if (CMenuPassiveSkill::isCreated() != 0) return;
+    if (CMenuPlayAward::isCreated() != 0) return;
+    if (CMenuKizunaTalkList::isCreated() != 0) return;
+    if (CMenuSave::isCreated() != 0) return;
+    if (CMenuOption::isCreated() != 0) return;
+    if (CMenuSkipTimer::isCreated() != 0) return;
+    if (CMenuTutorialList::isCreated() != 0) return;
 
     // Refresh cursor/sub-menu availability flags.
     this->refreshFlags();
@@ -243,7 +242,7 @@ void CMainMenu::moveMain() {
         break;
     case 4:
         // Screen-open dispatch: act on the cursor while no other window is up.
-        if (this->isInputBlocked() == 0 && MenuTutorialIsCreated() == 0) {
+        if (this->isInputBlocked() == 0 && CMenuTutorial::isCreated() == 0) {
             switch (field_0xC0) {
             case 0:
                 CUICfManager_queueMapSelectMenu();
@@ -394,21 +393,21 @@ int CMainMenu_IsOpen() {
 int CMainMenu::isAnyMenuOpen() {
     // Menu-open gate: returns 1 while any menu screen is active (each callee
     // is a singleton/state guard), otherwise the tutorial-list state.
-    if (menuPTStateIsActive()) return 1;
-    if (ItemMenu_IsPresent()) return 1;
-    if (isQuestLogMenuActive()) return 1;
-    if (MakeCrystalIsCreated()) return 1;
-    if (CMenuArtsSet_isCreated()) return 1;
-    if (isMapSelectActive()) return 1;
-    if (Colle_HasInstance()) return 1;
-    if (KizunagramIsCreated()) return 1;
-    if (hasPassiveSkillMenu()) return 1;
-    if (PlayAward_IsActive()) return 1;
-    if (KizunaList_IsPresent()) return 1;
-    if (isSaveMenuActive()) return 1;
-    if (hasOptionMenu()) return 1;
-    if (SkipTimer_IsActiveFlag()) return 1;
-    return CMenuTutorialList_IsActive();
+    if (CMenuPTState::isCreated()) return 1;
+    if (CMenuItem::isCreated()) return 1;
+    if (CMenuQuestLog::isCreated()) return 1;
+    if (CMenuMakeCrystal::isCreated()) return 1;
+    if (CMenuArtsSet::isCreated()) return 1;
+    if (CMenuMapSelect::isCreated()) return 1;
+    if (CMenuCollepedia::isCreated()) return 1;
+    if (CMenuKizunagram::isCreated()) return 1;
+    if (CMenuPassiveSkill::isCreated()) return 1;
+    if (CMenuPlayAward::isCreated()) return 1;
+    if (CMenuKizunaTalkList::isCreated()) return 1;
+    if (CMenuSave::isCreated()) return 1;
+    if (CMenuOption::isCreated()) return 1;
+    if (CMenuSkipTimer::isCreated()) return 1;
+    return CMenuTutorialList::isCreated();
 }
 
 // Returns 1 if isMenuOpen() is non-zero, else checks the global CMainMenu
@@ -465,7 +464,7 @@ void CMainMenu::dispatchState() {
         menu->field_0xE0 = 3;
         return;
     }
-    if (MenuTutorialIsCreated() != 0) {
+    if (CMenuTutorial::isCreated() != 0) {
         return;
     }
     CPad* pad = cf::CfGameManager::getCurrentPad();
@@ -702,7 +701,7 @@ void CMainMenu::handleSubInput() {
         menu->field_0xE0 = 7;
         return;
     }
-    if (MenuTutorialIsCreated() != 0) {
+    if (CMenuTutorial::isCreated() != 0) {
         return;
     }
 
@@ -877,7 +876,7 @@ void CMainMenu::dispatchMenuState() {
     // Per-frame menu-state dispatch: while no other screen is open, run the
     // handler for the current (state, sub-state) pair, then park the state
     // at 6 (idle) for the next frame.
-    if (menu->isInputBlocked() == 0 && MenuTutorialIsCreated() == 0) {
+    if (menu->isInputBlocked() == 0 && CMenuTutorial::isCreated() == 0) {
         switch (menu->field_0xC0) {
         case 1:
             switch (menu->field_0xC4) {

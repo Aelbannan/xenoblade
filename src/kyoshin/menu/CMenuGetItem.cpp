@@ -27,7 +27,7 @@
 #include "kyoshin/CUICfManager_Res.hpp"
 
 // name-guess: the open item window.
-CMenuGetItem* gpMenuGetItem;
+CMenuGetItem* CMenuGetItem::sInstance;
 
 // ---------------------------------------------------------------------------
 // Constructors: retail keeps each as a separate out-of-line function (the
@@ -65,7 +65,7 @@ void CMenuGetItem::Init() {
         (int)mtl::MemManager::getHandleMEM2(), 0x1000, "CMenuGetItem", 0);
     Class_8045F858 memHost(&mMemRegion);
 
-    mField_90 = isLandTelopActive();
+    mField_90 = CMenuLandTelop::isSideInfo();
 
     {
         // Build the layout and its first anim transform from the arc resource.
@@ -140,8 +140,8 @@ void CMenuGetItem::Term() {
 
     mMemRegion.deleteRegion();
 
-    if (gpMenuGetItem == this) {
-        gpMenuGetItem = NULL;
+    if (CMenuGetItem::sInstance == this) {
+        CMenuGetItem::sInstance = NULL;
     }
 }
 
@@ -165,7 +165,7 @@ void CMenuGetItem::Move() {
         // Wait for the land telop to clear, then play the cue for the
         // entry kind and start the open animation.
         if (mField_90 != 0) {
-            mField_90 = isLandTelopActive();
+            mField_90 = CMenuLandTelop::isSideInfo();
             if (mField_90 != 0) {
                 break;
             }
@@ -226,82 +226,82 @@ void CMenuGetItem::cbRenderBefore(CScn*) {
 }
 
 /*
- * Single get-item factory (CMenuGetItem_CreateSingle). If an instance already exists and
+ * Single get-item factory (CMenuGetItem::createSingle). If an instance already exists and
  * is not marked for removal, clear its +0x54 flag, forward the arg to
  * RefreshSingle and return 0; otherwise allocate a 0x2B4 block from work
  * memory, construct it, store it in the singleton and register it under
  * `registParent`, returning the stored instance.
  */
-CMenuGetItem* CMenuGetItem_CreateSingle(CProcess* registParent, CScn* parent, u32 arg) {
-    CMenuGetItem* inst = gpMenuGetItem;
+CMenuGetItem* CMenuGetItem::createSingle(CProcess* registParent, CScn* parent, u32 arg) {
+    CMenuGetItem* inst = sInstance;
     if (inst != 0 && !inst->isRemove()) {
         if (inst->mField54 != 0) {
             inst->mField54 = 0;
         }
-        gpMenuGetItem->RefreshSingle(arg);
+        CMenuGetItem::sInstance->RefreshSingle(arg);
         return 0;
     }
 
     CMenuGetItem* obj = new (CWorkThreadSystem::getWorkMem()) CMenuGetItem(parent, arg);
-    gpMenuGetItem = obj;
+    CMenuGetItem::sInstance = obj;
     obj->Regist(registParent, 0);
-    return gpMenuGetItem;
+    return CMenuGetItem::sInstance;
 }
 
 /*
- * Second get-item variant factory (CMenuGetItem_CreateVariant) - same shape as
- * CMenuGetItem_CreateSingle but constructs the variant and forwards to
+ * Second get-item variant factory (CMenuGetItem::createText) - same shape as
+ * CMenuGetItem::createSingle but constructs the variant and forwards to
  * RefreshVariant.
  */
-CMenuGetItem* CMenuGetItem_CreateVariant(CProcess* registParent, CScn* parent, const char* text) {
-    CMenuGetItem* inst = gpMenuGetItem;
+CMenuGetItem* CMenuGetItem::createText(CProcess* registParent, CScn* parent, const char* text) {
+    CMenuGetItem* inst = sInstance;
     if (inst != 0 && !inst->isRemove()) {
         if (inst->mField54 != 0) {
             inst->mField54 = 0;
         }
-        gpMenuGetItem->RefreshVariant(text);
+        CMenuGetItem::sInstance->RefreshVariant(text);
         return 0;
     }
 
     CMenuGetItem* obj = new (CWorkThreadSystem::getWorkMem()) CMenuGetItem(parent, text);
-    gpMenuGetItem = obj;
+    CMenuGetItem::sInstance = obj;
     obj->Regist(registParent, 0);
-    return gpMenuGetItem;
+    return CMenuGetItem::sInstance;
 }
 
 /*
- * Multi get-item variant factory (CMenuGetItem_CreateMulti) - same shape with one extra
+ * Multi get-item variant factory (CMenuGetItem::createMulti) - same shape with one extra
  * arg; constructs the multi variant and forwards both args to AppendEntry.
  */
-CMenuGetItem* CMenuGetItem_CreateMulti(CProcess* registParent, CScn* parent, u32 arg0,
+CMenuGetItem* CMenuGetItem::createMulti(CProcess* registParent, CScn* parent, u32 arg0,
                             u32 arg1) {
-    CMenuGetItem* inst = gpMenuGetItem;
+    CMenuGetItem* inst = sInstance;
     if (inst != 0 && !inst->isRemove()) {
         if (inst->mField54 != 0) {
             inst->mField54 = 0;
         }
-        gpMenuGetItem->AppendEntry(arg0, arg1);
+        CMenuGetItem::sInstance->AppendEntry(arg0, arg1);
         return 0;
     }
 
     CMenuGetItem* obj = new (CWorkThreadSystem::getWorkMem()) CMenuGetItem(parent, arg0, arg1);
-    gpMenuGetItem = obj;
+    CMenuGetItem::sInstance = obj;
     obj->Regist(registParent, 0);
-    return gpMenuGetItem;
+    return CMenuGetItem::sInstance;
 }
 
-u32 CMenuGetItem_IsActive() { return gpMenuGetItem != 0; }
+u32 CMenuGetItem::isCreated() { return sInstance != nullptr; }
 
 int CMenuGetItem_GetField90() {
-    if (gpMenuGetItem != NULL) {
-        return gpMenuGetItem->mField_90;
+    if (CMenuGetItem::sInstance != NULL) {
+        return CMenuGetItem::sInstance->mField_90;
     }
     return 0;
 }
 
 void CMenuGetItem_SetField54() {
-    if (gpMenuGetItem != NULL) {
-        gpMenuGetItem->mField54 = 1;
+    if (CMenuGetItem::sInstance != NULL) {
+        CMenuGetItem::sInstance->mField54 = 1;
     }
 }
 

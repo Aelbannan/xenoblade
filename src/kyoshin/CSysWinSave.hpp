@@ -15,7 +15,7 @@
 #include "kyoshin/CUICfManager_Res.hpp"
 
 /*
- * System window "save" process (singleton, created by SysWinSave_Create).
+ * System window "save" process (singleton, created by CSysWinSave::create).
  *
  * Real MI class: IUIWindow at +0x00 (0x6C - brings the CTTask<IUIWindow>
  * ptmf hooks and the IUIWindow state), IWorkEvent at +0x6C and IScnRender at
@@ -31,7 +31,7 @@
  *   0xDC  flag byte
  *   0xDD  signed flag byte (drives cf load/release helper in Term)
  *
- * The ctor has no out-of-line copy (it is inlined into the SysWinSave_Create
+ * The ctor has no out-of-line copy (it is inlined into the CSysWinSave::create
  * singleton factory); the virtual dtor is defined in CSysWinSave.cpp.
  */
 class CSysWinSave : public IUIWindow, public IWorkEvent, public IScnRender {
@@ -46,7 +46,7 @@ public:
     // Single-use ctor: retail has no out-of-line __ct__11CSysWinSave symbol - the
     // whole body (CProcess ctor, CTTask<IUIWindow> vptr + null ptmf hooks,
     // IUIWindow state, composite + sub-vptrs, the embedded region/CSysWin/CCur18)
-    // is inlined into the SysWinSave_Create factory.
+    // is inlined into the CSysWinSave::create factory.
     CSysWinSave(CScn* scene)
         : mScene(scene), mMemRegion(), mSysWin(0), mCur18(NULL), mFlagDC(SYS_WIN_SAVE_STATE_INIT), mFlagDD(0) {}
     virtual ~CSysWinSave();
@@ -54,6 +54,10 @@ public:
     virtual void Term();
     virtual void Move();
     virtual void cbRenderBefore(CScn* scene);
+
+    static CSysWinSave* create(CProcess* registerParent, CScn* scene);
+    static u32 isCreated();
+    static CSysWinSave* sInstance;
 
     void HandleInput();
 
@@ -65,9 +69,8 @@ public:
     s8  mFlagDD;                   // 0xDD signed flag (cf load/release toggle)
 };
 
-// name-guess: SysWinSave_Create (singleton factory; modelled on the retail
-// sibling SysWinLog_Create(CProcess*, u8*)). Returns 0 if already created.
-CSysWinSave* SysWinSave_Create(CProcess* registerParent, CScn* scene);
+// name-guess: CSysWinSave::create (singleton factory; modelled on the retail
+// sibling CSysWinScenarioLog::create(CProcess*, u8*)). Returns 0 if already created.
 
 #include "monolib/scn/CScn.hpp"
 

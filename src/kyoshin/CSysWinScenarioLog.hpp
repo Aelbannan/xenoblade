@@ -43,6 +43,9 @@ public:
     virtual void cbRenderBefore(CScn* scene);
     virtual bool OnFileEvent(CEventFile* pEventFile);
 
+    static CSysWinScenarioLog* create(CProcess* parent, CScn* scene);
+    static CSysWinScenarioLog* sInstance;
+
     // Move state 0: fills the window text/picture and starts the open anim.
     void openContent();
 
@@ -66,7 +69,6 @@ public:
 // ---------------------------------------------------------------------------
 
 #include "kyoshin/cf/CBattleManager.hpp"
-CSysWinScenarioLog* SysWinLog_Create(CProcess* parent, CScn* scene);
 
 extern "C" u16  gNandTeardownFlag;          // pause / non-enemy-scene flag
 extern "C" u16  gmGlobalFlag42;          // current area id (SysWinLog_DriveCounters gate)
@@ -93,7 +95,6 @@ extern "C" CSysWinScenarioLog* __ct__CSysWinScenarioLog(CSysWinScenarioLog* _thi
 
 
 // CSysWinScenarioLog::Move helpers.
-u32  MenuTutorialIsCreated();
 #include "kyoshin/cf/CfGameManagerData.hpp"
 
 // Retail-unmangled scenario-counter entry points defined in code_8028130C:

@@ -11,7 +11,7 @@
 // GC item menu screen.
 class CMenuGCItem : public IUICf, public IScnRender {
 public:
-    CMenuGCItem(CProcess* parent, u32 arg);
+    CMenuGCItem(CScn* scene, u32 arg);
     virtual ~CMenuGCItem();
 
     virtual void Init();
@@ -19,12 +19,13 @@ public:
     virtual void Move();
     virtual void cbRenderBefore(CScn* scene);
 
-    static CMenuGCItem* create(CProcess* registParent, CProcess* parent, u32 arg);
+    static CMenuGCItem* create(CProcess* registParent, CScn* scene, u32 arg);
     void HandlePhase2();
 
+    static int isCreated();
     static CMenuGCItem* sInstance;
 
-    /* 0x5C */ CProcess* mParentRef;
+    /* 0x5C */ CScn* mScene;
     /* 0x60 */ CBgTex mBgTex;
     /* 0x80 */ CTitleAHelp mTitleAHelp;
     /* 0xB8 */ CItemBoxGrid mItemBoxGrid;

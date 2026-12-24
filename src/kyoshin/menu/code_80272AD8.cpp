@@ -161,12 +161,12 @@ CPlayAwardList::~CPlayAwardList() {}
 
 // Load the award-list layout arc files: the list arc via readFile (handle from
 // MEM2) and the common archive via readCommonArchiveFile (handle re-queried by
-// KyoshinHeap_GetField44). Then build the scroll bar layout and clear the flag byte.
+// KyoshinHeap::getMenuBdatBuffer). Then build the scroll bar layout and clear the flag byte.
 void CPlayAwardList::LoadLayouts() {
     mFileHandle = CDeviceFile::readFile(
         mtl::MemManager::getHandleMEM2(), "menu/jp/PlayAwardList.arc", this, 0, 0);
     mFileHandle2 = CDeviceFile::readCommonArchiveFile(
-        KyoshinHeap_GetField44(), "/common/jp/bdat_menu_award.bin", this, 0, 0);
+        KyoshinHeap::getMenuBdatBuffer(), "/common/jp/bdat_menu_award.bin", this, 0, 0);
     mScrollBar.loadLayoutArc();
     field_0x8A = 0;
 }

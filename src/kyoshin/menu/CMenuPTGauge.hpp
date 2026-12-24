@@ -26,6 +26,9 @@ public:
     virtual void Move();
     virtual void cbRenderBefore(CScn* scene);
 
+    static CMenuPTGauge* create(CProcess* parent, CScn* scene);
+    static CMenuPTGauge* sInstance;
+
     // PTMF dispatch targets (sPTGaugeActionDispatch / sPTGaugeValueDispatch).
     void PTGaugeDispat(s32 partyVal);
     void PTGaugeTickDn(s32 partyVal);
@@ -69,7 +72,6 @@ struct CMenuPTGaugeFont {
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 // Global pointer to the active CMenuPTGauge instance (sda21-relative in retail).
-extern CMenuPTGauge* spPTGaugeInstance;
 
 // PTMF dispatch tables owned by this widget: (s32 partyVal) -> void.
 typedef void (CMenuPTGauge::*CMenuPTGaugePtmf)(s32);
@@ -77,6 +79,5 @@ extern CMenuPTGaugePtmf sPTGaugeActionDispatch[];
 extern CMenuPTGaugePtmf sPTGaugeValueDispatch[];
 
 // Free functions defined in this TU (real C++ linkage, retail-mangled names).
-CMenuPTGauge* PTGaugeCreate(CProcess* parent, CScn* scene);
 CMenuPTGauge* getPTGaugeWord();
 void PTGaugeTickSP();

@@ -1196,7 +1196,7 @@ void UnkClass_805764CC::processSortedBuffer(SpeedSortBuffer* buf) {
     u32 v;
     u32 count = 0;
     fixvector<u32, 0xE0> itBuf;
-    KyoshinHeap_GetMaxSize38();
+    KyoshinHeap::getMaxFreeRes();
     SortEntry* cur = buf->begin();
     while (cur != buf->end()) {
         cf::CfObject* obj = cur->mPointer;
@@ -1274,7 +1274,7 @@ void UnkClass_805764CC::gatherSpeedEntries(cf::CfObjectMove* anchor, reslist<cf:
     }
     if (field_0xD10 > 0) {
         field_0xD10--;
-        if (KyoshinHeap_GetMaxSize38() >= 0x5e8000u) {
+        if (KyoshinHeap::getMaxFreeRes() >= 0x5e8000u) {
             field_0xD10 = 0;
         } else if (field_0xD10 >= 8) {
             bool sub = false;

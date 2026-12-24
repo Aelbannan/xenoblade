@@ -168,7 +168,7 @@ void CUIWindowManager::Move() {
 }
 
 // Window-creation dispatcher keyed on the request id. Each accepted range
-// creates a CMenuUpdate window via MenuUpdate_SpawnProcessForMode / createLandTelop and queues
+// creates a CMenuUpdate window via MenuUpdate_SpawnProcessForMode / CMenuLandTelop::create and queues
 // it on the primary window list; the quest path (0x221..0x607) additionally
 // gates on flag-memory resources, the talk-event bit and the player's
 // current target.
@@ -266,7 +266,7 @@ void CUIWindowManager::FlagEvent1(int id, int arg2, int arg3) {
         int landmark = id - 0x20c8;
         CUIWindowManager* inst = CUIWindowManager::spInstance;
         if (inst != NULL) {
-            CMenuLandTelop* win = createLandTelop(inst->mChildCTestProcess,
+            CMenuLandTelop* win = CMenuLandTelop::create(inst->mChildCTestProcess,
                                             inst->mScene,
                                             landmark, 0);
             if (win != NULL) {
@@ -476,7 +476,7 @@ IUIWindow* UIWin_CreateSysWinBuff(u32 id) {
     return win;
 }
 
-// Window creator (void): create through SysWinLog_Create and queue on the
+// Window creator (void): create through CSysWinScenarioLog::create and queue on the
 // primary window list. Retail spills the result to the frame across the
 // inlined push_back scan.
 IUIWindow* UIWin_CreateExtraWin() {
@@ -484,7 +484,7 @@ IUIWindow* UIWin_CreateExtraWin() {
     if (inst == NULL) {
         return NULL;
     }
-    CSysWinScenarioLog* win = SysWinLog_Create(inst->mChildCTestProcess, inst->mScene);
+    CSysWinScenarioLog* win = CSysWinScenarioLog::create(inst->mChildCTestProcess, inst->mScene);
     if (win == NULL) {
         return NULL;
     }
@@ -561,7 +561,7 @@ IUIWindow* UIWin_Create44EE4Win(u32 a1, u32 a2) {
     if (inst == NULL) {
         return NULL;
     }
-    CMenuLandTelop* win = createLandTelop(inst->mChildCTestProcess, inst->mScene, (u16)a1, (u8)a2);
+    CMenuLandTelop* win = CMenuLandTelop::create(inst->mChildCTestProcess, inst->mScene, (u16)a1, (u8)a2);
     if (win == NULL) {
         return NULL;
     }
@@ -641,11 +641,11 @@ IUIWindow* UIWin_CreateShopWin(u32 id) {
     if (CUIWindowManager::spInstance == NULL) {
         return NULL;
     }
-    if (QstCnt_HasInstance_6B94()) {
+    if (CMenuQstCnt::isCreated()) {
         return NULL;
     }
     CUIWindowManager* inst = CUIWindowManager::spInstance;
-    CMenuSelectShop* win = ShopSel_CreateSingleton(inst->mChildCTestProcess, inst->mScene, id);
+    CMenuSelectShop* win = CMenuSelectShop::create(inst->mChildCTestProcess, inst->mScene, id);
     if (win == NULL) {
         return NULL;
     }
@@ -661,7 +661,7 @@ IUIWindow* UIWin_CreateBEDE0Win(u32 id) {
     if (inst == NULL) {
         return NULL;
     }
-    CMenuItemExchange* win = ItemEx_Create(inst->mChildCTestProcess, inst->mScene, id);
+    CMenuItemExchange* win = CMenuItemExchange::create(inst->mChildCTestProcess, inst->mScene, id);
     if (win == NULL) {
         return NULL;
     }
@@ -723,7 +723,7 @@ IUIWindow* UIWin_CreateKizunaTalk(u32 charId) {
     if (inst == NULL) {
         return NULL;
     }
-    CMenuKizunaTalk* win = createKizunaTalkSingleton(CUIWindowManager::spInstance->mChildCTestProcess, CUIWindowManager::spInstance->mScene, charId);
+    CMenuKizunaTalk* win = CMenuKizunaTalk::create(CUIWindowManager::spInstance->mChildCTestProcess, CUIWindowManager::spInstance->mScene, charId);
     if (win == NULL) {
         return NULL;
     }
@@ -739,7 +739,7 @@ IUIWindow* UIWin_CreateQuestLog0(u32 a1, u32 a2, u32 a3, u32 a4) {
     if (inst == NULL) {
         return NULL;
     }
-    CMenuQstCnt* win = QstCnt_GetOrCreate(
+    CMenuQstCnt* win = CMenuQstCnt::create(
         inst->mChildCTestProcess, inst->mScene,
         (u16)a1, (u16)a2, (u8)a3, (u8)a4, 0);
     if (win == NULL) {
@@ -756,7 +756,7 @@ IUIWindow* UIWin_CreateQuestLog1(u32 a1, u32 a2, u32 a3, u32 a4) {
     if (inst == NULL) {
         return NULL;
     }
-    CMenuQstCnt* win = QstCnt_GetOrCreate(
+    CMenuQstCnt* win = CMenuQstCnt::create(
         inst->mChildCTestProcess, inst->mScene,
         (u16)a1, (u16)a2, (u8)a3, (u8)a4, 1);
     if (win == NULL) {
@@ -775,7 +775,7 @@ IUIWindow* UIWin_Create6F8B0Win(u32 id) {
     if (inst == NULL) {
         return NULL;
     }
-    CMenuBattleEnd* win = createBattleEndMenu(inst->mChildCTestProcess, inst->mScene, 2, id);
+    CMenuBattleEnd* win = CMenuBattleEnd::create(inst->mChildCTestProcess, inst->mScene, 2, id);
     if (win == NULL) {
         return NULL;
     }
@@ -811,7 +811,7 @@ IUIWindow* UIWin_CreateSaveWin() {
     if (inst == NULL) {
         return NULL;
     }
-    CSysWinSave* win = SysWinSave_Create(inst->mChildCTestProcess, inst->mScene);
+    CSysWinSave* win = CSysWinSave::create(inst->mChildCTestProcess, inst->mScene);
     if (win == NULL) {
         return NULL;
     }
@@ -826,7 +826,7 @@ IUIWindow* UIWin_CreateAA2A0Win(u32 id) {
     if (inst == NULL) {
         return NULL;
     }
-    CMenuBattleChain* win = createBattleChainMenu(inst->mChildCTestProcess, inst->mScene, (u8)id);
+    CMenuBattleChain* win = CMenuBattleChain::create(inst->mChildCTestProcess, inst->mScene, (u8)id);
     if (win == NULL) {
         return NULL;
     }
@@ -838,7 +838,6 @@ IUIWindow* UIWin_CreateAA2A0Win(u32 id) {
 // Pending-update query: returns 1 when any window on either queue has its
 // 0x67 pending flag set, or when one of the external activity guards reports
 // nonzero.
-int ItemEx_HasInstance();
 int UIWin_HasPendingUpdate(int) {
     CUIWindowManager* inst = CUIWindowManager::spInstance;
     if (inst == NULL) {
@@ -860,7 +859,7 @@ int UIWin_HasPendingUpdate(int) {
             return 1;
         }
     }
-    if (ItemEx_HasInstance() != 0) {
+    if (CMenuItemExchange::isCreated() != 0) {
         return 1;
     }
     return 0;

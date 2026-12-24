@@ -34,10 +34,8 @@ namespace cf { class CfObjectMove; class CtrlBase; }
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 
-int QstCnt_HasInstance_6B94();  // owner: CMenuQstCnt.hpp
 extern "C" {
 
-int CMenuTutorialList_IsActive(void);
 void MenuUpdate_SignalGlobalField64(void);
 void CfObjectMove_relaySubB0Slot58(void* sub, u32 a, u32 b);
 

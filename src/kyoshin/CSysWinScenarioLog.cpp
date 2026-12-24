@@ -29,9 +29,10 @@
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/CTagProcessorBase.hpp"
+#include "kyoshin/menu/CMenuTutorial.hpp"
 
 // name-guess: no JP map name; cached scenario-log singleton pointer.
-CSysWinScenarioLog* sSysWinScenarioLogInstance;
+CSysWinScenarioLog* CSysWinScenarioLog::sInstance;
 // name-guess: no JP map name; cached MNU_scenario BDAT file pointer.
 void* sSysWinScenarioLogBdat;
 
@@ -79,7 +80,7 @@ void CSysWinScenarioLog::Init() {
 
     IWorkEvent* ev78 = this;
     mFileHandle78 = CDeviceFile::readCommonArchiveFile(
-        KyoshinHeap_GetField44(), "/common/jp/bdat_menu_slog.bin", ev78, 0, 0);
+        KyoshinHeap::getMenuBdatBuffer(), "/common/jp/bdat_menu_slog.bin", ev78, 0, 0);
 }
 
 // ---------------------------------------------------------------------------
@@ -108,7 +109,7 @@ void CSysWinScenarioLog::Term() {
     mpAccessor = 0;
     sSysWinScenarioLogBdat = 0;
     mMemRegion.deleteRegion();
-    sSysWinScenarioLogInstance = 0;
+    CSysWinScenarioLog::sInstance = 0;
 
     IScnRender* render = this;
     mScene->removeRenderCB(render);
@@ -135,7 +136,7 @@ void CSysWinScenarioLog::Move() {
     if (IsMenuState621F0() == 0) {
         return;
     }
-    if (MenuTutorialIsCreated() != 0) {
+    if (CMenuTutorial::isCreated() != 0) {
         return;
     }
     if (mpLayout == 0) {
@@ -198,7 +199,7 @@ void CSysWinScenarioLog::cbRenderBefore(CScn*) {
     if (IsMenuState621F0() == 0) {
         return;
     }
-    if (MenuTutorialIsCreated() != 0) {
+    if (CMenuTutorial::isCreated() != 0) {
         return;
     }
     if (mpLayout == 0) {
@@ -212,25 +213,25 @@ void CSysWinScenarioLog::cbRenderBefore(CScn*) {
 }
 
 // ---------------------------------------------------------------------------
-// SysWinLog_Create (us-80280e6c)
+// CSysWinScenarioLog::create (us-80280e6c)
 // Allocate the CSysWinScenarioLog singleton from work memory, construct it,
 // store it, and register it as a child of `parent`. Returns null when already
 // created. (Regist is called even if the allocation failed, matching retail.)
 // ---------------------------------------------------------------------------
-CSysWinScenarioLog* SysWinLog_Create(CProcess* parent, CScn* scene) {
-    if (sSysWinScenarioLogInstance != 0) {
+CSysWinScenarioLog* CSysWinScenarioLog::create(CProcess* parent, CScn* scene) {
+    if (sInstance != nullptr) {
         return nullptr;
     }
     CSysWinScenarioLog* obj = new (CWorkThreadSystem::getWorkMem())
         CSysWinScenarioLog(scene);
-    sSysWinScenarioLogInstance = obj;
+    CSysWinScenarioLog::sInstance = obj;
     obj->Regist(parent, false);
-    return sSysWinScenarioLogInstance;
+    return CSysWinScenarioLog::sInstance;
 }
 
 // name-guess: returns the live scenario-log window (CMainMenu treats non-null as busy).
 CSysWinScenarioLog* SysWinLog_GetInstance() {
-    return sSysWinScenarioLogInstance;
+    return CSysWinScenarioLog::sInstance;
 }
 
 // ---------------------------------------------------------------------------

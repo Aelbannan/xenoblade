@@ -39,16 +39,18 @@ class CTaskGame;
 //  0x340C: f32 timer
 class CMenuMapSelectSC : public IUICf, public IScnRender {
 public:
-    CMenuMapSelectSC(CProcess* parent);
+    CMenuMapSelectSC(CScn* scene);
     virtual ~CMenuMapSelectSC();
     virtual void Init();
     virtual void Term();
     virtual void Move();
     virtual void cbRenderBefore(CScn* scene);
 
+    static CMenuMapSelectSC* create(CProcess* parent, CScn* scene);
+    static bool isCreated();
     static CMenuMapSelectSC* sInstance;
 
-    CProcess* mParentRef;      // 0x5C
+    CScn* mScene;  // 0x5C
     CTitleAHelp mTitleAHelp;   // 0x60
     CFade mFade;               // 0x98
     CFloorMap mFloorMap;       // 0xC0
@@ -68,4 +70,3 @@ public:
 }; // size: 0x3410
 
 // Map-select (SC) singleton factory, queued by CUICfManager_queueWorldMapMenu.
-CMenuMapSelectSC* MapSelectSCCreate(CProcess* parent, CProcess* arg);

@@ -13,5 +13,3 @@ public:
 } // namespace cf
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-u32 PTNotice_IsActive_3C10();
-u32 menuPTStateIsActive();

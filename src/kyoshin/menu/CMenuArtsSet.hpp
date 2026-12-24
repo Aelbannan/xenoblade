@@ -272,6 +272,7 @@ public:
     virtual void cbRenderBefore(CScn* scene);
 
     static CMenuArtsSet* create(CProcess* parent, CScn* scene);
+    static u32 isCreated();
     static CMenuArtsSet* sInstance;
 
     CScn* mScene;           // 0x5C
@@ -336,7 +337,6 @@ struct SArts320C0Entry {
 // artsMenuInput (per-frame input dispatch) callees
 // ---------------------------------------------------------------------------
 // Party-change notice gate (CUICfManager.cpp).
-u32 MenuTutorialIsCreated();
 // Dispatch helpers (defined in code_80231950.cpp).
 // Scene/fade helpers (imports).
 #include "kyoshin/CArtsInfo.hpp"

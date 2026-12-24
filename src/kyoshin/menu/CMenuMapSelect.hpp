@@ -15,7 +15,7 @@ class CProcess;
 // World map screen UI process (IUICf task + IScnRender render callback).
 class CMenuMapSelect : public IUICf, public IScnRender {
 public:
-    CMenuMapSelect(CProcess* parentRef);
+    CMenuMapSelect(CScn* scene);
     virtual ~CMenuMapSelect();
 
     virtual void Init();
@@ -24,13 +24,14 @@ public:
     virtual void cbRenderBefore(CScn* scene);
 
     // Only one world map menu exists at a time (subsequent calls return NULL).
-    static CMenuMapSelect* create(CProcess* parent, CProcess* parentRef);
+    static CMenuMapSelect* create(CProcess* parent, CScn* scene);
 
     void handleWorldMapInput();
 
+    static u32 isCreated();
     static CMenuMapSelect* sInstance;
 
-    /* 0x5C */ CProcess* mParent;
+    /* 0x5C */ CScn* mScene;
     /* 0x60 */ CBgTex mBgTex;
     /* 0x80 */ CTitleAHelp mTitleAHelp;
     /* 0xB8 */ CMapSel mMapSel;

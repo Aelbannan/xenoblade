@@ -132,7 +132,7 @@ void CMenuKeyAssign::Move() {
             } else {
                 openKeyAssignColumns(0x18, 1, 0);
             }
-        } else if ((pad->mHeldButtonFlags & 0x08000000) != 0 && battleCommuIsActive() == 0 && GetZealObjPtr() == 0) {
+        } else if ((pad->mHeldButtonFlags & 0x08000000) != 0 && CMenuBattleCommu::isActive() == 0 && GetZealObjPtr() == 0) {
             openKeyAssignButtons(9, 10, 13, 12, 0, 1);
         } else if (CMainMenu_IsOpen() != 0) {
             openKeyAssignColumns(0x16, 2, 0);
@@ -140,7 +140,7 @@ void CMenuKeyAssign::Move() {
             int handled = 0;
             if (arts != 0 && arts->hasActorStatus(0x803) != 0) {
                 if ((pad->mHeldButtonFlags & 0x10000000) != 0 && battleMode == 0 &&
-                    battleCommuIsActive() == 0 && GetZealObjPtr() == 0) {
+                    CMenuBattleCommu::isActive() == 0 && GetZealObjPtr() == 0) {
                     int partyCount = cf::CBattleManager::getInstance()->getPartyActorCount();
                     if (partyCount > 1) {
                         openKeyAssignPlayer();
@@ -286,12 +286,12 @@ void CMenuKeyAssign::Move() {
             } else {
                 openKeyAssignColumns(0x18, 1, 0);
             }
-        } else if ((pad->mHeldButtonFlags & 0x800) != 0 && battleCommuIsActive() == 0 && GetZealObjPtr() == 0) {
+        } else if ((pad->mHeldButtonFlags & 0x800) != 0 && CMenuBattleCommu::isActive() == 0 && GetZealObjPtr() == 0) {
             openKeyAssignButtons(9, 10, 13, 12, 0, 1);
         } else if (CMainMenu_IsOpen() != 0) {
             openKeyAssignColumns(0x16, 2, 0);
         } else if ((pad->mHeldButtonFlags & 0x1000) != 0 && battleMode == 0 &&
-                   battleCommuIsActive() == 0 && GetZealObjPtr() == 0) {
+                   CMenuBattleCommu::isActive() == 0 && GetZealObjPtr() == 0) {
             if (arts != 0 && arts->hasActorStatus(0x803) != 0) {
                 int partyCount = cf::CBattleManager::getInstance()->getPartyActorCount();
                 if (partyCount > 1) {

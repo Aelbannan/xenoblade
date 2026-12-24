@@ -61,6 +61,7 @@ public:
     void moveWait();
     void moveClose();
 
+    static u32 isCreated();
     static CMenuPTChangeNotice* sInstance;
 
     UnkClass_8045F564 mMemRegion;               // 0x74
@@ -81,7 +82,6 @@ public:
 }; // size: 0x9C
 
 CMenuPTChangeNotice* PTNotice_Create_3B9C(CProcess* parent, CScn* scene);
-u32 PTNotice_IsActive_3C10();
 
 // Arc path of the notice layout (.sdata pointer to the .rodata literal).
 extern const char* sPtChangeNoticeArcPath;

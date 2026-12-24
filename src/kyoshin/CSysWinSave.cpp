@@ -23,7 +23,7 @@
 
 // name-guess: file-scope save-window singleton; no retail name at the
 // corresponding .sbss slot in config/{us,eu,jp}/symbols.txt.
-CSysWinSave* spSysWinSaveInstance = 0;
+CSysWinSave* CSysWinSave::sInstance = nullptr;
 
 
 // ---------------------------------------------------------------------------
@@ -100,7 +100,7 @@ void CSysWinSave::Term() {
     mSysWin.termLayout();
     mCur18.cleanup();
     mMemRegion.deleteRegion();
-    spSysWinSaveInstance = 0;
+    sInstance = nullptr;
 
     IScnRender* render = this;
     mScene->removeRenderCB(render);
@@ -186,30 +186,30 @@ void CSysWinSave::cbRenderBefore(CScn*) {
 }
 
 // ---------------------------------------------------------------------------
-// Target 5: SysWinSave_Create (us-80296ad4)
+// Target 5: CSysWinSave::create (us-80296ad4)
 // Allocate the CSysWinSave singleton (0xE0 bytes) from work memory, run the
 // CProcess ctor, lay out the IUIWindow + Move region by hand, then construct
 // the embedded UnkClass_8045F564 / CSysWin / CCur18 and register as a CProcess
 // child of `registerParent`. Returns 0 when the singleton already exists.
 // Regist is called even when the allocation/ctor failed, matching retail.
 // ---------------------------------------------------------------------------
-CSysWinSave* SysWinSave_Create(CProcess* registerParent, CScn* scene) {
-    if (spSysWinSaveInstance != 0)
+CSysWinSave* CSysWinSave::create(CProcess* registerParent, CScn* scene) {
+    if (sInstance != nullptr)
         return 0;
 
     CSysWinSave* obj = new (CWorkThreadSystem::getWorkMem())
         CSysWinSave(scene);
-    spSysWinSaveInstance = obj;
+    sInstance = obj;
     reinterpret_cast<CProcess*>(obj)->Regist(registerParent, 0);
-    return spSysWinSaveInstance;
+    return sInstance;
 }
 
 // ---------------------------------------------------------------------------
 // Producers of the save-window singleton.
 // targets in this batch); must still emit their retail symbols.
 // ---------------------------------------------------------------------------
-unsigned long SysWinSaveIsCreated() {
-    return spSysWinSaveInstance != 0;
+u32 CSysWinSave::isCreated() {
+    return sInstance != nullptr;
 }
 
 // ---------------------------------------------------------------------------

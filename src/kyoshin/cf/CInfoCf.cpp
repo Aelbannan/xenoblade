@@ -1,70 +1,49 @@
-// Auto-scaffolded catalog TU for kyoshin/cf/CInfoCf
-// Replace stubs with high-level C/C++ during decomp.
-
-#include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/CInfoCf.hpp"
 
-#include "kyoshin/menu/CMenuGCItem.hpp"
-#include "monolib/core/CPadManager.hpp"
+#include "kyoshin/KyoshinHeap.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
-#include "monolib/device/CDeviceVI.hpp"
-#include <revolution/gx/GXPixel.h>
-#include "kyoshin/CTitleAHelpImports.hpp"
-#include "kyoshin/cf/CfRes.hpp"
-void playUISound(u32);
+#include "kyoshin/cf/CfGameManagerData.hpp"
+#include "kyoshin/cf/CfResInstPtr.hpp"
 
-// name-guess: sole TU-owned .sbss singleton pointer at 0x80664250; assigned by
-// the constructor, cleared by the destructor, and read by the accessors below.
-cf::CInfoCf* gpInfoCfInstance;
+namespace cf {
 
-// Installs the vtable, zeroes the flag word and the cached setting, and
-// records the instance in the singleton global for the rest of the TU.
-cf::CInfoCf::CInfoCf() : mFlags(0), mField08(0) {
-    gpInfoCfInstance = this;
+CInfoCf* CInfoCf::sInstance;
+
+CInfoCf::CInfoCf() : mFlags(0), mGameFlags(0) {
+    sInstance = this;
 }
 
-// Destructor: clear the singleton pointer. The null check and delete-flag
-// handling (conditional __dl__FPv) are emitted by MWCC for the member dtor.
-cf::CInfoCf::~CInfoCf() {
-    gpInfoCfInstance = 0;
+CInfoCf::~CInfoCf() {
+    sInstance = nullptr;
 }
 
-u32 InfoCfGetUnk0C() { return gpInfoCfInstance->mField0C; }
+void* CInfoCf::getPreloadBuffer() { return sInstance->mPreloadBuffer; }
 
-u32 InfoCfGetUnk10() { return gpInfoCfInstance->mField10; }
+u32 CInfoCf::getPreloadSize() { return sInstance->mPreloadSize; }
 
-// FULL_MATCH - no-op virtual function (vtable slot 2).  Immediately returns.
-void cf::CInfoCf::InfoCfNoopVirt() {
+void CInfoCf::InfoCfNoopVirt() {}
+
+void CInfoCf::setStarted() {
+    sInstance->mFlags |= FLAG_STARTED;
+    sInstance->mFlags &= ~FLAG_CAN_START;
 }
 
-// Toggle bits of the UI-state singleton's flag word: set bit 0x2, then
-// immediately clear bit 0x1. The singleton pointer is re-read from the global
-// between the two (retail reloads it), so both statements dereference the
-// global directly rather than sharing a local.
-void InfoCfSetBit2ClearBit1() {
-    gpInfoCfInstance->mFlags |= 0x2;
-    gpInfoCfInstance->mFlags &= ~0x1;
-}
-
-void cf::CInfoCf::refreshSettings() {
-    // Refresh the cached setting state: re-read the UI flag word, the option
-    // and timer values, then rewrite the flag word (clear bit 0x1; set it back
-    // when the cached setting matches the option-flag/pause combo).
-    cf::CfGameManager::getInstance();
-    mField08 = InfoCfGetUiFlags();
+void CInfoCf::refreshSettings() {
+    CfGameManager::getInstance();
+    mGameFlags = getGameFlags();
     CfRes_getInstPtrBC();
-    mField0C = (u32)KyoshinHeap_GetActive54();
-    u32 v = KyoshinHeap_GetSize500000();
-    u32 flags = mFlags & ~1;
-    u32 f08 = mField08;
-    mField10 = v;
+    mPreloadBuffer = KyoshinHeap::getPreloadBuffer();
+    u32 size = KyoshinHeap::getPreloadSharedSize();
+    u32 flags = mFlags & ~FLAG_CAN_START;
+    u32 gameFlags = mGameFlags;
+    mPreloadSize = size;
     mFlags = flags;
-    if ((f08 & 0x30800) == 0x30800 && (f08 & 0x65000004) == 0) {
-        mFlags = flags | 1;
+    if ((gameFlags & 0x30800) == 0x30800 && (gameFlags & 0x65000004) == 0) {
+        mFlags = flags | FLAG_CAN_START;
     }
 }
 
-// The game state flags. Called, not inlined, by refreshSettings.
-u32 InfoCfGetUiFlags() {
-    return gmGameFlags;
-}
+// Called, not inlined, by refreshSettings.
+u32 CInfoCf::getGameFlags() { return gmGameFlags; }
+
+} // namespace cf

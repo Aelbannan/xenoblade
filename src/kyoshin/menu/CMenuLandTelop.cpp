@@ -1,7 +1,7 @@
 
 // kyoshin/menu/CMenuLandTelop - land-telop (area-name popup) screen process.
 //
-// Matching session: Term / cbRenderBefore / consumeTelopEntry / createLandTelop /
+// Matching session: Term / cbRenderBefore / consumeTelopEntry / CMenuLandTelop::create /
 // constructor.
 
 #include "kyoshin/cf/CtrlObjectParam.hpp"
@@ -22,12 +22,15 @@
 #include <nw4r/lyt/lyt_drawInfo.h>
 #include <revolution/gx/GXPixel.h>
 
-CMenuLandTelop* landTelopInstance;
+CMenuLandTelop* CMenuLandTelop::sInstance;
 
 #include <new>
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 #include "kyoshin/menu/CMenuBattlePlayerState.hpp"
+#include "kyoshin/menu/CMenuPTChangeNotice.hpp"
+#include "kyoshin/menu/CMenuQstCnt.hpp"
+#include "kyoshin/menu/CMenuTutorial.hpp"
 
 // cf::CBattleManager::getInstance() - declared in CMenuLandTelop.hpp
 // (extern "C" so the pre-mangled retail symbol is emitted verbatim).
@@ -40,7 +43,7 @@ CMenuLandTelop::~CMenuLandTelop() {}
 
 void CMenuLandTelop::Init() {
     buildTelopLayout();
-    mQstCntActive = QstCnt_HasInstance_6B94();
+    mQstCntActive = CMenuQstCnt::isCreated();
     mField67 = 0;
     mScene->addRenderCB(this, 0xa, 0);
 }
@@ -58,7 +61,7 @@ void CMenuLandTelop::Term() {
         mLayout = 0;
     }
     mMemRegion.deleteRegion();
-    landTelopInstance = 0;
+    CMenuLandTelop::sInstance = 0;
 }
 
 // Per-frame update: gate on pause/menu states, run the entry-banner timer
@@ -79,9 +82,9 @@ void CMenuLandTelop::Move() {
         int blocked;
         if (cf::CfGameManager::isSceneLoading()) {
             blocked = 1;
-        } else if (PTNotice_IsActive_3C10()) {
+        } else if (CMenuPTChangeNotice::isCreated()) {
             blocked = 1;
-        } else if (MenuTutorialIsCreated()) {
+        } else if (CMenuTutorial::isCreated()) {
             blocked = 1;
         } else if (GetItemMulti_IsActiveFlag()) {
             blocked = 1;
@@ -109,7 +112,7 @@ void CMenuLandTelop::Move() {
         case 0: {
             if (BpsStateSingletonToInt() == 0) return;
             if (mQstCntActive != 0) {
-                mQstCntActive = QstCnt_HasInstance_6B94();
+                mQstCntActive = CMenuQstCnt::isCreated();
                 if (mQstCntActive != 0) return;
             }
 
@@ -186,7 +189,7 @@ void CMenuLandTelop::Move() {
         switch (mState) {
         case 0:
             if (mGetItemActive != 0) {
-                mGetItemActive = CMenuGetItem_IsActive();
+                mGetItemActive = CMenuGetItem::isCreated();
                 if (mGetItemActive != 0 && CMenuGetItem_GetField90() == 0) return;
             }
             playUISound(0x8b);
@@ -232,25 +235,25 @@ void CMenuLandTelop::cbRenderBefore(CScn*) {
 // (param == 1) the battle manager's battle list must be empty; if the
 // singleton already exists, retargetLandTelop re-targets it instead. Returns the
 // singleton (0 on failure).
-CMenuLandTelop* createLandTelop(CProcess* parent, CScn* scene, u16 opt,
+CMenuLandTelop* CMenuLandTelop::create(CProcess* parent, CScn* scene, u16 opt,
                               u8 param) {
     if (param == 1) {
         if (cf::CBattleManager::getInstance()->mActorList1.size() != 0) return 0;
     }
-    if (landTelopInstance != 0) {
-        landTelopInstance->retarget(opt, param);
+    if (CMenuLandTelop::sInstance != 0) {
+        CMenuLandTelop::sInstance->retarget(opt, param);
         return 0;
     }
-    landTelopInstance =
+    CMenuLandTelop::sInstance =
         new (CWorkThreadSystem::getWorkMem()) CMenuLandTelop(scene, opt, param);
-    landTelopInstance->Regist(parent, 0);
-    return landTelopInstance;
+    CMenuLandTelop::sInstance->Regist(parent, 0);
+    return CMenuLandTelop::sInstance;
 }
 
 // Quest-log gating helper: true while the land-telop state flag at +0x8E
 // of the global object is 1.
-int isLandTelopActive() {
-    CMenuLandTelop* p = landTelopInstance;
+int CMenuLandTelop::isSideInfo() {
+    CMenuLandTelop* p = sInstance;
     if (p != 0 && p->mTelopMode == CMenuLandTelop::TELOP_MODE_SIDEINFO) {
         return 1;
     }
@@ -260,7 +263,7 @@ int isLandTelopActive() {
 // Quest-log gating helper: true while the land-telop state flag at +0x8E
 // of the global object is 0.
 int isLandTelopIdle() {
-    CMenuLandTelop* p = landTelopInstance;
+    CMenuLandTelop* p = CMenuLandTelop::sInstance;
     if (p != 0 && p->mTelopMode == CMenuLandTelop::TELOP_MODE_SYSWIN) {
         return 1;
     }
@@ -268,15 +271,15 @@ int isLandTelopIdle() {
 }
 
 void requestLandTelop() {
-    CMenuLandTelop* p = landTelopInstance;
+    CMenuLandTelop* p = CMenuLandTelop::sInstance;
     if (p != 0) {
         p->mField64 = 1;
     }
 }
 
 int getLandTelopE0() {
-    if (landTelopInstance != 0) {
-        return landTelopInstance->mQstCntActive;
+    if (CMenuLandTelop::sInstance != 0) {
+        return CMenuLandTelop::sInstance->mQstCntActive;
     }
     return 0;
 }
@@ -361,7 +364,7 @@ void CMenuLandTelop::buildTelopLayout() {
     const char* land;
     u8 category;
 
-    mGetItemActive = CMenuGetItem_IsActive();
+    mGetItemActive = CMenuGetItem::isCreated();
     mState = 0;
 
     switch (mTelopMode) {

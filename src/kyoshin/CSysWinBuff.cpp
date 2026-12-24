@@ -12,7 +12,7 @@
 // (decl was via CTaskGame.hpp; kept local after IWorkEvent decouple.)
 #include "kyoshin/cf/CfGameManagerData.hpp"
 // Singleton/word single defs (pre-code so no forwards are needed).
-CSysWinBuff* spCSysWinBuffInstance = 0;
+CSysWinBuff* CSysWinBuff::sInstance = nullptr;
 // name-guess: getFP("MNU_buff") result, used by Move for the two BDAT lookups
 u32 sBuffMenuBdat = 0;
 // CBdat / CfGameManager callees: mangled names as extern "C" (declared in
@@ -29,6 +29,7 @@ class CEventFile;
 
 #include <new>
 #include <revolution/gx/GXPixel.h>
+#include "kyoshin/menu/CMenuTutorial.hpp"
 
 // ---------------------------------------------------------------------------
 // CSysWinBuff::~CSysWinBuff (us-80276958)
@@ -52,7 +53,7 @@ void CSysWinBuff::Init() {
 
     IWorkEvent* workEvent = this;
     mFileHandle = (CFileHandle*)CDeviceFile::readCommonArchiveFile(
-        KyoshinHeap_GetField44(), "/common/jp/bdat_menu_mes.bin", workEvent, 0, 0);
+        KyoshinHeap::getMenuBdatBuffer(), "/common/jp/bdat_menu_mes.bin", workEvent, 0, 0);
 
     mSysWin = CSysWin(CSysWin::SYS_WIN_KIND_PANE_2C_SINGLE);
     mSysWin.loadSystemArc();
@@ -71,7 +72,7 @@ void CSysWinBuff::Term() {
     mSysWin.termLayout();
     CBdat::getEntry(2);
     sBuffMenuBdat = 0;
-    spCSysWinBuffInstance = 0;
+    sInstance = nullptr;
     IScnRender* render = this;
     mScene->removeRenderCB(render);
     DecMenuCounter64080();
@@ -89,7 +90,7 @@ void CSysWinBuff::Move() {
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
         return;
     if (IsMenuState621F0() == 0) return;
-    if (MenuTutorialIsCreated() != 0) return;
+    if (CMenuTutorial::isCreated() != 0) return;
     if ((gmGameFlags & 0x4000000) != 0) {
         mField64 = 1;
         return;
@@ -144,7 +145,7 @@ void CSysWinBuff::cbRenderBefore(CScn*) {
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
         return;
     if (!IsMenuState621F0()) return;
-    if (MenuTutorialIsCreated() != 0) return;
+    if (CMenuTutorial::isCreated() != 0) return;
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
     SetWideLocAdjust(&drawInfo);
@@ -162,16 +163,16 @@ void CSysWinBuff::cbRenderBefore(CScn*) {
 // allocation failed, matching retail.
 // ---------------------------------------------------------------------------
 CSysWinBuff* CSysWinBuff::create(CProcess* registerParent, CScn* scene, u16 arg) {
-    if (spCSysWinBuffInstance != 0)
+    if (sInstance != nullptr)
         return 0;
     CSysWinBuff* obj = new (CWorkThreadSystem::getWorkMem())
         CSysWinBuff(scene, arg);
-    spCSysWinBuffInstance = obj;
+    sInstance = obj;
     ((CProcess*)obj)->Regist(registerParent, false);
-    return spCSysWinBuffInstance;
+    return sInstance;
 }
 
-CSysWinBuff* CSysWinBuff::getInstance() { return spCSysWinBuffInstance; }
+CSysWinBuff* CSysWinBuff::getInstance() { return sInstance; }
 
 // ---------------------------------------------------------------------------
 // CSysWinBuff::OnFileEvent

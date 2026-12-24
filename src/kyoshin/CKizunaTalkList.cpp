@@ -236,7 +236,7 @@ CKizunaTalkList::~CKizunaTalkList() {}
 void CKizunaTalkList::initTalkList() {
     mtl::ALLOC_HANDLE handle = mtl::MemManager::getHandleMEM2();
     this->mFileHandle = CDeviceFile::readFile(handle, "menu/jp/KizunaTalkList.arc", this, 0, 0);
-    this->mBdatHandle = CDeviceFile::readCommonArchiveFile(KyoshinHeap_GetField44(), "common/jp/bdat_menu_kzn.bin", this, 0, 0);
+    this->mBdatHandle = CDeviceFile::readCommonArchiveFile(KyoshinHeap::getMenuBdatBuffer(), "common/jp/bdat_menu_kzn.bin", this, 0, 0);
     this->mScrollBar.loadLayoutArc();
     this->mUnknown86 = 0;
 }

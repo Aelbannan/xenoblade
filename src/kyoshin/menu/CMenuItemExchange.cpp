@@ -20,9 +20,10 @@
 #include "kyoshin/CTitleAHelpImports.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/CBgTexApi.hpp"
+#include "kyoshin/menu/CMenuTutorial.hpp"
 
-// name-guess: ItemEx_Create/HasInstance treat this as the screen singleton at 0x80664428.
-CMenuItemExchange* sItemExInstance = NULL;
+// name-guess: CMenuItemExchange::create/HasInstance treat this as the screen singleton at 0x80664428.
+CMenuItemExchange* CMenuItemExchange::sInstance = nullptr;
 // name-guess: item-box line tab mode latch at 0x8066442C, read by ItemEx_GetFlagByte.
 u8 sItemExTabMode = 0;
 
@@ -99,7 +100,7 @@ void CMenuItemExchange::Term() {
     mTitleAHelp.teardown();
     mItemBoxLine.UnloadFiles();
     mItemBoxGrid.UnloadItemBox();
-    sItemExInstance = 0;
+    sInstance = nullptr;
     cf::CfGameManager::setPresentationFlag(0);
 }
 
@@ -151,23 +152,20 @@ void CMenuItemExchange::cbRenderBefore(CScn*) {
     }
 }
 
-/* Singleton factory (retail unmangled symbol): allocate the 0x5124-byte
- * screen from the work-thread heap, build it, register it under the parent
- * process and store/return the instance (0 when one already exists). */
-CMenuItemExchange* ItemEx_Create(CProcess* registParent, CScn* scene,
+CMenuItemExchange* CMenuItemExchange::create(CProcess* registParent, CScn* scene,
                                             u32 arg) {
-    if (sItemExInstance != NULL) {
+    if (sInstance != NULL) {
         return NULL;
     }
     CMenuItemExchange* obj = new (CWorkThreadSystem::getWorkMem())
         CMenuItemExchange(scene, arg);
-    sItemExInstance = obj;
-    sItemExInstance->Regist(registParent, false);
-    return sItemExInstance;
+    CMenuItemExchange::sInstance = obj;
+    CMenuItemExchange::sInstance->Regist(registParent, false);
+    return CMenuItemExchange::sInstance;
 }
 
-// (sItemExInstance != 0)
-bool ItemEx_HasInstance() { return sItemExInstance != NULL; }
+// (CMenuItemExchange::sInstance != 0)
+bool CMenuItemExchange::isCreated() { return sInstance != NULL; }
 
 int ItemEx_GetFlagByte() { return sItemExTabMode; }
 
@@ -200,7 +198,7 @@ void CMenuItemExchange::GateFrom1() {
 // the Wii Remote trigger (or the classic shoulder buttons) switches the
 // character shown in the info window.
 void CMenuItemExchange::Phase2Idle() {
-    if (MenuTutorialIsCreated() != 0) {
+    if (CMenuTutorial::isCreated() != 0) {
         return;
     }
 

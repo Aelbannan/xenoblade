@@ -69,6 +69,7 @@ CMCryColorRow sCrystalColorTable[8] = { // name-guess: 8 rows of per-character c
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 #include "kyoshin/cf/CMcaFile.hpp"
 #include "kyoshin/cf/CfObjectEnumList.hpp"
+#include "kyoshin/menu/CMenuItem.hpp"
 
 // --- external C-linkage helpers and global data for this TU ---
 extern "C" {
@@ -1405,7 +1406,7 @@ void CModelDispMakeCrystal::StateConfirmStep() {
 void CModelDispMakeCrystal::StateItemMenuWait() {
     // While the item menu is not open, move to the pass/fail tuning state
     // and reset the crystal box file state machine.
-    if (ItemMenu_IsPresent() == 0) {
+    if (CMenuItem::isCreated() == 0) {
         field_BDD = 0x18;
         mItemBox.forwardMCSubObj88(1);
     }
@@ -1559,7 +1560,7 @@ void CModelDispMakeCrystal::StateSuccessMenu() {
 
 void CModelDispMakeCrystal::StateSuccessWait() {
     // Same item-menu gate as CModelDispMakeCrystal::StateItemMenuWait, but for the success state (0x1f).
-    if (ItemMenu_IsPresent() == 0) {
+    if (CMenuItem::isCreated() == 0) {
         field_BDD = 0x1f;
         mItemBox.forwardMCSubObj88(1);
     }

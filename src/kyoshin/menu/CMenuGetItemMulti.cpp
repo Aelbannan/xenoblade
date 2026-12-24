@@ -38,7 +38,9 @@
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
 #include "kyoshin/CUICfManager.hpp"
+#include "kyoshin/CErrMes.hpp"
 #include "kyoshin/cf/CItemBlockApi.hpp"
+#include "kyoshin/menu/CMenuItem.hpp"
 
 // Owner definitions of this unit's .sbss block (0x806643A0..0x80664418).
 // Declared in CMenuGetItemMulti.hpp for other units.
@@ -65,10 +67,6 @@ void* gpItemMultiSkillBdat;
 
 
 
-// CItem.cpp item-family count (C symbol; CItem.hpp does not declare it). u32
-// return matches the def and allows mr without an extra clrlwi when passed through.
-char* getErrMesText15();
-char* getErrMesText16();
 
 
 CMenuGetItemMulti::CMenuGetItemMulti(CScn* scn, u32 item0, u32 item1,
@@ -808,7 +806,7 @@ void CMenuGetItemMulti::Move() {
         }
         break;
     case 11: // menu closing: reposition the cursor on the active item
-        if (ItemMenu_IsPresent() != 0) break;
+        if (CMenuItem::isCreated() != 0) break;
         mCursor.SetVisible(1);
         this->RefreshList();
         SetCursorToSelection();

@@ -162,7 +162,7 @@ int CREvtModelObj::reset() {
         }
     } else if (mFileState == 2) {
         if (mAllocData3 != nullptr) {
-            KyoshinHeap_Free78(mAllocData3, 0);
+            KyoshinHeap::freePreload(mAllocData3, 0);
             mAllocData3 = nullptr;
             mAllocData = nullptr;
         }
@@ -220,7 +220,7 @@ void CREvtModelObj::releaseAnims() {
         }
     } else if (mFileState == 2) {
         if (mAllocData3 != nullptr) {
-            KyoshinHeap_Free78(mAllocData3, 0);
+            KyoshinHeap::freePreload(mAllocData3, 0);
             mAllocData3 = nullptr;
             mAllocData = nullptr;
         }
@@ -391,11 +391,11 @@ void CREvtModelObj::stepLoad() {
             if (size < 0) {
                 setFlag(4);
             } else if (isSameNameBusy() == 0) {
-                void* buf = allocEvtMemAligned(size, 0x20, 0);
+                void* buf = CREvtMem::alloc(size, 0x20, 0);
                 if (buf != nullptr) {
                     mFileState = 1;
                 } else {
-                    buf = KyoshinHeap_AllocNode(size, 1) != nullptr ? KyoshinHeap_AllocNode(size, 0) : nullptr;
+                    buf = KyoshinHeap::allocPreload(size, 1) != nullptr ? KyoshinHeap::allocPreload(size, 0) : nullptr;
                     if (buf != nullptr) {
                         mAllocData3 = buf;
                         mFileState = 2;

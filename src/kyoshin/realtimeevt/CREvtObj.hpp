@@ -1,7 +1,7 @@
 #pragma once
 
 #include <types.h>
-#include "kyoshin/realtimeevt/CREvtMem.hpp" // allocEvtMemAligned / freeEvtMemPtr
+#include "kyoshin/realtimeevt/CREvtMem.hpp"
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 

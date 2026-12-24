@@ -331,7 +331,7 @@ void CMCGetItemBox::loadMCGetItemBoxFiles() {
                                               "menu/jp/McGetItemBox.arc", (IWorkEvent*)this, 0, 0);
     fileHandle2 = CDeviceFile::readFile(mtl::MemManager::getHandleMEM2(),
                                               "menu/jp/tpl/ItemIcon.arc", (IWorkEvent*)this, 0, 0);
-    fileHandle3 = CDeviceFile::readCommonArchiveFile(KyoshinHeap_GetField44(),
+    fileHandle3 = CDeviceFile::readCommonArchiveFile(KyoshinHeap::getMenuBdatBuffer(),
                                                           "common/jp/bdat_menu_item.bin", (IWorkEvent*)this, 0, 0);
     fileHandle4 = CDeviceFile::readFile(mtl::MemManager::getHandleMEM2(),
                                               "common/jp/bdat_menu_mes.bin", (IWorkEvent*)this, 0, 0);

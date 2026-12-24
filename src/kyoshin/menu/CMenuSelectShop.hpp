@@ -34,7 +34,7 @@ class CProcess;
  *   0xC8  u8 mState
  *   0xCC  u32 mSelIndex (selection index fed to getShopWinPanePos)
  *   0xD0  u32 mShopListId (ctor arg 3; forwarded to the shop-buy menu on confirm)
- * retail sizeof = 0xD4 (what ShopSel_CreateSingleton allocates).
+ * retail sizeof = 0xD4 (what CMenuSelectShop::create allocates).
  */
 class CMenuSelectShop : public IUIWindow, public IWorkEvent, public IScnRender {
 public:
@@ -45,6 +45,10 @@ public:
     virtual void Term();
     virtual void Move();
     virtual void cbRenderBefore(CScn* scene);
+
+    static CMenuSelectShop* create(CProcess* parent, CScn* pScene, u32 id);
+    static CMenuSelectShop* getInstance();
+    static CMenuSelectShop* sInstance;
 
     // name-guess: mState dispatch helpers called by Move() (memberized from
     // the ShopSel_State* free helpers).
@@ -78,19 +82,14 @@ public:
 extern "C" nw4r::math::VEC3 getShopWinPanePos(CSelShopWin*, int);
 
 // Singleton factory (called from CUIWindowManager).
-CMenuSelectShop* ShopSel_CreateSingleton(CProcess* parent, CScn* pScene, u32 id);
 
 // Shop-window widget hooks. Retail keeps these unmangled (C linkage); they take
 // the CSelShopWin explicitly. The is-loaded/animation-active queries return an
 // int so the caller's `!= 0` emits a plain cmpi (no u8 zero-extend).
 
 // Select-shop singleton pointer (.sbss) cleared by Term.
-extern CMenuSelectShop* spCMenuSelectShopInstance;
-CMenuSelectShop* ShopSel_GetSingleton();
 
 // Menu/gate and cursor helper imports (retail C-ABI symbols; keep un-mangled).
-bool ShopBuy_HasInstance();
-bool MenuShopSellIsCreated();
 
 // Task-game gate helpers. Declared with C linkage because CTaskGame.hpp
 // defines a minimal local CLibHbm view that clashes with the full CLibHbm

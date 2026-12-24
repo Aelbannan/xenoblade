@@ -38,7 +38,7 @@ struct GetItemEntry {
 /*
  * Get-item screen controller (IUICf task with IWorkEvent and IScnRender bases).
  *
- * Constructed through the three factories CMenuGetItem_CreateSingle/Variant/Multi.
+ * Constructed through the three factories CMenuGetItem::createSingle/Variant/Multi.
  * Layout is 0x2B4 bytes (retail allocation size).
  */
 class CMenuGetItem : public IUICf, public IWorkEvent, public IScnRender {
@@ -52,6 +52,12 @@ public:
     virtual void Term();
     virtual void Move();
     virtual void cbRenderBefore(CScn* scene);
+
+    static CMenuGetItem* createSingle(CProcess* registParent, CScn* parent, u32 arg);
+    static CMenuGetItem* createText(CProcess* registParent, CScn* parent, const char* text);
+    static CMenuGetItem* createMulti(CProcess* registParent, CScn* parent, u32 arg0, u32 arg1);
+    static u32 isCreated();
+    static CMenuGetItem* sInstance;
 
     void RefreshSingle(u32 arg);
     void RefreshVariant(const char* text);
@@ -77,9 +83,5 @@ public:
 }; // size: 0x2B4
 
 // Get-item menu factories (us-8014aa68 / us-8014ab20 / us-8014abd8).
-CMenuGetItem* CMenuGetItem_CreateSingle(CProcess* registParent, CScn* parent, u32 arg);
-CMenuGetItem* CMenuGetItem_CreateVariant(CProcess* registParent, CScn* parent, const char* text);
-CMenuGetItem* CMenuGetItem_CreateMulti(CProcess* registParent, CScn* parent, u32 arg0, u32 arg1);
-u32 CMenuGetItem_IsActive();
 int CMenuGetItem_GetField90();
 void CMenuGetItem_SetField54();

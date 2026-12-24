@@ -379,6 +379,8 @@ cf::CfObject* gmSpawnMask8000();
 #include "kyoshin/cf/voice/CCharVoiceMan.hpp"  // CCharVoiceMan_EnqueueFaintVoice
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/menu/CMenuBattlePlayerState.hpp"
+#include "kyoshin/menu/CMenuItemExchange.hpp"
+#include "kyoshin/menu/CMenuMapSelectSC.hpp"
 
 
 namespace cf { class CfObjectPc; }
@@ -1087,8 +1089,8 @@ void cf::CfGameManager::func_8007D1A0() {
     }
     bool held = cf::CfGameManager::getInstance()->unk80 != 0;
     int menuOpen = CMainMenu::isAnyMenuOpen();
-    int mapSelect = MapSelectSCIsCreated();
-    int itemEx = ItemEx_HasInstance();
+    int mapSelect = CMenuMapSelectSC::isCreated();
+    int itemEx = CMenuItemExchange::isCreated();
     bool busy = (held || menuOpen || mapSelect) || itemEx;
     if (isSceneLoading() && !busy) {
         return;
@@ -1364,7 +1366,7 @@ cf::CfGameManager* UnkClass_8007DAE0::init(CScnNw4r* scene, CView* view,
     gmResManager = cf::CfResTask::create(gameRoot, scene);
     gameRoot = CTaskManager::GetRootProcGame();
     gmTaskMain = cf::CfTaskMain::create(gameRoot, scene);
-    KyoshinHeap_Init();
+    KyoshinHeap::init();
     NpcMove_ClearRowBmp();
     gmCallInit1120();
     cf::CfScript_InitMgr();
@@ -1603,7 +1605,7 @@ void cf::CfGameManager::teardownGameManager() {
     stopSoundMan();
     CfRes_callFunc_67E78();
     CfRes_callFunc_67FE0();
-    KyoshinHeap_Shutdown();
+    KyoshinHeap::shutdown();
     if (gmTaskMain != nullptr) {
         gmTaskMain->Remove();
         gmTaskMain = nullptr;
@@ -3173,16 +3175,16 @@ void cf::CfGameManager::tickGameManager() {
 
 
 void cf::CfGameManager::syncGameTime(u32 first, u32 second) {
-    if (KyoshinHeap_GetField58() != 0) {
+    if (KyoshinHeap::getPreloadShared() != 0) {
         CfRes_callFunc_67E78();
         CfRes_callFunc_67FE0();
-        KyoshinHeap_Reset78Stage();
+        KyoshinHeap::resetPreload();
         ResInfoEntry* data = CfRes_getInstPtrBC();
         data->cancelPendingRead();
         data->clear();
     }
     u32 packed = Tok_Pack08(first, second);
-    KyoshinHeap_Reset58Stage();
+    KyoshinHeap::resetStage();
     func_80084CA4(first, second, 1, false);
     CfRes_clearE28Mask(0x2000);
     cf::CfGameManager::queueCameraRequest(0x27, 0, packed, 0, 0);
@@ -3920,8 +3922,8 @@ bool cf::CfGameManager::isSceneActive() {
 
 
 void cf::CfGameManager::cleanupMapEffects() {
-    if (getGameSubManager() != nullptr && &getGameSubManager()->field_0xF0 != nullptr) {
-        getGameSubManager()->field_0xF0.flushMpfBuffer();
+    if (getGameSubManager() != nullptr && &getGameSubManager()->mMpf != nullptr) {
+        getGameSubManager()->mMpf.flushMpfBuffer();
     }
 }
 
@@ -4082,8 +4084,8 @@ void cf::CfGameManager::func_80085FB8(int mode) {
     }
 
     if (cf::CfGameManager::getGameSubManager() != nullptr) {
-        if (&cf::CfGameManager::getGameSubManager()->field_0xF0 != nullptr) {
-            cf::CfGameManager::getGameSubManager()->field_0xF0.flushMpfBuffer();
+        if (&cf::CfGameManager::getGameSubManager()->mMpf != nullptr) {
+            cf::CfGameManager::getGameSubManager()->mMpf.flushMpfBuffer();
         }
     }
     loadLayoutScales();
@@ -4163,7 +4165,7 @@ void cf::CfGameManager::handleBattleEnd() {
     data->field_0x00 = 0;
     data->field_0x24 = 0;
     data->field_0x20 = 0;
-    KyoshinHeap_AllocNode(0x10, true);
+    KyoshinHeap::allocPreload(0x10, true);
 }
 
 

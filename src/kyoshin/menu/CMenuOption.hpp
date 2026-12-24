@@ -17,7 +17,7 @@
  *   0x54: u8 mField54          -- phase/state flag (IUICf)
  *   0x55: u8 mField55          (IUICf)
  *   0x58: IScnRender           -- render-callback subobject (vptr)
- *   0x5C: CProcess* mParentRef -- parent process reference
+ *   0x5C: CScn* mScene         -- owning scene
  *   0x60: CBgTex mBgTex        -- background layout widget
  *   0x80: CTitleAHelp          -- title/help bar
  *   0xB8: COption mOption      -- core option menu logic
@@ -26,7 +26,7 @@
  */
 class CMenuOption : public IUICf, public IScnRender {
 public:
-    CMenuOption(CProcess* parent, u32 arg);
+    CMenuOption(CScn* scene, u32 arg);
     virtual ~CMenuOption();
 
     // CProcess overrides
@@ -37,6 +37,10 @@ public:
     // Render callback (dispatched through the IScnRender subobject)
     virtual void cbRenderBefore(CScn* scene);
 
+    static CMenuOption* create(CProcess* registParent, CScn* scene, u32 arg);
+    static u32 isCreated();
+    static CMenuOption* sInstance;
+
 private:
     // Phase/input helpers dispatched by Move() on mState.
     void advanceOptionPhase1();
@@ -46,7 +50,7 @@ private:
 
 public:
 
-    CProcess* mParentRef;         // 0x5C: parent process reference
+    CScn* mScene;  // 0x5C
     CBgTex mBgTex;                // 0x60
     CTitleAHelp mTitleAHelp;      // 0x80
     COption mOption;              // 0xB8
@@ -61,8 +65,3 @@ public:
         MENU_OPTION_STATE_CLOSED = 4
     };
 };
-
-// Singleton factory (retail unmangled symbol; called from CUICfManager).
-extern "C" CMenuOption* createOptionMenu(CProcess* registParent, CProcess* parent, u32 arg);
-// Live-instance check (flat retail name; defined in this TU).
-extern "C" u32 hasOptionMenu();

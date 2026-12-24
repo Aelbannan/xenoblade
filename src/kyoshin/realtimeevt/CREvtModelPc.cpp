@@ -112,7 +112,7 @@ int CREvtModelPc::reset() {
             }
         } else if (mStatus[i] == 2) {
             if (mData[i] != 0) {
-                KyoshinHeap_Free78(mData[i], 0);
+                KyoshinHeap::freePreload(mData[i], 0);
             }
         }
 
@@ -155,7 +155,7 @@ void CREvtModelPc::releaseAnims() {
             }
         } else if (mStatus[i] == 2) {
             if (mData[i] != 0) {
-                KyoshinHeap_Free78(mData[i], 0);
+                KyoshinHeap::freePreload(mData[i], 0);
             }
         }
     }
@@ -296,18 +296,18 @@ void CREvtModelPc::loadFiles() {
                 ml::FixStr<64> path(true);
                 Tok_FormatStr(path, mFileHandle[i], 1, 1);
                 u32 size = CDeviceFile::getFileSize(path.c_str(), 1);
-                int mem = (int)allocEvtMemAligned(size, 0x20, 0);
-                if (mem != 0) {
+                void* mem = CREvtMem::alloc(size, 0x20, 0);
+                if (mem != nullptr) {
                     mStatus[i] = 1;
                 } else {
-                    mem = KyoshinHeap_AllocNode(size, 1) != 0 ? (int)KyoshinHeap_AllocNode(size, 0) : 0;
-                    if (mem != 0) {
+                    mem = KyoshinHeap::allocPreload(size, 1) != nullptr ? KyoshinHeap::allocPreload(size, 0) : nullptr;
+                    if (mem != nullptr) {
                         mStatus[i] = 2;
                     }
                 }
 
-                if (mem != 0) {
-                    mFileReq[i] = CDeviceFile::readCommonArchiveFile(reinterpret_cast<void*>(mem), path.c_str(), this, 0, 0);
+                if (mem != nullptr) {
+                    mFileReq[i] = CDeviceFile::readCommonArchiveFile(mem, path.c_str(), this, 0, 0);
                 } else {
                     mtl::ALLOC_HANDLE heap = mtl::MemManager::getHandleMEM2();
                     mtl::ALLOC_HANDLE param = gmScene->getBaseHandle();
@@ -335,18 +335,18 @@ void CREvtModelPc::loadFiles() {
         ml::FixStr<64> path0(true);
         Tok_FormatStr(path0, mFileHandle[0], 1, 1);
         u32 size = CDeviceFile::getFileSize(path0.c_str(), 1);
-        int mem = (int)allocEvtMemAligned(size, 0x20, 0);
-        if (mem != 0) {
+        void* mem = CREvtMem::alloc(size, 0x20, 0);
+        if (mem != nullptr) {
             mStatus[0] = 1;
         } else {
-            mem = KyoshinHeap_AllocNode(size, 1) != 0 ? (int)KyoshinHeap_AllocNode(size, 0) : 0;
-            if (mem != 0) {
+            mem = KyoshinHeap::allocPreload(size, 1) != nullptr ? KyoshinHeap::allocPreload(size, 0) : nullptr;
+            if (mem != nullptr) {
                 mStatus[0] = 2;
             }
         }
 
-        if (mem != 0) {
-            mFileReq[0] = CDeviceFile::readCommonArchiveFile(reinterpret_cast<void*>(mem), path0.c_str(), this, 0, 0);
+        if (mem != nullptr) {
+            mFileReq[0] = CDeviceFile::readCommonArchiveFile(mem, path0.c_str(), this, 0, 0);
         } else {
             mtl::ALLOC_HANDLE heap = mtl::MemManager::getHandleMEM2();
             mtl::ALLOC_HANDLE param = gmScene->getBaseHandle();
@@ -372,18 +372,18 @@ void CREvtModelPc::loadFiles() {
         ml::FixStr<64> path5(true);
         Tok_FormatStr(path5, mFileHandle[5], 1, 1);
         u32 size = CDeviceFile::getFileSize(path5.c_str(), 1);
-        int mem = (int)allocEvtMemAligned(size, 0x20, 0);
-        if (mem != 0) {
+        void* mem = CREvtMem::alloc(size, 0x20, 0);
+        if (mem != nullptr) {
             mStatus[5] = 1;
         } else {
-            mem = (int)KyoshinHeap_AllocNode(size, 0);
-            if (mem != 0) {
+            mem = KyoshinHeap::allocPreload(size, 0);
+            if (mem != nullptr) {
                 mStatus[5] = 2;
             }
         }
 
-        if (mem != 0) {
-            mFileReq[5] = CDeviceFile::readCommonArchiveFile(reinterpret_cast<void*>(mem), path5.c_str(), this, 0, 0);
+        if (mem != nullptr) {
+            mFileReq[5] = CDeviceFile::readCommonArchiveFile(mem, path5.c_str(), this, 0, 0);
         } else {
             mtl::ALLOC_HANDLE heap = mtl::MemManager::getHandleMEM2();
             mtl::ALLOC_HANDLE param = gmScene->getBaseHandle();

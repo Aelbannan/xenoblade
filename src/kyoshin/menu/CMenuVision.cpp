@@ -69,7 +69,7 @@ CColorS10 visionTevColorMode42TenSecond(0xFF, 0xFF, 0xFF, 0xFF);
 CColorS10 visionTevColorMode42OneFirst(0xF, 0xF, 0xF, 0);
 CColorS10 visionTevColorMode42OneSecond(0xFF, 0xFF, 0xFF, 0xFF);
 
-CMenuVision* sVisionMenuInstance;
+CMenuVision* CMenuVision::sInstance;
 
 
 enum MenuVisionActorMode42 {
@@ -178,8 +178,8 @@ CMenuVision::CMenuVision(CScn* scn) : mScn(scn) {
 
 CMenuVision::~CMenuVision() {}
 
-unsigned long isVisionMenuActive() {
-    return sVisionMenuInstance != 0;
+u32 CMenuVision::isCreated() {
+    return sInstance != nullptr;
 }
 
 // Bitmask -> vision-slot lookup; returns true when the selected slot is
@@ -199,8 +199,8 @@ bool isVisionSlotAnimating(u32 flags) {
     } else {
         return false;
     }
-    if (sVisionMenuInstance != 0 &&
-        sVisionMenuInstance->mEntries[index].mState != 0) {
+    if (CMenuVision::sInstance != 0 &&
+        CMenuVision::sInstance->mEntries[index].mState != 0) {
         return true;
     }
     return false;
@@ -208,7 +208,7 @@ bool isVisionSlotAnimating(u32 flags) {
 
 // Returns true while any vision slot is still animating.
 bool isVisionAnimating() {
-    CMenuVision* menu = sVisionMenuInstance;
+    CMenuVision* menu = CMenuVision::sInstance;
     if (menu != 0) {
         for (u8 i = 0; i < 6; i++) {
             if (menu->mEntries[i].mState != 0) {
@@ -221,8 +221,8 @@ bool isVisionAnimating() {
 // Mark the vision screen active (set flag byte at 0x54) when the singleton
 // instance exists.
 void activateVisionMenu() {
-    if (sVisionMenuInstance != 0) {
-        sVisionMenuInstance->unk54 = 1;
+    if (CMenuVision::sInstance != 0) {
+        CMenuVision::sInstance->unk54 = 1;
     }
 }
 
@@ -321,7 +321,7 @@ void CMenuVision::Term() {
         }
     }
     mLayoutMem.deleteRegion();
-    sVisionMenuInstance = 0;
+    CMenuVision::sInstance = 0;
 }
 
 // --- CMenuVision::Move ---
@@ -453,14 +453,14 @@ void CMenuVision::cbRenderBefore(CScn*) {
 // Lazy singleton factory: allocate a CMenuVision from the work-thread heap,
 // construct it with the given scene, register it under `parent`, and stash
 // the result in the global singleton slot. Only the first call sticks.
-CMenuVision* createVisionMenu(CProcess* parent, CScn* scn) {
-    if (sVisionMenuInstance != 0) {
+CMenuVision* CMenuVision::create(CProcess* parent, CScn* scn) {
+    if (sInstance != nullptr) {
         return 0;
     }
     CMenuVision* obj = new (CWorkThreadSystem::getWorkMem()) CMenuVision(scn);
-    sVisionMenuInstance = obj;
+    CMenuVision::sInstance = obj;
     obj->Regist(parent, false);
-    return sVisionMenuInstance;
+    return CMenuVision::sInstance;
 }
 
 // Restart one slot into the state-5 sustain phase: disable anims 8 and 1-6,
@@ -495,12 +495,12 @@ static inline void menuVisionResetAnims(CMenuVisionEntry& e) {
 // abort the whole call. Each restarted slot gets a timer weighted by how many
 // lower slots are also in state 5.
 void restartVisionSlots(int flags) {
-    if (sVisionMenuInstance == 0) {
+    if (CMenuVision::sInstance == 0) {
         return;
     }
 
     if (flags & 1) {
-        CMenuVisionEntry& e = sVisionMenuInstance->mEntries[0];
+        CMenuVisionEntry& e = CMenuVision::sInstance->mEntries[0];
         if (e.mState == 0) {
             return;
         }
@@ -512,7 +512,7 @@ void restartVisionSlots(int flags) {
     }
 
     if (flags & 2) {
-        CMenuVisionEntry& e = sVisionMenuInstance->mEntries[1];
+        CMenuVisionEntry& e = CMenuVision::sInstance->mEntries[1];
         if (e.mState == 0) {
             return;
         }
@@ -521,14 +521,14 @@ void restartVisionSlots(int flags) {
         }
         menuVisionStartSustain(e);
         f32 t = 0.0f;
-        if (sVisionMenuInstance->mEntries[0].mState == 5) {
+        if (CMenuVision::sInstance->mEntries[0].mState == 5) {
             t = 8.0f;
         }
         e.mTimer = t;
     }
 
     if (flags & 4) {
-        CMenuVisionEntry& e = sVisionMenuInstance->mEntries[2];
+        CMenuVisionEntry& e = CMenuVision::sInstance->mEntries[2];
         if (e.mState == 0) {
             return;
         }
@@ -537,17 +537,17 @@ void restartVisionSlots(int flags) {
         }
         menuVisionStartSustain(e);
         f32 t = 0.0f;
-        if (sVisionMenuInstance->mEntries[1].mState == 5) {
+        if (CMenuVision::sInstance->mEntries[1].mState == 5) {
             t += 1.0f;
         }
-        if (sVisionMenuInstance->mEntries[0].mState == 5) {
+        if (CMenuVision::sInstance->mEntries[0].mState == 5) {
             t += 1.0f;
         }
         e.mTimer = 8.0f * t;
     }
 
     if (flags & 8) {
-        CMenuVisionEntry& e = sVisionMenuInstance->mEntries[3];
+        CMenuVisionEntry& e = CMenuVision::sInstance->mEntries[3];
         if (e.mState == 0) {
             return;
         }
@@ -556,13 +556,13 @@ void restartVisionSlots(int flags) {
         }
         menuVisionStartSustain(e);
         f32 t = 0.0f;
-        if (sVisionMenuInstance->mEntries[2].mState == 5) {
+        if (CMenuVision::sInstance->mEntries[2].mState == 5) {
             t += 1.0f;
         }
-        if (sVisionMenuInstance->mEntries[1].mState == 5) {
+        if (CMenuVision::sInstance->mEntries[1].mState == 5) {
             t += 1.0f;
         }
-        if (sVisionMenuInstance->mEntries[0].mState == 5) {
+        if (CMenuVision::sInstance->mEntries[0].mState == 5) {
             t += 1.0f;
         }
         e.mTimer = 8.0f * t;
@@ -570,7 +570,7 @@ void restartVisionSlots(int flags) {
 
     if (flags & 0x10) {
         // Slot 5 restart also rewinds the HP-bar slot 4.
-        CMenuVisionEntry& e5 = sVisionMenuInstance->mEntries[5];
+        CMenuVisionEntry& e5 = CMenuVision::sInstance->mEntries[5];
         if (e5.mState == 0) {
             return;
         }
@@ -578,31 +578,31 @@ void restartVisionSlots(int flags) {
             return;
         }
         menuVisionStartSustain(e5);
-        CMenuVisionEntry& e4 = sVisionMenuInstance->mEntries[4];
+        CMenuVisionEntry& e4 = CMenuVision::sInstance->mEntries[4];
         menuVisionResetAnims(e4);
-        sVisionMenuInstance->mEntries[4].mAnim7->SetFrame(0.0f);
-        sVisionMenuInstance->mEntries[4].mState = 5;
+        CMenuVision::sInstance->mEntries[4].mAnim7->SetFrame(0.0f);
+        CMenuVision::sInstance->mEntries[4].mState = 5;
         f32 t = 0.0f;
-        if (sVisionMenuInstance->mEntries[3].mState == 5) {
+        if (CMenuVision::sInstance->mEntries[3].mState == 5) {
             t += 1.0f;
         }
-        if (sVisionMenuInstance->mEntries[2].mState == 5) {
+        if (CMenuVision::sInstance->mEntries[2].mState == 5) {
             t += 1.0f;
         }
-        if (sVisionMenuInstance->mEntries[1].mState == 5) {
+        if (CMenuVision::sInstance->mEntries[1].mState == 5) {
             t += 1.0f;
         }
-        if (sVisionMenuInstance->mEntries[0].mState == 5) {
+        if (CMenuVision::sInstance->mEntries[0].mState == 5) {
             t += 1.0f;
         }
         t = 8.0f * t;
         e5.mTimer = t;
-        sVisionMenuInstance->mEntries[4].mTimer = t;
+        CMenuVision::sInstance->mEntries[4].mTimer = t;
     }
 }
 
 void driveVisionUpdate(int flags) {
-    if (sVisionMenuInstance == 0) {
+    if (CMenuVision::sInstance == 0) {
         return;
     }
 
@@ -612,7 +612,7 @@ void driveVisionUpdate(int flags) {
     }
 
     if (flags & 1) {
-        CMenuVision* menu = sVisionMenuInstance;
+        CMenuVision* menu = CMenuVision::sInstance;
         CMenuVisionEntry& entry = menu->mEntries[0];
         if (entry.mState != 0) {
             return;
@@ -693,7 +693,7 @@ void driveVisionUpdate(int flags) {
     }
 
     if (flags & 2) {
-        CMenuVision* menu = sVisionMenuInstance;
+        CMenuVision* menu = CMenuVision::sInstance;
         CMenuVisionEntry& entry = menu->mEntries[1];
         const char* artsName = battle->getOptSubObject()->mName.c_str();
         LayoutSetTextBoxFmtValue(entry.mLayout, "txt_action_u", artsName, 0);
@@ -771,7 +771,7 @@ void driveVisionUpdate(int flags) {
     }
 
     if (flags & 4) {
-        CMenuVision* menu = sVisionMenuInstance;
+        CMenuVision* menu = CMenuVision::sInstance;
         CMenuVisionEntry& entry = menu->mEntries[2];
         nw4r::lyt::Pane* pane =
             entry.mLayout->GetRootPane()->FindPaneByName("pic_targeticon", true);
@@ -867,7 +867,7 @@ void driveVisionUpdate(int flags) {
     }
 
     if (flags & 8) {
-        CMenuVision* menu = sVisionMenuInstance;
+        CMenuVision* menu = CMenuVision::sInstance;
         CMenuVisionEntry& entry = menu->mEntries[3];
         nw4r::lyt::Pane* status = entry.mLayout->GetRootPane()->FindPaneByName("pic_status_b", true);
         nw4r::lyt::Pane* statusAlt = entry.mLayout->GetRootPane()->FindPaneByName("pic_status_b01", true);
@@ -1020,7 +1020,7 @@ void driveVisionUpdate(int flags) {
     }
 
     if (flags & 0x10) {
-        CMenuVision* menu = sVisionMenuInstance;
+        CMenuVision* menu = CMenuVision::sInstance;
         CMenuVisionEntry& entry = menu->mEntries[5];
         int value = (int)battle->getRoundedMetric();
         if (value > 999) {
@@ -1048,7 +1048,7 @@ void driveVisionUpdate(int flags) {
 // anims 1-3 and 5-8, enable anim4 and rewind it to frame 0. When `sel` is
 // non-zero only the matching slot index is reset.
 void resetVisionSlots(int sel) {
-    if (sVisionMenuInstance == 0) {
+    if (CMenuVision::sInstance == 0) {
         return;
     }
     if (cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj() == 0) {
@@ -1056,7 +1056,7 @@ void resetVisionSlots(int sel) {
     }
 
     for (u8 i = 0; i < 6; i++) {
-        CMenuVisionEntry& e = sVisionMenuInstance->mEntries[i];
+        CMenuVisionEntry& e = CMenuVision::sInstance->mEntries[i];
         if (e.mState == 0) {
             continue;
         }

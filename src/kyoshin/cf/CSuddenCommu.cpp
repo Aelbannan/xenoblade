@@ -233,7 +233,7 @@ __declspec(noinline) void CSuddenCommu::tallyParty() {
                 if (field_4 == j) continue;
                 cf::CfObjectActor* other = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(j));
                 if (other == 0) continue;
-                cf::CfGameManager::addTableValueWithClamp(partner->mDataIndex, other->mDataIndex, limit);
+                cf::CfGameManager::addAffinity(partner->mDataIndex, other->mDataIndex, limit);
             }
         }
     }
@@ -359,7 +359,7 @@ void CSuddenCommu::rearmTimer() {
     // Single "current player" slot reused across the probe blocks (retail r30).
     cf::CfObjectActor* player;
     field_24 &= ~1;
-    if (cf::CfGameManager::isTimerActive() != 0) {
+    if (cf::CfGameManager::isInBattle() != 0) {
         field_18 -= 1.0f;
         if (cf::CfGameManager::getPlayer(0) != 0) {
             player = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));

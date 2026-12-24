@@ -439,7 +439,7 @@ void cf::CfGimmickObject::GimObjActivateStepRange(int a, int b) {
     if (mgrId != 0) {
         this->clearManagerBinding();
         cf::CfObjectEff* eff =
-            static_cast<cf::CfObjectEff*>(cf::CfGameManager::createBattleActor(mgrId, 0));
+            static_cast<cf::CfObjectEff*>(cf::CfGameManager::createMapEffect(mgrId, 0));
         this->field_78 = eff;
         if (eff != 0)
             eff->mFieldB0 = this;
@@ -731,7 +731,7 @@ int cf::CfGimmickObject::GimObjUpdateStepCountdowns() {
 // field_188, 16 bytes per entry) drives: a +0x170 activation countdown,
 // camera events (CamEvtProgramEventCam), per-LOD frame updates (GimObjApplyLodFrame), the
 // +0x68 map-object status (startAct), a player-control reset (getPlayer
-// slot 0x110 -> CtrlMovePC::condFullReset), the area-manager attach (createBattleActor with
+// slot 0x110 -> CtrlMovePC::condFullReset), the area-manager attach (createMapEffect with
 // vtable slots 0x9C/0xC4) and the step sound (CfSoundMan_ApplySlotStop / playActorSound /
 // CfGimmick_PlaySoundAtPosScaled / CfGimmick_PlaySoundAtPos, plus the CfSoundMan_TouchSlotById volume slot).
 
@@ -785,7 +785,7 @@ void cf::CfGimmickObject::GimObjUpdateStep() {
     if (step->field_07 != 0) {
         this->clearManagerBinding();
         cf::CfObjectEff* eff =
-            static_cast<cf::CfObjectEff*>(cf::CfGameManager::createBattleActor(step->field_07, 0));
+            static_cast<cf::CfObjectEff*>(cf::CfGameManager::createMapEffect(step->field_07, 0));
         this->field_78 = eff;
         if (eff != 0) {
             eff->mFieldB0 = this;
@@ -1261,7 +1261,7 @@ int cf::CfGimmickObject::GimObjGateOnStateFlags() {
         if (field_6C > seq || seq > field_6E)
             return 0;
     }
-    if (field_13C != 0 && field_13E != cf::CfGameManager::getResourceFromTable(field_13C))
+    if (field_13C != 0 && field_13E != cf::CfGameManager::getQuestProgress(field_13C))
         return 0;
     if (field_140 != 0 && CfGimmick_CheckStateFlag2CC8(field_140) == 0)
         return 0;
@@ -1299,7 +1299,7 @@ int cf::CfGimmickObject::GimObjGateStepAvailability() {
             if (area->field_04 > seq || seq > area->field_06)
                 return 0;
         }
-        if (area->field_00 != 0 && area->field_02 != cf::CfGameManager::getResourceFromTable(area->field_00))
+        if (area->field_00 != 0 && area->field_02 != cf::CfGameManager::getQuestProgress(area->field_00))
             return 0;
         if (area->field_08 != 0 && CfGimmick_CheckStateFlag2CC8(area->field_08) == 0)
             return 0;
@@ -1486,7 +1486,7 @@ int cf::CfGimmickObject::GimObjDriveSpawnEffects() {
                 if (field_6C <= seq && seq <= field_6E)
                     return 0;
             }
-            if (field_13C != 0 && field_13E == cf::CfGameManager::getResourceFromTable(field_13C))
+            if (field_13C != 0 && field_13E == cf::CfGameManager::getQuestProgress(field_13C))
                 return 0;
             for (int i = 0; i < 2; i++) {
                 CfGimmickObjectArea* area = &field_84[i];
@@ -1495,7 +1495,7 @@ int cf::CfGimmickObject::GimObjDriveSpawnEffects() {
                     if (area->field_04 <= seq && seq <= area->field_06)
                         return 0;
                 }
-                if (area->field_00 != 0 && area->field_02 == cf::CfGameManager::getResourceFromTable(area->field_00))
+                if (area->field_00 != 0 && area->field_02 == cf::CfGameManager::getQuestProgress(area->field_00))
                     return 0;
             }
             cf::CfObjectActor* found[10];

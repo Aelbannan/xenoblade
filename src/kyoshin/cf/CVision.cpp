@@ -431,7 +431,7 @@ void CVision::resumeVisionFromFader() {
             sub->mArts->mCastLeft = 2.0f;
         }
         if (sub->mFlags & 0x20000) {
-            cf::CfGameManager::updateBattleEffectState(0x26, 0);
+            cf::CfGameManager::createPlayerCamera(0x26, 0);
         }
         cf::CfSoundMan::playActorSound(0, 0x1bf, 0, 0, 0.6f);
     }

@@ -55,12 +55,12 @@ namespace cf{
         //0x0-0x54: CTTask
         u32 mFlags; // 0x54 bitfield // name-guess (bit0 exit-requested, bit1 exit-finished, bit2 skip-teardown, bit3 restart/pause-mode from ctor arg2)
         CTaskGame* pTaskGame; // 0x58
-        u16 mMapId; // 0x5C (mapId arg of CfGameManager::func_8007E514)
-        u16 mMapSub; // 0x5E (mapSub arg of CfGameManager::func_8007E514)
-        u16 mClockHour; // 0x60 (hour arg of CfGameManager::func_80086B5C / CfT_SetPlayClock)
-        u16 mClockMinute; // 0x62 (minute arg of CfGameManager::func_80086B5C / CfT_SetPlayClock)
-        ml::FixStr<32> mScriptName; // 0x64 (name arg of CfGameManager::func_8007E514)
-        u16 mScriptNameIndex; // 0x88 (nameIndex arg of CfGameManager::func_8007E514)
+        u16 mMapId; // 0x5C (mapId arg of CfGameManager::enterMap)
+        u16 mMapSub; // 0x5E (mapSub arg of CfGameManager::enterMap)
+        u16 mClockHour; // 0x60 (hour arg of CfGameManager::setClock / CfT_SetPlayClock)
+        u16 mClockMinute; // 0x62 (minute arg of CfGameManager::setClock / CfT_SetPlayClock)
+        ml::FixStr<32> mScriptName; // 0x64 (name arg of CfGameManager::enterMap)
+        u16 mScriptNameIndex; // 0x88 (nameIndex arg of CfGameManager::enterMap)
         s32 mExitWaitCount; // 0x8C (exit wait countdown set in beginExit, ticked in waitExit)
     }; //size = 0x90
 

@@ -101,7 +101,7 @@ void CTaskCulling::clearOccFrustums(){
 
         clearOccFrustums();
 
-        cf::CfObjectMap* gm = cf::CfGameManager::getGameSubManager();
+        cf::CfObjectMap* gm = cf::CfGameManager::getMap();
         u32 outA, outB, outC, outD;
 
         Tok_Unpack(gm->mResToken, &outA, &outB, &outC, &outD);

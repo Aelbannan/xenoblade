@@ -375,7 +375,7 @@ void SysWinLog_DriveCounters(cf::CActorParam* device, cf::CActorParam* other) {
         SysWinLog_QueueEvent(0x7);
     }
 
-    if (gmGlobalFlag42 != 0x16) {
+    if (gmMapId != 0x16) {
         if ((dev - 1) <= 1) {
             u32 vd = SysWinLog_BumpEventValue(0xD, 1);
             if (vd >= 0x1E) {

@@ -245,8 +245,8 @@ u16 NandCopyParty(CfNandPartySnapshot* snapshot) {
             entry->mPos = *pos;
             entry->mAngle = player->getRotYDeg();
         } else {
-            entry->mPos = gmAimPoint;
-            entry->mAngle = gmNandFloat54;
+            entry->mPos = gmLeaderPos;
+            entry->mAngle = gmLeaderYaw;
         }
         entry++;
     }
@@ -339,10 +339,9 @@ void NandTileDescr(CfNandTexBlock* block, bool useCapture) {
     sub->field28 = 1;
     sub->field2C = 1;
     sub->field30 = 0.0f;
-    sub->field34[0] = 0;
-    sub->field34[1] = 0;
-    sub->field34[2] = 0;
-    sub->field34[3] = 0;
+    for (u16 i = 0; i < ARRAY_SIZE(sub->field34); i++) {
+        sub->field34[i] = 0;
+    }
     if (useCapture || gpCfNandCaptureBuf == 0) {
         std::memset(payload, 0, size);
     } else {
@@ -377,7 +376,7 @@ static inline u16 NandPackWeather(CfNandSaveImage* image) {
     CfWeather_save(dst);
     dst->landmarkId = CtrlRemote_TouchBitByArg(0x3F);
     if (dst->landmarkId == 0) {
-        dst->landmarkId = cf::CfGameManager::getEventCounterA();
+        dst->landmarkId = cf::CfGameManager::getLastLandmarkId();
     }
     return OSCalcCRC16((const u8*)&image->wthrBlock, sizeof(cf::CfNandWeatherBlock));
 }
@@ -688,7 +687,7 @@ int NandApplySave(CfNandSaveImage* image) {
             count = wthr->landmarkId;
         }
         if (count != 0) {
-            cf::CfGameManager::setEventCounterA(count);
+            cf::CfGameManager::setLastLandmarkId(count);
         }
     } else {
         CfNandSaveImageV1* v1 = (CfNandSaveImageV1*)image;

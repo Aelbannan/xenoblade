@@ -100,7 +100,7 @@ int CfMapEffectManager::checkRowRange(int index) {
     BdatHeader* bdat = ::cf::CfBdat::spCurMapEffListFileData;
     BdatValue questId = getBdatStringColumnValue(bdat, "questID", index);
     if (questId.h != 0) {
-        u16 cur = cf::CfGameManager::getResourceFromTable(questId.h);
+        u16 cur = cf::CfGameManager::getQuestProgress(questId.h);
         BdatValue questStart = getBdatStringColumnValue(bdat, "qst_sflg", index);
         BdatValue questEnd = getBdatStringColumnValue(bdat, "qst_eflg", index);
         u16 first = questStart.b;
@@ -132,8 +132,8 @@ void CfMapEffectManager::updateSceneFx() {
     u16 cur0 = (u16)cf::CfGameManager::getClockHour();
     u16 cur1 = (u16)cf::CfGameManager::getClockMinute();
     int type = 0;
-    if (gmGlobalFlag42 != 0x16 || gmGlobalFlag44 != 1) {
-        cf::CfGameManager::getGlobalPtr640A8();
+    if (gmMapId != 0x16 || gmAreaId != 1) {
+        cf::CfGameManager::getFldMapList();
         cf::CfGameManager::getMapId();
         if (field_0x12E != cur0 || field_0x130 != cur1) {
             if ((int)cur0 == 4 && (int)cur1 == 0x3b) {
@@ -157,7 +157,7 @@ void CfMapEffectManager::updateSceneFx() {
                 }
             }
         }
-        if (type != 0 && cf::CfGameManager::isTimerActive() == 0) {
+        if (type != 0 && cf::CfGameManager::isInBattle() == 0) {
             CfObjectEff* obj = field_0x134;
             field_0x12C = -1;
             field_0x12E = -1;
@@ -170,7 +170,7 @@ void CfMapEffectManager::updateSceneFx() {
                 }
                 field_0x134 = 0;
             }
-            CfObjectEff* h = static_cast<CfObjectEff*>(cf::CfGameManager::createNpcActor(type));
+            CfObjectEff* h = static_cast<CfObjectEff*>(cf::CfGameManager::createCommonEffect(type));
             field_0x134 = h;
             h->mFieldB0 = this;
         }
@@ -290,7 +290,7 @@ void CfMapEffectManager::updateRow(int index, BdatHeader* bdat) {
         }
         float flashArg = 1.0f;
         CfObjectEff* newObj =
-            static_cast<CfObjectEff*>(cf::CfGameManager::createBattleActor(packNo.h, 0));
+            static_cast<CfObjectEff*>(cf::CfGameManager::createMapEffect(packNo.h, 0));
         if (newObj != 0) {
             *slot = newObj;
             if (loop != 0) {
@@ -319,7 +319,7 @@ void CfMapEffectManager::updateRow(int index, BdatHeader* bdat) {
             if (extra != 0) {
                 newObj->bindPartnerO_(static_cast<cf::CfObjectModel*>(extra), NULL);
             }
-            int camFlag = cf::CfGameManager::getGameSubManager()->isMono();
+            int camFlag = cf::CfGameManager::getMap()->isMono();
             newObj->setChild5CFl_(camFlag);
             newObj->setVisible(field_0x138);
 

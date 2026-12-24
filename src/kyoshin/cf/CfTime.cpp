@@ -179,7 +179,7 @@ u32 CfT_GetTimeSpeed() { return gCfTFrameCounter[0]; }
 // bdat file or the column is unavailable.
 int CfT_GetTimeOfDayStart(int mode) {
     Bdat_GetTable_AA34();
-    u32 bdat = cf::CfGameManager::getGlobalPtr640A8();
+    u32 bdat = cf::CfGameManager::getFldMapList();
     int row = (int)cf::CfGameManager::getMapId();
     const char* pSec;
     const char* pMin;

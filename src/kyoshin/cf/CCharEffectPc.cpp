@@ -25,7 +25,7 @@ CfObjectEff* CCharEffectPc::getObj(u32 idx, s32 id) {
         u16 entry = sPcEffectIds[idx];
         if (entry != 0) {
             if (entry < 0x200) {
-                obj = static_cast<CfObjectEff*>(CfGameManager::createNpcActor(entry));
+                obj = static_cast<CfObjectEff*>(CfGameManager::createCommonEffect(entry));
                 if (obj != nullptr) {
                     obj->bindPartnerO_(mManager, NULL);
                 }

@@ -527,14 +527,14 @@ int checkArtsFull(cf::CAttackParam* param, cf::CfObjectActor* actor, int flags) 
                 if ((int)param->mStType == 0xea) {
                     if (owner->getTp() < 100.0f) result |= 0x80;
                     int scenario = CtrlRemote_TouchBitByArg(0x20);
-                    if (0x108 < scenario && scenario < 0x116 && ((1 << (gmGlobalFlag42 - 1)) & 0xFE000)) {
+                    if (0x108 < scenario && scenario < 0x116 && ((1 << (gmMapId - 1)) & 0xFE000)) {
                         result |= 0x80;
                     }
                 }
             } else if (param->mFlags & 0x40000000) {
                 if (param->mFlags & 0x4000) {
                     int scenario = CtrlRemote_TouchBitByArg(0x20);
-                    if (0x108 < scenario && scenario < 0x116 && ((1 << (gmGlobalFlag42 - 1)) & 0xFE000)) {
+                    if (0x108 < scenario && scenario < 0x116 && ((1 << (gmMapId - 1)) & 0xFE000)) {
                         result |= 0x80;
                     }
                 } else if ((int)param->mStType == 0x10d && owner->getHp() < 2.0f) {

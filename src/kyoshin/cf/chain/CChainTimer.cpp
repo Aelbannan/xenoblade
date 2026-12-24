@@ -214,7 +214,7 @@ void cf::CChainState::Tmr_Advance() {
     else st = (this->Tmr_ScanUsable(this->field_8, 0) == 0);
     if (st != 0) this->field_0 = 3;
 
-    cf::CfGameManager::resetBattleGauge();
+    cf::CfGameManager::resetCameraTarget();
 
     cf::CfObjectActor* o1 = this->field_4;
     if (o1->hasActorStatus(0x4000) == 0)
@@ -322,11 +322,11 @@ void cf::CChainState::Tmr_SetActive(int val) {
         }
     }
     if (val != 0) {
-        cf::CfGameManager::syncBattleState(static_cast<cf::CfObjectMove*>(this->field_8));
+        cf::CfGameManager::swapLeader(static_cast<cf::CfObjectMove*>(this->field_8));
         CMenuArtsSelect_setDisabled();
         CMenuArtsSelect_ResetSlotAnims();
     } else {
-        cf::CfGameManager::processFieldEffects();
+        cf::CfGameManager::reorderPlayers();
         CMenuArtsSelect_setDisabled();
     }
 }

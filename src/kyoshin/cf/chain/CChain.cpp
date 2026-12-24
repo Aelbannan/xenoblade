@@ -242,7 +242,7 @@ inline void cf::CChain::endChain() {
     visionSharedStateFlags &= 0xFE;
     mChainMember.StepTargets(0);
     mChainActorList.setMoveLocks(0);
-    cf::CfGameManager::processFieldEffects();
+    cf::CfGameManager::reorderPlayers();
     mErrMes.resetRecord();
     if (mHead.field_8 != 0) {
         mChainChance.mGauge.drain();
@@ -525,7 +525,7 @@ void cf::CChain::AdvanceChainLink() {
     mChainTimer1.unk0 = 0x96;
     mChainMember.setRunKeys(actor->getRunKey());
     actor->unk0->clearStatusId(0xeb);
-    cf::CfGameManager::syncBattleState(static_cast<cf::CfObjectMove*>(actor->unk0));
+    cf::CfGameManager::swapLeader(static_cast<cf::CfObjectMove*>(actor->unk0));
     if (mHead.field_1 != -1) {
         mChainMenu.reinitChainPlayer();
         actor->reloadVoice(2, 0);

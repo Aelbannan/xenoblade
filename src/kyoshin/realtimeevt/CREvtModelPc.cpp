@@ -198,8 +198,8 @@ void CREvtModelPc::loadFiles() {
     if (decB == 3 || decB == 8) {
         forceLoad = checkRunGate();
         if (forceLoad == 0) {
-            for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::getGimmickListHead()->begin();
-                 it != cf::CfGameManager::getGimmickListHead()->end(); it++) {
+            for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::getPcList()->begin();
+                 it != cf::CfGameManager::getPcList()->end(); it++) {
                 u16 id = static_cast<cf::CfObjectActor*>(*it)->mDataIndex;
                 if ((id == 8 && decB == 3) || (id == 3 && decB == 8)) {
                     forceLoad = 1;
@@ -212,8 +212,8 @@ void CREvtModelPc::loadFiles() {
     if (decB <= 10) {
         // Find the live party character this model mirrors.
         cf::CfObjectActor* live = 0;
-        for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::getGimmickListHead()->begin();
-             it != cf::CfGameManager::getGimmickListHead()->end(); it++) {
+        for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::getPcList()->begin();
+             it != cf::CfGameManager::getPcList()->end(); it++) {
             Tok_Unpack((*it)->mResToken, &objA, &objB, &objC, &objD);
             if (decB == objB && decC == 1) {
                 live = static_cast<cf::CfObjectActor*>(*it);
@@ -244,14 +244,14 @@ void CREvtModelPc::loadFiles() {
                 mFileHandle[4] = live->getResId(5);
             } else if (decC == 1 && !EvtSeqGetStateBit12()) {
                 if (forceLoad == 0) {
-                    cf::CfGameManager::syncFieldData(decB, 0);
+                    cf::CfGameManager::requestCharResources(decB, 0);
                     skipLoad = 1;
                 }
-                mFileHandle[0] = cf::CfGameManager::getBdatEntryColumn(decB, 0);
-                mFileHandle[1] = cf::CfGameManager::getBdatEntryColumn(decB, 1);
-                mFileHandle[2] = cf::CfGameManager::getBdatEntryColumn(decB, 2);
-                mFileHandle[3] = cf::CfGameManager::getBdatEntryColumn(decB, 3);
-                mFileHandle[4] = cf::CfGameManager::getBdatEntryColumn(decB, 4);
+                mFileHandle[0] = cf::CfGameManager::getCharSlotRes(decB, 0);
+                mFileHandle[1] = cf::CfGameManager::getCharSlotRes(decB, 1);
+                mFileHandle[2] = cf::CfGameManager::getCharSlotRes(decB, 2);
+                mFileHandle[3] = cf::CfGameManager::getCharSlotRes(decB, 3);
+                mFileHandle[4] = cf::CfGameManager::getCharSlotRes(decB, 4);
             } else {
                 u32 idx0 = decC;
                 if (EvtSeqGetStateBit12()) {
@@ -510,8 +510,8 @@ int CREvtModelPc::vfunc_20() {
     u32 entryId, param1, param2, param3;
     Tok_Unpack(mPtr1C->mResId, &entryId, &param1, &param2, &param3);
 
-    for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::getGimmickListHead()->begin();
-         it != cf::CfGameManager::getGimmickListHead()->end(); it++) {
+    for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::getPcList()->begin();
+         it != cf::CfGameManager::getPcList()->end(); it++) {
         u32 objEntryId, objParam1, objParam2, objParam3;
         Tok_Unpack((*it)->mResToken, &objEntryId, &objParam1, &objParam2, &objParam3);
 

@@ -75,8 +75,8 @@ u8 cfCamVar_1_alt2 = 1;
 __attribute__((aligned(4))) float cfCamVar_0p4f = 0.4f;
 // Default camera state. The initialisers run in this order in the static initialiser.
 ml::CVec3 sCameraDefaults(0.0f, 1.1f, 0.0f); // default look-at offset
-const float cfCamTuneScratch0 = ml::math::degToRad(-4.5f);
-const float cfCamTuneScratch1 = ml::math::degToRad(20.0f);
+float cfCamTuneScratch0 = ml::math::degToRad(-4.5f);
+float cfCamTuneScratch1 = ml::math::degToRad(20.0f);
 float cfCamTuneScratch2 = 1.0f / cfCamVar_1p25f;
 const float cfCamTuneScratch3 = ml::math::degToRad(70.0f);
 float cfCamTuneScratch4 = ml::math::degToRad(-80.0f);
@@ -143,7 +143,7 @@ void cfCam_reloadDefaults(int arg1, int arg2) {
     cfCamVar_7p5f = pitch;
 
     if (arg2 != 0) {
-        cf::CfCam* state = cf::CfGameManager::getCameraDataBlock();
+        cf::CfCam* state = cf::CfGameManager::getCamera();
         if (state != 0) {
             state->mFlags.mBits |= 0x20000000;
         }
@@ -934,7 +934,7 @@ int cfCam_artsGateClr(cf::CfObject* obj) {
     if (a == 0) {
         return 0;
     }
-    if (cf::CfGameManager::isTimerActive() == 0) {
+    if (cf::CfGameManager::isInBattle() == 0) {
         return 0;
     }
     if (a->hasActorStatus(3) != 0) {
@@ -2626,7 +2626,7 @@ bool cf::CfCamFollow::nop2194(ml::CVec3* target) {
         if (canProbe && cf::CfGameManager::isSceneReadyForInput() != 0) {
             probeMode = 1;
         }
-        bool timer = cf::CfGameManager::isTimerActive();
+        bool timer = cf::CfGameManager::isInBattle();
         if (this->isModeOff()) {
             this->setFlag(0x100000, 1);
         } else if (speed >= 0.01f) {
@@ -2638,7 +2638,7 @@ bool cf::CfCamFollow::nop2194(ml::CVec3* target) {
         dropCount = 0;
         slopeRate = unk230;
         if (this->testFollowFlag(0x40) == 0 && this->testFollowFlag(0x80) != 0 &&
-            cf::CfGameManager::getEffectFlagState() != 0 && this->testFollowFlag(1) == 0 &&
+            cf::CfGameManager::isMapReady() != 0 && this->testFollowFlag(1) == 0 &&
             speed > 0.01f) {
             ml::CVec3* pt;
             int count;
@@ -2694,7 +2694,7 @@ bool cf::CfCamFollow::nop2194(ml::CVec3* target) {
 
         if (this->testFollowFlag(0x40) == 0 && probeMode != 0 && !timer &&
             this->testFlag(0x100000) == 0 &&
-            cf::CfGameManager::getEffectFlagState() != 0 && cf::CfGameManager::getE24Bit6() == 0 &&
+            cf::CfGameManager::isMapReady() != 0 && cf::CfGameManager::getE24Bit6() == 0 &&
             !cf::CfGameManager::isSceneActive() && this->testFollowFlag(1) == 0 &&
             speed > 0.01f) {
             ml::CVec3 base(*actor->getPosVector());

@@ -75,7 +75,7 @@ int setPos(VMThread* pThread) {
     pos.y = (f32)fixedY / 4096.0f;
     pos.z = (f32)fixedZ / 4096.0f;
 
-    cf::CfCam* cam = cf::CfGameManager::getCameraDataBlock();
+    cf::CfCam* cam = cf::CfGameManager::getCamera();
     cam->setPos(&pos);
     cf::CfGameManager::cleanupMapEffects();
     return 0;
@@ -91,7 +91,7 @@ int setLookat(VMThread* pThread) {
     lookat.y = (f32)fixedY / 4096.0f;
     lookat.z = (f32)fixedZ / 4096.0f;
 
-    cf::CfCam* cam = cf::CfGameManager::getCameraDataBlock();
+    cf::CfCam* cam = cf::CfGameManager::getCamera();
     cam->setLookat(&lookat);
     cf::CfMapEffectManager::pushFlash(0.0f, 1.0f);
     return 0;
@@ -106,7 +106,7 @@ int setDir(VMThread* pThread) {
     dir.y = (f32)fixedY / 4096.0f * ml::deg2rad;
     dir.z = 0.0f;
 
-    cf::CfCam* cam = cf::CfGameManager::getCameraDataBlock();
+    cf::CfCam* cam = cf::CfGameManager::getCamera();
     cam->setDir(&dir);
     cf::CfGameManager::cleanupMapEffects();
     return 0;
@@ -117,7 +117,7 @@ int setRotX(VMThread* pThread) {
     f32 value = fixedToFloat(fixedAngle);
     f32 rotX = value * ml::deg2rad;
 
-    cf::CfCam* cam = cf::CfGameManager::getCameraDataBlock();
+    cf::CfCam* cam = cf::CfGameManager::getCamera();
     cam->setRotX(rotX);
     return 0;
 }
@@ -127,7 +127,7 @@ int setRotY(VMThread* pThread) {
     f32 value = fixedToFloat(fixedAngle);
     f32 rotY = value * ml::deg2rad;
 
-    cf::CfCam* cam = cf::CfGameManager::getCameraDataBlock();
+    cf::CfCam* cam = cf::CfGameManager::getCamera();
     cam->setRotY(rotY);
     return 0;
 }
@@ -135,7 +135,7 @@ int setRotY(VMThread* pThread) {
 int setFov(VMThread* pThread) {
     s32 fixedFov = vmArgFixedGet(2, vmArgPtrGet(pThread, 1));
 
-    cf::CfCam* cam = cf::CfGameManager::getCameraDataBlock();
+    cf::CfCam* cam = cf::CfGameManager::getCamera();
     cam->setFov(fixedToFloat(fixedFov));
     return 0;
 }
@@ -143,7 +143,7 @@ int setFov(VMThread* pThread) {
 int setTarget(VMThread* pThread) {
     VMArg* oc = (VMArg*)vmArgOCGet(2, vmArgPtrGet(pThread, 1));
 
-    cf::CfCam* cam = cf::CfGameManager::getCameraDataBlock();
+    cf::CfCam* cam = cf::CfGameManager::getCamera();
     // The handle word is passed through as the follow target.
     cam->setTarget((cf::CfObject*)oc->value.uintVal);
     cf::CfGameManager::cleanupMapEffects();
@@ -168,7 +168,7 @@ int setPosOfs(VMThread* pThread) {
     pos.y = (f32)fixedY / 4096.0f;
     pos.z = (f32)fixedZ / 4096.0f;
 
-    cf::CfCam* cam = cf::CfGameManager::getCameraDataBlock();
+    cf::CfCam* cam = cf::CfGameManager::getCamera();
     CArtsSelectContainer* container = ArtsSelect_GetContainer();
     cf::CfObject* obj = ArtsSelect_Lookup(container, oc->value.uintVal);
     cam->setPosOfs(obj, &pos, -flags);
@@ -193,7 +193,7 @@ int setLookatOfs(VMThread* pThread) {
     lookat.y = (f32)fixedY / 4096.0f;
     lookat.z = (f32)fixedZ / 4096.0f;
 
-    cf::CfCam* cam = cf::CfGameManager::getCameraDataBlock();
+    cf::CfCam* cam = cf::CfGameManager::getCamera();
     CArtsSelectContainer* container = ArtsSelect_GetContainer();
     cf::CfObject* obj = ArtsSelect_Lookup(container, oc->value.uintVal);
     cam->setLookatOfs(obj, &lookat, -flags);
@@ -204,7 +204,7 @@ int setLookatOfs(VMThread* pThread) {
 int getPos(VMThread* pThread) {
     s32 index = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
 
-    cf::CfCam* cam = cf::CfGameManager::getCameraDataBlock();
+    cf::CfCam* cam = cf::CfGameManager::getCamera();
     CScnItemCamera* camObj = cam->mCamera;
 
     VMArg ret;
@@ -227,7 +227,7 @@ int getPos(VMThread* pThread) {
 int getRot(VMThread* pThread) {
     s32 index = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
 
-    cf::CfCam* cam = cf::CfGameManager::getCameraDataBlock();
+    cf::CfCam* cam = cf::CfGameManager::getCamera();
     CScnItemCamera* camObj = cam->mCamera;
 
     VMArg ret;
@@ -288,13 +288,13 @@ int keyBegin(VMThread* pThread) {
         target = ArtsSelect_Lookup(ArtsSelect_GetContainer(), oc->value.uintVal);
     }
 
-    cf::CfGameManager::startCameraEvent(
+    cf::CfGameManager::beginCameraKeys(
         first, second, third, (u32)fourth & 0xFFFF, target);
     return 0;
 }
 
 int keyEnd(VMThread* pThread) {
-    cf::CfGameManager::stepCameraEvent();
+    cf::CfGameManager::endCameraKeys();
     return 0;
 }
 
@@ -351,7 +351,7 @@ int keyAdd(VMThread* pThread) {
     cam.lookat.y = (f32)fixed5 / 4096.0f;
     cam.lookat.z = (f32)fixed6 / 4096.0f;
 
-    cf::CfGameManager::pushCameraEntry(
+    cf::CfGameManager::addCameraKey(
         first, &cam.pos, &cam.lookat, (f32)seventh / 4096.0f, extraArg);
     return 0;
 }
@@ -361,13 +361,13 @@ int isKeyMove(VMThread* pThread) {
     // is moving, VM_TYPE_FALSE (2) otherwise. `!x + 1` reproduces the
     // branchless cntlzw/srwi/addi idiom.
     VMArg ret;
-    ret.type = !cf::CfGameManager::isCameraEventActive() + 1;
+    ret.type = !cf::CfGameManager::isCameraKeyMoving() + 1;
     vmRetValSet(pThread, &ret);
     return 1;
 }
 
 int waitKeyMove(VMThread* pThread) {
-    if (cf::CfGameManager::isCameraEventActive()) {
+    if (cf::CfGameManager::isCameraKeyMoving()) {
         vmWaitModeSet(pThread);
     }
     return 0;

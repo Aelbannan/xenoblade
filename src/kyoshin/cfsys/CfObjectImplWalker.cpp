@@ -28,7 +28,7 @@
 #include <string.h>
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 #include "kyoshin/plugin/ocBdat.hpp"
-#include "kyoshin/cf/CfGameManager.hpp"  // cf::CfGameManager::getCameraDataBlock (owner)
+#include "kyoshin/cf/CfGameManager.hpp"  // cf::CfGameManager::getCamera (owner)
 #include "kyoshin/CfEnumListHolder.hpp"
 #include "kyoshin/CQuestWindowApi.hpp"
 #include "kyoshin/CUIWindowManager.hpp"
@@ -209,7 +209,7 @@ L2EE8:
         mActor->initTension();
         mActor->startAct(0x2f, 1, -1, 1);
         mActor->setStateBitMask(0x200);
-        cf::CfGameManager::handleFieldTransition();
+        cf::CfGameManager::cancelGameOver();
         goto L313C;
     }
 L3030:
@@ -571,7 +571,7 @@ void cf::CfObjectImplWalker::sweepReposition() {
     }
     mActor->mObjectState->clearStateFlags8(0x400000);
     mActor->mObjectState->clearStateFlags8(0x800000);
-    cf::CfCam* gm = cf::CfGameManager::getInstance()->getCameraDataBlock();
+    cf::CfCam* gm = cf::CfGameManager::getInstance()->getCamera();
     if (gm != 0) {
         gm->setFlag(0x10, 1);
         if (Selector_GetInstance() != 0) {
@@ -1176,7 +1176,7 @@ void cf::CfObjectImplWalker::bindBattleObj() {
     actor->syncChildState(1);
     CUIWindowManager::closeAll(1, 0);
     gmGameFlags |= 0x200000;
-    cf::CfGameManager::getInstance()->unk80 = actor->mObjectId;
+    cf::CfGameManager::getInstance()->mOpenTboxId = actor->mObjectId;
     mField39C = 1;
 }
 
@@ -1199,7 +1199,7 @@ static inline bool canOpenTbox(cf::CfObjectTbox* obj) {
 void cf::CfObjectImplWalker::finishLeave() {
     if ((gmGameFlags & 0x0D048000) || CUIWindowManager::isBlocking(1) != 0 || mField39C == 0) return;
     if ((gmGameFlags & 0x200000) == 0) return;
-    cf::CfObject* found = findObjectById((int)cf::CfGameManager::getInstance()->unk80);
+    cf::CfObject* found = findObjectById((int)cf::CfGameManager::getInstance()->mOpenTboxId);
     if (found == nullptr) return;
     if (!(found->mKindFlags & cf::CfObject::KIND_TBOX)) return;
     cf::CfObjectTbox* obj = static_cast<cf::CfObjectTbox*>(found);
@@ -1209,7 +1209,7 @@ void cf::CfObjectImplWalker::finishLeave() {
         if (obj != nullptr && obj->mModel != nullptr)
             obj->mModel->setLeafAnimTag(nullptr);
         gmGameFlags &= ~0x200000;
-        cf::CfGameManager::getInstance()->unk80 = 0;
+        cf::CfGameManager::getInstance()->mOpenTboxId = 0;
     } else {
         cf::CActParamAnimGame* sub = obj->mTarget[0];
         if (sub != nullptr) {

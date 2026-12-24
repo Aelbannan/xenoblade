@@ -37,8 +37,8 @@ extern "C" void fireLvUpCombo(u32 actorId, u32 learned); // CMenuLvUp.cpp
 
 
 // Imports used by CfObjectPc_refreshGauge.
-extern u16 gmGlobalFlag42;
-extern u16 gmGlobalFlag44;
+extern u16 gmMapId;
+extern u16 gmAreaId;
 // cf::CfSoundMan lives on kyoshin/cf/CfSoundMan.hpp (single definition;
 // include it where playActorSound is needed).
 

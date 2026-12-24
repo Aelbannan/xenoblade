@@ -422,7 +422,7 @@ int CfMapItemManager::updateMapItems(const ml::CVec3* pos) {
         if (questId.h != 0) {
             BdatValue stepCell = getBdatStringColumnValue(table, "quest_STFLG", row);
             u32 step = stepCell.asU8();
-            if (step != cf::CfGameManager::getResourceFromTable(questId.h)) {
+            if (step != cf::CfGameManager::getQuestProgress(questId.h)) {
                 mItems[i].mQuestHidden = 1;
                 expireItem(&mItems[i]);
                 continue;
@@ -484,7 +484,7 @@ void CfMapItemManager::tryPickupMapItem() {
     pos.y += 1.0f;
     int index = updateMapItems(&pos);
     if (index == 0) return;
-    if (cf::CfGameManager::func_80083118(0) == 0) return;
+    if (cf::CfGameManager::isPlayerFree(0) == 0) return;
     cf::CfObjectActor* actor = MapFx_ResolveOwner(player);
     if (actor == 0) return;
     if (CMainMenu_CheckOpenState() != 0 || CMenuMapSelectSC::isCreated()) return;
@@ -525,7 +525,7 @@ void CfMapItemManager::tryPickupMapItem() {
         }
     }
     UIWin_BuildFlagBufRec(2, itemId, 0);
-    cf::CfGameManager::setInputMaskByAmount(6.0f);
+    cf::CfGameManager::disableButtons(6.0f);
 }
 
 // cf::CfValueItemManager +0x0C override: an event is always active.

@@ -487,7 +487,7 @@ config.libs = [
             Object(Matching, "kyoshin/cf/CfCamEvent.cpp"),
             Object(Matching, "kyoshin/cf/CfCam.cpp"),
             Object(Matching, "kyoshin/cf/CfCamEvent_1.cpp"),
-            Object(NonMatching, "kyoshin/cf/CfGameManager.cpp"),
+            Object(Matching, "kyoshin/cf/CfGameManager.cpp"),
             Object(Matching, "kyoshin/cf/CtrlEnemy.cpp"),
             Object(Matching, "kyoshin/cf/CtrlMoveBase.cpp"),
             # CtrlMoveEne: game default -inline auto (no "-inline noauto" pin).  Evidence: retail

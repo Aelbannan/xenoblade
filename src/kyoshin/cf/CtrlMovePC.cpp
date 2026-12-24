@@ -56,7 +56,7 @@ extern "C" {
 // Inline: retail builds the bool result (li 1 / li 0) and tests it in both callers.
 inline bool cf::CtrlMovePC::ensureTask() {
     if (mTask == NULL) {
-        cf::CfObjectMap* gm = cf::CfGameManager::getGameSubManager();
+        cf::CfObjectMap* gm = cf::CfGameManager::getMap();
         if (gm != NULL) {
             CWalkerSet* pool = &gm->mNodePool;
             if (pool != NULL && pool->mData != NULL) {
@@ -76,7 +76,7 @@ inline bool cf::CtrlMovePC::ensureTask() {
 // Inline: the same expansion appears at each reset.
 inline void cf::CtrlMovePC::releaseTask() {
     if (mTask != 0) {
-        cf::CfObjectMap* gm = cf::CfGameManager::getGameSubManager();
+        cf::CfObjectMap* gm = cf::CfGameManager::getMap();
         if (gm != 0) {
             CWalkerSet* p = &gm->mNodePool;
             if (p != 0) {
@@ -125,24 +125,7 @@ CtrlMovePC::CtrlMovePC(CtrlPc* owner, CfObjectMove* obj) : CtrlMoveBase(owner) {
 
     mFloat100 = 0.0f;
 
-    mArr124[17] = 0;
-    mArr124[16] = 0;
-    mArr124[15] = 0;
-    mArr124[14] = 0;
-    mArr124[13] = 0;
-    mArr124[12] = 0;
-    mArr124[11] = 0;
-    mArr124[10] = 0;
-    mArr124[9]  = 0;
-    mArr124[8]  = 0;
-    mArr124[7]  = 0;
-    mArr124[6]  = 0;
-    mArr124[5]  = 0;
-    mArr124[4]  = 0;
-    mArr124[3]  = 0;
-    mArr124[2]  = 0;
-    mArr124[1]  = 0;
-    mArr124[0]  = 0;
+    clearCounters();
 
     mObject = MapFx_ResolveOwner(obj);
     mShort120 = 1;
@@ -191,17 +174,6 @@ void cf::CtrlMovePC::releaseTaskReset() {
     this->releaseWalkNode();
 }
 
-// Zero the 18-short array at 0x124..0x146 (retail emits 18 explicit sth).
-static inline void zeroArr(CtrlMovePC* s) {
-    s->mArr124[17]=0; s->mArr124[16]=0; s->mArr124[15]=0; s->mArr124[14]=0;
-    s->mArr124[13]=0; s->mArr124[12]=0; s->mArr124[11]=0; s->mArr124[10]=0;
-    s->mArr124[9]=0;  s->mArr124[8]=0;  s->mArr124[7]=0;  s->mArr124[6]=0;
-    s->mArr124[5]=0;  s->mArr124[4]=0;  s->mArr124[3]=0;  s->mArr124[2]=0;
-    s->mArr124[1]=0;  s->mArr124[0]=0;
-}
-
-
-
 // condFullReset - conditional full reset + task release (0x198)
 void cf::CtrlMovePC::condFullReset(int flag) {
     if (flag != 0) {
@@ -216,7 +188,7 @@ void cf::CtrlMovePC::condFullReset(int flag) {
         mVecB4 = ml::CVec3::zero;
         mVec90 = ml::CVec3::zero;
         mFloat100 = 0.0f;
-        zeroArr(this);
+        clearCounters();
         releaseTask();
         mFlags4C = 0x80000100u;
     } else {
@@ -238,7 +210,7 @@ void cf::CtrlMovePC::resetAndSetPos(const ml::CVec3* pos) {
         mVecB4 = ml::CVec3::zero;
         mVec90 = ml::CVec3::zero;
         mFloat100 = 0.0f;
-        zeroArr(this);
+        clearCounters();
         releaseTask();
     }
     mVec6C = *pos;
@@ -262,24 +234,7 @@ int cf::CtrlMovePC::updateTop() {
         mFloatParam1 = 32.0f;      // 32.0
         mObject->mColi.setLevel(100);
         static_cast<cf::CtrlAct*>(mpDataPtr)->updateData70();
-        mArr124[17] = 0;
-        mArr124[16] = 0;
-        mArr124[15] = 0;
-        mArr124[14] = 0;
-        mArr124[13] = 0;
-        mArr124[12] = 0;
-        mArr124[11] = 0;
-        mArr124[10] = 0;
-        mArr124[9]  = 0;
-        mArr124[8]  = 0;
-        mArr124[7]  = 0;
-        mArr124[6]  = 0;
-        mArr124[5]  = 0;
-        mArr124[4]  = 0;
-        mArr124[3]  = 0;
-        mArr124[2]  = 0;
-        mArr124[1]  = 0;
-        mArr124[0]  = 0;
+        clearCounters();
         mStateFunc = &cf::CtrlMovePC::enterApproach;
     }
 

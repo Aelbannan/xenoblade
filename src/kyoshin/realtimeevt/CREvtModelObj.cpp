@@ -139,7 +139,7 @@ void CREvtModelObj::setEventData(nw4r::g3d::ResFileData* pData, const EvtSeqMode
     }
 
     if ((mPtr1C->mFlags & 0x80) && mModel != nullptr) {
-        if (cf::CfGameManager::isVisionPackLoaded()) {
+        if (cf::CfGameManager::isNewGamePlus()) {
             mModel->setFlag2OnTree(0);
         }
     }
@@ -539,9 +539,9 @@ void CREvtModelObj::stepSetup() {
                     }
                 }
                 if (mModel->flags7A4.test(0x800000)) {
-                    if (CfGameManager::getGameSubManager() != nullptr &&
-                        reinterpret_cast<void**>(CfGameManager::getGameSubManager())[0x98 / 4] != nullptr) {
-                        mModel->vfunc78(reinterpret_cast<CScnItemModel**>(CfGameManager::getGameSubManager())[0x98 / 4]);
+                    if (CfGameManager::getMap() != nullptr &&
+                        reinterpret_cast<void**>(CfGameManager::getMap())[0x98 / 4] != nullptr) {
+                        mModel->vfunc78(reinterpret_cast<CScnItemModel**>(CfGameManager::getMap())[0x98 / 4]);
                     }
                 }
                 if (mAllocData2 != nullptr) {
@@ -615,9 +615,9 @@ void CREvtModelObj::stepSetup() {
                     }
                 }
                 if (mModel->flags7A4.test(0x800000)) {
-                    if (CfGameManager::getGameSubManager() != nullptr &&
-                        reinterpret_cast<void**>(CfGameManager::getGameSubManager())[0x98 / 4] != nullptr) {
-                        mModel->vfunc78(reinterpret_cast<CScnItemModel**>(CfGameManager::getGameSubManager())[0x98 / 4]);
+                    if (CfGameManager::getMap() != nullptr &&
+                        reinterpret_cast<void**>(CfGameManager::getMap())[0x98 / 4] != nullptr) {
+                        mModel->vfunc78(reinterpret_cast<CScnItemModel**>(CfGameManager::getMap())[0x98 / 4]);
                     }
                 }
                 if (mAllocData2 != nullptr) {

@@ -2,7 +2,7 @@
 #include "monolib/scn/CScnItemCamera.hpp"
 #include "kyoshin/cf/CfCamEvent.hpp"
 #include "kyoshin/cf/CfCamSymbols.hpp"
-#include "kyoshin/cf/CfGameManager.hpp"  // canonical isTimerActive declaration
+#include "kyoshin/cf/CfGameManager.hpp"  // canonical isInBattle declaration
 #include "kyoshin/cf/object/CfObjectModel.hpp"  // gimmick-list payload owner
 #include "monolib/util/MemManager.hpp"  // canonical mtl::MemManager::allocate
 #include "nw4r/db/db_assert.h"  // canonical nw4r::db::Warning
@@ -168,7 +168,7 @@ void CfCamEvent::frameDriver() {
     if (testGameFlag(0x00400000) || testGameFlag(0x00040000)) {
         flagByte = 0;
         follow = false;
-    } else if (cf::CfGameManager::isTimerActive() != 0) {
+    } else if (cf::CfGameManager::isInBattle() != 0) {
         follow = true;
     }
 
@@ -225,8 +225,8 @@ void CfCamEvent::frameDriver() {
     }
     if (mAngleTriggerCountdown > 0 && --mAngleTriggerCountdown == 0) {
         // Flush the camera event nodes once the trigger countdown hits 0.
-        for (reslist<CfObject*>::iterator it = CfGameManager::getFirstGimmick()->begin();
-             it != CfGameManager::getFirstGimmick()->end(); ++it) {
+        for (reslist<CfObject*>::iterator it = CfGameManager::getNpcList()->begin();
+             it != CfGameManager::getNpcList()->end(); ++it) {
             CfObjectModel* payload = static_cast<CfObjectModel*>(*it);
             if (payload->mModel != 0) {
                 if ((payload->mFlags68 & 0x8000) == 0) {

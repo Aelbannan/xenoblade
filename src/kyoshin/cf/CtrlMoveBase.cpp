@@ -61,7 +61,7 @@ static inline void lerpVel(CtrlMoveBase* move, ml::CVec3* dir) {
 // slot empty and still reports success (retail behaviour).
 inline bool CtrlMoveBase::ensureWalkNode() {
     if (this->mpSomePtr == NULL) {
-        cf::CfObjectMap* gm = cf::CfGameManager::getGameSubManager();
+        cf::CfObjectMap* gm = cf::CfGameManager::getMap();
         if (gm != NULL) {
             CWalkerSet* pool = &gm->mNodePool;
             if (pool != NULL) {
@@ -113,7 +113,7 @@ int CtrlMoveBase::updateMove(ml::CVec3* out, const ml::CVec3* src, int lerp, int
     mFlagsU16_1 &= ~0x2;
 
     if (mpSomePtr == 0) {
-        cf::CfObjectMap* map = cf::CfGameManager::getGameSubManager();
+        cf::CfObjectMap* map = cf::CfGameManager::getMap();
         if (map != 0) {
             CWalkerSet* pool = &map->mNodePool;
             if (pool != 0) {
@@ -307,7 +307,7 @@ void CtrlMoveBase::initMove() {}
 // then clear it.
 void CtrlMoveBase::releaseWalkNode() {
     if (this->mpSomePtr != 0) {
-        cf::CfObjectMap* gm = cf::CfGameManager::getGameSubManager();
+        cf::CfObjectMap* gm = cf::CfGameManager::getMap();
         if (gm && &gm->mNodePool) {
             gm->mNodePool.releaseNode(this->mpSomePtr);
         }

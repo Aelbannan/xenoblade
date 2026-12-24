@@ -821,7 +821,7 @@ int CfRes_acquireSlot(int id, int incRef, int incCount) {
             // Ids 3 and 8 share a slot: take over the partner's slot unless
             // the game manager still needs it.
             if (uid == 3) {
-                if (!cf::CfGameManager::initParticleSystem(8)) {
+                if (!cf::CfGameManager::isActiveMember(8)) {
                     idx = CfRes_findResByHandle(8);
                     if (idx >= 0) {
                         inst->mTable7[idx].clearField4();
@@ -833,7 +833,7 @@ int CfRes_acquireSlot(int id, int incRef, int incCount) {
                     return -1;
                 }
             } else if (uid == 8) {
-                if (!cf::CfGameManager::initParticleSystem(3)) {
+                if (!cf::CfGameManager::isActiveMember(3)) {
                     idx = CfRes_findResByHandle(3);
                     if (idx >= 0) {
                         inst->mTable7[idx].clearField4();
@@ -1449,7 +1449,7 @@ int cf::CfRes::dispatchLoad(u32 packed, int flag, int kind) {
     return result;
 }
 
-extern u32 gmQueuedEventCount;
+extern u32 gmPreloadedEvent;
 
 // Async file-read completion for the resource manager:
 // pass the event and its owning-handle field into the per-event handler.
@@ -1723,7 +1723,7 @@ void cf::CfRes::updateSlot16C(u32 size) {
     if (vc != 0) {
         u16 first;
         u16 second;
-        cf::CfGameManager::getEventHalfwordPair(&first, &second);
+        cf::CfGameManager::getMapAndArea(&first, &second);
         u32 packed = CfRes_packThreeFields(0x1d, first, second);
         p->initFields4(packed, 0, vc, size);
         p->resetState2();

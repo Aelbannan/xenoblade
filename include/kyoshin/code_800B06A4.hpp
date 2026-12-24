@@ -287,8 +287,8 @@ inline void gflag_setBits(unsigned long flags) { gEventSequenceFlags.set(flags);
 inline void gflagClearAll() { gEventSequenceFlags.clear(); }
 inline u32 getGlobalU32_40F4() { return (u32)::cf::CfBdat::spItmWpnListFileData; }
 inline u16 getGlobalU16_4314() { return sPartsChangeLoadState; }
-inline u16 getGlobalU16_3E42() { return gmGlobalFlag42; }
-inline u16 getGlobalU16_3E44() { return gmGlobalFlag44; }
+inline u16 getGlobalU16_3E42() { return gmMapId; }
+inline u16 getGlobalU16_3E44() { return gmAreaId; }
 inline void gflagNandMask(int mask) { gEventSequenceFlags.reset(mask); }
 void gmCallInit1954();
 cf::CfObjectMap* gmSpawnAfterAA2(u32 first, u32 second);

@@ -179,8 +179,8 @@ void CTaskGameCf::setPooledMove(){
             }
         }
 
-        cf::CfGameManager::func_80086B5C(mClockHour, mClockMinute, 0);
-        cf::CfGameManager::func_8007E514(mMapId, mMapSub,
+        cf::CfGameManager::setClock(mClockHour, mClockMinute, 0);
+        cf::CfGameManager::enterMap(mMapId, mMapSub,
             mScriptName.mString[0] ? mScriptName.c_str() : nullptr, mScriptNameIndex, NandImageLive());
         Env_CreateTask(pTaskGame, pTaskGame->getScene());
         CTaskCulling::create(pTaskGame, pTaskGame->getScene());

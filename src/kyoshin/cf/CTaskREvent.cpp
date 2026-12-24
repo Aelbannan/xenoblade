@@ -216,9 +216,9 @@ void evtFillCharEntry(u32 index) {
     // Rows and columns are numbered from 1 in the table; column 5 is the word.
     for (s32 row = 1; row < 8; row++) {
         for (s32 col = 0; col <= 4; col++) {
-            CtrlRemote_GetFileEventIds()->eventTable.mBytes[index][row - 1][col] = cf::CfGameManager::getBdatEntryColumn(row, col) >> 10;
+            CtrlRemote_GetFileEventIds()->eventTable.mBytes[index][row - 1][col] = cf::CfGameManager::getCharSlotRes(row, col) >> 10;
         }
-        u32 word = cf::CfGameManager::getBdatEntryColumn(row, 5);
+        u32 word = cf::CfGameManager::getCharSlotRes(row, 5);
         CtrlRemote_GetFileEventIds()->eventTable.mWords[index][row - 1] = word;
     }
     u16 hi = 0xC;
@@ -412,9 +412,9 @@ void evtTeardownActive() {
         gEventMgr->field_0x1D0 = cf::CTaskREvent::EVENT_FILE_STATE_IDLE;
     }
     gEventMgr->field_0x6C &= ~1;
-    if (cf::CfGameManager::getGameSubManager() != 0) {
-        if (&cf::CfGameManager::getGameSubManager()->mMpf != 0) {
-            cf::CfGameManager::getGameSubManager()->mMpf.flushMpfBuffer();
+    if (cf::CfGameManager::getMap() != 0) {
+        if (&cf::CfGameManager::getMap()->mMpf != 0) {
+            cf::CfGameManager::getMap()->mMpf.flushMpfBuffer();
         }
     }
     if (gEventMgr->field_0x1BC != 0) {
@@ -521,9 +521,9 @@ void cf::CTaskREvent::Term() {
                 gEventMgr->field_0x1D0 = EVENT_FILE_STATE_IDLE;
             }
             gEventMgr->field_0x6C &= ~1;
-            if (cf::CfGameManager::getGameSubManager() != 0) {
-                if (&cf::CfGameManager::getGameSubManager()->mMpf != 0) {
-                    cf::CfGameManager::getGameSubManager()->mMpf.flushMpfBuffer();
+            if (cf::CfGameManager::getMap() != 0) {
+                if (&cf::CfGameManager::getMap()->mMpf != 0) {
+                    cf::CfGameManager::getMap()->mMpf.flushMpfBuffer();
                 }
             }
             if (gEventMgr->field_0x1BC != 0) {
@@ -586,7 +586,7 @@ inline void cf::CTaskREvent::setClock() {
     hour = hour / 1000 % 24;
     minute = 0.06f * (f32)((s32)field_0x1E4 % 1000);
     second = 60.0f * (minute - (f32)(s32)minute);
-    cf::CfGameManager::func_80086B5C((u16)hour, (u16)(s32)minute, 0);
+    cf::CfGameManager::setClock((u16)hour, (u16)(s32)minute, 0);
     ((CTaskEnvironment*)getGlobalSda())->SetClock((u16)hour, (u16)(s32)minute, (u16)(s32)second);
 }
 
@@ -685,9 +685,9 @@ void cf::CTaskREvent::Move() {
     // Delayed game-manager notification countdown.
     if (field_0x1B8 > 0) {
         if (--field_0x1B8 == 0) {
-            if (cf::CfGameManager::getGameSubManager() != 0) {
-                if (&cf::CfGameManager::getGameSubManager()->mMpf != 0) {
-                    cf::CfGameManager::getGameSubManager()->mMpf.flushMpfBuffer();
+            if (cf::CfGameManager::getMap() != 0) {
+                if (&cf::CfGameManager::getMap()->mMpf != 0) {
+                    cf::CfGameManager::getMap()->mMpf.flushMpfBuffer();
                 }
             }
         }
@@ -729,8 +729,8 @@ void cf::CTaskREvent::Move() {
     if ((gmGameFlags & 0x04000000) != 0) {
         cf::CVisionSub* vision = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
         if (vision != 0 && (vision->mFlags & 0x00020000) != 0) {
-            for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::getGimmickListHead()->begin();
-                 it != cf::CfGameManager::getGimmickListHead()->end(); it++) {
+            for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::getPcList()->begin();
+                 it != cf::CfGameManager::getPcList()->end(); it++) {
                 cf::CfObjectPc* pc = getCfObjectPc(static_cast<cf::CfObjectMove*>(*it));
                 if (pc != 0) {
                     CScnItemModelNw4r* model = pc->mModel;
@@ -744,15 +744,15 @@ void cf::CTaskREvent::Move() {
 
     if ((battleFade ^ ((field_0x6C >> 10) & 1)) != 0 || battleFade != 0) {
         if (battleFade != 0) {
-            for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::getGimmickListHead()->begin();
-                 it != cf::CfGameManager::getGimmickListHead()->end(); it++) {
+            for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::getPcList()->begin();
+                 it != cf::CfGameManager::getPcList()->end(); it++) {
                 cf::CfObjectPc* pc = getCfObjectPc(static_cast<cf::CfObjectMove*>(*it));
                 if (pc != 0) {
                     pc->setTransparency(0.99f);
                 }
             }
-            for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::getGimmickList()->begin();
-                 it != cf::CfGameManager::getGimmickList()->end(); it++) {
+            for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::getEnemyList()->begin();
+                 it != cf::CfGameManager::getEnemyList()->end(); it++) {
                 cf::CfObjectEne* ene = getEffOwner__(*it);
                 if (ene != 0) {
                     u32 o0, o1, o2, o3;
@@ -766,15 +766,15 @@ void cf::CTaskREvent::Move() {
             CTaskLOD::deactivateLOD(4);
             CTaskLOD::deactivateLOD(5);
         } else {
-            for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::getGimmickListHead()->begin();
-                 it != cf::CfGameManager::getGimmickListHead()->end(); it++) {
+            for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::getPcList()->begin();
+                 it != cf::CfGameManager::getPcList()->end(); it++) {
                 cf::CfObjectPc* pc = getCfObjectPc(static_cast<cf::CfObjectMove*>(*it));
                 if (pc != 0) {
                     pc->setTransparency(0.0f);
                 }
             }
-            for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::getGimmickList()->begin();
-                 it != cf::CfGameManager::getGimmickList()->end(); it++) {
+            for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::getEnemyList()->begin();
+                 it != cf::CfGameManager::getEnemyList()->end(); it++) {
                 cf::CfObjectEne* ene = getEffOwner__(*it);
                 if (ene != 0) {
                     u32 o0, o1, o2, o3;
@@ -868,9 +868,9 @@ void cf::CTaskREvent::updateBusyDimming(int arg) {
             }
         }
     }
-    cf::CfCam* cam = cf::CfGameManager::getCameraDataBlock();
+    cf::CfCam* cam = cf::CfGameManager::getCamera();
     if (cam != 0) {
-        cam = cf::CfGameManager::getCameraDataBlock();
+        cam = cf::CfGameManager::getCamera();
         if (cam->mCamera != 0) {
             u32 mgrFlag;
             if (gEventMgr != 0) {
@@ -879,7 +879,7 @@ void cf::CTaskREvent::updateBusyDimming(int arg) {
                 mgrFlag = 0;
             }
             if (mgrFlag == 0) {
-                CScnItemCamera* obj = cf::CfGameManager::getCameraDataBlock()->mCamera;
+                CScnItemCamera* obj = cf::CfGameManager::getCamera()->mCamera;
                 obj->mNearZ = 0.1f;
                 obj->mFarZ = 85000.0f;
                 obj->depthUp();
@@ -1016,7 +1016,7 @@ bool cf::CTaskREvent::OnFileEvent(CEventFile* pEventFile) {
                     u32 out0, out1, out2, out3;
                     Tok_Unpack(found->field_0x20, &out0, &out1, &out2, &out3);
                     if (out0 == 1) {
-                        if (out1 == gmGlobalFlag42 && out2 == gmGlobalFlag44) {
+                        if (out1 == gmMapId && out2 == gmAreaId) {
                             gmGameFlags |= 0x02000000;
                             this->field_0x1D0 = EVENT_FILE_STATE_START_SEQ;
                         } else {

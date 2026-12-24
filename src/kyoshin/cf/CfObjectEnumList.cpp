@@ -92,7 +92,7 @@ void cf::CfObjEnumList::startEnumObjects(u32 param, u32 param2) {
 
 
 int probePartnerSegment(cf::CfObjEnumList* list, cf::CfObjectMove* aux,
-ml::CVec3* spot);
+const ml::CVec3* spot);
 
 #define ENUM_BASIC_FILTERS(rejected_, object_, options_, compare_)           \
     do {                                                                     \
@@ -1708,17 +1708,16 @@ u32 cf::CfObjEnumList::findPrevCleanObjectId(int index) {
 // arg to ScnColi_QuerySegment has the larger Y.  A lazy-initialized 12-float probe
 // table (4 diagonal offsets) is added to both corners; any probe hit returns 1.
 int probePartnerSegment(cf::CfObjEnumList* list, cf::CfObjectMove* aux,
-                             ml::CVec3* spot) {
+                             const ml::CVec3* spot) {
     if (aux == 0) {
         return 1;
     }
     ml::CVec3 objPos;
     ml::CVec3 spotPos;
     ml::CVec3 zero;
-    f32 z = spot->z;
-    f32 y = spot->y;
-    f32 x = spot->x;
-    spotPos.set(x, y, z);
+    spotPos.x = spot->x;
+    spotPos.y = spot->y;
+    spotPos.z = spot->z;
     ml::CMat34* mtx = aux->getMoveNodeMatrix();
     if (mtx != 0) {
         ml::CVec3 trans = mtx->getTranslation();

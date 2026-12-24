@@ -424,10 +424,9 @@ static inline u8 CItem_getMasterRank(u32 row) {
 // fill the gem records from the family's "jwl_skill1".. columns (three for a
 // weapon, one for armour).
 void cf::ItemEquipImpl::setup(CItemData* item) {
-    item->mEntries[0] = -1;
-    item->mEntries[1] = -1;
-    item->mEntries[2] = -1;
-    item->mEntries[3] = -1;
+    for (u16 i = 0; i < ARRAY_SIZE(item->mEntries); i++) {
+        item->mEntries[i] = -1;
+    }
     item->reCount();
     if (item->mWord.mId != 0) {
         s32 idx = strlen(sItemSingleColumn) - 1;
@@ -1678,7 +1677,7 @@ static inline void CItem_clearKindSlotGems(u32 kind) {
 // against the compacted indices and the party slot arrays (mArr1/mArr2/
 // mArr3), handing each (amount, item id) pair to the kind-impl setSlotGemId.
 s32 CItem_rebuildBoxTables() {
-    cf::CfGameManager::syncItemGroups();
+    cf::CfGameManager::checkAllItems();
     s16* buf = (s16*)mtl::MemManager::allocate_head(
         mtl::MemManager::getHandleMEM2(), 0x960, 4);
     CItemPartySlots slots;  // 0x290
@@ -1739,7 +1738,7 @@ s32 CItem_rebuildBoxTables() {
         }
     }
     if (buf != 0) mtl::MemManager::deallocate(buf);
-    cf::CfGameManager::syncItemGroups();
+    cf::CfGameManager::checkAllItems();
     return 1;
 }
 

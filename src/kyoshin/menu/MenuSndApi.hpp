@@ -105,6 +105,8 @@ public:
 // produce the retail mangled symbol names.
 void MenuSnd_PauseAll(s32 pause);
 s32 MenuSnd_IsSlotLive(s32 index);
+s32 MenuSnd_IsSlotFree(s32 index);
+s32 MenuSnd_CheckEventBgmEnd();
 // Actions at the end of a fade are those of CLibCri::fadeStreamVolume.
 void MenuSnd_SetVolume(s32 index, u32 action, float volume, float fadeTime);
 void MenuSnd_StopBgm(s32 clearName, float fadeTime);

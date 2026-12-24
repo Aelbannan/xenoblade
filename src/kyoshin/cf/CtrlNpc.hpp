@@ -112,8 +112,8 @@ namespace cf { class CtrlMoveNpc; }
 
 // bdat tables / strings used by CtrlNpc::updateTalk.
 // The page-hint halfwords sprintf'd into the bdat file name.
-extern u16 gmGlobalFlag42;
-extern u16 gmGlobalFlag44;
+extern u16 gmMapId;
+extern u16 gmAreaId;
 extern const char* gNpcAutotalkColumnNames[];     // 6 per-kind column names
 extern const char* gNpcTimeColumnNames[];     // per-row column names (index / 3)
 extern const char* gNpcTimeColumnNamesAlt[];     // per-row column names (index / 3)

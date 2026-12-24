@@ -279,7 +279,7 @@ namespace cf {
         // Bdat row id of an equip slot.
         u32 getSlotRowId(u16 slot) const { return field_02[slot]; }
         // Per-slot forms. Retail's copies stand in the CfGameManager TU, in the order in which
-        // fillPcSpawnRecord uses them (getBaseRow5: after syncBdatDataCache).
+        // fillPcSpawnRecord uses them (getBaseRow5: after loadCharResources).
         u32 getSlotRes0() { return getSlotRes(0); }
         u32 getSlotRes1() { return getSlotRes(1); }
         u32 getSlotRes2() { return getSlotRes(2); }

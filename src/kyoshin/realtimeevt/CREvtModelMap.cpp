@@ -72,14 +72,14 @@ CREvtModelMap::~CREvtModelMap()
 {
     if (mIsGuest) {
         setVisible(0);
-        if (cf::CfGameManager::getGameSubManager()) {
-            cf::CfGameManager::getGameSubManager()->setVisible(1);
+        if (cf::CfGameManager::getMap()) {
+            cf::CfGameManager::getMap()->setVisible(1);
         }
         CTaskLOD::enableLOD();
         if (mCreatureCount > 0) {
             s32 i = 0;
-            for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::spawnGimmickEntity()->begin();
-                 it != cf::CfGameManager::spawnGimmickEntity()->end(); it++, i++) {
+            for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::getObjList()->begin();
+                 it != cf::CfGameManager::getObjList()->end(); it++, i++) {
                 (*it)->setVisible(mCreatureState[i] != 0);
             }
         }
@@ -157,8 +157,8 @@ void CREvtModelMap::disablePoints()
     if (CREvtModelMap::sLoadingGuest) {
         return;
     }
-    if (cf::CfGameManager::getGameSubManager()) {
-        cf::CfGameManager* mgr = (cf::CfGameManager*)cf::CfGameManager::getGameSubManager();
+    if (cf::CfGameManager::getMap()) {
+        cf::CfGameManager* mgr = (cf::CfGameManager*)cf::CfGameManager::getMap();
         reinterpret_cast<cf::CfObject*>(mgr)->setVisible(0);
         CTaskLOD::disableLOD();
     }
@@ -169,7 +169,7 @@ void CREvtModelMap::enablePoints()
     if (CREvtModelMap::sLoadingGuest) {
         return;
     }
-    cf::CfGameManager* mgr = (cf::CfGameManager*)cf::CfGameManager::getGameSubManager();
+    cf::CfGameManager* mgr = (cf::CfGameManager*)cf::CfGameManager::getMap();
     reinterpret_cast<cf::CfObject*>(mgr)->setVisible(1);
     CTaskLOD::enableLOD();
 }
@@ -190,7 +190,7 @@ void CREvtModelMap::loadFiles()
         sLoadingGuest = this;
         mCallback = static_cast<void (CREvtObj::*)()>(&CREvtModelMap::update);
         mFlags |= 0x11;
-        cf::CfObjectMap* mgr = cf::CfGameManager::getGameSubManager();
+        cf::CfObjectMap* mgr = cf::CfGameManager::getMap();
         Tok_FormatStr(mBasePath, mgr->mResToken, 1, 0);
         mBasePath += ".lod";
     } else {
@@ -314,19 +314,19 @@ void CREvtModelMap::update()
 void CREvtModelMap::onEvent(u32 visible)
 {
     if (mIsGuest) {
-        cf::CfGameManager* mgr = (cf::CfGameManager*)cf::CfGameManager::getGameSubManager();
+        cf::CfGameManager* mgr = (cf::CfGameManager*)cf::CfGameManager::getMap();
         if (mgr) {
             if (REvtCam_IsMode2B0Eq1()) {
-                cf::CfGameManager::getGameSubManager()->mMpf.mFlags &= ~MpfMapPart::FLAG_VISIBLE;
+                cf::CfGameManager::getMap()->mMpf.mFlags &= ~MpfMapPart::FLAG_VISIBLE;
             } else if (visible) {
-                cf::CfGameManager::getGameSubManager()->mMpf.mFlags |= MpfMapPart::FLAG_VISIBLE;
+                cf::CfGameManager::getMap()->mMpf.mFlags |= MpfMapPart::FLAG_VISIBLE;
             }
         }
     }
     if (mVisible != visible) {
         if (mIsGuest) {
-            if (cf::CfGameManager::getGameSubManager()) {
-                cf::CfGameManager::getGameSubManager()->setVisible(visible);
+            if (cf::CfGameManager::getMap()) {
+                cf::CfGameManager::getMap()->setVisible(visible);
             }
             if (visible) {
                 CTaskLOD::restorePrimaryLOD();
@@ -342,8 +342,8 @@ void CREvtModelMap::onEvent(u32 visible)
                 cf::CfMapEffectManager::setVisible(visible);
             }
             s32 i = 0;
-            for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::spawnGimmickEntity()->begin();
-                 it != cf::CfGameManager::spawnGimmickEntity()->end(); it++) {
+            for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::getObjList()->begin();
+                 it != cf::CfGameManager::getObjList()->end(); it++) {
                 if (!visible) {
                     int v = (*it)->isVisible();
                     mCreatureState[i] = (u8)v;
@@ -364,9 +364,9 @@ void CREvtModelMap::onEvent(u32 visible)
                 }
                 if (mFileData3) {
                     mLoadedModelData = gmScene->mLgtCtrl->scnLgtCreateEnvController(mFileData3, 7);
-                    if (cf::CfGameManager::getGameSubManager() &&
-                        cf::CfGameManager::getGameSubManager()->mEnvLgtCtrl) {
-                        IScnEnvCtl* fx = cf::CfGameManager::getGameSubManager()->mEnvLgtCtrl;
+                    if (cf::CfGameManager::getMap() &&
+                        cf::CfGameManager::getMap()->mEnvLgtCtrl) {
+                        IScnEnvCtl* fx = cf::CfGameManager::getMap()->mEnvLgtCtrl;
                         fx->scnLgtSetFlag31(0);
                     }
                 }
@@ -379,9 +379,9 @@ void CREvtModelMap::onEvent(u32 visible)
                 if (mLoadedModelData) {
                     gmScene->mLgtCtrl->scnLgtRemoveLgtItem(mLoadedModelData);
                     mLoadedModelData = 0;
-                    if (cf::CfGameManager::getGameSubManager() &&
-                        cf::CfGameManager::getGameSubManager()->mEnvLgtCtrl) {
-                        IScnEnvCtl* fx = cf::CfGameManager::getGameSubManager()->mEnvLgtCtrl;
+                    if (cf::CfGameManager::getMap() &&
+                        cf::CfGameManager::getMap()->mEnvLgtCtrl) {
+                        IScnEnvCtl* fx = cf::CfGameManager::getMap()->mEnvLgtCtrl;
                         fx->scnLgtSetFlag31(1);
                     }
                 }
@@ -392,7 +392,7 @@ void CREvtModelMap::onEvent(u32 visible)
     }
     if (mIsGuest) {
         s32 isZero = (REvtCam_IsMode2B0Eq2() == 0);
-        cf::CfObjectMap* m3 = cf::CfGameManager::getGameSubManager();
+        cf::CfObjectMap* m3 = cf::CfGameManager::getMap();
         if (isZero) {
             m3->mMpf.mFlags |= MpfMapPart::FLAG_PAINT_MODE;
         } else {
@@ -404,8 +404,8 @@ void CREvtModelMap::onEvent(u32 visible)
 void CREvtModelMap::setVisible(int visible)
 {
     if (mIsGuest) {
-        if (cf::CfGameManager::getGameSubManager()) {
-            cf::CfGameManager::getGameSubManager()->setMono(visible);
+        if (cf::CfGameManager::getMap()) {
+            cf::CfGameManager::getMap()->setMono(visible);
         }
         if (getGlobalSda()) {
             u8* sda = getGlobalSda();

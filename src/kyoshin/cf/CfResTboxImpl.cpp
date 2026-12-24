@@ -38,7 +38,7 @@ void CfResTboxImpl::load() {
     mObject->mModelData = 0;
     cf::CfObjectMove* parent = mObject;
     parent->mMotionData = 0;
-    if (cf::CfGameManager::getEffectFlagState() == 0) return;
+    if (cf::CfGameManager::isMapReady() == 0) return;
     if (gmGameFlags & 0x100000) return;
     if (cf::CfGameManager::isSceneActive() != 0) return;
     ResInfoEntry* entry = CfRes_getTboxEntry();

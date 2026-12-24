@@ -266,7 +266,7 @@ void CfGimmickJump::startLift() {
 
     if (mTimer >= (f32)(mWait * 30)) {
         mTimer = mWait * 30;
-        field_78 = static_cast<CfObjectEff*>(cf::CfGameManager::createBattleActor(mJumpEffect, 0));
+        field_78 = static_cast<CfObjectEff*>(cf::CfGameManager::createMapEffect(mJumpEffect, 0));
         if (field_78 != 0) {
             field_78->mFieldB0 = this;
             if ((mEffectAttr & 0x10) != 0) {

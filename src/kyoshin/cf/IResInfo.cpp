@@ -174,7 +174,7 @@ namespace cf {
 void IResInfoObj::onLoaded(ResInfoEntry* entry) {
     if (entry->field_0x10 == 0) {
         u16 a, b;
-        cf::CfGameManager::getEventHalfwordPair(&a, &b);
+        cf::CfGameManager::getMapAndArea(&a, &b);
         u8* result = CfRes_findEntryById(entry, (b << 10) | ((a << 20) | 0x60000000));
         if (result != 0) {
             EffectRoot* fc18 = &gEffectSystem;
@@ -1119,11 +1119,11 @@ bool ResInfoTable::updateGrids(bool param) {
                 // Keep the entries the current event queue asked for.
                 if (cond && (entries[i].field_0x00 & 0x200)) {
                     u32 count = entries[i].field_0x24;
-                    if (count == gmQueuedEventCount) continue;
+                    if (count == gmPreloadedEvent) continue;
                 }
                 if (flag25 && (entries[i].field_0x00 & 0x400)) {
                     u32 count = entries[i].field_0x24;
-                    if (count == gmQueuedEventCount) continue;
+                    if (count == gmPreloadedEvent) continue;
                 }
                 if (res != 0 && entries[i].update(true, param, false)) {
                     any = true;

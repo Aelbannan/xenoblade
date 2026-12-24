@@ -76,10 +76,7 @@ CfGimmick::CfGimmick() {
     field_6E = 0;
     field_78 = 0;
     field_7C.field_00 = 0;
-    mLod[3] = 0;
-    mLod[2] = 0;
-    mLod[1] = 0;
-    mLod[0] = 0;
+    mLod[0] = mLod[1] = mLod[2] = mLod[3] = 0;
     field_74 = 0;
 }
 
@@ -217,7 +214,7 @@ void CfGimmick_UpdatePartyAnchorState(const cf::CfObjectPoint* partyId, s32 flag
     // guard extra gimmick-party flags.
     if (gmGameFlags & 0x22040000u)
         gGimmickPartyFlags |= 0x4;
-    if (!cf::CfGameManager::isTimerActive())
+    if (!cf::CfGameManager::isInBattle())
         gGimmickPartyFlags |= 0x1;
 }
 
@@ -317,10 +314,7 @@ void CfGimmick::LoadBdatAreaPosIndexed(f32* out, void*, BdatHeader** holder, int
 void CfGimmick::LoadBdatAreaExtentsIndexed(CfGimmickCollider* out, void*, BdatHeader** holder, int v) {
     char** col = (char**)gGimmickBdatColumns;
     u8 c = (u8)(v + 0x41);
-    col[6][0] = c;
-    col[5][0] = c;
-    col[4][0] = c;
-    col[3][0] = c;
+    col[3][0] = col[4][0] = col[5][0] = col[6][0] = c;
     BdatValue rawA = getBdatStringColumnValue(*holder, col[3], field_64);
     out->extents[0] = 0.01f * (f32)rawA.h;
     BdatValue rawB = getBdatStringColumnValue(*holder, col[4], field_64);

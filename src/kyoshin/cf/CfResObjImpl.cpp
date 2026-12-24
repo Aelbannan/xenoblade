@@ -67,7 +67,7 @@ void cf::CfResObjImpl::load() {
     this->mObject->mModelData = 0;
     cf::CfObjectMove* parent = this->mObject;
     parent->mMotionData = 0;
-    if (cf::CfGameManager::getEffectFlagState() == 0) return;
+    if (cf::CfGameManager::isMapReady() == 0) return;
     ResInfoEntry* entry = CfRes_getMapObjEntry();
     int ok = 1;
     if (entry->field_0x2C->isInUse(entry) == 0) ok = 0;
@@ -82,9 +82,9 @@ void cf::CfResObjImpl::load() {
         this->mObject->setModel(obj);
         if (this->mObject->mModel != 0 &&
             this->mObject->mModel->flags7A4.test(0x800000) &&
-            cf::CfGameManager::getGameSubManager() != 0 &&
-            cf::CfGameManager::getGameSubManager()->mModel != 0) {
-            ((CScnItemModel*)this->mObject->mModel)->vfunc78(cf::CfGameManager::getGameSubManager()->mModel);
+            cf::CfGameManager::getMap() != 0 &&
+            cf::CfGameManager::getMap()->mModel != 0) {
+            ((CScnItemModel*)this->mObject->mModel)->vfunc78(cf::CfGameManager::getMap()->mModel);
         }
         this->mObject->setObjScale(anim);
     }

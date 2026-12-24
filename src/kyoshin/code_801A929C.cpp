@@ -103,7 +103,7 @@ class CScn;
 CScn* CfRes_getScene();
 
 void CtrlState::tick(ml::CVec3* unk4, int farArg) {
-    cf::CfCam* cam = cf::CfGameManager::getCameraDataBlock();
+    cf::CfCam* cam = cf::CfGameManager::getCamera();
     if (cam == NULL) {
         return;
     }
@@ -226,7 +226,7 @@ void CtrlState::tick(ml::CVec3* unk4, int farArg) {
     // Directed path: recompute the blend toward the scene pose target, then
     // apply the same D80/presentation-bit volume chain.
     BattleWork_ComputeAim(&m20, &m1C, gmScene->findCamera(-1),
-                  &gmAimPoint, &mPrevPos,
+                  &gmLeaderPos, &mPrevPos,
                   0.5f, 0.5f + mRadius);
     f32 vol = m1C * mVolume;
     CScn* scene = CfRes_getScene();
@@ -449,7 +449,7 @@ void CtrlWork::tick() {
             u32 questEnd = questEndCell.b;
             bool questOk = true;
             if (questId.h != 0) {
-                u32 progress = cf::CfGameManager::getResourceFromTable(questId.h);
+                u32 progress = cf::CfGameManager::getQuestProgress(questId.h);
                 questOk = questStart <= progress && progress <= questEnd;
             }
             if (questOk) {
@@ -521,7 +521,7 @@ int CtrlWork::testModePhase(int phase, int area, int mode) {
 // at the bdat table's first-row index for the table's row count, returning
 // whether any entry's key (+0x2E) equals id.
 bool CtrlWork::checkEffectTableReady(u32 id) {
-    if (cf::CfGameManager::getEffectFlagState() == 0) {
+    if (cf::CfGameManager::isMapReady() == 0) {
         return false;
     }
     BdatHeader* table = cf::CfBdat::spCurMapSeListFileData;
@@ -546,7 +546,7 @@ bool CtrlWork::checkEffectTableReady(u32 id) {
 // store is set, persist scale and kind into the entry.
 // The singleton global is re-read before each access, matching retail.
 void CtrlWork::applyVolume(u32 id, u32 kind, int store, float scale) {
-    if (cf::CfGameManager::getEffectFlagState() == 0) {
+    if (cf::CfGameManager::isMapReady() == 0) {
         return;
     }
     BdatHeader* table = cf::CfBdat::spCurMapSeListFileData;

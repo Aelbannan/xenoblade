@@ -19,8 +19,8 @@ extern CScn* gmScene;
 class CView;
 extern CView* gmCurrentView;
 extern ml::CFlags<u32> gmGameFlags;
-extern u16 gmGlobalFlag42; // current area id
-extern u16 gmGlobalFlag44; // current area sub-id
+extern u16 gmMapId; // current area id
+extern u16 gmAreaId; // current area sub-id
 
 inline bool gmTestGameFlags(u32 mask) {
     return gmGameFlags.test(mask);
@@ -39,7 +39,7 @@ inline bool gmIsPauseMode() {
 }
 
 // Aim-point vector owned by this module (.bss).
-extern ml::CVec3 gmAimPoint;
+extern ml::CVec3 gmLeaderPos;
 
 // Layered CProcess hooks removed by teardownGameManager (.sbss).
 class CProcess;
@@ -47,7 +47,7 @@ extern CProcess* gmResManager;
 extern CProcess* gmTaskMain;
 extern CProcess* gmPadTask;
 
-// Frame counter ticked by func_8007C8C8 (.sbss).
+// Frame counter ticked by runFrame (.sbss).
 extern u32 gmFrameCounter;
 
 // Arts-point table applied when a party member joins (.data).

@@ -109,7 +109,7 @@ s32 CfSoundSlot::readSlotPosition(ml::CVec3* out) {
 void CfSoundSlot::updateSlot() {
     bool active = field_0x2A & 1;
     if (active) {
-        cf::CfCam* mgr = cf::CfGameManager::getCameraDataBlock();
+        cf::CfCam* mgr = cf::CfGameManager::getCamera();
         if (mgr != NULL) {
             readSlotPosition(&mPos);
             CScnItemCamera* cam = mgr->mCamera;

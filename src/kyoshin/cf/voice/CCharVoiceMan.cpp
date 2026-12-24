@@ -257,7 +257,7 @@ interactStore:
 
         // While the story is between 0x109 and 0x115.
         int phase = cf::CfGameManager::getStoryProgress();
-        if (0x108 < phase && 0x116 > phase && ((1 << (gmGlobalFlag42 - 1)) & 0xFE00))
+        if (0x108 < phase && 0x116 > phase && ((1 << (gmMapId - 1)) & 0xFE00))
             m->mFieldFlag = 1;
 
         updateAutoTalk(m);

@@ -37,7 +37,7 @@ CMenuPTState::~CMenuPTState() {}
 // the IScnRender sub-object as a render callback at priority 0xd.
 void CMenuPTState::Init() {
     cf::CfGameManager::setPresentationFlag(true);
-    cf::CfGameManager::processEffectList();
+    cf::CfGameManager::suspendNpcs();
     mBgTex = CBgTex(0);
     mBgTex.BgTex_Acquire_3C14();
     mPartyStateWin = CPartyStateWin(this, mScene);
@@ -53,7 +53,7 @@ void CMenuPTState::Term() {
     mBgTex.BgTex_Release_3D9C();
     mPartyStateWin.TeardownWindow();
     sInstance = nullptr;
-    cf::CfGameManager::processEventList();
+    cf::CfGameManager::resumeNpcs();
     cf::CfGameManager::setPresentationFlag(false);
     CUICfManager::startMapSelectWait();
 }

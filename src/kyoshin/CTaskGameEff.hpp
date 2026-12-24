@@ -12,8 +12,8 @@
 #include "kyoshin/cfsys/CfObjectImplMove.hpp"
 
 // Effect attach helper (retail-unmangled): resolve an effect by id (mode 1:
-// the host's CfObjectMove loader at vtable 0x220, 2: createBattleActor,
-// otherwise createNpcActor) and bind it to the target's CfObjectMove base.
+// the host's CfObjectMove loader at vtable 0x220, 2: createMapEffect,
+// otherwise createCommonEffect) and bind it to the target's CfObjectMove base.
 namespace cf { class CfObjectActor; class CfObjectEff; }
 cf::CfObjectEff* attachEffectById(cf::CfObjectActor* target, cf::CfObjectActor* host, u32 id, u32 mode);
 

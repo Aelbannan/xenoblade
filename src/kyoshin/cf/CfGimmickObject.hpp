@@ -55,7 +55,7 @@ struct CfGimmickObjectStep {
     /* 0x04 */ u8 field_04;    // map-object status id (startAct)
     /* 0x05 */ u8 field_05;    // LOD flags (CfGimmickLodFrame alias)
     /* 0x06 */ u8 field_06;    // LOD id byte (CfGimmickLodFrame alias)
-    /* 0x07 */ u8 field_07;    // area-manager id (createBattleActor)
+    /* 0x07 */ u8 field_07;    // area-manager id (createMapEffect)
     /* 0x08 */ u16 field_08;   // effect/flag bitmask
     /* 0x0A */ u16 field_0A;   // sound id (CfGimmick_PlaySoundAtPosScaled / CfGimmick_PlaySoundAtPos)
     /* 0x0C */ u16 field_0C;   // frame count (CfGimmickLodFrame alias)

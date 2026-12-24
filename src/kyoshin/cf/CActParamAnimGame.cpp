@@ -985,8 +985,8 @@ bool cf::CActParamAnimGame::scanActorList(u32 type) {
     if (obj == 0 || obj->mParent != gmScene) return false;
 
     bool found = false;
-    for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::getGimmickListHead()->begin();
-         it != cf::CfGameManager::getGimmickListHead()->end(); it++) {
+    for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::getPcList()->begin();
+         it != cf::CfGameManager::getPcList()->end(); it++) {
         cf::CfObjectActor* actor = MapFx_ResolveOwner(*it);
         f32 limit = actor->getHp();
         f32 value = actor->getMaxHp();

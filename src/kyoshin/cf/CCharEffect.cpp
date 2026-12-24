@@ -400,8 +400,8 @@ void CCharEffect::updateSlot(u32 idx) {
                     Tok_Unpack(mManager->mResToken, &a, &b, &c, &d);
                     if (a == 4 && b == 20 && c == 2 && d == 1) {
                         CfObjectEne* found = NULL;
-                        reslist<CfObject*>::iterator it = CfGameManager::getGimmickList()->begin();
-                        for (; it != CfGameManager::getGimmickList()->end(); ++it) {
+                        reslist<CfObject*>::iterator it = CfGameManager::getEnemyList()->begin();
+                        for (; it != CfGameManager::getEnemyList()->end(); ++it) {
                             CfObjectEne* ene = getEffOwner__(*it);
                             if (ene != NULL) {
                                 Tok_Unpack(ene->mResToken, &a, &b, &c, &d);

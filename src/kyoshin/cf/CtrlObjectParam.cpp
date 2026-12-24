@@ -105,12 +105,9 @@ void CtrlObjectParam_DestroyWork() {
 }
 
 void cf::CtrlObjectParamEquipStats::init() {
-    items[0] = -1;
-    items[1] = -1;
-    items[2] = -1;
-    items[3] = -1;
-    items[4] = -1;
-    items[5] = -1;
+    for (int i = 0; i < ARRAY_SIZE(items); i++) {
+        items[i] = -1;
+    }
     memset(stats, 0, sizeof(stats));
 }
 

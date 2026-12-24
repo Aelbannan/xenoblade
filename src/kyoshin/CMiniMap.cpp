@@ -1350,7 +1350,7 @@ void CMiniMap::UpdateMapView() {
             }
         }
     } else {
-        f32 angle = 180.0f * cf::CfGameManager::getInstance()->getCameraDataBlock()->getDir()->y / ml::pi;
+        f32 angle = 180.0f * cf::CfGameManager::getInstance()->getCamera()->getDir()->y / ml::pi;
         arrow->SetRotate(nw4r::math::VEC3(0.0f, 0.0f, rot.z - angle + 180.0f));
         rot.z = -angle;
         map->SetRotate(rot);
@@ -1367,8 +1367,8 @@ void CMiniMap::UpdateMapView() {
 
     // The camera marker keeps pointing where the camera looks.
     nw4r::lyt::Pane* camera = mLayout0C->GetRootPane()->FindPaneByName("txt_rot", true);
-    if (camera != NULL && cf::CfGameManager::getInstance()->getCameraDataBlock() != NULL) {
-        f32 angle = 180.0f * cf::CfGameManager::getInstance()->getCameraDataBlock()->getDir()->y / ml::pi;
+    if (camera != NULL && cf::CfGameManager::getInstance()->getCamera() != NULL) {
+        f32 angle = 180.0f * cf::CfGameManager::getInstance()->getCamera()->getDir()->y / ml::pi;
         camera->SetRotate(nw4r::math::VEC3(0.0f, 0.0f, angle));
     }
 

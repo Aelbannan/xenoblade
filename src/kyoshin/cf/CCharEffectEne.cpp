@@ -30,7 +30,7 @@ CfObjectEff* CCharEffectEne::getObj(u32 idx, s32 id) {
         u16 entry = sEneEffectIds[idx];
         if (entry != 0) {
             if (entry < 0x200) {
-                result = static_cast<CfObjectEff*>(CfGameManager::createNpcActor(entry));
+                result = static_cast<CfObjectEff*>(CfGameManager::createCommonEffect(entry));
             } else {
                 result = mManager->createEffect(entry - 0x200);
             }

@@ -222,7 +222,7 @@ extern u32 __ptmf_null[3];
 
 // Party-snapshot fallback data (.bss, 3 words) for missing player slots
 // (NandCopyParty) and the fallback float (.sbss).
-extern f32 gmNandFloat54;
+extern f32 gmLeaderYaw;
 
 // 0x10-byte party snapshot entry {position + angle} filled by NandCopyParty.
 struct CfNandPartyEntry {

@@ -386,7 +386,7 @@ void CfObjectEff::createEffect() {
     // Gated by the game-manager flag; the effect type is packed in the top
     // 5 bits of mResToken. The 0x10/0x11 types also require the source's +0xC
     // word to be clear, otherwise the whole update is skipped.
-    if (cf::CfGameManager::getEffectFlagState() == 0) return;
+    if (cf::CfGameManager::isMapReady() == 0) return;
     if (this->mFlags68 & 0x40) return;
     u32 type = this->mResToken >> 27;
     ResInfoEntry* source = nullptr;
@@ -503,7 +503,7 @@ int CfObjectEff::isVisible() {
 // are the point (both branches advance to the same node).
 void cf::CfObjectEff::notifyDetach_(CfObjectModel* target) {
     // Static member called through the instance: getInstance() is still evaluated.
-    reslist<cf::CfObject*>* list = cf::CfGameManager::getInstance()->clearGimmickFlags();
+    reslist<cf::CfObject*>* list = cf::CfGameManager::getInstance()->getEffectList();
     _reslist_node<cf::CfObject*>* node = list->mStartNodePtr->mNext;
     while (node != list->mStartNodePtr) {
         _reslist_node<cf::CfObject*>* next = node->mNext;
@@ -519,7 +519,7 @@ void cf::CfObjectEff::notifyDetach_(CfObjectModel* target) {
 void cf::CfObjectEff::detachTrgPrt_(IEffectAct* arg) {
     if (arg == 0) return;
     // Static member called through the instance: getInstance() is still evaluated.
-    reslist<cf::CfObject*>* list = cf::CfGameManager::getInstance()->clearGimmickFlags();
+    reslist<cf::CfObject*>* list = cf::CfGameManager::getInstance()->getEffectList();
     _reslist_node<cf::CfObject*>* node = list->mStartNodePtr->mNext;
     while (node != list->mStartNodePtr) {
         cf::CfObjectEff* obj = static_cast<cf::CfObjectEff*>(node->mItem);
@@ -543,7 +543,7 @@ void cf::CfObjectEff::detachTrgPrt_(IEffectAct* arg) {
 void cf::CfObjectEff::reattachTrg__(IEffectAct* arg0, IEffectAct* arg1) {
     if (arg0 == 0) return;
     // Static member called through the instance: getInstance() is still evaluated.
-    reslist<cf::CfObject*>* list = cf::CfGameManager::getInstance()->clearGimmickFlags();
+    reslist<cf::CfObject*>* list = cf::CfGameManager::getInstance()->getEffectList();
     _reslist_node<cf::CfObject*>* node = list->mStartNodePtr->mNext;
     while (node != list->mStartNodePtr) {
         cf::CfObjectEff* obj = static_cast<cf::CfObjectEff*>(node->mItem);

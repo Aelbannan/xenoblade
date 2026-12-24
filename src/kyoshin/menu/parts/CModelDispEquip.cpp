@@ -584,7 +584,7 @@ void CModelDispEquip::BuildEquipModel() {
             fs->flag = 1;
             fs->data = static_cast<u8*>(CfRes_tryResolveToken(holder->equipPtrs[i], &outType));
             if (outType == -1) {
-                cf::CfGameManager::syncFieldData(charId, 0);
+                cf::CfGameManager::requestCharResources(charId, 0);
             }
         }
     }
@@ -702,7 +702,7 @@ int CModelDispEquip::LoadModelArc(u32 param) {
     // Positive-condition nesting: retail branches OVER the body to the shared
     // li r3,0 tail (bne/blt), instead of early-returning from inside.
     if (this->modelFileHandle == 0) {
-        u32 h = cf::CfGameManager::getBdatEntryColumn(param, 5);
+        u32 h = cf::CfGameManager::getCharSlotRes(param, 5);
         // false-init + explicit field stores keep MWCC from emitting the
         // out-of-line FixStr(bool) call - retail inlines the two zero stores.
         ml::FixStr<64> buf(false);

@@ -882,7 +882,7 @@ void cf::CBattleManager::updateBattleManager() {
             _reslist_node<cf::CfObjectActor*>* node = mActorList1.mStartNodePtr->mNext;
             while (node != mActorList1.mStartNodePtr) {
                 cf::CfObjectActor* obj = node->mItem;
-                if (cf::CfGameManager::isGimmickActive(obj) == 0) {
+                if (cf::CfGameManager::isObjectAlive(obj) == 0) {
                     mActorList1.remove(obj);
                     _reslist_node<cf::CfObjectActor*>* n;
                     for (n = mActorList2.mStartNodePtr->mNext; n != mActorList2.mStartNodePtr; n = n->mNext) {
@@ -8432,7 +8432,7 @@ void cf::CBattleManager::func_800F3970(cf::CfObjectActor* obj1, cf::CfObjectActo
 
     if (sBattleEventTable[idx].byteVal != 0) {
         // Cross-actor id lookup (CfGameManager); feeds a /1000 multiplier.
-        s32 result = cf::CfGameManager::getTableValueByPair(
+        s32 result = cf::CfGameManager::getAffinity(
             obj1->mDataIndex,
             obj2->mDataIndex);
         if (result != -1) {

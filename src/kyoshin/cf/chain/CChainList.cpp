@@ -113,7 +113,7 @@ void cf::CChainMember::LinkList(int target, int index) {
 
 // For each actor while @p target is nonzero, advances the chain combo
 // (vtable[6]) and if the actor is chainable (vtable[23]) and there is a
-// distinct next actor, accumulates the arts pair via addTableValueWithClamp.
+// distinct next actor, accumulates the arts pair via addAffinity.
 // The actor pointer is re-read from the list before each use (retail reloads
 // *r31 after every call), and the next-index saturation is `(i+1 < count)
 // ? i+1 : 0` (the retail min idiom yields 0, not count, when i+1 >= count).
@@ -124,7 +124,7 @@ void cf::CChainMember::StepTargets(int target) {
             int next = (i + 1 < (int)mCount) ? (i + 1) : 0;
             if (i != next) {
                 cf::CChainActor* other = mActors[next];
-                cf::CfGameManager::addTableValueWithClamp(
+                cf::CfGameManager::addAffinity(
                     mActors[i]->unk0->mDataIndex,
                     other->unk0->mDataIndex, 0xa);
             }

@@ -88,6 +88,14 @@ public:
     CWalkerNode* mTask;  // 0x11C active move task (pool node)
     s16 mShort120;             // 0x120
     s16 mShort122;             // 0x122
+    // name-guess. Retail stores the counters from the last to the first, as one chain of
+    // assignments does; a loop gives other code.
+    void clearCounters() {
+        mArr124[0] = mArr124[1] = mArr124[2] = mArr124[3] = mArr124[4] = mArr124[5] =
+            mArr124[6] = mArr124[7] = mArr124[8] = mArr124[9] = mArr124[10] = mArr124[11] =
+            mArr124[12] = mArr124[13] = mArr124[14] = mArr124[15] = mArr124[16] = mArr124[17] = 0;
+    }
+
     s16 mArr124[18];           // 0x124..0x146
 };
 

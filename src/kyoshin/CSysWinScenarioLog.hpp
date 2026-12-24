@@ -69,7 +69,7 @@ public:
 #include "kyoshin/cf/CBattleManager.hpp"
 
 extern "C" u16  gNandTeardownFlag;          // pause / non-enemy-scene flag
-extern "C" u16  gmGlobalFlag42;          // current area id (SysWinLog_DriveCounters gate)
+extern "C" u16  gmMapId;          // current area id (SysWinLog_DriveCounters gate)
 
 extern "C" CSysWinScenarioLog* __ct__CSysWinScenarioLog(CSysWinScenarioLog* _this, void* param); // returns this
 

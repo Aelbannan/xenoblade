@@ -56,10 +56,7 @@ CfGimmickEne::CfGimmickEne(int row) {
     for (int i = 0; i < 2; i++) {
         u8* lods = i == 0 ? mLod : mLodB;
         char group = 'a' + i;
-        sGroupColumns[3][0] = group;
-        sGroupColumns[2][0] = group;
-        sGroupColumns[1][0] = group;
-        sGroupColumns[0][0] = group;
+        sGroupColumns[0][0] = sGroupColumns[1][0] = sGroupColumns[2][0] = sGroupColumns[3][0] = group;
         for (int j = 0; j < 4; j++) {
             char* name = sGroupColumns[0];
             name[4] = '1' + j;
@@ -176,7 +173,7 @@ void CfGimmickEne::start() {
     }
     if (mEffect != 0) {
         clearManagerBinding();
-        CfObjectEff* work = static_cast<CfObjectEff*>(cf::CfGameManager::createBattleActor(mEffect, 0));
+        CfObjectEff* work = static_cast<CfObjectEff*>(cf::CfGameManager::createMapEffect(mEffect, 0));
         field_78 = work;
         if (work != 0) {
             work->mFieldB0 = this;

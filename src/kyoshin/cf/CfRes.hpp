@@ -46,7 +46,7 @@ inline void CfRes_setE28Mask(u32 bits) {
     gmPauseFlags.mBits |= bits;
 }
 inline CScn* CfRes_getGameScene() { return gmScene; }
-inline int CfRes_getE30() { return gmQueuedEventCount; }
+inline int CfRes_getE30() { return gmPreloadedEvent; }
 int CfRes_isPackedMarker(u32 packed);
 void CfRes_tryReregisterSlot(int index, u32 packed);
 int CfRes_tryResolveByBits(s32 destination, u32 source, u32 size);

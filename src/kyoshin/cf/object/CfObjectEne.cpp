@@ -502,10 +502,10 @@ void cf::CfObjectEne::loadAttackSet() {
 
 // Bdat lookup helper. Reads the u16 row id at self+0x456C
 // (shifted right 4) and looks up the column value in the BDAT table returned
-// by getGlobalPtr6409C. The cell is returned as a union by value: callers store
+// by getPopSheet. The cell is returned as a union by value: callers store
 // r3 to an expression temporary and read the narrow column from it.
 BdatValue cf::CfObjectEne::getEneBdatColumn(const char* column) {
-    BdatValue value = getBdatStringColumnValue(cf::CfGameManager::getGlobalPtr6409C(), column,
+    BdatValue value = getBdatStringColumnValue(cf::CfGameManager::getPopSheet(), column,
                                        mGroupId >> 4);
     return value;
 }
@@ -513,9 +513,9 @@ BdatValue cf::CfObjectEne::getEneBdatColumn(const char* column) {
 
 
 // Bdat lookup helper (`this` is unused; the table is the
-// getGlobalWord640A4 result).
+// getCurRouteList result).
 BdatValue cf::CfObjectEne::getEneBdatByIndex(const char* col, u32 index) {
-    return getBdatStringColumnValue((u8*)cf::CfGameManager::getGlobalWord640A4(), col, index);
+    return getBdatStringColumnValue((u8*)cf::CfGameManager::getCurRouteList(), col, index);
 }
 
 
@@ -543,7 +543,7 @@ void cf::CfObjectEne::applyEnemyReward() {
     s16 idx = bm3->unk20C8.field_0;
     if (idx != 0) return;
     s32 key = mTarget[0]->field4B0;
-    int channel = gmGlobalFlag42 * 100 + gmGlobalFlag44;
+    int channel = gmMapId * 100 + gmAreaId;
     Bdat_GetTable_AA34();
     bdat = ::cf::CfBdat::spFldDmObjListFileData;
     int first = (int)Bdat_GetRowBase_B41C(bdat);

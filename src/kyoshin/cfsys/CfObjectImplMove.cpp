@@ -593,7 +593,7 @@ void cf::CfObjectImplMove::repositionEffect() {
                 f32 height = evt->field4FC;
                 pos.y = 0.01f + height;
                 if (mLinkEff == nullptr) {
-                    mLinkEff = static_cast<CfObjectEff*>(cf::CfGameManager::createNpcActor(0x16));
+                    mLinkEff = static_cast<CfObjectEff*>(cf::CfGameManager::createCommonEffect(0x16));
                     if (mLinkEff != nullptr) {
                         mLinkEff->mFieldB0 = this;
                     }
@@ -625,7 +625,7 @@ void cf::CfObjectImplMove::repositionEffect() {
                         drain *= 1.0f - mActor->findStatusEntry(0xe8)->mValue / 100.0f;
                     }
                     if (static_cast<cf::CfObjectMove*>(mActor) !=
-                        cf::CfGameManager::getPlayerContainerForCam()) {
+                        cf::CfGameManager::getLeader()) {
                         if (mActor->getHp() - 1.0f <= drain) {
                             drain = mActor->getHp() - 1.0f;
                         }
@@ -655,7 +655,7 @@ void cf::CfObjectImplMove::repositionEffect() {
             }
         } else if (evt->field532 >= 100 &&
                    static_cast<cf::CfObjectMove*>(mActor) ==
-                       cf::CfGameManager::getPlayerContainerForCam()) {
+                       cf::CfGameManager::getLeader()) {
             mActor->mActorFlags |= 0x2000000;
             if (cf::CBattleManager::getInstance() != nullptr) {
                 cf::CBattleManager::getInstance()->unk194.setClamped(0);
@@ -708,9 +708,9 @@ void cf::CfObjectImplMove::driveRequest(CActParamAnim* src, const CfMoveParam* p
     type7 = param->field_0xE & 0x7f;   // low 7 bits: effect type
     bit7 = (param->field_0xE >> 7) & 1;  // bit 7: flag passed to setEffLockFg_
     if (mode == 0) {
-        obj = static_cast<cf::CfObjectEff*>(cf::CfGameManager::createNpcActor(param->field_0xC));
+        obj = static_cast<cf::CfObjectEff*>(cf::CfGameManager::createCommonEffect(param->field_0xC));
     } else if (mode == 2) {
-        obj = static_cast<cf::CfObjectEff*>(cf::CfGameManager::createBattleActor(param->field_0xC, 0));
+        obj = static_cast<cf::CfObjectEff*>(cf::CfGameManager::createMapEffect(param->field_0xC, 0));
     } else if (mode == 1) {
         obj = mDriver->createEffect(param->field_0xC);
     }
@@ -1615,7 +1615,7 @@ void cf::CfObjectImplMove::presentEffect() {
         sMoveImplEffectCooldown = 0x3c;
     }
     cf::CfObjectEff* mgr =
-        static_cast<cf::CfObjectEff*>(cf::CfGameManager::createNpcActor(kind));
+        static_cast<cf::CfObjectEff*>(cf::CfGameManager::createCommonEffect(kind));
     mgr->setPos(&vec);
     ml::CCol4 color;
     mDriver->getAmbientColor(color);
@@ -1687,7 +1687,7 @@ void cf::CfObjectImplMove::groundProbeA(const CfMoveContact* param) {
         }
         f32 waterY = mDriver->mTarget[0]->field4FC;
         pos.y = 0.01f + waterY;
-        cf::CfObjectEff* eff = static_cast<cf::CfObjectEff*>(cf::CfGameManager::createNpcActor(0x15));
+        cf::CfObjectEff* eff = static_cast<cf::CfObjectEff*>(cf::CfGameManager::createCommonEffect(0x15));
         eff->setPos(&pos);
         ml::CCol4 color;
         mDriver->getAmbientColor(color);
@@ -1738,7 +1738,7 @@ void cf::CfObjectImplMove::groundProbeA(const CfMoveContact* param) {
     }
 
     if (effId >= 0 && attr != 1 && attr != 2 && (mDriver->mTarget[0]->field4EC & 0x01000000) == 0) {
-        cf::CfObjectEff* eff = static_cast<cf::CfObjectEff*>(cf::CfGameManager::createNpcActor(effId));
+        cf::CfObjectEff* eff = static_cast<cf::CfObjectEff*>(cf::CfGameManager::createCommonEffect(effId));
         pos.y += 0.05f;
         if (attr == 5) {
             pos.y += 0.04f;
@@ -1806,7 +1806,7 @@ void cf::CfObjectImplMove::groundProbeB(const CfMoveContact* param) {
         }
         f32 waterY = mDriver->mTarget[0]->field4FC;
         pos.y = 0.01f + waterY;
-        cf::CfObjectEff* eff = static_cast<cf::CfObjectEff*>(cf::CfGameManager::createNpcActor(0x2d));
+        cf::CfObjectEff* eff = static_cast<cf::CfObjectEff*>(cf::CfGameManager::createCommonEffect(0x2d));
         eff->setPos(&pos);
         ml::CCol4 color;
         mDriver->getAmbientColor(color);
@@ -1838,7 +1838,7 @@ void cf::CfObjectImplMove::groundProbeB(const CfMoveContact* param) {
         effId = 0x19;
     }
     if (effId >= 0 && attr != 1 && (mDriver->mTarget[0]->field4EC & 0x01000000) == 0) {
-        cf::CfObjectEff* eff = static_cast<cf::CfObjectEff*>(cf::CfGameManager::createNpcActor(effId));
+        cf::CfObjectEff* eff = static_cast<cf::CfObjectEff*>(cf::CfGameManager::createCommonEffect(effId));
         pos.y += 0.05f;
         if (attr == 5) {
             pos.y += 0.04f;

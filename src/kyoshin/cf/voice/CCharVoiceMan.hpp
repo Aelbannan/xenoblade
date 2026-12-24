@@ -60,7 +60,7 @@ typedef void (cf::CVS_THREAD::*VoiceManPmf)();
 extern "C" VoiceManPmf voiceNoopPmfEntry;
 class UnkClass_805764CC;
 extern "C" u8  visionSharedStateFlags;
-extern "C" u16 gmGlobalFlag42;
+extern "C" u16 gmMapId;
 int CCharVoiceMan_EnqueueFaintVoice(cf::CfObjectActor* actor);
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"

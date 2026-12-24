@@ -23,7 +23,7 @@
 
 class CScn;
 
-// createNpcActor/setChildV40__/bindPartnerO_/CfSoundMan_PlayLinkedParam: declared in
+// createCommonEffect/setChildV40__/bindPartnerO_/CfSoundMan_PlayLinkedParam: declared in
 // CfObjectImplTbox.hpp with retail-accurate linkage.
 
 // (No vtable helper structs: the position slots are real CfObject virtuals
@@ -60,7 +60,7 @@ void spawnOpenEffect(cf::CfObjectImplTbox* impl, const ml::CVec3* pos) {
         }
 
         cf::CfObjectEff* eff =
-            static_cast<cf::CfObjectEff*>(cf::CfGameManager::createNpcActor(type));
+            static_cast<cf::CfObjectEff*>(cf::CfGameManager::createCommonEffect(type));
         if (eff != nullptr) {
             ml::CCol4 color;
             eff->setPos(&(*pos + ml::CVec3(0.0f, 0.01f, 0.0f)));
@@ -76,7 +76,7 @@ void spawnOpenEffect(cf::CfObjectImplTbox* impl, const ml::CVec3* pos) {
 // Create the box's idle effect and bind it to the driver, unless the game
 // timer is running or one is already attached.
 static inline void attachChildEffect(cf::CfObjectImplTbox* impl) {
-    if (cf::CfGameManager::isTimerActive()) {
+    if (cf::CfGameManager::isInBattle()) {
         return;
     }
     if (impl->mChild != nullptr) {
@@ -84,7 +84,7 @@ static inline void attachChildEffect(cf::CfObjectImplTbox* impl) {
     }
 
     cf::CfObjectEff* eff =
-        static_cast<cf::CfObjectEff*>(cf::CfGameManager::createNpcActor(190));
+        static_cast<cf::CfObjectEff*>(cf::CfGameManager::createCommonEffect(190));
     if (eff == nullptr) {
         return;
     }
@@ -190,7 +190,7 @@ void cf::CfObjectImplTbox::updateState() {
     if (bit != 0) {
         // The static member leaves r3 (the extracted bit) live across the
         // call, as retail does.
-        if (cf::CfGameManager::isTimerActive()) {
+        if (cf::CfGameManager::isInBattle()) {
             if (mChild != nullptr && mChildState != 1) {
                 mChild->setChildB59__(1);
                 mChildState = 1;

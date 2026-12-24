@@ -121,16 +121,16 @@ CTaskGameEff* createGameEffTask(CProcess* parent, CScn* scene) {
 
 // Resolve an effect object by id and attach it to the battle
 // host's +0x3E9C container. mode selects the resolver: 1 = the host
-// container's vtable slot 0x220, 2 = createBattleActor, otherwise createNpcActor.
+// container's vtable slot 0x220, 2 = createMapEffect, otherwise createCommonEffect.
 // The attach target is the caller's +0x3E9C container (or null itself).
 cf::CfObjectEff* attachEffectById(cf::CfObjectActor* target, cf::CfObjectActor* host, u32 id, u32 mode) {
     cf::CfObjectEff* obj;
     if (mode == 1) {
         obj = host->createEffect(id);
     } else if (mode == 2) {
-        obj = static_cast<cf::CfObjectEff*>(cf::CfGameManager::createBattleActor(id, 0));
+        obj = static_cast<cf::CfObjectEff*>(cf::CfGameManager::createMapEffect(id, 0));
     } else {
-        obj = static_cast<cf::CfObjectEff*>(cf::CfGameManager::createNpcActor(id));
+        obj = static_cast<cf::CfObjectEff*>(cf::CfGameManager::createCommonEffect(id));
     }
     if (obj != nullptr) {
         // Null-checked CfObjectActor -> CfObjectMove base conversion (+0x3E9C).
@@ -149,7 +149,7 @@ void* bindIndexedEffect(int index, void* manager) {
     if (spGameEffTask == nullptr) {
         return nullptr;
     }
-    cf::CfObject* eff = cf::CfGameManager::createNpcActor(index);
+    cf::CfObject* eff = cf::CfGameManager::createCommonEffect(index);
     cf::CfObjectEff* obj = dynamic_cast<cf::CfObjectEff*>(eff);
     if (obj != nullptr && manager != nullptr) {
         obj->bindPartnerO_((cf::CfObjectModel*)manager, NULL);

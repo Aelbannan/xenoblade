@@ -406,7 +406,7 @@ u16 bdatMountValue(int row, int which) {
     u16 result = 0;
     if (row != 0) {
         Bdat_GetTable_AA34();
-        void* table = (void*)cf::CfGameManager::getGlobalWord640F4();
+        void* table = (void*)cf::CfGameManager::getWeaponList();
         BdatValue v = getBdatStringColumnValue(table, which ? "bat_mount" : "def_mount", row);
         result = v.b;
     }
@@ -464,7 +464,7 @@ u32 bdatBitFromCol(u32 row, const char* column, u32 flag) {
     u8 kind = 0;
     if (row != 0) {
         Bdat_GetTable_AA34();
-        void* table = (void*)cf::CfGameManager::getGlobalWord640F4();
+        void* table = (void*)cf::CfGameManager::getWeaponList();
         u32 base = Bdat_GetRowBase_B41C(table);
         if (row < base + Bdat_GetMaxRow_B1EC(table)) {
             BdatValue v = getBdatStringColumnValue(table, column, row);

@@ -4,7 +4,7 @@
 
 namespace cf { class CfGameManager; }
 
-// Game-manager command ring (0x40C, owned at CfGameManager::unkAC). pumpCommands takes the records out
+// Game-manager command ring (0x40C, owned at CfGameManager::mResBuffer). pumpCommands takes the records out
 // and calls their handlers through a table of member functions, so all handlers
 // have the same parameters.
 struct CfResRingHeader;

@@ -30,11 +30,11 @@ struct UnkFloat4 {
 // u16 pair tables read at element [1] by CfCmd_PartyMenuDisp's cmd-0x19 path.
 // Sized [2]: MWCC only assumes .sbss small-data addressing (sda21 reloc)
 // for extern arrays whose bounds are visible.
-extern u16 gmFlagPairs48[2];
-extern u16 gmFlagPairs4C[2];
+extern u16 gmJumpEffects[2];
+extern u16 gmJumpSounds[2];
 
-// Object id looked up by CfCmd_PartyRebuild through func_8007FF6C (.sbss halfword, owner CfGameManager.cpp).
-extern u16 gmInitArg;
+// Object id looked up by CfCmd_PartyRebuild through spawnParty (.sbss halfword, owner CfGameManager.cpp).
+extern u16 gmLeaderId;
 
 
 
@@ -61,8 +61,8 @@ extern "C" cf::CtrlObjectParamWork* CtrlRemote_GetFileEventIds();
 int CfRes_tryRefreshSlot16C(int a, int b);
 extern "C" void CTaskGame_setLoadScreen(int a, int b);
 extern u16 gmGlobalFlag46;
-extern u16 gmGlobalFlag42;  // current area id (reloadMapSection)
-extern u16 gmGlobalFlag44;  // current area sub-id (reloadMapSection)
+extern u16 gmMapId;  // current area id (reloadMapSection)
+extern u16 gmAreaId;  // current area sub-id (reloadMapSection)
 void CfRes_runUpdatePipeline();
 void loadLayoutScales();
 int CfRes_tryRefreshByBits(int a, int b);

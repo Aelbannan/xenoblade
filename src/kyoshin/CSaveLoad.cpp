@@ -815,7 +815,7 @@ void CSaveLoad::execOp() {
         // (rlwinm./bne skips over it otherwise).
         if ((gmPauseFlags & 0x01000000u) == 0) {
             CSLSaveSlot* result = mData.getSlot(mCursorRow);
-            cf::CfGameManager::clearGlobalState(result->mStartPlace, result->mGender, 1);
+            cf::CfGameManager::preloadMap(result->mStartPlace, result->mGender, 1);
         }
     } else {
         // Save path

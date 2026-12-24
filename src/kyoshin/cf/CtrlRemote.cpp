@@ -186,7 +186,7 @@ void cf::CtrlRemote::decideAction()
     int probe1a;
 
     cf::CfGameManager::getInstance();
-    gm8 = cf::CfGameManager::getCameraDataBlock();
+    gm8 = cf::CfGameManager::getCamera();
     actionSrc = (cf::CfObjectMove*)findObjectById(Selector_GetInstance()->mPrimary.mResult);
     vf14res = player()->mImpl->hasAnyFlags(0x800);
     inBattle = cf::CBattleManager::getInstance()->mChain.isBattleType();
@@ -476,7 +476,7 @@ void cf::CtrlRemote::pollPadLatchBit()
 void cf::CtrlRemote::updateAim()
 {
     cf::CfGameManager::getInstance();
-    cf::CfCam* gm8 = cf::CfGameManager::getCameraDataBlock();
+    cf::CfCam* gm8 = cf::CfGameManager::getCamera();
     cf::CfObjectMove* actionSrc =
         (cf::CfObjectMove*)findObjectById(Selector_GetInstance()->mPrimary.mResult);
 
@@ -680,7 +680,7 @@ void cf::CtrlRemote::updateAim()
 void cf::CtrlRemote::menuBattleSweep()
 {
     cf::CfGameManager::getInstance();
-    cf::CfGameManager::getCameraDataBlock();
+    cf::CfGameManager::getCamera();
     cf::CfObjectMove* actionSrc =
         (cf::CfObjectMove*)findObjectById(
             (s32)Selector_GetInstance()->mPrimary.mResult);
@@ -824,7 +824,7 @@ void cf::CtrlRemote::menuBattleSweep()
 void cf::CtrlRemote::pollActionLatchBit8()
 {
     cf::CfGameManager::getInstance();
-    cf::CfGameManager::getCameraDataBlock();
+    cf::CfGameManager::getCamera();
     cf::CfObject* handle = findObjectById(Selector_GetInstance()->mPrimary.mResult);
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000)) {
         return;

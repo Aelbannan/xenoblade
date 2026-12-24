@@ -106,7 +106,7 @@ void awardAffinity() {
 
     for (; i <= 7; i++) {
         for (j = i + 1; j <= 7; j++) {
-            int result = cf::CfGameManager::getTableValueByPair(i, j);
+            int result = cf::CfGameManager::getAffinity(i, j);
 
             if (result >= 1000) {
                 SysWinLog_QueueEvent(0xaf);

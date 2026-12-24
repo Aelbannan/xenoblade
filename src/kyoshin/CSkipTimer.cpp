@@ -315,7 +315,7 @@ void CSkipTimer::confirm() {
         mState = STATE_CLOSING_WINDOW;
         mIdle = 0;
         mSysWin.advancePhase3();
-        cf::CfGameManager::func_80086B5C(static_cast<u16>(mHour),
+        cf::CfGameManager::setClock(static_cast<u16>(mHour),
                                          static_cast<u16>(mMinute), 1);
         CMainMenu* mainMenu = CMainMenu_GetInstancePtr();
         if (mainMenu != nullptr) {
@@ -340,7 +340,7 @@ void CSkipTimer::cancel() {
         mState = STATE_CLOSING_WINDOW;
         mIdle = 0;
         mSysWin.advancePhase3();
-        cf::CfGameManager::func_80086B5C(static_cast<u16>(mHour),
+        cf::CfGameManager::setClock(static_cast<u16>(mHour),
                                          static_cast<u16>(mMinute), 1);
         CMainMenu* mainMenu = CMainMenu_GetInstancePtr();
         if (mainMenu != nullptr) {

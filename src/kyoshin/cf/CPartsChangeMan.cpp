@@ -287,7 +287,7 @@ void cf::CPartsChangeMan::LoadBdatTables() {
     static char* sIdCol = "ene?ID";
     static char* sNumCol = "ene?num";
     Bdat_GetTable_AA34();
-    BdatHeader* bdat = CfGameManager::getGlobalPtr6409C();
+    BdatHeader* bdat = CfGameManager::getPopSheet();
     BdatHeader* eneList = CfBdat::spBtlEneListFileData;
     BdatHeader* curEneList = CfBdat::spCurBtlEneListFileData;
     FlushChangeList();
@@ -453,7 +453,7 @@ u32 call47A8flag0(f32 scale, const ml::CVec3* posA, const ml::CVec3* posB, int m
 cf::CfObjectEne* cf::CPartsChangeMan::SpawnEnemy(u16 id, u16 row, u16 group, CfPartsElem4C* elem) {
     f32 dist;
     bool shown;
-    BdatHeader* bdat = CfGameManager::getGlobalPtr6409C();
+    BdatHeader* bdat = CfGameManager::getPopSheet();
     BdatValue pv = getBdatStringColumnValue(bdat, "snap", row);
     ml::CVec3 pos;
     pos.set(elem->mPos);
@@ -491,7 +491,7 @@ cf::CfObjectEne* cf::CPartsChangeMan::SpawnEnemy(u16 id, u16 row, u16 group, CfP
         return 0;
     }
     CfObjectEne* ene = static_cast<CfObjectEne*>(
-        CfGameManager::func_80081A40("BTL_enelist", id, row, group));
+        CfGameManager::createEnemyByName("BTL_enelist", id, row, group));
     if (ene != 0) {
         if (scatter) {
             ene->warpToGround(&pos, 1000.0f);
@@ -567,7 +567,7 @@ static inline bool isQuestActive(BdatHeader* bdat, int row) {
     BdatValue quest = getBdatStringColumnValue(bdat, "questID", row);
     u16 first = 1;
     u16 last = 0xFC;
-    u32 step = cf::CfGameManager::getResourceFromTable(quest.h);
+    u32 step = cf::CfGameManager::getQuestProgress(quest.h);
     if (step != 0) {
         u16 state = getBdatStringColumnValue(bdat, "quest_STFLG", row).b;
         if (state != 0) {
@@ -597,7 +597,7 @@ int cf::CPartsChangeMan::FindActorForFileEvent() {
     if (list->empty()) {
         return 0;
     }
-    BdatHeader* bdat = cf::CfGameManager::getGlobalPtr6409C();
+    BdatHeader* bdat = cf::CfGameManager::getPopSheet();
     int changed = 0;
     for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
         cf::CfObjectMove* obj = static_cast<cf::CfObjectMove*>(*it);
@@ -633,7 +633,7 @@ u32 call47A8flag1(f32 scale, const ml::CVec3* posA, const ml::CVec3* posB, int m
 void cf::CPartsChangeMan::CheckPlayerReload(const ml::CVec3* pos, f32 radius) {
     int paused;
     u32 frame = CfT_GetTimeOfDay();
-    BdatHeader* bdat = CfGameManager::getGlobalPtr6409C();
+    BdatHeader* bdat = CfGameManager::getPopSheet();
     CfGameManager::getPlayer(0);
     paused = (gmPauseFlags >> 4) & 1;
     f32 radiusSq = ml::math::square(radius);
@@ -789,7 +789,7 @@ char sSpawnNumKey[] = "ene?num";
 #pragma dont_inline on
 cf::CfPartyInfo* cf::CPartsChangeMan::DispatchChangeRecord(CfPartsElem4C* elem, u8* outSpawned, int force) {
     CfPartyInfo* slot = 0;
-    BdatHeader* bdat = CfGameManager::getGlobalPtr6409C();
+    BdatHeader* bdat = CfGameManager::getPopSheet();
     CfT_GetTimeOfDay();
     *outSpawned = 0;
     bool spawned = false;
@@ -1012,7 +1012,7 @@ static inline bool HasAnyPartSlot(const CfPartsElem4C* e) {
 // Returns whether anything was dispatched (0 on a failed dispatch).
 s32 CPartsChange_SubmitSpawnRequest(u32 id, u16 slot) {
     int count = 0;
-    BdatHeader* bdat = cf::CfGameManager::getGlobalPtr6409C();
+    BdatHeader* bdat = cf::CfGameManager::getPopSheet();
     cf::CPartsChangeMan* mgr = spPartsActorTable;
     if (gmGameFlags & 0x4000000) return 0;
     for (u32 i = 1; i <= 8; i++) {
@@ -1076,8 +1076,8 @@ inline bool CompareSortKey(const CfPartyInfoSortKey& a, const CfPartyInfoSortKey
 // forces a full refresh).
 void cf::CPartsChangeMan::UpdatePartyState(f32 radius) {
     Bdat_GetTable_AA34();
-    BdatHeader* bdat = CfGameManager::getGlobalPtr6409C();
-    u32 table = CfGameManager::getGlobalWord640A4();
+    BdatHeader* bdat = CfGameManager::getPopSheet();
+    u32 table = CfGameManager::getCurRouteList();
     CfObjectMove* player = CfGameManager::getPlayer(0);
     mFieldB268 = radius;
     if (bdat == 0) {
@@ -1196,7 +1196,7 @@ char sEneIdKey[] = "ene?ID";
 // ran out), tie them to the record's work slot, and stop after the first
 // record that spawned anything.
 void cf::CPartsChangeMan::RebuildPartyTable(f32 radius) {
-    BdatHeader* bdat = CfGameManager::getGlobalPtr6409C();
+    BdatHeader* bdat = CfGameManager::getPopSheet();
     CfT_GetTimeOfDay();
     u32 count = mNear.size();
     for (int i = 0; i < count && i < 16; i++) {

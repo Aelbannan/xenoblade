@@ -113,7 +113,7 @@ int setMapJumpArea(VMThread* pThread) {
     posB.z = (float)posBZ / 4096.0f;
     float r = (float)radius / 4096.0f;
 
-    cf::CfObjectColl* mgr = static_cast<cf::CfObjectColl*>(cf::CfGameManager::createBdatCollisionObj());
+    cf::CfObjectColl* mgr = static_cast<cf::CfObjectColl*>(cf::CfGameManager::createCollisionArea());
     if (mgr != NULL) {
         mgr->setupVecPair(&posA, &posB, r, 360.0f);
         mgr->setupVecsState1(&min, &max, r);
@@ -169,7 +169,7 @@ int setMapJumpAreaBox(VMThread* pThread) {
     size.y = (float)sizeY / 4096.0f;
     size.z = (float)sizeZ / 4096.0f;
 
-    cf::CfObjectColl* mgr = static_cast<cf::CfObjectColl*>(cf::CfGameManager::createBdatCollisionObj());
+    cf::CfObjectColl* mgr = static_cast<cf::CfObjectColl*>(cf::CfGameManager::createCollisionArea());
     if (mgr != NULL) {
         mgr->setupVecPair(&pos, &pos, 0.1f, 360.0f);
         mgr->setupRotBoxFromAVec(&box, &size, 0.0f);
@@ -228,7 +228,7 @@ int setWarpArea(VMThread* pThread) {
     ml::CVec3 posB;
     posB = posA;
 
-    cf::CfObjectColl* mgr = static_cast<cf::CfObjectColl*>(cf::CfGameManager::createBdatCollisionObj());
+    cf::CfObjectColl* mgr = static_cast<cf::CfObjectColl*>(cf::CfGameManager::createCollisionArea());
     if (mgr != NULL) {
         mgr->setupVecsState6(&min, &max, effectOut, soundOut, effectIn, soundIn, r);
         mgr->setupVecPair(&posA, &posB, r, 360.0f);
@@ -275,7 +275,7 @@ int setMapPreloadArea(VMThread* pThread) {
     float r = (float)radius / 4096.0f;
 
     cf::CfObjectColl* mgr =
-        static_cast<cf::CfObjectColl*>(cf::CfGameManager::createBdatCollisionObj());
+        static_cast<cf::CfObjectColl*>(cf::CfGameManager::createCollisionArea());
     if (mgr != NULL) {
         mgr->setupVecsState0(&start, &end, r);
         mgr->setResIdPairName(mapId, areaId, 0);
@@ -357,7 +357,7 @@ int setMapPreloadArea2(VMThread* pThread) {
     float r = (float)radius / 4096.0f;
     float h = (float)height / 4096.0f;
 
-    cf::CfObjectColl* area = static_cast<cf::CfObjectColl*>(cf::CfGameManager::createBdatCollisionObj());
+    cf::CfObjectColl* area = static_cast<cf::CfObjectColl*>(cf::CfGameManager::createCollisionArea());
     if (area != NULL) {
         ml::CVec3 top;
         top = bottom;
@@ -403,7 +403,7 @@ int setEventArea(VMThread* pThread) {
     float radius = (float)radiusFixed / 4096.0f;
     float height = (float)heightFixed / 4096.0f;
 
-    cf::CfObjectColl* mgr = static_cast<cf::CfObjectColl*>(cf::CfGameManager::createBdatCollisionObj());
+    cf::CfObjectColl* mgr = static_cast<cf::CfObjectColl*>(cf::CfGameManager::createCollisionArea());
     if (mgr != NULL) {
         ml::CVec3 top;
         top.x = bottom.x;
@@ -475,7 +475,7 @@ int setTownArea(VMThread* pThread) {
     float r = (float)radius / 4096.0f;
     float h = (float)height / 4096.0f;
 
-    cf::CfObjectColl* mgr = static_cast<cf::CfObjectColl*>(cf::CfGameManager::createBdatCollisionObj());
+    cf::CfObjectColl* mgr = static_cast<cf::CfObjectColl*>(cf::CfGameManager::createCollisionArea());
     if (mgr != NULL) {
         ml::CVec3 top;
         top = bottom;
@@ -613,7 +613,7 @@ int setMapDispID(VMThread* pThread) {
         effect = vmArgBoolGet(6, arg);
     }
     
-    cf::CfObjectMap* gm = cf::CfGameManager::getGameSubManager();
+    cf::CfObjectMap* gm = cf::CfGameManager::getMap();
     if (gm) {
         if (show) {
             if (model) CTaskLOD::activateLOD(dispId);
@@ -758,7 +758,7 @@ int makeParty(VMThread* pThread) {
     }
 
     if (cf::CfGameManager::getStoryProgress() == 1 &&
-        cf::CfGameManager::isVisionPackLoaded()) {
+        cf::CfGameManager::isNewGamePlus()) {
         UIBattleReleaseAll();
     }
 

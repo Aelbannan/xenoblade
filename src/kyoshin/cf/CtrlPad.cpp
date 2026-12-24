@@ -52,7 +52,7 @@ cf::CtrlPad::CtrlPad(CfObjectMove* owner, int arg) : CtrlRemote(owner, 0) {
 // and computes the facing angle toward the locked target.
 void cf::CtrlPad::updateAim() {
     CfGameManager::getInstance();
-    CfCam* cam = CfGameManager::getCameraDataBlock();
+    CfCam* cam = CfGameManager::getCamera();
     CfObjectMove* target =
         (CfObjectMove*)findObjectById(Selector_GetInstance()->mPrimary.mResult);
 

@@ -37,7 +37,7 @@
 #include "kyoshin/realtimeevt/CREvtModelObj.hpp"
 #include "kyoshin/realtimeevt/CREvtModelPc.hpp"
 #include "kyoshin/cf/CTaskGameEffAfter.hpp"
-// CfGameManager::func_80086B5C (static) is called by EvtSeqPublishIdHalfwords.
+// CfGameManager::setClock (static) is called by EvtSeqPublishIdHalfwords.
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
@@ -148,7 +148,7 @@ void EvtSeqPublishIdHalfwords() {
     // Publish the halfword pair (field_0x116/0x118) to CfGameManager, then to
     // the global-sda consumer; the retail re-reads spEvtSeqState between
     // the two calls (the first call may update it).
-    cf::CfGameManager::func_80086B5C(spEvtSeqState->field_0x116,
+    cf::CfGameManager::setClock(spEvtSeqState->field_0x116,
                                      spEvtSeqState->field_0x118, 0);
     ((CTaskEnvironment*)getGlobalSda())->SetClock(spEvtSeqState->field_0x116,
                   spEvtSeqState->field_0x118, 0);
@@ -234,7 +234,7 @@ void cf::CTaskREvtSequence::BootSequence() {
     if (CfRes_isGridLoadIdle() == 0) {
         return;
     }
-    cf::CfGameManager::handleBattleEnd();
+    cf::CfGameManager::beginEventSequence();
     cf::CfGameManager::getClockTime(&this->field_0x116, &this->field_0x118);
     this->field_0x134 = (u16)CfWeather_getArea();
     mMoveFunc = &CTaskREvtSequence::BeginFileRead;
@@ -453,7 +453,7 @@ void cf::CTaskREvtSequence::SetupObjLists() {
     if (this->field_0xD4 != 0 && this->field_0xC4->field_0x20 != 0) {
         for (u32 i = 0; i < this->field_0xC4->field_0x20; i++) {
             CREvtModelParam* entry = static_cast<CREvtModelParam*>(this->field_0xD4->At(i));
-            if (cf::CfGameManager::isVisionPackLoaded() != 0) {
+            if (cf::CfGameManager::isNewGamePlus() != 0) {
                 if (strcmp(entry->mName, "pc100101") == 0) {
                     strcpy(entry->mName, "np620109");
                     entry->mResId = 0x1BE00409;  // np 62 01 09
@@ -504,7 +504,7 @@ void cf::CTaskREvtSequence::SetupObjLists() {
         } else if (flags & 0x10) {
             CfWeather_setArea(0);
         }
-        cf::CfGameManager::updatePresentationTick();
+        cf::CfGameManager::updateWeather();
     }
     // Install the move callback (3-word ptmf at +0x3C) from the
     // camera-state dependent .data table.
@@ -703,18 +703,18 @@ void cf::CTaskREvtSequence::StartSequence() {
     // both are non-negative; the second consumer re-reads the buffer).
     gmScene->mVirtualLight->valueD4 = 20.0f;
     if (this->field_0xC4->field_0x40 >= 0 && this->field_0xC4->field_0x42 >= 0) {
-        cf::CfGameManager::func_80086B5C(
+        cf::CfGameManager::setClock(
             (u16)this->field_0xC4->field_0x40, (u16)this->field_0xC4->field_0x42, 0);
         ((CTaskEnvironment*)getGlobalSda())->SetClock((u16)this->field_0xC4->field_0x40,
                       (u16)this->field_0xC4->field_0x42, 0);
     }
     // Walk 1+2: full reset (two virtual steps + flags-object arm) over the
-   // getGimmickListHead list; single-step reset over the getGimmickList list.
+   // getPcList list; single-step reset over the getEnemyList list.
     // The container base is node->field_0x8 - 0x3E9C (null maps to 0, so the
     // retail still dispatches through the fixed 0x3E9C page).
     {
-        for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::getGimmickListHead()->begin();
-             it != cf::CfGameManager::getGimmickListHead()->end(); it++) {
+        for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::getPcList()->begin();
+             it != cf::CfGameManager::getPcList()->end(); it++) {
             cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(*it);
             actor->setVisible(0);
             actor->setWeaponVisible(0);
@@ -724,8 +724,8 @@ void cf::CTaskREvtSequence::StartSequence() {
         }
     }
     {
-        for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::getGimmickList()->begin();
-             it != cf::CfGameManager::getGimmickList()->end(); it++) {
+        for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::getEnemyList()->begin();
+             it != cf::CfGameManager::getEnemyList()->end(); it++) {
             static_cast<cf::CfObjectActor*>(*it)->setVisible(0);
         }
     }
@@ -749,8 +749,8 @@ void cf::CTaskREvtSequence::StartSequence() {
         if (flag == 0) {
             // Nothing armed: stop the tasks on the third manager's object
             // list, then reset the minimap system.
-            for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::spawnGimmickEntity()->begin();
-                 it != cf::CfGameManager::spawnGimmickEntity()->end(); it++) {
+            for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::getObjList()->begin();
+                 it != cf::CfGameManager::getObjList()->end(); it++) {
                 cf::CfObjectModel* model = static_cast<cf::CfObjectModel*>(*it);
                 if (model->mModel != 0) {
                     model->mModel->vfunc80(1);
@@ -1036,7 +1036,7 @@ void cf::CTaskREvtSequence::FinishSequence() {
     // manager is up and the presentation flag is clear) push a flat fade vec
     // into the scene. Then run the sequence teardown chain and, if the camera
     // manager holds a live player object, restore its fov/position floats.
-    cf::CfGameManager::func_80086B5C(this->field_0x116,
+    cf::CfGameManager::setClock(this->field_0x116,
                                      this->field_0x118, 0);
     ((CTaskEnvironment*)getGlobalSda())->SetClock(this->field_0x116, this->field_0x118, 0);
     CfWeather_setArea(this->field_0x134);
@@ -1050,12 +1050,12 @@ void cf::CTaskREvtSequence::FinishSequence() {
     evtTeardownActive();
     // The retail re-fetches the camera manager between each gate; keep the
     // calls separate so MWCC emits the four real bl's.
-    if (cf::CfGameManager::getCameraDataBlock() != 0) {
-        if (cf::CfGameManager::getCameraDataBlock()->mCamera != 0) {
-            cf::CfGameManager::getCameraDataBlock()->setFov(30.0f);
+    if (cf::CfGameManager::getCamera() != 0) {
+        if (cf::CfGameManager::getCamera()->mCamera != 0) {
+            cf::CfGameManager::getCamera()->setFov(30.0f);
             // Local keeps the player object in one register (retail reuses r3
             // across the two float stores and the depthUp call).
-            CScnItemCamera* player = cf::CfGameManager::getCameraDataBlock()->mCamera;
+            CScnItemCamera* player = cf::CfGameManager::getCamera()->mCamera;
             player->mNearZ = 0.1f;
             player->mFarZ = 85000.0f;
             player->depthUp();
@@ -1310,8 +1310,8 @@ void cf::CTaskREvtSequence::StopSequence() {
     // object list. Container base is node->field_0x8 - 0x3E9C (null maps to
     // 0 so dispatch still happens through the fixed page).
     {
-        for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::getGimmickListHead()->begin();
-             it != cf::CfGameManager::getGimmickListHead()->end(); it++) {
+        for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::getPcList()->begin();
+             it != cf::CfGameManager::getPcList()->end(); it++) {
             cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(*it);
             actor->setVisible(1);
             actor->setWeaponVisible(1);
@@ -1322,8 +1322,8 @@ void cf::CTaskREvtSequence::StopSequence() {
     }
     // Walk 2: single-step reset over the second manager object list.
     {
-        for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::getGimmickList()->begin();
-             it != cf::CfGameManager::getGimmickList()->end(); it++) {
+        for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::getEnemyList()->begin();
+             it != cf::CfGameManager::getEnemyList()->end(); it++) {
             static_cast<cf::CfObjectActor*>(*it)->setVisible(1);
         }
     }
@@ -1331,8 +1331,8 @@ void cf::CTaskREvtSequence::StopSequence() {
     // the shared event state has bit 16 set.
     if ((gmPauseFlags & 0x01000000) != 0 ||
         (spEvtSeqState->field_0x5C & 0x00010000) == 0) {
-        for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::spawnGimmickEntity()->begin();
-             it != cf::CfGameManager::spawnGimmickEntity()->end(); it++) {
+        for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::getObjList()->begin();
+             it != cf::CfGameManager::getObjList()->end(); it++) {
             cf::CfObjectModel* model = static_cast<cf::CfObjectModel*>(*it);
             if (model->mModel != 0) {
                 model->mModel->vfunc80(0);
@@ -1461,10 +1461,10 @@ void cf::CTaskREvtSequence::StopSequence() {
         __dt__80261B1C();
     }
     CREvtMem::freeChunks();
-    cf::CfGameManager::finalizeGameState();
-    if (cf::CfGameManager::getGameSubManager() != nullptr) {
-        if (cf::CfGameManager::getGameSubManager()->mEnvLgtCtrl != nullptr) {
-            IScnEnvCtl* fx = cf::CfGameManager::getGameSubManager()->mEnvLgtCtrl;
+    cf::CfGameManager::endEventSequence();
+    if (cf::CfGameManager::getMap() != nullptr) {
+        if (cf::CfGameManager::getMap()->mEnvLgtCtrl != nullptr) {
+            IScnEnvCtl* fx = cf::CfGameManager::getMap()->mEnvLgtCtrl;
             fx->scnLgtSetFlag31(1);
         }
     }
@@ -1964,12 +1964,12 @@ u32 EvtSeqResolvePackedResId(u32 resId) {
     // live model object (+0x4594 / +0x4598), derive the object's packed id
     // from its name and compare the minute field (out1 / 10) against the
     // request's; return the first match. Fall back to
-    // getBdatEntryColumn(..., 5) and return the original id if that does not match.
+    // getCharSlotRes(..., 5) and return the original id if that does not match.
     u32 a0, a1, a2, a3;
     Tok_Unpack(resId, &a0, &a1, &a2, &a3);
     u32 b0, b1, b2, b3;
-    for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::getGimmickListHead()->begin();
-         it != cf::CfGameManager::getGimmickListHead()->end(); it++) {
+    for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::getPcList()->begin();
+         it != cf::CfGameManager::getPcList()->end(); it++) {
         cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(*it);
         CScnItemModel* part = actor->mWeaponModels[0];
         if (part != 0) {
@@ -1990,7 +1990,7 @@ u32 EvtSeqResolvePackedResId(u32 resId) {
     }
     // Reuse the b outputs so the frame matches retail (one shared out-buffer
     // for both post-walk unpacks).
-    u32 fallback = cf::CfGameManager::getBdatEntryColumn(a1 / 10, 5);
+    u32 fallback = cf::CfGameManager::getCharSlotRes(a1 / 10, 5);
     Tok_Unpack(fallback, &b0, &b1, &b2, &b3);
     u32 result = resId;
     if (b1 / 10 == a1 / 10) {

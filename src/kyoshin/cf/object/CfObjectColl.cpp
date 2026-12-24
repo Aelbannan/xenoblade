@@ -315,7 +315,7 @@ int cf::CfObjectColl::loadResourceTimed(CfObject* obj, ml::CVec3* out, float f1)
             if (gmGameFlags & 0x00200000) {
                 field_0x154 = 30.0f;
             } else {
-                field_0x154 += cf::CfGameManager::updatePadState();
+                field_0x154 += cf::CfGameManager::getPlayRate();
             }
             if (field_0x154 < 30.0f) {
                 ok = 0;
@@ -327,7 +327,7 @@ int cf::CfObjectColl::loadResourceTimed(CfObject* obj, ml::CVec3* out, float f1)
         }
     } else if ((int)field_0x94 == 4) {
         if (ok != 0) {
-            field_0x154 += cf::CfGameManager::updatePadState();
+            field_0x154 += cf::CfGameManager::getPlayRate();
             if (field_0x154 < 3.0f) {
                 ok = 0;
             } else {

@@ -80,7 +80,7 @@ void CMenuPTChangeNotice::Term() {
         cf::CfGameManager::setPresentationFlag(false);
         CUICfManager::startMapSelectWait();
     }
-    cf::CfGameManager::recoverFieldState(true);
+    cf::CfGameManager::requestPartyResources(true);
 }
 
 void CMenuPTChangeNotice::Move() {

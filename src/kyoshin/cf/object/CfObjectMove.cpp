@@ -376,11 +376,11 @@ int cf::CfObjectMove::isNearCamera() {
             } else {
                 f32 dist = 0.4f;
                 if (CamEvtBusyChk() != 0) {
-                    // Retail calls getCameraDataBlock (0x80082B7C; camera
+                    // Retail calls getCamera (0x80082B7C; camera
                     // block at CfGameManager+0xB0). The old func_800821F8
                     // placeholder name was a misattribution: 0x800821F8 is
                     // retail CfGameManager::setObjectFlags64 (a void setter).
-                    cf::CfCam* mgr = cf::CfGameManager::getCameraDataBlock();
+                    cf::CfCam* mgr = cf::CfGameManager::getCamera();
                     if (mgr == 0 || this != mgr->getTarget()) {
                         dist += 1.4f;
                     }
@@ -994,8 +994,8 @@ void cf::CfObjectMove::setPosOnGround(const ml::CVec3* vec, float amount) {
         // (the negated ||-chain made MWCC add a cror to the fcmpo).
         if (isKind(0x10000000) &&
             isKind(KIND_NPC) &&
-            amount > 4.0f && gmGlobalFlag42 == 4u &&
-            gmGlobalFlag44 == 1u) {
+            amount > 4.0f && gmMapId == 4u &&
+            gmAreaId == 1u) {
             // Sum the incoming vector with the shared offset through
             // CVec3::operator+ (nw4r VEC3Add -> paired-single adds); the
             // copy-ctor init reproduces retail's second stack copy.
@@ -1025,8 +1025,8 @@ void cf::CfObjectMove::warpToGround(const ml::CVec3* vec, float amount) {
         // Same positive &&-chain shape as Func25.
         if (isKind(0x10000000) &&
             isKind(KIND_NPC) &&
-            amount > 4.0f && gmGlobalFlag42 == 4u &&
-            gmGlobalFlag44 == 1u) {
+            amount > 4.0f && gmMapId == 4u &&
+            gmAreaId == 1u) {
             ml::CVec3 arg = *vec + ml::CVec3(0.0f, 2.4f, 0.0f);
             CfObject::setPosOnGround(&arg, amount);
         } else {
@@ -1550,7 +1550,7 @@ namespace cf {
 cf::CfObjectEff* cf::CfObjectMove::createEffect(u32 param) {
     bool cond = (this->mEffectResEntry != 0 && this->mEffectResToken != 0);
     if (cond) {
-        return cf::CfGameManager::createEffectForPlayer(param, this->mEffectResEntry, this->mEffectResToken);
+        return cf::CfGameManager::createEffectFromRes(param, this->mEffectResEntry, this->mEffectResToken);
     }
     return 0;
 }

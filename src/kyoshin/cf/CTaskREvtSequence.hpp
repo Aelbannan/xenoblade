@@ -75,7 +75,7 @@ void CCharVoiceMan_FlushAll();
 // allocator + object ctors (kyoshin/realtimeevt/*.cpp), the name-matching
 // helper (CREvtModel.cpp), CfGameManager gates and the vision-arm pair
 // (CMenuVision.cpp).
-// updatePresentationTick is now cf::CfGameManager::updatePresentationTick().
+// updateWeather is now cf::CfGameManager::updateWeather().
 void activateVisionMenu();
 
 // Imports for EvtSeqOnFileEvent (async file-event handler): scene dim helper

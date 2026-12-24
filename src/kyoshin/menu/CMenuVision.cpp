@@ -1132,6 +1132,6 @@ void tickVisionExpiry(CMenuVision*, CMenuVisionEntry* entry) {
     if (index < 0) {
         return;
     }
-    sVisionBreakEffects[index] = cf::CfGameManager::createNpcActor(kind);
+    sVisionBreakEffects[index] = cf::CfGameManager::createCommonEffect(kind);
     entry->field_0x28 = 1;
 }

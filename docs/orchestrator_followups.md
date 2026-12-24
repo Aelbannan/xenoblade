@@ -8193,3 +8193,12 @@ Open:
 - hasActorStatus belongs to CfObjectActor: on CActorState it breaks the code of CChainActor::checkVoice and the string order of four units.
 - CHelp_ArtsAttack read the state through a raw offset and a dummy class. With the accessor its object gains a weak getStateData, as its neighbours have.
 - Guesses: mOrderTargetId, ARTS_PROC_DOWN_FIXED. unk2B and CVisionSub::field_08 have no evidence and stay neutral.
+
+## Batch 91 (2026-12-25, lane w9 round 14, game manager)
+
+- CfGameManager is finished. The two stripped functions its weak function order asks for are written: a getter of the town BGM name and a by-name creator for CfObjectImplObj. Names and bodies are guesses after their neighbours, marked in the source.
+- Its functions, parameters and members have names from the script commands and from what the bodies do. All are guesses.
+- "A global that nothing writes was const" is wrong as a rule: sClockFrameOffset and sObjSelectorConeAngle are never written and lose their match as const. Const needs a load that moved over a store. cfCamTuneScratch0 and 1 are plain again, only 3 is const.
+- Three ladders are loops, four are assignment chains. CtrlMovePC needs the chain, a loop gives other code.
+- probePartnerSegment reads its spot through a const pointer, which gives the load order of retail. Six rows left.
+- File name proposals for the next move: code_8016F2E0 to CfWeather.cpp, code_80187F14 to MenuSnd.cpp. CfModel_GetSpeedRate passes on a colour and needs another name.

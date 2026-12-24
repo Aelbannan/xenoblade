@@ -158,7 +158,7 @@ int isNpcRowUsable(u32 idx, const char* p1, const char* p2, const char* p3,
     BdatValue v10 = getBdatStringColumnValue(bdat, p1, idx);
     int flag2 = 1;
     if (v10.h != 0) {
-        u16 range1 = (u16)cf::CfGameManager::getResourceFromTable((u32)v10.h);
+        u16 range1 = (u16)cf::CfGameManager::getQuestProgress((u32)v10.h);
         BdatValue v0c, v08;
         v0c = getBdatStringColumnValue(bdat, p2, idx);
         v08 = getBdatStringColumnValue(bdat, p3, idx);
@@ -193,7 +193,7 @@ int isMapLodRowUsable(u32 idx) {
 void refreshNpcRowFlags() {
     Bdat_GetTable_AA34();
     BdatHeader* bdat = ::cf::CfBdat::spCurMapLodListFileData;
-    cf::CfGameManager::getGameSubManager();
+    cf::CfGameManager::getMap();
 
     s32 base = (s32)Bdat_GetRowBase_B41C(bdat);
     s32 count = (s32)Bdat_GetMaxRow_B1EC(bdat);

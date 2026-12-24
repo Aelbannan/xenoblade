@@ -437,7 +437,7 @@ void cf::CfResPcImpl::reload() {
     field_3A = -1;
     mWeaponMotionEntryIndex = -1;
     mWeaponMotionEntry = 0;
-    if (cf::CfGameManager::getEffectFlagState() == 0) {
+    if (cf::CfGameManager::isMapReady() == 0) {
         return;
     }
     if (!(mObject->mFlags68 & 0x100000)) {
@@ -551,7 +551,7 @@ void cf::CfResPcImpl::reload() {
                (gmGameFlags & 0x40000) && inst != 0 && token != 0) {
         u32 sp10 = 0xFFFFFFFF;
         ResInfoEntry* res = 0;
-        if (cf::CfGameManager::initParticleSystem(mObject->mDataIndex) != 0) {
+        if (cf::CfGameManager::isActiveMember(mObject->mDataIndex) != 0) {
             res = (ResInfoEntry*)inst->findMidEntry((u32)token, &sp10);
         }
         if (res != 0) {
@@ -672,7 +672,7 @@ void cf::CfResPcImpl::advance() {
     if (ok == 0) {
         return;
     }
-    if (cf::CfGameManager::getEffectFlagState() == 0) {
+    if (cf::CfGameManager::isMapReady() == 0) {
         return;
     }
     mState++;

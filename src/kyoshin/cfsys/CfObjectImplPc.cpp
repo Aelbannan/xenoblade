@@ -482,7 +482,7 @@ void cf::CfObjectImplPc::driveRequest(CActParamAnim* src, const CfMoveParam* mov
     }
 
     if (moveParam->field_0xA == 0) {
-        cf::CfObjectEff* eff = static_cast<cf::CfObjectEff*>(cf::CfGameManager::createNpcActor(moveParam->field_0xC));
+        cf::CfObjectEff* eff = static_cast<cf::CfObjectEff*>(cf::CfGameManager::createCommonEffect(moveParam->field_0xC));
         if (eff != 0) {
             eff->bindPartnerO_(actor, partner);
             eff->setEffLockFg_(lock);
@@ -491,7 +491,7 @@ void cf::CfObjectImplPc::driveRequest(CActParamAnim* src, const CfMoveParam* mov
             }
         }
     } else if (moveParam->field_0xA == 2) {
-        cf::CfObjectEff* eff = static_cast<cf::CfObjectEff*>(cf::CfGameManager::createBattleActor(moveParam->field_0xC, 0));
+        cf::CfObjectEff* eff = static_cast<cf::CfObjectEff*>(cf::CfGameManager::createMapEffect(moveParam->field_0xC, 0));
         if (eff != 0) {
             eff->bindPartnerO_(actor, partner);
             eff->setEffLockFg_(lock);
@@ -616,7 +616,7 @@ void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqPara
                     res->setTensionValue(length / 2);
                 }
                 cf::CBattleManager::getInstance()->func_800F3970(mActor, res, 6, 0);
-                cf::CfGameManager::addTableValueWithClamp(mActor->mDataIndex,
+                cf::CfGameManager::addAffinity(mActor->mDataIndex,
                                                        res->mDataIndex, 0x14);
                 if (res->hasActorStatus(6) || res->hasActorStatus(9)) {
                     res->startAct(0x1b, 0, 6, 1);
@@ -656,7 +656,7 @@ void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqPara
                     }
                 }
                 if (mActor->getStatusTable()->GetSum(0x60, &value)) {
-                    cf::CfGameManager::addTableValueWithClamp(mActor->mDataIndex, res->mDataIndex, value);
+                    cf::CfGameManager::addAffinity(mActor->mDataIndex, res->mDataIndex, value);
                 }
                 break;
             }
@@ -679,7 +679,7 @@ void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqPara
                 } else {
                     cf::CBattleManager::getInstance()->func_800F3970(mActor, res, 7, 0);
                 }
-                cf::CfGameManager::addTableValueWithClamp(mActor->mDataIndex,
+                cf::CfGameManager::addAffinity(mActor->mDataIndex,
                                                        res->mDataIndex, 0x14);
                 break;
             }
@@ -699,7 +699,7 @@ void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqPara
                 } else {
                     cf::CBattleManager::getInstance()->func_800F3970(mActor, res, 7, 0);
                 }
-                cf::CfGameManager::addTableValueWithClamp(mActor->mDataIndex,
+                cf::CfGameManager::addAffinity(mActor->mDataIndex,
                                                        res->mDataIndex, 0x14);
                 break;
             }
@@ -729,7 +729,7 @@ void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqPara
                     }
                 }
                 cf::CBattleManager::getInstance()->unk194.addClamped(-dmg);
-                cf::CfGameManager::addTableValueWithClamp(mActor->mDataIndex,
+                cf::CfGameManager::addAffinity(mActor->mDataIndex,
                                                        res->mDataIndex, 0x14);
                 CCharVoiceMan_EnqueueGaugeResultVoice(mActor, res);
                 SysWinLog_TickCounter23();

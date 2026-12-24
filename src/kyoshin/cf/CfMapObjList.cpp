@@ -51,7 +51,7 @@ void cf::CfMapObjList::spawnRow(int row) {
 
     u8 model = getBdatStringColumnValue(bdat, "model", row).b;
     u8 motion = getBdatStringColumnValue(bdat, "motion", row).b;
-    mObjects[row] = cf::CfGameManager::createPlayerEffectInstance(model, motion);
+    mObjects[row] = cf::CfGameManager::createObjByKey(model, motion);
     if (mObjects[row] == NULL) {
         return;
     }
@@ -99,7 +99,7 @@ void cf::CfMapObjList::spawnRow(int row) {
 
 /* Availability check for row `row` of the map-object table. Reads seven columns (c1..c7): if c1 is non-zero it must fall inside
    the [c2,c3] window around the cf game manager resource counter
-   (getResourceFromTable); otherwise a second counter (getStoryProgress) must fall in
+   (getQuestProgress); otherwise a second counter (getStoryProgress) must fall in
    either the [c4,c5] or [c6,c7] window (a zero upper bound disables a
    window). Returns 1 when any applicable window contains the counter. */
 int cf::CfMapObjList::checkAvail(s32 row, const char* c1, const char* c2,
@@ -121,7 +121,7 @@ int cf::CfMapObjList::checkAvail(s32 row, const char* c1, const char* c2,
     if (v1.h != 0) {
         // Resource id gate: must sit inside the closed [lo,hi] byte window
         // around the cf game manager resource counter.
-        cur = cf::CfGameManager::getResourceFromTable(v1.h);
+        cur = cf::CfGameManager::getQuestProgress(v1.h);
         v2 = getBdatStringColumnValue(bdat, c2, row);
         v3 = getBdatStringColumnValue(bdat, c3, row);
         u32 lo = v2.b;

@@ -128,7 +128,7 @@ void cf::CfGimmickItem::workFrameUpdate() {
     // Respawn-gate: when field_94 is set, the current count must sit inside
     // the [field_96, field_97] window or the spawn is skipped.
     if (field_94 != 0) {
-        int count = (int)cf::CfGameManager::getResourceFromTable(field_94);
+        int count = (int)cf::CfGameManager::getQuestProgress(field_94);
         if (field_97 > count || field_96 < count)
             return;
     }
@@ -226,7 +226,7 @@ void cf::CfGimmickItem::lodFxUpdate() {
 
         if (field_9B != 0) {
             cf::CfObjectEff* obj =
-                static_cast<cf::CfObjectEff*>(cf::CfGameManager::createBattleActor(field_9B, 0));
+                static_cast<cf::CfObjectEff*>(cf::CfGameManager::createMapEffect(field_9B, 0));
             field_78 = obj;
             if (obj != 0) {
                 obj->mFieldB0 = this;

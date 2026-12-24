@@ -204,7 +204,7 @@ void cf::CfResReloadImpl::runReloadDrive() {
     mObject->releaseModel();
     mObject->mModelData = 0;
     mObject->mMotionData = 0;
-    if (cf::CfGameManager::getEffectFlagState() == 0) {
+    if (cf::CfGameManager::isMapReady() == 0) {
         return;
     }
     if (!(mObject->mFlags68 & 0x00100000)) {

@@ -24,10 +24,10 @@ CfObjectEff* CCharEffectObj::getObj(u32 idx, s32 id) {
     if (id < 0) {
         u16 entry = sObjEffectIds[idx];
         if (entry != 0) {
-            obj = static_cast<CfObjectEff*>(CfGameManager::createNpcActor(entry));
+            obj = static_cast<CfObjectEff*>(CfGameManager::createCommonEffect(entry));
         }
     } else {
-        obj = static_cast<CfObjectEff*>(CfGameManager::createBattleActor((u32)id, 0));
+        obj = static_cast<CfObjectEff*>(CfGameManager::createMapEffect((u32)id, 0));
     }
     if (obj != nullptr) {
         obj->bindPartnerO_(mManager, NULL);

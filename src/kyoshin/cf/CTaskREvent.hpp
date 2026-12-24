@@ -64,8 +64,8 @@ struct CTaskREventDataEntry {
 // Data symbols (retail linker names - global scope, no extern "C" needed)
 extern const char* gpEventBaseName; // base event-name string (returned by evtGetBaseNameAddr)
 extern u32 gStreamVolumeLevel;
-extern u16 gmGlobalFlag42; // OnFileEvent expected event-id halfword
-extern u16 gmGlobalFlag44; // OnFileEvent expected event-id halfword
+extern u16 gmMapId; // OnFileEvent expected event-id halfword
+extern u16 gmAreaId; // OnFileEvent expected event-id halfword
 extern cf::CTaskREvent* gEventMgr; // the live event task (set by the ctor, cleared by the dtor)
 cf::CTaskREvent* evtGetManagerAddr(); // returns gEventMgr
 extern s32 gAutoSleepState; // auto-sleep/dimming state word written by the ctor + siblings

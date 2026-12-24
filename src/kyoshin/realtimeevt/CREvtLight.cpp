@@ -39,9 +39,9 @@ cf::CREvtLight::~CREvtLight() {
         CScnEnvLgtCtrlResList* mgr = gmScene->mLgtCtrl;
         mgr->scnLgtRemoveLgtItem(field_20);
         field_20 = nullptr;
-        if (cf::CfGameManager::getGameSubManager() != nullptr) {
-            if (cf::CfGameManager::getGameSubManager()->mEnvLgtCtrl != nullptr) {
-                cf::CfGameManager::getGameSubManager()->mEnvLgtCtrl->scnLgtSetFlag31(1);
+        if (cf::CfGameManager::getMap() != nullptr) {
+            if (cf::CfGameManager::getMap()->mEnvLgtCtrl != nullptr) {
+                cf::CfGameManager::getMap()->mEnvLgtCtrl->scnLgtSetFlag31(1);
             }
         }
     }
@@ -58,9 +58,9 @@ void cf::CREvtLight::setResource(void* resource, const EvtSeqLightBind* bind) {
         mgr->scnLgtRemoveLgtItem(field_20);
         field_20 = nullptr;
 
-        if (cf::CfGameManager::getGameSubManager() != nullptr) {
-                if (cf::CfGameManager::getGameSubManager()->mEnvLgtCtrl != nullptr) {
-                    IScnEnvCtl* fx = cf::CfGameManager::getGameSubManager()->mEnvLgtCtrl;
+        if (cf::CfGameManager::getMap() != nullptr) {
+                if (cf::CfGameManager::getMap()->mEnvLgtCtrl != nullptr) {
+                    IScnEnvCtl* fx = cf::CfGameManager::getMap()->mEnvLgtCtrl;
                     fx->scnLgtSetFlag31(1);
                 }
             }
@@ -71,9 +71,9 @@ void cf::CREvtLight::setResource(void* resource, const EvtSeqLightBind* bind) {
         CScnEnvLgtCtrlResList* mgr = gmScene->mLgtCtrl;
         field_20 = mgr->scnLgtCreateEnvController(resource, 7);
 
-        if (cf::CfGameManager::getGameSubManager() != nullptr) {
-            if (cf::CfGameManager::getGameSubManager()->mEnvLgtCtrl != nullptr) {
-                IScnEnvCtl* fx = cf::CfGameManager::getGameSubManager()->mEnvLgtCtrl;
+        if (cf::CfGameManager::getMap() != nullptr) {
+            if (cf::CfGameManager::getMap()->mEnvLgtCtrl != nullptr) {
+                IScnEnvCtl* fx = cf::CfGameManager::getMap()->mEnvLgtCtrl;
                 fx->scnLgtSetFlag31(REvtCam_IsTaskListEmpty());
             }
         }

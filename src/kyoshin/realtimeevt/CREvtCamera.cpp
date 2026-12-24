@@ -31,12 +31,12 @@ cf::CREvtCamera::CREvtCamera(CREvtCameraParam* param)
       mField2B0(0), mTaskCount434(0), mField438(0), mField43C(-1), mField440(0.1f),
       mField444(85000.0f) {
     // Mirror the game manager's camera settings into this camera. Each
-    // getCameraDataBlock() call is a separate retrieval (MWCC cannot CSE calls).
-    if (cf::CfGameManager::getCameraDataBlock()) {
-        if (cf::CfGameManager::getCameraDataBlock()->mCamera) {
-            mField8C = cf::CfGameManager::getCameraDataBlock()->getFov();
-            mField440 = cf::CfGameManager::getCameraDataBlock()->mCamera->mNearZ;
-            mField444 = cf::CfGameManager::getCameraDataBlock()->mCamera->mFarZ;
+    // getCamera() call is a separate retrieval (MWCC cannot CSE calls).
+    if (cf::CfGameManager::getCamera()) {
+        if (cf::CfGameManager::getCamera()->mCamera) {
+            mField8C = cf::CfGameManager::getCamera()->getFov();
+            mField440 = cf::CfGameManager::getCamera()->mCamera->mNearZ;
+            mField444 = cf::CfGameManager::getCamera()->mCamera->mFarZ;
         }
     }
 
@@ -53,11 +53,11 @@ cf::CREvtCamera::~CREvtCamera() {
     f32 z, y, x;
     CREvtCamera::sInstance = 0;
 
-    // Each getCameraDataBlock() call is a separate retrieval (MWCC cannot CSE
+    // Each getCamera() call is a separate retrieval (MWCC cannot CSE
     // function calls) - retail makes 3 calls before cfCam_setClear04.
-    if (cf::CfGameManager::getCameraDataBlock()) {
-        if (cf::CfGameManager::getCameraDataBlock()->mCamera) {
-            (cf::CfGameManager::getCameraDataBlock())->setFlag(0x04000000, 0);
+    if (cf::CfGameManager::getCamera()) {
+        if (cf::CfGameManager::getCamera()->mCamera) {
+            (cf::CfGameManager::getCamera())->setFlag(0x04000000, 0);
 
             if (mFieldA4) {
                 // Mirror the camera position into the game manager.
@@ -68,10 +68,10 @@ cf::CREvtCamera::~CREvtCamera() {
                 y = mMatrix58[1][3];
                 x = mMatrix58[0][3];
                 ml::CVec3 pos(x, y, z);
-                cf::CfGameManager::getCameraDataBlock()->setPos(&pos);
+                cf::CfGameManager::getCamera()->setPos(&pos);
             }
 
-            cf::CfGameManager::getCameraDataBlock()->setFov(mField8C);
+            cf::CfGameManager::getCamera()->setFov(mField8C);
 
             // Restore the player object's stored fields. Declaring both
             // locals first then assigning keeps MWCC's f30/f31 allocation
@@ -80,7 +80,7 @@ cf::CREvtCamera::~CREvtCamera() {
             f32 nearZ, farZ;
             farZ = mField444;
             nearZ = mField440;
-            CScnItemCamera* player = cf::CfGameManager::getCameraDataBlock()->mCamera;
+            CScnItemCamera* player = cf::CfGameManager::getCamera()->mCamera;
             player->mNearZ = nearZ;
             player->mFarZ = farZ;
             player->depthUp();
@@ -168,8 +168,8 @@ void cf::CREvtCamera::vfunc_04() {
 // "Cam" matrices at the current time, mirrors the camera position into the
 // game manager, and applies the result to the active camera object.
 void cf::CREvtCamera::vfunc_1C() {
-    if (cf::CfGameManager::getCameraDataBlock()) {
-        (cf::CfGameManager::getCameraDataBlock())->setFlag(0x04000000, 1);
+    if (cf::CfGameManager::getCamera()) {
+        (cf::CfGameManager::getCamera())->setFlag(0x04000000, 1);
     }
     if (!mField1C) return;
     if (cf::CfGameManager::isSceneLoading()) return;
@@ -185,8 +185,8 @@ void cf::CREvtCamera::vfunc_1C() {
     CREvtCamObj* camObj = (CREvtCamObj*)gmScene->findCamera(-1);
     if (!camObj) return;
 
-    if (cf::CfGameManager::getCameraDataBlock()) {
-        cf::CfGameManager::getCameraDataBlock()->setFov(mMatrix28[2][3]);
+    if (cf::CfGameManager::getCamera()) {
+        cf::CfGameManager::getCamera()->setFov(mMatrix28[2][3]);
     }
     camObj->field_0x1E0 = mMatrix28[2][3];
     ((CScnItemCamera*)camObj)->depthUp();
@@ -252,7 +252,7 @@ void cf::CREvtCamera::setupEvent(nw4r::g3d::ResFileData* eventData, const EvtSeq
                 if (h == 99 && m == 99) {
                     EvtSeqPublishIdHalfwords();
                 } else {
-                    cf::CfGameManager::func_80086B5C((u16)hour, (u16)minute, 0);
+                    cf::CfGameManager::setClock((u16)hour, (u16)minute, 0);
                     ((CTaskEnvironment*)getGlobalSda())->SetClock((u16)hour, (u16)minute, 0);
                 }
             }

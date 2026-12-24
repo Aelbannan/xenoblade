@@ -46,7 +46,7 @@ public:
     /* 0x8E */ u16 field_8E;             // effect id triggered while working (CfGimmick_PlaySoundAtPos)
     /* 0x90 */ u16 field_90;             // effect id (CfGimmick_PlaySoundAtPos, same as field_8E)
     /* 0x92 */ u16 field_92;
-    /* 0x94 */ u16 field_94;             // resource id passed to getResourceFromTable
+    /* 0x94 */ u16 field_94;             // resource id passed to getQuestProgress
     /* 0x96 */ u8 field_96;              // lower bound of the respawn-count window
     /* 0x97 */ u8 field_97;              // upper bound of the respawn-count window
     /* 0x98 */ u8 field_98;

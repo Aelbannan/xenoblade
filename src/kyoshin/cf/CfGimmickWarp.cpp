@@ -166,15 +166,15 @@ inline void CfGimmickWarp::spawnEffects() {
         }
         field_74 &= ~1;
 
-        field_78 = static_cast<CfObjectEff*>(cf::CfGameManager::createBattleActor(mWarpEffect, 0));
+        field_78 = static_cast<CfObjectEff*>(cf::CfGameManager::createMapEffect(mWarpEffect, 0));
         if (field_78 != 0) {
             field_78->bindPartnerO_(CfGameManager::getPlayer(0), NULL);
         }
-        mEffect1 = static_cast<CfObjectEff*>(cf::CfGameManager::createBattleActor(mWarpEffect, 0));
+        mEffect1 = static_cast<CfObjectEff*>(cf::CfGameManager::createMapEffect(mWarpEffect, 0));
         if (mEffect1 != 0) {
             mEffect1->bindPartnerO_(CfGameManager::getPlayer(1), NULL);
         }
-        mEffect2 = static_cast<CfObjectEff*>(cf::CfGameManager::createBattleActor(mWarpEffect, 0));
+        mEffect2 = static_cast<CfObjectEff*>(cf::CfGameManager::createMapEffect(mWarpEffect, 0));
         if (mEffect2 != 0) {
             mEffect2->bindPartnerO_(CfGameManager::getPlayer(2), NULL);
         }
@@ -251,7 +251,7 @@ void CfGimmickWarp::tryFire() {
             return;
         }
     }
-    if (mItemId != 0 && cf::CfGameManager::getResourceFromTable(mItemId) < mItemCount) {
+    if (mItemId != 0 && cf::CfGameManager::getQuestProgress(mItemId) < mItemCount) {
         return;
     }
     if (mEventFlag != 0 && CfGimmick_CheckStateFlag2CC8(mEventFlag) == 0) {
@@ -421,7 +421,7 @@ void CfGimmickWarp::doWarp() {
                 }
             }
 
-            CfCam* camera = CfGameManager::getCameraDataBlock();
+            CfCam* camera = CfGameManager::getCamera();
             if (camera != 0) {
                 camera->resetCamEntry(0);
             }

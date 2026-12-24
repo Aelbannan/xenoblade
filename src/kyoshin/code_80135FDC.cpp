@@ -1267,7 +1267,7 @@ f32 calcDamageRate(u32 low, u32 high, u32 bonus, f32 interval) {
 void InitCol6LodTables() {
     Bdat_GetTable_AA34();
     getFP("CL6_uplist");
-    cf::CfObjectMap* gm = cf::CfGameManager::getGameSubManager();
+    cf::CfObjectMap* gm = cf::CfGameManager::getMap();
     if (gm == NULL) return;
 
     for (u8 i = 0; i <= 0x63; i++) {

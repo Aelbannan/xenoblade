@@ -27,7 +27,7 @@ void Pause_HandleExitInput(CMenuPause* p);
 
 // ---- Declarations private to this unit ----
 
-// func_800853C8 is declared as a non-static member in CfGameManager.hpp;
+// quitScene is declared as a non-static member in CfGameManager.hpp;
 // the call needs that declaration fixed first. The other imports that used
 // to sit here were unused; the live calls use their real headers.
 
@@ -252,7 +252,7 @@ void Pause_HandleExitInput(CMenuPause* p) {
     }
     if (first) {
         clearTalkVoiceWait();
-        cf::CfGameManager::func_800853C8();
+        cf::CfGameManager::quitScene();
         CfSoundMan_PlayRequest(0, 3, 0, 0.6f);
         CfSoundMan_PlayRequest(0, 0xe, 0, 0.6f);
         p->mState = 3;

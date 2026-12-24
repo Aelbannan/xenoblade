@@ -362,7 +362,7 @@ void CPartsChange_SetLoadFlag(int arg);
 // ready; bail out early on the scene-blockers, otherwise tear down and rebuild
 // the optional sub-objects (with the E24-bit18 shortcut restarting the reload).
 void UnkClass_805764CC::syncPlayerSubMgr() {
-    cf::CfObjectMap* mgrObj = cf::CfGameManager::getGameSubManager();
+    cf::CfObjectMap* mgrObj = cf::CfGameManager::getMap();
     cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
     if (CfRes_checkFlags_2000400()) {
         CPartsChange_SetLoadFlag(1);
@@ -444,7 +444,7 @@ void UnkClass_805764CC::setCA0ScaleFloat() {
 // us-800b2838: with the game manager active, run the virtual slot-2 callback
 // on the optional 0xCA4 / 0xCA8 sub-objects (each null-guarded).
 void UnkClass_805764CC::tickPadSubobjects() {
-    if (cf::CfGameManager::getEffectFlagState() == 0) {
+    if (cf::CfGameManager::isMapReady() == 0) {
         return;
     }
     if (mMapItemManager != nullptr) {
@@ -476,7 +476,7 @@ void UnkClass_805764CC::notifyObjCFC5b4(){if (field_0xCFC){field_0xCFC->updateGl
 // us-800b2928: if the game-manager getter is nonzero and self->field_0xCAC
 // is set, drive mineScanPoints with it.
 void UnkClass_805764CC::tickMineSubobject() {
-    if (cf::CfGameManager::getEffectFlagState() && field_0xCAC) {
+    if (cf::CfGameManager::isMapReady() && field_0xCAC) {
         field_0xCAC->ScanPoints();
     }
 }
@@ -843,9 +843,9 @@ void UnkClass_805764CC::removeManagedObject(cf::CfObject* obj) {
     if (obj == 0) {
         return;
     }
-    if (cf::CfGameManager::getCameraDataBlock() != 0 &&
-        cf::CfGameManager::getCameraDataBlock()->getTarget() == obj) {
-        cf::CfGameManager::getCameraDataBlock()->setTarget(0);
+    if (cf::CfGameManager::getCamera() != 0 &&
+        cf::CfGameManager::getCamera()->getTarget() == obj) {
+        cf::CfGameManager::getCamera()->setTarget(0);
     }
     CfCamEventManager* camMgr = CfCamEventManager::getInstance();
     if (camMgr != 0) {
@@ -1250,7 +1250,7 @@ void UnkClass_805764CC::gatherSpeedEntries(cf::CfObjectMove* anchor, reslist<cf:
 
     float baseRange = speed + sTboxBaseReslistSize;
     float curRange = baseRange;
-    cf::CfGameManager::isTimerActive();
+    cf::CfGameManager::isInBattle();
 
     int gFlag20 = gflagHasMask(0x20);
     int camFlag = cf::CfGameManager::isGlobalCamFlagSet(0x02000000) != 0;
@@ -2078,7 +2078,7 @@ s32 UnkClass_805764CC::scanAcquireTarget(cf::CfObjectMove* arg) {
     cf::CfObjectActor* rec = MapFx_ResolveOwner(arg);
     s32 statusObj = rec != 0 ? rec->hasActorStatus(0x803) : 0;
 
-    u32 inEventRange = cf::CfGameManager::isPlayerInEventRange(0);
+    u32 inEventRange = cf::CfGameManager::isLeaderFree(0);
     float minDistSq = 1e+07f;
     bool found = false;
     cf::CfObjectColl* bestObj = 0;
@@ -2122,7 +2122,7 @@ s32 UnkClass_805764CC::scanAcquireTarget(cf::CfObjectMove* arg) {
                 u32 f9c = item->field_0x9C;
                 if (item->field_0x94 == 3) {
                     if (!eligible) {
-                        cf::CfGameManager::func_8008372C(
+                        cf::CfGameManager::startAreaScript(
                             item->mNames[0].c_str(), item->mNames[1].c_str(), item->mObjectId);
                     }
                     b62 = true;
@@ -2168,19 +2168,19 @@ s32 UnkClass_805764CC::scanAcquireTarget(cf::CfObjectMove* arg) {
                         }
                     }
                     b61 = true;
-                    cf::CfGameManager::setEventCounterA(item->field_0x9C >> 16);
+                    cf::CfGameManager::setLastLandmarkId(item->field_0x9C >> 16);
                 } else if (f9c != 0) {
                     u32 lo = Tok_GetParam1(f9c);
                     u32 hi = Tok_GetParam2(f9c);
                     u32 id = Tok_GetParam3(f9c);
                     if (ty == 2) {
-                        cf::CfGameManager::toggleFlag10(lo, hi, id);
+                        cf::CfGameManager::preloadEvent(lo, hi, id);
                         flagR20 = true;
                     } else if (ty == 0 && !gate69 && !gate13) {
                         if (!gmGameFlags.test(0x400) && !flagR20 && !flagR19 &&
                             !gmGameFlags.test(0x20)) {
                             CfRes_runUpdatePipeline();
-                            cf::CfGameManager::clearGlobalState(lo, hi, 0);
+                            cf::CfGameManager::preloadMap(lo, hi, 0);
                             b63 = true;
                         }
                     } else if (ty == 1 && !gate69 && !gate13) {
@@ -2219,14 +2219,14 @@ s32 UnkClass_805764CC::scanAcquireTarget(cf::CfObjectMove* arg) {
 
     bool fired = false;
     if (!b63 && !eligible && sp6C != 0 && bestObj != 0) {
-        gm->func_8008360C();
+        gm->preloadPartyModels();
         fired = true;
     }
     if (!fired) {
         gmPauseFlags &= ~0x400;
     }
     if (!b61 && !eligible && sp68 == 0) {
-        cf::CfGameManager::setEventCounterA(0);
+        cf::CfGameManager::setLastLandmarkId(0);
     }
     if (!b63) {
         gmGameFlags &= ~0x10;
@@ -2235,7 +2235,7 @@ s32 UnkClass_805764CC::scanAcquireTarget(cf::CfObjectMove* arg) {
         gmGameFlags &= ~0x20;
     }
     if (!b62) {
-        gm->clearFieldFlagsA();
+        gm->stopAreaScript();
         if (b65) {
             gmGameFlags |= 8;
         }
@@ -2250,7 +2250,7 @@ s32 UnkClass_805764CC::scanAcquireTarget(cf::CfObjectMove* arg) {
 // trigger sub-object; finally mark the controller reloaded.
 // extern "C": retail exports this helper under the unmangled name.
 void refreshPartyStatus() {
-    if (cf::CfGameManager::isSceneLoading() != 0 || cf::CfGameManager::isTimerActive() != 0) {
+    if (cf::CfGameManager::isSceneLoading() != 0 || cf::CfGameManager::isInBattle() != 0) {
         return;
     }
     cf::CtrlObjectParamPartyIds* ids = &CtrlObjectParam_GetSlotTableBase()->ids;
@@ -2285,7 +2285,7 @@ void UnkClass_805764CC::tickObjectLists(cf::CfObjectMove* arg, int other) {
     tickSpeedPass(arg);
     refreshCamItems(this);
     CfRes_getScene()->findCamera(-1);
-    s32 gmActive = cf::CfGameManager::getEffectFlagState();
+    s32 gmActive = cf::CfGameManager::isMapReady();
     maybeNullThenFlag(0);
     reslist<cf::CfObject*>::iterator it;
     ResInfoTable* instField;

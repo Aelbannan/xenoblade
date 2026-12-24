@@ -652,9 +652,9 @@ void CMenuGetItemMulti::Term() {
         // mHasItemData test straight to the epilogue (retail beq .L_801B5980).
         if (mItems.mCount != 0) {
             gmGameFlags &= ~0x200000u;
-            cf::CfObject* srcObj = findObjectById(cf::CfGameManager::getInstance()->unk80);
+            cf::CfObject* srcObj = findObjectById(cf::CfGameManager::getInstance()->mOpenTboxId);
             if (srcObj != 0 && (srcObj->mKindFlags & cf::CfObject::KIND_TBOX) != 0) {
-                cf::CfGameManager::getInstance()->unk80 = 0;
+                cf::CfGameManager::getInstance()->mOpenTboxId = 0;
                 removeTboxById(srcObj);
                 srcObj->mFlags68 |= 0x60;
             }

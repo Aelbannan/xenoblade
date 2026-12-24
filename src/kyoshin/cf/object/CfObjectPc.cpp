@@ -457,7 +457,7 @@ int cf::CfObjectPc::refreshGauge(int flag) {
             }
             s32 key = this->mTarget[0]->field4B0;
             BdatHeader* bdat;
-            int channel = gmGlobalFlag42 * 100 + gmGlobalFlag44;
+            int channel = gmMapId * 100 + gmAreaId;
             Bdat_GetTable_AA34();
             bdat = ::cf::CfBdat::spFldDmObjListFileData;
             int first = Bdat_GetRowBase_B41C(bdat);

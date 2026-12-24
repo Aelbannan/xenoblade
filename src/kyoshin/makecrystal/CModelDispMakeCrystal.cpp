@@ -2240,7 +2240,7 @@ void CModelDispMakeCrystal::RebuildSubStruct(CMCrystalDispSub* sub) {
                         slot->mBorrowed = 1;
                         slot->mData = CfRes_tryResolveToken(sub->mCrystalVals[i], &outTag);
                         if (outTag == -1) {
-                            cf::CfGameManager::syncFieldData(ch, false);
+                            cf::CfGameManager::requestCharResources(ch, false);
                         }
                     }
                 }

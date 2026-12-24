@@ -33,8 +33,8 @@ struct CVec3;
 // extern so the type agrees with CSystemWindow.hpp and the .sbss definition in
 // CUICfManager.cpp; reads that must stay separate use explicit volatile casts
 // in CfObjectMove.cpp (retail loads it twice there - see the double-lwz note).
-extern u16 gmGlobalFlag42;   // mode words checked by CfObjectMove::setPos (== 4 / == 1)
-extern u16 gmGlobalFlag44;
+extern u16 gmMapId;   // mode words checked by CfObjectMove::setPos (== 4 / == 1)
+extern u16 gmAreaId;
 #include "monolib/scn/code_804BD8E8.hpp" // ScnColi_slopeCos45
 
 // Second heap handle query, same family as CfRes_getHeapHandle: used by

@@ -304,8 +304,8 @@ void cf::CtrlNpc::updateTalk() {
         Bdat_GetTable_AA34();
         BdatHeader* npcList = getFP("FLD_npclist");
         char listName[0x20] = {0};
-        sprintf(listName, "autotalklist%02d%02d", gmGlobalFlag42,
-                gmGlobalFlag44);
+        sprintf(listName, "autotalklist%02d%02d", gmMapId,
+                gmAreaId);
         Bdat_GetTable_AA34();
         BdatHeader* talkList = getFP(listName);
 
@@ -448,7 +448,7 @@ void cf::CtrlNpc::setupMoveAction(const ml::CVec3* vec, f32 scale, f32 paramB) {
     this->mTargets[0] = *pos;
     this->mTargets[1] = *vec;
     this->mEndHeading = paramB;
-    this->mWindowBegin = cf::CfGameManager::getFieldD90Value();
+    this->mWindowBegin = cf::CfGameManager::getEventFrameCount();
     this->mWaypointIdx = 1;
     this->mTargetCount = 2;
     ml::CVec3 v;
@@ -759,7 +759,7 @@ void cf::CtrlNpc::restartMoveTimer() {
     u16 minute;
     cf::CfGameManager::getClockTime(&hour, &minute);
     cf::CfGameManager::getTimeSpeed();
-    u32 tick = cf::CfGameManager::getFieldD90Value();
+    u32 tick = cf::CfGameManager::getEventFrameCount();
     if (hour < mWindowBegin || hour >= mWindowEnd) {
         return;
     }
@@ -868,7 +868,7 @@ void cf::CtrlNpc::restartMoveTimer() {
     if (diff.x * diff.x + diff.z * diff.z > 9.0f || ml::math::abs(diff.y) >= 5.9f) {
         u32 wordA = cf::CfGameManager::getClockHour();
         cf::CfGameManager::getClockMinute();
-        if (gmGlobalFlag42 == 1 && mField28->mDataIndex == 0x91 && (u16)wordA == 4) {
+        if (gmMapId == 1 && mField28->mDataIndex == 0x91 && (u16)wordA == 4) {
             if (skip) {
                 pos.y = -0.21f;
                 mField28->warp(&pos);
@@ -876,7 +876,7 @@ void cf::CtrlNpc::restartMoveTimer() {
                 pos.y += 2.0f;
                 mField28->warpToGround(&pos, 1000.0f);
             }
-        } else if (gmGlobalFlag42 == 10 && mField28->mDataIndex == 0x2fa) {
+        } else if (gmMapId == 10 && mField28->mDataIndex == 0x2fa) {
             pos.y += 2.0f;
             ml::CVec3 ground = pos;
             VecMath_GroundProbeDual(&pos, &ground, 0x44A09, 100.0f, 0.0f);

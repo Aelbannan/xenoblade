@@ -113,8 +113,8 @@ int CfMapMineManager::FillPointFromRow(u32 rowId, MinePoint* pt, int isNew) {
         pt->mFlagInRange = 0;
         pt->mFlagNearby = 0;
         pt->mFlagLod = type == 2;
-        pt->mArea1E = gmGlobalFlag42;
-        pt->mAreaSub1F = gmGlobalFlag44;
+        pt->mArea1E = gmMapId;
+        pt->mAreaSub1F = gmAreaId;
         pt->mCounter1A = 0;
         if (isNew) {
             pt->mFlagCount = rollCount(rowId);
@@ -128,7 +128,7 @@ int CfMapMineManager::FillPointFromRow(u32 rowId, MinePoint* pt, int isNew) {
 // mineRespawnPoint - (re)spawn the scene object for a mine point.
 // ---------------------------------------------------------------------------
 int CfMapMineManager::RespawnPoint(MinePoint* pt) {
-    if (pt->mArea1E != gmGlobalFlag42 || pt->mAreaSub1F != gmGlobalFlag44) {
+    if (pt->mArea1E != gmMapId || pt->mAreaSub1F != gmAreaId) {
         return 0;
     }
     if (pt->mObj4 != NULL) {
@@ -207,7 +207,7 @@ int CfMapMineManager::DropItem(MinePoint* pt, CItemData* item, u8* outFlag) {
     }
 
     u16 areaRank = CtrlRemote_TouchBitByArg(0x800);
-    if (areaRank > rank && gmGlobalFlag42 == 4) {
+    if (areaRank > rank && gmMapId == 4) {
         rank = areaRank;
     }
     item->setRank((u16)rank);
@@ -285,14 +285,14 @@ void CfMapMineManager::ScanPoints() {
     BdatHeader* file = cf::CfBdat::getCurMineList();
     int firstRow = Bdat_GetRowBase_B41C(file);
     int rowEnd = firstRow + Bdat_GetMaxRow_B1EC(file);
-    u32 area = gmGlobalFlag42;
-    u32 sub = gmGlobalFlag44;
+    u32 area = gmMapId;
+    u32 sub = gmAreaId;
 
     ReleasePoints();
 
     MinePoint point;
     for (int row = firstRow; row < rowEnd; row++) {
-        MineNode* found = findPoint(row, gmGlobalFlag44, gmGlobalFlag42);
+        MineNode* found = findPoint(row, gmAreaId, gmMapId);
         if (found != NULL) {
             FillPointFromRow(row, &found->mItem, 0);
             if (found->mItem.mTimer14 < ml::epsilon) {
@@ -314,8 +314,8 @@ void CfMapMineManager::ScanPoints() {
 // mineUpdatePoint - per-point update: timers, respawn, LOD registration.
 // ---------------------------------------------------------------------------
 void CfMapMineManager::UpdatePoint(MinePoint* pt) {
-    u32 area = gmGlobalFlag42;
-    u32 sub = gmGlobalFlag44;
+    u32 area = gmMapId;
+    u32 sub = gmAreaId;
     f32 dt = CfRes_getScene()->getFrameDelta();
 
     if (pt->mTimer14 > 0.0f) {
@@ -347,8 +347,8 @@ reslist<MinePoint>::iterator CfMapMineManager::findNearestPoint(reslist<MinePoin
     u32 sub;
     BdatHeader* file;
     file = cf::CfBdat::getCurMineList();
-    area = gmGlobalFlag42;
-    sub = gmGlobalFlag44;
+    area = gmMapId;
+    sub = gmAreaId;
     u16 progress = cf::CfGameManager::getStoryProgress();
     MineIter nearest(NULL);
     u32 selected = Selector_GetInstance() != NULL ? Selector_GetInstance()->getTargetId() : 0;
@@ -490,12 +490,12 @@ void CfMapMineManager::UpdateAll() {
 
     gmGameFlags &= ~0x80000000;
     MineIter nearest = findNearestPoint(mPoints, pos);
-    if (nearest == MineIter(NULL) || cf::CfGameManager::isTimerActive() || !nearest->canMine() ||
+    if (nearest == MineIter(NULL) || cf::CfGameManager::isInBattle() || !nearest->canMine() ||
         CUIWindowManager::isBlocking(1) || CMainMenu_IsOpen() || (gmGameFlags & 0xAFA40000) != 0 ||
         cf::CfGameManager::isEventActive()) {
         return;
     }
-    cf::CfCam* cam = cf::CfGameManager::getCameraDataBlock();
+    cf::CfCam* cam = cf::CfGameManager::getCamera();
     if ((cam != NULL && cam->testFlag(0x01000000) != 0) ||
         !cf::CfGameManager::isSceneReadyForInput() || (gmGameFlags & 0x2000) != 0) {
         return;
@@ -570,7 +570,7 @@ void CfMapMineManager::PlayCollectSfx(u32 kind, void* pos) {
     cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
     if (player == 0) return;
     cf::CfObjectEff* obj =
-        static_cast<cf::CfObjectEff*>(cf::CfGameManager::createNpcActor(sfx));
+        static_cast<cf::CfObjectEff*>(cf::CfGameManager::createCommonEffect(sfx));
     if (obj == 0) return;
     obj->bindPartnerO_(player, NULL);
     obj->setPos((const ml::CVec3*)pos);

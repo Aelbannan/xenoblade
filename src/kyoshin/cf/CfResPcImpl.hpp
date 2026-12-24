@@ -116,8 +116,8 @@ void CfRes_setTblHandle(int a, int b);
 
 // Game-manager flag words read/written by CfResPcImpl_handleMapChangeEvent / CfResPcImpl_loadFileEventTable /
 // CfResPcImpl::requestResourceLoad / CfResPcImpl_reloadMapSection.
-extern u16 gmGlobalFlag42;  // current area id (written by CfResPcImpl_reloadMapSection)
-extern u16 gmGlobalFlag44;  // current area sub-id (written by CfResPcImpl_reloadMapSection)
+extern u16 gmMapId;  // current area id (written by CfResPcImpl_reloadMapSection)
+extern u16 gmAreaId;  // current area sub-id (written by CfResPcImpl_reloadMapSection)
 
 // C-ABI import (defined in CfTFile.cpp, retail C name CfTFile_LoadEventArchive): loads
 // the file-event archive for a packed token. extern "C" keeps the call-site

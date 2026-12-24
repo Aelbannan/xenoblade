@@ -146,7 +146,7 @@ int cf::CChainChance::checkChanceRoll(cf::CfObjectActor* objA,
         return 0;
     }
     u16 base = sStatusChanceTable[objA->getTensionLevel()];
-    u16 affinity = cf::CfGameManager::getTableValueByPair(objA->mDataIndex, objB->mDataIndex);
+    u16 affinity = cf::CfGameManager::getAffinity(objA->mDataIndex, objB->mDataIndex);
     u16 capped = affinity;
     u16 bonus = objA->getStatusTable() != 0
                     ? objA->getStatusTable()->SumValues(0x6b)

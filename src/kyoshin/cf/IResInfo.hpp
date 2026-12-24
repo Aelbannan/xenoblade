@@ -398,7 +398,7 @@ struct ResInfoTable : ResInfoEntryTable {
 };
 
 // Global cf flag words owned by CfGameManagerData / CUICfManager.
-extern u32 gmQueuedEventCount;
+extern u32 gmPreloadedEvent;
 
 // Per-entry helpers (IResInfo.cpp).
 void CfRes_releaseCachedBase(ResInfoEntry* entry, bool cleanup);

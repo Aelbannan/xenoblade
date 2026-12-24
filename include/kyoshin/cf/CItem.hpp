@@ -192,7 +192,7 @@ struct CItemData {
     u16 getSkillId();
     int getSkillValue();
     // Gem slots through the item's impl. Retail's copies stand in the CfGameManager TU after
-    // the first functions that use them, transferMemberEquipment and resetItemGroupState.
+    // the first functions that use them, transferMemberEquipment and checkCharItems.
     u16 getGemSlotNum();
     CItemRec* getGemSlot(u32 idx);
     u32 getGemSlotId(int idx);

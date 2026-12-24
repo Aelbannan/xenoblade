@@ -42,8 +42,8 @@ int CMainMenu_IsOpen();
 
 
 // External data (retail linker symbols)
-extern "C" u16 gmGlobalFlag42;                 // sbss: current area id
-extern "C" u16 gmGlobalFlag44;                 // sbss: current area sub-id
+extern "C" u16 gmMapId;                 // sbss: current area id
+extern "C" u16 gmAreaId;                 // sbss: current area sub-id
 
 // ---------------------------------------------------------------------------
 // Types

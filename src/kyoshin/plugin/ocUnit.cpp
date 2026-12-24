@@ -22,8 +22,8 @@
 #include <string.h>
 
 // CfGameManager.cpp .sbss area-id words (no owner header declares them).
-extern u16 gmGlobalFlag42;
-extern u16 gmGlobalFlag44;
+extern u16 gmMapId;
+extern u16 gmAreaId;
 
 // CfObjectColl.cpp C symbol (no owner header declaration).
 
@@ -52,7 +52,7 @@ int isTalkBlocked(void* obj) {
             v1 = ca->getMoveMode();
             v2 = ca->getPrevMoveMode();
             ok = 0;
-            if (gmGlobalFlag42 == 4 && gmGlobalFlag44 == 1) {
+            if (gmMapId == 4 && gmAreaId == 1) {
                 ok = 1;
             }
             if (ok == 0) {
@@ -97,7 +97,7 @@ int unit(VMThread* pThread, int handle, u16 unk) {
         gmGameFlags &= ~0x40000;
     }
     if (strcmp(str, "FLD_npclist") == 0 || strcmp(str, "npc") == 0) {
-        found = cf::CfGameManager::createItemObjectWrapper("FLD_npclist", (u16)idx);
+        found = cf::CfGameManager::createNpcByName("FLD_npclist", (u16)idx);
         if (found != NULL) {
             Bdat_GetTable_AA34();
             BdatHeader* file = getFP("FLD_npclist");
@@ -106,9 +106,9 @@ int unit(VMThread* pThread, int handle, u16 unk) {
             }
         }
     } else if (strcmp(str, "BTL_enelist") == 0 || strcmp(str, "ene") == 0) {
-        found = cf::CfGameManager::func_80081A40("BTL_enelist", (u16)idx, 0, 0);
+        found = cf::CfGameManager::createEnemyByName("BTL_enelist", (u16)idx, 0, 0);
     } else if (strcmp(str, "BTL_pclist") == 0 || strcmp(str, "pc") == 0) {
-        found = cf::CfGameManager::createMapObjectInstance("BTL_pclist", (u16)idx, 1, 0);
+        found = cf::CfGameManager::createPc("BTL_pclist", (u16)idx, 1, 0);
     } else if (strcmp(str, "player") == 0) {
         if (idx > 0) {
             idx--;
@@ -1336,7 +1336,7 @@ int obj(VMThread* pThread, int handle, int retType) {
     } else {
         gmGameFlags &= ~0x40000u;
     }
-    cf::CfObject* obj = cf::CfGameManager::createPlayerEffectInstance((u16)partyId, (u16)arg2);
+    cf::CfObject* obj = cf::CfGameManager::createObjByKey((u16)partyId, (u16)arg2);
     if (savedFlag) {
         gmGameFlags |= 0x40000u;
     } else {
@@ -1435,9 +1435,9 @@ int point(VMThread* pThread, int handle, int retType) {
         gmGameFlags &= ~0x00040000;
     }
     if (strcmp(name, "FLD_pointlist") == 0 || strcmp(name, "point") == 0) {
-        result = cf::CfGameManager::getOrCreateBdatObj("FLD_pointlist", (u16)param);
+        result = cf::CfGameManager::createPointByName("FLD_pointlist", (u16)param);
     } else if (strcmp(name, "pointDirect") == 0) {
-        result = cf::CfGameManager::createBdatCollisionObj();
+        result = cf::CfGameManager::createCollisionArea();
     }
     if (!result) {
         vmOCExceptionThrow(pThread);
@@ -1533,9 +1533,9 @@ int effect(VMThread* pThread, int handle, int retType) {
     }
     cf::CfObject* result = NULL;
     if (strcmp(name, "map") == 0 || strcmp(name, "em") == 0) {
-        result = cf::CfGameManager::createBattleActor(index, 0);
+        result = cf::CfGameManager::createMapEffect(index, 0);
     } else if (strcmp(name, "common") == 0 || strcmp(name, "er") == 0) {
-        result = cf::CfGameManager::createNpcActor(index);
+        result = cf::CfGameManager::createCommonEffect(index);
     }
     if (!result) {
         vmOCExceptionThrow(pThread);
@@ -1708,7 +1708,7 @@ int attr(VMThread* pThread, int handle, int retType) {
     const char* name = vmArgStringGet(2, ptr1);
     VMArg* ptr2 = vmArgPtrGet(pThread, 2);
     int param = vmArgIntGet(3, ptr2);
-    cf::CfObject* battleMgr = cf::CfGameManager::createBdatCollisionObj();
+    cf::CfObject* battleMgr = cf::CfGameManager::createCollisionArea();
     if (battleMgr) {
         static_cast<cf::CfObjectColl*>(battleMgr)->field_0x94 = 5;
         static_cast<cf::CfObjectColl*>(battleMgr)->storeResIdRaw((u16)param);
@@ -1824,7 +1824,7 @@ int inside(VMThread* pThread, int handle) {
         CArtsSelectContainer* ctx2 = ArtsSelect_GetContainer();
         target = ArtsSelect_Lookup(ctx2, ((VMArg*)target)->value.uintVal);
     } else {
-        target = (cf::CfObject*)cf::CfGameManager::getPlayerContainerForCam();
+        target = (cf::CfObject*)cf::CfGameManager::getLeader();
     }
     CArtsSelectContainer* ctx = ArtsSelect_GetContainer();
     cf::CfObjectColl* coll = static_cast<cf::CfObjectColl*>(ArtsSelect_Lookup(ctx, handle));
@@ -1834,7 +1834,7 @@ int inside(VMThread* pThread, int handle) {
                            0.0f);
         // When the target is an embedded move object, gate on the game state.
         if (ok != 0 && (target->mKindFlags & cf::CfObject::KIND_PC)) {
-            if (cf::CfGameManager::isPlayerInEventRange(0) == false) {
+            if (cf::CfGameManager::isLeaderFree(0) == false) {
                 ok = 0;
             }
         }

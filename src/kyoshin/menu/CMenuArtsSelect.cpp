@@ -916,7 +916,7 @@ CArtsSelectState* CMenuArtsSelect_getSelectState() { if (CMenuArtsSelect::spInst
 // ---------------------------------------------------------------------------
 void CMenuArtsSelect_CreateArtsRef() {
     if (CMenuArtsSelect::spInstance != NULL && CMenuArtsSelect::spGaugeEffect == NULL) {
-        cf::CfObjectEff* ref = static_cast<cf::CfObjectEff*>(cf::CfGameManager::createNpcActor(0xb5));
+        cf::CfObjectEff* ref = static_cast<cf::CfObjectEff*>(cf::CfGameManager::createCommonEffect(0xb5));
         CMenuArtsSelect::spGaugeEffect = ref;
         if (ref != NULL) {
             // Owner-interface link: the menu's cf::IObjectInfo base (+0x60).

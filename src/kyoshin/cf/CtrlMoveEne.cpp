@@ -5,7 +5,7 @@
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/CtrlMoveBase.hpp"
 #include "monolib/coli/code_804B2FF0.hpp"
-#include "kyoshin/cf/CfGameManager.hpp"  // canonical getInstance/initPadSubSystem
+#include "kyoshin/cf/CfGameManager.hpp"  // canonical getInstance/getCurRouteCount
 #include "kyoshin/cf/CfMapItemManager.hpp"
 #include <stddef.h>
 #include "monolib/scn/CScn.hpp"
@@ -1439,7 +1439,7 @@ void cf::CtrlMoveEne::InitMoveList() {
     // is nonzero (both slots re-probed fresh, matching the retail reloads).
     f32 rate = this->getMoveRate();
     mStepTimer = (s32)rate;
-    int count = cf::CfGameManager::initPadSubSystem();
+    int count = cf::CfGameManager::getCurRouteCount();
     int idx = 0;
     cf::CfMoveSubEntry* entry = mMoveEntries;
     for (int i = 0; i < count; i++) {

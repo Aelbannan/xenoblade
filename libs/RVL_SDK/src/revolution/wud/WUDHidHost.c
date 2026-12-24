@@ -4,27 +4,12 @@
 
 #define DEBUGPrint WUD_DEBUGPrint
 
-// TODO(kiwi) Is this from BTA?
-#define WUD_HH_CUSTOM_EVT 15
-
-typedef struct WUD_HH_EVT15 {
-    u16 status0;   // at 0x0
-    u16 status1;   // at 0x2
-    u16 linkedNum; // at 0x4
-
-    struct {
-        UINT8 handle;     // at 0x0
-        UINT16 queueSize; // at 0x2
-        UINT16 notAckNum; // at 0x4
-    } devices[];          // at 0x6
-} WUD_HH_EVT15;
-
 void WUDiHidHostEventCallback(tBTA_HH_EVT event, tBTA_HH* pData) {
     WUDCB* p = &_wcb;
     WUDDevInfo* pInfo;
     tBTA_HH_CONN* pConn;
     tBTA_HH_CBDATA* pCbData;
-    WUD_HH_EVT15* pEvt15;
+    tBTA_HH_ACL_QUEUE_INFO* pQueueInfo;
     int i;
 
     switch (event) {
@@ -186,23 +171,23 @@ void WUDiHidHostEventCallback(tBTA_HH_EVT event, tBTA_HH* pData) {
         break;
     }
 
-    case WUD_HH_CUSTOM_EVT: {
-        pEvt15 = (WUD_HH_EVT15*)pData;
+    case BTA_HH_GET_ACL_Q_EVT: {
+        pQueueInfo = &pData->acl_q_info;
 
-        p->bufferStatus0 = pEvt15->status0;
-        p->bufferStatus1 = pEvt15->status1;
+        p->bufferStatus0 = pQueueInfo->num_avail_buffs;
+        p->bufferStatus1 = pQueueInfo->num_buffs;
 
-        if (p->linkedNum < pEvt15->linkedNum) {
+        if (p->linkedNum < pQueueInfo->num_links) {
             OSReport("WARNING: link num count is modified.\n");
-            p->linkedNum = pEvt15->linkedNum;
+            p->linkedNum = pQueueInfo->num_links;
         }
 
-        for (i = 0; i < pEvt15->linkedNum; i++) {
-            if (pEvt15->devices[i].handle < WUD_MAX_DEV_ENTRY) {
-                WUDiSetQueueSizeForHandle(pEvt15->devices[i].handle,
-                                          pEvt15->devices[i].queueSize);
-                WUDiSetNotAckNumForHandle(pEvt15->devices[i].handle,
-                                          pEvt15->devices[i].notAckNum);
+        for (i = 0; i < pQueueInfo->num_links; i++) {
+            if (pQueueInfo->queue_info[i].handle < WUD_MAX_DEV_ENTRY) {
+                WUDiSetQueueSizeForHandle(pQueueInfo->queue_info[i].handle,
+                                          pQueueInfo->queue_info[i].num_queued);
+                WUDiSetNotAckNumForHandle(pQueueInfo->queue_info[i].handle,
+                                          pQueueInfo->queue_info[i].num_not_acked);
             }
         }
 

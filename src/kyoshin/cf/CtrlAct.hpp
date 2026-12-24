@@ -185,7 +185,6 @@ struct CtrlActRotFrame {
 #include "kyoshin/cf/CfMapItemManager.hpp" // testActorStatus
 
 // updateActMain / tickTargetAct extra imports (retail C-ABI names).
-f32 CfCmd_GetThreshold();                    // battle-list fallback height
 // Chain-start gate (chain/CChain.cpp); retail call site uses the plain name.
 // runArtsAttack imports: arts-param lookups, battle-manager sub-views and the
 // arts-id predicate. (getInstance__Q22cf14CBattleManagerFv is declared in
@@ -211,15 +210,6 @@ class CScn;
 
 // Sub-object resolver used by the cf::CtrlAct ctor (retail plain C name).
 namespace cf { class CfObjectMove; }
-
-// sdata2 float constants (const so MWCC references the retail pool slots).
-extern const f32 lbl_eu_80666CF8;   // 0.0f
-
-// 3-word enum-list filter table (.rodata) fed to startEnumObjects (target 5).
-extern const u32 lbl_eu_804FC810[3];
-
-// Label string fed to the voice-owner slot 0x1AC (.rodata).
-extern char lbl_eu_804FC81C[];
 
 // Global collision-probe object pointer (.sbss; monolib coli unit).
 

@@ -26,13 +26,7 @@
 // UNIT_RULES["CTaskEnvironment.o"] inject_relocs (CTaskManager precedent).
 // ---------------------------------------------------------------------------
 
-// .sbss: global environment manager pointer (CTaskManager.cpp precedent:
-// the zero initializer makes this the definition, zero-fill -> .sbss).
-// Retail keeps an 8-byte object here (pointer + one trailing boot-zero word
-// no code in this TU names); the tail word below reproduces the size
-// (CBattleManager lbl_eu_80663F00 precedent).
 CTaskEnvGlobal* spTaskEnvironmentManager = 0;
-unsigned int lbl_eu_80663D5C_tail[1];
 
 // Light and fog colours for the times of day.
 static ml::CCol4 sDuskColor(0.99607843f, 0.7607843f, 0.57254905f, 1.0f);

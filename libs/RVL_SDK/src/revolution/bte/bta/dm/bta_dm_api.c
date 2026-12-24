@@ -5,121 +5,22 @@
 // bta_sys_sendmsg.  BTA_DmIsDeviceUp / BTA_DmAddDevice / BTA_DmRemoveDevice
 // execute directly under the GKI scheduler lock.
 
-#include <harness_catalog.h>
 #include <string.h>
 
-#include <revolution/bte/bta/dm/bta_dm_int.h>
+#include <revolution/BTE/gki/common/gki.h>
+#include <revolution/BTE/bta/include/bd.h>
+#include <revolution/BTE/stack/include/btm_api.h>
+#include <revolution/BTE/bta/dm/bta_dm_int.h>
 
-/* --- Basic types --- */
-
-typedef unsigned char BOOLEAN;
-typedef unsigned char tBTA_STATUS;
-
-#define BTA_SUCCESS  0
-#define BTA_FAILURE  1
-
-/* DM security callback (tBTA_DM_SEC_CBACK) */
-typedef void (*tBTA_DM_SEC_CBACK)(unsigned char event, void *p_data);
-
-/* --- Registration descriptor (tBTA_SYS_REG) --- */
-
-struct bta_sys_reg_t {
-    BOOLEAN (*evt_hdlr)(void *p_msg);
-    void (*disable)(void);
-};
-
-/* --- bta_dm_cb control block (defined in bta_dm_main.c; layout per
-       bta_dm_act.c) --- */
-
-struct bta_dm_timer_t {
-    struct bta_dm_timer_t *p_prev;
-    struct bta_dm_timer_t *p_next;
-    void (*p_cback)(struct bta_dm_timer_t *);
-    int ticks;
-    int start_time;
-    unsigned short type;
-    unsigned char in_use;
-    unsigned char _pad;
-};
-
-struct bta_dm_peer_dev_t {
-    unsigned char bd_addr[6];
-    unsigned char in_use;
-    unsigned char policy;
-    unsigned char _pad[3];
-};
-
-struct bta_dm_cb_t {
-    struct bta_dm_peer_dev_t peer_dev[7];           /* 0x00-0x4c */
-    unsigned char num_devices;                      /* 0x4d */
-    unsigned char _pad4e[2];                        /* 0x4e-0x4f */
-    void (*cback)(int, void *);                     /* 0x50 */
-    struct bta_dm_timer_t signal_strength_timer;    /* 0x54, size 0x18 */
-    unsigned char signal_strength_mask;             /* 0x6c */
-    unsigned char _pad6d[3];                        /* 0x6d-0x6f */
-    unsigned short signal_strength_period;          /* 0x70 */
-    unsigned char disable_timer_active;             /* 0x72 */
-    unsigned char _pad73;                           /* 0x73 */
-    struct bta_dm_timer_t disable_timer;            /* 0x74, size 0x18 */
-    unsigned char _pad8c[0x6c];                     /* 0x8c-0xf7 */
-    unsigned char pin_bd_addr[6];                   /* 0xf8-0xfd */
-    unsigned char pin_dev_class[3];                 /* 0xfe-0x100 */
-    unsigned char keep_acl;                         /* 0x101 */
-    unsigned char _pad102[2];                       /* 0x102-0x103 */
-};                                                  /* total 0x104 */
-
-extern struct bta_dm_cb_t bta_dm_cb;
-
-/* --- API message structures ---
-   All DM/Search API payload structs (tBTA_DM_API_* msg types, tBTA_DM_INQ,
-   the tBTA_DM_MSG union) are provided by <revolution/bte/bta/dm/bta_dm_int.h>. */
-
-/* --- DM/Search API event codes ---
-   DM events start at BTA_SYS_EVT_START(BTA_ID_DM) = 0x100 plus the enum
-   offset from bta_dm_main.c; Search events start at 0x200. */
-
-enum {
-    BTA_DM_API_ENABLE_EVT = 0x100,
-    BTA_DM_API_DISABLE_EVT,
-    BTA_DM_API_SET_NAME_EVT,
-    BTA_DM_API_SET_VISIBILITY_EVT,
-    BTA_DM_API_PIN_REPLY_EVT = 0x107,   /* +7: sig strength, acl, bond */
-    BTA_DM_API_RESET_HCI_EVT = 0x10C,   /* +12: ... keep acl links */
-    BTA_DM_API_SEARCH_EVT = 0x200,      /* BTA_SYS_EVT_START(BTA_ID_DM_SEARCH) */
-    BTA_DM_API_SEARCH_CANCEL_EVT,
-};
-
-/* --- Registration tables (retail .sdata2) --- */
-
-extern BOOLEAN bta_dm_sm_execute(void *p_msg);
-extern BOOLEAN bta_dm_search_sm_execute(void *p_msg);
-
-static const struct bta_sys_reg_t bta_dm_reg = {
+static const tBTA_SYS_REG bta_dm_reg = {
     bta_dm_sm_execute,
     NULL
 };
 
-static const struct bta_sys_reg_t bta_dm_search_reg = {
+static const tBTA_SYS_REG bta_dm_search_reg = {
     bta_dm_search_sm_execute,
     NULL
 };
-
-/* --- Externals --- */
-
-extern void GKI_sched_lock(void);
-extern void GKI_sched_unlock(void);
-extern void *GKI_getbuf(unsigned short size);
-extern void bta_sys_register(unsigned char id, const struct bta_sys_reg_t *p_reg);
-extern void bta_sys_sendmsg(void *p_msg);
-/* Returns BOOLEAN in the SDK header; declared int here because the retail
-   BTA_DmIsDeviceUp copies the raw register result without a byte mask. */
-extern int BTM_IsDeviceUp(void);
-extern BOOLEAN BTM_SecDeleteDevice(unsigned char *bd_addr);
-extern BOOLEAN BTM_SecAddDevice(unsigned char *bd_addr, unsigned char *dev_class,
-                                unsigned char *bd_name, unsigned char *features,
-                                unsigned int *trusted_mask, unsigned char *link_key);
-extern void bdcpy(unsigned char *dst, const unsigned char *src);
-extern const unsigned int bta_service_id_to_btm_srv_id_lkup_tbl[24];
 
 /*******************************************************************************
 **
@@ -134,17 +35,17 @@ extern const unsigned int bta_service_id_to_btm_srv_id_lkup_tbl[24];
 *******************************************************************************/
 tBTA_STATUS BTA_EnableBluetooth(tBTA_DM_SEC_CBACK *p_cback)
 {
-    struct bta_dm_enable_msg_t *p_msg;
+    tBTA_DM_API_ENABLE *p_msg;
 
     memset(&bta_dm_cb, 0, sizeof(bta_dm_cb));
 
     GKI_sched_lock();
-    bta_sys_register(1, &bta_dm_reg);            /* BTA_ID_DM */
-    bta_sys_register(2, &bta_dm_search_reg);     /* BTA_ID_DM_SEARCH */
+    bta_sys_register(BTA_ID_DM, &bta_dm_reg);
+    bta_sys_register(BTA_ID_DM_SEARCH, &bta_dm_search_reg);
     GKI_sched_unlock();
 
-    if ((p_msg = (struct bta_dm_enable_msg_t *)GKI_getbuf(
-             sizeof(struct bta_dm_enable_msg_t))) != NULL) {
+    if ((p_msg = (tBTA_DM_API_ENABLE *)GKI_getbuf(
+             sizeof(tBTA_DM_API_ENABLE))) != NULL) {
         p_msg->hdr.event = BTA_DM_API_ENABLE_EVT;
         p_msg->p_sec_cback = p_cback;
         bta_sys_sendmsg(p_msg);
@@ -165,10 +66,10 @@ tBTA_STATUS BTA_EnableBluetooth(tBTA_DM_SEC_CBACK *p_cback)
 *******************************************************************************/
 void BTA_DisableBluetooth(void)
 {
-    struct bta_dm_hdr_t *p_msg;
+    BT_HDR *p_msg;
 
-    if ((p_msg = (struct bta_dm_hdr_t *)GKI_getbuf(
-             sizeof(struct bta_dm_hdr_t))) != NULL) {
+    if ((p_msg = (BT_HDR *)GKI_getbuf(
+             sizeof(BT_HDR))) != NULL) {
         p_msg->event = BTA_DM_API_DISABLE_EVT;
         bta_sys_sendmsg(p_msg);
     }
@@ -184,8 +85,10 @@ void BTA_DisableBluetooth(void)
 ** Returns          TRUE if the module is ready, FALSE otherwise.
 **
 *******************************************************************************/
-BOOL BTA_DmIsDeviceUp() {
-    BOOL ret;
+BOOLEAN BTA_DmIsDeviceUp(void)
+{
+    BOOLEAN ret;
+
     GKI_sched_lock();
     ret = BTM_IsDeviceUp();
     GKI_sched_unlock();
@@ -203,10 +106,10 @@ BOOL BTA_DmIsDeviceUp() {
 *******************************************************************************/
 void BTA_DmSetDeviceName(char *p_name)
 {
-    struct bta_dm_set_name_msg_t *p_msg;
+    tBTA_DM_API_SET_NAME *p_msg;
 
-    if ((p_msg = (struct bta_dm_set_name_msg_t *)GKI_getbuf(
-             sizeof(struct bta_dm_set_name_msg_t))) != NULL) {
+    if ((p_msg = (tBTA_DM_API_SET_NAME *)GKI_getbuf(
+             sizeof(tBTA_DM_API_SET_NAME))) != NULL) {
         p_msg->hdr.event = BTA_DM_API_SET_NAME_EVT;
         strncpy(p_msg->name, p_name, sizeof(p_msg->name));
         bta_sys_sendmsg(p_msg);
@@ -223,15 +126,15 @@ void BTA_DmSetDeviceName(char *p_name)
 ** Returns          void
 **
 *******************************************************************************/
-void BTA_DmSetVisibility(unsigned short disc_mode, unsigned short conn_mode)
+void BTA_DmSetVisibility(tBTA_DM_DISC disc_mode, tBTA_DM_CONN conn_mode)
 {
-    struct bta_dm_set_visibility_msg_t *p_msg;
+    tBTA_DM_API_SET_VISIBILITY *p_msg;
 
-    if ((p_msg = (struct bta_dm_set_visibility_msg_t *)GKI_getbuf(
-             sizeof(struct bta_dm_set_visibility_msg_t))) != NULL) {
+    if ((p_msg = (tBTA_DM_API_SET_VISIBILITY *)GKI_getbuf(
+             sizeof(tBTA_DM_MSG))) != NULL) {
         p_msg->hdr.event = BTA_DM_API_SET_VISIBILITY_EVT;
-        p_msg->disc_mode = (unsigned char)disc_mode;
-        p_msg->conn_mode = (unsigned char)conn_mode;
+        p_msg->disc_mode = (UINT8)disc_mode;
+        p_msg->conn_mode = (UINT8)conn_mode;
         bta_sys_sendmsg(p_msg);
     }
 }
@@ -247,15 +150,15 @@ void BTA_DmSetVisibility(unsigned short disc_mode, unsigned short conn_mode)
 ** Returns          void
 **
 *******************************************************************************/
-void BTA_DmSearch(struct bta_dm_inq_t *p_dm_inq, unsigned int services,
-                  void *p_cback)
+void BTA_DmSearch(tBTA_DM_INQ *p_dm_inq, tBTA_SERVICE_MASK services,
+                  tBTA_DM_SEARCH_CBACK *p_cback)
 {
-    struct bta_dm_search_msg_t *p_msg;
+    tBTA_DM_API_SEARCH *p_msg;
 
-    if ((p_msg = (struct bta_dm_search_msg_t *)GKI_getbuf(
-             sizeof(struct bta_dm_search_msg_t))) != NULL) {
+    if ((p_msg = (tBTA_DM_API_SEARCH *)GKI_getbuf(
+             sizeof(tBTA_DM_API_SEARCH))) != NULL) {
         p_msg->hdr.event = BTA_DM_API_SEARCH_EVT;
-        memcpy(&p_msg->inq_params, p_dm_inq, sizeof(struct bta_dm_inq_t));
+        memcpy(&p_msg->inq_params, p_dm_inq, sizeof(tBTA_DM_INQ));
         p_msg->services = services;
         p_msg->p_cback = p_cback;
         bta_sys_sendmsg(p_msg);
@@ -273,10 +176,10 @@ void BTA_DmSearch(struct bta_dm_inq_t *p_dm_inq, unsigned int services,
 *******************************************************************************/
 void BTA_DmSearchCancel(void)
 {
-    struct bta_dm_hdr_t *p_msg;
+    BT_HDR *p_msg;
 
-    if ((p_msg = (struct bta_dm_hdr_t *)GKI_getbuf(
-             sizeof(struct bta_dm_hdr_t))) != NULL) {
+    if ((p_msg = (BT_HDR *)GKI_getbuf(
+             sizeof(BT_HDR))) != NULL) {
         p_msg->event = BTA_DM_API_SEARCH_CANCEL_EVT;
         bta_sys_sendmsg(p_msg);
     }
@@ -292,13 +195,13 @@ void BTA_DmSearchCancel(void)
 ** Returns          void
 **
 *******************************************************************************/
-void BTA_DmPinReply(unsigned char *bd_addr, unsigned char accept,
-                    unsigned char pin_len, unsigned char *p_pin)
+void BTA_DmPinReply(BD_ADDR bd_addr, UINT8 accept,
+                    UINT8 pin_len, UINT8 *p_pin)
 {
-    struct bta_dm_pin_reply_msg_t *p_msg;
+    tBTA_DM_API_PIN_REPLY *p_msg;
 
-    if ((p_msg = (struct bta_dm_pin_reply_msg_t *)GKI_getbuf(
-             sizeof(struct bta_dm_pin_reply_msg_t))) != NULL) {
+    if ((p_msg = (tBTA_DM_API_PIN_REPLY *)GKI_getbuf(
+             sizeof(tBTA_DM_API_PIN_REPLY))) != NULL) {
         p_msg->hdr.event = BTA_DM_API_PIN_REPLY_EVT;
         bdcpy(p_msg->bd_addr, bd_addr);
         p_msg->accept = accept;
@@ -321,12 +224,12 @@ void BTA_DmPinReply(unsigned char *bd_addr, unsigned char accept,
 ** Returns          BTA_SUCCESS if successful, BTA_FAILURE if operation failed.
 **
 *******************************************************************************/
-tBTA_STATUS BTA_DmAddDevice(unsigned char *bd_addr, unsigned char *link_key,
-                            unsigned int trusted_mask, unsigned char is_trusted)
+tBTA_STATUS BTA_DmAddDevice(BD_ADDR bd_addr, LINK_KEY link_key,
+                            UINT32 trusted_mask, UINT8 is_trusted)
 {
-    unsigned int trusted_mask_array[2];
-    unsigned int srv_id;
-    unsigned char i = 0;
+    UINT32 trusted_mask_array[2];
+    UINT32 srv_id;
+    UINT8 i = 0;
     BOOLEAN status;
 
     memset(trusted_mask_array, 0, sizeof(trusted_mask_array));
@@ -336,7 +239,7 @@ tBTA_STATUS BTA_DmAddDevice(unsigned char *bd_addr, unsigned char *link_key,
        the bit is expressed the way the retail source did: id - (id & 0x1FE0),
        which MWCC lowers to rlwinm + subf (equivalent to id & 0x1f). */
     if (is_trusted) {
-        for (; trusted_mask && (i < 23); i++) {
+        for (; trusted_mask && (i < BTA_MAX_SERVICE_ID); i++) {
             if (trusted_mask & (1 << i)) {
                 trusted_mask &= ~(1 << i);
                 srv_id = bta_service_id_to_btm_srv_id_lkup_tbl[i];
@@ -364,7 +267,7 @@ tBTA_STATUS BTA_DmAddDevice(unsigned char *bd_addr, unsigned char *link_key,
 ** Returns          BTA_SUCCESS if successful, BTA_FAILURE if operation failed.
 **
 *******************************************************************************/
-tBTA_STATUS BTA_DmRemoveDevice(unsigned char *bd_addr)
+tBTA_STATUS BTA_DmRemoveDevice(BD_ADDR bd_addr)
 {
     BOOLEAN status;
 
@@ -386,10 +289,10 @@ tBTA_STATUS BTA_DmRemoveDevice(unsigned char *bd_addr)
 *******************************************************************************/
 void BTA_DmSendHciReset(void)
 {
-    struct bta_dm_hdr_t *p_msg;
+    BT_HDR *p_msg;
 
-    if ((p_msg = (struct bta_dm_hdr_t *)GKI_getbuf(
-             sizeof(struct bta_dm_hdr_t))) != NULL) {
+    if ((p_msg = (BT_HDR *)GKI_getbuf(
+             sizeof(BT_HDR))) != NULL) {
         p_msg->event = BTA_DM_API_RESET_HCI_EVT;
         bta_sys_sendmsg(p_msg);
     }

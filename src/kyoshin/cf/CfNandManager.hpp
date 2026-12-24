@@ -245,14 +245,6 @@ struct CfNandPartySnapshot {
 // free of local extern "C" scaffolding) ---
 #include "kyoshin/cf/CtrlRemoteApi.hpp"   // message-count lookup - (u32) form must match CUICfManager.hpp (10197)
 
-
-extern f32 lbl_eu_806686E0;
-// Scale-offset doubles used by the capture downsampler (NandDownsample).
-extern double lbl_eu_806686E8;                  // offset added past threshold
-extern double lbl_eu_806686F0;                 // offset added below threshold
-extern double lbl_eu_806686F8;                 // scale numerator offset
-extern double lbl_eu_80668700;                 // scale denominator / coord offset
-
 // Inner descriptor written at +0x14 of the texture block built by
 // NandTileDescr (height/width/format of the 0xa4x0x74 capture tile).
 struct CfNandTexSub {

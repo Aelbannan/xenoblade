@@ -468,7 +468,4 @@ CTaskColiManager* CTaskColiManager::create(CProcess* parent, CScn* scene, CView*
 // tables (.data 0x8056F468.., .sdata 0x80663AB0.., .rodata type names) are
 // compiler-emitted from the two classes.
 
-// .sbss 0x80665958..0x80665960: task singleton; the _pad object reproduces
-// the retail 8-byte slot.
 CTaskColiManager* sEneColiProbe;
-u8 lbl_eu_80665958_pad[4];

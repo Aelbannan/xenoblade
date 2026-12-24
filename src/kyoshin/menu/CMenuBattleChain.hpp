@@ -103,14 +103,6 @@ public:
     static CMenuBattleChain* sInstance;
 }; // size: 0xA0
 
-// Battle-chain resource-name strings: the layout region name and the
-// resource-name table (region at +0x00, layout at +0x11, anims at
-// +0x2a/+0x46/+0x64/+0x87/+0xaa, panes at +0xdc..0x133).
-extern const char lbl_eu_80510878[];
-extern const char lbl_eu_8051088C[];
-// Anim-frame reset constant (sdata2 float pool).
-// Anim "finished" threshold passed to advanceAnimTransform / AnimRewindFrame.
-
 // cbRenderBefore flag (.sbss); bit 0x200000 gates CMenuBattleChain::Move.
 #include "kyoshin/cf/CfGameManagerData.hpp"
 

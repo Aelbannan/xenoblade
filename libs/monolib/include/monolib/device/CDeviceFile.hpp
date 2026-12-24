@@ -41,6 +41,10 @@ public:
     static void cancel(CFileHandle* pFileHandle);
     static void setHandleFlag1(CFileHandle* pFileHandle);
     static void setHandleFlag2(CFileHandle* pFileHandle);
+#if !defined(VERSION_JP)
+    // name-guess: registers a null-terminated table of paths that exist once per language.
+    static void addLanguagePathTable(const char* const* paths);
+#endif
 
     virtual bool wkStandbyLogin();
     virtual bool wkStandbyLogout();

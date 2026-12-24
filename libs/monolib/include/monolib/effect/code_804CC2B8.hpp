@@ -41,5 +41,4 @@ u32 SchedNode_CountTotal(void);
 extern "C" void CERotZMatrix(Mtx mtx, f32 rad);
 extern "C" void CERotEulerOrder(Mtx* out, const Vec* p, s32 field);
 
-// Active scene root cached by the effect system (defined in this unit's .sbss).
-class CScn;
+

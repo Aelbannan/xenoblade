@@ -345,13 +345,12 @@ bool CDeviceFile::wkStandbyLogout() {
     return false;
 }
 
-extern "C" void func_eu_804520B0(const char* const* fileName) {
-    // Register the path in the next free slot and advance the count.
-    sSubstLangPathTable[sSubstLangPathCount++] = fileName;
+void CDeviceFile::addLanguagePathTable(const char* const* paths) {
+    sSubstLangPathTable[sSubstLangPathCount++] = paths;
 }
 
 // Language-aware filename substitution. Walks the registered filename table
-// (fed by func_eu_804520B0 / DevFile_SetLangOverride) and, when the path contains a
+// (fed by addLanguagePathTable / DevFile_SetLangOverride) and, when the path contains a
 // table entry's search string, overwrites that substring in place with the
 // language-specific variant (each entry is a NULL-terminated string array
 // where [0] is the search text and [lang] the replacement).

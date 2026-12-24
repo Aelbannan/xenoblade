@@ -304,10 +304,9 @@ void setLodFadeScalars(s16 mode, f32 a, f32 b, f32 c) {
 // ===========================================================================
 // us-80467fc8  func_80463FF8  (range crosses the distance limit?)
 // ===========================================================================
-s32 LOD::UnkClass_8046368C::isRangeActive(const LOD::LodDrawHeader* obj) {
-    if (obj->field_0x24 & 0x2) {
-        return isLodRangeStraddlesLimit((s32)obj->start * 60,
-                                        (s32)obj->field_0x20 * 60);
+s32 LOD::UnkClass_8046368C::isRangeActive(const LOD::UnkClass_804645CC* rec) {
+    if (rec->field_0x24 & 0x2) {
+        return isLodRangeStraddlesLimit(rec->field_0x1E * 60, rec->field_0x20 * 60);
     }
     return 1;
 }

@@ -99,14 +99,7 @@ typedef UINT8 tBTA_STATUS;
 #define BTA_VDP_SERVICE_ID      21          /* Video distribution */
 #define BTA_PBAP_SERVICE_ID     22          /* PhoneBook Access Server*/
 #define BTA_HSP_HS_SERVICE_ID   23          /* HFP HS role */
-#define BTA_HFP_HS_SERVICE_ID   24          /* HSP HS role */
-#define BTA_MAP_SERVICE_ID      25          /* Message Access Profile */
-#define BTA_MN_SERVICE_ID       26          /* Message Notification Service */
-#define BTA_HDP_SERVICE_ID      27          /* Health Device Profile */
-#define BTA_PCE_SERVICE_ID      28          /* PhoneBook Access Client*/
-
-#define BTA_USER_SERVICE_ID     29          /* User requested UUID */
-#define BTA_MAX_SERVICE_ID      30
+#define BTA_MAX_SERVICE_ID      23
 /* service IDs (BTM_SEC_SERVICE_FIRST_EMPTY + 1) to (BTM_SEC_MAX_SERVICES - 1)
  * are used by BTA JV */
 #define BTA_FIRST_JV_SERVICE_ID     (BTM_SEC_SERVICE_FIRST_EMPTY + 1)
@@ -168,11 +161,6 @@ typedef struct
 #define BTA_SEC_ENCRYPT         (BTM_SEC_IN_ENCRYPT | BTM_SEC_OUT_ENCRYPT)           /* Encryption required. */
 
 typedef UINT8 tBTA_SEC;
-
-/* Ignore for Discoverable, Connectable, Pairable and Connectable Paired only device modes */
-
-#define BTA_DM_IGNORE           0xFF
-
 
 /* Discoverable Modes */
 #define BTA_DM_NON_DISC         BTM_NON_DISCOVERABLE        /* Device is not discoverable. */
@@ -263,7 +251,6 @@ typedef struct
     tBTA_DM_INQ_MODE    mode;           /* Inquiry mode, limited or general. */
     UINT8               duration;       /* Inquiry duration in 1.28 sec units. */
     UINT8               max_resps;      /* Maximum inquiry responses.  Set to zero for unlimited responses. */
-    BOOLEAN             report_dup;     /* report duplicated inquiry response with higher RSSI value */
     tBTA_DM_INQ_FILT    filter_type;    /* Filter condition type. */
     tBTA_DM_INQ_COND    filter_cond;    /* Filter condition data. */
 } tBTA_DM_INQ;
@@ -443,8 +430,6 @@ typedef struct
     BOOLEAN         key_present;        /* Valid link key value in key element */
     LINK_KEY        key;                /* Link key associated with peer device. */
     UINT8           key_type;           /* The type of Link Key */
-    BOOLEAN         success;            /* TRUE of authentication succeeded, FALSE if failed. */
-    UINT8           fail_reason;        /* The HCI reason/error code for when success=FALSE */
 
 } tBTA_DM_AUTH_CMPL;
 
@@ -455,9 +440,6 @@ typedef struct
     BD_ADDR         bd_addr;            /* BD address peer device. */
     BD_NAME         bd_name;            /* Name of peer device. */
     tBTA_SERVICE_ID service;            /* Service ID to authorize. */
-// btla-specific ++
-    DEV_CLASS      dev_class;
-// btla-specific --
 } tBTA_DM_AUTHORIZE;
 
 /* Structure associated with BTA_DM_LINK_UP_EVT */
@@ -658,24 +640,8 @@ typedef struct
     BD_ADDR             bd_addr;        /* BD address peer device. */
     BD_NAME             bd_name;        /* Name of peer device. */
     tBTA_SERVICE_MASK   services;       /* Services found on peer device. */
-// btla-specific ++
-    UINT8           *   p_raw_data;     /* Raw data for discovery DB */
-    UINT32              raw_data_size;  /* size of raw data */
-    tBT_DEVICE_TYPE     device_type;    /* device type in case it is BLE device */
-    UINT32              num_uuids;
-    UINT8               *p_uuid_list;
-// btla-specific --
     tBTA_STATUS         result;
 } tBTA_DM_DISC_RES;
-
-/* Structure associated with tBTA_DM_DISC_BLE_RES */
-typedef struct
-{
-    BD_ADDR             bd_addr;        /* BD address peer device. */
-    BD_NAME             bd_name;        /* Name of peer device. */
-    tBT_UUID            service;        /* GATT based Services UUID found on peer device. */
-} tBTA_DM_DISC_BLE_RES;
-
 
 /* Union of all search callback structures */
 typedef union
@@ -683,7 +649,6 @@ typedef union
     tBTA_DM_INQ_RES     inq_res;        /* Inquiry result for a peer device. */
     tBTA_DM_INQ_CMPL    inq_cmpl;       /* Inquiry complete. */
     tBTA_DM_DISC_RES    disc_res;       /* Discovery result for a peer device. */
-    tBTA_DM_DISC_BLE_RES    disc_ble_res;   /* discovery result for GATT based service */
     tBTA_DM_DI_DISC_CMPL    di_disc;        /* DI discovery result for a peer device */
 
 } tBTA_DM_SEARCH;
@@ -722,24 +687,11 @@ typedef UINT16 tBTA_DM_LP_MASK;
 
 /* power mode actions  */
 #define BTA_DM_PM_NO_ACTION    0x00       /* no change to the current pm setting */
-#define BTA_DM_PM_PARK         0x10       /* prefers park mode */
-#define BTA_DM_PM_SNIFF        0x20       /* prefers sniff mode */
-#define BTA_DM_PM_SNIFF1       0x21       /* prefers sniff1 mode */
-#define BTA_DM_PM_SNIFF2       0x22       /* prefers sniff2 mode */
-#define BTA_DM_PM_SNIFF3       0x23       /* prefers sniff3 mode */
-#define BTA_DM_PM_SNIFF4       0x24       /* prefers sniff4 mode */
-#define BTA_DM_PM_SNIFF5       0x25       /* prefers sniff5 mode */
-#define BTA_DM_PM_SNIFF6       0x26       /* prefers sniff6 mode */
-#define BTA_DM_PM_SNIFF7       0x27       /* prefers sniff7 mode */
-#define BTA_DM_PM_SNIFF_USER0  0x28       /* prefers user-defined sniff0 mode (testtool only) */
-#define BTA_DM_PM_SNIFF_USER1  0x29       /* prefers user-defined sniff1 mode (testtool only) */
-#define BTA_DM_PM_ACTIVE       0x40       /* prefers active mode */
-#define BTA_DM_PM_RETRY        0x80       /* retry power mode based on current settings */
-#define BTA_DM_PM_NO_PREF      0x01       /* service has no prefernce on power mode setting. eg. connection to service got closed */
-
-// Were these values previously reversed?
-#define BTA_DM_PM_SNIFF_RVL 0x02
-#define BTA_DM_PM_RETRY_RVL 0x08
+#define BTA_DM_PM_PARK         0x01       /* prefers park mode */
+#define BTA_DM_PM_SNIFF        0x02       /* prefers sniff mode */
+#define BTA_DM_PM_ACTIVE       0x04       /* prefers active mode */
+#define BTA_DM_PM_RETRY        0x08       /* retry power mode based on current settings */
+#define BTA_DM_PM_NO_PREF      0x10       /* service has no prefernce on power mode setting. eg. connection to service got closed */
 
 typedef UINT8 tBTA_DM_PM_ACTTION;
 
@@ -753,10 +705,6 @@ typedef UINT8 tBTA_DM_PM_ACTTION;
 #define BTA_DM_PM_SSR6          6
 
 #define BTA_DM_PM_NUM_EVTS      9
-
-#ifndef BTA_DM_PM_PARK_IDX
-#define BTA_DM_PM_PARK_IDX      5 /* the actual index to bta_dm_pm_md[] for PARK mode */
-#endif
 
 #define BTA_DM_SW_BB_TO_MM      BTM_SW_BB_TO_MM
 #define BTA_DM_SW_MM_TO_BB      BTM_SW_MM_TO_BB
@@ -835,7 +783,7 @@ BTA_API extern tBTA_STATUS BTA_EnableBluetooth(tBTA_DM_SEC_CBACK *p_cback);
 ** Returns          void
 **
 *******************************************************************************/
-BTA_API extern tBTA_STATUS BTA_DisableBluetooth(void);
+BTA_API extern void BTA_DisableBluetooth(void);
 
 /*******************************************************************************
 **
@@ -1144,22 +1092,6 @@ BTA_API extern void BTA_DmPasskeyCancel(BD_ADDR bd_addr);
 BTA_API extern tBTA_STATUS BTA_DmAddDevice(BD_ADDR bd_addr, LINK_KEY link_key,
                                            tBTA_SERVICE_MASK trusted_mask,
                                            BOOLEAN is_trusted);
-
-/*******************************************************************************
-**
-** Function         BTA_DmAddDevWithName
-**
-** Description      This function is newer version of  BTA_DmAddDevice()
-**                  which added bd_name and features as input parameters.
-**
-**
-** Returns          void
-**
-*******************************************************************************/
-BTA_API extern void BTA_DmAddDevWithName (BD_ADDR bd_addr, DEV_CLASS dev_class,
-                                      BD_NAME bd_name, BD_FEATURES features,
-                                      LINK_KEY link_key, tBTA_SERVICE_MASK trusted_mask,
-                                      BOOLEAN is_trusted, UINT8 key_type, tBTA_IO_CAP io_cap);
 
 /*******************************************************************************
 **

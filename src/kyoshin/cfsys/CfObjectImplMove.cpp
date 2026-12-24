@@ -36,6 +36,8 @@ namespace nw4r { namespace math { f32 FrSqrt(f32 x); } }
 
 // name-guess: the neck joint name (retail .sdata pointer to an .sdata2 string).
 const char* sMoveNeckJoint = "JUneck";
+// name-guess: frames left until the move effects may start again.
+s32 sMoveImplEffectCooldown;
 
 
 void cf::CfObjectImplMove::initFields() {

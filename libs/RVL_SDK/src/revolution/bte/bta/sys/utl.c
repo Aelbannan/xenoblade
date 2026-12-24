@@ -1,7 +1,7 @@
-// Auto-scaffolded catalog TU for RVL_SDK/src/revolution/bte/bta/sys/utl
-// Replace stubs with high-level C/C++ during decomp.
+// RVL_SDK/src/revolution/bte/bta/sys/utl
 
-#include <harness_catalog.h>
+#include <revolution/BTE/bta/include/utl.h>
+#include <revolution/BTE/gki/common/gki.h>
 
 void utl_freebuf(void** p)
 {

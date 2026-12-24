@@ -43,10 +43,6 @@ static char lbl_8055EECC[0xD] = "OSPlayTime.c";
 static char lbl_8055EEDC[0x1B] = "PlayTime: %d seconds left\n";
 static char lbl_80665BB0[8] = "Expired";
 
-// Float/double constants in .sdata2 (loaded via extern to match retail relocs)
-extern const f32 float_8066C1D8;
-extern const f64 double_8066C1E0;
-
 BOOL OSPlayTimeIsLimited(void) {
     return __OSExpireTime != 0;
 }

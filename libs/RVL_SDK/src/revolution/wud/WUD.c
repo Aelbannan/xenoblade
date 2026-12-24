@@ -870,7 +870,7 @@ void __wudSyncHandler(void) {
 
         dm_inq.mode = BTM_LIMITED_INQUIRY;
         dm_inq.max_resps = 1;
-        dm_inq.report_dup = FALSE;
+        dm_inq.filter_type = BTA_DM_INQ_CLR;
 
         if (p->syncSkipChecks) {
             dm_inq.duration = 5 - 2;

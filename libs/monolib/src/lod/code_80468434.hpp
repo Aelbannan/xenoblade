@@ -187,9 +187,8 @@ struct LodDrawObject {
 };
 
 
-// Object-header view used by the record-draw helpers drawLodBillView1C /
-// drawLodBillNorm / drawLodBillView48.  Reads the header bytes with the widths
-// those helpers use; aliases records[0] of UnkClass_80468434.
+// First 0x18 bytes of the billboard commands (drawLodBillDual, drawLodBillNorm,
+// drawLodBillView1C, drawLodBillView48).
 struct LodDrawHeader {
     u8  field_0x0;    // 0x00
     u8  field_0x1;    // 0x01 flags (bit1 = distance cull, bit7 = group fade)
@@ -212,15 +211,6 @@ struct LodDrawHeader {
     u8  field_0x14;   // 0x14
     u8  field_0x15;   // 0x15
     u16 field_0x16;   // 0x16 flags
-    u8  field_0x18;   // 0x18 (matrix bytes)
-    u8  field_0x19;   // 0x19
-    u16 field_0x1A;   // 0x1A
-    u16 field_0x1C;   // 0x1C
-    u16 start;       // 0x1E range start
-    u16 field_0x20;   // 0x20
-    u16 field_0x22;   // 0x22
-    u8  field_0x24;   // 0x24
-    u8  field_0x25[0x2C - 0x25];
 };
 
 // 0x2C-stride LOD draw record viewed by the billboard renderers (the +0x1C
@@ -238,6 +228,20 @@ struct LodDrawRec {
     u8  field_0x29;   // 0x29
     u8  field_0x2A;   // 0x2A billboard matrix index
     u8  field_0x2B;   // 0x2B
+};
+
+// Billboard command with the matrix of its object already loaded.
+struct LodBillboardCmd {
+    LodDrawHeader mHeader;    // 0x00
+    u8 field_0x18[4];
+    LodDrawRec mRecords[1];   // 0x1C, mHeader.field_0x2 entries
+};
+
+// Billboard command that brings its own matrix.
+struct LodMtxBillboardCmd {
+    LodDrawHeader mHeader;    // 0x00
+    f32 mMtx[3][4];           // 0x18
+    LodDrawRec mRecords[1];   // 0x48, mHeader.field_0x2 entries
 };
 
 // Per-type render dispatch table (.data): the visibility-cull entry points

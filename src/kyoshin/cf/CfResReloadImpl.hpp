@@ -139,7 +139,6 @@ extern u16 sReloadParam1;
 extern u16 sReloadType;
 extern float sReloadTimer;
 extern ml::CFlags<u16> sReloadLocationChanged;
-extern float lbl_eu_806676C8;
 
 // Reload-cycle helpers defined in code_8016F2E0.cpp.
 void clearReloadGlobals();

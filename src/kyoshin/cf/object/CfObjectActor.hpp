@@ -6,12 +6,6 @@
 #include "kyoshin/cf/object/CActorParam.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 
-// ptmf constant (3 words: this-offset / fn / this) compared against
-// CBattleManager+0x28354 by CActorParam_applyDamage.
-extern const u32 sVisionPairEngagePtmf[3];
-
-
-
 // C-linkage imports (retail symbols are unmangled).
 class CActParamData;
 // getParamSelS16 is now CActParamData::getParamSelS16 (kyoshin/action/CActParamData.hpp).

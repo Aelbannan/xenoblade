@@ -24,7 +24,7 @@ s32 adxwk = 0;    /* ADXT work */
 s32 rfb = 0;      /* reference frames */
 s32 tab = 0;      /* output frames */
 /* mwsfd_sisjadr and 0x8C bytes more follow in retail; no retained code uses them. */
-extern s32 sSfdBufAlign;
+s32 sSfdBufAlign = 0x800; /* name-guess: read size of the stream buffers */
 extern SfdMpvPara sMpvInfo;
 extern SfdAdxtPara sAdxtConfig;
 extern SfdCreateCfg sSfdCondTblMode1;

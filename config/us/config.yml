@@ -133,3 +133,26 @@ add_relocations:
 block_relocations:
 - source: .text:0x803550B8
 - source: .text:0x8035512C
+
+
+#CErrMes: the error-message bdat tables. They are game text, so they are read
+#from the user's own main.dol at build time (build/us/include/assets/) and not committed.
+extract:
+- symbol: sErrMesBdatJapanese
+  header: assets/sErrMesBdatJapanese.inc
+  header_type: raw
+- symbol: sErrMesBdatEnglish
+  header: assets/sErrMesBdatEnglish.inc
+  header_type: raw
+- symbol: sErrMesBdatGerman
+  header: assets/sErrMesBdatGerman.inc
+  header_type: raw
+- symbol: sErrMesBdatFrench
+  header: assets/sErrMesBdatFrench.inc
+  header_type: raw
+- symbol: sErrMesBdatSpanish
+  header: assets/sErrMesBdatSpanish.inc
+  header_type: raw
+- symbol: sErrMesBdatItalian
+  header: assets/sErrMesBdatItalian.inc
+  header_type: raw

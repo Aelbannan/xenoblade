@@ -90,12 +90,6 @@ void activateVisionMenu();
 // ResFile entry-count getter called on the raw file base + 0xC (retail emits
 // addi+bl with no ResFile object spill; CREvtModel precedent).
 
-
-
-
-
-extern char sEvtSeqFileExtMarker[4];
-
 // .sdata2 BGM volume used by EvtSeqPumpCxStream's fade calls.
 
 

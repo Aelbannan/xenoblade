@@ -8,12 +8,30 @@
 void* sErrMesBdatData;  // name-guess: only CErrMes.cpp reads/writes this .sbss slot as the cached error-message bdat entry
 
 // The code_mes bdat image for each SC language (SC_LANG_JAPANESE .. SC_LANG_ITALIAN).
-extern const u8 sErrMesBdatJapanese[];
-extern const u8 sErrMesBdatEnglish[];
-extern const u8 sErrMesBdatGerman[];
-extern const u8 sErrMesBdatFrench[];
-extern const u8 sErrMesBdatSpanish[];
-extern const u8 sErrMesBdatItalian[];
+// The bytes are game text: the build reads them from the disc image (config.yml, extract).
+const u8 sErrMesBdatJapanese[] = {
+#include "assets/sErrMesBdatJapanese.inc"
+};
+
+const u8 sErrMesBdatEnglish[] = {
+#include "assets/sErrMesBdatEnglish.inc"
+};
+
+const u8 sErrMesBdatGerman[] = {
+#include "assets/sErrMesBdatGerman.inc"
+};
+
+const u8 sErrMesBdatFrench[] = {
+#include "assets/sErrMesBdatFrench.inc"
+};
+
+const u8 sErrMesBdatSpanish[] = {
+#include "assets/sErrMesBdatSpanish.inc"
+};
+
+const u8 sErrMesBdatItalian[] = {
+#include "assets/sErrMesBdatItalian.inc"
+};
 
 const u8* sErrMesBdatTable[6] = {
     sErrMesBdatJapanese,

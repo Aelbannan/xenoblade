@@ -526,8 +526,6 @@ void MiniMapResetLayoutAnims();
 // the mode subsystems, wipes the manager's per-mode state block, clears the
 // presentation globals and the E24/E28 flag masks.
 void gmCallInit1954();
-extern "C" float lbl_eu_80667700;
-
 
 // Heap object allocated for the manager's unkAC slot; the manager back-
 // pointer lives at +0x408.
@@ -1365,7 +1363,7 @@ void cf::CfGameManager::func_8007D84C() {
     gmGameFlags = gmGameFlags & 0x505B0208;
     gmPauseFlags = gmPauseFlags & 0xFBFFF430;
     NpcMove_ClearRowBmp();
-    cf::CfMapEffectManager::setGlobalFloat(lbl_eu_80667700);
+    cf::CfMapEffectManager::setGlobalFloat(gMapEffectDefaultFlashScale);
 }
 
 void* cf::CfGameManager::getResetDataPtr() { return &gEffectSystem; }

@@ -67,8 +67,7 @@
 #define BTA_HH_ADD_DEV_EVT      11      /* Add Device callback */
 #define BTA_HH_RMV_DEV_EVT      12      /* remove device finished */
 #define BTA_HH_VC_UNPLUG_EVT    13      /* virtually unplugged */
-#define BTA_HH_UPDATE_UCD_EVT   14
-#define BTA_HH_API_ERR_EVT      15      /* API error is caught */
+#define BTA_HH_GET_ACL_Q_EVT    15      /* BTA_HhGetAclQueueInfo callback; name-guess */
 
 typedef UINT16 tBTA_HH_EVT;
 
@@ -178,22 +177,6 @@ typedef UINT8 tBTA_HH_TRANS_CTRL_TYPE;
 
 typedef tHID_DEV_DSCP_INFO tBTA_HH_DEV_DESCR;
 
-/* id DI is not existing in remote device, vendor_id in tBTA_HH_DEV_DSCP_INFO will be set to 0xffff */
-#define BTA_HH_VENDOR_ID_INVALID       0xffff
-
-
-/* report descriptor information */
-typedef struct
-{
-    UINT16              vendor_id;      /* vendor ID */
-    UINT16              product_id;     /* product ID */
-    UINT16              version;        /* version */
-    UINT16              ssr_max_latency;    /* SSR max latency */
-    UINT16              ssr_min_tout;       /* SSR min timeout */
-    UINT8               ctry_code;      /*Country Code.*/
-    tBTA_HH_DEV_DESCR   descriptor;
-}tBTA_HH_DEV_DSCP_INFO;
-
 /* callback event data for BTA_HH_OPEN_EVT */
 typedef struct
 {
@@ -261,11 +244,30 @@ typedef struct
     union
     {
         tBTA_HH_PROTO_MODE      proto_mode; /* GET_PROTO_EVT :protocol mode */
-        BT_HDR                  *p_rpt_data;   /* GET_RPT_EVT   : report data  */
+        BT_HDR                  rpt_data;   /* GET_RPT_EVT   : report header */
         UINT8                   idle_rate;  /* GET_IDLE_EVT  : idle rate    */
     }               rsp_data;
 
 }tBTA_HH_HSDATA;
+
+/* number of links reported by BTA_HH_GET_ACL_Q_EVT */
+#define BTA_HH_MAX_ACL_LINKS    4
+
+/* callback event data for BTA_HH_GET_ACL_Q_EVT */
+typedef struct
+{
+    UINT8           handle;                 /* device handle */
+    UINT16          num_queued;             /* packets in the queue of the link */
+    UINT16          num_not_acked;          /* packets sent and not acknowledged */
+} tBTA_HH_QUEUE_INFO;
+
+typedef struct
+{
+    UINT16              num_avail_buffs;    /* free ACL buffers of the controller */
+    UINT16              num_buffs;          /* all ACL buffers of the controller */
+    UINT16              num_links;          /* entries used in queue_info */
+    tBTA_HH_QUEUE_INFO  queue_info[BTA_HH_MAX_ACL_LINKS];
+} tBTA_HH_ACL_QUEUE_INFO;
 
 /* union of data associated with HD callback */
 typedef union
@@ -278,11 +280,12 @@ typedef union
                                                    BTA_HH_SET_IDLE_EVT  */
 
     tBTA_HH_STATUS          status;             /* BTA_HH_ENABLE_EVT */
-    tBTA_HH_DEV_DSCP_INFO   dscp_info;          /* BTA_HH_GET_DSCP_EVT */
+    tBTA_HH_DEV_DESCR       dscp_info;          /* BTA_HH_GET_DSCP_EVT */
     tBTA_HH_HSDATA          hs_data;            /* GET_ transaction callback
                                                    BTA_HH_GET_RPT_EVT
                                                    BTA_HH_GET_PROTO_EVT
                                                    BTA_HH_GET_IDLE_EVT */
+    tBTA_HH_ACL_QUEUE_INFO  acl_q_info;         /* BTA_HH_GET_ACL_Q_EVT */
 } tBTA_HH;
 
 /* BTA HH callback function */

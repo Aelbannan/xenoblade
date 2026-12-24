@@ -73,8 +73,6 @@ extern "C" {
 
     // ~CProc is declared by CProc.hpp.
 
-    extern CGXCache* cacheInstance__9CDeviceGX;
-
     // Output rectangle/ring data helpers.
     // CView::setRect is declared by CView.hpp.
     // Call sites use the typed member call.

@@ -273,7 +273,8 @@ ml::CMat34 LodFixedMatrixTable;
 // base position).  Returns the +0x1C record view.
 // ===========================================================================
 UnkClass_80468434* LOD::UnkClass_80468434::drawLodBillDual(UnkClass_80468434* cmd) {
-    LodDrawHeader* h = (LodDrawHeader*)cmd;
+    LodBillboardCmd* bill = (LodBillboardCmd*)cmd;
+    LodDrawHeader* h = &bill->mHeader;
     // Grouping keeps the scaled index as the add's first operand
     // (retail: mulli r4,r4,0x2c; add r4,r4,r3; addi r0,r4,0x1C).
     UnkClass_80468434* next = reinterpret_cast<UnkClass_80468434*>((u8*)cmd + (h->field_0x2 * 0x2c + 0x1c));
@@ -328,7 +329,7 @@ UnkClass_80468434* LOD::UnkClass_80468434::drawLodBillDual(UnkClass_80468434* cm
     ml::CVec3 pos;
     ml::CVec3 offset;
 
-    LodDrawRec* r = (LodDrawRec*)((u8*)cmd + 0x1C);
+    LodDrawRec* r = bill->mRecords;
     GXBegin(GX_QUADS, GX_VTXFMT0, count * 4);
     for (s32 i = 0; i < count; i++, r++) {
         nw4r::math::VEC3Scale(corner[0], axisX, r->field_0xC);
@@ -372,7 +373,8 @@ UnkClass_80468434* LOD::UnkClass_80468434::drawLodBillDual(UnkClass_80468434* cm
 // copies its position base directly.
 // ===========================================================================
 UnkClass_80468434* LOD::UnkClass_80468434::drawLodBillView1C(UnkClass_80468434* cmd) {
-    LodDrawHeader* h = (LodDrawHeader*)cmd;
+    LodBillboardCmd* bill = (LodBillboardCmd*)cmd;
+    LodDrawHeader* h = &bill->mHeader;
     // Grouping the byte offset keeps (idx * 0x2C) as the add's first operand.
     UnkClass_80468434* next = reinterpret_cast<UnkClass_80468434*>((u8*)cmd + (h->field_0x2 * 0x2c + 0x1c));
 
@@ -424,7 +426,7 @@ UnkClass_80468434* LOD::UnkClass_80468434::drawLodBillView1C(UnkClass_80468434* 
     ml::CVec3 pos;
     ml::CVec3 offset;
 
-    LodDrawRec* r = (LodDrawRec*)((u8*)cmd + 0x1C);
+    LodDrawRec* r = bill->mRecords;
     GXBegin(GX_QUADS, GX_VTXFMT0, count * 4);
     for (s32 i = 0; i < count; i++, r++) {
         nw4r::math::VEC3Scale(corner[0], axisX, r->field_0xC);
@@ -466,7 +468,8 @@ UnkClass_80468434* LOD::UnkClass_80468434::drawLodBillView1C(UnkClass_80468434* 
 // normals (X and Y axes) so the billboard can orient freely.
 // ===========================================================================
 UnkClass_80468434* LOD::UnkClass_80468434::drawLodBillNorm(UnkClass_80468434* cmd) {
-    LodDrawHeader* h = (LodDrawHeader*)cmd;
+    LodMtxBillboardCmd* bill = (LodMtxBillboardCmd*)cmd;
+    LodDrawHeader* h = &bill->mHeader;
     // Grouping the byte offset keeps (idx * 0x2C) as the add's first operand.
     UnkClass_80468434* next = reinterpret_cast<UnkClass_80468434*>((u8*)cmd + (h->field_0x2 * 0x2c + 0x48));
 
@@ -494,7 +497,7 @@ UnkClass_80468434* LOD::UnkClass_80468434::drawLodBillNorm(UnkClass_80468434* cm
 
     // Visible: upload the matrix slot and set up colour/texcoord state.
     uploadLodMatrix((s32)h->field_0xE >> 1, h->field_0xF,
-                  (const f32 (*)[3][4])&h->field_0x18);
+                  &bill->mMtx);
     selectLodTexCoord(h->field_0x6);
     LOD::UnkClass_804645CC::applyLodRecState(h->field_0x4);
     s32 texCount = h->field_0x6 >> 8;
@@ -522,7 +525,7 @@ UnkClass_80468434* LOD::UnkClass_80468434::drawLodBillNorm(UnkClass_80468434* cm
         viewPos[i].z = mtx->_23;
     }
 
-    LodDrawRec* r = (LodDrawRec*)((u8*)cmd + 0x48);
+    LodDrawRec* r = bill->mRecords;
     for (s32 i = 0; i < count; i++, r++) {
         const ml::CVec3& quadX = axesX[r->field_0x2A];
         const ml::CVec3& quadY = axesY[r->field_0x2A];
@@ -565,7 +568,8 @@ UnkClass_80468434* LOD::UnkClass_80468434::drawLodBillNorm(UnkClass_80468434* cm
 // (record +0x10 / +0x18 heights) and the position base is record +0x0.
 // ===========================================================================
 UnkClass_80468434* LOD::UnkClass_80468434::drawLodBillView48(UnkClass_80468434* cmd) {
-    LodDrawHeader* h = (LodDrawHeader*)cmd;
+    LodMtxBillboardCmd* bill = (LodMtxBillboardCmd*)cmd;
+    LodDrawHeader* h = &bill->mHeader;
     // Grouping the byte offset keeps (idx * 0x2C) as the add's first operand
     // (retail: add r4, r4, r3; addi r31, r4, 0x48).
     UnkClass_80468434* next = reinterpret_cast<UnkClass_80468434*>((u8*)cmd + (h->field_0x2 * 0x2c + 0x48));
@@ -594,7 +598,7 @@ UnkClass_80468434* LOD::UnkClass_80468434::drawLodBillView48(UnkClass_80468434* 
 
     // Visible: upload the matrix slot and set up colour/texcoord state.
     uploadLodMatrix((s32)h->field_0xE >> 1, h->field_0xF,
-                  (const f32 (*)[3][4])&h->field_0x18);
+                  &bill->mMtx);
     selectLodTexCoord(h->field_0x6);
     LOD::UnkClass_804645CC::applyLodRecState(h->field_0x4);
     s32 texCount = h->field_0x6 >> 8;
@@ -618,7 +622,7 @@ UnkClass_80468434* LOD::UnkClass_80468434::drawLodBillView48(UnkClass_80468434* 
         viewPos[i].z = mtx->_23;
     }
 
-    LodDrawRec* r = (LodDrawRec*)((u8*)cmd + 0x48);
+    LodDrawRec* r = bill->mRecords;
     for (s32 i = 0; i < count; i++, r++) {
         const ml::CVec3& quadX = axesX[r->field_0x2A];
         UnkClass_80466348::setCurrentMtxCached(r->field_0x2A * 3 + 6);

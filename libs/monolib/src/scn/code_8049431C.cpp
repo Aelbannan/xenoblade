@@ -8,11 +8,6 @@
 #include "monolib/device/CDeviceGX.hpp"
 #include "monolib/device/CGXCache.hpp"
 
-extern "C" {
-
-    extern void* cacheInstance__9CDeviceGX;
-}
-
 ExtendedTexObj::ExtendedTexObj(u8* image, u16 w, u16 h, u32 fmt, u8* cursor) {
     GXInitTexObj(&mTexObj, image, w, h, (GXTexFmt)fmt, GX_CLAMP, GX_CLAMP, 0);
     GXInitTexObjFilter(&mTexObj, GX_LINEAR, GX_NEAR);

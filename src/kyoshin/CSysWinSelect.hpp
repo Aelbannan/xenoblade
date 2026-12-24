@@ -71,7 +71,5 @@ CSysWinSelect* SysWinSelectCreate(CProcess* parent, CScn* scene, const char* str
 // C++-linkage helper - retail emits the mangled form
 // SetWideLocAdjust__FPQ34nw4r3lyt8DrawInfo (same convention as CSystemWindow.hpp).
 
-// Global data imports (MWCC does not mangle global-scope data names).
-extern CSysWinSelect* lbl_eu_80663FDC;  // singleton instance pointer (.sbss)
 #include "kyoshin/cf/CfGameManagerData.hpp"
 

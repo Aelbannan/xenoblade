@@ -62,6 +62,7 @@ Default_PPC gTRKSaveState;
 typedef void (*RegAccessFunc)(void* srcDestPtr, ui128 val);
 
 static void TRKExceptionHandler(ui16);
+static bool TRKTargetCheckStep();
 void TRKInterruptHandlerEnableInterrupts();
 static void GetThreadInfo(int*, int*);
 

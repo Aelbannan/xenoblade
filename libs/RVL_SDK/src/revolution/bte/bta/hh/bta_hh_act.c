@@ -10,8 +10,8 @@
 #include <revolution/BTE/gki/platform/data_types.h>
 #include <revolution/BTE/stack/include/bt_types.h>
 #include <revolution/BTE/bta/include/bd.h>
-#include <revolution/BTE/bta/include/bta_hh_api.h>
-#include <revolution/BTE/bta/sys/bta_sys.h>
+#include <revolution/BTE/bta/include/utl.h>
+#include <revolution/BTE/bta/hh/bta_hh_int.h>
 #include <revolution/BTE/stack/include/hiddefs.h>
 #include <revolution/BTE/stack/hid/hidh_int.h>
 #include <revolution/BTE/stack/l2cap/l2c_int.h>
@@ -19,215 +19,8 @@
 #include <revolution/BTE/include/bt_trace.h>
 #include <revolution/BTE/gki/common/gki.h>
 
-/* ------------------------------------------------------------------ */
-/*  Local constants                                                    */
-/* ------------------------------------------------------------------ */
-
-/* HID device states (bta_hh_int.h tBTA_HH_STATE). */
-enum { BTA_HH_NULL_ST, BTA_HH_IDLE_ST, BTA_HH_W4_CONN_ST, BTA_HH_CONN_ST };
-
-#define BTA_HH_MAX_RPT_CHARS        8
-
-#define BTA_HH_FST_TRANS_CB_EVT     BTA_HH_GET_RPT_EVT
-#define BTA_HH_FST_BTE_TRANS_EVT    HID_TRANS_GET_REPORT
-
-/* BTA HH internal (state-machine) events -- BTA_SYS_EVT_START(BTA_ID_HH). */
-#define BTA_HH_API_OPEN_EVT     (BTA_SYS_EVT_START(BTA_ID_HH) + 0)
-#define BTA_HH_API_CLOSE_EVT    (BTA_SYS_EVT_START(BTA_ID_HH) + 1)
-#define BTA_HH_INT_OPEN_EVT     (BTA_SYS_EVT_START(BTA_ID_HH) + 2)
-#define BTA_HH_INT_CLOSE_EVT    (BTA_SYS_EVT_START(BTA_ID_HH) + 3)
-#define BTA_HH_INT_DATA_EVT     (BTA_SYS_EVT_START(BTA_ID_HH) + 4)
-#define BTA_HH_INT_CTRL_DATA    (BTA_SYS_EVT_START(BTA_ID_HH) + 5)
-#define BTA_HH_INT_HANDSK_EVT   (BTA_SYS_EVT_START(BTA_ID_HH) + 6)
-#define BTA_HH_SDP_CMPL_EVT     (BTA_SYS_EVT_START(BTA_ID_HH) + 7)
-#define BTA_HH_API_WRITE_DEV_EVT (BTA_SYS_EVT_START(BTA_ID_HH) + 8)
-#define BTA_HH_API_GET_DSCP_EVT (BTA_SYS_EVT_START(BTA_ID_HH) + 9)
-#define BTA_HH_API_MAINT_DEV_EVT (BTA_SYS_EVT_START(BTA_ID_HH) + 10)
-#define BTA_HH_OPEN_CMPL_EVT    (BTA_SYS_EVT_START(BTA_ID_HH) + 11)
-#define BTA_HH_API_ENABLE_EVT   (BTA_SYS_EVT_START(BTA_ID_HH) + 12)
-#define BTA_HH_API_DISABLE_EVT  (BTA_SYS_EVT_START(BTA_ID_HH) + 13)
-#define BTA_HH_API_GET_ACL_Q_EVT (BTA_SYS_EVT_START(BTA_ID_HH) + 14)
-#define BTA_HH_DISC_CMPL_EVT    (BTA_SYS_EVT_START(BTA_ID_HH) + 15)
-#define BTA_HH_INVALID_EVT      (BTA_SYS_EVT_START(BTA_ID_HH) + 16)
-
-/* BTA_HH_GET_ACL_Q_EVT is not in the public header (bta_hh_int.h enum). */
-#ifndef BTA_HH_GET_ACL_Q_EVT
-#define BTA_HH_GET_ACL_Q_EVT    0x0f
-#endif
-
-/* This build's tBTA_HH_STATUS diverges from the public header enum:
- * BTA_HH_ERR_TOD_UNSPT is 0xFF here (see bta_hh_sdp_cback / sdp_cmpl),
- * and the initial SDP status used by bta_hh_sdp_cback is 0x10.
- * BTA_HH_ERR_DB_FULL is 0x0A (an entry was dropped from the enum). */
-#undef BTA_HH_ERR_TOD_UNSPT
-#define BTA_HH_ERR_TOD_UNSPT    0xFF
-#undef BTA_HH_ERR_DB_FULL
-#define BTA_HH_ERR_DB_FULL      0x0A
-#define BTA_HH_ERR_16           0x10
-
-/* ------------------------------------------------------------------ */
-/*  Internal types -- not in the public SDK headers                     */
-/* ------------------------------------------------------------------ */
-
-/* HID device control block (kdev[] element, 0x20 bytes). */
-typedef struct
-{
-    tHID_DEV_DSCP_INFO  dscp_info;       /* 0x00: dl_len(2) + pad(2) + dsc_list(4) */
-    BD_ADDR             addr;            /* 0x08 */
-    UINT16              attr_mask;       /* 0x0E */
-    UINT16              w4_evt;          /* 0x10 */
-    UINT8               index;           /* 0x12 */
-    UINT8               sub_class;       /* 0x13 */
-    UINT8               sec_mask;        /* 0x14 */
-    UINT8               app_id;          /* 0x15 */
-    UINT8               hid_handle;      /* 0x16 */
-    BOOLEAN             vp;              /* 0x17 */
-    BOOLEAN             in_use;          /* 0x18 */
-    BOOLEAN             incoming_conn;   /* 0x19 */
-    BOOLEAN             opened;          /* 0x1A */
-    tBTA_HH_PROTO_MODE  mode;            /* 0x1B */
-    UINT8               state;           /* 0x1C */
-    UINT8               pad1[3];         /* 0x1D-0x1F */
-} tBTA_HH_DEV_CB;                        /* 0x20 */
-
-/* Main BTA HH control block (global bta_hh_cb, 0x230 bytes, .bss). */
-typedef struct
-{
-    UINT8               pad0[0x10];      /* kb_cb + pad: 0x00-0x0F */
-    tBTA_HH_DEV_CB      kdev[BTA_HH_MAX_KNOWN];   /* 0x010-0x20F */
-    tBTA_HH_DEV_CB     *p_cur;           /* 0x210 */
-    UINT8               cb_index[BTA_HH_MAX_KNOWN]; /* 0x214-0x223 */
-    tBTA_HH_CBACK      *p_cback;         /* 0x224 */
-    void               *p_disc_db;       /* 0x228 */
-    UINT8               trace_level;     /* 0x22C */
-    UINT8               cnt_num;         /* 0x22D */
-    BOOLEAN             w4_disable;      /* 0x22E */
-} tBTA_HH_CB;                            /* 0x230 */
-
-/* BTA HH API connection request data (tBTA_HH_API_CONN). */
-typedef struct
-{
-    BT_HDR              hdr;             /* 0x00 */
-    BD_ADDR             bd_addr;         /* 0x08 */
-    UINT8               sec_mask;        /* 0x0E */
-    tBTA_HH_PROTO_MODE  mode;            /* 0x0F */
-} tBTA_HH_API_CONN;                      /* 0x10 */
-
-/* BTA HH API enable request (tBTA_HH_API_ENABLE) -- this build's caller
- * (BTA_HhEnable) keeps the callback pointer at 0x30. */
-typedef struct
-{
-    BT_HDR              hdr;             /* 0x00 */
-    UINT8               sec_mask;        /* 0x08 */
-    UINT8               pad[0x27];       /* 0x09-0x2F */
-    tBTA_HH_CBACK      *p_cback;         /* 0x30 */
-} tBTA_HH_API_ENABLE_RETAIL;             /* 0x34 */
-
-/* BTA HH add/remove-device request (tBTA_HH_MAINT_DEV).  The 16-bit
- * sub_event at 0x10 selects ADD (0x000B) vs REMOVE (0x000C). */
-typedef struct
-{
-    BT_HDR              hdr;             /* 0x00 */
-    BD_ADDR             bda;             /* 0x08 */
-    UINT16              attr_mask;       /* 0x0E */
-    UINT16              sub_event;       /* 0x10 */
-    UINT8               sub_class;       /* 0x12 */
-    UINT8               app_id;          /* 0x13 */
-    tHID_DEV_DSCP_INFO  dscp_info;       /* 0x14 */
-} tBTA_HH_MAINT_DEV;                     /* 0x1C */
-
-/* BTA HH command data sent to the device (tBTA_HH_CMD_DATA). */
-typedef struct
-{
-    BT_HDR              hdr;             /* 0x00 */
-    UINT8               t_type;          /* 0x08 */
-    UINT8               param;           /* 0x09 */
-    UINT8               rpt_id;          /* 0x0A */
-    UINT8               pad1;            /* 0x0B */
-    UINT16              data;            /* 0x0C */
-    UINT16              pad2;            /* 0x0E */
-    BT_HDR             *p_data;          /* 0x10 */
-} tBTA_HH_CMD_DATA;                      /* 0x14 */
-
-/* BTA HH callback data from the HID host (tBTA_HH_CBACK_DATA). */
-typedef struct
-{
-    BT_HDR              hdr;             /* 0x00 */
-    UINT32              data;            /* 0x08 */
-    BT_HDR             *p_data;          /* 0x0C */
-} tBTA_HH_CBACK_DATA;                    /* 0x10 */
-
-/* Internal message union fed to the BTA HH state machine. */
-typedef union
-{
-    BT_HDR              hdr;
-    tBTA_HH_API_CONN    api_conn;
-    tBTA_HH_API_ENABLE_RETAIL  api_enable;
-    tBTA_HH_MAINT_DEV   maint_dev;
-    tBTA_HH_CMD_DATA    api_sndcmd;
-    tBTA_HH_CBACK_DATA  hid_cback;
-    tBTA_HH_STATUS      status;
-} tBTA_HH_DATA;
-
-/* Handshake data -- this build's rsp_data carries a full BT_HDR (8 bytes),
- * unlike the public header's pointer variant. */
-typedef struct
-{
-    tBTA_HH_STATUS  status;              /* 0x00 */
-    UINT8           handle;              /* 0x01 */
-    union
-    {
-        tBTA_HH_PROTO_MODE  proto_mode;  /* 0x02 */
-        BT_HDR              rpt_data;    /* 0x02 */
-        UINT8               idle_rate;   /* 0x02 */
-    } rsp_data;                          /* 0x02, 8 bytes */
-} tBTA_HH_HSDATA_RETAIL;                 /* 0x0A */
-
-/* Per-link queue info (tBTA_HH_QUEUE_INFO). */
-typedef struct
-{
-    UINT8   handle;                      /* 0x00 */
-    UINT16  num_queued;                  /* 0x02 */
-    UINT16  num_not_acked;               /* 0x04 */
-} tBTA_HH_QUEUE_INFO;                    /* 0x06 */
-
-/* ACL queue info reported to the app (tBTA_HH_ACL_QUEUE_INFO). */
-typedef struct
-{
-    UINT16              num_avail_buffs; /* 0x00 */
-    UINT16              num_buffs;       /* 0x02 */
-    UINT16              num_links;       /* 0x04 */
-    tBTA_HH_QUEUE_INFO  queue_info[4];   /* 0x06 */
-} tBTA_HH_ACL_QUEUE_INFO;                /* 0x1E */
-
-/* ------------------------------------------------------------------ */
-/*  External globals and functions                                     */
-/* ------------------------------------------------------------------ */
-
-extern tBTA_HH_CB     bta_hh_cb;
-extern UINT8          appl_trace_level;
-extern tBTA_HH_CFG   *p_bta_hh_cfg;
-
-extern void utl_freebuf(void **p);
-extern void bta_hh_clean_up_kdev(tBTA_HH_DEV_CB *p_cb);
-
-/* HID host event callback (defined in this TU). */
+/* defined below */
 void bta_hh_cback(UINT8 dev_handle, UINT8 event, UINT32 data, BT_HDR *p_data);
-
-extern void bta_hh_sm_execute(tBTA_HH_DEV_CB *p_cb, UINT16 event,
-                              tBTA_HH_DATA *p_data);
-extern void bta_hh_trace_dev_db(void);
-extern BOOLEAN bta_hh_tod_spt(tBTA_HH_DEV_CB *p_cb, UINT8 sub_class);
-extern void bta_hh_add_device_to_list(tBTA_HH_DEV_CB *p_cb, UINT8 handle,
-                                      UINT16 attr_mask,
-                                      tHID_DEV_DSCP_INFO *p_dscp_info,
-                                      UINT8 sub_class, UINT8 app_id);
-extern void bta_hh_start_sdp(tBTA_HH_DEV_CB *p_cb, tBTA_HH_DATA *p_data);
-
-extern void bta_hh_co_open(UINT8 dev_handle, UINT8 sub_class,
-                           UINT16 attr_mask, UINT8 app_id);
-extern void bta_hh_co_close(UINT8 dev_handle, UINT8 app_id);
-
 
 /* ------------------------------------------------------------------ */
 /*  Local helpers                                                      */
@@ -357,7 +150,7 @@ void bta_hh_sdp_cback(UINT16 result, UINT16 attr_mask,
 {
     tBTA_HH_DEV_CB *p_cb = bta_hh_cb.p_cur;
     UINT8 hdl;
-    tBTA_HH_STATUS status = BTA_HH_ERR_16;
+    tBTA_HH_STATUS status = HID_ERR_SDP_BUSY;
 
     if (result == SDP_SUCCESS) {
         /* security is required for the connection, add attr_mask bit */
@@ -389,7 +182,7 @@ void bta_hh_sdp_cback(UINT16 result, UINT16 attr_mask,
             }
         } else {
             /* type of device is not supported */
-            status = BTA_HH_ERR_TOD_UNSPT;
+            status = HID_ERR_INVALID;
         }
     }
 
@@ -405,7 +198,7 @@ void bta_hh_sdp_cback(UINT16 result, UINT16 attr_mask,
  * a discovery database and async SDP record fetch. */
 void bta_hh_start_sdp(tBTA_HH_DEV_CB *p_cb, tBTA_HH_DATA *p_data)
 {
-    tBTA_HH_STATUS status = BTA_HH_ERR_16;
+    tBTA_HH_STATUS status = HID_ERR_SDP_BUSY;
     UINT8 hdl;
 
     p_cb->sec_mask = p_data->api_conn.sec_mask;
@@ -440,7 +233,7 @@ void bta_hh_start_sdp(tBTA_HH_DEV_CB *p_cb, tBTA_HH_DATA *p_data)
             if ((status = HID_HostGetSDPRecord(
                      p_data->api_conn.bd_addr, bta_hh_cb.p_disc_db,
                      p_bta_hh_cfg->sdp_db_size,
-                     (tHID_HOST_SDP_CALLBACK *)bta_hh_sdp_cback)) !=
+                     bta_hh_sdp_cback)) !=
                 HID_SUCCESS) {
                 if (appl_trace_level >= 5)
                     LogMsg_1(0x504,
@@ -497,8 +290,8 @@ void bta_hh_sdp_cmpl(tBTA_HH_DEV_CB *p_cb, tBTA_HH_DATA *p_data)
 
     if (status != BTA_HH_OK) {
         /* SDP failed: report and tear down */
-        if (p_data->status == BTA_HH_ERR_TOD_UNSPT)
-            conn.status = BTA_HH_ERR_DB_FULL;
+        if (p_data->status == HID_ERR_INVALID)
+            conn.status = BTA_HH_ERR_TOD_UNSPT;
         else
             conn.status = BTA_HH_ERR_SDP;
 
@@ -612,16 +405,16 @@ static tBTA_HH_STATUS bta_hh_get_trans_status(UINT32 result)
 /*  Data action (matched, retained for reference)                      */
 /* ------------------------------------------------------------------ */
 
-void bta_hh_data_act(tBTA_HH_DEV_CB *p_cb, tBTA_HH_CBACK_DATA *p_data)
+void bta_hh_data_act(tBTA_HH_DEV_CB *p_cb, tBTA_HH_DATA *p_data)
 {
     BT_HDR *p_buf;
     UINT16 off;
     UINT16 len;
     UINT8 rpt;
 
-    p_buf = p_data->p_data;
+    p_buf = p_data->hid_cback.p_data;
     off = p_buf->offset;
-    rpt = (UINT8)p_data->hdr.layer_specific;
+    rpt = (UINT8)p_data->hid_cback.hdr.layer_specific;
     len = p_buf->len;
     bta_hh_co_data(rpt, (UINT8 *)(p_buf + 1) + off, len,
                    p_cb->mode, p_cb->sub_class, p_cb->app_id);
@@ -634,7 +427,7 @@ void bta_hh_data_act(tBTA_HH_DEV_CB *p_cb, tBTA_HH_CBACK_DATA *p_data)
 void bta_hh_handsk_act(tBTA_HH_DEV_CB *p_cb, tBTA_HH_DATA *p_data)
 {
     tBTA_HH_CBDATA cback_data;
-    tBTA_HH_HSDATA_RETAIL hs_data;
+    tBTA_HH_HSDATA hs_data;
     tBTA_HH_CONN conn;
 
     if (appl_trace_level >= 5)
@@ -694,7 +487,7 @@ void bta_hh_ctrl_dat_act(tBTA_HH_DEV_CB *p_cb, tBTA_HH_DATA *p_data)
 {
     BT_HDR *pdata = p_data->hid_cback.p_data;
     UINT8 *data = (UINT8 *)(pdata + 1) + pdata->offset;
-    tBTA_HH_HSDATA_RETAIL hs_data;
+    tBTA_HH_HSDATA hs_data;
 
     if (appl_trace_level >= 5)
         LogMsg_1(0x504, "Ctrl DATA received w4: event[%s]",
@@ -757,12 +550,12 @@ void bta_hh_close_act(tBTA_HH_DEV_CB *p_cb, tBTA_HH_DATA *p_data)
     cback_data.status = (UINT8)p_data->hid_cback.data;
 
     if ((data & (HID_L2CAP_CONN_FAIL | HID_L2CAP_REQ_FAIL | HID_L2CAP_CFG_FAIL)) ||
-        data == 0xf ||
-        data == 0xe ||
+        data == HID_ERR_AUTH_FAILED ||
+        data == HID_ERR_L2CAP_FAILED ||
         !p_cb->opened) {
         /* close the HID host connection and report OPEN_EVT */
         conn.handle = p_cb->hid_handle;
-        conn.status = (data == 0xf) ? BTA_HH_ERR_AUTH_FAILED : BTA_HH_ERR;
+        conn.status = (data == HID_ERR_AUTH_FAILED) ? BTA_HH_ERR_AUTH_FAILED : BTA_HH_ERR;
         bdcpy(conn.bda, p_cb->addr);
 
         HID_HostCloseDev(p_cb->hid_handle);
@@ -816,7 +609,7 @@ void bta_hh_get_dscp_act(tBTA_HH_DEV_CB *p_cb, tBTA_HH_DATA *p_data)
 }
 
 /* Add/remove a virtually-cabled device (BTA_HhAddDev / BTA_HhRemoveDev).
- * The sub_event at p_data->maint_dev.sub_event selects the operation; the
+ * The sub_event at p_data->api_maintdev.sub_event selects the operation; the
  * result is reported to the application with the same sub-event code. */
 void bta_hh_maint_dev_act(tBTA_HH_DEV_CB *p_cb, tBTA_HH_DATA *p_data)
 {
@@ -826,21 +619,21 @@ void bta_hh_maint_dev_act(tBTA_HH_DEV_CB *p_cb, tBTA_HH_DATA *p_data)
     dev_info.status = BTA_HH_ERR;
     dev_info.handle = BTA_HH_INVALID_HANDLE;
 
-    switch (p_data->maint_dev.sub_event) {
+    switch (p_data->api_maintdev.sub_event) {
     case BTA_HH_ADD_DEV_EVT:
-        bdcpy(dev_info.bda, p_data->maint_dev.bda);
+        bdcpy(dev_info.bda, p_data->api_maintdev.bda);
 
         if (p_cb->hid_handle == BTA_HH_INVALID_HANDLE) {
-            if (HID_HostAddDev(p_data->maint_dev.bda,
-                               p_data->maint_dev.attr_mask,
+            if (HID_HostAddDev(p_data->api_maintdev.bda,
+                               p_data->api_maintdev.attr_mask,
                                &hdl) == HID_SUCCESS) {
                 dev_info.status = BTA_HH_OK;
                 dev_info.handle = hdl;
 
                 bta_hh_add_device_to_list(p_cb, hdl,
-                                          p_data->maint_dev.attr_mask, NULL,
-                                          p_data->maint_dev.sub_class,
-                                          p_data->maint_dev.app_id);
+                                          p_data->api_maintdev.attr_mask, NULL,
+                                          p_data->api_maintdev.sub_class,
+                                          p_data->api_maintdev.app_id);
 
                 bta_hh_cb.cb_index[hdl] = p_cb->index;
             }
@@ -870,7 +663,7 @@ void bta_hh_maint_dev_act(tBTA_HH_DEV_CB *p_cb, tBTA_HH_DATA *p_data)
         break;
     }
 
-    (*bta_hh_cb.p_cback)(p_data->maint_dev.sub_event,
+    (*bta_hh_cb.p_cback)(p_data->api_maintdev.sub_event,
                          (tBTA_HH *)&dev_info);
 }
 
@@ -984,65 +777,49 @@ void bta_hh_write_dev_act(tBTA_HH_DEV_CB *p_cb, tBTA_HH_DATA *p_data)
 /* HID host event callback (registered via HID_HostRegister).  Maps the
  * HID host events onto BTA HH internal events and sends them to the BTA
  * HH state machine task. */
-/* HID host event values as dispatched by bta_hh_cback.  This mirrors
- * hidh_api.h's HID_HDEV_EVT_* enum exactly (hidh_conn.c sends these numeric
- * values through hh_cb.dev_cback); verified against the retail dispatch
- * jumptable in .data. */
-enum {
-    BTA_HH_CB_OPEN,          /* 0: connected */
-    BTA_HH_CB_CLOSE,         /* 1: closed */
-    BTA_HH_CB_RETRYING,      /* 2: reconnecting (no event) */
-    BTA_HH_CB_INTR_DATA,     /* 3: interrupt data */
-    BTA_HH_CB_INTR_DATC,     /* 4: data channel tx complete */
-    BTA_HH_CB_CTRL_DATA,     /* 5: control data */
-    BTA_HH_CB_CTRL_DATC,     /* 6: ctrl channel tx complete */
-    BTA_HH_CB_HANDSHAKE,     /* 7: handshake */
-    BTA_HH_CB_VC_UNPLUG,     /* 8: virtual cable unplug */
-};
-
 void bta_hh_cback(UINT8 dev_handle, UINT8 event, UINT32 data, BT_HDR *p_data)
 {
     tBTA_HH_EVT bta_event = BTA_HH_INVALID_EVT;
-    BT_HDR *p_buf;
+    tBTA_HH_CBACK_DATA *p_buf;
     UINT8 xx;
 
     if (appl_trace_level >= 5) {
         const char *evt_str;
 
         switch (event) {
-        case BTA_HH_CB_OPEN:
+        case HID_HDEV_EVT_OPEN:
             evt_str = "HID_HDEV_EVT_OPEN";
             break;
 
-        case BTA_HH_CB_CLOSE:
+        case HID_HDEV_EVT_CLOSE:
             evt_str = "HID_HDEV_EVT_CLOSE";
             break;
 
-        case BTA_HH_CB_RETRYING:
+        case HID_HDEV_EVT_RETRYING:
             evt_str = "HID_HDEV_EVT_RETRYING";
             break;
 
-        case BTA_HH_CB_INTR_DATA:
+        case HID_HDEV_EVT_INTR_DATA:
             evt_str = "HID_HDEV_EVT_INTR_DATA";
             break;
 
-        case BTA_HH_CB_INTR_DATC:
+        case HID_HDEV_EVT_INTR_DATC:
             evt_str = "HID_HDEV_EVT_INTR_DATC";
             break;
 
-        case BTA_HH_CB_CTRL_DATA:
+        case HID_HDEV_EVT_CTRL_DATA:
             evt_str = "HID_HDEV_EVT_CTRL_DATA";
             break;
 
-        case BTA_HH_CB_CTRL_DATC:
+        case HID_HDEV_EVT_CTRL_DATC:
             evt_str = "HID_HDEV_EVT_CTRL_DATC";
             break;
 
-        case BTA_HH_CB_HANDSHAKE:
+        case HID_HDEV_EVT_HANDSHAKE:
             evt_str = "HID_HDEV_EVT_HANDSHAKE";
             break;
 
-        case BTA_HH_CB_VC_UNPLUG:
+        case HID_HDEV_EVT_VC_UNPLUG:
             evt_str = "HID_HDEV_EVT_VC_UNPLUG";
             break;
 
@@ -1055,32 +832,32 @@ void bta_hh_cback(UINT8 dev_handle, UINT8 event, UINT32 data, BT_HDR *p_data)
     }
 
     switch (event) {
-    case BTA_HH_CB_OPEN:
+    case HID_HDEV_EVT_OPEN:
         bta_event = BTA_HH_INT_OPEN_EVT;
         break;
 
-    case BTA_HH_CB_CLOSE:
+    case HID_HDEV_EVT_CLOSE:
         bta_event = BTA_HH_INT_CLOSE_EVT;
         break;
 
-    case BTA_HH_CB_INTR_DATA:
+    case HID_HDEV_EVT_INTR_DATA:
         bta_event = BTA_HH_INT_DATA_EVT;
         break;
 
-    case BTA_HH_CB_HANDSHAKE:
+    case HID_HDEV_EVT_HANDSHAKE:
         bta_event = BTA_HH_INT_HANDSK_EVT;
         break;
 
-    case BTA_HH_CB_CTRL_DATA:
+    case HID_HDEV_EVT_CTRL_DATA:
         bta_event = BTA_HH_INT_CTRL_DATA;
         break;
 
-    case BTA_HH_CB_INTR_DATC:
-    case BTA_HH_CB_CTRL_DATC:
+    case HID_HDEV_EVT_INTR_DATC:
+    case HID_HDEV_EVT_CTRL_DATC:
         utl_freebuf((void **)&p_data);
         break;
 
-    case BTA_HH_CB_VC_UNPLUG:
+    case HID_HDEV_EVT_VC_UNPLUG:
         for (xx = 0; xx < BTA_HH_MAX_KNOWN; xx++) {
             if (dev_handle == bta_hh_cb.kdev[xx].hid_handle) {
                 bta_hh_cb.kdev[xx].vp = TRUE;
@@ -1089,17 +866,18 @@ void bta_hh_cback(UINT8 dev_handle, UINT8 event, UINT32 data, BT_HDR *p_data)
         }
         break;
 
-    case BTA_HH_CB_RETRYING:
+    case HID_HDEV_EVT_RETRYING:
     default:
         break;
     }
 
     if (bta_event != BTA_HH_INVALID_EVT) {
-        if ((p_buf = (BT_HDR *)GKI_getbuf(0x18)) != NULL) {
-            p_buf->event = bta_event;
-            p_buf->layer_specific = dev_handle;
-            ((tBTA_HH_CBACK_DATA *)p_buf)->data = data;
-            ((tBTA_HH_CBACK_DATA *)p_buf)->p_data = p_data;
+        p_buf = (tBTA_HH_CBACK_DATA *)GKI_getbuf(sizeof(tBTA_HH_CBACK_DATA) + sizeof(BT_HDR));
+        if (p_buf != NULL) {
+            p_buf->hdr.event = bta_event;
+            p_buf->hdr.layer_specific = dev_handle;
+            p_buf->data = data;
+            p_buf->p_data = p_data;
             bta_sys_sendmsg(p_buf);
         }
     }

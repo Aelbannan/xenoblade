@@ -396,7 +396,7 @@ UINT8 L2CA_SetTraceLevel (UINT8 trace_level)
     return (l2cb.l2cap_trace_level);
 }
 
-void L2CA_RegisterCompression (void)
+void L2CA_RegisterCompression (tL2CA_COMPRESS_CBACK *p_cback, UINT8 id)
 {
 }
 

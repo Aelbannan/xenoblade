@@ -16,9 +16,7 @@
 #include "monolib/scn/CScnEnvLgtWork.hpp"
 #include "revolution/gx/GXTypes.h"
 
-// Retail imports for main.cpp - proper header so there is no local
-// C-linkage import block (lint rule).
-#include "kyoshin/main_imports.hpp"
+#include "monolib/core/CDesktop.hpp"
 #include "kyoshin/CErrMes.hpp"
 #include "kyoshin/CNandData.hpp"
 
@@ -160,12 +158,12 @@ int main(){
     CBdat::clearEntries();
     loadErrMesTable();
     NandData_SetupBanner_11C0();
-    func_eu_804520B0(getErrMesLangTable0());
-    func_eu_804520B0(getErrMesLangTable1());
-    func_eu_804520B0(getErrMesLangTable2());
+    CDeviceFile::addLanguagePathTable(getErrMesLangTable0());
+    CDeviceFile::addLanguagePathTable(getErrMesLangTable1());
+    CDeviceFile::addLanguagePathTable(getErrMesLangTable2());
 #if !defined(VERSION_JP)
-    func_eu_804520B0(sLanguageFolderPaths);
-    func_eu_804520B0(languageFolderPaths);
+    CDeviceFile::addLanguagePathTable(sLanguageFolderPaths);
+    CDeviceFile::addLanguagePathTable(languageFolderPaths);
 #endif
     CDeviceFileCri::setCriFilePathA(getErrMesText01());
     CDeviceFileCri::setCriFilePathB(getErrMesText02());

@@ -14,6 +14,7 @@
 #include "monolib/device/CDeviceSC.hpp"   // CDeviceSC::getLanguage
 #include <string.h>
 
+const float gMapEffectDefaultFlashScale = 10.0f;
 // name-guess: sdata float written by setGlobalFloat() and used as the clamped
 // first argument of setChildScl__() in pushFlash().
 float gMapEffectFlashScale = 10.0f;

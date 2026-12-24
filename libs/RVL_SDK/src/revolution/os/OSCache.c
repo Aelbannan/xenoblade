@@ -462,11 +462,6 @@ void DMAErrorHandler(u8 error, OSContext* ctx, u32 dsisr, u32 dar, ...) {
     PPCMthid2(hid2);
 }
 
-// Defined after __OSCacheInit so it is emitted as the last .data object,
-// reproducing the retail tail: "Locked cache" string (0x2e) + 2 pad bytes +
-// 4-byte linker gap (gap_07_8054E38C_data) = 0x34.
-extern char s_LockedCacheMsg[0x34];
-
 void __OSCacheInit(void) {
     if (!(PPCMfhid0() & HID0_ICE)) {
         ICEnable();

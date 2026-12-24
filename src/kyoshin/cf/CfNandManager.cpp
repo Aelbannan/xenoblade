@@ -46,11 +46,9 @@ unsigned short gCfNandCaptureState;
 unsigned short gNandTeardownFlag;
 // name-guess: loaded from save image slot[0x66] in NandRestore, mirrored into gmPauseFlags 0x8000 and cleared by CfGameManager after load; no retail name found (map/KB searched).
 unsigned short gCfNandRestoredEventFlag;
-unsigned short gNandSbssGap64776;
 unsigned int gNandDirEntryCount; // name-guess: nand.readdir entry count; no retail name at 0x80664778
 u8* gpCfNandCaptureBuf;
 u8* gpCfNandCaptureBufTail;
-unsigned int gNandSbssPad64780;
 
 #pragma section code_type ".text" ".text"
 

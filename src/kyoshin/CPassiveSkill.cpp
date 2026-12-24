@@ -129,6 +129,16 @@ void UI::CPassiveSkillCur::releaseLayout() {
     }
 }
 
+// Not in the retail image (nothing calls it, so the linker dropped it). Known from the
+// 0.0f that retail's constant pool has at this place, from the state 1 that stepAnim handles
+// and nothing sets, and from its counterpart CBaseCur::SetActive (CCur.cpp). name-guess.
+void UI::CPassiveSkillCur::startOpenAnim() {
+    mActive = 1;
+    mpLayout->SetAnimationEnable(mpAnimTrans0, 0);
+    mpLayout->SetAnimationEnable(mpAnimTrans1, 1);
+    mpAnimTrans1->SetFrame(0.0f);
+}
+
 // Pane/region helper (retail CPassiveSkillRegion_syncSlotPanes): for each of the two
 // pane names ("nul_curs00" / "nul_curs01"), look the pane up in the
 // region layout's root pane and show it only when arg matches the slot index.
@@ -150,7 +160,7 @@ void UI::CPassiveSkillCur::finishOpenAnim() {
         mVisible = 1;
         mpLayout->SetAnimationEnable(mpAnimTrans1, 0);
         mpLayout->SetAnimationEnable(mpAnimTrans0, 1);
-        mpAnimTrans0->SetFrame(lbl_eu_80668904);
+        mpAnimTrans0->SetFrame(0.0f);
     }
 }
 // Init a 0x1C-byte structure: caller pointer at +0x0, zeroed words, byte flags with
@@ -215,7 +225,7 @@ void UI_PassiveSkillInit::step() {
 void UI_PassiveSkillInit::triggerPane14() {
     UI_PassiveSkillInit* obj = this;
     if (obj->field_1B == 1) {
-        obj->field_C->SetFrame(lbl_eu_80668904);
+        obj->field_C->SetFrame(0.0f);
         obj->field_1A = 1;
         if (obj->field_1A == 1) {
             obj->field_14->SetVisible(true);
@@ -235,7 +245,7 @@ void UI_PassiveSkillInit::triggerPane14() {
 void UI_PassiveSkillInit::triggerPane10() {
     UI_PassiveSkillInit* obj = this;
     if (obj->field_1B == 1) {
-        obj->field_C->SetFrame(lbl_eu_80668904);
+        obj->field_C->SetFrame(0.0f);
         obj->field_1A = 0;
         if (obj->field_1A != 0) {
             obj->field_10->SetVisible(false);
@@ -260,7 +270,7 @@ void UI_PassiveSkillInit::stepMode0() {
     }
     obj->field_4->SetAnimationEnable(obj->field_8, 0);
     obj->field_4->SetAnimationEnable(obj->field_C, 1);
-    obj->field_C->SetFrame(lbl_eu_80668904);
+    obj->field_C->SetFrame(0.0f);
     obj->field_1B = 1;
     if (obj->field_1A != 0) {
         obj->field_14->SetVisible(true);
@@ -278,7 +288,7 @@ void UI_PassiveSkillInit::stepMode1() {
     if (advanceAnimTransform(obj->field_C, 1.0f) != 0) {
         obj->field_4->SetAnimationEnable(obj->field_C, 0);
         obj->field_4->SetAnimationEnable(obj->field_8, 1);
-        obj->field_8->SetFrame(lbl_eu_80668904);
+        obj->field_8->SetFrame(0.0f);
         obj->field_1B = 0;
         obj->field_19 = 1;
         obj->field_10->SetVisible(false);
@@ -291,7 +301,7 @@ void UI_PassiveSkillInit::stepMode1() {
 // null accessor).
 UI::CPassiveSkillInfo::CPassiveSkillInfo(nw4r::lyt::ArcResourceAccessor* accessor)
     : mArcResAcc(accessor), mpLayout(0), mpAnimTrans0(0), mpAnimTrans1(0), mpAnimTrans2(0),
-      mState(UI::CPassiveSkillInfo::PASSIVE_INFO_STATE_IDLE), field_19(1), field_1A(1), field_1B(1), field_1C(lbl_eu_80668904), mInit(0) {}
+      mState(UI::CPassiveSkillInfo::PASSIVE_INFO_STATE_IDLE), field_19(1), field_1A(1), field_1B(1), field_1C(0.0f), mInit(0) {}
 
 // Retail's ~CPassiveSkillLine calls this empty body with a real `bl`.
 UI::CPassiveSkillInfo::~CPassiveSkillInfo() {}
@@ -1027,7 +1037,7 @@ UI::CPassiveSkillLine::CPassiveSkillLine(nw4r::lyt::ArcResourceAccessor* accesso
     : mArg(accessor), field_8(0), field_C(0), field_10(0), field_14(0), field_18(0), field_1C(0),
       field_E8(UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_IDLE), field_E9(1), field_F2(0), field_F3(0), field_F4(0), field_F5(0),
       field_F6(0), field_F7(0), field_F8(0), field_F9(0), field_FA(0), field_FD(0),
-      field_FE(0), field_100(lbl_eu_80668904), field_11D(0), field_11E(0), field_11F(0),
+      field_FE(0), field_100(0.0f), field_11D(0), field_11E(0), field_11F(0),
       mInfo(0), mSlotCur(0), mpSysWin(0), mCur(0) {
     memset(cells, 0, sizeof(cells));
 }
@@ -3256,7 +3266,7 @@ void UI::CPassiveSkillLine::refreshGridAlpha() {
     if (f > 1.0f) {
         f = 1.0f;
     } else {
-        f32 zero = lbl_eu_80668904;
+        f32 zero = 0.0f;
         if (f < zero) {
             f = zero;
         }

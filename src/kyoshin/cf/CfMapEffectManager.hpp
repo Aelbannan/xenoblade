@@ -55,6 +55,9 @@ class CfObjectActor;
 
 } // namespace cf
 
+// name-guess: flash scale that leaving battle restores with setGlobalFloat.
+extern const float gMapEffectDefaultFlashScale;
+
 // Retail C-ABI battle/map owner resolver defined in CfMapEffectManager.cpp:
 // the object's actor (CfObjectMove at actor +0x3E9C) when its flags mark it
 // as a PC/enemy (bit 1 / bit 2), else null. Single canonical declaration;

@@ -634,7 +634,7 @@
   "libs/monolib/src/device/CDeviceClock.cpp": {},
   "libs/monolib/src/device/CDeviceFile.cpp": {
    "extern_c_nonlbl_decl": 1,
-   "extern_c_nonlbl_def": 3,
+   "extern_c_nonlbl_def": 2,
    "void_ptr": 1
   },
   "libs/monolib/src/device/CDeviceFileCri.cpp": {},
@@ -809,9 +809,9 @@
   },
   "libs/monolib/src/lod/code_8046765C.cpp": {},
   "libs/monolib/src/lod/code_80468434.cpp": {
-   "c_style_prim_ptr_cast": 15,
-   "c_style_ptr_cast": 14,
-   "ptr_arith": 10,
+   "c_style_prim_ptr_cast": 11,
+   "c_style_ptr_cast": 10,
+   "ptr_arith": 6,
    "ptr_pun_deref": 1,
    "reinterpret_cast": 10
   },
@@ -1072,8 +1072,7 @@
   },
   "libs/monolib/src/scn/code_8047D2AC.cpp": {},
   "libs/monolib/src/scn/code_8049431C.cpp": {
-   "ptr_to_int_cast": 2,
-   "void_ptr": 1
+   "ptr_to_int_cast": 2
   },
   "libs/monolib/src/scn/code_8049F680.cpp": {
    "extern_c_nonlbl_decl": 1,
@@ -1568,9 +1567,8 @@
   "src/kyoshin/CArtsInfo.cpp": {
    "c_style_prim_ptr_cast": 1,
    "c_style_ptr_cast": 7,
-   "extern_cpp_decl": 1,
    "reinterpret_cast": 2,
-   "void_ptr": 2
+   "void_ptr": 1
   },
   "src/kyoshin/CArtsInfo.hpp": {
    "void_ptr": 1
@@ -1630,7 +1628,6 @@
    "void_ptr": 3
   },
   "src/kyoshin/CErrMes.cpp": {
-   "extern_cpp_decl": 6,
    "void_ptr": 1
   },
   "src/kyoshin/CErrMes.hpp": {},
@@ -2186,6 +2183,9 @@
   "src/kyoshin/cf/CfCamEvent_1.hpp": {},
   "src/kyoshin/cf/CfCamSymbols.hpp": {},
   "src/kyoshin/cf/CfCamUtil.hpp": {},
+  "src/kyoshin/cf/CfChainPick.cpp": {
+   "extern_c_nonlbl_decl": 1
+  },
   "src/kyoshin/cf/CfChainPick.hpp": {
    "extern_c_nonlbl_decl": 1
   },
@@ -2564,7 +2564,6 @@
    "void_ptr": 4
   },
   "src/kyoshin/cf/code_8018F8D8.cpp": {
-   "extern_c_nonlbl_decl": 1,
    "reinterpret_cast": 2
   },
   "src/kyoshin/cf/code_8018F8D8.hpp": {
@@ -3085,9 +3084,6 @@
   "src/kyoshin/help/CHelp_ToAttack.hpp": {},
   "src/kyoshin/main.cpp": {
    "void_ptr": 6
-  },
-  "src/kyoshin/main_imports.hpp": {
-   "extern_c_nonlbl_decl": 1
   },
   "src/kyoshin/makecrystal/CMCCrystalBox.cpp": {
    "c_style_prim_ptr_cast": 4,

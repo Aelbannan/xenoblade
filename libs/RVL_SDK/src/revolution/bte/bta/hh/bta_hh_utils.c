@@ -3,79 +3,11 @@
 
 #include <string.h>
 
-#include <revolution/BTE/gki/platform/data_types.h>
-#include <revolution/BTE/stack/include/bt_types.h>
+#include <revolution/BTE/bta/hh/bta_hh_int.h>
 #include <revolution/BTE/bta/include/bd.h>
-#include <revolution/BTE/bta/include/bta_hh_api.h>
-#include <revolution/BTE/stack/include/hiddefs.h>
+#include <revolution/BTE/bta/include/utl.h>
 #include <revolution/BTE/include/bt_trace.h>
 #include <revolution/BTE/gki/common/gki.h>
-
-/* Internal constants not in public headers */
-#ifndef BTA_HH_INVALID_HANDLE
-#define BTA_HH_INVALID_HANDLE   0xff
-#endif
-
-enum { BTA_HH_NULL_ST, BTA_HH_IDLE_ST, BTA_HH_W4_CONN_ST, BTA_HH_CONN_ST };
-
-/* ------------------------------------------------------------------ */
-/*  Internal types -- not in public SDK headers                        */
-/* ------------------------------------------------------------------ */
-
-/* Keyboard parsing control block (at offset 0 of bta_hh_cb) */
-typedef struct
-{
-    BOOLEAN mod_key[4];
-    BOOLEAN num_lock;
-    BOOLEAN caps_lock;
-    UINT8   last_report[8];
-} tBTA_HH_KB_CB;
-
-/* HID device control block (sizeof = 0x20, stride = 0x20 in kdev[]) */
-typedef struct
-{
-    tHID_DEV_DSCP_INFO  dscp_info;   /* 0x00: dl_len(2) + pad(2) + dsc_list(4) = 8 */
-    BD_ADDR             addr;        /* 0x08: 6 bytes                        */
-    UINT16              attr_mask;   /* 0x0E                                 */
-    UINT16              w4_evt;      /* 0x10                                 */
-    UINT8               index;       /* 0x12                                 */
-    UINT8               sub_class;   /* 0x13                                 */
-    UINT8               sec_mask;    /* 0x14                                 */
-    UINT8               app_id;      /* 0x15                                 */
-    UINT8               hid_handle;  /* 0x16                                 */
-    BOOLEAN             vp;          /* 0x17                                 */
-    BOOLEAN             in_use;      /* 0x18                                 */
-    BOOLEAN             incoming_conn; /* 0x19                              */
-    UINT8               mode;        /* 0x1A   tBTA_HH_PROTO_MODE           */
-    UINT8               pad1;        /* 0x1B                                 */
-    UINT8               state;       /* 0x1C   tBTA_HH_STATE                */
-    UINT8               pad2[3];     /* 0x1D-0x1F padding                   */
-} tBTA_HH_DEV_CB;
-
-/* Main BTA HH control block -- matches retail memory layout exactly.
-   The fields are ORDERED as they appear in the retail binary:
-   kb_cb first (offset 0, 0x10 bytes), then kdev[] at 0x10, then
-   pointer/flag fields.  (Retail accesses kdev[i] via &bta_hh_cb + i*0x20
-   + 0x10, so the array is NOT at offset 0.) */
-typedef struct
-{
-    tBTA_HH_KB_CB    kb_cb;                   /* 0x000 - 0x00F            */
-    tBTA_HH_DEV_CB   kdev[BTA_HH_MAX_KNOWN]; /* 0x010 - 0x20F (16 x 0x20) */
-    void            *p_cur;                    /* 0x210                    */
-    UINT8            cb_index[BTA_HH_MAX_KNOWN]; /* 0x214 - 0x223        */
-    void            *p_cback;                  /* 0x224                    */
-    void            *p_disc_db;                /* 0x228                    */
-    UINT8            trace_level;              /* 0x22C                    */
-    UINT8            cnt_num;                  /* 0x22D                    */
-    BOOLEAN          w4_disable;               /* 0x22E                    */
-} tBTA_HH_CB;
-
-/* ------------------------------------------------------------------ */
-/*  External globals referenced by these functions                     */
-/* ------------------------------------------------------------------ */
-extern tBTA_HH_CB   bta_hh_cb;
-extern tBTA_HH_CFG *p_bta_hh_cfg;
-extern void utl_freebuf(void **p);
 
 /* ------------------------------------------------------------------ */
 /*  bta_hh_find_cb - look up BD address in kdev[], or find free slot   */

@@ -24,12 +24,6 @@ struct UnkFloat4 {
 // (Fake actor/pos vtable proxies removed: slots now dispatch through real
 // cf::CObjectState (0x30), cf::CActorParam (0x158/0x18C/0x190/0x2BC/0x308)
 // and cf::CfObject (0x84/0xAC) virtuals. See code_8018F8D8.cpp.)
-namespace cf { class CfObjectActor; }
-
-#include "kyoshin/cf/CfChainPick.hpp"  // CfChainPickResult + CfCmd_PickChain
-
-
-
 // --- imports used by the Move / dispatcher functions ---------------------
 
 // u16 pair tables read at element [1] by CfCmd_PartyMenuDisp's cmd-0x19 path.

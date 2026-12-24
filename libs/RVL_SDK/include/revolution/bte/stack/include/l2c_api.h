@@ -549,6 +549,25 @@ L2C_API extern BOOLEAN L2CA_SetIdleTimeout (UINT16 cid, UINT16 timeout,
 *******************************************************************************/
 L2C_API extern BOOLEAN L2CA_SetIdleTimeoutByBdAddr(BD_ADDR bd_addr, UINT16 timeout);
 
+/* Finds the memory in which a connection keeps its compression state. The two
+** data blocks are not used by the callback of BTA. */
+typedef UINT8 (tL2CA_COMPRESS_CBACK) (BD_ADDR bd_addr, UINT8 id, UINT8 app_id,
+                                      UINT8 *p_data, UINT32 data_len,
+                                      UINT8 *p_data2, UINT32 data_len2,
+                                      UINT8 **pp_memory, UINT32 *p_memory_size);
+
+/*******************************************************************************
+**
+** Function         L2CA_RegisterCompression
+**
+** Description      Registers the callback of the application for compressed
+**                  connections. Does nothing in this build.
+**
+** Returns          void
+**
+*******************************************************************************/
+L2C_API extern void L2CA_RegisterCompression(tL2CA_COMPRESS_CBACK *p_cback, UINT8 id);
+
 /*******************************************************************************
 **
 ** Function         L2CA_SetTraceLevel

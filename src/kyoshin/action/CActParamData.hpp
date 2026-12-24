@@ -7,10 +7,6 @@ class CScnItemAnim;
 class IActParamEvent; // kyoshin/cf/IActParamEvent.hpp: receiver held at CActParamData+0x24
 class CActParamAnim;  // kyoshin/action/CActParamAnim.hpp: owner of the embedded block
 
-extern const float lbl_eu_80665F80;  // default float (sdata2)
-extern const float lbl_eu_80665F88;  // default float (sdata2)
-extern const double lbl_eu_80665F90; // sdata2: 2^52 (int->float magic)
-
 // External data referenced by sub-object pointers at +0x74.
 // Both getShortValue_A and getShortValue_B read from this.
 struct CActParamDataRef {

@@ -2278,10 +2278,6 @@ __attribute__((aligned(8), used))
 const char* gResKeyKyp = lbl_eu_806661F0;
 __attribute__((used))
 const char* gResKeyDap1 = lbl_eu_806661F4;
-// .sbss 0x10: manager/instance state (retail sizes; 80663D84 has no named
-// users, covered by the static pad word).
 cf::CfResTask* gCfResManager;
 cf::CfRes* gCfResInstance;
 CScn* gCfResScene;
-__attribute__((used))
-static u32 s_CfResSbssPad84;

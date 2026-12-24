@@ -34,11 +34,6 @@ extern "C" {
     // CGXCache::setBlendState / CGXCache::resetGXStateA are real members.
     //
 
-    // `extern` is required: the retail object references this name as UNDEF
-    // (4 x R_PPC_EMB_SDA21 in .text); without it this is a tentative
-    // definition and collides with CDeviceGX.cpp's definition.
-    extern CGXCache* cacheInstance__9CDeviceGX;
-
     // Memory manager
 
     // CDeviceVI::isTvFormatPal: real static member.
@@ -398,7 +393,7 @@ bool CLibCriMoviePlay::renderMovie(int id, const ml::CRect16& rect) {
         // YUV->RGB TEV setup (stage-1 map = Y, stage-0/2 map = CbCr)
         CLibCriMoviePlay::setupMovieGfx(GX_TEXMAP0, GX_TEXMAP1);
 
-        cacheInstance__9CDeviceGX->setBlendState(0, 0);
+        CDeviceGX::getCacheInstance()->setBlendState(0, 0);
         GXSetZMode(GX_FALSE, GX_LEQUAL, GX_FALSE);
 
         // Identity matrices for texture and position transforms
@@ -433,7 +428,7 @@ bool CLibCriMoviePlay::renderMovie(int id, const ml::CRect16& rect) {
         GXTexCoord1f32(1.0f);
 
         // Flush the quad, then draw the tint overlay on top
-        cacheInstance__9CDeviceGX->resetGXStateA();
+        CDeviceGX::getCacheInstance()->resetGXStateA();
         CViewRoot::updateViewRoot();
 
         CDrawGX drawGx;
@@ -442,7 +437,7 @@ bool CLibCriMoviePlay::renderMovie(int id, const ml::CRect16& rect) {
         drawGx.setCol((const CCol4&)entry->mColor[0]);
         drawGx.renderRect(rect);
 
-        cacheInstance__9CDeviceGX->resetGXStateA();
+        CDeviceGX::getCacheInstance()->resetGXStateA();
         CViewRoot::updateViewRoot();
         // (destructor runs automatically at scope exit)
 

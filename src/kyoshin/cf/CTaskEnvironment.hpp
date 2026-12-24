@@ -33,14 +33,6 @@ void FogManSetNearFar(CScnFogMan* self, float a, float b);
 void FogManCopyFogWords(CScnFogMan* self, const void* src);
 
 
-// Retail CTaskEnvironment vtables (.data): interim CTask<CTaskEnvironment>
-// vtable written right after the raw CProcess base ctor, then the final one.
-// Defined as u32 word arrays in CTaskEnvironment.cpp (CTaskManager.cpp
-// precedent); the ctor takes their addresses, so the element type is
-// codegen-neutral here.
-extern u32 sCTaskEnvWordTable9[9];
-extern u32 sCTaskEnvironmentTable[9];
-
 // Global null pointer-to-member-function constant (3 words).
 extern u32 __ptmf_null[3];
 

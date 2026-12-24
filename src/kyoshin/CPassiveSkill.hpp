@@ -50,8 +50,9 @@ public:
     void releaseLayout();
     void initLayout();
     void stepAnim();
-    void finishOpenAnim();
+    void startOpenAnim();
     void syncSlotPanes(u8 arg);
+    void finishOpenAnim();
     // By value: updateStatePanes copies each ScalePaneWorldPos result into an
     // argument slot before the call (same shape as CItemBoxPage::SetPos).
     void setPos(nw4r::math::VEC3 pos) {
@@ -308,11 +309,6 @@ struct UI_PassiveSkillInit;
 
 
 
-
-// Retail .sdata2 0.0f frame constant (0x80668904). Every TU-local 0.0f pools behind
-// the syncSlotPanes name template, while retail has it at +0x04 ahead of the
-// template (first-use source unknown), so the uses reference the retail word.
-extern const float lbl_eu_80668904;
 
 // CPassiveSkill_* and UI_CPassiveSkill_thunk28_* are now UI::CPassiveSkill members above.
 

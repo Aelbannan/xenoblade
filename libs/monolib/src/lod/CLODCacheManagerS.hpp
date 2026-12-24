@@ -38,8 +38,7 @@ struct LODCacheHeader {
     LODTableRef cacheIndex;   // 0x30 LODCacheIndex
 };
 
-struct LodDrawHeader;
-
+struct UnkClass_804645CC;
 
 /**
  * LOD linear distance-table entry (sLodDistTable, stride 8).
@@ -104,7 +103,7 @@ public:
     static void dispatchLodDraw(LODElem20* p);
     static void bindLodCache(u32 index, u32 value, f32 scale);
     static s32 dispatchLodPick(const LODTypeDesc18* obj);
-    static s32 isRangeActive(const LodDrawHeader* obj);
+    static s32 isRangeActive(const UnkClass_804645CC* rec);
 };
 
 struct UnkClass_804645CC {
@@ -145,5 +144,5 @@ typedef void (*LodDrawFn)(void*, void*);
 
 } // namespace LOD
 
-// [.data] per-kind record draw dispatch table (defined in CLODCacheManagerS.cpp).
+// [.data] per-kind record draw dispatch table (defined in UnkClass_8046368C.cpp).
 extern LOD::LodDrawFn LodDrawDispatchTable[3];

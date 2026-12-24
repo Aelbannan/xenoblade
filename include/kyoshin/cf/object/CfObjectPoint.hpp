@@ -4,11 +4,6 @@
 #include "kyoshin/cf/object/CfObject.hpp"
 #include "monolib/math/CVec3.hpp"
 
-// SDA floats owned by CfObjectPoint.cpp (.sdata2).
-// 2-word sdata2 entry: 5.0f vertical-ray length, then an emitted zero word
-// (retail section is 0x10; no code reads the second word).
-extern const float lbl_eu_80666B50[2];
-
 // C-linkage imports (retail symbol names).
 
 namespace cf {

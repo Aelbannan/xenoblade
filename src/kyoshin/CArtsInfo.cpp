@@ -23,10 +23,6 @@
 #include "kyoshin/CItemBoxGrid.hpp"
 #include <nw4r/ut/ut_PackedFont.h>
 
-// Extern declarations for referenced symbols
-
-
-extern void* jumptable_eu_805369A0[];
 // Small data objects (.sbss, addressed via @sda21): zero-initialized color
 // scratch defined in this TU (retail .sbss storage, 8 bytes each).
 CColorS10 sArtsPaneTevColorA(0);

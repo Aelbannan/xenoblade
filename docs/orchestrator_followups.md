@@ -7840,3 +7840,17 @@ object is removed as well, as mwld does. Needed for code_800B06A4's string pool 
   Also scnLgtEvalTypeFades, `CVec3::add(rhs)` and `align = -align`. Guessed names: those, getLevel, allocate.
 - Leads: jp calls the constant mlib_invsqrt2. Seven monolib units are one function short with nothing else open (list in the lane notes): CScnItemCamera, CMdlLook, code_804BC9EC, CLibLayout,
   code_804F1F18, CViewRoot, MemManager.
+
+## 2026-12-24: Bluetooth headers, message tables, owners of data (w2 401-406)
+
+- BTA has its internal headers (bta_dm_int.h, bta_hh_int.h, utl.h); the private copies of these types in the sources are gone. Sizes agree with retail (tBTA_DM_CB 0x104, tBTA_DM_SEARCH_CB
+  0x7C, tBTA_DM_MSG 0x110). `__arraydtor$6217` in snd_SoundPlayer counts declarations in the public Bluetooth headers: the total is proven, the choice of declarations is not
+  (BLE discovery result and BTA_DmAddDevWithName removed, L2CA_RegisterCompression declared).
+- CErrMes defines its six message tables. The bytes are game text: dtk reads them from the user's main.dol at build time into build/, nothing of them is in the repository. JP has neither the names
+  nor an extract, so CErrMes.cpp needs both before a JP build.
+- New unit CfChainPick (from the end of code_8018F8D8): .data and .sdata2 start again on 8 bytes there in US and JP.
+- CPassiveSkillCur::startOpenAnim is a stripped function, reconstructed from the constant retail's pool has at its place, the state that is handled but never set, and its counterpart
+  CBaseCur::SetActive. The name is a guess.
+- `align(4)` on sFogOverrideColor stays: the GXColor objects of the same effect code are word-aligned in retail.
+- Guessed names: gMapEffectDefaultFlashScale, addLanguagePathTable, LodBillboardCmd, LodMtxBillboardCmd, four Bluetooth event and constant names.
+- Leads: InfoCfGetUiFlags and two SysWinLog functions stand at split edges, so those file borders are probably wrong. Open units with missing or extra data are listed in the lane notes.

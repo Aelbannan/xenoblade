@@ -4,7 +4,7 @@
 
 namespace cf { class CfObjectActor; }
 
-// Result record filled by CfCmd_PickChain (code_8018F8D8.cpp). Lives at
+// Result record filled by CfCmd_PickChain (CfChainPick.cpp). Lives at
 // CfObjectImplPc+0x368 (mChainPick); CAIAction and CtrlRemote hand it in.
 struct CfChainPickResult {
     // Reset order (+0x4, +0x8, +0xC, +0x0) is the retail store order in the
@@ -21,6 +21,9 @@ struct CfChainPickResult {
     s32 mVisionPick;              // +0x8 1 when the vision pick (mode 4) won (signed: cmpwi)
     cf::CfObjectActor* mTarget;   // +0xC chosen candidate
 };
+
+// Farthest a picked partner may be from the actor.
+f32 CfCmd_GetThreshold();
 
 extern "C" int CfCmd_PickChain(CfChainPickResult* result, cf::CfObjectActor* actor, int mode,
                                cf::CfObjectActor* filter);

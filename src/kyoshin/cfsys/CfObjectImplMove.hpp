@@ -110,7 +110,6 @@ struct CfMoveCd460Target {
 };
 
 
-extern s32 sMoveImplEffectCooldown;
 class CScn;  // monolib scene (canonical decl: cf/object/CfObjectMove.hpp)
 
 

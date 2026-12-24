@@ -5,11 +5,12 @@
 #include <string.h>
 
 #include "revolution/bte/bta/sys/bta_sys_int.h"
+#include "revolution/bte/bta/dm/bta_dm_int.h"
+#include "revolution/bte/bta/dm/bta_dm_int.h"
+#include "revolution/bte/bta/dm/bta_dm_int.h"
+#include "revolution/bte/bta/dm/bta_dm_int.h"
 #include "revolution/bte/gki/common/gki.h"
 #include "revolution/bte/include/bt_trace.h"
-
-/* Defined in bta_dm_act.c */
-extern void bta_dm_immediate_disable(void);
 
 tBTA_SYS_CB bta_sys_cb;
 
@@ -34,7 +35,7 @@ void bta_sys_event(BT_HDR *p_msg) {
     id = (UINT8)(p_msg->event >> 8);
 
     if (bta_sys_cb.immediate_disable) {
-        if (p_msg->event == 0x101) {
+        if (p_msg->event == BTA_DM_API_DISABLE_EVT) {
             bta_dm_immediate_disable();
         }
         GKI_freebuf(p_msg);

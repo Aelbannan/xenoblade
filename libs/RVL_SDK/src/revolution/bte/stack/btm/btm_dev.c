@@ -15,8 +15,7 @@ tBTM_SEC_DEV_REC *btm_find_oldest_dev(void);
 /* ------------------------------------------------------------------ */
 BOOLEAN BTM_SecAddDevice(BD_ADDR bd_addr, DEV_CLASS dev_class,
                          BD_NAME bd_name, BD_FEATURES features,
-                         UINT32 trusted_mask[], LINK_KEY link_key,
-                         UINT8 key_type, tBTM_IO_CAP io_cap)
+                         UINT32 trusted_mask[], LINK_KEY link_key)
 {
     tBTM_SEC_DEV_REC *p_rec;
 

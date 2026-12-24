@@ -15,6 +15,11 @@
 // The chain-target gates and this getter share the 2.5f threshold.
 float CfCmd_GetThreshold() { return 2.5f; }
 
+// Whether a vision can be picked now: one is up and none is in use.
+static inline bool isVisionFree(cf::CVisionSub* sub, cf::CVision* vision) {
+    return sub != NULL && vision->field_261A4 == 0 ? true : false;
+}
+
 // Battle-target search used by the party menu: validates the queried actor
 // against a long chain of state gates, then sweeps the enum-list of nearby
 // actors (tracking distance to each candidate), and finally runs a
@@ -89,8 +94,7 @@ extern "C" int CfCmd_PickChain(CfChainPickResult* result, cf::CfObjectActor* act
         if (static_cast<cf::CfObjectMove*>(actor) == holder.get()->getObjectAt(i)) continue;
         cands[count] = static_cast<cf::CfObjectActor*>(
             static_cast<cf::CfObjectMove*>(holder.get()->getObjectAt(i)));
-        const ml::CVec3* posA = actor->CfObject_getPosVector();
-        ml::CVec3 diff = *cands[count]->CfObject_getPosVector() - *posA;
+        ml::CVec3 diff = *cands[count]->CfObject_getPosVector() - *actor->CfObject_getPosVector();
         dists[count] = diff.length() - cands[count]->mColi.mExtent.x;
         count++;
     }
@@ -159,16 +163,11 @@ extern "C" int CfCmd_PickChain(CfChainPickResult* result, cf::CfObjectActor* act
     if (mode == 0 || mode == 4) {
         // Mode 0/4: vision pick, gated on a free vision object, a full
         // party gauge and the vision state machine polling its slots.
-        cf::CVision* vision = &cf::CBattleManager::getInstance()->mVision;
+        cf::CVision* vision = cf::CBattleManager::getInstance()->getVision();
         cf::CVisionSub* sub = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
-        bool vacant = false;
-        bool armed = false;
-        bool ready = false;
-        if (sub != NULL && vision->field_261A4 == 0) vacant = true;
-        if (vacant && cf::CBattleManager::getInstance()->unk194.gaugeValue >= 100) armed = true;
-        if (armed) {
-            if (cf::CBattleManager::isVisionState(&cf::CVision::pollVisionSlots)) ready = true;
-        }
+        bool ready = isVisionFree(sub, vision) &&
+                     cf::CBattleManager::getInstance()->unk194.gaugeValue >= 100 &&
+                     cf::CBattleManager::isVisionState(&cf::CVision::pollVisionSlots);
         if (ready) {
             if (count == 0) {
                 result->mResult = 0;

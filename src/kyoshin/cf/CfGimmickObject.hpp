@@ -112,6 +112,9 @@ public:
     int GimObjTickStepCountdown();
     int GimObjProbePartySlots();
     void GimObjRefreshLodTimer(u8 lod, int mode);
+    void refreshLods(f32 alpha);
+    void scrollLods(f32 step);
+    void resetLods();
     bool pollNamePost(u16 id);
 
     // field_74 state-flag accessors (each use re-reads the flag word).

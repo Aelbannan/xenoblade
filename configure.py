@@ -623,7 +623,7 @@ config.libs = [
             Object(Matching, "kyoshin/menu/CMenuBattleCommu.cpp"),
             Object(Matching, "kyoshin/cf/CPcEffect07.cpp"),
             Object(NonMatching, "kyoshin/menu/CMenuGetItemMulti.cpp"),
-            Object(NonMatching, "kyoshin/cf/CSuddenCommu.cpp"),
+            Object(Matching, "kyoshin/cf/CSuddenCommu.cpp"),
             Object(Matching, "kyoshin/menu/CMenuKizunaTalk.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/menu/CMenuItemExchange.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/cf/code_801C1064.cpp"),
@@ -651,7 +651,7 @@ config.libs = [
             # Promoted (cat2): code 100% + linked-view data/extab/split PASS (PLAN §17.8 weak dedup).
             Object(Matching, "kyoshin/CScrollBar.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/code_801F3BE0.cpp"),
-            Object(NonMatching, "kyoshin/cf/CfGimmickObject.cpp"),
+            Object(Matching, "kyoshin/cf/CfGimmickObject.cpp"),
             Object(Matching, "kyoshin/cf/object/CfObjectTbox.cpp"),
             Object(Matching, "kyoshin/cf/CfResTboxImpl.cpp"),
             Object(Matching, "kyoshin/CPartyStateWin.cpp", extra_cflags=["-O4,s", "-func_align 4"]),  # retail TU is -O4,s (size): no auto-inline, so the same-TU helpers stay out of line without noinline/pragma scaffolding

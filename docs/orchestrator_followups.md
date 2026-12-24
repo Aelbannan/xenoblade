@@ -7959,3 +7959,11 @@ Lane w4 round 5 (cleanliness):
 - CriWare functions used by the game are declared in public headers (cri_adxt.h, cri_adxf.h, cri_mwply.h). CWorkSystemPack and CDeviceFile functions are static members.
 - Units that need -inline noauto: CfSoundMan, code_80471450, CToken, CSchedule, CMCCylinderGauge. CInfoCf and CVS_THREAD_BATTLE_MAIN would only trade it for a pragma.
 - Names guessed from use: attachNodes, the no-disc, read-error and retry messages, drive check, language override, EffectScene fields.
+## Batch 61 (2026-12-24, lane w1, fresh reading)
+
+- CSuddenCommu and CfGimmickObject finished. CSuddenCommu: a writable table that one function reads past a store is a function-local static (1.3 moves loads from it like from a const table, not for a table at file scope). CfGimmickObject: three inline members replace eight copied LOD loops; a loop counter coloured before the named locals sits in an inlined function.
+- CfCamEvent_1 setupFollowCam and CamEvtCreateSlotObj: values through getters of their exact type (getTargetId, getMainTargetId, getSlotIndex).
+- CFlagBuffer: the quest table searches are plain nested loops, target is int.
+- Rule: `a && b && c` assigned to a bool gives one bool per step. Hand-written ladders of bools are such chains.
+- CTaskREvent::Move and CFlagBuffer::updateItemAvail (one dead `b` each): a memory test with a body that does nothing, `if (x == 0) { (void)0; }`, gives retail's code in both. Probably a stripped debug print or assert. NOT applied: nothing shows which condition was tested.
+- Doubts: isVisionFree is written with `? true : false` (the registers differ without it), UIWin_BuildFlagBufRec keeps `u32 i` though retail compares signed. Helper names are guesses.

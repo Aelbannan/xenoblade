@@ -74,6 +74,8 @@ namespace cf {
         // member-wise struct copy omits) instead of u8[0x34].
         u32 unk84[13]; // 0x84..0xB7
         CActorParam_UnkStruct1* unkB8;  // 0xB8 parent move this chained copy was spread from
+        // name-guess: object id of the main target, 0 for none.
+        u32 getMainTargetId() const { return unk4; }
         // name-guess: whether the main target (unk4) is in the target list.
         bool isMainTargetListed() const {
             for (int i = 0; i < 16; i++) {

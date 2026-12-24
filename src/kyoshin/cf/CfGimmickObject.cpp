@@ -595,6 +595,38 @@ void cf::CfGimmickObject::GimObjRefreshLodTimer(u8 lod, int mode) {
     this->field_74 |= 0x10;
 }
 
+// Fade both LODs to `alpha`.
+inline void cf::CfGimmickObject::refreshLods(f32 alpha) {
+    for (int i = 0; i < 2; i++) {
+        if (mLod[i] != 0)
+            CTaskLOD::refreshLOD(mLod[i], alpha);
+    }
+}
+
+// Move both LODs on by `step`; past the end level they start over.
+inline void cf::CfGimmickObject::scrollLods(f32 step) {
+    for (int i = 0; i < 2; i++) {
+        if (mLod[i] != 0) {
+            f32 dist = CTaskLOD::getLODDistance(mLod[i]);
+            f32 level = CTaskLOD::getLODLevel(mLod[i]);
+            f32 next = dist + step;
+            if (level <= next)
+                next -= level;
+            CTaskLOD::removeLODEntry(mLod[i], next);
+        }
+    }
+}
+
+// Rewind and stop both LODs.
+inline void cf::CfGimmickObject::resetLods() {
+    for (int i = 0; i < 2; i++) {
+        if (mLod[i] != 0) {
+            CTaskLOD::removeLODEntry(mLod[i], 0.0f);
+            CTaskLOD::attachLODObject(mLod[i], 0);
+        }
+    }
+}
+
 // GimObjUpdateStepCountdowns - per-frame LOD/countdown update for the step machine.
 // Gates six independent countdowns on field_74 bits 0..5; each decrements a
 // per-field timer by the frame delta and, on expiry, resets the field's LOD
@@ -621,21 +653,12 @@ int cf::CfGimmickObject::GimObjUpdateStepCountdowns() {
             f32 v = this->field_16C -= dt;
             if (v <= 0.0f) {
                 this->clrFlag(0x2);
-                for (int i = 0; i < 2; i++) {
-                    if (this->mLod[i] != 0)
-                        CTaskLOD::refreshLOD(this->mLod[i], 1.0f);
-                }
+                refreshLods(1.0f);
             } else if (v / (f32)this->field_18A < 1.0f) {
                 f32 alpha = 1.0f - v / (f32)this->field_18A;
-                for (int i = 0; i < 2; i++) {
-                    if (this->mLod[i] != 0)
-                        CTaskLOD::refreshLOD(this->mLod[i], alpha);
-                }
+                refreshLods(alpha);
             } else {
-                for (int i = 0; i < 2; i++) {
-                    if (this->mLod[i] != 0)
-                        CTaskLOD::refreshLOD(this->mLod[i], 0.0f);
-                }
+                refreshLods(0.0f);
             }
             result = 1;
         }
@@ -652,16 +675,10 @@ int cf::CfGimmickObject::GimObjUpdateStepCountdowns() {
                 if (v <= 0.0f) {
                     this->clrFlag(0x4);
                     GimObjRefreshLodTasks(0);
-                    for (int i = 0; i < 2; i++) {
-                        if (this->mLod[i] != 0)
-                            CTaskLOD::refreshLOD(this->mLod[i], 1.0f);
-                    }
+                    refreshLods(1.0f);
                 } else {
                     f32 alpha = v / (f32)this->field_18A;
-                    for (int i = 0; i < 2; i++) {
-                        if (this->mLod[i] != 0)
-                            CTaskLOD::refreshLOD(this->mLod[i], alpha);
-                    }
+                    refreshLods(alpha);
                 }
             } else {
                 this->clrFlag(0x4);
@@ -676,16 +693,7 @@ int cf::CfGimmickObject::GimObjUpdateStepCountdowns() {
                 this->clrFlag(0x8);
             } else {
                 f32 step = v / 120.0f * dt;
-                for (int i = 0; i < 2; i++) {
-                    if (this->mLod[i] != 0) {
-                        f32 dist = CTaskLOD::getLODDistance(this->mLod[i]);
-                        f32 level = CTaskLOD::getLODLevel(this->mLod[i]);
-                        f32 next = dist + step;
-                        if (level <= next)
-                            next -= level;
-                        CTaskLOD::removeLODEntry(this->mLod[i], next);
-                    }
-                }
+                scrollLods(step);
                 result = 1;
             }
         }
@@ -697,12 +705,7 @@ int cf::CfGimmickObject::GimObjUpdateStepCountdowns() {
                 u32 cleared = flags & ~0x10;
                 this->field_74 = cleared;
                 if (flags & 0x40000000) {
-                    for (int i = 0; i < 2; i++) {
-                        if (this->mLod[i] != 0) {
-                            CTaskLOD::removeLODEntry(this->mLod[i], 0.0f);
-                            CTaskLOD::attachLODObject(this->mLod[i], 0);
-                        }
-                    }
+                    resetLods();
                     this->clrFlag(0x40000000);
                 }
             }
@@ -856,8 +859,8 @@ void cf::CfGimmickObject::GimObjApplyLodFrame(u8 lod, const CfGimmickLodFrame* f
         // u16 -> f32 via the direct cast: MWCC emits the retail 2^52
         // double-magic idiom (lis 0x4330 stack-slot pair + lfd + fsubs).
         CTaskLOD::updateLODObject(lod, (f32)frame->field_0C);
-    u8 flags = frame->field_05;
-    if ((flags & ~0x40) != 0) {
+    if ((frame->field_05 & ~0x40) != 0) {
+        u8 flags = frame->field_05;
         if (flags & 0x4) {
             if (flags & 0x2)
                 CTaskLOD::removeLODEntry(lod, 0.0f);
@@ -878,17 +881,7 @@ void cf::CfGimmickObject::GimObjApplyLodFrame(u8 lod, const CfGimmickLodFrame* f
                 // Start the +0x174 distance scroll and step both LODs once.
                 this->setFlag(0x8);
                 this->field_174 = 120.0f;
-                for (int i = 0; i < 2; i++) {
-                    u8* id = &this->mLod[i];
-                    if (*id != 0) {
-                        f32 dist = CTaskLOD::getLODDistance(*id);
-                        f32 level = CTaskLOD::getLODLevel(*id);
-                        dist += 1.0f;
-                        if (level <= dist)
-                            dist -= level;
-                        CTaskLOD::removeLODEntry(*id, dist);
-                    }
-                }
+                scrollLods(1.0f);
             }
         }
         if (flags & 0x8)

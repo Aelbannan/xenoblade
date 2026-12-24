@@ -750,11 +750,11 @@ inline void CfCamEventManager::resetTracks(int type, u16 method) {
 int CfCamEventManager::setupFollowCam(int unk34, cf::CfObject* srcArg, CfCamDataTable* cam) {
     cf::CfObject* voice;
     cf::CfObjectActor* src = MapFx_ResolveOwner(srcArg);
-    u32 field_0x3F10 = src->field_0x74;
-    u32 p31 = src->CActorParam_getBattleStats()->unk4;
+    u32 id = src->getTargetId();
+    u32 mainTarget = src->CActorParam_getBattleStats()->getMainTargetId();
     cf::CfObject* followObj = src;
-    if (p31 == 0) {
-        followObj = func_800BBC0C(findObjectById((int)field_0x3F10));
+    if (mainTarget == 0) {
+        followObj = func_800BBC0C(findObjectById((int)id));
     }
     cf::CfObjectActor* srcVoice = MapFx_ResolveOwner(static_cast<cf::CfObject*>(src));
     cf::CfObjectActor* otherVoice = MapFx_ResolveOwner(followObj);
@@ -762,7 +762,7 @@ int CfCamEventManager::setupFollowCam(int unk34, cf::CfObject* srcArg, CfCamData
     if (cam->h0A == 2 || cam->h0A == 3 || cam->h0C == 2 || cam->h0C == 3 || cam->h0E == 2 || cam->h0E == 3 ||
         cam->h10 == 2 || cam->h10 == 3) {
         // One of the points hangs on the second actor.
-        if (p31 == 0) {
+        if (mainTarget == 0) {
             followObj = func_800BBC0C(findObjectById(src->CObjectParam_getSelfObjectId()));
             if (unk34 == 0x2B) {
                 followObj = CamEvtFindTarget(cf::CfGameManager::getPlayer(0));
@@ -973,10 +973,9 @@ cf::CfCam* CamEvtCreateSlotObj(u32 first, cf::CfObject* second, int third, int f
     CfCamEventManager* mgr = cfCamEventManagerPtr;
     if (mgr == 0) return 0;
 
-    s16 oldState;
-    cf::CfCam* cur = mgr->getSlot(mgr->field_0x3C);
+    cf::CfCam* cur = mgr->slots[mgr->field_0x3C];
     int idx = mgr->classId(first);
-    oldState = cfCamEventManagerPtr->field_0x3C;
+    s16 oldState = cfCamEventManagerPtr->getSlotIndex();
 
     // Snapshot the outgoing slot's four camera vectors into the manager
     // before it gets replaced.

@@ -17,16 +17,26 @@ static inline int getQuestFlag(int quest) {
     return quest < 1000 ? quest + 0x220 : -1;
 }
 
-// First quest id of a table. Passed by value: retail copies the block at each use.
-static inline int getQuestFirstId(CFlagOffsets ids, int table) {
-    return ids.v[table];
-}
-
 // First quest id of each quest-journal table.
 static const CFlagOffsets sQuestFirstIds = {{
     0x000, 0x001, 0x056, 0x074, 0x0AE, 0x105, 0x114, 0x137, 0x15F, 0x1D1, 0x1D2, 0x1F0, 0x218, 0x263,
     0x272, 0x281, 0x2A9, 0x2D1, 0x2EF, 0x000, 0x32B, 0x352, 0x353, 0x37B, 0x399, 0x3C1, 0x000, 0x000,
 }};
+
+// The first quest ids, by value: retail copies the block at each use.
+static inline CFlagOffsets getQuestFirstIds() {
+    return sQuestFirstIds;
+}
+
+// First quest id of a quest-journal table.
+static inline int getQuestFirstId(int table) {
+    return getQuestFirstIds().v[table];
+}
+
+// name-guess: a quest-journal table.
+static inline BdatHeader* getQuestTable(int table) {
+    return gQuestBdatTables[table];
+}
 
 // The loaded quest.
 CFlagBuffer sWindowFlagBuffer;
@@ -613,92 +623,50 @@ int CFlagBuffer::queryItemAvail(u32 route, u32 index) {
 }
 
 // Load the quest given by an npc that is in progress, or null.
-CFlagBuffer* UIWin_BuildFlagBufBySlot(u32 target) {
-    // Declared up-front: retail forms both table addresses and zeroes the
-    // index/cursors before the first block copy.
-    CFlagOffsets tmp;
-    CFlagOffsets work;
-    BdatHeader* entry;
-    BdatHeader** table;
-    const int* off;
-    int i;
-
+CFlagBuffer* UIWin_BuildFlagBufBySlot(int target) {
     sWindowFlagBuffer.clear();
     Bdat_GetTable_AA34();
 
-    table = gQuestBdatTables;
-    off = tmp.v;
-    i = 0;
-    work = sQuestFirstIds;
-
-    for (; i < 28; ++i) {
-        entry = *table;
-        int count = (int)Bdat_GetMaxRow_B1EC(entry);
-        for (int j = 0; j < count; ++j) {
-            tmp = work;
-            int v = j + *off;
-            BdatValue cell = getBdatStringColumnValue(entry, "npc_id", v);
-            if (cell.h == (int)target) {
-                sWindowFlagBuffer.load(entry, v);
-                if (sWindowFlagBuffer.mWindowOpenGuard == 0) {
-                    int id = getQuestFlag(sWindowFlagBuffer.mQuestId);
-                    if (id == -1) {
-                        return NULL;
-                    }
-                    int res = (int)CtrlRemote_TouchBitByArg((u32)id);
-                    sWindowFlagBuffer.mFlagMemoryState = (u32)res;
-                    if (res == 1) {
-                        return &sWindowFlagBuffer;
-                    }
-                    if (res == 2) {
-                        return &sWindowFlagBuffer;
-                    }
-                    if (res == 0xFC) {
-                        return &sWindowFlagBuffer;
-                    }
-                    if (res == 0xFD) {
-                        return &sWindowFlagBuffer;
-                    }
-                }
+    for (int i = 0; i < 28; i++) {
+        BdatHeader* table = getQuestTable(i);
+        int rowCount = Bdat_GetMaxRow_B1EC(table);
+        for (int j = 0; j < rowCount; j++) {
+            int quest = j + getQuestFirstId(i);
+            BdatValue npc = getBdatStringColumnValue(table, "npc_id", quest);
+            if (npc.h != target) continue;
+            sWindowFlagBuffer.load(table, quest);
+            if (sWindowFlagBuffer.mWindowOpenGuard != 0) continue;
+            int flag = getQuestFlag(sWindowFlagBuffer.mQuestId);
+            if (flag == -1) {
+                return NULL;
             }
+            int state = CtrlRemote_TouchBitByArg(flag);
+            sWindowFlagBuffer.mFlagMemoryState = state;
+            if (state == 1) return &sWindowFlagBuffer;
+            if (state == 2) return &sWindowFlagBuffer;
+            if (state == 0xFC) return &sWindowFlagBuffer;
+            if (state == 0xFD) return &sWindowFlagBuffer;
         }
-        ++table;
-        ++off;
     }
     return NULL;
 }
 
 // Load the quest an npc can offer now, or null.
 CFlagBuffer* UIWin_BuildFlagBufCanShow(int target) {
-    CFlagOffsets tmp;
-    CFlagOffsets work;
-    BdatHeader** table;
-    const int* off;
-    int i;
-    BdatHeader* entry;
-    BdatValue col;
-
     sWindowFlagBuffer.clear();
     Bdat_GetTable_AA34();
 
-    table = gQuestBdatTables;
-    off = tmp.v;
-    i = 0;
-    work = sQuestFirstIds;
-
-    for (; i < 28; ++i, ++table, ++off) {
-        entry = *table;
-        int count = (int)Bdat_GetMaxRow_B1EC(entry);
-        for (int j = 0; j < count; ++j) {
-            tmp = work;
-            u32 v = j + *off;
-            col = getBdatStringColumnValue(entry, "npc_id", (int)v);
-            if (col.h == target) {
-                sWindowFlagBuffer.load(entry, v);
-                if (sWindowFlagBuffer.mWindowOpenGuard == 0 && sWindowFlagBuffer.canShow() != 0) {
-                    sWindowFlagBuffer.mFlagMemoryState = 0;
-                    return &sWindowFlagBuffer;
-                }
+    for (int i = 0; i < 28; i++) {
+        BdatHeader* table = gQuestBdatTables[i];
+        int rowCount = Bdat_GetMaxRow_B1EC(table);
+        for (int j = 0; j < rowCount; j++) {
+            int quest = j + getQuestFirstId(i);
+            BdatValue npc = getBdatStringColumnValue(table, "npc_id", quest);
+            if (npc.h != target) continue;
+            sWindowFlagBuffer.load(table, quest);
+            if (sWindowFlagBuffer.mWindowOpenGuard == 0 && sWindowFlagBuffer.canShow() != 0) {
+                sWindowFlagBuffer.mFlagMemoryState = 0;
+                return &sWindowFlagBuffer;
             }
         }
     }
@@ -711,15 +679,14 @@ void UIWin_BuildFlagBufRec(int type, int value, int count) {
     Bdat_GetTable_AA34();
     for (;;) {
         bool changed = false;
-        CFlagOffsets firstIds = sQuestFirstIds;
         int finished[10] = {0};
         int finishedCount = 0;
         for (u32 i = 1; i < 28; i++) {
-            if (getQuestFirstId(firstIds, i) == 0) continue;
-            BdatHeader* table = gQuestBdatTables[i];
+            if (getQuestFirstId(i) == 0) continue;
+            BdatHeader* table = getQuestTable(i);
             int rowCount = Bdat_GetMaxRow_B1EC(table);
             for (int j = 0; j < rowCount; j++) {
-                int quest = j + getQuestFirstId(firstIds, i);
+                int quest = j + getQuestFirstId(i);
                 int flag = getQuestFlag(quest);
                 if (flag == -1) {
                     return;
@@ -786,36 +753,20 @@ int UIWin_QueryPageFlag(s32 page) {
 }
 
 // Load a quest by its id, or null.
-CFlagBuffer* UIWin_BuildFlagBuf(u32 target) {
-    // Declared up-front: retail forms both table addresses and zeroes the
-    // index/cursors before the first block copy.
-    CFlagOffsets tmp;
-    CFlagOffsets work;
-    BdatHeader* entry;
-    BdatHeader** table;
-    const int* off;
-    int i;
-
+CFlagBuffer* UIWin_BuildFlagBuf(int target) {
     sWindowFlagBuffer.clear();
     Bdat_GetTable_AA34();
 
-    table = gQuestBdatTables;
-    off = tmp.v;
-    i = 0;
-    work = sQuestFirstIds;
-
-    for (; i < 28; ++table, ++off) {
-        entry = *table;
-        int count = (int)Bdat_GetMaxRow_B1EC(entry);
-        for (int j = 0; j < count; ++j) {
-            tmp = work;
-            int v = j + *off;
-            if (v == (int)target) {
-                sWindowFlagBuffer.load(entry, v);
+    for (int i = 0; i < 28; i++) {
+        BdatHeader* table = getQuestTable(i);
+        int rowCount = Bdat_GetMaxRow_B1EC(table);
+        for (int j = 0; j < rowCount; j++) {
+            int quest = j + getQuestFirstId(i);
+            if (quest == target) {
+                sWindowFlagBuffer.load(table, quest);
                 return &sWindowFlagBuffer;
             }
         }
-        ++i;
     }
     return NULL;
 }

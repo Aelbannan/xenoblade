@@ -38,21 +38,15 @@ int CCharVoiceMan_IsNodeActive(u32 arg);
 void CCharVoiceMan_PlayNodeById(u32 arg);
 int CCharVoiceMan_AllocCommuVoiceId();
 
-// Tables owned by this TU (retail .sdata 0x806625E0..0x80662610; the retail
-// section is writable, so none of these are const).
+// Constants owned by this TU (retail .sdata 0x806625E0..0x80662610; the retail
+// section is writable, so none of these are const). The tables that follow them
+// there belong to tryStart and playCue.
 // name-guess: behavioural names from their only readers; values and order
 // are taken from the retail split object.
 // tallyParty: party-gauge gain before the 0x61 stat bonuses are added.
 u32 sSuddenCommuGaugeBase = 50;
 // canStart/rearmTimer: lead PC id whose arts window (7..9) blocks the commu.
 int sSuddenCommuSpecialPcId = 4;
-// tryStart: start-roll thresholds per commu type, indexed by status count.
-u8 sSuddenCommuType0Thresholds[8] = { 15, 10, 5, 10, 15, 0, 0, 0 };
-u8 sSuddenCommuType1Thresholds[8] = { 0, 3, 5, 10, 0, 0, 0, 0 };
-u8 sSuddenCommuType2Thresholds[8] = { 20, 15, 5, 10, 0, 0, 0, 0 };
-u8 sSuddenCommuType3Thresholds[8] = { 0, 10, 15, 50, 0, 0, 0, 0 };
-// playCue case 1: companion line ids (+ field_E * 100).
-u16 sSuddenCommuCompanionVoiceIds[4] = { 0x3EB, 0x3EC, 0x3EE, 0 };
 
 namespace cf {}
 using namespace cf;
@@ -467,6 +461,13 @@ static inline bool isPartyBusy() {
 // a single merged exit - MWCC threads them all. Same class as the
 // documented us-801bc48c duplicated-exit wall in dispatchAttacker.
 __declspec(noinline) void CSuddenCommu::tryStart(int playerIdx, int type, cf::CfObjectActor* player, int arg5) {
+    // Start-roll thresholds per commu type, indexed by status count. Local to the function: retail reads
+    // them past the field_E store, which it does not do for a table at file scope.
+    static u8 sType0Thresholds[8] = { 15, 10, 5, 10, 15 };
+    static u8 sType1Thresholds[8] = { 0, 3, 5, 10 };
+    static u8 sType2Thresholds[8] = { 20, 15, 5, 10 };
+    static u8 sType3Thresholds[8] = { 0, 10, 15, 50 };
+
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000) != 0) return;
     // Roll against the per-type threshold; arg5 lowers the chance.
     int chance = ml::math::mtRand(100) - arg5;
@@ -476,13 +477,13 @@ __declspec(noinline) void CSuddenCommu::tryStart(int playerIdx, int type, cf::Cf
     int thresh; // int: retail keeps the table byte in a full register
     // (no rlwinm re-mask after the += below).
     if (type == 0) {
-        thresh = sSuddenCommuType0Thresholds[player->CActorParam_getStatusCount()];
+        thresh = sType0Thresholds[player->CActorParam_getStatusCount()];
     }
     if (type == 1) {
-        thresh = sSuddenCommuType1Thresholds[player->CActorParam_getStatusCount()];
+        thresh = sType1Thresholds[player->CActorParam_getStatusCount()];
     }
     if (type == 2) {
-        thresh = sSuddenCommuType2Thresholds[player->CActorParam_getStatusCount()];
+        thresh = sType2Thresholds[player->CActorParam_getStatusCount()];
         cf::CActorParamStatusTable* obj = player->getStatusTable();
         if (obj != 0) {
             s32 v;
@@ -490,7 +491,7 @@ __declspec(noinline) void CSuddenCommu::tryStart(int playerIdx, int type, cf::Cf
         }
     }
     if (type == 3) {
-        thresh = sSuddenCommuType3Thresholds[player->CActorParam_getStatusCount()];
+        thresh = sType3Thresholds[player->CActorParam_getStatusCount()];
         field_E = 1;
     }
     if (chance >= thresh) return;
@@ -878,6 +879,9 @@ static const u16 sPartyVoiceAlt[9] = { 0x25B, 0x25E, 0x25E, 0x89F, 0x89D, 0xDB9,
 // character-specific (matches partner voice ids), 5 = party table.
 // Written as an if/else chain (retail emits a compare chain, not a jumptable).
 __declspec(noinline) void CSuddenCommu::playCue(int playerIdx, int num) {
+    // Companion line ids of case 1 (+ field_E * 100).
+    static u16 sCompanionVoiceIds[3] = { 0x3EB, 0x3EC, 0x3EE };
+
     cf::CfObjectActor* player1 = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(playerIdx));
     int result = -1;
     switch (num) {
@@ -893,7 +897,7 @@ __declspec(noinline) void CSuddenCommu::playCue(int playerIdx, int num) {
             rand = ml::math::mtRand(3);
         else
             rand = ml::math::mtRand(2);
-        result = sSuddenCommuCompanionVoiceIds[rand] + field_E * 100;
+        result = sCompanionVoiceIds[rand] + field_E * 100;
         break;
     case 2:
         result = field_E * 100 + 0x3EE;

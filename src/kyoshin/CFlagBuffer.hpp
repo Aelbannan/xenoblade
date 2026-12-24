@@ -82,9 +82,9 @@ struct CFlagBuffer {
 }; // size 0xC8
 
 void UIWin_FlagBufClear(CFlagBuffer* flagBuf);
-CFlagBuffer* UIWin_BuildFlagBufBySlot(u32 target);
+CFlagBuffer* UIWin_BuildFlagBufBySlot(int target);
 CFlagBuffer* UIWin_BuildFlagBufCanShow(int target);
 void UIWin_BuildFlagBufRec(int type, int value, int count);
 int UIWin_QueryPageFlag(s32 page);
-CFlagBuffer* UIWin_BuildFlagBuf(u32 target);
+CFlagBuffer* UIWin_BuildFlagBuf(int target);
 int UIWin_PackHiLo(unsigned int arg0, int arg1);

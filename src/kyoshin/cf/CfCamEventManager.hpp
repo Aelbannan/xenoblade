@@ -82,6 +82,7 @@ public:
     ~CfCamEventManager();
 
     static CfCamEventManager* getInstance() { return cfCamEventManagerPtr; }
+    s16 getSlotIndex() { return field_0x3C; }
     cf::CfCam* getSlot(u32 idx);
     // Slot 0 holds the follow camera.
     cf::CfCam* getActiveCam() { return getSlot(0); }

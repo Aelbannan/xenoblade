@@ -8202,3 +8202,7 @@ Open:
 - Three ladders are loops, four are assignment chains. CtrlMovePC needs the chain, a loop gives other code.
 - probePartnerSegment reads its spot through a const pointer, which gives the load order of retail. Six rows left.
 - File name proposals for the next move: code_8016F2E0 to CfWeather.cpp, code_80187F14 to MenuSnd.cpp. CfModel_GetSpeedRate passes on a colour and needs another name.
+
+## Batch 92 (2026-12-25, lane w3, action records)
+
+- CActParamData is finished. The records are read through const pointers, and CActParamRec has its head as first member instead of a base class. Evidence: with the base class evalParamRecord keeps 3 rows, because the compiler moves a load over a store only when it goes through a const pointer to a plain struct. This rules out the base class, not a flat list of the same fields.

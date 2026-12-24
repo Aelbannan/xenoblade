@@ -45,7 +45,11 @@ struct ActParamT1Rec {
 // Parameter record (type 0): head of a sub-object's record walk (mRec14)
 // and the entry held by the CActParamData::mSlots30 slot table. Records of a
 // stream follow each other at their own mOffset0 stride; type 1 ends it.
-struct CActParamRec : ActParamT1Rec {
+// A plain struct with the head as its first member, not derived from it: only then does the
+// compiler treat reads through a `const CActParamRec*` parameter as independent of stores, as
+// retail does in evalParamRecord and initParamBlock.
+struct CActParamRec {
+    ActParamT1Rec mHead;           // 0x00
     u32 mId08;                     // 0x08: param id: slot index; nonzero also overrides the sub-object's model id
     u32 mFlags0C;                  // 0x0C: flag word (bit10 selects sub-object B, bit11 keeps it)
     u32 mAnimIdx10;                // 0x10: anim index resolved from mName14 (-1 = unlinked)
@@ -59,8 +63,8 @@ struct CActParamDataSub {
     u32    mField08;           // 0x08
     u32    mField0C;           // 0x0C
     u32    mField10;           // 0x10
-    CActParamRec* mRec14;     // 0x14: current parameter record
-    CActParamRec* mPrevRec18; // 0x18: previous record (initParamBlock)
+    const CActParamRec* mRec14;     // 0x14: current parameter record
+    const CActParamRec* mPrevRec18; // 0x18: previous record (initParamBlock)
     u32    mField1C;           // 0x1C
     u32    mField20;           // 0x20
     float  mFloat24;         // 0x24
@@ -84,7 +88,7 @@ struct CActParamDataSub {
     u8     mByte64;             // 0x64
     u8     _pad65[3];              // 0x65
     float  mFloat68;         // 0x68
-    CActParamRec* mSavedRec6C; // 0x6C: mRec14 shadow (saveParamShadow)
+    const CActParamRec* mSavedRec6C; // 0x6C: mRec14 shadow (saveParamShadow)
     float  mFloat70;         // 0x70
     CActParamDataRef* mRef74;  // 0x74: ref entry (getParamRefS16A/B)
     CActParamHitEffect* mPtr78; // 0x78
@@ -142,7 +146,7 @@ public:
     int getParamRefS16A();
     int getParamRefS16B();
     int getParamByteSel(u32 sel);
-    char* getSubObjPlus14();     // current B record title (+0x14) or NULL
+    const char* getSubObjPlus14();     // current B record title (+0x14) or NULL
     void flushParamPair(u32 sel);
     void resetParamShorts();
     u32 evalParamBySlot(int* out, u32 paramIdx, u8 initFlag, u32 gate);
@@ -153,16 +157,16 @@ public:
     // Opens a parameter record into one of the two sub-objects: resets its
     // per-record state, runs the record handlers and tags the anim owning the
     // record. Returns the record's anim index.
-    int initParamBlock(CActParamDataSub* dst, CActParamRec* src);
+    int initParamBlock(CActParamDataSub* dst, const CActParamRec* src);
     // Evaluates a parameter record given by address.
-    int evalParamChain(int* out, CActParamRec* rec, u8 initFlag, u32 gate);
+    int evalParamChain(int* out, const CActParamRec* rec, u8 initFlag, u32 gate);
     // Anim whose stream node contains the record (NULL = none).
     inline CScnItemAnim* findRecAnim(const CActParamRec* rec) const;
     // Appends a record to the ring of recently fired records.
     inline void logRecord(const ActParamT1Rec* rec);
     // Last type-0 record of the chain at `list` before the name record `name`.
     inline ActParamStrRec* findNameRec(ActParamStrRec* rec, const char* name);
-    int evalParamTiming(CActParamDataSub* member, ActParamSrc5* rec, int gate);
+    int evalParamTiming(CActParamDataSub* member, const ActParamSrc5* rec, int gate);
     void clearParamShadow();
     void saveParamShadow();
     int hasParamSubObjB();
@@ -198,7 +202,7 @@ public:
     bool testAnimBit16() { return mSubA.mField00.test(0x10000); }
     // Full reset; optionally registers the first anim/stream pair.
     void initActParamData(CActParamAnim* entry, CActParamAnim* obj, CScnItemAnim* anim, ActParamStackNode* node);
-    int evalParamRecord(CActParamRec* data, int sel, u32 gate);
+    int evalParamRecord(const CActParamRec* data, int sel, u32 gate);
     void updateParamFloats(float arg1, float arg2);
     int walkParamContext(CActParamDataSub* ctx);
     int lookupParamByKey(CScnItemAnim* key);
@@ -308,9 +312,9 @@ typedef int (*ActParamTbl19Fn)(CActParamAnim*, u32, u32);
 extern ActParamTbl19Fn sActParamTbl19[0x66];
 // Handlers referenced by the dispatch tables but not yet decompiled.
 int actParamZero0(CActParamAnim*, u32, u32);
-int actParamZero1(u32, CActParamData*, CActParamDataSub*, ActParamT1Rec*);
-int actParamZero2(u32, CActParamData*, CActParamDataSub*, ActParamT1Rec*);
-int actParamZero3(u32, CActParamData*, CActParamDataSub*, ActParamT1Rec*);
+int actParamZero1(u32, CActParamData*, CActParamDataSub*, const ActParamT1Rec*);
+int actParamZero2(u32, CActParamData*, CActParamDataSub*, const ActParamT1Rec*);
+int actParamZero3(u32, CActParamData*, CActParamDataSub*, const ActParamT1Rec*);
 // vtable-thunk handlers referenced by sActParamTbl19 but not yet decompiled.
 int actAnimSlot03(CActParamAnim*, u32);
 int actAnimSlot04(CActParamAnim*, u32);
@@ -417,6 +421,6 @@ int evalParamFloat(u32 flags, CActParamData* host, CActParamDataSub* vals, ActPa
 // (line-neutral)
 // (line-neutral)
 // ---- initParamBlock ----
-typedef int (*ActParamTbl1Fn)(u32, CActParamData*, CActParamDataSub*, ActParamT1Rec*);
+typedef int (*ActParamTbl1Fn)(u32, CActParamData*, CActParamDataSub*, const ActParamT1Rec*);
 // name-guess: retail .bss 0xA8 table written by CActParamData::initParamStatics
 extern ActParamTbl1Fn sActParamTbl1[0x2A];

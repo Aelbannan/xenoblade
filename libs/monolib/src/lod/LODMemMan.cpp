@@ -193,20 +193,6 @@ s32 ColiLodLookupRecordBin(void* rec);
 // static members (declarations in the header).
 
 
-// --- FULL_MATCH functions ---
-
-// Simple getter: return the float at offset 0x7c.
-float LOD::UnkClass_8046D144::getBaseScale() {
-    return mFloat_7C;
-}
-
-// Tail-forward call to embedded sub-object's setVariation.
-void LOD::UnkClass_8046D144::updateSubObject(int type) {
-    mSubObject.setVariation(type);
-}
-
-// --- Remaining harness stubs (empty bodies) ---
-
 // ---------------------------------------------------------------------------
 // LOD manager ctor.  The embedded g3d sub-manager and the LODMemMan seed
 // themselves; the body seeds the sub-manager's name string (MWCC stores the
@@ -1465,6 +1451,11 @@ void LOD::UnkClass_8046D144::updateSingleElement(int id) {
 
 void LOD::UnkClass_8046D144::setBaseScale(float a) { mSubObject.field_0x120C = a; mFloat_7C = a; }
 
+// Simple getter: return the float at offset 0x7c.
+float LOD::UnkClass_8046D144::getBaseScale() {
+    return mFloat_7C;
+}
+
 // ---------------------------------------------------------------------------
 // configureFadeMode: when `mode` is nonzero, publish the `value` short into +0xBE
 // and set flag bit 0x100 of +0x6C (forcing +0xBE to 1 when value >= 2);
@@ -1486,6 +1477,11 @@ void LOD::UnkClass_8046D144::configureFadeMode(int mode, int value, f32 fadeTime
     } else {
         field_0x84 = 1.0f;
     }
+}
+
+// Tail-forward call to embedded sub-object's setVariation.
+void LOD::UnkClass_8046D144::updateSubObject(int type) {
+    mSubObject.setVariation(type);
 }
 
 // ---------------------------------------------------------------------------

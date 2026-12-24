@@ -7829,3 +7829,14 @@ object is removed as well, as mwld does. Needed for code_800B06A4's string pool 
   IFactoryEvent's unused vtable is a weak copy that the linker drops.
 - Leads: dropped functions of unknown body in CDeviceFont (pool), CActParamAnim, CfCam and CfGameManager (18 places); scanAcquireTarget 113 to 58 by declaration order alone, not used,
   because nothing but the search supports that order. 12 units are not swept.
+
+## 2026-12-24: four monolib units finished (w6 301-305)
+
+- Finished: code_8047C034, code_804BD8E8, code_804B0924, CColiProc. LODMemMan and CScnEnvLgtCtrl follow retail's function order.
+- `ScnRes_slopeCos45` is a constant of code_804BD8E8, whose header declares it: with it the unit's .sdata2 starts on an 8-byte boundary. CColiProc's vtable belongs to CColiProcBase, beside the
+  constructor. The base class's Update is empty in the class (a weak copy follows its first caller).
+- `operator new` and `new[]` share `MemManager::allocate`; its return type is one more `void*` in the header, as for the functions beside it.
+- In doubt: `getCullHeightScale` by reference beside `getBillboardProbeScaleA` by value. The operand order shows that both values came through an inlined function, not which one or how.
+  Also scnLgtEvalTypeFades, `CVec3::add(rhs)` and `align = -align`. Guessed names: those, getLevel, allocate.
+- Leads: jp calls the constant mlib_invsqrt2. Seven monolib units are one function short with nothing else open (list in the lane notes): CScnItemCamera, CMdlLook, code_804BC9EC, CLibLayout,
+  code_804F1F18, CViewRoot, MemManager.

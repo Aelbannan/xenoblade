@@ -75,20 +75,6 @@ void CColiWork::InitQuad(CColiProcTarget* target, CScnItemModelNw4r* model, u8* 
     this->field_0xC = 0;
 }
 
-// Returns true if field_0x0 is non-null and bit 0 of its u16 at offset 6 is set.
-// Both failure paths share a single return-0 tail to match retail branch layout.
-bool CColiWork::IsTargetFlagged() {
-    if (this->field_0x0 != nullptr && (this->field_0x0->flags & 1)) {
-        return true;
-    }
-    return false;
-}
-
-// Returns bit 18 of field_0xC (extrwi extraction).
-bool CColiWork::TestBit18State() {
-    return ((this->field_0xC >> 18) & 1) != 0;
-}
-
 // --- ColiProc_ClassifyEntries dependencies ---
 
 // Per-type metadata and handler vectors (retail .data tables).
@@ -99,12 +85,6 @@ bool CColiWork::TestBit18State() {
 // Payload size and dispatch class per type.
 static inline s32 colisize(u32 type) { return ColiSpecEntrySize[type]; }
 static inline s32 coliclass(u32 type) { return ColiSpecDispatchClass[type]; }
-
-// Copy the record at `rec` into the second slot of its dual-buffer entry.
-static inline void DupRecord(CColiHead* rec, u32 type) {
-    s32 size = ColiSpecEntrySize[type];
-    memcpy((u8*)(size + (u32)rec), rec, size);
-}
 
 // The entry after `e`: entries are a 0x10-byte header plus a payload of
 // ColiSpecEntryStep[type] bytes.
@@ -162,7 +142,7 @@ int CColiWork::ClassifyEntries(u16* outIndex, u8** outBuf, ml::CVec3* halfExtent
             ColiSpecDataHandlers[q->type](
                 dst, (const char*)this->field_0x0 + q->dataOff,
                 this->field_0x4, q->payload);
-            DupRecord(dst, q->type);
+            memcpy(buf + (ColiSpecEntrySize[q->type] + offset), dst, ColiSpecEntrySize[q->type]);
             offset += 2 * ColiSpecEntrySize[q->type] + 0xc0;
         } else {
             u8* dst = buf + offset;
@@ -230,7 +210,8 @@ void CColiWork::RefreshAxes(CColiAabb* bounds, ml::CVec3* q, ml::CVec3* h, u16 i
                 ColiSpecMtxHandlers[e->type](
                     (CColiHead*)(this->field_0x8 + offset), this->field_0x4,
                     e->payload);
-                DupRecord((CColiHead*)(this->field_0x8 + offset), e->type);
+                memcpy(this->field_0x8 + (ColiSpecEntrySize[e->type] + offset),
+                    this->field_0x8 + offset, ColiSpecEntrySize[e->type]);
                 p->CopyBoneMtx(
                     (CColiMtxOut*)(this->field_0x8 + offset +
                         2 * ColiSpecEntrySize[e->type]),
@@ -420,3 +401,17 @@ int CColiWork::DispatchSpec(CColiObject* obj) {
 // CColiProc's ctor lives in its own unit (libs/monolib/src/coli/CColiProcBase.cpp,
 // retail .text 0x804B66D4-0x804B66EC) so this unit's generated static
 // initializer keeps calling it out of line, as retail does.
+
+// Returns true if field_0x0 is non-null and bit 0 of its u16 at offset 6 is set.
+// Both failure paths share a single return-0 tail to match retail branch layout.
+bool CColiWork::IsTargetFlagged() {
+    if (this->field_0x0 != nullptr && (this->field_0x0->flags & 1)) {
+        return true;
+    }
+    return false;
+}
+
+// Returns bit 18 of field_0xC (extrwi extraction).
+bool CColiWork::TestBit18State() {
+    return ((this->field_0xC >> 18) & 1) != 0;
+}

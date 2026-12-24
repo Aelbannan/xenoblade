@@ -616,14 +616,19 @@ int CScnEnvLgtCtrl::scnLgtFillLightVec4(ml::CCol4* out,
 }
 
 
+// Entry refresh over the 0xd8-stride array at +0x14. The slot index comes
+// from +0xBE (+1) only when flag bit 0x8 is set.
+inline void CScnEnvLgtCtrl::scnLgtEvalTypeFades() {
+    int slot = 0;
+    if (this->field_0x04 & 0x8) {
+        slot = this->field_0xBE + 1;
+    }
+    for (u32 i = 0; i < this->mTypeCtl->mCount; i++) {
+        this->mTypeEntries[i].scnLgtEvalSlotFade(this->field_0xA8, slot, this->field_0xC0);
+    }
+}
+
 void CScnEnvLgtCtrl::scnLgtDispatchFadeEntries(float f) {
-    // Three shared loop locals: p = entry cursor, i = index / cached count /
-    // slot index, j = the two unconditional counters, q = fog cursor.
-    // i/j are signed so the gate walk compares with `cmp` (the count compares
-    // widen to unsigned because the counts are u32 fields).
-    const CScnEnvLgtCtrlFogEnt* q;
-    int i;
-    int j;
     if (this->mLgtCtl != NULL) {
         // Four control sub-arrays
         // with bit 16 set at +0x04 receives the refresh dispatch. The count
@@ -676,27 +681,15 @@ void CScnEnvLgtCtrl::scnLgtDispatchFadeEntries(float f) {
     }
     if (this->mFogCtl != NULL) {
         // Fog-gate entry array: unconditional dispatch per entry; the count
-        // is cached in i before the loop.
-        j = 0;
-        q = (const CScnEnvLgtCtrlFogEnt*)(this->mResource + this->mFogCtl->mOffset);
-        i = this->mFogCtl->mCount;
-        for (; j < i; j++, q++) {
+        // is read once before the loop.
+        const CScnEnvLgtCtrlFogEnt* q = (const CScnEnvLgtCtrlFogEnt*)(this->mResource + this->mFogCtl->mOffset);
+        int count = this->mFogCtl->mCount;
+        for (int k = 0; k < count; k++, q++) {
             scnLgtWalkFogGateEntry(q);
         }
     }
     if (this->mTypeCtl != NULL) {
-        // Entry refresh over the 0xd8-stride array at +0x14; walked by byte
-        // offset (kept in p) against a freshly loaded +0x14 base each call.
-        // The slot index comes from +0xBE (+1), kept in i, only when flag
-        // bit 0x8 is set.
-        i = 0;
-        if (this->field_0x04 & 0x8) {
-            i = this->field_0xBE + 1;
-        }
-        j = 0;
-        for (; j < this->mTypeCtl->mCount; j++) {
-            this->mTypeEntries[j].scnLgtEvalSlotFade(this->field_0xA8, i, this->field_0xC0);
-        }
+        scnLgtEvalTypeFades();
     }
     // Advance the fog blend accumulator
     f32 lim = 1.0f;
@@ -905,41 +898,6 @@ void CScnEnvLgtCtrl::scnLgtRefreshEntryFade(const CScnEnvLgtCtrlLgtEntry* item) 
     }
 }
 
-// scnLgtBlendRow5 (us-804c8e84): copy the 5-float row selected by (r7, r8) out
-// of the light-row array at +0x50 into three outputs (vec3 -> r4, row[3] ->
-// r5, row[4] -> r6). Unless the caller's prevWeight equals the shared .sdata2
-// constant, scale the outputs by scale and blend in the previous row (r8-1)
-// scaled by prevWeight (fmadds).
-void CScnEnvLgtCtrl::scnLgtBlendRow5(f32* out4, f32* out5, f32* out6,
-                   f32 prevWeight, f32 scale, u32 col, u32 rowIdx) {
-    f32 v = 0.0f;
-    const f32* row = this->mBlendRows + col + rowIdx * 5;
-    f32 x = row[0];
-    f32 y;
-    f32 z;
-    z = row[2];
-    y = row[1];
-    out4[1] = y;
-    out4[0] = x;
-    out4[2] = z;
-    out5[0] = row[3];
-    out6[0] = row[4];
-    if (v == prevWeight) return;
-    // computed before the output rescale so the base/offset math schedules
-    // with the first blend block (retail subi/mulli/add right after beqlr)
-    const f32* prev = this->mBlendRows + col + (rowIdx - 1) * 5;
-    out5[0] *= scale;
-    out6[0] *= scale;
-    out4[0] *= scale;
-    out4[1] *= scale;
-    out4[2] *= scale;
-    out4[0] += prev[0] * prevWeight;
-    out4[1] += prev[1] * prevWeight;
-    out4[2] += prev[2] * prevWeight;
-    out5[0] += prev[3] * prevWeight;
-    out6[0] += prev[4] * prevWeight;
-}
-
 // scnLgtWalkFogGateEntry (us-804c8ab0): blend one fog-gate entry into its
 // +0x10 fog row. The entry's keyframes (self+0x44) are walked up to the +0xA8
 // bound; the newest active key fades in over fade*60 frames from the previous
@@ -1049,6 +1007,41 @@ void CScnEnvLgtCtrl::scnLgtWalkFogGateEntry(const CScnEnvLgtCtrlFogEnt* ent) {
     dst->mColor = color;
     dst->field_0x0C = start;
     dst->field_0x10 = end;
+}
+
+// scnLgtBlendRow5 (us-804c8e84): copy the 5-float row selected by (r7, r8) out
+// of the light-row array at +0x50 into three outputs (vec3 -> r4, row[3] ->
+// r5, row[4] -> r6). Unless the caller's prevWeight equals the shared .sdata2
+// constant, scale the outputs by scale and blend in the previous row (r8-1)
+// scaled by prevWeight (fmadds).
+void CScnEnvLgtCtrl::scnLgtBlendRow5(f32* out4, f32* out5, f32* out6,
+                   f32 prevWeight, f32 scale, u32 col, u32 rowIdx) {
+    f32 v = 0.0f;
+    const f32* row = this->mBlendRows + col + rowIdx * 5;
+    f32 x = row[0];
+    f32 y;
+    f32 z;
+    z = row[2];
+    y = row[1];
+    out4[1] = y;
+    out4[0] = x;
+    out4[2] = z;
+    out5[0] = row[3];
+    out6[0] = row[4];
+    if (v == prevWeight) return;
+    // computed before the output rescale so the base/offset math schedules
+    // with the first blend block (retail subi/mulli/add right after beqlr)
+    const f32* prev = this->mBlendRows + col + (rowIdx - 1) * 5;
+    out5[0] *= scale;
+    out6[0] *= scale;
+    out4[0] *= scale;
+    out4[1] *= scale;
+    out4[2] *= scale;
+    out4[0] += prev[0] * prevWeight;
+    out4[1] += prev[1] * prevWeight;
+    out4[2] += prev[2] * prevWeight;
+    out5[0] += prev[3] * prevWeight;
+    out6[0] += prev[4] * prevWeight;
 }
 
 // us-804c8f60: fog refresh.
@@ -1796,6 +1789,8 @@ u32 CScnEnvLgtCtrl::scnLgtIsStepping() {
 }
 
 
+void CScnEnvLgtCtrl::scnLgtSetBound(u32 val) { this->field_0xA8 = (s32)val; }
+
 float CScnEnvLgtCtrl::scnLgtGetLimit() {
     const CScnEnvLgtCtrlLgtLimit* obj = this->mAnimCtl;
     if (obj != 0)
@@ -1811,5 +1806,3 @@ float CScnEnvLgtCtrl::scnLgtGetDelta() { return this->field_0xCC; }
 
 void CScnEnvLgtCtrl::scnLgtSetDelta(float val) { this->field_0xCC = val; }
 
-
-void CScnEnvLgtCtrl::scnLgtSetBound(u32 val) { this->field_0xA8 = (s32)val; }

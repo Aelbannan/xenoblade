@@ -727,12 +727,13 @@ The buffer's size and alignment can be configured.
 void* MemManager::allocate_tail(ALLOC_HANDLE handle, u32 size, int align) {
     void* buffer = nullptr;
 
-    if (!getTailBuffer(getRegion(handle), size, align, &buffer)) {
+    MemRegion* region = getRegion(handle);
+    if (!getTailBuffer(region, size, align, &buffer)) {
         return nullptr;
     }
 
     //Setup the block header in this custom buffer
-    void* result = getRegion(handle)->allocate(buffer, size, align);
+    void* result = region->allocate(buffer, size, align);
     return result;
 }
 
@@ -1020,12 +1021,7 @@ Allocates aligned object memory from the specified region.
 Specify negative alignment to perform a tail allocation.
 */
 void* operator new(size_t size, mtl::ALLOC_HANDLE handle, int align) {
-    //Negative alignment signifies tail allocation
-    if (align < 0) {
-        return mtl::MemManager::allocate_tail(handle, size, -align);
-    }
-
-    return mtl::MemManager::allocate_head(handle, size, align);
+    return mtl::MemManager::allocate(handle, size, align);
 }
 
 /*
@@ -1033,12 +1029,7 @@ Allocates aligned array memory from the specified region.
 Specify negative alignment to perform a tail allocation.
 */
 void* operator new[](size_t size, mtl::ALLOC_HANDLE handle, int align) {
-    //Negative alignment signifies tail allocation
-    if (align < 0) {
-        return mtl::MemManager::allocate_tail(handle, size, -align);
-    }
-
-    return mtl::MemManager::allocate_head(handle, size, align);
+    return mtl::MemManager::allocate(handle, size, align);
 }
 
 //No way they did this shit

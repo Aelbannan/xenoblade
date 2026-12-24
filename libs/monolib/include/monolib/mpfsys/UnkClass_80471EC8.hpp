@@ -165,3 +165,6 @@ extern u32 MpfTevZModeFlags;                       // shared TEV/Z-mode flag sta
 extern u32* sMpfDispListBitMaskTable;              // 256-bit layer flag array (UnkClass_80471EC8::mFlags)
 extern f32 sBillboardProbeScaleA;                  // 1 / |view axis|^2
 extern f32 sBillboardProbeScaleB;                  // 2 * tan(fov / 2)
+
+// name-guess: retail reads the scale through an inline function in mpfCullMarkLayers.
+inline f32 getBillboardProbeScaleA() { return sBillboardProbeScaleA; }

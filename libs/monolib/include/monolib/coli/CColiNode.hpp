@@ -65,6 +65,7 @@ public:
     ~CColiNode();
 
     void setLevel(u16 level) { mLevel = level; }  // name-guess
+    int getLevel() const { return mLevel; }       // name-guess
 
     void ResetAll();
     void SetTarget(CColiProcTarget* target);

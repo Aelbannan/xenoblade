@@ -222,6 +222,9 @@ namespace ml {
             nw4r::math::VEC3Sub((nw4r::math::VEC3*)this, (const nw4r::math::VEC3*)&lhs, (const nw4r::math::VEC3*)&rhs);
             return *this;
         }
+        void add(const CVec3& rhs){
+            add(*this, rhs);
+        }
         void add(const CVec3& lhs, const CVec3& rhs){
             nw4r::math::VEC3Add(*this, lhs, rhs);
         }

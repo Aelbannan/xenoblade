@@ -24,6 +24,9 @@ struct MpfCullMark {
 // One third: a fading layer's elements fade over its last three units. (name-guess)
 f32 sMpfCullHeightScale = 1.0f / 3.0f;
 
+// name-guess: retail reads the factor through an inline function (operand order of the fade multiplication).
+static inline const f32& getCullHeightScale() { return sMpfCullHeightScale; }
+
 // name-guess: six singleton MPF draw objects indexed by each layer entry's
 // field_0x2.
 mpfsys::MPFDraw* sMpfDrawObjects[6] = {
@@ -80,7 +83,7 @@ void UnkDrawObj::mpfCullMarkLayers(const UnkLayerRun* view, u32 count) {
                 if (dot < 0.0f) continue;
                 ml::CVec3 offset;
                 f32 spread;
-                f32 t = sBillboardProbeScaleA * dot;
+                f32 t = getBillboardProbeScaleA() * dot;
                 spread = t * sBillboardProbeScaleB;
                 f32 radius = entry->field_0xC + spread;
                 nw4r::math::VEC3Scale(offset, sColiProbeCoefVec, t);
@@ -107,7 +110,7 @@ void UnkDrawObj::mpfCullMarkLayers(const UnkLayerRun* view, u32 count) {
                 } else {
                     f32 fadeStart = entry[k].field_0x4 - 3.0f;
                     if (dist2 > fadeStart * fadeStart) {
-                        f32 fade = (entry[k].field_0x4 - nw4r::math::FSqrt(dist2)) * sMpfCullHeightScale;
+                        f32 fade = (entry[k].field_0x4 - nw4r::math::FSqrt(dist2)) * getCullHeightScale();
                         u32* list = &field_0x4[field_0x4[0] * (view->field_0x0 + k + field_0x8) + 1];
                         MpfCullMark* mark = (MpfCullMark*)&list[list[0]];
                         mark->element = view->field_0x4 + j;

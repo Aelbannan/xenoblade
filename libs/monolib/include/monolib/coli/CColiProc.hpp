@@ -80,7 +80,7 @@ public:
     CColiProc();
     // Contact notification: the collision tests call it through the vtable
     // with the hit object's +0x314 id once pos/normal/off are written.
-    virtual void Update(u32 id); // slot 0 (empty default: retail ColiNoop)
+    virtual void Update(u32 id) {} // slot 0
 
     // name-guess: the hit shape's name ("base" for the plain tests).
     void SetName(u32 name) { field_0x8 = name; }

@@ -413,6 +413,7 @@ public:
     void scnLgtPushSlotLights(CLight* lights, int flag);
     int scnLgtFillLightVec4(ml::CCol4* out, const CScnEnvLgtCtrlLgtEntry* ctl, float intensity);
     void scnLgtDispatchFadeEntries(float f);
+    void scnLgtEvalTypeFades(); // name-guess: inline, the last loop of scnLgtDispatchFadeEntries
     void scnLgtRefreshEntryFade(const CScnEnvLgtCtrlLgtEntry* item);
     void scnLgtWalkFogGateEntry(const CScnEnvLgtCtrlFogEnt* ent);
     void scnLgtBlendRow5(f32* out4, f32* out5, f32* out6, f32 prevWeight, f32 scale, u32 col, u32 rowIdx);

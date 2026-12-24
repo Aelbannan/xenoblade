@@ -439,7 +439,7 @@
   "libs/monolib/include/monolib/util/FixStr.hpp": {},
   "libs/monolib/include/monolib/util/MemManager.hpp": {
    "reinterpret_cast": 2,
-   "void_ptr": 16
+   "void_ptr": 17
   },
   "libs/monolib/include/monolib/util/PtrSingleton.hpp": {},
   "libs/monolib/include/monolib/util/RawArray.hpp": {
@@ -509,9 +509,9 @@
   "libs/monolib/include/monolib/work/IWorkEvent.hpp": {},
   "libs/monolib/include/monolib/work/UnkStruct_80438AF0.hpp": {},
   "libs/monolib/src/coli/CColiProc.cpp": {
-   "c_style_prim_ptr_cast": 13,
-   "c_style_ptr_cast": 19,
-   "ptr_to_int_cast": 2
+   "c_style_prim_ptr_cast": 12,
+   "c_style_ptr_cast": 18,
+   "ptr_to_int_cast": 1
   },
   "libs/monolib/src/coli/CColiProcBase.cpp": {},
   "libs/monolib/src/coli/CTaskColiManager.cpp": {
@@ -7089,6 +7089,14 @@
    "to": 1,
    "date": "2026-12-24",
    "reason": "retail mangles Prepare with PCv: the parameter is const void*; a typedef hid it from the counter"
+  },
+  {
+   "tu": "libs/monolib/include/monolib/util/MemManager.hpp",
+   "metric": "void_ptr",
+   "from": 16,
+   "to": 17,
+   "date": "2026-12-24",
+   "reason": "return type of the shared allocate function behind operator new and new[], an allocator returns void* like the functions beside it"
   }
  ]
 }

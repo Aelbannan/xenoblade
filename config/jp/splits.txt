@@ -7178,13 +7178,14 @@ monolib/src/coli/code_804B0924.cpp:
 
 monolib/src/coli/CColiProcBase.cpp:
 	.text	start:0x804B2578 end:0x804B2590
+	.data	start:0x80572BE0 end:0x80572BF0
 monolib/src/coli/CColiProc.cpp:
 	extab       start:0x8001FC50 end:0x8001FC88
 	extabindex  start:0x80037880 end:0x800378D4
 	.text       start:0x804B2590 end:0x804B2FF0
 	.ctors      start:0x804F5AA8 end:0x804F5AAC
 	.rodata     start:0x80527D40 end:0x80527D50
-	.data       start:0x80572BE0 end:0x80572CB0
+	.data       start:0x80572BF0 end:0x80572CB0
 	.bss        start:0x8065F9A8 end:0x8065F9F8
 	.sdata      start:0x806663C0 end:0x806663C8
 	.sbss       start:0x80668218 end:0x80668238
@@ -7227,13 +7228,13 @@ monolib/src/scn/code_804BC9EC.cpp:
 	.data       start:0x80573138 end:0x80573188
 	.sdata      start:0x806663F0 end:0x806663F8
 	.sbss       start:0x80668240 end:0x80668248
-	.sdata2     start:0x8066D6C0 end:0x8066D6D4
+	.sdata2     start:0x8066D6C0 end:0x8066D6D0
 
 monolib/src/scn/code_804BD8E8.cpp:
 	extab       start:0x8001FF4C end:0x8001FF74
 	extabindex  start:0x80037CA0 end:0x80037CDC
 	.text       start:0x804BD94C end:0x804BE62C
-	.sdata2     start:0x8066D6D4 end:0x8066D6E8
+	.sdata2     start:0x8066D6D0 end:0x8066D6E8
 
 monolib/src/scn/code_804BE62C.cpp:
 	extab       start:0x8001FF74 end:0x8001FF94

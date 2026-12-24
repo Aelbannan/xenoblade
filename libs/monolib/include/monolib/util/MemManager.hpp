@@ -125,6 +125,19 @@ namespace mtl {
 
         static void* allocate_head(ALLOC_HANDLE handle, u32 size, int align);
         static void* allocate_tail(ALLOC_HANDLE handle, u32 size, int align);
+
+        /*
+        Allocates memory from the specified region.
+        Negative alignment signifies tail allocation. (name-guess)
+        */
+        static void* allocate(ALLOC_HANDLE handle, u32 size, int align){
+            if (align < 0) {
+                align = -align;
+                return allocate_tail(handle, size, align);
+            }
+
+            return allocate_head(handle, size, align);
+        }
         static bool deallocate(void* p);
         static bool deallocateImpl(void* p);
 

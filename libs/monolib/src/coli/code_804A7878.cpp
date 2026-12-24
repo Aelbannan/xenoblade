@@ -461,10 +461,6 @@ int CColiObject::SweepSphere() {
     return 0;
 }
 
-// CColiProc's virtual slot 0: the empty default the base vtable installs
-// (retail ColiNoop, 4-byte `blr`).
-void CColiProc::Update(u32) {}
-
 // Sphere-vs-vertical-segment sweep (retail SweepSphereSegment): test the sphere
 // at self->field_0x44 (radius field_0x5c) against the partner's vertical
 // capsule-like segment (base partner->field_0x04, radius field_0x10, y-band

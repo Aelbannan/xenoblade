@@ -415,12 +415,12 @@ bool CColiNode::ResolveMove(ml::CVec3* out, const ml::CVec3* pos, const ml::CVec
             if (!(maxX >= node->mBox.mMin.x)) {
                 break;
             }
-            if ((int)mLevel <= (int)node->mLevel && box.Overlaps(node)) {
+            if (getLevel() <= node->getLevel() && box.Overlaps(node)) {
                 if (node->mFlags & 0x400) {
                     if (count < 6) {
                         hits[count++] = node;
                     }
-                } else if (node->DispatchMoveSegment(push, &moved, (int)mLevel == (int)node->mLevel ? 0.5f : 1.0f)) {
+                } else if (node->DispatchMoveSegment(push, &moved, getLevel() == node->getLevel() ? 0.5f : 1.0f)) {
                     nw4r::math::VEC3Add(*out, *out, push);
                 }
             }
@@ -430,12 +430,12 @@ bool CColiNode::ResolveMove(ml::CVec3* out, const ml::CVec3* pos, const ml::CVec
         f32 minX = bounds.mMin.x;
         for (; node != 0; node = node->mpPrev) {
             if (minX <= node->mBox.mMax.x) {
-                if ((int)mLevel <= (int)node->mLevel && box.Overlaps(node)) {
+                if (getLevel() <= node->getLevel() && box.Overlaps(node)) {
                     if (node->mFlags & 0x400) {
                         if (count < 6) {
                             hits[count++] = node;
                         }
-                    } else if (node->DispatchMoveSegment(push, &moved, (int)mLevel == (int)node->mLevel ? 0.5f : 1.0f)) {
+                    } else if (node->DispatchMoveSegment(push, &moved, getLevel() == node->getLevel() ? 0.5f : 1.0f)) {
                         nw4r::math::VEC3Add(*out, *out, push);
                     }
                 }
@@ -455,7 +455,7 @@ bool CColiNode::ResolveMove(ml::CVec3* out, const ml::CVec3* pos, const ml::CVec
             pushed.field_0x74 = *pos;
             pushed.field_0x8c |= 0x10;
             for (int i = 0; i < count; i++) {
-                if (hits[i]->DispatchMoveSegment(push, &pushed, (int)mLevel == (int)hits[i]->mLevel ? 0.5f : 1.0f)) {
+                if (hits[i]->DispatchMoveSegment(push, &pushed, getLevel() == hits[i]->getLevel() ? 0.5f : 1.0f)) {
                     pushSum += push;
                     hit = true;
                 }

@@ -11,6 +11,8 @@
 #include "monolib/scn/ScnResWork.hpp"
 namespace nw4r { namespace math { f32 FrSqrt(f32 x); } }
 
+const f32 ScnRes_slopeCos45 = 0.7071f;
+
 // Moves a standing character by `move` and resolves it against the scene: `pos` is the
 // foot position, and a sphere of radius t1 whose centre lies t1 + t5 above it is pushed out
 // of every hit on the way. t2 is the character's height, t3 how far below the feet the
@@ -34,7 +36,7 @@ extern "C" s32 ScnRes_ResolveGroundHeight(ml::CVec3* pos, const ml::CVec3* ancho
     s32 crossed = 0;
 
     for (s32 step = 0; step < steps; step++) {
-        pos->add(*pos, move);
+        pos->add(move);
         ml::CVec3 center(*pos);
         center.y += t1 + t5;
         sColiMoverState.beginColiPass(center, filterA, filterB, t1);

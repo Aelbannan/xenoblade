@@ -40,7 +40,7 @@ inline int probeVertical(const ml::CVec3& pos, u32 filterA, u32 mode, u32 flag, 
 
 // name-guess: shared .sdata2 0.7071f (cos 45 deg) slope limit that callers pass
 // to the ray / ground probes (retail 0x8066AF20 eu/us).
-extern f32 ScnRes_slopeCos45;
+extern const f32 ScnRes_slopeCos45;
 
 // name-guess: vertical probe for ground that is flat enough to stand on. The
 // limit is read inside: retail loads it after the other arguments.

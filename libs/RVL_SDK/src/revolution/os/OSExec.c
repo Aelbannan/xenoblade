@@ -1,7 +1,7 @@
+#include <revolution/DVD.h>
 #include <revolution/ESP.h>
 #include <revolution/IPC.h>
 #include <revolution/OS.h>
-#include <revolution/os/OSArena.h>
 
 #include <stdio.h>
 #include <string.h>
@@ -9,8 +9,7 @@
 #define MENU_TITLE_ID 0x0000000100000002
 #define TICKET_VIEW_SIZE 0xD8
 
-/* retail .sbss object is 8 bytes; only the low word is accessed */
-volatile struct { int value; int _pad; } Prepared;
+static volatile BOOL Prepared ALIGN(8);
 BOOL __OSInReboot;
 
 /**
@@ -168,8 +167,8 @@ void Run(void* entryPoint) {
 }
 #endif
 
-static void Callback() {
-    Prepared.value = 1;
+static void Callback(s32 result, DVDCommandBlock* block) {
+    Prepared = 1;
 }
 
 void __OSGetExecParams(OSExecParams* out) {
@@ -180,78 +179,19 @@ void __OSGetExecParams(OSExecParams* out) {
     }
 }
 
-extern volatile unsigned long DVDLowIntType;
-void callback(unsigned long type) {
+volatile u32 DVDLowIntType;
+
+void callback(u32 type) {
     DVDLowIntType = type;
 }
 
-//unused
+// Unused
 void __OSSetExecParams(){
 }
 
-/**
- * Hex-encodes a UTF-16LE string (up to the first zero byte) into dst.
- * Returns 1 on success, 0 when src is NULL or contains an invalid digit.
- */
-/**
- * Hex-encodes a UTF-16LE string (up to the first zero byte) into dst.
- * Returns TRUE on success, FALSE when srcName is NULL or contains an
- * invalid digit.
- */
-
-
-
-
-/**
- * PackInstallerArgs: like PackArgs, but the odd/even index selects
- * UTF-16 (wcslen + Utf16ToArg) vs UTF-8 (strlen + strcpy) packing.
- */
-
-
-
-/* Externs for the firmware-launch / disc-boot path (dvd_broadway.h / OS.h). */
-typedef void (*DVDLowCallback)(u32 intType);
-extern BOOL DVDLowInit(void);
-extern BOOL DVDLowReadDiskID(DVDDiskID *out, DVDLowCallback callback);
-extern BOOL DVDLowClosePartition(DVDLowCallback callback);
-extern BOOL DVDLowUnencryptedRead(void *dst, u32 size, u32 offset,
-                                  DVDLowCallback callback);
-extern BOOL DVDLowFinalize(void);
-extern BOOL DVDLowOpenPartitionWithTmdAndTicketView(const u32 offset,
-                                                    const ESTicketView *ticket,
-                                                    const u32 ticketViewSize,
-                                                    const ESTitleMeta *tmd,
-                                                    const u32 tmdSize,
-                                                    const u8 *certs,
-                                                    DVDLowCallback callback);
-extern BOOL DVDLowOpenPartition(const u32 offset, const ESTicket *ticket,
-                                const u32 certsSize, const u8 *certs,
-                                ESTitleMeta *tmd, DVDLowCallback callback);
-/* Retail defines these in OSExec.o (.sbss/.bss). */
-volatile u32 DVDLowIntType;
-extern void callback(u32 type);
 static s32 apploaderPosition;
 void* __OSNextPartitionType;
 DVDDiskID id ALIGN(32);
-
-extern void __OSGetPlayTime(ESTicketView *ticket, u32 *pLimit, u32 *pUsed);
-extern void __OSWriteExpiredFlag(void);
-extern BOOL OSPlayTimeIsLimited(void);
-extern void __OSReturnToMenuForError(void);
-extern void __OSHotResetForError(void);
-extern void __OSInitMemoryProtection(void);
-extern void __OSInitIPCBuffer(void);
-extern void IPCReInit(void);
-extern s32 IPCCltReInit(void);
-
-/* Static error/status strings (retail pool). */
-/* Retail pool strings (.data).
- * lbl_80551F30 = "\nOSExec(): Failed to exec %d in %d\n"
- * lbl_80551F54 = "\nOSExec(): The specified game doesn't exist in the disc\n" */
-static char lbl_80551F30[0x24] =
-    "\nOSExec(): Failed to exec %d in %d\n";
-static char lbl_80551F54[0x39] =
-    "\nOSExec(): The specified game doesn't exist in the disc\n";
 
 void __OSLaunchNextFirmware(void) {
     u8 i;
@@ -268,8 +208,8 @@ void __OSLaunchNextFirmware(void) {
     s32 err;
     u32 count;
     u32 tmdSize;
-    u32 limit;
-    u32 used;
+    s32 limitType;
+    u32 remaining;
 
     count = 1;
     err = -1;
@@ -282,8 +222,8 @@ void __OSLaunchNextFirmware(void) {
 
     /* When the running title came from the disc, grab its ticket/TMD via ESP
      * and enforce play-time limits before relaunching firmware. */
-    if ((u32)__OSNextPartitionType == *(u32 *)0x80003194 &&
-        *(u32 *)0x80003198 != 0) {
+    if ((u32)__OSNextPartitionType == OS_BOOT_PARTITION_TYPE &&
+        OS_BOOT_PARTITION_OFFSET != 0) {
         err = ESP_InitLib();
         if (err == 0) {
             err = ESP_DiGetTicketView(NULL, ticketView);
@@ -297,10 +237,10 @@ void __OSLaunchNextFirmware(void) {
         ESP_CloseLib();
 
         if (OSPlayTimeIsLimited()) {
-            limit = 0;
-            used = (u32)-1;
-            __OSGetPlayTime(ticketView, &limit, &used);
-            if (used == 0) {
+            limitType = 0;
+            remaining = -1;
+            __OSGetPlayTime(ticketView, &limitType, &remaining);
+            if (remaining == 0) {
                 __OSWriteExpiredFlag();
                 __OSReturnToMenuForError();
             }
@@ -311,15 +251,15 @@ void __OSLaunchNextFirmware(void) {
         /* Disc path: stash the current title id at the head of the TMD
          * buffer so the partition lookup below sees it like the rest. */
         entry = gameTmd;
-        *(u32 *)(gameTmd + 4) = *(u32 *)0x80003194;
-        *(u32 *)(gameTmd + 0) = *(u32 *)0x80003198;
+        *(u32 *)(gameTmd + 4) = OS_BOOT_PARTITION_TYPE;
+        *(u32 *)(gameTmd + 0) = OS_BOOT_PARTITION_OFFSET;
     } else {
         DVDLowIntType = 0;
         DVDLowClosePartition(callback);
         while (DVDLowIntType == 0) {
         }
         if (DVDLowIntType != 1) {
-            OSReport(lbl_80551F30, DVDLowIntType, 0x398);
+            OSReport("\nOSExec(): Failed to exec %d in %d\n", DVDLowIntType, 0x398);
             __OSReturnToMenuForError();
         }
 
@@ -328,7 +268,7 @@ void __OSLaunchNextFirmware(void) {
         while (DVDLowIntType == 0) {
         }
         if (DVDLowIntType != 1) {
-            OSReport(lbl_80551F30, DVDLowIntType, 0x3A2);
+            OSReport("\nOSExec(): Failed to exec %d in %d\n", DVDLowIntType, 0x3A2);
             __OSReturnToMenuForError();
         }
 
@@ -338,7 +278,7 @@ void __OSLaunchNextFirmware(void) {
         while (DVDLowIntType == 0) {
         }
         if (DVDLowIntType != 1) {
-            OSReport(lbl_80551F30, DVDLowIntType, 0x3AE);
+            OSReport("\nOSExec(): Failed to exec %d in %d\n", DVDLowIntType, 0x3AE);
             __OSReturnToMenuForError();
         }
 
@@ -363,15 +303,15 @@ void __OSLaunchNextFirmware(void) {
         }
 
         if (entry == NULL) {
-            OSReport(lbl_80551F54);
+            OSReport("\nOSExec(): The specified game doesn\'t exist in the disc\n");
             __OSReturnToMenuForError();
         }
 
-        *(u32 *)0x80003194 = *(u32 *)(entry + 4);
-        *(u32 *)0x80003198 = *(u32 *)(entry + 0);
+        OS_BOOT_PARTITION_TYPE = *(u32 *)(entry + 4);
+        OS_BOOT_PARTITION_OFFSET = *(u32 *)(entry + 0);
 
         DVDLowIntType = 0;
-        if (*(u8 *)0x80003187 == 0x80) {
+        if (OS_LOCKED_FLAG == 0x80) {
             DVDLowOpenPartitionWithTmdAndTicketView(
                 *(u32 *)(entry + 0), ticketView, tmdSize, discTmd, 0,
                 NULL, callback);
@@ -382,7 +322,7 @@ void __OSLaunchNextFirmware(void) {
         while (DVDLowIntType == 0) {
         }
         if (DVDLowIntType != 1) {
-            OSReport(lbl_80551F30, DVDLowIntType, 0x3EB);
+            OSReport("\nOSExec(): Failed to exec %d in %d\n", DVDLowIntType, 0x3EB);
             __OSReturnToMenuForError();
         }
 
@@ -391,7 +331,7 @@ void __OSLaunchNextFirmware(void) {
         while (DVDLowIntType == 0) {
         }
         if (DVDLowIntType != 1) {
-            OSReport(lbl_80551F30, DVDLowIntType, 0x3F5);
+            OSReport("\nOSExec(): Failed to exec %d in %d\n", DVDLowIntType, 0x3F5);
             __OSReturnToMenuForError();
         }
     }
@@ -399,13 +339,13 @@ void __OSLaunchNextFirmware(void) {
     titleId = discTmd->head.sysVersion;
     err = ESP_InitLib();
     if (err != 0) {
-        OSReport(lbl_80551F30, err, 0x400);
+        OSReport("\nOSExec(): Failed to exec %d in %d\n", err, 0x400);
         __OSHotResetForError();
     }
 
     err = ESP_GetTicketViews(titleId, NULL, &count);
     if (count != 1 || err != 0) {
-        OSReport(lbl_80551F30, err, 0x409);
+        OSReport("\nOSExec(): Failed to exec %d in %d\n", err, 0x409);
         __OSHotResetForError();
     }
 
@@ -413,7 +353,7 @@ void __OSLaunchNextFirmware(void) {
                                    0x20);
     err = ESP_GetTicketViews(titleId, views, &count);
     if (err != 0) {
-        OSReport(lbl_80551F30, err, 0x412);
+        OSReport("\nOSExec(): Failed to exec %d in %d\n", err, 0x412);
         __OSHotResetForError();
     }
 
@@ -428,7 +368,7 @@ void __OSLaunchNextFirmware(void) {
 
     err = ESP_LaunchTitle(titleId, views);
     if (err != 0) {
-        OSReport(lbl_80551F30, err, 0x422);
+        OSReport("\nOSExec(): Failed to exec %d in %d\n", err, 0x422);
         __OSHotResetForError();
     }
 
@@ -458,12 +398,12 @@ void __OSLaunchNextFirmware(void) {
     while (DVDLowIntType == 0) {
     }
     if (DVDLowIntType != 1) {
-        OSReport(lbl_80551F30, DVDLowIntType, 0x44E);
+        OSReport("\nOSExec(): Failed to exec %d in %d\n", DVDLowIntType, 0x44E);
         __OSReturnToMenuForError();
     }
 
     DVDLowIntType = 0;
-    if (*(u8 *)0x80003187 == 0x80) {
+    if (OS_LOCKED_FLAG == 0x80) {
         DVDLowOpenPartitionWithTmdAndTicketView(
             *(u32 *)(entry + 0), ticketView, tmdSize, discTmd, 0, NULL,
             callback);
@@ -474,13 +414,11 @@ void __OSLaunchNextFirmware(void) {
     while (DVDLowIntType == 0) {
     }
     if (DVDLowIntType != 1) {
-        OSReport(lbl_80551F30, DVDLowIntType, 0x465);
+        OSReport("\nOSExec(): Failed to exec %d in %d\n", DVDLowIntType, 0x465);
         __OSReturnToMenuForError();
     }
 }
 
-/* .sdata:0x80663240 "%016llx" - retail snprintf format, referenced via
- * sda21 from __OSBootDolSimple. */
 void __OSLaunchMenu(void) {
     s32 result;
     u32 count = 1;
@@ -515,22 +453,9 @@ void __OSLaunchMenu(void) {
         ;
 }
 
-static char lbl_80665B70[8] = "%016llx";
-
-/* .data:0x8054E8B0 "2004/02/01" - retail apploader date string. */
-static char lbl_80551F90[0xB] = "2004/02/01";
-
-/* Missing from revolution/dvd.h. */
-extern void DVDSetAutoInvalidation(BOOL invalidate);
-
-/* Defined at the end of this TU (retail .fn Callback, local). */
-extern void Callback(void);
-
 /*
- * Synchronous absolute disc read: issues the read and spins until it
- * completes, returning to the menu on any error state. Inlined at every
- * call site (retail has no standalone symbol; each inlined copy owns its
- * own stack command block).
+ * Synchronous absolute disc read: spins until the read completes and returns
+ * to the menu on any error state.
  */
 static void ReadDisc(void* addr, s32 length, s32 offset) {
     DVDCommandBlock block;
@@ -548,8 +473,7 @@ static void ReadDisc(void* addr, s32 length, s32 offset) {
  * Reads the apploader start sector from the disc and caches it.
  * 0x800030F4 holds the TGC header offset; the 0x40-byte header carries the
  * apploader offset at +0x38. The cached value is 0x2440 >> 2 when the disc
- * has no TGC header. Inlined into __OSBootDolSimple (the cache lives in
- * .sbss as "@LOCAL@GetApploaderPosition__Fv@apploaderPosition").
+ * has no TGC header.
  */
 static s32 GetApploaderPosition(void) {
     s32* tgcHeader;
@@ -594,7 +518,7 @@ static void LoadApploader(AppLoaderStruct* header) {
 }
 
 static BOOL IsNewApploader(AppLoaderStruct* header) {
-    return strncmp(header->date, lbl_80551F90, 0xA) > 0 ? TRUE : FALSE;
+    return strncmp(header->date, "2004/02/01", 0xA) > 0 ? TRUE : FALSE;
 }
 
 /*
@@ -618,7 +542,7 @@ void __OSBootDolSimple(u32 doloffset, u32 restartCode, void* regionStart,
 
     OSDisableInterrupts();
     if (__OSInReboot) {
-        __OSNextPartitionType = (void*)*(u32*)0x80003194;
+        __OSNextPartitionType = (void*)OS_BOOT_PARTITION_TYPE;
     }
     __OSRestoreCodeExecOnMEM1(0xBA2CF);
 
@@ -641,12 +565,12 @@ void __OSBootDolSimple(u32 doloffset, u32 restartCode, void* regionStart,
     DVDInit();
     DVDSetAutoInvalidation(TRUE);
     DVDResume();
-    Prepared.value = FALSE;
-    __DVDPrepareResetAsync((DVDCommandCallback)Callback);
+    Prepared = FALSE;
+    __DVDPrepareResetAsync(Callback);
     __OSMaskInterrupts(-0x10);
     __OSUnmaskInterrupts(0x10);
     OSEnableInterrupts();
-    while (Prepared.value != TRUE) {
+    while (Prepared != TRUE) {
         ;
     }
     __OSLaunchNextFirmware();
@@ -661,7 +585,7 @@ void __OSBootDolSimple(u32 doloffset, u32 restartCode, void* regionStart,
         if (ESP_CloseLib() != 0) {
             return;
         }
-        snprintf((char*)params->argsAddr + (u32)argv[1], 0x11, lbl_80665B70,
+        snprintf((char*)params->argsAddr + (u32)argv[1], 0x11, "%016llx",
                  titleId);
     }
 
@@ -692,13 +616,13 @@ void __OSBootDolSimple(u32 doloffset, u32 restartCode, void* regionStart,
         doloffset = (u32)appLoaderClose();
         {
             u32* boot = (u32*)0x80000000;
-            *(u32*)0x80003180 = *boot;
-            *(u8*)0x80003184 = 0x80;
+            OS_CURRENT_APP_NAME = *boot;
+            OS_CURRENT_APP_TYPE = 0x80;
         }
         paramsWork = (OSExecParams*)OSAllocFromMEM1ArenaLo(sizeof(OSExecParams), 1);
         memcpy(paramsWork, params, sizeof(OSExecParams));
         OS_DOL_EXEC_PARAMS = paramsWork;
-        *(u32*)0xCC003024 = 7;
+        PI_HW_REGS[PI_RESET] = 7;
         OSDisableInterrupts();
         Run((void*)doloffset);
     } else {
@@ -716,11 +640,6 @@ void __OSBootDolSimple(u32 doloffset, u32 restartCode, void* regionStart,
     }
 }
 
-/* .sdata:0x80663248 "%d" - retail sprintf format string, referenced via
- * sda21 from __OSBootDol (MWCC_CASES §1h: fixed-size extern keeps the
- * retail pool label instead of a TU-local @N pool symbol). */
-static char lbl_80665B78[3] = "%d";
-
 void __OSBootDol(u32 doloffset, u32 restartCode, u32* argv) {
     char doloffInString[20];
     s32 argvlen;
@@ -730,7 +649,7 @@ void __OSBootDol(u32 doloffset, u32 restartCode, u32* argv) {
     void* saveEnd;
 
     OSGetSaveRegion(&saveStart, &saveEnd);
-    sprintf(doloffInString, lbl_80665B78, doloffset);
+    sprintf(doloffInString, "%d", doloffset);
 
     argvlen = 0;
     if (argv) {
@@ -750,6 +669,3 @@ void __OSBootDol(u32 doloffset, u32 restartCode, u32* argv) {
     __OSBootDolSimple(0xffffffff, restartCode, saveStart, saveEnd,
                       FALSE, argvlen, argvToPass);
 }
-
-
-

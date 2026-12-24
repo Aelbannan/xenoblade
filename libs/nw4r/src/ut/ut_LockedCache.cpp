@@ -24,14 +24,6 @@ public:
         OSInitMutex(&mMutex);
     }
 
-    // NOTE: the Lock_ guard inlines to plain OSLock/OSUnlockMutex pairs
-    // (Enable/Disable match retail byte-for-byte), but MWCC also emits a
-    // TU-local deleting-dtor copy for the guard class that the retail split
-    // does not keep (retail linker GC'd it; a drop_text_symbols rule covers
-    // the post-link object). The guard stays: spelling the calls directly
-    // perturbs the allocator (mutex address rematerialized instead of kept
-    // live in r31) and regresses both functions, so the copy is irreducible
-    // in source shape.
     void Enable() {
         Lock_ lock(*this);
 
@@ -76,10 +68,6 @@ public:
 LCImpl sLCImpl;
 
 } // namespace
-
-// NOTE: the compiler-generated __sinit_ for this TU already reproduces the
-// retail static-init (mIsEnabled = false + OSInitMutex tail call); no
-// hand-written sinit is needed (it would only duplicate .text).
 
 namespace LC {
 

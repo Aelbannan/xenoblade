@@ -36,7 +36,7 @@ const char* nandGetHomeDir(void);
 void NANDInitBanner(NANDBanner* banner, u32 flags, const wchar_t* title,
                     const wchar_t* subtitle);
 
-/* Absent from Xenoblade retail NANDCore.o; see NANDOpenClose.c extras. */
+/* unused in Xenoblade retail */
 void nandGetParentDirectory(char* dir, const char* path);
 s32 NANDGetCurrentDir(char* out);
 s32 NANDGetType(const char* path, u8* type);

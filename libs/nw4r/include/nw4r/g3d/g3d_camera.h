@@ -78,8 +78,6 @@ public:
     void Init(u16 efbWidth, u16 efbHeight, u16 xfbWidth, u16 xfbHeight,
               u16 viWidth, u16 viHeight);
 
-    // Retail keeps the 3-float SetPosition inline (no standalone symbol in
-    // the g3d_camera split slice); callers inline it, so define it here.
     void SetPosition(f32 x, f32 y, f32 z) {
         if (!IsValid()) {
             return;
@@ -101,8 +99,6 @@ public:
     void SetProjectionMtxDirectly(const math::MTX44* pMtx);
 
     void SetScissor(u32 x, u32 y, u32 width, u32 height);
-    // Retail keeps the s32 overload inline (no standalone symbol in the
-    // g3d_camera split slice).
     void SetScissorBoxOffset(s32 ox, s32 oy) {
         if (!IsValid()) {
             return;
@@ -115,8 +111,6 @@ public:
     }
 
     void SetViewport(f32 x, f32 y, f32 width, f32 height);
-    // Retail keeps SetViewportZRange inline (no standalone symbol in the
-    // g3d_camera split slice).
     void SetViewportZRange(f32 near, f32 far) {
         if (!IsValid()) {
             return;
@@ -146,8 +140,6 @@ public:
 
 private:
     void UpdateCameraMtx() const;
-    // Retail keeps UpdateProjectionMtx inline (inlined into both callers;
-    // no standalone symbol in the g3d_camera split slice).
     void UpdateProjectionMtx() const {
         CameraData& r = const_cast<CameraData&>(ref());
 

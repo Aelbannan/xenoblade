@@ -3,7 +3,7 @@
 /* First service id of the security registration */
 #define HID_SERVICE_ID      0x20
 
-#include <harness_catalog.h>
+#include <types.h>
 #include <revolution/bte/gki/common/gki.h>
 #include <revolution/bte/stack/include/btu.h>
 #include <revolution/bte/stack/include/sdp_api.h>
@@ -11,9 +11,6 @@
 #include <revolution/bte/stack/hid/hidh_int.h>
 #include <revolution/bte/include/bt_trace.h>
 
-// Retail .bss is 0x404 (hh_cb only): raw MATCH with no pad bytes.
-// (Old rule padded to 0x408 via 4 trailing pad uchars + drop_nobits_range;
-// deleted 2026-09-09.)
 tHID_HOST_CTB hh_cb;
 
 void hidh_search_callback(u16 result, void *p_data);

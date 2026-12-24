@@ -11,10 +11,10 @@ typedef struct {
     UINT16 layer_specific;
 } HC_BT_HDR;
 
-/* tHCI_CFG - HCI configuration (size 0x04) */
+/* tHCI_CFG - ids of the USB device (size 0x04) */
 typedef struct {
-    UINT16 field_0x00;
-    UINT16 field_0x02;
+    UINT16 vid;
+    UINT16 pid;
 } tHCI_CFG;
 
 /* HCI interface function types */
@@ -22,20 +22,28 @@ typedef void tHCI_INIT(UINT8, UINT8, UINT16);
 typedef BOOLEAN tHCI_OPEN(tHCI_CFG *);
 typedef void tHCI_CLOSE(void);
 typedef BOOLEAN tHCI_SEND(HC_BT_HDR *);
-typedef void tHCI_HANDLE_EVENT(UINT16);
+typedef BOOLEAN tHCI_HANDLE_EVENT(UINT16);
 
-/* tHCI_IF - HCI interface (size 0x14) */
+/* tHCI_IF - HCI interface (size 0x18) */
 typedef struct {
     tHCI_INIT           *init;
     tHCI_OPEN           *open;
     tHCI_CLOSE          *close;
     tHCI_SEND           *send;
     tHCI_HANDLE_EVENT   *handle_event;
+    void                *field_0x14;
 } tHCI_IF;
 
+/* bte_hcisu.c */
 extern void bte_hcisu_send(HC_BT_HDR *p_msg, UINT16 event);
+extern void bte_hcisu_task(UINT32 params);
+extern void bte_hcisu_close(void);
+extern void bta_ci_hci_msg_handler(void *p_data);
 
-extern tHCI_IF *p_hcisu_if;
+extern const tHCI_IF *p_hcisu_if;
 extern tHCI_CFG *p_hcisu_cfg;
+
+/* hcisu_h2.c */
+extern const tHCI_IF hcisu_h2;
 
 #endif /* BTE_HCISU_H */

@@ -1,12 +1,7 @@
 // svm.c - CRI ADX server manager (server callback table, lock/unlock and
 // error-callback plumbing).
-//
-// Retail keeps the work areas as separate .bss objects (init/lock counters,
-// the two lock callbacks, the message buffer, the error callback + server
-// table, and the exec/border area); references to them are merged onto one
-// base register per function by MWCC's address folder.
 
-#include <harness_catalog.h>
+#include <types.h>
 #include <string.h>
 #include "libs/CriWare/src/adx/std/cri_crw_std.h"
 #include "libs/CriWare/src/adx/svm/svm.h"
@@ -33,9 +28,7 @@ typedef struct SvmSvrEntry {
 #define SVM_MAX_SVR  8
 #define SVM_MAX_FUNC 6
 
-// The nesting levels and the lock type are read again after every write in
-// retail (SVM_Unlock, SVM_Finish), so they are volatile: the servers run on
-// several threads.
+// The servers run on several threads.
 volatile s32 svm_init_level = 0;                // volatile-ok: retail reloads it
 volatile s32 svm_lock_level = 0;                // volatile-ok: retail reloads it
 volatile s32 svm_locking_type = 0;              // volatile-ok: retail reloads it

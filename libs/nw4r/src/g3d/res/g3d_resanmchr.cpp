@@ -932,17 +932,9 @@ void ChrAnmResult::SetRotateDeg(const math::VEC3* pRotate) {
         rt._21 = 0.0f;
         rt._22 = 1.0f;
     } else {
-        // MTX34RotXYZFIdx overwrites the translation column; preserve it in a
-        // memory-backed local (retail spills it to the stack around the call)
+        // MTX34RotXYZFIdx overwrites the translation column.
 
-        // MTX34RotXYZFIdx overwrites the translation column; preserve it in a
-        // memory-backed local (retail spills it to the stack around the call).
-        //
-        // k/fx/fy/fz are declared before assignment so their registers are born
-        // f0..f3, but assigned in z, k, y, x order so the loads land
-        // z, const, y, x (pattern from ColiSetAxisBlockRotInverse in monolib
-        // code_804A6C60.cpp). The VEC3 constructor args evaluate right-to-left,
-        // loading tz/ty/tx interleaved after the angle muls.
+        // MTX34RotXYZFIdx overwrites the translation column.
         f32 k;
         f32 fx;
         f32 fy;
@@ -971,8 +963,6 @@ void ChrAnmResult::SetRotateDeg(const math::VEC3* pRotate) {
 }
 
 void ChrAnmResult::SetTranslate(const math::VEC3* pTrans) {
-    // Load SDA zero before pTrans->* so fcmp FRA/FRB matches retail
-    // (lfs f1,@zero; lfs f0,0(r4) -- not the reverse).
     f32 zero = 0.0f;
     if (zero == pTrans->x && zero == pTrans->y && zero == pTrans->z) {
         u32 flag = FLAG_TRANS_ZERO;

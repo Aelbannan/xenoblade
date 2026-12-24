@@ -14,6 +14,7 @@
 #include <revolution/BTE/bta/include/bta_api.h>
 
 void BTE_InitSys(void);
+void BTE_InitStack(void);
 void BTE_BringUpStack(void);
 tBTA_STATUS BTA_Init(void);
 

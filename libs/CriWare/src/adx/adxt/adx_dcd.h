@@ -17,6 +17,9 @@ int ADX_DecodeInfoExLoop(u8* info, int size, s32* insNsmpl, s16* numLoop,
 int ADX_DecodeInfoAinf(u8* info, int size, s32* len, u8* id, s16* outVol, s16* pan);
 int ADX_DecodeFooter(u8* info, int size, s16* len);
 
+/* adx_dcd3.c: 1 = both channels get the mean */
+extern s32 adx_decode_output_mono_flag;
+
 /* adx_dcd5.c: decoders for blocks with encrypted scales.  They return the
  * number of blocks decoded. */
 s32 ADX_DecodeMono4(s8* data, s32 nblk, s16* out, s16* dly,

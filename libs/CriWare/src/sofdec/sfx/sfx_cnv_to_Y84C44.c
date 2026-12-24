@@ -1,6 +1,6 @@
 // sfx_cnv_to_Y84C44.c - conversion to a luma and a packed chroma texture
 
-#include <harness_catalog.h>
+#include <types.h>
 #include "libs/CriWare/src/sofdec/sfx/sfx_types.h"
 
 void SFX_CnvFrmY84C44ByCbFunc(SFXHandle* self, SFXStmInf* inf, SFXCftBuf* dst) {

@@ -49,7 +49,6 @@ public:
     };
 
 public:
-    // Declared in retail text order: `template class` emits the members this way.
     TextWriterBase();
     ~TextWriterBase();
 

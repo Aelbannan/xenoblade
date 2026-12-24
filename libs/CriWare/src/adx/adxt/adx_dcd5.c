@@ -1,6 +1,6 @@
 // ADX ADPCM block decoders for stream versions with encrypted scales.
 // libs/CriWare/src/adx/adxt/adx_dcd5.c
-#include <harness_catalog.h>
+#include <types.h>
 #include "libs/CriWare/src/adx/adxt/adx_dcd.h"
 
 /* Samples per block and channel, and the distance between the blocks of the
@@ -18,7 +18,6 @@
     }
 
 /* 1 = mix stereo data down to both outputs */
-extern s32 adx_decode_output_mono_flag;
 
 /* Value of a 4-bit sample */
 const s32 AdxQtbl[16] = {

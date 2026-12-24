@@ -1,82 +1,45 @@
-// Auto-scaffolded catalog TU for RVL_SDK/src/revolution/bte/hci/hcisu_h2
-// Replace stubs with high-level C/C++ during decomp.
+// hcisu_h2.c - HCI transport over USB
 
-#include <harness_catalog.h>
+#include <types.h>
 
 #include <revolution/bte/gki/common/gki.h>
+#include <revolution/bte/include/bt_trace.h>
 #include <revolution/bte/include/bte_common.h>
+#include <revolution/bte/main/bte_hcisu.h>
+#include <revolution/bte/rvl/uusb_ppc.h>
+#include <revolution/bte/stack/include/btu.h>
+#include <revolution/bte/stack/l2cap/l2c_int.h>
 
-/* UUSB API (retail hcisu_h2.c declares UUSB_Write with a 4th p_buf arg that
-   the driver body ignores; the shared uusb_ppc.h keeps the 3-arg form). */
-void UUSB_Register(void *cb_arg);
-void UUSB_Open(s32 fd, void (*close_cb)(int reason, s8 result));
-u16 UUSB_Read(u8 channel, void *p_buf, u16 len);
-s32 UUSB_Write(s32 type, void *data, u16 length, void *p_buf);
-void UUSB_Close(void);
-void UUSB_Unregister(void);
-
-/* Retail GKI pool ids for the per-channel receive buffers: the binary uses
-   pool 2 for HCI events, pool 3 for ACL and pool 1 for SCO (the header
-   defaults in bt_target.h do not match the retail configuration). */
-
-/* Header of each buffer used in the Bluetooth stack comes from
-   bt_types.h (included via the GKI headers). */
-
-/* HCI transport control block (hcisu.h). Layout mirrors the retail image:
-   per-channel (channel-1) arrays followed by the shared open/task fields. */
+/* The arrays have one entry per channel: HCI events, ACL, SCO. Except for the
+   names of the variables, the names are guesses (name-guess). */
 typedef struct {
-    BT_HDR *msg[3];        /* 0x00 buffers for channels 1..3 */
-    UINT16  len[4];        /* 0x0C per-channel expected length (idx 3 = hci event) */
-    UINT8   msgtype[3];    /* 0x14 per-channel HCI packet type (event/ACL/SCO) */
-    UINT8   last_byte[3];  /* 0x17 per-channel last header byte */
-    UINT8   state[4];      /* 0x1A per-channel receive state */
-    UINT8   open;          /* 0x1E transport open flag */
-    UINT8   task_id;       /* 0x1F BTU task id */
-    UINT8   channel;       /* 0x20 current channel */
-} tHCISU_H2_CB;
+    BT_HDR *msg[3];        /* 0x00 buffer that is being filled */
+    UINT16  len[3];        /* 0x0C bytes that are missing */
+    UINT16  first_event;   /* 0x12 */
+    UINT8   msgtype[3];    /* 0x14 HCIT_TYPE_* */
+    UINT8   last_byte[3];  /* 0x17 */
+    UINT8   state[3];      /* 0x1A HCISU_H2_STATE_* */
+    UINT8   field_0x1d;
+    UINT8   open;          /* 0x1E 2 = open */
+    UINT8   task_id;       /* 0x1F receives the messages */
+    UINT8   channel;       /* 0x20 */
+} tHCISU_H2_CB;            /* 0x24 */
 
-/* Receive state machine states (hcisu.h). */
+/* tHCISU_H2_CB.state */
 #define HCISU_H2_STATE_IDLE   0
 #define HCISU_H2_STATE_HEADER 1
 #define HCISU_H2_STATE_DISC   2
 #define HCISU_H2_STATE_DATA   3
 #define HCISU_H2_STATE_BAD    4
 
-/* Packet header sizes indexed by (msgtype - 1): event = 2, ACL = 4,
-   SCO = 3. */
-const UINT8 hcisu_preamble_table[8] = {3, 4, 3, 2, 0, 0, 0, 0};
+/* Header sizes and events, by message type */
+const UINT8 hcisu_preamble_table[4] = {3, 4, 3, 2};
+const UINT16 hcisu_msg_evt_table[4] = {0x1300, BT_EVT_TO_BTU_HCI_ACL, BT_EVT_TO_BTU_HCI_SCO, BT_EVT_TO_BTU_HCI_EVT};
 
-/* HCI packet event codes indexed by (msgtype - 1) (bt_types.h). Retail bytes
-   are {0x13,0x00, 0x11,0x00, 0x12,0x00, 0x10,0x00}; the code reads them as
-   u16 at (msgtype-1)*2 (see the cast at the use site). */
-const UINT8 hcisu_msg_evt_table[8] = {0x13, 0x00, 0x11, 0x00, 0x12, 0x00,
-                                     0x10, 0x00};
+tHCISU_H2_CB hcisu_h2_cb;
 
-UINT8 hcisu_h2_cb[0x24];
-
-/* BTU control block (btu.h): hcit_acl_data_size at 0x7C, hcit_acl_pkt_size at 0x7E. */
-#include <revolution/bte/stack/include/btu.h>
-
-/* USB configuration cookie passed to UUSB_Register/UUSB_Open; only the
-   fields this TU writes are named. */
-typedef struct {
-    UINT8 _pad0[4];   /* 0x00 */
-    UINT16 vid;       /* 0x04 */
-    UINT16 pid;       /* 0x06 */
-    UINT16 task_id;   /* 0x08 */
-    UINT8 _pad1;      /* 0x0A */
-    UINT8 cfg_byte;   /* 0x0B */
-} tUUSB_CFG;
-
-/* Externals from other BTE modules (bt_trace.h / l2cdefs.h). */
-extern void LogMsg_0(UINT32 trace_set_mask, const char *p_str);
-extern BT_HDR *l2cap_link_chk_pkt_start(BT_HDR *p_buf);
-extern UINT8 l2cap_link_chk_pkt_end(void);
-
-/* USB close-event callback: reason 4 (UUSB_CLOSE_REASON_CLOSED) means the
-   link dropped; forward the sign-extended result to the BTA layer. */
 void hcisu_h2_usb_cback(int type, s8 event) {
-    if (type == 0x4) {
+    if (type == UUSB_CLOSE_REASON_CLOSED) {
         bta_usb_close_evt(event);
     }
 }
@@ -92,7 +55,9 @@ UINT16 hcisu_h2_receive_msg(UINT16 hcisu_event, tHCISU_H2_CB *cb) {
     UINT16 ch;
     UINT16 n;
     UINT16 mlen;
-    BT_HDR *p_msg;    if (cb->open != 2) {
+    BT_HDR *p_msg;
+
+    if (cb->open != 2) {
         return 0;
     }
 
@@ -109,13 +74,13 @@ UINT16 hcisu_h2_receive_msg(UINT16 hcisu_event, tHCISU_H2_CB *cb) {
         case HCISU_H2_STATE_IDLE:
             if (ch == 1) {
                 cb->msg[hcisu_event] = GKI_getpoolbuf(2);
-                cb->msgtype[hcisu_event] = 4;
+                cb->msgtype[hcisu_event] = HCIT_TYPE_EVENT;
             } else if (ch == 2) {
                 cb->msg[hcisu_event] = GKI_getpoolbuf(3);
-                cb->msgtype[hcisu_event] = 2;
+                cb->msgtype[hcisu_event] = HCIT_TYPE_ACL_DATA;
             } else if (ch == 3) {
                 cb->msg[hcisu_event] = GKI_getpoolbuf(1);
-                cb->msgtype[hcisu_event] = 3;
+                cb->msgtype[hcisu_event] = HCIT_TYPE_SCO_DATA;
             } else {
                 break;
             }
@@ -123,11 +88,11 @@ UINT16 hcisu_h2_receive_msg(UINT16 hcisu_event, tHCISU_H2_CB *cb) {
             if (cb->msg[hcisu_event] != NULL) {
                 cb->msg[hcisu_event]->len = 0;
                 cb->msg[hcisu_event]->event =
-                    ((const UINT16 *)hcisu_msg_evt_table)[cb->msgtype[hcisu_event] - 1];
+                    hcisu_msg_evt_table[cb->msgtype[hcisu_event] - 1];
                 cb->msg[hcisu_event]->offset = 0;
                 cb->state[hcisu_event] = HCISU_H2_STATE_HEADER;
             } else {
-                LogMsg_0(0x70000,
+                LogMsg_0(TRACE_LAYER_HCI,
                          "HCIS: Unable to allocate buffer for incoming HCI "
                          "message.");
                 cb->state[hcisu_event] = HCISU_H2_STATE_DISC;
@@ -140,7 +105,7 @@ UINT16 hcisu_h2_receive_msg(UINT16 hcisu_event, tHCISU_H2_CB *cb) {
             *((UINT8 *)(p_msg + 1) + p_msg->len++) = byte;
             if (--cb->len[hcisu_event] == 0) {
                 payload_len = byte;
-                if (cb->msgtype[hcisu_event] == 2) {
+                if (cb->msgtype[hcisu_event] == HCIT_TYPE_ACL_DATA) {
                     payload_len = (payload_len << 8) + cb->last_byte[hcisu_event];
                     p_msg = l2cap_link_chk_pkt_start(cb->msg[hcisu_event]);
                     cb->msg[hcisu_event] = p_msg;
@@ -161,7 +126,7 @@ UINT16 hcisu_h2_receive_msg(UINT16 hcisu_event, tHCISU_H2_CB *cb) {
                     GKI_freebuf(cb->msg[hcisu_event]);
                     cb->msg[hcisu_event] = NULL;
                     cb->state[hcisu_event] = HCISU_H2_STATE_BAD;
-                    LogMsg_0(0x70000,
+                    LogMsg_0(TRACE_LAYER_HCI,
                              "HCIS: Invalid length for incoming HCI "
                              "message.");
                     break;
@@ -179,7 +144,7 @@ UINT16 hcisu_h2_receive_msg(UINT16 hcisu_event, tHCISU_H2_CB *cb) {
         case HCISU_H2_STATE_DISC:
             if (--cb->len[hcisu_event] == 0) {
                 payload_len = byte;
-                if (cb->msgtype[hcisu_event] == 2) {
+                if (cb->msgtype[hcisu_event] == HCIT_TYPE_ACL_DATA) {
                     payload_len = (payload_len << 8) + cb->last_byte[hcisu_event];
                 }
                 cb->len[hcisu_event] = (UINT16)payload_len;
@@ -202,7 +167,7 @@ UINT16 hcisu_h2_receive_msg(UINT16 hcisu_event, tHCISU_H2_CB *cb) {
             if (cb->len[hcisu_event] != 0) {
                 break;
             }
-            if (cb->msgtype[hcisu_event] == 2 && !l2cap_link_chk_pkt_end()) {
+            if (cb->msgtype[hcisu_event] == HCIT_TYPE_ACL_DATA && !l2cap_link_chk_pkt_end()) {
                 cb->state[hcisu_event] = HCISU_H2_STATE_IDLE;
                 break;
             }
@@ -218,7 +183,7 @@ UINT16 hcisu_h2_receive_msg(UINT16 hcisu_event, tHCISU_H2_CB *cb) {
         }
 
         if (send_now) {
-            GKI_send_msg(hcisu_h2_cb[0x1F], 0, cb->msg[hcisu_event]);
+            GKI_send_msg(hcisu_h2_cb.task_id, 0, cb->msg[hcisu_event]);
             cb->msg[hcisu_event] = NULL;
         }
     }
@@ -226,7 +191,6 @@ UINT16 hcisu_h2_receive_msg(UINT16 hcisu_event, tHCISU_H2_CB *cb) {
     return total;
 }
 
-#pragma push
 void hcisu_h2_send_msg_now(tHCISU_H2_CB *p_cb, BT_HDR *p_buf)
 {
     UINT16 raw;
@@ -238,15 +202,15 @@ void hcisu_h2_send_msg_now(tHCISU_H2_CB *p_cb, BT_HDR *p_buf)
     event = p_buf->event;
     p_data = (UINT8 *)(p_buf + 1) + p_buf->offset;
 
-    if (event == 0x2100) {
-        type = 2;
-    } else if (event == 0x2200) {
-        type = 3;
-    } else if (event == 0x2000) {
+    if (event == BT_EVT_TO_LM_HCI_ACL) {
+        type = HCIT_TYPE_ACL_DATA;
+    } else if (event == BT_EVT_TO_LM_HCI_SCO) {
+        type = HCIT_TYPE_SCO_DATA;
+    } else if (event == BT_EVT_TO_LM_HCI_CMD) {
         type = 0;
     }
 
-    if (event == 0x2100) {
+    if (event == BT_EVT_TO_LM_HCI_ACL) {
         if (p_buf->len > btu_cb.hcit_acl_pkt_size) {
             /* connection handle rewrite: preserve the PB/BC flags boundary
              * while forcing the handle into the ACL range */
@@ -279,7 +243,7 @@ void hcisu_h2_send_msg_now(tHCISU_H2_CB *p_cb, BT_HDR *p_buf)
                     p_buf->layer_specific--;
                     if (p_buf->layer_specific == 0) {
                         p_buf->event = 0x1900;
-                        GKI_send_msg(hcisu_h2_cb[0x1F], 0, p_buf);
+                        GKI_send_msg(hcisu_h2_cb.task_id, 0, p_buf);
                         return;
                     }
                 }
@@ -290,61 +254,58 @@ void hcisu_h2_send_msg_now(tHCISU_H2_CB *p_cb, BT_HDR *p_buf)
     UUSB_Write(type, p_data, p_buf->len, p_buf);
     GKI_freebuf(p_buf);
 }
-#pragma pop
 
-void hcisu_h2_init(unsigned char arg0, unsigned char arg1, unsigned short arg2) {
-    unsigned char *base = hcisu_h2_cb;
-    base[0x1e] = 0;
-    base[0x1a] = 0;
-    base[0x1b] = 0;
-    base[0x1c] = 0;
-    base[0x1f] = arg0;
-    base[0x20] = arg1;
-    *((unsigned short *)(base + 0x12)) = arg2;
+void hcisu_h2_init(UINT8 task_id, UINT8 channel, UINT16 first_event) {
+    tHCISU_H2_CB *p_cb = &hcisu_h2_cb;
+
+    p_cb->open = 0;
+    p_cb->state[0] = HCISU_H2_STATE_IDLE;
+    p_cb->state[1] = HCISU_H2_STATE_IDLE;
+    p_cb->state[2] = HCISU_H2_STATE_IDLE;
+    p_cb->task_id = task_id;
+    p_cb->channel = channel;
+    p_cb->first_event = first_event;
 }
 
-BOOLEAN hcisu_h2_open(UINT16 *p_bd_addr) {
-    unsigned char *base = hcisu_h2_cb;
+BOOLEAN hcisu_h2_open(tHCI_CFG *p_cfg) {
+    tHCISU_H2_CB *p_cb = &hcisu_h2_cb;
     tUUSB_CFG cfg;
 
-    cfg.cfg_byte = 0;
-    cfg.vid = p_bd_addr[0];
-    cfg.pid = p_bd_addr[1];
-    cfg.task_id = base[0x1F];
-    base[0x1E] = 2;
+    cfg.field_0x0B = 0;
+    cfg.vid = p_cfg->vid;
+    cfg.pid = p_cfg->pid;
+    cfg.task_id = p_cb->task_id;
+    p_cb->open = 2;
 
     UUSB_Register(&cfg);
-    UUSB_Open((s32)&cfg, hcisu_h2_usb_cback);
+    UUSB_Open(&cfg, hcisu_h2_usb_cback);
 
     return TRUE;
 }
 
-void hcisu_h2_close() {
-    hcisu_h2_cb[0x1e] = 0;
+void hcisu_h2_close(void) {
+    hcisu_h2_cb.open = 0;
     UUSB_Close();
     UUSB_Unregister();
 }
 
-UINT8 hcisu_h2_send(BT_HDR *p_buf) {
-    hcisu_h2_send_msg_now((tHCISU_H2_CB *)hcisu_h2_cb, p_buf);
-    return 1;
+BOOLEAN hcisu_h2_send(HC_BT_HDR *p_buf) {
+    hcisu_h2_send_msg_now(&hcisu_h2_cb, (BT_HDR *)p_buf);
+    return TRUE;
 }
 
-UINT16 hcisu_h2_handle_event(UINT16 hcisu_event) {
-    UINT16 event;
+BOOLEAN hcisu_h2_handle_event(UINT16 hcisu_event) {
+    UINT16 event = (UINT16)((hcisu_event - 8) - hcisu_h2_cb.first_event);
 
-    event = (UINT16)((hcisu_event - 8) - *(UINT16 *)&hcisu_h2_cb[0x12]);
-    hcisu_h2_receive_msg(event, (tHCISU_H2_CB *)hcisu_h2_cb);
-    return 0;
+    hcisu_h2_receive_msg(event, &hcisu_h2_cb);
+    return FALSE;
 }
 
-/* HCI transport interface table (retail .rodata, 6 pointers). Referenced by
-   bte_main.c via `extern tHCI_IF hcisu_h2;`. */
-const void *const hcisu_h2[6] = {
-    (const void *)hcisu_h2_init,
-    (const void *)hcisu_h2_open,
-    (const void *)hcisu_h2_close,
-    (const void *)hcisu_h2_send,
-    (const void *)hcisu_h2_handle_event,
+const tHCI_IF hcisu_h2 = {
+    hcisu_h2_init,
+    hcisu_h2_open,
+    hcisu_h2_close,
+    hcisu_h2_send,
+    hcisu_h2_handle_event,
     NULL,
 };

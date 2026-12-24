@@ -1,83 +1,9 @@
-// Auto-scaffolded catalog TU for RVL_SDK/src/revolution/bte/stack/sdp/sdp_api
-// Replace stubs with high-level C/C++ during decomp.
+/* sdp_api.c - public functions of the SDP client and the device id record */
 
-#include <harness_catalog.h>
-
+#include <types.h>
 #include <string.h>
 
-/* Retail sdp build config: no raw-data tail (struct is 0x6C, not 0x7C) and
-   SDP_MAX_ATTR_FILTERS 12 (header defaults are TRUE/15). */
-#define SDP_RAW_DATA_INCLUDED FALSE
-#define SDP_MAX_ATTR_FILTERS 12
-/* Retail sdp build config: DI-record strings are 80 bytes (bt_target.h default
-   is 400), so the header tSDP_DI_RECORD matches the retail 0x59/0xA9/0xFA
-   offsets. */
-#define SDP_MAX_ATTR_LEN 80
-
-#include "revolution/bte/stack/include/sdp_api.h"
-#include "revolution/bte/stack/include/sdpdefs.h"
-
-/* Local DI record layout as built by SDP_SetLocalDiRecord: spec_id then the
-   tSDP_DI_RECORD fields; the three strings are 0x50 bytes each. */
-typedef struct {
-    UINT16 vendor;                    /* 0x00 */
-    UINT16 vendor_id_source;          /* 0x02 */
-    UINT16 product;                   /* 0x04 */
-    UINT16 version;                   /* 0x06 */
-    BOOLEAN primary_record;           /* 0x08 */
-    char client_executable_url[0x50]; /* 0x09 */
-    char service_description[0x50];   /* 0x59 */
-    char documentation_url[0x50];     /* 0xA9 */
-} tSDP_DI_RECORD_LOCAL;                /* 0xFA */
-
-typedef struct {
-    UINT16 spec_id;                   /* 0x00 */
-    tSDP_DI_RECORD_LOCAL rec;         /* 0x02 */
-} tSDP_DI_GET_RECORD_LOCAL;           /* 0xFC */
-
-/* Server-db attribute entry (12-byte stride, see sdp_db.c tSDP_ATTRIBUTE). */
-typedef struct {
-    UINT32 len;             /* 0x00 */
-    UINT8 *value_ptr;       /* 0x04 */
-    UINT16 attr_id;         /* 0x08 */
-    UINT8 attr_type;        /* 0x0A */
-    UINT8 pad;              /* 0x0B */
-} tSDP_ATTRIBUTE;
-
-/* sdp_cb view used by this file: DI primary-record handle at 0x121C,
-   trace level at 0x4630. */
-typedef struct {
-    UINT8 _pad[0x121C];              /* 0x00..0x121B */
-    UINT32 di_primary_handle;        /* 0x121C */
-    UINT8 _pad2[0x4630 - 0x1220];    /* 0x1220..0x462F */
-    UINT8 trace_level;               /* 0x4630 */
-} tSDP_CB;
-
-/* Connection control block view used by the discovery-request API: only the
-   fields this TU writes are named; offsets match the retail sdp_int.h
-   layout. */
-typedef struct {
-    UINT8 _pad[0x410];               /* 0x000 */
-    tSDP_DISCOVERY_DB *p_db;         /* 0x410 */
-    tSDP_DISC_CMPL_CB *p_cb;         /* 0x414 */
-    UINT8 _pad2[0x474 - 0x418];      /* 0x418 */
-    UINT8 disc_state;                /* 0x474 */
-    BOOLEAN is_attr_search;          /* 0x475 */
-} tCONN_CB;
-
-extern tSDP_CB sdp_cb;
-extern tCONN_CB *sdp_conn_originate(BD_ADDR bd_addr);
-
-/* Trace / sort helpers (sdp_utils.c) */
-extern BOOLEAN sdpu_compare_uuid_with_attr(tBT_UUID *puuid1, tSDP_DISC_ATTR *p_attr);
-extern void LogMsg_4(UINT32 trace_set_mask, const char *fmt_str, UINT32 p1,
-                     UINT32 p2, UINT32 p3, UINT32 p4);
-extern void sdpu_sort_attr_list(UINT16 num_attr, tSDP_DISCOVERY_DB *p_db);
-
-/* sdp_db.c helpers */
-extern void *sdp_db_find_record(UINT32 handle);
-extern void *sdp_db_find_attr_in_rec(void *p_rec, UINT16 attr_id_low,
-                                     UINT16 attr_id_high);
+#include "revolution/BTE/stack/sdp/sdp_int.h"
 
 BOOLEAN SDP_InitDiscoveryDb(tSDP_DISCOVERY_DB *p_db, UINT32 len, UINT16 num_uuid,
                             tSDP_UUID *p_uuid_list, UINT16 num_attr,
@@ -86,11 +12,8 @@ BOOLEAN SDP_InitDiscoveryDb(tSDP_DISCOVERY_DB *p_db, UINT32 len, UINT16 num_uuid
 
     if ((p_db == NULL) || (len < sizeof(tSDP_DISCOVERY_DB)) ||
         (num_attr > SDP_MAX_ATTR_FILTERS) || (num_uuid > SDP_MAX_UUID_FILTERS)) {
-        if (sdp_cb.trace_level >= 1) {
-            LogMsg_4(0xA0000,
-                     "SDP_InitDiscoveryDb Illegal param: p_db 0x%x, len %d, num_uuid %d, num_attr %d",
+        SDP_TRACE_ERROR4("SDP_InitDiscoveryDb Illegal param: p_db 0x%x, len %d, num_uuid %d, num_attr %d",
                      (UINT32)p_db, len, (UINT32)num_uuid, (UINT32)num_attr);
-        }
         return FALSE;
     }
 
@@ -125,8 +48,7 @@ BOOLEAN SDP_ServiceSearchRequest(UINT8 *p_bd_addr, tSDP_DISCOVERY_DB *p_db,
         return FALSE;
     }
 
-    /* retail stores SDP_DISC_WAIT_CONN (0) here */
-    p_ccb->disc_state = 0;
+    p_ccb->disc_state = SDP_DISC_WAIT_CONN;
     p_ccb->p_db = p_db;
     p_ccb->p_cb = p_cb;
 
@@ -142,9 +64,7 @@ BOOLEAN SDP_ServiceSearchAttributeRequest(UINT8 *p_bd_addr, tSDP_DISCOVERY_DB *p
         return FALSE;
     }
 
-    /* retail stores SDP_DISC_WAIT_CONN (0) here and marks the attribute
-       search flag */
-    p_ccb->disc_state = 0;
+    p_ccb->disc_state = SDP_DISC_WAIT_CONN;
     p_ccb->p_db = p_db;
     p_ccb->p_cb = p_cb;
     p_ccb->is_attr_search = TRUE;
@@ -275,8 +195,8 @@ UINT16 SDP_SetLocalDiRecord(tSDP_DI_RECORD *device_info, UINT32 *p_handle) {
         return SDP_ILLEGAL_PARAMETER;
     }
 
-    if ((p_info->primary_record == TRUE) && (sdp_cb.di_primary_handle != 0)) {
-        handle = sdp_cb.di_primary_handle;
+    if ((p_info->primary_record == TRUE) && (sdp_cb.server_db.di_primary_handle != 0)) {
+        handle = sdp_cb.server_db.di_primary_handle;
     } else {
         handle = SDP_CreateRecord();
         if (handle == 0) {
@@ -301,8 +221,8 @@ UINT16 SDP_SetLocalDiRecord(tSDP_DI_RECORD *device_info, UINT32 *p_handle) {
 
     if (result == SDP_SUCCESS) {
         if (p_info->client_executable_url[0] != '\0') {
-            if (((strlen((const char *)p_info->client_executable_url) + 1) > 0x50) || !SDP_AddAttribute(handle, ATTR_ID_CLIENT_EXE_URL, URL_DESC_TYPE,
-                                      (UINT32)(strlen((const char *)p_info->client_executable_url) + 1),
+            if (((strlen(p_info->client_executable_url) + 1) > SDP_MAX_ATTR_LEN) || !SDP_AddAttribute(handle, ATTR_ID_CLIENT_EXE_URL, URL_DESC_TYPE,
+                                      (UINT32)(strlen(p_info->client_executable_url) + 1),
                                       (UINT8 *)p_info->client_executable_url)) {
                     result = SDP_DI_REG_FAILED;
             }
@@ -311,8 +231,8 @@ UINT16 SDP_SetLocalDiRecord(tSDP_DI_RECORD *device_info, UINT32 *p_handle) {
 
     if (result == SDP_SUCCESS) {
         if (p_info->service_description[0] != '\0') {
-            if (((strlen((const char *)p_info->service_description) + 1) > 0x50) || !SDP_AddAttribute(handle, ATTR_ID_SERVICE_DESCRIPTION, TEXT_STR_DESC_TYPE,
-                                      (UINT32)(strlen((const char *)p_info->service_description) + 1),
+            if (((strlen(p_info->service_description) + 1) > SDP_MAX_ATTR_LEN) || !SDP_AddAttribute(handle, ATTR_ID_SERVICE_DESCRIPTION, TEXT_STR_DESC_TYPE,
+                                      (UINT32)(strlen(p_info->service_description) + 1),
                                       (UINT8 *)p_info->service_description)) {
                     result = SDP_DI_REG_FAILED;
             }
@@ -321,8 +241,8 @@ UINT16 SDP_SetLocalDiRecord(tSDP_DI_RECORD *device_info, UINT32 *p_handle) {
 
     if (result == SDP_SUCCESS) {
         if (p_info->documentation_url[0] != '\0') {
-            if (((strlen((const char *)p_info->documentation_url) + 1) > 0x50) || !SDP_AddAttribute(handle, ATTR_ID_DOCUMENTATION_URL, URL_DESC_TYPE,
-                                      (UINT32)(strlen((const char *)p_info->documentation_url) + 1),
+            if (((strlen(p_info->documentation_url) + 1) > SDP_MAX_ATTR_LEN) || !SDP_AddAttribute(handle, ATTR_ID_DOCUMENTATION_URL, URL_DESC_TYPE,
+                                      (UINT32)(strlen(p_info->documentation_url) + 1),
                                       (UINT8 *)p_info->documentation_url)) {
                     result = SDP_DI_REG_FAILED;
             }
@@ -375,7 +295,7 @@ UINT16 SDP_SetLocalDiRecord(tSDP_DI_RECORD *device_info, UINT32 *p_handle) {
     if (result != SDP_SUCCESS) {
         SDP_DeleteRecord(handle);
     } else if (p_info->primary_record == TRUE) {
-        sdp_cb.di_primary_handle = handle;
+        sdp_cb.server_db.di_primary_handle = handle;
     }
 
     return result;
@@ -383,96 +303,86 @@ UINT16 SDP_SetLocalDiRecord(tSDP_DI_RECORD *device_info, UINT32 *p_handle) {
 
 UINT16 SDP_GetLocalDiRecord(tSDP_DI_GET_RECORD *p_device_info, UINT32 *p_handle) {
     UINT16 result = SDP_NO_DI_RECORD_FOUND;
-    tSDP_DI_GET_RECORD_LOCAL *p_info = (tSDP_DI_GET_RECORD_LOCAL *)p_device_info;
-    void *p_rec;
+    tSDP_RECORD *p_rec;
     tSDP_ATTRIBUTE *p_attr;
     UINT8 *p_temp;
     INT32 templen;
     int jk;
 
     if (*p_handle == 0) {
-        *p_handle = sdp_cb.di_primary_handle;
+        *p_handle = sdp_cb.server_db.di_primary_handle;
     }
 
     if ((p_rec = sdp_db_find_record(*p_handle)) != NULL) {
-        memset(p_device_info, 0, sizeof(tSDP_DI_RECORD_LOCAL));
+        memset(p_device_info, 0, sizeof(tSDP_DI_RECORD));
         result = SDP_SUCCESS;
 
         /* Retrieve the Specification ID */
-        if ((p_attr = (tSDP_ATTRIBUTE *)sdp_db_find_attr_in_rec(
-                 p_rec, ATTR_ID_SPECIFICATION_ID,
+        if ((p_attr = sdp_db_find_attr_in_rec(p_rec, ATTR_ID_SPECIFICATION_ID,
                  ATTR_ID_SPECIFICATION_ID)) != NULL) {
             p_temp = p_attr->value_ptr;
-            p_info->spec_id = (UINT16)((p_temp[0] << 8) + p_temp[1]);
+            p_device_info->spec_id = (UINT16)((p_temp[0] << 8) + p_temp[1]);
         }
 
         /* Retrieve the Vendor ID */
-        if ((p_attr = (tSDP_ATTRIBUTE *)sdp_db_find_attr_in_rec(
-                 p_rec, ATTR_ID_VENDOR_ID, ATTR_ID_VENDOR_ID)) != NULL) {
+        if ((p_attr = sdp_db_find_attr_in_rec(p_rec, ATTR_ID_VENDOR_ID, ATTR_ID_VENDOR_ID)) != NULL) {
             p_temp = p_attr->value_ptr;
-            p_info->rec.vendor = (UINT16)((p_temp[0] << 8) + p_temp[1]);
+            p_device_info->rec.vendor = (UINT16)((p_temp[0] << 8) + p_temp[1]);
         }
 
         /* Retrieve the Product ID */
-        if ((p_attr = (tSDP_ATTRIBUTE *)sdp_db_find_attr_in_rec(
-                 p_rec, ATTR_ID_PRODUCT_ID, ATTR_ID_PRODUCT_ID)) != NULL) {
+        if ((p_attr = sdp_db_find_attr_in_rec(p_rec, ATTR_ID_PRODUCT_ID, ATTR_ID_PRODUCT_ID)) != NULL) {
             p_temp = p_attr->value_ptr;
-            p_info->rec.product = (UINT16)((p_temp[0] << 8) + p_temp[1]);
+            p_device_info->rec.product = (UINT16)((p_temp[0] << 8) + p_temp[1]);
         }
 
         /* Retrieve the Version ID */
-        if ((p_attr = (tSDP_ATTRIBUTE *)sdp_db_find_attr_in_rec(
-                 p_rec, ATTR_ID_PRODUCT_VERSION,
+        if ((p_attr = sdp_db_find_attr_in_rec(p_rec, ATTR_ID_PRODUCT_VERSION,
                  ATTR_ID_PRODUCT_VERSION)) != NULL) {
             p_temp = p_attr->value_ptr;
-            p_info->rec.version = (UINT16)((p_temp[0] << 8) + p_temp[1]);
+            p_device_info->rec.version = (UINT16)((p_temp[0] << 8) + p_temp[1]);
         }
 
         /* Retrieve the Vendor ID Source ID */
-        if ((p_attr = (tSDP_ATTRIBUTE *)sdp_db_find_attr_in_rec(
-                 p_rec, ATTR_ID_VENDOR_ID_SOURCE,
+        if ((p_attr = sdp_db_find_attr_in_rec(p_rec, ATTR_ID_VENDOR_ID_SOURCE,
                  ATTR_ID_VENDOR_ID_SOURCE)) != NULL) {
             p_temp = p_attr->value_ptr;
-            p_info->rec.vendor_id_source = (UINT16)((p_temp[0] << 8) + p_temp[1]);
+            p_device_info->rec.vendor_id_source = (UINT16)((p_temp[0] << 8) + p_temp[1]);
         }
 
         /* Retrieve the Primary Record */
-        if ((p_attr = (tSDP_ATTRIBUTE *)sdp_db_find_attr_in_rec(
-                 p_rec, ATTR_ID_PRIMARY_RECORD,
+        if ((p_attr = sdp_db_find_attr_in_rec(p_rec, ATTR_ID_PRIMARY_RECORD,
                  ATTR_ID_PRIMARY_RECORD)) != NULL) {
-            p_info->rec.primary_record = *p_attr->value_ptr;
+            p_device_info->rec.primary_record = *p_attr->value_ptr;
         }
 
         /* Retrieve the Client Executable URL */
-        if ((p_attr = (tSDP_ATTRIBUTE *)sdp_db_find_attr_in_rec(
-                 p_rec, ATTR_ID_CLIENT_EXE_URL,
+        if ((p_attr = sdp_db_find_attr_in_rec(p_rec, ATTR_ID_CLIENT_EXE_URL,
                  ATTR_ID_CLIENT_EXE_URL)) != NULL) {
-            templen = (INT32)((p_attr->len < 0x50) ? p_attr->len : 0x50);
+            templen = (INT32)((p_attr->len < SDP_MAX_ATTR_LEN) ? p_attr->len : SDP_MAX_ATTR_LEN);
             p_temp = p_attr->value_ptr;
             for (jk = 0; jk < templen; jk++) {
-                ((UINT8 *)p_info->rec.client_executable_url)[jk] = *p_temp++;
+                ((UINT8 *)p_device_info->rec.client_executable_url)[jk] = *p_temp++;
             }
         }
 
         /* Retrieve the Service Description */
-        if ((p_attr = (tSDP_ATTRIBUTE *)sdp_db_find_attr_in_rec(
-                 p_rec, ATTR_ID_SERVICE_DESCRIPTION,
+        if ((p_attr = sdp_db_find_attr_in_rec(p_rec, ATTR_ID_SERVICE_DESCRIPTION,
                  ATTR_ID_SERVICE_DESCRIPTION)) != NULL) {
-            templen = (INT32)((p_attr->len < 0x50) ? p_attr->len : 0x50);
+            templen = (INT32)((p_attr->len < SDP_MAX_ATTR_LEN) ? p_attr->len : SDP_MAX_ATTR_LEN);
             p_temp = p_attr->value_ptr;
             for (jk = 0; jk < templen; jk++) {
-                ((UINT8 *)p_info->rec.service_description)[jk] = *p_temp++;
+                ((UINT8 *)p_device_info->rec.service_description)[jk] = *p_temp++;
             }
         }
 
         /* Retrieve the Documentation URL */
-        if ((p_attr = (tSDP_ATTRIBUTE *)sdp_db_find_attr_in_rec(
-                 p_rec, ATTR_ID_DOCUMENTATION_URL,
+        if ((p_attr = sdp_db_find_attr_in_rec(p_rec, ATTR_ID_DOCUMENTATION_URL,
                  ATTR_ID_DOCUMENTATION_URL)) != NULL) {
-            templen = (INT32)((p_attr->len < 0x50) ? p_attr->len : 0x50);
+            templen = (INT32)((p_attr->len < SDP_MAX_ATTR_LEN) ? p_attr->len : SDP_MAX_ATTR_LEN);
             p_temp = p_attr->value_ptr;
             for (jk = 0; jk < templen; jk++) {
-                ((UINT8 *)p_info->rec.documentation_url)[jk] = *p_temp++;
+                ((UINT8 *)p_device_info->rec.documentation_url)[jk] = *p_temp++;
             }
         }
     } else {

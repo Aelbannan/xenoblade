@@ -5,7 +5,6 @@
 void nandOpenCallback(s32 result, void* arg);
 void nandCloseCallback(s32 result, void* arg);
 
-/* Retail keeps nandOpen outlined; -ipa file would otherwise inline it. */
 s32 nandOpen(const char* path, u8 mode, NANDCommandBlock* block,
                     BOOL async, BOOL priv) {
     IPCOpenMode ipcMode;

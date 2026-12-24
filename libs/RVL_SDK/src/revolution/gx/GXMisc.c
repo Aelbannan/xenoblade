@@ -15,10 +15,7 @@ typedef enum {
     GX_READ_NONE
 } GXAlphaReadMode;
 
-/* Initialized in GXInit; retail accesses via SDA, not absolute PE/MI maps. */
-extern volatile u16* __peReg;
-extern volatile u16* __memReg;
-
+/* Indices into the PE and MI registers */
 #define MEM_PE_REQCOUNTH_IDX 0x27
 #define MEM_PE_REQCOUNTL_IDX 0x28
 
@@ -26,13 +23,7 @@ extern volatile u16* __memReg;
 #define GX_PE_REG_WRITE_U16(i, v) (*(volatile u16*)(__peReg + (i)) = (u16)(v))
 #define GX_MEM_REG_READ_U16(i) (*(volatile u16*)(__memReg + (i)))
 
-extern GXBool __GXIsGPFifoReady(void);
-extern void __GXCleanGPFifo(void);
-extern void __GXInitRevisionBits(void);
-
-// Retail .sbss: TokenCB is 8 bytes (only word 0 is used); DrawDone is a
-// byte flag whose 4-byte retail symbol size includes alignment padding.
-static GXDrawSyncCallback TokenCB[2];
+static GXDrawSyncCallback TokenCB;
 static GXDrawDoneCallback DrawDoneCB;
 static volatile u8 DrawDone;
 static OSThreadQueue FinishQueue;
@@ -84,7 +75,7 @@ inline void __GXAbortWait(u32 clocks) {
     } while (time1 - time0 <= (s64)(clocks / 4));
 }
 
-/* Petari-style MEM counter read: high-half consistency before combine. */
+/* Reads the high half again until it is stable, then combines the halves. */
 inline u32 __GXReadMEMCounterU32(u32 regAddrL, u32 regAddrH) {
     u32 ctrH0;
     u32 ctrH1;
@@ -126,7 +117,6 @@ void __GXAbort(void) {
 }
 
 void GXAbortFrame(void) {
-    /* IPA inlines __GXAbort / GXFlush into this context (retail has no bl). */
     __GXAbort();
 
     if (__GXIsGPFifoReady()) {
@@ -252,9 +242,9 @@ void GXPokeZMode(GXBool compare_en, GXCompare func, GXBool update_en) {
 }
 
 GXDrawSyncCallback GXSetDrawSyncCallback(GXDrawSyncCallback cb) {
-    GXDrawSyncCallback oldcb = TokenCB[0];
+    GXDrawSyncCallback oldcb = TokenCB;
     BOOL en = OSDisableInterrupts();
-    TokenCB[0] = cb;
+    TokenCB = cb;
     OSRestoreInterrupts(en);
     return oldcb;
 }
@@ -265,10 +255,10 @@ static void GXTokenInterruptHandler(s32 intr, OSContext* context) {
     u32 reg;
 
     token = GX_PE_REG_READ_U16(7);
-    if (TokenCB[0]) {
+    if (TokenCB) {
         OSClearContext(&exceptionContext);
         OSSetCurrentContext(&exceptionContext);
-        (*TokenCB[0])(token);
+        (*TokenCB)(token);
         OSClearContext(&exceptionContext);
         OSSetCurrentContext(context);
     }

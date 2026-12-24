@@ -1,21 +1,11 @@
 // SFTIM - playback clock and time-code conversion.
 
-#include <harness_catalog.h>
-#include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_types.h"
+#include <types.h>
+#include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_int.h"
 
 /* External functions */
-extern s32 SFLIB_CheckHn(SfdHandle* h);
-extern s32 SFLIB_SetErr(s32 val, u32 err_code);
-extern void SFLIB_LockCs(void* cs);
-extern void SFLIB_UnlockCs(void* cs);
-extern s32 SFSET_GetCond(SfdHandle* h, u32 cond);
-extern s32 UTY_MulDiv(s32 a, s32 b, s32 c);
-extern s32 UTY_CmpTime(s32 a, s32 b, s32 c, s32 d);
 
-/* External globals */
-extern SfdSys SFLIB_libwork;   /* SFD work area */
-extern SfdTraceCtx* gpSfdCoreTraceCb;
-/* JP map: SFTIM_prate (0x28) */
+/* Picture rates of the MPEG codes, in 1/1000 Hz */
 const s32 SFTIM_prate[10] = {1, 23976, 24000, 25000, 29970, 30000, 50000, 59940, 60000, 0};
 
 /* Last start positions computed below; only written */
@@ -23,10 +13,6 @@ s64 sftim_as_pts;
 s32 sftim_a_sample;
 s32 sftim_v_time;
 s32 sftim_v_sample;
-
-/* name-guess: the trace-record block is named from its sole user
- * SFTIM_VbIn and the retail "sftim_UpdateTime" record string. */
-extern SfdTrcRecIn sSfdTimTraceData;
 
 void sftim_Tc2Time23N(s32 prate, SfdTc* tc, s32* time, s32* unit, s32 div);
 void sftim_Tc2Time23D(s32 prate, SfdTc* tc, s32* time, s32* unit, s32 div);
@@ -49,7 +35,6 @@ void (*const sftim_tc2time[9][2])(s32 prate, SfdTc* tc, s32* time, s32* unit, s3
     { sftim_Tc2TimeN, sftim_Tc2TimeN },
 };
 
-void SFTIM_InitTtu(SfdTimTtu* ttu, s32 time);
 
 /* Forward declarations for function pointers */
 s32 sftim_GetTimeNone(SfdHandle* h, s32* out1, s32* out2);
@@ -60,7 +45,7 @@ s32 sftim_GetTimeExtClock(SfdHandle* h, s32* out1, s32* out2);
 void sftim_IsGrExecTime(SfdHandle* h, s32 cmpA, s32 cmpB, s32 timeVal, s32 timeUnit, s32* out);
 void SFTIM_IsExecTime(SfdHandle* h, s32 cmpA, s32 cmpB, s32* out, s32 param7);
 
-void SFTIM_Init(SfdTimCtx *sftim, int val) {
+void SFTIM_Init(SfdTimCtx *sftim, s32 val) {
     sftim->vsyncCnt = 0;
     sftim->field_0x04 = 0;
     sftim->field_0x08 = val;
@@ -233,11 +218,11 @@ void SFTIM_UpdateItime(SfdTim* tim, s32 itime) {
 }
 
 s32 SFTIM_GetNextItime(SfdTim* tim, s32 time) {
-    int a = tim->lastItime;
-    int b = tim->nextItime;
-    int c = tim->maxDelta;
-    int sum1 = a + b;
-    int sum2 = a + c;
+    s32 a = tim->lastItime;
+    s32 b = tim->nextItime;
+    s32 c = tim->maxDelta;
+    s32 sum1 = a + b;
+    s32 sum2 = a + c;
     if (time < sum1) return sum1;
     if (time >= sum2) return 0x7FFFFFFF;
     return sum2;
@@ -251,8 +236,8 @@ void SFTIM_VbIn(void) {
     SfdHandle* h;
     s32 time;
     s32 unit;
-    u32 csB;
-    u32 csA;
+    s32 csB;
+    s32 csA;
 
     hn = sys->hn;
     sys->tim.vsyncCnt++;
@@ -364,7 +349,7 @@ s32 SFTIM_IsStagnant(SfdHandle* h) {
     }
 
     if (stagnant) {
-        SFLIB_SetErr((s32)h, 0xFF000222);
+        SFLIB_SetErr(h, 0xFF000222);
         return 1;
     }
     return 0;
@@ -410,9 +395,11 @@ s32 SFTIM_GetVideoStartSample(SfdTim* tim, s32 mul, s32* out2) {
     return r;
 }
 
-void SFTIM_SetStartTime(SfdTim* tim, u32 a, u32 b) { tim->startTimeHi = a; tim->startTimeLo = b; }
+void SFTIM_SetStartTime(SfdTim* tim, u32 time, u32 unit) {
+    tim->startTimeHi = time;
+    tim->startTimeLo = unit;
+}
 
-s32 SFTIM_GetTimeSub(SfdHandle* h, s32* time, s32* unit);
 
 s32 SFD_GetTime(SfdHandle* h, s32* out1, s32* out2) {
     if (SFLIB_CheckHn(h) != 0) {
@@ -445,8 +432,8 @@ s32 SFTIM_GetTime(SfdHandle* h, s32* time, s32* unit) {
 }
 
 s32 sftim_GetTimeNone(SfdHandle* h, s32 *out1, s32 *out2) {
-    int val = h->errorState;
-    int tmp;
+    s32 val = h->errorState;
+    s32 tmp;
     if (val == 4) goto good;
     if (val == -4) goto good;
     if (val == 6) goto good;
@@ -583,8 +570,8 @@ s32 sftim_GetTimeExtClock(SfdHandle* h, s32* out1, s32* out2) {
     }
 }
 
-int SFTIM_ChkRegularTime(SfdHandle* h, int *a2, int *a3) {
-    int val = h->errorState;
+int SFTIM_ChkRegularTime(SfdHandle* h, int* a2, int* a3) {
+    s32 val = h->errorState;
     if (val != 4 && val != -4 && val != 6 && val != -6) {
         *a2 = -1;
         *a3 = 1;
@@ -751,8 +738,8 @@ void SFTIM_Pause(SfdHandle* h, s32 mode) {
     if (mode == 2) {
         s32 num, den;
         s32 fps = h->picInf.rateIndex;
-        u32 cs1;
-        u32 cs2;
+        s32 cs1;
+        s32 cs2;
 
         if (fps == 0) {
             num = 0;
@@ -788,7 +775,7 @@ void SFTIM_Pause(SfdHandle* h, s32 mode) {
 }
 
 void SFTIM_GetTimeOneFrmVideo(SfdHandle* h, int* out1, int* out2) {
-    int fps = h->picInf.rateIndex;
+    s32 fps = h->picInf.rateIndex;
     if (fps == 0) {
         *out1 = 0;
         *out2 = 0x7512;
@@ -981,7 +968,10 @@ s32 SFTIM_IsVideoTerm(SfdHandle* h) {
                         h->tim.timeUnit) != 0);
 }
 
-void SFTIM_SetSpeed(SfdHandle* h, u32 a, u32 b) { h->tim.speedNum = a; h->tim.speedDen = b; }
+void SFTIM_SetSpeed(SfdHandle* h, s32 num, s32 den) {
+    h->tim.speedNum = num;
+    h->tim.speedDen = den;
+}
 
 void SFTIM_GetSpeed(SfdHandle* h, s32* num, s32* den) {
     *num = h->tim.speedNum;
@@ -993,14 +983,14 @@ s32 SFD_SetCyclicFrameOutput(SfdHandle* h, s32 num, s32 den) {
         return SFLIB_SetErr(0, 0xFF00012B);
     }
     {
-        char cs[8];
-        SFLIB_LockCs(cs);
+        s32 cs;
+        SFLIB_LockCs(&cs);
         h->tim.cyc.num = num;
         h->tim.cyc.den = den;
         if (den != 0) {
             h->tim.cyc.field_0x0c = -1;
         }
-        SFLIB_UnlockCs(cs);
+        SFLIB_UnlockCs(&cs);
     }
     return 0;
 }
@@ -1009,8 +999,8 @@ s32 SFTIM_ExecCyclicFrameOutput(SfdHandle* h) {
     s32 result;
 
     if (h->tim.cyc.den != 0) {
-        char cs[8];
-        SFLIB_LockCs(cs);
+        s32 cs;
+        SFLIB_LockCs(&cs);
         if (h->tim.cyc.field_0x0c == -1) {
             h->tim.cyc.field_0x0c = 0;
             h->tim.cyc.field_0x08 = 0;
@@ -1027,7 +1017,7 @@ s32 SFTIM_ExecCyclicFrameOutput(SfdHandle* h) {
                 result = 0;
             }
         }
-        SFLIB_UnlockCs(cs);
+        SFLIB_UnlockCs(&cs);
     } else {
         result = 1;
     }
@@ -1036,8 +1026,7 @@ s32 SFTIM_ExecCyclicFrameOutput(SfdHandle* h) {
 
 void SFD_CalcCycleFromFps(s32 fps, s32* out1, s32* out2) {
     /* The playback cycle is picked from the ratio of the vsync interval to the
-     * frame duration; MWCC pools the ten thresholds and the 0x4330000080000000
-     * s32->f32 magic double right after the tc2time jump table in .rodata. */
+     * frame duration. */
     f32 ratio = (f32)SFLIB_libwork.tim.field_0x08 / (f32)fps;
 
     if (ratio < 0.4f) {
@@ -1070,7 +1059,9 @@ void SFD_CalcCycleFromFps(s32 fps, s32* out1, s32* out2) {
     }
 }
 
-void SFD_SetLimitTime(SfdHandle* h, u32 val) { h->tim.limitTime = val; }
+void SFD_SetLimitTime(SfdHandle* h, s32 time) {
+    h->tim.limitTime = time;
+}
 
 void SFD_GetLimitTime(SfdHandle* h, s32* out) {
     s32 cond = SFSET_GetCond(h, 0x36);

@@ -24,29 +24,22 @@ WaveArchiveReader::WaveArchiveReader(const void* pData) {
     mFileStart = NULL;
     mWaveData = NULL;
 
-    const u8* bytes = reinterpret_cast<const u8*>(pData);
+    const WaveFile::FileHeader* pFileHeader =
+        static_cast<const WaveFile::FileHeader*>(pData);
 
-    // FULL_MATCH (2026-08): the version check booleanizes ARITHMETICALLY.
-    // The retail idiom subfic(256-v)/orc(256|~v)/srwi(1)/subf/srwi(31) is
-    // MWCC's booleanization of `version <= 0x100` (constant-first operand
-    // form) -- `version >= 0x100` booleanizes to the mirrored addi(v-256)/
-    // orc(v|~256) form. The if/else-if/else chain with the redundant
-    // `ok = (version <= 0x100)` in the else keeps the arithmetic idiom AND
-    // the retail's out-of-line block layout (magic beq / fail li r0,0 / b
-    // shared cmpi; bge / fail / shared cmpi) under GC/3.0a5.2.
     u32 ok;
-    if (*(reinterpret_cast<const u32*>(bytes)) != 0x52574152) {
+    if (pFileHeader->fileHeader.signature != 'RWAR') {
         ok = 0;
-    } else if (*(reinterpret_cast<const u16*>(bytes + 6)) < 0x100) {
+    } else if (pFileHeader->fileHeader.version < 0x100) {
         ok = 0;
     } else {
-        ok = (*(reinterpret_cast<const u16*>(bytes + 6)) <= 0x100);
+        ok = (pFileHeader->fileHeader.version <= 0x100);
     }
     if (!ok) {
         return;
     }
-    mWaveData = (const u8*)(*(reinterpret_cast<const u32*>(bytes + 0x18)) + (u32)bytes);
-    mFileStart = (const u8*)(*(reinterpret_cast<const u32*>(bytes + 0x10)) + (u32)bytes);
+    mWaveData = ut::AddOffsetToPtr(pFileHeader, pFileHeader->dataBlockOffset);
+    mFileStart = ut::AddOffsetToPtr(pFileHeader, pFileHeader->infoBlockOffset);
 }
 
 const void* WaveArchiveReader::GetWaveFile(int index) const {
@@ -69,7 +62,6 @@ const void* WaveArchiveReader::GetWaveFile(int index) const {
 
     const WaveFile::WaveInfoFile& fileInfo = pBlock->table[index];
 
-    // Copy the DataRef into a local: this reproduces the retail stack spill.
     const Util::DataRef<const void> ref = fileInfo.dataRef;
     return Util::GetDataRefAddress0<const void>(ref, mWaveData);
 }

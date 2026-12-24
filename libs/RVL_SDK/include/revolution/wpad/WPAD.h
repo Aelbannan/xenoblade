@@ -354,6 +354,9 @@ void WPADSetAutoSamplingBuf(s32 chan, void* pBuffer, u32 len);
 BOOL WPADIsSpeakerEnabled(s32 chan);
 s32 WPADControlSpeaker(s32 chan, u32 command, WPADCallback pCallback);
 u8 WPADGetSpeakerVolume(void);
+u8 WPADGetRadioSensitivity(s32 chan);
+s32 WPADIsUsedCallbackByKPAD(void);
+void WPADSetCallbackByKPAD(s32 used);
 void WPADSetSpeakerVolume(u8 volume);
 
 BOOL WPADCanSendStreamData(s32 chan);

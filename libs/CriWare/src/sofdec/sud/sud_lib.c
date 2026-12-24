@@ -2,9 +2,9 @@
 //
 // These routines support parsing of the .sud container header: they identify
 // the stream flavour (divx field / CCS) from the format tag at offset 0x12/0x13
-// and walk the embedded entry table in lbl_eu_8051D47C.
+// and search the user data for its tag.
 
-#include <harness_catalog.h>
+#include <types.h>
 #include <string.h>
 
 // Init-once guard counter and the string-table pointer it initialises.
@@ -12,11 +12,9 @@ s32 sud_init_cnt;
 const char* sud_dummy;
 // name-guess
 const char sSudVersion[] = "\nCRI SUD/WII Ver.0.05 Build:Oct 28 2009 11:38:06\n";
-const char lbl_eu_8051D47C[36] = {
-    0x3C,0x53,0x55,0x44,0x50,0x53,0x5F,0x3E,0x00,0x3C,0x25,0x30,0x36,0x58,0x3E,0x00,
-    0x30,0x32,0x00,0x0A,0x00,0x44,0x00,0x43,0x00,0x49,0x00,0x50,0x00,0x41,0x00,0x3C,
-    0x00,0x00,0x00,0x00
-};
+// name-guess: the texts of the library in one object
+const char sSudStrings[36] =
+    "<SUDPS_>\0" "<%06X>\0" "02\0" "\n\0" "D\0" "C\0" "I\0" "P\0" "A\0" "<";
 
 /**
  * One-time initialisation: points the module's string table pointer at the
@@ -25,8 +23,7 @@ const char lbl_eu_8051D47C[36] = {
 void SUD_Init(void) {
     if (sud_init_cnt >= 1)
         return;
-    const char* defaultTable = sSudVersion;
-    sud_dummy = defaultTable;
+    sud_dummy = sSudVersion;
     sud_init_cnt += 1;
 }
 
@@ -37,7 +34,7 @@ void SUD_Init(void) {
 s32 SUD_AnalyTypeDivField(const char* buf, s32 len) {
     if (!buf || len < 0)
         return 0;
-    return strncmp(buf + 0x12, lbl_eu_8051D47C + 0x15, 1) == 0 ? 1 : 0;
+    return strncmp(buf + 0x12, sSudStrings + 0x15, 1) == 0 ? 1 : 0;
 }
 
 /**
@@ -47,7 +44,7 @@ s32 SUD_AnalyTypeDivField(const char* buf, s32 len) {
 s32 SUD_AnalyTypeCcs(const char* buf, s32 len) {
     if (!buf || len < 0)
         return 0;
-    return strncmp(buf + 0x13, lbl_eu_8051D47C + 0x17, 1) == 0 ? 1 : 0;
+    return strncmp(buf + 0x13, sSudStrings + 0x17, 1) == 0 ? 1 : 0;
 }
 
 /**
@@ -55,11 +52,6 @@ s32 SUD_AnalyTypeCcs(const char* buf, s32 len) {
  * signature: the marker byte at table+0x1f followed by the 8-byte key at
  * table. On a hit, stores the match address in *outDat and the entry size
  * (35) in *outSize.
- *
- * The walk pointer `p` is deliberately declared after `table`/`i`: MWCC
- * colors first-declared locals into the highest saved registers, so this
- * order puts table=r30, i=r29, p=r28 (retail), matching the data pointer's
- * r28 while len/outDat/outSize take r25-r27.
  */
 void SUD_SearchSudDat(char* data, s32 len, char** outDat, s32* outSize) {
     const char* table;
@@ -68,12 +60,10 @@ void SUD_SearchSudDat(char* data, s32 len, char** outDat, s32* outSize) {
 
     *outDat = NULL;
     *outSize = 0;
-    // Guard + bare block keeps MWCC's branch-over-branch lowering
-    // (`bgt loop_init; b end` instead of a single `ble end`).
     if (p == NULL || len <= 0)
         return;
     {
-        table = lbl_eu_8051D47C;
+        table = sSudStrings;
         for (i = 0; i < len; ++p, ++i) {
             if (memcmp(p, table + 0x1f, 1) == 0 && memcmp(p, table, 8) == 0) {
                 *outDat = p;

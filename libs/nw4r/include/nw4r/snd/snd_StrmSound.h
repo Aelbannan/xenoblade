@@ -34,7 +34,7 @@ public:
     virtual void Shutdown(); // at 0x28
     virtual bool IsPrepared() const; // at 0x2C
 
-    // Non-virtual in retail (no vtable slot; hides BasicSound's).
+    // Hides BasicSound's.
     virtual bool IsAttachedTempSpecialHandle();   // at 0x5C
     virtual void DetachTempSpecialHandle();       // at 0x60
 
@@ -47,7 +47,7 @@ public:
     void InitParam();
     void UpdateMoveValue();
 
-    // Overrides of BasicSound virtuals (retail vtable slots).
+    // Overrides of BasicSound
     virtual void OnUpdatePlayerPriority();
     virtual void UpdateParam();
 
@@ -67,6 +67,7 @@ private:
     SoundInstanceManager<StrmSound>* mManager; // at 0xE48
     MoveValue<f32, int> mMoveValue[8];         // at 0xE4C
     char mFileStreamBuffer[FILE_STREAM_BUFFER_SIZE]; // at 0xECC
+    u8 field_0x10CC[4]; // at 0x10CC (retail allocates 0x10D0 bytes per sound)
 };
 
 } // namespace detail

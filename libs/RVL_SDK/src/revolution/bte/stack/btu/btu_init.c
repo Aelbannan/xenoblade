@@ -1,13 +1,12 @@
 // RVL_SDK/src/revolution/bte/stack/btu/btu_init
 
-#include <harness_catalog.h>
+#include <types.h>
 
 #include <string.h>
 
 #include "revolution/bte/stack/include/btu.h"
 #include "revolution/bte/stack/include/hcidefs.h"
 
-/* Retail .sdata2 slice is 8 bytes: BT_BD_ANY (all-FF BD_ADDR) + 2 pad. */
 const BD_ADDR BT_BD_ANY = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
 
 void btu_init_core() {

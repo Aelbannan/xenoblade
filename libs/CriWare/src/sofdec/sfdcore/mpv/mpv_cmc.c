@@ -1,12 +1,10 @@
 // Motion compensation of the MPEG video decoder: where the blocks go.
 // libs/CriWare/src/sofdec/sfdcore/mpv/mpv_cmc.c
 
-#include <harness_catalog.h>
+#include <types.h>
 
-#include "libs/CriWare/src/sofdec/sfdcore/mpv/mpv_types.h"
+#include "libs/CriWare/src/sofdec/sfdcore/mpv/mpv_int.h"
 
-void MPVMC08_Init(MpvMcPrm* prm);
-void MPVMC16_Init(MpvMcPrm* prm);
 void mpvcmc_InitMcOiTa(MpvHn* self);
 
 void MPVCMC_InitObj(MpvHn* hn) {

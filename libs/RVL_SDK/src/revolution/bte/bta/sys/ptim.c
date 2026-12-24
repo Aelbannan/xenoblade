@@ -1,7 +1,7 @@
 // RVL_SDK/src/revolution/bte/bta/sys/ptim
 // Protocol timer services (Broadcom BTE).
 
-#include <harness_catalog.h>
+#include <types.h>
 
 #include "revolution/bte/bta/sys/bta_sys.h"
 #include "revolution/bte/bta/sys/ptim.h"

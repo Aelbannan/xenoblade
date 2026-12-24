@@ -15,11 +15,6 @@
 
 RVL_LIB_VERSION(WPAD, "Jun 22 2009", "18:33:21", "0x4302_145");
 
-static char lbl_80560650[] = "WBCReadDummy\n";
-static char lbl_80560660[] = "WBCSetZEROPointDummy\n";
-static char lbl_80560678[] = "WBCGetTGCWeightDummy\n";
-static char lbl_80560690[] = "Wait for %d ms until start reconnect!\n";
-
 void __wpadSendDataSub(s32 chan, WPADCommand command);
 void __wpadReceiveCallback(UINT8 devHandle, UINT8* pReport, UINT16 len);
 void __wpadCalcControllerData(s32 chan);
@@ -27,10 +22,6 @@ void __wpadInfoCallback(s32 chan, s32 status);
 void __wpadDpdCallback(s32 chan, s32 status);
 void* __wpadNoAlloc(u32 size);
 BOOL __wpadNoFree(void* pBlock);
-
-extern s32 WPADWriteExtReg(s32 chan, void* pData, u16 len, u32 addr,
-                           WPADCallback pCallback);
-extern void WPADiClearMemBlock(int index);
 
 OSAlarm _wpadManageAlarm;
 
@@ -42,9 +33,6 @@ s8 _wpadHandle2PortTable[WUD_MAX_DEV_ENTRY];
 
 WPADCB __rvl_wpadcb[WPAD_MAX_CONTROLLERS];
 
-/* sbss globals - declared in REVERSE of the retail layout (MWCC emits sbss
-   symbols in reverse declaration order). 2-byte symbols with byte-width
-   accesses (lbz/stb at offset 0) are u16 + *(u8*)& views at the use sites. */
 u8 _wpadGameType;
 const char* _wpadGameCode;
 u16 _wpadSleepTime;
@@ -57,7 +45,7 @@ u8 _wpadShutdownFlag;
 s8 _wpadAfhChannel;
 u8 _wpadIsUsedChannel[WPAD_MAX_CONTROLLERS];
 BOOL _wpadInitialized;
-void* _wpadUsedCallback;
+s32 _wpadUsedCallback;
 BOOL _enabledDRM;
 BOOL _enabledGTR;
 BOOL _enabledTRN;
@@ -79,9 +67,6 @@ s32 _wpadOnReconnect = -1;
 
 static u16 _wpad_diff_count_threshold[4] = {6, 4, 6, 0};
 static u16 _wpad_hyst_count_threshold[4] = {30, 30, 30, 0};
-static char lbl_80665D50[] = "2.0";
-static char lbl_80665D54[] = "opened";
-static char lbl_80665D5C[] = "closed";
 
 void __wpadConnectionCallback(WUDDevInfo* pInfo, u8 open);
 
@@ -122,15 +107,15 @@ int WBCSetupCalibration() { return 0; }
 int WBCGetCalibrationStatus() { return 0; }
 int WBCGetBatteryLevel() { return 0; }
 int WBCReadDummy() {
-    DEBUGPrint(lbl_80560650);
+    DEBUGPrint("WBCReadDummy\n");
     return -1;
 }
 int WBCSetZEROPointDummy() {
-    DEBUGPrint(lbl_80560660);
+    DEBUGPrint("WBCSetZEROPointDummy\n");
     return -1;
 }
 int WBCGetTGCWeightDummy(void) {
-    DEBUGPrint(lbl_80560678);
+    DEBUGPrint("WBCGetTGCWeightDummy\n");
     return -1;
 }
 
@@ -202,7 +187,7 @@ static BOOL OnShutdown(BOOL final, u32 event) {
             } else {
                 _wpadShutdownFlag = TRUE;
                 _wpadOnReconnect = 1;
-                DEBUGPrint(lbl_80560690, _wpadReconnectWait);
+                DEBUGPrint("Wait for %d ms until start reconnect!\n", _wpadReconnectWait);
                 OSRestoreInterrupts(enabled);
             }
         }
@@ -212,7 +197,6 @@ static BOOL OnShutdown(BOOL final, u32 event) {
 }
 
 static OSShutdownFunctionInfo ShutdownFunctionInfo = {OnShutdown, 127};
-static char lbl_805606C8[] = "handle = %d, repid = %02x\n";
 
 void __wpadSendDataSub(s32 chan, WPADCommand command) {
     BOOL enabled;
@@ -284,7 +268,7 @@ void __wpadSendDataSub(s32 chan, WPADCommand command) {
 
     OSRestoreInterrupts(enabled);
 
-    DEBUGPrint(lbl_805606C8, devHandle, reportID);
+    DEBUGPrint("handle = %d, repid = %02x\n", devHandle, reportID);
 
     pBuffer = GKI_getbuf((u8)(len + 18));
     pBuffer->len = (u8)(len + 1);
@@ -697,9 +681,6 @@ static s32 __wpadGetStatusSafe(s32 chan) {
 static u8 __wpadGetDevHandleSafe(s32 chan) {
     WPADCB* p = __rvl_p_wpadcb[chan];
     BOOL enabled = OSDisableInterrupts();
-    /* u8 lvalue view of the s8 field: plain zero-extended lbz, no
-       sign-extend, and the load result coalesces into the pointer's
-       register (retail codegen; a conversion would force a fresh reg). */
     u8 devHandle = *(u8*)&p->devHandle;
     OSRestoreInterrupts(enabled);
     return devHandle;
@@ -1022,7 +1003,6 @@ void __wpadInitSub(void) {
         _wpadHandle2PortTable[i] = WUD_DEV_HANDLE_INVALID;
     }
 
-
     DEBUGPrint("WPADInit()\n");
 
     for (chan = 0; chan < WPAD_MAX_CONTROLLERS; chan++) {
@@ -1050,7 +1030,7 @@ void __wpadInitSub(void) {
     _wpadShutdownFlag = FALSE;
     _wpadSCSetting = TRUE;
     _wpadAfhChannel = -1;
-    _wpadUsedCallback = NULL;
+    _wpadUsedCallback = FALSE;
 
     OSRegisterVersion(__WPADVersion);
 
@@ -1117,7 +1097,6 @@ DECOMP_INLINE void __WPADShutdown(void) {
     OSRestoreInterrupts(enabled);
 }
 
-
 BOOL WPADStartFastSimpleSync(void) {
     return WUDStartFastSyncSimple();
 }
@@ -1138,7 +1117,6 @@ void WPADRegisterAllocator(WPADAllocFunc pAllocFunc, WPADFreeFunc pFreeFunc) {
 WPADLibStatus WPADGetStatus(void) {
     return (WPADLibStatus)WUDGetStatus();
 }
-
 
 u8 WPADGetRadioSensitivity(s32 chan) {
     WPADCB* p = __rvl_p_wpadcb[chan];
@@ -1245,7 +1223,7 @@ void __wpadInitConnectionCallback(s32 chan, s32 status) {
         status == WPAD_ERR_OK ? WM_ADDR_MEM_176C : WM_ADDR_MEM_DEV_CONFIG_0;
 
     DEBUGPrint(" ==>this error means that the firmware is for NDEV %s\n",
-               p->configIndex != 0 ? lbl_80665D50 : "2.1 or later");
+               p->configIndex != 0 ? "2.0" : "2.1 or later");
 
     port = (u8)(p->devType == 3 ? 1 : (1 << chan));
 
@@ -1311,7 +1289,7 @@ void __wpadConnectionCallback(WUDDevInfo* pInfo, u8 open) {
     s32 chan;
     WPADCB* p;
 
-    DEBUGPrint("connection is %s\n", open ? lbl_80665D54 : lbl_80665D5C);
+    DEBUGPrint("connection is %s\n", open ? "opened" : "closed");
 
     if (open) {
         chan = __wpadRetrieveChannel(pInfo);
@@ -1617,7 +1595,6 @@ s32 WPADSetDataFormat(s32 chan, u32 format) {
 
     return WPAD_ERR_COMMUNICATION_ERROR;
 }
-
 
 void __wpadInfoCallback(s32 chan, s32 status) {
     WPADCB* p = __rvl_p_wpadcb[chan];
@@ -2308,7 +2285,6 @@ u8 WPADGetDpdSensitivity(void) {
     return sense;
 }
 
-
 BOOL WPADIsDpdEnabled(s32 chan) {
     WPADCB* p = __rvl_p_wpadcb[chan];
     BOOL enabled = OSDisableInterrupts();
@@ -2318,7 +2294,6 @@ BOOL WPADIsDpdEnabled(s32 chan) {
     OSRestoreInterrupts(enabled);
     return dpdEnabled;
 }
-
 
 u8 WPADGetDpdFormat(s32 chan) {
     WPADCB* p = __rvl_p_wpadcb[chan];
@@ -2552,9 +2527,6 @@ s32 WPADControlBLC(s32 chan, u8 command, WPADCallback pCallback) {
 
     return status;
 }
-
-
-
 
 static BOOL WPADiSendSetPort(WPADCommandQueue* pQueue, u8 port,
                       WPADCallback pCallback) {
@@ -2936,10 +2908,10 @@ static u8 __GetSpeakerVolume(void) {
     return __ClampSpeakerVolume(volume);
 }
 
-void* WPADIsUsedCallbackByKPAD() {
+s32 WPADIsUsedCallbackByKPAD(void) {
     return _wpadUsedCallback;
 }
-void WPADSetCallbackByKPAD(void (*callback)(void))
-{
-    _wpadUsedCallback = callback;
+
+void WPADSetCallbackByKPAD(s32 used) {
+    _wpadUsedCallback = used;
 }

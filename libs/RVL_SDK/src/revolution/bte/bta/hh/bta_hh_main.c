@@ -1,4 +1,4 @@
-// Decompiled high-level C for libs/RVL_SDK/src/revolution/bte/bta/hh/bta_hh_main
+// BTA HID host main functions and state machine.
 
 #include <string.h>
 

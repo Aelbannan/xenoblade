@@ -1,6 +1,6 @@
 // mwsfx_Y84C44.c - conversion of a movie frame to a Y84C44 texture pair
 
-#include <harness_catalog.h>
+#include <types.h>
 #include "libs/CriWare/src/sofdec/mwply/mwsfd_types.h"
 #include "libs/CriWare/src/sofdec/sfx/sfx_types.h"
 

@@ -1,8 +1,11 @@
-#include <harness_catalog.h>
+// CriWare Sofdec MPEG video decoder: search for start codes (mpv_deli.c).
+
+#include <types.h>
 #include <string.h>
+#include "libs/CriWare/src/sofdec/sfdcore/mpv/mpv_int.h"
 
 // name-guess: the MPV_*Delim functions index this by an MPEG start-code byte.
-__attribute__((aligned(8))) const u8 sMpvDelimTypeTable[0x100] = {
+const u8 sMpvDelimTypeTable[0x100] = {
     0x04, 0x03, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01,
     0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01,
     0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01,
@@ -51,39 +54,39 @@ void criware_803A5908(u8 *table) {
     }
 }
 
-int criware_803A59B0(void) {
+s32 criware_803A59B0(void) {
     u8 table[256];
     criware_803A5908(table);
     return -(memcmp(table, sMpvDelimTypeTable, 256) != 0);
 }
 
-/* Check if buf starts with MPEG start code prefix 0x000001 */
-int MPV_CheckDelim(const u8 *buf) {
-    int code;
-    code = buf[0];
+/* Kind of the start code at p, 0 if there is none */
+s32 MPV_CheckDelim(const u8* p) {
+    s32 code;
+    code = p[0];
     code <<= 8;
-    code |= buf[1];
+    code |= p[1];
     code <<= 8;
-    code |= buf[2];
+    code |= p[2];
     if (code != 1) return 0;
-    return sMpvDelimTypeTable[buf[3]];
+    return sMpvDelimTypeTable[p[3]];
 }
 
-/* Search backward for MPEG start code (binary search style) */
-const u8 *MPV_BsearchDelim(const u8 *end, int count, int flags) {
-    const u8 *p = end - 1;
-    int i;
+/* Last start code before end that is in mask */
+u8* MPV_BsearchDelim(const u8* end, s32 size, s32 mask) {
+    const u8* p = end - 1;
+    s32 i;
     u32 state = 0xFFFFFF00;
 
-    for (i = 0; i < count; i++) {
-        const u8 *q = p - i;
+    for (i = 0; i < size; i++) {
+        const u8* q = p - i;
         u8 byte = *q;
         state = state | byte;
         u32 check = state << 8;
         if (check == 0x01000000) {
             u8 type = sMpvDelimTypeTable[state >> 24];
-            if (flags & type) {
-                return q;
+            if (mask & type) {
+                return (u8*)q;
             }
         }
         state = check;
@@ -91,19 +94,19 @@ const u8 *MPV_BsearchDelim(const u8 *end, int count, int flags) {
     return NULL;
 }
 
-/* Search forward for MPEG start code */
-const u8 *MPV_SearchDelim(const u8 *start, int count, int flags) {
-    int i;
-    const u8 *q;
+/* First start code from p on that is in mask */
+u8* MPV_SearchDelim(const u8* p, s32 size, s32 mask) {
+    s32 i;
+    const u8* q;
     u32 byte;
     u32 state;
     state = 0xFFFFFF00;
-    for (i = 0; i < count; i++) {
-        q = start + i;
+    for (i = 0; i < size; i++) {
+        q = p + i;
         byte = *q;
         if (state == 0x100) {
-            if (flags & sMpvDelimTypeTable[byte]) {
-                return q - 3;
+            if (mask & sMpvDelimTypeTable[byte]) {
+                return (u8*)q - 3;
             }
         }
         state = (state | byte) << 8;

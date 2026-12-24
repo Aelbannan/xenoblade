@@ -1,18 +1,11 @@
 // adx_dcd.c - ADX decode info parsing (CriWare ADX)
-// Retail .text slice: 0x8038CD48..0x8038D40C
 
-#include <harness_catalog.h>
+#include <types.h>
 #include <math.h>
 #include <string.h>
 #include "libs/CriWare/src/adx/adxt/adx_dcd.h"
 
-// ADX coefficient constant pool (retail .rodata 0x80517468, size 0x30):
-//   [0] f32  2*pi
-//   [1] f64  2.0
-//   [2] f32  1.0
-//   [3] f32  4096.0
-//   [4] f32  2.0
-//   [5] f64  0x4330000080000000 (u32->double magic)
+// Coefficients of the prediction filter for a high-pass frequency
 void ADX_GetCoefficient(int highpass_frequency, int sample_rate, s16* coef1_ptr, s16* coef2_ptr)
 {
     float f21;

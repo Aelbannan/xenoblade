@@ -1,6 +1,6 @@
 // RVL_SDK/src/revolution/bte/bta/sys/bta_sys_main
 
-#include <harness_catalog.h>
+#include <types.h>
 
 #include <string.h>
 
@@ -18,7 +18,7 @@ UINT8 appl_trace_level;
 
 void bta_sys_init(void) {
     memset(&bta_sys_cb, 0, sizeof(tBTA_SYS_CB));
-    /* retail config built with REVOLUTION defined: BTA_SYS_TIMER_PERIOD = 1000 */
+    /* period of the BTA system timer on the Wii */
     ptim_init(&bta_sys_cb.ptim_cb, 1000, p_bta_sys_cfg->timer);
     bta_sys_cb.task_id = GKI_get_taskid();
     appl_trace_level = p_bta_sys_cfg->trace_level;

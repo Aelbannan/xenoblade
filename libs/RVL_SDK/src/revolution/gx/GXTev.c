@@ -1,9 +1,6 @@
-// Decompiled: RVL_SDK/src/revolution/gx/GXTev.c
-// High-level C reconstruction matching retail Wii GX TEV API.
 #include <revolution/GX.h>
 
 // TEV op tables indexed by GXTevMode (5 simple modes: ADD..BLEND).
-// Layout (retail .data order): ST0 color, ST1 color, ST0 alpha, ST1 alpha.
 u32 TEVCOpTableST0[5] = {0xC008F8AF, 0xC008A89F, 0xC008AC8F, 0xC008FFF8, 0xC008FFFA};
 u32 TEVCOpTableST1[5] = {0xC008F80F, 0xC008089F, 0xC0080C8F, 0xC008FFF8, 0xC008FFF0};
 u32 TEVAOpTableST0[5] = {0xC108F2F0, 0xC108FFD0, 0xC108F2F0, 0xC108FFC0, 0xC108FFD0};
@@ -319,7 +316,6 @@ void GXSetZTexture(GXZTexOp op, GXTexFmt fmt, u32 bias)
 void GXSetTevOrder(GXTevStageID stage, GXTexCoordID coord, GXTexMapID map,
                    GXChannelID channel)
 {
-    /* Retail keeps this table in .data (non-const), not .rodata. */
     static u32 c2r[10] = { 0, 1, 0, 1, 0, 1, 7, 5, 6, 0 };
     u32 *ptref = &__GXData->tref[stage / 2];
     u32 tmap, tcoord, ccSel, te;

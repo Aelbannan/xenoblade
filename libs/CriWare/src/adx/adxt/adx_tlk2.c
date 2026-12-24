@@ -1,7 +1,7 @@
 // ADXT library: playing files.
 // libs/CriWare/src/adx/adxt/adx_tlk2.c
 
-#include <harness_catalog.h>
+#include <types.h>
 #include "libs/CriWare/src/adx/adxt/adx_tlk.h"
 #include "libs/CriWare/src/adx/adxf/adxf.h"
 #include "libs/CriWare/src/adx/adxt/adx_crs.h"

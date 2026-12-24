@@ -1,7 +1,7 @@
 // AHX SJD (Streaming Jingle Decoder)
 // libs/CriWare/src/adx/ahx/ahx_sjd.c
 
-#include <harness_catalog.h>
+#include <types.h>
 #include <string.h>
 #include "libs/CriWare/src/adx/ahx/ahx_sjd.h"
 #include "libs/CriWare/src/adx/ahx/ahx_ftbl.h"

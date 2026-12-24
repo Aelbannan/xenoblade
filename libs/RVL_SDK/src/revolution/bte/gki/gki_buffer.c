@@ -4,8 +4,7 @@
 #error Number of pools out of range (16 Max)!
 #endif
 
-/* Retail MAGIC_NO check: odd ptr => bad; else (exp-v)|(v-exp)>>31. Must stay a
- * macro so MWCC inlines into each caller (no separate symbol). */
+/* Nonzero if the magic number behind a buffer is misaligned or overwritten. */
 #define gki_magic_corrupted(magic)                                             \
     (((UINT32)(magic) & 1)                                                     \
          ? 1u                                                                  \
@@ -36,8 +35,7 @@ void gki_init_free_queue(UINT8 id, UINT16 size, UINT16 total, void* p_mem) {
     hdr = (BUFFER_HDR_T*)p_mem;
     p_cb->freeq[id].p_first = hdr;
 
-    /* Single loop: entry test (0 < total) covers the total==0 case, so the
-     * retail emit has exactly one beq before the 8x CTR unroll. */
+    /* Initialize the headers and link them into the free queue. */
     for (i = 0; i < total; i++) {
         hdr->task_id = GKI_INVALID_TASK;
         hdr->q_id = id;
@@ -122,19 +120,12 @@ void* GKI_getbuf(UINT16 size) {
         return NULL;
     }
 
-    /* Bottom-tested scan; join at cmplw i/total (retail bne-to-disable). */
-    i = 0;
-    goto getbuf_scan_test;
-getbuf_scan:
-    if (size <= p_cb->freeq[p_cb->pool_list[i]].size) {
-        goto getbuf_scan_done;
+    /* Find the smallest pool that fits. */
+    for (i = 0; i < p_cb->curr_total_no_of_pools; i++) {
+        if (size <= p_cb->freeq[p_cb->pool_list[i]].size) {
+            break;
+        }
     }
-    i++;
-getbuf_scan_test:
-    if (i < p_cb->curr_total_no_of_pools) {
-        goto getbuf_scan;
-    }
-getbuf_scan_done:
     if (i == p_cb->curr_total_no_of_pools) {
         GKI_exception(GKI_ERROR_BUF_SIZE_TOOBIG, "getbuf: Size is too big");
         return NULL;
@@ -219,7 +210,6 @@ void GKI_freebuf(void* p_buf) {
     UINT32 v;
     UINT32 exp;
     UINT8 bad;
-    /* Retail: string pool base in r5 only at prologue (no early gki_cb -> no r30). */
     char* msg = (char*)"getbuf: Size is zero";
 
 #if (GKI_ENABLE_BUF_CORRUPTION_CHECK == TRUE)
@@ -228,7 +218,7 @@ void GKI_freebuf(void* p_buf) {
     }
 
     p_hdr = (BUFFER_HDR_T*)((UINT8*)p_buf - BUFFER_HDR_SIZE);
-    /* Odd hdr -> size 0; else q_id>=9 -> 0; else load (retail bge-skip shape). */
+    /* A misaligned header or an invalid pool id counts as size 0. */
     if ((UINT32)p_hdr & 1) {
         buf_size = 0;
     } else {
@@ -310,7 +300,6 @@ void GKI_send_msg(UINT8 task_id, UINT8 mbox, void* msg) {
     UINT16 buf_size;
     UINT8 bad;
     tGKI_COM_CB* p_cb = &gki_cb.com;
-    /* Retail: string pool base held in one register; exceptions use +0x68/0x80/0x98. */
     char* str = (char*)"getbuf: Size is zero";
 
     if ((task_id >= GKI_MAX_TASKS) || (mbox >= NUM_TASK_MBOX) ||
@@ -514,8 +503,6 @@ void GKI_enqueue_head(BUFFER_Q* p_q, void* p_buf) {
 
 #pragma force_active on
 static char s_deadMsg[32] = "GKI_get_buf_start:: bad addr";
-// Retail .data ends at 0x142: "Deleting bad pool" is 17 chars + NUL = 18
-// bytes with no trailing pad (unsized array emits exactly that).
 static char s_poolDelete[] = "Deleting bad pool";
 #pragma force_active off
 void* GKI_dequeue(BUFFER_Q* p_q) {
@@ -600,9 +587,6 @@ BOOLEAN GKI_queue_is_empty(BUFFER_Q* p_q) {
     return (BOOLEAN)(p_q->count == 0);
 }
 
-/* Retail has no standalone symbols: MWCC inlines these into GKI_create_pool.
- * Each helper has its own p_cb local, which is why the retail re-materializes
- * the gki_cb+0x54 base for the pool-list insert and the access mask. */
 static void gki_add_to_pool_list(UINT8 pool_id) {
     INT32 i;
     INT32 j;
@@ -649,7 +633,7 @@ UINT8 GKI_create_pool(UINT16 size, UINT16 count, UINT8 permission, void* p_mem_p
         return GKI_INVALID_POOL;
     }
 
-    /* Retail: 3 bodies per CTR trip over 9 total pools. */
+    /* Find an unused pool. */
     for (xx = 0; xx < GKI_NUM_TOTAL_BUF_POOLS; xx++) {
         if (!p_cb->pool_start[xx]) {
             break;
@@ -680,9 +664,6 @@ UINT8 GKI_create_pool(UINT16 size, UINT16 count, UINT8 permission, void* p_mem_p
     }
 }
 
-/* Retail has no standalone symbol: MWCC inlines this into GKI_delete_pool.
- * Kept as a separate function like the original GKI source - the caller-side
- * `curr_total_no_of_pools--` must NOT be fused with the loop test. */
 static void gki_remove_from_pool_list(UINT8 pool_id) {
     tGKI_COM_CB* p_cb = &gki_cb.com;
     UINT8 i;

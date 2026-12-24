@@ -1,7 +1,7 @@
 // How the application runs the servers of the library.
 // libs/CriWare/src/adx/adxt/adx_mng.c
 
-#include <harness_catalog.h>
+#include <types.h>
 #include "libs/CriWare/src/adx/adxt/adxm.h"
 #include "libs/CriWare/src/adx/svm/svm.h"
 

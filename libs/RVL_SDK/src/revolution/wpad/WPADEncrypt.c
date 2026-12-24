@@ -1,14 +1,10 @@
-// RVL_SDK WPADEncrypt - high-level C reconstruction
-// Functions: WPADiCreateKey, WPADiCreateKeyFor3rd, WPADiDecode
+// Encryption of the extension data
 
 #include <revolution/WPAD.h>
 #include <revolution/OS.h>
 #include <revolution/wpad/debug_msg.h>
 #include <string.h>
 
-extern WPADCB* __rvl_p_wpadcb[];
-
-// --- small-data (sbss) globals, retail order ---
 u8 NUM_C = 0;
 u8 NUM_B = 0;
 u8 NUM_A = 0;
@@ -640,7 +636,6 @@ void WPADiCreateKeyFor3rd(s32 chan) {
 }
 
 // Decode one byte: buf[j] = decryptAddTable[(offset+j)%8] + (buf[j] ^ decryptXorTable[(offset+j)%8]);
-// MWCC auto-unrolls the loop below by 8 with a byte-wise tail loop.
 void WPADiDecode(s32 chan, u8* buf, u16 len, s32 offset) {
     WPADCB* cb = __rvl_p_wpadcb[chan];
     u16 i = 0;

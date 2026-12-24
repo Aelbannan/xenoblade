@@ -84,7 +84,7 @@ private:
     void AxCallbackProc();
 
     static void* SoundThreadFunc(void* pArg);
-    void SoundThreadProc();
+    void FrameProcess();
 
     void Lock() {
         OSLockMutex(&mMutex);

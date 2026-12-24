@@ -3,8 +3,6 @@
 
 namespace {
 
-// Retail inlines the parser-parameter slice access; keep the base-address test
-// readable through the real member.
 inline const u8* GetParserBaseAddr(nw4r::snd::detail::SeqTrack* pTrack) {
     return pTrack->GetParserTrackParam().baseAddr;
 }
@@ -17,13 +15,8 @@ namespace detail {
 
 volatile s16 SeqPlayer::mGlobalVariable[GLOBAL_VARIABLE_NUM];
 
-// NOTE (matching residual): the header declares static bool
-// mGobalVariableInitialized (@typo) but retail never defines or reads it -
-// InitSeqPlayer eagerly fills the global-variable array with -1 before any
-// sound can run, so there is no lazy-init guard byte in the retail data pool.
-
-// FinishPlayer (retail inlines it into ~SeqPlayer/Setup/InvalidateData via
-// IPA; no out-of-line copy survives in the retail slice).
+// Unregisters the callbacks and closes every open track under the sound-thread
+// mutex.
 inline void SeqPlayer::FinishPlayer() {
     SoundThread::AutoLock lock;
 
@@ -38,8 +31,6 @@ inline void SeqPlayer::FinishPlayer() {
         this->mActiveFlag = false;
     }
 
-    // Explicit continue keeps two scope-exit edges (retail emits the
-    // track-lock unlock twice); FreeTrack's argument reloads the slot.
     for (int i = 0; i < TRACK_NUM; i++) {
         SoundThread::AutoLock trackLock;
 
@@ -53,7 +44,7 @@ inline void SeqPlayer::FinishPlayer() {
     }
 }
 
-// Eagerly resets the shared global variable array (retail symbol InitSeqPlayer).
+// Resets the global variables.
 void SeqPlayer::InitSeqPlayer() {
     for (int i = 0; i < GLOBAL_VARIABLE_NUM; i++) {
         mGlobalVariable[i] = DEFAULT_VARIABLE_VALUE;
@@ -100,8 +91,6 @@ SeqPlayer::~SeqPlayer() {
         FinishPlayer();
     }
 
-    // Retail destructor takes the hidden delete flag; free the player when
-    // the deletion bit is set.
 }
 
 void SeqPlayer::InitParam(int voices, NoteOnCallback* pCallback) {
@@ -127,14 +116,11 @@ void SeqPlayer::InitParam(int voices, NoteOnCallback* pCallback) {
     for (int i = 0; i < LOCAL_VARIABLE_NUM; i++) {
         mLocalVariable[i] = DEFAULT_VARIABLE_VALUE;
     }
-    // Header layout puts mTracks at 0x118; retail keeps it at 0x120.
     for (int i = 0; i < TRACK_NUM; i++) {
         mTracks[i] = NULL;
     }
 }
 
-// FinishPlayer (inlined by retail) - unregisters callbacks and closes every
-// open track under the sound-thread mutex.
 SeqPlayer::SetupResult SeqPlayer::Setup(SeqTrackAllocator* pAllocator,
                                         u32 allocTrackFlags, int voices,
                                         NoteOnCallback* pCallback) {
@@ -143,7 +129,6 @@ SeqPlayer::SetupResult SeqPlayer::Setup(SeqTrackAllocator* pAllocator,
     {
         SoundThread::AutoLock stopLock;
 
-        // FinishPlayer inlined by retail; it owns its own lock scope.
         FinishPlayer();
     }
 
@@ -164,7 +149,6 @@ SeqPlayer::SetupResult SeqPlayer::Setup(SeqTrackAllocator* pAllocator,
             return SETUP_ERR_CANNOT_ALLOCATE_TRACK;
         }
 
-        // SetPlayerTrack inlined by retail (owns its own lock).
         u32 trackFlags = allocTrackFlags;
         for (int i = 0; trackFlags != 0; trackFlags >>= 1, i++) {
             if (trackFlags & 1) {
@@ -172,8 +156,6 @@ SeqPlayer::SetupResult SeqPlayer::Setup(SeqTrackAllocator* pAllocator,
 
                 SoundThread::AutoLock trackLock;
 
-                // Explicit continue keeps two scope-exit edges (retail emits
-                // the mutex unlock on both paths).
                 if (i > TRACK_NUM - 1) {
                     continue;
                 }
@@ -211,9 +193,6 @@ bool SeqPlayer::Start() {
     return true;
 }
 
-// FinishPlayer, fully inlined at every retail call site (no out-of-line
-// symbol exists in main.dol): unregisters the callbacks, then closes every
-// open track under the sound-thread mutex.
 void SeqPlayer::Stop() {
     SoundThread::AutoLock lock;
 
@@ -225,8 +204,6 @@ void SeqPlayer::Pause(bool flag) {
 
     mPauseFlag = flag;
 
-    // GetPlayerTrack(i) inlined by retail: MWCC keeps (this + i*4) as the
-    // induction pointer and folds the 0x120 track-array base into the load.
     for (int i = 0; i < TRACK_NUM; i++) {
         SeqTrack* pTrack = GetPlayerTrack(i);
 
@@ -277,10 +254,6 @@ void SeqPlayer::SetGlobalVariable(int idx, s16 value) {
 }
 
 void SeqPlayer::SetTrackVolume(u32 trackFlags, f32 volume) {
-    // Body of SetTrackParam<f32> inlined with a direct call: taking
-    // &SeqTrack::SetVolume as a PMF argument makes MWCC materialize a static
-    // 12-byte member-pointer table that the retail linker GC'd (these
-    // functions have no retail counterpart).
     ut::AutoInterruptLock lock;
 
     for (int i = 0; i < TRACK_NUM && trackFlags != 0; trackFlags >>= 1, i++) {
@@ -334,9 +307,6 @@ void SeqPlayer::InvalidateData(const void* pStart, const void* pEnd) {
     SoundThread::AutoLock lock;
 
     if (mActiveFlag) {
-        // First scan has no calls on the non-matching path, so MWCC walks it
-        // entirely in volatile registers: the induction pointer is based at
-        // the player with the 0x120 track-array base folded into the load.
         for (int i = 0; i < TRACK_NUM; i++) {
             SeqTrack* pTrack = GetPlayerTrack(i);
             if (pTrack == NULL) {
@@ -345,9 +315,6 @@ void SeqPlayer::InvalidateData(const void* pStart, const void* pEnd) {
 
             const u8* pBase = GetParserBaseAddr(pTrack);
             if (pStart <= pBase && pBase <= pEnd) {
-                // SeqPlayer::Stop() inlined by retail.
-                // Hoisted NULL for the track-slot store; retail pins it in
-                // a callee-saved register across the close loop.
                 SeqTrack* pRemovedTrack = NULL;
 
                 {
@@ -384,13 +351,9 @@ int SeqPlayer::ParseNextTick(bool doNoteOn) {
     SoundThread::AutoLock lock;
 
     bool active = false;
-    // Retail hoists this NULL into a callee-saved register before the loop
-    // (loop-invariant store value for the close-track path).
     SeqTrack* pRemovedTrack = NULL;
 
     for (int i = 0; i < TRACK_NUM; i++) {
-        // GetPlayerTrack(i) inlined by retail: bounds-checked load off the
-        // 0x120 track array.
         SeqTrack* pTrack = GetPlayerTrack(i);
         if (pTrack == NULL) {
             continue;
@@ -399,9 +362,6 @@ int SeqPlayer::ParseNextTick(bool doNoteOn) {
         pTrack->UpdateChannelLength();
 
         if (pTrack->ParseNextTick(doNoteOn) < 0) {
-            // Inlined CloseTrack (retail inlines it; owns its own lock). The
-            // do/break form keeps two scope-exit edges, matching retail's
-            // duplicated mutex-unlock sequence.
             do {
                 SoundThread::AutoLock lock2;
 
@@ -411,8 +371,6 @@ int SeqPlayer::ParseNextTick(bool doNoteOn) {
                 }
 
                 pClose->Close();
-                // Retail reloads the track slot for the FreeTrack argument
-                // (pClose does not stay live across the Close call).
                 mSeqTrackAllocator->FreeTrack(mTracks[i]);
                 mTracks[i] = pRemovedTrack;
             } while (false);
@@ -461,13 +419,9 @@ void SeqPlayer::Update() {
     }
 
     {
-        // Second AutoLock scope: retail re-locks the sound thread around the
-        // parameter update pass and unlocks twice on exit.
         SoundThread::AutoLock paramLock;
 
         for (int i = 0; i < TRACK_NUM; i++) {
-            // GetPlayerTrack(i) inlined by retail: bounds-checked load off the
-            // 0x120 track array.
             SeqTrack* pTrack = GetPlayerTrack(i);
 
             if (pTrack != NULL) {
@@ -477,10 +431,8 @@ void SeqPlayer::Update() {
     }
 }
 
-// FinishPlayer, inlined by retail (no out-of-line symbol).
 void SeqPlayer::UpdateTick(int msec) {
-    // Base tempo: mTempoRatio * (timebase * tempo) / 60000, with the integer
-    // product converted through the retail 2^52 pool constant.
+    // Base tempo: mTempoRatio * (timebase * tempo) / 60000
     f32 tickPerMsec =
         mTempoRatio * (f32)(mParserParam.timebase * mParserParam.tempo) /
         60000.0f;

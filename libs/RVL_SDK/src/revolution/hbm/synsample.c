@@ -1,240 +1,228 @@
-// Decompiled: synsample.c - ADPCM/PCM16/PCM8 sample setup
-// High-level C reconstruction from retail ASM reference.
+// Synthesizer of the home button menu: sample data of a voice.
 
-#include <harness_catalog.h>
-#include <revolution/AX/AXPB.h>
+#include <revolution/AX.h>
+#include <revolution/hbm/HBMSYN.h>
 
-#define ADPCM_SAMPLES_PER_FRAME 14
-#define ADPCM_FRAME_SIZE 8  // 1 header + 7 nibble data
+#define NIBBLES_PER_FRAME 16
+#define SAMPLES_PER_FRAME 14
+#define FRAME_HEADER_NIBBLES 2
 
-// name-guess: local name for the ADPCM coefficient/loop-tail block consumed by
-// __HBMSYNSetupAdpcm; the three u16 tail fields use the SDK's AXPBADPCMLOOP layout.
-typedef struct HBMSYNADPCM {
-    u32 coef[10];
-    AXPBADPCMLOOP loop;
-} HBMSYNADPCM;
+// Gain of the PCM formats, which use no coefficients
+#define PCM16_GAIN 0x0800
+#define PCM8_GAIN 0x0100
 
-typedef struct HBMSYNVOICE {
-    u32     _00;
-    u8*     pOut;
-    u32*    pWave;
-    u32     _0C;
-    u32*    pSample;
-    u32     _14;
-    u32*    pRegion;
-    HBMSYNADPCM* pAdpcm;
-    s32     active;
-} HBMSYNVOICE;
+// Covered by AX_PBSYNC_ADDR
+#define ADDR_FIELDS_SYNC                                                       \
+    (AX_PBSYNC_LOOP_FLAG | AX_PBSYNC_LOOP_ADDR | AX_PBSYNC_END_ADDR |          \
+     AX_PBSYNC_CURR_ADDR)
 
-// Output byte offsets (packed)
-#define O_W32(ofs, val)  *(s32*)(out + (ofs)) = (val)
-#define O_WU32(ofs, val) *(u32*)(out + (ofs)) = (val)
-#define O_W16(ofs, val)  *(u16*)(out + (ofs)) = (val)
-#define O_RU32(ofs)      (*(u32*)(out + (ofs)))
+// The halfword pairs of the parameter block are written as words.
+#define WORD(field) (*(u32*)&(field))
 
-// C++ linkage: the compiler mangles this name to __HBMSYNSetupAdpcm__FP11HBMSYNVOICE.
-void __HBMSYNSetupAdpcm(HBMSYNVOICE*);
+// Address of a sample, in nibbles
+static u32 __HBMSYNGetNibbleAddress(u32 sample) {
+    u32 const samples = sample;
+    u32 frames = samples / SAMPLES_PER_FRAME;
+    u32 samplesLeft = samples % SAMPLES_PER_FRAME;
 
-// All exported functions must use C linkage
-#ifdef __cplusplus
-extern "C" {
-#endif
-
-// Forward declarations (C linkage: retail symbols are unmangled)
-void __HBMSYNSetupPcm16__FP11HBMSYNVOICE(HBMSYNVOICE*);
-void __HBMSYNSetupPcm8__FP11HBMSYNVOICE(HBMSYNVOICE*);
-void __HBMSYNSetupSample(HBMSYNVOICE*);
-
-#ifdef __cplusplus
-}
-#endif
-
-// SDK idiom: convert a sample count to its ADPCM nibble byte address.
-static u32 __HBMSYNGetNibbleAddress(u32 count)
-{
-    u32 const samples = count;
-    u32 frames = samples / 14;
-    u32 samplesLeft = samples % 14;
-
-    return 2 + frames * 16 + samplesLeft;
+    return FRAME_HEADER_NIBBLES + frames * NIBBLES_PER_FRAME + samplesLeft;
 }
 
-// ---------------------------------------------------------------------------
-// __HBMSYNSetupAdpcm
-// ---------------------------------------------------------------------------
-void __HBMSYNSetupAdpcm(HBMSYNVOICE* voice)
-{
-    u32* sp = voice->pSample;
-    u8*  out = voice->pOut;
+void __HBMSYNSetupAdpcm(HBMSYNVOICE* voice) {
+    HBMSYNREGION* region = voice->region;
+    AXVPB* axvpb = voice->axvpb;
 
-    if (sp[2] + sp[3] != 0) {
-        voice->active = 1;
+    if (region->loopStart + region->loopLength != 0) {
+        voice->loop = TRUE;
 
-        u32 loopStart = sp[2];
-        u32 loopEnd   = sp[3];
-        u32 basePtr   = voice->pWave[9] + voice->pRegion[1];
-        HBMSYNADPCM* ap = voice->pAdpcm;
+        u32 loopStart = region->loopStart;
+        u32 loopLength = region->loopLength;
+        u32 base = voice->synth->adpcmBase + voice->sample->offset;
+        HBMSYNADPCM* adpcm = voice->adpcm;
+        u32 endAddress =
+            base + __HBMSYNGetNibbleAddress(loopStart + loopLength - 1);
+        u32 loopAddress = base + __HBMSYNGetNibbleAddress(loopStart);
 
-        u32 a2 = basePtr + __HBMSYNGetNibbleAddress(loopStart + loopEnd - 1);
-        u32 a1 = basePtr + __HBMSYNGetNibbleAddress(loopStart);
+        WORD(axvpb->pb.addr.loopFlag) = TRUE << 16 | AX_SAMPLE_FORMAT_DSP_ADPCM;
+        WORD(axvpb->pb.addr.loopAddressHi) = loopAddress;
+        WORD(axvpb->pb.addr.endAddressHi) = endAddress;
+        WORD(axvpb->pb.addr.currentAddressHi) = base + FRAME_HEADER_NIBBLES;
 
-        O_WU32(0x96, 0x10000);
-        O_W32(0x9A, a1);
-        O_W32(0x9E, a2);
-        O_W32(0xA2, basePtr + 2);
+        WORD(axvpb->pb.adpcm.a[0][0]) = WORD(adpcm->adpcm.a[0][0]);
+        WORD(axvpb->pb.adpcm.a[1][0]) = WORD(adpcm->adpcm.a[1][0]);
+        WORD(axvpb->pb.adpcm.a[2][0]) = WORD(adpcm->adpcm.a[2][0]);
+        WORD(axvpb->pb.adpcm.a[3][0]) = WORD(adpcm->adpcm.a[3][0]);
+        WORD(axvpb->pb.adpcm.a[4][0]) = WORD(adpcm->adpcm.a[4][0]);
+        WORD(axvpb->pb.adpcm.a[5][0]) = WORD(adpcm->adpcm.a[5][0]);
+        WORD(axvpb->pb.adpcm.a[6][0]) = WORD(adpcm->adpcm.a[6][0]);
+        WORD(axvpb->pb.adpcm.a[7][0]) = WORD(adpcm->adpcm.a[7][0]);
+        WORD(axvpb->pb.adpcm.gain) = WORD(adpcm->adpcm.gain);
+        WORD(axvpb->pb.adpcm.yn1) = WORD(adpcm->adpcm.yn1);
+        axvpb->pb.adpcmLoop.loop_pred_scale = adpcm->loop.loop_pred_scale;
+        axvpb->pb.adpcmLoop.loop_yn1 = adpcm->loop.loop_yn1;
+        axvpb->pb.adpcmLoop.loop_yn2 = adpcm->loop.loop_yn2;
 
-        // Copy ADPCM coefficients - 10 u32 + 3 u16 (then-branch only)
-        O_W32(0xA6, ap->coef[0]);  O_W32(0xAA, ap->coef[1]);
-        O_W32(0xAE, ap->coef[2]);  O_W32(0xB2, ap->coef[3]);
-        O_W32(0xB6, ap->coef[4]);  O_W32(0xBA, ap->coef[5]);
-        O_W32(0xBE, ap->coef[6]);  O_W32(0xC2, ap->coef[7]);
-        O_W32(0xC6, ap->coef[8]);  O_W32(0xCA, ap->coef[9]);
-        O_W16(0xDC, ap->loop.loop_pred_scale);
-        O_W16(0xDE, ap->loop.loop_yn1);
-        O_W16(0xE0, ap->loop.loop_yn2);
-
-        O_WU32(0x1C, (O_RU32(0x1C) & ~0x7800) | 0x40000 | 0x8400);
+        axvpb->sync &= ~ADDR_FIELDS_SYNC;
+        axvpb->sync |=
+            AX_PBSYNC_ADDR | AX_PBSYNC_ADPCM | AX_PBSYNC_ADPCM_LOOP;
     } else {
-        voice->active = 0;
+        voice->loop = FALSE;
 
-        HBMSYNADPCM* ap = voice->pAdpcm;
-        u32 totalSamp = voice->pRegion[2];
-        u32 basePtr   = voice->pWave[9] + voice->pRegion[1];
+        HBMSYNADPCM* adpcm = voice->adpcm;
+        u32 length = voice->sample->length;
+        u32 base = voice->synth->adpcmBase + voice->sample->offset;
 
-        O_WU32(0x96, 0);
-        O_W32(0x9A, basePtr);
+        WORD(axvpb->pb.addr.loopFlag) = AX_SAMPLE_FORMAT_DSP_ADPCM;
+        WORD(axvpb->pb.addr.loopAddressHi) = base;
+        WORD(axvpb->pb.addr.endAddressHi) = base + __HBMSYNGetNibbleAddress(length - 1);
+        WORD(axvpb->pb.addr.currentAddressHi) = base + FRAME_HEADER_NIBBLES;
 
-        {
-            O_W32(0x9E, basePtr + __HBMSYNGetNibbleAddress(totalSamp - 1));
-        }
+        WORD(axvpb->pb.adpcm.a[0][0]) = WORD(adpcm->adpcm.a[0][0]);
+        WORD(axvpb->pb.adpcm.a[1][0]) = WORD(adpcm->adpcm.a[1][0]);
+        WORD(axvpb->pb.adpcm.a[2][0]) = WORD(adpcm->adpcm.a[2][0]);
+        WORD(axvpb->pb.adpcm.a[3][0]) = WORD(adpcm->adpcm.a[3][0]);
+        WORD(axvpb->pb.adpcm.a[4][0]) = WORD(adpcm->adpcm.a[4][0]);
+        WORD(axvpb->pb.adpcm.a[5][0]) = WORD(adpcm->adpcm.a[5][0]);
+        WORD(axvpb->pb.adpcm.a[6][0]) = WORD(adpcm->adpcm.a[6][0]);
+        WORD(axvpb->pb.adpcm.a[7][0]) = WORD(adpcm->adpcm.a[7][0]);
+        WORD(axvpb->pb.adpcm.gain) = WORD(adpcm->adpcm.gain);
+        WORD(axvpb->pb.adpcm.yn1) = WORD(adpcm->adpcm.yn1);
 
-        O_W32(0xA2, basePtr + 2);
-
-        // Copy ADPCM coefficients - 10 u32 (else-branch has no u16 tail)
-        O_W32(0xA6, ap->coef[0]);  O_W32(0xAA, ap->coef[1]);
-        O_W32(0xAE, ap->coef[2]);  O_W32(0xB2, ap->coef[3]);
-        O_W32(0xB6, ap->coef[4]);  O_W32(0xBA, ap->coef[5]);
-        O_W32(0xBE, ap->coef[6]);  O_W32(0xC2, ap->coef[7]);
-        O_W32(0xC6, ap->coef[8]);  O_W32(0xCA, ap->coef[9]);
-
-        O_WU32(0x1C, (O_RU32(0x1C) & ~0x7800) | 0x8400);
+        axvpb->sync &= ~ADDR_FIELDS_SYNC;
+        axvpb->sync |= AX_PBSYNC_ADDR | AX_PBSYNC_ADPCM;
     }
 }
 
-#ifdef __cplusplus
-extern "C" {
-#endif
+void __HBMSYNSetupPcm16(HBMSYNVOICE* voice) {
+    HBMSYNREGION* region = voice->region;
+    AXVPB* axvpb = voice->axvpb;
 
-// ---------------------------------------------------------------------------
-// __HBMSYNSetupPcm16__FP11HBMSYNVOICE
-// ---------------------------------------------------------------------------
-void __HBMSYNSetupPcm16__FP11HBMSYNVOICE(HBMSYNVOICE* voice)
-{
-    u32* sp = voice->pSample;
-    u8*  out = voice->pOut;
+    if (region->loopStart + region->loopLength != 0) {
+        u32 base;
+        u32 loopAddress;
+        u32 endAddress;
 
-    if ((s32)sp[2] + (s32)sp[3] != 0) {
-        voice->active = 1;
+        voice->loop = TRUE;
 
-        s32 basePtr  = (s32)voice->pWave[7] + (s32)voice->pRegion[1];
-        s32 startAddr = basePtr + (s32)sp[2];
-        s32 endAddr   = startAddr + (s32)sp[3] - 1;
+        base = voice->synth->pcm16Base + voice->sample->offset;
+        loopAddress = base + region->loopStart;
+        endAddress = loopAddress + region->loopLength - 1;
 
-        O_WU32(0x96, 0x1000A);
-        O_W32(0x9A, startAddr);
-        O_W32(0x9E, endAddr);
-        O_W32(0xA2, basePtr);
+        WORD(axvpb->pb.addr.loopFlag) = TRUE << 16 | AX_SAMPLE_FORMAT_PCM_S16;
+        WORD(axvpb->pb.addr.loopAddressHi) = loopAddress;
+        WORD(axvpb->pb.addr.endAddressHi) = endAddress;
+        WORD(axvpb->pb.addr.currentAddressHi) = base;
 
-        O_W32(0xA6, 0); O_W32(0xAA, 0); O_W32(0xAE, 0); O_W32(0xB2, 0);
-        O_W32(0xB6, 0); O_W32(0xBA, 0); O_W32(0xBE, 0); O_W32(0xC2, 0);
-        O_W32(0xC6, 0x08000000); O_W32(0xCA, 0);
+        WORD(axvpb->pb.adpcm.a[0][0]) = 0;
+        WORD(axvpb->pb.adpcm.a[1][0]) = 0;
+        WORD(axvpb->pb.adpcm.a[2][0]) = 0;
+        WORD(axvpb->pb.adpcm.a[3][0]) = 0;
+        WORD(axvpb->pb.adpcm.a[4][0]) = 0;
+        WORD(axvpb->pb.adpcm.a[5][0]) = 0;
+        WORD(axvpb->pb.adpcm.a[6][0]) = 0;
+        WORD(axvpb->pb.adpcm.a[7][0]) = 0;
+        WORD(axvpb->pb.adpcm.gain) = PCM16_GAIN << 16;
+        WORD(axvpb->pb.adpcm.yn1) = 0;
     } else {
-        voice->active = 0;
+        u32 base;
+        u32 endAddress;
 
-        s32 basePtr = (s32)voice->pWave[7] + (s32)voice->pRegion[1];
-        s32 endAddr = basePtr + (s32)voice->pRegion[2] - 1;
+        voice->loop = FALSE;
 
-        O_WU32(0x96, 0xA);
-        O_W32(0x9A, basePtr);
-        O_W32(0x9E, endAddr);
-        O_W32(0xA2, basePtr);
+        base = voice->synth->pcm16Base + voice->sample->offset;
+        endAddress = base + voice->sample->length - 1;
 
-        O_W32(0xA6, 0); O_W32(0xAA, 0); O_W32(0xAE, 0); O_W32(0xB2, 0);
-        O_W32(0xB6, 0); O_W32(0xBA, 0); O_W32(0xBE, 0); O_W32(0xC2, 0);
-        O_W32(0xC6, 0x08000000); O_W32(0xCA, 0);
+        WORD(axvpb->pb.addr.loopFlag) = AX_SAMPLE_FORMAT_PCM_S16;
+        WORD(axvpb->pb.addr.loopAddressHi) = base;
+        WORD(axvpb->pb.addr.endAddressHi) = endAddress;
+        WORD(axvpb->pb.addr.currentAddressHi) = base;
+
+        WORD(axvpb->pb.adpcm.a[0][0]) = 0;
+        WORD(axvpb->pb.adpcm.a[1][0]) = 0;
+        WORD(axvpb->pb.adpcm.a[2][0]) = 0;
+        WORD(axvpb->pb.adpcm.a[3][0]) = 0;
+        WORD(axvpb->pb.adpcm.a[4][0]) = 0;
+        WORD(axvpb->pb.adpcm.a[5][0]) = 0;
+        WORD(axvpb->pb.adpcm.a[6][0]) = 0;
+        WORD(axvpb->pb.adpcm.a[7][0]) = 0;
+        WORD(axvpb->pb.adpcm.gain) = PCM16_GAIN << 16;
+        WORD(axvpb->pb.adpcm.yn1) = 0;
     }
 
-    {
-        u32 f = O_RU32(0x1C);
-        f = (f & ~0x7800) | 0x8400;
-        O_WU32(0x1C, f);
-    }
+    axvpb->sync &= ~ADDR_FIELDS_SYNC;
+    axvpb->sync |= AX_PBSYNC_ADDR | AX_PBSYNC_ADPCM;
 }
 
-// ---------------------------------------------------------------------------
-// __HBMSYNSetupPcm8__FP11HBMSYNVOICE
-// ---------------------------------------------------------------------------
-void __HBMSYNSetupPcm8__FP11HBMSYNVOICE(HBMSYNVOICE* voice)
-{
-    u32* sp = voice->pSample;
-    u8*  out = voice->pOut;
+void __HBMSYNSetupPcm8(HBMSYNVOICE* voice) {
+    HBMSYNREGION* region = voice->region;
+    AXVPB* axvpb = voice->axvpb;
 
-    if ((s32)sp[2] + (s32)sp[3] != 0) {
-        voice->active = 1;
+    if (region->loopStart + region->loopLength != 0) {
+        u32 base;
+        u32 loopAddress;
+        u32 endAddress;
 
-        s32 basePtr  = (s32)voice->pWave[8] + (s32)voice->pRegion[1];
-        s32 startAddr = basePtr + (s32)sp[2];
-        s32 endAddr   = startAddr + (s32)sp[3] - 1;
+        voice->loop = TRUE;
 
-        O_WU32(0x96, 0x10019);
-        O_W32(0x9A, startAddr);
-        O_W32(0x9E, endAddr);
-        O_W32(0xA2, basePtr);
+        base = voice->synth->pcm8Base + voice->sample->offset;
+        loopAddress = base + region->loopStart;
+        endAddress = loopAddress + region->loopLength - 1;
 
-        O_W32(0xA6, 0); O_W32(0xAA, 0); O_W32(0xAE, 0); O_W32(0xB2, 0);
-        O_W32(0xB6, 0); O_W32(0xBA, 0); O_W32(0xBE, 0); O_W32(0xC2, 0);
-        O_W32(0xC6, 0x01000000); O_W32(0xCA, 0);
+        WORD(axvpb->pb.addr.loopFlag) = TRUE << 16 | AX_SAMPLE_FORMAT_PCM_S8;
+        WORD(axvpb->pb.addr.loopAddressHi) = loopAddress;
+        WORD(axvpb->pb.addr.endAddressHi) = endAddress;
+        WORD(axvpb->pb.addr.currentAddressHi) = base;
+
+        WORD(axvpb->pb.adpcm.a[0][0]) = 0;
+        WORD(axvpb->pb.adpcm.a[1][0]) = 0;
+        WORD(axvpb->pb.adpcm.a[2][0]) = 0;
+        WORD(axvpb->pb.adpcm.a[3][0]) = 0;
+        WORD(axvpb->pb.adpcm.a[4][0]) = 0;
+        WORD(axvpb->pb.adpcm.a[5][0]) = 0;
+        WORD(axvpb->pb.adpcm.a[6][0]) = 0;
+        WORD(axvpb->pb.adpcm.a[7][0]) = 0;
+        WORD(axvpb->pb.adpcm.gain) = PCM8_GAIN << 16;
+        WORD(axvpb->pb.adpcm.yn1) = 0;
     } else {
-        voice->active = 0;
+        u32 base;
+        u32 endAddress;
 
-        s32 basePtr = (s32)voice->pWave[8] + (s32)voice->pRegion[1];
-        s32 endAddr = basePtr + (s32)voice->pRegion[2] - 1;
+        voice->loop = FALSE;
 
-        O_WU32(0x96, 0x19);
-        O_W32(0x9A, basePtr);
-        O_W32(0x9E, endAddr);
-        O_W32(0xA2, basePtr);
+        base = voice->synth->pcm8Base + voice->sample->offset;
+        endAddress = base + voice->sample->length - 1;
 
-        O_W32(0xA6, 0); O_W32(0xAA, 0); O_W32(0xAE, 0); O_W32(0xB2, 0);
-        O_W32(0xB6, 0); O_W32(0xBA, 0); O_W32(0xBE, 0); O_W32(0xC2, 0);
-        O_W32(0xC6, 0x01000000); O_W32(0xCA, 0);
+        WORD(axvpb->pb.addr.loopFlag) = AX_SAMPLE_FORMAT_PCM_S8;
+        WORD(axvpb->pb.addr.loopAddressHi) = base;
+        WORD(axvpb->pb.addr.endAddressHi) = endAddress;
+        WORD(axvpb->pb.addr.currentAddressHi) = base;
+
+        WORD(axvpb->pb.adpcm.a[0][0]) = 0;
+        WORD(axvpb->pb.adpcm.a[1][0]) = 0;
+        WORD(axvpb->pb.adpcm.a[2][0]) = 0;
+        WORD(axvpb->pb.adpcm.a[3][0]) = 0;
+        WORD(axvpb->pb.adpcm.a[4][0]) = 0;
+        WORD(axvpb->pb.adpcm.a[5][0]) = 0;
+        WORD(axvpb->pb.adpcm.a[6][0]) = 0;
+        WORD(axvpb->pb.adpcm.a[7][0]) = 0;
+        WORD(axvpb->pb.adpcm.gain) = PCM8_GAIN << 16;
+        WORD(axvpb->pb.adpcm.yn1) = 0;
     }
 
-    {
-        u32 f = O_RU32(0x1C);
-        f = (f & ~0x7800) | 0x8400;
-        O_WU32(0x1C, f);
-    }
+    axvpb->sync &= ~ADDR_FIELDS_SYNC;
+    axvpb->sync |= AX_PBSYNC_ADDR | AX_PBSYNC_ADPCM;
 }
 
-// ---------------------------------------------------------------------------
-// __HBMSYNSetupSample
-// ---------------------------------------------------------------------------
-void __HBMSYNSetupSample(HBMSYNVOICE* voice)
-{
-    switch (*(u16*)voice->pRegion) {
-    case 0:
+void __HBMSYNSetupSample(HBMSYNVOICE* voice) {
+    switch (voice->sample->format) {
+    case HBMSYN_FORMAT_ADPCM:
         __HBMSYNSetupAdpcm(voice);
         break;
-    case 1:
-        __HBMSYNSetupPcm16__FP11HBMSYNVOICE(voice);
+    case HBMSYN_FORMAT_PCM16:
+        __HBMSYNSetupPcm16(voice);
         break;
-    case 2:
-        __HBMSYNSetupPcm8__FP11HBMSYNVOICE(voice);
+    case HBMSYN_FORMAT_PCM8:
+        __HBMSYNSetupPcm8(voice);
         break;
     }
 }
-
-#ifdef __cplusplus
-}
-#endif

@@ -8,6 +8,7 @@ extern "C" {
 void AXInit(void);
 void AXInitEx(u32 mode);
 void AXQuit(void);
+BOOL AXIsInit(void);
 
 #ifdef __cplusplus
 }

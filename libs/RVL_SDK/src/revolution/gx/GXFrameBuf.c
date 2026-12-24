@@ -1,7 +1,5 @@
 #include <revolution/GX.h>
 
-extern unsigned long __cvt_fp2unsigned(double d);
-
 void GXSetDispCopyFrame2Field(u32 field);
 void GXClearBoundingBox(void);
 
@@ -153,12 +151,12 @@ f32 GXGetYScaleFactor(u16 efbHeight, u16 xfbHeight) {
 
     yscale = (f32)xfbHeight / (f32)efbHeight;
     height = xfbHeight;
-    lines = GetNumXfbLines((u32)efbHeight, __cvt_fp2unsigned(256.0f / yscale) & 0x1FF);
+    lines = GetNumXfbLines((u32)efbHeight, (u32)(256.0f / yscale) & 0x1FF);
 
     while (lines > xfbHeight) {
         height--;
         yscale = (f32)height / (f32)efbHeight;
-        lines = GetNumXfbLines((u32)efbHeight, __cvt_fp2unsigned(256.0f / yscale) & 0x1FF);
+        lines = GetNumXfbLines((u32)efbHeight, (u32)(256.0f / yscale) & 0x1FF);
     }
 
     bestyscale = yscale;
@@ -167,7 +165,7 @@ f32 GXGetYScaleFactor(u16 efbHeight, u16 xfbHeight) {
         height++;
         bestyscale = yscale;
         yscale = (f32)height / (f32)efbHeight;
-        lines = GetNumXfbLines((u32)efbHeight, __cvt_fp2unsigned(256.0f / yscale) & 0x1FF);
+        lines = GetNumXfbLines((u32)efbHeight, (u32)(256.0f / yscale) & 0x1FF);
     }
 
     return bestyscale;
@@ -180,7 +178,7 @@ u32 GXSetDispCopyYScale(f32 scaleY) {
     u32 lines;
     u32 efbHeight;
 
-    step = __cvt_fp2unsigned(256.0f / scaleY);
+    step = (u32)(256.0f / scaleY);
     stepLo = step & 0x1FF;
 
     reg = 0;

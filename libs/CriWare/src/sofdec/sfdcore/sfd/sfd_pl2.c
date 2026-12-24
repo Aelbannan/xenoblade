@@ -1,7 +1,7 @@
 // Pause, standby and speed of a player.
 // libs/CriWare/src/sofdec/sfdcore/sfd/sfd_pl2.c
 
-#include <harness_catalog.h>
+#include <types.h>
 #include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_int.h"
 
 /* What a pause request comes down to */

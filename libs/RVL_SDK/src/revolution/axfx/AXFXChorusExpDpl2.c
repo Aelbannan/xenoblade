@@ -4,9 +4,6 @@
 
 #include <string.h>
 
-// Float/double constants in .sdata2 (retail pool at 0x80669700, first-use
-// order): 32, 0, 176, -0, 0.1, 50, 1, 2, 65536, 256, 32000, 0.00390625.
-
 static BOOL __InitParams(AXFX_CHORUS_EXP_DPL2* fx);
 static void __CalcLFO(s32* dst, AXFX_CHORUS_EXP_LFO* lfo);
 

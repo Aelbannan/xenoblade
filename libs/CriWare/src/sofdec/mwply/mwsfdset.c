@@ -1,14 +1,13 @@
 // Settings and state of a player.
 // libs/CriWare/src/sofdec/mwply/mwsfdset.c
 
-#include <harness_catalog.h>
+#include <types.h>
 #include "libs/CriWare/src/sofdec/mwply/mwsfd_types.h"
 #include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_api.h"
 
 // Error texts of the file, most of them of functions the game does not link.
-// mwPlyGetTime() only matches while it refers to an object with an explicit
-// alignment (that turns the IR optimizer off for a function), so the texts
-// cannot be literals yet.
+// mwPlyGetTime() needs an object with an explicit alignment, so the texts are not
+// literals.
 typedef struct MWSFSET_MES {
     char e1122617[0x2D];
     char e6042001[0x2D];
@@ -50,7 +49,7 @@ typedef struct MWSFSET_MES {
     char e5060801[0x34];
 } MWSFSET_MES;
 
-__attribute__((aligned(8))) const MWSFSET_MES lbl_eu_8051B7B0 = {
+__attribute__((aligned(8))) const MWSFSET_MES sMwsfsetMes = {
     "E1122617 mwPlySetAudioSw: handle is invalid.",
     "E6042001 mwPlySetVideoSw: handle is invalid.",
     "E1122640 mwPlyGetSfdHn: handle is invalid.",
@@ -102,7 +101,7 @@ void MWSFD_SetVideoSw(MWSFDPLY* self, s32 sw) { SFD_SetCond(self->sfd, 5, sw); }
 
 SfdHandle* mwPlyGetSfdHn(MWSFDPLY* self) {
     if (mwsfset_IsEnable(self) != 1) {
-        MWSFSVM_Error(lbl_eu_8051B7B0.e1122640);
+        MWSFSVM_Error(sMwsfsetMes.e1122640);
         return NULL;
     }
     return self->sfd;
@@ -143,7 +142,7 @@ s32 mwPlyGetRareStat(MWSFDPLY* self) {
 
     if (mwsfset_IsEnable(self) != 1) {
         MWSFLIB_SetErrCode(-12);
-        MWSFSVM_Error(lbl_eu_8051B7B0.w200401);
+        MWSFSVM_Error(sMwsfsetMes.w200401);
         return MWSFD_STAT_STOP;
     }
     stat = SFD_GetHnStat(self->sfd);
@@ -179,13 +178,13 @@ void mwPlyGetTime(MWSFDPLY* self, s32* ncount, s32* tscale) {
     *ncount = 0;
     *tscale = 1;
     if (mwsfset_IsEnable(self) != 1) {
-        MWSFSVM_Error(lbl_eu_8051B7B0.e1122603);
+        MWSFSVM_Error(sMwsfsetMes.e1122603);
         return;
     }
     if (self->sfd != NULL) {
         if (SFD_GetTime(self->sfd, ncount, tscale) != 0) {
             MWSFLIB_SetErrCode(-309);
-            MWSFSVM_Error(lbl_eu_8051B7B0.e200601);
+            MWSFSVM_Error(sMwsfsetMes.e200601);
         }
         if (*ncount < 0) {
             *ncount = 0;
@@ -196,7 +195,7 @@ void mwPlyGetTime(MWSFDPLY* self, s32* ncount, s32* tscale) {
 
 void mwPlySetOutVol(MWSFDPLY* self, s32 vol) {
     if (mwsfset_IsEnable(self) != 1) {
-        MWSFSVM_Error(lbl_eu_8051B7B0.e1122605);
+        MWSFSVM_Error(sMwsfsetMes.e1122605);
         return;
     }
     MWSFRNA_SetOutVol(self, vol);
@@ -213,7 +212,7 @@ s32 mwPlyGetOutVol(MWSFDPLY* self) {
     s32 vol1;
 
     if (mwsfset_IsEnable(self) != 1) {
-        MWSFSVM_Error(lbl_eu_8051B7B0.e1122606);
+        MWSFSVM_Error(sMwsfsetMes.e1122606);
         return 0;
     }
     if (self->sfd == NULL) return 0;

@@ -1,11 +1,6 @@
-// L2CAP Channel State Machine - RVL retail slice (ogws/Petari donors adapted).
-// High-level C reconstruction of the Broadcom bluedroid l2c_csm module.
+// L2CAP channel state machine.
 //
-// NOTE: function order in this file is REVERSED relative to the retail text
-// layout: this TU is built with `-ipa off` (configure.py), which makes
-// GC/3.0a5.2 emit functions into .text (and string pools into .data) in
-// reverse source order. Writing the file back-to-front reproduces the retail
-// .text / .data layout so string-pool reloc addends match byte-for-byte.
+// The unit is built with `-ipa off`, which emits functions and strings in reverse source order.
 
 
 #include <revolution/BTE/include/bt_target.h>
@@ -750,9 +745,7 @@ void l2c_csm_closed(tL2C_CCB *p_ccb, UINT16 event, void *p_data)
  * Channel state machine dispatcher
  ******************************************************************************/
 
-/* Dispatch a channel event to the handler for the channel's current state.
- * The retail lowers this to an unsigned range check + 9-entry jump table of
- * tail calls, so every state must be a case label and the operand unsigned. */
+/* Dispatch a channel event to the handler for the channel's current state. */
 void l2c_csm_execute(tL2C_CCB *p_ccb, UINT16 event, void *p_data)
 {
     switch ((UINT32)p_ccb->chnl_state)

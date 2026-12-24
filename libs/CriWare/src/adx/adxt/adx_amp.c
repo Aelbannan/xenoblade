@@ -1,7 +1,7 @@
 // ADXAMP: amplitude analysis of the decoded samples.
 // libs/CriWare/src/adx/adxt/adx_amp.c
 
-#include <harness_catalog.h>
+#include <types.h>
 #include <string.h>
 #include "libs/CriWare/src/adx/adxt/adx_amp.h"
 #include "libs/CriWare/src/adx/adxt/adx_crs.h"

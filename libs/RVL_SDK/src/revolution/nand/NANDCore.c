@@ -331,7 +331,6 @@ void nandShutdownCallback(s32 result, void* arg) {
 
 s32 nandChangeDir(const char* path, NANDCommandBlock* block, BOOL async,
                   BOOL priv) {
-    // Retail stack: numFiles @ sp+8, path @ sp+10 (gap @ sp+0xC uncleared).
     u32 numFiles;
     char stackPath[64];
     s32 result;
@@ -339,7 +338,6 @@ s32 nandChangeDir(const char* path, NANDCommandBlock* block, BOOL async,
     BOOL enabled;
     BOOL isPrivate;
 
-    // Retail duplicates absolute-path construction for the async/sync arms.
     if (async) {
         if (strlen(path) == 0) {
             strcpy(block->path, "");
@@ -370,7 +368,6 @@ s32 nandChangeDir(const char* path, NANDCommandBlock* block, BOOL async,
                                  nandChangeDirCallback, block);
     }
 
-    // Coalesce numFiles clear with path MEMCLR (retail: one li r0 + stws).
     numFiles = 0;
     MEMCLR(&stackPath);
 

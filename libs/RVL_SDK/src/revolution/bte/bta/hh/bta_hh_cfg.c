@@ -1,7 +1,4 @@
-// High-level C reconstruction of bta_hh_cfg.c (data-only TU).
 // BTA HID host compile-time configuration.
-// Values recovered from the retail object
-// build/us/obj/RVL_SDK/src/revolution/bte/bta/hh/bta_hh_cfg.o
 
 #include "revolution/BTE/bta/hh/bta_hh_int.h"
 

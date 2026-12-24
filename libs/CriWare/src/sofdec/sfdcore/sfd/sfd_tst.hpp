@@ -1,6 +1,6 @@
 #pragma once
 
-#include <harness_catalog.h>
+#include <types.h>
 
 typedef struct {
     /* 0x00 */ s32 flag;

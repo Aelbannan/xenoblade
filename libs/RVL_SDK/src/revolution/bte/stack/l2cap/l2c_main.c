@@ -1,10 +1,6 @@
 /******************************************************************************
  *
- *  L2CAP main processing - RVL retail slice reconstruction.
- *
- *  High-level C reconstruction of the Broadcom BTE l2c_main module:
- *  l2c_init, l2c_rcv_acl_data, process_l2cap_cmd, l2c_process_timeout
- *  and l2c_process_held_packets.
+ *  L2CAP main processing: incoming ACL data, signalling commands and timers.
  *
  ******************************************************************************/
 
@@ -26,8 +22,6 @@
 /* Total ACL+L2CAP+HCI overhead subtracted when sizing echo responses. */
 #define L2C_ECHO_OVERHEAD       (L2CAP_PKT_OVERHEAD + L2CAP_CMD_OVERHEAD + 4)
 
-/* Retail defines l2cb here (l2c_main.o .bss, 0x7E8 bytes, align 8); every
- * other l2cap TU references it extern. */
 tL2C_CB l2cb;
 
 void process_l2cap_cmd(tL2C_LCB *p_lcb, UINT8 *p, UINT16 pkt_len);

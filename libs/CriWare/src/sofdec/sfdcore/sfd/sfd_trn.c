@@ -1,16 +1,14 @@
-// Auto-scaffolded catalog TU for CriWare/src/sofdec/sfdcore/sfd/sfd_trn
-// Replace stubs with high-level C/C++ during decomp.
+// sfd_trn.c - transfer modules of a handle
 
-#include <harness_catalog.h>
-#include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_types.h"
+#include <types.h>
+#include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_int.h"
 
-/* Entry point of a transfer module, as called through its interface table. */
-typedef s32 (*SfdTrFn)(SfdHandle* self, void* arg1, void* arg2, void* arg3);
+/* Entry point of a transfer module; the arguments depend on the slot of
+ * SfdTrIf.  Returns 0 or an error code. */
+typedef s32 (*SfdTrFn)(SfdHandle* self, void* arg1, void* arg2, void* arg3); /* name-guess */
 
-extern s32 SFLIB_SetErr(void* h, u32 err_code);
-extern u32 SFSET_SetCond(void* self, u32 idx, u32 val);
-static s32 sftrn_BuildAll(SfdHandle* self, void* config);
-static void sftrn_BuildSystem(SfdHandle* self, void* config);
+static s32 sftrn_BuildAll(SfdHandle* self, const SfdTrIf** trTbl);
+static void sftrn_BuildSystem(SfdHandle* self, const SfdTrIf** trTbl);
 
 s32 SFTRN_Init(SfdTrLst* work, SfdTrLst* lst) {
     s32 i;
@@ -28,69 +26,42 @@ s32 SFTRN_Init(SfdTrLst* work, SfdTrLst* lst) {
     return ret;
 }
 
-s32 SFTRN_InitHn(void* self, void* dst, void* config) {
+s32 SFTRN_InitHn(SfdHandle* self, SfdTrn* trn, SfdCreateCfg* cfg, u8* mpvWork) {
+    const SfdTrIf** trTbl = cfg->trTbl;
     s32 i;
-    u32* data;
-    u32** fnTable;
-    u8* p;
-    fnTable = *(u32***)config;
-    data = (u32*)fnTable;
-    p = (u8*)dst;
-    /* Initialize 3 handler entries, each 0xCC bytes */
-    for (i = 0; i < 3; i++) {
-        u32 v0, v1, v2;
-        *(u32*)(p + 0x08) = 0;
-        v0 = data[0];
-        *(u32*)(p + 0x04) = 0;
-        *(u32*)(p + 0x00) = 0;
-        *(u32*)(p + 0x0C) = v0;
-        *(u32*)(p + 0x10) = 8;
-        *(u32*)(p + 0x14) = 8;
-        *(u32*)(p + 0x18) = 8;
-        *(u32*)(p + 0x1C) = 8;
-        *(s32*)(p + 0x20) = -1;
-        *(u32*)(p + 0x4C) = 0;
-        v1 = data[1];
-        *(u32*)(p + 0x48) = 0;
-        *(u32*)(p + 0x44) = 0;
-        *(u32*)(p + 0x50) = v1;
-        *(u32*)(p + 0x54) = 8;
-        *(u32*)(p + 0x58) = 8;
-        *(u32*)(p + 0x5C) = 8;
-        *(u32*)(p + 0x60) = 8;
-        *(s32*)(p + 0x64) = -1;
-        *(u32*)(p + 0x90) = 0;
-        v2 = data[2];
-        data += 3;
-        *(u32*)(p + 0x8C) = 0;
-        *(u32*)(p + 0x88) = 0;
-        *(u32*)(p + 0x94) = v2;
-        *(u32*)(p + 0x98) = 8;
-        *(u32*)(p + 0x9C) = 8;
-        *(u32*)(p + 0xA0) = 8;
-        *(u32*)(p + 0xA4) = 8;
-        *(s32*)(p + 0xA8) = -1;
-        p += 0xCC;
+
+    for (i = 0; i < 9; i++, trn++) {
+        const SfdTrIf* tr;
+
+        trn->hdr = NULL;
+        tr = trTbl[i];
+        trn->termFlg = 0;
+        trn->prepFlg = 0;
+        trn->table = tr;
+        trn->bufIdx = 8;
+        trn->termIdx = 8;
+        trn->vidIdx = 8;
+        trn->usrIdx = 8;
+        trn->field_0x20 = -1;
     }
-    if (sftrn_BuildAll(self, fnTable) != 0)
+    if (sftrn_BuildAll(self, trTbl) != 0)
         return SFLIB_SetErr(self, 0xff000302);
     return 0;
 }
 
-static s32 sftrn_BuildAll(SfdHandle* self, void* config) {
-    u32* p = (u32*)config;
-    if (p[1] != 0) {
+static s32 sftrn_BuildAll(SfdHandle* self, const SfdTrIf** trTbl) {
+    if (trTbl[1] != NULL) {
         self->trn[0].termIdx = 0;
         self->buf[0].inTrn = 0;
-        sftrn_BuildSystem(self, config);
-    } else if (p[2] != 0) {
+        sftrn_BuildSystem(self, trTbl);
+    } else if (trTbl[2] != NULL) {
         self->trn[0].termIdx = 1;
         self->buf[1].inTrn = 0;
         self->buf[1].outTrn = 2;
         self->trn[2].bufIdx = 1;
         self->trn[2].termIdx = 3;
         self->buf[3].inTrn = 2;
-        if (p[4] != 0) {
+        if (trTbl[4] != NULL) {
             self->buf[3].outTrn = 4;
             self->trn[4].bufIdx = 3;
             self->trn[4].termIdx = 5;
@@ -103,14 +74,14 @@ static s32 sftrn_BuildAll(SfdHandle* self, void* config) {
         }
         SFSET_SetCond(self, 6, 0);
         self->condBak[6] = 0;
-    } else if (p[3] != 0) {
+    } else if (trTbl[3] != NULL) {
         self->trn[0].termIdx = 2;
         self->buf[2].inTrn = 0;
         self->buf[2].outTrn = 3;
         self->trn[3].bufIdx = 2;
         self->trn[3].termIdx = 4;
         self->buf[4].inTrn = 3;
-        if (p[5] != 0) {
+        if (trTbl[5] != NULL) {
             self->buf[4].outTrn = 5;
             self->trn[5].bufIdx = 4;
             self->trn[5].termIdx = 6;
@@ -123,7 +94,7 @@ static s32 sftrn_BuildAll(SfdHandle* self, void* config) {
         }
         SFSET_SetCond(self, 5, 0);
         self->condBak[5] = 0;
-    } else if (p[8] != 0) {
+    } else if (trTbl[8] != NULL) {
         self->trn[0].termIdx = 7;
         self->buf[7].inTrn = 0;
         self->buf[7].outTrn = 8;
@@ -138,18 +109,17 @@ static s32 sftrn_BuildAll(SfdHandle* self, void* config) {
     return 0;
 }
 
-static void sftrn_BuildSystem(SfdHandle* self, void* config) {
-    u32* p = (u32*)config;
+static void sftrn_BuildSystem(SfdHandle* self, const SfdTrIf** trTbl) {
     self->buf[0].outTrn = 1;
     self->trn[1].bufIdx = 0;
-    if (p[2] != 0) {
+    if (trTbl[2] != NULL) {
         self->trn[1].termIdx = 1;
         self->buf[1].inTrn = 1;
         self->buf[1].outTrn = 2;
         self->trn[2].bufIdx = 1;
         self->trn[2].termIdx = 3;
         self->buf[3].inTrn = 2;
-        if (p[4] != 0) {
+        if (trTbl[4] != NULL) {
             self->buf[3].outTrn = 4;
             self->trn[4].bufIdx = 3;
             self->trn[4].termIdx = 5;
@@ -164,14 +134,14 @@ static void sftrn_BuildSystem(SfdHandle* self, void* config) {
         SFSET_SetCond(self, 5, 0);
         self->condBak[5] = 0;
     }
-    if (p[3] != 0) {
+    if (trTbl[3] != NULL) {
         self->trn[1].vidIdx = 2;
         self->buf[2].inTrn = 1;
         self->buf[2].outTrn = 3;
         self->trn[3].bufIdx = 2;
         self->trn[3].termIdx = 4;
         self->buf[4].inTrn = 3;
-        if (p[5] != 0) {
+        if (trTbl[5] != NULL) {
             self->buf[4].outTrn = 5;
             self->trn[5].bufIdx = 4;
             self->trn[5].termIdx = 6;
@@ -186,7 +156,7 @@ static void sftrn_BuildSystem(SfdHandle* self, void* config) {
         SFSET_SetCond(self, 6, 0);
         self->condBak[6] = 0;
     }
-    if (p[8] != 0) {
+    if (trTbl[8] != NULL) {
         self->trn[1].usrIdx = 7;
         self->buf[7].inTrn = 1;
         self->buf[7].outTrn = 8;
@@ -194,46 +164,46 @@ static void sftrn_BuildSystem(SfdHandle* self, void* config) {
     }
 }
 
-s32 SFTRN_CallTrSetup(SfdHandle* self, s32 idx) {
+/* Calls entry point fn of every module the player has */
+s32 SFTRN_CallTrSetup(SfdHandle* self, s32 fn) {
     s32 i;
     s32 ret = 0;
-    SfdTrn* tr = self->trn;
+    SfdTrn* trn = self->trn;
 
-    /* Call the idx-th entry point of each active transport work entry. */
-    for (i = 0; i < 9; i++, tr++) {
-        SfdTrFn* func_table = tr->table;
-        if (func_table != NULL) {
-            ret = func_table[idx](self, 0, 0, 0);
+    for (i = 0; i < 9; i++, trn++) {
+        const SfdTrFn* tbl = (const SfdTrFn*)trn->table;
+        if (tbl != NULL) {
+            ret = tbl[fn](self, 0, 0, 0);
             if (ret != 0) break;
         }
     }
     return ret;
 }
 
-int SFTRN_CallTrtTrif(void* self, int idx, int funcIdx, int* arg4, int arg5) {
-    void** table = *(void***)((u8*)self + idx * 0x44 + 0x1fe4);
-    if (table == NULL) return 0;
-    typedef int (*CallTrtFunc)(void*, int*, int, int);
-    return ((CallTrtFunc)table[funcIdx])(self, arg4, arg5, 0);
+/* Calls entry point fn of one module */
+s32 SFTRN_CallTrtTrif(SfdHandle* self, s32 trn, s32 fn, void* arg1, void* arg2) {
+    const SfdTrFn* tbl = (const SfdTrFn*)self->trn[trn].table;
+
+    if (tbl == NULL) return 0;
+    return tbl[fn](self, arg1, arg2, 0);
 }
 
-void SFTRN_SetPrepFlg(SfdHandle* self, u32 idx, u32 val) {
-    self->trn[idx].prepFlg = val;
+void SFTRN_SetPrepFlg(SfdHandle* self, s32 trn, s32 flg) {
+    self->trn[trn].prepFlg = flg;
 }
 
-u32 SFTRN_GetPrepFlg(SfdHandle* self, u32 idx) {
-    return self->trn[idx].prepFlg;
+s32 SFTRN_GetPrepFlg(SfdHandle* self, s32 trn) {
+    return self->trn[trn].prepFlg;
 }
 
-void SFTRN_SetTermFlg(SfdHandle* self, u32 idx, u32 val) {
-    self->trn[idx].termFlg = val;
+void SFTRN_SetTermFlg(SfdHandle* self, s32 trn, s32 flg) {
+    self->trn[trn].termFlg = flg;
 }
 
-u32 SFTRN_GetTermFlg(SfdHandle* self, u32 idx) {
-    return self->trn[idx].termFlg;
+s32 SFTRN_GetTermFlg(SfdHandle* self, s32 trn) {
+    return self->trn[trn].termFlg;
 }
 
-u32 SFTRN_IsSetup(void* self, u32 idx) {
-    s32 val = *(s32*)((u8*)self + idx * 0x44 + 0x1fe4);
-    return val ? 1 : 0;
+s32 SFTRN_IsSetup(SfdHandle* self, s32 trn) {
+    return self->trn[trn].table != NULL ? 1 : 0;
 }

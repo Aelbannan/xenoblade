@@ -1,7 +1,6 @@
-// Decompiled from RVL_SDK/src/revolution/bte/stack/btu/btu_hcif
-// HCI event handlers that route connection-related events to BTM / L2CAP.
+// btu_hcif.c - hands the HCI events to BTM, L2CAP and HID
 
-#include <harness_catalog.h>
+#include <types.h>
 #include <string.h>
 
 #include "revolution/BTE/include/bt_target.h"
@@ -11,6 +10,7 @@
 #include "revolution/BTE/stack/include/btu.h"
 #include "revolution/BTE/stack/btm/btm_int.h"
 #include "revolution/BTE/stack/l2cap/l2c_int.h"
+#include "revolution/BTE/stack/hid/hidd_int.h"
 #include "revolution/BTE/include/bt_trace.h"
 #include "revolution/BTE/main/bte_hcisu.h"
 
@@ -18,19 +18,13 @@
 #define HCI_DATA_HANDLE_MASK 0x0FFF
 #define HCID_GET_HANDLE(u16) ((UINT16)((u16) & HCI_DATA_HANDLE_MASK))
 
-/* hidd_pm.c */
-extern void hidd_pm_proc_mode_change(UINT8 hci_status, UINT8 mode,
-                                     UINT16 interval);
-
-/* Handlers defined below in this TU (retail passes the event length byte
-   in the second argument). */
-extern void btu_hcif_connection_comp_evt(UINT8 *p, UINT16 evt_len);
-extern void btu_hcif_connection_request_evt(UINT8 *p, UINT16 evt_len);
-extern void btu_hcif_qos_setup_comp_evt(UINT8 *p, UINT16 evt_len);
-extern void btu_hcif_command_complete_evt(UINT8 *p, UINT16 evt_len);
-extern void btu_hcif_command_status_evt(UINT8 *p, UINT16 evt_len);
-extern void btu_hcif_link_key_notification_evt(UINT8 *p, UINT16 evt_len);
-extern void btu_hcif_esco_connection_comp_evt(UINT8 *p, UINT16 evt_len);
+void btu_hcif_connection_comp_evt(UINT8 *p, UINT16 evt_len);
+void btu_hcif_connection_request_evt(UINT8 *p, UINT16 evt_len);
+void btu_hcif_qos_setup_comp_evt(UINT8 *p, UINT16 evt_len);
+void btu_hcif_command_complete_evt(UINT8 *p, UINT16 evt_len);
+void btu_hcif_command_status_evt(UINT8 *p, UINT16 evt_len);
+void btu_hcif_link_key_notification_evt(UINT8 *p, UINT16 evt_len);
+void btu_hcif_esco_connection_comp_evt(UINT8 *p, UINT16 evt_len);
 
 void btu_hcif_process_event(BT_HDR *p_msg)
 {

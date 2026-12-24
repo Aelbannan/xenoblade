@@ -1,23 +1,16 @@
 // code_8051BF50.c - transfer module tables and creation parameters of the
 // decoder per stream format (file without functions; only mwsfdcre.c reads it)
 
-#include <harness_catalog.h>
+#include <types.h>
 #include "libs/CriWare/src/sofdec/mwply/mwsfd_types.h"
-
-extern const SfdTrIf SFD_tr_in_mem;
-extern const SfdTrIf SFD_tr_sd_mps;
-extern const SfdTrIf SFD_tr_vd_mpv;
-extern const SfdTrIf SFD_tr_ad_adxt;
-extern const SfdTrIf SFD_tr_vo_manu;
-extern const SfdTrIf SFD_tr_ao_auto_p;
-extern const SfdTrIf SFD_tr_uo;
+#include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_api.h"
 
 const SfdTrIf* const sSfdTrTblMode1[9] = {
     &SFD_tr_in_mem,
     &SFD_tr_sd_mps,
     &SFD_tr_vd_mpv,
     &SFD_tr_ad_adxt,
-    0,0,
+    NULL, NULL,
     &SFD_tr_vo_manu,
     &SFD_tr_ao_auto_p,
     &SFD_tr_uo
@@ -25,38 +18,38 @@ const SfdTrIf* const sSfdTrTblMode1[9] = {
 
 const SfdTrIf* const sSfdTrTblMode2[9] = {
     &SFD_tr_in_mem,
-    0,
+    NULL,
     &SFD_tr_vd_mpv,
-    0,0,0,
+    NULL, NULL, NULL,
     &SFD_tr_vo_manu,
-    0,0
+    NULL, NULL
 };
 
 const SfdTrIf* const sSfdTrTblMode3[10] = {
     &SFD_tr_in_mem,
     &SFD_tr_sd_mps,
     &SFD_tr_vd_mpv,
-    0,0,0,
+    NULL, NULL, NULL,
     &SFD_tr_vo_manu,
-    0,
+    NULL,
     &SFD_tr_uo,
-    0
+    NULL
 };
 
 SfdCreateCfg sSfdCondTblMode1 = {
-    sSfdTrTblMode1, NULL,
+    (const SfdTrIf**)sSfdTrTblMode1, NULL,
     { 0x10000, 0x50800, 0x12000, 0, 0, 0, 0, 0 },
     0, 0x800, 3, 0, 0, 0, 3, NULL, 0, 0,
 };
 
 SfdCreateCfg sSfdCondTblMode2 = {
-    sSfdTrTblMode2, NULL,
+    (const SfdTrIf**)sSfdTrTblMode2, NULL,
     { 0x10000, 0x50800, 0x12000, 0, 0, 0, 0, 0 },
     0, 0x800, 3, 0, 0, 0, 3, NULL, 0, 0,
 };
 
 SfdCreateCfg sSfdCondTblMode3 = {
-    sSfdTrTblMode3, NULL,
+    (const SfdTrIf**)sSfdTrTblMode3, NULL,
     { 0x10000, 0x50800, 0x12000, 0, 0, 0, 0, 0 },
     0, 0x800, 3, 0, 0, 0, 3, NULL, 0, 0,
 };

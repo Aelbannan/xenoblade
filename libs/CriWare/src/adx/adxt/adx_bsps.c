@@ -1,7 +1,6 @@
-// Auto-scaffolded catalog TU for CriWare/src/adx/adxt/adx_bsps
-// Replace stubs with high-level C/C++ during decomp.
+// adx_bsps.c - SPSD part of the basic decoder
 
-#include <harness_catalog.h>
+#include <types.h>
 #include "libs/CriWare/src/adx/adxt/adx_bsc.h"
 
 // ADX SPSD info block layout (subset consumed by ADX_DecodeInfoSpsd).
@@ -24,8 +23,6 @@ int ADX_DecodeInfoSpsd(struct AdxsInfo *hdr, int size, s16 *outBps, s8 *outCodec
     *outX = (hdr->field_0x9 & 3) + 1;
     *outNum = hdr->field_0x2A;
 
-    // Selector codec switch: MWCC emits a decision tree - merged cases 2/3
-    // (4-bit family) are range-tested first, then equality tests for 0 and 1.
     switch (hdr->field_0x8) {
     case 0:
         *outVer = 0x10;

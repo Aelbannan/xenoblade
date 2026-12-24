@@ -12,9 +12,7 @@ namespace snd {
 
 namespace detail {
 
-// The parameter blob consumed by SetParam and stored as mParam. Lives in
-// detail so the SetParam mangled name matches retail
-// (SetParam__...FRCQ44nw4r3snd6detail16FxReverbStdParam).
+// Parameters set through SetParam.
 struct FxReverbStdParam {
     FxReverbStdParam()
         : preDelayTime(0.02f), fusedTime(3.0f), coloration(0.6f), damping(0.4f),
@@ -35,11 +33,6 @@ struct FxReverbStdParam {
 
 } // namespace detail
 
-// Retail .sdata2 float constants referenced by name so the SDA21 relocations
-// match the stripped retail object (MWCC_CASES §1b float pools).
-
-// FxReverbStdDpl2's vtable is emitted by MWCC from this real FxBase-derived
-// class; the retail deleting dtor is defined in kyoshin/cf/code_801C2C14.cpp.
 class FxReverbStdDpl2 : public FxBase {
 public:
     FxReverbStdDpl2();

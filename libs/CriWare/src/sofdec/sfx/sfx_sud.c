@@ -1,6 +1,5 @@
-// Auto-scaffolded catalog TU for CriWare/src/sofdec/sfx/sfx_sud
-// Replace stubs with high-level C/C++ during decomp.
+// sfx_sud.c - user data of the picture converter
 
-#include <harness_catalog.h>
+#include <types.h>
 void SFXSUD_Init(void) { SUD_Init(); }
 

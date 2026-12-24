@@ -1,7 +1,7 @@
 // Unpacks an ADX header.
 // libs/CriWare/src/adx/ahx/adx_hdr.c
 
-#include <harness_catalog.h>
+#include <types.h>
 #include "libs/CriWare/src/adx/ahx/adx_hdr.h"
 
 #define ADXHDR_GET16(p) (((p)[0] << 8) | (p)[1])

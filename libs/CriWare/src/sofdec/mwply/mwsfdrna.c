@@ -1,7 +1,7 @@
 // Sound volume of the SFD output.
 // libs/CriWare/src/sofdec/mwply/mwsfdrna.c
 
-#include <harness_catalog.h>
+#include <types.h>
 #include "libs/CriWare/src/sofdec/mwply/mwsfd_types.h"
 #include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_api.h"
 

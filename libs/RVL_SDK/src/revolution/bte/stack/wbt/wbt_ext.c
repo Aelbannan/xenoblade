@@ -1,22 +1,12 @@
-// Broadcom BTE WBT extension: create the local DI (Device ID) record.
-// Retail SDK used SDP_MAX_ATTR_LEN=80 (struct 250 bytes matching 0xFA memset).
-// handle is volatile: the SDP calls take &handle and can modify it; MWCC keeps
-// the failure-path handle=0 store only when handle is volatile (the 0 must live
-// in r31 across the calls) - matches retail byte-for-byte (FULL_MATCH).
-#define SDP_MAX_ATTR_LEN 80
+// Broadcom extension: the local device id record.
 
 #include <string.h>
 #include <revolution/bte/stack/include/sdp_api.h>
 
-/* Broadcom extension attribute ID (not in standard headers) */
-#ifndef ATTR_ID_EXT_BRCM_VERSION
-#define ATTR_ID_EXT_BRCM_VERSION 0x8001
-#endif
-
 BOOLEAN WBT_ExtCreateRecord(void)
 {
     tSDP_DI_GET_RECORD di_record;
-    volatile UINT32 handle;
+    volatile UINT32 handle; // volatile-ok: written by the SDP functions, the store of the error path stays
     tSDP_DI_RECORD *rec;
     UINT8  attr_val[2];
     UINT16 uuid;

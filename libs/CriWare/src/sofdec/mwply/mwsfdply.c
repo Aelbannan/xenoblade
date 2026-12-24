@@ -1,7 +1,7 @@
 // Starting, stopping and pausing a player.
 // libs/CriWare/src/sofdec/mwply/mwsfdply.c
 
-#include <harness_catalog.h>
+#include <types.h>
 #include <string.h>
 #include "libs/CriWare/src/sofdec/mwply/mwsfd_types.h"
 #include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_api.h"

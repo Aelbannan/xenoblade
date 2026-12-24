@@ -1,7 +1,4 @@
-// Auto-scaffolded catalog TU for nw4r/src/g3d/g3d_scnmdl
-// Replace stubs with high-level C/C++ during decomp.
-
-#include <harness_catalog.h>
+#include <types.h>
 #include <nw4r/g3d.h>
 
 // MonolithSoft extension bit in the buffer option: when set, vertex data is
@@ -46,10 +43,8 @@ ResGenMode ScnMdl::CopiedMatAccess::GetResGenMode(bool markDirty) {
     return ResGenMode(NULL);
 }
 
-// The retail "Ex" accessors are shifted one field against the header's
-// declaration order: GetResMatIndMtxAndScaleEx reads/writes mPix and
-// GetResMatTexCoordGenEx reads/writes mTevColor; only GetResTevEx uses its own
-// member. Offsets verified against the retail bodies (0x20 / 0x24 / 0x30).
+// The names of the next two are guesses that do not fit: the first one returns mPix, the second
+// one mTevColor.
 ResMatPix ScnMdl::CopiedMatAccess::GetResMatIndMtxAndScaleEx() {
     if (mpScnMdl != NULL) {
         if (mPix.IsValid()) {
@@ -1015,9 +1010,6 @@ void ScnMdl::CleanVisBuffer() {
     mFlagVisBuffer &= ~VISBUFFER_DIRTY;
 }
 
-// AnmObjShp TypeName data lives in the g3d_anmshp unit (US .rodata 0x8051D610,
-// JP splits: g3d_anmshp .rodata 0x10); AnmObjShp::GetTypeObjStatic() below
-// resolves it through symbols.txt.
 bool ScnMdl::SetAnmObj(AnmObj* pObj, AnmObjType type) {
     if (pObj != NULL && pObj->GetParent() == NULL) {
         // Only SHP (and the NOT_SPECIFIED catch-all) are handled here; every

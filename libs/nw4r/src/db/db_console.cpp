@@ -1,11 +1,6 @@
 #include <nw4r/db/db_console.h>
 #include <revolution/OS.h>
 
-// The retail db_console split holds ONLY Console_Printf and
-// Console_GetTotalLines (0xD4 of .text, no data). The remaining console API
-// (Console_Create/Draw/VFPrintf/...) lives in other retail TUs, so the stub
-// bodies + their statics (sStrBuf[1024], sMutex) must not be emitted here.
-
 namespace nw4r
 {
     namespace db

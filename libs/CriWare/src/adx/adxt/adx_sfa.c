@@ -1,7 +1,6 @@
-// Auto-scaffolded catalog TU for CriWare/src/adx/adxt/adx_sfa
-// Replace stubs with high-level C/C++ during decomp.
+// adx_sfa.c - SFA init counter
 
-#include <harness_catalog.h>
+#include <types.h>
 
 u32 sfa_init_cnt;
 

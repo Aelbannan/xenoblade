@@ -1,8 +1,3 @@
-// The retail frame-processing method is named FrameProcess(); the shared
-// header (read-only in this session) still declares it as SoundThreadProc.
-// Local alias so this TU defines the member under the retail name.
-#define SoundThreadProc FrameProcess
-
 #include <nw4r/snd.h>
 #include <nw4r/ut.h>
 

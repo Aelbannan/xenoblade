@@ -1,4 +1,4 @@
-#include <harness_catalog.h>
+#include <types.h>
 #include "libs/CriWare/src/sofdec/sfdcore/mps/mps_types.h"
 
 /* 17.6 goto-gate: retail lays out a linear beq dispatch (cmpi B9/BA/BB) with

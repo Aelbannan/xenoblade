@@ -39,6 +39,9 @@ void GXDisableBreakPt(void);
 
 OSThread* GXGetCurrentGXThread(void);
 
+GXBool __GXIsGPFifoReady(void);
+void __GXCleanGPFifo(void);
+
 #ifdef __cplusplus
 }
 #endif

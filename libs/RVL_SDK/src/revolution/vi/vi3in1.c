@@ -1,6 +1,3 @@
-// RVL_SDK 4.2.145 VI 3-in-1 driver (private fork)
-// High-level C reconstruction of retail vi3in1.c (release build Feb 27 2009).
-
 #include <revolution/OS.h>
 #include <revolution/VI.h>
 
@@ -8,15 +5,13 @@
 s32 __VISendI2CData(u8 slaveAddr, u8* pData, s32 nBytes);
 void WaitMicroTime(s32 usec);
 
-// --- .sbss ---
-u32 Vdac_Flag_Changed = 0;
+volatile u32 Vdac_Flag_Changed = 0; // volatile-ok: set by the calls below, cleared in the retrace interrupt
 u32 __current_3in1_video_mode = 0;
 u32 __level = 0;
 s32 __gamma = 0;
 s32 __type = 0;
 s32 Vdac_Flag_Region = 0;
 
-// --- .sdata ---
 u32 __tvType = 0xFF;
 u8 __wd0 = 0xFF;
 u8 __wd1 = 0xFF;
@@ -31,13 +26,9 @@ u8 __cc3 = 0xFF;
 u8 __cc4 = 0xFF;
 u8 __filter = 0xFF;
 
-// --- .bss ---
 u8 VIZeroACPType[0x30];
 
-// --- .data: gamma tables followed by the ACP (macrovision) tables ---
-// Each ACP table is its own VIAcpTable symbol so the table pointer is
-// materialised per call site; MWCC folds the bases to gammaSet + literal
-// offset (addi rX, r3, 0x420..0x554), so keep gammaSet first in .data.
+// Gamma tables, followed by the ACP (Macrovision) tables
 
 u8 gammaSet[0x420] = {
 	0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
@@ -236,21 +227,13 @@ u8 VIProgressiveACPType[0x1C] = {
 	0x00, 0x00, 0x00, 0x00,
 };
 
-// Unreferenced SDK diagnostic strings (retail .data tail); non-static so
-// -ipa file keeps the unreferenced pool.
-u8 lbl_80560584[0x84] = {
-	0x76, 0x69, 0x33, 0x69, 0x6E, 0x31, 0x2E, 0x63, 0x00, 0x00, 0x00, 0x00,
-	0x56, 0x49, 0x53, 0x65, 0x74, 0x43, 0x47, 0x4D, 0x53, 0x28, 0x29, 0x3A,
-	0x20, 0x54, 0x72, 0x69, 0x65, 0x64, 0x20, 0x74, 0x6F, 0x20, 0x73, 0x65,
-	0x74, 0x20, 0x41, 0x50, 0x53, 0x20, 0x54, 0x72, 0x69, 0x67, 0x67, 0x65,
-	0x72, 0x20, 0x62, 0x69, 0x74, 0x28, 0x57, 0x4F, 0x52, 0x44, 0x32, 0x5B,
-	0x33, 0x3A, 0x32, 0x5D, 0x29, 0x20, 0x0A, 0x77, 0x68, 0x65, 0x6E, 0x20,
-	0x74, 0x68, 0x65, 0x20, 0x73, 0x63, 0x61, 0x6E, 0x20, 0x69, 0x73, 0x20,
-	0x70, 0x72, 0x6F, 0x67, 0x72, 0x65, 0x73, 0x73, 0x69, 0x76, 0x65, 0x20,
-	0x69, 0x6E, 0x20, 0x44, 0x54, 0x56, 0x20, 0x6D, 0x6F, 0x64, 0x65, 0x2C,
-	0x20, 0x77, 0x68, 0x69, 0x63, 0x68, 0x20, 0x69, 0x73, 0x20, 0x66, 0x6F,
-	0x72, 0x62, 0x69, 0x64, 0x64, 0x65, 0x6E, 0x0A, 0x00, 0x00, 0x00, 0x00,
-};
+// Nothing calls this function, so retail's linker dropped it; its panic text is still in .data.
+// name-guess: the name is the one in the text, the condition is left out.
+void VISetCGMS(void) {
+    OSPanic("vi3in1.c", 0,
+            "VISetCGMS(): Tried to set APS Trigger bit(WORD2[3:2]) \n"
+            "when the scan is progressive in DTV mode, which is forbidden\n");
+}
 
 void __VISetYUVSEL(u32 sel) {
     u8 buf[2];
@@ -323,10 +306,6 @@ void __VISetClosedCaption(void) {
     WaitMicroTime(2);
 }
 
-// Retail has the copy inlined at every call site with its own stack buffer;
-// MWCC inlines the static helper and unrolls the fixed-trip copy loop.
-// Array indexing (not pointer-increment) keeps pt materialized once per site
-// (addi rX, base, off) with small constant load offsets, as in retail.
 #pragma inline_max_size(10000)
 #pragma inline_max_total_size(10000)
 static __inline void __VISetMacrovisionTable(u8* pt) {
@@ -589,8 +568,6 @@ void __VISetRevolutionModeSimple(void) {
     WaitMicroTime(2);
 
     if (__gp1 != 0 || __gp2 != 0 || __gp3 != 0 || __gp4 != 0) {
-        // Interleaved update keeps Vdac_Flag_Changed live across the zero stores,
-        // matching the retail lwz/li/stb/ori/stw schedule.
         u32 flag = Vdac_Flag_Changed;
         __gp1 = 0;
         flag |= 0x2;

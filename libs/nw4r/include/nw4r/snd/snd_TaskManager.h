@@ -39,8 +39,6 @@ private:
 
     Task* PopTask();
     Task* GetNextTask();
-    // Inline (retail emits no standalone 2-arg GetNextTask: PopTask/GetNextTask
-    // inline the body).
     Task* GetNextTask(TaskPriority priority, bool remove) {
         ut::AutoInterruptLock lock;
 

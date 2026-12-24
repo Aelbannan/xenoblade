@@ -373,6 +373,10 @@ extern "C"
 extern const tBTA_DM_CFG bta_dm_cfg;
 extern tBTA_DM_RM *p_bta_dm_rm_cfg;
 extern tBTA_DM_COMPRESS *p_bta_dm_compress_cfg;
+extern tBTA_DM_COMPRESS_SRVCS bta_dm_compress_srvcs[5];
+
+/* wbt_ext.c */
+extern BOOLEAN WBT_ExtCreateRecord(void);
 extern tBTA_DM_PM_CFG *p_bta_dm_pm_cfg;
 extern tBTA_DM_PM_SPEC *p_bta_dm_pm_spec;
 extern tBTM_PM_PWR_MD *p_bta_dm_pm_md;

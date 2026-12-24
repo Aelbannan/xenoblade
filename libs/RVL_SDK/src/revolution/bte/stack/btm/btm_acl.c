@@ -1,7 +1,7 @@
-// Decompiled btm_acl.c - high-level C reconstruction (Wii RVL SDK BTE stack).
+// BTM ACL connection management.
 
 #include <string.h>
-#include <harness_catalog.h>
+#include <types.h>
 #include "revolution/bte/stack/include/bt_types.h"
 #include "revolution/bte/stack/include/hcidefs.h"
 #include "revolution/BTE/gki/common/gki.h"
@@ -163,7 +163,7 @@ void btm_acl_removed(BD_ADDR bda)
 {
     tACL_CONN *p_acl;
 
-    /* Find the ACL connection for this BD address (retail-inlined helper). */
+    /* Find the ACL connection for this BD address. */
     p_acl = btm_bda_to_acl(bda);
     if (p_acl != NULL) {
         p_acl->in_use = FALSE;
@@ -366,11 +366,7 @@ void BTM_SetDefaultLinkPolicy(UINT16 settings)
 
 void btm_read_link_policy_complete(UINT8 *p)
 {
-    /* Orphan pool string: the retail .data pool carries a BTM_ReadLinkPolicy
-       trace literal between the BTM_SetLinkPolicy strings and BTM_ReadClockOffset
-       (the tracing call was compiled out; the pooled string survived). A
-       static array keeps the literal in .data with no code and no sdata2
-       pointer (a const char *const would pool its own pointer entry). */
+    /* Trace string of BTM_ReadLinkPolicy, which nothing calls; retail keeps the string here. */
     static char pool_rp[] = "BTM_ReadLinkPolicy: RemBdAddr: %02x%02x%02x%02x%02x%02x";
     tBTM_CMPL_CB *p_cb;
     tBTM_LNK_POLICY_RESULTS lnk_pol_res;
@@ -521,7 +517,7 @@ BOOLEAN BTM_IsAclConnectionUp(BD_ADDR remote_bda)
                  (UINT32)remote_bda[3], (UINT32)remote_bda[4], (UINT32)remote_bda[5]);
     }
 
-    /* Find the ACL connection for this BD address (retail-inlined helper). */
+    /* Find the ACL connection for this BD address. */
     p_acl = btm_bda_to_acl(remote_bda);
     if (p_acl != NULL) {
         return TRUE;
@@ -674,9 +670,7 @@ void btm_acl_timeout(TIMER_LIST_ENT *p_tle)
 
 UINT16 btm_get_max_packet_size(BD_ADDR addr)
 {
-    /* Orphan pool string: the retail .data pool carries a BTM_SetQoS trace
-       literal between the role-switch and QoS strings; the tracing call was
-       compiled out but the pooled string survived. Static array: see pool_rp. */
+    /* Trace string of BTM_SetQoS; retail keeps the string here. */
     static char pool_q[] = "BTM_SetQoS: BdAddr: %02x%02x%02x%02x%02x%02x";
     tACL_CONN *p = btm_bda_to_acl(addr);
     UINT16 pkt_types = 0;
@@ -887,7 +881,7 @@ void btm_read_link_quality_complete(UINT8 *p)
     UINT8 xx;
 
     p_cb = btm_cb.devcb.p_lnk_qual_cmpl_cb;
-    btu_stop_timer(&btm_cb.devcb.rssi_timer); /* retail stops the rssi timer here */
+    btu_stop_timer(&btm_cb.devcb.rssi_timer);
     btm_cb.devcb.p_lnk_qual_cmpl_cb = NULL;
 
     if (p_cb != NULL) {

@@ -1,6 +1,5 @@
-// Auto-scaffolded catalog TU for CriWare/src/sofdec/sfx/sfx_inf
-// Replace stubs with high-level C/C++ during decomp.
+// sfx_inf.c - stream information of the picture converter
 
-#include <harness_catalog.h>
+#include <types.h>
 
 int SFXINF_GetStmInf(void) { return 0x11; }

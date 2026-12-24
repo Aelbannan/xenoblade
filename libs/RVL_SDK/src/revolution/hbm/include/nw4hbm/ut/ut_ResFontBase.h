@@ -107,9 +107,6 @@ protected:
     void SetResourceBuffer(void* pBuffer, FontInformation* pInfo);
 
 private:
-    // These helpers are NOT standalone functions in Xenoblade retail (the
-    // retail linker GC'd the weak orphans); keep them inline so callers
-    // compile to the retail bytes without emitting extra symbols.
     void* RemoveResourceBuffer() {
         void* pUserData = mResource;
         mResource = nullptr;

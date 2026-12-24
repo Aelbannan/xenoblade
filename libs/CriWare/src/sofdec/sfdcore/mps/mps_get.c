@@ -1,7 +1,7 @@
 // MPS header getters: copy the pack / system / packet header block the
 // decoder filled in (work + 0x18 / 0x28 / 0xA8) back out to the caller.
 
-#include <harness_catalog.h>
+#include <types.h>
 
 #include "libs/CriWare/src/sofdec/sfdcore/mps/mps_types.h"
 

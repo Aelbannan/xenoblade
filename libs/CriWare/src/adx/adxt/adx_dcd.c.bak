@@ -1,4 +1,4 @@
-#include <harness_catalog.h>
+#include <types.h>
 int ADX_ScanInfoCode(const u16* codes, int size, u16* out)
 {
     int i = 0;

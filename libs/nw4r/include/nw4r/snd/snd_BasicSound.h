@@ -39,8 +39,7 @@ public:
             PARAM_UPDATE_PRIORITY = (1 << 3),
         };
 
-        virtual ~AmbientParamUpdateCallback() {} // at 0x8 (retail slot)
-        // US retail passes (arg, id, voice-out count, out param).
+        virtual ~AmbientParamUpdateCallback() {} // at 0x8
         virtual void detail_Update(void* pArg, u32 id, u32 voiceOutCount,
                                    SoundAmbientParam* pParam) = 0; // at 0xC
         virtual u32 GetPriority(void* arg, u32 param) = 0; // at 0x10
@@ -48,13 +47,13 @@ public:
     };
 
     struct AmbientArgUpdateCallback {
-        virtual ~AmbientArgUpdateCallback() {} // at 0x8 (retail slot)
+        virtual ~AmbientArgUpdateCallback() {} // at 0x8
         virtual void detail_Update(void* pArg,
                                    const BasicSound* pSound) = 0; // at 0xC
     };
 
     struct AmbientArgAllocaterCallback {
-        virtual ~AmbientArgAllocaterCallback() {} // at 0x8 (retail slot)
+        virtual ~AmbientArgAllocaterCallback() {} // at 0x8
         virtual void* detail_AllocAmbientArg(u32 size) = 0; // at 0xC
 
         virtual void

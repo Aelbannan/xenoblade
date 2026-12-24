@@ -105,8 +105,6 @@ static u8 ConfBufForFlush[SC_CONF_MAX_SIZE] ALIGN(32);
 
 static const char ConfDirName[] = "/shared2/sys";
 static const char ConfFileName[] = "/shared2/sys/SYSCONF";
-// Trailing NULs reproduce the retail .rodata padding after this string
-// (retail .rodata ends at 0x58, this string occupies 0x28..0x52).
 static const char ProductInfoFileName[] =
     "/title/00000001/00000002/data/setting.txt";
 

@@ -1,24 +1,21 @@
-// Decompiled bte_logmsg - RVL_SDK BTE logging
-// High-level C reconstruction. No inline asm, no register tricks.
+// bte_logmsg.c - trace output of the Bluetooth stack
 
 #include <types.h>
-#include <stdio.h>
 #include <stdarg.h>
+#include <stdio.h>
+#include <revolution/os/OSError.h>
+#include <revolution/bte/include/bt_target.h>
+#include <revolution/bte/include/bt_trace.h>
+#include <revolution/bte/include/bte.h>
 
-extern volatile u8 bte_target_mode;
-
-/* Format string for adding newline to LogMsg output. Name matches retail. */
-static char lbl_80665908[4] = "%s\n";
-extern void OSReport(const char *msg, ...);
-
-void LogMsg(u32 trace_set_mask, const char *fmt_str, ...)
+void LogMsg(UINT32 trace_set_mask, const char *fmt_str, ...)
 {
-        static char tmp[0x7D0];
+    static char tmp[0x7D0];
     va_list vl;
     va_start(vl, fmt_str);
     vsprintf(tmp, fmt_str, vl);
     va_end(vl);
-    sprintf(tmp, lbl_80665908, tmp);
+    sprintf(tmp, "%s\n", tmp);
     OSReport(tmp);
 }
 

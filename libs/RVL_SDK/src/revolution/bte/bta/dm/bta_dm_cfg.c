@@ -1,7 +1,4 @@
-// High-level C reconstruction of bta_dm_cfg.c (data-only TU).
 // BTA device manager compile-time configuration tables.
-// Values and layouts recovered from the retail object
-// build/us/obj/RVL_SDK/src/revolution/bte/bta/dm/bta_dm_cfg.o
 
 #include "revolution/BTE/bta/dm/bta_dm_int.h"
 

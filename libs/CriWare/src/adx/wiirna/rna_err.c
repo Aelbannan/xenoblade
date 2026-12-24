@@ -1,6 +1,6 @@
 // CriWare ADX Wii RNA error handler.
 
-#include <harness_catalog.h>
+#include <types.h>
 #include <string.h>
 #include "libs/CriWare/src/adx/wiirna/rna_err.h"
 

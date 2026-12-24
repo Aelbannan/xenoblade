@@ -10,10 +10,6 @@ namespace nw4r {
 namespace snd {
 namespace detail {
 
-// The header declares the current hook target and the running allocation
-// total as AxfxImpl static members. Define them here in declaration order so
-// MWCC emits the two retail .sbss slots owned by this TU.
-
 bool AxfxImpl::CreateHeap(void* pBuffer, u32 size) {
     if (pBuffer == NULL || size == 0) {
         mHeap = NULL;
@@ -70,7 +66,5 @@ void AxfxImpl::Free(void* pBlock) {
 } // namespace snd
 } // namespace nw4r
 
-// Retail .sbss storage owned by this TU (split 0x806654C8-0x806654D0).
-// Zero-initialized -> .sbss, matching retail size 0x8.
 nw4r::snd::detail::AxfxImpl* nw4r::snd::detail::AxfxImpl::mCurrentFx = NULL;
 u32 nw4r::snd::detail::AxfxImpl::mAllocatedSize = 0;

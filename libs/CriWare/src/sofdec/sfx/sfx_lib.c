@@ -1,13 +1,12 @@
 // sfx_lib.c - library state and handles of SFX
 
-#include <harness_catalog.h>
+#include <types.h>
 #include <string.h>
 #include "libs/CriWare/src/sofdec/sfx/sfx_types.h"
 
 #define SFX_WORK_SIZ 0x301f  /* smallest work area of a handle */
 
-// name-guess: retail .rodata 0x8051D178 is the SFX/WII version string that
-// SFX_Init stores in sfx_dummy.
+// name-guess
 const char sCriSfxVersion[] = "\nCRI SFX/WII Ver.2.48 Build:Oct 28 2009 11:38:06\n";
 
 typedef struct SFXLibWork {
@@ -21,7 +20,7 @@ typedef struct SFXLibWork {
     u8 field_0x518[0x10];  /* 0x518 */
 } SFXLibWork;              /* 0x528 */
 
-/* JP map names.  The explicit zero initialisers keep sfx_init_cnt and
+/* Names from the JP map.  The explicit zero initialisers keep sfx_init_cnt and
  * sfxcnv_forcesplit ahead of the tentative definitions in .bss. */
 s32 sfx_init_cnt = 0;
 s32 sfxcnv_forcesplit = 0;

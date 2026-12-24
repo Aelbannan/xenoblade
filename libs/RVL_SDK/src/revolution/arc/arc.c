@@ -77,7 +77,6 @@ static u32 myStrncpy(char* dst, char* src, u32 maxlen) {
     return maxlen - i;
 }
 
-// Inlined into ARCOpen by MWCC (static, no standalone body in retail).
 static BOOL ARCConvertEntrynumToPath(ARCHandle* handle, s32 entrynum,
                                      char* string, u32 maxlen) {
     ARCNode* nodes = handle->FSTStart;
@@ -101,7 +100,6 @@ static BOOL ARCConvertEntrynumToPath(ARCHandle* handle, s32 entrynum,
     return TRUE;
 }
 
-// Inlined into ARCOpen by MWCC (static, no standalone body in retail).
 static BOOL ARCGetCurrentDir(ARCHandle* handle, char* string, u32 maxlen) {
     return ARCConvertEntrynumToPath(handle, handle->currDir, string, maxlen);
 }

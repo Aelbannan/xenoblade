@@ -1,7 +1,7 @@
 // ADX Audio Unit functions
 // libs/CriWare/src/adx/adxt/adx_bau.c
 
-#include <harness_catalog.h>
+#include <types.h>
 #include <string.h>
 #include "libs/CriWare/src/adx/adxt/adx_bsc.h"
 
@@ -261,7 +261,7 @@ done:
 }
 
 // Ulaw decoder: pulls a block via callback, expands 8-bit ulaw samples to
-// 16-bit PCM through the lookup table. MWCC unrolls the copy loops x8.
+// 16-bit PCM through the lookup table.
 void ADXB_ExecOneAuUlaw(ADXB* self) {
     const u8* src = self->data;
     u16* dstL;

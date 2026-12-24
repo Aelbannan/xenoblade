@@ -1,11 +1,10 @@
 // sfx_zmv.c - Z movies: tables turning the luma of a frame into Z values
 
-#include <harness_catalog.h>
+#include <types.h>
+#include <string.h>
+#include "libs/CriWare/src/sofdec/mwply/mwsfd_types.h"
+#include <stdio.h>
 #include "libs/CriWare/src/sofdec/sfx/sfx_types.h"
-
-void* memset(void* s, int c, size_t n);
-int sscanf(const char* str, const char* fmt, ...);
-extern void MWSFSVM_Error(const char* message, ...);
 
 void sfxzmv_SetTagGrp(SFXZmvSlot* self);
 void sfxzmv_MakeOrgZ32TblByDirect(SFXZmvSlot* self, u32 zmin, u32 zmax, u32* org);
@@ -144,7 +143,7 @@ void SFXZ_GetZfrmRange(SFXZmvSlot* self, s32 frmNo, s32* zmin, s32* zmax) {
 }
 
 /* Luma levels 0-8 are nearest, 9-16 zmin, 224-239 zmax, 240-255 farthest */
-/* The ramp both table makers fill org with; retail holds it twice */
+/* The ramp both table makers fill org with */
 #define SFXZMV_MAKE_ORG_Z32_TBL(org, zmin, zmax, i) \
     do { \
         if (zmax == 0x80000000) { \
@@ -283,11 +282,9 @@ void sfxzmv_MakeZ32TblFromOrgZ32(SFXZmvSlot* self, u32* org, u32* tbl) {
     }
 }
 
-// name-guess: these non-retail-named functions are kept out of the linked
-// game; their error strings are the orphan tail of this TU's retail string
-// pool (RECIPE D / dead-stripped functions).
-// name-guess: SFXZ_SetZclip is named by the retail E201314 error string; the
-// -14.0f zclip bound is the orphan float at retail .rodata+0x38.
+// dead-stripped: the functions from here on are not linked into the game; their
+// error texts are at the end of the unit's string pool. SFXZ_SetZclip is named by
+// its error text, and its bound is the last float constant of the unit.
 void SFXZ_SetZclip(f32 zclip) {
     if (zclip < -14.0f) {
         MWSFSVM_Error("E201314: SFXZ_SetZclip : zclip is invalid.");

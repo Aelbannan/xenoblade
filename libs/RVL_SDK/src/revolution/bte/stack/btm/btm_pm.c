@@ -1,4 +1,4 @@
-#include <harness_catalog.h>
+#include <types.h>
 
 /******************************************************************************
  *
@@ -63,12 +63,10 @@ static tBTM_STATUS btm_pm_snd_md_req(UINT8 pm_id, int link_ind, tBTM_PM_PWR_MD* 
  * variables
  */
 
-// .sdata2
 UINT8 const btm_pm_mode_off[BTM_PM_NUM_SET_MODES + 1] = {0, 0, 1};
 
 UINT8 const btm_pm_mode_msk[BTM_PM_NUM_SET_MODES + 1] = {0x40, 0x80, 0x01};
 
-// .rodata
 UINT8 const btm_pm_md_comp_matrix[(BTM_PM_NUM_SET_MODES + 1) * (BTM_PM_NUM_SET_MODES + 1)] = {
     BTM_PM_GET_COMP, BTM_PM_GET_MD2, BTM_PM_GET_MD2,
     BTM_PM_GET_MD1, BTM_PM_GET_COMP, BTM_PM_GET_MD1,
@@ -177,17 +175,12 @@ void btm_pm_reset(void) {
         cb = btm_cb.pm_reg_db[btm_cb.pm_pend_id].cback;
     }
 
-    /* Clear the normal registration slots and reset the pending link.
-     * The pend-link store is written FIRST (retail vreg order drives the
-     * r0/r4 constant allocation); MWCC reorders the stores to the retail
-     * 0x558/0x564/0x560 sequence itself. The invalid pending-link value in
-     * this build is 4. */
+    /* Clear the normal registration slots and reset the pending link. */
     btm_cb.pm_pend_link = MAX_L2CAP_LINKS;
     btm_cb.pm_reg_db[0].mask = BTM_PM_REC_NOT_USED;
     btm_cb.pm_reg_db[1].mask = BTM_PM_REC_NOT_USED;
 
-    /* Notify that the pending command was aborted due to device reset.
-     * Retail uses status value 5 (BTM_PM_STS_ERROR with the no-SSR enum). */
+    /* Notify that the pending command was aborted due to device reset. */
     if (cb) {
         (*cb)(btm_cb.acl_db[btm_cb.pm_pend_link].remote_addr,
               BTM_PM_STS_ERROR, BTM_DEV_RESET, HCI_SUCCESS);
@@ -463,7 +456,3 @@ void btm_pm_proc_mode_change(UINT8 hci_status, UINT16 hci_handle, UINT8 mode, UI
         }
     }
 }
-
-/* BTM_IsPowerManagerOn is not emitted by the retail btm_pm unit (it is a
- * macro/inline elsewhere); do not define it here or the unit .text grows
- * past the split budget. */

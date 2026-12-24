@@ -1,16 +1,8 @@
-// Auto-scaffolded catalog TU for CriWare/src/sofdec/sfdcore/sfd/sfd_see
-// Replace stubs with high-level C/C++ during decomp.
+// sfd_see.c - seek information
 
-#include <harness_catalog.h>
-#include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_types.h"
+#include <types.h>
+#include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_int.h"
 
-s32 SFLIB_CheckHn(SfdHandle* h);
-s32 SFLIB_SetErr(void* h, u32 err_code);
-u32 SFTRN_IsSetup(void* self, u32 idx);
-u32 SFSET_GetCond(void* self, u32 idx);
-s32 SFCON_IsEndcodeSkip(void* self);
-s32 SFHDS_GetMuxVerNum(void* self);
-s32 UTY_MulDiv(s32 a, s32 b, s32 c);
 
 void sfsee_UpdateEByteRate(SfdHandle* self);
 
@@ -21,15 +13,15 @@ void SFSEE_InitHn(SfdSee* see) {
     see->seek.timeUnit = 1;
 }
 
-s32 SFD_EntrySeek(SfdHandle* self, void* seekData) {
+s32 SFD_EntrySeek(SfdHandle* self, SfdAvp* avplay) {
     if (SFLIB_CheckHn(self)) {
         return SFLIB_SetErr(NULL, 0xFF000151);
     }
-    self->see.avplay = seekData;
+    self->see.avplay = avplay;
     return 0;
 }
 
-void SFSEE_FixAvPlay(SfdHandle* self, int arg2, int arg3) {
+void SFSEE_FixAvPlay(SfdHandle* self, s32 arg2, s32 arg3) {
     SfdAvp* avplay = self->see.avplay;
 
     if (avplay == NULL) return;
@@ -54,15 +46,15 @@ void SFSEE_ExecServer(SfdHandle* self) {
 void sfsee_ExecHeadAnaly(SfdHandle* self) {
     s32 setup3_flag;
     s32 setup2_flag;
+    s32 setup1_flag;
     s32 ok1;
     s32 ok2;
-    s32 st;
     SfdAvp* avplay = self->see.avplay;
     s32 r3, r4;
 
     if (avplay->state != 0) return;
 
-    if (SFTRN_IsSetup(self, 3) != 0 && (s32)SFSET_GetCond(self, 6) == 1) {
+    if (SFTRN_IsSetup(self, 3) != 0 && SFSET_GetCond(self, 6) == 1) {
         setup3_flag = 1;
         if (avplay->adxtSync.seek == 0)
             ok1 = 1;
@@ -74,7 +66,7 @@ void sfsee_ExecHeadAnaly(SfdHandle* self) {
     }
     if (ok1 != 0) return;
 
-    if (SFTRN_IsSetup(self, 2) != 0 && (s32)SFSET_GetCond(self, 5) == 1) {
+    if (SFTRN_IsSetup(self, 2) != 0 && SFSET_GetCond(self, 5) == 1) {
         setup2_flag = 1;
         if (avplay->audHd.state == 0)
             ok2 = 1;
@@ -86,19 +78,19 @@ void sfsee_ExecHeadAnaly(SfdHandle* self) {
     }
     if (ok2 != 0) return;
 
-    st = SFTRN_IsSetup(self, 1);
-    if ((u32)(-st | st) >> 31) {
+    setup1_flag = SFTRN_IsSetup(self, 1) != 0;
+    if (setup1_flag) {
         avplay->mpsHd.state = 1;
         {
-            if (avplay->hdrImage != 0 && avplay->hdrByteRate > 0) {
+            if (avplay->fhd.info.active != 0 && avplay->fhd.info.byteRate > 0) {
                 s32 fileSize = avplay->fileSize;
-                s32 totalSize = avplay->hdrTotalSize;
+                s32 totalSize = avplay->fhd.info.maxPlyLenVid;
                 if (fileSize > 0 && totalSize > 0) {
                     r3 = UTY_MulDiv(fileSize, 1000, totalSize);
                 } else {
-                    r3 = avplay->hdrByteRate;
+                    r3 = avplay->fhd.info.byteRate;
                 }
-            } else if (avplay->hdrImage != 0 && SFHDS_GetMuxVerNum(self) < 0x6C) {
+            } else if (avplay->fhd.info.active != 0 && SFHDS_GetMuxVerNum(self) < 0x6C) {
                 r3 = (avplay->mpsHd.picRate * 2048) / 2018;
             } else {
                 r3 = avplay->mpsHd.picRate;

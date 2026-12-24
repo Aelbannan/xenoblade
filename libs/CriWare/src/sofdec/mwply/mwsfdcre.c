@@ -1,6 +1,8 @@
 // mwsfdcre.c - creation and destruction of a movie player
 
-#include <harness_catalog.h>
+#include <types.h>
+#include <stdio.h>
+#include <string.h>
 #include "libs/CriWare/src/sofdec/mwply/mwsfd_types.h"
 #include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_api.h"
 
@@ -29,24 +31,6 @@ s32 tab = 0;      /* output frames */
 s32 mwsfd_sisjadr = 0;
 s32 mwsfd_unreferenced[35] = {0}; /* name-guess */
 s32 sSfdBufAlign = 0x800; /* name-guess: read size of the stream buffers */
-extern SfdMpvPara sMpvInfo;
-extern SfdAdxtPara sAdxtConfig;
-extern SfdCreateCfg sSfdCondTblMode1;
-extern SfdCreateCfg sSfdCondTblMode2;
-extern SfdCreateCfg sSfdCondTblMode3;
-
-extern void MWSFLIB_SfdErrFunc(void* obj, s32 err);
-
-extern s32 MWSFSFX_CalcHnWorkSiz(s32 width, s32 height);
-extern struct SFXHandle* MWSFSFX_Create(void* work, u32 size, s32 width, s32 height);
-extern void MWSFSFX_Destroy(struct SFXHandle* sfx);
-extern void MWSFSFX_SetCompoMode(MWSFDPLY* self, s32 mode);
-extern s32 MWSFTAG_IsUseAinfSj(MwsfdCrePrm* prm);
-extern SJ MWSFTAG_CreateAinfSj(MWSFDPLY* self);
-extern void MWSFTAG_DestroyAinfSj(MWSFDPLY* self);
-
-extern int sprintf(char* buf, const char* fmt, ...);
-extern void* memset(void* dst, int val, size_t n);
 
 s32 mwsfcre_IsOuterFrmPoolUsed(MwsfdCrePrm* prm);
 MWSFDPLY* mwply_CreateSofdec(MwsfdCrePrm* prm); // name-guess: the body behind the traced API, like mwply_Destroy
@@ -587,17 +571,13 @@ void MWSFCRE_DestroySfd(MWSFDPLY* self) {
     }
 }
 
-
 void MWSFCRE_SetCondSfd(MWSFDPLY* ply, MwsfdCrePrm* prm, u32 a, u32 b) {
     SfdHandle* sfd = ply->sfd;
     SFD_SetCond(sfd, 8, 0);
     SFD_SetCond(sfd, 1, 1);
     SFD_SetCond(sfd, 0, 0);
 
-    /* Single-precision compare: if the float addition rounded up past the
-     * true integer value, walk the truncation back down by 1. The expression
-     * is intentionally re-written at each use (no temp var): MWCC must not
-     * CSE the four conversions. */
+    /* Round to the nearest integer */
     s32 ms = a * b * 1000;
     s32 n;
     if ((f32)(s32)(0.5f + ms) > 0.5f + ms) {
@@ -616,7 +596,6 @@ void MWSFCRE_SetCondSfd(MWSFDPLY* ply, MwsfdCrePrm* prm, u32 a, u32 b) {
     SFD_SetMpvCond(sfd, 5, 0);
 }
 
-
 s32 MWSFCRE_ResetSfdHn(MWSFDPLY* self) {
     SfdHandle* sfd = self->sfd;
     self->sfd = NULL;
@@ -633,7 +612,6 @@ s32 MWSFCRE_ResetSfdHn(MWSFDPLY* self) {
     mwsfcre_AttachPicUsrBuf(self);
     return 0;
 }
-
 
 MWSFDPLY* mwPlyCreateSofdec(MwsfdCrePrm* prm) {
     MWSFDPLY* ply;
@@ -699,7 +677,7 @@ MWSFDPLY* mwply_CreateSofdec(MwsfdCrePrm* prm) {
             MWSFSVM_Error("E3012102 Buffer format is invalid.");
             ok = 0;
         }
-        if (prm->numFrm > 0xe) {   /* signed compare in retail */
+        if (prm->numFrm > 0xe) {
             MWSFSVM_Error("E4110901 Number of frame pool exceeds 14.");
             ok = 0;
         }
@@ -856,7 +834,6 @@ MWSFDPLY* mwply_CreateSofdec(MwsfdCrePrm* prm) {
     return ply;
 }
 
-
 s32 mwsfcre_MallocCompoWork(MWSFDPLY* self) {
     MwsfdCrePrm* prm = &self->prm;
     s32 size = MWSFSFX_CalcHnWorkSiz(prm->width, prm->height);
@@ -884,9 +861,7 @@ s32 mwsfcre_MallocCompoWork(MWSFDPLY* self) {
     return 0;
 }
 
-
 void mwPlyDestroy(MWSFDPLY* self) { mwsfcre_Destroy(self); }
-
 
 void mwply_Destroy(MWSFDPLY* self) {
     if (self == NULL) {
@@ -967,7 +942,6 @@ void* mwPlyGetHdrInf(void* sfd, void* dst, u32 size) {
     }
     return dst;
 }
-
 
 /* Cuts size bytes off the work area of the player */
 u8* criware_803A0BA8(MWSFDPLY* self, u32 size) {

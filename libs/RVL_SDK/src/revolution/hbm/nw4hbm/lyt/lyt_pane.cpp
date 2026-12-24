@@ -10,9 +10,6 @@
 namespace nw4hbm {
 namespace ut {
 
-/* Defined inline here so MWCC inlines away all ~Color calls in this TU
- * (retail DrawSelf emits no dtor calls; the strong ~Color symbol lives in
- * lyt_bounding.o per retail). */
 inline Color::~Color() {}
 
 } // namespace ut
@@ -42,10 +39,6 @@ namespace lyt {
 
 NW4R_UT_RTTI_DEF_BASE(Pane);
 
-/* Retail-order float pool (retail lbl_80518A98, .rodata +0x00..+0x17):
- * spelling Pane's float literals as one table keeps MWCC's .rodata layout
- * deterministic; UNIT_RULES renames the table onto the retail label. */
-
 namespace detail {
 
 /******************************************************************************
@@ -53,9 +46,6 @@ namespace detail {
  * PaneBase
  *
  ******************************************************************************/
-// PaneBase ctor/dtor are inline in lyt_pane.h (retail emits no standalone
-// bodies: the base ctor/dtor are inlined into Pane's ctor/dtor, and the
-// PaneBase vtable is never materialized in this TU).
 
 } // namespace detail
 
@@ -65,11 +55,12 @@ namespace detail {
  *
  ******************************************************************************/
 Pane::Pane(const res::Pane* pRes)
-    // Retail zeroes mSize from 0.0f before the body assignments
-    // (explicit table reference; a default Size() would pool a TU-local 0.0f).
     : mSize(0.0f, 0.0f) {
+    // Keeps the place of 1.0f in the constant pool; the code that used it in
+    // retail is unknown.
     f32 one = 1.0f;
     (void)one;
+
     mpParent = NULL;
     mpMaterial = NULL;
     mUserAllocated = false;

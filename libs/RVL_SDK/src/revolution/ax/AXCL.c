@@ -262,7 +262,6 @@ u16 AXGetAuxAReturnVolume(void) {
     return __AXAuxAVolume;
 }
 
-extern u16 __AXAuxBVolume;
 u16 AXGetAuxBReturnVolume(void) {
     return __AXAuxBVolume;
 }

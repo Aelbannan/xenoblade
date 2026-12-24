@@ -9,8 +9,6 @@
 #include <nw4r/math.h>
 #include <nw4r/ut.h>
 
-// C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-
 namespace nw4r {
 namespace lyt {
 

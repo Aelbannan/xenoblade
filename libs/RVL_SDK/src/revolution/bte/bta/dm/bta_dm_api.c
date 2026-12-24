@@ -1,4 +1,4 @@
-// Decompiled BTA device-manager API layer (bta_dm_api.c).
+// BTA device-manager API.
 //
 // The message-driven APIs allocate a GKI buffer, stamp the DM/Search event
 // code and parameters into it, and hand it to the state machines via
@@ -235,9 +235,7 @@ tBTA_STATUS BTA_DmAddDevice(BD_ADDR bd_addr, LINK_KEY link_key,
     memset(trusted_mask_array, 0, sizeof(trusted_mask_array));
 
     /* Convert the BTA service-id bitmask into the BTM security trusted-mask
-       array.  Each BTM service id maps to word (id >> 5) and bit (id & 0x1f);
-       the bit is expressed the way the retail source did: id - (id & 0x1FE0),
-       which MWCC lowers to rlwinm + subf (equivalent to id & 0x1f). */
+       array.  Each BTM service id maps to word (id >> 5) and bit (id & 0x1f). */
     if (is_trusted) {
         for (; trusted_mask && (i < BTA_MAX_SERVICE_ID); i++) {
             if (trusted_mask & (1 << i)) {

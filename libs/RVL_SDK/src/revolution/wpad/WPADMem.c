@@ -1,12 +1,8 @@
-// Decompiled: WPADMem.c - Wii Remote memory block / extended register helpers
-// High-level C reconstruction of RVL_SDK/src/revolution/wpad/WPADMem
+// Wii Remote memory block / extended register helpers
 
 #include <revolution/OS.h>
 #include <revolution/wpad/WPAD.h>
 #include <revolution/wpad/WPADInternal.h>
-
-/* Defined in WPAD.c (retail bss object). */
-extern WPADCB* __rvl_p_wpadcb[WPAD_MAX_CONTROLLERS];
 
 void WPADiClearMemBlock(int index) {
     WPADCB* block = __rvl_p_wpadcb[index];

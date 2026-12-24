@@ -104,6 +104,7 @@ typedef struct DVDDirEntry{
 } DVDDirEntry;
 
 extern volatile u32 __DVDLayoutFormat;
+extern DVDCommandBlock __DVDStopMotorCommandBlock;
 
 void DVDInit(void);
 BOOL DVDReadAbsAsyncPrio(DVDCommandBlock* block, void* dst, u32 size,
@@ -124,6 +125,7 @@ void __DVDPrepareReset(void);
 BOOL __DVDTestAlarm(const struct OSAlarm* alarm);
 BOOL __DVDLowBreak(void);
 BOOL __DVDStopMotorAsync(DVDCommandBlock* block, DVDCommandCallback callback);
+BOOL DVDSetAutoInvalidation(BOOL autoInval);
 void __DVDRestartMotor(void);
 
 #ifdef __cplusplus

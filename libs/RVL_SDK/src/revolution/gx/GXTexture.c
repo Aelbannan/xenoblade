@@ -513,8 +513,6 @@ void GXInitTexObj(GXTexObj* obj, void* image_ptr, u16 width, u16 height, GXTexFm
 
 void GXInitTexObjCI(GXTexObj* obj, void* image_ptr, u16 width, u16 height, GXTexFmt format,
                     GXTexWrapMode wrap_s, GXTexWrapMode wrap_t, GXBool mipmap, u32 tlut_name) {
-    /* Retail: snap stack arg into saved GPR before bl; store tlutName before
-       clearing flags bit1 (lbz / stw / rlwinm / stb). */
     GXTexObjImpl* t = (GXTexObjImpl*)obj;
     u32 name = tlut_name;
     u8 flags;
@@ -842,7 +840,6 @@ void GXSetTexCoordCylWrap(GXTexCoordID coord, GXBool s_enable, GXBool t_enable) 
     GX_BP_SET_SU_SIZE_CYLINDRICWRAP(gxdt->suTs0[coord], s_enable);
     GX_BP_SET_SU_SIZE_CYLINDRICWRAP(gxdt->suTs1[coord], t_enable);
 
-    /* Retail beqlr after and.: flush only when the coord is manually enabled. */
     if (gxdt->tcsManEnab & (1 << coord)) {
         GX_BP_LOAD_REG(gxdt->suTs0[coord]);
         GX_BP_LOAD_REG(gxdt->suTs1[coord]);
@@ -947,9 +944,7 @@ void __GXSetSUTexRegs(void) {
 }
 
 void __GXSetTmemConfig(u32 config) {
-    /* Retail BP payloads (SETIMAGE1/2 even+odd banks). Do not rebuild via
-       TX_SETIMAGE*(addr>>5, 3, 3, …) - that overflows tmem into the RID byte
-       and emits 0xBB001E00-style junk vs retail 0xB30DDC00. */
+    /* Preload and cache regions of the even and odd texture memory banks. */
     switch (config) {
     case 2:
         GX_BP_LOAD_REG(0x8C0D8000);

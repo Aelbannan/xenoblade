@@ -1,6 +1,6 @@
 // sfx_cnv.c - conversion of a decoded frame through the pixel converters (CFT)
 
-#include <harness_catalog.h>
+#include <types.h>
 #include "libs/CriWare/src/sofdec/sfx/sfx_types.h"
 
 void sfxcnv_ExecCnvFrmByCbFunc(SFXHandle* self, SFXStmInf* inf, SFXCftBuf* dst, BOOL useTbl);
@@ -97,7 +97,6 @@ void sfxcnv_MakeTable(SFXHandle* self, SFXStmInf* inf, s32 tblType) {
 
     self->tblType = tblType;
 
-    /* Retail dispatches with a compare chain (no address jumptable). */
     switch (tblType) {
     case 0x0B:
     case 0x0D:
@@ -130,12 +129,12 @@ void sfxcnv_MakeTable(SFXHandle* self, SFXStmInf* inf, s32 tblType) {
     }
 }
 
-// dead-stripped: retail pool string "E202282: SFX_MakeTblZ16 : zclip is not set." (pool +0x62)
+// dead-stripped: retail pool string "E202282: SFX_MakeTblZ16 : zclip is not set."
 void SFX_MakeTblZ16(void) {
     SFXLIB_Error(NULL, NULL, "E202282: SFX_MakeTblZ16 : zclip is not set.");
 }
 
-// dead-stripped: retail pool string "E202281: SFX_MakeTblZ32 : zclip is not set." (pool +0x8E)
+// dead-stripped: retail pool string "E202281: SFX_MakeTblZ32 : zclip is not set."
 void SFX_MakeTblZ32(void) {
     SFXLIB_Error(NULL, NULL, "E202281: SFX_MakeTblZ32 : zclip is not set.");
 }

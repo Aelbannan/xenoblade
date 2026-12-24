@@ -3,12 +3,6 @@
 
 #include <cstring>
 
-// Retail .sdata2 float-pool entries shared by the AxVoice src helpers
-// (retail .sdata2 pool; values confirmed against retail). Global-scope variable
-// declarations are not mangled by MWCC; referencing the labels keeps the
-// sda21 relocs pointed at the shared pool entries instead of TU-local
-// duplicates.
-
 // IsNeedNextUpdate is a real const member declared in snd_AxVoice.h.
 namespace nw4r {
 namespace snd {
@@ -24,8 +18,6 @@ AxVoice::AxVoice()
 AxVoice::~AxVoice() {}
 
 void AxVoice::Setup(const void* pWave, SampleFormat fmt, int rate) {
-    // Retail inlines the interrupt guard here as plain
-    // OSDisableInterrupts/OSRestoreInterrupts calls.
     u32 enabled = OSDisableInterrupts();
 
     mWaveData = pWave;
@@ -179,8 +171,6 @@ void AxVoice::VoiceCallback(void* pArg) {
 
 u32 AxVoice::GetDspAddressBySample(const void* pBase, u32 samples,
                                    SampleFormat fmt) {
-    // Fresh-temp form: keeps the cached pointer live across repeated inlined
-    // expansions of this helper (retail copies then conditionally overwrites).
     const void* pPhys = pBase;
     if (pBase != NULL) {
         pPhys = OSCachedToPhysical(pBase);
@@ -536,7 +526,6 @@ bool AxVoice::SetMix(const MixParam& rParam) {
     }
 
     if (mFirstMixUpdateFlag || !IsRun()) {
-        // Retail copies field-by-field (12x lhz/sth), not as a struct assign.
         mMixPrev.vL = rParam.vL;
         mMixPrev.vR = rParam.vR;
         mMixPrev.vS = rParam.vS;
@@ -552,14 +541,10 @@ bool AxVoice::SetMix(const MixParam& rParam) {
         mFirstMixUpdateFlag = false;
     }
 
-    // Retail keeps the "any field changed" test out-of-line in a const
-    // member helper; declared below with its retail entry point.
     bool needUpdate = IsNeedNextUpdate(rParam);
 
     AXPBMIX mix;
 
-    // Interleaved per-channel: retail batches the value fills first and
-    // defers every delta computation until after them.
     mix.vL = mMixPrev.vL;
     mix.vR = mMixPrev.vR;
     mix.vS = mMixPrev.vS;
@@ -573,7 +558,6 @@ bool AxVoice::SetMix(const MixParam& rParam) {
     mix.vAuxCR = mMixPrev.vAuxCR;
     mix.vAuxCS = mMixPrev.vAuxCS;
 
-    // Retail guards each delta with an explicit equality fast-path.
     int vDeltaL = (mMixPrev.vL == rParam.vL)
                       ? 0
                       : CalcAxvpbDelta(mMixPrev.vL, rParam.vL);
@@ -742,8 +726,7 @@ void AxVoice::SetSrc(f32 ratio, bool initial) {
     }
 
     if (initial) {
-        // Local (not the parameter): retail keeps this in scratch floats.
-        // Retail clamps the ratio only when (re)initializing the SRC block.
+        // The ratio is only clamped when the SRC block is (re)initialized.
         f32 dspRatio = ut::Clamp(
             GetDspRatio(ratio), 0.0f, 65535.0f);
 

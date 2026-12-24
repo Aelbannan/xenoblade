@@ -1,11 +1,8 @@
-// bta_hh_act.c -- BTA HID Host action functions.
-// High-level C reconstruction matching
-// build/us/asm/RVL_SDK/src/revolution/bte/bta/hh/bta_hh_act.s
-// (retail object: build/us/obj/RVL_SDK/src/revolution/bte/bta/hh/bta_hh_act.o)
+// BTA HID host action functions.
 
 #include <string.h>
 
-#include <harness_catalog.h>
+#include <types.h>
 
 #include <revolution/BTE/gki/platform/data_types.h>
 #include <revolution/BTE/stack/include/bt_types.h>
@@ -26,8 +23,7 @@ void bta_hh_cback(UINT8 dev_handle, UINT8 event, UINT32 data, BT_HDR *p_data);
 /*  Local helpers                                                      */
 /* ------------------------------------------------------------------ */
 
-/* Name of the event a device control block is waiting for.  MWCC
- * auto-inlines this at every trace call site (no standalone copy). */
+/* Name of the event a device control block is waiting for. */
 static char const *bta_hh_get_w4_event(UINT16 event)
 {
     switch (event) {
@@ -380,8 +376,7 @@ void bta_hh_open_act(tBTA_HH_DEV_CB *p_cb, tBTA_HH_DATA *p_data)
     }
 }
 
-/* Map a HID handshake result code to a BTA HH status.  MWCC auto-inlines
- * this at every use site (no standalone copy). */
+/* Map a HID handshake result code to a BTA HH status. */
 static tBTA_HH_STATUS bta_hh_get_trans_status(UINT32 result)
 {
     switch (result) {
@@ -421,9 +416,7 @@ void bta_hh_data_act(tBTA_HH_DEV_CB *p_cb, tBTA_HH_DATA *p_data)
     utl_freebuf((void **)&p_buf);
 }
 
-/* Handshake event from the HID host.  (Not part of the active batch; the
- * full body keeps this TU's string pool and jump tables in the retail
- * order so the sibling functions match byte-for-byte.) */
+/* Handshake event from the HID host. */
 void bta_hh_handsk_act(tBTA_HH_DEV_CB *p_cb, tBTA_HH_DATA *p_data)
 {
     tBTA_HH_CBDATA cback_data;

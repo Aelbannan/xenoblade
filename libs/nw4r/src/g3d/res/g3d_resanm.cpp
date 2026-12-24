@@ -2,9 +2,6 @@
 #include <nw4r/math.h>
 #include <nw4r/ut.h>
 
-// Retail float-pool constants (SDA21 relocs must reference these names).
-// Global-scope externs: MWCC does not mangle global-scope variable names.
-
 namespace nw4r {
 namespace g3d {
 namespace detail {
@@ -90,10 +87,7 @@ f32 GetResKeyFrameAnmResult(const ResKeyFrameAnmData* pData, f32 frame) {
 u32 GetResColorAnmResult(const ResColorAnmFramesData* pData, f32 frame) {
     const u32* pColorArray = pData->frameColors;
 
-    // modf splits frame into integer/fractional parts (both as double).
-    // The fractional part is narrowed to single precision for the zero test
-    // and the ratio multiply, and the integral part is narrowed too before
-    // the fctiwz conversion (retail emits frsp before fctiwz).
+    // Split the frame into its whole and fractional parts.
     f64 intPart;
     f64 fracPart = modf(frame, &intPart);
     f32 frac32 = static_cast<f32>(fracPart);
@@ -104,9 +98,6 @@ u32 GetResColorAnmResult(const ResColorAnmFramesData* pData, f32 frame) {
         return pColorArray[intFrame];
     }
 
-    // GXColor (plain byte struct, no user-declared destructor) is used here
-    // instead of ut::Color: by-value Color temporaries make MWCC emit an
-    // orphan weak __dt__Color the retail linker GC'd (+0x40 .text).
     GXColor left;
     GXColor right;
     *reinterpret_cast<u32*>(&left) = pColorArray[intFrame];

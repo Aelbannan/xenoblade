@@ -1,11 +1,9 @@
 // Timer of the SFD library and the time accumulators.
 // libs/CriWare/src/sofdec/sfdcore/sfd/sfd_tmr.c
 
-#include <harness_catalog.h>
+#include <types.h>
 #include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_int.h"
 
-u64 UTY_GetTmrUnit(void);
-u64 UTY_GetTmr(void);
 
 s64 sftmr_tmrunit; /* counts per second of the timer in use */
 

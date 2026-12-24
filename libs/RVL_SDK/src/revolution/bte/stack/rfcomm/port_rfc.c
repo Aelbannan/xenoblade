@@ -1,10 +1,7 @@
-// Decompiled: libs/RVL_SDK/src/revolution/bte/stack/rfcomm/port_rfc.c
-// High-level C reconstruction of the RFCOMM port layer (Broadcom BTE/Bluedroid).
+// RFCOMM port layer.
 //
 // These functions glue the RFCOMM multiplexer (tRFC_MCB) to the port objects
-// (tPORT) held in the global rfc_cb control block.  Structure field offsets
-// were recovered from the retail assembly and cross-checked against the
-// already-decompiled sibling unit port_utils.c.
+// (tPORT) held in the global rfc_cb control block.
 //
 // PORT_* functions here are the callbacks invoked by the RFCOMM multiplexer
 // finite-state machines (rfc_mx_fsm.c / rfc_port_fsm.c): start/parameter
@@ -12,7 +9,7 @@
 // delivery.  Events reported to the application through p_mgmt_cb mirror the
 // serial-port event bits defined in port_api.c (PORT_EV_*).
 
-#include <harness_catalog.h>
+#include <types.h>
 #include <string.h>
 
 #include "revolution/BTE/stack/rfcomm/rfc_int.h"

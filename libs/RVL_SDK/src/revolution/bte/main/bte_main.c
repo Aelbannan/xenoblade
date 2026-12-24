@@ -1,5 +1,4 @@
-// Decompiled: bte_main.c - BTE (Bluetooth Embedded) main entry points
-// High-level C reconstruction of RVL_SDK/src/revolution/bte/main/bte_main
+// bte_main.c - start and end of the Bluetooth stack
 
 #include <revolution/OS.h>
 
@@ -8,33 +7,23 @@
 #include <revolution/BTE/stack/include/btu.h>
 #include <revolution/BTE/bta/include/bta_api.h>
 #include <revolution/BTE/rvl/uusb_ppc.h>
+#include <revolution/bte/include/bte.h>
 #include <revolution/bte/main/bte_hcisu.h>
 
 /* USB application info callback (set by BTA_Init via BTE_Init); NULL = none */
 typedef void (*tBTE_APP_INFO_CB)(int);
 
-/* --- externs (defined in sibling bte units) --- */
-extern tHCI_IF hcisu_h2;
-extern void bte_hcisu_task(int);
-extern void bte_hcisu_close(void);
-extern void btu_task_init(void);
-extern void btu_task_msg_handler(void);
-
-// Defined here to reproduce the retail .bss/.sbss/.sdata allocations.
-volatile u32 bte_target_mode = 0;
+volatile UINT8 bte_target_mode = 0;
 tBTE_APP_INFO_CB _bte_app_info = NULL;
 char __BTUInterruptHandlerStack[0x1000] ALIGN(32);
 
-// retail .sdata symbol bte_hcisu_h2_cfg is 8 bytes; the header type tHCI_CFG
-// is only 4, so back the symbol with an 8-byte array and alias the 4-byte view.
-static u8 bte_hcisu_h2_cfg_data[8] = {0x0a, 0x5c, 0x21, 0x01, 0x00, 0x00, 0x00, 0x00};
-#define bte_hcisu_h2_cfg (*(tHCI_CFG*)bte_hcisu_h2_cfg_data)
+tHCI_CFG bte_hcisu_h2_cfg = {0x0a5c, 0x2101};
 
 static OSAlarm _bte_alarm;
 
 void BTUInterruptHandler(OSAlarm* pAlarm, OSContext* pCtx) {
     OSSwitchFiber((void*)btu_task_msg_handler,
-                  (void*)(__BTUInterruptHandlerStack + 0x1000));
+                  __BTUInterruptHandlerStack + sizeof(__BTUInterruptHandlerStack));
 }
 
 BOOLEAN BTA_Init(void) {

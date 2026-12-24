@@ -7,10 +7,6 @@
 #include <nw4r/g3d/g3d_scnmdlsmpl.h>
 #include <nw4r/g3d/res/g3d_resmat.h>
 
-// ---------------------------------------------------------------------------
-// C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-// ---------------------------------------------------------------------------
-
 namespace nw4r {
 namespace g3d {
 
@@ -33,10 +29,7 @@ public:
 
         ResTexSrt GetResTexSrtEx();
 
-        // Retail's "Ex" accessors (no non-Ex sibling in this unit). Their names
-        // are shifted one field against the declarations above: the retail
-        // bodies read/write mPix and mTevColor, and only GetResTevEx uses its
-        // own member (verified against the retail bodies byte-for-byte).
+        // The first two return mPix and mTevColor, despite their (guessed) names.
         ResMatPix GetResMatIndMtxAndScaleEx();
         ResMatTevColor GetResMatTexCoordGenEx();
         ResTev GetResTevEx();

@@ -27,8 +27,6 @@ void Bounding::DrawSelf(const DrawInfo& rInfo) {
 namespace nw4hbm {
 namespace ut {
 
-/* Emitted here to match the retail binary: only lyt_bounding.o defines the
- * ut::Color destructor (other lyt TUs reference it via __destroy_arr). */
 Color::~Color() {}
 
 } // namespace ut

@@ -12,14 +12,6 @@ volatile BOOL __OSIsReturnToIdle;
 u32 bootThisDol;
 
 static void KillThreads(void);
-void __OSHotResetForError(void);
-
-extern BOOL __OSInNandBoot;
-extern void __OSReboot(u32 resetCode, u32 bootDol);
-extern void __OSRelaunchTitle(u32 resetCode);
-extern BOOL OSPlayTimeIsLimited(void);
-extern s32 __OSGetPlayTime(void* ticketView, u32* out1, s32* out2);
-extern void __OSWriteExpiredFlagIfSet(void);
 
 void OSRegisterShutdownFunction(OSShutdownFunctionInfo* info) {
     OSShutdownFunctionInfo* it;
@@ -87,8 +79,6 @@ void __OSShutdownDevices(u32 event) {
     BOOL keepEnable;
 
     switch (event) {
-    // Retail: (event-5)<=1 → {RETURN_TO_MENU,LAUNCH_APP}, else FATAL.
-    // RESTART (4) keeps recalibration enabled (unlike ogws switch grouping).
     case OS_SD_EVENT_FATAL:
     case OS_SD_EVENT_RETURN_TO_MENU:
     case OS_SD_EVENT_LAUNCH_APP:
@@ -226,9 +216,6 @@ void OSRestart(u32 resetCode) {
 }
 
 void __OSReturnToMenu(u8 menuMode) {
-    /* Three OSStateFlags: retail frame -0x90 at 0x58/0x38/0x18.
-     * Soft-cap ~95%: early strBase lands in r31 (retail r30); disc/ticket in r30
-     * (retail r31). Decl-order / union / CSE-hoist experiments did not flip it. */
     OSStateFlags stateFlags;
     OSStateFlags stateFlagsEsp;
     OSStateFlags stateFlagsAlloc;
@@ -279,13 +266,13 @@ void __OSReturnToMenu(u8 menuMode) {
     memset(ticketView, 0, 0xE0);
     if (ESP_DiGetTicketView(NULL, ticketView) == 0) {
         if (OSPlayTimeIsLimited()) {
-            u32 unk;
-            s32 playTime;
+            s32 limitType;
+            u32 remaining;
 
-            unk = 0;
-            playTime = -1;
-            __OSGetPlayTime(ticketView, &unk, &playTime);
-            if (playTime == 0) {
+            limitType = 0;
+            remaining = -1;
+            __OSGetPlayTime(ticketView, &limitType, &remaining);
+            if (remaining == 0) {
                 __OSWriteExpiredFlagIfSet();
             }
         }
@@ -306,8 +293,8 @@ void OSReturnToMenu(void) {
     OSPanic("OSReset.c", 895, "OSReturnToMenu(): Falied to boot system menu.\n");
 }
 
-/* Public SDK reset paths; the game build dead-strips these functions but
- * MWCC keeps their literals in this TU's string pool. */
+/* Nothing in the game calls the functions below, so retail's linker dropped them;
+ * their strings are still in .data. */
 // name-guess: name from the panic string; no retail symbol/body survives dead-strip, line 1010 guessed
 void OSReturnToDataManager(void) {
     OSPanic("OSReset.c", 1010,

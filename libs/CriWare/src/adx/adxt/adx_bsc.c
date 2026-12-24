@@ -1,16 +1,13 @@
 // ADX basic decoder: decodes one block of ADX, WAV, AIFF, AU, SPSD or AHX data per call.
 // libs/CriWare/src/adx/adxt/adx_bsc.c
 
-#include <harness_catalog.h>
+#include <types.h>
 #include "libs/CriWare/src/adx/adxt/adx_bsc.h"
 #include "libs/CriWare/src/adx/adxt/adx_dcd.h"
 #include "libs/CriWare/src/adx/adxt/adx_xpnd.h"
-
-void ADXCRS_Lock(void);
-void ADXCRS_Unlock(void);
-void CRICRW_Sprintf(char* buf, int size, const char* fmt, ...);
-void ADXERR_CallErrFunc1_(const char* msg);
-void ADXERR_CallErrFunc2_(const char* msg, const char* detail);
+#include "libs/CriWare/src/adx/std/cri_crw_std.h"
+#include "libs/CriWare/src/adx/adxt/adx_errs.h"
+#include "libs/CriWare/src/adx/adxt/adx_crs.h"
 
 #define ADXB_NUM_HN 16
 

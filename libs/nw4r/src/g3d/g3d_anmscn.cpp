@@ -234,8 +234,6 @@ AnmScnRes::AnmScnRes(MEMAllocator* pAllocator, ResAnmScn res,
                      LightAnmResult* pLightCache, FogAnmResult* pFogCache,
                      CameraAnmResult* pCameraCache)
     : AnmScn(pAllocator),
-      // Signed intermediate forces MWCC's signed int->f32 conversion path
-      // (xoris 0x8000 + 0x43300000 magic), matching retail.
       FrameCtrl(0.0f,
                 static_cast<f32>(static_cast<s32>(res.ref().info.numFrame)),
                 GetAnmPlayPolicy(res.ref().info.policy)),
@@ -375,8 +373,6 @@ void AnmScnRes::GetLight(LightObj* pDiff, LightObj* pSpec, u32 refNumber) {
 
     LightAnmResult* pResult = GetLightResult(&result, refNumber);
 
-    // Written as if/else so the disabled path lands at the end of the
-    // function like retail.
     if (pResult->flags & LightAnmResult::FLAG_LIGHT_ENABLE) {
         if (pDiff != NULL) {
             MakeDiffuseLightObj(pDiff, pResult);
@@ -434,7 +430,6 @@ void AnmScnRes::GetFog(Fog fog, u32 refNumber) {
 
     fog.SetZ(pResult->startz, pResult->endz);
 
-    // Copied through a local so the read is unconditional, matching retail
     ut::Color color = pResult->color;
 
     if (fog.ptr() != NULL) {

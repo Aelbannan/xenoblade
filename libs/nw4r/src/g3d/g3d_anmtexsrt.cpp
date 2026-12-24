@@ -1,7 +1,4 @@
-// Auto-scaffolded catalog TU for nw4r/src/g3d/g3d_anmtexsrt
-// Replace stubs with high-level C/C++ during decomp.
-
-#include <harness_catalog.h>
+#include <types.h>
 #include <nw4r/g3d.h>
 #include <nw4r/g3d/g3d_anmtexsrt.h>
 
@@ -233,7 +230,6 @@ void AnmObjTexSrtNode::G3dProc(u32 task, u32 param, void* pInfo) {
  * AnmObjTexSrtRes
  *
  ******************************************************************************/
-// Retail-stripped (always inlined); defined ahead of its callers.
 inline void AnmObjTexSrtRes::UpdateCache() {
     f32 frame = GetFrm();
 
@@ -340,8 +336,6 @@ bool AnmObjTexSrtRes::Bind(ResMdl mdl) {
     bool bound = false;
 
     for (u16 i = 0; i < numMat; i++) {
-        // Inlined GetMatAnm(): dictionary lookup may fail at every offset
-        // level, hence the nested null checks in retail.
         const ResAnmTexSrtMatData* pData = mRes.GetMatAnm(i);
         const char* pName = reinterpret_cast<const char*>(
             static_cast<ptrdiff_t>(pData->name) +

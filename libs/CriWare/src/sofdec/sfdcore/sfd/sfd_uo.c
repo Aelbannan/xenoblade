@@ -5,18 +5,12 @@
 // unit (SFBUF) watches via SFBUF_SetUoch. Most lifecycle entry points are
 // no-ops in this build; only SetUsrSj / ExecServer / Create carry logic.
 
-#include <harness_catalog.h>
-#include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_buf.h"
+#include <types.h>
+#include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_int.h"
 
 /* sfd_lib.c */
-extern s32 SFLIB_SetErr(SfdHandle* h, u32 err_code);
-extern s32 SFLIB_CheckHn(SfdHandle* h);
 /* sfd_buf.c */
 /* sfd_trn.c */
-extern s32 SFTRN_GetTermFlg(SfdHandle* self, s32 ch);
-extern s32 SFTRN_GetPrepFlg(SfdHandle* self, s32 ch);
-extern void SFTRN_SetTermFlg(SfdHandle* self, s32 ch, s32 val);
-extern void SFTRN_SetPrepFlg(SfdHandle* self, s32 ch, s32 val);
 
 /*
  * Register the joint that receives the packets of user stream `ch`; fn is
@@ -41,9 +35,9 @@ s32 SFD_SetUsrSj(SfdHandle* self, s32 ch, SJ sj, void (*fn)(SfdHandle* self, s32
     return 0;
 }
 
-int SFUO_Init(void) { return 0x0; }
+s32 SFUO_Init(void) { return 0x0; }
 
-int SFUO_Finish(void) { return 0x0; }
+s32 SFUO_Finish(void) { return 0x0; }
 
 /*
  * Per-frame server callback: mirror the buffer unit's terminate/prepare
@@ -79,15 +73,15 @@ s32 SFUO_Create(SfdHandle* self) {
     return 0;
 }
 
-int SFUO_Destroy(void) { return 0x0; }
+s32 SFUO_Destroy(void) { return 0x0; }
 
-int SFUO_RequestStop(void) { return 0x0; }
+s32 SFUO_RequestStop(void) { return 0x0; }
 
-int SFUO_Start(void) { return 0x0; }
+s32 SFUO_Start(void) { return 0x0; }
 
-int SFUO_Stop(void) { return 0x0; }
+s32 SFUO_Stop(void) { return 0x0; }
 
-int SFUO_Pause(void) { return 0x0; }
+s32 SFUO_Pause(void) { return 0x0; }
 
 /* Read/write accessors are unsupported on this unit's channel type. */
 s32 SFUO_GetWrite(SfdHandle* h) {
@@ -106,7 +100,7 @@ s32 SFUO_AddRead(SfdHandle* h) {
     return SFLIB_SetErr(h, 0xff000601);
 }
 
-int SFUO_Seek(void) { return 0x0; }
+s32 SFUO_Seek(void) { return 0x0; }
 
 /* SFD transport interface table for the UO channel. */
 const SfdTrIf SFD_tr_uo = {

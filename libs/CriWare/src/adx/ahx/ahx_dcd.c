@@ -1,7 +1,7 @@
 // AHX decoder: MPEG audio layer 2 style frames of 1152 samples, decoded 96 samples at a time.
 // libs/CriWare/src/adx/ahx/ahx_dcd.c
 
-#include <harness_catalog.h>
+#include <types.h>
 #include "libs/CriWare/src/adx/adxt/adx_bsc.h"
 #include "libs/CriWare/src/adx/ahx/ahx_dcd.h"
 #include "libs/CriWare/src/adx/ahx/ahx_sbf.h"

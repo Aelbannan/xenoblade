@@ -1,12 +1,10 @@
 // Servers of the movie players: vsync, decoding and start/stop requests.
 // libs/CriWare/src/sofdec/mwply/mwsfdsvr.c
 
-#include <harness_catalog.h>
+#include <types.h>
 #include "libs/CriWare/src/sofdec/mwply/mwsfd_types.h"
 #include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_api.h"
 #include "libs/CriWare/src/adx/adxt/adxm.h"
-
-s32 SJUNI_GetNumChunk(SJ sj, s32 id);
 
 s32 mwsfsvr_DecodeServer(void* obj);
 s32 mwply_ExecSvrHndl(MWSFDPLY* self);

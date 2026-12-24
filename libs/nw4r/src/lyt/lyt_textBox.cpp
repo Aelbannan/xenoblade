@@ -24,8 +24,6 @@ ut::Color GetColor(const GXColorS10& rColor16) {
     return ut::Color(color8);
 }
 
-// CalcStringRectImpl / CalcLineRectImpl: anonymous-namespace helpers (retail
-// scope nw4r::lyt::@unnamed@lyt_textBox_cpp@).
 template <typename T>
 int CalcLineRectImpl(ut::Rect* pRect, ut::TextWriterBase<T>* pWriter,
                      const T* pStr, int len, f32 width, bool* pHasNextLine);
@@ -221,7 +219,6 @@ void CalcStringRectImpl(ut::Rect* pRect, ut::TextWriterBase<T>* pWriter,
  * TextBox
  *
  ******************************************************************************/
-// Inlined by both constructors (retail has no out-of-line Init symbol).
 inline void TextBox::Init(u16 len) {
     mTextBuf = NULL;
     mTextBufBytes = 0;
@@ -443,10 +440,7 @@ void TextBox::AllocStringBuffer(u16 minLen) {
 
 void TextBox::FreeStringBuffer() {
     if (mTextBuf != NULL) {
-        if (mTextBuf != NULL) {  // retail keeps the redundant re-check
-            // Layout::FreeMemory spelled out so the allocator is referenced by
-            // its retail label (lbl_eu_80665478) instead of the mangled
-            // static-member name (mspAllocator -> lbl_eu_80665488 postprocess).
+        if (mTextBuf != NULL) {
             Layout::FreeMemory(mTextBuf);
         }
         mTextBuf = NULL;
@@ -470,13 +464,11 @@ u16 TextBox::SetStringImpl(const wchar_t* pStr, u16 pos, u32 len) {
         return 0;
     }
 
-    // Retail inlines GetStringBufferLength() here.
     const u16 maxlen = GetStringBufferLength();
     if (pos >= maxlen) {
         return 0;
     }
 
-    // Retail computes the clamp bound first, then copies len.
     const u32 diff = maxlen - pos;
     u32 chars = len;
     if (chars > diff) {

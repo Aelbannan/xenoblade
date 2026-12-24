@@ -81,34 +81,7 @@ bool SoundArchivePlayer::Setup(const SoundArchive* pArchive, void* pMramBuffer,
         return false;
     }
 
-    // SetupStrmBuffer + GetRequiredStrmBufferSize were inlined by MWCC into
-    // a single body whose result lands in one bool: an info read for the
-    // size check, then another for the channel count handed to the pool.
-    int channels = 0;
-
-    SoundArchive::SoundArchivePlayerInfo reqInfo;
-    if (pArchive->ReadSoundArchivePlayerInfo(&reqInfo)) {
-        channels = reqInfo.strmChannelCount;
-    }
-
-    bool result;
-
-    if (strmBufferSize < static_cast<u32>(channels) * 0xA000) {
-        result = false;
-    } else {
-        channels = 0;
-
-        SoundArchive::SoundArchivePlayerInfo info;
-        if (pArchive->ReadSoundArchivePlayerInfo(&info)) {
-            channels = info.strmChannelCount;
-        }
-
-        mStrmBufferPool.Setup(pStrmBuffer, strmBufferSize, channels);
-
-        result = true;
-    }
-
-    if (!result) {
+    if (!SetupStrmBuffer(pArchive, pStrmBuffer, strmBufferSize)) {
         return false;
     }
 
@@ -116,28 +89,6 @@ bool SoundArchivePlayer::Setup(const SoundArchive* pArchive, void* pMramBuffer,
 
     return true;
 }
-
-// TU-local stand-in for SoundInstanceManager with public members; layout
-// matches the real manager (pool 0x00, priority list 0x04, mutex 0x10).
-template <typename T> class SapInstanceManager {
-public:
-    void Destroy(void* pBuffer, u32 size) {
-        ut::detail::AutoLock<OSMutex> lock(mMutex);
-        mPool.Destroy(pBuffer, size);
-    }
-
-    // Retail headers over-allocate instance strides, so the pool Create
-    // needs an explicit stride rather than sizeof(T).
-    u32 Create(void* pBuffer, u32 size, u32 stride) {
-        ut::detail::AutoLock<OSMutex> lock(mMutex);
-        return reinterpret_cast<detail::PoolImpl*>(&mPool)
-            ->CreateImpl(pBuffer, size, stride);
-    }
-
-    detail::MemoryPool<T> mPool; // at 0x0
-    char field_0x4[0x0C];        // priority list (unused here)
-    OSMutex mMutex;              // at 0x10
-};
 
 void SoundArchivePlayer::Shutdown() {
     mSoundArchive = NULL;
@@ -194,13 +145,10 @@ u32 SoundArchivePlayer::GetRequiredMemSize(const SoundArchive* pArchive) {
 
     SoundArchive::SoundArchivePlayerInfo info;
     if (pArchive->ReadSoundArchivePlayerInfo(&info)) {
-        // clang-format off
-        // Retail instance sizes (headers over-allocate)
-        size += ut::RoundUp(info.seqSoundCount  * 0x4d0, 4);   // SeqSound
-        size += ut::RoundUp(info.strmSoundCount * 0x10d0, 4);  // StrmSound
-        size += ut::RoundUp(info.waveSoundCount * 0x250, 4);   // WaveSound
-        size += ut::RoundUp(info.seqTrackCount  * 0xcc, 4);    // MmlSeqTrack
-        // clang-format on
+        size += ut::RoundUp(info.seqSoundCount * sizeof(detail::SeqSound), 4);
+        size += ut::RoundUp(info.strmSoundCount * sizeof(detail::StrmSound), 4);
+        size += ut::RoundUp(info.waveSoundCount * sizeof(detail::WaveSound), 4);
+        size += ut::RoundUp(info.seqTrackCount * sizeof(detail::MmlSeqTrack), 4);
     }
 
     size += (pArchive->detail_GetFileCount() *
@@ -224,84 +172,6 @@ u32 SoundArchivePlayer::GetRequiredStrmBufferSize(
     return strmChannels * 0xA000;
 }
 
-// Single-call-site stage helpers: retail compiles each of these inlined
-// into SetupMram (bounds-check first, then carve the block off *ppBuffer).
-namespace {
-
-// Pool stages: the instance-manager Create locks its own mutex; the pool
-// receives the raw byte count while the rounded size only drives the
-// bounds check and the buffer-pointer advance.
-bool SapSetupSeqSoundPool(SapInstanceManager<detail::SeqSound>* pMgr,
-                          void** ppBuffer, void* pEnd, int sounds) {
-    u32 requireSize = sounds * 0x4d0; // retail SeqSound stride (over-allocated)
-
-    void* pSoundEnd =
-        ut::RoundUp(ut::AddOffsetToPtr(*ppBuffer, requireSize), 4);
-
-    if (ut::ComparePtr(pSoundEnd, pEnd) > 0) {
-        return false;
-    }
-
-    pMgr->Create(*ppBuffer, requireSize, 0x4d0);
-    *ppBuffer = pSoundEnd;
-
-    return true;
-}
-
-bool SapSetupStrmSoundPool(SapInstanceManager<detail::StrmSound>* pMgr,
-                           void** ppBuffer, void* pEnd, int sounds) {
-    u32 requireSize = sounds * 0x10d0; // retail StrmSound stride
-
-    void* pSoundEnd =
-        ut::RoundUp(ut::AddOffsetToPtr(*ppBuffer, requireSize), 4);
-
-    if (ut::ComparePtr(pSoundEnd, pEnd) > 0) {
-        return false;
-    }
-
-    pMgr->Create(*ppBuffer, requireSize, 0x10d0);
-    *ppBuffer = pSoundEnd;
-
-    return true;
-}
-
-bool SapSetupWaveSoundPool(
-    detail::SoundInstanceManager<detail::WaveSound>* pMgr, void** ppBuffer,
-    void* pEnd, int sounds) {
-    u32 requireSize = sounds * 0x250; // retail WaveSound stride
-
-    void* pSoundEnd =
-        ut::RoundUp(ut::AddOffsetToPtr(*ppBuffer, requireSize), 4);
-
-    if (ut::ComparePtr(pSoundEnd, pEnd) > 0) {
-        return false;
-    }
-
-    pMgr->Create(*ppBuffer, requireSize);
-    *ppBuffer = pSoundEnd;
-
-    return true;
-}
-
-bool SapSetupSeqTrackPool(detail::MmlSeqTrackAllocator* pAllocator,
-                          void** ppBuffer, void* pEnd, int tracks) {
-    u32 requireSize = tracks * 0xcc; // retail MmlSeqTrack stride
-
-    void* pTrackEnd =
-        ut::RoundUp(ut::AddOffsetToPtr(*ppBuffer, requireSize), 4);
-
-    if (ut::ComparePtr(pTrackEnd, pEnd) > 0) {
-        return false;
-    }
-
-    pAllocator->Create(*ppBuffer, requireSize);
-    *ppBuffer = pTrackEnd;
-
-    return true;
-}
-
-} // namespace
-
 bool SoundArchivePlayer::SetupMram(const SoundArchive* pArchive, void* pBuffer,
                                    u32 bufferSize) {
     void* pPtr = pBuffer;
@@ -321,27 +191,19 @@ bool SoundArchivePlayer::SetupMram(const SoundArchive* pArchive, void* pBuffer,
 
     SoundArchive::SoundArchivePlayerInfo info;
     if (pArchive->ReadSoundArchivePlayerInfo(&info)) {
-        if (!SapSetupSeqSoundPool(
-                reinterpret_cast<SapInstanceManager<detail::SeqSound>*>(
-                    &mSeqSoundInstanceManager),
-                &pPtr, pEnd, info.seqSoundCount)) {
+        if (!SetupSeqSound(pArchive, info.seqSoundCount, &pPtr, pEnd)) {
             return false;
         }
 
-        if (!SapSetupStrmSoundPool(
-                reinterpret_cast<SapInstanceManager<detail::StrmSound>*>(
-                    &mStrmSoundInstanceManager),
-                &pPtr, pEnd, info.strmSoundCount)) {
+        if (!SetupStrmSound(pArchive, info.strmSoundCount, &pPtr, pEnd)) {
             return false;
         }
 
-        if (!SapSetupWaveSoundPool(&mWaveSoundInstanceManager, &pPtr, pEnd,
-                                   info.waveSoundCount)) {
+        if (!SetupWaveSound(pArchive, info.waveSoundCount, &pPtr, pEnd)) {
             return false;
         }
 
-        if (!SapSetupSeqTrackPool(&mMmlSeqTrackAllocator, &pPtr, pEnd,
-                                  info.seqTrackCount)) {
+        if (!SetupSeqTrack(pArchive, info.seqTrackCount, &pPtr, pEnd)) {
             return false;
         }
     }
@@ -354,10 +216,7 @@ bool SoundArchivePlayer::SetupMram(const SoundArchive* pArchive, void* pBuffer,
 }
 
 
-// Retail shape: bounds-checks against pEnd, then carves the heap off
-// *ppBuffer and advances it.
-// Keep retail's out-of-line call shape: with -inline auto/-ipa file MWCC folds
-// this single-call-site helper into SetupSoundPlayer.
+// Checks the size against pEnd, then carves the heap off *ppBuffer.
 #pragma push
 #pragma auto_inline off  // noinline-ok: retail keeps bl CreatePlayerHeap in SetupSoundPlayer; -ipa off loses Update/detail_SetupSoundImpl, -inline noauto loses 3 more
 detail::PlayerHeap* SoundArchivePlayer::CreatePlayerHeap(
@@ -1136,9 +995,6 @@ SoundStartable::StartResult SoundArchivePlayer::PrepareSeqImpl(
     return SoundStartable::START_SUCCESS;
 }
 
-// Retail PrepareStrmImpl has no 'voices' parameter (locked header declares
-// one), so like snd_WaveSound.cpp the retail-mangled entry point is defined
-// here as a free function with C linkage.
 SoundStartable::StartResult SoundArchivePlayer::PrepareStrmImpl(
     detail::StrmSound* pSound,
     const SoundArchive::SoundInfo* pSndInfo,
@@ -1215,8 +1071,6 @@ SoundStartable::StartResult SoundArchivePlayer::PrepareStrmImpl(
         return SoundStartable::START_ERR_UNKNOWN;
     }
 
-    // int-to-float conversion via the 0x43300000/xoris trick; retail pools
-    // the bias double and the 127.0f divisor in .sdata2
     pSound->SetInitialVolume(pSndInfo->volume / 127.0f);
     pSound->SetRemoteFilter(pSndInfo->remoteFilter);
     pSound->SetPanMode(pSndInfo->panMode);
@@ -1267,7 +1121,6 @@ SoundStartable::StartResult SoundArchivePlayer::PrepareWaveSoundImpl(
         return SoundStartable::START_ERR_UNKNOWN;
     }
 
-    // Setter order matters for codegen parity with retail.
     pSound->SetInitialVolume(pSndInfo->volume / 127.0f);
     pSound->SetRemoteFilter(pSndInfo->remoteFilter);
     pSound->SetPanMode(pSndInfo->panMode);
@@ -1322,10 +1175,6 @@ bool SoundArchivePlayer::LoadGroup(const char* pLabel,
 
     return LoadGroup(id, pAllocatable, blockSize);
 }
-
-// Retail walks two GroupTable-shaped slots here: mGroupTable plus the
-// secondary table kept in the adjacent pointer slot. Both entries are
-// {address, waveDataAddress} pairs guarded by a leading count.
 
 void SoundArchivePlayer::InvalidateData(const void* pStart, const void* pEnd) {
     if (mFileTable != NULL) {

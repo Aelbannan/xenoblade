@@ -1,7 +1,7 @@
 // Tables shared by the AHX coders.
 // libs/CriWare/src/adx/ahx/ahx_cmn.c
 
-#include <harness_catalog.h>
+#include <types.h>
 #include "libs/CriWare/src/adx/ahx/ahx_dcd.h"
 
 static ATblEntry* ahxdcd_atbl;

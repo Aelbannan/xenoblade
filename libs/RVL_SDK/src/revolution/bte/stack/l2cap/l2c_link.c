@@ -1,5 +1,4 @@
-// L2CAP link management - RVL retail slice.
-// High-level C reconstruction of the Broadcom BTE l2c_link module.
+// L2CAP link management.
 
 
 #include <string.h>

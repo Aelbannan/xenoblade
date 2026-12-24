@@ -1,4 +1,4 @@
-#include <harness_catalog.h>
+#include <types.h>
 #include "libs/CriWare/src/adx/sj/sj.h"
 #include "libs/CriWare/src/adx/sj/sj_crs.h"
 #include "libs/CriWare/src/adx/std/cri_crw_std.h"
@@ -57,7 +57,6 @@ void SJMEM_Error(void* obj, s32 ec) {
     SJERR_CallErr("SJMEM Error");
 }
 
-/* --- SJMEM_Init --- */
 void SJMEM_Init(void) {
     SJCRS_Init();
     SJCRS_Lock();
@@ -68,7 +67,6 @@ void SJMEM_Init(void) {
     SJCRS_Unlock();
 }
 
-/* --- SJMEM_Finish --- */
 void SJMEM_Finish(void) {
     SJCRS_Lock();
     if (--sjmem_init_cnt[0] == 0) {
@@ -78,7 +76,6 @@ void SJMEM_Finish(void) {
     SJCRS_Finish();
 }
 
-/* --- SJMEM_Create --- */
 SJ SJMEM_Create(u8* pool_mem, s32 size) {
     SJ r;
     SJCRS_Lock();
@@ -132,7 +129,6 @@ SJMEM* sjmem_Create(u8* pool_mem, s32 size) {
     }
 }
 
-/* --- SJMEM_Destroy --- */
 void SJMEM_Destroy(SJ sj) {
     char buf2[64];
     char buf1[64];
@@ -155,7 +151,6 @@ void SJMEM_Destroy(SJ sj) {
     SJCRS_Unlock();
 }
 
-/* --- SJMEM_GetUuid --- */
 const void* SJMEM_GetUuid(SJ sj) {
     char buf2[64];
     char buf1[64];
@@ -181,7 +176,6 @@ const void* SJMEM_GetUuid(SJ sj) {
     return r;
 }
 
-/* --- SJMEM_EntryErrFunc --- */
 void SJMEM_EntryErrFunc(SJ sj, void (*func)(void* obj, s32 ec), void* obj) {
     char buf2[64];
     char buf1[64];
@@ -204,7 +198,6 @@ void SJMEM_EntryErrFunc(SJ sj, void (*func)(void* obj, s32 ec), void* obj) {
     SJCRS_Unlock();
 }
 
-/* --- SJMEM_Reset --- */
 void SJMEM_Reset(SJ sj) {
     char buf2[64];
     char buf1[64];
@@ -227,7 +220,6 @@ void SJMEM_Reset(SJ sj) {
     SJCRS_Unlock();
 }
 
-/* --- SJMEM_GetNumData --- */
 s32 SJMEM_GetNumData(SJ sj, s32 id) {
     char buf2[64];
     char buf1[64];
@@ -258,7 +250,6 @@ s32 SJMEM_GetNumData(SJ sj, s32 id) {
     return r;
 }
 
-/* --- SJMEM_GetChunk --- */
 void SJMEM_GetChunk(SJ sj, s32 id, s32 size, SJCK* out) {
     SJCRS_Lock();
     sjmem_GetChunk((SJMEM*)sj, id, size, out);
@@ -295,7 +286,6 @@ void sjmem_GetChunk(SJMEM* self, s32 id, s32 size, SJCK* out) {
     }
 }
 
-/* --- SJMEM_PutChunk --- */
 void SJMEM_PutChunk(SJ sj, s32 id, SJCK* chunk) {
     SJCRS_Lock();
     sjmem_PutChunk((SJMEM*)sj, id, chunk);
@@ -340,7 +330,6 @@ end:
     return;
 }
 
-/* --- SJMEM_UngetChunk --- */
 void SJMEM_UngetChunk(SJ sj, s32 id, SJCK* chunk) {
     SJCRS_Lock();
     sjmem_UngetChunk((SJMEM*)sj, id, chunk);
@@ -397,7 +386,6 @@ end:
     return;
 }
 
-/* --- SJMEM_IsGetChunk --- */
 s32 SJMEM_IsGetChunk(SJ sj, s32 id, s32 size, s32* out) {
     s32 r;
     SJCRS_Lock();
@@ -441,7 +429,6 @@ s32 sjmem_IsGetChunk(SJMEM* self, s32 id, s32 size, s32* out) {
 // name-guess: CRI's SJ API pairs SJMEM_GetBufPtr with SJMEM_GetBufSize. Retail keeps
 // E2004090249/E2004090250 between sjmem_IsGetChunk's and SJMEM_GetBufSize's codes
 // with no linked reference: the game never called it, so it was dead-stripped.
-/* --- SJMEM_GetBufPtr --- */
 u8* SJMEM_GetBufPtr(SJ sj) {
     char buf2[64];
     char buf1[64];
@@ -467,7 +454,6 @@ u8* SJMEM_GetBufPtr(SJ sj) {
     return r;
 }
 
-/* --- SJMEM_GetBufSize --- */
 s32 SJMEM_GetBufSize(SJ sj) {
     char buf2[64];
     char buf1[64];

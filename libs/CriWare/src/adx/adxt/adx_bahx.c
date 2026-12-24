@@ -1,7 +1,6 @@
-// Auto-scaffolded catalog TU for CriWare/src/adx/adxt/adx_bahx
-// Replace stubs with high-level C/C++ during decomp.
+// adx_bahx.c - AHX part of the basic decoder
 
-#include <harness_catalog.h>
+#include <types.h>
 #include "libs/CriWare/src/adx/adxt/adx_bsc.h"
 
 /* Opaque partner type of the AHX link layer (see ahx_link.c). */
@@ -38,7 +37,7 @@ void ADXB_AhxTermSupply(ADXB* self) {
     ahxtermsupplyfunc(p);
 }
 
-/* .bss: reverse definition order reproduces the retail 0x10-byte block. */
+/* Entries of the AHX library, set by AHXLINK_Init() */
 void (*ahxexecfunc)(ADXB*);
 void (*ahxtermsupplyfunc)(AHXSJD*);
 void (*ahxsetdecsmplfunc)(AHXSJD*, s32);

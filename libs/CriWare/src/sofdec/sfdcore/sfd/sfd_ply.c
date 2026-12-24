@@ -1,14 +1,12 @@
-// CriWare Sofdec player core - sfd_ply TU
-// High-level C reconstruction for MWCC matching.
+// sfd_ply.c - Sofdec player core
 
 #include <types.h>
 #include <stdio.h>
 #include <string.h>
 #include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_int.h"
 
-/* JP map: SFPLY_cond_dfl */
+/* Default values of the conditions */
 const s32 SFPLY_cond_dfl[101] = {1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 1, 1, 0, 1, 0, 1, -3, 1, -4, 1, 0, 4, 4096, 0, 1, 60, 1, -1, -1, 0, 0, 0, 0, 0, 0, 0, 1, 0, -30000, -14000, 8000, 59940, 4000, 4000, 41, 0, 0, 0, 0, 5, 0, 5, -1, 0, 0, 0, 2147483647, 0, 0, 1, 10, 16683, 200000, 0, 0, 1, 66732, 133464, 512000, 1, 1, 0, 0, -1, -1, -1, 1, 1, 1, -1, -1, 0, 0, 0, 4, 0, 1515870810, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
-
 
 
 /* Values copied as a block over a reset, see sfply_ResetHn() */
@@ -667,7 +665,6 @@ SfdHandle* SFD_Create(SfdCreateCfg* cfg, u8* mpvWork) {
 SfdHandle* sfply_InitHn(SfdCreateCfg* config, u8* mpvWork) {
     u8* work = config->work;
     u32 size = config->workSize;
-    /* evaluated before the guards in retail: MWCC keeps it at decl point */
     u32 words = size >> 2;
 
     if (work == NULL) return NULL;
@@ -728,7 +725,7 @@ SfdHandle* sfply_InitHn(SfdCreateCfg* config, u8* mpvWork) {
         SFTMR_InitTsum(&hn->execTsum);
 
         hn->field_0x2760 = 0;
-        fps = 0.0f; /* retail .rodata word 0x00000000 */
+        fps = 0.0f;
         hn->field_0x2768 = 0;
         hn->field_0x2770 = 0;
         hn->field_0x2778 = 0;
@@ -738,7 +735,7 @@ SfdHandle* sfply_InitHn(SfdCreateCfg* config, u8* mpvWork) {
         MEM_Copy(hn->cond, SFLIB_libwork.cond, sizeof(hn->cond));
         MEM_Copy(hn->condBak, SFLIB_libwork.cond, sizeof(hn->condBak));
         memset(&hn->hdrCb, 0, 0x5C);
-        hn->field_0x0d8c = (void*)0x7FFFFFFF;
+        hn->mbCbNum = 0x7FFFFFFF;
         SFTIM_InitHn(hn, &hn->tim);
 
         if (SFBUF_InitHn(hn, hn->buf, config)) return NULL;
@@ -1091,9 +1088,9 @@ s32 sfply_ResetHn(SfdHandle* hn) {
             *(SfdBlk5C*)&hn->hdrCb = blkD38;
 
             {
-                u32 mbEn = hn->field_0x0d84;
-                if (mbEn != 0) {
-                    SFD_SetMbCb(hn, hn->field_0x0d8c, mbEn, hn->field_0x0d88);
+                void (*mbCb)(void* obj) = hn->mbCb;
+                if (mbCb != NULL) {
+                    SFD_SetMbCb(hn, hn->mbCbNum, mbCb, hn->mbCbObj);
                 }
             }
             if (pA08 != NULL) criware_803C0D94(hn, pA08, savA0C);

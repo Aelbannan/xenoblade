@@ -1,7 +1,7 @@
 // Program stream demuxer transport.
 // libs/CriWare/src/sofdec/sfdcore/sfd/sfd_mps.c
 
-#include <harness_catalog.h>
+#include <types.h>
 #include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_int.h"
 
 s32 SFMPS_Init(void);
@@ -371,13 +371,7 @@ s32 sfmps_DecodeOneUnit(SfdHandle* self, u8* buf, s32 size, s32* out_size, s32* 
     return ret;
 }
 
-// FULL_MATCH 100% (Wii/1.1, c99).
-// lwz r5,2468) before both stores, s0 first. 14+ shapes probed without
-// volatile: locals reverse BOTH load order (s1,s0) AND store order ([0],[1]);
-// inline stores interleave load-store-load-store. KEY LEVER: volatile on the
-// pair of reads forces MWCC to keep BOTH loads in source order (s0 first) and
-// hoist them ahead of the stores -- byte-identical to retail. (Volatile is
-// safe here: self+0x9a0/0x9a4 are state fields read once; no aliasing in scope.)
+// Hands the stream id, time stamp and position of a PES packet to the user.
 void sfmps_pesfn(void* obj, u8 id, s64 pts) {
     SfdHandle* self = obj;
     SfdUsrPesFn fn = self->usrPesFn;
@@ -698,7 +692,7 @@ s32 sfmps_CopyPrvate(SfdHandle* self, s32 kind, u8* buf, s32 size) {
 }
 
 /* Copies a packet to the joint of the user data. Returns 0 while there is no room for
- * it. Not sfmps_CopyPketSj(): retail lays out the two chunks the other way round here */
+ * it. Not sfmps_CopyPketSj(): the two chunks are the other way round here */
 static s32 sfmps_CopyUsrPket(SJ sj, u8* buf, s32 size) {
     SJCK ck;
     SJCK ck2;
@@ -1129,14 +1123,12 @@ s32 SFMPS_Seek(SfdHandle* self) {
     return 0;
 }
 
-u32 SFMPS_GetConcatCnt(SfdHandle* self) {
+s32 SFMPS_GetConcatCnt(SfdHandle* self) {
     SfdMps* ptr = self->trn[1].hdr;
     return ptr->endcodeCnt;
 }
 
-/* JP map: SFD_tr_sd_mps (MPEG system-stream demux transfer module interface) */
-s32 SFMPS_RequestStop(void); s32 SFMPS_Start(void); s32 SFMPS_Stop(void); s32 SFMPS_Pause(void);
-s32 SFMPS_GetWrite(SfdHandle* h); s32 SFMPS_AddWrite(SfdHandle* h); s32 SFMPS_GetRead(SfdHandle* h); s32 SFMPS_AddRead(SfdHandle* h);
+/* MPEG system stream demultiplexer transfer module interface */
 const SfdTrIf SFD_tr_sd_mps = {
     SFMPS_Init, SFMPS_Finish, SFMPS_ExecServer, SFMPS_Create,
     SFMPS_Destroy, SFMPS_RequestStop, SFMPS_Start, SFMPS_Stop,
@@ -1144,7 +1136,7 @@ const SfdTrIf SFD_tr_sd_mps = {
     SFMPS_AddRead, SFMPS_Seek, NULL,
 };
 
-/* JP map: sfmps_CopyPketFn (per-packet-kind copy handlers) */
+/* Copy function of each kind of packet */
 const SfmpsCopyPketFn sfmps_CopyPketFn[4] = {
     sfmps_CopyAudio, sfmps_CopyVideo, sfmps_CopyPrvate, sfmps_CopyPadding,
 };

@@ -1,7 +1,7 @@
 // Link stream controller: critical sections.
 // libs/CriWare/src/adx/lsc/lsc_crs.c
 
-#include <harness_catalog.h>
+#include <types.h>
 #include "libs/CriWare/src/adx/lsc/lsc.h"
 #include "libs/CriWare/src/adx/svm/svm.h"
 

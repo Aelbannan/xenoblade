@@ -12,9 +12,6 @@
 namespace nw4hbm {
 namespace ut {
 
-/* Defined inline here so MWCC inlines away all ~Color calls in this TU
- * (retail DrawSelf emits no dtor calls; the strong ~Color symbol lives in
- * lyt_bounding.o per retail). */
 inline Color::~Color() {}
 
 } // namespace ut
@@ -294,12 +291,6 @@ TextBox::TextBox(const res::TextBox* pRes, const ResBlockSet& rBlockSet)
     }
 }
 
-// NOTE: Init/GetTextDrawRect/GetFont/SetFont/GetTextMagH/GetTextMagV/
-// MakeDrawFlag/GetStringBufferLength are NOT standalone retail symbols in the
-// nw4hbm (HBM) TextBox unit - the retail build only emits the 16 functions
-// listed in the split. They are kept here as inline definitions so MWCC folds
-// them into their single call sites (ctor, dtor, SetString, DrawSelf) and emits
-// no out-of-line copies, keeping the unit's .text within the retail budget.
 inline void TextBox::Init(u16 len) {
     mTextBuf = NULL;
     mTextBufBytes = 0;

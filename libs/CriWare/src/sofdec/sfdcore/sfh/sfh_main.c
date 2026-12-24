@@ -1,12 +1,9 @@
-// Auto-scaffolded catalog TU for CriWare/src/sofdec/sfdcore/sfh/sfh_main
-// Replace stubs with high-level C/C++ during decomp.
+// sfh_main.c - Sofdec header analysis
 
-#include <harness_catalog.h>
+#include <types.h>
 #include "libs/CriWare/src/sofdec/sfdcore/sfh/sfh_types.h"
 
-// name-guess: 8-byte BSS counter incremented by SFH_Init; the JP/EU maps leave it unnamed.
-u32 SFH_InitCount;
-static u32 sSFH_InitCountPad; /* pad to 0x8 */
+u32 SFH_InitCount; // name-guess
 
 void SFH_Init(void) {
     SFH_InitCount++;

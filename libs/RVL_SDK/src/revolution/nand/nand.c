@@ -374,7 +374,7 @@ s32 NANDTellAsync(NANDFileInfo* info, u32* pos, NANDAsyncCallback callback,
         return NAND_RESULT_FATAL_ERROR;
     }
 
-    // Retail stores the output pointer at the length slot and clears position.
+    // The length field carries the output pointer to the callback.
     block->callback = callback;
     block->length = pos;
     block->position = NULL;

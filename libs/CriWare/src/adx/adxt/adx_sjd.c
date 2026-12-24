@@ -1,18 +1,10 @@
-// Auto-scaffolded catalog TU for CriWare/src/adx/adxt/adx_sjd
-// Replace stubs with high-level C/C++ during decomp.
+// adx_sjd.c - ADX decoder between stream joints
 
-#include <harness_catalog.h>
+#include <types.h>
 #include "libs/CriWare/src/adx/adxt/adx_dcd.h"
 #include "libs/CriWare/src/adx/adxt/adx_sjd.h"
-
-s16* SJRBF_GetBufPtr(SJ sj);
-s32 SJRBF_GetBufSize(SJ sj);
-s32 SJRBF_GetXtrSize(SJ sj);
-
-void ADXCRS_Lock(void);
-void ADXCRS_Unlock(void);
-void ADXERR_CallErrFunc2_(const char* msg, const char* detail);
-void criware_eu_8038A864(ADXB* self);
+#include "libs/CriWare/src/adx/adxt/adx_errs.h"
+#include "libs/CriWare/src/adx/adxt/adx_crs.h"
 
 /* The JP map names these. */
 volatile s32 adxsjd_init_cnt = 0;
@@ -63,7 +55,7 @@ ADXSJD* ADXSJD_Create(SJ inSj, s32 numChan, SJ* chan) {
     if (i == 16) return NULL;
     sjd = &adxsjd_obj[i];
 
-    bufPtr = SJRBF_GetBufPtr(sj0);
+    bufPtr = (s16*)SJRBF_GetBufPtr(sj0);
     halfBuf = SJRBF_GetBufSize(sj0) / 2;
     sjd->adxb = ADXB_Create(numChan, bufPtr, halfBuf, halfBuf + SJRBF_GetXtrSize(sj0) / 2);
     adxb = sjd->adxb;
@@ -174,8 +166,7 @@ void adxsjd_decode_prep(ADXSJD* self) {
     if (adxb->defFmt == 0 && adxb->fmt != 0x0D) {
         s8* p = (s8*)chk.head.data;
         s32 idx;
-        /* Condition-first loop: idx starts at 0 so the body never runs
-         * (matches retail, which guards with a constant-false test) */
+        /* The search length is 0, so nothing is skipped */
         for (idx = 0; idx < 0; idx++) {
             if (*p != 0) break;
             p++;
@@ -196,7 +187,6 @@ void adxsjd_decode_prep(ADXSJD* self) {
             return;
         } else if (hdrLen < 0) {
             inSj->vtbl->UngetChunk(inSj, 1, &chk.head);
-            /* NOTE: retail emits no argument setup here */
             if (ADXB_GetDecErrMode() == 0) {
                 ADXERR_CallErrFunc2_("E03010901 ADXB_DecodeHeader: ", "Can not decode this file format.");
             }
@@ -265,7 +255,7 @@ s16* adxsjd_get_wr(void* obj, s32* wpos, s32* nroom, s32* ntrap) {
         self->chan[i]->vtbl->GetChunk(self->chan[i], SJ_FREE, 0x4000, &self->chanChunk[i]);
     }
 
-    *wpos = (self->chanChunk[0].data - (u8*)SJRBF_GetBufPtr(sj)) / 2;
+    *wpos = (self->chanChunk[0].data - SJRBF_GetBufPtr(sj)) / 2;
     *nroom = (self->chanChunk[0].len / 2 < self->maxDecSmpl) ? self->chanChunk[0].len / 2 : self->maxDecSmpl;
     if (self->trapNumSmpl >= 0) {
         *ntrap = self->trapNumSmpl - self->trapCnt;

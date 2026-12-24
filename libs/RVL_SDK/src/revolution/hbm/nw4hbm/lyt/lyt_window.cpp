@@ -37,7 +37,6 @@ enum TextureFlipIndex {
 /******************************************************************************
  * TextureFlipInfo
  ******************************************************************************/
-// The retail inlines all frame/texcoord helpers into DrawFrame/4/8.
 #pragma inline on
 struct TextureFlipInfo {
 
@@ -146,8 +145,7 @@ static inline void GetLBFrameSize(math::VEC2* pPoint, Size* pSize, const math::V
                     const Size& rWindowSize,
                     const WindowFrameSize& rFrameSize) {
 
-    // nw4hbm lyt uses y-down coordinates: the LB frame sits at the bottom
-    // edge rBase.y + t (the nw4r y-up form rBase.y - t is retail-different).
+    // y points down: the left bottom frame starts below the top frame.
     *pPoint = math::VEC2(rBase.x, rBase.y + rFrameSize.t);
 
     pSize->width = rFrameSize.l;
@@ -508,9 +506,6 @@ void Window::DrawFrame(const math::VEC2& rBase, const Frame& rFrame,
     detail::SetVertexFormat(useVtxColor, 1);
 
     Size texSize = detail::GetTextureSize(rFrame.pMaterial, 0);
-    // ut::Color's ctor/dtor are out-of-line (defined in lyt_material.o /
-    // lyt_bounding.o); the retail DrawFrame* locals are POD so the WHITE
-    // init lowers to plain li/stw stores with no ctor/dtor calls.
     u32 vtxColors[VERTEXCOLOR_MAX];
     vtxColors[0] = 0xFFFFFFFF;
     vtxColors[1] = 0xFFFFFFFF;
@@ -541,9 +536,6 @@ void Window::DrawFrame(const math::VEC2& rBase, const Frame& rFrame,
 void Window::DrawFrame4(const math::VEC2& rBase, const Frame* pFrames,
                         const WindowFrameSize& rFrameSize, u8 alpha) {
 
-    // ut::Color's ctor/dtor are out-of-line (defined in lyt_material.o /
-    // lyt_bounding.o); the retail DrawFrame* locals are POD so the WHITE
-    // init lowers to plain li/stw stores with no ctor/dtor calls.
     u32 vtxColors[VERTEXCOLOR_MAX];
     vtxColors[0] = 0xFFFFFFFF;
     vtxColors[1] = 0xFFFFFFFF;
@@ -586,9 +578,6 @@ void Window::DrawFrame4(const math::VEC2& rBase, const Frame* pFrames,
 void Window::DrawFrame8(const math::VEC2& rBase, const Frame* pFrames,
                         const WindowFrameSize& rFrameSize, u8 alpha) {
 
-    // ut::Color's ctor/dtor are out-of-line (defined in lyt_material.o /
-    // lyt_bounding.o); the retail DrawFrame* locals are POD so the WHITE
-    // init lowers to plain li/stw stores with no ctor/dtor calls.
     u32 vtxColors[VERTEXCOLOR_MAX];
     vtxColors[0] = 0xFFFFFFFF;
     vtxColors[1] = 0xFFFFFFFF;

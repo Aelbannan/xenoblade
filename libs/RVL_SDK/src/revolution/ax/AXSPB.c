@@ -4,10 +4,7 @@
 #define DEPOP_MIN (-20)
 #define DEPOP_MAX 20
 
-// .bss is 0x80 in retail: __AXStudio (0x78) + 8 zero pad bytes (32-align).
 static AXSTUDIO __AXStudio ALIGN(32);
-
-// .bss is 0x80 in retail: __AXStudio (0x78) + 8 zero pad bytes (32-align).
 
 
 static s32 __AXSpbAux3 = 0;

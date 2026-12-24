@@ -1,7 +1,8 @@
-#include <harness_catalog.h>
+#include <types.h>
+#include "libs/CriWare/src/sofdec/sfdcore/uty/uty.h"
 
-void UTY_MemsetDword(u32 *dst, u32 val, u32 n) {
-    u32 *p = dst + n;
+void UTY_MemsetDword(void* dst, u32 val, u32 n) {
+    u32* p = (u32*)dst + n;
     u32 cnt;
     
     cnt = (n & 0xF) + 1;

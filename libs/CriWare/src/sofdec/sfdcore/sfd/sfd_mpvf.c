@@ -1,10 +1,8 @@
 // Decompiled CriWare Sofdec SFMPVF (MPV video frame hand-off).
-#include <harness_catalog.h>
-#include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_types.h"
+#include <types.h>
+#include <string.h>
+#include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_int.h"
 
-u32 SFSET_GetCond(void* self, u32 idx);
-s32 SFTIM_IsGetFrmTime(void* self, void* frm);
-s32 SFTIM_ExecCyclicFrameOutput(void* self);
 
 SfdMpvPara sfmpv_para;
 u8* sfmpv_rfb_adr_tbl[2];
@@ -13,8 +11,6 @@ u8* sfmpv_picusr_pbuf;
 s32 sfmpv_picusr_bufnum;
 s32 sfmpv_picusr_buf1siz;
 
-void* memset(void* dst, int val, size_t n);
-void* memcpy(void* dst, const void* src, size_t n);
 
 void SFMPVF_InitPool(void) {
     memset(&sfmpv_para, 0, sizeof(sfmpv_para));
@@ -39,7 +35,7 @@ void SFD_SetMpvParaTbl(SfdMpvPara* para, u8** rfb, u8** ta) {
     }
 }
 
-s32 sfmpvf_CheckMpvPara(void* self) {
+s32 sfmpvf_CheckMpvPara(SfdHandle* self) {
     s32 nfrm = sfmpv_para.numFrm;
     s32 i;
 
@@ -61,11 +57,6 @@ s32 sfmpvf_CheckMpvPara(void* self) {
     return 0;
 }
 
-s32 SFLIB_SetErr(void* h, u32 err_code);
-s32 SFLIB_CheckHn(void* h);
-extern void SFLIB_LockCs(void* cs);
-extern void SFLIB_UnlockCs(void* cs);
-extern SfdFrame* SFMPVF_HoldFrm(SfdHandle* self);
 
 s32 SFMPVF_ReadGlobalMpvPara(SfdHandle* self) {
     if (sfmpvf_CheckMpvPara(self) != 0) {
@@ -147,7 +138,6 @@ void SFMPVF_InitPicUsr(SfdPicUsrBuf* usr) {
     for (i = 0; i < 37; i++) ((u32*)usr)[i] = 0;
 }
 
-typedef void (*SFMPVF_ReadCb)(SfdHandle*, SfdFrame*, SfdFrmInfo*);
 
 static SfdVfrm* sfmpvf_SearchVfrm(SfdHandle* self, SfdFrame* frm) {
     SfdFrame* p = self->frames;
@@ -173,7 +163,7 @@ static SfdVfrm* sfmpvf_SearchVfrmAdd(SfdHandle* self, SfdFrame* frm) {
     return NULL;
 }
 
-s32 SFMPVF_GetRead(SfdHandle* self, SfdFrmInfo** out, u32* outVal, SFMPVF_ReadCb cb) {
+s32 SFMPVF_GetRead(SfdHandle* self, SfdFrmInfo** out, s32* dispId, SfdSetFrmInfFn cb) {
     SfdFrame* frm;
     SfdVfrm* vfrm;
     s32 v;
@@ -215,7 +205,7 @@ s32 SFMPVF_GetRead(SfdHandle* self, SfdFrmInfo** out, u32* outVal, SFMPVF_ReadCb
             self->displayCount = 0;
         }
         frm->dispId = v;
-        *outVal = v;
+        *dispId = v;
     }
     return 0;
 }
@@ -245,8 +235,8 @@ static SfdFrame* sfmpvf_SearchFrmByInfo(SfdHandle* self, SfdFrmInfo* info) {
     return NULL;
 }
 
-s32 SFMPVF_AddRead(SfdHandle* self, SfdFrmInfo* info, s32* rd) {
-    void* cs;
+s32 SFMPVF_AddRead(SfdHandle* self, SfdFrmInfo* info, s32* dispId) {
+    s32 cs;
     s32 err;
     s32 ret;
     SfdVfrm* rel;
@@ -255,7 +245,7 @@ s32 SFMPVF_AddRead(SfdHandle* self, SfdFrmInfo* info, s32* rd) {
     SFLIB_LockCs(&cs);
     do {
         if (self->field_0x0068 == 2) {
-            frm = sfmpvf_SearchFrmByDispId(self, *rd);
+            frm = sfmpvf_SearchFrmByDispId(self, *dispId);
             if (frm == NULL) {
                 err = SFLIB_SetErr(self, 0xff000f1f);
                 break;
@@ -310,7 +300,7 @@ void SFMPVF_SetGopStat(SfdHandle* self) {
 }
 
 s32 SFMPVF_GetNumFrm(SfdHandle* self) {
-    void* cs;
+    s32 cs;
     s32 n;
     SfdFrame* frm;
     s32 cnt;
@@ -333,7 +323,7 @@ s32 SFMPVF_GetNumFrm(SfdHandle* self) {
 }
 
 SfdFrame* SFMPVF_AllocFrm(SfdHandle* self) {
-    void* cs;
+    s32 cs;
     SfdFrame* frm;
     s32 i;
     s32 n;
@@ -384,7 +374,7 @@ void SFMPVF_EndRefFrm(SfdFrame* frm) {
 s32 sfmpvf_IsChkFirst(SfdFrame* a, SfdFrame* b);
 
 SfdFrame* SFMPVF_HoldFrm(SfdHandle* self) {
-    void* cs;
+    s32 cs;
     s32 i;
     s32 cnt;
     SfdFrame* frm;
@@ -413,11 +403,9 @@ SfdFrame* SFMPVF_HoldFrm(SfdHandle* self) {
 }
 
 void sfmpvf_SearchStbyFrm(SfdHandle* h, SfdFrame** outA, SfdFrame** outB);
-u32 SFSET_GetCond(void* self, u32 idx);
-s32 SFTIM_IsGetFrmTimeTunit(void* self, s32 cmpA, s32 cmpB);
 
 s32 SFD_IsNextFrmReady(SfdHandle* h) {
-    void* cs;
+    s32 cs;
     SfdFrame* frm;
     SfdFrame* dummy;
 

@@ -112,6 +112,12 @@ extern GXData* const __GXData;
 
 extern const char* __GXVersion;
 
+// Hardware register blocks
+extern volatile void* __piReg; // volatile-ok: hardware registers
+extern volatile void* __cpReg; // volatile-ok: hardware registers
+extern volatile u16* __peReg; // volatile-ok: hardware registers
+extern volatile u16* __memReg; // volatile-ok: hardware registers
+
 void __GXInitRevisionBits(void);
 void __GXInitGX(void);
 

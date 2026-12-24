@@ -54,7 +54,13 @@ typedef enum HBMSound {
     /* 0x12 */ HBM_SE_CONNECTED2,
     /* 0x13 */ HBM_SE_CONNECTED3,
     /* 0x14 */ HBM_SE_CONNECTED4,
-    /* 0x15 */ HBM_SE_END_CONNECT_WINDOW
+    /* 0x15 */ HBM_SE_END_CONNECT_WINDOW,
+    /* 0x16 */ HBM_SE_MANUAL_OPEN,
+    /* 0x17 */ HBM_SE_MANUAL_FOCUS,
+    /* 0x18 */ HBM_SE_MANUAL_SELECT,
+    /* 0x19 */ HBM_SE_MANUAL_SCROLL,
+    /* 0x1A */ HBM_SE_MANUAL_CANCEL,
+    /* 0x1B */ HBM_SE_MANUAL_RETURN_APP
 } HBMSound;
 
 // Maps to the SpeakerSe.arc sound ID

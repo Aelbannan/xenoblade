@@ -1,13 +1,10 @@
 // sfd_tst.c - Sofdec time adjustment between the audio clock and the host clock
 
-#include <harness_catalog.h>
-#include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_types.h"
+#include <types.h>
+#include <stdio.h>
+#include <string.h>
+#include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_int.h"
 
-extern void *memset(void *, int, unsigned long);
-extern void *memcpy(void *, const void *, unsigned long);
-extern char* strcpy(char*, const char*);
-extern unsigned long strlen(const char*);
-extern int sprintf(char*, const char*, ...);
 extern s32 sfadxt_stat;
 
 u32 sftst_debout_siz = 0;
@@ -280,7 +277,7 @@ static void sftst_CalcSub(SfdTst* tst, SfdTime64* mt, SfdTime64* ht, SfdTime64* 
     sftst_last = (char*)tst;
     if (sftst_debout_buf != NULL) {
         char str[256];
-        int len;
+        s32 len;
         help_time_64 = tst->last_ht.count;
         len = sprintf(str, sftst_debout_fmt,
             tst,

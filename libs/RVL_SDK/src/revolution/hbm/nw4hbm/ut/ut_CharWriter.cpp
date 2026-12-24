@@ -2,8 +2,7 @@
 
 namespace {
 
-// Opaque word-fill of a color range: emulates retail's inlined default
-// constructors for ColorMapping, VertexColor, and TextColor (start/end).
+// Sets a range of colors to white.
 void FillColorsWhite(GXColor* colors, int count) {
     u32* words = reinterpret_cast<u32*>(colors);
     for (int i = 0; i < count; i++) {
@@ -15,9 +14,7 @@ void FillColorsWhite(GXColor* colors, int count) {
 
 namespace {
 
-// Mirror of ut::Color without the non-trivial destructor: the guarded static
-// below must be initialized with a plain store and no destruction
-// registration to match the retail inlined copies.
+// A color without ut::Color's destructor, which a static object would have to register.
 struct SetupColor : GXColor {
     SetupColor(u32 color) { *reinterpret_cast<u32*>(this) = color; }
 };
@@ -49,9 +46,6 @@ static void SetupGXCommon() {
 namespace nw4hbm {
 namespace ut {
 
-/* Defined inline here so MWCC inlines away all ~Color calls in this TU
- * (retail CharWriter emits no dtor calls; the strong ~Color symbol lives
- * in lyt_bounding.cpp). */
 inline Color::~Color() {}
 
 CharWriter::LoadingTexture CharWriter::mLoadingTexture;

@@ -87,8 +87,6 @@ void EnvGenerator::Reset(f32 db) {
 
 
 f32 EnvGenerator::GetValue() const {
-    // Constant on the left: MWCC loads the named 0.0f into f1 before the
-    // field (retail lfs f1, lbl_eu_80669F3C@sda2 first, fcmpu f1, f0).
     if (mStatus == STATUS_ATTACK && 0.0f == mAttack) {
         return 0.0f;
     }

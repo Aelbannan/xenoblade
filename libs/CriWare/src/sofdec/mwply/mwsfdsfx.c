@@ -1,14 +1,11 @@
 // Conversion of decoded frames through SFX and the tag information.
 // libs/CriWare/src/sofdec/mwply/mwsfdsfx.c
 
-#include <harness_catalog.h>
+#include <types.h>
 
 #include "libs/CriWare/src/sofdec/mwply/mwsfd_types.h"
 #include "libs/CriWare/src/sofdec/sfx/sfx_types.h"
-#include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_types.h"
-
-/* mwsfdcre.c, sfd_uo.c, sj_rbf.c */
-s32 SFD_SetUsrSj(SfdHandle* self, s32 ch, SJ sj, void (*fn)(SfdHandle* self, s32 ch));
+#include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_api.h"
 
 void mwsfsfx_SfxErrCbFn(void* obj, const char* msg);
 void mwsfsfx_SetYcc420plnInfToSfx(MWSFDPLY* self, MwlSfdFrmInf* frm, SFXStmInf* inf);
@@ -22,7 +19,7 @@ void mwsfsfx_SfxErrCbFn(void* obj, const char* msg) {
     MWSFSVM_Error(msg);
 }
 
-int MWSFSFX_CalcHnWorkSiz(s32 width, s32 height) {
+s32 MWSFSFX_CalcHnWorkSiz(s32 width, s32 height) {
     return 0x301f;
 }
 
@@ -241,11 +238,11 @@ void mwPlyFxSetCompoMode(MWSFDPLY* self, s32 mode) {
     self->compoMode = mode;
 }
 
-int MWSFD_IsColAdjFrame(MWSFDPLY* self, MwlSfdFrmInf* frm) {
+s32 MWSFD_IsColAdjFrame(MWSFDPLY* self, MwlSfdFrmInf* frm) {
     return mwsfsfx_IsColAdjFrame(self, frm);
 }
 
-int MWSFD_IsColAdjFile(MWSFDPLY* self, int frmNo) {
+s32 MWSFD_IsColAdjFile(MWSFDPLY* self, s32 frmNo) {
     MwlSfdFrame* entry = &self->frmFx[frmNo % 8];
 
     if (entry->state != 1) {
@@ -254,7 +251,7 @@ int MWSFD_IsColAdjFile(MWSFDPLY* self, int frmNo) {
     return entry->colAdjFile;
 }
 
-int MWSFD_GetFxType(MWSFDPLY* self, int frmNo) {
+s32 MWSFD_GetFxType(MWSFDPLY* self, s32 frmNo) {
     return mwsfsfx_GetFxType(self, frmNo);
 }
 
@@ -300,7 +297,6 @@ void mwsfsfx_SetYcc420plnInfToSfx(MWSFDPLY* self, MwlSfdFrmInf* frm, SFXStmInf* 
 void MWSFSFX_SetCompoMode(MWSFDPLY* self, s32 compoMode) {
     SFX_SetCompoMode(self->sfx, compoMode);
 }
-
 
 s32 mwPlyFxGetCompoMode(MWSFDPLY* self) {
     if (MWSFD_IsEnableHndl(self) != 1) {
@@ -366,7 +362,7 @@ u32 mwPlyFxGetOutZoffset(MWSFDPLY* self) {
     return self->field_0x70;
 }
 
-int MWSFTAG_IsUseAinfSj(MwsfdCrePrm* prm) {
+s32 MWSFTAG_IsUseAinfSj(MwsfdCrePrm* prm) {
     s32 compoMode = prm->compoMode;
 
     if (compoMode == 0 || compoMode == 0x101) {
@@ -374,7 +370,6 @@ int MWSFTAG_IsUseAinfSj(MwsfdCrePrm* prm) {
     }
     return 0;
 }
-
 
 SJ MWSFTAG_CreateAinfSj(MWSFDPLY* self) {
     SJ sj;
@@ -431,7 +426,6 @@ void MWSFTAG_ResetAinfSj(MWSFDPLY* self) {
         sj->vtbl->Reset(sj);
     }
 }
-
 
 void mwsftag_GetAinfFromSj(MWSFDPLY* self);
 
@@ -501,7 +495,6 @@ void mwsftag_GetAinfFromSj(MWSFDPLY* self) {
         }
     }
 }
-
 
 // name-guess: the pool text "W2121001 mwPlyAttachAddInfBuf(): ..." names this API.
 void mwPlyAttachAddInfBuf(MWSFDPLY* self, void* buf, u32 size) {

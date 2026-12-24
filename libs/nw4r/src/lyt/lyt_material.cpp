@@ -439,8 +439,7 @@ Material::Material(const res::Material* pRes, const ResBlockSet& rBlockSet) {
 void Material::Init() {
     mTevCols[TEVCOLOR_REG0] = DefaultBlackColor;
 
-    // Default white TEV colors; retail materializes these as immediates
-    // (li 255) rather than as a shared .sdata2 constant.
+    // Default white TEV colors
     mTevCols[TEVCOLOR_REG1].r = 255;
     mTevCols[TEVCOLOR_REG1].g = 255;
     mTevCols[TEVCOLOR_REG1].b = 255;

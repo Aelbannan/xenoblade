@@ -2,11 +2,6 @@
 
 #include <revolution/GX.h>
 
-// Retail .sdata2 zero constant ships from the nw4r data unit (nw4r_data.s);
-// referenced by name so no local pool is emitted.
-extern "C" {
-}
-
 namespace nw4r {
 namespace g3d {
 

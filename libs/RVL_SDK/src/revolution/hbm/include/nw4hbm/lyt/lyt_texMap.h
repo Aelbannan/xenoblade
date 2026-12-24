@@ -34,8 +34,7 @@ public:
     }
 
     void Get(GXTexObj* pTexObj) const {
-        // Material GX memory stores TexMap entries in GXTexObj register layout
-        // (retail: 32-byte raw copy; GXGetTexObj* reads the register words).
+        // The entries in a material's GX memory have the layout of a GXTexObj.
         *pTexObj = *reinterpret_cast<const GXTexObj*>(this);
     }
     void Get(GXTlutObj* pTlutObj) const;
@@ -189,7 +188,7 @@ private:
         u32 paletteFormat : 2;
     } mBits;          // at 0x18
 
-    u8 PADDING[4];    // at 0x1C (retail TexMap entries are 32 bytes)
+    u8 PADDING[4];    // at 0x1C
 };
 
 } // namespace lyt

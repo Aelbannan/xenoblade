@@ -1,54 +1,16 @@
-// Decompilation of RVL_SDK/src/revolution/mix/remote
-// Remote channel volume management for Wii Remote audio
+// Mixer: volumes of the remote speakers
 
-#include <types.h>
-#include <revolution/ax/AXVPB.h>
+#include <revolution/AX.h>
+#include <revolution/MIX.h>
+#include <revolution/mix/MIXInternal.h>
 
-// ----- Forward declarations -----
+MIXRmtChannel* __MIXRmtChannel;
+MIXRmtChannel __s_MIXRmtChannel[AX_VOICE_MAX];
 
-// __MIXGetVolume converts a raw s32 volume parameter to a u16 volume level
-// using the __MIXVolumeTable lookup table.
-extern u16 __MIXGetVolume(s32 value);
-
-// ----- Global state -----
-
-// __MIXRmtChannel is the remote channel table pointer; its retail 8-byte
-// symbol size includes the alignment padding after the pointer.
-// Initialized during MIXInit to point to __s_MIXRmtChannel in BSS.
-struct MIXRmtChannel;
-struct MIXRmtChannel* __MIXRmtChannel;
-u8 __s_MIXRmtChannel[0x1988];
-
-// ----- Remote channel structure -----
-
-// Each channel entry is 0x44 bytes with interleaved current/dest pairs.
-typedef struct MIXRmtChannel {
-    u32 flags;       // 0x00: status/control flags
-    s32 vol[8];      // 0x04-0x23: 8 raw volume parameters (signed)
-    u16 cur0, dst0;  // 0x24-0x27: pair 0 (main volume)
-    u16 cur1, dst1;  // 0x28-0x2B: pair 1 (panning)
-    u16 cur2, dst2;  // 0x2C-0x2F: pair 2 (aux A)
-    u16 cur3, dst3;  // 0x30-0x33: pair 3 (aux B)
-    u16 cur4, dst4;  // 0x34-0x37: pair 4 (aux C)
-    u16 cur5, dst5;  // 0x38-0x3B: pair 5 (aux D)
-    u16 cur6, dst6;  // 0x3C-0x3F: pair 6 (aux E)
-    u16 cur7, dst7;  // 0x40-0x43: pair 7 (aux F)
-} MIXRmtChannel;     // total 0x44
-
-// Flag bit definitions
-#define MIX_RMT_FLAG_COPY_DEST  0x80000000u  // copy dst[] -> cur[] on next update
-#define MIX_RMT_FLAG_UPDATE     0x40000000u  // recalculate dst[] from vol[] params
-#define MIX_RMT_FLAG_AUX0       0x00000001u  // bit 31: aux vol[4] instead of vol[0]+vol[4]
-#define MIX_RMT_FLAG_AUX1       0x00000002u  // bit 30: aux vol[5] instead of vol[1]+vol[5]
-#define MIX_RMT_FLAG_AUX2       0x00000004u  // bit 29: aux vol[6] instead of vol[2]+vol[6]
-#define MIX_RMT_FLAG_AUX3       0x00000008u  // bit 28: aux vol[7] instead of vol[3]+vol[7]
-
-// ---- Functions ----
-
-void MIXRmtSetVolumes(void* chanInfo, u32 mask, s32 v0, s32 v1, s32 v2, s32 v3,
+void MIXRmtSetVolumes(AXVPB* vpb, u32 mask, s32 v0, s32 v1, s32 v2, s32 v3,
                       s32 v4, s32 v5, s32 v6, s32 v7)
 {
-    s32 idx = ((AXVPB*)chanInfo)->index;
+    s32 idx = vpb->index;
     u32 bit = mask & 0xF;
     MIXRmtChannel* ch = __MIXRmtChannel + idx;
     u32 tmp;
@@ -65,9 +27,9 @@ void MIXRmtSetVolumes(void* chanInfo, u32 mask, s32 v0, s32 v1, s32 v2, s32 v3,
     ch->flags = tmp | MIX_RMT_FLAG_UPDATE;
 }
 
-void MIXRmtSetFader(void* chanInfo, s32 selector, s32 value)
+void MIXRmtSetFader(AXVPB* vpb, s32 selector, s32 value)
 {
-    s32 idx = ((AXVPB*)chanInfo)->index;
+    s32 idx = vpb->index;
     MIXRmtChannel* ch = __MIXRmtChannel + idx;
 
     switch (selector) {

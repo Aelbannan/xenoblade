@@ -1,41 +1,14 @@
-// Auto-scaffolded catalog TU for RVL_SDK/src/revolution/hbm/HBMCommon
-// Replace stubs with high-level C/C++ during decomp.
+#include <homebuttonLib.h>
 
-#include <harness_catalog.h>
-
+#include <revolution/HBM.h>
 #include <revolution/MEM.h>
 #include <revolution/OS.h>
-#include <revolution/HBM/HBMTypes.h>
+#include <revolution/hbm/HBMAxSound.hpp>
 #include <revolution/version.h>
 
 #include <nw4hbm/lyt/lyt_layout.h>
 
 RVL_LIB_VERSION(HBM, "Feb 24 2010", "16:19:07", "0x4302_145");
-
-namespace homebutton {
-class HomeButton {
-public:
-    static void createInstance(const HBMDataInfo* pDataInfo);
-    static HomeButton* getInstance();
-    static void deleteInstance();
-    void create();
-    void init();
-    void draw();
-    void update_sound();
-    void setAdjustFlag(int flag);
-    void calc(const HBMControllerData* pController);
-    HBMSelectBtnNum getSelectBtnNum();
-    const HBMDataInfo* getHBMDataInfo() const {
-        return mpHBInfo;
-    }
-
-private:
-    int mSequence;               // at 0x0
-    const HBMDataInfo* mpHBInfo; // at 0x4
-};
-void InitAxSound(const void* data, void* ptr, unsigned long size);
-void ShutdownAxSound();
-}
 
 MEMAllocator sAllocator;
 MEMAllocator* spAllocator = &sAllocator;
@@ -47,8 +20,6 @@ void* HBMAllocMem(u32 size) {
 void HBMFreeMem(void* pBlock) {
     MEMFreeToAllocator(spAllocator, pBlock);
 }
-
-extern "C" {
 
 void HBMCreate(const HBMDataInfo* pDataInfo) {
     s32 allocType;
@@ -134,7 +105,7 @@ void HBMSetAdjustFlag(int flag) {
     homebutton::HomeButton::getInstance()->setAdjustFlag(flag);
 }
 
-void HBMCreateSound(const void* data, void* ptr, unsigned long size){
+void HBMCreateSound(void* data, void* ptr, u32 size){
     homebutton::HomeButton::getInstance();
     homebutton::InitAxSound(data, ptr, size);
 }
@@ -143,8 +114,6 @@ void HBMDeleteSound(void){
     homebutton::ShutdownAxSound();
 }
 
-}
-
-extern "C" void HBMUpdateSound() {
+void HBMUpdateSound() {
     homebutton::HomeButton::getInstance()->update_sound();
 }

@@ -37,11 +37,6 @@ void bta_dm_rm_cback(tBTA_SYS_CONN_STATUS status, UINT8 id, UINT8 app_id, BD_ADD
 void bta_dm_compress_cback(tBTA_SYS_CONN_STATUS status, UINT8 id, UINT8 app_id, BD_ADDR peer_addr);
 UINT8 bta_dm_l2cap_server_compress_cback(BD_ADDR bd_addr, UINT8 server_id, UINT8 client_id, UINT8 *p_data, UINT32 data_len, UINT8 *p_data2, UINT32 data_len2, UINT8 **pp_memory, UINT32 *p_memory_size);
 
-/* wbt_ext.c */
-extern BOOLEAN WBT_ExtCreateRecord(void);
-
-extern tBTA_DM_COMPRESS_SRVCS bta_dm_compress_srvcs[5];
-
 void bta_dm_enable(tBTA_DM_MSG *p_data) {
     DEV_CLASS dev_class;
 
@@ -317,8 +312,7 @@ void bta_dm_inq_cmpl(tBTA_DM_MSG *p_data) {
         }
     }
 
-    /* The complete-payload local is a full tBTA_DM_SEARCH union: retail's
-       frame reserves the disc-result size (0x108) for it. */
+    /* The search union is as large as its biggest member, the discovery result. */
     search.inq_cmpl.num_resps = p_data->inq_cmpl.num;
     bta_dm_search_cb.p_search_cback(BTA_DM_INQ_CMPL_EVT, &search);
 }
@@ -1136,9 +1130,6 @@ void bta_dm_send_hci_reset(tBTA_DM_MSG *p_data) {
     BTM_SendHciReset(bta_dm_reset_complete);
 }
 
-// Retail data owned by this TU (link undefineds; contents from the retail
-// split object). .rodata order matches retail: uuid table, btm table,
-// security block (nm offsets 0x00/0x30/0x90).
 const UINT16 bta_service_id_to_uuid_lkup_tbl[24] = {
     0x1200, 0x1101, 0x1103, 0x1111, 0x1102, 0x1108, 0x111e, 0x1105,
     0x1106, 0x1109, 0x1110, 0x1104, 0x1118, 0x111b, 0x1115, 0x1116,

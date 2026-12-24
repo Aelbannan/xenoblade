@@ -8,8 +8,6 @@
 
 #include <nw4r/ut.h>
 
-// C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-
 
 namespace nw4r {
 namespace lyt {
@@ -172,7 +170,6 @@ protected:
     u16 mTextLen;                         // at 0xFE
     u8 mTextPosition;                     // at 0x100
 
-    // MWCC packs bitfields from the most-significant bit down.
     struct {
         u8 bAllocFont : 1;
         u8 textAlignment : 2; // at 0x101 bits 5-6 (1-based LEFT/CENTER/RIGHT)

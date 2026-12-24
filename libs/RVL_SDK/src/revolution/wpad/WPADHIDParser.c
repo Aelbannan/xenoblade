@@ -8,8 +8,6 @@
 #include <revolution/WPAD/WPADInternal.h>
 #include <revolution/OS.h>
 
-extern WPADCB* __rvl_p_wpadcb[WPAD_MAX_CONTROLLERS];
-
 #include <math.h>
 #include <string.h>
 
@@ -84,7 +82,7 @@ f32 _wpadCenterX[WPAD_MAX_CONTROLLERS] = { 0 };
 f32 _wpadCenterY[WPAD_MAX_CONTROLLERS] = { 0 };
 f32 _wpadRolag[WPAD_MAX_CONTROLLERS] = { 0 };
 
-// Per-channel extension bookkeeping (sbss)
+// Per-channel extension bookkeeping
 static u8 _wpadDevType[WPAD_MAX_CONTROLLERS];
 static u8 _wpadDevMode[WPAD_MAX_CONTROLLERS];
 static u8 _wpadCLCompt[WPAD_MAX_CONTROLLERS];
@@ -1207,7 +1205,7 @@ void __parse_cl_data(s32 chan, WPADStatusEx** status, s32 devMode, u8* data, s32
 
     default:
     {
-        // Standard mode: 6-bit sticks reconstructed to wider ranges
+        // Standard mode: 6-bit sticks scaled to the wider range
         s16 stick;
         ((WPADCLStatus*)*status)->clLStickX = (s16)((data[0] & 0x3F) << 4);
         ((WPADCLStatus*)*status)->clLStickY = (s16)((data[1] & 0x3F) << 4);

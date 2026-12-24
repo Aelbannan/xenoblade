@@ -1,9 +1,7 @@
 #include <revolution/cx/CXSecureUncompression.h>
 
 //Doesn't match on the 1.0 compiler
-/* Verify a packed LH (length-head) table. Retail register mapping for
-   audit: r3=pTable, r4=shift, r30=pCur, r31_28=pEntry, r31_24=count,
-   r31_20=pEnd, r7=mask, r8=bitHi, r9=bitLo, r29=len, r11=addr, r10=bit. */
+/* Verify a packed LH (length-head) table. */
 BOOL CXiLHVerifyTable(u16* pTable, u32 shift) {
     u16* pCur = pTable;
     u16* pEntry = pCur + 1;

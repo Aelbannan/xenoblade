@@ -14,10 +14,6 @@ struct StrmTrackInfoV1Layout {
     u8 channelIndex[];  // at 0x9
 };
 
-// Retail has no standalone IsValidFileHeader / Setup symbol: MWCC inlines
-// both into StrmFileLoader::LoadFileHeader, so they are defined inline here to
-// avoid emitting extra out-of-line copies (same approach as snd_WsdFile.cpp).
-// Their signatures take the raw file image as declared in the locked header;
 inline bool StrmFileReader::IsValidFileHeader(
     const ut::BinaryFileHeader* pFileHeader) {
     if (pFileHeader->signature != SIGNATURE) {
@@ -49,8 +45,6 @@ inline void StrmFileReader::Setup(const StrmFile::Header* pStrmBin) {
     mHeadBlock = static_cast<const StrmFile::HeadBlock*>(
         ut::AddOffsetToPtr(mHeader, mHeader->headBlockOffset));
 
-    // Retail performs this dead ref resolution (debug leftover); keep it so
-    // the instruction schedule matches.
     (void)Util::GetDataRefAddress0(
         mHeadBlock->refDataHeader,
         &mHeadBlock->refDataHeader);
@@ -63,15 +57,12 @@ inline void StrmFileReader::Setup(const StrmFile::Header* pStrmBin) {
 
 bool StrmFileReader::ReadStrmInfo(StrmInfo* pStrmInfo) const {
     const StrmFile::HeadBlock* pHead = mHeadBlock;
-    // Pointer-local for the ref makes MWCC materialize the base address
-    // before reading the ref fields (retail schedule).
     const Util::DataRef<StrmFile::StrmDataInfo>* pRef =
         &pHead->refDataHeader;
     const StrmFile::StrmDataInfo* pStrmData =
         Util::GetDataRefAddress0(*pRef, pRef);
 
     // File format tag -> runtime StrmInfo sample format.
-    // Retail lowers this as a signed-range comparison BST.
     SampleFormat format;
     switch (pStrmData->format) {
     case 2:

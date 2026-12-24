@@ -5,9 +5,6 @@
 namespace nw4hbm {
 namespace ut {
 
-/* Defined inline here so MWCC inlines away all ~Color calls in this TU
- * (retail SetupGX/material ctor emit no dtor calls; the strong ~Color symbol
- * lives in lyt_bounding.o per retail). */
 inline Color::~Color() {}
 
 } // namespace ut
@@ -210,18 +207,12 @@ void InitTexSRT(TexSRT* pTexSrt, u32 num) {
     }
 }
 
-/******************************************************************************
- * GX memory offsets (inline in lyt_material.h like retail nw4hbm)
- ******************************************************************************/
-
 
 } // namespace
 
 namespace nw4hbm {
 namespace ut {
 
-/* Emitted here to match the retail binary: only lyt_material.o defines the
- * ut::Color default ctor (other lyt TUs reference it via __construct_array). */
 Color::Color() {
     *this = WHITE;
 }
@@ -238,7 +229,7 @@ namespace lyt {
  *
  ******************************************************************************/
 Material::Material(const res::Material* pRes, const ResBlockSet& rBlockSet) {
-    // Init() (inlined; retail nw4hbm has no Material::Init symbol)
+    // Init()
     mTevCols[TEVCOLOR_REG0] = DefaultBlackColor;
     mTevCols[TEVCOLOR_REG1] = DefaultWhiteColor;
     mTevCols[TEVCOLOR_REG2] = DefaultWhiteColor;

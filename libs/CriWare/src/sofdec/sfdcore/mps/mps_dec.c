@@ -1,7 +1,6 @@
-// Auto-scaffolded catalog TU for CriWare/src/sofdec/sfdcore/mps/mps_dec
-// Replace stubs with high-level C/C++ during decomp.
+// mps_dec.c - decoder of the MPEG system layer
 
-#include <harness_catalog.h>
+#include <types.h>
 
 #include "libs/CriWare/src/sofdec/sfdcore/mps/mps_types.h"
 

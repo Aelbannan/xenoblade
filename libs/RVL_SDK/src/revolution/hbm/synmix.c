@@ -1,22 +1,9 @@
-// Decompiled RVL_SDK/src/revolution/hbm/synmix
-// High-level C reconstruction - no inline asm, no register tricks
+// Synthesizer of the home button menu: volume and pan of a voice.
 
-#include <harness_catalog.h>
+#include <revolution/hbm/HBMMIX.h>
+#include <revolution/hbm/HBMSYN.h>
 
-// Forward declarations of external HBMMIX functions (called below)
-// Retail uses C-linkage names for these symbols.
-#ifdef __cplusplus
-extern "C" {
-#endif
-void HBMMIXSetInput(void* channel, s32 value);
-void HBMMIXSetAuxA(void* channel, s32 value);
-void HBMMIXSetFader(void* channel, s32 value);
-void HBMMIXSetPan(void* channel, s32 value);
-#ifdef __cplusplus
-}
-#endif
-
-// Retail .data at 0x8054C598 (size 0x200) - volume attenuation table.
+// Attenuation of a 7-bit volume, in 16.16 tenths of a decibel
 s32 __HBMSYNVolumeAttenuation[128] = {
     0xFC400000, 0xFCB67A80, 0xFD2EE3F9, 0xFD7553B8, 0xFDA74D72, 0xFDCE1108, 0xFDEDBD30, 0xFE08848A,
     0xFE1FB6EA, 0xFE342CEF, 0xFE467A80, 0xFE57091D, 0xFE6626A9, 0xFE740E4D, 0xFE80EE03, 0xFE8CEA3F,
@@ -36,7 +23,7 @@ s32 __HBMSYNVolumeAttenuation[128] = {
     0xFFF626A9, 0xFFF797B9, 0xFFF905BF, 0xFFFA70C9, 0xFFFBD8E2, 0xFFFD3E16, 0xFFFEA072, 0x00000000,
 };
 
-// Retail .data at 0x8054C798 (size 0x190) - attack attenuation table.
+// Attack curve in 100 steps, in 16.16 tenths of a decibel
 s32 __HBMSYNAttackAttnTable[100] = {
     0xFC400000, 0xFE70DF7B, 0xFEAD1437, 0xFED04C17, 0xFEE948F4, 0xFEFCAABF, 0xFF0C80D3, 0xFF19E480,
     0xFF257DB0, 0xFF2FB8B2, 0xFF38DF7B, 0xFF4126C9, 0xFF48B58F, 0xFF4FA961, 0xFF56193C, 0xFF5C175A,
@@ -53,98 +40,35 @@ s32 __HBMSYNAttackAttnTable[100] = {
     0xFFFD53C4, 0xFFFE3A31, 0xFFFF1E41, 0x00000000,
 };
 
-// Per-voice mixer state (layout inferred from retail ASM offsets)
-typedef struct HBMSYNVoice {
-    u8  _pad0[0x04];          // 0x00
-    void* mixChannel;          // 0x04 - HBMMIXChannel pointer
-    struct HBMSYNSYNTH* voiceDataBase; // 0x08 - owning synthesizer
-    u8   voiceIndex;           // 0x0C
-    u8   _padD;                // 0x0D
-    u8   volumeIndex;          // 0x0E - index into __HBMSYNVolumeAttenuation
-    u8   pan;                  // 0x0F
-    void* volumeInfo;          // 0x10 - volume info struct (value at +0x04)
-    u8   _pad14[0x18];         // 0x14-0x2B
-    s32  accumInput;           // 0x2C
-    u8   _pad30[0x04];         // 0x30
-    s32  accumInput2;          // 0x34
-} HBMSYNVoice;
-
-// Synthesizer layout (mirrors synctrl.c HBMSYNSYNTH).
-typedef struct HBMSYNSYNTH {
-    struct HBMSYNSYNTH* next;  // 0x00
-    struct HBMSYNSYNTH* prev;  // 0x04
-    u32 baseValue;             // 0x08
-    void* instruments;         // 0x0C
-    void* regions;             // 0x10
-    void* keygroups;           // 0x14
-    void* samples;             // 0x18
-    u8 _pad1C[0x28 - 0x1C];    // 0x1C-0x27
-    u32 instrPtr[16];          // 0x28-0x67
-    s32 masterVolume;          // 0x68 - base fader
-    s32 volume[16];            // 0x6C - per-voice volume table
-    s32 pan[16];               // 0xAC - per-voice pan table
-    u8  ctrl[16];              // 0xEC - per-voice control table
-} HBMSYNSYNTH;
-
-// Read a u32 value from a per-voice s32 table, indexed by voiceIndex.
-static s32 voiceTableS32(const s32* table, u8 index) {
-    return table[index];
+static inline s32 GetChannelFader(HBMSYNSYNTH* synth, u8 channel) {
+    return (synth->masterVolume + synth->volume[channel]) >> 16;
 }
 
-// Read a u8 value from a per-voice byte table, indexed by voiceIndex.
-static u8 voiceTableU8(const u8* table, u8 index) {
-    return table[index];
+static inline u8 GetChannelPan(HBMSYNSYNTH* synth, u8 channel) {
+    return synth->pan[channel];
 }
 
-// All exported functions must use C linkage to match retail symbol names.
-#ifdef __cplusplus
-extern "C" {
-#endif
-
-void __HBMSYNSetupVolume(HBMSYNVoice* voice)
-{
-    voice->accumInput = ((s32*)voice->volumeInfo)[1]
-                      + __HBMSYNVolumeAttenuation[voice->volumeIndex];
+void __HBMSYNSetupVolume(HBMSYNVOICE* voice) {
+    voice->volume = voice->region->attenuation +
+                    __HBMSYNVolumeAttenuation[voice->velocity];
 }
 
-void __HBMSYNSetupPan(HBMSYNVoice* voice)
-{
-    voice->pan = voiceTableU8(voice->voiceDataBase->ctrl, voice->voiceIndex);
+void __HBMSYNSetupPan(HBMSYNVOICE* voice) {
+    voice->pan = GetChannelPan(voice->synth, voice->channel);
 }
 
-s32 __HBMSYNGetVoiceInput(HBMSYNVoice* voice)
-{
-    return (voice->accumInput + voice->accumInput2) >> 16;
+s32 __HBMSYNGetVoiceInput(HBMSYNVOICE* voice) {
+    return (voice->volume + voice->volumeEnvelope) >> 16;
 }
 
-s32 __HBMSYNGetVoiceFader(HBMSYNVoice* voice)
-{
-    s32 baseFader = voice->voiceDataBase->masterVolume;
-    s32 voiceFader = voiceTableS32(voice->voiceDataBase->volume, voice->voiceIndex);
-    return (baseFader + voiceFader) >> 16;
+s32 __HBMSYNGetVoiceFader(HBMSYNVOICE* voice) {
+    return GetChannelFader(voice->synth, voice->channel);
 }
 
-void __HBMSYNUpdateMix(HBMSYNVoice* voice)
-{
-    // Combined input = (accumInput + accumInput2) >> 16
-    s32 input = (voice->accumInput + voice->accumInput2) >> 16;
-    HBMMIXSetInput(voice->mixChannel, input);
-
-    // AuxA = pan[voiceIndex] >> 16
-    s32 auxA = voiceTableS32(voice->voiceDataBase->pan, voice->voiceIndex) >> 16;
-    HBMMIXSetAuxA(voice->mixChannel, auxA);
-
-    // Fader = (masterVolume + volume[voiceIndex]) >> 16
-    s32 baseFader = voice->voiceDataBase->masterVolume;
-    s32 voiceFader = voiceTableS32(voice->voiceDataBase->volume, voice->voiceIndex);
-    s32 fader = (baseFader + voiceFader) >> 16;
-    HBMMIXSetFader(voice->mixChannel, fader);
-
-    // Pan = ctrl[voiceIndex] (byte table, no shift)
-    u8 panVal = voiceTableU8(voice->voiceDataBase->ctrl, voice->voiceIndex);
-    HBMMIXSetPan(voice->mixChannel, panVal);
+void __HBMSYNUpdateMix(HBMSYNVOICE* voice) {
+    HBMMIXSetInput(voice->axvpb,
+                   (voice->volume + voice->volumeEnvelope) >> 16);
+    HBMMIXSetAuxA(voice->axvpb, GetChannelAuxA(voice->synth, voice->channel));
+    HBMMIXSetFader(voice->axvpb, GetChannelFader(voice->synth, voice->channel));
+    HBMMIXSetPan(voice->axvpb, GetChannelPan(voice->synth, voice->channel));
 }
-
-#ifdef __cplusplus
-}
-#endif

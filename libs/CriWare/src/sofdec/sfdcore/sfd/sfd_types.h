@@ -6,11 +6,8 @@
 
 struct SfdHandle;
 
-/* Transfer-module interface (JP map: SFD_tr_in_mem, SFD_tr_sd_mps,
- * SFD_tr_vd_mpv, ...).  Slot order follows the SFxxx_ entry points each
- * module exports.  The slots stay untyped (void*) because the decompiled
- * entry points do not yet agree on one signature per slot (int/s32/void*
- * returns differ between modules). */
+/* Interface of a transfer module (SFD_tr_in_mem, SFD_tr_sd_mps, ...).  The
+ * slots follow the SFxxx_ entry points each module exports, called as SfdTrFn (sfd_trn.c). */
 typedef struct SfdTrIf {          /* name-guess */
     void* init;                   /* 0x00 */
     void* finish;                 /* 0x04 */
@@ -37,7 +34,7 @@ typedef struct SfdTrLst {         /* name-guess */
 /* SFD_Create parameter block.  mwsfdcre.c fills one and sfd_ply.c copies its
  * first 0x50 bytes into the player handle as the initial runtime config. */
 typedef struct SfdCreateCfg {
-    const SfdTrIf* const* trTbl; /* 0x00 transfer module of each stage, NULL = none */
+    const SfdTrIf** trTbl;       /* 0x00 transfer module of each stage, NULL = none */
     u8* stmBuf;             /* 0x04 stream buffer, 32-byte aligned by sfply_InitHn */
     s32 bufSiz[8];          /* 0x08 size of each buffer slot inside stmBuf */
     s32 field_0x28;         /* 0x28 */
@@ -56,19 +53,12 @@ typedef struct SfdCreateCfg {
  * Internal work layouts of the Sofdec (SFD) movie player, as seen by the
  * sfdcore modules (sfmpv, sfmpvf, sflib, sftim, sfbuf, sftrn, sfsee, ...).
  *
- * Every offset below was derived from the retail access patterns of the units
- * that share these objects; the SFD handle is one 0x39b0-byte block that the
- * whole player indexes into.  Fields whose meaning is still unknown keep the
- * `field_0x....` spelling with their offset recorded.  SfdHandle is laid out
- * as the retail structure is: each sub-system's work area is a member at its
- * exact offset, and a work area that reaches over another sub-block (the SFTIM
- * context, which spans 0x0d98-0x1394 and contains the SFTST block) owns that
- * block as a nested member.
+ * SfdHandle is one 0x39b0-byte block that the whole player shares; the work
+ * area of each sub-system is a member of it.  Members of unknown meaning are
+ * called field_0xNN.
  */
 
-/* ------------------------------------------------------------------------- */
 /* Time-unit block (SFTIM ttu)                                               */
-/* ------------------------------------------------------------------------- */
 
 /* Time code of one picture as SFTIM_Tc2Time() reads it: the MPEG GOP header
  * time code plus the picture's own offset inside the GOP. */
@@ -93,9 +83,7 @@ typedef struct SfdTimTtu {
     s32 unit;              /* 0x28 */
 } SfdTimTtu;               /* 0x2c */
 
-/* ------------------------------------------------------------------------- */
 /* Frame records                                                             */
-/* ------------------------------------------------------------------------- */
 
 /* User data of one picture */
 typedef struct SfdPicUsrBand {
@@ -154,9 +142,7 @@ typedef struct SfdFrmInfo {
     u16 field_0x7e;        /* 0x7e */
 } SfdFrmInfo;              /* 0x80 */
 
-/* ------------------------------------------------------------------------- */
 /* MPV picture attribute record                                              */
-/* ------------------------------------------------------------------------- */
 
 /* The 0x80-byte "picture attribute" block the MPV decoder maintains per
  * picture.  Two places hold a copy: the decode session keeps the attributes of
@@ -256,9 +242,7 @@ typedef struct SfdFrame {
     u8  field_0x102[0x0e]; /* 0x102 */
 } SfdFrame;                /* 0x110 */
 
-/* ------------------------------------------------------------------------- */
 /* MPV decode session                                                        */
-/* ------------------------------------------------------------------------- */
 
 /* Plane layout filled by SFD_CalcYccPlane() for a 16-aligned picture. */
 typedef struct SfdYccPlane {
@@ -315,7 +299,7 @@ typedef struct SfdPtsRun {
 /* Per-handle MPV decode session; SFMPV_Create() points transport 2's hdr
  * field at handle+0x2450 and every sfmpv_* module works through it. */
 typedef struct SfdMpvSession {
-    void* mpv;             /* 0x000 MPV decoder handle */
+    struct MPV_OBJ* mpv;    /* 0x000 MPV decoder handle */
     s32 state;             /* 0x004 5 = idle, 2 = seeked, 3 = decoding */
     s32 pattern;           /* 0x008 delimiter pattern accepted next */
     s32 field_0x00c;       /* 0x00c */
@@ -338,9 +322,7 @@ typedef struct SfdMpvSession {
     u8  field_0x108[0x68]; /* 0x108 */
 } SfdMpvSession;           /* 0x170 */
 
-/* ------------------------------------------------------------------------- */
 /* MPV picture parameter table                                               */
-/* ------------------------------------------------------------------------- */
 
 /* MPV picture parameter block given to SFD_SetMpvParaTbl() (sfmpv_para). */
 typedef struct SfdMpvPara {
@@ -363,9 +345,7 @@ typedef struct SfdMpvParaWork {
     u8* frmAdr[16];        /* 0x2c display frame buffers */
 } SfdMpvParaWork;          /* 0x6c */
 
-/* ------------------------------------------------------------------------- */
 /* User picture buffer                                                       */
-/* ------------------------------------------------------------------------- */
 
 /* Accumulated time of one kind of work (SFTMR_InitTsum/SFTMR_AddTsum). */
 typedef struct SfdTsum {
@@ -386,9 +366,7 @@ typedef struct SfdPicUsrBuf {
     SfdPicUsrBand band[16]; /* 0x14 one per frame record */
 } SfdPicUsrBuf;            /* 0x94 */
 
-/* ------------------------------------------------------------------------- */
 /* Parsed Sofdec header                                                      */
-/* ------------------------------------------------------------------------- */
 
 /* Result of running the SFH analyzer over the in-handle header image; it sits
  * at handle+0x88 and is (re)filled by sfhds_DoProcessHdr(). */
@@ -421,9 +399,7 @@ typedef struct SfdHdrInfo {
                             *      0x98 gop M) */
 } SfdHdrInfo;              /* 0x90 */
 
-/* ------------------------------------------------------------------------- */
 /* PTS queue                                                                 */
-/* ------------------------------------------------------------------------- */
 
 /* Ring of SfdPtsEntry, one per buffer slot (SfdRingBuf::pts). */
 typedef struct SfdPtsQue {
@@ -434,9 +410,7 @@ typedef struct SfdPtsQue {
     s32 rd;                /* 0x10 read index */
 } SfdPtsQue;               /* 0x14 */
 
-/* ------------------------------------------------------------------------- */
 /* Buffer slots                                                              */
-/* ------------------------------------------------------------------------- */
 
 /* SfdSupplySj::type as MWSFCRE_SetSupplySj() fills it */
 #define SFD_SJ_RBF 0
@@ -505,9 +479,7 @@ typedef struct SfdBuf {
     u8  field_0x54[0x20];  /* 0x54 */
 } SfdBuf;                  /* 0x74 */
 
-/* ------------------------------------------------------------------------- */
 /* Transport slots                                                           */
-/* ------------------------------------------------------------------------- */
 
 /* One of the 9 transport records at handle+0x1fd8 (stride 0x44): transport
  * prep/termination flags plus the buffer slots it feeds.  Transport 1 is the
@@ -518,7 +490,7 @@ typedef struct SfdTrn {
     u32 prepFlg;           /* 0x00 preparation done */
     u32 termFlg;           /* 0x04 transport finished */
     void* hdr;             /* 0x08 per-transport object (transport 1: SfdMps) */
-    void* table;           /* 0x0c transport operation table */
+    const SfdTrIf* table;  /* 0x0c its module, NULL = none */
     s32 bufIdx;            /* 0x10 buffer slot this transport reads, 8 = none */
     s32 termIdx;           /* 0x14 first output slot, 8 = none */
     s32 vidIdx;            /* 0x18 second output slot, 8 = none */
@@ -527,9 +499,7 @@ typedef struct SfdTrn {
     u8  field_0x24[0x20];  /* 0x24 */
 } SfdTrn;                  /* 0x44 */
 
-/* ------------------------------------------------------------------------- */
 /* Time controller                                                           */
-/* ------------------------------------------------------------------------- */
 
 /* Concatenated-file playback bookkeeping at the tail of SfdTime. */
 typedef struct SfdConcat {
@@ -544,9 +514,7 @@ typedef struct SfdConcat {
     s32 smplQueue[32];     /* 0x9c */
 } SfdConcat;               /* 0x11c */
 
-/* ------------------------------------------------------------------------- */
 /* Test/debug control block                                                  */
-/* ------------------------------------------------------------------------- */
 
 /* SFTST_* control block (handle+0x1098, i.e. SfdTim::tst): the movie-API
  * trace/error test helpers.  The two-word members hold (value, unit) pairs,
@@ -674,9 +642,7 @@ typedef struct SfdTim {
     s32 field_0x5fc;       /* 0x5fc */
 } SfdTim;                  /* 0x600 */
 
-/* ------------------------------------------------------------------------- */
 /* Seek-skip control                                                         */
-/* ------------------------------------------------------------------------- */
 
 /* SFSEEKI_InitHn() clears this block at handle+0x2680; while a seek is in
  * flight SFSEEKI_IsSkip() drops frames until the playback position passes it. */
@@ -690,9 +656,7 @@ typedef struct SfdSeeki {
     u32 targetEnd;         /* 0x18 */
 } SfdSeeki;                /* 0x1c */
 
-/* ------------------------------------------------------------------------- */
 /* Audio-out implementation object                                           */
-/* ------------------------------------------------------------------------- */
 
 /* SFAOAP_Create() points transport 7 at this block (handle+0x261c); the
  * playback API calls the out-volume/speed hooks through it. */
@@ -713,9 +677,7 @@ typedef struct SfdUo {
     SfdUoch uoch[3];       /* 0x04 */
 } SfdUo;                   /* 0x34 */
 
-/* ------------------------------------------------------------------------- */
 /* ADX transport stream info                                                 */
-/* ------------------------------------------------------------------------- */
 
 /* Decoder setup given to SFD_SetAdxtPara() */
 typedef struct SfdAdxtPara {
@@ -749,9 +711,7 @@ typedef struct SfdAdxtInf {
     u8  field_0x50[0x0c];  /* 0x50 */
 } SfdAdxtInf;              /* 0x5c */
 
-/* ------------------------------------------------------------------------- */
 /* Header work area                                                          */
-/* ------------------------------------------------------------------------- */
 
 /* Header image work area at handle+0x88: the parsed header plus the raw
  * header image it was produced from (SFHDS_*). */
@@ -761,9 +721,7 @@ typedef struct SfdFhd {
     u8  hdrBuf[0x800];     /* 0x094 header image */
 } SfdFhd;                   /* 0x894 */
 
-/* ------------------------------------------------------------------------- */
 /* MPS demux work area                                                       */
-/* ------------------------------------------------------------------------- */
 
 /* SFMPS_Create() carves this block out of the player handle at +0x2240 and
  * parks a pointer to it transport 1's hdr field.  The per-stream output SJ
@@ -790,9 +748,7 @@ typedef struct SfdMps {
     u8  field_0x15c[0xb4]; /* 0x15c */
 } SfdMps;                   /* 0x210 */
 
-/* ------------------------------------------------------------------------- */
 /* AV-playback object                                                        */
-/* ------------------------------------------------------------------------- */
 
 /* MPS header block inside SfdAvp (+0x8a0), kept so the demuxer can be
  * restarted on a concatenated file: the decoded pack/system header plus the
@@ -850,20 +806,12 @@ typedef struct SfdAvpHdCopy {
     SfdHdImage image;      /* 0x038 raw header image */
 } SfdAvpHdCopy;            /* 0x23c */
 
-/* Per-handle AV-playback object (SfdSee::avplay), created by the host.  The
- * current header image is mirrored at +0x000c and the recalculated byte rate
- * the time conversion uses lives at +0x0da8. */
+/* Per-handle AV-playback object (SfdSee::avplay), created by the host.  */
 typedef struct SfdAvp {
     s32 state;             /* 0x000 1 = head analysis done */
     s32 byteRate;          /* 0x004 byte rate the time conversion uses */
     s32 timeUnit;          /* 0x008 its unit */
-    s32 hdrImage;          /* 0x00c first word of the mirrored header image
-                            *       (a full SfdFhd is mirrored from here) */
-    u8  field_0x010[0x08]; /* 0x010 */
-    s32 hdrByteRate;       /* 0x018 byte rate carried by the header */
-    u8  field_0x01c[0x24]; /* 0x01c */
-    s32 hdrTotalSize;      /* 0x040 total stream size carried by the header */
-    u8  field_0x044[0x85c];/* 0x044 */
+    SfdFhd fhd;            /* 0x00c copy of the header work area of the player */
     SfdMpsHd mpsHd;        /* 0x8a0 */
     u8  field_0xa38[0x98]; /* 0xa38 */
     SfdAvpHdCopy audHd;    /* 0xad0 audio header analysis snapshot */
@@ -895,9 +843,7 @@ typedef struct SfdSee {
     SfdSeekPos seek;       /* 0x004 */
 } SfdSee;                   /* 0x010 */
 
-/* ------------------------------------------------------------------------- */
 /* Trace sink                                                                */
-/* ------------------------------------------------------------------------- */
 
 /* Software-filter trace context (gpSfdCoreTraceCb): slot 9 of the vtable is
  * the "write one trace record" hook every module calls with a pointer into
@@ -949,9 +895,7 @@ typedef struct SfdTrcRecIn {    /* name-guess: entry-only record */
     SfdTrcArgs entry;           /* 0x04 */
 } SfdTrcRecIn;                  /* 0x6C */
 
-/* ------------------------------------------------------------------------- */
 /* System work area                                                          */
-/* ------------------------------------------------------------------------- */
 
 /* called with the obj given to criware_803C0D94() and the error code */
 typedef void (*SfdErrFn)(void* obj, s32 err);
@@ -997,9 +941,7 @@ typedef struct SfdSys {
     char decErrMsg[0x100]; /* 0x21c detail of the last decode error */
 } SfdSys;                  /* 0x31c */
 
-/* ------------------------------------------------------------------------- */
 /* Sofdec handle                                                             */
-/* ------------------------------------------------------------------------- */
 
 /* Stream properties the decoders publish: sfmpv_FirstPicAtr() fills the
  * picture part, the header analysis and the demuxer the rest. */
@@ -1070,7 +1012,7 @@ typedef void (*SfdUsrPesFn)(void* obj, SfdPesInf* inf);
 typedef void (*SfdPicFn)(void* obj, void* pic, SfdPlyInf* inf);
 
 typedef struct SfdHandle {
-    const SfdTrIf* const* trTbl; /* 0x0000 transfer module of each transport */
+    const SfdTrIf** trTbl;       /* 0x0000 transfer module of each transport */
     s32 field_0x0004;       /* 0x0004 */
     s32 field_0x0008;       /* 0x0008 */
     u8  field_0x000c[0x20]; /* 0x000c */
@@ -1114,9 +1056,9 @@ typedef struct SfdHandle {
     void* skipPicObj;       /* 0x0d78 */
     s32 (*chkImageSize)(void*); /* 0x0d7c */
     void* chkImageSizeArg;  /* 0x0d80 */
-    u32 field_0x0d84;       /* 0x0d84 multi-buffer callback enable */
-    u32 field_0x0d88;       /* 0x0d88 multi-buffer callback argument */
-    void* field_0x0d8c;     /* 0x0d8c multi-buffer callback */
+    void (*mbCb)(void* obj); /* 0x0d84 see SFD_SetMbCb() */
+    void* mbCbObj;          /* 0x0d88 */
+    s32 mbCbNum;            /* 0x0d8c */
     void* field_0x0d90;     /* 0x0d90 */
     void* field_0x0d94;     /* 0x0d94 */
     SfdTim tim;             /* 0x0d98 time controller (SFTIM context) */

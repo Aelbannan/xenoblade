@@ -1,15 +1,13 @@
 // Current frame of a player and its frame information, Sofdec header records.
 // libs/CriWare/src/sofdec/mwply/mwsfdfrm.c
 
-#include <harness_catalog.h>
+#include <types.h>
 #include <string.h>
 #include "libs/CriWare/src/sofdec/mwply/mwsfd_types.h"
 #include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_api.h"
 #include "libs/CriWare/src/sofdec/sfdcore/sfh/sfh_types.h"
-
-s32 UTY_MulDiv(s32 a, s32 b, s32 c);
-s32 SUD_AnalyTypeDivField(const char* buf, s32 len);
-void SUD_SearchSudDat(char* data, s32 len, char** sud, s32* sudLen);
+#include "libs/CriWare/src/sofdec/sfdcore/uty/uty.h"
+#include "libs/CriWare/src/sofdec/sud/sud.h"
 
 #define MWSFFRM_VIDEO_ID 0xE0
 #define MWSFFRM_AUDIO_ID 0xC0
@@ -192,8 +190,7 @@ void mwl_convFrmInfFromSFD(MWSFDPLY* self, SfdFrmInfo* info, MwlSfdFrmInf* out) 
     }
 
     /* 29.97 fps is stored as 30*999 = 29970, i.e. a multiple of 999; the
-     * drop-frame conversion then uses a 1001-frame multiplier.  T3 re-tests
-     * fps2 (a distinct IR value) so MWCC does not CSE it with T1's test. */
+     * drop-frame conversion then uses a 1001-frame multiplier. */
     fps2 = fps;
     if (fps % 999 == 0 && timeUnit % 999 != 0) {
         if (fps2 % 999 == 0) {
@@ -282,8 +279,6 @@ void mwl_convFrmInfFromSFD(MWSFDPLY* self, SfdFrmInfo* info, MwlSfdFrmInf* out) 
     useFrm2 = 0;
     sud1 = out->sudLen;
     sud0 = out->sudDat;
-    /* Retail layout: unsigned range test, then v58==3 ladder; the two
-     * trivial cases share one tail block. */
     switch (v58) {
     case 3:
         if (info->field_0x6c == 0) {

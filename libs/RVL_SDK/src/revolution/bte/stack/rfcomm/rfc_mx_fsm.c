@@ -1,6 +1,6 @@
 // Recovered RFCOMM multiplexer state-machine handlers.
 
-#include <harness_catalog.h>
+#include <types.h>
 #include <string.h>
 
 #include "revolution/BTE/stack/rfcomm/rfc_int.h"
@@ -220,9 +220,6 @@ void rfc_mx_sm_state_wait_sabme(tRFC_MCB* channel, u16 event, void* data) {
 void rfc_mx_sm_state_connected(tRFC_MCB* channel, u16 event, void* data) {
     RFCOMM_TRACE_EVENT1("rfc_mx_sm_state_connected - evt:%d", event);
 
-    /* Jump-table dispatch over the dense event range 3..14; every value in
-     * the range must be an explicit case label for MWCC to build the table
-     * (holes folded into default would lower to a compare chain). */
     switch (event) {
     case RFC_EVENT_TIMEOUT:
     case RFC_MX_EVENT_CLOSE_REQ:

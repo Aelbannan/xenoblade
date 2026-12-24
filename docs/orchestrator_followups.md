@@ -7967,3 +7967,32 @@ Lane w4 round 5 (cleanliness):
 - Rule: `a && b && c` assigned to a bool gives one bool per step. Hand-written ladders of bools are such chains.
 - CTaskREvent::Move and CFlagBuffer::updateItemAvail (one dead `b` each): a memory test with a body that does nothing, `if (x == 0) { (void)0; }`, gives retail's code in both. Probably a stripped debug print or assert. NOT applied: nothing shows which condition was tested.
 - Doubts: isVisionFree is written with `? true : false` (the registers differ without it), UIWin_BuildFlagBufRec keeps `u32 i` though retail compares signed. Helper names are guesses.
+## Batch 62 (2026-12-24, lane w7 round 4, cleanliness of the libraries)
+
+- About 440 comments on matching history are gone, 17 new shared headers replace private prototypes and struct copies.
+Source shape, with evidence:
+- SeqSound::Prepare calls the member LoadData instead of writing through a private overlay of the class: exact.
+- SoundArchivePlayer::SetupMram calls SetupSeqSound, SetupStrmSound, SetupWaveSound and SetupSeqTrack, and Setup calls SetupStrmBuffer. These members were already in the source as dead copies; the private helpers and the
+  stand-in class are gone. Retail inlines all of them.
+- StrmSound is 0x10D0 bytes: retail multiplies the sound count by it in GetRequiredMemSize and SetupMram. The last word, field_0x10CC, has no known use.
+- Group and GroupContainer (lyt) use Layout::NewObj and DeleteObj.
+- btm_sec l2cap_access_req: `is_originator == FALSE || (is_originator != FALSE && cur_service == NULL)` gives retail's double test without gotos. GKI_getbuf is a plain for loop.
+- HBM synthesizer inline helpers. GetEnvelopeTime: 2.0 is first in the constant pool and a dead "none" test is left. StopFinishedSeqs and GetDecibel (HBMAxSound): register numbering and pool order. seq.c ReadVarLength, EndTrack,
+  SkipEvent, RunMetaEvent, SetTempo, RunMidiMessage, RunEvent, AddToList: the same blocks appear at several places in retail. HBMSEQSetState has the variable-length read written out; the helper changes its registers.
+- vi3in1: the byte table lbl_80560584 was the file name and panic text of VISetCGMS, a function nothing calls. It is a stripped function now, with the condition left out.
+- nw4hbm math_triangular: AtanFIdx restored (dead-stripped); its constants stand before those of Atan2FIdx.
+
+
+Kept because retail has it:
+- Paired-single kernels (g3d_calcvtx, math_types, g3d_calcview, g3d_transform), the PoolImpl and buffer `void*` of the sound units (SoundArchivePlayer: allocator buffers), MMIO volatile, trace strings of stripped functions.
+- mwsfdset aligned table, sTmrConfigKey aligned(8), mwsfd_ver_str, `!= (void*)NULL` in uusb_ppc and OSLaunch (unsigned compare in retail).
+- lyt_pane (nw4hbm): the unused 1.0f holds a place in the constant pool. Its user is unknown.
+
+
+Open:
+- `__arraydtor$N` in snd_SoundPlayer is a compiler counter over the included headers. The US number is ours (4226 in JP, then 6103, 6207, 6211, 6217 here) and becomes 6236. Other header patches in the same batch move it again.
+- CopiedMatAccess::GetResMatIndMtxAndScaleEx returns mPix and GetResMatTexCoordGenEx returns mTevColor: GetResMatPixEx and GetResMatTevColorEx would fit. The only caller is CScnItemModelNw4r.cpp (monolib).
+- btm_default_dev_class: retail's object has 4 bytes, so the source was probably the string macro "\x00\x1F\x00". The faithful gate counts such a literal as packed, so it stays an array.
+- HBMBase: the destructor calls go through a stand-in class (VtblObj); HBMGUIManager needs opt_propagation off. Both need a new look.
+- cvFsAddDev probably has a third parameter: the caller passes 0.
+

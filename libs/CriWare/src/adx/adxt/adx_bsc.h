@@ -151,6 +151,7 @@ void ADXB_Reset(ADXB* self);
 s32 ADXB_GetDecDtLen(ADXB* self);
 s32 ADXB_GetDecNumSmpl(ADXB* self);
 void ADXB_ExecHndl(ADXB* self);
+void criware_eu_8038A864(ADXB* self);
 
 /* adx_bahx.c */
 void ADXB_SetAhxInSj(ADXB* self, SJ sj);

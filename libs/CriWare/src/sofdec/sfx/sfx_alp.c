@@ -1,9 +1,8 @@
 // sfx_alp.c - alpha tables of the SFX conversions
 
-#include <harness_catalog.h>
+#include <types.h>
+#include <string.h>
 #include "libs/CriWare/src/sofdec/sfx/sfx_types.h"
-
-void* memset(void* s, int c, size_t n);
 
 typedef struct SFXAlphaGlobals {
     s32 usedCount;            /* 0x000 */

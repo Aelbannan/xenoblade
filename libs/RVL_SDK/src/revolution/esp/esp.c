@@ -31,7 +31,6 @@ s32 ESP_CloseLib(void) {
 
 s32 ESP_LaunchTitle(u64 titleID, ESTicketView *pTicketView) {
     s32 ret = 0;
-    // buffer being aligned is required for codegen
     u8 buf[256] ALIGN(32);
     IPCIOVector* vec = (IPCIOVector *)(buf + 208);
     u64* id = (u64*)buf;

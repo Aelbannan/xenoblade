@@ -1,7 +1,7 @@
 // Link stream controller: handles and the ring of entered files.
 // libs/CriWare/src/adx/lsc/lsc.c
 
-#include <harness_catalog.h>
+#include <types.h>
 #include <string.h>
 #include "libs/CriWare/src/adx/lsc/lsc.h"
 

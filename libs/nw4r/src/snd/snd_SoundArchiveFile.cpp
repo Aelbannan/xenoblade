@@ -109,8 +109,6 @@ SoundType SoundArchiveFileReader::GetSoundType(u32 id) const {
 bool SoundArchiveFileReader::ReadSoundInfo(
     u32 id, SoundArchive::SoundInfo* pSoundInfo) const {
 
-    // impl_GetSoundInfo (inline helper) reproduces the retail fetch exactly:
-    // its internal NULL returns funnel into the shared check below.
     const SoundArchiveFile::SoundCommonInfo* pCmnInfo = impl_GetSoundInfo(id);
 
     if (pCmnInfo == NULL) {
@@ -499,7 +497,6 @@ u32 SoundArchiveFileReader::ConvertLabelStringToId(
     return SoundArchive::INVALID_ID;
 }
 
-// Retail standalone overload (bool return, SoundInfoOffset* result).
 bool SoundArchiveFileReader::impl_GetSoundInfoOffset(
     u32 id, SoundArchiveFile::SoundInfoOffset* pOffset) const {
     const SoundArchiveFile::SoundCommonTable* pTable =

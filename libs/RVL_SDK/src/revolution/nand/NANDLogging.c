@@ -9,18 +9,13 @@
 
 typedef void (*NANDLoggingCallback)(BOOL result);
 
-/* Retail: global .bss / .sdata / .sbss. */
 char s_message[256] ALIGN(64);
 
-/* Retail .sdata object is 8 bytes: -255 + pad. */
-#pragma explicit_zero_data on
-s32 s_fd[2] = {-255, 0};
-#pragma explicit_zero_data off
+s32 s_fd = -255;
 
 NANDLoggingCallback s_callback = NULL;
 int s_stage = 0;
 
-/* Retail .data @0x0 / @0x1C; postprocess renames to lbl_805512*. */
 static char s_nanderrPath[] = "/shared2/test2/nanderr.log";
 static char s_lineFmt[] =
     "%d %04d/%02d/%02d %02d:%02d:%02d %s %s";
@@ -33,8 +28,8 @@ BOOL reserveFileDescriptor(void) {
 
     enabled = OSDisableInterrupts();
 
-    if (s_fd[0] == -255) {
-        s_fd[0] = -254;
+    if (s_fd == -255) {
+        s_fd = -254;
         busy = FALSE;
     } else {
         busy = TRUE;
@@ -76,7 +71,7 @@ void asyncRoutine(s32 result, void* ctxt) {
 
     if (s_stage == 2) {
         if (result >= 0) {
-            s_fd[0] = result;
+            s_fd = result;
             if (ISFS_SeekAsync(result, 0, IPC_SEEK_BEG, asyncRoutine, NULL) !=
                 IPC_RESULT_OK) {
                 if (s_callback != NULL) {
@@ -88,7 +83,7 @@ void asyncRoutine(s32 result, void* ctxt) {
         }
     } else if (s_stage == 3) {
         if (result == 0) {
-            if (ISFS_ReadAsync(s_fd[0], s_rBuf, 256, asyncRoutine, NULL) !=
+            if (ISFS_ReadAsync(s_fd, s_rBuf, 256, asyncRoutine, NULL) !=
                 IPC_RESULT_OK) {
                 if (s_callback != NULL) {
                     s_callback(FALSE);
@@ -99,7 +94,7 @@ void asyncRoutine(s32 result, void* ctxt) {
         }
     } else if (s_stage == 4) {
         if (result == 256) {
-            if (ISFS_SeekAsync(s_fd[0], 0, IPC_SEEK_BEG, asyncRoutine, NULL) !=
+            if (ISFS_SeekAsync(s_fd, 0, IPC_SEEK_BEG, asyncRoutine, NULL) !=
                 IPC_RESULT_OK) {
                 if (s_callback != NULL) {
                     s_callback(FALSE);
@@ -137,7 +132,7 @@ void asyncRoutine(s32 result, void* ctxt) {
             line = s_wBuf;
             line[254] = '\r';
             line[255] = '\n';
-            if (ISFS_WriteAsync(s_fd[0], line, 256, asyncRoutine, NULL) !=
+            if (ISFS_WriteAsync(s_fd, line, 256, asyncRoutine, NULL) !=
                 IPC_RESULT_OK) {
                 if (s_callback != NULL) {
                     s_callback(FALSE);
@@ -152,7 +147,7 @@ void asyncRoutine(s32 result, void* ctxt) {
             s32 fd;
 
             n = atoi(s_rBuf);
-            fd = s_fd[0];
+            fd = s_fd;
             if (ISFS_SeekAsync(fd, n * 256, IPC_SEEK_BEG, asyncRoutine, NULL) !=
                 IPC_RESULT_OK) {
                 if (s_callback != NULL) {
@@ -164,7 +159,7 @@ void asyncRoutine(s32 result, void* ctxt) {
         }
     } else if (s_stage == 7) {
         if (result == atoi(s_rBuf) * 256) {
-            if (ISFS_WriteAsync(s_fd[0], s_wBuf, 256, asyncRoutine, NULL) !=
+            if (ISFS_WriteAsync(s_fd, s_wBuf, 256, asyncRoutine, NULL) !=
                 IPC_RESULT_OK) {
                 if (s_callback != NULL) {
                     s_callback(FALSE);
@@ -175,7 +170,7 @@ void asyncRoutine(s32 result, void* ctxt) {
         }
     } else if (s_stage == 8) {
         if (result == 256) {
-            if (ISFS_CloseAsync(s_fd[0], asyncRoutine, NULL) != IPC_RESULT_OK) {
+            if (ISFS_CloseAsync(s_fd, asyncRoutine, NULL) != IPC_RESULT_OK) {
                 if (s_callback != NULL) {
                     s_callback(FALSE);
                 }
@@ -185,7 +180,7 @@ void asyncRoutine(s32 result, void* ctxt) {
         }
     } else if (s_stage == 9) {
         if (result == IPC_RESULT_OK) {
-            s_fd[0] = -255;
+            s_fd = -255;
             if (s_callback != NULL) {
                 s_callback(TRUE);
             }

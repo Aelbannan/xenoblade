@@ -1,4 +1,4 @@
-#include <harness_catalog.h>
+#include <types.h>
 #include "libs/CriWare/src/adx/sj/sj.h"
 #include "libs/CriWare/src/adx/sj/sj_crs.h"
 #include "libs/CriWare/src/adx/std/cri_crw_std.h"
@@ -67,7 +67,6 @@ void SJUNI_Error(void* obj, s32 ec) {
     SJERR_CallErr("SJUNI Error");
 }
 
-/* --- SJUNI_Init --- */
 void SJUNI_Init(void) {
     SJCRS_Init();
     SJCRS_Lock();
@@ -78,7 +77,6 @@ void SJUNI_Init(void) {
     SJCRS_Unlock();
 }
 
-/* --- SJUNI_Finish --- */
 void SJUNI_Finish(void) {
     SJCRS_Lock();
     if (--sjuni_init_cnt[0] == 0) {
@@ -88,7 +86,6 @@ void SJUNI_Finish(void) {
     SJCRS_Finish();
 }
 
-/* --- SJUNI_Create --- */
 SJ SJUNI_Create(s32 index, u8* pool_mem, s32 pool_size) {
     SJ r;
     SJCRS_Lock();
@@ -122,7 +119,6 @@ SJUNI* sjuni_Create(s32 index, u8* pool_mem, s32 pool_size) {
     return self;
 }
 
-/* --- SJUNI_Destroy --- */
 void SJUNI_Destroy(SJ sj) {
     SJUNI* self = (SJUNI*)sj;
     char buf2[64];
@@ -145,7 +141,6 @@ void SJUNI_Destroy(SJ sj) {
     SJCRS_Unlock();
 }
 
-/* --- SJUNI_GetUuid --- */
 const void* SJUNI_GetUuid(SJ sj) {
     SJUNI* self = (SJUNI*)sj;
     const void* r;
@@ -171,7 +166,6 @@ const void* SJUNI_GetUuid(SJ sj) {
     return r;
 }
 
-/* --- SJUNI_EntryErrFunc --- */
 void SJUNI_EntryErrFunc(SJ sj, void (*func)(void* obj, s32 ec), void* obj) {
     SJUNI* self = (SJUNI*)sj;
     char buf2[64];
@@ -194,7 +188,6 @@ void SJUNI_EntryErrFunc(SJ sj, void (*func)(void* obj, s32 ec), void* obj) {
     SJCRS_Unlock();
 }
 
-/* --- SJUNI_Reset --- */
 void SJUNI_Reset(SJ sj) {
     SJCRS_Lock();
     sjuni_Reset((SJUNI*)sj);
@@ -238,7 +231,6 @@ void sjuni_Reset(SJUNI* self) {
     }
 }
 
-/* --- SJUNI_GetNumData --- */
 s32 SJUNI_GetNumData(SJ sj, s32 id) {
     s32 r;
     SJCRS_Lock();
@@ -280,7 +272,6 @@ s32 sjuni_GetNumData(SJUNI* self, s32 id) {
     }
 }
 
-/* --- SJUNI_GetChunk --- */
 void SJUNI_GetChunk(SJ sj, s32 id, s32 size, SJCK* out) {
     SJCRS_Lock();
     sjuni_GetChunk((SJUNI*)sj, id, size, out);
@@ -332,7 +323,6 @@ void sjuni_GetChunk(SJUNI* self, s32 id, s32 size, SJCK* out) {
     }
 }
 
-/* --- SJUNI_PutChunk --- */
 void SJUNI_PutChunk(SJ sj, s32 id, SJCK* chunk) {
     SJCRS_Lock();
     sjuni_PutChunk((SJUNI*)sj, id, chunk);
@@ -400,7 +390,6 @@ body:;
 }
 #pragma pop
 
-/* --- SJUNI_UngetChunk --- */
 void SJUNI_UngetChunk(SJ sj, s32 id, SJCK* chunk) {
     SJCRS_Lock();
     sjuni_UngetChunk((SJUNI*)sj, id, chunk);
@@ -467,7 +456,6 @@ body:;
 }
 #pragma pop
 
-/* --- SJUNI_IsGetChunk --- */
 s32 SJUNI_IsGetChunk(SJ sj, s32 id, s32 size, s32* out) {
     s32 r;
     SJCRS_Lock();
@@ -517,7 +505,6 @@ s32 sjuni_IsGetChunk(SJUNI* self, s32 id, s32 size, s32* out) {
     }
 }
 
-/* --- SJUNI_GetNumChunk --- */
 s32 SJUNI_GetNumChunk(SJ sj, s32 id) {
     SJUNI* self = (SJUNI*)sj;
     s32 r;

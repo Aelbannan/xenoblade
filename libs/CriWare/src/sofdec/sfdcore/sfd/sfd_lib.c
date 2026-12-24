@@ -1,7 +1,7 @@
 // SFD library: initialisation, error handling and trace records.
 // libs/CriWare/src/sofdec/sfdcore/sfd/sfd_lib.c
 
-#include <harness_catalog.h>
+#include <types.h>
 #include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_int.h"
 #include "libs/CriWare/src/adx/svm/svm.h"
 #include "libs/CriWare/src/adx/sj/sj.h"

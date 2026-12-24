@@ -1,11 +1,10 @@
 // Link stream controller: error callback.
 // libs/CriWare/src/adx/lsc/lsc_err.c
 
-#include <harness_catalog.h>
+#include <types.h>
 #include <stdarg.h>
 #include "libs/CriWare/src/adx/lsc/lsc.h"
-
-void CRICRW_Vsprintf(char* dst, s32 size, const char* fmt, va_list ap);
+#include "libs/CriWare/src/adx/std/cri_crw_std.h"
 
 void (*lsc_err_func)(void* obj, const char* msg);
 void* lsc_err_obj;

@@ -10,10 +10,6 @@
 
 #include <revolution/WPAD.h>
 
-// ---------------------------------------------------------------------------
-// C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-// ---------------------------------------------------------------------------
-
 namespace nw4r {
 namespace snd {
 namespace detail {

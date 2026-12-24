@@ -7,7 +7,6 @@ namespace workmem {
 
 namespace {
 
-// config/jp/symbols.txt recovers the retail name: sTemp, scope:local.
 union {
     u8 mem[WORKMEM_SIZE]; // at 0x0
     struct {

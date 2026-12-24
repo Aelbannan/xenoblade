@@ -1,7 +1,7 @@
 // AHX synthesis filter bank: tables and handles.
 // libs/CriWare/src/adx/ahx/ahx_sbf.c
 
-#include <harness_catalog.h>
+#include <types.h>
 #include "libs/CriWare/src/adx/ahx/ahx_sbf.h"
 
 #define AHXSBF_ALIGN32(p) (((u32)(p) + 31) & ~31)

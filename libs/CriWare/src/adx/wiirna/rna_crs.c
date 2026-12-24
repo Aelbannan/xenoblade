@@ -1,4 +1,4 @@
-#include <harness_catalog.h>
+#include <types.h>
 #include "libs/CriWare/src/adx/sj/sj_crs.h"
 #include "libs/CriWare/src/adx/wiirna/rna_crs.h"
 

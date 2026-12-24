@@ -253,6 +253,7 @@ typedef struct WPADCB {
 } WPADCB;
 
 extern WPADCB __rvl_wpadcb[WPAD_MAX_CONTROLLERS];
+extern WPADCB* __rvl_p_wpadcb[WPAD_MAX_CONTROLLERS];
 extern WPADCB* _wpdcb[WPAD_MAX_CONTROLLERS];
 
 void WPADiInitSub(void);

@@ -13,9 +13,6 @@ enum {
     DATATYPE_INDEXTABLE = Util::DATATYPE_T3,
 };
 
-// Inline so MWCC folds the checks into the ctor and emits no out-of-line
-// body: the retail unit has no standalone IsValidFileHeader symbol, so the
-// unit's .text stays exactly at the retail split.
 inline bool BankFileReader::IsValidFileHeader(
     const ut::BinaryFileHeader* pFileHeader) {
     if (pFileHeader->signature != SIGNATURE) {
@@ -105,8 +102,7 @@ bool BankFileReader::ReadInstInfo(InstInfo* pInfo, int prgNo, int key,
 
     InstInfo* pOut = pInfo;
 
-    // Wave-index resolution: linear equality chain (retail lowers this as
-    // cmpwi/cmplwi/cmplwi tests, not as a range-checked switch).
+    // Wave-index resolution
     if (pData->waveDataLocationType ==
         InstInfo::WaveDataLocation::WAVE_DATA_LOCATION_INDEX) {
         if (pData->waveIndex < 0) {
@@ -246,10 +242,6 @@ bool BankFileReader::ReadWaveInfo(
         return false;
     }
 
-    // Linear location dispatch (retail lowers as cmpwi/cmpwi/cmpwi equality
-    // tests, not a range-checked switch). Case 0 hoists waveIndex into a
-    // callee-saved register before the archive reader calls (retail: lwz
-    // r30,4(r5) ahead of the mWaveBlock branch).
     if (location.type == InstInfo::WaveDataLocation::WAVE_DATA_LOCATION_INDEX) {
         u32 waveIndex = location.index;
 

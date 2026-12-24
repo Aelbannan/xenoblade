@@ -8,11 +8,6 @@
 
 #include <revolution/OS.h>
 
-// C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-extern "C" u8 lbl_eu_80638C40[];   // external symbols from BSS/SBSS
-extern "C" bool lbl_eu_80665508;
-extern "C" int lbl_eu_8066550C;
-
 namespace nw4r {
 namespace snd {
 
@@ -79,6 +74,7 @@ public:
     }
 
 private:
+    static detail::TaskThread sTaskThread;
     static int sMaxVoices;
 };
 

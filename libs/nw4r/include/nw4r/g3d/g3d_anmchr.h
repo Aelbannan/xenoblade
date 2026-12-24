@@ -5,10 +5,6 @@
 #include <nw4r/g3d/g3d_anmobj.h>
 #include <nw4r/g3d/res/g3d_resanmchr.h>
 
-// ---------------------------------------------------------------------------
-// C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-// ---------------------------------------------------------------------------
-
 namespace nw4r {
 namespace g3d {
 

@@ -1,6 +1,3 @@
-// RVL_SDK 4.2.145 VI driver (private fork)
-// High-level C reconstruction of retail vi.c (release build Feb 27 2009).
-
 #include <revolution/DVD.h>
 #include <revolution/OS.h>
 #include <revolution/SC.h>
@@ -8,28 +5,11 @@
 #include <revolution/VI.h>
 #include <revolution/vi/vihardware.h>
 
-// Defined in vi3in1.c (not yet matched in this TU).
-extern void VISetRGBModeImm(void);
-extern void __VISetGamma1_0(void);
-extern void __VISetRevolutionModeSimple(void);
-extern void __VISetYUVSEL(u32 sel);
-extern void __VISetFilter4EURGB60(u8 sel);
-extern void __VISetCGMS(void);
-extern void __VISetWSS(void);
-extern void __VISetClosedCaption(void);
-extern void __VISetMacrovision(void);
-extern void __VISetGamma(void);
-extern void __VISetTrapFilter(void);
-extern void __VISetRGBOverDrive(void);
-extern volatile u32 Vdac_Flag_Changed;
-extern DVDCommandBlock __DVDStopMotorCommandBlock;
-
-// Defined in this TU (retail .sbss / .sdata).
 const char* __VIVersion = "<< RVL_SDK - VI \trelease build: Feb 27 2009 10:04:46 (0x4302_145) >>";
 
 #define CLAMP_VI(x, l, h) (((x) > (h)) ? (h) : (((x) < (l)) ? (l) : (x)))
 
-// TV modes missing from the public vitypes.h enum (retail VITVMode)
+// TV modes missing from vitypes.h
 #define VI_TVMODE_NTSC_3D 3
 #define VI_TVMODE_PAL_PROG 6
 #define VI_TVMODE_GCA_INT 24
@@ -156,16 +136,13 @@ timing_s timing[11] = {
     { 12, 480, 48, 48, 6, 6, 24, 24, 24, 24, 1038, 1038, 1038, 1038, 1050, 429, 64, 71, 105, 180, 391, 122, 412 },
     { 10, 576, 62, 62, 6, 6, 20, 20, 20, 20, 1240, 1240, 1240, 1240, 1250, 432, 64, 75, 106, 172, 380, 122, 412 },
 };
-// taps is 4-aligned in retail (2 pad bytes follow timing); the attribute
-// reproduces the gap without a filler object.
 u16 taps[26] = {
     0x1F0, 0x1DC, 0x1AE, 0x174, 0x129, 0x0DB, 0x08E, 0x046, 0x00C, 0x0E2,
     0x0CB, 0x0C0, 0x0C4, 0x0CF, 0x0DE, 0x0EC, 0x0FC, 0x008, 0x00F, 0x013,
     0x013, 0x00F, 0x00C, 0x008, 0x001, 0x000,
 };
 
-/* Retail .data carries these progressive-mode filter tables between taps and
- * the shutdown info (unreferenced by surviving code). */
+/* Tables of the progressive modes; nothing refers to them. */
 u8 GXPal528Prog[60] = {
      0x00, 0x00, 0x00, 0x06, 0x02, 0x80, 0x02, 0x10, 0x02, 0x10, 0x00,
      0x28, 0x00, 0x17, 0x02, 0x80, 0x02, 0x10, 0x00, 0x00, 0x00, 0x00,

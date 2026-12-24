@@ -1,7 +1,7 @@
 // Server registration and error output of the movie player.
 // libs/CriWare/src/sofdec/mwply/mwsfdsvm.c
 
-#include <harness_catalog.h>
+#include <types.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <string.h>

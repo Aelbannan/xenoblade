@@ -216,7 +216,3 @@ void DrawQuad(const math::VEC2& rBase, const Size& rSize, u8 num,
 } // namespace detail
 } // namespace lyt
 } // namespace nw4r
-
-// sbss pad removed - now handled via UNIT_RULES symbol_sizes
-
-

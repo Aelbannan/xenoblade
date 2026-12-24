@@ -2,8 +2,7 @@
 #include <revolution/DB.h>
 #include <revolution/OS.h>
 
-// String pools are emitted in source order, so this array forces the L2
-// invalidate message to the first .data slot (matches retail object order).
+// Retail has this message ahead of the unit's other strings.
 static char s_L2InvalidateMsg[0x30] =
     ">>> L2 INVALIDATE : SHOULD NEVER HAPPEN\n";
 
@@ -480,8 +479,6 @@ void __OSCacheInit(void) {
     }
 
     OSSetErrorHandler(OS_ERR_MACHINE_CHECK, DMAErrorHandler);
-    // Trailing NULs reproduce the retail .data tail: the string (0x2e) plus 2
-    // pad bytes and the 4-byte linker gap (gap_07_8054E38C_data) = 0x34.
     DBPrintf("Locked cache machine check handler installed\n");
 }
 

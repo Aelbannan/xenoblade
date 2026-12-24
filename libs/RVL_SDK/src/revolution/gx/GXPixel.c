@@ -2,8 +2,6 @@
 
 #include <math.h>
 
-extern unsigned long __cvt_fp2unsigned(double d);
-
 void GXSetFog(GXFogType type, GXColor color, f32 start, f32 end, f32 near,
               f32 far) {
     f32 a, c;
@@ -51,7 +49,7 @@ void GXSetFog(GXFogType type, GXColor color, f32 start, f32 end, f32 near,
         }
 
         a = f28 / (1 << (expB + 1));
-        magB = __cvt_fp2unsigned((double)(8388638.0f * f25));
+        magB = (u32)((double)(8388638.0f * f25));
         shiftB = expB + 1;
         c = f24;
 

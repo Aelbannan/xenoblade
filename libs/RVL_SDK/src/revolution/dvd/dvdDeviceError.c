@@ -2,24 +2,15 @@
 #include <revolution/DVD.h>
 #include <revolution/SC.h>
 
-extern u16 OSSetFontEncode(u16);
-extern void __DVDShowFatalMessage(void);
 static u8 CheckBuffer[32] ALIGN(32);
 
-// Retail .sdata: lowDone (4) then 4 zero pad bytes to the next unit's
-// 8-aligned .sdata (gap_09_8066307C_sdata).
-struct LowDone {
-    volatile BOOL done;
-};
-static struct LowDone lowDone = { TRUE };
+static volatile BOOL lowDone = TRUE;
 static volatile u32 lowIntType = 0;
 
 static void lowCallback(u32 intType) {
     lowIntType = intType;
-    lowDone.done = TRUE;
+    lowDone = TRUE;
 }
-
-void __DVDShowDeviceErrorMessage(void);
 
 BOOL __DVDCheckDevice(void) {
     u32 checkCode = 0x460A0000;
@@ -41,10 +32,10 @@ BOOL __DVDCheckDevice(void) {
         checkCode = 0x7ED40000;
     }
 
-    lowDone.done = FALSE;
+    lowDone = FALSE;
     DVDLowUnencryptedRead((void*)CheckBuffer, 32, checkCode, lowCallback);\
 
-    while (!lowDone.done) {
+    while (!lowDone) {
 
     }
 
@@ -59,10 +50,10 @@ BOOL __DVDCheckDevice(void) {
             break;
     }
 
-    lowDone.done = FALSE;
+    lowDone = FALSE;
     DVDLowRequestError(lowCallback);
 
-    while (!lowDone.done) {
+    while (!lowDone) {
 
     }
 
@@ -92,10 +83,10 @@ BOOL __DVDCheckDevice(void) {
             break;
     }
 
-    lowDone.done = FALSE;
+    lowDone = FALSE;
     DVDLowReportKey((struct DVDVideoReportKey*)CheckBuffer, 0x40000, 0, lowCallback);
 
-    while (!lowDone.done) {
+    while (!lowDone) {
 
     }
 
@@ -110,10 +101,10 @@ BOOL __DVDCheckDevice(void) {
             break;
     }
 
-    lowDone.done = FALSE;
+    lowDone = FALSE;
     DVDLowRequestError(lowCallback);
 
-    while (!lowDone.done) {
+    while (!lowDone) {
 
     }
 
@@ -179,8 +170,7 @@ const char* const __DVDDeviceErrorMessage[] = {
     "\n\n\nErrore #001:\n"
     "rilevato un dispositivo non autorizzato.",
 
-    // Dutch: retail pools the literal directly as the 7th pointer; the
-    // message is 47 bytes with its NUL, ending .data at 0x197 (no pad).
+    // Dutch
     "\n\n\nFout #001:\nongeoorloofd onderdeel gevonden.",
 };
 
@@ -189,10 +179,6 @@ static void __DVDShowDeviceErrorMessage(void) {
     const char* const* messageList;
     GXColor bg = { 0, 0, 0, 0 };
     GXColor fg;
-    // Retail .sdata2 is just the 4-byte 0xFFFFFF00 word (@850) with an
-    // sda21 lwz; the [2] array's trailing zero is decomp invention (the
-    // second element is never read). Single-element array keeps the
-    // pool+load shape (a scalar/literal folds to an immediate).
     static const u32 fgColor[1] = { 0xFFFFFF00 };
     *(u32*)&fg = fgColor[0];
 

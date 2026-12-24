@@ -1,7 +1,7 @@
 // ADXF library: files and archives.
 // libs/CriWare/src/adx/adxf/adx_fs.c
 
-#include <harness_catalog.h>
+#include <types.h>
 #include <string.h>
 #include "libs/CriWare/src/adx/adxf/adxf.h"
 #include "libs/CriWare/src/adx/adxf/adxf_mes.h"
@@ -9,8 +9,7 @@
 #include "libs/CriWare/src/adx/adxt/adx_tlk.h"
 #include "libs/CriWare/src/adx/adxt/adx_crs.h"
 #include "libs/CriWare/src/adx/adxt/adx_errs.h"
-
-char* CRICRW_Strncpy(char* dst, s32 size, const char* src, s32 len);
+#include "libs/CriWare/src/adx/std/cri_crw_std.h"
 
 const ADXF_MES adxf_mes = {
     "E9040801:partition ID is range outside.(adxf_ChkPrmPt)",
@@ -60,7 +59,6 @@ const ADXF_MES adxf_mes = {
     "E0041201:state is reading(ADXF_SetReqRdSct)",
     "E2005072901: NULL pointer is passed.",
 };
-
 
 /* .bss of this unit, defined at the end of the file */
 extern u8* adxf_ldpt_buf;          /* where the header of the archive is read to ... */
@@ -911,8 +909,8 @@ char* ADXF_GetFnameFromPt(s32 ptid) {
     return fname;
 }
 
-/* .bss: defined after the code, so every function addresses these through
- * their own symbol, as retail does.  MWCC emits them in reverse order. */
+/* Work of the partition loader. Defined after the code: the functions above
+ * address each object by itself. */
 u8 adxf_ldpt_work[0x2080];
 s32 adxf_ldpt_rdsct;
 u8* adxf_ldpt_buf;

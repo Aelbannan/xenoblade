@@ -1,11 +1,10 @@
 // Seamless ("link stream") and endless playback of a player.
 // libs/CriWare/src/sofdec/mwply/mwsfdsl.c
 
-#include <harness_catalog.h>
+#include <types.h>
 #include "libs/CriWare/src/sofdec/mwply/mwsfd_types.h"
 #include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_api.h"
 #include "libs/CriWare/src/adx/adxf/adxf.h"
-
 
 void mwPlyEntryFname(MWSFDPLY* self, char* fname) {
     if (MWSFD_IsEnableHndl(self) != 1) {

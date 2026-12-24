@@ -1,7 +1,4 @@
-// Auto-scaffolded catalog TU for nw4r/src/g3d/g3d_anmchr
-// Replace stubs with high-level C/C++ during decomp.
-
-#include <harness_catalog.h>
+#include <types.h>
 
 #include <nw4r/g3d.h>
 
@@ -89,7 +86,6 @@ AnmObjChrRes* AnmObjChrNode::Detach(int index) {
 
         bool bFound = false;
 
-        // Unsigned compare against mNumBinding matches retail cmplw.
         for (u32 j = 0; j < static_cast<u32>(mNumBinding); j++) {
             u16 binding = BINDING_UNDEFINED;
 
@@ -163,7 +159,6 @@ f32 AnmObjChrNode::GetUpdateRate() const {
 }
 
 // Propagate Bind down every attached child; we are bound if any child is.
-// The byte-offset induction variables mirror retail's strength reduction.
 
 bool AnmObjChrNode::Bind(const ResMdl mdl) {
     bool bound = false;
@@ -220,8 +215,6 @@ void AnmObjChrNode::Release() {
         }
     }
 
-    // Explicit byte-offset IV keeps MWCC from deriving its own temp,
-    // which would swap the counter/offset registers vs retail.
     for (int i = 0, ofs = 0; i < mNumBinding; ofs += (int)sizeof(u16), i++) {
         *(u16*)(reinterpret_cast<u8*>(mpBinding) + ofs) = BINDING_UNDEFINED;
     }
@@ -260,8 +253,8 @@ void AnmObjChrNode::Release(const ResMdl mdl, u32 target, BindOption option) {
     }
 }
 
-// Branch order mirrors retail: ATTACH stores the parent; CHILD_DETACHED
-// detaches the matching child; DETACH_PARENT clears the parent.
+// ATTACH stores the parent; CHILD_DETACHED detaches the matching child;
+// DETACH_PARENT clears the parent.
 void AnmObjChrNode::G3dProc(u32 task, u32 param, void* pInfo) {
     switch ((int)task) {
     case G3DPROC_CHILD_DETACHED:
@@ -531,7 +524,6 @@ f32 AnmObjChrBlend::GetWeight(int idx) const {
     return mpWeightArray[idx];
 }
 
-// Retail-stripped (always inlined); defined ahead of its callers.
 inline void AnmObjChrRes::UpdateCache() {
     f32 frame = GetFrm();
 
@@ -642,8 +634,6 @@ bool AnmObjChrRes::Bind(ResMdl mdl) {
         const ResDic dic = mRes.ofs_to_obj<ResDic>(mRes.ref().toChrDataDic);
         const ResAnmChrNodeData* pData = static_cast<const ResAnmChrNodeData*>(dic[i]);
 
-        // Operand order in this add matters for byte-identity: retail emits
-        // add r5, r0, r5 (offset term first).
         ResName name((char*)(pData->name + (s32)pData - sizeof(u32)));
 
         ResNode node = mdl.GetResNode(name);

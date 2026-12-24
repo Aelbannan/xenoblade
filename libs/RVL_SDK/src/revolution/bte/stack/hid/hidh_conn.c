@@ -1,9 +1,7 @@
-/* HID host connection management (hidh_conn.c) -- RVL_SDK bte stack.
- * Reconstructed from the retail binary; the hh_cb control block lives in
- * hidh_api.c.  All L2CAP/HID-layer callbacks and connection state machine
- * code for the HID-Host role. */
+/* HID host connection management: L2CAP callbacks and the connection state
+ * machine. */
 
-#include <harness_catalog.h>
+#include <types.h>
 #include <revolution/BTE/stack/include/bt_types.h>
 #include <revolution/BTE/stack/include/hcidefs.h>
 #include <revolution/BTE/stack/include/l2cdefs.h>

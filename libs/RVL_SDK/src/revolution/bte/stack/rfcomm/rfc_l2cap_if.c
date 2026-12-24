@@ -1,4 +1,4 @@
-#include <harness_catalog.h>
+#include <types.h>
 
 #include "revolution/BTE/stack/rfcomm/rfc_int.h"
 #include "revolution/BTE/include/bt_trace.h"

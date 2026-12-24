@@ -1,7 +1,7 @@
 // ADXRNA: sound output of the ADXT library, done by AXRNA on this platform.
 // libs/CriWare/src/adx/adxt/srcwii/adx_rnawii.c
 
-#include <harness_catalog.h>
+#include <types.h>
 #include "libs/CriWare/src/adx/adxt/adx_rna.h"
 #include "libs/CriWare/src/adx/wiirna/ax_rna.h"
 

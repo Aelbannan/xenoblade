@@ -1,7 +1,7 @@
 // The threads of the ADX library on the console.
 // libs/CriWare/src/adx/adxt/srcwii/adx_mwii.c
 
-#include <harness_catalog.h>
+#include <types.h>
 #include <revolution/OS.h>
 #include <revolution/VI/vi.h>
 #include "libs/CriWare/src/adx/adxt/adxm.h"
@@ -38,8 +38,7 @@ s32 adxwii_exec_svr = 0;
 s32 adxm_init_level = 0;
 s32 adxm_init_ex = 0;
 ADXM_TPRM_EX adxm_save_tprm = {0};
-/* The volatile objects are shared by the threads. Without the qualifier, the
- * compiler reorders or drops accesses that retail has. */
+/* The volatile objects are shared by the threads. */
 volatile s32 adxm_lock_level = 0; // volatile-ok: adxm_unlock reads it again after the write
 s32 adxm_goto_border_flag = 0;
 volatile s32 adxm_safe_cnt = 0; // volatile-ok: adxm_safe_proc loads and stores it in every pass

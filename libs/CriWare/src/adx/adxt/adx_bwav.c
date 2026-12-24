@@ -1,7 +1,6 @@
-// Auto-scaffolded catalog TU for CriWare/src/adx/adxt/adx_bwav
-// Replace stubs with high-level C/C++ during decomp.
+// adx_bwav.c - WAV part of the basic decoder
 
-#include <harness_catalog.h>
+#include <types.h>
 #include "libs/CriWare/src/adx/adxt/adx_bsc.h"
 
 /* Chunk ids. */

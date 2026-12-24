@@ -57,8 +57,6 @@ void PSMTXCopy(const Mtx src, Mtx dst) {
 #endif
 
 
-// Defined here so its initializer literals do not take the first .sdata2 pool
-// slots (retail pool order is 1.0 before 0.0).
 static f32 Unit01[] = { 0.0f, 1.0f };
 
 asm void PSMTXConcat(const register Mtx mA, const register Mtx mB,
@@ -562,8 +560,7 @@ void PSMTXScaleApply(const Mtx src, Mtx dst, f32 xS, f32 yS, f32 zS) {
 // Isolated Gekko paired-single backend (PLAN.md 17.6); scalar PC fallback.
 #if defined(__MWERKS__) && !defined(NONMATCHING)
 void PSMTXQuat(register Mtx m, register const Quaternion *q) {
-    // Register map (matches the retail FPR allocation of the SDK source):
-    // c_zero=f0, c_one=f1, c_two=f2, scale=f3, tmp0=f4, tmp1=f5, tmp2=f6,
+    // Registers: c_zero=f0, c_one=f1, c_two=f2, scale=f3, tmp0=f4, tmp1=f5, tmp2=f6,
     // tmp3=f7, tmp4=f8, tmp5=f9, tmp6=f10, tmp7=f11, tmp8=f12, tmp9=f13.
     register f32 c_zero, c_one, c_two, scale;
     register f32 tmp0, tmp1, tmp2, tmp3, tmp4;
@@ -730,5 +727,4 @@ void C_MTXLightOrtho(Mtx m, f32 t, f32 b, f32 l, f32 r, f32 scaleS,
     m[2][1] = 0.0f;
     m[2][2] = 0.0f;
     m[2][3] = 1.0f;
-    (void)0.0f; // retail .sdata2 ends with 0x1c-0x20 zero pad (gap_11_80669944_sdata2)
 }

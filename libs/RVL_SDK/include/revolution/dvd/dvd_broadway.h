@@ -26,7 +26,7 @@ typedef enum {
     DVD_INTTYPE_SERR = (1 << 5), // Security error
     DVD_INTTYPE_VERR = (1 << 6), // Verify error
     DVD_INTTYPE_ARGS = (1 << 7), // Bad arguments
-} DVDLowIntType;
+} DVDLowIntTypeBits; // name-guess
 
 // DICVR - DI Cover Register (via DVDLowGetCoverRegister)
 #define DVD_DICVR_CVR (1 << 0)
@@ -36,10 +36,8 @@ typedef enum {
 typedef void (*DVDLowCallback)(u32 intType);
 
 BOOL DVDLowInit(void);
+BOOL DVDLowFinalize(void);
 BOOL DVDLowReadDiskID(struct DVDDiskID* out, DVDLowCallback callback);
-//BOOL DVDLowOpenPartition(u32 offset, const ESTicket* ticket, u32 certsSize,
-//                         const void* certs, ESTitleMeta* tmd,
-//                         DVDLowCallback callback);
 BOOL DVDLowOpenPartitionWithTmdAndTicketView(const u32, const struct ESTicketView* const, const u32,
                                              const struct ESTitleMeta* const, const u32, const u8* const,
                                              DVDLowCallback);

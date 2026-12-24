@@ -3,10 +3,6 @@
 namespace nw4hbm {
 namespace ut {
 
-// Opaque intrusive-list element: retail API is void*, but a named alias
-// documents the object slot without changing ABI (ListObject* == void*).
-typedef void ListObject;
-
 void List_Init(List* pList, u16 offset) {
     pList->headObject = NULL;
     pList->tailObject = NULL;
@@ -14,7 +10,7 @@ void List_Init(List* pList, u16 offset) {
     pList->offset = offset;
 }
 
-static void SetFirstObject(List* pList, ListObject* pObject) {
+static void SetFirstObject(List* pList, void* pObject) {
     Link* pLink = NW4R_UT_LIST_GET_LINK(*pList, pObject);
     pLink->nextObject = NULL;
     pLink->prevObject = NULL;
@@ -24,7 +20,7 @@ static void SetFirstObject(List* pList, ListObject* pObject) {
     pList->numObjects++;
 }
 
-void List_Append(List* pList, ListObject* pObject) {
+void List_Append(List* pList, void* pObject) {
     if (pList->headObject == NULL) {
         SetFirstObject(pList, pObject);
         return;
@@ -44,7 +40,7 @@ void List_Append(List* pList, ListObject* pObject) {
 
 // unused in Xenoblade retail: List_Prepend, List_Insert, List_GetPrev
 
-void List_Remove(List* pList, ListObject* pObject) {
+void List_Remove(List* pList, void* pObject) {
     Link* pLink = NW4R_UT_LIST_GET_LINK(*pList, pObject);
 
     // Fix previous node relationship
@@ -69,16 +65,16 @@ void List_Remove(List* pList, ListObject* pObject) {
     pList->numObjects--;
 }
 
-ListObject* List_GetNext(const List* pList, const ListObject* pObject) {
+void* List_GetNext(const List* pList, const void* pObject) {
     if (pObject == NULL) {
         return pList->headObject;
     }
     return NW4R_UT_LIST_GET_LINK(*pList, pObject)->nextObject;
 }
 
-ListObject* List_GetNth(const List* pList, u16 n) {
+void* List_GetNth(const List* pList, u16 n) {
     int i;
-    ListObject* pIt = NULL;
+    void* pIt = NULL;
 
     for (i = 0, pIt = NULL; (pIt = List_GetNext(pList, pIt)) != NULL; i++) {
         if (n == i) {

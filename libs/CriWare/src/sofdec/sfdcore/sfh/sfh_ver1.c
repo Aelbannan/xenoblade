@@ -1,7 +1,6 @@
-// Auto-scaffolded catalog TU for CriWare/src/sofdec/sfdcore/sfh/sfh_ver1
-// Replace stubs with high-level C/C++ during decomp.
+// sfh_ver1.c - Sofdec header, version 1
 
-#include <harness_catalog.h>
+#include <types.h>
 #include <string.h>
 
 #include "libs/CriWare/src/sofdec/sfdcore/sfh/sfh_types.h"

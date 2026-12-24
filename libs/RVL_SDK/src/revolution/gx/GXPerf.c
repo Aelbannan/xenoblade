@@ -1,8 +1,6 @@
 #include <revolution/GX.h>
 
 /* CP MMIO base (initialized in GXInit to uncached 0x0C000000). */
-extern volatile void* __cpReg;
-
 #define GX_CP_REG_WRITE_U16(idx, data)                                         \
     (*(volatile u16*)((volatile u16*)__cpReg + (idx)) = (u16)(data))
 

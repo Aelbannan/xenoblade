@@ -1250,10 +1250,7 @@
    "void_ptr": 1
   },
   "libs/nw4r/src/lyt/lyt_drawInfo.cpp": {},
-  "libs/nw4r/src/lyt/lyt_group.cpp": {
-   "manual_dtor_call": 2,
-   "void_ptr": 1
-  },
+  "libs/nw4r/src/lyt/lyt_group.cpp": {},
   "libs/nw4r/src/lyt/lyt_init.cpp": {},
   "libs/nw4r/src/lyt/lyt_layout.cpp": {
    "void_ptr": 4
@@ -1384,8 +1381,7 @@
    "void_ptr": 3
   },
   "libs/nw4r/src/snd/snd_SeqSound.cpp": {
-   "goto_count": 2,
-   "void_ptr": 11
+   "void_ptr": 7
   },
   "libs/nw4r/src/snd/snd_SeqSoundHandle.cpp": {},
   "libs/nw4r/src/snd/snd_SeqTrack.cpp": {
@@ -1410,7 +1406,7 @@
    "void_ptr": 3
   },
   "libs/nw4r/src/snd/snd_SoundArchivePlayer.cpp": {
-   "void_ptr": 65
+   "void_ptr": 55
   },
   "libs/nw4r/src/snd/snd_SoundHandle.cpp": {},
   "libs/nw4r/src/snd/snd_SoundHeap.cpp": {
@@ -1422,7 +1418,6 @@
    "void_ptr": 1
   },
   "libs/nw4r/src/snd/snd_SoundThread.cpp": {
-   "pre_include_define": 1,
    "ptr_to_int_cast": 2,
    "void_ptr": 2
   },
@@ -1453,7 +1448,6 @@
   },
   "libs/nw4r/src/snd/snd_WaveFile.cpp": {
    "const_cast": 1,
-   "ptr_to_int_cast": 2,
    "void_ptr": 5
   },
   "libs/nw4r/src/snd/snd_WaveSound.cpp": {

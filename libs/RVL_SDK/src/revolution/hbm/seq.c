@@ -1,46 +1,41 @@
-// Auto-scaffolded catalog TU for RVL_SDK/src/revolution/hbm/seq
-// Replace stubs with high-level C/C++ during decomp.
+// MIDI sequencer of the home button menu.
 
-#include <harness_catalog.h>
-
-extern "C" {
+#include <revolution/AX.h>
 #include <revolution/OS.h>
-}
+#include <revolution/hbm/HBMSEQ.h>
 
-typedef signed short s16;
-typedef float f32;
-typedef double f64;
+#define FOURCC_MTRK 0x4D54726B
 
-typedef struct _HBMSEQSEQUENCE HBMSEQSEQUENCE;
+#define MIDI_STATUS 0x80
+#define MIDI_CONTROL_CHANGE 0xB0
+#define MIDI_SYSEX 0xF0
+#define MIDI_SYSEX_CONTINUED 0xF7
+#define MIDI_META 0xFF
 
-/* Per-track playback state (0x28 bytes per track). */
-typedef struct _HBMSEQTRACK {
-    HBMSEQSEQUENCE *seq;          /* 0x00 owning sequence */
-    u8 *start;                    /* 0x04 first event byte */
-    u8 *end;                      /* 0x08 one past the last event byte */
-    u8 *cur;                      /* 0x0C current event pointer */
-    u8 running_status;            /* 0x10 MIDI running status byte */
-    u8 pad_11[3];                 /* 0x11 */
-    f32 tempo;                    /* 0x14 microseconds per quarter note */
-    u32 field_0x18;               /* 0x18 */
-    u32 delay_count;              /* 0x1C ticks remaining before the event */
-    u32 delay;                    /* 0x20 tick interval */
-    u32 sub_state;                /* 0x24 playback sub-state */
-} HBMSEQTRACK;
+#define MIDI_META_END_OF_TRACK 0x2F
+#define MIDI_META_TEMPO 0x51
 
-/* Sequence control block. Tracks start at offset 0x241C. */
-typedef struct _HBMSEQSEQUENCE {
-    struct _HBMSEQSEQUENCE *next; /* 0x00 linked list */
-    u32 state;                    /* 0x04 playback state */
-    u16 num_tracks;               /* 0x08 */
-    s16 field_0x0A;               /* 0x0A tempo divisor */
-    u32 field_0x0C;               /* 0x0C active track count */
-    u32 field_0x10;               /* 0x10 completion flag */
-    u8 midi_input[0x2408];        /* 0x14 MIDI input scratch area */
-    HBMSEQTRACK tracks[1];        /* 0x241C */
-} HBMSEQSEQUENCE;
+#define MIDI_CC_ALL_NOTES_OFF 123
 
-/* Length of each MIDI channel-voice event (indexed by status - 0x80). */
+#define SAMPLES_PER_AUDIO_FRAME 96.0f
+#define DEFAULT_BEATS_PER_SECOND 2.0f
+
+#define MIDI_HEADER_DATA_SIZE 6
+#define MIDI_HEADER_SIZE (sizeof(HBMMIDICHUNK) + MIDI_HEADER_DATA_SIZE)
+
+typedef struct HBMMIDICHUNK {
+    u32 id;     // at 0x0
+    u32 length; // at 0x4, of the data after this header
+} HBMMIDICHUNK;
+
+typedef struct HBMMIDIHEADER {
+    HBMMIDICHUNK chunk; // at 0x0, 'MThd'
+    u16 format;         // at 0x8
+    u16 numTracks;      // at 0xA
+    s16 ticksPerBeat;   // at 0xC
+} HBMMIDIHEADER;
+
+// Data bytes of each MIDI message, starting at status 0x80
 u8 __HBMSEQMidiEventLength[128] = {
     2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
     2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
@@ -52,394 +47,348 @@ u8 __HBMSEQMidiEventLength[128] = {
     0, 0, 2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
 };
 
-HBMSEQSEQUENCE *__HBMSEQSequenceList;
+HBMSEQSEQUENCE* __HBMSEQSequenceList;
 static u32 __init;
 
-extern "C" void HBMSYNMidiInput(void *syn, const u8 *data);
-extern "C" void HBMSYNInitSynth(void *syn, u32 config, u32 p3, u32 p4);
-extern "C" void HBMSYNQuitSynth(void *syn);
-
-/* MIDI file chunk header (MThd: signature | body length | format |
-   numTracks | division). Read-only view over the raw chunk bytes. */
-typedef struct _HBMMIDICHUNK {
-    u32 tag;         /* 0x00 'MThd' signature */
-    u32 length;      /* 0x04 chunk body length */
-    u16 format;      /* 0x08 */
-    u16 num_tracks;  /* 0x0A */
-    s16 division;    /* 0x0C */
-} HBMMIDICHUNK;
-
-extern "C" void HBMSEQSetState(HBMSEQSEQUENCE *seq, u32 state);
-
-#pragma push
-void __HBMSEQInitTracks(HBMSEQSEQUENCE *seq, u8 *data, int count)
-{
+void __HBMSEQInitTracks(HBMSEQSEQUENCE* seq, u8* data, int count) {
     HBMSEQTRACK* track = &seq->tracks[0];
     u8* p = data;
-    u32 tag;
-    u32 len;
-    int n = count;
-    while (n != 0) {
-    retry:
-        tag = ((HBMMIDICHUNK *)p)->tag;
-        len = ((HBMMIDICHUNK *)p)->length;
-        p += 8;
-        if (tag == 0x4D54726B) {
-            track->seq = seq;
-            track->start = p;
-            track->end = p + len;
-            track->cur = p;
-            track->field_0x18 =
-                (u32)(65536.0f *
-                      (96.0f / (16000.0f / (f32)(s16)seq->field_0x0A)));
-            p += len;
-            track->sub_state = 0;
-        } else {
-            p += len;
-            goto retry;
+
+    while (count != 0) {
+        while (TRUE) {
+            u32 id = ((HBMMIDICHUNK*)p)->id;
+            u32 length = ((HBMMIDICHUNK*)p)->length;
+
+            p += sizeof(HBMMIDICHUNK);
+
+            if (id == FOURCC_MTRK) {
+                track->seq = seq;
+                track->start = p;
+                track->end = p + length;
+                track->cur = p;
+                track->defaultTicksPerFrame =
+                    (u32)(65536.0f *
+                          (96.0f / (16000.0f / (f32)seq->ticksPerBeat)));
+                p += length;
+                track->state = HBMSEQ_STATE_STOPPED;
+                break;
+            } else {
+                p += length;
+            }
         }
-        n--;
+        count--;
         track++;
     }
 }
 
-/* Track data begins after the 14-byte header plus the MThd body length
-   (data_size includes the 6-byte signature+length prefix). */
-void __HBMSEQReadHeader(HBMSEQSEQUENCE *seq, u8 *data)
-{
-    u32 num;
-    u32 data_size;
-    u16 field_a;
-    u8 *track_data;
-    u8 *event_data;
+void __HBMSEQReadHeader(HBMSEQSEQUENCE* seq, u8* data) {
+    HBMMIDIHEADER* header = (HBMMIDIHEADER*)data;
+    u8* tracks = data + MIDI_HEADER_SIZE;
+    u32 length = header->chunk.length;
+    u32 format = header->format;
+    u16 numTracks = header->numTracks;
 
-    data_size = ((HBMMIDICHUNK *)data)->length;
-    track_data = data + 14;
-    num = ((HBMMIDICHUNK *)data)->format;
-    field_a = ((HBMMIDICHUNK *)data)->num_tracks;
+    tracks += length - MIDI_HEADER_DATA_SIZE;
+    seq->numTracks = numTracks;
+    seq->ticksPerBeat = header->ticksPerBeat;
 
-    seq->num_tracks = field_a;
-    /* cast barrier keeps the (size + base) tree order and blocks constant folding */
-    track_data = (u8 *)(data_size + (u32)track_data);
-    seq->field_0x0A = ((HBMMIDICHUNK *)data)->division;
-    event_data = track_data - 6;
-
-    switch (num) {
+    switch (format) {
     case 0:
-        seq->num_tracks = 1;
-        __HBMSEQInitTracks(seq, event_data, 1);
+        seq->numTracks = 1;
+        __HBMSEQInitTracks(seq, tracks, 1);
         break;
     case 1:
-        __HBMSEQInitTracks(seq, event_data, field_a);
+        __HBMSEQInitTracks(seq, tracks, numTracks);
         break;
     }
 
-    seq->field_0x0C = seq->num_tracks;
+    seq->activeTracks = seq->numTracks;
 }
 
-extern "C" void HBMSEQInit()
-{
-    if (__init != 0) {
+void HBMSEQInit(void) {
+    if (__init) {
         return;
     }
+
     __HBMSEQSequenceList = NULL;
-    __init = 1;
+    __init = TRUE;
 }
 
-extern "C" void HBMSEQQuit()
-{
+void HBMSEQQuit(void) {
     __HBMSEQSequenceList = NULL;
-    __init = 0;
+    __init = FALSE;
 }
 
-/* Reads a MIDI variable-length quantity at *pp and advances *pp past it. */
-static u32 HBMSEQReadVarInt(u8 **pp)
-{
-    u32 v;
-    u8 b;
+static inline u32 ReadVarLength(HBMSEQTRACK* track) {
+    u8 byte = *track->cur;
+    u32 length = byte & 0x7F;
 
-    b = **pp;
-    v = b & 0x7F;
-    while (b & 0x80) {
-        (*pp)++;
-        b = **pp;
-        v = (v << 7) + (b & 0x7F);
+    while (byte & 0x80) {
+        track->cur++;
+        byte = *track->cur;
+        length = (length << 7) + (byte & 0x7F);
     }
-    return v;
+    track->cur++;
+
+    return length;
 }
 
-extern "C" void HBMSEQRunAudioFrame(void)
-{
-    HBMSEQSEQUENCE *seq;
-    HBMSEQSEQUENCE *seqp;
-    HBMSEQTRACK *track;
+static inline void EndTrack(HBMSEQTRACK* track) {
+    HBMSEQSEQUENCE* seq = track->seq;
+
+    seq->activeTracks--;
+    track->state = HBMSEQ_STATE_STOPPED;
+    if (seq->activeTracks == 0) {
+        seq->finished = TRUE;
+    }
+}
+
+static inline void SetTempo(HBMSEQTRACK* track) {
+    HBMSEQSEQUENCE* seq;
+    u32 usecPerBeat;
+
+    ReadVarLength(track);
+
+    usecPerBeat = *track->cur;
+    track->cur++;
+    usecPerBeat = (usecPerBeat << 8) + *track->cur;
+    track->cur++;
+    usecPerBeat = (usecPerBeat << 8) + *track->cur;
+    track->cur++;
+
+    seq = track->seq;
+    track->tempo = 1000000.0f / (f32)usecPerBeat;
+    track->ticksPerFrame =
+        (u32)(65536.0f * (96.0f / (((f32)AX_SAMPLE_RATE / track->tempo) /
+                                   (f32)seq->ticksPerBeat)));
+}
+
+static inline void SkipEvent(HBMSEQTRACK* track) {
+    u32 length = ReadVarLength(track);
+    track->cur += length;
+}
+
+static inline void RunMetaEvent(HBMSEQTRACK* track) {
+    u8 type = *track->cur;
+    track->cur++;
+
+    switch (type) {
+    case MIDI_META_END_OF_TRACK:
+        EndTrack(track);
+        break;
+    case MIDI_META_TEMPO:
+        SetTempo(track);
+        break;
+    default:
+        SkipEvent(track);
+        break;
+    }
+}
+
+static inline void RunMidiMessage(HBMSEQSEQUENCE* seq, HBMSEQTRACK* track,
+                           u8 status) {
+    u8 message[3];
+
+    u32 length;
+
+    message[0] = status;
+    length = __HBMSEQMidiEventLength[status - MIDI_STATUS];
+    switch (length) {
+    case 1:
+        message[1] = *track->cur;
+        track->cur++;
+        break;
+    case 2:
+        message[1] = *track->cur;
+        track->cur++;
+        message[2] = *track->cur;
+        track->cur++;
+        break;
+    }
+
+    HBMSYNMidiInput(&seq->synth, message);
+}
+
+static inline void RunEvent(HBMSEQSEQUENCE* seq, HBMSEQTRACK* track) {
+    u8 status = *track->cur;
+
+    if (status >= MIDI_STATUS) {
+        track->runningStatus = status;
+        track->cur++;
+    }
+    status = track->runningStatus;
+
+    switch (status) {
+    case MIDI_SYSEX:
+    case MIDI_SYSEX_CONTINUED:
+        SkipEvent(track);
+        break;
+    case MIDI_META:
+        RunMetaEvent(track);
+        break;
+    default:
+        RunMidiMessage(seq, track, status);
+        break;
+    }
+
+    if (track->cur >= track->end) {
+        EndTrack(track);
+    }
+}
+
+void HBMSEQRunAudioFrame(void) {
+    HBMSEQSEQUENCE* seq = __HBMSEQSequenceList;
     u32 i;
-    u32 remaining;
-    u8 b;
-    u8 rs;
-    u32 v;
-    char data[3];
-    f32 f;
-    u32 tempo32;
+    u32 ticks;
 
-    seq = __HBMSEQSequenceList;
-    if (__init == 0) {
+    if (!__init) {
         return;
     }
+
     while (seq != NULL) {
-        if (seq->state == 1 || seq->state == 2) {
-            for (i = 0; i < seq->num_tracks; i++) {
-                track = &seq->tracks[i];
-                if (track->sub_state == 1 || track->sub_state == 2) {
-                    remaining = track->delay_count;
-                    if (track->delay > remaining) {
-                        track->delay -= remaining;
+        if (seq->state == HBMSEQ_STATE_PLAYING ||
+            seq->state == HBMSEQ_STATE_LOOPING) {
+            for (i = 0; i < seq->numTracks; i++) {
+                HBMSEQTRACK* track = &seq->tracks[i];
+
+                if (track->state == HBMSEQ_STATE_PLAYING ||
+                    track->state == HBMSEQ_STATE_LOOPING) {
+                    ticks = track->ticksPerFrame;
+
+                    if (track->delay > ticks) {
+                        track->delay -= ticks;
                         continue;
                     }
-                    while (remaining >= track->delay) {
-                        remaining -= track->delay;
 
-                        /* play one MIDI event */
-                        b = *track->cur;
-                        if (b >= 0x80) {
-                            track->running_status = b;
-                            track->cur++;
-                        }
-                        rs = track->running_status;
-                        switch (rs) {
-                        case 0xF0:
-                        case 0xF7:
-                            /* system common: skip the payload */
-                            b = *track->cur;
-                            v = b & 0x7F;
-                            while (b & 0x80) {
-                                track->cur++;
-                                b = *track->cur;
-                                v = (v << 7) + (b & 0x7F);
-                            }
-                            track->cur++;
-                            track->cur += v;
-                            break;
-                        case 0xFF:
-                            /* meta event */
-                            b = *track->cur;
-                            track->cur++;
-                            switch (b) {
-                            case 0x2F:
-                                /* end of track */
-                                seqp = track->seq;
-                                seqp->field_0x0C--;
-                                track->sub_state = 0;
-                                if (seqp->field_0x0C == 0) {
-                                    seqp->field_0x10 = 1;
-                                }
-                                break;
-                            case 0x51:
-                                /* tempo change */
-                                b = *track->cur;
-                                v = b & 0x7F;
-                                while (b & 0x80) {
-                                    track->cur++;
-                                    b = *track->cur;
-                                    v = (v << 7) + (b & 0x7F);
-                                }
-                                track->cur++;
-                                tempo32 = (u32)*track->cur;
-                                track->cur++;
-                                tempo32 = (tempo32 << 8) + (u32)*track->cur;
-                                track->cur++;
-                                tempo32 = (tempo32 << 8) + (u32)*track->cur;
-                                track->cur++;
-                                f = (f32)tempo32;
-                                seqp = track->seq;
-                                track->tempo = 1000000.0f / f;
-                                f = 32000.0f / track->tempo;
-                                f = f / (f32)seqp->field_0x0A;
-                                f = 96.0f / f;
-                                track->delay_count =
-                                    (u32)(65536.0f * f);
-                                break;
-                            default:
-                                b = *track->cur;
-                                v = b & 0x7F;
-                                while (b & 0x80) {
-                                    track->cur++;
-                                    b = *track->cur;
-                                    v = (v << 7) + (b & 0x7F);
-                                }
-                                track->cur++;
-                                track->cur += v;
-                                break;
-                            }
-                            break;
-                        default:
-                            /* channel voice event */
-                            data[0] = rs;
-                            v = __HBMSEQMidiEventLength[rs - 0x80];
-                            switch (v) {
-                            case 1:
-                                data[1] = *track->cur;
-                                track->cur++;
-                                break;
-                            case 2:
-                                data[1] = *track->cur;
-                                track->cur++;
-                                data[2] = *track->cur;
-                                track->cur++;
-                                break;
-                            }
-                            HBMSYNMidiInput(&seq->midi_input,
-                                             (u8 *)data);
+                    while (ticks >= track->delay) {
+                        ticks -= track->delay;
+                        RunEvent(seq, track);
+                        if (track->state == HBMSEQ_STATE_STOPPED) {
                             break;
                         }
-
-                        /* track finished? */
-                        if (track->cur >= track->end) {
-                            seqp = track->seq;
-                            seqp->field_0x0C--;
-                            track->sub_state = 0;
-                            if (seqp->field_0x0C == 0) {
-                                seqp->field_0x10 = 1;
-                            }
-                        }
-                        if (track->sub_state == 0) {
-                            break;
-                        }
-                        b = *track->cur;
-                        v = b & 0x7F;
-                        while (b & 0x80) {
-                            track->cur++;
-                            b = *track->cur;
-                            v = (v << 7) + (b & 0x7F);
-                        }
-                        track->cur++;
-                        track->delay = v << 16;
+                        track->delay = ReadVarLength(track) << 16;
                     }
-                    track->delay -= remaining;
+
+                    track->delay -= ticks;
                 }
             }
         }
-        if (seq->field_0x10 != 0) {
-            if (seq->state == 2) {
-                HBMSEQSetState(seq, 0);
-                HBMSEQSetState(seq, 2);
+
+        if (seq->finished) {
+            if (seq->state == HBMSEQ_STATE_LOOPING) {
+                HBMSEQSetState(seq, HBMSEQ_STATE_STOPPED);
+                HBMSEQSetState(seq, HBMSEQ_STATE_LOOPING);
             } else {
-                HBMSEQSetState(seq, 0);
+                HBMSEQSetState(seq, HBMSEQ_STATE_STOPPED);
             }
         }
+
         seq = seq->next;
     }
 }
 
-extern "C" void HBMSEQAddSequence(HBMSEQSEQUENCE *seq, u8 *data, u32 config,
-                                  u32 p3, u32 p4)
-{
-    u32 intr;
+static inline void AddToList(HBMSEQSEQUENCE* seq) {
+    BOOL enabled = OSDisableInterrupts();
 
-    HBMSYNInitSynth(&seq->midi_input, config, p3, p4);
-    seq->state = 0;
-    __HBMSEQReadHeader(seq, data);
-    intr = OSDisableInterrupts();
     if (__HBMSEQSequenceList != NULL) {
         seq->next = __HBMSEQSequenceList;
     } else {
         seq->next = NULL;
     }
     __HBMSEQSequenceList = seq;
-    OSRestoreInterrupts(intr);
+
+    OSRestoreInterrupts(enabled);
 }
 
-extern "C" void HBMSEQRemoveSequence(HBMSEQSEQUENCE *seq)
-{
-    HBMSEQSEQUENCE *next;
-    HBMSEQSEQUENCE *cur;
-    u32 intr;
+void HBMSEQAddSequence(HBMSEQSEQUENCE* seq, u8* midi, void* wavetable,
+                       void* samples, u32 unused) {
+    HBMSYNInitSynth(&seq->synth, wavetable, samples, unused);
+    seq->state = HBMSEQ_STATE_STOPPED;
+    __HBMSEQReadHeader(seq, midi);
+    AddToList(seq);
+}
 
-    intr = OSDisableInterrupts();
-    cur = __HBMSEQSequenceList;
+void HBMSEQRemoveSequence(HBMSEQSEQUENCE* seq) {
+    HBMSEQSEQUENCE* next;
+    HBMSEQSEQUENCE* it;
+    BOOL enabled = OSDisableInterrupts();
+
+    it = __HBMSEQSequenceList;
     __HBMSEQSequenceList = NULL;
-    while (cur != NULL) {
-        next = cur->next;
-        if (cur != seq) {
-            /* Re-insert every other sequence (interrupt lock is re-taken so
-               the list rebuild is atomic with respect to the audio thread). */
-            u32 intr2 = OSDisableInterrupts();
-            if (__HBMSEQSequenceList != NULL) {
-                cur->next = __HBMSEQSequenceList;
-            } else {
-                cur->next = NULL;
-            }
-            __HBMSEQSequenceList = cur;
-            OSRestoreInterrupts(intr2);
+    while (it != NULL) {
+        next = it->next;
+        if (it != seq) {
+            AddToList(it);
         }
-        cur = next;
+        it = next;
     }
-    OSRestoreInterrupts(intr);
-    HBMSYNQuitSynth(&seq->midi_input);
+
+    OSRestoreInterrupts(enabled);
+    HBMSYNQuitSynth(&seq->synth);
 }
 
-extern "C" void HBMSEQSetState(HBMSEQSEQUENCE *seq, u32 state)
-{
-    u32 intr;
-
+void HBMSEQSetState(HBMSEQSEQUENCE* seq, u32 state) {
     switch (state) {
-    case 1:
-    case 2:
-        if (seq->state == 0) {
-            u32 v;
-            HBMSEQTRACK *track;
-            u8 b;
+    case HBMSEQ_STATE_PLAYING:
+    case HBMSEQ_STATE_LOOPING:
+        if (seq->state == HBMSEQ_STATE_STOPPED) {
+            u32 length;
+            HBMSEQTRACK* track;
+            u8 byte;
+            BOOL enabled;
             int i;
 
-            intr = OSDisableInterrupts();
+            enabled = OSDisableInterrupts();
             track = &seq->tracks[0];
-            for (i = 0; i < seq->num_tracks; i++) {
+            for (i = 0; i < seq->numTracks; i++) {
                 track->cur = track->start;
-                track->delay_count = track->field_0x18;
+                track->ticksPerFrame = track->defaultTicksPerFrame;
 
-                /* Read a MIDI variable-length quantity (consumes the final
-                   byte, so cur ends one past the value). */
-                b = *track->cur;
-                v = b & 0x7F;
-                while (b & 0x80) {
+                byte = *track->cur;
+                length = byte & 0x7F;
+                while (byte & 0x80) {
                     track->cur++;
-                    b = *track->cur;
-                    v = (v << 7) + (b & 0x7F);
+                    byte = *track->cur;
+                    length = (length << 7) + (byte & 0x7F);
                 }
                 track->cur++;
 
-                track->delay = v << 16;
-                track->sub_state = 1;
+                track->delay = length << 16;
+                track->state = HBMSEQ_STATE_PLAYING;
                 track++;
             }
-            seq->field_0x0C = seq->num_tracks;
-            OSRestoreInterrupts(intr);
-        }
-        seq->field_0x10 = 0;
-        break;
 
-    case 0:
-    case 3:
-        {
-            u8 data[3];
-            int j;
+            seq->activeTracks = seq->numTracks;
+            OSRestoreInterrupts(enabled);
+        }
+        seq->finished = FALSE;
+        break;
+    case HBMSEQ_STATE_STOPPED:
+    case HBMSEQ_STATE_PAUSED: {
+        u8 message[3];
+        int i;
 
-            for (j = 0; j < 16; j++) {
-                u32 intr2 = OSDisableInterrupts();
-                data[0] = 0xB0 | j;
-                data[1] = 0x7B;
-                data[2] = 0;
-                HBMSYNMidiInput(&seq->midi_input, data);
-                OSRestoreInterrupts(intr2);
-            }
+        for (i = 0; i < HBMSYN_MAX_CHANNELS; i++) {
+            BOOL enabled = OSDisableInterrupts();
+
+            message[0] = MIDI_CONTROL_CHANGE | i;
+            message[1] = MIDI_CC_ALL_NOTES_OFF;
+            message[2] = 0;
+            HBMSYNMidiInput(&seq->synth, message);
+
+            OSRestoreInterrupts(enabled);
         }
         break;
+    }
     }
 
     seq->state = state;
 }
 
-extern "C" u32 HBMSEQGetState(HBMSEQSEQUENCE *seq) { return seq->state; }
+u32 HBMSEQGetState(HBMSEQSEQUENCE* seq) {
+    return seq->state;
+}
 
-extern "C" void HBMSYNSetMasterVolume(void*);
-extern "C" void HBMSEQSetVolume(HBMSEQSEQUENCE *seq) { HBMSYNSetMasterVolume(seq->midi_input); }
+void HBMSEQSetVolume(HBMSEQSEQUENCE* seq, s32 volume) {
+    HBMSYNSetMasterVolume(&seq->synth, volume);
+}

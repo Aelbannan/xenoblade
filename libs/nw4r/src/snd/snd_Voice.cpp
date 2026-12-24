@@ -5,10 +5,7 @@ namespace nw4r {
 namespace snd {
 namespace detail {
 
-// Local mirror of the shared CalcMixVolume that adds the explicit `volume <= 0`
-// early-return retail emits before every output conversion. The shared header
-// variant (snd_AxVoice.h) omits that clamp and therefore cannot reproduce the
-// retail up-front zero check; kept local to this TU for that reason.
+// Like CalcMixVolume, but silent volumes are not converted.
 static inline u16 mixVolume(f32 volume) {
     if (volume <= 0.0f) {
         return 0;
@@ -24,9 +21,6 @@ Voice::Voice() {
     mIsPause = false;
     mSyncFlag = 0;
 
-    // The list node is zeroed at the END of the body in retail (the implicit
-    // LinkListNode member ctor zeroes it early; the late stores keep the retail
-    // tail order and the extra early stores are the only node residue).
     node.Init();
 
     for (int i = 0; i < CHANNEL_MAX; i++) {

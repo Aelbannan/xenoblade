@@ -33,7 +33,7 @@ public:
     virtual ~FxDelayDpl2() {
         Shutdown();
         ReleaseWorkBuffer();
-    } // at 0x8 (inline; unused here so discarded, like retail)
+    } // at 0x8
 
     virtual bool StartUp();  // at 0xC
     virtual void Shutdown(); // at 0x10

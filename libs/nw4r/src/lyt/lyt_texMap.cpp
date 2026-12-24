@@ -37,7 +37,6 @@ void TexMap::Set(TPLPalette* pPalette, u32 id) {
     Set(TPLGet(pPalette, id));
 }
 
-// Retail fully inlines the header copy here (accessors expand inline).
 void TexMap::Set(const TPLDescriptor* pDesc) {
     const TPLHeader& rTexHeader = *pDesc->textureHeader;
 
@@ -115,7 +114,6 @@ void TexMap::ReplaceImage(TPLPalette* pPalette, u32 id) {
     ReplaceImage(TPLGet(pPalette, id));
 }
 
-// Not present in the retail link (inlined into the palette overload).
 inline void TexMap::ReplaceImage(const TPLDescriptor* pDesc) {
     const TPLHeader* pTexHeader = pDesc->textureHeader;
 

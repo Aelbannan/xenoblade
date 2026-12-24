@@ -111,8 +111,6 @@ bool FxReverbStdDpl2::SetParam(const detail::FxReverbStdParam& rParam) {
     mDpl2.fusedMode = rParam.fusedMode;
     mMono.fusedMode = rParam.fusedMode;
 
-    // Retail clamps fusedTime only on the lower side (ut::Max), unlike the
-    // other gain/time fields below which use a full upper/lower Clamp.
     f32 fusedTime = ut::Max(rParam.fusedTime, 0.0f);
     mDpl2.fusedTime = fusedTime;
     mMono.fusedTime = fusedTime;

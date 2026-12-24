@@ -4,17 +4,17 @@
 // every open file gets a GciHndl out of the gcg_ci_obj.hndl[] pool and all transfers
 // are driven through the DVD library.
 
-#include <harness_catalog.h>
+#include <types.h>
 #include <string.h>
 
 #include <revolution/DVD.h>
 #include <revolution/OS.h>
+#include "libs/CriWare/src/adx/gcci/gcci.h"
 
 // Not exported by the RVL_SDK headers this unit sees.
 extern s32 DVDGetTransferredSize(DVDFileInfo *info);
 
 #define GCI_MAX_HNDL 40
-#define GCI_NAME_MAX 0x100
 #define GCI_SCT_LEN 0x800
 #define GCI_TIMEOUT_MS 2000
 
@@ -80,12 +80,9 @@ static GciStatus gcg_ci_debug; // +0x00C
 // Open file pool and the path work area.
 typedef struct {
     GciHndl hndl[GCI_MAX_HNDL]; // +0x000
-    // rdMode/prefix live in the gcci_sub split (+0xFA0).
 } GCCI_WORK;
 
 static GCCI_WORK gcg_ci_obj;
-extern u32 gcg_ci_rdmode;
-extern char gcg_ci_root_dir[GCI_NAME_MAX];
 
 #define GCCI_ERR(text)                                                        \
     do {                                                                     \
@@ -155,12 +152,12 @@ static inline void gcci_makePath(char *buf, const char *fname) {
     }
 }
 
-void *gcCiGetInterface(void) {
+struct CVFS_IF *gcCiGetInterface(void) {
     volatile u32 t;
 
     t = gcg_ci_build_ptr;
     gcg_ci_build_ptr = t;
-    memset(gcg_ci_root_dir, 0, GCI_NAME_MAX);
+    memset(gcg_ci_root_dir, 0, GCCI_NAME_MAX);
     gcg_ci_err_func = NULL;
     gcg_ci_err_obj = NULL;
     memset(&gcg_ci_debug, 0, sizeof(GciStatus));
@@ -239,7 +236,7 @@ void gcCiEntryErrFunc(GCCI_ERRFN fn, void *arg) {
 
 s32 gcCiGetFileSize(const char *fname) {
     DVDFileInfo fi;
-    char buf[GCI_NAME_MAX];
+    char buf[GCCI_NAME_MAX];
     s32 size;
 
     if (fname == NULL) {
@@ -261,7 +258,7 @@ s32 gcCiGetFileSize(const char *fname) {
 }
 
 void *gcCiOpen(const char *fname, s32 size, s32 mode) {
-    char buf[GCI_NAME_MAX];
+    char buf[GCCI_NAME_MAX];
     GciHndl *hndl;
     s32 i;
     GciHndl *p;

@@ -1,4 +1,4 @@
-// Decompiled btm_dev.c - high-level C reconstruction
+// BTM device security records.
 
 #include <string.h>
 #include "revolution/BTE/stack/include/bt_types.h"

@@ -29,8 +29,6 @@ struct FileHeader {
     u32 dataBlockSize;                // at 0x1C
 };
 
-// Retail nests WaveChannelInfo inside WaveFile (mangled
-// Q54nw4r3snd6detail8WaveFile15WaveChannelInfo).
 struct WaveChannelInfo {
     u32 channelDataOffset; // at 0x0
     u32 adpcmOffset;       // at 0x4

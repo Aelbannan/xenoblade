@@ -1,7 +1,7 @@
 // ADXT library: server functions, one step of every player.
 // libs/CriWare/src/adx/adxt/adx_tsvr.c
 
-#include <harness_catalog.h>
+#include <types.h>
 #include <string.h>
 #include "libs/CriWare/src/adx/adxt/adx_tlk.h"
 #include "libs/CriWare/src/adx/adxt/adx_crs.h"

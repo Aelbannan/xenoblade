@@ -1,7 +1,7 @@
 // AHX synthesis filter bank: 32 levels in, 32 samples out.
 // libs/CriWare/src/adx/ahx/ahx_sbf2.c
 
-#include <harness_catalog.h>
+#include <types.h>
 #include "libs/CriWare/src/adx/ahx/ahx_sbf.h"
 
 /* window routines, by the row of the ring buffer the newest samples are in */

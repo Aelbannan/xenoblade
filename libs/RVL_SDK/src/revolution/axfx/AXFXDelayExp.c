@@ -27,8 +27,7 @@ BOOL AXFXDelayExpInit(AXFX_DELAY_EXP* fx) {
     fx->active = 1;
 
     if (fx->delayTimeMax <= 0.0f) {
-        /* Invalid config: release whatever was allocated and bail out.
-           The nested disable mirrors the retail double-interrupt-lock idiom. */
+        /* Invalid config: release whatever was allocated. */
         nested = OSDisableInterrupts();
         fx->active |= 1;
         if (fx->line[0] != NULL) {
@@ -358,7 +357,6 @@ static BOOL __InitParams(AXFX_DELAY_EXP* fx) {
 
         iir = 0.95f;
     }
-    (void)0.0f; // retail .sdata2 pairs 0.95 with a trailing 0.0
 
     fx->iirGain = (s32)(128.0f * iir);
     fx->last[0] = 0;

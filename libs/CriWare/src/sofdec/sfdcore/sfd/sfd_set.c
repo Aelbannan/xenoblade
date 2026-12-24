@@ -1,7 +1,7 @@
 // State and condition words of a player.
 // libs/CriWare/src/sofdec/sfdcore/sfd/sfd_set.c
 
-#include <harness_catalog.h>
+#include <types.h>
 #include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_int.h"
 
 s32 SFD_GetHnStat(SfdHandle* self) {

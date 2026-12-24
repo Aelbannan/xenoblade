@@ -1,7 +1,7 @@
 // AHX link: ADXT AHX streaming attach/detach and per-frame execution.
 // libs/CriWare/src/adx/ahx/ahx_link.c
 
-#include <harness_catalog.h>
+#include <types.h>
 #include "libs/CriWare/src/adx/adxt/adx_tlk.h"
 #include "libs/CriWare/src/adx/adxt/adx_errs.h"
 #include "libs/CriWare/src/adx/ahx/ahx_sjd.h"
@@ -91,8 +91,6 @@ void AHXLINK_DetachAhx(ADXT* handle) {
     AHXSJD_Finish();
 }
 
-// Both register arguments are forwarded untouched via a bare tail branch
-// (retail AHXLINK_SetDecSmpl has no frame).
 void AHXLINK_SetDecSmpl(AHXSJD* sjd, s32 val) {
     AHXSJD_SetDecSmpl(sjd, val);
 }

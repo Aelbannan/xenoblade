@@ -1,7 +1,6 @@
-// Auto-scaffolded catalog TU for CriWare/src/adx/adxt/adx_baif
-// Replace stubs with high-level C/C++ during decomp.
+// adx_baif.c - AIFF part of the basic decoder
 
-#include <harness_catalog.h>
+#include <types.h>
 #include "libs/CriWare/src/adx/adxt/adx_bsc.h"
 
 // Little-endian byte assembly of the (big-endian) chunk fields; the AiffSwap

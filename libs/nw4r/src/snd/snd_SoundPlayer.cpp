@@ -5,7 +5,6 @@ namespace nw4r {
 namespace snd {
 
 SoundPlayer::SoundPlayer() {
-    // Retail inlines field init (no OSMutex; no separate InitParam in this TU).
     mPlayableCount = 1;
     mPlayableLimit = 0x7FFFFFFF;
     mVolume = 1.0f; // 1.0f
@@ -58,7 +57,6 @@ void SoundPlayer::SetFxSend(AuxBus bus, f32 send) {
 }
 
 void SoundPlayer::detail_SortPriorityList(detail::BasicSound* pSound) {
-    // Retail: lock → erase → unlock → lock → insert → unlock (SoundThread mutex).
     {
         detail::SoundThread::AutoLock lock;
         mPriorityList.Erase(pSound);
@@ -83,7 +81,6 @@ void SoundPlayer::detail_SortPriorityList(detail::BasicSound* pSound) {
 void SoundPlayer::detail_SortPriorityList() {
     detail::SoundThread::AutoLock lock;
 
-    // Retail early-outs when fewer than 2 entries (count @ list+0).
     if (mPriorityList.GetSize() < 2) {
         return;
     }
@@ -167,7 +164,6 @@ void SoundPlayer::detail_RemoveSound(detail::BasicSound* pSound) {
 void SoundPlayer::SetPlayableSoundCount(int count) {
     detail::SoundThread::AutoLock lock;
 
-    // Retail always clamps to [0, mPlayableLimit] (no mUsePlayerHeap gate).
     mPlayableCount = ut::Clamp(count, 0, static_cast<int>(mPlayableLimit));
 
     while (GetPlayingSoundCount() > GetPlayableSoundCount()) {

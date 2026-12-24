@@ -9,13 +9,6 @@ namespace g3d {
 
 const math::FRUSTUM* gpCullingFrustum = NULL;
 
-// This TU owns its .data since the nw4r_data.s absorb (splits 2026-08-29:
-// .data 0x805695F8-0x805696C0). MWCC emits the switch jumptables and the
-// ScnGroup/ScnLeaf/ScnObj vtables here with retail-identical bytes; the
-// .text uses resolve TU-locally, so no lbl_eu_80569648/88 definitions are
-// needed here. The ScnObjGather/ScnRoot vtables (0x805696C0/F0) belong to
-// g3d_scnroot.cpp, where their key functions live (JP split agrees).
-
 /******************************************************************************
  *
  * ScnObj
@@ -213,8 +206,6 @@ bool ScnObj::GetScnObjOption(u32 option, u32* pValue) const {
 
 
 
-// The const-reference overload matches the retail symbol
-// SetMtx__Q34nw4r3g3d6ScnObjFQ44nw4r3g3d6ScnObj13ScnObjMtxTypeRCQ34nw4r4math5MTX34.
 bool ScnObj::SetMtx(ScnObjMtxType type, const math::MTX34& pMtx) {
     if (static_cast<u32>(type) < MTX_TYPE_MAX) {
         if (type == MTX_LOCAL) {
@@ -231,8 +222,6 @@ bool ScnObj::SetMtx(ScnObjMtxType type, const math::MTX34& pMtx) {
 
 
 
-// GetMtx is not present in the retail split; retail code uses GetMtxPtr.
-// (definition removed; declaration kept in the header)
 f32 ScnObj::GetValueForSortOpa() const {
     return -mMtxArray[MTX_VIEW]._23;
 }
@@ -535,9 +524,6 @@ void ScnGroup::ScnGroup_G3DPROC_GATHER_SCNOBJ(u32 param,
 }
 
 
-// These three G3DPROC helpers are only called from DefG3dProcScnGroup, where
-// MWCC inlines them; the retail split has no standalone copies, so they are
-// declared inline here to suppress out-of-line emission.
 inline void ScnGroup::ScnGroup_G3DPROC_CALC_WORLD(
     u32 param, const math::MTX34* pParent) {
     CheckCallback_CALC_WORLD(CALLBACK_TIMING_A, param,

@@ -192,11 +192,6 @@ static BOOL allocateStructures(void) {
     return TRUE;
 }
 
-// Non-static so MWCC emits an outline copy at this early position: its
-// dvdContexts reference pins .bss first-reference order (the inlined-only
-// static form pins nothing). The retail build inlined it into DVDLowInit,
-// so the outline copy is retail-absent; its text is dropped via
-// drop_text_symbols.
 void initDvdContexts(void){
     int i;
     for (i = 0; i < DVD_LOW_CTX_MAX; i++) {
@@ -477,11 +472,7 @@ BOOL DVDLowOpenPartition(const u32 offset, const ESTicket* const eTicket, const 
     return TRUE;
 }
 
-// Present in retail source but GC'd from the retail image (never called).
-// Kept as real code: compiling it pools its string literals at their exact
-// retail .data offsets (0x410..0x4C8), shared with
-// DVDLowOpenPartitionWithTmdAndTicketView via -str reuse. Its retail-absent
-// .text is dropped via drop_text_symbols.
+// Nothing in the game calls this function, so retail's linker dropped it.
 BOOL DVDLowOpenPartitionWithTmdAndTicket(const u32 offset, const ESTicket* const eTicket, const u32 numTmdBytes, const ESTitleMeta* const tmd, const u32 numCertBytes, const u8* const certificates, DVDLowCallback callback) {
     DVDLowContext* ctx;
     IPCResult result;
@@ -966,9 +957,7 @@ BOOL DVDLowAudioBufferConfig(BOOL enable, u32 size, DVDLowCallback callback) {
     return TRUE;
 }
 
-// Present in retail source but GC'd from the retail image (never called).
-// Kept as real code so its literals pool at their retail .data offsets and its
-// coverStatus reference pins the .bss symbol; text dropped via drop_text_symbols.
+// Nothing in the game calls this function, so retail's linker dropped it.
 BOOL DVDLowGetCoverStatus(DVDLowCallback callback) {
     DVDLowContext* ctx;
     IPCResult result;
@@ -1162,9 +1151,7 @@ BOOL DVDLowSeek(u32 offset, DVDLowCallback callback) {
     return TRUE;
 }
 
-// Present in retail source but GC'd from the retail image (never called).
-// Kept as real code so its literals pool at their retail .data offsets and its
-// coverRegister reference pins the .bss symbol; text dropped via drop_text_symbols.
+// Nothing in the game calls this function, so retail's linker dropped it.
 BOOL DVDLowGetCoverReg(DVDLowCallback callback) {
     DVDLowContext* ctx;
     IPCResult result;

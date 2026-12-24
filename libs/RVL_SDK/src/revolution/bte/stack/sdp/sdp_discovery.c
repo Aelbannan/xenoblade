@@ -1,167 +1,23 @@
-// Decompiled assembly for RVL_SDK/src/revolution/bte/stack/sdp/sdp_discovery.
-//
-// The SDP discovery state machine drives client-side service discovery over
-// L2CAP. This TU implements the connected/response processing pipeline and
-// the scratch-pad record/attribute builders used by the in-memory discovery
-// database.
+/* sdp_discovery.c - SDP client (BTE stack)
+ *
+ * Searches the services of a peer device and keeps the answer in the discovery
+ * database of the caller.
+ */
 
-#include <harness_catalog.h>
+#include <types.h>
 #include <string.h>
 
-#include "revolution/BTE/include/bt_target.h"
-#include "revolution/BTE/stack/include/bt_types.h"
-#include "revolution/BTE/stack/include/sdp_api.h"
-
-/* SDP trace control block (retail global `sdp_cb`, trace level at 0x4630). */
-extern unsigned char sdp_cb[];
-
-/* Externals from sdp_utils.c / bt_trace.c. */
-extern UINT8 *sdpu_get_len_from_type(UINT8 *p, UINT8 type, UINT32 *p_len);
-extern BOOLEAN sdpu_is_base_uuid(UINT8 *p_uuid);
-extern void LogMsg_0(UINT32 trace_set_mask, const char *p_str);
-extern void LogMsg_1(UINT32 trace_set_mask, const char *p_str, UINT32 p1);
-extern void LogMsg_2(UINT32 trace_set_mask, const char *p_str, UINT32 p1,
-                    UINT32 p2);
-
-/* Timer list entry (see gki.h); sizeof == 0x18. */
-typedef struct _tle {
-    struct _tle *p_next;
-    struct _tle *p_prev;
-    void *p_cback;
-    int ticks;
-    void *param;
-    UINT16 event;
-    UINT8 in_use;
-} TIMER_LIST_ENT;
-
-/* Service Search Request PDU id (BT core spec, SDP protocol). */
-#define SDP_SVC_SEARCH_REQ 2
-
-/* Response PDU ids dispatched by sdp_disc_server_rsp. */
-#define SDP_PDU_SERVICE_SEARCH_RSP      3
-#define SDP_PDU_SERVICE_ATTR_RSP        5
-#define SDP_PDU_SERVICE_SEARCH_ATTR_RSP 7
-
-/* Maximum continuation state length in a response PDU. */
-#define SDP_MAX_CONTINUATION_LEN    16
-
-/* sdp_disconnect() reason code used when no buffer can be allocated. */
-#define SDP_DISC_ERR_NO_RESOURCES 6
-
-/* SDP M2 timer: type + timeout passed to btu_start_timer(). */
-#define BTU_TTYPE_SDP_M2 5
-#define SDP_M2_TIMEOUT 30
-
-/* sdp_cb.max_recs_per_search: 16-bit field at sdp_cb+0x462E (big-endian). */
-#define SDP_CB_MAX_RECS_PER_SEARCH (*(UINT16 *)(sdp_cb + 0x462E))
-
-/* ------------------------------------------------------------------------- */
-/* Local types and constants (no shared sdpint.h header in the writable      */
-/* scope, so the minimum pieces needed by this TU are declared here).        */
-/* ------------------------------------------------------------------------- */
-
-/* Discovery sub-states used by tCONN_CB::disc_state. */
-enum {
-    SDP_DISC_WAIT_CONN        = 0,
-    SDP_DISC_WAIT_HANDLES     = 1,
-    SDP_DISC_WAIT_ATTR        = 2,
-    SDP_DISC_WAIT_SEARCH_ATTR = 3,
-    SDP_DISC_WAIT_PASS_THRU   = 4,
-    SDP_DISC_WAIT_CANCEL      = 5
-};
-
-/* Connection control block - fields are listed in offset order to match the
-   retail layout. Trailing fields the matched functions do not touch are kept
-   in place so future code in the unit can extend the type without disturbing
-   the offsets the matched code already relies on. */
-typedef struct
-{
-    UINT8           con_state;                              // 0x000
-    UINT8           con_flags;                              // 0x001
-    BD_ADDR         device_address;                         // 0x002
-    TIMER_LIST_ENT  timer_entry;                            // 0x008
-    UINT16          rem_mtu_size;                           // 0x020
-    UINT16          connection_id;                          // 0x022
-    UINT16          list_len;                               // 0x024
-    UINT8           rsp_list[0x3e8];                        // 0x026 scratchpad buffer
-    UINT16          _pad_align;                             // 0x40e
-    tSDP_DISCOVERY_DB *p_db;                                // 0x410
-    tSDP_DISC_CMPL_CB *p_cb;                                // 0x414
-    UINT32          handles[SDP_MAX_DISC_SERVER_RECS];       // 0x418
-    UINT16          num_handles;                            // 0x46c
-    UINT16          cur_handle;                             // 0x46e
-    UINT16          transaction_id;                         // 0x470
-    UINT16          disconnect_reason;                      // 0x472
-    UINT8           disc_state;                             // 0x474
-    UINT8           is_attr_search;                         // 0x475
-    UINT16          cont_offset;                            // 0x476
-} tCONN_CB;
-
-/* Local mirror of tSDP_DISCOVERY_DB matching the retail layout. The
-   sdp_api.h header ships with SDP_RAW_DATA_INCLUDED==TRUE which adds
-   raw_data/raw_size/raw_used fields after p_free_mem, shifting the offsets
-   the retail code relies on. The retail was compiled without those fields,
-   so we redeclare a layout that matches it exactly. Only the fields touched
-   by add_record are named; the rest is a single padding field sized to land
-   p_free_mem at offset 0x68. */
-typedef struct
-{
-    UINT32          mem_size;                               // 0x00
-    UINT32          mem_free;                               // 0x04
-    tSDP_DISC_REC   *p_first_rec;                           // 0x08
-    UINT8           _pad[0x40];                             // 0x0c (num_uuid_filters + uuid_filters)
-    UINT16          num_attr_filters;                       // 0x4c
-    UINT16          attr_filters[13];                       // 0x4e (retail SDP_MAX_ATTR_FILTERS = 13)
-    UINT8           *p_free_mem;                            // 0x68 in the retail build
-} tSDP_DISC_DB;
-
-/* ------------------------------------------------------------------------- */
-/* Forward declarations for symbols defined elsewhere in the unit.           */
-/* ------------------------------------------------------------------------- */
+#include "revolution/BTE/stack/sdp/sdp_int.h"
 
 void sdp_snd_service_search_req(tCONN_CB *p_ccb, UINT8 cont_len, UINT8 *p_cont);
 void process_service_search_rsp(tCONN_CB *p_ccb, UINT8 *p_reply, UINT16 len);
 void process_service_attr_rsp(tCONN_CB *p_ccb, UINT8 *p_reply, UINT16 len);
 void process_service_search_attr_rsp(tCONN_CB *p_ccb, UINT8 *p_reply, UINT16 len);
-UINT8 *sdpu_build_attrib_seq(UINT8 *p_out, UINT16 *p_attr, UINT16 num_attrs);
 UINT8 *save_attr_seq(tCONN_CB *p_ccb, UINT8 *p, UINT8 *p_msg_end);
 UINT8 *sdpu_build_uuid_seq(UINT8 *p_out, UINT16 num_uuids, tSDP_UUID *p_uuid_list);
-void sdp_disc_connected(tCONN_CB *p_ccb);
-void sdp_disc_server_rsp(tCONN_CB *p_ccb, BT_HDR *p_msg);
-tSDP_DISC_REC *add_record(tSDP_DISC_DB *p_db, BD_ADDR p_bda);
+tSDP_DISC_REC *add_record(tSDP_DISCOVERY_DB *p_db, BD_ADDR p_bda);
 
-/* Externals from sdp_main.c / GKI / L2CAP. */
-extern void sdp_disconnect(tCONN_CB *p_ccb, UINT16 reason);
-extern void btu_stop_timer(void *p_tle);
-extern void *GKI_getpoolbuf(UINT8 pool_id);
-extern BOOLEAN L2CA_DataWrite(UINT16 cid, BT_HDR *p_data);
-extern void btu_start_timer(TIMER_LIST_ENT *p_tle, UINT16 type, UINT32 timeout);
-
-/* ------------------------------------------------------------------------- */
-/* Public SDP discovery entry points.                                        */
-/* ------------------------------------------------------------------------- */
-
-/* Called by the SDP main state machine once the L2CAP channel is up. Branches
-   into either the service-search-attribute path (combined search) or the
-   service-search-then-attribute path (classic two-step discovery). The two
-   branches are tail calls so the parent returns straight into the helper. */
-
-
-/* sdp_cb.max_attr_list_size: 16-bit field at sdp_cb+0x462C (big-endian). */
-#define SDP_CB_MAX_ATTR_LIST_SIZE (*(UINT16 *)(sdp_cb + 0x462C))
-
-/* Retail build constants (differ from the public bt_target.h/sdp_api.h, so
-   the unit redefines them to the retail values). */
-#undef SDP_MAX_LIST_BYTE_COUNT
-#undef SDP_POOL_ID
-#define SDP_MAX_LIST_BYTE_COUNT     1000
-#define SDP_POOL_ID                 2
-#define SDP_PDU_SERVICE_ATTR_REQ    4
-#define SDP_INACT_TIMEOUT           30
-#define SDP_L2CAP_MIN_OFFSET        9  /* L2CAP_OFFSET_WO_L2HDR (retail) */
-#define BTU_TTYPE_SDP               5
-
-UINT8 *add_attr(UINT8 *p, tSDP_DISC_DB *p_db, tSDP_DISC_REC *p_rec,
+UINT8 *add_attr(UINT8 *p, tSDP_DISCOVERY_DB *p_db, tSDP_DISC_REC *p_rec,
                 UINT16 attr_id, tSDP_DISC_ATTR *p_parent_attr, UINT8 nest_level)
 {
     UINT32 size;
@@ -194,10 +50,10 @@ UINT8 *add_attr(UINT8 *p, tSDP_DISC_DB *p_db, tSDP_DISC_REC *p_rec,
     p_attr->p_next_attr = NULL;
 
     switch (type) {
-    case 0:
+    case NULL_DESC_TYPE:
         break;
 
-    case 1:
+    case UINT_DESC_TYPE:
         /* Embedded descriptor list: a 2-byte 0x0004 element announces a
            nested sequence; allocate the header here and recurse once. */
         if (flag != 0 && len == 2 &&
@@ -206,10 +62,8 @@ UINT8 *add_attr(UINT8 *p, tSDP_DISC_DB *p_db, tSDP_DISC_REC *p_rec,
             p_db->mem_free -= 12;
             size = 0;
             p_end = p + 2 + len;
-            if (nest >= 5) {
-                if (sdp_cb[0x4630] >= 1) {
-                    LogMsg_0(0xA0000, "SDP - attr nesting too deep");
-                }
+            if (nest >= MAX_NEST_LEVELS) {
+                SDP_TRACE_ERROR0("SDP - attr nesting too deep");
                 return p_end;
             }
             p = add_attr(p + 2, p_db, p_rec, 4, p_attr,
@@ -217,7 +71,7 @@ UINT8 *add_attr(UINT8 *p, tSDP_DISC_DB *p_db, tSDP_DISC_REC *p_rec,
             break;
         }
         /* fall through to the UINT/2's-complement length switch */
-    case 2:
+    case TWO_COMP_INT_DESC_TYPE:
         switch (len) {
         case 1:
             p_attr->attr_value.v.u8 = p[0];
@@ -246,7 +100,7 @@ UINT8 *add_attr(UINT8 *p, tSDP_DISC_DB *p_db, tSDP_DISC_REC *p_rec,
         }
         break;
 
-    case 3:
+    case UUID_DESC_TYPE:
         switch (len) {
         case 2:
             p_attr->attr_value.v.u16 =
@@ -292,28 +146,24 @@ UINT8 *add_attr(UINT8 *p, tSDP_DISC_DB *p_db, tSDP_DISC_REC *p_rec,
             }
             break;
         default:
-            if (sdp_cb[0x4630] >= 2) {
-                LogMsg_1(0xA0001, "SDP - bad len in UUID attr: %d", len);
-            }
+            SDP_TRACE_WARNING1("SDP - bad len in UUID attr: %d", len);
             return p + len;
         }
         break;
 
-    case 6:
-    case 7:
+    case DATA_ELE_SEQ_DESC_TYPE:
+    case DATA_ELE_ALT_DESC_TYPE:
         /* Data element sequence: allocate the header now, then parse the
            children into it recursively. */
         p_db->p_free_mem += 12;
         p_db->mem_free -= 12;
         size = 0;
         p_end = p + len;
-        if (nest >= 5) {
-            if (sdp_cb[0x4630] >= 1) {
-                LogMsg_0(0xA0000, "SDP - attr nesting too deep");
-            }
+        if (nest >= MAX_NEST_LEVELS) {
+            SDP_TRACE_ERROR0("SDP - attr nesting too deep");
             return p_end;
         }
-        if (flag != 0 || attr_id == 0x0D) {
+        if (flag != 0 || attr_id == ATTR_ID_ADDITION_PROTO_DESC_LISTS) {
             nest |= 0x80;
         }
         while (p < p_end) {
@@ -325,8 +175,8 @@ UINT8 *add_attr(UINT8 *p, tSDP_DISC_DB *p_db, tSDP_DISC_REC *p_rec,
         }
         break;
 
-    case 4:
-    case 8:
+    case TEXT_STR_DESC_TYPE:
+    case URL_DESC_TYPE:
         {
             UINT8 *p_dst = p_attr->attr_value.v.array;
             INT32 j;
@@ -336,16 +186,14 @@ UINT8 *add_attr(UINT8 *p, tSDP_DISC_DB *p_db, tSDP_DISC_REC *p_rec,
         }
         break;
 
-    case 5:
+    case BOOLEAN_DESC_TYPE:
         switch (len) {
         case 1:
             p_attr->attr_value.v.u8 = p[0];
             p += 1;
             break;
         default:
-            if (sdp_cb[0x4630] >= 2) {
-                LogMsg_1(0xA0001, "SDP - bad len in boolean attr: %d", len);
-            }
+            SDP_TRACE_WARNING1("SDP - bad len in boolean attr: %d", len);
             return p + len;
         }
         break;
@@ -380,7 +228,8 @@ UINT8 *add_attr(UINT8 *p, tSDP_DISC_DB *p_db, tSDP_DISC_REC *p_rec,
 
     return p;
 }
-tSDP_DISC_REC *add_record(tSDP_DISC_DB *p_db, BD_ADDR p_bda)
+
+tSDP_DISC_REC *add_record(tSDP_DISCOVERY_DB *p_db, BD_ADDR p_bda)
 {
     tSDP_DISC_REC *p_rec;
 
@@ -418,27 +267,23 @@ UINT8 *save_attr_seq(tCONN_CB *p_ccb, UINT8 *p, UINT8 *p_msg_end)
 
     type = *p++;
 
-    if (type >> 3 != 6)
+    if (type >> 3 != DATA_ELE_SEQ_DESC_TYPE)
     {
-        if (sdp_cb[0x4630] >= 2)
-            LogMsg_1(0xA0001, "SDP - Wrong type: 0x%02x in attr_rsp", type);
+        SDP_TRACE_WARNING1("SDP - Wrong type: 0x%02x in attr_rsp", type);
         return NULL;
     }
 
     p = sdpu_get_len_from_type(p, type, &seq_len);
     if (p + seq_len > p_msg_end)
     {
-        if (sdp_cb[0x4630] >= 2)
-            LogMsg_1(0xA0001, "SDP - Bad len in attr_rsp %d", seq_len);
+        SDP_TRACE_WARNING1("SDP - Bad len in attr_rsp %d", seq_len);
         return NULL;
     }
 
-    p_rec = (tSDP_DISC_REC *)add_record((tSDP_DISC_DB *)p_ccb->p_db,
-                                        p_ccb->device_address);
+    p_rec = add_record(p_ccb->p_db, p_ccb->device_address);
     if (p_rec == NULL)
     {
-        if (sdp_cb[0x4630] >= 2)
-            LogMsg_0(0xA0001, "SDP - DB full");
+        SDP_TRACE_WARNING0("SDP - DB full");
         return NULL;
     }
 
@@ -449,11 +294,9 @@ UINT8 *save_attr_seq(tCONN_CB *p_ccb, UINT8 *p, UINT8 *p_msg_end)
         type = *p++;
         p = sdpu_get_len_from_type(p, type, &attr_len);
 
-        if (type >> 3 != 1 || attr_len != 2)
+        if (type >> 3 != UINT_DESC_TYPE || attr_len != 2)
         {
-            if (sdp_cb[0x4630] >= 2)
-                LogMsg_2(0xA0001,
-                         "SDP - Bad type: 0x%02x or len: %d in attr_rsp", type,
+            SDP_TRACE_WARNING2("SDP - Bad type: 0x%02x or len: %d in attr_rsp", type,
                          attr_len);
             return NULL;
         }
@@ -461,18 +304,18 @@ UINT8 *save_attr_seq(tCONN_CB *p_ccb, UINT8 *p, UINT8 *p_msg_end)
         attr_id = (UINT16)((p[0] << 8) + p[1]);
         p += 2;
 
-        p = (UINT8 *)add_attr(p, (tSDP_DISC_DB *)p_ccb->p_db, p_rec, attr_id,
+        p = add_attr(p, p_ccb->p_db, p_rec, attr_id,
                               NULL, 0);
         if (p == NULL)
         {
-            if (sdp_cb[0x4630] >= 2)
-                LogMsg_0(0xA0001, "SDP - DB full");
+            SDP_TRACE_WARNING0("SDP - DB full");
             return NULL;
         }
     }
 
     return p;
 }
+
 void process_service_search_attr_rsp(tCONN_CB *p_ccb, UINT8 *p_reply, UINT16 len)
 {
     UINT8 *p_param_len;
@@ -515,10 +358,10 @@ void process_service_search_attr_rsp(tCONN_CB *p_ccb, UINT8 *p_reply, UINT16 len
             return;
         }
 
-        p_msg->offset = SDP_L2CAP_MIN_OFFSET;
-        p = p_frame = (UINT8 *)(p_msg + 1) + SDP_L2CAP_MIN_OFFSET;
+        p_msg->offset = L2CAP_MIN_OFFSET;
+        p = p_frame = (UINT8 *)(p_msg + 1) + L2CAP_MIN_OFFSET;
 
-        UINT8_TO_BE_STREAM(p, 6); /* SDP_PDU_SERVICE_SEARCH_ATTR_REQ */
+        UINT8_TO_BE_STREAM(p, SDP_PDU_SERVICE_SEARCH_ATTR_REQ);
         UINT16_TO_BE_STREAM(p, p_ccb->transaction_id);
         p_ccb->transaction_id++;
 
@@ -527,7 +370,7 @@ void process_service_search_attr_rsp(tCONN_CB *p_ccb, UINT8 *p_reply, UINT16 len
 
         p = sdpu_build_uuid_seq(p, p_ccb->p_db->num_uuid_filters,
                                 p_ccb->p_db->uuid_filters);
-        UINT16_TO_BE_STREAM(p, SDP_CB_MAX_ATTR_LIST_SIZE);
+        UINT16_TO_BE_STREAM(p, sdp_cb.max_attr_list_size);
 
         if (p_ccb->p_db->num_attr_filters) {
             p = sdpu_build_attrib_seq(p, p_ccb->p_db->attr_filters,
@@ -554,10 +397,8 @@ void process_service_search_attr_rsp(tCONN_CB *p_ccb, UINT8 *p_reply, UINT16 len
     } else {
         p = p_ccb->rsp_list;
         type_byte = *p++;
-        if ((type_byte >> 3) != 6) {
-            if (sdp_cb[0x4630] >= 2) {
-                LogMsg_1(0xA0001, "SDP - Wrong type: 0x%02x in attr_rsp", type_byte);
-            }
+        if ((type_byte >> 3) != DATA_ELE_SEQ_DESC_TYPE) {
+            SDP_TRACE_WARNING1("SDP - Wrong type: 0x%02x in attr_rsp", type_byte);
             return;
         }
         p = sdpu_get_len_from_type(p, type_byte, &attr_len);
@@ -576,6 +417,7 @@ void process_service_search_attr_rsp(tCONN_CB *p_ccb, UINT8 *p_reply, UINT16 len
         sdp_disconnect(p_ccb, SDP_SUCCESS);
     }
 }
+
 void process_service_attr_rsp(tCONN_CB *p_ccb, UINT8 *p_reply, UINT16 len)
 {
     UINT8 *p_start;
@@ -623,8 +465,8 @@ void process_service_attr_rsp(tCONN_CB *p_ccb, UINT8 *p_reply, UINT16 len)
             return;
         }
 
-        p_msg->offset = SDP_L2CAP_MIN_OFFSET;
-        p = p_start = (UINT8 *)(p_msg + 1) + SDP_L2CAP_MIN_OFFSET;
+        p_msg->offset = L2CAP_MIN_OFFSET;
+        p = p_start = (UINT8 *)(p_msg + 1) + L2CAP_MIN_OFFSET;
 
         UINT8_TO_BE_STREAM(p, SDP_PDU_SERVICE_ATTR_REQ);
         UINT16_TO_BE_STREAM(p, p_ccb->transaction_id);
@@ -634,7 +476,7 @@ void process_service_attr_rsp(tCONN_CB *p_ccb, UINT8 *p_reply, UINT16 len)
         p += 2;
 
         UINT32_TO_BE_STREAM(p, p_ccb->handles[p_ccb->cur_handle]);
-        UINT16_TO_BE_STREAM(p, SDP_CB_MAX_ATTR_LIST_SIZE);
+        UINT16_TO_BE_STREAM(p, sdp_cb.max_attr_list_size);
 
         if (p_ccb->p_db->num_attr_filters)
             p = sdpu_build_attrib_seq(p, p_ccb->p_db->attr_filters,
@@ -661,6 +503,7 @@ void process_service_attr_rsp(tCONN_CB *p_ccb, UINT8 *p_reply, UINT16 len)
         sdp_disconnect(p_ccb, SDP_SUCCESS);
     }
 }
+
 void process_service_search_rsp(tCONN_CB *p_ccb, UINT8 *p_reply, UINT16 len)
 {
     UINT16 num_handles;
@@ -674,15 +517,13 @@ void process_service_search_rsp(tCONN_CB *p_ccb, UINT8 *p_reply, UINT16 len)
     p_ccb->num_handles = num_handles;
 
     if (num_handles == 0) {
-        if (sdp_cb[0x4630] >= 2) {
-            LogMsg_0(0xA0001, "SDP - Rcvd ServiceSearchRsp, no matches");
-        }
+        SDP_TRACE_WARNING0("SDP - Rcvd ServiceSearchRsp, no matches");
         sdp_disconnect(p_ccb, SDP_NO_RECS_MATCH);
         return;
     }
 
-    if (num_handles > SDP_CB_MAX_RECS_PER_SEARCH) {
-        p_ccb->num_handles = SDP_CB_MAX_RECS_PER_SEARCH;
+    if (num_handles > sdp_cb.max_recs_per_search) {
+        p_ccb->num_handles = sdp_cb.max_recs_per_search;
     }
 
     /* Copy the new handles into the connection block */
@@ -701,6 +542,7 @@ void process_service_search_rsp(tCONN_CB *p_ccb, UINT8 *p_reply, UINT16 len)
         process_service_attr_rsp(p_ccb, NULL, 0);
     }
 }
+
 void sdp_disc_server_rsp(tCONN_CB *p_ccb, BT_HDR *p_msg)
 {
     UINT32 len;
@@ -741,13 +583,12 @@ void sdp_disc_server_rsp(tCONN_CB *p_ccb, BT_HDR *p_msg)
     }
 
     if (err) {
-        if (sdp_cb[0x4630] >= 2) {
-            LogMsg_2(0xA0001, "SDP - Unexp. PDU: %d in state: %d", pdu_id,
+        SDP_TRACE_WARNING2("SDP - Unexp. PDU: %d in state: %d", pdu_id,
                      p_ccb->disc_state);
-        }
         sdp_disconnect(p_ccb, SDP_GENERIC_ERROR);
     }
 }
+
 void sdp_disc_connected(tCONN_CB *p_ccb)
 {
     if (p_ccb->is_attr_search) {
@@ -758,6 +599,7 @@ void sdp_disc_connected(tCONN_CB *p_ccb)
         sdp_snd_service_search_req(p_ccb, 0, NULL);
     }
 }
+
 void sdp_snd_service_search_req(tCONN_CB *p_ccb, UINT8 cont_len, UINT8 *p_cont)
 {
     UINT8 *p;
@@ -766,18 +608,18 @@ void sdp_snd_service_search_req(tCONN_CB *p_ccb, UINT8 cont_len, UINT8 *p_cont)
     BT_HDR *p_buf;
 
     /* Service search PDU */
-    p_buf = (BT_HDR *)GKI_getpoolbuf(2);
+    p_buf = (BT_HDR *)GKI_getpoolbuf(SDP_POOL_ID);
     if (p_buf == NULL) {
-        sdp_disconnect(p_ccb, SDP_DISC_ERR_NO_RESOURCES);
+        sdp_disconnect(p_ccb, SDP_NO_RESOURCES);
         return;
     }
 
-    p_buf->offset = 9;
+    p_buf->offset = L2CAP_MIN_OFFSET;
     p_rsp_start = (UINT8 *)(p_buf + 1) + p_buf->offset;
     p = p_rsp_start;
 
     /* First, build the header */
-    *p++ = SDP_SVC_SEARCH_REQ;
+    *p++ = SDP_PDU_SERVICE_SEARCH_REQ;
     *p++ = (UINT8)(p_ccb->transaction_id >> 8);
     *p++ = (UINT8)p_ccb->transaction_id;
     p_ccb->transaction_id++;
@@ -791,8 +633,8 @@ void sdp_snd_service_search_req(tCONN_CB *p_ccb, UINT8 cont_len, UINT8 *p_cont)
                             p_ccb->p_db->uuid_filters);
 
     /* Add max service record count */
-    *p++ = (UINT8)(SDP_CB_MAX_RECS_PER_SEARCH >> 8);
-    *p++ = (UINT8)SDP_CB_MAX_RECS_PER_SEARCH;
+    *p++ = (UINT8)(sdp_cb.max_recs_per_search >> 8);
+    *p++ = (UINT8)sdp_cb.max_recs_per_search;
 
     /* Add continuation state */
     *p++ = cont_len;
@@ -815,8 +657,9 @@ void sdp_snd_service_search_req(tCONN_CB *p_ccb, UINT8 cont_len, UINT8 *p_cont)
     L2CA_DataWrite(p_ccb->connection_id, p_buf);
 
     /* Start the M2 timeout */
-    btu_start_timer(&p_ccb->timer_entry, BTU_TTYPE_SDP_M2, SDP_M2_TIMEOUT);
+    btu_start_timer(&p_ccb->timer_entry, BTU_TTYPE_SDP, SDP_INACT_TIMEOUT);
 }
+
 UINT8 *sdpu_build_uuid_seq(UINT8 *p_out, UINT16 num_uuids, tSDP_UUID *p_uuid_list)
 {
     UINT16 xx;

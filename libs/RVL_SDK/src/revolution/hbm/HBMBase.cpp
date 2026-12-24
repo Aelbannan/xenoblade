@@ -1,7 +1,7 @@
 #include <homebuttonLib.h>
 #include <HBMRes.h>
 
-#include <revolution/hbm/HBMBase.hpp>
+#include <revolution/hbm/HBMAxSound.hpp>
 
 #include <nw4hbm/lyt.h>
 #include <nw4hbm/ut.h>
@@ -17,32 +17,11 @@
 
 #include <cstring>
 
-/* First .rodata object, exactly like the retail pool (GXColor{0,0,0,255}
- * plus a 0.0f word, one 8-byte object): naming it gives MWCC the retail base
- * symbol (lbl_805186C8) for the r27 constant-pool base instead of a section
- * reloc. */
-extern "C" const u32 lbl_805186C8[2] = {0x000000FF, 0x00000000};
-
-namespace homebutton {
-void AxSoundMain(); // defined in HBMAxSound.cpp
-void SetSoundMode(u32 mode); // defined in HBMAxSound.cpp
-void PlaySeq(int seqId); // defined in HBMAxSound.cpp
-void StopAllSeq(); // defined in HBMAxSound.cpp
-void SetVolumeAllSeq(float volume); // defined in HBMAxSound.cpp
-}
-
 /******************************************************************************
  *
  * Implementation details
  *
  ******************************************************************************/
-
-/* sAllocator/spAllocator are defined in HBMCommon.cpp (retail TU boundary);
- * this unit only references spAllocator (see create's inlined PaneManager
- * ctor). HBMAllocMem/HBMFreeMem are also defined in HBMCommon.cpp. */
-extern MEMAllocator* spAllocator;
-extern void* HBMAllocMem(u32 size);
-extern void HBMFreeMem(void* pBlock);
 
 namespace homebutton {
 
@@ -51,6 +30,9 @@ void SimpleSyncCallback(s32 result, s32 num);
 static void initgx();
 static void drawBlackPlate(f32 left, f32 top, f32 right, f32 bottom,
                            GXColor clr);
+
+// name-guess: nothing in retail refers to this color.
+extern const GXColor scBlackColor = {0, 0, 0, 255};
 
 struct AnmControllerTable {
     int pane; // at 0x0
@@ -65,9 +47,6 @@ static const AnmControllerTable scAnmTable[] = {HBM_ANIM_TABLE};
 static const AnmControllerTable scGroupAnmTable[] = {HBM_GROUP_ANIM_TABLE};
 #undef X
 
-/* Retail keeps all of these helpers inlined (no out-of-line symbols exist in
- * the retail HBMBase object); `inline` forces MWCC to inline them here and
- * suppresses the standalone copies. */
 inline void HomeButton::play_sound(int id) {
     int ret = 0;
 
@@ -137,8 +116,7 @@ const char* HomeButton::scCursorRotPaneName = HBM_CURSOR_ROT_PANE_NAME;
 const char* HomeButton::scCursorSRotPaneName = HBM_CURSOR_SROT_PANE_NAME;
 
 #define X(Y) #Y,
-/* Retail only emits three btn/txt strings (B_btnL_00/01/10,
- * T_btnL_00/01/10); the fourth array entry stays NULL. */
+/* The last button has no picture or text pane. */
 const char* HomeButton::scBtnName[res::eBtn_Max] = {"B_btnL_00", "B_btnL_01",
                                                     "B_btnL_10", NULL};
 #undef X
@@ -201,11 +179,7 @@ const char* HomeButton::scBatteryPaneName //
 };
 #undef X
 
-/* Minimal class with the vtable shape the HomeButton destructor calls through
- * for the lyt/GroupAnmController objects (deleting-destructor virtual at
- * vtbl[2]).  Casting to this local type keeps the retail byte-identical
- * virtual dispatch while avoiding standalone emission of the SDK classes'
- * inline virtuals. */
+/* Stands in for the layout and animation objects, whose destructor is virtual. */
 struct VtblObj {
     virtual ~VtblObj();
     virtual void v1();
@@ -653,7 +627,7 @@ void HomeButton::init() {
     }
 
     mInitFlag = true;
-    mAppVolume[3] = 1; // "home button sound active" latch (retail 0x5CA)
+    mAppVolume[3] = 1; // home button sound active
 
     WPADStopSimpleSync();
 
@@ -2878,8 +2852,6 @@ inline void HomeButton::reset_window() {
 }
 
 inline void HomeButton::reset_battery(bool startPair) {
-    // Declare row before pane so MWCC colours row→r25, pane→r26 (retail
-    // HomeButton::calc inlined site). Reverse order swaps the pair.
     const char* const* row = &scBatteryPaneName[0][0];
     const char* const* pane;
 

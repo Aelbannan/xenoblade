@@ -1,6 +1,3 @@
-// High-level C reconstruction of RVL_SDK/src/revolution/os/OSPlayTime
-// All functions match the retail symbols exactly.
-
 #include <types.h>
 #include <string.h>
 #include <revolution/OS.h>
@@ -27,21 +24,11 @@ typedef struct FadeAIData {
     void (*callback)(void);    // 0x490: AI DMA callback
 } FadeAIData;
 
-// Retail defines these in OSPlayTime.o (.sbss/.bss); keep global bindings.
-/* Retail .sbss runs __OSExpireAIFade..__OSExpireTime ascending; this compiler
- * emits file-scope objects in reverse declaration order. */
 u64 __OSExpireTime;
 void (*__OSExpireCallback)(void);
 u32 __OSExpireSetExpiredFlag;
 FadeAIData* volatile __OSExpireAIFade;
 OSAlarm __OSExpireAlarm;
-
-// Retail .data string pool (named per config/us/symbols.txt so the string
-// relocs carry the retail labels; local scope matches retail)
-static char lbl_8055EEB8[0x11] = "/shared2/expired";
-static char lbl_8055EECC[0xD] = "OSPlayTime.c";
-static char lbl_8055EEDC[0x1B] = "PlayTime: %d seconds left\n";
-static char lbl_80665BB0[8] = "Expired";
 
 BOOL OSPlayTimeIsLimited(void) {
     return __OSExpireTime != 0;
@@ -110,9 +97,9 @@ s32 __OSWriteExpiredFlag(void) {
     BOOL opened = FALSE;
     u8 titleId[0x20] __attribute__((aligned(32)));
 
-    result = NANDPrivateCreate(lbl_8055EEB8, 0x3F, 0);
+    result = NANDPrivateCreate("/shared2/expired", 0x3F, 0);
     if (result == 0 || result == -6) {
-        result = NANDPrivateOpen(lbl_8055EEB8, &info, NAND_ACCESS_WRITE);
+        result = NANDPrivateOpen("/shared2/expired", &info, NAND_ACCESS_WRITE);
         if (result == 0) {
             opened = TRUE;
 
@@ -352,7 +339,7 @@ type_checks:
     }
 
     if (remaining == 0) {
-        OSPanic(lbl_8055EECC, 0x2E1, lbl_80665BB0);
+        OSPanic("OSPlayTime.c", 0x2E1, "Expired");
     }
 
     // Set up an alarm that fires when the play time expires
@@ -368,7 +355,7 @@ type_checks:
         // Store the alarm end time for OSPlayTimeIsLimited
         __OSExpireTime = __OSExpireAlarm.end;
 
-        OSReport(lbl_8055EEDC, remaining);
+        OSReport("PlayTime: %d seconds left\n", remaining);
     }
 
 close_lib:

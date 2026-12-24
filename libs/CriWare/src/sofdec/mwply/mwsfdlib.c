@@ -1,22 +1,21 @@
 // Library initialisation, error handling and trace records of the movie player.
 // libs/CriWare/src/sofdec/mwply/mwsfdlib.c
 
-#include <harness_catalog.h>
+#include <types.h>
 #include <stdio.h>
 #include <string.h>
+#include "libs/CriWare/src/adx/adxt/adx_tlk.h"
 #include "libs/CriWare/src/adx/lsc/lsc.h"
 #include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_api.h"
 #include "libs/CriWare/src/sofdec/mwply/mwsfd_types.h"
 
-/* Real CriWare rodata objects (JP map names, global linkage). */
-const struct { char build[0x30]; char append[0x24]; } mwsfd_ver_str = {{"\nMWSFD/WII Ver.4.95 Build:Oct 28 2009 21:13:31\n"}, {"Append: MW4302 WII30Jul2008Patch04\n"}};
-extern const SfdTrIf SFD_tr_in_mem;
-extern const SfdTrIf SFD_tr_sd_mps;
-extern const SfdTrIf SFD_tr_vd_mpv;
-extern const SfdTrIf SFD_tr_vo_manu;
-extern const SfdTrIf SFD_tr_ad_adxt;
-extern const SfdTrIf SFD_tr_ao_auto_p;
-extern const SfdTrIf SFD_tr_uo;
+const struct {
+    char build[0x30];
+    char append[0x24];
+} mwsfd_ver_str = {
+    "\nMWSFD/WII Ver.4.95 Build:Oct 28 2009 21:13:31\n",
+    "Append: MW4302 WII30Jul2008Patch04\n",
+};
 
 /* Transfer modules linked into the player. */
 const SfdTrLst mwsfd_trentry = {{
@@ -25,152 +24,153 @@ const SfdTrLst mwsfd_trentry = {{
 }};
 const SfdInitCfg mwsfd_initsfdpara = {(SfdTrLst*)&mwsfd_trentry, 59940};
 const u32 mwsfd_siz_mwplyhn = 0x690;
-/* Real compiler string-table objects (JP map, local linkage). */
-__attribute__((aligned(4))) static const struct { char s0[0x10]; char s1[0x14]; } sMwPlyInitSfdFx_09C = {{"mwPlyInitSfdFx"},{"mwPlyFinishSfdFx"}};
-__attribute__((aligned(8))) static const struct { char s0[0x14]; char s1[0x10]; } sMwPlyCreateSofdec_0C0 = {{"mwPlyCreateSofdec"},{"cpara_members"}};
-__attribute__((aligned(4))) static const struct { char s0[0x8]; char s1[0x14]; } sMwply_0E4 = {{"mwply"},{"mwPlyDestroy"}};
-__attribute__((aligned(8))) static const struct { char s[0x10]; } sMwPlyStartFname_100 = {{"mwPlyStartFname"}};
-__attribute__((aligned(8))) static const struct { char s[0x8]; } sFname_110 = {{"fname"}};
-__attribute__((aligned(8))) static const struct { char s[0x18]; } sMwPlyStartFnameRange_118 = {{"mwPlyStartFnameRange"}};
-__attribute__((aligned(8))) static const struct { char s0[0xC]; char s1[0xC]; } sOffset_sct_130 = {{"offset_sct"},{"range_sct"}};
-__attribute__((aligned(8))) static const struct { char s[0x10]; } sMwPlyStartMem_148 = {{"mwPlyStartMem"}};
-__attribute__((aligned(8))) static const struct { char s[0x8]; } sAddr_158 = {{"addr"}};
-__attribute__((aligned(8))) static const struct { char s0[0x4]; char s1[0x10]; char s2[0x4]; } sLen_160 = {{"len"},{"mwPlyStartSj"},{"sji"}};
-__attribute__((aligned(8))) static const struct { char s[0x10]; } sMwPlyStartAfs_178 = {{"mwPlyStartAfs"}};
-__attribute__((aligned(8))) static const struct { char s[0x8]; } sPatid_188 = {{"patid"}};
-__attribute__((aligned(8))) static const struct { char s0[0x4]; char s1[0x14]; } sFid_190 = {{"fid"},{"mwPlyStartFnameLp"}};
-__attribute__((aligned(8))) static const struct { char s[0x10]; } sMwPlyReleaseLp_1A8 = {{"mwPlyReleaseLp"}};
-__attribute__((aligned(8))) static const struct { char s[0x10]; } sMwPlyStartAfsLp_1B8 = {{"mwPlyStartAfsLp"}};
-__attribute__((aligned(8))) static const struct { char s[0x18]; } sMwPlyStartFnameRangeLp_1C8 = {{"mwPlyStartFnameRangeLp"}};
-__attribute__((aligned(8))) static const struct { char s[0x10]; } sMwPlyEntryFname_1E0 = {{"mwPlyEntryFname"}};
-__attribute__((aligned(8))) static const struct { char s0[0x14]; char s1[0x18]; } sMwPlyStartSeamless_1F0 = {{"mwPlyStartSeamless"},{"mwPlyReleaseSeamless"}};
-__attribute__((aligned(4))) static const struct { char s0[0x14]; char s1[0x8]; } sMwPlySetSeamlessLp_21C = {{"mwPlySetSeamlessLp"},{"flag"}};
-__attribute__((aligned(8))) static const struct { char s0[0xC]; char s1[0x14]; } sMwPlyStop_238 = {{"mwPlyStop"},{"mwPlyRequestStop"}};
-__attribute__((aligned(8))) static const struct { char s[0x10]; } sMWSFSVM_Error_258 = {{"MWSFSVM_Error"}};
-__attribute__((aligned(8))) static const struct { char s[0x8]; } sErrstr_268 = {{"errstr"}};
-__attribute__((aligned(8))) static const struct { char s[0x18]; } sMWSFSVM_GotoIdleBorder_270 = {{"MWSFSVM_GotoIdleBorder"}};
-__attribute__((aligned(8))) static const struct { char s[0x18]; } sMWSFSVR_VsyncThrdProc_288 = {{"MWSFSVR_VsyncThrdProc"}};
-__attribute__((aligned(8))) static const struct { char s0[0x14]; char s1[0x18]; } sRemain_work_flag_2A0 = {{"remain_work_flag"},{"MWSFSVR_MainThrdProc"}};
-__attribute__((aligned(4))) static const struct { char s0[0x18]; char s1[0x18]; char s2[0x14]; } sMWSFSVR_IdleThrdProc_2CC = {{"MWSFSVR_IdleThrdProc"},{"MWSFSVR_DecodeServer"},{"mwsfd_ExecSvrHndl"}};
-__attribute__((aligned(8))) static const struct { char name[0xC]; } sMwSfdVsyncPool = {{"mwSfdVsync"}};
+/* Names in the trace records */
+static const char sTrFunc_mwPlyInitSfdFx[] = "mwPlyInitSfdFx"; // name-guess
+static const char sTrFunc_mwPlyFinishSfdFx[] = "mwPlyFinishSfdFx"; // name-guess
+static const char sTrFunc_mwPlyCreateSofdec[] = "mwPlyCreateSofdec"; // name-guess
+static const char sTrArg_cpara_members[] = "cpara_members"; // name-guess
+static const char sTrArg_mwply[] = "mwply"; // name-guess
+static const char sTrFunc_mwPlyDestroy[] = "mwPlyDestroy"; // name-guess
+static const char sTrFunc_mwPlyStartFname[] = "mwPlyStartFname"; // name-guess
+static const char sTrArg_fname[] = "fname"; // name-guess
+static const char sTrFunc_mwPlyStartFnameRange[] = "mwPlyStartFnameRange"; // name-guess
+static const char sTrArg_offset_sct[] = "offset_sct"; // name-guess
+static const char sTrArg_range_sct[] = "range_sct"; // name-guess
+static const char sTrFunc_mwPlyStartMem[] = "mwPlyStartMem"; // name-guess
+static const char sTrArg_addr[] = "addr"; // name-guess
+static const char sTrArg_len[] = "len"; // name-guess
+static const char sTrFunc_mwPlyStartSj[] = "mwPlyStartSj"; // name-guess
+static const char sTrArg_sji[] = "sji"; // name-guess
+static const char sTrFunc_mwPlyStartAfs[] = "mwPlyStartAfs"; // name-guess
+static const char sTrArg_patid[] = "patid"; // name-guess
+static const char sTrArg_fid[] = "fid"; // name-guess
+static const char sTrFunc_mwPlyStartFnameLp[] = "mwPlyStartFnameLp"; // name-guess
+static const char sTrFunc_mwPlyReleaseLp[] = "mwPlyReleaseLp"; // name-guess
+static const char sTrFunc_mwPlyStartAfsLp[] = "mwPlyStartAfsLp"; // name-guess
+static const char sTrFunc_mwPlyStartFnameRangeLp[] = "mwPlyStartFnameRangeLp"; // name-guess
+static const char sTrFunc_mwPlyEntryFname[] = "mwPlyEntryFname"; // name-guess
+static const char sTrFunc_mwPlyStartSeamless[] = "mwPlyStartSeamless"; // name-guess
+static const char sTrFunc_mwPlyReleaseSeamless[] = "mwPlyReleaseSeamless"; // name-guess
+static const char sTrFunc_mwPlySetSeamlessLp[] = "mwPlySetSeamlessLp"; // name-guess
+static const char sTrArg_flag[] = "flag"; // name-guess
+static const char sTrFunc_mwPlyStop[] = "mwPlyStop"; // name-guess
+static const char sTrFunc_mwPlyRequestStop[] = "mwPlyRequestStop"; // name-guess
+static const char sTrFunc_MWSFSVM_Error[] = "MWSFSVM_Error"; // name-guess
+static const char sTrArg_errstr[] = "errstr"; // name-guess
+static const char sTrFunc_MWSFSVM_GotoIdleBorder[] = "MWSFSVM_GotoIdleBorder"; // name-guess
+static const char sTrFunc_MWSFSVR_VsyncThrdProc[] = "MWSFSVR_VsyncThrdProc"; // name-guess
+static const char sTrArg_remain_work_flag[] = "remain_work_flag"; // name-guess
+static const char sTrFunc_MWSFSVR_MainThrdProc[] = "MWSFSVR_MainThrdProc"; // name-guess
+static const char sTrFunc_MWSFSVR_IdleThrdProc[] = "MWSFSVR_IdleThrdProc"; // name-guess
+static const char sTrFunc_MWSFSVR_DecodeServer[] = "MWSFSVR_DecodeServer"; // name-guess
+static const char sTrFunc_mwsfd_ExecSvrHndl[] = "mwsfd_ExecSvrHndl"; // name-guess
+static const char sTrFunc_mwSfdVsync[] = "mwSfdVsync"; // name-guess
 
-
-/* Real .data trace records (0x805660D8..0x80567168, 20 * 0xD4 = 0x1090 bytes). */
-__attribute__((aligned(8))) SfdTrcRec sTraceInitSfdFx = {
-    sMwPlyInitSfdFx_09C.s0, {0}, {0}
+SfdTrcRec sTraceInitSfdFx = {
+    sTrFunc_mwPlyInitSfdFx, {0}, {0}
 };
 SfdTrcRec sTraceCreateSofdec = {
-    sMwPlyCreateSofdec_0C0.s0,
-    {0, 1, {{0, 10, sMwPlyCreateSofdec_0C0.s1}}},
-    {0, 1, {{0, 11, sMwply_0E4.s0}}}
+    sTrFunc_mwPlyCreateSofdec,
+    {0, 1, {{NULL, 10, sTrArg_cpara_members}}},
+    {0, 1, {{NULL, 11, sTrArg_mwply}}}
 };
 SfdTrcRec sTraceDestroy = {
-    sMwply_0E4.s1,
-    {0, 1, {{0, 11, sMwply_0E4.s0}}},
+    sTrFunc_mwPlyDestroy,
+    {0, 1, {{NULL, 11, sTrArg_mwply}}},
     {0}
 };
 SfdTrcRec sTraceStartFname = {
-    sMwPlyStartFname_100.s,
-    {0, 2, {{0, 11, sMwply_0E4.s0}, {0, 10, sFname_110.s}}},
+    sTrFunc_mwPlyStartFname,
+    {0, 2, {{NULL, 11, sTrArg_mwply}, {NULL, 10, sTrArg_fname}}},
     {0}
 };
 SfdTrcRec sTraceStartFnameLp = {
-    sFid_190.s1,
-    {0, 2, {{0, 11, sMwply_0E4.s0}, {0, 10, sFname_110.s}}},
+    sTrFunc_mwPlyStartFnameLp,
+    {0, 2, {{NULL, 11, sTrArg_mwply}, {NULL, 10, sTrArg_fname}}},
     {0}
 };
 SfdTrcRec sTraceReleaseLp = {
-    sMwPlyReleaseLp_1A8.s,
-    {0, 1, {{0, 11, sMwply_0E4.s0}}},
+    sTrFunc_mwPlyReleaseLp,
+    {0, 1, {{NULL, 11, sTrArg_mwply}}},
     {0}
 };
 SfdTrcRec sTraceEntryFname = {
-    sMwPlyEntryFname_1E0.s,
-    {0, 2, {{0, 11, sMwply_0E4.s0}, {0, 10, sFname_110.s}}},
+    sTrFunc_mwPlyEntryFname,
+    {0, 2, {{NULL, 11, sTrArg_mwply}, {NULL, 10, sTrArg_fname}}},
     {0}
 };
 SfdTrcRec sTraceStartSeamless = {
-    sMwPlyStartSeamless_1F0.s0,
-    {0, 1, {{0, 11, sMwply_0E4.s0}}},
+    sTrFunc_mwPlyStartSeamless,
+    {0, 1, {{NULL, 11, sTrArg_mwply}}},
     {0}
 };
 SfdTrcRec sTraceReleaseSeamless = {
-    sMwPlyStartSeamless_1F0.s1,
-    {0, 1, {{0, 11, sMwply_0E4.s0}}},
+    sTrFunc_mwPlyReleaseSeamless,
+    {0, 1, {{NULL, 11, sTrArg_mwply}}},
     {0}
 };
 SfdTrcRec sTraceSetSeamlessLp = {
-    sMwPlySetSeamlessLp_21C.s0,
-    {0, 2, {{0, 11, sMwply_0E4.s0}, {0, 4, sMwPlySetSeamlessLp_21C.s1}}},
+    sTrFunc_mwPlySetSeamlessLp,
+    {0, 2, {{NULL, 11, sTrArg_mwply}, {NULL, 4, sTrArg_flag}}},
     {0}
 };
 SfdTrcRec sTraceStop = {
-    sMwPlyStop_238.s0,
-    {0, 1, {{0, 11, sMwply_0E4.s0}}},
+    sTrFunc_mwPlyStop,
+    {0, 1, {{NULL, 11, sTrArg_mwply}}},
     {0}
 };
 SfdTrcRec sTraceRequestStop = {
-    sMwPlyStop_238.s1,
-    {0, 1, {{0, 11, sMwply_0E4.s0}}},
+    sTrFunc_mwPlyRequestStop,
+    {0, 1, {{NULL, 11, sTrArg_mwply}}},
     {0}
 };
 SfdTrcRec sTraceSvmError = {
-    sMWSFSVM_Error_258.s,
-    {0, 1, {{0, 10, sErrstr_268.s}}},
+    sTrFunc_MWSFSVM_Error,
+    {0, 1, {{NULL, 10, sTrArg_errstr}}},
     {0}
 };
 SfdTrcRec sTraceGotoIdleBorder = {
-    sMWSFSVM_GotoIdleBorder_270.s, {0}, {0}
+    sTrFunc_MWSFSVM_GotoIdleBorder, {0}, {0}
 };
 SfdTrcRec mwply_svm_handle_block = {
-    sMWSFSVR_VsyncThrdProc_288.s,
+    sTrFunc_MWSFSVR_VsyncThrdProc,
     {0},
-    {0, 1, {{0, 4, sRemain_work_flag_2A0.s0}}}
+    {0, 1, {{NULL, 4, sTrArg_remain_work_flag}}}
 };
 SfdTrcRec sTraceMainThrd = {
-    sRemain_work_flag_2A0.s1,
+    sTrFunc_MWSFSVR_MainThrdProc,
     {0},
-    {0, 1, {{0, 4, sRemain_work_flag_2A0.s0}}}
+    {0, 1, {{NULL, 4, sTrArg_remain_work_flag}}}
 };
 SfdTrcRec sTraceIdleThrd = {
-    sMWSFSVR_IdleThrdProc_2CC.s0,
+    sTrFunc_MWSFSVR_IdleThrdProc,
     {0},
-    {0, 1, {{0, 4, sRemain_work_flag_2A0.s0}}}
+    {0, 1, {{NULL, 4, sTrArg_remain_work_flag}}}
 };
 SfdTrcRec sTraceDecodeServer = {
-    sMWSFSVR_IdleThrdProc_2CC.s1,
+    sTrFunc_MWSFSVR_DecodeServer,
     {0},
-    {0, 1, {{0, 4, sRemain_work_flag_2A0.s0}}}
+    {0, 1, {{NULL, 4, sTrArg_remain_work_flag}}}
 };
 SfdTrcRec sTraceExecSvrHndl = {
-    sMWSFSVR_IdleThrdProc_2CC.s2,
-    {0, 1, {{0, 11, sMwply_0E4.s0}}},
-    {0, 1, {{0, 4, sRemain_work_flag_2A0.s0}}}
+    sTrFunc_mwsfd_ExecSvrHndl,
+    {0, 1, {{NULL, 11, sTrArg_mwply}}},
+    {0, 1, {{NULL, 4, sTrArg_remain_work_flag}}}
 };
 SfdTrcRec mwsfdsvr_player_server_slot = {
-    sMwSfdVsyncPool.name, {0}, {0}
+    sTrFunc_mwSfdVsync, {0}, {0}
 };
 
-/* Real .bss globals (0x805FF398..0x806029F0, total 0x3658 bytes). */
-__attribute__((aligned(8))) u32 mwsfd_global = 0;       /* +0x0000 */
-s32 mwply_vsync_enabled = 0;                             /* +0x0004 */
-SfdTraceCtx* gpMwPlyTraceCb = NULL;                      /* +0x0008 */
-static u32 sMwsfdBssPad_0C = 0;                          /* +0x000C */
-MWSFDLibWork sMwsfdLibWork = {0};                        /* +0x0010 .. +0x3507 */
-static const void* sMwsfdVerPtr = NULL;                  /* +0x3508 */
-static MWSFDPLY* sMwsfdErrHndl = NULL;                       /* +0x350C */
-static SfdHandle* sMwsfdErrSfdHn = NULL;                      /* +0x3510 */
-static s32 sMwsfdErrCount = 0;                           /* +0x3514 */
-static s32 sMwsfdErrStack[16] = {0};                     /* +0x3518 .. +0x3557 */
-static char sMwsfdErrMsg[0x100];                         /* +0x3558 .. +0x3657 */
-
-/* mwsfdsvr.c */
-extern u32 mwg_vcnt;
-
-void ADXT_Init(void);
-void SJRBF_Init(void);
-void SJMEM_Init(void);
-void SJUNI_Init(void);
+u32 mwsfd_global = 0;
+s32 mwply_vsync_enabled = 0;
+SfdTraceCtx* gpMwPlyTraceCb = NULL;
+MWSFDLibWork sMwsfdLibWork = {0};
+static const void* sMwsfdVerPtr = NULL;
+static MWSFDPLY* sMwsfdErrHndl = NULL;
+static SfdHandle* sMwsfdErrSfdHn = NULL;
+static s32 sMwsfdErrCount = 0;
+static s32 sMwsfdErrStack[16] = {0};
+static char sMwsfdErrMsg[0x100];
 
 static void mwsflib_InitLibWork(MwsfdInitPrm* prm);
 s32 mwPlySfdInit(s32 vsyncRate);

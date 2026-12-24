@@ -1,50 +1,16 @@
-#include <harness_catalog.h>
+// cvFs device that reads from memory.
+// libs/CriWare/src/adx/mfci/mfci.c
+
+#include <types.h>
+#include <stdlib.h>
 #include <string.h>
 #include "libs/CriWare/src/adx/svm/svm.h"
 #include "libs/CriWare/src/adx/std/cri_crw_std.h"
+#include "libs/CriWare/src/adx/mfci/mfci.h"
 
-// Retail build banner of the library.
 const char mfci_version_string[] = "\nMFCI/WII Ver.1.23 Build:Oct 28 2009 21:11:24\n";
 
-__attribute__((aligned(8))) const void * const mfci_build[1] = {
-    mfci_version_string
-};
-
-extern void mfCiExecServer();
-extern void mfCiEntryErrFunc();
-extern int mfCiGetFileSize();
-extern void *mfCiOpen();
-extern void mfCiClose();
-extern int mfCiSeek();
-extern int mfCiTell();
-extern int mfCiReqRd();
-extern void mfCiStopTr();
-extern int mfCiGetStat();
-extern int mfCiGetSctLen();
-extern void mfCiSetSctLen();
-extern int mfCiGetNumTr();
-extern int mfCiOptFn1();
-
-__attribute__((aligned(8))) void *mfci_vtbl[26] = {
-    mfCiExecServer,
-    mfCiEntryErrFunc,
-    mfCiGetFileSize,
-    0,
-    mfCiOpen,
-    mfCiClose,
-    mfCiSeek,
-    mfCiTell,
-    mfCiReqRd,
-    0,
-    mfCiStopTr,
-    mfCiGetStat,
-    mfCiGetSctLen,
-    mfCiSetSctLen,
-    mfCiGetNumTr,
-    0,0,0,0,0,0,0,0,0,
-    mfCiOptFn1,
-    0
-};
+const char* const volatile mfci_build = mfci_version_string; // volatile-ok: CRI *_build banner pointer (see ahx_sjd.c)
 
 typedef struct MfCiFile {
     s8 flag;          // +0x00
@@ -61,18 +27,51 @@ typedef struct MfCiFile {
     s32 rdSize;       // +0x34
 } MfCiFile;           // 0x38 bytes
 
-/* Driver globals; names and sizes from the JP symbol map. */
-void (*mfci_err_func)(u32, const char*, int);
-u32 mfci_err_obj;       /* first argument of mfci_err_func */
+void mfCiExecServer(void);
+void mfCiEntryErrFunc(void (*func)(void* obj, const char* msg, int level), void* obj);
+int mfCiGetFileSize(const char* name);
+void* mfCiOpen(const char* path, void* dir, int mode);
+void mfCiClose(MfCiFile* sct);
+int mfCiSeek(MfCiFile* sct, int offset, int whence);
+int mfCiTell(MfCiFile* sct);
+int mfCiReqRd(void* hndl, int size, void* buf);
+void mfCiStopTr(MfCiFile* sct);
+int mfCiGetStat(MfCiFile* sct);
+int mfCiGetSctLen(MfCiFile* sct);
+void mfCiSetSctLen(MfCiFile* sct, int sctsize);
+int mfCiGetNumTr(MfCiFile* sct);
+int mfCiOptFn1(MfCiFile* sct, int op);
+
+/* struct CVFS_IF */
+void* mfci_vtbl[26] = {
+    mfCiExecServer,
+    mfCiEntryErrFunc,
+    mfCiGetFileSize,
+    NULL,
+    mfCiOpen,
+    mfCiClose,
+    mfCiSeek,
+    mfCiTell,
+    mfCiReqRd,
+    NULL,
+    mfCiStopTr,
+    mfCiGetStat,
+    mfCiGetSctLen,
+    mfCiSetSctLen,
+    mfCiGetNumTr,
+    NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL,
+    mfCiOptFn1,
+    NULL
+};
+
+void (*mfci_err_func)(void* obj, const char* msg, int level);
+void* mfci_err_obj;
 char mfci_err_str[0x12C];
 MfCiFile mfci_obj[0x28];
 
-extern unsigned long strlen(const char* s);
-extern unsigned long strtoul(const char* nptr, char** endptr, int base);
-
-void* mfCiGetInterface(void) {
-    *(volatile u32*)&mfci_build;
-    return mfci_vtbl;
+struct CVFS_IF* mfCiGetInterface(void) {
+    mfci_build;
+    return (struct CVFS_IF*)mfci_vtbl;
 }
 
 int mfci_str_to_uint_ptr(const char* str, char** endptr, int base) {
@@ -97,11 +96,11 @@ int mfci_str_to_uint_ptr(const char* str, char** endptr, int base) {
     return value;
 }
 
-void mfCiExecServer() {}
+void mfCiExecServer(void) {}
 
-void mfCiEntryErrFunc(u32 a, u32 b) {
-    mfci_err_func = (void (*)(u32, const char*, int))a;
-    mfci_err_obj = b;
+void mfCiEntryErrFunc(void (*func)(void* obj, const char* msg, int level), void* obj) {
+    mfci_err_func = func;
+    mfci_err_obj = obj;
 }
 
 static void mfci_get_adr_size(const char* name, void** adr, int* size) {
@@ -233,8 +232,7 @@ int mfCiTell(MfCiFile* sct) {
     return sct->pos;
 }
 
-/* Inlined parse tail: advance past separator, then read the hex size part.
-   The outSize pointer guard reproduces the retail addic./beq record-test. */
+/* Step over the separator and read the hexadecimal size. */
 static void mfciParseSizeTail(char** pp, unsigned long* outSize) {
     if (**pp != '\0') (*pp)++;
     if (outSize != NULL)
@@ -400,11 +398,11 @@ int mfCiOptFn1(MfCiFile* sct, int op) {
     }
     switch (op) {
     case 0x12C:
-        return *(s32*)((u8*)sct + 8);
+        return sct->fileSize;
     case 0x12D:
         return 0;
     case 0x12E:
-        return *(s32*)((u8*)sct + 8);
+        return sct->fileSize;
     case 0xC8:
         return 0;
     case 0xC9:
@@ -434,8 +432,7 @@ int mfCiOptFn1(MfCiFile* sct, int op) {
     }
 }
 
-// The three trailing retail error strings name a link-dead mfCiOpenEntry path:
-// no symbol exists for it in config/*/symbols.txt and no retained TU calls it.
+// dead-stripped: named by its error texts, which are the last ones of the unit.
 int mfCiOpenEntry(int entry, int rw, void** out) {
     if ((unsigned int)entry > 0x20) {
         if (mfci_err_func != NULL)

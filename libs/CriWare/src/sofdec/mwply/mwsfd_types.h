@@ -10,10 +10,7 @@
 /*
  * Layout of the mwPly (MWSFD) movie-player handle, shared by the mwply
  * modules.  One handle is 0x690 bytes; the player pool (mwsfdsvr) carries a
- * slot per open stream.  Offsets come from the retail access patterns of the
- * units that share the object (mwsfdcre, mwsfdfrm, mwsfdsfx, ...); members
- * whose meaning is still unknown keep the `field_0x....` spelling with their
- * offset recorded.
+ * slot per open stream.  Members of unknown meaning are called field_0xNN.
  */
 
 /* What the Sofdec headers of a concatenated stream say, one record per header
@@ -257,7 +254,7 @@ void criware_803A3A48(MWSFDPLY* self);
 u8* criware_803A3AE4(MWSFDPLY* self, s32 size);
 void criware_803A3B98(MWSFDPLY* self);
 s32 fn_803A7320(MWSFDPLY* self);
-int fn_803A7328(void);
+s32 fn_803A7328(void);
 u8* criware_803A0BA8(MWSFDPLY* self, u32 size);
 u8* criware_803A0BDC(s32 size);
 void criware_803A0C1C(MWSFDPLY* self, u8* ptr);
@@ -266,6 +263,13 @@ void criware_803A0C20(u8* ptr);
 /* mwsfdcre.c */
 void MWSFCRE_SetSupplySj(MWSFDPLY* self);
 s32 MWSFCRE_ResetSfdHn(MWSFDPLY* self);
+
+/* code_8051BF50.c: creation parameters of the decoder per stream format */
+extern SfdCreateCfg sSfdCondTblMode1;
+extern SfdCreateCfg sSfdCondTblMode2;
+extern SfdCreateCfg sSfdCondTblMode3;
+extern SfdMpvPara sMpvInfo;
+extern SfdAdxtPara sAdxtConfig;
 
 /* mwsfdply.c */
 s32 mwPlySfdStart(MWSFDPLY* self);
@@ -327,10 +331,14 @@ void MWSFSEE_StartFnameSub2(MWSFDPLY* self, s32 ofst, s32 nsct);
 struct SFXStmInf;
 void MWSFD_CnvFrmInfToSfx(MWSFDPLY* self, MwlSfdFrmInf* frm, struct SFXStmInf* inf);
 void MWSFSFX_Init(void);
+s32 MWSFSFX_CalcHnWorkSiz(s32 width, s32 height);
+struct SFXHandle* MWSFSFX_Create(u8* work, s32 workSiz, s32 width, s32 height);
+void MWSFSFX_Destroy(struct SFXHandle* sfx);
+void MWSFSFX_SetCompoMode(MWSFDPLY* self, s32 compoMode);
 s32 mwPlyFxGetCompoMode(MWSFDPLY* self);
-int MWSFD_GetFxType(MWSFDPLY* self, int frmNo);
-int MWSFD_IsColAdjFrame(MWSFDPLY* self, MwlSfdFrmInf* frm);
-int MWSFD_IsColAdjFile(MWSFDPLY* self, int frmNo);
+s32 MWSFD_GetFxType(MWSFDPLY* self, s32 frmNo);
+s32 MWSFD_IsColAdjFrame(MWSFDPLY* self, MwlSfdFrmInf* frm);
+s32 MWSFD_IsColAdjFile(MWSFDPLY* self, s32 frmNo);
 void MWSFD_GetZfrmRange(MWSFDPLY* self, MwlSfdFrmInf* frm, s32* zmin, s32* zmax);
 
 /* mwsfdtag */
@@ -338,6 +346,9 @@ void MWSFTAG_UpdateTagInf(MWSFDPLY* self);
 void MWSFTAG_ResetAinfSj(MWSFDPLY* self);
 s32 MWSFTAG_SetAinfSj(MWSFDPLY* self);
 void MWSFTAG_InitTagInf(MWSFDPLY* self);
+s32 MWSFTAG_IsUseAinfSj(MwsfdCrePrm* prm);
+SJ MWSFTAG_CreateAinfSj(MWSFDPLY* self);
+void MWSFTAG_DestroyAinfSj(MWSFDPLY* self);
 
 /* mwsfdsst.c */
 void MWSFD_SetSstCh(MWSFDPLY* self, s32 idx, s32 ch);
@@ -355,6 +366,7 @@ void MWSST_Reset(MWSFDPLY* self, s32 idx);
 void MWSST_Destroy(MwsfSstHn* sst);
 
 /* mwsfdsvr.c */
+extern u32 mwg_vcnt;
 void MWSFSVR_SetMwsfdSvrFlg(s32 flg);
 void MWSFSVR_SetHnMwplySvrFlg(MWSFDPLY* self, s32 flg);
 void MWSFSVR_SetHnSfdSvrFlg(MWSFDPLY* self, s32 flg);

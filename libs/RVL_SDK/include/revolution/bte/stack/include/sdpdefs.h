@@ -58,6 +58,9 @@
 #define ATTR_ID_PRIMARY_RECORD                  0x0204
 #define ATTR_ID_VENDOR_ID_SOURCE                0x0205
 
+/* Broadcom extension of the device id record */
+#define ATTR_ID_EXT_BRCM_VERSION                0x8001
+
 #define BLUETOOTH_DI_SPECIFICATION              0x0103  /* 1.3 */
 #define DI_VENDOR_ID_DEFAULT                    0xFFFF
 #define DI_VENDOR_ID_SOURCE_BTSIG               0x0001

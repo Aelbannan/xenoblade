@@ -32,9 +32,6 @@ void C_MTXPerspective(Mtx44 mtx, f32 fovy, f32 aspect, f32 n, f32 f) {
     f32 rad, cot;
     f32 invrange;
 
-    // Split so the retail .sdata2 pool order (0.5f before pi/180) is
-    // reproduced: the 0.5f literal must be created before the folded
-    // pi/180 constant.
     rad = 0.5f * fovy;
     rad = rad * (M_PI / 180.0f);
     cot = 1.0f / tanf(rad);

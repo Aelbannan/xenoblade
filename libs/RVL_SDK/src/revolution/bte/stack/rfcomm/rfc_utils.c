@@ -1,6 +1,6 @@
-// High-level C reconstruction of RVL_SDK/src/revolution/bte/stack/rfcomm/rfc_utils
+// RFCOMM utility functions.
 
-#include <harness_catalog.h>
+#include <types.h>
 #include <string.h>
 
 #include "revolution/BTE/stack/include/btu.h"
@@ -9,7 +9,7 @@
 
 /* ------------------------------------------------------------------ */
 /*  rfc_crctable -- 256-byte CRC table at 0x80514E48                  */
-/*  (retail bytes; Bluetooth CRC-8/FCS table)                         */
+/*  (Bluetooth CRC-8/FCS table)                                       */
 /* ------------------------------------------------------------------ */
 const u8 rfc_crctable[256] = {
     0x00, 0x91, 0xE3, 0x72, 0x07, 0x96, 0xE4, 0x75, 0x0E, 0x9F, 0xED, 0x7C, 0x09, 0x98, 0xEA, 0x7B,

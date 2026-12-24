@@ -1,7 +1,7 @@
 // ADXT library: the player API.
 // libs/CriWare/src/adx/adxt/adx_tlk.c
 
-#include <harness_catalog.h>
+#include <types.h>
 #include <string.h>
 #include "libs/CriWare/src/adx/adxt/adx_tlk.h"
 #include "libs/CriWare/src/adx/adxt/adx_crs.h"

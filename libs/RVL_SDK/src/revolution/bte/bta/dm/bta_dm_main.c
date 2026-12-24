@@ -1,4 +1,4 @@
-// Decompiled state machine dispatch tables and executors for BTA device manager.
+// State machine dispatch tables and executors of the BTA device manager.
 
 #include <revolution/BTE/bta/dm/bta_dm_int.h>
 

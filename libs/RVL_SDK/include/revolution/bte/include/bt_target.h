@@ -67,7 +67,7 @@
 
 #define BTM_BUSY_LEVEL_CHANGE_INCLUDED FALSE
 
-/* Sizes of the arrays in btm_cb (retail btm_cb is 0x27C4 bytes) */
+/* Sizes of the arrays in btm_cb */
 #define MAX_L2CAP_LINKS             4
 #define HID_HOST_MAX_DEVICES        16
 #define BTM_INQ_DB_SIZE             12
@@ -573,7 +573,7 @@
 
 /* Sends SDP data packets. */
 #ifndef SDP_POOL_ID
-#define SDP_POOL_ID                 3
+#define SDP_POOL_ID                 2
 #endif
 
 /* Sends RFCOMM command packets. */
@@ -1585,22 +1585,17 @@ and USER_HW_DISABLE_API macros */
 #endif
 
 #ifndef SDP_MAX_PAD_LEN
-#define SDP_MAX_PAD_LEN             600
+#define SDP_MAX_PAD_LEN             350
 #endif
 
 /* The maximum length, in bytes, of an attribute. */
 #ifndef SDP_MAX_ATTR_LEN
-//#if defined(HID_DEV_INCLUDED) && (HID_DEV_INCLUDED==TRUE)
-//#define SDP_MAX_ATTR_LEN            80
-//#else
-//#define SDP_MAX_ATTR_LEN            100
-//#endif
-#define SDP_MAX_ATTR_LEN            400
+#define SDP_MAX_ATTR_LEN            80
 #endif
 
 /* The maximum number of attribute filters supported by SDP databases. */
 #ifndef SDP_MAX_ATTR_FILTERS
-#define SDP_MAX_ATTR_FILTERS        15
+#define SDP_MAX_ATTR_FILTERS        12
 #endif
 
 /* The maximum number of UUID filters supported by SDP databases. */
@@ -1620,7 +1615,7 @@ and USER_HW_DISABLE_API macros */
 
 /* The size of a scratchpad buffer, in bytes, for storing the response to an attribute request. */
 #ifndef SDP_MAX_LIST_BYTE_COUNT
-#define SDP_MAX_LIST_BYTE_COUNT     4096
+#define SDP_MAX_LIST_BYTE_COUNT     1000
 #endif
 
 /* The maximum number of parameters in an SDP protocol element. */
@@ -2509,7 +2504,7 @@ Range: Minimum 12000 (12 secs) on BR/EDR when supporting PBF.
 
 /* keep the raw data received from SDP server in database. */
 #ifndef SDP_RAW_DATA_INCLUDED
-#define SDP_RAW_DATA_INCLUDED       TRUE
+#define SDP_RAW_DATA_INCLUDED       FALSE
 #endif
 
 /* TRUE, to allow JV to create L2CAP connection on SDP PSM. */

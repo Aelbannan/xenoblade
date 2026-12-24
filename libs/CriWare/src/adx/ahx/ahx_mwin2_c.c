@@ -1,4 +1,4 @@
-#include <harness_catalog.h>
+#include <types.h>
 #include "libs/CriWare/src/adx/ahx/ahx_sbf.h"
 
 /* AHX synthesis window functions (mwin2).

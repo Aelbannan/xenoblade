@@ -1,37 +1,27 @@
-// Decompiled ADX error-reporting module (ADXERR_*).
-// Byte-identical to retail: ADXERR_Init, ADXERR_Finish, ADXERR_CallErrFunc1_,
-// ADXERR_CallErrFunc2_, ADXERR_ItoA, ADXERR_ItoA2.
+// ADXT library: error messages.
+// libs/CriWare/src/adx/adxt/adx_errs.c
 
-#include <harness_catalog.h>
+#include <types.h>
 #include <string.h>
 #include "libs/CriWare/src/adx/svm/svm.h"
+#include "libs/CriWare/src/adx/std/cri_crw_std.h"
+#include "libs/CriWare/src/adx/adxt/adx_errs.h"
 
 extern const char adxerr_default_message[];
 
-// Cross-TU imports (C linkage). No shared CriWare header declares these yet;
-// sibling units (svm.c, adx_fs.c, adx_tlk2.c) use the same local-extern style.
-extern char* CRICRW_Strncpy(char* dst, void* ignored, const char* src, size_t n);
-extern char* CRICRW_Strncat(char* dst, void* ignored, const char* src, size_t n);
-
-// Opaque context type for the user error callback (layout unknown; never
-// dereferenced -- only stored and passed back).
-typedef struct ADXERR_Context ADXERR_Context;
-
-// Real CriWare work-area objects. Explicit zero initializers keep them in BSS.
-void (*adxerr_func)(ADXERR_Context* object, const char* msg) = NULL;
-ADXERR_Context* adxerr_obj = NULL;
+void (*adxerr_func)(void* obj, const char* msg) = NULL;
+void* adxerr_obj = NULL;
 char adxerr_msg[0x100] = { 0 };
 
 // Reset the work area: clear the message buffer and unset the error callback.
 void ADXERR_Init(void) {
-    memset(adxerr_msg, 0, 0x100);
+    memset(adxerr_msg, 0, sizeof(adxerr_msg));
     adxerr_func = NULL;
     adxerr_obj = NULL;
 }
 
-// Mirror of ADXERR_Init (retail emits a separate, identical body).
 void ADXERR_Finish(void) {
-    memset(adxerr_msg, 0, 0x100);
+    memset(adxerr_msg, 0, sizeof(adxerr_msg));
     adxerr_func = NULL;
     adxerr_obj = NULL;
 }
@@ -45,7 +35,7 @@ void ADXERR_CallErrFunc1_(const char* msg) {
         return;
     }
 
-    CRICRW_Strncpy(adxerr_msg, (void*)0x100, msg, 0xFF);
+    CRICRW_Strncpy(adxerr_msg, sizeof(adxerr_msg), msg, 0xFF);
 
     if (adxerr_func) {
         adxerr_func(adxerr_obj, adxerr_msg);
@@ -62,8 +52,8 @@ void ADXERR_CallErrFunc2_(const char* a, const char* b) {
         return;
     }
 
-    CRICRW_Strncpy(adxerr_msg, (void*)0x100, a, 0xFF);
-    CRICRW_Strncat(adxerr_msg, (void*)0x100, b, 0xFF);
+    CRICRW_Strncpy(adxerr_msg, sizeof(adxerr_msg), a, 0xFF);
+    CRICRW_Strncat(adxerr_msg, sizeof(adxerr_msg), b, 0xFF);
 
     if (adxerr_func) {
         adxerr_func(adxerr_obj, adxerr_msg);
@@ -72,12 +62,9 @@ void ADXERR_CallErrFunc2_(const char* a, const char* b) {
     SVM_CallErr(adxerr_msg);
 }
 
-// Format an integer into buf.
-// Retail quirk (kept for byte-identity): the digit loop writes RAW digit
-// values (0-9, not ASCII '0'+d) and the inline terminator overwrites the last
-// digit; the result is then replaced by a reversal copy that re-reads the
-// static scratch buf (bss, zero-initialized in retail) and writes its reversed
-// prefix into dst. Faithful to the retail bytes -- do not "fix".
+// Formats value into dst. The digits are written as numbers, not characters, and
+// then replaced by the reverse of a buffer nothing writes to: the original does
+// not work.
 void ADXERR_ItoA(s32 value, char* dst, s32 buf_size) {
     static char buf[0x20];
     s32 i;
@@ -97,16 +84,15 @@ void ADXERR_ItoA(s32 value, char* dst, s32 buf_size) {
         for (j = 0; j < n; j++) {
             dst[j] = buf[n - 1 - j];
         }
-        dst[j] = '\0'; // j == n here; retail uses the loop counter
+        dst[j] = '\0';
     }
 }
 
-// Format two integers into buf, separated by a space (adxerr_default_message + 6 is
-// the " " after "Error\0"). ADXERR_ItoA is applied to each value in turn.
+// Formats two integers separated by the " " behind "Error" in adxerr_default_message
 void ADXERR_ItoA2(s32 a, s32 b, char* buf, s32 buf_size) {
     ADXERR_ItoA(a, buf, buf_size);
 
-    CRICRW_Strncat(buf, (void*)buf_size, adxerr_default_message + 6, buf_size - (s32)strlen(buf) - 1);
+    CRICRW_Strncat(buf, buf_size, adxerr_default_message + 6, buf_size - (s32)strlen(buf) - 1);
 
     ADXERR_ItoA(b, buf + (s32)strlen(buf), 4 - (s32)strlen(buf));
 }

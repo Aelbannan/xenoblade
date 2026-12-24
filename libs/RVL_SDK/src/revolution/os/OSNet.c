@@ -10,7 +10,6 @@ u32 nwc24TimeCommonResult[8] ALIGN(32);
 u32 nwc24TimeCommonBuffer[8] ALIGN(32);
 
 s32 nwc24ShtRetryRest = 0;
-// Retail .sdata is 4 bytes: nwc24ShtFd is a plain s32 fd.
 s32 nwc24ShtFd = -1;
 BOOL NWC24iIsRequestPending = FALSE;
 
@@ -160,11 +159,7 @@ NWC24Err NWC24iRequestShutdown(u32 param_1, s32* resultOut) {
     static s32 shtBuffer[8] ALIGN(32);
     static s32 shtResult[8] ALIGN(32);
 
-    // Retail .data pools the __FUNCTION__ names (incl. the stripped
-    // NWC24ResumeScheduler) here.
-    // Pooled here: MWCC keeps discarded-value casts only in the later
-    // pool groups, and this lands right between the OSReport messages and
-    // "/dev/net/kd/request" like retail.
+    // Names of the calling functions; retail keeps the strings here.
     (void)"NWC24SuspendScheduler";
     (void)"NWC24ResumeScheduler";
     (void)"NWC24iRequestShutdown";
@@ -222,7 +217,7 @@ s32 NWC24iSetRtcCounter_(u32 rtc, u32 param_2) {
     s32 result;
     s32 fd;
 
-    // Retail .data pools the __FUNCTION__ name before the path string.
+    // Name of the calling function; retail keeps the string here.
     (void)"NWC24iSetRtcCounter_";
 
     result = CheckCallingStatus(__FUNCTION__);

@@ -197,11 +197,7 @@ MTX34* MTX34RotAxisFIdx(MTX34* pMtx, const VEC3* pAxis, f32 fidx) {
 
 #if defined(__MWERKS__) && !defined(NONMATCHING)
 
-// Isolated Gekko paired-single backend (PLAN.md §17.6).  Wii/MWCC matching
-// build: MTX34RotXYZFIdx (using register __vec2x32float__ + ASM() so MWCC
-// emits the exact .sdata2 constant and R_PPC_EMB_SDA21 psq_lx load) lives in
-// math_types_ps.inl.  See
-// libs/nw4r/include/nw4r/math/detail/math_types_ps.inl for details.
+// Isolated Gekko paired-single backend (PLAN.md §17.6): MTX34RotXYZFIdx.
 #include "nw4r/math/detail/math_types_ps.inl"
 
 #else

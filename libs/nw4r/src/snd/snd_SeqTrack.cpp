@@ -7,8 +7,7 @@ namespace detail {
 
 namespace {
 
-// The MML envelope-value commands accept the same 0..127 range as the retail
-// guard (`<= 127`, not `!= 0xFF`), so keep one shared bound.
+// Largest value of the MML envelope commands
 const int ENV_VALUE_MAX = 127;
 
 } // namespace
@@ -41,7 +40,6 @@ void SeqTrack::InitParam() {
 
     ParserTrackParam& rParam = mParserTrackParam;
 
-    // Retail stores the two sequence cursors with integer registers.
     rParam.baseAddr = NULL;
     rParam.currentAddr = NULL;
 
@@ -576,7 +574,6 @@ Channel* SeqTrack::NoteOn(int key, int velocity, s32 length, bool tie) {
 } // namespace snd
 } // namespace nw4r
 
-// Retail emits the out-of-line copy of this inline virtual in this unit.
 u32 nw4r::snd::SoundArchivePlayer::detail_ConvertLabelStringToSoundId(
     const char* pLabel) {
     return mSoundArchive->ConvertLabelStringToSoundId(pLabel);

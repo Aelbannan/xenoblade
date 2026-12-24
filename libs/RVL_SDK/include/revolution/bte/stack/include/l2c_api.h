@@ -37,7 +37,7 @@
 /* Define the minimum offset that L2CAP needs in a buffer. This is made up of
 ** HCI type(1), len(2), handle(2), L2CAP len(2) and CID(2) => 9
 */
-#define L2CAP_MIN_OFFSET    9      /* RVL retail: HCI header (5) + L2CAP header (4) */
+#define L2CAP_MIN_OFFSET    9      /* HCI header (5) + L2CAP header (4) */
 
 /* Minimum offset for broadcast needs another two bytes for the PSM */
 #define L2CAP_BCST_MIN_OFFSET       11
@@ -160,7 +160,7 @@ typedef struct
     UINT16      flush_to;
     BOOLEAN     fcr_present;
     tL2CAP_FCR_OPTS fcr;
-    UINT8       field_0x30[8];          /* not accessed by any retail code */
+    UINT8       field_0x30[8];          /* not used by the game */
     UINT16      flags;                  /* bit 0: 0-no continuation, 1-continuation */
 } tL2CAP_CFG_INFO;
 

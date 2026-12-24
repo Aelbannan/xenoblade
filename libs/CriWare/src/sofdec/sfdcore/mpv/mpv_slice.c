@@ -1,30 +1,24 @@
-// Auto-scaffolded catalog TU for CriWare/src/sofdec/sfdcore/mpv/mpv_slice
-// Replace stubs with high-level C/C++ during decomp.
+// CriWare Sofdec MPEG video decoder: the slices of a picture (mpv_slice.c).
 
-#include <harness_catalog.h>
-#include "libs/CriWare/src/sofdec/sfdcore/mpv/mpv_hdec.h"
+#include <types.h>
+#include "libs/CriWare/src/sofdec/sfdcore/mpv/mpv_int.h"
 
-/* DecSliceOne output: per-slice statistics written into the caller's struct. */
+/* What MPVSL_DecSliceOne tells about its slice */
 typedef struct MpvSliceOut {
-    s32 field_0x00;  /* 0x00 */
-    s32 field_0x04;  /* 0x04 */
-    s32 field_0x08;  /* 0x08 */
-    s32 field_0x0C;  /* 0x0C */
-    s32 field_0x10;  /* 0x10 */
-    s32 field_0x14;  /* 0x14 */
-} MpvSliceOut;
-
-extern s32 MPV_CheckDelim(const u8* p);
-extern s32 MPVERR_SetCode(void* self, u32 code);
-extern void MPVDEC_ResetMv(MpvMvPair* mv);
-extern void MPVDEC_ResetDc(MpvHn* hn);
+    s32 numErr;             /* 0x00 difference of MpvErrInf::numErr */
+    s32 field_0x04;         /* 0x04 difference of MpvErrInf::field_0x10 */
+    s32 sliceErr;           /* 0x08 MpvHn::sliceErr */
+    s32 field_0x0c;         /* 0x0c */
+    s32 field_0x10;         /* 0x10 */
+    s32 isLast;             /* 0x14 1 = the last macroblock was reached */
+} MpvSliceOut;              /* 0x18 */
 
 void MPVSL_DecSliceOne(MpvHn* self, SJ sj, MpvSliceOut* out);
 
 void MPVSL_Init(void) {}
 void MPVSL_Finish(void) {}
-void MPVSL_Create(void *self) { (void)self; }
-void MPVSL_Destroy(void *self) { (void)self; }
+void MPVSL_Create(MpvHn* hn) {}
+void MPVSL_Destroy(MpvHn* hn) {}
 
 s32 MPVSL_DecPicture(MpvHn* self, SJ sj) {
     SJCK st;
@@ -40,8 +34,7 @@ s32 MPVSL_DecPicture(MpvHn* self, SJ sj) {
         ret = MPVHDEC_RecoverSj(self, -1, sj);
         if (ret != 0)
             return MPVERR_SetCode(self, ret);
-        sj->vtbl->GetChunk(
-            sj, 1, 0x7FFFFFFF, &st);
+        sj->vtbl->GetChunk(sj, SJ_DATA, 0x7FFFFFFF, &st);
         sj->vtbl->UngetChunk(
             sj, 1, &st);
         if (st.len >= 4 && (MPV_CheckDelim(st.data) & 1)) {
@@ -49,22 +42,22 @@ s32 MPVSL_DecPicture(MpvHn* self, SJ sj) {
             if (maxCode <= code) {
                 maxCode = code;
             } else {
-                self->field_0xbe8++;
+                self->errInf.numErr++;
                 break;
             }
             self->para.numSlice++;
             MPVSL_DecSliceOne(self, sj, &out);
-            total += out.field_0x08;
-            if (out.field_0x14 == 0)
+            total += out.sliceErr;
+            if (out.isLast == 0)
                 continue;
             break;
         }
         break;
     }
     if (self->mbIndex != self->mbLast)
-        self->field_0xbe8++;
+        self->errInf.numErr++;
     if (total != 0)
-        self->field_0xbe8 += total;
+        self->errInf.numErr += total;
     return 0;
 }
 
@@ -77,19 +70,18 @@ void MPVSL_DecSliceOne(MpvHn* self, SJ sj, MpvSliceOut* out) {
     s32 be8;
     s32 bec;
 
-    out->field_0x00 = 0;
+    out->numErr = 0;
     out->field_0x04 = 0;
-    out->field_0x08 = 0;
-    out->field_0x0C = -1;
+    out->sliceErr = 0;
+    out->field_0x0c = -1;
     out->field_0x10 = -1;
-    out->field_0x14 = 0;
+    out->isLast = 0;
     self->sliceErr = 0;
     self->mbCbCnt = self->mbCbNum;
-    be8 = self->field_0xbe8;
-    bec = self->field_0xbec;
+    be8 = self->errInf.numErr;
+    bec = self->errInf.field_0x10;
 
-    sj->vtbl->GetChunk(
-        sj, 1, 0x7FFFFFFF, &self->ck);
+    sj->vtbl->GetChunk(sj, SJ_DATA, 0x7FFFFFFF, &self->ck);
 
     {
         const u8* p8 = self->ck.data;
@@ -173,15 +165,14 @@ slice_end:
         SJ_SplitChunk(&self->ck,
                       (s32)(wp + used - 8) - (s32)(uintptr_t)self->ck.data,
                       &self->ck, &rest);
-        sj->vtbl->PutChunk(
-            sj, 0, &self->ck);
+        sj->vtbl->PutChunk(sj, SJ_FREE, &self->ck);
         sj->vtbl->UngetChunk(
             sj, 1, &rest);
         self->mbsFunc(self, sj);
         if (self->mbIndex >= self->mbLast)
-            out->field_0x14 = 1;
-        out->field_0x00 = self->field_0xbe8 - be8;
-        out->field_0x04 = self->field_0xbec - bec;
-        out->field_0x08 = self->sliceErr;
+            out->isLast = 1;
+        out->numErr = self->errInf.numErr - be8;
+        out->field_0x04 = self->errInf.field_0x10 - bec;
+        out->sliceErr = self->sliceErr;
     }
 }

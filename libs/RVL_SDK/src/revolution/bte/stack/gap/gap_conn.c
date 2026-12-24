@@ -1,86 +1,11 @@
-// High-level C reconstruction of RVL_SDK BTE stack/gap/gap_conn.c
-//
-// GAP connection management: L2CAP callback handlers for the Generic
-// Access Profile connection subsystem (Broadcom BTE stack, Nintendo
-// RVL SDK variant).
-//
-// Retail layout notes (verified against build/us/asm/.../gap_conn.s):
-//   * tGAP_CONN_CB stride is 0x60; ccb[8] starts at gap_cb+0xAC.
-//   * gap_cb is 0x3AC bytes total and lives in the gap_utils.c BSS
-//     split, so it is extern here.
+/* gap_conn.c - GAP connections over L2CAP */
 
-#include <harness_catalog.h>
+#include <types.h>
 #include <string.h>
 
-#include "revolution/BTE/include/bt_target.h"
-#include "revolution/BTE/stack/include/bt_types.h"
-#include "revolution/BTE/include/bt_trace.h"
-#include "revolution/BTE/stack/include/l2c_api.h"
-#include "revolution/BTE/gki/common/gki.h"
+#include "revolution/BTE/stack/gap/gap_int.h"
 
-#define GAP_MAX_CONNECTIONS     8
-
-/* Connection states */
-#define GAP_CONN_STATE_IDLE         0
-#define GAP_CONN_STATE_LISTENING    1
-#define GAP_CONN_STATE_CONNECTING   2
-#define GAP_CONN_STATE_CONFIGURING  3
-#define GAP_CONN_STATE_CONNECTED    4
-
-/* Configuration flags */
-#define GAP_CFG_FLAGS_CFG_DONE_IND  0x02
-#define GAP_CFG_FLAGS_CFG_DONE_CFM  0x04
-
-/* Connection events delivered to the upper layer callback */
-#define GAP_EVT_CONN_OPENED         0x0100
-#define GAP_EVT_CONN_CLOSED         0x0101
-#define GAP_EVT_CONN_DATA_AVAIL     0x0102
-#define GAP_EVT_CONN_CONGESTED      0x0103
-#define GAP_EVT_CONN_UNCONGESTED    0x0104
-
-/* Largest MTU we are willing to accept from the peer */
-#define GAP_DATA_MAX_MTU_SIZE       0x69B
-
-typedef void (tGAP_CONN_CBACK)(UINT16 gap_handle, UINT16 event);
-
-/* Connection control block. 0x60 bytes per entry. */
-typedef struct
-{
-    UINT8   state;                  /* 0x00: connection state           */
-    UINT8   cfg_flags;              /* 0x01: configuration flags        */
-    UINT8   reserved1[2];           /* 0x02                             */
-    UINT16  handle;                 /* 0x04: GAP handle                 */
-    UINT16  cid;                    /* 0x06: L2CAP channel ID           */
-    UINT8   bd_addr_any;            /* 0x08: zero = accept any address  */
-    BD_ADDR bd_addr;                /* 0x09: remote BD address          */
-    UINT8   reserved2;              /* 0x0F                             */
-    UINT16  psm;                    /* 0x10: PSM for the connection     */
-    UINT16  rem_mtu_size;           /* 0x12: MTU of the remote device   */
-    BUFFER_Q tx_queue;              /* 0x14: transmit queue             */
-    tGAP_CONN_CBACK *p_callback;    /* 0x20: upper layer callback       */
-    tL2CAP_CFG_INFO cfg;            /* 0x24                             */
-} tGAP_CONN_CB;
-
-typedef struct
-{
-    tL2CAP_APPL_INFO reg_info;                      /* gap_cb+0x84 */
-    tGAP_CONN_CB ccb[GAP_MAX_CONNECTIONS];          /* gap_cb+0xAC */
-} tGAP_CONN;
-
-/* Slice of the GAP control block used by this module. The full block
-   is 0x3AC bytes; trace_level sits at 0x28 (see bt_trace.h macros). */
-typedef struct
-{
-    UINT8   reserved1[0x28];
-    UINT8   trace_level;                /* 0x28 */
-    UINT8   reserved2[0x84 - 0x29];
-    tGAP_CONN conn;                     /* 0x84 */
-} tGAP_CB;                              /* 0x3AC total */
-
-extern tGAP_CB gap_cb;
-
-/* Banner string used to frame warning messages. Exactly 8 bytes so
-   MWCC places it in .sdata (retail references it via r13). */
+/* Frames a warning */
 static char gap_conn_banner[] = "*******";
 
 void gap_connect_ind(BD_ADDR bd_addr, UINT16 lcid, UINT16 psm, UINT8 l2cap_id);
@@ -96,8 +21,6 @@ void gap_congestion_ind(UINT16 lcid, BOOLEAN is_congested);
 ** Function         gap_find_conn_by_cid
 **
 ** Description      Find the connection control block holding a CID.
-**                  Small static helper; MWCC inlines it into every
-**                  caller below (retail has no standalone symbol).
 **
 *******************************************************************************/
 static __inline tGAP_CONN_CB *gap_find_conn_by_cid(UINT16 cid)

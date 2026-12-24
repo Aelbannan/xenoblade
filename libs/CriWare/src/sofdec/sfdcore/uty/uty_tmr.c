@@ -6,23 +6,22 @@
 //   the { active flag, tick unit } pair.
 // Once armed, UTY_GetTmr returns the raw PPC time base value.
 
-#include <harness_catalog.h>
+#include <types.h>
+#include "libs/CriWare/src/sofdec/sfdcore/uty/uty.h"
 #include <revolution/os/OSHardware.h>
 #include <revolution/OS/OSTime.h>
+#include "libs/CriWare/src/adx/cricfg/cfg_lib.h"
 
-// name-guess: JP keeps this 8-byte, 8-aligned string as a local label
-// (lbl_80520838); it is the only config key read by this TU.
+// name-guess
 __attribute__((aligned(8))) const char sTmrConfigKey[8] = "TMR_CH";
-extern s32 CRICFG_Read(const char* key, s32* out);
 
-// JP map names. Retail re-reads utytmr_init_cnt after every store, so it is
-// volatile.
+// Names from the JP map.
 volatile s32 utytmr_init_cnt;
 s32 utytmr_ch;
 u64 utytmr_unit;
 
 void UTY_InitTmr(s32 newId) {
-    s32 val;
+    int val;
 
     // Allow a config override of the armed id.
     if (CRICFG_Read(sTmrConfigKey, &val) == 0) {
@@ -86,7 +85,7 @@ u64 UTY_GetTmr(void) {
 #endif
 }
 
-s32 UTY_IsTmrVoid(s32 idx) {
+s32 UTY_IsTmrVoid(void) {
     // Timer idle when the {active, unit} pair as a u64 is 0 or 1.
     u64 val = utytmr_unit;
     return val <= 1 ? 1 : 0;

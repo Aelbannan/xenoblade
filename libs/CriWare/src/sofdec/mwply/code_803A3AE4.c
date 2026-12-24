@@ -1,9 +1,7 @@
 // code_803A3AE4.c - the memory of the players
 
-#include <harness_catalog.h>
+#include <types.h>
 #include "libs/CriWare/src/sofdec/mwply/mwsfd_types.h"
-
-extern void MWSFSVM_Error(const char* message, ...);
 
 /* Frees every block of the player, the newest first */
 void criware_803A3A48(MWSFDPLY* self) {
@@ -52,4 +50,4 @@ void criware_803A3B98(MWSFDPLY* self) { self->mallocNum = 0; }
 
 s32 fn_803A7320(MWSFDPLY* self) { return self->mallocNum; }
 
-int fn_803A7328(void) { return 0; }
+s32 fn_803A7328(void) { return 0; }

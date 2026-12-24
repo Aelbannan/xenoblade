@@ -1,35 +1,24 @@
-#include <harness_catalog.h>
+// Server of the seamless playback controllers.
+// libs/CriWare/src/adx/adxt/adx_lsc.c
 
-extern void ADXCRS_Enter(void);
-extern void LSC_ExecServer(void);
-extern void ADXCRS_Leave(void);
+#include <types.h>
+#include "libs/CriWare/src/adx/lsc/lsc.h"
+#include "libs/CriWare/src/adx/adxt/adx_crs.h"
+#include "libs/CriWare/src/adx/adxt/adx_tlk.h"
 
-void (*adxt_lsc_svr_start_cb)(s32);
-s32 adxt_lsc_svr_start_cb_obj;
-void (*adxt_lsc_svr_end_cb)(s32);
-s32 adxt_lsc_svr_end_cb_obj;
+void (*adxt_lsc_svr_start_cb)(void* obj);
+void* adxt_lsc_svr_start_cb_obj;
+void (*adxt_lsc_svr_end_cb)(void* obj);
+void* adxt_lsc_svr_end_cb_obj;
 
 void ADXT_ExecLscSvr(void) {
-    void (*cb1)(s32);
-    s32 arg1;
-    void (*cb2)(s32);
-    s32 arg2;
-
     ADXCRS_Enter();
-
-    cb1 = adxt_lsc_svr_start_cb;
-    if (cb1 != NULL) {
-        arg1 = adxt_lsc_svr_start_cb_obj;
-        cb1(arg1);
+    if (adxt_lsc_svr_start_cb != NULL) {
+        adxt_lsc_svr_start_cb(adxt_lsc_svr_start_cb_obj);
     }
-
     LSC_ExecServer();
-
-    cb2 = adxt_lsc_svr_end_cb;
-    if (cb2 != NULL) {
-        arg2 = adxt_lsc_svr_end_cb_obj;
-        cb2(arg2);
+    if (adxt_lsc_svr_end_cb != NULL) {
+        adxt_lsc_svr_end_cb(adxt_lsc_svr_end_cb_obj);
     }
-
     ADXCRS_Leave();
 }

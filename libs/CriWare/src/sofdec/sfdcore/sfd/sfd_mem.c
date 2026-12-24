@@ -1,49 +1,46 @@
 // sfd_mem.c - Sofdec memory-input transfer module
 
-#include <harness_catalog.h>
-#include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_types.h"
-#include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_buf.h"
+#include <types.h>
+#include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_int.h"
 
-int SFMEM_Init(void) { return 0x0; }
+s32 SFMEM_Init(void) { return 0x0; }
 
-int SFMEM_Finish(void) { return 0x0; }
+s32 SFMEM_Finish(void) { return 0x0; }
 
-int SFMEM_ExecServer(SfdHandle* p) {
+s32 SFMEM_ExecServer(SfdHandle* p) {
     SFBUF_SetPrepFlg(p, p->trn[0].termIdx, 1);
     return 0;
 }
 
-int SFMEM_Create(void) { return 0x0; }
+s32 SFMEM_Create(void) { return 0x0; }
 
-int SFMEM_Destroy(void) { return 0x0; }
+s32 SFMEM_Destroy(void) { return 0x0; }
 
-int SFMEM_RequestStop(void) { return 0x0; }
+s32 SFMEM_RequestStop(void) { return 0x0; }
 
-int SFMEM_Start(void) { return 0x0; }
+s32 SFMEM_Start(void) { return 0x0; }
 
-int SFMEM_Stop(void) { return 0x0; }
+s32 SFMEM_Stop(void) { return 0x0; }
 
-int SFMEM_Pause(void) { return 0x0; }
+s32 SFMEM_Pause(void) { return 0x0; }
 
 s32 SFMEM_GetWrite(SfdHandle* self, SfdRingInf* inf) {
     return SFBUF_RingGetWrite(self, self->trn[0].termIdx, inf);
 }
 
-void SFMEM_AddWrite(SfdHandle* self, s32* size, s32* arg) {
-    SFBUF_RingAddWrite(self, self->trn[0].termIdx, *size, *arg);
+s32 SFMEM_AddWrite(SfdHandle* self, s32* size, s32* arg) {
+    return SFBUF_RingAddWrite(self, self->trn[0].termIdx, *size, *arg);
 }
 
-s32 SFLIB_SetErr(void* h, u32 err_code);
-s32 SFMEM_GetRead(void* h) {
+s32 SFMEM_GetRead(SfdHandle* h) {
     return SFLIB_SetErr(h, 0xff000501);
 }
 
-s32 SFLIB_SetErr(void* h, u32 err_code);
-s32 SFMEM_AddRead(void* h) {
+s32 SFMEM_AddRead(SfdHandle* h) {
     return SFLIB_SetErr(h, 0xff000501);
 }
 
-int SFMEM_Seek(void) { return 0x0; }
+s32 SFMEM_Seek(void) { return 0x0; }
 
 /* JP map: SFD_tr_in_mem (memory-input transfer module interface) */
 const SfdTrIf SFD_tr_in_mem = {

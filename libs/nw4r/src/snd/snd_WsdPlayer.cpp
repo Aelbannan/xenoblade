@@ -189,7 +189,6 @@ bool WsdPlayer::StartChannel(const WsdCallback* pCallback, u32 callbackArg) {
     pChannel->SetDecay(waveSoundNoteInfo.decay);
     pChannel->SetSustain(waveSoundNoteInfo.sustain);
     pChannel->SetRelease(waveSoundNoteInfo.release);
-    // Inline setter (Channel.h): retail emits a direct byte store to +0x39.
     pChannel->SetReleasePriorityFix(mReleasePriorityFixFlag);
 
     pChannel->Start(waveInfo, -1, startSample);

@@ -1,20 +1,21 @@
-#include <revolution/OS.h>
-
-// Retail .data is 0x1A bytes: the NUL-terminated path string exactly.
-static char NandbootInfoPath[0x1A] = "/shared2/sys/NANDBOOTINFO";
 #include <revolution/NAND.h>
+#include <revolution/OS.h>
+#include <revolution/os/OSNandbootInfo.h>
 
-static s32 CheckSum(s32* array){
-    s32* var_r8 = array + 1;
-    s32 total = 0;
+static char NandbootInfoPath[] = "/shared2/sys/NANDBOOTINFO";
+
+// Sum of all words after the checksum itself
+static u32 CheckSum(OSNandbootInfo* info) {
+    u32* word = (u32*)info + 1;
+    u32 sum = 0;
     s32 i;
-    
-    for(i = 0; i < 0x407; i++){
-        total += *var_r8;
-        var_r8++;
-    };
 
-    return total;
+    for (i = 0; i < (s32)(sizeof(OSNandbootInfo) / sizeof(u32)) - 1; i++) {
+        sum += *word;
+        word++;
+    }
+
+    return sum;
 }
 
 BOOL __OSCreateNandbootInfo(void) {
@@ -40,14 +41,14 @@ BOOL __OSCreateNandbootInfo(void) {
     return TRUE;
 }
 
-BOOL __OSWriteNandbootInfo(s32* arg0) {
+BOOL __OSWriteNandbootInfo(OSNandbootInfo* info) {
     NANDFileInfo fileInfo;
-    
-    s32 checksum = CheckSum(arg0);
-    *arg0 = checksum;
-    
-    if (NANDPrivateOpen(NandbootInfoPath, &fileInfo, 2U) == NAND_RESULT_OK) {
-        if (NANDWrite(&fileInfo, arg0, 0x1020U) != 0x1020U) {
+
+    u32 checksum = CheckSum(info);
+    info->checksum = checksum;
+
+    if (NANDPrivateOpen(NandbootInfoPath, &fileInfo, NAND_ACCESS_WRITE) == NAND_RESULT_OK) {
+        if (NANDWrite(&fileInfo, info, sizeof(OSNandbootInfo)) != sizeof(OSNandbootInfo)) {
             NANDClose(&fileInfo);
             return FALSE;
         }

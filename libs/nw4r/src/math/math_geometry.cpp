@@ -280,8 +280,6 @@ f32 DistSqSegment3ToSegment3(const SEGMENT3* pSegment0,
         }
     }
 
-    // Double-pool zero: retail loads this constant via lfd, so compare
-    // against the extern double, not a 0.0f float literal.
     if (tNumerator < 0.0) {
         tNumerator = 0.0f;
 

@@ -349,7 +349,7 @@ PaneComponent* PaneManager::getPaneComponentByPane(nw4hbm::lyt::Pane* pPane) {
 
 
 
-#pragma opt_propagation off // matches retail codegen for this function only
+#pragma opt_propagation off
 void PaneManager::setAllBoundingBoxComponentTriggerTarget(bool target) {
     for (u32 i = 0; i < nw4hbm::ut::List_GetSize(&mIDToComponent); i++) {
         PaneToComponent* pIt = static_cast<PaneToComponent*>(
@@ -444,8 +444,6 @@ static bool is_visible(nw4hbm::lyt::Pane* pPane) {
 
 
 bool PaneComponent::isVisible() {
-    // Matches retail cubeScale$8924: emitted as the last TU rodata item,
-    // after the shared line-draw constant pool {0.0f, color, 0.5f}.
     static const f32 cubeScale = 1.0f;
 
     return is_visible(mpPane);

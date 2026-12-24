@@ -88,6 +88,7 @@ struct ADXT {
 extern ADXT adxt_obj[ADXT_MAX_HN];
 extern s32 adxt_vsync_cnt;        /* vsyncs */
 extern s32 adxt_output_mono_flag;
+void ADXT_ExecLscSvr(void); /* adx_lsc.c */
 
 /* adx_tlk.c */
 ADXT* adxt_Create(s32 maxChan, void* work, s32 workSize);

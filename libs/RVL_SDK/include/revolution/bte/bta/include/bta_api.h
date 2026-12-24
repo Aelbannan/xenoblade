@@ -611,7 +611,6 @@ typedef UINT8 tBTA_DM_SEARCH_EVT;
 #define BTA_DM_INQ_RES_IGNORE_RSSI      BTM_INQ_RES_IGNORE_RSSI /* 0x7f RSSI value not supplied (ignore it) */
 
 /* Structure associated with BTA_DM_INQ_RES_EVT */
-/* Retail layout (bta_dm_act.c): bd_addr@0x00, dev_class@0x06, rssi@0x09, device_type@0x0a */
 typedef struct
 {
     BD_ADDR         bd_addr;                /* BD address peer device. */

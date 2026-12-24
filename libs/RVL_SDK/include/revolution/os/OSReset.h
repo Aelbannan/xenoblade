@@ -44,6 +44,14 @@ void __OSReturnToMenuForError(void);
 void __OSHotResetForError(void);
 u32 OSGetResetCode(void);
 void OSResetSystem(BOOL reset, u32 resetCode, BOOL forceMenu);
+
+// OSReboot.c
+void __OSReboot(u32 restartCode, u32 dolOffset);
+void OSGetSaveRegion(void** saveStartPtr, void** saveEndPtr);
+
+// OSLaunch.c
+void __OSRelaunchTitle(u32 resetCode);
+
 extern volatile BOOL __OSIsReturnToIdle;
 
 #ifdef __cplusplus

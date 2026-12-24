@@ -1,147 +1,16 @@
-/* sdp_main.c - SDP main state machine (BTE stack)
+/* sdp_main.c - SDP connections (BTE stack)
  *
- * High-level C reconstruction of the retail TU
- * RVL_SDK/src/revolution/bte/stack/sdp/sdp_main.
- *
- * Implements the SDP service-layer callbacks registered with L2CAP
- * (connect/config/disconnect/data indications) plus the connection
- * originate and timeout paths.  The retail binary was built from the
- * RVL SDK's private sdp_int.h, which is not shipped with this
- * repository, so the internal structures below mirror the retail
- * layout exactly (offsets recovered from the retail assembly).
- *
- * The retail was built with GC/3.0a5.2 and `-ipa off`, which emits the
- * TU's functions in REVERSE source order (and the .data string pool in
- * the same reversed per-function order).  To reproduce the retail
- * forward-ordered .text / string pool, the functions below are written
- * BACK-TO-FRONT: source order is the reverse of the retail .text order
- * (MWCC_CASES l2c_csm.c note).
+ * The functions stand in reverse order: with -ipa off the compiler emits them
+ * from the last one to the first.
  */
 
-#include <harness_catalog.h>
+#include <types.h>
 #include <string.h>
 
-#include "revolution/BTE/include/bt_target.h"
-#include "revolution/BTE/gki/common/gki.h"
-#include "revolution/BTE/stack/include/bt_types.h"
-#include "revolution/BTE/stack/include/sdpdefs.h"
-#include "revolution/BTE/stack/include/sdp_api.h"
-#include "revolution/BTE/stack/include/l2c_api.h"
-#include "revolution/BTE/stack/include/btu.h"
-
-/* ------------------------------------------------------------------ */
-/* SDP control block (retail sdp_int.h layout)                        */
-/* ------------------------------------------------------------------ */
-
-typedef struct {
-    tL2CAP_CFG_INFO cfg;            /* 0x000 default local config */
-    UINT8 _pad0[0x4604 - sizeof(tL2CAP_CFG_INFO)]; /* 0x03C */
-    tL2CAP_APPL_INFO reg_info;      /* 0x4604 */
-    UINT16 max_attr_list_size;      /* 0x462c */
-    UINT16 max_recs_per_search;     /* 0x462e */
-    UINT8 trace_level;              /* 0x4630 */
-    UINT8 _pad1[3];                 /* 0x4631 */
-} tSDP_CB;
+#include "revolution/BTE/stack/include/btm_api.h"
+#include "revolution/BTE/stack/sdp/sdp_int.h"
 
 tSDP_CB sdp_cb;
-
-/* ------------------------------------------------------------------ */
-/* SDP connection control block (retail sdp_int.h layout)             */
-/* ------------------------------------------------------------------ */
-
-typedef struct {
-    UINT8 con_state;            /* 0x000 */
-    UINT8 con_flags;            /* 0x001 */
-    UINT8 device_address[6];    /* 0x002 */
-    TIMER_LIST_ENT timer;       /* 0x008 */
-    UINT16 rem_mtu_size;        /* 0x020 */
-    UINT16 connection_id;       /* 0x022 */
-    UINT8 _pad1[0x414 - 0x24];  /* 0x024 */
-    tSDP_DISC_CMPL_CB *p_cb;    /* 0x414 */
-    UINT8 _pad2[0x472 - 0x418]; /* 0x418 */
-    UINT16 disconnect_reason;   /* 0x472 */
-} tCONN_CB;
-
-/* Connection states */
-#define SDP_STATE_CONN_SETUP    1
-#define SDP_STATE_CFG_SETUP     2
-#define SDP_STATE_CONNECTED     3
-
-/* Connection flags */
-#define SDP_FLAGS_IS_ORIG       0x01
-#define SDP_FLAGS_CFG_NEGOTIATED 0x02
-#define SDP_FLAGS_CFG_DONE      0x04
-
-/* Local MTU cap used when negotiating the remote SDP MTU. */
-#define SDP_MAX_MTU_SIZE        0x100
-
-/* SDP M2 timer: type + timeout passed to btu_start_timer(). */
-#define SDP_M2_TIMEOUT          30
-
-/* ------------------------------------------------------------------ */
-/* Trace helpers (retail BT trace encoding: TRACE_LAYER_SDP is        */
-/* 0x000A0000; TRACE_TYPE_WARNING 0x1 / TRACE_TYPE_EVENT 0x3)         */
-/* ------------------------------------------------------------------ */
-
-#define SDP_TRACE_LEVEL_WARNING 2
-#define SDP_TRACE_LEVEL_EVENT   4
-
-/* sdp_init gates its error traces at level 1 with a bare LAYER mask. */
-#define SDP_TRACE_ERROR0_INIT(m)                                        \
-    {                                                                   \
-        if (sdp_cb.trace_level >= 1)                                    \
-            LogMsg_0(0x000A0000, (m));                                  \
-    }
-#define SDP_TRACE_WARNING0(m)                                       \
-    {                                                               \
-        if (sdp_cb.trace_level >= SDP_TRACE_LEVEL_WARNING)          \
-            LogMsg_0(0x000A0001, (m));                              \
-    }
-#define SDP_TRACE_EVENT0(m)                                         \
-    {                                                               \
-        if (sdp_cb.trace_level >= SDP_TRACE_LEVEL_EVENT)            \
-            LogMsg_0(0x000A0003, (m));                              \
-    }
-#define SDP_TRACE_WARNING1(m, p1)                                   \
-    {                                                               \
-        if (sdp_cb.trace_level >= SDP_TRACE_LEVEL_WARNING)          \
-            LogMsg_1(0x000A0001, (m), (UINT32)(p1));                \
-    }
-#define SDP_TRACE_EVENT1(m, p1)                                     \
-    {                                                               \
-        if (sdp_cb.trace_level >= SDP_TRACE_LEVEL_EVENT)            \
-            LogMsg_1(0x000A0003, (m), (UINT32)(p1));                \
-    }
-#define SDP_TRACE_EVENT2(m, p1, p2)                                 \
-    {                                                               \
-        if (sdp_cb.trace_level >= SDP_TRACE_LEVEL_EVENT)            \
-            LogMsg_2(0x000A0003, (m), (UINT32)(p1), (UINT32)(p2));  \
-    }
-#define SDP_TRACE_WARNING2(m, p1, p2)                               \
-    {                                                               \
-        if (sdp_cb.trace_level >= SDP_TRACE_LEVEL_WARNING)          \
-            LogMsg_2(0x000A0001, (m), (UINT32)(p1), (UINT32)(p2));  \
-    }
-
-/* ------------------------------------------------------------------ */
-/* External helpers                                                   */
-/* ------------------------------------------------------------------ */
-
-extern void LogMsg_0(UINT32 trace_set_mask, const char *p_str);
-extern void LogMsg_1(UINT32 trace_set_mask, const char *fmt_str, UINT32 p1);
-extern void LogMsg_2(UINT32 trace_set_mask, const char *fmt_str, UINT32 p1,
-                     UINT32 p2);
-extern BOOLEAN BTM_SetSecurityLevel(BOOLEAN is_originator, char *p_name,
-                                    UINT8 service_id, UINT16 sec_level,
-                                    UINT16 psm, UINT32 mx_proto_id,
-                                    UINT32 mx_chan_id);
-
-extern tCONN_CB *sdpu_allocate_ccb(void);
-extern tCONN_CB *sdpu_find_ccb_by_cid(UINT16 cid);
-extern void sdpu_release_ccb(tCONN_CB *p_ccb);
-extern void sdp_disc_server_rsp(tCONN_CB *p_ccb, BT_HDR *p_msg);
-extern void sdp_server_handle_client_req(tCONN_CB *p_ccb, BT_HDR *p_msg);
-extern void GKI_freebuf(void *p_buf);
 
 /*******************************************************************************
 **
@@ -350,13 +219,13 @@ void sdp_config_cfm(UINT16 l2cap_cid, tL2CAP_CFG_INFO *p_cfg)
 
     /* If the configuration succeeded and both sides are done, connect */
     if (p_cfg->result == 0) {
-        if ((p_ccb->con_flags |= SDP_FLAGS_CFG_DONE) & SDP_FLAGS_CFG_NEGOTIATED) {
+        if ((p_ccb->con_flags |= SDP_FLAGS_MY_CFG_DONE) & SDP_FLAGS_HIS_CFG_DONE) {
             p_ccb->con_state = SDP_STATE_CONNECTED;
 
             if (p_ccb->con_flags & SDP_FLAGS_IS_ORIG)
                 sdp_disc_connected(p_ccb);
             else
-                btu_start_timer(&p_ccb->timer, BTU_TTYPE_SDP, SDP_M2_TIMEOUT);
+                btu_start_timer(&p_ccb->timer_entry, BTU_TTYPE_SDP, SDP_INACT_TIMEOUT);
         }
     } else {
         /* Configuration failed - drop the connection */
@@ -398,9 +267,9 @@ void sdp_config_ind(UINT16 l2cap_cid, tL2CAP_CFG_INFO *p_cfg)
 
     /* If the MTU is not present, or is too large, cap it */
     if (!p_cfg->mtu_present)
-        p_ccb->rem_mtu_size = SDP_MAX_MTU_SIZE;
-    else if (p_cfg->mtu > SDP_MAX_MTU_SIZE)
-        p_ccb->rem_mtu_size = SDP_MAX_MTU_SIZE;
+        p_ccb->rem_mtu_size = SDP_MTU_SIZE;
+    else if (p_cfg->mtu > SDP_MTU_SIZE)
+        p_ccb->rem_mtu_size = SDP_MTU_SIZE;
     else
         p_ccb->rem_mtu_size = p_cfg->mtu;
 
@@ -414,13 +283,13 @@ void sdp_config_ind(UINT16 l2cap_cid, tL2CAP_CFG_INFO *p_cfg)
     SDP_TRACE_EVENT1("SDP - Rcvd cfg ind, sent cfg cfm, CID: 0x%x", l2cap_cid);
 
     /* If both sides have finished config, the connection is established */
-    if ((p_ccb->con_flags |= SDP_FLAGS_CFG_NEGOTIATED) & SDP_FLAGS_CFG_DONE) {
+    if ((p_ccb->con_flags |= SDP_FLAGS_HIS_CFG_DONE) & SDP_FLAGS_MY_CFG_DONE) {
         p_ccb->con_state = SDP_STATE_CONNECTED;
 
         if (p_ccb->con_flags & SDP_FLAGS_IS_ORIG)
             sdp_disc_connected(p_ccb);
         else
-            btu_start_timer(&p_ccb->timer, BTU_TTYPE_SDP, SDP_M2_TIMEOUT);
+            btu_start_timer(&p_ccb->timer_entry, BTU_TTYPE_SDP, SDP_INACT_TIMEOUT);
     }
 }
 
@@ -450,7 +319,7 @@ void sdp_connect_cfm(UINT16 l2cap_cid, UINT16 result)
     if ((result == 0) && (p_ccb->con_state == SDP_STATE_CONN_SETUP)) {
         p_ccb->con_state = SDP_STATE_CFG_SETUP;
 
-        L2CA_ConfigReq(l2cap_cid, &sdp_cb.cfg);
+        L2CA_ConfigReq(l2cap_cid, &sdp_cb.l2cap_my_cfg);
 
         SDP_TRACE_EVENT1("SDP - got conn cnf, sent cfg req, CID: 0x%x",
                          p_ccb->connection_id);
@@ -497,7 +366,7 @@ void sdp_connect_ind(BD_ADDR bd_addr, UINT16 l2cap_cid, UINT16 psm,
     L2CA_ConnectRsp(bd_addr, l2cap_status, l2cap_cid, 0, 0);
 
     /* Send a configuration request. */
-    L2CA_ConfigReq(l2cap_cid, &sdp_cb.cfg);
+    L2CA_ConfigReq(l2cap_cid, &sdp_cb.l2cap_my_cfg);
 
     SDP_TRACE_EVENT1("SDP - Rcvd L2CAP conn ind, sent config req, CID 0x%x",
                      p_ccb->connection_id);
@@ -518,24 +387,24 @@ void sdp_init(void)
     /* Zero out the control block and set the default settings */
     memset(&sdp_cb, 0, sizeof(sdp_cb));
 
-    sdp_cb.cfg.mtu_present = TRUE;
-    sdp_cb.cfg.mtu = SDP_MAX_MTU_SIZE;
-    sdp_cb.cfg.flush_to_present = TRUE;
-    sdp_cb.cfg.flush_to = 0xFFFF;
+    sdp_cb.l2cap_my_cfg.mtu_present = TRUE;
+    sdp_cb.l2cap_my_cfg.mtu = SDP_MTU_SIZE;
+    sdp_cb.l2cap_my_cfg.flush_to_present = TRUE;
+    sdp_cb.l2cap_my_cfg.flush_to = SDP_FLUSH_TO;
     sdp_cb.max_attr_list_size = 0xF0;
-    sdp_cb.max_recs_per_search = 0x15;
+    sdp_cb.max_recs_per_search = SDP_MAX_DISC_SERVER_RECS;
 
     /* Register the server side with the security manager */
-    if (BTM_SetSecurityLevel(FALSE, "Service Discovery", 0, 0, SDP_PSM, 0, 0)
+    if (BTM_SetSecurityLevel(FALSE, SDP_SERVICE_NAME, 0, SDP_SECURITY_LEVEL, SDP_PSM, 0, 0)
         == FALSE) {
-        SDP_TRACE_ERROR0_INIT("Security Registration Server failed");
+        SDP_TRACE_ERROR0("Security Registration Server failed");
         return;
     }
 
     /* Register the client side with the security manager */
-    if (BTM_SetSecurityLevel(TRUE, "Service Discovery", 0, 0, SDP_PSM, 0, 0)
+    if (BTM_SetSecurityLevel(TRUE, SDP_SERVICE_NAME, 0, SDP_SECURITY_LEVEL, SDP_PSM, 0, 0)
         == FALSE) {
-        SDP_TRACE_ERROR0_INIT("Security Registration for Client failed");
+        SDP_TRACE_ERROR0("Security Registration for Client failed");
         return;
     }
 
@@ -554,5 +423,5 @@ void sdp_init(void)
     sdp_cb.reg_info.pL2CA_CongestionStatus_Cb = NULL;
 
     if (L2CA_Register(SDP_PSM, &sdp_cb.reg_info) == FALSE)
-        SDP_TRACE_ERROR0_INIT("SDP Registration failed");
+        SDP_TRACE_ERROR0("SDP Registration failed");
 }

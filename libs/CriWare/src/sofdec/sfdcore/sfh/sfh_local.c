@@ -1,7 +1,6 @@
-// Auto-scaffolded catalog TU for CriWare/src/sofdec/sfdcore/sfh/sfh_local
-// Replace stubs with high-level C/C++ during decomp.
+// sfh_local.c - byte order helpers of the Sofdec header
 
-#include <harness_catalog.h>
+#include <types.h>
 #include "libs/CriWare/src/sofdec/sfdcore/sfh/sfh_types.h"
 
 // Reads `n` bytes at `p` as an integer: "L" shifts the byte stream in from

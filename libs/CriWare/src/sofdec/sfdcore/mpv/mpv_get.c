@@ -1,97 +1,53 @@
-#include <harness_catalog.h>
+// CriWare Sofdec MPEG video decoder: what is known about the stream
+// (mpv_get.c).
 
-/* SofDec MPV decoder handle accessors.
- *
- * These read fields out of the MPV decoder handle block. Only the fields
- * touched by the retail accessors are modelled; everything else stays as
- * anonymous padding so the struct layout (and thus every load/store
- * offset) matches the original library byte for byte.
- */
-extern int MPVLIB_CheckHn(void*);
-extern int MPVERR_SetCode(void*, int);
+#include <types.h>
+#include "libs/CriWare/src/sofdec/sfdcore/mpv/mpv_int.h"
 
-typedef struct MpfGetHd {
-    u8 _00[0xB58];
-    u8  picAtrBytes[0x80];   /* 0xB58 - kept as bytes so the copy loop is not
-                           seen as a u32 array copy (retail loop is a
-                           counted mtctr/bdnz 1x copy, not unrolled) */
-    u8 _B58end[0xC48 - 0xBD8];
-    u32 bitRate;      /* 0xC48 */
-    u32 vbvBufSiz;    /* 0xC4C */
-    u8 _C50[0x54 - 0x50];
-    u32 linkFlg[2];   /* 0xC54, 0xC58 */
-    u32 frameRate;    /* 0xC5C */
-} MpfGetHd;
+s32 MPV_GetPicAtr(MPV mpv, SfdMpvPicAtr* atr) {
+    MpvHn* hn = (MpvHn*)mpv;
 
-/* Copy picture attributes from handle to output buffer */
-#pragma push
-#pragma optimize_for_size on
-int MPV_GetPicAtr(void *handle, u32 *out) {
-    MpfGetHd *mh = (MpfGetHd *)handle;   // local handle copy: lives across the
-                                         // check call, so MWCC parks it in r31
-                                         // (retail reg split)
-    if (MPVLIB_CheckHn(mh)) {
+    if (MPVLIB_CheckHn(hn)) {
         return MPVERR_SetCode(NULL, 0xFF03020C);
     }
-
-    // Retail loop is a counted mtctr/bdnz 1x loop: the `for (n = 16; n != 0;
-    // n--)` form + whole-function #pragma optimize_for_size on (plain -O4,p
-    // unrolls 8x; the do-while form emits addic./bne; a mid-function pragma
-    // does not suppress the unroll).
-    {
-        u32 v1, v0;             // temporaries declared first so they color
-                                // into r3/r0 like retail
-        u32 *s;                 // s declared before d so s takes r4, d takes r5
-        u32 *d = out - 1;
-        u32 n;
-        s = (u32 *)mh->picAtrBytes;
-        for (n = 16; n != 0; n--) {
-            v0 = *(s + 1);
-            v1 = *(s += 2);
-            *(d + 1) = v0;
-            *(d += 2) = v1;
-        }
-    }
+    *atr = hn->picAtr;
     return 0;
 }
-#pragma pop
 
-/* Get bitrate from handle */
-int MPV_GetBitRate(void* handle, s32* out) {
-    MpfGetHd* h = (MpfGetHd*)handle;
-    if (MPVLIB_CheckHn(h)) {
+s32 MPV_GetBitRate(MPV mpv, s32* bitRate) {
+    MpvHn* hn = (MpvHn*)mpv;
+
+    if (MPVLIB_CheckHn(hn)) {
         return MPVERR_SetCode(NULL, 0xFF03020D);
     }
-    *out = h->bitRate;
+    *bitRate = hn->bitRate;
     return 0;
 }
 
-/* Get VBV buffer size (and derived average/max bitrates) */
-int MPV_GetVbvBufSiz(void *handle, s32 *out_size, s32 *out_avg, s32 *out_max) {
-    MpfGetHd *h = (MpfGetHd *)handle;
-    if (MPVLIB_CheckHn(h)) {
+/* Size of the buffer in bytes and the bytes that arrive during vbv_delay */
+s32 MPV_GetVbvBufSiz(MPV mpv, s32* siz, s32* delay, s32* max) {
+    MpvHn* hn = (MpvHn*)mpv;
+
+    if (MPVLIB_CheckHn(hn)) {
         return MPVERR_SetCode(NULL, 0xFF03020F);
     }
-
-    *out_size = h->vbvBufSiz << 11;
-    *out_avg = h->frameRate;
-
-    // 0x3FFFF sentinel marks "unspecified" max bitrate
-    if ((h->bitRate - 0x30000) == 0xFFFF) {
-        *out_max = -1;
+    *siz = hn->vbvSize << 11;
+    *delay = hn->vbvDelay;
+    if (hn->bitRate == 0x3FFFF) { /* variable */
+        *max = -1;
     } else {
-        *out_max = (s32)(h->frameRate * h->bitRate) / 1800;
+        *max = hn->vbvDelay * hn->bitRate / 1800;
     }
     return 0;
 }
 
-/* Get link flags */
-int MPV_GetLinkFlg(void *handle, u32 *out_prev, u32 *out_next) {
-    MpfGetHd *h = (MpfGetHd *)handle;
-    if (MPVLIB_CheckHn(h)) {
+s32 MPV_GetLinkFlg(MPV mpv, s32* closed, s32* broken) {
+    MpvHn* hn = (MpvHn*)mpv;
+
+    if (MPVLIB_CheckHn(hn)) {
         return MPVERR_SetCode(NULL, 0xFF03020E);
     }
-    *out_prev = h->linkFlg[0];
-    *out_next = h->linkFlg[1];
+    *closed = hn->closedGop;
+    *broken = hn->brokenLink;
     return 0;
 }

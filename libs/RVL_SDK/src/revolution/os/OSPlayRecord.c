@@ -39,8 +39,7 @@ static BOOL PlayRecordGet;
 
 static OSPlayRecord PlayRecord ALIGN(32) = {0};
 static NANDFileInfo FileInfo;
-static u8 BlockRaw[0xbc]; /* sizeof(NANDCommandBlock); retail .bss total 0x1F8 */
-#define Block (*(NANDCommandBlock*)BlockRaw)
+static NANDCommandBlock Block;
 static OSAlarm PlayRecordAlarm;
 
 static void PlayRecordCallback(s32 result, NANDCommandBlock* block);

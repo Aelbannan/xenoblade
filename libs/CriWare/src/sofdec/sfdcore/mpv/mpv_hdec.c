@@ -1,39 +1,10 @@
 // CriWare Sofdec MPEG video decoder: sequence, group and picture headers
 // (mpv_hdec.c).
 
-#include <harness_catalog.h>
-#include "libs/CriWare/src/sofdec/sfdcore/mpv/mpv_types.h"
-#include "libs/CriWare/src/sofdec/sfdcore/mpv/mpv_hdec.h"
-
-/* mpv_bdec.c */
-extern s8* mpvbdec_zigzag_idct[3];
-extern u8* mpvbdec_dfl_iqm[3];
-
-/* mpv_deli.c */
-extern s32 MPV_CheckDelim(const u8* p);
-extern u8* MPV_SearchDelim(const u8* p, s32 size, s32 mask);
-
-/* mpv_dec.c */
-extern s32 MPVDEC_DecIpicMb(MpvHn* hn, SJ sj);
-extern s32 MPVDEC_DecPpicMb(MpvHn* hn, SJ sj);
-extern s32 MPVDEC_DecBpicMb(MpvHn* hn, SJ sj);
-
-/* mpv_umc.c */
-extern void MPVUMC_Intra(MpvHn* hn);
-extern void MPVUMC_Forward(MpvHn* hn);
-extern void MPVUMC_Backward(MpvHn* hn);
-extern void MPVUMC_BiDirect(MpvHn* hn);
-extern void MPVUMC_PpicSkipped(MpvHn* hn, s32 n);
-extern void MPVUMC_BpicSkipped(MpvHn* hn, s32 n);
-
-extern s32 MPVLIB_CheckHn(MpvHn* hn);
-extern s32 MPVERR_SetCode(MpvHn* hn, u32 code);
-extern s32 MPVM2V_DecodePicAtr(MpvHn* hn, SJ sj);
-extern void UTY_MemcpyDword(void* dst, const void* src, s32 n);
-extern void UTY_MemsetDword(void* dst, u32 val, s32 n);
-
-extern int strncmp(const char* a, const char* b, unsigned long n);
-extern int atoi(const char* s);
+#include <types.h>
+#include <string.h>
+#include <stdlib.h>
+#include "libs/CriWare/src/sofdec/sfdcore/mpv/mpv_int.h"
 
 /* Picture types of the tables below */
 #define PIC_I 1
@@ -48,7 +19,7 @@ MpvMbsFn const dec_mbs_func[6] = {
 };
 
 /* Macroblock functions for each picture type.  The first index is
- * MpvHn::cfgImg[6] != 3; the intra table has cfgImg[4] in front of it. */
+ * MpvHn::cond[6] != 3; the intra table has cond[4] in front of it. */
 MpvSkipFn skip_func[2][PIC_NUM] = {0};
 MpvMbFn s_mc_intra_func[2][2][PIC_NUM] = {0};
 MpvMbFn s_mc_forward_func[2][PIC_NUM] = {0};
@@ -604,11 +575,11 @@ s32 MPVHDEC_RecoverSj(MpvHn* hn, s32 mask, SJ sj) {
     if (hn->field_0xd24 != 0) {
         hn->field_0xd24 = 0;
         hn->field_0xd28++;
-        hn->field_0xbe8++;
+        hn->errInf.numErr++;
         if (cfg == 0) {
             return -2;
         }
-        hn->field_0xbec++;
+        hn->errInf.field_0x10++;
     }
     ret = -3;
     if (cfg == 0) {

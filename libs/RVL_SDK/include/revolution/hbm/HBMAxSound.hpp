@@ -2,28 +2,15 @@
 
 #include <types.h>
 
-struct HBMSEQSEQUENCE;
+// Sound playback of the home button menu (HBMAxSound.cpp).
+namespace homebutton {
 
-// C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
+void PlaySeq(int seqId);
+void InitAxSound(const void* pArchive, void* pWork, u32 workSize);
+void ShutdownAxSound();
+void AxSoundMain();
+void StopAllSeq();
+void SetVolumeAllSeq(float volume);
+void SetSoundMode(u32 mode);
 
-// MSL libm export referenced by retail (not declared in stl/math.h).
-extern "C" double log10(double);
-
-// seq.c exports (unmangled in retail).
-extern "C" void HBMSEQInit(void);
-extern "C" void HBMSEQAddSequence(HBMSEQSEQUENCE* seq, const u8* data,
-                                  u8* synth, u8* p1, u32 p2);
-extern "C" void HBMSEQRemoveSequence(HBMSEQSEQUENCE* seq);
-extern "C" void HBMSEQSetState(HBMSEQSEQUENCE* seq, u32 state);
-extern "C" u32 HBMSEQGetState(HBMSEQSEQUENCE* seq);
-extern "C" void HBMSEQRunAudioFrame(void);
-extern "C" void HBMSEQQuit(void);
-extern "C" void HBMSYNInit(void);
-extern "C" void HBMSYNRunAudioFrame(void);
-extern "C" void HBMSYNQuit(void);
-extern "C" void HBMMIXInit(void);
-extern "C" void HBMMIXUpdateSettings(void);
-extern "C" void HBMMIXQuit(void);
-extern "C" void HBMMIXSetSoundMode(u32 mode);
-// Retail declares (void*, int) here but the retail body ignores the volume.
-extern "C" void HBMSEQSetVolume(HBMSEQSEQUENCE* seq, int volume);
+} // namespace homebutton

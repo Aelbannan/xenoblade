@@ -1,18 +1,12 @@
-// High-level C reconstruction of RVL_SDK/src/revolution/mix
-//
-// MIX mixer (predecessor of the HBM fork in revolution/hbm/mix.c).
-// Maintains 96 internal mixer channels (0x70 bytes each) backed by a
-// static array; __MIXChannel / __MIXRmtChannel are pointers into it.
-//
-// Volume/pan tables are data-exact copies of the retail .data region
-// (build/us/asm/.../mix.s): __MIXVolumeTable[968] followed contiguously
-// by the pan table (0x790) and the DPL2 front (0x990) / rear (0xA90)
-// tables. MWCC folds the adjacent arrays into base-relative addressing.
+// Mixer: 96 channels, one for each AX voice. A channel turns decibels and pan
+// into the volumes of the voice and ramps them over each audio frame.
 
-#include <types.h>
+#include <revolution/AX.h>
+#include <revolution/MIX.h>
+#include <revolution/OS.h>
+#include <revolution/mix/MIXInternal.h>
+
 #include <string.h>
-#include <revolution/ax/AXVPB.h>
-#include <revolution/os/OSInterrupt.h>
 
 typedef struct MIXChannel {
     AXVPB* vpb;       // at 0x00 - attached AX voice (NULL = free slot)
@@ -203,40 +197,15 @@ s16 __MIX_DPL2_rear[140] = {
     0xFFF0, 0xFFF0, 0xFFF1, 0xFFF1, 0xFFF1, 0xFFF1, 0xFFF2, 0xFFF2, 0xFFF2, 0xFFF2, 0xFFF3, 0xFFF3,
     0xFFF3, 0xFFF3, 0xFFF3, 0xFFF4, 0xFFF4, 0xFFF4, 0xFFF4, 0xFFF5,
     0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000,
-};  // retail .data runs 0x18 past the 128-entry table (12 zero s16 = gap_eu_8054D988)
+};
 
-// Mixer state (sbss globals). MWCC emits .sbss symbols in REVERSE declaration
-// order, so these are declared in reverse of the retail addresses
-// (__MIXChannel@0x0, __init@0x4, __MIXMaxVoices@0x8, __MIXSoundMode@0xC).
-// __init is file-local in retail (static binding); the rest are global.
 u32 __MIXSoundMode;          // current output mode
 s32 __MIXMaxVoices;          // number of mixer channels (from AXGetMaxVoices)
-static s32 __init;           // mixer initialized flag (retail local symbol)
+static s32 __init;           // mixer initialized flag
 MIXChannel* __MIXChannel;    // active channel table
 
-// Backing BSS arrays (named per retail symbols.txt). __s_MIXChannel is owned by
-// this TU (96 channels x 0x70 = 0x2A00 in .bss); __s_MIXRmtChannel and the
-// __MIXRmtChannel pointer live in remote.c.
-MIXChannel __s_MIXChannel[96];
-extern u8 __s_MIXRmtChannel[0x1988];
-extern MIXChannel* __MIXRmtChannel; // remote channel table
+MIXChannel __s_MIXChannel[AX_VOICE_MAX];
 
-// AX header misses these
-extern BOOL AXIsInit(void);
-
-void __MIXRmtResetChannel(s32 idx);
-void __MIXRmtUpdateSettings(s32 idx, void* out);
-
-// Inline volume lookup: clamp the dB value to [-904, 60] and index the table.
-// Retail inlines this pattern inside MIXInitChannel / MIXUpdateSettings; the
-// local index forces the lhzx indexed-addressing form MWCC emits for the
-// standalone __MIXGetVolume (see below).
-//
-// Sum-chain operand order is deliberate (matches retail load order): MWCC
-// loads a 3-term sum s0+s1+s2 (no trailing constant) in [s2,s0,s1] order,
-// loads a 3-term sum with a trailing constant in source order, and rotates a
-// flat 4-term sum; explicit (a+b)+(c+d) parens load in written order.  See
-// docs/MWCC_CASES.md "RVL_SDK mix - MIXInitChannel".
 static u16 MIXGetVolumeInline(s32 db)
 {
     s32 idx;
@@ -300,7 +269,7 @@ void MIXInit(void) {
 
     __MIXMaxVoices = AXGetMaxVoices();
     __MIXChannel = __s_MIXChannel;
-    __MIXRmtChannel = (MIXChannel*)__s_MIXRmtChannel;
+    __MIXRmtChannel = __s_MIXRmtChannel;
 
     for (i = 0; i < (u32)__MIXMaxVoices; i++) {
         __MIXChannel[i].vpb = NULL;
@@ -474,9 +443,6 @@ void MIXInitChannel(AXVPB* vpb, u32 flags, s32 input, s32 auxA, s32 auxB, s32 pa
     vpb->pb.ve.currentVolume = ch->volMainCur;
     vpb->pb.ve.currentDelta = 0;
 
-    // Walk pb.mix as a u16 stream: MWCC keeps `q` in a base register for the
-    // whole unrolled delta/value copy (retail materialises addi r3,r28,0x3e).
-    // Plain field stores fold back to direct offsets and break the match.
     q = &vpb->pb.mix.vL;
     *q++ = ch->volLCur;
     if (vpb->pb.mix.vL != 0) {
@@ -764,11 +730,6 @@ void MIXUpdateSettings(void)
         }
 
         if (mixChanged) {
-            // Walk pb.mix as a u16 stream (retail materialises addi r3,r4,0x3e
-            // and stores value/delta through base-relative offsets) - same
-            // trick as MIXInitChannel; plain field stores fold to direct
-            // offsets and break the match. The != 0 tests use locals because
-            // q is an opaque pointer and field tests would force reloads.
             u16* q = &vpb->pb.mix.vL;
             u16 cur;
             u16 delta;

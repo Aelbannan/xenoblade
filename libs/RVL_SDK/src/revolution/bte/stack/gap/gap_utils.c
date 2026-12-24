@@ -1,87 +1,17 @@
-// High-level C reconstruction of RVL_SDK/src/revolution/bte/stack/gap/gap_utils
-//
-// NOTE: the retail bte TU was compiled with `-ipa off`, which emits functions
-// in REVERSE source order.  The functions below are therefore written
-// back-to-front (last retail function first) so the emitted .text order and
-// the .data string-pool order match the retail object.
+/* gap_utils.c - GAP helpers and BTM callbacks
+ *
+ * The functions stand in reverse order: with -ipa off the compiler emits them
+ * from the last one to the first.
+ */
 
-#include <revolution/BTE/stack/include/btm_api.h>
 #include <string.h>
 
+#include "revolution/BTE/stack/gap/gap_int.h"
 
-/* GAP return codes (values recovered from the retail jump tables; these are
- * the BTE GAP_ERR_* statuses with GAP_ERR_GROUP = 0x100). */
-#define BT_PASS                 0x0000
-#define GAP_DEVICE_DISCOVERY     0x0111
-#define GAP_EOINQDB             0x0102
-#define GAP_ERR_BUSY            0x0103
-#define GAP_ERR_ILL_PARM        0x0109
-#define GAP_CMD_INITIATED       0x010B
-#define GAP_DEVICE_NOT_UP       0x010C
-#define GAP_BAD_BD_ADDR         0x010D
-#define GAP_ERR_PROCESSING      0x0114
-#define GAP_ERR_TIMEOUT         0x0115
-
-/* FindAddr completion event passed to the upper-layer callback. */
-#define GAP_EVT_FIND_ADDR_COMPLETE 0x0005
-
-typedef void (tGAP_CALLBACK)(UINT16 event, void *p_data);
-
-/* Result block filled in by the FindAddr-by-name search. */
-typedef struct
-{
-    UINT16      status;         /* 0x00 */
-    BD_ADDR     bd_addr;        /* 0x02 */
-    UINT8       devname[0x41];  /* 0x08 */
-} tGAP_FINDADDR_RESULTS;        /* 0x4A total */
-
-/* FindAddr control block (gap_cb+0x2C). */
-typedef struct
-{
-    tGAP_CALLBACK *p_cback;     /* 0x00 */
-    tBTM_INQ_INFO *p_cur_inq;   /* 0x04 */
-    tGAP_FINDADDR_RESULTS results; /* 0x08 */
-    BOOLEAN       in_use;       /* 0x52 */
-} tGAP_FINDADDR_CB;             /* 0x54 total */
-
-/* GAP client control block (16 bytes each; indexed by BTM callback id). */
-typedef struct
-{
-    UINT16          gap_handle;  /* 0x00 */
-    UINT16          pad0;        /* 0x02 */
-    tGAP_CALLBACK  *p_cback;     /* 0x04 */
-    UINT16          ccb_idx;     /* 0x08 */
-    UINT16          pad1;        /* 0x0A */
-    UINT16          event;       /* 0x0C */
-    UINT8           pad2;        /* 0x0E */
-    BOOLEAN         in_use;      /* 0x0F */
-} tGAP_CCB;                      /* 0x10 */
-
-/* Mini result record built for the Inquiry Complete callback. */
-typedef struct
-{
-    UINT16          status;      /* 0x00 */
-    UINT8           num_resp;    /* 0x02 */
-} tGAP_INQ_CMPL;                 /* 0x04 */
-
-/* Retail-layout view of the gap_cb global used by this unit. */
-typedef struct
-{
-    tGAP_CCB    ccb[2];                    /* 0x00 */
-    void        *btm_cback[2];             /* 0x20 */
-    UINT8       trace_level;               /* 0x28 */
-    UINT8       reserved2[3];              /* 0x29 */
-    tGAP_FINDADDR_CB findaddr_cb;          /* 0x2C */
-    tBTM_INQ_INFO *cur_inqptr;             /* 0x80 */
-    u8 tail[0x3AC - 0x84];               /* 0x84..0x3AC (retail tail, unused here) */
-} tGAP_CB;                                 /* 0x3AC total = retail .bss size */
-
-tGAP_CB gap_cb; /* retail .bss 0x3AC; defined here (extern in other units) */
+tGAP_CB gap_cb;
 
 void btm_cback(UINT16 index, void *p_msg);
 void gap_find_addr_name_cb(tBTM_REMOTE_DEV_NAME *p);
-
-UINT16 gap_convert_btm_status(tBTM_STATUS btm_status);
 
 UINT16 gap_convert_btm_status(tBTM_STATUS btm_status)
 {
@@ -115,12 +45,8 @@ void gap_find_addr_inq_cb(tBTM_INQUIRY_CMPL *p)
     if (!p_cb->in_use)
         return;
 
-    if (gap_cb.trace_level >= BT_TRACE_LEVEL_EVENT)
-    {
-        LogMsg_2(TRACE_CTRL_GENERAL | TRACE_LAYER_GAP | TRACE_ORG_STACK | TRACE_TYPE_EVENT,
-                 "   GAP: FindAddrByName Inq Cmpl Evt (Status 0x%04x, Result(s) %d)",
-                 (UINT32)p->status, (UINT32)p->num_resp);
-    }
+    GAP_TRACE_EVENT2("   GAP: FindAddrByName Inq Cmpl Evt (Status 0x%04x, Result(s) %d)",
+                 p->status, p->num_resp);
 
     if (p->status == BTM_SUCCESS)
     {
@@ -220,12 +146,8 @@ void gap_find_addr_name_cb(tBTM_REMOTE_DEV_NAME *p)
 
     if (p->status == BTM_SUCCESS)
     {
-        if (gap_cb.trace_level >= BT_TRACE_LEVEL_EVENT)
-        {
-            LogMsg_2(TRACE_CTRL_GENERAL | TRACE_LAYER_GAP | TRACE_ORG_STACK | TRACE_TYPE_EVENT,
-                     "   GAP: FindAddrByName Rem Name Cmpl Evt (Status 0x%04x, Name [%s])",
-                     (UINT32)p->status, (UINT32)p->remote_bd_name);
-        }
+        GAP_TRACE_EVENT2("   GAP: FindAddrByName Rem Name Cmpl Evt (Status 0x%04x, Name [%s])",
+                     p->status, p->remote_bd_name);
 
         if (!strncmp((char *)p_result->devname, (char *)p->remote_bd_name,
                      strlen((char *)p_result->devname)))
@@ -255,12 +177,8 @@ void gap_find_addr_name_cb(tBTM_REMOTE_DEV_NAME *p)
     }
     else
     {
-        if (gap_cb.trace_level >= BT_TRACE_LEVEL_EVENT)
-        {
-            LogMsg_1(TRACE_CTRL_GENERAL | TRACE_LAYER_GAP | TRACE_ORG_STACK | TRACE_TYPE_EVENT,
-                     "   GAP: FindAddrByName Rem Name Cmpl Evt (Status 0x%04x)",
-                     (UINT32)p->status);
-        }
+        GAP_TRACE_EVENT1("   GAP: FindAddrByName Rem Name Cmpl Evt (Status 0x%04x)",
+                     p->status);
         p_result->status = gap_convert_btm_status((tBTM_STATUS)p->status);
     }
 
@@ -284,9 +202,6 @@ void gap_btm_cback0(void *p_msg)
     btm_cback(0, p_msg);
 }
 
-/* BTM event dispatcher: index selects the GAP control block (0 or 1),
- * p_msg is the BTM event message. gap_btm_cback0/1 tail-call into it. */
-/* Inquiry-result logger owned by the GAP client. */
 void gap_inq_results_cb(tBTM_INQ_INFO *p_info)
 {
     tBTM_INQ_RESULTS *p = &p_info->results;
@@ -308,12 +223,12 @@ void btm_cback(UINT16 index, void *p_msg)
 {
     tGAP_CCB *p_ccb;
 
-    if (index >= 2)
+    if (index >= GAP_MAX_BLOCKS)
     {
         return;
     }
 
-    p_ccb = &gap_cb.ccb[index];
+    p_ccb = &gap_cb.blk[index];
     if (!p_ccb->in_use)
     {
         return;
@@ -330,12 +245,8 @@ void btm_cback(UINT16 index, void *p_msg)
         inq.status = (p->status == BTM_SUCCESS) ? BT_PASS : GAP_ERR_PROCESSING;
         p_msg = &inq;
 
-        if (gap_cb.trace_level >= BT_TRACE_LEVEL_EVENT)
-        {
-            LogMsg_2(TRACE_CTRL_GENERAL | TRACE_LAYER_GAP | TRACE_ORG_STACK | TRACE_TYPE_EVENT,
-                     "   GAP Inquiry Complete Event (Status 0x%04x, Result(s) %d)",
+        GAP_TRACE_EVENT2("   GAP Inquiry Complete Event (Status 0x%04x, Result(s) %d)",
                      inq.status, inq.num_resp);
-        }
         break;
     }
 
@@ -345,19 +256,11 @@ void btm_cback(UINT16 index, void *p_msg)
 
         if (result != 0)
         {
-            if (gap_cb.trace_level >= BT_TRACE_LEVEL_EVENT)
-            {
-                LogMsg_1(TRACE_CTRL_GENERAL | TRACE_LAYER_GAP | TRACE_ORG_STACK | TRACE_TYPE_EVENT,
-                         "   GAP Discovery Complete Event(SDP Result: 0x%04x)", result);
-            }
+            GAP_TRACE_EVENT1("   GAP Discovery Complete Event(SDP Result: 0x%04x)", result);
         }
         else
         {
-            if (gap_cb.trace_level >= BT_TRACE_LEVEL_EVENT)
-            {
-                LogMsg_0(TRACE_CTRL_GENERAL | TRACE_LAYER_GAP | TRACE_ORG_STACK | TRACE_TYPE_EVENT,
-                         "   GAP Discovery Successfully Completed");
-            }
+            GAP_TRACE_EVENT0("   GAP Discovery Successfully Completed");
         }
         break;
     }
@@ -398,11 +301,7 @@ void btm_cback(UINT16 index, void *p_msg)
 
         p->status = code;
 
-        if (gap_cb.trace_level >= BT_TRACE_LEVEL_EVENT)
-        {
-            LogMsg_1(TRACE_CTRL_GENERAL | TRACE_LAYER_GAP | TRACE_ORG_STACK | TRACE_TYPE_EVENT,
-                     "   GAP Remote Name Complete Event (status 0x%04x)", code);
-        }
+        GAP_TRACE_EVENT1("   GAP Remote Name Complete Event (status 0x%04x)", code);
         break;
     }
     }

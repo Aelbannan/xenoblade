@@ -10,4 +10,4 @@ void SFPTS_ResetPtsQue(SfdPtsQue* q);
 s32 SFD_SetVideoPts(SfdHandle* self, void* pts, s32 size);
 s32 SFPTS_WritePtsQue(SfdHandle* self, s32 idx, SfdPtsEntry* ent, s32* full);
 s32 SFPTS_ReadPtsQue(SfdHandle* self, s32 idx, u8* pos, SfdPtsEntry* out);
-int SFPTS_IsPtsQueFull(SfdHandle* self, int idx);
+s32 SFPTS_IsPtsQueFull(SfdHandle* self, s32 idx);

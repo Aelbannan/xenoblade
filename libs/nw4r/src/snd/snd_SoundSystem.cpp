@@ -16,12 +16,7 @@ bool sInitialized;
 
 int SoundSystem::sMaxVoices;
 
-// Retail bss companions for this TU (the large work buffer and the cookie)
-extern "C" {
-// The __sinit_ global-object node is the compiler cookie at 0x80638900.
-// Real name from the owning header: SoundSystem::sTaskThread.
-detail::TaskThread sTaskThread;
-}
+detail::TaskThread SoundSystem::sTaskThread;
 
 void SoundSystem::InitSoundSystem(s32 soundThreadPriority,
                                   s32 dvdThreadPriority) {

@@ -47,8 +47,7 @@ bool ExternalSoundPlayer::detail_CanPlaySound(int count) {
     }
 
     // At (or above) the playable limit we need a lowest-priority candidate to
-    // evict; otherwise playback is always allowed (retail structure funnels
-    // all allowed paths into the single trailing return true).
+    // evict; otherwise playback is always allowed.
     if (GetPlayingSoundCount() >= mPlayableCount) {
         BasicSound* pLowest = GetLowestPrioritySound();
 

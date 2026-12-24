@@ -43,10 +43,7 @@
 #define GX_PI_REG_WRITE_U32(off, v) \
     (*(volatile u32*)((u8*)__piReg + (off)) = (u32)(v))
 
-extern volatile void* __piReg;
-extern volatile void* __cpReg;
-
-/* CP status/ctrl bit tests use LSB indices (retail extrwi. from the low half). */
+/* CP status and control bits */
 #define CP_STAT_GET_UNFL(reg) (((u32)(reg) >> 1) & 1)
 #define CP_STAT_GET_OVFL(reg) ((u32)(reg) & 1)
 #define CP_STAT_GET_FIFOBRK(reg) (((u32)(reg) >> 4) & 1)
@@ -54,7 +51,7 @@ extern volatile void* __cpReg;
 #define CP_CTRL_GET_OVFLINT(reg) (((u32)(reg) >> 2) & 1)
 #define CP_CTRL_GET_BPINT(reg) (((u32)(reg) >> 5) & 1)
 
-/* Retail extrwi rD,rS,14,2 on a pointer → (ptr >> 16) & 0x3FFF. */
+/* Upper half of a physical address */
 #define CP_PTR_HI(ptr) ((u16)(((u32)(ptr) >> 16) & 0x3FFF))
 
 static void __GXWriteFifoIntEnable(GXBool hi, GXBool lo) {
@@ -95,8 +92,6 @@ volatile u32 __GXOverflowCount;
 GXBool GPFifoReady;
 GXBool CPUFifoReady;
 
-static char lbl_8054B8C0[] = "CPUFifo: %08X - %08X\n";
-static char lbl_8054B8D8[] = "GP Fifo: %08X - %08X\n";
 
 void GXCPInterruptHandler(s32 interrupt, OSContext* context) {
     gxdt->cpStatReg = GX_CP_REG_READ_U16(CP_STATUS);
@@ -120,7 +115,6 @@ void GXCPInterruptHandler(s32 interrupt, OSContext* context) {
         OSContext exceptionContext;
         u32 reg;
 
-        /* Local mirrors overflow/underflow paths so MWCC homes ctrl in r3. */
         reg = gxdt->cpCtrlReg;
         reg &= ~0x20;
         gxdt->cpCtrlReg = reg;
@@ -188,8 +182,8 @@ GXBool CPGPLinkCheck(void) {
     }
 
     if (overlap) {
-        OSReport(lbl_8054B8C0, (u32)CPUFifo.base, (u32)CPUFifo.end);
-        OSReport(lbl_8054B8D8, (u32)GPFifo.base, (u32)GPFifo.end);
+        OSReport("CPUFifo: %08X - %08X\n", (u32)CPUFifo.base, (u32)CPUFifo.end);
+        OSReport("GP Fifo: %08X - %08X\n", (u32)GPFifo.base, (u32)GPFifo.end);
     }
 
     return GX_FALSE;
@@ -262,7 +256,6 @@ void GXSetGPFifo(const GXFifoObj* fifo) {
         GPFifoReady = 0;
         CPGPLinked = 0;
         __GXFifoLink(GX_FALSE);
-        /* Retail clears bind_cpu @0x21 before bind_gp @0x22. */
         GPFifo.bind_cpu = GX_FALSE;
         GPFifo.bind_gp = GX_FALSE;
         OSRestoreInterrupts(en);
@@ -325,7 +318,6 @@ void __GXSaveFifo(void) {
     if (CPUFifoReady) {
         reg = GX_PI_REG_READ_U32(PI_REG_CPWRT);
         CPUFifo.writePtr = OSPhysicalToCached(GX_BITGET(reg, 3, 24) << 5);
-        /* Retail extrwi …,1,2 → MSB bit 2 / value bit 29. */
         CPUFifo.wrap = (u8)((reg >> 29) & 1);
     }
 

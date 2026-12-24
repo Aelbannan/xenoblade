@@ -38,13 +38,13 @@ public:
     // MML interpreter state. It is reached through the track's parser
     // parameters because MmlParser drives those fields directly.
     struct MmlParserParam {
-        // cmpFlag is a raw byte: the userproc callback rewrites it in place
-        // through SeqUserprocCallbackParam (retail stores it unnormalized).
+        // cmpFlag is a raw byte: the user callback rewrites it in place through
+        // SeqUserprocCallbackParam.
         bool cmpFlag;                         // at 0x0
         bool noteWaitFlag;                    // at 0x1
         bool tieFlag;                         // at 0x2
         // Set by MML_SET_MONOPHONIC: NoteOn then reuses the newest channel
-        // instead of allocating a new one (retail gates the block on it).
+        // instead of allocating a new one.
         bool monophonicFlag;                  // at 0x3
         CallStack callStack[CALL_STACK_MAX_DEPTH]; // at 0x4
         u8 callStackDepth;                    // at 0x1C

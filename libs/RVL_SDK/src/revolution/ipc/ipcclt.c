@@ -51,8 +51,6 @@ static DECOMP_INLINE s32 __ipcQueueRequest(IPCRequest* req) {
     s32 ret = IPC_RESULT_OK;
     s32 waiting;
 
-    /* True arm: `(u32)~0 - sent + queued + 1` → retail subfic/add in Reboot;
-       Ipc2 still colors the same C as subf. */
     waiting =
         (__responses.queued < __responses.sent)
             ? (s32)((u32)~0 - __responses.sent + __responses.queued + 1)
@@ -156,7 +154,6 @@ static void IpcReplyHandler(s32 intr, OSContext* ctx) {
         DECOMP_ASM_INSN_END
         DCInvalidateRange(&req->base, sizeof(IPCRequest));
 
-        /* GC/3.0a5.2 Petari switch → retail cmpwi6/bge/cmpwi8. */
         switch (req->base.fd) {
         case IPC_REQ_READ:
             req->base.rw.data = (req->base.rw.data != NULL)
@@ -680,7 +677,6 @@ s32 IOS_Ioctlv(s32 fd, s32 type, s32 inCount, s32 outCount,
 
 s32 IOS_IoctlvReboot(s32 fd, s32 type, s32 inCount, s32 outCount,
                      IPCIOVector* vectors) {
-    /* Petari shape: one inten. vec-then-nOut → mr r30,r6 / mr r29,r7; req queue → lis r29. */
     IPCRequestEx* rpc;
     s32 ret = 0;
     u32 inten;
@@ -728,8 +724,6 @@ s32 IOS_IoctlvReboot(s32 fd, s32 type, s32 inCount, s32 outCount,
     }
 
     if (__mailboxAck > 0) {
-        /* Open-coded send: `if (waiting == 0)` → retail bne-skip (shared
-           helper's if/else becomes beq+b here and adds 4 bytes). */
         s32 waiting;
         IPCRequestEx* sendReq;
 

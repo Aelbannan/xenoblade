@@ -1,7 +1,5 @@
-/* L2CAP internal definitions.
- *
- * The control block layout is the retail one (l2cb is 0x7E8 bytes); member names follow the
- * Bluetooth stack's l2c_int.h where the use is the same. */
+/* L2CAP internal definitions. Member names follow the Bluetooth stack's l2c_int.h where the use
+ * is the same. */
 #ifndef L2C_INT_H
 #define L2C_INT_H
 
@@ -244,6 +242,9 @@ extern void     l2c_link_processs_num_bufs(UINT16 num_lm_acl_bufs);
 extern void     l2c_link_role_changed(BD_ADDR bd_addr, UINT8 new_role);
 extern void     l2c_link_role_change_failed(void);
 extern void     l2c_link_segments_xmitted(BT_HDR *p_msg);
+/* Reassembly of a packet that arrives in several ACL buffers */
+extern BT_HDR   *l2cap_link_chk_pkt_start(BT_HDR *p_buf);
+extern BOOLEAN  l2cap_link_chk_pkt_end(void);
 extern void     l2c_pin_code_request(BD_ADDR bd_addr);
 
 #ifdef __cplusplus

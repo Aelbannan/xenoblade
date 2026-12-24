@@ -1,9 +1,6 @@
-// Decompiled: btm_discovery_db_init and btm_discovery_db_reset.
-//
-// These functions manage the BTM service-discovery database
-// (btm_cb.discovery_cb).
+// BTM service-discovery database (btm_cb.discovery_cb).
 
-#include <harness_catalog.h>
+#include <types.h>
 #include <string.h>
 
 #include "revolution/BTE/include/bt_target.h"

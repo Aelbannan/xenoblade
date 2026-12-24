@@ -1,4 +1,4 @@
-/* HID host internal definitions. The control block layout is the retail one (hh_cb is 0x404 bytes). */
+/* HID host internal definitions. */
 #ifndef HIDH_INT_H
 #define HIDH_INT_H
 

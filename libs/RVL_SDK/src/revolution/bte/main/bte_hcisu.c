@@ -3,7 +3,7 @@
 #include "revolution/bte/stack/include/btu.h"
 #include "revolution/bte/main/bte_hcisu.h"
 
-tHCI_IF *p_hcisu_if = NULL;
+const tHCI_IF *p_hcisu_if = NULL;
 tHCI_CFG *p_hcisu_cfg = NULL;
 
 void bte_hcisu_send(HC_BT_HDR *p_msg, UINT16 event)
@@ -16,7 +16,7 @@ void bte_hcisu_send(HC_BT_HDR *p_msg, UINT16 event)
         GKI_freebuf(p_msg);
 }
 
-void bte_hcisu_task(void)
+void bte_hcisu_task(UINT32 params)
 {
     if (p_hcisu_if)
     {

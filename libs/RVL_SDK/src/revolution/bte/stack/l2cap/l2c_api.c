@@ -1,5 +1,4 @@
-// L2CAP API functions - RVL retail slice.
-// High-level C reconstruction of the Broadcom BTE l2c_api module.
+// L2CAP API functions.
 
 
 #include <revolution/BTE/include/bt_target.h>
@@ -308,9 +307,8 @@ UINT8 L2CA_DataWrite (UINT16 cid, BT_HDR *p_data)
     return (L2CAP_DW_SUCCESS);
 }
 
-// L2CA_Ping is not present in Xenoblade retail .text; these named arrays
-// reproduce its trace strings in the retail .data (between L2CA_DataWrite and
-// L2CA_SetIdleTimeout).
+// Trace strings of L2CA_Ping. Nothing calls the function, so the linker dropped it; the strings
+// are still in .data.
 char s_l2ca_ping_bda[0x30] =
     "L2CA_Ping()  BDA: %02x-%02x-%02x-%02x-%02x-%02x";
 char s_l2ca_ping_no_lcb[0x1d] = "L2CAP - no LCB for L2CA_ping";
@@ -400,9 +398,9 @@ void L2CA_RegisterCompression (tL2CA_COMPRESS_CBACK *p_cback, UINT8 id)
 {
 }
 
-// L2CA_SetAclPriority/L2CA_SetCompression/L2CA_Flush/L2CA_GetNumQueuedBufs
-// are not present in Xenoblade retail .text; these named arrays reproduce
-// their trace strings in the retail .data tail.
+// Trace strings of L2CA_SetAclPriority, L2CA_SetCompression, L2CA_Flush and
+// L2CA_GetNumQueuedBufs. Nothing calls them, so the linker dropped them; the strings are still in
+// .data.
 char s_l2ca_acl_prio[0x38] =
     "L2CA_SetAclPriority()  bdaddr: %02x%02x%02x%02x%02x%02x";
 char s_l2ca_acl_prio_no_lcb[0x27] = "L2CAP - no LCB for L2CA_SetAclPriority";

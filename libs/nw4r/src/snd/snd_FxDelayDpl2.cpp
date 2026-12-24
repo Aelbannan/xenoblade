@@ -25,9 +25,6 @@ void FxDelayDpl2::ReleaseWorkBuffer() {
 }
 
 bool FxDelayDpl2::StartUp() {
-    // Retail inlines GetRequiredMemSize() here (the two AXFX bls appear in
-    // the StartUp body), so call it and let MWCC inline the same shape; the
-    // max value then flows from the inlined return in r3 like retail.
     u32 memSize = GetRequiredMemSize();
 
     if (memSize > GetAxfxImpl()->GetHeapTotalSize()) {
@@ -77,11 +74,6 @@ void FxDelayDpl2::Shutdown() {
 }
 
 bool FxDelayDpl2::SetParam(const detail::FxDelayParam& rParam) {
-    // Register-allocation-sensitive: MWCC assigns callee-saved locals in reverse
-    // declaration order (last-declared live local -> lowest r30/r31), so `memSize`
-    // (mono) is declared before `changed` to land mono in r31 and changed in r30.
-    // The heap-total is read through named `pHeap`/`total` locals so the DPL2
-    // memsize (`required`) keeps the call-return register r3 (matches retail).
     u32 memSize;
     u32 required;
 

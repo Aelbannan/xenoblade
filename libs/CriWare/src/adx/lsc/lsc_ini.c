@@ -1,11 +1,10 @@
 // Link stream controller: initialisation.
 // libs/CriWare/src/adx/lsc/lsc_ini.c
 
-#include <harness_catalog.h>
+#include <types.h>
 #include <string.h>
 #include "libs/CriWare/src/adx/lsc/lsc.h"
 
-// Retail build banner of the library.
 const char lsc_version_string[] = "\nLSC/WII Ver.2.30 Build:Oct 28 2009 21:11:24\n";
 
 __attribute__((aligned(8))) const char *const volatile lsc_build[2] = { // volatile-ok: CRI *_build banner pointer (see ahx_sjd.c)

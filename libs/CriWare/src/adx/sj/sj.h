@@ -45,6 +45,11 @@ void SJUNI_Finish(void);
 SJ SJRBF_Create(u8* buf, s32 size, s32 extra);
 SJ SJMEM_Create(u8* buf, s32 size);
 SJ SJUNI_Create(s32 mode, u8* work, s32 size);
+u8* SJRBF_GetBufPtr(SJ sj);
+s32 SJRBF_GetBufSize(SJ sj);
+s32 SJRBF_GetXtrSize(SJ sj); /* bytes behind the buffer that repeat its start */
+s32 SJMEM_GetBufSize(SJ sj);
+s32 SJUNI_GetNumChunk(SJ sj, s32 id);
 
 /* sj_err.c */
 void SJERR_CallErr(const char* msg);

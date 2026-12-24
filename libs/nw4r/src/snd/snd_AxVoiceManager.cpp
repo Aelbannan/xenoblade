@@ -11,10 +11,6 @@ AxVoiceManager& AxVoiceManager::GetInstance() {
     return instance;
 }
 
-// The constructor, GetRequiredMemSize(), Alloc(), Free() and
-// ReserveForFree() are fully inlined at every retail call site - the retail
-// split contains no out-of-line definitions for them - so they are marked
-// inline here to keep the translation unit within its .text budget.
 inline AxVoiceManager::AxVoiceManager() : mInitialized(false) {}
 
 AxVoiceManager::~AxVoiceManager() {}
@@ -129,8 +125,6 @@ inline void AxVoiceManager::Free(AxVoice* pVoice) {
     mFreeVoiceList.PushBack(pVoice);
 }
 
-// Inlines at every retail call site - no out-of-line definition exists in
-// the retail split.
 inline void AxVoiceManager::ReserveForFree(AxVoice* pVoice) {
     ut::AutoInterruptLock lock;
 

@@ -1,8 +1,5 @@
-// L2CAP utility functions - RVL retail slice.
-
-// High-level C reconstruction of the Broadcom BTE l2c_utils module:
-// link/channel/registration control block management and the L2CAP
-// signalling packet builders.
+// L2CAP utility functions: link/channel/registration control block management
+// and the L2CAP signalling packet builders.
 
 
 #include <string.h>

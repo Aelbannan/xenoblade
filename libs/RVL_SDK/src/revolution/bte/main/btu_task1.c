@@ -1,31 +1,20 @@
-// High-level C reconstruction of RVL_SDK/src/revolution/bte/main/btu_task1
-// Functions: btu_task_init, btu_task_msg_handler, btu_start_timer, btu_stop_timer
+// btu_task1.c - the Bluetooth upper layer task
 
 #include "revolution/bte/stack/include/btu.h"
 #include "revolution/os/OSTime.h"
 #include "revolution/bte/bta/sys/bta_sys.h"
+#include "revolution/bte/include/bte_common.h"
+#include "revolution/bte/stack/btm/btm_int.h"
+#include "revolution/bte/stack/hid/hidh_int.h"
+#include "revolution/bte/stack/l2cap/l2c_int.h"
+#include "revolution/bte/stack/rfcomm/rfc_int.h"
+#include "revolution/bte/stack/sdp/sdp_int.h"
 
-// Globals (in .sdata/.sbss) - defined here per retail btu_task1.o
 UINT8 btu_count = 1;
 INT32 execute_btu = 1;
 UINT32 _btu_g_count = 0;
 UINT32 _btu_last_timer_tick = 0;
 tBTU_CB btu_cb;
-
-// Forward declarations for functions in other TUs
-void btu_init_core(void);
-void BTE_InitStack(void);
-
-void l2c_rcv_acl_data(BT_HDR *p_msg);
-void l2c_link_segments_xmitted(BT_HDR *p_msg);
-void l2c_process_timeout(TIMER_LIST_ENT *p_tle);
-void btm_inq_rmt_name_failed(void);
-void btm_route_sco_data(BT_HDR *p_msg);
-void btm_dev_timeout(TIMER_LIST_ENT *p_tle);
-void btm_acl_timeout(TIMER_LIST_ENT *p_tle);
-void sdp_conn_timeout(UINT32 param);
-void rfcomm_process_timeout(TIMER_LIST_ENT *p_tle);
-void hidh_proc_repage_timeout(TIMER_LIST_ENT *p_tle);
 
 void btu_task_init(void)
 {
@@ -143,7 +132,7 @@ void btu_task_msg_handler(void)
                     l2c_process_timeout(p_tle);
                     break;
                 case 5:
-                    sdp_conn_timeout(p_tle->param);
+                    sdp_conn_timeout((tCONN_CB *)p_tle->param);
                     break;
                 case 10:
                     btm_inq_rmt_name_failed();

@@ -1,15 +1,10 @@
-// CriWare ADX: ADXF subsystem init/finalize (libs/CriWare/src/adx/adxf/adx_fini.c)
-//
-// Matches retail ADXF_Init / ADXF_Finish. Absorbed from criware_data:
-//   .rodata adxf_build (0x53) + .bss adxf_init_cnt (0x8 head).
+// adx_fini.c - start and end of the ADXF library
 
-#include <harness_catalog.h>
+#include <types.h>
 #include <string.h>
 #include "libs/CriWare/src/adx/adxf/adxf.h"
 
-// JP name for this CRI version string (.rodata, 0x53 bytes, scope:global,
-// data:string_table). The single array, including both embedded terminators,
-// is the whole object; the retail US/EU entry has linker tail padding.
+// Name from the JP map
 const char adxf_build[] = "\nADXF/WII Ver.7.71 Build:Oct 28 2009 21:11:19\n\0Append: MW4302 WII30Jul2008Patch04\n";
 
 s32 adxf_init_cnt = 0;

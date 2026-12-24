@@ -1,5 +1,3 @@
-// High-level C reconstruction of RVL_SDK/src/revolution/hbm/mix
-//
 // Home Button Mini library audio mixer (a fork of the RVL SDK MIX mixer).
 // Maintains 16 internal mixer channels; each is attached to an AX voice
 // (AXVPB) and drives its parameter block (main/AuxA/AuxB/AuxC mixes, VE,
@@ -7,10 +5,9 @@
 
 #include <types.h>
 #include <string.h>
-#include <revolution/ax/AXVPB.h>
+#include <revolution/AX.h>
+#include <revolution/hbm/HBMMIX.h>
 #include <revolution/os/OSInterrupt.h>
-
-extern "C" BOOL AXIsInit(void);
 
 typedef struct HBMMIXChannel {
     AXVPB* vpb;        // at 0x00 -- attached AX voice (NULL = free slot)
@@ -70,10 +67,9 @@ typedef struct HBMMIXChannel {
 #define HBMMIX_DB_MIN (-904)
 #define HBMMIX_DB_MAX 60
 
-// Per-frame volume delta divisor (retail codegen: mulhw 0x2AAAAAAB + srawi 4 = /96)
+// Audio samples per frame, over which a volume change is spread
 #define HBMMIX_DELTA_UNIT 96
 
-// Retail volume/pan tables (data-exact copies from build/us/asm/.../mix.s)
 u16 __HBMMIXVolumeTable[968] = {
     0x0000, 0x0001, 0x0001, 0x0001, 0x0001, 0x0001, 0x0001, 0x0001, 0x0001, 0x0001, 0x0001, 0x0001,
     0x0001, 0x0001, 0x0001, 0x0001, 0x0001, 0x0001, 0x0001, 0x0001, 0x0001, 0x0001, 0x0001, 0x0001,
@@ -246,8 +242,6 @@ void __HBMMIXSetPan(HBMMIXChannel* ch) {
     }
 }
 
-extern "C" {
-
 void HBMMIXInit(void) {
     s32 i;
 
@@ -317,9 +311,6 @@ void HBMMIXInitChannel(AXVPB* vpb, s32 input, s32 auxA, s32 pan, s32 fader) {
     ch->vMain = __HBMMIXGetVolume(input);
 
     ctrl = 0;
-    // NB: sum operand order is deliberate - MWCC rotates a top-level sum chain
-    // [s0,s1,s2] into loads [s2,s0,s1], so `fader + X + panFrontL` emits the
-    // retail load order (panFrontL, fader, X). Plain source order regresses.
     switch (__HBMMIXSoundMode) {
     case HBMMIX_MODE_MONO:
         ch->vL = __HBMMIXGetVolume(ch->fader + ch->panFrontL);
@@ -371,9 +362,6 @@ void HBMMIXInitChannel(AXVPB* vpb, s32 input, s32 auxA, s32 pan, s32 fader) {
     vpb->pb.ve.currentVolume = ch->vMain;
     vpb->pb.ve.currentDelta = 0;
 
-    // Walk pb.mix as a u16 stream: MWCC keeps `q` in a base register for the
-    // whole unrolled delta/value copy (retail materialises addi r3,r28,0x3e).
-    // Plain field stores fold back to direct offsets and break the match.
     u16* q = &vpb->pb.mix.vL;
     *q++ = ch->vL;
     if (vpb->pb.mix.vL != 0) {
@@ -541,11 +529,6 @@ void HBMMIXUpdateSettings(void) {
 
         if (ch->flags & HBMMIX_FLAG_MIX) {
             switch (__HBMMIXSoundMode) {
-            // NB: sum operand order is deliberate - MWCC emits a top-level pure
-            // sum chain [s0,s1,s2] as loads [s2,s0,s1] and a 4-chain [s0,s1,s2,s3]
-            // as loads [s3,s2,s0,s1] (chains ending in `- const` stay in source
-            // order). Each expression below is written so the emitted load order
-            // matches retail exactly; the sums are algebraically identical.
             case HBMMIX_MODE_MONO:
                 ch->vLTarget = __HBMMIXGetVolume(ch->fader + ch->panFrontL);
                 ch->vRTarget = __HBMMIXGetVolume(ch->fader + ch->panFrontL);
@@ -753,4 +736,3 @@ void HBMFreeIndexByKey(s32 key) {
     sIndex2IdTable[index] = -1;
 }
 
-} // extern "C"

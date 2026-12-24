@@ -1,5 +1,4 @@
-// Auto-scaffolded catalog TU for RVL_SDK/src/revolution/os/OSLaunch
-// Replace stubs with high-level C/C++ during decomp.
+// Relaunches the running title through the NAND boot info file.
 
 #include <types.h>
 #include <revolution/os/OSArena.h>
@@ -7,43 +6,27 @@
 #include <revolution/os/OSStateFlags.h>
 #include <revolution/os/OS.h>
 #include <revolution/esp/esp.h>
+#include <revolution/os/OSNandbootInfo.h>
+#include <revolution/os/OSPlayTime.h>
+
 #include <string.h>
 
-// Forward declarations for functions not in headers
-extern BOOL OSPlayTimeIsLimited(void);
-extern s32 __OSGetPlayTime(void* ticketView, u32* out1, s32* out2);
-extern void __OSWriteExpiredFlag(void);
-extern BOOL __OSCreateNandbootInfo(void);
-extern BOOL __OSWriteNandbootInfo(s32* arg0);
-
-// NANDBootInfo structure (stored at /shared2/sys/NANDBOOTINFO, 0x1020 bytes)
-typedef struct NANDBootInfo {
-    s32 checksum;        // 0x00
-    u8 UNK_0x04[6];      // 0x04
-    u8 appType;          // 0x0A
-    u8 field_0xB;        // 0x0B
-    u32 launchFlags;     // 0x0C
-    u8 UNK_0x10[8];      // 0x10
-    ESTitleId titleId;          // 0x18
-    u8 reserved[0x1000]; // 0x20
-} NANDBootInfo; // total 0x1020
-
-// 0x2000 MEM1 buffer: NANDBootInfo at 0xFE0 (0xFE0 + 0x1020 = 0x2000).
+// 0x2000 bytes from MEM1: the boot info occupies the end of the buffer.
 typedef struct OSLaunchBuf {
-    u8  _pad[0xFE0];
-    NANDBootInfo bootInfo;   // 0xFE0
+    u8 field_0x0[0x2000 - sizeof(OSNandbootInfo)];
+    OSNandbootInfo bootInfo; // at 0xFE0
 } OSLaunchBuf;
 
-void __OSRelaunchTitle(u32 flags) {
+void __OSRelaunchTitle(u32 resetCode) {
     ESTicketView* ticketView;
-    NANDBootInfo* bootInfo;
-    ESTitleId titleId __attribute__((aligned(32)));
+    OSNandbootInfo* bootInfo;
+    ESTitleId titleId ALIGN(32);
     void* buffer;
     s32 result;
     u32 count = 1;
-    u32 playTimeUsed;
-    s32 playTimeRemaining;
-    OSStateFlags state __attribute__((aligned(32)));
+    s32 limitType;
+    u32 remaining;
+    OSStateFlags state ALIGN(32);
     OSSetArenaLo((void*)0x81280000);
     OSSetArenaHi((void*)0x812F0000);
 
@@ -79,11 +62,11 @@ void __OSRelaunchTitle(u32 flags) {
 
     } else {
         if (OSPlayTimeIsLimited()) {
-            playTimeUsed = 0;
-            playTimeRemaining = -1;
-            __OSGetPlayTime(ticketView, &playTimeUsed, &playTimeRemaining);
+            limitType = 0;
+            remaining = -1;
+            __OSGetPlayTime(ticketView, &limitType, &remaining);
 
-            if (playTimeRemaining == 0) {
+            if (remaining == 0) {
                 __OSWriteExpiredFlag();
                 __OSReturnToMenuForError();
             }
@@ -97,14 +80,14 @@ void __OSRelaunchTitle(u32 flags) {
 
     bootInfo->titleId = titleId;
     bootInfo->appType = OSGetAppType();
-    bootInfo->field_0xB = 1;
-    bootInfo->launchFlags = flags | 0x80000000;
+    bootInfo->titleType = 1;
+    bootInfo->launchCode = resetCode | 0x80000000;
 
     __OSCreateNandbootInfo();
-    __OSWriteNandbootInfo((s32*)bootInfo);
+    __OSWriteNandbootInfo(bootInfo);
 
     __OSReadStateFlags(&state);
-    (&state)->BYTE_0x5 = 3;
+    state.BYTE_0x5 = 3;
     __OSWriteStateFlags(&state);
 
     if (ESP_LaunchTitle(titleId, ticketView) != 0)

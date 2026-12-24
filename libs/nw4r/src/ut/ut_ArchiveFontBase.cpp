@@ -3,7 +3,7 @@
 // The archive is read in pieces of any size; ConstructContext keeps the state
 // between two pieces. Each ConstructOp* step handles one part of the file.
 
-#include <harness_catalog.h>
+#include <types.h>
 #include <string.h>
 
 #include <nw4r/ut/ut_ArchiveFontBase.hpp>
@@ -20,9 +20,6 @@ namespace detail {
  *
  ******************************************************************************/
 
-// dont_inline: retail's PackedFont ctor CALLS this base ctor (bl
-// __ct__ArchiveFontBase) rather than letting -ipa inline+DSE it away when the
-// derived vptr overwrites (CScnBloom.cpp pattern).
 ArchiveFontBase::ArchiveFontBase() : mAdjustTable(NULL) {}
 
 ArchiveFontBase::~ArchiveFontBase() {}
@@ -152,8 +149,7 @@ bool ArchiveFontBase::IsValidResource(const void* pResource, u32 size) {
     }
 
     // The resource must be large enough to contain the first block
-    // (block size + its 0x10-byte header). Unsigned >= via MWCC's
-    // branchless compare idiom.
+    // (block size + its 0x10-byte header).
     u32 blockEnd = pBlock->size + 0x10;
     return size >= blockEnd;
 }

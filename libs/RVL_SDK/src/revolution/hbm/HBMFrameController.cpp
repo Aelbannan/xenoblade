@@ -30,10 +30,6 @@ void FrameController::calc() {
             stop();
         }
 
-        // Retail .rodata pool is 8 bytes: 1.0f (getLastFrame) then a dead
-        // 0.0f entry. Folded no-op keeps the pool layout; emits no code.
-        (void)(0.0f);
-
         break;
     }
 

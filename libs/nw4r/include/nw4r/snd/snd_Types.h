@@ -93,7 +93,6 @@ struct SoundAmbientParam {
     VoiceOutParam voiceOutParam[4];  // at 0x24
 };
 
-// US retail mangles these as nw4r::snd::PanMode / PanCurve (not detail::).
 enum PanMode {
     PAN_MODE_DUAL,
     PAN_MODE_BALANCE,

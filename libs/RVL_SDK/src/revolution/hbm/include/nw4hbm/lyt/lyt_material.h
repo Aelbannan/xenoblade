@@ -45,7 +45,7 @@ struct BitGXNums {
 
 /******************************************************************************
  *
- * GX memory offsets (inline like retail nw4hbm)
+ * GX memory offsets
  *
  ******************************************************************************/
 inline u32 CalcOffsetTexSRTAry(const BitGXNums& rNums) {
@@ -138,8 +138,6 @@ public:
     FindAnimationLink(AnimTransform* pAnimTrans); // at 0x20
     virtual void SetAnimationEnable(AnimTransform* pAnimTrans,
                                     bool enable); // at 0x24
-    /* Retail's Material vtable ends here: the AnimResource overloads are
-       NON-virtual members (not in the 0x28-byte vtable). */
     AnimationLink*
     FindAnimationLink(const AnimResource& rResource); // at 0x28
     void SetAnimationEnable(const AnimResource& rResource,

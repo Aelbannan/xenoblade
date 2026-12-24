@@ -1,5 +1,4 @@
-// High-level C reconstruction of bta_sys_conn.c
-// BTA system connection state notification
+// BTA system connection state notification.
 
 #include "revolution/bte/bta/sys/bta_sys_int.h"
 

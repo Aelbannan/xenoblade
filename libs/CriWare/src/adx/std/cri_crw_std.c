@@ -1,38 +1,32 @@
-#include <harness_catalog.h>
+#include <types.h>
+#include <stdio.h>
 #include <string.h>
 #include "libs/CriWare/src/adx/std/cri_crw_std.h"
 
-/* Real CriWare rodata object (JP map: cricrwstd_build, global linkage):
- * version stamp + append line in one string-table object (same shape as
- * cft_ver_str / DCT_version_str); retail 0x60 slot = 0x5A + link tail pad. */
+/* Name from the JP map */
 const char cricrwstd_build[] =
     "\nCRI CRW:STD/WII Ver.0.83 Build:Oct 28 2009 21:11:25\n\0"
     "Append: MW4302 WII30Jul2008Patch04\n";
 
-// name-guess: no retail name in config/{us,eu,jp}/symbols.txt (JP: local
-// lbl_80601360, size 0x20); slot 0 receives the version string.
+// name-guess: only the first slot is used, for the version string
 static void* sCriCrwVersionSlots[8];
 
 char* criCrw_GetVersion(void) {
     return sCriCrwVersionSlots[0] = (void*)cricrwstd_build;
 }
 
-char* strcpy(char*, const char*);
 char* CRICRW_Strcpy(char* dst, s32 size, const char* src) {
     return strcpy(dst, src);
 }
 
-char* strncpy(char* dest, const char* src, size_t n);
 char* CRICRW_Strncpy(char* dst, s32 size, const char* src, size_t n) {
     return strncpy(dst, src, n);
 }
 
-char* strcat(char*, const char*);
 char* CRICRW_Strcat(char* dst, s32 size, const char* src) {
     return strcat(dst, src);
 }
 
-char* strncat(char* dest, const char* src, size_t n);
 char* CRICRW_Strncat(char* dst, s32 size, const char* src, size_t n) {
     return strncat(dst, src, n);
 }
@@ -43,7 +37,6 @@ int CRICRW_Sprintf(char* dst, s32 size, const char* fmt, ...) {
     return vsprintf(dst, fmt, ap);
 }
 
-int vsprintf(char* s, const char* fmt, va_list ap);
 int CRICRW_Vsprintf(char* dst, s32 size, const char* fmt, va_list ap) {
     return vsprintf(dst, fmt, ap);
 }

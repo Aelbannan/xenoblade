@@ -1,7 +1,7 @@
 // ADXT library: start and end.
 // libs/CriWare/src/adx/adxt/adx_inis.c
 
-#include <harness_catalog.h>
+#include <types.h>
 #include <string.h>
 #include "libs/CriWare/src/adx/adxt/adx_tlk.h"
 #include "libs/CriWare/src/adx/adxf/adxf.h"
@@ -9,6 +9,7 @@
 #include "libs/CriWare/src/adx/adxt/adx_errs.h"
 #include "libs/CriWare/src/adx/svm/svm.h"
 #include "libs/CriWare/src/adx/sj/sj.h"
+#include "libs/CriWare/src/adx/std/cri_crw_std.h"
 
 s32 adxt_init_cnt = 0;
 s32 adxt_svr_id = 0;
@@ -18,16 +19,10 @@ s32 adxt_svr_fs_id = 0;
 s32 adxt_vsync_cnt = 0;
 static const char* cri_verstr_ptr = NULL;
 ADXT adxt_obj[ADXT_MAX_HN] = {{0}};
-// JP map name adxt_build (.rodata, size 0x54, align 8) owns this pair of build stamps.
 const struct { char build[0x30]; char append[0x24]; } adxt_build = {
     {"\nADXT/WII Ver.10.94 Build:Oct 28 2009 21:11:20\n"},
     {"Append: MW4302 WII30Jul2008Patch04\n"},
 };
-
-// Forward declarations for SVM functions
-
-char* criCrw_GetVersion(void);
-void ADXT_ExecLscSvr(void);
 
 // Errors of the libraries below are reported as errors of this one.
 void adxini_rnaerr_cbfn(void* obj, const char* msg) { ADXERR_CallErrFunc1_(msg); }

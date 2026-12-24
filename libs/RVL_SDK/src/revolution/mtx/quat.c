@@ -4,9 +4,7 @@
 
 #define MY_EPSILON 1e-5f
 
-// Forces the .sdata2 float constants into the retail emission order
-// (1e-5, 1.0, 0.0 before 0.5/3.0). Inlined into PSQUATNormalize below with
-// no emitted code (discarded comma expression).
+// Fixes the order of the constants in .sdata2: retail has 1e-5, 1.0 and 0.0 before 0.5 and 3.0.
 static inline void quat_force_literals(void) {
     (MY_EPSILON, 1.0f, 0.0f);
 }

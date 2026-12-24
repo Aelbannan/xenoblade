@@ -185,8 +185,6 @@ CharWidths RomFont::GetCharWidths(u16 ch) const {
 }
 
 void RomFont::GetGlyph(Glyph* pGlyph, u16 ch) const {
-    // MWCC allocates stack in reverse declaration order.
-    // Retail layout: sp+8 buffer, sp+12 width, sp+16 y, sp+20 x, sp+24 pTexture
     void* pTexture;
     u32 x;
     u32 y;

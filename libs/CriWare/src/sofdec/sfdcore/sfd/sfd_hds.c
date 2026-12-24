@@ -1,12 +1,11 @@
 // Analysis of the Sofdec header of a player.
 // libs/CriWare/src/sofdec/sfdcore/sfd/sfd_hds.c
 
-#include <harness_catalog.h>
+#include <types.h>
 #include <string.h>
 #include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_int.h"
 #include "libs/CriWare/src/sofdec/sfdcore/sfh/sfh_types.h"
 
-extern s32 SFMPS_GetConcatCnt(SfdHandle* self);
 
 void sfhds_DoProcessHdr(SFHContext* hdr, SfdHdrInfo* out);
 void sfhds_AnlyVideo(SFHContext* self, u32 a, s32* out);
@@ -119,7 +118,7 @@ s32 SFHDS_SetHdr(SfdHandle* self, s32 type, u8* buf, s32 size, s32* outFlag) {
         } else if (SFMPS_GetConcatCnt(self) > 0) {
             fhd = NULL;
         } else {
-            fhd = (SfdFhd*)&self->see.avplay->hdrImage;
+            fhd = &self->see.avplay->fhd;
         }
         if (fhd != NULL) {
             *fhd = self->fhd;
@@ -144,7 +143,7 @@ void SFHDS_ReprocessHdr(SfdHandle* self) {
     } else if (SFMPS_GetConcatCnt(self) > 0) {
         fhd = NULL;
     } else {
-        fhd = (SfdFhd*)&self->see.avplay->hdrImage;
+        fhd = &self->see.avplay->fhd;
     }
 
     if (fhd != NULL) {
@@ -416,7 +415,7 @@ int SFHDS_GetMuxVerNum(SfdHandle* self) {
     return 0;
 }
 
-int SFHDS_GetColType(SfdHandle* self) {
+s32 SFHDS_GetColType(SfdHandle* self) {
     SfdHdrInfo* info = &self->fhd.info;
     s32* video = info->video;
     if (info->active == 0) return -1;

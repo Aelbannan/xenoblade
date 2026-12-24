@@ -2,10 +2,6 @@
 #include <nw4r/math.h>
 #include <nw4r/ut.h>
 
-// Retail sdata2 float pool (nw4r_data.s): GetAnmResult loads these via SDA21
-// relocs (1.0f = 1.0f, 0.0f = 0.0f); declaring them as
-// extern keeps the reloc names retail-identical and emits no .sdata2 here.
-
 namespace nw4r {
 namespace g3d {
 namespace {

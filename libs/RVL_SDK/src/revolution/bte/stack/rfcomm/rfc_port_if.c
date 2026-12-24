@@ -1,7 +1,6 @@
-// Decompiled: libs/RVL_SDK/src/revolution/bte/stack/rfcomm/rfc_port_if.c
-// High-level C reconstruction of the RFCOMM port-interface layer.
+// RFCOMM port-interface layer.
 
-#include <harness_catalog.h>
+#include <types.h>
 
 #include "revolution/BTE/stack/rfcomm/rfc_int.h"
 

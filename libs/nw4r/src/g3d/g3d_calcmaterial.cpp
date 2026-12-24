@@ -20,10 +20,7 @@ void CalcMaterialDirectly(ResMdl mdl, AnmObjTexPat* pAnmTexPat,
                                  pResult);
         }
 
-        // Texture SRT animation.
-        // NOTE: texSrt is declared before indMtx to match retail instruction
-        // scheduling (the indMtx address computation must be hoisted into the
-        // GetResTexSrt load slot).
+        // Texture SRT animation
         if (pAnmTexSrt != NULL && pAnmTexSrt->TestExistence(i)) {
             ResTexSrt texSrt = mat.GetResTexSrt();
             ResMatIndMtxAndScale indMtx = mat.GetResMatIndMtxAndScale();

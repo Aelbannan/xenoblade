@@ -16,8 +16,6 @@
  *
  ******************************************************************************/
 
-/* RVL retail slice: only the 8 symbols in gki_time.s (ogws/Petari donors adapted). */
-
 #include <revolution/BTE/gki/platform/gki_int.h>
 
 #ifndef BT_ERROR_TRACE_0
@@ -120,7 +118,6 @@ void GKI_start_timer(UINT8 tnum, INT32 ticks, BOOLEAN is_continuous) {
         break;
     }
 
-    /* Inline gki_adjust_timer_count (not a separate retail symbol). */
     if (!bad_timer && orig_ticks > 0) {
         if (gki_cb.com.OSNumOrigTicks == 0 ||
             (orig_ticks < gki_cb.com.OSTicksTilExp && gki_cb.com.OSTicksTilExp > 0)) {

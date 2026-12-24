@@ -267,7 +267,6 @@ void Channel::Update(bool periodic) {
         for (int i = 0; i < WPAD_MAX_CONTROLLERS; i++) {
             mVoice->SetRemoteOutVolume(i, remoteOutVolume[i]);
             mVoice->SetRemoteSend(i, remoteSend[i]);
-            // Retail passes remoteSend here, not remoteFxSend.
             mVoice->SetRemoteFxSend(i, remoteSend[i]);
         }
     }

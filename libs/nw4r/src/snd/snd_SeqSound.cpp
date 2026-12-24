@@ -41,75 +41,12 @@ void SeqSound::Prepare(const void* pBase, s32 seqOffset,
 
 void SeqSound::Prepare(ut::FileStream* pStream, s32 seqOffset,
                        SeqPlayer::OffsetType startType, int startOffset) {
-    // The shared header places the tail members 8 bytes above their retail
-    // offsets, so access them through a retail-layout overlay (same pattern
-    // as the MoveBlocksRetail overlay in snd_StrmSound.cpp).
-    // Retail also inlines LoadData() here; keep its check ordering.
-    struct SeqSoundRetail {
-        u8 _pad[0x298];
-        s32 mSeqOffset;                          // at 0x298
-        SeqPlayer::OffsetType mStartOffsetType;  // at 0x29C
-        int mStartOffset;                        // at 0x2A0
-        bool mLoadingFlag;                       // at 0x2A4
-        ut::FileStream* mFileStream;             // at 0x2A8
-        u8 _pad2[0x4B0 - 0x2B0];
-        struct { // mirrors SeqLoadTask tail (fileStream at task+0x10)
-            u8 _task[0x10];
-            ut::FileStream* fileStream;
-            void* buffer;
-            int bufferSize;
-            void (*callback)(bool, const void*, void*);
-            SeqSound* callbackData;
-        } mSeqLoadTask;                          // at 0x4AC
-    };
+    mFileStream = pStream;
+    mSeqOffset = seqOffset;
+    mStartOffsetType = startType;
+    mStartOffset = startOffset;
 
-    SeqSoundRetail* p = reinterpret_cast<SeqSoundRetail*>(this);
-
-    // Retail PlayerHeap::Alloc is virtual (stale shared header declares it
-    // non-virtual), so call it through a vtable-shape mirror.
-    struct PlayerHeapMirror {
-        virtual void* slot0();
-        virtual void* Alloc(u32 size);
-    };
-
-    p->mFileStream = pStream;
-    p->mSeqOffset = seqOffset;
-    p->mStartOffsetType = startType;
-    p->mStartOffset = startOffset;
-    p->mLoadingFlag = true;
-
-    // Mirrors LoadData()'s early-return structure after inlining.
-    bool ok;
-    s32 size;
-    PlayerHeapMirror* pHeap =
-        reinterpret_cast<PlayerHeapMirror*>(GetPlayerHeap());
-    if (pHeap == NULL) {
-        ok = false;
-        goto check;
-    }
-
-    {
-        size = p->mFileStream->GetSize();
-        void* pData = pHeap->Alloc(size);
-
-        if (pData == NULL) {
-            ok = false;
-            goto check;
-        }
-
-        p->mSeqLoadTask.fileStream = p->mFileStream;
-        p->mSeqLoadTask.buffer = pData;
-        p->mSeqLoadTask.bufferSize = size;
-        p->mSeqLoadTask.callback = NotifyLoadAsyncEndSeqData;
-        p->mSeqLoadTask.callbackData = this;
-
-        TaskManager::GetInstance().AppendTask(
-            reinterpret_cast<Task*>(&p->mSeqLoadTask));
-        ok = true;
-    }
-
-check:
-    if (!ok) {
+    if (!LoadData(NotifyLoadAsyncEndSeqData, this)) {
         Shutdown();
     }
 }
@@ -171,9 +108,6 @@ void SeqSound::SetPlayerPriority(int priority) {
     mManager->UpdatePriority(this, BasicSound::CalcCurrentPlayerPriority());
 }
 
-// The manager's public UpdatePriority() inlines to exactly the retail body:
-// AutoLock(OSLockMutex/OSUnlockMutex around one Erase + one sorted Insert by
-// CalcCurrentPlayerPriority).
 void SeqSound::OnUpdatePlayerPriority() {
     mManager->UpdatePriority(this, CalcCurrentPlayerPriority());
 }

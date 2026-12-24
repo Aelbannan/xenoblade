@@ -8,7 +8,6 @@
 
 const char* __AIVersion = "<< RVL_SDK - AI \trelease build: Feb 27 2009 10:01:30 (0x4302_145) >>";
 
-// 8-byte retail .sbss slot: callback at +0, 4-byte alignment gap at +4.
 static AIDMACallback __AID_Callback;
 
 static void* __CallbackStack;

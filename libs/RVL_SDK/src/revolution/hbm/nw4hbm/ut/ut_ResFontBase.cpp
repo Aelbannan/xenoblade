@@ -62,7 +62,6 @@ CharWidths ResFontBase::GetDefaultCharWidths() const {
 }
 
 void ResFontBase::SetDefaultCharWidths(const CharWidths& rWidths) {
-    // Match-pinned byte copy (struct assignment / field stores change codegen).
     u8* dst = reinterpret_cast<u8*>(&mFontInfo->defaultWidth);
     const u8* src = reinterpret_cast<const u8*>(&rWidths);
     dst[0] = src[0];

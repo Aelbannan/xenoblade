@@ -4,9 +4,6 @@ namespace nw4r {
 namespace g3d {
 namespace detail {
 
-// Retail 0.0f constant (sdata2 0.0); referenced by name so the
-// PS-store kernels' lfs stays sda21-addressed and this TU stays data-free.
-
 void Copy32ByteBlocks(register void* pDst, register const void* pSrc,
                       register u32 size) {
     register f32 work0, work1, work2, work3;

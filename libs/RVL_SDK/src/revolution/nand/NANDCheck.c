@@ -3,7 +3,6 @@
 
 #include <stdio.h>
 
-/* /meta and /ticket live in .sdata; title paths in .data (retail layout). */
 const char* USER_DIR_LIST[] = {
     "/meta",
     "/ticket",
@@ -20,7 +19,6 @@ const char* USER_DIR_LIST[] = {
 
 void nandUserAreaCallback(s32 result, void* arg);
 
-/* Land at retail 0xAC / 0xC4; postprocess renames + sizes to lbl_805512*. Raw MATCH: no trailing pad. */
 static char s_nandUserAreaCallbackName[] = "nandUserAreaCallback";
 static char s_nandUserAreaCallbackFmt[] = "Illegal status is detected at %s()";
 

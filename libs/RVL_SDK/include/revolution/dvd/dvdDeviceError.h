@@ -6,6 +6,7 @@ extern "C" {
 #endif
 
 BOOL __DVDCheckDevice(void);
+void __DVDShowDeviceErrorMessage(void);
 
 #ifdef __cplusplus
 }

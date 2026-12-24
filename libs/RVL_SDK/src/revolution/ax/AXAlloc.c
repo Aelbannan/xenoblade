@@ -59,8 +59,7 @@ void __AXPushFreeStack(AXVPB* vpb) {
 
 // unused in Xenoblade retail as standalone symbols: __AXPopFreeStack,
 // __AXPopCallbackStack, __AXPushStackHead, __AXPopStackFromBottom,
-// __AXInitVoiceStacks (retail inlines them; keep static inline so callers
-// compile to the retail bytes without emitting orphans).
+// __AXInitVoiceStacks (inlined into their callers).
 
 static inline AXVPB* __AXPopFreeStack(void) {
     AXVPB* head = __AXStackHead[AX_PRIORITY_FREE];

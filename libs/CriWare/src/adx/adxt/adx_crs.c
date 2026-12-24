@@ -1,11 +1,8 @@
-// Auto-scaffolded catalog TU for CriWare/src/adx/adxt/adx_crs
-// Replace stubs with high-level C/C++ during decomp.
+// adx_crs.c - critical section of the ADXT library
 
-#include <harness_catalog.h>
+#include <types.h>
 
-/* Ref-count + lock state live in the retail .bss slice at 0x805E6378;
- * JP symbols.txt names the first word adxcrs_lvl. */
-s32 adxcrs_lvl = 0;
+s32 adxcrs_lvl = 0; /* name from the JP map */
 volatile s32 adxcrs_init_count = 0;
 
 void ADXCRS_Init(void) {

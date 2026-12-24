@@ -1,19 +1,9 @@
 #include <nw4r/snd.h>
 
-// Retail .sdata2 pool constant 1.0f, referenced by name so the SDA21
-// float relocation matches the stripped retail object (PLAN.md §17.6).
-
-namespace {
-
-} // namespace
-
 namespace nw4r {
 namespace snd {
 namespace detail {
 
-// Retail has no standalone IsValidFileHeader symbol: MWCC inlines it into
-// the constructor, so the body is defined inline here to avoid emitting an
-// extra out-of-line copy (same approach as snd_BankFile.cpp).
 inline bool WsdFileReader::IsValidFileHeader(
     const ut::BinaryFileHeader* pFileHeader) {
     if (pFileHeader->signature != SIGNATURE) {

@@ -1,73 +1,11 @@
-// Auto-scaffolded catalog TU for RVL_SDK/src/revolution/bte/stack/sdp/sdp_db
-// Replace stubs with high-level C/C++ during decomp.
+/* sdp_db.c - database of the local SDP records (BTE stack) */
 
-#include <harness_catalog.h>
+#include <types.h>
 #include <string.h>
 
-typedef unsigned char UINT8;
-typedef unsigned short UINT16;
-typedef unsigned long UINT32;
-typedef unsigned char BOOLEAN;
+#include "revolution/BTE/stack/sdp/sdp_int.h"
 
-#define UUID_DESC_TYPE 3
-#define DATA_ELE_SEQ_DESC_TYPE 6
-
-#define SDP_MAX_RECORDS 0x14
-#define SDP_MAX_ATTR_PER_RECORD 0x19
-#define SDP_MAX_ATTR_LEN 0x50
-#define SDP_MAX_PAD_LEN 0x15E
-#define SIZE_TWO_BYTES 0x1
-
-typedef struct {
-    UINT32 len;            /* 0x00 */
-    UINT8 *value_ptr;      /* 0x04 */
-    UINT16 attr_id;        /* 0x08 */
-    UINT8 type;            /* 0x0A */
-    UINT8 _pad2;           /* 0x0B */
-} tSDP_ATTRIBUTE;          /* 0x0C */
-
-typedef struct {
-    UINT32 record_handle;              /* 0x00 */
-    UINT32 attr_data_end;              /* 0x04 */
-    UINT16 num_attributes;             /* 0x08 */
-    UINT8 _pad2[2];                    /* 0x0A */
-    tSDP_ATTRIBUTE attribute[SDP_MAX_ATTR_PER_RECORD]; /* 0x0C */
-    UINT8 attr_data[0x298 - 0x0C - SDP_MAX_ATTR_PER_RECORD * 0x0C]; /* 0x138 */
-} tSDP_RECORD;                          /* 0x298 */
-
-typedef struct {
-    UINT16 num_uuid;         /* 0x00 */
-    struct {
-        UINT16 len;          /* 0x02 (entry + 0) */
-        UINT8 value[0x10];   /* 0x04 (entry + 2) */
-    } uuid_entry[1];         /* stride 0x12 */
-} tSDP_UUID_SEQ;
-
-typedef struct {
-    UINT32 di_primary_handle;
-    UINT8 brcm_di_registered;
-    UINT8 _pad1;
-    UINT16 num_records;
-    tSDP_RECORD record[1];
-} tSDP_DB;
-
-typedef struct {
-    UINT8 _pad[0x121c];
-    tSDP_DB server_db;
-    UINT8 _pad2[0x3174];
-    UINT8 trace_level;
-} tSDP_CB;
-
-extern tSDP_CB sdp_cb;
-extern UINT8 *sdpu_get_len_from_type(UINT8 *p, UINT8 type, UINT32 *p_len);
-extern BOOLEAN sdpu_compare_uuid_arrays(UINT8 *p_uuid1, UINT32 len1, UINT8 *p_uuid2, UINT32 len2);
-extern BOOLEAN SDP_AddAttribute(UINT32 handle, UINT16 attr_id, UINT8 attr_type, UINT32 attr_len, UINT8 *p_val);
-extern BOOLEAN SDP_DeleteAttribute(UINT32 handle, UINT16 attr_id);extern void LogMsg_2(UINT32 level, const char *fmt, UINT32 arg1, UINT32 arg2);
-
-tSDP_RECORD *sdp_db_service_search(tSDP_RECORD *p_rec, tSDP_UUID_SEQ *p_seq);  // defined below
-BOOLEAN find_uuid_in_seq(UINT8 *p, UINT32 seq_len, UINT8 *p_uuid, UINT32 uuid_len, int nest_level);
-
-
+BOOLEAN find_uuid_in_seq(UINT8 *p, UINT32 seq_len, UINT8 *p_uuid, UINT16 uuid_len, int nest_level);
 
 /*******************************************************************************
  **
@@ -94,7 +32,7 @@ tSDP_RECORD *sdp_db_service_search(tSDP_RECORD *p_rec, tSDP_UUID_SEQ *p_seq)
     }
 
     for (; p_rec < p_end; p_rec++) {
-        for (xx = 0; xx < p_seq->num_uuid; xx++) {
+        for (xx = 0; xx < p_seq->num_uids; xx++) {
             tSDP_ATTRIBUTE *p_attr = &p_rec->attribute[0];
 
             for (yy = 0; yy < p_rec->num_attributes; yy++, p_attr++) {
@@ -117,15 +55,14 @@ tSDP_RECORD *sdp_db_service_search(tSDP_RECORD *p_rec, tSDP_UUID_SEQ *p_seq)
         }
 
         /* Every uuid in the sequence matched this record */
-        if (xx == p_seq->num_uuid)
+        if (xx == p_seq->num_uids)
             return p_rec;
     }
 
     return NULL;
 }
 
-
-BOOLEAN find_uuid_in_seq(UINT8 *p, UINT32 seq_len, UINT8 *p_uuid, UINT32 uuid_len, int nest_level) {
+BOOLEAN find_uuid_in_seq(UINT8 *p, UINT32 seq_len, UINT8 *p_uuid, UINT16 uuid_len, int nest_level) {
     UINT8 *p_end = p + seq_len;
     UINT8 type;
     UINT32 len;
@@ -152,7 +89,6 @@ BOOLEAN find_uuid_in_seq(UINT8 *p, UINT32 seq_len, UINT8 *p_uuid, UINT32 uuid_le
     return FALSE;
 }
 
-
 tSDP_RECORD *sdp_db_find_record(UINT32 handle) {
     tSDP_RECORD *p_rec;
     tSDP_RECORD *p_end = sdp_cb.server_db.record + sdp_cb.server_db.num_records;
@@ -165,20 +101,21 @@ tSDP_RECORD *sdp_db_find_record(UINT32 handle) {
     return NULL;
 }
 
-void *sdp_db_find_attr_in_rec(void *rec, unsigned short attr_id_low, unsigned short attr_id_high) {
-    tSDP_RECORD* record = (tSDP_RECORD*)rec;
-    unsigned short num_attr = record->num_attributes;
-    tSDP_ATTRIBUTE* attr_ptr = &record->attribute[0];
-    unsigned short i = 0;
-    while (i < num_attr) {
-        unsigned short attr_id = attr_ptr->attr_id;
-        if (attr_id >= attr_id_low && attr_id <= attr_id_high) {
-            return attr_ptr;
+tSDP_ATTRIBUTE *sdp_db_find_attr_in_rec(tSDP_RECORD *p_rec, UINT16 start_attr, UINT16 end_attr) {
+    UINT16 num_attributes = p_rec->num_attributes;
+    tSDP_ATTRIBUTE *p_at = &p_rec->attribute[0];
+    UINT16 xx = 0;
+
+    while (xx < num_attributes) {
+        UINT16 id = p_at->id;
+
+        if (id >= start_attr && id <= end_attr) {
+            return p_at;
         }
-        i++;
-        attr_ptr++;
+        xx++;
+        p_at++;
     }
-    return 0;
+    return NULL;
 }
 
 UINT32 SDP_CreateRecord(void) {
@@ -202,7 +139,7 @@ UINT32 SDP_CreateRecord(void) {
         buf[2] = (UINT8)(handle >> 8);
         buf[3] = (UINT8)handle;
 
-        SDP_AddAttribute(handle, 0, 1, 4, buf);
+        SDP_AddAttribute(handle, ATTR_ID_SERVICE_RECORD_HDL, UINT_DESC_TYPE, 4, buf);
 
         handle = db->record[db->num_records - 1].record_handle;
     } else {
@@ -219,7 +156,7 @@ BOOLEAN SDP_DeleteRecord(UINT32 handle) {
     if (handle == 0 || sdp_cb.server_db.num_records == 0) {
         sdp_cb.server_db.num_records = 0;
         sdp_cb.server_db.di_primary_handle = 0;
-        sdp_cb.server_db.brcm_di_registered = 0;
+        sdp_cb.server_db.brcm_di_registered = FALSE;
         return TRUE;
     }
 
@@ -237,7 +174,7 @@ BOOLEAN SDP_DeleteRecord(UINT32 handle) {
 
             if (sdp_cb.server_db.di_primary_handle == handle) {
                 sdp_cb.server_db.di_primary_handle = 0;
-                sdp_cb.server_db.brcm_di_registered = 0;
+                sdp_cb.server_db.brcm_di_registered = FALSE;
             }
 
             return TRUE;
@@ -247,10 +184,6 @@ BOOLEAN SDP_DeleteRecord(UINT32 handle) {
     return FALSE;
 }
 
-// .data log strings in retail pool order (0x98): MWCC pools function-scope
-// literals in reverse definition order, so file-scope tables pin the layout.
-// Unsized string arrays give retail st_size (strlen+1); MWCC still pads the
-// pooled bytes to 4-byte boundaries. Call sites reference these arrays.
 static char s_sdpAddAttrLog[] = "SDP_AddAttribute: attr_len:%d too long. truncate to (%d)";
 static char s_sdpAddUuidLog[] = "SDP_AddUuidSequence - too long, add %d uuids of %d";
 static char s_sdpDeletingLog[] = "Deleting attr_id 0x%04x for handle 0x%x";
@@ -267,17 +200,17 @@ BOOLEAN SDP_AddAttribute(UINT32 handle, UINT16 attr_id, UINT8 attr_type,
             /* found the record - check the attribute */
             p_attr = &p_rec->attribute[0];
             for (zz = 0; zz < p_rec->num_attributes; zz++, p_attr++) {
-                if (p_attr->attr_id == attr_id) {
+                if (p_attr->id == attr_id) {
                     /* delete the attribute */
                     SDP_DeleteAttribute(handle, attr_id);
                     break;
                 }
-                if (p_attr->attr_id > attr_id) {
+                if (p_attr->id > attr_id) {
                     break;
                 }
             }
 
-            if (p_rec->num_attributes == SDP_MAX_ATTR_PER_RECORD) {
+            if (p_rec->num_attributes == SDP_MAX_REC_ATTR) {
                 return FALSE;
             }
 
@@ -292,30 +225,27 @@ BOOLEAN SDP_AddAttribute(UINT32 handle, UINT16 attr_id, UINT8 attr_type,
             }
 
             p_rec->num_attributes++;
-            p_attr->attr_id = attr_id;
+            p_attr->id = attr_id;
             p_attr->len = attr_len;
             p_attr->type = attr_type;
 
-            if (p_rec->attr_data_end + attr_len >= SDP_MAX_PAD_LEN) {
-                if (sdp_cb.trace_level >= 2) {
-                    LogMsg_2(0xA0001,
-                             s_sdpAddAttrLog,
-                             attr_len, SDP_MAX_PAD_LEN - p_rec->attr_data_end);
-                }
-                attr_len = SDP_MAX_PAD_LEN - p_rec->attr_data_end;
-                p_val[SDP_MAX_PAD_LEN - p_rec->attr_data_end] = 0;
-                p_val[SDP_MAX_PAD_LEN + 1 - p_rec->attr_data_end] = 0;
+            if (p_rec->free_pad_ptr + attr_len >= SDP_MAX_PAD_LEN) {
+                SDP_TRACE_WARNING2(s_sdpAddAttrLog,
+                             attr_len, SDP_MAX_PAD_LEN - p_rec->free_pad_ptr);
+                attr_len = SDP_MAX_PAD_LEN - p_rec->free_pad_ptr;
+                p_val[SDP_MAX_PAD_LEN - p_rec->free_pad_ptr] = 0;
+                p_val[SDP_MAX_PAD_LEN + 1 - p_rec->free_pad_ptr] = 0;
             }
 
             if (attr_len != 0 && p_val != NULL) {
-                memcpy(&p_rec->attr_data[p_rec->attr_data_end], p_val, attr_len);
-                p_attr->value_ptr = &p_rec->attr_data[p_rec->attr_data_end];
-                p_rec->attr_data_end += attr_len;
+                memcpy(&p_rec->attr_pad[p_rec->free_pad_ptr], p_val, attr_len);
+                p_attr->value_ptr = &p_rec->attr_pad[p_rec->free_pad_ptr];
+                p_rec->free_pad_ptr += attr_len;
             }
 
             if (handle == sdp_cb.server_db.di_primary_handle &&
-                attr_id == 0x8001) {
-                sdp_cb.server_db.brcm_di_registered = 1;
+                attr_id == ATTR_ID_EXT_BRCM_VERSION) {
+                sdp_cb.server_db.brcm_di_registered = TRUE;
             }
             return TRUE;
         }
@@ -337,9 +267,7 @@ BOOLEAN SDP_AddUuidSequence(UINT32 handle, UINT16 attr_id, UINT16 num_uuids, UIN
         *p++ = (UINT8)*p_uuids;
 
         if ((p - buff) > max_len) {
-            if (sdp_cb.trace_level >= 2) {
-                LogMsg_2(0xa0001, s_sdpAddUuidLog, xx, num_uuids);
-            }
+            SDP_TRACE_WARNING2(s_sdpAddUuidLog, xx, num_uuids);
             break;
         }
     }
@@ -361,7 +289,7 @@ BOOLEAN SDP_AddServiceClassIdList(UINT32 handle, UINT16 num_services, UINT16 *p_
         p_service_ids++;
     }
 
-    return SDP_AddAttribute(handle, 1, DATA_ELE_SEQ_DESC_TYPE, (UINT32)(p - buff), buff);
+    return SDP_AddAttribute(handle, ATTR_ID_SERVICE_CLASS_ID_LIST, DATA_ELE_SEQ_DESC_TYPE, (UINT32)(p - buff), buff);
 }
 
 BOOLEAN SDP_DeleteAttribute(UINT32 handle, UINT16 attr_id)
@@ -377,14 +305,11 @@ BOOLEAN SDP_DeleteAttribute(UINT32 handle, UINT16 attr_id)
         {
             tSDP_ATTRIBUTE *p_attr = &p_rec->attribute[0];
 
-            if (sdp_cb.trace_level >= 3)
-            {
-                LogMsg_2(0xA0002, s_sdpDeletingLog, attr_id, handle);
-            }
+            SDP_TRACE_API2(s_sdpDeletingLog, attr_id, handle);
 
             for (xx = 0; xx < p_rec->num_attributes; xx++, p_attr++)
             {
-                if (p_attr->attr_id == attr_id)
+                if (p_attr->id == attr_id)
                 {
                     pad_ptr = p_attr->value_ptr;
                     len = p_attr->len;
@@ -409,14 +334,14 @@ BOOLEAN SDP_DeleteAttribute(UINT32 handle, UINT16 attr_id)
 
                     if (len)
                     {
-                        xx = (UINT16)(p_rec->attr_data_end -
-                                      (UINT32)((pad_ptr + len) - p_rec->attr_data));
+                        xx = (UINT16)(p_rec->free_pad_ptr -
+                                      (UINT32)((pad_ptr + len) - p_rec->attr_pad));
 
                         for (yy = 0; yy < xx; yy++, pad_ptr++)
                         {
                             *pad_ptr = *(pad_ptr + len);
                         }
-                        p_rec->attr_data_end -= len;
+                        p_rec->free_pad_ptr -= len;
                     }
 
                     return TRUE;

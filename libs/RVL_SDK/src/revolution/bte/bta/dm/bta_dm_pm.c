@@ -1,5 +1,4 @@
-// Decompiled: bta_dm_pm.c - BTA device management power management
-// High-level C reconstruction of RVL_SDK/src/revolution/bte/bta/dm/bta_dm_pm
+// BTA device manager power management.
 
 #include <string.h>
 

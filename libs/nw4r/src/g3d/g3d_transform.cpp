@@ -8,13 +8,6 @@ namespace detail {
 #if defined(__MWERKS__) && !defined(NONMATCHING)
 
 // Isolated Gekko paired-single backend (PLAN.md §17.6).
-// Wii/MWCC matching build: the retail nw4r SDK compiled these kernels as
-// whole `asm` function bodies (psq_l/ps_merge10/ps_mul/ps_msub/ps_madd/
-// ps_abs/ps_cmpo0/fres/ps_nmsub/ps_muls0/psq_st + minimal memory/branch
-// support).  MWCC reschedules register-operand ASM() blocks and recolors
-// FPRs, so only the SDK kernel bodies reproduce the retail byte stream.
-// See libs/nw4r/include/nw4r/g3d/detail/g3d_transform_ps.inl for the full
-// exception record (opcode set, guard, fallback).
 #include "nw4r/g3d/detail/g3d_transform_ps.inl"
 
 #else
@@ -24,20 +17,8 @@ namespace detail {
  * 3x3 inverse kernels shared by CalcViewNrmMtx / CalcViewTexMtx /
  * CalcInvWorldMtx -- scalar fallback for PC / NONMATCHING builds.
  *
- * Retail implements these with Gekko paired-single SIMD (psq_l, ps_merge10,
- * ps_mul, ps_msub, ps_madd, fres, ps_nmsub, ps_muls0, ps_cmpo0). The scalar
- * C++ below computes the identical function and is portable to any host
- * toolchain (PC port). It will not byte-match the retail PS instruction
- * stream -- the acceptance target is EQUIVALENT_MATCH, not FULL_MATCH.
- *
- * The matching path (the .inl above) reproduces retail's lane-0 fres +
- * Newton-Raphson reciprocal. Non-MWCC/PC builds use an exact IEEE divide
- * (~24-bit), which is strictly more accurate than retail's approximately
- * 12-bit reciprocal approximation.
- *
- * Retail's determinant/cofactors use fused ps_madd (single rounding); the
- * portable scalar path uses separate fmul/fadd. The singularity epsilon
- * (~1e-36) is so small that this only matters for (near-)singular matrices.
+ * The .inl above computes the same functions with Gekko paired-single
+ * instructions and an estimated reciprocal; the code below divides instead.
  *
  ******************************************************************************/
 
@@ -78,33 +59,14 @@ f32 CalcAdjugate(const math::MTX34* m, f32 adj[9]) {
     return a*adj[0] + d*adj[1] + g*adj[2];
 }
 
-/**
- * Retail singularity test: ps_abs(det) then ps_cmpo0 (ordered) vs epsilon,
- * branch-to-success on >=. For the branch decision this is identical to
- * |det| >= epsilon, including NaN and +-0 (all classify as singular).
- */
+/** False for a determinant near zero and for NaN. */
 inline __attribute__((always_inline))
 bool IsInvertible(f32 det) {
     const f32 absDet = det < 0.0f ? -det : det;
     return absDet >= INVERSE_EPSILON;
 }
 
-/**
- * Reciprocal of the determinant.
- *
- * Retail (all on paired-single lane 0, which is full single precision and
- * therefore bit-identical to the scalar instructions noted on the right):
- *     fres     f5, f7         ; y0  = reciprocal estimate of det   (fres)
- *     ps_add   f1, f5, f5     ; two = y0 + y0                      (fadds)
- *     ps_mul   f2, f7, f5     ; t   = det * y0                     (fmuls)
- *     ps_nmsub f0, f5, f2, f1 ; y1  = -(y0*t - two) = two - y0*t   (fnmsubs)
- *
- * On the matching (MWCC) build we reproduce that exactly with the scalar
- * builtins, so the result is bit-identical to retail (~12-bit reciprocal).
- * On every other build (PC port) we use an exact IEEE divide instead:
- * strictly more accurate (~24-bit), and the fres approximation is an
- * implementation detail of the Wii chip, not part of the game's logic.
- */
+/** Reciprocal of the determinant. */
 inline __attribute__((always_inline))
 f32 FastReciprocal(f32 det) {
 #if defined(__MWERKS__) && !defined(NONMATCHING)
@@ -126,8 +88,7 @@ f32 FastReciprocal(f32 det) {
  * Inverts the 3x3 rotation/scale submatrix of a MTX34 as a NORMAL matrix
  * (M^-T) and writes it to a MTX33.
  *
- * Retail: 0x803E3B14, size 0xE4.
- * On singular input retail copies the input 3x3 into pOut and returns false.
+ * On singular input it copies the input 3x3 into pOut and returns false.
  *
  ******************************************************************************/
 bool CalcViewNrmMtx(math::MTX33* pOut, const math::MTX34* pMtx) {
@@ -135,9 +96,7 @@ bool CalcViewNrmMtx(math::MTX33* pOut, const math::MTX34* pMtx) {
     const f32 det = CalcAdjugate(pMtx, adj);
 
     if (!IsInvertible(det)) {
-        // Retail singular path: copy input 3x3 -> pOut. Read everything
-        // before writing so pOut/pMtx overlap is safe (retail uses the
-        // pre-loaded registers for the same reason).
+        // Singular: copy the 3x3. Read everything before writing, pOut may be pMtx.
         const f32 a = pMtx->_00, b = pMtx->_01, c = pMtx->_02;
         const f32 d = pMtx->_10, e = pMtx->_11, f = pMtx->_12;
         const f32 g = pMtx->_20, h = pMtx->_21, i = pMtx->_22;
@@ -162,7 +121,6 @@ bool CalcViewNrmMtx(math::MTX33* pOut, const math::MTX34* pMtx) {
  * Inverts the 3x3 submatrix as M^-T into a full MTX34 with the translation
  * column zeroed. Used for view-space texture matrices.
  *
- * Retail: 0x803E3BF8, size 0x108.
  * On singular input: if pOut==pMtx the matrix is left untouched; otherwise
  * the input 3x3 is copied and the translation column zeroed. Returns false.
  *
@@ -198,8 +156,7 @@ bool CalcViewTexMtx(math::MTX34* pOut, const math::MTX34* pMtx) {
  * Full MTX34 inverse: the TRUE inverse M^-1 of the 3x3 submatrix (NOT
  * transposed) plus the affine translation column -M^-1_3x3 * t.
  *
- * Retail: 0x803E3D00, size 0x104.
- * On singular input retail performs no stores and returns false.
+ * On singular input it performs no stores and returns false.
  *
  ******************************************************************************/
 bool CalcInvWorldMtx(math::MTX34* pOut, const math::MTX34* pMtx) {
@@ -224,7 +181,7 @@ bool CalcInvWorldMtx(math::MTX34* pOut, const math::MTX34* pMtx) {
     pOut->_10 = i10; pOut->_11 = i11; pOut->_12 = i12;
     pOut->_20 = i20; pOut->_21 = i21; pOut->_22 = i22;
 
-    // Affine translation column: -M^-1_3x3 * t (retail: ps_mul/ps_madd/ps_nmadd).
+    // Affine translation column: -M^-1_3x3 * t.
     pOut->_03 = -(i00*t0 + i01*t1 + i02*t2);
     pOut->_13 = -(i10*t0 + i11*t1 + i12*t2);
     pOut->_23 = -(i20*t0 + i21*t1 + i22*t2);

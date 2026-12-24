@@ -3,11 +3,6 @@
 
 #include <cstring>
 
-// Retail name of lyt::Layout::mspAllocator (shared SDA storage). The static
-// member's mangled name (mspAllocator__Q34nw4r3lyt6Layout) cannot be renamed
-// from source, so the retail lbl label is referenced directly (PLAN.md §17.6).
-
-
 namespace nw4r {
 namespace lyt {
 
@@ -16,9 +11,6 @@ namespace lyt {
  * Group
  *
  ******************************************************************************/
-// NOTE: Init/AppendPane are inline: every call site (Group::Group) inlines
-// these bodies, and retail keeps no out-of-line copies in this split, so
-// no T copy is emitted here (a non-inline definition would always emit one).
 Group::Group(const res::Group* pRes, Pane* pRootPane) {
     Init();
 
@@ -46,28 +38,12 @@ Group::~Group() {
     NW4R_UT_LINKLIST_FOREACH_SAFE (it, mPaneLinkList, {
         mPaneLinkList.Erase(it);
 
-        // Layout::DeleteObj spelled out so the allocator is referenced by its
-        // retail label (lbl_eu_80665478) instead of the mangled static-member
-        // name (same pattern as GroupContainer::~GroupContainer below).
-        detail::PaneLink* pObj = &*it;
-        if (pObj != NULL) {
-            pObj->~PaneLink();
-            Layout::FreeMemory(pObj);
-        }
+        Layout::DeleteObj(&*it);
     })
 }
 
 inline void Group::AppendPane(Pane* pPane) {
-    // Layout::NewObj<detail::PaneLink> spelled out against the retail
-    // allocator label (see ~Group above); body mirrors the lyt_layout.h
-    // template exactly so the schedule is unchanged.
-    void* pMem = Layout::AllocMemory(sizeof(detail::PaneLink));
-    detail::PaneLink* pLink;
-    if (pMem != NULL) {
-        pLink = new (pMem) detail::PaneLink();
-    } else {
-        pLink = NULL;
-    }
+    detail::PaneLink* pLink = Layout::NewObj<detail::PaneLink>();
 
     if (pLink != NULL) {
         pLink->mTarget = pPane;
@@ -85,15 +61,7 @@ GroupContainer::~GroupContainer() {
         mGroupList.Erase(it);
 
         if (!it->IsUserAllocated()) {
-            Group* pGroup = &*it;
-
-            // Layout::DeleteObj spelled out so the allocator is referenced by
-            // its retail label (lbl_eu_80665478) instead of the mangled
-            // static-member name.
-            if (pGroup != NULL) {
-                pGroup->~Group();
-                Layout::FreeMemory(pGroup);
-            }
+            Layout::DeleteObj(&*it);
         }
     })
 }

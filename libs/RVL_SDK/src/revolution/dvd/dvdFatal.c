@@ -183,10 +183,8 @@ BOOL __DVDGetAutoFatalMessaging(void) {
     return FatalFunc != NULL;
 }
 
-extern void (*FatalFunc)(void);
-
 void __DVDPrintFatalMessage(void) {
-    if (FatalFunc != 0) {
+    if (FatalFunc != NULL) {
         FatalFunc();
     }
 }

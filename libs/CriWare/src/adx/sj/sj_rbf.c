@@ -1,4 +1,4 @@
-#include <harness_catalog.h>
+#include <types.h>
 #include "libs/CriWare/src/adx/sj/sj.h"
 #include "libs/CriWare/src/adx/sj/sj_crs.h"
 #include "libs/CriWare/src/adx/std/cri_crw_std.h"
@@ -64,7 +64,6 @@ void SJRBF_Error(void* obj, s32 ec) {
     SJERR_CallErr("SJRBF Error");
 }
 
-/* --- SJRBF_Init --- */
 void SJRBF_Init(void) {
     SJCRS_Init();
     SJCRS_Lock();
@@ -75,7 +74,6 @@ void SJRBF_Init(void) {
     SJCRS_Unlock();
 }
 
-/* --- SJRBF_Finish --- */
 void SJRBF_Finish(void) {
     SJCRS_Lock();
     if (--sjrbf_init_cnt[0] == 0) {
@@ -85,7 +83,6 @@ void SJRBF_Finish(void) {
     SJCRS_Finish();
 }
 
-/* --- SJRBF_Create --- */
 SJ SJRBF_Create(u8* pool_mem, s32 buf_size, s32 xtr_size) {
     SJ r;
     SJCRS_Lock();
@@ -152,7 +149,6 @@ SJ SJRBF_CreateEx(u8* work, s32 work_size, s32 buf_size, s32 xtr_size) {
     return SJRBF_Create(work, buf_size, xtr_size);
 }
 
-/* --- SJRBF_Destroy --- */
 void SJRBF_Destroy(SJ sj) {
     SJRBF* self = (SJRBF*)sj;
     char buf2[64];
@@ -175,7 +171,6 @@ void SJRBF_Destroy(SJ sj) {
     SJCRS_Unlock();
 }
 
-/* --- SJRBF_GetUuid --- */
 const void* SJRBF_GetUuid(SJ sj) {
     SJRBF* self = (SJRBF*)sj;
     char buf2[64];
@@ -201,7 +196,6 @@ const void* SJRBF_GetUuid(SJ sj) {
     return r;
 }
 
-/* --- SJRBF_EntryErrFunc --- */
 void SJRBF_EntryErrFunc(SJ sj, void (*func)(void* obj, s32 ec), void* obj) {
     SJRBF* self = (SJRBF*)sj;
     char buf2[64];
@@ -249,7 +243,6 @@ void SJRBF_EntryPutFunc(SJ sj, void (*func)(void* obj, SJCK* ck), void* obj) {
     self->put_arg = obj;
 }
 
-/* --- SJRBF_Reset --- */
 void SJRBF_Reset(SJ sj) {
     SJCRS_Lock();
     sjrbf_Reset((SJRBF*)sj);
@@ -282,7 +275,6 @@ void sjrbf_Reset(SJRBF* self) {
     }
 }
 
-/* --- SJRBF_GetNumData --- */
 s32 SJRBF_GetNumData(SJ sj, s32 id) {
     SJRBF* self = (SJRBF*)sj;
     char buf2[64];
@@ -313,7 +305,6 @@ s32 SJRBF_GetNumData(SJ sj, s32 id) {
     return r;
 }
 
-/* --- SJRBF_GetChunk --- */
 void SJRBF_GetChunk(SJ sj, s32 id, s32 size, SJCK* out) {
     SJCRS_Lock();
     sjrbf_GetChunk((SJRBF*)sj, id, size, out);
@@ -375,7 +366,6 @@ void sjrbf_GetChunk(SJRBF* self, s32 id, s32 size, SJCK* out) {
     }
 }
 
-/* --- SJRBF_PutChunk --- */
 void SJRBF_PutChunk(SJ sj, s32 id, SJCK* chunk) {
     SJCRS_Lock();
     sjrbf_PutChunk((SJRBF*)sj, id, chunk);
@@ -443,7 +433,6 @@ end:
     return;
 }
 
-/* --- SJRBF_UngetChunk --- */
 void SJRBF_UngetChunk(SJ sj, s32 id, SJCK* chunk) {
     SJCRS_Lock();
     sjrbf_UngetChunk((SJRBF*)sj, id, chunk);
@@ -512,7 +501,6 @@ end:
     return;
 }
 
-/* --- SJRBF_IsGetChunk --- */
 s32 SJRBF_IsGetChunk(SJ sj, s32 id, s32 size, s32* out) {
     s32 r;
     SJCRS_Lock();
@@ -560,7 +548,6 @@ s32 sjrbf_IsGetChunk(SJRBF* self, s32 id, s32 size, s32* out) {
     return result == size;
 }
 
-/* --- SJRBF_GetBufPtr --- */
 u8* SJRBF_GetBufPtr(SJ sj) {
     SJRBF* self = (SJRBF*)sj;
     char buf2[64];
@@ -586,7 +573,6 @@ u8* SJRBF_GetBufPtr(SJ sj) {
     return r;
 }
 
-/* --- SJRBF_GetBufSize --- */
 s32 SJRBF_GetBufSize(SJ sj) {
     SJRBF* self = (SJRBF*)sj;
     char buf2[64];
@@ -612,7 +598,6 @@ s32 SJRBF_GetBufSize(SJ sj) {
     return r;
 }
 
-/* --- SJRBF_GetXtrSize --- */
 s32 SJRBF_GetXtrSize(SJ sj) {
     SJRBF* self = (SJRBF*)sj;
     char buf2[64];
@@ -661,7 +646,6 @@ void SJRBF_ResetFlowCnt(SJ sj) {
     memset(self->flow_cnt, 0, sizeof(self->flow_cnt));
 }
 
-/* --- SJRBF_GetFlowCnt --- */
 s32 SJRBF_GetFlowCnt(SJ sj, s32 a, s32 b) {
     SJRBF* self = (SJRBF*)sj;
     char buf2[64];

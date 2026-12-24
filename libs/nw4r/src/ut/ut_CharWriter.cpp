@@ -1,9 +1,6 @@
 #include <nw4r/ut.h>
 
 
-// int -> f32 conversion matching retail: plain builtin cast. Retail rounds
-// single (fsubs against the shared signed magic); the manual union form makes
-// MWCC emit double fsub + frsp (MWCC_CASES CActorParam UnkVirtualFunc11).
 inline f32 ConvF32S(s32 v) {
     return (f32)v;
 }
@@ -151,7 +148,6 @@ void CharWriter::DrawGlyph(const Glyph& glyph) {
 }
 
 void CharWriter::PrintGlyph(f32 x, f32 y, f32 z, const Glyph& rGlyph) {
-    // Unsigned conversion (retail uses the 2^52 unsigned magic).
     f32 x2 = x + (f32)(u32)rGlyph.widths.glyphWidth * mScale.x;
     f32 y2 = y + (f32)(u32)rGlyph.height * mScale.y;
 

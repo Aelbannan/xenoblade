@@ -1,8 +1,5 @@
-// Auto-scaffolded catalog TU for nw4r/src/g3d/g3d_scnroot
-// Replace stubs with high-level C/C++ during decomp.
-
 #include <nw4r/g3d.h>
-#include <harness_catalog.h>
+#include <types.h>
 
 #include <algorithm>
 
@@ -58,8 +55,6 @@ inline bool LessByGetValueForSortXlu(const nw4r::g3d::ScnObj* pLhs,
 } // namespace g3d
 } // namespace nw4r
 
-// Defined inline here so placement-new inside ScnRoot::Construct inlines the
-// vtable + field stores (retail has no out-of-line ScnObjGather ctor symbol).
 inline ScnObjGather::ScnObjGather(ScnObj** ppBufOpa, ScnObj** ppBufXlu,
                                   u32 capacity)
     : mpArrayOpa(ppBufOpa), mpArrayXlu(ppBufXlu), mSizeScnObj(capacity),
@@ -169,7 +164,7 @@ Fog ScnRoot::GetFog(int idx) {
 }
 
 // Attach a scene animation to the root: detach any previous animation first,
-// then attach the new one (returns true, as retail always does).
+// then attach the new one.
 bool ScnRoot::SetAnmScn(nw4r::g3d::AnmScn* pAnmScn) {
     if (mpAnmScn != NULL) {
         if (mpAnmScn != NULL) {
@@ -184,8 +179,7 @@ bool ScnRoot::SetAnmScn(nw4r::g3d::AnmScn* pAnmScn) {
     return true;
 }
 
-// NOTE: the retail ScnRoot::RemoveAnmScn returns the detached AnmScn*
-// (see `mr r3, r31` epilogue).
+// Returns the detached animation.
 nw4r::g3d::AnmScn* ScnRoot::RemoveAnmScn() {
     nw4r::g3d::AnmScn* pAnmScn = mpAnmScn;
 
@@ -453,7 +447,6 @@ void ScnObjGather::Sort(LessThanFunc pOpaFunc, LessThanFunc pXluFunc) {
 }
 
 void ScnObjGather::DrawOpa(ResMdlDrawMode* pForceMode) {
-    // Counter incremented before the virtual call, matching retail scheduling.
     u32 i = 0;
     while (i != mNumScnObjOpa) {
         ScnObj* pObj = mpArrayOpa[i++];
@@ -462,7 +455,6 @@ void ScnObjGather::DrawOpa(ResMdlDrawMode* pForceMode) {
 }
 
 void ScnObjGather::DrawXlu(ResMdlDrawMode* pForceMode) {
-    // Counter incremented before the virtual call, matching retail scheduling.
     u32 i = 0;
     while (i != mNumScnObjXlu) {
         ScnObj* pObj = mpArrayXlu[i++];

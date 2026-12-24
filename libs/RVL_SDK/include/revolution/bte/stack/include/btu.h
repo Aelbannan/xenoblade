@@ -214,7 +214,7 @@ typedef struct
     tBTU_TIMER_REG   timer_reg[BTU_MAX_REG_TIMER];  /* 0x00 */
     tBTU_EVENT_REG   event_reg[BTU_MAX_REG_EVENT];  /* 0x10 */
 
-    TIMER_LIST_Q     quick_timer_queue;             /* 0x40 (retail name: timer_queue) */
+    TIMER_LIST_Q     quick_timer_queue;             /* 0x40 */
 
     TIMER_LIST_ENT   cmd_cmpl_timer;                /* 0x4C */
 
@@ -268,6 +268,8 @@ BTU_API extern void  btu_hcif_cmd_timeout (void);
 ************************************
 */
 BTU_API extern void  btu_init_core(void);
+BTU_API extern void  btu_task_init(void);
+BTU_API extern void  btu_task_msg_handler(void);
 BTU_API extern void  BTE_Init(void);
 BTU_API extern UINT16 BTU_AclPktSize(void);
 BTU_API extern UINT16 BTU_BleAclPktSize(void);

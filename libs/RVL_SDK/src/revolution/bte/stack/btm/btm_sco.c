@@ -1,4 +1,4 @@
-#include <harness_catalog.h>
+#include <types.h>
 
 #include "revolution/BTE/include/bt_target.h"
 #include "revolution/BTE/stack/include/bt_types.h"
@@ -7,13 +7,7 @@
 
 #include "revolution/BTE/stack/btm/btm_int.h"
 #include "revolution/BTE/stack/include/hcimsgs.h"
-
-extern void LogMsg_0(UINT32 trace_set_mask, const char *fmt_str);
-extern void LogMsg_1(UINT32 trace_set_mask, const char *fmt_str, UINT32 p1);
-extern void LogMsg_2(UINT32 trace_set_mask, const char *fmt_str, UINT32 p1,
-                     UINT32 p2);
-extern void LogMsg_6(UINT32 trace_set_mask, const char *fmt_str, UINT32 p1,
-                     UINT32 p2, UINT32 p3, UINT32 p4, UINT32 p5, UINT32 p6);
+#include "revolution/BTE/include/bt_trace.h"
 
 /* The default eSCO parameters */
 const tBTM_ESCO_PARAMS btm_esco_defaults =
@@ -33,7 +27,7 @@ void btm_sco_init(void)
     btm_cb.sco_cb.desired_sco_mode = BTM_DEFAULT_SCO_MODE;
 }
 
-/* SCO control-block states (retail values; btm_int.h does not define them) */
+/* SCO control-block states */
 #define SCO_ST_UNUSED           0
 #define SCO_ST_LISTENING        1
 #define SCO_ST_W4_CONN_RSP      2
@@ -700,9 +694,6 @@ UINT8 btm_num_sco_links_active(void)
     UINT16 xx;
     UINT8 num_active = 0;
 
-    /* Retail counts SCO links in states [SCO_ST_W4_CONN_RSP, SCO_ST_PEND_UNPARK]
-       (2..6); MWCC unrolls the pointer loop and lowers each dense switch range
-       to cmpwi 7/cmpwi 2 checks, folding the offsets to base displacements. */
     for (xx = 0; xx < BTM_MAX_SCO_LINKS; xx++, p++) {
         switch (p->state) {
         case SCO_ST_W4_CONN_RSP:

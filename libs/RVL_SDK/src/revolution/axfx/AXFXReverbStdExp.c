@@ -119,7 +119,7 @@ void AXFXReverbStdExpCallback(AXFX_BUFFERUPDATE* bufferUpdate, AXFX_REVERBSTD_EX
     u32 ch;
     u32 samp;
     s32* input[3];
-    /* Long-lived coefs first: MWCC colors these into f0..f7; i2f magic wants f11. */
+    /* Filter and gain coefficients */
     f32 lpfCoef2;
     f32 earlyCoef;
     f32 combCoef0;

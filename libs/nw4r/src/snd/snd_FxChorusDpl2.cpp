@@ -2,11 +2,6 @@
 #include <nw4r/ut.h>
 #include <nw4r/snd/snd_FxChorusDpl2.h>
 
-// Global scope: MWCC does not mangle file-scope names, so plain extern emits
-// the exact retail symbols.
-//
-// FxChorusDpl2's vtable is emitted by MWCC from the real class below.
-
 namespace nw4r {
 namespace snd {
 
@@ -135,8 +130,7 @@ bool FxChorusDpl2::SetParam(const detail::FxChorusParam& rParam) {
         required = memSize;
     }
 
-    // Available work-buffer space = end offset of the heap (MEMGetHeapTotalSize).
-    // Written inline to match retail's register allocation byte-for-byte.
+    // Size of the work buffer
     MEMiHeapHead* heap = mWorkHeap.mHeap;
     u32 total;
     if (heap == NULL) {

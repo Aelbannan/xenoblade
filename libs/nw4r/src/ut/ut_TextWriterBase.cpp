@@ -1,47 +1,13 @@
 #include <nw4r/ut.h>
 
-// Absorbed .bss 0x80653EC8 (12) + 0x80653ED4 (12) + .sbss 0x80665560-0x80665570 (0x10)
-// The two 12-byte .bss objects are the compiler's __sinit_ global-object
-// cookies (@3592/@3992), emitted automatically by the static-member ctors.
 
 
-// Absorbed .bss 0x80653EC8-0x80653EE0 (0x18) + .sbss 0x80665560-0x80665570 (0x10)
-
-
-// Retail .sbss data owned by this TU (monolibdata1 blob dissolve): the real
-// static members below are the two 4-byte tag-processor objects at +0/+4, and
-// the compiler-generated __sinit_ constructs them with guards.
-//   lbl_eu_80665560 (.sbss 0x4) = TextWriterBase<char>::mDefaultTagProcessor
-//   lbl_eu_80665564 (.sbss 0x4) = TextWriterBase<wchar_t>::mDefaultTagProcessor
-//   lbl_eu_80665568 (.sbss 0x1) = __sinit__ init guard (char)
-//   lbl_eu_80665569 (.sbss 0x7) = __sinit__ init guard (wchar_t) - retail
-//                                 recovered symbol size is 7 (1 used byte)
 namespace nw4r {
 namespace ut {
 
-// Real static members; MWCC emits the guarded construction in __sinit_.
 template <> TagProcessorBase<char> TextWriterBase<char>::mDefaultTagProcessor;
 template <>
 TagProcessorBase<wchar_t> TextWriterBase<wchar_t>::mDefaultTagProcessor;
-
-// The .sbss init guards are the compiler's @GUARD@ symbols at 0x80665568
-// (char) and 0x80665569 (wchar_t), emitted automatically alongside the
-// static members; no source-level guard objects are defined here.
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-//
-
-// mFormatBuffer / mFormatBufferSize are not defined here (retail
-// ut_TextWriterBase.o has .sdata/.bss size 0; the FormatV/VPrintf family that
-// references them is not part of the retail nw4r split).
 
 template <typename T>
 TextWriterBase<T>::TextWriterBase()
@@ -452,11 +418,7 @@ void TextWriterBase<T>::CalcStringRect(Rect* pRect, const T* pStr,
     clone.CalcStringRectImpl(pRect, pStr, len);
 }
 
-// Member-level explicit instantiations -- retail ut_TextWriterBase.o emits
-// exactly these 11 members (+ __sinit_), in this order. Whole-class
-// `template struct TextWriterBase<T>;` drags in both twins' full member sets
-// (VPrintf/CalcStringRect/GetCharSpace/IsDrawFlagSet/...) and overruns the
-// 0x2054 split by 0x2C28.
+// Retail has exactly these members of the two instances, in this order.
 template TextWriterBase<char>::TextWriterBase();
 
 template f32 TextWriterBase<char>::GetLineHeight() const;

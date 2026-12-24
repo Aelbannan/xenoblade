@@ -9,10 +9,7 @@ namespace ut {
 
 struct Color : public GXColor {
 public:
-    /* Default ctor/dtor are defined in lyt_material.cpp / lyt_bounding.cpp to
-     * match the retail binary (only those TUs emit them; other units take
-     * their address via __construct_array/__destroy_arr and reference them
-     * externally). */
+    /* The constructor is defined in lyt_material.cpp, the destructor in lyt_bounding.cpp. */
     Color();
     Color(u32 color) {
         *this = color;

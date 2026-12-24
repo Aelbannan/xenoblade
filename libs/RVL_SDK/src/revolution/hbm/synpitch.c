@@ -1,21 +1,7 @@
-/**
- * synpitch.c - HBM synth pitch/sample-rate conversion routines
- *
- * Retail keeps four lookup tables contiguous in .data; indexing the sibling
- * symbols directly lets MWCC fold their addresses into constant offsets from
- * the first symbol (__HBMSYNCentsTable), which matches the retail codegen.
- */
+// Synthesizer of the home button menu: pitch and sample rate of a voice.
 
-#include <harness_catalog.h>
-#include <revolution/AX/AXVPB.h>
-
-#ifdef __cplusplus
-extern "C" {
-#endif
-
-extern unsigned long __cvt_fp2unsigned(double);
-
-/* ---- lookup tables (contiguous in .data) ---- */
+#include <revolution/AX.h>
+#include <revolution/hbm/HBMSYN.h>
 
 /* cents 0..99: 2^(cents/1200) */
 f32 __HBMSYNCentsTable[100] = {
@@ -76,41 +62,9 @@ f32 __HBMSYNSemitonesTableDown[128] = {
     0.000691000023, 0.000652000017,
 };
 
-/* ==================================================================
- * HBMSYNVOICE - local struct
- * ================================================================== */
-
-struct HBMSYNPitchPreset {
-    u8  note;
-    s16 fineTune;
-};
-
-struct HBMWaveInfo {
-    u16 format;
-    u16 sampleRate;
-};
-
-typedef struct /* HBMSYNVOICE */ {
-    u8                     _00[0x04];
-    AXVPB*                 pb;              /* 0x04 */
-    void*                  sampleData;      /* 0x08 */
-    u8                     _0C;             /* 0x0C */
-    u8                     baseNote;        /* 0x0D */
-    u8                     _0E[0x02];       /* 0x0E-0x0F */
-    struct HBMSYNPitchPreset* preset;       /* 0x10 */
-    u8                     _14[0x04];       /* 0x14-0x17 */
-    struct HBMWaveInfo*    waveInfo;        /* 0x18 */
-    void*                  adpcmCoef;       /* 0x1C */
-    u32                    loopFlag;        /* 0x20 */
-    f32                    pitch;           /* 0x24 */
-    s32                    pitchFull;       /* 0x28  Q16.16 */
-} HBMSYNVOICE;
-
-/* ================================================================== */
-
 f32 __HBMSYNGetRelativePitch(HBMSYNVOICE* voice)
 {
-    s32 v = voice->pitchFull;
+    s32 v = voice->cents;
     v = v / 65536;
 
     if (v > 0) {
@@ -138,24 +92,23 @@ f32 __HBMSYNGetRelativePitch(HBMSYNVOICE* voice)
 
 void __HBMSYNSetupPitch(HBMSYNVOICE* voice)
 {
-    voice->pitch = (f32)voice->waveInfo->sampleRate / 32000.0f;
+    voice->srcRatio = (f32)voice->sample->sampleRate / (f32)AX_SAMPLE_RATE;
 
-    voice->pitchFull = (voice->baseNote - voice->preset->note) * 100;
-    voice->pitchFull += voice->preset->fineTune;
-    voice->pitchFull <<= 16;
+    voice->cents = (voice->key - voice->region->unityKey) * 100;
+    voice->cents += voice->region->fineTune;
+    voice->cents <<= 16;
 }
 
-/* ================================================================== */
 
 void __HBMSYNSetupSrc(HBMSYNVOICE* voice)
 {
-    f32 mul = voice->pitch * __HBMSYNGetRelativePitch(voice);
-    u32 sr  = __cvt_fp2unsigned(65536.0f * mul);
+    f32 mul = voice->srcRatio * __HBMSYNGetRelativePitch(voice);
+    u32 sr  = (u32)(65536.0f * mul);
 
-    voice->pb->pb.srcSelect = AX_SRC_TYPE_LINEAR;
+    voice->axvpb->pb.srcSelect = AX_SRC_TYPE_LINEAR;
 
     {
-        AXVPB* pb = voice->pb;
+        AXVPB* pb = voice->axvpb;
         pb->pb.src.ratioHi = sr >> 16;
         pb->pb.src.ratioLo = sr;
         pb->pb.src.currentAddressFrac = 0;
@@ -165,22 +118,17 @@ void __HBMSYNSetupSrc(HBMSYNVOICE* voice)
         pb->pb.src.last_samples[3] = 0;
     }
 
-    voice->pb->sync &= ~AX_PBSYNC_SRC_RATIO;
-    voice->pb->sync |= AX_PBSYNC_SRC | AX_PBSYNC_SELECT;
+    voice->axvpb->sync &= ~AX_PBSYNC_SRC_RATIO;
+    voice->axvpb->sync |= AX_PBSYNC_SRC | AX_PBSYNC_SELECT;
 }
 
-/* ================================================================== */
 
 void __HBMSYNUpdateSrc(HBMSYNVOICE* voice)
 {
-    f32 mul = voice->pitch * __HBMSYNGetRelativePitch(voice);
-    u32 sr  = __cvt_fp2unsigned(65536.0f * mul);
+    f32 mul = voice->srcRatio * __HBMSYNGetRelativePitch(voice);
+    u32 sr  = (u32)(65536.0f * mul);
 
-    *((u32*)&voice->pb->pb.src.ratioHi) = sr;
+    *((u32*)&voice->axvpb->pb.src.ratioHi) = sr;
 
-    voice->pb->sync |= AX_PBSYNC_SRC_RATIO;
+    voice->axvpb->sync |= AX_PBSYNC_SRC_RATIO;
 }
-
-#ifdef __cplusplus
-} /* extern "C" */
-#endif

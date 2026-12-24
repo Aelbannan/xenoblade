@@ -1,20 +1,8 @@
 // CriWare Sofdec MPEG video decoder: decoding and skipping of one picture
 // (mpv_frm.c).
 
-#include <harness_catalog.h>
-#include "libs/CriWare/src/sofdec/sfdcore/mpv/mpv_hdec.h"
-
-extern void MPVUMC_InitOutRfb(MpvHn* hn);
-extern void MPVUMC_EndOfFrame(MpvHn* hn);
-extern void MPVCMC_InitMcOiRt(MpvHn* hn);
-extern void MPVCMC_SetCcnt(MpvHn* hn);
-extern void MPVCDEC_StartFrame(MpvHn* hn);
-extern void MPVBDEC_StartFrame(MpvHn* hn);
-extern s32 MPVSL_DecPicture(MpvHn* hn, SJ sj);
-extern s32 MPVM2V_DecodeFrm(MpvHn* hn, SJ sj, SfdMpvFrmPara* para);
-extern s32 MPVM2V_RequestStop(MpvHn* hn);
-extern s32 MPVLIB_CheckHn(MpvHn* hn);
-extern s32 MPVERR_SetCode(MpvHn* hn, u32 code);
+#include <types.h>
+#include "libs/CriWare/src/sofdec/sfdcore/mpv/mpv_int.h"
 
 void MPVFRM_Init(void) {}
 
@@ -30,8 +18,8 @@ s32 MPV_DecodeFrmSj(MPV mpv, SJ sj, SfdMpvFrmPara* para) {
     if (hn->codecMode == 2) {
         return MPVM2V_DecodeFrm(hn, sj, para);
     }
-    numErr = hn->field_0xbe8;
-    cnt = hn->field_0xbec;
+    numErr = hn->errInf.numErr;
+    cnt = hn->errInf.field_0x10;
     hn->para = *para;
     MPVUMC_InitOutRfb(hn);
     MPVCMC_InitMcOiRt(hn);
@@ -41,8 +29,8 @@ s32 MPV_DecodeFrmSj(MPV mpv, SJ sj, SfdMpvFrmPara* para) {
     ret = MPVSL_DecPicture(hn, sj);
     MPVUMC_EndOfFrame(hn);
     *para->picAtr = hn->picAtr;
-    para->numErr = hn->field_0xbe8 - numErr;
-    para->field_0x3c = hn->field_0xbec - cnt;
+    para->numErr = hn->errInf.numErr - numErr;
+    para->field_0x3c = hn->errInf.field_0x10 - cnt;
     para->numSlice = hn->para.numSlice;
     return ret;
 }

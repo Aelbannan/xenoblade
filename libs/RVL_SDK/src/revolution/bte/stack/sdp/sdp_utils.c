@@ -1,129 +1,13 @@
-/* Decompiled SDP utility helpers for RVL_SDK/src/revolution/bte/stack/sdp/sdp_utils.
- *
- * This translation unit implements the Broadcom BTE SDP stack utilities:
- * connection control block (CCB) management, attribute/UUID sequence builders
- * and parsers, UUID comparison helpers, and the SDP error response builder.
- *
- * The retail binary was built from the RVL SDK's private sdp_int.h, which is
- * not shipped with this repository.  The internal structures below mirror the
- * retail layout exactly (offsets recovered from the retail assembly).
- */
+/* sdp_utils.c - connection blocks, sequences and UUIDs of SDP (BTE stack) */
 
-#include <harness_catalog.h>
+#include <types.h>
 #include <string.h>
 
-#include <revolution/BTE/include/bt_target.h>
-#include <revolution/BTE/gki/common/gki.h>
-#include <revolution/BTE/stack/include/bt_types.h>
-#include <revolution/BTE/stack/include/sdpdefs.h>
-#include <revolution/BTE/stack/include/sdp_api.h>
-#include <revolution/BTE/stack/include/l2c_api.h>
-#include <revolution/BTE/stack/include/btu.h>
-#include <revolution/BTE/include/bt_trace.h>
-
-/* ------------------------------------------------------------------------- */
-/* CCB / SDP control block (retail sdp_int.h layout)                         */
-/* ------------------------------------------------------------------------- */
-
-/* Connection states */
-#define CCB_STATE_IDLE          0
-
-/* Maximum number of UUIDs / attribute ranges parsed out of one sequence. */
-#define SDPU_MAX_SEQ_ENTRIES    16
-
-/* SDP error response PDU id. */
-#define SDP_PDU_ERROR_RESPONSE  0x01
-
-/* The retail RVL SDK used the legacy BTE trace encoding: error messages gate
- * at trace level 2 with trace type bit 0x1, warning messages gate at level 1
- * with type bit 0x0.  The reconstructed repository headers swap both pairs,
- * so the trace gates in this unit are spelled out with retail constants. */
-#define SDPU_TRACE_LEVEL_ERROR      2
-#define SDPU_TRACE_LEVEL_WARNING    1
-#define SDPU_TRACE_TYPE_ERROR       1
-#define SDPU_TRACE_TYPE_WARNING     0
-
-/* Connection control block - 0x478 bytes in the retail build.  Only the
- * fields touched by this unit are named; the rest is kept in place so the
- * layout matches the retail offsets exactly. */
-typedef struct
-{
-    UINT8           con_state;                          /* 0x000 */
-    UINT8           con_flags;                          /* 0x001 */
-    BD_ADDR         device_address;                     /* 0x002 */
-    TIMER_LIST_ENT  timer;                              /* 0x008 */
-    UINT16          rem_mtu_size;                       /* 0x020 */
-    UINT16          connection_id;                      /* 0x022 */
-    UINT8           _pad[0x478 - 0x024];                /* 0x024 */
-} tCONN_CB;
-
-/* SDP global control block.  The CCB array starts at offset 0x3c and the
- * trace level lives at offset 0x4630 in the retail binary. */
-typedef struct
-{
-    UINT8       _pad0[0x3c];
-    tCONN_CB    ccb[SDP_MAX_CONNECTIONS];
-    UINT8       _pad1[0x4630 - 0x3c - (SDP_MAX_CONNECTIONS * 0x478)];
-    UINT8       trace_level;                            /* 0x4630 */
-} tSDP_CB;
-
-extern tSDP_CB sdp_cb;
-
-/* ------------------------------------------------------------------------- */
-/* Attribute database types (retail sdp_int.h layout)                        */
-/* ------------------------------------------------------------------------- */
-
-/* Server-side attribute description, as stored in the SDP database. */
-typedef struct
-{
-    INT32           attr_len;                           /* 0x00 */
-    void            *attr_value;                        /* 0x04 */
-    UINT16          attr_id;                            /* 0x08 */
-    UINT8           attr_type;                          /* 0x0A */
-} tSDP_ATTRIBUTE;
-
-/* One parsed UUID from a search sequence: 18-byte element (UINT16 length
- * followed by the big-endian UUID bytes), stride 0x12. */
-typedef struct
-{
-    UINT16          len;                                /* 0x00 */
-    UINT8           uu[16];                             /* 0x02 */
-} tSDPU_UUID;
-
-typedef struct
-{
-    UINT16          num_uuids;                          /* 0x00 */
-    tSDPU_UUID      uuid_entry[SDPU_MAX_SEQ_ENTRIES];   /* 0x02 */
-} tSDP_UUID_SEQ;
-
-/* One parsed attribute-id range from an attribute sequence. */
-typedef struct
-{
-    UINT16          start;                              /* 0x00 */
-    UINT16          end;                                /* 0x02 */
-} tSDPU_ATTR_RANGE;
-
-typedef struct
-{
-    UINT16          num_attrs;                          /* 0x00 */
-    tSDPU_ATTR_RANGE attr[SDPU_MAX_SEQ_ENTRIES];        /* 0x02 */
-} tSDP_ATTR_SEQ;
-
-/* Discovery database view used by sdpu_sort_attr_list: attr_list sits at
- * offset 0x4E in the retail tSDP_DISCOVERY_DB. */
-typedef struct
-{
-    UINT8           _pad[0x4E];
-    UINT16          attr_list[SDPU_MAX_SEQ_ENTRIES];
-} tSDPU_DISC_DB;
+#include "revolution/BTE/stack/sdp/sdp_int.h"
 
 /* The Bluetooth "base" UUID 00000000-0000-1000-8000-00805F9B34FB. */
 const UINT8 sdp_base_uuid[LEN_UUID_128] = {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x10, 0x00,
                                            0x80, 0x00, 0x00, 0x80, 0x5F, 0x9B, 0x34, 0xFB};
-
-/* ------------------------------------------------------------------------- */
-/* CCB management                                                            */
-/* ------------------------------------------------------------------------- */
 
 /*******************************************************************************
 **
@@ -141,7 +25,7 @@ tCONN_CB *sdpu_find_ccb_by_cid (UINT16 cid)
 
     for (xx = 0, p_ccb = &sdp_cb.ccb[0]; xx < SDP_MAX_CONNECTIONS; xx++, p_ccb++)
     {
-        if ((p_ccb->con_state != CCB_STATE_IDLE) && (p_ccb->connection_id == cid))
+        if ((p_ccb->con_state != SDP_STATE_IDLE) && (p_ccb->connection_id == cid))
             return (p_ccb);
     }
 
@@ -164,10 +48,10 @@ tCONN_CB *sdpu_allocate_ccb (void)
 
     for (xx = 0, p_ccb = &sdp_cb.ccb[0]; xx < SDP_MAX_CONNECTIONS; xx++, p_ccb++)
     {
-        if (p_ccb->con_state == CCB_STATE_IDLE)
+        if (p_ccb->con_state == SDP_STATE_IDLE)
         {
             memset (p_ccb, 0, sizeof (tCONN_CB));
-            p_ccb->timer.param = (TIMER_PARAM_TYPE)p_ccb;
+            p_ccb->timer_entry.param = (TIMER_PARAM_TYPE)p_ccb;
             return (p_ccb);
         }
     }
@@ -186,13 +70,9 @@ tCONN_CB *sdpu_allocate_ccb (void)
 *******************************************************************************/
 void sdpu_release_ccb (tCONN_CB *p_ccb)
 {
-    btu_stop_timer (&p_ccb->timer);
-    p_ccb->con_state = CCB_STATE_IDLE;
+    btu_stop_timer (&p_ccb->timer_entry);
+    p_ccb->con_state = SDP_STATE_IDLE;
 }
-
-/* ------------------------------------------------------------------------- */
-/* Attribute sequence builders                                               */
-/* ------------------------------------------------------------------------- */
 
 /*******************************************************************************
 **
@@ -250,11 +130,6 @@ UINT8 *sdpu_build_attrib_seq (UINT8 *p_out, UINT16 *p_attr, UINT16 num_attrs)
     return (p_out);
 }
 
-/* ------------------------------------------------------------------------- */
-/* Sequence parsers                                                          */
-/* ------------------------------------------------------------------------- */
-
-
 /*******************************************************************************
 **
 ** Function         sdpu_build_attrib_entry
@@ -271,55 +146,53 @@ UINT8 *sdpu_build_attrib_entry (UINT8 *p_out, tSDP_ATTRIBUTE *p_attr)
 
     /* First thing is the attribute ID (unsigned 16-bit integer). */
     *p_out++ = (UINT_DESC_TYPE << 3) | SIZE_TWO_BYTES;
-    *p_out++ = (UINT8)(p_attr->attr_id >> 8);
-    *p_out++ = (UINT8)p_attr->attr_id;
+    *p_out++ = (UINT8)(p_attr->id >> 8);
+    *p_out++ = (UINT8)p_attr->id;
 
-    switch (p_attr->attr_type)
+    switch (p_attr->type)
     {
     case TEXT_STR_DESC_TYPE:        /* These types carry an explicit length */
     case DATA_ELE_SEQ_DESC_TYPE:
     case DATA_ELE_ALT_DESC_TYPE:
     case URL_DESC_TYPE:
-        *p_out++ = (UINT8)((p_attr->attr_type << 3) | SIZE_IN_NEXT_BYTE);
-        *p_out++ = (UINT8)p_attr->attr_len;
+        *p_out++ = (UINT8)((p_attr->type << 3) | SIZE_IN_NEXT_BYTE);
+        *p_out++ = (UINT8)p_attr->len;
         p_data = p_out;
 
-        for (xx = 0; xx < p_attr->attr_len; xx++)
+        for (xx = 0; xx < (INT32)p_attr->len; xx++)
         {
-            UINT8 *p_value = (UINT8 *)p_attr->attr_value;
-            *p_data++ = p_value[xx];
+            *p_data++ = p_attr->value_ptr[xx];
         }
         return (p_data);
 
     default:
-        switch (p_attr->attr_len)
+        switch (p_attr->len)
         {
         case 1:
-            *p_out++ = (UINT8)((p_attr->attr_type << 3) | SIZE_ONE_BYTE);
+            *p_out++ = (UINT8)((p_attr->type << 3) | SIZE_ONE_BYTE);
             break;
         case 2:
-            *p_out++ = (UINT8)((p_attr->attr_type << 3) | SIZE_TWO_BYTES);
+            *p_out++ = (UINT8)((p_attr->type << 3) | SIZE_TWO_BYTES);
             break;
         case 4:
-            *p_out++ = (UINT8)((p_attr->attr_type << 3) | SIZE_FOUR_BYTES);
+            *p_out++ = (UINT8)((p_attr->type << 3) | SIZE_FOUR_BYTES);
             break;
         case 8:
-            *p_out++ = (UINT8)((p_attr->attr_type << 3) | SIZE_EIGHT_BYTES);
+            *p_out++ = (UINT8)((p_attr->type << 3) | SIZE_EIGHT_BYTES);
             break;
         case 16:
-            *p_out++ = (UINT8)((p_attr->attr_type << 3) | SIZE_SIXTEEN_BYTES);
+            *p_out++ = (UINT8)((p_attr->type << 3) | SIZE_SIXTEEN_BYTES);
             break;
         default:
-            *p_out++ = (UINT8)((p_attr->attr_type << 3) | SIZE_IN_NEXT_BYTE);
-            *p_out++ = (UINT8)p_attr->attr_len;
+            *p_out++ = (UINT8)((p_attr->type << 3) | SIZE_IN_NEXT_BYTE);
+            *p_out++ = (UINT8)p_attr->len;
             break;
         }
         p_data = p_out;
 
-        for (xx = 0; xx < p_attr->attr_len; xx++)
+        for (xx = 0; xx < (INT32)p_attr->len; xx++)
         {
-            UINT8 *p_value = (UINT8 *)p_attr->attr_value;
-            *p_data++ = p_value[xx];
+            *p_data++ = p_attr->value_ptr[xx];
         }
         return (p_data);
     }
@@ -342,21 +215,17 @@ void sdpu_build_n_send_error (tCONN_CB *p_ccb, UINT16 trans_num, UINT16 error_co
     UINT8   *p_len;
     BT_HDR  *p_buf;
 
-    if (sdp_cb.trace_level >= SDPU_TRACE_LEVEL_ERROR)
-        LogMsg_2 (TRACE_CTRL_GENERAL | TRACE_LAYER_SDP | TRACE_ORG_STACK | SDPU_TRACE_TYPE_ERROR,
-                  "SDP - sdpu_build_n_send_error  code: 0x%x  CID: 0x%x",
-                  (UINT32)error_code, (UINT32)p_ccb->connection_id);
+    SDP_TRACE_WARNING2 ("SDP - sdpu_build_n_send_error  code: 0x%x  CID: 0x%x",
+                  error_code, p_ccb->connection_id);
 
     /* Get a buffer to hold the response. */
     if ((p_buf = (BT_HDR *)GKI_getpoolbuf (L2CAP_CMD_POOL_ID)) == NULL)
     {
-        if (sdp_cb.trace_level >= SDPU_TRACE_LEVEL_WARNING)
-            LogMsg_0 (TRACE_CTRL_GENERAL | TRACE_LAYER_SDP | TRACE_ORG_STACK | SDPU_TRACE_TYPE_WARNING,
-                      "SDP - no buf for err msg");
+        SDP_TRACE_ERROR0 ("SDP - no buf for err msg");
         return;
     }
 
-    p_buf->offset = 9;                      /* retail L2CAP_MIN_OFFSET */
+    p_buf->offset = L2CAP_MIN_OFFSET;
     p       = p_start = (UINT8 *)(p_buf + 1) + p_buf->offset;
 
     *p++ = SDP_PDU_ERROR_RESPONSE;
@@ -387,11 +256,6 @@ void sdpu_build_n_send_error (tCONN_CB *p_ccb, UINT16 trans_num, UINT16 error_co
 }
 
 
-/* ------------------------------------------------------------------------- */
-/* UUID helpers                                                              */
-/* ------------------------------------------------------------------------- */
-
-
 /*******************************************************************************
 **
 ** Function         sdpu_extract_uid_seq
@@ -411,7 +275,7 @@ UINT8 *sdpu_extract_uid_seq (UINT8 *p, UINT16 param_len, tSDP_UUID_SEQ *p_seq)
     int      xx;
     UINT8   *p_end;
 
-    p_seq->num_uuids = 0;
+    p_seq->num_uids = 0;
 
     /* The sequence header must be a data element sequence. */
     type      = *p++;
@@ -487,16 +351,16 @@ UINT8 *sdpu_extract_uid_seq (UINT8 *p, UINT16 param_len, tSDP_UUID_SEQ *p_seq)
         if (((UINT32)uuid_len == LEN_UUID_16) || ((UINT32)uuid_len == LEN_UUID_32) ||
             ((UINT32)uuid_len == LEN_UUID_128))
         {
-            p_seq->uuid_entry[p_seq->num_uuids].len = (UINT16)uuid_len;
+            p_seq->uuid_entry[p_seq->num_uids].len = (UINT16)uuid_len;
 
-            STREAM_TO_ARRAY (p_seq->uuid_entry[p_seq->num_uuids].uu, p, uuid_len);
+            STREAM_TO_ARRAY (p_seq->uuid_entry[p_seq->num_uids].value, p, uuid_len);
 
-            p_seq->num_uuids++;
+            p_seq->num_uids++;
         }
         else
             return (NULL);
 
-        if (p_seq->num_uuids >= SDPU_MAX_SEQ_ENTRIES)
+        if (p_seq->num_uids >= MAX_UUIDS_PER_SEQ)
             return (NULL);
     }
 
@@ -525,7 +389,7 @@ UINT8 *sdpu_extract_attr_seq (UINT8 *p, UINT16 param_len, tSDP_ATTR_SEQ *p_seq)
     UINT8    type;
     UINT8    size_code;
 
-    p_seq->num_attrs = 0;
+    p_seq->num_attr = 0;
 
     /* The sequence header must be a data element sequence. */
     type      = *p;
@@ -589,21 +453,21 @@ UINT8 *sdpu_extract_attr_seq (UINT8 *p, UINT16 param_len, tSDP_ATTR_SEQ *p_seq)
 
         if (attr_len == 2)
         {
-            p_seq->attr[p_seq->num_attrs].start = (UINT16)((*p << 8) + *(p + 1));
-            p_seq->attr[p_seq->num_attrs].end   = p_seq->attr[p_seq->num_attrs].start;
+            p_seq->attr_entry[p_seq->num_attr].start = (UINT16)((*p << 8) + *(p + 1));
+            p_seq->attr_entry[p_seq->num_attr].end   = p_seq->attr_entry[p_seq->num_attr].start;
             p += 2;
         }
         else if (attr_len == 4)
         {
-            p_seq->attr[p_seq->num_attrs].start = (UINT16)((*p << 8) + *(p + 1));
-            p_seq->attr[p_seq->num_attrs].end   = (UINT16)((*(p + 2) << 8) + *(p + 3));
+            p_seq->attr_entry[p_seq->num_attr].start = (UINT16)((*p << 8) + *(p + 1));
+            p_seq->attr_entry[p_seq->num_attr].end   = (UINT16)((*(p + 2) << 8) + *(p + 3));
             p += 4;
         }
         else
             return (NULL);
 
-        p_seq->num_attrs++;
-        if (p_seq->num_attrs >= SDPU_MAX_SEQ_ENTRIES)
+        p_seq->num_attr++;
+        if (p_seq->num_attr >= MAX_ATTR_PER_SEQ)
             return (NULL);
     }
 
@@ -776,7 +640,7 @@ BOOLEAN sdpu_compare_uuid_with_attr (tBT_UUID *puuid1, tSDP_DISC_ATTR *p_attr)
 ** Returns          void
 **
 *******************************************************************************/
-void sdpu_sort_attr_list (UINT16 num_attr, tSDPU_DISC_DB *p_db)
+void sdpu_sort_attr_list (UINT16 num_attr, tSDP_DISCOVERY_DB *p_db)
 {
     UINT16 xx;
     UINT16 temp;
@@ -786,11 +650,11 @@ void sdpu_sort_attr_list (UINT16 num_attr, tSDPU_DISC_DB *p_db)
 
     for (xx = 0; xx < num_attr - 1; xx++)
     {
-        if (p_db->attr_list[xx] > p_db->attr_list[xx + 1])
+        if (p_db->attr_filters[xx] > p_db->attr_filters[xx + 1])
         {
-            temp                    = p_db->attr_list[xx];
-            p_db->attr_list[xx]     = p_db->attr_list[xx + 1];
-            p_db->attr_list[xx + 1] = temp;
+            temp                    = p_db->attr_filters[xx];
+            p_db->attr_filters[xx]     = p_db->attr_filters[xx + 1];
+            p_db->attr_filters[xx + 1] = temp;
             xx = -1;
         }
     }

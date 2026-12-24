@@ -1,69 +1,39 @@
-// Decompiled from RVL_SDK/src/revolution/bte/gki/gki_ppc
-// GKI OS port: task-id, interrupt nesting, exception / allocation hooks.
+// gki_ppc.c - GKI on the main processor: interrupt nesting and memory
 
-#include <harness_catalog.h>
-#include <revolution/OS.h>
-
+#include <types.h>
 #include <string.h>
+#include <revolution/OS.h>
+#include <revolution/BTE/gki/platform/gki_int.h>
+#include <revolution/WUD/WUDInternal.h>
 
-typedef unsigned char  UINT8;
-typedef unsigned short UINT16;
-typedef unsigned int   UINT32;
-
-/* Local mirror of the GKI control-block interrupt fields (retail layout).
-   The public tGKI_CB carries a modernized com block, so access the byte
-   nesting counter / saved-interrupt array directly at their retail
-   offsets inside the gki_cb object (OSIntNesting @ 0x00,
-   IntDisableCnt @ 0x04). */
-typedef struct {
-    UINT8   OSIntNesting;                  /* 0x00 */
-    UINT32  IntDisableCnt[26];             /* 0x04 */
-    UINT8   _pad[0x287E8 - 0x6C];          /* up to OSTicks */
-    UINT32  OSTicks;                       /* 0x287E8 */
-    UINT8   _pad2[0x28802 - 0x287EC];      /* .. OSInitFlag */
-    UINT8   OSInitFlag;                    /* 0x28802 */
-    UINT8   _pad3[0x28808 - 0x28803];      /* 0x28803..0x28807 */
-    UINT16  OSWaitEvt[8];                  /* 0x28808 */
-    UINT8   _pad4[0x28848 - 0x28818];      /* .. OSIdleCnt */
-    UINT32  OSIdleCnt;                     /* 0x28848 */
-    UINT8   _tail[0x28AE0 - 0x2884C];      /* pad to retail sizeof(tGKI_CB) */
-} tGKI_INT_MIRROR;
-
-#define GKI_MAX_TASKS 8
-#define GKI_SUCCESS   0x00
-#define GKI_FAILURE   0x01
-
-// Defined here (retail .bss symbol, 0x28AE0 bytes)
-tGKI_INT_MIRROR gki_cb;
-
-void GKI_disable(void);
-void GKI_enable(void);
+tGKI_CB gki_cb;
 
 void GKI_init(void) {
-    memset(&gki_cb, 0, sizeof(tGKI_INT_MIRROR));
+    memset(&gki_cb, 0, sizeof(tGKI_CB));
     gki_buffer_init();
     gki_timers_init();
 
-    gki_cb.OSInitFlag = 1;       /* GKI_READY, 0x28802 */
-    gki_cb.OSTicks = 0;          /* 0x287E8 */
-    gki_cb.OSIdleCnt = 0;        /* 0x28848 */
-    gki_cb.OSWaitEvt[2] = 0;     /* 0x2880C */
-    gki_cb.OSIntNesting = 0;
+    /* There is one task, and it needs no stack */
+    gki_cb.com.OSRdyTbl[BTU_TASK] = TASK_READY;
+    gki_cb.com.OSTName[BTU_TASK] = NULL;
+    gki_cb.com.OSWaitTmr[BTU_TASK] = 0;
+    gki_cb.com.OSWaitEvt[BTU_TASK] = 0;
+    gki_cb.os.int_index = 0;
 
-    gki_cb.IntDisableCnt[gki_cb.OSIntNesting] = OSEnableInterrupts();
-    gki_cb.OSIntNesting++;
+    gki_cb.os.int_state[gki_cb.os.int_index] = OSEnableInterrupts();
+    gki_cb.os.int_index++;
 }
 
 void GKI_shutdown(void) {
     GKI_disable();
-    gki_cb.OSInitFlag = 0;
+    gki_cb.com.OSRdyTbl[BTU_TASK] = TASK_DEAD;
     GKI_enable();
-    while (gki_cb.OSIntNesting != 0) {
+    while (gki_cb.os.int_index != 0) {
         GKI_enable();
     }
 }
 
-void GKI_run(void) {
+void GKI_run(void *p_task_id) {
 }
 
 void GKI_sched_lock(void) {
@@ -72,7 +42,7 @@ void GKI_sched_lock(void) {
 void GKI_sched_unlock(void) {
 }
 
-void GKI_delay(void) {
+void GKI_delay(UINT32 timeout) {
 }
 
 UINT8 GKI_send_event(UINT8 task_id, UINT16 event) {
@@ -82,14 +52,14 @@ UINT8 GKI_send_event(UINT8 task_id, UINT16 event) {
 
     GKI_disable();
 
-    gki_cb.OSWaitEvt[task_id] |= event;
+    gki_cb.com.OSWaitEvt[task_id] |= event;
 
     GKI_enable();
 
     return GKI_SUCCESS;
 }
 
-int GKI_get_taskid(void) { return 0x2; }
+UINT8 GKI_get_taskid(void) { return BTU_TASK; }
 
 /*******************************************************************************
 **
@@ -102,8 +72,8 @@ int GKI_get_taskid(void) { return 0x2; }
 *******************************************************************************/
 void GKI_enable(void)
 {
-    gki_cb.OSIntNesting--;
-    OSRestoreInterrupts (gki_cb.IntDisableCnt[gki_cb.OSIntNesting]);
+    gki_cb.os.int_index--;
+    OSRestoreInterrupts (gki_cb.os.int_state[gki_cb.os.int_index]);
 }
 
 /*******************************************************************************
@@ -117,17 +87,16 @@ void GKI_enable(void)
 *******************************************************************************/
 void GKI_disable(void)
 {
-    gki_cb.IntDisableCnt[gki_cb.OSIntNesting] = OSDisableInterrupts();
-    gki_cb.OSIntNesting++;
+    gki_cb.os.int_state[gki_cb.os.int_index] = OSDisableInterrupts();
+    gki_cb.os.int_index++;
 }
 
-void GKI_exception(void) {}
+void GKI_exception(UINT16 code, char *msg) {}
 
-void* GKI_os_malloc(size_t size) {
-    extern void* App_MEMalloc(size_t);
+void* GKI_os_malloc(UINT32 size) {
     void* result = App_MEMalloc(size);
-    if (result == 0) return 0;
+    if (result == NULL) return NULL;
     return result;
 }
 
-void GKI_os_free(void) { App_MEMfree(); }
+void GKI_os_free(void *p_mem) { App_MEMfree(p_mem); }

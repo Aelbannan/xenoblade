@@ -36,8 +36,7 @@ static SCRegion ProductGameRegionAndStringTbl[] = {{SC_REGION_JP, "JP"},
                                                    {SC_REGION_CN, "CN"},
                                                    {-1, ""}};
 
-// "AREA"/"GAME" settings keys; the retail .sdata keeps each string as a
-// 5-byte object placed 8 bytes apart (symbol at +0 and +8, section 0xD).
+// Settings keys
 static char ProductAreaString[5] __attribute__((aligned(8))) = "AREA";
 static char ProductGameRegionString[5] __attribute__((aligned(8))) = "GAME";
 

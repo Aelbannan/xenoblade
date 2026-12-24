@@ -2,24 +2,15 @@
 // Manages ring buffers, video frame buffers, and audio ring buffers
 // for the Sofdec video playback system.
 
-#include <harness_catalog.h>
-#include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_types.h"
-#include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_buf.h"
+#include <types.h>
+#include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_int.h"
 
-// Absorbed from criware_data (retail bytes) - generated
-const void * sfbuf_sjrbf_uuid; // bss off 0x0 (scalar, spec 0x4)
-const void * sfbuf_sjmem_uuid; // bss off 0x4 (scalar, spec 0x4)
+s32 SJRBF_GetFlowCnt(SJ sj, s32 id, s32 kind);
 
-/* External function declarations */
-extern s32 SJRBF_GetFlowCnt(SJ sj, s32 id, s32 reset);
-extern s32 SJMEM_GetBufSize(SJ sj);
-extern s32 SFTRN_IsSetup(SfdHandle *self, s32 idx);
-extern void SFPTS_InitPtsQue(SfdPtsQue *q);
-extern void SFPTS_ResetPtsQue(SfdPtsQue *q);
-extern s32 SFLIB_SetErr(SfdHandle *h, u32 err_code);
-extern void SFLIB_LockCs(void *cs);
-extern void SFLIB_UnlockCs(void *cs);
-extern s32 SFTRN_CallTrtTrif(SfdHandle *self, s32 idx, s32 funcIdx, s32 *arg4, s32 arg5);
+/* Interface ids of the two stream joint kinds */
+const void * sfbuf_sjrbf_uuid;
+const void * sfbuf_sjmem_uuid;
+
 
 /* Forward declarations for internal functions */
 s32 sfbuf_InitRingSj(SfdBuf *buf, u8 **adr, s32 *sizes, s32 idx, s32 extra);
@@ -141,7 +132,7 @@ s32 sfbuf_InitRingSj(SfdBuf *buf, u8 **adr, s32 *sizes, s32 idx, s32 extra) {
     s32 state;
     s32 err;
     SfdSupplySj sup;
-    u32 cs;
+    s32 cs;
     SfdBuf *b;
 
     b = &buf[idx];
@@ -192,8 +183,6 @@ static void sfbuf_DestroySlot(SfdRingBuf *slot) {
     }
 }
 
-/* The supply record address is kept in its own local: retail materialises the
- * slot base once and indexes the SJ object off it. */
 void SFBUF_DestroySj(SfdHandle *self) {
     SfdBuf *slots = self->buf;
     SfdRingBuf *rec = &slots[0].u.ring;
@@ -315,7 +304,7 @@ s32 SFBUF_SetSupplySj(SfdHandle *self, SfdSupplySj *sup) {
     s32 valid;
     SfdBuf *b;
     SfdRingBuf *ring;
-    u32 cs;
+    s32 cs;
 
     if (sfbuf_ChkSupplySj(sup) != 0) {
         return SFLIB_SetErr(self, SFBUF_ERR_BASE + 0x08);
@@ -532,7 +521,7 @@ s32 sfbuf_RingAddSub(SfdHandle *self, s32 idx, s32 size, s32 id) {
  */
 void SFBUF_RingGetDlm(SfdHandle *self, s32 idx, u8 **dlm, u8 **end) {
     SfdBuf *b = &self->buf[idx];
-    u32 cs;
+    s32 cs;
 
     SFLIB_LockCs(&cs);
     *dlm = b->u.ring.dlmPos;
@@ -552,7 +541,7 @@ void SFBUF_RingGetDlm(SfdHandle *self, s32 idx, u8 **dlm, u8 **end) {
  */
 void SFBUF_RingSetDlm(SfdHandle *self, s32 idx, u8 *dlm, u8 *end) {
     SfdBuf *b = &self->buf[idx];
-    u32 cs;
+    s32 cs;
 
     SFLIB_LockCs(&cs);
     b->u.ring.dlmPos = dlm;
@@ -594,7 +583,7 @@ s32 SFBUF_GetRTot(SfdHandle *self, s32 idx) {
  */
 s32 SFBUF_GetWTot(SfdHandle *self, s32 idx) {
     SfdBuf *b = &self->buf[idx];
-    u32 cs;
+    s32 cs;
     s32 wtot;
     s32 rtot;
 
@@ -656,48 +645,24 @@ void SFBUF_AddRtotSj(SfdHandle *self, s32 idx, s32 addend) {
     *ptr += addend;
 }
 
-/*
- * SFBUF_VfrmGetRead - Get video frame read data
- *
- * If the buffer is not active, delegates to the transport
- * layer to handle the video frame read.
- *
- * @param self  Buffer handle
- * @param idx   Buffer index
- * @param out   Output data pointer
- * @param size  Requested size
- * @return Result from transport layer, or 0 if active
- */
-int SFBUF_VfrmGetRead(SfdHandle *self, s32 idx, s32 *out, s32 size) {
+/* Take a decoded frame from the queue; the module that fills it does the work */
+s32 SFBUF_VfrmGetRead(SfdHandle *self, s32 idx, SfdFrmInfo **info, s32 *dispId) {
     SfdBuf *b = &self->buf[idx];
 
     if (b->valid == 0) {
-        return SFTRN_CallTrtTrif(self, b->inTrn, 0x0B, out, size);
+        return SFTRN_CallTrtTrif(self, b->inTrn, 11, info, dispId);
     }
     return 0;
 }
 
-/*
- * SFBUF_VfrmAddRead - Add to video frame read counter
- *
- * Updates the video frame read position and marks buffer as updated.
- * Delegates to transport layer if buffer is not active.
- *
- * @param self  Buffer handle
- * @param idx   Buffer index
- * @param size  Data size to add
- * @param flags Additional flags
- */
-int SFBUF_VfrmAddRead(SfdHandle *self, s32 idx, s32 size, s32 flags) {
+/* Give a frame back */
+s32 SFBUF_VfrmAddRead(SfdHandle *self, s32 idx, SfdFrmInfo *info, s32 *dispId) {
     SfdBuf *b = &self->buf[idx];
-    s32 savedFlags = flags;
     s32 result = 0;
 
     if (b->valid == 0) {
-        result = SFTRN_CallTrtTrif(self, b->inTrn, 0x0C,
-                                   (s32 *)size, savedFlags);
+        result = SFTRN_CallTrtTrif(self, b->inTrn, 12, info, dispId);
     }
-
     self->execFlg = 1;
     return result;
 }
@@ -721,7 +686,7 @@ void SFBUF_SetPrepFlg(SfdHandle *self, s32 idx, u32 val) {
  * @param idx   Buffer index (8 = return 0)
  * @return Flag value
  */
-int SFBUF_GetPrepFlg(SfdHandle *self, s32 idx) {
+s32 SFBUF_GetPrepFlg(SfdHandle *self, s32 idx) {
     if (idx == SFBUF_MAX_IDX) return 0;
     return self->buf[idx].prepFlg;
 }
@@ -745,7 +710,7 @@ void SFBUF_SetTermFlg(SfdHandle *self, s32 idx, u32 val) {
  * @param idx   Buffer index (8 = return 1)
  * @return Flag value
  */
-int SFBUF_GetTermFlg(SfdHandle *self, s32 idx) {
+s32 SFBUF_GetTermFlg(SfdHandle *self, s32 idx) {
     if (idx == SFBUF_MAX_IDX) return 1;
     return self->buf[idx].termFlg;
 }
@@ -779,7 +744,7 @@ s32 SFBUF_RingGetDataSiz(SfdHandle *self, s32 idx) {
 void SFBUF_GetFlowCnt(SJ sj, u32 *readCnt, u32 *writeCnt) {
     u32 *w = writeCnt;
     u32 *r = readCnt;
-    int flag;
+    s32 flag;
 
     /* Identify the buffer object by its UUID (virtual slot 0x10) and
      * query flow counters through the matching concrete API. */
@@ -804,11 +769,8 @@ void SFBUF_GetFlowCnt(SJ sj, u32 *readCnt, u32 *writeCnt) {
  *
  * Advances the 64-bit "supplied bytes" counter: the low word is re-synced to
  * the library count x, and the high word accumulates one carry per wrap. The
- * carry is the bit of the previous low word that differs from x. Retail builds
- * this as a *signed* 64-bit add whose high half is then discarded (the two
- * dead `srawi` sign-extensions in front of the addc are that add's remains),
- * which is why the definition returns u64: only the carry crosses into the
- * high word, but the ABI result is a two-word value. */
+ * carry is the bit of the previous low word that differs from x. The add is a
+ * signed 64-bit one, of which only the carry reaches the high word. */
 u64 SFBUF_UpdateFlowCnt(u32 hi, u32 lo, u32 x) {
     s64 carry = (s32)((lo << __cntlzw(lo ^ x)) >> 31);
     u64 v = (u64)(s32)hi + (u64)carry;

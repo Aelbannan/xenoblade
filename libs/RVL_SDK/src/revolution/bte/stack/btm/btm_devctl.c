@@ -1,4 +1,4 @@
-// Decompiled btm_devctl.c - high-level C reconstruction (Wii RVL SDK).
+// BTM local device control.
 
 #include <string.h>
 #include "revolution/BTE/include/bt_target.h"
@@ -13,7 +13,8 @@
 
 void btm_db_reset(void);
 
-UINT8 lbl_80665928[DEV_CLASS_LEN] = {0x00, 0x1F, 0x00};
+/* name-guess */
+UINT8 btm_default_dev_class[DEV_CLASS_LEN] = {0x00, 0x1F, 0x00};
 
 #define BTM_DEV_RESET_RETRY_NUM   5
 
@@ -26,7 +27,7 @@ UINT8 lbl_80665928[DEV_CLASS_LEN] = {0x00, 0x1F, 0x00};
 void btm_dev_init(void)
 {
     /* set default device class */
-    memcpy(btm_cb.devcb.dev_class, lbl_80665928, DEV_CLASS_LEN);
+    memcpy(btm_cb.devcb.dev_class, btm_default_dev_class, DEV_CLASS_LEN);
 
     btm_cb.devcb.page_timeout = 0x1400;
     btm_cb.devcb.reset_timer.param = TT_DEV_RESET;
@@ -875,10 +876,8 @@ tBTM_STATUS BTM_WritePageTimeout(UINT16 timeout)
     return BTM_NO_RESOURCES;
 }
 
-/* Retail pools the log strings of BTM_WriteVoiceSettings and
- * BTM_EnableTestMode in this TU's .data between the WritePageTimeout and
- * ReadStoredLinkKey literals; both functions themselves are linker-GC'd
- * dead code, so only the strings survive in the split. */
+/* Trace strings of BTM_WriteVoiceSettings and BTM_EnableTestMode. Nothing calls the two functions,
+ * so the linker dropped them; the strings are still in .data. */
 char btm_write_voice_settings_msg[] = "BTM: BTM_WriteVoiceSettings: Settings: 0x%04x.";
 char btm_enable_test_mode_msg[] = "BTM: BTM_EnableTestMode";
 

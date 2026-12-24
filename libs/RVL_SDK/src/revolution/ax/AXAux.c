@@ -118,22 +118,16 @@ void __AXGetAuxAInputDpl2(void** out) {
     *out = &__AXBufferAuxA[__AXAuxDspWritePosition][DPL2_SAMPLE_I_BEGIN];
 }
 
-extern u32 __AXAuxDspReadPosition;
-extern u8 __AXBufferAuxA[][0x600];
-
 void __AXGetAuxAOutputDpl2R(void** out) {
-    *out = &__AXBufferAuxA[__AXAuxDspReadPosition][0x180];
+    *out = &__AXBufferAuxA[__AXAuxDspReadPosition][DPL2_SAMPLE_R_BEGIN];
 }
 
 void __AXGetAuxAOutputDpl2Ls(void** out) {
     *out = &__AXBufferAuxA[__AXAuxDspReadPosition][DPL2_SAMPLE_LS_BEGIN];
 }
 
-extern u32 __AXAuxDspReadPosition;
-extern u8 __AXBufferAuxA[][1536];
-
 void __AXGetAuxAOutputDpl2Rs(void** out) {
-    *out = &__AXBufferAuxA[__AXAuxDspReadPosition][1152];
+    *out = &__AXBufferAuxA[__AXAuxDspReadPosition][DPL2_SAMPLE_RS_BEGIN];
 }
 
 void __AXGetAuxBInput(void** out) {
@@ -154,12 +148,12 @@ void __AXGetAuxBInputDpl2(void** out) {
 
 void __AXGetAuxBOutputDpl2R(void** out) {
     u32 pos = __AXAuxDspReadPosition;
-    *out = &__AXBufferAuxB[pos][0x180];
+    *out = &__AXBufferAuxB[pos][DPL2_SAMPLE_R_BEGIN];
 }
 
 void __AXGetAuxBOutputDpl2Ls(void** out) {
     u32 pos = __AXAuxDspReadPosition;
-    *out = &__AXBufferAuxB[pos][0x300];
+    *out = &__AXBufferAuxB[pos][DPL2_SAMPLE_LS_BEGIN];
 }
 
 void __AXGetAuxBOutputDpl2Rs(void** out) {

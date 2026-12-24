@@ -47,7 +47,6 @@ BasicSound::BasicSound(int priority, int arg)
     mId = INVALID_ID;
     mExtMoveVolume.InitValue(zero);
 
-    // Link-list nodes (retail zeros after ExtMoveVolume).
     nodePrio.Init();
     nodePlayerPlay.Init();
     nodePlayerPrio.Init();

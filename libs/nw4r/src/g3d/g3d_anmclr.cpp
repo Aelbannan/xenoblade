@@ -1,4 +1,4 @@
-#include <harness_catalog.h>
+#include <types.h>
 #include <nw4r/g3d.h>
 #include <nw4r/g3d/g3d_anmclr.h>
 #include <nw4r/ut.h>
@@ -231,7 +231,6 @@ void AnmObjMatClrNode::G3dProc(u32 task, u32 param, void* pInfo) {
  * AnmObjMatClrRes
  *
  ******************************************************************************/
-// Retail-stripped (always inlined); defined ahead of its callers.
 inline void AnmObjMatClrRes::UpdateCache() {
     f32 frame = GetFrm();
 
@@ -338,8 +337,6 @@ bool AnmObjMatClrRes::Bind(ResMdl mdl) {
     bool bound = false;
 
     for (u16 i = 0; i < numMat; i++) {
-        // Inlined GetMatAnm(): dictionary lookup may fail at every offset
-        // level, hence the nested null checks in retail.
         const ResAnmClrMatData* pData = mRes.GetMatAnm(i);
         const char* pName = reinterpret_cast<const char*>(
             static_cast<ptrdiff_t>(pData->name) +

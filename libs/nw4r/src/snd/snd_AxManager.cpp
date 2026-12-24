@@ -24,14 +24,6 @@ BiquadFilterBpf512 AxManager::sBiquadFilterBpf512;
 BiquadFilterBpf1024 AxManager::sBiquadFilterBpf1024;
 BiquadFilterBpf2048 AxManager::sBiquadFilterBpf2048;
 
-// NOTE (matching residual): retail constructs the six MoveValue members from
-// the ctor init list with 1.0f, emitting the 1.0 member-init stores and the
-// fade/user array loops BEFORE the mFxList __construct_array. Reproducing
-// that requires a MoveValue value ctor (MoveValue(TValue)), which
-// snd_MoveValue.h does not declare (header outside writable scope), so the
-// 1.0 member-init phase cannot be emitted; the body below reproduces the
-// retail's second pass (the 0.0f InitValue pass + callback zeroing) which
-// sets the same final object state as retail.
 AxManager::AxManager()
     : mOutputMode(OUTPUT_MODE_STEREO),
       mZeroBufferAddress(NULL),
@@ -139,8 +131,6 @@ void AxManager::Update() {
         }
 
         if (update) {
-            // Reference the sdata2 pool labels directly so the SDA21
-            // relocations carry the retail symbol names.
             f32 ratio = 1.0f;
             ratio *= ut::Clamp(mAuxUserVolume[i].GetValue(), 0.0f,
                                1.0f);

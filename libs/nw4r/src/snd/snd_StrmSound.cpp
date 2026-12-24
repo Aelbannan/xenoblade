@@ -1,8 +1,6 @@
 #include <nw4r/snd.h>
 #include <nw4r/ut.h>
 
-// Retail .sdata2 pool (US) - see the sibling decls in snd_StrmPlayer.cpp.
-
 namespace nw4r {
 namespace snd {
 namespace detail {

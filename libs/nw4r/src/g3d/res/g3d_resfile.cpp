@@ -192,9 +192,6 @@ u32 ResFile::GetResAnmChrNumEntries() const {
  * ResAnmVis
  *
  ******************************************************************************/
-// Retail emits NO GetResAnmVis* symbols: the only callers are the AnmVis
-// iteration inside CheckRevision, where -ipa file inlines these bodies. The
-// standalone copies are dropped by the postprocess drop_text_symbols rule.
 ResAnmVis ResFile::GetResAnmVis(int idx) const {
     void* pResAnmVisDicData = ResDic(const_cast<ResDicData*>(
         &ref().dict.topLevel))[ResName(&sResAnmVisName)];
@@ -319,9 +316,6 @@ u32 ResFile::GetResAnmTexSrtNumEntries() const {
  * ResAnmShp
  *
  ******************************************************************************/
-// Retail emits NO GetResAnmShp* symbols: the only callers are the AnmShp
-// iteration inside CheckRevision, where -ipa file inlines these bodies. The
-// standalone copies are dropped by the postprocess drop_text_symbols rule.
 ResAnmShp ResFile::GetResAnmShp(int idx) const {
     void* pResAnmShpDicData = ResDic(const_cast<ResDicData*>(
         &ref().dict.topLevel))[ResName(&sResAnmShpName)];

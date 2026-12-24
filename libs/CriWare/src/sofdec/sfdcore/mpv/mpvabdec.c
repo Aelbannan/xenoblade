@@ -1,97 +1,62 @@
-// CriWare Sofdec MPEG-2 block decoder (intra / non-intra / DC11).
-// Reconstructed from retail (Sony SDL-derived "mpv" decoder).
+// CriWare Sofdec MPEG video decoder: the coefficients of a block (mpvabdec.c).
 
-#include <harness_catalog.h>
+#include <types.h>
+#include "libs/CriWare/src/sofdec/sfdcore/mpv/mpv_int.h"
 
-/* MPV bitstream / VLC context (retail offsets). */
-typedef struct MPVABDEC_CTX_ {
-    char pad0[0x980];
-    u32 hi;        /* 0x980 */
-    u32 lo;        /* 0x984 */
-    s32 bc;        /* 0x988 */
-    u32 *ptr;      /* 0x98C */
-    u32 *tbl990;   /* 0x990 run-level direct table */
-    s16 *tbl994;   /* 0x994 */
-    s16 *tbl998;   /* 0x998 */
-    s16 *esc1;     /* 0x99C */
-    s16 *esc2;     /* 0x9A0 */
-    s16 *esc3;     /* 0x9A4 */
-    s16 *esc4;     /* 0x9A8 */
-    u8 *p9ac;      /* 0x9AC coefficient position table */
-    s16 *masktbl;  /* 0x9B0 DC mask table */
-    s16 *tblqt;    /* 0x9B4 quant matrix */
-} MPVABDEC_CTX;
+const MpvBlkFn* mpvabdec_funcs_idct[3]; /* one entry per inverse DCT, only [2] is used */
+s32 mpvabdec_IntraBlock_Isr(MpvHn* hn, MpvBlk* blk);
+s32 mpvabdec_IntraBlockDc11_Isr(MpvHn* hn, MpvBlk* blk);
+s32 mpvabdec_NintraBlock_Isr(MpvHn* hn, MpvBlk* blk);
 
-/* Per-block decode state (retail offsets). */
-typedef struct MPVABDEC_BLK_ {
-    s32 f00;       /* 0x00 run */
-    s32 f04;       /* 0x04 level */
-    u32 f08;       /* 0x08 sign */
-    u32 codelen;   /* 0x0C */
-    s32 first;     /* 0x10 */
-    s32 last;      /* 0x14 */
-    char pad1[4];  /* 0x18 */
-    s16 *block;    /* 0x1C */
-    u8 *clip;      /* 0x20 */
-    s32 quant;     /* 0x24 */
-    s32 *sum;      /* 0x28 DC prediction accumulator */
-    u8 *dctbl;     /* 0x2C DC-size VLC table */
-} MPVABDEC_BLK;
-
-u32 mpvabdec_funcs_idct[3]; /* JP map name */
-s32 mpvabdec_IntraBlock_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk);
-s32 mpvabdec_IntraBlockDc11_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk);
-s32 mpvabdec_NintraBlock_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk);
-
-/* Block-decoder ISR table (name from the JP symbol map). */
-s32 (*const mpvabdec_funcs_isr[4])(MPVABDEC_CTX *, MPVABDEC_BLK *) = {
+/* Block decoders for the integer inverse DCT */
+const MpvBlkFn mpvabdec_funcs_isr[4] = {
     mpvabdec_IntraBlock_Isr,
     mpvabdec_IntraBlockDc11_Isr,
     mpvabdec_NintraBlock_Isr,
-    0,
+    NULL,
 };
 
 void MPVABDEC_Init(void) {
-    mpvabdec_funcs_idct[2] = (u32)mpvabdec_funcs_isr;
+    mpvabdec_funcs_idct[2] = mpvabdec_funcs_isr;
 }
 
 /* 6-bit run + 8/16-bit level escape (ISO 11172-2 escape code). A level byte
  * of 0x00/0x80 extends to a 16-bit level, growing the code to 28 bits. */
 #define MPVABDEC_DECODE_ESCAPE() \
     s32 v = (s32)((bits >> 11) & 0xFFFF) >> 2; \
-    blk->f00 = (u32)(s8)(((v >> 8) & 0xFFFFFF)); \
+    blk->run = (u32)(s8)(((v >> 8) & 0xFFFFFF)); \
     v = (s8)((bits >> 13) & 0xFF); \
     if ((v & 0x7F) == 0) { \
-        blk->codelen = 0x1C; \
+        blk->codeLen = 0x1C; \
         v = (v << 1) | (s32)((bits >> 5) & 0xFF); \
     } \
     if (v < 0) { \
-        blk->f08 = 1; \
+        blk->sign = 1; \
         v = -v; \
     } else { \
-        blk->f08 = 0; \
+        blk->sign = 0; \
     } \
-    blk->f04 = (s32)v
+    blk->level = (s32)v
 
 /* Run/level tail shared by every escape and table-driven AC case:
  * advance the zigzag position by run+1, then dequantise level into block[]
  * (ISO 11172-2 2.4.4: intra uses 2*level*q, non-intra (2*level+1)*q,
  * both followed by oddification). */
 #define MPVABDEC_PUT_COEF(LEV) \
-    s32 run = blk->f00; \
+    s32 run = blk->run; \
     p += run + 1; \
     s32 c = (s8)*p; \
     blk->last = c; \
     s32 lev = (LEV); \
-    s32 s = ((s32)blk->clip[c] * (lev * (s32)blk->quant)) >> 4; \
+    s32 s = ((s32)blk->qm[c] * (lev * (s32)blk->quant)) >> 4; \
     s = (s - 1) | 1; \
-    if (blk->f08 != 0) s = -s; \
-    blk->block[c] = (s16)((s * (s32)ctx->tblqt[c] + 0x400) >> 11)
+    if (blk->sign != 0) s = -s; \
+    blk->coef[c] = (s16)((s * (s32)hn->scaleTbl[c] + 0x400) >> 11)
 
-#define MPVABDEC_PUT_INTRA_COEF()  MPVABDEC_PUT_COEF(2 * blk->f04)
-#define MPVABDEC_PUT_NINTRA_COEF() MPVABDEC_PUT_COEF(2 * blk->f04 + 1)
+#define MPVABDEC_PUT_INTRA_COEF()  MPVABDEC_PUT_COEF(2 * blk->level)
+#define MPVABDEC_PUT_NINTRA_COEF() MPVABDEC_PUT_COEF(2 * blk->level + 1)
 
-s32 mpvabdec_IntraBlock_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
+s32 mpvabdec_IntraBlock_Isr(MpvHn* hn, MpvBlk* blk) {
     s32 *sum;
     u32 hi;
     u32 lo;
@@ -103,20 +68,20 @@ s32 mpvabdec_IntraBlock_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
     u32 low;
     s32 dc;
     u32 one;
-    u8 *p;
+    u8* p;
     s16 *masktbl;
-    hi = ctx->hi;
-    lo = ctx->lo;
-    bc = ctx->bc;
-    ptr = ctx->ptr;
+    hi = hn->bitsHi;
+    lo = hn->bitsLo;
+    bc = hn->bitCnt;
+    ptr = hn->bitPtr;
     t = hi >> 16;
     if (bc > 0x10) t |= lo >> (0x30 - bc);
-    v = blk->dctbl[t >> 9];
+    v = blk->dcSizTbl[t >> 9];
     size = (u32)v >> 4;
     low = v & 0xF;
     dc = size;
     if (size != 0) {
-        masktbl = ctx->masktbl;
+        masktbl = hn->bitMsk;
         t &= masktbl[low];
         low += size;
         t >>= 16 - low;
@@ -132,13 +97,13 @@ s32 mpvabdec_IntraBlock_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
         } else {
         hi <<= low;
     }
-    sum = blk->sum;
+    sum = blk->dcPred;
     dc += *sum;
     *sum = dc;
-    blk->block[0] = (s16)(dc << 3);
+    blk->coef[0] = (s16)(dc << 3);
     blk->first = 0;
     blk->last = 0;
-    p = ctx->p9ac;
+    p = (u8*)hn->zigzag;
 
     for (;;) {
         u32 bits = hi;
@@ -150,15 +115,15 @@ s32 mpvabdec_IntraBlock_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
         case 252: case 253: case 255: {
             s32 c1 = (s8)p[1];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 2;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = -((sc2 - 1) | 1);
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 6;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -172,15 +137,15 @@ s32 mpvabdec_IntraBlock_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
         case 248: case 249: case 251: {
             s32 c1 = (s8)p[1];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 2;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = (sc2 - 1) | 1;
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 6;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -194,15 +159,15 @@ s32 mpvabdec_IntraBlock_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
         case 238: case 239: {
             s32 c1 = (s8)p[1];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 3;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = -((sc2 - 1) | 1);
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 7;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -216,15 +181,15 @@ s32 mpvabdec_IntraBlock_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
         case 236: case 237: {
             s32 c1 = (s8)p[1];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 3;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = (sc2 - 1) | 1;
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 7;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -238,15 +203,15 @@ s32 mpvabdec_IntraBlock_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
         case 235: {
             s32 c1 = (s8)p[1];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 4;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = -((sc2 - 1) | 1);
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -260,15 +225,15 @@ s32 mpvabdec_IntraBlock_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
         case 234: {
             s32 c1 = (s8)p[1];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 4;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = (sc2 - 1) | 1;
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -282,15 +247,15 @@ s32 mpvabdec_IntraBlock_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
         case 233: {
             s32 c1 = (s8)p[1];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 2;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((4 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((4 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = -((sc2 - 1) | 1);
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -304,15 +269,15 @@ s32 mpvabdec_IntraBlock_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
         case 232: {
             s32 c1 = (s8)p[1];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 2;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((4 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((4 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = (sc2 - 1) | 1;
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -327,9 +292,9 @@ s32 mpvabdec_IntraBlock_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
             p += 1;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 3;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -343,15 +308,15 @@ s32 mpvabdec_IntraBlock_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
         case 220: case 221: case 223: {
             s32 c1 = (s8)p[1];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 2;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = -((sc2 - 1) | 1);
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 6;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -365,15 +330,15 @@ s32 mpvabdec_IntraBlock_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
         case 216: case 217: case 219: {
             s32 c1 = (s8)p[1];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 2;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = (sc2 - 1) | 1;
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 6;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -387,15 +352,15 @@ s32 mpvabdec_IntraBlock_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
         case 206: case 207: {
             s32 c1 = (s8)p[1];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 3;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = -((sc2 - 1) | 1);
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 7;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -409,15 +374,15 @@ s32 mpvabdec_IntraBlock_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
         case 204: case 205: {
             s32 c1 = (s8)p[1];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 3;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = (sc2 - 1) | 1;
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 7;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -431,15 +396,15 @@ s32 mpvabdec_IntraBlock_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
         case 203: {
             s32 c1 = (s8)p[1];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 4;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = -((sc2 - 1) | 1);
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -453,15 +418,15 @@ s32 mpvabdec_IntraBlock_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
         case 202: {
             s32 c1 = (s8)p[1];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 4;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = (sc2 - 1) | 1;
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -475,15 +440,15 @@ s32 mpvabdec_IntraBlock_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
         case 201: {
             s32 c1 = (s8)p[1];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 2;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((4 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((4 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = -((sc2 - 1) | 1);
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -497,15 +462,15 @@ s32 mpvabdec_IntraBlock_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
         case 200: {
             s32 c1 = (s8)p[1];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 2;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((4 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((4 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = (sc2 - 1) | 1;
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -520,9 +485,9 @@ s32 mpvabdec_IntraBlock_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
             p += 1;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 3;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -536,15 +501,15 @@ s32 mpvabdec_IntraBlock_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
         case 126: case 127: {
             s32 c1 = (s8)p[2];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 3;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = -((sc2 - 1) | 1);
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 7;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -558,15 +523,15 @@ s32 mpvabdec_IntraBlock_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
         case 124: case 125: {
             s32 c1 = (s8)p[2];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 3;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = (sc2 - 1) | 1;
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 7;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -580,15 +545,15 @@ s32 mpvabdec_IntraBlock_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
         case 119: {
             s32 c1 = (s8)p[2];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 4;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = -((sc2 - 1) | 1);
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -602,15 +567,15 @@ s32 mpvabdec_IntraBlock_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
         case 118: {
             s32 c1 = (s8)p[2];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 4;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = (sc2 - 1) | 1;
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -625,9 +590,9 @@ s32 mpvabdec_IntraBlock_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
             p += 2;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 4;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -641,15 +606,15 @@ s32 mpvabdec_IntraBlock_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
         case 110: case 111: {
             s32 c1 = (s8)p[2];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 3;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = -((sc2 - 1) | 1);
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 7;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -663,15 +628,15 @@ s32 mpvabdec_IntraBlock_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
         case 108: case 109: {
             s32 c1 = (s8)p[2];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 3;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = (sc2 - 1) | 1;
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 7;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -685,15 +650,15 @@ s32 mpvabdec_IntraBlock_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
         case 103: {
             s32 c1 = (s8)p[2];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 4;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = -((sc2 - 1) | 1);
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -707,15 +672,15 @@ s32 mpvabdec_IntraBlock_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
         case 102: {
             s32 c1 = (s8)p[2];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 4;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = (sc2 - 1) | 1;
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -730,9 +695,9 @@ s32 mpvabdec_IntraBlock_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
             p += 2;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 4;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -746,15 +711,15 @@ s32 mpvabdec_IntraBlock_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
         case 95: {
             s32 c1 = (s8)p[3];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 4;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = -((sc2 - 1) | 1);
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -768,15 +733,15 @@ s32 mpvabdec_IntraBlock_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
         case 94: {
             s32 c1 = (s8)p[3];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 4;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = (sc2 - 1) | 1;
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -791,9 +756,9 @@ s32 mpvabdec_IntraBlock_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
             p += 3;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 5;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -807,15 +772,15 @@ s32 mpvabdec_IntraBlock_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
         case 87: {
             s32 c1 = (s8)p[3];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 4;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = -((sc2 - 1) | 1);
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -829,15 +794,15 @@ s32 mpvabdec_IntraBlock_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
         case 86: {
             s32 c1 = (s8)p[3];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 4;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = (sc2 - 1) | 1;
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -852,9 +817,9 @@ s32 mpvabdec_IntraBlock_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
             p += 3;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 5;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -868,15 +833,15 @@ s32 mpvabdec_IntraBlock_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
         case 79: {
             s32 c1 = (s8)p[1];
             blk->last = c1;
-            s32 sc1 = ((4 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((4 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 2;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = -((sc2 - 1) | 1);
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -890,15 +855,15 @@ s32 mpvabdec_IntraBlock_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
         case 78: {
             s32 c1 = (s8)p[1];
             blk->last = c1;
-            s32 sc1 = ((4 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((4 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 2;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = (sc2 - 1) | 1;
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -913,9 +878,9 @@ s32 mpvabdec_IntraBlock_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
             p += 1;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((4 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((4 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 5;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -929,15 +894,15 @@ s32 mpvabdec_IntraBlock_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
         case 71: {
             s32 c1 = (s8)p[1];
             blk->last = c1;
-            s32 sc1 = ((4 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((4 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 2;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = -((sc2 - 1) | 1);
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -951,15 +916,15 @@ s32 mpvabdec_IntraBlock_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
         case 70: {
             s32 c1 = (s8)p[1];
             blk->last = c1;
-            s32 sc1 = ((4 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((4 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 2;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = (sc2 - 1) | 1;
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -974,9 +939,9 @@ s32 mpvabdec_IntraBlock_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
             p += 1;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((4 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((4 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 5;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -991,9 +956,9 @@ s32 mpvabdec_IntraBlock_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
             p += 4;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 6;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -1008,9 +973,9 @@ s32 mpvabdec_IntraBlock_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
             p += 4;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 6;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -1025,9 +990,9 @@ s32 mpvabdec_IntraBlock_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
             p += 5;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 6;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -1042,9 +1007,9 @@ s32 mpvabdec_IntraBlock_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
             p += 5;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 6;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -1059,9 +1024,9 @@ s32 mpvabdec_IntraBlock_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
             p += 1;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((6 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((6 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 6;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -1076,9 +1041,9 @@ s32 mpvabdec_IntraBlock_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
             p += 1;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((6 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((6 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 6;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -1091,24 +1056,24 @@ s32 mpvabdec_IntraBlock_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
         }
         case 32: case 33: case 34: case 35: case 36: case 37: case 38: case 39: {
             bits <<= 1;
-            u32 t = ctx->tbl990[(bits >> 25) & 0x7F];
-            blk->f00 = t & 0xFF;
-            if (blk->f00 != 0x40) {
-                blk->codelen = t >> 16;
-                blk->f04 = (s32)(s8)(t >> 8);
-                bits >>= 0x21 - (s32)blk->codelen;
-                blk->f08 = bits & 1;
+            u32 t = hn->runLevel8[(bits >> 25) & 0x7F];
+            blk->run = t & 0xFF;
+            if (blk->run != 0x40) {
+                blk->codeLen = t >> 16;
+                blk->level = (s32)(s8)(t >> 8);
+                bits >>= 0x21 - (s32)blk->codeLen;
+                blk->sign = bits & 1;
                 } else {
-                blk->codelen = 0x14;
+                blk->codeLen = 0x14;
                 MPVABDEC_DECODE_ESCAPE();
                 }
-            bc += (s32)blk->codelen;
+            bc += (s32)blk->codeLen;
             if (bc >= 0x20) {
                 bc -= 0x20;
                 hi = lo << bc;
                 lo = *ptr++;
                 } else {
-                hi <<= (s32)blk->codelen;
+                hi <<= (s32)blk->codeLen;
                 }
             MPVABDEC_PUT_INTRA_COEF();
             continue;
@@ -1117,9 +1082,9 @@ s32 mpvabdec_IntraBlock_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
             p += 6;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 7;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -1134,9 +1099,9 @@ s32 mpvabdec_IntraBlock_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
             p += 6;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 7;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -1151,9 +1116,9 @@ s32 mpvabdec_IntraBlock_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
             p += 2;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((4 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((4 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 7;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -1168,9 +1133,9 @@ s32 mpvabdec_IntraBlock_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
             p += 2;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((4 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((4 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 7;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -1185,9 +1150,9 @@ s32 mpvabdec_IntraBlock_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
             p += 7;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 7;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -1202,9 +1167,9 @@ s32 mpvabdec_IntraBlock_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
             p += 7;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 7;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -1219,9 +1184,9 @@ s32 mpvabdec_IntraBlock_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
             p += 8;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 7;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -1236,9 +1201,9 @@ s32 mpvabdec_IntraBlock_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
             p += 8;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 7;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -1253,9 +1218,9 @@ s32 mpvabdec_IntraBlock_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
             p += 9;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -1270,9 +1235,9 @@ s32 mpvabdec_IntraBlock_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
             p += 9;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -1287,9 +1252,9 @@ s32 mpvabdec_IntraBlock_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
             p += 1;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((8 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((8 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -1304,9 +1269,9 @@ s32 mpvabdec_IntraBlock_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
             p += 1;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((8 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((8 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -1321,9 +1286,9 @@ s32 mpvabdec_IntraBlock_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
             p += 10;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -1338,9 +1303,9 @@ s32 mpvabdec_IntraBlock_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
             p += 10;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -1355,9 +1320,9 @@ s32 mpvabdec_IntraBlock_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
             p += 3;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((4 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((4 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -1372,9 +1337,9 @@ s32 mpvabdec_IntraBlock_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
             p += 3;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((4 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((4 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -1387,66 +1352,66 @@ s32 mpvabdec_IntraBlock_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
         }
         case 4: case 5: case 6: case 7: {
             bits <<= 1;
-            blk->codelen = 0x14;
+            blk->codeLen = 0x14;
             s32 v = (s32)((bits >> 11) & 0xFFFF) >> 2;
-            blk->f00 = (u32)(s8)(((v >> 8) & 0xFFFFFF));
+            blk->run = (u32)(s8)(((v >> 8) & 0xFFFFFF));
             v = (s8)((bits >> 13) & 0xFF);
             if ((v & 0x7F) == 0) {
-                blk->codelen = 0x1C;
+                blk->codeLen = 0x1C;
                 v = (v << 1) | (s32)((bits >> 5) & 0xFF);
                 }
             if (v < 0) {
-                blk->f08 = 1;
+                blk->sign = 1;
                 v = -v;
                 } else {
-                blk->f08 = 0;
+                blk->sign = 0;
                 }
-            blk->f04 = (s32)v;
+            blk->level = (s32)v;
             MPVABDEC_PUT_INTRA_COEF();
-            bc += (s32)blk->codelen;
+            bc += (s32)blk->codeLen;
             if (bc >= 0x20) {
                 bc -= 0x20;
                 hi = lo << bc;
                 lo = *ptr++;
                 } else {
-                hi <<= (s32)blk->codelen;
+                hi <<= (s32)blk->codeLen;
                 }
             continue;
         }
         case 2: case 3: {
-            blk->codelen = 0x0B;
+            blk->codeLen = 0x0B;
             bits <<= 1;
             bits >>= 22;
-            s16 t = ctx->tbl994[bits >> 1];
-            blk->f00 = (u32)(t & 0xFF);
-            blk->f04 = (s32)(s8)(((t >> 8) & 0xFFFFFF));
-            blk->f08 = bits & 1;
+            s16 t = hn->runLevel4[bits >> 1];
+            blk->run = (u32)(t & 0xFF);
+            blk->level = (s32)(s8)(((t >> 8) & 0xFFFFFF));
+            blk->sign = bits & 1;
             bc += 11;
             if (bc >= 0x20) {
                 bc -= 0x20;
                 hi = lo << bc;
                 lo = *ptr++;
                 } else {
-                hi <<= blk->codelen;
+                hi <<= blk->codeLen;
                 }
             MPVABDEC_PUT_INTRA_COEF();
             continue;
         }
         case 1: {
-            blk->codelen = 0x0D;
+            blk->codeLen = 0x0D;
             bits <<= 1;
             bits >>= 20;
-            s16 t = ctx->tbl998[bits >> 1];
-            blk->f00 = (u32)(t & 0xFF);
-            blk->f04 = (s32)(s8)((t >> 8) & 0xFFFFFF);
-            blk->f08 = bits & 1;
+            s16 t = hn->runLevel2[bits >> 1];
+            blk->run = (u32)(t & 0xFF);
+            blk->level = (s32)(s8)((t >> 8) & 0xFFFFFF);
+            blk->sign = bits & 1;
             bc += 13;
             if (bc >= 0x20) {
                 bc -= 0x20;
                 hi = lo << bc;
                 lo = *ptr++;
                 } else {
-                hi <<= blk->codelen;
+                hi <<= blk->codeLen;
                 }
             MPVABDEC_PUT_INTRA_COEF();
             continue;
@@ -1455,38 +1420,38 @@ s32 mpvabdec_IntraBlock_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
             bits <<= 1;
             s16 t;
             if ((bits >> 24) != 0) {
-                blk->codelen = 0x0E;
+                blk->codeLen = 0x0E;
                 bits >>= 19;
-                t = ctx->esc1[bits >> 1];
+                t = hn->runLevel1[bits >> 1];
                 } else {
                 bits <<= 8;
                 if ((s32)bits < 0) {
-                    blk->codelen = 0x0F;
+                    blk->codeLen = 0x0F;
                     bits = (bits >> 26) & 0x1F;
-                    t = ctx->esc2[bits >> 1];
+                    t = hn->runLevel0a[bits >> 1];
                     } else {
                     bits <<= 1;
                     if ((s32)bits < 0) {
-                        blk->codelen = 0x10;
+                        blk->codeLen = 0x10;
                         bits = (bits >> 26) & 0x1F;
-                        t = ctx->esc3[bits >> 1];
+                        t = hn->runLevel0b[bits >> 1];
                         } else {
-                        blk->codelen = 0x11;
+                        blk->codeLen = 0x11;
                         bits = (bits >> 25) & 0x1F;
-                        t = ctx->esc4[bits >> 1];
+                        t = hn->runLevel0c[bits >> 1];
                         }
                     }
                 }
-            blk->f00 = (u32)(t & 0xFF);
-            blk->f04 = (s32)(s8)((t >> 8) & 0xFFFFFF);
-            blk->f08 = bits & 1;
-            bc += (s32)blk->codelen;
+            blk->run = (u32)(t & 0xFF);
+            blk->level = (s32)(s8)((t >> 8) & 0xFFFFFF);
+            blk->sign = bits & 1;
+            bc += (s32)blk->codeLen;
             if (bc >= 0x20) {
                 bc -= 0x20;
                 hi = lo << bc;
                 lo = *ptr++;
                 } else {
-                hi <<= (s32)blk->codelen;
+                hi <<= (s32)blk->codeLen;
                 }
             MPVABDEC_PUT_INTRA_COEF();
             continue;
@@ -1494,15 +1459,15 @@ s32 mpvabdec_IntraBlock_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
         case 254: {
             s32 c1 = (s8)p[1];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 2;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = -((sc2 - 1) | 1);
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -1516,15 +1481,15 @@ s32 mpvabdec_IntraBlock_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
         case 250: {
             s32 c1 = (s8)p[1];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 2;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = (sc2 - 1) | 1;
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -1539,9 +1504,9 @@ s32 mpvabdec_IntraBlock_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
             p += 1;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 5;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -1555,15 +1520,15 @@ s32 mpvabdec_IntraBlock_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
         case 222: {
             s32 c1 = (s8)p[1];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 2;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = -((sc2 - 1) | 1);
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -1577,15 +1542,15 @@ s32 mpvabdec_IntraBlock_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
         case 218: {
             s32 c1 = (s8)p[1];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 2;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = (sc2 - 1) | 1;
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -1600,9 +1565,9 @@ s32 mpvabdec_IntraBlock_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
             p += 1;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 5;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -1628,9 +1593,9 @@ s32 mpvabdec_IntraBlock_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
             p += 2;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 6;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -1645,9 +1610,9 @@ s32 mpvabdec_IntraBlock_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
             p += 2;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 6;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -1662,9 +1627,9 @@ s32 mpvabdec_IntraBlock_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
             p += 3;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 7;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -1679,9 +1644,9 @@ s32 mpvabdec_IntraBlock_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
             p += 3;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 7;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -1696,9 +1661,9 @@ s32 mpvabdec_IntraBlock_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
             p += 1;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((4 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((4 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 7;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -1713,9 +1678,9 @@ s32 mpvabdec_IntraBlock_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
             p += 1;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((4 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((4 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 7;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -1730,9 +1695,9 @@ s32 mpvabdec_IntraBlock_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
             p += 4;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -1747,9 +1712,9 @@ s32 mpvabdec_IntraBlock_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
             p += 4;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -1764,9 +1729,9 @@ s32 mpvabdec_IntraBlock_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
             p += 5;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -1781,9 +1746,9 @@ s32 mpvabdec_IntraBlock_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
             p += 5;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -1798,9 +1763,9 @@ s32 mpvabdec_IntraBlock_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
             p += 1;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((6 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((6 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -1815,9 +1780,9 @@ s32 mpvabdec_IntraBlock_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
             p += 1;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((6 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((6 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -1834,22 +1799,22 @@ exit:
     s32 last = blk->last;
     if (last != blk->first) last = -last;
     blk->last = last;
-    ctx->hi = hi;
-    ctx->lo = lo;
-    ctx->bc = bc;
-    ctx->ptr = ptr;
+    hn->bitsHi = hi;
+    hn->bitsLo = lo;
+    hn->bitCnt = bc;
+    hn->bitPtr = ptr;
     return blk->last;
 }
 
-s32 mpvabdec_IntraBlockDc11_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
+s32 mpvabdec_IntraBlockDc11_Isr(MpvHn* hn, MpvBlk* blk) {
     s32 *sum;
-    u32 hi = ctx->hi;
-    u32 lo = ctx->lo;
-    s32 bc = ctx->bc;
-    u32 *ptr = ctx->ptr;
+    u32 hi = hn->bitsHi;
+    u32 lo = hn->bitsLo;
+    s32 bc = hn->bitCnt;
+    u32 *ptr = hn->bitPtr;
     u32 bits = hi;
     if (bc != 0) bits |= lo >> (32 - bc);
-    u8 v = blk->dctbl[bits >> 22];
+    u8 v = blk->dcSizTbl[bits >> 22];
     u32 size = (u32)v >> 4;
     u32 low = v & 0xF;
     s32 dc = size;
@@ -1868,13 +1833,13 @@ s32 mpvabdec_IntraBlockDc11_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
         } else {
         hi <<= low;
     }
-    sum = blk->sum;
+    sum = blk->dcPred;
     dc += *sum;
     *sum = dc;
-    blk->block[0] = (s16)(dc << 3);
+    blk->coef[0] = (s16)(dc << 3);
     blk->first = 0;
     blk->last = 0;
-    u8 *p = ctx->p9ac;
+    u8* p = (u8*)hn->zigzag;
 
     for (;;) {
         u32 bits = hi;
@@ -1886,15 +1851,15 @@ s32 mpvabdec_IntraBlockDc11_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
         case 252: case 253: case 255: {
             s32 c1 = (s8)p[1];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 2;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = -((sc2 - 1) | 1);
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 6;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -1908,15 +1873,15 @@ s32 mpvabdec_IntraBlockDc11_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
         case 248: case 249: case 251: {
             s32 c1 = (s8)p[1];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 2;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = (sc2 - 1) | 1;
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 6;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -1930,15 +1895,15 @@ s32 mpvabdec_IntraBlockDc11_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
         case 238: case 239: {
             s32 c1 = (s8)p[1];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 3;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = -((sc2 - 1) | 1);
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 7;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -1952,15 +1917,15 @@ s32 mpvabdec_IntraBlockDc11_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
         case 236: case 237: {
             s32 c1 = (s8)p[1];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 3;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = (sc2 - 1) | 1;
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 7;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -1974,15 +1939,15 @@ s32 mpvabdec_IntraBlockDc11_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
         case 235: {
             s32 c1 = (s8)p[1];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 4;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = -((sc2 - 1) | 1);
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -1996,15 +1961,15 @@ s32 mpvabdec_IntraBlockDc11_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
         case 234: {
             s32 c1 = (s8)p[1];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 4;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = (sc2 - 1) | 1;
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -2018,15 +1983,15 @@ s32 mpvabdec_IntraBlockDc11_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
         case 233: {
             s32 c1 = (s8)p[1];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 2;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((4 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((4 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = -((sc2 - 1) | 1);
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -2040,15 +2005,15 @@ s32 mpvabdec_IntraBlockDc11_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
         case 232: {
             s32 c1 = (s8)p[1];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 2;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((4 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((4 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = (sc2 - 1) | 1;
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -2063,9 +2028,9 @@ s32 mpvabdec_IntraBlockDc11_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
             p += 1;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 3;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -2079,15 +2044,15 @@ s32 mpvabdec_IntraBlockDc11_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
         case 220: case 221: case 223: {
             s32 c1 = (s8)p[1];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 2;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = -((sc2 - 1) | 1);
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 6;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -2101,15 +2066,15 @@ s32 mpvabdec_IntraBlockDc11_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
         case 216: case 217: case 219: {
             s32 c1 = (s8)p[1];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 2;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = (sc2 - 1) | 1;
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 6;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -2123,15 +2088,15 @@ s32 mpvabdec_IntraBlockDc11_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
         case 206: case 207: {
             s32 c1 = (s8)p[1];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 3;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = -((sc2 - 1) | 1);
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 7;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -2145,15 +2110,15 @@ s32 mpvabdec_IntraBlockDc11_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
         case 204: case 205: {
             s32 c1 = (s8)p[1];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 3;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = (sc2 - 1) | 1;
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 7;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -2167,15 +2132,15 @@ s32 mpvabdec_IntraBlockDc11_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
         case 203: {
             s32 c1 = (s8)p[1];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 4;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = -((sc2 - 1) | 1);
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -2189,15 +2154,15 @@ s32 mpvabdec_IntraBlockDc11_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
         case 202: {
             s32 c1 = (s8)p[1];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 4;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = (sc2 - 1) | 1;
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -2211,15 +2176,15 @@ s32 mpvabdec_IntraBlockDc11_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
         case 201: {
             s32 c1 = (s8)p[1];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 2;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((4 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((4 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = -((sc2 - 1) | 1);
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -2233,15 +2198,15 @@ s32 mpvabdec_IntraBlockDc11_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
         case 200: {
             s32 c1 = (s8)p[1];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 2;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((4 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((4 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = (sc2 - 1) | 1;
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -2256,9 +2221,9 @@ s32 mpvabdec_IntraBlockDc11_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
             p += 1;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 3;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -2272,15 +2237,15 @@ s32 mpvabdec_IntraBlockDc11_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
         case 126: case 127: {
             s32 c1 = (s8)p[2];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 3;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = -((sc2 - 1) | 1);
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 7;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -2294,15 +2259,15 @@ s32 mpvabdec_IntraBlockDc11_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
         case 124: case 125: {
             s32 c1 = (s8)p[2];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 3;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = (sc2 - 1) | 1;
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 7;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -2316,15 +2281,15 @@ s32 mpvabdec_IntraBlockDc11_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
         case 119: {
             s32 c1 = (s8)p[2];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 4;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = -((sc2 - 1) | 1);
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -2338,15 +2303,15 @@ s32 mpvabdec_IntraBlockDc11_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
         case 118: {
             s32 c1 = (s8)p[2];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 4;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = (sc2 - 1) | 1;
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -2361,9 +2326,9 @@ s32 mpvabdec_IntraBlockDc11_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
             p += 2;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 4;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -2377,15 +2342,15 @@ s32 mpvabdec_IntraBlockDc11_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
         case 110: case 111: {
             s32 c1 = (s8)p[2];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 3;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = -((sc2 - 1) | 1);
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 7;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -2399,15 +2364,15 @@ s32 mpvabdec_IntraBlockDc11_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
         case 108: case 109: {
             s32 c1 = (s8)p[2];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 3;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = (sc2 - 1) | 1;
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 7;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -2421,15 +2386,15 @@ s32 mpvabdec_IntraBlockDc11_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
         case 103: {
             s32 c1 = (s8)p[2];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 4;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = -((sc2 - 1) | 1);
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -2443,15 +2408,15 @@ s32 mpvabdec_IntraBlockDc11_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
         case 102: {
             s32 c1 = (s8)p[2];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 4;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = (sc2 - 1) | 1;
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -2466,9 +2431,9 @@ s32 mpvabdec_IntraBlockDc11_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
             p += 2;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 4;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -2482,15 +2447,15 @@ s32 mpvabdec_IntraBlockDc11_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
         case 95: {
             s32 c1 = (s8)p[3];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 4;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = -((sc2 - 1) | 1);
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -2504,15 +2469,15 @@ s32 mpvabdec_IntraBlockDc11_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
         case 94: {
             s32 c1 = (s8)p[3];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 4;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = (sc2 - 1) | 1;
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -2527,9 +2492,9 @@ s32 mpvabdec_IntraBlockDc11_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
             p += 3;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 5;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -2543,15 +2508,15 @@ s32 mpvabdec_IntraBlockDc11_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
         case 87: {
             s32 c1 = (s8)p[3];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 4;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = -((sc2 - 1) | 1);
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -2565,15 +2530,15 @@ s32 mpvabdec_IntraBlockDc11_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
         case 86: {
             s32 c1 = (s8)p[3];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 4;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = (sc2 - 1) | 1;
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -2588,9 +2553,9 @@ s32 mpvabdec_IntraBlockDc11_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
             p += 3;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 5;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -2604,15 +2569,15 @@ s32 mpvabdec_IntraBlockDc11_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
         case 79: {
             s32 c1 = (s8)p[1];
             blk->last = c1;
-            s32 sc1 = ((4 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((4 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 2;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = -((sc2 - 1) | 1);
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -2626,15 +2591,15 @@ s32 mpvabdec_IntraBlockDc11_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
         case 78: {
             s32 c1 = (s8)p[1];
             blk->last = c1;
-            s32 sc1 = ((4 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((4 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 2;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = (sc2 - 1) | 1;
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -2649,9 +2614,9 @@ s32 mpvabdec_IntraBlockDc11_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
             p += 1;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((4 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((4 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 5;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -2665,15 +2630,15 @@ s32 mpvabdec_IntraBlockDc11_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
         case 71: {
             s32 c1 = (s8)p[1];
             blk->last = c1;
-            s32 sc1 = ((4 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((4 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 2;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = -((sc2 - 1) | 1);
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -2687,15 +2652,15 @@ s32 mpvabdec_IntraBlockDc11_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
         case 70: {
             s32 c1 = (s8)p[1];
             blk->last = c1;
-            s32 sc1 = ((4 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((4 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 2;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = (sc2 - 1) | 1;
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -2710,9 +2675,9 @@ s32 mpvabdec_IntraBlockDc11_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
             p += 1;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((4 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((4 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 5;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -2727,9 +2692,9 @@ s32 mpvabdec_IntraBlockDc11_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
             p += 4;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 6;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -2744,9 +2709,9 @@ s32 mpvabdec_IntraBlockDc11_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
             p += 4;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 6;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -2761,9 +2726,9 @@ s32 mpvabdec_IntraBlockDc11_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
             p += 5;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 6;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -2778,9 +2743,9 @@ s32 mpvabdec_IntraBlockDc11_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
             p += 5;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 6;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -2795,9 +2760,9 @@ s32 mpvabdec_IntraBlockDc11_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
             p += 1;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((6 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((6 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 6;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -2812,9 +2777,9 @@ s32 mpvabdec_IntraBlockDc11_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
             p += 1;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((6 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((6 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 6;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -2827,24 +2792,24 @@ s32 mpvabdec_IntraBlockDc11_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
         }
         case 32: case 33: case 34: case 35: case 36: case 37: case 38: case 39: {
             bits <<= 1;
-            u32 t = ctx->tbl990[(bits >> 25) & 0x7F];
-            blk->f00 = t & 0xFF;
-            if (blk->f00 != 0x40) {
-                blk->codelen = t >> 16;
-                blk->f04 = (s32)(s8)(t >> 8);
-                bits >>= 0x21 - (s32)blk->codelen;
-                blk->f08 = bits & 1;
+            u32 t = hn->runLevel8[(bits >> 25) & 0x7F];
+            blk->run = t & 0xFF;
+            if (blk->run != 0x40) {
+                blk->codeLen = t >> 16;
+                blk->level = (s32)(s8)(t >> 8);
+                bits >>= 0x21 - (s32)blk->codeLen;
+                blk->sign = bits & 1;
                 } else {
-                blk->codelen = 0x14;
+                blk->codeLen = 0x14;
                 MPVABDEC_DECODE_ESCAPE();
                 }
-            bc += (s32)blk->codelen;
+            bc += (s32)blk->codeLen;
             if (bc >= 0x20) {
                 bc -= 0x20;
                 hi = lo << bc;
                 lo = *ptr++;
                 } else {
-                hi <<= (s32)blk->codelen;
+                hi <<= (s32)blk->codeLen;
                 }
             MPVABDEC_PUT_INTRA_COEF();
             continue;
@@ -2853,9 +2818,9 @@ s32 mpvabdec_IntraBlockDc11_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
             p += 6;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 7;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -2870,9 +2835,9 @@ s32 mpvabdec_IntraBlockDc11_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
             p += 6;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 7;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -2887,9 +2852,9 @@ s32 mpvabdec_IntraBlockDc11_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
             p += 2;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((4 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((4 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 7;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -2904,9 +2869,9 @@ s32 mpvabdec_IntraBlockDc11_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
             p += 2;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((4 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((4 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 7;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -2921,9 +2886,9 @@ s32 mpvabdec_IntraBlockDc11_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
             p += 7;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 7;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -2938,9 +2903,9 @@ s32 mpvabdec_IntraBlockDc11_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
             p += 7;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 7;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -2955,9 +2920,9 @@ s32 mpvabdec_IntraBlockDc11_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
             p += 8;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 7;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -2972,9 +2937,9 @@ s32 mpvabdec_IntraBlockDc11_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
             p += 8;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 7;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -2989,9 +2954,9 @@ s32 mpvabdec_IntraBlockDc11_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
             p += 9;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -3006,9 +2971,9 @@ s32 mpvabdec_IntraBlockDc11_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
             p += 9;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -3023,9 +2988,9 @@ s32 mpvabdec_IntraBlockDc11_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
             p += 1;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((8 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((8 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -3040,9 +3005,9 @@ s32 mpvabdec_IntraBlockDc11_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
             p += 1;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((8 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((8 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -3057,9 +3022,9 @@ s32 mpvabdec_IntraBlockDc11_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
             p += 10;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -3074,9 +3039,9 @@ s32 mpvabdec_IntraBlockDc11_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
             p += 10;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -3091,9 +3056,9 @@ s32 mpvabdec_IntraBlockDc11_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
             p += 3;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((4 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((4 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -3108,9 +3073,9 @@ s32 mpvabdec_IntraBlockDc11_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
             p += 3;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((4 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((4 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -3123,66 +3088,66 @@ s32 mpvabdec_IntraBlockDc11_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
         }
         case 4: case 5: case 6: case 7: {
             bits <<= 1;
-            blk->codelen = 0x14;
+            blk->codeLen = 0x14;
             s32 v = (s32)((bits >> 11) & 0xFFFF) >> 2;
-            blk->f00 = (u32)(s8)(((v >> 8) & 0xFFFFFF));
+            blk->run = (u32)(s8)(((v >> 8) & 0xFFFFFF));
             v = (s8)((bits >> 13) & 0xFF);
             if ((v & 0x7F) == 0) {
-                blk->codelen = 0x1C;
+                blk->codeLen = 0x1C;
                 v = (v << 1) | (s32)((bits >> 5) & 0xFF);
                 }
             if (v < 0) {
-                blk->f08 = 1;
+                blk->sign = 1;
                 v = -v;
                 } else {
-                blk->f08 = 0;
+                blk->sign = 0;
                 }
-            blk->f04 = (s32)v;
+            blk->level = (s32)v;
             MPVABDEC_PUT_INTRA_COEF();
-            bc += (s32)blk->codelen;
+            bc += (s32)blk->codeLen;
             if (bc >= 0x20) {
                 bc -= 0x20;
                 hi = lo << bc;
                 lo = *ptr++;
                 } else {
-                hi <<= (s32)blk->codelen;
+                hi <<= (s32)blk->codeLen;
                 }
             continue;
         }
         case 2: case 3: {
-            blk->codelen = 0x0B;
+            blk->codeLen = 0x0B;
             bits <<= 1;
             bits >>= 22;
-            s16 t = ctx->tbl994[bits >> 1];
-            blk->f00 = (u32)(t & 0xFF);
-            blk->f04 = (s32)(s8)(((t >> 8) & 0xFFFFFF));
-            blk->f08 = bits & 1;
+            s16 t = hn->runLevel4[bits >> 1];
+            blk->run = (u32)(t & 0xFF);
+            blk->level = (s32)(s8)(((t >> 8) & 0xFFFFFF));
+            blk->sign = bits & 1;
             bc += 11;
             if (bc >= 0x20) {
                 bc -= 0x20;
                 hi = lo << bc;
                 lo = *ptr++;
                 } else {
-                hi <<= blk->codelen;
+                hi <<= blk->codeLen;
                 }
             MPVABDEC_PUT_INTRA_COEF();
             continue;
         }
         case 1: {
-            blk->codelen = 0x0D;
+            blk->codeLen = 0x0D;
             bits <<= 1;
             bits >>= 20;
-            s16 t = ctx->tbl998[bits >> 1];
-            blk->f00 = (u32)(t & 0xFF);
-            blk->f04 = (s32)(s8)((t >> 8) & 0xFFFFFF);
-            blk->f08 = bits & 1;
+            s16 t = hn->runLevel2[bits >> 1];
+            blk->run = (u32)(t & 0xFF);
+            blk->level = (s32)(s8)((t >> 8) & 0xFFFFFF);
+            blk->sign = bits & 1;
             bc += 13;
             if (bc >= 0x20) {
                 bc -= 0x20;
                 hi = lo << bc;
                 lo = *ptr++;
                 } else {
-                hi <<= blk->codelen;
+                hi <<= blk->codeLen;
                 }
             MPVABDEC_PUT_INTRA_COEF();
             continue;
@@ -3191,38 +3156,38 @@ s32 mpvabdec_IntraBlockDc11_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
             bits <<= 1;
             s16 t;
             if ((bits >> 24) != 0) {
-                blk->codelen = 0x0E;
+                blk->codeLen = 0x0E;
                 bits >>= 19;
-                t = ctx->esc1[bits >> 1];
+                t = hn->runLevel1[bits >> 1];
                 } else {
                 bits <<= 8;
                 if ((s32)bits < 0) {
-                    blk->codelen = 0x0F;
+                    blk->codeLen = 0x0F;
                     bits = (bits >> 26) & 0x1F;
-                    t = ctx->esc2[bits >> 1];
+                    t = hn->runLevel0a[bits >> 1];
                     } else {
                     bits <<= 1;
                     if ((s32)bits < 0) {
-                        blk->codelen = 0x10;
+                        blk->codeLen = 0x10;
                         bits = (bits >> 26) & 0x1F;
-                        t = ctx->esc3[bits >> 1];
+                        t = hn->runLevel0b[bits >> 1];
                         } else {
-                        blk->codelen = 0x11;
+                        blk->codeLen = 0x11;
                         bits = (bits >> 25) & 0x1F;
-                        t = ctx->esc4[bits >> 1];
+                        t = hn->runLevel0c[bits >> 1];
                         }
                     }
                 }
-            blk->f00 = (u32)(t & 0xFF);
-            blk->f04 = (s32)(s8)((t >> 8) & 0xFFFFFF);
-            blk->f08 = bits & 1;
-            bc += (s32)blk->codelen;
+            blk->run = (u32)(t & 0xFF);
+            blk->level = (s32)(s8)((t >> 8) & 0xFFFFFF);
+            blk->sign = bits & 1;
+            bc += (s32)blk->codeLen;
             if (bc >= 0x20) {
                 bc -= 0x20;
                 hi = lo << bc;
                 lo = *ptr++;
                 } else {
-                hi <<= (s32)blk->codelen;
+                hi <<= (s32)blk->codeLen;
                 }
             MPVABDEC_PUT_INTRA_COEF();
             continue;
@@ -3230,15 +3195,15 @@ s32 mpvabdec_IntraBlockDc11_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
         case 254: {
             s32 c1 = (s8)p[1];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 2;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = -((sc2 - 1) | 1);
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -3252,15 +3217,15 @@ s32 mpvabdec_IntraBlockDc11_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
         case 250: {
             s32 c1 = (s8)p[1];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 2;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = (sc2 - 1) | 1;
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -3275,9 +3240,9 @@ s32 mpvabdec_IntraBlockDc11_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
             p += 1;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 5;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -3291,15 +3256,15 @@ s32 mpvabdec_IntraBlockDc11_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
         case 222: {
             s32 c1 = (s8)p[1];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 2;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = -((sc2 - 1) | 1);
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -3313,15 +3278,15 @@ s32 mpvabdec_IntraBlockDc11_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
         case 218: {
             s32 c1 = (s8)p[1];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 2;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((2 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = (sc2 - 1) | 1;
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -3336,9 +3301,9 @@ s32 mpvabdec_IntraBlockDc11_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
             p += 1;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 5;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -3364,9 +3329,9 @@ s32 mpvabdec_IntraBlockDc11_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
             p += 2;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 6;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -3381,9 +3346,9 @@ s32 mpvabdec_IntraBlockDc11_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
             p += 2;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 6;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -3398,9 +3363,9 @@ s32 mpvabdec_IntraBlockDc11_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
             p += 3;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 7;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -3415,9 +3380,9 @@ s32 mpvabdec_IntraBlockDc11_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
             p += 3;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 7;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -3432,9 +3397,9 @@ s32 mpvabdec_IntraBlockDc11_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
             p += 1;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((4 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((4 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 7;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -3449,9 +3414,9 @@ s32 mpvabdec_IntraBlockDc11_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
             p += 1;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((4 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((4 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 7;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -3466,9 +3431,9 @@ s32 mpvabdec_IntraBlockDc11_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
             p += 4;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -3483,9 +3448,9 @@ s32 mpvabdec_IntraBlockDc11_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
             p += 4;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -3500,9 +3465,9 @@ s32 mpvabdec_IntraBlockDc11_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
             p += 5;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -3517,9 +3482,9 @@ s32 mpvabdec_IntraBlockDc11_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
             p += 5;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((2 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -3534,9 +3499,9 @@ s32 mpvabdec_IntraBlockDc11_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
             p += 1;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((6 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((6 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -3551,9 +3516,9 @@ s32 mpvabdec_IntraBlockDc11_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
             p += 1;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((6 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((6 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -3570,22 +3535,22 @@ exit:
     s32 last = blk->last;
     if (last != blk->first) last = -last;
     blk->last = last;
-    ctx->hi = hi;
-    ctx->lo = lo;
-    ctx->bc = bc;
-    ctx->ptr = ptr;
+    hn->bitsHi = hi;
+    hn->bitsLo = lo;
+    hn->bitCnt = bc;
+    hn->bitPtr = ptr;
     return blk->last;
 }
 
-s32 mpvabdec_NintraBlock_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
-    u8 *p;
+s32 mpvabdec_NintraBlock_Isr(MpvHn* hn, MpvBlk* blk) {
+    u8* p;
     u32 hi;
     u32 lo;
     s32 bc;
     u32 *ptr;
     u32 bits;
     u32 t990;
-    u32 *b0 = (u32 *)blk->block;
+    u32 *b0 = (u32 *)blk->coef;
     b0[1] = 0; b0[0] = 0; b0[3] = 0; b0[2] = 0;
     b0[5] = 0; b0[4] = 0; b0[7] = 0; b0[6] = 0;
     b0[9] = 0; b0[8] = 0; b0[11] = 0; b0[10] = 0;
@@ -3594,17 +3559,17 @@ s32 mpvabdec_NintraBlock_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
     b0[21] = 0; b0[20] = 0; b0[23] = 0; b0[22] = 0;
     b0[25] = 0; b0[24] = 0; b0[27] = 0; b0[26] = 0;
     b0[29] = 0; b0[28] = 0; b0[31] = 0; b0[30] = 0;
-    bc = ctx->bc;
-    hi = ctx->hi;
-    lo = ctx->lo;
-    ptr = ctx->ptr;
+    bc = hn->bitCnt;
+    hi = hn->bitsHi;
+    lo = hn->bitsLo;
+    ptr = hn->bitPtr;
     bits = hi;
     if (bc != 0) bits |= lo >> (32 - bc);
     if ((s32)bits < 0) {
-        blk->f08 = (bits >> 30) & 1;
-        blk->f04 = 1;
-        blk->f00 = 0;
-        blk->codelen = 2;
+        blk->sign = (bits >> 30) & 1;
+        blk->level = 1;
+        blk->run = 0;
+        blk->codeLen = 2;
         goto nib_prefix_done;
     }
 
@@ -3617,93 +3582,93 @@ s32 mpvabdec_NintraBlock_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk) {
     if (v == 0) goto nib_escape_long;
 
     {
-        t990 = ctx->tbl990[(v << 1) >> 2];
-        blk->f00 = t990 & 0xFF;
-        if (blk->f00 != 0x40) {
-            blk->codelen = t990 >> 16;
-            blk->f04 = (s32)(s8)((t990 >> 8) & 0xFFFFFF);
-            bits >>= 0x21 - (s32)blk->codelen;
-            blk->f08 = bits & 1;
+        t990 = hn->runLevel8[(v << 1) >> 2];
+        blk->run = t990 & 0xFF;
+        if (blk->run != 0x40) {
+            blk->codeLen = t990 >> 16;
+            blk->level = (s32)(s8)((t990 >> 8) & 0xFFFFFF);
+            bits >>= 0x21 - (s32)blk->codeLen;
+            blk->sign = bits & 1;
         } else {
             s32 v = (s32)((bits >> 11) & 0xFFFF) >> 2;
-            blk->f00 = (u32)(s8)(((v >> 8) & 0xFFFFFF));
-            blk->codelen = 0x14;
+            blk->run = (u32)(s8)(((v >> 8) & 0xFFFFFF));
+            blk->codeLen = 0x14;
             v = (s8)((bits >> 13) & 0xFF);
             if ((v & 0x7F) == 0) {
-                blk->codelen = 0x1C;
+                blk->codeLen = 0x1C;
                 v = (v << 1) | (s32)((bits >> 5) & 0xFF);
             }
             if (v < 0) {
-                blk->f08 = 1;
+                blk->sign = 1;
                 v = -v;
             } else {
-                blk->f08 = 0;
+                blk->sign = 0;
             }
-            blk->f04 = (s32)v;
+            blk->level = (s32)v;
         }
         goto nib_prefix_done;
     }
 
 nib_huff11:
-    blk->codelen = 0x0B;
+    blk->codeLen = 0x0B;
     bits >>= 22;
-    t = ctx->tbl994[bits >> 1];
+    t = hn->runLevel4[bits >> 1];
     goto nib_table;
 
 nib_huff13:
-    blk->codelen = 0x0D;
+    blk->codeLen = 0x0D;
     bits >>= 20;
-    t = ctx->tbl998[bits >> 1];
+    t = hn->runLevel2[bits >> 1];
     goto nib_table;
 
 nib_esc1:
-    blk->codelen = 0x0E;
+    blk->codeLen = 0x0E;
     bits >>= 19;
-    t = ctx->esc1[bits >> 1];
+    t = hn->runLevel1[bits >> 1];
     goto nib_table;
 
 nib_escape_long:
     bits <<= 8;
     if ((s32)bits < 0) {
-        blk->codelen = 0x0F;
+        blk->codeLen = 0x0F;
         bits = (bits >> 26) & 0x1F;
-        t = ctx->esc2[bits >> 1];
+        t = hn->runLevel0a[bits >> 1];
         goto nib_table;
     }
     bits <<= 1;
     if ((s32)bits < 0) {
-        blk->codelen = 0x10;
+        blk->codeLen = 0x10;
         bits = (bits >> 26) & 0x1F;
-        t = ctx->esc3[bits >> 1];
+        t = hn->runLevel0b[bits >> 1];
         goto nib_table;
     }
-    blk->codelen = 0x11;
+    blk->codeLen = 0x11;
     bits = (bits >> 25) & 0x1F;
-    t = ctx->esc4[bits >> 1];
+    t = hn->runLevel0c[bits >> 1];
 
 nib_table:
-    blk->f00 = (u32)(t & 0xFF);
-    blk->f04 = (s32)(s8)((t >> 8) & 0xFFFFFF);
-    blk->f08 = bits & 1;
+    blk->run = (u32)(t & 0xFF);
+    blk->level = (s32)(s8)((t >> 8) & 0xFFFFFF);
+    blk->sign = bits & 1;
 
 nib_prefix_done:
-    bc += (s32)blk->codelen;
+    bc += (s32)blk->codeLen;
     if (bc >= 0x20) {
         bc -= 0x20;
         hi = lo << bc;
         lo = *ptr++;
         } else {
-        hi <<= (s32)blk->codelen;
+        hi <<= (s32)blk->codeLen;
     }
-    p = ctx->p9ac + blk->f00;
+    p = (u8*)hn->zigzag + blk->run;
     s32 c = (s8)*p;
     blk->first = c;
     blk->last = c;
-    s32 lev = 2 * blk->f04 + 1;
-    s32 s = ((s32)blk->clip[c] * (lev * (s32)blk->quant)) >> 4;
+    s32 lev = 2 * blk->level + 1;
+    s32 s = ((s32)blk->qm[c] * (lev * (s32)blk->quant)) >> 4;
     s = (s - 1) | 1;
-    if (blk->f08 != 0) s = -s;
-    blk->block[c] = (s16)((s * (s32)ctx->tblqt[c] + 0x400) >> 11);
+    if (blk->sign != 0) s = -s;
+    blk->coef[c] = (s16)((s * (s32)hn->scaleTbl[c] + 0x400) >> 11);
 
     for (;;) {
         u32 bits = hi;
@@ -3715,15 +3680,15 @@ nib_prefix_done:
         case 252: case 253: case 255: {
             s32 c1 = (s8)p[1];
             blk->last = c1;
-            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 2;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((3 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((3 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = -((sc2 - 1) | 1);
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 6;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -3737,15 +3702,15 @@ nib_prefix_done:
         case 248: case 249: case 251: {
             s32 c1 = (s8)p[1];
             blk->last = c1;
-            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 2;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((3 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((3 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = (sc2 - 1) | 1;
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 6;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -3759,15 +3724,15 @@ nib_prefix_done:
         case 238: case 239: {
             s32 c1 = (s8)p[1];
             blk->last = c1;
-            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 3;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((3 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((3 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = -((sc2 - 1) | 1);
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 7;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -3781,15 +3746,15 @@ nib_prefix_done:
         case 236: case 237: {
             s32 c1 = (s8)p[1];
             blk->last = c1;
-            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 3;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((3 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((3 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = (sc2 - 1) | 1;
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 7;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -3803,15 +3768,15 @@ nib_prefix_done:
         case 235: {
             s32 c1 = (s8)p[1];
             blk->last = c1;
-            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 4;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((3 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((3 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = -((sc2 - 1) | 1);
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -3825,15 +3790,15 @@ nib_prefix_done:
         case 234: {
             s32 c1 = (s8)p[1];
             blk->last = c1;
-            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 4;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((3 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((3 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = (sc2 - 1) | 1;
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -3847,15 +3812,15 @@ nib_prefix_done:
         case 233: {
             s32 c1 = (s8)p[1];
             blk->last = c1;
-            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 2;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((5 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((5 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = -((sc2 - 1) | 1);
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -3869,15 +3834,15 @@ nib_prefix_done:
         case 232: {
             s32 c1 = (s8)p[1];
             blk->last = c1;
-            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 2;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((5 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((5 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = (sc2 - 1) | 1;
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -3892,9 +3857,9 @@ nib_prefix_done:
             p += 1;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 3;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -3908,15 +3873,15 @@ nib_prefix_done:
         case 220: case 221: case 223: {
             s32 c1 = (s8)p[1];
             blk->last = c1;
-            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 2;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((3 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((3 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = -((sc2 - 1) | 1);
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 6;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -3930,15 +3895,15 @@ nib_prefix_done:
         case 216: case 217: case 219: {
             s32 c1 = (s8)p[1];
             blk->last = c1;
-            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 2;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((3 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((3 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = (sc2 - 1) | 1;
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 6;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -3952,15 +3917,15 @@ nib_prefix_done:
         case 206: case 207: {
             s32 c1 = (s8)p[1];
             blk->last = c1;
-            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 3;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((3 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((3 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = -((sc2 - 1) | 1);
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 7;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -3974,15 +3939,15 @@ nib_prefix_done:
         case 204: case 205: {
             s32 c1 = (s8)p[1];
             blk->last = c1;
-            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 3;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((3 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((3 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = (sc2 - 1) | 1;
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 7;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -3996,15 +3961,15 @@ nib_prefix_done:
         case 203: {
             s32 c1 = (s8)p[1];
             blk->last = c1;
-            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 4;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((3 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((3 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = -((sc2 - 1) | 1);
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -4018,15 +3983,15 @@ nib_prefix_done:
         case 202: {
             s32 c1 = (s8)p[1];
             blk->last = c1;
-            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 4;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((3 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((3 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = (sc2 - 1) | 1;
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -4040,15 +4005,15 @@ nib_prefix_done:
         case 201: {
             s32 c1 = (s8)p[1];
             blk->last = c1;
-            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 2;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((5 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((5 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = -((sc2 - 1) | 1);
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -4062,15 +4027,15 @@ nib_prefix_done:
         case 200: {
             s32 c1 = (s8)p[1];
             blk->last = c1;
-            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 2;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((5 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((5 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = (sc2 - 1) | 1;
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -4085,9 +4050,9 @@ nib_prefix_done:
             p += 1;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 3;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -4101,15 +4066,15 @@ nib_prefix_done:
         case 126: case 127: {
             s32 c1 = (s8)p[2];
             blk->last = c1;
-            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 3;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((3 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((3 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = -((sc2 - 1) | 1);
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 7;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -4123,15 +4088,15 @@ nib_prefix_done:
         case 124: case 125: {
             s32 c1 = (s8)p[2];
             blk->last = c1;
-            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 3;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((3 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((3 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = (sc2 - 1) | 1;
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 7;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -4145,15 +4110,15 @@ nib_prefix_done:
         case 119: {
             s32 c1 = (s8)p[2];
             blk->last = c1;
-            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 4;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((3 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((3 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = -((sc2 - 1) | 1);
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -4167,15 +4132,15 @@ nib_prefix_done:
         case 118: {
             s32 c1 = (s8)p[2];
             blk->last = c1;
-            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 4;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((3 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((3 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = (sc2 - 1) | 1;
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -4190,9 +4155,9 @@ nib_prefix_done:
             p += 2;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 4;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -4206,15 +4171,15 @@ nib_prefix_done:
         case 110: case 111: {
             s32 c1 = (s8)p[2];
             blk->last = c1;
-            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 3;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((3 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((3 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = -((sc2 - 1) | 1);
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 7;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -4228,15 +4193,15 @@ nib_prefix_done:
         case 108: case 109: {
             s32 c1 = (s8)p[2];
             blk->last = c1;
-            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 3;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((3 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((3 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = (sc2 - 1) | 1;
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 7;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -4250,15 +4215,15 @@ nib_prefix_done:
         case 103: {
             s32 c1 = (s8)p[2];
             blk->last = c1;
-            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 4;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((3 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((3 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = -((sc2 - 1) | 1);
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -4272,15 +4237,15 @@ nib_prefix_done:
         case 102: {
             s32 c1 = (s8)p[2];
             blk->last = c1;
-            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 4;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((3 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((3 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = (sc2 - 1) | 1;
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -4295,9 +4260,9 @@ nib_prefix_done:
             p += 2;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 4;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -4311,15 +4276,15 @@ nib_prefix_done:
         case 95: {
             s32 c1 = (s8)p[3];
             blk->last = c1;
-            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 4;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((3 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((3 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = -((sc2 - 1) | 1);
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -4333,15 +4298,15 @@ nib_prefix_done:
         case 94: {
             s32 c1 = (s8)p[3];
             blk->last = c1;
-            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 4;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((3 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((3 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = (sc2 - 1) | 1;
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -4356,9 +4321,9 @@ nib_prefix_done:
             p += 3;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 5;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -4372,15 +4337,15 @@ nib_prefix_done:
         case 87: {
             s32 c1 = (s8)p[3];
             blk->last = c1;
-            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 4;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((3 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((3 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = -((sc2 - 1) | 1);
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -4394,15 +4359,15 @@ nib_prefix_done:
         case 86: {
             s32 c1 = (s8)p[3];
             blk->last = c1;
-            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 4;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((3 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((3 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = (sc2 - 1) | 1;
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -4417,9 +4382,9 @@ nib_prefix_done:
             p += 3;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 5;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -4433,15 +4398,15 @@ nib_prefix_done:
         case 79: {
             s32 c1 = (s8)p[1];
             blk->last = c1;
-            s32 sc1 = ((5 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((5 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 2;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((3 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((3 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = -((sc2 - 1) | 1);
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -4455,15 +4420,15 @@ nib_prefix_done:
         case 78: {
             s32 c1 = (s8)p[1];
             blk->last = c1;
-            s32 sc1 = ((5 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((5 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 2;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((3 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((3 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = (sc2 - 1) | 1;
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -4478,9 +4443,9 @@ nib_prefix_done:
             p += 1;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((5 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((5 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 5;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -4494,15 +4459,15 @@ nib_prefix_done:
         case 71: {
             s32 c1 = (s8)p[1];
             blk->last = c1;
-            s32 sc1 = ((5 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((5 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 2;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((3 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((3 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = -((sc2 - 1) | 1);
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -4516,15 +4481,15 @@ nib_prefix_done:
         case 70: {
             s32 c1 = (s8)p[1];
             blk->last = c1;
-            s32 sc1 = ((5 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((5 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 2;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((3 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((3 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = (sc2 - 1) | 1;
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -4539,9 +4504,9 @@ nib_prefix_done:
             p += 1;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((5 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((5 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 5;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -4556,9 +4521,9 @@ nib_prefix_done:
             p += 4;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 6;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -4573,9 +4538,9 @@ nib_prefix_done:
             p += 4;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 6;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -4590,9 +4555,9 @@ nib_prefix_done:
             p += 5;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 6;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -4607,9 +4572,9 @@ nib_prefix_done:
             p += 5;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 6;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -4624,9 +4589,9 @@ nib_prefix_done:
             p += 1;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((7 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((7 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 6;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -4641,9 +4606,9 @@ nib_prefix_done:
             p += 1;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((7 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((7 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 6;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -4656,37 +4621,37 @@ nib_prefix_done:
         }
         case 32: case 33: case 34: case 35: case 36: case 37: case 38: case 39: {
             bits <<= 1;
-            t990 = ctx->tbl990[(bits >> 25) & 0x7F];
-            blk->f00 = t990 & 0xFF;
-            if (blk->f00 != 0x40) {
-                blk->codelen = t990 >> 16;
-                blk->f04 = (s32)(s8)(t990 >> 8);
-                bits >>= 0x21 - (s32)blk->codelen;
-                blk->f08 = bits & 1;
+            t990 = hn->runLevel8[(bits >> 25) & 0x7F];
+            blk->run = t990 & 0xFF;
+            if (blk->run != 0x40) {
+                blk->codeLen = t990 >> 16;
+                blk->level = (s32)(s8)(t990 >> 8);
+                bits >>= 0x21 - (s32)blk->codeLen;
+                blk->sign = bits & 1;
                 } else {
-                blk->codelen = 0x14;
+                blk->codeLen = 0x14;
                 t990 = (u32)((s32)((bits >> 11) & 0xFFFF) >> 2);
-                blk->f00 = (u32)(s8)((((s32)t990 >> 8) & 0xFFFFFF));
+                blk->run = (u32)(s8)((((s32)t990 >> 8) & 0xFFFFFF));
                 t990 = (u32)(s32)(s8)((bits >> 13) & 0xFF);
                 if ((t990 & 0x7F) == 0) {
-                    blk->codelen = 0x1C;
+                    blk->codeLen = 0x1C;
                     t990 = (u32)(((s32)t990 << 1) | (s32)((bits >> 5) & 0xFF));
                 }
                 if ((s32)t990 < 0) {
-                    blk->f08 = 1;
+                    blk->sign = 1;
                     t990 = (u32)(-(s32)t990);
                 } else {
-                    blk->f08 = 0;
+                    blk->sign = 0;
                 }
-                blk->f04 = (s32)t990;
+                blk->level = (s32)t990;
                 }
-            bc += (s32)blk->codelen;
+            bc += (s32)blk->codeLen;
             if (bc >= 0x20) {
                 bc -= 0x20;
                 hi = lo << bc;
                 lo = *ptr++;
                 } else {
-                hi <<= (s32)blk->codelen;
+                hi <<= (s32)blk->codeLen;
                 }
             MPVABDEC_PUT_NINTRA_COEF();
             continue;
@@ -4695,9 +4660,9 @@ nib_prefix_done:
             p += 6;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 7;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -4712,9 +4677,9 @@ nib_prefix_done:
             p += 6;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 7;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -4729,9 +4694,9 @@ nib_prefix_done:
             p += 2;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((5 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((5 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 7;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -4746,9 +4711,9 @@ nib_prefix_done:
             p += 2;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((5 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((5 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 7;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -4763,9 +4728,9 @@ nib_prefix_done:
             p += 7;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 7;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -4780,9 +4745,9 @@ nib_prefix_done:
             p += 7;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 7;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -4797,9 +4762,9 @@ nib_prefix_done:
             p += 8;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 7;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -4814,9 +4779,9 @@ nib_prefix_done:
             p += 8;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 7;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -4831,9 +4796,9 @@ nib_prefix_done:
             p += 9;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -4848,9 +4813,9 @@ nib_prefix_done:
             p += 9;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -4865,9 +4830,9 @@ nib_prefix_done:
             p += 1;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((9 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((9 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -4882,9 +4847,9 @@ nib_prefix_done:
             p += 1;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((9 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((9 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -4899,9 +4864,9 @@ nib_prefix_done:
             p += 10;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -4916,9 +4881,9 @@ nib_prefix_done:
             p += 10;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -4933,9 +4898,9 @@ nib_prefix_done:
             p += 3;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((5 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((5 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -4950,9 +4915,9 @@ nib_prefix_done:
             p += 3;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((5 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((5 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -4965,66 +4930,66 @@ nib_prefix_done:
         }
         case 4: case 5: case 6: case 7: {
             bits <<= 1;
-            blk->codelen = 0x14;
+            blk->codeLen = 0x14;
             s32 v = (s32)((bits >> 11) & 0xFFFF) >> 2;
-            blk->f00 = (u32)(s8)(((v >> 8) & 0xFFFFFF));
+            blk->run = (u32)(s8)(((v >> 8) & 0xFFFFFF));
             v = (s8)((bits >> 13) & 0xFF);
             if ((v & 0x7F) == 0) {
-                blk->codelen = 0x1C;
+                blk->codeLen = 0x1C;
                 v = (v << 1) | (s32)((bits >> 5) & 0xFF);
                 }
             if (v < 0) {
-                blk->f08 = 1;
+                blk->sign = 1;
                 v = -v;
                 } else {
-                blk->f08 = 0;
+                blk->sign = 0;
                 }
-            blk->f04 = (s32)v;
+            blk->level = (s32)v;
             MPVABDEC_PUT_NINTRA_COEF();
-            bc += (s32)blk->codelen;
+            bc += (s32)blk->codeLen;
             if (bc >= 0x20) {
                 bc -= 0x20;
                 hi = lo << bc;
                 lo = *ptr++;
                 } else {
-                hi <<= (s32)blk->codelen;
+                hi <<= (s32)blk->codeLen;
                 }
             continue;
         }
         case 2: case 3: {
-            blk->codelen = 0x0B;
+            blk->codeLen = 0x0B;
             bits <<= 1;
             bits >>= 22;
-            s16 t = ctx->tbl994[bits >> 1];
-            blk->f00 = (u32)(t & 0xFF);
-            blk->f04 = (s32)(s8)((t >> 8) & 0xFFFFFF);
-            blk->f08 = bits & 1;
+            s16 t = hn->runLevel4[bits >> 1];
+            blk->run = (u32)(t & 0xFF);
+            blk->level = (s32)(s8)((t >> 8) & 0xFFFFFF);
+            blk->sign = bits & 1;
             bc += 11;
             if (bc >= 0x20) {
                 bc -= 0x20;
                 hi = lo << bc;
                 lo = *ptr++;
                 } else {
-                hi <<= blk->codelen;
+                hi <<= blk->codeLen;
                 }
             MPVABDEC_PUT_NINTRA_COEF();
             continue;
         }
         case 1: {
-            blk->codelen = 0x0D;
+            blk->codeLen = 0x0D;
             bits <<= 1;
             bits >>= 20;
-            s16 t = ctx->tbl998[bits >> 1];
-            blk->f00 = (u32)(t & 0xFF);
-            blk->f04 = (s32)(s8)((t >> 8) & 0xFFFFFF);
-            blk->f08 = bits & 1;
+            s16 t = hn->runLevel2[bits >> 1];
+            blk->run = (u32)(t & 0xFF);
+            blk->level = (s32)(s8)((t >> 8) & 0xFFFFFF);
+            blk->sign = bits & 1;
             bc += 13;
             if (bc >= 0x20) {
                 bc -= 0x20;
                 hi = lo << bc;
                 lo = *ptr++;
                 } else {
-                hi <<= blk->codelen;
+                hi <<= blk->codeLen;
                 }
             MPVABDEC_PUT_NINTRA_COEF();
             continue;
@@ -5033,38 +4998,38 @@ nib_prefix_done:
             bits <<= 1;
             s16 t;
             if ((bits >> 24) != 0) {
-                blk->codelen = 0x0E;
+                blk->codeLen = 0x0E;
                 bits >>= 19;
-                t = ctx->esc1[bits >> 1];
+                t = hn->runLevel1[bits >> 1];
                 } else {
                 bits <<= 8;
                 if ((s32)bits < 0) {
-                    blk->codelen = 0x0F;
+                    blk->codeLen = 0x0F;
                     bits = (bits >> 26) & 0x1F;
-                    t = ctx->esc2[bits >> 1];
+                    t = hn->runLevel0a[bits >> 1];
                     } else {
                     bits <<= 1;
                     if ((s32)bits < 0) {
-                        blk->codelen = 0x10;
+                        blk->codeLen = 0x10;
                         bits = (bits >> 26) & 0x1F;
-                        t = ctx->esc3[bits >> 1];
+                        t = hn->runLevel0b[bits >> 1];
                         } else {
-                        blk->codelen = 0x11;
+                        blk->codeLen = 0x11;
                         bits = (bits >> 25) & 0x1F;
-                        t = ctx->esc4[bits >> 1];
+                        t = hn->runLevel0c[bits >> 1];
                         }
                     }
                 }
-            blk->f00 = (u32)(t & 0xFF);
-            blk->f04 = (s32)(s8)((t >> 8) & 0xFFFFFF);
-            blk->f08 = bits & 1;
-            bc += (s32)blk->codelen;
+            blk->run = (u32)(t & 0xFF);
+            blk->level = (s32)(s8)((t >> 8) & 0xFFFFFF);
+            blk->sign = bits & 1;
+            bc += (s32)blk->codeLen;
             if (bc >= 0x20) {
                 bc -= 0x20;
                 hi = lo << bc;
                 lo = *ptr++;
                 } else {
-                hi <<= (s32)blk->codelen;
+                hi <<= (s32)blk->codeLen;
                 }
             MPVABDEC_PUT_NINTRA_COEF();
             continue;
@@ -5072,15 +5037,15 @@ nib_prefix_done:
         case 254: {
             s32 c1 = (s8)p[1];
             blk->last = c1;
-            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 2;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((3 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((3 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = -((sc2 - 1) | 1);
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -5094,15 +5059,15 @@ nib_prefix_done:
         case 250: {
             s32 c1 = (s8)p[1];
             blk->last = c1;
-            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 2;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((3 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((3 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = (sc2 - 1) | 1;
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -5117,9 +5082,9 @@ nib_prefix_done:
             p += 1;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 5;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -5133,15 +5098,15 @@ nib_prefix_done:
         case 222: {
             s32 c1 = (s8)p[1];
             blk->last = c1;
-            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 2;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((3 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((3 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = -((sc2 - 1) | 1);
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -5155,15 +5120,15 @@ nib_prefix_done:
         case 218: {
             s32 c1 = (s8)p[1];
             blk->last = c1;
-            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             p += 2;
             s32 c2 = (s8)p[0];
             blk->last = c2;
-            s32 sc2 = ((3 * (s32)blk->quant) * (s32)blk->clip[c2]) >> 4;
+            s32 sc2 = ((3 * (s32)blk->quant) * (s32)blk->qm[c2]) >> 4;
             sc2 = (sc2 - 1) | 1;
-            blk->block[c2] = (s16)((sc2 * (s32)ctx->tblqt[c2] + 0x400) >> 11);
+            blk->coef[c2] = (s16)((sc2 * (s32)hn->scaleTbl[c2] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -5178,9 +5143,9 @@ nib_prefix_done:
             p += 1;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 5;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -5206,9 +5171,9 @@ nib_prefix_done:
             p += 2;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 6;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -5223,9 +5188,9 @@ nib_prefix_done:
             p += 2;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 6;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -5240,9 +5205,9 @@ nib_prefix_done:
             p += 3;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 7;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -5257,9 +5222,9 @@ nib_prefix_done:
             p += 3;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 7;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -5274,9 +5239,9 @@ nib_prefix_done:
             p += 1;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((5 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((5 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 7;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -5291,9 +5256,9 @@ nib_prefix_done:
             p += 1;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((5 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((5 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 7;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -5308,9 +5273,9 @@ nib_prefix_done:
             p += 4;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -5325,9 +5290,9 @@ nib_prefix_done:
             p += 4;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -5342,9 +5307,9 @@ nib_prefix_done:
             p += 5;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -5359,9 +5324,9 @@ nib_prefix_done:
             p += 5;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((3 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -5376,9 +5341,9 @@ nib_prefix_done:
             p += 1;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((7 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((7 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = -((sc1 - 1) | 1);
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -5393,9 +5358,9 @@ nib_prefix_done:
             p += 1;
             s32 c1 = (s8)p[0];
             blk->last = c1;
-            s32 sc1 = ((7 * (s32)blk->quant) * (s32)blk->clip[c1]) >> 4;
+            s32 sc1 = ((7 * (s32)blk->quant) * (s32)blk->qm[c1]) >> 4;
             sc1 = (sc1 - 1) | 1;
-            blk->block[c1] = (s16)((sc1 * (s32)ctx->tblqt[c1] + 0x400) >> 11);
+            blk->coef[c1] = (s16)((sc1 * (s32)hn->scaleTbl[c1] + 0x400) >> 11);
             bc += 8;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -5412,9 +5377,9 @@ exit:
     s32 last = blk->last;
     if (last != blk->first) last = -last;
     blk->last = last;
-    ctx->hi = hi;
-    ctx->lo = lo;
-    ctx->bc = bc;
-    ctx->ptr = ptr;
+    hn->bitsHi = hi;
+    hn->bitsLo = lo;
+    hn->bitCnt = bc;
+    hn->bitPtr = ptr;
     return blk->last;
 }

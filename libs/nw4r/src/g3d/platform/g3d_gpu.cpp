@@ -1,5 +1,4 @@
-// nw4r/src/g3d/platform/g3d_gpu - fifo GPU command emitters
-// Matched against retail via hexdiff; GX fifo writes use the SDK WGPIPE.
+// Commands written to the graphics FIFO
 
 #include <nw4r/g3d/platform/g3d_gpu.h>
 

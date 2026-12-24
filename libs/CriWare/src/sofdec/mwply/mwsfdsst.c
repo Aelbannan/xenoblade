@@ -1,7 +1,7 @@
 // Sub streams ("SST") of a player: sound decoded next to the one of SFD.
 // libs/CriWare/src/sofdec/mwply/mwsfdsst.c
 
-#include <harness_catalog.h>
+#include <types.h>
 #include "libs/CriWare/src/sofdec/mwply/mwsfd_types.h"
 #include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_api.h"
 

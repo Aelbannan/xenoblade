@@ -1,7 +1,7 @@
 #include <revolution/OS.h>
 
-static u32 SaveEnd;
-static u32 SaveStart;
+static void* SaveEnd;
+static void* SaveStart;
 
 void __OSReboot(u32 restartCode, u32 dolOffset){
     BOOL enabled;
@@ -15,7 +15,7 @@ void __OSReboot(u32 restartCode, u32 dolOffset){
     __OSBootDol(dolOffset, restartCode | 0x80000000, argv);
 }
 
-void OSGetSaveRegion(u32* saveStartPtr, u32* saveEndPtr){
+void OSGetSaveRegion(void** saveStartPtr, void** saveEndPtr){
     *saveStartPtr = SaveStart;
     *saveEndPtr = SaveEnd;
 }

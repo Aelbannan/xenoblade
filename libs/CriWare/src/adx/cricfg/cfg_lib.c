@@ -1,7 +1,7 @@
-#include <harness_catalog.h>
+#include <types.h>
 #include <string.h>
+#include "libs/CriWare/src/adx/cricfg/cfg_lib.h"
 
-// 0x805E66E0 / 0x805E66E4 are cfglib_cfginfo / cfglib_nelem in the JP map.
 // name-guess: CriCfgInfo is the 16-byte key/value record CRICFG_Read walks.
 typedef struct {
     char key[12];

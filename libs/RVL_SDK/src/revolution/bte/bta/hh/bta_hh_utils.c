@@ -1,5 +1,4 @@
-// Decompiled: bta_hh_utils.c - BTA HID Host utility functions
-// High-level C reconstruction of RVL_SDK/src/revolution/bte/bta/hh/bta_hh_utils
+// BTA HID host utility functions.
 
 #include <string.h>
 
@@ -33,7 +32,7 @@ UINT8 bta_hh_find_cb(BD_ADDR bda)
                      bta_hh_cb.kdev[i].state);
     }
 
-    /* Phase 2: find first unused slot (counted loop to match retail mtctr/bdnz) */
+    /* Find the first unused slot. */
     i = 0;
     while (i < BTA_HH_MAX_KNOWN) {
         if (!bta_hh_cb.kdev[i].in_use) {

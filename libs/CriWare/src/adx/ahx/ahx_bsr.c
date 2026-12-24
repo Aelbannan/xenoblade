@@ -1,7 +1,7 @@
 // AHX Bitstream Reader
 // libs/CriWare/src/adx/ahx/ahx_bsr.c
 
-#include <harness_catalog.h>
+#include <types.h>
 #include <string.h>
 #include "libs/CriWare/src/adx/ahx/ahx_bsr.h"
 

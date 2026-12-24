@@ -1,8 +1,6 @@
-// Decompiled: libs/RVL_SDK/src/revolution/bte/stack/rfcomm/port_utils.c
-// High-level C reconstruction of port_utils functions.
-// RVL_SDK BTE RFCOMM stack - port utility functions.
+// RFCOMM port utility functions.
 
-#include <harness_catalog.h>
+#include <types.h>
 #include <string.h>
 
 #include "revolution/BTE/stack/rfcomm/rfc_int.h"

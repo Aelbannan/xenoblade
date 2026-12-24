@@ -1,7 +1,7 @@
 // Reading of movie files through ADXSTM.
 // libs/CriWare/src/sofdec/mwply/mwstm.c
 
-#include <harness_catalog.h>
+#include <types.h>
 #include "libs/CriWare/src/adx/adxt/adx_stmc.h"
 #include "libs/CriWare/src/sofdec/mwply/mwsfd_types.h"
 

@@ -16,137 +16,6 @@ struct ArcTanSample {
     f32 atan_delta; // at 0x4
 };
 
-extern SinCosSample sSinCosTbl[];
-extern ArcTanSample sArcTanTbl[];
-
-f32 AtanFIdx_(f32 x) {
-    x *= 32.0f;
-
-    u16 idx = F32ToU16(x);
-    f32 r = x - U16ToF32(idx);
-
-    f32 val = sArcTanTbl[idx].atan_val + r * sArcTanTbl[idx].atan_delta;
-
-    return val;
-}
-
-} // namespace
-
-f32 SinFIdx(f32 fidx) {
-    f32 abs_fidx = FAbs(fidx);
-
-    while (abs_fidx >= 65536.0f) {
-        abs_fidx -= 65536.0f;
-    }
-
-    u16 idx = F32ToU16(abs_fidx);
-    f32 r = abs_fidx - U16ToF32(idx);
-
-    f32 val = sSinCosTbl[idx & 255].sin_val +
-              r * sSinCosTbl[idx & 255].sin_delta;
-
-    return (fidx < 0.0f) ? -val : val;
-}
-
-f32 CosFIdx(f32 fidx) {
-    f32 abs_fidx = FAbs(fidx);
-
-    while (abs_fidx >= 65536.0f) {
-        abs_fidx -= 65536.0f;
-    }
-
-    u16 idx = F32ToU16(abs_fidx);
-    f32 r = abs_fidx - U16ToF32(idx);
-
-    return sSinCosTbl[idx & 255].cos_val +
-              r * sSinCosTbl[idx & 255].cos_delta;
-}
-
-//unused in Xenoblade retail: SinCosFIdx, AtanFIdx
-f32 Atan2FIdx(f32 y, f32 x) {
-    f32 a, b, c;
-    bool minus;
-
-    // Retail .rodata pool holds the constants used by the unit's stripped
-    // AtanFIdx/SinCosFIdx (1.0/32.0/64.0/-1.0/-64.0/128.0/-128.0, in this
-    // order after the 65536.0 double from SinFIdx), plus a trailing 4-byte
-    // zero pad. Reference them here as folded no-ops so the pool layout
-    // matches retail; they emit no code.
-    (void)(1.0f);
-    (void)(32.0f);
-    (void)(64.0f);
-    (void)(-1.0f);
-    (void)(-64.0f);
-    (void)(128.0f);
-    (void)(-128.0f);
-
-    if (x == 0.0f && y == 0.0f) {
-        return 0.0f;
-    }
-
-    if (x >= 0.0f) {
-        if (y >= 0.0f) {
-            if (x >= y) {
-                a = x;
-                b = y;
-                c = 0.0f;
-                minus = false;
-            } else {
-                a = y;
-                b = x;
-                c = 64.0f;
-                minus = true;
-            }
-        } else {
-            if (x >= -y) {
-                a = x;
-                b = -y;
-                c = 0.0f;
-                minus = true;
-            } else {
-                a = -y;
-                b = x;
-                c = -64.0f;
-                minus = false;
-            }
-        }
-    } else {
-        if (y >= 0.0f) {
-            if (-x >= y) {
-                a = -x;
-                b = y;
-                c = 128.0f;
-                minus = true;
-            } else {
-                a = y;
-                b = -x;
-                c = 64.0f;
-                minus = false;
-            }
-        } else {
-            if (-x >= -y) {
-                a = -x;
-                b = -y;
-                c = -128.0f;
-                minus = false;
-            } else {
-                a = -y;
-                b = -x;
-                c = -64.0f;
-                minus = true;
-            }
-        }
-    }
-
-    if (minus) {
-        return c - AtanFIdx_(b / a);
-    } else {
-        return c + AtanFIdx_(b / a);
-    }
-}
-
-namespace {
-
 SinCosSample sSinCosTbl[] = {
     // clang-format off
     { 0.000000000f,  1.000000000f,  0.024541000f, -0.000301000f},
@@ -447,6 +316,134 @@ ArcTanSample sArcTanTbl[] = {
     // clang-format on
 };
 
+f32 AtanFIdx_(f32 x) {
+    x *= 32.0f;
+
+    u16 idx = F32ToU16(x);
+    f32 r = x - U16ToF32(idx);
+
+    f32 val = sArcTanTbl[idx].atan_val + r * sArcTanTbl[idx].atan_delta;
+
+    return val;
+}
+
 } // namespace
+
+f32 SinFIdx(f32 fidx) {
+    f32 abs_fidx = FAbs(fidx);
+
+    while (abs_fidx >= 65536.0f) {
+        abs_fidx -= 65536.0f;
+    }
+
+    u16 idx = F32ToU16(abs_fidx);
+    f32 r = abs_fidx - U16ToF32(idx);
+
+    f32 val = sSinCosTbl[idx & 255].sin_val +
+              r * sSinCosTbl[idx & 255].sin_delta;
+
+    return (fidx < 0.0f) ? -val : val;
+}
+
+f32 CosFIdx(f32 fidx) {
+    f32 abs_fidx = FAbs(fidx);
+
+    while (abs_fidx >= 65536.0f) {
+        abs_fidx -= 65536.0f;
+    }
+
+    u16 idx = F32ToU16(abs_fidx);
+    f32 r = abs_fidx - U16ToF32(idx);
+
+    return sSinCosTbl[idx & 255].cos_val +
+              r * sSinCosTbl[idx & 255].cos_delta;
+}
+
+// Dead-stripped in retail; its constants are in .rodata ahead of Atan2FIdx's.
+f32 AtanFIdx(f32 x) {
+    if (x >= 0.0f) {
+        if (x > 1.0f) {
+            return 64.0f - AtanFIdx_(1.0f / x);
+        } else {
+            return AtanFIdx_(x);
+        }
+    } else {
+        if (x < -1.0f) {
+            return -64.0f - AtanFIdx_(-1.0f / x);
+        } else {
+            return -AtanFIdx_(-x);
+        }
+    }
+}
+
+f32 Atan2FIdx(f32 y, f32 x) {
+    f32 a, b, c;
+    bool minus;
+
+    if (x == 0.0f && y == 0.0f) {
+        return 0.0f;
+    }
+
+    if (x >= 0.0f) {
+        if (y >= 0.0f) {
+            if (x >= y) {
+                a = x;
+                b = y;
+                c = 0.0f;
+                minus = false;
+            } else {
+                a = y;
+                b = x;
+                c = 64.0f;
+                minus = true;
+            }
+        } else {
+            if (x >= -y) {
+                a = x;
+                b = -y;
+                c = 0.0f;
+                minus = true;
+            } else {
+                a = -y;
+                b = x;
+                c = -64.0f;
+                minus = false;
+            }
+        }
+    } else {
+        if (y >= 0.0f) {
+            if (-x >= y) {
+                a = -x;
+                b = y;
+                c = 128.0f;
+                minus = true;
+            } else {
+                a = y;
+                b = -x;
+                c = 64.0f;
+                minus = false;
+            }
+        } else {
+            if (-x >= -y) {
+                a = -x;
+                b = -y;
+                c = -128.0f;
+                minus = false;
+            } else {
+                a = -y;
+                b = -x;
+                c = -64.0f;
+                minus = true;
+            }
+        }
+    }
+
+    if (minus) {
+        return c - AtanFIdx_(b / a);
+    } else {
+        return c + AtanFIdx_(b / a);
+    }
+}
+
 } // namespace math
 } // namespace nw4hbm

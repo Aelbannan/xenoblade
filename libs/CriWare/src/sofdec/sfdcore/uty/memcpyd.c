@@ -1,6 +1,7 @@
-#include <harness_catalog.h>
+#include <types.h>
+#include "libs/CriWare/src/sofdec/sfdcore/uty/uty.h"
 
-void UTY_MemcpyDword(volatile u32 *dst, const volatile u32 *src, u32 n) {
+void UTY_MemcpyDword(volatile void* dst, const volatile void* src, u32 n) {
     volatile u32 *d = dst;
     const volatile u32 *s = src;
     u32 t1, t2, t3;

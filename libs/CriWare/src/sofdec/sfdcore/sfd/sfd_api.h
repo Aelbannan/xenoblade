@@ -67,4 +67,16 @@ s32 SFD_GetFps(SfdHandle* self, s32* fps);
 s32 SFD_SetCyclicFrameOutput(SfdHandle* self, s32 num, s32 den);
 void SFD_CalcCycleFromFps(s32 fps, s32* num, s32* den);
 
+/* sfd_uo.c */
+s32 SFD_SetUsrSj(SfdHandle* self, s32 ch, SJ sj, void (*fn)(SfdHandle* self, s32 ch));
+
+/* Transfer modules */
+extern const SfdTrIf SFD_tr_in_mem;    /* sfd_mem.c */
+extern const SfdTrIf SFD_tr_sd_mps;    /* sfd_mps.c */
+extern const SfdTrIf SFD_tr_vd_mpv;    /* sfd_mpv.c */
+extern const SfdTrIf SFD_tr_ad_adxt;   /* sfd_adxt.c */
+extern const SfdTrIf SFD_tr_vo_manu;   /* sfd_vom.c */
+extern const SfdTrIf SFD_tr_ao_auto_p; /* sfd_aoap.c */
+extern const SfdTrIf SFD_tr_uo;        /* sfd_uo.c */
+
 #endif

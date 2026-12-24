@@ -1,7 +1,7 @@
 // AHX synthesis filter bank: matrixing, 32 levels to 64 values.
 // libs/CriWare/src/adx/ahx/ahx_mflt_c.c
 
-#include <harness_catalog.h>
+#include <types.h>
 #include "libs/CriWare/src/adx/ahx/ahx_sbf.h"
 
 /* Rows 0-15 of the cosine table give out[0..15] and, negated, out[32..17]; rows 33-47 give

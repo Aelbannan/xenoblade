@@ -1,12 +1,9 @@
-// Auto-scaffolded catalog TU for CriWare/src/sofdec/sfdcore/sfd/sfd_pts
-// Replace stubs with high-level C/C++ during decomp.
+// sfd_pts.c - time stamp queue
 
-#include <harness_catalog.h>
+#include <types.h>
+#include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_int.h"
 #include <string.h>
-#include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_types.h"
 
-s32 SFLIB_CheckHn(void* h);
-s32 SFLIB_SetErr(void* h, u32 err_code);
 
 // PTS queue descriptor lives in SfdBuf::pts (handle+0x13f0 + idx*0x74); the
 // queue record the demuxer hands in is the same shape as SfdPtsEntry.
@@ -161,7 +158,7 @@ s32 sfpts_SearchPtsQue(SfdPtsQue* q, u8* target, u8* win_start, s32 win_len) {
     return -1;
 }
 
-int SFPTS_IsPtsQueFull(SfdHandle* self, int idx) {
+s32 SFPTS_IsPtsQueFull(SfdHandle* self, s32 idx) {
     if (self->buf[idx].u.ring.pts.entries == 0) return 0;
     return self->buf[idx].u.ring.pts.count >= self->buf[idx].u.ring.pts.maxIdx;
 }

@@ -1,28 +1,23 @@
-// Auto-scaffolded catalog TU for CriWare/src/sofdec/sfdcore/mpv/mpv_m2v
-// Replace stubs with high-level C/C++ during decomp.
+// CriWare Sofdec MPEG video decoder: place of the MPEG-2 decoder (mpv_m2v.c).
+// This build has none: the functions do nothing or return an error.
 
-#include <harness_catalog.h>
+#include <types.h>
+#include "libs/CriWare/src/sofdec/sfdcore/mpv/mpv_int.h"
 
-void MPVM2V_Init(void) {
-}
+void MPVM2V_Init(void) {}
 
-void MPVM2V_Finish(void) {
-}
+void MPVM2V_Finish(void) {}
 
-int MPVM2V_Create(void) { return 0x0; }
+void* MPVM2V_Create(MpvHn* hn) { return NULL; }
 
-void MPVM2V_Destroy(void) {
-}
+void MPVM2V_Destroy(MpvHn* hn) {}
 
-void MPVM2V_SetCond(void) {
-}
+void MPVM2V_SetCond(MpvHn* hn) {}
 
-void MPVM2V_SetMbCb(void) {
-}
+void MPVM2V_SetMbCb(MpvHn* hn, s32 num, void (*func)(void* obj), void* obj) {}
 
-int MPVM2V_DecodePicAtr(void) { return -0x1; }
+s32 MPVM2V_DecodePicAtr(MpvHn* hn, SJ sj) { return -1; }
 
-int MPVM2V_DecodeFrm(void) { return -0x1; }
+s32 MPVM2V_DecodeFrm(MpvHn* hn, SJ sj, SfdMpvFrmPara* para) { return -1; }
 
-void MPVM2V_RequestStop(void) {
-}
+s32 MPVM2V_RequestStop(MpvHn* hn) {} /* returns nothing useful */

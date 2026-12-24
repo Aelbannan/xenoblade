@@ -1,27 +1,13 @@
 // ADX stream controller: reads files into a stream joint sector by sector.
 // libs/CriWare/src/adx/adxt/adx_stmc.c
-#include <harness_catalog.h>
+#include <types.h>
 #include "libs/CriWare/src/adx/adxt/adx_stmc.h"
 #include "libs/CriWare/src/adx/svm/svm.h"
+#include "libs/CriWare/src/adx/cvfs/cri_cvfs.h"
+#include "libs/CriWare/src/adx/adxt/adx_errs.h"
+#include "libs/CriWare/src/adx/adxt/adx_crs.h"
+#include "libs/CriWare/src/adx/adxt/adx_tlk.h"
 
-/* cri_cvfs.c */
-void* cvFsOpen(const char* fname, void* dir, s32 mode);
-void cvFsClose(void* fp);
-s32 cvFsTell(void* fp);
-s32 cvFsSeek(void* fp, s32 ofst, s32 origin);
-s32 cvFsReqRd(void* fp, s32 nsct, void* buf);
-void cvFsStopTr(void* fp);
-void cvFsExecServer(void);
-s32 cvFsGetStat(void* fp);
-s32 cvFsGetFileSize(const char* fname);
-s32 cvFsIsAvailableRetry(void* fp);
-
-void ADXCRS_Lock(void);
-void ADXCRS_Unlock(void);
-void ADXCRS_Enter(void);
-void ADXCRS_Leave(void);
-void ADXERR_CallErrFunc2_(const char* msg, const char* detail);
-void ADXT_ExecFsSvr(void);
 
 #define CVFS_STAT_END 1
 #define CVFS_STAT_ERR 3

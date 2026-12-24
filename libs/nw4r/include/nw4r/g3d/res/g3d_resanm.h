@@ -2,8 +2,6 @@
 #define NW4R_G3D_RES_RES_ANM_H
 #include <nw4r/types_nw4r.h>
 
-// C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-
 namespace nw4r {
 namespace g3d {
 

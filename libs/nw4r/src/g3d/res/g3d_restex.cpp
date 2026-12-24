@@ -15,7 +15,7 @@ void ResPltt::DCStore(bool sync) {
 }
 
 bool ResPltt::CheckRevision() const {
-    // @note retail accepts revisions 1 (current) and 3 (legacy)
+    // @note accepts revisions 1 and 3
     u32 revision = GetRevision();
     return revision == 3 || revision == 1;
 }
@@ -105,7 +105,7 @@ bool ResTex::GetTexObjCIParam(void** ppTexData, u16* pWidth, u16* pHeight,
 }
 
 bool ResTex::CheckRevision() const {
-    // @note retail accepts revisions 1 (current) and 3 (legacy)
+    // @note accepts revisions 1 and 3
     u32 revision = GetRevision();
     return revision == 3 || revision == 1;
 }

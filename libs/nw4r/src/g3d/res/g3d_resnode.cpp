@@ -1,8 +1,6 @@
 #include <nw4r/g3d.h>
 #include <nw4r/math.h>
 
-// Retail float-pool literals referenced below (1.0f / deg-to-fidx / 0.0f)
-
 namespace nw4r {
 namespace g3d {
 
@@ -47,9 +45,6 @@ void ResNode::PatchChrAnmResult(ChrAnmResult* pResult) const {
             PSMTXIdentity(pResult->rt);
             flags |= ChrAnmResult::FLAG_ROT_ZERO;
         } else {
-            // Declared before assignment so their registers are born f0..f3,
-            // but assigned in z, const, y, x order so the loads land in
-            // retail order.
             f32 deg;
             f32 fx;
             f32 fy;

@@ -102,13 +102,6 @@ namespace lyt {
  * ArcResourceAccessor
  *
  ******************************************************************************/
-// NOTE (us-8032ebc0, known residual): this ctor shows 9 pure reg-swaps vs
-// retail: a fixed Chaitin coloring rotation on {vtable ptr, &mFontList.mNode,
-// NULL} during mFontList construction. All source-shape levers were ruled out
-// (init-list order, placement/value-form of mArcBuf, base-call form - all
-// byte-identical); the remaining levers (member decl order in the header,
-// ut_LinkList.h Initialize_ statement order) would change field offsets or
-// perturb every LinkList TU. Scheduler-driven regalloc soft-cap; cf. walls #11.
 ArcResourceAccessor::ArcResourceAccessor()
     : ResourceAccessor(), mArcBuf(NULL), mFontList() {}
 

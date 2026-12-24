@@ -204,7 +204,6 @@ static DVDDiskID CurrDiskID ALIGN(32);
 static OSAlarm FatalAlarm;
 static OSAlarm ResetAlarm;
 static OSAlarm CoverAlarm;
-extern BOOL __OSInIPL;
 
 static u8  __DVDGameTocBuffer[DISK_TOC_SIZE] ALIGN(32);
 static u8  __DVDPartInfoBuffer[DISK_PART_SIZE] ALIGN(32);

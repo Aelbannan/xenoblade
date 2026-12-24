@@ -5,50 +5,12 @@
 
 #include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_types.h"
 
-/* ------------------------------------------------------------------------- */
-/* Module work area                                                          */
-/* ------------------------------------------------------------------------- */
-
-/* The 0x60-byte MPV configuration block MPV_Init() fills in and every handle
- * copies at creation time (the copy lives at handle+0xB10, 0x40 bytes of the
- * 0x60 -- the last 0x20 bytes are the per-handle clip table pointer set).
- * Retail references this block through its own symbol, so it is a type of its
- * own and also embedded in MpvWork below. */
-typedef struct MpvCfg {
-    u8  _pad0x00[0x48];     /* 0x00 */
-    u32 flushSw;            /* 0x48 non-zero = cache-flush the work blocks */
-    u32 hnBase;             /* 0x4c handle block base */
-    u32 vlcBase;            /* 0x50 VLC/decode block base */
-    s32 hnNum;              /* 0x54 number of handler blocks */
-    u32 memBase;            /* 0x58 aligned work-area base */
-    u8  _pad0x5c[0x04];     /* 0x5c */
-} MpvCfg;                   /* 0x60 */
-
-/* The module work area starts at 0x80602B80: an 8-byte header, then the
- * configuration block, then the 0x400-byte clip table mpvlib_InitClip0255()
- * seeds.  MPV_Init() addresses all three through this one symbol. */
-typedef struct MpvWork {
-    u32 field_0x00;         /* 0x00 */
-    u32 verPtr;             /* 0x04 version string pointer */
-    MpvCfg cfg;             /* 0x08 configuration block (own symbol too) */
-    u8  clipTbl[0x400];     /* 0x68 clip table (lbl_eu_80602BE8) */
-    u32 clipBuf;            /* 0x468 clip working copy inside the VLC block */
-} MpvWork;
-
-/* ------------------------------------------------------------------------- */
-/* Decoder handle                                                            */
-/* ------------------------------------------------------------------------- */
-
 /* Decoder handle as the callers of the MPV_* functions see it; inside the
- * decoder it is an MpvHn */
+ * library it is an MpvHn.  Two types: the functions keep a copy of the handle
+ * that the compiler would otherwise drop. */
 typedef struct MPV_OBJ* MPV;
 
-/* One MPV decoder handle.  MPV_Init() hands the module a work area that is
- * carved into 0xDC0-byte blocks, one per stream; every block starts with
- * state == 1 (free) and MPV_Create() flips it to 2 (in use).  The picture
- * attribute and error records are the shared Sofdec ones because both are
- * handed to the application verbatim. */
-#define MPV_HN_SIZE      0x0DC0
+/* Values of MpvHn::state */
 #define MPV_HN_STATE_FREE 1
 #define MPV_HN_STATE_USED 2
 
@@ -76,13 +38,13 @@ typedef void (*MpvMcFn)(struct MpvMcPrm* prm);
 /* Arguments of the kernels in mpv_mc.c and mpv_mcy.c */
 typedef struct MpvMcPrm {
     MpvMcFn func08[4];      /* +0x00 JP: mpvmc_oneref1p_func_table, all zero */
-    u8  _pad0x10[0x08];     /* +0x10 */
+    u8  field_0x10[0x08];     /* +0x10 */
     u8* dst;                /* +0x18 8 bytes a line */
-    u8  _pad0x1c[0x04];     /* +0x1c */
+    u8  field_0x1c[0x04];     /* +0x1c */
     u32 pitch;              /* +0x20 of the reference */
     u8* ref0;               /* +0x24 */
     u8* ref1;               /* +0x28 half a pixel further */
-    u8  _pad0x2c[0x08];     /* +0x2c */
+    u8  field_0x2c[0x08];     /* +0x2c */
     MpvMcFn func16[4];      /* +0x34 JP: mpvmc16_oneref1p_func_table, all zero */
 } MpvMcPrm;                 /* 0x44 */
 
@@ -140,59 +102,113 @@ typedef struct MpvMcWork {
     u8* src2;               /* +0xc prediction from the second reference */
 } MpvMcWork;                /* 0x10 */
 
-// name-guess: per-macroblock descriptor at handle+0x9c4, filled by the two
-// mpvcdec_IntraBlocksInt1 variants and consumed by their DCT callbacks.
-typedef struct MpvIntraBlock {
-    u8  _pad0x00[0x1c];     /* +0x00 */
-    u32 ref;                /* +0x1c */
-    u32 work;               /* +0x20 */
-    u32 quant;              /* +0x24 */
-    u32 src;                /* +0x28 */
-    void* dcSizTbl;         /* +0x2c DC size table (MPVABDEC_BLK::dctbl) */
-    u32 flag;               /* +0x30 */
-} MpvIntraBlock;            /* 0x34 */
+/* Conditions of MPV_SetCond */
+#define MPV_NUM_COND 16
 
-// name-guess: u32-returning intra-block callback used by the two MPVCDEC
-// intra decoders; the retail table at handle+0xd3c stores both entry points.
-typedef u32 (*MpvIntraFn)(void*, void*);
+/* Coefficients of one 8x8 block */
+typedef s16 MpvCoef[64];
+
+/* The block mpvabdec.c decodes and what it needs for it */
+typedef struct MpvBlk {
+    s32 run;                /* +0x00 of the last code */
+    s32 level;              /* +0x04 */
+    u32 sign;               /* +0x08 1 = negative */
+    u32 codeLen;            /* +0x0c */
+    s32 first;              /* +0x10 */
+    s32 last;               /* +0x14 position of the last coefficient, negative if there are more */
+    u8  field_0x18[0x04];   /* +0x18 */
+    s16* coef;              /* +0x1c output */
+    u8* qm;                 /* +0x20 quantiser matrix */
+    s32 quant;              /* +0x24 quantiser_scale */
+    s32* dcPred;            /* +0x28 predictor of the DC coefficient */
+    u8* dcSizTbl;           /* +0x2c */
+    s32 isInter;            /* +0x30 1 = not an intra macroblock */
+} MpvBlk;                   /* 0x34 */
+
+/* Decodes one block and returns MpvBlk::last (mpvabdec.c) */
+typedef s32 (*MpvBlkFn)(struct MpvHn* hn, MpvBlk* blk);
+
+/* A run/level table and the number of bits its codes are shifted down by */
+typedef struct MpvRunLevel {
+    s16* tbl;               /* +0x0 */
+    u32 shift;              /* +0x4 */
+} MpvRunLevel;              /* 0x8 */
+
+/* Tables all handles share, kept in the locked cache if there is one.  Lies
+ * behind the handles in the work area of MPV_Init. */
+typedef struct MpvTblWork {
+    u8  field_0x0000[0x1100]; /* 0x0000 */
+    s16 bitMsk[16];           /* 0x1100 mpvbdec_bitmsk */
+    s8  zigzag[64];           /* 0x1120 scan order in the order of the inverse DCT */
+    s16 scaleTbl[64];         /* 0x1160 DCT_IsrInitScaleTbl */
+    u8  groupTbl[0x20];       /* 0x11e0 */
+    MpvRunLevel runLevel[6];  /* 0x1200 */
+    u32 vlcTbl[0x16c];        /* 0x1230 MPVVLC_Init */
+    u8  clipTbl[0x400];       /* 0x17e0 mpv_clip_0_255_tbl */
+} MpvTblWork;                 /* 0x1be0 */
+
+/* What MPV_Init sets up; the conditions are the defaults for new handles */
+typedef struct MpvLibWork {
+    s32 cond[MPV_NUM_COND]; /* 0x00 MPV_SetCond */
+    u8  field_0x40[0x08];   /* 0x40 */
+    u32 field_0x48;         /* 0x48 bit 28 = use dcbi and dcbz_l on the work areas */
+    u8* hnEnd;              /* 0x4c end of the handles */
+    MpvTblWork* tbl;        /* 0x50 */
+    s32 hnNum;              /* 0x54 number of handles */
+    struct MpvHn* hn;       /* 0x58 the handles */
+    u32 field_0x5c;         /* 0x5c */
+} MpvLibWork;               /* 0x60 */
+
+/* Registered error function and the last error (mpv_err.c) */
+typedef void (*MpvErrFn)(void* obj, s32 err);
+
+typedef struct MpvErrInf {
+    MpvErrFn func;          /* +0x00 */
+    void* obj;              /* +0x04 */
+    u32 code;               /* +0x08 */
+    s32 numErr;             /* +0x0c number of errors met */
+    s32 field_0x10;         /* +0x10 */
+} MpvErrInf;                /* 0x14 */
 
 typedef struct MpvHn {
-    // name-guess: DCT/intra work regions addressed by the MPVCDEC decoders.
-    u32 intraWork[0xC0];    /* 0x000..0x2ff */
+    MpvCoef intraWork[6];   /* 0x000 coefficients: Cb, Cr, four of Y */
     u8  iqm[64];            /* 0x300 intra quantiser matrix (JP: mpvbdec_dfl_iqm) */
     u8  niqm[64];           /* 0x340 non-intra quantiser matrix */
     u8  mcWork[0x600];      /* 0x380 motion-compensation work area */
     u32 bitsHi;             /* 0x980 bit accumulator, high word */
     u32 bitsLo;             /* 0x984 bit accumulator, low word */
     s32 bitCnt;             /* 0x988 bit count in the accumulator */
-    u8* bitPtr;             /* 0x98c word cursor of the coded stream */
-    u32 vlcTbl[7];          /* 0x990 copied-in code-table addresses */
+    u32* bitPtr;            /* 0x98c next word of the coded stream */
+    u32* runLevel8;         /* 0x990 run/level tables, named for the leading zeros of the code */
+    s16* runLevel4;         /* 0x994 */
+    s16* runLevel2;         /* 0x998 */
+    s16* runLevel1;         /* 0x99c */
+    s16* runLevel0a;        /* 0x9a0 */
+    s16* runLevel0b;        /* 0x9a4 */
+    s16* runLevel0c;        /* 0x9a8 */
     s8* zigzag;             /* 0x9ac scan order the matrices are stored with */
-    u32 vlcBufA;            /* 0x9b0 VLC block + 0x1100 */
-    // name-guess: DCT-block base published by MPVCDEC_StartFrame.
-    u32 dctBlockBase;       /* 0x9b4 */
-    u32 vlcBufB;            /* 0x9b8 VLC block + 0x11e0 */
-    u32 vlcBufC;            /* 0x9bc VLC block + 0x1200 */
+    s16* bitMsk;            /* 0x9b0 the following point into MpvTblWork */
+    s16* scaleTbl;          /* 0x9b4 */
+    u8* groupTbl;           /* 0x9b8 */
+    MpvRunLevel* runLevel;  /* 0x9bc */
     u8* clipTbl;            /* 0x9c0 clip table (0x180 = unity entry) */
-    MpvIntraBlock intraBlk; /* 0x9c4..0x9f7 */
-    u8  _pad0x9f8[0xa10 - 0x9f8];
+    MpvBlk blk;             /* 0x9c4 */
+    u8  field_0x9f8[0x18];
     u32 dctCntFwd;          /* 0xa10 forward DCT count (MPV_GetDctCnt) */
     u32 dctCntBwd;          /* 0xa14 backward DCT count */
-    u8  _pad0xa18[0xa4c - 0xa18];
+    u8  field_0xa18[0x34];
     MpvMcPrm mcPrm;         /* 0xa4c */
     MpvMcWork mcKernel;     /* 0xa90 MC kernel working set */
     MpvMcOi mcOiRt;         /* 0xaa0 output descriptor for the output frame */
     MpvMcOi mcOiTa;         /* 0xad4 output descriptor for the MC work area */
     s32 state;              /* 0xb08 MPV_HN_STATE_* */
     u32 field_0xb0c;        /* 0xb0c */
-    u32 cfgImg[0x10];       /* 0xb10 64-byte copy of the MpvCfg block */
+    s32 cfgImg[MPV_NUM_COND]; /* 0xb10 MPV_SetCond */
     s32 mbCbNum;            /* 0xb50 macroblocks between two calls of mbCb */
-    void (*mbCb)(void*);    /* 0xb54 macroblock callback */
-    void* mbCtx;            /* 0xb58 its context */
+    void (*mbCb)(void* obj); /* 0xb54 MPV_SetMbCb */
+    void* mbCbObj;          /* 0xb58 */
     SfdMpvPicAtr picAtr;    /* 0xb5c attributes of the current picture */
-    u8  errInfo[0xbe8 - 0xbdc]; /* 0xbdc MPVERR error record prefix */
-    s32 field_0xbe8;        /* 0xbe8 number of errors met */
-    s32 field_0xbec;        /* 0xbec */
+    MpvErrInf errInf;       /* 0xbdc */
     SfdMpvFrmPara para;     /* 0xbf0 parameters of MPV_DecodeFrmSj */
     SfdYccPlane outRfb;     /* 0xc34 output of the current picture */
     s32 aspect;             /* 0xc44 pel_aspect_ratio of the sequence header */
@@ -208,14 +224,13 @@ typedef struct MpvHn {
     MpvBlksFn nintraBlksFunc; /* 0xc6c */
     MpvMbFn intraFunc;      /* 0xc70 */
     MpvMbFn mcFunc[4];      /* 0xc74 indexed by MPV_MC_* */
-    // name-guess: DCT transform callback installed by MPVCDEC_StartFrame.
-    void (*dctTransFn)(void*, s32); /* 0xc84 */
-    u8  errInfoTailC88[0xc8c - 0xc88]; /* 0xc88 MPVERR error tail */
+    void (*idctFunc)(s16* coef, s32 last); /* 0xc84 inverse DCT of one block */
+    u8  field_0xc88[0x04];  /* 0xc88 */
     s32 quantScale;         /* 0xc8c quantiser_scale */
     MpvMvPair fwdMv;        /* 0xc90 forward motion params */
-    u8  padCB0[0xcb4 - 0xcb0]; /* 0xcb0 gap before the backward pair */
+    u8  field_0xcb0[0x04];   /* 0xcb0 */
     MpvMvPair backMv;       /* 0xcb4 backward motion params */
-    u8  padCD4[0xcd8 - 0xcd4]; /* 0xcd4 final gap before the MB counter */
+    u8  field_0xcd4[0x04];   /* 0xcd4 */
     s32 mbIndex;            /* 0xcd8 */
     s32 mbY;                /* 0xcdc position of the macroblock */
     s32 mbX;                /* 0xce0 */
@@ -223,37 +238,34 @@ typedef struct MpvHn {
     s32 mbType;             /* 0xce8 MPV_MB_* */
     s32 cbp;                /* 0xcec bit 31 = the first block has coefficients */
     s32 dcPred[3];          /* 0xcf0 predictors of the DC coefficients: Y, Cb, Cr */
-    // name-guess: MPV_DecodeFrmSj/MPV_RequestStop compare this with 2 (MPEG2 video).
-    s32 codecMode;          /* 0xcfc codec selector */
+    s32 codecMode;          /* 0xcfc name-guess: 2 = MPEG-2 video */
     s32 stcCode[3];         /* 0xd00 numbers of the "STCCODE" user data; [0] == 8 =
                              * block functions stay as they are */
-    u8* plane[6];           /* 0xd0c reference plane pointers handed to MC */
+    s16* blkCoef[6];        /* 0xd0c the blocks of intraWork in coding order: four of Y, Cb, Cr */
     s32 field_0xd24;        /* 0xd24 non-zero = the last slice had an error */
     s32 field_0xd28;        /* 0xd28 number of recoveries */
     SJCK ck;                /* 0xd2c piece of the stream being decoded */
     s32 ckBit;              /* 0xd34 bits already used of the first byte of ck */
     s32 idcPrec;            /* 0xd38 from the "IDCPREC" user data: 0 or 3 */
-    // name-guess: intra/non-intra decode callbacks and their quantiser params.
-    MpvIntraFn intraFn;     /* 0xd3c */
-    MpvIntraFn nintraFn;    /* 0xd40 */
+    MpvBlkFn intraBlkFunc;  /* 0xd3c */
+    MpvBlkFn nintraBlkFunc; /* 0xd40 */
     u32 field_0xd44;        /* 0xd44 */
     s32 mbCbCnt;            /* 0xd48 macroblocks left until the next call of mbCb */
-    void* dcSizTblY;        /* 0xd4c DC size table of luminance blocks */
-    void* dcSizTblC;        /* 0xd50 DC size table of chrominance blocks */
-    void* m2v;              /* 0xd54 motion-vector helper (MPVM2V_Create) */
+    u8* dcSizTblY;          /* 0xd4c DC size table of luminance blocks */
+    u8* dcSizTblC;          /* 0xd50 DC size table of chrominance blocks */
+    void* m2v;              /* 0xd54 MPEG-2 decoder, never there (MPVM2V_Create) */
     s32 usrKind;            /* 0xd58 header the next user data belongs to, MPV_USR_* */
     MpvUsrSj usrSj[4];      /* 0xd5c indexed by usrKind */
     u8* picUsr;             /* 0xd8c user data of the picture */
     s32 picUsrBufSiz;       /* 0xd90 */
     s32 picUsrSiz;          /* 0xd94 */
-    u8  _pad0xd98[0x04];    /* 0xd98 */
+    u8  field_0xd98[0x04];    /* 0xd98 */
     s32 refCnt;             /* 0xd9c I and P pictures since the last GOP header */
     s32 bCnt;               /* 0xda0 B pictures since the last I or P picture */
     s32 sliceErr;           /* 0xda4 cleared for each slice, returned to MPVSL_DecPicture */
-    // name-guess: MPV_RequestStop sets this to 1 to request decoder shutdown.
-    u32 stopRequest;        /* 0xda8 stop flag */
-    u8  _pad0xdac[MPV_HN_SIZE - 0xdac];
-} MpvHn;                    /* 0xDC0 */
+    s32 stopRequest;        /* 0xda8 name-guess: 1 = MPV_RequestStop was called */
+    u8  field_0xdac[0x14];  /* 0xdac */
+} MpvHn;                    /* 0xdc0 */
 
 /* Cache hint for the line of the reference that is read next */
 #ifdef __MWERKS__

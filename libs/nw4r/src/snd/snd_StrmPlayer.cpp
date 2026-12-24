@@ -20,10 +20,7 @@ bool StrmPlayer::sStaticInitFlag;
 
 StrmPlayer::StrmPlayer()
     : mSetupFlag(false), mActiveFlag(false), mFileStream(NULL) {
-    // One-time init of the shared load-buffer mutex (plain linker label in
-    // retail, guarded by an .sdata flag byte).
-    // Qualified: snd_StrmPlayer.h also declares a (stale) class member of
-    // this name, and unqualified lookup inside a member would pick it.
+    // One-time init of the shared load-buffer mutex.
     if (StrmPlayer::sStaticInitFlag == 0) {
         OSInitMutex(&StrmPlayer::sLoadBufferMutex);
         StrmPlayer::sStaticInitFlag = 1;
@@ -37,10 +34,6 @@ StrmPlayer::~StrmPlayer() {
     Shutdown();
 }
 
-// Retail 4-argument StrmPlayer::Setup(StrmBufferPool*, int, u16, int) is a
-// member, but the stale header declares only the 1-argument overload; emit
-// the retail symbol as a free function (same ABI).
-// Retail 4-argument StrmPlayer::Setup(StrmBufferPool*, int, u16, int).
 int StrmPlayer::Setup(StrmBufferPool* pBufferPool, int channels, u16 trackMask,
                       int voices) {
     SoundThread::AutoLock lock;
@@ -109,8 +102,6 @@ void StrmPlayer::Shutdown() {
     }
 }
 
-// Retail 3-argument overload (no voices argument; mVoiceOutCount keeps its
-// previous value).
 bool StrmPlayer::Prepare(ut::FileStream* pFileStream,
                          StartOffsetType offsetType, int offset) {
     SoundThread::AutoLock lock;
@@ -126,8 +117,6 @@ bool StrmPlayer::Prepare(ut::FileStream* pFileStream,
     mLoadingDelayFlag = false;
     mActiveFlag = true;
 
-    // Registering derives the SoundThread::PlayerCallback subobject pointer
-    // from this (MWCC emits the multiple-inheritance adjust + null check).
     SoundThread::GetInstance().RegisterPlayerCallback(this);
 
     StrmPlayer::StrmHeaderLoadTask* pTask = &mStrmHeaderLoadTask;
@@ -599,8 +588,6 @@ void StrmPlayer::FreeStrmBuffers() {
 
 bool StrmPlayer::AllocVoices(int voices) {
 
-    // Retail uses a scope interrupt lock; the lock's scalarized mOldState
-    // member occupies the last callee-saved slot.
     nw4r::ut::AutoInterruptLock lock;
 
     for (int i = 0; i < mTrackCount; i++) {
@@ -833,12 +820,10 @@ void StrmPlayer::UpdateBuffer() {
 
     if (!mPlayFinishFlag && !mNoRealtimeLoadFlag &&
         !mLoadWaitFlag) {
-        // s32 local: retail compares the loop bound with a signed cmp.
         s32 block =
             pTrackVoice->GetCurrentPlayingSample() /
             mStrmInfo.blockSamples;
 
-        // While (not do-while): retail jumps to the loop test first.
         while (mPlayingBufferBlockIndex != block) {
             if (!mLoadWaitFlag &&
                 !mStrmDataLoadTaskList.IsEmpty() &&
@@ -991,8 +976,6 @@ void StrmPlayer::UpdateDataLoopAddress(s32 endBlock) {
 }
 
 void StrmPlayer::SetLoopEndToZeroBuffer(int endBlock) {
-    // Hoisted mirror pointer + walking track pointer; declaration order drives
-    // MWCC's callee-saved coloring.
 
     u32 level = OSDisableInterrupts();
 
@@ -1009,8 +992,7 @@ void StrmPlayer::SetLoopEndToZeroBuffer(int endBlock) {
 
         for (int j = 0; j < pTrack->info.channelCount; j++) {
             // Channels beyond the first two or with an out-of-range channel
-            // index resolve to NULL; retail still loads the buffer address
-            // through the (null) pointer.
+            // index resolve to NULL.
             StrmChannel* pChannel;
             pChannel = GetTrackChannel(*pTrack, j);
 
@@ -1159,7 +1141,6 @@ bool StrmPlayer::CalcStartOffset(s32* pBlockIndex, u32* pBlockOffset,
 
     *pLoopCount = 0;
 
-    // Loop-end comparison is unsigned (cmplw in retail).
     if (static_cast<u32>(startSample) >= mStrmInfo.loopEnd) {
         if (mStrmInfo.loopFlag) {
             s32 loopStart = mStrmInfo.loopStart;
@@ -1178,7 +1159,6 @@ bool StrmPlayer::CalcStartOffset(s32* pBlockIndex, u32* pBlockOffset,
 
     *pBlockIndex = startSample / static_cast<s32>(mStrmInfo.blockSamples);
 
-    // Block offset remainder is computed unsigned (divwu in retail).
     *pBlockOffset = static_cast<u32>(startSample) %
                     static_cast<u32>(mStrmInfo.blockSamples);
 
@@ -1243,8 +1223,7 @@ StrmPlayer::StrmTrack* StrmPlayer::GetPlayerTrack(int index) {
         return NULL;
     }
 
-    // mTracks is at retail offset +0xB78; see layout-mirror note above.
-    return reinterpret_cast<StrmTrack*>(&mTracks[index]);
+    return &mTracks[index];
 }
 
 StrmPlayer::StrmHeaderLoadTask::StrmHeaderLoadTask()
@@ -1252,18 +1231,14 @@ StrmPlayer::StrmHeaderLoadTask::StrmHeaderLoadTask()
 
 void StrmPlayer::StrmHeaderLoadTask::Execute() {
     if (!strmPlayer->LoadHeader(fileStream, startOffsetType, startOffset)) {
-        // mTaskErrorFlag is at retail offset +0x124; see layout-mirror note.
-        strmPlayer->mTaskErrorFlag =
-            true;
+        strmPlayer->mTaskErrorFlag = true;
     }
 }
 
 void StrmPlayer::StrmHeaderLoadTask::Cancel() {}
 
 void StrmPlayer::StrmHeaderLoadTask::OnCancel() {
-    // mTaskCancelFlag is at retail offset +0x125; see layout-mirror note.
-    strmPlayer->mTaskCancelFlag =
-        true;
+    strmPlayer->mTaskCancelFlag = true;
 
     if (fileStream != NULL && fileStream->CanCancel()) {
         if (fileStream->CanAsync()) {
@@ -1286,21 +1261,13 @@ StrmPlayer::StrmDataLoadTask::StrmDataLoadTask()
 void StrmPlayer::StrmDataLoadTask::Execute() {
     if (!strmPlayer->LoadStreamData(fileStream, offset, size, blockSize,
                                     bufferBlockIndex, needUpdateAdpcmLoop)) {
-        // mTaskErrorFlag is at retail offset +0x124; see layout-mirror note.
-        strmPlayer->mTaskErrorFlag =
-            true;
+        strmPlayer->mTaskErrorFlag = true;
     }
 
     ut::AutoInterruptLock lock;
 
-    // List at +0x194 / pool at +0x1A0 are retail offsets; see layout-mirror
-    // note. The pool Free inlines the deleting-dtor call plus FreeImpl, and
-    // each statement re-reads strmPlayer so retail reloads the player pointer
-    // from the task after the Erase call.
-    strmPlayer
-        ->mStrmDataLoadTaskList.Erase(this);
-    strmPlayer
-        ->mStrmDataLoadTaskPool.Free(this);
+    strmPlayer->mStrmDataLoadTaskList.Erase(this);
+    strmPlayer->mStrmDataLoadTaskPool.Free(this);
 
     // Decrement the pending load-task count at player +0x168 while the
     // interrupt lock is still held.
@@ -1310,19 +1277,12 @@ void StrmPlayer::StrmDataLoadTask::Execute() {
 void StrmPlayer::StrmDataLoadTask::Cancel() {
     ut::AutoInterruptLock lock;
 
-    // List at +0x194 / pool at +0x1A0 are retail offsets; see layout-mirror
-    // note. Two separate strmPlayer reads so the member is reloaded after the
-    // Erase call, matching retail.
-    strmPlayer
-        ->mStrmDataLoadTaskList.Erase(this);
-    strmPlayer
-        ->mStrmDataLoadTaskPool.Free(this);
+    strmPlayer->mStrmDataLoadTaskList.Erase(this);
+    strmPlayer->mStrmDataLoadTaskPool.Free(this);
 }
 
 void StrmPlayer::StrmDataLoadTask::OnCancel() {
-    // mTaskCancelFlag is at retail offset +0x125; see layout-mirror note.
-    strmPlayer->mTaskCancelFlag =
-        true;
+    strmPlayer->mTaskCancelFlag = true;
 
     if (fileStream != NULL && fileStream->CanCancel()) {
         if (fileStream->CanAsync()) {

@@ -1,18 +1,8 @@
-// High-level C reconstruction of RVL_SDK/src/revolution/bte/stack/rfcomm/rfc_ts_frames
+// RFCOMM TS 07.10 frame handling.
 //
-// Broadcom BTE RFCOMM TS 07.10 frame handling (Apache-2.0).  The retail
-// object matches the upstream BTE/Bluedroid rfc_ts_frames.c semantics with
-// the older (pre-Bluedroid) MX_FRAME layout: the pn/msc/rpn/rls union
-// members carry a leading dlci byte, and the NSC response is emitted
-// inline at the end of rfc_process_mx_message.
-//
-// NOTE: this TU is compiled with `-ipa off`, which makes MWCC emit functions
-// in REVERSE source order (and pool the .data string literals in that same
-// reversed order).  The functions below are therefore written back-to-front
-// (rfc_process_mx_message first, rfc_send_sabme last) so the emitted .text
-// and string pool match the retail layout (same fix as l2c_csm.c).
+// The unit is built with `-ipa off`, which emits functions and strings in reverse source order.
 
-#include <harness_catalog.h>
+#include <types.h>
 
 #include "revolution/BTE/stack/rfcomm/rfc_int.h"
 #include "revolution/BTE/include/bt_trace.h"
@@ -240,8 +230,7 @@ void rfc_process_mx_message(tRFC_MCB *p_mcb, BT_HDR *p_buf)
     GKI_freebuf(p_buf);
 
     /* Unsupported command: reply with NSC carrying the offending control
-    ** field (rfc_send_nsc semantics, hand-inlined: MWCC emits every static
-    ** function standalone, so the helper must not exist in source). */
+     ** field. */
     if (is_command)
     {
         BT_HDR *p_nsc;

@@ -58,12 +58,6 @@ private:
         return 60.0f / (127 - 1 - release) / 5.0f;
     }
 
-    // NOTE: the float literals above are kept pooled (byte-identical retail
-    // codegen incl. the fmuls operand order); the TU-local pool entries are
-    // renamed to the retail sdata2 labels by postprocess pool_patterns on
-    // snd_EnvGenerator.o (65535.0f/50/54/58/5C) and the .sdata2 is
-    // trimmed to the retail-empty split.
-
     int CalcDecibelSquare(int scale) {
         return DecibelSquareTable[scale];
     }

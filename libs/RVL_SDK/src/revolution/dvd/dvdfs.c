@@ -45,13 +45,8 @@ static u32 currentDirectory = 0;
 static void cbForReadAsync(s32 result, DVDCommandBlock* block);
 static void cbForReadSync(s32 result, DVDCommandBlock* block);
 
-extern OSBootInfo* BootInfo;
-extern const DVDNode* FstStart;
-extern u32 MaxEntryNum;
-extern char* FstStringStart;
-
 void __DVDFSInit(void) {
-    BootInfo = (OSBootInfo*)0x80000000;
+    BootInfo = &OS_BOOT_INFO;
     FstStart = (const DVDNode*)BootInfo->fstStart;
     if (FstStart != NULL) {
         MaxEntryNum = FstStart->size;
@@ -317,7 +312,6 @@ static BOOL DVDConvertEntrynumToPath(s32 entrynum, char* string, u32 maxlen) {
     return TRUE;
 }
 
-/* inlined into DVDOpen in retail (no standalone body) */
 static __inline BOOL DVDGetCurrentDir(char* buffer, u32 maxlen) {
     return DVDConvertEntrynumToPath(currentDirectory, buffer, maxlen);
 }

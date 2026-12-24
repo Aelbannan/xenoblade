@@ -1,12 +1,13 @@
-#include <harness_catalog.h>
+// CriWare Sofdec MPEG video decoder: test for pictures without coded
+// macroblocks (mpv_emp.c).
+
+#include <types.h>
+#include "libs/CriWare/src/sofdec/sfdcore/mpv/mpv_int.h"
 
 const s16 mpvemp_mbai[0x24] = {0, 257, 771, 515, 772, 516, 773, 517, 1799, 1543, 2824, 2568, 2312, 2056, 1800, 1544, 5898, 5642, 5386, 5130, 4874, 4618, 8971, 8715, 8459, 8203, 7947, 7691, 7435, 7179, 6923, 6667, 6411, 6155, 3851, 2059};
 
 /* MPEG start-code type lookup (16-bit entries: low byte = bit length of the
  * value read at index `count`, high byte = the expected value). */
-
-extern int MPV_CheckDelim(const u8 *buf);
-extern const u8 *MPV_SearchDelim(const u8 *start, int count, int flags);
 
 /* Check that a B-picture region contains no coded macroblocks.
  *
@@ -15,7 +16,7 @@ extern const u8 *MPV_SearchDelim(const u8 *start, int count, int flags);
  * two-word carry register (`cur` holds the unread bits at the top, `next` is
  * the prefetched following word, `bitpos` counts consumed bits in `cur`).
  */
-int MPV_IsEmptyBpic(const u8 *data, int size, int flags) {
+s32 MPV_IsEmptyBpic(const u8* data, s32 size, s32 flags) {
     u32 d = (u32)data;
     int bitpos;
     const u32 *p = (const u32 *)(d & ~3u);
@@ -174,7 +175,7 @@ mb2_join: ;
 /* Check that a P-picture region is empty, then walk the following start codes
  * until the picture/sequence boundary expected of an empty region.
  */
-int MPV_IsEmptyPpic(const u8 *data, int size, int flags) {
+s32 MPV_IsEmptyPpic(const u8* data, s32 size, s32 flags) {
     u32 d = (u32)data;
     int bitpos;
     const u32 *p = (const u32 *)(d & ~3u);

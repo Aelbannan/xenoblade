@@ -135,6 +135,7 @@ struct CfPartyInfo {
     int UnregisterEntry(CfObjectActor* obj);
     int HasAnyEntry();
     void ResolveSlotReplayIds();
+    void releaseMembers(); // name-guess
     void Init();
 
     /* 0x00 */ u32 mSlots[16][2];

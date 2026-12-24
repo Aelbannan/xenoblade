@@ -515,7 +515,7 @@ config.libs = [
             Object(Matching, "kyoshin/cf/object/CfObjectMove.cpp"),
             Object(Matching, "kyoshin/cf/object/CfObjectNpc.cpp"),
             Object(Matching, "kyoshin/cf/object/CfObjectObj.cpp"),
-            Object(NonMatching, "kyoshin/cf/object/CfObjectPc.cpp"),
+            Object(Matching, "kyoshin/cf/object/CfObjectPc.cpp"),
             Object(Matching, "kyoshin/cf/object/CfObjectPoint.cpp"),
             Object(Matching, "kyoshin/cf/code_800C17DC.cpp"),
             Object(Matching, "kyoshin/cfsys/CfObjectImplWalker.cpp"),
@@ -646,7 +646,7 @@ config.libs = [
             Object(Matching, "kyoshin/CItemBoxInfo.cpp", extra_cflags=["-O4,s", "-func_align 4"]),  # retail TU is -O4,s (size): no auto-inline, so the same-TU helpers stay out of line without noinline/pragma scaffolding
             # Promoted (cat2): code 100% + linked-view data/extab/split PASS (PLAN §17.8 weak dedup).
             Object(Matching, "kyoshin/CNumSelect.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
-            Object(NonMatching, "kyoshin/CItemBoxLine.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
+            Object(Matching, "kyoshin/CItemBoxLine.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             # Promoted (cat2): code 100% + linked-view data/extab/split PASS (PLAN §17.8 weak dedup).
             Object(Matching, "kyoshin/CScrollBar.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/code_801F3BE0.cpp"),

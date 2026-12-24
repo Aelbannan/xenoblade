@@ -77,6 +77,8 @@ struct CLPCatalog {
     /* 0x04 */ CLPPageTable mPageTable;
     void prevPageIx();
     u8 getPageCat();
+    // name-guess. Number of the selected page, counted from 1.
+    u8 getPageNo() const { return mCurrentPage + 1; }
     u8 getPageRowCnt();
     u16 getCelSortKey(u8, u8);
     u8 getCellCnt(u8, u8);

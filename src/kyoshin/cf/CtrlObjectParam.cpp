@@ -251,8 +251,8 @@ void cf::CtrlObjectParamEntry::writeEquipSlot(int index, int value) {
             field_02[index] = item->mWord.mId;
         }
         if (index == 5 && field_00 == 1) {
-            u32 newSlot = item->mWord.mId;
-            void* bdat = ::cf::CfBdat::spItmWpnListFileData;
+            u32 newSlot = item->getId();
+            BdatHeader* bdat = ::cf::CfBdat::getItmWpnList();
             carryArtsOver(getBdatStringColumnValue(bdat, "wpn_type", newSlot).b,
                           getBdatStringColumnValue(bdat, "wpn_type", oldSlot).b);
         }
@@ -1264,7 +1264,7 @@ int cf::CtrlObjectParamEntry::learnArtsSlots() {
             int artsId = getBdatStringColumnValue(itemBdat, col, rowKey).b;
             if (artsId == 0) continue;
             u8 col2 = getBdatStringColumnValue(fp, "idx", artsId).b;
-            slotRow = &row->arts[col2];
+            slotRow = row->getArts(col2);
             if (field_00 == 8 && gridRow == 2) {
                 u16 level = CItem_getNameIdFromFam(field_02[4]);
                 BdatHeader* armorBdat = ::cf::CfBdat::spItmEquipListFileData;
@@ -1895,13 +1895,13 @@ u32 CtrlObjectParam_FindCharByItemInst(CItemData* arg) {
     // compare the resolved item instance against arg.
     cf::CtrlObjectParamWork* work = spCtrlObjectParamWork;
     if (arg != 0) {
-        cf::CtrlObjectParamPartyIds* ids = &work->party.ids;
+        cf::CtrlObjectParamPartyIds* ids = work->getPartyIds();
         for (int i = 0; i < 9; ++i) {
             if (ids->getId(i) != 0) {
                 cf::CtrlObjectParamEntry* row =
                     &spCtrlObjectParamWork->entries[(u16)ids->getId(i)];
                 for (int j = 0; j <= 5; ++j) {
-                    CItemData* inst = row->equip.getItem(j);
+                    CItemData* inst = row->getEquipItem(j);
                     if (inst == arg) {
                         return ids->getId(i);
                     }

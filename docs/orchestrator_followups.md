@@ -7787,3 +7787,14 @@ object is removed as well, as mwld does. Needed for code_800B06A4's string pool 
 - `link-gate`, and with it the checkpoint, now requires the hash. A finished unit with its variables in another order fails there; precheck does not link.
 - `align(4)` stays on the declaration of sFogOverrideColor. It moves no bytes, but resolveEffectFog matches only with it; the real cause is open.
 - Leads: `ScnRes_slopeCos45` (0x8066AF20) probably belongs to code_804BD8E8. CDeviceGX's cacheInstance is still imported by mangled name in three files.
+
+## 2026-12-24: values read through inline getters (w3 301-311)
+
+- CItemBoxLine and CfObjectPc are finished. 18 functions match since a value is read through an inline getter, a loop or test is an inline function, or a variable is used twice.
+  The register trace shows that the value was the result of an inlined call. It never shows which function that was, so every getter name is a guess.
+  Rules, and the functions behind them, in `docs/wii13_capture.md`.
+- Strongest evidence: `CfBdat` table getters (5 functions in 5 units), `CItemData::getId` (3), the `CtrlObjectParam` getters (5). In doubt, one function each: `CArtsSet::getRadius`, `getArts`,
+  `getPageNo`, `CtrlMoveEne::hasNoParty`. Also in doubt: the two-step `hour` in CTaskREvent and `palette = !palette`.
+- Getters are not used everywhere on purpose: in some matched functions of the same units only the direct read matches.
+- Leads: PlacePlayerMarker 17 to 2 and CfObjectEne vfunc4 10 to 2; StepMoveList has two registers swapped; CTaskREvent::Move and updateItemAvail lack one dead branch each
+  (about 50 spellings failed); 29 `void*` table locals should be `BdatHeader*`.

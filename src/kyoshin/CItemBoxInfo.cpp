@@ -115,12 +115,6 @@ CColorS10 itemBoxInfo_nameValueBottom(0x80, 0x80, 0x80, 0);
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"  // CtrlObjectParam_GetCharEntry/GetArtsStatsRow/GetSlotTableBase (owner)
 #include <new>
 
-// BDAT tables read through inline getters: the pointer arrives as the
-// inline's result temp (numbered after the optimizer's CSE temps), which is
-// what gives it the retail callee-saved register (BuildSlotFlags) and the
-// retail early load slot (CItemBoxInfo::BuildCmpRecord).
-static inline BdatHeader* ItemBoxEquipListBdat() { return ::cf::CfBdat::spItmEquipListFileData; }
-static inline BdatHeader* ItemBoxWpnListBdat() { return static_cast<BdatHeader*>(::cf::CfBdat::spItmWpnListFileData); }
 // --- Forward declarations ---
 namespace nw4r { namespace lyt { class Layout; class DrawInfo; class AnimTransform; } }
 
@@ -535,7 +529,7 @@ void CItemBoxInfo::ClosePhase2() {
 CItemBoxCompRecord CItemBoxInfo::BuildCmpRecord(u32 itemId) {
     // Scratch doubles for MWCC's int->float magic (2^52 unsigned repair,
     // 2^63 sign-repair); retail materializes both high words up front.
-    BdatHeader* global = ItemBoxWpnListBdat();
+    BdatHeader* global = ::cf::CfBdat::getItmWpnList();
     CItemBoxCompRecord rec;
     BdatGetItemType(itemId);
     // v2 is a narrow-typed local: MWCC keeps it zero-extended and re-applies
@@ -602,7 +596,7 @@ CItemBoxSlotFlags CItemBoxInfo::BuildSlotFlags(u32 item) {
         memset(&rec, 0, 0x1C);
         return rec;
     }
-    BdatHeader* global = ItemBoxEquipListBdat();
+    BdatHeader* global = ::cf::CfBdat::getItmEquipList();
     u16 type = BdatGetItemType(item);
     u16 id = BdatGetItemId(item);
     rec.v[0] = (u8)BdatGetU8Direct(global, "arm_phy", id);
@@ -2112,7 +2106,7 @@ void CItemBoxInfo::SetupDetail(u32 arg2, CItemData* arg3, u32 arg4) {
             if (CheckGemChain(member, NULL)) eq1 = GetCondStat(member, 0x30);
             if (CheckGemChain(member, arg3)) eq2 = GetCondStat(member, 0x30);
             // arm-type scaling of the entry value pairs
-            u8 arm1 = BdatGetU8Direct(ItemBoxEquipListBdat(), "arm_type", BdatGetItemId((u16)((item != NULL && item->field_00 != 0) ? item->mWord.mId : 0)));
+            u8 arm1 = BdatGetU8Direct(::cf::CfBdat::getItmEquipList(), "arm_type", BdatGetItemId((u16)((item != NULL && item->field_00 != 0) ? item->mWord.mId : 0)));
             {
                     switch (arm1) {
                         case 3: {
@@ -2148,7 +2142,7 @@ void CItemBoxInfo::SetupDetail(u32 arg2, CItemData* arg3, u32 arg4) {
                         }
                     }
                 }
-            u8 arm2 = BdatGetU8Direct(ItemBoxEquipListBdat(), "arm_type", BdatGetItemId((u32)(arg3->mWord.mId)));
+            u8 arm2 = BdatGetU8Direct(::cf::CfBdat::getItmEquipList(), "arm_type", BdatGetItemId((u32)(arg3->mWord.mId)));
             {
                     switch (arm2) {
                         case 3: {
@@ -2399,7 +2393,7 @@ void CItemBoxInfo::SetupDetail(u32 arg2, CItemData* arg3, u32 arg4) {
             }
             LayoutSetTextBoxInt(mSlotPane2, nb);
             // arm-type scaling of entry value pairs
-            u8 arm1 = BdatGetU8Direct(ItemBoxEquipListBdat(), "arm_type", BdatGetItemId((u16)((item != NULL && item->field_00 != 0) ? item->mWord.mId : 0)));
+            u8 arm1 = BdatGetU8Direct(::cf::CfBdat::getItmEquipList(), "arm_type", BdatGetItemId((u16)((item != NULL && item->field_00 != 0) ? item->mWord.mId : 0)));
             {
                     switch (arm1) {
                         case 3: {
@@ -2435,7 +2429,7 @@ void CItemBoxInfo::SetupDetail(u32 arg2, CItemData* arg3, u32 arg4) {
                         }
                     }
                 }
-            u8 arm2 = BdatGetU8Direct(ItemBoxEquipListBdat(), "arm_type", BdatGetItemId((u32)(arg3->mWord.mId)));
+            u8 arm2 = BdatGetU8Direct(::cf::CfBdat::getItmEquipList(), "arm_type", BdatGetItemId((u32)(arg3->mWord.mId)));
             {
                     switch (arm2) {
                         case 3: {
@@ -3876,7 +3870,7 @@ CItemBoxSlotFlags CItemBoxInfo2::BuildSlotFlags(u32 item) {
         memset(&rec, 0, 0x1C);
         return rec;
     }
-    BdatHeader* global = ItemBoxEquipListBdat();
+    BdatHeader* global = ::cf::CfBdat::getItmEquipList();
     u16 type = BdatGetItemType(item);
     u16 id = BdatGetItemId(item);
     rec.v[0] = (u8)BdatGetU8Direct(global, "arm_phy", id);
@@ -4980,7 +4974,7 @@ void CItemBoxInfo2::SetupDetail(u16 arg2, CItemData* arg3, u8 arg4, u32 arg5) {
             if (TestEquip(member, 0)) eq1 = GetCondStatById(member, 0x30);
             if (TestEquip(member, arg2)) eq2 = GetCondStatById(member, 0x30);
             // arm-type scaling of the entry value pairs
-            u8 arm1 = (u8)BdatGetU8Direct(ItemBoxEquipListBdat(), "arm_type", BdatGetItemId((u16)((item != NULL && item->field_00 != 0) ? item->mWord.mId : 0)));
+            u8 arm1 = (u8)BdatGetU8Direct(::cf::CfBdat::getItmEquipList(), "arm_type", BdatGetItemId((u16)((item != NULL && item->field_00 != 0) ? item->mWord.mId : 0)));
             switch (arm1) {
                 case 3: {
                     s32 v = GetCondStatById(member, 0xD);
@@ -5014,7 +5008,7 @@ void CItemBoxInfo2::SetupDetail(u16 arg2, CItemData* arg3, u8 arg4, u32 arg5) {
                     break;
                 }
             }
-            u8 arm2 = (u8)BdatGetU8Direct(ItemBoxEquipListBdat(), "arm_type", BdatGetItemId(arg2));
+            u8 arm2 = (u8)BdatGetU8Direct(::cf::CfBdat::getItmEquipList(), "arm_type", BdatGetItemId(arg2));
             switch (arm2) {
                 case 3: {
                     s32 v = GetCondStatById(member, 0xD);
@@ -5135,7 +5129,7 @@ void CItemBoxInfo2::SetupDetail(u16 arg2, CItemData* arg3, u8 arg4, u32 arg5) {
             }
             LayoutSetTextBoxInt(mSlotPane2, nb);
             // arm-type scaling of entry value pairs
-            u8 arm1 = (u8)BdatGetU8Direct(ItemBoxEquipListBdat(), "arm_type", BdatGetItemId((u16)((item != NULL && item->field_00 != 0) ? item->mWord.mId : 0)));
+            u8 arm1 = (u8)BdatGetU8Direct(::cf::CfBdat::getItmEquipList(), "arm_type", BdatGetItemId((u16)((item != NULL && item->field_00 != 0) ? item->mWord.mId : 0)));
             switch (arm1) {
                 case 3: {
                     s32 v = GetCondStatById(member, 0xD);
@@ -5169,7 +5163,7 @@ void CItemBoxInfo2::SetupDetail(u16 arg2, CItemData* arg3, u8 arg4, u32 arg5) {
                     break;
                 }
             }
-            u8 arm2 = (u8)BdatGetU8Direct(ItemBoxEquipListBdat(), "arm_type", BdatGetItemId(arg2));
+            u8 arm2 = (u8)BdatGetU8Direct(::cf::CfBdat::getItmEquipList(), "arm_type", BdatGetItemId(arg2));
             switch (arm2) {
                 case 3: {
                     s32 v = GetCondStatById(member, 0xD);
@@ -5345,13 +5339,13 @@ void CItemBoxInfo2::SetupDetail(u16 arg2, CItemData* arg3, u8 arg4, u32 arg5) {
         // crystal list (type == 2): candidate sockets, or blanks without a candidate
         if (type == 2) {
         if (arg5 != 0) {
-            u8 cnt = BdatGetU8Direct(ItemBoxWpnListBdat(), "jwl_slot", BdatGetItemId(arg2));
+            u8 cnt = BdatGetU8Direct(::cf::CfBdat::getItmWpnList(), "jwl_slot", BdatGetItemId(arg2));
             for (u8 i = 0; i < 3; i++) {
                 ItemBoxInfoCopy tmp;
                 if (i < cnt) {
                     char buf[0x20];
                     sprintf(buf, "jwl_skill%d", i + 1);
-                    u16 id = BdatGetU16Direct(ItemBoxWpnListBdat(), buf, BdatGetItemId(arg2));
+                    u16 id = BdatGetU16Direct(::cf::CfBdat::getItmWpnList(), buf, BdatGetItemId(arg2));
                     u16 nameId = BdatGetU16Direct(::cf::CfBdat::spItmItemListFileData, "itemID", id);
                     u8 icon = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "percent", id);
                     u8 val = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "rankType", id);
@@ -5388,8 +5382,8 @@ void CItemBoxInfo2::SetupDetail(u16 arg2, CItemData* arg3, u8 arg4, u32 arg5) {
                 if (type == slotTypes[i]) {
                     ItemBoxInfoCopy tmp3;
                     if (arg5 != 0) {
-                        if (BdatGetU8Direct(ItemBoxEquipListBdat(), "jwl_slot", BdatGetItemId(arg2)) != 0) {
-                            u16 nameId = BdatGetU16Direct(ItemBoxEquipListBdat(), "jwl_skill1", BdatGetItemId(arg2));
+                        if (BdatGetU8Direct(::cf::CfBdat::getItmEquipList(), "jwl_slot", BdatGetItemId(arg2)) != 0) {
+                            u16 nameId = BdatGetU16Direct(::cf::CfBdat::getItmEquipList(), "jwl_skill1", BdatGetItemId(arg2));
                             u16 capId = BdatGetU16Direct(::cf::CfBdat::spItmItemListFileData, "itemID", nameId);
                             u8 icon = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "percent", nameId);
                             u8 val = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "rankType", nameId);

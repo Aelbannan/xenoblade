@@ -587,7 +587,6 @@ virtual CActorParam_UnkStruct4* CActorParam_getBonusStats(); //0x22C (returns th
     void CActorParam_UnkVirtualFunc89(u32 val) { CActorParam_setSecondCurrency(val); } //0x1F8: legacy Unk spelling
     u32 CActorParam_UnkVirtualFunc91() { return CActorParam_getSecondCurrency(); } //0x200: legacy Unk spelling
     void CActorParam_rearmArtsList() { CActorParam_UnkVirtualFunc166(); } //0x32C
-    void CActorParam_rearmAttackList() { CActorParam_UnkVirtualFunc167(); } //0x330: attack-set loader (getAtkParam records)
     void CActorParam_UnkVirtualFunc18(u32 val) { CActorParam_setActorType(val); } //0xDC: legacy Unk spelling
     void CActorParam_UnkVirtualFunc20(u32 val) { CActorParam_setEnemyType(val); } //0xE4: legacy Unk spelling
     void CActorParam_UnkVirtualFunc168(float val) { CActorParam_setHitRange(val); } //0x334: legacy Unk spelling

@@ -29,7 +29,7 @@ using cf::CfMapMineManager;
 // Times a freshly spawned point of list row `row` can be mined. Retail only has the inlined
 // copies; "cnt_min" and "cnt_max" open the string pool, so it was compiled before them.
 int CfMapMineManager::rollCount(u32 row) {
-    BdatHeader* file = cf::CfBdat::spCurMineListFileData;
+    BdatHeader* file = cf::CfBdat::getCurMineList();
     int min = getBdatStringColumnValue(file, "cnt_min", row).b;
     int max = getBdatStringColumnValue(file, "cnt_max", row).b;
     return min + ml::math::mtRand(max - min + 1);
@@ -90,7 +90,7 @@ void CfMapMineManager::ReleasePoints() {
 }
 
 int CfMapMineManager::FillPointFromRow(u32 rowId, MinePoint* pt, int isNew) {
-    BdatHeader* file = cf::CfBdat::spCurMineListFileData;
+    BdatHeader* file = cf::CfBdat::getCurMineList();
 
     ml::CVec3 pos;
     pos.x = 0.0001f * (s32)getBdatStringColumnValue(file, "posX", rowId).w;
@@ -140,7 +140,7 @@ int CfMapMineManager::RespawnPoint(MinePoint* pt) {
 
         BdatHeader* names = getFP("FLD_pointlist");
         u16 nameId = getBdatStringColumnValue(
-            cf::CfBdat::spCurMineListFileData, "point_id", pt->mFlagId).h;
+            cf::CfBdat::getCurMineList(), "point_id", pt->mFlagId).h;
         ml::FixStr<64> name;
         BdatValue text = getBdatStringColumnValue(names, "name", nameId);
         name = text.str;
@@ -166,7 +166,7 @@ int CfMapMineManager::DropItem(MinePoint* pt, CItemData* item, u8* outFlag) {
     static int goodChance[2] = {10, 10};
     static const int digit = strlen(skillColumn) - 1;
 
-    BdatHeader* file = cf::CfBdat::spCurMineListFileData;
+    BdatHeader* file = cf::CfBdat::getCurMineList();
     *outFlag = 0;
     memset(item, 0, sizeof(CItemData));
 
@@ -280,7 +280,7 @@ int CfMapMineManager::DropItem(MinePoint* pt, CItemData* item, u8* outFlag) {
 // mineScanPoints - main per-frame point scan: spawn/despawn and insert new.
 // ---------------------------------------------------------------------------
 void CfMapMineManager::ScanPoints() {
-    BdatHeader* file = cf::CfBdat::spCurMineListFileData;
+    BdatHeader* file = cf::CfBdat::getCurMineList();
     int firstRow = Bdat_GetRowBase_B41C(file);
     int rowEnd = firstRow + Bdat_GetMaxRow_B1EC(file);
     u32 area = gmGlobalFlag42;
@@ -344,7 +344,7 @@ reslist<MinePoint>::iterator CfMapMineManager::findNearestPoint(reslist<MinePoin
     u32 area;
     u32 sub;
     BdatHeader* file;
-    file = cf::CfBdat::spCurMineListFileData;
+    file = cf::CfBdat::getCurMineList();
     area = gmGlobalFlag42;
     sub = gmGlobalFlag44;
     u16 progress = cf::CfGameManager::getQueuedFileEventCount();
@@ -448,7 +448,7 @@ static inline void minePoint(MinePoint* pt) {
         showPoint(pt, 0);
     }
     pt->mTimer14 = 60.0f * (30.0f * getBdatStringColumnValue(
-                                        cf::CfBdat::spCurMineListFileData, "reset_time",
+                                        cf::CfBdat::getCurMineList(), "reset_time",
                                         pt->mFlagId).b);
 }
 

@@ -1699,6 +1699,20 @@ cf::CfObjectActor* cf::CfPartyInfo::GetEnemySlotAt(u32 idx) {
     return PcActorOf(mSlots[idx][0]);
 }
 
+// First sweep of ResolveSlotReplayIds: live actors lose the 0x04000000 state bit, dead slots whose id
+// still resolves are emptied.
+// name-guess. Retail numbers this loop's counter like a local of an inlined call.
+inline void cf::CfPartyInfo::releaseMembers() {
+    for (s32 i = 0; i < 16; i++) {
+        cf::CfObjectActor* act = PcActorOf(mSlots[i][0]);
+        if (act != 0) {
+            act->unk64 &= ~0x04000000u;
+        } else if (PcActorOf(mSlots[i][0]) != 0) {
+            mSlots[i][0] = 0;
+        }
+    }
+}
+
 // 0x1A8: three sweeps over the 16 eight-byte id slots at self+0.
 //  1. resolve each slot: live actors lose 0x20 from their 0x3F00 flags,
 //     dead slots whose id still resolves are zeroed;
@@ -1709,14 +1723,7 @@ cf::CfObjectActor* cf::CfPartyInfo::GetEnemySlotAt(u32 idx) {
 //     "2" result commits that id and breaks out, otherwise a 1-in-100 roll
 //     (<= 30) commits it while the 0x9A mirror is unset.
 void cf::CfPartyInfo::ResolveSlotReplayIds() {
-    for (s32 i = 0; i < 16; i++) {
-        cf::CfObjectActor* act = PcActorOf(mSlots[i][0]);
-        if (act != 0) {
-            act->unk64 &= ~0x04000000u;
-        } else if (PcActorOf(mSlots[i][0]) != 0) {
-            mSlots[i][0] = 0;
-        }
-    }
+    releaseMembers();
     cf::CfObjectActor* act0 = PcActorOf(mSlots[0][0]);
     if (act0 != 0) {
         act0->unk64 |= 0x04000000u;
@@ -1727,12 +1734,11 @@ void cf::CfPartyInfo::ResolveSlotReplayIds() {
     } else {
         mField98 = 0;
     }
-    u16 replay = 0;
     void* bdat = ::cf::CfBdat::spCurBtlEneListFileData;
     for (s32 i = 0; i < 16; i++) {
         cf::CfObjectActor* act = PcActorOf(mSlots[i][0]);
         if (act != 0) {
-            replay = act->unk8C_3;
+            u16 replay = act->getDataIndex();
             BdatValue val = getBdatStringColumnValue(
                 bdat, "named", (s32)replay);
             u8 b = val.b;

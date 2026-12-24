@@ -198,6 +198,9 @@ namespace cf {
     // dirty byte, and the art palette slots CtrlObjectParam_ClaimArtsSlotRow
     // stamps (eight per palette; type 1 uses the second palette for cols > 7).
     struct CtrlObjectParamArtsRow {
+        // name-guess. Retail numbers it like a call result (learnArtsSlots).
+        CtrlObjectParamArtsState* getArts(u32 index) { return &arts[index]; }
+
         CtrlObjectParamArtsState arts[24];  // +0x00 // name-guess
         u8 dirty;                           // +0x30 // name-guess
         u8 palette[3][8];                   // +0x31 // name-guess
@@ -241,6 +244,12 @@ namespace cf {
         // Skill/affinity chart (field_0x86C = character row key written by
         // RefreshCharEntry, data888 = per-row SP, field_0x89C = selected row).
         CActorParamStatusTable mStatusTable;  // 0x3534..0x3DD3
+
+        // name-guess: item instance of an equip slot. Retail numbers the result like that of a call inside an
+        // inlined function (CItem_rebuildBoxTables, equipItem).
+        CItemData* getEquipItem(int slot) { return equip.getItem(slot); }
+        // name-guess. Retail numbers it like a call result (SArts3042C::getAvailFlag).
+        CtrlObjectParamArtsRow* getArtsRows() { return artsRows; }
 
         // Resolved bdat resource for an equip slot (equipped row, else the
         // base part row; 0xFFFF = empty).
@@ -332,6 +341,8 @@ namespace cf {
     // -- Full work-buffer layout (0x3A38C bytes, allocated by __ct__8009D604) --
     struct CtrlObjectParamWork {
         CtrlObjectParamWork() { resetWorkBuffer(); }
+        // name-guess. Retail numbers it like a call result (FindCharByItemInst).
+        CtrlObjectParamPartyIds* getPartyIds() { return &party.ids; }
         void resetWorkBuffer();
         CtrlObjectParamCopyBlock copy;       // 0x0000..0x0023 (func_8009EB2C source block)
         CtrlObjectParamCopyBlock copyDst;    // 0x0024..0x0047 (func_8009EB2C destination block)

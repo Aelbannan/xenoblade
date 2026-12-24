@@ -37,6 +37,7 @@ public:
     CtrlMoveEne(CtrlEnemy* owner);
     // Battle-move (re)initialisation (vtable slot 2; was CtrlMoveEne_InitBattleMove).
     virtual void initMove();
+    bool hasNoParty(CfObjectEne* enemy);  // name-guess
 
     // Start the owner's move animation unless the model blocks it (flag 0x10000).
     void startMoveAnim(CfObjectMove* obj);  // name-guess
@@ -194,8 +195,8 @@ public:
 } // namespace cf
 
 inline f32 cf::CtrlMoveEne::getMoveRate() {
-    return *mpDataPtr->mField28->CfObject_getMoveRateScale()
-               ? mpDataPtr->mField28->getRateRatio()
+    return *mpDataPtr->getMove()->CfObject_getMoveRateScale()
+               ? mpDataPtr->getMove()->getRateRatio()
                : 0.0f;
 }
 

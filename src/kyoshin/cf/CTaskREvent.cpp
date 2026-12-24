@@ -160,7 +160,7 @@ cf::CTaskREvent::CTaskREvent(CScnNw4r* pScene, CView* pView)
 // Unregisters the IScnRender and IFlagEvent subobjects, restores the Wii
 // Remote auto-sleep / dimming state and clears the event-manager global.
 cf::CTaskREvent::~CTaskREvent() {
-    gmScene->removeRenderCB(this);
+    cf::CfGameManager::getScene()->removeRenderCB(this);
     CtrlRemote_ResetSlotArrayByIndex((u32)static_cast<cf::IFlagEvent*>(this));
 
     WPADSetAutoSleepTime(5);
@@ -493,7 +493,7 @@ void evtStartMoviePlayback(const char* path, bool flag, u32 useMem2) {
         if (useMem2 != 0) {
             buffer = mtl::MemManager::getHandleMEM2();
         } else {
-            buffer = gmScene->getBaseHandle();
+            buffer = cf::CfGameManager::getScene()->getBaseHandle();
         }
         s32 cri = CLibCri::startMovie(
             path, mtl::MemManager::getHandleMEM2(), buffer, flag, false);
@@ -628,7 +628,8 @@ inline void cf::CTaskREvent::updateClockSpeed() {
 inline void cf::CTaskREvent::setClock() {
     f32 second;
     f32 minute;
-    s32 hour = (s32)field_0x1E4 / 1000 % 24;
+    s32 hour = (s32)field_0x1E4;
+    hour = hour / 1000 % 24;
     minute = 0.06f * (f32)((s32)field_0x1E4 % 1000);
     second = 60.0f * (minute - (f32)(s32)minute);
     cf::CfGameManager::func_80086B5C((u16)hour, (u16)(s32)minute, 0);
@@ -736,7 +737,7 @@ void cf::CTaskREvent::Move() {
     }
 
     // The stop flag is off only while a movie is playing.
-    CScn* scene = gmScene;
+    CScn* scene = cf::CfGameManager::getScene();
     bool playing = mCri != -1;
     if (playing) playing = !evtIsMoviePaused();
     scene->setStopFlag(!playing);

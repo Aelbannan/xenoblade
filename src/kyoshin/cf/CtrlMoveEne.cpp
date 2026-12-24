@@ -44,7 +44,7 @@ inline void cf::CtrlMoveEne::startMoveAnim(CfObjectMove* obj) {
 }
 
 inline void cf::CtrlMoveEne::faceAngle(f32 angle) {
-    CfObjectMove* obj = mpDataPtr->mField28;
+    CfObjectMove* obj = mpDataPtr->getMove();
     obj->CfObject_setMoveHeadAngle(angle);
     startMoveAnim(obj);
 }
@@ -1498,6 +1498,11 @@ void cf::CtrlMoveEne::InitMoveList() {
     }
 }
 
+// name-guess: whether the enemy belongs to no party. Retail numbers the result like that of an inlined call.
+inline bool cf::CtrlMoveEne::hasNoParty(cf::CfObjectEne* enemy) {
+    return lookupCA0BySelf(enemy) == 0;
+}
+
 // Enemy move-controller (re)initialisation (retail CtrlMoveEne_InitBattleMove): the big
 // setup split between the battle-state probe (r28) and the plain path. When
 // the +0x3F00 bit-26 state is clear and lookupCA0BySelf reports the object
@@ -1509,7 +1514,7 @@ void cf::CtrlMoveEne::InitMoveList() {
 // +0x18E mode from the parts element, computes the +0x160/+0x16C scale
 // values from the bdat columns and commits the position to mVec144.
 void cf::CtrlMoveEne::initMove() {
-    cf::CfObject* sub = this->mpDataPtr->mField28;
+    cf::CfObject* sub = this->mpDataPtr->getMove();
     // Retail branches around the subtraction only (no null-materialising
     // select): obj stays null when the move-sub pointer is null.
     cf::CfObjectEne* obj = static_cast<cf::CfObjectEne*>(sub);
@@ -1517,7 +1522,7 @@ void cf::CtrlMoveEne::initMove() {
     if ((obj->CfObject::unk64 & 0x04000000u) != 0) {
         active = 1;
     } else {
-        active = (lookupCA0BySelf(obj) == 0);
+        active = hasNoParty(obj);
     }
     this->mStateFlags = 0;
     this->mMoveMode = 0;
@@ -1855,7 +1860,7 @@ int cf::CfObjectMove::CfObject_checkTargetState() {
 // target until the +0x54 timer expires or it stays pinned near mVec138 for
 // 60 frames, then clears the flee/wander flag bits.
 void cf::CtrlMoveEne::UpdateFleeWander() {
-    cf::CfObjectMove* sub = mpDataPtr->mField28;
+    cf::CfObjectMove* sub = mpDataPtr->getMove();
     if (sub->mTarget[0] == 0 || !sub->CfObject_checkTargetState()) {
         return;
     }
@@ -1887,8 +1892,8 @@ void cf::CtrlMoveEne::UpdateFleeWander() {
     int cont = 1;
     if ((mRateFlags & 1u) != 0) {
         // Circle the marked point an eighth of a turn ahead, on the side bit 1 picks.
-        f32 dx = mpDataPtr->mField28->CfObject_getPosVector()->x - mPosition.x;
-        f32 dz = mpDataPtr->mField28->CfObject_getPosVector()->z - mPosition.z;
+        f32 dx = mpDataPtr->getMove()->CfObject_getPosVector()->x - mPosition.x;
+        f32 dz = mpDataPtr->getMove()->CfObject_getPosVector()->z - mPosition.z;
         f32 ang = nw4r::math::Atan2Rad(dx, dz);
         if ((mRateFlags & 2u) != 0) {
             ang += ml::quarterpi;
@@ -1906,8 +1911,8 @@ void cf::CtrlMoveEne::UpdateFleeWander() {
     } else {
         chaseTarget(&dir, &mPosition);
         // Already within the circle: start circling for a random time, on a random side.
-        f32 dx = mPosition.x - mpDataPtr->mField28->CfObject_getPosVector()->x;
-        f32 dz = mPosition.z - mpDataPtr->mField28->CfObject_getPosVector()->z;
+        f32 dx = mPosition.x - mpDataPtr->getMove()->CfObject_getPosVector()->x;
+        f32 dz = mPosition.z - mpDataPtr->getMove()->CfObject_getPosVector()->z;
         if (dx * dx + dz * dz <= field_0x60 * field_0x60) {
             mRateFlags |= 1u;
             mRateTimer = ml::math::mtRand(300) + 450;
@@ -1964,45 +1969,48 @@ void cf::CtrlMoveEne::StepMoveList() {
     CfMoveSubEntry* entry = mMoveEntries;
     if ((mStateFlags & 0x20u) == 0) {
         // Waited long enough: head for the next entry.
-        if (mStepTimer-- > 0) return;
-        field_0x72 = 0;
-        mStepTimer = 0;
-        if ((entry[mCurrMoveEntryIndex].mFlags & 0x400u) != 0) {
-            field_0x70 |= 0x40;
-        } else {
-            field_0x70 &= ~0x40u;
-        }
-        mPosition = entry[mCurrMoveEntryIndex].mPos;
-        mStateFlags |= 0x20;
-        if ((mMoveFlags & 0x8u) != 0) {
-            mTargetHeight = mPosition.y;
-            field_0x74 = 60;
-            field_0x70 |= 0x80;
-        } else {
-            ml::CVec3 dir(0.0f, 0.0f, 0.0f);
-            if ((field_0x70 & 0x40u) != 0) {
-                calcGoalDirection(&dir);
-                mVelocity = dir;
-                faceAngle(nw4r::math::Atan2Rad(dir.x, dir.z));
-            } else if ((field_0x70 & 0x100u) != 0) {
-                field_0x74 = 10;
-                field_0x70 |= 0x80;
-            } else if (mpDataPtr->mField28->getColiRadius() >= 10.0f) {
-                // Large body: turn on the spot first.
-                updateMove(&dir, &mPosition, 0, 0);
-                mStateFlags |= 0x100000;
-                mStepTimer = 12;
+        if (mStepTimer-- <= 0) {
+            field_0x72 = 0;
+            mStepTimer = 0;
+            if ((entry[mCurrMoveEntryIndex].mFlags & 0x400u) != 0) {
+                field_0x70 |= 0x40;
             } else {
-                updateMove(&dir, &mPosition, 0, 0);
-                calcGoalDirection(&dir);
-                mVelocity = dir;
-                faceAngle(nw4r::math::Atan2Rad(dir.x, dir.z));
+                field_0x70 &= ~0x40u;
             }
-            // Never true: the negation binds first (retail computes it too).
-            if (!field_0x70 & 0x100) {
-                mpDataPtr->setMoveRate(0.0f);
-                return;
+            mPosition = entry[mCurrMoveEntryIndex].mPos;
+            mStateFlags |= 0x20;
+            if ((mMoveFlags & 0x8u) != 0) {
+                mTargetHeight = mPosition.y;
+                field_0x74 = 60;
+                field_0x70 |= 0x80;
+            } else {
+                ml::CVec3 dir(0.0f, 0.0f, 0.0f);
+                if ((field_0x70 & 0x40u) != 0) {
+                    calcGoalDirection(&dir);
+                    mVelocity = dir;
+                    faceAngle(nw4r::math::Atan2Rad(dir.x, dir.z));
+                } else if ((field_0x70 & 0x100u) != 0) {
+                    field_0x74 = 10;
+                    field_0x70 |= 0x80;
+                } else if (mpDataPtr->getMove()->getColiRadius() >= 10.0f) {
+                    // Large body: turn on the spot first.
+                    updateMove(&dir, &mPosition, 0, 0);
+                    mStateFlags |= 0x100000;
+                    mStepTimer = 12;
+                } else {
+                    updateMove(&dir, &mPosition, 0, 0);
+                    calcGoalDirection(&dir);
+                    mVelocity = dir;
+                    faceAngle(nw4r::math::Atan2Rad(dir.x, dir.z));
+                }
+                // Never true: the negation binds first (retail computes it too).
+                if (!field_0x70 & 0x100) {
+                    mpDataPtr->setMoveRate(0.0f);
+                    return;
+                }
             }
+        } else {
+            return;
         }
     } else if ((mStateFlags & 0x100000u) != 0) {
         ml::CVec3 dir;
@@ -2025,20 +2033,20 @@ void cf::CtrlMoveEne::StepMoveList() {
             field_0x70 &= ~0x80u;
         }
     }
-    f32 dx = mPosition.x - mpDataPtr->mField28->CfObject_getPosVector()->x;
-    f32 dz = mPosition.z - mpDataPtr->mField28->CfObject_getPosVector()->z;
+    f32 dx = mPosition.x - mpDataPtr->getMove()->CfObject_getPosVector()->x;
+    f32 dz = mPosition.z - mpDataPtr->getMove()->CfObject_getPosVector()->z;
     f32 distSq = dx * dx + dz * dz;
-    bool outOfReach = distSq > (mpDataPtr->mField28->getColiRadius() >= 10.0f ? 16.0f : 1.0f);
+    bool outOfReach = distSq > (mpDataPtr->getMove()->getColiRadius() >= 10.0f ? 16.0f : 1.0f);
     ml::CVec3 dir(0.0f, 0.0f, 0.0f);
     if ((mMoveFlags & 0x8u) != 0 || (field_0x70 & 0x40u) != 0) {
         calcGoalDirection(&dir);
         lerpVelocity(&dir);
-    } else if (mpDataPtr->mField28->getColiRadius() >= 10.0f) {
+    } else if (mpDataPtr->getMove()->getColiRadius() >= 10.0f) {
         ml::CVec3 vel = mVelocity;
         updateMove(&dir, &mPosition, 0, 0);
         mVelocity = vel;
-        f32 cos = nw4r::math::CosRad(mpDataPtr->mField28->CfObject_getMoveHeadAngle());
-        f32 sin = nw4r::math::SinRad(mpDataPtr->mField28->CfObject_getMoveHeadAngle());
+        f32 cos = nw4r::math::CosRad(mpDataPtr->getMove()->CfObject_getMoveHeadAngle());
+        f32 sin = nw4r::math::SinRad(mpDataPtr->getMove()->CfObject_getMoveHeadAngle());
         f32 dot = dir.x * sin + dir.z * cos;
         if (dot <= 0.0f) {
             // The goal is behind: stop and turn.
@@ -2081,7 +2089,7 @@ void cf::CtrlMoveEne::StepMoveList() {
     if (outOfReach) {
         if ((mMoveFlags & 0x8u) != 0) {
             // Flying: ease the height toward the goal's.
-            cf::CfObjectMove* sub = mpDataPtr->mField28;
+            cf::CfObjectMove* sub = mpDataPtr->getMove();
             if (sub->mTarget[0] == 0 || sub->mSubObj98 == 0) {
                 ml::CVec3 pos = *sub->CfObject_getPosVector();
                 f32 diff = mTargetHeight - pos.y;
@@ -2101,8 +2109,8 @@ void cf::CtrlMoveEne::StepMoveList() {
     // Reached the entry.
     mStateFlags &= ~0x100020u;
     if ((entry[mCurrMoveEntryIndex].mFlags & 0x8u) != 0) {
-        if (mpDataPtr->mField28->mTarget[0] != 0) {
-            mpDataPtr->mField28->setAnimModeArgs(0x66, 0, -1, 1);
+        if (mpDataPtr->getMove()->mTarget[0] != 0) {
+            mpDataPtr->getMove()->setAnimModeArgs(0x66, 0, -1, 1);
             mStateFlags |= 0x8;
         }
     } else if ((entry[mCurrMoveEntryIndex].mFlags & 0x10u) != 0) {

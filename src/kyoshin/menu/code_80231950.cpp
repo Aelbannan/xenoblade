@@ -526,9 +526,7 @@ void SArts3042C::syncSlots(u8 charId) {
             talent = 0x77;
             break;
         }
-        BdatHeader* equipList = cf::CfBdat::spItmEquipListFileData;
-        u16 row = (u16)BdatGetItemId(item->field_00 >> 20);
-        switch (BdatGetU8Direct(equipList, "arm_type", row)) {
+        switch (BdatGetU8Direct(cf::CfBdat::getItmEquipList(), "arm_type", BdatGetItemId(item->getId()))) {
         case 4: talent = 119; break;
         case 5: talent = 0x78; break;
         case 6: talent = 0x79; break;
@@ -660,7 +658,7 @@ void ArtsElem_setDataByte(cf::CtrlObjectParamArtsRow* elem, s32 val, u32 idx, u3
 u8 SArts3042C::getSelectedId() {
     cf::CtrlObjectParamEntry* root = CtrlObjectParam_GetCharEntry(field_0x26);
     root->mParam.CActorParam_getArtsSet();
-    cf::CtrlObjectParamArtsRow* elems = root->artsRows;
+    cf::CtrlObjectParamArtsRow* elems = root->getArtsRows();
     u8 arts = (u8)root->getCurrentRowKey();
     u8 result = 0;
     u8 mode = field_0x20;
@@ -737,14 +735,14 @@ u8 SArts3042C::getAvailFlag() {
     u8 id;
     entry = CtrlObjectParam_GetCharEntry(field_0x26);
     entry->mParam.CActorParam_getArtsSet();
-    rows = entry->artsRows;
+    rows = entry->getArtsRows();
     key = entry->getCurrentRowKey();
     level = 0;
     if (field_0x20 != 4) {
         u8 slot = field_0x20;
         if (slot >= 4) slot--;
         u8 palette = isFirstPalette() ? 1 : 0;
-        palette = palette ? 0 : 1;
+        palette = !palette;
         u8 art = rows[key].palette[palette][slot];
         id = BdatGetU8ByTableKey("pc_arts", "idx", art);
         if (ResTbox_IsCellBitSet(rows, key, id)) {
@@ -763,7 +761,7 @@ u8 SArts3042C::getAvailFlag() {
 u32 SArts3042C::isWindowEmpty() {
     cf::CtrlObjectParamEntry* root = CtrlObjectParam_GetCharEntry(field_0x26);
     root->mParam.CActorParam_getArtsSet();
-    cf::CtrlObjectParamArtsRow* base = root->artsRows;
+    cf::CtrlObjectParamArtsRow* base = root->getArtsRows();
     u8 arts = (u8)root->getCurrentRowKey();
     u8 b = 0;
     if (sArtsDemoModeFlag != 0 || field_0x26 != 1) {
@@ -1137,7 +1135,7 @@ void SArts319AC::fill(u8 arg) {
     field_0x26 = arg;
     field_0x12C = 0;
     cf::CtrlObjectParamEntry* root = CtrlObjectParam_GetCharEntry(arg);
-    cf::CtrlObjectParamArtsRow* elems = root->artsRows;
+    cf::CtrlObjectParamArtsRow* elems = root->getArtsRows();
     // First art and number of arts of each character.
     SArts320C0Entry ranges[9] = {
         {0x00, 0}, {0x0b, 8}, {0x14, 16}, {0x25, 4}, {0x2d, 16}, {0x3f, 16}, {0x50, 16}, {0x67, 16}, {0x00, 0},
@@ -1249,7 +1247,7 @@ void SArts319AC::bumpUsage(int key) {
         cf::CtrlObjectParamArtsRow* base;
         cf::CtrlObjectParamEntry* root = CtrlObjectParam_GetCharEntry(field_0x26);
         root->mParam.CActorParam_getArtsSet();
-        base = root->artsRows;
+        base = root->getArtsRows();
         u8 arts = (u8)root->getCurrentRowKey();
         SArts32C78Row* row = &mRows[(int)field_0x21 + (int)field_0x20];
         // Usage counters live as byte pairs inside the arts element block,
@@ -1266,7 +1264,7 @@ void SArts319AC::bumpUsage(int key) {
         cf::CtrlObjectParamArtsRow* base;
         root = CtrlObjectParam_GetCharEntry(field_0x26);
         root->mParam.CActorParam_getArtsSet();
-        base = root->artsRows;
+        base = root->getArtsRows();
         int raw = root->getCurrentRowKey();
         u8 count = field_0x12C;
         u8 arts = (u8)raw;

@@ -1693,7 +1693,7 @@
    "extern_cpp_decl": 17,
    "goto_count": 9,
    "reinterpret_cast": 1,
-   "void_ptr": 8
+   "void_ptr": 6
   },
   "src/kyoshin/CItemBoxLine.hpp": {},
   "src/kyoshin/CKizunaTalkList.cpp": {
@@ -2445,7 +2445,7 @@
    "extern_c_nonlbl_def": 1,
    "reinterpret_cast": 4,
    "self_params": 2,
-   "void_ptr": 2
+   "void_ptr": 1
   },
   "src/kyoshin/cf/CtrlObjectParam.hpp": {
    "extern_c_nonlbl_decl": 3

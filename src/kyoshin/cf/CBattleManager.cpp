@@ -1169,9 +1169,8 @@ void cf::CBattleManager::initBattleActorState(cf::CfObjectActor* actor, u32 para
     {
         CfEnumListHolder holder;
 
-        f32 power;
+        f32 power = subObj->getRadius();
         f32 range = ml::math::degToRad(subObj->unk64);
-        power = subObj->unk60;
         u32 mask = enumMask[subObj->unk5C][!(actor->unk64 & 0x02)];
         s32 shape = subObj->unk5E;
 

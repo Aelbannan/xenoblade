@@ -50,7 +50,7 @@ cf::CfObjectPc::~CfObjectPc() {
 void cf::CfObjectPc::setupFrame(u32 arg) {
     static_cast<cf::CfResPcImpl*>(this->mSubObjB0)->loadPcState(arg);
     this->resetArtsState();
-    this->CActorParam_rearmAttackList();
+    this->CActorParam_UnkVirtualFunc167();
     this->dispatchPlayerBranch();
     if (this == cf::CfGameManager::getPlayer(0)) {
         UIBattleReleaseAll();
@@ -242,8 +242,6 @@ void cf::CfObjectPc::setupActionTable() {
 void cf::CfObjectPc::triggerActionRefreshA() { this->dispatchPlayerBranch(); }
 
 void cf::CfObjectPc::triggerActionRefreshB() { this->dispatchPlayerBranch(); }
-
-
 
 // Main per-frame update. Gate checks via the +0x4/+0x8 sub-objects decide
 // between the cancel path (slot 0x20 of the +0x8 sub-object) and the full
@@ -438,7 +436,6 @@ int cf::CfObjectPc::CActorParam_UnkVirtualFunc178() {
 // damage to the gauge (+0x45C0) with sound feedback. Returns 1 when the
 // matched row was applied.
 int cf::CfObjectPc::refreshGauge(int flag) {
-    CScn* scene;
     if ((gmGameFlags & 0xAFA40000u) != 0) {
         return 0;
     }
@@ -476,8 +473,7 @@ int cf::CfObjectPc::refreshGauge(int flag) {
                 if (material != key) continue;
                 if (channel != getBdatStringColumnValue(bdat, "map", row).h) continue;
                 u8 interval = getBdatStringColumnValue(bdat, "interval", row).b;
-                scene = gmScene;
-                this->mDamageTimer += scene->getFrameDelta() * this->CfObject_getMoveSpeedRate();
+                this->mDamageTimer += cf::CfGameManager::getScene()->getFrameDelta() * this->CfObject_getMoveSpeedRate();
                 if (this->mDamageTimer >= interval * 30) {
                 f32 baseDamage = getBdatStringColumnValue(bdat, "dmg", row).b;
                 f32 dmg = 0.01f * (baseDamage * this->CActorParam_getDamageScale());
@@ -525,16 +521,3 @@ void cf::CfObjectPc::CfObjectMove_attachEffectSlot(int a, u32 b, int c, u16 d, u
         }
     }
 }
-
-
-
-
-
-
-
-
-
-
-
-
-

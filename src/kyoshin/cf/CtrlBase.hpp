@@ -28,6 +28,10 @@ public:
     // Stores a heading value and forwards it to the move object (CtrlNpc.cpp).
     void commitHeadAngle(f32 f);
 
+    // name-guess: the owner's move object. Retail numbers it like a call result (UpdateFleeWander, where getMoveRate
+    // reads it the same way).
+    CfObjectMove* getMove() { return mField28; }
+
     CfObjectMove* mField28;     // 0x28 owner's move object
     u32 mField2C;               // 0x2C
 };

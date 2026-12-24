@@ -1280,8 +1280,8 @@ inline float getCrystalRankRate(u8 rank) {
 // - types 2..8: price row scaled by 0x67F78 + 0x67F7C per slot count.
 // - anything else: plain price row lookup.
 u32 CItemBoxGridFull::GetItemBasePrice(CItemData* item) {
-    u32 type = item->mWord.mKind;
-    u32 kind = item->mWord.mId;
+    u32 kind = item->getId();
+    u32 type = item->getKind();
     u16 key = BdatGetItemId(kind);
     u32 result = 0;
 
@@ -3109,7 +3109,7 @@ void CItemBoxGrid::func_801CCAF0() {
                 u8 teachState = mPresentWin.getRankB();
                 BdatHeader* table;
                 if (teachState == 1) {
-                    table = ::cf::CfBdat::spItmCollectListFileData;
+                    table = ::cf::CfBdat::getItmCollectList();
                     if (BdatGetU8Direct(table, "type", BdatGetItemId(kind)) == 7) {
                         incrementEventCounter(0x87);
                     }
@@ -3118,7 +3118,7 @@ void CItemBoxGrid::func_801CCAF0() {
                 } else if (teachState == 4) {
                     if (item->mWord.mId == 0x775) incrementEventCounter(0x8a);
                 } else if (teachState == 5) {
-                    table = ::cf::CfBdat::spItmCollectListFileData;
+                    table = ::cf::CfBdat::getItmCollectList();
                     if (BdatGetU8Direct(table, "type", BdatGetItemId(kind)) == 2) {
                         incrementEventCounter(0x8b);
                     }
@@ -3126,7 +3126,7 @@ void CItemBoxGrid::func_801CCAF0() {
                 if (teachType == 3 || teachType == 8) {
                     if (teachState == 1) incrementEventCounter(0x89);
                 } else if (teachType == 6) {
-                    table = ::cf::CfBdat::spItmCollectListFileData;
+                    table = ::cf::CfBdat::getItmCollectList();
                     if (BdatGetU8Direct(table, "type", BdatGetItemId(kind)) == 5) {
                         incrementEventCounter(0x8d);
                     }

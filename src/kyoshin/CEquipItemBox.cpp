@@ -596,9 +596,8 @@ inline float getCrystalRankRate(u8 rank) {
 // quarter of each socketed gem's scaled count, equipment (2..8) multiplies
 // by 1.0 + 0.2 per gem slot, anything else takes the raw count. Result *10.
 u32 CEquipItemGrid::calcEIBCountKey(CItemData* item) {
-    u32 type, kind;
-    kind = item->mWord.mId;
-    type = item->mWord.mKind;
+    u32 kind = item->getId();
+    u32 type = item->getKind();
     u16 key = BdatGetItemId(kind);
     u32 result = 0;
 

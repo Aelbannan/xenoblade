@@ -113,7 +113,6 @@ void CIBLTab::buildTabEntries(u8 kind, u16 row, u8 pc) {
             NULL, NULL, "wpn", NULL, "head", "body", "arm", "waist", "legg", NULL, NULL, NULL, NULL, "arts",
         };
         u32 money = CItemBlock_getMoney();
-        void* arts;
         for (u16 i = 1; i <= 12; i++) {
             str.format("%s%d", prefixes[field92], i);
             u16 item = BdatGetU16ByTableKey("shoplist", str.mString, row);
@@ -127,19 +126,18 @@ void CIBLTab::buildTabEntries(u8 kind, u16 row, u8 pc) {
             if (entry->price > money) entry->locked = true;
             if (pc != 0) {
                 if (field92 == CIBLTab::ITEM_TAB_KIND_ARTS) {
-                    arts = ::cf::CfBdat::spItmArtsListFileData;
-                    if (BdatGetU8Direct(arts, "pc_type", BdatGetItemId(item)) != 0) {
+                    if (BdatGetU8Direct(::cf::CfBdat::getItmArtsList(), "pc_type", BdatGetItemId(item)) != 0) {
                         entry->isReady = true;
                     }
                 } else {
                     table = NULL;
                     switch (field92) {
-                    case CIBLTab::ITEM_TAB_KIND_WEAPON: table = ::cf::CfBdat::spItmWpnListFileData; break;
-                    case CIBLTab::ITEM_TAB_KIND_HEAD: table = ::cf::CfBdat::spItmEquipListFileData; break;
-                    case CIBLTab::ITEM_TAB_KIND_BODY: table = ::cf::CfBdat::spItmEquipListFileData; break;
-                    case CIBLTab::ITEM_TAB_KIND_ARM: table = ::cf::CfBdat::spItmEquipListFileData; break;
-                    case CIBLTab::ITEM_TAB_KIND_WAIST: table = ::cf::CfBdat::spItmEquipListFileData; break;
-                    case CIBLTab::ITEM_TAB_KIND_LEGG: table = ::cf::CfBdat::spItmEquipListFileData; break;
+                    case CIBLTab::ITEM_TAB_KIND_WEAPON: table = ::cf::CfBdat::getItmWpnList(); break;
+                    case CIBLTab::ITEM_TAB_KIND_HEAD: table = ::cf::CfBdat::getItmEquipList(); break;
+                    case CIBLTab::ITEM_TAB_KIND_BODY: table = ::cf::CfBdat::getItmEquipList(); break;
+                    case CIBLTab::ITEM_TAB_KIND_ARM: table = ::cf::CfBdat::getItmEquipList(); break;
+                    case CIBLTab::ITEM_TAB_KIND_WAIST: table = ::cf::CfBdat::getItmEquipList(); break;
+                    case CIBLTab::ITEM_TAB_KIND_LEGG: table = ::cf::CfBdat::getItmEquipList(); break;
                     }
                     if (field92 == CIBLTab::ITEM_TAB_KIND_WEAPON) {
                         str.format("equip_pc%d", pc);
@@ -150,8 +148,7 @@ void CIBLTab::buildTabEntries(u8 kind, u16 row, u8 pc) {
                         entry->isReady = true;
                     }
                     if (field92 != CIBLTab::ITEM_TAB_KIND_WEAPON) {
-                        arts = ::cf::CfBdat::spItmEquipListFileData;
-                        u8 armType = BdatGetU8Direct(arts, "arm_type", BdatGetItemId(item));
+                        u8 armType = BdatGetU8Direct(::cf::CfBdat::getItmEquipList(), "arm_type", BdatGetItemId(item));
                         cf::CActorParamStatusTable* skills = &CtrlObjectParam_GetCharEntry(pc)->mStatusTable;
                         if (armType == 3) {
                             if (skills->TestBit(0x85) == 0) entry->isReady = false;
@@ -180,15 +177,15 @@ void CIBLTab::buildTabEntries(u8 kind, u16 row, u8 pc) {
         u16 affinity = CtrlRemote_TouchBitByArg((u8)MapValueToRank6(map) + 0x21);
         u16 listRow;
         if (affinity >= 8000) {
-            listRow = BdatGetU8Direct(::cf::CfBdat::spFldNpcListFileData, "exc_id5", row);
+            listRow = BdatGetU8Direct(::cf::CfBdat::getFldNpcList(), "exc_id5", row);
         } else if (affinity >= 6000) {
-            listRow = BdatGetU8Direct(::cf::CfBdat::spFldNpcListFileData, "exc_id4", row);
+            listRow = BdatGetU8Direct(::cf::CfBdat::getFldNpcList(), "exc_id4", row);
         } else if (affinity >= 4000) {
-            listRow = BdatGetU8Direct(::cf::CfBdat::spFldNpcListFileData, "exc_id3", row);
+            listRow = BdatGetU8Direct(::cf::CfBdat::getFldNpcList(), "exc_id3", row);
         } else if (affinity >= 2000) {
-            listRow = BdatGetU8Direct(::cf::CfBdat::spFldNpcListFileData, "exc_id2", row);
+            listRow = BdatGetU8Direct(::cf::CfBdat::getFldNpcList(), "exc_id2", row);
         } else {
-            listRow = BdatGetU8Direct(::cf::CfBdat::spFldNpcListFileData, "exc_id1", row);
+            listRow = BdatGetU8Direct(::cf::CfBdat::getFldNpcList(), "exc_id1", row);
         }
         const char* columns[14][2] = {
             {NULL, NULL}, {NULL, NULL}, {"wpn1", NULL}, {"kessyou1", "kessyou2"}, {"head1", NULL},
@@ -212,12 +209,12 @@ void CIBLTab::buildTabEntries(u8 kind, u16 row, u8 pc) {
                 } else if (field92 <= CIBLTab::ITEM_TAB_KIND_LEGG) {
                     table = NULL;
                     switch (field92) {
-                    case CIBLTab::ITEM_TAB_KIND_WEAPON: table = ::cf::CfBdat::spItmWpnListFileData; break;
-                    case CIBLTab::ITEM_TAB_KIND_HEAD: table = ::cf::CfBdat::spItmEquipListFileData; break;
-                    case CIBLTab::ITEM_TAB_KIND_BODY: table = ::cf::CfBdat::spItmEquipListFileData; break;
-                    case CIBLTab::ITEM_TAB_KIND_ARM: table = ::cf::CfBdat::spItmEquipListFileData; break;
-                    case CIBLTab::ITEM_TAB_KIND_WAIST: table = ::cf::CfBdat::spItmEquipListFileData; break;
-                    case CIBLTab::ITEM_TAB_KIND_LEGG: table = ::cf::CfBdat::spItmEquipListFileData; break;
+                    case CIBLTab::ITEM_TAB_KIND_WEAPON: table = ::cf::CfBdat::getItmWpnList(); break;
+                    case CIBLTab::ITEM_TAB_KIND_HEAD: table = ::cf::CfBdat::getItmEquipList(); break;
+                    case CIBLTab::ITEM_TAB_KIND_BODY: table = ::cf::CfBdat::getItmEquipList(); break;
+                    case CIBLTab::ITEM_TAB_KIND_ARM: table = ::cf::CfBdat::getItmEquipList(); break;
+                    case CIBLTab::ITEM_TAB_KIND_WAIST: table = ::cf::CfBdat::getItmEquipList(); break;
+                    case CIBLTab::ITEM_TAB_KIND_LEGG: table = ::cf::CfBdat::getItmEquipList(); break;
                     }
                     if (field92 == CIBLTab::ITEM_TAB_KIND_WEAPON) {
                         str.format("equip_pc%d", pc);
@@ -228,8 +225,7 @@ void CIBLTab::buildTabEntries(u8 kind, u16 row, u8 pc) {
                         entry->isReady = true;
                     }
                     if (field92 != CIBLTab::ITEM_TAB_KIND_WEAPON) {
-                        void* equip = ::cf::CfBdat::spItmEquipListFileData;
-                        u8 armType = BdatGetU8Direct(equip, "arm_type", BdatGetItemId(item));
+                        u8 armType = BdatGetU8Direct(::cf::CfBdat::getItmEquipList(), "arm_type", BdatGetItemId(item));
                         cf::CActorParamStatusTable* skills = &CtrlObjectParam_GetCharEntry(pc)->mStatusTable;
                         if (armType == 3) {
                             if (skills->TestBit(0x85) == 0) entry->isReady = false;
@@ -343,10 +339,10 @@ char* CIBLTab::formatDisplayName(u16 index) {
         u16 itemId = entries[index].itemId;
         if (itemId == 0) return NULL;
         if (field92 == ITEM_TAB_KIND_CRYSTAL) {
-            BdatHeader* skills = ::cf::CfBdat::spBtlSkillListFileData;
+            BdatHeader* skills = ::cf::CfBdat::getBtlSkillList();
             BdatGetItemType(itemId);
             u16 skill = BdatGetItemId(itemId);
-            u8 rank = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "rankType", itemId);
+            u8 rank = BdatGetU8Direct(::cf::CfBdat::getItmItemList(), "rankType", itemId);
             ml::FixStr<32> value(true);
             value.format("%s", BdatTouchStringCell("MNU_shop", "name", 15));
             u8 valueType = BdatGetU8Direct(skills, "rvs_type", skill);
@@ -421,7 +417,7 @@ char* CIBLTab::formatDisplayName(u16 index) {
             if ((field92 >= ITEM_TAB_KIND_HEAD && field92 <= 9) || field92 == ITEM_TAB_KIND_WEAPON) {
                 messages = gItemBoxLineMnuItemMesATable;
             }
-            u16 comment = BdatGetU16Direct(::cf::CfBdat::spItmItemListFileData, "comment", itemId);
+            u16 comment = BdatGetU16Direct(::cf::CfBdat::getItmItemList(), "comment", itemId);
             strB8.format("%s", BdatGetPtrDirect(messages, "comment", comment));
         }
         return strB8.mString;
@@ -458,8 +454,8 @@ bool CIBLTab::getTabEntryReady(unsigned int index) const {
 
 // ============================================================================
 // ItemBoxLine_ProbeNameSlot: name-dispatch lookup. Bounds-check the tab entry, then by the
-// selector byte search the kind-owner table (::cf::CfBdat::spItmWpnListFileData for selector 2,
-// ::cf::CfBdat::spItmEquipListFileData otherwise) for the entry's category key: probe slot names
+// selector byte search the kind-owner table (::cf::CfBdat::getItmWpnList() for selector 2,
+// ::cf::CfBdat::getItmEquipList() otherwise) for the entry's category key: probe slot names
 // "%s%u" until BdatGetU16Direct finds a match (0xFD), exhaust the count (0xFE),
 // or bail with 0. Selector 0xD (name-format mode) returns 0 via its own tail.
 // ============================================================================
@@ -482,9 +478,9 @@ int CIBLTab::probeNameSlot(u32 index) {
             case 8: {
                 u32 obj;
                 if ((u32)sel == 2) {
-                    obj = (u32)::cf::CfBdat::spItmWpnListFileData;
+                    obj = (u32)::cf::CfBdat::getItmWpnList();
                 } else {
-                    obj = (u32)::cf::CfBdat::spItmEquipListFileData;
+                    obj = (u32)::cf::CfBdat::getItmEquipList();
                 }
                 u8 n = BdatGetU8Direct((const void*)obj, "jwl_slot", v);
                 if (n != 0) {
@@ -520,7 +516,7 @@ u32 CIBLTab::calcCountKey(unsigned int item) {
     u16 id = BdatGetItemId(item);
     u32 price = 0;
     if (kind == 3) {
-        u8 rank = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "rankType", item);
+        u8 rank = BdatGetU8Direct(::cf::CfBdat::getItmItemList(), "rankType", item);
         u32 money = BdatGetU16Direct(table, "money", id);
         float rates[7] = {0.0f, 1.0f, 1.2f, 1.5f, 1.8f, 2.0f, 2.5f};
         float rate = rates[rank];
@@ -1609,7 +1605,7 @@ void CItemBoxLine::CompactTabList() {
 
 // ============================================================================
 // ItemBoxLine_DrawTabRowText:
-// its texture name via the shared table (::cf::CfBdat::spItmItemListFileData), try object A
+// its texture name via the shared table (::cf::CfBdat::getItmItemList()), try object A
 // (+0x3C) first and fall back to object B (+0x38) with the default name; with
 // no key id, B is used directly. If a resource was found, format the pane
 // name from arg3 and bind the resource to the active layout.
@@ -1617,7 +1613,7 @@ void CItemBoxLine::CompactTabList() {
 void CItemBoxLine::DrawTabRowText(u32 arg2, u32 arg3) {
     u32 result;
     if (arg2 != 0) {
-        u32 v = BdatGetU16Direct(::cf::CfBdat::spItmItemListFileData, "icon_base", arg2);
+        u32 v = BdatGetU16Direct(::cf::CfBdat::getItmItemList(), "icon_base", arg2);
         result = (u32)field3C->GetResource(0x74696d67, MakeTplNameSysFile(v), 0);
         if (result == 0) {
             result = (u32)field38->GetResource(0x74696d67, "mf00_com00_dmy.tpl", 0);
@@ -1635,7 +1631,7 @@ void CItemBoxLine::DrawTabRowText(u32 arg2, u32 arg3) {
 void CItemBoxLine::DrawTabRowIcon(u32 arg2, u32 arg3) {
     u32 result;
     if (arg2 != 0) {
-        u32 v = BdatGetU16Direct(::cf::CfBdat::spItmItemListFileData, "icon", arg2);
+        u32 v = BdatGetU16Direct(::cf::CfBdat::getItmItemList(), "icon", arg2);
         result = (u32)field3C->GetResource(0x74696d67, MakeTplNameSysFile(v), 0);
         if (result == 0) {
             result = (u32)field38->GetResource(0x74696d67, "mf00_com00_dmy.tpl", 0);
@@ -1663,7 +1659,7 @@ void CItemBoxLine::FormatName(u32 arg4, s8 arg5, u32 arg6) {
     str.clear();
     u8 sel = (u8)BdatGetItemType(arg4);
     if (sel == 3 || sel == 9) {
-        u8 v = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "rankType", arg4);
+        u8 v = BdatGetU8Direct(::cf::CfBdat::getItmItemList(), "rankType", arg4);
         char* name = BdatTouchStringCell("MNU_item", "name", 0x1e - (v - 1));
         str.format("%s", name);
         PaneMatSetTevColorsByName(field40, buf, &itemBoxLine_pageLabelNeutralTop, &itemBoxLine_pageLabelNeutralBottom);
@@ -2073,8 +2069,8 @@ void CItemBoxLine::ShowSlotCounts(u32 itemData) {
     field40->GetRootPane()->FindPaneByName("txt_eth02", true)->SetVisible(true);
     field40->GetRootPane()->FindPaneByName("txt_eth03", true)->SetVisible(true);
 
-    // Per-kind slot lookups from the kind-owner table (::cf::CfBdat::spItmWpnListFileData).
-    u32 table = (u32)::cf::CfBdat::spItmWpnListFileData;
+    // Per-kind slot lookups from the kind-owner table (::cf::CfBdat::getItmWpnList()).
+    u32 table = (u32)::cf::CfBdat::getItmWpnList();
     BdatGetItemType(itemData);
     u16 kind = BdatGetItemId(itemData);
     u16 dmgLow = BdatGetU16Direct((const void*)table, "dmg_low", kind);
@@ -2167,7 +2163,7 @@ void CItemBoxLine::ShowSlotCounters(u32 itemData) {
     field40->GetRootPane()->FindPaneByName("txt_eth03", true)->SetVisible(true);
 
     // Kind-based counter text into the three slots.
-    u32 table = (u32)::cf::CfBdat::spItmEquipListFileData;
+    u32 table = (u32)::cf::CfBdat::getItmEquipList();
     BdatGetItemType(itemData);
     u16 kind = BdatGetItemId(itemData);
     u8 a = BdatGetU8Direct((const void*)table, "arm_phy", kind);
@@ -2180,7 +2176,7 @@ void CItemBoxLine::ShowSlotCounters(u32 itemData) {
     // Slot-name format ladder (kind selector). The range check and the three
     // equality tests each branch to their case body; the bodies sit after the
     // tests in retail order (0x32, 0x31, 0x30, 0x2e) with the default last.
-    u32 selTable = (u32)::cf::CfBdat::spItmEquipListFileData;
+    u32 selTable = (u32)::cf::CfBdat::getItmEquipList();
     u8 sel = BdatGetU8Direct((const void*)selTable, "arm_type",
                            BdatGetItemId(itemData));
     char* name;
@@ -2250,16 +2246,16 @@ void CItemBoxLine::FormatGemName(u32 itemData) {
     field40->GetRootPane()->FindPaneByName("txt_value51", true)->SetVisible(true);
     BdatGetItemType(itemData);
     u16 cat = BdatGetItemId(itemData);
-    u8 rank = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "rankType", itemData);
+    u8 rank = BdatGetU8Direct(::cf::CfBdat::getItmItemList(), "rankType", itemData);
     LayoutSetTextBoxFmtValue(field40, "txt_value50",
                              BdatTouchStringCell("MNU_item", "name", 30 - (rank - 1)), 0);
-    u16 max = BdatGetU16Direct(::cf::CfBdat::spBtlSkillListFileData, "max", cat);
+    u16 max = BdatGetU16Direct(::cf::CfBdat::getBtlSkillList(), "max", cat);
     char* stack = BdatTouchStringCell("MNU_shop", "name", 15);
     // Gems that cannot stack show no stack label.
     LayoutSetTextBoxFmtValue(field40, "txt_value51", max == 1 ? "" : stack, 0);
     LayoutSetTextBoxFmtValue(field40, "txt_para51",
-                             BdatGetPtrDirect(::cf::CfBdat::spBtlSkillListFileData, "name", cat), 0);
-    u8 attach = BdatGetU8Direct(::cf::CfBdat::spBtlSkillListFileData, "attach", cat);
+                             BdatGetPtrDirect(::cf::CfBdat::getBtlSkillList(), "name", cat), 0);
+    u8 attach = BdatGetU8Direct(::cf::CfBdat::getBtlSkillList(), "attach", cat);
     LayoutSetTextBoxFmtValue(field40, "txt_para52", BdatTouchStringCell("MNU_item", "name", attach + 21), 0);
     nw4r::lyt::Pane* anchor =
         field40->GetRootPane()->FindPaneByName("txt_para51", true);
@@ -2282,7 +2278,7 @@ void CItemBoxLine::ShowPageTabs(u32 itemData) {
     field40->GetRootPane()->FindPaneByName("txt_para61", true)->SetVisible(true);
     field40->GetRootPane()->FindPaneByName("txt_value60", true)->SetVisible(true);
     field40->GetRootPane()->FindPaneByName("txt_value61", true)->SetVisible(true);
-    u32 owner = (u32)::cf::CfBdat::spItmCollectListFileData;
+    u32 owner = (u32)::cf::CfBdat::getItmCollectList();
     BdatGetItemType(itemData);
     u16 cat = BdatGetItemId(itemData);
     u8 v = BdatGetU8Direct((const void*)owner, "type", cat);
@@ -2292,7 +2288,7 @@ void CItemBoxLine::ShowPageTabs(u32 itemData) {
     char* name2;
     if (0x1a == v2) {        name2 = BdatTouchStringCell("MNU_collect", "name", 0x14);
     } else {
-        name2 = BdatGetPtrDirect(::cf::CfBdat::spFldMapListFileData, "name", v2);
+        name2 = BdatGetPtrDirect(::cf::CfBdat::getFldMapList(), "name", v2);
     }
     LayoutSetTextBoxFmtValue(field40, "txt_value61", name2, 0);
 }
@@ -2308,7 +2304,7 @@ void CItemBoxLine::ShowPageTabs(u32 itemData) {
 // ============================================================================
 void CItemBoxLine::FormatKindDName(u32 itemData) {
     field40->GetRootPane()->FindPaneByName("nul_para_80", true)->SetVisible(true);
-    u32 owner = (u32)::cf::CfBdat::spItmArtsListFileData;
+    u32 owner = (u32)::cf::CfBdat::getItmArtsList();
     BdatGetItemType(itemData);
     u16 cat = BdatGetItemId(itemData);
     u8 vA = BdatGetU8Direct((const void*)owner, "memory_type", cat);
@@ -2365,9 +2361,9 @@ void CItemBoxLine::BuildPageData(u32 itemData) {
             buf.format("jwl_skill%d", i + 1);
             u16 v = BdatGetU16Direct(table, buf.mString, kind);
             if (v != 0) {
-                a = (u8)BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "percent", v);
-                b = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "rankType", v);
-                skills = ::cf::CfBdat::spBtlSkillListFileData;
+                a = (u8)BdatGetU8Direct(::cf::CfBdat::getItmItemList(), "percent", v);
+                b = BdatGetU8Direct(::cf::CfBdat::getItmItemList(), "rankType", v);
+                skills = ::cf::CfBdat::getBtlSkillList();
                 u8 sel = BdatGetU8Direct(skills, "atr_type", BdatGetItemId(v));
                 switch (sel) {
                 case 0:
@@ -2438,7 +2434,7 @@ void CItemBoxLine::BuildPageData(u32 itemData) {
 // it in r3 and works from r4).
 // ============================================================================
 int CItemBoxLine::ProbeAvailability(u32 key) {
-    u32 table = (u32)::cf::CfBdat::spItmArtsListFileData;
+    u32 table = (u32)::cf::CfBdat::getItmArtsList();
     BdatGetItemType(key);
     // Retail keeps the string-pool base in a temp register that is later
     // reused for the BdatGetU8ByTableKey result.

@@ -1623,7 +1623,7 @@ void CItemPartySlots::refreshSlots() {
         for (s32 s = 0; s <= 5; s++, cdc += 2) {
             *sc = -1;
             if (*(const s16*)(cdc + 0x1c) > -1) {
-                rec = cd->equip.getItem((u32)s);
+                rec = cd->getEquipItem(s);
                 if (rec->field_00 == 0) {
                     cd->writeEquipSlot(s, -1);
                 } else {
@@ -1726,7 +1726,7 @@ s32 CItem_rebuildBoxTables() {
                 slotVal = buf[0x258 / 2 + id2];
             }
             cd->writeEquipSlot(i, slotVal);
-            CItemData* rec = cd->equip.getItem((u32)i);
+            CItemData* rec = cd->getEquipItem(i);
             for (s32 j = 0; j < 8; j++) {
                 if (slots.mArr2[id][j] == i) {
                     s16 slot2 = slots.mArr1[id][j];

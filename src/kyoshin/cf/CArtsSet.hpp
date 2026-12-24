@@ -146,6 +146,9 @@ namespace cf {
         // name-guess: arts gauge the art uses up. Retail keeps the value in a temporary of its own.
         int getGaugeCost() const { return unk34; }
 
+        // name-guess: enumeration radius of the art. Retail numbers it like a call result (initBattleActorState).
+        float getRadius() const { return unk60; }
+
         // One bit of the arts flag word (unk78).
         u32 testFlag(u32 bit) const { return unk78 & bit; }
 

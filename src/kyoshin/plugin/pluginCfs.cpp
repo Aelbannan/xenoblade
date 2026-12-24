@@ -950,7 +950,7 @@ int equipItem(VMThread* vmThread) {
     int inParty = mgrData->hasValue(charId);
 
     for (int slot = 0; slot <= 4; slot++) {
-        slotRec = charData->equip.getItem(slot);
+        slotRec = charData->getEquipItem(slot);
         int itemId = slots[slot];
         int requested = itemId;
         int act = 0;
@@ -1033,7 +1033,7 @@ int equipWeapon(VMThread* pThread) {
     }
 
     cf::CtrlObjectParamEntry* charData = CtrlObjectParam_GetCharEntry((u16)charId);
-    weaponSlot = charData->equip.getItem(5);
+    weaponSlot = charData->getEquipItem(5);
 
     if (weaponSlot != NULL) {
         if (weaponId != (int)(weaponSlot->field_00 >> 20)) {
@@ -1083,7 +1083,7 @@ int getWeaponSlot(VMThread* vmThread) {
     charId = vmArgIntGet(2, arg);
     cf::CtrlObjectParamEntry* charData = CtrlObjectParam_GetCharEntry(charId & 0xFFFF);
     itemId = 0;
-    slotData = charData->equip.getItem(5);
+    slotData = charData->getEquipItem(5);
 
     if (slotData != NULL) {
         CItemImpl* inst = CItem_initItemImplInstances(slotData);
@@ -1125,7 +1125,7 @@ int setWeaponSlot(VMThread* vmThread) {
     itemId = vmArgIntGet(3, arg);
 
     cf::CtrlObjectParamEntry* charData = CtrlObjectParam_GetCharEntry(charId & 0xFFFF);
-    slotData = charData->equip.getItem(5);
+    slotData = charData->getEquipItem(5);
 
     if (slotData != NULL) {
         CItemImpl* inst = CItem_initItemImplInstances(slotData);

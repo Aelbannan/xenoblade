@@ -39,8 +39,11 @@ in the saved traces. A value with more neighbours is taken out of the graph late
 therefore mean one of two things: the values were numbered the other way round, or one of them is on the other side
 of the neighbour limit (count them in the trace). Numbers are handed out like this, low to high:
 
-1. parameters of the function, then its named locals and the locals and parameters of inlined calls;
-2. temporaries, in the order the statements are generated.
+1. parameters of the function, in order;
+2. its named locals, in reverse: the first one declared gets the highest number (`PlacePlayerMarker`, `stepSetup`);
+3. variables the front end makes itself (names like `@24590`): the results, parameters and locals of inlined calls, and
+   lower than those the values that common subexpression elimination or loop optimisation keeps;
+4. temporaries, in the order the statements are generated.
 
 The locals of an inlined call can be numbered in declaration order or in reverse, depending on the inline depth. Seen in
 the captures of `mtl::fixed_ring::erase`, not checked more widely: called directly, the loop counter is numbered below `pos`, as
@@ -51,6 +54,50 @@ Example: `mtl::fixed_ring::erase` is inlined in `CVision::driveVisionRingFx` and
 numbers the loop counter and the position the other way round in the two. The template is the same, so one caller has
 an inline call more around it. With `CAIActionRing::erase` calling `queue.erase` both functions match. The retail registers are the
 evidence for the extra call; its name is a guess.
+
+### A value that came through an inline getter
+
+A named local that is initialised with the result of an inlined call *of exactly the same type* disappears: its place is
+taken by the call's result, which belongs to group 3. It is then coloured before all named locals of the function.
+`T* x = p->field;` keeps the local's low number. So when retail colours a value too early for a local, the value was read
+through an inline getter (or any other inline function), and when it colours it like a local, it was read directly.
+
+- The types must be equal. With a getter that returns `BdatHeader*` and a local declared `void*` the local stays.
+- `const` counts as well: a value read through a `const` getter is not merged with a plain read of the same field
+  (`syncSlots` needs the non-const form).
+- A table pointer passed as an argument before a nested call, `f(getTable(), "x", g(id))`, behaves the same way.
+- A loop counter that is coloured too early belongs to a loop in an inlined function.
+- A variable that is assigned twice counts as two values. The first keeps the local's number, the later one is numbered in
+  group 3 (`CTaskREvent::setClock`: `hour = value; hour = hour / 1000 % 24;`; `CfObjectImplPc::dispatchRequest`, where `res`
+  and `sub` are used for two unrelated values). So an early colour has two possible causes; look for a variable that is
+  used again first.
+
+Functions that match since the value goes through an inline function, with nothing else changed that matters:
+
+| value | functions |
+|---|---|
+| `CfBdat` table pointers | `syncSlots`, `buildTabEntries`, `buildKizLineLayout`, `DropItem`, `writeEquipSlot` |
+| id and category of a `CItemData` | `GetItemBasePrice`, `calcEIBCountKey` |
+| `CfGameManager`'s scene | `CfObjectPc::refreshGauge`; two registers of `CTaskREvent::Move` |
+| fields of `CtrlObjectParam` | `CItem_rebuildBoxTables`, `equipItem`, `FindCharByItemInst`, `learnArtsSlots`, `getAvailFlag` |
+| fields of other objects | `initBattleActorState`, `UpdateFleeWander`, `refreshPage` |
+| a whole loop or test | `ResolveSlotReplayIds`, `initMove` |
+
+It is not a reason to use getters everywhere: in several matched functions of the same units the direct read is the one that
+matches (`claimSlot`, `FillRankSlots`, `BuildNameRec`, `CMiniMap::UpdateMapIcons`). To find the value, wrap the
+initialiser of one local after the other in an inline function that returns its argument, and measure.
+
+## A second branch right after a branch
+
+`b X; b X` in retail, where nothing jumps to the second one, is the body of an `else` that only leaves:
+
+```
+if (mStepTimer-- <= 0) { ...a long block that ends in a return... } else { return; }
+```
+
+Written as `if (mStepTimer-- > 0) return;` the branch is not there (`CtrlMoveEne::StepMoveList`). With `break` or `goto` in
+the `else` the compiler still removes it; `CTaskREvent::Move` and `CFlagBuffer::updateItemAvail`, where the second branch
+does not go to the end of the function, are one such branch short and open.
 
 ## Which operand comes first
 
@@ -70,6 +117,7 @@ confirmed on 1.3 with small test files.)
 | `table[i] * (0.01f * x)` with the table first | the right side contains a call, not a local that holds its result | `CPartsChange_ComputeSpawnPoseBlend` |
 | `pi * 0.5f` with `pi` first | `pi / 2.0f`: the division becomes a multiplication later | `initBattleActorState` |
 | `base + n * 20` with the product computed first but second in the sum | `n = n * 20u;` before it, `n` an `int` | `scnLgtWalkFogGateEntry` |
+| `offset + base` with the offset first, `base` a pointer | an integer sum; pointer sums always put the pointer first | `CREvtModelObj::stepSetup` (open) |
 | `w = w * f` with `f` loaded first | both are read through accessors that return a value | `scnLgtSolveRowDirection` |
 
 Accessors that return a value and accessors that return a reference give different results; try both. A quick way to

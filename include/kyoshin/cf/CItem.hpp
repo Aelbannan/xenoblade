@@ -170,6 +170,10 @@ struct CItemData {
         mWord.mKind = kind;
         mWord.mRow = row;
     }
+    // name-guess. Item id and category of the item word. Retail numbers both values as results of an
+    // inlined call (GetItemBasePrice, calcEIBCountKey).
+    u32 getId() { return mWord.mId; }
+    u32 getKind() { return mWord.mKind; }
     u8 getSlotNum() const { return mCount; }
     // Rank/sub-category bits of the item word. Const read: retail reloads the
     // word before a following rank store (const and non-const loads do not CSE).

@@ -1398,7 +1398,7 @@ void CCollepedia::setSlotIcn(u8 slot, u8 state, u16 icon) {
 // text, collected-count label, per-entry rows and texture slots.
 void CCollepedia::refreshPage() {
     char buf[0x20];
-    u8 page = mCatalog.mCurrentPage + 1;
+    u8 page = mCatalog.getPageNo();
     setLayoutTextBoxNumber(field_38, "txt_pg00", page);
 
     // Move the page marker right by one slot width per page.

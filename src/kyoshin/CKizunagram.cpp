@@ -224,7 +224,7 @@ void CKizunaLine::buildKizLineLayout() {
     u16 id = field3D ? 0 : CtrlObjectParam_GetWorkTailValue();
     if (id != 0) {
         this->field26 = id;
-        BdatHeader* mgr = ::cf::CfBdat::spFldNpcListFileData;
+        BdatHeader* mgr = ::cf::CfBdat::getFldNpcList();
         nw4r::lyt::Pane* rootP = field0C->GetRootPane();
 
         // Move the scroll pane so that this face ends up where the icons' origin is.
@@ -316,7 +316,7 @@ void CKizunaLine::buildKizLineLayout() {
     }
 
     // Fixed per-layout color/tag overrides, then per-row entries.
-    BdatHeader* mgr = ::cf::CfBdat::spFldNpcListFileData;
+    BdatHeader* mgr = ::cf::CfBdat::getFldNpcList();
     int rowCount = Bdat_GetMaxRow_B1EC(mgr);
     LayoutSetTextBoxFmtValue(field0C, "txt_area01_00", "", 0);
     LayoutSetTextBoxFmtValue(field0C, "txt_area02_00", "", 0);
@@ -593,7 +593,7 @@ void CKizunaLine::refreshKizEntryPanes() {
 
     this->field0C->GetRootPane()->FindPaneByName("txt_relate01", true)->SetVisible(true);
 
-    BdatHeader* mgr = ::cf::CfBdat::spFldNpcListFileData;
+    BdatHeader* mgr = ::cf::CfBdat::getFldNpcList();
     char* curName = BdatGetPtrDirect(mgr, "rlt_face", this->field26);
 
     // 4-byte (3 chars + NUL) name copies compared as words
@@ -707,7 +707,7 @@ void CKizunaLine::lineCountDown() {
 // Add up to 16 face-icon pictures per frame, starting at sKizRowCursor.
 // Returns true once every row has been added.
 bool CKizunaLine::buildKizEntryPanes() {
-    BdatHeader* table = ::cf::CfBdat::spFldNpcListFileData;
+    BdatHeader* table = ::cf::CfBdat::getFldNpcList();
     u16 count = Bdat_GetMaxRow_B1EC(table) - 100;
     bool late = CtrlRemote_TouchBitByArg(0x20) >= 0x155;
 
@@ -928,7 +928,7 @@ bool CKizunaLine::revealKizEntries() {
 // +0xBC string): walk all BDAT rows, compare each row's name against it, and
 // return the first row id whose unlock progress flag (row value + 0xa20) is set.
 u16 CKizunaLine::findKizByName(const char* name) {
-    BdatHeader* mgr = ::cf::CfBdat::spFldNpcListFileData;
+    BdatHeader* mgr = ::cf::CfBdat::getFldNpcList();
     u16 count = (u16)Bdat_GetMaxRow_B1EC(mgr);
     for (u16 id = 1; (u32)id <= count; id++) {
         if (strcmp(BdatGetPtrDirect(mgr, "rlt_face", id),
@@ -995,7 +995,7 @@ void CKizunaLine::rewriteKizEntryText(u32 frame) {
         return;
     }
 
-    char* curName = BdatGetPtrDirect(::cf::CfBdat::spFldNpcListFileData, "rlt_face", field36);
+    char* curName = BdatGetPtrDirect(::cf::CfBdat::getFldNpcList(), "rlt_face", field36);
     char nameCur[4];
     copyKizTag3(nameCur, curName);
 
@@ -1270,7 +1270,7 @@ void CKizunaInfo::refreshKizLineDisplay(u16 v) {
         return;
     }
 
-    BdatHeader* mgr = ::cf::CfBdat::spFldNpcListFileData;
+    BdatHeader* mgr = ::cf::CfBdat::getFldNpcList();
 
     // Progress-column color selector: look up the row value then map it to a
     // color index; the low byte picks which timg texture tag to bind.
@@ -1303,7 +1303,7 @@ void CKizunaInfo::refreshKizLineDisplay(u16 v) {
 
     // Progress color name for this save column and the kizuna's own color.
     LayoutSetTextBoxFmtValue(mField08, "txt_info07",
-                  BdatGetPtrDirect(::cf::CfBdat::spFldMapListFileData, "name", colIdx), 0);
+                  BdatGetPtrDirect(::cf::CfBdat::getFldMapList(), "name", colIdx), 0);
     LayoutSetTextBoxFmtValue(mField08, "txt_info01",
                   BdatGetPtrDirect(mgr, "name", v), 0);
 

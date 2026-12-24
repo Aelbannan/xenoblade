@@ -87,6 +87,8 @@ namespace cf{
         static int getE24Bit6() { return (gmGameFlags >> 6) & 1; }
         static bool testGlobalE24() { return (gmGameFlags & 0xAFA40000) != 0; }
         static int getE28Bit24() { return (gmPauseFlags >> 24) & 1; }
+        // name-guess. Retail numbers it like a call result (CfObjectPc::refreshGauge).
+        static CScn* getScene() { return gmScene; }
         static CfGameManager* init(CScnNw4r* spSene, CView* pView, bool arg3);
 
         static void func_80086B5C(int arg1, int arg2, int arg3);

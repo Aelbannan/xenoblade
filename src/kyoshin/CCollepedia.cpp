@@ -1420,10 +1420,10 @@ void CCollepedia::refreshPage() {
         sprintf(buf, "txt_ct%02d", i + 1);
         LayoutSetTextBoxFmtValue(field_38, buf, mCatalog.getRowName(i), 0);
         sprintf(buf, "nul_icon%02d", i + 1);
-        setPaneVisible(field_38->GetRootPane()->FindPaneByName(buf, true), i < count);
+        field_38->GetRootPane()->FindPaneByName(buf, true)->SetVisible(i < count);
         sprintf(buf, "pic_cmpbs%02d", i + 1);
         nw4r::lyt::Pane* donePane = field_38->GetRootPane()->FindPaneByName(buf, true);
-        setPaneVisible(donePane, mCatalog.getRowDone(i));
+        donePane->SetVisible(mCatalog.getRowDone(i));
     }
 
     // Fill the grid: slot frame and item icon per cell.
@@ -1434,7 +1434,7 @@ void CCollepedia::refreshPage() {
         }
     }
 
-    setPaneVisible(field_38->GetRootPane()->FindPaneByName("nul_compall", true), mCatalog.isPageDone());
+    field_38->GetRootPane()->FindPaneByName("nul_compall", true)->SetVisible(mCatalog.isPageDone());
 }
 // Set two pane names on the layout using the current sub-array entry
 void CCollepedia::setSelTxt() {
@@ -1468,7 +1468,7 @@ void CCollepedia::setPageVis() {
     for (u8 i = 1; i <= 0x16; i++) {
         sprintf(buf, "pic_pghole%02d", i);
 
-        setPaneVisible(field_38->GetRootPane()->FindPaneByName(buf, true), i <= count);
+        field_38->GetRootPane()->FindPaneByName(buf, true)->SetVisible(i <= count);
 
         if (i == count) {
             field_DC = field_38->GetRootPane()->FindPaneByName(buf, true)->GetTranslate();

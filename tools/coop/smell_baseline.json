@@ -1838,7 +1838,6 @@
    "extern_c_nonlbl_decl": 2
   },
   "src/kyoshin/CQuestWindowApi.hpp": {},
-  "src/kyoshin/CQuestWindow_Pane.hpp": {},
   "src/kyoshin/CSaveLoad.cpp": {
    "extern_c_nonlbl_decl": 1,
    "void_ptr": 1

@@ -15,7 +15,6 @@
 #include <stdio.h>
 #include "kyoshin/plugin/ocBdat.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
-#include "kyoshin/CQuestWindow_Pane.hpp"
 #include "kyoshin/CUICfManager_Res.hpp"
 
 // Layout / BDAT helpers with unmangled retail names.
@@ -543,7 +542,7 @@ void CTutorialList::TutorialList_UpdateRowTexts() {
         sprintf(buf, "pic_icon%02d", (u8)i + 1);
         nw4r::lyt::Pane* pane = mLayout->GetRootPane();
         nw4r::lyt::Pane* text = pane->FindPaneByName(buf, true);
-        setPaneVisible(text, 0);
+        text->SetVisible(false);
         sprintf(buf, "txt_tit%02d", (u8)i + 1);
         u16 sel = mIdTable.GetEntryIdAt(idx);
         if (sel == 0) {
@@ -553,7 +552,7 @@ void CTutorialList::TutorialList_UpdateRowTexts() {
             LayoutSetTextBoxFmtValue(mLayout, buf, txt, 0);
             if (BdatGetU8Direct(sTutorialListBdatData, (const char*)("type"), sel) == 0) {
                 if (CtrlRemote_TouchBitByArg(sel + 0x33bf) == 0) {
-                    setPaneVisible(text, 1);
+                    text->SetVisible(true);
                 }
             }
         }

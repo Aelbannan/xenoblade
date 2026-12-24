@@ -4163,7 +4163,7 @@ void CItemBoxGrid::SetCellMarkVis(bool val, u32 idx) {
     nw4r::lyt::Layout* obj = this->field_44;
     nw4r::lyt::Pane* sub = obj->GetRootPane();
     nw4r::lyt::Pane* ret = sub->FindPaneByName(buf, 1);
-    setPaneVisible(ret, val);
+    ret->SetVisible(val);
 }
 
 // Refresh the 12 category tabs: format each tab label, tint it per the
@@ -4203,10 +4203,10 @@ void CItemBoxGrid::RefreshCategoryTabs() {
         }
         nw4r::lyt::Pane* pane = field_44->GetRootPane();
         nw4r::lyt::Pane* t1 = pane->FindPaneByName(buf1, 1);
-        setPaneVisible(t1, isCurTab);
+        t1->SetVisible(isCurTab);
         pane = field_44->GetRootPane();
         nw4r::lyt::Pane* t2 = pane->FindPaneByName(buf2, 1);
-        setPaneVisible(t2, isOtherTab);
+        t2->SetVisible(isOtherTab);
         SetTabHeader(cat, (u8)i);
     }
     MoveTabPage(0);
@@ -4249,11 +4249,11 @@ void CItemBoxGrid::RebuildGridUI() {
     CItemBoxGridFull* sub = &mGrid;
     u8 rows = sub->CalcGridRowCount();
     if (rows > 1) {
-        setPaneVisible(field_44->GetRootPane()->FindPaneByName("nul_pg", true), true);
+        field_44->GetRootPane()->FindPaneByName("nul_pg", true)->SetVisible(true);
         for (u8 i = 0; i < 10; i++) {
             char buf[0x20];
             sprintf(buf, "pic_pghole%02d", i + 1);
-            setPaneVisible(field_44->GetRootPane()->FindPaneByName(buf, true), i < rows);
+            field_44->GetRootPane()->FindPaneByName(buf, true)->SetVisible(i < rows);
         }
         setLayoutTextBoxNumber(field_44, "txt_pg00", (u8)(sub->field_2804 + 1));
         nw4r::lyt::Pane* pagePane = field_44->GetRootPane()->FindPaneByName("pic_pghole_on", true);
@@ -4263,14 +4263,14 @@ void CItemBoxGrid::RebuildGridUI() {
         pos.x += 16.0f * unused + 16.0f * (page - 1);
         pagePane->SetTranslate(pos);
     } else {
-        setPaneVisible(field_44->GetRootPane()->FindPaneByName("nul_pg", true), false);
+        field_44->GetRootPane()->FindPaneByName("nul_pg", true)->SetVisible(false);
     }
     for (u8 i = 0; i < 3; i++) {
         char buf[0x20];
         sprintf(buf, "pic_hole%02d", i + 1);
         nw4r::lyt::Pane* pane = field_44->GetRootPane()->FindPaneByName(buf, true);
         if (pane) {
-            setPaneVisible(pane, i < sub->LookupIndexedByte());
+            pane->SetVisible(i < sub->LookupIndexedByte());
         }
     }
     for (u8 i = 0; i < 0x1e; i++) {
@@ -4349,8 +4349,8 @@ void CItemBoxGrid::MoveTabPage(int val) {
                 isOtherTab = true;
             }
         }
-        setPaneVisible(field_44->GetRootPane()->FindPaneByName(pane1, 1), isCurTab);
-        setPaneVisible(field_44->GetRootPane()->FindPaneByName(pane2, 1), isOtherTab);
+        field_44->GetRootPane()->FindPaneByName(pane1, 1)->SetVisible(isCurTab);
+        field_44->GetRootPane()->FindPaneByName(pane2, 1)->SetVisible(isOtherTab);
     }
     {
         u8 cat = this->field_62[this->field_6F];
@@ -4774,10 +4774,10 @@ bool CItemBoxGrid::OnFileEvent(CEventFile* pEventFile) {
         // Hide the icons that do not apply to this box mode.
         if (field_527 != 1) {
             nw4r::lyt::Pane* iconPane = field_44->GetRootPane()->FindPaneByName("txt_buyvalue01", 1);
-            setPaneVisible(iconPane, 0);
+            iconPane->SetVisible(false);
             if (field_527 != 2) {
                 nw4r::lyt::Pane* iconPane2 = field_44->GetRootPane()->FindPaneByName("txt_buyvalue02", 1);
-                setPaneVisible(iconPane2, 0);
+                iconPane2->SetVisible(false);
             }
         }
         // Snapshot the cursor pane's initial translation.
@@ -4822,7 +4822,7 @@ bool CItemBoxGrid::OnFileEvent(CEventFile* pEventFile) {
         LayoutSetTextBoxFmtValue(field_44, "txt_button00", msgD, 0);
         if (field_527 != 4) {
             nw4r::lyt::Pane* iconPane3 = field_44->GetRootPane()->FindPaneByName("nul_button", 1);
-            setPaneVisible(iconPane3, 0);
+            iconPane3->SetVisible(false);
             LayoutSetTextBoxFmtValue(field_44, "txt_button00", "", 0);
         }
         // Mode 2 (party members): the first member with the relevant skill gets

@@ -18,7 +18,6 @@ struct CTagProcessor;
 #include "kyoshin/CExchangeWin.hpp"
 #include "kyoshin/CPresentWinClass.hpp"
 #include "kyoshin/CSysWin.hpp"
-#include "kyoshin/CQuestWindow_Pane.hpp"
 #include "kyoshin/CItemBoxGrid_Color.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/CUICfManager_Res.hpp"

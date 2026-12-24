@@ -3,7 +3,6 @@
 #include "kyoshin/code_80135FDC_Bdat.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
-#include "kyoshin/CQuestWindow_Pane.hpp"
 #include "kyoshin/CUICfManager_Res.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
@@ -60,19 +59,19 @@ void CCur19::initLayout() {
     bindLayoutAnimTransform(mpLayout, &mpAnimTrans1, mArcResAcc, "mf00_reg00_curs19_on.brlan");
     mpLayout->UnbindAllAnimation();
     DeactivateTail();
-    setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("pic_arw00_l01", true), false);
-    setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("pic_arw00_r01", true), false);
+    mpLayout->GetRootPane()->FindPaneByName("pic_arw00_l01", true)->SetVisible(false);
+    mpLayout->GetRootPane()->FindPaneByName("pic_arw00_r01", true)->SetVisible(false);
 }
 
 void CCur19::showPaneA() {
-    setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("pic_arw00_l01", true), true);
-    setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("pic_arw00_r01", true), false);
+    mpLayout->GetRootPane()->FindPaneByName("pic_arw00_l01", true)->SetVisible(true);
+    mpLayout->GetRootPane()->FindPaneByName("pic_arw00_r01", true)->SetVisible(false);
     SetActive();
 }
 
 void CCur19::showPaneB() {
-    setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("pic_arw00_l01", true), false);
-    setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("pic_arw00_r01", true), true);
+    mpLayout->GetRootPane()->FindPaneByName("pic_arw00_l01", true)->SetVisible(false);
+    mpLayout->GetRootPane()->FindPaneByName("pic_arw00_r01", true)->SetVisible(true);
     SetActive();
 }
 
@@ -80,8 +79,8 @@ void CCur19::checkDeactivate() {
     if (advanceAnimTransform(mpAnimTrans1, 1.0f)) {
         mActive = 0;
         DeactivateTail();
-        setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("pic_arw00_l01", true), false);
-        setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("pic_arw00_r01", true), false);
+        mpLayout->GetRootPane()->FindPaneByName("pic_arw00_l01", true)->SetVisible(false);
+        mpLayout->GetRootPane()->FindPaneByName("pic_arw00_r01", true)->SetVisible(false);
     }
 }
 
@@ -521,11 +520,11 @@ void COption::refreshRows() {
         nw4r::lyt::Pane* catPane = mLayout->GetRootPane()->FindPaneByName(name, true);
         u16 catMsg = sOptionCatMsg[row];
         if (catMsg != 0) {
-            setPaneVisible(catPane, true);
+            catPane->SetVisible(true);
             sprintf(name, "txt_cat%02d", i + 1);
             LayoutSetTextBoxFmtValue(mLayout, name, BdatTouchStringCell("MNU_main", "name", catMsg), 0);
         } else {
-            setPaneVisible(catPane, false);
+            catPane->SetVisible(false);
         }
         u16 headMsg = sOptionHeadMsg[row];
         sprintf(name, "txt_head%02d", i + 1);
@@ -535,7 +534,7 @@ void COption::refreshRows() {
         LayoutSetTextBoxFmtValue(mLayout, name, BdatTouchStringCell("MNU_main", "name", btnMsg), 0);
         bool bcln = sOptionBclnVisible[row];
         sprintf(name, "pic_bcln%02d", i + 1);
-        setPaneVisible(mLayout->GetRootPane()->FindPaneByName(name, true), bcln);
+        mLayout->GetRootPane()->FindPaneByName(name, true)->SetVisible(bcln);
     }
     char* help = BdatTouchStringCell("MNU_main", "help", sOptionHeadMsg[mRowTop + mRow]);
     LayoutSetTextBoxFmtValue(mLayout, "txt_comment", help, 0);

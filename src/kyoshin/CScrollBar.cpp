@@ -93,7 +93,7 @@ int CScrollBar::isVisible() { return mVisible; }
 int CScrollBar::isActive() { return mActive; }
 
 void CScrollBar::InitRootPane(const nw4r::math::VEC3* pos) {
-    CBaseCur::SetPaneTranslate(mLayout->GetRootPane(), pos);
+    mLayout->GetRootPane()->SetTranslate(*pos);
 }
 
 /* Request scroll-in: if hidden, transition to entering and mark inactive. */
@@ -122,8 +122,8 @@ void CScrollBar::UpdateThumb(u32 scrollFrom, u32 scrollTo) {
         sz.height = mScrollPosY;
         pane->SetSize(sz);
         mScrollRatio = 0.0f;
-        CBaseCur::SetPaneTranslate(pane, &nw4r::math::VEC3(mThumbHeight, mContentHeight, 0.0f));
-        setPaneVisible(pane, 0);
+        pane->SetTranslate(nw4r::math::VEC3(mThumbHeight, mContentHeight, 0.0f));
+        pane->SetVisible(false);
     } else {
         // Map the current scroll position onto the thumb track; the stick
         // ratio is the fraction clamped through the lower bound.
@@ -136,8 +136,8 @@ void CScrollBar::UpdateThumb(u32 scrollFrom, u32 scrollTo) {
         sz.height = ratio;
         pane->SetSize(sz);
         mScrollRatio = (mScrollPosY - ratio) / (f32)delta;
-        CBaseCur::SetPaneTranslate(pane, &nw4r::math::VEC3(mThumbHeight, mContentHeight, 0.0f));
-        setPaneVisible(pane, 1);
+        pane->SetTranslate(nw4r::math::VEC3(mThumbHeight, mContentHeight, 0.0f));
+        pane->SetVisible(true);
     }
 }
 
@@ -146,7 +146,7 @@ void CScrollBar::PlaceThumb(u16 count) {
         mLayout->GetRootPane()->FindPaneByName(sThumbPaneNames[mDirection], true);
     // Place the drag thumb on the track: X is the thumb height, Y pinned so
     // the thumb stays inside the content as the scroll ratio advances.
-    CBaseCur::SetPaneTranslate(pane, &nw4r::math::VEC3(mThumbHeight, -mScrollRatio * (f32)count + mContentHeight, 0.0f));
+    pane->SetTranslate(nw4r::math::VEC3(mThumbHeight, -mScrollRatio * (f32)count + mContentHeight, 0.0f));
 }
 
 /* Entering state: advance the scroll-in animation offset by a frame step; once
@@ -211,11 +211,11 @@ bool CScrollBar::OnFileEvent(CEventFile* pEventFile) {
         for (u8 i = 0; i < 6; i++) {
             nw4r::lyt::Pane* hidePane =
             mLayout->GetRootPane()->FindPaneByName(sBarPaneNames[i], true);
-            setPaneVisible(hidePane, 0);
+            hidePane->SetVisible(false);
         }
         nw4r::lyt::Pane* showPane =
             mLayout->GetRootPane()->FindPaneByName(sBarPaneNames[mDirection], true);
-        setPaneVisible(showPane, 1);
+        showPane->SetVisible(true);
 
         MarkLayoutReady();
         mFileHandle = nullptr;

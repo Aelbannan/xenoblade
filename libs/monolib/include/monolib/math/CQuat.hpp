@@ -24,16 +24,12 @@ namespace ml {
             return CQuat(-x, -y, -z, -w);
         }
 
-        CQuat operator*(float scale) const {
-            Quaternion quat;
-            PSQUATScale(*this, &quat, scale);
-            return quat;
+        CQuat operator*(float s) const {
+            return scale(*this, s);
         }
 
         CQuat operator+(const CQuat& other) const {
-            Quaternion quat;
-            PSQUATAdd(*this, other, &quat);
-            return quat;
+            return add(*this, other);
         }
 
         operator Quaternion*(){
@@ -42,6 +38,20 @@ namespace ml {
 
         operator const Quaternion*() const{
             return reinterpret_cast<const Quaternion*>(this);
+        }
+
+        /* Unofficial names. The operators go through one more inline function, like CVec3's: the stack order of
+        the temporaries in slerp shows it. They return by value like slerp. */
+        static CQuat scale(const CQuat& quat, float scale){
+            Quaternion out;
+            PSQUATScale(quat, &out, scale);
+            return out;
+        }
+
+        static CQuat add(const CQuat& lhs, const CQuat& rhs){
+            Quaternion out;
+            PSQUATAdd(lhs, rhs, &out);
+            return out;
         }
 
         CQuat& operator*=(const CQuat& other){

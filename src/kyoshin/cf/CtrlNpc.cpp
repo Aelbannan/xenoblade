@@ -772,7 +772,7 @@ void cf::CtrlNpc::restartMoveTimer() {
     }
     const char* name = static_cast<const char*>(mField28->CObjectParam_getParamPtr());
     if (name == NULL) {
-        name = "";
+        name = "no name";
     }
 
     f32 total = 0.0f;

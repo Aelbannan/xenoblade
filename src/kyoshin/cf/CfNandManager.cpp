@@ -1253,7 +1253,13 @@ u16 NandSaveBuild(CfNandSaveImage* image, CfNandSaveBuf* buf, bool slot) {
     const cf::CtrlObjectParamWork* work = (const cf::CtrlObjectParamWork*)image->work.head;
     buf->mProgressHi = work->copy.ids.field_02;
     buf->mProgressByte = work->copy.ids.field_00;
-    buf->mParty = work->party.ids;
+    const cf::CtrlObjectParamPartyIds& ids = work->party.ids;
+    int id = 0;
+    int count = ARRAY_SIZE(ids.all);
+    while (count--) {
+        buf->mParty.all[id] = ids.all[id];
+        id++;
+    }
     cf::CtrlObjectParamEntry* charEntry = CtrlObjectParam_GetCharEntry((u16)buf->mParty.arr1[0]);
     buf->mCharId = (u16)charEntry->getArtsDataWord();
     buf->mSlotId = slot;

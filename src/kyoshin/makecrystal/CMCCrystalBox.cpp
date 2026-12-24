@@ -978,8 +978,7 @@ void CMCCrystalBox::advanceCrystalBoxSortMenu(int a) {
                 this->state = 12;
                 playCrystalAnim13();
             }
-            setPaneVisible(mLayout->GetRootPane()->FindPaneByName("pic_msk01", 1),
-                          1);
+            mLayout->GetRootPane()->FindPaneByName("pic_msk01", 1)->SetVisible(true);
         }
     } else {
         u16 count = this->data.count;
@@ -1052,8 +1051,7 @@ void CMCCrystalBox::advanceCrystalBoxSortMenu(int a) {
             rebuildCrystalGridTable();
             }
         }
-        setPaneVisible(mLayout->GetRootPane()->FindPaneByName("pic_msk00", 1),
-                      selTable->mCount < 2);
+        mLayout->GetRootPane()->FindPaneByName("pic_msk00", 1)->SetVisible(selTable->mCount < 2);
     }
     if (a != 0) playUISound(6);
 }
@@ -1188,8 +1186,7 @@ void CMCCrystalBox::handleCrystalBoxConfirm()
                 playCrystalAnim11();
             }
             if (kindPhase >= 2) {
-                setPaneVisible(mLayout->GetRootPane()->FindPaneByName("pic_msk01", 1),
-                               0);
+                mLayout->GetRootPane()->FindPaneByName("pic_msk01", 1)->SetVisible(false);
             }
         }
         playUISound(3);
@@ -1217,7 +1214,7 @@ void CMCCrystalBox::handleCrystalBoxConfirm()
                     refreshCrystalBoxCursors();
                 }
             }
-            setPaneVisible(mLayout->GetRootPane()->FindPaneByName("pic_msk00", 1), table->mCount < 2);
+            mLayout->GetRootPane()->FindPaneByName("pic_msk00", 1)->SetVisible(table->mCount < 2);
             setCrystalNameLabel();
             rebuildCrystalGridTable();
         } else {
@@ -1379,12 +1376,8 @@ void CMCCrystalBox::initCrystalPageLabels() {
             }
         }
         // Retail reloads the layout and its +0x10 sub-object per call.
-        setPaneVisible(
-            mLayout->GetRootPane()->FindPaneByName(bufA, 1),
-            selVis);
-        setPaneVisible(
-            mLayout->GetRootPane()->FindPaneByName(bufB, 1),
-            otherVis);
+        mLayout->GetRootPane()->FindPaneByName(bufA, 1)->SetVisible(selVis);
+        mLayout->GetRootPane()->FindPaneByName(bufB, 1)->SetVisible(otherVis);
     }
     refreshCrystalPagePair(0);
 }
@@ -1937,14 +1930,12 @@ void CMCCrystalBox::updateCrystalBoxRows() {
     char buf2[0x20];
     if (active > 1) {
         // Row-count header pane plus the ten per-row number panes.
-        setPaneVisible(mLayout->GetRootPane()->FindPaneByName(
-                          "nul_pg", 1),
-                      1);
+        mLayout->GetRootPane()->FindPaneByName(
+                          "nul_pg", 1)->SetVisible(true);
         for (u8 n = 0; n < 10; n++) {
             sprintf(buf, "pic_pghole%02d", n + 1);
-            setPaneVisible(mLayout->GetRootPane()->FindPaneByName(
-                              buf, 1),
-                          n < active);
+            mLayout->GetRootPane()->FindPaneByName(
+                              buf, 1)->SetVisible(n < active);
         }
         setLayoutTextBoxNumber(this->mLayout,
                       "txt_pg00", (u8)(d->current + 1));
@@ -1958,9 +1949,8 @@ void CMCCrystalBox::updateCrystalBoxRows() {
         vec.x = vec.x + (16.0f * (u8)(10 - active) + 16.0f * ((u8)(d->current + 1) - 1));
         pane->SetTranslate(vec);
     } else {
-        setPaneVisible(mLayout->GetRootPane()->FindPaneByName(
-                          "nul_pg", 1),
-                      0);
+        mLayout->GetRootPane()->FindPaneByName(
+                          "nul_pg", 1)->SetVisible(false);
     }
     for (u8 i = 0; i < 0x1E; i++) {
         u16 v = d->getSubCategory(i);
@@ -1971,9 +1961,8 @@ void CMCCrystalBox::updateCrystalBoxRows() {
         // Unsigned counts: retail compares the slot state with cmplw.
         // Inline slot-state call keeps the result out of a callee-saved
         // register (retail passes it straight through).
-        setPaneVisible(mLayout->GetRootPane()->FindPaneByName(
-                          buf2, 1),
-                      d->getFlag(i));
+        mLayout->GetRootPane()->FindPaneByName(
+                          buf2, 1)->SetVisible(d->getFlag(i));
         // Grey out slots whose crystal is not among the currently held page
         // slots (field_14AA); the second state call returning 0 means the
         // slot is empty this page.
@@ -1993,13 +1982,11 @@ void CMCCrystalBox::updateCrystalBoxRows() {
             }
         }
         sprintf(buf2, "pic_rcm%02d_00", i + 1);
-        setPaneVisible(mLayout->GetRootPane()->FindPaneByName(
-                          buf2, 1),
-                      found);
+        mLayout->GetRootPane()->FindPaneByName(
+                          buf2, 1)->SetVisible(found);
         sprintf(buf2, "pic_rcm%02d_01", i + 1);
-        setPaneVisible(mLayout->GetRootPane()->FindPaneByName(
-                          buf2, 1),
-                      found);
+        mLayout->GetRootPane()->FindPaneByName(
+                          buf2, 1)->SetVisible(found);
     }
 }
 
@@ -2472,8 +2459,8 @@ void CMCCrystalBox::refreshCrystalPagePair(int dir) {
             }
         }
         // Retail reloads layout and the +0x10 sub-object per call (no CSE).
-        setPaneVisible(mLayout->GetRootPane()->FindPaneByName(bufSel, 1), flagA);
-        setPaneVisible(mLayout->GetRootPane()->FindPaneByName(bufOther, 1), flagB);
+        mLayout->GetRootPane()->FindPaneByName(bufSel, 1)->SetVisible(flagA);
+        mLayout->GetRootPane()->FindPaneByName(bufOther, 1)->SetVisible(flagB);
     }
 }
 

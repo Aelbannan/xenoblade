@@ -5,7 +5,6 @@
 #include "monolib/lib/CLibLayout.hpp"
 #include "kyoshin/CSysWin.hpp"
 #include "kyoshin/CTagProcessor.hpp"
-#include "kyoshin/CQuestWindow_Pane.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 
 #include "kyoshin/code_80135FDC.hpp"
@@ -152,21 +151,21 @@ void CSysWin::advancePhase3() {
 // hide both panes first, then re-show the one selected by the 4-way switch
 // (each case keeps its own call site in retail - no fall-through merging).
 void CSysWin::switchKindPane(int kind) {
-    setPaneVisible(field_2C, 0);
-    setPaneVisible(field_30, 0);
+    field_2C->SetVisible(false);
+    field_30->SetVisible(false);
     field_37 = (u8)kind;
     switch (kind) {
     case CSysWin::SYS_WIN_KIND_PANE_2C_SINGLE:
-        setPaneVisible(field_2C, 1);
+        field_2C->SetVisible(true);
         break;
     case CSysWin::SYS_WIN_KIND_PANE_2C_DOUBLE:
-        setPaneVisible(field_2C, 1);
+        field_2C->SetVisible(true);
         break;
     case CSysWin::SYS_WIN_KIND_PANE_30_SINGLE:
-        setPaneVisible(field_30, 1);
+        field_30->SetVisible(true);
         break;
     case CSysWin::SYS_WIN_KIND_PANE_30_DOUBLE:
-        setPaneVisible(field_30, 1);
+        field_30->SetVisible(true);
         break;
     }
 }
@@ -204,17 +203,17 @@ case0:
         nw4r::lyt::Size size = pane0->GetSize();
         f32 h = size.height;
         if (h >= 170.0f) {
-            CBaseCur::SetPaneTranslate(field_2C, &nw4r::math::VEC3(0.0f, -23.0f, 0.0f));
+            field_2C->SetTranslate(nw4r::math::VEC3(0.0f, -23.0f, 0.0f));
         } else if (h >= 150.0f) {
-            CBaseCur::SetPaneTranslate(field_2C, &nw4r::math::VEC3(0.0f, -14.0f, 0.0f));
+            field_2C->SetTranslate(nw4r::math::VEC3(0.0f, -14.0f, 0.0f));
         } else if (h >= 130.0f) {
-            CBaseCur::SetPaneTranslate(field_2C, &nw4r::math::VEC3(0.0f, -5.0f, 0.0f));
+            field_2C->SetTranslate(nw4r::math::VEC3(0.0f, -5.0f, 0.0f));
         } else if (h >= 110.0f) {
-            CBaseCur::SetPaneTranslate(field_2C, &nw4r::math::VEC3(0.0f, 4.0f, 0.0f));
+            field_2C->SetTranslate(nw4r::math::VEC3(0.0f, 4.0f, 0.0f));
         } else if (h >= 90.0f) {
-            CBaseCur::SetPaneTranslate(field_2C, &nw4r::math::VEC3(0.0f, 13.0f, 0.0f));
+            field_2C->SetTranslate(nw4r::math::VEC3(0.0f, 13.0f, 0.0f));
         } else {
-            CBaseCur::SetPaneTranslate(field_2C, &nw4r::math::VEC3(0.0f, 22.0f, 0.0f));
+            field_2C->SetTranslate(nw4r::math::VEC3(0.0f, 22.0f, 0.0f));
         }
     }
     goto end;
@@ -241,7 +240,7 @@ case1:
         nw4r::lyt::Size pick = posA.width > posB.width ? posA : posB;
         pick.height = 90.0f;
         pane0->SetSize(pick);
-        CBaseCur::SetPaneTranslate(field_2C, &nw4r::math::VEC3(0.0f, 13.0f, 0.0f));
+        field_2C->SetTranslate(nw4r::math::VEC3(0.0f, 13.0f, 0.0f));
     }
     goto end;
 case2:
@@ -260,13 +259,13 @@ case2:
         nw4r::lyt::Size size = pane0->GetSize();
         f32 h = size.height;
         if (h >= 130.0f) {
-            CBaseCur::SetPaneTranslate(field_30, &nw4r::math::VEC3(0.0f, -82.0f, 0.0f));
+            field_30->SetTranslate(nw4r::math::VEC3(0.0f, -82.0f, 0.0f));
         } else if (h >= 110.0f) {
-            CBaseCur::SetPaneTranslate(field_30, &nw4r::math::VEC3(0.0f, -70.0f, 0.0f));
+            field_30->SetTranslate(nw4r::math::VEC3(0.0f, -70.0f, 0.0f));
         } else if (h >= 90.0f) {
-            CBaseCur::SetPaneTranslate(field_30, &nw4r::math::VEC3(0.0f, -58.0f, 0.0f));
+            field_30->SetTranslate(nw4r::math::VEC3(0.0f, -58.0f, 0.0f));
         } else {
-            CBaseCur::SetPaneTranslate(field_30, &nw4r::math::VEC3(0.0f, -46.0f, 0.0f));
+            field_30->SetTranslate(nw4r::math::VEC3(0.0f, -46.0f, 0.0f));
         }
     }
     goto end;
@@ -293,7 +292,7 @@ case3:
         nw4r::lyt::Size pick = posA.width > posB.width ? posA : posB;
         pick.height = 70.0f;
         pane0->SetSize(pick);
-        CBaseCur::SetPaneTranslate(field_30, &nw4r::math::VEC3(0.0f, -46.0f, 0.0f));
+        field_30->SetTranslate(nw4r::math::VEC3(0.0f, -46.0f, 0.0f));
     }
 end:
     ;

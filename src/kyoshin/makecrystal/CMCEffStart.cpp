@@ -1,6 +1,5 @@
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/makecrystal/CMCEffStart.hpp"
-#include "kyoshin/CQuestWindow_Pane.hpp"
 #include <nw4r/ut/ut_PackedFont.h>
 
 // NOTE: CfBdat.hpp is intentionally NOT included. It declares
@@ -498,7 +497,7 @@ void CMCEffCrystal::startIn() {
         bindInAnimCrystal();
         mAnimTrans1c->SetFrame(0.0f);
         unk5 = 0;
-        setPaneVisible(mLayout2c->GetRootPane(), 1);
+        mLayout2c->GetRootPane()->SetVisible(true);
     }
 }
 
@@ -532,12 +531,12 @@ void CMCEffCrystal::startSpecial() {
         bindSpecialAnim();
         mAnimTrans24->SetFrame(0.0f);
         unk5 = 0;
-        setPaneVisible(mLayout2c->GetRootPane(), 0);
+        mLayout2c->GetRootPane()->SetVisible(false);
     }
 }
 
 void CMCEffCrystal::setTraceVisible(bool arg1) {
-    setPaneVisible(mLayoutC->GetRootPane()->FindPaneByName("nul_trc01", true), arg1);
+    mLayoutC->GetRootPane()->FindPaneByName("nul_trc01", true)->SetVisible(arg1);
 }
 
 void CMCEffCrystal::setCrystalInfo(u16 arg1, u8 arg2) {

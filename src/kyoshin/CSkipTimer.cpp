@@ -52,7 +52,7 @@ void CSkipTimer2RebuildLayout(CSkipTimer2* timer) {
     nw4r::lyt::Pane* pane = reinterpret_cast<nw4r::lyt::Layout*>(timer->mField18)
                                 ->GetRootPane()
                                 ->FindPaneByName("txt_time", true);
-    setPaneVisible(pane, 0);
+    pane->SetVisible(false);
     CSkipTimer2MarkActive(timer);
     timer->mMemRegion.validateHeap();
 }
@@ -86,7 +86,7 @@ void CSkipTimer2Start(CSkipTimer2* timer, u8 arg) {
     timer->mField23 = 0;
     nw4r::lyt::Layout* layout = reinterpret_cast<nw4r::lyt::Layout*>(timer->mField18);
     nw4r::lyt::Pane* pane = layout->GetRootPane()->FindPaneByName("txt_time", true);
-    setPaneVisible(pane, 1);
+    pane->SetVisible(true);
     CSkipTimer2SelectSlotPane(timer, timer->mField24);
 }
 
@@ -124,9 +124,8 @@ void CSkipTimer2OnRewindDone(CSkipTimer2* timer) {
     if (AnimRewindFrame(timer->mAnimTransform, 1.0f) != 0) {
         timer->mField21 = 0;
         timer->mField23 = 1;
-        setPaneVisible(reinterpret_cast<nw4r::lyt::Layout*>(timer->mField18)
-                          ->GetRootPane()->FindPaneByName("txt_time", true),
-                      0);
+        reinterpret_cast<nw4r::lyt::Layout*>(timer->mField18)
+                          ->GetRootPane()->FindPaneByName("txt_time", true)->SetVisible(false);
     }
     nw4r::lyt::Pane* pan52 =
         reinterpret_cast<nw4r::lyt::Layout*>(timer->mField18)
@@ -166,48 +165,48 @@ void CSkipTimer2RebindAnim(CSkipTimer2* timer) {
 }
 
 void CSkipTimer2SelectSlotPane(CSkipTimer2* timer, u8 arg) {
-    setPaneVisible(reinterpret_cast<nw4r::lyt::Layout*>(timer->mField18)
-                      ->GetRootPane()->FindPaneByName("nul_bg00", true), 0);
-    setPaneVisible(reinterpret_cast<nw4r::lyt::Layout*>(timer->mField18)
-                      ->GetRootPane()->FindPaneByName("nul_bg01", true), 0);
-    setPaneVisible(reinterpret_cast<nw4r::lyt::Layout*>(timer->mField18)
-                      ->GetRootPane()->FindPaneByName("nul_bg02", true), 0);
-    setPaneVisible(reinterpret_cast<nw4r::lyt::Layout*>(timer->mField18)
-                      ->GetRootPane()->FindPaneByName("nul_bg03", true), 0);
-    setPaneVisible(reinterpret_cast<nw4r::lyt::Layout*>(timer->mField18)
-                      ->GetRootPane()->FindPaneByName("nul_bg04", true), 0);
-    setPaneVisible(reinterpret_cast<nw4r::lyt::Layout*>(timer->mField18)
-                      ->GetRootPane()->FindPaneByName("nul_bg05", true), 0);
-    setPaneVisible(reinterpret_cast<nw4r::lyt::Layout*>(timer->mField18)
-                      ->GetRootPane()->FindPaneByName("nul_bg06", true), 0);
+    reinterpret_cast<nw4r::lyt::Layout*>(timer->mField18)
+                      ->GetRootPane()->FindPaneByName("nul_bg00", true)->SetVisible(false);
+    reinterpret_cast<nw4r::lyt::Layout*>(timer->mField18)
+                      ->GetRootPane()->FindPaneByName("nul_bg01", true)->SetVisible(false);
+    reinterpret_cast<nw4r::lyt::Layout*>(timer->mField18)
+                      ->GetRootPane()->FindPaneByName("nul_bg02", true)->SetVisible(false);
+    reinterpret_cast<nw4r::lyt::Layout*>(timer->mField18)
+                      ->GetRootPane()->FindPaneByName("nul_bg03", true)->SetVisible(false);
+    reinterpret_cast<nw4r::lyt::Layout*>(timer->mField18)
+                      ->GetRootPane()->FindPaneByName("nul_bg04", true)->SetVisible(false);
+    reinterpret_cast<nw4r::lyt::Layout*>(timer->mField18)
+                      ->GetRootPane()->FindPaneByName("nul_bg05", true)->SetVisible(false);
+    reinterpret_cast<nw4r::lyt::Layout*>(timer->mField18)
+                      ->GetRootPane()->FindPaneByName("nul_bg06", true)->SetVisible(false);
     switch (arg) {
     case 1:
-        setPaneVisible(reinterpret_cast<nw4r::lyt::Layout*>(timer->mField18)
-                          ->GetRootPane()->FindPaneByName("nul_bg00", true), 1);
+        reinterpret_cast<nw4r::lyt::Layout*>(timer->mField18)
+                          ->GetRootPane()->FindPaneByName("nul_bg00", true)->SetVisible(true);
         break;
     case 2:
-        setPaneVisible(reinterpret_cast<nw4r::lyt::Layout*>(timer->mField18)
-                          ->GetRootPane()->FindPaneByName("nul_bg01", true), 1);
+        reinterpret_cast<nw4r::lyt::Layout*>(timer->mField18)
+                          ->GetRootPane()->FindPaneByName("nul_bg01", true)->SetVisible(true);
         break;
     case 3:
-        setPaneVisible(reinterpret_cast<nw4r::lyt::Layout*>(timer->mField18)
-                          ->GetRootPane()->FindPaneByName("nul_bg02", true), 1);
+        reinterpret_cast<nw4r::lyt::Layout*>(timer->mField18)
+                          ->GetRootPane()->FindPaneByName("nul_bg02", true)->SetVisible(true);
         break;
     case 4:
-        setPaneVisible(reinterpret_cast<nw4r::lyt::Layout*>(timer->mField18)
-                          ->GetRootPane()->FindPaneByName("nul_bg03", true), 1);
+        reinterpret_cast<nw4r::lyt::Layout*>(timer->mField18)
+                          ->GetRootPane()->FindPaneByName("nul_bg03", true)->SetVisible(true);
         break;
     case 5:
-        setPaneVisible(reinterpret_cast<nw4r::lyt::Layout*>(timer->mField18)
-                          ->GetRootPane()->FindPaneByName("nul_bg04", true), 1);
+        reinterpret_cast<nw4r::lyt::Layout*>(timer->mField18)
+                          ->GetRootPane()->FindPaneByName("nul_bg04", true)->SetVisible(true);
         break;
     case 6:
-        setPaneVisible(reinterpret_cast<nw4r::lyt::Layout*>(timer->mField18)
-                          ->GetRootPane()->FindPaneByName("nul_bg05", true), 1);
+        reinterpret_cast<nw4r::lyt::Layout*>(timer->mField18)
+                          ->GetRootPane()->FindPaneByName("nul_bg05", true)->SetVisible(true);
         break;
     case 7:
-        setPaneVisible(reinterpret_cast<nw4r::lyt::Layout*>(timer->mField18)
-                          ->GetRootPane()->FindPaneByName("nul_bg06", true), 1);
+        reinterpret_cast<nw4r::lyt::Layout*>(timer->mField18)
+                          ->GetRootPane()->FindPaneByName("nul_bg06", true)->SetVisible(true);
         break;
     }
 }

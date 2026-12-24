@@ -443,7 +443,7 @@ void CMapSel::refreshImage() {
     PaneSetTexPaletteByName(mLayout, "pic_map", (TPLPalette*)mAllocatedMem);
     nw4r::lyt::Pane* pane =
         mLayout->GetRootPane()->FindPaneByName("pic_map", true);
-    setPaneVisible(pane, 1);
+    pane->SetVisible(true);
 }
 
 /* loadSelectedMapResource - Count down the map-select transition timer; when it
@@ -475,7 +475,7 @@ void CMapSel::loadSelectedMapResource() {
 void CMapSel::requestImage() {
     mImagePending = 1;
     mTimer = 1.0f;
-    setPaneVisible(mLayout->GetRootPane()->FindPaneByName("pic_map", true), 0);
+    mLayout->GetRootPane()->FindPaneByName("pic_map", true)->SetVisible(false);
 }
 
 /* updateCursor - Refresh the cursor position on the map grid: format the

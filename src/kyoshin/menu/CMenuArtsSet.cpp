@@ -20,7 +20,6 @@
 #include <cstddef>
 #include <nw4r/lyt.h>
 #include "kyoshin/code_80135FDC_Lyt.hpp"
-#include "kyoshin/CQuestWindow_Pane.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 
 // Unit-private imports (shared with code_80231950.cpp): see CMenuArtsSetImports.hpp.

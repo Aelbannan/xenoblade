@@ -96,17 +96,21 @@ namespace cf {
     };
 
     // -- Party slot block (work+0x1F98, CtrlObjectParam_GetSlotTableBase) ----------------
-    // Character row ids: arr1 = the 3 battle members (slot type 1), arr2 =
-    // the 6 reserve members (slot type 2). Membership tests walk arr1 then
-    // arr2 (two loops). Menus copy the whole 0x30 block by value.
-    struct CtrlObjectParamPartyIds {
-        // Row id `index`, counted through both groups. The index is unsigned: retail loops
+    // Character row ids, in three groups that retail also walks as one run of twelve
+    // (validate, NandSaveBuild). The groups are arrays of their own: retail tests
+    // `i < 3` before loading the same address from either one (BuildSlotItemLists),
+    // which a single array would fold. Menus copy the whole 0x30 block by value.
+    union CtrlObjectParamPartyIds {
+        // Row id `index`, counted through the groups. The index is unsigned: retail loops
         // add a separate byte offset to the base instead of walking a pointer.
-        int getId(u32 index) const { return arr1[index]; } // name-guess
+        int getId(u32 index) const { return all[index]; } // name-guess
 
-        int arr1[3];      // +0x00..0x0B
-        int arr2[6];      // +0x0C..0x23
-        int arr3[3];      // +0x24..0x2F (trailing ids, BuildSlotItemLists listC)
+        struct {
+            int arr1[3];  // +0x00..0x0B: the battle members (slot type 1)
+            int arr2[6];  // +0x0C..0x23: the reserve members (slot type 2)
+            int arr3[3];  // +0x24..0x2F: trailing ids (BuildSlotItemLists listC)
+        };
+        int all[12];
     };  // 0x30
 
     struct CtrlObjectParamSlots {

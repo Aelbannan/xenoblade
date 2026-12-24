@@ -500,19 +500,19 @@ void CKizunaTalkList::renderTalkRows() {
         sprintf(buf, "pic_pcbs%02d_00", dispIdx);
         nw4r::lyt::Pane* pane = this->mpLayout20->GetRootPane()->FindPaneByName(buf, true);
         if (pane) {
-            setPaneVisible(pane, (u8)i + this->mUnknown8A < this->mEntryArray.mCount);
+            pane->SetVisible((u8)i + this->mUnknown8A < this->mEntryArray.mCount);
         }
 
         sprintf(buf, "pic_pcbs%02d_01", dispIdx);
         pane = this->mpLayout20->GetRootPane()->FindPaneByName(buf, true);
         if (pane) {
-            setPaneVisible(pane, (u8)i + this->mUnknown8A < this->mEntryArray.mCount);
+            pane->SetVisible((u8)i + this->mUnknown8A < this->mEntryArray.mCount);
         }
 
         sprintf(buf, "pic_chbx%02d", dispIdx);
         pane = this->mpLayout20->GetRootPane()->FindPaneByName(buf, true);
         if (pane) {
-            setPaneVisible(pane, (u8)i + this->mUnknown8A < this->mEntryArray.mCount);
+            pane->SetVisible((u8)i + this->mUnknown8A < this->mEntryArray.mCount);
         }
 
         // Title / description text.
@@ -531,7 +531,7 @@ void CKizunaTalkList::renderTalkRows() {
         sprintf(buf, "pic_kizicon%02d", dispIdx);
         pane = this->mpLayout20->GetRootPane()->FindPaneByName(buf, true);
         if (pane) {
-            setPaneVisible(pane, (u8)i + this->mUnknown8A < this->mEntryArray.mCount);
+            pane->SetVisible((u8)i + this->mUnknown8A < this->mEntryArray.mCount);
         }
 
         // Affinity icon for the entry's required affinity value.
@@ -575,7 +575,7 @@ void CKizunaTalkList::renderTalkRows() {
             sprintf(buf, "pic_ch%02d", dispIdx);
             pane = mpLayout20->GetRootPane()->FindPaneByName(buf, true);
             if (pane != nullptr) {
-                setPaneVisible(pane, true);
+                pane->SetVisible(true);
             }
             break;
         case 1:
@@ -585,7 +585,7 @@ void CKizunaTalkList::renderTalkRows() {
             sprintf(buf, "pic_ch%02d", dispIdx);
             pane = mpLayout20->GetRootPane()->FindPaneByName(buf, true);
             if (pane != nullptr) {
-                setPaneVisible(pane, false);
+                pane->SetVisible(false);
             }
             break;
         case 2:
@@ -595,7 +595,7 @@ void CKizunaTalkList::renderTalkRows() {
             sprintf(buf, "pic_ch%02d", dispIdx);
             pane = mpLayout20->GetRootPane()->FindPaneByName(buf, true);
             if (pane != nullptr) {
-                setPaneVisible(pane, false);
+                pane->SetVisible(false);
             }
             break;
         case 3:
@@ -605,7 +605,7 @@ void CKizunaTalkList::renderTalkRows() {
             sprintf(buf, "pic_ch%02d", dispIdx);
             pane = mpLayout20->GetRootPane()->FindPaneByName(buf, true);
             if (pane != nullptr) {
-                setPaneVisible(pane, false);
+                pane->SetVisible(false);
             }
             break;
         }

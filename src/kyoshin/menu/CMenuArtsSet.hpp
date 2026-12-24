@@ -292,7 +292,6 @@ void ArtsElem_setDataByte(cf::CtrlObjectParamArtsRow* rows, s32 val, u32 idx, u3
 #include "kyoshin/CSysWin.hpp"
 #include "kyoshin/code_80135FDC_Bdat.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
-#include "kyoshin/CQuestWindow_Pane.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/CUICfManager_Res.hpp"
 

@@ -221,7 +221,7 @@ void CItemBoxGridSubMenu::GridSubMenu_SetupOptions(int arg) {
         sz.height = 80.0f;
         pane1->SetSize(sz);
 
-        CBaseCur::SetPaneTranslate(pane2, &nw4r::math::VEC3(0.0f, 3.0f, 0.0f));
+        pane2->SetTranslate(nw4r::math::VEC3(0.0f, 3.0f, 0.0f));
         break;
     }
     case 2: {
@@ -229,7 +229,7 @@ void CItemBoxGridSubMenu::GridSubMenu_SetupOptions(int arg) {
         sz.height = 100.0f;
         pane1->SetSize(sz);
 
-        CBaseCur::SetPaneTranslate(pane2, &nw4r::math::VEC3(0.0f, -17.0f, 0.0f));
+        pane2->SetTranslate(nw4r::math::VEC3(0.0f, -17.0f, 0.0f));
         break;
     }
     case 3: {
@@ -237,7 +237,7 @@ void CItemBoxGridSubMenu::GridSubMenu_SetupOptions(int arg) {
         sz.height = 120.0f;
         pane1->SetSize(sz);
 
-        CBaseCur::SetPaneTranslate(pane2, &nw4r::math::VEC3(0.0f, -37.0f, 0.0f));
+        pane2->SetTranslate(nw4r::math::VEC3(0.0f, -37.0f, 0.0f));
         break;
     }
     }

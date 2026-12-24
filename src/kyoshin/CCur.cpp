@@ -5,7 +5,6 @@
 #include "kyoshin/CBaseCur.hpp"
 #include "kyoshin/code_80135FDC.hpp"
 #include "kyoshin/CCur.hpp"
-#include "kyoshin/CQuestWindow_Pane.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 
 // Pane-name quad: its literals are the first strings this TU emits (one
@@ -139,14 +138,7 @@ void CBaseCur::cleanup() {
 // CBaseCur::setRootPaneTranslate: forward translation to root pane
 // ============================================================================
 void CBaseCur::setRootPaneTranslate(const nw4r::math::VEC3* trans) {
-    SetPaneTranslate(mpLayout->GetRootPane(), trans);
-}
-
-// ============================================================================
-// CBaseCur::SetPaneTranslate: set pane translate from VEC3
-// ============================================================================
-void CBaseCur::SetPaneTranslate(nw4r::lyt::Pane* pane, const nw4r::math::VEC3* trans) {
-    pane->SetTranslate(*trans);
+    mpLayout->GetRootPane()->SetTranslate(*trans);
 }
 
 // ============================================================================
@@ -248,8 +240,8 @@ void CCur09::initLayout() {
 // Retail reloads mpLayout/root pane for each lookup (no caching) - caching
 // the root pane changes MWCC's register allocation away from stmw r28-r31.
 void CCur09::SetTwoPanes(nw4r::math::VEC3 trans0, nw4r::math::VEC3 trans1) {
-    SetPaneTranslate(mpLayout->GetRootPane()->FindPaneByName(lbl_eu_80505DE8 + 0xd5, true), &trans0);
-    SetPaneTranslate(mpLayout->GetRootPane()->FindPaneByName(lbl_eu_80505DE8 + 0xe1, true), &trans1);
+    mpLayout->GetRootPane()->FindPaneByName(lbl_eu_80505DE8 + 0xd5, true)->SetTranslate(trans0);
+    mpLayout->GetRootPane()->FindPaneByName(lbl_eu_80505DE8 + 0xe1, true)->SetTranslate(trans1);
 }
 
 // ============================================================================
@@ -279,8 +271,8 @@ void CCur11::initLayout() {
 // Same no-caching shape as CCur09::SetTwoPanes (retail reloads root pane twice).
 void CCur11::ShowTwoPanes(bool visible) {
     if (mpLayout == nullptr) return;
-    setPaneVisible(mpLayout->GetRootPane()->FindPaneByName(lbl_eu_80505DE8 + 0x13d, true), visible);
-    setPaneVisible(mpLayout->GetRootPane()->FindPaneByName(lbl_eu_80505DE8 + 0x14d, true), visible);
+    mpLayout->GetRootPane()->FindPaneByName(lbl_eu_80505DE8 + 0x13d, true)->SetVisible(visible);
+    mpLayout->GetRootPane()->FindPaneByName(lbl_eu_80505DE8 + 0x14d, true)->SetVisible(visible);
 }
 
 // ============================================================================
@@ -399,7 +391,7 @@ void CCur22::HighlightPane(u8 index) {
             visible = true;
         }
         nw4r::lyt::Pane* pane = mpLayout->GetRootPane()->FindPaneByName(sCurPaneNameTable[i], true);
-        setPaneVisible(pane, visible);
+        pane->SetVisible(visible);
     }
 }
 
@@ -409,10 +401,10 @@ void CCur22::HighlightPane(u8 index) {
 // ============================================================================
 void CCur22::PlacePaneByIndex(const nw4r::math::VEC3* trans, u8 index) {
     if (index == 4) {
-        SetPaneTranslate(mpLayout->GetRootPane(), trans);
+        mpLayout->GetRootPane()->SetTranslate(*trans);
     } else {
         nw4r::lyt::Pane* pane = mpLayout->GetRootPane()->FindPaneByName(sCurPaneNameTable[index], true);
-        SetPaneTranslate(pane, trans);
+        pane->SetTranslate(*trans);
     }
 }
 
@@ -424,7 +416,7 @@ void CCur22::PlacePaneByIndex(const nw4r::math::VEC3* trans, u8 index) {
 void CCur22::ShowPane(u8 index, u8) {
     if (index >= 4) return;
     nw4r::lyt::Pane* pane = mpLayout->GetRootPane()->FindPaneByName(sCurPaneNameTable[index], true);
-    setPaneVisible(pane, 1);
+    pane->SetVisible(true);
 }
 
 // ============================================================================
@@ -454,18 +446,18 @@ void CSubCur::initLayout() {
 // ============================================================================
 void CSubCur::ShowTwoSubPanes(bool visible) {
     if (mpLayout == nullptr) return;
-    setPaneVisible(mpLayout->GetRootPane()->FindPaneByName(lbl_eu_80505DE8 + 0x3e9, true), visible);
-    setPaneVisible(mpLayout->GetRootPane()->FindPaneByName(lbl_eu_80505DE8 + 0x3f7, true), visible);
+    mpLayout->GetRootPane()->FindPaneByName(lbl_eu_80505DE8 + 0x3e9, true)->SetVisible(visible);
+    mpLayout->GetRootPane()->FindPaneByName(lbl_eu_80505DE8 + 0x3f7, true)->SetVisible(visible);
 }
 
 // ============================================================================
 // CSubCur::BothSubPanesOn: check if both subcur panes are visible/active
-// Returns 1 if both named panes return non-zero from isPaneVisible, 0 otherwise.
+// Returns 1 if both named panes are visible, 0 otherwise.
 // ============================================================================
 int CSubCur::BothSubPanesOn() {
     if (mpLayout == nullptr) return 0;
-    u32 result0 = isPaneVisible(mpLayout->GetRootPane()->FindPaneByName(lbl_eu_80505DE8 + 0x3e9, true));
-    u32 result1 = isPaneVisible(mpLayout->GetRootPane()->FindPaneByName(lbl_eu_80505DE8 + 0x3f7, true));
+    u32 result0 = mpLayout->GetRootPane()->FindPaneByName(lbl_eu_80505DE8 + 0x3e9, true)->IsVisible();
+    u32 result1 = mpLayout->GetRootPane()->FindPaneByName(lbl_eu_80505DE8 + 0x3f7, true)->IsVisible();
     return (result0 != 0 && result1 != 0) ? 1 : 0;
 }
 

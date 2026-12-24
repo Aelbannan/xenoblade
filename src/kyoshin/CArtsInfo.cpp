@@ -2241,16 +2241,16 @@ bool CArtsInfo::OnFileEvent(CEventFile* event) {
 
         // Detail panes on layout2: shift the info group to its fixed x
         // position, then hide each extra pane.
-        nw4r::lyt::Pane* pane = (mpLayout2->GetRootPane())->FindPaneByName("nul_inf", true);
+        nw4r::lyt::Pane* pane = mpLayout2->GetRootPane()->FindPaneByName("nul_inf", true);
         nw4r::math::VEC3 trans = pane->GetTranslate();
         trans.x = 476.0f;
         pane->SetTranslate(trans);
-        setPaneVisible((mpLayout2->GetRootPane())->FindPaneByName("pic_bl", true), 0);
-        setPaneVisible((mpLayout2->GetRootPane())->FindPaneByName("nul_arw", true), 0);
-        setPaneVisible((mpLayout2->GetRootPane())->FindPaneByName("txt_aptit", true), 0);
-        setPaneVisible((mpLayout2->GetRootPane())->FindPaneByName("txt_ap", true), 0);
-        setPaneVisible((mpLayout2->GetRootPane())->FindPaneByName("nul_meswin", true), 0);
-        pane = (mpLayout2->GetRootPane())->FindPaneByName("txt_value02_02", true);
+        mpLayout2->GetRootPane()->FindPaneByName("pic_bl", true)->SetVisible(false);
+        mpLayout2->GetRootPane()->FindPaneByName("nul_arw", true)->SetVisible(false);
+        mpLayout2->GetRootPane()->FindPaneByName("txt_aptit", true)->SetVisible(false);
+        mpLayout2->GetRootPane()->FindPaneByName("txt_ap", true)->SetVisible(false);
+        mpLayout2->GetRootPane()->FindPaneByName("nul_meswin", true)->SetVisible(false);
+        pane = mpLayout2->GetRootPane()->FindPaneByName("txt_value02_02", true);
 
         // Snapshot the message pane's two vertex-colour pairs into the sbss
         // colour globals.

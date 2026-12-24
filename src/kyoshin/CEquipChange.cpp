@@ -1034,7 +1034,7 @@ void CEquipChange::RebuildCursorList() {
             sprintf(iconPane, "pic_crys%02d", i);
             sprintf(slotPane, "pic_slot%02d", i);
             nw4r::lyt::Pane* pane = field_34->GetRootPane()->FindPaneByName(slotPane, true);
-            setPaneVisible(pane, true);
+            pane->SetVisible(true);
             TPLPalette* tex =
                 static_cast<TPLPalette*>(field_2C->GetResource('timg', "mf00_com00_dmy.tpl", NULL));
             if (i < slotNum) {
@@ -1091,7 +1091,7 @@ void CEquipChange::RebuildCursorList() {
             } else {
                 mSlotMarks[slotCount++] = 0;
                 sprintf(text, "%s", BdatTouchStringCell("MNU_item", "name", 109));
-                setPaneVisible(pane, false);
+                pane->SetVisible(false);
             }
             LayoutSetTextBoxText(field_34, gemPane, text, 0);
             LayoutSetTextBoxText(field_34, gemPane1, text, 0);
@@ -1115,7 +1115,7 @@ void CEquipChange::RebuildCursorList() {
         sprintf(iconPane, "pic_crys%02d", i + 3);
         sprintf(slotPane, "pic_slot%02d", i + 3);
         nw4r::lyt::Pane* pane = field_34->GetRootPane()->FindPaneByName(slotPane, true);
-        setPaneVisible(pane, true);
+        pane->SetVisible(true);
         TPLPalette* tex =
             static_cast<TPLPalette*>(field_2C->GetResource('timg', "mf00_com00_dmy.tpl", NULL));
         CItemData* item = armor[i];
@@ -1183,7 +1183,7 @@ void CEquipChange::RebuildCursorList() {
             } else {
                 mSlotMarks[slotCount++] = 0;
                 sprintf(text, "%s", BdatTouchStringCell("MNU_item", "name", 109));
-                setPaneVisible(pane, false);
+                pane->SetVisible(false);
             }
         } else {
             char* none = BdatTouchStringCell("MNU_item", "name", 109);
@@ -1191,7 +1191,7 @@ void CEquipChange::RebuildCursorList() {
             LayoutSetTextBoxFmtValue(field_34, namePane1, none, 0);
             mSlotMarks[slotCount++] = 0;
             sprintf(text, "%s", none);
-            setPaneVisible(pane, false);
+            pane->SetVisible(false);
         }
         LayoutSetTextBoxText(field_34, gemPane, text, 0);
         LayoutSetTextBoxText(field_34, gemPane1, text, 0);

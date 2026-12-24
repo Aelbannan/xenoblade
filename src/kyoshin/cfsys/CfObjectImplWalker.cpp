@@ -989,7 +989,7 @@ void cf::CfObjectImplWalker::tryStartBattle() {
         }
         // Scan the 9 party members (battle then reserve) for status 0x8F.
         int found = 0;
-        int* base = CtrlObjectParam_GetSlotTableBase()->ids.arr1;
+        int* base = CtrlObjectParam_GetSlotTableBase()->ids.all;
         for (int j = 0; j < 9; j++) {
             if (base[j] != 0 &&
                 CtrlObjectParam_GetCharEntry((u16)base[j])->mStatusTable.TestBit(0x8f) != 0) {

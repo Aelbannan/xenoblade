@@ -14,7 +14,7 @@
  * at +0x0, zeroed words, and byte flags (+0x19 starts at 1). The +0x8/+0xC/
  * +0x10/+0x14 words are pointers: +0x8/+0xC are anim transforms (frames at
  * +0x10 enabled/set by CPassiveSkillInit_stepMode1), and +0x10/+0x14 are panes shown via
- * setPaneVisible. */
+ * SetVisible. */
 struct UI_PassiveSkillInit {
     UI_PassiveSkillInit(nw4r::lyt::ArcResourceAccessor* accessor);
     ~UI_PassiveSkillInit() {}
@@ -55,7 +55,7 @@ public:
     // By value: updateStatePanes copies each ScalePaneWorldPos result into an
     // argument slot before the call (same shape as CItemBoxPage::SetPos).
     void setPos(nw4r::math::VEC3 pos) {
-        CBaseCur::SetPaneTranslate(mpLayout->GetRootPane(), &pos);
+        mpLayout->GetRootPane()->SetTranslate(pos);
     }
 
     nw4r::lyt::ArcResourceAccessor* mArcResAcc; // +0x04
@@ -364,9 +364,6 @@ extern const u8 sPassiveSkillCharRows[8][8];
 
 // Pane colour setter (retail symbol unmangled): applies the two colours to
 // the pane (CItemBoxLine.hpp convention; PaneMatSetTevColorsByName is the layout form).
-
-// setPaneVisible (declared in CQuestWindow_Pane.hpp) sets a pane's visible
-// flag; isPaneVisible queries it and is declared once in CTitleAHelp.hpp.
 
 // Message-table lookup used by CPassiveSkillInfo::setSlotNamePanes (retail symbol unmangled):
 // returns the u16 id for (table, label, category).

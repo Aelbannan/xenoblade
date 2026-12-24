@@ -468,7 +468,7 @@ void rebuildPartySelect(CPartyState* partyState) {
         sprintf(buf78, "nul_pc%02d", partyState->field_0x4F[i]);
         if (i >= count) {
             nw4r::lyt::Pane* pane = partyState->mLayout->GetRootPane()->FindPaneByName(buf78, true);
-            setPaneVisible(pane, 0);
+            pane->SetVisible(false);
             continue;
         }
         u32 member = GetCollectedFlagByte(i);
@@ -514,9 +514,9 @@ void rebuildPartySelect(CPartyState* partyState) {
             sprintf(buf78, "nul_sklcat%02d", i + 1);
             nw4r::lyt::Pane* pane = partyState->mLayout->GetRootPane()->FindPaneByName(buf78, true);
             if (data2->mParam.unk15F0 == 1 || isSkillLocked()) {
-                setPaneVisible(pane, 0);
+                pane->SetVisible(false);
             } else {
-                setPaneVisible(pane, 1);
+                pane->SetVisible(true);
                 sprintf(buf78, "mf20_skl01_pc%02dcat%02d.tpl", member, data2->mStatusTable.field_0x89C + 1);
                 TPLPalette* tex = static_cast<TPLPalette*>(partyState->mArcResAcc->GetResource(0x74696D67, buf78, 0));
                 if (tex != NULL) {
@@ -532,7 +532,7 @@ void rebuildPartySelect(CPartyState* partyState) {
         if (k >= count2) {
             sprintf(buf38, "pic_guest%02d_bs", k + 1);
             nw4r::lyt::Pane* pane = partyState->mLayout->GetRootPane()->FindPaneByName(buf38, true);
-            setPaneVisible(pane, 0);
+            pane->SetVisible(false);
             continue;
         }
         u8 m2 = GetCollectedFlagWord8(k);

@@ -288,7 +288,7 @@ void CQstLogInfo::UpdateNameIconPane(const char* table, u32 key, u8 v) {
     }
     if (res != 0) {
         PaneSetTexPalette(pane, res);
-        setPaneVisible(pane, 1);
+        pane->SetVisible(true);
     }
 }
 
@@ -349,13 +349,13 @@ void CQstLogInfo::UpdateBandObjectives(const char* table, u32 key, u8 v) {
                                 "info_prog", key);
         LayoutSetTextBoxFmtValue(mLayout, "txt_subtit01", s,
                       mTagProcessor);
-        setPaneVisible(mLayout->GetRootPane()->FindPaneByName(
-                          "txt_subtit01", true), 1);
-        setPaneVisible(mLayout->GetRootPane()->FindPaneByName(
-                          "pic_chbx01", true), 1);
+        mLayout->GetRootPane()->FindPaneByName(
+                          "txt_subtit01", true)->SetVisible(true);
+        mLayout->GetRootPane()->FindPaneByName(
+                          "pic_chbx01", true)->SetVisible(true);
         if (v > 1) {
-            setPaneVisible(mLayout->GetRootPane()->FindPaneByName(
-                              "pic_ch01", true), 1);
+            mLayout->GetRootPane()->FindPaneByName(
+                              "pic_ch01", true)->SetVisible(true);
         }
         idx = 1;
         if (v >= 0x6F) {
@@ -376,15 +376,15 @@ void CQstLogInfo::UpdateBandObjectives(const char* table, u32 key, u8 v) {
                                          bufE8, key);
                 sprintf(bufE8, "txt_subtit%02d", 2);
                 LayoutSetTextBoxFmtValue(mLayout, bufE8, s2, mTagProcessor);
-                setPaneVisible(mLayout->GetRootPane()->FindPaneByName(
-                                  bufE8, true), 1);
+                mLayout->GetRootPane()->FindPaneByName(
+                                  bufE8, true)->SetVisible(true);
                 sprintf(bufE8, "pic_chbx%02d", 2);
-                setPaneVisible(mLayout->GetRootPane()->FindPaneByName(
-                                  bufE8, true), 1);
+                mLayout->GetRootPane()->FindPaneByName(
+                                  bufE8, true)->SetVisible(true);
                 if (v >= 0x79) {
                     sprintf(bufE8, "pic_ch%02d", 2);
-                    setPaneVisible(mLayout->GetRootPane()->FindPaneByName(
-                                      bufE8, true), 1);
+                    mLayout->GetRootPane()->FindPaneByName(
+                                      bufE8, true)->SetVisible(true);
                 }
                 idx = 2;
             }
@@ -407,15 +407,15 @@ void CQstLogInfo::UpdateBandObjectives(const char* table, u32 key, u8 v) {
                                          bufC8, key);
                 sprintf(bufC8, "txt_subtit%02d", idx + 1);
                 LayoutSetTextBoxFmtValue(mLayout, bufC8, s2, mTagProcessor);
-                setPaneVisible(mLayout->GetRootPane()->FindPaneByName(
-                                  bufC8, true), 1);
+                mLayout->GetRootPane()->FindPaneByName(
+                                  bufC8, true)->SetVisible(true);
                 sprintf(bufC8, "pic_chbx%02d", idx + 1);
-                setPaneVisible(mLayout->GetRootPane()->FindPaneByName(
-                                  bufC8, true), 1);
+                mLayout->GetRootPane()->FindPaneByName(
+                                  bufC8, true)->SetVisible(true);
                 if (v >= 0x83) {
                     sprintf(bufC8, "pic_ch%02d", idx + 1);
-                    setPaneVisible(mLayout->GetRootPane()->FindPaneByName(
-                                      bufC8, true), 1);
+                    mLayout->GetRootPane()->FindPaneByName(
+                                      bufC8, true)->SetVisible(true);
                 }
                 idx++;
             }
@@ -438,15 +438,15 @@ void CQstLogInfo::UpdateBandObjectives(const char* table, u32 key, u8 v) {
                                          bufA8, key);
                 sprintf(bufA8, "txt_subtit%02d", idx + 1);
                 LayoutSetTextBoxFmtValue(mLayout, bufA8, s2, mTagProcessor);
-                setPaneVisible(mLayout->GetRootPane()->FindPaneByName(
-                                  bufA8, true), 1);
+                mLayout->GetRootPane()->FindPaneByName(
+                                  bufA8, true)->SetVisible(true);
                 sprintf(bufA8, "pic_chbx%02d", idx + 1);
-                setPaneVisible(mLayout->GetRootPane()->FindPaneByName(
-                                  bufA8, true), 1);
+                mLayout->GetRootPane()->FindPaneByName(
+                                  bufA8, true)->SetVisible(true);
                 if (v >= 0xFC) {
                     sprintf(bufA8, "pic_ch%02d", idx + 1);
-                    setPaneVisible(mLayout->GetRootPane()->FindPaneByName(
-                                      bufA8, true), 1);
+                    mLayout->GetRootPane()->FindPaneByName(
+                                      bufA8, true)->SetVisible(true);
                 }
                 idx++;
             }
@@ -457,15 +457,15 @@ void CQstLogInfo::UpdateBandObjectives(const char* table, u32 key, u8 v) {
                                          "info_report", key);
                 sprintf(buf88, "txt_subtit%02d", idx + 1);
                 LayoutSetTextBoxFmtValue(mLayout, buf88, s2, mTagProcessor);
-                setPaneVisible(mLayout->GetRootPane()->FindPaneByName(
-                                  buf88, true), 1);
+                mLayout->GetRootPane()->FindPaneByName(
+                                  buf88, true)->SetVisible(true);
                 sprintf(buf88, "pic_chbx%02d", idx + 1);
-                setPaneVisible(mLayout->GetRootPane()->FindPaneByName(
-                                  buf88, true), 1);
+                mLayout->GetRootPane()->FindPaneByName(
+                                  buf88, true)->SetVisible(true);
                 if (v >= 0xFE) {
                     sprintf(buf88, "pic_ch%02d", idx + 1);
-                    setPaneVisible(mLayout->GetRootPane()->FindPaneByName(
-                                      buf88, true), 1);
+                    mLayout->GetRootPane()->FindPaneByName(
+                                      buf88, true)->SetVisible(true);
                 }
                 idx++;
             }
@@ -478,25 +478,25 @@ void CQstLogInfo::UpdateBandObjectives(const char* table, u32 key, u8 v) {
                                 "info_end_A", key);
             sprintf(buf68, "txt_subtit%02d", idx + 1);
             LayoutSetTextBoxFmtValue(mLayout, buf68, s2, mTagProcessor);
-            setPaneVisible(mLayout->GetRootPane()->FindPaneByName(
-                              buf68, true), 1);
+            mLayout->GetRootPane()->FindPaneByName(
+                              buf68, true)->SetVisible(true);
         }
     } else {
         char* s = BdatGetPtrDirect((const void*)mBdatTable,
                                 "info_prog", key);
         LayoutSetTextBoxFmtValue(mLayout, "txt_subtit01", s,
                       mTagProcessor);
-        setPaneVisible(mLayout->GetRootPane()->FindPaneByName(
-                          "txt_subtit01", true), 1);
-        setPaneVisible(mLayout->GetRootPane()->FindPaneByName(
-                          "pic_chbx01", true), 1);
+        mLayout->GetRootPane()->FindPaneByName(
+                          "txt_subtit01", true)->SetVisible(true);
+        mLayout->GetRootPane()->FindPaneByName(
+                          "pic_chbx01", true)->SetVisible(true);
         u32 kind = (s32)v >= 0xFC ? v - 1 : v;
         CFlagBuffer* queryBuf = UIWin_BuildFlagBuf(key);
         bool odd = kind & 1;
         u32 notOdd = !odd;
         if (queryBuf->queryItemAvail(notOdd, 0) != 0) {
-            setPaneVisible(mLayout->GetRootPane()->FindPaneByName(
-                              "pic_ch01", true), 1);
+            mLayout->GetRootPane()->FindPaneByName(
+                              "pic_ch01", true)->SetVisible(true);
         }
         idx = 1;
         for (u8 i = 0; i < 3; i++) {
@@ -516,23 +516,23 @@ void CQstLogInfo::UpdateBandObjectives(const char* table, u32 key, u8 v) {
                                          buf48, key);
                 sprintf(buf48, "txt_subtit%02d", idx + 1);
                 LayoutSetTextBoxFmtValue(mLayout, buf48, s2, mTagProcessor);
-                setPaneVisible(mLayout->GetRootPane()->FindPaneByName(
-                                  buf48, true), 1);
+                mLayout->GetRootPane()->FindPaneByName(
+                                  buf48, true)->SetVisible(true);
                 sprintf(buf48, "pic_chbx%02d", idx + 1);
-                setPaneVisible(mLayout->GetRootPane()->FindPaneByName(
-                                  buf48, true), 1);
+                mLayout->GetRootPane()->FindPaneByName(
+                                  buf48, true)->SetVisible(true);
                 if (i == 3) {
                     if (v >= 0xFC) {
                         sprintf(buf48, "pic_ch%02d", idx + 1);
-                        setPaneVisible(mLayout->GetRootPane()->FindPaneByName(
-                                          buf48, true), 1);
+                        mLayout->GetRootPane()->FindPaneByName(
+                                          buf48, true)->SetVisible(true);
                         idx++;
                     }
                 } else {
                     if (queryBuf->queryItemAvail(notOdd, i + 1) != 0) {
                         sprintf(buf48, "pic_ch%02d", idx + 1);
-                        setPaneVisible(mLayout->GetRootPane()->FindPaneByName(
-                                          buf48, true), 1);
+                        mLayout->GetRootPane()->FindPaneByName(
+                                          buf48, true)->SetVisible(true);
                     }
                     idx++;
                 }
@@ -544,15 +544,15 @@ void CQstLogInfo::UpdateBandObjectives(const char* table, u32 key, u8 v) {
                                          "info_report", key);
                 sprintf(buf28, "txt_subtit%02d", idx + 1);
                 LayoutSetTextBoxFmtValue(mLayout, buf28, s2, mTagProcessor);
-                setPaneVisible(mLayout->GetRootPane()->FindPaneByName(
-                                  buf28, true), 1);
+                mLayout->GetRootPane()->FindPaneByName(
+                                  buf28, true)->SetVisible(true);
                 sprintf(buf28, "pic_chbx%02d", idx + 1);
-                setPaneVisible(mLayout->GetRootPane()->FindPaneByName(
-                                  buf28, true), 1);
+                mLayout->GetRootPane()->FindPaneByName(
+                                  buf28, true)->SetVisible(true);
                 if (v >= 0xFE) {
                     sprintf(buf28, "pic_ch%02d", idx + 1);
-                    setPaneVisible(mLayout->GetRootPane()->FindPaneByName(
-                                      buf28, true), 1);
+                    mLayout->GetRootPane()->FindPaneByName(
+                                      buf28, true)->SetVisible(true);
                 }
                 idx++;
             }
@@ -565,8 +565,8 @@ void CQstLogInfo::UpdateBandObjectives(const char* table, u32 key, u8 v) {
                                 "info_end_A", key);
             sprintf(buf8, "txt_subtit%02d", idx + 1);
             LayoutSetTextBoxFmtValue(mLayout, buf8, s2, mTagProcessor);
-            setPaneVisible(mLayout->GetRootPane()->FindPaneByName(
-                              buf8, true), 1);
+            mLayout->GetRootPane()->FindPaneByName(
+                              buf8, true)->SetVisible(true);
         }
     }
 }
@@ -777,38 +777,38 @@ void CQstLogInfo::ClearAllLogPanes() {
     LayoutSetTextBoxFmtValue(mLayout, "txt_man", "", 0);
     LayoutSetTextBoxFmtValue(mLayout, "txt_map", "", 0);
     LayoutSetTextBoxFmtValue(mLayout, "txt_exp", "", 0);
-    setPaneVisible(mLayout->GetRootPane()->FindPaneByName(
-                      "pic_icon_tit", true), 0);
+    mLayout->GetRootPane()->FindPaneByName(
+                      "pic_icon_tit", true)->SetVisible(false);
     LayoutSetTextBoxFmtValue(mLayout, "txt_subtit01", "", 0);
     LayoutSetTextBoxFmtValue(mLayout, "txt_subtit02", "", 0);
     LayoutSetTextBoxFmtValue(mLayout, "txt_subtit03", "", 0);
     LayoutSetTextBoxFmtValue(mLayout, "txt_subtit04", "", 0);
     LayoutSetTextBoxFmtValue(mLayout, "txt_subtit05", "", 0);
     LayoutSetTextBoxFmtValue(mLayout, "txt_subtit06", "", 0);
-    setPaneVisible(mLayout->GetRootPane()->FindPaneByName(
-                      "pic_chbx01", true), 0);
-    setPaneVisible(mLayout->GetRootPane()->FindPaneByName(
-                      "pic_chbx02", true), 0);
-    setPaneVisible(mLayout->GetRootPane()->FindPaneByName(
-                      "pic_chbx03", true), 0);
-    setPaneVisible(mLayout->GetRootPane()->FindPaneByName(
-                      "pic_chbx04", true), 0);
-    setPaneVisible(mLayout->GetRootPane()->FindPaneByName(
-                      "pic_chbx05", true), 0);
-    setPaneVisible(mLayout->GetRootPane()->FindPaneByName(
-                      "pic_chbx06", true), 0);
-    setPaneVisible(mLayout->GetRootPane()->FindPaneByName(
-                      "pic_ch01", true), 0);
-    setPaneVisible(mLayout->GetRootPane()->FindPaneByName(
-                      "pic_ch02", true), 0);
-    setPaneVisible(mLayout->GetRootPane()->FindPaneByName(
-                      "pic_ch03", true), 0);
-    setPaneVisible(mLayout->GetRootPane()->FindPaneByName(
-                      "pic_ch04", true), 0);
-    setPaneVisible(mLayout->GetRootPane()->FindPaneByName(
-                      "pic_ch05", true), 0);
-    setPaneVisible(mLayout->GetRootPane()->FindPaneByName(
-                      "pic_ch06", true), 0);
+    mLayout->GetRootPane()->FindPaneByName(
+                      "pic_chbx01", true)->SetVisible(false);
+    mLayout->GetRootPane()->FindPaneByName(
+                      "pic_chbx02", true)->SetVisible(false);
+    mLayout->GetRootPane()->FindPaneByName(
+                      "pic_chbx03", true)->SetVisible(false);
+    mLayout->GetRootPane()->FindPaneByName(
+                      "pic_chbx04", true)->SetVisible(false);
+    mLayout->GetRootPane()->FindPaneByName(
+                      "pic_chbx05", true)->SetVisible(false);
+    mLayout->GetRootPane()->FindPaneByName(
+                      "pic_chbx06", true)->SetVisible(false);
+    mLayout->GetRootPane()->FindPaneByName(
+                      "pic_ch01", true)->SetVisible(false);
+    mLayout->GetRootPane()->FindPaneByName(
+                      "pic_ch02", true)->SetVisible(false);
+    mLayout->GetRootPane()->FindPaneByName(
+                      "pic_ch03", true)->SetVisible(false);
+    mLayout->GetRootPane()->FindPaneByName(
+                      "pic_ch04", true)->SetVisible(false);
+    mLayout->GetRootPane()->FindPaneByName(
+                      "pic_ch05", true)->SetVisible(false);
+    mLayout->GetRootPane()->FindPaneByName(
+                      "pic_ch06", true)->SetVisible(false);
     LayoutSetTextBoxFmtValue(mLayout, "txt_item01", "", 0);
     LayoutSetTextBoxFmtValue(mLayout, "txt_item02", "", 0);
     LayoutSetTextBoxFmtValue(mLayout, "txt_item03", "", 0);

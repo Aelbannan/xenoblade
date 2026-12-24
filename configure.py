@@ -495,7 +495,7 @@ config.libs = [
             # out-of-line copies of small hook-setter helpers that -inline auto inlined into
             # every caller (dead-stripped by mwld).
             Object(NonMatching, "kyoshin/cf/CtrlMoveEne.cpp"),
-            Object(NonMatching, "kyoshin/cf/CtrlNpc.cpp"),
+            Object(Matching, "kyoshin/cf/CtrlNpc.cpp"),
             Object(Matching, "kyoshin/cf/CtrlPad.cpp", extra_cflags=["-inline noauto"]),
             Object(NonMatching, "kyoshin/cf/CtrlPc.cpp", extra_cflags=["-inline noauto"]),
             Object(Matching, "kyoshin/cf/CtrlRemote.cpp"),
@@ -542,7 +542,7 @@ config.libs = [
             Object(Matching, "kyoshin/menu/CMenuQuestLog.cpp",
                    extra_cflags=["-O4,s", "-func_align 4"]),
             Object(NonMatching, "kyoshin/menu/CMenuSymbolMark.cpp"),
-            Object(NonMatching, "kyoshin/CQuestWindow.cpp", extra_cflags=["-O4,s", "-func_align 4", "-inline noauto"]),
+            Object(Matching, "kyoshin/CQuestWindow.cpp", extra_cflags=["-O4,s", "-func_align 4", "-inline noauto"]),
             # One retail TU holds CSystemWindow + CSysWinSelect (adjustor thunks of both
             # classes trail CSysWinSelect's code; vtables/RTTI emitted in reverse order).
             Object(Matching, "kyoshin/CSystemWindow.cpp"),

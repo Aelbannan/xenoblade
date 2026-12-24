@@ -43,9 +43,9 @@ void KizunaCurInitLayout(CPcKizunaCur* pKizunaCur) {
     pKizunaCur->mpLayout->SetAnimationEnable(pKizunaCur->mpAnim0, true);
     pKizunaCur->mpLayout->Animate(0);
     nw4r::lyt::Pane* p1 = pKizunaCur->mpLayout->GetRootPane()->FindPaneByName("nul_curs02", true);
-    setPaneVisible(p1, 0);
+    p1->SetVisible(false);
     nw4r::lyt::Pane* p2 = pKizunaCur->mpLayout->GetRootPane()->FindPaneByName("nul_curs03", true);
-    setPaneVisible(p2, 0);
+    p2->SetVisible(false);
     pKizunaCur->mpLayout->GetRootPane()->SetScale(nw4r::math::VEC2(0.78f, 0.78f));
 }
 
@@ -171,9 +171,8 @@ void CPcKizunagram::close() {
     if (mStateByte2 != 2) return;
     mStateByte2 = 3;
     mIsOpen = 0;
-    setPaneVisible(mKizunaCur.mpLayout->GetRootPane()
-                      ->FindPaneByName("nul_curs02", true),
-                  0);
+    mKizunaCur.mpLayout->GetRootPane()
+                      ->FindPaneByName("nul_curs02", true)->SetVisible(false);
     playUISound(6);
 }
 
@@ -210,9 +209,8 @@ void CPcKizunagram::finishOpening() {
     mStateByte2 = 2;
     mIsOpen = 1;
     placeCursor();
-    setPaneVisible(mKizunaCur.mpLayout->GetRootPane()
-                      ->FindPaneByName("nul_curs02", true),
-                  1);
+    mKizunaCur.mpLayout->GetRootPane()
+                      ->FindPaneByName("nul_curs02", true)->SetVisible(true);
 }
 
 // Dispatch on the state byte at +0x44; each branch is a tail call.
@@ -248,7 +246,7 @@ void CPcKizunagram::refreshRows() {
         nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName(paneName, true);
         if (checkRowAvailable(table, (u8)n) != 0) {
             // --- selected row ---
-            if (pane != 0) setPaneVisible(pane, 1);
+            if (pane != 0) pane->SetVisible(true);
             if (checkRowHighlight(table, (u8)n) != 0) {
                 PaneSetVtxColorAll(pane, 0x777777FF);
             }
@@ -265,21 +263,21 @@ void CPcKizunagram::refreshRows() {
                 }
                 char* str = BdatTouchStringCell("JNL_PClinelist", "pain2", e8 + 1);
                 nw4r::lyt::Pane* p = mLayout->GetRootPane()->FindPaneByName(str, true);
-                if (p != 0) setPaneVisible(p, visible);
+                if (p != 0) p->SetVisible(visible);
                 if (visible != 0) {
                     u32 tex = (u32)mArcRes->GetResource('timg', "mf40_kiz_pclin_n.tpl", 0);
                     if (tex != 0) PaneSetTexPalette(p, (TPLPalette*)tex);
                 }
                 char* str2 = BdatTouchStringCell("JNL_PClinelist", "icon_pain", e8 + 1);
                 nw4r::lyt::Pane* p2 = mLayout->GetRootPane()->FindPaneByName(str2, true);
-                if (p2 != 0) setPaneVisible(p2, 0);
+                if (p2 != 0) p2->SetVisible(false);
                 char* str3 = BdatTouchStringCell("JNL_PClinelist", "txt_pain", e8 + 1);
                 nw4r::lyt::Pane* p3 = mLayout->GetRootPane()->FindPaneByName(str3, true);
-                if (p3 != 0) setPaneVisible(p3, 0);
+                if (p3 != 0) p3->SetVisible(false);
             }
         } else {
             // --- deselected row ---
-            if (pane != 0) setPaneVisible(pane, 0);
+            if (pane != 0) pane->SetVisible(false);
             if ((u8)n == 5) {
                 if (CtrlRemote_TouchBitByArg(0x20) <
                     (u16)BdatGetU16ByTableKey("JNL_PCrelatelist", "flg_s1", 5)) {
@@ -291,13 +289,13 @@ void CPcKizunagram::refreshRows() {
                 u8 e8 = BdatGetU8Direct((const void*)table, (const char*)buf, (u8)n);
                 char* str = BdatTouchStringCell("JNL_PClinelist", "pain2", e8 + 1);
                 nw4r::lyt::Pane* p = mLayout->GetRootPane()->FindPaneByName(str, true);
-                if (p != 0) setPaneVisible(p, 0);
+                if (p != 0) p->SetVisible(false);
                 char* str2 = BdatTouchStringCell("JNL_PClinelist", "icon_pain", e8 + 1);
                 nw4r::lyt::Pane* p2 = mLayout->GetRootPane()->FindPaneByName(str2, true);
-                if (p2 != 0) setPaneVisible(p2, 0);
+                if (p2 != 0) p2->SetVisible(false);
                 char* str3 = BdatTouchStringCell("JNL_PClinelist", "txt_pain", e8 + 1);
                 nw4r::lyt::Pane* p3 = mLayout->GetRootPane()->FindPaneByName(str3, true);
-                if (p3 != 0) setPaneVisible(p3, 0);
+                if (p3 != 0) p3->SetVisible(false);
             }
         }
     }
@@ -330,7 +328,7 @@ void KizunagramBuildRowLookup(CPcKizunagram* pKizunagram) {
         char* str1 = BdatTouchStringCell("JNL_PClinelist", "pain2", id);
         nw4r::lyt::Pane* pane = pKizunagram->mLayout->GetRootPane()->FindPaneByName(str1, true);
         if (pane == 0) continue;
-        if (isPaneVisible(pane) == 0) continue;
+        if (pane->IsVisible() == 0) continue;
 
         // Select a resource name for the mood/face texture by affinity value.
         const char* s1 = 0;
@@ -369,13 +367,13 @@ void KizunagramBuildRowLookup(CPcKizunagram* pKizunagram) {
         if (tex2 != 0) {
             nw4r::lyt::Pane* pane2 = pKizunagram->mLayout->GetRootPane()->FindPaneByName(str2, true);
             PaneSetTexPalette(pane2, (TPLPalette*)tex2);
-            if (pane2 != 0) setPaneVisible(pane2, 1);
+            if (pane2 != 0) pane2->SetVisible(true);
         }
 
         char* str3 = BdatTouchStringCell("JNL_PClinelist", "txt_pain", id);
         setLayoutTextBoxNumber(pKizunagram->mLayout, str3, val);
         nw4r::lyt::Pane* pane3 = pKizunagram->mLayout->GetRootPane()->FindPaneByName(str3, true);
-        if (pane3 != 0) setPaneVisible(pane3, 1);
+        if (pane3 != 0) pane3->SetVisible(true);
     }
 }
 
@@ -471,7 +469,7 @@ void CPcKizunagram::updateMoodIcons(u32 value) {
         char* str1 = BdatTouchStringCell("JNL_PClinelist", "pain2", id);
         nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName(str1, true);
         if (pane == 0) continue;
-        if (isPaneVisible(pane) == 0) continue;
+        if (pane->IsVisible() == 0) continue;
 
         // Select a fixed resource-name for the mood texture by affinity value.
         // Default-zero init lets MWCC hoist the li r5,0 above the branch chain
@@ -516,13 +514,13 @@ void CPcKizunagram::updateMoodIcons(u32 value) {
         if (tex2 != 0) {
             nw4r::lyt::Pane* pane2 = mLayout->GetRootPane()->FindPaneByName(str2, true);
             PaneSetTexPalette(pane2, (TPLPalette*)tex2);
-            if (pane2 != 0) setPaneVisible(pane2, 1);
+            if (pane2 != 0) pane2->SetVisible(true);
         }
 
         char* str3 = BdatTouchStringCell("JNL_PClinelist", "txt_pain", id);
         setLayoutTextBoxNumber(mLayout, str3, val);
         nw4r::lyt::Pane* pane3 = mLayout->GetRootPane()->FindPaneByName(str3, true);
-        if (pane3 != 0) setPaneVisible(pane3, 1);
+        if (pane3 != 0) pane3->SetVisible(true);
     }
 }
 

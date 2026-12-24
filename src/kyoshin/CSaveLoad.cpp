@@ -12,7 +12,6 @@
 #include "monolib/work/CWorkSystem.hpp"
 #include "monolib/lib/CLibHbm.hpp"
 #include "monolib/lib/UnkClass_8045F564.hpp"
-#include "kyoshin/CQuestWindow_Pane.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/CUICfManager_Res.hpp"
@@ -1067,7 +1066,7 @@ void CSaveLoad::renderSlots() {
                 nw4r::lyt::Pane* pane =
                     mLayout->GetRootPane()->FindPaneByName(emptyBtnBuf, 1);
                 if (pane != 0) {
-                    setPaneVisible(pane, 0u);
+                    pane->SetVisible(false);
                 }
             }
 
@@ -1087,7 +1086,7 @@ void CSaveLoad::renderSlots() {
             sprintf(slotNameBuf, "nul_comp%02d", slotNum);
             nw4r::lyt::Pane* pane =
                 mLayout->GetRootPane()->FindPaneByName(slotNameBuf, 1);
-            setPaneVisible(pane, 0u);
+            pane->SetVisible(false);
         } else {
             // Slot has save data
             // Format slot data strings
@@ -1147,7 +1146,7 @@ void CSaveLoad::renderSlots() {
                 u8 rec = slotData->mAwardRecord[btn];
                 if (rec != 0) {
                     if (pane != 0) {
-                        setPaneVisible(pane, 1u);
+                        pane->SetVisible(true);
                     }
                     // Look up the award icon texture and attach it
                     char* iconName = MakeTplNameSysFile(
@@ -1161,7 +1160,7 @@ void CSaveLoad::renderSlots() {
                     }
                 } else {
                     if (pane != 0) {
-                        setPaneVisible(pane, 0u);
+                        pane->SetVisible(false);
                     }
                 }
             }
@@ -1205,7 +1204,7 @@ void CSaveLoad::renderSlots() {
             sprintf(slotNameBuf, "nul_comp%02d", slotNum);
             nw4r::lyt::Pane* pane =
                 mLayout->GetRootPane()->FindPaneByName(slotNameBuf, 1);
-            setPaneVisible(pane, (slotData->mClassIndex != 0) ? 1u : 0u);
+            pane->SetVisible((slotData->mClassIndex != 0) ? 1u : 0u);
         }
     }
 }
@@ -1370,9 +1369,9 @@ bool CSaveLoad::OnFileEvent(CEventFile* pEventFile) {
     LayoutSetTextBoxFmtValue(mLayout, "txt_datetit03_00", str32, 0u);
     LayoutSetTextBoxFmtValue(mLayout, "txt_datetit03_01", str31, 0u);
 
-    setPaneVisible(mLayout->GetRootPane()->FindPaneByName("pic_sh43_01", true), 0);
-    setPaneVisible(mLayout->GetRootPane()->FindPaneByName("pic_sh43_02", true), 0);
-    setPaneVisible(mLayout->GetRootPane()->FindPaneByName("pic_sh43_03", true), 0);
+    mLayout->GetRootPane()->FindPaneByName("pic_sh43_01", true)->SetVisible(false);
+    mLayout->GetRootPane()->FindPaneByName("pic_sh43_02", true)->SetVisible(false);
+    mLayout->GetRootPane()->FindPaneByName("pic_sh43_03", true)->SetVisible(false);
 
     mCur = CSLCur(mArcAccessor);
     mCur.createLayout();

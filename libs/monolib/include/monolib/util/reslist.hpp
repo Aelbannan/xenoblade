@@ -121,18 +121,17 @@ public:
 template <typename T>
 class reslist;
 
-template <typename T>
-class _reslist_const_iterator;
-
 //Unofficial name
 template <typename T, typename Ref, typename Ptr>
 class _reslist_iterator {
     friend class reslist<T>;
-    friend class _reslist_const_iterator<T>;
+    friend class _reslist_iterator<T, const T&, const T*>;
 public:
     _reslist_iterator(){}
     explicit _reslist_iterator(_reslist_node<T>* node) : mNode(node){}
-    _reslist_iterator(const _reslist_iterator& other) : mNode(other.mNode){}
+    // The copy constructor of iterator, and iterator -> const_iterator for the const one. The
+    // const one keeps its implicit copy constructor, so retail returns it in r3 (begin()/end() const).
+    _reslist_iterator(const _reslist_iterator<T, T&, T*>& other) : mNode(other.mNode){}
 
     _reslist_iterator& operator++(){
         mNode = mNode->mNext;
@@ -176,53 +175,12 @@ private:
     _reslist_node<T>* mNode; //0x0
 };
 
-//Unofficial name. Trivially copyable (returned in r3); what begin()/end()
-//const hand out, e.g. to size()'s std::distance.
-template <typename T>
-class _reslist_const_iterator {
-    friend class reslist<T>;
-public:
-    _reslist_const_iterator(){}
-    explicit _reslist_const_iterator(_reslist_node<T>* node) : mNode(node){}
-    _reslist_const_iterator(const _reslist_iterator<T, T&, T*>& other) : mNode(other.mNode){}
-
-    _reslist_const_iterator& operator++(){
-        mNode = mNode->mNext;
-        return *this;
-    }
-
-    _reslist_const_iterator operator++(int){
-        _reslist_const_iterator temp = *this;
-        mNode = mNode->mNext;
-        return temp;
-    }
-
-    const T& operator*() const {
-        return mNode->mItem;
-    }
-
-    const T* operator->() const {
-        return &operator*();
-    }
-
-    bool operator==(_reslist_const_iterator const& rhs) const {
-        return mNode == rhs.mNode;
-    }
-
-    bool operator!=(_reslist_const_iterator const& rhs) const {
-        return mNode != rhs.mNode;
-    }
-
-private:
-    _reslist_node<T>* mNode; //0x0
-};
-
 //size: 0x20
 template <typename T>
 class reslist : public _reslist_base<T> {
 public:
     typedef _reslist_iterator<T, T&, T*> iterator;
-    typedef _reslist_const_iterator<T> const_iterator;
+    typedef _reslist_iterator<T, const T&, const T*> const_iterator;
 
     reslist() : _reslist_base<T>() {
     }

@@ -16,7 +16,6 @@
 #include <revolution/os/OSError.h>
 #include "kyoshin/code_80135FDC_Bdat.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
-#include "kyoshin/CQuestWindow_Pane.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 #include <nw4r/ut/ut_PackedFont.h>
 
@@ -257,8 +256,7 @@ void CMCCrystalList::crystalListClearSlots(u32 arg) {
 
         if (arg == 0 && mStateIdx >= CMCCrystalList::CRYSTAL_LIST_STATE_POLL_SLOTS) {
             sprintf(buf, "pic_heat%02d", i);
-            setPaneVisible(
-                mLayout->GetRootPane()->FindPaneByName(buf, true), 0);
+            mLayout->GetRootPane()->FindPaneByName(buf, true)->SetVisible(false);
             AnimJumpToLast(
                 mLayout->GetRootPane()->FindPaneByName(buf, true),
                 mAnimRes5);
@@ -366,9 +364,9 @@ void CMCCrystalList::crystalListUpdateSlot(u32 idx, u32 val, u8 kind) {
         break;
     }
 
-    setPaneVisible(paneA, result);
-    setPaneVisible(paneB, result);
-    setPaneVisible(paneC, !result);
+    paneA->SetVisible(result);
+    paneB->SetVisible(result);
+    paneC->SetVisible(!result);
 }
 
 // Retail 0x802232E4: reset anim trans 4's frame to 0, then re-animate the

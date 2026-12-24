@@ -124,9 +124,9 @@ int cf::CfMapObjList::checkAvail(s32 row, const char* c1, const char* c2,
         cur = cf::CfGameManager::getResourceFromTable(v1.h);
         v2 = getBdatStringColumnValue(bdat, c2, row);
         v3 = getBdatStringColumnValue(bdat, c3, row);
-        u8 lo = v2.asU8();
-        u8 hi = v3.asU8();
-        if ((u32)cur < lo || (u32)cur > hi) {
+        u32 lo = v2.b;
+        u32 hi = v3.b;
+        if (cur < lo || cur > hi) {
             return 0;
         }
     }
@@ -137,8 +137,8 @@ int cf::CfMapObjList::checkAvail(s32 row, const char* c1, const char* c2,
     v7 = getBdatStringColumnValue(bdat, c7, row);
     // Sequence counter must land in either halfword window; a zero upper
     // bound disables its window.
-    if (((u32)cur >= v4.h && (u32)cur <= v5.h && v5.h != 0) ||
-        ((u32)cur >= v6.h && (u32)cur <= v7.h && v7.h != 0)) {
+    if ((cur >= v4.h && cur <= v5.h && v5.h != 0) ||
+        (cur >= v6.h && cur <= v7.h && v7.h != 0)) {
         return 1;
     }
     return 0;

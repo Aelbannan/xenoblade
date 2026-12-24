@@ -1580,7 +1580,7 @@ int CEquipItemBox::eibInputBlocked() {
     if (unk_375 != 0) return 1;
     nw4r::lyt::Pane* pane =
         field_38->GetRootPane()->FindPaneByName("nul_inf", true);
-    if (pane != 0 && isPaneVisible(pane) != 0) return 1;
+    if (pane != 0 && pane->IsVisible() != 0) return 1;
     return mSortMenu.IsOpen();
 }
 
@@ -1626,7 +1626,7 @@ void CEquipItemBox::finishEIBEntry() {
     nw4r::lyt::Pane* pane =
         field_38->GetRootPane()->FindPaneByName("nul_inf", true);
     if (pane != 0) {
-        setPaneVisible(pane, 0);
+        pane->SetVisible(false);
         unk_378 = 0;
     }
 }
@@ -1942,8 +1942,8 @@ void CEquipItemBox::eibHandleSubPage(int param) {
         unk_375 = 0;
         mCur44.mActive = 1;
         ccur18.SetVisible(0);
-    } else if (isPaneVisible(pane) != 0) {
-        setPaneVisible(pane, 0);
+    } else if (pane->IsVisible() != 0) {
+        pane->SetVisible(false);
         unk_378 = 0;
     }
     if (param == 0) {
@@ -2116,7 +2116,7 @@ void CEquipItemBox::handleEIBConfirm() {
                     playUISound(18);
                     nw4r::lyt::Pane* pane = field_38->GetRootPane()->FindPaneByName("nul_inf", true);
                     if (pane != 0) {
-                        setPaneVisible(pane, 0);
+                        pane->SetVisible(false);
                         unk_378 = 0;
                     }
                 } else {
@@ -2177,7 +2177,7 @@ void CEquipItemBox::handleEIBConfirm() {
             playUISound(18);
             nw4r::lyt::Pane* pane = field_38->GetRootPane()->FindPaneByName("nul_inf", true);
             if (pane != 0) {
-                setPaneVisible(pane, 0);
+                pane->SetVisible(false);
                 unk_378 = 0;
             }
         } else {
@@ -2328,7 +2328,7 @@ void CEquipItemBox::handleEIBNamePane() {
     if (pane == 0) return;
     // Retail dispatches the VISIBLE-pane cases immediately and defers the
     // invisible-pane handler to a tail block after them.
-    if (isPaneVisible(pane) != 0) {
+    if (pane->IsVisible() != 0) {
         if (unk_375 != 0) {
             // Name pane up: close the sub-window or commit its selection.
             if (mSysWin2.isOpened() != 0) {
@@ -2380,7 +2380,7 @@ void CEquipItemBox::handleEIBNamePane() {
     }
     // Invisible pane: show it (unless syswin2 is busy), then sound state 2.
     if (mSysWin2.isOpened() != 0) return;
-    setPaneVisible(pane, 1);
+    pane->SetVisible(true);
     playUISound(2);
 }
 
@@ -2509,7 +2509,7 @@ int CEquipItemBox::eibHudPrompt() {
     bool manyParty = code80135FDC_getByte_64077() > 1;
     nw4r::lyt::Pane* pane =
         field_38->GetRootPane()->FindPaneByName("nul_inf", true);
-    bool vis = isPaneVisible(pane);
+    bool vis = pane->IsVisible();
     if (mSortMenu.IsOpen() != 0) return 0x2b;
     if (unk_375 != 0) return 0x22;
     if (unk_1f5 == -1) {
@@ -2821,7 +2821,7 @@ void CEquipItemBox::bindEIBCellMark(u8 mode, int num, int flag, u32 show) {
     }
     sprintf(buf, "pic_off%02d", n);
     nw4r::lyt::Pane* pane = field_38->GetRootPane()->FindPaneByName(buf, true);
-    setPaneVisible(pane, show == 0 ? 1 : 0);
+    pane->SetVisible(show == 0 ? 1 : 0);
 }
 
 // Rebuild the equip item box for a page change: map the selection window kind
@@ -2905,11 +2905,11 @@ void CEquipItemBox::refreshEIBPageDisp() {
     if (pages > 1) {
         nw4r::lyt::Pane* pane =
             field_38->GetRootPane()->FindPaneByName("nul_pg", true);
-        setPaneVisible(pane, 1);
+        pane->SetVisible(true);
         for (u8 i = 0; i < 10; i++) {
             sprintf(buf1, "pic_pghole%02d", i + 1);
             nw4r::lyt::Pane* p = field_38->GetRootPane()->FindPaneByName(buf1, true);
-            setPaneVisible(p, (u8)i < pages);
+            p->SetVisible((u8)i < pages);
         }
         setLayoutTextBoxNumber(field_38, "txt_pg00", (u8)((u8)grid->idx + 1));
         nw4r::lyt::Pane* cur =
@@ -2922,13 +2922,13 @@ void CEquipItemBox::refreshEIBPageDisp() {
     } else {
         nw4r::lyt::Pane* pane =
             field_38->GetRootPane()->FindPaneByName("nul_pg", true);
-        setPaneVisible(pane, 0);
+        pane->SetVisible(false);
     }
     for (u8 i = 0; i < 6; i++) {
         sprintf(buf2, "pic_hole%02d", i + 1);
         nw4r::lyt::Pane* p = field_38->GetRootPane()->FindPaneByName(buf2, true);
         if (p != 0) {
-            setPaneVisible(p, (u8)i < grid->getEIBColCount());
+            p->SetVisible((u8)i < grid->getEIBColCount());
         }
     }
     for (u8 i = 0; i < 30; i++) {
@@ -3122,9 +3122,9 @@ void CEquipItemBox::refreshEIBSortTabs() {
             }
         }
         nw4r::lyt::Pane* pane1 = field_38->GetRootPane()->FindPaneByName(buf1, true);
-        setPaneVisible(pane1, flagA);
+        pane1->SetVisible(flagA);
         nw4r::lyt::Pane* pane2 = field_38->GetRootPane()->FindPaneByName(buf2, true);
-        setPaneVisible(pane2, flagB);
+        pane2->SetVisible(flagB);
         bindEIBPageTexture(v, i);
     }
     refreshEIBSortPages((u8)unk_373);
@@ -3198,9 +3198,9 @@ void CEquipItemBox::refreshEIBSortPages(int a) {
             }
         }
         nw4r::lyt::Pane* pane = field_38->GetRootPane()->FindPaneByName(name1, true);
-        setPaneVisible(pane, flagA);
+        pane->SetVisible(flagA);
         pane = field_38->GetRootPane()->FindPaneByName(name2, true);
-        setPaneVisible(pane, flagB);
+        pane->SetVisible(flagB);
     }
     u8 v2 = unk_36c[unk_373];
     if ((u32)(v2 - 4) <= 4 || (int)v2 == 2 || (int)v2 == 0xb) {
@@ -3271,36 +3271,36 @@ void CEquipItemBox::resetEIBPageView() {
         mPage.mItemIds[i] = 0;
         static_cast<nw4r::math::VEC3&>(mPage.mPos[i]) = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
     }
-    setPaneVisible(field_38->GetRootPane()->FindPaneByName("nul_para_01", true), 0);
-    setPaneVisible(field_38->GetRootPane()->FindPaneByName("nul_para_50", true), 0);
-    setPaneVisible(field_38->GetRootPane()->FindPaneByName("txt_para01", true), 0);
-    setPaneVisible(field_38->GetRootPane()->FindPaneByName("txt_para04", true), 0);
-    setPaneVisible(field_38->GetRootPane()->FindPaneByName("txt_para08", true), 0);
-    setPaneVisible(field_38->GetRootPane()->FindPaneByName("txt_para10", true), 0);
-    setPaneVisible(field_38->GetRootPane()->FindPaneByName("txt_para11", true), 0);
-    setPaneVisible(field_38->GetRootPane()->FindPaneByName("txt_para22", true), 0);
-    setPaneVisible(field_38->GetRootPane()->FindPaneByName("txt_para23", true), 0);
-    setPaneVisible(field_38->GetRootPane()->FindPaneByName("txt_para24", true), 0);
-    setPaneVisible(field_38->GetRootPane()->FindPaneByName("txt_para25", true), 0);
-    setPaneVisible(field_38->GetRootPane()->FindPaneByName("txt_value02", true), 0);
-    setPaneVisible(field_38->GetRootPane()->FindPaneByName("txt_value04", true), 0);
-    setPaneVisible(field_38->GetRootPane()->FindPaneByName("txt_value07", true), 0);
-    setPaneVisible(field_38->GetRootPane()->FindPaneByName("txt_value08", true), 0);
-    setPaneVisible(field_38->GetRootPane()->FindPaneByName("txt_value09", true), 0);
-    setPaneVisible(field_38->GetRootPane()->FindPaneByName("txt_value22", true), 0);
-    setPaneVisible(field_38->GetRootPane()->FindPaneByName("pic_ethcol01", true), 0);
-    setPaneVisible(field_38->GetRootPane()->FindPaneByName("pic_ethcol02", true), 0);
-    setPaneVisible(field_38->GetRootPane()->FindPaneByName("pic_ethcol03", true), 0);
-    setPaneVisible(field_38->GetRootPane()->FindPaneByName("txt_eth01", true), 0);
-    setPaneVisible(field_38->GetRootPane()->FindPaneByName("txt_eth02", true), 0);
-    setPaneVisible(field_38->GetRootPane()->FindPaneByName("txt_eth03", true), 0);
-    setPaneVisible(field_38->GetRootPane()->FindPaneByName("txt_ethvalue01", true), 0);
-    setPaneVisible(field_38->GetRootPane()->FindPaneByName("txt_ethvalue02", true), 0);
-    setPaneVisible(field_38->GetRootPane()->FindPaneByName("txt_ethvalue03", true), 0);
-    setPaneVisible(field_38->GetRootPane()->FindPaneByName("txt_para50", true), 0);
-    setPaneVisible(field_38->GetRootPane()->FindPaneByName("txt_para51", true), 0);
-    setPaneVisible(field_38->GetRootPane()->FindPaneByName("txt_value50", true), 0);
-    setPaneVisible(field_38->GetRootPane()->FindPaneByName("txt_value51", true), 0);
+    field_38->GetRootPane()->FindPaneByName("nul_para_01", true)->SetVisible(false);
+    field_38->GetRootPane()->FindPaneByName("nul_para_50", true)->SetVisible(false);
+    field_38->GetRootPane()->FindPaneByName("txt_para01", true)->SetVisible(false);
+    field_38->GetRootPane()->FindPaneByName("txt_para04", true)->SetVisible(false);
+    field_38->GetRootPane()->FindPaneByName("txt_para08", true)->SetVisible(false);
+    field_38->GetRootPane()->FindPaneByName("txt_para10", true)->SetVisible(false);
+    field_38->GetRootPane()->FindPaneByName("txt_para11", true)->SetVisible(false);
+    field_38->GetRootPane()->FindPaneByName("txt_para22", true)->SetVisible(false);
+    field_38->GetRootPane()->FindPaneByName("txt_para23", true)->SetVisible(false);
+    field_38->GetRootPane()->FindPaneByName("txt_para24", true)->SetVisible(false);
+    field_38->GetRootPane()->FindPaneByName("txt_para25", true)->SetVisible(false);
+    field_38->GetRootPane()->FindPaneByName("txt_value02", true)->SetVisible(false);
+    field_38->GetRootPane()->FindPaneByName("txt_value04", true)->SetVisible(false);
+    field_38->GetRootPane()->FindPaneByName("txt_value07", true)->SetVisible(false);
+    field_38->GetRootPane()->FindPaneByName("txt_value08", true)->SetVisible(false);
+    field_38->GetRootPane()->FindPaneByName("txt_value09", true)->SetVisible(false);
+    field_38->GetRootPane()->FindPaneByName("txt_value22", true)->SetVisible(false);
+    field_38->GetRootPane()->FindPaneByName("pic_ethcol01", true)->SetVisible(false);
+    field_38->GetRootPane()->FindPaneByName("pic_ethcol02", true)->SetVisible(false);
+    field_38->GetRootPane()->FindPaneByName("pic_ethcol03", true)->SetVisible(false);
+    field_38->GetRootPane()->FindPaneByName("txt_eth01", true)->SetVisible(false);
+    field_38->GetRootPane()->FindPaneByName("txt_eth02", true)->SetVisible(false);
+    field_38->GetRootPane()->FindPaneByName("txt_eth03", true)->SetVisible(false);
+    field_38->GetRootPane()->FindPaneByName("txt_ethvalue01", true)->SetVisible(false);
+    field_38->GetRootPane()->FindPaneByName("txt_ethvalue02", true)->SetVisible(false);
+    field_38->GetRootPane()->FindPaneByName("txt_ethvalue03", true)->SetVisible(false);
+    field_38->GetRootPane()->FindPaneByName("txt_para50", true)->SetVisible(false);
+    field_38->GetRootPane()->FindPaneByName("txt_para51", true)->SetVisible(false);
+    field_38->GetRootPane()->FindPaneByName("txt_value50", true)->SetVisible(false);
+    field_38->GetRootPane()->FindPaneByName("txt_value51", true)->SetVisible(false);
 }
 
 // Kind-2 (equipment) rebuild handler: show the 24 item panes, read the item's
@@ -3312,30 +3312,30 @@ void CEquipItemBox::resetEIBPageView() {
 void CEquipItemBox::rebuildEIBEquipPage(int a, CItemData* b) {
     char nb[0x20];
     char buf[0x20];
-    setPaneVisible(field_38->GetRootPane()->FindPaneByName("nul_para_01", true), 1);
-    setPaneVisible(field_38->GetRootPane()->FindPaneByName("txt_para01", true), 1);
-    setPaneVisible(field_38->GetRootPane()->FindPaneByName("txt_para04", true), 1);
-    setPaneVisible(field_38->GetRootPane()->FindPaneByName("txt_para08", true), 1);
-    setPaneVisible(field_38->GetRootPane()->FindPaneByName("txt_para10", true), 1);
-    setPaneVisible(field_38->GetRootPane()->FindPaneByName("txt_para11", true), 1);
-    setPaneVisible(field_38->GetRootPane()->FindPaneByName("txt_para22", true), 1);
-    setPaneVisible(field_38->GetRootPane()->FindPaneByName("txt_para23", true), 1);
-    setPaneVisible(field_38->GetRootPane()->FindPaneByName("txt_para24", true), 1);
-    setPaneVisible(field_38->GetRootPane()->FindPaneByName("txt_para25", true), 1);
-    setPaneVisible(field_38->GetRootPane()->FindPaneByName("txt_value02", true), 1);
-    setPaneVisible(field_38->GetRootPane()->FindPaneByName("txt_value04", true), 1);
-    setPaneVisible(field_38->GetRootPane()->FindPaneByName("txt_value07", true), 1);
-    setPaneVisible(field_38->GetRootPane()->FindPaneByName("txt_value08", true), 1);
-    setPaneVisible(field_38->GetRootPane()->FindPaneByName("txt_value09", true), 1);
-    setPaneVisible(field_38->GetRootPane()->FindPaneByName("pic_ethcol01", true), 1);
-    setPaneVisible(field_38->GetRootPane()->FindPaneByName("pic_ethcol02", true), 1);
-    setPaneVisible(field_38->GetRootPane()->FindPaneByName("pic_ethcol03", true), 1);
-    setPaneVisible(field_38->GetRootPane()->FindPaneByName("txt_eth01", true), 1);
-    setPaneVisible(field_38->GetRootPane()->FindPaneByName("txt_eth02", true), 1);
-    setPaneVisible(field_38->GetRootPane()->FindPaneByName("txt_eth03", true), 1);
-    setPaneVisible(field_38->GetRootPane()->FindPaneByName("txt_ethvalue01", true), 1);
-    setPaneVisible(field_38->GetRootPane()->FindPaneByName("txt_ethvalue02", true), 1);
-    setPaneVisible(field_38->GetRootPane()->FindPaneByName("txt_ethvalue03", true), 1);
+    field_38->GetRootPane()->FindPaneByName("nul_para_01", true)->SetVisible(true);
+    field_38->GetRootPane()->FindPaneByName("txt_para01", true)->SetVisible(true);
+    field_38->GetRootPane()->FindPaneByName("txt_para04", true)->SetVisible(true);
+    field_38->GetRootPane()->FindPaneByName("txt_para08", true)->SetVisible(true);
+    field_38->GetRootPane()->FindPaneByName("txt_para10", true)->SetVisible(true);
+    field_38->GetRootPane()->FindPaneByName("txt_para11", true)->SetVisible(true);
+    field_38->GetRootPane()->FindPaneByName("txt_para22", true)->SetVisible(true);
+    field_38->GetRootPane()->FindPaneByName("txt_para23", true)->SetVisible(true);
+    field_38->GetRootPane()->FindPaneByName("txt_para24", true)->SetVisible(true);
+    field_38->GetRootPane()->FindPaneByName("txt_para25", true)->SetVisible(true);
+    field_38->GetRootPane()->FindPaneByName("txt_value02", true)->SetVisible(true);
+    field_38->GetRootPane()->FindPaneByName("txt_value04", true)->SetVisible(true);
+    field_38->GetRootPane()->FindPaneByName("txt_value07", true)->SetVisible(true);
+    field_38->GetRootPane()->FindPaneByName("txt_value08", true)->SetVisible(true);
+    field_38->GetRootPane()->FindPaneByName("txt_value09", true)->SetVisible(true);
+    field_38->GetRootPane()->FindPaneByName("pic_ethcol01", true)->SetVisible(true);
+    field_38->GetRootPane()->FindPaneByName("pic_ethcol02", true)->SetVisible(true);
+    field_38->GetRootPane()->FindPaneByName("pic_ethcol03", true)->SetVisible(true);
+    field_38->GetRootPane()->FindPaneByName("txt_eth01", true)->SetVisible(true);
+    field_38->GetRootPane()->FindPaneByName("txt_eth02", true)->SetVisible(true);
+    field_38->GetRootPane()->FindPaneByName("txt_eth03", true)->SetVisible(true);
+    field_38->GetRootPane()->FindPaneByName("txt_ethvalue01", true)->SetVisible(true);
+    field_38->GetRootPane()->FindPaneByName("txt_ethvalue02", true)->SetVisible(true);
+    field_38->GetRootPane()->FindPaneByName("txt_ethvalue03", true)->SetVisible(true);
     BdatHeader* g = ::cf::CfBdat::spItmWpnListFileData;
     BdatGetItemType(a);
     u16 kind2 = BdatGetItemId(a);
@@ -3404,28 +3404,28 @@ void CEquipItemBox::rebuildEIBEquipPage(int a, CItemData* b) {
 void CEquipItemBox::rebuildEIBKind48Page(int kind, CItemData* item) {
     u16 kind2;
     u8 nameA, nameB, nameC;
-    setPaneVisible(field_38->GetRootPane()->FindPaneByName("nul_para_01", true), 1);
-    setPaneVisible(field_38->GetRootPane()->FindPaneByName("txt_para01", true), 1);
-    setPaneVisible(field_38->GetRootPane()->FindPaneByName("txt_para04", true), 1);
-    setPaneVisible(field_38->GetRootPane()->FindPaneByName("txt_para08", true), 1);
-    setPaneVisible(field_38->GetRootPane()->FindPaneByName("txt_para10", true), 1);
-    setPaneVisible(field_38->GetRootPane()->FindPaneByName("txt_para11", true), 1);
-    setPaneVisible(field_38->GetRootPane()->FindPaneByName("txt_para22", true), 1);
-    setPaneVisible(field_38->GetRootPane()->FindPaneByName("txt_para23", true), 1);
-    setPaneVisible(field_38->GetRootPane()->FindPaneByName("txt_para24", true), 1);
-    setPaneVisible(field_38->GetRootPane()->FindPaneByName("txt_para25", true), 1);
-    setPaneVisible(field_38->GetRootPane()->FindPaneByName("txt_value08", true), 1);
-    setPaneVisible(field_38->GetRootPane()->FindPaneByName("txt_value09", true), 1);
-    setPaneVisible(field_38->GetRootPane()->FindPaneByName("txt_value22", true), 1);
-    setPaneVisible(field_38->GetRootPane()->FindPaneByName("pic_ethcol01", true), 1);
-    setPaneVisible(field_38->GetRootPane()->FindPaneByName("pic_ethcol02", true), 1);
-    setPaneVisible(field_38->GetRootPane()->FindPaneByName("pic_ethcol03", true), 1);
-    setPaneVisible(field_38->GetRootPane()->FindPaneByName("txt_eth01", true), 1);
-    setPaneVisible(field_38->GetRootPane()->FindPaneByName("txt_eth02", true), 1);
-    setPaneVisible(field_38->GetRootPane()->FindPaneByName("txt_eth03", true), 1);
-    setPaneVisible(field_38->GetRootPane()->FindPaneByName("txt_ethvalue01", true), 1);
-    setPaneVisible(field_38->GetRootPane()->FindPaneByName("txt_ethvalue02", true), 1);
-    setPaneVisible(field_38->GetRootPane()->FindPaneByName("txt_ethvalue03", true), 1);
+    field_38->GetRootPane()->FindPaneByName("nul_para_01", true)->SetVisible(true);
+    field_38->GetRootPane()->FindPaneByName("txt_para01", true)->SetVisible(true);
+    field_38->GetRootPane()->FindPaneByName("txt_para04", true)->SetVisible(true);
+    field_38->GetRootPane()->FindPaneByName("txt_para08", true)->SetVisible(true);
+    field_38->GetRootPane()->FindPaneByName("txt_para10", true)->SetVisible(true);
+    field_38->GetRootPane()->FindPaneByName("txt_para11", true)->SetVisible(true);
+    field_38->GetRootPane()->FindPaneByName("txt_para22", true)->SetVisible(true);
+    field_38->GetRootPane()->FindPaneByName("txt_para23", true)->SetVisible(true);
+    field_38->GetRootPane()->FindPaneByName("txt_para24", true)->SetVisible(true);
+    field_38->GetRootPane()->FindPaneByName("txt_para25", true)->SetVisible(true);
+    field_38->GetRootPane()->FindPaneByName("txt_value08", true)->SetVisible(true);
+    field_38->GetRootPane()->FindPaneByName("txt_value09", true)->SetVisible(true);
+    field_38->GetRootPane()->FindPaneByName("txt_value22", true)->SetVisible(true);
+    field_38->GetRootPane()->FindPaneByName("pic_ethcol01", true)->SetVisible(true);
+    field_38->GetRootPane()->FindPaneByName("pic_ethcol02", true)->SetVisible(true);
+    field_38->GetRootPane()->FindPaneByName("pic_ethcol03", true)->SetVisible(true);
+    field_38->GetRootPane()->FindPaneByName("txt_eth01", true)->SetVisible(true);
+    field_38->GetRootPane()->FindPaneByName("txt_eth02", true)->SetVisible(true);
+    field_38->GetRootPane()->FindPaneByName("txt_eth03", true)->SetVisible(true);
+    field_38->GetRootPane()->FindPaneByName("txt_ethvalue01", true)->SetVisible(true);
+    field_38->GetRootPane()->FindPaneByName("txt_ethvalue02", true)->SetVisible(true);
+    field_38->GetRootPane()->FindPaneByName("txt_ethvalue03", true)->SetVisible(true);
     // Loaded into a register only here (retail keeps it live across the
     // bdat-name lookups below).
     BdatHeader* g = ::cf::CfBdat::spItmEquipListFileData;
@@ -3481,11 +3481,11 @@ void CEquipItemBox::rebuildEIBKind48Page(int kind, CItemData* item) {
 // anchor panes, then store the selection into the page tables (+0x220 kind,
 // +0x2c0 state byte 3, +0x2cc count byte) and the embedded item-box index.
 void CEquipItemBox::rebuildEIBKind3Page(int kind, CItemData* item) {
-    setPaneVisible(field_38->GetRootPane()->FindPaneByName("nul_para_50", true), 1);
-    setPaneVisible(field_38->GetRootPane()->FindPaneByName("txt_para50", true), 1);
-    setPaneVisible(field_38->GetRootPane()->FindPaneByName("txt_para51", true), 1);
-    setPaneVisible(field_38->GetRootPane()->FindPaneByName("txt_value50", true), 1);
-    setPaneVisible(field_38->GetRootPane()->FindPaneByName("txt_value51", true), 1);
+    field_38->GetRootPane()->FindPaneByName("nul_para_50", true)->SetVisible(true);
+    field_38->GetRootPane()->FindPaneByName("txt_para50", true)->SetVisible(true);
+    field_38->GetRootPane()->FindPaneByName("txt_para51", true)->SetVisible(true);
+    field_38->GetRootPane()->FindPaneByName("txt_value50", true)->SetVisible(true);
+    field_38->GetRootPane()->FindPaneByName("txt_value51", true)->SetVisible(true);
     BdatGetItemType(kind);
     BdatGetItemId(kind);
     u16 key = item->getSkillId();
@@ -3545,7 +3545,7 @@ void CEquipItemBox::rebuildEIBKind2Cells(int a, CItemData* b) {
         u8 rank = 0;
         s16 value = 0;
         if (i < count) {
-            setPaneVisible(pane, true);
+            pane->SetVisible(true);
             void* icon = NULL;
             s16 gemId = CItem_initItemImplInstances(b)->getSlotGemId(b, i);
             if (gemId != -1) {
@@ -3635,7 +3635,7 @@ void CEquipItemBox::rebuildEIBKind2Cells(int a, CItemData* b) {
                 PaneSetTexPalette(pane, static_cast<TPLPalette*>(icon));
             }
         } else {
-            setPaneVisible(pane, false);
+            pane->SetVisible(false);
             sprintf(name, "txt_ethvalue%02d", (i + 1));
             LayoutSetTextBoxFmtValue(field_38, name, "", 0);
             sprintf(name, "txt_eth%02d", (i + 1));

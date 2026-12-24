@@ -14,7 +14,6 @@
 #include "kyoshin/CTagProcessor.hpp"
 #include "kyoshin/CTitleAHelp.hpp"
 #include "kyoshin/code_80135FDC_Bdat.hpp"
-#include "kyoshin/CQuestWindow_Pane.hpp"
 #include "kyoshin/CUICfManager_Res.hpp"
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "monolib/device/CDeviceFile.hpp"
@@ -1753,7 +1752,7 @@ void CItemBoxLine::SetPaneVisible(u32 index, bool visible) {
     sprintf(buf, "pic_off%02d", index + 1);
     nw4r::lyt::Pane* root = field40->GetRootPane();
     nw4r::lyt::Pane* pane = root->FindPaneByName(buf, true);
-    setPaneVisible(pane, !visible);
+    pane->SetVisible(!visible);
 }
 
 // ============================================================================
@@ -1780,8 +1779,8 @@ void CItemBoxLine::RebuildTabList() {
                 visB = true;
             }
         }
-        setPaneVisible(field40->GetRootPane()->FindPaneByName(nameA, true), visA);
-        setPaneVisible(field40->GetRootPane()->FindPaneByName(nameB, true), visB);
+        field40->GetRootPane()->FindPaneByName(nameA, true)->SetVisible(visA);
+        field40->GetRootPane()->FindPaneByName(nameB, true)->SetVisible(visB);
         if (unk64[i] == 0) {
             u32 tex = (u32)field38->GetResource(0x74696d67, "mf02_box00_tabemp.tpl", 0);
             if (tex != 0) {
@@ -1912,8 +1911,8 @@ void CItemBoxLine::RefreshTabLabels(unsigned int) {
                 visB = true;
             }
         }
-        setPaneVisible(field40->GetRootPane()->FindPaneByName(nameA, true), visA);
-        setPaneVisible(field40->GetRootPane()->FindPaneByName(nameB, true), visB);
+        field40->GetRootPane()->FindPaneByName(nameA, true)->SetVisible(visA);
+        field40->GetRootPane()->FindPaneByName(nameB, true)->SetVisible(visB);
     }
 }
 
@@ -1969,14 +1968,14 @@ void CItemBoxLine::SetInfo2Item(u32 itemData) {
     case 7:
     case 8:
     case 0xd:
-        setPaneVisible(field40->GetRootPane()->FindPaneByName("nul_bcln01", true), 1);
+        field40->GetRootPane()->FindPaneByName("nul_bcln01", true)->SetVisible(true);
         break;
     case 3:
-        setPaneVisible(field40->GetRootPane()->FindPaneByName("nul_bcln50", true), 1);
+        field40->GetRootPane()->FindPaneByName("nul_bcln50", true)->SetVisible(true);
         break;
     case 0xa:
     case 0xb:
-        setPaneVisible(field40->GetRootPane()->FindPaneByName("nul_bcln60", true), 1);
+        field40->GetRootPane()->FindPaneByName("nul_bcln60", true)->SetVisible(true);
         break;
     }
     switch ((int)(BdatGetItemType(itemData) & 0xff)) {
@@ -2011,42 +2010,42 @@ void CItemBoxLine::ResetPageTables(u32 itemData) {
         static_cast<nw4r::math::VEC3&>(mPage.mPos[i]) = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
     }
     // Hide every line pane (pane names from the shared pool; all hidden).
-    setPaneVisible(field40->GetRootPane()->FindPaneByName("nul_para_01", true), 0);
-    setPaneVisible(field40->GetRootPane()->FindPaneByName("nul_para_50", true), 0);
-    setPaneVisible(field40->GetRootPane()->FindPaneByName("nul_para_60", true), 0);
-    setPaneVisible(field40->GetRootPane()->FindPaneByName("nul_para_80", true), 0);
-    setPaneVisible(field40->GetRootPane()->FindPaneByName("nul_bcln01", true), 0);
-    setPaneVisible(field40->GetRootPane()->FindPaneByName("nul_bcln50", true), 0);
-    setPaneVisible(field40->GetRootPane()->FindPaneByName("nul_bcln60", true), 0);
-    setPaneVisible(field40->GetRootPane()->FindPaneByName("txt_para01", true), 0);
-    setPaneVisible(field40->GetRootPane()->FindPaneByName("txt_para04", true), 0);
-    setPaneVisible(field40->GetRootPane()->FindPaneByName("txt_para08", true), 0);
-    setPaneVisible(field40->GetRootPane()->FindPaneByName("txt_para10", true), 0);
-    setPaneVisible(field40->GetRootPane()->FindPaneByName("txt_para11", true), 0);
-    setPaneVisible(field40->GetRootPane()->FindPaneByName("txt_para22", true), 0);
-    setPaneVisible(field40->GetRootPane()->FindPaneByName("txt_para23", true), 0);
-    setPaneVisible(field40->GetRootPane()->FindPaneByName("txt_para24", true), 0);
-    setPaneVisible(field40->GetRootPane()->FindPaneByName("txt_para25", true), 0);
-    setPaneVisible(field40->GetRootPane()->FindPaneByName("txt_value02", true), 0);
-    setPaneVisible(field40->GetRootPane()->FindPaneByName("txt_value04", true), 0);
-    setPaneVisible(field40->GetRootPane()->FindPaneByName("txt_value07", true), 0);
-    setPaneVisible(field40->GetRootPane()->FindPaneByName("txt_value08", true), 0);
-    setPaneVisible(field40->GetRootPane()->FindPaneByName("txt_value09", true), 0);
-    setPaneVisible(field40->GetRootPane()->FindPaneByName("txt_value22", true), 0);
-    setPaneVisible(field40->GetRootPane()->FindPaneByName("pic_ethcol01", true), 0);
-    setPaneVisible(field40->GetRootPane()->FindPaneByName("pic_ethcol02", true), 0);
-    setPaneVisible(field40->GetRootPane()->FindPaneByName("pic_ethcol03", true), 0);
-    setPaneVisible(field40->GetRootPane()->FindPaneByName("txt_eth01", true), 0);
-    setPaneVisible(field40->GetRootPane()->FindPaneByName("txt_eth02", true), 0);
-    setPaneVisible(field40->GetRootPane()->FindPaneByName("txt_eth03", true), 0);
-    setPaneVisible(field40->GetRootPane()->FindPaneByName("txt_para50", true), 0);
-    setPaneVisible(field40->GetRootPane()->FindPaneByName("txt_para51", true), 0);
-    setPaneVisible(field40->GetRootPane()->FindPaneByName("txt_value50", true), 0);
-    setPaneVisible(field40->GetRootPane()->FindPaneByName("txt_value51", true), 0);
-    setPaneVisible(field40->GetRootPane()->FindPaneByName("txt_para60", true), 0);
-    setPaneVisible(field40->GetRootPane()->FindPaneByName("txt_para61", true), 0);
-    setPaneVisible(field40->GetRootPane()->FindPaneByName("txt_value60", true), 0);
-    setPaneVisible(field40->GetRootPane()->FindPaneByName("txt_value61", true), 0);
+    field40->GetRootPane()->FindPaneByName("nul_para_01", true)->SetVisible(false);
+    field40->GetRootPane()->FindPaneByName("nul_para_50", true)->SetVisible(false);
+    field40->GetRootPane()->FindPaneByName("nul_para_60", true)->SetVisible(false);
+    field40->GetRootPane()->FindPaneByName("nul_para_80", true)->SetVisible(false);
+    field40->GetRootPane()->FindPaneByName("nul_bcln01", true)->SetVisible(false);
+    field40->GetRootPane()->FindPaneByName("nul_bcln50", true)->SetVisible(false);
+    field40->GetRootPane()->FindPaneByName("nul_bcln60", true)->SetVisible(false);
+    field40->GetRootPane()->FindPaneByName("txt_para01", true)->SetVisible(false);
+    field40->GetRootPane()->FindPaneByName("txt_para04", true)->SetVisible(false);
+    field40->GetRootPane()->FindPaneByName("txt_para08", true)->SetVisible(false);
+    field40->GetRootPane()->FindPaneByName("txt_para10", true)->SetVisible(false);
+    field40->GetRootPane()->FindPaneByName("txt_para11", true)->SetVisible(false);
+    field40->GetRootPane()->FindPaneByName("txt_para22", true)->SetVisible(false);
+    field40->GetRootPane()->FindPaneByName("txt_para23", true)->SetVisible(false);
+    field40->GetRootPane()->FindPaneByName("txt_para24", true)->SetVisible(false);
+    field40->GetRootPane()->FindPaneByName("txt_para25", true)->SetVisible(false);
+    field40->GetRootPane()->FindPaneByName("txt_value02", true)->SetVisible(false);
+    field40->GetRootPane()->FindPaneByName("txt_value04", true)->SetVisible(false);
+    field40->GetRootPane()->FindPaneByName("txt_value07", true)->SetVisible(false);
+    field40->GetRootPane()->FindPaneByName("txt_value08", true)->SetVisible(false);
+    field40->GetRootPane()->FindPaneByName("txt_value09", true)->SetVisible(false);
+    field40->GetRootPane()->FindPaneByName("txt_value22", true)->SetVisible(false);
+    field40->GetRootPane()->FindPaneByName("pic_ethcol01", true)->SetVisible(false);
+    field40->GetRootPane()->FindPaneByName("pic_ethcol02", true)->SetVisible(false);
+    field40->GetRootPane()->FindPaneByName("pic_ethcol03", true)->SetVisible(false);
+    field40->GetRootPane()->FindPaneByName("txt_eth01", true)->SetVisible(false);
+    field40->GetRootPane()->FindPaneByName("txt_eth02", true)->SetVisible(false);
+    field40->GetRootPane()->FindPaneByName("txt_eth03", true)->SetVisible(false);
+    field40->GetRootPane()->FindPaneByName("txt_para50", true)->SetVisible(false);
+    field40->GetRootPane()->FindPaneByName("txt_para51", true)->SetVisible(false);
+    field40->GetRootPane()->FindPaneByName("txt_value50", true)->SetVisible(false);
+    field40->GetRootPane()->FindPaneByName("txt_value51", true)->SetVisible(false);
+    field40->GetRootPane()->FindPaneByName("txt_para60", true)->SetVisible(false);
+    field40->GetRootPane()->FindPaneByName("txt_para61", true)->SetVisible(false);
+    field40->GetRootPane()->FindPaneByName("txt_value60", true)->SetVisible(false);
+    field40->GetRootPane()->FindPaneByName("txt_value61", true)->SetVisible(false);
 }
 
 // ============================================================================
@@ -2055,27 +2054,27 @@ void CItemBoxLine::ResetPageTables(u32 itemData) {
 // entry lookup loop and refresh the pane colors.
 // ============================================================================
 void CItemBoxLine::ShowSlotCounts(u32 itemData) {
-    setPaneVisible(field40->GetRootPane()->FindPaneByName("nul_para_01", true), 1);
-    setPaneVisible(field40->GetRootPane()->FindPaneByName("txt_para01", true), 1);
-    setPaneVisible(field40->GetRootPane()->FindPaneByName("txt_para04", true), 1);
-    setPaneVisible(field40->GetRootPane()->FindPaneByName("txt_para08", true), 1);
-    setPaneVisible(field40->GetRootPane()->FindPaneByName("txt_para10", true), 1);
-    setPaneVisible(field40->GetRootPane()->FindPaneByName("txt_para11", true), 1);
-    setPaneVisible(field40->GetRootPane()->FindPaneByName("txt_para22", true), 1);
-    setPaneVisible(field40->GetRootPane()->FindPaneByName("txt_para23", true), 1);
-    setPaneVisible(field40->GetRootPane()->FindPaneByName("txt_para24", true), 1);
-    setPaneVisible(field40->GetRootPane()->FindPaneByName("txt_para25", true), 1);
-    setPaneVisible(field40->GetRootPane()->FindPaneByName("txt_value02", true), 1);
-    setPaneVisible(field40->GetRootPane()->FindPaneByName("txt_value04", true), 1);
-    setPaneVisible(field40->GetRootPane()->FindPaneByName("txt_value07", true), 1);
-    setPaneVisible(field40->GetRootPane()->FindPaneByName("txt_value08", true), 1);
-    setPaneVisible(field40->GetRootPane()->FindPaneByName("txt_value09", true), 1);
-    setPaneVisible(field40->GetRootPane()->FindPaneByName("pic_ethcol01", true), 1);
-    setPaneVisible(field40->GetRootPane()->FindPaneByName("pic_ethcol02", true), 1);
-    setPaneVisible(field40->GetRootPane()->FindPaneByName("pic_ethcol03", true), 1);
-    setPaneVisible(field40->GetRootPane()->FindPaneByName("txt_eth01", true), 1);
-    setPaneVisible(field40->GetRootPane()->FindPaneByName("txt_eth02", true), 1);
-    setPaneVisible(field40->GetRootPane()->FindPaneByName("txt_eth03", true), 1);
+    field40->GetRootPane()->FindPaneByName("nul_para_01", true)->SetVisible(true);
+    field40->GetRootPane()->FindPaneByName("txt_para01", true)->SetVisible(true);
+    field40->GetRootPane()->FindPaneByName("txt_para04", true)->SetVisible(true);
+    field40->GetRootPane()->FindPaneByName("txt_para08", true)->SetVisible(true);
+    field40->GetRootPane()->FindPaneByName("txt_para10", true)->SetVisible(true);
+    field40->GetRootPane()->FindPaneByName("txt_para11", true)->SetVisible(true);
+    field40->GetRootPane()->FindPaneByName("txt_para22", true)->SetVisible(true);
+    field40->GetRootPane()->FindPaneByName("txt_para23", true)->SetVisible(true);
+    field40->GetRootPane()->FindPaneByName("txt_para24", true)->SetVisible(true);
+    field40->GetRootPane()->FindPaneByName("txt_para25", true)->SetVisible(true);
+    field40->GetRootPane()->FindPaneByName("txt_value02", true)->SetVisible(true);
+    field40->GetRootPane()->FindPaneByName("txt_value04", true)->SetVisible(true);
+    field40->GetRootPane()->FindPaneByName("txt_value07", true)->SetVisible(true);
+    field40->GetRootPane()->FindPaneByName("txt_value08", true)->SetVisible(true);
+    field40->GetRootPane()->FindPaneByName("txt_value09", true)->SetVisible(true);
+    field40->GetRootPane()->FindPaneByName("pic_ethcol01", true)->SetVisible(true);
+    field40->GetRootPane()->FindPaneByName("pic_ethcol02", true)->SetVisible(true);
+    field40->GetRootPane()->FindPaneByName("pic_ethcol03", true)->SetVisible(true);
+    field40->GetRootPane()->FindPaneByName("txt_eth01", true)->SetVisible(true);
+    field40->GetRootPane()->FindPaneByName("txt_eth02", true)->SetVisible(true);
+    field40->GetRootPane()->FindPaneByName("txt_eth03", true)->SetVisible(true);
 
     // Per-kind slot lookups from the kind-owner table (::cf::CfBdat::spItmWpnListFileData).
     u32 table = (u32)::cf::CfBdat::spItmWpnListFileData;
@@ -2150,25 +2149,25 @@ void CItemBoxLine::ShowSlotCounts(u32 itemData) {
 // (a compare ladder plus a jump-table switch) and refresh the pane colors.
 // ============================================================================
 void CItemBoxLine::ShowSlotCounters(u32 itemData) {
-    setPaneVisible(field40->GetRootPane()->FindPaneByName("nul_para_01", true), 1);
-    setPaneVisible(field40->GetRootPane()->FindPaneByName("txt_para01", true), 1);
-    setPaneVisible(field40->GetRootPane()->FindPaneByName("txt_para04", true), 1);
-    setPaneVisible(field40->GetRootPane()->FindPaneByName("txt_para08", true), 1);
-    setPaneVisible(field40->GetRootPane()->FindPaneByName("txt_para10", true), 1);
-    setPaneVisible(field40->GetRootPane()->FindPaneByName("txt_para11", true), 1);
-    setPaneVisible(field40->GetRootPane()->FindPaneByName("txt_para22", true), 1);
-    setPaneVisible(field40->GetRootPane()->FindPaneByName("txt_para23", true), 1);
-    setPaneVisible(field40->GetRootPane()->FindPaneByName("txt_para24", true), 1);
-    setPaneVisible(field40->GetRootPane()->FindPaneByName("txt_para25", true), 1);
-    setPaneVisible(field40->GetRootPane()->FindPaneByName("txt_value08", true), 1);
-    setPaneVisible(field40->GetRootPane()->FindPaneByName("txt_value09", true), 1);
-    setPaneVisible(field40->GetRootPane()->FindPaneByName("txt_value22", true), 1);
-    setPaneVisible(field40->GetRootPane()->FindPaneByName("pic_ethcol01", true), 1);
-    setPaneVisible(field40->GetRootPane()->FindPaneByName("pic_ethcol02", true), 1);
-    setPaneVisible(field40->GetRootPane()->FindPaneByName("pic_ethcol03", true), 1);
-    setPaneVisible(field40->GetRootPane()->FindPaneByName("txt_eth01", true), 1);
-    setPaneVisible(field40->GetRootPane()->FindPaneByName("txt_eth02", true), 1);
-    setPaneVisible(field40->GetRootPane()->FindPaneByName("txt_eth03", true), 1);
+    field40->GetRootPane()->FindPaneByName("nul_para_01", true)->SetVisible(true);
+    field40->GetRootPane()->FindPaneByName("txt_para01", true)->SetVisible(true);
+    field40->GetRootPane()->FindPaneByName("txt_para04", true)->SetVisible(true);
+    field40->GetRootPane()->FindPaneByName("txt_para08", true)->SetVisible(true);
+    field40->GetRootPane()->FindPaneByName("txt_para10", true)->SetVisible(true);
+    field40->GetRootPane()->FindPaneByName("txt_para11", true)->SetVisible(true);
+    field40->GetRootPane()->FindPaneByName("txt_para22", true)->SetVisible(true);
+    field40->GetRootPane()->FindPaneByName("txt_para23", true)->SetVisible(true);
+    field40->GetRootPane()->FindPaneByName("txt_para24", true)->SetVisible(true);
+    field40->GetRootPane()->FindPaneByName("txt_para25", true)->SetVisible(true);
+    field40->GetRootPane()->FindPaneByName("txt_value08", true)->SetVisible(true);
+    field40->GetRootPane()->FindPaneByName("txt_value09", true)->SetVisible(true);
+    field40->GetRootPane()->FindPaneByName("txt_value22", true)->SetVisible(true);
+    field40->GetRootPane()->FindPaneByName("pic_ethcol01", true)->SetVisible(true);
+    field40->GetRootPane()->FindPaneByName("pic_ethcol02", true)->SetVisible(true);
+    field40->GetRootPane()->FindPaneByName("pic_ethcol03", true)->SetVisible(true);
+    field40->GetRootPane()->FindPaneByName("txt_eth01", true)->SetVisible(true);
+    field40->GetRootPane()->FindPaneByName("txt_eth02", true)->SetVisible(true);
+    field40->GetRootPane()->FindPaneByName("txt_eth03", true)->SetVisible(true);
 
     // Kind-based counter text into the three slots.
     u32 table = (u32)::cf::CfBdat::spItmEquipListFileData;
@@ -2247,11 +2246,11 @@ selDone:
 // pane-anchor position into the +0x558 vec.
 // ============================================================================
 void CItemBoxLine::FormatGemName(u32 itemData) {
-    setPaneVisible(field40->GetRootPane()->FindPaneByName("nul_para_50", true), 1);
-    setPaneVisible(field40->GetRootPane()->FindPaneByName("txt_para50", true), 1);
-    setPaneVisible(field40->GetRootPane()->FindPaneByName("txt_para51", true), 1);
-    setPaneVisible(field40->GetRootPane()->FindPaneByName("txt_value50", true), 1);
-    setPaneVisible(field40->GetRootPane()->FindPaneByName("txt_value51", true), 1);
+    field40->GetRootPane()->FindPaneByName("nul_para_50", true)->SetVisible(true);
+    field40->GetRootPane()->FindPaneByName("txt_para50", true)->SetVisible(true);
+    field40->GetRootPane()->FindPaneByName("txt_para51", true)->SetVisible(true);
+    field40->GetRootPane()->FindPaneByName("txt_value50", true)->SetVisible(true);
+    field40->GetRootPane()->FindPaneByName("txt_value51", true)->SetVisible(true);
     BdatGetItemType(itemData);
     u16 cat = BdatGetItemId(itemData);
     u8 rank = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "rankType", itemData);
@@ -2281,11 +2280,11 @@ void CItemBoxLine::FormatGemName(u32 itemData) {
 // category text into the syswin layout panes.
 // ============================================================================
 void CItemBoxLine::ShowPageTabs(u32 itemData) {
-    setPaneVisible(field40->GetRootPane()->FindPaneByName("nul_para_60", true), 1);
-    setPaneVisible(field40->GetRootPane()->FindPaneByName("txt_para60", true), 1);
-    setPaneVisible(field40->GetRootPane()->FindPaneByName("txt_para61", true), 1);
-    setPaneVisible(field40->GetRootPane()->FindPaneByName("txt_value60", true), 1);
-    setPaneVisible(field40->GetRootPane()->FindPaneByName("txt_value61", true), 1);
+    field40->GetRootPane()->FindPaneByName("nul_para_60", true)->SetVisible(true);
+    field40->GetRootPane()->FindPaneByName("txt_para60", true)->SetVisible(true);
+    field40->GetRootPane()->FindPaneByName("txt_para61", true)->SetVisible(true);
+    field40->GetRootPane()->FindPaneByName("txt_value60", true)->SetVisible(true);
+    field40->GetRootPane()->FindPaneByName("txt_value61", true)->SetVisible(true);
     u32 owner = (u32)::cf::CfBdat::spItmCollectListFileData;
     BdatGetItemType(itemData);
     u16 cat = BdatGetItemId(itemData);
@@ -2311,7 +2310,7 @@ void CItemBoxLine::ShowPageTabs(u32 itemData) {
 // kind-agnostic default (index 44 vs 43), then binds it to the text pane.
 // ============================================================================
 void CItemBoxLine::FormatKindDName(u32 itemData) {
-    setPaneVisible(field40->GetRootPane()->FindPaneByName("nul_para_80", true), 1);
+    field40->GetRootPane()->FindPaneByName("nul_para_80", true)->SetVisible(true);
     u32 owner = (u32)::cf::CfBdat::spItmArtsListFileData;
     BdatGetItemType(itemData);
     u16 cat = BdatGetItemId(itemData);
@@ -2364,7 +2363,7 @@ void CItemBoxLine::BuildPageData(u32 itemData) {
         u8 b = 0;
         u8 a = 0;
         if (i < n) {
-            setPaneVisible(pane, 1);
+            pane->SetVisible(true);
             u32 tex = 0;
             buf.format("jwl_skill%d", i + 1);
             u16 v = BdatGetU16Direct(table, buf.mString, kind);
@@ -2411,7 +2410,7 @@ void CItemBoxLine::BuildPageData(u32 itemData) {
         } else {
             sprintf(nameBuf, "txt_eth%02d", i + 1);
             LayoutSetTextBoxFmtValue(field40, nameBuf, "", 0);
-            setPaneVisible(pane, 0);
+            pane->SetVisible(false);
         }
         nw4r::lyt::Pane* find = field40->GetRootPane()->FindPaneByName("nul_proportion", true);
         nw4r::math::VEC3 pos = ScalePaneWorldPos(pane, find, field40->GetRootPane());

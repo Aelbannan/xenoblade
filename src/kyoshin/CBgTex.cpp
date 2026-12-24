@@ -67,9 +67,9 @@ void CBgTex::BgTex_SetupRegion_3A24() {
 
     nw4r::lyt::Pane* pane =
         mLayout->GetRootPane()->FindPaneByName("pic_ptm00", true);
-    setPaneVisible(pane, !mPtmMode);
+    pane->SetVisible(!mPtmMode);
     pane = mLayout->GetRootPane()->FindPaneByName("pic_ptm01", true);
-    setPaneVisible(pane, !mPtmMode);
+    pane->SetVisible(!mPtmMode);
     this->BgTex_MarkLoaded_3E3C();
     mMemRegion.validateHeap();
 }

@@ -250,21 +250,21 @@ void CMenuUpdate::RebindLayout() {
     nw4r::lyt::Pane* paneB = obj->mLayout->GetRootPane()->FindPaneByName("nul_quest", true);
     nw4r::lyt::Pane* paneC = obj->mLayout->GetRootPane()->FindPaneByName("nul_gram", true);
     nw4r::lyt::Pane* paneD = obj->mLayout->GetRootPane()->FindPaneByName("nul_buf", true);
-    setPaneVisible(paneA, 0);
-    setPaneVisible(paneB, 0);
-    setPaneVisible(paneC, 0);
-    setPaneVisible(paneD, 0);
+    paneA->SetVisible(false);
+    paneB->SetVisible(false);
+    paneC->SetVisible(false);
+    paneD->SetVisible(false);
 
     TPLPalette* res;
 
     switch (obj->mCurrent.mType) {
     case 1:
-        setPaneVisible(paneB, 1);
+        paneB->SetVisible(true);
         obj->mActiveAnim = obj->mAnim1;
         break;
 
     case 2: {
-        setPaneVisible(paneC, 1);
+        paneC->SetVisible(true);
         res = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()
                   ->GetResource(0x74696D67, "mf70_cf52_sideinfo03.tpl", NULL));
         if (res != NULL) {
@@ -311,14 +311,10 @@ void CMenuUpdate::RebindLayout() {
         // Counter sign selects the countdown vs count-up gauge group; the
         // magnitude picks the number-strip texture bound to the gauge pane.
         if (obj->mCurrent.mArg3 < 0) {
-            setPaneVisible(obj->mLayout->GetRootPane()->FindPaneByName("nul_anim_b", true),
-                          1);
-            setPaneVisible(obj->mLayout->GetRootPane()->FindPaneByName("nul_anim_g", true),
-                          0);
-            setPaneVisible(obj->mLayout->GetRootPane()->FindPaneByName("pic_kiz_b", true),
-                          0);
-            setPaneVisible(obj->mLayout->GetRootPane()->FindPaneByName("pic_rp_b", true),
-                          1);
+            obj->mLayout->GetRootPane()->FindPaneByName("nul_anim_b", true)->SetVisible(true);
+            obj->mLayout->GetRootPane()->FindPaneByName("nul_anim_g", true)->SetVisible(false);
+            obj->mLayout->GetRootPane()->FindPaneByName("pic_kiz_b", true)->SetVisible(false);
+            obj->mLayout->GetRootPane()->FindPaneByName("pic_rp_b", true)->SetVisible(true);
             if (obj->mCurrent.mArg3 <= -200) {
                 res = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf00_com00_rp03.tpl", NULL));
             } else if (obj->mCurrent.mArg3 <= -100) {
@@ -330,14 +326,10 @@ void CMenuUpdate::RebindLayout() {
                 PaneSetTexPaletteByName(obj->mLayout, "pic_rp_b", res);
             }
         } else {
-            setPaneVisible(obj->mLayout->GetRootPane()->FindPaneByName("nul_anim_b", true),
-                          0);
-            setPaneVisible(obj->mLayout->GetRootPane()->FindPaneByName("nul_anim_g", true),
-                          1);
-            setPaneVisible(obj->mLayout->GetRootPane()->FindPaneByName("pic_kiz_g", true),
-                          0);
-            setPaneVisible(obj->mLayout->GetRootPane()->FindPaneByName("pic_rp_g", true),
-                          1);
+            obj->mLayout->GetRootPane()->FindPaneByName("nul_anim_b", true)->SetVisible(false);
+            obj->mLayout->GetRootPane()->FindPaneByName("nul_anim_g", true)->SetVisible(true);
+            obj->mLayout->GetRootPane()->FindPaneByName("pic_kiz_g", true)->SetVisible(false);
+            obj->mLayout->GetRootPane()->FindPaneByName("pic_rp_g", true)->SetVisible(true);
             if (obj->mCurrent.mArg3 >= 500) {
                 res = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf00_com00_rp00.tpl", NULL));
             } else if (obj->mCurrent.mArg3 >= 300) {
@@ -353,7 +345,7 @@ void CMenuUpdate::RebindLayout() {
                 PaneSetTexPaletteByName(obj->mLayout, "pic_rp_g", res);
             }
         }
-        setPaneVisible(paneA, 1);
+        paneA->SetVisible(true);
         obj->mActiveAnim = obj->mAnim2;
         break;
     }
@@ -382,14 +374,10 @@ void CMenuUpdate::RebindLayout() {
         PaneSetVtxColorByName(obj->mLayout, "pic_face00", -1);
 
         if (obj->mCurrent.mArg3 < 0) {
-            setPaneVisible(obj->mLayout->GetRootPane()->FindPaneByName("nul_anim_b", true),
-                          1);
-            setPaneVisible(obj->mLayout->GetRootPane()->FindPaneByName("nul_anim_g", true),
-                          0);
-            setPaneVisible(obj->mLayout->GetRootPane()->FindPaneByName("pic_kiz_b", true),
-                          1);
-            setPaneVisible(obj->mLayout->GetRootPane()->FindPaneByName("pic_rp_b", true),
-                          0);
+            obj->mLayout->GetRootPane()->FindPaneByName("nul_anim_b", true)->SetVisible(true);
+            obj->mLayout->GetRootPane()->FindPaneByName("nul_anim_g", true)->SetVisible(false);
+            obj->mLayout->GetRootPane()->FindPaneByName("pic_kiz_b", true)->SetVisible(true);
+            obj->mLayout->GetRootPane()->FindPaneByName("pic_rp_b", true)->SetVisible(false);
             if (obj->mCurrent.mArg3 <= -50) {
                 res = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf00_com00_kizp04.tpl", NULL));
             } else if (obj->mCurrent.mArg3 <= -16) {
@@ -401,14 +389,10 @@ void CMenuUpdate::RebindLayout() {
                 PaneSetTexPaletteByName(obj->mLayout, "pic_kiz_b", res);
             }
         } else {
-            setPaneVisible(obj->mLayout->GetRootPane()->FindPaneByName("nul_anim_b", true),
-                          0);
-            setPaneVisible(obj->mLayout->GetRootPane()->FindPaneByName("nul_anim_g", true),
-                          1);
-            setPaneVisible(obj->mLayout->GetRootPane()->FindPaneByName("pic_kiz_g", true),
-                          1);
-            setPaneVisible(obj->mLayout->GetRootPane()->FindPaneByName("pic_rp_g", true),
-                          0);
+            obj->mLayout->GetRootPane()->FindPaneByName("nul_anim_b", true)->SetVisible(false);
+            obj->mLayout->GetRootPane()->FindPaneByName("nul_anim_g", true)->SetVisible(true);
+            obj->mLayout->GetRootPane()->FindPaneByName("pic_kiz_g", true)->SetVisible(true);
+            obj->mLayout->GetRootPane()->FindPaneByName("pic_rp_g", true)->SetVisible(false);
             if (obj->mCurrent.mArg3 >= 300) {
                 res = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf00_com00_kizp00.tpl", NULL));
             } else if (obj->mCurrent.mArg3 >= 50) {
@@ -424,7 +408,7 @@ void CMenuUpdate::RebindLayout() {
                 PaneSetTexPaletteByName(obj->mLayout, "pic_kiz_g", res);
             }
         }
-        setPaneVisible(paneA, 1);
+        paneA->SetVisible(true);
         obj->mActiveAnim = obj->mAnim2;
         break;
     }
@@ -434,12 +418,12 @@ void CMenuUpdate::RebindLayout() {
                       BdatGetPtrDirect(getGlobal0E0(),
                                     "name", obj->mCurrent.mArg1),
                       0);
-        setPaneVisible(paneD, 1);
+        paneD->SetVisible(true);
         obj->mActiveAnim = obj->mAnim1;
         break;
 
     case 3: {
-        setPaneVisible(paneC, 1);
+        paneC->SetVisible(true);
         res = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()
                   ->GetResource(0x74696D67, "mf00_reg00_tut.tpl", NULL));
         if (res != NULL) {

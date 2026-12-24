@@ -977,11 +977,11 @@ void CMCGetItemBox::initMCGetItemBoxList(u16 arg, CItemData* entries, u8 count) 
     // Retail reloads the layout/root pane before every FindPaneByName call
     // (no root local), keeping pressure at 3 callee-saved registers.
     if (arg == 9) {
-        setPaneVisible(layout40->GetRootPane()->FindPaneByName("nul_bxbc_c", true), 0);
-        setPaneVisible(layout40->GetRootPane()->FindPaneByName("nul_bxbc_s", true), 1);
+        layout40->GetRootPane()->FindPaneByName("nul_bxbc_c", true)->SetVisible(false);
+        layout40->GetRootPane()->FindPaneByName("nul_bxbc_s", true)->SetVisible(true);
     } else {
-        setPaneVisible(layout40->GetRootPane()->FindPaneByName("nul_bxbc_c", true), 1);
-        setPaneVisible(layout40->GetRootPane()->FindPaneByName("nul_bxbc_s", true), 0);
+        layout40->GetRootPane()->FindPaneByName("nul_bxbc_c", true)->SetVisible(true);
+        layout40->GetRootPane()->FindPaneByName("nul_bxbc_s", true)->SetVisible(false);
     }
     refreshMCGetItemBoxSlots();
     refreshMCGetItemBoxTexts();
@@ -998,11 +998,11 @@ void CMCGetItemBox::refreshMCGetItemBoxSlots() {
     CMCItemBoxSub* sub = &sub_314;
     u8 count = sub->limit != 0 ? sub->limit : 1;
     if (count > 1) {
-        setPaneVisible(layout40->GetRootPane()->FindPaneByName("nul_pg", true), true);
+        layout40->GetRootPane()->FindPaneByName("nul_pg", true)->SetVisible(true);
         for (u8 i = 0; i < 3; i++) {
             char buf[0x20];
             sprintf(buf, "pic_pghole%02d", i + 1);
-            setPaneVisible(layout40->GetRootPane()->FindPaneByName(buf, true), i < count);
+            layout40->GetRootPane()->FindPaneByName(buf, true)->SetVisible(i < count);
         }
         setLayoutTextBoxNumber(layout40, "txt_pg00", (u8)(sub->counter + 1));
         nw4r::lyt::Pane* pagePane = layout40->GetRootPane()->FindPaneByName("pic_pghole_on", true);
@@ -1012,7 +1012,7 @@ void CMCGetItemBox::refreshMCGetItemBoxSlots() {
         pos.x += 16.0f * unused + 16.0f * (page - 1);
         pagePane->SetTranslate(pos);
     } else {
-        setPaneVisible(layout40->GetRootPane()->FindPaneByName("nul_pg", true), false);
+        layout40->GetRootPane()->FindPaneByName("nul_pg", true)->SetVisible(false);
     }
     for (u8 i = 0; i < 0x1e; i++) {
         u16 icon = sub->getMCItemSubItemId(i);

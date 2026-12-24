@@ -138,7 +138,7 @@ void UI::CPassiveSkillCur::syncSlotPanes(u8 arg) {
     for (u8 i = 0; i < 2; i++) {
         nw4r::lyt::Pane* pane =
             obj->mpLayout->GetRootPane()->FindPaneByName(names[i], true);
-        setPaneVisible(pane, i == arg);
+        pane->SetVisible(i == arg);
     }
 }
 // Cursor step helper (retail CPassiveSkillCur::finishOpenAnim): frame check succeeds,
@@ -172,13 +172,13 @@ void UI_PassiveSkillInit::initLayout() {
     obj->field_4->Animate(0);
     nw4r::lyt::Pane* pane0 =
         obj->field_4->GetRootPane()->FindPaneByName("nul_00", true);
-    setPaneVisible(pane0, 0);
+    pane0->SetVisible(false);
     obj->field_10 =
         obj->field_4->GetRootPane()->FindPaneByName("pic_arrow01_l01", true);
     obj->field_14 =
         obj->field_4->GetRootPane()->FindPaneByName("pic_arrow01_r01", true);
-    setPaneVisible(obj->field_10, 0);
-    setPaneVisible(obj->field_14, 0);
+    obj->field_10->SetVisible(false);
+    obj->field_14->SetVisible(false);
 }
 // Release the layout pointer at +0x4 of the second-layout holder (aliases
 // CPassiveSkillCur.field_24 when called on the +0x20 region).
@@ -218,9 +218,9 @@ void UI_PassiveSkillInit::triggerPane14() {
         obj->field_C->SetFrame(lbl_eu_80668904);
         obj->field_1A = 1;
         if (obj->field_1A == 1) {
-            setPaneVisible(obj->field_14, 1);
+            obj->field_14->SetVisible(true);
         } else {
-            setPaneVisible(obj->field_14, 0);
+            obj->field_14->SetVisible(false);
             return;
         }
     } else {
@@ -238,10 +238,10 @@ void UI_PassiveSkillInit::triggerPane10() {
         obj->field_C->SetFrame(lbl_eu_80668904);
         obj->field_1A = 0;
         if (obj->field_1A != 0) {
-            setPaneVisible(obj->field_10, 0);
+            obj->field_10->SetVisible(false);
             return;
         }
-        setPaneVisible(obj->field_10, 1);
+        obj->field_10->SetVisible(true);
     } else {
         obj->field_19 = 0;
         obj->field_1A = 0;
@@ -263,9 +263,9 @@ void UI_PassiveSkillInit::stepMode0() {
     obj->field_C->SetFrame(lbl_eu_80668904);
     obj->field_1B = 1;
     if (obj->field_1A != 0) {
-        setPaneVisible(obj->field_14, 1);
+        obj->field_14->SetVisible(true);
     } else {
-        setPaneVisible(obj->field_10, 1);
+        obj->field_10->SetVisible(true);
     }
 }
 
@@ -281,8 +281,8 @@ void UI_PassiveSkillInit::stepMode1() {
         obj->field_8->SetFrame(lbl_eu_80668904);
         obj->field_1B = 0;
         obj->field_19 = 1;
-        setPaneVisible(obj->field_10, 0);
-        setPaneVisible(obj->field_14, 0);
+        obj->field_10->SetVisible(false);
+        obj->field_14->SetVisible(false);
     }
 }
 
@@ -358,7 +358,7 @@ void UI::CPassiveSkillInfo::init() {
     }
     nw4r::lyt::Pane* pane = mpLayout->GetRootPane()->FindPaneByName(
         "nul_sort", true);
-    setPaneVisible(pane, flag);
+    pane->SetVisible(flag);
     char* text = BdatTouchStringCell("MNU_kyeassign", "help", 0x87);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_soat01", text, 0);
     const char* sel = cf::CfGameManager::isClassicController(-1) != 0
@@ -385,10 +385,10 @@ void UI::CPassiveSkillInfo::init() {
     if (code80135FDC_getByte_64077() <= 1) {
         nw4r::lyt::Pane* paneA = mpLayout->GetRootPane()->FindPaneByName(
             "pic_pcbs01", true);
-        setPaneVisible(paneA, 0);
+        paneA->SetVisible(false);
         nw4r::lyt::Pane* paneB = mpLayout->GetRootPane()->FindPaneByName(
             "pic_pcbs02", true);
-        setPaneVisible(paneB, 0);
+        paneB->SetVisible(false);
     }
 }
 
@@ -726,7 +726,7 @@ void UI::CPassiveSkillInfo::refreshSkillCell(u8 state, u8 id, u8 row, u8 col, u8
             }
             if (res != 0) {
                 PaneSetTexPaletteByName(mpLayout, "pic_kizicon", res);
-                setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("pic_kizicon", true), 1);
+                mpLayout->GetRootPane()->FindPaneByName("pic_kizicon", true)->SetVisible(true);
             }
             LayoutSetTextBoxFmtValue(mpLayout, "txt_exp06", "", 0);
         } else if (row != 0) {
@@ -796,7 +796,7 @@ void UI::CPassiveSkillInfo::refreshSkillCell(u8 state, u8 id, u8 row, u8 col, u8
             LayoutSetTextBoxFmtValue(mpLayout, "txt_exp06", t17, 0);
         }
         LayoutSetTextBoxFmtValue(mpLayout, "txt_exp07", "", 0);
-        setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("pic_kizicon", true), 0);
+        mpLayout->GetRootPane()->FindPaneByName("pic_kizicon", true)->SetVisible(false);
         refreshSP(id);
         setSlotNamePanes(row);
         break;
@@ -814,8 +814,8 @@ void UI::CPassiveSkillInfo::toggleNamePanes() {
         mpLayout->GetRootPane()->FindPaneByName("nul_sort", true);
     nw4r::lyt::Pane* pane1 =
         mpLayout->GetRootPane()->FindPaneByName("nul_chsele", true);
-    setPaneVisible(pane0, !isPaneVisible(pane0));
-    setPaneVisible(pane1, !isPaneVisible(pane1));
+    pane0->SetVisible(!pane0->IsVisible());
+    pane1->SetVisible(!pane1->IsVisible());
     // Retail flips the byte with the `!= 1` idiom (xori/addic/subfe).
     field_1B = (u8)((field_1B ^ 1) != 0);
 }
@@ -842,7 +842,7 @@ void UI::CPassiveSkillInfo::setNameMsg136() {
 void UI::CPassiveSkillInfo::setRootPos(nw4r::math::VEC3 pos) {
     UI::CPassiveSkillInfo* obj = this;
     nw4r::math::VEC3 local = pos;
-    CBaseCur::SetPaneTranslate(obj->mInit.field_4->GetRootPane(), &local);
+    obj->mInit.field_4->GetRootPane()->SetTranslate(local);
 }
 
 // Cursor step (state 2): when the first anim transform's frame check
@@ -1085,16 +1085,11 @@ void UI::CPassiveSkillLine::rebuildLayouts() {
             sprintf(buf, "pic_icbs_sl%02d_%02d", row + 1, col + 1);
             nw4r::lyt::Pane* pane = field_8->GetRootPane()->FindPaneByName(buf, true);
             nw4r::math::VEC3 pos = AccumPaneWorldPosB(pane);
-            CBaseCur::SetPaneTranslate(
-                (*layout)->GetRootPane()->FindPaneByName("pic_lock00", true), &pos);
-            CBaseCur::SetPaneTranslate(
-                (*layout)->GetRootPane()->FindPaneByName("pic_lock01", true), &pos);
-            CBaseCur::SetPaneTranslate(
-                (*layout)->GetRootPane()->FindPaneByName("pic_lock02", true), &pos);
-            CBaseCur::SetPaneTranslate(
-                (*layout)->GetRootPane()->FindPaneByName("pic_lock03", true), &pos);
-            CBaseCur::SetPaneTranslate(
-                (*layout)->GetRootPane()->FindPaneByName("pic_lock04", true), &pos);
+            (*layout)->GetRootPane()->FindPaneByName("pic_lock00", true)->SetTranslate(pos);
+            (*layout)->GetRootPane()->FindPaneByName("pic_lock01", true)->SetTranslate(pos);
+            (*layout)->GetRootPane()->FindPaneByName("pic_lock02", true)->SetTranslate(pos);
+            (*layout)->GetRootPane()->FindPaneByName("pic_lock03", true)->SetTranslate(pos);
+            (*layout)->GetRootPane()->FindPaneByName("pic_lock04", true)->SetTranslate(pos);
             (*layout)->Animate(0);
         }
     }
@@ -1149,7 +1144,7 @@ void UI::CPassiveSkillLine::rebuildLayouts() {
     nw4r::lyt::Pane* line = field_18->GetRootPane()->FindPaneByName("pic_line_pt01", true);
     nw4r::lyt::Size size = line->GetSize();
     field_100 = size.height;
-    setPaneVisible(field_8->GetRootPane()->FindPaneByName("nul_fc_slpt", true), false);
+    field_8->GetRootPane()->FindPaneByName("nul_fc_slpt", true)->SetVisible(false);
 }
 
 // Copy a UI::CPassiveSkillInfo's non-vtable state (words +0x4.+0x14, bytes +0x18.+0x1B,
@@ -2422,8 +2417,8 @@ void UI::CPassiveSkillLine::refreshNameTex() {
 void UI::CPassiveSkillLine::updateSkillTabs() {
     char bufTab[0x20];
     char buf[0x20];
-    setPaneVisible(field_8->GetRootPane()->FindPaneByName("nul_fc_slpt", true), 0);
-    setPaneVisible(field_8->GetRootPane()->FindPaneByName("pic_fcbs_sl00", true), 1);
+    field_8->GetRootPane()->FindPaneByName("nul_fc_slpt", true)->SetVisible(false);
+    field_8->GetRootPane()->FindPaneByName("pic_fcbs_sl00", true)->SetVisible(true);
     u8 id = GetCollectedFlagByte(field_F3);
     for (u8 i = 1; i <= 5; i++) {
         sprintf(bufTab, "mf20_skl01_pc%02dcat%02d.tpl", id, i);
@@ -2440,44 +2435,44 @@ void UI::CPassiveSkillLine::updateSkillTabs() {
     u8 idxB = id * 5;
     u8 v = BdatGetU8Direct(gpPassiveSkillValueBdat, "flag", idxA);
     if (CtrlRemote_TouchBitByArg(v + 0x3509) != 0) {
-        setPaneVisible(field_8->GetRootPane()->FindPaneByName("nul_cat04", true), 1);
+        field_8->GetRootPane()->FindPaneByName("nul_cat04", true)->SetVisible(true);
         TPLPalette* res = static_cast<TPLPalette*>(mArg->GetResource(0x74696d67, "mf20_skl00_plbs02.tpl", 0));
         if (res != 0) {
             PaneSetTexPaletteByName(field_8, "pic_bis02", res);
         }
         for (u8 i = 0; i < 5; i++) {
-            setPaneVisible(cells[3][i].mpLayout->GetRootPane(), 1);
+            cells[3][i].mpLayout->GetRootPane()->SetVisible(true);
         }
         field_F9 = 1;
     } else {
-        setPaneVisible(field_8->GetRootPane()->FindPaneByName("nul_cat04", true), 0);
+        field_8->GetRootPane()->FindPaneByName("nul_cat04", true)->SetVisible(false);
         TPLPalette* res = static_cast<TPLPalette*>(mArg->GetResource(0x74696d67, "mf20_skl00_plbs04.tpl", 0));
         if (res != 0) {
             PaneSetTexPaletteByName(field_8, "pic_bis02", res);
         }
         for (u8 i = 0; i < 5; i++) {
-            setPaneVisible(cells[3][i].mpLayout->GetRootPane(), 0);
+            cells[3][i].mpLayout->GetRootPane()->SetVisible(false);
         }
     }
     u8 v2 = BdatGetU8Direct(gpPassiveSkillValueBdat, "flag", idxB);
     if (CtrlRemote_TouchBitByArg(v2 + 0x3509) != 0) {
-        setPaneVisible(field_8->GetRootPane()->FindPaneByName("nul_cat05", true), 1);
+        field_8->GetRootPane()->FindPaneByName("nul_cat05", true)->SetVisible(true);
         TPLPalette* res = static_cast<TPLPalette*>(mArg->GetResource(0x74696d67, "mf20_skl00_plbs03.tpl", 0));
         if (res != 0) {
             PaneSetTexPaletteByName(field_8, "pic_bis03", res);
         }
         for (u8 i = 0; i < 5; i++) {
-            setPaneVisible(cells[4][i].mpLayout->GetRootPane(), 1);
+            cells[4][i].mpLayout->GetRootPane()->SetVisible(true);
         }
         field_FA = 1;
     } else {
-        setPaneVisible(field_8->GetRootPane()->FindPaneByName("nul_cat05", true), 0);
+        field_8->GetRootPane()->FindPaneByName("nul_cat05", true)->SetVisible(false);
         TPLPalette* res = static_cast<TPLPalette*>(mArg->GetResource(0x74696d67, "mf20_skl00_plbs05.tpl", 0));
         if (res != 0) {
             PaneSetTexPaletteByName(field_8, "pic_bis03", res);
         }
         for (u8 i = 0; i < 5; i++) {
-            setPaneVisible(cells[4][i].mpLayout->GetRootPane(), 0);
+            cells[4][i].mpLayout->GetRootPane()->SetVisible(false);
         }
     }
     cf::CtrlObjectParamEntry* data = CtrlObjectParam_GetCharEntry(id);
@@ -2488,8 +2483,8 @@ void UI::CPassiveSkillLine::updateSkillTabs() {
         nw4r::lyt::Pane* paneA = field_8->GetRootPane()->FindPaneByName(buf, true);
         sprintf(buf, "pic_ef%02d_01", row + 1);
         nw4r::lyt::Pane* paneB = field_8->GetRootPane()->FindPaneByName(buf, true);
-        setPaneVisible(paneA, row == cur);
-        setPaneVisible(paneB, row == cur);
+        paneA->SetVisible(row == cur);
+        paneB->SetVisible(row == cur);
     }
     for (u8 row = 0; row < 5; row++) {
         for (u8 i = 1; i <= 5; i++) {
@@ -2546,7 +2541,7 @@ void UI::CPassiveSkillLine::updateSkillTabs() {
                 }
             }
             sprintf(buf, "pic_msk_sl%02d_%02d", row + 1, i);
-            setPaneVisible(field_8->GetRootPane()->FindPaneByName(buf, true), 0);
+            field_8->GetRootPane()->FindPaneByName(buf, true)->SetVisible(false);
             nw4r::lyt::Layout* cellLayout = cells[row][i - 1].mpLayout;
             nw4r::lyt::AnimTransform* anim = cells[row][i - 1].mpAnimTrans;
             anim->SetFrame(0.0f);
@@ -2574,18 +2569,18 @@ void UI::CPassiveSkillLine::updateSkillTabs() {
                 cellLayout->Animate(0);
             }
             sprintf(buf, "pic_curs_sl%02d_%02d", row + 1, i);
-            setPaneVisible(field_8->GetRootPane()->FindPaneByName(buf, true), 0);
-            setPaneVisible(cellLayout->GetRootPane()->FindPaneByName("pic_lock00", true), 0);
-            setPaneVisible(cellLayout->GetRootPane()->FindPaneByName("pic_lock01", true), 0);
-            setPaneVisible(cellLayout->GetRootPane()->FindPaneByName("pic_lock02", true), 0);
-            setPaneVisible(cellLayout->GetRootPane()->FindPaneByName("pic_lock03", true), 0);
-            setPaneVisible(cellLayout->GetRootPane()->FindPaneByName("pic_lock04", true), 0);
+            field_8->GetRootPane()->FindPaneByName(buf, true)->SetVisible(false);
+            cellLayout->GetRootPane()->FindPaneByName("pic_lock00", true)->SetVisible(false);
+            cellLayout->GetRootPane()->FindPaneByName("pic_lock01", true)->SetVisible(false);
+            cellLayout->GetRootPane()->FindPaneByName("pic_lock02", true)->SetVisible(false);
+            cellLayout->GetRootPane()->FindPaneByName("pic_lock03", true)->SetVisible(false);
+            cellLayout->GetRootPane()->FindPaneByName("pic_lock04", true)->SetVisible(false);
             switch (v1) {
-            case 1: setPaneVisible(cellLayout->GetRootPane()->FindPaneByName("pic_lock00", true), 1); break;
-            case 2: setPaneVisible(cellLayout->GetRootPane()->FindPaneByName("pic_lock01", true), 1); break;
-            case 3: setPaneVisible(cellLayout->GetRootPane()->FindPaneByName("pic_lock02", true), 1); break;
-            case 4: setPaneVisible(cellLayout->GetRootPane()->FindPaneByName("pic_lock03", true), 1); break;
-            case 5: setPaneVisible(cellLayout->GetRootPane()->FindPaneByName("pic_lock04", true), 1); break;
+            case 1: cellLayout->GetRootPane()->FindPaneByName("pic_lock00", true)->SetVisible(true); break;
+            case 2: cellLayout->GetRootPane()->FindPaneByName("pic_lock01", true)->SetVisible(true); break;
+            case 3: cellLayout->GetRootPane()->FindPaneByName("pic_lock02", true)->SetVisible(true); break;
+            case 4: cellLayout->GetRootPane()->FindPaneByName("pic_lock03", true)->SetVisible(true); break;
+            case 5: cellLayout->GetRootPane()->FindPaneByName("pic_lock04", true)->SetVisible(true); break;
             }
         }
     }
@@ -2597,8 +2592,8 @@ void UI::CPassiveSkillLine::updateSkillTabs() {
 // cell attach the category icon/name textures and drive the pane visibility
 // from the learned state and the remaining-SP affordability check.
 void UI::CPassiveSkillLine::updateLearnGrid() {
-    setPaneVisible(field_8->GetRootPane()->FindPaneByName("nul_fc_slpt", true), 1);
-    setPaneVisible(field_8->GetRootPane()->FindPaneByName("pic_fcbs_sl00", true), 0);
+    field_8->GetRootPane()->FindPaneByName("nul_fc_slpt", true)->SetVisible(true);
+    field_8->GetRootPane()->FindPaneByName("pic_fcbs_sl00", true)->SetVisible(false);
     char bufB[0x20];
     char bufA[0x20];
     u8 id = GetCollectedFlagByte(field_F3);
@@ -2647,14 +2642,14 @@ void UI::CPassiveSkillLine::updateLearnGrid() {
     u8 nextRow = entry2 * 5;
     u8 vv = BdatGetU8Direct(gpPassiveSkillValueBdat, "flag", flagRow);
     if (CtrlRemote_TouchBitByArg(vv + 0x3509) != 0) {
-        setPaneVisible(field_8->GetRootPane()->FindPaneByName("nul_cat04", true), 1);
+        field_8->GetRootPane()->FindPaneByName("nul_cat04", true)->SetVisible(true);
         TPLPalette* res3 = static_cast<TPLPalette*>(mArg->GetResource(0x74696d67, "mf20_skl00_plbs02.tpl", 0));
         if (res3 != 0) {
             PaneSetTexPaletteByName(field_8, "pic_bis02", res3);
         }
         field_FB = 1;
     } else {
-        setPaneVisible(field_8->GetRootPane()->FindPaneByName("nul_cat04", true), 0);
+        field_8->GetRootPane()->FindPaneByName("nul_cat04", true)->SetVisible(false);
         TPLPalette* res3 = static_cast<TPLPalette*>(mArg->GetResource(0x74696d67, "mf20_skl00_plbs04.tpl", 0));
         if (res3 != 0) {
             PaneSetTexPaletteByName(field_8, "pic_bis02", res3);
@@ -2662,14 +2657,14 @@ void UI::CPassiveSkillLine::updateLearnGrid() {
     }
     u8 vv2 = BdatGetU8Direct(gpPassiveSkillValueBdat, "flag", nextRow);
     if (CtrlRemote_TouchBitByArg(vv2 + 0x3509) != 0) {
-        setPaneVisible(field_8->GetRootPane()->FindPaneByName("nul_cat05", true), 1);
+        field_8->GetRootPane()->FindPaneByName("nul_cat05", true)->SetVisible(true);
         TPLPalette* res3 = static_cast<TPLPalette*>(mArg->GetResource(0x74696d67, "mf20_skl00_plbs03.tpl", 0));
         if (res3 != 0) {
             PaneSetTexPaletteByName(field_8, "pic_bis03", res3);
         }
         field_FC = 1;
     } else {
-        setPaneVisible(field_8->GetRootPane()->FindPaneByName("nul_cat05", true), 0);
+        field_8->GetRootPane()->FindPaneByName("nul_cat05", true)->SetVisible(false);
         TPLPalette* res3 = static_cast<TPLPalette*>(mArg->GetResource(0x74696d67, "mf20_skl00_plbs05.tpl", 0));
         if (res3 != 0) {
             PaneSetTexPaletteByName(field_8, "pic_bis03", res3);
@@ -2681,8 +2676,8 @@ void UI::CPassiveSkillLine::updateLearnGrid() {
         nw4r::lyt::Pane* paneA = field_8->GetRootPane()->FindPaneByName(bufB, true);
         sprintf(bufB, "pic_ef%02d_01", row + 1);
         nw4r::lyt::Pane* paneB = field_8->GetRootPane()->FindPaneByName(bufB, true);
-        setPaneVisible(paneA, 0);
-        setPaneVisible(paneB, 0);
+        paneA->SetVisible(false);
+        paneB->SetVisible(false);
     }
     u8 v0 = v;
     for (u8 row = 0; row < 5; row++) {
@@ -2739,8 +2734,7 @@ void UI::CPassiveSkillLine::updateLearnGrid() {
                 }
             }
             sprintf(bufB, "pic_msk_sl%02d_%02d", row + 1, i);
-            setPaneVisible(field_8->GetRootPane()->FindPaneByName(bufB, true),
-                           charSkills->linkSlots[row].entries[i].word == 0);
+            field_8->GetRootPane()->FindPaneByName(bufB, true)->SetVisible(charSkills->linkSlots[row].entries[i].word == 0);
             switch (v1) {
             case 1: res2 = static_cast<TPLPalette*>(mArg->GetResource(0x74696d67, "mf20_skl02_lck00.tpl", 0)); break;
             case 2: res2 = static_cast<TPLPalette*>(mArg->GetResource(0x74696d67, "mf20_skl02_lck01.tpl", 0)); break;
@@ -2762,7 +2756,7 @@ void UI::CPassiveSkillLine::updateLearnGrid() {
             // Cursor frame: shown on the cells of the selected shape and on
             // the cells the current character has already linked.
             sprintf(bufB, "pic_curs_sl%02d_%02d", row + 1, i);
-            setPaneVisible(field_8->GetRootPane()->FindPaneByName(bufB, true), v1 == v0);
+            field_8->GetRootPane()->FindPaneByName(bufB, true)->SetVisible(v1 == v0);
             u8 ch = GetCollectedFlagByte(field_F3);
             u8 tab = field_F4;
             CPcKizunaSlot* linked = &CtrlObjectParam_GetCharEntry(ch)->mStatusTable.charSlots[sPassiveSkillCharRows[ch - 1][tab - 1]];
@@ -2770,12 +2764,12 @@ void UI::CPassiveSkillLine::updateLearnGrid() {
             for (u8 slot = 1; slot <= 5; slot++) {
                 if (gridIdx == linked->GetEntry(slot)->word) {
                     found = TRUE;
-                    setPaneVisible(field_8->GetRootPane()->FindPaneByName(bufB, true), 1);
+                    field_8->GetRootPane()->FindPaneByName(bufB, true)->SetVisible(true);
                     break;
                 }
             }
             field_104[row * 5 + i - 1] = 0;
-            if (isPaneVisible(field_8->GetRootPane()->FindPaneByName(bufB, true)) != 0) {
+            if (field_8->GetRootPane()->FindPaneByName(bufB, true)->IsVisible() != 0) {
                 sprintf(bufB, "pic_curs_sl%02d_%02d", row + 1, i);
                 nw4r::lyt::Pane* cursorPane = field_8->GetRootPane()->FindPaneByName(bufB, true);
                 if (found) {
@@ -2805,7 +2799,7 @@ void UI::CPassiveSkillLine::updateLearnGrid() {
                     remaining -= used;
                     u16 cost = BdatGetU16Direct(gpPassiveSkillBdat, "point_SP", (u8)(i + row * 5 + (field_F4 - 1) * 25));
                     sprintf(bufB, "pic_msk_sl%02d_%02d", row + 1, i);
-                    if (remaining >= cost && isPaneVisible(field_8->GetRootPane()->FindPaneByName(bufB, true)) == 0) {
+                    if (remaining >= cost && field_8->GetRootPane()->FindPaneByName(bufB, true)->IsVisible() == 0) {
                         TPLPalette* tex = static_cast<TPLPalette*>(mArg->GetResource(0x74696d67, "mf20_skl00_curs01.tpl", 0));
                         if (tex != 0) {
                             PaneSetTexPalette(cursorPane, tex);
@@ -2835,12 +2829,12 @@ void UI::CPassiveSkillLine::updateLearnGrid() {
 void UI::CPassiveSkillLine::refreshLearnGrid() {
     u8 id = GetCollectedFlagByte(field_F3);
     cf::CActorParamStatusTable* charSkills = &CtrlObjectParam_GetCharEntry(id)->mStatusTable;
-    setPaneVisible(field_18->GetRootPane()->FindPaneByName("nul_pt01", true), 0);
-    setPaneVisible(field_18->GetRootPane()->FindPaneByName("nul_pt02", true), 0);
-    setPaneVisible(field_18->GetRootPane()->FindPaneByName("nul_pt03", true), 0);
-    setPaneVisible(field_18->GetRootPane()->FindPaneByName("nul_pt04", true), 0);
-    setPaneVisible(field_18->GetRootPane()->FindPaneByName("nul_pt05", true), 0);
-    setPaneVisible(field_18->GetRootPane()->FindPaneByName("nul_pt06", true), 0);
+    field_18->GetRootPane()->FindPaneByName("nul_pt01", true)->SetVisible(false);
+    field_18->GetRootPane()->FindPaneByName("nul_pt02", true)->SetVisible(false);
+    field_18->GetRootPane()->FindPaneByName("nul_pt03", true)->SetVisible(false);
+    field_18->GetRootPane()->FindPaneByName("nul_pt04", true)->SetVisible(false);
+    field_18->GetRootPane()->FindPaneByName("nul_pt05", true)->SetVisible(false);
+    field_18->GetRootPane()->FindPaneByName("nul_pt06", true)->SetVisible(false);
     u8 catBase = (id - 1) * 8;
     char buf[0x20];
     u8 slotCount = 0;
@@ -2850,7 +2844,7 @@ void UI::CPassiveSkillLine::refreshLearnGrid() {
             continue;
         }
         sprintf(buf, "nul_pt%02d", slotCount + 1);
-        setPaneVisible(field_18->GetRootPane()->FindPaneByName(buf, true), 1);
+        field_18->GetRootPane()->FindPaneByName(buf, true)->SetVisible(true);
         u16 msgId = BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, "tag_icon", entry);
         char* text = MakeTplNameSysFile(msgId);
         TPLPalette* res = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696d67, text, 0));
@@ -3231,26 +3225,16 @@ void UI::CPassiveSkillLine::refreshGridPositions() {
             nw4r::lyt::Pane* pane =
                 field_8->GetRootPane()->FindPaneByName(buf, true);
             nw4r::math::VEC3 pos = AccumPaneWorldPosB(pane);
-            CBaseCur::SetPaneTranslate(
-                cell->mpLayout->GetRootPane()->FindPaneByName(
-                    "pic_lock00", true),
-                &pos);
-            CBaseCur::SetPaneTranslate(
-                cell->mpLayout->GetRootPane()->FindPaneByName(
-                    "pic_lock01", true),
-                &pos);
-            CBaseCur::SetPaneTranslate(
-                cell->mpLayout->GetRootPane()->FindPaneByName(
-                    "pic_lock02", true),
-                &pos);
-            CBaseCur::SetPaneTranslate(
-                cell->mpLayout->GetRootPane()->FindPaneByName(
-                    "pic_lock03", true),
-                &pos);
-            CBaseCur::SetPaneTranslate(
-                cell->mpLayout->GetRootPane()->FindPaneByName(
-                    "pic_lock04", true),
-                &pos);
+            cell->mpLayout->GetRootPane()->FindPaneByName(
+                    "pic_lock00", true)->SetTranslate(pos);
+            cell->mpLayout->GetRootPane()->FindPaneByName(
+                    "pic_lock01", true)->SetTranslate(pos);
+            cell->mpLayout->GetRootPane()->FindPaneByName(
+                    "pic_lock02", true)->SetTranslate(pos);
+            cell->mpLayout->GetRootPane()->FindPaneByName(
+                    "pic_lock03", true)->SetTranslate(pos);
+            cell->mpLayout->GetRootPane()->FindPaneByName(
+                    "pic_lock04", true)->SetTranslate(pos);
             cell->mpLayout->Animate(0);
         }
     }

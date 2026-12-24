@@ -158,8 +158,8 @@ bool CMenuPTChangeNotice::OnFileEvent(CEventFile* evt) {
 
         // Party-menu button: only once the party menu is unlocked.
         if (isPartyMenuLocked()) {
-            setPaneVisible(mLayout90->GetRootPane()->FindPaneByName("txt_pt", true), false);
-            setPaneVisible(mLayout90->GetRootPane()->FindPaneByName("pic_btn01", true), false);
+            mLayout90->GetRootPane()->FindPaneByName("txt_pt", true)->SetVisible(false);
+            mLayout90->GetRootPane()->FindPaneByName("pic_btn01", true)->SetVisible(false);
         } else {
             text = BdatTouchStringCell("MNU_kyeassign", "help", 46);
             LayoutSetTextBoxFmtValue(mLayout90, "txt_pt", text, 0);
@@ -193,7 +193,7 @@ bool CMenuPTChangeNotice::OnFileEvent(CEventFile* evt) {
                 }
                 nw4r::lyt::Pane* pane = mLayout90->GetRootPane()->FindPaneByName(paneName, true);
                 if (pane != NULL) {
-                    setPaneVisible(pane, false);
+                    pane->SetVisible(false);
                 }
             } else {
                 u8 pc = GetCollectedFlagByte(i);
@@ -217,7 +217,7 @@ bool CMenuPTChangeNotice::OnFileEvent(CEventFile* evt) {
                 sprintf(paneName, "pic_gs%02d_bs", i + 1);
                 nw4r::lyt::Pane* pane = mLayout90->GetRootPane()->FindPaneByName(paneName, true);
                 if (pane != NULL) {
-                    setPaneVisible(pane, false);
+                    pane->SetVisible(false);
                 }
             } else {
                 u8 npc = GetCollectedFlagWord8(i);

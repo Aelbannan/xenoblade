@@ -272,13 +272,6 @@ public:
 };
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-// NOTE: setPaneVisible is intentionally NOT promoted to this header. Parallel
-// TU conversions declare it with conflicting signatures in their own headers
-// (CItemBoxInfo.hpp: `(void*, void*)` vs CMCGetItemBox.hpp: `(nw4r::lyt::Pane*,
-// u32)`), so a shared declaration here would add a third voice to that live
-// conflict in TUs that include both headers (CModelDispMakeCrystal.cpp). It
-// stays local to CMCEffStart.cpp (the defining TU).
-
 // SDA global: retail refers to cf::CfBdat::spBtlSkillListFileData by its raw
 // symbol name ::cf::CfBdat::spBtlSkillListFileData; referencing the C++ static member would emit
 // the mangled reloc (spBtlSkillListFileData__Q22cf6CfBdat) which retail does

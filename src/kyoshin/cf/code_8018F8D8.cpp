@@ -436,7 +436,7 @@ int CfResBuffer::partyRebuild(u16 p1, u32 p2, u32* p3, u32 p4) {
     // Refresh every occupied party slot: resolve its character data, reset
     // the two display sub-object modes (+0x17C slots 0xA4/0xA8) and sync.
     cf::CtrlObjectParamEntry* data;
-    int* slotList = CtrlObjectParam_GetSlotTableBase()->ids.arr1;
+    int* slotList = CtrlObjectParam_GetSlotTableBase()->ids.all;
     for (int i = 0; i < 9; i++) {
         u32 entry = slotList[i];
         if (entry == 0) continue;

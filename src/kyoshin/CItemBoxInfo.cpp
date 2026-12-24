@@ -24,7 +24,6 @@
 #include "kyoshin/cf/CItem.hpp"
 #include "kyoshin/CTitleAHelp.hpp"
 #include "kyoshin/CItemBoxInfo.hpp"
-#include "kyoshin/CQuestWindow_Pane.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/CUICfManager_Res.hpp"
 #include "kyoshin/CItemBoxGrid.hpp"
@@ -317,74 +316,74 @@ void CItemBoxInfo::Close() {
 // switch is emitted twice (both the state==4/byte!=0 and the state!=4 paths run the
 // identical category dispatch).
 void CItemBoxInfo::HidePanes(u16 arg2) {
-    setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("nul_para_01", true), 0x0);
-    setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("nul_para_30", true), 0x0);
-    setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("nul_para_50", true), 0x0);
-    setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("nul_para_60", true), 0x0);
-    setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("nul_para_80", true), 0x0);
-    setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("nul_para_700", true), 0x0);
-    setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("nul_eth", true), 0x0);
-    setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("nul_infbcln01", true), 0x0);
-    setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("nul_infbcln700", true), 0x0);
+    mpLayout->GetRootPane()->FindPaneByName("nul_para_01", true)->SetVisible(false);
+    mpLayout->GetRootPane()->FindPaneByName("nul_para_30", true)->SetVisible(false);
+    mpLayout->GetRootPane()->FindPaneByName("nul_para_50", true)->SetVisible(false);
+    mpLayout->GetRootPane()->FindPaneByName("nul_para_60", true)->SetVisible(false);
+    mpLayout->GetRootPane()->FindPaneByName("nul_para_80", true)->SetVisible(false);
+    mpLayout->GetRootPane()->FindPaneByName("nul_para_700", true)->SetVisible(false);
+    mpLayout->GetRootPane()->FindPaneByName("nul_eth", true)->SetVisible(false);
+    mpLayout->GetRootPane()->FindPaneByName("nul_infbcln01", true)->SetVisible(false);
+    mpLayout->GetRootPane()->FindPaneByName("nul_infbcln700", true)->SetVisible(false);
     if (mKind == 4) {
         if (mFlagAE == 0) {
-            setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("nul_para_700", true), 0x1);
-            setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("nul_infbcln700", true), 0x1);
+            mpLayout->GetRootPane()->FindPaneByName("nul_para_700", true)->SetVisible(true);
+            mpLayout->GetRootPane()->FindPaneByName("nul_infbcln700", true)->SetVisible(true);
         } else {
-            setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("nul_infbcln01", true), 0x1);
+            mpLayout->GetRootPane()->FindPaneByName("nul_infbcln01", true)->SetVisible(true);
             switch (arg2) {
             case 2:
-                setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("nul_para_01", true), 0x1);
-                setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("nul_eth", true), 0x1);
+                mpLayout->GetRootPane()->FindPaneByName("nul_para_01", true)->SetVisible(true);
+                mpLayout->GetRootPane()->FindPaneByName("nul_eth", true)->SetVisible(true);
                 break;
             case 3:
-                setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("nul_para_50", true), 0x1);
+                mpLayout->GetRootPane()->FindPaneByName("nul_para_50", true)->SetVisible(true);
                 break;
             case 4:
             case 5:
             case 6:
             case 7:
             case 8:
-                setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("nul_para_01", true), 0x1);
-                setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("nul_eth", true), 0x1);
+                mpLayout->GetRootPane()->FindPaneByName("nul_para_01", true)->SetVisible(true);
+                mpLayout->GetRootPane()->FindPaneByName("nul_eth", true)->SetVisible(true);
                 break;
             case 9:
-                setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("nul_para_30", true), 0x1);
+                mpLayout->GetRootPane()->FindPaneByName("nul_para_30", true)->SetVisible(true);
                 break;
             case 10:
-                setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("nul_para_60", true), 0x1);
+                mpLayout->GetRootPane()->FindPaneByName("nul_para_60", true)->SetVisible(true);
                 break;
             case 13:
-                setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("nul_para_80", true), 0x1);
+                mpLayout->GetRootPane()->FindPaneByName("nul_para_80", true)->SetVisible(true);
                 break;
             }
         }
     } else {
-        setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("nul_infbcln01", true), 0x1);
+        mpLayout->GetRootPane()->FindPaneByName("nul_infbcln01", true)->SetVisible(true);
         switch (arg2) {
         case 2:
-            setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("nul_para_01", true), 0x1);
-            setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("nul_eth", true), 0x1);
+            mpLayout->GetRootPane()->FindPaneByName("nul_para_01", true)->SetVisible(true);
+            mpLayout->GetRootPane()->FindPaneByName("nul_eth", true)->SetVisible(true);
             break;
         case 3:
-            setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("nul_para_50", true), 0x1);
+            mpLayout->GetRootPane()->FindPaneByName("nul_para_50", true)->SetVisible(true);
             break;
         case 4:
         case 5:
         case 6:
         case 7:
         case 8:
-            setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("nul_para_01", true), 0x1);
-            setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("nul_eth", true), 0x1);
+            mpLayout->GetRootPane()->FindPaneByName("nul_para_01", true)->SetVisible(true);
+            mpLayout->GetRootPane()->FindPaneByName("nul_eth", true)->SetVisible(true);
             break;
         case 9:
-            setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("nul_para_30", true), 0x1);
+            mpLayout->GetRootPane()->FindPaneByName("nul_para_30", true)->SetVisible(true);
             break;
         case 10:
-            setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("nul_para_60", true), 0x1);
+            mpLayout->GetRootPane()->FindPaneByName("nul_para_60", true)->SetVisible(true);
             break;
         case 13:
-            setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("nul_para_80", true), 0x1);
+            mpLayout->GetRootPane()->FindPaneByName("nul_para_80", true)->SetVisible(true);
             break;
         }
     }
@@ -496,7 +495,7 @@ void CItemBoxInfo::SetResultPane(bool visible) {
     if (mpLayout == 0) return;
     nw4r::lyt::Pane* child = mpLayout->GetRootPane();
     nw4r::lyt::Pane* result = child->FindPaneByName("nul_scnd", true);
-    setPaneVisible(result, visible);
+    result->SetVisible(visible);
 }
 
 void CItemBoxInfo::OpenPhase1() {
@@ -1069,7 +1068,7 @@ void CItemBoxInfo::RenderTripleRows(u32 itemId, CItemData* record) {
             sprintf(buf, "pic_ethcol%02d", idx);
             nw4r::lyt::Pane* pane = mpLayout->GetRootPane()->FindPaneByName(buf, true);
             if ((u8)i < count) {
-                setPaneVisible(pane, 1);
+                pane->SetVisible(true);
                 s16 value;
                 TPLPalette* tex;
                 u16 itemVal;
@@ -1200,7 +1199,7 @@ void CItemBoxInfo::RenderTripleRows(u32 itemId, CItemData* record) {
                     mPage.SetPos((u8)i, pos);
                 }
             } else {
-                setPaneVisible(pane, 0);
+                pane->SetVisible(false);
             }
         }
     } else {
@@ -1222,7 +1221,7 @@ void CItemBoxInfo::RenderTripleRows(u32 itemId, CItemData* record) {
             itemCount = 0;
             val = 0;
             if ((int)(u8)i < sel) {
-                setPaneVisible(pane, 1);
+                pane->SetVisible(true);
                 TPLPalette* tex = NULL;
                 text.format("jwl_skill%d", idx);
                 u16 nameId = BdatGetU16Direct(obj, text.c_str(), cat);
@@ -1290,7 +1289,7 @@ void CItemBoxInfo::RenderTripleRows(u32 itemId, CItemData* record) {
                     mPage.SetPos((u8)i, pos);
                 }
             } else {
-                setPaneVisible(pane, 0);
+                pane->SetVisible(false);
             }
         }
     }
@@ -1623,7 +1622,7 @@ void CItemBoxInfo::ClearTripleRows() {
         index = (u8)i + 1;
         sprintf(buf, "pic_ethcol%02d", index);
         nw4r::lyt::Pane* r = mpLayout->GetRootPane()->FindPaneByName(buf, true);
-        setPaneVisible(r, 0);
+        r->SetVisible(false);
         sprintf(buf, "txt_ethvalue%02d", index);
         LayoutSetTextBoxFmtValue(mpLayout, buf, "", 0);
         sprintf(buf, "txt_eth%02d", index);
@@ -1724,7 +1723,7 @@ void CItemBoxInfo::StampSlotTex() {
         if ((u8)i >= count) {
             sprintf(bufElse, "pic_pcbs%02d", (u8)i + 1);
             nw4r::lyt::Pane* pane = mpLayout->GetRootPane()->FindPaneByName(bufElse, true);
-            setPaneVisible(pane, 0);
+            pane->SetVisible(false);
         } else {
             u8 slot = (u8)GetCollectedFlagByte((u8)i);
             u32 tag = 0x74696D67u;
@@ -3430,10 +3429,10 @@ bool CItemBoxInfo::OnFileEvent(CEventFile* file) {
         mpLayout->Animate(0);
 
         if (mKind != 1 && mKind != 2) {
-            setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("nul_shop", true), 0);
+            mpLayout->GetRootPane()->FindPaneByName("nul_shop", true)->SetVisible(false);
         }
         if (mKind != 3) {
-            setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("nul_excange", true), 0);
+            mpLayout->GetRootPane()->FindPaneByName("nul_excange", true)->SetVisible(false);
         }
 
         // Fixed label texts for the closed item-box view.
@@ -3576,7 +3575,7 @@ bool CItemBoxInfo::OnFileEvent(CEventFile* file) {
                       BdatTouchStringCell("MNU_item", "name", 9), 0);
         setLayoutTextBoxNumber(mpLayout, "txt_scnd01", (u8)0);
         setLayoutTextBoxNumber(mpLayout, "txt_scnd03", (u8)0);
-        setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("nul_scnd", true), 0);
+        mpLayout->GetRootPane()->FindPaneByName("nul_scnd", true)->SetVisible(false);
 
         // Cache the slot panes at +0x40..+0x8C for the renderer (retail keeps
         // the layout's root pane live in r28 across all 20 lookups).
@@ -4547,7 +4546,7 @@ void CItemBoxInfo2::ClearTripleRows() {
         index = (u8)i + 1;
         sprintf(buf, "pic_ethcol%02d", index);
         nw4r::lyt::Pane* r = mpLayout->GetRootPane()->FindPaneByName(buf, true);
-        setPaneVisible(r, 0);
+        r->SetVisible(false);
         sprintf(buf, "txt_ethvalue%02d", index);
         LayoutSetTextBoxFmtValue(mpLayout, buf, "", 0);
         sprintf(buf, "txt_eth%02d", index);
@@ -4642,7 +4641,7 @@ void CItemBoxInfo2::StampSlotTex() {
         if ((u8)i >= count) {
             sprintf(bufElse, "pic_pcbs%02d", (u8)i + 1);
             nw4r::lyt::Pane* pane = mpLayout->GetRootPane()->FindPaneByName(bufElse, true);
-            setPaneVisible(pane, 0);
+            pane->SetVisible(false);
         } else {
             u8 slot = (u8)GetCollectedFlagByte((u8)i);
             u32 tag = 0x74696D67u;
@@ -5938,10 +5937,10 @@ bool CItemBoxInfo2::OnFileEvent(CEventFile* file) {
         mpLayout->Animate(0);
 
         if (mKind != 1 && mKind != 2) {
-            setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("nul_shop", true), 0);
+            mpLayout->GetRootPane()->FindPaneByName("nul_shop", true)->SetVisible(false);
         }
         if (mKind != 3) {
-            setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("nul_excange", true), 0);
+            mpLayout->GetRootPane()->FindPaneByName("nul_excange", true)->SetVisible(false);
         }
 
         // Fixed label texts: each pane gets string-table entry [len].
@@ -6057,16 +6056,16 @@ bool CItemBoxInfo2::OnFileEvent(CEventFile* file) {
         StampSlotTex();
 
         // Pane clears for the selection view.
-        setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("nul_para_01", true), 0);
-        setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("nul_para_30", true), 0);
-        setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("nul_para_50", true), 0);
-        setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("nul_para_60", true), 0);
-        setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("nul_para_80", true), 0);
-        setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("nul_para_700", true), 1);
-        setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("nul_eth", true), 0);
-        setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("nul_infbcln01", true), 0);
-        setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("nul_infbcln700", true), 1);
-        setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("nul_scnd", true), 0);
+        mpLayout->GetRootPane()->FindPaneByName("nul_para_01", true)->SetVisible(false);
+        mpLayout->GetRootPane()->FindPaneByName("nul_para_30", true)->SetVisible(false);
+        mpLayout->GetRootPane()->FindPaneByName("nul_para_50", true)->SetVisible(false);
+        mpLayout->GetRootPane()->FindPaneByName("nul_para_60", true)->SetVisible(false);
+        mpLayout->GetRootPane()->FindPaneByName("nul_para_80", true)->SetVisible(false);
+        mpLayout->GetRootPane()->FindPaneByName("nul_para_700", true)->SetVisible(true);
+        mpLayout->GetRootPane()->FindPaneByName("nul_eth", true)->SetVisible(false);
+        mpLayout->GetRootPane()->FindPaneByName("nul_infbcln01", true)->SetVisible(false);
+        mpLayout->GetRootPane()->FindPaneByName("nul_infbcln700", true)->SetVisible(true);
+        mpLayout->GetRootPane()->FindPaneByName("nul_scnd", true)->SetVisible(false);
 
         // Cache the 20 slot panes at +0x40..+0x8C for the renderer (retail
         // keeps the layout's root pane live in r28 across all lookups).

@@ -7674,3 +7674,13 @@ object is removed as well, as mwld does. Needed for code_800B06A4's string pool 
 - writeDispList (43 to 10 instructions): the packed colour is an nw4r::ut::Color assigned as one word. It is word-aligned because retail stores the word and reads the bytes back.
 - One declaration moved to the head of a function or block fixed three register-only functions (RefreshSlotEntries, updateStatePanes, spawnMaskedObject). Used only where it reads naturally.
 - An exact match with the optimizer forced off does not prove that retail had it off when all differences are one register (initMove).
+
+## 2026-12-24: pane methods, party ids, CQuat (w3 101-104, w5 101-104)
+
+- setPaneVisible, isPaneVisible and CBaseCur::SetPaneTranslate were weak out-of-line copies of nw4r::lyt::Pane::SetVisible, IsVisible and SetTranslate. All callers use the
+  methods now and CQuestWindow_Pane.hpp is gone. That gives CQuestWindow retail's function order. Lead: small "helpers" of ours that many units call may be library inlines.
+- CtrlObjectParamPartyIds is a union of the three groups and `all[12]`: retail walks both forms. NandSaveBuild copies with `while (count--)`; a plain `for` unrolls.
+- CtrlNpc: the fallback name is "no name".
+- CQuat's operator* and operator+ go through static by-value `scale` and `add` (guessed names), shown by the stack order in slerp.
+- reslist has one iterator template; const_iterator is `_reslist_iterator<T, const T&, const T*>`.
+- About 55 `*_hierarchy` labels in symbols.txt lack `scope:local`.

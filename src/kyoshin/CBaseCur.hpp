@@ -44,10 +44,6 @@ public:
     void DeactivateTail();
     void ActivateTail();
 
-    // Writes a VEC3 into a pane's translate (shared by every layout owner in
-    // the kyoshin UI code; retail keeps it as one out-of-line helper).
-    static void SetPaneTranslate(nw4r::lyt::Pane*, const nw4r::math::VEC3*);
-
     nw4r::lyt::ArcResourceAccessor* mArcResAcc;  // +0x04
     nw4r::lyt::Layout* mpLayout;                  // +0x08
     nw4r::lyt::AnimTransform* mpAnimTrans0;       // +0x0C

@@ -188,7 +188,7 @@ int CfMapMineManager::DropItem(MinePoint* pt, CItemData* item, u8* outFlag) {
     cf::CActorParamStatusTable* status;
     int* id;
     int bonus = 0;
-    id = CtrlObjectParam_GetSlotTableBase()->ids.arr1;
+    id = CtrlObjectParam_GetSlotTableBase()->ids.all;
     for (int i = 0; i < 9; i++, id++) {
         if (1 <= *id && *id <= 8) {
             status = &CtrlObjectParam_GetCharEntry((u16)*id)->mStatusTable;

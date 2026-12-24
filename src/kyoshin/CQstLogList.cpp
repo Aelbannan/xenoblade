@@ -658,7 +658,7 @@ modeFE:
 iconDone:
     if (str3 != 0) {
         PaneSetTexPalette(pane1, (TPLPalette*)str3);
-        setPaneVisible(pane1, 1);
+        pane1->SetVisible(true);
     }
 
     sprintf(buf, "pic_icon%02d_00", index);
@@ -682,7 +682,7 @@ iconDone:
     }
     if (str4 != 0) {
         PaneSetTexPalette(pane2, (TPLPalette*)str4);
-        setPaneVisible(pane2, 1);
+        pane2->SetVisible(true);
     }
 }
 
@@ -700,12 +700,12 @@ void CQstLogList::ClearRows() {
         nw4r::lyt::Pane* pane =
             mpLayout->GetRootPane()->FindPaneByName(buf, true);
         if (pane != NULL) {
-            setPaneVisible(pane, 0);
+            pane->SetVisible(false);
         }
         sprintf(buf, "pic_icon%02d_00", (u8)i);
         pane = mpLayout->GetRootPane()->FindPaneByName(buf, true);
         if (pane != NULL) {
-            setPaneVisible(pane, 0);
+            pane->SetVisible(false);
         }
     } while (++i <= 10);
 }

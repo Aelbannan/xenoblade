@@ -15,7 +15,6 @@
 #include "kyoshin/CSortMenu.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/QstData.hpp"
-#include "kyoshin/CQuestWindow_Pane.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/CUICfManager_Res.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"

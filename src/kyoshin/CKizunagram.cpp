@@ -126,7 +126,7 @@ void CKizunaCur::setCurPanePhase(u32 a) {
     for (u8 i = 0; i < 2; i++) {
         nw4r::lyt::Pane* res =
             mField08->GetRootPane()->FindPaneByName(paneNames[i], true);
-        setPaneVisible(res, (u32)(i == a));
+        res->SetVisible((u32)(i == a));
     }
 }
 
@@ -174,9 +174,7 @@ void CKizunaLine::buildKizLineLayout() {
     // Reset then hide the shared line pane.
     (field0C)->GetRootPane()->FindPaneByName("nul_all", true)
         ->SetAlpha(0);
-    setPaneVisible(
-        (field0C)->GetRootPane()->FindPaneByName("nul_all", true),
-        0);
+    field0C->GetRootPane()->FindPaneByName("nul_all", true)->SetVisible(false);
 
     // Region-dependent line color overrides.
     u8 lang = (u8)gCurFldMapRow;
@@ -218,7 +216,7 @@ void CKizunaLine::buildKizLineLayout() {
     // Fresh overlay pane appended under the shared root.
     nw4r::lyt::Pane* newPane = new (CLibLayout::getAllocHandle()) nw4r::lyt::Pane();
     newPane->SetName("face_icon");
-    setPaneVisible(newPane, 1);
+    newPane->SetVisible(true);
     nw4r::lyt::Pane* parent =
         (field0C)->GetRootPane()->FindPaneByName("nul_scroll", true);
     parent->AppendChild(newPane);
@@ -255,7 +253,7 @@ void CKizunaLine::buildKizLineLayout() {
                     s16 picY = BdatGetS16Direct(mgr, "rlt_posY", id);
                     nw4r::math::VEC3 picPos(picX, picY, 0.0f);
                     pic->SetTranslate(picPos);
-                    setPaneVisible(pic, 1);
+                    pic->SetVisible(true);
                     rootP->FindPaneByName("face_icon", true)->AppendChild(pic);
                 }
             }
@@ -312,13 +310,9 @@ void CKizunaLine::buildKizLineLayout() {
     char nameBuf[32];
     for (u32 i = 1; i <= 5; i++) {
         sprintf(nameBuf, "pc_map%02d", (u8)i);
-        setPaneVisible(
-            (field0C)->GetRootPane()->FindPaneByName(nameBuf, true),
-            0);
+        field0C->GetRootPane()->FindPaneByName(nameBuf, true)->SetVisible(false);
         sprintf(nameBuf, "mapicon_%02d", (u8)i);
-        setPaneVisible(
-            (field0C)->GetRootPane()->FindPaneByName(nameBuf, true),
-            0);
+        field0C->GetRootPane()->FindPaneByName(nameBuf, true)->SetVisible(false);
     }
 
     // Fixed per-layout color/tag overrides, then per-row entries.
@@ -360,9 +354,9 @@ void CKizunaLine::buildKizLineLayout() {
         u16 landmark = BdatGetU16Direct(mgr, "rlt_lnd", row);
         u8 area = MapValueToRank6(BdatGetU8ByTableKey("landmarklist", "mapID", landmark));
         sprintf(nameBuf, "pc_map%02d", area);
-        setPaneVisible(field0C->GetRootPane()->FindPaneByName(nameBuf, true), 1);
+        field0C->GetRootPane()->FindPaneByName(nameBuf, true)->SetVisible(true);
         sprintf(nameBuf, "mapicon_%02d", area);
-        setPaneVisible(field0C->GetRootPane()->FindPaneByName(nameBuf, true), 1);
+        field0C->GetRootPane()->FindPaneByName(nameBuf, true)->SetVisible(true);
         char* label = BdatTouchStringCell("MNU_relate", "name", area + 36);
         sprintf(nameBuf, "txt_area%02d_00", area);
         LayoutSetTextBoxFmtValue(field0C, nameBuf, label, 0);
@@ -382,7 +376,7 @@ void CKizunaLine::buildKizLineLayout() {
         sprintf(nameBuf, "mapicon_%02d", (u8)k);
         nw4r::lyt::Pane* visPane =
             (field0C)->GetRootPane()->FindPaneByName(nameBuf, true);
-        if (isPaneVisible(visPane)) {
+        if (visPane->IsVisible()) {
             const char* texTag = NULL;
             u16 prog = CtrlRemote_TouchBitByArg((u8)k + 0x21);
             if (prog < 2000) {
@@ -403,8 +397,7 @@ void CKizunaLine::buildKizLineLayout() {
             }
             for (d = 0; d < 5; d++) {
                 sprintf(nameBuf, "pic_est%02d_m%02d", (u8)d + 1, (u8)k);
-                setPaneVisible(field0C->GetRootPane()->FindPaneByName(nameBuf, true),
-                               prog >= (u8)d * 2000);
+                field0C->GetRootPane()->FindPaneByName(nameBuf, true)->SetVisible(prog >= (u8)d * 2000);
             }
         }
     }
@@ -598,9 +591,7 @@ void CKizunaLine::refreshKizEntryPanes() {
         return;
     }
 
-    setPaneVisible(
-        (this->field0C)->GetRootPane()->FindPaneByName("txt_relate01", true),
-        1);
+    this->field0C->GetRootPane()->FindPaneByName("txt_relate01", true)->SetVisible(true);
 
     BdatHeader* mgr = ::cf::CfBdat::spFldNpcListFileData;
     char* curName = BdatGetPtrDirect(mgr, "rlt_face", this->field26);
@@ -664,8 +655,8 @@ void CKizunaLine::resetKizPaneTags() {
     // retail buffer is 0x1c bytes; size drives MWCC frame allocation
     char buf[0x1C];
     nw4r::lyt::Pane* pane = this->field0C->GetRootPane()->FindPaneByName("txt_relate01", true);
-    if (isPaneVisible(pane) != 0) {
-        setPaneVisible(pane, 0);
+    if (pane->IsVisible() != 0) {
+        pane->SetVisible(false);
         for (u8 i = 1; i <= 0x12; i++) {
             sprintf(buf, "txt_relate%02d", i);
             LayoutSetTextBoxFmtValue(this->field0C, buf, "", 0);
@@ -696,7 +687,7 @@ void CKizunaLine::lineCountUp() {
     nw4r::lyt::Pane* res =
         this->field0C->GetRootPane()->FindPaneByName("nul_all", true);
     res->SetAlpha((u8)cnt);
-    setPaneVisible(res, 1);
+    res->SetVisible(true);
 }
 
 // Fade the line out; at the end switch to mode 4.
@@ -758,7 +749,7 @@ bool CKizunaLine::buildKizEntryPanes() {
         s16 x = BdatGetS16Direct(table, "rlt_posX", id);
         s16 y = BdatGetS16Direct(table, "rlt_posY", id);
         pic->SetTranslate(nw4r::math::VEC3(x, y, 0.0f));
-        setPaneVisible(pic, 1);
+        pic->SetVisible(true);
         field0C->GetRootPane()->FindPaneByName("face_icon", true)->AppendChild(pic);
         if (darken) {
             PaneSetVtxColorAll(pic, 0x777777ff);
@@ -791,7 +782,7 @@ bool CKizunaLine::revealKizEntries() {
         nw4r::lyt::Pane* linePane = field0C->GetRootPane()->FindPaneByName(rowName, true);
         u8 state = CtrlRemote_TouchBitByArg(id + 0x608);
         if (linePane != NULL) {
-            setPaneVisible(linePane, state != 0);
+            linePane->SetVisible(state != 0);
         }
         if (state == 0) {
             sKizRevealCursor++;
@@ -1275,8 +1266,7 @@ void CKizunaInfo::refreshKizLineDisplay(u16 v) {
         LayoutSetTextBoxFmtValue(mField08, "txt_info03_03", "", 0);
         LayoutSetTextBoxFmtValue(mField08, "txt_info03_02", "", 0);
         // Hide the root pane fetched through slot 15 of the layout child.
-        setPaneVisible(mField08->GetRootPane()->FindPaneByName("pic_npcicon", true),
-                      0);
+        mField08->GetRootPane()->FindPaneByName("pic_npcicon", true)->SetVisible(false);
         return;
     }
 
@@ -1308,9 +1298,7 @@ void CKizunaInfo::refreshKizLineDisplay(u16 v) {
     if (texName != NULL) {
         // Bind the color texture and show the tinted root pane.
         PaneSetTexPaletteByName(mField08, "pic_npcicon", texName);
-        setPaneVisible(
-            mField08->GetRootPane()->FindPaneByName("pic_npcicon", true),
-            1);
+        mField08->GetRootPane()->FindPaneByName("pic_npcicon", true)->SetVisible(true);
     }
 
     // Progress color name for this save column and the kizuna's own color.

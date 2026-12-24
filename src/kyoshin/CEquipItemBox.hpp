@@ -15,7 +15,6 @@
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/CUICfManager_Res.hpp"  // getPackedFont
 #include "kyoshin/CItemBoxGrid_Color.hpp"  // CopyVec4s, GXColorS10 helpers
-#include "kyoshin/CQuestWindow_Pane.hpp"  // setPaneVisible / isPaneVisible
 #include "kyoshin/CTitleAHelp.hpp"  // setGXColorS10 (defined in CTitleAHelp.cpp)
 #include "kyoshin/plugin/ocBdat.hpp"
 
@@ -345,7 +344,6 @@ void copyEIBItem(CEquipItemData* dst, const CEquipItemData* src);
 // Item drop-rate helpers (code_80135FDC TU): name-table float probe and the
 // (rateA + rateB) clamp divisor shared by the equip-box/line stat displays.
 // Item/bdat table handles: canonical type from the owner header (cf/CItem.hpp).
-// isPaneVisible is declared once in CQuestWindow_Pane.hpp.
 
 // Item-box state query (retail mangled getItemBoxState__FP12CItemBoxInfo;
 // u32 return avoids the u8 call-site mask; same decl as CItemBoxGrid.hpp).

@@ -7,7 +7,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 
 ## Summary
 
-- Files scanned: 731 C++ TUs across `src/kyoshin`, `libs/monolib/src`, `libs/nw4r/src` + 661 headers across `src/kyoshin`, `include`, `libs/monolib/include`
+- Files scanned: 731 C++ TUs across `src/kyoshin`, `libs/monolib/src`, `libs/nw4r/src` + 660 headers across `src/kyoshin`, `include`, `libs/monolib/include`
 
 | metric | count |
 |---|---|
@@ -43,7 +43,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | DECOMP_ASM_INSN asm shims (fakematch candidate) | 2 |
 | #pragma schedule once/twice (fakematch candidate) | 0 |
 | assignment inside cast / init-list (fakematch candidate) | 0 |
-| #pragma | 921 |
+| #pragma | 920 |
 
 ## Top offenders (by cleanable severity)
 
@@ -66,10 +66,10 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 
 | tier | functions | bytes |
 |---|---|---|
-| accepted | 14546 | 3386332 |
-| **clean** | 6114 | 1445664 |
-| accepted but dirty | 1123 | 464944 |
-| accepted, body unlocated | 7309 | 1475724 |
+| accepted | 14548 | 3387492 |
+| **clean** | 6112 | 1445628 |
+| accepted but dirty | 1124 | 465340 |
+| accepted, body unlocated | 7312 | 1476524 |
 
 - Clean TUs (every target clean): **82** / 712
 
@@ -79,7 +79,7 @@ Dirty accepted functions by smell family (a function can hit several):
 |---|---|
 | void* | 448 |
 | c-ptr-cast | 222 |
-| c-prim-ptr | 176 |
+| c-prim-ptr | 177 |
 | reint-cast | 153 |
 | extC-def | 101 |
 | ptr-to-int | 63 |
@@ -108,7 +108,7 @@ Top TUs by accepted-but-dirty bytes:
 | src/kyoshin/cf/CBattleManager.cpp | 8 | 29744 | 23 | 29896 |
 | libs/monolib/src/effect/code_804CC2B8.cpp | 14 | 18604 | 17 | 12476 |
 | src/kyoshin/CEquipItemBox.cpp | 17 | 10780 | 74 | 26800 |
-| src/kyoshin/cf/CfNandManager.cpp | 11 | 8848 | 21 | 3240 |
+| src/kyoshin/cf/CfNandManager.cpp | 12 | 9244 | 21 | 3240 |
 | src/kyoshin/cf/CfObjectEnumList.cpp | 2 | 8712 | 12 | 10588 |
 | src/kyoshin/cfsys/CfObjectImplWalker.cpp | 8 | 8308 | 13 | 6552 |
 | src/kyoshin/CItemBoxInfo.cpp | 2 | 8044 | 2 | 192 |
@@ -18606,30 +18606,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "self_assign": 0
  },
  "src/kyoshin/CQuestWindowApi.hpp": {
-  "asm_insn_shim": 0,
-  "c_style_prim_ptr_cast": 0,
-  "c_style_ptr_cast": 0,
-  "char_literal_cast": 0,
-  "const_cast": 0,
-  "cpp_undef": 0,
-  "delete_void_ptr": 0,
-  "extern_cpp_decl": 0,
-  "hand_libc_extern": 0,
-  "hand_vptr_call": 0,
-  "init_side_effect": 0,
-  "manual_dtor_call": 0,
-  "memset_this": 0,
-  "pre_include_define": 0,
-  "pseudo_member": 0,
-  "ptr_pun_deref": 0,
-  "ptr_to_int_cast": 0,
-  "raw_hex_escape_str": 0,
-  "reg_local": 0,
-  "reinterpret_cast": 0,
-  "schedule_pragma": 0,
-  "self_assign": 0
- },
- "src/kyoshin/CQuestWindow_Pane.hpp": {
   "asm_insn_shim": 0,
   "c_style_prim_ptr_cast": 0,
   "c_style_ptr_cast": 0,

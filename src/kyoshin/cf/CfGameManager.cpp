@@ -1524,7 +1524,7 @@ u32 cf::CfGameManager::getField18Value() {
 u32 cf::CfGameManager::syncFieldData(u32 value, bool searchEntries) {
     if (searchEntries) {
         cf::CtrlObjectParamSlots* data = CtrlObjectParam_GetSlotTableBase();
-        int* entry = &data->ids.arr1[0];
+        int* entry = data->ids.all;
         for (u32 i = 0; i < 7; ++i, ++entry) {
             if (*entry == static_cast<s32>(value)) {
                 s32 fallback = -1;
@@ -1541,15 +1541,15 @@ u32 cf::CfGameManager::syncFieldData(u32 value, bool searchEntries) {
 }
 
 
-// First party row id (ids.arr1[0]); callers walk the ids as one array.
+// The party row ids; callers walk them as one array.
 int* getPartyIdList(cf::CtrlObjectParamSlots* slots) {
-    return slots->ids.arr1;
+    return slots->ids.all;
 }
 
 
 void cf::CfGameManager::recoverFieldState(bool alternate) {
     cf::CtrlObjectParamSlots* data = CtrlObjectParam_GetSlotTableBase();
-    int* entry = &data->ids.arr1[0];
+    int* entry = data->ids.all;
     s32 start = 0;
     u32 size = 4;
     if (alternate || (gmGameFlags & 0x400000) != 0) {
@@ -2036,8 +2036,8 @@ static inline bool isMemberListed(const s16* list, int charId) {
 void cf::CfGameManager::func_8007F1FC(void* inList, s32 mode) {
     cf::CtrlObjectParamSlots* party = CtrlObjectParam_GetSlotTableBase();
     party->validate();
-    s16 match[9] = {party->ids.arr1[0], party->ids.arr1[1], party->ids.arr1[2], party->ids.arr2[0], party->ids.arr2[1],
-                    party->ids.arr2[2], party->ids.arr2[3], party->ids.arr2[4], party->ids.arr2[5]};
+    s16 match[9] = {party->ids.all[0], party->ids.all[1], party->ids.all[2], party->ids.all[3], party->ids.all[4],
+                    party->ids.all[5], party->ids.all[6], party->ids.all[7], party->ids.all[8]};
 
     const s16* list = static_cast<const s16*>(inList);
 

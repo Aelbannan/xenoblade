@@ -40,7 +40,6 @@
 #include <cstddef>
 #include <nw4r/lyt.h>
 #include "kyoshin/code_80135FDC_Lyt.hpp"
-#include "kyoshin/CQuestWindow_Pane.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 #include <nw4r/ut/ut_PackedFont.h>
 
@@ -115,9 +114,9 @@ void SArtsSub8022FA58Short::rebuildUI() {
     LayoutSetTextBoxFmtValue(field_0x00, "txt_ap00", label, 0);
 
     // Static caption textboxes on the main layout.
-    setPaneVisible(field_0x08->GetRootPane()->FindPaneByName("nul_01", 1), 0);
-    setPaneVisible(field_0x08->GetRootPane()->FindPaneByName("pic_arrow00_l01", 1), 0);
-    setPaneVisible(field_0x08->GetRootPane()->FindPaneByName("pic_arrow00_r01", 1), 0);
+    field_0x08->GetRootPane()->FindPaneByName("nul_01", 1)->SetVisible(false);
+    field_0x08->GetRootPane()->FindPaneByName("pic_arrow00_l01", 1)->SetVisible(false);
+    field_0x08->GetRootPane()->FindPaneByName("pic_arrow00_r01", 1)->SetVisible(false);
 
     // Cursor anchor: resolve both panes on the label layout and convert the
     // first pane's position into root-pane space.
@@ -126,12 +125,12 @@ void SArtsSub8022FA58Short::rebuildUI() {
     rootPane =
         field_0x00->GetRootPane()->FindPaneByName("nul_proportion", 1);
     nw4r::math::VEC3 pos = nw4r::math::VEC3(ScalePaneWorldPos(anchor, rootPane, field_0x00->GetRootPane()));
-    CBaseCur::SetPaneTranslate(field_0x08->GetRootPane(), &pos);
+    field_0x08->GetRootPane()->SetTranslate(pos);
 
     // Single-player builds also refresh the two help captions.
     if (code80135FDC_getByte_64077() <= 1) {
-        setPaneVisible(field_0x00->GetRootPane()->FindPaneByName("pic_pcbs01", 1), 0);
-        setPaneVisible(field_0x00->GetRootPane()->FindPaneByName("pic_pcbs02", 1), 0);
+        field_0x00->GetRootPane()->FindPaneByName("pic_pcbs01", 1)->SetVisible(false);
+        field_0x00->GetRootPane()->FindPaneByName("pic_pcbs02", 1)->SetVisible(false);
     }
 
     refreshDisplay();
@@ -215,9 +214,9 @@ void SArtsSub8022FA58Short::completeLayoutOut() {
         field_0x10->SetFrame(0.0f);
         field_0x18 = 1;
         if (field_0x17 != 0) {
-            setPaneVisible(field_0x08->GetRootPane()->FindPaneByName("pic_arrow00_r01", 1), 1);
+            field_0x08->GetRootPane()->FindPaneByName("pic_arrow00_r01", 1)->SetVisible(true);
         } else {
-            setPaneVisible(field_0x08->GetRootPane()->FindPaneByName("pic_arrow00_l01", 1), 1);
+            field_0x08->GetRootPane()->FindPaneByName("pic_arrow00_l01", 1)->SetVisible(true);
         }
     }
 }
@@ -234,8 +233,8 @@ void SArtsSub8022FA58Short::completeLayoutIn() {
         field_0x0C->SetFrame(0.0f);
         field_0x18 = 0;
         field_0x16 = 1;
-        setPaneVisible(field_0x08->GetRootPane()->FindPaneByName("pic_arrow00_l01", 1), 0);
-        setPaneVisible(field_0x08->GetRootPane()->FindPaneByName("pic_arrow00_r01", 1), 0);
+        field_0x08->GetRootPane()->FindPaneByName("pic_arrow00_l01", 1)->SetVisible(false);
+        field_0x08->GetRootPane()->FindPaneByName("pic_arrow00_r01", 1)->SetVisible(false);
     }
 }
 
@@ -370,8 +369,8 @@ void SArts3042C::load() {
     field_0x08->SetAnimationEnable(field_0x10, 0);
     field_0x08->SetAnimationEnable(field_0x0C, 1);
     field_0x08->Animate(0);
-    setPaneVisible(field_0x08->GetRootPane()->FindPaneByName("pic_arrow_o00", 1), 0);
-    setPaneVisible(field_0x08->GetRootPane()->FindPaneByName("pic_arrow_u00", 1), 0);
+    field_0x08->GetRootPane()->FindPaneByName("pic_arrow_o00", 1)->SetVisible(false);
+    field_0x08->GetRootPane()->FindPaneByName("pic_arrow_u00", 1)->SetVisible(false);
     buildLayout(&field_0x14, field_0x04,
                   "mf00_reg00_curs02.brlyt");
     bindLayoutAnimTransform(field_0x14, &field_0x18,
@@ -381,7 +380,7 @@ void SArts3042C::load() {
     field_0x14->SetAnimationEnable(field_0x1C, 0);
     field_0x14->SetAnimationEnable(field_0x18, 1);
     field_0x14->Animate(0);
-    setPaneVisible(field_0x14->GetRootPane(), 0);
+    field_0x14->GetRootPane()->SetVisible(false);
     refreshCursor();
 }
 
@@ -427,7 +426,7 @@ void SArts3042C::draw(nw4r::lyt::DrawInfo* info) {
 
 void SArts3042C::setCursorVisible(bool val) {
     if (field_0x27 != 0) {
-        setPaneVisible(field_0x08->GetRootPane(), val);
+        field_0x08->GetRootPane()->SetVisible(val);
     } else {
         field_0x22 = val;
         return refreshCursor();
@@ -479,13 +478,13 @@ void SArts3042C::syncSlots(u8 charId) {
             TPLPalette* res = static_cast<TPLPalette*>(field_0x04->GetResource('timg', MakeTplNameSysFile(icon), 0));
             if (res != NULL) {
                 PaneSetTexPaletteByName(field_0x00, names[i], res);
-                setPaneVisible(field_0x00->GetRootPane()->FindPaneByName(panes[i], 1), 1);
+                field_0x00->GetRootPane()->FindPaneByName(panes[i], 1)->SetVisible(true);
             } else {
-                setPaneVisible(field_0x00->GetRootPane()->FindPaneByName(panes[i], 1), 0);
+                field_0x00->GetRootPane()->FindPaneByName(panes[i], 1)->SetVisible(false);
                 continue;
             }
         } else {
-            setPaneVisible(field_0x00->GetRootPane()->FindPaneByName(panes[i], 1), 0);
+            field_0x00->GetRootPane()->FindPaneByName(panes[i], 1)->SetVisible(false);
             continue;
         }
         u16 base = BdatGetU16ByTableKey("pc_arts", "icon_base", set->getArtsSlotRC(palette, i));
@@ -568,8 +567,8 @@ void SArts3042C::syncSlots(u8 charId) {
 void SArts3042C::showPrimary() {
     if (field_0x23 != 0) {
         field_0x24 = 0;
-        setPaneVisible(field_0x08->GetRootPane(), 1);
-        setPaneVisible(field_0x14->GetRootPane(), 0);
+        field_0x08->GetRootPane()->SetVisible(true);
+        field_0x14->GetRootPane()->SetVisible(false);
     }
 }
 
@@ -784,13 +783,13 @@ u32 SArts3042C::isWindowEmpty() {
 void SArts3042C::toggleBusy() {
     if (field_0x27 != 0) {
         field_0x27 = 0;
-        setPaneVisible(field_0x08->GetRootPane(), 1);
-        setPaneVisible(field_0x14->GetRootPane(), 0);
+        field_0x08->GetRootPane()->SetVisible(true);
+        field_0x14->GetRootPane()->SetVisible(false);
     } else {
         field_0x27 = 1;
         field_0x21 = field_0x20;
         refreshBusyCursor();
-        setPaneVisible(field_0x14->GetRootPane(), 1);
+        field_0x14->GetRootPane()->SetVisible(true);
     }
 }
 
@@ -826,7 +825,7 @@ void SArts3042C::refreshCursor() {
     nw4r::math::VEC3 pos = AccumPaneWorldPos(pane);
     pane = field_0x00->GetRootPane()->FindPaneByName("nul_proportion", 1);
     pos.x *= pane->GetScale().x;
-    CBaseCur::SetPaneTranslate(field_0x08->GetRootPane(), &pos);
+    field_0x08->GetRootPane()->SetTranslate(pos);
     field_0x08->GetRootPane()->SetScale(vecs[field_0x20]);
 }
 
@@ -853,8 +852,8 @@ void SArts3042C::runLayoutIn() {
         field_0x08->SetAnimationEnable(field_0x10, 0);
         field_0x08->SetAnimationEnable(field_0x0C, 1);
         field_0x0C->SetFrame(0.0f);
-        setPaneVisible(field_0x08->GetRootPane(), 0);
-        setPaneVisible(field_0x14->GetRootPane(), 1);
+        field_0x08->GetRootPane()->SetVisible(false);
+        field_0x14->GetRootPane()->SetVisible(true);
         field_0x24 = 2;
         field_0x23 = 1;
     }
@@ -883,8 +882,8 @@ void SArts3042C::runTwinLayoutIn() {
         field_0x14->SetAnimationEnable(field_0x1C, 0);
         field_0x14->SetAnimationEnable(field_0x18, 1);
         field_0x18->SetFrame(0.0f);
-        setPaneVisible(field_0x08->GetRootPane(), 1);
-        setPaneVisible(field_0x14->GetRootPane(), 0);
+        field_0x08->GetRootPane()->SetVisible(true);
+        field_0x14->GetRootPane()->SetVisible(false);
         field_0x24 = 0;
         field_0x23 = 1;
     }
@@ -909,7 +908,7 @@ void SArts3042C::refreshBusyCursor() {
     nw4r::math::VEC3 pos = AccumPaneWorldPos(pane);
     pane = field_0x00->GetRootPane()->FindPaneByName("nul_proportion", 1);
     pos.x *= pane->GetScale().x;
-    CBaseCur::SetPaneTranslate(field_0x14->GetRootPane(), &pos);
+    field_0x14->GetRootPane()->SetTranslate(pos);
     field_0x14->GetRootPane()->SetScale(vecs[field_0x21]);
 }
 
@@ -951,8 +950,8 @@ void SArts319AC::load() {
     field_0x08->SetAnimationEnable(field_0x10, 0);
     field_0x08->SetAnimationEnable(field_0x0C, 1);
     field_0x08->Animate(0);
-    setPaneVisible(field_0x08->GetRootPane()->FindPaneByName("pic_arrow_l00", 1), 0);
-    setPaneVisible(field_0x08->GetRootPane()->FindPaneByName("pic_arrow_r00", 1), 0);
+    field_0x08->GetRootPane()->FindPaneByName("pic_arrow_l00", 1)->SetVisible(false);
+    field_0x08->GetRootPane()->FindPaneByName("pic_arrow_r00", 1)->SetVisible(false);
     nw4r::math::VEC2 v1(0.6f, 0.6f);
     field_0x08->GetRootPane()->SetScale(v1);
     buildLayout(&field_0x14, field_0x04,
@@ -964,7 +963,7 @@ void SArts319AC::load() {
     field_0x14->SetAnimationEnable(field_0x1C, 0);
     field_0x14->SetAnimationEnable(field_0x18, 1);
     field_0x14->Animate(0);
-    setPaneVisible(field_0x14->GetRootPane(), 0);
+    field_0x14->GetRootPane()->SetVisible(false);
     nw4r::math::VEC2 v2(0.6f, 0.6f);
     field_0x14->GetRootPane()->SetScale(v2);
     refreshCursor();
@@ -1376,12 +1375,12 @@ void SArts319AC::clampCursor() {
 void SArts319AC::toggleBusyPanes() {
     if (field_0x12D != 0) {
         field_0x12D = 0;
-        setPaneVisible(field_0x08->GetRootPane(), 1);
-        setPaneVisible(field_0x14->GetRootPane(), 0);
+        field_0x08->GetRootPane()->SetVisible(true);
+        field_0x14->GetRootPane()->SetVisible(false);
     } else {
         field_0x12D = 1;
-        setPaneVisible(field_0x08->GetRootPane(), 0);
-        setPaneVisible(field_0x14->GetRootPane(), 1);
+        field_0x08->GetRootPane()->SetVisible(false);
+        field_0x14->GetRootPane()->SetVisible(true);
     }
 }
 
@@ -1406,8 +1405,8 @@ void SArts319AC::runLayoutIn() {
         field_0x08->SetAnimationEnable(field_0x10, 0);
         field_0x08->SetAnimationEnable(field_0x0C, 1);
         field_0x0C->SetFrame(0.0f);
-        setPaneVisible(field_0x08->GetRootPane(), 0);
-        setPaneVisible(field_0x14->GetRootPane(), 1);
+        field_0x08->GetRootPane()->SetVisible(false);
+        field_0x14->GetRootPane()->SetVisible(true);
         field_0x24 = 2;
         field_0x23 = 1;
     }
@@ -1432,8 +1431,8 @@ void SArts319AC::runTwinLayoutIn() {
         field_0x14->SetAnimationEnable(field_0x1C, 0);
         field_0x14->SetAnimationEnable(field_0x18, 1);
         field_0x18->SetFrame(0.0f);
-        setPaneVisible(field_0x08->GetRootPane(), 1);
-        setPaneVisible(field_0x14->GetRootPane(), 0);
+        field_0x08->GetRootPane()->SetVisible(true);
+        field_0x14->GetRootPane()->SetVisible(false);
         field_0x24 = 0;
         field_0x23 = 1;
     }
@@ -1451,8 +1450,8 @@ void SArts319AC::refreshCursor() {
     nw4r::math::VEC3 pos = AccumPaneWorldPos(pane);
     pane = field_0x00->GetRootPane()->FindPaneByName("nul_proportion", 1);
     pos.x *= pane->GetScale().x;
-    CBaseCur::SetPaneTranslate(field_0x08->GetRootPane(), &pos);
-    CBaseCur::SetPaneTranslate(field_0x14->GetRootPane(), &pos);
+    field_0x08->GetRootPane()->SetTranslate(pos);
+    field_0x14->GetRootPane()->SetTranslate(pos);
 }
 
 // Refreshes the five visible rows of the arts table. A row's panes are numbered
@@ -1468,10 +1467,10 @@ void SArts319AC::renderRows() {
         nw4r::lyt::Pane* pane = field_0x00->GetRootPane()->FindPaneByName(name, 1);
         if (field_0x21 + i >= field_0x12C) {
             // Past the end of the table: hide the row.
-            setPaneVisible(pane, 0);
+            pane->SetVisible(false);
             continue;
         }
-        setPaneVisible(pane, 1);
+        pane->SetVisible(true);
         SArts32C78Row* row = &mRows[field_0x21 + i];
 
         TPLPalette* icon = static_cast<TPLPalette*>(
@@ -1493,13 +1492,13 @@ void SArts319AC::renderRows() {
         sprintf(name, "pic_set%02d", no);
         nw4r::lyt::Pane* setMark = field_0x00->GetRootPane()->FindPaneByName(name, 1);
         if (setMark != NULL) {
-            setPaneVisible(setMark, 0);
+            setMark->SetVisible(false);
         }
         cf::CArtsSet* set = CtrlObjectParam_GetCharEntry(field_0x26)->mParam.CActorParam_getArtsSet();
         for (u8 j = 0; j < 8; j++) {
             if (row->field_0x00 == set->getArtsSlotRC(getPalette(), j)) {
                 if (setMark != NULL) {
-                    setPaneVisible(setMark, 1);
+                    setMark->SetVisible(true);
                 }
                 break;
             }
@@ -1740,7 +1739,7 @@ void CArtsList::CMenuArtsSet_cursorUp() {
     }
     if (mSubObj74.IsStateGE6() != 0) return;
     if (mSubObj148.field_0x27 != 0) {
-        if (isPaneVisible(mSubObj148.field_0x08->GetRootPane()) != 0) {
+        if (mSubObj148.field_0x08->GetRootPane()->IsVisible() != 0) {
             mSubObj148.setCursorVisible(0);
             mSubObj174.clampCursor();
             mSubObj174.field_0x22 = 1;
@@ -1792,7 +1791,7 @@ void CArtsList::CMenuArtsSet_cursorDown() {
     }
     if (mSubObj74.IsStateGE6() != 0) return;
     if (mSubObj148.field_0x27 != 0) {
-        if (isPaneVisible(mSubObj148.field_0x08->GetRootPane()) != 0) {
+        if (mSubObj148.field_0x08->GetRootPane()->IsVisible() != 0) {
             mSubObj148.setCursorVisible(0);
             mSubObj174.resetCursor();
             mSubObj174.field_0x22 = 1;
@@ -1838,7 +1837,7 @@ void CArtsList::CMenuArtsSet_slotCursorUp() {
     if (mSubObj148.field_0x23 == 0) return;
     if (mSysWinE8.isOpened() != 0) return;
     if (mSubObj148.field_0x27 != 0) {
-        if (isPaneVisible(mSubObj148.field_0x08->GetRootPane()) != 0) {
+        if (mSubObj148.field_0x08->GetRootPane()->IsVisible() != 0) {
             mSubObj148.cursorUp(mSubObj148.field_0x27);
             CMenuArtsSet_refreshArtsInfo();
         } else {
@@ -1862,7 +1861,7 @@ void CArtsList::CMenuArtsSet_slotCursorDown() {
     if (mSubObj148.field_0x23 == 0) return;
     if (mSysWinE8.isOpened() != 0) return;
     if (mSubObj148.field_0x27 != 0) {
-        if (isPaneVisible(mSubObj148.field_0x08->GetRootPane()) != 0) {
+        if (mSubObj148.field_0x08->GetRootPane()->IsVisible() != 0) {
             mSubObj148.cursorDown(mSubObj148.field_0x27);
             CMenuArtsSet_refreshArtsInfo();
         } else {
@@ -1993,8 +1992,7 @@ void CArtsList::artsDriveMenu() {
         cur = mSubObj174.getSelectedId();
         u8 set = mSubObj148.getSelectedId();
         if (set == cur &&
-            isPaneVisible(
-                mSubObj148.field_0x14->GetRootPane()) == 0) {
+            mSubObj148.field_0x14->GetRootPane()->IsVisible() == 0) {
             matched = 1;
         }
         if (matched == 0) {
@@ -2231,7 +2229,7 @@ void CArtsList::CMenuArtsSet_confirmSelect() {
             cur = mSubObj174.getSelectedId();
             u8 r = mSubObj148.getSelectedId();
             if (r == cur) {
-                if (isPaneVisible(mSubObj148.field_0x14->GetRootPane()) == 0) {
+                if (mSubObj148.field_0x14->GetRootPane()->IsVisible() == 0) {
                     matched = 1;
                 }
             }

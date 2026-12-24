@@ -589,15 +589,15 @@ void CQuestWindow::refreshQuestContent() {
     mRewardMesKind = BdatGetU8Direct(questRow, "reward_mes", questId);
     u8 v = BdatGetU8Direct(gQuestBdatTables[table], "qst_genre", questId);
     if (v == 1) {
-        setPaneVisible(mLayout->GetRootPane()->FindPaneByName("win_main", true), 0);
-        setPaneVisible(mLayout->GetRootPane()->FindPaneByName("pic_head", true), 0);
-        setPaneVisible(mLayout->GetRootPane()->FindPaneByName("win_main01", true), 1);
-        setPaneVisible(mLayout->GetRootPane()->FindPaneByName("pic_head01", true), 1);
+        mLayout->GetRootPane()->FindPaneByName("win_main", true)->SetVisible(false);
+        mLayout->GetRootPane()->FindPaneByName("pic_head", true)->SetVisible(false);
+        mLayout->GetRootPane()->FindPaneByName("win_main01", true)->SetVisible(true);
+        mLayout->GetRootPane()->FindPaneByName("pic_head01", true)->SetVisible(true);
     } else {
-        setPaneVisible(mLayout->GetRootPane()->FindPaneByName("win_main", true), 1);
-        setPaneVisible(mLayout->GetRootPane()->FindPaneByName("pic_head", true), 1);
-        setPaneVisible(mLayout->GetRootPane()->FindPaneByName("win_main01", true), 0);
-        setPaneVisible(mLayout->GetRootPane()->FindPaneByName("pic_head01", true), 0);
+        mLayout->GetRootPane()->FindPaneByName("win_main", true)->SetVisible(true);
+        mLayout->GetRootPane()->FindPaneByName("pic_head", true)->SetVisible(true);
+        mLayout->GetRootPane()->FindPaneByName("win_main01", true)->SetVisible(false);
+        mLayout->GetRootPane()->FindPaneByName("pic_head01", true)->SetVisible(false);
     }
     TPLPalette* res = 0;
     switch (v) {
@@ -867,30 +867,26 @@ void CQuestWindow::refreshQuestContent() {
             }
         }
     }
-    setPaneVisible(mLayout->GetRootPane()->FindPaneByName("nul_select", true), 0);
-    setPaneVisible(mLayout->GetRootPane()->FindPaneByName("nul_select2", true), 0);
-    setPaneVisible(mLayout->GetRootPane()->FindPaneByName("pic_comp", true), 0);
-    setPaneVisible(mLayout->GetRootPane()->FindPaneByName("pic_chbx01", true), 0);
+    mLayout->GetRootPane()->FindPaneByName("nul_select", true)->SetVisible(false);
+    mLayout->GetRootPane()->FindPaneByName("nul_select2", true)->SetVisible(false);
+    mLayout->GetRootPane()->FindPaneByName("pic_comp", true)->SetVisible(false);
+    mLayout->GetRootPane()->FindPaneByName("pic_chbx01", true)->SetVisible(false);
     if (mReportOnly == 0) {
         if (mForce == 0) {
-            setPaneVisible(mLayout->GetRootPane()->FindPaneByName("nul_select", true), 1);
+            mLayout->GetRootPane()->FindPaneByName("nul_select", true)->SetVisible(true);
         } else {
-            setPaneVisible(mLayout->GetRootPane()->FindPaneByName("nul_select2", true), 1);
+            mLayout->GetRootPane()->FindPaneByName("nul_select2", true)->SetVisible(true);
         }
-        setPaneVisible(mLayout->GetRootPane()->FindPaneByName("pic_chbx01", true), 1);
+        mLayout->GetRootPane()->FindPaneByName("pic_chbx01", true)->SetVisible(true);
         playUISound(0x19);
     } else {
-        setPaneVisible(mLayout->GetRootPane()->FindPaneByName("nul_select2", true), 1);
-        setPaneVisible(mLayout->GetRootPane()->FindPaneByName("pic_comp", true), 1);
+        mLayout->GetRootPane()->FindPaneByName("nul_select2", true)->SetVisible(true);
+        mLayout->GetRootPane()->FindPaneByName("pic_comp", true)->SetVisible(true);
         playUISound(0x1c);
         mCursorIndex = 0;
     }
     IScnRender* render = this;
     mpScn->addRenderCB(render, 0x10, 0);
-}
-
-void setPaneVisible(nw4r::lyt::Pane* pane, bool visible) {
-    pane->SetVisible(visible);
 }
 
 // Bind anim B (+0x9C) disabled then anim A (+0x98) enabled onto the layout

@@ -13,7 +13,6 @@
 #include <nw4r/lyt.h>
 #include <nw4r/ut.h>
 #include "kyoshin/CTitleAHelpImports.hpp"
-#include "kyoshin/CQuestWindow_Pane.hpp"
 
 // Help-bar layouts, one per layoutHelpRow() id: the MNU_kyeassign rows shown in
 // each button/text slot from left to right (0 = slot hidden).
@@ -261,8 +260,8 @@ void CTitleAHelp::layoutHelpRow(u8 arg) {
 
         u16 tableVal = row->cell[i];
         if (tableVal != 0) {
-            setPaneVisible(mLayout->GetRootPane()->FindPaneByName(buf1, true), 1);
-            setPaneVisible(mLayout->GetRootPane()->FindPaneByName(buf2, true), 1);
+            mLayout->GetRootPane()->FindPaneByName(buf1, true)->SetVisible(true);
+            mLayout->GetRootPane()->FindPaneByName(buf2, true)->SetVisible(true);
 
             const char* fileID = "fileID_1";
             if (cf::CfGameManager::isClassicController(-1) != 0) {
@@ -292,8 +291,8 @@ void CTitleAHelp::layoutHelpRow(u8 arg) {
             char* helpText = BdatTouchStringCell("MNU_kyeassign", "help", tableVal);
             LayoutSetTextBoxFmtValue(mLayout, buf2, helpText, 0);
         } else {
-            setPaneVisible(mLayout->GetRootPane()->FindPaneByName(buf1, true), 0);
-            setPaneVisible(mLayout->GetRootPane()->FindPaneByName(buf2, true), 0);
+            mLayout->GetRootPane()->FindPaneByName(buf1, true)->SetVisible(false);
+            mLayout->GetRootPane()->FindPaneByName(buf2, true)->SetVisible(false);
         }
     }
 
@@ -308,7 +307,7 @@ void CTitleAHelp::layoutHelpRow(u8 arg) {
         sprintf(buf3, "txt_hlp%02d", i);
 
         nw4r::lyt::TextBox* textBox = (nw4r::lyt::TextBox*)mLayout->GetRootPane()->FindPaneByName(buf3, true);
-        if (!isPaneVisible(textBox)) return;
+        if (!textBox->IsVisible()) return;
 
         if (i == 0) {
             oldVec = textBox->GetTranslate();
@@ -340,7 +339,7 @@ void CTitleAHelp::layoutHelpRow(u8 arg) {
         if (i < 5) {
             sprintf(buf3, "txt_hlp%02d", i + 1);
             picPane = mLayout->GetRootPane()->FindPaneByName(buf3, true);
-            if (!isPaneVisible(picPane)) return;
+            if (!picPane->IsVisible()) return;
 
             wchar_t firstChar = ((nw4r::lyt::TextBox*)picPane)->GetString()[0];
             if (firstChar != 0x2b && firstChar != 0xff0b) {
@@ -352,14 +351,10 @@ void CTitleAHelp::layoutHelpRow(u8 arg) {
     }
 }
 
-bool isPaneVisible(nw4r::lyt::Pane* pane) {
-    return pane->IsVisible();
-}
-
 void CTitleAHelp::setTitleVisible(bool visible) {
     if(mLayout == nullptr) return;
     nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName("nul_ttl", true);
-    setPaneVisible(pane, visible);
+    pane->SetVisible(visible);
 }
 
 void CTitleAHelp::setInfoText(char* arg) {
@@ -370,7 +365,7 @@ void CTitleAHelp::setInfoText(char* arg) {
 void CTitleAHelp::setCautionVisible(bool visible) {
     if(mLayout == nullptr) return;
     nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName("nul_caution", true);
-    setPaneVisible(pane, visible);
+    pane->SetVisible(visible);
 }
 
 void CTitleAHelp::setActive(u8 arg) {
@@ -456,7 +451,7 @@ bool CTitleAHelp::OnFileEvent(CEventFile* pEventFile) {
 
         // Hide the caution pane; retail re-reads layout+0x10 here rather than
         // reusing the root pane held for ApplyFontToTxtPanes.
-        setPaneVisible(mLayout->GetRootPane()->FindPaneByName("nul_caution", true), false);
+        mLayout->GetRootPane()->FindPaneByName("nul_caution", true)->SetVisible(false);
 
         setNameText(mName);
         layoutHelpRow(unk34);

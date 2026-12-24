@@ -10,7 +10,6 @@
 #include "monolib/device/CDeviceFont.hpp"
 #include "kyoshin/code_80135FDC_Bdat.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
-#include "kyoshin/CQuestWindow_Pane.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/CUICfManager_Res.hpp"
 #include <nw4r/ut/ut_PackedFont.h>
@@ -154,8 +153,8 @@ void CNumSelect::CountUp() {
     mpLayout->BindAnimation(mAnimOn);
     mpLayout->SetAnimationEnable(mAnimOn, true);
     mAnimOn->SetFrame(0.0f);
-    setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("pic_arrow_o01", true), 1);
-    setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("pic_arrow_u01", true), 0);
+    mpLayout->GetRootPane()->FindPaneByName("pic_arrow_o01", true)->SetVisible(true);
+    mpLayout->GetRootPane()->FindPaneByName("pic_arrow_u01", true)->SetVisible(false);
     mState = NUM_SELECT_STATE_COUNT_UP;
 }
 
@@ -168,8 +167,8 @@ void CNumSelect::CountDown() {
     mpLayout->BindAnimation(mAnimOn);
     mpLayout->SetAnimationEnable(mAnimOn, true);
     mAnimOn->SetFrame(0.0f);
-    setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("pic_arrow_o01", true), 0);
-    setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("pic_arrow_u01", true), 1);
+    mpLayout->GetRootPane()->FindPaneByName("pic_arrow_o01", true)->SetVisible(false);
+    mpLayout->GetRootPane()->FindPaneByName("pic_arrow_u01", true)->SetVisible(true);
     mState = NUM_SELECT_STATE_COUNT_DOWN;
 }
 
@@ -177,8 +176,8 @@ void CNumSelect::CountDown() {
 #pragma optimize_for_size on
 void CNumSelect::SetArrowVisible(bool visible) {
     if (mpLayout != NULL) {
-        setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("pic_up", true), visible);
-        setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("pic_down", true), visible);
+        mpLayout->GetRootPane()->FindPaneByName("pic_up", true)->SetVisible(visible);
+        mpLayout->GetRootPane()->FindPaneByName("pic_down", true)->SetVisible(visible);
     }
 }
 #pragma pop
@@ -251,7 +250,7 @@ bool CNumSelect::OnFileEvent(CEventFile* evt) {
         setLayoutTextBoxFont(mpLayout, "txt_total", CUICfManager_getPackedFont9C());
 
         mpLayout->UnbindAllAnimation();
-        setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("nul_shslct", true), 0);
+        mpLayout->GetRootPane()->FindPaneByName("nul_shslct", true)->SetVisible(false);
 
         // The region flag selects the buy-caption row (11 vs 12).
         char* table = "MNU_shop";

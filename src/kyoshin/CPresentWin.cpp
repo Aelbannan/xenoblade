@@ -70,7 +70,7 @@ void CPresentWin::init(nw4r::lyt::ArcResourceAccessor* accessor) {
     mPane28 = root->FindPaneByName("pic_pcface01", 1);
     mPane2C = root->FindPaneByName("pic_pcface02", 1);
 
-    setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("nul_slct", 1), 0);
+    mpLayout->GetRootPane()->FindPaneByName("nul_slct", 1)->SetVisible(false);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_sysmes00", "", 0);
     SetLayoutSelfText(mPane20, "", 0);
     SetLayoutSelfText(mPane24, "", 0);
@@ -232,9 +232,9 @@ void CPresentWin::showRank() {
     if ((s8)res < 0) {
         // Time not met: hide the result panes, show the failure panes and a
         // texture matching how far off the player was.
-        setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("nul_anim_b", 1), 1);
-        setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("nul_anim_g", 1), 0);
-        setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("pic_kiz_b", 1), 1);
+        mpLayout->GetRootPane()->FindPaneByName("nul_anim_b", 1)->SetVisible(true);
+        mpLayout->GetRootPane()->FindPaneByName("nul_anim_g", 1)->SetVisible(false);
+        mpLayout->GetRootPane()->FindPaneByName("pic_kiz_b", 1)->SetVisible(true);
 
         void* tex;
         if ((s8)res <= -0x32) {
@@ -249,9 +249,9 @@ void CPresentWin::showRank() {
         }
     } else {
         // Time met: show the result panes and a texture matching the rank.
-        setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("nul_anim_b", 1), 0);
-        setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("nul_anim_g", 1), 1);
-        setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("pic_kiz_g", 1), 1);
+        mpLayout->GetRootPane()->FindPaneByName("nul_anim_b", 1)->SetVisible(false);
+        mpLayout->GetRootPane()->FindPaneByName("nul_anim_g", 1)->SetVisible(true);
+        mpLayout->GetRootPane()->FindPaneByName("pic_kiz_g", 1)->SetVisible(true);
 
         void* tex;
         if ((s8)res >= 0x12c) {
@@ -414,8 +414,8 @@ void CPresentWin::stepResultAnim() {
         mpLayout->SetAnimationEnable(mpAnimTrans1, false);
         mpLayout->SetAnimationEnable(mpAnimTrans0, true);
         mField36 = 1;
-        setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("nul_anim_b", 1), 0);
-        setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("nul_anim_g", 1), 0);
+        mpLayout->GetRootPane()->FindPaneByName("nul_anim_b", 1)->SetVisible(false);
+        mpLayout->GetRootPane()->FindPaneByName("nul_anim_g", 1)->SetVisible(false);
     }
 }
 

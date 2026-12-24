@@ -8,7 +8,6 @@
 #include "monolib/work/IWorkEvent.hpp"
 
 #include <nw4r/lyt.h>
-#include "kyoshin/CQuestWindow_Pane.hpp"
 
 // Cross-TU layout helpers (kyoshin .text). Retail references these by their
 // unmangled C names (US split strips the C++ mangling), so they need C

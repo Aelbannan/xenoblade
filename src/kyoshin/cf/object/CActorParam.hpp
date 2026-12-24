@@ -580,7 +580,6 @@ virtual CActorParam_UnkStruct4* CActorParam_getBonusStats(); //0x22C (returns th
     // virtuals whose overrides live in out-of-scope TUs (or whose hand-built
     // CREvtModel spellings are not yet promoted).
     void CActorParam_resetActorState(int val) { CActorParam_UnkVirtualFunc6(val); } //0xAC
-    void CActorParam_applyCurrencyChange(u32 a, u32 b, u32 c) { CActorParam_UnkVirtualFunc88(a, b, c); } //0x1F4
     void CActorParam_UnkVirtualFunc89(u32 val) { CActorParam_setSecondCurrency(val); } //0x1F8: legacy Unk spelling
     u32 CActorParam_UnkVirtualFunc91() { return CActorParam_getSecondCurrency(); } //0x200: legacy Unk spelling
     void CActorParam_rearmArtsList() { CActorParam_UnkVirtualFunc166(); } //0x32C

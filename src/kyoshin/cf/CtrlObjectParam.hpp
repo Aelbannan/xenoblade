@@ -216,6 +216,8 @@ namespace cf {
         // Mark an art of a page of eight (flag 0x80, 0x40).
         void setFlag80(int row, int page, int art);
         void setFlag40(int row, int page, int art);
+        // name-guess. Retail numbers it like a call result (rebuildArtsSet).
+        u8 getPaletteArt(int row, int palette, int slot) { return rows[row].palette[palette][slot]; }
         // Puts an art into a palette slot and marks the row dirty.
         void setPaletteArt(s32 art, u32 row, u32 palette, u32 slot);
         // Raises the award events for the arts levels.

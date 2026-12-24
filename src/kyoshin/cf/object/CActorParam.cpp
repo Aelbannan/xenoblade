@@ -46,6 +46,7 @@ u32 countPcEffectSlots(u32);
 #include "kyoshin/code_8028130C.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"
+#include "kyoshin/menu/CMenuBattleDamage.hpp"
 
 
 // Arts-stats helpers (unmangled globals). CtrlObjectParam_GetArtsStatsRow walks the sub-row at
@@ -579,8 +580,7 @@ unk28_done:
                 float amount = (float)e->unk10;
                 if (amount < 1.0f) amount = 1.0f;
                 if (this->CBattleState_isStatusActive(1)) amount = 0.0f;
-                int dmgKind = (amount < 0.0f) ? 3 : 1;
-                this->CActorParam_applyDamage((float)(-(int)amount), dmgKind, 0, 0);
+                this->CActorParam_applyDamage(-(int)amount, amount < 0.0f ? CMenuBattleDamage::BATTLE_DAMAGE_TYPE_RECOVERY : CMenuBattleDamage::BATTLE_DAMAGE_TYPE_DOT, 0, 0);
                 SysWinLog_GateDevice(this);
                 break;
             }
@@ -630,8 +630,7 @@ unk28_done:
                         }
                     }
                 }
-                int dmgKind = (amount < 0.0f) ? 3 : 1;
-                this->CActorParam_applyDamage((float)(-(int)amount), dmgKind, 0, 0);
+                this->CActorParam_applyDamage(-(int)amount, amount < 0.0f ? CMenuBattleDamage::BATTLE_DAMAGE_TYPE_RECOVERY : CMenuBattleDamage::BATTLE_DAMAGE_TYPE_DOT, 0, 0);
                 SysWinLog_GateDevice(this);
                 if (this->CBattleState_isStatusActive(9)) this->CBattleState_clearStatusId(9);
                 break;
@@ -671,10 +670,7 @@ unk28_done:
                 }
                 if (a <= 0) break;
                 if (this->CBattleState_isStatusActive(1)) a = 0;
-                float damage = -a;
-                int kind = 2;
-                if (a < 0) kind = 3;
-                this->CActorParam_applyDamage(damage, kind, 0, 0);
+                this->CActorParam_applyDamage(-a, a < 0 ? CMenuBattleDamage::BATTLE_DAMAGE_TYPE_RECOVERY : CMenuBattleDamage::BATTLE_DAMAGE_TYPE_SPIKE, 0, 0);
                 SysWinLog_GateDevice(this);
                 bindIndexedEffect(effectClass(classifyBattleCommand(e->unk0C)), static_cast<cf::CfObjectMove*>(this->CBattleState_getOwner()));
                 if (this->CBattleState_isStatusActive(9)) this->CBattleState_clearStatusId(9);
@@ -685,7 +681,7 @@ unk28_done:
                 float amount = (float)e->unk10;
                 if (amount < 1.0f) amount = 1.0f;
                 if (this->CBattleState_isStatusActive(1)) amount = 0.0f;
-                this->CActorParam_applyDamage((float)(-(int)amount), 0xA, 0, 0);
+                this->CActorParam_applyDamage((float)(-(int)amount), CMenuBattleDamage::BATTLE_DAMAGE_TYPE_ADD, 0, 0);
                 SysWinLog_ScanDeviceOwners(this);
                 if (this->CBattleState_isStatusActive(9)) this->CBattleState_clearStatusId(9);
                 break;

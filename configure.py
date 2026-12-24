@@ -501,7 +501,7 @@ config.libs = [
             Object(NonMatching, "kyoshin/cf/CtrlPc.cpp"),
             Object(Matching, "kyoshin/cf/CtrlRemote.cpp"),
             Object(Matching, "kyoshin/cf/code_8009D2CC.cpp"),
-            Object(NonMatching, "kyoshin/cf/CtrlObjectParam.cpp"),
+            Object(Matching, "kyoshin/cf/CtrlObjectParam.cpp"),
             Object(Matching, "kyoshin/code_800A34C8.cpp"),
             Object(NonMatching, "kyoshin/code_800A3B24.cpp"),
             Object(Matching, "kyoshin/code_800A75FC.cpp"),

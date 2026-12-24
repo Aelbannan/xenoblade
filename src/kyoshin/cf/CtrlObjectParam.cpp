@@ -18,6 +18,7 @@
 // declared by kyoshin/cf/CfGameManager.hpp).
 #include "kyoshin/cf/CItemImpl.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"  // findObjB28ById result (CActorParam base)
+#include "kyoshin/cf/object/CfObjectPc.hpp"
 
 #include "monolib/util/MemManager.hpp"       // mtl::MemManager (work-buffer alloc)
 
@@ -876,36 +877,37 @@ void cf::CtrlObjectParamEntry::rebuildArtsSet() {
     // Slot the learned arts of the weapon type's row.
     Bdat_GetTable_AA34();
     BdatHeader* artsList = getFP("pc_arts");
-    cf::CtrlObjectParamArtsRow* rows = artsTable.rows;
+    cf::CtrlObjectParamArtsTable* table = getArtsTable();
     BdatValue type = getBdatStringColumnValue(cf::CfBdat::spItmWpnListFileData, "wpn_type", weaponRow);
-    if (rows[type.b].dirty != 0) {
+    int rowIdx = type.b;
+    if (table->rows[rowIdx].dirty != 0) {
         for (int i = 0; i < 8; i++) {
-            u8 id = rows[type.b].palette[0][i];
+            u8 id = table->getPaletteArt(rowIdx, 0, i);
             if (id != 0) {
                 BdatValue idx = getBdatStringColumnValue(artsList, "idx", id);
                 mParam.CActorParam_getArtsSet()->setArtsSlotRC(id, 0, i);
                 cf::CArtsParam* arts = mParam.CActorParam_getArtsSet()->getArtsParamRC2(0, i);
-                arts->unk88 = &rows[type.b].arts[idx.b];
+                arts->unk88 = &table->rows[rowIdx].arts[idx.b];
             }
         }
         if (field_00 == 1) {
             for (int i = 0; i < 8; i++) {
-                u8 id = rows[type.b].palette[1][i];
+                u8 id = table->getPaletteArt(rowIdx, 1, i);
                 if (id != 0) {
                     BdatValue idx = getBdatStringColumnValue(artsList, "idx", id);
                     mParam.CActorParam_getArtsSet()->setArtsSlotRC(id, 1, i);
                     cf::CArtsParam* arts = mParam.CActorParam_getArtsSet()->getArtsParamRC2(1, i);
-                    arts->unk88 = &rows[type.b].arts[idx.b];
+                    arts->unk88 = &table->rows[rowIdx].arts[idx.b];
                 }
             }
         }
         for (int i = 0; i < 8; i++) {
-            u8 id = rows[type.b].palette[2][i];
+            u8 id = table->getPaletteArt(rowIdx, 2, i);
             if (id != 0) {
                 BdatValue idx = getBdatStringColumnValue(artsList, "idx", id);
                 mParam.CActorParam_getArtsSet()->setArtsSlotRC(id, 2, i);
                 cf::CArtsParam* arts = mParam.CActorParam_getArtsSet()->getArtsParamRC2(2, i);
-                arts->unk88 = &rows[type.b].arts[idx.b];
+                arts->unk88 = &table->rows[rowIdx].arts[idx.b];
             }
         }
     } else {
@@ -1584,9 +1586,11 @@ void cf::CtrlObjectParamEntry::applyArtsRankUp(u32 value, u32 a, u32 b) {
     if (field_00 == 3) {
         if (cf::CfGameManager::getQueuedFileEventCount() >= 0x1D) return;
     }
-    cf::CfObjectActor* actor = findObjB28ById(field_00);
+    // Party members are CfObjectPc, which overrides Func88. (A call through CActorParam would
+    // leave a copy of its inline body in this object; retail has none.)
+    cf::CfObjectPc* actor = static_cast<cf::CfObjectPc*>(findObjB28ById(field_00));
     if (actor != 0) {
-        actor->CActorParam_applyCurrencyChange(value, a, b);
+        actor->CActorParam_UnkVirtualFunc88(value, a, b);
         return;
     }
     mParam.CActorParam_addSpentCurrency(value);

@@ -8067,3 +8067,9 @@ Open:
 - CPartsChange_SubmitSpawnRequest (lane w9): the ladder over the eight part slots is a 16-bit loop that the compiler unrolled. u16 matches as well as s16.
 - plugin commands: fade times and volumes, character ids and voice ids were named the wrong way round in pluginSnd, pluginEve, pluginCam and pluginVoice.
 - lbl_eu_804FCC78 is CBattleManager's string table, now named @stringBase0 in the US symbols.
+
+## Batch 73 (2026-12-25)
+
+- Lane w10: CtrlObjectParam finished (rebuildArtsSet reads the arts table through getPaletteArt, a name-guess). applyArtsRankUp casts the found object to CfObjectPc: party members are of that class, and a call through CActorParam leaves a weak copy that retail does not have.
+- CActorParam::updateStatusEntries passes CMenuBattleDamage::DamageType values. applyDamage still takes int.
+- Weak-function order: 60 of 68 open units have retail's order. The other eight point to stripped functions (table in /tmp/xb/team/weak_order.md): CfCam has two of them (after initCamConsts and after recomputeEyeTarget), CfGameManager two, CTaskEnvironment, CActParamAnim, code_800B06A4 and CTagProcessor one each.

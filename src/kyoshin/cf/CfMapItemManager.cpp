@@ -100,6 +100,18 @@ inline void CfMapItemManager::expireItem(CfMapItem* item) {
     }
 }
 
+// name-guess: give the item its glow record, then let it settle for a few frames.
+inline void CfMapItemManager::showItem(u32 index) {
+    if (mItems[index].handle == 0) {
+        bool visible = !isEventActive();
+        mItems[index].handle = hikariAddRecord(ClearMenu_GetGlobal10(), &mItems[index].pos, visible);
+        mItems[index].field_16 = 3;
+        field_3806++;
+    } else if (mItems[index].field_16 > 0) {
+        mItems[index].field_16--;
+    }
+}
+
 // Column-name scratch keys and sdata2 constants used by placeMapItemPick.
 // (sMapItemIdScratchKey is defined at the top of this TU.)
 
@@ -433,15 +445,7 @@ int CfMapItemManager::updateMapItems(const ml::CVec3* pos) {
                 continue;
             }
 
-            // Show the item, then let it settle for a few frames.
-            if (mItems[i].handle == 0) {
-                mItems[i].handle = hikariAddRecord(ClearMenu_GetGlobal10(), &mItems[i].pos,
-                                               !isEventActive());
-                mItems[i].field_16 = 3;
-                field_3806++;
-            } else if (mItems[i].field_16 > 0) {
-                mItems[i].field_16--;
-            }
+            showItem(i);
 
             if (mItems[i].field_16 <= 0) {
                 mItems[i].mReady = 1;

@@ -310,10 +310,15 @@ u16 NandPackEntry(CfNandWorkBuf* dst) {
     return OSCalcCRC16((const u8*)dst, sizeof(CfNandWorkBuf));
 }
 
+// Size of the save banner texture (RGB565).
+static inline u32 NandTexSize(int w, int h) {
+    return GXGetTexBufferSize(w, h, GX_TF_RGB565, GX_FALSE, GX_FALSE);
+}
+
 // Build the texture descriptor followed by a 32-byte-aligned copy of the
 // captured EFB tile. The caller's flag selects a zero fill over the capture.
 void NandTileDescr(CfNandTexBlock* block, bool useCapture) {
-    u32 size = GXGetTexBufferSize(0xA4, 0x74, (GXTexFmt)4, (GXBool)0, (GXBool)0);
+    u32 size = NandTexSize(164, 116);
     block->tag = 0x20AF30;
     block->field04 = 1;
     block->field08 = 0xC;
@@ -351,11 +356,30 @@ u16 NandSaveBuild(CfNandSaveImage* image, CfNandSaveBuf* buf, bool slot);
 // Fill one region's tag block: four-character tag, the fixed 0x10 block size,
 // region length (tag block plus the padded data, up to the next tag) and the
 // data CRC.
-static inline void NandSetTag(CfNandSaveTagBlock* block, u32 tag, u32 dataSize, u16 crc) {
+static inline void NandSetTag(void* dst, u32 tag, u32 dataSize, u16 crc) {
+    CfNandSaveTagBlock* block = (CfNandSaveTagBlock*)dst;
     block->tag = tag;
     block->headerSize = sizeof(CfNandSaveTagBlock);
     block->length = block->headerSize + dataSize;
     block->crc = crc;
+}
+
+// name-guess: copy the shared flag buffer into its region; returns the CRC like NandPackEntry.
+static inline u16 NandPackFlags(u8* dst) {
+    u32 length = CtrlRemote_GetFixedSize1214();
+    memcpy(dst, CtrlRemote_GetSharedBufPtr(), length);
+    return OSCalcCRC16(dst, length);
+}
+
+// name-guess: the weather region, likewise.
+static inline u16 NandPackWeather(CfNandSaveImage* image) {
+    cf::ReloadInfo* dst = &image->wthrBlock;
+    initReloadInfoStruct(dst);
+    dst->field_0E = CtrlRemote_TouchBitByArg(0x3F);
+    if (dst->field_0E == 0) {
+        dst->field_0E = cf::CfGameManager::getEventCounterA();
+    }
+    return OSCalcCRC16((const u8*)&image->wthrBlock, sizeof(cf::ReloadInfo));
 }
 
 // Assemble the on-media save image in the manager's staging buffer: the
@@ -371,9 +395,7 @@ int NandImageMake(void* buf, bool flag) {
     image->totalSize = sizeof(CfNandSaveImage);
     image->version = 0x70002;
     u32 crc;
-    u32 flagLen = CtrlRemote_GetFixedSize1214();
-    memcpy(image->flagData, CtrlRemote_GetSharedBufPtr(), flagLen);
-    crc = OSCalcCRC16(image->flagData, flagLen);
+    crc = NandPackFlags(image->flagData);
     NandSetTag(&image->flagTag, 'FLAG', 0x1220, crc);
 
     crc = NandPackEntry(&image->work);
@@ -396,16 +418,9 @@ int NandImageMake(void* buf, bool flag) {
     NandSetTag(&image->camTag, 'CAMD', 0x20, crc);
 
     memcpy(image->itemBlob, spItemBlock, sizeof(image->itemBlob));
-    crc = OSCalcCRC16(image->itemBlob, sizeof(image->itemBlob));
-    NandSetTag(&image->itemTag, 'ITEM', 0x12120, crc);
+    NandSetTag(&image->itemTag, 'ITEM', 0x12120, OSCalcCRC16(image->itemBlob, sizeof(image->itemBlob)));
 
-    cf::ReloadInfo* weather = &image->wthrBlock;
-    initReloadInfoStruct(weather);
-    weather->field_0E = CtrlRemote_TouchBitByArg(0x3F);
-    if (weather->field_0E == 0) {
-        weather->field_0E = cf::CfGameManager::getEventCounterA();
-    }
-    crc = OSCalcCRC16((const u8*)&image->wthrBlock, sizeof(cf::ReloadInfo));
+    crc = NandPackWeather(image);
     NandSetTag(&image->wthrTag, 'WTHR', 0x20, crc);
 
     CfNandSndArea* snd = &image->sndArea;
@@ -437,8 +452,7 @@ int NandImageMake(void* buf, bool flag) {
     NandSetTag(&image->tboxTag, 'TBOX', 0x400, crc);
 
     memcpy(image->optdBlob, Class_80296898::getInstance(), sizeof(image->optdBlob));
-    crc = OSCalcCRC16(image->optdBlob, sizeof(image->optdBlob));
-    NandSetTag(&image->optdTag, 'OPTD', 0x40, crc);
+    NandSetTag(&image->optdTag, 'OPTD', 0x40, OSCalcCRC16(image->optdBlob, sizeof(image->optdBlob)));
     return 1;
 }
 
@@ -1412,38 +1426,39 @@ u32 NandImageLive() {
                : 0;
 }
 
-// Downsample the captured EFB copy (RGBA8, render-mode size) into the 164x116
-// RGB565 banner texture: nearest source pixel per destination pixel, both
-// addressed in 4x4 tile order. Marks the capture done and flushes it.
-#define NAND_ROUND(v) ((int)((v) + ((v) > 0.0f ? 0.5 : -0.5)))
-
-static inline int NandTileIndex(int x, int y, u32 w) {
-    return (y % 4) * 4 + ((x % 4) + ((y / 4) * (w / 4) + x / 4) * 16);
+// Round to the nearest integer, half away from zero.
+static inline int NandRound(f32 v) {
+    return (int)(v + (v > 0.0f ? 0.5 : -0.5));
 }
 
-static inline u32 NandReadRGBA8(u8* tex, int x, int y, u32 w) {
-    int idx = NandTileIndex(x, y, w);
-    u8* px = tex + (idx / 16) * 64 + (idx % 16) * 2;
+// Store an RGBA8 colour as RGB565 in the banner texture (4x4 tiles, `w` pixels wide).
+static inline void NandWriteRGB565(int x, int y, u32 w, u32 c) {
+    int idx = (y % 4) * 4 + ((x % 4) + ((y / 4) * (w / 4) + x / 4) * 16);
+    ((u16*)gpCfNandCaptureBuf)[idx] = ((c >> 8) & 0xF800) | ((c >> 5) & 0x7E0) | ((c >> 3) & 0x1F);
+}
+
+// The captured EFB pixel at x, y (RGBA8: a tile holds 32 bytes of AR and 32 of GB).
+static inline u32 NandReadRGBA8(int x, int y) {
+    int idx = (y % 4) * 4 + ((x % 4) + ((y / 4) * (CDeviceVI::getRenderModeObj()->fbWidth / 4) + x / 4) * 16);
+    u8* px = gpCfNandCaptureBufTail + (idx / 16) * 64 + (idx % 16) * 2;
     return (px[0] << 24) | (px[1] << 16) | (px[32] << 8) | px[33];
 }
 
+// Downsample the captured EFB copy (RGBA8, render-mode size) into the 164x116
+// RGB565 banner texture: nearest source pixel per destination pixel, both
+// addressed in 4x4 tile order. Marks the capture done and flushes it.
 void NandDownsample(cf::CfNandManager* manager) {
     int w = 164;
-    int srcX;
-    int srcY;
     int h = 116;
-    u32 size = GXGetTexBufferSize(w, h, GX_TF_RGB565, GX_FALSE, GX_FALSE);
+    u32 size = NandTexSize(w, h);
     f32 scaleX = (f32)CDeviceVI::getRenderModeObj()->fbWidth / (f32)w;
     f32 scaleY = (f32)CDeviceVI::getRenderModeObj()->efbHeight / (f32)h;
     for (int y = 0; y < h; y++) {
         for (int x = 0; x < w; x++) {
-            srcX = NAND_ROUND(x * scaleX);
-            srcY = NAND_ROUND(y * scaleY);
-            int src = NandTileIndex(srcX, srcY, CDeviceVI::getRenderModeObj()->fbWidth);
-            u8* px = gpCfNandCaptureBufTail + (src / 16) * 64 + (src % 16) * 2;
-            u32 c = (px[0] << 24) | (px[1] << 16) | (px[32] << 8) | px[33];
-            int dst = NandTileIndex(x, y, w);
-            ((u16*)gpCfNandCaptureBuf)[dst] =                ((c >> 8) & 0xF800) | ((c >> 5) & 0x7E0) | ((c >> 3) & 0x1F);
+            int srcX = NandRound(x * scaleX);
+            int srcY = NandRound(y * scaleY);
+            u32 c = NandReadRGBA8(srcX, srcY);
+            NandWriteRGB565(x, y, w, c);
         }
     }
     gCfNandCaptureState = NAND_CAPTURE_READY;
@@ -1453,7 +1468,7 @@ void NandDownsample(cf::CfNandManager* manager) {
 // Allocate the capture staging buffers and register the render callback.
 void NandAllocBufs() {
     if (gpCfNandCaptureBuf == 0) {
-        u32 size1 = GXGetTexBufferSize(0xA4, 0x74, (GXTexFmt)4, (GXBool)0, (GXBool)0);
+        u32 size1 = NandTexSize(164, 116);
         u16 height = CDeviceVI::getRenderModeObj()->efbHeight;
         u16 width = CDeviceVI::getRenderModeObj()->fbWidth;
         u32 size2 = GXGetTexBufferSize(width, height, (GXTexFmt)6, (GXBool)0, (GXBool)0);
@@ -1489,7 +1504,7 @@ void cf::CfNandManager::cbRenderBefore(CScn*) {
         GXCopyTex(gpCfNandCaptureBufTail, 0);
         GXPixModeSync();
         GXInvalidateTexAll();
-        u32 size1 = GXGetTexBufferSize(0xa4, 0x74, 4, 0, 0);
+        u32 size1 = NandTexSize(164, 116);
         u32 size2 = GXGetTexBufferSize(CDeviceVI::getRenderModeObj()->fbWidth, (u16)CDeviceVI::getRenderModeObj()->efbHeight, 6, 0, 0);
         DCFlushRange(gpCfNandCaptureBuf, size1 + size2);
         gCfNandCaptureState = NAND_CAPTURE_COPIED;

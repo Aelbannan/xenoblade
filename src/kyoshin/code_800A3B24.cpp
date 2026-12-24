@@ -454,14 +454,14 @@ int VecMath_PushOutBoxMtx(cf::CfObject* obj, const ml::CVec3& a, const ml::CVec3
     ml::CVec3 clamped;
     ml::CVec3 d = *obj->CfObject_getPosVector();
     if (out != 0) *out = d;
-    ml::CVec3 min;
-    ml::CVec3 max;
-    min.x = a.x - 0.5f;
-    min.y = a.y - 0.5f;
-    min.z = a.z - 0.5f;
-    max.x = b.x + 0.5f;
-    max.y = b.y + 0.5f;
-    max.z = b.z + 0.5f;
+    ml::CVec3 min(a);
+    ml::CVec3 max(b);
+    min.x -= 0.5f;
+    min.y -= 0.5f;
+    min.z -= 0.5f;
+    max.x += 0.5f;
+    max.y += 0.5f;
+    max.z += 0.5f;
     d.y += 1.0f;
     if (mat != 0) {
         d = *mat * d;

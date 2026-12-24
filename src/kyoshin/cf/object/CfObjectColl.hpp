@@ -109,7 +109,7 @@ public:
     void setupVecsState3(const ml::CVec3* a, const ml::CVec3* b, f32 radius);
     void setupVecsState5(const ml::CVec3* a, const ml::CVec3* b, f32 radius);
     void setupVecsState6(const ml::CVec3* a, const ml::CVec3* b,
-                         u16 p4, u16 p5, u16 p6, u16 p7, f32 radius);
+                         u32 p4, u32 p5, u32 p6, u32 p7, f32 radius);
     void setupVecPair(const ml::CVec3* a, const ml::CVec3* b, f32 f1, f32 f2);
     void setupRotBoxFromAVec(ml::CVec3* a, const ml::CVec3* ext, f32 angle);
     void setupRotBoxState5(ml::CVec3* pos, const ml::CVec3* ext, f32 angle);

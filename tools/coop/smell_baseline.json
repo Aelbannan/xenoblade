@@ -2207,14 +2207,14 @@
   "src/kyoshin/cf/CfMapObjList.hpp": {},
   "src/kyoshin/cf/CfNandManager.cpp": {
    "c_style_prim_ptr_cast": 16,
-   "c_style_ptr_cast": 7,
+   "c_style_ptr_cast": 8,
    "extern_c_nonlbl_decl": 2,
    "extern_c_nonlbl_def": 1,
    "extern_cpp_decl": 1,
    "ptr_arith": 1,
    "ptr_to_int_cast": 14,
    "reinterpret_cast": 4,
-   "void_ptr": 8
+   "void_ptr": 9
   },
   "src/kyoshin/cf/CfNandManager.hpp": {
    "extern_c_nonlbl_decl": 4,
@@ -2301,7 +2301,7 @@
   "src/kyoshin/cf/CfSpawnPose.hpp": {},
   "src/kyoshin/cf/CfTFile.cpp": {
    "c_style_prim_ptr_cast": 1,
-   "pseudo_member": 1,
+   "pseudo_member": 2,
    "ptr_arith": 1
   },
   "src/kyoshin/cf/CfTFile.hpp": {},
@@ -7184,6 +7184,30 @@
    "to": 2,
    "date": "2026-12-24",
    "reason": "allocFromFrmHeap is an allocator, it returns the raw block as MEMAllocFromFrmHeapEx does"
+  },
+  {
+   "tu": "src/kyoshin/cf/CfNandManager.cpp",
+   "metric": "c_style_ptr_cast",
+   "from": 7,
+   "to": 8,
+   "date": "2026-12-24",
+   "reason": "NandSetTag takes the raw block and copies it to a typed pointer, retail keeps both values"
+  },
+  {
+   "tu": "src/kyoshin/cf/CfNandManager.cpp",
+   "metric": "void_ptr",
+   "from": 8,
+   "to": 9,
+   "date": "2026-12-24",
+   "reason": "NandSetTag takes the raw block, retail keeps the raw parameter beside the typed pointer"
+  },
+  {
+   "tu": "src/kyoshin/cf/CfTFile.cpp",
+   "metric": "pseudo_member",
+   "from": 1,
+   "to": 2,
+   "date": "2026-12-24",
+   "reason": "table lookup beside the free retail function CmText_FindEntryBySeq, the null test on a member address only survives in an inlined function"
   }
  ]
 }

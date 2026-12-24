@@ -2509,8 +2509,6 @@ bool cf::CfCamFollow::nop2194(ml::CVec3* target) {
     cf::CfObjectActor* owner;
     int missCount;
     int dropCount;
-    int lowIdx;
-    int low2Idx;
     int aiming;
     f32 speed;
     f32 blend;
@@ -2530,12 +2528,9 @@ bool cf::CfCamFollow::nop2194(ml::CVec3* target) {
         return far;
     }
 
-    int manual = 0;
-    if (this->isModeOff() || this->testFlag100() ||
-        this->testFollowFlag(0x100000) != 0) {
-        manual = 1;
-    }
-    if (manual != 0) {
+    bool manual = this->isModeOff() || this->testFlag100() ||
+                  this->testFollowFlag(0x100000) != 0;
+    if (manual) {
         if (unk164 != 0) {
             mEye.x += field_0x18C.x;
             mEye.z += field_0x18C.z;
@@ -2578,11 +2573,8 @@ bool cf::CfCamFollow::nop2194(ml::CVec3* target) {
 
         cf::CActParamAnimGame* child = static_cast<cf::CfObjectMove*>(unk164)->getAnimTarget();
         fallMode = 0;
-        int falling = 0;
-        if (child != 0 && child->getBit19_0C() != 0 && field_0x18C.y < 0.0f) {
-            falling = 1;
-        }
-        if (falling != 0 && cf::CfGameManager::isSceneReadyForInput() != 0) {
+        bool falling = child != 0 && child->getBit19_0C() != 0 && field_0x18C.y < 0.0f;
+        if (falling && cf::CfGameManager::isSceneReadyForInput() != 0) {
             fallMode = 1;
         }
 
@@ -2609,16 +2601,13 @@ bool cf::CfCamFollow::nop2194(ml::CVec3* target) {
         speed = VecMath_NormalizeRetMag(&vel);
         owner = MapFx_ResolveOwner(unk164);
         cf::CfObjectActor* actor = owner;
-        int canProbe = 0;
         probeMode = 0;
-        if (owner != 0 && fallMode == 0 &&
-            owner->hasActorStatus(4) == 0 &&
-            canAimFree() != 0 && this->testFollowFlag(8) == 0 &&
-            this->testFollowFlag(0x400) == 0 &&
-            this->testFlag(0x1000000) == 0) {
-            canProbe = 1;
-        }
-        if (canProbe != 0 && cf::CfGameManager::isSceneReadyForInput() != 0) {
+        bool canProbe = owner != 0 && fallMode == 0 &&
+                        owner->hasActorStatus(4) == 0 &&
+                        canAimFree() != 0 && this->testFollowFlag(8) == 0 &&
+                        this->testFollowFlag(0x400) == 0 &&
+                        this->testFlag(0x1000000) == 0;
+        if (canProbe && cf::CfGameManager::isSceneReadyForInput() != 0) {
             probeMode = 1;
         }
         bool timer = cf::CfGameManager::isTimerActive();
@@ -2635,6 +2624,10 @@ bool cf::CfCamFollow::nop2194(ml::CVec3* target) {
         if (this->testFollowFlag(0x40) == 0 && this->testFollowFlag(0x80) != 0 &&
             cf::CfGameManager::getEffectFlagState() != 0 && this->testFollowFlag(1) == 0 &&
             speed > 0.01f) {
+            ml::CVec3* pt;
+            int count;
+            int lowIdx;
+            int low2Idx;
             f32 low2;
             f32 low = 1.0f;
             low2 = low;
@@ -2642,8 +2635,8 @@ bool cf::CfCamFollow::nop2194(ml::CVec3* target) {
             low2Idx = 0;
             ml::CVec3 probe = *actor->CfObject_getPosVector() + ml::CVec3(0.0f, 1.1f, 0.0f);
             ml::CVec3 pts[4];
-            ml::CVec3* pt = pts;
-            int count = 0;
+            pt = pts;
+            count = 0;
             for (int i = 0; i < 4; i++) {
                 probe.x += 0.8f * vel.x;
                 probe.z += 0.8f * vel.z;
@@ -2857,15 +2850,9 @@ bool cf::CfCamFollow::nop2194(ml::CVec3* target) {
                     } else if (facing > 0.0f) {
                         slopeY = -slopeY;
                     }
-                    int settling = 0;
-                    if (this->testFlag(0x10000) != 0 && unk21C > cfCamVar_30p0f_alt2) {
-                        settling = 1;
-                    }
-                    int canMove = 1;
-                    if (!(blend >= 0.05f) && this->testFlag(0x10000) == 0) {
-                        canMove = 0;
-                    }
-                    if (settling != 0) {
+                    bool settling = this->testFlag(0x10000) != 0 && unk21C > cfCamVar_30p0f_alt2;
+                    bool canMove = blend >= 0.05f || this->testFlag(0x10000) != 0;
+                    if (settling) {
                         if (unk21C > 0.0f) {
                             unk21C -= decay;
                             if (unk21C <= cfCamVar_30p0f_alt2) {
@@ -2874,17 +2861,19 @@ bool cf::CfCamFollow::nop2194(ml::CVec3* target) {
                         }
                     } else if (slopeY > 0.0f) {
                         f32 limit = cfCamVar_20p0f_alt3 * blend;
-                        cfCam_scaleClamp(&unk220, -limit - pitch,
-                                         scale * (cfCamVar_20p0f_alt3 * (-slopeY * gain)), scale);
+                        f32 rate = -slopeY;
+                        rate = rate * gain;
+                        rate = cfCamVar_20p0f_alt3 * rate;
+                        cfCam_scaleClamp(&unk220, -limit - pitch, scale * rate, scale);
                         f32 d = unk220;
-                        if (pitch > -limit && canMove != 0) {
+                        if (pitch > -limit && canMove) {
                             pitch += d;
                             unk21C += d;
                             if (pitch < -limit) {
                                 unk21C = -limit - pitchOfs;
                                 this->clearFlag(0x10000);
                             }
-                        } else if (pitch < -limit && canMove != 0 && pitchOfs > -limit) {
+                        } else if (pitch < -limit && canMove && pitchOfs > -limit) {
                             pitch -= d;
                             unk21C -= d;
                             if (pitch > -limit) {
@@ -2894,16 +2883,18 @@ bool cf::CfCamFollow::nop2194(ml::CVec3* target) {
                         }
                     } else if (slopeY < 0.0f) {
                         f32 limit = 1.2f * (cfCamVar_30p0f_alt2 * blend);
-                        cfCam_scaleClamp(&unk220, limit - pitch,
-                                         scale * (cfCamVar_30p0f_alt2 * (-slopeY * gain)), scale);
+                        f32 rate = -slopeY;
+                        rate = rate * gain;
+                        rate = cfCamVar_30p0f_alt2 * rate;
+                        cfCam_scaleClamp(&unk220, limit - pitch, scale * rate, scale);
                         f32 d = unk220;
-                        if (pitch < limit && canMove != 0) {
+                        if (pitch < limit && canMove) {
                             pitch += d;
                             unk21C += d;
                             if (pitch > limit) {
                                 unk21C = limit - pitchOfs;
                             }
-                        } else if (pitch > limit && canMove != 0 && pitchOfs < limit) {
+                        } else if (pitch > limit && canMove && pitchOfs < limit) {
                             pitch -= d;
                             unk21C -= d;
                             if (pitch < limit) {

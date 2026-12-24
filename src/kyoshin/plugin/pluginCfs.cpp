@@ -73,7 +73,7 @@ void UIBattleReleaseAll();
 // ============================================================================
 
 // --- setMapJumpArea (us-8004785c) ---
-// Two ids, the box corners, the two return positions and a radius, then an optional fade
+// Two ids, the box corners, a radius and the two return positions, then an optional fade
 // (default 0x168), name, enable flag and the two text ids queued when the jump triggers.
 int setMapJumpArea(VMThread* pThread) {
     int idx = 16;
@@ -85,13 +85,13 @@ int setMapJumpArea(VMThread* pThread) {
     int maxX = vmArgFixedGet(7, vmArgPtrGet(pThread, 6));
     int maxY = vmArgFixedGet(8, vmArgPtrGet(pThread, 7));
     int maxZ = vmArgFixedGet(9, vmArgPtrGet(pThread, 8));
-    int posAX = vmArgFixedGet(10, vmArgPtrGet(pThread, 9));
-    int posAY = vmArgFixedGet(11, vmArgPtrGet(pThread, 10));
-    int posAZ = vmArgFixedGet(12, vmArgPtrGet(pThread, 11));
-    int posBX = vmArgFixedGet(13, vmArgPtrGet(pThread, 12));
-    int posBY = vmArgFixedGet(14, vmArgPtrGet(pThread, 13));
-    int posBZ = vmArgFixedGet(15, vmArgPtrGet(pThread, 14));
-    int radius = vmArgFixedGet(16, vmArgPtrGet(pThread, 15));
+    int radius = vmArgFixedGet(10, vmArgPtrGet(pThread, 9));
+    int posAX = vmArgFixedGet(11, vmArgPtrGet(pThread, 10));
+    int posAY = vmArgFixedGet(12, vmArgPtrGet(pThread, 11));
+    int posAZ = vmArgFixedGet(13, vmArgPtrGet(pThread, 12));
+    int posBX = vmArgFixedGet(14, vmArgPtrGet(pThread, 13));
+    int posBY = vmArgFixedGet(15, vmArgPtrGet(pThread, 14));
+    int posBZ = vmArgFixedGet(16, vmArgPtrGet(pThread, 15));
 
     int fade = getOptInt(pThread, idx, 0x168);
     const char* name = getOptString(pThread, idx, NULL);
@@ -138,7 +138,7 @@ void cf::CfObjectPoint::CfObject_setMoveTargetVec(const ml::CVec3* vec) {
 }
 
 // --- setMapJumpAreaBox (us-80047e18) ---
-// setMapJumpArea for a box: two ids, box position, return position and box size, then the same
+// setMapJumpArea for a box: two ids, box position, box size and return position, then the same
 // optional arguments.
 int setMapJumpAreaBox(VMThread* pThread) {
     int idx = 12;
@@ -147,49 +147,17 @@ int setMapJumpAreaBox(VMThread* pThread) {
     int boxX = vmArgFixedGet(4, vmArgPtrGet(pThread, 3));
     int boxY = vmArgFixedGet(5, vmArgPtrGet(pThread, 4));
     int boxZ = vmArgFixedGet(6, vmArgPtrGet(pThread, 5));
-    int posX = vmArgFixedGet(7, vmArgPtrGet(pThread, 6));
-    int posY = vmArgFixedGet(8, vmArgPtrGet(pThread, 7));
-    int posZ = vmArgFixedGet(9, vmArgPtrGet(pThread, 8));
-    int sizeX = vmArgFixedGet(10, vmArgPtrGet(pThread, 9));
-    int sizeY = vmArgFixedGet(11, vmArgPtrGet(pThread, 10));
-    int sizeZ = vmArgFixedGet(12, vmArgPtrGet(pThread, 11));
+    int sizeX = vmArgFixedGet(7, vmArgPtrGet(pThread, 6));
+    int sizeY = vmArgFixedGet(8, vmArgPtrGet(pThread, 7));
+    int sizeZ = vmArgFixedGet(9, vmArgPtrGet(pThread, 8));
+    int posX = vmArgFixedGet(10, vmArgPtrGet(pThread, 9));
+    int posY = vmArgFixedGet(11, vmArgPtrGet(pThread, 10));
+    int posZ = vmArgFixedGet(12, vmArgPtrGet(pThread, 11));
 
-    int fade;
-    if (vmArgOmitChk(pThread, idx)) {
-        fade = 0x168;
-        idx++;
-    } else {
-        VMArg* arg = vmArgPtrGet(pThread, idx++);
-        fade = vmArgIntGet(idx, arg);
-    }
-
-    const char* name;
-    if (vmArgOmitChk(pThread, idx)) {
-        name = NULL;
-        idx++;
-    } else {
-        VMArg* arg = vmArgPtrGet(pThread, idx++);
-        name = vmArgStringGet(idx, arg);
-    }
-
-    int flag;
-    if (vmArgOmitChk(pThread, idx)) {
-        flag = 0;
-        idx++;
-    } else {
-        VMArg* arg = vmArgPtrGet(pThread, idx++);
-        flag = vmArgIntGet(idx, arg);
-    }
-
-    int textA;
-    if (vmArgOmitChk(pThread, idx)) {
-        textA = 0;
-        idx++;
-    } else {
-        VMArg* arg = vmArgPtrGet(pThread, idx++);
-        textA = vmArgIntGet(idx, arg);
-    }
-
+    int fade = getOptInt(pThread, idx, 0x168);
+    const char* name = getOptString(pThread, idx, NULL);
+    int flag = getOptInt(pThread, idx, 0);
+    int textA = getOptInt(pThread, idx, 0);
     int textB = vmArgOmitChk(pThread, idx) ? 0 : vmArgIntGet(idx, vmArgPtrGet(pThread, idx++));
 
     ml::CVec3 box;
@@ -246,16 +214,17 @@ int setWarpArea(VMThread* pThread) {
     int textA = getOptInt(pThread, idx, 0);
     int textB = vmArgOmitChk(pThread, idx) ? 0 : vmArgIntGet(idx, vmArgPtrGet(pThread, idx++));
 
-    float h = (float)top / 4096.0f;
     float r = (float)radius / 4096.0f;
+    float up = (float)top / 4096.0f;
+    float down = (float)bottom / 4096.0f;
 
     ml::CVec3 min;
     min.x = (float)x / 4096.0f;
-    min.y = (float)y / 4096.0f - (float)bottom / 4096.0f;
+    min.y = (float)y / 4096.0f - down;
     min.z = (float)z / 4096.0f;
     ml::CVec3 max;
     max.x = (float)x / 4096.0f;
-    max.y = (float)y / 4096.0f + h;
+    max.y = (float)y / 4096.0f + up;
     max.z = (float)z / 4096.0f;
     ml::CVec3 posA;
     posA.x = (float)posX / 4096.0f;
@@ -828,14 +797,6 @@ float cf::CfObject::CfObject_getMoveHeadAngle() {
     return this->mRot.y;
 }
 
-CActInput* cf::CfObjectMove::CfObject_getCurrentTarget() {
-    ::CActParamAnim* ptr = static_cast< ::CActParamAnim*>(mTarget[0]);
-    if (ptr != NULL) {
-        return ptr->owner08;
-    }
-    return mTarget6C0;
-}
-
 // --- makeGuestParty (us-80049f84) ---
 // Rolling optional-arg walk; the index bump sits between argument setup and
 // the call in retail, written here as a post-increment on vmArgPtrGet's arg.
@@ -1111,6 +1072,11 @@ int getWeaponSlot(VMThread* vmThread) {
     return 1;
 }
 
+// cf::ItemImpl's default body for the gem-slot count (slot 0x30).
+u16 cf::ItemImpl::getSlotNum(CItemData* item) {
+    return 0;
+}
+
 // --- setWeaponSlot (us-8004a8d8) ---
 // Writes a weapon id into the character's weapon slot (or the inventory
 // fallback for guest characters 1-11 without a slot record).
@@ -1147,6 +1113,9 @@ int setWeaponSlot(VMThread* vmThread) {
     vmRetValSet(vmThread, &ret);
     return 1;
 }
+
+// cf::ItemImpl's default body for setting the gem-slot count (slot 0x34).
+void cf::ItemImpl::setSlotNum(CItemData* item, u32 num) {}
 
 // --- waitEventRes (us-8004a9ec) ---
 int waitEventRes(VMThread* vmThread) {
@@ -1451,6 +1420,14 @@ int partyWarp(VMThread* vmThread) {
     return 0;
 }
 
+CActInput* cf::CfObjectMove::CfObject_getCurrentTarget() {
+    ::CActParamAnim* ptr = static_cast< ::CActParamAnim*>(mTarget[0]);
+    if (ptr != NULL) {
+        return ptr->owner08;
+    }
+    return mTarget6C0;
+}
+
 // --- setMoney (us-8004b1dc) ---
 int setMoney(VMThread* vmThread) {
     int amount;
@@ -1533,6 +1510,22 @@ int getWeaponID(VMThread* vmThread) {
     return 1;
 }
 
+int clearTbox(VMThread* pThread) {
+    UnkClass_805764CC* ptr = getInstance();
+    if (ptr) ptr->resetTboxThenMask();
+    return 0;
+}
+
+int returnTitle(VMThread* pThread) {
+    CTaskGame_callCGameInit();
+    return 0;
+}
+
+int dispLoading(VMThread* pThread) {
+    CTaskGame_setLoadScreen(1, 0);
+    return 0;
+}
+
 // --- addItemLimit (us-8004b41c) ---
 int addItemLimit(VMThread* vmThread) {
     int limit;
@@ -1546,6 +1539,16 @@ int addItemLimit(VMThread* vmThread) {
     return 0;
 }
 
+int clearItemLimit(VMThread* pThread) {
+    CItemBlock_clearSlotCnt();
+    return 0;
+}
+
+int clearEquipGem(VMThread* pThread) {
+    CtrlObjectParam_RefreshAllEquipImpls();
+    return 0;
+}
+
 // --- setPcCtrl (us-8004b49c) ---
 int setPcCtrl(VMThread* vmThread) {
     int enable;
@@ -1556,6 +1559,11 @@ int setPcCtrl(VMThread* vmThread) {
     }
 
     gmGameFlags = enable ? (gmGameFlags & ~0x2000) : (gmGameFlags | 0x2000);
+    return 0;
+}
+
+int setFieldVision(VMThread* pThread) {
+    gmPauseFlags |= 0x20000000;
     return 0;
 }
 
@@ -1594,49 +1602,6 @@ int isVoiceJP(VMThread* vmThread) {
     ret.type = (lang != 1) + VM_TYPE_TRUE;
     vmRetValSet(vmThread, &ret);
     return 1;
-}
-
-// ============================================================================
-// Already-matched functions (kept as-is)
-// ============================================================================
-
-// cf::ItemImpl default bodies for the gem-slot count slots (0x30/0x34);
-// retail keeps the copies emitted after getWeaponSlot / setWeaponSlot.
-u16 cf::ItemImpl::getSlotNum(CItemData* item) {
-    return 0;
-}
-
-void cf::ItemImpl::setSlotNum(CItemData* item, u32 num) {}
-
-int clearTbox(VMThread* pThread) {
-    UnkClass_805764CC* ptr = getInstance();
-    if (ptr) ptr->resetTboxThenMask();
-    return 0;
-}
-
-int returnTitle(VMThread* pThread) {
-    CTaskGame_callCGameInit();
-    return 0;
-}
-
-int dispLoading(VMThread* pThread) {
-    CTaskGame_setLoadScreen(1, 0);
-    return 0;
-}
-
-int clearItemLimit(VMThread* pThread) {
-    CItemBlock_clearSlotCnt();
-    return 0;
-}
-
-int clearEquipGem(VMThread* pThread) {
-    CtrlObjectParam_RefreshAllEquipImpls();
-    return 0;
-}
-
-int setFieldVision(VMThread* pThread) {
-    gmPauseFlags |= 0x20000000;
-    return 0;
 }
 
 static PluginFuncData sPluginCfsFuncDataTable[] = {

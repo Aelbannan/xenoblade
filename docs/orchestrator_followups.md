@@ -8030,3 +8030,10 @@ Open:
 
 - The seven video units that other lanes had open (mpv_vlc, mpv_mcy, mpv_mc, mpv_umc, dct_isr, sfd_mpv, sfd_adxt) use the public headers and typed tables now, together with the header changes this needs. Objects are the same as before.
 - MpvHn::intraWork is coef and cfgImg is cond. SFTIM_ChkRegularTime and SFTIM_GetTimeOneFrmVideo take s32*, SFPLY_AddDecPic and SFPLY_AddSkipPic take the picture type instead of a pointer.
+## Batch 68 (2026-12-24, lane w9, fresh reading: managers and plugins)
+
+- CfTFile, CfMapItemManager and pluginCfs finished. Also matched: NandImageMake, NandDownsample, CfCamFollow::nop2194, VecMath_PushOutBoxMtx, CPartsChangeMan::UpdatePartyState.
+- pluginCfs: setMapJumpArea, setMapJumpAreaBox and setWarpArea read their script arguments in the wrong order before (radius and return positions, box size and position, top and bottom). Found by following each argument to the register it ends in. Behaviour changes, now as in retail.
+- CfObjectColl::setupVecsState6 takes u32 ids.
+- NandSetTag takes void* and copies it to a typed pointer (a typed parameter costs 78 rows): raw parameter still used after the typed copy, as in other functions.
+- Names showItem, getTable, CmText_FindFirstEntry3, NandPackFlags, NandPackWeather, releaseEmptyParties are guesses. Doubts: `rate = rate * gain` step by step in nop2194, declarations before the loop in releaseEmptyParties.

@@ -368,7 +368,7 @@ void CfObjectColl::CfObject_applyMoveOffset(const ml::CVec3* vec, float amount) 
 // Two-point shape with four extra halfwords: like state 5, plus the +0x154
 // timer reset and flag bit 0.
 void cf::CfObjectColl::setupVecsState6(const ml::CVec3* a, const ml::CVec3* b,
-                   u16 p4, u16 p5, u16 p6, u16 p7, float val) {
+                   u32 p4, u32 p5, u32 p6, u32 p7, float val) {
     this->CfObject_setMoveTargetVec(a);
     this->mSegStart = *a;
     this->mSegEnd = *b;

@@ -570,10 +570,10 @@ static inline bool isQuestActive(BdatHeader* bdat, int row) {
     u16 last = 0xFC;
     u32 step = cf::CfGameManager::getResourceFromTable(quest.h);
     if (step != 0) {
-        BdatValue exact = getBdatStringColumnValue(bdat, "quest_STFLG", row);
-        if (exact.b != 0) {
-            last = exact.b;
-            first = exact.b;
+        u16 state = getBdatStringColumnValue(bdat, "quest_STFLG", row).b;
+        if (state != 0) {
+            last = state;
+            first = state;
         }
     }
     if (quest.h != 0 && (first > step || step > last)) {
@@ -1060,6 +1060,24 @@ s32 CPartsChange_SubmitSpawnRequest(u32 id, u16 slot) {
     return count != 0;
 }
 
+// Free every live work slot whose party has no members left, and unlink it from
+// its spawn record. name-guess: expanded into its only caller, no symbol survives.
+inline void cf::CPartsChangeMan::releaseEmptyParties() {
+    CfPartsElem4C* elem;
+    u16 id;
+    for (int i = 0; i < 16; i++) {
+        if ((mWork[i].mFieldA0 & 1) && mWork[i].mFieldA2 == 0) {
+            id = mWork[i].mField9E;
+            elem = spPartsActorTable->FindEntryById(id);
+            if (elem != 0 && elem->field_22 != 0) {
+                elem->field_22 = 0;
+            }
+            mWork[i].mField94 = 0;
+            mWork[i].mFieldA0 &= ~1;
+        }
+    }
+}
+
 // Near-list order: closest first.
 inline bool CompareSortKey(const CfPartyInfoSortKey& a, const CfPartyInfoSortKey& b) {
     return a.mDistSq < b.mDistSq;
@@ -1103,15 +1121,15 @@ void cf::CPartsChangeMan::UpdatePartyState(f32 radius) {
         return;
     }
     UpdateElemSpeeds();
-    bool busy = (gmPauseFlags & 0x30) != 0;
+    bool busy = gmPauseFlags.test(0x30);
     bool forced = gEventSequenceFlags.test(0x100);
     int frame = CfT_DispatchFrameCounts();
     u32 eventFrame = gCfTEventFrameCounter;
-    int scaledA = (gmPauseFlags >> 4) & 1;
-    int scaledB = (gmPauseFlags >> 6) & 1;
+    bool scaledA = gmPauseFlags.test(0x10);
+    bool scaledB = gmPauseFlags.test(0x40);
     int gimmickSlow = getUnk80664658() ? (getUnk80664658()->mFlags >> 15) & 1 : 0;
     bool countdown = gmFieldCountdown > ml::epsilon;
-    int scaledC = (gmPauseFlags >> 5) & 1;
+    bool scaledC = gmPauseFlags.test(0x20);
     if (scaledA && scaledB) {
         radius = 10.0f;
     } else if (countdown) {
@@ -1128,16 +1146,7 @@ void cf::CPartsChangeMan::UpdatePartyState(f32 radius) {
     bool radiusChanged = mFieldB26C != radius;
     mFieldB26C = radius;
     if (mFieldB278 != 0 || (eventFrame & 3) == 0 || frame != mFieldB272 || busy || forced || radiusChanged) {
-        for (int i = 0; i < 16; i++) {
-            if ((mWork[i].mFieldA0 & 1) && mWork[i].mFieldA2 == 0) {
-                CfPartsElem4C* elem = spPartsActorTable->FindEntryById(mWork[i].mField9E);
-                if (elem != 0 && elem->field_22 != 0) {
-                    elem->field_22 = 0;
-                }
-                mWork[i].mField94 = 0;
-                mWork[i].mFieldA0 &= ~1;
-            }
-        }
+        releaseEmptyParties();
         CheckPlayerReload(player->CfObject_getPosVector(), radius);
         if (!busy && !forced && mFieldB278 == 0) {
             return;
@@ -1166,14 +1175,14 @@ void cf::CPartsChangeMan::UpdatePartyState(f32 radius) {
             limit = half;
         }
     }
+    CfPartsElem4C* elem;
     for (u32 i = 0; i < count && (int)i < limit; i++) {
         mFieldB274++;
         if (mFieldB274 >= count) {
             mFieldB274 = 0;
         }
-        CfPartsElem4C* elem = mNear[mFieldB274].mElem;
-        u16 row = elem->field_1C;
-        if (isRowActive(bdat, row) && !(elem->field_20 & 8) && (!forced || (elem->field_1E & 0x200))) {
+        elem = mNear[mFieldB274].mElem;
+        if (isRowActive(bdat, elem->field_1C) && !(elem->field_20 & 8) && (!forced || (elem->field_1E & 0x200))) {
             u8 dispatched;
             DispatchChangeRecord(elem, &dispatched, 1);
             if (dispatched) {

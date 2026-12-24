@@ -99,9 +99,9 @@ u32 CfTFile::isFileIdle() {
     return !(0 - x);
 }
 
-// First non-null entry of the mData+0x400 file-event section.
-TextEntry* cf::CfTFile::firstEntry3() {
-    CmTextTable* data = &mData;
+// First entry of the fourth set that has a name hash.
+// name-guess: inlined into its only caller, no symbol survives.
+static TextEntry* CmText_FindFirstEntry3(CmTextTable* data) {
     if (data != 0) {
         for (int i = 0; i < data->cnt3; i++) {
             if (data->set3[i].hash != 0) {
@@ -112,9 +112,13 @@ TextEntry* cf::CfTFile::firstEntry3() {
     return 0;
 }
 
+TextEntry* cf::CfTFile::firstEntry3() {
+    return CmText_FindFirstEntry3(getTable());
+}
+
 // Match a file-event key against this file's event tables.
 TextEntry* cf::CfTFile::findEntryByKey(int key) {
-    return CmText_FindEntryBySeq(&mData, key);
+    return CmText_FindEntryBySeq(getTable(), key);
 }
 
 // Search the first five tables in order for the entry with sequence number `key`.

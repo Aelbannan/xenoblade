@@ -81,6 +81,7 @@ public:
     void removeItem(CfMapItem* item);
     void expireItem(CfMapItem* item);
     void tickRespawn(CfMapItem* item);
+    void showItem(u32 index);
 
     /* 0x0004 */ mtl::fixed_array<CfMapItem, 512> mItems;
     /* 0x3804 */ u16 mCount;        // 1-based

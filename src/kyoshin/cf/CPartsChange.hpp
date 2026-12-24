@@ -167,6 +167,7 @@ public:
     void UpdateElemSpeeds();
     void UpdatePartyState(f32 radius);
     void RebuildPartyTable(f32 radius);
+    void releaseEmptyParties(); // name-guess
     CfPartsElem4C* FindEntryById(u32 id);
     void ResolveActorEntry(u32 id);
     CfPartyInfo* FindActorById(u32 id);

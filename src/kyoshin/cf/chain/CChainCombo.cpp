@@ -1,5 +1,6 @@
 #include "kyoshin/cf/chain/CChainCombo.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
+#include "kyoshin/cf/CfMapEffectManager.hpp"
 #include <monolib/math/Random.hpp>
 #include "kyoshin/cf/chain/CChainEffect.hpp"
 #include "kyoshin/menu/CMenuBattleChain.hpp"

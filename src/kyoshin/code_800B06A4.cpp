@@ -65,13 +65,25 @@ int CfRes_acquireSlot(int id, int incRef, int incCount);
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 
 
+// Display and release radii of the current map row (loadLayoutScales).
+float sFactoryEventReslistSize = 90.0f;
+float sFactoryEventBaseReslistSize = 50.0f;
+float sTboxReslistSize = 30.0f;
+float sTboxBaseReslistSize = 10.0f;
+float sReslistGaugeA = sFactoryEventReslistSize;
+float sReslistGaugeASq = sFactoryEventReslistSize * sFactoryEventReslistSize;
+float sReslistGaugeB = sTboxReslistSize;
+float sReslistGaugeBSq = sFactoryEventBaseReslistSize * sFactoryEventBaseReslistSize;
+float gmFieldCountdown;
+float sFieldResetFloat;
+CFlag32 gEventSequenceFlags;
+u32 sBecListNodeCount;
+
 // us-800b0f70 - Store float and its square to several globals.
 // Retail emits frsp f2,f1 for `float sq` - the float->double->float round-trip
 // (double d = a; float sq = (float)d;) keeps the explicit conversion; a plain
 // `float sq = a` lets MWCC drop it.
 void storeScaleSquare(float a) {
-    extern float sFactoryEventBaseReslistSize, sTboxReslistSize;
-    extern float sReslistGaugeA, sReslistGaugeASq, sReslistGaugeB, sReslistGaugeBSq;
     double d = (double)a;
     float sq = (float)d;
     sFactoryEventBaseReslistSize = a;
@@ -90,7 +102,7 @@ void storeScaleSquare(float a) {
 // trick: build 0x43300000_<val> as an f64 bit pattern and subtract the named
 // 2^52 conversion constant so the pool reloc matches retail. Afterwards
 // the values are mirrored into the 80663E__ scratch set (first and last also
-// squared) - the same state sinit_800B9A40 seeds.
+// squared) - the same values as their initializers.
 extern const float gmFieldCountdownStart = 180.0f;
 
 void loadLayoutScales() {
@@ -343,7 +355,6 @@ void UnkClass_805764CC::notifyObjCA0810(){if (field_0xCA0){field_0xCA0->FlushCha
 // us-800b2820 - field_0xCA0; if nonzero tail-call UpdatePartyState(const)
 void UnkClass_805764CC::setCA0ScaleFloat() {
     if (field_0xCA0 == 0) return;
-    extern float sReslistGaugeA;
     field_0xCA0->UpdatePartyState(sReslistGaugeA);
 }
 // us-800b2838: with the game manager active, run the virtual slot-2 callback
@@ -712,7 +723,6 @@ UnkClass_805764CC* getInstance() {
 }
 // us-800b2220 - clearAllReslists (list cleanup)
 
-extern u32 sBecListNodeCount;
 #pragma dont_inline on  // noinline-ok: retail calls the reslist<TboxInfo> iterator members (begin, operator*, operator++(int), end, operator!=) out of line here and emits them right after this caller
 // us-800b2220: clear every event-mask bit, drain all reslists, reset HUD
 // state, then walk the C48 reslist nulling each entry.
@@ -742,8 +752,6 @@ void UnkClass_805764CC::clearAllReslists() {
 }
 #pragma dont_inline reset  // noinline-ok: closes the block opened above clearAllReslists
 // us-800b6fb8 - tickSpeedPass (guard-chain + event queue dispatch)
-extern float sReslistGaugeA;
-extern float sFactoryEventBaseReslistSize;
 // Compiled without auto-inlining: retail emits the inline CChain::isBattleType
 // out of line right after this caller (us-800b70c8).
 #pragma dont_inline on  // noinline-ok: retail calls the inline CChain::isBattleType and the CfGameManager flag getters out of line here (removing the pair changes code)
@@ -1058,17 +1066,6 @@ void unlinkNodesByKey(reslist<cf::CfObject*>* list, cf::CfObject* const& key) {
         }
         cur = next;
     }
-}
-
-// us-800ba35c - sinit_800B9A40
-extern "C" void sinit_800B9A40() {
-    extern float sFactoryEventReslistSize, sFactoryEventBaseReslistSize, sTboxReslistSize;
-    extern float sReslistGaugeA, sReslistGaugeASq, sReslistGaugeB, sReslistGaugeBSq;
-    sReslistGaugeA = sFactoryEventReslistSize;
-    sReslistGaugeASq = sFactoryEventReslistSize * sFactoryEventReslistSize;
-    sReslistGaugeB = sTboxReslistSize;
-    sReslistGaugeBSq = sFactoryEventBaseReslistSize * sFactoryEventBaseReslistSize;
-    gEventSequenceFlags.clear();
 }
 
 // us-800b35f4 - spawn record resource token (+0x4)
@@ -2939,7 +2936,6 @@ s32 UnkClass_805764CC::scanAcquireTarget(cf::CfObjectMove* arg) {
 // player (or failing their status gates with <4 processed) return 0.
 s32 gflagGateMask8();
 s32 scanBattleObjects() {
-    extern float sReslistGaugeA;
     s32 mgr = gflagGateMask8();
     // Retail expands the getInstance singleton-init sequence inline here.
     UnkClass_805764CC* inst = UnkClass_805764CC::getInstance();

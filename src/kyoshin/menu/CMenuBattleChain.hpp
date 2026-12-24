@@ -1,5 +1,6 @@
 #pragma once
 
+#include "kyoshin/CItemBoxGrid_Color.hpp"
 #include <types.h>
 
 #include "monolib/work/CProcess.hpp"

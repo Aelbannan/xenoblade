@@ -842,45 +842,6 @@ bool CMenuGetItemMulti::OnFileEvent(CEventFile* event) {
     return false;
 }
 
-// Adjust the item-multi pane layout for the visible-item count: each hidden
-// item (4 - mVisibleItemCount, clamped at 0) shrinks the item-text pane
-// height and shifts the close/other panes down by 32 units per step.
-void CMenuGetItemMulti::FitPanes() {
-    s32 count = 4 - (s32)mVisibleItemCount;
-    if (count < 0) {
-        count = 0;
-    }
-
-    nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName(
-        "win_main", true);
-    if (pane != 0) {
-        nw4r::lyt::Size size = pane->GetSize();
-        size.height -= 32.0f * (f32)count;
-        pane->SetSize(size);
-    }
-    pane = mLayout->GetRootPane()->FindPaneByName(
-        "txt_item05", true);
-    if (pane != 0) {
-        nw4r::math::VEC3 pos = pane->GetTranslate();
-        pos.y = pos.y + 32.0f * (f32)count;
-        pane->SetTranslate(pos);
-    }
-    pane = mLayout->GetRootPane()->FindPaneByName(
-        "txt_close00", true);
-    if (pane != 0) {
-        nw4r::math::VEC3 pos = pane->GetTranslate();
-        pos.y = pos.y + 32.0f * (f32)count;
-        pane->SetTranslate(pos);
-    }
-    pane = mLayout->GetRootPane()->FindPaneByName(
-        "nul_close00", true);
-    if (pane != 0) {
-        nw4r::math::VEC3 pos = pane->GetTranslate();
-        pos.y = pos.y + 32.0f * (f32)count;
-        pane->SetTranslate(pos);
-    }
-}
-
 // Render-callback: gate prefix (task busy / global bit 21 / scene active),
 // then draw the layout, system window and cursor through a stack DrawInfo.
 // The DrawInfo's scope-exit dtor is auto-emitted as the retail direct
@@ -1259,6 +1220,45 @@ void CMenuGetItemMulti::RefreshList() {
         } else {
             ShowDetail(0, 0);
         }
+    }
+}
+
+// Adjust the item-multi pane layout for the visible-item count: each hidden
+// item (4 - mVisibleItemCount, clamped at 0) shrinks the item-text pane
+// height and shifts the close/other panes down by 32 units per step.
+void CMenuGetItemMulti::FitPanes() {
+    s32 count = 4 - (s32)mVisibleItemCount;
+    if (count < 0) {
+        count = 0;
+    }
+
+    nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName(
+        "win_main", true);
+    if (pane != 0) {
+        nw4r::lyt::Size size = pane->GetSize();
+        size.height -= 32.0f * (f32)count;
+        pane->SetSize(size);
+    }
+    pane = mLayout->GetRootPane()->FindPaneByName(
+        "txt_item05", true);
+    if (pane != 0) {
+        nw4r::math::VEC3 pos = pane->GetTranslate();
+        pos.y = pos.y + 32.0f * (f32)count;
+        pane->SetTranslate(pos);
+    }
+    pane = mLayout->GetRootPane()->FindPaneByName(
+        "txt_close00", true);
+    if (pane != 0) {
+        nw4r::math::VEC3 pos = pane->GetTranslate();
+        pos.y = pos.y + 32.0f * (f32)count;
+        pane->SetTranslate(pos);
+    }
+    pane = mLayout->GetRootPane()->FindPaneByName(
+        "nul_close00", true);
+    if (pane != 0) {
+        nw4r::math::VEC3 pos = pane->GetTranslate();
+        pos.y = pos.y + 32.0f * (f32)count;
+        pane->SetTranslate(pos);
     }
 }
 
@@ -1746,46 +1746,6 @@ void CMenuGetItemMulti::ShowItemRank(int arg2, CItemData* arg3) {
     mPage.SetPos(8, pos);
 }
 
-void CMenuGetItemMulti::ShowIdCategoryPanes(int arg2) {
-    // Show the five panes this category touches.
-    nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName(
-        "nul_para_60", true);
-    pane->SetVisible(true);
-    pane = mLayout->GetRootPane()->FindPaneByName("txt_para60", true);
-    pane->SetVisible(true);
-    pane = mLayout->GetRootPane()->FindPaneByName("txt_para61", true);
-    pane->SetVisible(true);
-    pane = mLayout->GetRootPane()->FindPaneByName("txt_value60", true);
-    pane->SetVisible(true);
-    pane = mLayout->GetRootPane()->FindPaneByName("txt_value61", true);
-    pane->SetVisible(true);
-
-    // Item id -> table id, then fill the rank-name and description panes.
-    BdatHeader* tbl = ::cf::CfBdat::spItmCollectListFileData;
-    BdatGetItemType(arg2);
-    u16 tableId = BdatGetItemId(arg2);
-    // Separate statement: retail keeps the lookup result live in r0 across
-    // the BdatTouchStringCell arg setup (mr r0, r3 / clrlwi r5, r0, 24).
-    u8 rankN = BdatGetU8Direct(tbl, "type", (u16)tableId);
-    char* rankText = BdatTouchStringCell(
-        "MNU_collect", "name", (u8)rankN);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_value60", rankText, 0);
-
-    // Description text: fixed string 0x1a gets a formatted entry, otherwise
-    // the plain key-item name from the font table.
-    char* text;
-    // Raw u32 kept in r0; the (u8) truncations happen at the use sites
-    // (retail mr r0/r3 + rlwinm shape).
-    u8 descId = BdatGetU8Direct(tbl, "mapID", (u16)tableId);
-    if ((u8)descId == 0x1a) {
-        text = BdatTouchStringCell("MNU_collect", "name", 20);
-    } else {
-        // Third arg rides in r5 from the lookup above (retail leaves it live).
-        text = BdatGetPtrDirect(::cf::CfBdat::spFldMapListFileData, "name", (u8)descId);
-    }
-    LayoutSetTextBoxFmtValue(mLayout, "txt_value61", text, 0);
-}
-
 // Category-9 (rank item) display update: show the rank pane, render the rank
 // name, and populate the per-slot id/position/flag arrays for the four slots.
 // Guarded by arg3 != 0 (dispatch from CMenuGetItemMulti::ShowDetail).
@@ -1843,6 +1803,46 @@ void CMenuGetItemMulti::FillEntryRankPane(CItemData* arg3) {
 
         ++paneNo;
     }
+}
+
+void CMenuGetItemMulti::ShowIdCategoryPanes(int arg2) {
+    // Show the five panes this category touches.
+    nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName(
+        "nul_para_60", true);
+    pane->SetVisible(true);
+    pane = mLayout->GetRootPane()->FindPaneByName("txt_para60", true);
+    pane->SetVisible(true);
+    pane = mLayout->GetRootPane()->FindPaneByName("txt_para61", true);
+    pane->SetVisible(true);
+    pane = mLayout->GetRootPane()->FindPaneByName("txt_value60", true);
+    pane->SetVisible(true);
+    pane = mLayout->GetRootPane()->FindPaneByName("txt_value61", true);
+    pane->SetVisible(true);
+
+    // Item id -> table id, then fill the rank-name and description panes.
+    BdatHeader* tbl = ::cf::CfBdat::spItmCollectListFileData;
+    BdatGetItemType(arg2);
+    u16 tableId = BdatGetItemId(arg2);
+    // Separate statement: retail keeps the lookup result live in r0 across
+    // the BdatTouchStringCell arg setup (mr r0, r3 / clrlwi r5, r0, 24).
+    u8 rankN = BdatGetU8Direct(tbl, "type", (u16)tableId);
+    char* rankText = BdatTouchStringCell(
+        "MNU_collect", "name", (u8)rankN);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_value60", rankText, 0);
+
+    // Description text: fixed string 0x1a gets a formatted entry, otherwise
+    // the plain key-item name from the font table.
+    char* text;
+    // Raw u32 kept in r0; the (u8) truncations happen at the use sites
+    // (retail mr r0/r3 + rlwinm shape).
+    u8 descId = BdatGetU8Direct(tbl, "mapID", (u16)tableId);
+    if ((u8)descId == 0x1a) {
+        text = BdatTouchStringCell("MNU_collect", "name", 20);
+    } else {
+        // Third arg rides in r5 from the lookup above (retail leaves it live).
+        text = BdatGetPtrDirect(::cf::CfBdat::spFldMapListFileData, "name", (u8)descId);
+    }
+    LayoutSetTextBoxFmtValue(mLayout, "txt_value61", text, 0);
 }
 
 // Category-13 display update: show the pane, then build the rank-name string
@@ -2555,58 +2555,6 @@ void CMenuGetItemMulti::PruneEntries() {
     }
 }
 
-// Pad-input handler for the get-item-multi window. Up/down press events move
-// the selection and play a sound; the held-state branches auto-repeat the
-// selection while the cursor tracks a window slot. The pad bit layout
-// depends on whether a Classic controller is attached.
-void CMenuGetItemMulti::HandleWindowPadAuto() {
-    cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
-
-    u32 up, down, curHeld, maskHeld;
-    if (cf::CfGameManager::isClassicController(-1) != 0) {
-        maskHeld = (pad->mTurboPressButtonFlags & 0x8004) != 0;
-        curHeld = ((pad->mTurboPressButtonFlags & 0x10000) |
-                   (pad->mTurboPressButtonFlags & 0x8)) != 0;
-        up = (pad->mPad.mPressedButtonFlags >> 21) & 1;
-        down = (pad->mPad.mPressedButtonFlags >> 22) & 1;
-    } else {
-        maskHeld = (pad->mTurboPressButtonFlags & 0x8004) != 0;
-        curHeld = ((pad->mTurboPressButtonFlags & 0x10000) |
-                   (pad->mTurboPressButtonFlags & 0x8)) != 0;
-        up = (pad->mPad.mPressedButtonFlags >> 4) & 1;
-        down = (pad->mPad.mPressedButtonFlags >> 5) & 1;
-    }
-
-    if (up) {
-        mMoveState = 0xa;
-        mSystemWindow.advancePhase3();
-        mCursor.SetVisible(0);
-        SetCursorToSelection();
-        playUISound(3);
-    } else if (down) {
-        mMoveState = 0xa;
-        mSystemWindow.advancePhase3();
-        mCursor.SetVisible(0);
-        SetCursorToSelection();
-        mWindowPaneIndex = 1;
-        playUISound(6);
-    } else if (maskHeld) {
-        mWindowPaneIndex = mWindowPaneIndex - 1;
-        if (mWindowPaneIndex < 0) {
-            mWindowPaneIndex = 1;
-        }
-        SetCursorToWindowPane();
-        playUISound(1);
-    } else if (curHeld) {
-        mWindowPaneIndex = mWindowPaneIndex + 1;
-        if (mWindowPaneIndex > 1) {
-            mWindowPaneIndex = 0;
-        }
-        SetCursorToWindowPane();
-        playUISound(1);
-    }
-}
-
 // Pad-input handler for the get-item-multi window (alternate variant). Same
 // shape as CMenuGetItemMulti::HandleWindowPadAuto; the up branch additionally flags the auto-repeat
 // state and uses a different selection count.
@@ -2642,6 +2590,58 @@ void CMenuGetItemMulti::HandleWindowPadOnce() {
         mSystemWindow.advancePhase3();
         mCursor.SetVisible(0);
         SetCursorToSelection();
+        playUISound(6);
+    } else if (maskHeld) {
+        mWindowPaneIndex = mWindowPaneIndex - 1;
+        if (mWindowPaneIndex < 0) {
+            mWindowPaneIndex = 1;
+        }
+        SetCursorToWindowPane();
+        playUISound(1);
+    } else if (curHeld) {
+        mWindowPaneIndex = mWindowPaneIndex + 1;
+        if (mWindowPaneIndex > 1) {
+            mWindowPaneIndex = 0;
+        }
+        SetCursorToWindowPane();
+        playUISound(1);
+    }
+}
+
+// Pad-input handler for the get-item-multi window. Up/down press events move
+// the selection and play a sound; the held-state branches auto-repeat the
+// selection while the cursor tracks a window slot. The pad bit layout
+// depends on whether a Classic controller is attached.
+void CMenuGetItemMulti::HandleWindowPadAuto() {
+    cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
+
+    u32 up, down, curHeld, maskHeld;
+    if (cf::CfGameManager::isClassicController(-1) != 0) {
+        maskHeld = (pad->mTurboPressButtonFlags & 0x8004) != 0;
+        curHeld = ((pad->mTurboPressButtonFlags & 0x10000) |
+                   (pad->mTurboPressButtonFlags & 0x8)) != 0;
+        up = (pad->mPad.mPressedButtonFlags >> 21) & 1;
+        down = (pad->mPad.mPressedButtonFlags >> 22) & 1;
+    } else {
+        maskHeld = (pad->mTurboPressButtonFlags & 0x8004) != 0;
+        curHeld = ((pad->mTurboPressButtonFlags & 0x10000) |
+                   (pad->mTurboPressButtonFlags & 0x8)) != 0;
+        up = (pad->mPad.mPressedButtonFlags >> 4) & 1;
+        down = (pad->mPad.mPressedButtonFlags >> 5) & 1;
+    }
+
+    if (up) {
+        mMoveState = 0xa;
+        mSystemWindow.advancePhase3();
+        mCursor.SetVisible(0);
+        SetCursorToSelection();
+        playUISound(3);
+    } else if (down) {
+        mMoveState = 0xa;
+        mSystemWindow.advancePhase3();
+        mCursor.SetVisible(0);
+        SetCursorToSelection();
+        mWindowPaneIndex = 1;
         playUISound(6);
     } else if (maskHeld) {
         mWindowPaneIndex = mWindowPaneIndex - 1;

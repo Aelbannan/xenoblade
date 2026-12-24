@@ -11,12 +11,12 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 
 | metric | count |
 |---|---|
-| extern "C" (total lines) | 1740 |
-| extern "C" declarations (non-lbl_*, imports) | 537 |
-| extern "C" definitions (forced names) | 115 |
-| ad-hoc C++ `extern` declarations in `.cpp` | 143 |
+| extern "C" (total lines) | 1732 |
+| extern "C" declarations (non-lbl_*, imports) | 536 |
+| extern "C" definitions (forced names) | 113 |
+| ad-hoc C++ `extern` declarations in `.cpp` | 132 |
 | `self`/register-style params | 14 |
-| `void*` (params + locals) | 1518 |
+| `void*` (params + locals) | 1517 |
 | raw pointer offset arithmetic | 50 |
 | deref-through-cast arithmetic | 11 |
 | inline asm / `register` | 117 |
@@ -25,7 +25,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | goto | 338 |
 | member functions written as free `Owner_name(Owner*)` functions | 57 |
 | `reinterpret_cast` (project C++: `src/`, `include/`, `libs/monolib/`) | 454 |
-| C-style class-pointer casts `(CFoo*)x` (project C++) | 767 |
+| C-style class-pointer casts `(CFoo*)x` (project C++) | 766 |
 | C-style primitive-pointer casts `(u32*)x` (project C++) | 594 |
 | inline pointer-cast type-punning (`*(u32*)&x`) | 38 |
 | manual vtable / indirect fn-ptr call casts | 0 |
@@ -54,7 +54,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | libs/nw4r/src/math/math_types.cpp | 84 |
 | libs/nw4r/src/g3d/g3d_calcview.cpp | 74 |
 | src/kyoshin/cf/CBattleManager.cpp | 71 |
-| src/kyoshin/cf/CfNandManager.cpp | 71 |
+| src/kyoshin/cf/CfNandManager.cpp | 69 |
 | libs/monolib/src/lod/LODMemMan.cpp | 66 |
 | libs/nw4r/src/snd/snd_SoundArchivePlayer.cpp | 65 |
 | src/kyoshin/cf/CfRes.cpp | 62 |
@@ -66,10 +66,10 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 
 | tier | functions | bytes |
 |---|---|---|
-| accepted | 14563 | 3405536 |
-| **clean** | 6111 | 1446992 |
-| accepted but dirty | 1122 | 470464 |
-| accepted, body unlocated | 7330 | 1488080 |
+| accepted | 14564 | 3406080 |
+| **clean** | 6113 | 1448588 |
+| accepted but dirty | 1114 | 469088 |
+| accepted, body unlocated | 7337 | 1488404 |
 
 - Clean TUs (every target clean): **82** / 712
 
@@ -78,18 +78,18 @@ Dirty accepted functions by smell family (a function can hit several):
 | metric | dirty functions |
 |---|---|
 | void* | 449 |
-| c-ptr-cast | 222 |
+| c-ptr-cast | 221 |
 | c-prim-ptr | 176 |
 | reint-cast | 153 |
-| extC-def | 99 |
+| extC-def | 97 |
 | ptr-to-int | 62 |
 | const-cast | 45 |
 | goto | 45 |
 | pseudo-member | 34 |
 | ptr-arith | 22 |
 | extC-decl | 21 |
-| extCpp-decl | 19 |
 | asm | 15 |
+| extCpp-decl | 13 |
 | ptr-pun | 11 |
 | cpp-undef | 8 |
 | reg-local | 7 |
@@ -107,8 +107,8 @@ Top TUs by accepted-but-dirty bytes:
 |---|---|---|---|---|
 | src/kyoshin/cf/CBattleManager.cpp | 8 | 29744 | 23 | 29896 |
 | libs/monolib/src/effect/code_804CC2B8.cpp | 14 | 18604 | 17 | 12476 |
-| src/kyoshin/CEquipItemBox.cpp | 17 | 10780 | 74 | 26800 |
-| src/kyoshin/cf/CfNandManager.cpp | 12 | 9244 | 21 | 3240 |
+| src/kyoshin/CEquipItemBox.cpp | 17 | 10780 | 71 | 26648 |
+| src/kyoshin/cf/CfNandManager.cpp | 11 | 9240 | 21 | 3240 |
 | src/kyoshin/cf/CfObjectEnumList.cpp | 2 | 8712 | 12 | 10588 |
 | src/kyoshin/cfsys/CfObjectImplWalker.cpp | 8 | 8308 | 13 | 6552 |
 | src/kyoshin/CItemBoxInfo.cpp | 2 | 8044 | 2 | 192 |
@@ -118,7 +118,7 @@ Top TUs by accepted-but-dirty bytes:
 | src/kyoshin/CUICfManager.cpp | 20 | 6984 | 44 | 10316 |
 | src/kyoshin/CKizunagram.cpp | 5 | 6968 | 65 | 9972 |
 | src/kyoshin/code_80135FDC.cpp | 21 | 6264 | 86 | 18032 |
-| src/kyoshin/makecrystal/CMCCrystalBox.cpp | 5 | 6240 | 60 | 18756 |
+| src/kyoshin/makecrystal/CMCCrystalBox.cpp | 5 | 6240 | 61 | 19300 |
 | libs/monolib/src/scn/CScnEnvLgtCtrl.cpp | 8 | 6096 | 38 | 8728 |
 
 ## Actionable pointer arithmetic (curated, per-expression)
@@ -505,7 +505,7 @@ No view debt detected in the scanned roots.
 | src/kyoshin/CEquipChange.cpp | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/CEquipChange.hpp | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/CEquipItemBox.cpp | 0 | 0 | 0 | 0 | 15 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 1 | 0 | 13 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/CEquipItemBox.hpp | 1 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/CEquipItemBox.hpp | 1 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/CErrMes.cpp | 0 | 0 | 6 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/CErrMesSub.cpp | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/CErrMesSubImports.hpp | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -517,7 +517,6 @@ No view debt detected in the scanned roots.
 | src/kyoshin/CItemBoxGrid.cpp | 0 | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/CItemBoxGrid.hpp | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/CItemBoxGridSubMenu.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/CItemBoxGrid_Color.hpp | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/CItemBoxInfo.cpp | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 4 | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/CItemBoxLine.cpp | 1 | 0 | 17 | 0 | 8 | 0 | 0 | 0 | 0 | 0 | 9 | 0 | 1 | 7 | 13 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/CKizunaTalkList.cpp | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -640,7 +639,7 @@ No view debt detected in the scanned roots.
 | src/kyoshin/cf/CfMapItemManager.cpp | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfMapMineManager.cpp | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfMapMineManager.hpp | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/CfNandManager.cpp | 2 | 2 | 1 | 0 | 8 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 4 | 7 | 16 | 0 | 0 | 14 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 5 | 3 |
+| src/kyoshin/cf/CfNandManager.cpp | 2 | 1 | 1 | 0 | 8 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 4 | 7 | 16 | 0 | 0 | 14 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 5 | 3 |
 | src/kyoshin/cf/CfNandManager.hpp | 4 | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfObjectEnumList.cpp | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfObjectEnumList.hpp | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -771,7 +770,7 @@ No view debt detected in the scanned roots.
 | src/kyoshin/code_800A75FC.cpp | 0 | 0 | 0 | 0 | 34 | 0 | 0 | 0 | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/code_800AA008.cpp | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/code_800AA008.hpp | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/code_800B06A4.cpp | 0 | 2 | 11 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 1 |
+| src/kyoshin/code_800B06A4.cpp | 0 | 1 | 2 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 1 |
 | src/kyoshin/code_80135FDC.cpp | 0 | 0 | 0 | 0 | 17 | 0 | 1 | 0 | 0 | 0 | 7 | 0 | 12 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 1 |
 | src/kyoshin/code_80135FDC_Bdat.hpp | 0 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/code_80135FDC_State.hpp | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -863,7 +862,7 @@ No view debt detected in the scanned roots.
 | src/kyoshin/plugin/ocCfp.cpp | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/plugin/ocMsg.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 8 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/plugin/ocThread.hpp | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/plugin/ocUnit.cpp | 0 | 0 | 5 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 14 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/plugin/ocUnit.cpp | 0 | 0 | 3 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 13 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/plugin/ocUnit.hpp | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/plugin/pluginBtl.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/plugin/pluginCam.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -16989,7 +16988,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_assign": 0,
-  "void_ptr": 4
+  "void_ptr": 3
  },
  "src/kyoshin/CErrMes.cpp": {
   "asm_insn_shim": 0,
@@ -17489,7 +17488,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "const_cast": 0,
   "cpp_undef": 0,
   "delete_void_ptr": 0,
-  "extern_c_nonlbl_decl": 1,
   "extern_cpp_decl": 0,
   "hand_libc_extern": 0,
   "hand_vptr_call": 0,
@@ -22792,7 +22790,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "cpp_undef": 0,
   "delete_void_ptr": 0,
   "extern_c_nonlbl_decl": 2,
-  "extern_c_nonlbl_def": 2,
+  "extern_c_nonlbl_def": 1,
   "extern_cpp_decl": 1,
   "hand_libc_extern": 0,
   "hand_vptr_call": 0,
@@ -28432,8 +28430,8 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "const_cast": 0,
   "cpp_undef": 0,
   "delete_void_ptr": 0,
-  "extern_c_nonlbl_def": 2,
-  "extern_cpp_decl": 11,
+  "extern_c_nonlbl_def": 1,
+  "extern_cpp_decl": 2,
   "hand_libc_extern": 0,
   "hand_vptr_call": 0,
   "init_side_effect": 0,
@@ -33892,12 +33890,12 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  "src/kyoshin/plugin/ocUnit.cpp": {
   "asm_insn_shim": 0,
   "c_style_prim_ptr_cast": 2,
-  "c_style_ptr_cast": 14,
+  "c_style_ptr_cast": 13,
   "char_literal_cast": 0,
   "const_cast": 0,
   "cpp_undef": 0,
   "delete_void_ptr": 0,
-  "extern_cpp_decl": 5,
+  "extern_cpp_decl": 3,
   "hand_libc_extern": 0,
   "hand_vptr_call": 0,
   "init_side_effect": 0,

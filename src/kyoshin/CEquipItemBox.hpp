@@ -14,7 +14,7 @@
 #include "kyoshin/code_80135FDC_Bdat.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/CUICfManager_Res.hpp"  // getPackedFont
-#include "kyoshin/CItemBoxGrid_Color.hpp"  // CopyVec4s, GXColorS10 helpers
+#include "kyoshin/CItemBoxGrid_Color.hpp"  // CColorS10
 #include "kyoshin/CTitleAHelp.hpp"  // setGXColorS10 (defined in CTitleAHelp.cpp)
 #include "kyoshin/plugin/ocBdat.hpp"
 
@@ -74,8 +74,15 @@ public:
     virtual void initLayout();
 };
 
-/* 8-byte item data struct copied by copyEquipItemData */
+/* 8-byte grid cell. Retail emits the constructor, the assignment and the copy
+   constructor out of line, each behind its first user. */
 struct CEquipItemData {
+    CEquipItemData(s16 a0 = -1, u8 a2 = 0, u8 a3 = 0, u8 a4 = 0, u8 a5 = 0, u8 a6 = 0, u8 a7 = 0)
+        : unk0(a0), unk2(a2), unk3(a3), unk4(a4), unk5(a5), unk6(a6), unk7(a7) {}
+    CEquipItemData(const CEquipItemData& other)
+        : unk0(other.unk0), unk2(other.unk2), unk3(other.unk3), unk4(other.unk4), unk5(other.unk5),
+          unk6(other.unk6), unk7(other.unk7) {}
+
     s16 unk0;   // 0x0
     u8 unk2;    // 0x2
     u8 unk3;    // 0x3
@@ -89,7 +96,7 @@ struct CEquipItemData {
 /* CEquipItemGrid - 8-byte item list used by the equip-box helpers. Header
    fields (count / category / cursor row) sit right after the element array.
    Out-of-line ctor and (empty) dtor: retail places the global
-   __dt__14CEquipItemGridFv right after copyEIBItem, ahead of
+   __dt__14CEquipItemGridFv right after the cell copy, ahead of
    rebuildEIBGridPage, so it is defined in the unit's source order. */
 class CEquipItemGrid {
 public:
@@ -286,7 +293,7 @@ public:
 // their real class headers (monolib/util/MemManager.hpp, nw4r/lyt, and
 // monolib/device/CDeviceFont.hpp) rather than pre-mangled extern "C" aliases.
 
-extern void* equipItemBoxEquipListFilePtr;
+extern BdatHeader* equipItemBoxEquipListFilePtr;
 
 /* 6-byte equipment-slot definition used by findEIBEquipSlot's slot scan:
    category byte, item-id short and a per-category base offset byte. */
@@ -298,44 +305,13 @@ struct CEquipItemBoxSlotDef {
     u8 _pad5;   // 0x5
 };
 
-/* 36-byte table of 6 slot definitions (data at equipItemBoxSlotDefsTable). Copied to a
-   stack local by findEIBEquipSlot before the item ids are patched in. */
-struct CEquipItemBoxSlotTable {
-    CEquipItemBoxSlotDef slots[6];
-};
-
 /* The CtrlObjectParam_GetCharEntry record is cf::CtrlObjectParamEntry; its
    six s16 shortArr ids at +0x1C..+0x27 supply the ids patched into the slot
    table by findEIBEquipSlot. */
 
-// 36-byte equipment-slot table (data import, same .data block as the string pool).
-extern const CEquipItemBoxSlotTable equipItemBoxSlotDefsTable;
-
-/* 24-byte equipment-category table (6 u32 entries; the low byte of each word
-   is a category id). Copied to a stack local by rebuildEIBGridPage. */
-struct CEquipItemBoxCatWordTable {
-    u32 w[6];   // 0x00..0x17
-};
-extern const CEquipItemBoxCatWordTable equipItemBoxCatWordTable; // name-guess: category word table copied by rebuildEIBGridPage
-
-/* 12-byte u32 table copied by useEIBSelectedItem and indexed by the matched
-   category slot (three CfMove search types). */
-struct CEquipItemBoxMoveTable {
-    u32 w[3];
-};
-
-/* 12-byte category-byte table (.sdata) copied to the stack by
-   useEIBSelectedItem's slot-clearing tail. */
-struct CEquipItemBoxCatTable12 {
-    u8 b[0xC];
-};
-
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 // Same-TU helpers (defined as extern "C" free functions in CEquipItemBox.cpp;
 // the retail symbols are unmangled, so calls must reference the plain names).
-// Forward decls for the grid/array helpers (defined in CEquipItemBox.cpp).
-CEquipItemData* setEIBItem(CEquipItemData* dst, s16 a0, u8 a2, u8 a3, u8 a4, u8 a5, u8 a6, u8 a7);
-void copyEIBItem(CEquipItemData* dst, const CEquipItemData* src);
 
 // Texture-name lookup (retail C-ABI; u16 arg, returns the resource name).
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
@@ -399,13 +375,6 @@ extern CColorS10 equipItemBox_sortOptionLabelAltBottom;
 
 // Item-kind -> display-count probe (calcEIBCountKey's default band).
 extern "C" u32 __cvt_fp2unsigned(double);
-
-/* 28-byte record copied by calcEIBCountKey and indexed as floats by the
-   item's vf08 id (retail's count-scale table at .rodata:0x8050EF68). */
-struct CEquipItemBoxF32Record {
-    float f[7];
-};
-extern const CEquipItemBoxF32Record equipItemBoxF32Record; // name-guess: count-scale record copied by calcEIBCountKey
 
 #include "kyoshin/CErrMes.hpp"
 // Layout text bind (code_80135FDC unit): (layout, pane name, text, 0).

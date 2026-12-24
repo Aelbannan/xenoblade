@@ -494,15 +494,15 @@ bool CMCCrystalInfo::OnFileEvent(CEventFile* pEventFile)
         // channel of the shared slot colours.
         nw4r::lyt::Pane* pane1 = mLayout->GetRootPane()
             ->FindPaneByName("txt_listname01", true);
-        CopyVec4s(sPane1Color0, PaneMatGetS16Quad(pane1, 0));
-        CopyVec4s(sPane1Color1, PaneMatGetS16Quad(pane1, 1));
+        sPane1Color0 = PaneMatGetS16Quad(pane1, 0);
+        sPane1Color1 = PaneMatGetS16Quad(pane1, 1);
         sPane1Alpha0.a = sPane1Color0.a;
         sPane1Alpha1.a = sPane1Color1.a;
 
         nw4r::lyt::Pane* pane2 = mLayout->GetRootPane()
             ->FindPaneByName("txt_listvalue01", true);
-        CopyVec4s(sPane2Color0, PaneMatGetS16Quad(pane2, 0));
-        CopyVec4s(sPane2Color1, PaneMatGetS16Quad(pane2, 1));
+        sPane2Color0 = PaneMatGetS16Quad(pane2, 0);
+        sPane2Color1 = PaneMatGetS16Quad(pane2, 1);
         sPane2Alpha0.a = sPane2Color0.a;
         sPane2Alpha1.a = sPane2Color1.a;
 

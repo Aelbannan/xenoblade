@@ -2254,8 +2254,8 @@ bool CArtsInfo::OnFileEvent(CEventFile* event) {
 
         // Snapshot the message pane's two vertex-colour pairs into the sbss
         // colour globals.
-        CopyVec4s(sArtsPaneTevColorA, PaneMatGetS16Quad(pane, 0));
-        CopyVec4s(sArtsPaneTevColorB, PaneMatGetS16Quad(pane, 1));
+        sArtsPaneTevColorA = PaneMatGetS16Quad(pane, 0);
+        sArtsPaneTevColorB = PaneMatGetS16Quad(pane, 1);
 
         // The change colours keep the pane's original alpha.
         sArtsChangeColorA.a = sArtsPaneTevColorA.a;

@@ -192,15 +192,6 @@ void CTensionGauge::setScale(f32 scale) {
     }
 }
 
-// Open the 0x7c0 item range on the actor's object state and load `id`.
-void cf::CActorState::requestItemLoad(u32 id) {
-    // Early returns keep the two unsigned compares separate (retail shape).
-    if (id <= 0x3f) return;
-    if (id >= 0x7c0) return;
-    unk4->clearStateFlags8(0x7c0);
-    unk4->applyStateFlags(id);
-}
-
 // Item-status dispatch: ids below 0x3f first open the 0x3f range (and, other
 // than ids 6/0x13/0xd, also reset the 0x7c0 range with id 0x40); ids below
 // 0x7c0 open the 0x7c0 range. Every id is then loaded.
@@ -214,6 +205,15 @@ void cf::CActorState::dispatchItemLoad(u32 id) {
     } else if (id < 0x7c0) {
         unk4->clearStateFlags8(0x7c0);
     }
+    unk4->applyStateFlags(id);
+}
+
+// Open the 0x7c0 item range on the actor's object state and load `id`.
+void cf::CActorState::requestItemLoad(u32 id) {
+    // Early returns keep the two unsigned compares separate (retail shape).
+    if (id <= 0x3f) return;
+    if (id >= 0x7c0) return;
+    unk4->clearStateFlags8(0x7c0);
     unk4->applyStateFlags(id);
 }
 

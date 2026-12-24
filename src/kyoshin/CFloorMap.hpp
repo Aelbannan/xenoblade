@@ -438,6 +438,7 @@ public:
 
 // ---- unit imports ----
 #include "kyoshin/code_80135FDC_Bdat.hpp"
+#include "kyoshin/CItemBoxGrid_Color.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/CUICfManager_Res.hpp"
@@ -446,11 +447,11 @@ public:
 
 // C-ABI BDAT imports (retail plain names).
 
-// .sbss color tables used by PaneMatSetTevColorsByName (init in sinit_80250CB4).
-extern GXColorS10 sFloorRowColor0;
-extern GXColorS10 sFloorRowColor1;
-extern GXColorS10 sFoundRowColor0;
-extern GXColorS10 sFoundRowColor1;
+// .sbss color tables used by PaneMatSetTevColorsByName.
+extern CColorS10 sFloorRowColor0;
+extern CColorS10 sFloorRowColor1;
+extern CColorS10 sFoundRowColor0;
+extern CColorS10 sFoundRowColor1;
 
 // Current floor BDAT table (getFP("minimaplistNNNN")), set per map id.
 extern void* spFloorDataTable;

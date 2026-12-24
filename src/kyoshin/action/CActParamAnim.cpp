@@ -2092,6 +2092,8 @@ bool CActParamAnim::checkHeightThreshold(u32 type) { return false; }
 // [.sbss] 0x80663D48: anim gate threshold read by stepAnimState, copied
 // from the shared sdata2 constant by the TU's __sinit.
 float sAnimGateThreshold = ScnRes_slopeCos45;
+u8 sAnimGateFlag;
+CActParamDataSub* spCurParamSub;
 
 u32 CActParamAnim::getAnimEff() {
     return this->field4C0;

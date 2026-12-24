@@ -1753,6 +1753,8 @@ CColorS10 kizLineTevColorRegion19First(0x1c, 0x2c, 0x1a, 0x0);
 CColorS10 kizLineTevColorRegion19Second(0xe5, 0xea, 0xde, 0xff);
 CColorS10 kizLineTevColorRegion1AFirst(0x21, 0x1e, 0x15, 0x0);
 CColorS10 kizLineTevColorRegion1ASecond(0xb5, 0xb1, 0xab, 0xff);
+u16 sKizRowCursor;
+u16 sKizRevealCursor;
 
 // Move state 2: show the cursor phase for the snap state.
 void CKizunagram::tickCurByFlag() {

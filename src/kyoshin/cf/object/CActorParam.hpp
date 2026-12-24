@@ -3,9 +3,9 @@
 #include "kyoshin/code_8025FB10.hpp"
 
 #include <types.h>
-#include "kyoshin/cf/object/CDebugState.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/cf/object/CActorState.hpp"
+#include "kyoshin/cf/object/CDebugState.hpp"
 #include "kyoshin/cf/object/CObjectParam.hpp"
 #include "kyoshin/cf/CArtsSet.hpp"
 #include "kyoshin/cf/object/CTensionGauge.hpp"

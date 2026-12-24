@@ -240,28 +240,6 @@ void SArtsSub8022FA58Short::completeLayoutIn() {
 
 
 
-// Build the arts-selection list: clear the cursor, then append each of the
-// first `count` arts entries that pass the (v>8) / (v==4 && locked) filters.
-void SArtsSub8022FA58Short::build() {
-    field_0x21 = 0;
-    u8 count = code80135FDC_getByte_64077();
-    for (u8 i = 0; i < count; i++) {
-        u8 v = GetCollectedFlagByte(i);
-        if (v > 8) continue;
-        if (v == 4 && CtrlObjectParam_GetCharEntry(v)->getCurrentRowKey() != 0) continue;
-        u8 idx = field_0x21;
-        field_0x19[idx] = v;
-        field_0x21 = idx + 1;
-    }
-}
-
-u8 SArtsSub8022FA58Short::getId(u32 idx) {
-    if (idx >= field_0x21) {
-        return 0;
-    }
-    return field_0x19[idx];
-}
-
 // Refresh the arts-entry list display (three texture swaps + info window):
 // resolve a message id for the current / previous / next list entry through
 // the shared BDAT table, load the named 'timg' texture through the entry's
@@ -331,6 +309,28 @@ void SArtsSub8022FA58Short::refreshDisplay() {
         root->mParam.CActorParam_getSecondCurrency());
     LayoutSetTextBoxFmtValue(field_0x00, "txt_pt00",
                   buf, 0);
+}
+
+// Build the arts-selection list: clear the cursor, then append each of the
+// first `count` arts entries that pass the (v>8) / (v==4 && locked) filters.
+void SArtsSub8022FA58Short::build() {
+    field_0x21 = 0;
+    u8 count = code80135FDC_getByte_64077();
+    for (u8 i = 0; i < count; i++) {
+        u8 v = GetCollectedFlagByte(i);
+        if (v > 8) continue;
+        if (v == 4 && CtrlObjectParam_GetCharEntry(v)->getCurrentRowKey() != 0) continue;
+        u8 idx = field_0x21;
+        field_0x19[idx] = v;
+        field_0x21 = idx + 1;
+    }
+}
+
+u8 SArtsSub8022FA58Short::getId(u32 idx) {
+    if (idx >= field_0x21) {
+        return 0;
+    }
+    return field_0x19[idx];
 }
 
 SArts3042C::SArts3042C(nw4r::lyt::Layout* a, nw4r::lyt::ArcResourceAccessor* b) {
@@ -801,34 +801,6 @@ void SArts3042C::clampFromEmpty() {
     return refreshCursor();
 }
 
-// Refresh the arts-list cursor: copy the 9-word label block, look up the
-// pane for the current 0x20 cursor entry, scale its translate by the 0xA6
-// label pane's scale, move the 0x08 sub-pane onto it, then write the
-// precomputed 9-entry position table (entry 4 uses the smaller
-// 0.8f value) into the pane scale.
-void SArts3042C::refreshCursor() {
-    const char* names[9] = {
-        "pic_arts01", "pic_arts02", "pic_arts03", "pic_arts04", "pic_arts00",
-        "pic_arts05", "pic_arts06", "pic_arts07", "pic_arts08",
-    };
-    // Retail lays 9 fully-initialized entries (entry 4 is the 654 pair);
-    // a short list makes MWCC emit a zero-fill loop instead of stores.
-    nw4r::math::VEC2 vecs[9] = {
-        nw4r::math::VEC2(0.7f, 0.7f), nw4r::math::VEC2(0.7f, 0.7f),
-        nw4r::math::VEC2(0.7f, 0.7f), nw4r::math::VEC2(0.7f, 0.7f),
-        nw4r::math::VEC2(0.8f, 0.8f),
-        nw4r::math::VEC2(0.7f, 0.7f), nw4r::math::VEC2(0.7f, 0.7f),
-        nw4r::math::VEC2(0.7f, 0.7f), nw4r::math::VEC2(0.7f, 0.7f),
-    };
-    nw4r::lyt::Pane* pane =
-        field_0x00->GetRootPane()->FindPaneByName(names[field_0x20], 1);
-    nw4r::math::VEC3 pos = AccumPaneWorldPos(pane);
-    pane = field_0x00->GetRootPane()->FindPaneByName("nul_proportion", 1);
-    pos.x *= pane->GetScale().x;
-    field_0x08->GetRootPane()->SetTranslate(pos);
-    field_0x08->GetRootPane()->SetScale(vecs[field_0x20]);
-}
-
 // Run the layout-out animation; when the busy flag (0x23) is clear, drive
 // both sub-panels via SetAnimationEnable then bump the 0x24 state.
 // Layout-in driver twin of SArts3042C::runLayoutIn's shape (0x08/0x0C/0x10 fields).
@@ -887,6 +859,34 @@ void SArts3042C::runTwinLayoutIn() {
         field_0x24 = 0;
         field_0x23 = 1;
     }
+}
+
+// Refresh the arts-list cursor: copy the 9-word label block, look up the
+// pane for the current 0x20 cursor entry, scale its translate by the 0xA6
+// label pane's scale, move the 0x08 sub-pane onto it, then write the
+// precomputed 9-entry position table (entry 4 uses the smaller
+// 0.8f value) into the pane scale.
+void SArts3042C::refreshCursor() {
+    const char* names[9] = {
+        "pic_arts01", "pic_arts02", "pic_arts03", "pic_arts04", "pic_arts00",
+        "pic_arts05", "pic_arts06", "pic_arts07", "pic_arts08",
+    };
+    // Retail lays 9 fully-initialized entries (entry 4 is the 654 pair);
+    // a short list makes MWCC emit a zero-fill loop instead of stores.
+    nw4r::math::VEC2 vecs[9] = {
+        nw4r::math::VEC2(0.7f, 0.7f), nw4r::math::VEC2(0.7f, 0.7f),
+        nw4r::math::VEC2(0.7f, 0.7f), nw4r::math::VEC2(0.7f, 0.7f),
+        nw4r::math::VEC2(0.8f, 0.8f),
+        nw4r::math::VEC2(0.7f, 0.7f), nw4r::math::VEC2(0.7f, 0.7f),
+        nw4r::math::VEC2(0.7f, 0.7f), nw4r::math::VEC2(0.7f, 0.7f),
+    };
+    nw4r::lyt::Pane* pane =
+        field_0x00->GetRootPane()->FindPaneByName(names[field_0x20], 1);
+    nw4r::math::VEC3 pos = AccumPaneWorldPos(pane);
+    pane = field_0x00->GetRootPane()->FindPaneByName("nul_proportion", 1);
+    pos.x *= pane->GetScale().x;
+    field_0x08->GetRootPane()->SetTranslate(pos);
+    field_0x08->GetRootPane()->SetScale(vecs[field_0x20]);
 }
 
 void SArts3042C::refreshBusyCursor() {

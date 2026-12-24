@@ -89,17 +89,6 @@ void CCLPCur::animate() {
     mpLayout->Animate(0);
 }
 
-// us-80257984
-// Check if animation at field_3C is done, then disable/enable animations and set state
-void CCollepedia::waitIntro() {
-    if (advanceAnimTransform(field_3C, 1.0f) != 0) {
-        field_38->SetAnimationEnable(field_44, false);
-        field_38->SetAnimationEnable(field_3C, false);
-        field_38->SetAnimationEnable(field_40, true);
-        field_49 = 2;
-    }
-}
-
 // Render layout if active and non-null
 void CCLPCur::drawLyt(nw4r::lyt::DrawInfo* drawInfo) {
     if (mpLayout == nullptr) return;
@@ -236,18 +225,6 @@ void CLPPageInfo::openDetail() {
     mAnimDone = 0;
     mDetailShown = 1;
     playUISound(0xD);
-}
-
-// Return whether the row's cells have all been collected.
-bool CLPCatalog::getRowDone(u8 index) {
-    if (index >= 6) return 0;
-    return mPageTable.mPages[mCurrentPage].mRows[index].mDone;
-}
-
-// Return the BDAT sub-category recorded for a row.
-u8 CLPCatalog::getRowSubc(u8 index) {
-    if (index >= 6) return 0;
-    return mPageTable.mPages[mCurrentPage].mRows[index].mSubCategory;
 }
 
 // If the page is open (2), start closing (3) and play SE 0xE
@@ -536,6 +513,18 @@ u8 CLPCatalog::getPageRowCnt() {
     return mPageTable.mPages[mCurrentPage].mRowCount;
 }
 
+// Return whether the row's cells have all been collected.
+bool CLPCatalog::getRowDone(u8 index) {
+    if (index >= 6) return 0;
+    return mPageTable.mPages[mCurrentPage].mRows[index].mDone;
+}
+
+// Return the BDAT sub-category recorded for a row.
+u8 CLPCatalog::getRowSubc(u8 index) {
+    if (index >= 6) return 0;
+    return mPageTable.mPages[mCurrentPage].mRows[index].mSubCategory;
+}
+
 // Return the cell's unlock-state byte.
 u8 CLPCatalog::getCelStat(u8 arg2, u8 arg3) {
     if (arg2 >= 6) return 0;
@@ -710,8 +699,6 @@ void CLPCatalog::updateProg() {
     }
 }
 
-CCollepedia::~CCollepedia() {}
-
 // us-8025695c - CCollepedia constructor.
 // Stores vtable, constructs both memory regions, cursors and the embedded
 // CSysWin at +0x9C, initializes the entry storage, then re-initializes the
@@ -731,6 +718,8 @@ CCollepedia::CCollepedia()
     gpClpItemMsgTable = nullptr;
     gpClpCollectMsgTable = nullptr;
 }
+
+CCollepedia::~CCollepedia() {}
 
 // us-80256b68
 // Initialize CCollepedia: load 3 files, init CSysWin, init sub-array storage.
@@ -1212,6 +1201,17 @@ u32 CCollepedia::isBusy() {
         return 1;
     }
     return GetItemMulti_IsActiveFlag();
+}
+
+// us-80257984
+// Check if animation at field_3C is done, then disable/enable animations and set state
+void CCollepedia::waitIntro() {
+    if (advanceAnimTransform(field_3C, 1.0f) != 0) {
+        field_38->SetAnimationEnable(field_44, false);
+        field_38->SetAnimationEnable(field_3C, false);
+        field_38->SetAnimationEnable(field_40, true);
+        field_49 = 2;
+    }
 }
 
 // us-80257a1c

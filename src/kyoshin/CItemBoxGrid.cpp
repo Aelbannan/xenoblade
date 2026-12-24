@@ -67,9 +67,10 @@ BdatHeader* itemBoxGrid_shopSkillTable;
 BdatHeader* itemBoxGrid_shopItemIdTable;
 CItemBoxGridFull* CItemBoxGridFull::spInstance;
 
-int CItemBoxGrid::GetField61() { return field_61; }
 
 // Id-pool lists (CQuestItem base, CVisionItem/CArtsBookItem leaves).
+CQuestItem::~CQuestItem() {}
+
 // Scan item ids 0x220+ grouped by the category ranges returned by
 // GetU16PairEntry and register teachable entries: an item qualifies when its
 // type-specific name row (base-name key, or the +0xc8 teach key, or a free
@@ -260,17 +261,6 @@ CItemBoxGridFull::CItemBoxGridFull()
     for (u16 i = 0; i < 0x400; i++) {
         entries[i] = CItemBoxGridEntry(-1, 0, 0, 0, 0, 0, 0, 0);
     }
-}
-
-CItemBoxGridEntry::CItemBoxGridEntry(s16 a, u8 b, u8 c, u8 d, u8 e, u8 f, u8 g, bool h) {
-    id = a;
-    mFlag0 = b;
-    mFlag1 = c;
-    mFlag2 = d;
-    mFlag3 = e;
-    mFlag4 = f;
-    mFlag5 = g;
-    mMarked = h;
 }
 
 // Destructor for the cell grid: clears the active-grid global; the
@@ -1273,12 +1263,17 @@ void CItemBoxGridFull::CompactGridEntries() {
 }
 
 
-// Per-rank price multipliers (rank 0 unused).
-static const CItemPriceScaleRow itemBoxGridPriceScaleRow = {{0.0f, 1.0f, 1.2f, 1.5f, 1.8f, 2.0f, 2.5f}};
+
+// name-guess: price factor of a crystal's rank. Inline: the table stands once in the
+// file, at this place in .rodata, for all its uses.
+inline float getCrystalRankRate(u8 rank) {
+    float rates[7] = {0.0f, 1.0f, 1.2f, 1.5f, 1.8f, 2.0f, 2.5f};
+    return rates[rank];
+}
 
 // Base price of an item, scaled by its kind type:
 // - type 3: price row keyed by the +0x54 slot value, scaled by the
-//   itemBoxGridPriceScaleRow row indexed by the +0x08 slot value.
+//   rank rate indexed by the +0x08 slot value.
 // - type 9: per-slot price rows are accumulated over up to 4 slots (each
 //   scaled by a fresh copy of the table row), then the sum is scaled by
 //   0x67F38; the common tail applies an extra x10.
@@ -1292,22 +1287,17 @@ u32 CItemBoxGridFull::GetItemBasePrice(CItemData* item) {
 
     if (type == 3) {
         key = item->getSkillId();
-        u32 rank = item->getRank();
+        u8 rank = item->getRank();
         u32 price = BdatGetU16Direct(::cf::CfBdat::spBtlSkillListFileData, "money", key);
-        CItemPriceScaleRow scale = itemBoxGridPriceScaleRow;
-        float rate = scale.v[(u8)rank];
+        float rate = getCrystalRankRate(rank);
         result = price * rate;
     } else if (type == 9) {
-        u32 rank = item->getRank();
-        u32 i = 0;
-        CItemPriceScaleRow slotScale;
-        CItemPriceScaleRow scale = itemBoxGridPriceScaleRow;
-        for (; i < 4; i++) {
-            u16 skill = CItem_initItemImplInstances(item)->getSlotSkillId(item, (u8)i);
+        u8 rank = item->getRank();
+        for (u8 i = 0; i < 4; i++) {
+            u16 skill = CItem_initItemImplInstances(item)->getSlotSkillId(item, i);
             if (skill != 0) {
                 u16 price = BdatGetU16Direct(::cf::CfBdat::spBtlSkillListFileData, "money", skill);
-                slotScale = scale;
-                float rate = slotScale.v[(u8)rank];
+                float rate = getCrystalRankRate(rank);
                 result += 0.25f * (price * rate);
             }
         }
@@ -1328,7 +1318,7 @@ u32 CItemBoxGridFull::GetItemBasePrice(CItemData* item) {
 
 // Item value used for shop buy/sell comparisons. Kind/type split mirrors
 // GetItemBasePrice: type 3 prices off the +0x54 slot row scaled by the
-// itemBoxGridPriceScaleRow row indexed by the +0x08 slot (or, for bare kinds, the
+// rank rate indexed by the +0x08 slot (or, for bare kinds, the
 // name-table lookups); type 9 values at 0; types 2-8 price off the row
 // scaled by 0x67F78 + 0x67F7C per slot; everything else is the plain row.
 // Result is always x10.
@@ -1348,8 +1338,7 @@ s32 CItemBoxGridFull::GetShopItemValue(u32 id, CItemData* item) {
         if (item) rank = obj->getRank();
         else rank = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "rankType", (u16)kind);
         u32 price = BdatGetU16Direct(::cf::CfBdat::spBtlSkillListFileData, "money", key);
-        CItemPriceScaleRow scale = itemBoxGridPriceScaleRow;
-        float rate = scale.v[(u8)rank];
+        float rate = getCrystalRankRate(rank);
         result = price * rate;
     } else if (type == 9) {
         // result stays 0
@@ -2408,6 +2397,8 @@ u32 CItemBoxGrid::IsItemBoxReady() {
     return 0;
 }
 
+
+int CItemBoxGrid::GetField61() { return field_61; }
 
 // Check if item grid is active.
 u32 CItemBoxGrid::IsItemBoxActive() {
@@ -4701,20 +4692,6 @@ u32 CItemBoxGrid::IsItemTeachable(u16 kind) {
 }
 
 
-void CopyVec4s(GXColorS10& dst, const GXColorS10& src) {
-    dst.r = src.r;
-    dst.g = src.g;
-    dst.b = src.b;
-    dst.a = src.a;
-}
-
-inline CColorS10::CColorS10(u32 rgba) {
-    a = rgba & 0xFF;
-    b = (rgba >> 8) & 0xFF;
-    g = (rgba >> 16) & 0xFF;
-    r = (rgba >> 24) & 0xFF;
-}
-
 // CItemBoxGrid::OnFileEvent - file-load completion dispatch. Four pending
 // load slots are keyed by the event's file handle: +0x28 builds the whole
 // item-box layout (fonts, animations, cursors, colour tables), +0x2c loads
@@ -4784,8 +4761,8 @@ bool CItemBoxGrid::OnFileEvent(CEventFile* pEventFile) {
         nw4r::lyt::Pane* posPane = field_44->GetRootPane()->FindPaneByName("pic_pghole10", 1);
         mPageHoleBasePos = posPane->GetTranslate();
         // Snapshot both cursor colour states into the global colour tables.
-        CopyVec4s(itemBoxGrid_slotLabelNeutralTop, PaneMatGetS16QuadByName(field_44, "pic_tbbcof01", 0));
-        CopyVec4s(itemBoxGrid_slotLabelNeutralBottom, PaneMatGetS16QuadByName(field_44, "pic_tbbcof01", 1));
+        itemBoxGrid_slotLabelNeutralTop = PaneMatGetS16QuadByName(field_44, "pic_tbbcof01", 0);
+        itemBoxGrid_slotLabelNeutralBottom = PaneMatGetS16QuadByName(field_44, "pic_tbbcof01", 1);
         // Fan the two base colours' kind indices out over the eight table rows.
         itemBoxGrid_slotLabelUpTop.a = itemBoxGrid_slotLabelNeutralTop.a;
         itemBoxGrid_slotLabelUpBottom.a = itemBoxGrid_slotLabelNeutralBottom.a;
@@ -4812,8 +4789,8 @@ bool CItemBoxGrid::OnFileEvent(CEventFile* pEventFile) {
         mSubMenu.GridSubMenu_InitLayout(field_3C);
         // Group colour snapshot for the grid cells.
         nw4r::lyt::Pane* grpPane = field_44->GetRootPane()->FindPaneByName("txt_num01", 1);
-        CopyVec4s(itemBoxGrid_shopLabelNeutralTop, PaneMatGetS16Quad(grpPane, 0));
-        CopyVec4s(itemBoxGrid_shopLabelNeutralBottom, PaneMatGetS16Quad(grpPane, 1));
+        itemBoxGrid_shopLabelNeutralTop = PaneMatGetS16Quad(grpPane, 0);
+        itemBoxGrid_shopLabelNeutralBottom = PaneMatGetS16Quad(grpPane, 1);
         itemBoxGrid_shopLabelSelectedTop.a = itemBoxGrid_shopLabelNeutralTop.a;
         itemBoxGrid_shopLabelSelectedBottom.a = itemBoxGrid_shopLabelNeutralBottom.a;
         itemBoxGrid_shopValueSelectedTop.a = itemBoxGrid_shopLabelNeutralTop.a;

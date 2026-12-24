@@ -37,7 +37,7 @@ class AnimTransform; class Layout; class ArcResourceAccessor; class DrawInfo;
 class CQuestItem {
 public:
     CQuestItem() { mCount = 0; }
-    virtual ~CQuestItem() {}  // +0x08
+    virtual ~CQuestItem();     // +0x08
     virtual void Rebuild();    // +0x0C - retail RegisterTeachableItems
 
     int HasSlotIdMatch(u32 id);
@@ -59,12 +59,6 @@ public:
     CArtsBookItem();
     virtual ~CArtsBookItem();  // +0x08
     virtual void Rebuild();    // +0x0C - retail RegisterLearnedSkills
-};
-
-// 7-float price scale row copied out of the itemBoxGridPriceScaleRow pool by the
-// price functions; retail lowers the copy as an inline struct assignment.
-struct CItemPriceScaleRow {
-    float v[7];
 };
 
 // 7-word per-language slot-name table copied wholesale by FormatCellItemName's
@@ -147,7 +141,16 @@ struct CItemBoxGridEntry {
     u8 mFlag5;     // +0x07
     bool mMarked;  // +0x08 cell marked (toggled by ToggleCellMark)
 
-    CItemBoxGridEntry(s16 id = -1, u8 f0 = 0, u8 f1 = 0, u8 f2 = 0, u8 f3 = 0, u8 f4 = 0, u8 f5 = 0, bool marked = false);
+    CItemBoxGridEntry(s16 a = -1, u8 f0 = 0, u8 f1 = 0, u8 f2 = 0, u8 f3 = 0, u8 f4 = 0, u8 f5 = 0, bool marked = false) {
+        id = a;
+        mFlag0 = f0;
+        mFlag1 = f1;
+        mFlag2 = f2;
+        mFlag3 = f3;
+        mFlag4 = f4;
+        mFlag5 = f5;
+        mMarked = marked;
+    }
     CItemBoxGridEntry(const CItemBoxGridEntry& other) {
         id = other.id;
         mFlag0 = other.mFlag0;

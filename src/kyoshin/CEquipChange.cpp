@@ -1325,8 +1325,8 @@ bool CEquipChange::OnFileEvent(CEventFile* file) {
         // Retail materializes the full symbol address here (fresh lis/addi),
         // not the cached base pointer.
         scratch = field_34->GetRootPane()->FindPaneByName("txt_num01", true);
-        CopyVec4s(sEquipCursorSrcColorA, PaneMatGetS16Quad((nw4r::lyt::Pane*)scratch, 0));
-        CopyVec4s(sEquipCursorSrcColorB, PaneMatGetS16Quad((nw4r::lyt::Pane*)scratch, 1));
+        sEquipCursorSrcColorA = PaneMatGetS16Quad((nw4r::lyt::Pane*)scratch, 0);
+        sEquipCursorSrcColorB = PaneMatGetS16Quad((nw4r::lyt::Pane*)scratch, 1);
         // The tint colours keep the layout's alpha.
         sEquipCursorColorA0.a = sEquipCursorSrcColorA.a;
         sEquipCursorColorB0.a = sEquipCursorSrcColorB.a;

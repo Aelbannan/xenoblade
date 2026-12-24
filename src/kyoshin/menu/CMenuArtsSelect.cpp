@@ -152,6 +152,8 @@ CMenuArtsSelect::CMenuArtsSelect(CScn* scn)
 
 CMenuArtsSelect::~CMenuArtsSelect() {}
 
+void CMenuArtsSelect_clearArtsRef() { CMenuArtsSelect::spGaugeEffect = 0; }
+
 // Puts the cursor pane onto the selected slot.
 inline void CMenuArtsSelect::placeCursor(nw4r::lyt::Pane* pane) {
     nw4r::math::VEC3 trans = pane->GetTranslate();
@@ -856,13 +858,27 @@ void CMenuArtsSelect::cbRenderBefore(CScn*) {
     }
 }
 
-void CMenuArtsSelect_clearArtsRef() { CMenuArtsSelect::spGaugeEffect = 0; }
 void CMenuArtsSelect::releaseEffect(cf::CfObjectEff* eff) {
     if (CMenuArtsSelect::spGaugeEffect == eff) {
         eff->mFieldB0 = NULL;
         CMenuArtsSelect::spGaugeEffect = 0;
     }
 }
+// ---------------------------------------------------------------------------
+// CMenuArtsSelect_CreateMenu (us-80104cf8) -- lazy factory: create + register the menu.
+// Returns NULL if the singleton already exists. Regist(NULL, parent, false)
+// is called even when allocation fails (retail has no guard).
+// ---------------------------------------------------------------------------
+CMenuArtsSelect* CMenuArtsSelect_CreateMenu(CProcess* parent, CScn* scn) {
+    if (CMenuArtsSelect::spInstance != NULL) {
+        return NULL;
+    }
+    CMenuArtsSelect* obj = new (CWorkThreadSystem::getWorkMem()) CMenuArtsSelect(scn);
+    CMenuArtsSelect::spInstance = obj;
+    obj->Regist(parent, false);
+    return CMenuArtsSelect::spInstance;
+}
+
 void CMenuArtsSelect_setDisabled() { if (CMenuArtsSelect::spInstance != 0) CMenuArtsSelect::spInstance->unk336 = 1; }
 bool CMenuArtsSelect_isFinished() { return false; }
 CMenuArtsSelect* CMenuArtsSelect_getInstance() { return CMenuArtsSelect::spInstance; }
@@ -878,21 +894,6 @@ int CMenuArtsSelect_IsAvailable() {
 }
 int CMenuArtsSelect_isInteractable() { CMenuArtsSelect* menu = CMenuArtsSelect::spInstance; if (menu != 0) { int value = menu->unk298; if (value != 1 && value != 3) return 1; } return 0; }
 CArtsSelectState* CMenuArtsSelect_getSelectState() { if (CMenuArtsSelect::spInstance == 0) return 0; return &CMenuArtsSelect::spInstance->mSelState; }
-int CMenuArtsSelect_isNotReady() { return CMenuArtsSelect::spInstance == 0 ? 1 : CMenuArtsSelect::spGaugeEffect == 0; }
-// ---------------------------------------------------------------------------
-// CMenuArtsSelect_CreateMenu (us-80104cf8) -- lazy factory: create + register the menu.
-// Returns NULL if the singleton already exists. Regist(NULL, parent, false)
-// is called even when allocation fails (retail has no guard).
-// ---------------------------------------------------------------------------
-CMenuArtsSelect* CMenuArtsSelect_CreateMenu(CProcess* parent, CScn* scn) {
-    if (CMenuArtsSelect::spInstance != NULL) {
-        return NULL;
-    }
-    CMenuArtsSelect* obj = new (CWorkThreadSystem::getWorkMem()) CMenuArtsSelect(scn);
-    CMenuArtsSelect::spInstance = obj;
-    obj->Regist(parent, false);
-    return CMenuArtsSelect::spInstance;
-}
 
 // ---------------------------------------------------------------------------
 // CMenuArtsSelect_CreateArtsRef (us-80104e24) -- create the arts-select ref object.
@@ -909,6 +910,8 @@ void CMenuArtsSelect_CreateArtsRef() {
         }
     }
 }
+
+int CMenuArtsSelect_isNotReady() { return CMenuArtsSelect::spInstance == 0 ? 1 : CMenuArtsSelect::spGaugeEffect == 0; }
 
 // ---------------------------------------------------------------------------
 // CMenuArtsSelect_ResetSlotAnims (us-80104ea4) -- reset all art-slot anim frames to 0.0f.

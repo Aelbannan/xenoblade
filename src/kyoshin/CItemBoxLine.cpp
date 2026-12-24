@@ -623,9 +623,6 @@ void CItemBoxLine::LoadFiles() {
 // through. Result is returned *10.
 // ============================================================================
 extern "C" u32 __cvt_fp2unsigned(double);
-/* RankType-indexed float multipliers from retail .rodata:0x8050715C; CalcCountKey
-   indexes them with the owner lookup byte (mask allows past the end on
-   purpose, same as the equip item box's F32Record idiom). */
 void CItemBoxLine::UpdateStates() {
     if (field4C == 0) return;
     // EnterState1-3 are numbered in text order; they run in states 1, 2, 4 and 5.

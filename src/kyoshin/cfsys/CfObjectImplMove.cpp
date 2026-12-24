@@ -1073,7 +1073,7 @@ void cf::CfObjectImplMove::triggerCamShake(CActParamAnim* src, CfMoveCd460Arg* p
     f32 thresh = param->field_40;
     if (0.0f == thresh) {
         CScnItemModelNw4r* cur = mActor->mSubObj98;
-        thresh = lbl_eu_80666C68 * cur->mBoundRadius;
+        thresh = 4.0f * cur->mBoundRadius;
     }
     if (dist > thresh) {
         return;

@@ -5,6 +5,7 @@
 #include "kyoshin/cf/CPartsChange.hpp"
 #include "kyoshin/code_800B06A4Api.hpp"
 #include <string.h>
+#include "monolib/util/FixStr.hpp"
 #include "kyoshin/cf/object/CAIActionSlot.hpp"
 #include "kyoshin/code_8025FB10.hpp"
 
@@ -111,8 +112,7 @@ public:
     CAIActionRing ring; // 0x4 .. 0xADC (slot queue at 0xC, entries at 0x21C)
     CAIActionSlot trailer; // 0xADC .. 0xAFC
     u32 unkAFC;        // 0xAFC
-    char mArtsName[0x10]; // 0xB00 name of the installed table entry
-    u32 mArtsNameLen;  // 0xB10
+    ml::FixStr<16> mArtsName; // 0xB00 name of the installed table entry
     CfObjectActor* mOwner; // 0xB14 owning actor (this CAIAction is its base at +0x3380)
     u32 unkB18;        // 0xB18
 };
@@ -145,17 +145,7 @@ u16 CItem_getNameIdFromFam(u16 value);   // CItem.cpp
 // Canonical declarations for the two CBattleState.cpp helpers (CBattleManager and
 // CActorParam pass the CBattleState sub-object as an opaque pointer).
 bool isBattleStatusKind1(int value);
-// BDAT select table + global bdat root (data imports).
-extern u8 lbl_eu_80501968[];
 
 // CfObjEnumList helper family (retail names unmangled -> extern "C").
 namespace cf { class CfObject; }
 cf::CfObject* firstReslistB28();
-
-
-#include "kyoshin/cf/CBattleManager.hpp"
-#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
-#include "kyoshin/cf/object/CBattleState.hpp"
-#include "kyoshin/cf/CfMapEffectManager.hpp"
-#include <PowerPC_EABI_Support/MSL_C/MSL_Common/rand.h>
-

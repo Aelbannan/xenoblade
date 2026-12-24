@@ -1110,7 +1110,7 @@ void CModelDispMakeCrystal::FinalizeCylCount() {
 
 void CMCCrystalParamTable::clearSlot(u16 idx)
 {
-    mSlots[idx].set(CMCCrystalBoxParam());
+    mSlots[idx] = CMCCrystalBoxParam();
 }
 
 // Retail 0x802206E0: sort the slots, then record the index of the first empty
@@ -1137,8 +1137,8 @@ void CMCCrystalParamTable::sortSlots()
             CMCCrystalBoxParam& b = getSlot(j + 1);
             if (a.m2 < b.m2) {
                 CMCCrystalBoxParam t(a);
-                a.set(CMCCrystalBoxParam(b));
-                b.set(CMCCrystalBoxParam(t));
+                a = CMCCrystalBoxParam(b);
+                b = CMCCrystalBoxParam(t);
                 swapped = 1;
             }
         }
@@ -1151,8 +1151,8 @@ void CMCCrystalParamTable::sortSlots()
             CMCCrystalBoxParam& b = getSlot(j + 1);
             if (a.m7 < b.m7) {
                 CMCCrystalBoxParam t(a);
-                a.set(CMCCrystalBoxParam(b));
-                b.set(CMCCrystalBoxParam(t));
+                a = CMCCrystalBoxParam(b);
+                b = CMCCrystalBoxParam(t);
                 swapped = 1;
             }
         }
@@ -1790,6 +1790,26 @@ void CModelDispMakeCrystal::DispatchState() {
     }
 }
 
+// Count the used crystal slots (entry byte +9 set) and number them.
+// The halfword at entry+6 rides unmasked into setNumber's u16 count.
+void CModelDispMakeCrystal::AdvanceSlotEntries()
+{
+    u8 slot = 0;
+    CMCCrystalParamTable* entries = mEntries;
+    u8 entryCount = entries->mCount;
+    u8 i = 0;
+    while (i < entryCount) {
+        CMCCrystalBoxParam* e = &entries->mSlots[i];
+        if (e->m7 != 0) {
+            // slot++ as an argument: retail masks the pre-increment value
+            // into r4 and schedules the increment before the call.
+            mEffUpPrm.setNumber(slot++, e->m4);
+        }
+        i++;
+    }
+    mEffUpPrm.activateSlots(slot);
+}
+
 // Retail 0x80221F80: crystal placement state driver - dispatch on the
 // buffered probability-state byte in sbss, place crystal entries for the
 // state, and refresh the position/effect sub-objects. All three states end
@@ -1859,26 +1879,6 @@ void CModelDispMakeCrystal::PlaceCrystals() {
     }
     }
     SpawnCrystalItem(2, 0);
-}
-
-// Count the used crystal slots (entry byte +9 set) and number them.
-// The halfword at entry+6 rides unmasked into setNumber's u16 count.
-void CModelDispMakeCrystal::AdvanceSlotEntries()
-{
-    u8 slot = 0;
-    CMCCrystalParamTable* entries = mEntries;
-    u8 entryCount = entries->mCount;
-    u8 i = 0;
-    while (i < entryCount) {
-        CMCCrystalBoxParam* e = &entries->mSlots[i];
-        if (e->m7 != 0) {
-            // slot++ as an argument: retail masks the pre-increment value
-            // into r4 and schedules the increment before the call.
-            mEffUpPrm.setNumber(slot++, e->m4);
-        }
-        i++;
-    }
-    mEffUpPrm.activateSlots(slot);
 }
 
 // Second item-impl pad folded onto the same CItemImpl owner above:

@@ -35,7 +35,6 @@
 
 
 
-
 CColorS10 sBpsPaneColorWhite(0xff, 0xff, 0xff, 0xff);
 CColorS10 sBpsPaneColorGold(0xb9, 0x92, 0x5c, 0xff);
 CColorS10 sBpsPaneColorGray(0x50, 0x50, 0x50, 0xff);
@@ -738,10 +737,6 @@ void CMenuBattlePlayerState::cbRenderBefore(CScn*) {
     }
 }
 
-CMenuBattlePlayerState* BpsStateSingletonToInt() { return spBpsState; }
-void CMenuBattlePlayerState::setSkipRender() {
-    mSkipRender = 1;
-}
 // ---------------------------------------------------------------------------
 // Target us-8010d8a8: singleton factory. Allocates the player-state process
 // from work memory, runs its constructor, stores the global pointer, and
@@ -758,6 +753,8 @@ CMenuBattlePlayerState* BpsStateCreateSingleton(CProcess* parent, CScn* scn) {
     obj->Regist(parent, false);
     return spBpsState;
 }
+
+CMenuBattlePlayerState* BpsStateSingletonToInt() { return spBpsState; }
 // ---------------------------------------------------------------------------
 // Target us-8010d92c: routes a party-visual update for the acting actor.
 // Resolves the actor's handle, requires bit 1 of its +0x64 flags, matches the
@@ -785,6 +782,10 @@ extern "C" void BpsStateQueueDamage(int id, u32 a, u32 b, u32 c) {
             return;
         }
     }
+}
+
+void CMenuBattlePlayerState::setSkipRender() {
+    mSkipRender = 1;
 }
 
 // Redraw the "Lv." line when the level changed.

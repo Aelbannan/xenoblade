@@ -448,6 +448,8 @@ int cf::CtrlObjectParamSlots::moveToHead(unsigned int value) {
     return 1;
 }
 
+int cf::CtrlObjectParamSlots::insertValue(int value, int type) { return insertEntry(value, type, -1); }
+
 int cf::CtrlObjectParamSlots::insertEntry(int value, int type, int index) {
     // Slot insertion: refuse when value is already in the block, then store
     // it at the requested (type, index) slot, or the first free slot of that
@@ -482,8 +484,6 @@ int cf::CtrlObjectParamSlots::insertEntry(int value, int type, int index) {
     }
     return 0;
 }
-
-int cf::CtrlObjectParamSlots::insertValue(int value, int type) { return insertEntry(value, type, -1); }
 
 int cf::CtrlObjectParamSlots::clearValue(int value) {
     // Clear the first occurrence of value in arr1 (3 entries), else in

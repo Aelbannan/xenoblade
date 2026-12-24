@@ -1083,7 +1083,7 @@ void CMCCrystalSelTable::release() {
 // (id, quantity) pairs, bubble-sort them by descending quantity, then publish
 // the id list into the head itself (ids at +0x2A, count byte at +0x6A).
 void CMCCrystalSelTable::buildIdList() {
-    CMCCrystalAggPair pairs[32];
+    CMCCrystalIdCount pairs[32];
     u8 n = 0;
 
     // Add up the skill values of the placed crystals per skill id.
@@ -1096,7 +1096,7 @@ void CMCCrystalSelTable::buildIdList() {
             int value = CItem_initItemImplInstances(item)->getSlotSkillValue(item, j);
             bool found = false;
             for (u8 k = 0; k < n; k++) {
-                CMCCrystalAggPair& pair = pairs[k];
+                CMCCrystalIdCount& pair = pairs[k];
                 if (pair.id == (u16)id) {
                     pair.count = pair.count + value;
                     found = true;
@@ -1114,12 +1114,12 @@ void CMCCrystalSelTable::buildIdList() {
     // Largest total first.
     for (u8 i = 0; i < n - 1; i++) {
         for (u8 j = 0; j < n - 1 - i; j++) {
-            CMCCrystalAggPair* a = &pairs[j];
-            CMCCrystalAggPair* b = &pairs[j + 1];
+            CMCCrystalIdCount* a = &pairs[j];
+            CMCCrystalIdCount* b = &pairs[j + 1];
             if (a->count < b->count) {
-                CMCCrystalAggPair t(*a);
-                a->set(CMCCrystalAggPair(*b));
-                b->set(CMCCrystalAggPair(t));
+                CMCCrystalIdCount t(*a);
+                *a = CMCCrystalIdCount(*b);
+                *b = CMCCrystalIdCount(t);
             }
         }
     }
@@ -1240,7 +1240,7 @@ CMCCrystalParamTable* CMCCrystalBox::rebuildCrystalBoxSelTable() {
     u8 n = 0;
     CMCCrystalBoxParam params[32];
     for (u8 i = 0; i < 32; i++) {
-        params[i].set(CMCCrystalBoxParam());
+        params[i] = CMCCrystalBoxParam();
     }
 
     // Add up the skill values of the placed crystals per skill id.
@@ -1262,7 +1262,7 @@ CMCCrystalParamTable* CMCCrystalBox::rebuildCrystalBoxSelTable() {
                 }
             }
             if (!found) {
-                params[n++].set(CMCCrystalBoxParam(id, value));
+                params[n++] = CMCCrystalBoxParam(id, value);
             }
         }
     }
@@ -1274,14 +1274,14 @@ CMCCrystalParamTable* CMCCrystalBox::rebuildCrystalBoxSelTable() {
             CMCCrystalBoxParam* b = &params[j + 1];
             if (a->m2 < b->m2) {
                 CMCCrystalBoxParam t(*a);
-                a->set(CMCCrystalBoxParam(*b));
-                b->set(CMCCrystalBoxParam(t));
+                *a = CMCCrystalBoxParam(*b);
+                *b = CMCCrystalBoxParam(t);
             }
         }
     }
 
     for (u8 i = 0; i < n; i++) {
-        mParamTable.mSlots[mParamTable.mCount++].set(CMCCrystalBoxParam(params[i].m0, params[i].m2));
+        mParamTable.mSlots[mParamTable.mCount++] = CMCCrystalBoxParam(params[i].m0, params[i].m2);
     }
 
     // The new crystal takes the rank of the first placed one.
@@ -1299,17 +1299,6 @@ CMCCrystalParamTable* CMCCrystalBox::rebuildCrystalBoxSelTable() {
 
     return &mParamTable;
 }
-
-// Table lookup used by the 8-slot selection loop (placeCrystalBoxSlots). Retail calls
-// it out-of-line; keep it non-inlined so the caller emits `bl getSelectTableWord`
-// instead of the compiler eliminating the read chain.
-CItemData* CMCCrystalSelTable::getItem(unsigned int idx) {
-    if (idx >= 8) {
-        return 0;
-    }
-    return mItems[(unsigned char)idx];
-}
-
 
 void CMCCrystalBox::tickCrystalBoxPageFwd() {
     if (this->sortMenuOpen != 0) return;
@@ -2143,7 +2132,7 @@ void CMCCrystalBox::rebuildCrystalGridTable() {
     u8 n = 0;
     CMCCrystalGridRec recs[32];
     for (u8 i = 0; i < 32; i++) {
-        recs[i].set(CMCCrystalGridRec(0, 0, 0));
+        recs[i] = CMCCrystalGridRec(0, 0, 0);
     }
 
     // Add up the skill values of the placed crystals per skill id.
@@ -2165,7 +2154,7 @@ void CMCCrystalBox::rebuildCrystalGridTable() {
                 }
             }
             if (!found) {
-                recs[n++].set(CMCCrystalGridRec(id, value, 0));
+                recs[n++] = CMCCrystalGridRec(id, value, 0);
             }
         }
     }
@@ -2193,7 +2182,7 @@ void CMCCrystalBox::rebuildCrystalGridTable() {
                         }
                     }
                     if (!found) {
-                        recs[n++].set(CMCCrystalGridRec(id, value, 1));
+                        recs[n++] = CMCCrystalGridRec(id, value, 1);
                     }
                 }
             }
@@ -2207,8 +2196,8 @@ void CMCCrystalBox::rebuildCrystalGridTable() {
             CMCCrystalGridRec* b = &recs[j + 1];
             if (a->m2 < b->m2) {
                 CMCCrystalGridRec t(*a);
-                a->set(CMCCrystalGridRec(*b));
-                b->set(CMCCrystalGridRec(t));
+                *a = CMCCrystalGridRec(*b);
+                *b = CMCCrystalGridRec(t);
             }
         }
     }
@@ -2218,8 +2207,8 @@ void CMCCrystalBox::rebuildCrystalGridTable() {
             CMCCrystalGridRec* b = &recs[j + 1];
             if (a->m4 < b->m4) {
                 CMCCrystalGridRec t(*a);
-                a->set(CMCCrystalGridRec(*b));
-                b->set(CMCCrystalGridRec(t));
+                *a = CMCCrystalGridRec(*b);
+                *b = CMCCrystalGridRec(t);
             }
         }
     }
@@ -2472,7 +2461,7 @@ bool CMCCrystalBox::getCrystalSelTopCount() {
     u8 n = 0;
     CMCCrystalAggPair pairs[32];
     for (u8 i = 0; i < 32; i++) {
-        pairs[i].set(CMCCrystalAggPair(0, 0));
+        pairs[i] = CMCCrystalAggPair(0, 0);
     }
 
     CMCCrystalSelTable* table = &this->mSelTable;
@@ -2493,7 +2482,7 @@ bool CMCCrystalBox::getCrystalSelTopCount() {
                 }
             }
             if (!found) {
-                pairs[n++].set(CMCCrystalAggPair(id, value));
+                pairs[n++] = CMCCrystalAggPair(id, value);
             }
         }
     }
@@ -2505,8 +2494,8 @@ bool CMCCrystalBox::getCrystalSelTopCount() {
             CMCCrystalAggPair* b = &pairs[j + 1];
             if (a->count < b->count) {
                 CMCCrystalAggPair t(*a);
-                a->set(CMCCrystalAggPair(*b));
-                b->set(CMCCrystalAggPair(t));
+                *a = CMCCrystalAggPair(*b);
+                *b = CMCCrystalAggPair(t);
             }
         }
     }

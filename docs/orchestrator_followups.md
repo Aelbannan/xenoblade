@@ -7727,3 +7727,16 @@ object is removed as well, as mwld does. Needed for code_800B06A4's string pool 
 - CScnEnvLgtWork is finished. Its last object was a stand-in `lbl_sd_12`; `main` cleared the same byte as "gErrMesInitFlag", a name of ours. It is one `bool` that starts true and that no
   remaining code reads, now `gScnEnvLgtWorkFlag` (guessed name).
 - Lead: `func_eu_804520B0` in main_imports.hpp is still declared extern "C" with a placeholder name.
+
+## 2026-12-24: item boxes, ocUnit, real initialisers (w5 201-204)
+
+- CEquipItemData's constructor, copy constructor and assignment, and CColorS10's assignment, were free helpers of ours (setEIBItem, copyEIBItem, CopyVec4s). CMCCrystalBox is finished.
+- code_800B06A4, CFloorMap and CfNandManager have real globals; the compiler makes their initialisers.
+- ocUnit: strings instead of offsets into the pool, separate tables behind the functions of their class. Type info of the bases comes out in reverse order of class definition, so it shows
+  retail's include order: CAIAction.hpp does not include the battle managers.
+- Function order of about a dozen units follows retail. Every `*_hierarchy` label has scope:local in us and eu.
+- No stripped functions with guessed names were added for CfRes, CTaskEnvironment and CfNandManager.
+- Guessed names: CMCCrystalIdCount, getCrystalRankRate (file-local in two files, retail has the table in both), swapEIBCells, the ocUnit table names.
+- One function short of finished: CMenuBattlePlayerState (Move), CfObjectPc (refreshGauge), CFloorMap (PlacePlayerMarker), CModelDispMakeCrystal (AppendItemSteps).
+- Leads: more weak-copy candidates (RoundHalfAway0, clearReslistLinks, CPartsChange_CountListNodes, testWordFlag, clearWordFlag, isGameFlagMaskSet, copyTagParam, isCrystalKindGem);
+  CPassiveSkill reads a pool constant by label; mwsfdcre and targimpl do not define a symbol that retail has in them.

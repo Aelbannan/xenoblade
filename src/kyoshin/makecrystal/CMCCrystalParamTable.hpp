@@ -22,13 +22,6 @@ public:
         m6 = other.m6;
         m7 = other.m7;
     }
-    void set(const CMCCrystalBoxParam& other) {
-        m0 = other.m0;
-        m2 = other.m2;
-        m4 = other.m4;
-        m6 = other.m6;
-        m7 = other.m7;
-    }
 
     u16 m0;   // +0x00 crystal id
     u16 m2;   // +0x02 quantity
@@ -46,7 +39,7 @@ public:
         mCount = 0;
         mItemId = 0;
         for (u8 i = 0; i < 32; i++) {
-            mSlots[i].set(CMCCrystalBoxParam());
+            mSlots[i] = CMCCrystalBoxParam();
         }
     }
     ~CMCCrystalParamTable() {}

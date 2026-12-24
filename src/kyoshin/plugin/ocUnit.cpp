@@ -1,8 +1,9 @@
 // Auto-scaffolded catalog TU for kyoshin/plugin/ocUnit
 // Replace stubs with high-level C/C++ during decomp.
 
-#include "kyoshin/cf/object/CfObjectSelectorObj.hpp"
 #include "kyoshin/cf/object/CfObjectModel.hpp"
+#include "kyoshin/cf/object/CAIAction.hpp"
+#include "kyoshin/cf/object/CfObjectSelectorObj.hpp"
 #include "kyoshin/CUIWindowManagerApi.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/cf/object/CfObjectColl.hpp"
@@ -20,18 +21,9 @@
 #include "kyoshin/cf/CfGameManagerData.hpp"
 #include <string.h>
 
-// .sdata2 pool plant: MWCC's implicit int->double conversion magic
-// (2^52 + 2^31). With this planted under its retail name AND the other
-// sdata2 scales referenced through named externs, the literal pool unifies
-// every conversion lfd/lfs reloc onto the retail symbols
-// (MWCC_CASES "naming ONE pooled scale constant unifies the WHOLE pool").
-
-// Fake vtables removed
-
 // CfGameManager.cpp .sbss area-id words (no owner header declares them).
 extern u16 gmGlobalFlag42;
 extern u16 gmGlobalFlag44;
-extern char lbl_eu_804FA74C[];
 
 // CfObjectColl.cpp C symbol (no owner header declaration).
 void CfObjectMove_setRegionAttached(void* obj, int flag);
@@ -105,20 +97,20 @@ int unit(VMThread* pThread, int handle, u16 unk) {
     } else {
         gmGameFlags &= ~0x40000;
     }
-    if (strcmp(str, lbl_eu_804FA74C) == 0 || strcmp(str, lbl_eu_804FA74C + 0xC) == 0) {
-        found = cf::CfGameManager::createItemObjectWrapper(lbl_eu_804FA74C, (u16)idx);
+    if (strcmp(str, "FLD_npclist") == 0 || strcmp(str, "npc") == 0) {
+        found = cf::CfGameManager::createItemObjectWrapper("FLD_npclist", (u16)idx);
         if (found != NULL) {
             Bdat_GetTable_AA34();
-            BdatHeader* file = getFP(lbl_eu_804FA74C);
-            if (getBdatStringColumnValue(file, lbl_eu_804FA74C + 0x10, idx).b == 0) {
+            BdatHeader* file = getFP("FLD_npclist");
+            if (getBdatStringColumnValue(file, "remove", idx).b == 0) {
                 found->unk64 |= 0x10000000;
             }
         }
-    } else if (strcmp(str, lbl_eu_804FA74C + 0x17) == 0 || strcmp(str, lbl_eu_804FA74C + 0x23) == 0) {
-        found = cf::CfGameManager::func_80081A40(lbl_eu_804FA74C + 0x17, (u16)idx, 0, 0);
-    } else if (strcmp(str, lbl_eu_804FA74C + 0x27) == 0 || strcmp(str, lbl_eu_804FA74C + 0x32) == 0) {
-        found = cf::CfGameManager::createMapObjectInstance(lbl_eu_804FA74C + 0x27, (u16)idx, 1, 0);
-    } else if (strcmp(str, lbl_eu_804FA74C + 0x35) == 0) {
+    } else if (strcmp(str, "BTL_enelist") == 0 || strcmp(str, "ene") == 0) {
+        found = cf::CfGameManager::func_80081A40("BTL_enelist", (u16)idx, 0, 0);
+    } else if (strcmp(str, "BTL_pclist") == 0 || strcmp(str, "pc") == 0) {
+        found = cf::CfGameManager::createMapObjectInstance("BTL_pclist", (u16)idx, 1, 0);
+    } else if (strcmp(str, "player") == 0) {
         if (idx > 0) {
             idx--;
         }
@@ -135,7 +127,7 @@ int unit(VMThread* pThread, int handle, u16 unk) {
         return 0;
     }
     u32 oc;
-    if (strcmp(str, lbl_eu_804FA74C + 0x35) == 0) {
+    if (strcmp(str, "player") == 0) {
         oc = ArtsSelect_CacheEntry(ArtsSelect_GetContainer(), found);
     } else {
         oc = ArtsSelect_Insert(ArtsSelect_GetContainer(), found);
@@ -852,16 +844,6 @@ int setActSpd(VMThread* pThread, int handle) {
     return 0;
 }
 
-// Shared tail of lookAt: rotate-or-snap the looking object onto the target's
-// named bone (retail inlines this helper at each call site).
-static void lookAtBone(cf::CfObjectModel* model, cf::CfObject* actor, int snap, const char* name) {
-    if (snap) {
-        model->CfObjectModel_snapToBone(actor, name);
-    } else {
-        model->CfObjectModel_lookAtBone(actor, name);
-    }
-}
-
 // us-8003e5ec: makes an object look at another OC object (by bone name when
 // both support it) or directly at its position vector.
 int lookAt(VMThread* pThread, int handle) {
@@ -894,16 +876,32 @@ int lookAt(VMThread* pThread, int handle) {
                 // Talkable/event actor: only look when the looking object has a bone
                 // target set and the actor owns one of the known attach bones.
                 if (mover->mTarget[0] != NULL) {
-                    if (actor->CfObject_findNodeMatrix(&lbl_eu_804FA74C[0x3C])) {
-                        lookAtBone(mover, actor, snap, &lbl_eu_804FA74C[0x3C]);
-                    } else if (actor->CfObject_findNodeMatrix(&lbl_eu_804FA74C[0x43])) {
-                        lookAtBone(mover, actor, snap, &lbl_eu_804FA74C[0x43]);
-                    } else if (actor->CfObject_findNodeMatrix(&lbl_eu_804FA74C[0x4B])) {
-                        lookAtBone(mover, actor, snap, &lbl_eu_804FA74C[0x4B]);
+                    if (actor->CfObject_findNodeMatrix("JUhead")) {
+                        if (snap) {
+                            mover->CfObjectModel_snapToBone(actor, "JUhead");
+                        } else {
+                            mover->CfObjectModel_lookAtBone(actor, "JUhead");
+                        }
+                    } else if (actor->CfObject_findNodeMatrix("JUheadA")) {
+                        if (snap) {
+                            mover->CfObjectModel_snapToBone(actor, "JUheadA");
+                        } else {
+                            mover->CfObjectModel_lookAtBone(actor, "JUheadA");
+                        }
+                    } else if (actor->CfObject_findNodeMatrix("move")) {
+                        if (snap) {
+                            mover->CfObjectModel_snapToBone(actor, "move");
+                        } else {
+                            mover->CfObjectModel_lookAtBone(actor, "move");
+                        }
                     }
                 }
             } else {
-                lookAtBone(mover, actor, snap, &lbl_eu_804FA74C[0x4B]);
+                if (snap) {
+                    mover->CfObjectModel_snapToBone(actor, "move");
+                } else {
+                    mover->CfObjectModel_lookAtBone(actor, "move");
+                }
             }
         } else {
             // Target is not an actor: aim straight at its position vector.
@@ -913,7 +911,7 @@ int lookAt(VMThread* pThread, int handle) {
     } else {
         // No target: face the default direction via slot 0x1B0 with NULL
         // (no rotate-flag call in this path).
-        mover->CfObjectModel_snapToBone(NULL, &lbl_eu_804FA74C[0x3C]);
+        mover->CfObjectModel_snapToBone(NULL, "JUhead");
     }
     return 0;
 }
@@ -971,15 +969,15 @@ int getTargetOC(VMThread* pThread, int handle) {
         cf::CfObject* target = ArtsSelect_Lookup(ArtsSelect_GetContainer(), ocHandle);
         const char* typeName;
         if (target->unk64 & 0x80) {
-            typeName = &lbl_eu_804FA74C[0x50];
+            typeName = "obj";
         } else if (target->unk64 & 0x4000) {
-            typeName = &lbl_eu_804FA74C[0x54];
+            typeName = "point";
         } else if (target->unk64 & 0x20) {
-            typeName = &lbl_eu_804FA74C[0x5A];
+            typeName = "effect";
         } else if (target->unk64 & 0x8000) {
-            typeName = &lbl_eu_804FA74C[0x61];
+            typeName = "attr";
         } else {
-            typeName = &lbl_eu_804FA74C[0x66];
+            typeName = "unit";
         }
         u8 type = 9;
         retVal.type = type;
@@ -1251,6 +1249,72 @@ int setModeChange(VMThread* pThread, int handle) {
     return 0;
 }
 
+// name-guess: the property, selector and class tables of the unit, obj, point, effect and attr classes.
+OCProperty sUnitProperties[] = {
+    { "x", (OCGetSetFunc)getPosX, (OCGetSetFunc)setPosX, 0 },
+    { "y", (OCGetSetFunc)getPosY, (OCGetSetFunc)setPosY, 0 },
+    { "z", (OCGetSetFunc)getPosZ, (OCGetSetFunc)setPosZ, 0 },
+    { "dir", (OCGetSetFunc)dir, (OCGetSetFunc)setObjYaw, 0 },
+    { "name", (OCGetSetFunc)name, (OCGetSetFunc)setObjName, 0 },
+    { "bdid", (OCGetSetFunc)bdid, (OCGetSetFunc)0, 0 },
+    { "ID", (OCGetSetFunc)ID, (OCGetSetFunc)0, 0 },
+    { "HP", (OCGetSetFunc)HP, (OCGetSetFunc)0, 0 },
+    { 0, (OCGetSetFunc)0, (OCGetSetFunc)0, 0 },
+};
+
+OCSelector sUnitSelectors[] = {
+    { "isValid", (OCSelectorFunc)isValid, 0 },
+    { "setGround", (OCSelectorFunc)setGround, 0 },
+    { "dispOn", (OCSelectorFunc)dispOn, 0 },
+    { "dispOff", (OCSelectorFunc)dispOff, 0 },
+    { "forceDispOff", (OCSelectorFunc)forceDispOff, 0 },
+    { "dispWeapon", (OCSelectorFunc)dispWeapon, 0 },
+    { "moveMode", (OCSelectorFunc)moveMode, 0 },
+    { "getMoveMode", (OCSelectorFunc)getMoveMode, 0 },
+    { "isSetDir", (OCSelectorFunc)isSetDir, 0 },
+    { "setModeChange", (OCSelectorFunc)setModeChange, 0 },
+    { "walkR", (OCSelectorFunc)walkR, 0 },
+    { "walkIdleTime", (OCSelectorFunc)walkIdleTime, 0 },
+    { "initWalk", (OCSelectorFunc)initWalk, 0 },
+    { "movePoint", (OCSelectorFunc)movePoint, 0 },
+    { "isMoveEnd", (OCSelectorFunc)isMoveEnd, 0 },
+    { "waitMoveEnd", (OCSelectorFunc)waitMoveEnd, 0 },
+    { "moveTo", (OCSelectorFunc)moveTo, 0 },
+    { "loopMotion", (OCSelectorFunc)loopMotion, 0 },
+    { "corpMotion", (OCSelectorFunc)corpMotion, 0 },
+    { "isTalk", (OCSelectorFunc)isTalk, 0 },
+    { "winTalk", (OCSelectorFunc)winTalk, 0 },
+    { "holdTalk", (OCSelectorFunc)holdTalk, 0 },
+    { "winAutoTalk", (OCSelectorFunc)winAutoTalk, 0 },
+    { "onEvent", (OCSelectorFunc)onEvent, 0 },
+    { "onEventAutoTalk", (OCSelectorFunc)onEventAutoTalk, 0 },
+    { "winTalkSelect", (OCSelectorFunc)winTalkSelect, 0 },
+    { "winTalkToSimpleEve", (OCSelectorFunc)winTalkToSimpleEve, 0 },
+    { "setAct", (OCSelectorFunc)setAct, 0 },
+    { "setActSpd", (OCSelectorFunc)setActSpd, 0 },
+    { "lookAt", (OCSelectorFunc)lookAt, 0 },
+    { "turn", (OCSelectorFunc)turn, 0 },
+    { "setPcNpcWeapon", (OCSelectorFunc)setPcNpcWeapon, 0 },
+    { "setPcNpcWeapon2", (OCSelectorFunc)setPcNpcWeapon2, 0 },
+    { "getTargetOC", (OCSelectorFunc)getTargetOC, 0 },
+    { "getTargetID", (OCSelectorFunc)getTargetID, 0 },
+    { "isPC", (OCSelectorFunc)isPC, 0 },
+    { "isNPC", (OCSelectorFunc)isNPC, 0 },
+    { "isENE", (OCSelectorFunc)isENE, 0 },
+    { "isPT", (OCSelectorFunc)isPT, 0 },
+    { "invin", (OCSelectorFunc)invin, 0 },
+    { "setBtlState", (OCSelectorFunc)setBtlState, 0 },
+    { "clearBtlState", (OCSelectorFunc)clearBtlState, 0 },
+    { "setColi", (OCSelectorFunc)setColi, 0 },
+    { "setEye", (OCSelectorFunc)setEye, 0 },
+    { "setGravity", (OCSelectorFunc)setGravity, 0 },
+    { "setDyRstOff", (OCSelectorFunc)setDyRstOff, 0 },
+    { "dispShadow", (OCSelectorFunc)dispShadow, 0 },
+    { 0, (OCSelectorFunc)0, 0 },
+};
+
+OCData sUnitData = { "unit", (OCCtorFunc)unit, sUnitProperties, sUnitSelectors };
+
 // us-8003f45c: obj
 // Spawns a battle party object: reads (partyId[, arg2[, arg3]]), toggles the
 // 0x40000 bit of the global flag word around the spawn, throws a VM exception
@@ -1326,6 +1390,28 @@ int gravity(VMThread* pThread, int handle) {
     return 0;
 }
 
+OCProperty sObjProperties[] = {
+    { "x", (OCGetSetFunc)getPosX, (OCGetSetFunc)setPosX, 0 },
+    { "y", (OCGetSetFunc)getPosY, (OCGetSetFunc)setPosY, 0 },
+    { "z", (OCGetSetFunc)getPosZ, (OCGetSetFunc)setPosZ, 0 },
+    { 0, (OCGetSetFunc)0, (OCGetSetFunc)0, 0 },
+};
+
+OCSelector sObjSelectors[] = {
+    { "isValid", (OCSelectorFunc)isValid, 0 },
+    { "setGround", (OCSelectorFunc)setGround, 0 },
+    { "dispOn", (OCSelectorFunc)dispOn, 0 },
+    { "dispOff", (OCSelectorFunc)dispOff, 0 },
+    { "moveMode", (OCSelectorFunc)moveMode, 0 },
+    { "isSetDir", (OCSelectorFunc)isSetDir, 0 },
+    { "setAct", (OCSelectorFunc)setAct, 0 },
+    { "setRot", (OCSelectorFunc)setRot, 0 },
+    { "gravity", (OCSelectorFunc)gravity, 0 },
+    { 0, (OCSelectorFunc)0, 0 },
+};
+
+OCData sObjData = { "obj", (OCCtorFunc)obj, sObjProperties, sObjSelectors };
+
 // us-8003f78c: point
 // OC constructor: creates a map point by kind name and returns its handle
 int point(VMThread* pThread, int handle, int retType) {
@@ -1351,9 +1437,9 @@ int point(VMThread* pThread, int handle, int retType) {
     } else {
         gmGameFlags &= ~0x00040000;
     }
-    if (strcmp(name, &lbl_eu_804FA74C[0x6B]) == 0 || strcmp(name, &lbl_eu_804FA74C[0x54]) == 0) {
-        result = cf::CfGameManager::getOrCreateBdatObj(&lbl_eu_804FA74C[0x6B], (u16)param);
-    } else if (strcmp(name, &lbl_eu_804FA74C[0x79]) == 0) {
+    if (strcmp(name, "FLD_pointlist") == 0 || strcmp(name, "point") == 0) {
+        result = cf::CfGameManager::getOrCreateBdatObj("FLD_pointlist", (u16)param);
+    } else if (strcmp(name, "pointDirect") == 0) {
         result = cf::CfGameManager::createBdatCollisionObj();
     }
     if (!result) {
@@ -1401,6 +1487,31 @@ int pointOffA(VMThread* pThread, int handle) {
     return 0;
 }
 
+OCProperty sPointProperties[] = {
+    { "x", (OCGetSetFunc)getPosX, (OCGetSetFunc)setPosX, 0 },
+    { "y", (OCGetSetFunc)getPosY, (OCGetSetFunc)setPosY, 0 },
+    { "z", (OCGetSetFunc)getPosZ, (OCGetSetFunc)setPosZ, 0 },
+    { "bdid", (OCGetSetFunc)bdid, (OCGetSetFunc)0, 0 },
+    { 0, (OCGetSetFunc)0, (OCGetSetFunc)0, 0 },
+};
+
+OCSelector sPointSelectors[] = {
+    { "isValid", (OCSelectorFunc)isValid, 0 },
+    { "setGround", (OCSelectorFunc)setGround, 0 },
+    { "dispOn", (OCSelectorFunc)pointOnA, 0 },
+    { "dispOff", (OCSelectorFunc)pointOffA, 0 },
+    { "moveMode", (OCSelectorFunc)moveMode, 0 },
+    { "isSetDir", (OCSelectorFunc)isSetDir, 0 },
+    { "isTalk", (OCSelectorFunc)isTalk, 0 },
+    { "winTalk", (OCSelectorFunc)winTalk, 0 },
+    { "onEvent", (OCSelectorFunc)onEvent, 0 },
+    { "winTalkSelect", (OCSelectorFunc)winTalkSelect, 0 },
+    { "winTalkToSimpleEve", (OCSelectorFunc)winTalkToSimpleEve, 0 },
+    { 0, (OCSelectorFunc)0, 0 },
+};
+
+OCData sPointData = { "point", (OCCtorFunc)point, sPointProperties, sPointSelectors };
+
 // us-8003fa14: effect
 // OC constructor: creates an effect object by kind name. Saves event-flag bit 0x40000
 // aside, forces it per arg3 around the lookup, then restores it.
@@ -1424,9 +1535,9 @@ int effect(VMThread* pThread, int handle, int retType) {
         gmGameFlags &= ~0x00040000;
     }
     cf::CfObject* result = NULL;
-    if (strcmp(name, &lbl_eu_804FA74C[0x85]) == 0 || strcmp(name, &lbl_eu_804FA74C[0x89]) == 0) {
+    if (strcmp(name, "map") == 0 || strcmp(name, "em") == 0) {
         result = cf::CfGameManager::createBattleActor(index, 0);
-    } else if (strcmp(name, &lbl_eu_804FA74C[0x8C]) == 0 || strcmp(name, &lbl_eu_804FA74C[0x93]) == 0) {
+    } else if (strcmp(name, "common") == 0 || strcmp(name, "er") == 0) {
         result = cf::CfGameManager::createNpcActor(index);
     }
     if (!result) {
@@ -1569,6 +1680,29 @@ int setTgt(VMThread* pThread, int handle) {
     return 0;
 }
 
+OCProperty sEffectProperties[] = {
+    { "x", (OCGetSetFunc)getPosX, (OCGetSetFunc)setPosX, 0 },
+    { "y", (OCGetSetFunc)getPosY, (OCGetSetFunc)setPosY, 0 },
+    { "z", (OCGetSetFunc)getPosZ, (OCGetSetFunc)setPosZ, 0 },
+    { "bdid", (OCGetSetFunc)bdid, (OCGetSetFunc)0, 0 },
+    { 0, (OCGetSetFunc)0, (OCGetSetFunc)0, 0 },
+};
+
+OCSelector sEffectSelectors[] = {
+    { "isValid", (OCSelectorFunc)isValid, 0 },
+    { "setGround", (OCSelectorFunc)setGround, 0 },
+    { "isSetDir", (OCSelectorFunc)isSetDir, 0 },
+    { "dispOn", (OCSelectorFunc)pointOnB, 0 },
+    { "dispOff", (OCSelectorFunc)pointOffB, 0 },
+    { "signal", (OCSelectorFunc)signal, 0 },
+    { "setCas", (OCSelectorFunc)setCas, 0 },
+    { "setTgt", (OCSelectorFunc)setTgt, 0 },
+    { "setWeaponCas", (OCSelectorFunc)setWeaponCas, 0 },
+    { 0, (OCSelectorFunc)0, 0 },
+};
+
+OCData sEffectData = { "effect", (OCCtorFunc)effect, sEffectProperties, sEffectSelectors };
+
 // us-8003ff98: attr
 // OC constructor: creates an attribute area (collision object) from a resource id
 int attr(VMThread* pThread, int handle, int retType) {
@@ -1700,7 +1834,7 @@ int inside(VMThread* pThread, int handle) {
     int ok = 0;
     if (target != 0) {
         ok = coll->loadResourceTimed(target, (ml::CVec3*)0,
-                           lbl_eu_80665D44);
+                           0.0f);
         // When the target is an embedded move object, gate on the game state.
         if (ok != 0 && (target->unk64 & 0x2)) {
             if (cf::CfGameManager::isPlayerInEventRange(0) == false) {
@@ -1740,7 +1874,7 @@ int insideNormal(VMThread* pThread, int handle) {
     int ok = 0;
     if (target != 0) {
         ok = coll->loadResourceTimed(target, (ml::CVec3*)0,
-                           lbl_eu_80665D44);
+                           0.0f);
         if (!(target->unk64 & 0x2)) {
             ok = 0;
         }
@@ -1753,187 +1887,39 @@ int insideNormal(VMThread* pThread, int handle) {
 }
 
 // The five OCData records owned by this TU (defined in ocUnit.cpp).
-struct OcUnitPluginArea {
-    OCProperty p0[9];
-    OCSelector s0[48];
-    OCData d0;
-    OCProperty p1[4];
-    OCSelector s1[10];
-    OCData d1;
-    OCProperty p2[5];
-    OCSelector s2[12];
-    OCData d2;
-    OCProperty p3[5];
-    OCSelector s3[10];
-    OCData d3;
-    OCProperty p4[5];
-    OCSelector s4[10];
-    OCData d4;
+OCProperty sAttrProperties[] = {
+    { "x", (OCGetSetFunc)getPosX, (OCGetSetFunc)setPosX, 0 },
+    { "y", (OCGetSetFunc)getPosY, (OCGetSetFunc)setPosY, 0 },
+    { "z", (OCGetSetFunc)getPosZ, (OCGetSetFunc)setPosZ, 0 },
+    { "bdid", (OCGetSetFunc)bdid, (OCGetSetFunc)0, 0 },
+    { 0, (OCGetSetFunc)0, (OCGetSetFunc)0, 0 },
 };
 
-// Retail OC-unit tables/records, emitted as one aggregate in retail order.
-OcUnitPluginArea ocUnitPluginArea = {
-    {
-        { "x", (OCGetSetFunc)getPosX, (OCGetSetFunc)setPosX, 0 },
-        { "y", (OCGetSetFunc)getPosY, (OCGetSetFunc)setPosY, 0 },
-        { "z", (OCGetSetFunc)getPosZ, (OCGetSetFunc)setPosZ, 0 },
-        { "dir", (OCGetSetFunc)dir, (OCGetSetFunc)setObjYaw, 0 },
-        { "name", (OCGetSetFunc)name, (OCGetSetFunc)setObjName, 0 },
-        { "bdid", (OCGetSetFunc)bdid, (OCGetSetFunc)0, 0 },
-        { "ID", (OCGetSetFunc)ID, (OCGetSetFunc)0, 0 },
-        { "HP", (OCGetSetFunc)HP, (OCGetSetFunc)0, 0 },
-        { 0, (OCGetSetFunc)0, (OCGetSetFunc)0, 0 },
-    },
-    {
-        { "isValid", (OCSelectorFunc)isValid, 0 },
-        { "setGround", (OCSelectorFunc)setGround, 0 },
-        { "dispOn", (OCSelectorFunc)dispOn, 0 },
-        { "dispOff", (OCSelectorFunc)dispOff, 0 },
-        { "forceDispOff", (OCSelectorFunc)forceDispOff, 0 },
-        { "dispWeapon", (OCSelectorFunc)dispWeapon, 0 },
-        { "moveMode", (OCSelectorFunc)moveMode, 0 },
-        { "getMoveMode", (OCSelectorFunc)getMoveMode, 0 },
-        { "isSetDir", (OCSelectorFunc)isSetDir, 0 },
-        { "setModeChange", (OCSelectorFunc)setModeChange, 0 },
-        { "walkR", (OCSelectorFunc)walkR, 0 },
-        { "walkIdleTime", (OCSelectorFunc)walkIdleTime, 0 },
-        { "initWalk", (OCSelectorFunc)initWalk, 0 },
-        { "movePoint", (OCSelectorFunc)movePoint, 0 },
-        { "isMoveEnd", (OCSelectorFunc)isMoveEnd, 0 },
-        { "waitMoveEnd", (OCSelectorFunc)waitMoveEnd, 0 },
-        { "moveTo", (OCSelectorFunc)moveTo, 0 },
-        { "loopMotion", (OCSelectorFunc)loopMotion, 0 },
-        { "corpMotion", (OCSelectorFunc)corpMotion, 0 },
-        { "isTalk", (OCSelectorFunc)isTalk, 0 },
-        { "winTalk", (OCSelectorFunc)winTalk, 0 },
-        { "holdTalk", (OCSelectorFunc)holdTalk, 0 },
-        { "winAutoTalk", (OCSelectorFunc)winAutoTalk, 0 },
-        { "onEvent", (OCSelectorFunc)onEvent, 0 },
-        { "onEventAutoTalk", (OCSelectorFunc)onEventAutoTalk, 0 },
-        { "winTalkSelect", (OCSelectorFunc)winTalkSelect, 0 },
-        { "winTalkToSimpleEve", (OCSelectorFunc)winTalkToSimpleEve, 0 },
-        { "setAct", (OCSelectorFunc)setAct, 0 },
-        { "setActSpd", (OCSelectorFunc)setActSpd, 0 },
-        { "lookAt", (OCSelectorFunc)lookAt, 0 },
-        { "turn", (OCSelectorFunc)turn, 0 },
-        { "setPcNpcWeapon", (OCSelectorFunc)setPcNpcWeapon, 0 },
-        { "setPcNpcWeapon2", (OCSelectorFunc)setPcNpcWeapon2, 0 },
-        { "getTargetOC", (OCSelectorFunc)getTargetOC, 0 },
-        { "getTargetID", (OCSelectorFunc)getTargetID, 0 },
-        { "isPC", (OCSelectorFunc)isPC, 0 },
-        { "isNPC", (OCSelectorFunc)isNPC, 0 },
-        { "isENE", (OCSelectorFunc)isENE, 0 },
-        { "isPT", (OCSelectorFunc)isPT, 0 },
-        { "invin", (OCSelectorFunc)invin, 0 },
-        { "setBtlState", (OCSelectorFunc)setBtlState, 0 },
-        { "clearBtlState", (OCSelectorFunc)clearBtlState, 0 },
-        { "setColi", (OCSelectorFunc)setColi, 0 },
-        { "setEye", (OCSelectorFunc)setEye, 0 },
-        { "setGravity", (OCSelectorFunc)setGravity, 0 },
-        { "setDyRstOff", (OCSelectorFunc)setDyRstOff, 0 },
-        { "dispShadow", (OCSelectorFunc)dispShadow, 0 },
-        { 0, (OCSelectorFunc)0, 0 },
-    },
-    { "unit", (OCCtorFunc)unit, ocUnitPluginArea.p0, ocUnitPluginArea.s0 },
-    {
-        { "x", (OCGetSetFunc)getPosX, (OCGetSetFunc)setPosX, 0 },
-        { "y", (OCGetSetFunc)getPosY, (OCGetSetFunc)setPosY, 0 },
-        { "z", (OCGetSetFunc)getPosZ, (OCGetSetFunc)setPosZ, 0 },
-        { 0, (OCGetSetFunc)0, (OCGetSetFunc)0, 0 },
-    },
-    {
-        { "isValid", (OCSelectorFunc)isValid, 0 },
-        { "setGround", (OCSelectorFunc)setGround, 0 },
-        { "dispOn", (OCSelectorFunc)dispOn, 0 },
-        { "dispOff", (OCSelectorFunc)dispOff, 0 },
-        { "moveMode", (OCSelectorFunc)moveMode, 0 },
-        { "isSetDir", (OCSelectorFunc)isSetDir, 0 },
-        { "setAct", (OCSelectorFunc)setAct, 0 },
-        { "setRot", (OCSelectorFunc)setRot, 0 },
-        { "gravity", (OCSelectorFunc)gravity, 0 },
-        { 0, (OCSelectorFunc)0, 0 },
-    },
-    { "obj", (OCCtorFunc)obj, ocUnitPluginArea.p1, ocUnitPluginArea.s1 },
-    {
-        { "x", (OCGetSetFunc)getPosX, (OCGetSetFunc)setPosX, 0 },
-        { "y", (OCGetSetFunc)getPosY, (OCGetSetFunc)setPosY, 0 },
-        { "z", (OCGetSetFunc)getPosZ, (OCGetSetFunc)setPosZ, 0 },
-        { "bdid", (OCGetSetFunc)bdid, (OCGetSetFunc)0, 0 },
-        { 0, (OCGetSetFunc)0, (OCGetSetFunc)0, 0 },
-    },
-    {
-        { "isValid", (OCSelectorFunc)isValid, 0 },
-        { "setGround", (OCSelectorFunc)setGround, 0 },
-        { "dispOn", (OCSelectorFunc)pointOnA, 0 },
-        { "dispOff", (OCSelectorFunc)pointOffA, 0 },
-        { "moveMode", (OCSelectorFunc)moveMode, 0 },
-        { "isSetDir", (OCSelectorFunc)isSetDir, 0 },
-        { "isTalk", (OCSelectorFunc)isTalk, 0 },
-        { "winTalk", (OCSelectorFunc)winTalk, 0 },
-        { "onEvent", (OCSelectorFunc)onEvent, 0 },
-        { "winTalkSelect", (OCSelectorFunc)winTalkSelect, 0 },
-        { "winTalkToSimpleEve", (OCSelectorFunc)winTalkToSimpleEve, 0 },
-        { 0, (OCSelectorFunc)0, 0 },
-    },
-    { "point", (OCCtorFunc)point, ocUnitPluginArea.p2, ocUnitPluginArea.s2 },
-    {
-        { "x", (OCGetSetFunc)getPosX, (OCGetSetFunc)setPosX, 0 },
-        { "y", (OCGetSetFunc)getPosY, (OCGetSetFunc)setPosY, 0 },
-        { "z", (OCGetSetFunc)getPosZ, (OCGetSetFunc)setPosZ, 0 },
-        { "bdid", (OCGetSetFunc)bdid, (OCGetSetFunc)0, 0 },
-        { 0, (OCGetSetFunc)0, (OCGetSetFunc)0, 0 },
-    },
-    {
-        { "isValid", (OCSelectorFunc)isValid, 0 },
-        { "setGround", (OCSelectorFunc)setGround, 0 },
-        { "isSetDir", (OCSelectorFunc)isSetDir, 0 },
-        { "dispOn", (OCSelectorFunc)pointOnB, 0 },
-        { "dispOff", (OCSelectorFunc)pointOffB, 0 },
-        { "signal", (OCSelectorFunc)signal, 0 },
-        { "setCas", (OCSelectorFunc)setCas, 0 },
-        { "setTgt", (OCSelectorFunc)setTgt, 0 },
-        { "setWeaponCas", (OCSelectorFunc)setWeaponCas, 0 },
-        { 0, (OCSelectorFunc)0, 0 },
-    },
-    { "effect", (OCCtorFunc)effect, ocUnitPluginArea.p3, ocUnitPluginArea.s3 },
-    {
-        { "x", (OCGetSetFunc)getPosX, (OCGetSetFunc)setPosX, 0 },
-        { "y", (OCGetSetFunc)getPosY, (OCGetSetFunc)setPosY, 0 },
-        { "z", (OCGetSetFunc)getPosZ, (OCGetSetFunc)setPosZ, 0 },
-        { "bdid", (OCGetSetFunc)bdid, (OCGetSetFunc)0, 0 },
-        { 0, (OCGetSetFunc)0, (OCGetSetFunc)0, 0 },
-    },
-    {
-        { "isValid", (OCSelectorFunc)isValid, 0 },
-        { "setGround", (OCSelectorFunc)setGround, 0 },
-        { "isSetDir", (OCSelectorFunc)isSetDir, 0 },
-        { "dispOn", (OCSelectorFunc)pointOnC, 0 },
-        { "dispOff", (OCSelectorFunc)pointOffC, 0 },
-        { "setSize", (OCSelectorFunc)setSize, 0 },
-        { "setBox", (OCSelectorFunc)setBox, 0 },
-        { "inside", (OCSelectorFunc)inside, 0 },
-        { "insideNormal", (OCSelectorFunc)insideNormal, 0 },
-        { 0, (OCSelectorFunc)0, 0 },
-    },
-    { "attr", (OCCtorFunc)attr, ocUnitPluginArea.p4, ocUnitPluginArea.s4 },
+OCSelector sAttrSelectors[] = {
+    { "isValid", (OCSelectorFunc)isValid, 0 },
+    { "setGround", (OCSelectorFunc)setGround, 0 },
+    { "isSetDir", (OCSelectorFunc)isSetDir, 0 },
+    { "dispOn", (OCSelectorFunc)pointOnC, 0 },
+    { "dispOff", (OCSelectorFunc)pointOffC, 0 },
+    { "setSize", (OCSelectorFunc)setSize, 0 },
+    { "setBox", (OCSelectorFunc)setBox, 0 },
+    { "inside", (OCSelectorFunc)inside, 0 },
+    { "insideNormal", (OCSelectorFunc)insideNormal, 0 },
+    { 0, (OCSelectorFunc)0, 0 },
 };
+
+OCData sAttrData = { "attr", (OCCtorFunc)attr, sAttrProperties, sAttrSelectors };
 
 
 // us-80040664: ocUnitRegist
 // Registers all OC unit plugin functions
 // Register the OC unit: init contexts then vmOCRegist each of the five
 // OCData records in the plugin area.
-extern char sOcUnitPluginArea[];
 void ocUnitRegist() {
-    OcUnitPluginArea* area = (OcUnitPluginArea*)sOcUnitPluginArea;
     ArtsSelect_Clear(ArtsSelect_GetContainer());
-    vmOCRegist(&area->d0);
-    vmOCRegist(&area->d1);
-    vmOCRegist(&area->d2);
-    vmOCRegist(&area->d3);
-    vmOCRegist(&area->d4);
+    vmOCRegist(&sUnitData);
+    vmOCRegist(&sObjData);
+    vmOCRegist(&sPointData);
+    vmOCRegist(&sEffectData);
+    vmOCRegist(&sAttrData);
 }
-
-void cf::CfObjectModel::CfObjectModel_setBoneRotate(int val) { static_cast<cf::CfObjectModel*>(this)->field_BD = val; }
-
-

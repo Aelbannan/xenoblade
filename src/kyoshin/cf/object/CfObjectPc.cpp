@@ -150,24 +150,6 @@ void cf::CfObjectPc::CObjectParam_UnkVirtualFunc4() {
 
 // (body defined below under its retail mangled name)
 
-// Vtable slot 16 override (CfObjectMove vtable): the adjuster thunk passes the
-// CfObjectMove sub-object, and the vtable caller supplies a second int in r4
-// even though the retail mangled name is arg-less. Small args delegate to the
-// base CfObjectMove implementation; larger ones forward a sub-object pointer
-// to cf::CfObjectImplPc::forwardVf0C.
-void cf::CfObjectPc::CfObjectMove_attachEffectSlot(int a, u32 b, int c, u16 d, u8 e) {
-    if (a < 0x2c) {
-        // CfObjectMove sub-object at this+0x3E9C. Forward all five args so
-        // r4-r8 stay live into the base Fv forced-name (retail arity Fv).
-        CfObjectMove::CfObjectMove_attachEffectSlot(a, b, c, d, e);
-    } else {
-        cf::CfObjectImplPc* impl = static_cast<cf::CfObjectImplPc*>(mSubObj38);
-        if (impl != NULL) {
-            impl->forwardVf0C(a, b, c, d, e);
-        }
-    }
-}
-
 // Scans the first six arts-data entries (indices 0..5) for one whose u16
 // flag at +0x1A is non-zero ("occupied"); stops at the first hit.
 void cf::CfObjectPc::scanArtsEntries() {
@@ -256,6 +238,10 @@ void cf::CfObjectPc::setupActionTable() {
     }
     installArts(0, 0);
 }
+
+void cf::CfObjectPc::triggerActionRefreshA() { this->dispatchPlayerBranch(); }
+
+void cf::CfObjectPc::triggerActionRefreshB() { this->dispatchPlayerBranch(); }
 
 
 
@@ -522,6 +508,23 @@ int cf::CfObjectPc::refreshGauge(int flag) {
     return 0;
 }
 
+// Vtable slot 16 override (CfObjectMove vtable): the adjuster thunk passes the
+// CfObjectMove sub-object, and the vtable caller supplies a second int in r4
+// even though the retail mangled name is arg-less. Small args delegate to the
+// base CfObjectMove implementation; larger ones forward a sub-object pointer
+// to cf::CfObjectImplPc::forwardVf0C.
+void cf::CfObjectPc::CfObjectMove_attachEffectSlot(int a, u32 b, int c, u16 d, u8 e) {
+    if (a < 0x2c) {
+        // CfObjectMove sub-object at this+0x3E9C. Forward all five args so
+        // r4-r8 stay live into the base Fv forced-name (retail arity Fv).
+        CfObjectMove::CfObjectMove_attachEffectSlot(a, b, c, d, e);
+    } else {
+        cf::CfObjectImplPc* impl = static_cast<cf::CfObjectImplPc*>(mSubObj38);
+        if (impl != NULL) {
+            impl->forwardVf0C(a, b, c, d, e);
+        }
+    }
+}
 
 
 
@@ -535,6 +538,3 @@ int cf::CfObjectPc::refreshGauge(int flag) {
 
 
 
-void cf::CfObjectPc::triggerActionRefreshA() { this->dispatchPlayerBranch(); }
-
-void cf::CfObjectPc::triggerActionRefreshB() { this->dispatchPlayerBranch(); }

@@ -6,6 +6,11 @@
 #include "kyoshin/cf/CfObjectEnumList.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"
 #include "kyoshin/cf/object/CAIAction.hpp"
+#include "kyoshin/cf/CBattleManager.hpp"
+#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
+#include "kyoshin/cf/object/CBattleState.hpp"
+#include "kyoshin/cf/CfMapEffectManager.hpp"
+#include <PowerPC_EABI_Support/MSL_C/MSL_Common/rand.h>
 // Owner-header decls for imports whose copies were removed from CAIAction.hpp:
 // getArtsSlotRC/getArtsParamRC2 (canonical const void*/short forms) and
 // CtrlObjectParam_GetCharEntry (single owner decl on CArtsInfo.hpp).
@@ -31,15 +36,42 @@
 #include "kyoshin/cf/CtrlRemote.hpp"
 #include "kyoshin/cf/CPartsChange.hpp"
 
+// Loads the AI config table pointer into gAIActionTable and walks the
+// variable-length entries once (copying each art name to a scratch buffer),
+// so that later lookups can rely on the cached table pointer.
+// The AI action table is a little-endian export: its u16 fields are
+// byte-swapped on read.
+static inline u16 aiSwap16(u32 v) { return (u16)(((v >> 8) & 0xFF) | ((v << 8) & 0xFF00)); }
+
+void initAIActionTable(void* tableArg) {
+    cf::CAIActionTable* table = (cf::CAIActionTable*)tableArg;
+    gAIActionTable = table;
+    u32 raw = table->count;
+    s32 count = (s32)aiSwap16(raw);
+    const cf::CAIActionTableEntry* e = table->entries;
+    char name[0x11];
+    for (s32 i = 0; i < count; i++) {
+        std::memcpy(name, e->name, 0x10);
+        name[0x10] = 0;
+        e = (const cf::CAIActionTableEntry*)(e->actions + e->actionCount);
+    }
+}
+
+void clearAIActionTable() {
+    gAIActionTable = 0;
+}
+
 namespace cf {
 
-CAIAction::CAIAction() {
-    unkAFC = 1;
+CAIAction::CAIAction() : unkAFC(1) {
     ring.unk0 = 1;
-    mArtsName[0] = 0;
-    mArtsNameLen = 0;
+    mArtsName.clear();
     mOwner = 0;
     unkB18 = 0;
+}
+
+void cf::CAIAction::CAIAction_setOwner(cf::CfObjectActor* owner) {
+    mOwner = owner;
 }
 
 } // namespace cf
@@ -65,13 +97,6 @@ void cf::CAIAction::CAIAction_UnkVirtualFunc2(cf::CAIActionSlot* inA, cf::CAIAct
     for (u32 i = 0; i < inB->size(); i++) {
         this->ring.queue.push_back((*inB)[i]);
     }
-}
-
-void clearAIActionTable() {
-    gAIActionTable = 0;
-}
-void cf::CAIAction::CAIAction_setOwner(cf::CfObjectActor* owner) {
-    mOwner = owner;
 }
 
 // Appends a slot to the ring buffer, inserting before the current head
@@ -166,6 +191,15 @@ void cf::CAIAction::ringConsume(u32 index) {
 
     this->ring.erase(index);
 }
+// memset the 160-element x 14-byte action table at +0x21C.
+void cf::CAIAction::resetEntries() {
+    cf::CAIActionEntry* p = ring.entries;
+    for (int i = 0; i < 160; i++) {
+        memset(p, 0, sizeof(cf::CAIActionEntry));
+        p++;
+    }
+}
+
 void cf::CAIAction::storeEntry(int index, int b0, int b1, int b2, int b3, int b4, int b5, int b6,
                                int b7, int b8, int b9, int b10, int flags) {
     ring.entries[index].b0 = b0;
@@ -184,38 +218,7 @@ void cf::CAIAction::storeEntry(int index, int b0, int b1, int b2, int b3, int b4
     if (b5 == 10 || b7 == 10) ring.entries[index].flags |= 1;
     if (b5 == 7 || b7 == 7) ring.entries[index].flags |= 2;
 }
-void cf::CAIAction::clearRingBits0006() {
-    ring.unk4 &= ~0x0006;
-}
 
-// Loads the AI config table pointer into gAIActionTable and walks the
-// variable-length entries once (copying each art name to a scratch buffer),
-// so that later lookups can rely on the cached table pointer.
-// The AI action table is a little-endian export: its u16 fields are
-// byte-swapped on read.
-static inline u16 aiSwap16(u32 v) { return (u16)(((v >> 8) & 0xFF) | ((v << 8) & 0xFF00)); }
-
-void initAIActionTable(void* tableArg) {
-    cf::CAIActionTable* table = (cf::CAIActionTable*)tableArg;
-    gAIActionTable = table;
-    u32 raw = table->count;
-    s32 count = (s32)aiSwap16(raw);
-    const cf::CAIActionTableEntry* e = table->entries;
-    char name[0x11];
-    for (s32 i = 0; i < count; i++) {
-        std::memcpy(name, e->name, 0x10);
-        name[0x10] = 0;
-        e = (const cf::CAIActionTableEntry*)(e->actions + e->actionCount);
-    }
-}
-// memset the 160-element x 14-byte action table at +0x21C.
-void cf::CAIAction::resetEntries() {
-    cf::CAIActionEntry* p = ring.entries;
-    for (int i = 0; i < 160; i++) {
-        memset(p, 0, sizeof(cf::CAIActionEntry));
-        p++;
-    }
-}
 // Probe the actor's state tag (state sub-object vt 0x30) against `id`.
 static inline long aiProbeStatus(cf::CfObjectActor* actor, u32 id) {
     u32 tag = *actor->CActorState::unk4->getStateData();
@@ -229,18 +232,6 @@ static inline int aiStatusActive(cf::CfObjectActor* obj, u32 id) {
 // True when the remote touch bit `id` is clear.
 static inline bool aiTouchBitClear(int id) {
     return !CtrlRemote_TouchBitByArg(id);
-}
-
-void cf::CAIAction::rebootAction() {
-    ring.unk4 |= 4;
-    ring.queue.clear();
-    std::memset(&trailer, 0, 0x20);
-    if (!aiProbeStatus(mOwner, 3) && !aiProbeStatus(mOwner, 0x1C) && !aiProbeStatus(mOwner, 0x805))
-        mOwner->setAnimModeArgs(0x31, 0, -1, 1);
-    cf::CfObjectActor* obj =
-        MapFx_ResolveOwner(findObjectById(mOwner->CObjectParam_getSelfObjectId()));
-    if (obj == mOwner || mOwner->CfObjectActor_sharesMoveFlags(obj))
-        mOwner->CObjectParam_signalActionEnd(0);
 }
 
 // Picks the next AI action for the owning actor into `out`; returns 1 when an
@@ -556,7 +547,7 @@ int cf::CAIAction::judgeAction(const cf::CAIActionEntry* e, cf::CAIActionSlot* o
             u16 id = CItem_getNameIdFromFam(ch->field_02[4]);
             if (id) {
                 BdatValue col = getBdatStringColumnValue((void*)::cf::CfBdat::spItmEquipListFileData,
-                                                 (const char*)&lbl_eu_80501968[1], id);
+                                                 "arm_type", id);
                 if (col.b - 3 != b[i])
                     return 0;
             }
@@ -2867,12 +2858,28 @@ u32 cf::CAIAction::dispatchAct(const cf::CAIActionSlot* cmd) {
 
 
 
+void cf::CAIAction::clearRingBits0006() {
+    ring.unk4 &= ~0x0006;
+}
+
+void cf::CAIAction::rebootAction() {
+    ring.unk4 |= 4;
+    ring.queue.clear();
+    std::memset(&trailer, 0, 0x20);
+    if (!aiProbeStatus(mOwner, 3) && !aiProbeStatus(mOwner, 0x1C) && !aiProbeStatus(mOwner, 0x805))
+        mOwner->setAnimModeArgs(0x31, 0, -1, 1);
+    cf::CfObjectActor* obj =
+        MapFx_ResolveOwner(findObjectById(mOwner->CObjectParam_getSelfObjectId()));
+    if (obj == mOwner || mOwner->CfObjectActor_sharesMoveFlags(obj))
+        mOwner->CObjectParam_signalActionEnd(0);
+}
+
 // Walks the AI config table (*gAIActionTable): finds the entry whose id
 // matches (0x70/0x65 derived from the owner flags when sel == 0, else sel
 // itself) and whose arts id matches (the owner's current arts id when
 // sel == 0, else 0). The table's u16 fields are stored byte-swapped
 // (little-endian export), so they go through aiSwap16 on load. On a hit the action ring is cleared,
-// the art name is recorded (strlen -> mArtsNameLen, strcpy -> mArtsName), and the
+// the art name is recorded (mArtsName), and the
 // entry's 0xC-byte action sub-entries are installed via CAIAction::storeEntry.
 // sel doubles as the lookup id throughout: retail keeps it in one
 // callee-saved register, re-derived to 0x70/0x65/0x63 as the walk proceeds.
@@ -2904,8 +2911,7 @@ void cf::CAIAction::installArts(u32 sel, u32 want) {
                     char name[0x11];
                     std::memcpy(name, e->name, 0x10);
                     name[0x10] = 0;
-                    mArtsNameLen = std::strlen(name);
-                    std::strcpy(mArtsName, name);
+                    mArtsName = name;
                     int j;
                     const cf::CAIActionSubEntry* s = e->actions;
                     for (j = 0; j < e->actionCount; j++) {
@@ -2930,8 +2936,7 @@ void cf::CAIAction::installArts(u32 sel, u32 want) {
             char name[0x11];
             std::memcpy(name, p->name, 0x10);
             name[0x10] = 0;
-            mArtsNameLen = std::strlen(name);
-            std::strcpy(mArtsName, name);
+            mArtsName = name;
             int j;
             const cf::CAIActionSubEntry* s = p->actions;
             for (j = 0; j < p->actionCount; j++) {

@@ -18,20 +18,6 @@
 
 #include "kyoshin/cf/object/CfObjectColl.hpp"  // CfObjectColl::loadResourceTimed
 
-// Retail data symbols (other splits): .sdata2 float/double pool constants
-// used by the OC plugin functions. Declared here (header) per repo
-// convention - never in the .cpp.
-// .sdata2 float/double pool constants shared by the OC plugin functions.
-extern const double lbl_eu_80665C38; // sdata2: int->double magic (2^52 + 2^31)
-
-// 6-entry u32 event-arg table (.rodata, other split) copied into a local
-// buffer by moveMode before indexing.
-extern const u32 lbl_eu_804FA4C0[6];
-
-// .sdata2 float constant passed by insideNormal to CollObjLoadResourceTimed.
-extern const float lbl_eu_80665D44;
-
-
 // Moves an object to pos with the given angle, relative to its move object.
 // Also defined in CfObjectColl.cpp.
 

@@ -75,7 +75,7 @@ namespace cf {
         // functions with hidden args (snapToBone forwards to bindModelTo,
         // setBoneRotate stores field_BD). Decls carry the retail arity.
         virtual void CfObjectModel_snapToBone(cf::CfObject* other, const char* name); //0x1B0
-        virtual void CfObjectModel_setBoneRotate(int flag); //0x1B4
+        virtual void CfObjectModel_setBoneRotate(int flag) { field_BD = flag; } //0x1B4
         virtual u32 CfObjectModel_getBindSource(); //0x1B8 (field_B4 bind source pointer as u32)
         virtual void CfObjectModel_detachEffectSlot(void* arg); //0x1BC
         virtual void CfObjectModel_setModelVisible(int flag); //0x1C0 (mFlags68 bit 21; Move walks +0x6F8)

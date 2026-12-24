@@ -1633,7 +1633,7 @@
   },
   "src/kyoshin/CEquipItemBox.hpp": {
    "extern_c_nonlbl_decl": 1,
-   "void_ptr": 4
+   "void_ptr": 3
   },
   "src/kyoshin/CErrMes.cpp": {
    "extern_cpp_decl": 6,
@@ -1685,9 +1685,7 @@
    "pseudo_member": 1
   },
   "src/kyoshin/CItemBoxGridSubMenu.hpp": {},
-  "src/kyoshin/CItemBoxGrid_Color.hpp": {
-   "extern_c_nonlbl_decl": 1
-  },
+  "src/kyoshin/CItemBoxGrid_Color.hpp": {},
   "src/kyoshin/CItemBoxInfo.cpp": {
    "c_style_prim_ptr_cast": 6,
    "reinterpret_cast": 4,
@@ -2306,7 +2304,7 @@
    "c_style_prim_ptr_cast": 16,
    "c_style_ptr_cast": 7,
    "extern_c_nonlbl_decl": 2,
-   "extern_c_nonlbl_def": 2,
+   "extern_c_nonlbl_def": 1,
    "extern_cpp_decl": 1,
    "ptr_arith": 1,
    "ptr_to_int_cast": 14,
@@ -2967,8 +2965,8 @@
   "src/kyoshin/code_800AA008_Tok.hpp": {},
   "src/kyoshin/code_800B06A4.cpp": {
    "c_style_prim_ptr_cast": 1,
-   "extern_c_nonlbl_def": 2,
-   "extern_cpp_decl": 11,
+   "extern_c_nonlbl_def": 1,
+   "extern_cpp_decl": 2,
    "ptr_to_int_cast": 1,
    "void_ptr": 3
   },
@@ -3458,8 +3456,8 @@
   },
   "src/kyoshin/plugin/ocUnit.cpp": {
    "c_style_prim_ptr_cast": 2,
-   "c_style_ptr_cast": 14,
-   "extern_cpp_decl": 5,
+   "c_style_ptr_cast": 13,
+   "extern_cpp_decl": 3,
    "reinterpret_cast": 1,
    "void_ptr": 4
   },

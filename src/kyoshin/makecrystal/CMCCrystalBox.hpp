@@ -26,29 +26,40 @@ class CEventFile;
 namespace nw4r { namespace lyt { class AnimTransform; class ArcResourceAccessor; class Layout; class Pane; } }
 
 
-// Transient (crystal id, quantity) pair of the aggregation loops
-// (CMCCrystalSelTable::buildIdList, getCrystalSelTopCount). set is emitted
-// out of line after its first user (retail 0x8021BB68).
+// name-guess: (crystal id, quantity) pair of CMCCrystalSelTable::buildIdList. A different
+// type from CMCCrystalAggPair: retail copies it word by word there and never refers to
+// that class's assignment, which stands behind getCrystalSelTopCount.
+struct CMCCrystalIdCount {
+    CMCCrystalIdCount(u16 id = 0, u16 count = 0) : id(id), count(count) {}
+
+    u16 id;     // +0x00
+    u16 count;  // +0x02
+};
+
+// (crystal id, quantity) pair of getCrystalSelTopCount. Its implicit assignment is
+// emitted out of line after that function (retail 0x8021BB68).
 class CMCCrystalAggPair {
 public:
     CMCCrystalAggPair(u16 id = 0, u16 count = 0) : id(id), count(count) {}
-    void set(const CMCCrystalAggPair& other) {
-        id = other.id;
-        count = other.count;
-    }
+    CMCCrystalAggPair(const CMCCrystalAggPair& other) : id(other.id), count(other.count) {}
 
     u16 id;     // +0x00
     u16 count;  // +0x02
 };
 
 // {id, quantity, flag} record of the crystal-grid aggregation
-// (rebuildCrystalGridTable). Copy ctor and set are emitted out of line after
+// (rebuildCrystalGridTable). Assignment and copy ctor are emitted out of line after
 // that function (retail 0x8021AE2C / 0x8021AE48).
 class CMCCrystalGridRec {
 public:
     CMCCrystalGridRec(u16 id = 0, u16 count = 0, u8 flag = 0) : m0(id), m2(count), m4(flag) {}
     CMCCrystalGridRec(const CMCCrystalGridRec& other) : m0(other.m0), m2(other.m2), m4(other.m4) {}
-    void set(const CMCCrystalGridRec& other) { *this = other; }
+    // Written out: retail emits it before the copy ctor, an implicit one comes after.
+    void operator=(const CMCCrystalGridRec& other) {
+        m0 = other.m0;
+        m2 = other.m2;
+        m4 = other.m4;
+    }
 
     u16 m0;  // +0x00 crystal id
     u16 m2;  // +0x02 quantity
@@ -71,7 +82,13 @@ public:
     }
     ~CMCCrystalSelTable() {}
 
-    CItemData* getItem(unsigned int idx);
+    // Placed item at idx (0 past the end).
+    CItemData* getItem(unsigned int idx) {
+        if (idx >= 8) {
+            return 0;
+        }
+        return mItems[(u8)idx];
+    }
     // Aggregated crystal id at idx (0 past the end).
     u16 getId(u8 idx) {
         if (idx >= mIdCount) {

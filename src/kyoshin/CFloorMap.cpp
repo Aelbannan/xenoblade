@@ -35,10 +35,10 @@
 
 u8 sCurrentMapId;
 void* spFloorDataTable;
-GXColorS10 sFloorRowColor0;
-GXColorS10 sFloorRowColor1;
-GXColorS10 sFoundRowColor0;
-GXColorS10 sFoundRowColor1;
+CColorS10 sFloorRowColor0(0xFFFFFFFF);
+CColorS10 sFloorRowColor1(0xFFFFFFFF);
+CColorS10 sFoundRowColor0(0xA08C23FF);
+CColorS10 sFoundRowColor1(0xD9C043FF);
 // Per-map "markerlistNNNN" BDAT table names, indexed by map id - 1.
 const char* markerNameTable[28] = {
     "markerlist0000", "markerlist0101", "markerlist0201", "markerlist0301",
@@ -3201,24 +3201,4 @@ bool CFloorMap::OnFileEvent(CEventFile* event) {
     }
 
     return 0;
-}
-
-// --- hard-symbol stubs (scaffold_hard_symbols) ---
-void sinit_80250CB4() {
-    sFloorRowColor0.a = 0xFF;
-    sFloorRowColor0.b = 0xFF;
-    sFloorRowColor0.g = 0xFF;
-    sFloorRowColor0.r = 0xFF;
-    sFloorRowColor1.a = 0xFF;
-    sFloorRowColor1.b = 0xFF;
-    sFloorRowColor1.g = 0xFF;
-    sFloorRowColor1.r = 0xFF;
-    sFoundRowColor0.a = 0xFF;
-    sFoundRowColor0.b = 0x23;
-    sFoundRowColor0.g = 0x8C;
-    sFoundRowColor0.r = 0xA0;
-    sFoundRowColor1.a = 0xFF;
-    sFoundRowColor1.b = 0x43;
-    sFoundRowColor1.g = 0xC0;
-    sFoundRowColor1.r = 0xD9;
 }

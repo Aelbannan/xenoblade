@@ -48,32 +48,11 @@
 // with extern "C" so MWCC emits the plain names).
 // Float constants in .sdata2, referenced via sda21 reloc.
 
-// Constant records owned by this translation unit; MWCC emits them into .rodata
-// in retail order (each one's first user: rebuildEIBGridPage, calcEIBCountKey,
-// handleEIBConfirm, findEIBEquipSlot, useEIBSelectedItem).
-// name-guess: 24-byte equipment-category word table at retail .rodata:0x8050EF50
-const CEquipItemBoxCatWordTable equipItemBoxCatWordTable = {{ 2, 4, 5, 6, 7, 8 }};
-// name-guess: seven-float display-count scale record at retail .rodata:0x8050EF68
-const CEquipItemBoxF32Record equipItemBoxF32Record = {{ 0.0f, 1.0f, 1.2f, 1.5f, 1.8f, 2.0f, 2.5f }};
-static const CEquipItemBoxMoveTable sEquipMoveSearchTypes = {{ 0x10, 0x100000, 0x200000 }};
-const CEquipItemBoxSlotTable equipItemBoxSlotDefsTable = {{
-    { 2, 0, 0, 1, 0 }, { 4, 0, 0, 4, 0 }, { 5, 0, 0, 5, 0 },
-    { 6, 0, 0, 6, 0 }, { 7, 0, 0, 7, 0 }, { 8, 0, 0, 8, 0 },
-}};
-static const CEquipItemBoxCatTable12 sEquipSlotClearCategories = {{ 2, 4, 5, 6, 7, 8, 2, 4, 5, 6, 7, 8 }};
-
 // varargs name formatter (MWCC keeps the unmangled library name).
 // SysWin name probe + pane-position reader (updateEIBCursorPos tail).
 
 // Initialise a full item grid: clear every cell and reset the header fields.
 CEquipItemGrid::CEquipItemGrid() {
-    // Reset each 8-byte cell to { unk0 = -1, rest = 0 }.
-    CEquipItemData* const end = &mItems[0x400];
-    CEquipItemData* p = mItems;
-    do {
-        setEIBItem(p, -1, 0, 0, 0, 0, 0, 0);
-        p++;
-    } while (p < end);
     count = 0;
     cat = 0;
     _pad2003 = 0;
@@ -82,33 +61,9 @@ CEquipItemGrid::CEquipItemGrid() {
     // Repopulate every cell from a cleared local (round-trips through copy).
     u32 i = 0;
     do {
-        CEquipItemData temp;
-        copyEIBItem(&mItems[(u16)i], setEIBItem(&temp, -1, 0, 0, 0, 0, 0, 0));
+        mItems[(u16)i] = CEquipItemData();
         i++;
     } while (i < 0x400);
-}
-
-// Write a CEquipItemData from 8 separate scalar inputs.
-CEquipItemData* setEIBItem(CEquipItemData* dst, s16 a0, u8 a2, u8 a3, u8 a4, u8 a5, u8 a6, u8 a7) {
-    dst->unk0 = a0;
-    dst->unk2 = a2;
-    dst->unk3 = a3;
-    dst->unk4 = a4;
-    dst->unk5 = a5;
-    dst->unk6 = a6;
-    dst->unk7 = a7;
-    return dst;
-}
-
-// Copy a CEquipItemData struct (src -> dst).
-void copyEIBItem(CEquipItemData* dst, const CEquipItemData* src) {
-    dst->unk0 = src->unk0;
-    dst->unk2 = src->unk2;
-    dst->unk3 = src->unk3;
-    dst->unk4 = src->unk4;
-    dst->unk5 = src->unk5;
-    dst->unk6 = src->unk6;
-    dst->unk7 = src->unk7;
 }
 
 CEquipItemGrid::~CEquipItemGrid() {}
@@ -122,15 +77,11 @@ void CEquipItemGrid::rebuildEIBGridPage(u8 v, u8 b, u8 hi) {
     count = 0;
     _pad2005 = b;
     for (u16 i = 0; i < 0x400; i++) {
-        CEquipItemData temp;
-        copyEIBItem(&mItems[i], setEIBItem(&temp, -1, 0, 0, 0, 0, 0, 0));
+        mItems[i] = CEquipItemData();
         field_2026[i] = 6;
     }
-    CEquipItemBoxCatWordTable cats;
-    char buf[0x20];
     int total = CItemBlock_countKindSlots(v);
     u16 id = 0;
-    CEquipItemBoxCatWordTable catsTemp = equipItemBoxCatWordTable;
     for (; id < total; id++) {
         CItemData* obj = CItem_kindPtr(v, id);
         if (obj == NULL || obj->field_00 == 0) continue;
@@ -138,9 +89,9 @@ void CEquipItemGrid::rebuildEIBGridPage(u8 v, u8 b, u8 hi) {
         cell->unk0 = id;
         if (v == 3) {
             // A crystal: find the equipment it is set in and who wears that.
-            cats = catsTemp;
+            u32 cats[6] = {2, 4, 5, 6, 7, 8};
             for (u8 k = 0; k < 6; k++) {
-                u8 slotCat = cats.w[k];
+                u8 slotCat = cats[k];
                 u16 slotCount = CItemBlock_countKindSlots(slotCat);
                 for (u16 m = 0; m < slotCount; m++) {
                     CItemData* equip = CItem_kindPtr(slotCat, m);
@@ -203,6 +154,7 @@ void CEquipItemGrid::rebuildEIBGridPage(u8 v, u8 b, u8 hi) {
                 case 7: table = ::cf::CfBdat::spItmEquipListFileData; break;
                 case 8: table = ::cf::CfBdat::spItmEquipListFileData; break;
                 }
+                char buf[0x20];
                 if (v == 2) {
                     sprintf(buf, "equip_pc%d", b);
                 } else {
@@ -623,15 +575,20 @@ void CEquipItemGrid::sortEIBGridByPage() {
     }
 }
 
-CEquipItemData* copyEIBItemRet(CEquipItemData* dst, const CEquipItemData* src) {
-    dst->unk0 = src->unk0;
-    dst->unk2 = src->unk2;
-    dst->unk3 = src->unk3;
-    dst->unk4 = src->unk4;
-    dst->unk5 = src->unk5;
-    dst->unk6 = src->unk6;
-    dst->unk7 = src->unk7;
-    return dst;
+// name-guess: exchange two grid cells. Inlined into every sort below; retail keeps no copy,
+// but the three temporaries stand in inline order in each frame and the copy constructor is
+// emitted here, ahead of calcEIBCountKey.
+static void swapEIBCells(CEquipItemData& a, CEquipItemData& b) {
+    CEquipItemData tmp(a);
+    a = CEquipItemData(b);
+    b = CEquipItemData(tmp);
+}
+
+// name-guess: price factor of a crystal's rank. Inline: the table stands once in the
+// file, at this place in .rodata, for all its uses.
+inline float getCrystalRankRate(u8 rank) {
+    float rates[7] = {0.0f, 1.0f, 1.2f, 1.5f, 1.8f, 2.0f, 2.5f};
+    return rates[rank];
 }
 
 // Per-item display-count key: category band selects the computation -
@@ -647,22 +604,17 @@ u32 CEquipItemGrid::calcEIBCountKey(CItemData* item) {
 
     if (type == 3) {
         key = item->getSkillId();
-        u32 rank = item->getRank();
+        u8 rank = item->getRank();
         u32 price = BdatGetU16Direct(::cf::CfBdat::spBtlSkillListFileData, "money", key);
-        CEquipItemBoxF32Record scale = equipItemBoxF32Record;
-        float rate = scale.f[(u8)rank];
+        float rate = getCrystalRankRate(rank);
         result = price * rate;
     } else if (type == 9) {
-        u32 rank = item->getRank();
-        u32 i = 0;
-        CEquipItemBoxF32Record slotScale;
-        CEquipItemBoxF32Record scale = equipItemBoxF32Record;
-        for (; i < 4; i++) {
-            u16 skill = CItem_initItemImplInstances(item)->getSlotSkillId(item, (u8)i);
+        u8 rank = item->getRank();
+        for (u8 i = 0; i < 4; i++) {
+            u16 skill = CItem_initItemImplInstances(item)->getSlotSkillId(item, i);
             if (skill != 0) {
                 u16 price = BdatGetU16Direct(::cf::CfBdat::spBtlSkillListFileData, "money", skill);
-                slotScale = scale;
-                float rate = slotScale.f[(u8)rank];
+                float rate = getCrystalRankRate(rank);
                 result += 0.25f * (price * rate);
             }
         }
@@ -707,12 +659,7 @@ void CEquipItemGrid::sortEIBGridByCat(u32 cat) {
                 u16 keyB = CItem_initItemImplInstances(objB)->getSkillId(objB);
                 u16 keyA = CItem_initItemImplInstances(objA)->getSkillId(objA);
                 if ((u32)keyA > (u32)keyB) {
-                    CEquipItemData tC;
-                    CEquipItemData tB;
-                    CEquipItemData tA;
-                    copyEIBItemRet(&tA, a);
-                    copyEIBItem(a, copyEIBItemRet(&tB, b));
-                    copyEIBItem(b, copyEIBItemRet(&tC, &tA));
+                    swapEIBCells(*a, *b);
                     swapped = 1;
                 }
             } else if (cat == 9) {
@@ -728,21 +675,11 @@ void CEquipItemGrid::sortEIBGridByCat(u32 cat) {
                 }
                 if (kA != 0 || kB != 0) {
                     if (kA > kB) {
-                        CEquipItemData tC;
-                        CEquipItemData tB;
-                        CEquipItemData tA;
-                        copyEIBItemRet(&tA, a);
-                        copyEIBItem(a, copyEIBItemRet(&tB, b));
-                        copyEIBItem(b, copyEIBItemRet(&tC, &tA));
+                        swapEIBCells(*a, *b);
                         swapped = 1;
                     }
                 } else if ((u32)((objA->field_07 >> 2) & 0x3F) > (u32)((objB->field_07 >> 2) & 0x3F)) {
-                    CEquipItemData tC;
-                    CEquipItemData tB;
-                    CEquipItemData tA;
-                    copyEIBItemRet(&tA, a);
-                    copyEIBItem(a, copyEIBItemRet(&tB, b));
-                    copyEIBItem(b, copyEIBItemRet(&tC, &tA));
+                    swapEIBCells(*a, *b);
                     swapped = 1;
                 }
             } else {
@@ -750,12 +687,7 @@ void CEquipItemGrid::sortEIBGridByCat(u32 cat) {
                 kindB = objB->field_00 >> 20;
                 int idA = BdatGetItemId(objA->field_00 >> 20);
                 if (idA > BdatGetItemId(kindB)) {
-                    CEquipItemData tC;
-                    CEquipItemData tB;
-                    CEquipItemData tA;
-                    copyEIBItemRet(&tA, a);
-                    copyEIBItem(a, copyEIBItemRet(&tB, b));
-                    copyEIBItem(b, copyEIBItemRet(&tC, &tA));
+                    swapEIBCells(*a, *b);
                     swapped = 1;
                 }
             }
@@ -775,12 +707,7 @@ void CEquipItemGrid::sortEIBByFlags() {
             CItemData* objA = CItem_kindPtr(cat, a->unk0);
             CItemData* objB = CItem_kindPtr(cat, b->unk0);
             if ((u32)objA->mHalf04 > (u32)objB->mHalf04) {
-                CEquipItemData tC;
-                CEquipItemData tB;
-                CEquipItemData tA;
-                copyEIBItemRet(&tA, a);
-                copyEIBItem(a, copyEIBItemRet(&tB, b));
-                copyEIBItem(b, copyEIBItemRet(&tC, &tA));
+                swapEIBCells(*a, *b);
                 swapped = 1;
             }
         }
@@ -799,12 +726,7 @@ void CEquipItemGrid::sortEIBByCount() {
             CItemData* objA = CItem_kindPtr(cat, a->unk0);
             CItemData* objB = CItem_kindPtr(cat, b->unk0);
             if (calcEIBCountKey(objA) < calcEIBCountKey(objB)) {
-                CEquipItemData tC;
-                CEquipItemData tB;
-                CEquipItemData tA;
-                copyEIBItemRet(&tA, a);
-                copyEIBItem(a, copyEIBItemRet(&tB, b));
-                copyEIBItem(b, copyEIBItemRet(&tC, &tA));
+                swapEIBCells(*a, *b);
                 swapped = 1;
             }
         }
@@ -825,12 +747,7 @@ void CEquipItemGrid::sortEIBByVf08() {
             objB = CItem_kindPtr(cat, b->unk0);
             u16 keyB = objB->getRank();
             if (objA->getRank() < keyB) {
-                CEquipItemData tC;
-                CEquipItemData tB;
-                CEquipItemData tA;
-                copyEIBItemRet(&tA, a);
-                copyEIBItem(a, copyEIBItemRet(&tB, b));
-                copyEIBItem(b, copyEIBItemRet(&tC, &tA));
+                swapEIBCells(*a, *b);
                 swapped = 1;
             }
         }
@@ -855,12 +772,7 @@ void CEquipItemGrid::sortEIBBySkillCategory(int param) {
             u32 eqA = (u32)(valA == param);
             u32 eqB = (u32)(valB == param);
             if (eqA < eqB) {
-                CEquipItemData v;
-                CEquipItemData u;
-                CEquipItemData t;
-                copyEIBItemRet(&t, a);
-                copyEIBItem(a, copyEIBItemRet(&u, b));
-                copyEIBItem(b, copyEIBItemRet(&v, &t));
+                swapEIBCells(*a, *b);
                 swapped = 1;
             }
         }
@@ -885,12 +797,7 @@ void CEquipItemGrid::sortEIBBySkillAttach(int param) {
             u32 eqA = (u32)(valA == param);
             u32 eqB = (u32)(valB == param);
             if (eqA < eqB) {
-                CEquipItemData v;
-                CEquipItemData u;
-                CEquipItemData t;
-                copyEIBItemRet(&t, a);
-                copyEIBItem(a, copyEIBItemRet(&u, b));
-                copyEIBItem(b, copyEIBItemRet(&v, &t));
+                swapEIBCells(*a, *b);
                 swapped = 1;
             }
         }
@@ -912,12 +819,7 @@ void CEquipItemGrid::sortEIBByProg() {
             double keyA = getEIBProgress(objA);
             double keyB = getEIBProgress(objB);
             if (keyA < keyB) {
-                CEquipItemData tC;
-                CEquipItemData tB;
-                CEquipItemData tA;
-                copyEIBItemRet(&tA, a);
-                copyEIBItem(a, copyEIBItemRet(&tB, b));
-                copyEIBItem(b, copyEIBItemRet(&tC, &tA));
+                swapEIBCells(*a, *b);
                 swapped = 1;
             }
         }
@@ -939,12 +841,7 @@ void CEquipItemGrid::sortEIBByVf30() {
             u16 keyB = CItem_initItemImplInstances(objB)->getSlotNum(objB);
             u16 keyA = CItem_initItemImplInstances(objA)->getSlotNum(objA);
             if (keyA < keyB) {
-                CEquipItemData tC;
-                CEquipItemData tB;
-                CEquipItemData tA;
-                copyEIBItemRet(&tA, a);
-                copyEIBItem(a, copyEIBItemRet(&tB, b));
-                copyEIBItem(b, copyEIBItemRet(&tC, &tA));
+                swapEIBCells(*a, *b);
                 swapped = 1;
             }
         }
@@ -966,12 +863,7 @@ void CEquipItemGrid::sortEIBFlagAsc() {
             u32 keyA = hasEIBSlotFlag(objA);
             u32 keyB = hasEIBSlotFlag(objB);
             if (keyA < keyB) {
-                CEquipItemData tC;
-                CEquipItemData tB;
-                CEquipItemData tA;
-                copyEIBItemRet(&tA, a);
-                copyEIBItem(a, copyEIBItemRet(&tB, b));
-                copyEIBItem(b, copyEIBItemRet(&tC, &tA));
+                swapEIBCells(*a, *b);
                 swapped = 1;
             }
         }
@@ -995,12 +887,7 @@ void CEquipItemGrid::sortEIBFlagDesc() {
             u32 keyA = hasEIBSlotFlag(objA);
             u32 keyB = hasEIBSlotFlag(objB);
             if (keyA > keyB) {
-                CEquipItemData tC;
-                CEquipItemData tB;
-                CEquipItemData tA;
-                copyEIBItemRet(&tA, a);
-                copyEIBItem(a, copyEIBItemRet(&tB, b));
-                copyEIBItem(b, copyEIBItemRet(&tC, &tA));
+                swapEIBCells(*a, *b);
                 swapped = 1;
             }
         }
@@ -1024,22 +911,12 @@ void CEquipItemGrid::sortEIBByNameMode(u32 mode) {
             if (mode != 0) {
                 u8 g = _pad2005;
                 if ((keyA == g) < (keyB == g)) {
-                    CEquipItemData tC;
-                    CEquipItemData tB;
-                    CEquipItemData tA;
-                    copyEIBItemRet(&tA, a);
-                    copyEIBItem(a, copyEIBItemRet(&tB, b));
-                    copyEIBItem(b, copyEIBItemRet(&tC, &tA));
+                    swapEIBCells(*a, *b);
                     swapped = 1;
                 }
             } else {
                 if (keyA > keyB) {
-                    CEquipItemData tC;
-                    CEquipItemData tB;
-                    CEquipItemData tA;
-                    copyEIBItemRet(&tA, a);
-                    copyEIBItem(a, copyEIBItemRet(&tB, b));
-                    copyEIBItem(b, copyEIBItemRet(&tC, &tA));
+                    swapEIBCells(*a, *b);
                     swapped = 1;
                 }
             }
@@ -1063,12 +940,7 @@ void CEquipItemGrid::sortEIBByAttLev() {
             wpn = ::cf::CfBdat::spItmWpnListFileData;
             u8 levB = BdatGetU8Direct(wpn, "att_lev", (u16)BdatGetItemId(objB->field_00 >> 20));
             if (levA < levB) {
-                CEquipItemData tC;
-                CEquipItemData tB;
-                CEquipItemData tA;
-                copyEIBItemRet(&tA, a);
-                copyEIBItem(a, copyEIBItemRet(&tB, b));
-                copyEIBItem(b, copyEIBItemRet(&tC, &tA));
+                swapEIBCells(*a, *b);
                 swapped = 1;
             }
         }
@@ -1091,12 +963,7 @@ void CEquipItemGrid::sortEIBByGrdRate() {
             wpn = ::cf::CfBdat::spItmWpnListFileData;
             u8 levB = BdatGetU8Direct(wpn, "grd_rate", (u16)BdatGetItemId(objB->field_00 >> 20));
             if (levA < levB) {
-                CEquipItemData tC;
-                CEquipItemData tB;
-                CEquipItemData tA;
-                copyEIBItemRet(&tA, a);
-                copyEIBItem(a, copyEIBItemRet(&tB, b));
-                copyEIBItem(b, copyEIBItemRet(&tC, &tA));
+                swapEIBCells(*a, *b);
                 swapped = 1;
             }
         }
@@ -1118,12 +985,7 @@ void CEquipItemGrid::sortEIBByArmPhy() {
             u8 valA = BdatGetU8Direct(::cf::CfBdat::spItmEquipListFileData, "arm_phy", kindA);
             u8 valB = BdatGetU8Direct(::cf::CfBdat::spItmEquipListFileData, "arm_phy", kindB);
             if (valA < valB) {
-                CEquipItemData tC;
-                CEquipItemData tB;
-                CEquipItemData tA;
-                copyEIBItemRet(&tA, a);
-                copyEIBItem(a, copyEIBItemRet(&tB, b));
-                copyEIBItem(b, copyEIBItemRet(&tC, &tA));
+                swapEIBCells(*a, *b);
                 swapped = 1;
             }
         }
@@ -1145,12 +1007,7 @@ void CEquipItemGrid::sortEIBByArmEth() {
             u8 valA = BdatGetU8Direct(::cf::CfBdat::spItmEquipListFileData, "arm_eth", kindA);
             u8 valB = BdatGetU8Direct(::cf::CfBdat::spItmEquipListFileData, "arm_eth", kindB);
             if (valA < valB) {
-                CEquipItemData tC;
-                CEquipItemData tB;
-                CEquipItemData tA;
-                copyEIBItemRet(&tA, a);
-                copyEIBItem(a, copyEIBItemRet(&tB, b));
-                copyEIBItem(b, copyEIBItemRet(&tC, &tA));
+                swapEIBCells(*a, *b);
                 swapped = 1;
             }
         }
@@ -1175,12 +1032,7 @@ void CEquipItemGrid::sortEIBByArmType(int key) {
             u32 eqA = (u32)(valA == key);
             u32 eqB = (u32)(valB == key);
             if (eqA < eqB) {
-                CEquipItemData tC;
-                CEquipItemData tB;
-                CEquipItemData tA;
-                copyEIBItemRet(&tA, a);
-                copyEIBItem(a, copyEIBItemRet(&tB, b));
-                copyEIBItem(b, copyEIBItemRet(&tC, &tA));
+                swapEIBCells(*a, *b);
                 swapped = 1;
             }
         }
@@ -1202,12 +1054,7 @@ void CEquipItemGrid::sortEIBByEvaRate() {
             u8 valA = BdatGetU8Direct(::cf::CfBdat::spItmEquipListFileData, "eva_rate", kindA);
             u8 valB = BdatGetU8Direct(::cf::CfBdat::spItmEquipListFileData, "eva_rate", kindB);
             if (valA > valB) {
-                CEquipItemData tC;
-                CEquipItemData tB;
-                CEquipItemData tA;
-                copyEIBItemRet(&tA, a);
-                copyEIBItem(a, copyEIBItemRet(&tB, b));
-                copyEIBItem(b, copyEIBItemRet(&tC, &tA));
+                swapEIBCells(*a, *b);
                 swapped = 1;
             }
         }
@@ -1229,12 +1076,7 @@ void CEquipItemGrid::sortEIBByVf90() {
             u32 keyA = CItem_initItemImplInstances(objA)->getSkillValue(objA);
             u32 keyB = CItem_initItemImplInstances(objB)->getSkillValue(objB);
             if ((u8)keyA < (u8)keyB) {
-                CEquipItemData tC;
-                CEquipItemData tB;
-                CEquipItemData tA;
-                copyEIBItemRet(&tA, a);
-                copyEIBItem(a, copyEIBItemRet(&tB, b));
-                copyEIBItem(b, copyEIBItemRet(&tC, &tA));
+                swapEIBCells(*a, *b);
                 swapped = 1;
             }
         }
@@ -2083,9 +1925,9 @@ void CEquipItemBox::handleEIBConfirm() {
     cf::CtrlObjectParamEntry* entry =
         CtrlObjectParam_GetCharEntry(GetCollectedFlagByte(member));
     if (member < 3) {
-        CEquipItemBoxMoveTable tbl = sEquipMoveSearchTypes;
+        u32 searchTypes[3] = {0x10, 0x100000, 0x200000};
         CfEnumListHolder holder;
-        holder.get()->startEnumObjects(tbl.w[member], 0);
+        holder.get()->startEnumObjects(searchTypes[member], 0);
         if (holder.get()->mObjList.mCount >= 1) {
             cf::CfObjEnumList::sObjInfo* info =
                 static_cast<cf::CfObjEnumList::sObjInfo*>(holder.get()->getEntryAt(0));
@@ -2346,7 +2188,7 @@ void CEquipItemBox::handleEIBNamePane() {
             if (list->GetKind(idx) == 3) {
                 text = list->GetItemName(idx);
             } else {
-                text = BdatGetPtrDirect((const void*)equipItemBoxEquipListFilePtr,
+                text = BdatGetPtrDirect(equipItemBoxEquipListFilePtr,
                                      "help", v);
             }
             mSysWin2.switchKindPane(CSysWin::SYS_WIN_KIND_PANE_2C_SINGLE);
@@ -2460,17 +2302,20 @@ u32 CEquipItemBox::findEIBEquipSlot() {
     items = CtrlObjectParam_GetCharEntry(GetCollectedFlagByte((unk_1fc >> 8) & 0xFF));
     u8 idx = (u8)((u8)unk_1f5 * 5 + unk_1f4);
     target = mGrid.getEIBItemId(idx);
-    CEquipItemBoxSlotTable table = equipItemBoxSlotDefsTable;
-    table.slots[0].item = items->equip.items[5];
-    table.slots[1].item = items->equip.items[0];
-    table.slots[2].item = items->equip.items[1];
-    table.slots[3].item = items->equip.items[2];
-    table.slots[4].item = items->equip.items[3];
-    table.slots[5].item = items->equip.items[4];
+    CEquipItemBoxSlotDef slots[6] = {
+        {2, 0, 0, 1}, {4, 0, 0, 4}, {5, 0, 0, 5},
+        {6, 0, 0, 6}, {7, 0, 0, 7}, {8, 0, 0, 8},
+    };
+    slots[0].item = items->equip.items[5];
+    slots[1].item = items->equip.items[0];
+    slots[2].item = items->equip.items[1];
+    slots[3].item = items->equip.items[2];
+    slots[4].item = items->equip.items[3];
+    slots[5].item = items->equip.items[4];
     for (u8 e = 0; e < 6; e++) {
-        s16 item = table.slots[e].item;
+        s16 item = slots[e].item;
         if (item == -1) continue;
-        CItemData* obj = CItem_kindPtr(table.slots[e].cat, item);
+        CItemData* obj = CItem_kindPtr(slots[e].cat, item);
         if (obj == 0) continue;
         if (obj->field_00 == 0) continue;
         u8 count = (u8)CItem_initItemImplInstances(obj)->getSlotNum(obj);
@@ -2478,7 +2323,7 @@ u32 CEquipItemBox::findEIBEquipSlot() {
             int slot = (s16)CItem_initItemImplInstances(obj)
                            ->getSlotGemId(obj, i);
             if (slot == -1) continue;
-            if (slot == target) return (u8)(i + table.slots[e].extra);
+            if (slot == target) return (u8)(i + slots[e].extra);
         }
     }
     return 0;
@@ -3865,8 +3710,8 @@ bool CEquipItemBox::OnFileEvent(CEventFile* ev) {
         nw4r::lyt::Pane* posPane =
             field_38->GetRootPane()->FindPaneByName("pic_pghole10", true);
         mPgHolePos = posPane->GetTranslate();
-        CopyVec4s(equipItemBox_sortMenuColorSrcTop, PaneMatGetS16QuadByName(field_38, "pic_tbbcof01", 0));
-        CopyVec4s(equipItemBox_sortMenuColorSrcBottom, PaneMatGetS16QuadByName(field_38, "pic_tbbcof01", 1));
+        equipItemBox_sortMenuColorSrcTop = PaneMatGetS16QuadByName(field_38, "pic_tbbcof01", 0);
+        equipItemBox_sortMenuColorSrcBottom = PaneMatGetS16QuadByName(field_38, "pic_tbbcof01", 1);
         equipItemBox_sortMenuTabNeutralTop.a = equipItemBox_sortMenuColorSrcTop.a;
         equipItemBox_sortMenuTabNeutralBottom.a = equipItemBox_sortMenuColorSrcBottom.a;
         equipItemBox_sortMenuTabSelectedTop.a = equipItemBox_sortMenuColorSrcTop.a;
@@ -3910,20 +3755,20 @@ bool CEquipItemBox::OnFileEvent(CEventFile* ev) {
         LayoutSetTextBoxFmtValue(field_38, "txt_eth03", "", 0);
         nw4r::lyt::Pane* paneB =
             field_38->GetRootPane()->FindPaneByName("txt_para01", true);
-        CopyVec4s(equipItemBox_cellLabelNeutralTop, PaneMatGetS16Quad(paneB, 0));
-        CopyVec4s(equipItemBox_cellLabelNeutralBottom, PaneMatGetS16Quad(paneB, 1));
+        equipItemBox_cellLabelNeutralTop = PaneMatGetS16Quad(paneB, 0);
+        equipItemBox_cellLabelNeutralBottom = PaneMatGetS16Quad(paneB, 1);
         equipItemBox_cellLabelMutedTop.a = equipItemBox_cellLabelNeutralTop.a;
         equipItemBox_cellLabelMutedBottom.a = equipItemBox_cellLabelNeutralBottom.a;
         nw4r::lyt::Pane* pane5 =
             field_38->GetRootPane()->FindPaneByName("txt_value02", true);
-        CopyVec4s(equipItemBox_kind48LabelNeutralTop, PaneMatGetS16Quad(pane5, 0));
-        CopyVec4s(equipItemBox_kind48LabelNeutralBottom, PaneMatGetS16Quad(pane5, 1));
+        equipItemBox_kind48LabelNeutralTop = PaneMatGetS16Quad(pane5, 0);
+        equipItemBox_kind48LabelNeutralBottom = PaneMatGetS16Quad(pane5, 1);
         equipItemBox_kind48LabelMutedTop.a = equipItemBox_kind48LabelNeutralTop.a;
         equipItemBox_kind48LabelMutedBottom.a = equipItemBox_kind48LabelNeutralBottom.a;
         nw4r::lyt::Pane* pane79 =
             field_38->GetRootPane()->FindPaneByName("txt_num01", true);
-        CopyVec4s(equipItemBox_sortOptionLabelNeutralTop, PaneMatGetS16Quad(pane79, 0));
-        CopyVec4s(equipItemBox_sortOptionLabelNeutralBottom, PaneMatGetS16Quad(pane79, 1));
+        equipItemBox_sortOptionLabelNeutralTop = PaneMatGetS16Quad(pane79, 0);
+        equipItemBox_sortOptionLabelNeutralBottom = PaneMatGetS16Quad(pane79, 1);
         equipItemBox_sortOptionLabelSelectedTop.a = equipItemBox_sortOptionLabelNeutralTop.a;
         equipItemBox_sortOptionLabelSelectedBottom.a = equipItemBox_sortOptionLabelNeutralBottom.a;
         equipItemBox_sortOptionLabelAltTop.a = equipItemBox_sortOptionLabelNeutralTop.a;
@@ -3985,3 +3830,4 @@ CColorS10 equipItemBox_sortOptionLabelSelectedTop(0x12, 0xa3, 0xe7, 0x0);
 CColorS10 equipItemBox_sortOptionLabelSelectedBottom(0xff, 0xff, 0xff, 0x0);
 CColorS10 equipItemBox_sortOptionLabelAltTop(0xb3, 0x9, 0xc0, 0x0);
 CColorS10 equipItemBox_sortOptionLabelAltBottom(0xff, 0xff, 0xff, 0x0);
+BdatHeader* equipItemBoxEquipListFilePtr;

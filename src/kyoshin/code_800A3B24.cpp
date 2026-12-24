@@ -655,6 +655,35 @@ static inline int probeGround(const ml::CVec3* from, ml::CVec3* point, ml::CVec3
     return hit;
 }
 
+int VecMath_GroundProbeDown(const ml::CVec3* a, ml::CVec3* b, int filter, float f, float g) {
+    // Raise the point by 1.5 and drop it onto the ground, or onto the collision
+    // object standing on it when that one is hit first.
+    raisePoint(b, a);
+    ml::CVec3 normal;
+    ml::CVec3 ground(0.0f, -1e+05f, 0.0f);
+    int hit = probeGround(b, &ground, &normal, filter, -f, g);
+    int ret = 1;
+    if (hit != 0) {
+        ml::CVec3 top;
+        ml::CVec3 end = *b + ml::CVec3(0.0f, -f, 0.0f);
+        if (ColiQuerySegment(sEneColiProbe, b, &end, 1, 0) != 0) {
+            top.set(sEneColiProbe->mHitPos);
+            if (ml::CVec3::distSq(*b, top) < ml::CVec3::distSq(*b, ground)) {
+                b->y = 0.2f + top.y;
+            } else {
+                b->y = ground.y;
+            }
+            ret = 0;
+        } else {
+            b->y = ground.y;
+        }
+    } else {
+        b->y = a->y;
+        ret = 0;
+    }
+    return ret;
+}
+
 int VecMath_GroundProbeDual(const ml::CVec3* pos, ml::CVec3* out, s32 flags, float f1, float f2) {
     // Two-way variant of VecMath_GroundProbeDown: probe upward and downward and
     // use the nearer ground height.
@@ -686,34 +715,6 @@ int VecMath_GroundProbeDual(const ml::CVec3* pos, ml::CVec3* out, s32 flags, flo
         }
     } else {
         out->y = pos->y;
-        ret = 0;
-    }
-    return ret;
-}
-int VecMath_GroundProbeDown(const ml::CVec3* a, ml::CVec3* b, int filter, float f, float g) {
-    // Raise the point by 1.5 and drop it onto the ground, or onto the collision
-    // object standing on it when that one is hit first.
-    raisePoint(b, a);
-    ml::CVec3 normal;
-    ml::CVec3 ground(0.0f, -1e+05f, 0.0f);
-    int hit = probeGround(b, &ground, &normal, filter, -f, g);
-    int ret = 1;
-    if (hit != 0) {
-        ml::CVec3 top;
-        ml::CVec3 end = *b + ml::CVec3(0.0f, -f, 0.0f);
-        if (ColiQuerySegment(sEneColiProbe, b, &end, 1, 0) != 0) {
-            top.set(sEneColiProbe->mHitPos);
-            if (ml::CVec3::distSq(*b, top) < ml::CVec3::distSq(*b, ground)) {
-                b->y = 0.2f + top.y;
-            } else {
-                b->y = ground.y;
-            }
-            ret = 0;
-        } else {
-            b->y = ground.y;
-        }
-    } else {
-        b->y = a->y;
         ret = 0;
     }
     return ret;

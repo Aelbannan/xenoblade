@@ -198,6 +198,17 @@ def build_overlay(dst: Path, repo: Path, files: dict[str, str]) -> Path:
     return dst
 
 
+def first_error(text: str) -> str:
+    """The compiler's first error with its source line; warnings come before it in the output."""
+    lines = [l.strip("# \t\r") for l in text.splitlines()]
+    at = next((i for i, l in enumerate(lines) if l.startswith("Error:")), None)
+    if at is None:
+        return next((l for l in lines if l), "no object")[:110]
+    message = next((l for l in lines[at:] if l.strip("Error:^ ")), "error").removeprefix("Error:").strip()
+    source = next((l for l in reversed(lines[:at]) if re.match(r"\d+:", l)), "")
+    return f"{message} | {source}"[:160]
+
+
 def compile_variant(argv: list[str], files: dict[str, str], work: Path, repo: Path = REPO) -> tuple[Path | None, str]:
     work.mkdir(parents=True)
     out = work / "out"
@@ -209,9 +220,7 @@ def compile_variant(argv: list[str], files: dict[str, str], work: Path, repo: Pa
     p = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, errors="replace", check=False)
     obj = out / (Path(cmd[cmd.index("-c") + 1]).stem + ".o")
     if p.returncode or not obj.is_file():
-        lines = [l.strip("# \t\r") for l in (p.stdout + p.stderr).splitlines()]
-        err = [l for l in lines if re.match(r"\(\d+\)|Error:", l) and l.strip("Error:^ ")]
-        return None, (err or [l for l in lines if l] or ["no object"])[0][:110]
+        return None, first_error(p.stdout + p.stderr)
     return obj, ""
 
 

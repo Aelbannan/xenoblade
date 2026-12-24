@@ -190,11 +190,11 @@ void cf::CfObjectEne::CObjectParam_loadRow() {
     g->elemEth = getBdatStringColumnValue(bdat, "elem_eth", this->unk8C_3).b;
     // three redundant column reads follow; the first feeds the +0x73 byte from
     // the raw return (clrlwi 28), the next two are dead with constant stores
-    g->elemTol[3].mBits = (u8)(getBdatStringColumnValue(bdat, "elem_tol", this->unk8C_3).w & 0xF);
+    g->elemTol.mEntries[3].mBits = (u8)(getBdatStringColumnValue(bdat, "elem_tol", this->unk8C_3).w & 0xF);
     getBdatStringColumnValue(bdat, "elem_tol", this->unk8C_3);
-    g->elemTol[0].mBits = 0;
+    g->elemTol.mEntries[0].mBits = 0;
     getBdatStringColumnValue(bdat, "elem_tol", this->unk8C_3);
-    g->elemTol[2].mBits = 0;
+    g->elemTol.mEntries[2].mBits = 0;
     this->mTpAtk = 0;
     this->mTpArts = 0;
     this->mTpAtkDmg = 3;

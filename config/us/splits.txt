@@ -187,7 +187,7 @@ kyoshin/action/CActParamAnim.cpp:
 
 	.data        start:0x805261c8 end:0x80526338
 	.rodata        start:0x804fb058 end:0x804fb078
-	.sbss        start:0x80663d48 end:0x80663d58
+	.sbss        start:0x80663d48 end:0x80663d50
 	.sdata        start:0x806619A8 end:0x806619b8
 	.sdata2     start:0x80665E98 end:0x80665F78
 kyoshin/action/CActParamData.cpp:
@@ -198,6 +198,7 @@ kyoshin/action/CActParamData.cpp:
 	.bss        start:0x805705F0 end:0x80570830
 	.data        start:0x80526338 end:0x80526348
 	.rodata        start:0x804fb078 end:0x804fb088
+	.sbss        start:0x80663d50 end:0x80663d58
 	.sdata        start:0x806619b8 end:0x806619c0
 	.sdata2     start:0x80665f78 end:0x80665fa0
 kyoshin/cf/CMcaFile.cpp:

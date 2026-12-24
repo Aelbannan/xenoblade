@@ -8150,3 +8150,9 @@ Open:
 
 - mpv_umc, mpv_vlc and mpv_mc are finished. The motion code tables are written with two macros, since every loop has the same form. The block copies step their pointers inside the copy macros.
 - CFT_Ycc420plnToY84C44 is written anew from retail, but in plain C: the lane's version with an inline `stfdu` macro matches and is held back, because PLAN.md 17.6 wants evidence that the vendor wrote the function in assembler. The function stays open.
+
+## Batch 85 (2026-12-25, lane w3)
+
+- CActorParam's constructor matches: the four tolerance bytes of the stats blocks are a class of their own (CElemToleranceTable, guessed name). The evidence is that the constructor addresses the end of the bytes apart from the flag word behind them.
+- spCurParamSub belongs to CActParamData.cpp, the only file that uses it. The JP splits already said so.
+- variants.py reports the compile error, not an earlier warning.

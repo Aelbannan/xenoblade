@@ -262,10 +262,6 @@ int copyS16To7C(u32 flags, CActParamData* host, CActParamDataSub* sub, const CAc
 
 // setAnimGate is CActParamAnim::setAnimGate (CActParamAnim.hpp).
 
-// Sub-object currently being evaluated (set by evalParamRecord); the
-// findParamEntry / findParamWide guards read its +0x5C / +0x60 counts.
-extern CActParamDataSub* spCurParamSub;
-
 // hasParamSubObjB / saveParamShadow are now CActParamData members above.
 // (line-neutral placeholder)
 // sActParamTbl19 thunks onto CActParamAnim vt+0xBC / vt+0xC0, guarded by the

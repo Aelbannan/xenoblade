@@ -338,7 +338,7 @@ namespace cf {
         mMoveIndex = 0;
         mMoveSpeedAdd = 0.0f;
 
-        for(int i = 0; i < ARRAY_SIZE(mHateTable.mEntries); i++){
+        for(u32 i = 0; i < ARRAY_SIZE(mHateTable.mEntries); i++){
             mHateTable.mEntries[i].init();
         }
     }

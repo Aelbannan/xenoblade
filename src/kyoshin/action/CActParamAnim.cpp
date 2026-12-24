@@ -523,8 +523,9 @@ void CActParamAnim::switchSubAnim(u32 param, u32 sel, CScnItemAnim* anim,
     f32 leafRate = 1.0f;
     if (this->mData.mSubA.mField00.test(0x4)) {
         leafRate = this->getModelScale();
+        f32 rate = this->getAnimPlayRate();
         f32 kmh = this->mData.mFloat14;
-        leafRate = this->field448 / (kmhToMps(kmh) * framesToSeconds(this->field390)) / leafRate;
+        leafRate = this->field448 / (kmhToMps(kmh) * framesToSeconds(rate)) / leafRate;
     }
     f32 rateScaled = leafRate * this->getAnimSpeedScale() * this->getLeafScale();
     if (this->mData.mSubA.mField00.test(0x1000)) rateScaled = -rateScaled;
@@ -541,8 +542,9 @@ void CActParamAnim::switchSubAnim(u32 param, u32 sel, CScnItemAnim* anim,
         f32 modelScale = this->getModelScale();
         f32 leafRate2 = 1.0f;
         if (this->mData.mSubA.mField00.test(0x4)) {
+            f32 rate = this->getAnimPlayRate();
             f32 kmh = this->mData.mFloat14;
-            leafRate2 = this->field448 / (kmhToMps(kmh) * framesToSeconds(this->field390)) / modelScale;
+            leafRate2 = this->field448 / (kmhToMps(kmh) * framesToSeconds(rate)) / modelScale;
         }
         if (this->mData.mSubA.mField00.test(0x1000)) leafRate2 = -leafRate2;
         this->mModel->setLeafDist7B0(leafRate2 * this->getAnimSpeedScale() * this->getLeafScale());
@@ -1226,7 +1228,7 @@ void CActParamAnim::solveHeadRate() {
     if (field0C.test(0x400000)) {
         if ((this)->alignAnimQuat(&mVec3D8) != 0) {
             if (isSpeedAbove()) {
-                f32 dot = ml::CVec3::dot(mTurnAxis, m * ml::CVec3::unitZ);
+                f32 dot = nw4r::math::VEC3Dot(mTurnAxis, m * ml::CVec3::unitZ);
                 if (dot < 0.0f) {
                     f32 t = 1.0f -
                             (30.0f - field4CC) /
@@ -2030,4 +2032,3 @@ bool CActParamAnim::checkHeightBelow(u32 type) { return false; }
 
 bool CActParamAnim::checkHeightThreshold(u32 type) { return false; }
 
-CActParamDataSub* spCurParamSub;

@@ -353,6 +353,10 @@ inline void CActParamData::logRecord(const ActParamT1Rec* rec) {
     }
 }
 
+// Sub-object being evaluated (set by evalParamRecord); findParamEntry and findParamWide
+// read its entry counts.
+static CActParamDataSub* spCurParamSub;
+
 int CActParamData::evalParamRecord(CActParamRec* data, int sel, u32 gate) {
     CActParamDataSub* sub = sel != 0 ? &mSubB : &mSubA;
     ActParamT1Rec* rec = nextT1Rec(data);

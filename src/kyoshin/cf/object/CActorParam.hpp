@@ -37,6 +37,13 @@ namespace cf {
         u8 mBits;
     };
 
+    // name-guess: the tolerance bytes of a parameter block. That they are a class of
+    // their own shows in the CActorParam ctor: the end of the four bytes and the flag
+    // word behind them are addressed apart.
+    struct CElemToleranceTable {
+        CElemTolerance mEntries[4];
+    };
+
     struct CActorFlags {
         CActorFlags() { flags = 0; }
         u32 flags;
@@ -245,7 +252,7 @@ namespace cf {
         s16 field_30; s16 field_32; s16 field_34; s16 field_36;
         s16 field_38; s16 field_3A; s16 moveSpeed;
         s16 field_3E[8]; // copied as word pairs, like CActorStats::field_60..6E
-        CElemTolerance unk4E[4];
+        CElemToleranceTable unk4E;
     };
 #pragma pack(pop)
 
@@ -311,7 +318,7 @@ namespace cf {
             };
             u32 field_60w[4];
         };
-        CElemTolerance elemTol[4]; // column elem_tol, one bit per element: [0] half effect, [2] absorbed
+        CElemToleranceTable elemTol; // column elem_tol, one bit per element: [0] half effect, [2] absorbed
         CActorFlags flags;
 
         int getAttLev() const { return attLev; }
@@ -684,13 +691,13 @@ inline s16 value16(const cf::CActorStats* bs, int cat) {
 // counter-status loop tests the bits without the u8 narrowing).
 inline bool resistBitPlain(const cf::CActorStats* bs, int idx, int cat) {
     switch (cat) {
-    case 1: case 2: case 3: return (bs->elemTol[idx].mBits & 0x80) != 0;
-    case 4: return (bs->elemTol[idx].mBits & 0x01) != 0;
-    case 5: return (bs->elemTol[idx].mBits & 0x02) != 0;
-    case 6: return (bs->elemTol[idx].mBits & 0x04) != 0;
-    case 7: return (bs->elemTol[idx].mBits & 0x08) != 0;
-    case 8: return (bs->elemTol[idx].mBits & 0x10) != 0;
-    case 9: return (bs->elemTol[idx].mBits & 0x20) != 0;
+    case 1: case 2: case 3: return (bs->elemTol.mEntries[idx].mBits & 0x80) != 0;
+    case 4: return (bs->elemTol.mEntries[idx].mBits & 0x01) != 0;
+    case 5: return (bs->elemTol.mEntries[idx].mBits & 0x02) != 0;
+    case 6: return (bs->elemTol.mEntries[idx].mBits & 0x04) != 0;
+    case 7: return (bs->elemTol.mEntries[idx].mBits & 0x08) != 0;
+    case 8: return (bs->elemTol.mEntries[idx].mBits & 0x10) != 0;
+    case 9: return (bs->elemTol.mEntries[idx].mBits & 0x20) != 0;
     default: return false;
     }
 }

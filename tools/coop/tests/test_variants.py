@@ -73,6 +73,18 @@ class DistanceTest(unittest.TestCase):
         self.assertEqual(V.distance(a, None), 3)
 
 
+class FirstErrorTest(unittest.TestCase):
+    WARNING = "#      Warning:\r\n#   (10124) missing EOL\r\n"
+    ERROR = "#      12:     return foo;\r\n#    Error:            ^^^\r\n#   (10140) undefined identifier 'foo'\r\n"
+
+    def test_the_error_is_reported_with_its_line_and_not_the_warning_before_it(self):
+        self.assertEqual(V.first_error(self.WARNING + self.ERROR), "(10140) undefined identifier 'foo' | 12:     return foo;")
+
+    def test_output_without_an_error_gives_its_first_line(self):
+        self.assertEqual(V.first_error("\nwibo: not found\n"), "wibo: not found")
+        self.assertEqual(V.first_error(""), "no object")
+
+
 class OverlayTest(unittest.TestCase):
     def test_only_the_given_file_changes_and_the_repo_is_untouched(self):
         with tempfile.TemporaryDirectory() as d:

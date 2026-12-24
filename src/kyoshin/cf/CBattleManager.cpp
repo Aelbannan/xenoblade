@@ -455,7 +455,7 @@ static inline void installSlot(cf::CfObjectActor* obj, cf::CfObjectActor* src, u
 
 // Resist bit for an effect category in byte unk70[idx] of the battle params.
 static inline u8 resistMask(const cf::CActorStats* bs, int idx, u8 mask) {
-    return bs->elemTol[idx].mBits & mask;
+    return bs->elemTol.mEntries[idx].mBits & mask;
 }
 static inline bool resistBit(const cf::CActorStats* bs, int idx, int cat) {
     switch (cat) {

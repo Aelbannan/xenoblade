@@ -283,7 +283,6 @@ public:
 };
 
 // Arts-row palette byte store (defined in code_80231950.cpp).
-void ArtsElem_setDataByte(cf::CtrlObjectParamArtsRow* rows, s32 val, u32 idx, u32 sub, u32 off);
 
 // ---- imports folded from the former CMenuArtsSetImports.hpp ----
 // Unit-private import declarations and helper views split out of

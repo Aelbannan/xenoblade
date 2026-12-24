@@ -230,7 +230,7 @@ void CArtsBookItem::Rebuild() {
         // Learn state of the art in the character's current arts row.
         cf::CtrlObjectParamEntry* charData = CtrlObjectParam_GetCharEntry(pc);
         cf::CtrlObjectParamArtsState* cell =
-            &charData->artsRows[(u8)charData->getCurrentRowKey()].arts[slot];
+            &charData->artsTable.rows[(u8)charData->getCurrentRowKey()].arts[slot];
         switch (memoryType) {
         case 1:
             if (cell->mLevel != 0) {
@@ -3646,7 +3646,7 @@ void CItemBoxGrid::DispatchSubmenuConfirm() {
             cf::CtrlObjectParamEntry* save = CtrlObjectParam_GetCharEntry(nameIdx);
             // Learn state of art `artIdx` in the character's current arts row.
             u8 row = save->getCurrentRowKey();
-            cf::CtrlObjectParamArtsState* rec = &save->artsRows[row].arts[artIdx];
+            cf::CtrlObjectParamArtsState* rec = &save->artsTable.rows[row].arts[artIdx];
             BOOL seenNew = 0;
 
             switch (catVal) {
@@ -4671,7 +4671,7 @@ u32 CItemBoxGrid::IsItemTeachable(u16 kind) {
     v = BdatGetU8ByTableKey("pc_arts", "idx", unk);
     cf::CtrlObjectParamEntry* lookup = CtrlObjectParam_GetCharEntry(charId);
     u8 row = (u8)lookup->getCurrentRowKey();
-    cf::CtrlObjectParamArtsState* entry = &lookup->artsRows[row].arts[v];
+    cf::CtrlObjectParamArtsState* entry = &lookup->artsTable.rows[row].arts[v];
     switch (flag) {
     case 1:
         if (entry->mLevel != 0) return 0;

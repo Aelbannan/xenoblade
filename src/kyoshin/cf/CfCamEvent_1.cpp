@@ -249,9 +249,9 @@ cf::CfCam* CfCamEventManager::getSlot(u32 idx) {
     return slots[idx];
 }
 
+#pragma dont_inline on  // noinline-ok: retail calls classId from all three users and inlines functions of similar size next to it
 // Slot of a camera type: 0 follow camera, 1 battle events, 2 lookat/direction/
-// target cameras. Retail calls it from all three users in this file; here it is
-// auto-inlined, which costs releaseMappedSlot and releaseThenFire. Cause unknown.
+// target cameras. Small enough to be auto-inlined, but retail calls it from all three users.
 int CfCamEventManager::classId(int idx) {
     int slot = 0;
     switch (idx) {
@@ -300,6 +300,7 @@ int CfCamEventManager::classId(int idx) {
     }
     return slot;
 }
+#pragma dont_inline reset  // noinline-ok: closes the block above
 
 // True when the global cam state exists and is in a "busy" frame range.
 int CamEvtBusyChk() {
@@ -380,8 +381,8 @@ ml::CVec3 CamEvtCalcAimPoint(cf::CfObject* src) {
 
 // `offset` adjusted by the event flags: pushed sideways out of the body (3), flattened (5)
 // or lowered by a third of the height (8).
-ml::CVec3 CfCamEventManager::adjustOffset(ml::CVec3 offset, const ml::CVec3& extent) {
-    ml::CVec3 result;
+ml::CVec3 CfCamEventManager::adjustOffset(const ml::CVec3& offset, const ml::CVec3& extent) {
+    ml::CVec3 result(offset);
     result = offset;
     if (field_0x4C & 3) {
         if (ml::math::abs(offset.x) < extent.x) {
@@ -419,12 +420,11 @@ void CamEvtSolveAimPair(ml::CVec3& out1, ml::CVec3& out2, cf::CfObjectActor* a, 
         return;
     }
 
-    ml::CVec3 aim = CamEvtCalcAimPoint(a);
     ml::CVec3 extentB;
+    ml::CVec3 aim = CamEvtCalcAimPoint(a);
     if (b != 0) {
         // Look at the middle of the two actors, along the line between them.
-        ml::CVec3 aimB = CamEvtCalcAimPoint(b);
-        aim = (aim + aimB) * 0.5f;
+        aim = (aim + CamEvtCalcAimPoint(b)) * 0.5f;
 
         ml::CVec3* posA = a->CfObject_getPosVector();
         ml::CVec3* posB = b->CfObject_getPosVector();
@@ -988,10 +988,10 @@ cf::CfCam* CamEvtCreateSlotObj(u32 first, cf::CfObject* second, int third, int f
 
     // Rebuild the target slot unless the current cam state already sits in
     // it with a live object.
-    if (!(cfCamEventManagerPtr->field_0x3C == idx &&
-          cfCamEventManagerPtr->slots[idx] != 0)) {
-        if (cfCamEventManagerPtr->slots[idx] == 0) {
-            cfCamEventManagerPtr->stopShake();
+    CfCamEventManager* g = cfCamEventManagerPtr;
+    if (!(g->field_0x3C == idx && g->slots[idx] != 0)) {
+        if (g->slots[idx] == 0) {
+            g->stopShake();
             CfCamEventManager* g2 = cfCamEventManagerPtr;
             if (g2->slots[idx] != 0) g2->releaseSlot(idx);
             g2->field_0x47 = 0;

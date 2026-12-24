@@ -23,7 +23,11 @@ s32 adxibuf = 0;  /* ADXT input */
 s32 adxwk = 0;    /* ADXT work */
 s32 rfb = 0;      /* reference frames */
 s32 tab = 0;      /* output frames */
-/* mwsfd_sisjadr and 0x8C bytes more follow in retail; no retained code uses them. */
+/* No retained code uses what follows.  The JP map names mwsfd_sisjadr.  Of the
+ * 0x8C bytes after it only the size is known: the type is a guess, and it may be
+ * more than one variable. */
+s32 mwsfd_sisjadr = 0;
+s32 mwsfd_unreferenced[35] = {0}; /* name-guess */
 s32 sSfdBufAlign = 0x800; /* name-guess: read size of the stream buffers */
 extern SfdMpvPara sMpvInfo;
 extern SfdAdxtPara sAdxtConfig;
@@ -76,10 +80,12 @@ static void mwsfcre_CalcWorkFrmBuf(MwsfdCrePrm* prm, s32* rfbSiz, s32* tabSiz) {
         *tabSiz = 0;
     } else {
         s32 numFrm = prm->numFrm;
-        s32 width = prm->width;
-        s32 height = prm->height;
+        s32 height;
+        s32 width;
         s32 siz;
 
+        width = prm->width;
+        height = prm->height;
         siz = mwsfcre_CalcFrmSizByFmt(width, height, prm->buffmt);
         *rfbSiz = siz * 2;
         *tabSiz = numFrm * siz;
@@ -155,6 +161,9 @@ s32 mwPlyCalcWorkCprmSfd(MwsfdCrePrm* prm) {
     s32 vibSiz;
     s32 sibSiz;
     s32 stmSiz;
+    s32 numFrm;
+    s32 height;
+    s32 width;
     s32 sfxSiz;
     s32 siz;
 
@@ -171,7 +180,17 @@ s32 mwPlyCalcWorkCprmSfd(MwsfdCrePrm* prm) {
         return 0;
     }
     mwsfcre_CalcWorkStmBuf(prm, &sibSiz, &vibSiz, &aibSiz, &pibSiz, &adxibufSiz, &adxwkSiz);
-    mwsfcre_CalcWorkFrmBuf(prm, &rfbSiz, &tabSiz);
+    if (mwsfcre_IsOuterFrmPoolUsed(prm) == 1) {
+        rfbSiz = 0;
+        tabSiz = 0;
+    } else {
+        numFrm = prm->numFrm;
+        width = prm->width;
+        height = prm->height;
+        siz = mwsfcre_CalcFrmSizByFmt(width, height, prm->buffmt);
+        rfbSiz = siz * 2;
+        tabSiz = numFrm * siz;
+    }
     stmSiz = (sibSiz + 0x40) + (vibSiz + aibSiz + pibSiz + 0x20);
     siz = stmSiz + rfbSiz + tabSiz + adxibufSiz + adxwkSiz + 0x5000;
     sfxSiz = MWSFSFX_CalcHnWorkSiz(prm->width, prm->height);

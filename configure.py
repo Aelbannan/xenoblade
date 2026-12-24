@@ -1554,7 +1554,7 @@ config.libs = [
             Object(Matching, "CriWare/src/sofdec/mwply/mwstm.c"),
             Object(Matching, "CriWare/src/sofdec/mwply/mwsfdsee.c"),
             Object(Matching, "CriWare/src/sofdec/mwply/mwsfdsfx.c", mw_version = "Wii/1.1"),
-            Object(NonMatching, "CriWare/src/sofdec/mwply/mwsfdcre.c", mw_version = "Wii/1.1"),
+            Object(Matching, "CriWare/src/sofdec/mwply/mwsfdcre.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/sofdec/mwply/mwsfdlib.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/sofdec/mwply/mwsfdply.c", mw_version = "Wii/1.1", extra_cflags=["-ipa file"]),  # mwPlyStop inlines mwPlyRequestStop, and mwPlyStartFname inlines mwSfdStopDec; retail defines both after their callers
             Object(Matching, "CriWare/src/sofdec/mwply/mwsfdset.c", mw_version="Wii/1.1"),

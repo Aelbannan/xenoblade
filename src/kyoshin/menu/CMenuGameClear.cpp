@@ -105,7 +105,7 @@ void CMenuGameClear::Init() {
     u8 row = entry3->getCurrentRowKey();
     u8 keys[4] = {37, 38, 39, 40};
     u8 k;
-    cf::CtrlObjectParamArtsRow* artsRow = &entry3->artsRows[row];
+    cf::CtrlObjectParamArtsRow* artsRow = &entry3->artsTable.rows[row];
     for (k = 0; k < 4; k++) {
         u8 arts = BdatGetU8ByTableKey("pc_arts", "idx", keys[k]);
         artsRow->arts[arts].mFlags |= 0xC0;

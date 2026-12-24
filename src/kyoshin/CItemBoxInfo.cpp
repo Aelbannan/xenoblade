@@ -796,7 +796,7 @@ CItemBoxSelRec CItemBoxInfo::BuildSelRec(u32 item) {
     cf::CtrlObjectParamEntry* lookup = CtrlObjectParam_GetCharEntry((u8)count);
     u8 cat = (u8)lookup->getCurrentRowKey();
     rec.flag2 = 0;
-    cf::CtrlObjectParamArtsState* entry = &lookup->artsRows[cat].arts[val];
+    cf::CtrlObjectParamArtsState* entry = &lookup->artsTable.rows[cat].arts[val];
     switch (rec.category) {
         case CItemBoxSelRec::ITEM_SEL_CATEGORY_1: if (entry->mLevel != 0) rec.flag2 = 1; break;
         case CItemBoxSelRec::ITEM_SEL_CATEGORY_2: if ((entry->mFlags >> 7) & 1) rec.flag2 = 1; break;
@@ -4076,7 +4076,7 @@ CItemBoxSelRec CItemBoxInfo2::BuildSelRec(u32 item) {
     cf::CtrlObjectParamEntry* lookup = CtrlObjectParam_GetCharEntry((u8)count);
     u8 cat = (u8)lookup->getCurrentRowKey();
     rec.flag2 = 0;
-    cf::CtrlObjectParamArtsState* entry = &lookup->artsRows[cat].arts[val];
+    cf::CtrlObjectParamArtsState* entry = &lookup->artsTable.rows[cat].arts[val];
     switch (rec.category) {
         case CItemBoxSelRec::ITEM_SEL_CATEGORY_1: if (entry->mLevel != 0) rec.flag2 = 1; break;
         case CItemBoxSelRec::ITEM_SEL_CATEGORY_2: if ((entry->mFlags >> 7) & 1) rec.flag2 = 1; break;

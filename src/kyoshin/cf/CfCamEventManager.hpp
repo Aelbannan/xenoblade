@@ -116,7 +116,7 @@ public:
     void pushCamEntry(u16 frame, const ml::CVec3& pos, const ml::CVec3& target, f32 fov, int kind, int mark);
     void stepShake();
     bool isShakeActive();
-    ml::CVec3 adjustOffset(ml::CVec3 offset, const ml::CVec3& extent);
+    ml::CVec3 adjustOffset(const ml::CVec3& offset, const ml::CVec3& extent);
     int updateFrame();
     int advanceBusy();
     void checkAimAngles();

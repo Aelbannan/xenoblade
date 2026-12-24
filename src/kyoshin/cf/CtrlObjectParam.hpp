@@ -206,6 +206,23 @@ namespace cf {
         u8 dirty;                           // +0x30 // name-guess
         u8 palette[3][8];                   // +0x31 // name-guess
     };
+
+    // The two arts rows of a character, picked by the weapon type's row key
+    // (CtrlObjectParamEntry::getCurrentRowKey). One struct: the save code copies
+    // both rows at once, and the functions below take it as their object.
+    // name-guess (class and members)
+    struct CtrlObjectParamArtsTable {
+        bool isLearned(int row, int art);
+        // Mark an art of a page of eight (flag 0x80, 0x40).
+        void setFlag80(int row, int page, int art);
+        void setFlag40(int row, int page, int art);
+        // Puts an art into a palette slot and marks the row dirty.
+        void setPaletteArt(s32 art, u32 row, u32 palette, u32 slot);
+        // Raises the award events for the arts levels.
+        void checkLevelAwards();
+
+        CtrlObjectParamArtsRow rows[2];
+    };
 #pragma pack(pop)
 
     // Entry header (0x00..0x17B): row ids, equip slots and arts rows. Its
@@ -220,7 +237,7 @@ namespace cf {
             equip.items[4] = -1;
             equip.items[5] = -1;
             memset(equip.stats, 0, sizeof(equip.stats));
-            memset(artsRows, 0, sizeof(artsRows));
+            memset(&artsTable, 0, sizeof(artsTable));
         }
 
         u16  field_00;           // 0x00 row type id (character id)
@@ -233,7 +250,7 @@ namespace cf {
         CtrlObjectParamEquipStats equip;     // 0x1C..0xE7
         // Two 0x49-byte arts rows (selected by the wpn_list row key, see
         // CtrlObjectParam_GetCurrentRowKey).
-        CtrlObjectParamArtsRow artsRows[2];  // 0xE8..0x179
+        CtrlObjectParamArtsTable artsTable;  // 0xE8..0x179
         u8   unk_17A[2];         // 0x17A..0x17B
     };
 
@@ -250,7 +267,7 @@ namespace cf {
         // inlined function (CItem_rebuildBoxTables, equipItem).
         CItemData* getEquipItem(int slot) { return equip.getItem(slot); }
         // name-guess. Retail numbers it like a call result (SArts3042C::getAvailFlag).
-        CtrlObjectParamArtsRow* getArtsRows() { return artsRows; }
+        CtrlObjectParamArtsTable* getArtsTable() { return &artsTable; }
 
         // Resolved bdat resource for an equip slot (equipped row, else the
         // base part row; 0xFFFF = empty).
@@ -304,7 +321,7 @@ namespace cf {
         void syncParamFromActor();
         void applyArtsRankUp(u32 value, u32 a, u32 b);
         void writeArtsCounter(u32 arg2);
-        // Current arts row key (equip.stats[5] +0x1C; selects artsRows[]).
+        // Current arts row key (equip.stats[5] +0x1C; selects a row of artsTable).
         u32 getCurrentRowKey();
         // Equip-slot writes: item index `value` into slot `index` (-1 clears
         // it), with the arts-row and stats refresh; setEquipSlotN forward a
@@ -398,8 +415,3 @@ namespace cf {
 
 } // namespace cf
 
-// Arts-row cell helpers (defined in CfResTboxImpl.cpp): rows is an entry's
-// artsRows; art indexes the learn-state array (page * 8 + art for the setters).
-bool ResTbox_IsCellBitSet(cf::CtrlObjectParamArtsRow* rows, int row, int art);
-extern "C" void ResTbox_SetCellBit80(cf::CtrlObjectParamArtsRow* rows, int row, int page, int art);
-extern "C" void ResTbox_SetCellBit40(cf::CtrlObjectParamArtsRow* rows, int row, int page, int art);

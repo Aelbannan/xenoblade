@@ -7911,3 +7911,11 @@ object is removed as well, as mwld does. Needed for code_800B06A4's string pool 
 - The random scales are statics inside the function that reads them, one per function: three equal 0.005f words next to each other are not one shared constant.
 - Doubted, names guessed: `LODOut48::getSpeed/getTime`, `velocityScale`, `wobbleScale`, `jitterScale`.
 - Doubted: 11 written-out casts from `ml::CVec3*` to `nw4r::math::VEC3*`, the same way CVec3's own members do it. Retail passes these operands without the inline call of our conversion operators. If CVec3 derives from nw4r::math::VEC3, all of them go away. This is tested as its own shared-header job.
+## Batch 56 (2026-12-24, lanes w5 round 5 and w7 round 3)
+
+- cf::CtrlObjectParamArtsTable: the two arts rows of a character are one class. The save code copies both as one struct, and five functions take them as first argument (now isLearned, setFlag80, setFlag40, setPaletteArt, checkLevelAwards; class and member names are guesses).
+- CfCamEvent_1: four more functions. One local assigned again shows in retail as a first temporary in its normal place and the later ones ascending from the frame bottom (InitMoveList, adjustOffset).
+- CfCamEvent_1 classId has dont_inline around it: retail calls it from all three users and inlines functions of similar size in the same stretch. The retail reason is unknown.
+- CriWare mwsfdcre finished. mwPlyCalcWorkCprmSfd has the frame buffer calculation written out, CreateSfd keeps the helper: retail numbers width and height the other way round in the two, so they do not share one body. DOUBT: which of the two has it written out is not determined, both give retail.
+- mwsfdcre .bss tail: `mwsfd_sisjadr` is named by the JP map. The 0x8C bytes after it have no known name or type. Declared as `mwsfd_unreferenced`; it may be several variables.
+- docs/MWCC_PATTERNS.md: how Wii/1.1 numbers and colours values, read from the compiler oracle.

@@ -1422,14 +1422,17 @@ void cf::CtrlMoveEne::InitMoveHook() {
 // state record and commits the entry count / scaled timer.
 void cf::CtrlMoveEne::InitMoveList() {
     cf::CfObjectEne* ene = static_cast<cf::CfObjectEne*>(mpDataPtr->mField28);
+    BdatValue value;
     startMoveList();
-    int matchId = ene->getEneBdatColumn("routeID").h;
+    value = ene->getEneBdatColumn("routeID");
+    int matchId = value.h;
     mMoveEntryCount = 0;
     mCurrMoveEntryIndex = 0;
     field_0x70 = 0;
     field_0x64 = 0.0f;
     field_0x68 = 0.0f;
-    int state = ene->getEneBdatColumn("move_type").b;
+    value = ene->getEneBdatColumn("move_type");
+    int state = value.b;
     if (state >= 0xF) {
         state = 0;
     }
@@ -1444,16 +1447,21 @@ void cf::CtrlMoveEne::InitMoveList() {
     int idx = 0;
     cf::CfMoveSubEntry* entry = mMoveEntries;
     for (int i = 0; i < count; i++) {
-        if (ene->getEneBdatByIndex("routeID", i).h != matchId) {
+        value = ene->getEneBdatByIndex("routeID", i);
+        if (value.h != matchId) {
             continue;
         }
         if (idx < 8) {
-            int flags = ene->getEneBdatByIndex("p_type", i).h;
+            value = ene->getEneBdatByIndex("p_type", i);
+            int flags = value.h;
             if ((flags & 0x200u) != 0) {
                 // Flag row: direct target fields instead of a move-list entry.
-                mGoalPos.x = (f32)ene->getEneBdatByIndex("posX", i).s;
-                mGoalPos.y = (f32)ene->getEneBdatByIndex("posY", i).s;
-                mGoalPos.z = (f32)ene->getEneBdatByIndex("posZ", i).s;
+                value = ene->getEneBdatByIndex("posX", i);
+                mGoalPos.x = (f32)value.s;
+                value = ene->getEneBdatByIndex("posY", i);
+                mGoalPos.y = (f32)value.s;
+                value = ene->getEneBdatByIndex("posZ", i);
+                mGoalPos.z = (f32)value.s;
                 mStateFlags |= 0x2;
                 field_0x70 |= 0x8;
                 if ((flags & 0x8u) != 0) {
@@ -1465,17 +1473,24 @@ void cf::CtrlMoveEne::InitMoveList() {
             } else {
                 // Move-list row: fill the next +0x78 entry (0x14 bytes).
                 entry->mFlags = flags;
-                entry->mPos.x = (f32)ene->getEneBdatByIndex("posX", i).s;
-                entry->mPos.y = (f32)ene->getEneBdatByIndex("posY", i).s;
-                entry->mPos.z = (f32)ene->getEneBdatByIndex("posZ", i).s;
+                value = ene->getEneBdatByIndex("posX", i);
+                entry->mPos.x = (f32)value.s;
+                value = ene->getEneBdatByIndex("posY", i);
+                entry->mPos.y = (f32)value.s;
+                value = ene->getEneBdatByIndex("posZ", i);
+                entry->mPos.z = (f32)value.s;
                 // Column +0x31 is a byte gate: any nonzero value marks the
                 // entry's flags halfword with bit 0x8000.
-                if (ene->getEneBdatByIndex("line_type", i).b != 0) {
+                value = ene->getEneBdatByIndex("line_type", i);
+                if (value.b != 0) {
                     entry->mFlags |= 0x8000;
                 }
-                entry->mWaitTime = ene->getEneBdatByIndex("wait_time", i).b;
-                entry->mPatTime = ene->getEneBdatByIndex("pat_time", i).b;
-                entry->mPatR = (f32)ene->getEneBdatByIndex("patR", i).b;
+                value = ene->getEneBdatByIndex("wait_time", i);
+                entry->mWaitTime = value.b;
+                value = ene->getEneBdatByIndex("pat_time", i);
+                entry->mPatTime = value.b;
+                value = ene->getEneBdatByIndex("patR", i);
+                entry->mPatR = (f32)value.b;
                 idx++;
                 entry++;
             }

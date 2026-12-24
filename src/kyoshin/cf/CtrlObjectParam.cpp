@@ -227,8 +227,8 @@ static void updateWeaponPower(cf::CtrlObjectParamEntry* self) {
 inline void cf::CtrlObjectParamEntry::carryArtsOver(int newType, int oldType) {
     if (oldType != newType) {
         for (int i = 0; i < 8; i++) {
-            artsRows[newType].arts[i] = artsRows[oldType].arts[i];
-            artsRows[newType].palette[0][i] = artsRows[oldType].palette[0][i];
+            artsTable.rows[newType].arts[i] = artsTable.rows[oldType].arts[i];
+            artsTable.rows[newType].palette[0][i] = artsTable.rows[oldType].palette[0][i];
         }
     }
 }
@@ -876,7 +876,7 @@ void cf::CtrlObjectParamEntry::rebuildArtsSet() {
     // Slot the learned arts of the weapon type's row.
     Bdat_GetTable_AA34();
     BdatHeader* artsList = getFP("pc_arts");
-    cf::CtrlObjectParamArtsRow* rows = artsRows;
+    cf::CtrlObjectParamArtsRow* rows = artsTable.rows;
     BdatValue type = getBdatStringColumnValue(cf::CfBdat::spItmWpnListFileData, "wpn_type", weaponRow);
     if (rows[type.b].dirty != 0) {
         for (int i = 0; i < 8; i++) {
@@ -1255,7 +1255,7 @@ int cf::CtrlObjectParamEntry::learnArtsSlots() {
     BdatHeader* itemBdat = ::cf::CfBdat::spItmWpnListFileData;
     u16 rowKey = field_02[5];
     u8 rowIdx = getBdatStringColumnValue(itemBdat, "wpn_type", rowKey).b;
-    row = &artsRows[rowIdx];
+    row = &artsTable.rows[rowIdx];
     for (int gridRow = 0; gridRow < 3; gridRow++) {
         for (int gridCol = 0; gridCol < 8; gridCol++) {
             char col[8] = "arts??";
@@ -1320,7 +1320,7 @@ void cf::CActorParam::CActorParam_UnkVirtualFunc166() {}
 // -- CtrlObjectParam_ClaimArtsSlotRow (us-800a227c) -------------------------------------------
 // Arts-slot update: resolve the actor for the type id, refresh the embedded
 // CActorParam (via CActorParam_copyAll or the 0xA4 slot), then claim a slot in
-// the arts row (artsRows): the bdat columns +0x58/+0x253/+0x109 select the row and
+// the arts row (artsTable): the bdat columns +0x58/+0x253/+0x109 select the row and
 // the art; the first empty palette slot (offset-table order) is stamped with
 // arg2, else a 0x76 fallback takes palette slot 7. Finally re-arms the arts list via
 // rebuildArtsSet and refreshes the actor param again.
@@ -1330,7 +1330,7 @@ void cf::CtrlObjectParamEntry::claimArtsSlotRow(int arg2) {
     cf::CActorParam* actor = findObjB28ById(field_00);
     syncParamFromActorEx(0);
     u16 rowKey = field_02[5];
-    rows = artsRows;
+    rows = artsTable.rows;
     Bdat_GetTable_AA34();
     BdatHeader* fp = getFP("pc_arts");
     BdatValue v = getBdatStringColumnValue(

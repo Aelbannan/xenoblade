@@ -207,10 +207,10 @@ int isVoiceEvent(VMThread* pThread) {
 }
 
 int unlockMonadoArts(VMThread* pThread) {
-    cf::CtrlObjectParamArtsRow* rows = CtrlObjectParam_GetCharEntry(1)->artsRows;
+    cf::CtrlObjectParamArtsTable* arts = CtrlObjectParam_GetCharEntry(1)->getArtsTable();
     for (int i = 0; i < 8; i++) {
-        ResTbox_SetCellBit80(rows, 0, 1, i);
-        ResTbox_SetCellBit40(rows, 0, 1, i);
+        arts->setFlag80(0, 1, i);
+        arts->setFlag40(0, 1, i);
     }
     return 0;
 }

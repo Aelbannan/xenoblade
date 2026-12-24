@@ -2427,7 +2427,7 @@
    "void_ptr": 1
   },
   "src/kyoshin/cf/CtrlObjectParam.hpp": {
-   "extern_c_nonlbl_decl": 3
+   "extern_c_nonlbl_decl": 1
   },
   "src/kyoshin/cf/CtrlObjectParamSymbols.hpp": {},
   "src/kyoshin/cf/CtrlPad.cpp": {

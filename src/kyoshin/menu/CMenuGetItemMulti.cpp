@@ -1864,7 +1864,7 @@ void CMenuGetItemMulti::ShowCat13(int arg2) {
     u8 artIdx = BdatGetU8ByTableKey("pc_arts", "idx", getArts);
     cf::CtrlObjectParamEntry* lookup = CtrlObjectParam_GetCharEntry(pcType);
     u8 row = (u8)lookup->getCurrentRowKey();
-    cf::CtrlObjectParamArtsState* art = &lookup->artsRows[row].arts[artIdx];
+    cf::CtrlObjectParamArtsState* art = &lookup->artsTable.rows[row].arts[artIdx];
     char* rankName = BdatTouchStringCell("MNU_item", "name", 0x2c);
 
     switch (kind) {

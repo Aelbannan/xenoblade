@@ -312,7 +312,6 @@ extern "C" void KizunagramUnpackChart(CPcKizunaCompact* src, cf::CActorParamStat
 struct CfNandSlotIds { u16 ids[6]; };
 struct CfNandEntryItems { s16 items[6]; };
 struct CfNandEntryStats { cf::CtrlObjectParamArtsBlock stats[6]; };
-struct CfNandEntryArts { cf::CtrlObjectParamArtsRow rows[2]; };
 struct CfNandEntryHead {
     u16 field_00;             // 0x000: character id
     CfNandSlotIds field_02;   // 0x002
@@ -320,7 +319,7 @@ struct CfNandEntryHead {
     u16 gap1A;
     CfNandEntryItems items;   // 0x01C
     CfNandEntryStats stats;   // 0x028
-    CfNandEntryArts arts;     // 0x0E8
+    cf::CtrlObjectParamArtsTable arts;  // 0x0E8
 };
 
 // Saved form of one character entry (cf::CtrlObjectParamEntry): the entry head

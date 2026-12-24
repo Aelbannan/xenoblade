@@ -2313,7 +2313,7 @@ void CItemBoxLine::FormatKindDName(u32 itemData) {
     u8 defName = BdatGetU8ByTableKey("pc_arts", "idx", vC);
     cf::CtrlObjectParamEntry* tbl = CtrlObjectParam_GetCharEntry(vB);
     u8 idx = (u8)tbl->getCurrentRowKey();
-    const cf::CtrlObjectParamArtsState* entry = &tbl->artsRows[idx].arts[defName];
+    const cf::CtrlObjectParamArtsState* entry = &tbl->artsTable.rows[idx].arts[defName];
     char* str = BdatTouchStringCell("MNU_item", "name", 44);
     switch (vA) {
     case 1:
@@ -2446,7 +2446,7 @@ int CItemBoxLine::ProbeAvailability(u32 key) {
     cf::CtrlObjectParamEntry* lookup = CtrlObjectParam_GetCharEntry((u8)b);
     u8 cat = (u8)lookup->getCurrentRowKey();
     // Same typed art-row walk as CItemBoxInfo::BuildSelRec.
-    cf::CtrlObjectParamArtsState* entry = &lookup->artsRows[cat].arts[d];
+    cf::CtrlObjectParamArtsState* entry = &lookup->artsTable.rows[cat].arts[d];
 
     switch (a) {
     case 1:

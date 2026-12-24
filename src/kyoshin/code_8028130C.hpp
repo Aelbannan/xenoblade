@@ -2,7 +2,6 @@
 
 #include <types.h>
 
-namespace cf { struct CtrlObjectParamArtsRow; }
 
 // Scenario-log helpers defined in kyoshin/code_8028130C.cpp (C++ linkage;
 // retail emits their mangled names). The argument record types are declared
@@ -34,6 +33,5 @@ void SysWinLog_TickCounter5A();
 
 // code_80283188.cpp
 void SysWinLog_AdvanceTiers(s32 value);
-void SysWinLog_ScanGrid(cf::CtrlObjectParamArtsRow* rows);
 void SysWinLog_ScanSegmentSlots(cf::CActorParamStatusTable* table);
 void SysWinLog_SweepSlotPressure();

@@ -40,17 +40,15 @@ void SysWinLog_AdvanceTiers(s32 value) {
 
 
 // ---------------------------------------------------------------------------
-// SysWinLog_ScanGrid (us-80283240)
+// CtrlObjectParamArtsTable::checkLevelAwards (us-80283240)
 // Scan the first 16 arts levels of both arts rows (two 8-arts halves each)
 // and notify the scenario log at ascending severities; count how many levels
 // are >= 10 and emit a summary gate at 5 / 10 / 16.
 // ---------------------------------------------------------------------------
-void SysWinLog_ScanGrid(cf::CtrlObjectParamArtsRow* rows) {
+void cf::CtrlObjectParamArtsTable::checkLevelAwards() {
     // Declaration order drives MWCC callee-saved coloring (first -> r31);
     // this order reproduces retail's register assignment.
     u8 val;
-    // Alias keeps the parameter in the declaration stream so MWCC colors it
-    // r30 like retail (params otherwise color last).
     cf::CtrlObjectParamArtsRow* p = rows;
     cf::CtrlObjectParamArtsState* p1;
     cf::CtrlObjectParamArtsState* p2;

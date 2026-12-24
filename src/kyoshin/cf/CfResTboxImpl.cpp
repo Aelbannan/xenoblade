@@ -109,16 +109,16 @@ void CfResTboxImpl::ResObj_DispatchState_CCE0() {
 
 cf::CfResTboxImpl::~CfResTboxImpl() {}
 
-bool ResTbox_IsCellBitSet(cf::CtrlObjectParamArtsRow* rows, int row, int art) {
+bool cf::CtrlObjectParamArtsTable::isLearned(int row, int art) {
     return rows[row].arts[art].mLevel != 0;
 }
 
-void ResTbox_SetCellBit80(cf::CtrlObjectParamArtsRow* rows, int row, int page, int art) {
+void cf::CtrlObjectParamArtsTable::setFlag80(int row, int page, int art) {
     cf::CtrlObjectParamArtsState* p = &rows[row].arts[page * 8] + art;
     p->mFlags |= 0x80;
 }
 
-void ResTbox_SetCellBit40(cf::CtrlObjectParamArtsRow* rows, int row, int page, int art) {
+void cf::CtrlObjectParamArtsTable::setFlag40(int row, int page, int art) {
     cf::CtrlObjectParamArtsState* p = &rows[row].arts[page * 8] + art;
     p->mFlags |= 0x40;
 }

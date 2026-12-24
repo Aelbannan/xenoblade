@@ -20,7 +20,7 @@ cf::CVS_THREAD* BattleGaugeTierVoiceGate(cf::CfObjectActor* actor, f32 curVal, f
         return 0;
     }
     // A related gauge action is already in flight -- don't double-trigger.
-    if (actor->CActorParam_isBattleLocked()) {
+    if (actor->isDead()) {
         return 0;
     }
 
@@ -30,8 +30,8 @@ cf::CVS_THREAD* BattleGaugeTierVoiceGate(cf::CfObjectActor* actor, f32 curVal, f
     }
 
     // Normalise the rising gauge value to [0,1] against the object's scale.
-    f32 curNorm = curVal / actor->CActorParam_getArtsScale();
-    f32 prevNorm = prevVal / actor->CActorParam_getArtsScale();
+    f32 curNorm = curVal / actor->getMaxTp();
+    f32 prevNorm = prevVal / actor->getMaxTp();
 
     // Play the matching tier-crossing voice cue the moment a tier is reached.
     int voiceID;

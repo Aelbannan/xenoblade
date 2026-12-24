@@ -45,7 +45,7 @@ namespace cf {
 class CfObjectEff : public CfObject, CScheduleChild {
 public:
     // 0x70-0x8F live in CfObject: mTarget70 (packed type/id, top 5 bits =
-    // type), field_0x74 (manager counter snapshot), mObjectName/
+    // type), mObjectId, mObjectName/
     // mObjectNameLen (effect name), unk8C_3 (effect count; createEffect_
     // passes count-1), field_0x8E (ptmf-table dispatch counter).
     // 0x90: CScheduleChild sub-object (vptr only).
@@ -95,7 +95,7 @@ public:
     virtual float CfObject_getScaledAngle();                        // 0xD8
     virtual void CfObject_setObjScale(float value);                 // 0xDC
     virtual float CfObject_getObjScale();                           // 0xE0
-    virtual void CfObject_UnkVirtualFunc4();                        // 0x60 (per-frame effect update)
+    virtual void CfObject_update();                        // 0x60 (per-frame effect update)
     virtual int CfObject_checkSubReady();    // 0x160 (enabled flag)
     virtual void CfObject_applyMoveYaw(float deg);                  // 0xD4
     virtual void CfObject_setMoveYaw(float value);                  // 0xC8

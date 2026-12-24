@@ -26,9 +26,9 @@
 #include "kyoshin/ObjListAccess.hpp"
 // (The former TU-local voice-dispatch pads are gone. Their slots are
 // recovered: the first dispatched on the actor's CfObjectMove base at +0x3E9C
-// (slots +0x4C / +0x50 = CObjectParam_getSelfObjectId /
-// CObjectParam_signalActionEnd); the second dispatched on the actor itself at
-// slot +0x2BC (= CActorParam_isBattleLocked). The three users below are the
+// (slots +0x4C / +0x50 = CObjectParam_getTargetId /
+// CObjectParam_setTargetId); the second dispatched on the actor itself at
+// slot +0x2BC (= isDead). The three users below are the
 // cf::CChainActor manual-vtable slots +0x68 / +0x6C / +0x70.)
 namespace cf {
     CChain::CChain(){
@@ -157,23 +157,23 @@ void cf::CChain::StartArtsCombo(cf::CfObjectActor* target) {
     if (mHead.field_3 != 0) return;
     mChainCombo.update(target);
     if (mHead.field_8 == 0) return;
-    cf::CActorParam_UnkStruct1* holder = target->CActorParam_getMoveRecord();
-    cf::CAttackParam* arts = holder->unk50;
+    cf::CActorMove* holder = target->getSelectedMove();
+    cf::CAttackParam* arts = holder->mArts;
     mHead.field_9 = isArtsUsable(arts->unk48, 1) ? 0 : 1;
 }
 
 // Raises the damage by the rate of one actor status. name-guess
-static inline void addDamageRate(cf::CActorParam_UnkStruct1* damage, cf::CfObjectActor* obj, int id) {
+static inline void addDamageRate(cf::CActorMove* damage, cf::CfObjectActor* obj, int id) {
     f32 bonus = (f32)damage->getRoundedDamage() * cf::getActorStatusRate(obj, id);
-    damage->unk5C += bonus;
-    damage->unk58 += cf::getActorStatusRate(obj, id);
+    damage->mDamage += bonus;
+    damage->mDamageRate += cf::getActorStatusRate(obj, id);
 }
 
 // Whether the current art has no hit left. name-guess
 static inline int isLastHit(cf::CfObjectActor* obj) {
-    if (obj->CActorParam_getMoveRecord()->unk50 != 0) {
-        int hitCount = obj->CActorParam_getMoveRecord()->unk50->unk44;
-        if (obj->CActorParam_getStatsSlot() < hitCount - 1) return 0;
+    if (obj->getSelectedMove()->mArts != 0) {
+        int hitCount = obj->getSelectedMove()->mArts->unk44;
+        if (obj->getMoveIndex() < hitCount - 1) return 0;
     }
     return 1;
 }
@@ -185,7 +185,7 @@ void cf::CChain::RegisterCombo(cf::CfObjectActor* target) {
     if (target != (actor != 0 ? actor->unk0 : 0)) return;
 
     if (mHead.field_8 != 0) {
-        cf::CActorParam_UnkStruct1* damage = target->CActorParam_getBattleStats();
+        cf::CActorMove* damage = target->getMove();
         if (mHead.field_9 != 0) {
             addDamageRate(damage, target, 0x4A);
             if (mChainMember.HasCount(1) != 0) {
@@ -443,12 +443,12 @@ void cf::CChain::TickChain() {
     case cf::CHAIN_STATE_ACTION_CHECK: {
         s8 index = mHead.field_0;
         mChainTimer1.unk0 = 0x1e;
-        mHead.field_C = getMemberObject(index)->CObjectParam_getSelfObjectId();
+        mHead.field_C = getMemberObject(index)->CObjectParam_getTargetId();
         mHead.field_2++;
         break;
     }
     case cf::CHAIN_STATE_ARTS_CHECK:
-        if (mHead.field_C == getCurrentObject()->CObjectParam_getSelfObjectId()) {
+        if (mHead.field_C == getCurrentObject()->CObjectParam_getTargetId()) {
             if (mChainTimer1.unk0 > 0 || !getCurrentActor()->unk0->hasActorStatus(6)) break;
         } else {
             getCurrentObject()->rebootAction();
@@ -524,7 +524,7 @@ void cf::CChain::AdvanceChainLink() {
     mHead.field_14 = actor->unk0->CfObject_getMoveHeadAngle();
     mChainTimer1.unk0 = 0x96;
     mChainMember.setRunKeys(actor->getRunKey());
-    actor->unk0->CBattleState_clearStatusId(0xeb);
+    actor->unk0->clearStatusId(0xeb);
     cf::CfGameManager::syncBattleState(static_cast<cf::CfObjectMove*>(actor->unk0));
     if (mHead.field_1 != -1) {
         mChainMenu.reinitChainPlayer();
@@ -535,12 +535,12 @@ void cf::CChain::AdvanceChainLink() {
 }
 
 void cf::CChainActor::setRunKey(int key) {
-    unk0->CObjectParam_signalActionEnd(key);
+    unk0->CObjectParam_setTargetId(key);
 }
 
 // Object id of the battle object's target.
 int cf::CChainActor::getRunKey() {
-    return unk0->CObjectParam_getSelfObjectId();
+    return unk0->CObjectParam_getTargetId();
 }
 
 // Waits for the current member to settle, then moves on to its command selection.
@@ -578,7 +578,7 @@ void cf::CChain::TryExtend() {
         int stanceActive;  // name-guess
         if (actor->getCharaId() != 1) {
             stanceActive = 0;
-        } else if ((actor->unk0->unk3374 & 0x4000) == 0 && (actor->unk0->unk3374 & 0x8000) == 0) {
+        } else if ((actor->unk0->mActorFlags & 0x4000) == 0 && (actor->unk0->mActorFlags & 0x8000) == 0) {
             stanceActive = 0;
         } else {
             stanceActive = 1;
@@ -637,7 +637,7 @@ int cf::CChain::TryActivateChain(cf::CfObjectActor* param) {
     if (param == 0) return 0;
     if (CheckActivateReady(param) == 0) return 0;
     mChainActorList.CollectChainable(&mChainMember, param);
-    mChainMember.setRunKeys(param->CObjectParam_getSelfObjectId());
+    mChainMember.setRunKeys(param->CObjectParam_getTargetId());
     mChainMember.StepTargets(1);
     mChainActorList.setMoveLocks(1);
     startChainTimer(&mChainTime,
@@ -787,11 +787,11 @@ int cf::CChain::ScanGimmickArts() {
         // same register (a null entry just faults through the id read).
         obj = static_cast<cf::CfObjectActor*>(node->mItem);
         if (obj->unk8C_3 == 0x9C5) {
-            local = *(int*)static_cast<cf::CObjectState*>(obj->cf::CActorState::unk4)->getStateData();
+            local = *(int*)obj->mObjectState->getStateData();
             if (testActorStatus(obj, &local, 0xA) == 0) return 0;
-            cf::CActorParam_UnkStruct1* holder = obj->CActorParam_getMoveRecord();
-            if (holder->unk50 == 0) return 0;
-            return (holder->unk50->unk77 == 4)
+            cf::CActorMove* holder = obj->getSelectedMove();
+            if (holder->mArts == 0) return 0;
+            return (holder->mArts->unk77 == 4)
                        ? 1
                        : 0;
         }

@@ -39,10 +39,10 @@ f32 cf::CVisionSub::getRoundedMetric() {
         return 0.0f;
 
     cf::CfObjectActor* actor = MapFx_ResolveOwner(findObjectById((int)field_00));
-    if (actor->CBattleState_isStatusActive(0x10) != 0) {
-        cf::CBattleStateEntry* entry = actor->CBattleState_findStatusEntry(0x10);
+    if (actor->isStatusActive(0x10) != 0) {
+        cf::CBattleStateEntry* entry = actor->findStatusEntry(0x10);
         double round;
-        f32 a = entry->unk20;
+        f32 a = entry->mTimeLeft;
         f32 b = field_0C->unk7C;
         f32 sum = a + b;
         if (sum > 0.0f)
@@ -107,7 +107,7 @@ int cf::CVisionSub::isDistinctFrom(cf::CfObjectActor* actor) {
     int result = 0;
     // Pointer compare keeps the call result as the left cmplw operand; an
     // integer compare is commuted by MWCC (retail: cmplw r3, r30).
-    if ((void*)actor->CObjectParam_getSelfObjectId() != target && (void*)actor->field_0x74 != target)
+    if ((void*)actor->CObjectParam_getTargetId() != target && (void*)actor->mObjectId != target)
         result = 1;
     return result;
 }

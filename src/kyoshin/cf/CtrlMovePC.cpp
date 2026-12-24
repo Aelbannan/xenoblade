@@ -574,7 +574,7 @@ int cf::CtrlMovePC::updateTop() {
             && cf::CBattleManager::getInstance()->unk20C8.field_0 == 0
             && cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000) == 0
             && !mObject->hasActorStatus(8)
-            && mObject->CActorParam_getHp() > 0.0f) {
+            && mObject->getHp() > 0.0f) {
             return 1;
         }
     }
@@ -658,9 +658,9 @@ void cf::CtrlMovePC::func_8019A9C4() {
             ml::CVec3 diff;
             diff.sub(*mPlayer->CfObject_getPosVector(), *mObject->CfObject_getPosVector());
             if (400.0f <= diff.lenSq() || 8.0f <= ml::math::abs(diff.y)) {
-                if (mPlayer->CObjectParam_getSelfObjectId() != 0) {
+                if (mPlayer->CObjectParam_getTargetId() != 0) {
                     cf::CfObjectActor* tied = MapFx_ResolveOwner(
-                        findObjectById(mPlayer->CObjectParam_getSelfObjectId()));
+                        findObjectById(mPlayer->CObjectParam_getTargetId()));
                     if (tied != 0) {
                         diff.sub(*tied->CfObject_getPosVector(), *mObject->CfObject_getPosVector());
                         if (400.0f <= diff.lenSq() || 8.0f <= ml::math::abs(diff.y)) {
@@ -758,7 +758,7 @@ void cf::CtrlMovePC::func_8019A9C4() {
     // --- warp next to the leader when stuck, too far away or asked to ---
     diff.sub(mPos, *mObject->CfObject_getPosVector());
     if (mArr124[8] >= 210 || diff.lenSq() >= 10000.0f || (mFlags4C & 0x180u)) {
-        if (mObject->CActorParam_getHp() <= 0.0f) {
+        if (mObject->getHp() <= 0.0f) {
             return;
         }
         mArr124[8] = 0;

@@ -39,13 +39,13 @@ CfObjectPoint::~CfObjectPoint() {
     CfObject_releaseMoveTargets();
 }
 
-void CfObjectPoint::CfObject_UnkVirtualFunc3() {
+void CfObjectPoint::CfObject_reset() {
     setPointEnabled(1);
     mFlag91 = cf::CfObjectPoint::CF_OBJECT_POINT_KIND_NONE;
     mFlag90 = 0;
 }
 
-void CfObjectPoint::CObjectParam_UnkVirtualFunc4() {
+void CfObjectPoint::CObjectParam_loadRow() {
     Bdat_GetTable_AA34();
     u8* fp = (u8*)getFP(mObjectName);
     CObjectParam_setObjectName(getBdatStringColumnValue(fp, "name", unk8C_3).str);
@@ -77,7 +77,7 @@ void CfObjectPoint::CfObject_releaseMoveTargets() {
     mFlags68 &= 0x40000000;
 }
 
-void CfObjectPoint::CfObject_UnkVirtualFunc4() {
+void CfObjectPoint::CfObject_update() {
     setStateBitMask3();
 
     if ((gmGameFlags & 0x01000000) != 0) {

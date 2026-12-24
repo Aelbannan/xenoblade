@@ -1620,7 +1620,7 @@
   "src/kyoshin/COption.hpp": {},
   "src/kyoshin/CPartyMemBudget.hpp": {},
   "src/kyoshin/CPartyState.cpp": {
-   "c_style_prim_ptr_cast": 2,
+   "c_style_prim_ptr_cast": 1,
    "c_style_ptr_cast": 2,
    "extern_c_nonlbl_def": 1,
    "reinterpret_cast": 3,
@@ -1695,7 +1695,7 @@
   "src/kyoshin/CSimpleEveTalkWin.cpp": {
    "c_style_prim_ptr_cast": 1,
    "c_style_ptr_cast": 2,
-   "reinterpret_cast": 10
+   "reinterpret_cast": 8
   },
   "src/kyoshin/CSimpleEveTalkWin.hpp": {},
   "src/kyoshin/CSkipTimer.cpp": {
@@ -2377,43 +2377,34 @@
   "src/kyoshin/cf/object/CActorParam.cpp": {
    "goto_count": 4,
    "memset_this": 1,
-   "pseudo_member": 1,
-   "void_ptr": 1
+   "pseudo_member": 1
   },
   "src/kyoshin/cf/object/CActorParam.hpp": {
-   "c_style_prim_ptr_cast": 1,
    "memset_this": 2,
-   "ptr_pun_deref": 1,
-   "void_ptr": 1
+   "ptr_pun_deref": 1
   },
   "src/kyoshin/cf/object/CActorParamStatusTable.hpp": {},
   "src/kyoshin/cf/object/CActorState.hpp": {},
   "src/kyoshin/cf/object/CBattleState.cpp": {
-   "memset_this": 1,
-   "void_ptr": 1
+   "memset_this": 1
   },
   "src/kyoshin/cf/object/CBattleState.hpp": {
    "memset_this": 1,
-   "void_ptr": 3
+   "void_ptr": 2
   },
   "src/kyoshin/cf/object/CDebugState.hpp": {},
-  "src/kyoshin/cf/object/CObjectParam.hpp": {
-   "void_ptr": 1
-  },
+  "src/kyoshin/cf/object/CObjectParam.hpp": {},
   "src/kyoshin/cf/object/CObjectState.hpp": {
    "void_ptr": 1
   },
   "src/kyoshin/cf/object/CTensionGauge.hpp": {},
   "src/kyoshin/cf/object/CfObject.hpp": {
-   "void_ptr": 2
-  },
-  "src/kyoshin/cf/object/CfObjectActor.cpp": {
-   "reinterpret_cast": 6,
    "void_ptr": 1
   },
+  "src/kyoshin/cf/object/CfObjectActor.cpp": {},
   "src/kyoshin/cf/object/CfObjectActor.hpp": {
    "extern_c_nonlbl_decl": 2,
-   "void_ptr": 2
+   "void_ptr": 1
   },
   "src/kyoshin/cf/object/CfObjectColl.cpp": {
    "extern_c_nonlbl_decl": 2
@@ -2447,21 +2438,21 @@
    "c_style_prim_ptr_cast": 1,
    "c_style_ptr_cast": 1,
    "reinterpret_cast": 5,
-   "void_ptr": 3
+   "void_ptr": 2
   },
   "src/kyoshin/cf/object/CfObjectModel.hpp": {
    "extern_c_nonlbl_decl": 1,
-   "void_ptr": 4
+   "void_ptr": 3
   },
   "src/kyoshin/cf/object/CfObjectModelInline.hpp": {},
   "src/kyoshin/cf/object/CfObjectMove.cpp": {
    "extern_c_nonlbl_def": 1,
    "pseudo_member": 3,
    "reinterpret_cast": 1,
-   "void_ptr": 5
+   "void_ptr": 4
   },
   "src/kyoshin/cf/object/CfObjectMove.hpp": {
-   "void_ptr": 3
+   "void_ptr": 2
   },
   "src/kyoshin/cf/object/CfObjectMoveImports.hpp": {},
   "src/kyoshin/cf/object/CfObjectNpc.cpp": {
@@ -2922,7 +2913,6 @@
   "src/kyoshin/menu/CMenuCollepedia.cpp": {},
   "src/kyoshin/menu/CMenuCollepedia.hpp": {},
   "src/kyoshin/menu/CMenuEnemyState.cpp": {
-   "const_cast": 1,
    "extern_c_nonlbl_def": 1,
    "extern_cpp_decl": 2,
    "pre_include_define": 1,
@@ -3117,7 +3107,7 @@
   "src/kyoshin/plugin/ocThread.cpp": {},
   "src/kyoshin/plugin/ocThread.hpp": {},
   "src/kyoshin/plugin/ocUnit.cpp": {
-   "c_style_prim_ptr_cast": 2,
+   "c_style_prim_ptr_cast": 1,
    "c_style_ptr_cast": 13,
    "extern_cpp_decl": 3,
    "reinterpret_cast": 1,

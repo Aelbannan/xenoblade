@@ -86,9 +86,7 @@ void CSimpleEveTalkWin::Init() {
 
     if (mObjectId != 0) {
         // Real message: fill the five name fields from the talk source.
-        char* msgText = reinterpret_cast<char*>(
-            findObjectById(mObjectId)
-                ->CObjectParam_getParamPtr());
+        const char* msgText = findObjectById(mObjectId)->CObjectParam_getObjectName();
         LayoutSetTextBoxFmtValue(mLayout, "txt_name", msgText, 0);
         LayoutSetTextBoxFmtValue(mLayout, "txt_name_r", msgText, 0);
         LayoutSetTextBoxFmtValue(mLayout, "txt_name_l", msgText, 0);
@@ -320,9 +318,7 @@ void eveTalkWinSetReuseText(CSimpleEveTalkWin* owner,
     if (owner->mObjectId != 0) {
         // Real message: fill the five name fields from the talk source, then
         // start the voice line.
-        char* msgText = reinterpret_cast<char*>(
-            findObjectById(owner->mObjectId)
-                ->CObjectParam_getParamPtr());
+        const char* msgText = findObjectById(owner->mObjectId)->CObjectParam_getObjectName();
         LayoutSetTextBoxFmtValue(owner->mLayout, "txt_name", msgText, 0);
         LayoutSetTextBoxFmtValue(owner->mLayout, "txt_name_r", msgText, 0);
         LayoutSetTextBoxFmtValue(owner->mLayout, "txt_name_l", msgText, 0);

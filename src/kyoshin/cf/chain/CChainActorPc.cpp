@@ -35,7 +35,7 @@ void fillChainStock() {
 // testActorStatus against the actor's current state word (the CfObjectMove
 // sub-object behind CActorState +0x4, slot 0x30 getStateData).
 static inline int isChainActorStatus(cf::CfObjectActor* actor, u32 flag) {
-    u32 v = *(int*)static_cast<cf::CObjectState*>(actor->cf::CActorState::unk4)->getStateData();
+    u32 v = *(int*)actor->mObjectState->getStateData();
     return testActorStatus(actor, &v, flag);
 }
 
@@ -55,32 +55,32 @@ void CChainActorPc::update() {
             setRunKey(findChainBattleActor(this));
         }
         if (getCharaId() == 5) {
-            if (unk0->CBattleState_isStatusActive(0xf0)) {
-                if (unk0->CBattleState_isStatusActive(0xf0)) {
-                    unk0->CBattleState_clearStatusId(0xf0);
+            if (unk0->isStatusActive(0xf0)) {
+                if (unk0->isStatusActive(0xf0)) {
+                    unk0->clearStatusId(0xf0);
                 }
             }
-            if (unk0->CBattleState_isStatusActive(0xf1)) {
-                if (unk0->CBattleState_isStatusActive(0xf1)) {
-                    unk0->CBattleState_clearStatusId(0xf1);
+            if (unk0->isStatusActive(0xf1)) {
+                if (unk0->isStatusActive(0xf1)) {
+                    unk0->clearStatusId(0xf1);
                 }
             }
             if (isChainActorStatus(unk0, 0xb)) {
                 if (isChainActorStatus(unk0, 0xb)) {
-                    unk0->CActorState::unk4->clearStateFlags8(0xb);
+                    unk0->mObjectState->clearStateFlags8(0xb);
                 }
             }
             CfObjectActor* obj = unk0;
-            f32 gauge = obj->CActorParam_getArtsGauge();
-            if (obj->CActorParam_UnkVirtualFunc50() <= gauge) {
+            f32 gauge = obj->getTp();
+            if (obj->getMaxTp() <= gauge) {
                 obj = unk0;
-                obj->CActorParam_setTensionPoints(obj->CActorParam_UnkVirtualFunc50() - 1.0f);
+                obj->setTp(obj->getMaxTp() - 1.0f);
             }
         }
         if (getCharaId() == 6) {
-            if (unk0->CBattleState_isStatusActive(0xf8)) {
-                if (unk0->CBattleState_isStatusActive(0xf8)) {
-                    unk0->CBattleState_clearStatusId(0xf8);
+            if (unk0->isStatusActive(0xf8)) {
+                if (unk0->isStatusActive(0xf8)) {
+                    unk0->clearStatusId(0xf8);
                 }
             }
         }
@@ -122,11 +122,11 @@ void CChainActorPc::setChainMode(u32 arg) {
     u32 bit = unk6C & 1;
     if (arg != bit) {
         if (arg != 0) {
-            if (unk0->CBattleState_isStatusActive(0xeb) != 0) {
-                unk0->CBattleState_clearStatusId(0xeb);
+            if (unk0->isStatusActive(0xeb) != 0) {
+                unk0->clearStatusId(0xeb);
             }
             if (getCharaId() != 4 ? false : (CtrlObjectParam_GetCharEntry(4)->getCurrentRowKey() == 1)) {
-                unk0->CActorParam_applyStoredArtsGauge();
+                unk0->fillTp();
             }
         } else {
             // arg == 0: healing/damage loop over all battle actors
@@ -134,14 +134,14 @@ void CChainActorPc::setChainMode(u32 arg) {
             unk0->mColi.SetMoveEnable(1);
             float healRate = getActorStatusRate(unk0, 0x44);
             if (0.0f < healRate) {
-                if (unk0->CActorParam_isBattleLocked() == 0) {
+                if (unk0->isDead() == 0) {
                     reslist<CfObject*>* list = getListB28();
                     for (reslist<CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
                         CfObjectActor* actor = static_cast<CfObjectActor*>(*it);
-                        if (actor->CActorParam_isBattleLocked() == 0) {
+                        if (actor->isDead() == 0) {
                             float damage = cf::CBattleManager::getInstance()->calcBattleDamage(0, actor, 0);
-                            float dmg = healRate * actor->CActorParam_getDamageScale();
-                            actor->CActorParam_addHp(dmg * damage);
+                            float dmg = healRate * actor->getMaxHp();
+                            actor->addHp(dmg * damage);
                         }
                     }
                 }
@@ -165,7 +165,7 @@ int CChainActorPc::checkReady(int target) {
     if (isLocked() != 0) {
         return 0;
     }
-    if (unk0->CBattleState_isStatusActive(0xf8) != 0) return 0;
+    if (unk0->isStatusActive(0xf8) != 0) return 0;
     return CChainActor::checkReady(target);
 }
 
@@ -223,20 +223,20 @@ int CChainActorPc::getCharaId() {
 // gauge (slot 0x15C) has not dropped below the cap (slot 0x158).
 int CChainActorPc::isLocked() {
     if (getCharaId() == 5) {
-        if (unk0->CBattleState_isStatusActive(0xf0)) {
+        if (unk0->isStatusActive(0xf0)) {
             return 1;
         }
-        if (unk0->CBattleState_isStatusActive(0xf1)) {
+        if (unk0->isStatusActive(0xf1)) {
             return 1;
         }
         CfObjectActor* obj = unk0;
-        u32 id = *(int*)obj->CActorState::unk4->getStateData();
+        u32 id = *(int*)obj->mObjectState->getStateData();
         if (testActorStatus(obj, &id, 0xb)) {
             return 1;
         }
         obj = unk0;
-        f32 gauge = obj->CActorParam_getArtsGauge();
-        if (obj->CActorParam_UnkVirtualFunc50() <= gauge) {
+        f32 gauge = obj->getTp();
+        if (obj->getMaxTp() <= gauge) {
             return 1;
         }
     }
@@ -246,7 +246,7 @@ int CChainActorPc::isLocked() {
 // Stores the run key on the battle object; the primary actor also forwards
 // it to the selector.
 void CChainActorPc::setRunKey(int key) {
-    unk0->CObjectParam_signalActionEnd(key);
+    unk0->CObjectParam_setTargetId(key);
     if (isPrimary() && key != 0) {
         Selector_GetInstance()->issueRequest(0x80000003, 0, key);
     }

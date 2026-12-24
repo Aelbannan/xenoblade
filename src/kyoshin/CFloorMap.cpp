@@ -1500,7 +1500,7 @@ void CFloorMapMarkerLayout::PlaceTypedMarkers() {
                 if (rowId != obj->unk8C_3) continue;
                 foundPos = *static_cast<const nw4r::math::VEC3*>(*obj->CfObject_getPosVector());
                 placed = 1;
-                sprintf(buf, "pic_npc%d", obj->field_0x74);
+                sprintf(buf, "pic_npc%d", obj->mObjectId);
                 found = 1;
                 break;
             }
@@ -1530,7 +1530,7 @@ void CFloorMapMarkerLayout::PlaceTypedMarkers() {
                 if (rowId != obj->unk8C_3) continue;
                 foundPos = *static_cast<const nw4r::math::VEC3*>(*obj->CfObject_getPosVector());
                 placed = 1;
-                sprintf(buf, "pic_point%d", obj->field_0x74);
+                sprintf(buf, "pic_point%d", obj->mObjectId);
                 break;
             }
             break;
@@ -1660,7 +1660,7 @@ void CFloorMapMarkerLayout::PlaceLandmarks() {
         if (!found) continue;
 
         char buf[0x20];
-        sprintf(buf, "pic_point%d", g->field_0x74);
+        sprintf(buf, "pic_point%d", g->mObjectId);
 
         s16 vx = BdatGetS16Direct(::cf::CfBdat::spFldMapListFileData, "minimap_painx", sCurrentMapId);
         s16 vy = BdatGetS16Direct(::cf::CfBdat::spFldMapListFileData, "minimap_painy", sCurrentMapId);
@@ -1714,7 +1714,7 @@ void CFloorMapMarkerLayout::PlaceWorldMarker() {
             for (reslist<cf::CfObject*>::iterator it = glist->begin(); it != glist->end(); ++it) {
                 cf::CfObject* g = *it;
                 vec = *static_cast<const nw4r::math::VEC3*>(*g->CfObject_getPosVector());
-                sprintf(buf, "pic_attr%d", g->field_0x74);
+                sprintf(buf, "pic_attr%d", g->mObjectId);
                 break;
             }
             break;
@@ -1745,7 +1745,7 @@ void CFloorMapMarkerLayout::PlaceWorldMarker() {
                 if ((g->unk64 & 0x4000) != 0 || (g->unk64 & 0x8000) != 0) {
                     if (type == g->unk8C_3) {
                         vec = *static_cast<const nw4r::math::VEC3*>(*g->CfObject_getPosVector());
-                        sprintf(buf, "pic_point%d", g->field_0x74);
+                        sprintf(buf, "pic_point%d", g->mObjectId);
                         break;
                     }
                 }
@@ -1759,7 +1759,7 @@ void CFloorMapMarkerLayout::PlaceWorldMarker() {
                 cf::CfObject* g = *it;
                 if (type == g->unk8C_3) {
                     vec = *static_cast<const nw4r::math::VEC3*>(*g->CfObject_getPosVector());
-                    sprintf(buf, "pic_npc%d", g->field_0x74);
+                    sprintf(buf, "pic_npc%d", g->mObjectId);
                     found = 1;
                     break;
                 }
@@ -1787,7 +1787,7 @@ void CFloorMapMarkerLayout::PlaceWorldMarker() {
                 cf::CfObject* g = *it;
                 if (type == g->unk8C_3) {
                     vec = *static_cast<const nw4r::math::VEC3*>(*g->CfObject_getPosVector());
-                    sprintf(buf, "pic_npc%d", g->field_0x74);
+                    sprintf(buf, "pic_npc%d", g->mObjectId);
                     found = 1;
                     break;
                 }

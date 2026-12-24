@@ -37,7 +37,7 @@ static OrderConfigEntry* resolveFromPlayer() {
     if (handle == NULL) {
         return NULL;
     }
-    int sel = handle->CObjectParam_getSelfObjectId();
+    int sel = handle->CObjectParam_getTargetId();
     cf::CfObjectActor* src = MapFx_ResolveOwner(findObjectById(sel));
     if (src == NULL) {
         return NULL;
@@ -53,7 +53,7 @@ static OrderConfigEntry* resolveFromGimmickList() {
     reslist<cf::CfObject*>* glist = getReslistB48();
     for (reslist<cf::CfObject*>::iterator it = glist->begin(); it != glist->end(); ++it) {
         cf::CfObjectActor* gh = static_cast<cf::CfObjectActor*>(*it);
-        u32 val = *gh->cf::CActorState::unk4->getStateData();
+        u32 val = *gh->mObjectState->getStateData();
         if (testActorStatus(gh, &val, 0x803) != 0) {
             OrderConfigEntry* e = findOrderConfig(gh);
             if (e != NULL) {

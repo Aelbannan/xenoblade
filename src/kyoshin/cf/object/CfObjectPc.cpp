@@ -32,7 +32,7 @@ const float gCharacterGravity = 32.2f;
 // guard), then runs the enable hook.
 cf::CfObjectPc::CfObjectPc() {
     mSubObjB0 = new (CfRes_getAllocHandle()) cf::CfResPcImpl(this);
-    CfObject_UnkVirtualFunc3();
+    CfObject_reset();
 }
 
 // Releases the move targets through the Pc override; the base destructors
@@ -51,7 +51,7 @@ cf::CfObjectPc::~CfObjectPc() {
 void cf::CfObjectPc::setupFrame(u32 arg) {
     static_cast<cf::CfResPcImpl*>(this->mSubObjB0)->loadPcState(arg);
     this->resetArtsState();
-    this->CActorParam_UnkVirtualFunc167();
+    this->loadAttackSet();
     this->dispatchPlayerBranch();
     if (this == cf::CfGameManager::getPlayer(0)) {
         UIBattleReleaseAll();
@@ -73,10 +73,10 @@ void cf::CfObjectPc::setupFrame(u32 arg) {
         if ((int)data->getCurrentRowKey() == 1) {
             col = 0xC;
         }
-        this->unk1629 = getBdatStringColumnValue(file, "tp_atk", col).b;
-        this->unk162A = getBdatStringColumnValue(file, "tp_arts", col).b;
-        this->unk162B = getBdatStringColumnValue(file, "tp_atkdmg", col).b;
-        this->unk162C = getBdatStringColumnValue(file, "tp_artsdmg", col).b;
+        this->mTpAtk = getBdatStringColumnValue(file, "tp_atk", col).b;
+        this->mTpArts = getBdatStringColumnValue(file, "tp_arts", col).b;
+        this->mTpAtkDmg = getBdatStringColumnValue(file, "tp_atkdmg", col).b;
+        this->mTpArtsDmg = getBdatStringColumnValue(file, "tp_artsdmg", col).b;
         data->syncParamFromActorEx(1);
     }
 }
@@ -109,18 +109,18 @@ int cf::CfObjectPc::CfObject_initialize(CfObjectImpl* impl) {
 
 
 void cf::CfObjectPc::CfObject_releaseMoveTargets() {
-    CActorParam_setupActorState();
-    CActorParam_refreshBattleStatus();
-    CActorParam_initStatusCounter();
+    clearRecasts();
+    clearTimedStatuses();
+    initTension();
     // Look up the arts data object for this PC's index, then write the
     // per-entry value at +0x17C from the CActorParam virtual 0x28C result.
     cf::CtrlObjectParamEntry* artsData = CtrlObjectParam_GetCharEntry(
         unk8C_3);
     CActorParam_copyAll(&artsData->mParam,
-CActorParam_getCopyParam());
+getActorParam());
 }
 
-void cf::CfObjectPc::CfObject_UnkVirtualFunc3() {
+void cf::CfObjectPc::CfObject_reset() {
     field_6CC = 1;
     dispatchItemLoad(0x00100000);
     mDamageTimer = 0.0f;
@@ -131,14 +131,14 @@ void cf::CfObjectPc::CfObject_UnkVirtualFunc3() {
 // NOTE: defined as the extern "C" wrapper (not as a member): the adjuster
 // thunks reference the global identifier, and the wrapper also satisfies the
 // vtable slot for the virtual member (same pattern as enablePcFlag).
-void cf::CfObjectPc::CObjectParam_UnkVirtualFunc4() {
+void cf::CfObjectPc::CObjectParam_loadRow() {
     cf::CtrlObjectParamEntry* data = CtrlObjectParam_GetCharEntry(
         unk8C_3);
     // Recomputed lookup: retail keeps both results live (the first feeds
     // CtrlObjectParam_RefreshCharEntry across the call, the second forms the +0x3534 pointer).
     cf::CtrlObjectParamEntry* data2 = CtrlObjectParam_GetCharEntry(
         unk8C_3);
-    unk15E0 = &data2->mStatusTable;
+    mStatusTable = &data2->mStatusTable;
     data->refreshCharEntry(0);
     this->dispatchPlayerBranch();
     // Plain virtual calls: they dispatch through the CfObjectMove base at
@@ -170,21 +170,21 @@ void cf::CfObjectPc::applyArtsEntry(u32 destRow, s32 itemId) {
         CtrlObjectParam_CopyCharRow(destRow, itemId);
         cf::CtrlObjectParamEntry* data =
             CtrlObjectParam_GetCharEntry(itemId & 0xFFFF);
-        this->CActorParam_copyArtsBlock17E4(
-            data->mParam.CActorParam_getArtsDataBlock());
+        this->setCurrentStats(
+            data->mParam.getTableStats());
         // Copies the arts entry INTO this object's CActorParam (opposite
         // direction of syncArtsEntry).
-        CActorParam_copyAll(this->CActorParam_getCopyParam(),
+        CActorParam_copyAll(this->getActorParam(),
             &data->mParam);
     }
 }
 
 // Looks up the data object for the index at +0x3F28, then runs its ctor.
-void cf::CfObjectPc::CActorParam_UnkVirtualFunc166() {
+void cf::CfObjectPc::loadArtsSet() {
     CtrlObjectParam_GetCharEntry(unk8C_3)->rebuildArtsSet();
 }
 
-void cf::CfObjectPc::CActorParam_UnkVirtualFunc167() {
+void cf::CfObjectPc::loadAttackSet() {
     (CtrlObjectParam_GetCharEntry(unk8C_3))->initArtsSlotSet();
 }
 
@@ -248,43 +248,43 @@ void cf::CfObjectPc::triggerActionRefreshB() { this->dispatchPlayerBranch(); }
 // between the cancel path (slot 0x20 of the +0x8 sub-object) and the full
 // update: battle-manager list probe, action-table probes 0x65..0x6D/0x35,
 // gauge scale refresh (+0x8C slot x global scale), flag OR-ing, and the
-// player-only event branches; finally the move-subobject runMoveUpdate
+// player-only event branches; finally CfObjectMove::CfObject_update
 // (Class_-qualified CfObjectMove::UnkVirtualFunc4 for a direct bl).
 
 
 // Retail symbol is the arg-less Fv member; defined as a free function with
 // C linkage so the first gate probe reads the state pointer straight off
 // the incoming parameter register like retail (lwz r3, 0x4(r3)).
-void cf::CfObjectPc::CfObject_UnkVirtualFunc4() {
+void cf::CfObjectPc::CfObject_update() {
     // Status 0x35 is on while the player is idle outside of battle.
     bool busy = hasActorStatus(0x803) | hasActorStatus(0xE);
     busy |= refreshGauge(busy);
     if (!busy) {
         if (cf::CBattleManager::getInstance()->mActorList3.size() == 0 &&
-            !this->CBattleState_isStatusActive(0x65) &&
-            !this->CBattleState_isStatusActive(0x66) &&
-            !this->CBattleState_isStatusActive(0x67) &&
-            !this->CBattleState_isStatusActive(0x67) &&
-            !this->CBattleState_isStatusActive(0x69) &&
-            !this->CBattleState_isStatusActive(0x6a) &&
-            !this->CBattleState_isStatusActive(0x6b) &&
-            !this->CBattleState_isStatusActive(0x6c) &&
-            !this->CBattleState_isStatusActive(0x6d)) {
-            if (!this->CBattleState_isStatusActive(0x35)) {
-                this->CBattleState_setBattleParam(0x35);
+            !this->isStatusActive(0x65) &&
+            !this->isStatusActive(0x66) &&
+            !this->isStatusActive(0x67) &&
+            !this->isStatusActive(0x67) &&
+            !this->isStatusActive(0x69) &&
+            !this->isStatusActive(0x6a) &&
+            !this->isStatusActive(0x6b) &&
+            !this->isStatusActive(0x6c) &&
+            !this->isStatusActive(0x6d)) {
+            if (!this->isStatusActive(0x35)) {
+                this->enterStatusId(0x35);
             }
         } else {
-            if (this->CBattleState_isStatusActive(0x35)) {
-                this->CBattleState_clearStatusId(0x35);
+            if (this->isStatusActive(0x35)) {
+                this->clearStatusId(0x35);
             }
         }
     } else {
-        if (this->CBattleState_isStatusActive(0x35)) {
-            this->CBattleState_clearStatusId(0x35);
+        if (this->isStatusActive(0x35)) {
+            this->clearStatusId(0x35);
         }
     }
 
-    CActorParam_updateTick(1, getFrameStep());
+    updateTick(1, getFrameStep());
 
     int active = hasActorStatus(1);
     if (active != 0 && mTarget[0] != NULL) {
@@ -304,101 +304,97 @@ void cf::CfObjectPc::CfObject_UnkVirtualFunc4() {
         } else {
             if (active != 0 && CUIWindowManager::isBlocking(1) == 0) {
                 dispatchItemLoad(3);
-                this->CObjectParam_signalActionEnd(0);
+                this->CObjectParam_setTargetId(0);
                 this->CfObjectModel_bindModelTo(0, "JUhead");
             }
         }
     }
-    this->cf::CfObjectMove::CfObject_UnkVirtualFunc4();
+    this->cf::CfObjectMove::CfObject_update();
 }
 
 // Gauge-scale refresh: runs the CActorParam base handler, then reads a text
 // literal through slot 0x308 and scales/divides +0x1824 by an indexed s16
 // from it, normalized by the three float constants.
-void cf::CfObjectPc::CActorParam_resetArtsStatus(cf::CtrlObjectParamEntry* arts) {
+void cf::CfObjectPc::updateStats(cf::CtrlObjectParamEntry* arts) {
     // Direct (non-virtual) call to the CActorParam base implementation.
-    this->cf::CActorParam::CActorParam_resetArtsStatus(arts);
+    this->cf::CActorParam::updateStats(arts);
     s16 scale[5] = {20, 10, 0, 10, 20};
-    int n = this->CActorParam_getStatusCount();
+    int n = this->getTensionLevel();
     if (n <= 1) {
-        int idx = this->CActorParam_getStatusCount();
+        int idx = this->getTensionLevel();
         float v = (float)scale[idx];
-        unk17E4.field_40 =
-            unk17E4.field_40 * (1.0f + v / 100.0f);
+        mCurrentStats.delay =
+            mCurrentStats.delay * (1.0f + v / 100.0f);
     } else {
-        int n2 = this->CActorParam_getStatusCount();
+        int n2 = this->getTensionLevel();
         if (n2 >= 3) {
-            int idx = this->CActorParam_getStatusCount();
+            int idx = this->getTensionLevel();
             float v = (float)scale[idx];
-            unk17E4.field_40 =
-                unk17E4.field_40 / (1.0f + v / 100.0f);
+            mCurrentStats.delay =
+                mCurrentStats.delay / (1.0f + v / 100.0f);
         }
     }
 }
 
-void cf::CfObjectPc::CActorParam_UnkVirtualFunc173() {}
+void cf::CfObjectPc::UnkVirtualFunc173() {}
 
 // CActorParam virtual 0x354 override. The retail mangled name is arg-less
 // (Fv) but the dispatcher passes a float in f1; forward it to the base
 // implementation (same naming quirk) after touching the battle singleton.
-void cf::CfObjectPc::CActorParam_decayArtsMatrix(float value) {
+void cf::CfObjectPc::updateRecasts(float value) {
     cf::CBattleManager::getInstance();
-    cf::CActorParam::CActorParam_decayArtsMatrix(value);
+    cf::CActorParam::updateRecasts(value);
 }
 
-// Retail symbol CActorParam_getCurrencyBalance__Q22cf10CfObjectPcFv (vtable slot
-// 0x1EC override). Written as a global with the mangled name: the base
-// CActorParam override returns u32 in retail but the base header declares it
-// void, so a real member override would fail to compile.
-int cf::CfObjectPc::CActorParam_getCurrencyBalance() {
+int cf::CfObjectPc::getExpToNextLevel() {
     // Arts count from the param object (vtable 0xFC); the arts table index is
     // count+1, capped at 99 entries. Returns 1 when over the cap.
     BdatHeader* bdat = static_cast<BdatHeader*>(::cf::CfBdat::spBtlGrowListFileData);
-    u32 idx = this->CActorParam_getArtsLevel() + 1;
+    u32 idx = this->getBaseLevel() + 1;
     if (idx > 0x63) return 1;
     u32 sval = getBdatStringColumnValue(bdat,
         "level_exp", idx).w;
-    return sval - this->CActorParam_getSpentCurrency();
+    return sval - this->getExp();
 }
 
 // Vtable caller supplies three args despite the arg-less Fv retail name.
 // Adds arg1/arg2 to the two clamped counters (+0x1604/+0x1608), refreshes
 // state via slots 0x290/0x35C/0x5EC, then notifies the effect target.
-void cf::CfObjectPc::CActorParam_UnkVirtualFunc88(u32 arg1, u32 arg2, u32 arg3) {
+void cf::CfObjectPc::gainExpApSp(u32 arg1, u32 arg2, u32 arg3) {
     cf::CtrlObjectParamEntry* arts =
         CtrlObjectParam_GetCharEntry(unk8C_3);
     // Clamp cap 0x5F5E0FF; keep the subtraction inline at each use so MWCC
     // recomputes it (lis/subi) instead of caching it in a register.
-    u32 v1604 = unk1604 + arg1;
-    unk1604 = v1604;
+    u32 v1604 = mExp + arg1;
+    mExp = v1604;
     if (v1604 > 0x05F60000u - 0x1F01u) {
-        unk1604 = 0x05F60000u - 0x1F01u;
+        mExp = 0x05F60000u - 0x1F01u;
     }
-    u32 v1608 = unk1608 + arg2;
-    unk1608 = v1608;
+    u32 v1608 = mAp + arg2;
+    mAp = v1608;
     if (v1608 > 0x05F60000u - 0x1F01u) {
-        unk1608 = 0x05F60000u - 0x1F01u;
+        mAp = 0x05F60000u - 0x1F01u;
     }
-    cf::CActorParamStatusTable* table = this->CActorParam_getStatusTable();
+    cf::CActorParamStatusTable* table = this->getStatusTable();
     table->AddRowSp(table->field_0x89C, arg3);
     int acted = 0;
     // Drain the action queue through slot 0x35C.
-    while (this->CActorParam_consumeCurrencyStep() != 0) {
+    while (this->levelUp() != 0) {
         acted = 1;
         arts->bumpArtsCounter(1);
     }
-    BpsStateQueueDamage(field_0x74, arg1, arg2, arg3);
+    BpsStateQueueDamage(mObjectId, arg1, arg2, arg3);
     if (arg3 != 0 && arts->reapplyArtsSet() != 0) {
-        fireLvUpMode4(field_0x74);
+        fireLvUpMode4(mObjectId);
     }
     if (acted != 0) {
-        fireLvUpCombo(field_0x74, this->resetArtsState());
+        fireLvUpCombo(mObjectId, this->resetArtsState());
         if (!cf::CBattleManager::getInstance()->isChainActive() &&
             cf::CBattleManager::getInstance()->unk20C8.field_0 == 0) {
-            u32 state = *CActorState::unk4->getStateData();
+            u32 state = *mObjectState->getStateData();
             u32 state2;
             if (testActorStatus(this, &state, 6) ||
-                ((state2 = *CActorState::unk4->getStateData()),
+                ((state2 = *mObjectState->getStateData()),
                     testActorStatus(this, &state2, 9))) {
                 setAnimModeArgs(0x1B, 0, 6, 1);
             }
@@ -411,20 +407,20 @@ void cf::CfObjectPc::CActorParam_UnkVirtualFunc88(u32 arg1, u32 arg2, u32 arg3) 
 // Global definition under the retail mangled name: the base CActorParam
 // declares this virtual returning void, so an int-returning member override
 // would not compile.
-int cf::CfObjectPc::CActorParam_UnkVirtualFunc178() {
-    int spent = this->CActorParam_getCurrencyBalance();
+int cf::CfObjectPc::levelUp() {
+    int spent = this->getExpToNextLevel();
     if (spent <= 0) {
         cf::CtrlObjectParamEntry* data =
             CtrlObjectParam_GetCharEntry(unk8C_3);
         data->raiseArtsLevelBy(1);
-        this->CActorParam_copyArtsBlock1650(
-            data->mParam.CActorParam_getArtsDataBlock());
-        u32 gained = this->CActorParam_getSpentCurrency() + spent;
-        unk1600 += gained;
-        if (unk1600 > 0x05F60000u - 0x1F01u) {
-            unk1600 = 0x05F60000u - 0x1F01u;
+        this->setTableStats(
+            data->mParam.getTableStats());
+        u32 gained = this->getExp() + spent;
+        mUsedExp += gained;
+        if (mUsedExp > 0x05F60000u - 0x1F01u) {
+            mUsedExp = 0x05F60000u - 0x1F01u;
         }
-        unk1604 = -spent;
+        mExp = -spent;
         return 1;
     }
     return 0;
@@ -452,7 +448,7 @@ int cf::CfObjectPc::refreshGauge(int flag) {
             }
         }
         if ((this->mTarget[0]->field4EC & 0x100) != 0 &&
-            this->CActorParam_isBattleLocked() == 0) {
+            this->isDead() == 0) {
             if (cf::CBattleManager::getInstance()->mChain.isBattleType()) {
                 return 0;
             }
@@ -477,22 +473,22 @@ int cf::CfObjectPc::refreshGauge(int flag) {
                 this->mDamageTimer += cf::CfGameManager::getScene()->getFrameDelta() * this->CfObject_getMoveSpeedRate();
                 if (this->mDamageTimer >= interval * 30) {
                 f32 baseDamage = getBdatStringColumnValue(bdat, "dmg", row).b;
-                f32 dmg = 0.01f * (baseDamage * this->CActorParam_getDamageScale());
-                if (this->CBattleState_isStatusActive(0xE9)) {
-                    cf::CBattleStateEntry* e = static_cast<cf::CBattleStateEntry*>(this->CBattleState_findStatusEntry(0xE9));
-                    dmg = dmg * (1.0f - (float)(int)e->unk10 / 100.0f);
+                f32 dmg = 0.01f * (baseDamage * this->getMaxHp());
+                if (this->isStatusActive(0xE9)) {
+                    cf::CBattleStateEntry* e = static_cast<cf::CBattleStateEntry*>(this->findStatusEntry(0xE9));
+                    dmg = dmg * (1.0f - (float)(int)e->mValue / 100.0f);
                 }
                 float dv = (float)(int)dmg;
                 if (dv == 0.0f) dv = 1.0f;
                 if (this != cf::CfGameManager::getPlayer(0)) {
-                    float hp = this->CActorParam_getHp();
+                    float hp = this->getHp();
                     if (hp <= dv) {
-                        dv = this->CActorParam_getHp() -
+                        dv = this->getHp() -
                             1.0f;
                     }
                 }
                 if (dv) {
-                    this->CActorParam_addHp(-dv);
+                    this->addHp(-dv);
                     cf::CfSoundMan::playActorSound(0, 0x1AE, 0, 0, 1.0f);
                 }
                 this->mDamageTimer = 0.0f;

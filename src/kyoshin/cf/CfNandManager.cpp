@@ -274,7 +274,7 @@ u16 NandPackEntry(CfNandWorkBuf* dst) {
     for (u32 i = 0; i < 14; i++) {
         cf::CtrlObjectParamEntry* src = &live->entries[i];
         CfNandWorkEntry* out = &dst->entry[i];
-        cf::CActorParam_UnkStruct3* params = src->mParam.CActorParam_getBattleParams();
+        cf::CActorStats* params = src->mParam.getCurrentStats();
 
         const CfNandEntryHead* head = reinterpret_cast<const CfNandEntryHead*>(src);
         out->head.field_00 = head->field_00;
@@ -283,16 +283,16 @@ u16 NandPackEntry(CfNandWorkBuf* dst) {
         out->head.items = head->items;
         out->head.stats = head->stats;
         out->head.arts = head->arts;
-        out->battleParams = src->mParam.unk1650;
+        out->battleParams = src->mParam.mTableStats;
         // The live values, capped by the saved maxima.
-        out->battleParams.field_04 = min(params->field_04, out->battleParams.field_10);
-        out->battleParams.field_0C = min(params->field_0C, out->battleParams.field_18);
+        out->battleParams.hp = min(params->hp, out->battleParams.maxHp);
+        out->battleParams.tp = min(params->tp, out->battleParams.maxTp);
         out->battleParams.field_08 = min(params->field_08, out->battleParams.field_14);
 
         CTensionGauge tension;
-        u32 f1600 = src->mParam.unk1600;
-        u32 f1604 = src->mParam.unk1604;
-        u32 f1608 = src->mParam.unk1608;
+        u32 f1600 = src->mParam.mUsedExp;
+        u32 f1604 = src->mParam.mExp;
+        u32 f1608 = src->mParam.mAp;
         tension = src->mParam.mTension;
         out->f2A0 = f1600;
         out->f2A4 = f1604;
@@ -646,9 +646,9 @@ int NandApplySave(CfNandSaveImage* image) {
             dst->items = saved->head.items;
             dst->stats = saved->head.stats;
             dst->arts = saved->head.arts;
-            entry->mParam.unk1650 = saved->battleParams;
-            *entry->mParam.CActorParam_getBattleParams() = entry->mParam.unk1650;
-            entry->mParam.setCurrencies(saved->f2A0, saved->f2A4, saved->f2A8);
+            entry->mParam.mTableStats = saved->battleParams;
+            *entry->mParam.getCurrentStats() = entry->mParam.mTableStats;
+            entry->mParam.setExpAndAp(saved->f2A0, saved->f2A4, saved->f2A8);
             entry->mParam.mTension = saved->mTension;
             gNandTeardownByte = gmVoiceFlag5D = saved->f2C0 != 0;
             KizunagramUnpackChart(&saved->kizuna, &entry->mStatusTable);
@@ -772,9 +772,9 @@ int NandApplySave(CfNandSaveImage* image) {
             dst->items = saved->head.items;
             dst->stats = saved->head.stats;
             dst->arts = saved->head.arts;
-            entry->mParam.unk1650 = saved->battleParams;
-            *entry->mParam.CActorParam_getBattleParams() = entry->mParam.unk1650;
-            entry->mParam.setCurrencies(saved->f2A0, saved->f2A4, saved->f2A8);
+            entry->mParam.mTableStats = saved->battleParams;
+            *entry->mParam.getCurrentStats() = entry->mParam.mTableStats;
+            entry->mParam.setExpAndAp(saved->f2A0, saved->f2A4, saved->f2A8);
             entry->mParam.mTension = saved->mTension;
             gNandTeardownByte = gmVoiceFlag5D = saved->f2C0 != 0;
             KizunagramUnpackChart(&saved->kizuna, &entry->mStatusTable);

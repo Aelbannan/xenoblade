@@ -217,7 +217,7 @@ void cf::CChainActorList::CollectChainable(cf::CChainMember* other,
     if (found != 0) found->clearStock();
     other->Clear();
     for (reslist<cf::CChainActor*>::iterator it = mChainActorList.begin(); it != mChainActorList.end(); ++it) {
-        if ((*it)->isChainableWith(target) && (*it)->checkReady(target->CObjectParam_getSelfObjectId())) {
+        if ((*it)->isChainableWith(target) && (*it)->checkReady(target->CObjectParam_getTargetId())) {
             other->PushBack(*it);
             mChainActorList.remove(*it);
             --it;
@@ -252,16 +252,16 @@ int cf::CChainActorList::CheckActivatable(cf::CfObjectActor* key) {
     if (gate == 0) return 0;
     // ... and must be chainable against the key's voice sub-object.
     if (actor->checkReady(
-            obj->CObjectParam_getSelfObjectId()) == 0)
+            obj->CObjectParam_getTargetId()) == 0)
         return 0;
     // ... and must pass the "already chained" anti-gate (vtable[29]).
     if (actor->isLocked() != 0) return 0;
     // The battle object's probed address must not be in any of three states.
-    if (obj->CBattleState_isStatusActive(0xeb) != 0) return 0;
-    if (obj->CBattleState_isStatusActive(0xcb) != 0) return 0;
-    if (obj->CBattleState_isStatusActive(0xf8) != 0) return 0;
+    if (obj->isStatusActive(0xeb) != 0) return 0;
+    if (obj->isStatusActive(0xcb) != 0) return 0;
+    if (obj->isStatusActive(0xf8) != 0) return 0;
     // The battle object's arts-selection state must not match the no-chain id.
-    u32 local = *obj->cf::CActorState::unk4->getStateData();
+    u32 local = *obj->mObjectState->getStateData();
     if (testActorStatus(obj, &local, 0x1f) != 0) return 0;
     if (obj->mTarget[0]->getAnimModelId() == 0x31)
         return 0;
@@ -273,7 +273,7 @@ int cf::CChainActorList::CheckActivatable(cf::CfObjectActor* key) {
          it != mChainActorList.end(); ++it) {
         if ((*it)->isChainableWith(obj) != 0) {
             if ((*it)->checkReady(
-                    obj->CObjectParam_getSelfObjectId()) != 0) {
+                    obj->CObjectParam_getTargetId()) != 0) {
                 count++;
             }
         }
@@ -290,10 +290,10 @@ int cf::CChainActorList::HasValidTarget() {
     cf::CfObjectActor* obj;
     node = mChainActorList.mStartNodePtr->mNext;
     while (node != mChainActorList.mStartNodePtr) {
-        if (node->mItem->unk0->CBattleState_isStatusActive(0x10c) == 0 &&
-            node->mItem->unk0->CBattleState_isStatusActive(0xf8) == 0) {
+        if (node->mItem->unk0->isStatusActive(0x10c) == 0 &&
+            node->mItem->unk0->isStatusActive(0xf8) == 0) {
             obj = node->mItem->unk0;
-            u32 local = *node->mItem->unk0->cf::CActorState::unk4->getStateData();
+            u32 local = *node->mItem->unk0->mObjectState->getStateData();
             if (testActorStatus(obj, &local, 0x801) != 0) return 1;
         }
         node = node->mNext;

@@ -288,11 +288,11 @@ void CUIBattleManager::Move() {
             cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
             if (player != NULL) {
                 cf::CfObjectActor* actor = MapFx_ResolveOwner(player);
-                u32 state = *actor->CActorState::unk4->getStateData();
+                u32 state = *actor->mObjectState->getStateData();
                 if (!testActorStatus(actor, &state, 0x803)) {
                     cf::CActParamAnimGame* anim = actor->mTarget[0];
                     if (anim != NULL && (anim->field530 & 1) == 0) {
-                        u32 handle = getCfObjectPc(player)->CObjectParam_getSelfObjectId();
+                        u32 handle = getCfObjectPc(player)->CObjectParam_getTargetId();
                         if (handle != 0) {
                             cf::CfObject* obj = findObjectById(handle);
                             if (obj != NULL && (obj->unk64 & 4) != 0) {
@@ -318,7 +318,7 @@ void CUIBattleManager::Move() {
                     }
                 } else {
                     if (CMenuArtsSelect_isCreated() == 0) {
-                        UIBattleArtsSelectHandle = actor->CObjectParam_getSelfObjectId();
+                        UIBattleArtsSelectHandle = actor->CObjectParam_getTargetId();
                         if (CUIBattleManager::spInstance != NULL) {
                             CMenuArtsSelect* retMarkB = CMenuArtsSelect_CreateMenu(CUIBattleManager::spInstance->unk7C,
                                                      CUIBattleManager::spInstance->unk58);

@@ -202,7 +202,7 @@ inline void CfGimmickWarp::startWarp() {
     CfGimmick_SetGlobalFlagD0000();
     CfObjectActor* actor = static_cast<CfObjectActor*>(CfGameManager::getPlayer(0));
     if (actor != 0) {
-        u32 id = *actor->CActorState::unk4->getStateData();
+        u32 id = *actor->mObjectState->getStateData();
         if (testActorStatus(actor, &id, 0x803) != 0) {
             if (!actor->checkStateFlags(0x200)) {
                 actor->setStateBitMask(0x200);
@@ -348,10 +348,10 @@ void CfGimmickWarp::gatherParty() {
     for (int i = 0; i < 3; i++) {
         CfObjectActor* actor = static_cast<CfObjectActor*>(CfGameManager::getPlayer(i));
         if (actor != 0) {
-            u32 idA = *actor->CActorState::unk4->getStateData();
+            u32 idA = *actor->mObjectState->getStateData();
             u32 idB;
             if (testActorStatus(actor, &idA, 8) != 0
-                || (idB = *actor->CActorState::unk4->getStateData(),
+                || (idB = *actor->mObjectState->getStateData(),
                     testActorStatus(actor, &idB, 7) != 0)) {
                 ready = false;
                 break;

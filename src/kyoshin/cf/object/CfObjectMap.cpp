@@ -83,7 +83,7 @@ void cf::CfObjectMap::refreshRegion() {
     }
 }
 
-void cf::CfObjectMap::CfObject_UnkVirtualFunc3() {
+void cf::CfObjectMap::CfObject_reset() {
     field_0x8E = 0;
 }
 
@@ -343,7 +343,7 @@ static void (cf::CfObjectMap::*sUpdateFuncs[])() = {
     &cf::CfObjectMap::updateFrame,
 };
 
-void cf::CfObjectMap::CfObject_UnkVirtualFunc4() {
+void cf::CfObjectMap::CfObject_update() {
     u16 idx = this->field_0x8E;
     if (idx < 3) {
         (this->*sUpdateFuncs[idx])();

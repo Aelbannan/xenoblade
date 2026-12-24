@@ -53,7 +53,7 @@ void CVS_THREAD_ORDER::startOrderThreadPlayback() {
     if (handle == NULL) {
         return;
     }
-    if (handle->CActorParam_isBattleLocked() != 0) {
+    if (handle->isDead() != 0) {
         return;
     }
 

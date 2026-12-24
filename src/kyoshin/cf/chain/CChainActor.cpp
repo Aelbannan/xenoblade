@@ -27,22 +27,22 @@ void cf::CChainActor::attach(cf::CfObjectActor* obj) {
 // the flag again at the end.
 void cf::CChainActor::update() {
     if (unk6C & 1) {
-        if (unk0->CBattleState_isStatusActive(0x6) != 0)
-            unk0->CBattleState_clearStatusId(0x6);
-        if (unk0->CBattleState_isStatusActive(0x9) != 0)
-            unk0->CBattleState_clearStatusId(0x9);
-        if (unk0->CBattleState_isStatusActive(0xa) != 0)
-            unk0->CBattleState_clearStatusId(0xa);
-        if (unk0->CBattleState_isStatusActive(0xb) != 0)
-            unk0->CBattleState_clearStatusId(0xb);
-        if (unk0->CBattleState_isStatusActive(0xc) != 0)
-            unk0->CBattleState_clearStatusId(0xc);
-        if (unk0->CBattleState_isStatusActive(0xf) != 0)
-            unk0->CBattleState_clearStatusId(0xf);
-        if (unk0->CBattleState_isStatusActive(0x10) != 0)
-            unk0->CBattleState_clearStatusId(0x10);
-        if (unk0->CBattleState_isStatusActive(0xcb) != 0)
-            unk0->CBattleState_clearStatusId(0xcb);
+        if (unk0->isStatusActive(0x6) != 0)
+            unk0->clearStatusId(0x6);
+        if (unk0->isStatusActive(0x9) != 0)
+            unk0->clearStatusId(0x9);
+        if (unk0->isStatusActive(0xa) != 0)
+            unk0->clearStatusId(0xa);
+        if (unk0->isStatusActive(0xb) != 0)
+            unk0->clearStatusId(0xb);
+        if (unk0->isStatusActive(0xc) != 0)
+            unk0->clearStatusId(0xc);
+        if (unk0->isStatusActive(0xf) != 0)
+            unk0->clearStatusId(0xf);
+        if (unk0->isStatusActive(0x10) != 0)
+            unk0->clearStatusId(0x10);
+        if (unk0->isStatusActive(0xcb) != 0)
+            unk0->clearStatusId(0xcb);
         if (unk0->unkB18 != 0)
             unk0->unkB18 = 0;
     }
@@ -51,7 +51,7 @@ void cf::CChainActor::update() {
             unk0->ring.unk4 |= 2;
         }
         cf::CfObjectActor* battleObj = unk0;
-        u32 local = *(int*)static_cast<cf::CObjectState*>(battleObj->cf::CActorState::unk4)->getStateData();
+        u32 local = *(int*)battleObj->mObjectState->getStateData();
         if (testActorStatus(battleObj, &local, 0x4000) == 0) {
             unk0->dispatchItemLoad(0x4000);
         }
@@ -92,17 +92,17 @@ void cf::CChainActor::setChainMode(u32 param) {
     if (param != (unk6C & 1)) {
         if (param != 0) {
             mChainTemp.saveSlots(unk0);
-            unk0->CBattleState_setBattleParam(0x2e);
-            if (unk0->CBattleState_isStatusActive(0x11) != 0) {
-                unk0->CBattleState_clearStatusId(0x11);
+            unk0->enterStatusId(0x2e);
+            if (unk0->isStatusActive(0x11) != 0) {
+                unk0->clearStatusId(0x11);
             }
             unk0->rebootAction();
-            unk0->CActorParam_setupActorState();
+            unk0->clearRecasts();
         } else {
             mChainTemp.restoreSlots(unk0);
             unk0->ringCompact();
             unk0->clearRingBits0006();
-            unk0->CBattleState_clearStatusId(0x2e);
+            unk0->clearStatusId(0x2e);
         }
         if (param != 0) {
             unk6C |= 1;
@@ -122,7 +122,7 @@ void cf::CChainActor::setMoveLock(u32 param) {
             unk0->dispatchItemLoad(0x4000);
         } else {
             unk0->clearRingBits0006();
-            static_cast<cf::CObjectState*>(unk0->cf::CActorState::unk4)->clearStateFlags8(0x4000);
+            unk0->mObjectState->clearStateFlags8(0x4000);
         }
         if (param != 0) {
             unk6C |= 2;
@@ -150,10 +150,10 @@ inline int cf::CChainActor::isInRange(int target) {
 inline int cf::CChainActor::checkArts(int slot, int options) {
     if (slot < 8) {
         cf::CfObjectActor* obj = unk0;
-        return checkArtsFull(getArtsParamAtCnt(obj->CActorParam_getArtsSet(), slot), obj, options);
+        return checkArtsFull(getArtsParamAtCnt(obj->getArtsSet(), slot), obj, options);
     }
     if (slot == 8) {
-        cf::CArtsParam* arts = unk0->CActorParam_getArtsSet()->getArtsParamRC(2, 0);
+        cf::CArtsParam* arts = unk0->getArtsSet()->getArtsParamRC(2, 0);
         return checkArtsFull(arts, unk0, options);
     }
     return 0;
@@ -162,7 +162,7 @@ inline int cf::CChainActor::checkArts(int slot, int options) {
 // Usable art that has to be used from behind the target.
 inline int cf::CChainActor::isReverseArts(int slot) {
     if (0 > slot || 8 <= slot) return 0;
-    cf::CArtsParam* arts = getArtsParamAtCnt(unk0->CActorParam_getArtsSet(), slot);
+    cf::CArtsParam* arts = getArtsParamAtCnt(unk0->getArtsSet(), slot);
     if (checkArtsFull(arts, unk0, ~1) != 0) return 0;
     return arts->unk5E == cf::CAttackParam::ARTS_RANGE_TYPE_CONE_REVERSE;
 }
@@ -180,13 +180,13 @@ int cf::CChainActor::checkReady(int target) {
     if (gated) return 0;
     if (isBusy() != 0) return 0;
     if (unk0->hasActorStatus(0x1A)) return 0;
-    if (unk0->CBattleState_isStatusActive(0x9) != 0) return 0;
-    if (unk0->CBattleState_isStatusActive(0xA) != 0) return 0;
-    if (unk0->CBattleState_isStatusActive(0xB) != 0) return 0;
-    if (unk0->CBattleState_isStatusActive(0xC) != 0) return 0;
-    if (unk0->CBattleState_isStatusActive(0xF) != 0) return 0;
-    if (unk0->CBattleState_isStatusActive(0x10) != 0) return 0;
-    if (unk0->CBattleState_isStatusActive(0xCB) != 0) return 0;
+    if (unk0->isStatusActive(0x9) != 0) return 0;
+    if (unk0->isStatusActive(0xA) != 0) return 0;
+    if (unk0->isStatusActive(0xB) != 0) return 0;
+    if (unk0->isStatusActive(0xC) != 0) return 0;
+    if (unk0->isStatusActive(0xF) != 0) return 0;
+    if (unk0->isStatusActive(0x10) != 0) return 0;
+    if (unk0->isStatusActive(0xCB) != 0) return 0;
     if (isInRange(target) == 0) return 0;
 
     if (unk0->isAnimFlag8000Clear() != 0) return 0;
@@ -194,7 +194,7 @@ int cf::CChainActor::checkReady(int target) {
 }
 
 int cf::CChainActor::isBusy() {
-    return unk0->CActorParam_isBattleLocked();
+    return unk0->isDead();
 }
 
 // Whether any art can be chosen: options 0 behind the arts menu, 0x20 without it,

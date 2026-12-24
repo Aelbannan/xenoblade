@@ -436,8 +436,8 @@ int CfResBuffer::partyRebuild(u16 p1, u32 p2, u32* p3, u32 p4) {
         if (entry == 0) continue;
         data = CtrlObjectParam_GetCharEntry((u16)entry);
         data->recollectArtsRows();
-        data->mParam.CActorParam_resetArtsStatus(NULL);
-        data->mParam.CActorParam_commitArtsStatus(1);
+        data->mParam.updateStats(NULL);
+        data->mParam.fillHpAndValue08(1);
         data->syncParamFromActor();
     }
 

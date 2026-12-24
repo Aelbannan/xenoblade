@@ -24,7 +24,7 @@
 
 // The eight float constants are written at their use sites; MWCC pools them in
 // first-use order, then appends the 2^52 double used by the u8->float conversion
-// in CObjectParam_UnkVirtualFunc4, matching the retail .sdata2 layout.
+// in CObjectParam_loadRow, matching the retail .sdata2 layout.
 
 namespace cf {
 
@@ -73,7 +73,7 @@ int CfObjectNpc::CfObject_initialize(CfObjectImpl* impl) {
 // 0x800BFEE4
 // Per-frame NPC update: decides whether to show the NPC's dialogue bubble
 // and advances the trigger timer.
-void CfObjectNpc::CfObject_UnkVirtualFunc4() {
+void CfObjectNpc::CfObject_update() {
     this->setStateBitMask3();
 
     bool resetTimer = true;
@@ -107,7 +107,7 @@ void CfObjectNpc::CfObject_UnkVirtualFunc4() {
             CUIWindowManager::isBlocking(1) == 0) {
             if (this->mTimer > 0.1f) {
                 this->applyStateFlags(3);
-                static_cast<cf::CObjectParam*>(this)->CObjectParam_signalActionEnd(0);
+                static_cast<cf::CObjectParam*>(this)->CObjectParam_setTargetId(0);
                 static_cast<cf::CfObjectModel*>(this)->CfObjectModel_bindModelTo(nullptr, "JUhead");
                 this->mTimer = 0.0f;
             } else {
@@ -124,7 +124,7 @@ void CfObjectNpc::CfObject_UnkVirtualFunc4() {
         this->mTimer = 0.0f;
     }
     // Direct (non-virtual) base call, matching retail's bl.
-    this->CfObjectMove::CfObject_UnkVirtualFunc4();
+    this->CfObjectMove::CfObject_update();
 }
 
 // 0x800C016C
@@ -132,7 +132,7 @@ void CfObjectNpc::CfObject_UnkVirtualFunc4() {
 // the model through a series of virtual setters. Columns come from the shared
 // BDAT column-name table; numeric columns are converted with the classic
 // 0x4330 integer-to-double bias constant.
-void CfObjectNpc::CObjectParam_UnkVirtualFunc4() {
+void CfObjectNpc::CObjectParam_loadRow() {
     Bdat_GetTable_AA34();
     u8* fp = (u8*)getFP(mObjectName);
 

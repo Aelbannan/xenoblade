@@ -409,7 +409,7 @@ void CMiniMapGimmickData::RebuildGimmickPanes() {
                 if (onFloor) {
                     mRowPositions[mLiveRowCount] = *obj->CfObject_getPosVector();
                     found = true;
-                    sprintf(name, "pic_obj%d", obj->field_0x74);
+                    sprintf(name, "pic_obj%d", obj->mObjectId);
                 }
                 break;
             }
@@ -433,7 +433,7 @@ void CMiniMapGimmickData::RebuildGimmickPanes() {
                 if (onFloor) {
                     mRowPositions[mLiveRowCount] = *obj->CfObject_getPosVector();
                     found = true;
-                    sprintf(name, "pic_point%d", obj->field_0x74);
+                    sprintf(name, "pic_point%d", obj->mObjectId);
                 }
                 break;
             }
@@ -1050,7 +1050,7 @@ void CMiniMap::UpdateMapIcons() {
                         if (id != o->unk8C_3) continue;
                         if (MiniMapIsOnPlayerFloor(o->CfObject_getPosVector()->y)) {
                             diff = *obj->CfObject_getPosVector() - *o->CfObject_getPosVector();
-                            sprintf(name, "pic_point%d", o->field_0x74);
+                            sprintf(name, "pic_point%d", o->mObjectId);
                             break;
                         }
                     }
@@ -1063,7 +1063,7 @@ void CMiniMap::UpdateMapIcons() {
                         if (id != o->unk8C_3) continue;
                         if (MiniMapIsOnPlayerFloor(o->CfObject_getPosVector()->y)) {
                             diff = *obj->CfObject_getPosVector() - *o->CfObject_getPosVector();
-                            sprintf(name, "pic_objnpc%d", o->field_0x74);
+                            sprintf(name, "pic_objnpc%d", o->mObjectId);
                             break;
                         }
                     }
@@ -1076,7 +1076,7 @@ void CMiniMap::UpdateMapIcons() {
                         if (id != o->unk8C_3) continue;
                         if (MiniMapIsOnPlayerFloor(o->CfObject_getPosVector()->y)) {
                             diff = *obj->CfObject_getPosVector() - *o->CfObject_getPosVector();
-                            sprintf(name, "pic_objpcnpc%d", o->field_0x74);
+                            sprintf(name, "pic_objpcnpc%d", o->mObjectId);
                             break;
                         }
                     }
@@ -1160,7 +1160,7 @@ void CMiniMap::UpdateMapIcons() {
                 s32 gx = (s32)(diff.x / mMarkerScale);
                 s32 gz = (s32)(diff.z / mMarkerScale);
                 gx *= -1;
-                sprintf(name, "pic_obj%d", o->field_0x74);
+                sprintf(name, "pic_obj%d", o->mObjectId);
                 nw4r::lyt::Pane* pane = mLayout0C->GetRootPane()->FindPaneByName(name, true);
                 if (pane != NULL) {
                     pane->SetTranslate(nw4r::math::VEC3(gx, gz, 0.0f));
@@ -1290,7 +1290,7 @@ void CMiniMap::UpdateMapIcons() {
         s32 gx = (s32)(diff.x / mMarkerScale);
         s32 gz = (s32)(diff.z / mMarkerScale);
         gx *= -1;
-        sprintf(name, "pic_map_jump%d", o->field_0x74);
+        sprintf(name, "pic_map_jump%d", o->mObjectId);
         nw4r::lyt::Pane* pane = mLayout0C->GetRootPane()->FindPaneByName(name, true);
         if (pane != NULL) {
             pane->SetTranslate(nw4r::math::VEC3(gx, gz, 0.0f));

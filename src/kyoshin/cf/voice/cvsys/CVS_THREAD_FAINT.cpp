@@ -37,9 +37,9 @@ void CVS_THREAD_FAINT::advanceSlot1() {
 
     cf::CfObjectActor* handle20 = this->slot1;
     if (handle20 != NULL) {
-        // Is-active check: CActorParam_isBattleLocked (vtable +0x2BC) on
+        // Is-active check: isDead (vtable +0x2BC) on
         // the handle's actor.
-        if (handle20->CActorParam_isBattleLocked() == 0) {
+        if (handle20->isDead() == 0) {
             // Voice is not active -- try to play a random faint voice.
             handle20 = this->slot1;
             cf::CfObjectMove* voicePtr = handle20;
@@ -64,9 +64,9 @@ void CVS_THREAD_FAINT::advanceSlot2() {
 
     cf::CfObjectActor* handle24 = this->slot2;
     if (handle24 != NULL) {
-        // Is-active check: CActorParam_isBattleLocked (vtable +0x2BC) on
+        // Is-active check: isDead (vtable +0x2BC) on
         // the handle's actor.
-        if (handle24->CActorParam_isBattleLocked() == 0) {
+        if (handle24->isDead() == 0) {
             int voiceId = ml::math::mtRand(2) != 0 ? 0x70B : 0x712;
             handle24 = this->slot2;
             cf::CfObjectMove* voicePtr = handle24;

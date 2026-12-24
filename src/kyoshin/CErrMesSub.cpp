@@ -40,7 +40,7 @@ void CErrMesSub::Win_UpdateSub(int flag) {
         if (p2 == 0) {
             candidate = 0;
         } else {
-            BOOL id = p2->CObjectParam_getSelfObjectId();
+            BOOL id = p2->CObjectParam_getTargetId();
             if (id == 0) {
                 candidate = 0;
             } else {
@@ -155,13 +155,13 @@ extern "C" cf::CVS_THREAD* ErrWin_PlayBattleVoice_5970(cf::CfObjectActor* owner,
     cf::CfObjectActor* hA = MapFx_ResolveOwner(findObjectById(actorA));
     cf::CfObjectActor* hB = MapFx_ResolveOwner(findObjectById(actorB));
     if (hA == 0 || hB == 0) return 0;
-    if (hA->CActorParam_isBattleLocked() != 0) return 0;
-    if (hB->CActorParam_isBattleLocked() != 0) return 0;
+    if (hA->isDead() != 0) return 0;
+    if (hB->isDead() != 0) return 0;
     int voiceId = ErrWin_PickOwnerRand_5AC8(owner, hA, hB);
     if (voiceId <= 0) return 0;
 
     // Query the attacker's arts-state word and gate on it.
-    u32 val = *hA->cf::CActorState::unk4->getStateData();
+    u32 val = *hA->mObjectState->getStateData();
     if (testActorStatus(hA, &val, 0x803) == 0) return 0;
     if (CCharVoiceMan_DispatchById(0xa0, 1) == 0) return 0;
 

@@ -164,7 +164,7 @@ int cf::CChainMember::CheckCondition(int target, int check) {
         p = mActors;
         for (int i = 0; i < (int)mCount; i++) {
             obj = (*p)->unk0;
-            u32 local = *reinterpret_cast<int*>(static_cast<cf::CObjectState*>(obj->cf::CActorState::unk4)->getStateData());
+            u32 local = *reinterpret_cast<int*>(obj->mObjectState->getStateData());
             if (testActorStatus(obj, &local, target) != 0) return 1;
             p++;
         }
@@ -174,7 +174,7 @@ int cf::CChainMember::CheckCondition(int target, int check) {
     p = mActors;
     for (int i = 0; i < (int)mCount; i++) {
         obj = (*p)->unk0;
-        u32 local = *reinterpret_cast<int*>(static_cast<cf::CObjectState*>(obj->cf::CActorState::unk4)->getStateData());
+        u32 local = *reinterpret_cast<int*>(obj->mObjectState->getStateData());
         if (testActorStatus(obj, &local, target) == 0) return 0;
         p++;
     }
@@ -197,7 +197,7 @@ void cf::CChainCounter::drain() {
 // Copies the owner's arts-param tuning values into the 3x8 slot table and
 // marks it enabled.
 void cf::CChainTemp::saveSlots(cf::CfObjectActor* owner){
-    cf::CArtsSet* arts = owner->CActorParam_getArtsSet();
+    cf::CArtsSet* arts = owner->getArtsSet();
     for (int i = 0; i < 3; i++) {
         for (int j = 0; j < 8; j++) {
             if (arts->getArtsSlotRC((short)i, (short)j) != 0) {
@@ -215,7 +215,7 @@ void cf::CChainTemp::saveSlots(cf::CfObjectActor* owner){
 // and clears the enable flag.
 void cf::CChainTemp::restoreSlots(cf::CfObjectActor* owner){
     if (!mEnabled) return;
-    cf::CArtsSet* arts = owner->CActorParam_getArtsSet();
+    cf::CArtsSet* arts = owner->getArtsSet();
     for (int i = 0; i < 3; i++) {
         for (int j = 0; j < 8; j++) {
             if (arts->getArtsSlotRC((short)i, (short)j) != 0) {

@@ -233,7 +233,7 @@ void CUIWindowManager::FlagEvent1(int id, int arg2, int arg3) {
         if ((gmGameFlags & 0x01000000) != 0) {
             cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
             if (player != NULL) {
-                int sel = player->CObjectParam_getSelfObjectId();
+                int sel = player->CObjectParam_getTargetId();
                 if (sel != 0) {
                     cf::CfObject* target = findObjectById(sel);
                     if (target != NULL && (target->unk64 & 8) != 0) {

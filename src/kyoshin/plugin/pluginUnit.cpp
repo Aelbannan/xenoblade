@@ -30,8 +30,8 @@ using namespace cf;
 // The actor HP getters dispatch real CActorParam-chain virtuals on the
 // resolved actor (cf::CfObjectActor, whose primary base at offset 0 is
 // cf::CActorParam). Retail slot map (US lbl_eu_80529DA0 CfObjectPc primary
-// vtable): +0x128 = CActorParam_getHp (lfs f1, 0x17E8(r3); current
-// HP) and +0x12C = CActorParam_getDamageScale (lfs f1, 0x17F4(r3); max HP).
+// vtable): +0x128 = getHp (lfs f1, 0x17E8(r3); current
+// HP) and +0x12C = getMaxHp (lfs f1, 0x17F4(r3); max HP).
 // Both are declared with the correct float signature in object/CActorParam.hpp,
 // so the calls go through the real type - no cast-only interface needed.
 // (The earlier CfObjectHpIf pad guessed these were CfObject slots 54/55, whose
@@ -41,9 +41,9 @@ using namespace cf;
 // current one does.
 static inline bool hasEnteredState(cf::CfObjectActor* actor, u32 state) {
     bool entered = false;
-    u32 previous = *static_cast<u32*>(actor->CActorState::unk4->setStateBitMask2());
+    u32 previous = *static_cast<u32*>(actor->mObjectState->setStateBitMask2());
     if (!testActorStatus(actor, &previous, state)) {
-        u32 current = *actor->CActorState::unk4->getStateData();
+        u32 current = *actor->mObjectState->getStateData();
         if (testActorStatus(actor, &current, state)) {
             entered = true;
         }
@@ -54,7 +54,7 @@ static inline bool hasEnteredState(cf::CfObjectActor* actor, u32 state) {
 /// Script command: return the current HP of a player character (PC) actor,
 /// ceiled and converted to int. The actor is resolved by id (arg 2) via
 /// findObjB28ById (pc list lookup); the HP value comes from the CActorParam
-/// virtual at vtable+0x128 (CActorParam_getHp, float in f1). On
+/// virtual at vtable+0x128 (getHp, float in f1). On
 /// miss, returns -1.
 int getPcHp(VMThread* pThread) {
     int id = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
@@ -62,11 +62,11 @@ int getPcHp(VMThread* pThread) {
     VMArg result;
     if (actor != nullptr) {
         // Dispatch the CActorParam vtable slot at 0x128
-        // (CActorParam_getHp).
+        // (getHp).
         CActorParam* obj = reinterpret_cast<CActorParam*>(actor);
         result.type = VM_TYPE_INT;
         // Force ceil(double) and explicit float round before fctiwz.
-        float val = (float)ceil(obj->CActorParam_getHp());
+        float val = (float)ceil(obj->getHp());
         result.value.intVal = (int)val;
     } else {
         result.type = VM_TYPE_INT;
@@ -79,8 +79,8 @@ int getPcHp(VMThread* pThread) {
 /// Script command: return the current HP rate (%) of a player character (PC)
 /// actor. Resolves the actor by id (arg 2) via findObjB28ById (pc list
 /// lookup), then reads the max-HP value (vtable+0x12C,
-/// CActorParam_getDamageScale) and current-HP value (vtable+0x128,
-/// CActorParam_getHp) from the CActorParam vtable, computing
+/// getMaxHp) and current-HP value (vtable+0x128,
+/// getHp) from the CActorParam vtable, computing
 /// `ceil(100.0f * (cur / max))`. On miss, returns -1.
 int getPcHpRate(VMThread* pThread) {
     int id = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
@@ -89,10 +89,10 @@ int getPcHpRate(VMThread* pThread) {
     if (actor != nullptr) {
         result.type = VM_TYPE_INT;
         // First virtual: vtable+0x12C returns max-HP (saved in f31 by retail).
-        float maxHp = actor->CActorParam_getDamageScale();
+        float maxHp = actor->getMaxHp();
         // Second virtual: vtable+0x128 returns current-HP (result in f1, then
         // fdivs against f31 yields cur/max). Order is fixed by retail codegen.
-        float curHp = actor->CActorParam_getHp();
+        float curHp = actor->getHp();
         // (float)ceil(...) forces MWCC to emit fdivs+fmuls before ceil,
         // then frsp+fctiwz to round to int (matching retail).
         result.value.intVal = (int)(float)ceil(100.0f * (curHp / maxHp));
@@ -115,7 +115,7 @@ int getEneHp(VMThread* pThread) {
         CActorParam* obj = reinterpret_cast<CActorParam*>(actor);
         result.type = VM_TYPE_INT;
         // Force ceil(double) and explicit float round before fctiwz.
-        float val = (float)ceil(obj->CActorParam_getHp());
+        float val = (float)ceil(obj->getHp());
         result.value.intVal = (int)val;
     } else {
         result.type = VM_TYPE_INT;
@@ -134,8 +134,8 @@ int getEneHpRate(VMThread* pThread) {
     VMArg result;
     if (actor != nullptr) {
         result.type = VM_TYPE_INT;
-        float maxHp = actor->CActorParam_getDamageScale();
-        float curHp = actor->CActorParam_getHp();
+        float maxHp = actor->getMaxHp();
+        float curHp = actor->getHp();
         result.value.intVal = (int)(float)ceil(100.0f * (curHp / maxHp));
     } else {
         result.type = VM_TYPE_INT;
@@ -163,15 +163,15 @@ int setPcBtlState(VMThread* pThread) {
     if (actor != nullptr) {
         CBattleStateEntry entry;
         memset(&entry, 0, sizeof(entry));
-        entry.unk00 = actor->getTargetId();
-        entry.unk04 = 0;
-        entry.unk0C = state;
-        entry.unk10 = value;
-        entry.unk14 = arg6;
-        entry.unk20 = time;
-        entry.unk24 = arg7;
+        entry.mGiverId = actor->getObjectId();
+        entry.mSourceKey = 0;
+        entry.mId = state;
+        entry.mValue = value;
+        entry.mValue2 = arg6;
+        entry.mTimeLeft = time;
+        entry.mInterval = arg7;
         if (state == 0xCE) {
-            entry.unk10 = 10;
+            entry.mValue = 10;
         }
         cf::CBattleManager::getInstance()->runBattleEvent(actor, &entry, nullptr);
     }
@@ -209,13 +209,13 @@ int setEneBtlState(VMThread* pThread) {
     if (actor != nullptr) {
         CBattleStateEntry entry;
         memset(&entry, 0, sizeof(entry));
-        entry.unk00 = actor->getTargetId();
-        entry.unk04 = 0;
-        entry.unk0C = state;
-        entry.unk10 = value;
-        entry.unk14 = arg6;
-        entry.unk20 = time;
-        entry.unk24 = arg7;
+        entry.mGiverId = actor->getObjectId();
+        entry.mSourceKey = 0;
+        entry.mId = state;
+        entry.mValue = value;
+        entry.mValue2 = arg6;
+        entry.mTimeLeft = time;
+        entry.mInterval = arg7;
         cf::CBattleManager::getInstance()->runBattleEvent(actor, &entry, nullptr);
     }
     return 0;
@@ -252,7 +252,7 @@ int onPcArtsAttack(VMThread* pThread) {
     result.type = VM_TYPE_FALSE;
     if (!cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000) && actor != nullptr) {
         if (hasEnteredState(actor, 10)) {
-            cf::CAttackParam* attack = actor->CActorParam_getBattleStats()->unk50;
+            cf::CAttackParam* attack = actor->getMove()->mArts;
             if (attack != nullptr && artsType == attack->unk77) {
                 result.type = VM_TYPE_TRUE;
             }
@@ -279,7 +279,7 @@ int onEneArtsAttack(VMThread* pThread) {
     result.type = VM_TYPE_FALSE;
     if (!cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000) && actor != nullptr) {
         if (hasEnteredState(actor, 10)) {
-            attack = actor->CActorParam_getBattleStats()->unk50;
+            attack = actor->getMove()->mArts;
             if (attack != nullptr && artsType == attack->unk77) {
                 if (mode == 1) {
                     cf::CVisionSub* vision = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();

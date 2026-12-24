@@ -42,7 +42,7 @@ void CVS_THREAD_HAGE::advanceSlot1() {
     if (this->slot2 == NULL) return;
 
     // Voice idle check: real CActorParam slot 138 (vtable 0x2BC).
-    if (handle->CActorParam_isBattleLocked() != 0) return;
+    if (handle->isDead() != 0) return;
 
     // Get voice iterator from slot 2 handle
     int iter = HpVoice_MapSubState(this->slot2);
@@ -93,7 +93,7 @@ void CVS_THREAD_HAGE::advanceSlot2() {
 
         if (handle != NULL) {
             // Voice idle check: real CActorParam slot 138 (vtable 0x2BC).
-            if (handle->CActorParam_isBattleLocked() == 0) {
+            if (handle->isDead() == 0) {
                 cf::CfObjectActor* tmpHandle = this->slot2;
                 cf::CfObjectMove* voicePtr = tmpHandle;
                 int voiceId = ml::math::mtRand(2);

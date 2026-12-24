@@ -1075,7 +1075,7 @@ int cf::CfGimmickObject::GimObjScanIdTable(u16* table) {
                 int slot = pid & 0xF;
                 if ((pid >> 4) == id) {
                     remaining--;
-                    if (base->CActorParam_getHp() <= 0.0f) {
+                    if (base->getHp() <= 0.0f) {
                         u32 bits = this->field_184;
                         u32 bit = 1 << slot;
                         if ((bits & bit) == 0) {

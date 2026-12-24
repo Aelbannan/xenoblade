@@ -17,8 +17,8 @@
 #include "kyoshin/cf/voice/cvsys/HpVoiceApi.hpp"
 #include "kyoshin/cf/voice/cvsys/CVS_THREAD_HAGE.hpp"
 
-// Actor handles are cf::CActorParam: idle check = CActorParam_isBattleLocked
-// (+0x2BC), target record = CActorParam_getMoveRecord (+0x2A4).
+// Actor handles are cf::CActorParam: idle check = isDead
+// (+0x2BC), target record = getSelectedMove (+0x2A4).
 
 namespace cf { class CfObjectMove; class CfObjectPc; }
 cf::CfObjectPc* getCfObjectPc(cf::CfObjectMove* objMove);
@@ -56,7 +56,7 @@ cf::CVS_THREAD* FindThreadVoiceNode(cf::CfObjectActor* actor) {
     if (!(actor->unk64 & 2)) {
         return NULL;
     }
-    if (actor->CActorParam_isBattleLocked()) {
+    if (actor->isDead()) {
         return NULL;
     }
     int voiceId = PickVoiceTarget(actor);
@@ -77,11 +77,11 @@ cf::CVS_THREAD* FindThreadVoiceNode(cf::CfObjectActor* actor) {
 }
 
 int PickVoiceTarget(cf::CfObjectActor* actor) {
-    cf::CfObjectPc* pc = getCfObjectPc((cf::CfObjectMove*)findObjectById(actor->CActorParam_getMoveRecord()->unk4));
+    cf::CfObjectPc* pc = getCfObjectPc((cf::CfObjectMove*)findObjectById(actor->getSelectedMove()->mTargetId));
     if (pc == NULL) {
         return -1;
     }
-    if (!actor->CActorParam_getMoveRecord()->isArtsActive()) {
+    if (!actor->getSelectedMove()->isArtsActive()) {
         return -1;
     }
     if (ml::math::mtRand(100) >= 25) {
@@ -107,14 +107,14 @@ int CheckEquipVoiceTarget(cf::CfObjectActor* actor) {
         return -1;
     }
     if (isQueueVoiceMode(actor)) {
-        cf::CAttackParam* equip = actor->CActorParam_getMoveRecord()->unk50;
+        cf::CAttackParam* equip = actor->getSelectedMove()->mArts;
         if (equip == NULL) {
             return -1;
         }
         sub = equip->unk77 + 0x10;
     }
     if (HpVoice_MapSubState(actor) == 10) {
-        cf::CAttackParam* equip = actor->CActorParam_getMoveRecord()->unk50;
+        cf::CAttackParam* equip = actor->getSelectedMove()->mArts;
         if (equip == NULL) {
             return -1;
         }
@@ -215,7 +215,7 @@ int SelectBattleVoice(cf::CfObjectActor* actor) {
         break;
     case 2:
         if (sub == 7) {
-            if (!actor->CBattleState_isStatusActive(0xED)) {
+            if (!actor->isStatusActive(0xED)) {
                 return loud ? 0xDD1 : 0xDBD;
             }
             return loud ? 0xDD2 : 0xDBD;
@@ -225,7 +225,7 @@ int SelectBattleVoice(cf::CfObjectActor* actor) {
         if (isQueueVoiceMode(actor)) {
             return loud ? 0xDD9 : 0xDAD;
         }
-        cf::CAttackParam* equip = actor->CActorParam_getMoveRecord()->unk50;
+        cf::CAttackParam* equip = actor->getSelectedMove()->mArts;
         if (equip != NULL) {
             switch (equip->unk28) {
             case 0x77: return loud ? 0xDD1 : 0xDBF;
@@ -269,7 +269,7 @@ cf::CVS_THREAD* PlayRandomVoice(cf::CfObjectActor* actor) {
     if (!(actor->unk64 & 2)) {
         return NULL;
     }
-    if (actor->CActorParam_isBattleLocked()) {
+    if (actor->isDead()) {
         return NULL;
     }
     if (actor->mTarget[0] == NULL) {

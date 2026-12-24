@@ -39,10 +39,10 @@ void CErrMesEntry::refreshSub() {
 void CErrMesEntry::regEntryS1(cf::CfObjectActor* owner) {
     CErrMesEntry* entry = this;
     int flag;
-    if (entry->field_4 == 1 && entry->field_0 == owner->field_0x74) {
+    if (entry->field_4 == 1 && entry->field_0 == owner->mObjectId) {
         flag = 0;
     } else {
-        entry->field_0 = owner->field_0x74;
+        entry->field_0 = owner->mObjectId;
         entry->field_4 = 1;
         entry->field_8 = (u8)((owner->unk64 >> 1) & 1);
         flag = 1;
@@ -63,10 +63,10 @@ void CErrMesEntry::regEntryS1(cf::CfObjectActor* owner) {
 void CErrMesEntry::regEntryS2(cf::CfObjectActor* owner) {
     CErrMesEntry* entry = this;
     int flag;
-    if (entry->field_4 == 2 && entry->field_0 == owner->field_0x74) {
+    if (entry->field_4 == 2 && entry->field_0 == owner->mObjectId) {
         flag = 0;
     } else {
-        entry->field_0 = owner->field_0x74;
+        entry->field_0 = owner->mObjectId;
         entry->field_4 = 2;
         entry->field_8 = (u8)((owner->unk64 >> 1) & 1);
         flag = 1;
@@ -74,12 +74,12 @@ void CErrMesEntry::regEntryS2(cf::CfObjectActor* owner) {
     if (flag != 0) {
         if (owner->unk64 & 0x2) {
             cf::CfObjectActor* src =
-                MapFx_ResolveOwner(findObjectById(owner->CObjectParam_getSelfObjectId()));
+                MapFx_ResolveOwner(findObjectById(owner->CObjectParam_getTargetId()));
             // Materialise the battle-counter check as a 0/1 word (retail keeps
             // it in r0 and re-tests it) rather than fusing it into a branch.
             int cond;
             if (src != 0) {
-                cond = src->unk15E4 >= 4;
+                cond = src->mSize >= 4;
             } else {
                 cond = 0;
             }
@@ -99,10 +99,10 @@ void CErrMesEntry::regEntryS2(cf::CfObjectActor* owner) {
 void CErrMesEntry::regEntryS3(cf::CfObjectActor* owner) {
     CErrMesEntry* entry = this;
     int flag;
-    if (entry->field_4 == 3 && entry->field_0 == owner->field_0x74) {
+    if (entry->field_4 == 3 && entry->field_0 == owner->mObjectId) {
         flag = 0;
     } else {
-        entry->field_0 = owner->field_0x74;
+        entry->field_0 = owner->mObjectId;
         entry->field_4 = 3;
         entry->field_8 = (u8)((owner->unk64 >> 1) & 1);
         flag = 1;
@@ -110,12 +110,12 @@ void CErrMesEntry::regEntryS3(cf::CfObjectActor* owner) {
     if (flag != 0) {
         if (owner->unk64 & 0x2) {
             cf::CfObjectActor* src =
-                MapFx_ResolveOwner(findObjectById(owner->CObjectParam_getSelfObjectId()));
+                MapFx_ResolveOwner(findObjectById(owner->CObjectParam_getTargetId()));
             // Materialise the battle-counter check as a 0/1 word (retail keeps
             // it in r0 and re-tests it) rather than fusing it into a branch.
             int cond;
             if (src != 0) {
-                cond = src->unk15E4 >= 4;
+                cond = src->mSize >= 4;
             } else {
                 cond = 0;
             }

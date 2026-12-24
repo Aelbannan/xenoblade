@@ -199,7 +199,7 @@ int BmVoice_FindEquip(cf::CfObjectActor* owner) {
     if (!(0x10 <= state && state <= 0x18))
         return -1;
 
-    cf::CAttackParam* equip = owner->CActorParam_getMoveRecord()->unk50;
+    cf::CAttackParam* equip = owner->getSelectedMove()->mArts;
     if (equip == NULL)
         return -1;
 
@@ -214,11 +214,11 @@ int BmVoice_FindRatio(cf::CfObjectActor* owner, int arg) {
         return -1;
 
     cf::CActorParam* vtv = owner;
-    float num = vtv->CActorParam_getDamageScale();
-    float den = vtv->CActorParam_getHp();
+    float num = vtv->getMaxHp();
+    float den = vtv->getHp();
     float ratio = ((float)arg + den) / num;
     // The share before the change: only thresholds between the two count.
-    float c = vtv->CActorParam_UnkVirtualFunc39();
+    float c = vtv->getHpRatio();
 
     int idx;
     if (ratio < 0.2f && 0.2f <= c)
@@ -315,11 +315,11 @@ CVS_THREAD_BATTLE_MAIN* CVS_THREAD_BATTLE_MAIN::create(int arg) {
         return NULL;
 
     u32 captured =
-        *handle->cf::CActorState::unk4->getStateData();
+        *handle->mObjectState->getStateData();
     if (testActorStatus(handle, &captured, 0x803) == 0)
         return NULL;
 
-    if (handle->CActorParam_isBattleLocked() != 0)
+    if (handle->isDead() != 0)
         return NULL;
 
     if (CCharVoiceMan_DispatchById(0x10e, 1) == NULL)
@@ -341,7 +341,7 @@ void CVS_THREAD_BATTLE_MAIN::refreshBase() {
 
     cf::CfObjectMove* voice = cf::CfGameManager::getPlayer(0);
     cf::CfObjectActor* handle = static_cast<cf::CfObjectActor*>(voice);
-    if (handle != NULL && handle->CActorParam_isBattleLocked() == 0) {
+    if (handle != NULL && handle->isDead() == 0) {
         if (field_0x20 != 0) {
             cf::CfObjectMove* v = handle;
             if (TryRequestVoice(this, v, ml::math::mtRand(2) + 0x51B) == 0)
@@ -365,7 +365,7 @@ void CVS_THREAD_BATTLE_MAIN::refreshRemap() {
     cf::CfObjectMove* voice = cf::CfGameManager::getPlayer(0);
     cf::CfObjectActor* handle = static_cast<cf::CfObjectActor*>(voice);
     cf::CfObjectActor* mapped = HpVoice_PickIdleVoice(handle);
-    if (handle != NULL && mapped != NULL && mapped->CActorParam_isBattleLocked() == 0) {
+    if (handle != NULL && mapped != NULL && mapped->isDead() == 0) {
         if (field_0x20 != 0) {
             cf::CfObjectMove* v = mapped;
             if (TryRequestVoice(this, v, ml::math::mtRand(2) + 0x523) == 0)
@@ -393,7 +393,7 @@ int CVS_THREAD_BATTLE_MAIN::GetPriority() { return 270; }
 cf::CVS_THREAD* BmVoice_PlayGated(cf::CfObjectActor* owner, int param, int size) {
     if (!(owner->unk64 & 2))
         return NULL;
-    if (owner->CActorParam_isBattleLocked() != 0)
+    if (owner->isDead() != 0)
         return NULL;
     if (CCharVoiceMan_DispatchById(size, 1) == NULL)
         return NULL;

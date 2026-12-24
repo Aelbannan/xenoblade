@@ -117,7 +117,7 @@ void CMenuGameClear::Init() {
     for (u8 m = 0; m < 5; m++) {
         dst->mStatusTable.SetRowSp(m, src->mStatusTable.data888[m]);
     }
-    dst->mParam.CActorParam_setSecondCurrency(src->mParam.CActorParam_getSecondCurrency());
+    dst->mParam.setAp(src->mParam.getAp());
 
     // Snapshot the item block and the 14 character entries (header words and
     // the CtrlObjectParam block) so declining the clear save can restore them.

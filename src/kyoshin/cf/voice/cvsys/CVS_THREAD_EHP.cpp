@@ -33,16 +33,16 @@ CVS_THREAD_EHP* CVS_THREAD_EHP::create(cf::CfObjectActor* handle, cf::CfObjectAc
     // frac = max / cur; first against 0.0, then against 0.3.
     {
         cf::CActorParam* gauge = (cf::CActorParam*)handle;
-        float cur = gauge->CActorParam_getDamageScale();
-        float ratio = (gauge->CActorParam_getHp() - hp) / cur;
-        cur = gauge->CActorParam_getDamageScale();
-        float frac = gauge->CActorParam_getHp() / cur;
+        float cur = gauge->getMaxHp();
+        float ratio = (gauge->getHp() - hp) / cur;
+        cur = gauge->getMaxHp();
+        float frac = gauge->getHp() / cur;
         int ok = frac <= 0.0f && 0.0f < ratio;
         if (ok == 0) {
-            float cur = gauge->CActorParam_getDamageScale();
-            float ratio = (gauge->CActorParam_getHp() - hp) / cur;
-            cur = gauge->CActorParam_getDamageScale();
-            float frac = gauge->CActorParam_getHp() / cur;
+            float cur = gauge->getMaxHp();
+            float ratio = (gauge->getHp() - hp) / cur;
+            cur = gauge->getMaxHp();
+            float frac = gauge->getHp() / cur;
             int ok = frac <= 0.3f && 0.3f < ratio;
             if (ok == 0) {
                 return NULL;
@@ -72,13 +72,13 @@ CVS_THREAD_EHP* CVS_THREAD_EHP::create(cf::CfObjectActor* handle, cf::CfObjectAc
 // (high-gauge case). Falls back to the playback-start virtual otherwise.
 void CVS_THREAD_EHP::selectEhpVoiceByHp() {
     if (this->mGaugeActor != NULL && this->mOwnerActor != NULL &&
-        this->mOwnerActor->CActorParam_isBattleLocked() == 0) {
+        this->mOwnerActor->isDead() == 0) {
         float hp = (float)this->mHp;
         cf::CfObjectActor* gauge = this->mGaugeActor;
-        float cur = gauge->CActorParam_getDamageScale();
-        float ratio = (gauge->CActorParam_getHp() - hp) / cur;
-        cur = gauge->CActorParam_getDamageScale();
-        float frac = gauge->CActorParam_getHp() / cur;
+        float cur = gauge->getMaxHp();
+        float ratio = (gauge->getHp() - hp) / cur;
+        cur = gauge->getMaxHp();
+        float frac = gauge->getHp() / cur;
 
         int lowGauge = frac <= 0.0f && 0.0f < ratio;
         if (lowGauge != 0) {
@@ -100,10 +100,10 @@ void CVS_THREAD_EHP::selectEhpVoiceByHp() {
             // threshold, then play a random damage voice on slot 0x24.
             float hp = (float)this->mHp;
             cf::CfObjectActor* gauge = this->mGaugeActor;
-            float cur = gauge->CActorParam_getDamageScale();
-            float ratio = (gauge->CActorParam_getHp() - hp) / cur;
-            cur = gauge->CActorParam_getDamageScale();
-            float frac = gauge->CActorParam_getHp() / cur;
+            float cur = gauge->getMaxHp();
+            float ratio = (gauge->getHp() - hp) / cur;
+            cur = gauge->getMaxHp();
+            float frac = gauge->getHp() / cur;
 
             int highGauge = frac <= 0.3f && 0.3f < ratio;
             if (highGauge != 0) {
@@ -134,9 +134,9 @@ void CVS_THREAD_EHP::startEhpVoice() {
 
     int voiceId = -1;
 
-    if (owner != NULL && owner->CActorParam_isBattleLocked() == 0) {
+    if (owner != NULL && owner->isDead() == 0) {
         cf::CfObjectActor* rot = this->mRotatingVoiceHandles[this->mCurrentRotatingIndex];
-        if (rot != NULL && rot->CActorParam_isBattleLocked() == 0) {
+        if (rot != NULL && rot->isDead() == 0) {
             switch (HpVoice_MapSubState(this->mOwnerActor)) {
             case 1:
                 voiceId = 0xAF1;
@@ -235,7 +235,7 @@ void CVS_THREAD_EHP::playEhpSlot2() {
 
     handle = HpVoice_PickIdleVoice(handle);
     if (handle != NULL) {
-        if (handle->CActorParam_isBattleLocked() == 0) {
+        if (handle->isDead() == 0) {
             cf::CfObjectMove* voicePtr = handle;
             int voiceId = ml::math::mtRand(2);
             if (TryRequestVoice(this, voicePtr, voiceId + 0x51D) != 0) {
@@ -304,14 +304,14 @@ cf::CVS_THREAD* selectEhpVoicePair(int a, int b) {
     }
 
     cf::CfObjectActor* handle = HpVoice_PickIdleVoice(NULL);
-    if (handle == NULL || handle->CActorParam_isBattleLocked() != 0) {
+    if (handle == NULL || handle->isDead() != 0) {
         // Handle unusable (free-list miss or voice still active).
         return NULL;
     }
 
     // The actor's +0x04 Move sub-object (CObjectState::getStateData, +0x30)
     // yields the category value used by the testActorStatus gate.
-    cf::CObjectState* subobj = handle->cf::CActorState::unk4;
+    cf::CObjectState* subobj = handle->mObjectState;
     u32 value = *subobj->getStateData();
     if (testActorStatus(handle, &value, 0x803) == 0) {
         return NULL;
@@ -354,7 +354,7 @@ cf::CVS_THREAD* playEhpStartVoice(cf::CfObjectActor* voiceHandle) {
     if ((voiceHandle->field_0x6C & 0x10000) == 0) {
         return NULL;
     }
-    if (voiceHandle->CActorParam_isBattleLocked() != 0) {
+    if (voiceHandle->isDead() != 0) {
         return NULL;
     }
 
@@ -362,10 +362,10 @@ cf::CVS_THREAD* playEhpStartVoice(cf::CfObjectActor* voiceHandle) {
     list = getReslistB48();
     for (it = list->begin(); it != list->end(); ++it) {
         handle = static_cast<cf::CfObjectActor*>(*it);
-        if (handle->CActorParam_isBattleLocked() == 0) {
+        if (handle->isDead() == 0) {
             // Category check through the actor's +0x04 Move sub-object
             // (CObjectState::getStateData, +0x30).
-            cf::CObjectState* subobj = handle->cf::CActorState::unk4;
+            cf::CObjectState* subobj = handle->mObjectState;
             u32 value = *subobj->getStateData();
             if (testActorStatus(handle, &value, 0x803) != 0) {
                 played = 1;

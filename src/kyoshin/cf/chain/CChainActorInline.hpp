@@ -15,8 +15,8 @@ namespace cf {
         CChainActor* actor;
         for (int i = 0; i < (int)mCount; i++) {
             actor = mActors[i];
-            if (actor->unk0->CBattleState_isStatusActive(status) != 0) {
-                actor->unk0->CBattleState_clearStatusId(status);
+            if (actor->unk0->isStatusActive(status) != 0) {
+                actor->unk0->clearStatusId(status);
             }
         }
     }
@@ -25,8 +25,8 @@ namespace cf {
     inline int CChainActorPc::isChainableWith(CfObjectActor* obj) { return (obj->unk64 >> 1) & 1; }
 
     inline float getActorStatusRate(CfObjectActor* obj, int id) {
-        if (obj->CActorParam_getStatusTable() != 0) {
-            return 0.01f * (float)obj->CActorParam_getStatusTable()->SumValues(id);
+        if (obj->getStatusTable() != 0) {
+            return 0.01f * (float)obj->getStatusTable()->SumValues(id);
         }
         return 0.0f;
     }

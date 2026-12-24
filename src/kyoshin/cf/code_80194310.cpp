@@ -44,7 +44,7 @@ void cf::UnkClass_80192BF4::refreshAccum(cf::CActorParam* obj) {
         field_0x00++;
     }
 
-    int count = obj->CActorParam_getStatusCount();
+    int count = obj->getTensionLevel();
 
     f32 val = (f32)(count * 2 + 6);
     field_0x08 = val;
@@ -70,8 +70,8 @@ static inline bool hasPtStateActor() {
         if (actor != nullptr) {
             actor -= 0x3e9c;
         }
-        if (((cf::CBattleState*)(actor + 8))->CBattleState_isStatusActive(0x10) != 0 ||
-            ((cf::CBattleState*)(actor + 8))->CBattleState_isStatusActive(0xf) != 0) {
+        if (((cf::CBattleState*)(actor + 8))->isStatusActive(0x10) != 0 ||
+            ((cf::CBattleState*)(actor + 8))->isStatusActive(0xf) != 0) {
             return true;
         }
         i++;

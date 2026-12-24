@@ -3068,7 +3068,7 @@ void CItemBoxGrid::func_801CCAF0() {
                     }
                     if ((s32)val > 0) {
                         cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry(val);
-                        if (obj->mParam.unk15F0 != 1) count2++;
+                        if (obj->mParam.mNamed != 1) count2++;
                     }
                 }
                 if (count2 <= 1) {

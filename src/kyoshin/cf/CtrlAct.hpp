@@ -26,19 +26,19 @@ class CActParamAnimGame;
 // vtables below (the owning headers are not included here).
 class CBattleState;
 struct CBattleStateEntry;
-struct CBattleStateSrcEntry;
+struct CBattleStateGem;
 class CActorParamStatusTable;
-struct CActorParam_UnkStruct1;
-struct CActorParam_UnkStruct3;
-struct CActorParam_UnkStruct4;
+struct CActorMove;
+struct CActorStats;
+struct CActorStatRates;
 } // namespace cf
 using cf::CBattleState;
 using cf::CBattleStateEntry;
-using cf::CBattleStateSrcEntry;
+using cf::CBattleStateGem;
 using cf::CActorParamStatusTable;
-using cf::CActorParam_UnkStruct1;
-using cf::CActorParam_UnkStruct3;
-using cf::CActorParam_UnkStruct4;
+using cf::CActorMove;
+using cf::CActorStats;
+using cf::CActorStatRates;
 
 // 4-byte flag word at cf::CtrlAct+0x58. MWCC lays bitfields out MSB-first:
 // the first-declared field occupies the most significant bits, so

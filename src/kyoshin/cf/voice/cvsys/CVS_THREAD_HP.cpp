@@ -15,11 +15,11 @@ namespace cf {
 
 // name-guess. Chooses the line for a change of HP; -1 when there is none.
 static int selectHpVoice(cf::CfObjectActor* handle, int arg) {
-    if (handle->CActorParam_isBattleLocked() == 0) {
-        f32 den = handle->CActorParam_getDamageScale();
-        f32 rem = (handle->CActorParam_getHp() - arg) / den;
-        den = handle->CActorParam_getDamageScale();
-        f32 ratio = handle->CActorParam_getHp() / den;
+    if (handle->isDead() == 0) {
+        f32 den = handle->getMaxHp();
+        f32 rem = (handle->getHp() - arg) / den;
+        den = handle->getMaxHp();
+        f32 ratio = handle->getHp() / den;
         if (ratio <= 0.1f && 0.1f < rem) {
             return 0x516;
         }
@@ -68,7 +68,7 @@ void CVS_THREAD_HP::advancePlay() {
         &CVS_THREAD_HP::playChange);
 
     cf::CfObjectActor* handle = this->mVoiceHandle;
-    if (handle != NULL && handle->CActorParam_isBattleLocked() == 0) {
+    if (handle != NULL && handle->isDead() == 0) {
         // Bias a non-null handle to its embedded CCharVoice (+0x3E9C).
         cf::CfObjectMove* biased = this->mVoiceHandle;
         if (TryRequestVoice(this, biased, this->mVoiceId) == 0) {
@@ -139,7 +139,7 @@ int HpVoice_InitPlayerVoice(cf::CfObjectActor* handle) {
     if (biased != (cf::CfObjectMove*)cf::CfGameManager::getPlayer(0)) {
         return 0;
     }
-    if (handle->CActorParam_isBattleLocked() != 0) {
+    if (handle->isDead() != 0) {
         return 0;
     }
     if (CCharVoiceMan_DispatchById(0x136, 1) == NULL) {
@@ -157,7 +157,7 @@ int HpVoice_InitVoiceId(cf::CfObjectActor* handle) {
     if ((handle->unk64 & 2) == 0) {
         return 0;
     }
-    if (handle->CActorParam_isBattleLocked() != 0) {
+    if (handle->isDead() != 0) {
         return 0;
     }
     if (CCharVoiceMan_DispatchById(0x41, 1) == NULL) {
@@ -211,7 +211,7 @@ int HpVoice_CollectIdle(cf::CfObjectActor** out, int capacity, cf::CfObjectActor
     int count = 0;
     for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
         cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(*it);
-        if (actor->CActorParam_isBattleLocked() == 0 && actor != exclude) {
+        if (actor->isDead() == 0 && actor != exclude) {
             out[count++] = actor;
         }
     }
@@ -230,7 +230,7 @@ int HpVoice_CountActiveVoices(cf::CfObjectActor* exclude) {
         if (handle != NULL) {
             handle = (cf::CfObjectActor*)((u8*)handle - 0x3E9C);
         }
-        if (handle->CActorParam_isBattleLocked() == 0 && handle != exclude) {
+        if (handle->isDead() == 0 && handle != exclude) {
             count++;
         }
     }
@@ -249,7 +249,7 @@ cf::CfObjectActor* HpVoice_PickIdleVoice(cf::CfObjectActor* exclude) {
         if (handle != NULL) {
             handle = (cf::CfObjectActor*)((u8*)handle - 0x3E9C);
         }
-        if (handle->CActorParam_isBattleLocked() == 0 && handle != exclude) {
+        if (handle->isDead() == 0 && handle != exclude) {
             out[count++] = handle;
         }
         node = node->mNext;
@@ -346,7 +346,7 @@ int HpVoice_CheckIdleGate(cf::CfObjectActor* handle) {
             if (h != NULL) {
                 h = (cf::CfObjectActor*)((u8*)h - 0x3E9C);
             }
-            if (h->CActorParam_isBattleLocked() == 0 && h != NULL) {
+            if (h->isDead() == 0 && h != NULL) {
                 count++;
             }
             node = node->mNext;

@@ -29,7 +29,7 @@ CVS_THREAD_VISION_BREAK* CVS_THREAD_VISION_BREAK::create(cf::CfObjectActor* hand
     if ((handle->unk64 & 2) == 0) return NULL;
 
     // Voice-idle check (CActorParam +0x2BC).
-    if (handle->CActorParam_isBattleLocked() != 0) return NULL;
+    if (handle->isDead() != 0) return NULL;
 
     if (CCharVoiceMan_DispatchById(0xF, 1) == NULL) return NULL;
 
@@ -57,7 +57,7 @@ void CVS_THREAD_VISION_BREAK::dispatchPlayback() {
     }
 
     // The handle must be voice-idle (CActorParam +0x2BC).
-    if (handle->CActorParam_isBattleLocked() != 0) {
+    if (handle->isDead() != 0) {
         return;
     }
 

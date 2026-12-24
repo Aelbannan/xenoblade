@@ -107,7 +107,7 @@ cf::CfObjectMove::~CfObjectMove() {
 namespace cf {
 
 // Slot 0x60: per-frame move update.
-void cf::CfObjectMove::CfObject_UnkVirtualFunc4() {
+void cf::CfObjectMove::CfObject_update() {
     // Per-frame movement update: run the base position/state pair, then (when
     // no menu/battle state is active) refresh the movement (CfObjectMove_refreshPosition) and
     // release the two +0xC8/+0xCC targets. With a model sub-object present the
@@ -1203,8 +1203,8 @@ void cf::CfObjectMove::CfObjectMove_recordMoveValue(float value) {
 namespace cf {
 
 // Override of CObjectParam slot +0x40: forwards to the CfObjectModel body.
-void* cf::CfObjectMove::CObjectParam_getParamPtr() {
-    return this->CfObjectModel::CObjectParam_getParamPtr();
+const char* cf::CfObjectMove::CObjectParam_getObjectName() {
+    return this->CfObjectModel::CObjectParam_getObjectName();
 }
 } // namespace cf
 

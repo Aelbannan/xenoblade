@@ -153,7 +153,7 @@ __declspec(noinline) void CSuddenCommu::tallyParty() {
     for (int i = 0; i < 3; i++) {
         cf::CfObjectActor* player = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(i));
         if (player == 0) continue;
-        cf::CActorParamStatusTable* obj = player->getStatusTable();
+        cf::CActorParamStatusTable* obj = player->statusTable();
         if (obj == 0) continue;
 
         s32 stat;
@@ -161,13 +161,13 @@ __declspec(noinline) void CSuddenCommu::tallyParty() {
         if (obj->QuerySumFloat(0x34, &stat, &statF) != 0) {
             cf::CBattleStateEntry cmd;
             std::memset(&cmd, 0, sizeof(cmd));
-            cmd.unk0C = 2;
-            cmd.unk10 = stat;
-            cmd.unk20 = statF;
+            cmd.mId = 2;
+            cmd.mValue = stat;
+            cmd.mTimeLeft = statF;
             for (int j = 0; j < 3; j++) {
                 cf::CfObjectActor* other = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(j));
                 if (other == 0) continue;
-                if (other->CActorParam_isBattleLocked() == 0) {
+                if (other->isDead() == 0) {
                     cf::CBattleManager::getInstance()->fireActorEvent918(other, &cmd, 0x34);
                 }
             }
@@ -182,14 +182,14 @@ __declspec(noinline) void CSuddenCommu::tallyParty() {
             for (int j = 0; j < 3; j++) {
                 cf::CfObjectActor* other = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(j));
                 if (other == 0) continue;
-                if (other->CActorParam_isBattleLocked() == 0) {
+                if (other->isDead() == 0) {
                     f32 res = cf::CBattleManager::getInstance()->calcBattleDamage(0, other, 0);
-                    f32 w = res * (prod * other->CActorParam_getDamageScale()) + 0.01f;
+                    f32 w = res * (prod * other->getMaxHp()) + 0.01f;
                     // Truncate -> back-to-float -> truncate -> back-to-float.
                     s32 i2 = (s32)w;
                     f32 g = (f32)i2;
                     s32 j2 = (s32)g;
-                    other->CActorParam_addHp((f32)j2);
+                    other->addHp((f32)j2);
                 }
             }
         }
@@ -206,7 +206,7 @@ __declspec(noinline) void CSuddenCommu::tallyParty() {
         initResetState();
         if (player0 != 0) {
             if (player0->hasActorStatus(0x803)) {
-                player0->CActorParam_resetTensionState(4);
+                player0->setTensionLevel(4);
             }
         }
     } else {
@@ -214,14 +214,14 @@ __declspec(noinline) void CSuddenCommu::tallyParty() {
         if (player0 != 0) {
             if (player0->hasActorStatus(0x803)) {
                 if (field_C == 0) {
-                    if (player0->CActorParam_getStatusCount() == 0) {
-                        player0->CActorParam_initStatusCounter();
+                    if (player0->getTensionLevel() == 0) {
+                        player0->initTension();
                     }
                 } else {
-                    if (player0->CActorParam_getStatusCount() == 3) {
-                        player0->CActorParam_resetTensionState(4);
-                    } else if (player0->CActorParam_getStatusCount() == 0) {
-                        player0->CActorParam_initStatusCounter();
+                    if (player0->getTensionLevel() == 3) {
+                        player0->setTensionLevel(4);
+                    } else if (player0->getTensionLevel() == 0) {
+                        player0->initTension();
                     }
                 }
             }
@@ -253,13 +253,13 @@ __declspec(noinline) void CSuddenCommu::resolvePhaseState() {
             initResetState();
             // Probe the actor's current voice action; a hit kicks vf314.
             if (player->hasActorStatus(0x803)) {
-                player->CActorParam_initStatusCounter();
+                player->initTension();
             }
         } else if (state == 0) {
             field_14 = 0xB;
             if (player->hasActorStatus(0x803)) {
-                if (player->CActorParam_getStatusCount() == 1) {
-                    player->CActorParam_resetTensionState(0);
+                if (player->getTensionLevel() == 1) {
+                    player->setTensionLevel(0);
                 }
             }
         } else {
@@ -285,14 +285,14 @@ __declspec(noinline) void CSuddenCommu::resolvePhaseState() {
 // byte-identical output with a single merged exit - MWCC threads them all.
 // The missing 4B accounts for the whole remaining diff (10 shifted tail
 // slots, 10 branch-displacement words, both restgpr reloc sites).
-void CSuddenCommu::dispatchAttacker(cf::CfObjectActor* attacker, cf::CfObjectActor* target, cf::CActorParam_UnkStruct1* move) {
+void CSuddenCommu::dispatchAttacker(cf::CfObjectActor* attacker, cf::CfObjectActor* target, cf::CActorMove* move) {
     if (!(attacker->unk64 & 0x2)) return;
     if (canStart() == 0) return;
     for (int i = 0; i < 3; i++) {
         cf::CfObjectActor* player = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(i));
         if (player == 0) continue;
         if (player != attacker) continue;
-        if (target->CActorParam_getHp() <= 0.0f) {
+        if (target->getHp() <= 0.0f) {
             _reslist_node<cf::CfObjectActor*>* node;
             int count;
             _reslist_node<cf::CfObjectActor*>* head =
@@ -303,18 +303,18 @@ void CSuddenCommu::dispatchAttacker(cf::CfObjectActor* attacker, cf::CfObjectAct
             }
             if (count <= 1) return;
             int arg5 = 0;
-            if (!(move->mFlagsArray[1].flags & 0x200)) arg5 = 0x19;
+            if (!(move->mFlags[1].flags & 0x200)) arg5 = 0x19;
             tryStart(i, 3, player, arg5);
             return;
         } else {
-            u32 flags = move->mFlagsArray[0].flags;
+            u32 flags = move->mFlags[0].flags;
             if (flags & 0x100) {
                 tryStart(i, 1, player, 0);
                 return;
             }
             if (!(flags & 0x40)) return;
-            if ((s32)target->CActorParam_getActorType() == 1 ||
-                (s32)target->CActorParam_getActorType() == 2) {
+            if ((s32)target->getFamily() == 1 ||
+                (s32)target->getFamily() == 2) {
                 tryStart(i, 0, player, 0);
                 return;
             }
@@ -402,7 +402,7 @@ void CSuddenCommu::rearmTimer() {
                             pG->getActionNo() <= 9) return;
                     }
                 }
-                if (pG->CActorParam_getStatusCount() > 1) return;
+                if (pG->getTensionLevel() > 1) return;
                 int allFound = 1;
                 for (int i2 = 1; i2 < 3; i2++) {
                     player = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(i2));
@@ -477,21 +477,21 @@ __declspec(noinline) void CSuddenCommu::tryStart(int playerIdx, int type, cf::Cf
     int thresh; // int: retail keeps the table byte in a full register
     // (no rlwinm re-mask after the += below).
     if (type == 0) {
-        thresh = sType0Thresholds[player->CActorParam_getStatusCount()];
+        thresh = sType0Thresholds[player->getTensionLevel()];
     }
     if (type == 1) {
-        thresh = sType1Thresholds[player->CActorParam_getStatusCount()];
+        thresh = sType1Thresholds[player->getTensionLevel()];
     }
     if (type == 2) {
-        thresh = sType2Thresholds[player->CActorParam_getStatusCount()];
-        cf::CActorParamStatusTable* obj = player->getStatusTable();
+        thresh = sType2Thresholds[player->getTensionLevel()];
+        cf::CActorParamStatusTable* obj = player->statusTable();
         if (obj != 0) {
             s32 v;
             if (obj->GetSum(0x6a, &v) != 0) thresh += v;
         }
     }
     if (type == 3) {
-        thresh = sType3Thresholds[player->CActorParam_getStatusCount()];
+        thresh = sType3Thresholds[player->getTensionLevel()];
         field_E = 1;
     }
     if (chance >= thresh) return;

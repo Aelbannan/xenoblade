@@ -76,20 +76,20 @@ void cf::CfObjectImplEne::updateState() {
     cf::CfObjectEne* ene = getEffOwner__(mDriver);
     if ((ene->field_0x45ca & 2) == 0) {
         battleObj = mActor;
-        u32 id = *battleObj->CActorState::unk4->getStateData();
+        u32 id = *battleObj->mObjectState->getStateData();
         if (testActorStatus(battleObj, &id, 0x803) == 0) actorOk = 1;
     }
     if (actorOk != 0) {
         cf::CfObjectActor* battleObj = mActor;
-        if (battleObj->CActorParam_isBattleLocked() == 0) stateOk = 1;
+        if (battleObj->isDead() == 0) stateOk = 1;
     }
     if (stateOk != 0) {
         cf::CfObjectActor* battleObj = mActor;
-        if (battleObj->CObjectParam_getSelfObjectId() == 0) subOk = 1;
+        if (battleObj->CObjectParam_getTargetId() == 0) subOk = 1;
     }
     if (subOk != 0) {
         cf::CfObjectActor* battleObj = mActor;
-        if (!(battleObj->unk3374 & 0x08000000)) syncOk = true;
+        if (!(battleObj->mActorFlags & 0x08000000)) syncOk = true;
     }
 
     syncEffectState(syncOk);
@@ -101,7 +101,7 @@ void cf::CfObjectImplEne::updateState() {
     }
     if (mDriver->mTarget[0] != 0) {
         cf::CfObjectActor* battleObj = mActor;
-        mDriver->mTarget[0]->field50C = battleObj->CActorParam_UnkVirtualFunc17();
+        mDriver->mTarget[0]->field50C = battleObj->getChestHeight();
     }
     getCharEffect()->update();
     mVoice.updatePosition();
@@ -121,17 +121,17 @@ void cf::CfObjectImplEne::onBattleChange() {
     CfObjectImplMove::onBattleChange();
 
     bool killed = false;
-    bool hasTarget = !(mActor->unk3374 & 0x100) && mActor->mTarget[0] != 0;
+    bool hasTarget = !(mActor->mActorFlags & 0x100) && mActor->mTarget[0] != 0;
     if (hasTarget && (mActor->mTarget[0]->field4EC & 0x80)) {
         killed = true;
     }
     if (killed) {
-        mActor->CActorParam_setHp(0.0f);
+        mActor->setHp(0.0f);
     }
-    if (mActor->CActorParam_getDamageScale() == 0.0f) return;
+    if (mActor->getMaxHp() == 0.0f) return;
 
     if (mActor->hasActorStatus(0x1e)) {
-        if (*mActor->CActorParam_UnkVirtualFunc104() > 0.0f) {
+        if (*mActor->getAttackTimer() > 0.0f) {
             mActor->setMoveSpeed(20.0f);
         }
         f32 progress = mActor->CfObject_getProgressLow();
@@ -142,38 +142,38 @@ void cf::CfObjectImplEne::onBattleChange() {
     } else if (mActor->hasActorStatus(0x1c)) {
         if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000) != 0) return;
 
-        if (*mActor->CActorParam_UnkVirtualFunc104() > 1.0f && !mActor->hasActorStatus(0x20000000)) {
-            if (mActor->CActorParam_UnkVirtualFunc172() != 0) {
-                CUIWindowManager::createGetItemMulti(mActor->CActorParam_UnkVirtualFunc172(), 0, 0, 0, 0, 1, 0, 1, 0);
+        if (*mActor->getAttackTimer() > 1.0f && !mActor->hasActorStatus(0x20000000)) {
+            if (mActor->getDropVlb() != 0) {
+                CUIWindowManager::createGetItemMulti(mActor->getDropVlb(), 0, 0, 0, 0, 1, 0, 1, 0);
             }
             mActor->dispatchItemLoad(0x20000000);
         }
-        if (*mActor->CActorParam_UnkVirtualFunc104() > 0.0f && !mActor->hasActorStatus(0x40000000)) {
+        if (*mActor->getAttackTimer() > 0.0f && !mActor->hasActorStatus(0x40000000)) {
             UIWin_BuildFlagBufRec(1, mActor->unk8C_3, 0);
             mActor->dispatchItemLoad(0x40000000);
         }
 
         if (mActor->checkStateFlags(0x400) == 0) {
             if (mActor->mTarget[0] != 0 && mActor->mTarget[0]->calcAnimBlendWeight(0) != 0) {
-                mActor->CActorParam_refreshBattleAction();
+                mActor->clearAttackTimer();
                 mActor->setStateBitMask(0x400);
                 if (!mActor->hasActorStatus(0x20000000)) {
-                    if (mActor->CActorParam_UnkVirtualFunc172() != 0) {
-                        CUIWindowManager::createGetItemMulti(mActor->CActorParam_UnkVirtualFunc172(), 0, 0, 0, 0, 1, 0, 1, 0);
+                    if (mActor->getDropVlb() != 0) {
+                        CUIWindowManager::createGetItemMulti(mActor->getDropVlb(), 0, 0, 0, 0, 1, 0, 1, 0);
                     }
                     mActor->dispatchItemLoad(0x20000000);
                 }
             }
         } else {
             // Waiting: interrupt the current command when the timer is up.
-            f32 timer = *mActor->CActorParam_UnkVirtualFunc104();
-            if ((int)mActor->CActorParam_getActorType() == 1 || (int)mActor->CActorParam_getActorType() == 2) {
+            f32 timer = *mActor->getAttackTimer();
+            if ((int)mActor->getFamily() == 1 || (int)mActor->getFamily() == 2) {
                 if (timer > 0.0f) mActor->dispatchItemLoad(0x1e);
             } else {
                 if (timer > 0.0f) mActor->dispatchItemLoad(0x1e);
             }
         }
-    } else if (mActor->CActorParam_getHp() <= 0.0f && !mActor->hasActorStatus(0x1c) &&
+    } else if (mActor->getHp() <= 0.0f && !mActor->hasActorStatus(0x1c) &&
                !mActor->hasActorStatus(0x1a) && !mActor->hasActorStatus(0x19)) {
         // Out of HP and not dying yet.
         if (mActor->hasActorStatus(0x04000000)) {
@@ -187,14 +187,14 @@ void cf::CfObjectImplEne::onBattleChange() {
             // An enemy shown in a vision stays registered.
             cf::CVisionSub* vision = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
             if (!(cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000) != 0 && vision != 0 &&
-                  (vision->field_04 == mActor->field_0x74 || vision->field_00 == mActor->field_0x74))) {
+                  (vision->field_04 == mActor->mObjectId || vision->field_00 == mActor->mObjectId))) {
                 CfObjectMove_setRegionAttached(&static_cast<cf::CfObjectMove&>(*mActor), 0);
                 scanTimelineCount();
                 cf::CBattleManager::getInstance()->bumpUnk94Key(mActor->unk8C_3);
                 cf::CBattleManager::getInstance()->spreadChainArtsHits(mActor, 0, 0);
                 cf::CBattleManager::getInstance()->unregisterBattleActor(mActor);
                 CPartsChange_ResetBattleEntry(static_cast<cf::CfObjectEne*>(mActor), killed,
-                                              ((mActor->unk3374 >> 26) & 1) ^ 1);
+                                              ((mActor->mActorFlags >> 26) & 1) ^ 1);
             }
 
             // Enemy 0x968 takes every other enemy down with it.
@@ -204,7 +204,7 @@ void cf::CfObjectImplEne::onBattleChange() {
                 for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
                     cf::CfObjectActor* obj = MapFx_ResolveOwner(holder.get()->getObjectAt(i));
                     if (obj != 0) {
-                        obj->CActorParam_setHp(0.0f);
+                        obj->setHp(0.0f);
                     }
                 }
             }
@@ -245,7 +245,7 @@ int cf::CfObjectImplEne::scanTimelineCount() {
     cf::CfPartyInfo* actor = (cf::CfPartyInfo*)lookupCA0By45C0(obj);
     int count = 0;
     if (actor != 0 && (actor->mFieldA0 & 1) != 0) {
-        BOOL v = mActor->CObjectParam_getSelfObjectId();
+        BOOL v = mActor->CObjectParam_getTargetId();
         cf::CfObjectActor* src = MapFx_ResolveOwner(findObjectById((int)v));
         for (int i = 0; i < 0x10; i++) {
             cf::CfObjectActor* p = getEffOwner__(findObjectById((int)actor->GetSlotEntryAt(i)));
@@ -255,7 +255,7 @@ int cf::CfObjectImplEne::scanTimelineCount() {
             if (p->mSubObj98 == 0) continue;
             if (p->mTarget[0] == 0) continue;
             cf::CBattleManager::getInstance()->registerBattleActor(p);
-            p->CActorParam_addHate(src, 1.0f, 0.0f, 0.0f);
+            p->addHate(src, 1.0f, 0.0f, 0.0f);
             count++;
         }
     }
@@ -269,12 +269,12 @@ int cf::CfObjectImplEne::scanTimelineCount() {
 int cf::CfObjectImplEne::syncTargetArrow(int flag) {
     if (gmScene->getFrameDelta() == 0.0f) return 0;
 
-    if (mActor->CActorParam_isBattleLocked() != 0) goto fail;
-    if (mActor->unk3374 & 0x800) goto fail;
+    if (mActor->isDead() != 0) goto fail;
+    if (mActor->mActorFlags & 0x800) goto fail;
     if (cf::CBattleManager::getInstance()->listHasValue(mActor) == 0) goto fail;
 
     cf::CfObjectActor* enemy = MapFx_ResolveOwner(
-        findObjectById((int)mActor->CObjectParam_getSelfObjectId()));
+        findObjectById((int)mActor->CObjectParam_getTargetId()));
     if (enemy == 0) goto fail;
     CScnItemModel* targetModel = enemy->mSubObj98;
     CScnItemModel* ownModel = mDriver->mSubObj98;

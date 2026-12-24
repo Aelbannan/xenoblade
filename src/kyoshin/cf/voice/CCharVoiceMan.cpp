@@ -153,7 +153,7 @@ static inline void updateAutoTalk(cf::CCharVoiceMan* m) {
     cf::CfObjectActor* src = HpVoice_FindBySubState(1);
     cf::CfObjectActor* player = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
     if (src != 0 && player != 0) {
-        u32 state = *src->CActorState::unk4->getStateData();
+        u32 state = *src->mObjectState->getStateData();
         if (testActorStatus(src, &state, 6) == 0)
             return;
         if (!(gmGameFlags & 0x00400000))
@@ -238,7 +238,7 @@ void CCharVoiceMan_Tick(){
                 int i = 0;
                 cf::CfObjectActor** it = arr2;
                 while (i < n) {
-                    if (limit <= (*it)->CActorParam_UnkVirtualFunc39()) {
+                    if (limit <= (*it)->getHpRatio()) {
                         iresult = 0;
                         goto interactStore;
                     }
@@ -349,8 +349,8 @@ void CCharVoiceMan_HookBattleSlotVoice(cf::CfObjectActor* a, cf::CfObjectActor* 
     if (bs != 0) {
         if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000) == 0) {
             if (a != 0 && b != 0) {
-                u32 af = a->field_0x74;
-                u32 bf = b->field_0x74;
+                u32 af = a->mObjectId;
+                u32 bf = b->mObjectId;
                 if (bf == bs->field_00 || bf == bs->field_04)
                     m->mPendingActorId = af;
             }
@@ -385,14 +385,14 @@ bool cf::CVS_THREAD::IsReleasable() { return true; }
 int cf::CfObjectActor::CharVoiceMan_TryPlayCharVoice() {
     if (!(this->unk64 & 0x2))
         return 0;
-    if (this->CActorParam_isBattleLocked() != 0)
+    if (this->isDead() != 0)
         return 0;
     if (this->unk8C_3 != 1)
         return 0;
     // State already registers either slot 0xCF or 0xD0; otherwise bail.
-    if (this->CBattleState_isStatusActive(0xcf) == 0 && this->CBattleState_isStatusActive(0xd0) == 0)
+    if (this->isStatusActive(0xcf) == 0 && this->isStatusActive(0xd0) == 0)
         return 0;
-    u32 moveRes = this->CObjectParam_getSelfObjectId();
+    u32 moveRes = this->CObjectParam_getTargetId();
     cf::CfObjectActor* target = MapFx_ResolveOwner(findObjectById((BOOL)moveRes));
     if (target == 0)
         return 0;
@@ -440,7 +440,7 @@ void CCharVoiceMan_EnqueuePendingActionVoice(int voiceId, cf::CfObjectActor* act
 void CCharVoiceMan_EnqueueBattleBeginVoice(cf::CfObjectActor* actor) {
     if (gmGameFlags & 0x00400000)
         return;
-    u32 moveRes = actor->CObjectParam_getSelfObjectId();
+    u32 moveRes = actor->CObjectParam_getTargetId();
     cf::CfObjectActor* target = static_cast<cf::CfObjectActor*>(findObjectById((BOOL)moveRes));
     if (target == 0)
         return;
@@ -450,7 +450,7 @@ void CCharVoiceMan_EnqueueBattleBeginVoice(cf::CfObjectActor* actor) {
 // If the passed actor is active, teed a u32 from +0x3F10 into mPendingActionId.
 void CCharVoiceMan_LatchPendingVoiceId(cf::CfObjectActor* actor) {
     if (BtlBeg_IsVoiceBit_03A4(actor) != 0) {
-        spCharVoiceMan->mPendingActionId = actor->field_0x74;
+        spCharVoiceMan->mPendingActionId = actor->mObjectId;
     }
 }
 // Enqueue a break-freq node [chainVoiceLifetimeHandler(target,flag)] and a
@@ -902,7 +902,7 @@ int CCharVoiceMan_CheckBattleGauge(cf::CCharVoiceMan* man) {
     actor = p;
     if (actor == 0)
         return 0;
-    u32 mv = p->CObjectParam_getSelfObjectId();
+    u32 mv = p->CObjectParam_getTargetId();
 
     cf::CfObjectActor* other = reinterpret_cast<cf::CfObjectActor*>(findObjectById((BOOL)mv));
     if (other != 0)
@@ -912,11 +912,11 @@ int CCharVoiceMan_CheckBattleGauge(cf::CCharVoiceMan* man) {
     if (!(other->unk64 & 0x4))
         return 0;
 
-    int diff = actor->CActorParam_getActorLevel() - 3;
-    if ((int)other->CActorParam_getActorLevel() < diff)
+    int diff = actor->getLevel() - 3;
+    if ((int)other->getLevel() < diff)
         return 0;
 
-    if (0.5f < other->CActorParam_UnkVirtualFunc39())
+    if (0.5f < other->getHpRatio())
         return 0;
 
     cf::CfObjectActor* arr[3];
@@ -928,7 +928,7 @@ int CCharVoiceMan_CheckBattleGauge(cf::CCharVoiceMan* man) {
     float limit = 0.5f;
     for (it = arr, i = 0; i < cnt; i++) {
         cf::CfObjectActor* obj = *it;
-        if (obj->CActorParam_UnkVirtualFunc39() < limit)
+        if (obj->getHpRatio() < limit)
             return 0;
         ++it;
     }

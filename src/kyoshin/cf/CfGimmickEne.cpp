@@ -141,9 +141,9 @@ void CfGimmickEne::bindActor(CfObjectEne* actor) {
         mArts = 0;
         if (!(mState & 4)) {
             for (int i = 0; i < 8; i++) {
-                int arts = getArtsSlotByFlatIdx(mActor->CActorParam_getArtsSet(), (s16)i);
+                int arts = getArtsSlotByFlatIdx(mActor->getArtsSet(), (s16)i);
                 if (arts != 0 && arts == mArtsId) {
-                    mArts = mActor->CActorParam_getArtsSet()->getArtsParamByIdx(i);
+                    mArts = mActor->getArtsSet()->getArtsParamByIdx(i);
                 }
             }
         }
@@ -237,7 +237,7 @@ void CfGimmickEne::waitArts() {
     }
     if (testFlag(0x40)) {
         actor = mActor;
-        u32 id = *actor->CActorState::unk4->getStateData();
+        u32 id = *actor->mObjectState->getStateData();
         if (testActorStatus(actor, &id, 10)) {
             return;
         }
@@ -249,9 +249,9 @@ void CfGimmickEne::waitArts() {
         }
     } else {
         actor = mActor;
-        u32 id = *actor->CActorState::unk4->getStateData();
+        u32 id = *actor->mObjectState->getStateData();
         if (testActorStatus(actor, &id, 10)) {
-            CArtsParam* arts = (CArtsParam*)mActor->CActorParam_getBattleStats()->unk50;
+            CArtsParam* arts = (CArtsParam*)mActor->getMove()->mArts;
             if (arts != 0 && (arts->unk78 & 0x40000000) && mArts == arts) {
                 field_74 |= 0x40;
                 if (mState & 2) {
@@ -271,8 +271,8 @@ void CfGimmickEne::waitHp() {
         return;
     }
     field_74 &= ~0x40;
-    f32 threshold = 0.01f * mArtsId * mActor->CActorParam_getDamageScale();
-    if (mActor->CActorParam_getHp() > threshold) {
+    f32 threshold = 0.01f * mArtsId * mActor->getMaxHp();
+    if (mActor->getHp() > threshold) {
         return;
     }
     trigger();

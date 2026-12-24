@@ -6,7 +6,7 @@
 namespace cf{
     class CfObjectActor;
     class CfObjectEff;
-    struct CActorParam_UnkStruct1;
+    struct CActorMove;
 
     //size: 0x30?
     // Real polymorphic class: MWCC emits __vt__ + RTTI in this TU (key function
@@ -43,7 +43,7 @@ namespace cf{
         void driveFrame();
         unsigned long isStateActive();
         void dispatchAttacker(CfObjectActor* attacker, CfObjectActor* target,
-                              CActorParam_UnkStruct1* move);
+                              CActorMove* move);
         void dispatchPartner(CfObjectActor* attacker, CfObjectActor* target);
 
         // Start gate / scans.

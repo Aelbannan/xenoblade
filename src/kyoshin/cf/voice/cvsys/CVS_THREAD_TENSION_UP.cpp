@@ -34,7 +34,7 @@ void CVS_THREAD_TENSION_UP::update() {
     mState = static_cast<void (CVS_THREAD::*)()>(
         &CVS_THREAD_TENSION_UP::selectAndPlay);
 
-    if (this->voiceHandle != NULL && this->voiceHandle->CActorParam_isBattleLocked() == 0) {
+    if (this->voiceHandle != NULL && this->voiceHandle->isDead() == 0) {
         if (this->threadIndex == 4) {
             this->reversedFlag = 0;
             if (TryRequestVoice(this, this->voiceHandle, 0x5DE) != 0) {

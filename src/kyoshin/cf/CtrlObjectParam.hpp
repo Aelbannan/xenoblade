@@ -151,7 +151,7 @@ namespace cf {
         s16  field_0C;   // +0x0C
         s16  field_0E;   // +0x0E
         u16  field_10;   // +0x10
-        s16  field_12;   // +0x12 (lha in CActorParam_applyArtsStats)
+        s16  field_12;   // +0x12 (lha in addEquipStats)
         u16  field_14;   // +0x14
         s16  field_16;   // +0x16 (lha; lhz where scaled as u16)
         s16  field_18;   // +0x18

@@ -42,7 +42,7 @@ void CfResObjImpl::playSound(int soundId, int arg3, int priority, f32 volume, f3
     if (isReady() != 0) {
         int id = getSoundRecord();
         cf::CfSoundSlot* slot =
-            CfSoundMan_TouchSlotById((u16)CfSoundMan_PlayActorParam(id, soundId, mObject->field_0x74, volume, maxVolume));
+            CfSoundMan_TouchSlotById((u16)CfSoundMan_PlayActorParam(id, soundId, mObject->mObjectId, volume, maxVolume));
         if (slot != 0 && priority != 0 && slot->mHandle.IsAttachedSound()) {
             slot->mHandle.detail_GetAttachedSound()->SetPlayerPriority(priority);
         }

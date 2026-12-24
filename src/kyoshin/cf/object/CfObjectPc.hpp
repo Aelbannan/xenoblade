@@ -58,10 +58,10 @@ namespace cf {
         CfObjectPc();
         virtual ~CfObjectPc();                        //0x5A0
         virtual int CfObject_initialize(CfObjectImpl* impl);       //0x5D4 (CfObject slot 0x58: initialise)
-        virtual void CfObject_UnkVirtualFunc3();      //0x5D8 (CfObject slot 0x5C: enable hook)
-        virtual void CfObject_UnkVirtualFunc4();      //0x5DC (CfObject slot 0x60: per-frame update)
+        virtual void CfObject_reset();      //0x5D8 (CfObject slot 0x5C: enable hook)
+        virtual void CfObject_update();      //0x5DC (CfObject slot 0x60: per-frame update)
         virtual void CfObject_releaseMoveTargets();   //0x5E0 (CfObject slot 0x68)
-        virtual void CObjectParam_UnkVirtualFunc4();  //0x5E4 (CObjectParam slot 0x48: refresh arts data)
+        virtual void CObjectParam_loadRow();  //0x5E4 (CObjectParam slot 0x48: refresh arts data)
         virtual void scanArtsEntries();               //0x5E8
         virtual int resetArtsState();                 //0x5EC
         virtual void applyArtsParam(int param);       //0x5F0
@@ -73,14 +73,14 @@ namespace cf {
         virtual void CfObjectMove_attachEffectSlot(int a, u32 b, int c, u16 d, u8 e); //0x608 (CfObjectMove slot 0x204)
 
         // Overrides that reuse an existing offset-0 slot (CActorParam tail).
-        virtual void CActorParam_resetArtsStatus(CtrlObjectParamEntry* arts);            //0xA4
-        virtual int CActorParam_getCurrencyBalance();                    //0x1EC
-        virtual void CActorParam_UnkVirtualFunc88(u32 a, u32 b, u32 c);  //0x1F4
-        virtual void CActorParam_UnkVirtualFunc166();                    //0x32C
-        virtual void CActorParam_UnkVirtualFunc167();                    //0x330
-        virtual void CActorParam_UnkVirtualFunc173();                    //0x348
-        virtual void CActorParam_decayArtsMatrix(float f1);              //0x354
-        virtual int CActorParam_UnkVirtualFunc178();                     //0x35C
+        virtual void updateStats(CtrlObjectParamEntry* arts);            //0xA4
+        virtual int getExpToNextLevel();                    //0x1EC
+        virtual void gainExpApSp(u32 a, u32 b, u32 c);  //0x1F4
+        virtual void loadArtsSet();                    //0x32C
+        virtual void loadAttackSet();                    //0x330
+        virtual void UnkVirtualFunc173();                    //0x348
+        virtual void updateRecasts(float f1);              //0x354
+        virtual int levelUp();                     //0x35C
 
         // Non-virtual helpers.
         void setupFrame(u32 arg);
@@ -88,13 +88,13 @@ namespace cf {
         int refreshGauge(int flag);
 
         inline UNKTYPE* unkInline1(){
-            BOOL thing = CObjectParam_getSelfObjectId();
+            BOOL thing = CObjectParam_getTargetId();
             UNKTYPE* idk = findObjectById(thing);
             return getEffOwner__(static_cast<CfObject*>(idk));
         }
 
         inline UNKTYPE* unkInline2(){
-            BOOL thing2 = CObjectParam_getSelfObjectId();
+            BOOL thing2 = CObjectParam_getTargetId();
             UNKTYPE* idk2 = findObjectById(thing2);
             return getValidObject(idk2);
         }

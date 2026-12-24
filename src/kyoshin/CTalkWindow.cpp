@@ -174,8 +174,7 @@ void CTalkWindow::Init() {
         paneB0->FreeStringBuffer();
         paneB0->AllocStringBuffer(0x20);
 
-        char* msg = GetBdatNameByNumId(static_cast<const char*>(
-            findObjectById(mObjectId)->CObjectParam_getParamPtr()));
+        char* msg = GetBdatNameByNumId(findObjectById(mObjectId)->CObjectParam_getObjectName());
         LayoutSetTextBoxFmtValue(mLayout, "txt_name", msg, 0);
         LayoutSetTextBoxFmtValue(mLayout, "txt_shadow_01", msg, 0);
         LayoutSetTextBoxFmtValue(mLayout, "txt_shadow_02", msg, 0);

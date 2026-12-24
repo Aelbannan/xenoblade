@@ -39,7 +39,7 @@ class CfObjectActor;
 #include "monolib/util/fixed_ring.hpp"
 #include "kyoshin/util/fixvector.hpp"
 
-// name-guess: the manager's objects, sorted by actor id (field_0x74).
+// name-guess: the manager's objects, sorted by object id.
 typedef mtl::fixed_ring<cf::CfObject*, 0x2BE> ObjectRing;
 
 // Unlink every node (freeing it) and close the ring; unlike clearList the
@@ -144,7 +144,7 @@ public:
 };
 
 // Helpers of the object ring. Templates: retail emits their copies among the template ones.
-// Sorted insertion into the circular buffer. A new largest sort key (field_0x74)
+// Sorted insertion into the circular buffer. A new largest object id
 // is appended; otherwise the insertion point is searched and the shorter side
 // is shifted. The search compares the object pointers, not the sort keys: retail
 // does the same.
@@ -178,7 +178,7 @@ inline void ringInsertSorted(mtl::fixed_ring<cf::CfObject*, N>* ring, cf::CfObje
         ring->mSize += 1;
         return;
     }
-    if ((*item_ptr)->get_u32_74() >= ring->mArrayPtr[(ring->mFront + ring->mSize - 1) % ring->mCapacity]->get_u32_74()) {
+    if ((*item_ptr)->getObjectId() >= ring->mArrayPtr[(ring->mFront + ring->mSize - 1) % ring->mCapacity]->getObjectId()) {
         ring->mArrayPtr[(ring->mFront + ring->mSize) % ring->mCapacity] = *item_ptr;
         ring->mSize += 1;
         return;

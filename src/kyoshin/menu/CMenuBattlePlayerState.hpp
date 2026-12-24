@@ -110,7 +110,7 @@ struct CMenuBattlePlayerStateSlot {
     // Inline ctor is the whole body of the implicit slot ctor.
     CMenuBattleDamageQueue mQueue;
     u8 mActorByteSnapshot; // +0x204: snapshot of actor+0x3f28 (low byte); HP-gauge table index
-    cf::CActorParamStatusTable* mActorStatusTable; // +0x208: actor status table (CActorParam_getStatusTable)
+    cf::CActorParamStatusTable* mActorStatusTable; // +0x208: actor status table (getStatusTable)
     u32 mLevel; // +0x20C: actor level snapshot (Txt_Dr_Lv text)
     u32 mHp; // +0x210: current HP
     u32 mMaxHp; // +0x214: current max HP

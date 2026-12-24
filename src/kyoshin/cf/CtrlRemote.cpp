@@ -211,7 +211,7 @@ void cf::CtrlRemote::decideAction()
     }
 
     // Player-state probe 0xb: re-aim the facing angle from the vf25 vector.
-    if (player()->CBattleState_isStatusActive(0xb) != 0) {
+    if (player()->isStatusActive(0xb) != 0) {
         ml::CVec3 vec;
         if (faceTargetVec(&vec) != 0 && (gmGameFlags & 0x4000000) == 0) {
             f32 v = ml::math::atan2Rad(vec.x, vec.z);
@@ -231,10 +231,10 @@ void cf::CtrlRemote::decideAction()
         player()->hasActorStatus(8) != 0 ||
         player()->hasActorStatus(0x1000) != 0 ||
         player()->hasActorStatus(0x4000) != 0 ||
-        player()->CBattleState_isStatusActive(0xf) != 0 ||
-        player()->CBattleState_isStatusActive(0x9) != 0 ||
-        player()->CBattleState_isStatusActive(0xa) != 0 ||
-        player()->CBattleState_isStatusActive(0xb) != 0 ||
+        player()->isStatusActive(0xf) != 0 ||
+        player()->isStatusActive(0x9) != 0 ||
+        player()->isStatusActive(0xa) != 0 ||
+        player()->isStatusActive(0xb) != 0 ||
         (getUnk80664658()->mFlags & 2) != 0 ||
         CMenuSkipTimer::isCreated() != 0 ||
         (gmGameFlags & 0x8428A000) != 0 ||
@@ -248,11 +248,11 @@ void cf::CtrlRemote::decideAction()
         // is active.
         if (vf14res == 0 || mField14 > 0.0f) {
             player()->mSubObj38->toggleObjectMask8(0x800, 1);
-            if (player()->CBattleState_isStatusActive(0xb) == 0) {
+            if (player()->isStatusActive(0xb) == 0) {
                 mField14 = 0.0f;
             }
             if (player()->hasActorStatus(8) != 0 ||
-                player()->CBattleState_isStatusActive(0xf) != 0 ||
+                player()->isStatusActive(0xf) != 0 ||
                 cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000) != 0) {
                 mField8 = 0.0f;
                 if (player()->mTarget[0] != NULL) {
@@ -355,8 +355,8 @@ void cf::CtrlRemote::decideAction()
         }
         mField14 = dist;
 
-        if (player()->CBattleState_isStatusActive(0xcd) != 0 ||
-            player()->CBattleState_isStatusActive(0x6) != 0 ||
+        if (player()->isStatusActive(0xcd) != 0 ||
+            player()->isStatusActive(0x6) != 0 ||
             player()->hasActorStatus(0x4000) != 0) {
             mField14 = 0.0f;
             if (player()->mSubObj38->hasAnyFlags(0x1000) == 0) {
@@ -377,7 +377,7 @@ void cf::CtrlRemote::decideAction()
             }
         }
 
-        mField14 = getField14() * player()->CActorParam_UnkVirtualFunc106();
+        mField14 = getField14() * player()->getSpeedRate();
     }
 
     if ((player()->hasActorStatus(3) != 0 ||
@@ -385,7 +385,7 @@ void cf::CtrlRemote::decideAction()
          player()->hasActorStatus(9) != 0 ||
          player()->hasActorStatus(0x806) != 0) &&
         player()->checkStateFlags(4) != 0) {
-        cf::CfObjectActor* other = MapFx_ResolveOwner(findObjectById((s32)player()->CObjectParam_getSelfObjectId()));
+        cf::CfObjectActor* other = MapFx_ResolveOwner(findObjectById((s32)player()->CObjectParam_getTargetId()));
         if (other != 0) {
             const ml::CVec3* pSelf = player()->CfObject_getPosVector();
             const ml::CVec3* pOther = other->CfObject_getPosVector();
@@ -400,8 +400,8 @@ void cf::CtrlRemote::decideAction()
 
     if (cf::CBattleManager::getInstance()->mChain.HasMemberEntry(mPlayer) != 0 &&
         player()->hasActorStatus(0x801) != 0) {
-        cf::CActorParam_UnkStruct1* stats = player()->CActorParam_getBattleStats();
-        cf::CfObjectActor* t = MapFx_ResolveOwner(findObjectById((s32)stats->unk4));
+        cf::CActorMove* stats = player()->getMove();
+        cf::CfObjectActor* t = MapFx_ResolveOwner(findObjectById((s32)stats->mTargetId));
         if (t != 0 && player() != t) {
             const ml::CVec3* pSelf = player()->CfObject_getPosVector();
             const ml::CVec3* pT = t->CfObject_getPosVector();
@@ -412,7 +412,7 @@ void cf::CtrlRemote::decideAction()
     }
 }
 
-float cf::CActorParam::CActorParam_UnkVirtualFunc106() { return unk17E4.field_5C; }
+float cf::CActorParam::getSpeedRate() { return mCurrentStats.speedRate; }
 
 // Target us-8009abb4. Pad-handler gate: when the global "demo/idle" state
 // word clears, run a battery of player-state probes; if none of them flag a
@@ -424,8 +424,8 @@ void cf::CtrlRemote::pollPadLatchBit()
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000) != 0) {
         return;
     }
-    if (player()->CBattleState_isStatusActive(0xf) != 0 ||
-        player()->CBattleState_isStatusActive(0x6) != 0) {
+    if (player()->isStatusActive(0xf) != 0 ||
+        player()->isStatusActive(0x6) != 0) {
         flag = false;
     }
     if (player()->hasActorStatus(1) != 0 ||
@@ -740,7 +740,7 @@ void cf::CtrlRemote::menuBattleSweep()
             mPlayer->mSubObj38->hasAnyFlags(0x4000) != 0) {
             // State probe 0x11 either sets flag30 or clears the 0x4000
             // range.
-            if (mPlayer->CBattleState_isStatusActive(0x11) == 0) {
+            if (mPlayer->isStatusActive(0x11) == 0) {
                 if (mPlayer->hasActorStatus(3) != 0) {
                     flag30 = 1;
                 } else {
@@ -750,7 +750,7 @@ void cf::CtrlRemote::menuBattleSweep()
         } else if ((getActivePad()->mPressedButtonFlags & getPadConfigEntry(1)) != 0) {
             // Gate-3 probe plus the 0x04 menu word sets flag30.
             if (mPlayer->hasActorStatus(3) != 0 &&
-                mPlayer->CBattleState_isStatusActive(0x11) == 0) {
+                mPlayer->isStatusActive(0x11) == 0) {
                 if ((getActivePad()->mHeldButtonFlags & getPadConfigEntry(16)) == 0) {
                     flag30 = 1;
                 }
@@ -791,8 +791,8 @@ void cf::CtrlRemote::menuBattleSweep()
         return;
     }
     if (mPlayer->hasActorStatus(0x805) != 0 ||
-        mPlayer->CBattleState_isStatusActive(0xf) != 0 ||
-        mPlayer->CBattleState_isStatusActive(0x11) != 0) {
+        mPlayer->isStatusActive(0xf) != 0 ||
+        mPlayer->isStatusActive(0x11) != 0) {
         Selector_GetInstance()->setActive(1);
     }
     if ((Selector_GetInstance()->mFlags & 2) == 0) {
@@ -939,7 +939,7 @@ void cf::CtrlRemote::menuComboSweep()
         return;
     }
     cf::CfObjectActor* pl = player();
-    u32 v = *(pl->CActorState::unk4)->getStateData();
+    u32 v = *pl->mObjectState->getStateData();
     if (testActorStatus(pl, &v, 0x803) == 0) {
         return;
     }
@@ -1017,7 +1017,7 @@ void cf::CtrlRemote::menuComboSweep()
                     cf::CfObjectActor* acc = MapFx_ResolveOwner(holder2.get()->getObjectAt(i));
                     // Retail reloads the voice handle id from the handle each
                     // iteration (lwz r4, 0x74(r31) inside the loop body).
-                    u32 hv = handle->getTargetId();
+                    u32 hv = handle->getObjectId();
                     if (acc->unkB18 != hv || (acc->ring.unk4 & 0x10) != 0) {
                         flag2 = true;
                     }
@@ -1133,7 +1133,7 @@ void cf::CtrlRemote::artsWindowDispatch()
     }
 
     cf::CfObjectActor* pl = player();
-    gateVal = *(pl->CActorState::unk4)->getStateData();
+    gateVal = *pl->mObjectState->getStateData();
     if (testActorStatus(pl, &gateVal, 0xA) != 0) {
         return;
     }
@@ -1143,7 +1143,7 @@ void cf::CtrlRemote::artsWindowDispatch()
 
     switch (mode) {
     case 1:
-        prm.unk00 = obj374->getTargetId();
+        prm.unk00 = obj374->getObjectId();
         prm.entry.b9 = cf::CAIActionEntry::AI_ACTION_TYPE_53;
         prm.entry.b10 = 100;
         prm.unk12 = 0;
@@ -1156,7 +1156,7 @@ void cf::CtrlRemote::artsWindowDispatch()
         }
         break;
     case 2:
-        prm.unk00 = obj374->getTargetId();
+        prm.unk00 = obj374->getObjectId();
         prm.entry.b9 = cf::CAIActionEntry::AI_ACTION_TYPE_54;
         prm.entry.b10 = 100;
         prm.unk12 = 0;
@@ -1169,7 +1169,7 @@ void cf::CtrlRemote::artsWindowDispatch()
         }
         break;
     case 3:
-        prm.unk00 = obj374->getTargetId();
+        prm.unk00 = obj374->getObjectId();
         prm.entry.b9 = cf::CAIActionEntry::AI_ACTION_TYPE_55;
         prm.entry.b10 = 100;
         prm.unk12 = 0;
@@ -1182,7 +1182,7 @@ void cf::CtrlRemote::artsWindowDispatch()
         }
         break;
     case 7:
-        prm.unk00 = obj374->getTargetId();
+        prm.unk00 = obj374->getObjectId();
         prm.entry.b9 = cf::CAIActionEntry::AI_ACTION_TYPE_59;
         prm.entry.b10 = 100;
         prm.unk12 = 0;
@@ -1195,7 +1195,7 @@ void cf::CtrlRemote::artsWindowDispatch()
         }
         break;
     case 8:
-        prm.unk00 = obj374->getTargetId();
+        prm.unk00 = obj374->getObjectId();
         prm.entry.b9 = cf::CAIActionEntry::AI_ACTION_TYPE_60;
         prm.entry.b10 = 100;
         prm.unk12 = 0;

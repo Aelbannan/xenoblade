@@ -10,8 +10,8 @@
 class CActParamData;
 // getParamSelS16 is now CActParamData::getParamSelS16 (kyoshin/action/CActParamData.hpp).
 
-// CfObjectActor::CActorParam_addHate tail-calls the base member
-// CActorParam::CActorParam_addHate(void*, f32, f32, f32) (CActorParam.hpp,
+// CfObjectActor::addHate tail-calls the base member
+// CActorParam::addHate(void*, f32, f32, f32) (CActorParam.hpp,
 // defined in CActorParam.cpp).
 //
 
@@ -54,95 +54,52 @@ namespace cf {
         // Tail of the CfObjectMove group, in declaration order (0x5A0..0x5D0).
         virtual ~CfObjectActor() {}                     //0x5A0
         virtual int CfObjectMove_hasActorScale() { return 1; } //0x5A4 (Move slot 0x200)
-        virtual void CfObjectActor_clearStatusPair();  //0x5A8
-        virtual void CfObjectActor_flushStatusPair();  //0x5AC
-        virtual void CfObjectActor_takeDamageValue(float value, int arg);  //0x5B0
+        virtual void clearStatusPair();  //0x5A8
+        virtual void flushStatusPair();  //0x5AC
+        virtual void takeDamageValue(float value, int arg);  //0x5B0
         virtual float CfObject_getMoveHeadAngle();      //0x5B4 (CfObject slot 0xCC)
-        virtual float CfObjectActor_getAdjustedFacing();  //0x5B8
-        virtual float CfObjectActor_readActionScale();  //0x5BC
-        virtual int CfObjectActor_sharesMoveFlags(CfObjectActor* other);  //0x5C0
+        virtual float getAdjustedFacing();  //0x5B8
+        virtual float readActionScale();  //0x5BC
+        virtual int sharesMoveFlags(CfObjectActor* other);  //0x5C0
         virtual void CfObject_pushRefreshValue(float value); //0x5C4 (CfObject slot 0x88)
         virtual void CfObjectMove_setTargetC4Arg(u32 id); //0x5C8 (Move slot 0x1DC)
-        virtual u32 CfObjectActor_getActionSrcId() { return mActionSrcId; } //0x5CC
-        virtual void CfObjectActor_clearActionSrcId() { mActionSrcId = -1; } //0x5D0
+        virtual u32 getActionSrcId() { return mActionSrcId; } //0x5CC
+        virtual void clearActionSrcId() { mActionSrcId = -1; } //0x5D0
 
         // Query one actor status: the state word is copied out of the
         // CActorState sub-object and passed by address to testActorStatus.
         long hasActorStatus(u32 mask) {
-            u32 state = *CActorState::unk4->getStateData();
+            u32 state = *mObjectState->getStateData();
             return testActorStatus(this, &state, mask);
         }
 
         // name-guess: number of the running action (1-based, 0 for none). Retail reads it through
         // this accessor: dispatchPadAction has its registers only with the call.
-        s32 getActionNo() { return CActorParam_getBattleStats()->unk48; }
+        s32 getActionNo() { return getMove()->mActionNo; }
 
         // Character-voice play gate (defined in CCharVoiceMan.cpp).
         int CharVoiceMan_TryPlayCharVoice();
 
         // Overrides that reuse an existing offset-0 slot (CActorParam tail).
-        virtual void* CObjectParam_getParamPtr();       //0x98 (also CBattleState 0x10, CObjectParam 0x40)
-        virtual CfObjectActor* CBattleState_getOwner() { return this; } //0x9C
-        virtual const CfObjectActor* CBattleState_getOwner() const { return this; } //0xA0
-        virtual void CActorParam_UnkVirtualFunc6(int val);   //0xAC (resetActorState)
-        virtual void CActorParam_setScale(float val);   //0xE8
-        virtual float CActorParam_getScale();           //0xF0
-        virtual void CActorParam_setHp(float val);      //0x118
-        virtual void CActorParam_addHp(float value);    //0x11C
-        virtual void CActorParam_applyDamage(float value, int a, int b, int c);  //0x120
-        virtual void CActorParam_addGauge(int delta);   //0x16C
-        virtual void CActorParam_addSecondGauge(int delta);  //0x184
-        virtual void CActorParam_addHate(CfObjectActor* target, float x, float y, float z); //0x2C4
-        virtual void CBattleState_notifyEntryUpdated(CBattleStateEntry* entry); //0x360
-        virtual void CBattleState_getLinkedActorId(CBattleStateEntry* entry); //0x364
-
-        // Caller spellings for the CActorParam scale slots.
-        void CActorParam_propagateScale(float val) { CActorParam_setScale(val); }
-        float CActorParam_getSubScale() { return CActorParam_getScale(); }
+        virtual const char* CObjectParam_getObjectName();       //0x98 (also CBattleState 0x10, CObjectParam 0x40)
+        virtual CfObjectActor* getOwner() { return this; } //0x9C
+        virtual const CfObjectActor* getOwner() const { return this; } //0xA0
+        virtual void revive(int val);   //0xAC (resetActorState)
+        virtual void setScale(float val);   //0xE8
+        virtual float getScale();           //0xF0
+        virtual void setHp(float val);      //0x118
+        virtual void addHp(float value);    //0x11C
+        virtual void applyDamage(float value, DamageType type, int dir, int flags);  //0x120
+        virtual void addDownGauge(int delta);   //0x16C
+        virtual void addFaintGauge(int delta);  //0x184
+        virtual void addHate(CfObjectActor* target, float x, float y, float z); //0x2C4
+        virtual void notifyEntryUpdated(CBattleStateEntry* entry); //0x360
+        virtual void notifyEntryRemoved(CBattleStateEntry* entry); //0x364
 
         //0x0000-0x3380: CActorParam
         //0x3380-0x3E9C: CAIAction
         //0x3E9C-0x45B8: CfObjectMove
         u32 mActionSrcHandle; // 0x45B8 (handle id resolved by findObjectById)
         u32 mActionSrcId;     // 0x45BC (ctor seeds -1)
-    };
-
-    // Status-entry view for the findBattleStatusEntry results used by
-    // CActorParam_applyDamage: u32 marker at +0x8, s32 value at +0x10,
-    // s16 gauge at +0x14.
-    struct CfStatusEntry {
-        u8 _pad[0x8];
-        u32 field_0x8;   // 0x8
-        u8 _pad0C[0x4];  // 0xC
-        s32 field_0x10;  // 0x10
-        s16 field_0x14;  // 0x14
-        u8 _pad16[2];    // 0x16-0x17
-        s16 field_0x1A;  // 0x1A (E08E8 s1A)
-    };
-
-    // 12-byte ptmf copy built by CActorParam_applyDamage from
-    // sVisionPairEngagePtmf and compared against CBattleManager+0x28354.
-    struct CfPtmf3 {
-        u32 field_0;  // 0x0
-        u32 field_4;  // 0x4
-        u32 field_8;  // 0x8
-    };
-
-
-    // View of CfObjectActor's pointer at absolute offset 0x04 (the
-    // CActorState sub-object pointer): its vtable slot +0x30 returns a u32*
-    // whose first word is the actor id queried by testActorStatus.
-    struct CfActorField04 {
-        u8 _pad[0x4];
-        u8* field_0x04;  // 0x04
-    };
-
-    // u16/u32/s16 -> float conversion helper (CfMapEffectManager.hpp
-    // convention): the retail builds the 0x43300000-prefixed bit pattern in
-    // memory and subtracts the shared sdata2 magic double, so the pool reloc
-    // matches the retail constant instead of an MWCC-synthesised @N entry.
-    union CfActorF64Conv {
-        u32 w[2];
-        double d;
     };
 }

@@ -980,7 +980,7 @@ void cf::CfCamFollow::updateFollowCam(ml::CVec3* arg) {
                 if (actor != 0) {
                     // Lift the camera with the target's size class.
                     int flag = 1;
-                    int size = actor->CActorParam::CActorParam_UnkVirtualFunc22();
+                    int size = actor->CActorParam::getSize();
                     if (size == 3) {
                         offset.y = 0.25f;
                         flag = 0;

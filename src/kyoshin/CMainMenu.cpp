@@ -922,7 +922,7 @@ int CMainMenu::isInputBlocked() {
     cf::CfObjectActor* player =
         static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
     if (player != 0) {
-        float hp = player->CActorParam_getHp();
+        float hp = player->getHp();
         if (0.0f == hp) return 1;
         cf::CActParamAnimGame* anim = player->mAnimTarget;
         if (anim != 0) {

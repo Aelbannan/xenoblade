@@ -35,10 +35,10 @@ cf::CfObjectTbox::~CfObjectTbox() {
     CfObject_releaseMoveTargets();
 }
 
-void cf::CfObjectTbox::CfObject_UnkVirtualFunc4() {
+void cf::CfObjectTbox::CfObject_update() {
     // Pull the eventFlags bit 22 (0x400000); pass its inverse as the arg.
     this->setPointEnabled(!(gmGameFlags & 0x400000));
-    CfObjectObj::CfObject_UnkVirtualFunc4();
+    CfObjectObj::CfObject_update();
 }
 
 void cf::CfObjectTbox::syncChildState(s16 flag) {

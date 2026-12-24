@@ -46,7 +46,7 @@ struct CPcKizunaSlot {                // 0xC4 bytes
 
 namespace cf {
 // The per-character skill/affinity chart (the +0x3534 block of a
-// CtrlObjectParamEntry; CActorParam_getStatusTable() returns the actor's copy):
+// CtrlObjectParamEntry; getStatusTable() returns the actor's copy):
 // 11 slots of six skill entries each, plus the bitmap of skill ids present in
 // the chart (bit id, ids below 0x9e). Slots 5..10 are the per-character working
 // chart (KizunagramStoreWorkEntry / KizunagramClearChartEntry take a working-row

@@ -21,11 +21,11 @@ namespace cf {
         //0x0-71C: CfObjectMove (mField718 is the base's last field)
 
         // name-guess (slot 0x48, retail empty): reset.
-        virtual void CObjectParam_UnkVirtualFunc4();
+        virtual void CObjectParam_loadRow();
         int CfObject_initialize(CfObjectImpl* impl);
         // name-guess (slot 0x60): update. Runs the move update, then flushes a
         // pending helper id.
-        virtual void CfObject_UnkVirtualFunc4();
+        virtual void CfObject_update();
 
         CfObjectObj();
         virtual ~CfObjectObj();

@@ -179,8 +179,8 @@ void cf::CtrlObjectParamEquipStats::refresh(int index, cf::CtrlObjectParamEntry*
     }
 }
 
-cf::CActorParam_UnkStruct3* cf::CActorParam::CActorParam_getArtsDataBlock() {
-    return &this->unk1650;
+cf::CActorStats* cf::CActorParam::getTableStats() {
+    return &this->mTableStats;
 }
 
 // Item BDAT column lookup for the record's family row (kyoshin/cf/CItem.cpp).
@@ -213,7 +213,7 @@ static inline u16 getItemColumnU16(CItemData* item, const char* col) { // name-g
 static void updateWeaponPower(cf::CtrlObjectParamEntry* self) {
     CItemData* item = self->equip.getItem(5);
     if (item != NULL) {
-        u16 level = self->mParam.CActorParam_getArtsDataBlock()->field_00;
+        u16 level = self->mParam.getTableStats()->level;
         if ((self->equip.stats[5].field_1E & 4) != 0) {
             self->equip.stats[5].field_0C = 1.4f * (level * getItemColumnU16(item, "dmg_low"));
             self->equip.stats[5].field_0E = 1.5f * (level * getItemColumnU16(item, "dmg_hi"));
@@ -263,30 +263,30 @@ void cf::CtrlObjectParamEntry::writeEquipSlot(int index, int value) {
         updateWeaponPower(this);
     }
     recollectArtsRows();
-    mParam.CActorParam_resetArtsStatus(
+    mParam.updateStats(
         this);
     if (gmGameFlags & (1 << 20)) {
-        mParam.CActorParam_commitArtsStatus(1);
+        mParam.fillHpAndValue08(1);
     } else {
-        f32 v38 = mParam.CActorParam_getDamageScale();
-        if (mParam.CActorParam_getHp() > v38) {
-            mParam.CActorParam_setHp(
-                mParam.CActorParam_getDamageScale());
+        f32 v38 = mParam.getMaxHp();
+        if (mParam.getHp() > v38) {
+            mParam.setHp(
+                mParam.getMaxHp());
         }
-        static_cast<cf::CBattleState*>(&mParam)->CBattleState_setBattleParam(0x35);
+        static_cast<cf::CBattleState*>(&mParam)->enterStatusId(0x35);
     }
 }
 
-void cf::CActorParam::CActorParam_setHp(float val) {
-    unk17E4.field_04 = val;
+void cf::CActorParam::setHp(float val) {
+    mCurrentStats.hp = val;
 }
 
 void cf::CtrlObjectParamEntry::refreshArtsStatus() {
     // Rebuild the arts rows (recollectArtsRows), then dispatch virtual
     // slots 0xA4 / 0xA8 through the CActorParam embedded at +0x17C.
     recollectArtsRows();
-    mParam.CActorParam_resetArtsStatus(this);
-    mParam.CActorParam_commitArtsStatus(1);
+    mParam.updateStats(this);
+    mParam.fillHpAndValue08(1);
 }
 
 void cf::CtrlObjectParamEntry::setEquipSlot0(s32 c) {
@@ -709,75 +709,75 @@ void cf::CtrlObjectParamEntry::refreshCharEntry(u32 arg2) {
     mStatusTable.field_0x86C = field_00;
     if (arg2 == 0) {
         BdatHeader* bdat = ::cf::CfBdat::spBtlPcListFileData;
-        int result = mParam.CActorParam_getActorLevel();
+        int result = mParam.getLevel();
         if (result > 0) {
             mObjParam.CObjectParam_setObjectName(getBdatStringColumnValue(bdat, "name", field_00).str);
-            mParam.CActorParam_setStatScale(
+            mParam.setChestHeight(
                 (f32)(u32)getBdatStringColumnValue(bdat, "chest_height", field_00).b / 100.0f);
-            mParam.CActorParam_setGaugeFlagA(1);
-            mParam.CActorParam_setGaugeFlagB(1);
-            mParam.CActorParam_setGaugeRateA(4.0f);
-            mParam.CActorParam_setGaugeRateB(4.0f);
-            mParam.CActorParam_setMoveRate(
+            mParam.setDownGaugeMax(1);
+            mParam.setFaintGaugeMax(1);
+            mParam.setDownTime(4.0f);
+            mParam.setFaintTime(4.0f);
+            mParam.setAttackAngle(
                 2.0f * (ml::pi / 3.0f));
-            mParam.CActorParam_setStatByte(getBdatStringColumnValue(bdat, "icon_type", field_00).b);
-            *mParam.CActorParam_getBattleHitFlags() |= 7;
+            mParam.setIconType(getBdatStringColumnValue(bdat, "icon_type", field_00).b);
+            *mParam.getElemTolDir() |= 7;
             int rowType = field_00;
             if (rowType == 4) {
                 if (getRowColumnByte() == 1) rowType = 12;
             }
             cf::CActorParam* view =
                 &mParam;
-            view->unk1629 = getBdatStringColumnValue(bdat, "tp_atk", rowType).b;
-            view->unk162A = getBdatStringColumnValue(bdat, "tp_arts", rowType).b;
-            view->unk162B = getBdatStringColumnValue(bdat, "tp_atkdmg", rowType).b;
-            view->unk162C = getBdatStringColumnValue(bdat, "tp_artsdmg", rowType).b;
+            view->mTpAtk = getBdatStringColumnValue(bdat, "tp_atk", rowType).b;
+            view->mTpArts = getBdatStringColumnValue(bdat, "tp_arts", rowType).b;
+            view->mTpAtkDmg = getBdatStringColumnValue(bdat, "tp_atkdmg", rowType).b;
+            view->mTpArtsDmg = getBdatStringColumnValue(bdat, "tp_artsdmg", rowType).b;
             view->mTension.setThresholds(getBdatStringColumnValue(bdat, "ts_low", field_00).b, getBdatStringColumnValue(bdat, "ts_nrm", field_00).b, getBdatStringColumnValue(bdat, "ts_high", field_00).b);
             view->mTension.resetToMid();
-            if (getBdatStringColumnValue(bdat, "guest", field_00).b != 0) view->unk15F0 = 1;
+            if (getBdatStringColumnValue(bdat, "guest", field_00).b != 0) view->mNamed = 1;
             mParam.dispatchItemLoad(3);
         } else {
             mObjParam.CObjectParam_setObjectName(getBdatStringColumnValue(bdat, "name", field_00).str);
-            mParam.CActorParam_setStatScale(
+            mParam.setChestHeight(
                 (f32)(u32)getBdatStringColumnValue(bdat, "chest_height", field_00).b / 100.0f);
-            mParam.CActorParam_setGaugeFloat(sReslistGaugeA);
-            mParam.CActorParam_setGaugeFlagA(1);
-            mParam.CActorParam_setGaugeFlagB(1);
-            mParam.CActorParam_setGaugeRateA(4.0f);
-            mParam.CActorParam_setGaugeRateB(4.0f);
-            mParam.CActorParam_setMoveRate(
+            mParam.setSearchRange(sReslistGaugeA);
+            mParam.setDownGaugeMax(1);
+            mParam.setFaintGaugeMax(1);
+            mParam.setDownTime(4.0f);
+            mParam.setFaintTime(4.0f);
+            mParam.setAttackAngle(
                 2.0f * (ml::pi / 3.0f));
-            mParam.CActorParam_setStatByte(getBdatStringColumnValue(bdat, "icon_type", field_00).b);
-            cf::CActorParam_UnkStruct3* record =
-                mParam.CActorParam_getArtsDataBlock();
+            mParam.setIconType(getBdatStringColumnValue(bdat, "icon_type", field_00).b);
+            cf::CActorStats* record =
+                mParam.getTableStats();
             // Arts-stat record init (column offsets mirror CtrlObjectParam_RampEntryArtsLevel).
-            record->field_00 = getBdatStringColumnValue(bdat, "lv", field_00).b;
-            record->field_10 = (f32)(u32)getBdatStringColumnValue(bdat, "hp", field_00).h;
-            record->field_04 = record->field_10;
-            record->field_0C = 0.0f;
-            record->field_18 = 100.0f;
-            record->field_1C = getBdatStringColumnValue(bdat, "str", field_00).s;
-            record->field_1E = getBdatStringColumnValue(bdat, "agi", field_00).s;
-            record->field_20 = getBdatStringColumnValue(bdat, "eth", field_00).s;
-            record->field_44 = 0.0f;
-            record->field_48 = 0.0f;
-            record->field_56 = getBdatStringColumnValue(bdat, "dbl_atk", field_00).b;
-            record->field_57 = getBdatStringColumnValue(bdat, "cnt_atk", field_00).b;
-            *mParam.CActorParam_getBattleHitFlags() |= 7;
+            record->level = getBdatStringColumnValue(bdat, "lv", field_00).b;
+            record->maxHp = (f32)(u32)getBdatStringColumnValue(bdat, "hp", field_00).h;
+            record->hp = record->maxHp;
+            record->tp = 0.0f;
+            record->maxTp = 100.0f;
+            record->str = getBdatStringColumnValue(bdat, "str", field_00).s;
+            record->agi = getBdatStringColumnValue(bdat, "agi", field_00).s;
+            record->eth = getBdatStringColumnValue(bdat, "eth", field_00).s;
+            record->hitRangeNear = 0.0f;
+            record->hitRangeFar = 0.0f;
+            record->doubleAttack = getBdatStringColumnValue(bdat, "dbl_atk", field_00).b;
+            record->counter = getBdatStringColumnValue(bdat, "cnt_atk", field_00).b;
+            *mParam.getElemTolDir() |= 7;
             int rowType = field_00;
             if (rowType == 4) {
                 if (getRowColumnByte() == 1) rowType = 12;
             }
             cf::CActorParam* view =
                 &mParam;
-            view->unk1629 = getBdatStringColumnValue(bdat, "tp_atk", rowType).b;
-            view->unk162A = getBdatStringColumnValue(bdat, "tp_arts", rowType).b;
-            view->unk162B = getBdatStringColumnValue(bdat, "tp_atkdmg", rowType).b;
-            view->unk162C = getBdatStringColumnValue(bdat, "tp_artsdmg", rowType).b;
+            view->mTpAtk = getBdatStringColumnValue(bdat, "tp_atk", rowType).b;
+            view->mTpArts = getBdatStringColumnValue(bdat, "tp_arts", rowType).b;
+            view->mTpAtkDmg = getBdatStringColumnValue(bdat, "tp_atkdmg", rowType).b;
+            view->mTpArtsDmg = getBdatStringColumnValue(bdat, "tp_artsdmg", rowType).b;
             view->mTension.setThresholds(getBdatStringColumnValue(bdat, "ts_low", field_00).b, getBdatStringColumnValue(bdat, "ts_nrm", field_00).b, getBdatStringColumnValue(bdat, "ts_high", field_00).b);
             view->mTension.resetToMid();
-            if (getBdatStringColumnValue(bdat, "guest", field_00).b != 0) view->unk15F0 = 1;
-            rampArtsLevel(record->field_00);
+            if (getBdatStringColumnValue(bdat, "guest", field_00).b != 0) view->mNamed = 1;
+            rampArtsLevel(record->level);
         }
         // Re-arm the arts list and refresh the actor param.
         rebuildArtsSet();
@@ -789,40 +789,40 @@ void cf::CtrlObjectParamEntry::refreshCharEntry(u32 arg2) {
     }
 }
 
-void cf::CActorParam::CActorParam_setStatScale(float val) {
-    unk15F8 = val;
+void cf::CActorParam::setChestHeight(float val) {
+    mChestHeight = val;
 }
 
-void cf::CActorParam::CActorParam_setGaugeFlagA(u16 val) {
-    unk160E = val;
+void cf::CActorParam::setDownGaugeMax(u16 val) {
+    mDownGaugeMax = val;
 }
 
-void cf::CActorParam::CActorParam_setGaugeFlagB(u16 val) {
-    unk1616 = val;
+void cf::CActorParam::setFaintGaugeMax(u16 val) {
+    mFaintGaugeMax = val;
 }
 
-void cf::CActorParam::CActorParam_setGaugeRateA(float val) {
-    unk1610 = val;
+void cf::CActorParam::setDownTime(float val) {
+    mDownTime = val;
 }
 
-void cf::CActorParam::CActorParam_setGaugeRateB(float val) {
-    unk1618 = val;
+void cf::CActorParam::setFaintTime(float val) {
+    mFaintTime = val;
 }
 
-void cf::CActorParam::CActorParam_setMoveRate(float val) {
-    unk17E4.field_4C = val;
+void cf::CActorParam::setAttackAngle(float val) {
+    mCurrentStats.attackAngle = val;
 }
 
-void cf::CActorParam::CActorParam_setStatByte(u8 val) {
-    unk15F4[0] = val;
+void cf::CActorParam::setIconType(u8 val) {
+    mIconType = val;
 }
 
-u16* cf::CActorParam::CActorParam_getBattleHitFlags() {
-    return &this->unk164C;
+u16* cf::CActorParam::getElemTolDir() {
+    return &this->mElemTolDir;
 }
 
-void cf::CActorParam::CActorParam_setGaugeFloat(float val) {
-    unk1620 = val;
+void cf::CActorParam::setSearchRange(float val) {
+    mSearchRange = val;
 }
 
 void cf::CtrlObjectParamEntry::activateCharRow() {
@@ -833,27 +833,27 @@ void cf::CtrlObjectParamEntry::activateCharRow() {
     // (&mParam, value) while the tail passes (value, &mParam) - retail order.
     cf::CActorParam* actor = findObjB28ById(field_00);
     if (actor != 0) {
-        actor->CActorParam_resetActorState(0);
-        actor->CActorParam_setupActorState();
-        actor->CActorParam_refreshBattleStatus();
+        actor->revive(0);
+        actor->clearRecasts();
+        actor->clearTimedStatuses();
     } else {
-        this->mParam.CActorParam_resetActorState(0);
-        this->mParam.CActorParam_setupActorState();
-        this->mParam.CActorParam_refreshBattleStatus();
+        this->mParam.revive(0);
+        this->mParam.clearRecasts();
+        this->mParam.clearTimedStatuses();
     }
     syncParamFromActorEx(1);
-    this->mParam.CActorParam_resetTensionState(2);
-    CTensionGauge* gauge = this->mParam.CActorParam_getTensionGauge();
+    this->mParam.setTensionLevel(2);
+    CTensionGauge* gauge = this->mParam.getTensionGauge();
     // (f32)(u32): MWCC emits its own TU-local conversion double and the
     // single-precision fsub/fmul sequence (matches retail bytes).
     s32 x = (s32)(gauge->mScale * (f32)(u32)gauge->mThresholds[gauge->mLevel]);
-    this->mParam.CActorParam_raiseTensionValue(x / 2);
+    this->mParam.setTensionValue(x / 2);
     if (actor != 0) {
         syncParamFromActor();
     }
 }
 
-CTensionGauge* cf::CActorParam::CActorParam_getTensionGauge() {
+CTensionGauge* cf::CActorParam::getTensionGauge() {
     return &this->mTension;
 }
 
@@ -869,10 +869,10 @@ void cf::CtrlObjectParamEntry::rebuildArtsSet() {
     // The live arts, kept for the cooldowns restored at the end.
     cf::CArtsSet old;
     if (actor != 0) {
-        old = *actor->CActorParam_getArtsSet();
+        old = *actor->getArtsSet();
     }
-    mParam.CActorParam_getArtsSet()->reset();
-    mParam.CActorParam_getArtsSet()->unk2 = weaponRow;
+    mParam.getArtsSet()->reset();
+    mParam.getArtsSet()->unk2 = weaponRow;
 
     // Slot the learned arts of the weapon type's row.
     Bdat_GetTable_AA34();
@@ -885,8 +885,8 @@ void cf::CtrlObjectParamEntry::rebuildArtsSet() {
             u8 id = table->getPaletteArt(rowIdx, 0, i);
             if (id != 0) {
                 BdatValue idx = getBdatStringColumnValue(artsList, "idx", id);
-                mParam.CActorParam_getArtsSet()->setArtsSlotRC(id, 0, i);
-                cf::CArtsParam* arts = mParam.CActorParam_getArtsSet()->getArtsParamRC2(0, i);
+                mParam.getArtsSet()->setArtsSlotRC(id, 0, i);
+                cf::CArtsParam* arts = mParam.getArtsSet()->getArtsParamRC2(0, i);
                 arts->unk88 = &table->rows[rowIdx].arts[idx.b];
             }
         }
@@ -895,8 +895,8 @@ void cf::CtrlObjectParamEntry::rebuildArtsSet() {
                 u8 id = table->getPaletteArt(rowIdx, 1, i);
                 if (id != 0) {
                     BdatValue idx = getBdatStringColumnValue(artsList, "idx", id);
-                    mParam.CActorParam_getArtsSet()->setArtsSlotRC(id, 1, i);
-                    cf::CArtsParam* arts = mParam.CActorParam_getArtsSet()->getArtsParamRC2(1, i);
+                    mParam.getArtsSet()->setArtsSlotRC(id, 1, i);
+                    cf::CArtsParam* arts = mParam.getArtsSet()->getArtsParamRC2(1, i);
                     arts->unk88 = &table->rows[rowIdx].arts[idx.b];
                 }
             }
@@ -905,8 +905,8 @@ void cf::CtrlObjectParamEntry::rebuildArtsSet() {
             u8 id = table->getPaletteArt(rowIdx, 2, i);
             if (id != 0) {
                 BdatValue idx = getBdatStringColumnValue(artsList, "idx", id);
-                mParam.CActorParam_getArtsSet()->setArtsSlotRC(id, 2, i);
-                cf::CArtsParam* arts = mParam.CActorParam_getArtsSet()->getArtsParamRC2(2, i);
+                mParam.getArtsSet()->setArtsSlotRC(id, 2, i);
+                cf::CArtsParam* arts = mParam.getArtsSet()->getArtsParamRC2(2, i);
                 arts->unk88 = &table->rows[rowIdx].arts[idx.b];
             }
         }
@@ -917,8 +917,8 @@ void cf::CtrlObjectParamEntry::rebuildArtsSet() {
     // Fill each slotted art's record from its pc_arts row.
     for (int r = 0; r < 3; r++) {
         for (int c = 0; c < 8; c++) {
-            int id = mParam.CActorParam_getArtsSet()->getArtsSlotRC(r, c);
-            cf::CArtsParam* arts = mParam.CActorParam_getArtsSet()->getArtsParamRC2(r, c);
+            int id = mParam.getArtsSet()->getArtsSlotRC(r, c);
+            cf::CArtsParam* arts = mParam.getArtsSet()->getArtsParamRC2(r, c);
             if (id == 0) {
                 arts->clearArtsRecord();
             } else {
@@ -976,7 +976,7 @@ void cf::CtrlObjectParamEntry::rebuildArtsSet() {
     if (actor != 0) {
         for (int i = 0; i < 8; i++) {
             for (int j = 0; j < 8; j++) {
-                cf::CArtsParam* arts = mParam.CActorParam_getArtsSet()->getArtsParamRC2(0, i);
+                cf::CArtsParam* arts = mParam.getArtsSet()->getArtsParamRC2(0, i);
                 cf::CArtsParam* prev = old.getArtsParamRC2(0, j);
                 if (arts->unk28 == prev->unk28) {
                     arts->unk80 = prev->unk80;
@@ -996,40 +996,40 @@ void cf::CtrlObjectParamEntry::rebuildArtsSet() {
 // name / level / flag bytes and the E6-derived flag bits.
 void cf::CtrlObjectParamEntry::initArtsSlotSet() {
     u16 artsKey = field_02[5];
-    mParam.CActorParam_getArtsSlotIds()->resetAttackSetArts();
+    mParam.getAttackSet()->resetAttackSetArts();
     if (artsKey == 0) {
         BdatHeader* bdat = ::cf::CfBdat::spBtlPcListFileData;
         BdatValue c1 = getBdatStringColumnValue(bdat, "atk1", field_00);
-        cf::CAttackSet* data = mParam.CActorParam_getArtsSlotIds();
+        cf::CAttackSet* data = mParam.getAttackSet();
         data->setArtsId(0, c1.b);
         BdatValue c2 = getBdatStringColumnValue(bdat, "atk2", field_00);
-        data = mParam.CActorParam_getArtsSlotIds();
+        data = mParam.getAttackSet();
         data->setArtsId(1, c2.b);
         BdatValue c3 = getBdatStringColumnValue(bdat, "atk3", field_00);
-        data = mParam.CActorParam_getArtsSlotIds();
+        data = mParam.getAttackSet();
         data->setArtsId(2, c3.b);
-        data = mParam.CActorParam_getArtsSlotIds();
+        data = mParam.getAttackSet();
         data->setArtsId(3, 0);
-        data = mParam.CActorParam_getArtsSlotIds();
+        data = mParam.getAttackSet();
         data->setArtsId(4, 0);
-        data = mParam.CActorParam_getArtsSlotIds();
+        data = mParam.getAttackSet();
         data->setArtsId(5, 0);
     } else {
         BdatHeader* bdat = ::cf::CfBdat::spItmWpnListFileData;
         for (int loop = 0; loop < 6; loop++) {
             if (loop >= 3) {
-                mParam.CActorParam_getArtsSlotIds()->setArtsId(loop, 0);
+                mParam.getAttackSet()->setArtsId(loop, 0);
             } else {
                 char col[8] = "atk?";
                 col[3] = (loop + 1) % 10 + '0';
-                mParam.CActorParam_getArtsSlotIds()->setArtsId(loop, getBdatStringColumnValue(bdat, col, artsKey).b);
+                mParam.getAttackSet()->setArtsId(loop, getBdatStringColumnValue(bdat, col, artsKey).b);
             }
         }
         Bdat_GetTable_AA34();
         BdatHeader* fp = getFP("pc_atk");
         for (int i = 0; i < 6; i++) {
-            int slot = mParam.CActorParam_getArtsSlotIds()->getArtsId(i);
-            cf::CAttackParam* atk = mParam.CActorParam_getArtsSlotIds()->getAtkParam(i);
+            int slot = mParam.getAttackSet()->getArtsId(i);
+            cf::CAttackParam* atk = mParam.getAttackSet()->getAtkParam(i);
             if (slot == 0) {
                 atk->clearArtsRecord();
             } else {
@@ -1050,7 +1050,7 @@ void cf::CtrlObjectParamEntry::initArtsSlotSet() {
                 atk->unk5A = 0;
                 atk->unk5C = 1;
                 atk->unk5E = 0;
-                f32 v = *mParam.CActorParam_getMoveRate();
+                f32 v = *mParam.getAttackAngle();
                 atk->unk64 = (s16)(v * ml::rad2deg);
                 u8 action = getBdatStringColumnValue(fp, "act_idx", slot).b;
                 atk->unk76 = action;
@@ -1066,20 +1066,20 @@ void cf::CtrlObjectParamEntry::initArtsSlotSet() {
     }
 }
 
-cf::CAttackSet* cf::CActorParam::CActorParam_getArtsSlotIds() {
+cf::CAttackSet* cf::CActorParam::getAttackSet() {
     return &this->mAttackSet;
 }
 
-f32* cf::CActorParam::CActorParam_getMoveRate() {
-    return &this->unk17E4.field_4C;
+f32* cf::CActorParam::getAttackAngle() {
+    return &this->mCurrentStats.attackAngle;
 }
 
 u32 cf::CtrlObjectParamEntry::getArtsDataWord() {
-    // Virtual dispatch to CActorParam_getArtsDataBlock (vtable slot 0x20C)
+    // Virtual dispatch to getTableStats (vtable slot 0x20C)
     // through the param embedded at +0x17C; the caller uses the low 16 bits
     // of the returned struct's first word.
-    cf::CActorParam_UnkStruct3* p = mParam.CActorParam_getArtsDataBlock();
-    return p->field_00 & 0xFFFF;
+    cf::CActorStats* p = mParam.getTableStats();
+    return p->level & 0xFFFF;
 }
 
 // -- CtrlObjectParam_RampEntryArtsLevel (us-800a1238) -------------------------------------------
@@ -1092,26 +1092,26 @@ u32 cf::CtrlObjectParamEntry::getArtsDataWord() {
 // slot-0x224 result and repeat the D4/D6 refresh for the (new) item.
 void cf::CtrlObjectParamEntry::rampArtsLevel(u16 val) {
     BdatHeader* statBdat = ::cf::CfBdat::spBtlPcListFileData;
-    cf::CActorParam_UnkStruct3* stats = mParam.CActorParam_getArtsDataBlock();
+    cf::CActorStats* stats = mParam.getTableStats();
 
     // Column results spill to stack slots in retail (stw + later lbz/lhz/lha
     // reloads), so keep each raw return in a narrow-use local rather than
     // folding the cast straight into the next expression.
     BdatValue rawHead = getBdatStringColumnValue(statBdat, "lv", field_00);
-    stats->field_00 = rawHead.b;
+    stats->level = rawHead.b;
     BdatValue rawHp = getBdatStringColumnValue(statBdat, "hp", field_00);
-    stats->field_10 = (f32)(u32)rawHp.h;
+    stats->maxHp = (f32)(u32)rawHp.h;
     BdatValue rawA = getBdatStringColumnValue(statBdat, "str", field_00);
-    stats->field_1C = rawA.s;
+    stats->str = rawA.s;
     BdatValue rawB = getBdatStringColumnValue(statBdat, "agi", field_00);
-    stats->field_1E = rawB.s;
+    stats->agi = rawB.s;
     BdatValue rawC = getBdatStringColumnValue(statBdat, "eth", field_00);
-    stats->field_20 = rawC.s;
+    stats->eth = rawC.s;
     cf::CfObjectActor* actor = findObjB28ById(field_00);
     if (actor != 0) {
         syncParamFromActorEx(0);
     }
-    u16 count = stats->field_00;
+    u16 count = stats->level;
     // Retail tests the level once before setting up the loop and again at its
     // head; a lone loop emits only the second compare.
     if (count < val) {
@@ -1124,14 +1124,14 @@ void cf::CtrlObjectParamEntry::rampArtsLevel(u16 val) {
             learnArtsSlots();
         }
     }
-    stats->field_04 = stats->field_10;
-    cf::CActorParam_UnkStruct3* other = mParam.CActorParam_getBattleParams();
+    stats->hp = stats->maxHp;
+    cf::CActorStats* other = mParam.getCurrentStats();
     *other = *stats;
     updateWeaponPower(this);
 }
 
-cf::CActorParam_UnkStruct3* cf::CActorParam::CActorParam_getBattleParams() {
-    return &this->unk17E4;
+cf::CActorStats* cf::CActorParam::getCurrentStats() {
+    return &this->mCurrentStats;
 }
 
 
@@ -1152,13 +1152,13 @@ const char* sCtrlObjParamStatNames[4] = {
 };
 
 void cf::CtrlObjectParamEntry::rampArtsStatStep(u16 valueArg) {
-    cf::CActorParam_UnkStruct3* param;
+    cf::CActorStats* param;
     u32 value = valueArg;
     const char* const* pCol;
     BdatHeader* statBdat;
     int i;
-    param = mParam.CActorParam_getArtsDataBlock();
-    if (param->field_00 == value) return;
+    param = mParam.getTableStats();
+    if (param->level == value) return;
     if (value > 99) return;
     // Loop-invariant handles/constants stay live across
     // getBdatStringColumnValue/__cvt_fp2unsigned calls. The u32->f32
@@ -1174,22 +1174,22 @@ void cf::CtrlObjectParamEntry::rampArtsStatStep(u16 valueArg) {
         BdatValue colRaw = getBdatStringColumnValue(statBdat, pCol[i], field_00);
         u32 colByte = colRaw.h;
         u32 current = 0;
-        if (i == 0) current = (u32)param->field_10;
-        else if (i == 1) current = param->field_1C;
-        else if (i == 2) current = param->field_1E;
-        else if (i == 3) current = param->field_20;
+        if (i == 0) current = (u32)param->maxHp;
+        else if (i == 1) current = param->str;
+        else if (i == 2) current = param->agi;
+        else if (i == 3) current = param->eth;
         u32 diff = colByte - current;
         u32 newVal = (u32)((f32)current +
                            ((25.0f + 120.0f * (f32)diff / (120.0f - (f32)value)) / 50.0f));
         u32 delta = newVal - current;
-        if (i == 0) param->field_10 += delta;
-        else if (i == 1) param->field_1C += (s16)delta;
-        else if (i == 2) param->field_1E += (s16)delta;
-        else if (i == 3) param->field_20 += (s16)delta;
+        if (i == 0) param->maxHp += delta;
+        else if (i == 1) param->str += (s16)delta;
+        else if (i == 2) param->agi += (s16)delta;
+        else if (i == 3) param->eth += (s16)delta;
         ++i;
     } while ((u32)i < 4);
-    param->field_00 = value;
-    cf::CActorParam_UnkStruct3* other = mParam.CActorParam_getBattleParams();
+    param->level = value;
+    cf::CActorStats* other = mParam.getCurrentStats();
     *other = *param;
 }
 
@@ -1197,11 +1197,11 @@ void cf::CtrlObjectParamEntry::raiseArtsLevelBy(int amount) {
     // Level-up helper: raise the actor param's arts/status word by `amount`
     // (one step per loop, capped at 99), then refresh the D4/D6 display
     // fields from the item impl's label tables when the E6 bit-2 flag is set.
-    cf::CActorParam_UnkStruct3* view = mParam.CActorParam_getArtsDataBlock();
-    u16 target = (u16)(view->field_00 + amount);
-    while (amount != 0 && view->field_00 < target && view->field_00 < 0x63) {
+    cf::CActorStats* view = mParam.getTableStats();
+    u16 target = (u16)(view->level + amount);
+    while (amount != 0 && view->level < target && view->level < 0x63) {
         // one level per iteration; rampArtsStatStep updates view->field_00
-        rampArtsStatStep((u16)(view->field_00 + 1));
+        rampArtsStatStep((u16)(view->level + 1));
     }
     updateWeaponPower(this);
 }
@@ -1212,12 +1212,12 @@ void cf::CtrlObjectParamEntry::syncParamFromActor() {
     // CActorParam_copyAll(reinterpret_cast<cf::CActorParam*>(retail arg order: value in r3), reinterpret_cast<cf::CActorParam*>(obj in r4)).
     cf::CActorParam* obj = findObjB28ById(field_00);
     if (obj != 0) {
-        cf::CActorParam* value = obj->CActorParam_getCopyParam();
+        cf::CActorParam* value = obj->getActorParam();
         CActorParam_copyAll(value, &mParam);
     }
 }
 
-cf::CActorParam* cf::CActorParam::CActorParam_getCopyParam() { return this; }
+cf::CActorParam* cf::CActorParam::getActorParam() { return this; }
 
 // Resolve the actor for this arts type id, then hand the vtable-0x28C result
 // (a pointer) plus the arts-data write target at +0x17C to CActorParam_copyAll
@@ -1226,11 +1226,11 @@ cf::CActorParam* cf::CActorParam::CActorParam_getCopyParam() { return this; }
 void cf::CtrlObjectParamEntry::syncParamFromActorEx(u32 arg2) {
     cf::CActorParam* actor = findObjB28ById(field_00);
     if (actor != 0) {
-        actor->CActorParam_updateTick(arg2, 0.0f);
-        cf::CActorParam* value = actor->CActorParam_getCopyParam();
+        actor->updateTick(arg2, 0.0f);
+        cf::CActorParam* value = actor->getActorParam();
         CActorParam_copyAll(&mParam, value);
     } else {
-        mParam.CActorParam_resetArtsStatus(this);
+        mParam.updateStats(this);
     }
 }
 
@@ -1285,7 +1285,7 @@ int cf::CtrlObjectParamEntry::learnArtsSlots() {
             int getType = getBdatStringColumnValue(fp, "get_type", artsId).b;
             u32 reqLevel = getBdatStringColumnValue(fp, "get_lv", artsId).b;
             if (getType != 1) continue;
-            if (mParam.CActorParam_getArtsLevel() < reqLevel) continue;
+            if (mParam.getBaseLevel() < reqLevel) continue;
             slotRow->mLevel = 1;
             // Palette slots in the order they are filled: talent row, then the others.
             int slotB[8] = {3, 4, 2, 5, 1, 6, 0, 7};
@@ -1299,8 +1299,8 @@ int cf::CtrlObjectParamEntry::learnArtsSlots() {
                 if (row->palette[sel][off] == 0) {
                     row->palette[sel][off] = artsId;
                     row->dirty = 1;
-                    mParam.CActorParam_getArtsSet()->getArtsParamRC2(sel, off)->unk88 = slotRow;
-                    mParam.CActorParam_getArtsSet()->setArtsSlotRC(artsId, sel, off);
+                    mParam.getArtsSet()->getArtsParamRC2(sel, off)->unk88 = slotRow;
+                    mParam.getArtsSet()->setArtsSlotRC(artsId, sel, off);
                     break;
                 }
             }
@@ -1308,16 +1308,16 @@ int cf::CtrlObjectParamEntry::learnArtsSlots() {
         }
     }
     if (actor1 != 0) {
-        actor1->CActorParam_rearmArtsList();
+        actor1->loadArtsSet();
     }
     return learnFlag;
 }
 
-u32 cf::CActorParam::CActorParam_getArtsLevel() {
-    return this->unk1650.field_00;
+u32 cf::CActorParam::getBaseLevel() {
+    return this->mTableStats.level;
 }
 
-void cf::CActorParam::CActorParam_UnkVirtualFunc166() {}
+void cf::CActorParam::loadArtsSet() {}
 
 // -- CtrlObjectParam_ClaimArtsSlotRow (us-800a227c) -------------------------------------------
 // Arts-slot update: resolve the actor for the type id, refresh the embedded
@@ -1371,7 +1371,7 @@ void cf::CtrlObjectParamEntry::claimArtsSlotRow(int arg2) {
     rebuildArtsSet();
     if (actor != 0) {
         syncParamFromActor();
-        actor->CActorParam_rearmArtsList();
+        actor->loadArtsSet();
     }
     cf::CHelpManager::sInstance->mLearnedArts = 1;
 }
@@ -1409,13 +1409,13 @@ void CtrlObjectParam_AccumCharLevelRank(u32 rowIndex, int* outA, int* outB,
     // Battle-state status table of the row's CActorParam (its CBattleState
     // base at mParam+8).
     cf::CtrlObjectParamEntry* entry = &spCtrlObjectParamWork->entries[(u16)rowIndex];
-    if (entry->mParam.CBattleState_isStatusActive(0xB7)) {
-        cf::CBattleStateEntry* status = entry->mParam.CBattleState_findStatusEntry(0xB7);
-        *outA += status->unk10;
+    if (entry->mParam.isStatusActive(0xB7)) {
+        cf::CBattleStateEntry* status = entry->mParam.findStatusEntry(0xB7);
+        *outA += status->mValue;
     }
-    if (entry->mParam.CBattleState_isStatusActive(0xB8)) {
-        cf::CBattleStateEntry* status = entry->mParam.CBattleState_findStatusEntry(0xB8);
-        *outB += status->unk10;
+    if (entry->mParam.isStatusActive(0xB8)) {
+        cf::CBattleStateEntry* status = entry->mParam.findStatusEntry(0xB8);
+        *outB += status->mValue;
     }
 }
 
@@ -1427,7 +1427,7 @@ static inline int averagePartyLevel() { // name-guess
     for (int i = 0; i < 3; i++) {
         int id = party->ids.getId(i);
         if (id > 0) {
-            sum += (u16)spCtrlObjectParamWork->entries[(u16)id].mParam.CActorParam_getArtsDataBlock()->field_00;
+            sum += (u16)spCtrlObjectParamWork->entries[(u16)id].mParam.getTableStats()->level;
             ++count;
         }
     }
@@ -1495,10 +1495,10 @@ void cf::CtrlObjectParamEntry::adjustPartyArtsLevel(int* v1, int* v2, int* v3,
     int tmpIndex;
     int tmpType;
     cf::CActorParamStatusTable* lookup;
-    u32 result = mParam.CActorParam_getActorLevel();
+    u32 result = mParam.getLevel();
     cf::CfObjectActor* actor = findObjB28ById(field_00);
     if (actor != 0) {
-        actor->CActorParam_getActorLevel();
+        actor->getLevel();
     }
     a = 0;
     b = 0;
@@ -1555,19 +1555,19 @@ void cf::CtrlObjectParamEntry::adjustPartyArtsLevel(int* v1, int* v2, int* v3,
 // level, carry the excess over and count the change. Returns whether it did.
 static bool raiseArtsLevelIfDue(cf::CtrlObjectParamEntry* self) { // name-guess
     BdatHeader* bdat = ::cf::CfBdat::spBtlGrowListFileData;
-    u32 next = self->mParam.CActorParam_getArtsLevel() + 1;
+    u32 next = self->mParam.getBaseLevel() + 1;
     int missing;
     if (next > 99) {
         missing = 1;
     } else {
         missing = getBdatStringColumnValue(bdat, "level_exp", next).w;
-        missing -= self->mParam.CActorParam_getSpentCurrency();
+        missing -= self->mParam.getExp();
     }
     if (missing <= 0) {
         self->raiseArtsLevelBy(1);
-        self->mParam.CActorParam_addAccumCurrency(missing + self->mParam.CActorParam_getSpentCurrency());
+        self->mParam.addPastExp(missing + self->mParam.getExp());
         self->bumpArtsCounter(1);
-        self->mParam.CActorParam_setSpentCurrency(-missing);
+        self->mParam.setExp(-missing);
         return true;
     }
     return false;
@@ -1586,15 +1586,15 @@ void cf::CtrlObjectParamEntry::applyArtsRankUp(u32 value, u32 a, u32 b) {
     if (field_00 == 3) {
         if (cf::CfGameManager::getStoryProgress() >= 0x1D) return;
     }
-    // Party members are CfObjectPc, which overrides Func88. (A call through CActorParam would
+    // Party members are CfObjectPc, which overrides the exp gain. (A call through CActorParam would
     // leave a copy of its inline body in this object; retail has none.)
     cf::CfObjectPc* actor = static_cast<cf::CfObjectPc*>(findObjB28ById(field_00));
     if (actor != 0) {
-        actor->CActorParam_UnkVirtualFunc88(value, a, b);
+        actor->gainExpApSp(value, a, b);
         return;
     }
-    mParam.CActorParam_addSpentCurrency(value);
-    mParam.CActorParam_addSecondCurrency(a);
+    mParam.addExp(value);
+    mParam.addAp(a);
     mStatusTable.AddRowSp(mStatusTable.field_0x89C, b);
     bool levelled = false;
     while (raiseArtsLevelIfDue(this)) {
@@ -1610,21 +1610,21 @@ void cf::CtrlObjectParamEntry::applyArtsRankUp(u32 value, u32 a, u32 b) {
 
 
 
-void cf::CActorParam::CActorParam_addSpentCurrency(u32 addend) {
+void cf::CActorParam::addExp(u32 addend) {
     u32 cap = 0x05F60000 - 7937;
-    u32 val = unk1604 + addend;
-    unk1604 = val;
+    u32 val = mExp + addend;
+    mExp = val;
     if (val > cap) {
-        unk1604 = cap;
+        mExp = cap;
     }
 }
 
-void cf::CActorParam::CActorParam_addSecondCurrency(u32 addend) {
+void cf::CActorParam::addAp(u32 addend) {
     u32 cap = 0x05F60000 - 7937;
-    u32 val = unk1608 + addend;
-    unk1608 = val;
+    u32 val = mAp + addend;
+    mAp = val;
     if (val > cap) {
-        unk1608 = cap;
+        mAp = cap;
     }
 }
 
@@ -1686,21 +1686,21 @@ void cf::CtrlObjectParamEntry::writeArtsCounter(u32 arg2) {
     mStatusTable.SetCounter884(arg2);
 }
 
-u32 cf::CActorParam::CActorParam_getSpentCurrency() {
-    return this->unk1604;
+u32 cf::CActorParam::getExp() {
+    return this->mExp;
 }
 
-void cf::CActorParam::CActorParam_addAccumCurrency(u32 addend) {
+void cf::CActorParam::addPastExp(u32 addend) {
     u32 cap = 0x05F60000 - 7937;
-    u32 val = unk1600 + addend;
-    unk1600 = val;
+    u32 val = mUsedExp + addend;
+    mUsedExp = val;
     if (val > cap) {
-        unk1600 = cap;
+        mUsedExp = cap;
     }
 }
 
-void cf::CActorParam::CActorParam_setSpentCurrency(u32 val) {
-    unk1604 = val;
+void cf::CActorParam::setExp(u32 val) {
+    mExp = val;
 }
 
 // Copy the skill chart into character `type`'s entry and restamp that copy's
@@ -1769,7 +1769,7 @@ int cf::CtrlObjectParamEntry::reapplyArtsSet() {
 // slot: id, byte flags, level, a level bump from the row header, the two
 // flag bits, and a clamped level field (+8 or +0xA depending on v4).
 
-void CtrlObjectParam_WriteArtsSlotIn(cf::CBattleStateArtsTable* table,
+void CtrlObjectParam_WriteArtsSlotIn(cf::CBattleStateGemTable* table,
                               CItemRec* srcRow, int value) {
     u32 type = srcRow->mSlot.hi;
     if (type == 0) return;
@@ -1787,31 +1787,31 @@ void CtrlObjectParam_WriteArtsSlotIn(cf::CBattleStateArtsTable* table,
     // equals `value` while v5 is set); otherwise take the first empty slot.
     int i;
     for (i = 0; i < 8; i++) {
-        cf::CBattleStateSrcEntry* s = &table->entries[i];
-        if (id == s->unk04 && (v6 == 0 || (value == s->flag && v5 != 0))) {
+        cf::CBattleStateGem* s = &table->entries[i];
+        if (id == s->mStatusId && (v6 == 0 || (value == s->flag && v5 != 0))) {
             break;
         }
     }
     if (i == 8) {
         for (i = 0; i < 8; i++) {
-            if (table->entries[i].unk00 == 0) break;
+            if (table->entries[i].mSkill == 0) break;
         }
     }
 
-    cf::CBattleStateSrcEntry* slot = &table->entries[i];
-    slot->unk00 = (u16)type;
-    slot->unk02 = v2;
-    slot->unk04 = id;
+    cf::CBattleStateGem* slot = &table->entries[i];
+    slot->mSkill = (u16)type;
+    slot->mAttrType = v2;
+    slot->mStatusId = id;
     slot->flag = value;
     slot->srcFlag = srcRow->mSlot.lo != 0;
-    slot->unk0C = cap;
-    slot->unk06 = (u16)(slot->unk06 + srcRow->mWord.mD);
+    slot->mMax = cap;
+    slot->mRate = (u16)(slot->mRate + srcRow->mWord.mD);
     if (v4 == 0) {
-        s32 sum = slot->unk08 + (s16)srcRow->mWord.mB;
-        slot->unk08 = (sum > cap) ? cap : sum;
+        s32 sum = slot->mValue + (s16)srcRow->mWord.mB;
+        slot->mValue = (sum > cap) ? cap : sum;
     } else {
-        s32 sum = slot->unk0A + (s16)srcRow->mWord.mB;
-        slot->unk0A = (sum > cap) ? cap : sum;
+        s32 sum = slot->mValue2 + (s16)srcRow->mWord.mB;
+        slot->mValue2 = (sum > cap) ? cap : sum;
     }
 }
 
@@ -1820,7 +1820,7 @@ void cf::CtrlObjectParamEntry::recollectArtsRows() {
     // of the +0x26 arts item (flag 1), then one row per equip slot
     // (+0x1C..+0x24, flag 0), and hand the table to the +0x184 sub-object's
     // slot-0x6C hook (and the actor's, when one exists).
-    cf::CBattleStateArtsTable table;
+    cf::CBattleStateGemTable table;
     memset(&table, 0, sizeof(table));
     CItemData* item = equip.getItem(5);
     if (item != 0) {
@@ -1842,10 +1842,10 @@ void cf::CtrlObjectParamEntry::recollectArtsRows() {
             }
         }
     }
-    static_cast<cf::CBattleState*>(&mParam)->CBattleState_applyArtsTable(table.entries);
+    static_cast<cf::CBattleState*>(&mParam)->setGemTable(table.entries);
     cf::CfObjectActor* actor = findObjB28ById(field_00);
     if (actor != 0) {
-        actor->CBattleState_applyArtsTable(table.entries);
+        actor->setGemTable(table.entries);
     }
 }
 

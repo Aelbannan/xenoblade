@@ -91,7 +91,7 @@ static inline TPLPalette* menuVisionResource(const char* name) {
 }
 
 static inline u32 menuVisionActorKind(cf::CfObjectActor* actor) {
-    return actor->CActorParam_getActorType();
+    return actor->getFamily();
 }
 
 // findObjectById returns the actor's CfObjectMove base (+0x3E9C); the
@@ -101,7 +101,7 @@ static inline cf::CfObjectActor* menuVisionActor(cf::CfObject* obj) {
 }
 
 static inline cf::CAttackParam* menuVisionActorInfo(cf::CfObjectActor* actor) {
-    return actor->CActorParam_getBattleStats()->unk50;
+    return actor->getMove()->mArts;
 }
 
 static inline void menuVisionSetVisible(nw4r::lyt::Pane* pane, bool visible) {
@@ -882,7 +882,7 @@ void driveVisionUpdate(int flags) {
             entry.mLayout->GetRootPane()->FindPaneByName("pic_infinity", true)->SetVisible(true);
         } else {
             entry.mLayout->GetRootPane()->FindPaneByName("txt_damage_g", true)->SetVisible(true);
-            if ((battle->unk10.mFlagsArray[0].flags & 1) || (battle->unk10.mFlagsArray[1].flags & 0x100) || battle->getSummedInt() > 0) {
+            if ((battle->unk10.mFlags[0].flags & 1) || (battle->unk10.mFlags[1].flags & 0x100) || battle->getSummedInt() > 0) {
                 setLayoutTextBoxNumber(
                     entry.mLayout, "txt_damage_g", battle->getSummedInt());
                 entry.mLayout->GetRootPane()->FindPaneByName("txt_damage_g", true)->SetScale(nw4r::math::VEC2(0.63f, 0.63f));

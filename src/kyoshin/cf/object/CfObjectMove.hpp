@@ -35,7 +35,7 @@ struct CVec3;
 // extern so the type agrees with CSystemWindow.hpp and the .sbss definition in
 // CUICfManager.cpp; reads that must stay separate use explicit volatile casts
 // in CfObjectMove.cpp (retail loads it twice there - see the double-lwz note).
-extern u16 gmGlobalFlag42;   // mode words checked by CfObject_UnkVirtualFunc26 (== 4 / == 1)
+extern u16 gmGlobalFlag42;   // mode words checked by CfObject_applyMoveOffset (== 4 / == 1)
 extern u16 gmGlobalFlag44;
 // ScnRes_ResolveGroundHeight tail factor used by CfObjectMove_resetMoveTarget.
 #include "monolib/scn/code_804BD8E8.hpp" // ScnRes_slopeCos45
@@ -54,7 +54,7 @@ extern u16 gmGlobalFlag44;
 u32 CfRes_getAllocHandle();
 // Region-library helpers (retail unmangled names, defined outside this unit):
 // ColiNodeReleaseBuffer is the +0x60C region sub-object release called from
-// CfObjectModel_UnkVirtualFunc1 (CfObjectMove); CfModel_SyncVisFlag forwards a
+// CfObjectModel_releaseModelSub (CfObjectMove); CfModel_SyncVisFlag forwards a
 // visibility flag to the +0x98 sub-object (CfObjectModel.cpp).
 // Movement-position update (defined in this TU below; forward-declared here
 // because CfObject_updateMoveRate calls it). extern "C" keeps the call-site
@@ -64,7 +64,7 @@ u32 CfRes_getAllocHandle();
 // by CfObjectMove::tickSpeed. extern "C" keeps the call-site relocs unmangled.
 // (testMoveProximity moved to cf::CfObjectMove::testMoveProximity)
 // Same-TU movement/position helpers (defined in CfObjectMove.cpp below;
-// CfObject_UnkVirtualFunc4 dispatches CfObjectMove::refreshPosition).
+// CfObject_update dispatches CfObjectMove::refreshPosition).
 // (refreshPosition moved to cf::CfObjectMove::refreshPosition)
 // (resetMoveTarget moved to cf::CfObjectMove::resetMoveTarget)
 // (initAnimTarget moved to cf::CfObjectMove::initAnimTarget)
@@ -111,7 +111,7 @@ namespace cf {
         virtual ~CfObjectMove();                                        //0x54
 
         // CObjectParam / CfObject / CfObjectModel overrides (slot order).
-        virtual void CfObject_UnkVirtualFunc4();                        //0x60
+        virtual void CfObject_update();                        //0x60
         virtual void CfObject_updateMoveRate();                         //0x64
         virtual void CfObject_releaseMoveTargets();                     //0x68
         virtual void CfObject_UnkVirtualFunc7(const ml::CVec3* vec);                        //0x6C
@@ -188,7 +188,7 @@ namespace cf {
         virtual void CfObjectMove_setTargetC4Arg(u32 arg);  //0x1DC
         // Overrides CObjectParam slot 0x40. Retail emits its @16028@ thunk between those of
         // hasActorScale and setTargetC4Arg, so it was declared among the class's own virtuals.
-        virtual void* CObjectParam_getParamPtr();
+        virtual const char* CObjectParam_getObjectName();
         // Retail ocUnit call sites leave args live into these bctrs (walkR
         // f1, CED0 mullw r4, CF48 stack vec r4, D060 r4-r7/f1, D570 r4,
         // D5DC r4-r6); the impls ignore them (CtrlNpc tails / direct
@@ -311,7 +311,7 @@ namespace cf {
         float mMoveSpeed;         // 0x6F0-0x6F3
         u8 _6F4;                 // 0x6F4 (ctor stores 0)
         u8 _6F5[3];             // 0x6F5-0x6F7
-        ::CScnItemModel* mField6F8[2]; // 0x6F8-0x6FF attached part models (slots walked by CfObjectModel_UnkVirtualFunc19)
+        ::CScnItemModel* mField6F8[2]; // 0x6F8-0x6FF attached part models (slots walked by CfObjectModel_setModelVisible)
         nw4r::g3d::ResFileData* mField700; // 0x700 accessory model ResFile (ctor stores 0)
         u8* mField704;           // 0x704-0x707 (CfObjectMove_detachModelList clears with 0x6D8)
         u8* mField708;           // 0x708-0x70B (ctor stores 0)

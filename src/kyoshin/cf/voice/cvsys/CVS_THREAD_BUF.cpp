@@ -22,12 +22,12 @@ static bool pushQueueEntry(CVSPlayQueue* queue, cf::CfObjectActor* handle, int v
     return true;
 }
 
-static bool hasNoState2Actor(cf::CActorParam_UnkStruct1* move) {
+static bool hasNoState2Actor(cf::CActorMove* move) {
     if (move == NULL) {
         return false;
     }
     for (int i = -1; i < 16; i++) {
-        u32 id = (i < 0) ? move->unk4 : move->unk8[i];
+        u32 id = (i < 0) ? move->mTargetId : move->mTargetIds[i];
         if (id != 0) {
             cf::CfObjectActor* actor =
                 MapFx_ResolveOwner(findObjectById((int)id));
@@ -85,7 +85,7 @@ void CVS_THREAD_BUF::advanceSlot() {
     mState = static_cast<void (CVS_THREAD::*)()>(&CVS_THREAD_BUF::advanceIndex);
 
     cf::CfObjectActor* handle = this->slotHandles[this->currentSlotIndex];
-    if (handle != NULL && handle->CActorParam_isBattleLocked() == 0) {
+    if (handle != NULL && handle->isDead() == 0) {
         cf::CfObjectMove* vp = this->slotHandles[this->currentSlotIndex];
         if (TryRequestVoice(this, vp, this->slotIds[this->currentSlotIndex]) != 0) {
             return;
@@ -141,7 +141,7 @@ int BufVxFillSchedDesc(CVSPlayQueue* queue, cf::CfObjectActor* owner1, cf::CfObj
     if (owner2 == NULL || (owner2->unk64 & 2) == 0) {
         return 0;
     }
-    if (owner1->CActorParam_isBattleLocked() != 0) {
+    if (owner1->isDead() != 0) {
         return 0;
     }
     if (owner1 == owner2) {
@@ -223,8 +223,8 @@ int BufVxFillSchedDesc(CVSPlayQueue* queue, cf::CfObjectActor* owner1, cf::CfObj
 
     if (s2 == 5 && s1 != 2) {
         if (ml::math::mtRand(100) < 25) {
-            cf::CActorParam_UnkStruct1* move =
-                static_cast<cf::CActorParam_UnkStruct1*>(arg);
+            cf::CActorMove* move =
+                static_cast<cf::CActorMove*>(arg);
             if (hasNoState2Actor(move)) {
                 cf::CfObjectActor* h = HpVoice_FindBySubState(2);
                 if (pushQueueEntry(queue, h, 0x8fe)) {

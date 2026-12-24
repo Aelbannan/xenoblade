@@ -31,7 +31,7 @@ int CHelp_Talk::isTriggered() {
     bool voiceActive = false;
 
     if (voice != nullptr) {
-        u32* ret = voice->CActorState::unk4->getStateData();
+        u32* ret = voice->mObjectState->getStateData();
         u32 localVal = *ret;
 
         if (testActorStatus(voice, &localVal, 1) != 0) {
@@ -51,7 +51,7 @@ int CHelp_Talk::isTriggered() {
             // The player's talk target, compared by its object id.
             CfObjectNpc* targetObj = targetResult != nullptr
                 ? static_cast<CfObjectNpc*>(static_cast<CfObjectMove*>(findObjectById(
-                    targetResult->CObjectParam_getSelfObjectId()))->getSelfIfActive())
+                    targetResult->CObjectParam_getTargetId()))->getSelfIfActive())
                 : nullptr;
 
             mConditionMet = targetObj != nullptr && mTalkTargetId == targetObj->unk8C_3;
@@ -68,7 +68,7 @@ int CHelp_Talk::isTriggered() {
                 MapFx_ResolveOwner(CfGameManager::getPlayer(0)));
             CfObjectNpc* stateObj = actorResult != nullptr
                 ? static_cast<CfObjectNpc*>(static_cast<CfObjectMove*>(findObjectById(
-                    actorResult->CObjectParam_getSelfObjectId()))->getSelfIfActive())
+                    actorResult->CObjectParam_getTargetId()))->getSelfIfActive())
                 : nullptr;
             bool stateOk = false;
             if (stateObj != nullptr && stateObj->getIconType() == 3) {

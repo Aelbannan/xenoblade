@@ -45,7 +45,7 @@ void CVS_THREAD_REVIVE::playSlot1() {
     if (thread->field_0x24 == NULL) return;
 
     // Slot-1 owner must be voice-idle (CActorParam +0x2BC)
-    if (handle20->CActorParam_isBattleLocked() != 0) return;
+    if (handle20->isDead() != 0) return;
 
     // Get voice iterator from slot 2 handle
     int iter = HpVoice_MapSubState(thread->field_0x24);
@@ -85,7 +85,7 @@ void CVS_THREAD_REVIVE::playSlot2() {
 
     if (handle24 != NULL) {
         // Status-count check (CActorParam +0x308).
-        if (handle24->CActorParam_getStatusCount() >= 3) {
+        if (handle24->getTensionLevel() >= 3) {
             // High state -- play 0x711
             cf::CfObjectActor* tmpHandle = thread->field_0x24;
             cf::CfObjectMove* voicePtr = tmpHandle;
@@ -143,7 +143,7 @@ cf::CVS_THREAD* ReviveVxInitVoice6E(cf::CfObjectActor* handle, int arg) {
     if (!(handle->unk64 & 2)) return NULL;
 
     // Handle must be voice-idle (CActorParam +0x2BC)
-    if (handle->CActorParam_isBattleLocked() != 0) return NULL;
+    if (handle->isDead() != 0) return NULL;
 
     // Allocate voice-handle buffer (0x6E bytes)
     if (CCharVoiceMan_DispatchById(0x6E, 1) == NULL) return NULL;
@@ -160,7 +160,7 @@ cf::CVS_THREAD* ReviveVxInitVoice3C(cf::CfObjectActor* handle) {
     if (!(handle->unk64 & 2)) return NULL;
 
     // Handle must be voice-idle (CActorParam +0x2BC)
-    if (handle->CActorParam_isBattleLocked() != 0) return NULL;
+    if (handle->isDead() != 0) return NULL;
 
     // Allocate voice-handle buffer (0x3C bytes)
     if (CCharVoiceMan_DispatchById(0x3C, 1) == NULL) return NULL;

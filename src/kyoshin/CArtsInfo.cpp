@@ -234,7 +234,7 @@ void CArtsInfo::OpenDetail6() {
     // virtual (user virtual #126).
     cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry(field_0x54);
     char* str1 = BdatTouchStringCell("MNU_battle", "name", 0x18);
-    int dispVal = (int)obj->mParam.CActorParam_getSecondCurrency();
+    int dispVal = (int)obj->mParam.getAp();
 
     char buf[32];
     sprintf(buf, "%d%s", dispVal, str1);
@@ -637,7 +637,7 @@ void CArtsInfo::UpdateCursor() {
 // explicit extsh (retail codegen).
 int CArtsInfo::GetStatId1C() {
     cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry(field_0x54);
-    CArtsStatBlock* st = (CArtsStatBlock*)obj->mParam.CActorParam_getBattleParams();
+    CArtsStatBlock* st = (CArtsStatBlock*)obj->mParam.getCurrentStats();
     return st->field_0x1C;
 }
 
@@ -648,7 +648,7 @@ int CArtsInfo::GetStatId1C() {
 // a bl to the retail (unmangled) symbol, not an inlined vtable dispatch.
 int CArtsInfo::GetStatId20() {
     cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry(field_0x54);
-    CArtsStatBlock* st = (CArtsStatBlock*)obj->mParam.CActorParam_getBattleParams();
+    CArtsStatBlock* st = (CArtsStatBlock*)obj->mParam.getCurrentStats();
     return st->field_0x20;
 }
 
@@ -657,7 +657,7 @@ int CArtsInfo::GetStatId20() {
 // bl to the retail (unmangled) symbol, not an inlined vtable dispatch.
 int CArtsInfo::GetStatF10() {
     cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry(field_0x54);
-    CArtsStatBlock* st = (CArtsStatBlock*)obj->mParam.CActorParam_getBattleParams();
+    CArtsStatBlock* st = (CArtsStatBlock*)obj->mParam.getCurrentStats();
     return (int)st->field_0x10;
 }
 

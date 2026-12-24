@@ -32,8 +32,8 @@
 
 
 // (Actor slots now fold onto their owners: tension 0x304 ->
-// cf::CActorParam::CActorParam_resetTensionState, TP 0x150 ->
-// CActorParam_setTensionPoints, attack flags +0x08/+0x10 ->
+// cf::CActorParam::setTensionLevel, TP 0x150 ->
+// setTp, attack flags +0x08/+0x10 ->
 // cf::CfWalkMoveSub::m08/m10, target getter +0xAC ->
 // cf::CfObject::CfObject_getPosVector.)
 
@@ -143,7 +143,7 @@ int selectTgt(VMThread* pThread) {
         CArtsSelectContainer* mgr = ArtsSelect_GetContainer();
         cf::CfObject* slot = ArtsSelect_Lookup(mgr, ocObj->value.uintVal);
         if (slot != 0) {
-            Selector_GetInstance()->updateFilter((unsigned int)slot->field_0x74);
+            Selector_GetInstance()->updateFilter((unsigned int)slot->mObjectId);
         }
     } else {
         CfEnumListHolder holder;
@@ -226,7 +226,7 @@ int setTensionLv(VMThread* pThread) {
         cf::CfObjectMove* player = cf::CfGameManager::getPlayer(i);
         cf::CActorParam* action = (cf::CActorParam*)MapFx_ResolveOwner(player);
         if (action != 0) {
-            action->CActorParam_resetTensionState(level - 1);
+            action->setTensionLevel(level - 1);
         }
     }
     return 0;
@@ -253,7 +253,7 @@ int setTP(VMThread* pThread) {
         cf::CfObjectActor* action = MapFx_ResolveOwner(cf::CfGameManager::getPlayer(i));
         if (action != 0) {
             if (id == 0 || id == action->getDataIndex()) {
-                action->CActorParam_setTensionPoints(tp);
+                action->setTp(tp);
             }
         }
     }

@@ -142,7 +142,7 @@ void cf::CfResPcImpl::loadPcState(int keepPartIds) {
 void cf::CfResPcImpl::playSound(int soundId, int arg3, int priority, f32 volume, f32 maxVolume) {
     s16 state = mSharedSlot;
     if (state >= 0 && isParentLive()) {
-        cf::CfSoundSlot* slot = CfSoundMan_TouchSlotById((u16)CfSoundMan_PlayActorParam(state + 2, soundId, mObject->field_0x74, volume, maxVolume));
+        cf::CfSoundSlot* slot = CfSoundMan_TouchSlotById((u16)CfSoundMan_PlayActorParam(state + 2, soundId, mObject->mObjectId, volume, maxVolume));
         if (slot != 0 && priority != 0 && slot->mHandle.IsAttachedSound()) {
             slot->mHandle.detail_GetAttachedSound()->SetPlayerPriority(priority);
         }
@@ -917,7 +917,7 @@ void cf::CfResPcImpl::reloadStateMachine() {
         if (parent->unk64 & 0x2) {
             // The parent is the CfObjectMove subobject of an actor; the
             // downcast carries the retail null-guarded subi.
-            if (static_cast<cf::CfObjectActor*>(parent)->CActorParam_isBattleLocked() != 0) {
+            if (static_cast<cf::CfObjectActor*>(parent)->isDead() != 0) {
                 ok = 0;
             }
         }

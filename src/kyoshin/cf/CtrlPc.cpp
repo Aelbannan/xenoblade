@@ -57,15 +57,15 @@ void cf::CtrlPc::updateInput() {
     // Both status probes are evaluated (retail ORs the two results).
     if (player() != 0 && (player()->hasActorStatus(3) | player()->hasActorStatus(4)) &&
         !player()->hasActorStatus(0x4000) &&
-        player()->CBattleState_isStatusActive(6) == 0 &&
-        player()->CBattleState_isStatusActive(0xCD) == 0 &&
+        player()->isStatusActive(6) == 0 &&
+        player()->isStatusActive(0xCD) == 0 &&
         obj->hasActorStatus(0x803) && !obj->hasActorStatus(0x800000) &&
         cf::CBattleManager::getInstance()->listHasValue(obj) != 0) {
         player()->setStateBitMask(0x100);
     }
 
     if (player()->checkStateFlags(0x100) != 0 && obj->hasActorStatus(0x803) &&
-        !obj->hasActorStatus(0x1F) && player()->CActorParam_isBattleLocked() == 0) {
+        !obj->hasActorStatus(0x1F) && player()->isDead() == 0) {
         mField4 |= 4;
     }
 
@@ -96,7 +96,7 @@ void cf::CtrlPc::updateInput() {
     } else {
         mMovePc.topTickDispatch();
         mField10 = mFieldC;
-        if (player()->CBattleState_isStatusActive(6) != 0 ||
+        if (player()->isStatusActive(6) != 0 ||
             cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000) != 0) {
             mField14 = 0.0f;
         }
@@ -116,8 +116,8 @@ void cf::CtrlPc::decideAction() {
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x1000000) != 0 ||
         player()->hasActorStatus(1) || player()->hasActorStatus(8) ||
         player()->hasActorStatus(0x4000) || player()->hasActorStatus(0x1D) ||
-        player()->CBattleState_isStatusActive(0xF) != 0 ||
-        player()->CBattleState_isStatusActive(9) != 0) {
+        player()->isStatusActive(0xF) != 0 ||
+        player()->isStatusActive(9) != 0) {
         mField14 = 0.0f;
         return;
     }
@@ -126,13 +126,13 @@ void cf::CtrlPc::decideAction() {
     if (player()->checkStateFlags(0x200) != 0) {
         mField4 |= 8;
     } else if (player()->checkStateFlags(0x100) != 0 &&
-               player()->CActorParam_isBattleLocked() == 0) {
+               player()->isDead() == 0) {
         mField4 |= 4;
     }
-    if (player()->CObjectParam_getSelfObjectId() == 0) {
+    if (player()->CObjectParam_getTargetId() == 0) {
         u32 src = findSyncSource();
         if (src != 0) {
-            player()->CObjectParam_signalActionEnd(src);
+            player()->CObjectParam_setTargetId(src);
         }
     }
     if (handleActKind() != 0) {
@@ -148,8 +148,8 @@ void cf::CtrlPc::decideAction() {
         updateActMain();
     }
     if (player()->hasActorStatus(0x4000) ||
-        player()->CBattleState_isStatusActive(6) != 0 ||
-        player()->CBattleState_isStatusActive(0xCD) != 0) {
+        player()->isStatusActive(6) != 0 ||
+        player()->isStatusActive(0xCD) != 0) {
         mField14 = 0.0f;
     }
     // Any of the three status probes set routes into the voice sync.
@@ -179,7 +179,7 @@ void cf::CtrlPc::handleMenuSelect() {
         // Retail duplicates the whole attach sequence in each arm.
         switch (h->getZealResult()) {
         case 2: {
-            player()->CActorParam_accumulateTension(0x19);
+            player()->addTension(0x19);
             dispatchPadAction(5);
             cf::CfObjectEff* hand = player()->CfObjectMove_loadResourceById(0x5f);
             if (hand != 0) {
@@ -298,7 +298,7 @@ int cf::CtrlPc::isPadIdle() {
         !player()->hasActorStatus(0x1F) && !player()->hasActorStatus(0x12)) {
         return 0;
     }
-    if (player()->CBattleState_isStatusActive(0xF) != 0) {
+    if (player()->isStatusActive(0xF) != 0) {
         return 0;
     }
     if (player()->hasActorStatus(1)) {
@@ -315,7 +315,7 @@ int cf::CtrlPc::isPadIdle() {
 void cf::CtrlPc::installArtsAction(char arg1, char arg2) {
     cf::CAIActionSlot slot;
 
-    u16 artsBase = this->player()->CActorParam_getArtsSet()->unk0;
+    u16 artsBase = this->player()->getArtsSet()->unk0;
     int artsIdx = arg1 + ((s16)artsBase * 8 + 0x11);
     u16 mask = cf::CBattleManager::getInstance()->unk20C8.isRunning() ? 0x1800 : 0x804;
 
@@ -325,7 +325,7 @@ void cf::CtrlPc::installArtsAction(char arg1, char arg2) {
         list->mObjList.mCount = 0;
         list->mObjInfo.mCount = 0;
         if (arg2 == 0) {
-            holder.get()->appendObjectById(this->player()->field_0x74);
+            holder.get()->appendObjectById(this->player()->mObjectId);
         } else if (arg2 == 1) {
             holder.get()->startEnumObjects(0x100000, 0);
         } else if (arg2 == 2) {
@@ -350,9 +350,9 @@ void cf::CtrlPc::installArtsAction(char arg1, char arg2) {
         }
     }
 
-    cf::CfObjectActor* src = MapFx_ResolveOwner(findObjectById((int)this->player()->CObjectParam_getSelfObjectId()));
-    if (src == this->player() || this->player()->CfObjectActor_sharesMoveFlags(src) != 0) {
-        this->player()->CObjectParam_signalActionEnd(0);
+    cf::CfObjectActor* src = MapFx_ResolveOwner(findObjectById((int)this->player()->CObjectParam_getTargetId()));
+    if (src == this->player() || this->player()->sharesMoveFlags(src) != 0) {
+        this->player()->CObjectParam_setTargetId(0);
     }
     this->player()->ringPrepend(&slot);
 }
@@ -393,7 +393,7 @@ void cf::CtrlPc::dispatchPadAction(s8 arg) {
                 this->player()->ringPrepend(&slot);
             }
         } else if (this->player()->unk8C_3 == 7) {
-            cf::CActorParam_UnkStruct1* stats = this->player()->CActorParam_getBattleStats();
+            cf::CActorMove* stats = this->player()->getMove();
             stats->unk7C = 0;
             slot.entry.b9 = 5;
             slot.unk12 = 0;
@@ -422,7 +422,7 @@ void cf::CtrlPc::dispatchPadAction(s8 arg) {
     } else if (arg == 1) {
         cf::CfObjectImplPc* pc = dynamic_cast<cf::CfObjectImplPc*>(this->player()->mSubObj38);
         if (pc != 0) {
-            pc->setField380(this->player()->CObjectParam_getSelfObjectId());
+            pc->setField380(this->player()->CObjectParam_getTargetId());
             this->player()->setAnimModeArgs(0x1B, 0, 0x63, 1);
         }
     }
@@ -444,7 +444,7 @@ u32 cf::CtrlPc::findSyncSource() {
     u32 id;
     for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
         id = holder.get()->getObjectIdAt(i);
-        if (((cf::CActorParam*)MapFx_ResolveOwner(findObjectById(id)))->CActorParam_isBattleLocked() == 0) {
+        if (((cf::CActorParam*)MapFx_ResolveOwner(findObjectById(id)))->isDead() == 0) {
             return id;
         }
     }
@@ -483,9 +483,9 @@ int cf::CtrlPc::checkBlockedProbe() {
 // matching row/column record.
 int cf::CtrlPc::vfunc80() {
     if (player()->unk8C_3 == 7) {
-        cf::CActorParam_UnkStruct1* rec = player()->CActorParam_getMoveRecord();
-        cf::CAttackParam* arts = rec->unk50;
-        if (rec->mFlagsArray[1].flags & 0x800) {
+        cf::CActorMove* rec = player()->getSelectedMove();
+        cf::CAttackParam* arts = rec->mArts;
+        if (rec->mFlags[1].flags & 0x800) {
             if (hasAnyActiveSlot() == 0) {
                 return 0;
             }
@@ -494,17 +494,17 @@ int cf::CtrlPc::vfunc80() {
                 return 0;
             }
             for (int i = 1; i < 8; i++) {
-                if (chain == player()->CActorParam_getArtsSet()->getArtsParamRC2(2, i)->unk40) {
-                    rec->unk50 = player()->CActorParam_getArtsSet()->getArtsParamRC2(2, i);
-                    mField18 = rec->unk50->unk76 + 7;
-                    rec->unk48 = mField18;
+                if (chain == player()->getArtsSet()->getArtsParamRC2(2, i)->unk40) {
+                    rec->mArts = player()->getArtsSet()->getArtsParamRC2(2, i);
+                    mField18 = rec->mArts->unk76 + 7;
+                    rec->mActionNo = mField18;
                     int found = 0;
                     cf::CAttackParam* cur;
                     for (int row = 0; row <= 1; row++) {
                         for (int col = 0; col < 8; col++) {
-                            cf::CArtsParam* p = player()->CActorParam_getArtsSet()->getArtsParamRC2(row, col);
+                            cf::CArtsParam* p = player()->getArtsSet()->getArtsParamRC2(row, col);
                             if ((int)p->unk3C == 4) {
-                                cur = rec->unk50;
+                                cur = rec->mArts;
                                 if ((int)cur->unk40 == (int)p->unk40) {
                                     cur->setArtsFlagByte(p->getArtsFlagByte());
                                     found = 1;
@@ -521,7 +521,7 @@ int cf::CtrlPc::vfunc80() {
             }
             return 0;
         } else {
-            if ((rec->mFlagsArray[1].flags & 0x400) != 0 && (int)arts->unk3C == 4 &&
+            if ((rec->mFlags[1].flags & 0x400) != 0 && (int)arts->unk3C == 4 &&
                 arts->unk40 != 0 && getFirstFreeSlot() == -1) {
                 return 0;
             }
@@ -537,20 +537,20 @@ int cf::CAttackParam::getArtsFlagByte() { return unk2A; }
 // into mField24 and the player's move record, from the actor's move state
 // (2 = combo window, 5 = chain-attack selection).
 void cf::CtrlPc::vfunc84() {
-    cf::CActorParam_UnkStruct1* rec = player()->CActorParam_getMoveRecord();
-    cf::CAttackParam* arts = rec->unk50;
+    cf::CActorMove* rec = player()->getSelectedMove();
+    cf::CAttackParam* arts = rec->mArts;
     u32 flags;
     if (player()->unk8C_3 == 2) {
         mField24 = -1;
-        if ((rec->mFlagsArray[1].flags & 0x800) && (int)arts->unk77 == 0x10 && player()->unk1528 != 0) {
+        if ((rec->mFlags[1].flags & 0x800) && (int)arts->unk77 == 0x10 && player()->mHeldStatusId != 0) {
             rec->unk4C = mField24 = 1;
         }
     } else if (player()->unk8C_3 == 5) {
-        flags = rec->mFlagsArray[1].flags;
+        flags = rec->mFlags[1].flags;
         if (!(flags & 0x800) && (flags & 0x400)) {
             int type = arts->unk77;
             if (type == 0 || type == 2 || type == 3) {
-                if (rec->unk4 == player()->field_0x74) {
+                if (rec->mTargetId == player()->mObjectId) {
                     rec->unk4C = mField24 = 1;
                 } else {
                     rec->unk4C = mField24 = -1;

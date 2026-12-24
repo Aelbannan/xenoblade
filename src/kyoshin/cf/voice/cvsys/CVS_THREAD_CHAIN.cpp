@@ -69,7 +69,7 @@ cf::CVS_THREAD* chainVoiceLifetimeHandler(cf::CfObjectActor* handle, int flag) {
     if ((handle->unk64 & 2) == 0) {
         return NULL;
     }
-    if (handle->CActorParam_isBattleLocked() != 0) {
+    if (handle->isDead() != 0) {
         return NULL;
     }
     if (func_800BE8F4(&static_cast<cf::CfObjectMove&>(*handle)) == 0x12C) {

@@ -49,7 +49,7 @@ CfObjectEff::CfObjectEff() {
 }
 } // namespace cf
 
-// cf::CfObject::CfObject_UnkVirtualFunc3 is inline (CfObject.hpp); its weak copy lands here.
+// cf::CfObject::CfObject_reset is inline (CfObject.hpp); its weak copy lands here.
 
 // cf::CfObject::~CfObject is inline (CfObject.hpp); its weak copy lands here.
 
@@ -484,7 +484,7 @@ void CfObjectEff::decCounterA6() {
 }
 
 
-void CfObjectEff::CfObject_UnkVirtualFunc4() {
+void CfObjectEff::CfObject_update() {
     // Dispatch through the ptmf table (0x18 bytes before the CfObjectEff
     // vtable) while the u16 counter at 0x8E stays below 2.
     if (field_0x8E < 2) {

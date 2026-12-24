@@ -397,20 +397,20 @@ void CMenuBattlePlayerState::Init() {
                 }
                 CMenuBattlePlayerStateSlot& slot = mSlots[i];
 
-                slot.mTension = static_cast<f32>(actor->CActorParam_getSpentCurrency());
+                slot.mTension = static_cast<f32>(actor->getExp());
                 slot.mTensionMax =
-                    static_cast<f32>(actor->CActorParam_getLevelExp());
+                    static_cast<f32>(actor->getLevelExp());
                 if (1.0f == slot.mTensionMax) {
                     slot.mTension = 0.0f;
                 }
                 if (slot.mDisplayedTension < 0.0f) {
                     slot.mDisplayedTension = slot.mTension;
                 }
-                slot.mPrevSecondCurrency = slot.mSecondCurrency = actor->CActorParam_getSecondCurrency();
+                slot.mPrevSecondCurrency = slot.mSecondCurrency = actor->getAp();
                 slot.mHp = static_cast<u32>(
-                    actor->CActorParam_getHp());
+                    actor->getHp());
                 slot.mMaxHp = static_cast<u32>(
-                    actor->CActorParam_getDamageScale());
+                    actor->getMaxHp());
             }
         }
 
@@ -512,8 +512,8 @@ void CMenuBattlePlayerState::Move() {
             slot = &mSlots[i];
             this->BpsStateUpdateSlotArts(actor, slot);
 
-            hp = static_cast<u32>(actor->CActorParam_getHp());
-            maxHp = static_cast<u32>(actor->CActorParam_getDamageScale());
+            hp = static_cast<u32>(actor->getHp());
+            maxHp = static_cast<u32>(actor->getMaxHp());
 
             hpRatio = 0.0f;
             if (hp != 0 && maxHp != 0) {
@@ -522,37 +522,37 @@ void CMenuBattlePlayerState::Move() {
             }
 
             slot->mActorByteSnapshot = static_cast<u8>(actor->unk8C_3);
-            slot->mActorStatusTable = actor->CActorParam_getStatusTable();
+            slot->mActorStatusTable = actor->getStatusTable();
 
             {
-                u32 statusId = actor->CActorParam_getActorLevel();
+                u32 statusId = actor->getLevel();
                 if (slot->mLevel != statusId) {
                     slot->mDrawFlags |= 0x1;
                 }
             }
-            slot->mLevel = actor->CActorParam_getActorLevel();
+            slot->mLevel = actor->getLevel();
 
             if (slot->mHp != hp || slot->mMaxHp != maxHp) {
                 slot->mDrawFlags |= 0x2;
             }
             slot->mHp = hp;
             slot->mMaxHp = maxHp;
-            slot->mSecondCurrency = actor->CActorParam_getSecondCurrency();
+            slot->mSecondCurrency = actor->getAp();
             slot->mHpRatio = hpRatio;
 
-            if (1.0f == static_cast<f32>(actor->CActorParam_getLevelExp())) {
-                if (slot->mTensionMax != static_cast<f32>(actor->CActorParam_getLevelExp())) {
+            if (1.0f == static_cast<f32>(actor->getLevelExp())) {
+                if (slot->mTensionMax != static_cast<f32>(actor->getLevelExp())) {
                     slot->mDrawFlags |= 0x4;
                 }
                 slot->mTension = 0.0f;
                 slot->mTensionMax = 1.0f;
             } else {
-                if (slot->mTension != static_cast<f32>(actor->CActorParam_getSpentCurrency()) ||
-                    slot->mTensionMax != static_cast<f32>(actor->CActorParam_getLevelExp())) {
+                if (slot->mTension != static_cast<f32>(actor->getExp()) ||
+                    slot->mTensionMax != static_cast<f32>(actor->getLevelExp())) {
                     slot->mDrawFlags |= 0x4;
                 }
-                slot->mTension = static_cast<f32>(actor->CActorParam_getSpentCurrency());
-                slot->mTensionMax = static_cast<f32>(actor->CActorParam_getLevelExp());
+                slot->mTension = static_cast<f32>(actor->getExp());
+                slot->mTensionMax = static_cast<f32>(actor->getLevelExp());
             }
 
             if (slot->mDisplayedTension < 0.0f) {
@@ -560,7 +560,7 @@ void CMenuBattlePlayerState::Move() {
             }
 
             {
-                CTensionGauge* gauge = actor->CActorParam_getTensionGauge();
+                CTensionGauge* gauge = actor->getTensionGauge();
                 slot->mMode = gauge->mLevel;
                 slot->mMode2 = gauge->mValue;
             }
@@ -573,7 +573,7 @@ void CMenuBattlePlayerState::Move() {
                     cf::CfObjectMove* player =
                         cf::CfGameManager::getPlayer(0);
                     if (player != NULL) {
-                        int id = player->CObjectParam_getSelfObjectId();
+                        int id = player->CObjectParam_getTargetId();
                         if (id != 0) {
                             cf::CfObject* handle = findObjectById(id);
                             if (handle != NULL) {
@@ -922,12 +922,12 @@ void CMenuBattlePlayerState::BpsStateUpdateSlotArts(cf::CfObjectActor* actor, CM
                 cursor = 0;
             }
             cf::CBattleStateEntry* rec =
-                actor->CBattleState_getEventEntry(
+                actor->getDebuffEntry(
                     static_cast<int>(cursor & 0xFF));
-            if (rec->unk30 != 0x800 && rec->unk0C != 0 && rec->unk0C != 0xF &&
-                rec->unk0C != 0x10 && rec->unk0C != 0x12) {
+            if (rec->mFlags != 0x800 && rec->mId != 0 && rec->mId != 0xF &&
+                rec->mId != 0x10 && rec->mId != 0x12) {
                 u16 nameId = static_cast<u16>(
-                    BdatGetU16Direct(::cf::CfBdat::spBtlBuffListFileData, "icon", rec->unk0C));
+                    BdatGetU16Direct(::cf::CfBdat::spBtlBuffListFileData, "icon", rec->mId));
                 if (nameId != 0) {
                     char* tex = MakeTplNameSysFile(nameId);
                     TPLPalette* bound = static_cast<TPLPalette*>(
@@ -957,10 +957,10 @@ void CMenuBattlePlayerState::BpsStateUpdateSlotArts(cf::CfObjectActor* actor, CM
         // the ids index as j*2 from the extended value.
         for (u8 j = 0; j < 32; j++) {
             cf::CBattleStateEntry* entry =
-                actor->CBattleState_fetchStatusEntry(j);
-            ids[j] = (entry->unk30 == 0x800u) ? 0 : entry->unk0C;
+                actor->getBuffEntry(j);
+            ids[j] = (entry->mFlags == 0x800u) ? 0 : entry->mId;
         }
-        ids[32] = actor->unk1528; // battle-state cue id (absolute +0x1530)
+        ids[32] = actor->mHeldStatusId; // battle-state cue id (absolute +0x1530)
 
         u32 cur2 = (slot->mLastLevelIconCursor + 1) & 0xFF;
         while (true) {

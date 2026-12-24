@@ -183,19 +183,19 @@ void SArtsSub8022FA58Short::selectPrev() {
     return refreshDisplay();
 }
 
-// CActorParam_getSecondCurrency (vtable +0x200) on the +0x17C CActorParam.
+// getAp (vtable +0x200) on the +0x17C CActorParam.
 int SArtsSub8022FA58Short::getProgress() {
     cf::CtrlObjectParamEntry* root =
         CtrlObjectParam_GetCharEntry(getId(field_0x14));
     cf::CActorParam* obj = &root->mParam;
-    return obj->CActorParam_getSecondCurrency();
+    return obj->getAp();
 }
 
 void SArtsSub8022FA58Short::shiftProgress(int arg2) {
     cf::CtrlObjectParamEntry* root =
         CtrlObjectParam_GetCharEntry(getId(field_0x14));
     cf::CActorParam* obj = &root->mParam;
-    obj->CActorParam_setSecondCurrency(obj->CActorParam_getSecondCurrency() - arg2);
+    obj->setAp(obj->getAp() - arg2);
     refreshDisplay();
 }
 
@@ -306,7 +306,7 @@ void SArtsSub8022FA58Short::refreshDisplay() {
                               0x18);
     setLayoutTextBoxNumber(
         field_0x00, "txt_ap00",
-        root->mParam.CActorParam_getSecondCurrency());
+        root->mParam.getAp());
     LayoutSetTextBoxFmtValue(field_0x00, "txt_pt00",
                   buf, 0);
 }
@@ -469,7 +469,7 @@ void SArts3042C::syncSlots(u8 charId) {
         "pic_icon05", "pic_icon06", "pic_icon07", "pic_icon08",
     };
 
-    cf::CArtsSet* set = CtrlObjectParam_GetCharEntry(charId)->mParam.CActorParam_getArtsSet();
+    cf::CArtsSet* set = CtrlObjectParam_GetCharEntry(charId)->mParam.getArtsSet();
     for (u8 i = 0; i < 8; i++) {
         u8 palette = isFirstPalette() ? 1 : 0;
         palette = palette ? 0 : 1;
@@ -600,7 +600,7 @@ void SArts3042C::claimSlot(s32 val) {
         if (player != NULL) {
             cf::CfObjectPc* pc = getCfObjectPc(player);
             if (pc != NULL && field_0x26 == pc->unk8C_3) {
-                pc->CActorParam_UnkVirtualFunc166();
+                pc->loadArtsSet();
             }
         }
         syncSlots(field_0x26);
@@ -634,7 +634,7 @@ void SArts3042C::claimSlot(s32 val) {
         if (player != NULL) {
             cf::CfObjectPc* pc = getCfObjectPc(player);
             if (pc != NULL && field_0x26 == pc->unk8C_3) {
-                pc->CActorParam_UnkVirtualFunc166();
+                pc->loadArtsSet();
             }
         }
         syncSlots(field_0x26);
@@ -656,7 +656,7 @@ void cf::CtrlObjectParamArtsTable::setPaletteArt(s32 art, u32 row, u32 palette, 
 // the demo mode).
 u8 SArts3042C::getSelectedId() {
     cf::CtrlObjectParamEntry* root = CtrlObjectParam_GetCharEntry(field_0x26);
-    root->mParam.CActorParam_getArtsSet();
+    root->mParam.getArtsSet();
     cf::CtrlObjectParamArtsTable* elems = root->getArtsTable();
     u8 arts = (u8)root->getCurrentRowKey();
     u8 result = 0;
@@ -733,7 +733,7 @@ u8 SArts3042C::getAvailFlag() {
     u8 level;
     u8 id;
     entry = CtrlObjectParam_GetCharEntry(field_0x26);
-    entry->mParam.CActorParam_getArtsSet();
+    entry->mParam.getArtsSet();
     rows = entry->getArtsTable();
     key = entry->getCurrentRowKey();
     level = 0;
@@ -759,7 +759,7 @@ u8 SArts3042C::getAvailFlag() {
 // Returns 1 when all scanned bytes are zero.
 u32 SArts3042C::isWindowEmpty() {
     cf::CtrlObjectParamEntry* root = CtrlObjectParam_GetCharEntry(field_0x26);
-    root->mParam.CActorParam_getArtsSet();
+    root->mParam.getArtsSet();
     cf::CtrlObjectParamArtsTable* base = root->getArtsTable();
     u8 arts = (u8)root->getCurrentRowKey();
     u8 b = 0;
@@ -1245,7 +1245,7 @@ void SArts319AC::bumpUsage(int key) {
     if (key == -1) {
         cf::CtrlObjectParamArtsTable* base;
         cf::CtrlObjectParamEntry* root = CtrlObjectParam_GetCharEntry(field_0x26);
-        root->mParam.CActorParam_getArtsSet();
+        root->mParam.getArtsSet();
         base = root->getArtsTable();
         u8 arts = (u8)root->getCurrentRowKey();
         SArts32C78Row* row = &mRows[(int)field_0x21 + (int)field_0x20];
@@ -1262,7 +1262,7 @@ void SArts319AC::bumpUsage(int key) {
         cf::CtrlObjectParamEntry* root;
         cf::CtrlObjectParamArtsTable* base;
         root = CtrlObjectParam_GetCharEntry(field_0x26);
-        root->mParam.CActorParam_getArtsSet();
+        root->mParam.getArtsSet();
         base = root->getArtsTable();
         int raw = root->getCurrentRowKey();
         u8 count = field_0x12C;
@@ -1491,7 +1491,7 @@ void SArts319AC::renderRows() {
         if (setMark != NULL) {
             setMark->SetVisible(false);
         }
-        cf::CArtsSet* set = CtrlObjectParam_GetCharEntry(field_0x26)->mParam.CActorParam_getArtsSet();
+        cf::CArtsSet* set = CtrlObjectParam_GetCharEntry(field_0x26)->mParam.getArtsSet();
         for (u8 j = 0; j < 8; j++) {
             if (row->field_0x00 == set->getArtsSlotRC(getPalette(), j)) {
                 if (setMark != NULL) {

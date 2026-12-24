@@ -64,7 +64,7 @@ cf::CtrlNpc::CtrlNpc(void* owner) : CtrlBase(owner), mMove(this) {
 // Sets the action. Leaving a walk action (4 or 5) within reach of the saved position counts as an
 // arrival; otherwise the walk is broken off with the idle animation.
 void cf::CtrlNpc::setAction(u32 param) {
-    mField28->CObjectParam_getParamPtr();
+    mField28->CObjectParam_getObjectName();
     mArrivedFlag = 0;
     if (param != field_C0 && (field_C0 == 4 || field_C0 == 5)) {
         ml::CVec3 diff = mSavedPos - *mField28->CfObject_getPosVector();
@@ -239,7 +239,7 @@ void cf::CtrlNpc::updateTalk() {
         if (mField28->checkStateFlags(1) != 0 &&
             mField28->checkStateFlags8(0x1000) == 0) {
             cf::CfObject* target =
-                findObjectById(mField28->CObjectParam_getSelfObjectId());
+                findObjectById(mField28->CObjectParam_getTargetId());
             if (target != 0 && mField28->mTarget[0] != 0) {
                 int animId = mField28->mTarget[0]->getAnimModelId();
                 u16 npcId = mField28->unk8C_3;
@@ -397,7 +397,7 @@ void cf::CtrlNpc::updateTalk() {
 
                 const char* text = getBdatStringColumnValue(talkList, "auto_mes", row).str;
                 message = text;
-                CUIWindowManager::createTalk(mField28->field_0x74, message.c_str(), 0);
+                CUIWindowManager::createTalk(mField28->mObjectId, message.c_str(), 0);
                 mBdatRowIndex = row;
                 break;
             }
@@ -415,7 +415,7 @@ void cf::CtrlNpc::updateTalk() {
         }
 
         if (mField28->setStateBitMask0(0x2000, 0) != 0) {
-            CUIWindowManager::closeTalkWhenDone(mField28->field_0x74);
+            CUIWindowManager::closeTalkWhenDone(mField28->mObjectId);
         }
     }
 }
@@ -769,10 +769,10 @@ void cf::CtrlNpc::restartMoveTimer() {
 
     // Outside a skip, characters take turns: one in four per tick.
     bool skip = testPauseFlags(0x04000000);
-    if (!skip && (tick & 3) != (mField28->field_0x74 & 3)) {
+    if (!skip && (tick & 3) != (mField28->mObjectId & 3)) {
         return;
     }
-    const char* name = static_cast<const char*>(mField28->CObjectParam_getParamPtr());
+    const char* name = mField28->CObjectParam_getObjectName();
     if (name == NULL) {
         name = "no name";
     }

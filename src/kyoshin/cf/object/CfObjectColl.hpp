@@ -74,7 +74,7 @@ public:
 
     virtual ~CfObjectColl();
     virtual int CfObject_initialize(CfObjectImpl* impl);                       //0x58
-    virtual void CfObject_UnkVirtualFunc3();                                   //0x5C
+    virtual void CfObject_reset();                                   //0x5C
     virtual void CfObject_UnkVirtualFunc7(const ml::CVec3* vec);               //0x6C
     virtual void CfObject_syncMoveTarget(const ml::CVec3* vec);                //0xA8
     virtual void CfObject_applyMoveOffset(const ml::CVec3* vec, float amount); //0xB8

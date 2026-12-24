@@ -34,7 +34,7 @@ void ArtsSelect_Clear(CArtsSelectContainer* tbl) {
 
 // Insert (id, obj) into the first free slot of bucket id % 16. The id is hashed as a signed number.
 u32 ArtsSelect_Insert(CArtsSelectContainer* tbl, cf::CfObject* obj) {
-    u32 id = obj->getTargetId();
+    u32 id = obj->getObjectId();
     for (int i = 0; i < 46; i++) {
         CArtsSelectSlot* slot = &tbl->buckets[(s32)id % 16].slots[i];
         if (slot->unk00 == 0) {
@@ -47,7 +47,7 @@ u32 ArtsSelect_Insert(CArtsSelectContainer* tbl, cf::CfObject* obj) {
 }
 
 u32 ArtsSelect_CacheEntry(CArtsSelectContainer* container, cf::CfObject* obj) {
-    u32 id = obj->getTargetId();
+    u32 id = obj->getObjectId();
     container->field_1700 = id;
     container->field_1704 = obj;
     return id;
@@ -55,7 +55,7 @@ u32 ArtsSelect_CacheEntry(CArtsSelectContainer* container, cf::CfObject* obj) {
 
 // Remove the entry registered for obj (its id at +0x74) from bucket id % 16.
 void ArtsSelect_Remove(CArtsSelectContainer* tbl, cf::CfObject* obj) {
-    s32 id = obj->getTargetId();
+    s32 id = obj->getObjectId();
     for (int i = 0; i < 46; i++) {
         CArtsSelectSlot* slot = &tbl->buckets[id % 16].slots[i];
         if (slot->unk00 == id) {

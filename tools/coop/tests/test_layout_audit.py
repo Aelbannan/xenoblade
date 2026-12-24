@@ -183,7 +183,7 @@ class CObjectParamCleanTest(unittest.TestCase):
         self.assertIsNotNone(rec)
         by_name = {m.name: m for m in rec.members}
         self.assertEqual(by_name["mObjName"].size, 0x20)
-        self.assertEqual(by_name["field_30"].declared, 0x30)
+        self.assertEqual(by_name["mNameLength"].declared, 0x30)
 
 
 if __name__ == "__main__":

@@ -42,10 +42,10 @@ CVS_THREAD_BATTLE_BEGIN* CVS_THREAD_BATTLE_BEGIN::create(cf::CfObjectActor* hand
     }
 
     int count;
-    if ((int)A->CActorParam_getActorLevel() <= (int)handle->CActorParam_getActorLevel() - 6)
+    if ((int)A->getLevel() <= (int)handle->getLevel() - 6)
         count = 0;
     else
-        count = ((int)A->CActorParam_getActorLevel() < (int)handle->CActorParam_getActorLevel() + 6 ? 1 : 2);
+        count = ((int)A->getLevel() < (int)handle->getLevel() + 6 ? 1 : 2);
 
     // Reserve the priority slot, then placement-construct the object in the
     // voice arena and install the first voice-event handler.
@@ -85,13 +85,13 @@ static inline int getVoiceRelation(u32 row, u32 col) {
 
 // Table row of a character (actor type 1-10), or -1.
 static inline int getVoiceRelationRow(cf::CfObjectActor* actor) {
-    u32 row = actor->CActorParam_getActorType() - 1;
+    u32 row = actor->getFamily() - 1;
     if ((int)row >= 0 && (int)row < 10) return row;
     return -1;
 }
 
 inline bool CVS_THREAD_BATTLE_BEGIN::checkRelation(cf::CfObjectActor* handle, int relation) {
-    if (mDedicatedVoiceHandle == NULL || mDedicatedVoiceHandle->CActorParam_isBattleLocked()) {
+    if (mDedicatedVoiceHandle == NULL || mDedicatedVoiceHandle->isDead()) {
         return false;
     }
     int row = getVoiceRelationRow(mDedicatedVoiceHandle);
@@ -132,7 +132,7 @@ void CVS_THREAD_BATTLE_BEGIN::reinitSlots() {
 
     cf::CfObjectActor* handle = mVoiceHandleSlots[mActiveSlotIndex];
     if (handle == NULL) return;
-    if (handle->CActorParam_isBattleLocked()) return;
+    if (handle->isDead()) return;
 
     int voiceId;
     if (mActiveSlotIndex == 0) {
@@ -222,7 +222,7 @@ int CVS_THREAD_BATTLE_BEGIN::selectVoiceId(cf::CfObjectActor* handle) {
     int r;
     switch (HpVoice_MapSubState(handle)) {
     case 1: {
-        int x = (int)handle->unk3374;
+        int x = (int)handle->mActorFlags;
         if ((x & 0x4000) != 0) {
             r = 1;
         } else {
@@ -239,7 +239,7 @@ int CVS_THREAD_BATTLE_BEGIN::selectVoiceId(cf::CfObjectActor* handle) {
         break;
     }
     case 4: {
-        int x = (int)handle->unk3374;
+        int x = (int)handle->mActorFlags;
         if ((x & 0x4000) != 0) {
             r = 7;
         } else {

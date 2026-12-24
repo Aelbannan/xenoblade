@@ -24,8 +24,8 @@ void Chain_EmitTallyEvents(unsigned int tally);
 #include "kyoshin/code_8028130C.hpp"
 
 // (Former CChainSub4/CChainVoiceSub pads removed: +0x30 is
-// cf::CObjectState::getStateData() on CActorState::unk4, +0x4C is
-// cf::CObjectParam::CObjectParam_getSelfObjectId() on the actor's
+// cf::CObjectState::getStateData() on CActorState::mObjectState, +0x4C is
+// cf::CObjectParam::CObjectParam_getTargetId() on the actor's
 // CfObjectMove base.)
 
 

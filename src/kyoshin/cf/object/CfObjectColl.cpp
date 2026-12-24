@@ -247,7 +247,7 @@ CfObjectColl::~CfObjectColl() {
     CfObject_releaseMoveTargets();
 }
 
-void CfObjectColl::CfObject_UnkVirtualFunc3() {
+void CfObjectColl::CfObject_reset() {
     setPointEnabled(1);
 }
 

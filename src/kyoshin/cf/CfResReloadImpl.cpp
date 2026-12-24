@@ -6,7 +6,7 @@
 #include "kyoshin/cf/object/CfObjectEff.hpp"
 #include "kyoshin/cf/object/CfObjectModel.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"  // CfObjectMove_setAnimModeArgs (owner decl)
-#include "kyoshin/cf/object/CfObjectActor.hpp"  // CActorParam_getScale on the owning actor
+#include "kyoshin/cf/object/CfObjectActor.hpp"  // getScale on the owning actor
 #include "kyoshin/cf/object/CfObjectEne.hpp"
 #include "kyoshin/cf/CfResReloadImpl.hpp"
 #include "kyoshin/cf/CfTFile.hpp"
@@ -112,7 +112,7 @@ void cf::CfResReloadImpl::playSound(int soundId, int arg3, int priority, f32 vol
     int id = resolveReloadAttrId();
     if (id != -1) {
         cf::CfSoundSlot* s =
-            CfSoundMan_TouchSlotById((u16)CfSoundMan_PlayActorParam(id, soundId, mObject->field_0x74, volume, maxVolume));
+            CfSoundMan_TouchSlotById((u16)CfSoundMan_PlayActorParam(id, soundId, mObject->mObjectId, volume, maxVolume));
         if (s != 0 && priority != 0 && s->mHandle.IsAttachedSound()) {
             s->mHandle.detail_GetAttachedSound()->SetPlayerPriority(priority);
         }
@@ -452,7 +452,7 @@ void cf::CfResReloadImpl::tickReloadState() {
                     // own +0x3374 bit 15 suppresses it.
                     if (!(mObject->mTarget[0] != 0 &&
                           (mObject->mTarget[0]->field0C.test(0x2)))) {
-                        if (!(obj->unk3374 & 0x10000)) {
+                        if (!(obj->mActorFlags & 0x10000)) {
                             obj->field_0x45ca |= 0x1;
                         }
                     }
@@ -494,7 +494,7 @@ void cf::CfResReloadImpl::setupModel() {
     if (mObject->mSubObj98) {
         float v;
         if (mObject->CfObjectMove_hasActorScale()) {
-            v = static_cast<cf::CfObjectActor*>(mObject)->CActorParam_getScale();
+            v = static_cast<cf::CfObjectActor*>(mObject)->getScale();
         } else {
             v = mObject->CfObject_getObjScale();
         }

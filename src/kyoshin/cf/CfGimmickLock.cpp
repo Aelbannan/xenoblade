@@ -437,10 +437,10 @@ void cf::CfGimmickLock::MarkSlots(int flag) {
             slot = lockId[i];
             if (slot != 0 && id == slot) {
                 if (flag != 0) {
-                    base->unk3374 |= 0x800000;
+                    base->mActorFlags |= 0x800000;
                     field_74 |= mask << i;
                 } else {
-                    base->unk3374 &= ~0x800000;
+                    base->mActorFlags &= ~0x800000;
                 }
                 break;
             }

@@ -7,7 +7,7 @@
 // retail emits their mangled names). The argument record types are declared
 // with their owning header, CSysWinScenarioLog.hpp; only pointers cross this
 // boundary here.
-namespace cf { class CfObjectActor; class CActorParam; class CActorParamStatusTable; struct CActorParam_UnkStruct1; }
+namespace cf { class CfObjectActor; class CActorParam; class CActorParamStatusTable; struct CActorMove; }
 
 // Counter helpers: raise a scenario counter, queue a scenario event.
 u32 SysWinLog_BumpEventValue(u32 id, u32 amount);
@@ -17,7 +17,7 @@ void SysWinLog_PollBattleEnd();
 void SysWinLog_ResetState();
 void SysWinLog_PollBattleStart();
 void SysWinLog_PollSequenceProgress(cf::CfObjectActor* owner, s32 value,
-                                    cf::CActorParam_UnkStruct1* arg);
+                                    cf::CActorMove* arg);
 void SysWinLog_DrivePair(cf::CfObjectActor* first, cf::CfObjectActor* second);
 void SysWinLog_LatchOneShot(cf::CActorParam* device);
 void SysWinLog_GateDevice(cf::CActorParam* device);

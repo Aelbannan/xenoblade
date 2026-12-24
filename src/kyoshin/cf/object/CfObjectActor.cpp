@@ -17,7 +17,7 @@
 #include "kyoshin/cf/CActParamAnimGame.hpp"
 
 // Dead-stripped helper: retail's .sdata2 pool keeps this helper's 0.0f
-// before the first surviving float literal (CBattleState_notifyEntryUpdated).
+// before the first surviving float literal (notifyEntryUpdated).
 f32 CfObjectActor_PoolAnchor(f32 value) {
     return value < 0.0f ? 0.0f : value;
 }
@@ -26,15 +26,15 @@ namespace cf {
 
 CfObjectActor::CfObjectActor() : CActorParam(static_cast<CfObjectMove*>(this), NULL) {
     dispatchItemLoad(3);
-    CAIAction_setOwner(this);
+    setOwner(this);
     mActionSrcHandle = 0;
     mActionSrcId = -1;
 }
 
 // Both bases carry a name slot (CBattleState via CActorParam, and
 // CObjectParam via CfObjectMove); the override picks the object's name.
-void* CfObjectActor::CObjectParam_getParamPtr() {
-    return CfObjectMove::CObjectParam_getParamPtr();
+const char* CfObjectActor::CObjectParam_getObjectName() {
+    return CfObjectMove::CObjectParam_getObjectName();
 }
 
 } // namespace cf
@@ -45,25 +45,25 @@ void* CfObjectActor::CObjectParam_getParamPtr() {
 void Vision_CopyEngageActor(cf::CfObjectActor* obj, cf::CVisionSlot* dst) {
     dst->mState = *obj;
     dst->mBattleState = *obj;
-    dst->f_15E8 = *obj->CActorParam_UnkVirtualFunc104();
-    dst->h_15EC = obj->CActorParam_getGauge();
-    dst->h_15EE = obj->CActorParam_getSecondGauge();
-    dst->unk15F0 = *obj->CActorParam_getArtsDataBlock();
-    dst->unk1668 = *obj->CActorParam_getBattleParams();
-    dst->unk16E0 = *obj->CBattleState_getEntryArray();
-    dst->mHateTable = *obj->CActorParam_getHateTable();
-    dst->w_2CC0 = obj->CObjectParam_getSelfObjectId();
-    dst->w_2CC4 = obj->CActorParam_UnkVirtualFunc139();
-    dst->mArtsSet = *obj->CActorParam_getArtsSetBlock();
-    dst->mAttackSet = *obj->CActorParam_getAtkSetBlock();
+    dst->mAttackTimer = *obj->getAttackTimer();
+    dst->mDownGauge = obj->getDownGauge();
+    dst->mFaintGauge = obj->getFaintGauge();
+    dst->mTableStats = *obj->getTableStats();
+    dst->mCurrentStats = *obj->getCurrentStats();
+    dst->mStatusEntries = *obj->getEntryArray();
+    dst->mHateTable = *obj->getHateTable();
+    dst->mTargetId = obj->CObjectParam_getTargetId();
+    dst->mLastTargetId = obj->getLastTargetId();
+    dst->mArtsSet = *obj->getArtsSet2();
+    dst->mAttackSet = *obj->getAttackSet2();
     dst->mPos = *obj->CfObject_getPosVector();
-    dst->f_3D6C = obj->CfObject_getMoveHeadAngle();
+    dst->mHeadAngle = obj->CfObject_getMoveHeadAngle();
     dst->mAnimPos = obj->mTarget[0]->mVec3C0;
-    obj->CAIAction_UnkVirtualFunc1(&dst->unk3F9C, &dst->unk3D8C);
+    obj->saveQueue(&dst->unk3F9C, &dst->unk3D8C);
     dst->w_3FC4 = obj->mTarget[0]->field374;
     dst->w_3FBC = obj->mTarget[0]->mData.mSubA.mField0C;
     dst->f_3FC0 = obj->mTarget[0]->getAttachedAnimTime();
-    dst->w_47E8 = obj->CActorParam_getStagingStats()->unk4C;
+    dst->w_47E8 = obj->getMoveSnapshot()->unk4C;
     if (obj->mTarget[0]->field0C.test(0x1000)) {
         dst->mGroundNormal = obj->mTarget[0]->mGroundNormal;
     } else {
@@ -78,12 +78,12 @@ void Vision_CopyEngageActor(cf::CfObjectActor* obj, cf::CVisionSlot* dst) {
             dst->w_4810[i] = anim->field374;
         }
     }
-    dst->block4720 = *obj->CActorParam_getStagingStats();
-    memcpy(dst->items, obj->unk2A84, sizeof(dst->items));
-    dst->w_47DC = obj->unk3354;
+    dst->block4720 = *obj->getMoveSnapshot();
+    memcpy(dst->items, obj->mMoves, sizeof(dst->items));
+    dst->w_47DC = obj->mMoveIndex;
     dst->w_47E0 = obj->CfObject_getCurrentTarget()->mField18;
     dst->w_47E4 = obj->CfObject_getCurrentTarget()->mField1C;
-    dst->mTension = *obj->CActorParam_getTensionGauge();
+    dst->mTension = *obj->getTensionGauge();
 }
 
 void Vision_CopyFxActor(cf::CfObjectActor* obj, cf::CVisionSlot* src) {
@@ -91,26 +91,26 @@ void Vision_CopyFxActor(cf::CfObjectActor* obj, cf::CVisionSlot* src) {
     static_cast<cf::CBattleState&>(*obj) = src->mBattleState;
     for (int i = 0; i < 0x68; i++) {
         cf::CBattleStateEntry* entry = &obj->mStatus.entries[i];
-        if (entry->unk0C != 0) {
-            obj->mSubObj38->dispatch204(entry->unk0C);
+        if (entry->mId != 0) {
+            obj->mSubObj38->dispatch204(entry->mId);
         }
     }
-    obj->CActorParam_UnkVirtualFunc105(src->f_15E8);
-    obj->CActorParam_UnkVirtualFunc53(src->h_15EC);
-    obj->CActorParam_UnkVirtualFunc59(src->h_15EE);
-    obj->unk1650 = src->unk15F0;
-    obj->unk17E4 = src->unk1668;
-    obj->CBattleState_copyStatusEntries(&src->unk16E0);
-    obj->CActorParam_setHateTable(&src->mHateTable);
-    obj->CObjectParam_signalActionEnd(src->w_2CC0);
-    obj->CActorParam_UnkVirtualFunc181(src->w_2CC4);
-    obj->CActorParam_copyArtsSetBlock(&src->mArtsSet);
-    obj->CActorParam_copyAtkSetBlock(&src->mAttackSet);
+    obj->setAttackTimer(src->mAttackTimer);
+    obj->setDownGauge(src->mDownGauge);
+    obj->setFaintGauge(src->mFaintGauge);
+    obj->mTableStats = src->mTableStats;
+    obj->mCurrentStats = src->mCurrentStats;
+    obj->copyStatusEntries(&src->mStatusEntries);
+    obj->setHateTable(&src->mHateTable);
+    obj->CObjectParam_setTargetId(src->mTargetId);
+    obj->setLastTargetId(src->mLastTargetId);
+    obj->setArtsSet(&src->mArtsSet);
+    obj->setAttackSet(&src->mAttackSet);
     obj->trailer = src->unk3F9C;
-    obj->CAIAction_UnkVirtualFunc2(&src->unk3F9C, &src->unk3D8C);
-    *obj->CActorParam_getStagingStats() = src->block4720;
-    memcpy(obj->unk2A84, src->items, sizeof(src->items));
-    obj->unk3354 = src->w_47DC;
+    obj->restoreQueue(&src->unk3F9C, &src->unk3D8C);
+    *obj->getMoveSnapshot() = src->block4720;
+    memcpy(obj->mMoves, src->items, sizeof(src->items));
+    obj->mMoveIndex = src->w_47DC;
     obj->CfObject_getCurrentTarget()->mField18 = src->w_47E0;
     obj->CfObject_getCurrentTarget()->mField1C = src->w_47E4;
     obj->mTension = src->mTension;
@@ -122,7 +122,7 @@ void Vision_CopyFxActor(cf::CfObjectActor* obj, cf::CVisionSlot* src) {
     obj->mTarget[0]->field488 = src->f_3D88;
     if (obj->mTarget[0]->field4C0 != 0) {
         obj->mTarget[0]->clrAnimEff();
-        *obj->CActorParam_getMoveRecord() = src->block4720;
+        *obj->getSelectedMove() = src->block4720;
     }
     if (src->w_3FBC == 0x1B) {
         obj->setAnimModeArgs(1, 1, -1, 1);
@@ -161,41 +161,41 @@ void Vision_CopyFxActor(cf::CfObjectActor* obj, cf::CVisionSlot* src) {
         obj->mSubObj38->actParamNop0(NULL, 1, 1);
     }
     obj->CfObject_setMoveTargetVec(&src->mPos);
-    obj->CfObject_setMoveYaw(src->f_3D6C);
+    obj->CfObject_setMoveYaw(src->mHeadAngle);
     obj->CfObject_syncModelRate(0.0f);
     obj->resetMoveSpeed();
 }
 
 namespace cf {
 
-void CfObjectActor::CActorParam_addHate(CfObjectActor* arg, float a, float b, float c) {
+void CfObjectActor::addHate(CfObjectActor* arg, float a, float b, float c) {
     if (arg == 0) return;
-    u32 selfId = field_0x74;
-    if (selfId == arg->field_0x74) return;
+    u32 selfId = mObjectId;
+    if (selfId == arg->mObjectId) return;
     // Non-virtual call of the CActorParam base (retail: tail-branch).
-    this->cf::CActorParam::CActorParam_addHate(arg, a, b, c);
+    this->cf::CActorParam::addHate(arg, a, b, c);
 }
 
-void CfObjectActor::CBattleState_notifyEntryUpdated(CBattleStateEntry* arg) {
-    CActorParam::CBattleState_notifyEntryUpdated(arg);
-    switch (arg->unk0C) {
+void CfObjectActor::notifyEntryUpdated(CBattleStateEntry* arg) {
+    CActorParam::notifyEntryUpdated(arg);
+    switch (arg->mId) {
     case 0xE5:
         CfObject_syncModelRate(0.5f);
         break;
     case 0x10: {
-        if ((unk3374 & 0x40000) != 0 && unk1634 != 0) {
+        if ((mActorFlags & 0x40000) != 0 && mSpikeElem != 0) {
             cf::CBattleStateEntry buf;
             std::memset(&buf, 0, 0x34);
-            buf.unk00 = field_0x74;
-            buf.unk04 = 0;
-            buf.unk0C = (u16)unk1634;
-            buf.unk10 = unk163C;
-            buf.unk14 = (u16)unk1638;
-            buf.unk16 = (u16)unk1640;
-            buf.unk18 = (u16)unk1644;
-            buf.unk20 = 0.0f;
-            buf.unk30 = 0x10001;
-            CBattleState_enterStatusEntry(&buf);
+            buf.mGiverId = mObjectId;
+            buf.mSourceKey = 0;
+            buf.mId = (u16)mSpikeElem;
+            buf.mValue = mSpikeDmg;
+            buf.mValue2 = (u16)mSpikeRange;
+            buf.mValue3 = (u16)mSpikeState;
+            buf.mMaxValue = (u16)mSpikeStateVal;
+            buf.mTimeLeft = 0.0f;
+            buf.mFlags = 0x10001;
+            enterStatusEntry(&buf);
         }
         break;
     }
@@ -205,16 +205,16 @@ void CfObjectActor::CBattleState_notifyEntryUpdated(CBattleStateEntry* arg) {
     mSubObj38->dispatchStart(arg);
 }
 
-void CfObjectActor::CBattleState_getLinkedActorId(CBattleStateEntry* arg) {
-    CActorParam::CBattleState_getLinkedActorId(arg);
-    int v = arg->unk0C;
+void CfObjectActor::notifyEntryRemoved(CBattleStateEntry* arg) {
+    CActorParam::notifyEntryRemoved(arg);
+    int v = arg->mId;
     switch (v) {
     case 0xE5:
         CfObject_syncModelRate(0.0f);
         break;
     case 0x10: {
-        if ((unk3374 & 0x40000) != 0 && unk1634 != 0) {
-            CBattleState_clearStatusId((int)unk1634);
+        if ((mActorFlags & 0x40000) != 0 && mSpikeElem != 0) {
+            clearStatusId((int)mSpikeElem);
         }
         break;
     }
@@ -224,26 +224,26 @@ void CfObjectActor::CBattleState_getLinkedActorId(CBattleStateEntry* arg) {
     mSubObj38->dispatchEvent(arg);
 }
 
-void CfObjectActor::CfObjectActor_clearStatusPair() {
+void CfObjectActor::clearStatusPair() {
     // Two virtual calls on the CBattleState subobject vtable (this+0x8),
-    // slot +0x20 (CBattleState_clearStatusId; retail fake-Fv ABI passes
+    // slot +0x20 (clearStatusId; retail fake-Fv ABI passes
     // the status id in r4). Calling through `this` directly lets MWCC keep
     // `this` in r31 and recompute the +8 adjusted-this per call (retail
     // shape); the reinterpret_cast form CSEs this+8 into r31.
-    this->CBattleState_clearStatusId(0xf);
-    this->CBattleState_clearStatusId(0x10);
+    this->clearStatusId(0xf);
+    this->clearStatusId(0x10);
 }
 
-void CfObjectActor::CfObjectActor_flushStatusPair() {
+void CfObjectActor::flushStatusPair() {
     // Two calls to the CBattleState subobject vtable slot +0x20 (retail
     // passes an int through the slot; fake-Fv ABI). Same shape as
-    // CfObjectActor_clearStatusPair: calling through `this` keeps this in
+    // clearStatusPair: calling through `this` keeps this in
     // r31 and recomputes the +8 adjusted-this per call.
-    this->CBattleState_clearStatusId(0xf);
-    this->CBattleState_clearStatusId(0x10);
+    this->clearStatusId(0xf);
+    this->clearStatusId(0x10);
 }
 
-void CfObjectActor::CActorParam_setHp(float val) {
+void CfObjectActor::setHp(float val) {
     // The direct cast makes MWCC synthesize the shared 2^52 magic double;
     // the decomp pools an @N entry of the same value at the same reloc site
     // (name-only drift - accepted, cf. getAdjustedFacing).
@@ -254,12 +254,12 @@ void CfObjectActor::CActorParam_setHp(float val) {
                 f = 1.0f;
             }
         }
-        unk17E4.field_04 = f;
+        mCurrentStats.hp = f;
         releaseVisionSlot(this, 0);
     }
 }
 
-void CfObjectActor::CActorParam_applyDamage(float value, int a, int b, int c) {
+void CfObjectActor::applyDamage(float value, DamageType type, int dir, int flags) {
     float f = (float)(int)value;   // f31: rounded gauge delta
     if ((gmGameFlags & 0x10000000) != 0) return;
     if ((gmPauseFlags & 0x800) != 0) return;
@@ -271,49 +271,49 @@ void CfObjectActor::CActorParam_applyDamage(float value, int a, int b, int c) {
     }
     if (v27 != 0) return;
 
-    c &= 0x3FFFFFFF;   // top 2 flag bits are cleared in place (retail clrlwi r31, r31, 2)
+    flags &= 0x3FFFFFFF;   // top 2 flag bits are cleared in place (retail clrlwi r31, r31, 2)
     if (f > 0.0f) {
-        BtlDmg_SetField779((c & (0x80000000 | 0x200)) != 0);
+        BtlDmg_SetField779((flags & (0x80000000 | 0x200)) != 0);
         BtlDmg_SetByte778(0);
         BtlDmg_SetByte777(0);
     } else {
-        BtlDmg_SetField779((c & (0x80000000 | 0x100)) != 0);
-        BtlDmg_SetByte778((c & (0x80000000 | 0x400)) != 0);
-        if ((c & 0x80500000) != 0) {
+        BtlDmg_SetField779((flags & (0x80000000 | 0x100)) != 0);
+        BtlDmg_SetByte778((flags & (0x80000000 | 0x400)) != 0);
+        if ((flags & 0x80500000) != 0) {
             BtlDmg_SetByte777(1);
-        } else if ((c & 0x80A00000) != 0) {
+        } else if ((flags & 0x80A00000) != 0) {
             BtlDmg_SetByte777(2);
         } else {
             BtlDmg_SetByte777(0);
         }
     }
-    if (f < 0.0f && this->CBattleState_isStatusActive(1) != 0) {
+    if (f < 0.0f && this->isStatusActive(1) != 0) {
         f = 0.0f;
     }
     // Status 0x33: adjust the gauge value inside the status entry. `ep` is
     // one register reused across every status block (retail keeps the entry
     // pointers in a single callee-saved register).
-    cf::CfStatusEntry* ep = 0;
-    if (this->CBattleState_isStatusActive(0x33) != 0) {
-        if ((c & 0x90000000) == 0) {
-            ep = (cf::CfStatusEntry*)this->CBattleState_findStatusEntry(0x33);
+    cf::CBattleStateEntry* ep = 0;
+    if (this->isStatusActive(0x33) != 0) {
+        if ((flags & 0x90000000) == 0) {
+            ep = this->findStatusEntry(0x33);
             if (ep != 0) {
-                if ((c & (0x80000000 | 0x8000)) != 0) {
-                    BtlDmg_FilterNotifyDamage(field_0x74, 3, 0x10);
+                if ((flags & (0x80000000 | 0x8000)) != 0) {
+                    BtlDmg_FilterNotifyDamage(mObjectId, 3, 0x10);
                     if (f > 0.0f) {
-                        ep->field_0x14 = (s16)(s32)f;
+                        ep->mValue2 = (s16)(s32)f;
                         releaseVisionSlot(this, 0);
                         return;
                     }
-                    CBattleState_applyEventEntry((cf::CBattleStateEntry*)ep);
+                    removeStatusEntry(ep);
                     if (0.0f == f) return;
                 } else {
                     if (f <= 0.0f) {
-                        ep->field_0x14 -= -f;
-                        BtlDmg_FilterNotifyDamage(field_0x74, 3, 0x10);
-                        if (ep->field_0x14 <= 0) {
-                            f = (float)ep->field_0x14;
-                            CBattleState_applyEventEntry((cf::CBattleStateEntry*)ep);
+                        ep->mValue2 -= -f;
+                        BtlDmg_FilterNotifyDamage(mObjectId, 3, 0x10);
+                        if (ep->mValue2 <= 0) {
+                            f = (float)ep->mValue2;
+                            removeStatusEntry(ep);
                             if (0.0f == f) return;
                         } else {
                             releaseVisionSlot(this, 0);
@@ -324,193 +324,187 @@ void CfObjectActor::CActorParam_applyDamage(float value, int a, int b, int c) {
             }
         }
     }
-    if (f > 0.0f && this->CBattleState_isStatusActive(0x120) != 0) return;
+    if (f > 0.0f && this->isStatusActive(0x120) != 0) return;
     // Round the gauge to the nearest int (half away from zero), then clamp.
-    unk17E4.field_04 += f;
-    unk17E4.field_04 = ml::math::round(unk17E4.field_04);
-    if (unk17E4.field_04 < 1.0f) {
-        unk17E4.field_04 = 0.0f;
+    mCurrentStats.hp += f;
+    mCurrentStats.hp = ml::math::round(mCurrentStats.hp);
+    if (mCurrentStats.hp < 1.0f) {
+        mCurrentStats.hp = 0.0f;
     }
-    float v = unk17E4.field_04;
-    float mx = unk17E4.field_10;
+    float v = mCurrentStats.hp;
+    float mx = mCurrentStats.maxHp;
     if (v < 0.0f) {
-        unk17E4.field_04 = 0.0f;
+        mCurrentStats.hp = 0.0f;
     } else if (v > mx) {
-        unk17E4.field_04 = mx;
+        mCurrentStats.hp = mx;
     }
-    BtlDmg_SetDamageType((u8)a);
-    BtlDmg_SetDamageDir((u8)b);
+    BtlDmg_SetDamageType(type);
+    BtlDmg_SetDamageDir(dir);
     if (f <= 0.0f) {
-        BtlDmg_NotifyDamage(field_0x74, (u32)(s32)-f);
+        BtlDmg_NotifyDamage(mObjectId, (u32)(s32)-f);
         (*(&cf::CBattleManager::getInstance()->mChain)).AccumGaugeDelta((cf::CChainFlag*)this, -f);
     } else {
-        BtlDmg_NotifyDamage(field_0x74, (u32)(s32)f);
+        BtlDmg_NotifyDamage(mObjectId, (u32)(s32)f);
     }
     if (f <= 0.0f) {
         // Status 0xC3: scale a ratio from the entry value.
-        if (this->CBattleState_isStatusActive(0xC3) != 0) {
-            ep = (cf::CfStatusEntry*)this->CBattleState_findStatusEntry(0xC3);
+        if (this->isStatusActive(0xC3) != 0) {
+            ep = this->findStatusEntry(0xC3);
             if (ep != 0) {
                 f = 1.0f;
-                if (ep->field_0x10 != 0) {
-                    f = (float)ep->field_0x10 * (this->CActorParam_getDamageScale() / 100.0f);
+                if (ep->mValue != 0) {
+                    f = (float)ep->mValue * (this->getMaxHp() / 100.0f);
                 }
-                if (this->CActorParam_getHp() < f) {
-                    this->CActorParam_setHp(f);
+                if (this->getHp() < f) {
+                    this->setHp(f);
                 }
             }
         }
         // Status 0x92: party-list length gated proc.
-        if (this->CBattleState_isStatusActive(0x92) != 0) {
+        if (this->isStatusActive(0x92) != 0) {
             if (cf::CBattleManager::getInstance()->mActorList1.size() != 0) {
                 int v27b = 0;
-                if (this->CBattleState_isStatusActive(0xA1) != 0) {
-                    v27b = ((cf::CfStatusEntry*)this->CBattleState_findStatusEntry(0xA1))->field_0x10;
+                if (this->isStatusActive(0xA1) != 0) {
+                    v27b = this->findStatusEntry(0xA1)->mValue;
                 }
-                ep = (cf::CfStatusEntry*)this->CBattleState_findStatusEntry(0x92);
+                ep = this->findStatusEntry(0x92);
                 if (ep != 0) {
-                    if (this->CActorParam_getHp() < 1.0f) {
-                        s32 val = ep->field_0x10;
-                        if (ep->field_0x8 == 0x2000) val += v27b;
-                        if ((c & 0xA0000000) != 0) {
-                            this->CActorParam_setHp(1.0f);
+                    if (this->getHp() < 1.0f) {
+                        s32 val = ep->mValue;
+                        if (ep->mSource == 0x2000) val += v27b;
+                        if ((flags & 0xA0000000) != 0) {
+                            this->setHp(1.0f);
                         } else if (rand() % 100 < val) {
-                            this->CActorParam_setHp(1.0f);
+                            this->setHp(1.0f);
                         }
                     }
                 }
             }
         }
         // Status 0xFC: gauge drain block.
-        if (this->CBattleState_isStatusActive(0xFC) != 0) {
-            ep = (cf::CfStatusEntry*)this->CBattleState_findStatusEntry(0xFC);
+        if (this->isStatusActive(0xFC) != 0) {
+            ep = this->findStatusEntry(0xFC);
             if (ep != 0) {
-                if (this->CActorParam_getHp() < 1.0f) {
-                    float g = this->CActorParam_getDamageScale();
-                    f = 0.01f * ((float)ep->field_0x10 * g);
+                if (this->getHp() < 1.0f) {
+                    float g = this->getMaxHp();
+                    f = 0.01f * ((float)ep->mValue * g);
                     f *= cf::CBattleManager::getInstance()->calcBattleDamage(0, this, 0);
-                    this->CActorParam_addHp(f);
-                    CBattleState_clearStatusId(0xFC);
+                    this->addHp(f);
+                    clearStatusId(0xFC);
                     cf::CBattleManager::getInstance()->unk194.addClamped(0x32);
                 }
             }
         }
         // Status 0x100: same drain block plus a decay add and flag.
-        if (this->CBattleState_isStatusActive(0x100) != 0) {
-            ep = (cf::CfStatusEntry*)this->CBattleState_findStatusEntry(0x100);
+        if (this->isStatusActive(0x100) != 0) {
+            ep = this->findStatusEntry(0x100);
             if (ep != 0) {
-                if (this->CActorParam_getHp() < 1.0f) {
-                    float g = this->CActorParam_getDamageScale();
-                    f = 0.01f * ((float)ep->field_0x10 * g);
+                if (this->getHp() < 1.0f) {
+                    float g = this->getMaxHp();
+                    f = 0.01f * ((float)ep->mValue * g);
                     f *= cf::CBattleManager::getInstance()->calcBattleDamage(0, this, 0);
-                    this->CActorParam_addHp(f);
-                    CBattleState_clearStatusId(0x100);
-                    this->CActorParam_addArtsGauge(50.0f);
+                    this->addHp(f);
+                    clearStatusId(0x100);
+                    this->addTp(50.0f);
                     cf::CBattleManager::getInstance()->clearEventNotify(this, (u16)0x93);
                 }
             }
         }
-        if (this->CActorParam_getHp() < 1.0f) {
+        if (this->getHp() < 1.0f) {
             if ((*(&cf::CBattleManager::getInstance()->mChain)).ProbeActorReady(this) != 0) {
-                this->CActorParam_setHp(1.0f);
+                this->setHp(1.0f);
             }
         }
     }
     releaseVisionSlot(this, 0);
 }
 
-void CfObjectActor::CActorParam_addHp(float value) {
+void CfObjectActor::addHp(float value) {
     if (value <= 0.0f) {
-        this->CActorParam_applyDamage(value, 0, 0, 0);
+        this->applyDamage(value, DAMAGE_TYPE_HIT, 0, 0);
     } else {
-        this->CActorParam_applyDamage(value, 3, 0, 0);
+        this->applyDamage(value, DAMAGE_TYPE_RECOVERY, 0, 0);
     }
 }
 
-void CfObjectActor::CfObjectActor_takeDamageValue(float value, int arg) {
+void CfObjectActor::takeDamageValue(float value, int arg) {
     if (value <= 0.0f) {
-        this->CActorParam_applyDamage(value, 0, 0, arg);
+        this->applyDamage(value, DAMAGE_TYPE_HIT, 0, arg);
     } else {
-        this->CActorParam_applyDamage(value, 3, 0, arg);
+        this->applyDamage(value, DAMAGE_TYPE_RECOVERY, 0, arg);
     }
 }
 
-void CfObjectActor::CActorParam_addGauge(int delta) {
-    s16 cur = unk160C;
-    s16 max = unk160E;
+void CfObjectActor::addDownGauge(int delta) {
+    s16 cur = mDownGauge;
+    s16 max = mDownGaugeMax;
     // Explicit (s16) truncation of the int param -> retail's extsh r0, r4
     // (an s16-typed param lets MWCC fold the sign-extension into the add).
     int sum = cur + (s16)delta;
-    unk160C = (u16)sum;
+    mDownGauge = (u16)sum;
     if ((s16)sum < 0) {
-        unk160C = 0;
+        mDownGauge = 0;
     } else if ((s16)sum > max) {
-        unk160C = (u16)max;
+        mDownGauge = (u16)max;
     }
-    u32* idPtr = reinterpret_cast<cf::CObjectState*>(
-            reinterpret_cast<cf::CActorState*>(this)->unk4)
-            ->getStateData();
+    u32* idPtr = this->mObjectState->getStateData();
     u32 id = *idPtr;
     if (testActorStatus(this, &id, 0x802) != 0) {
         // MWCC evaluates == right-to-left: retail calls 0x178 first, 0x174 second.
-        if (this->CActorParam_getGauge() == this->CActorParam_getGaugeMax()) {
-            int mx = this->CActorParam_getGaugeMax();
-            this->CActorParam_setGauge(mx - 1);
+        if (this->getDownGauge() == this->getDownGaugeMax()) {
+            int mx = this->getDownGaugeMax();
+            this->setDownGauge(mx - 1);
         }
     }
 }
 
-void CfObjectActor::CActorParam_addSecondGauge(int delta) {
-    s16 cur = unk1614;
-    s16 max = unk1616;
+void CfObjectActor::addFaintGauge(int delta) {
+    s16 cur = mFaintGauge;
+    s16 max = mFaintGaugeMax;
     // Explicit (s16) truncation of the int param -> retail's extsh r0, r4
     // (an s16-typed param lets MWCC fold the sign-extension into the add).
     int sum = cur + (s16)delta;
-    unk1614 = (u16)sum;
+    mFaintGauge = (u16)sum;
     if ((s16)sum < 0) {
-        unk1614 = 0;
+        mFaintGauge = 0;
     } else if ((s16)sum > max) {
-        unk1614 = (u16)max;
+        mFaintGauge = (u16)max;
     }
-    u32* idPtr = reinterpret_cast<cf::CObjectState*>(
-            reinterpret_cast<cf::CActorState*>(this)->unk4)
-            ->getStateData();
+    u32* idPtr = this->mObjectState->getStateData();
     u32 id = *idPtr;
     if (testActorStatus(this, &id, 0x802) != 0) {
-        s16 cur2 = unk1614;
-        s16 max2 = unk1616;
+        s16 cur2 = mFaintGauge;
+        s16 max2 = mFaintGaugeMax;
         int sum2 = cur2 + (s16)delta;
-        unk1614 = (u16)sum2;
+        mFaintGauge = (u16)sum2;
         if ((s16)sum2 < 0) {
-            unk1614 = 0;
+            mFaintGauge = 0;
         } else if ((s16)sum2 > max2) {
-            unk1614 = (u16)max2;
+            mFaintGauge = (u16)max2;
         }
         // MWCC evaluates == right-to-left: retail calls 0x190 first, 0x18C second.
-        if (this->CActorParam_getSecondGauge() == this->CActorParam_getSecondGaugeMax()) {
-            int mx = this->CActorParam_getSecondGaugeMax();
-            this->CActorParam_setSecondGauge(mx - 1);
+        if (this->getFaintGauge() == this->getFaintGaugeMax()) {
+            int mx = this->getFaintGaugeMax();
+            this->setFaintGauge(mx - 1);
         }
     }
 }
 
-void CfObjectActor::CActorParam_UnkVirtualFunc6(int val) {
-    this->cf::CActorParam::CActorParam_UnkVirtualFunc6(val);
-    u32* idPtr = reinterpret_cast<cf::CObjectState*>(
-            reinterpret_cast<cf::CActorState*>(this)->unk4)
-            ->getStateData();
+void CfObjectActor::revive(int val) {
+    this->cf::CActorParam::revive(val);
+    u32* idPtr = this->mObjectState->getStateData();
     u32 id = *idPtr;
     if (testActorStatus(this, &id, 0x1c) != 0) {
         setAnimModeArgs(0x2f, 1, -1, 1);  // +0x3E9C: CfObjectMove subobject
     }
 }
 
-void CfObjectActor::CActorParam_setScale(float v) {
-    unk15E8 = v;
+void CfObjectActor::setScale(float v) {
+    mScale = v;
     CfObject_setObjScale(v);
 }
 
-float CfObjectActor::CActorParam_getScale() {
+float CfObjectActor::getScale() {
     return CfObject_getObjScale();
 }
 
@@ -518,7 +512,7 @@ float CfObjectActor::CfObject_getMoveHeadAngle() {
     return mRot.y;
 }
 
-float CfObjectActor::CfObjectActor_getAdjustedFacing() {
+float CfObjectActor::getAdjustedFacing() {
     // Base height at 0x3EE8; if the move target (0x3F60) is set, add the
     // signed short value the CActParamData helper returns (s16 -> float via
     // MWCC's 2^52 double-trick, which emits the retail fsubs sequence).
@@ -530,13 +524,13 @@ float CfObjectActor::CfObjectActor_getAdjustedFacing() {
     return mRot.y;
 }
 
-float CfObjectActor::CfObjectActor_readActionScale() {
+float CfObjectActor::readActionScale() {
     cf::CAttackParam* p = trailer.unk18;
     if (p == 0) return -1.0f;
     return p->unk7C;
 }
 
-int CfObjectActor::CfObjectActor_sharesMoveFlags(cf::CfObjectActor* arg) {
+int CfObjectActor::sharesMoveFlags(cf::CfObjectActor* arg) {
     if (arg == 0) return 0;
     if (arg == this) return 0;
     u32 selfFlags = unk64;

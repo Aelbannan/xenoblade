@@ -186,8 +186,8 @@ int name(VMThread* pThread, int handle) {
     cf::CfObject* obj = ArtsSelect_Lookup(ctx, handle);
     VMArg retVal;
     retVal.type = 5;
-    retVal.unk2 = (u16)strlen((const char*)((cf::CObjectParam*)obj)->CObjectParam_getParamPtr());
-    retVal.value.pointerVal = ((cf::CObjectParam*)obj)->CObjectParam_getParamPtr();
+    retVal.unk2 = (u16)strlen(obj->CObjectParam_getObjectName());
+    retVal.value.pointerVal = (void*)obj->CObjectParam_getObjectName();
     vmRetValSet(pThread, &retVal);
     return 1;
 }
@@ -208,7 +208,7 @@ int ID(VMThread* pThread, int handle) {
     VMArg retVal;
     if (obj) {
         retVal.type = 3;
-        retVal.value.uintVal = ((cf::CfObjectModel*)obj)->field_0x74;
+        retVal.value.uintVal = ((cf::CfObjectModel*)obj)->mObjectId;
     } else {
         retVal.type = 3;
         retVal.value.uintVal = 0;
@@ -226,7 +226,7 @@ int HP(VMThread* pThread, int handle) {
     VMArg retVal;
     if (actor) {
         retVal.type = 3;
-        retVal.value.intVal = (int)actor->CActorParam_getHp();
+        retVal.value.intVal = (int)actor->getHp();
     } else {
         retVal.type = 3;
         retVal.value.intVal = 0;
@@ -235,7 +235,7 @@ int HP(VMThread* pThread, int handle) {
     return 1;
 }
 
-float cf::CActorParam::CActorParam_getHp() { return unk17E4.field_04; }
+float cf::CActorParam::getHp() { return mCurrentStats.hp; }
 
 // us-8003c9fc: read the OC property as a signed value scaled by
 // 1/4096.0f, overwrite the object position vector's X with it and
@@ -716,18 +716,18 @@ static int winTalk(VMThread* pThread, int handle) {
     const char* str = vmArgStringGet(2, vmArgPtrGet(pThread, 1));
     obj = ArtsSelect_Lookup(ArtsSelect_GetContainer(), handle);
     cf::CfObjectActor* player = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
-    CUIWindowManager::createTalk((u32)((cf::CfObjectModel*)obj)->field_0x74, str, 1);
+    CUIWindowManager::createTalk((u32)((cf::CfObjectModel*)obj)->mObjectId, str, 1);
     u32 flags = obj->unk64;
     if (flags & 0x8) {
         if (((cf::CObjectState*)obj)->setStateBitMask0(1, 1) == 0) {
             ((cf::CObjectState*)obj)->setStateBitMask(1);
         }
         if (!isSimpleEvent()) {
-            // Ask the battle side whether the player may talk; if not, end
-            // the player's current action.
+            // Ask the battle side whether the player may talk; if so, the
+            // player targets the speaker.
             if (player->hasActorStatus(1) == 0) {
                 player->setStateBitMask(1);
-                player->CObjectParam_signalActionEnd((int)((cf::CfObjectModel*)obj)->field_0x74);
+                player->CObjectParam_setTargetId((int)((cf::CfObjectModel*)obj)->mObjectId);
             }
         }
     } else if ((flags & 0x4000) || (flags & 0x8000)) {
@@ -736,7 +736,7 @@ static int winTalk(VMThread* pThread, int handle) {
         }
         if (player->hasActorStatus(1) == 0) {
             player->setStateBitMask(1);
-            player->CObjectParam_signalActionEnd((int)((cf::CfObjectModel*)obj)->field_0x74);
+            player->CObjectParam_setTargetId((int)((cf::CfObjectModel*)obj)->mObjectId);
         }
     }
     return 0;
@@ -771,7 +771,7 @@ int winAutoTalk(VMThread* pThread, int handle) {
     const char* str = vmArgStringGet(2, arg1);
     CArtsSelectContainer* ctx = ArtsSelect_GetContainer();
     cf::CfObject* obj = ArtsSelect_Lookup(ctx, handle);
-    CUIWindowManager::createTalk((u32)((cf::CfObjectModel*)obj)->field_0x74, str, 1);
+    CUIWindowManager::createTalk((u32)((cf::CfObjectModel*)obj)->mObjectId, str, 1);
     return 0;
 }
 
@@ -796,7 +796,7 @@ int winTalkToSimpleEve(VMThread* pThread, int handle) {
     str = vmArgStringGet(2, arg1);
     CArtsSelectContainer* ctx = ArtsSelect_GetContainer();
     obj = ArtsSelect_Lookup(ctx, handle);
-    CUIWindowManager::createEveTalk((u32)((cf::CfObjectModel*)obj)->field_0x74, str);
+    CUIWindowManager::createEveTalk((u32)((cf::CfObjectModel*)obj)->mObjectId, str);
     if (obj->unk64 & 0x8) {
         if (!((cf::CObjectState*)obj)->setStateBitMask0(1, 1)) {
             ((cf::CObjectState*)obj)->setStateBitMask(1);
@@ -880,19 +880,19 @@ int lookAt(VMThread* pThread, int handle) {
                         if (snap) {
                             mover->CfObjectModel_snapToBone(actor, "JUhead");
                         } else {
-                            mover->CfObjectModel_lookAtBone(actor, "JUhead");
+                            mover->CfObjectModel_bindModelTo(actor, "JUhead");
                         }
                     } else if (actor->CfObject_findNodeMatrix("JUheadA")) {
                         if (snap) {
                             mover->CfObjectModel_snapToBone(actor, "JUheadA");
                         } else {
-                            mover->CfObjectModel_lookAtBone(actor, "JUheadA");
+                            mover->CfObjectModel_bindModelTo(actor, "JUheadA");
                         }
                     } else if (actor->CfObject_findNodeMatrix("move")) {
                         if (snap) {
                             mover->CfObjectModel_snapToBone(actor, "move");
                         } else {
-                            mover->CfObjectModel_lookAtBone(actor, "move");
+                            mover->CfObjectModel_bindModelTo(actor, "move");
                         }
                     }
                 }
@@ -900,7 +900,7 @@ int lookAt(VMThread* pThread, int handle) {
                 if (snap) {
                     mover->CfObjectModel_snapToBone(actor, "move");
                 } else {
-                    mover->CfObjectModel_lookAtBone(actor, "move");
+                    mover->CfObjectModel_bindModelTo(actor, "move");
                 }
             }
         } else {
@@ -958,7 +958,7 @@ int getTargetOC(VMThread* pThread, int handle) {
     // must land in r30 and the object pointer in r31 to match retail.
     cf::CfObject* obj = ArtsSelect_Lookup(ArtsSelect_GetContainer(), handle);
     u32 ocHandle;
-    ocHandle = obj->CObjectParam_getSelfObjectId();
+    ocHandle = obj->CObjectParam_getTargetId();
     if (!ocHandle) {
         if (obj == (cf::CfObject*)cf::CfGameManager::getPlayer(0)) {
             ocHandle = Selector_GetInstance()->mPrimary.mResult;
@@ -983,7 +983,7 @@ int getTargetOC(VMThread* pThread, int handle) {
         retVal.type = type;
         u16 ocId = vmOCSearch(typeName);
         retVal.unk2 = ocId;
-        retVal.value.pointerVal = (void*)((cf::CfObjectModel*)target)->field_0x74;
+        retVal.value.pointerVal = (void*)((cf::CfObjectModel*)target)->mObjectId;
     } else {
         vmOCExceptionThrow(pThread);
         return 0;
@@ -993,14 +993,12 @@ int getTargetOC(VMThread* pThread, int handle) {
 }
 
 // us-8003ebe8: getTargetID
-// Gets the current battle target's unit. The +0x4C virtual returns this
-// unit's own OC handle; when valid it is fed through the same virtual again
-// and resolved back to an object whose +0x8C halfword becomes the result.
+// Returns the unit id of the object's current target
 int getTargetID(VMThread* pThread, int handle) {
     cf::CfObject* obj = ArtsSelect_Lookup(ArtsSelect_GetContainer(), handle);
     VMArg retVal;
-    if (((cf::CObjectParam*)obj)->CObjectParam_getSelfObjectId()) {
-        u32 id = ((cf::CObjectParam*)obj)->CObjectParam_getSelfObjectId();
+    if (obj->CObjectParam_getTargetId()) {
+        u32 id = obj->CObjectParam_getTargetId();
         cf::CfObject* target = ArtsSelect_Lookup(ArtsSelect_GetContainer(), id);
         retVal.type = 3;
         retVal.value.uintVal = ((cf::CfObjectModel*)target)->unk8C_3;
@@ -1130,13 +1128,13 @@ int setBtlState(VMThread* pThread, int handle) {
         memset(&data, 0, sizeof(data));
         // Plain int->float converts: MWCC lowers these via its shared
         // sdata2 0x43300000-magic double (one lfd, two fsubs in retail).
-        data.unk00 = actor->getTargetId();
-        data.unk04 = 0;
-        data.unk0C = (u16)eventId;
-        data.unk10 = arg3;
-        data.unk14 = (u16)arg4;
-        data.unk20 = arg2;
-        data.unk24 = arg5;
+        data.mGiverId = actor->getObjectId();
+        data.mSourceKey = 0;
+        data.mId = (u16)eventId;
+        data.mValue = arg3;
+        data.mValue2 = (u16)arg4;
+        data.mTimeLeft = arg2;
+        data.mInterval = arg5;
         cf::CBattleManager::getInstance()->runBattleEvent(actor, &data, 0);
     }
     return 0;

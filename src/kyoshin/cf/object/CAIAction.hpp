@@ -82,10 +82,10 @@ public:
     ~CAIAction();
 
     // 0x8: export the trailer slot to outA and the ring entries to outB.
-    virtual void CAIAction_UnkVirtualFunc1(CAIActionSlot* outA, CAIActionSlotQueue* outB);
+    virtual void saveQueue(CAIActionSlot* outA, CAIActionSlotQueue* outB);
     // 0xC: inverse of 0x8 (import trailer from inA, ring entries from inB).
-    virtual void CAIAction_UnkVirtualFunc2(CAIActionSlot* inA, CAIActionSlotQueue* inB);
-    void CAIAction_setOwner(CfObjectActor* owner);
+    virtual void restoreQueue(CAIActionSlot* inA, CAIActionSlotQueue* inB);
+    void setOwner(CfObjectActor* owner);
 
     // AI action evaluation / dispatch (CAIAction.cpp).
     void ringConsume(u32 index);

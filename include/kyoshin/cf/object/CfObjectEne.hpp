@@ -31,11 +31,11 @@ public:
     CfObjectEne();
     virtual ~CfObjectEne();                       //0x5A0 (CfObject slot 0x54)
     virtual int CfObject_initialize(CfObjectImpl* impl);       //0x5D4 (CfObject slot 0x58: initialise)
-    virtual void CfObject_UnkVirtualFunc4();      //0x5D8 (CfObject slot 0x60: per-frame update)
-    virtual void CObjectParam_UnkVirtualFunc4();  //0x5DC (CObjectParam slot 0x48: load parameters)
+    virtual void CfObject_update();      //0x5D8 (CfObject slot 0x60: per-frame update)
+    virtual void CObjectParam_loadRow();  //0x5DC (CObjectParam slot 0x48: load parameters)
     virtual void initEnemyBdatParams();           //0x5E0
-    virtual void CActorParam_UnkVirtualFunc166(); //0x32C (arts-set loader)
-    virtual void CActorParam_UnkVirtualFunc167(); //0x330 (attack-set loader)
+    virtual void loadArtsSet(); //0x32C (arts-set loader)
+    virtual void loadAttackSet(); //0x330 (attack-set loader)
 
     void applyEnemyReward();
     BdatValue getEneBdatColumn(const char* column);

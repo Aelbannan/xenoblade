@@ -12,7 +12,7 @@
 class CScn;
 CScn* CfRes_getScene();
 // +0x98 sub-object flag query (CfObjectModel.cpp, retail unmangled name) used
-// by CfObject_UnkVirtualFunc4.
+// by CfObject_update.
 // CActParamAnim helpers (defined in kyoshin/cf/CActParamAnimGame.cpp,
 // retail unmangled names). tickAnimFrame releases a +0xC8 target;
 // pushAnimNode / attachAnimObj attach model lists to the +0xC4 target;
@@ -32,7 +32,7 @@ CScn* CfRes_getScene();
 // declare it.
 
 // One-arg call form of the CActParamAnim translation helper (defined 2-arg
-// in kyoshin/action/CActParamAnim.cpp). Retail CfObject_UnkVirtualFunc22
+// in kyoshin/action/CActParamAnim.cpp). Retail CfObject_syncMoveTarget
 // calls it with only r3 set - r4 is left as the incoming vec, which the
 // base call below consumes (same scheme as the CfObjectModel setAnimSubPos
 // use). C linkage keeps the call-site reloc at the unmangled retail name.

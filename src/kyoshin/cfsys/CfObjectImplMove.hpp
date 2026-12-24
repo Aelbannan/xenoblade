@@ -16,7 +16,7 @@ namespace cf { class CActParamAnimGame; }
 struct CfVf218Result;
 struct CfBoundObj;
 
-// Battle-state block behind CActorParam_UnkStruct1::unk50 (getBattleStats): kind byte at +0x43,
+// Battle-state block behind CActorMove::unk50 (getBattleStats): kind byte at +0x43,
 // count byte at +0x44.
 struct CfMoveBattleState {
     u8 _00_42[0x43];              // 0x00-0x42

@@ -21,10 +21,10 @@ public:
     }
 
     virtual ~CfObjectPoint();
-    virtual void CObjectParam_UnkVirtualFunc4();                 //0x48 load name/icon from bdat
+    virtual void CObjectParam_loadRow();                 //0x48 load name/icon from bdat
     virtual int CfObject_initialize(CfObjectImpl* impl);         //0x58
-    virtual void CfObject_UnkVirtualFunc3();                     //0x5C
-    virtual void CfObject_UnkVirtualFunc4();                     //0x60
+    virtual void CfObject_reset();                     //0x5C
+    virtual void CfObject_update();                     //0x60
     virtual void CfObject_releaseMoveTargets();                  //0x68
     virtual void CfObject_UnkVirtualFunc7(const ml::CVec3* vec); //0x6C
     virtual void CfObject_setImpl(CfObjectImpl* impl);           //0x70

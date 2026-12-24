@@ -20,7 +20,7 @@ namespace nw4r { namespace math { f32 FrSqrt(f32 x); } }
 #include "monolib/scn/code_804BC9EC.hpp"
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 // CBattleState +0x10 (__vt__Q22cf12CBattleState / JP __vt__Q22cf12CBattleState word 3):
-// retail symbol remains CBattleState_UnkVirtualFunc3. Owner TU is out of scope;
+// retail symbol remains UnkVirtualFunc3. Owner TU is out of scope;
 // no already-real same-slot alias exists (unlike getOwner for +0x08). Call sites
 // below keep the real virtual; this is a placeholder name, not a pad/If.
 
@@ -798,8 +798,8 @@ void cf::CActParamAnimGame::stepAnimFrame() {
     if (this->field4EC.test(2) && !this->field4F0.test(2)) {
         void* link = MapFx_ResolveOwner(this->field4E8);
         if (link != 0) {
-            ((cf::CActorParam*)link)->CActorParam_clearSecondGauge();
-            ((cf::CActorParam*)link)->CActorParam_clearGauge();
+            ((cf::CActorParam*)link)->clearFaintGauge();
+            ((cf::CActorParam*)link)->clearDownGauge();
         }
     }
 }
@@ -866,7 +866,7 @@ bool cf::CActParamAnimGame::clearFlag80000(u32 type) {
 }
 
 // State-0/1 movement start: state 1 additionally dispatches the +0x8 link's
-// CBattleState_UnkVirtualFunc3 status; only when that status AND isSpeedBelow
+// UnkVirtualFunc3 status; only when that status AND isSpeedBelow
 // both clear is
 // the 0x200 flag raised before notifying the region.
 bool cf::CActParamAnimGame::startMoveGate(u32 type, u32 state) {
@@ -975,8 +975,8 @@ bool cf::CActParamAnimGame::isAnimChainActive(u32 type) {
 }
 
 // Walks the game-manager linked list: for each node resolves its action
-// source via MapFx_ResolveOwner and compares scale * CActorParam_getDamageScale
-// against CActorParam_getHp; when
+// source via MapFx_ResolveOwner and compares scale * getMaxHp
+// against getHp; when
 // any source passes, notifies the region via startAnimDual. The list head is
 // re-fetched from the manager every iteration (retail reloads it at the loop
 // bottom).
@@ -988,8 +988,8 @@ bool cf::CActParamAnimGame::scanActorList(u32 type) {
     for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::getGimmickListHead()->begin();
          it != cf::CfGameManager::getGimmickListHead()->end(); it++) {
         cf::CfObjectActor* actor = MapFx_ResolveOwner(*it);
-        f32 limit = actor->CActorParam_getHp();
-        f32 value = actor->CActorParam_getDamageScale();
+        f32 limit = actor->getHp();
+        f32 value = actor->getMaxHp();
         if (!(0.2f * value < limit)) {
             found = true;
             break;
@@ -1002,7 +1002,7 @@ bool cf::CActParamAnimGame::scanActorList(u32 type) {
     return false;
 }
 
-float cf::CActorParam::CActorParam_getDamageScale() { return unk17E4.field_10; }
+float cf::CActorParam::getMaxHp() { return mCurrentStats.maxHp; }
 
 // Returns true (and notifies the linked region) when the +0x4F4 link is
 // active; otherwise falls back to the +0x4E8 link when +0x4F4 is null.
@@ -1610,7 +1610,7 @@ int cf::CActParamAnimGame::initAnimBlendVectors(ml::CVec3* pos, ml::CVec3* move)
 
 
 // Actor-facing position/heading update: reads the +0x4E8 link's current
-// position (CObjectParam_getSelfObjectId id gate, then findObjectById),
+// position (CObjectParam_getTargetId id gate, then findObjectById),
 // diffs the action source's CfObject_getPosVector position vector against
 // this object's position, and when the delta is non-trivial, orients the
 // link toward the actor (CfObject_setMoveHeadAngle) with the heading from
@@ -1618,8 +1618,8 @@ int cf::CActParamAnimGame::initAnimBlendVectors(ml::CVec3* pos, ml::CVec3* move)
 void cf::CActParamAnimGame::aimAtActorPos() {
     // The link is read again for every call.
     if (this->field4E8 == 0) return;
-    if (this->field4E8->CObjectParam_getSelfObjectId() == 0) return;
-    void* src = findObjectById((int)this->field4E8->CObjectParam_getSelfObjectId());
+    if (this->field4E8->CObjectParam_getTargetId() == 0) return;
+    void* src = findObjectById((int)this->field4E8->CObjectParam_getTargetId());
     if (src == 0) return;
     ml::CVec3 d = *((cf::CfObject*)src)->CfObject_getPosVector() - this->mVec3A8;
     if (d.isZero()) return;

@@ -37,7 +37,7 @@ void CVS_THREAD_DOWN::advanceSlot1() {
     cf::CfObjectActor* handle20 = this->slot1;
 
     if (handle20 != NULL) {
-        if (handle20->CActorParam_isBattleLocked() == 0) {
+        if (handle20->isDead() == 0) {
             // Voice is not active -- try to play a random voice
             handle20 = this->slot1;
             cf::CfObjectMove* embedded = handle20;
@@ -62,7 +62,7 @@ void CVS_THREAD_DOWN::advanceSlot2() {
     cf::CfObjectActor* handle24 = this->slot2;
 
     if (handle24 != NULL) {
-        if (handle24->CActorParam_isBattleLocked() == 0) {
+        if (handle24->isDead() == 0) {
             int voiceId = (ml::math::mtRand(2) != 0) ? 0x70E : 0x713;
             handle24 = this->slot2;
             cf::CfObjectMove* embedded = handle24;

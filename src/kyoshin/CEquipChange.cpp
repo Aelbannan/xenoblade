@@ -11,7 +11,7 @@
 #include "kyoshin/CBaseCur.hpp"
 #include "kyoshin/CItemBoxInfo.hpp"
 #include "monolib/device/CDeviceFont.hpp"  // IDeviceFontInfo::getFont (+0x24)
-#include "kyoshin/cf/object/CActorParam.hpp"  // CActorParam_getBattleParams (+0x224)
+#include "kyoshin/cf/object/CActorParam.hpp"  // getCurrentStats (+0x224)
 #include "monolib/device/CDeviceFile.hpp"
 #include "monolib/device/CFileHandle.hpp"
 #include "monolib/util/MemManager.hpp"
@@ -420,7 +420,7 @@ void CEquipChange::ConfirmSelect() {
     }
     // gate closed branch (.L_80204A8C)
     cf::CtrlObjectParamEntry* data = CtrlObjectParam_GetCharEntry(getPartyPcId(field_99));
-    if (data->mParam.unk15F0 == 1) {
+    if (data->mParam.mNamed == 1) {
         if ((u8)MapCursorToCat() == 3)
             return;
         playUISound(5);
@@ -558,7 +558,7 @@ int CEquipChange::MapCursorToSlot() {
 // row paths.
 int CEquipChange::RunMainFlow() {
     cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry(getPartyPcId(field_99));
-    if (obj->mParam.unk15F0 == 1) {
+    if (obj->mParam.mNamed == 1) {
         s8 cur = field_98;
         if (cur == 0 || cur == 4 || cur == 6 || cur == 8 || cur == 10 || cur == 12)
             return 0;
@@ -989,7 +989,7 @@ void CEquipChange::RebuildCursorList() {
     CItemData* weapon;
     cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry(getPartyPcId(field_99));
     obj->syncParamFromActorEx(1);
-    obj->mParam.CActorParam_getBattleParams();
+    obj->mParam.getCurrentStats();
     obj->equip.getStats(5);
 
     u8 slotCount = 0;

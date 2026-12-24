@@ -164,7 +164,7 @@ CVS_THREAD_BATTLE_END_SP* CVS_THREAD_BATTLE_END_SP::create() {
     while (node != list->mStartNodePtr) {
         // Bias the embedded CfObjectMove back to its owning handle.
         handle = static_cast<cf::CfObjectActor*>(node->mItem);
-        if (handle->CActorParam_isBattleLocked() == 0) {
+        if (handle->isDead() == 0) {
             active[count++] = handle;
         }
         node = node->mNext;
@@ -261,7 +261,7 @@ void CVS_THREAD_BATTLE_END_SP::resetAndSweep() {
             this->PlayThreadVoice();
             return;
         }
-        if (found->CActorParam_isBattleLocked() == 0) {
+        if (found->isDead() == 0) {
             int voiceId = labs(cmdString[1]);
             if (TryRequestVoice(this, found, voiceId + VOICE_ID_BIAS) == 0) {
                 this->PlayThreadVoice();

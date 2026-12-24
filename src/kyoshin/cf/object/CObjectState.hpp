@@ -64,18 +64,6 @@ namespace cf {
         virtual void* setStateBitMask2() { return &unkC; } //0x34
         virtual void setStateBitMask3() { unkC = unk8; } //0x38
 
-        // Wave-37 caller alias (non-virtual, inline): legacy UnkVirtualFunc8
-        // spelling for the 0x24 state-word query. Same arity; forwards to
-        // the renamed virtual so other TUs keep compiling unchanged.
-        int CObjectState_UnkVirtualFunc8(int arg) { return checkStateFlags8(arg); }
-        // Wave-63 mop-up aliases (non-virtual, inline): legacy UnkVirtualFunc4/6
-        // spellings for the +0x14/+0x1C clear-word slots.
-        void CObjectState_UnkVirtualFunc4() { clearStateWord4(); }
-        void CObjectState_UnkVirtualFunc6() { clearStateWord8(); }
-        // Legacy Unk spelling for the 0x28 +0xC-word query; Unk Fv body stays
-        // for hand-built vtables. MWCC inlines into the virtual dispatch.
-
-
         //0x0: vtable
         u32 unk4;          // 0x04
         u32 unk8;          // 0x08

@@ -161,8 +161,8 @@ void cf::CtrlMoveEne::dispatchMoveHook() {
 inline int cf::CtrlMoveEne::isDisabled() {
     CfObjectEne* obj = static_cast<CfObjectEne*>(mpDataPtr->mField28);
     int disabled = 0;
-    if (obj->CBattleState_isStatusActive(6) != 0 || obj->CBattleState_isStatusActive(7) != 0 ||
-        obj->CBattleState_isStatusActive(12) != 0) {
+    if (obj->isStatusActive(6) != 0 || obj->isStatusActive(7) != 0 ||
+        obj->isStatusActive(12) != 0) {
         disabled = 1;
     }
     return disabled;
@@ -188,14 +188,14 @@ inline int cf::CtrlMoveEne::checkStationary(f32 frameStep) {
 // Kills an enemy that fell out of the map; nonzero while it is falling.
 inline int cf::CtrlMoveEne::checkFallDeath(CfObjectEne* obj, CActParamAnimGame* anim) {
     if ((anim->getFlags4EC() & 0x80) != 0 && (anim->getFlags4EC() & 0x40000) != 0) {
-        obj->CActorParam_addHp(-obj->CActorParam_getHp());
+        obj->addHp(-obj->getHp());
         return 1;
     }
     if ((anim->field4EC & 0x100000) != 0) {
         field_0x178 = 0.0f;
         mStateFlags |= 0x40000000;
         if (anim->getField532() >= 100) {
-            obj->CActorParam_addHp(-obj->CActorParam_getHp());
+            obj->addHp(-obj->getHp());
         }
         return 1;
     }
@@ -239,7 +239,7 @@ void cf::CtrlMoveEne::UpdateBattleAI() {
 
         cf::CfObjectEne* obj = static_cast<cf::CfObjectEne*>(mpDataPtr->mField28);
         cf::CActParamAnimGame* anim = obj->mTarget[0];
-        if (obj->CActorParam_isBattleLocked() != 0 && obj->CActorParam_getHp() <= 0.0f) {
+        if (obj->isDead() != 0 && obj->getHp() <= 0.0f) {
             if (anim != 0 && (mMoveFlags & 0x8) != 0) {
                 mStateFlags &= ~0x10000;
                 anim->setSnapFlags(0, 1, 0.0f);
@@ -266,7 +266,7 @@ void cf::CtrlMoveEne::UpdateBattleAI() {
                         // Pick the height to fly at from the target and the ground below.
                         obj->CfObject_setMoveBusyState(1);
                         cf::CfObjectActor* target =
-                            MapFx_ResolveOwner(findObjectById(obj->CObjectParam_getSelfObjectId()));
+                            MapFx_ResolveOwner(findObjectById(obj->CObjectParam_getTargetId()));
                         if (target != 0) {
                             f32 height = 1.5f + target->CfObject_getPosVector()->y;
                             int keepHeight = 0;
@@ -345,7 +345,7 @@ void cf::CtrlMoveEne::UpdateBattleAI() {
             int inAttack = 0;
             if (acting != 0) {
                 obj->mColi.mFlags |= 0x200;
-                cf::CAttackParam* attack = obj->CActorParam_getMoveRecord()->unk50;
+                cf::CAttackParam* attack = obj->getSelectedMove()->mArts;
                 if (attack != 0) {
                     int kind = attack->unk3C;
                     inAttack = 1;
@@ -420,7 +420,7 @@ void cf::CtrlMoveEne::UpdateBattleAI() {
                 chasing = 0;
                 forced = 1;
             } else {
-                if ((anim->field4EC & 0x100) != 0 && (obj->unk3374 & 0x100000) == 0) {
+                if ((anim->field4EC & 0x100) != 0 && (obj->mActorFlags & 0x100000) == 0) {
                     return;
                 }
                 if ((mStateFlags & 4) != 0) {
@@ -520,7 +520,7 @@ void cf::CtrlMoveEne::UpdateBattleAI() {
                         for (int i = 0; i < 3; i++) {
                             cf::CfObjectActor* member =
                                 static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(i));
-                            if (member != 0 && member->CActorParam_getHp() > 0.0f) {
+                            if (member != 0 && member->getHp() > 0.0f) {
                                 diff.sub(*obj->CfObject_getPosVector(), *member->CfObject_getPosVector());
                                 if (diff.lenSq() < rangeSq) {
                                     inRange = 1;
@@ -533,7 +533,7 @@ void cf::CtrlMoveEne::UpdateBattleAI() {
                         for (int i = 0; i < 3; i++) {
                             cf::CfObjectActor* member =
                                 static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(i));
-                            if (member != 0 && member->CActorParam_getHp() > 0.0f) {
+                            if (member != 0 && member->getHp() > 0.0f) {
                                 diff.sub(*obj->CfObject_getPosVector(), *member->CfObject_getPosVector());
                                 f32 distSq = diff.lenSq();
                                 if (distSq < sPartyRangeSq[0]) {
@@ -591,14 +591,14 @@ void cf::CtrlMoveEne::UpdateBattleAI() {
         mStateFlags &= ~0x2000;
         cf::CfObjectEne* obj = static_cast<cf::CfObjectEne*>(mpDataPtr->mField28);
         if (obj->checkStateFlags(0x200) == 0) {
-            obj->unk3374 &= ~0x08000000;
+            obj->mActorFlags &= ~0x08000000;
             mStateFlags &= ~0x1000;
         }
     }
 }
 
 
-cf::CActorParam_UnkStruct1* cf::CActorParam::CActorParam_getMoveRecord() { return &this->unk3298; }
+cf::CActorMove* cf::CActorParam::getSelectedMove() { return &this->mSelectedMove; }
 
 void cf::CtrlMoveEne::updateBattleMove() {
     cf::CtrlMoveEne* ctrl = this;
@@ -625,7 +625,7 @@ void cf::CtrlMoveEne::updateBattleMove() {
     cf::CfObjectEne* obj = static_cast<cf::CfObjectEne*>(ctrl->mpDataPtr->mField28);
     cf::CfObjectActor* actor = obj;
     f60 = obj->mTarget[0];
-    if (actor->CActorParam_isBattleLocked() != 0 && actor->CActorParam_getHp() <= 0.0f) {
+    if (actor->isDead() != 0 && actor->getHp() <= 0.0f) {
         if (f60 == 0) return;
         if ((ctrl->mMoveFlags & 0x8u) == 0) return;
         ctrl->mStateFlags &= ~0x10000u;
@@ -642,15 +642,15 @@ void cf::CtrlMoveEne::updateBattleMove() {
             // fresh state word); on a hit kill the enemy via the flag object
             // and the sub-object's +0x150 slot.
             ctrl->mStateFlags &= ~0x10000u;
-            u32 w1 = *obj->CActorState::unk4->getStateData();
+            u32 w1 = *obj->mObjectState->getStateData();
             if (testActorStatus(obj, &w1, 0x1C) != 0) {
                 f60->setSnapFlags(0, 1, 0.0f);
                 obj->CfObject_setMoveBusyState(0);
             } else {
-                u32 w2 = *obj->CActorState::unk4->getStateData();
+                u32 w2 = *obj->mObjectState->getStateData();
                 u32 w3;
                 if (testActorStatus(obj, &w2, 0x805) != 0 ||
-                    (w3 = *obj->CActorState::unk4->getStateData(),
+                    (w3 = *obj->mObjectState->getStateData(),
                      testActorStatus(obj, &w3, 0x18)) != 0) {
                     f60->setSnapFlags(0, 1, 0.0f);
                     obj->CfObject_setMoveBusyState(0);
@@ -667,12 +667,12 @@ void cf::CtrlMoveEne::updateBattleMove() {
     u32 f4ec = f60->field4EC;
     if ((f4ec & 0x80u) != 0 && (f4ec & 0x40000u) != 0) {
         // Poison-style drain: subtract the full HP.
-        actor->CActorParam_addHp(-actor->CActorParam_getHp());
+        actor->addHp(-actor->getHp());
     } else if ((f4ec & 0x100000u) != 0) {
         ctrl->field_0x178 = 0.0f;
         ctrl->mStateFlags |= 0x40000000u;
         if (f60->field532 >= 100) {
-            actor->CActorParam_addHp(-actor->CActorParam_getHp());
+            actor->addHp(-actor->getHp());
         }
     }
     obj->mColi.mFlags &= ~0x200u;
@@ -850,7 +850,7 @@ void cf::CtrlMoveEne::CheckActorState(
     int keepFlag = (keep == 0);
     if ((mStateFlags & 0x01000000u) == 0) {
         mStateFlags |= 0x01000000;
-        s32 speedClass = obj->unk15E4;
+        s32 speedClass = obj->mSize;
         if (1 <= speedClass && speedClass <= 6) {
             static f32 sSpeedClassScale[] = {0.7f, 0.7f, 0.7f, 2.0f, 4.5f, 4.5f};
             mSpeedScaleTarget = sSpeedClassScale[speedClass - 1];
@@ -1216,7 +1216,7 @@ void cf::CtrlMoveEne::ResetMoveState(cf::CfObjectEne* obj, int flag) {
     } else {
         mStateFlags |= 0x2000;
     }
-    obj->unk3374 |= 0x08000000;
+    obj->mActorFlags |= 0x08000000;
     obj->mColi.mFlags &= ~0x200u;
     static_cast<cf::CtrlAct*>(mpDataPtr)->clearState30();
     static_cast<cf::CtrlAct*>(mpDataPtr)->updateData70();
@@ -1226,7 +1226,7 @@ void cf::CtrlMoveEne::ResetMoveState(cf::CfObjectEne* obj, int flag) {
 // 48-store block inline at each of the four call sites in CtrlMoveEne_CheckKeepMoving).
 static inline void D51CZeroSlots(cf::CfObjectEne* obj) {
     for (int i = 0; i < 8; i++) {
-        obj->unk1928.mEntries[i].init();
+        obj->mHateTable.mEntries[i].init();
     }
 }
 
@@ -1237,8 +1237,8 @@ inline void cf::CtrlMoveEne::finishReturn(cf::CfObjectEne* obj) {
     mpDataPtr->setMoveRate(0.0f);
     mStateFlags |= 0x20000000;
     D51CZeroSlots(obj);
-    obj->CObjectParam_signalActionEnd(0);
-    if (obj->CActorParam_isBattleLocked() == 0) {
+    obj->CObjectParam_setTargetId(0);
+    if (obj->isDead() == 0) {
         obj->dispatchItemLoad(3);
     }
     field_0x168 = 0.0f;
@@ -1288,10 +1288,10 @@ int cf::CtrlMoveEne::CheckKeepMoving() {
             field_0x168 += scene->getFrameDelta() * obj->CfObject_getMoveSpeedRate();
             if (field_0x168 >= 150.0f) {
                 mStateFlags &= ~0x22003800u;
-                obj->unk3374 &= ~0x08000000u;
+                obj->mActorFlags &= ~0x08000000u;
                 D51CZeroSlots(obj);
-                obj->CObjectParam_signalActionEnd(0);
-                if (obj->CActorParam_isBattleLocked() == 0) {
+                obj->CObjectParam_setTargetId(0);
+                if (obj->isDead() == 0) {
                     obj->dispatchItemLoad(3);
                 }
                 field_0x168 = 0.0f;
@@ -1307,7 +1307,7 @@ int cf::CtrlMoveEne::CheckKeepMoving() {
                 mSpeedScaleSmoothed += 0.1f * (0.7f - mSpeedScaleSmoothed);
                 mStateFlags &= ~0x8000u;
                 obj->mColi.mLevel = 249;
-                obj->unk3374 |= 0x08000000;
+                obj->mActorFlags |= 0x08000000;
                 ml::CVec3 dir(0.0f, 0.0f, 0.0f);
                 if (mIdleTimer++ >= 300 || (anim->field4EC & 0x40000u) != 0) {
                     // Took too long, or lost the ground (flag 0x40000): jump to the goal.
@@ -1342,7 +1342,7 @@ int cf::CtrlMoveEne::CheckKeepMoving() {
                 obj->CfObject_setMoveTargetVec(&mVec144);
                 finishReturn(obj);
             }
-            obj->CObjectParam_signalActionEnd(0);
+            obj->CObjectParam_setTargetId(0);
         }
         keepMoving = 0;
     } else {
@@ -1541,7 +1541,7 @@ void cf::CtrlMoveEne::initMove() {
     }
     this->mStateFlags = 0;
     this->mMoveMode = 0;
-    if ((obj->unk3374 & 0x800u) != 0) {
+    if ((obj->mActorFlags & 0x800u) != 0) {
         // MWCC forwards the just-stored zero into this read-modify-write
         // (retail: ori r0, <zero reg>, 0x40).
         this->mStateFlags |= 0x40;
@@ -1595,7 +1595,7 @@ void cf::CtrlMoveEne::initMove() {
                 cf::CfSpawnPose info(tmp20, playerHead, esc, seedOrCount, spawnDist, sum);
                 if ((this->mMoveFlags & 1) != 0) info.field_2D = 0;
                 int r = info.ComputeSpawnPose(&this->mPosition);
-                if ((obj->unk3374 & 0x100u) != 0) {
+                if ((obj->mActorFlags & 0x100u) != 0) {
                     this->mMachineFlags |= 4;
                     this->mPosition.y = obj->CfObject_getPosVector()->y;
                     obj->CfObject_setMoveTargetVec(&this->mPosition);
@@ -1620,7 +1620,7 @@ void cf::CtrlMoveEne::initMove() {
     // Shared tail: resolve the mode byte and the scale values.
     this->mPartsMode = 0;
     u32 mode = obj->getEneBdatColumn("posATR").b;
-    if ((obj->unk3374 & 0x100u) != 0) {
+    if ((obj->mActorFlags & 0x100u) != 0) {
         this->mMoveFlags |= 0x8;
         s16 m = (s16)this->mMoveMode;
         if (m != 1 && m != 2) {
@@ -1639,7 +1639,7 @@ void cf::CtrlMoveEne::initMove() {
         this->mApproachHeight = this->mTargetHeight;
     }
     if (mode == 5) this->mMoveFlags |= 0x200;
-    if ((obj->unk3374 & 0x10000u) != 0) this->mMoveFlags |= 0x40;
+    if ((obj->mActorFlags & 0x10000u) != 0) this->mMoveFlags |= 0x40;
     BdatHeader* fp = getFP(obj->mObjectName);
     u8 v = getBdatStringColumnValue(fp, "avoid", obj->unk8C_3).b;
     this->mAvoidDistSq = (f32)v;
@@ -1656,8 +1656,8 @@ void cf::CtrlMoveEne::initMove() {
     f32 f16C = this->mAvoidDistSq;
     if (f16C >= 5.0f) this->mAvoidDistSq = f16C * f16C;
     else this->mAvoidDistSq = 2500.0f;
-    if ((obj->unk3374 & 0x200u) != 0) this->mMoveFlags |= 0x10;
-    if ((obj->unk3374 & 0x400u) != 0) this->mMoveFlags |= 0x20;
+    if ((obj->mActorFlags & 0x200u) != 0) this->mMoveFlags |= 0x10;
+    if ((obj->mActorFlags & 0x400u) != 0) this->mMoveFlags |= 0x20;
     this->field_0x00 = *obj->CfObject_getPosVector();
     if ((this->mMoveFlags & 0x40) != 0) {
         this->field_0x00.y = obj->getEneBdatColumn("posY").s;
@@ -2386,7 +2386,7 @@ void cf::CtrlMoveEne::RunMoveStateMachine() {
                 }
                 goal = mPosition;
                 if ((mMoveFlags & 0x8) != 0) {
-                    if ((leader->unk3374 & 0x100) != 0) {
+                    if ((leader->mActorFlags & 0x100) != 0) {
                         mTargetHeight = leader->CfObject_getPosVector()->y;
                     } else {
                         mTargetHeight = 1.5f + leader->CfObject_getPosVector()->y;
@@ -2461,7 +2461,7 @@ void cf::CtrlMoveEne::RunMoveStateMachine() {
                 }
                 if ((mMoveFlags & 0x8) != 0) {
                     pose.field_2D = 0;
-                    if ((leader->unk3374 & 0x100) != 0) {
+                    if ((leader->mActorFlags & 0x100) != 0) {
                         mTargetHeight = leader->CfObject_getPosVector()->y;
                     } else {
                         mTargetHeight = 1.5f + leader->CfObject_getPosVector()->y;

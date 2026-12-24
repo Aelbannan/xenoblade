@@ -141,7 +141,7 @@ void CPartsChange_ClearElemTimerForObj(cf::CfObjectEne* ene) {
     if ((ene->unk64 & 0x4) == 0) return;
     if (ene->field_0x45c0 == 0) return;
     int key = ene->mGroupId >> 4;
-    ene->CActorParam_commitArtsStatus(1);
+    ene->fillHpAndValue08(1);
     CfPartsElem4C* found = mgr->findElem(key);
     if (found == 0) return;
     found->field_1E &= (u16)~0x4u;
@@ -614,7 +614,7 @@ int cf::CPartsChangeMan::FindActorForFileEvent() {
             obj->mFlags68 |= 0x40;
         } else if ((obj->mFlags68 & 0x20) == 0) {
             cf::CfObjectActor* owner = MapFx_ResolveOwner(obj);
-            if (!owner->hasActorStatus(0x803) && !owner->CActorParam_isBattleLocked()) {
+            if (!owner->hasActorStatus(0x803) && !owner->isDead()) {
                 obj->mFlags68 |= 0x60;
             }
         }
@@ -754,7 +754,7 @@ void CPartsChange_UpdateCollectionState(u32 id) {
     for (s32 j = 0; j < 3; j++) {
         cf::CfObjectMove* player = cf::CfGameManager::getPlayer(j);
         if (player != 0) {
-            fireLvUpMode2(player->field_0x74);
+            fireLvUpMode2(player->mObjectId);
         }
     }
 }
@@ -1348,7 +1348,7 @@ CfPartsElem4C* cf::CPartsChangeMan::FindPartsElem(CfObjectActor* obj) {
 
 // Whether the actor is still engaged: battle-locked, or flagged busy.
 static inline bool isActorEngaged(cf::CfObjectActor* actor) {
-    return actor->CActorParam_isBattleLocked() || (actor->field_0x6C & 0x08000000) != 0;
+    return actor->isDead() || (actor->field_0x6C & 0x08000000) != 0;
 }
 
 // Move one spawned enemy out of its element's live count: into the engaged
@@ -1464,7 +1464,7 @@ void CPartsChange_ResetBattleEntry(cf::CfObjectEne* ene, u32 a, u32 b) {
     if (ene == 0) return;
     if (spPartsActorTable == 0) return;
     bool flag = false;
-    if (ene->CActorParam_isBattleLocked() || (ene->field_0x6C & 0x08000000) != 0) {
+    if (ene->isDead() || (ene->field_0x6C & 0x08000000) != 0) {
         flag = true;
     }
     if (flag) {
@@ -1553,14 +1553,14 @@ void cf::CPartsChangeMan::ReleaseEntryWithDrop(cf::CfObjectActor* obj, int silen
             mPartyList.remove(slot);
             if (engaged && silent == 0 && dropEnabled != 0) {
                 u16 row = slot->mField9A;
-                u32 dropId = obj->field_0x74;
+                u32 dropId = obj->mObjectId;
                 CPartsChange_SpawnItemDrop(dropId, row, obj->CfObject_getPosVector(), 1, obj->CfObject_getMoveHeadAngle());
             }
         }
     } else if (slotId == 0 && engaged && silent == 0 &&
                dropEnabled != 0) {
         u16 row = obj->getDataIndex();
-        u32 dropId = obj->field_0x74;
+        u32 dropId = obj->mObjectId;
         CPartsChange_SpawnItemDrop(dropId, row, obj->CfObject_getPosVector(), 0, obj->CfObject_getMoveHeadAngle());
     }
     if (slot == 0) {
@@ -1605,7 +1605,7 @@ int cf::CfPartyInfo::RegisterEntry(CfObjectEne* obj, u32 arg3, u32 flags) {
         mSlots[idx][1] = mSlots[0][1];
     }
     u32 idx2 = (u32)slot;
-    mSlots[idx2][0] = obj->field_0x74;
+    mSlots[idx2][0] = obj->mObjectId;
     mSlots[idx2][1] = 0;
     obj->field_0x45c0 = (u16)mField94;
     obj->field_0x45c6 = (u16)slot;
@@ -1620,13 +1620,13 @@ int cf::CfPartyInfo::RegisterEntry(CfObjectEne* obj, u32 arg3, u32 flags) {
 int cf::CfPartyInfo::UnregisterEntry(CfObjectActor* obj) {
     // One combined guard keeps a single shared `li r3,0` epilogue (retail jumps
     // both early-outs and the loop fall-through to the same block).
-    if (obj != 0 && obj->field_0x74 != 0) {
+    if (obj != 0 && obj->mObjectId != 0) {
         u32 (*p)[2] = mSlots;
         for (u32 i = 0; i < 16; i++) {
             // Retail re-reads the 0x3F10 id every iteration: the loop reads it
             // through the const accessor, which CSE keeps apart from the
             // guard's plain field load.
-            if ((*p)[0] == obj->getTargetId()) {
+            if ((*p)[0] == obj->getObjectId()) {
                 mSlots[i][0] = 0;
                 mSlots[i][1] = 0;
                 s16 c = mFieldA2 - 1;

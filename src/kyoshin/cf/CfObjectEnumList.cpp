@@ -124,11 +124,11 @@ ml::CVec3* spot);
         ENUM_ACTOR_CORE_FILTERS(                                              \
             rejected_, object_, actor_, options_, zero_, one_);              \
         if (!(rejected_) && ((options_) & 0x100) &&                           \
-            (actor_)->CBattleState_isStatusActive(0xE5)) {                       \
+            (actor_)->isStatusActive(0xE5)) {                       \
             (rejected_) = true;                                               \
         }                                                                     \
         if (!(rejected_) && ((options_) & 0x200)) {                           \
-            if ((actor_)->CBattleState_isStatusActive(0xE6)) {                   \
+            if ((actor_)->isStatusActive(0xE6)) {                   \
                 (rejected_) = true;                                           \
             } else if ((actor_)->mTarget[0] == 0 ||                            \
                        !(actor_)->mTarget[0]->isSpeedAbove()) {                 \
@@ -136,15 +136,15 @@ ml::CVec3* spot);
             }                                                                 \
         }                                                                     \
         if (!(rejected_) && ((options_) & 0x800)) {                           \
-            if ((actor_)->CActorParam_isBattleLocked()) {                           \
+            if ((actor_)->isDead()) {                           \
                 (rejected_) = true;                                           \
             }                                                                 \
-            if ((actor_)->CBattleState_isStatusActive(0xF8)) {                   \
+            if ((actor_)->isStatusActive(0xF8)) {                   \
                 (rejected_) = true;                                           \
             }                                                                 \
         }                                                                     \
         if (!(rejected_) && ((options_) & 0x1000) &&                          \
-            (actor_)->CActorParam_isBattleLocked() &&                               \
+            (actor_)->isDead() &&                               \
             (actor_)->mTarget[0]->calcAnimBlendWeight(0)) {                                    \
             (rejected_) = true;                                               \
         }                                                                     \
@@ -220,11 +220,11 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
             }
             ENUM_ACTOR_CORE_FILTERS(rejected, object, actor, options, 0.0f, 1.0f);
             if (!rejected && (options & 0x100) &&
-                actor->CBattleState_isStatusActive(0xE5)) {
+                actor->isStatusActive(0xE5)) {
                 rejected = true;
             }
             if (!rejected && (options & 0x200)) {
-                if (actor->CBattleState_isStatusActive(0xE6)) {
+                if (actor->isStatusActive(0xE6)) {
                     rejected = true;
                 } else if (actor->mTarget[0] == 0 ||
                            !actor->mTarget[0]->isSpeedAbove()) {
@@ -232,15 +232,15 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
                 }
             }
             if (!rejected && (options & 0x800)) {
-                if (actor->CActorParam_isBattleLocked()) {
+                if (actor->isDead()) {
                     rejected = true;
                 }
-                if (actor->CBattleState_isStatusActive(0xF8)) {
+                if (actor->isStatusActive(0xF8)) {
                     rejected = true;
                 }
             }
             if (!rejected && (options & 0x1000) &&
-                actor->CActorParam_isBattleLocked()) {
+                actor->isDead()) {
                 rejected = true;
             }
             if (rejected) {
@@ -292,12 +292,12 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
             if (!(object->unk64 & 4)) {
                 rejected = true;
             }
-            if (!rejected && (actor->unk3374 & 0x2000)) {
+            if (!rejected && (actor->mActorFlags & 0x2000)) {
                 rejected = true;
             }
             if (!rejected && !(options & 1) &&
                 (!object->CfObject_isMoveActiveNow() ||
-                 (actor->unk3374 & 0x08000000))) {
+                 (actor->mActorFlags & 0x08000000))) {
                 rejected = true;
             }
             if (!rejected && (options & 2) &&
@@ -307,11 +307,11 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
                 rejected = true;
             }
             if (!rejected && (options & 0x100) &&
-                actor->CBattleState_isStatusActive(0xE5)) {
+                actor->isStatusActive(0xE5)) {
                 rejected = true;
             }
             if (!rejected && (options & 0x200)) {
-                if (actor->CBattleState_isStatusActive(0xE6)) {
+                if (actor->isStatusActive(0xE6)) {
                     rejected = true;
                 } else if (actor->mTarget[0] == 0 ||
                            !actor->mTarget[0]->isSpeedAbove()) {
@@ -319,15 +319,15 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
                 }
             }
             if (!rejected && (options & 0x800)) {
-                if (actor->CActorParam_isBattleLocked()) {
+                if (actor->isDead()) {
                     rejected = true;
                 }
-                if (actor->CBattleState_isStatusActive(0xF8)) {
+                if (actor->isStatusActive(0xF8)) {
                     rejected = true;
                 }
             }
             if (!rejected && (options & 0x1000) &&
-                actor->CActorParam_isBattleLocked() && actor->mTarget[0]->calcAnimBlendWeight(0)) {
+                actor->isDead() && actor->mTarget[0]->calcAnimBlendWeight(0)) {
                 rejected = true;
             }
             if (!rejected && (options & 0x2000) &&
@@ -353,12 +353,12 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
             if (!(object->unk64 & 4)) {
                 rejected = true;
             }
-            if (!rejected && !(actor->unk3374 & 0x2000)) {
+            if (!rejected && !(actor->mActorFlags & 0x2000)) {
                 rejected = true;
             }
             if (!rejected && !(options & 1) &&
                 (!object->CfObject_isMoveActiveNow() ||
-                 (actor->unk3374 & 0x08000000))) {
+                 (actor->mActorFlags & 0x08000000))) {
                 rejected = true;
             }
             if (!rejected && (options & 2) &&
@@ -436,7 +436,7 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
             if (!(object->unk64 & 4)) {
                 rejected = true;
             }
-            if (!rejected && !(actor->unk3374 & 0x2000)) {
+            if (!rejected && !(actor->mActorFlags & 0x2000)) {
                 rejected = true;
             }
             if (!rejected && !(options & 1) && !object->CfObject_isMoveActiveNow()) {
@@ -770,7 +770,7 @@ void cf::CfObjEnumList::resortByActorValue() {
         cf::CfObjEnumList::sObjInfo* p = mObjList.mItems[i];
         cf::CfObjectActor* actor = MapFx_ResolveOwner(p->object);
         if (actor != NULL) {
-            p->field_14 = actor->CActorParam_getHp();
+            p->field_14 = actor->getHp();
         }
     }
     mObjList.mReverse = 1;
@@ -1154,7 +1154,7 @@ void cf::CfObjEnumList::filterBattleStatus(u32 tag, u32 flags) {
         if (actor == 0) {
             continue;
         }
-        int hit = actor->CBattleState_isStatusActive(tag);
+        int hit = actor->isStatusActive(tag);
         bool ok = hit == 0;
         if (invert) {
             ok = !ok;
@@ -1194,8 +1194,8 @@ void cf::CfObjEnumList::filterBattleStatus(u32 tag1, u32 tag2, u32 options) {
             continue;
         }
         bool rejected = false;
-        if (actor->CBattleState_isStatusActive(tag1) == 0 &&
-            actor->CBattleState_isStatusActive(tag2) == 0) {
+        if (actor->isStatusActive(tag1) == 0 &&
+            actor->isStatusActive(tag2) == 0) {
             rejected = true;
         }
         if (options & 2) {
@@ -1230,7 +1230,7 @@ void cf::CfObjEnumList::filterActorStatus(u32 arg1, u32 options) {
         if (actor == 0) {
             continue;
         }
-        u32 val = *actor->CActorState::unk4->getStateData();
+        u32 val = *actor->mObjectState->getStateData();
         bool rejected = testActorStatus(actor, &val, (int)arg1) == 0;
         if (arg1 == 0x1c && !rejected && actor->CfObject_queryTargetState() == 0) {
             rejected = !rejected;   // rejected is provably 0 here -> becomes 1
@@ -1268,9 +1268,9 @@ void cf::CfObjEnumList::filterActorStatus(u32 arg1, u32 arg2, u32 options) {
             continue;
         }
         bool rejected = false;
-        u32 val1 = *actor->CActorState::unk4->getStateData();
+        u32 val1 = *actor->mObjectState->getStateData();
         if (testActorStatus(actor, &val1, (int)arg1) == 0) {
-            u32 val2 = *actor->CActorState::unk4->getStateData();
+            u32 val2 = *actor->mObjectState->getStateData();
             if (testActorStatus(actor, &val2, (int)arg2) == 0) {
                 rejected = true;
             }
@@ -1308,7 +1308,7 @@ void cf::CfObjEnumList::filterValueBelow(u32 flags, float threshold) {
         if (actor == 0) {
             continue;
         }
-        float value = actor->CActorParam_getHitRate();
+        float value = actor->getHpRatio();
         bool keep = value >= threshold;
         if (flags & 2) {
             keep = !keep;
@@ -1349,7 +1349,7 @@ void cf::CfObjEnumList::filterValueAtLeast(u32 flags, float threshold) {
         if (actor == 0) {
             continue;
         }
-        float value = actor->CActorParam_getHitRate();
+        float value = actor->getHpRatio();
         bool keep = value < threshold;
         if (flags & 2) {
             keep = !keep;
@@ -1381,7 +1381,7 @@ void cf::CfObjEnumList::filterValue2Below(u32 flags, float threshold) {
         if (actor == 0) {
             continue;
         }
-        float value = actor->CActorParam_getArtsGaugeRatio();
+        float value = actor->getTpRatio();
         bool keep = value >= threshold;
         if (flags & 2) {
             keep = !keep;
@@ -1413,7 +1413,7 @@ void cf::CfObjEnumList::filterValue2AtLeast(u32 flags, float threshold) {
         if (actor == 0) {
             continue;
         }
-        float value = actor->CActorParam_getArtsGaugeRatio();
+        float value = actor->getTpRatio();
         bool keep = value < threshold;
         if (flags & 2) {
             keep = !keep;
@@ -1447,7 +1447,7 @@ void cf::CfObjEnumList::filterNotTargeting(u32 spotId, u32 options) {
             continue;
         }
         bool rejected = false;
-        u32 subId = actor->CObjectParam_getSelfObjectId();
+        u32 subId = actor->CObjectParam_getTargetId();
         if (subId != spotId ||
             cf::CBattleManager::getInstance()->listHasValue(actor) == 0) {
             rejected = true;
@@ -1494,7 +1494,7 @@ void cf::CfObjEnumList::filterNotEngaged(u32 spotId, u32 options) {
         } else if (flagBit2 && (actor->unk64 & 4)) {
             rejected = true;
         }
-        u32 subId = actor->CObjectParam_getSelfObjectId();
+        u32 subId = actor->CObjectParam_getTargetId();
         if (subId == spotId) {
             rejected = true;
         }
@@ -1544,11 +1544,11 @@ void cf::CfObjEnumList::filterHasRival(u32 arg1, u32 options) {
             cf::CfObjectActor* cand = MapFx_ResolveOwner(cur);
             if (cand == 0 || cand == actor) {
                 cur = cf::CBattleManager::getInstance()->getNextActor(cur);
-            } else if (cand->field_0x74 == arg1) {
+            } else if (cand->mObjectId == arg1) {
                 cur = cf::CBattleManager::getInstance()->getNextActor(cur);
             } else {
-                actorId = actor->field_0x74;
-                if (actorId == cand->CObjectParam_getSelfObjectId() &&
+                actorId = actor->mObjectId;
+                if (actorId == cand->CObjectParam_getTargetId() &&
                     cf::CBattleManager::getInstance()->listHasValue(cand) != 0) {
                     found = true;
                     break;
@@ -1587,11 +1587,11 @@ void cf::CfObjEnumList::filterArtsGroup(int arg1, u32 options) {
         if (actor == 0) {
             continue;
         }
-        u32 val = *actor->CActorState::unk4->getStateData();
+        u32 val = *actor->mObjectState->getStateData();
         bool rejected = testActorStatus(actor, &val, 0x806) == 0;
         if (!rejected) {
             cf::CAttackParam* blk =
-                actor->CActorParam_getBattleStats()->unk50;
+                actor->getMove()->mArts;
             if (blk != 0) {
                 if (arg1 != blk->unk42) {
                     rejected = true;
@@ -1632,9 +1632,9 @@ void cf::CfObjEnumList::filterArtsKind(u32 options) {
             continue;
         }
         bool rejected = true;
-        u32 val = *actor->CActorState::unk4->getStateData();
+        u32 val = *actor->mObjectState->getStateData();
         if (testActorStatus(actor, &val, 0xa) != 0) {
-            cf::CAttackParam* blk = actor->CActorParam_getBattleStats()->unk50;
+            cf::CAttackParam* blk = actor->getMove()->mArts;
             if (blk != 0) {
                 int t = blk->unk3C;
                 if (t == 2 || t == 3 || t == 6) {

@@ -649,7 +649,7 @@ int CfCamEventManager::pickWeightedRow(int type_, cf::CfObjectActor* src, cf::Cf
     *outCol = 0;
     if (type_ == 0x2b) return 0;
 
-    cf::CAttackParam* arts = src->CActorParam_getBattleStats()->unk50;
+    cf::CAttackParam* arts = src->getMove()->mArts;
     state = 1;
     typeB = 0;
     typeA = 2;
@@ -657,7 +657,7 @@ int CfCamEventManager::pickWeightedRow(int type_, cf::CfObjectActor* src, cf::Cf
         if (arts == 0) return 0;
         state = arts->unk60 <= 4.0f;
         typeB = arts->unk5E;
-        typeA = other->unk15E4;
+        typeA = other->mSize;
     }
 
     row = (int)Bdat_GetRowBase_B41C(g);
@@ -688,8 +688,8 @@ int CfCamEventManager::pickWeightedRow(int type_, cf::CfObjectActor* src, cf::Cf
     return 0;
 }
 
-cf::CActorParam_UnkStruct1* cf::CActorParam::CActorParam_getBattleStats() {
-    return &this->unk2A84[this->unk3354];
+cf::CActorMove* cf::CActorParam::getMove() {
+    return &this->mMoves[this->mMoveIndex];
 }
 
 static inline void CamEvtReadPose(CamEventVecSrc* pose, cf::CfCam* cam) {
@@ -705,7 +705,7 @@ static inline void CamEvtReadPose(CamEventVecSrc* pose, cf::CfCam* cam) {
 static inline cf::CfObject* CamEvtFindTarget(cf::CfObject* obj) {
     if (obj == 0) return 0;
     cf::CfObject* target = 0;
-    int id = obj->CObjectParam_getSelfObjectId();
+    int id = obj->CObjectParam_getTargetId();
     if (id != 0) target = findObjectById(id);
     if (target == 0) target = cf::CfGameManager::getPlayer(1);
     return target;
@@ -721,7 +721,7 @@ inline void CfCamEventManager::pushCamPose(u16 frame, int kind) {
 inline void CamEventActor::set(cf::CfObject* object) {
     if (object != 0) {
         mObject = object;
-        mId = object->field_0x74;
+        mId = object->mObjectId;
         mAim = CamEvtCalcAimPoint(object);
     } else {
         mObject = 0;
@@ -750,8 +750,8 @@ inline void CfCamEventManager::resetTracks(int type, u16 method) {
 int CfCamEventManager::setupFollowCam(int unk34, cf::CfObject* srcArg, CfCamDataTable* cam) {
     cf::CfObject* voice;
     cf::CfObjectActor* src = MapFx_ResolveOwner(srcArg);
-    u32 id = src->getTargetId();
-    u32 mainTarget = src->CActorParam_getBattleStats()->getMainTargetId();
+    u32 id = src->getObjectId();
+    u32 mainTarget = src->getMove()->getMainTargetId();
     cf::CfObject* followObj = src;
     if (mainTarget == 0) {
         followObj = func_800BBC0C(findObjectById((int)id));
@@ -763,7 +763,7 @@ int CfCamEventManager::setupFollowCam(int unk34, cf::CfObject* srcArg, CfCamData
         cam->h10 == 2 || cam->h10 == 3) {
         // One of the points hangs on the second actor.
         if (mainTarget == 0) {
-            followObj = func_800BBC0C(findObjectById(src->CObjectParam_getSelfObjectId()));
+            followObj = func_800BBC0C(findObjectById(src->CObjectParam_getTargetId()));
             if (unk34 == 0x2B) {
                 followObj = CamEvtFindTarget(cf::CfGameManager::getPlayer(0));
                 mFollowTarget = followObj;
@@ -854,8 +854,8 @@ int CfCamEventManager::buildFollowState(int unk34, cf::CfObject* srcArg, u32 row
     u32 row;      // row of the camera data table
     CfCamDataTable tbl;
     cf::CfObjectActor* src = MapFx_ResolveOwner(srcArg);
-    u32 field3F10 = src->getTargetId();
-    u32 follow = src->CActorParam_getBattleStats()->unk4;
+    u32 field3F10 = src->getObjectId();
+    u32 follow = src->getMove()->mTargetId;
     if (follow == 0)
         follow = field3F10;
     cf::CfObjectMove* other = func_800BBC0C(findObjectById((int)follow));

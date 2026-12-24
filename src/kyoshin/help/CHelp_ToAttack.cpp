@@ -21,22 +21,22 @@ UNKWORD cf::CHelp_ToAttack::isTriggered() {
     u32 valD;
     if (battleObj != 0) {
         if (mCachedAButtonState != 0) {
-            valA = *battleObj->cf::CActorState::unk4->getStateData();
+            valA = *battleObj->mObjectState->getStateData();
             if (testActorStatus(battleObj, &valA, 0x7) == 0) {
                 return 1;
             }
         }
         if (mCachedZButtonState != 0) {
-            valB = *battleObj->cf::CActorState::unk4->getStateData();
+            valB = *battleObj->mObjectState->getStateData();
             if (testActorStatus(battleObj, &valB, 0x08000000) == 0) {
                 return 1;
             }
         }
         int rc;
-        valC = *battleObj->cf::CActorState::unk4->getStateData();
+        valC = *battleObj->mObjectState->getStateData();
         rc = testActorStatus(battleObj, &valC, 0x7);
         mCachedAButtonState = rc;
-        valD = *battleObj->cf::CActorState::unk4->getStateData();
+        valD = *battleObj->mObjectState->getStateData();
         rc = testActorStatus(battleObj, &valD, 0x08000000);
         mCachedZButtonState = rc;
         return 0;

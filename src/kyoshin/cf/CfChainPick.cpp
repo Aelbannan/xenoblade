@@ -50,23 +50,23 @@ extern "C" int CfCmd_PickChain(CfChainPickResult* result, cf::CfObjectActor* act
     if (actor->mTarget[0] != NULL && actor->mTarget[0]->field374 == 0) {
         return 0;
     }
-    if (actor->CActorParam_isBattleLocked() != 0) {
+    if (actor->isDead() != 0) {
         return 0;
     }
 
     // None of the busy/exclusion statuses may be active.
-    if (actor->CBattleState_isStatusActive(0x9) != 0 ||
-        actor->CBattleState_isStatusActive(0xf) != 0 ||
-        actor->CBattleState_isStatusActive(0x10) != 0 ||
-        actor->CBattleState_isStatusActive(0xa) != 0 ||
-        actor->CBattleState_isStatusActive(0xb) != 0) {
+    if (actor->isStatusActive(0x9) != 0 ||
+        actor->isStatusActive(0xf) != 0 ||
+        actor->isStatusActive(0x10) != 0 ||
+        actor->isStatusActive(0xa) != 0 ||
+        actor->isStatusActive(0xb) != 0) {
         return 0;
     }
     // None of the event-lockout statuses may be active either.
-    if (actor->CBattleState_isStatusActive(0xeb) != 0 ||
-        actor->CBattleState_isStatusActive(0xf0) != 0 ||
-        actor->CBattleState_isStatusActive(0xf1) != 0 ||
-        actor->CBattleState_isStatusActive(0xf8) != 0 ||
+    if (actor->isStatusActive(0xeb) != 0 ||
+        actor->isStatusActive(0xf0) != 0 ||
+        actor->isStatusActive(0xf1) != 0 ||
+        actor->isStatusActive(0xf8) != 0 ||
         actor->hasActorStatus(0xa) ||
         actor->hasActorStatus(0xb) ||
         actor->hasActorStatus(0x1a) ||
@@ -74,10 +74,10 @@ extern "C" int CfCmd_PickChain(CfChainPickResult* result, cf::CfObjectActor* act
         return 0;
     }
 
-    if (actor->CActorParam_getSecondGauge() == actor->CActorParam_getSecondGaugeMax()) return 0;
+    if (actor->getFaintGauge() == actor->getFaintGaugeMax()) return 0;
 
     // While in data state 5 the arts gauge must stay below the cap.
-    if (actor->getDataIndex() == 5 && actor->CActorParam_getArtsGauge() >= 100.0f) {
+    if (actor->getDataIndex() == 5 && actor->getTp() >= 100.0f) {
         return 0;
     }
 
@@ -115,7 +115,7 @@ extern "C" int CfCmd_PickChain(CfChainPickResult* result, cf::CfObjectActor* act
         cf::CfObjectActor* cand;
         for (int k = 0; k < count; k++) {
             cand = cands[k];
-            if (cand->CActorParam_isBattleLocked() != 0 &&
+            if (cand->isDead() != 0 &&
                 cand->CfObject_queryTargetState() != 0 &&
                 cand->mTarget[0]->getAnimModelId() == 5 &&
                 !cand->hasActorStatus(0x1d) &&
@@ -133,10 +133,10 @@ extern "C" int CfCmd_PickChain(CfChainPickResult* result, cf::CfObjectActor* act
         cf::CfObjectActor* cand;
         for (int k = 0; k < count; k++) {
             cand = cands[k];
-            if (cand->CActorParam_isBattleLocked() == 0 &&
-                (cand->CBattleState_isStatusActive(0xf) != 0 ||
-                 cand->CBattleState_isStatusActive(0x9) != 0 ||
-                 cand->CBattleState_isStatusActive(0xb) != 0) &&
+            if (cand->isDead() == 0 &&
+                (cand->isStatusActive(0xf) != 0 ||
+                 cand->isStatusActive(0x9) != 0 ||
+                 cand->isStatusActive(0xb) != 0) &&
                 !(dists[k] > CfCmd_GetThreshold()) &&
                 (filter == NULL || filter == cand)) {
                 result->mTarget = cand;
@@ -150,8 +150,8 @@ extern "C" int CfCmd_PickChain(CfChainPickResult* result, cf::CfObjectActor* act
         cf::CfObjectActor* cand;
         for (int k = 0; k < count; k++) {
             cand = cands[k];
-            if (cand->CActorParam_isBattleLocked() == 0 &&
-                cand->CBattleState_isStatusActive(0x10) != 0 &&
+            if (cand->isDead() == 0 &&
+                cand->isStatusActive(0x10) != 0 &&
                 !cand->hasActorStatus(0x16) &&
                 !(dists[k] > CfCmd_GetThreshold()) &&
                 (filter == NULL || filter == cand)) {
@@ -177,7 +177,7 @@ extern "C" int CfCmd_PickChain(CfChainPickResult* result, cf::CfObjectActor* act
             cf::CfObjectActor* cand;
             for (int k = 0; k < count; k++) {
                 cand = cands[k];
-                if (cand->CActorParam_isBattleLocked() == 0 &&
+                if (cand->isDead() == 0 &&
                     !(dists[k] > CfCmd_GetThreshold()) &&
                     !cand->ring.testFlag(0x8) &&
                     cf::CBattleManager::getInstance()->unk20C8.Tmr_StartUsable(cand) != 0) {
@@ -194,9 +194,9 @@ extern "C" int CfCmd_PickChain(CfChainPickResult* result, cf::CfObjectActor* act
         cf::CfObjectActor* cand;
         for (int k = 0; k < count; k++) {
             cand = cands[k];
-            if (cand->CActorParam_isBattleLocked() == 0 &&
+            if (cand->isDead() == 0 &&
                 !cand->hasActorStatus(0x1d) &&
-                cand->CActorParam_getStatusCount() < 2 &&
+                cand->getTensionLevel() < 2 &&
                 !(dists[k] > CfCmd_GetThreshold())) {
                 result->mTarget = cand;
                 result->mResult = 7;

@@ -8135,3 +8135,13 @@ Open:
 - With real names two workarounds went: six locals in CfWeather_load and a `+ 0x10000` range test in CfWeather_updateWeather.
 - CfCam: the tuning values that nothing writes (0, 1, 3) are const. Only 3 is proven by the code. General lead: a dynamically initialised global that nothing writes was const in retail, its loads move over stores.
 - Two stripped functions of CfGameManager, not written: a getter or player of a BGM entry's name after func_8007C374, and an "obj" twin of createMapObjectInstance.
+
+## Batch 83 (2026-12-25, lane w10, names and types of the actor family)
+
+- 183 virtual functions of the actor classes have names, the same one in every overriding class, and 71 inline forwarders are gone. Evidence: the enemy setup passes one BDAT column to each setter (size, scale, chest_height, search_range, detects, spike_*, faint_grd, down_grd, anti_state, resi_state, exp, ap), status 0x10 is stopped by down_grd and 0xF by faint_grd.
+- CActorMove, CActorStats, CActorStatRates, CActorHate, CElemTolerance, CBattleStateGem replace CActorParam_UnkStruct1 to 6. cf::DamageType moved to CActorParam.hpp.
+- CObjectParam +0x34 is the id of the TARGET (script commands getTargetOC and getTargetID read it); CfObject +0x74 is the object's own id. The old names said the opposite.
+- CBattleManager called slots of the driver (a CfObjectImpl) through a CfObject cast; these are sweepReposition, resetStateDriver and scanTimelineCount.
+- CActorState::mObjectState was unk4. CfStatusEntry was a copy of CBattleStateEntry.
+- Guessed names are marked name-guess in the source: atkPhy/atkEth, addPastExp/mUsedExp, addTpForAttack/Damage, getSelectedMove, getBuffSlot/getDebuffSlot, mHeldStatusId, mAttackTimer, attackAngle, CfObject_reset.
+- Left neutral because nothing explains them: CActorParam slot 0x348, CBattleState slot 0x50, CfObject slot 0x6C, a few stats fields.

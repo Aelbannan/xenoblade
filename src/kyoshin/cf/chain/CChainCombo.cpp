@@ -29,7 +29,7 @@ namespace cf{
 
 void cf::CChainCombo::update(CfObjectActor* actor) {
     // Call vtable[0x2a4] on actor, get a pointer to a sub-object.
-    int newArtsType = actor->CActorParam_getMoveRecord()->unk50->unk3E;
+    int newArtsType = actor->getSelectedMove()->mArts->unk3E;
     int oldArtsType = mArtsType;
 
     // Reset combo count if arts type changed (but not to/from 8).
@@ -59,7 +59,7 @@ void cf::CChainCombo::payout(CfObjectActor* actor) {
         // The actor's self object id resolves back to its owning actor, which
         // receives the payout on its second gauge.
         cf::CfObjectActor* vobj = MapFx_ResolveOwner(findObjectById(
-            actor->CObjectParam_getSelfObjectId()));
+            actor->CObjectParam_getTargetId()));
         if (vobj == nullptr) {
             return;
         }
@@ -75,7 +75,7 @@ void cf::CChainCombo::payout(CfObjectActor* actor) {
             value = sChainComboPayoutValues[2];
         }
 
-        vobj->CActorParam_addSecondGauge(value);
+        vobj->addFaintGauge(value);
         chainResolveMemberPtr(0xbf, vobj);
     }
     mPending = false;

@@ -378,7 +378,7 @@ reslist<MinePoint>::iterator CfMapMineManager::findNearestPoint(reslist<MinePoin
                     if (it->mCounter1A <= 0 && height < 2.5f && distSq < 6.25f &&
                         it->mObj4 != NULL) {
                         it->mFlagNearby = 1;
-                        u32 id = it->mObj4->getTargetId();
+                        u32 id = it->mObj4->getObjectId();
                         if (id == selected) {
                             nearest = it;
                         }

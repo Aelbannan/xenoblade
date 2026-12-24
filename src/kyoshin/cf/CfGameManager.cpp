@@ -955,7 +955,7 @@ void cf::CfGameManager::updateBattleBgm() {
             for (s32 i = 0; i < 3; i++) {
                 cf::CfObjectActor* member = MapFx_ResolveOwner(getPlayer(i));
                 if (member != nullptr &&
-                    member->CActorParam_getStatusCount() == 0) {
+                    member->getTensionLevel() == 0) {
                     bgm = 8;
                     unique = 0;
                 }
@@ -1772,7 +1772,7 @@ void cf::CfGameManager::setParty(void* inList, s32 mode) {
             if (x == 8) {
                 cf::CtrlObjectParamEntry* obj3 = CtrlObjectParam_GetCharEntry(3);
                 obj->mStatusTable.SetActiveSlot(obj3->mStatusTable.field_0x89C);
-                obj->mParam.CActorParam_setSecondCurrency(obj3->mParam.CActorParam_getSecondCurrency());
+                obj->mParam.setAp(obj3->mParam.getAp());
             }
         }
     }
@@ -1984,7 +1984,7 @@ cf::CfObjectMove* cf::CfGameManager::func_8007FF6C(u16 objectId, const ml::CVec3
         result->CfObject_applyMoveYaw(amount);
         result->CfObject_setImpl(new (CfRes_getHeapHandle()) cf::CfObjectImplWalker);
         result->CfObject_createMoveTarget(0);
-        result->CObjectParam_UnkVirtualFunc4();
+        result->CObjectParam_loadRow();
         result->CfObject_applyMoveYaw(amount);
     }
     cf::CfGameManager::setFieldLeader(static_cast<cf::CfObjectMove*>(result));
@@ -2262,7 +2262,7 @@ cf::CfObject* cf::CfGameManager::createMapObjectInstance(const char* name, u16 v
             result->CfObject_setImpl(new (CfRes_getHeapHandle()) cf::CfObjectImplPc);
             result->CfObject_createMoveTarget(10);
         }
-        result->CObjectParam_UnkVirtualFunc4();
+        result->CObjectParam_loadRow();
     }
     return result;
 }
@@ -2281,7 +2281,7 @@ cf::CfObject* cf::CfGameManager::createPlayerEffectInstance(u32 firstKey, u32 se
                 result->CfObject_setImpl(new (CfRes_getHeapHandle()) cf::CfObjectImplObj);
             }
             if (result != nullptr) {
-                result->CObjectParam_UnkVirtualFunc4();
+                result->CObjectParam_loadRow();
             }
         }
     }
@@ -2337,7 +2337,7 @@ cf::CfObject* cf::CfGameManager::createItemObjectWrapper(const char* name, u16 i
     cf::CfObject* obj = cf::CfGameManager::loadMapObjectByName(name, index);
     obj->CfObject_setImpl(new (CfRes_getHeapHandle()) cf::CfObjectImplNpc);
     obj->CfObject_createMoveTarget(9);
-    obj->CObjectParam_UnkVirtualFunc4();
+    obj->CObjectParam_loadRow();
     return obj;
 }
 
@@ -2367,7 +2367,7 @@ cf::CfObject* cf::CfGameManager::func_80081A40(const char* name, u32 value, u16 
             row >= end) {
             result->setDataIndex(1);
         }
-        result->CObjectParam_UnkVirtualFunc4();
+        result->CObjectParam_loadRow();
     }
     return result;
 }
@@ -2379,7 +2379,7 @@ cf::CfObject* cf::CfGameManager::getOrCreateBdatObj(const char* text, u16 value)
     cf::CfObject* obj = gmSpawnMask8000();
     if (obj != nullptr) {
         obj->setObjectName(text, value);
-        obj->CObjectParam_UnkVirtualFunc4();
+        obj->CObjectParam_loadRow();
     }
     return obj;
 }
@@ -2821,7 +2821,7 @@ u32 cf::CfGameManager::playerHasSkillId(int playerIndex, u32 id) {
     cf::CfObjectMove* player = getPlayer(playerIndex);
     cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(player);
     if (actor != nullptr) {
-        cf::CActorParamStatusTable* table = actor->CActorParam_getStatusTable();
+        cf::CActorParamStatusTable* table = actor->getStatusTable();
         if (table != nullptr) {
             return table->testIdBit(id);
         }
@@ -2835,7 +2835,7 @@ s32 cf::CfGameManager::sumPlayerSkillValues(int playerIndex, int id) {
     cf::CfObjectMove* player = getPlayer(playerIndex);
     cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(player);
     if (actor != nullptr) {
-        cf::CActorParamStatusTable* table = actor->CActorParam_getStatusTable();
+        cf::CActorParamStatusTable* table = actor->getStatusTable();
         if (table != nullptr) {
             return table->SumValues(id);
         }
@@ -2874,7 +2874,7 @@ bool cf::CfGameManager::isPlayerInEventRange(int) {
         if (state != nullptr) {
             if (state->hasFlag10000()) {
                 result = false;
-            } else if (actor->CActorParam_getHp() <= 0.0f) {
+            } else if (actor->getHp() <= 0.0f) {
                 result = false;
             } else if (testAnimMoveBit(state) || state->getBit1_4EC()) {
                 if (!state->hasFlag80()) {
@@ -2898,12 +2898,12 @@ bool cf::CfGameManager::func_80083118(int playerIndex) {
             static_cast<cf::CfObjectMove&>(*actor).getAnimTarget();
         if (state != nullptr) {
             if (state->hasFlag10000() || state->hasFlag100000()) {
-                float duration = actor->CActorParam_getDamageScale() *
+                float duration = actor->getMaxHp() *
                                  state->getField532() / 100.0f;
-                if (actor->CActorParam_getHp() - duration <= 0.0f) {
+                if (actor->getHp() - duration <= 0.0f) {
                     return false;
                 }
-            } else if (actor->CActorParam_getHp() <= 0.0f) {
+            } else if (actor->getHp() <= 0.0f) {
                 result = false;
             } else {
                 result = !state->hasFlag80();
@@ -3406,7 +3406,7 @@ void cf::CfGameManager::processMapChange(u32 mask) {
         if ((flags & 0x18E) != 0 && (mask & flags) != 0) {
             cf::CfObjectActor* actor = MapFx_ResolveOwner(obj);
             if (actor != nullptr) {
-                actor->CActorParam_commitArtsStatus(1);
+                actor->fillHpAndValue08(1);
             }
         }
     }
@@ -3556,8 +3556,8 @@ static void refreshPartyBattleStatus() {
     for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
         cf::CfObjectPc* pc = getCfObjectPc(static_cast<cf::CfObjectMove*>(*it));
         if (pc != nullptr) {
-            pc->CActorParam_commitArtsStatus(1);
-            pc->CActorParam_refreshBattleStatus();
+            pc->fillHpAndValue08(1);
+            pc->clearTimedStatuses();
         }
     }
 }
@@ -3701,7 +3701,7 @@ void cf::CfGameManager::setEventRunning(int running) {
         while (node != list->mStartNodePtr) {
             cf::CfObjectEne* obj = getEffOwner__(node->mItem);
             if (obj != nullptr) {
-                obj->CActorParam_refreshBattleStatus();
+                obj->clearTimedStatuses();
             }
             node = node->mNext;
         }

@@ -1355,7 +1355,7 @@ int CUICfManager::checkMenuOpenGate() {
 
     cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
     if (actor != NULL) {
-        if (actor->CActorParam_getHp() == 0.0f) return 2;
+        if (actor->getHp() == 0.0f) return 2;
         cf::CActParamAnimGame* anim = actor->mTarget[0];
         if (anim != NULL) {
             if ((anim->field530 & 1) != 0 || (anim->field4EC & (1 << 8)) != 0) return 2;

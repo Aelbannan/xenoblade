@@ -40,24 +40,9 @@ namespace cf {
         //vtable 1 (CfObject)
         virtual ~CfObjectModel();
         //vtable 1 (CfObjectModel)
-        // Wave-64: UVF1/19 primaries flipped to behavior names (same as
-        // Wave-62 for the rest of this block). Hand-built vtables / Fv
-        // free-function bodies keep the Unk mangled linker names
-        // (CREvtModel / CfCollSphereImpl / Map stubs). Unk* below are
-        // non-virtual same-arity aliases. UVF1 stays an out-of-line
-        // non-virtual member so Move's Class::UnkVirtualFunc1 call and
-        // the Model hand-table Fv keep the retail Unk symbol (0x0 spare:
-        // no extra trampoline). Locked CfObject-base Unk Fv names that
-        // Model overrides (UVF24/28/34/35/36/52/54/55/67/68/69/70/72)
-        // stay Unk on CfObject.hpp: Coll.hpp still redeclares those Unk
-        // spellings (out of scope); Point's local mirror already flipped.
         virtual void CfObjectModel_releaseModelSub();  //0x178 (teardown: release mSubObj98)
         virtual void CfObjectModel_releaseModelList();  //0x17C (teardown: release model lists; Move overrides with real work)
-        void CfObjectModel_UnkVirtualFunc2() { CfObjectModel_releaseModelList(); }  // alias for legacy callers (same arity)
         virtual const char* CfObjectModel_getModelName();  //0x180
-        // Wave-62: promote behavior aliases to the virtual decls. Hand-built
-        // vtables / Fv free-function bodies keep the Unk mangled linker names;
-        // Unk* below are non-virtual same-arity aliases.
         virtual u8* CfObjectModel_getAnimState();  //0x184
         virtual u8* CfObjectModel_getAnimFlags();  //0x188
         virtual void* CfObjectModel_checkTargetNode(void* arg);  //0x18C (retail returns a pointer)
@@ -79,34 +64,13 @@ namespace cf {
         virtual void CfObjectModel_detachEffectSlot(void* arg); //0x1BC
         virtual void CfObjectModel_setModelVisible(int flag); //0x1C0 (mFlags68 bit 21; Move walks +0x6F8)
         virtual u32 CfObjectModel_getModelVisible(); //0x1C4 (+0x68 bit 21; pairs with setModelVisible)
-        // Non-virtual same-arity aliases: legacy Unk spellings + densest
-        // call-site names. MWCC inlines each into the identical virtual
-        // dispatch. Fv linker bodies / hand-built vtables keep Unk mangled names.
-        // UVF1: out-of-line non-virtual (def in .cpp) = retail Fv body + Move
-        // Class:: call target; must NOT be an inline alias (would recolor Move).
-        u8* CfObjectModel_UnkVirtualFunc4() { return CfObjectModel_getAnimState(); } //0x184
-        u8* CfObjectModel_UnkVirtualFunc5() { return CfObjectModel_getAnimFlags(); } //0x188
-        void CfObjectModel_UnkVirtualFunc12(float value) { CfObjectModel_setModelRate(value); } //0x1A4
-        void CfObjectModel_UnkVirtualFunc13(const ml::CVec3* pos) { CfObjectModel_aimAtPosition(pos); } //0x1A8
-        void CfObjectModel_UnkVirtualFunc14(cf::CfObject* other, const char* name) { CfObjectModel_bindModelTo(other, name); } //0x1AC
-        void CfObjectModel_lookAtBone(cf::CfObject* other, const char* name) { CfObjectModel_bindModelTo(other, name); } //0x1AC
-        void CfObjectModel_UnkVirtualFunc15(cf::CfObject* other, const char* name) { CfObjectModel_snapToBone(other, name); } //0x1B0
-        void CfObjectModel_UnkVirtualFunc16(int flag) { CfObjectModel_setBoneRotate(flag); } //0x1B4
-        void CfObjectModel_UnkVirtualFunc19(int flag) { CfObjectModel_setModelVisible(flag); } //0x1C0
-        void CfObjectModel_UnkVirtualFunc7(u32 enable) { CfObjectModel_setMono(enable); } //0x190
-        u32 CfObjectModel_UnkVirtualFunc8() { return CfObjectModel_getSubFlag04(); } //0x194
-        float CfObjectModel_UnkVirtualFunc9() { return CfObjectModel_getModelFloatA8(); } //0x198
-        void CfObjectModel_UnkVirtualFunc10(float value) { CfObjectModel_setModelFloatA8(value); } //0x19C
-        float CfObjectModel_UnkVirtualFunc11() { return CfObjectModel_getModelRate(); } //0x1A0
-        u32 CfObjectModel_UnkVirtualFunc17() { return CfObjectModel_getBindSource(); } //0x1B8
-        u32 CfObjectModel_UnkVirtualFunc20() { return CfObjectModel_getModelVisible(); } //0x1C4
 
         // name-guess: ambient light colour of the model with full alpha, the tint of the
         // effects spawned for it (inline, cfsys/CfObjectImplMove.hpp).
         inline void getAmbientColor(ml::CCol4& color) const;
 
         //0x0: vtable
-        // CfObject ends at 0x90 (0x70-0x8F: mTarget70 / field_0x74 actor id /
+        // CfObject ends at 0x90 (0x70-0x8F: mTarget70 / mObjectId /
         // mObjectName / mObjectNameLen / unk8C_3 / field_0x8E).
         u8* field_0x90;              // 0x90-0x93: resource handle (CfRes_findEntryById result; CfResObjImpl/CfResPcImpl)
         u8* mMcaRes94;               // 0x94-0x97: motion (.mca) file data, turned into field_0x9C by initMcaFile
@@ -119,7 +83,7 @@ namespace cf {
         const char* field_B8;        // 0xB8 (name/fallback label stored by bindModelTo)
         u8 field_BC;          // 0xBC
         u8 field_BD;          // 0xBD
-        IEffectAct* mFieldC0; // 0xC0 effect act parked by detachTrgPrt_ (non-zero gates the +0x38 sub-object release in CfObjectModel_UnkVirtualFunc1)
+        IEffectAct* mFieldC0; // 0xC0 effect act parked by detachTrgPrt_ (non-zero gates the +0x38 sub-object release in CfObjectModel_releaseModelSub)
     CfObjectModel();
     int CfObject_initialize(CfObjectImpl* impl);
     void CfObject_releaseMoveTargets();
@@ -136,7 +100,7 @@ namespace cf {
     void CfObject_setMoveHeadAngle(float value);
 
     float CfObject_getScaledAngle();
-    void* CObjectParam_getParamPtr();
+    const char* CObjectParam_getObjectName();
     void setPointEnabled(int flag); //0x158 override (base renamed; keeps CfObjectModel non-abstract)
     void CfObject_syncMoveTarget(const ml::CVec3* vec);
     void CfObject_syncModelRate(float value);
@@ -169,9 +133,9 @@ namespace cf {
 
 // Imports (retail uses unmangled names; extern "C" so the linkage matches
 // the CfObjectMap.hpp declarations of the same helpers).
-// Releases a sub-object (used by CfObjectModel_UnkVirtualFunc1).
+// Releases a sub-object (used by CfObjectModel_releaseModelSub).
 // Fills the two output vectors for the model sub-object (used by
-// CfObject_UnkVirtualFunc56).
+// CfObject_getHeightDiff).
 extern "C" int TexMan_GetDefaultXf_0A44(CScnItemModelNw4r* model, ml::CVec3* pos, ml::CVec3* scale);
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
@@ -187,7 +151,7 @@ const char* CfModel_GetBdatString(u16 index);
 // operator delete (retail symbol __dl__FPv is the unmangled C name; declare
 // extern "C" so the bl reloc references exactly __dl__FPv).
 
-// Imports for CfObjectModel_UnkVirtualFunc13 (sets sub-object +0x7A8 flag
+// Imports for CfObjectModel_aimAtPosition (sets sub-object +0x7A8 flag
 // bits; defined in libs/monolib CScnItemModel.cpp) and CfModel_InstallSub
 // (reattaches a detached effect target; defined in CfObjectEff.cpp).
 // extern "C" so the bl relocs reference the unmangled retail names (a plain

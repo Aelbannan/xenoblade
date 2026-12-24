@@ -1049,7 +1049,7 @@ void updatePartyList(int skipFlagged) {
         if ((s32)v > 0) {
             if (skipFlagged != 0) {
                 cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry(v & 0xFFFF);
-                if (obj->mParam.unk15F0 != 1) {
+                if (obj->mParam.mNamed != 1) {
                     u8 n = gPartyCount;
                     gPartyPcIds[n] = (u8)v;
                     gPartyCount = n + 1;

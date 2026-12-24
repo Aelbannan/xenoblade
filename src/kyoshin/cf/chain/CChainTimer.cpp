@@ -108,91 +108,91 @@ void cf::CChainState::Tmr_Update() {
 void cf::CChainState::Tmr_CheckArts(cf::CfObjectActor* obj) {
     if ((obj->trailer.entry.flags & 0x1000) == 0) return;
 
-    cf::CActorParam_UnkStruct1* action = obj->CActorParam_getBattleStats();
-    bool artsUnusable = (isArtsUsable(action->unk50->unk48, 1) == 0);
+    cf::CActorMove* action = obj->getMove();
+    bool artsUnusable = (isArtsUsable(action->mArts->unk48, 1) == 0);
     if (artsUnusable) {
-        f32 sum = action->unk5C + action->unk60;
+        f32 sum = action->mDamage + action->mAddedDamage;
         int count;
         if (sum < 0.0f) {
             count = 0;
-        } else if ((action->mFlagsArray[0].flags & 0x80) != 0) {
+        } else if ((action->mFlags[0].flags & 0x80) != 0) {
             count = 0;
         } else {
             f64 bias = (sum > 0.0f) ? 0.5 : -0.5;
             count = (int)(sum + bias);
         }
         f32 rate;
-        if (obj->CActorParam_getStatusTable() != 0) {
-            rate = 0.01f * (f32)obj->CActorParam_getStatusTable()->SumValues(0x4c);
+        if (obj->getStatusTable() != 0) {
+            rate = 0.01f * (f32)obj->getStatusTable()->SumValues(0x4c);
         } else {
             rate = 0.0f;
         }
         f32 delta = (f32)count * rate;
-        action->unk5C += delta;
+        action->mDamage += delta;
 
         f32 rate2;
-        if (obj->CActorParam_getStatusTable() != 0) {
-            rate2 = 0.01f * (f32)obj->CActorParam_getStatusTable()->SumValues(0x4c);
+        if (obj->getStatusTable() != 0) {
+            rate2 = 0.01f * (f32)obj->getStatusTable()->SumValues(0x4c);
         } else {
             rate2 = 0.0f;
         }
-        action->unk58 += rate2;
+        action->mDamageRate += rate2;
 
         if (CtrlObjectParam_GetSlotTableBase()->ids.arr1[0] == 1) {
-            f32 sum2 = action->unk5C + action->unk60;
+            f32 sum2 = action->mDamage + action->mAddedDamage;
             int count2;
             if (sum2 < 0.0f) {
                 count2 = 0;
-            } else if ((action->mFlagsArray[0].flags & 0x80) != 0) {
+            } else if ((action->mFlags[0].flags & 0x80) != 0) {
                 count2 = 0;
             } else {
                 f64 bias2 = (sum2 > 0.0f) ? 0.5 : -0.5;
                 count2 = (int)(sum2 + bias2);
             }
             f32 rate3;
-            if (obj->CActorParam_getStatusTable() != 0) {
-                rate3 = 0.01f * (f32)obj->CActorParam_getStatusTable()->SumValues(0x4d);
+            if (obj->getStatusTable() != 0) {
+                rate3 = 0.01f * (f32)obj->getStatusTable()->SumValues(0x4d);
             } else {
                 rate3 = 0.0f;
             }
             f32 delta2 = (f32)count2 * rate3;
-            action->unk5C += delta2;
+            action->mDamage += delta2;
 
             f32 rate4;
-            if (obj->CActorParam_getStatusTable() != 0) {
-                rate4 = 0.01f * (f32)obj->CActorParam_getStatusTable()->SumValues(0x4d);
+            if (obj->getStatusTable() != 0) {
+                rate4 = 0.01f * (f32)obj->getStatusTable()->SumValues(0x4d);
             } else {
                 rate4 = 0.0f;
             }
-            action->unk58 += rate4;
+            action->mDamageRate += rate4;
         }
     } else {
-        f32 sum3 = action->unk5C + action->unk60;
+        f32 sum3 = action->mDamage + action->mAddedDamage;
         int count3;
         if (sum3 < 0.0f) {
             count3 = 0;
-        } else if ((action->mFlagsArray[0].flags & 0x80) != 0) {
+        } else if ((action->mFlags[0].flags & 0x80) != 0) {
             count3 = 0;
         } else {
             f64 bias3 = (sum3 > 0.0f) ? 0.5 : -0.5;
             count3 = (int)(sum3 + bias3);
         }
         f32 rate5;
-        if (obj->CActorParam_getStatusTable() != 0) {
-            rate5 = 0.01f * (f32)obj->CActorParam_getStatusTable()->SumValues(0x41);
+        if (obj->getStatusTable() != 0) {
+            rate5 = 0.01f * (f32)obj->getStatusTable()->SumValues(0x41);
         } else {
             rate5 = 0.0f;
         }
         f32 delta3 = (f32)count3 * rate5;
-        action->unk5C += delta3;
+        action->mDamage += delta3;
 
         f32 rate6;
-        if (obj->CActorParam_getStatusTable() != 0) {
-            rate6 = 0.01f * (f32)obj->CActorParam_getStatusTable()->SumValues(0x41);
+        if (obj->getStatusTable() != 0) {
+            rate6 = 0.01f * (f32)obj->getStatusTable()->SumValues(0x41);
         } else {
             rate6 = 0.0f;
         }
-        action->unk58 += rate6;
+        action->mDamageRate += rate6;
     }
 }
 
@@ -207,9 +207,9 @@ void cf::CChainState::Tmr_Advance() {
     cf::CfObjectActor* voice =
         getActor(this->field_C);
     if (voice == 0) st = 1;
-    else if (voice->CActorParam_isBattleLocked() != 0) st = 1;
-    else if (this->field_4->CActorParam_isBattleLocked() != 0) st = 1;
-    else if (this->field_8->CActorParam_isBattleLocked() != 0) st = 1;
+    else if (voice->isDead() != 0) st = 1;
+    else if (this->field_4->isDead() != 0) st = 1;
+    else if (this->field_8->isDead() != 0) st = 1;
     else if (this->Tmr_IsUsable(this->field_8) == 0) st = 1;
     else st = (this->Tmr_ScanUsable(this->field_8, 0) == 0);
     if (st != 0) this->field_0 = 3;
@@ -217,11 +217,11 @@ void cf::CChainState::Tmr_Advance() {
     cf::CfGameManager::resetBattleGauge();
 
     cf::CfObjectActor* o1 = this->field_4;
-    u32 id1 = *static_cast<cf::CObjectState*>(o1->cf::CActorState::unk4)->getStateData();
+    u32 id1 = *o1->mObjectState->getStateData();
     if (testActorStatus(o1, &id1, 0x4000) == 0)
         this->field_4->dispatchItemLoad(0x4000);
     cf::CfObjectActor* o2 = this->field_8;
-    u32 id2 = *static_cast<cf::CObjectState*>(o2->cf::CActorState::unk4)->getStateData();
+    u32 id2 = *o2->mObjectState->getStateData();
     if (testActorStatus(o2, &id2, 0x4000) == 0)
         this->field_8->dispatchItemLoad(0x4000);
 
@@ -246,8 +246,8 @@ void cf::CChainState::Tmr_Advance() {
             if (this->field_8->unk8C_3 != 1) {
                 chk = 0;
             } else {
-                if ((this->field_8->unk3374 & 0x4000) == 0 &&
-                    (this->field_8->unk3374 & 0x8000) == 0) {
+                if ((this->field_8->mActorFlags & 0x4000) == 0 &&
+                    (this->field_8->mActorFlags & 0x8000) == 0) {
                     chk = 0;
                 } else {
                     chk = 1;
@@ -282,17 +282,17 @@ void cf::CChainState::Tmr_SetActive(int val) {
                 this->field_4->mTarget[0]->field4EC |= 0x1000;
         } else {
             this->field_4->clearRingBits0006();
-            static_cast<cf::CObjectState*>(this->field_4->cf::CActorState::unk4)->clearStateFlags8(0x4000);
+            this->field_4->mObjectState->clearStateFlags8(0x4000);
         }
     }
     if (this->field_8 != 0) {
         if (val != 0) {
             this->mChainTemp.saveSlots(this->field_8);
             mWave.set(this->field_8);
-            this->field_8->CActorParam_setupActorState();
+            this->field_8->clearRecasts();
             this->field_8->requestItemLoad(0x40);
             this->field_8->dispatchItemLoad(0x4000);
-            this->field_8->CBattleState_clearStatusId(0xeb);
+            this->field_8->clearStatusId(0xeb);
             this->field_8->rebootAction();
 
             // Only when the actor that started the chain is within 50 of it.
@@ -307,16 +307,16 @@ void cf::CChainState::Tmr_SetActive(int val) {
                 distSq = diff.lenSq();
             }
             if (distSq < 2500.0f)
-                this->field_8->CObjectParam_signalActionEnd(this->field_C);
+                this->field_8->CObjectParam_setTargetId(this->field_C);
             if (this->field_8->unk8C_3 != 5)
-                this->field_8->CActorParam_applyStoredArtsGauge();
+                this->field_8->fillTp();
             else
-                this->field_8->CActorParam_setTensionPoints(0.0f);
+                this->field_8->setTp(0.0f);
             if (this->field_8->mTarget[0] != 0)
                 this->field_8->mTarget[0]->field4EC |= 0x1000;
         } else {
             this->field_8->clearRingBits0006();
-            static_cast<cf::CObjectState*>(this->field_8->cf::CActorState::unk4)->clearStateFlags8(0x4000);
+            this->field_8->mObjectState->clearStateFlags8(0x4000);
             if (mWave.mObject != 0)
                 CfModel_GetSpeedRate(&static_cast<cf::CfObjectMove&>(*mWave.mObject), &ml::CCol3::white.r);
             mWave.clear();
@@ -377,7 +377,7 @@ int cf::CChainState::Tmr_Start(cf::CfObjectActor* p1, cf::CfObjectActor* p2, u32
 // and pass the usage check.
 static inline int isConeReverseArts(cf::CfObjectActor* obj, int slot) {
     if (0 > slot || slot >= 8) return 0;
-    cf::CAttackParam* arts = (cf::CAttackParam*)getArtsParamAtCnt(obj->CActorParam_getArtsSet(), slot);
+    cf::CAttackParam* arts = (cf::CAttackParam*)getArtsParamAtCnt(obj->getArtsSet(), slot);
     if (checkArtsFull(arts, obj, -2) != 0) return 0;
     return arts->unk5E == cf::CAttackParam::ARTS_RANGE_TYPE_CONE_REVERSE;
 }
@@ -390,10 +390,10 @@ static inline int isMissingSlot(cf::CfObjectActor* obj, int slot) {
 // Usage check of an arts slot; slot 8 is the talent arts.
 static inline int checkSlotArts(cf::CfObjectActor* obj, int slot, int flags) {
     if (slot < 8) {
-        return checkArtsFull((cf::CAttackParam*)getArtsParamAtCnt(obj->CActorParam_getArtsSet(), slot), obj, flags);
+        return checkArtsFull((cf::CAttackParam*)getArtsParamAtCnt(obj->getArtsSet(), slot), obj, flags);
     }
     if (slot == 8) {
-        return checkArtsFull((cf::CAttackParam*)obj->CActorParam_getArtsSet()->getArtsParamRC(2, 0), obj, flags);
+        return checkArtsFull((cf::CAttackParam*)obj->getArtsSet()->getArtsParamRC(2, 0), obj, flags);
     }
     return 0;
 }
@@ -419,18 +419,18 @@ int cf::CChainState::Tmr_StartUsable(cf::CfObjectActor* obj) {
 }
 
 int cf::CChainState::Tmr_IsUsable(cf::CfObjectActor* obj) {
-    if (obj->CActorParam_isBattleLocked() != 0) return 0;
-    u32 id1 = *static_cast<cf::CObjectState*>(obj->cf::CActorState::unk4)->getStateData();
+    if (obj->isDead() != 0) return 0;
+    u32 id1 = *obj->mObjectState->getStateData();
     if (testActorStatus(obj, &id1, 0x803) == 0) return 0;
-    u32 id2 = *static_cast<cf::CObjectState*>(obj->cf::CActorState::unk4)->getStateData();
+    u32 id2 = *obj->mObjectState->getStateData();
     if (testActorStatus(obj, &id2, 0x1a) != 0) return 0;
     if (obj->unk8C_3 == 5) {
-        if (obj->CBattleState_isStatusActive(0xf0) != 0) return 0;
-        if (obj->CBattleState_isStatusActive(0xf1) != 0) return 0;
-        u32 id3 = *static_cast<cf::CObjectState*>(obj->cf::CActorState::unk4)->getStateData();
+        if (obj->isStatusActive(0xf0) != 0) return 0;
+        if (obj->isStatusActive(0xf1) != 0) return 0;
+        u32 id3 = *obj->mObjectState->getStateData();
         if (testActorStatus(obj, &id3, 0xb) != 0) return 0;
-        f32 a = obj->CActorParam_getArtsGauge();
-        f32 b = obj->CActorParam_UnkVirtualFunc50();
+        f32 a = obj->getTp();
+        f32 b = obj->getMaxTp();
         if (b <= a) return 0;
     }
     return 1;

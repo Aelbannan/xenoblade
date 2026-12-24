@@ -420,7 +420,7 @@ int CfGimmick_CheckTriggerGated(u32 mask, CfGimmickCollider* gimmick, const ml::
 // 0x100000 in its +0x3F60 sub-object.
 static inline bool cfIsPlayerActive(cf::CfObjectActor* base) {
     if (base != 0) {
-        if (base->CActorParam_getHp() <= 0.0f)
+        if (base->getHp() <= 0.0f)
             return false;
         cf::CActParamAnimGame* anim = base->mTarget[0];
         if (anim != 0 && (anim->field4EC & 0x100000)) {
@@ -632,7 +632,7 @@ int CfGimmick_CheckFightListPlayerAlive(u32 playerId) {
     while (it != list->end()) {
         cf::CfObjectActor* base = static_cast<cf::CfObjectActor*>(*it);
         if ((int)base->mGroupId >> 4 == playerId) {
-            float hp = base->CActorParam_getHp();
+            float hp = base->getHp();
             // Retail materializes the le-test through cror/mfcr/extrwi.
             int lowHP = hp <= zero;
             if (!lowHP)

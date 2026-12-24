@@ -2,6 +2,7 @@
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/object/CfObject.hpp"
 #include "kyoshin/menu/CMenuBattleDamage.hpp"
+#include "kyoshin/cf/object/CActorParam.hpp"  // cf::DamageType
 
 #include "monolib/device/CDeviceVI.hpp"
 #include "monolib/util/MemManager.hpp"
@@ -26,7 +27,7 @@
 CMenuBattleDamage* spBattleDamageMenu;
 
 CMenuBattleDamage::CMenuBattleDamage(CScn* scene) : mScn(scene) {
-    mDamageType = BATTLE_DAMAGE_TYPE_HIT;
+    mDamageType = cf::DAMAGE_TYPE_HIT;
     mDamageDir = 0;
     mActiveCount = 0;
     mByte777 = 0;
@@ -386,43 +387,43 @@ void CMenuBattleDamage::BtlDmg_SpawnPopup(int actorId, int value, u32 flags) {
 
         ml::FixStr<32> buf; // 0x34
         switch (this->mDamageType) {
-        case BATTLE_DAMAGE_TYPE_HIT:
+        case cf::DAMAGE_TYPE_HIT:
             buf.format("%s%d", buf8, e.mDamageValue);
             break;
-        case BATTLE_DAMAGE_TYPE_DOT:
+        case cf::DAMAGE_TYPE_DOT:
             buf.format("%s%d", buf8, e.mDamageValue);
             break;
-        case BATTLE_DAMAGE_TYPE_SPIKE:
+        case cf::DAMAGE_TYPE_SPIKE:
             buf.format("%s%d", buf8, e.mDamageValue);
             break;
-        case BATTLE_DAMAGE_TYPE_RECOVERY:
+        case cf::DAMAGE_TYPE_RECOVERY:
             buf.format("%s%d", buf8, e.mDamageValue);
             break;
-        case BATTLE_DAMAGE_TYPE_4:
+        case cf::DAMAGE_TYPE_4:
             buf.format("%s",
                        BdatTouchStringCell("MNU_battle", "name", 0xb));
             break;
-        case BATTLE_DAMAGE_TYPE_5:
+        case cf::DAMAGE_TYPE_5:
             buf.format("%s%d %s", buf8, e.mDamageValue,
                        BdatTouchStringCell("MNU_battle", "name", 0xc));
             break;
-        case BATTLE_DAMAGE_TYPE_6:
+        case cf::DAMAGE_TYPE_6:
             buf.format("%s%d %s", buf8, e.mDamageValue,
                        BdatTouchStringCell("MNU_battle", "name", 0xe));
             break;
-        case BATTLE_DAMAGE_TYPE_7:
+        case cf::DAMAGE_TYPE_7:
             buf.format("%s%d %s", buf8, e.mDamageValue,
                        BdatTouchStringCell("MNU_battle", "name", 0xd));
             break;
-        case BATTLE_DAMAGE_TYPE_8:
+        case cf::DAMAGE_TYPE_8:
             buf.format("%s",
                        BdatTouchStringCell("MNU_battle", "name", 0xe));
             break;
-        case BATTLE_DAMAGE_TYPE_9:
+        case cf::DAMAGE_TYPE_9:
             buf.format("%s",
                        BdatTouchStringCell("MNU_battle", "name", 0xd));
             break;
-        case BATTLE_DAMAGE_TYPE_ADD:
+        case cf::DAMAGE_TYPE_ADD:
             buf.format("%s%d", buf8, e.mDamageValue);
             break;
         }
@@ -451,13 +452,13 @@ void CMenuBattleDamage::BtlDmg_SpawnPopup(int actorId, int value, u32 flags) {
             ->SetVisible(false);
 
         const char* animName = "txt_hit";
-        if (this->mDamageType == BATTLE_DAMAGE_TYPE_RECOVERY) {
+        if (this->mDamageType == cf::DAMAGE_TYPE_RECOVERY) {
             animName = "txt_recovery";
-        } else if (this->mDamageType == BATTLE_DAMAGE_TYPE_DOT) {
+        } else if (this->mDamageType == cf::DAMAGE_TYPE_DOT) {
             animName = "txt_dot";
-        } else if (this->mDamageType == BATTLE_DAMAGE_TYPE_SPIKE) {
+        } else if (this->mDamageType == cf::DAMAGE_TYPE_SPIKE) {
             animName = "txt_spike";
-        } else if (this->mDamageType == BATTLE_DAMAGE_TYPE_ADD) {
+        } else if (this->mDamageType == cf::DAMAGE_TYPE_ADD) {
             animName = "txt_add";
         } else {
             animName = "txt_hit";
@@ -480,9 +481,9 @@ void CMenuBattleDamage::BtlDmg_SpawnPopup(int actorId, int value, u32 flags) {
         // numeric types, mAnim2 when the extra style flag is set.
         e.mUseBigLayout = 1;
         e.mSelectedAnim = e.mAnim1;
-        if (this->mDamageType == BATTLE_DAMAGE_TYPE_SPIKE ||
-            this->mDamageType == BATTLE_DAMAGE_TYPE_DOT ||
-            this->mDamageType == BATTLE_DAMAGE_TYPE_ADD) {
+        if (this->mDamageType == cf::DAMAGE_TYPE_SPIKE ||
+            this->mDamageType == cf::DAMAGE_TYPE_DOT ||
+            this->mDamageType == cf::DAMAGE_TYPE_ADD) {
             e.mSelectedAnim = e.mAnim0;
         }
         if (this->mSelectAnim2Flag != 0) {

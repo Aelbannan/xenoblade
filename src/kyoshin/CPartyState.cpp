@@ -259,13 +259,13 @@ void cancelPartySelect(CPartyState* partyState) {
     if ((s8)highlight != (s8)cur) {
         if ((s8)cur == 0) {
             cf::CtrlObjectParamEntry* data = CtrlObjectParam_GetCharEntry(getPartyPcId(highlight));
-            if (data->mParam.unk15F0 == 1) {
+            if (data->mParam.mNamed == 1) {
                 playUISound(5);
                 return;
             }
         } else if ((s8)highlight == 0) {
             cf::CtrlObjectParamEntry* data = CtrlObjectParam_GetCharEntry(getPartyPcId(cur));
-            if (data->mParam.unk15F0 == 1) {
+            if (data->mParam.mNamed == 1) {
                 playUISound(5);
                 return;
             }
@@ -319,13 +319,13 @@ void confirmPartySelect(CPartyState* partyState) {
     if ((s8)highlight != (s8)cur) {
         if ((s8)cur == 0) {
             cf::CtrlObjectParamEntry* data = CtrlObjectParam_GetCharEntry(getPartyPcId(highlight));
-            if (data->mParam.unk15F0 == 1) {
+            if (data->mParam.mNamed == 1) {
                 playUISound(5);
                 return;
             }
         } else if ((s8)highlight == 0) {
             cf::CtrlObjectParamEntry* data = CtrlObjectParam_GetCharEntry(getPartyPcId(cur));
-            if (data->mParam.unk15F0 == 1) {
+            if (data->mParam.mNamed == 1) {
                 playUISound(5);
                 return;
             }
@@ -474,12 +474,12 @@ void rebuildPartySelect(CPartyState* partyState) {
         u32 member = getPartyPcId(i);
         cf::CtrlObjectParamEntry* data = CtrlObjectParam_GetCharEntry(member);
         cf::CActorParam* s = &data->mParam;
-        s32 v0 = s->CActorParam_getActorLevel();
-        s32 v1 = (int)s->CActorParam_getHp();
-        s32 v2 = (int)s->CActorParam_getDamageScale();
-        s32 v3 = s->CActorParam_getSpentCurrency();
-        s32 v4 = s->CActorParam_getLevelExp();
-        char* v5 = (char*)s->CObjectParam_getParamPtr();
+        s32 v0 = s->getLevel();
+        s32 v1 = (int)s->getHp();
+        s32 v2 = (int)s->getMaxHp();
+        s32 v3 = s->getExp();
+        s32 v4 = s->getLevelExp();
+        const char* v5 = s->CObjectParam_getObjectName();
 
         sprintf(buf58, "%02d", v0);
         if (v0 >= 0x63) {
@@ -513,7 +513,7 @@ void rebuildPartySelect(CPartyState* partyState) {
             cf::CtrlObjectParamEntry* data2 = CtrlObjectParam_GetCharEntry(member);
             sprintf(buf78, "nul_sklcat%02d", i + 1);
             nw4r::lyt::Pane* pane = partyState->mLayout->GetRootPane()->FindPaneByName(buf78, true);
-            if (data2->mParam.unk15F0 == 1 || isSkillLocked()) {
+            if (data2->mParam.mNamed == 1 || isSkillLocked()) {
                 pane->SetVisible(false);
             } else {
                 pane->SetVisible(true);

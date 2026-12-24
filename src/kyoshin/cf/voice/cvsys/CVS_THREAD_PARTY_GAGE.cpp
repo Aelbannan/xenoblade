@@ -55,7 +55,7 @@ void CVS_THREAD_PARTY_GAGE::advanceA() {
         &CVS_THREAD_PARTY_GAGE::advanceB);
     cf::CfObjectActor* member = this->partyMember;
 
-    if (member != NULL && member->CActorParam_isBattleLocked() == 0) {
+    if (member != NULL && member->isDead() == 0) {
         // Choose the voice ID based on the gauge-change threshold level.
         int voiceId = -1;
         switch ((s32)this->thresholdLevel) {
@@ -88,7 +88,7 @@ void CVS_THREAD_PARTY_GAGE::advanceB() {
         &CVS_THREAD_PARTY_GAGE::notifyDone);
 
     if (this->partyMember != NULL && this->gaugeData != NULL &&
-        this->gaugeData->CActorParam_isBattleLocked() == 0) {
+        this->gaugeData->isDead() == 0) {
         int iter = HpVoice_MapSubState((cf::CfObjectActor*)this->partyMember);
         int voiceId = -1;
         switch ((s32)this->thresholdLevel) {
@@ -160,7 +160,7 @@ int CVS_THREAD_PARTY_GAGE::GetPriority() {
 // party-gauge voice (base 0x385) through the sound system.
 cf::CVS_THREAD* PartyGage_InitVoiceId_8628(cf::CfObjectActor* handle) {
     if ((handle->unk64 & 2) == 0) return NULL;
-    if (handle->CActorParam_isBattleLocked() != 0) return NULL;
+    if (handle->isDead() != 0) return NULL;
     if (CCharVoiceMan_DispatchById(0xc8, 1) == NULL) return NULL;
 
     cf::CfObjectMove* voicePtr = handle;

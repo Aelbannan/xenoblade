@@ -20,7 +20,7 @@ namespace {
 // (The former SubObjB0 destroy-view is gone: the dtor deletes the +0xB0
 // word through the real owner CfResTboxImpl, whose slot +0x08 is the
 // deleting destructor. Both dtor cleanup calls go through the real
-// CfObject_UnkVirtualFunc6 virtual (slot +0x68).)
+// CfObject_releaseMoveTargets virtual (slot +0x68).)
 } // namespace
 
 // Complete-object constructor (retail __ct__Q22cf13CfObjectModelFv): the
@@ -469,13 +469,12 @@ ml::CMat34* cf::CfObjectModel::CfObject_getPosSample(int arg) const {
     return acts->EffectActNw4rFindActById((u32)arg);
 }
 
-// Returns this+0x10 when the vtable+0x44 flag is set, else the vtable+0x180
-// (CfObjectModel_getModelName) result. Retail symbol is UnkVirtualFunc2.
-void* cf::CfObjectModel::CObjectParam_getParamPtr() {
+// The object's own name when it has one, else the name of its model.
+const char* cf::CfObjectModel::CObjectParam_getObjectName() {
     if (this->CObjectParam_hasObjectName() != 0) {
         return this->mObjName;
     }
-    return (void*)this->CfObjectModel_getModelName();
+    return this->CfObjectModel_getModelName();
 }
 
 // Return the sub-object's vtable+0x18 result, or an empty name
@@ -689,8 +688,6 @@ void CfModel_GetSpeedRate(cf::CfObjectModel* model, f32* vec) {
 }
 
 // Return bit 4 of the sub-object's +0x7A4 flag word (0 when no sub-object).
-// Free-function form keeps the Unk Fv linker name the hand-built vtables
-// reference; the header virtual is CfObjectModel_getSubFlag04 (Wave-60).
 u32 cf::CfObjectModel::CfObjectModel_getSubFlag04() {
     if (this->mSubObj98 != 0) {
         return this->mSubObj98->flags7A4.bit(4);

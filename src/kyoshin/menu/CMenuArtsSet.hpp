@@ -189,7 +189,7 @@ public:
     u8  field_0x12E;      // 0x12E visible
 };
 
-// Arts-slot record lookup on the receiver returned by CActorParam_getArtsSet
+// Arts-slot record lookup on the receiver returned by getArtsSet
 // (plain-C retail symbol; sel is the demo/character gate complement).
 
 class CArtsList : public IWorkEvent {

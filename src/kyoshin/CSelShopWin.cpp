@@ -178,13 +178,12 @@ bool CSelShopWin::OnFileEvent(CEventFile* pEventFile) {
         char* text = NULL;
         cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
         if (player != NULL) {
-            int actorId = player->CObjectParam_getSelfObjectId();
+            int actorId = player->CObjectParam_getTargetId();
             if (actorId != 0) {
                 cf::CfObjectMove* srcActor =
                     static_cast<cf::CfObjectMove*>(findObjectById(actorId));
                 if (srcActor != NULL) {
-                    text = GetBdatNameByNumId(
-                        static_cast<const char*>(srcActor->CObjectParam_getParamPtr()));
+                    text = GetBdatNameByNumId(srcActor->CObjectParam_getObjectName());
                 }
             }
         }

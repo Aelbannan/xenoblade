@@ -50,7 +50,7 @@ public:
     void addObject(CfObject* object) {
         sObjInfo info;
         info.object = object;
-        info.objectId = object->field_0x74;
+        info.objectId = object->mObjectId;
         mObjInfo.push_back(info);
         mObjList.push_back(&mObjInfo.back());
     }

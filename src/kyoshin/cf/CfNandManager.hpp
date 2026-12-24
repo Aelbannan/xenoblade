@@ -327,7 +327,7 @@ struct CfNandEntryHead {
 // +0x1600 words and tension gauge.
 struct CfNandWorkEntry {
     CfNandEntryHead head;                   // 0x000
-    cf::CActorParam_UnkStruct3 battleParams; // 0x17C
+    cf::CActorStats battleParams; // 0x17C
     CPcKizunaCompact kizuna;                // 0x1F4
     u32 f2A0;                               // 0x2A0: CActorParam +0x1600
     u32 f2A4;                               // 0x2A4: CActorParam +0x1604

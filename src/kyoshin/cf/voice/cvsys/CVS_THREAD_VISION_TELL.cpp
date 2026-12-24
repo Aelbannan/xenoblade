@@ -42,7 +42,7 @@ void CVS_THREAD_VISION_TELL::playSlot1() {
     if (handle20 == NULL) return;
     if (this->slot2 == NULL) return;
 
-    if (handle20->CActorParam_isBattleLocked() != 0) return;
+    if (handle20->isDead() != 0) return;
 
     // Get iterator from slot 2 handle
     if (HpVoice_ValidIter(HpVoice_MapSubState(this->slot2)) == 0) return;
@@ -96,7 +96,7 @@ void CVS_THREAD_VISION_TELL::playSlot2() {
 
     // Initial active-state gate on the slot-2 handle (read once here).
     if (handle24 == NULL) return;
-    if (handle24->CActorParam_isBattleLocked() != 0) return;
+    if (handle24->isDead() != 0) return;
 
     // Iterator active?
     if (HpVoice_ValidIter(HpVoice_MapSubState(this->slot2)) != 0) {

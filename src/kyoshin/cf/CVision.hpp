@@ -64,8 +64,8 @@ namespace cf{
         u32 field_04;        // 0x04
         u32 field_08;        // 0x08
         CAttackParam* field_0C;  // 0x0C (selected arts record)
-        CActorParam_UnkStruct1 unk10; // 0x10 (0xBC, ends 0xCC)
-        CActorParam_UnkStruct1 items[10]; // 0xCC (10 x 0xBC = 0x758, ends 0x824)
+        CActorMove unk10; // 0x10 (0xBC, ends 0xCC)
+        CActorMove items[10]; // 0xCC (10 x 0xBC = 0x758, ends 0x824)
         u32 field_824;       // 0x824 flag bits
         u32 field_828[2];    // 0x828 (memset 8 in reset)
         f32 field_830;       // 0x830 (effective alpha/fader)
@@ -110,12 +110,12 @@ namespace cf{
         ~CVisionSlot() {}
 
         void reset() {
-            f_15E8 = 0.0f;
-            h_15EE = 0;
-            h_15EC = 0;
-            w_2CC4 = 0;
-            w_2CC0 = 0;
-            f_3D6C = 0.0f;
+            mAttackTimer = 0.0f;
+            mFaintGauge = 0;
+            mDownGauge = 0;
+            mLastTargetId = 0;
+            mTargetId = 0;
+            mHeadAngle = 0.0f;
             w_3FBC = 0;
             f_3FC0 = 0.0f;
             for (int i = 0; i < 2; i++) {
@@ -128,19 +128,19 @@ namespace cf{
         CObjectState mState;            // 0x00
         CBattleState mBattleState;      // 0x10
         u32 unk15E4;                    // 0x15E4
-        float f_15E8;                   // 0x15E8
-        s16 h_15EC;                     // 0x15EC gauge
-        s16 h_15EE;                     // 0x15EE second gauge
-        CActorParam_UnkStruct3 unk15F0; // 0x15F0
-        CActorParam_UnkStruct3 unk1668; // 0x1668
-        CBattleStateEntryList unk16E0;  // 0x16E0
-        CActorParamHateTable mHateTable; // 0x2C00
-        u32 w_2CC0;                     // 0x2CC0
-        u32 w_2CC4;                     // 0x2CC4
+        float mAttackTimer;                   // 0x15E8
+        s16 mDownGauge;                 // 0x15EC
+        s16 mFaintGauge;                // 0x15EE
+        CActorStats mTableStats; // 0x15F0
+        CActorStats mCurrentStats; // 0x1668
+        CBattleStateEntryList mStatusEntries;  // 0x16E0
+        CActorHateTable mHateTable; // 0x2C00
+        u32 mTargetId;                     // 0x2CC0
+        u32 mLastTargetId;                     // 0x2CC4
         CArtsSet mArtsSet;              // 0x2CC8
         CAttackSet mAttackSet;          // 0x3A20
         ml::CVec3 mPos;                 // 0x3D60 CfObject position
-        float f_3D6C;                   // 0x3D6C head angle
+        float mHeadAngle;               // 0x3D6C
         ml::CVec3 mAnimPos;             // 0x3D70 anim target's mVec3C0 (setAnimPosVec)
         ml::CVec3 mGroundNormal;        // 0x3D7C anim target's mGroundNormal
         float f_3D88;                   // 0x3D88 anim target's field488
@@ -149,8 +149,8 @@ namespace cf{
         s32 w_3FBC;                     // 0x3FBC anim id of the primary anim target
         float f_3FC0;                   // 0x3FC0
         s32 w_3FC4;                     // 0x3FC4 its anim counter (field374)
-        CActorParam_UnkStruct1 items[10]; // 0x3FC8
-        CActorParam_UnkStruct1 block4720; // 0x4720
+        CActorMove items[10]; // 0x3FC8
+        CActorMove block4720; // 0x4720
         u32 w_47DC;                     // 0x47DC CActorParam::unk3354
         u32 w_47E0;                     // 0x47E0 CActInput::mField18
         u32 w_47E4;                     // 0x47E4 CActInput::mField1C
@@ -171,7 +171,7 @@ namespace cf{
         CVision();
         virtual ~CVision();
         virtual void releaseEffect(CfObjectEff* eff);                               //0x0C
-        virtual int tryEngageVisionCutscene(CfObjectActor* obj, CActorParam_UnkStruct1* move); //0x10
+        virtual int tryEngageVisionCutscene(CfObjectActor* obj, CActorMove* move); //0x10
         virtual int setupVisionEngagement(CfObjectActor* obj, CfObjectActor* obj2);  //0x14
         virtual void driveVisionFxUpdates();                                        //0x18
         virtual void checkVisionCallbackState();                                    //0x1C

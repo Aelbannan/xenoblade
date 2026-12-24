@@ -22,26 +22,26 @@ namespace cf{
         if(CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000)) return false;
         if(objPc == nullptr) return false;
 
-        if(objPc->CObjectParam_getSelfObjectId() == false) return false;
+        if(objPc->CObjectParam_getTargetId() == false) return false;
 
         switch(mType){
             case 1:
                 // Simple existence check
-                if(getEffOwner__(findObjectById(objPc->CObjectParam_getSelfObjectId())) == nullptr) return false;
+                if(getEffOwner__(findObjectById(objPc->CObjectParam_getTargetId())) == nullptr) return false;
             break;
             case 2:
             {
                 cf::CActorParam* actor =
-                    getEffOwner__(findObjectById(objPc->CObjectParam_getSelfObjectId()));
+                    getEffOwner__(findObjectById(objPc->CObjectParam_getTargetId()));
                 if(actor == nullptr) return false;
-                if(actor->unk15F0 == 2) break;
+                if(actor->mNamed == 2) break;
                 else return false;
             }
             break;
             case 3:
             {
                 cf::CfObjectPoint* object = static_cast<cf::CfObjectPoint*>(
-                    getValidObject(findObjectById(objPc->CObjectParam_getSelfObjectId())));
+                    getValidObject(findObjectById(objPc->CObjectParam_getTargetId())));
                 if(object == nullptr) return false;
                 if((s8)object->mFlag91 == cf::CfObjectPoint::CF_OBJECT_POINT_KIND_TARGET) break;
                 else return false;

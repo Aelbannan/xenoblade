@@ -15,20 +15,17 @@ namespace cf {
         virtual void releaseEffect(CfObjectEff* eff);
         virtual ~CChainEffect() {}
 
-        // Clears the two link words (+0x04/+0x08).
+        // Forgets the effect without ending it.
         void clearLink();
-        // Unbinds the current link, then clears.
+        // Ends the effect.
         void teardownLink();
-        // Binds (a != 0) the effect to the resolved owner/target, or tears the
-        // current link down (a == 0).
-        void bindLink(int a, int b, CChainActor* c, CChainActor* d, int e);
-        // Unbinds the effect when its owner is @p obj.
+        // Starts effect `effectId` on `from`, pointing at `to` (on != 0), or ends the running one.
+        void bindLink(int on, int effectId, CChainActor* from, CChainActor* to, int soundId);
+        // Ends the effect when it points at object `obj`.
         void unlinkOnOwnerMatch(u32 obj);
 
-        //0x0: vtable
-        //0x0-4: IObjectInfo
-        CfObjectEff* unk4;   // bound effect (its mListener points back here)
-        CChainActor* unk8;   // linked chain actor (owner of the bound effect)
+        CfObjectEff* mEffect; // 0x4 running effect; its mListener points back here
+        CChainActor* mNext;   // 0x8 actor the effect points at
     };
 }
 
@@ -36,21 +33,6 @@ void* chainResolveMemberPtr(u32 cls, cf::CfObjectActor* actor);
 void* chainResolveMemberFromSrc(u32 cls, cf::CChainActor* src);
 int chainUnbindMatchingObjects(s32 id, u32 p2);
 
-
-// Effect linkage / registry shapes (global scope members of this TU).
-
-// Singleton chain manager returned by getEffectObjList.
-struct CChainManager {
-    u32 field_00;                        //0x0
-    struct CChainNode* field_04;         //0x4: head of circular node list
-};
-
-// Node in the manager's circular list.
-struct CChainNode {
-    struct CChainNode* field_00;         //0x0: next
-    u32 field_04;                        //0x4
-    void* field_08;                      //0x8: object pointer
-};
 
 // TU-private imports for kyoshin/cf/chain/CChainEffect.cpp (moved out of the public
 // CChainEffect.hpp, which keeps the classes).

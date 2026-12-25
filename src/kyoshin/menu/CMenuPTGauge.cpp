@@ -236,7 +236,7 @@ void CMenuPTGauge::Move() {
 
         bm = cf::CBattleManager::getInstance();
         s32 flag;
-        u8 byte = bm->mChain.unk0[2];
+        u8 byte = bm->mChain.mHead.mState;
         u16 lowerByte = byte;
         u32 upperByte = byte;
         flag = 0;
@@ -412,7 +412,7 @@ void CMenuPTGauge::PTGaugeSpecUp(s32 partyVal) {
     // keep the special animation running and skip the reset below.
     cf::CBattleManager* bm = cf::CBattleManager::getInstance();
     int flag;
-    u8 chain = bm->mChain.unk0[2]; // chain value byte at +0x1aa
+    u8 chain = bm->mChain.mHead.mState;
     // Differently-typed copies keep MWCC from folding the range check.
     u16 lowerByte = chain;
     u32 upperByte = chain;

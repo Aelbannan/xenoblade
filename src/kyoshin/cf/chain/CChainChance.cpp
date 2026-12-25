@@ -29,15 +29,15 @@ namespace cf { class CfObjectActor; }
 #include "kyoshin/cf/chain/CChainActorInline.hpp"
 #include "kyoshin/cf/CActParamAnimGame.hpp"
 
-// Successful chains in a row since the last threshold report.
+// Members that had their turn in the running chain.
 static int sChainActorEventCount = 1;
 
-// Base chance per number of statuses on the target.
+// Base chance by tension level.
 static const u16 sStatusChanceTable[8] = { 0, 15, 20, 25, 30 };
 // Playback rate of the chain sound per step.
 static const f32 sChainSoundRates[4] = { 1.0f, 1.2f, 1.4f, 1.6f };
 
-// When the chain flag bit 1 is set, query a value and emit threshold events.
+// Counts the chains the party has started and reports the 1st, 50th, 200th and 1000th.
 void Chain_EmitThresholdEvents(cf::CfObjectActor* actor) {
     if (actor->cf::CfObject::mKindFlags & cf::CfObject::KIND_PC) {
         u32 v = SysWinLog_BumpEventValue(0x2f, 1);
@@ -58,8 +58,7 @@ void Chain_EmitThresholdEvents(cf::CfObjectActor* actor) {
 }
 
 
-// Emits chain-tally threshold events based on the accumulated counter.
-// Thresholds 0xBB8/0x7530/0x186A0 queue SysWin events 0x33/0x34/0x35.
+// Reports a total damage above 3000, 30000 and 100000.
 void Chain_EmitTallyEvents(unsigned int param) {
     if (param >= 0xBB8) {
         SysWinLog_QueueEvent(0x33);
@@ -87,62 +86,54 @@ void Chain_EmitCountEvents(cf::CfObjectActor* actor) {
 
 
 
-// Resets the chain-chance state: clears the chain count, both step counters
-// and the step flag byte.
 void cf::CChainChance::reset() {
-    mTimer.unk0 = 0;
-    mField08 = 0;
-    mField0A = 0;
-    mField0C = 0;
+    mWait.mFrames = 0;
+    mRollCount = 0;
+    mSoundStep = 0;
+    mIsPerfect = 0;
 }
 
 
-// Decrements the chain count; plays the indexed chain sound at the wrap
-// point and advances the step counters (field_8 / field_A wraps at 4).
+// Each time the wait runs out: plays the next, higher sound of the roll.
 void cf::CChainChance::tickCount() {
     int flag;
-    s16 count = mTimer.unk0;
+    s16 count = mWait.mFrames;
     if (count < 1) {
         flag = 0;
     } else {
         count--;
-        mTimer.unk0 = count;
+        mWait.mFrames = count;
         flag = count <= 0;
     }
     if (flag != 0) {
-        float snd = sChainSoundRates[mField0A];
+        float snd = sChainSoundRates[mSoundStep];
         CUICfManager::queueZealMenu(3, snd);
-        // Both counters are read before either store; the wrap check uses
-        // the already-updated field0A value.
-        int nextB = mField08 + 1;
-        int nextA = mField0A + 1;
-        mField0A = nextA;
-        mField08 = nextB;
-        if ((s16)nextA >= 4) mField0A = 3;
+        int nextB = mRollCount + 1;
+        int nextA = mSoundStep + 1;
+        mSoundStep = nextA;
+        mRollCount = nextB;
+        if ((s16)nextA >= 4) mSoundStep = 3;
     }
 }
 
 
-// Rolls the chain activation; on success sets the chain count to 0xa.
-// The roll takes this call's own (this, target, source) unchanged, so no
-// argument moves precede the bl.
+// Rolls whether the chain goes on; if so, waits 10 frames before the sounds.
 int cf::CChainChance::rollActivation(cf::CfObjectActor* target, cf::CfObjectActor* source) {
     if (checkChanceRoll(target, source) != 0) {
         chainResolveMemberPtr(0xc3, 0);
-        mTimer.unk0 = 0xa;
+        mWait.mFrames = 0xa;
         return 1;
     }
     return 0;
 }
 
 
-// Rolls the dice on continuing the chain from @p objA to @p objB. The chance is
-// the sum of a base per status on objA, objA's status table entry 0x6B, 20
-// points when the step flag is set (it is consumed), and the affinity of the
+// Rolls whether the chain goes on from objA to objB. The chance is the sum of a base by the tension of objA,
+// its status value 0x6B, 20 points after a perfect button press (used up here), and the affinity of the
 // pair: up to 30 points for the first 5000, then up to 20 for the rest.
 int cf::CChainChance::checkChanceRoll(cf::CfObjectActor* objA,
                                       cf::CfObjectActor* objB) {
-    if (mField08 >= 15) {
+    if (mRollCount >= 15) {
         return 0;
     }
     u16 base = sStatusChanceTable[objA->getTensionLevel()];
@@ -151,8 +142,8 @@ int cf::CChainChance::checkChanceRoll(cf::CfObjectActor* objA,
     u16 bonus = objA->getStatusTable() != 0
                     ? objA->getStatusTable()->SumValues(0x6b)
                     : 0;
-    int step = mField0C ? 20 : 0;
-    mField0C = 0;
+    int step = mIsPerfect ? 20 : 0;
+    mIsPerfect = 0;
 
     if (affinity > 5000) {
         capped = 5000;
@@ -168,17 +159,15 @@ int cf::CChainChance::checkChanceRoll(cf::CfObjectActor* objA,
 }
 
 
-// Reads the current pad press. If a chain-trigger button is held, performs the
-// action selected by getZealResult; writes result to *out and returns 1.
-int cf::CChainChance::readPadAction(u8* out){
-    if (mTimer.unk0 > 0) return 0;
+// Reads the button of the burst affinity prompt. Returns whether it was pressed; *out is the result.
+int cf::CChainChance::readButton(u8* out){
+    if (mWait.mFrames > 0) return 0;
     CMenuZeal* sel = GetZealObjPtr();
     if (sel == 0) {
         *out = 0;
         return 1;
     }
     CPad* pad = cf::CfGameManager::getCurrentPad();
-    // The chain-trigger pad bit depends on controller type (classic vs wii).
     u32 bit = (cf::CfGameManager::isClassicController(-1) != 0)
                   ? (pad->mPressedButtonFlags >> 22) & 1
                   : (pad->mPressedButtonFlags >> 5) & 1;
@@ -186,17 +175,17 @@ int cf::CChainChance::readPadAction(u8* out){
         int action = sel->getZealResult();
         switch (action) {
         default:
-            mField0C = 0;
+            mIsPerfect = 0;
             *out = 0;
             return 1;
         case 1:
             chainResolveMemberPtr(0xca, 0);
-            mField0C = 0;
+            mIsPerfect = 0;
             *out = 1;
             return 1;
         case 2:
             chainResolveMemberPtr(0xc9, 0);
-            mField0C = 1;
+            mIsPerfect = 1;
             *out = 1;
             return 1;
         }

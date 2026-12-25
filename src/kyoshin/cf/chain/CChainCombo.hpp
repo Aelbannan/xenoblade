@@ -25,24 +25,24 @@ namespace cf {
 
 class CfObjectActor;
 
-/* Chain arts combo tracker. Size 0x18. Polymorphic after its members, so the
+/* Counts arts of one colour in a row. Size 0x18. Polymorphic after its members, so the
    vptr sits at 0x14; the dtor is inline (retail keeps only a weak copy) and
    the 0xC-byte vtable is emitted here, next to the out-of-line constructor. */
 struct CChainCombo {
-    int mArtsType;   // 0x0 - last arts category byte (0..8)
-    int mComboCount; // 0x4 - steps 0..5
+    int mArtsType;   // 0x0 colour of the last art (CAttackParam::mChainType, 0..8)
+    int mComboCount; // 0x4 up to 5
     bool mPending;   // 0x8 - set externally; consumed by payout
     u8 pad9[3];
     CChainGauge mGauge; // 0xC - chain gauge pair
 
     CChainCombo();
     virtual ~CChainCombo() {}
-    void func1();
+    void reset(); // name-guess
     // name-guess: update. Counts consecutive arts of one category (up to 5)
     // and sets the gauge from the count.
     void update(CfObjectActor* actor);
-    // name-guess: payout. Pays a random second-gauge bonus to the actor's
-    // owner when a payout is pending.
+    // name-guess: payout. When one is pending, adds a random amount to the faint
+    // gauge of the actor's target.
     void payout(CfObjectActor* actor);
 };
 

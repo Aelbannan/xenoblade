@@ -38,7 +38,7 @@ namespace cf {
         for (reslist<CChainActor*>::iterator it = mChainActorList.begin(), end = mChainActorList.end();
              it != end; ++it) {
             CChainActor* actor = *it;
-            if (obj == actor->unk0) return actor;
+            if (obj == actor->mObj) return actor;
         }
         return 0;
     }
@@ -48,8 +48,8 @@ namespace cf {
         // Detach every node of the freshly reserved list through the real
         // reslist API (reslist::clear -> _reslist_base::clearList).
         mChainActorList.clear();
-        unk0.resetIndices();
-        unk1DA8[0] = 0;
+        mPool.resetIndices();
+        mIsMoveLocked = 0;
     }
 
 
@@ -76,17 +76,17 @@ void cf::CChainActorList::ClearAll() {
         reslist<cf::CChainActor*>::iterator cur = it++;
         mChainActorList.erase(cur);
     }
-    unk0.resetIndices();
-    unk1DA8[0] = 0;
+    mPool.resetIndices();
+    mIsMoveLocked = 0;
 }
 
 
 
-// Removes every reslist actor whose referenced object is dead.
+// Removes the actors whose object is gone.
 void cf::CChainActorList::SweepDeadActors() {
     _reslist_node<cf::CChainActor*>* node = mChainActorList.mStartNodePtr->mNext;
     while (node != mChainActorList.mStartNodePtr) {
-        cf::CfObjectActor* obj0 = node->mItem->unk0;
+        cf::CfObjectActor* obj0 = node->mItem->mObj;
         if (isLiveObject(static_cast<cf::CfObjectMove*>(obj0)) == 0) {
             cf::CChainActor* actor = node->mItem;
             actor->detach();
@@ -127,7 +127,7 @@ void cf::CChainActorList::RebuildLinks() {
         cf::CChainActor* rest[59];
         int readyCount = 0;
         int restCount = 0;
-        int key = (*it)->getRunKey();
+        int key = (*it)->getTargetId();
         cur = it;
         do {
             (*cur)->update();
@@ -151,23 +151,22 @@ void cf::CChainActorList::RebuildLinks() {
 
 void cf::CChainActorList::FindOrCreateActor(cf::CfObjectActor* obj) {
     if (findActor(obj) == 0) {
-        cf::CChainActor* newActor = unk0.allocActor(obj);
+        cf::CChainActor* newActor = mPool.allocActor(obj);
         InsertOrdered(newActor);
-        if (unk1DA8[0]) {
+        if (mIsMoveLocked) {
             newActor->setMoveLock(1);
         }
     }
 }
 
 
-// Removes the first actor whose unk0 matches @p key: destroys it via
-// vtable[5] and unlinks its reslist node. Returns 1 if found, else 0.
+// Removes the actor of object `key`. Returns whether there was one.
 int cf::CChainActorList::RemoveActor(u32 key) {
     _reslist_node<cf::CChainActor*>* head = mChainActorList.mStartNodePtr;
     _reslist_node<cf::CChainActor*>* node = head->mNext;
     while (node != head) {
         cf::CChainActor* actor = node->mItem;
-        if (key == (u32)actor->unk0) {
+        if (key == (u32)actor->mObj) {
             actor->detach();
             // Pass the node's own item slot: the inlined remove re-reads
             // node->mItem each iteration (retail keeps the node in r31).
@@ -180,13 +179,8 @@ int cf::CChainActorList::RemoveActor(u32 key) {
 }
 
 
-// Inserts @p actor into @p actorList's reslist ordered by the actors' priority
-// values (vtable +0x54): walk from the head until an actor is chainable
-// against @p actor (vtable +0x44), then skip past actors whose priority is
-// <= @p actor's. The sentinel pointer is re-read from @p actorList at every compare
-// (retail never caches it). Uses an empty node slot from the preallocated
-// node array, as reslist::insert does. Retail's symbol is the unmangled C-ABI
-// name CChainActorList::InsertOrdered (call sites must reference it unmangled).
+// Puts the actor behind those that it can chain with and that do not come after it (getSlotType), or at the
+// end. The sentinel is read again at every compare.
 void cf::CChainActorList::InsertOrdered(cf::CChainActor* actor) {
     int myVal = actor->getSlotType();
     _reslist_node<cf::CChainActor*>* pre =
@@ -202,7 +196,6 @@ void cf::CChainActorList::InsertOrdered(cf::CChainActor* actor) {
         }
         pre = pre->mNext;
     }
-    // Take a free node for the actor and link it before @p pre.
     _reslist_node<cf::CChainActor*>* temp = mChainActorList.allocNode(actor);
     temp->mNext = pre;
     temp->mPrev = pre->mPrev;
@@ -226,46 +219,37 @@ void cf::CChainActorList::CollectChainable(cf::CChainMember* other,
 }
 
 
-// For each actor in @p list, ensures it is present in @p actorList's reslist
-// (adding it via CChainActorList::InsertOrdered when missing), then clears @p list.
+// Puts back the members that are not listed any more and empties the member list.
 void cf::CChainActorList::MergeList(cf::CChainMember* list) {
     cf::CChainMember* l = list;
     for (int i = 0; i < (int)l->mCount; i++) {
         cf::CChainActor* actor = (i < (int)list->mCount) ? list->mActors[i] : 0;
-        if (findActor(actor->unk0) == 0)
+        if (findActor(actor->mObj) == 0)
             InsertOrdered(actor);
     }
     list->Clear();
 }
 
 
-// Chain-activation validator
-// when the candidate passes its activation gates AND at least two actors in
-// the list are chainable against it, else 0.
+// Whether object `key` can start a chain: it has stock and usable arts, no status is in the way, and one more
+// actor can join.
 int cf::CChainActorList::CheckActivatable(cf::CfObjectActor* key) {
     cf::CfObjectActor* obj = key;
-    // Locate the actor whose unk0 matches key.
     cf::CChainActor* actor = findActor(key);
     if (actor == 0) return 0;
-    // The candidate must pass its own activation gate (vtable[19]).
     int gate = (actor != 0) ? actor->hasStock() : 0;
     if (gate == 0) return 0;
-    // ... and must be chainable against the key's voice sub-object.
     if (actor->checkReady(
             obj->CObjectParam_getTargetId()) == 0)
         return 0;
-    // ... and must pass the "already chained" anti-gate (vtable[29]).
     if (actor->isLocked() != 0) return 0;
-    // The battle object's probed address must not be in any of three states.
     if (obj->isStatusActive(0xeb) != 0) return 0;
     if (obj->isStatusActive(0xcb) != 0) return 0;
     if (obj->isStatusActive(0xf8) != 0) return 0;
-    // The battle object's arts-selection state must not match the no-chain id.
     if (obj->hasActorStatus(0x1f) != 0) return 0;
     if (obj->mTarget[0]->getAnimModelId() == 0x31)
         return 0;
     if (actor->checkArtsUsable(1) == 0) return 0;
-    // Count how many other actors are chainable against the candidate.
     int count = 0;
     typedef reslist<cf::CChainActor*>::iterator ActorIter;
     for (ActorIter it = mChainActorList.begin();
@@ -280,18 +264,15 @@ int cf::CChainActorList::CheckActivatable(cf::CfObjectActor* key) {
     return count > 1;
 }
 
-// Returns 1 if some reslist actor is a valid chain-activation target, else 0.
-// The target object (actor->unk0) is re-read before each probe so it stays in
-// temps across the isBattleStatusActive calls; only the post-check read lives in a
-// callee-saved register (retail r31), matching the CChainActorList::SweepDeadActors pattern.
+// Whether one of the listed actors is still fit for a chain.
 int cf::CChainActorList::HasValidTarget() {
     _reslist_node<cf::CChainActor*>* node;
     cf::CfObjectActor* obj;
     node = mChainActorList.mStartNodePtr->mNext;
     while (node != mChainActorList.mStartNodePtr) {
-        if (node->mItem->unk0->isStatusActive(0x10c) == 0 &&
-            node->mItem->unk0->isStatusActive(0xf8) == 0) {
-            if (node->mItem->unk0->hasActorStatus(0x801) != 0) return 1;
+        if (node->mItem->mObj->isStatusActive(0x10c) == 0 &&
+            node->mItem->mObj->isStatusActive(0xf8) == 0) {
+            if (node->mItem->mObj->hasActorStatus(0x801) != 0) return 1;
         }
         node = node->mNext;
     }

@@ -47,22 +47,20 @@ namespace cf {
     //size: 0x1F0C?
     class CChain {
     public:
-        // The head sub-object is part of CChain's real layout: the chain
-        // state machine and CBattleManager read these fields through mHead.
         CChain();
-        void AccumGaugeDelta(cf::CChainFlag* flag, float f1);
+        void addDamage(cf::CfObjectActor* target, float damage); // name-guess
         void StartArtsCombo(cf::CfObjectActor* target);
         void TickChain();
         // name-guess: the inline helpers of TickChain.
-        CChainActor* getCurrentActor() { return mChainMember.getActor(mHead.field_0); }
+        CChainActor* getCurrentActor() { return mChainMember.getActor(mHead.mMemberIndex); }
         CfObjectActor* getMemberObject(int index) {
             CChainActor* actor = mChainMember.getActor(index);
-            return actor != 0 ? actor->unk0 : 0;
+            return actor != 0 ? actor->mObj : 0;
         }
-        CfObjectActor* getCurrentObject() { return getMemberObject(mHead.field_0); }
-        s8 getNextIndex() { return mChainMember.stepIndex(mHead.field_0, mHead.field_5); }
+        CfObjectActor* getCurrentObject() { return getMemberObject(mHead.mMemberIndex); }
+        s8 getNextIndex() { return mChainMember.stepIndex(mHead.mMemberIndex, mHead.mIsBackward); }
         // Points every member at the actor's target.
-        void setRunKeys(CChainActor* actor) { mChainMember.setRunKeys(actor->getRunKey()); }
+        void setTargetIds(CChainActor* actor) { mChainMember.setTargetIds(actor->getTargetId()); }
         inline int isChainBroken();
         inline void endChain();
         void AdvanceChainLink();
@@ -75,49 +73,44 @@ namespace cf {
         int ScanGimmickArts();
         int ProbeActorReady(CfObjectActor* target);
 
-        // Battle chain types: 1..0x18.
+        // Whether a chain is running and its members are not leaving yet.
         int isBattleType() {
             int ok = 0;
-            if (cf::CHAIN_STATE_START <= mHead.field_2 &&
-                mHead.field_2 <= cf::CHAIN_STATE_END_VOICES) {
+            if (cf::CHAIN_STATE_START <= mHead.mState &&
+                mHead.mState <= cf::CHAIN_STATE_END_VOICES) {
                 ok = 1;
             }
             return ok;
         }
 
-        // Head fields of CChain used by CChain_TickChain's state machine: the
-        // 0x18-byte head region with typed fields (s8 index bytes, u8 state/flag
-        // bytes, the u32 arts-index word at +0xC and the f32 gauge at +0x14).
+        // State of the running chain. name-guess, except mTargetId.
         struct CChainHeadFields {
-            s8 field_0;      //0x0 current member index
-            s8 field_1;      //0x1 last member index
-            u8 field_2;      //0x2 chain state
-            u8 field_3;      //0x3
-            u8 field_4;      //0x4
-            u8 field_5;      //0x5 chain-direction flag
-            u8 field_6;      //0x6
-            u8 field_7;      //0x7
-            u8 field_8;      //0x8
-            u8 field_9;      //0x9
-            u8 field_A;      //0xA
-            u8 field_B;      //0xB
-            u32 field_C;     //0xC arts index
-            u8 field_10;     //0x10
-            u8 field_11[3];  //0x11
-            f32 field_14;    //0x14 chain gauge
+            s8 mMemberIndex;     //0x0 member that has its turn
+            s8 mLastMemberIndex; //0x1 member before, -1 in the first turn
+            u8 mState;           //0x2 CChainHeadState
+            u8 mHasHit;          //0x3 the art of this turn has hit
+            u8 mIsLastHit;       //0x4 and that was its last hit
+            u8 mIsBackward;      //0x5 the turns go round the other way
+            u8 mIsWaiting;       //0x6 the member has not settled yet
+            u8 mIsFirstRound;    //0x7
+            u8 mIsPcChain;       //0x8 chain of the party, not of enemies
+            u8 field_9;          //0x9 the art fails isArtsUsable(mStType, 1); picks the damage bonus
+            u8 mIsTimedOut;      //0xA no art was usable in this turn
+            u8 field_B;          //0xB
+            u32 mTargetId;       //0xC object id
+            u8 mIsTalentTurn;    //0x10 the member uses its talent art
+            u8 field_11[3];      //0x11
+            f32 mHeading;        //0x14 of the member, to see that it has settled
         };
         void CChain_ResetChainState();
-        void chkActorList(CfObjectActor* actor);
+        void addActor(CfObjectActor* actor);
         void RegisterCombo(CfObjectActor* target);
         void NotifyStateChange(u32 param);
         int ValidateTarget(CfObjectActor* target);
         bool HasMemberEntry(CfObjectActor* target);
         int queryLeaderFlag(CfObjectActor* target);  // name-guess
 
-        union {
-            u8 unk0[0x18];           // legacy byte view still used by menu callers
-            CChainHeadFields mHead;  // typed head member used by the chain state machine
-        };
+        CChainHeadFields mHead; //0x0
         CChainActorList mChainActorList; //0x18
         CChainMember mChainMember; //0x1DC8
         CChainTimer mChainTimer1; //0x1EB4
@@ -129,11 +122,6 @@ namespace cf {
         CErrMesEntry mErrMes; //0x1F14
         void UpdatePerFrame();
     };
-
-    // The battle objects reached through cf::CChainActor::unk0 are
-    // cf::CfObjectActor; call sites use its real bases (CActorParam,
-    // CBattleState, CAIAction, CfObjectMove) directly.
-
 
 }
 

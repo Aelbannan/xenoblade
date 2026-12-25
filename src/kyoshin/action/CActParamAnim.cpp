@@ -34,109 +34,109 @@ CActParamAnim::CActParamAnim() {}
 CActParamAnim::~CActParamAnim() {}
 
 void CActParamAnim::initAnimState() {
-    field04 = 0;
-    owner08 = 0;
-    field0C.clear();
+    mEventReceiver = 0;
+    mInput = 0;
+    mFlags.clear();
     mData.initActParamData(0, 0, 0, 0);
-    field370 = -1;
-    field374 = 0;
-    field378 = 0;
-    field37C = -1;
-    field380 = 9.8f;
-    field384 = 1.0f;
-    field388 = 1.0f;
-    field38C = 1.0f;
-    field390 = 1.0f;
-    field394 = 1.0f;
-    field398 = 1.0f;
-    field39C = 0.0f;
+    mAnimIndex = -1;
+    mMoveState = 0;
+    mSubIndex = 0;
+    mActBranch = -1;
+    mGravity = 9.8f;
+    mFriction = 1.0f;
+    mPlaySpeed = 1.0f;
+    mPlaySpeedScale = 1.0f;
+    mFrameStep = 1.0f;
+    mMoveScale = 1.0f;
+    mAirMoveScale = 1.0f;
+    mFallSpeed = 0.0f;
     mModel = 0;
     mAnim = 0;
-    mVec3A8.x = 0.0f;
-    mVec3A8.y = 0.0f;
-    mVec3A8.z = 0.0f;
-    mVec3B4.x = 0.0f;
-    mVec3B4.y = 0.0f;
-    mVec3B4.z = 0.0f;
-    mVec3C0.x = 0.0f;
-    mVec3C0.y = 0.0f;
-    mVec3C0.z = 0.0f;
-    mAnimDir.x = 0.0f;
-    mAnimDir.y = 0.0f;
-    mAnimDir.z = 0.0f;
-    mVec3D8.x = 0.0f;
-    mVec3D8.y = 1.0f;
-    mVec3D8.z = 0.0f;
-    mVec3E4.x = 0.0f;
-    mVec3E4.y = 0.0f;
-    mVec3E4.z = 0.0f;
-    mAnimOffset.x = 0.0f;
-    mAnimOffset.y = 0.0f;
-    mAnimOffset.z = 0.0f;
-    mGroundNormal.x = 0.0f;
-    mGroundNormal.y = 0.0f;
-    mGroundNormal.z = 0.0f;
-    mVec408.x = 0.0f;
-    mVec408.y = 1.0f;
-    mVec408.z = 0.0f;
-    mRotQuat.x = 0.0f;
-    mRotQuat.y = 0.0f;
-    mRotQuat.z = 0.0f;
-    mRotQuat.w = 1.0f;
-    mTurnAxis.x = ml::CVec3::unitZ.x;
-    mTurnAxis.y = ml::CVec3::unitZ.y;
-    mTurnAxis.z = ml::CVec3::unitZ.z;
-    field430 = 35.0f;
-    field434 = 14.0f;
-    field438 = 1.0f;
-    field43C = 35.0f;
-    field440 = 0.0f;
-    field444 = 0.0f;
-    field448 = 0.0f;
+    mPos.x = 0.0f;
+    mPos.y = 0.0f;
+    mPos.z = 0.0f;
+    mPrevPos.x = 0.0f;
+    mPrevPos.y = 0.0f;
+    mPrevPos.z = 0.0f;
+    mVelocity.x = 0.0f;
+    mVelocity.y = 0.0f;
+    mVelocity.z = 0.0f;
+    mInputMove.x = 0.0f;
+    mInputMove.y = 0.0f;
+    mInputMove.z = 0.0f;
+    mFloorNormal.x = 0.0f;
+    mFloorNormal.y = 1.0f;
+    mFloorNormal.z = 0.0f;
+    mFloorPos.x = 0.0f;
+    mFloorPos.y = 0.0f;
+    mFloorPos.z = 0.0f;
+    mDrift.x = 0.0f;
+    mDrift.y = 0.0f;
+    mDrift.z = 0.0f;
+    mWallDir.x = 0.0f;
+    mWallDir.y = 0.0f;
+    mWallDir.z = 0.0f;
+    mUp.x = 0.0f;
+    mUp.y = 1.0f;
+    mUp.z = 0.0f;
+    mSlopeRot.x = 0.0f;
+    mSlopeRot.y = 0.0f;
+    mSlopeRot.z = 0.0f;
+    mSlopeRot.w = 1.0f;
+    mDownhillDir.x = ml::CVec3::unitZ.x;
+    mDownhillDir.y = ml::CVec3::unitZ.y;
+    mDownhillDir.z = ml::CVec3::unitZ.z;
+    mMaxSpeed = 35.0f;
+    mRunSpeed = 14.0f;
+    mSpeedRate = 1.0f;
+    mMoveKmh = 35.0f;
+    mHeading = 0.0f;
+    mRotY = 0.0f;
+    mMoveLength = 0.0f;
     field44C = 0.0f;
     field450 = 0.0f;
     field454 = 0.0f;
-    field458 = 0.0f;
-    field45C = 0.0f;
-    field460 = 1.0f;
-    field464 = 0.0f;
-    field468 = 6.5f;
-    field46C = 0.0f;
-    field470 = 4.0f;
-    field474 = 4.0f;
-    field478 = 0.0f;
-    field47C = 0.0f;
-    field480 = 0.0f;
-    field484 = 0.0f;
-    field488 = 0.0f;
-    field48C = 0.0f;
-    field490 = 2.0f;
-    field494 = 0.699999988079071f;
-    field498 = 0;
-    field49C = 0.0f;
+    mIdleFrames = 0.0f;
+    mFramesBeforeJump = 0.0f;
+    mJumpHeight = 1.0f;
+    mJumpStartY = 0.0f;
+    mKnockBackSpeed = 6.5f;
+    mKnockBackRotY = 0.0f;
+    mBlowSpeed = 4.0f;
+    mBlowSpeedUp = 4.0f;
+    mBlowRotY = 0.0f;
+    mFloorY = 0.0f;
+    mHoverY = 0.0f;
+    mCollisionOffset = 0.0f;
+    mFallStartY = 0.0f;
+    mAirStepMax = 0.0f;
+    mCollisionHeight = 2.0f;
+    mCollisionRadius = 0.699999988079071f;
+    mLimitAirStep = 0;
+    mHeldPlaySpeed = 0.0f;
     f32 kScale = 17.0f * ml::deg2rad;
-    field4A0 = kScale;
-    field4A4 = kScale;
-    field4A8 = 0x00040000;
-    field4AC = 0;
-    field4B0 = 0;
-    field4B4 = 0;
-    field4B8 = 2;
+    mTurnStep = kScale;
+    mDefaultTurnStep = kScale;
+    mCollisionMask = 0x00040000;
+    mFloorAttr = 0;
+    mDamageFloorAttr = 0;
+    mActionNo = 0;
+    mDamageVariant = 2;
     field4BC = 0;
     field4BD = 0;
-    field4BE = 0;
+    mIsActionLatched = 0;
     field4BF = 0;
-    field4C0 = 0;
-    field4C8 = -1;
-    field4CC = 0.0f;
-    field4D0 = 0.0f;
-    field4D4 = 0;
-    field4D6 = 0;
-    field4D8 = 0;
-    field4DA = 0;
-    field4DC = 0;
-    field4E4 = 0;
-    field4C4 = 0;
+    mLatchedActionNo = 0;
+    mStartBranch = -1;
+    mSlopeAngle = 0.0f;
+    mTurnFrames = 0.0f;
+    mTurnGuard = 0;
+    mActionFrames = 0;
+    mStartFrames = 0;
+    mKnockAwayFrames = 0;
+    mStraightenFrames = 0;
+    mSavedItemVisibility = 0;
+    mStartedActionNo = 0;
 }
 
 CActParamData* CActParamAnim::getAnimChild() {
@@ -146,13 +146,13 @@ CActParamData* CActParamAnim::getAnimChild() {
 
 f32 CActParamAnim::getAnimWalkKmh() {
     CActParamAnim* anim = this;
-    return anim->field43C;
+    return anim->mMoveKmh;
 }
 
 bool CActParamAnim::setAnimSubPos(const ml::CVec3& value) {
-    if (mModel != nullptr && !field0C.test(0x100)) {
+    if (mModel != nullptr && !mFlags.test(0x100)) {
         // Commit the new position to the cached state and the attached sub-object.
-        mVec3A8 = value;
+        mPos = value;
         mModel->getLeafActData()->mPos = value;
         return true;
     }
@@ -160,12 +160,12 @@ bool CActParamAnim::setAnimSubPos(const ml::CVec3& value) {
 }
 
 bool CActParamAnim::setAnimLastPos(const ml::CVec3& value) {
-    field488 = value.y;
-    field0C.set(0x10);
+    mFallStartY = value.y;
+    mFlags.set(0x10);
     bool result;
-    if (mModel != nullptr && !field0C.test(0x100)) {
+    if (mModel != nullptr && !mFlags.test(0x100)) {
         // Commit the new position to the cached state and the attached sub-object.
-        mVec3A8 = value;
+        mPos = value;
         mModel->getLeafActData()->mPos = value;
         result = true;
     } else {
@@ -175,29 +175,29 @@ bool CActParamAnim::setAnimLastPos(const ml::CVec3& value) {
 }
 
 bool CActParamAnim::setTurnAngle(f32 value) {
-    if (getAnimOwner() != NULL && getAnimOwner()->vfunc14() == 0) {
+    if (getAnimOwner() != NULL && getAnimOwner()->isTurnAllowed() == 0) {
         return true;
     }
-    if (!field0C.test(0x20)) {
-        field440 = value;
+    if (!mFlags.test(0x20)) {
+        mHeading = value;
     }
     return true;
 }
 
 
-u32 cf::CtrlBase::vfunc14() {
+u32 cf::CtrlBase::isTurnAllowed() {
     return 1;
 }
 
 bool setTurnScale(CActParamAnim* anim, f32 value) {
-    CActInput* owner = anim->owner08;
-    if (owner == 0 || owner->vfunc14() != 0) {
-        if (!anim->field0C.test(0x20)) {
-            anim->field440 = value;
+    CActInput* owner = anim->mInput;
+    if (owner == 0 || owner->isTurnAllowed() != 0) {
+        if (!anim->mFlags.test(0x20)) {
+            anim->mHeading = value;
         }
     }
-    if (!anim->field0C.test(0x20)) {
-        anim->field444 = value;
+    if (!anim->mFlags.test(0x20)) {
+        anim->mRotY = value;
         if (anim->mModel != NULL) {
             anim->mModel->getLeafActData()->setRot(ml::CVec3(0.0f, anim->getTurnTarget(), 0.0f));
         }
@@ -209,7 +209,7 @@ bool setTurnScale(CActParamAnim* anim, f32 value) {
 void CActParamAnim::attachAnimObj(CScnItemModel* model, CScnItemAnim* anim, u8* mca) {
     this->mModel = model;
     this->mAnim = anim;
-    this->field0C.set(8, 1);
+    this->mFlags.set(8, 1);
     this->mData.initActParamData(this, this, anim, reinterpret_cast<ActParamStackNode*>(mca));
     startAnimSlot(this, 1, 0, -1, 0);
 }
@@ -225,46 +225,46 @@ void CActParamAnim::releaseAnimObj(CScnItemAnim* anim) {
         if (this->mAnim == anim) {
             this->mAnim = this->mData.mKeys1D0[0];
         }
-        this->field374 = 0;
-        this->field37C = -1;
+        this->mMoveState = 0;
+        this->mActBranch = -1;
     }
 }
 
 void CActParamAnim::setAnimOwner(CActInput* val) {
-    this->owner08 = val;
+    this->mInput = val;
 }
 
-// Dead-stripped from retail: only stepAnimState calls it, inlined. Evidence:
+// Dead-stripped from retail: only startFallAnim calls it, inlined. Evidence:
 // retail emits CVec3's += and * float right after setAnimOwner, so a function
 // here was the first to use them.
 // name-guess
 void CActParamAnim::addMove(const ml::CVec3& dir) {
-    mVec3C0 += dir * framesToSeconds(getAnimPlayRate());
+    mVelocity += dir * framesToSeconds(getAnimPlayRate());
 }
 
 f32 CActParamAnim::getAnimPlayRate() {
     CActParamAnim* anim = this;
-    return anim->field390;
+    return anim->mFrameStep;
 }
 
-void setAnimPosVec(CActParamAnim* anim, const ml::CVec3* pos) {
-    anim->mVec3C0 = *pos;
+void setAnimVelocity(CActParamAnim* anim, const ml::CVec3* pos) {
+    anim->mVelocity = *pos;
 }
 
-void CActParamAnim::addAnimHeight(f32 amount) {
+void CActParamAnim::addVelocityY(f32 amount) {
     CActParamAnim* anim = this;
-    f32 animSpeed = anim->field390;
+    f32 animSpeed = anim->mFrameStep;
     f32 frameSeconds = CDeviceVI::getSecPerFrame();
     f32 frameScale = animSpeed * frameSeconds;
-    anim->mVec3C0.y = amount * frameScale + anim->mVec3C0.y;
+    anim->mVelocity.y = amount * frameScale + anim->mVelocity.y;
 }
 
-void CActParamAnim::setAnimHeight(f32 val) {
-    mVec3C0.y = val;
+void CActParamAnim::setVelocityY(f32 val) {
+    mVelocity.y = val;
 }
 
 u32 testAnimMoveBit(const CActParamAnim* anim) {
-    return anim->field0C.test(2);
+    return anim->mFlags.test(2);
 }
 
 float CActParamAnim::getAttachedAnimTime() {
@@ -295,15 +295,15 @@ float CActParamAnim::getAttachedAnimScale() {
 
 void CActParamAnim::setSnapFlags(u32 param1, u32 param2, f32 value) {
     if (param1 != 0) {
-        field480 = value;
-        field0C.set(0x10000);
+        mHoverY = value;
+        mFlags.set(0x10000);
         if (param2 != 0) {
-            field0C.set(0x20000);
+            mFlags.set(0x20000);
         } else {
-            field0C.reset(0x20000);
+            mFlags.reset(0x20000);
         }
     } else {
-        field0C.reset(0x30000);
+        mFlags.reset(0x30000);
     }
 }
 
@@ -333,58 +333,55 @@ int CActParamAnim::callAttachFn(u32 sel) {
     return this->mModel->refreshFadeDist();
 }
 
-u32 CActParamAnim::getAnimChain() {
-    CActInput* ptr = owner08;
+u32 CActParamAnim::getActionNo() {
+    CActInput* ptr = mInput;
     if (ptr != NULL) {
         return ptr->mActionNo;
     }
-    return field4B4;
+    return mActionNo;
 }
 
-// Slot-anim start for a fixed anim id; `seed` initialises the 0x4BD slot
-// selector when it is still unset.
+// Starts slot action `param`; `seed` is the value for field4BD when that is still 0.
 static inline void startSlotAnim(CActParamAnim* anim, u32 param, BOOL seed) {
     int local;
     if (anim->field4BD == 0) {
         anim->field4BD = seed;
     }
-    anim->field0C.reset(0x200);
+    anim->mFlags.reset(0x200);
     u32 ret = anim->mData.evalParamBySlot(&local, param, anim->field4BD,
                               anim->mData.getModelId() == 1 && !anim->mData.mSubA.mField00.test(0x10) &&
                                   !anim->mData.mSubA.mField00.test(0x8));
     anim->switchSubAnim(local, ret, anim->mData.mSubA.mAnim34, 0);
-    anim->field0C.reset(0x200);
+    anim->mFlags.reset(0x200);
 }
 
-// startAnimSlot: start slot anim `anim` (ids 0x2D/0x2E fall back to anim 2
-// while the delayed anim is armed). `noBlend` skips the blend-in, `tag` is
-// held in +0x4C8 while the anim starts, `seed` initialises the 0x4BD slot
-// selector. Anim 3 (the turn) also derives the turn rate from the heading
-// delta.
+// Starts slot action `anim` (0x2D and 0x2E become action 2 while an action waits for its frame). `noBlend` skips
+// the blend-in, `tag` is the branch that startIfActBranch sees while the action starts, `seed` the value for
+// field4BD when that is still 0. Action 3, the turn, spreads the rest of the turn over 20 frames.
 void startAnimSlot(CActParamAnim* obj, u32 anim, u32 noBlend, s32 tag, int seed) {
     if (anim == 0) return;
-    if (obj->field0C.test(0x40000) && anim == 0x12) return;
-    if (obj->field4BE != 0 && anim - 0x2D <= 1) {
+    if (obj->mFlags.test(0x40000) && anim == 0x12) return;
+    if (obj->mIsActionLatched != 0 && anim - 0x2D <= 1) {
         obj->mData.clearParamTags();
         startSlotAnim(obj, 2, !obj->mData.hasParamSubObjB());
         return;
     }
-    obj->field4C8 = tag;
+    obj->mStartBranch = tag;
     if (anim == 3) {
-        f32 delta = obj->field440 - obj->getTurnTarget();
+        f32 delta = obj->mHeading - obj->getTurnTarget();
         while (ml::pi <= delta) delta -= ml::tau;
         while (delta < -ml::pi) delta += ml::tau;
-        obj->field4D0 = 20.0f;
-        obj->field4A0 = ml::math::abs(delta) / 20.0f;
+        obj->mTurnFrames = 20.0f;
+        obj->mTurnStep = ml::math::abs(delta) / 20.0f;
     }
     obj->mData.saveParamShadow();
     if (obj->field4BD == 0) {
         obj->field4BD = seed;
     }
     if (noBlend != 0) {
-        obj->field0C.set(0x200);
+        obj->mFlags.set(0x200);
     } else {
-        obj->field0C.reset(0x200);
+        obj->mFlags.reset(0x200);
     }
     obj->mData.resetParamShorts();
     int local;
@@ -392,9 +389,9 @@ void startAnimSlot(CActParamAnim* obj, u32 anim, u32 noBlend, s32 tag, int seed)
                               obj->mData.getModelId() == 1 && !obj->mData.mSubA.mField00.test(0x10) &&
                                   !obj->mData.mSubA.mField00.test(0x8));
     obj->switchSubAnim(local, ret, obj->mData.mSubA.mAnim34, noBlend);
-    obj->field0C.reset(0x200);
+    obj->mFlags.reset(0x200);
     obj->mData.clearParamShadow();
-    obj->field4C8 = -1;
+    obj->mStartBranch = -1;
 }
 
 f32 wrapAnglePi(f32 value) {
@@ -405,22 +402,18 @@ f32 wrapAnglePi(f32 value) {
 }
 
 // Null-check guards: early return on null, otherwise dispatch into view pipeline
-void CActParamAnim::setBlendGate(s32 param) {
+void CActParamAnim::setKnockedAway(s32 param) {
     CActParamAnim* anim = this;
     if (param != 0) {
-        anim->field0C.set(0x04000000);
-        anim->field4DA = 30;
+        anim->mFlags.set(0x04000000);
+        anim->mKnockAwayFrames = 30;
         return;
     }
-    anim->field0C.reset(0x04000000);
+    anim->mFlags.reset(0x04000000);
 }
 
-// startAnimDual: start anim `param` on the child data block. Ids below 0x68
-// are slot anims (evaluated by evalParamBySlot), the rest chained anims
-// (evalParamChain); id 0 is a no-op. Defined ahead of the start/fire gates so
-// MWCC's -inline auto expands it into each of them. The blend gate is passed
-// as a single boolean argument, which is what makes MWCC materialize the
-// other call arguments first and re-read the members off r31.
+// Starts action `param`: ids below 0x68 are slots, higher values point at a record of the action data, 0 does
+// nothing. Defined ahead of the start conditions, which inline it.
 void CActParamAnim::startAnimDual(u32 param) {
     int localSmall;
     int localBig;
@@ -428,24 +421,24 @@ void CActParamAnim::startAnimDual(u32 param) {
         if (param < 0x68) {
             // The 0x40000 guard flag skips the anim start while the requested
             // anim is 0x12.
-            if (!(field0C.test(0x40000) && param == 0x12)) {
+            if (!(mFlags.test(0x40000) && param == 0x12)) {
                 if (field4BD == 0) {
                     field4BD = 0;
                 }
-                field0C.reset(0x200);
+                mFlags.reset(0x200);
                 u32 ret = mData.evalParamBySlot(&localSmall, param, field4BD,
                                           mData.getModelId() == 1 &&
                                               !mData.testAnimBit4() &&
                                               !mData.testAnimBit3());
                 switchSubAnim(localSmall, ret, mData.getAnim(), 0);
-                field0C.reset(0x200);
+                mFlags.reset(0x200);
             }
         } else {
             u32 ret = mData.evalParamChain(&localBig, reinterpret_cast<CActParamRec*>(param),
                                      mData.mSubA.mField08 == 1 && !mData.testAnimBit4() &&
                                          !mData.testAnimBit3(),
                                      0);
-            switchSubAnim(localBig, ret, mData.getAnim(), field0C.test(0x200));
+            switchSubAnim(localBig, ret, mData.getAnim(), mFlags.test(0x200));
         }
     }
 }
@@ -472,16 +465,16 @@ void CActParamAnim::switchSubAnim(u32 param, u32 sel, CScnItemAnim* anim,
     f32 prevBlend = getAttachedAnimTime();
     f32 blendTime = getAttachedAnimRate();
 
-    if (this->field0C.test(1)) {
+    if (this->mFlags.test(1)) {
         // Rewind the previous anim's playback offset before switching.
         if (this->mData.mSubA.mField00.test(0x1000))
-            this->mModel->setLeafDist7B0(-this->field49C);
+            this->mModel->setLeafDist7B0(-this->mHeldPlaySpeed);
         else
-            this->mModel->setLeafDist7B0(this->field49C);
-        this->field0C.reset(1);
+            this->mModel->setLeafDist7B0(this->mHeldPlaySpeed);
+        this->mFlags.reset(1);
     }
 
-    this->field37C = -1;
+    this->mActBranch = -1;
     f32 blendFrames =
         this->mData.getParamFloatByName(sel);
     if (useDefaultScale != 0) blendFrames = 0.0f;
@@ -520,15 +513,15 @@ void CActParamAnim::switchSubAnim(u32 param, u32 sel, CScnItemAnim* anim,
                                   (sel != 0) ? this->mData.mSubB.mShort7C : this->mData.mSubA.mShort7C);
     }
 
-    this->field370 = param;
+    this->mAnimIndex = param;
     f32 leafRate = 1.0f;
     if (this->mData.mSubA.mField00.test(0x4)) {
         leafRate = this->getModelScale();
         f32 rate = this->getAnimPlayRate();
         f32 kmh = this->mData.mFloat14;
-        leafRate = this->field448 / (kmhToMps(kmh) * framesToSeconds(rate)) / leafRate;
+        leafRate = this->mMoveLength / (kmhToMps(kmh) * framesToSeconds(rate)) / leafRate;
     }
-    f32 rateScaled = leafRate * this->getAnimSpeedScale() * this->getLeafScale();
+    f32 rateScaled = leafRate * this->getPlaySpeed() * this->getPlaySpeedScale();
     if (this->mData.mSubA.mField00.test(0x1000)) rateScaled = -rateScaled;
     this->mModel->setLeafDist7B0(rateScaled);
 
@@ -539,67 +532,67 @@ void CActParamAnim::switchSubAnim(u32 param, u32 sel, CScnItemAnim* anim,
         this->mModel->refreshFlag8(prevBlend * t / blendTime);
     }
 
-    if (this->field370 == (s32)param) {
+    if (this->mAnimIndex == (s32)param) {
         f32 modelScale = this->getModelScale();
         f32 leafRate2 = 1.0f;
         if (this->mData.mSubA.mField00.test(0x4)) {
             f32 rate = this->getAnimPlayRate();
             f32 kmh = this->mData.mFloat14;
-            leafRate2 = this->field448 / (kmhToMps(kmh) * framesToSeconds(rate)) / modelScale;
+            leafRate2 = this->mMoveLength / (kmhToMps(kmh) * framesToSeconds(rate)) / modelScale;
         }
         if (this->mData.mSubA.mField00.test(0x1000)) leafRate2 = -leafRate2;
-        this->mModel->setLeafDist7B0(leafRate2 * this->getAnimSpeedScale() * this->getLeafScale());
+        this->mModel->setLeafDist7B0(leafRate2 * this->getPlaySpeed() * this->getPlaySpeedScale());
     }
 
     if (this->mData.mSubA.mField00.test(0x80)) {
         // Remaining turn in [-pi, pi) spread over the anim's length.
-        f32 diff = wrapAnglePi(this->field440 - this->getTurnTarget());
+        f32 diff = wrapAnglePi(this->mHeading - this->getTurnTarget());
         f32 absDiff = ml::math::abs(diff);
         f32 len = getAttachedAnimRate();
-        this->field4A0 = absDiff / len;
-        this->field4D0 = getAttachedAnimRate();
-    } else if (0.0f == this->field4D0) {
-        this->field4A0 = this->field4A4;
+        this->mTurnStep = absDiff / len;
+        this->mTurnFrames = getAttachedAnimRate();
+    } else if (0.0f == this->mTurnFrames) {
+        this->mTurnStep = this->mDefaultTurnStep;
     }
 
     bool left = this->mData.mSubA.mField04.test(0x100000) && !this->mData.mSubA.mField00.test(0x200000);
     if (left) aimAtActorPos();
 
-    if (this->field0C.test(0x2000000)) {
+    if (this->mFlags.test(0x2000000)) {
         if (this->mData.mField25C == NULL) {
-            if (this->mModel != NULL) this->mModel->vfunc64(this->field4E4);
-            this->field0C.reset(0x2000000);
+            if (this->mModel != NULL) this->mModel->vfunc64(this->mSavedItemVisibility);
+            this->mFlags.reset(0x2000000);
         }
     } else if (this->mData.mField25C != NULL) {
-        this->field0C.set(0x2000000);
+        this->mFlags.set(0x2000000);
         if (this->mModel != NULL) {
-            this->field4E4 = this->mModel->vfunc68();
+            this->mSavedItemVisibility = this->mModel->vfunc68();
             this->mModel->vfunc64(this->mData.mField25C[8]);
         }
     }
 
-    if (this->mData.mField1C >= 0) this->field374 = this->mData.mField1C;
+    if (this->mData.mField1C >= 0) this->mMoveState = this->mData.mField1C;
 
     bool entered = !this->mData.mSubA.mField04.test(0x20) && this->mData.mSubA.mField00.test(0x20);
-    if (entered && !this->field0C.test(0x4000000)) {
-        this->field45C = this->field44C;
-        this->field0C.reset(0x1000);
-        this->field464 = this->mVec3A8.y;
+    if (entered && !this->mFlags.test(0x4000000)) {
+        this->mFramesBeforeJump = this->field44C;
+        this->mFlags.reset(0x1000);
+        this->mJumpStartY = this->mPos.y;
     }
 
     this->mData.walkParamType9();
     this->field4BD = 0;
-    this->field4D6 = 0;
-    this->field4BE = 0;
+    this->mActionFrames = 0;
+    this->mIsActionLatched = 0;
     this->field4BF = 0;
-    this->field4C0 = 0;
+    this->mLatchedActionNo = 0;
     if ((sel != 0 || this->mModel->mChrAnim.ChildIdsDiffer() == 0) &&
         (sel == 0 || this->mModel->mChrAnim.IsComplete() == 0)) {
         u32 pair = 1;
         if (sel == 0) pair = 0;
         this->mData.flushParamPair(pair);
     }
-    this->field4C4 = 0;
+    this->mStartedActionNo = 0;
 }
 
 void CActParamAnim::aimAtActorPos() {}
@@ -614,34 +607,31 @@ u32 CActParamAnim::getAnimModelId() {
 // Anim-stopped test shared by the start gates and the heading/leaf updates:
 // no owner, zero anim speed, or a spent scaled remaining time.
 static inline BOOL isAnimStopped(const CActParamAnim* anim) {
-    if (anim->owner08 == NULL) return TRUE;
-    f32 speed = anim->field394;
+    if (anim->mInput == NULL) return TRUE;
+    f32 speed = anim->mMoveScale;
     if (0.0f == speed) return TRUE;
-    return anim->owner08->mMoveRate * anim->field430 < 0.1f;
+    return anim->mInput->mMoveRate * anim->mMaxSpeed < 0.1f;
 }
 
-// Per-frame movement-direction update. Zeroes the anim offset triple
-// (+0x3CC/+0x3D0/+0x3D4), takes the heading (+0x440) from the owner's stored
-// value or from the model's frame-to-frame move, wraps it, and writes the
-// sin/cos-scaled move offsets back into the triple.
-void CActParamAnim::blendAnimHeading() {
+// Turns the input of the controller into the heading and the step of this frame. The heading is absolute, or
+// relative to the direction the camera looks in.
+void CActParamAnim::updateInputMove() {
     ml::CVec3 res(ml::CVec3::zero);
-    this->mAnimDir.set(ml::CVec3::zero);
-    if (this->owner08 == NULL) return;
-    this->owner08->updateInput();
-    // The 0x274 flag suppresses the whole update unless the 0x270 override
-    // bit is also set.
+    this->mInputMove.set(ml::CVec3::zero);
+    if (this->mInput == NULL) return;
+    this->mInput->updateInput();
+    // The action holds the actor still.
     bool suppressed = this->mData.mSubA.mField04.test(0x100000) && !this->mData.mSubA.mField00.test(0x200000);
     if (suppressed) return;
 
-    f32 saved = this->owner08->mMoveAngle;
-    if (this->owner08->vfunc10() != 0) {
+    f32 saved = this->mInput->mMoveAngle;
+    if (this->mInput->isMoveAngleAbsolute() != 0) {
         // While running, adopt the owner's heading; once stopped fall back
-        // to field444 under the hold flag.
+        // to mRotY under the hold flag.
         if (!isAnimStopped(this)) {
-            this->field440 = saved;
-        } else if (this->field0C.test(0x400)) {
-            this->field440 = this->field444;
+            this->mHeading = saved;
+        } else if (this->mFlags.test(0x400)) {
+            this->mHeading = this->mRotY;
         }
     } else if (!isAnimStopped(this)) {
         // Take the heading from the horizontal direction the camera looks in.
@@ -651,54 +641,54 @@ void CActParamAnim::blendAnimHeading() {
         dir.y = 0.0f;
         if (!dir.isZero()) {
             dir.normalizeSub();
-            this->field440 = ml::math::atan2Rad(dir.x, dir.z) - saved;
+            this->mHeading = ml::math::atan2Rad(dir.x, dir.z) - saved;
         }
     }
 
     // Clear the one-shot heading-hold flag.
-    if (this->field0C.test(0x400)) {
-        this->field0C.reset(0x400);
+    if (this->mFlags.test(0x400)) {
+        this->mFlags.reset(0x400);
     }
     // Wrap the heading into [-pi, pi].
-    if (this->field440 > ml::pi) this->field440 -= ml::tau;
-    if (this->field440 < -ml::pi) this->field440 += ml::tau;
+    if (this->mHeading > ml::pi) this->mHeading -= ml::tau;
+    if (this->mHeading < -ml::pi) this->mHeading += ml::tau;
     // Distance from the target angle, wrapped to [-pi, pi].
-    f32 d = wrapAnglePi(this->field440 - this->getTurnTarget());
+    f32 d = wrapAnglePi(this->mHeading - this->getTurnTarget());
     f32 m = (f32)__fabs((f64)(d * ml::rad2deg));
     if (m > 180.0f) m -= 180.0f;
     if (m <= 1.0f) {
         // Close enough to the target: count the guard down.
-        s16 g = this->field4D4;
-        if (g > 0) this->field4D4 = g - 1;
+        s16 g = this->mTurnGuard;
+        if (g > 0) this->mTurnGuard = g - 1;
     } else {
-        this->field4D4 = 3;
+        this->mTurnGuard = 3;
     }
     f32 speed = 0.0f;
-    if (this->owner08->mMoveRate * this->field430 >= 0.1f) {
-        speed = this->owner08->mMoveRate * this->field394;
+    if (this->mInput->mMoveRate * this->mMaxSpeed >= 0.1f) {
+        speed = this->mInput->mMoveRate * this->mMoveScale;
     }
-    res.x = speed * ml::math::sin(this->field440) * (1000.0f * this->getAnimWalkKmh() / 3600.0f) *
+    res.x = speed * ml::math::sin(this->mHeading) * (1000.0f * this->getAnimWalkKmh() / 3600.0f) *
             (this->getAnimPlayRate() * CDeviceVI::getSecPerFrame());
-    res.z = speed * ml::math::cos(this->field440) * (1000.0f * this->getAnimWalkKmh() / 3600.0f) *
+    res.z = speed * ml::math::cos(this->mHeading) * (1000.0f * this->getAnimWalkKmh() / 3600.0f) *
             (this->getAnimPlayRate() * CDeviceVI::getSecPerFrame());
 
     if (!this->mData.mSubA.mField00.test(0x100)) return;
-    if (this->field0C.test(0x2)) {
-        this->mAnimDir = res;
+    if (this->mFlags.test(0x2)) {
+        this->mInputMove = res;
     } else if (this->mData.testAnimBit5()) {
         // Curved-turn branch: the offsets swing with the turn radius.
-        f32 amp = 0.45000002f * (speed * kmhToMps(this->field43C));
-        this->mAnimDir.x = amp * ml::math::sin(this->field440) * this->getSwingScale();
-        this->mAnimDir.z = amp * ml::math::cos(this->field440) * this->getSwingScale();
-        nw4r::math::VEC3Scale(this->mAnimDir, this->mAnimDir, this->getAnimPlayRate() * CDeviceVI::getSecPerFrame());
-        this->field440 = this->getTurnTarget();
+        f32 amp = 0.45000002f * (speed * kmhToMps(this->mMoveKmh));
+        this->mInputMove.x = amp * ml::math::sin(this->mHeading) * this->getAirMoveScale();
+        this->mInputMove.z = amp * ml::math::cos(this->mHeading) * this->getAirMoveScale();
+        nw4r::math::VEC3Scale(this->mInputMove, this->mInputMove, this->getAnimPlayRate() * CDeviceVI::getSecPerFrame());
+        this->mHeading = this->getTurnTarget();
     } else {
-        this->mAnimDir = res;
+        this->mInputMove = res;
     }
 }
 
 
-void CActParamAnim::updateLeafDist() {
+void CActParamAnim::updatePlaySpeed() {
     if (this->mData.mSubA.mField00.test(0x8)) {
         f32 v = this->field450 + this->getAnimPlayRate();
         this->field44C = 0.0f;
@@ -714,27 +704,27 @@ void CActParamAnim::updateLeafDist() {
         }
     }
     if (isAnimStopped(this)) {
-        this->field458 = this->field458 + this->getAnimPlayRate();
+        this->mIdleFrames = this->mIdleFrames + this->getAnimPlayRate();
     } else {
-        this->field458 = 0.0f;
+        this->mIdleFrames = 0.0f;
     }
     if (this->mModel != NULL) {
         if (this->mData.mSubA.mField00.test(0x4)) {
             if (this->getAnimPlayRate()) {
                 f32 divisor;
-                if (this->field0C.test(0x10000)) {
+                if (this->mFlags.test(0x10000)) {
                     divisor = 1.0f;
                 } else {
                     divisor = this->mModel->mScale.x;
                 }
-                f32 rate = this->field390;
+                f32 rate = this->mFrameStep;
                 f32 kmh = this->mData.mFloat14;
-                f32 scale = this->field388;
-                f32 scale2 = this->field38C;
+                f32 scale = this->mPlaySpeed;
+                f32 scale2 = this->mPlaySpeedScale;
                 f32 step = rate * CDeviceVI::getSecPerFrame();
                 f32 dist = kmhToMps(kmh);
                 dist *= step;
-                f32 value = scale2 * (scale * (this->field448 / dist)) / divisor;
+                f32 value = scale2 * (scale * (this->mMoveLength / dist)) / divisor;
                 if (this->mData.mSubA.mField00.test(0x1000)) {
                     this->mModel->setLeafDist7B0(-value);
                 } else {
@@ -744,51 +734,50 @@ void CActParamAnim::updateLeafDist() {
                 this->mModel->setLeafDist7B0(0.0f);
             }
         } else if (this->mData.mSubA.mField00.test(0x1000)) {
-            f32 scale = this->field388;
-            f32 scale2 = this->field38C;
+            f32 scale = this->mPlaySpeed;
+            f32 scale2 = this->mPlaySpeedScale;
             this->mModel->setLeafDist7B0(-scale * scale2);
         } else {
-            f32 scale2 = this->field38C;
-            f32 scale = this->field388;
+            f32 scale2 = this->mPlaySpeedScale;
+            f32 scale = this->mPlaySpeed;
             this->mModel->setLeafDist7B0(scale * scale2);
         }
     }
 }
 
-void CActParamAnim::setAnimCount(u32 value) {
-    field374 = value;
+void CActParamAnim::setMoveState(u32 value) {
+    mMoveState = value;
 }
 
 void CActParamAnim::tickAnimFrame() {
-    if (this->field0C.test(0x800)) return;
+    if (this->mFlags.test(0x800)) return;
     if (this->mModel != 0) {
         // The sub-object's current position is read as ints and re-floated
         // (retail: fctiwz + int-to-float conversion) before the state sync call.
         f32 v1 = (f32)(s32)this->mModel->getLeafAnimDist4();
         f32 v2 = (f32)(s32)this->mModel->getLeafAnimDist();
         this->mData.updateParamFloats(v2, v1);
-        f32 rate = this->field388;
+        f32 rate = this->mPlaySpeed;
         f32 t = this->mModel->mParent->getFrameDelta();
-        this->field390 = t * rate;
-        this->field4B0 = 0;
-        if (this->mModel->mParent->getFrameDelta() > 0.0f && this->field4D8 < 10) {
-            this->field4D8++;
+        this->mFrameStep = t * rate;
+        this->mDamageFloorAttr = 0;
+        if (this->mModel->mParent->getFrameDelta() > 0.0f && this->mStartFrames < 10) {
+            this->mStartFrames++;
         }
     }
-    (this)->blendAnimHeading();
+    (this)->updateInputMove();
     this->mData.saveParamShadow();
     this->mData.checkParamBlks();
     this->mData.clearParamShadow();
-    (this)->updateLeafDist();
+    (this)->updatePlaySpeed();
     stepAnimFrame();
-    if (this->field0C.test(0x80000) && !this->mData.mSubA.mField00.test(0x20)) {
-        this->field0C.reset(0x80000);
+    if (this->mFlags.test(0x80000) && !this->mData.mSubA.mField00.test(0x20)) {
+        this->mFlags.reset(0x80000);
     }
-    this->field4D6++;
+    this->mActionFrames++;
 }
 
-// Compares the sub-object's progress float against an int threshold widened
-// to double (retail xoris/0x4330 magic conversion).
+// Whether the anim has reached the last frame of the action (of sub-object B with `param` set).
 int CActParamAnim::calcAnimBlendWeight(u32 param) {
     if (param != 0) {
         int result = 1;
@@ -799,9 +788,6 @@ int CActParamAnim::calcAnimBlendWeight(u32 param) {
             else
                 v = mData.mSubA.mField4C;
             float progress = mModel->getLeafAnimDist4();
-            // Int threshold widened via the 0x4330 magic cast (retail
-            // xoris/lis/fsubs template); the pool cookie it synthesizes maps
-            // to the compiler's signed int-to-float conversion sequence.
             if (!(progress >= (f32)v)) result = 0;
         }
         return result;
@@ -822,28 +808,27 @@ int CActParamAnim::calcAnimBlendWeight(u32 param) {
 int CActParamAnim::dispatchAnimSlot(u32 param, u32 arg2) {
     int localSmall;
     int localBig;
-    // Dispatch through the vtable slot at +0x80 (retail: lwz r12, 0x80(r12));
-    // proceed unless BOTH the virtual call and the child reset return 0.
+    // Goes on when the anim has ended or the action data asks for it.
     if (calcAnimBlendWeight(arg2) != 0 ||
         mData.getParamByteSel(0) != 0) {
         if (mData.mField20 >= 0) {
-            field374 = mData.mField20;
+            mMoveState = mData.mField20;
         }
         if (param < 0x68) {
-            if (!(field0C.test(0x40000) && param == 0x12)) {
+            if (!(mFlags.test(0x40000) && param == 0x12)) {
                 if (field4BD == 0) {
                     field4BD = 1;
                 }
-                field0C.reset(0x200);
+                mFlags.reset(0x200);
                 u32 ret = mData.evalParamBySlot(&localSmall, param, field4BD,
                                           mData.getModelId() == 1 && !mData.mSubA.mField00.test(0x10) &&
                                               !mData.mSubA.mField00.test(0x8));
                 (this)->switchSubAnim(localSmall, ret, mData.mSubA.mAnim34, 0);
-                field0C.reset(0x200);
+                mFlags.reset(0x200);
             }
         } else {
             u32 ret = mData.evalParamChain(&localBig, reinterpret_cast<CActParamRec*>(param), 1, 0);
-            (this)->switchSubAnim(localBig, ret, mData.mSubA.mAnim34, field0C.test(0x200));
+            (this)->switchSubAnim(localBig, ret, mData.mSubA.mAnim34, mFlags.test(0x200));
         }
         return 1;
     }
@@ -851,9 +836,9 @@ int CActParamAnim::dispatchAnimSlot(u32 param, u32 arg2) {
 }
 
 // Start `param` while the anim is running (0x100 data flag set, owner not busy).
-int CActParamAnim::startUnfinishedAnim(u32 param) {
+int CActParamAnim::startIfMoving(u32 param) {
     if (!mData.mSubA.mField00.test(0x100)) return 0;
-    if (!isAnimStopped(this) && (owner08->mInputFlags & 2) == 0) {
+    if (!isAnimStopped(this) && (mInput->mInputFlags & 2) == 0) {
         startAnimDual(param);
         return 1;
     }
@@ -861,16 +846,16 @@ int CActParamAnim::startUnfinishedAnim(u32 param) {
 }
 
 // Start `param` once the anim has stopped, unless the owner is busy.
-int CActParamAnim::startFinishedAnim(u32 param) {
-    if (isAnimStopped(this) && (owner08->mInputFlags & 2) == 0) {
+int CActParamAnim::startIfStopped(u32 param) {
+    if (isAnimStopped(this) && (mInput->mInputFlags & 2) == 0) {
         startAnimDual(param);
         return 1;
     }
     return 0;
 }
 
-int CActParamAnim::fireAnimParam(u32 param) {
-    CActInput* owner = owner08;
+int CActParamAnim::startIfJump(u32 param) {
+    CActInput* owner = mInput;
     int ok;
     if (owner != 0) {
         ok = owner->mInputFlags & 1;
@@ -880,18 +865,18 @@ int CActParamAnim::fireAnimParam(u32 param) {
     if (ok) {
         // Busy unless the 0x20 data flag is clear with the 0x2 active flag
         // set, or the anim counter is in state 2.
-        if (!((!mData.mSubA.mField00.test(0x20) && field0C.test(0x2)) || field374 == 2)) {
+        if (!((!mData.mSubA.mField00.test(0x20) && mFlags.test(0x2)) || mMoveState == 2)) {
             return 0;
         }
         startAnimDual(param);
-        field0C.reset(0x80000);
+        mFlags.reset(0x80000);
         return 1;
     }
     return 0;
 }
 
-int CActParamAnim::startOwnerFlag8Anim(u32 param) {
-    CActInput* owner = owner08;
+int CActParamAnim::startIfBattleEnd(u32 param) {
+    CActInput* owner = mInput;
     if (owner == 0) return 0;
     if ((owner->mInputFlags & 8) != 0) {
         startAnimDual(param);
@@ -900,56 +885,48 @@ int CActParamAnim::startOwnerFlag8Anim(u32 param) {
     return 0;
 }
 
-// The 1/2 owner-flag gate only skips the anim start; `field4C8 = -1; return 1;`
-// is shared by both the `param == 0` and the ran-anim exits (retail beq at +0x40
-// lands on the -1/return-1 block), so it sits outside `if (param != 0)`.
-// Both gate words (+0x2EC/+0x26C model, +0x268) are normalized first and the
-// gate is passed as a single boolean expression, which is what makes MWCC
-// materialize the child block (`addi r3,r3,0x10`) and the other call args
-// before the gate branches and reload members off r31 afterwards.
-// The two out-slots land in reverse declaration order (big at sp+8 range,
-// small at sp+12), hence localBig is declared first.
-int CActParamAnim::startOwnerFlag2Anim(u32 param) {
-    CActInput* owner = owner08;
+// The controller asks for an action.
+int CActParamAnim::startIfAction(u32 param) {
+    CActInput* owner = mInput;
     if (owner == 0) return 0;
     if ((owner->mInputFlags & 2) != 0) {
-        field4C8 = owner->mField24;
+        mStartBranch = owner->mActBranch;
         startAnimDual(param);
-        field4C8 = -1;
+        mStartBranch = -1;
         return 1;
     }
     return 0;
 }
 
 u32 CActParamAnim::getAnimEff() {
-    return this->field4C0;
+    return this->mLatchedActionNo;
 }
 
 void CActParamAnim::clrAnimEff() {
-    this->field4BE = 0;
+    this->mIsActionLatched = 0;
     this->field4BF = 0;
-    this->field4C0 = 0;
+    this->mLatchedActionNo = 0;
 }
 
 static inline s32 effTimer(const CActParamAnim* anim) {
-    return anim->owner08 != NULL ? anim->owner08->mActionNo : anim->field4B4;
+    return anim->mInput != NULL ? anim->mInput->mActionNo : anim->mActionNo;
 }
 
 int CActParamAnim::checkDelayedAnim() {
-    if (field4D6 < 1) return 0;
-    if (field4BE != 0 && getAttachedAnimTime() >= (f32)mData.getParamRefS16A()) {
+    if (mActionFrames < 1) return 0;
+    if (mIsActionLatched != 0 && getAttachedAnimTime() >= (f32)mData.getParamRefS16A()) {
         mData.clearParamTags();
         startSlotAnim(this, 2, !mData.hasParamSubObjB());
         return 1;
     }
     if (mData.getParamRefS16A() < 0) return 0;
-    if (owner08 != NULL && (owner08->mInputFlags & 2) == 0) return 0;
+    if (mInput != NULL && (mInput->mInputFlags & 2) == 0) return 0;
     if (effTimer(this) < 7 || effTimer(this) > 0x2F) return 0;
     if (mData.getParamRefS16B() >= 0) {
         f32 time = getAttachedAnimTime();
         if ((f32)mData.getParamRefS16A() > time) {
-            field4BE = 1;
-            field4C0 = effTimer(this);
+            mIsActionLatched = 1;
+            mLatchedActionNo = effTimer(this);
         } else {
             mData.clearParamTags();
             startSlotAnim(this, 2, !mData.hasParamSubObjB());
@@ -960,48 +937,47 @@ int CActParamAnim::checkDelayedAnim() {
 }
 
 static inline BOOL testOwnerFlag(const CActParamAnim* anim, u32 mask) {
-    CActInput* owner = anim->owner08;
+    CActInput* owner = anim->mInput;
     if (owner == NULL) return FALSE;
     return !isAnimStopped(anim) && (owner->mInputFlags & mask) != 0;
 }
 
 // The startFlag*Anim gates: start `param` when the anim is running and the
 // owner has the given flag set, unless the owner is busy (flag 0x2).
-int CActParamAnim::startFlag2000Anim(u32 param) {
-    if (testOwnerFlag(this, 0x2000) && (owner08->mInputFlags & 2) == 0) {
+int CActParamAnim::startIfMoveForward(u32 param) {
+    if (testOwnerFlag(this, 0x2000) && (mInput->mInputFlags & 2) == 0) {
         startAnimDual(param);
         return 1;
     }
     return 0;
 }
 
-int CActParamAnim::startFlag0800Anim(u32 param) {
-    if (testOwnerFlag(this, 0x800) && (owner08->mInputFlags & 2) == 0) {
+int CActParamAnim::startIfMoveLeft(u32 param) {
+    if (testOwnerFlag(this, 0x800) && (mInput->mInputFlags & 2) == 0) {
         startAnimDual(param);
         return 1;
     }
     return 0;
 }
 
-int CActParamAnim::startFlag0400Anim(u32 param) {
-    if (testOwnerFlag(this, 0x400) && (owner08->mInputFlags & 2) == 0) {
+int CActParamAnim::startIfMoveRight(u32 param) {
+    if (testOwnerFlag(this, 0x400) && (mInput->mInputFlags & 2) == 0) {
         startAnimDual(param);
         return 1;
     }
     return 0;
 }
 
-int CActParamAnim::startFlag1000Anim(u32 param) {
-    if (testOwnerFlag(this, 0x1000) && (owner08->mInputFlags & 2) == 0) {
+int CActParamAnim::startIfMoveBack(u32 param) {
+    if (testOwnerFlag(this, 0x1000) && (mInput->mInputFlags & 2) == 0) {
         startAnimDual(param);
         return 1;
     }
     return 0;
 }
 
-// Start anim `param` unless the anim is finished (owner attached, non-zero
-// speed, owner +0x14 scaled by +0x430 above the +0x434 bound).
-int CActParamAnim::fireSpeedGate(u32 param) {
+// Moving slower than mRunSpeed.
+int CActParamAnim::startIfNotRunning(u32 param) {
     if (!isSpeedAbove()) {
         startAnimDual(param);
         return 1;
@@ -1009,7 +985,7 @@ int CActParamAnim::fireSpeedGate(u32 param) {
     return 0;
 }
 
-int CActParamAnim::fireSpeedOkGt(u32 param) {
+int CActParamAnim::startIfRunning(u32 param) {
     if (isSpeedAbove()) {
         startAnimDual(param);
         return 1;
@@ -1017,9 +993,7 @@ int CActParamAnim::fireSpeedOkGt(u32 param) {
     return 0;
 }
 
-// Gate chain: blend accumulator (+0x44C) below the threshold,
-// +0x454 above 10.0f, owner present, speed non-zero, and scaled
-// remaining time above +0x434.
+// Runs, left the data flag 8 less than 5 frames ago and had it for more than 10 frames.
 int CActParamAnim::fireBlendGate(u32 param) {
     int blendLow = field44C < 5.0f;
     if (blendLow) {
@@ -1036,155 +1010,141 @@ int CActParamAnim::fireBlendGate(u32 param) {
 
 int CActParamAnim::restartMoveAnim(f32 from, f32 to) {
     if (from > mModel->getLeafAnimDist()) return 0;
-    if ((f32)((field0C.test(2)) ? 0 : 0x7FFFFFFF) < to - from && field0C.test(1)) {
+    if ((f32)((mFlags.test(2)) ? 0 : 0x7FFFFFFF) < to - from && mFlags.test(1)) {
         if (mData.mSubA.mField00.test(0x1000))
-            mModel->setLeafDist7B0(-field49C);
+            mModel->setLeafDist7B0(-mHeldPlaySpeed);
         else
-            mModel->setLeafDist7B0(field49C);
-        field0C.reset(1);
+            mModel->setLeafDist7B0(mHeldPlaySpeed);
+        mFlags.reset(1);
     }
-    if (field0C.test(2)) {
-        if (ml::math::sqrt(mAnimDir.x * mAnimDir.x + mAnimDir.z * mAnimDir.z) > 0.4f)
+    if (mFlags.test(2)) {
+        if (ml::math::sqrt(mInputMove.x * mInputMove.x + mInputMove.z * mInputMove.z) > 0.4f)
             startAnimDual(mData.mSubA.mField1C);
     }
     return 0;
 }
 
-// [.sbss] 0x80663D48: anim gate threshold read by stepAnimState, copied
-// from the shared sdata2 constant by the TU's __sinit.
+// Ground steeper than this lets the actor fall (startFallAnim).
 float sAnimGateThreshold = ScnColi_slopeCos45;
 
-// Per-frame anim update: gates on the active/playing flags, starts the requested anim
-// (param) through the data dispatcher, then advances the anim axis state and
-// writes the per-frame delta to +0x48C.
-int CActParamAnim::stepAnimState(u32 param) {
-    if (field0C.test(0x40)) return 0;
-    if (!field0C.test(0x2) && field4D8 > 2) {
-        // Movement gate: dropped far enough since the +0x47C mark, or falling
-        // fast below the +0x3DC limit while the +0x488 gap is outside (0, 0.5).
-        f32 gap = field488 - getAnimPos().y;
-        f32 startY = field47C;
-        bool gate = mVec3A8.y - startY >= 1.2f;
+// Starts `param` when the actor falls: it is off the ground and either well above the floor or already fast.
+// Carries the speed of the run over into the fall.
+int CActParamAnim::startFallAnim(u32 param) {
+    if (mFlags.test(0x40)) return 0;
+    if (!mFlags.test(0x2) && mStartFrames > 2) {
+        // More than 1.2 above the floor, or falling fast from more than 0.5 below the height it left the ground at.
+        f32 gap = mFallStartY - getAnimPos().y;
+        f32 startY = mFloorY;
+        bool gate = mPos.y - startY >= 1.2f;
         bool stop = isFalling() && (gap <= 0.0f || gap >= 0.5f);
         if (gate || stop) {
             startAnimDual(param);
 
-            // Advance the anim axis: turn the forward (0, 0, z) push by the +0x444
-            // heading, scale it by the frame step, fold it and the +0x3F0 offset into
-            // the +0x3C0 velocity, then clamp the horizontal length.
+            // Speed ahead: that of the run, less the longer the actor had been on the ground, plus the drift.
             ml::CVec3 v;
             v.set(ml::CVec3::zero);
             f32 vy = 0.002f;
-            if (mVec3C0.y < -0.01f) {
-                vy = mVec3C0.y;
+            if (mVelocity.y < -0.01f) {
+                vy = mVelocity.y;
             }
-            if (field45C < 10.0f) {
-                f32 kmh = field43C;
-                v.z = (10.0f - field45C) * (1000.0f * kmh / 3600.0f) / 10.0f;
+            if (mFramesBeforeJump < 10.0f) {
+                f32 kmh = mMoveKmh;
+                v.z = (10.0f - mFramesBeforeJump) * (1000.0f * kmh / 3600.0f) / 10.0f;
             }
             ml::CMat33 m;
-            f32 heading = field444;
+            f32 heading = mRotY;
             m.setRotY(heading);
             ml::CVec3 r = m * v;
             addMove(r);
-            mVec3C0.y = vy;
-            mVec3C0 += mAnimOffset;
-            f32 len = mVec3C0.getLengthXZ();
-            f32 minLen = 0.45000002f * kmhToMps(field43C);
+            mVelocity.y = vy;
+            mVelocity += mDrift;
+            f32 len = mVelocity.getLengthXZ();
+            f32 minLen = 0.45000002f * kmhToMps(mMoveKmh);
             if (len < minLen) {
                 len = minLen;
             }
-            field48C = len * framesToSeconds(getAnimPlayRate());
-            field498 = !(len > 1.1f * kmhToMps(field43C));
-            mAnimOffset = ml::CVec3::zero;
-            field0C.set(0x80000);
+            mAirStepMax = len * framesToSeconds(getAnimPlayRate());
+            mLimitAirStep = !(len > 1.1f * kmhToMps(mMoveKmh));
+            mDrift = ml::CVec3::zero;
+            mFlags.set(0x80000);
             return 1;
         }
     }
     return 0;
 }
 
-int CActParamAnim::fireCountGate(u32 param, s32 val) {
-    if (field374 == val) {
+int CActParamAnim::startIfMoveState(u32 param, s32 val) {
+    if (mMoveState == val) {
         startAnimDual(param);
         return 1;
     }
     return 0;
 }
 
-int CActParamAnim::fireWord378Gt(u32 param, s32 val) {
-    if (field378 == val) {
+int CActParamAnim::startIfSubIndex(u32 param, s32 val) {
+    if (mSubIndex == val) {
         startAnimDual(param);
         return 1;
     }
     return 0;
 }
 
-int CActParamAnim::fireTwinCount(u32 param, s32 val) {
-    s32 f37C = field37C;
-    if (f37C < 0 && field4C8 < 0) return 0;
-    if (f37C == val || field4C8 == val) {
+int CActParamAnim::startIfActBranch(u32 param, s32 val) {
+    s32 f37C = mActBranch;
+    if (f37C < 0 && mStartBranch < 0) return 0;
+    if (f37C == val || mStartBranch == val) {
         startAnimDual(param);
         return 1;
     }
     return 0;
 }
 
-// Guards the anim start behind an id match against the
-// owner interface (or the cached +0x4B8 state word when unowned), then runs
-// the same small/big anim-start split as startAnimDual. Returns 1 when the
-// request was consumed (including the 0x40000/0x12 guard skip), 0 when the
-// id did not match.
-int CActParamAnim::fireOwnerIdGt(u32 animId, u32 id) {
-    if (owner08 == NULL) {
-        if ((s32)field4B8 == (s32)id) {
+// The hit that started the damage action has this variant (0 to 2).
+int CActParamAnim::startIfDamageVariant(u32 animId, u32 id) {
+    if (mInput == NULL) {
+        if ((s32)mDamageVariant == (s32)id) {
             startAnimDual(animId);
             return 1;
         }
         return 0;
     }
-    if ((s32)id == (s32)owner08->mField1C) {
+    if ((s32)id == (s32)mInput->mDamageVariant) {
         startAnimDual(animId);
         return 1;
     }
     return 0;
 }
 
-// Start anim `param` at full rate, then turn the forward anim axis
-// (0, 0, +0x468) by the +0x46C heading into +0x3C0.
-int CActParamAnim::fireBlendFwd(u32 param) {
-    field384 = 1.0f;
+// Starts `param` and pushes the actor along mKnockBackRotY.
+int CActParamAnim::startKnockBack(u32 param) {
+    mFriction = 1.0f;
     startAnimDual(param);
     ml::CVec3 v;
     v.x = ml::CVec3::zero.x;
     v.y = ml::CVec3::zero.y;
-    v.z = field468;
+    v.z = mKnockBackSpeed;
     ml::CMat33 m;
-    m.setRotY(field46C);
-    mVec3C0 = m * v;
+    m.setRotY(mKnockBackRotY);
+    mVelocity = m * v;
     return 1;
 }
 
-// Start anim `param` at full rate, then turn the (0, +0x474, +0x470) anim
-// axis by the +0x478 heading into +0x3C0.
-int CActParamAnim::fireBlendDflt(u32 param) {
-    field384 = 1.0f;
+// Starts `param` and throws the actor up and along mBlowRotY.
+int CActParamAnim::startBlowAway(u32 param) {
+    mFriction = 1.0f;
     startAnimDual(param);
     ml::CVec3 v = ml::CVec3::zero;
-    v.y = field474;
-    v.z = field470;
+    v.y = mBlowSpeedUp;
+    v.z = mBlowSpeed;
     ml::CMat33 m;
-    m.setRotY(field478);
-    mVec3C0 = m * v;
+    m.setRotY(mBlowRotY);
+    mVelocity = m * v;
     return 1;
 }
 
-// Start anim `param` while playing (+0x0C bit 1) once the vtable +0x0C query
-// exceeds 10.
-int CActParamAnim::fireParamGate(u32 param) {
-    // Both gates share the out-of-line return-0 block (retail: beq/ble to
-    // .L_80050474).
-    if (field0C.test(2)) {
+// On the ground, more than 10 frames into the action.
+int CActParamAnim::startIfLanded(u32 param) {
+    if (mFlags.test(2)) {
         if (getAttachedAnimTime() > 10.0f) {
             startAnimDual(param);
             return 1;
@@ -1193,94 +1153,89 @@ int CActParamAnim::fireParamGate(u32 param) {
     return 0;
 }
 
-int CActParamAnim::fireBlendCust(u32 param) {
-    field384 = 10.0f;
+int CActParamAnim::startJump(u32 param) {
+    mFriction = 10.0f;
     startAnimDual(param);
-    if (!field0C.test(0x4000000)) {
-        solveHeadRate();
+    if (!mFlags.test(0x4000000)) {
+        setJumpVelocity();
     }
     return 1;
 }
 
-// Per-frame anim-axis update: builds the
-// Y-rotation matrix from the anim angle, optionally aligns the anim quaternion
-// (+0x414) through alignAnimQuat and pulls the running value toward +0x460,
-// then computes the frame delta (+0x48C) from the rotated axis and the speed.
+// Velocity of a jump: up by the wanted height (or by the length of the anim), ahead by the speed of the run. A run
+// uphill jumps lower. Also sets the longest step a frame of the jump may take.
 
-void CActParamAnim::solveHeadRate() {
-    f32 rate = field460;
+void CActParamAnim::setJumpVelocity() {
+    f32 rate = mJumpHeight;
     ml::CVec3 v0;
     v0.set(ml::CVec3::zero);
     ml::CMat33 m;
-    m.setRotY(field440);
+    m.setRotY(mHeading);
 
-    if (field0C.test(0x400000)) {
-        if ((this)->alignAnimQuat(&mVec3D8) != 0) {
+    if (mFlags.test(0x400000)) {
+        if ((this)->updateSlopeRot(&mFloorNormal) != 0) {
             if (isSpeedAbove()) {
-                f32 dot = nw4r::math::VEC3Dot(mTurnAxis, m * ml::CVec3::unitZ);
+                f32 dot = nw4r::math::VEC3Dot(mDownhillDir, m * ml::CVec3::unitZ);
                 if (dot < 0.0f) {
                     f32 t = 1.0f -
-                            (30.0f - field4CC) /
+                            (30.0f - mSlopeAngle) /
                                 45.0f;
                     if (t < 0.0f) {
                         t = 0.0f;
                     } else if (t > 1.0f) {
                         t = 1.0f;
                     }
-                    rate = field460 +
-                          0.30000001192092896f * (field460 * (dot * t));
+                    rate = mJumpHeight +
+                          0.30000001192092896f * (mJumpHeight * (dot * t));
                 }
             }
         }
     }
 
-    if (field0C.test(0x8)) {
-        f32 gravity = field380;
+    if (mFlags.test(0x8)) {
+        f32 gravity = mGravity;
         f32 sq = rate * (2.0f * gravity);
         v0.y = ml::math::sqrt(sq);
     } else {
-        f32 gravity = field380;
+        f32 gravity = mGravity;
         v0.y = CDeviceVI::getSecPerFrame() * (gravity * getAttachedAnimRate()) / 2.0f;
     }
 
-    if (field45C < 10.0f) {
-        if (field0C.test(0x2)) {
+    if (mFramesBeforeJump < 10.0f) {
+        if (mFlags.test(0x2)) {
             if (isSpeedAbove()) {
-                v0.z = kmhToMps(field43C);
+                v0.z = kmhToMps(mMoveKmh);
             } else {
-                f32 kmh = field43C;
-                f32 left = 10.0f - field45C;
+                f32 kmh = mMoveKmh;
+                f32 left = 10.0f - mFramesBeforeJump;
                 v0.z = left * kmhToMps(kmh) / 10.0f;
             }
             v0.z *= getMoveSpeedScale();
         }
     }
 
-    mVec3C0 = m * v0;
-    mVec3C0 += mAnimOffset;
-    mAnimOffset = ml::CVec3::zero;
+    mVelocity = m * v0;
+    mVelocity += mDrift;
+    mDrift = ml::CVec3::zero;
     f32 minLen;
-    f32 len = mVec3C0.getLengthXZ();
-    minLen = 0.45000002f * kmhToMps(field43C);
+    f32 len = mVelocity.getLengthXZ();
+    minLen = 0.45000002f * kmhToMps(mMoveKmh);
     if (len < minLen) {
         len = minLen;
     }
-    field48C = len * framesToSeconds(getAnimPlayRate());
-    field498 = !(len > 1.1f * kmhToMps(field43C));
+    mAirStepMax = len * framesToSeconds(getAnimPlayRate());
+    mLimitAirStep = !(len > 1.1f * kmhToMps(mMoveKmh));
 }
 
-// Random-walk the +0x3C4 rate toward the +0x480/+0x3AC gap: a random step
-// (0.002 * mtRand(40)) is signed to close the gap (each arm keeps or flips
-// it), then the rate is clamped. Flag 0x20000 selects the fine mode (+-4 far
-// from the target, damped past +-1); otherwise a 16x step, zeroed near the
-// target and clamped to +-16.
-void CActParamAnim::func_800504DC() {
+// Vertical speed of a hovering actor: random steps towards mHoverY. Flag 0x20000 is the gentle version, limited to
+// 4 far from that height and damped above 1 near it; the other takes steps 16 times as large, limited to 16.
+void CActParamAnim::updateHover() {
     CActParamAnim* anim = this;
-    f32 diff = anim->field480 - anim->mVec3A8.y;
+    f32 diff = anim->mHoverY - anim->mPos.y;
     f32 step = 0.002f * ml::math::mtRand(40);
-    if (anim->field0C.test(0x20000)) {
+    if (anim->mFlags.test(0x20000)) {
         if (diff < 0.0f) {
-            if (anim->mVec3C0.y <= 0.0f) {
+            if (anim->mVelocity.y <= 0.0f) {
                 step = -step;
             } else if (diff < -0.25f) {
                 step = -step;
@@ -1288,7 +1243,7 @@ void CActParamAnim::func_800504DC() {
                 step = step;
             }
         } else {
-            if (anim->mVec3C0.y >= 0.0f) {
+            if (anim->mVelocity.y >= 0.0f) {
                 step = step;
             } else if (diff > 0.25f) {
                 step = step;
@@ -1296,23 +1251,23 @@ void CActParamAnim::func_800504DC() {
                 step = -step;
             }
         }
-        anim->mVec3C0.y += step;
+        anim->mVelocity.y += step;
         if (diff >= 3.0f || diff <= -3.0f) {
-            if (anim->mVec3C0.y > 4.0f) {
-                anim->mVec3C0.y = 4.0f;
-            } else if (anim->mVec3C0.y < -4.0f) {
-                anim->mVec3C0.y = -4.0f;
+            if (anim->mVelocity.y > 4.0f) {
+                anim->mVelocity.y = 4.0f;
+            } else if (anim->mVelocity.y < -4.0f) {
+                anim->mVelocity.y = -4.0f;
             }
         } else {
-            if (anim->mVec3C0.y > 1.2f) {
-                anim->mVec3C0.y *= 0.9f;
-            } else if (anim->mVec3C0.y > 1.0f) {
-                anim->mVec3C0.y = 1.0f;
+            if (anim->mVelocity.y > 1.2f) {
+                anim->mVelocity.y *= 0.9f;
+            } else if (anim->mVelocity.y > 1.0f) {
+                anim->mVelocity.y = 1.0f;
             }
-            if (anim->mVec3C0.y < -1.2f) {
-                anim->mVec3C0.y *= 0.9f;
-            } else if (anim->mVec3C0.y < -1.0f) {
-                anim->mVec3C0.y = -1.0f;
+            if (anim->mVelocity.y < -1.2f) {
+                anim->mVelocity.y *= 0.9f;
+            } else if (anim->mVelocity.y < -1.0f) {
+                anim->mVelocity.y = -1.0f;
             }
         }
     } else {
@@ -1321,57 +1276,55 @@ void CActParamAnim::func_800504DC() {
         } else {
             step = 16.0f * step;
         }
-        anim->mVec3C0.y += step;
+        anim->mVelocity.y += step;
         if (diff <= 0.1f && diff >= -0.1f) {
-            anim->mVec3C0.y = 0.0f;
+            anim->mVelocity.y = 0.0f;
         } else if (diff <= 2.0f && diff >= -2.0f) {
-            if (anim->mVec3C0.y >= 2.0f || anim->mVec3C0.y <= -2.0f) {
-                anim->mVec3C0.y *= 0.95f;
+            if (anim->mVelocity.y >= 2.0f || anim->mVelocity.y <= -2.0f) {
+                anim->mVelocity.y *= 0.95f;
             }
         }
-        if (anim->mVec3C0.y > 16.0f) {
-            anim->mVec3C0.y = 16.0f;
-        } else if (anim->mVec3C0.y < -16.0f) {
-            anim->mVec3C0.y = -16.0f;
+        if (anim->mVelocity.y > 16.0f) {
+            anim->mVelocity.y = 16.0f;
+        } else if (anim->mVelocity.y < -16.0f) {
+            anim->mVelocity.y = -16.0f;
         }
     }
 }
 
-int CActParamAnim::startIfActive(u32 param) {
-    if (field0C.test(2)) {
+int CActParamAnim::startIfOnGround(u32 param) {
+    if (mFlags.test(2)) {
         startAnimDual(param);
         return 1;
     }
     return 0;
 }
 
-// fireTimerGate: start anim `param` when `val` matches the active timer id:
-// the anim's own eff timer (+0x4C0, latched into +0x4C4), else the owner's
-// +0x18 timer, else the fallback id (+0x4B4) when no owner is attached.
-int CActParamAnim::fireTimerGate(u32 param, s32 val) {
-    if (field4C0 != 0) {
-        if ((s32)field4C0 == val) {
-            field4C4 = val;
+// Action number `val` is asked for: the latched number first, then that of the controller, or mActionNo without one.
+int CActParamAnim::startIfActionNo(u32 param, s32 val) {
+    if (mLatchedActionNo != 0) {
+        if ((s32)mLatchedActionNo == val) {
+            mStartedActionNo = val;
             startAnimDual(param);
             return 1;
         }
         return 0;
     }
-    if (owner08 == 0) {
-        if ((s32)field4B4 == val) {
+    if (mInput == 0) {
+        if ((s32)mActionNo == val) {
             startAnimDual(param);
             return 1;
         }
         return 0;
     }
-    if (val == (s32)owner08->mActionNo) {
+    if (val == (s32)mInput->mActionNo) {
         startAnimDual(param);
         return 1;
     }
     return 0;
 }
 
-int CActParamAnim::startRandAnim(u32 param, int rngArg) {
+int CActParamAnim::startByChance(u32 param, int rngArg) {
     if (ml::math::mtRand(rngArg) == 0) {
         startAnimDual(param);
         return 1;
@@ -1379,11 +1332,10 @@ int CActParamAnim::startRandAnim(u32 param, int rngArg) {
     return 0;
 }
 
-// Gate: wrap the anim angle delta into [-pi, pi), scale it,
-// and proceed only when -90.0f < scaled <= -20.0f.
-int CActParamAnim::fireAngleGate(u32 param) {
-    f32 v444 = field444;
-    f32 value = field440 - v444;
+// The heading is 20 to 90 degrees to the right.
+int CActParamAnim::startIfTurnRight(u32 param) {
+    f32 v444 = mRotY;
+    f32 value = mHeading - v444;
     while (ml::pi <= value) value -= ml::tau;
     while (value < -ml::pi) value += ml::tau;
     f32 scaled = value * ml::rad2deg;
@@ -1394,11 +1346,10 @@ int CActParamAnim::fireAngleGate(u32 param) {
     return 0;
 }
 
-// Start anim `param` when the wrapped anim angle delta (+0x440 - +0x444, in
-// [-pi, pi)) is at most -90 degrees.
-int CActParamAnim::fireAngleLoGt(u32 param) {
-    f32 v444 = field444;
-    f32 value = field440 - v444;
+// The heading is at least 90 degrees to the right.
+int CActParamAnim::startIfTurnFarRight(u32 param) {
+    f32 v444 = mRotY;
+    f32 value = mHeading - v444;
     while (ml::pi <= value) value -= ml::tau;
     while (value < -ml::pi) value += ml::tau;
     if (value * ml::rad2deg <= -90.0f) {
@@ -1408,11 +1359,10 @@ int CActParamAnim::fireAngleLoGt(u32 param) {
     return 0;
 }
 
-// Gate: wrap the anim angle delta into [-pi, pi), scale it,
-// and proceed only when 20.0f <= scaled < 90.0f.
-int CActParamAnim::fireAngleBand(u32 param) {
-    f32 v444 = field444;
-    f32 value = field440 - v444;
+// The heading is 20 to 90 degrees to the left.
+int CActParamAnim::startIfTurnLeft(u32 param) {
+    f32 v444 = mRotY;
+    f32 value = mHeading - v444;
     while (ml::pi <= value) value -= ml::tau;
     while (value < -ml::pi) value += ml::tau;
     f32 scaled = value * ml::rad2deg;
@@ -1423,11 +1373,10 @@ int CActParamAnim::fireAngleBand(u32 param) {
     return 0;
 }
 
-// Start anim `param` when the wrapped anim angle delta is at least 90
-// degrees.
-int CActParamAnim::fireAngleHiGt(u32 param) {
-    f32 v444 = field444;
-    f32 value = field440 - v444;
+// The heading is at least 90 degrees to the left.
+int CActParamAnim::startIfTurnFarLeft(u32 param) {
+    f32 v444 = mRotY;
+    f32 value = mHeading - v444;
     while (ml::pi <= value) value -= ml::tau;
     while (value < -ml::pi) value += ml::tau;
     if (value * ml::rad2deg >= 90.0f) {
@@ -1437,7 +1386,7 @@ int CActParamAnim::fireAngleHiGt(u32 param) {
     return 0;
 }
 
-int CActParamAnim::fireOpenGate1(u32 param) {
+int CActParamAnim::startAlways(u32 param) {
     startAnimDual(param);
     return 1;
 }
@@ -1452,224 +1401,216 @@ int CActParamAnim::fireOpenGate3(u32 param, u16) {
     return 1;
 }
 
-int CActParamAnim::fireFlag4D4Gt(u32 param) {
-    if (field4D4 != 0) {
+int CActParamAnim::startIfTurning(u32 param) {
+    if (mTurnGuard != 0) {
         startAnimDual(param);
         return 1;
     }
     return 0;
 }
 
-// Mirror of
-// fireFlag4D4Gt with the 0x4D4 guard inverted.
-int CActParamAnim::fire4D4ZeroGt(u32 param) {
-    if (field4D4 == 0) {
+// The turn has been finished for some frames.
+int CActParamAnim::startIfNotTurning(u32 param) {
+    if (mTurnGuard == 0) {
         startAnimDual(param);
         return 1;
     }
     return 0;
 }
 
-void CActParamAnim::clrAnimHeight() {
-    this->mVec3C0.y = 0.0f;
+void CActParamAnim::clearVelocityY() {
+    this->mVelocity.y = 0.0f;
 }
 
-void CActParamAnim::setActiveBit(u32 param) {
+void CActParamAnim::setOnGround(u32 param) {
     CActParamAnim* anim = this;
     if (param != 0) {
-        anim->field0C.set(2);
+        anim->mFlags.set(2);
         return;
     }
-    anim->field0C.reset(2);
+    anim->mFlags.reset(2);
 }
 
 int CActParamAnim::isSpeedInRange() {
     CActParamAnim* anim = this;
-    CActInput* owner = anim->owner08;
+    CActInput* owner = anim->mInput;
     if (owner == NULL) return 0;
-    f32 animSpeed = anim->field394;
+    f32 animSpeed = anim->mMoveScale;
     if (0.0f == animSpeed) return 0;
-    f32 val = owner->mMoveRate * anim->field430;
+    f32 val = owner->mMoveRate * anim->mMaxSpeed;
     int result = 0;
-    if (val <= anim->field434 && val >= 0.1f) {
+    if (val <= anim->mRunSpeed && val >= 0.1f) {
         result = 1;
     }
     return result;
 }
 
 int CActParamAnim::isSpeedAbove() {
-    CActInput* owner = owner08;
+    CActInput* owner = mInput;
     if (owner == NULL) return 0;
-    f32 animSpeed = field394;
+    f32 animSpeed = mMoveScale;
     if (0.0f == animSpeed) return 0;
-    f32 val = owner->mMoveRate * field430;
+    f32 val = owner->mMoveRate * mMaxSpeed;
     // 1 while val exceeds the upper bound (mirror of isSpeedInRange's first condition).
-    return val > field434 ? 1 : 0;
+    return val > mRunSpeed ? 1 : 0;
 }
 
-void CActParamAnim::startAnimModeA() {
-    this->field4A8 = 0x00044A05;
-    this->field0C.set(0x00800000);
+void CActParamAnim::setPcCollision() {
+    this->mCollisionMask = 0x00044A05;
+    this->mFlags.set(0x00800000);
 }
 
-void CActParamAnim::startAnimModeA2() {
-    this->field4A8 = 0x44A05;
-    this->field484 = 0.3f;
-    this->field0C.set(0x800000);
+void CActParamAnim::setPcCollisionRaised() {
+    this->mCollisionMask = 0x44A05;
+    this->mCollisionOffset = 0.3f;
+    this->mFlags.set(0x800000);
 }
 
-void CActParamAnim::startAnimModeB() {
-    this->field4A8 = 0x44A09;
-    this->field484 = 0.3f;
+void CActParamAnim::setNpcCollision() {
+    this->mCollisionMask = 0x44A09;
+    this->mCollisionOffset = 0.3f;
 }
 
-void CActParamAnim::startAnimModeC() {
-    this->field4A8 = 0x44A11;
-    this->field484 = 0.3f;
+void CActParamAnim::setEneCollision() {
+    this->mCollisionMask = 0x44A11;
+    this->mCollisionOffset = 0.3f;
 }
 
 int CActParamAnim::isSpeedBelow() {
     CActParamAnim* anim = this;
-    CActInput* owner = anim->owner08;
+    CActInput* owner = anim->mInput;
     if (owner == NULL) return 1;
-    f32 animSpeed = anim->field394;
+    f32 animSpeed = anim->mMoveScale;
     if (0.0f == animSpeed) return 1;
-    f32 val = owner->mMoveRate * anim->field430;
+    f32 val = owner->mMoveRate * anim->mMaxSpeed;
     // 1 while val is below the lower bound (mirror of isSpeedInRange's second condition).
     return val < 0.1f ? 1 : 0;
 }
 
-void CActParamAnim::shiftAnimPos() {
+void CActParamAnim::beginMove() {
     CActParamAnim* anim = this;
-    anim->mVec3B4 = anim->mVec3A8;
-    if (anim->field0C.test(2)) {
-        anim->field0C.set(4);
+    anim->mPrevPos = anim->mPos;
+    if (anim->mFlags.test(2)) {
+        anim->mFlags.set(4);
     } else {
-        anim->field0C.reset(4);
+        anim->mFlags.reset(4);
     }
-    if (anim->field0C.test(0x40)) {
+    if (anim->mFlags.test(0x40)) {
         return;
     }
-    if (anim->mVec3C0.y > 0.0f) {
-        anim->field0C.reset(2);
+    if (anim->mVelocity.y > 0.0f) {
+        anim->mFlags.reset(2);
     }
 }
 
-void CActParamAnim::stopAnimMove() {
+void CActParamAnim::endMove() {
     CActParamAnim* anim = this;
-    anim->field0C.reset(0x10);
-    if (!anim->field0C.test(2))
+    anim->mFlags.reset(0x10);
+    if (!anim->mFlags.test(2))
         return;
-    anim->field498 = 0;
-    anim->field0C.reset(0x80);
+    anim->mLimitAirStep = 0;
+    anim->mFlags.reset(0x80);
 }
 
-// Per-frame ground-move update: drives the anim angle (+0x440/0x444) toward
-// its target, then rotates the move direction (+0x408) toward the desired
-// heading (turn / strafe / counter-turn modes) and commits the resulting
-// rotation quaternion to the attached sub-object.
-// Unmatched: retail calls every CVec3/CQuat member and math helper here (52 calls),
-// MWCC inlines them all.
-// Commit helper: normalize-or-replace the move direction (+0x408), build the
-// shortest-arc quaternion toward it, pre-multiply by the angle rotation, and
-// push the result to the attached sub-object.
+// Turns the actor towards its heading by at most mTurnStep a frame and hands the rotation to the model. Leans with
+// the ground (flag 0x2000), or only along the heading (flag 0x4000), and straightens up again afterwards.
 void CActParamAnim::steerAnimHead() {
     if (getAnimChild()->testAnimBit5()) return;
 
     if (!getAnimChild()->testAnimBit13()) {
         // Angle step limit for this frame.
-        f32 step = getSnapScale() * getAnimPlayRate();
+        f32 step = getTurnStep() * getAnimPlayRate();
         f32 angle = getTurnTarget();
         if (getAnimOwner() != NULL) {
-            if (getAnimOwner()->vfunc14() != 0 || field0C.test(0x1000000)) {
+            if (getAnimOwner()->isTurnAllowed() != 0 || mFlags.test(0x1000000)) {
                 // Turn toward the stored heading.
-                f32 diff = wrapAnglePi(field440 - getTurnTarget());
+                f32 diff = wrapAnglePi(mHeading - getTurnTarget());
                 if (diff > step) {
-                    field444 = wrapAnglePi(getTurnTarget() + step);
+                    mRotY = wrapAnglePi(getTurnTarget() + step);
                 } else if (diff < -step) {
-                    field444 = wrapAnglePi(getTurnTarget() - step);
+                    mRotY = wrapAnglePi(getTurnTarget() - step);
                 } else {
-                    field444 = wrapAnglePi(field440);
-                    field0C.reset(0x1000000);
+                    mRotY = wrapAnglePi(mHeading);
+                    mFlags.reset(0x1000000);
                 }
                 angle = getTurnTarget();
             } else if (!isSpeedBelow()) {
                 // Turn toward the owner's heading.
                 f32 diff = wrapAnglePi(getAnimOwner()->getFaceAngle() - getTurnTarget());
                 if (diff > step) {
-                    field444 = wrapAnglePi(getTurnTarget() + step);
+                    mRotY = wrapAnglePi(getTurnTarget() + step);
                 } else if (diff < -step) {
-                    field444 = wrapAnglePi(getTurnTarget() - step);
+                    mRotY = wrapAnglePi(getTurnTarget() - step);
                 } else {
-                    field444 = wrapAnglePi(getAnimOwner()->getFaceAngle());
-                    field0C.reset(0x1000000);
+                    mRotY = wrapAnglePi(getAnimOwner()->getFaceAngle());
+                    mFlags.reset(0x1000000);
                 }
-                field440 = getTurnTarget();
+                mHeading = getTurnTarget();
             }
         } else {
-            f32 diff = wrapAnglePi(field440 - getTurnTarget());
+            f32 diff = wrapAnglePi(mHeading - getTurnTarget());
             if (diff > step) {
-                field444 = wrapAnglePi(getTurnTarget() + step);
+                mRotY = wrapAnglePi(getTurnTarget() + step);
             } else if (diff < -step) {
-                field444 = wrapAnglePi(getTurnTarget() - step);
+                mRotY = wrapAnglePi(getTurnTarget() - step);
             } else {
-                field444 = wrapAnglePi(field440);
-                field0C.reset(0x1000000);
+                mRotY = wrapAnglePi(mHeading);
+                mFlags.reset(0x1000000);
             }
             angle = getTurnTarget();
         }
     }
 
     f32 angle = getTurnTarget();
-    if (field0C.test(0x2000) || mData.testAnimBit16()) {
+    if (mFlags.test(0x2000) || mData.testAnimBit16()) {
         // Lean with the ground, at most 45 degrees.
         if (testAnimMoveBit(this)) {
-            ml::CVec3 normal(mVec3D8);
-            if (mVec3D8.y < ScnColi_slopeCos45) {
-                f32 length = ml::math::sqrt(mVec3D8.x * mVec3D8.x + mVec3D8.z * mVec3D8.z);
+            ml::CVec3 normal(mFloorNormal);
+            if (mFloorNormal.y < ScnColi_slopeCos45) {
+                f32 length = ml::math::sqrt(mFloorNormal.x * mFloorNormal.x + mFloorNormal.z * mFloorNormal.z);
                 if (length) {
                     f32 inv = 1.0f / length;
                     normal.y = ScnColi_slopeCos45;
                     f32 side = ml::math::sqrt(1.0f - ScnColi_slopeCos45 * ScnColi_slopeCos45);
-                    normal.x = side * (mVec3D8.x * inv);
-                    normal.z = side * (mVec3D8.z * inv);
+                    normal.x = side * (mFloorNormal.x * inv);
+                    normal.z = side * (mFloorNormal.z * inv);
                 }
             }
             if (mData.takeAnimBit18()) {
-                mVec408 = normal;
+                mUp = normal;
             } else {
-                mVec408 += (mVec3D8 - mVec408) * 0.1f;
+                mUp += (mFloorNormal - mUp) * 0.1f;
             }
         } else {
-            mVec408 += (ml::CVec3(0.0f, 1.0f, 0.0f) - mVec408) * 0.1f;
+            mUp += (ml::CVec3(0.0f, 1.0f, 0.0f) - mUp) * 0.1f;
         }
-        if (mVec408.x || mVec408.y || mVec408.z) {
-            mVec408.normalizeSub();
+        if (mUp.x || mUp.y || mUp.z) {
+            mUp.normalizeSub();
         } else {
-            mVec408 = ml::CVec3::unitY;
+            mUp = ml::CVec3::unitY;
         }
         ml::CVec3 up(ml::CVec3::unitY);
         ml::CQuat rot;
         ml::CQuat turn;
-        rot.setFromTo(ml::CVec3::unitY, mVec408);
+        rot.setFromTo(ml::CVec3::unitY, mUp);
         turn.setAxisAngle(ml::CVec3::unitY, angle);
         rot *= turn;
         if (mModel != NULL) {
             mModel->getLeafActData()->setRotQuat(rot);
         }
-        field4DC = 15;
-    } else if (field0C.test(0x4000)) {
+        mStraightenFrames = 15;
+    } else if (mFlags.test(0x4000)) {
         // Lean only along the heading.
         if (testAnimMoveBit(this)) {
-            ml::CVec3 normal(mVec3D8);
-            if (mVec3D8.y < ScnColi_slopeCos45) {
-                f32 length = ml::math::sqrt(mVec3D8.x * mVec3D8.x + mVec3D8.z * mVec3D8.z);
+            ml::CVec3 normal(mFloorNormal);
+            if (mFloorNormal.y < ScnColi_slopeCos45) {
+                f32 length = ml::math::sqrt(mFloorNormal.x * mFloorNormal.x + mFloorNormal.z * mFloorNormal.z);
                 if (length) {
                     f32 inv = 1.0f / length;
                     normal.y = ScnColi_slopeCos45;
                     f32 side = ml::math::sqrt(1.0f - ScnColi_slopeCos45 * ScnColi_slopeCos45);
-                    normal.x = side * (mVec3D8.x * inv);
-                    normal.z = side * (mVec3D8.z * inv);
+                    normal.x = side * (mFloorNormal.x * inv);
+                    normal.z = side * (mFloorNormal.z * inv);
                 }
             }
             f32 height = normal.y;
@@ -1681,50 +1622,50 @@ void CActParamAnim::steerAnimHead() {
             ml::CVec3 side(ml::math::sin(sideAngle), 0.0f, ml::math::cos(sideAngle));
             ml::CVec3 up;
             ahead.cross(up, side);
-            mVec408 += (up - mVec408) * 0.1f;
+            mUp += (up - mUp) * 0.1f;
         } else {
-            mVec408 += (ml::CVec3(0.0f, 1.0f, 0.0f) - mVec408) * 0.1f;
+            mUp += (ml::CVec3(0.0f, 1.0f, 0.0f) - mUp) * 0.1f;
         }
-        if (mVec408.x || mVec408.y || mVec408.z) {
-            mVec408.normalizeSub();
+        if (mUp.x || mUp.y || mUp.z) {
+            mUp.normalizeSub();
         } else {
-            mVec408 = ml::CVec3::unitY;
+            mUp = ml::CVec3::unitY;
         }
         ml::CQuat rot;
         ml::CQuat turn;
-        rot.setFromTo(ml::CVec3::unitY, mVec408);
+        rot.setFromTo(ml::CVec3::unitY, mUp);
         turn.setAxisAngle(ml::CVec3::unitY, angle);
         rot *= turn;
         if (mModel != NULL) {
             mModel->getLeafActData()->setRotQuat(rot);
         }
-    } else if (field4DC > 0) {
+    } else if (mStraightenFrames > 0) {
         // Straighten up again for a few frames.
-        mVec408 += (ml::CVec3::unitY - mVec408) * 0.2f;
-        if (mVec408.x || mVec408.y || mVec408.z) {
-            mVec408.normalizeSub();
+        mUp += (ml::CVec3::unitY - mUp) * 0.2f;
+        if (mUp.x || mUp.y || mUp.z) {
+            mUp.normalizeSub();
         } else {
-            mVec408 = ml::CVec3::unitY;
+            mUp = ml::CVec3::unitY;
         }
         ml::CVec3 up(ml::CVec3::unitY);
         ml::CQuat rot;
         ml::CQuat turn;
-        rot.setFromTo(ml::CVec3::unitY, mVec408);
+        rot.setFromTo(ml::CVec3::unitY, mUp);
         turn.setAxisAngle(ml::CVec3::unitY, angle);
         rot *= turn;
         if (mModel != NULL) {
             mModel->getLeafActData()->setRotQuat(rot);
         }
-        field4DC--;
+        mStraightenFrames--;
     } else if (mModel != NULL && !getAnimChild()->testAnimBit13()) {
         mModel->getLeafActData()->setRot(ml::CVec3(0.0f, angle, 0.0f));
     }
 
-    if (!getAnimChild()->testAnimBit13() && field4D0 > 0.0f) {
-        field4D0 -= mModel->getLeafDist7B0();
-        if (field4D0 <= 0.0f) {
-            field4A0 = field4A4;
-            field4D0 = 0.0f;
+    if (!getAnimChild()->testAnimBit13() && mTurnFrames > 0.0f) {
+        mTurnFrames -= mModel->getLeafDist7B0();
+        if (mTurnFrames <= 0.0f) {
+            mTurnStep = mDefaultTurnStep;
+            mTurnFrames = 0.0f;
         }
     }
 }
@@ -1734,170 +1675,162 @@ void CActParamAnim::steerAnimHead() {
 
 
 
-// Horizontal friction on the +0x3C0 velocity: pull it toward zero by the
-// per-frame decel (+0x384 * +0x380), stopping it once it falls below one
-// step.
-void CActParamAnim::clampAnimMove() {
+// Slows the horizontal velocity by mFriction times gravity, down to a stop.
+void CActParamAnim::applyFriction() {
     CActParamAnim* anim = this;
     f32 speed = anim->getAnimPlayRate();
-    f32 decel = anim->field380;
-    f32 step = anim->field384 * decel * (speed * CDeviceVI::getSecPerFrame());
-    ml::CVec3 h(anim->mVec3C0.x, 0.0f, anim->mVec3C0.z);
+    f32 decel = anim->mGravity;
+    f32 step = anim->mFriction * decel * (speed * CDeviceVI::getSecPerFrame());
+    ml::CVec3 h(anim->mVelocity.x, 0.0f, anim->mVelocity.z);
     if (PSVECMag(h) > step) {
         h.normalizeSub();
         nw4r::math::VEC3Scale(h, h, -step);
-        nw4r::math::VEC3Add(anim->mVec3C0, anim->mVec3C0, h);
+        nw4r::math::VEC3Add(anim->mVelocity, anim->mVelocity, h);
     } else if (PSVECMag(h) < step) {
-        anim->mVec3C0.x = 0.0f;
-        anim->mVec3C0.z = 0.0f;
+        anim->mVelocity.x = 0.0f;
+        anim->mVelocity.z = 0.0f;
     }
 }
 
-void CActParamAnim::mulAnimHeight(f32 param) {
+void CActParamAnim::scaleVelocityY(f32 param) {
     CActParamAnim* anim = this;
-    anim->mVec3C0.y *= param;
+    anim->mVelocity.y *= param;
 }
 
-// Per-frame move step: shifts the position history, applies gravity and
-// friction to the +0x3C0 velocity, builds the frame delta (velocity, the
-// +0x3CC push, the +0x3F0 offset and the sub-object's own drift), clamps its
-// horizontal length into +0x448, then either moves through the ground probe
-// (+0xE8) or free-falls, and commits the position to the sub-object.
+// Move of a frame: gravity and friction, then the step (velocity, input, drift, the movement of the anim), limited in
+// length, then the collision with the ground, or a free fall without a map.
 void CActParamAnim::stepAnimFrame() {
-    mVec3B4 = mVec3A8;
-    field0C.set(4, field0C.bit(1));
-    if (!field0C.test(0x40) && mVec3C0.y > 0.0f) {
-        field0C.reset(2);
+    mPrevPos = mPos;
+    mFlags.set(4, mFlags.bit(1));
+    if (!mFlags.test(0x40) && mVelocity.y > 0.0f) {
+        mFlags.reset(2);
     }
 
-    if (!field0C.test(0x100)) {
+    if (!mFlags.test(0x100)) {
         ml::CVec3 pos;
-        pos.set(mVec3A8);
-        if (field0C.test(0x10000)) {
-            (this)->func_800504DC();
-            (this)->clampAnimMove();
+        pos.set(mPos);
+        if (mFlags.test(0x10000)) {
+            (this)->updateHover();
+            (this)->applyFriction();
         } else {
-            if (field0C.test(0x40)) {
-                mVec3C0.y = 0.0f;
+            if (mFlags.test(0x40)) {
+                mVelocity.y = 0.0f;
             } else {
-                f32 speed = field390;
-                f32 gravity = -field380;
-                mVec3C0.y += gravity * (speed * CDeviceVI::getSecPerFrame());
+                f32 speed = mFrameStep;
+                f32 gravity = -mGravity;
+                mVelocity.y += gravity * (speed * CDeviceVI::getSecPerFrame());
             }
-            if (field0C.test(2)) {
-                (this)->clampAnimMove();
+            if (mFlags.test(2)) {
+                (this)->applyFriction();
             }
-            if (mVec3C0.y > 120.0f) {
-                mVec3C0.y = 120.0f;
-            } else if (mVec3C0.y < -120.0f) {
-                mVec3C0.y = -120.0f;
+            if (mVelocity.y > 120.0f) {
+                mVelocity.y = 120.0f;
+            } else if (mVelocity.y < -120.0f) {
+                mVelocity.y = -120.0f;
             }
         }
 
-        f32 speed = field390;
+        f32 speed = mFrameStep;
         f32 dt = speed * CDeviceVI::getSecPerFrame();
-        ml::CVec3 delta = mVec3C0 * dt;
-        nw4r::math::VEC3Add(delta, delta, mAnimDir);
+        ml::CVec3 delta = mVelocity * dt;
+        nw4r::math::VEC3Add(delta, delta, mInputMove);
 
         u32 probe = (mData.mSubA.mField00.mFlags >> 5) & 1;
-        if (field0C.test(0x4000000)) {
-            field4DA--;
-            if ((s8)field4DA <= 0) {
-                field0C.reset(0x4000000);
+        if (mFlags.test(0x4000000)) {
+            mKnockAwayFrames--;
+            if ((s8)mKnockAwayFrames <= 0) {
+                mFlags.reset(0x4000000);
             } else {
                 probe = 1;
             }
         }
-        if (probe && field0C.test(0x1000) && (delta.x || delta.z)) {
+        if (probe && mFlags.test(0x1000) && (delta.x || delta.z)) {
             // Drop the horizontal step when it heads into the ground normal.
             ml::CVec3 dir(delta.x, 0.0f, delta.z);
             dir.normalizeSub();
-            if (ml::CVec3::dot(mGroundNormal, dir) >= 0.0f) {
+            if (ml::CVec3::dot(mWallDir, dir) >= 0.0f) {
                 delta.z = 0.0f;
                 delta.x = 0.0f;
             }
         }
 
-        if (field0C.test(0x100000)) {
-            delta += mAnimOffset * dt;
-            field448 = ml::math::sqrt(delta.x * delta.x + delta.z * delta.z);
+        if (mFlags.test(0x100000)) {
+            delta += mDrift * dt;
+            mMoveLength = ml::math::sqrt(delta.x * delta.x + delta.z * delta.z);
             // 50 km/h cap.
-            if (field448 > 13.888889f * dt) field448 = 13.888889f * dt;
+            if (mMoveLength > 13.888889f * dt) mMoveLength = 13.888889f * dt;
         } else {
             f32 len = ml::math::sqrt(delta.x * delta.x + delta.z * delta.z);
-            field448 = len;
-            if (!field0C.test(0x80) && mData.mSubA.mField00.test(0x20) && field498 != 0 &&
-                field448 > field48C) {
+            mMoveLength = len;
+            if (!mFlags.test(0x80) && mData.mSubA.mField00.test(0x20) && mLimitAirStep != 0 &&
+                mMoveLength > mAirStepMax) {
                 // Never step past the head-rate move length.
-                delta.x *= field48C / field448;
-                delta.z *= field48C / field448;
-                field448 = field48C;
+                delta.x *= mAirStepMax / mMoveLength;
+                delta.z *= mAirStepMax / mMoveLength;
+                mMoveLength = mAirStepMax;
             }
-            delta += mAnimOffset * dt;
+            delta += mDrift * dt;
         }
 
         if (mModel != NULL) {
             nw4r::math::VEC3Add(delta, delta,
                                 mModel->mDeltaTrans);
         }
-        if (field0C.test(0x200000)) {
-            nw4r::math::VEC3Sub(delta, delta, mAnimDir);
+        if (mFlags.test(0x200000)) {
+            nw4r::math::VEC3Sub(delta, delta, mInputMove);
         }
 
         if (getScnHandle()->hasTriTree() != 0) {
-            if (field0C.test(0x400000)) {
-                (this)->func_80053198(&delta);
+            if (mFlags.test(0x400000)) {
+                (this)->bendMoveToSlope(&delta);
             }
-            if (initAnimBlendVectors(&pos, &delta) != 0) {
-                mVec3C0.y = 0.0f;
-                field0C.set(2);
+            if (moveOnGround(&pos, &delta) != 0) {
+                mVelocity.y = 0.0f;
+                mFlags.set(2);
             } else {
-                if (!field0C.test(0x40)) {
-                    field0C.reset(2);
+                if (!mFlags.test(0x40)) {
+                    mFlags.reset(2);
                 }
-                field39C = mVec3C0.y;
+                mFallSpeed = mVelocity.y;
             }
         } else {
-            field0C.set(2);
-            mVec3C0.y = 0.0f;
+            mFlags.set(2);
+            mVelocity.y = 0.0f;
             pos.x += delta.x;
             pos.z += delta.z;
         }
 
-        if (mModel != NULL && !field0C.test(0x100)) {
-            mVec3A8 = pos;
+        if (mModel != NULL && !mFlags.test(0x100)) {
+            mPos = pos;
             mModel->getLeafActData()->mPos = pos;
         }
     }
 
-    if (!field0C.test(0x20)) {
+    if (!mFlags.test(0x20)) {
         (this)->steerAnimHead();
     }
-    field0C.reset(0x10);
-    if (field0C.test(2)) {
-        field498 = 0;
-        field0C.reset(0x80);
+    mFlags.reset(0x10);
+    if (mFlags.test(2)) {
+        mLimitAirStep = 0;
+        mFlags.reset(0x80);
     }
 }
 
 // The tuning constants stay named sdata2 labels until steerAnimHead stops
 // pulling 0.7071 into the pool ahead of this function (see
 // docs/orchestrator_followups.md, steerAnimHead helper calls).
-int CActParamAnim::initAnimBlendVectors(ml::CVec3* pos, ml::CVec3* move) {
-    return ScnColi_MoveOnGround(pos, move, this->field4A8, 0, 0, 0,
+int CActParamAnim::moveOnGround(ml::CVec3* pos, ml::CVec3* move) {
+    return ScnColi_MoveOnGround(pos, move, this->mCollisionMask, 0, 0, 0,
                   0.7f, 1.4f, -0.1f,
                   0.7071f, 0.0f);
 }
 
-// Turn the frame move `v` toward the anim heading quaternion (+0x414) while
-// the turn mode (+0x270 bit 0x20) is on: the blend weight ramps from 0 at the
-// minimum move (10/9 * speed * frame time) to 1 at the +0x43C turn speed
-// (km/h -> m/s), scaled by how far the +0x424 turn axis faces the flat move
-// direction; the result keeps the rotated move's length.
-void CActParamAnim::func_80053198(ml::CVec3* v) {
+// Bends a jump step towards the slope below: by nothing at 10/9 a second up to fully at the speed of the run, less the
+// more the step goes across the slope. The length stays that of the rotated step.
+void CActParamAnim::bendMoveToSlope(ml::CVec3* v) {
     if (!this->mData.mSubA.mField00.test(0x20)) return;
     if (!v->x && !v->y && !v->z) return;
-    this->alignAnimQuat(NULL);
+    this->updateSlopeRot(NULL);
     f32 len = v->getLengthXZ();
     f32 speed = getAnimPlayRate();
     f32 minLen = 1.1111112f * (speed * CDeviceVI::getSecPerFrame());
@@ -1917,13 +1850,13 @@ void CActParamAnim::func_80053198(ml::CVec3* v) {
     dir.set(*v);
     dir.y = 0.0f;
     dir.normalizeSub();
-    f32 dot = nw4r::math::VEC3Dot(this->mTurnAxis, dir);
+    f32 dot = nw4r::math::VEC3Dot(this->mDownhillDir, dir);
     t *= (f32)__fabs(dot);
     ml::CVec3 rot;
     ml::CVec3 src;
     src.set(*v);
     Mtx m;
-    PSMTXQuat(m, this->mRotQuat);
+    PSMTXQuat(m, this->mSlopeRot);
     PSMTXMultVec(m, src, rot);
     f32 s = 1.0f - t;
     v->x = v->x * s + rot.x * t;
@@ -1933,19 +1866,19 @@ void CActParamAnim::func_80053198(ml::CVec3* v) {
     nw4r::math::VEC3Scale(*v, *v, PSVECMag(rot));
 }
 
-// Turns the rotation at +0x414 so that Y points along a direction: the given one, or else the normal of the
-// ground below the position (then the rotation only moves part of the way). Also leaves the direction in which
-// the ground falls in the turn axis. Returns 0 without turning when the angle is more than 45 degrees, or less
-// than half a degree for a given direction.
-int CActParamAnim::alignAnimQuat(const ml::CVec3* normal) {
+// Sets mSlopeRot so that Y points along a direction: the given one, or else the normal of the
+// ground below the position (then the rotation only moves part of the way). Also sets mDownhillDir.
+// Returns 0 without turning when the angle is more than 45 degrees, or less than half a degree for a
+// given direction.
+int CActParamAnim::updateSlopeRot(const ml::CVec3* normal) {
     const ml::CVec3* dir = normal;
     ml::CVec3 hitPos;
     ml::CVec3 hitNormal;
     ml::CVec3 side;
     ml::CQuat target;
     if (normal == NULL) {
-        ml::CVec3 start = mVec3A8 + ml::CVec3(0.0f, 0.3f, 0.0f);
-        if (!ScnColi_QueryVertical(&start, -2.0f, 0.0f, field4A8, 0, 0)) {
+        ml::CVec3 start = mPos + ml::CVec3(0.0f, 0.3f, 0.0f);
+        if (!ScnColi_QueryVertical(&start, -2.0f, 0.0f, mCollisionMask, 0, 0)) {
             dir = &ml::CVec3::unitY;
         } else {
             ScnColi_CopyHitPos(&hitPos, 0);
@@ -1953,7 +1886,7 @@ int CActParamAnim::alignAnimQuat(const ml::CVec3* normal) {
             dir = &hitNormal;
         }
     } else {
-        mRotQuat.setIdentity();
+        mSlopeRot.setIdentity();
     }
 
     f32 cosAngle = nw4r::math::VEC3Dot(ml::CVec3::unitY, *dir);
@@ -1967,16 +1900,16 @@ int CActParamAnim::alignAnimQuat(const ml::CVec3* normal) {
     if (angle > 45.0f) return 0;
     if (normal != NULL && angle < 0.5f) return 0;
 
-    field4CC = angle;
+    mSlopeAngle = angle;
     PSVECCrossProduct(ml::CVec3::unitY, *dir, side);
-    PSVECCrossProduct(side, ml::CVec3::unitY, mTurnAxis);
-    mTurnAxis.normalizeSub();
+    PSVECCrossProduct(side, ml::CVec3::unitY, mDownhillDir);
+    mDownhillDir.normalizeSub();
 
     if (normal != NULL) {
-        mRotQuat.setFromTo(ml::CVec3::unitY, *dir);
+        mSlopeRot.setFromTo(ml::CVec3::unitY, *dir);
     } else {
         target.setFromTo(ml::CVec3::unitY, *dir);
-        mRotQuat = mRotQuat.slerpTo(target, 0.3f);
+        mSlopeRot = mSlopeRot.slerpTo(target, 0.3f);
     }
     return 1;
 }
@@ -1986,12 +1919,12 @@ f32 getAnimMinSpeed() {
 }
 
 u32 CActParamAnim::getAnimTick() const {
-    if (field4C4 != 0)
-        return field4C4;
-    CActInput* ptr = owner08;
+    if (mStartedActionNo != 0)
+        return mStartedActionNo;
+    CActInput* ptr = mInput;
     if (ptr != 0)
         return ptr->mActionNo;
-    return field4B4;
+    return mActionNo;
 }
 
 u8 sAnimGateFlag;
@@ -2003,21 +1936,21 @@ void CActParamAnim::setAnimGate() { sAnimGateFlag = 1; }
 
 bool CActParamAnim::isAnimBlendActive() { return false; }
 
-bool CActParamAnim::tryLinkActive(u32 type) { return false; }
+bool CActParamAnim::startIfWeaponDrawn(u32 type) { return false; }
 
-bool CActParamAnim::scanActorList(u32 type) { return false; }
+bool CActParamAnim::startIfHpLow(u32 type) { return false; }
 
-bool CActParamAnim::isAnimChainActive(u32 type) { return false; }
+bool CActParamAnim::startIfFalling(u32 type) { return false; }
 
-bool CActParamAnim::dashStartGate(u32 type) { return false; }
+bool CActParamAnim::startWallGrab(u32 type) { return false; }
 
-bool CActParamAnim::tryGroundStep(u32 type, u32 state) { return false; }
+bool CActParamAnim::startClimbOff(u32 type, u32 state) { return false; }
 
-bool CActParamAnim::fireStateGate(u32 type, u32 state) { return false; }
+bool CActParamAnim::startClimbMove(u32 type, u32 state) { return false; }
 
-bool CActParamAnim::startMoveGate(u32 type, u32 state) { return false; }
+bool CActParamAnim::startClimbOn(u32 type, u32 state) { return false; }
 
-bool CActParamAnim::checkHeightBelow(u32 type) { return false; }
+bool CActParamAnim::startIfShallowWater(u32 type) { return false; }
 
-bool CActParamAnim::checkHeightThreshold(u32 type) { return false; }
+bool CActParamAnim::startIfDeepWater(u32 type) { return false; }
 

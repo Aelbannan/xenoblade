@@ -1,6 +1,6 @@
 #pragma once
 
-#include "kyoshin/action/CActInput.hpp" // CActParamAnim::owner08
+#include "kyoshin/action/CActInput.hpp" // CActParamAnim::mInput
 #include <types.h>
 
 namespace ml {

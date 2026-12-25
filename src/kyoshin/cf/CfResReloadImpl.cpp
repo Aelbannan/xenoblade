@@ -438,7 +438,7 @@ void cf::CfResReloadImpl::tickReloadState() {
     // has bit 16 or bit 6 set.
     int skipReload = (mObject->mKindFlags >> 27) & 1;
     if (mObject->mTarget[0] != 0) {
-        if (mObject->mTarget[0]->field0C.test(0x10000) || mObject->mTarget[0]->field0C.test(0x40)) {
+        if (mObject->mTarget[0]->mFlags.test(0x10000) || mObject->mTarget[0]->mFlags.test(0x40)) {
             skipReload = 1;
         }
     }
@@ -451,13 +451,13 @@ void cf::CfResReloadImpl::tickReloadState() {
                     obj->field_0x45ca &= 0xFFFE;    // Set flag bit 0 unless the +0xC4 sub-object (+0x0C bit 1) or the object's
                     // own +0x3374 bit 15 suppresses it.
                     if (!(mObject->mTarget[0] != 0 &&
-                          (mObject->mTarget[0]->field0C.test(0x2)))) {
+                          (mObject->mTarget[0]->mFlags.test(0x2)))) {
                         if (!(obj->mActorFlags & 0x10000)) {
                             obj->field_0x45ca |= 0x1;
                         }
                     }
                     // The +0xC4 sub-object's +0x4EC bit 1 clears the bit again.
-                    if (mObject->mTarget[0] != 0 && (mObject->mTarget[0]->field4EC & 0x2)) {
+                    if (mObject->mTarget[0] != 0 && (mObject->mTarget[0]->mMoveFlags & 0x2)) {
                         obj->field_0x45ca &= 0xFFFE;
                     }
                     if (!(obj->field_0x45ca & 0x1)) {

@@ -100,7 +100,7 @@ void cf::CfObjectImplEne::updateState() {
     }
     if (mDriver->mTarget[0] != 0) {
         cf::CfObjectActor* battleObj = mActor;
-        mDriver->mTarget[0]->field50C = battleObj->getChestHeight();
+        mDriver->mTarget[0]->mSwimDepthOverride = battleObj->getChestHeight();
     }
     getCharEffect()->update();
     mVoice.updatePosition();
@@ -121,7 +121,7 @@ void cf::CfObjectImplEne::onBattleChange() {
 
     bool killed = false;
     bool hasTarget = !(mActor->mActorFlags & 0x100) && mActor->mTarget[0] != 0;
-    if (hasTarget && (mActor->mTarget[0]->field4EC & 0x80)) {
+    if (hasTarget && (mActor->mTarget[0]->mMoveFlags & 0x80)) {
         killed = true;
     }
     if (killed) {

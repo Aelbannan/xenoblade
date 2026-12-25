@@ -360,17 +360,17 @@ void cf::CfCamFollow::updateMotionPos() {
     const ml::CMat34* mtx = mTargetObj->getMoveNodeMatrix();
     cf::CActParamAnimGame* child = static_cast<cf::CfObjectMove*>(mTargetObj)->getAnimTarget();
     int flag = 0;
-    if (child != 0 && child->testBit0530() != 0) {
+    if (child != 0 && child->isClimbing() != 0) {
         flag = 1;
     }
     setFollowFlag(0x400, flag);
     if (child != 0) {
         int busy = 0;
-        if (child->testBitsC530() != 0 || child->testBits30530() != 0) {
+        if (child->isClimbingOn() != 0 || child->isClimbingOff() != 0) {
             busy = 1;
         }
         if (busy == 0 && this->testFollowFlag(0xC00000) == 0 &&
-            child->testBit0530() != 0) {
+            child->isClimbing() != 0) {
             setFollowFlag(0x800000, 1);
             this->setFlag(0x2000, 1);
             unk252 = 15;
@@ -382,10 +382,10 @@ void cf::CfCamFollow::updateMotionPos() {
             mNodeOffsetY = mNodeOffset.y;
         }
     }
-    if (child != 0 && (child->testBitsC530() != 0 || child->testBits30530() != 0)) {
+    if (child != 0 && (child->isClimbingOn() != 0 || child->isClimbingOff() != 0)) {
         ml::CVec3 cur(mtx != 0 ? cfCam_mtxGetTrans(*mtx) : mNodePos);
         ml::CVec3 delta = cur - mNodePos;
-        if (child->testBits30530() != 0) {
+        if (child->isClimbingOff() != 0) {
             mNodeOffset.x *= 0.8f;
             mNodeOffset.z *= 0.8f;
             mNodeOffset.y += 0.1f * (mNodeOffsetY - mNodeOffset.y);
@@ -394,17 +394,17 @@ void cf::CfCamFollow::updateMotionPos() {
             mMotionPos = (mNodePos - mNodeOffset) + delta;
         }
         if (this->testFollowFlag(0x2000) == 0 &&
-            child->testBitsC530() != 0) {
+            child->isClimbingOn() != 0) {
             this->setFlag(0x2000, 1);
             setFollowFlag(0x400000, 1);
             unk252 = 15;
         } else if (this->testFollowFlag(0x1000) == 0 &&
-                   child->testBits30530() != 0) {
+                   child->isClimbingOff() != 0) {
             this->setFlag(0x1000, 1);
         }
         setFollowFlag(0x2000, 1);
-        setFollowFlag(0x800, child->testBitsC530());
-        setFollowFlag(0x1000, child->testBits30530());
+        setFollowFlag(0x800, child->isClimbingOn());
+        setFollowFlag(0x1000, child->isClimbingOff());
     } else {
         mNodePos = mtx != 0 ? cfCam_mtxGetTrans(*mtx) : pos;
         mMotionPos = pos;
@@ -458,7 +458,7 @@ ml::CVec3 cf::CfCamFollow::getFollowSrc() {
             flag = 1;
         }
     } else if (f != 0) {
-        if (f->getBit1_4EC() != 0 || testFollowFlag(0x40000) != 0) {
+        if (f->isInWater() != 0 || testFollowFlag(0x40000) != 0) {
             local_8 = *mTargetObj->getPosVector();
             local_8.y += 6.0f;
             if (ScnColi_QuerySegment(mTargetObj->getPosVector(), &local_8,
@@ -812,22 +812,22 @@ void cf::CfCamFollow::syncCamFlags(cf::CfObjectMove* arg) {
     setFollowFlag(0x10, flag);
     if (obj != 0 && obj->getAnimTarget() != 0) {
         x = obj->getAnimTarget();
-        if (x->getBit26_4EC() != 0) {
+        if (x->isOnJumpGimmick() != 0) {
             if (this->testFollowFlag(1) == 0) {
                 mShakeDelay = 1e+01f;
             }
         }
         this->testFollowFlag(0x10000);
-        setFollowFlag(8, x->getBit24_4EC());
-        setFollowFlag(1, x->getBit26_4EC());
-        setFollowFlag(2, x->testMask4EC(0x40000));
-        setFollowFlag(4, x->testMask4EC(0x20000));
+        setFollowFlag(8, x->isOnVolume());
+        setFollowFlag(1, x->isOnJumpGimmick());
+        setFollowFlag(2, x->hasMoveFlag(0x40000));
+        setFollowFlag(4, x->hasMoveFlag(0x20000));
         setFollowFlag(0x80, testAnimMoveBit(x));
-        setFollowFlag(0x40, x->getBit1_4EC());
-        setFollowFlag(0x200, x->getBit25_4EC());
+        setFollowFlag(0x40, x->isInWater());
+        setFollowFlag(0x200, x->hasHitWall());
         setFollowFlag(0x20, x->getBit23_4EC());
-        setFollowFlag(0x8000, x->testMask4EC(0x400000));
-        setFollowFlag(0x10000, x->testMask4EC(0x40000000));
+        setFollowFlag(0x8000, x->hasMoveFlag(0x400000));
+        setFollowFlag(0x10000, x->hasMoveFlag(0x40000000));
         magFlag = mSourceMove.length() < 0.01f;
         setFollowFlag(0x100, magFlag);
         if (magFlag != 0) {
@@ -840,22 +840,22 @@ void cf::CfCamFollow::syncCamFlags(cf::CfObjectMove* arg) {
         }
         setFollowFlag(0x80000, mMoveTimer > 0.0f);
         int stickActive = 0;
-        f32 c = x->getFloat4FC();
+        f32 c = x->getWaterY();
         if (ml::math::abs(c) > ml::epsilon) {
-            f32 b = x->getFloat4F8();
+            f32 b = x->getWaterDepth();
             if (ml::math::abs(b) > ml::epsilon) {
                 stickActive = 1;
             }
         }
         int nearEdge = 0;
         if (stickActive != 0) {
-            f32 d8c = x->getFloat508();
-            if (x->getFloat4F8() - d8c >= -0.6f) {
+            f32 d8c = x->getSwimDepth();
+            if (x->getWaterDepth() - d8c >= -0.6f) {
                 nearEdge = 1;
             }
         }
         setFollowFlag(0x40000, nearEdge);
-        setFollowFlag(0x100000, x->getBit13_4EC());
+        setFollowFlag(0x100000, x->isPushedByObject());
     }
 }
 // cfCam_artsGateClr: follow-target arts-state gate. Resolves the actor state via
@@ -1198,7 +1198,7 @@ void cf::CfCamFollow::frameDriver() {
     }
     if (talkSrc != 0 && talkSrc->getAnimTarget() != 0) {
         cf::CActParamAnimGame* anim = talkSrc->getAnimTarget();
-        histDist = testAnimMoveBit(anim) != 0 ? ml::math::abs(anim->getPos3D8()->y) : mGroundNormalY;
+        histDist = testAnimMoveBit(anim) != 0 ? ml::math::abs(anim->getFloorNormal()->y) : mGroundNormalY;
     }
 
     blendCamHistory(histDist, &pos, &source, this->testFollowFlag(0x10));
@@ -2407,7 +2407,7 @@ bool cf::CfCamFollow::trackSlope(ml::CVec3* target) {
 
         cf::CActParamAnimGame* child = static_cast<cf::CfObjectMove*>(mTargetObj)->getAnimTarget();
         fallMode = 0;
-        bool falling = child != 0 && child->getBit19_0C() != 0 && mSourceMove.y < 0.0f;
+        bool falling = child != 0 && child->hasFallenOff() != 0 && mSourceMove.y < 0.0f;
         if (falling && cf::CfGameManager::isSceneReadyForInput() != 0) {
             fallMode = 1;
         }
@@ -2868,7 +2868,7 @@ int cf::CfCamFollow::correctCamGround(ml::CVec3* arg2, ml::CVec3* out, ml::CVec3
         if (!blocked && mAngles.x >= 0.0f) {
             cf::CfObjectMove* actor = getMoveObject(mTargetObj);
             if (actor != 0 && actor->getAnimTarget() != 0) {
-                actor->getAnimTarget()->getFloat4F8();
+                actor->getAnimTarget()->getWaterDepth();
             }
             if (out->y > vD4.y + cfCamWallMargin || this->testFollowFlag(0x10002) == 0) {
                 hit = false;

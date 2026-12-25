@@ -646,7 +646,7 @@ void CMainMenu::advanceIdle() {
             cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
             if (player == 0) goto math;
             if (cf::CfGameManager::getPlayer(0)->mAnimTarget == 0) goto math;
-            u32 flags = cf::CfGameManager::getPlayer(0)->mAnimTarget->field4EC;
+            u32 flags = cf::CfGameManager::getPlayer(0)->mAnimTarget->mMoveFlags;
             if ((flags & 0x1000000) || (flags & 0x8000) == 0 || (flags & 0x100)) {
                 cond = 1;
             } else {
@@ -806,7 +806,7 @@ void CMainMenu::handleSubInput() {
             cf::CfObjectActor* player =
                 static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
             if (player != 0 && player->mAnimTarget != 0) {
-                player->setPos(&player->mAnimTarget->mVec3B4);
+                player->setPos(&player->mAnimTarget->mPrevPos);
             }
         }
         playUISound(0x6b);
@@ -850,7 +850,7 @@ tail:
                 cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
                 if (player == 0) goto math;
                 if (cf::CfGameManager::getPlayer(0)->mAnimTarget == 0) goto math;
-                u32 flags = cf::CfGameManager::getPlayer(0)->mAnimTarget->field4EC;
+                u32 flags = cf::CfGameManager::getPlayer(0)->mAnimTarget->mMoveFlags;
                 if ((flags & 0x1000000) || (flags & 0x8000) == 0 || (flags & 0x100)) {
                     cond = 1;
                 } else {
@@ -926,11 +926,11 @@ int CMainMenu::isInputBlocked() {
         if (0.0f == hp) return 1;
         cf::CActParamAnimGame* anim = player->mAnimTarget;
         if (anim != 0) {
-            int cond = (anim->field4EC >> 15) & 1;
+            int cond = (anim->mMoveFlags >> 15) & 1;
             if ((int)cf::CfGameManager::isSceneLoading() != 0) cond = 1;
-            if ((cond == 0 && (anim->field4EC & 2) == 0) ||
-                (anim->field530 & 1) != 0 ||
-                (anim->field4EC & 0x100) != 0) {
+            if ((cond == 0 && (anim->mMoveFlags & 2) == 0) ||
+                (anim->mClimbFlags & 1) != 0 ||
+                (anim->mMoveFlags & 0x100) != 0) {
                 return 1;
             }
         }
@@ -995,7 +995,7 @@ void CMainMenu::refreshFlags() {
         cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
         if (player == 0) goto math;
         if (cf::CfGameManager::getPlayer(0)->mAnimTarget == 0) goto math;
-        u32 flags = cf::CfGameManager::getPlayer(0)->mAnimTarget->field4EC;
+        u32 flags = cf::CfGameManager::getPlayer(0)->mAnimTarget->mMoveFlags;
         if ((flags & 0x1000000) || (flags & 0x8000) == 0 || (flags & 0x100)) {
             cond = 1;
         } else {

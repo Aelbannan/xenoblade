@@ -1064,7 +1064,7 @@ s32 hudCtrlSlot46(cf::CfObjectEne* obj) {
                     cf::CActParamAnimGame* anim = obj->mTarget[0];
                     s32 bit = 0;
                     if (anim != 0) {
-                        bit = (anim->field4EC >> 18) & 1;
+                        bit = (anim->mMoveFlags >> 18) & 1;
                     }
                     if (bit != 0) {
                         obj->setHp(0.0f);

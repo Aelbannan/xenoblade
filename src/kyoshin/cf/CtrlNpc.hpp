@@ -26,7 +26,7 @@ public:
     CtrlNpc(void* owner);
     virtual ~CtrlNpc();
     virtual void updateInput();         // 0x0C
-    virtual int vfunc10();              // 0x10
+    virtual int isMoveAngleAbsolute();              // 0x10
     virtual void updateAction();        // 0x58
     virtual void updateTalk();          // 0x5C
 

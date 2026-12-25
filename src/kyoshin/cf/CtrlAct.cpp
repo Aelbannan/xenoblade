@@ -693,7 +693,7 @@ int cf::CtrlAct::runArtsAttack(cf::CAIActionSlot* entry) {
     }
     if (isBattleEventKind3(atk->mStType) != 0) {
         if (this->mPlayer->mHeldStatusId != 0) {
-            u8 v = (((cf::CBattleManager*)cf::CBattleManager::getInstance())->mChain.mHead.field_2);
+            u8 v = (((cf::CBattleManager*)cf::CBattleManager::getInstance())->mChain.mHead.mState);
             bool chaining = cf::CHAIN_STATE_START <= v && v <= cf::CHAIN_STATE_END_VOICES;
             if (!chaining &&
                 (this->mPlayer->trailer.entry.flags & 0x1000) == 0) {
@@ -1371,7 +1371,7 @@ void cf::CtrlAct::clearState30() {
     mPlayer->requestItemLoad(0x40);
 }
 
-u32 cf::CtrlAct::vfunc14() {
+u32 cf::CtrlAct::isTurnAllowed() {
     unsigned long v = *(unsigned long*)&mFlags58;
     return !((v >> 15) & 1);
 }
@@ -1617,7 +1617,7 @@ int cf::CtrlAct::probeTargetReset(ml::CVec3* out, int flag) { return 0; }
 int cf::CtrlAct::isMoveBlocked() {
     if ((this->mPlayer->mActorFlags & 0x10000) != 0) {
         cf::CActParamAnimGame* target = this->mPlayer->mTarget[0];
-        if (target != 0 && target->field4F8 > 0.0f) {
+        if (target != 0 && target->mWaterDepth > 0.0f) {
             f32 cos = nw4r::math::CosRad(this->mMoveAngle);
             f32 sin = nw4r::math::SinRad(this->mMoveAngle);
             ml::CVec3 pos = *this->mPlayer->getPosVector() + ml::CVec3(sin, 0.0f, cos);
@@ -1695,14 +1695,14 @@ int cf::CtrlAct::testHeightGap(int flag) {
                             low = ((ml::CVec3*)ScnColi_GetHitPos(i))->y;
                         }
                     }
-                    if (bestY - low > target->field508) {
+                    if (bestY - low > target->mSwimDepth) {
                         this->mField74 |= 8;
                         return 1;
                     }
                 }
             }
             if (ScnColi_HitHasFlag(0x20000, best) != 0) {
-                if ((target->field4EC & 0x100) == 0) {
+                if ((target->mMoveFlags & 0x100) == 0) {
                     this->mField74 |= 4;
                     return 1;
                 }
@@ -1934,7 +1934,7 @@ void cf::CtrlAct::scanPlayerTgt(ml::CVec3* pos) {
                 this->mMoveRate = 0.0f;
             } else if (this->mField74 & 0x800) {
                 this->mMoveRate = 0.0f;
-                if (this->mPlayer->mTarget[0] != 0 && !(this->mPlayer->mTarget[0]->field4EC & 0x80000000)) {
+                if (this->mPlayer->mTarget[0] != 0 && !(this->mPlayer->mTarget[0]->mMoveFlags & 0x80000000)) {
                     this->mField7B += 1;
                 } else {
                     this->mField7B += 2;
@@ -1944,7 +1944,7 @@ void cf::CtrlAct::scanPlayerTgt(ml::CVec3* pos) {
                     this->mField74 &= ~0x800;
                 }
             } else {
-                if (this->mPlayer->mTarget[0] != 0 && (this->mPlayer->mTarget[0]->field4EC & 0x80000000)) {
+                if (this->mPlayer->mTarget[0] != 0 && (this->mPlayer->mTarget[0]->mMoveFlags & 0x80000000)) {
                     this->mField7B += 1;
                     if (this->mField7B >= 15) {
                         this->mField7B = 0;

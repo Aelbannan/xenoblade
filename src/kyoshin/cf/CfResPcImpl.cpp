@@ -744,7 +744,7 @@ mObject->setTransparency(1.0f);
         if (flag != 0) {
             if (mObject->mTarget[0] != 0) {
                 mObject->mTarget[0]->startFall();
-                mObject->mTarget[0]->field4EC.set(0x40);
+                mObject->mTarget[0]->mMoveFlags.set(0x40);
             }
         }
     }

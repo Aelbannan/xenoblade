@@ -20,7 +20,7 @@ namespace cf {
         virtual void bindEffect(int link, CChainActor* next, int arg);
         virtual void makeEffect();
         virtual int isPrimary() const;
-        virtual int isChainableWith(CChainActor* other) { return isChainableWith(other->unk0); }
+        virtual int isChainableWith(CChainActor* other) { return isChainableWith(other->mObj); }
         virtual int isChainableWith(CfObjectActor* obj);
         virtual int hasStock() const;
         virtual void clearStock() const;
@@ -31,8 +31,7 @@ namespace cf {
 
         CChainEffect mEffect; // 0x74
 
-        // Inline helpers used by the enemy-chain virtuals. Definitions live
-        // in CChainActorEne.cpp next to the view types.
+        // Inline helpers of CChainActorEne.cpp.
         static inline bool isChainEneSpecial(CfObjectEne* obj);
         static inline CfObjectEne* findChainEneTimeline();
         static inline CfPartyInfo* findChainEneActor(CfObjectEne* obj);

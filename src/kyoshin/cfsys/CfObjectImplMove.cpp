@@ -134,10 +134,10 @@ void cf::CfObjectImplMove::dispatchStart(const cf::CBattleStateEntry* param) {
         mActor->ring.unk4 &= ~0x10;
         if (mActor->hasActorStatus(0x805) == 0) {
             cf::CfObjectMove& move = *mActor;
-            if (move.mTarget[0]->field374 != 5) {
+            if (move.mTarget[0]->mMoveState != 5) {
                 move.startAct(0xc, 0, -1, 1);
                 cf::CfObjectMove& move2 = *mActor;
-                if (move2.mTarget[0]->field374 != 5) {
+                if (move2.mTarget[0]->mMoveState != 5) {
                     move2.startAct(0x31, 0, -1, 1);
                 }
             }
@@ -291,7 +291,7 @@ void cf::CfObjectImplMove::dispatchEvent(const cf::CBattleStateEntry* param) {
             break;
         cf::CfObjectMove& sub = *mActor;
         if ((sub.mKindFlags & cf::CfObject::KIND_PC) != 0) {
-            if ((sub.mTarget[0]->field4EC & 2) == 0) {
+            if ((sub.mTarget[0]->mMoveFlags & 2) == 0) {
                 sub.startAct(0x30, 0, -1, 1);
             }
         } else {
@@ -479,13 +479,13 @@ void cf::CfObjectImplMove::repositionEffect() {
         return;
     }
     bool release = true;
-    f32 t = evt->field4F8;
-    if (t > 0.0f && evt->field4AC != 8) {
+    f32 t = evt->mWaterDepth;
+    if (t > 0.0f && evt->mFloorAttr != 8) {
         mActor->getChestHeight();
         cf::CfObjectMove& sub = *mActor;
         if ((sub.mKindFlags & cf::CfObject::KIND_PC) != 0 &&
             ((gmGameFlags & 0x2000000) | (gmGameFlags & 0x400)) == 0 && t > 0.6f) {
-            t = evt->field4FC;
+            t = evt->mWaterY;
             if (t - sub.getPosVector()->y < 2.0f) {
                 ml::CVec3 pos = *dispatchObjectFunc23();
                 ml::CMat34* mtx = getJointMtx(sMoveNeckJoint);
@@ -503,7 +503,7 @@ void cf::CfObjectImplMove::repositionEffect() {
                     pos.y = y;
                     pos.z = z;
                 }
-                f32 height = evt->field4FC;
+                f32 height = evt->mWaterY;
                 pos.y = 0.01f + height;
                 if (mLinkEff == nullptr) {
                     mLinkEff = static_cast<CfObjectEff*>(cf::CfGameManager::createCommonEffect(0x16));
@@ -521,9 +521,9 @@ void cf::CfObjectImplMove::repositionEffect() {
     if (release) {
         removeLinkEffect();
     }
-    if ((evt->field4EC & 0x10000) != 0) {
+    if ((evt->mMoveFlags & 0x10000) != 0) {
         if (mActor->isDead() == 0) {
-            s16 rate = evt->field532;
+            s16 rate = evt->mFallDamage;
             f32 drain = mActor->getMaxHp();
             drain = drain * rate / 100.0f;
             bool clamped = false;
@@ -532,7 +532,7 @@ void cf::CfObjectImplMove::repositionEffect() {
                     drain = 0.0f;
                 } else {
                     if (mActor->isStatusActive(0xe8) != 0 &&
-                        evt->field532 < 100) {
+                        evt->mFallDamage < 100) {
                         drain *= 1.0f - mActor->findStatusEntry(0xe8)->mValue / 100.0f;
                     }
                     if (mActor !=
@@ -564,7 +564,7 @@ void cf::CfObjectImplMove::repositionEffect() {
                     SysWinLog_GateOwner(mActor);
                 }
             }
-        } else if (evt->field532 >= 100 &&
+        } else if (evt->mFallDamage >= 100 &&
                    mActor ==
                        cf::CfGameManager::getLeader()) {
             mActor->mActorFlags |= 0x2000000;
@@ -573,8 +573,8 @@ void cf::CfObjectImplMove::repositionEffect() {
             }
         }
     }
-    if (mSplashWait <= 0.0f && (evt->field4EC & 0x400000) != 0 && evt->mVec3C0.y < -0.01f &&
-        ((gmGameFlags & 0x2000000) | (gmGameFlags & 0x400)) == 0 && evt->field4AC != 8) {
+    if (mSplashWait <= 0.0f && (evt->mMoveFlags & 0x400000) != 0 && evt->mVelocity.y < -0.01f &&
+        ((gmGameFlags & 0x2000000) | (gmGameFlags & 0x400)) == 0 && evt->mFloorAttr != 8) {
         presentEffect();
     }
     if (mSplashWait > 0.0f) {
@@ -811,7 +811,7 @@ void cf::CfObjectImplMove::dispatchRequest(CActParamAnim* src, const CfMoveReqPa
     case CfMoveReqParam::CF_MOVE_REQUEST_MODE_ATTACH_EFFECT_27: {
         // Skipped while the battle chain timer runs.
         if (cf::CBattleManager::getInstance() != nullptr &&
-            cf::CBattleManager::getInstance()->mChainState.field_0 != 0) {
+            cf::CBattleManager::getInstance()->mChainState.mState != 0) {
             break;
         }
         int digit = param->getNumber(-1);
@@ -872,7 +872,7 @@ void cf::CfObjectImplMove::triggerCamShake(CActParamAnim* src, CfMoveCd460Arg* p
 
     CScnItemCamera* pose = gmScene->findCamera(-1);
 
-    f32 dist = ml::CVec3::difference(src->mVec3A8, pose->mTransform.mPrevPos).length();
+    f32 dist = ml::CVec3::difference(src->mPos, pose->mTransform.mPrevPos).length();
 
     f32 thresh = param->mRange;
     if (0.0f == thresh) {
@@ -1058,8 +1058,8 @@ void cf::CfObjectImplMove::driveTransition(CActParamAnim* src, u32 kind, u32, u3
         break;
     case 0x1d:
         mActor->clearStateWord4();
-        if ((mActor->mKindFlags & cf::CfObject::KIND_PC) == 0 || (mActor->mTarget[0]->field4EC & 2) == 0) {
-            mActor->mTarget[0]->setAnimCount(0xb);
+        if ((mActor->mKindFlags & cf::CfObject::KIND_PC) == 0 || (mActor->mTarget[0]->mMoveFlags & 2) == 0) {
+            mActor->mTarget[0]->setMoveState(0xb);
             mActor->dispatchItemLoad(0x19);
         }
         mActor->clearStatusId(0x10);
@@ -1069,8 +1069,8 @@ void cf::CfObjectImplMove::driveTransition(CActParamAnim* src, u32 kind, u32, u3
         break;
     case 0x1e:
         mActor->clearStateWord4();
-        if ((mActor->mKindFlags & cf::CfObject::KIND_PC) == 0 || (mActor->mTarget[0]->field4EC & 2) == 0) {
-            mActor->mTarget[0]->setAnimCount(0xb);
+        if ((mActor->mKindFlags & cf::CfObject::KIND_PC) == 0 || (mActor->mTarget[0]->mMoveFlags & 2) == 0) {
+            mActor->mTarget[0]->setMoveState(0xb);
             mActor->dispatchItemLoad(0x1a);
         }
         mActor->clearStatusId(0x10);
@@ -1080,7 +1080,7 @@ void cf::CfObjectImplMove::driveTransition(CActParamAnim* src, u32 kind, u32, u3
         mActor->clearStatusId(0xf1);
         break;
     case 5:
-        mActor->mTarget[0]->setAnimCount(0xb);
+        mActor->mTarget[0]->setMoveState(0xb);
         mActor->killEffect(0);
         mActor->killEffect(1);
         mActor->killEffect(2);
@@ -1157,7 +1157,7 @@ void cf::CfObjectImplMove::driveTransition(CActParamAnim* src, u32 kind, u32, u3
             CActInput* input = other->getController();
             input->mActionNo = count;
             other->setActBranch(mActor->getActBranch());
-            other->mTarget[0]->setAnimCount(mActor->getMoveState());
+            other->mTarget[0]->setMoveState(mActor->getMoveState());
             other->startAct(kind, 0, -1, 1);
             mActor->clearActBranch();
         } else {
@@ -1333,7 +1333,7 @@ void cf::CfObjectImplMove::presentEffect() {
         return;
     }
     ml::CVec3 vec = mtx->getTranslation();
-    f32 floorY = mActor->mTarget[0]->field4FC;
+    f32 floorY = mActor->mTarget[0]->mWaterY;
     vec.y = floorY + 0.01f;
 
     cf::CfObjectMove* sub = mDriver;
@@ -1341,7 +1341,7 @@ void cf::CfObjectImplMove::presentEffect() {
     bool silent = false;
     u32 effectId = 0x2e;
     u32 sndId = 0xd9;
-    if (anim->mVec3C0.y > -4.0f || anim->field4F8 < 0.9f) {
+    if (anim->mVelocity.y > -4.0f || anim->mWaterDepth < 0.9f) {
         // The small splash is silent while a large one is still sounding.
         effectId = 0x2d;
         sndId = 0xd8;
@@ -1373,7 +1373,7 @@ inline void cf::CfObjectImplMove::playContactSound(int sndId) {
 }
 
 // Footstep contact: finds the ground under the contact point, then plays the
-// effect and sound that go with the ground attribute (field4AC of the driver's
+// effect and sound that go with the ground attribute (mFloorAttr of the driver's
 // anim params). Above water the splash takes over.
 void cf::CfObjectImplMove::groundProbeA(const CfMoveReqParam* param) {
     cf::CfObjectMove* driver = mDriver;
@@ -1383,7 +1383,7 @@ void cf::CfObjectImplMove::groundProbeA(const CfMoveReqParam* param) {
     if (driver->mTarget[0] == nullptr) {
         return;
     }
-    if (!driver->mTarget[0]->field0C.test(2)) {
+    if (!driver->mTarget[0]->mFlags.test(2)) {
         return;
     }
 
@@ -1407,19 +1407,19 @@ void cf::CfObjectImplMove::groundProbeA(const CfMoveReqParam* param) {
     ml::CVec3 normal;
     ScnColi_CopyHitNormal(&normal, 0);
 
-    if (mDriver->mTarget[0]->field4F8 > 0.0f) {
+    if (mDriver->mTarget[0]->mWaterDepth > 0.0f) {
         // In water.
-        if (mDriver->mTarget[0]->field4AC == 8) {
+        if (mDriver->mTarget[0]->mFloorAttr == 8) {
             return;
         }
-        if (param->mMode == CfMoveReqParam::CF_MOVE_REQUEST_MODE_GROUND_PROBE_A_ALT && mDriver->mTarget[0]->field4F8 >= 0.1f) {
+        if (param->mMode == CfMoveReqParam::CF_MOVE_REQUEST_MODE_GROUND_PROBE_A_ALT && mDriver->mTarget[0]->mWaterDepth >= 0.1f) {
             presentEffect();
             return;
         }
-        if (!(mDriver->mTarget[0]->field4F8 <= 0.6f)) {
+        if (!(mDriver->mTarget[0]->mWaterDepth <= 0.6f)) {
             return;
         }
-        f32 waterY = mDriver->mTarget[0]->field4FC;
+        f32 waterY = mDriver->mTarget[0]->mWaterY;
         pos.y = 0.01f + waterY;
         cf::CfObjectEff* eff = static_cast<cf::CfObjectEff*>(cf::CfGameManager::createCommonEffect(0x15));
         eff->setPos(&pos);
@@ -1433,7 +1433,7 @@ void cf::CfObjectImplMove::groundProbeA(const CfMoveReqParam* param) {
     // Effect and sound by ground attribute; -1 = none.
     int effId = -1;
     int sndId = -1;
-    s32 attr = mDriver->mTarget[0]->field4AC;
+    s32 attr = mDriver->mTarget[0]->mFloorAttr;
     if (param->mMode == CfMoveReqParam::CF_MOVE_REQUEST_MODE_GROUND_PROBE_A) {
         sndId = attr + 0xc9;
         if (attr == 4) {
@@ -1460,7 +1460,7 @@ void cf::CfObjectImplMove::groundProbeA(const CfMoveReqParam* param) {
             effId = 0x32;
             sndId = 0xda;
         }
-        if (mDriver->mTarget[0]->field39C < -6.0f) {
+        if (mDriver->mTarget[0]->mFallSpeed < -6.0f) {
             effId += 1;
         }
         if (attr == 6) {
@@ -1471,7 +1471,7 @@ void cf::CfObjectImplMove::groundProbeA(const CfMoveReqParam* param) {
         }
     }
 
-    if (effId >= 0 && attr != 1 && attr != 2 && (mDriver->mTarget[0]->field4EC & 0x01000000) == 0) {
+    if (effId >= 0 && attr != 1 && attr != 2 && (mDriver->mTarget[0]->mMoveFlags & 0x01000000) == 0) {
         cf::CfObjectEff* eff = static_cast<cf::CfObjectEff*>(cf::CfGameManager::createCommonEffect(effId));
         pos.y += 0.05f;
         if (attr == 5) {
@@ -1481,7 +1481,7 @@ void cf::CfObjectImplMove::groundProbeA(const CfMoveReqParam* param) {
 
         // Turn to the driver's heading, then tilt onto the ground.
         ml::CQuat heading;
-        heading.setAxisAngle(ml::CVec3::unitY, mDriver->mTarget[0]->field444);
+        heading.setAxisAngle(ml::CVec3::unitY, mDriver->mTarget[0]->mRotY);
         ml::CQuat quat;
         quat.setFromTo(ml::CVec3::unitY, normal);
         quat *= heading;
@@ -1509,7 +1509,7 @@ void cf::CfObjectImplMove::groundProbeB(const CfMoveReqParam* param) {
     if (driver->mTarget[0] == nullptr) {
         return;
     }
-    if (!driver->mTarget[0]->field0C.test(2)) {
+    if (!driver->mTarget[0]->mFlags.test(2)) {
         return;
     }
 
@@ -1533,12 +1533,12 @@ void cf::CfObjectImplMove::groundProbeB(const CfMoveReqParam* param) {
     ScnColi_CopyHitNormal(&normal, 0);
 
     f32 radius = mDriver->mModel->mBoundRadius;
-    if (mDriver->mTarget[0]->field4F8 > 0.0f) {
+    if (mDriver->mTarget[0]->mWaterDepth > 0.0f) {
         // In water.
-        if (!(mDriver->mTarget[0]->field4F8 <= 0.6f)) {
+        if (!(mDriver->mTarget[0]->mWaterDepth <= 0.6f)) {
             return;
         }
-        f32 waterY = mDriver->mTarget[0]->field4FC;
+        f32 waterY = mDriver->mTarget[0]->mWaterY;
         pos.y = 0.01f + waterY;
         cf::CfObjectEff* eff = static_cast<cf::CfObjectEff*>(cf::CfGameManager::createCommonEffect(0x2d));
         eff->setPos(&pos);
@@ -1571,7 +1571,7 @@ void cf::CfObjectImplMove::groundProbeB(const CfMoveReqParam* param) {
     if (attr == 6) {
         effId = 0x19;
     }
-    if (effId >= 0 && attr != 1 && (mDriver->mTarget[0]->field4EC & 0x01000000) == 0) {
+    if (effId >= 0 && attr != 1 && (mDriver->mTarget[0]->mMoveFlags & 0x01000000) == 0) {
         cf::CfObjectEff* eff = static_cast<cf::CfObjectEff*>(cf::CfGameManager::createCommonEffect(effId));
         pos.y += 0.05f;
         if (attr == 5) {
@@ -1580,7 +1580,7 @@ void cf::CfObjectImplMove::groundProbeB(const CfMoveReqParam* param) {
         eff->setPos(&pos);
 
         ml::CQuat heading;
-        heading.setAxisAngle(ml::CVec3::unitY, mDriver->mTarget[0]->field444);
+        heading.setAxisAngle(ml::CVec3::unitY, mDriver->mTarget[0]->mRotY);
         ml::CQuat quat;
         quat.setFromTo(ml::CVec3::unitY, normal);
         quat *= heading;

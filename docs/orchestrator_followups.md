@@ -8287,3 +8287,12 @@ Open:
 - tools/coop/mutate.py searches the source of one function at random. Its hits are hints, each needs a reason of its own.
 - Held: probePartnerSegment. Retail's registers show CVec3::sub one inline call deeper than a direct call. A helper that only forwards gives 0 rows, but nothing shows that this helper existed, so it is not applied.
 - One more reinterpret_cast in CfRes.cpp: CfRes_extType returns the typed file data at a byte offset in the archive, before it returned a char pointer.
+
+## Batch 104 (2026-12-25, lanes w9, w3)
+
+- Members of CActParamAnim, CActParamAnimGame, CActInput and the chain classes have names. Nearly all are inferred from use and marked name-guess.
+- Fake views are gone: CChainFlag, CChainManager/CChainNode, GlistList/GlistNode, EneOwnerObj. The lists are walked as reslist<CfObject*>.
+- Corrected meanings: chain head +0x14 is the heading of the member, +0xC an object id. CChainState is the single turn given to a party member, not a chain attack. CChainActorPc::isLocked is about Sharla.
+- Left without a name: CActParamAnim field44C/450/454, 4BC/4BD/4BF/4E0, fireBlendGate, chain head field_9 and field_B.
+- CfMapMineManager is finished (its constructor matched in batch 103).
+- UnkClass_8027AD70.* holds CChainActorPool. The file name changes in the file-move batch.

@@ -28,83 +28,68 @@
 #include "monolib/math/CCol3.hpp"
 
 
-// The member sub-objects construct implicitly before this body (flusher
-// vptr/zero, chain-temp vptr/memset, chain-time ctor call, chain-timer vptr).
-// The body zeroes field_0, then runs Tmr_Reset (auto-inlined): the check reads
-// the just-zeroed field_0 (retail compares the zero register), and the tail
-// zeroes the state again.
 cf::CChainState::CChainState() {
-    field_0 = 0;
+    mState = 0;
     Tmr_Reset();
 }
 
-// Chain reset: if a chain is active, clear the global chain flag, reset the
-// embedded chain timer and wave state; then zero the whole chain state.
+// Ends the turn at once.
 void cf::CChainState::Tmr_Reset() {
-    if (field_0 != 0) {
+    if (mState != 0) {
         visionSharedStateFlags &= 0xFE;
-        field_84.resetChainTime();
+        mChainTime.resetChainTime();
         mWave.clear();
     }
-    field_0 = 0;
-    field_4 = 0;
-    field_8 = 0;
-    field_C = 0;
+    mState = 0;
+    mCaller = 0;
+    mActor = 0;
+    mTargetId = 0;
 }
 
-// Per-frame chain-state update. Clears dead battle objects out of the state,
-// resets the chain when any died, otherwise advances the state machine and
-// drives the chain wave effect.
+// Per-frame update. The turn ends when the caller, the called member or their target is gone.
 void cf::CChainState::Tmr_Update() {
     if (cf::CfGameManager::isSceneLoading() != 0) return;
-    if (field_0 == 0) return;
+    if (mState == 0) return;
 
     int changed = 0;
-    // Null-preserving base conversion: the retail conditional-addi form.
-    if (isLiveObject(static_cast<cf::CfObjectMove*>(field_4)) == 0) {
-        field_4 = 0;
+    if (isLiveObject(static_cast<cf::CfObjectMove*>(mCaller)) == 0) {
+        mCaller = 0;
         changed = 1;
     }
-    if (isLiveObject(static_cast<cf::CfObjectMove*>(field_8)) == 0) {
-        field_8 = 0;
+    if (isLiveObject(static_cast<cf::CfObjectMove*>(mActor)) == 0) {
+        mActor = 0;
         changed = 1;
         mWave.clear();
     }
-    if (findObjectById((int)field_C) == 0) {
-        field_C = 0;
+    if (findObjectById((int)mTargetId) == 0) {
+        mTargetId = 0;
         changed = 1;
     }
 
     if (changed) {
         Tmr_SetActive(0);
-        if (field_0 != 0) {
+        if (mState != 0) {
             visionSharedStateFlags &= 0xFE;
-            field_84.resetChainTime();
+            mChainTime.resetChainTime();
             mWave.clear();
         }
-        field_0 = 0;
-        field_4 = 0;
-        field_8 = 0;
-        field_C = 0;
+        mState = 0;
+        mCaller = 0;
+        mActor = 0;
+        mTargetId = 0;
     }
     if (!changed) {
-        // Retail evaluates the chain-timer countdown before advancing the
-        // state machine.
-        if (field_9C.unk0 > 0) field_9C.unk0--;
+        if (mChainTimer.mFrames > 0) mChainTimer.mFrames--;
         Tmr_Advance();
 
         mWave.update();
-        tickChainTimer(&field_84);
-        if (field_4 != 0) field_4->setActSpeed(1.0f);
-        if (field_8 != 0) field_8->setActSpeed(1.0f);
+        tickChainTimer(&mChainTime);
+        if (mCaller != 0) mCaller->setActSpeed(1.0f);
+        if (mActor != 0) mActor->setActSpeed(1.0f);
     }
 }
 
-// Chain-arts gauge advance for a battle object flagged as chain-active
-// (CAIAction trailer slot +0x10, bit 12). Adds a counted amount to the action gauge, scaled by
-// the arts-slot rate, when the arts id is usable; the count/rate block is
-// replicated per arts-id branch (0x4c/0x4d/0x41) exactly as retail lays it
-// out.
+// Raises the damage of an action started during a chain by the status rates that count for it.
 void cf::CChainState::Tmr_CheckArts(cf::CfObjectActor* obj) {
     if ((obj->trailer.entry.flags & 0x1000) == 0) return;
 
@@ -200,52 +185,48 @@ static inline cf::CfObjectActor* getActor(u32 id) {
     return MapFx_ResolveOwner(findObjectById((int)id));
 }
 
-// Chain state-machine advance. Revalidates the battle objects (voice actor,
-// both chain members) then walks the 1/2/3 state transitions.
 void cf::CChainState::Tmr_Advance() {
     int st = 0;
     cf::CfObjectActor* voice =
-        getActor(this->field_C);
+        getActor(this->mTargetId);
     if (voice == 0) st = 1;
     else if (voice->isDead() != 0) st = 1;
-    else if (this->field_4->isDead() != 0) st = 1;
-    else if (this->field_8->isDead() != 0) st = 1;
-    else if (this->Tmr_IsUsable(this->field_8) == 0) st = 1;
-    else st = (this->Tmr_ScanUsable(this->field_8, 0) == 0);
-    if (st != 0) this->field_0 = 3;
+    else if (this->mCaller->isDead() != 0) st = 1;
+    else if (this->mActor->isDead() != 0) st = 1;
+    else if (this->Tmr_IsUsable(this->mActor) == 0) st = 1;
+    else st = (this->Tmr_ScanUsable(this->mActor, 0) == 0);
+    if (st != 0) this->mState = 3;
 
     cf::CfGameManager::resetCameraTarget();
 
-    cf::CfObjectActor* o1 = this->field_4;
+    cf::CfObjectActor* o1 = this->mCaller;
     if (o1->hasActorStatus(0x4000) == 0)
-        this->field_4->dispatchItemLoad(0x4000);
-    cf::CfObjectActor* o2 = this->field_8;
+        this->mCaller->dispatchItemLoad(0x4000);
+    cf::CfObjectActor* o2 = this->mActor;
     if (o2->hasActorStatus(0x4000) == 0)
-        this->field_8->dispatchItemLoad(0x4000);
+        this->mActor->dispatchItemLoad(0x4000);
 
-    if (this->field_4->mTarget[0] != 0)
-        this->field_4->mTarget[0]->field4EC |= 0x1000;
-    if (this->field_8->mTarget[0] != 0)
-        this->field_8->mTarget[0]->field4EC |= 0x1000;
+    if (this->mCaller->mTarget[0] != 0)
+        this->mCaller->mTarget[0]->mMoveFlags |= 0x1000;
+    if (this->mActor->mTarget[0] != 0)
+        this->mActor->mTarget[0]->mMoveFlags |= 0x1000;
 
-    switch (this->field_0) {
+    switch (this->mState) {
     case 1:
-        this->field_0++;
+        this->mState++;
         break;
     case 2: {
         CArtsSelectState* state = CMenuArtsSelect_getSelectState();
         if (state == 0) break;
         if (state->mIndex == -1) break;
-        chainUnbindMatchingObjects(0x7a, (int)(u32)this->field_8);
+        chainUnbindMatchingObjects(0x7a, (int)(u32)this->mActor);
         if (state->mKind == 0 && state->mIndex == 5) {
-            // Do not advance while the arts-select target battle object is
-            // flagged as busy (field_3374 bits 14/15).
             int chk;
-            if (this->field_8->mDataIndex != 1) {
+            if (this->mActor->mDataIndex != 1) {
                 chk = 0;
             } else {
-                if ((this->field_8->mActorFlags & 0x4000) == 0 &&
-                    (this->field_8->mActorFlags & 0x8000) == 0) {
+                if ((this->mActor->mActorFlags & 0x4000) == 0 &&
+                    (this->mActor->mActorFlags & 0x8000) == 0) {
                     chk = 0;
                 } else {
                     chk = 1;
@@ -253,49 +234,46 @@ void cf::CChainState::Tmr_Advance() {
             }
             if (chk != 0) break;
         }
-        this->field_0++;
+        this->mState++;
         break;
     }
     case 3:
         this->Tmr_SetActive(0);
         visionSharedStateFlags &= 0xFE;
-        this->field_84.mTimer = 1.0f;
-        this->field_84.mEnabled = 0;
-        this->field_84.mPaused = 1;
-        this->field_0 = 0;
+        this->mChainTime.mTimeScale = 1.0f;
+        this->mChainTime.mShowEffect = 0;
+        this->mChainTime.mIsChanged = 1;
+        this->mState = 0;
         break;
     }
 }
 
-// Chain on/off switch for both chain members. Re-registers the vision/voice
-// sub-objects (aiRebootAction/E0 on +0x3380, vtable calls on the embedded
-// +0x3E9C voice, refreshes the wave target / arts music table, and toggles
-// the arts-select menu.
+// Holds the caller and the called member, or lets them go, and opens or closes the arts menu of the turn.
 void cf::CChainState::Tmr_SetActive(int val) {
-    if (this->field_4 != 0) {
+    if (this->mCaller != 0) {
         if (val != 0) {
-            this->field_4->dispatchItemLoad(0x4000);
-            this->field_4->rebootAction();
-            if (this->field_4->mTarget[0] != 0)
-                this->field_4->mTarget[0]->field4EC |= 0x1000;
+            this->mCaller->dispatchItemLoad(0x4000);
+            this->mCaller->rebootAction();
+            if (this->mCaller->mTarget[0] != 0)
+                this->mCaller->mTarget[0]->mMoveFlags |= 0x1000;
         } else {
-            this->field_4->clearRingBits0006();
-            this->field_4->mObjectState->clearStateFlags8(0x4000);
+            this->mCaller->clearRingBits0006();
+            this->mCaller->mObjectState->clearStateFlags8(0x4000);
         }
     }
-    if (this->field_8 != 0) {
+    if (this->mActor != 0) {
         if (val != 0) {
-            this->mChainTemp.saveSlots(this->field_8);
-            mWave.set(this->field_8);
-            this->field_8->clearRecasts();
-            this->field_8->requestItemLoad(0x40);
-            this->field_8->dispatchItemLoad(0x4000);
-            this->field_8->clearStatusId(0xeb);
-            this->field_8->rebootAction();
+            this->mChainTemp.saveRecasts(this->mActor);
+            mWave.set(this->mActor);
+            this->mActor->clearRecasts();
+            this->mActor->requestItemLoad(0x40);
+            this->mActor->dispatchItemLoad(0x4000);
+            this->mActor->clearStatusId(0xeb);
+            this->mActor->rebootAction();
 
             // Only when the actor that started the chain is within 50 of it.
-            u32 id = this->field_C;
-            cf::CfObjectActor* actor = this->field_8;
+            u32 id = this->mTargetId;
+            cf::CfObjectActor* actor = this->mActor;
             cf::CfObjectActor* owner = getActor(id);
             f32 distSq;
             if (owner == 0) {
@@ -305,24 +283,24 @@ void cf::CChainState::Tmr_SetActive(int val) {
                 distSq = diff.lenSq();
             }
             if (distSq < 2500.0f)
-                this->field_8->CObjectParam_setTargetId(this->field_C);
-            if (this->field_8->mDataIndex != 5)
-                this->field_8->fillTp();
+                this->mActor->CObjectParam_setTargetId(this->mTargetId);
+            if (this->mActor->mDataIndex != 5)
+                this->mActor->fillTp();
             else
-                this->field_8->setTp(0.0f);
-            if (this->field_8->mTarget[0] != 0)
-                this->field_8->mTarget[0]->field4EC |= 0x1000;
+                this->mActor->setTp(0.0f);
+            if (this->mActor->mTarget[0] != 0)
+                this->mActor->mTarget[0]->mMoveFlags |= 0x1000;
         } else {
-            this->field_8->clearRingBits0006();
-            this->field_8->mObjectState->clearStateFlags8(0x4000);
+            this->mActor->clearRingBits0006();
+            this->mActor->mObjectState->clearStateFlags8(0x4000);
             if (mWave.mObject != 0)
                 mWave.mObject->setAmbientColor(&ml::CCol3::white.r);
             mWave.clear();
-            this->mChainTemp.restoreSlots(this->field_8);
+            this->mChainTemp.restoreRecasts(this->mActor);
         }
     }
     if (val != 0) {
-        cf::CfGameManager::swapLeader(static_cast<cf::CfObjectMove*>(this->field_8));
+        cf::CfGameManager::swapLeader(static_cast<cf::CfObjectMove*>(this->mActor));
         CMenuArtsSelect_setDisabled();
         CMenuArtsSelect_ResetSlotAnims();
     } else {
@@ -331,16 +309,14 @@ void cf::CChainState::Tmr_SetActive(int val) {
     }
 }
 
-// Starts a chain on the state object with the two battle objects and actor
-// id, gated by the battle-manager state and the sudden-commu flag.
+// Gives p1's order to p2: p2 may use one art against object `p3`.
 int cf::CChainState::Tmr_Start(cf::CfObjectActor* p1, cf::CfObjectActor* p2, u32 p3) {
     int ok;
-    if (field_0 != 0) {
+    if (mState != 0) {
         ok = 0;
     } else {
-        // Battle-phase gate: phases 1..0x18 block chain starts.
-        // Retail calls the singleton getter once per gate (reload into r3).
-        u8 v = cf::CBattleManager::getInstance()->mChain.mHead.field_2;
+        // Not during a chain. The constant-first `1 <= v` keeps retail's two standalone cmplwi compares.
+        u8 v = cf::CBattleManager::getInstance()->mChain.mHead.mState;
         // Battle-phase gate: phases 1..0x18 block chain starts. The
         // constant-first `1 <= v` keeps retail's two standalone cmplwi
         // compares; `v >= 1` lets MWCC fold the range to addi/rlwinm/cmpli.
@@ -358,15 +334,15 @@ int cf::CChainState::Tmr_Start(cf::CfObjectActor* p1, cf::CfObjectActor* p2, u32
     }
     if (ok == 0) return 0;
 
-    field_0 = 1;
-    field_4 = p1;
-    field_8 = p2;
-    field_C = p3;
+    mState = 1;
+    mCaller = p1;
+    mActor = p2;
+    mTargetId = p3;
     visionSharedStateFlags |= 1;
-    startChainTimer(&field_84, (p1->mKindFlags >> 1) & 1);
-    field_84.mTimer = 0.0f;
-    field_84.mEnabled = 1;
-    field_84.mPaused = 1;
+    startChainTimer(&mChainTime, (p1->mKindFlags >> 1) & 1);
+    mChainTime.mTimeScale = 0.0f;
+    mChainTime.mShowEffect = 1;
+    mChainTime.mIsChanged = 1;
     Tmr_SetActive(1);
     return 1;
 }
@@ -380,7 +356,7 @@ static inline int isConeReverseArts(cf::CfObjectActor* obj, int slot) {
     return arts->mRangeType == cf::CAttackParam::ARTS_RANGE_TYPE_CONE_REVERSE;
 }
 
-// Actor kind 5 has no talent arts (slot 8).
+// Sharla has no talent art here (slot 8).
 static inline int isMissingSlot(cf::CfObjectActor* obj, int slot) {
     return obj->mDataIndex == 5 && slot == 8;
 }
@@ -396,21 +372,18 @@ static inline int checkSlotArts(cf::CfObjectActor* obj, int slot, int flags) {
     return 0;
 }
 
-// Chain-target arts gate: with an active chain, when flag==0 scan arts slot
-// cnt - if it passes checkArtsFull and its id is not 2 the chain is usable;
-// otherwise only fail while the chain state is still in state 2.
+// Whether the turn blocks the art in slot `cnt`: every art until the menu is open (state 2), and without `flag`
+// those that have to be used from behind.
 int cf::CChainState::Tmr_GateArts(cf::CfObjectActor* obj, int flag, int cnt) const {
-    if (field_0 != 0) {
+    if (mState != 0) {
         if (flag == 0) {
             if (isConeReverseArts(obj, cnt)) return 1;
         }
-        if (field_0 != 2) return 1;
+        if (mState != 2) return 1;
     }
     return 0;
 }
 
-// Chain-start usability gate: only allow starting a chain on obj when it
-// passes the battle-object usability check.
 int cf::CChainState::Tmr_StartUsable(cf::CfObjectActor* obj) {
     if (Tmr_IsUsable(obj) == 0) return 0;
     return Tmr_ScanUsable(obj, 1);
@@ -431,17 +404,12 @@ int cf::CChainState::Tmr_IsUsable(cf::CfObjectActor* obj) {
     return 1;
 }
 
-// Arts-select usability scan: returns 1 when the first selectable arts slot
-// (through the menu, or the battle object directly) passes all gates.
-// Per-slot pipeline: menu slot check (state-2 path only), busy-slot skip
-// (slot 8 while field_3F28 == 5), a pre-check that drops slots whose arts
-// param is flagged (id == 2 via checkArtsFull -2), then the real usage check
-// with the caller flag (slot 8 uses the RC arts param).
+// Whether one of the arts can be used. Arts that have to be used from behind do not count.
 int cf::CChainState::Tmr_ScanUsable(cf::CfObjectActor* obj, int flag) {
     int flags = 0x22;
     if (flag) flags |= 0x10;
 
-    if (this->field_0 == 2) {
+    if (this->mState == 2) {
         CMenuArtsSelect* menu = CMenuArtsSelect_getInstance();
         if (menu == 0) return 1;
         for (int i = 0; i <= 8; i++) {

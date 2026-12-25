@@ -93,8 +93,8 @@ public:
     CtrlAct(CfObjectMove* owner);
     virtual ~CtrlAct() {}
 
-    // 0x14 (CActInput::vfunc14): no action latched.
-    virtual u32 vfunc14();
+    // 0x14 (CActInput::isTurnAllowed): no action latched.
+    virtual u32 isTurnAllowed();
     virtual void parseActEntry();                                          // 0x58
     virtual void aimVoiceOwner();                                          // 0x5C
     virtual void updateActMain();                                          // 0x60

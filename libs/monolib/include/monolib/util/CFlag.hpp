@@ -39,7 +39,7 @@ public:
     }
 
     // Public: retail reads the word itself where the class is not inlined
-    // (CActParamAnim::getBit19_0C, built with -inline off).
+    // (CActParamAnim::hasFallenOff, built with -inline off).
     u32 mFlags; //0x0
 };
 

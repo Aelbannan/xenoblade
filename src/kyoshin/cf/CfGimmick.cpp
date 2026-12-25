@@ -384,9 +384,9 @@ static inline bool cfIsPlayerActive(cf::CfObjectActor* base) {
         if (base->getHp() <= 0.0f)
             return false;
         cf::CActParamAnimGame* anim = base->mTarget[0];
-        if (anim != 0 && (anim->field4EC & 0x100000)) {
+        if (anim != 0 && (anim->mMoveFlags & 0x100000)) {
             // Retail tests the same bit a second time (beq/beq on one rlwinm.).
-            int flag = anim->field4EC & 0x100000;
+            int flag = anim->mMoveFlags & 0x100000;
             if (flag != 0)
                 return false;
         }

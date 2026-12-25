@@ -13,7 +13,7 @@ namespace cf {
 // 0x80527DB0) is emitted in CtrlPc.cpp, which defines the key function
 // ~CtrlPc.
 //
-// vfunc10/vfunc80/vfunc84 keep CActInput's/CtrlAct's placeholder slot names:
+// isMoveAngleAbsolute/vfunc80/vfunc84 keep CActInput's/CtrlAct's placeholder slot names:
 // an override has to reuse the base name, and no retail name survives.
 class CtrlPc : public CtrlAct {
 public:
@@ -21,7 +21,7 @@ public:
     virtual ~CtrlPc();
 
     virtual void updateInput();                                            // 0x0C
-    virtual int vfunc10();                                                 // 0x10 always 1
+    virtual int isMoveAngleAbsolute();                                                 // 0x10 always 1
     virtual int computeAimVec(ml::CVec3* out, u8* outFlag, const ml::CVec3* src,
                               int flag, int gate);                         // 0x64
     virtual int aimAtTarget(ml::CVec3* out, const ml::CVec3* pos);         // 0x68
@@ -83,8 +83,8 @@ public:
     CtrlRemote(CfObjectMove* owner, int arg);
     virtual ~CtrlRemote() {}
     virtual void updateInput();                                            // 0x0C
-    virtual int vfunc10();                                                 // 0x10 pad flag 0x800
-    virtual u32 vfunc14();                                                 // 0x14 0x800 set, 0x1000 clear
+    virtual int isMoveAngleAbsolute();                                                 // 0x10 pad flag 0x800
+    virtual u32 isTurnAllowed();                                                 // 0x14 0x800 set, 0x1000 clear
     virtual void aimVoiceOwner();                                          // 0x5C
     virtual void decideAction();                                           // 0x8C
     virtual void pollPadLatchBit();                                        // 0xA4
@@ -95,9 +95,9 @@ public:
     virtual void artsWindowDispatch();                                     // 0xB8
 
     // Pad-flag bit queries over mCtrlFlags.
-    virtual int vfunc18() { return (mCtrlFlags >> 8) & 1; }
+    virtual int isTargetRequested() { return (mCtrlFlags >> 8) & 1; }
     virtual int vfunc1C() { return (mCtrlFlags >> 9) & 1; }
-    virtual int vfunc20() { return (mCtrlFlags >> 10) & 1; }
+    virtual int isTargetCancelled() { return (mCtrlFlags >> 10) & 1; }
     virtual int vfunc24() { return (mCtrlFlags >> 11) & 1; }
     virtual int vfunc28() { return (mCtrlFlags >> 12) & 1; }
     virtual int vfunc2C() { return (mCtrlFlags >> 13) & 1; }
@@ -110,9 +110,9 @@ public:
     virtual int vfunc40() { return (mCtrlFlags >> 18) & 1; }
     virtual int vfunc44() { return (mCtrlFlags >> 19) & 1; }
     virtual int vfunc48() { return (mCtrlFlags >> 20) & 1; }
-    virtual int vfunc4C() { return (mCtrlFlags >> 21) & 1; }
+    virtual int isTalkRequested() { return (mCtrlFlags >> 21) & 1; }
     virtual int vfunc50() { return (mCtrlFlags >> 22) & 1; }
-    virtual int vfunc54() { return (mCtrlFlags >> 23) & 1; }
+    virtual int isTboxRequested() { return (mCtrlFlags >> 23) & 1; }
 
     // name-guess: no copy survives in retail. Their constants come before
     // updateInput's in .sdata2, so they were defined ahead of it.

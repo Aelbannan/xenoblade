@@ -1358,8 +1358,8 @@ int CUICfManager::checkMenuOpenGate() {
         if (actor->getHp() == 0.0f) return 2;
         cf::CActParamAnimGame* anim = actor->mTarget[0];
         if (anim != NULL) {
-            if ((anim->field530 & 1) != 0 || (anim->field4EC & (1 << 8)) != 0) return 2;
-            if ((anim->field4EC & (1 << 15)) == 0 && (anim->field4EC & (1 << 1)) == 0) return 2;
+            if ((anim->mClimbFlags & 1) != 0 || (anim->mMoveFlags & (1 << 8)) != 0) return 2;
+            if ((anim->mMoveFlags & (1 << 15)) == 0 && (anim->mMoveFlags & (1 << 1)) == 0) return 2;
         }
     }
     if ((gmGameFlags & 0x200) != 0) return 1;

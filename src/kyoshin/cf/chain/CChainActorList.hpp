@@ -14,9 +14,9 @@ namespace cf {
     //size: 0x1DB0
     class CChainActorList {
     public:
-        UnkClass_8027AD70 unk0; //0x0
+        CChainActorPool mPool; //0x0
         reslist<CChainActor*> mChainActorList; //0x1D88
-        u8 unk1DA8[4];
+        u8 mIsMoveLocked; //0x1DA8 the listed actors are held in place. name-guess
         //0x1DAC: vtable
 
         CChainActorList();
@@ -34,13 +34,6 @@ namespace cf {
         void MergeList(cf::CChainMember* list);
         int CheckActivatable(cf::CfObjectActor* key);
         int HasValidTarget();
-    };
-
-    // Large object manipulated by Chain_EmitCountEvents (u32 flag at 0x3F00).
-    class CChainFlag {
-    public:
-        u8 field_0[0x3F00]; //0x0
-        u32 field_0x3F00;   //0x3F00
     };
 
 }

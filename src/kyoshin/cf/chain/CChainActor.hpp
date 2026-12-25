@@ -16,14 +16,14 @@ namespace cf {
     // each one after the first function that calls it, the rest at its end.
     class CChainActor {
     public:
-        CfObjectActor* unk0;     // 0x0 battle object
+        CfObjectActor* mObj;     // 0x0 battle object
         CChainTemp mChainTemp;   // 0x4
-        u16 unk6C;               // 0x6C bit0 chain mode, bit1 move lock
+        u16 mFlags;              // 0x6C 1 in a chain, 2 held in place. name-guess
         // 0x70: vtable
 
         CChainActor() {
-            unk6C = 0;
-            unk0 = 0;
+            mFlags = 0;
+            mObj = 0;
         }
         virtual ~CChainActor() {}
 
@@ -50,8 +50,8 @@ namespace cf {
         virtual int isEnabled() { return 0; }           // +0x5C
         virtual int isAlwaysValid() { return 0; }       // +0x60
         virtual void releaseEffect(int obj) {}          // +0x64
-        virtual int getRunKey();                        // +0x68
-        virtual void setRunKey(int key);                // +0x6C
+        virtual int getTargetId();                        // +0x68
+        virtual void setTargetId(int key);                // +0x6C
         virtual int isBusy();                           // +0x70
         virtual int isLocked() { return 0; }            // +0x74
 

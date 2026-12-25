@@ -18,14 +18,11 @@ int sChainVoiceIdMode3Types[2] = { 0x7DD, 0 };
 int sChainVoiceIdMode3Default[2] = { 0x7DD, 0x7E0 };
 int sChainVoiceIdMode2Default[3] = { 0x7DB, 0x7DC, 0x7DF };
 
-// Reset the chain-voice manager and clear the global voice id back to the
-// -1 (not loaded) sentinel.
 void CChain_ResetVoiceMgr() {
     CCharVoiceMan_FlushAll();
     sChainVoiceId = -1;
 }
-// If a voice id is loaded, retire it (CCharVoiceMan_PlayNodeById) and clear the global
-// back to the -1 sentinel.
+// Lets the voice go once it has ended.
 void CChain_RetireVoiceId() {
     if ((u32)sChainVoiceId + 0x10000 != 0xffff) {
         if (CCharVoiceMan_IsNodeActive((u32)sChainVoiceId) == 0) {
@@ -36,9 +33,7 @@ void CChain_RetireVoiceId() {
         }
     }
 }
-// Reload the chain voice: retire any currently loaded voice id, allocate a
-// new voice node, and dispatch it against the battle-object sub-object.
-// @p c (unused) mirrors the retail three-arg call shape.
+// Lets the last voice go and picks the next one for the speaker.
 void CChain_ReloadVoiceDispatch(int mode, cf::CfObjectActor* speaker, cf::CfObjectActor* other) {
     int ret = CChain_PickVoiceId(mode, speaker, other);
     if ((u32)sChainVoiceId + 0x10000 != 0xffff) {
@@ -51,11 +46,7 @@ void CChain_ReloadVoiceDispatch(int mode, cf::CfObjectActor* speaker, cf::CfObje
         CCharVoiceMan_ForwardNodeCall(id, static_cast<cf::CfObjectMove*>(speaker), ret);
     }
 }
-// Chain-voice selection: pick a voice id by mode. Modes 0/4/5 roll simple
-// mtRand-based ids; modes 2/3 pick from per-chain-type id tables; mode 1
-// maps both objects' +0x3F28 chain types to internal ids, rolls whether the
-// voice falls on the "continue" id range (0x7D3..) and switches on the second
-// object's mapped type.
+// Voice id by mode. Mode 1 is the call from one character to the next: some pairs have lines of their own.
 int CChain_PickVoiceId(int mode, cf::CfObjectActor* p1, cf::CfObjectActor* p2) {
     switch (mode) {
     case 0:
@@ -143,8 +134,7 @@ int CChain_PickVoiceId(int mode, cf::CfObjectActor* p1, cf::CfObjectActor* p2) {
         return -1;
     }
 }
-// If a voice id is loaded, retire it and clear the global back to the -1
-// sentinel.
+// Lets the voice go.
 void CChain_DiscardVoiceId() {
     if ((u32)sChainVoiceId + 0x10000 != 0xffff) {
         CCharVoiceMan_PlayNodeById((u32)sChainVoiceId);
@@ -152,8 +142,7 @@ void CChain_DiscardVoiceId() {
     }
 }
 
-// Returns the chain-voice state: 0 when the global voice id is the -1
-// sentinel, otherwise the voice-node lookup result for that id.
+// Whether a voice is still running.
 int CChain_QueryVoiceNode() {
     if ((u32)sChainVoiceId + 0x10000 == 0xffff) return 0;
     return CCharVoiceMan_IsNodeActive((u32)sChainVoiceId);

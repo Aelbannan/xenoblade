@@ -11,11 +11,8 @@ namespace cf {
     class CArtsSet;
     class CArtsParam;
 
-    // The chain code's battle objects are cf::CfObjectActor (CActorParam at
-    // +0x0 with CBattleState at +0x8, CAIAction at +0x3380, CfObjectMove at
-    // +0x3E9C); the former CChainBattleObj / CChainSub4 / CChainSub8 /
-    // CChainVoiceSub vtable mirrors are gone. Headers only forward-declare the
-    // actor (CfObjectActor.hpp cannot be pulled into every CBattleManager.hpp
-    // includer); the TUs that dereference it include CfObjectActor.hpp.
+    // Headers only forward-declare the actor (CfObjectActor.hpp cannot be pulled
+    // into every CBattleManager.hpp includer); the TUs that dereference it
+    // include CfObjectActor.hpp.
     class CfObjectActor;
 }

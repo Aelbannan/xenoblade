@@ -854,21 +854,21 @@ void cf::CfObjectImplPc::driveTransition(CActParamAnim* src, u32 kind, u32 arg2,
     // Attached parts: same anim chain and slot as the body; a part in another
     // move state is moved over first.
     if (mActor->mTarget[1] != 0) {
-        mActor->mTarget[1]->field4B4 = mActor->mTarget[0]->getAnimChain();
-        startAnimSlot(mActor->mTarget[1], kind, 0, mActor->mTarget[0]->field4C8, 0);
-        if (mActor->mTarget[1]->field374 != mActor->mTarget[0]->field374) {
-            mActor->mTarget[1]->setAnimCount(mActor->mTarget[0]->field374);
-            mActor->mTarget[1]->field4B4 = mActor->mTarget[0]->getAnimChain();
-            startAnimSlot(mActor->mTarget[1], kind, 0, mActor->mTarget[0]->field4C8, 0);
+        mActor->mTarget[1]->mActionNo = mActor->mTarget[0]->getActionNo();
+        startAnimSlot(mActor->mTarget[1], kind, 0, mActor->mTarget[0]->mStartBranch, 0);
+        if (mActor->mTarget[1]->mMoveState != mActor->mTarget[0]->mMoveState) {
+            mActor->mTarget[1]->setMoveState(mActor->mTarget[0]->mMoveState);
+            mActor->mTarget[1]->mActionNo = mActor->mTarget[0]->getActionNo();
+            startAnimSlot(mActor->mTarget[1], kind, 0, mActor->mTarget[0]->mStartBranch, 0);
         }
     }
     if (mActor->mTarget[2] != 0) {
-        mActor->mTarget[2]->field4B4 = mActor->mTarget[0]->getAnimChain();
-        startAnimSlot(mActor->mTarget[2], kind, 0, mActor->mTarget[0]->field4C8, 0);
-        if (mActor->mTarget[2]->field374 != mActor->mTarget[0]->field374) {
-            mActor->mTarget[2]->setAnimCount(mActor->mTarget[0]->field374);
-            mActor->mTarget[2]->field4B4 = mActor->mTarget[0]->getAnimChain();
-            startAnimSlot(mActor->mTarget[2], kind, 0, mActor->mTarget[0]->field4C8, 0);
+        mActor->mTarget[2]->mActionNo = mActor->mTarget[0]->getActionNo();
+        startAnimSlot(mActor->mTarget[2], kind, 0, mActor->mTarget[0]->mStartBranch, 0);
+        if (mActor->mTarget[2]->mMoveState != mActor->mTarget[0]->mMoveState) {
+            mActor->mTarget[2]->setMoveState(mActor->mTarget[0]->mMoveState);
+            mActor->mTarget[2]->mActionNo = mActor->mTarget[0]->getActionNo();
+            startAnimSlot(mActor->mTarget[2], kind, 0, mActor->mTarget[0]->mStartBranch, 0);
         }
     }
 
@@ -921,7 +921,7 @@ void cf::CfObjectImplPc::driveTransition(CActParamAnim* src, u32 kind, u32 arg2,
         cf::CfSoundMan::playActorSound(0, 0x1bb, 0, 0, 1.0f);
         break;
     case 6:
-        if (mActor->mTarget[0] != 0 && (mActor->mTarget[0]->field4EC & 2) == 0) {
+        if (mActor->mTarget[0] != 0 && (mActor->mTarget[0]->mMoveFlags & 2) == 0) {
             mActor->dispatchItemLoad(4);
             CCharVoiceMan_EnqueuePcActionVoice(MapFx_ResolveOwner(mDriver));
         }
@@ -1385,7 +1385,7 @@ void cf::CfObjectImplPc::dispatchEvent(const cf::CBattleStateEntry* param)
         break;
     case 0xeb: {
         cf::CfObjectMove& sub = *mActor;
-        if (sub.mDataIndex == 2 && sub.mTarget[0]->field374 != 0xb) {
+        if (sub.mDataIndex == 2 && sub.mTarget[0]->mMoveState != 0xb) {
             sub.startAct(0x31, 0, -1, 1);
         }
         break;
@@ -1393,12 +1393,12 @@ void cf::CfObjectImplPc::dispatchEvent(const cf::CBattleStateEntry* param)
     case 0xef: {
         cf::CfObjectMove& sub = *mActor;
         if (sub.mDataIndex == 5) {
-            s32 state = sub.mTarget[0]->field374;
+            s32 state = sub.mTarget[0]->mMoveState;
             if (state != 0xb) {
                 if (state == 0xc) {
                     sub.startAct(0x31, 0, -1, 1);
                 } else {
-                    sub.mTarget[0]->setAnimCount(0xb);
+                    sub.mTarget[0]->setMoveState(0xb);
                 }
             }
         }
@@ -1406,7 +1406,7 @@ void cf::CfObjectImplPc::dispatchEvent(const cf::CBattleStateEntry* param)
     }
     case 0xf0: {
         cf::CfObjectMove& sub = *mActor;
-        if (sub.mDataIndex == 5 && sub.mTarget[0]->field374 != 0xb) {
+        if (sub.mDataIndex == 5 && sub.mTarget[0]->mMoveState != 0xb) {
             sub.startAct(0x31, 0, -1, 1);
             CCharVoiceMan_EnqueuePcStateVoice(mActor);
         }
@@ -1414,7 +1414,7 @@ void cf::CfObjectImplPc::dispatchEvent(const cf::CBattleStateEntry* param)
     }
     case 0xf1: {
         cf::CfObjectMove& sub = *mActor;
-        if (sub.mDataIndex == 5 && sub.mTarget[0]->field374 != 0xb) {
+        if (sub.mDataIndex == 5 && sub.mTarget[0]->mMoveState != 0xb) {
             sub.startAct(0x31, 0, -1, 1);
         }
         break;
@@ -1589,7 +1589,7 @@ void cf::CfObjectImplPc::forwardVf0C(int a, u32 b, int c, u16 d, u8 e)
 void cf::CfObjectImplPc::startDispatch()
 {
     CfObjectImplMove::startDispatch();
-    mActor->mTarget[0]->field0C.set(0x400000);
+    mActor->mTarget[0]->mFlags.set(0x400000);
     if (mDriver->mDataIndex == 8) {
         if (cf::CfGameManager::getStoryProgress() >= 0x167) {
             mDriver->mModel->vfunc28("core", 0);

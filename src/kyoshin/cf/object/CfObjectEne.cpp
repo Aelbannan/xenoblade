@@ -530,14 +530,14 @@ void cf::CfObjectEne::applyEnemyReward() {
     if ((gmGameFlags & 0xAFA40000) != 0) return;
     if (mTarget[0] == NULL) return;
     // retail reloads the +0x3F60 (CfObjectMove::mTargetC4) target for the flag test (short-lived r4)
-    if ((mTarget[0]->field4EC & 0x100) == 0) return;
+    if ((mTarget[0]->mMoveFlags & 0x100) == 0) return;
     if (isDead() != 0) return;
     if (cf::CBattleManager::getInstance()->mChain.isBattleType() != 0) return;
     if (cf::CBattleManager::getInstance()->mSuddenCommu.isStateActive() != 0) return;
     cf::CBattleManager* bm3 = cf::CBattleManager::getInstance();
-    s16 idx = bm3->mChainState.field_0;
+    s16 idx = bm3->mChainState.mState;
     if (idx != 0) return;
-    s32 key = mTarget[0]->field4B0;
+    s32 key = mTarget[0]->mDamageFloorAttr;
     int channel = gmMapId * 100 + gmAreaId;
     CBdat::getInstance();
     bdat = ::cf::CfBdat::spFldDmObjListFileData;

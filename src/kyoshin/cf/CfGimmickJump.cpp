@@ -171,8 +171,8 @@ void CfGimmickJump::moveRiders() {
                 CfObjectActor* actor = static_cast<CfObjectActor*>(CfGameManager::getPlayer(i));
                 if (actor != 0) {
                     CActParamAnimGame* anim = getRiderAnim(actor);
-                    if (anim != 0 && !anim->field0C.test(2) && (anim->getFlags4EC() & 2) == 0) {
-                        anim->field4EC = (anim->field4EC & ~0xA0000) | 0x40000;
+                    if (anim != 0 && !anim->mFlags.test(2) && (anim->getMoveFlags() & 2) == 0) {
+                        anim->mMoveFlags = (anim->mMoveFlags & ~0xA0000) | 0x40000;
                         f32 step = 0.3f * gmScene->getFrameDelta();
                         f32 dx = step * mPullX[i];
                         f32 dz = step * mPullZ[i];
@@ -340,15 +340,15 @@ void CfGimmickJump::runLift() {
                     ml::CVec3 pos(actor->getPosVector()->x, mRiderY[i],
                                   actor->getPosVector()->z);
                     actor->setPos(&pos);
-                    anim->setAnimHeight(0.0f);
-                    anim->field4EC |= 0x4000000;
+                    anim->setVelocityY(0.0f);
+                    anim->mMoveFlags |= 0x4000000;
                     if (i == 0) {
                         CfGimmick_SetGlobalFlagC0002();
                     }
 
                     if (mRiderY[i] >= mTop + mPos.y) {
                         mStateFlags |= 0x10 << i;
-                        anim->field4EC &= ~0x4000000;
+                        anim->mMoveFlags &= ~0x4000000;
                         if (testFlag(0x1000)) {
                             // Head for the landing point.
                             mStateFlags |= 0x80 << i;
@@ -364,7 +364,7 @@ void CfGimmickJump::runLift() {
                             }
                         }
                     } else {
-                        anim->field4EC |= 0x4000000;
+                        anim->mMoveFlags |= 0x4000000;
                     }
                 }
             }
@@ -384,7 +384,7 @@ void CfGimmickJump::runLift() {
                 if (player != 0) {
                     CActParamAnimGame* anim = player->mTarget[0];
                     if (anim != 0) {
-                        anim->field4EC &= ~0x4000000;
+                        anim->mMoveFlags &= ~0x4000000;
                     }
                 }
             }

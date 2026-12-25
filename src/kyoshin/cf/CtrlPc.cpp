@@ -74,16 +74,16 @@ void cf::CtrlPc::updateInput() {
         if (player()->hasActorStatus(0x1A)) {
             // Lock-on target: snapshot its y position once the flag is set.
             cf::CActParamAnimGame* t = player()->mTarget[0];
-            if ((t->getFlags4EC() & 0x10) == 0) {
-                t->field4EC |= 0x10;
+            if ((t->getMoveFlags() & 0x10) == 0) {
+                t->mMoveFlags |= 0x10;
                 f32 y = player()->getPosVector()->y;
-                player()->mTarget[0]->field510 = y;
+                player()->mTarget[0]->mFixedLevelY = y;
             }
         } else if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000) == 0) {
             // Clear the lock-on bit when the target is stale.
-            if (player()->mTarget[0]->field4EC.test(0x10) &&
-                (player()->mTarget[0]->field0C.test(2) || player()->mTarget[0]->field4EC.test(2))) {
-                player()->mTarget[0]->field4EC.clear(0x10);
+            if (player()->mTarget[0]->mMoveFlags.test(0x10) &&
+                (player()->mTarget[0]->mFlags.test(2) || player()->mTarget[0]->mMoveFlags.test(2))) {
+                player()->mTarget[0]->mMoveFlags.clear(0x10);
             }
         }
     }
@@ -239,16 +239,16 @@ void cf::CtrlPc::updateBattleState() {
     if (player()->mTarget[0] != 0) {
         if (cf::CBattleManager::getInstance()->mChain.isBattleType() ||
             cf::CBattleManager::getInstance()->mChainState.isRunning()) {
-            player()->mTarget[0]->field4EC |= 4;
+            player()->mTarget[0]->mMoveFlags |= 4;
         } else {
-            player()->mTarget[0]->field4EC &= ~4;
+            player()->mTarget[0]->mMoveFlags &= ~4;
         }
 
-        if (player()->hasActorStatus(0x803) && player()->mTarget[0]->field0C.test(2) &&
+        if (player()->hasActorStatus(0x803) && player()->mTarget[0]->mFlags.test(2) &&
             !player()->hasActorStatus(0x19) && !player()->hasActorStatus(0x1A)) {
-            player()->mTarget[0]->field4EC |= 8;
+            player()->mTarget[0]->mMoveFlags |= 8;
         } else {
-            player()->mTarget[0]->field4EC &= ~8;
+            player()->mTarget[0]->mMoveFlags &= ~8;
         }
     }
 }
@@ -259,7 +259,7 @@ void cf::CtrlPc::emptyHook() {}
 // Retail CtrlPc_IsPadIdle (0x800987D8): idle/busy probe for the player pad
 // handler. Returns 1 when the player is in a usable (non-busy) state, else 0.
 int cf::CtrlPc::isPadIdle() {
-    u32 battleState = cf::CBattleManager::getInstance()->mChain.mHead.field_2;
+    u32 battleState = cf::CBattleManager::getInstance()->mChain.mHead.mState;
     u32 chainActive;
     int inBattle = 0;
     if (battleState >= 1 && 0x18 >= battleState) {
@@ -535,16 +535,16 @@ void cf::CAttackParam::setArtsLevel(int val) { mLevel = val; }
 int cf::CAttackParam::getArtsLevel() { return mLevel; }
 
 // Retail CtrlPc_UpdatePadTriState: writes the tri-state pad state (-1/0/1)
-// into mField24 and the player's move record, from the actor's move state
+// into mActBranch and the player's move record, from the actor's move state
 // (2 = combo window, 5 = chain-attack selection).
 void cf::CtrlPc::vfunc84() {
     cf::CActorMove* rec = player()->getSelectedMove();
     cf::CAttackParam* arts = rec->mArts;
     u32 flags;
     if (player()->mDataIndex == 2) {
-        mField24 = -1;
+        mActBranch = -1;
         if ((rec->mFlags[1].flags & 0x800) && (int)arts->mIdx == 0x10 && player()->mHeldStatusId != 0) {
-            rec->unk4C = mField24 = 1;
+            rec->unk4C = mActBranch = 1;
         }
     } else if (player()->mDataIndex == 5) {
         flags = rec->mFlags[1].flags;
@@ -552,9 +552,9 @@ void cf::CtrlPc::vfunc84() {
             int type = arts->mIdx;
             if (type == 0 || type == 2 || type == 3) {
                 if (rec->mTargetId == player()->mObjectId) {
-                    rec->unk4C = mField24 = 1;
+                    rec->unk4C = mActBranch = 1;
                 } else {
-                    rec->unk4C = mField24 = -1;
+                    rec->unk4C = mActBranch = -1;
                 }
             }
         }
@@ -577,4 +577,4 @@ CPad* cf::CtrlPc::getActivePad() const {
 CPad* cf::CtrlPc::getPad() { return mPad; }
 
 // Retail 0x80099544.
-int cf::CtrlPc::vfunc10() { return 1; }
+int cf::CtrlPc::isMoveAngleAbsolute() { return 1; }

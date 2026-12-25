@@ -145,7 +145,7 @@ static inline void resetEnumeratedBattleActors() {
 
 // name-guess: turns the target towards the attacker, unless its pose is locked.
 static inline void faceAttacker(cf::CfObjectActor* target, cf::CfObjectActor* attacker) {
-    if (!(target->mTarget[0]->field530 & 1)) {
+    if (!(target->mTarget[0]->mClimbFlags & 1)) {
         target->setRotY(ml::pi + attacker->getRotY());
     }
 }
@@ -711,7 +711,7 @@ void cf::CBattleManager::registerBattleActor(cf::CfObjectActor* actor) {
 
     if (mActorList1.find(actor) == mActorList1.end() && actor->isDead() == 0) {
         mActorList1.push_back(actor);
-        mChain.chkActorList(actor);
+        mChain.addActor(actor);
         if (actor->mKindFlags & cf::CfObject::KIND_PC) {
             mActorList2.push_back(actor);
         } else {
@@ -3473,14 +3473,14 @@ void cf::CBattleManager::updateBattleAction(cf::CfObjectActor* attacker, cf::CfO
                             faceAttacker(target, attacker);
                             ml::CVec3 d = *target->getPosVector() - *attacker->getPosVector();
                             if (d.x * d.x + d.z * d.z <= 0.1f * 0.1f) {
-                                static_cast<cf::CActParamAnimGame*>(target->mTarget[0])->field46C = attacker->getRotY();
+                                static_cast<cf::CActParamAnimGame*>(target->mTarget[0])->mKnockBackRotY = attacker->getRotY();
                             } else {
-                                static_cast<cf::CActParamAnimGame*>(target->mTarget[0])->field46C = nw4r::math::Atan2FIdx(d.x, d.z) * 0.024543693f;
+                                static_cast<cf::CActParamAnimGame*>(target->mTarget[0])->mKnockBackRotY = nw4r::math::Atan2FIdx(d.x, d.z) * 0.024543693f;
                             }
                             if (!mChain.isBattleType()) {
-                                static_cast<cf::CActParamAnimGame*>(target->mTarget[0])->field468 = getArtsFacing(sub);
+                                static_cast<cf::CActParamAnimGame*>(target->mTarget[0])->mKnockBackSpeed = getArtsFacing(sub);
                             } else {
-                                static_cast<cf::CActParamAnimGame*>(target->mTarget[0])->field468 = 0.0f;
+                                static_cast<cf::CActParamAnimGame*>(target->mTarget[0])->mKnockBackSpeed = 0.0f;
                             }
                             target->startAct(0x1D, 0, -1, 1);
                         }
@@ -3489,9 +3489,9 @@ void cf::CBattleManager::updateBattleAction(cf::CfObjectActor* attacker, cf::CfO
                             faceAttacker(target, attacker);
                             ml::CVec3 d = *target->getPosVector() - *attacker->getPosVector();
                             if (d.x * d.x + d.z * d.z <= 0.1f * 0.1f) {
-                                static_cast<cf::CActParamAnimGame*>(target->mTarget[0])->field478 = attacker->getRotY();
+                                static_cast<cf::CActParamAnimGame*>(target->mTarget[0])->mBlowRotY = attacker->getRotY();
                             } else {
-                                static_cast<cf::CActParamAnimGame*>(target->mTarget[0])->field478 = nw4r::math::Atan2FIdx(d.x, d.z) * 0.024543693f;
+                                static_cast<cf::CActParamAnimGame*>(target->mTarget[0])->mBlowRotY = nw4r::math::Atan2FIdx(d.x, d.z) * 0.024543693f;
                             }
                             if (!mChain.isBattleType()) {
                                 static_cast<cf::CActParamAnimGame*>(target->mTarget[0])->setLaunchSpeed(getArtsClampedRate(sub), getArtsScaledSpeed(sub));
@@ -3595,7 +3595,7 @@ void cf::CBattleManager::updateBattleAction(cf::CfObjectActor* attacker, cf::CfO
                     } else if (localMove.mFlags[1].flags & 0x400) {
                         if (rand() & 1) chainSlot = 1;
                     }
-                    static_cast<CActInput*>(target->getController())->mField1C = chainSlot;
+                    static_cast<CActInput*>(target->getController())->mDamageVariant = chainSlot;
                     if (!hasStatus(target, 0x802)) {
                         target->startAct(0x2C, 0, -1, 1);
                     }
@@ -4070,23 +4070,23 @@ void cf::CBattleManager::processBattleMove(cf::CfObjectActor* actor, cf::CfObjec
                 faceAttacker(target, actor);
                 ml::CVec3 d = *target->getPosVector() - *actor->getPosVector();
                 if (d.x * d.x + d.z * d.z <= 0.1f * 0.1f) {
-                    static_cast<cf::CActParamAnimGame*>(target->mTarget[0])->field46C = actor->getRotY();
+                    static_cast<cf::CActParamAnimGame*>(target->mTarget[0])->mKnockBackRotY = actor->getRotY();
                 } else {
-                    static_cast<cf::CActParamAnimGame*>(target->mTarget[0])->field46C = nw4r::math::Atan2FIdx(d.x, d.z) * 0.024543693f;
+                    static_cast<cf::CActParamAnimGame*>(target->mTarget[0])->mKnockBackRotY = nw4r::math::Atan2FIdx(d.x, d.z) * 0.024543693f;
                 }
                 if (!mChain.isBattleType()) {
-                    static_cast<cf::CActParamAnimGame*>(target->mTarget[0])->field468 = getArtsFacing(sub);
+                    static_cast<cf::CActParamAnimGame*>(target->mTarget[0])->mKnockBackSpeed = getArtsFacing(sub);
                 } else {
-                    target->mTarget[0]->field468 = 0.0f;
+                    target->mTarget[0]->mKnockBackSpeed = 0.0f;
                 }
                 target->startAct(0x1D, 0, -1, 1);
             } else if (move->mFlags[0].flags & 0x20000) {
                 faceAttacker(target, actor);
                 ml::CVec3 d = *target->getPosVector() - *actor->getPosVector();
                 if (d.x * d.x + d.z * d.z <= 0.1f * 0.1f) {
-                    static_cast<cf::CActParamAnimGame*>(target->mTarget[0])->field478 = actor->getRotY();
+                    static_cast<cf::CActParamAnimGame*>(target->mTarget[0])->mBlowRotY = actor->getRotY();
                 } else {
-                    static_cast<cf::CActParamAnimGame*>(target->mTarget[0])->field478 = nw4r::math::Atan2FIdx(d.x, d.z) * 0.024543693f;
+                    static_cast<cf::CActParamAnimGame*>(target->mTarget[0])->mBlowRotY = nw4r::math::Atan2FIdx(d.x, d.z) * 0.024543693f;
                 }
                 if (!mChain.isBattleType()) {
                     static_cast<cf::CActParamAnimGame*>(target->mTarget[0])->setLaunchSpeed(getArtsClampedRate(sub), getArtsScaledSpeed(sub));

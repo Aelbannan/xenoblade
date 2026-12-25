@@ -944,7 +944,7 @@ void CMenuArtsSelect_ResetSlotAnims() {
 
 // The menu falls back to the talent art while a chain attack runs or the player is down.
 static inline bool isPlayerDown() {
-    if (cf::CBattleManager::getInstance()->mChainState.field_0 != 0) return true;
+    if (cf::CBattleManager::getInstance()->mChainState.mState != 0) return true;
     if (cf::CBattleManager::getInstance()->mChain.isBattleType()) return true;
     cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
     if (actor != NULL && actor->getHp() <= 0.0f) return true;
@@ -2012,7 +2012,7 @@ int CMenuArtsSelect::shouldStayOpen() {
     if (actor != NULL) {
         if (actor->hasActorStatus(0x803) == 0) {
             cf::CActParamAnimGame* subObj = actor->mTarget[0];
-            if (subObj != NULL && (subObj->field530 & 1)) return 1;
+            if (subObj != NULL && (subObj->mClimbFlags & 1)) return 1;
             int ret = actor->CObjectParam_getTargetId();
             if (ret == 0) return 1;
             cf::CfObject* src = findObjectById((int)ret);
@@ -2029,7 +2029,7 @@ int CMenuArtsSelect::isSlotAvailable(s32 index) {
     cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
     if (actor == NULL) return 0;
 
-    if (actor->mTarget[0] != NULL && actor->mTarget[0]->field4C0 != 0) return 1;
+    if (actor->mTarget[0] != NULL && actor->mTarget[0]->mLatchedActionNo != 0) return 1;
     if (cf::CBattleManager::getInstance()->mSuddenCommu.isStateActive() && (actor->ring.unk4 & 0x2)) return 1;
 
     if (index < 8) {
@@ -2074,7 +2074,7 @@ int CMenuArtsSelect::checkSlotUsable(s32 index) {
             if (param->mIconBase == 0) return 1;
             if (checkArtsFull(param, actor, 0) & 0xd0) return 1;
             if (actor->mTarget[0] != NULL) {
-                u32 flags = actor->mTarget[0]->field4EC;
+                u32 flags = actor->mTarget[0]->mMoveFlags;
                 if ((flags & 0x2) || (flags & 0x100000)) return 1;
             }
             if (unk31C == 1 && hasArtsGauge(param)) return 1;
@@ -2100,7 +2100,7 @@ int CMenuArtsSelect::checkSlotUsable(s32 index) {
                 if (checkArtsFull(param, actor, 0) & 0xc0) return 1;
             }
             if (actor->mTarget[0] != NULL) {
-                u32 flags = actor->mTarget[0]->field4EC;
+                u32 flags = actor->mTarget[0]->mMoveFlags;
                 if ((flags & 0x2) || (flags & 0x100000)) return 1;
             }
             if (cf::CBattleManager::getInstance()->mChain.isValidChain(actor, 1)) return 1;
@@ -2126,7 +2126,7 @@ int CMenuArtsSelect::checkSlotUsable(s32 index) {
                     if (actor->hasActorStatus(0xb)) return 1;
                 }
             } else {
-                if (chainState.field_0 != 0) return 1;
+                if (chainState.mState != 0) return 1;
                 if (actor->isStatusActive(0x9) || actor->isStatusActive(0xf) ||
                     actor->isStatusActive(0x10) || actor->isStatusActive(0xb)) {
                     return 1;
@@ -2267,10 +2267,10 @@ int CMenuArtsSelect::checkArtUsable() {
         cf::CBattleManager* bm = cf::CBattleManager::getInstance();
         if (p->mStType != 0 && actor->mHeldStatusId != 0) {
             s32 battle;
-            if (cf::CBattleManager::getInstance()->mChainState.field_0 != 0) {
+            if (cf::CBattleManager::getInstance()->mChainState.mState != 0) {
                 battle = 1;
             } else {
-                u8 mode = cf::CBattleManager::getInstance()->mChain.mHead.field_2;
+                u8 mode = cf::CBattleManager::getInstance()->mChain.mHead.mState;
                 s32 inRange = 0;
                 if (1 <= mode) {
                     if (mode <= 24) inRange = 1;
@@ -2289,7 +2289,7 @@ int CMenuArtsSelect::checkArtUsable() {
                     }
                 }
             }
-            if (!battle && bm->mChainState.field_0 == 0 && p->mArtsId != 0x53 &&
+            if (!battle && bm->mChainState.mState == 0 && p->mArtsId != 0x53 &&
                 p->mStType == actor->mHeldStatusId) {
                 return 0;
             }

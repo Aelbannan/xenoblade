@@ -20,11 +20,11 @@ public:
     virtual void bindEffect(int link, CChainActor* next, int arg);
     virtual void makeEffect();
     virtual void reloadVoice(int mode, CChainActor* other) {
-        CChain_ReloadVoiceDispatch(mode, unk0, other ? other->unk0 : 0);
+        CChain_ReloadVoiceDispatch(mode, mObj, other ? other->mObj : 0);
     }
     virtual int queryVoice() { return CChain_QueryVoiceNode(); }
     virtual int isPrimary() const;
-    virtual int isChainableWith(CChainActor* other) { return isChainableWith(other->unk0); }
+    virtual int isChainableWith(CChainActor* other) { return isChainableWith(other->mObj); }
     inline virtual int isChainableWith(CfObjectActor* obj); // body in CChainActorInline.hpp
     virtual int hasStock() const;
     virtual void clearStock() const;
@@ -32,7 +32,7 @@ public:
     virtual int getCharaId();
     virtual int isEnabled() { return true; }
     virtual void releaseEffect(int obj) { mEffect.unlinkOnOwnerMatch(obj); }
-    virtual void setRunKey(int key);
+    virtual void setTargetId(int key);
     virtual int isLocked();
     virtual ~CChainActorPc() {}
 

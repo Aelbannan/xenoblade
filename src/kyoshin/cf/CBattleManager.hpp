@@ -154,7 +154,7 @@ namespace cf{
 
         // True while a chain attack is running (chain phase 1..0x18).
         bool isChainActive() const {
-            u8 phase = mChain.mHead.field_2;
+            u8 phase = mChain.mHead.mState;
             bool active = (cf::CHAIN_STATE_START <= phase && phase <= cf::CHAIN_STATE_END_VOICES);
             return active;
         }
@@ -171,7 +171,7 @@ namespace cf{
 
         // name-guess: whether a chain is running. Retail tests the negated idle state.
         static bool isChainRunning() {
-            bool idle = getInstance()->mChainState.field_0 == 0;
+            bool idle = getInstance()->mChainState.mState == 0;
             return !idle;
         }
 

@@ -201,7 +201,7 @@ void CActParamData::updateParamFloats(float arg1, float arg2) {
     u32 countA = this->mSubA.mField5C + 1;
     CActParamAnim* entryA = this->mOwner;
     this->mSubA.mField5C = countA;
-    float incA = entryA->field388;
+    float incA = entryA->mPlaySpeed;
     this->mSubA.mFloat68 = this->mSubA.mFloat68 + incA;
     if (this->mObj10->calcAnimBlendWeight(0)) {
         this->mSubA.mField60 = this->mSubA.mField60 + 1;
@@ -231,7 +231,7 @@ void CActParamData::updateParamFloats(float arg1, float arg2) {
     u32 countB = this->mSubB.mField5C + 1;
     CActParamAnim* entryB = this->mOwner;
     this->mSubB.mField5C = countB;
-    float incB = entryB->field388;
+    float incB = entryB->mPlaySpeed;
     this->mSubB.mFloat68 = this->mSubB.mFloat68 + incB;
 
     if (this->mObj10->calcAnimBlendWeight(1)) {
@@ -575,7 +575,7 @@ void CActParamData::walkParamBlkB() {
 // positive, or on the first hit exactly at a zero-length start == end point.
 // ============================================================
 static inline float actParamRate388(CActParamData* host) {
-    return host->mOwner->field388;
+    return host->mOwner->mPlaySpeed;
 }
 
 static inline bool actParamPastStart(CActParamData* host, CActParamDataSub* vals, float t) {
@@ -1215,190 +1215,189 @@ int actParamZero0(CActParamAnim*, u32, u32) {
     return 0;
 }
 
+// Start conditions of the action records, one per kind (sActParamTbl19). name-guess: each is named after the
+// condition of CActParamAnim that it asks.
 void actAnimVt34(CActParamAnim* anim, u32 a) { anim->fireBlendGate(a); }
 
-void actAnimVt98(CActParamAnim* anim, u32 a) { anim->fireOpenGate1(a); }
+void actStartAlways(CActParamAnim* anim, u32 a) { anim->startAlways(a); }
 
-void actAnimVt88(CActParamAnim* anim, u32 a) { anim->fireAngleGate(a); }
+void actStartIfTurnRight(CActParamAnim* anim, u32 a) { anim->startIfTurnRight(a); }
 
-void actAnimVt8C(CActParamAnim* anim, u32 a) { anim->fireAngleLoGt(a); }
+void actStartIfTurnFarRight(CActParamAnim* anim, u32 a) { anim->startIfTurnFarRight(a); }
 
-void actAnimVt90(CActParamAnim* anim, u32 a) { anim->fireAngleBand(a); }
+void actStartIfTurnLeft(CActParamAnim* anim, u32 a) { anim->startIfTurnLeft(a); }
 
-void actAnimVt94(CActParamAnim* anim, u32 a) { anim->fireAngleHiGt(a); }
+void actStartIfTurnFarLeft(CActParamAnim* anim, u32 a) { anim->startIfTurnFarLeft(a); }
 
-void callAnimBlendW(CActParamAnim* anim, u32 a, u32 b) { anim->startRandAnim(a, (u32)(u16)b); }
+void actStartByChance(CActParamAnim* anim, u32 a, u32 b) { anim->startByChance(a, (u32)(u16)b); }
 
-void actAnimVt30(CActParamAnim* anim, u32 a) { anim->fireSpeedGate(a); }
+void actStartIfNotRunning(CActParamAnim* anim, u32 a) { anim->startIfNotRunning(a); }
 
-// Real owner is CActParamAnim (compiler-emitted __vt__13CActParamAnim). These
-// wrappers dispatch through its real virtuals.
+void actStartIfRunning(CActParamAnim* anim, u32 a) { anim->startIfRunning(a); }
 
-void actAnimVt40(CActParamAnim* anim, u32 a) { anim->fireSpeedOkGt(a); }
+void actStartIfMoving(CActParamAnim* anim, u32 a) { anim->startIfMoving(a); }
 
-void actAnimVt38(CActParamAnim* anim, u32 a) { anim->startUnfinishedAnim(a); }
+void actStartIfStopped(CActParamAnim* anim, u32 a) { anim->startIfStopped(a); }
 
-void actAnimVt3C(CActParamAnim* anim, u32 a) { anim->startFinishedAnim(a); }
+void actStartIfJump(CActParamAnim* anim, u32 a) { anim->startIfJump(a); }
 
-void actAnimVt44(CActParamAnim* anim, u32 a) { anim->fireAnimParam(a); }
+void actStartIfBattleStart(CActParamAnim* anim, u32 a) { anim->startIfBattleStart(a); }
 
-void actAnimVt48(CActParamAnim* anim, u32 a) { anim->isActionReady(a); }
+void actStartIfBattleEnd(CActParamAnim* anim, u32 a) { anim->startIfBattleEnd(a); }
 
-void actAnimVt4C(CActParamAnim* anim, u32 a) { anim->startOwnerFlag8Anim(a); }
+void actStartIfAction(CActParamAnim* anim, u32 a) { anim->startIfAction(a); }
 
-void actAnimVt50(CActParamAnim* anim, u32 a) { anim->startOwnerFlag2Anim(a); }
+void actStartFallAnim(CActParamAnim* anim, u32 a) { anim->startFallAnim(a); }
 
-void actAnimVt58(CActParamAnim* anim, u32 a) { anim->stepAnimState(a); }
+void actStartIfMoveForward(CActParamAnim* anim, u32 a) { anim->startIfMoveForward(a); }
 
-void actAnimVt20(CActParamAnim* anim, u32 a) { anim->startFlag2000Anim(a); }
+void actStartIfMoveLeft(CActParamAnim* anim, u32 a) { anim->startIfMoveLeft(a); }
 
-void actAnimVt24(CActParamAnim* anim, u32 a) { anim->startFlag0800Anim(a); }
+void actStartIfMoveRight(CActParamAnim* anim, u32 a) { anim->startIfMoveRight(a); }
 
-void actAnimVt28(CActParamAnim* anim, u32 a) { anim->startFlag0400Anim(a); }
+void actStartIfMoveBack(CActParamAnim* anim, u32 a) { anim->startIfMoveBack(a); }
 
-void actAnimVt2C(CActParamAnim* anim, u32 a) { anim->startFlag1000Anim(a); }
+void actStartIfMoveState(CActParamAnim* anim, u32 a, s32 b) { anim->startIfMoveState(a, b); }
 
-void actAnimVt5C(CActParamAnim* anim, u32 a, s32 b) { anim->fireCountGate(a, b); }
+void actStartIfSubIndex(CActParamAnim* anim, u32 a, s32 b) { anim->startIfSubIndex(a, b); }
 
-void actAnimVt60(CActParamAnim* anim, u32 a, s32 b) { anim->fireWord378Gt(a, b); }
+void actStartKnockBack(CActParamAnim* anim, u32 a) { anim->startKnockBack(a); }
 
-void actAnimVt64(CActParamAnim* anim, u32 a) { anim->fireBlendFwd(a); }
+void actStartBlowAway(CActParamAnim* anim, u32 a) { anim->startBlowAway(a); }
 
-void actAnimVt68(CActParamAnim* anim, u32 a) { anim->fireBlendDflt(a); }
+void actStartIfLanded(CActParamAnim* anim, u32 a) { anim->startIfLanded(a); }
 
-void actAnimVt6C(CActParamAnim* anim, u32 a) { anim->fireParamGate(a); }
+void actStartJump(CActParamAnim* anim, u32 a) { anim->startJump(a); }
 
-void actAnimVt70(CActParamAnim* anim, u32 a) { anim->fireBlendCust(a); }
+void actStartIfOnGround(CActParamAnim* anim, u32 a) { anim->startIfOnGround(a); }
 
-void actAnimVt74(CActParamAnim* anim, u32 a) { anim->startIfActive(a); }
+void actStartIfHardLanded(CActParamAnim* anim, u32 a) { anim->startIfHardLanded(a); }
 
-void actAnimVt78(CActParamAnim* anim, u32 a) { anim->clearFlag80000(a); }
+void actStartIfAction01(CActParamAnim* anim, u32 a) { anim->startIfActionNo(a, 1); }
 
-void actAnimSlot01(CActParamAnim* anim, u32 a) { anim->fireTimerGate(a, 1); }
+void actStartIfAction02(CActParamAnim* anim, u32 a) { anim->startIfActionNo(a, 2); }
 
-void actAnimSlot02(CActParamAnim* anim, u32 a) { anim->fireTimerGate(a, 2); }
+int actStartIfAction03(CActParamAnim* anim, u32 a) { return anim->startIfActionNo(a, 3); }
 
-int actAnimSlot03(CActParamAnim* anim, u32 a) { return anim->fireTimerGate(a, 3); }
+int actStartIfAction04(CActParamAnim* anim, u32 a) { return anim->startIfActionNo(a, 4); }
 
-int actAnimSlot04(CActParamAnim* anim, u32 a) { return anim->fireTimerGate(a, 4); }
+int actStartIfAction05(CActParamAnim* anim, u32 a) { return anim->startIfActionNo(a, 5); }
 
-int actAnimSlot05(CActParamAnim* anim, u32 a) { return anim->fireTimerGate(a, 5); }
+int actStartIfAction06(CActParamAnim* anim, int a) { return anim->startIfActionNo((u32)a, 6); }
 
-int actAnimSlot06(CActParamAnim* anim, int a) { return anim->fireTimerGate((u32)a, 6); }
+int actStartIfAction07(CActParamAnim* anim, u32 a) { return anim->startIfActionNo(a, 7); }
 
-int actAnimSlot07(CActParamAnim* anim, u32 a) { return anim->fireTimerGate(a, 7); }
+int actStartIfAction08(CActParamAnim* anim, u32 a) { return anim->startIfActionNo(a, 8); }
 
-int actAnimSlot08(CActParamAnim* anim, u32 a) { return anim->fireTimerGate(a, 8); }
+int actStartIfAction09(CActParamAnim* anim, u32 a) { return anim->startIfActionNo(a, 9); }
 
-int actAnimSlot09(CActParamAnim* anim, u32 a) { return anim->fireTimerGate(a, 9); }
+int actStartIfAction10(CActParamAnim* anim, u32 a) { return anim->startIfActionNo(a, 10); }
 
-int actAnimSlot10(CActParamAnim* anim, u32 a) { return anim->fireTimerGate(a, 10); }
+int actStartIfAction11(CActParamAnim* anim, u32 a) { return anim->startIfActionNo(a, 11); }
 
-int actAnimSlot11(CActParamAnim* anim, u32 a) { return anim->fireTimerGate(a, 11); }
+int actStartIfAction12(CActParamAnim* anim, u32 a) { return anim->startIfActionNo(a, 12); }
 
-int actAnimSlot12(CActParamAnim* anim, u32 a) { return anim->fireTimerGate(a, 12); }
+int actStartIfAction13(CActParamAnim* anim, u32 a) { return anim->startIfActionNo(a, 13); }
 
-int actAnimSlot13(CActParamAnim* anim, u32 a) { return anim->fireTimerGate(a, 13); }
+int actStartIfAction14(CActParamAnim* anim, u32 a) { return anim->startIfActionNo(a, 14); }
 
-int actAnimSlot14(CActParamAnim* anim, u32 a) { return anim->fireTimerGate(a, 14); }
+int actStartIfAction15(CActParamAnim* anim, u32 a) { return anim->startIfActionNo(a, 15); }
 
-int actAnimSlot15(CActParamAnim* anim, u32 a) { return anim->fireTimerGate(a, 15); }
+int actStartIfAction16(CActParamAnim* anim, u32 a) { return anim->startIfActionNo(a, 16); }
 
-int actAnimSlot16(CActParamAnim* anim, u32 a) { return anim->fireTimerGate(a, 16); }
+int actStartIfAction17(CActParamAnim* anim, u32 a) { return anim->startIfActionNo(a, 17); }
 
-int actAnimSlot17(CActParamAnim* anim, u32 a) { return anim->fireTimerGate(a, 17); }
+void actStartIfAction18(CActParamAnim* anim, u32 a) { anim->startIfActionNo(a, 0x12); }
 
-void actAnimSlot18(CActParamAnim* anim, u32 a) { anim->fireTimerGate(a, 0x12); }
+int actStartIfAction19(CActParamAnim* anim, u32 a) { return anim->startIfActionNo(a, 19); }
 
-int actAnimSlot19(CActParamAnim* anim, u32 a) { return anim->fireTimerGate(a, 19); }
+int actStartIfAction20(CActParamAnim* anim, u32 a) { return anim->startIfActionNo(a, 20); }
 
-int actAnimSlot20(CActParamAnim* anim, u32 a) { return anim->fireTimerGate(a, 20); }
+int actStartIfAction21(CActParamAnim* anim, u32 a) { return anim->startIfActionNo(a, 21); }
 
-int actAnimSlot21(CActParamAnim* anim, u32 a) { return anim->fireTimerGate(a, 21); }
+int actStartIfAction22(CActParamAnim* anim, u32 a) { return anim->startIfActionNo(a, 22); }
 
-int actAnimSlot22(CActParamAnim* anim, u32 a) { return anim->fireTimerGate(a, 22); }
+int actStartIfAction23(CActParamAnim* anim, u32 a) { return anim->startIfActionNo(a, 23); }
 
-int actAnimSlot23(CActParamAnim* anim, u32 a) { return anim->fireTimerGate(a, 23); }
+int actStartIfAction24(CActParamAnim* anim, u32 a) { return anim->startIfActionNo(a, 24); }
 
-int actAnimSlot24(CActParamAnim* anim, u32 a) { return anim->fireTimerGate(a, 24); }
+int actStartIfAction25(CActParamAnim* anim, u32 a) { return anim->startIfActionNo(a, 25); }
 
-int actAnimSlot25(CActParamAnim* anim, u32 a) { return anim->fireTimerGate(a, 25); }
+int actStartIfAction26(CActParamAnim* anim, u32 a) { return anim->startIfActionNo(a, 26); }
 
-int actAnimSlot26(CActParamAnim* anim, u32 a) { return anim->fireTimerGate(a, 26); }
+int actStartIfAction27(CActParamAnim* anim, u32 a) { return anim->startIfActionNo(a, 27); }
 
-int actAnimSlot27(CActParamAnim* anim, u32 a) { return anim->fireTimerGate(a, 27); }
+int actStartIfAction28(CActParamAnim* anim, u32 a) { return anim->startIfActionNo(a, 28); }
 
-int actAnimSlot28(CActParamAnim* anim, u32 a) { return anim->fireTimerGate(a, 28); }
+int actStartIfAction29(CActParamAnim* anim, u32 a) { return anim->startIfActionNo(a, 29); }
 
-int actAnimSlot29(CActParamAnim* anim, u32 a) { return anim->fireTimerGate(a, 29); }
+int actStartIfAction30(CActParamAnim* anim, int a) { return anim->startIfActionNo((u32)a, 30); }
 
-int actAnimSlot30(CActParamAnim* anim, int a) { return anim->fireTimerGate((u32)a, 30); }
+int actStartIfAction31(CActParamAnim* anim, u32 a) { return anim->startIfActionNo(a, 31); }
 
-int actAnimSlot31(CActParamAnim* anim, u32 a) { return anim->fireTimerGate(a, 31); }
+void actStartIfAction32(CActParamAnim* anim, u32 a) { anim->startIfActionNo(a, 0x20); }
 
-void actAnimSlot32(CActParamAnim* anim, u32 a) { anim->fireTimerGate(a, 0x20); }
+void actStartIfAction33(CActParamAnim* anim, u32 a) { anim->startIfActionNo(a, 0x21); }
 
-void actAnimSlot33(CActParamAnim* anim, u32 a) { anim->fireTimerGate(a, 0x21); }
+void actStartIfAction34(CActParamAnim* anim, u32 a) { anim->startIfActionNo(a, 0x22); }
 
-void actAnimSlot34(CActParamAnim* anim, u32 a) { anim->fireTimerGate(a, 0x22); }
+void actStartIfAction35(CActParamAnim* anim, u32 a) { anim->startIfActionNo(a, 0x23); }
 
-void actAnimSlot35(CActParamAnim* anim, u32 a) { anim->fireTimerGate(a, 0x23); }
+void actStartIfAction36(CActParamAnim* anim, u32 a) { anim->startIfActionNo(a, 0x24); }
 
-void actAnimSlot36(CActParamAnim* anim, u32 a) { anim->fireTimerGate(a, 0x24); }
+void actStartIfAction37(CActParamAnim* anim, u32 a) { anim->startIfActionNo(a, 0x25); }
 
-void actAnimSlot37(CActParamAnim* anim, u32 a) { anim->fireTimerGate(a, 0x25); }
+void actStartIfAction38(CActParamAnim* anim, u32 a) { anim->startIfActionNo(a, 0x26); }
 
-void actAnimSlot38(CActParamAnim* anim, u32 a) { anim->fireTimerGate(a, 0x26); }
+void actStartIfAction39(CActParamAnim* anim, u32 a) { anim->startIfActionNo(a, 0x27); }
 
-void actAnimSlot39(CActParamAnim* anim, u32 a) { anim->fireTimerGate(a, 0x27); }
+void actStartIfAction40(CActParamAnim* anim, u32 a) { anim->startIfActionNo(a, 0x28); }
 
-void actAnimSlot40(CActParamAnim* anim, u32 a) { anim->fireTimerGate(a, 0x28); }
+void actStartIfAction41(CActParamAnim* anim, u32 a) { anim->startIfActionNo(a, 0x29); }
 
-void actAnimSlot41(CActParamAnim* anim, u32 a) { anim->fireTimerGate(a, 0x29); }
+void actStartIfAction42(CActParamAnim* anim, u32 a) { anim->startIfActionNo(a, 0x2a); }
 
-void actAnimSlot42(CActParamAnim* anim, u32 a) { anim->fireTimerGate(a, 0x2a); }
+void actStartIfAction43(CActParamAnim* anim, u32 a) { anim->startIfActionNo(a, 0x2b); }
 
-void actAnimSlot43(CActParamAnim* anim, u32 a) { anim->fireTimerGate(a, 0x2b); }
+void actStartIfAction44(CActParamAnim* anim, u32 a) { anim->startIfActionNo(a, 0x2c); }
 
-void actAnimSlot44(CActParamAnim* anim, u32 a) { anim->fireTimerGate(a, 0x2c); }
+void actStartIfAction45(CActParamAnim* anim, u32 a) { anim->startIfActionNo(a, 0x2d); }
 
-void actAnimSlot45(CActParamAnim* anim, u32 a) { anim->fireTimerGate(a, 0x2d); }
+void actStartIfAction46(CActParamAnim* anim, u32 a) { anim->startIfActionNo(a, 0x2e); }
 
-void actAnimSlot46(CActParamAnim* anim, u32 a) { anim->fireTimerGate(a, 0x2e); }
+void actStartIfAction47(CActParamAnim* anim, u32 a) { anim->startIfActionNo(a, 0x2f); }
 
-void actAnimSlot47(CActParamAnim* anim, u32 a) { anim->fireTimerGate(a, 0x2f); }
+void actStartIfActBranch(CActParamAnim* anim, u32 a, s32 b) { anim->startIfActBranch(a, b); }
 
-void actAnimVt9C(CActParamAnim* anim, u32 a, s32 b) { anim->fireTwinCount(a, b); }
+void actStartIfDamageVariant0(CActParamAnim* anim, u32 a) { anim->startIfDamageVariant(a, 0); }
 
-void callAnimMode0(CActParamAnim* anim, u32 a) { anim->fireOwnerIdGt(a, 0); }
+void actStartIfDamageVariant1(CActParamAnim* anim, u32 a) { anim->startIfDamageVariant(a, 1); }
 
-void callAnimMode1(CActParamAnim* anim, u32 a) { anim->fireOwnerIdGt(a, 1); }
+void actStartIfDamageVariant2(CActParamAnim* anim, u32 a) { anim->startIfDamageVariant(a, 2); }
 
-void callAnimMode2(CActParamAnim* anim, u32 a) { anim->fireOwnerIdGt(a, 2); }
+void actStartIfDeepWater(CActParamAnim* anim, u32 a) { (void)anim->startIfDeepWater(a); }
 
-void callAnimFrame(CActParamAnim* anim, u32 a) { (void)anim->checkHeightThreshold(a); }
-
-void callAnimTrans(CActParamAnim* anim, u32 a) { (void)anim->checkHeightBelow(a); }
+void actStartIfShallowWater(CActParamAnim* anim, u32 a) { (void)anim->startIfShallowWater(a); }
 
 // Boolean getters; retail still materializes a selector in r5 before the
 // virtual call (vt+0xB0 scale / 0xB4 rotate / 0xAC update).
-void callAnimScale0(CActParamAnim* anim, u32 a) { anim->fireStateGate(a, 0); }
+void actStartClimbMove0(CActParamAnim* anim, u32 a) { anim->startClimbMove(a, 0); }
 
-void callAnimScale1(CActParamAnim* anim, u32 a) { anim->fireStateGate(a, 1); }
+void actStartClimbMove1(CActParamAnim* anim, u32 a) { anim->startClimbMove(a, 1); }
 
-void callAnimScale2(CActParamAnim* anim, u32 a) { anim->fireStateGate(a, 2); }
+void actStartClimbMove2(CActParamAnim* anim, u32 a) { anim->startClimbMove(a, 2); }
 
-void callAnimScale3(CActParamAnim* anim, u32 a) { anim->fireStateGate(a, 3); }
+void actStartClimbMove3(CActParamAnim* anim, u32 a) { anim->startClimbMove(a, 3); }
 
-void callAnimRot0(CActParamAnim* anim, u32 a) { anim->tryGroundStep(a, 0); }
+void actStartClimbOffTop(CActParamAnim* anim, u32 a) { anim->startClimbOff(a, 0); }
 
-void callAnimRot1(CActParamAnim* anim, u32 a) { anim->tryGroundStep(a, 1); }
+void actStartClimbOffBottom(CActParamAnim* anim, u32 a) { anim->startClimbOff(a, 1); }
 
-void callAnimEffect(CActParamAnim* anim, u32 a) { (void)anim->dashStartGate(a); }
+void actStartWallGrab(CActParamAnim* anim, u32 a) { (void)anim->startWallGrab(a); }
 
-void callAnimUpdate0(CActParamAnim* anim, u32 a) { anim->startMoveGate(a, 0); }
+void actStartClimbOnBelow(CActParamAnim* anim, u32 a) { anim->startClimbOn(a, 0); }
 
-void callAnimUpdate1(CActParamAnim* anim, u32 a) { anim->startMoveGate(a, 1); }
+void actStartClimbOnAbove(CActParamAnim* anim, u32 a) { anim->startClimbOn(a, 1); }
 
 // Tail-call virtual slot 0xBC with a 16-bit-truncated index, guarded by the
 // global table's entry count.
@@ -1418,15 +1417,15 @@ int findParamWide(CActParamAnim* anim, u32 param, u32 index) {
     return anim->fireOpenGate2(param, index);
 }
 
-void actAnimVtC8(CActParamAnim* anim, u32 a) { anim->fireFlag4D4Gt(a); }
+void actStartIfTurning(CActParamAnim* anim, u32 a) { anim->startIfTurning(a); }
 
-void actAnimVtCC(CActParamAnim* anim, u32 a) { anim->fire4D4ZeroGt(a); }
+void actStartIfNotTurning(CActParamAnim* anim, u32 a) { anim->startIfNotTurning(a); }
 
-void callAnimChain(CActParamAnim* anim, u32 a) { (void)anim->isAnimChainActive(a); }
+void actStartIfFalling(CActParamAnim* anim, u32 a) { (void)anim->startIfFalling(a); }
 
-void callAnimLoop(CActParamAnim* anim, u32 a) { (void)anim->scanActorList(a); }
+void actStartIfHpLow(CActParamAnim* anim, u32 a) { (void)anim->startIfHpLow(a); }
 
-void callAnimMotion(CActParamAnim* anim, u32 a) { (void)anim->tryLinkActive(a); }
+void actStartIfWeaponDrawn(CActParamAnim* anim, u32 a) { (void)anim->startIfWeaponDrawn(a); }
 
 void callAnimBlend(CActParamAnim* anim) { (void)anim->isAnimBlendActive(); }
 
@@ -1873,105 +1872,105 @@ void CActParamData::initParamStatics() {
     sActParamTbl1[41] = (ActParamTbl1Fn)dispatchParamTable;
 
     sActParamTbl19[0] = actParamZero0;
-    sActParamTbl19[1] = (ActParamTbl19Fn)actAnimVt38;
-    sActParamTbl19[2] = (ActParamTbl19Fn)actAnimVt40;
-    sActParamTbl19[3] = (ActParamTbl19Fn)actAnimVt44;
-    sActParamTbl19[4] = (ActParamTbl19Fn)actAnimVt50;
-    sActParamTbl19[5] = (ActParamTbl19Fn)actAnimVt48;
-    sActParamTbl19[6] = (ActParamTbl19Fn)actAnimVt4C;
-    sActParamTbl19[7] = (ActParamTbl19Fn)actAnimVt30;
-    sActParamTbl19[8] = (ActParamTbl19Fn)actAnimVt3C;
+    sActParamTbl19[1] = (ActParamTbl19Fn)actStartIfMoving;
+    sActParamTbl19[2] = (ActParamTbl19Fn)actStartIfRunning;
+    sActParamTbl19[3] = (ActParamTbl19Fn)actStartIfJump;
+    sActParamTbl19[4] = (ActParamTbl19Fn)actStartIfAction;
+    sActParamTbl19[5] = (ActParamTbl19Fn)actStartIfBattleStart;
+    sActParamTbl19[6] = (ActParamTbl19Fn)actStartIfBattleEnd;
+    sActParamTbl19[7] = (ActParamTbl19Fn)actStartIfNotRunning;
+    sActParamTbl19[8] = (ActParamTbl19Fn)actStartIfStopped;
     sActParamTbl19[9] = actParamZero0;
     sActParamTbl19[10] = actParamZero0;
-    sActParamTbl19[11] = (ActParamTbl19Fn)actAnimVt58;
+    sActParamTbl19[11] = (ActParamTbl19Fn)actStartFallAnim;
     sActParamTbl19[12] = (ActParamTbl19Fn)actAnimVt34;
-    sActParamTbl19[13] = (ActParamTbl19Fn)actAnimVt88;
-    sActParamTbl19[14] = (ActParamTbl19Fn)actAnimVt8C;
-    sActParamTbl19[15] = (ActParamTbl19Fn)actAnimVt90;
-    sActParamTbl19[16] = (ActParamTbl19Fn)actAnimVt94;
-    sActParamTbl19[17] = (ActParamTbl19Fn)actAnimVt20;
-    sActParamTbl19[18] = (ActParamTbl19Fn)actAnimVt2C;
-    sActParamTbl19[19] = (ActParamTbl19Fn)actAnimVt28;
-    sActParamTbl19[20] = (ActParamTbl19Fn)actAnimVt24;
-    sActParamTbl19[21] = (ActParamTbl19Fn)actAnimVt5C;
-    sActParamTbl19[22] = (ActParamTbl19Fn)actAnimVt70;
-    sActParamTbl19[23] = (ActParamTbl19Fn)actAnimVt74;
-    sActParamTbl19[24] = (ActParamTbl19Fn)actAnimSlot01;
-    sActParamTbl19[25] = (ActParamTbl19Fn)actAnimSlot02;
-    sActParamTbl19[26] = (ActParamTbl19Fn)actAnimSlot03;
-    sActParamTbl19[27] = (ActParamTbl19Fn)actAnimSlot04;
-    sActParamTbl19[28] = (ActParamTbl19Fn)actAnimSlot05;
-    sActParamTbl19[29] = (ActParamTbl19Fn)actAnimSlot06;
-    sActParamTbl19[30] = (ActParamTbl19Fn)actAnimSlot07;
-    sActParamTbl19[31] = (ActParamTbl19Fn)actAnimSlot08;
-    sActParamTbl19[32] = (ActParamTbl19Fn)actAnimSlot09;
-    sActParamTbl19[33] = (ActParamTbl19Fn)actAnimSlot10;
-    sActParamTbl19[34] = (ActParamTbl19Fn)actAnimSlot11;
-    sActParamTbl19[35] = (ActParamTbl19Fn)actAnimSlot12;
-    sActParamTbl19[36] = (ActParamTbl19Fn)actAnimSlot13;
-    sActParamTbl19[37] = (ActParamTbl19Fn)actAnimSlot14;
-    sActParamTbl19[38] = (ActParamTbl19Fn)actAnimSlot15;
-    sActParamTbl19[39] = (ActParamTbl19Fn)actAnimSlot16;
-    sActParamTbl19[40] = (ActParamTbl19Fn)actAnimSlot17;
-    sActParamTbl19[41] = (ActParamTbl19Fn)actAnimSlot18;
-    sActParamTbl19[42] = (ActParamTbl19Fn)actAnimSlot19;
-    sActParamTbl19[43] = (ActParamTbl19Fn)actAnimSlot20;
-    sActParamTbl19[44] = (ActParamTbl19Fn)actAnimSlot21;
-    sActParamTbl19[45] = (ActParamTbl19Fn)actAnimSlot22;
-    sActParamTbl19[46] = (ActParamTbl19Fn)actAnimSlot23;
-    sActParamTbl19[47] = (ActParamTbl19Fn)actAnimSlot24;
-    sActParamTbl19[48] = (ActParamTbl19Fn)actAnimSlot25;
-    sActParamTbl19[49] = (ActParamTbl19Fn)actAnimSlot26;
-    sActParamTbl19[50] = (ActParamTbl19Fn)actAnimSlot27;
-    sActParamTbl19[51] = (ActParamTbl19Fn)actAnimSlot28;
-    sActParamTbl19[52] = (ActParamTbl19Fn)actAnimSlot29;
-    sActParamTbl19[53] = (ActParamTbl19Fn)actAnimSlot30;
-    sActParamTbl19[54] = (ActParamTbl19Fn)actAnimSlot31;
-    sActParamTbl19[55] = (ActParamTbl19Fn)actAnimSlot32;
-    sActParamTbl19[56] = (ActParamTbl19Fn)actAnimSlot33;
-    sActParamTbl19[57] = (ActParamTbl19Fn)actAnimSlot34;
-    sActParamTbl19[58] = (ActParamTbl19Fn)actAnimSlot35;
-    sActParamTbl19[59] = (ActParamTbl19Fn)actAnimSlot36;
-    sActParamTbl19[60] = (ActParamTbl19Fn)actAnimSlot37;
-    sActParamTbl19[61] = (ActParamTbl19Fn)actAnimSlot38;
-    sActParamTbl19[62] = (ActParamTbl19Fn)actAnimSlot39;
-    sActParamTbl19[63] = (ActParamTbl19Fn)actAnimSlot40;
-    sActParamTbl19[64] = (ActParamTbl19Fn)actAnimSlot41;
-    sActParamTbl19[65] = (ActParamTbl19Fn)actAnimSlot42;
-    sActParamTbl19[66] = (ActParamTbl19Fn)actAnimSlot43;
-    sActParamTbl19[67] = (ActParamTbl19Fn)actAnimSlot44;
-    sActParamTbl19[68] = (ActParamTbl19Fn)actAnimSlot45;
-    sActParamTbl19[69] = (ActParamTbl19Fn)actAnimSlot46;
-    sActParamTbl19[70] = (ActParamTbl19Fn)actAnimSlot47;
-    sActParamTbl19[71] = (ActParamTbl19Fn)callAnimBlendW;
-    sActParamTbl19[72] = (ActParamTbl19Fn)actAnimVt98;
-    sActParamTbl19[73] = (ActParamTbl19Fn)actAnimVt9C;
-    sActParamTbl19[74] = (ActParamTbl19Fn)callAnimMode0;
-    sActParamTbl19[75] = (ActParamTbl19Fn)callAnimMode1;
-    sActParamTbl19[76] = (ActParamTbl19Fn)callAnimMode2;
-    sActParamTbl19[77] = (ActParamTbl19Fn)callAnimFrame;
-    sActParamTbl19[78] = (ActParamTbl19Fn)callAnimTrans;
-    sActParamTbl19[79] = (ActParamTbl19Fn)actAnimVt64;
-    sActParamTbl19[80] = (ActParamTbl19Fn)actAnimVt68;
-    sActParamTbl19[81] = (ActParamTbl19Fn)actAnimVt6C;
-    sActParamTbl19[82] = (ActParamTbl19Fn)actAnimVt60;
-    sActParamTbl19[83] = (ActParamTbl19Fn)callAnimUpdate0;
-    sActParamTbl19[84] = (ActParamTbl19Fn)callAnimUpdate1;
-    sActParamTbl19[85] = (ActParamTbl19Fn)callAnimScale0;
-    sActParamTbl19[86] = (ActParamTbl19Fn)callAnimScale1;
-    sActParamTbl19[87] = (ActParamTbl19Fn)callAnimScale2;
-    sActParamTbl19[88] = (ActParamTbl19Fn)callAnimScale3;
-    sActParamTbl19[89] = (ActParamTbl19Fn)callAnimRot0;
-    sActParamTbl19[90] = (ActParamTbl19Fn)callAnimRot1;
-    sActParamTbl19[91] = (ActParamTbl19Fn)callAnimEffect;
+    sActParamTbl19[13] = (ActParamTbl19Fn)actStartIfTurnRight;
+    sActParamTbl19[14] = (ActParamTbl19Fn)actStartIfTurnFarRight;
+    sActParamTbl19[15] = (ActParamTbl19Fn)actStartIfTurnLeft;
+    sActParamTbl19[16] = (ActParamTbl19Fn)actStartIfTurnFarLeft;
+    sActParamTbl19[17] = (ActParamTbl19Fn)actStartIfMoveForward;
+    sActParamTbl19[18] = (ActParamTbl19Fn)actStartIfMoveBack;
+    sActParamTbl19[19] = (ActParamTbl19Fn)actStartIfMoveRight;
+    sActParamTbl19[20] = (ActParamTbl19Fn)actStartIfMoveLeft;
+    sActParamTbl19[21] = (ActParamTbl19Fn)actStartIfMoveState;
+    sActParamTbl19[22] = (ActParamTbl19Fn)actStartJump;
+    sActParamTbl19[23] = (ActParamTbl19Fn)actStartIfOnGround;
+    sActParamTbl19[24] = (ActParamTbl19Fn)actStartIfAction01;
+    sActParamTbl19[25] = (ActParamTbl19Fn)actStartIfAction02;
+    sActParamTbl19[26] = (ActParamTbl19Fn)actStartIfAction03;
+    sActParamTbl19[27] = (ActParamTbl19Fn)actStartIfAction04;
+    sActParamTbl19[28] = (ActParamTbl19Fn)actStartIfAction05;
+    sActParamTbl19[29] = (ActParamTbl19Fn)actStartIfAction06;
+    sActParamTbl19[30] = (ActParamTbl19Fn)actStartIfAction07;
+    sActParamTbl19[31] = (ActParamTbl19Fn)actStartIfAction08;
+    sActParamTbl19[32] = (ActParamTbl19Fn)actStartIfAction09;
+    sActParamTbl19[33] = (ActParamTbl19Fn)actStartIfAction10;
+    sActParamTbl19[34] = (ActParamTbl19Fn)actStartIfAction11;
+    sActParamTbl19[35] = (ActParamTbl19Fn)actStartIfAction12;
+    sActParamTbl19[36] = (ActParamTbl19Fn)actStartIfAction13;
+    sActParamTbl19[37] = (ActParamTbl19Fn)actStartIfAction14;
+    sActParamTbl19[38] = (ActParamTbl19Fn)actStartIfAction15;
+    sActParamTbl19[39] = (ActParamTbl19Fn)actStartIfAction16;
+    sActParamTbl19[40] = (ActParamTbl19Fn)actStartIfAction17;
+    sActParamTbl19[41] = (ActParamTbl19Fn)actStartIfAction18;
+    sActParamTbl19[42] = (ActParamTbl19Fn)actStartIfAction19;
+    sActParamTbl19[43] = (ActParamTbl19Fn)actStartIfAction20;
+    sActParamTbl19[44] = (ActParamTbl19Fn)actStartIfAction21;
+    sActParamTbl19[45] = (ActParamTbl19Fn)actStartIfAction22;
+    sActParamTbl19[46] = (ActParamTbl19Fn)actStartIfAction23;
+    sActParamTbl19[47] = (ActParamTbl19Fn)actStartIfAction24;
+    sActParamTbl19[48] = (ActParamTbl19Fn)actStartIfAction25;
+    sActParamTbl19[49] = (ActParamTbl19Fn)actStartIfAction26;
+    sActParamTbl19[50] = (ActParamTbl19Fn)actStartIfAction27;
+    sActParamTbl19[51] = (ActParamTbl19Fn)actStartIfAction28;
+    sActParamTbl19[52] = (ActParamTbl19Fn)actStartIfAction29;
+    sActParamTbl19[53] = (ActParamTbl19Fn)actStartIfAction30;
+    sActParamTbl19[54] = (ActParamTbl19Fn)actStartIfAction31;
+    sActParamTbl19[55] = (ActParamTbl19Fn)actStartIfAction32;
+    sActParamTbl19[56] = (ActParamTbl19Fn)actStartIfAction33;
+    sActParamTbl19[57] = (ActParamTbl19Fn)actStartIfAction34;
+    sActParamTbl19[58] = (ActParamTbl19Fn)actStartIfAction35;
+    sActParamTbl19[59] = (ActParamTbl19Fn)actStartIfAction36;
+    sActParamTbl19[60] = (ActParamTbl19Fn)actStartIfAction37;
+    sActParamTbl19[61] = (ActParamTbl19Fn)actStartIfAction38;
+    sActParamTbl19[62] = (ActParamTbl19Fn)actStartIfAction39;
+    sActParamTbl19[63] = (ActParamTbl19Fn)actStartIfAction40;
+    sActParamTbl19[64] = (ActParamTbl19Fn)actStartIfAction41;
+    sActParamTbl19[65] = (ActParamTbl19Fn)actStartIfAction42;
+    sActParamTbl19[66] = (ActParamTbl19Fn)actStartIfAction43;
+    sActParamTbl19[67] = (ActParamTbl19Fn)actStartIfAction44;
+    sActParamTbl19[68] = (ActParamTbl19Fn)actStartIfAction45;
+    sActParamTbl19[69] = (ActParamTbl19Fn)actStartIfAction46;
+    sActParamTbl19[70] = (ActParamTbl19Fn)actStartIfAction47;
+    sActParamTbl19[71] = (ActParamTbl19Fn)actStartByChance;
+    sActParamTbl19[72] = (ActParamTbl19Fn)actStartAlways;
+    sActParamTbl19[73] = (ActParamTbl19Fn)actStartIfActBranch;
+    sActParamTbl19[74] = (ActParamTbl19Fn)actStartIfDamageVariant0;
+    sActParamTbl19[75] = (ActParamTbl19Fn)actStartIfDamageVariant1;
+    sActParamTbl19[76] = (ActParamTbl19Fn)actStartIfDamageVariant2;
+    sActParamTbl19[77] = (ActParamTbl19Fn)actStartIfDeepWater;
+    sActParamTbl19[78] = (ActParamTbl19Fn)actStartIfShallowWater;
+    sActParamTbl19[79] = (ActParamTbl19Fn)actStartKnockBack;
+    sActParamTbl19[80] = (ActParamTbl19Fn)actStartBlowAway;
+    sActParamTbl19[81] = (ActParamTbl19Fn)actStartIfLanded;
+    sActParamTbl19[82] = (ActParamTbl19Fn)actStartIfSubIndex;
+    sActParamTbl19[83] = (ActParamTbl19Fn)actStartClimbOnBelow;
+    sActParamTbl19[84] = (ActParamTbl19Fn)actStartClimbOnAbove;
+    sActParamTbl19[85] = (ActParamTbl19Fn)actStartClimbMove0;
+    sActParamTbl19[86] = (ActParamTbl19Fn)actStartClimbMove1;
+    sActParamTbl19[87] = (ActParamTbl19Fn)actStartClimbMove2;
+    sActParamTbl19[88] = (ActParamTbl19Fn)actStartClimbMove3;
+    sActParamTbl19[89] = (ActParamTbl19Fn)actStartClimbOffTop;
+    sActParamTbl19[90] = (ActParamTbl19Fn)actStartClimbOffBottom;
+    sActParamTbl19[91] = (ActParamTbl19Fn)actStartWallGrab;
     sActParamTbl19[92] = (ActParamTbl19Fn)findParamEntry;
     sActParamTbl19[93] = (ActParamTbl19Fn)findParamWide;
-    sActParamTbl19[94] = (ActParamTbl19Fn)actAnimVt78;
-    sActParamTbl19[95] = (ActParamTbl19Fn)actAnimVtC8;
-    sActParamTbl19[96] = (ActParamTbl19Fn)actAnimVtCC;
-    sActParamTbl19[97] = (ActParamTbl19Fn)callAnimChain;
-    sActParamTbl19[98] = (ActParamTbl19Fn)callAnimLoop;
-    sActParamTbl19[99] = (ActParamTbl19Fn)callAnimMotion;
+    sActParamTbl19[94] = (ActParamTbl19Fn)actStartIfHardLanded;
+    sActParamTbl19[95] = (ActParamTbl19Fn)actStartIfTurning;
+    sActParamTbl19[96] = (ActParamTbl19Fn)actStartIfNotTurning;
+    sActParamTbl19[97] = (ActParamTbl19Fn)actStartIfFalling;
+    sActParamTbl19[98] = (ActParamTbl19Fn)actStartIfHpLow;
+    sActParamTbl19[99] = (ActParamTbl19Fn)actStartIfWeaponDrawn;
     sActParamTbl19[100] = (ActParamTbl19Fn)callAnimBlend;
 }
 

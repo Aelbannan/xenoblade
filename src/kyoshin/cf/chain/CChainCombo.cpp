@@ -6,7 +6,7 @@
 #include "kyoshin/menu/CMenuBattleChain.hpp"
 #include "kyoshin/CUIWindowManager.hpp"
 
-// name-guess: three-entry second-gauge payout table named from payoutChainCombo.
+// name-guess: named by payoutChainCombo; chances of 5, 20 and 75 percent.
 static int sChainComboPayoutValues[3] = {0x708, 0x4b0, 0x258};
 
 namespace cf{
@@ -18,7 +18,7 @@ namespace cf{
         requestCancelChain();
     }
 
-    void CChainCombo::func1(){
+    void CChainCombo::reset(){
         mArtsType = 0;
         mComboCount = 0;
         mPending = false;
@@ -28,11 +28,10 @@ namespace cf{
 }
 
 void cf::CChainCombo::update(CfObjectActor* actor) {
-    // Call vtable[0x2a4] on actor, get a pointer to a sub-object.
     int newArtsType = actor->getSelectedMove()->mArts->mChainType;
     int oldArtsType = mArtsType;
 
-    // Reset combo count if arts type changed (but not to/from 8).
+    // Another colour starts again. Colour 8 goes with every other.
     bool changed;
     if (newArtsType == 8) {
         changed = false;
@@ -56,15 +55,12 @@ void cf::CChainCombo::update(CfObjectActor* actor) {
 
 void cf::CChainCombo::payout(CfObjectActor* actor) {
     if (mPending) {
-        // The actor's self object id resolves back to its owning actor, which
-        // receives the payout on its second gauge.
         cf::CfObjectActor* vobj = MapFx_ResolveOwner(findObjectById(
             actor->CObjectParam_getTargetId()));
         if (vobj == nullptr) {
             return;
         }
 
-        // Random selection from a 3-entry table based on probability thresholds.
         int rand = ml::math::mtRand(100);
         int value;
         if (rand < 5) {

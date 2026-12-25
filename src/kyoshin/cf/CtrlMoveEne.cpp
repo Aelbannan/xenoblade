@@ -187,33 +187,33 @@ inline int cf::CtrlMoveEne::checkStationary(f32 frameStep) {
 
 // Kills an enemy that fell out of the map; nonzero while it is falling.
 inline int cf::CtrlMoveEne::checkFallDeath(CfObjectEne* obj, CActParamAnimGame* anim) {
-    if ((anim->getFlags4EC() & 0x80) != 0 && (anim->getFlags4EC() & 0x40000) != 0) {
+    if ((anim->getMoveFlags() & 0x80) != 0 && (anim->getMoveFlags() & 0x40000) != 0) {
         obj->addHp(-obj->getHp());
         return 1;
     }
-    if ((anim->field4EC & 0x100000) != 0) {
+    if ((anim->mMoveFlags & 0x100000) != 0) {
         field_0x178 = 0.0f;
         mStateFlags |= 0x40000000;
-        if (anim->getField532() >= 100) {
+        if (anim->getFallDamage() >= 100) {
             obj->addHp(-obj->getHp());
         }
         return 1;
     }
-    u32 falling = anim->field4EC & 0x40000;
+    u32 falling = anim->mMoveFlags & 0x40000;
     return falling != 0;
 }
 
 // Nonzero when the enemy stays in battle; otherwise its home point is reset.
 inline int cf::CtrlMoveEne::checkHoldBattle(CfObjectEne* obj, CActParamAnimGame* anim) {
     if ((mMoveFlags & 0x40) != 0) {
-        if (anim->field4F8 > 0.0f) {
+        if (anim->mWaterDepth > 0.0f) {
             return 1;
         }
         mVec144 = field_0x00;
         mVec144.y = obj->getPosVector()->y;
     } else if ((mMoveFlags & 0x8) != 0) {
         return 1;
-    } else if ((anim->field4EC & 2) == 0) {
+    } else if ((anim->mMoveFlags & 2) == 0) {
         return 1;
     } else {
         mVec144 = field_0x00;
@@ -311,9 +311,9 @@ void cf::CtrlMoveEne::UpdateBattleAI() {
                             } else {
                                 cf::CActParamAnimGame* targetAnim = target->mTarget[0];
                                 if (targetAnim != 0) {
-                                    if ((targetAnim->field4EC & 2) != 0) {
+                                    if ((targetAnim->mMoveFlags & 2) != 0) {
                                         height = 3.0f + target->getPosVector()->y;
-                                    } else if (!targetAnim->field0C.test(2)) {
+                                    } else if (!targetAnim->mFlags.test(2)) {
                                         keepHeight = 1;
                                     }
                                 }
@@ -332,13 +332,13 @@ void cf::CtrlMoveEne::UpdateBattleAI() {
                     }
                 }
                 if ((mMoveFlags & 0x10) != 0) {
-                    anim->field0C.set(0x2000);
+                    anim->mFlags.set(0x2000);
                 } else if ((mMoveFlags & 0x20) != 0) {
-                    anim->field0C.set(0x4000);
+                    anim->mFlags.set(0x4000);
                 }
             }
             if ((mMoveFlags & 0x40) != 0) {
-                anim->field4EC |= 4;
+                anim->mMoveFlags |= 4;
             }
 
             f32 frameStep = obj->getFrameStep();
@@ -360,7 +360,7 @@ void cf::CtrlMoveEne::UpdateBattleAI() {
             // Ease the speed scale; a stuck enemy gets its full target speed for a while.
             if ((mStateFlags & 0x02000000) != 0) {
                 f32 scale;
-                if ((anim->field4EC & 0x80000000) != 0) {
+                if ((anim->mMoveFlags & 0x80000000) != 0) {
                     field_0x19C = 0.0f;
                     scale = 0.7f;
                 } else {
@@ -381,7 +381,7 @@ void cf::CtrlMoveEne::UpdateBattleAI() {
                 if (acting != 0) {
                     field_0x19C = 0.0f;
                     mVec138 = *obj->getPosVector();
-                } else if ((anim->field4EC & 0x80000000) != 0) {
+                } else if ((anim->mMoveFlags & 0x80000000) != 0) {
                     if (checkStationary(frameStep) != 0) {
                         mStateFlags |= 0x02000000;
                     }
@@ -420,7 +420,7 @@ void cf::CtrlMoveEne::UpdateBattleAI() {
                 chasing = 0;
                 forced = 1;
             } else {
-                if ((anim->field4EC & 0x100) != 0 && (obj->mActorFlags & 0x100000) == 0) {
+                if ((anim->mMoveFlags & 0x100) != 0 && (obj->mActorFlags & 0x100000) == 0) {
                     return;
                 }
                 if ((mStateFlags & 4) != 0) {
@@ -456,7 +456,7 @@ void cf::CtrlMoveEne::UpdateBattleAI() {
             }
 
             cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
-            if (player != 0 && player->mTarget[0] != 0 && (player->mTarget[0]->field530 & 1) != 0) {
+            if (player != 0 && player->mTarget[0] != 0 && (player->mTarget[0]->mClimbFlags & 1) != 0) {
                 chasing = 0;
             }
             if ((mMoveFlags & 0x40) != 0) {
@@ -655,19 +655,19 @@ void cf::CtrlMoveEne::updateBattleMove() {
         }
         // Mirror the +0x10 / +0x20 flags into the battle sub-object.
         if ((ctrl->mMoveFlags & 0x10u) != 0) {
-            f60->field0C.set(0x2000);
+            f60->mFlags.set(0x2000);
         } else if ((ctrl->mMoveFlags & 0x20u) != 0) {
-            f60->field0C.set(0x4000);
+            f60->mFlags.set(0x4000);
         }
     }
-    u32 f4ec = f60->field4EC;
+    u32 f4ec = f60->mMoveFlags;
     if ((f4ec & 0x80u) != 0 && (f4ec & 0x40000u) != 0) {
         // Poison-style drain: subtract the full HP.
         actor->addHp(-actor->getHp());
     } else if ((f4ec & 0x100000u) != 0) {
         ctrl->field_0x178 = 0.0f;
         ctrl->mStateFlags |= 0x40000000u;
-        if (f60->field532 >= 100) {
+        if (f60->mFallDamage >= 100) {
             actor->addHp(-actor->getHp());
         }
     }
@@ -798,14 +798,14 @@ int cf::CtrlMoveEne::ProbeApproachPoint(ml::CVec3* out,
                 f32 lim = 0.3f;
                 if ((mMoveFlags & 0x40) != 0) {
                     if (sub->mTarget[0] != 0) {
-                        lim = sub->mTarget[0]->getFloat508() * 0.5f;
+                        lim = sub->mTarget[0]->getSwimDepth() * 0.5f;
                     }
                     if (span <= lim) {
                         return 0;
                     }
                 } else {
                     if (sub->mTarget[0] != 0) {
-                        lim = sub->mTarget[0]->getFloat508() * 1.5f;
+                        lim = sub->mTarget[0]->getSwimDepth() * 1.5f;
                     }
                     if (span > lim) {
                         return 0;
@@ -899,7 +899,7 @@ void cf::CtrlMoveEne::CheckActorState(
             } else {
                 canMove = 0;
             }
-        } else if ((f60->field4EC & 0x2u) != 0) {
+        } else if ((f60->mMoveFlags & 0x2u) != 0) {
             canMove = 0;
         } else {
             if (obj->hasActorStatus(0x19)) {
@@ -916,7 +916,7 @@ void cf::CtrlMoveEne::CheckActorState(
                     mFallHoldTimer = 0;
                     mStateFlags &= ~0x400u;
                 }
-                if ((f60->field4EC & 0x40000u) == 0) {
+                if ((f60->mMoveFlags & 0x40000u) == 0) {
                     keepFlag = 0;
                 }
                 mpDataPtr->setMoveRate(0.0f);
@@ -936,7 +936,7 @@ void cf::CtrlMoveEne::CheckActorState(
                     }
                 }
                 if (fall != 0) {
-                    if ((f60->field4EC & 0x40000u) == 0) {
+                    if ((f60->mMoveFlags & 0x40000u) == 0) {
                         mStateFlags |= 0x400;
                         mFallHoldTimer = 15;
                         keepFlag = 0;
@@ -948,30 +948,30 @@ void cf::CtrlMoveEne::CheckActorState(
                 }
             }
         }
-    } else if ((mMoveFlags & 0x8u) != 0 || (f60->field4EC & 0x2u) != 0) {
+    } else if ((mMoveFlags & 0x8u) != 0 || (f60->mMoveFlags & 0x2u) != 0) {
         canMove = 0;
     }
     if (canMove != 0) {
-        f60->field4EC |= 0x200;
+        f60->mMoveFlags |= 0x200;
     } else {
-        f60->field4EC &= ~0x200u;
+        f60->mMoveFlags &= ~0x200u;
     }
     if (keepFlag != 0) {
-        f60->field4EC |= 0x800;
+        f60->mMoveFlags |= 0x800;
     } else {
-        f60->field4EC &= ~0x800u;
+        f60->mMoveFlags &= ~0x800u;
     }
-    f60->field536 = mode;
+    f60->mOffGroundFramesMax = mode;
     if (locked != 0) {
-        f60->field0C.set(0x00800000);
+        f60->mFlags.set(0x00800000);
     } else {
-        f60->field0C.reset(0x00800000);
+        f60->mFlags.reset(0x00800000);
     }
-    f60->field494 = mSpeedScaleSmoothed;
-    f60->field490 = 2.0f * mSpeedScaleSmoothed;
+    f60->mCollisionRadius = mSpeedScaleSmoothed;
+    f60->mCollisionHeight = 2.0f * mSpeedScaleSmoothed;
     if ((mStateFlags & 0x40u) != 0) {
         obj->mColi.mLevel = 0x10E;
-    } else if ((mStateFlags & 0x4u) != 0 && (f60->field4EC & 0x400u) == 0) {
+    } else if ((mStateFlags & 0x4u) != 0 && (f60->mMoveFlags & 0x400u) == 0) {
         obj->mColi.mLevel = level + 0xD2;
     } else {
         obj->mColi.mLevel = level + 0xE6;
@@ -1012,13 +1012,13 @@ void cf::CtrlMoveEne::TickMoveControl() {
                 }
             }
             if ((mMoveFlags & 0x10u) != 0) {
-                f60->field0C.set(0x2000);
+                f60->mFlags.set(0x2000);
             } else if ((mMoveFlags & 0x20u) != 0) {
-                f60->field0C.set(0x4000);
+                f60->mFlags.set(0x4000);
             }
         }
         if ((mMoveFlags & 0x40u) != 0) {
-            f60->field4EC |= 4;
+            f60->mMoveFlags |= 4;
         }
     }
 }
@@ -1242,7 +1242,7 @@ inline void cf::CtrlMoveEne::finishReturn(cf::CfObjectEne* obj) {
         cf::CActParamAnimGame* anim = obj->mTarget[0];
         if (anim != 0) {
             anim->setSnapFlags(0, 1, 0.0f);
-            setAnimPosVec(anim, &ml::CVec3::zero);
+            setAnimVelocity(anim, &ml::CVec3::zero);
         }
         obj->setGravityOff(1);
     }
@@ -1273,7 +1273,7 @@ int cf::CtrlMoveEne::CheckKeepMoving() {
             if (anim != 0 && (mMoveFlags & 0x8u) != 0) {
                 if (mPartsMode != 0) {
                     anim->setSnapFlags(0, 1, 0.0f);
-                    setAnimPosVec(anim, &ml::CVec3::zero);
+                    setAnimVelocity(anim, &ml::CVec3::zero);
                     obj->setGravityOff(1);
                     obj->setPos(&mVec144);
                 } else {
@@ -1305,7 +1305,7 @@ int cf::CtrlMoveEne::CheckKeepMoving() {
                 obj->mColi.mLevel = 249;
                 obj->mActorFlags |= 0x08000000;
                 ml::CVec3 dir(0.0f, 0.0f, 0.0f);
-                if (mIdleTimer++ >= 300 || (anim->field4EC & 0x40000u) != 0) {
+                if (mIdleTimer++ >= 300 || (anim->mMoveFlags & 0x40000u) != 0) {
                     // Took too long, or lost the ground (flag 0x40000): jump to the goal.
                     obj->setPos(&mVec144);
                     finishReturn(obj);

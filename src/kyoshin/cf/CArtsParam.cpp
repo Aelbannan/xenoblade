@@ -543,8 +543,8 @@ int checkArtsFull(cf::CAttackParam* param, cf::CfObjectActor* actor, int flags) 
         }
         if (owner->mDataIndex == 5) {
             if (param->mFlags & 0x40000000) {
-                if ((owner->mTarget[0] ? owner->mTarget[0]->field374 : 0) == 0xe) result |= 0x80;
-                if ((owner->mTarget[0] ? owner->mTarget[0]->field374 : 0) == 0xd) result |= 0x80;
+                if ((owner->mTarget[0] ? owner->mTarget[0]->mMoveState : 0) == 0xe) result |= 0x80;
+                if ((owner->mTarget[0] ? owner->mTarget[0]->mMoveState : 0) == 0xd) result |= 0x80;
             }
             if (owner->getTp() >= 100.0f) result |= 0x80;
         }

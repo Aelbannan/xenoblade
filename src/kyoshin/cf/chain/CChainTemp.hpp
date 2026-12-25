@@ -7,24 +7,24 @@ namespace cf {
     class CfObjectActor;
 
     //size: 0x68
-    // Arts slot table saved/restored around a chain (saveSlots / restoreSlots):
-    // a 3x8 copy of the owner's arts-param tuning values plus an enable flag.
+    // Recast times of the owner's arts, put aside while a chain makes every art ready.
     // Polymorphic: its vtable has no key function, so each
     // TU whose inline ctor stores it emits a weak copy and the first in link
     // order (CChainActorList.o) is kept.
     class CChainTemp {
     public:
-        f32 mSlots[3][8]; //0x0
-        bool mEnabled;    //0x60
+        f32 mRecasts[3][8]; //0x0
+        bool mEnabled;        //0x60 holds saved times
         //0x64: vtable
 
         CChainTemp(){
-            std::memset(mSlots, 0, sizeof(mSlots));
+            std::memset(mRecasts, 0, sizeof(mRecasts));
             mEnabled = false;
         }
         virtual ~CChainTemp(){}
 
-        void saveSlots(CfObjectActor* owner);
-        void restoreSlots(CfObjectActor* owner);
+        // Both name-guess.
+        void saveRecasts(CfObjectActor* owner);
+        void restoreRecasts(CfObjectActor* owner);
     };
 }

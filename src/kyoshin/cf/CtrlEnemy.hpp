@@ -24,7 +24,7 @@ public:
     CtrlEnemy(CfObjectMove* parent);
     virtual ~CtrlEnemy();
     virtual void updateInput();                                            // 0x0C
-    virtual int vfunc10() { return 1; }                                    // 0x10
+    virtual int isMoveAngleAbsolute() { return 1; }                                    // 0x10
     virtual int computeAimVec(ml::CVec3* out, u8* outFlag, const ml::CVec3* src,
                               int flag, int gate);                         // 0x64
     virtual int aimAtTarget(ml::CVec3* out, const ml::CVec3* pos);         // 0x68

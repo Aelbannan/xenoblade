@@ -2124,10 +2124,7 @@
   "src/kyoshin/cf/chain/CChain.hpp": {},
   "src/kyoshin/cf/chain/CChainActor.cpp": {},
   "src/kyoshin/cf/chain/CChainActor.hpp": {},
-  "src/kyoshin/cf/chain/CChainActorEne.cpp": {
-   "c_style_ptr_cast": 1,
-   "void_ptr": 1
-  },
+  "src/kyoshin/cf/chain/CChainActorEne.cpp": {},
   "src/kyoshin/cf/chain/CChainActorEne.hpp": {},
   "src/kyoshin/cf/chain/CChainActorInline.hpp": {},
   "src/kyoshin/cf/chain/CChainActorList.cpp": {},
@@ -2142,11 +2139,10 @@
   "src/kyoshin/cf/chain/CChainCombo.cpp": {},
   "src/kyoshin/cf/chain/CChainCombo.hpp": {},
   "src/kyoshin/cf/chain/CChainEffect.cpp": {
-   "c_style_ptr_cast": 1,
    "void_ptr": 2
   },
   "src/kyoshin/cf/chain/CChainEffect.hpp": {
-   "void_ptr": 4
+   "void_ptr": 3
   },
   "src/kyoshin/cf/chain/CChainImports.hpp": {},
   "src/kyoshin/cf/chain/CChainList.cpp": {},

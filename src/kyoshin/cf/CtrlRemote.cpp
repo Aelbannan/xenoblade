@@ -197,10 +197,10 @@ void cf::CtrlRemote::decideAction()
         cf::CActParamAnimGame* sub3f60 = player()->mTarget[0];
         if (sub3f60 != NULL) {
             if (probe1a != 0) {
-                if (!sub3f60->field4EC.test(0x10)) {
-                    sub3f60->field4EC.set(0x10);
+                if (!sub3f60->mMoveFlags.test(0x10)) {
+                    sub3f60->mMoveFlags.set(0x10);
                     ml::CVec3* pos = player()->getPosVector();
-                    player()->mTarget[0]->field510 = pos->y;
+                    player()->mTarget[0]->mFixedLevelY = pos->y;
                 }
             } else {
                 if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000) == 0) {
@@ -256,7 +256,7 @@ void cf::CtrlRemote::decideAction()
                 cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000) != 0) {
                 mStickAngle = 0.0f;
                 if (player()->mTarget[0] != NULL) {
-                    player()->mTarget[0]->field0C.set(0x400);
+                    player()->mTarget[0]->mFlags.set(0x400);
                 }
             }
         }
@@ -361,7 +361,7 @@ void cf::CtrlRemote::decideAction()
             mMoveRate = 0.0f;
             if (player()->mImpl->hasAnyFlags(0x1000) == 0) {
                 if (player()->getAnimTarget() != NULL) {
-                    if ((player()->getAnimTarget()->field530 & 1) == 0) {
+                    if ((player()->getAnimTarget()->mClimbFlags & 1) == 0) {
                         player()->setRotY(mMoveAngle);
                     }
                 } else {
@@ -856,7 +856,7 @@ void cf::CtrlRemote::pollActionLatchBit8()
             // Camera-sweep path: only when the voice/battle target exists,
             // its cutscene bit is clear, and the handle resolves.
             cf::CActParamAnimGame* sub3f60 = player()->mTarget[0];
-            if (sub3f60 != NULL && (sub3f60->field4EC & 0x2) == 0) {
+            if (sub3f60 != NULL && (sub3f60->mMoveFlags & 0x2) == 0) {
                 if (MapFx_ResolveOwner(handle) != 0) {
                     CfEnumListHolder holder;
                     holder.get()->startEnumObjects(0x20, 1);
@@ -880,7 +880,7 @@ void cf::CtrlRemote::pollActionLatchBit8()
         if (sub3f60 == NULL) {
             return;
         }
-        if (sub3f60->field4EC & 0x2) {
+        if (sub3f60->mMoveFlags & 0x2) {
             return;
         }
         if (player()->mImpl->hasAnyFlags(0x4000) != 0) {
@@ -942,7 +942,7 @@ void cf::CtrlRemote::menuComboSweep()
     if (pl->hasActorStatus(0x803) == 0) {
         return;
     }
-    u32 bs = cf::CBattleManager::getInstance()->mChain.mHead.field_2;
+    u32 bs = cf::CBattleManager::getInstance()->mChain.mHead.mState;
     // Second comparison commuted: two same-operand unsigned compares with
     // the same branch target get fused by MWCC into a subi/cmpli range
     // check; commuting keeps retail's two cmplwi branches.
@@ -1279,14 +1279,14 @@ void cf::CtrlRemote::aimVoiceOwner()
 
 // Tail-call wrapper: report whether the [0x800,0x1000) flag range is set on
 // the player actor's +0x3ED4 flag object (virtual slot 0x40).
-int cf::CtrlRemote::vfunc10()
+int cf::CtrlRemote::isMoveAngleAbsolute()
 {
     return player()->mImpl->hasAnyFlags(0x800);
 }
 
 // Returns 1 when the 0x800 flag range is set, else 1 when the 0x1000 range is
 // clear (inverse of the second query).
-u32 cf::CtrlRemote::vfunc14()
+u32 cf::CtrlRemote::isTurnAllowed()
 {
     if (player()->mImpl->hasAnyFlags(0x800) != 0) {
         return 1;

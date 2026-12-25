@@ -104,8 +104,8 @@ int CSuddenCommu::canStart() {
     if (mState != 0) return 0;
     bool voiceRes = (getGameFlag(FLAG_TUTORIAL_SUDDEN_COMMU) == 0);
     if (voiceRes) return 0;
-    if (cf::CBattleManager::getInstance()->mChain.mHead.field_2 != cf::CHAIN_STATE_IDLE) return 0;
-    if (cf::CBattleManager::getInstance()->mChainState.field_0 != 0) return 0;
+    if (cf::CBattleManager::getInstance()->mChain.mHead.mState != cf::CHAIN_STATE_IDLE) return 0;
+    if (cf::CBattleManager::getInstance()->mChainState.mState != 0) return 0;
     if ((mFlags & 1) == 0) return 0;
     CGimmickGlobal* global = getGimmickGlobal();
     if (global->mFlags & 2) return 0;
@@ -344,8 +344,8 @@ void CSuddenCommu::rearmTimer() {
             } else if (mState == 0) {
                 bool voiceRes = (getGameFlag(FLAG_TUTORIAL_SUDDEN_COMMU) == 0);
                 if (voiceRes) return;
-                if (cf::CBattleManager::getInstance()->mChain.mHead.field_2 != cf::CHAIN_STATE_IDLE) return;
-                if (cf::CBattleManager::getInstance()->mChainState.field_0 != 0) return;
+                if (cf::CBattleManager::getInstance()->mChain.mHead.mState != cf::CHAIN_STATE_IDLE) return;
+                if (cf::CBattleManager::getInstance()->mChainState.mState != 0) return;
                 if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000) != 0) return;
                 if (getGimmickGlobal()->mFlags & 2) return;
                 cf::CfObjectActor* pG = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));

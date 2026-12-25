@@ -131,14 +131,14 @@ namespace cf{
         CAttackSet mAttackSet;          // 0x3A20
         ml::CVec3 mPos;                 // 0x3D60 CfObject position
         float mHeadAngle;               // 0x3D6C
-        ml::CVec3 mAnimPos;             // 0x3D70 anim target's mVec3C0 (setAnimPosVec)
-        ml::CVec3 mGroundNormal;        // 0x3D7C anim target's mGroundNormal
-        float f_3D88;                   // 0x3D88 anim target's field488
+        ml::CVec3 mAnimPos;             // 0x3D70 anim target's mVelocity (setAnimVelocity)
+        ml::CVec3 mWallDir;        // 0x3D7C anim target's mWallDir
+        float f_3D88;                   // 0x3D88 anim target's mFallStartY
         CAIActionSlotQueue unk3D8C;     // 0x3D8C queued AI action slots
         CAIActionSlot unk3F9C;          // 0x3F9C
         s32 w_3FBC;                     // 0x3FBC anim id of the primary anim target
         float f_3FC0;                   // 0x3FC0
-        s32 w_3FC4;                     // 0x3FC4 its anim counter (field374)
+        s32 w_3FC4;                     // 0x3FC4 its anim counter (mMoveState)
         CActorMove items[10]; // 0x3FC8
         CActorMove block4720; // 0x4720
         u32 w_47DC;                     // 0x47DC CActorParam::unk3354

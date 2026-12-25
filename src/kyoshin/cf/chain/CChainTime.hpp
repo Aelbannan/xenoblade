@@ -7,15 +7,11 @@ namespace cf {
     //size: 0x18
     class CChainTime {
     public:
-        // 0x00: mTimer (float)
-        // 0x04: mEnabled (u8)
-        // 0x05: mPaused (u8)
-        // 0x06: mLoop (u8)
-        // 0x07: padding
-        f32 mTimer;          // 0x00
-        u8 mEnabled;         // 0x04
-        u8 mPaused;          // 0x05
-        u8 mLoop;            // 0x06
+        // name-guess: named by use.
+        f32 mTimeScale;      // 0x00 1 is normal speed, 0 stands still
+        u8 mShowEffect;      // 0x04 the screen effect of the chain
+        u8 mIsChanged;       // 0x05 to be applied by the next tick
+        u8 mIsPcChain;       // 0x06 picks the effect: party 0xB4, enemies 0xBB
         u8 _pad07;           // 0x07
         CChainEffect mChainEffect; //0x08 (size 0xC)
         //0x14: vtable
@@ -26,9 +22,9 @@ namespace cf {
         void resetChainTime();
         // name-guess: time scale for the coming ticks; tickChainTimer applies it.
         void setTime(f32 timer, u8 enabled) {
-            mTimer = timer;
-            mEnabled = enabled;
-            mPaused = 1;
+            mTimeScale = timer;
+            mShowEffect = enabled;
+            mIsChanged = 1;
         }
     };
 }

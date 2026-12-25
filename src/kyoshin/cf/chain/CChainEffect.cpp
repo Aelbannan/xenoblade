@@ -8,25 +8,22 @@
 #include "kyoshin/cf/chain/CChainActor.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 
-// Look up an effect linkage object by (class-id, actor): the effect binds to
-// the actor's CfObjectMove base (target 1).
+// Starts effect `cls` on the actor.
 void* chainResolveMemberPtr(u32 cls, cf::CfObjectActor* actor) {
     return bindIndexedEffect(cls, static_cast<cf::CfObjectMove*>(actor));
 }
 
-// Same as chainResolveMemberPtr for the battle actor of a chain actor (target 2).
 void* chainResolveMemberFromSrc(u32 cls, cf::CChainActor* src) {
-    return bindIndexedEffect(cls, static_cast<cf::CfObjectMove*>(src->unk0));
+    return bindIndexedEffect(cls, static_cast<cf::CfObjectMove*>(src->mObj));
 }
 
 // Removes one effect with data index `id` that belongs to `actor` (any actor when 0).
 // False when there is none. name-guess
 static inline bool unbindMatchingObject(s32 id, u32 actor) {
-    CChainManager* mgr = (CChainManager*)getEffectObjList();
-    for (CChainNode* node = mgr->field_04->field_00; node != mgr->field_04;
-         node = node->field_00) {
+    reslist<cf::CfObject*>* list = getEffectObjList();
+    for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
         cf::CfObjectEff* item =
-            static_cast<cf::CfObjectEff*>(CollObjHasFlag64Bit5(node->field_08));
+            static_cast<cf::CfObjectEff*>(CollObjHasFlag64Bit5(*it));
         if (item != 0 && id == item->mDataIndex &&
             (actor == 0 || actor == (u32)static_cast<cf::CfObjectActor*>(item->mCaster))) {
             getInstance()->removeObject(item);
@@ -46,83 +43,79 @@ int chainUnbindMatchingObjects(s32 id, u32 actor) {
     return found;
 }
 
-cf::CChainEffect::CChainEffect() : unk4(0), unk8(0) {}
+cf::CChainEffect::CChainEffect() : mEffect(0), mNext(0) {}
 // ~CChainEffect is inline (CChainEffect.hpp); the link-winning weak copy
 // is CBattleManager.o's.
 
-// Clear the two link words (+0x04/+0x08) of the effect linkage object.
+// Forgets the effect without ending it.
 void cf::CChainEffect::clearLink() {
-    unk4 = 0;
-    unk8 = 0;
+    mEffect = 0;
+    mNext = 0;
 }
 
 void cf::CChainEffect::teardownLink() {
     bindLink(0, 0, 0, 0, 0);
-    unk4 = 0;
-    unk8 = 0;
+    mEffect = 0;
+    mNext = 0;
 }
 
-// Bind a chain effect (target 8). When `a` is non-zero, unlink the previous
-// owner (if any) and link this effect to the resolved object; when `a` is zero,
-// tear down the current link and clear.
-void cf::CChainEffect::bindLink(int a, int b, CChainActor* c, CChainActor* d, int e) {
-    if (a != 0) {
-        if (unk8 != d) {
+// Starts effect `effectId` on `from`, pointing at `to`, with sound `soundId`, or ends the running one (on == 0).
+void cf::CChainEffect::bindLink(int on, int effectId, CChainActor* from, CChainActor* to, int soundId) {
+    if (on != 0) {
+        if (mNext != to) {
             bindLink(0, 0, 0, 0, 0);
         }
-        if (unk4 != 0) {
+        if (mEffect != 0) {
             return;
         }
-        // Bind to the owner actor's CfObjectMove base.
-        cf::CfObjectActor* owner = (c != 0) ? c->unk0 : NULL;
+        cf::CfObjectActor* owner = (from != 0) ? from->mObj : NULL;
         cf::CfObjectEff* obj = static_cast<cf::CfObjectEff*>(
-            bindIndexedEffect(b, static_cast<cf::CfObjectMove*>(owner)));
-        unk4 = obj;
+            bindIndexedEffect(effectId, static_cast<cf::CfObjectMove*>(owner)));
+        mEffect = obj;
         if (obj != 0) {
             obj->mListener = this;
         }
-        if (d != 0) {
-            unk4->setTargetObject(static_cast<cf::CfObjectMove*>(d->unk0));
+        if (to != 0) {
+            mEffect->setTargetObject(static_cast<cf::CfObjectMove*>(to->mObj));
         }
-        unk8 = d;
-        if (e != 0) {
-            cf::CfSoundMan::playActorSound(0, (u32)e, 0, 0, 0.6f);
+        mNext = to;
+        if (soundId != 0) {
+            cf::CfSoundMan::playActorSound(0, (u32)soundId, 0, 0, 0.6f);
         }
         return;
     }
 
-    // Release: unbind the linked object and clear the effect fields.
-    if (unk4 != 0) {
-        unk4->mListener = 0;
-        if (unk4->mResData != 0) {
-            unk4->setTargetObject(NULL);
-            unk4->setSignal(1);
+    if (mEffect != 0) {
+        mEffect->mListener = 0;
+        if (mEffect->mResData != 0) {
+            mEffect->setTargetObject(NULL);
+            mEffect->setSignal(1);
         } else {
-            getInstance()->removeObject(unk4);
+            getInstance()->removeObject(mEffect);
         }
-        unk4 = 0;
-        unk8 = 0;
+        mEffect = 0;
+        mNext = 0;
     }
 }
 
 void cf::CChainEffect::unlinkOnOwnerMatch(u32 obj) {
-    if (unk4 == 0) {
+    if (mEffect == 0) {
         return;
     }
-    if (unk8 == 0) {
+    if (mNext == 0) {
         return;
     }
-    if ((u32)unk8->unk0 != obj) {
+    if ((u32)mNext->mObj != obj) {
         return;
     }
     bindLink(0, 0, 0, 0, 0);
 }
 
-// Release helper wrappers (targets 4-6).
+// The effect is gone.
 void cf::CChainEffect::releaseEffect(CfObjectEff* eff) {
-    if (eff != unk4) {
+    if (eff != mEffect) {
         return;
     }
-    unk4 = 0;
-    unk8 = 0;
+    mEffect = 0;
+    mNext = 0;
 }

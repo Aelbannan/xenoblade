@@ -695,7 +695,7 @@ void cf::CfGameManager::updateCameraState() {
             if (((gmGameFlags & 0x40000) != 0 || CamEvtIsResetPending()) && gmScene->mLgtCtrl != nullptr) {
                 gmGlobalFlag34 = gmScene->mLgtCtrl->mFlags.test(4);
             } else {
-                gmGlobalFlag34 = (state->field4EC >> 23) & 1;
+                gmGlobalFlag34 = (state->mMoveFlags >> 23) & 1;
             }
         }
     }
@@ -2067,9 +2067,9 @@ cf::CfObjectMove* cf::CfGameManager::changeLeader(u16 id, u32 reset) {
             cf::CActParamAnimGame* anim = member->getAnimTarget();
             pos[i] = *member->getPosVector();
             yaw[i] = member->getRotYDeg();
-            useTarget[i] = anim != nullptr ? member->getAnimTarget()->getBit1_4EC() : getVoiceFlag5D();
+            useTarget[i] = anim != nullptr ? member->getAnimTarget()->isInWater() : getVoiceFlag5D();
             present[i] = 1;
-            if (i == 0 && anim != nullptr && anim->getBit24_4EC()) {
+            if (i == 0 && anim != nullptr && anim->isOnVolume()) {
                 camFlag = true;
             }
         } else {
@@ -2877,12 +2877,12 @@ bool cf::CfGameManager::isLeaderFree(int) {
         cf::CActParamAnimGame* state =
             static_cast<cf::CfObjectMove&>(*actor).getAnimTarget();
         if (state != nullptr) {
-            if (state->hasFlag10000()) {
+            if (state->isLandingDamage()) {
                 result = false;
             } else if (actor->getHp() <= 0.0f) {
                 result = false;
-            } else if (testAnimMoveBit(state) || state->getBit1_4EC()) {
-                if (!state->hasFlag80()) {
+            } else if (testAnimMoveBit(state) || state->isInWater()) {
+                if (!state->isFatal()) {
                     result = true;
                 }
             }
@@ -2902,16 +2902,16 @@ bool cf::CfGameManager::isPlayerFree(int playerIndex) {
         cf::CActParamAnimGame* state =
             static_cast<cf::CfObjectMove&>(*actor).getAnimTarget();
         if (state != nullptr) {
-            if (state->hasFlag10000() || state->hasFlag100000()) {
+            if (state->isLandingDamage() || state->isFallingDeep()) {
                 float duration = actor->getMaxHp() *
-                                 state->getField532() / 100.0f;
+                                 state->getFallDamage() / 100.0f;
                 if (actor->getHp() - duration <= 0.0f) {
                     return false;
                 }
             } else if (actor->getHp() <= 0.0f) {
                 result = false;
             } else {
-                result = !state->hasFlag80();
+                result = !state->isFatal();
             }
         }
     }
@@ -3318,8 +3318,8 @@ void cf::CfGameManager::warpToLandmark(u16 landmarkId, u32 restart) {
         }
         cf::CfObjectPc* leader = static_cast<cf::CfObjectPc*>(player);
         if (leader->mTarget[0] != nullptr) {
-            setAnimPosVec(leader->mTarget[0], &ml::CVec3::zero);
-            leader->mTarget[0]->mAnimOffset = ml::CVec3::zero;
+            setAnimVelocity(leader->mTarget[0], &ml::CVec3::zero);
+            leader->mTarget[0]->mDrift = ml::CVec3::zero;
         }
     } else {
         for (int i = 0; i < 30; i++) {

@@ -583,16 +583,16 @@ void cf::CfObjectMove::updatePosition() {
         // The animation drives the object, unless an NPC's model asks for the
         // controller to do it.
         cf::CActParamAnimGame* anim = mTarget[0];
-        ml::CVec3 oldPos = anim->mVec3A8;
+        ml::CVec3 oldPos = anim->mPos;
         if (isKind(KIND_NPC) && mModel->flags7A4.test(0x10000) && (gmGameFlags & 0x01040000) == 0 &&
             checkStateFlags8(0x1000) == 0) {
             moveByController();
             mTarget[0]->setAnimLastPos(mPos);
         } else if (isVisible() != 0) {
             mTarget[0]->tickAnimFrame();
-            mPos = mTarget[0]->mVec3A8;
+            mPos = mTarget[0]->mPos;
             mMoveDelta = mPos - oldPos;
-            mRot.y = mTarget[0]->field444;
+            mRot.y = mTarget[0]->mRotY;
         } else {
             moveByController();
             mTarget[0]->setAnimLastPos(mPos);
@@ -626,23 +626,23 @@ void cf::CfObjectMove::setupModel() {
         mTarget[0] = &mAnimGame;
         // Fresh C4 target is the +0xD0 CActParamAnimGame (see above).
         mTarget[0]->initAnimState();
-        mTarget[0]->field4E8 = this;
+        mTarget[0]->mObj = this;
         u32 flags = mKindFlags;
         if ((flags & 0x2) != 0) {
             if (cf::CfGameManager::getPlayer(0) == this) {
-                mTarget[0]->startAnimModeA();
-                mTarget[0]->field530 |= 0x400;
+                mTarget[0]->setPcCollision();
+                mTarget[0]->mClimbFlags |= 0x400;
             } else {
-                mTarget[0]->startAnimModeA2();
+                mTarget[0]->setPcCollisionRaised();
             }
-            mTarget[0]->field4EC |= 0x4000;
-            mTarget[0]->field4EC = (mTarget[0]->field4EC & 0xFFF5FFFF) | 0x00040000;
+            mTarget[0]->mMoveFlags |= 0x4000;
+            mTarget[0]->mMoveFlags = (mTarget[0]->mMoveFlags & 0xFFF5FFFF) | 0x00040000;
         } else if ((flags & 0x4) != 0) {
-            mTarget[0]->startAnimModeC();
+            mTarget[0]->setEneCollision();
         } else if ((flags & 0x8) != 0 || (flags & 0x80000000) != 0) {
-            mTarget[0]->startAnimModeB();
+            mTarget[0]->setNpcCollision();
         } else if ((flags & 0x100) != 0) {
-            mTarget[0]->startAnimModeA();
+            mTarget[0]->setPcCollision();
         }
     }
     if (mTarget[0] != 0) {
@@ -677,11 +677,11 @@ void cf::CfObjectMove::setupModel() {
                 mTarget[0]->setAnimOwner(mController);
             }
             mTarget[0]->setMoveRate(*getRunSpeed());
-            mTarget[0]->field434 = 0.5f * *getRunSpeed();
+            mTarget[0]->mRunSpeed = 0.5f * *getRunSpeed();
             mTarget[0]->setEventReceiver(mImpl);
             if ((mKindFlags & KIND_TBOX) != 0) {
-                mTarget[0]->field504 = 0.1f;
-                mTarget[0]->field50C = 0.4f;
+                mTarget[0]->mSwimHeightOverride = 0.1f;
+                mTarget[0]->mSwimDepthOverride = 0.4f;
             }
         }
         // Push the mode bytes to the CActParamAnim helper, then reset them
@@ -778,9 +778,9 @@ void cf::CfObjectMove::setupWeaponActs() {
                 // from the alloc result; the remaining fields re-read the
                 // member (no register reuse).
                 mTarget[i + 1] = obj;
-                obj->field378 = i;
+                obj->mSubIndex = i;
                 mTarget[i + 1]->setEventReceiver(mImpl);
-                mTarget[i + 1]->field4F4 = this;
+                mTarget[i + 1]->mParentObj = this;
             }
             if (mTarget[i + 1] != 0) {
                 ((cf::CActParamAnimGame*)mTarget[i + 1])->setStateFlags();
@@ -831,11 +831,11 @@ void cf::CfObjectMove::setController(CActInput* arg) {
         moveObj->mController = arg;
         float x = *moveObj->getRunSpeed();
         ::CActParamAnim* c4 = (::CActParamAnim*)moveObj->mTarget[0];
-        c4->field430 = x;
-        c4->field43C = c4->field438 * x;
+        c4->mMaxSpeed = x;
+        c4->mMoveKmh = c4->mSpeedRate * x;
         float y = *moveObj->getRunSpeed();
         ::CActParamAnim* c4b = (::CActParamAnim*)moveObj->mTarget[0];
-        c4b->field434 = 0.5f * y;
+        c4b->mRunSpeed = 0.5f * y;
     } else {
         moveObj->mController = arg;
     }
@@ -937,9 +937,9 @@ void cf::CfObjectMove::setPosLocked(int flag) {
     ::CActParamAnim* view = (::CActParamAnim*)this->mTarget[0];
     if (view != 0) {
         if (flag != 0) {
-            view->field0C.set(0x100);
+            view->mFlags.set(0x100);
         } else {
-            view->field0C.reset(0x100);
+            view->mFlags.reset(0x100);
         }
     }
 }
@@ -1055,7 +1055,7 @@ ml::CVec3* cf::CfObjectMove::getPosVector() {
     // pointer into the C4 target; otherwise defer to the base implementation.
     if (mModel != 0 && mMotion != 0 && (mObjectFlags & OBJ_ANIM_READY) != 0) {
         ::CActParamAnim* target = mTarget[0];
-        return &target->mVec3A8;
+        return &target->mPos;
     }
     return CfObjectModel::getPosVector();
 }
@@ -1073,7 +1073,7 @@ void cf::CfObjectMove::setRot(const ml::CVec3* vec) {
             ml::math::abs(vec->z) > ml::epsilon) {
             ::CActParamAnim* c4 = (::CActParamAnim*)this->mTarget[0];
             if (c4 != 0) {
-                c4->field0C.set(0x20);
+                c4->mFlags.set(0x20);
             }
         }
     }
@@ -1113,7 +1113,7 @@ void cf::CfObjectMove::snapRotY(float value) {
     ::CActParamAnim* target = (::CActParamAnim*)moveObj->mTarget[0];
     if (target != 0 && ((moveObj->mObjectFlags & OBJ_ANIM_READY) != 0)) {
         setTurnScale(target, value);
-        ((::CActParamAnim*)moveObj->mTarget[0])->field0C.set(0x400);
+        ((::CActParamAnim*)moveObj->mTarget[0])->mFlags.set(0x400);
     }
     cf::CtrlNpc* moveTarget = static_cast<cf::CtrlNpc*>(moveObj->mController);
     if (moveTarget != 0) {
@@ -1163,8 +1163,8 @@ void cf::CfObjectMove::setRunSpeed(float value) {
     ::CActParamAnim* target = mTarget[0];
     mRunSpeed = value;
     if (target != 0) {
-        target->field430 = value;
-        target->field43C = target->field438 * value;
+        target->mMaxSpeed = value;
+        target->mMoveKmh = target->mSpeedRate * value;
     }
 }
 } // namespace cf
@@ -1176,7 +1176,7 @@ void cf::CfObjectMove::setWalkSpeed(float value) {
     ::CActParamAnim* target = (::CActParamAnim*)this->mTarget[0];
     this->mWalkSpeed = value;
     if (target != 0) {
-        target->field434 = value;
+        target->mRunSpeed = value;
     }
 }
 } // namespace cf
@@ -1234,7 +1234,7 @@ void cf::CfObjectMove::setActSpeed(float value) {
     for (int i = 0; i < 3; i++) {
         ::CActParamAnim* target = (::CActParamAnim*)this->mTarget[i];
         if (target != 0) {
-            target->field388 = value;
+            target->mPlaySpeed = value;
         }
     }
 }
@@ -1249,7 +1249,7 @@ float cf::CfObjectMove::getActSpeed() {
     // CfT_PlayRateGet is declared with its real float return in CfTFile.hpp.
     ::CActParamAnim* target = (::CActParamAnim*)this->mTarget[0];
     if (target != 0) {
-        return target->field388;
+        return target->mPlaySpeed;
     }
     return CfT_PlayRateGet();
 }
@@ -1263,7 +1263,7 @@ void cf::CfObjectMove::setActSpeedScale(float value) {
     for (int i = 0; i < 3; i++) {
         ::CActParamAnim* target = (::CActParamAnim*)this->mTarget[i];
         if (target != 0) {
-            target->field38C = value;
+            target->mPlaySpeedScale = value;
         }
     }
 }
@@ -1274,7 +1274,7 @@ namespace cf {
 float cf::CfObjectMove::getActSpeedScale() {
     ::CActParamAnim* target = (::CActParamAnim*)this->mTarget[0];
     if (target != 0) {
-        return target->field38C;
+        return target->mPlaySpeedScale;
     }
     return CfT_PlayRateGet();
 }

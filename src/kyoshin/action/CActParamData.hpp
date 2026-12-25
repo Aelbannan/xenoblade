@@ -108,7 +108,7 @@ public:
     CActParamHitEffect* getLiveParamPtr();
 
     // +0x00: vtable
-    CActParamAnim* mOwner;          // 0x04: owning anim (frame step at CActParamAnim::field388)
+    CActParamAnim* mOwner;          // 0x04: owning anim (frame step at CActParamAnim::mPlaySpeed)
     ActParamStrRec* mRecs08;        // 0x08: first record of the head node
     ActParamStackNode* mNode0C;     // 0x0C: linked node chain head
     CActParamAnim* mObj10;          // 0x10: callback anim (vt+0x1C/0x80/0xC4)
@@ -316,32 +316,32 @@ int actParamZero1(u32, CActParamData*, CActParamDataSub*, const ActParamT1Rec*);
 int actParamZero2(u32, CActParamData*, CActParamDataSub*, const ActParamT1Rec*);
 int actParamZero3(u32, CActParamData*, CActParamDataSub*, const ActParamT1Rec*);
 // vtable-thunk handlers referenced by sActParamTbl19 but not yet decompiled.
-int actAnimSlot03(CActParamAnim*, u32);
-int actAnimSlot04(CActParamAnim*, u32);
-int actAnimSlot05(CActParamAnim*, u32);
-int actAnimSlot07(CActParamAnim*, u32);
-int actAnimSlot08(CActParamAnim*, u32);
-int actAnimSlot09(CActParamAnim*, u32);
-int actAnimSlot10(CActParamAnim*, u32);
-int actAnimSlot11(CActParamAnim*, u32);
-int actAnimSlot12(CActParamAnim*, u32);
-int actAnimSlot13(CActParamAnim*, u32);
-int actAnimSlot14(CActParamAnim*, u32);
-int actAnimSlot15(CActParamAnim*, u32);
-int actAnimSlot16(CActParamAnim*, u32);
-int actAnimSlot17(CActParamAnim*, u32);
-int actAnimSlot19(CActParamAnim*, u32);
-int actAnimSlot20(CActParamAnim*, u32);
-int actAnimSlot21(CActParamAnim*, u32);
-int actAnimSlot22(CActParamAnim*, u32);
-int actAnimSlot23(CActParamAnim*, u32);
-int actAnimSlot24(CActParamAnim*, u32);
-int actAnimSlot25(CActParamAnim*, u32);
-int actAnimSlot26(CActParamAnim*, u32);
-int actAnimSlot27(CActParamAnim*, u32);
-int actAnimSlot28(CActParamAnim*, u32);
-int actAnimSlot29(CActParamAnim*, u32);
-int actAnimSlot31(CActParamAnim*, u32);
+int actStartIfAction03(CActParamAnim*, u32);
+int actStartIfAction04(CActParamAnim*, u32);
+int actStartIfAction05(CActParamAnim*, u32);
+int actStartIfAction07(CActParamAnim*, u32);
+int actStartIfAction08(CActParamAnim*, u32);
+int actStartIfAction09(CActParamAnim*, u32);
+int actStartIfAction10(CActParamAnim*, u32);
+int actStartIfAction11(CActParamAnim*, u32);
+int actStartIfAction12(CActParamAnim*, u32);
+int actStartIfAction13(CActParamAnim*, u32);
+int actStartIfAction14(CActParamAnim*, u32);
+int actStartIfAction15(CActParamAnim*, u32);
+int actStartIfAction16(CActParamAnim*, u32);
+int actStartIfAction17(CActParamAnim*, u32);
+int actStartIfAction19(CActParamAnim*, u32);
+int actStartIfAction20(CActParamAnim*, u32);
+int actStartIfAction21(CActParamAnim*, u32);
+int actStartIfAction22(CActParamAnim*, u32);
+int actStartIfAction23(CActParamAnim*, u32);
+int actStartIfAction24(CActParamAnim*, u32);
+int actStartIfAction25(CActParamAnim*, u32);
+int actStartIfAction26(CActParamAnim*, u32);
+int actStartIfAction27(CActParamAnim*, u32);
+int actStartIfAction28(CActParamAnim*, u32);
+int actStartIfAction29(CActParamAnim*, u32);
+int actStartIfAction31(CActParamAnim*, u32);
 int dispatchParamTable(u32 flags, CActParamData* host, CActParamDataSub* sub, ActParamT19ArgC* c);
 
 // ---- getParamFloatByName ----

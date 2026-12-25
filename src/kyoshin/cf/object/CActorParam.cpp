@@ -493,7 +493,7 @@ void cf::CActorParam::updateStatusEntries(float dt) {
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x10000000)) return;
 
     bool flag = true;
-    if (cf::CBattleManager::getInstance()->mChainState.field_0 == 0 && !cf::CBattleManager::getInstance()->isChainActive()) {
+    if (cf::CBattleManager::getInstance()->mChainState.mState == 0 && !cf::CBattleManager::getInstance()->isChainActive()) {
         flag = false;
     }
     SysWinLog_LatchOneShot(this);
@@ -727,7 +727,7 @@ unk28_done:
             case 0x10: {
                 if (!this->getOwner()) break;
                 if (this->getOwner()->mTarget[0] == 0) break;
-                if (!(this->getOwner()->mTarget[0]->field4EC & 2)) break;
+                if (!(this->getOwner()->mTarget[0]->mMoveFlags & 2)) break;
                 if (!(this->getOwner()->mKindFlags & cf::CfObject::KIND_PC)) break;
                 this->removeStatusEntry(e);
                 break;

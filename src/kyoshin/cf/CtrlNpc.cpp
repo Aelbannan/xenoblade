@@ -87,7 +87,7 @@ void cf::CtrlNpc::setMoveMode(u32 param) {
 void cf::CfObjectMove::setActBranch(u32 val) {
     cf::CActParamAnimGame* target = mTarget[0];
     if (target != 0)
-        target->field37C = val;
+        target->mActBranch = val;
 }
 
 // Clear the input, then run the talk and the action of the frame.
@@ -650,7 +650,7 @@ void cf::CtrlNpc::updateMovement() {
         this->mWanderTimer -= 1;
     cf::CfObjectMove* obj = this->mMoveObj;
     if (obj->mTarget[0] != 0) {
-        if ((obj->mTarget[0]->field4EC & 0x02000000) != 0) {
+        if ((obj->mTarget[0]->mMoveFlags & 0x02000000) != 0) {
             if (this->mWanderTimer <= 0) {
                 this->mWaitTimer = 0;
                 this->mTurnTimer = 0;
@@ -885,7 +885,7 @@ void cf::CtrlNpc::advanceWaypoint() {
 
     // A character that has not moved for 30 updates on a short route counts as arrived.
     if (mMoveObj->getAnimTarget() != nullptr) {
-        if ((mMoveObj->getAnimTarget()->field4EC & 0x02000000) != 0 && mTargetCount <= 2) {
+        if ((mMoveObj->getAnimTarget()->mMoveFlags & 0x02000000) != 0 && mTargetCount <= 2) {
             f32 speed = PSVECMag(*mMoveObj->getMoveDelta());
             if (mWanderTimer < 30 && speed < 0.1f) {
                 mWanderTimer++;
@@ -1032,9 +1032,9 @@ int cf::CtrlNpc::isActive() {
     return 0;
 }
 
-int cf::CtrlNpc::vfunc10() { return 1; }
+int cf::CtrlNpc::isMoveAngleAbsolute() { return 1; }
 
-int cf::CtrlBase::vfunc10() { return 0; }
+int cf::CtrlBase::isMoveAngleAbsolute() { return 0; }
 
 cf::CtrlNpc::~CtrlNpc() {}
 

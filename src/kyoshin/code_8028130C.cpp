@@ -171,7 +171,7 @@ void SysWinLog_AdvanceOwnerLadder(cf::CfObjectActor* owner) {
             if (p == 0) {
                 result = 0;
             } else {
-                result = (p->owner08->mActionNo == 7);
+                result = (p->mInput->mActionNo == 7);
             }
         }
         if (result != 0) {
@@ -191,7 +191,7 @@ void SysWinLog_AdvanceOwnerLadder(cf::CfObjectActor* owner) {
             if (p == 0) {
                 result = 0;
             } else {
-                s32 val = (s32)p->owner08->mActionNo;
+                s32 val = (s32)p->mInput->mActionNo;
                 switch (val) {
                 default:
                     result = 0;

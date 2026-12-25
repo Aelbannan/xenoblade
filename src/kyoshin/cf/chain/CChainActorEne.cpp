@@ -14,48 +14,19 @@
 #include "kyoshin/cf/CfMapEffectManager.hpp"
 #include "kyoshin/ObjListAccess.hpp"
 
-// ---- Cross-TU helper declarations ---------------------------------------
-// getEffOwner / findObjectById are mangled C++ retail symbols; the rest are
-// plain (unmangled) C-ABI functions and are declared with C linkage.
-
-
-// Node in the circular gimmick object list returned by getEneObjList.
-struct GlistNode {
-    struct GlistNode* next;   //0x00
-    u32  field_04;            //0x04
-    cf::CfObject* obj;        //0x08
-};
-
-// List header whose 0x04 field is the sentinel node of the circular list.
-struct GlistList {
-    u32 field_00;             //0x00
-    GlistNode* field_04;      //0x04
-};
-
-// Word view of the resolve-owner object: the sub-object pointer lives at
-// +0x04 (same CChainBigObj shape as the PC-side TU).
-struct EneOwnerObj {
-    u8 _pad0[4];
-    void* sub;   //0x04
-};
-
-
-
-// Resets chain state and clears the chain effect.
 void cf::CChainActorEne::attach(cf::CfObjectActor* obj) {
     CChainActor::attach(obj);
     mEffect.clearLink();
 }
 
-// Drops any stock on the enemy, resets the chain effect, then the base detach.
+// An enemy that leaves loses its chain stock.
 void cf::CChainActorEne::detach() {
     clearStock();
     mEffect.teardownLink();
     CChainActor::detach();
 }
 
-// Validates an enemy-chain candidate: non-null source, resolves the parts
-// object id, and only then runs the chain logic.
+// The target has to be in one of the states of 0x803.
 int cf::CChainActorEne::checkReady(int arg) {
     if (arg == 0) return 0;
     cf::CfObjectActor* actor = MapFx_ResolveOwner(findObjectById(arg));
@@ -66,21 +37,17 @@ int cf::CChainActorEne::checkReady(int arg) {
     return 0;
 }
 
-// 4-arg effect bind: fills the constant 0xb9 class slot, forwards the other
-// three args, and drives the 6th param from a non-zero flag sentinel.
 void cf::CChainActorEne::bindEffect(int link, CChainActor* next, int arg) {
     mEffect.bindLink(link, 0xb9, this, next, arg != 0 ? 0x5f : 0);
 }
 
-// Tail-calls chainResolveMemberFromSrc binding the actor to the 0xba effect class.
 void cf::CChainActorEne::makeEffect() {
     chainResolveMemberFromSrc(0xba, this);
 }
 
-// True if this actor's timeline object is the one currently wired into the
-// battle parts system, or if it carries the special 0x96b enemy-chain type.
+// Whether this is the enemy that its group is listed under. Enemy 0x96B always is.
 int cf::CChainActorEne::isPrimary() const {
-    cf::CfObjectEne* obj = getEffOwner__(unk0);
+    cf::CfObjectEne* obj = getEffOwner__(mObj);
     if (obj != 0) {
         if (obj == CPartsChange_GetActorTable()->FindActorByObj(obj)) return 1;
         if (obj->mDataIndex == 0x96b) return 1;
@@ -88,12 +55,10 @@ int cf::CChainActorEne::isPrimary() const {
     return 0;
 }
 
-// Compares two timeline objects by id; falls back to comparing their enemy
-// chain types when the ids differ. Requires the flag bit at 0x3f00 on the
-// second object.
+// Enemies of the same group chain, and so do enemies 0x96B and 0x96C.
 int cf::CChainActorEne::isChainableWith(CfObjectActor* arg2) {
     if (arg2->mKindFlags & cf::CfObject::KIND_ENE) {
-        cf::CfObject* a1 = unk0;
+        cf::CfObject* a1 = mObj;
         cf::CfObjectEne* e1 = getEffOwner__(a1);
         cf::CfObjectEne* e2 = getEffOwner__(arg2);
         if (e1->mPopSerial == e2->mPopSerial) return 1;
@@ -106,12 +71,7 @@ int cf::CChainActorEne::isChainableWith(CfObjectActor* arg2) {
     return 0;
 }
 
-// Looks up the enemy actor wired into this chain's timeline and reads the
-// "rework" flag bit (bit 1 of the 0xa0 flag word). For the special enemy-
-// chain types (0x96b/0x96c) it first scans the gimmick object list for the
-// 0x96b timeline and uses that id; otherwise it falls back to the actor's own
-// timeline object.
-// Special enemy-chain types (0x96b/0x96c) share the 0x96b timeline.
+// Enemies 0x96B and 0x96C share the stock of 0x96B.
 inline bool cf::CChainActorEne::isChainEneSpecial(cf::CfObjectEne* obj) {
     if (obj != 0) {
         return obj->mDataIndex == 0x96b || obj->mDataIndex == 0x96c;
@@ -119,11 +79,11 @@ inline bool cf::CChainActorEne::isChainEneSpecial(cf::CfObjectEne* obj) {
     return false;
 }
 
-// Scan the gimmick-object circular list for the 0x96b timeline owner.
+// Enemy 0x96B, 0 when there is none.
 inline cf::CfObjectEne* cf::CChainActorEne::findChainEneTimeline() {
-    GlistList* list = (GlistList*)getEneObjList();
-    for (GlistNode* node = list->field_04->next; node != list->field_04; node = node->next) {
-        cf::CfObjectEne* o = getEffOwner__(node->obj);
+    reslist<cf::CfObject*>* list = getEneObjList();
+    for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
+        cf::CfObjectEne* o = getEffOwner__(*it);
         if (o != 0 && (int)o->mDataIndex == 0x96b) {
             return o;
         }
@@ -139,12 +99,12 @@ inline cf::CfPartyInfo* cf::CChainActorEne::findChainEneActor(cf::CfObjectEne* o
 }
 
 int cf::CChainActorEne::hasStock() const {
-    cf::CfObject* a0 = unk0;
+    cf::CfObject* a0 = mObj;
     if (cf::CChainActorEne::isChainEneSpecial(getEffOwner__(a0))) {
         cf::CfPartyInfo* act = cf::CChainActorEne::findChainEneActor(cf::CChainActorEne::findChainEneTimeline());
         if (act != 0) return (act->mFieldA0 >> 1) & 1;
     }
-    cf::CfObject* a2 = unk0;
+    cf::CfObject* a2 = mObj;
     cf::CfObjectEne* o2 = getEffOwner__(a2);
     if (o2 != 0) {
         cf::CfPartyInfo* act = CPartsChange_GetActorTable()->FindActorById(o2->mPopSerial);
@@ -153,16 +113,13 @@ int cf::CChainActorEne::hasStock() const {
     return 0;
 }
 
-// Clears the "rework" (break/chain-related) bit on the enemy actor found
-// through the timeline object of this chain actor, for both the special
-// enemy chain case and the plain self case.
 void cf::CChainActorEne::clearStock() const {
-    cf::CfObject* a1 = unk0;
+    cf::CfObject* a1 = mObj;
     if (cf::CChainActorEne::isChainEneSpecial(getEffOwner__(a1))) {
         cf::CfPartyInfo* act = cf::CChainActorEne::findChainEneActor(cf::CChainActorEne::findChainEneTimeline());
         if (act != 0) act->mFieldA0 &= ~2;
     }
-    cf::CfObject* a2 = unk0;
+    cf::CfObject* a2 = mObj;
     cf::CfObjectEne* obj2 = getEffOwner__(a2);
     if (obj2 != 0) {
         cf::CfPartyInfo* act2 = CPartsChange_GetActorTable()->FindActorById(obj2->mPopSerial);
@@ -170,10 +127,9 @@ void cf::CChainActorEne::clearStock() const {
     }
 }
 
-// Classifies the actor's timeline object: 0x96b -> 0, 0x96c -> 1, missing -> 4,
-// otherwise 3 minus (vtable state hook result truth).
+// Order in the chain, lowest first: 0x96B, 0x96C, the head of the group, the others.
 int cf::CChainActorEne::getSlotType() {
-    cf::CfObject* addr = unk0;
+    cf::CfObject* addr = mObj;
     cf::CfObjectEne* obj = getEffOwner__(addr);
     if (obj != 0) {
         if (obj->mDataIndex == 0x96b) return 0;

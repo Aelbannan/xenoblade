@@ -245,7 +245,7 @@ void CModelDisp::updateSlots() {
             h->actParam.attachAnimObj(h->mModel, h->mStateAnim, actor->getBattleMotionData());
             h->actParam.pushAnimNode(h->mMcaAnim, actor->mMotionData);
             // Clear act-param flag bit 8, then restart its chain buffer.
-            h->actParam.field0C.reset(0x100);
+            h->actParam.mFlags.reset(0x100);
             startAnimSlot(&h->actParam, 1, 0, -1, 0);
             // Per-slot color triple (subY differs when the weapon id is 6).
             f32 subX = 0.0f;
@@ -278,10 +278,10 @@ void CModelDisp::updateSlots() {
                 }
             }
             h->actParam.setAnimSubPos(ml::CVec3(subX, subY, subZ));
-            h->actParam.field0C.set(0x160);
+            h->actParam.mFlags.set(0x160);
             // +0x04 is an integer word in retail: ModelDispEquip_SetActParamParent stays
             // out of line only with the pointer-to-int conversion in its body.
-            h->actParam.field04 = reinterpret_cast<u32>(this);
+            h->actParam.mEventReceiver = reinterpret_cast<u32>(this);
             h->actParam.mData.mEvent = this;
             ResInfoEntry* e3 = CfRes_getPcWeaponEntry(idx2);
             if (actor->mLoadFlags & cf::CfObject::LOAD_WEAPON0) {
@@ -309,7 +309,7 @@ void CModelDisp::updateSlots() {
                 for (u8 j = 0; j < 2; j++) {
                     CScnItemModel* mp = h->animModelPtrs[j];
                     if (mp != NULL && h->unk_55C != NULL) {
-                        h->actParams[j].field378 = j;
+                        h->actParams[j].mSubIndex = j;
                         ap = &h->actParams[j];
                         ap->setStateFlags();
                         ap->attachAnimObj(mp, h->unk_55C, actor->getWeaponMotionData());
@@ -441,12 +441,12 @@ void CModelDisp::driveTransition(CActParamAnim* src, u32 kind, u32, u32, u32) {
         CModelDispSub* sub = &mSubs[i];
         if (sub->mModel == src->mModel) {
             if (sub->animModelPtrs[0] != NULL) {
-                sub->actParams[0].field4B4 = sub->actParam.getAnimChain();
+                sub->actParams[0].mActionNo = sub->actParam.getActionNo();
                 startAnimSlot(&sub->actParams[0], kind, 0, -1, 0);
             }
 
             if (sub->animModelPtrs[1] != NULL) {
-                sub->actParams[1].field4B4 = sub->actParam.getAnimChain();
+                sub->actParams[1].mActionNo = sub->actParam.getActionNo();
                 startAnimSlot(&sub->actParams[1], kind, 0, -1, 0);
             }
 

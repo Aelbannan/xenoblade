@@ -3,7 +3,7 @@
 
 namespace cf {
 
-void UnkClass_8027AD70::resetIndices() {
+void CChainActorPool::resetIndices() {
     mPlayerIndex = 0;
     mEnemyIndex = 0;
 }
@@ -11,9 +11,9 @@ void UnkClass_8027AD70::resetIndices() {
 // Hands out the next free pool slot for @p obj: party members (flag bit 1)
 // come from the 3 player slots, enemies (bit 2) from the 56 enemy slots. The
 // cursor skips slots still bound to a battle object, wrapping at the end.
-CChainActor* UnkClass_8027AD70::allocActor(CfObjectActor* obj) {
+CChainActor* CChainActorPool::allocActor(CfObjectActor* obj) {
     if (obj->mKindFlags & cf::CfObject::KIND_PC) {
-        while (mPlayerActors[mPlayerIndex].unk0 != 0) {
+        while (mPlayerActors[mPlayerIndex].mObj != 0) {
             if (++mPlayerIndex >= 3) {
                 mPlayerIndex = 0;
             }
@@ -22,7 +22,7 @@ CChainActor* UnkClass_8027AD70::allocActor(CfObjectActor* obj) {
         return &mPlayerActors[mPlayerIndex];
     }
     if (obj->mKindFlags & cf::CfObject::KIND_ENE) {
-        while (mEnemyActors[mEnemyIndex].unk0 != 0) {
+        while (mEnemyActors[mEnemyIndex].mObj != 0) {
             if (++mEnemyIndex >= 0x38) {
                 mEnemyIndex = 0;
             }

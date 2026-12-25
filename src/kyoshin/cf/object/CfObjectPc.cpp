@@ -283,7 +283,7 @@ void cf::CfObjectPc::update() {
 
     int active = hasActorStatus(1);
     if (active != 0 && mTarget[0] != NULL) {
-        mTarget[0]->field4EC |= 0x1000;
+        mTarget[0]->mMoveFlags |= 0x1000;
     }
 
     if (this == cf::CfGameManager::getPlayer(0)) {
@@ -385,7 +385,7 @@ void cf::CfObjectPc::gainExpApSp(u32 arg1, u32 arg2, u32 arg3) {
     if (acted != 0) {
         fireLvUpCombo(mObjectId, this->resetArtsState());
         if (!cf::CBattleManager::getInstance()->isChainActive() &&
-            cf::CBattleManager::getInstance()->mChainState.field_0 == 0) {
+            cf::CBattleManager::getInstance()->mChainState.mState == 0) {
             if (hasActorStatus(6) ||
                 hasActorStatus(9)) {
                 startAct(0x1B, 0, 6, 1);
@@ -429,7 +429,7 @@ int cf::CfObjectPc::refreshGauge(int flag) {
         return 0;
     }
     if (this->mTarget[0] != NULL) {
-        if (this->mTarget[0]->field4EC & 0x100000) {
+        if (this->mTarget[0]->mMoveFlags & 0x100000) {
             // slot 0x210 false -> primary slot 0x608 cancel call
             if (!this->hasEffect(0x25)) {
                 this->startEffect(0x25, 0, -1, 0, 0);
@@ -439,7 +439,7 @@ int cf::CfObjectPc::refreshGauge(int flag) {
                 this->stopEffect(0x25);
             }
         }
-        if ((this->mTarget[0]->field4EC & 0x100) != 0 &&
+        if ((this->mTarget[0]->mMoveFlags & 0x100) != 0 &&
             this->isDead() == 0) {
             if (cf::CBattleManager::getInstance()->mChain.isBattleType()) {
                 return 0;
@@ -447,10 +447,10 @@ int cf::CfObjectPc::refreshGauge(int flag) {
             if (cf::CBattleManager::getInstance()->mSuddenCommu.isStateActive()) {
                 return 0;
             }
-            if (cf::CBattleManager::getInstance()->mChainState.field_0 != 0) {
+            if (cf::CBattleManager::getInstance()->mChainState.mState != 0) {
                 return 0;
             }
-            s32 key = this->mTarget[0]->field4B0;
+            s32 key = this->mTarget[0]->mDamageFloorAttr;
             BdatHeader* bdat;
             int channel = gmMapId * 100 + gmAreaId;
             CBdat::getInstance();

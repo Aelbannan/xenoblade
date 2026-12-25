@@ -98,7 +98,7 @@ bool isFusionHpLagging(cf::CfObjectActor* actor) {
     if (actor == NULL || (target = actor->mTarget[0]) == NULL) {
         return true;
     }
-    return target->mVec3E4.y - actor->getPosVector()->y < -2.0f;
+    return target->mFloorPos.y - actor->getPosVector()->y < -2.0f;
 }
 
 cf::CVision::CVision() {
@@ -897,7 +897,7 @@ int CVision::tryEngageVisionCutscene(cf::CfObjectActor* obj, cf::CActorMove* mov
     if (CBattleManager::getInstance()->isChainActive()) {
         return 0;
     }
-    if (CBattleManager::getInstance()->mChainState.field_0 != 0) {
+    if (CBattleManager::getInstance()->mChainState.mState != 0) {
         return 0;
     }
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x40000) ||

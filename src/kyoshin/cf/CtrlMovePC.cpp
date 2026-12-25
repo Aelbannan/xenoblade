@@ -128,7 +128,7 @@ void cf::CtrlMovePC::topTickDispatch() {
 
     // Ternary materialization: MWCC emits li 0 / cmplwi / blt / cmplwi /
     // bgt / li 1 for the nested ternary form (avoids the range-fold).
-    int battleState = ((cf::CBattleManager*)cf::CBattleManager::getInstance())->mChain.unk0[2];
+    int battleState = ((cf::CBattleManager*)cf::CBattleManager::getInstance())->mChain.mHead.mState;
     bool inBattle = (u32)battleState >= 1 && (u32)battleState <= 0x18;
     if (inBattle) {
         return;
@@ -261,19 +261,19 @@ int cf::CtrlMovePC::updateTop() {
 
         cf::CActParamAnimGame* lead = mPlayer->getMainAnimTarget();
         cf::CActParamAnimGame* own = mObject->getMainAnimTarget();
-        own->field4EC &= ~0x20u;
-        own->field4EC &= ~0x200u;
-        own->field4EC &= ~0x800u;
+        own->mMoveFlags &= ~0x20u;
+        own->mMoveFlags &= ~0x200u;
+        own->mMoveFlags &= ~0x800u;
 
         // --- where the leader started to climb or swim (mVec9C) ---
-        if (lead->field530.test(0xC) || lead->field530.test(0x30)) {
+        if (lead->mClimbFlags.test(0xC) || lead->mClimbFlags.test(0x30)) {
             if (!(mFlags50 & 0x8u)) {
-                if ((lead->field530 & 0x4) || (lead->field530 & 0x8)) {
+                if ((lead->mClimbFlags & 0x4) || (lead->mClimbFlags & 0x8)) {
                     mVec9C = mPos;
-                } else if (lead->field530 & 0x10) {
+                } else if (lead->mClimbFlags & 0x10) {
                     mVec9C = mPos;
                     mVec9C.y += 1.0f;
-                } else if (lead->field530 & 0x20) {
+                } else if (lead->mClimbFlags & 0x20) {
                     mVec9C = mPos;
                     mVec9C.y -= 1.0f;
                 }
@@ -281,17 +281,17 @@ int cf::CtrlMovePC::updateTop() {
             }
         }
 
-        if (lead->field530 & 1) {
-            if (own->field530 & 1) {
+        if (lead->mClimbFlags & 1) {
+            if (own->mClimbFlags & 1) {
                 mFlags50 |= 0x2u;
-                if (!(lead->field530 & 0xC) && !(lead->field530 & 0x30)) {
+                if (!(lead->mClimbFlags & 0xC) && !(lead->mClimbFlags & 0x30)) {
                     mFlags50 &= ~0x48u;
                 }
             } else {
                 if (!(mFlags50 & 0x8u)) {
                     mVec9C = mPos;
                     mVec9C.y = mObject->getPosVector()->y;
-                    if (own->field0C.test(0x2)) {
+                    if (own->mFlags.test(0x2)) {
                         mFlags50 |= 0x8u;
                     }
                 }
@@ -301,14 +301,14 @@ int cf::CtrlMovePC::updateTop() {
             }
             mFlags50 |= 0x101u;
         } else {
-            if (own->field530 & 1) {
+            if (own->mClimbFlags & 1) {
                 if (!(mFlags50 & 0x8u)) {
                     mVec9C = mPos;
-                    if (lead->field0C.test(0x2)) {
+                    if (lead->mFlags.test(0x2)) {
                         mFlags50 |= 0x8u;
                         mVec9C.y -= 2.0f;
                     }
-                } else if (!(mFlags50 & 0x40u) && (lead->field0C.test(0x2))) {
+                } else if (!(mFlags50 & 0x40u) && (lead->mFlags.test(0x2))) {
                     mFlags50 |= 0x40u;
                     mVec9C.y = mPos.y - 2.0f;
                 }
@@ -330,8 +330,8 @@ int cf::CtrlMovePC::updateTop() {
                 }
             }
             if (!(mFlags4C & 0x1000u)) {
-                if (lead->field4EC.test(0x1000000u)) {
-                    if (own->field4EC.test(0x1000000u)) {
+                if (lead->mMoveFlags.test(0x1000000u)) {
+                    if (own->mMoveFlags.test(0x1000000u)) {
                         mFlags4C &= ~0xA000u;
                     } else {
                         if (!(mFlags4C & 0x8000u)) {
@@ -339,7 +339,7 @@ int cf::CtrlMovePC::updateTop() {
                         }
                         mFlags4C |= 0x9000u;
                     }
-                } else if (own->field4EC.test(0x1000000u)) {
+                } else if (own->mMoveFlags.test(0x1000000u)) {
                     if (!(mFlags4C & 0x8000u)) {
                         mVecCC = mPos;
                     }
@@ -358,9 +358,9 @@ int cf::CtrlMovePC::updateTop() {
             }
         }
 
-        if (own->field0C.test(0x200000)) {
+        if (own->mFlags.test(0x200000)) {
             mFlags4C |= 0x600u;
-        } else if (own->mAnimOffset.x * own->mAnimOffset.x + own->mAnimOffset.z * own->mAnimOffset.z >= 25.0f) {
+        } else if (own->mDrift.x * own->mDrift.x + own->mDrift.z * own->mDrift.z >= 25.0f) {
             mFlags4C |= 0x400u;
         }
 
@@ -418,7 +418,7 @@ int cf::CtrlMovePC::updateTop() {
 
         // --- reasons to warp next to the leader ---
         if (!(mFlags4C & 0x8u)) {
-            if ((own->field530 & 1) && mPlayer->checkStateFlags(0x100) != 0) {
+            if ((own->mClimbFlags & 1) && mPlayer->checkStateFlags(0x100) != 0) {
                 requestReposition();
             } else if ((mFlags4C & 0x100u) || mDistFC >= 100.0f) {
                 requestReposition();
@@ -489,7 +489,7 @@ int cf::CtrlMovePC::updateTop() {
         }
 
         if (mpSomePtr != 0) {
-            own->field0C.reset(0x1000);
+            own->mFlags.reset(0x1000);
             mpSomePtr->mLimit = 6;
         }
 
@@ -502,7 +502,7 @@ int cf::CtrlMovePC::updateTop() {
         }
 
         if (!(gmPauseFlags & 0x04000000u)
-            && cf::CBattleManager::getInstance()->mChainState.field_0 == 0
+            && cf::CBattleManager::getInstance()->mChainState.mState == 0
             && cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000) == 0
             && !mObject->hasActorStatus(8)
             && mObject->getHp() > 0.0f) {
@@ -635,21 +635,21 @@ void cf::CtrlMovePC::func_8019A9C4() {
     // --- mirror the results into the animation controller's flag word ---
     cf::CActParamAnimGame* anim = mObject->getMainAnimTarget();
     if (condA != 0) {
-        anim->field4EC |= 0x20u;
+        anim->mMoveFlags |= 0x20u;
     } else {
-        anim->field4EC &= ~0x20u;
+        anim->mMoveFlags &= ~0x20u;
     }
     anim = mObject->getMainAnimTarget();
     if (condB != 0) {
-        anim->field4EC |= 0x200u;
+        anim->mMoveFlags |= 0x200u;
     } else {
-        anim->field4EC &= ~0x200u;
+        anim->mMoveFlags &= ~0x200u;
     }
     anim = mObject->getMainAnimTarget();
     if (condC == 0) {
-        anim->field4EC |= 0x800u;
+        anim->mMoveFlags |= 0x800u;
     } else {
-        anim->field4EC &= ~0x800u;
+        anim->mMoveFlags &= ~0x800u;
     }
 
     // --- event camera or battle chain: hold the anchor on our own position ---
@@ -726,7 +726,7 @@ void cf::CtrlMovePC::func_8019A9C4() {
         mObject->setTransparency(1.0f);
         mObject->fadeIn(20.0f);
         if (mObject->getMainAnimTarget() != 0) {
-            mObject->getMainAnimTarget()->mAnimOffset = ml::CVec3::zero;
+            mObject->getMainAnimTarget()->mDrift = ml::CVec3::zero;
         }
         this->clearNodeFlags();
         releaseTask();
@@ -1148,8 +1148,8 @@ int cf::CtrlMovePC::updateApproach() {
 
             u32 f50 = mFlags50;
             if ((f50 & 0x1000u) && !(f50 & 0x8000u)
-                && !(mObject->getMainAnimTarget()->field4EC.test(0x100u))
-                && (mPlayer->getMainAnimTarget()->field4EC.test(0x100u))) {
+                && !(mObject->getMainAnimTarget()->mMoveFlags.test(0x100u))
+                && (mPlayer->getMainAnimTarget()->mMoveFlags.test(0x100u))) {
                 mpDataPtr->setMoveRate(0.0f);
                 return 0;
             }
@@ -1477,7 +1477,7 @@ int cf::CtrlMovePC::updateReposition() {
     // Bail out while the move-state reports an active condition/anim lock.
     cf::CActParamAnimGame* sub = (mObject)->getMainAnimTarget();
     if (sub != 0) {
-        u16 fl = sub->field530;
+        u16 fl = sub->mClimbFlags;
         if ((fl & 0xC) != 0 || (fl & 0x30) != 0) {
             return 0;
         }
@@ -1625,8 +1625,8 @@ int cf::CtrlMovePC::updateReposition() {
     mObject->fadeIn(20.0f);
 
     if (mObject->getMainAnimTarget() != 0) {
-        setAnimPosVec(mObject->getMainAnimTarget(), &ml::CVec3::zero);
-        mObject->getMainAnimTarget()->mAnimOffset = ml::CVec3::zero;
+        setAnimVelocity(mObject->getMainAnimTarget(), &ml::CVec3::zero);
+        mObject->getMainAnimTarget()->mDrift = ml::CVec3::zero;
     }
     this->clearNodeFlags();
     releaseTask();
@@ -1648,7 +1648,7 @@ int cf::CtrlMovePC::tickState() {
         mStateFunc = &cf::CtrlMovePC::enterApproach;
         hold = 0;
     } else if (mFlags4C & 0x1000u) {
-        if ((mFlags4C & 0x800u) && !(mObject->getMainAnimTarget()->field4EC.test(0x100u)) && (mPlayer->getMainAnimTarget()->field4EC.test(0x100u))) {
+        if ((mFlags4C & 0x800u) && !(mObject->getMainAnimTarget()->mMoveFlags.test(0x100u)) && (mPlayer->getMainAnimTarget()->mMoveFlags.test(0x100u))) {
             if (mDistFC > 20.0f) {
                 mStateFunc = &cf::CtrlMovePC::enterApproach;
                 hold = 0;
@@ -1663,10 +1663,10 @@ int cf::CtrlMovePC::tickState() {
             // Being pushed by the animation while away from the leader: turn back at slopes.
             if (mDistFC >= 2.0f) {
                 cf::CActParamAnimGame* anim = mObject->getMainAnimTarget();
-                if (anim->mAnimOffset.x * anim->mAnimOffset.x + anim->mAnimOffset.z * anim->mAnimOffset.z >= 9.0f) {
+                if (anim->mDrift.x * anim->mDrift.x + anim->mDrift.z * anim->mDrift.z >= 9.0f) {
                     ml::CVec3 dir;
-                    dir.x = anim->mAnimOffset.x;
-                    dir.z = anim->mAnimOffset.z;
+                    dir.x = anim->mDrift.x;
+                    dir.z = anim->mDrift.z;
                     dir.y = 0.0f;
                     if (dir.x || dir.y || dir.z) {
                         dir.normalizeSub();
@@ -1710,7 +1710,7 @@ int cf::CtrlMovePC::tickState() {
                 dir.y += 2.0f;
                 int clear = 0;
                 if (ScnColi_QueryVertical(&dir, -4.0f, ScnColi_slopeCos45, 0x4a05, 0, 0) != 0) {
-                    if (ScnColi_HitHasFlag(0x20000, 0) == 0 || (mObject->getMainAnimTarget()->field4EC.test(0x100u))) {
+                    if (ScnColi_HitHasFlag(0x20000, 0) == 0 || (mObject->getMainAnimTarget()->mMoveFlags.test(0x100u))) {
                         clear = 1;
                     }
                 }
@@ -1740,7 +1740,7 @@ int cf::CtrlMovePC::tickState() {
 
     int idle = 1;
     if (mObject->getMainAnimTarget() != NULL) {
-        u32 moving = mObject->getMainAnimTarget()->field4EC.test(2u);
+        u32 moving = mObject->getMainAnimTarget()->mMoveFlags.test(2u);
         idle = !moving;
     }
     if ((mFlags4C & 0x40u) && idle) {
@@ -1804,7 +1804,7 @@ int cf::CtrlMovePC::counterFacingUpdate() {
     if (old < 30) {
         cf::CfObjectActor* w = mObject;
         cf::CActParamAnimGame* sub = w->getMainAnimTarget();
-        u16 flag = sub->field530;
+        u16 flag = sub->mClimbFlags;
         if ((flag & 1u) == 0) {                // clrlwi. bit 31
             f32 a = w->getRotY();             // vtable 0x5b4
             mVec90.x = ml::math::sin(a);
@@ -1863,14 +1863,14 @@ f32 cf::CtrlMovePC::probeGoalAngle() {
 // ============================================================================
 void cf::CtrlMovePC::updatePairFollow() {
     if (mFlags50 & 0x4000u) {
-        if (mDistFC >= 20.0f || (!(mObject->getMainAnimTarget()->field4EC.test(0x100u)) && !(mPlayer->getMainAnimTarget()->field4EC.test(0x100u)))) {
+        if (mDistFC >= 20.0f || (!(mObject->getMainAnimTarget()->mMoveFlags.test(0x100u)) && !(mPlayer->getMainAnimTarget()->mMoveFlags.test(0x100u)))) {
             // Too far from the leader, or neither is fighting: drop the spot.
             mFlags50 &= ~0x4200u;
             mFlags50 |= 0xA000u;
             mArr124[16] = 0;
         } else {
             int hold = 1;
-            if (mObject->getMainAnimTarget()->field4EC.test(0x100u)) {
+            if (mObject->getMainAnimTarget()->mMoveFlags.test(0x100u)) {
                 ml::CVec3 diff;
                 diff.sub(*mObject->getPosVector(), mVecF0);
                 if (diff.lenSq() <= 0.36f) {
@@ -1896,7 +1896,7 @@ void cf::CtrlMovePC::updatePairFollow() {
         mFlags50 |= 0xA000u;
     }
 
-    if ((mObject->getMainAnimTarget()->field4EC.test(0x100u)) && !(mFlags50 & 0x2000u)) {
+    if ((mObject->getMainAnimTarget()->mMoveFlags.test(0x100u)) && !(mFlags50 & 0x2000u)) {
         if (mFlags50 & 0x200u) {
             ml::CVec3 diff;
             diff.sub(mPos, mVecF0);

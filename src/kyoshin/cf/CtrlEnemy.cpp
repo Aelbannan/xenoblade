@@ -226,7 +226,7 @@ int cf::CtrlEnemy::pickNearestEnemy() {
     for (int i = 0; i < holder.get()->mObjList.mCount; i++) {
         id = holder.get()->getObjectIdAt(i);
         cf::CfObjectActor* obj = MapFx_ResolveOwner(findObjectById(id));
-        if (obj->mTarget[0] != 0 && (obj->mTarget[0]->field530 & 1)) {
+        if (obj->mTarget[0] != 0 && (obj->mTarget[0]->mClimbFlags & 1)) {
             continue;
         }
         if (obj != cf::CfGameManager::getPlayer(0) && obj->hasActorStatus(0x802)) {

@@ -104,9 +104,9 @@ void cf::CfObjectImplWalker::updateState() {
             cf::CtrlBase* cast =
                 dynamic_cast<cf::CtrlBase*>((CActInput*)mActor->getController());
             if (cast != 0) {
-                if (cast->vfunc4C() != 0) dispatchObjectFunc52();
+                if (cast->isTalkRequested() != 0) dispatchObjectFunc52();
                 if (cast->vfunc50() != 0) tryStartBattle();
-                if (cast->vfunc54() != 0) bindBattleObj();
+                if (cast->isTboxRequested() != 0) bindBattleObj();
                 if (gmGameFlags & 0x200000) finishLeave();
             }
             CfObjectImplMove::repositionEffect();
@@ -132,7 +132,7 @@ void cf::CfObjectImplWalker::onBattleChange() {
     // in its flag word.
     if (mActor->mTarget[0] == 0) goto L2DE0;
     if (cf::CfGameManager::getNullPtrC(0x800) != 0) goto L2DE0;
-    if (!(mActor->mTarget[0]->field4EC &
+    if (!(mActor->mTarget[0]->mMoveFlags &
           0x80)) {
         goto L2DE0;
     }
@@ -193,7 +193,7 @@ L2EE8:
         if (mActor->mTarget[0] == 0) goto L3030;
         if (mActor->mTarget[0]->calcAnimBlendWeight(0) == 0)
             goto L3030;
-        if (mActor->mTarget[0]->field4EC & 0x100)
+        if (mActor->mTarget[0]->mMoveFlags & 0x100)
             goto L3030;
         if (mActor->mActorFlags & 0x02000000) goto L3030;
         if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x200) != 0) goto L3030;
@@ -231,7 +231,7 @@ L30C4:
 L30CC:
     // Battle-object flag word still armed?
     if (mActor->mTarget[0] == 0) goto L30F0;
-    if (!(mActor->mTarget[0]->field4EC &
+    if (!(mActor->mTarget[0]->mMoveFlags &
           0x100)) {
         goto L30F0;
     }
@@ -310,12 +310,12 @@ void cf::CfObjectImplWalker::sweepMoveEffects() {
         if (mActor->mImpl->hasAnyFlags(0x800) == 0) {
             goto L35D8;
         }
-        u8 b = cf::CBattleManager::getInstance()->mChain.mHead.field_2;
+        u8 b = cf::CBattleManager::getInstance()->mChain.mHead.mState;
         bool ok = (cf::CHAIN_STATE_START <= b && b <= cf::CHAIN_STATE_END_VOICES);
         if (ok) {
             if (mActor->getMove()->mTargetId != 0) goto L35D8;
         }
-        if (cf::CBattleManager::getInstance()->mChainState.field_0 == 0) goto end;
+        if (cf::CBattleManager::getInstance()->mChainState.mState == 0) goto end;
         if (mActor->getMove()->mTargetId == 0) goto end;
     }
 L35D8:
@@ -352,11 +352,11 @@ void cf::CfObjectImplWalker::dispatchBattleSub() {
         if (sub->vfunc48() != 0) {
             Selector_GetInstance()->setTargetFlag08();
         }
-        if (sub->vfunc20() != 0) {
+        if (sub->isTargetCancelled() != 0) {
             Selector_GetInstance()->fetchResult();
             rebindHandler(0);
         }
-        if (sub->vfunc18() != 0) {
+        if (sub->isTargetRequested() != 0) {
             Selector_GetInstance()->reissueRequest();
         }
         if (sub->vfunc1C() != 0) {
@@ -413,7 +413,7 @@ void cf::CfObjectImplWalker::noopDC() {
 
     if (!(gmGameFlags & 0x1000000)) return;
 
-    if (!(mActor->mTarget[0]->field0C.test(2)) && !(mActor->mTarget[0]->field4EC & 2)) {
+    if (!(mActor->mTarget[0]->mFlags.test(2)) && !(mActor->mTarget[0]->mMoveFlags & 2)) {
         // The player left the talk pose: end the talk.
         CUIWindowManager::closeAll(1, 0);
         mActor->lookAtNode(0, "JUhead");
@@ -641,7 +641,7 @@ void cf::CfObjectImplWalker::toggleTargetSel() {
 // Point the move sub-object at its primary anim target's position (works on
 // the CfObjectMove base, so the target is read through the base pointer).
 static inline void faceMoveTarget(cf::CfObjectMove& move) {
-    move.setPos(&move.mTarget[0]->mVec3B4);
+    move.setPos(&move.mTarget[0]->mPrevPos);
 }
 
 // Battle-start gate for the walker: with no battle registered and the time
@@ -668,9 +668,9 @@ void cf::CfObjectImplWalker::dispatchObjectFunc52() {
     if (CMenuQstCnt::isCreated() != 0) return;
     cf::CActParamAnimGame* bf = mActor->mTarget[0];
     if (bf != 0) {
-        if (bf->field530 & 1) return;
+        if (bf->mClimbFlags & 1) return;
         // Either flag arming lets the battle start.
-        if (!(bf->field4EC & 0x8000) && !(bf->field4EC & 0x2)) return;
+        if (!(bf->mMoveFlags & 0x8000) && !(bf->mMoveFlags & 0x2)) return;
     }
     // Talk-source gate: bit 3 of the actor flags selects the talk path.
     u32 f64 = actor->mKindFlags;
@@ -689,7 +689,7 @@ void cf::CfObjectImplWalker::dispatchObjectFunc52() {
             CSysWinBuff::getInstance() != 0) return;
         cf::CfObjectMove& move = *mActor;
         cf::CActParamAnimGame* bsub = move.mTarget[0];
-        if (!(bsub->field4EC & 0x2)) {
+        if (!(bsub->mMoveFlags & 0x2)) {
             // Ground-probe from just above the walker's position.
             int blocked = 1;
             ml::CVec3 pos = *move.getPosVector() + ml::CVec3(0.0f, 0.8f, 0.0f);
@@ -720,7 +720,7 @@ void cf::CfObjectImplWalker::dispatchObjectFunc52() {
             }
         }
         if (mActor->mTarget[0] != 0) {
-            mActor->mTarget[0]->field4EC |= 0x1000;
+            mActor->mTarget[0]->mMoveFlags |= 0x1000;
             faceMoveTarget(*mActor);
         }
         gmGameFlags |= 0x1000000;
@@ -983,7 +983,7 @@ void cf::CfObjectImplWalker::tryStartBattle() {
         mActor->dispatchItemLoad(1);
         mActor->clearAttackTimer();
         if (mActor->mTarget[0] != 0) {
-            mActor->mTarget[0]->field4EC |= 0x1000;
+            mActor->mTarget[0]->mMoveFlags |= 0x1000;
             faceMoveTarget(*mActor);
         }
         // Scan the 9 party members (battle then reserve) for status 0x8F.
@@ -1157,7 +1157,7 @@ void cf::CfObjectImplWalker::bindBattleObj() {
         cf::CfGameManager::getPlayer(0));
     if (rec != 0) {
         if (rec->mTarget[0] != 0 &&
-            rec->mTarget[0]->field4EC & 0x140000) {
+            rec->mTarget[0]->mMoveFlags & 0x140000) {
             return;
         }
         if (rec->isDead() != 0) return;

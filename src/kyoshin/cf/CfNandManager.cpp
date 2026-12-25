@@ -259,7 +259,7 @@ u16 NandPackEntry(CfNandWorkBuf* dst) {
     bool hasModel = player != 0 && player->mTarget[0] != 0;
     u8 placeFlag;
     if (hasModel) {
-        placeFlag = (player->mTarget[0]->field4EC >> 1) & 1;
+        placeFlag = (player->mTarget[0]->mMoveFlags >> 1) & 1;
     } else {
         placeFlag = 0;
     }

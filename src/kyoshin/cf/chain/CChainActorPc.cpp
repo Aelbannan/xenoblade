@@ -26,15 +26,13 @@ namespace cf { class CBattleManager; class CfObjectMove; class CfGameManager; cl
 // Shared external declarations
 int findChainBattleActor(cf::CChainActorPc*);
 
-// Fills the party gauge to its 300 cap (the stock hasStock tests and
-// clearStock empties).
+// Fills the party gauge to 300, enough for a chain.
 void fillChainStock() {
     cf::CBattleManager::getInstance()->mPartyGauge.setClamped(0x12c);
 }
 
 namespace cf {
 
-// Resets the actor (base attach) and clears the chain effect link.
 void CChainActorPc::attach(CfObjectActor* obj) {
     CChainActor::attach(obj);
     mEffect.clearLink();
@@ -43,55 +41,54 @@ void CChainActorPc::attach(CfObjectActor* obj) {
 // Per-frame update of a party member in the chain.
 void CChainActorPc::update() {
     CChainActor::update();
-    if (unk6C & 1) {
-        if (isPrimary() != 0 && getRunKey() == 0) {
-            setRunKey(findChainBattleActor(this));
+    if (mFlags & 1) {
+        if (isPrimary() != 0 && getTargetId() == 0) {
+            setTargetId(findChainBattleActor(this));
         }
         if (getCharaId() == 5) {
-            if (unk0->isStatusActive(0xf0)) {
-                if (unk0->isStatusActive(0xf0)) {
-                    unk0->clearStatusId(0xf0);
+            if (mObj->isStatusActive(0xf0)) {
+                if (mObj->isStatusActive(0xf0)) {
+                    mObj->clearStatusId(0xf0);
                 }
             }
-            if (unk0->isStatusActive(0xf1)) {
-                if (unk0->isStatusActive(0xf1)) {
-                    unk0->clearStatusId(0xf1);
+            if (mObj->isStatusActive(0xf1)) {
+                if (mObj->isStatusActive(0xf1)) {
+                    mObj->clearStatusId(0xf1);
                 }
             }
-            if (unk0->hasActorStatus(0xb)) {
-                if (unk0->hasActorStatus(0xb)) {
-                    unk0->mObjectState->clearStateFlags8(0xb);
+            if (mObj->hasActorStatus(0xb)) {
+                if (mObj->hasActorStatus(0xb)) {
+                    mObj->mObjectState->clearStateFlags8(0xb);
                 }
             }
-            CfObjectActor* obj = unk0;
+            CfObjectActor* obj = mObj;
             f32 gauge = obj->getTp();
             if (obj->getMaxTp() <= gauge) {
-                obj = unk0;
+                obj = mObj;
                 obj->setTp(obj->getMaxTp() - 1.0f);
             }
         }
         if (getCharaId() == 6) {
-            if (unk0->isStatusActive(0xf8)) {
-                if (unk0->isStatusActive(0xf8)) {
-                    unk0->clearStatusId(0xf8);
+            if (mObj->isStatusActive(0xf8)) {
+                if (mObj->isStatusActive(0xf8)) {
+                    mObj->clearStatusId(0xf8);
                 }
             }
         }
-        if (unk0->hasActorStatus(6)) {
-            unk0->mColi.mLevel = 0xec;
+        if (mObj->hasActorStatus(6)) {
+            mObj->mColi.mLevel = 0xec;
         } else {
-            unk0->mColi.mLevel = 0x64;
+            mObj->mColi.mLevel = 0x64;
         }
     }
-    if ((unk6C & 1) || (unk6C & 2)) {
-        if (0.0f < unk0->getActSpeed()) {
-            unk0->mColi.SetMoveEnable(1);
+    if ((mFlags & 1) || (mFlags & 2)) {
+        if (0.0f < mObj->getActSpeed()) {
+            mObj->mColi.SetMoveEnable(1);
         } else {
-            unk0->mColi.SetMoveEnable(0);
+            mObj->mColi.SetMoveEnable(0);
         }
     }
 }
-// Resets the chain effect, then the base detach.
 void CChainActorPc::detach() {
     mEffect.teardownLink();
     CChainActor::detach();
@@ -106,28 +103,24 @@ void CChainActorPc::detach() {
 
 namespace cf {
 
-// Processes chain actor damage/healing based on arg.
-// Multi-exit guard pattern:
-//   arg == bit  -> skip to end (base setChainMode)
-//   arg == 0    -> healing/damage loop over all battle actors
-//   arg != 0    -> check battle-manager flag 0xeb; may trigger chain-end vfunc
+// Going in fills the talent gauge of Dunban when row 1 of his skill tree is chosen; going out heals the party by
+// the share of status rate 0x44.
 void CChainActorPc::setChainMode(u32 arg) {
-    u32 bit = unk6C & 1;
+    u32 bit = mFlags & 1;
     if (arg != bit) {
         if (arg != 0) {
-            if (unk0->isStatusActive(0xeb) != 0) {
-                unk0->clearStatusId(0xeb);
+            if (mObj->isStatusActive(0xeb) != 0) {
+                mObj->clearStatusId(0xeb);
             }
             if (getCharaId() != 4 ? false : (CtrlObjectParam_GetCharEntry(4)->getCurrentRowKey() == 1)) {
-                unk0->fillTp();
+                mObj->fillTp();
             }
         } else {
-            // arg == 0: healing/damage loop over all battle actors
-            unk0->mColi.mLevel = 100;
-            unk0->mColi.SetMoveEnable(1);
-            float healRate = getActorStatusRate(unk0, 0x44);
+            mObj->mColi.mLevel = 100;
+            mObj->mColi.SetMoveEnable(1);
+            float healRate = getActorStatusRate(mObj, 0x44);
             if (0.0f < healRate) {
-                if (unk0->isDead() == 0) {
+                if (mObj->isDead() == 0) {
                     reslist<CfObject*>* list = getPcObjList();
                     for (reslist<CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
                         CfObjectActor* actor = static_cast<CfObjectActor*>(*it);
@@ -143,22 +136,18 @@ void CChainActorPc::setChainMode(u32 arg) {
     }
     CChainActor::setChainMode(arg);
 }
-// Sets a chain actor flag and optionally resets chain field via ColiSetMoveEnableFlag
-// when arg is 0 and the current bit state differs.
 void CChainActorPc::setMoveLock(u32 arg) {
-    u32 bit = (unk6C >> 1) & 1;
+    u32 bit = (mFlags >> 1) & 1;
     if (arg != bit && arg == 0) {
-        unk0->mColi.SetMoveEnable(1);
+        mObj->mColi.SetMoveEnable(1);
     }
     CChainActor::setMoveLock(arg);
 }
-// Returns 0 while the actor is locked or the battle object carries status
-// 0xF8; otherwise defers to the base check.
 int CChainActorPc::checkReady(int target) {
     if (isLocked() != 0) {
         return 0;
     }
-    if (unk0->isStatusActive(0xf8) != 0) return 0;
+    if (mObj->isStatusActive(0xf8) != 0) return 0;
     return CChainActor::checkReady(target);
 }
 
@@ -170,13 +159,12 @@ void CChainActorPc::makeEffect() {
     chainResolveMemberFromSrc(0xb3, this);
 }
 
-// True when this actor's battle object is the current player
-// (getPlayer(0) compared against the embedded sub-object at +0x3E9C).
+// Whether this is the leader.
 int CChainActorPc::isPrimary() const {
-    return static_cast<CfObjectMove*>(unk0) == CfGameManager::getPlayer(0);
+    return static_cast<CfObjectMove*>(mObj) == CfGameManager::getPlayer(0);
 }
 
-// True once the party gauge (CBattleManager+0x194) reaches 300.
+// Whether the party gauge is full.
 int CChainActorPc::hasStock() const {
     return cf::CBattleManager::getInstance()->mPartyGauge.gaugeValue >= 0x12c;
 }
@@ -185,8 +173,7 @@ void CChainActorPc::clearStock() const {
     cf::CBattleManager::getInstance()->mPartyGauge.setClamped(0);
 }
 
-// Battle-member slot (0..2) of this actor's character id in the party
-// table; 3 when it is not a battle member.
+// Slot in the battle party, 3 when not in it.
 int CChainActorPc::getSlotType() {
     enum SlotType {
         SLOT_TYPE_PARTY_0 = 0,
@@ -195,14 +182,14 @@ int CChainActorPc::getSlotType() {
         SLOT_TYPE_NOT_MEMBER = 3
     };
     cf::CtrlObjectParamSlots* config = CtrlObjectParam_GetSlotTableBase();
-    u16 value = unk0->mDataIndex;
+    u16 value = mObj->mDataIndex;
     if (value == config->ids.arr1[0]) return SLOT_TYPE_PARTY_0;
     if (value == config->ids.arr1[1]) return SLOT_TYPE_PARTY_1;
     if (value == config->ids.arr1[2]) return SLOT_TYPE_PARTY_2;
     return SLOT_TYPE_NOT_MEMBER;
 }
 int CChainActorPc::getCharaId() {
-    int value = unk0->mDataIndex;
+    int value = mObj->mDataIndex;
     if (value == 8) return 3;
     if (value == 9) return 8;
     if (value == 10) return 9;
@@ -212,21 +199,20 @@ int CChainActorPc::getCharaId() {
     return value;
 }
 
-// Shulk (chara 5) is locked while status 0xF0/0xF1/0xB is up or while his
-// gauge (slot 0x15C) has not dropped below the cap (slot 0x158).
+// Sharla cannot chain while her rifle cools down or is overheated (full talent gauge).
 int CChainActorPc::isLocked() {
     if (getCharaId() == 5) {
-        if (unk0->isStatusActive(0xf0)) {
+        if (mObj->isStatusActive(0xf0)) {
             return 1;
         }
-        if (unk0->isStatusActive(0xf1)) {
+        if (mObj->isStatusActive(0xf1)) {
             return 1;
         }
-        CfObjectActor* obj = unk0;
+        CfObjectActor* obj = mObj;
         if (obj->hasActorStatus(0xb)) {
             return 1;
         }
-        obj = unk0;
+        obj = mObj;
         f32 gauge = obj->getTp();
         if (obj->getMaxTp() <= gauge) {
             return 1;
@@ -235,10 +221,9 @@ int CChainActorPc::isLocked() {
     return 0;
 }
 
-// Stores the run key on the battle object; the primary actor also forwards
-// it to the selector.
-void CChainActorPc::setRunKey(int key) {
-    unk0->CObjectParam_setTargetId(key);
+// The leader also moves the target cursor.
+void CChainActorPc::setTargetId(int key) {
+    mObj->CObjectParam_setTargetId(key);
     if (isPrimary() && key != 0) {
         Selector_GetInstance()->issueRequest(0x80000003, 0, key);
     }
@@ -246,12 +231,11 @@ void CChainActorPc::setRunKey(int key) {
 
 }
 
-// Nearest enemy (enum type 0x80000002) to the actor's battle object that
-// still has an effect owner; 0 when there is none.
+// Object id of the enemy next to the actor, 0 when there is none.
 int findChainBattleActor(cf::CChainActorPc* actor) {
     CfEnumListHolder holder;
     holder.get()->startEnumObjects(0x80000002, 0);
-    ml::CVec3* pos = actor->unk0->getPosVector();
+    ml::CVec3* pos = actor->mObj->getPosVector();
     holder.get()->sortEntriesByDistance(pos);
     if (holder.get()->mObjList.mCount == 0) {
         return 0;

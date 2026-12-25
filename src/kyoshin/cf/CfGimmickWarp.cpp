@@ -288,7 +288,7 @@ void CfGimmickWarp::checkTrigger() {
 
 // State 2: the leader stands on the warp; count down unless a battle runs.
 void CfGimmickWarp::armWarp() {
-    if (CBattleManager::getInstance()->isChainActive() || CBattleManager::getInstance()->mChainState.field_0 != 0) {
+    if (CBattleManager::getInstance()->isChainActive() || CBattleManager::getInstance()->mChainState.mState != 0) {
         mTimer = 30.0f;
         return;
     }

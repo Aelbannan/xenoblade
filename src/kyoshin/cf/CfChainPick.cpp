@@ -41,13 +41,13 @@ int CfCmd_PickChain(CfChainPickResult* result, cf::CfObjectActor* actor, int mod
     if (actor->hasActorStatus(0x1f)) return 0;
     if (actor->hasActorStatus(0x1000)) return 0;
     if (actor->hasActorStatus(0x806)) return 0;
-    bool chainIdle = cf::CBattleManager::getInstance()->mChain.mHead.field_2 == 0;
+    bool chainIdle = cf::CBattleManager::getInstance()->mChain.mHead.mState == 0;
     bool chainActive = !chainIdle;
     if (chainActive) return 0;
     if (cf::CBattleManager::isChainRunning()) return 0;
 
     // If an anim target is attached its counter must be running.
-    if (actor->mTarget[0] != NULL && actor->mTarget[0]->field374 == 0) {
+    if (actor->mTarget[0] != NULL && actor->mTarget[0]->mMoveState == 0) {
         return 0;
     }
     if (actor->isDead() != 0) {

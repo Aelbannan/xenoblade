@@ -392,9 +392,9 @@ if (actor->getResId(idx) != 0) {
                 holder->actParam.initAnimState();
                 holder->actParam.attachAnimObj(holder->mModel, holder->mStateAnim, actor->getBattleMotionData());
                 holder->actParam.pushAnimNode(holder->mMcaAnim, actor->mMotionData);
-                holder->actParam.field0C.reset(0x100);
+                holder->actParam.mFlags.reset(0x100);
                 holder->actParam.setAnimSubPos(ml::CVec3(0.2f, 0.0f, 0.0f));
-                holder->actParam.field0C.set(0x160);
+                holder->actParam.mFlags.set(0x160);
                 ModelDispEquip_SetActParamParent(&holder->actParam, this);
                 color = ml::CVec3(0.2f, 0.0f, 0.0f);
                 this->colorA = 0.0f;
@@ -426,7 +426,7 @@ if (actor->getResId(idx) != 0) {
                                 holder->animModelPtrs[i];
                             if (am == 0 || holder->unk_55C == 0)
                                 continue;
-                            holder->actParams[i].field378 = i;
+                            holder->actParams[i].mSubIndex = i;
                             holder->actParams[i].setStateFlags();
                             holder->actParams[i].attachAnimObj(am, holder->unk_55C, actor->getWeaponMotionData());
                             startAnimSlot(&holder->actParams[i],
@@ -459,7 +459,7 @@ if (actor->getResId(idx) != 0) {
 // Retail always calls this (never inlines it).
 void ModelDispEquip_SetActParamParent(CActParamAnim* anim, IActParamEvent* listener) {
     // Callers pass the holder's actParam sub-object (a CActParamAnimGame).
-    anim->field04 = reinterpret_cast<u32>(listener);
+    anim->mEventReceiver = reinterpret_cast<u32>(listener);
     anim->mData.mEvent = listener;
 }
 
@@ -651,9 +651,9 @@ void CModelDispEquip::BuildEquipModel() {
     holder->actParam.initAnimState();
     holder->actParam.attachAnimObj(holder->mModel, holder->mStateAnim, stateData);
     holder->actParam.pushAnimNode(holder->mMcaAnim, mcaData);
-    holder->actParam.field0C.reset(0x100);
+    holder->actParam.mFlags.reset(0x100);
     holder->actParam.setAnimSubPos(ml::CVec3(0.2f, 0.0f, 0.0f));
-    holder->actParam.field0C.set(0x160);
+    holder->actParam.mFlags.set(0x160);
     ModelDispEquip_SetActParamParent(&holder->actParam, this);
     color = ml::CVec3(0.2f, 0.0f, 0.0f);
     this->colorA = 0.0f;
@@ -666,7 +666,7 @@ void CModelDispEquip::BuildEquipModel() {
     for (u8 i = 0; i < 2; i++) {
         CScnItemModel* am = holder->animModelPtrs[i];
         if (am != 0 && holder->unk_55C != 0) {
-            holder->actParams[i].field378 = i;
+            holder->actParams[i].mSubIndex = i;
             holder->actParams[i].setStateFlags();
             holder->actParams[i].attachAnimObj(am, holder->unk_55C, itemAnimData);
             startAnimSlot(&holder->actParams[i], (int)(u32)holder->actParam.getAnimModelId(), 0, -1, 0);
@@ -737,8 +737,8 @@ void CModelDispEquip::TickAnim() {
         u32 r = ml::MTRand::getInstance()->rand31();
         s32 sign = (s32)(((r & 1) ^ (r >> 31)) - (r >> 31));
         s32 anim = equipSignAnimTable[sign];
-        if ((anim == 0x12 && holder->actParam.field374 == 0) ||
-            (anim == 0x7 && holder->actParam.field374 == 0xb)) {
+        if ((anim == 0x12 && holder->actParam.mMoveState == 0) ||
+            (anim == 0x7 && holder->actParam.mMoveState == 0xb)) {
             startAnimSlot(&holder->actParam, (int)anim, 0, -1, 0);
         }
         holder->timer = 0x96;
@@ -941,8 +941,8 @@ void CModelDispEquip::driveTransition(CActParamAnim* src, u32 kind, u32, u32, u3
     CActParamHolder* holder = &actParamHolder;
     for (u8 i = 0; i < 2; i++) {
         if (holder->animModelPtrs[i] != 0) {
-            u32 p = holder->actParam.getAnimChain();
-            holder->actParams[i].field4B4 = p;
+            u32 p = holder->actParam.getActionNo();
+            holder->actParams[i].mActionNo = p;
             startAnimSlot(&holder->actParams[i], kind, 0, -1, 0);
         }
     }
@@ -1057,9 +1057,9 @@ void CModelDispEquip::PrevEquipSlot() {
 void CModelDispEquip::FadeAlphaUp() {
     if (actParamHolder.mModel != 0) {
         colorA += 0.1f;
-        actParamHolder.actParam.field0C.reset(0x20);
+        actParamHolder.actParam.mFlags.reset(0x20);
         setTurnScale(&actParamHolder.actParam, colorA);
-        actParamHolder.actParam.field0C.set(0x20);
+        actParamHolder.actParam.mFlags.set(0x20);
     }
 }
 
@@ -1070,9 +1070,9 @@ void CModelDispEquip::FadeAlphaUp() {
 void CModelDispEquip::FadeAlphaDown() {
     if (actParamHolder.mModel != 0) {
         colorA -= 0.1f;
-        actParamHolder.actParam.field0C.reset(0x20);
+        actParamHolder.actParam.mFlags.reset(0x20);
         setTurnScale(&actParamHolder.actParam, colorA);
-        actParamHolder.actParam.field0C.set(0x20);
+        actParamHolder.actParam.mFlags.set(0x20);
     }
 }
 
@@ -1137,12 +1137,12 @@ void CModelDispEquip::ResetColorStep() {
     if (actParamHolder.mModel != 0) {
         color = ml::CVec3(0.2f, 0.0f, 0.0f);
         colorA = 0.0f;
-        actParamHolder.actParam.field0C.reset(0x20);
+        actParamHolder.actParam.mFlags.reset(0x20);
         setTurnScale(&actParamHolder.actParam, colorA);
-        actParamHolder.actParam.field0C.set(0x20);
-        actParamHolder.actParam.field0C.reset(0x100);
+        actParamHolder.actParam.mFlags.set(0x20);
+        actParamHolder.actParam.mFlags.reset(0x100);
         actParamHolder.actParam.setAnimSubPos(color);
-        actParamHolder.actParam.field0C.set(0x100);
+        actParamHolder.actParam.mFlags.set(0x100);
     }
     scale1 = equipScaleBaseA;
     scale2 = equipScaleBaseB;
@@ -1158,12 +1158,12 @@ void CModelDispEquip::ResetColorWhite() {
     if (actParamHolder.mModel != 0) {
         color = ml::CVec3(0.0f, 0.0f, 0.0f);
         colorA = 0.0f;
-        actParamHolder.actParam.field0C.reset(0x20);
+        actParamHolder.actParam.mFlags.reset(0x20);
         setTurnScale(&actParamHolder.actParam, colorA);
-        actParamHolder.actParam.field0C.set(0x20);
-        actParamHolder.actParam.field0C.reset(0x100);
+        actParamHolder.actParam.mFlags.set(0x20);
+        actParamHolder.actParam.mFlags.reset(0x100);
         actParamHolder.actParam.setAnimSubPos(color);
-        actParamHolder.actParam.field0C.set(0x100);
+        actParamHolder.actParam.mFlags.set(0x100);
     }
     scale1 = equipScaleBaseA;
     scale2 = equipScaleBaseB;

@@ -662,7 +662,7 @@ config.libs = [
             Object(Matching, "kyoshin/plugin/pluginUnit.cpp"),
             Object(Matching, "kyoshin/menu/parts/CModelDispEquip.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/CEquipChange.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
-            Object(NonMatching, "kyoshin/cf/CfMapMineManager.cpp"),
+            Object(Matching, "kyoshin/cf/CfMapMineManager.cpp"),
             Object(Matching, "kyoshin/CItemBoxGridSubMenu.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/cf/CfGimmick.cpp"),
             Object(Matching, "kyoshin/cf/CfGimmickElv.cpp"),

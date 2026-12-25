@@ -25,7 +25,7 @@ cf::CVS_THREAD* BattleGaugeTierVoiceGate(cf::CfObjectActor* actor, f32 curVal, f
     }
 
     cf::CBattleManager* bm = cf::CBattleManager::getInstance();
-    if (bm->mChainState.field_0 != 0) {
+    if (bm->mChainState.mState != 0) {
         return 0;
     }
 

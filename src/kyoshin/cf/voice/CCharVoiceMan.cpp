@@ -327,7 +327,7 @@ void CCharVoiceMan_CheckAutoTalk(cf::CfObjectActor* actor) {
         return;
     if (actor->mDataIndex != 1)
         return;
-    int v = actor->mTarget[0]->owner08->mActionNo;
+    int v = actor->mTarget[0]->mInput->mActionNo;
     if (v < 0x10)
         return;
     if (v > 0x17)

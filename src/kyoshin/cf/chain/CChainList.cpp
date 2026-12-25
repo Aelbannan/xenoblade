@@ -30,22 +30,20 @@ namespace cf { class CfObjectActor; }
 #include "kyoshin/cf/CActParamAnimGame.hpp"
 #include "kyoshin/CUIWindowManager.hpp"
 
-// Zeroes the actor list: clears the pointer array, count, and flag.
 void cf::CChainMember::Clear() {
     memset(mActors, 0, sizeof(mActors));
     mCount = 0;
-    mFlag = 0;
+    mIsMemberRemoved = 0;
 }
 
 
-// Removes from @p chainList every actor whose referenced object is dead
-// (isLiveObject), calling vtable[5] and shifting the array down.
+// Removes the members whose object is gone.
 void cf::CChainMember::SweepDead() {
     cf::CChainActor** p;
     int i = 0;
     while (i < (int)mCount) {
         p = &mActors[i];
-        cf::CfObjectActor* obj0 = (*p)->unk0;
+        cf::CfObjectActor* obj0 = (*p)->mObj;
         if (isLiveObject(static_cast<cf::CfObjectMove*>(obj0)) == 0) {
             cf::CChainActor* actor = *p;
             actor->detach();
@@ -60,8 +58,6 @@ void cf::CChainMember::SweepDead() {
 }
 
 
-// Calls vtable[4] on every actor in the list (r12 bidirectional dispatch via
-// the manual vtable at +0x70).
 void cf::CChainMember::UpdateAll() {
     for (int i = 0; i < (int)mCount; i++) {
         cf::CChainActor* a = mActors[i];
@@ -70,17 +66,16 @@ void cf::CChainMember::UpdateAll() {
 }
 
 
-// Appends @p p to the actor list at index mCount, then increments mCount.
 void cf::CChainMember::PushBack(cf::CChainActor* p) {
     mActors[mCount++] = p;
 }
 
 
 
-// Removes the actor whose unk0 matches @p key (if any); returns whether found.
-int cf::CChainMember::RemoveKey(u32 key) {
+// Removes the member of object `key`. Returns whether there was one.
+int cf::CChainMember::removeObject(u32 key) {
     for (int i = 0; i < (int)mCount; i++) {
-        if ((u32)mActors[i]->unk0 == key) {
+        if ((u32)mActors[i]->mObj == key) {
             cf::CChainActor** p = &mActors[i];
             cf::CChainActor* actor = mActors[i];
             actor->detach();
@@ -88,7 +83,7 @@ int cf::CChainMember::RemoveKey(u32 key) {
                 memcpy(p, p + 1, ((int)mCount - 1 - i) * 4);
             }
             mCount--;
-            mFlag = 1;
+            mIsMemberRemoved = 1;
             return 1;
         }
     }
@@ -98,10 +93,10 @@ int cf::CChainMember::RemoveKey(u32 key) {
 
 // Links the actor at @p index to its successor (the last one wraps to the
 // first), or every actor in turn when @p index is -1.
-void cf::CChainMember::LinkList(int target, int index) {
+void cf::CChainMember::bindEffects(int target, int index) {
     if (index == -1) {
         for (int i = 0; i < (int)mCount; i++) {
-            LinkList(target, i);
+            bindEffects(target, i);
         }
     } else {
         cf::CChainActor* actor = getActor(index);
@@ -111,13 +106,8 @@ void cf::CChainMember::LinkList(int target, int index) {
 }
 
 
-// For each actor while @p target is nonzero, advances the chain combo
-// (vtable[6]) and if the actor is chainable (vtable[23]) and there is a
-// distinct next actor, accumulates the arts pair via addAffinity.
-// The actor pointer is re-read from the list before each use (retail reloads
-// *r31 after every call), and the next-index saturation is `(i+1 < count)
-// ? i+1 : 0` (the retail min idiom yields 0, not count, when i+1 >= count).
-void cf::CChainMember::StepTargets(int target) {
+// Puts every member in or out of the chain mode. Members that go in like their successor a bit more.
+void cf::CChainMember::setChainModes(int target) {
     for (int i = 0; i < (int)mCount; i++) {
         mActors[i]->setChainMode(target);
         if (target != 0 && mActors[i]->isEnabled() != 0) {
@@ -125,16 +115,16 @@ void cf::CChainMember::StepTargets(int target) {
             if (i != next) {
                 cf::CChainActor* other = mActors[next];
                 cf::CfGameManager::addAffinity(
-                    mActors[i]->unk0->mDataIndex,
-                    other->unk0->mDataIndex, 0xa);
+                    mActors[i]->mObj->mDataIndex,
+                    other->mObj->mDataIndex, 0xa);
             }
         }
     }
 }
 
 
-// Returns 1 if any resident actor's vtable[22] (+0x58) value matches @p key.
-int cf::CChainMember::HasCount(int key) {
+// Whether character `key` is a member.
+int cf::CChainMember::hasChara(int key) {
     for (int i = 0; i < (int)mCount; i++) {
         cf::CChainActor* actor = mActors[i];
         if (actor->getCharaId() == key)
@@ -144,10 +134,10 @@ int cf::CChainMember::HasCount(int key) {
 }
 
 
-// Returns the list entry whose first u32 field matches @p key.
-cf::CChainActor* cf::CChainMember::FindKey(cf::CfObjectActor* key) {
+// Member of object `key`, 0 when there is none.
+cf::CChainActor* cf::CChainMember::findActor(cf::CfObjectActor* key) {
     for (int i = 0; i < (int)mCount; i++) {
-        if (key == mActors[i]->unk0)
+        if (key == mActors[i]->mObj)
             return mActors[i];
     }
     return 0;
@@ -156,14 +146,14 @@ cf::CChainActor* cf::CChainMember::FindKey(cf::CfObjectActor* key) {
 
 // Checks (via testActorStatus) whether the resident actors satisfy @p condition;
 // the polarity of the result depends on @p check.
-int cf::CChainMember::CheckCondition(int target, int check) {
+int cf::CChainMember::checkStatus(int target, int check) {
     cf::CChainActor** p;
     cf::CfObjectActor* obj;
     if (check == 0) {
         obj = 0;
         p = mActors;
         for (int i = 0; i < (int)mCount; i++) {
-            obj = (*p)->unk0;
+            obj = (*p)->mObj;
             if (obj->hasActorStatus(target) != 0) return 1;
             p++;
         }
@@ -172,7 +162,7 @@ int cf::CChainMember::CheckCondition(int target, int check) {
     obj = 0;
     p = mActors;
     for (int i = 0; i < (int)mCount; i++) {
-        obj = (*p)->unk0;
+        obj = (*p)->mObj;
         if (obj->hasActorStatus(target) == 0) return 0;
         p++;
     }
@@ -180,8 +170,8 @@ int cf::CChainMember::CheckCondition(int target, int check) {
 }
 
 
-// If the counter is positive, runs chain update steps and resets it.
-void cf::CChainCounter::drain() {
+// Shows the total damage at the end of the chain.
+void cf::CChainCounter::showTotal() {
     if (mValue > 0) {
         requestCancelChain();
         CUIWindowManager::getInstance();
@@ -192,16 +182,14 @@ void cf::CChainCounter::drain() {
 }
 
 
-// Copies the owner's arts-param tuning values into the 3x8 slot table and
-// marks it enabled.
-void cf::CChainTemp::saveSlots(cf::CfObjectActor* owner){
+void cf::CChainTemp::saveRecasts(cf::CfObjectActor* owner){
     cf::CArtsSet* arts = owner->getArtsSet();
     for (int i = 0; i < 3; i++) {
         for (int j = 0; j < 8; j++) {
             if (arts->getArtsSlotRC((short)i, (short)j) != 0) {
-                mSlots[i][j] = ((cf::CAttackParam*)arts->getArtsParamRC2(i, j))->mRecastLeft;
+                mRecasts[i][j] = ((cf::CAttackParam*)arts->getArtsParamRC2(i, j))->mRecastLeft;
             } else {
-                mSlots[i][j] = 0.0f;
+                mRecasts[i][j] = 0.0f;
             }
         }
     }
@@ -209,15 +197,13 @@ void cf::CChainTemp::saveSlots(cf::CfObjectActor* owner){
 }
 
 
-// Writes the 3x8 slot table back into the owner's arts-param tuning values
-// and clears the enable flag.
-void cf::CChainTemp::restoreSlots(cf::CfObjectActor* owner){
+void cf::CChainTemp::restoreRecasts(cf::CfObjectActor* owner){
     if (!mEnabled) return;
     cf::CArtsSet* arts = owner->getArtsSet();
     for (int i = 0; i < 3; i++) {
         for (int j = 0; j < 8; j++) {
             if (arts->getArtsSlotRC((short)i, (short)j) != 0) {
-                ((cf::CAttackParam*)arts->getArtsParamRC2(i, j))->mRecastLeft = mSlots[i][j];
+                ((cf::CAttackParam*)arts->getArtsParamRC2(i, j))->mRecastLeft = mRecasts[i][j];
             }
         }
     }

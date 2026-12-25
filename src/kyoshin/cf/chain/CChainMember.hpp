@@ -13,9 +13,9 @@ namespace cf {
     // TU whose CChain ctor constructs the member).
     class CChainMember {
     public:
-        CChainActor* mActors[0x38]; //0x0
+        CChainActor* mActors[0x38]; //0x0 in the order of their turns
         u32 mCount;                 //0xE0
-        u8 mFlag;                   //0xE4
+        u8 mIsMemberRemoved;        //0xE4 a member died or left: the chain ends. name-guess
         //0xE8: vtable
 
         CChainMember() { Clear(); }
@@ -45,21 +45,22 @@ namespace cf {
             }
         }
         // name-guess: points every member at the same target.
-        void setRunKeys(int key) {
+        void setTargetIds(int key) {
             for (int i = 0; i < (int)mCount; i++) {
-                mActors[i]->setRunKey(key);
+                mActors[i]->setTargetId(key);
             }
         }
         inline void clearStatus(u32 status);
         void SweepDead();
         void UpdateAll();
         void PushBack(cf::CChainActor* p);
-        int RemoveKey(u32 key);
-        void StepTargets(int target);
-        int HasCount(int key);
-        cf::CChainActor* FindKey(cf::CfObjectActor* key);
-        int CheckCondition(int target, int check);
-        void LinkList(int target, int index);
+        // name-guess: the six below.
+        int removeObject(u32 key);
+        void setChainModes(int target);
+        int hasChara(int key);
+        cf::CChainActor* findActor(cf::CfObjectActor* key);
+        int checkStatus(int target, int check);
+        void bindEffects(int target, int index);
     };
 
     // name-guess: locks or frees every listed actor and keeps the state.
@@ -67,6 +68,6 @@ namespace cf {
         for (reslist<CChainActor*>::iterator it = mChainActorList.begin(); it != mChainActorList.end(); ++it) {
             (*it)->setMoveLock(lock);
         }
-        unk1DA8[0] = lock;
+        mIsMoveLocked = lock;
     }
 }

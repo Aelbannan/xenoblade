@@ -34,8 +34,8 @@ void spawnOpenEffect(cf::CfObjectImplTbox* impl, const ml::CVec3* pos) {
     if (impl->mDriver != nullptr) {
         int type = 46;
         int mode = 217;
-        if (impl->mDriver->mTarget[0]->mVec3C0.y > -4.0f ||
-            impl->mDriver->mTarget[0]->field4F8 < 0.9f) {
+        if (impl->mDriver->mTarget[0]->mVelocity.y > -4.0f ||
+            impl->mDriver->mTarget[0]->mWaterDepth < 0.9f) {
             type = 45;
             mode = 216;
         }
@@ -88,19 +88,19 @@ void cf::CfObjectImplTbox::tickState0() {
     }
     cf::CActParamAnimGame* target = obj->mTarget[0];
 
-    if (target->field4EC & 2) {
+    if (target->mMoveFlags & 2) {
         mState++;
 
-        if (target->mVec3C0.y < 0.001f) {
+        if (target->mVelocity.y < 0.001f) {
             // CfObjectModel hides the virtual function with one of its own.
             spawnOpenEffect(this, static_cast<cf::CfObject*>(obj)->getPosVector());
         }
 
         if (mDriver->mModelData != 0) {
-            target->field504 = 0.1f;
-            target->field50C = 0.4f;
+            target->mSwimHeightOverride = 0.1f;
+            target->mSwimDepthOverride = 0.4f;
         }
-    } else if (target->field0C.test(2)) {
+    } else if (target->mFlags.test(2)) {
         attachChildEffect(this);
     }
 }

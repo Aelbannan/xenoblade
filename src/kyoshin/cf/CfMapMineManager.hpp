@@ -19,7 +19,6 @@
 
 #include "kyoshin/cf/CItemImpl.hpp"  // item-impl virtual interface (owner)
 
-// External runtime / game functions (retail-unmangled symbols)
 #include "kyoshin/plugin/ocBdat.hpp"  // getBdatStringColumnValue (owner)
 #include "kyoshin/CUICfManager.hpp"
 class CScn;
@@ -37,7 +36,6 @@ struct CfSpawnRecord;
 UnkClass_805764CC* getInstance();
 
 
-// External data (retail linker symbols)
 extern u16 gmMapId;                 // sbss: current area id
 extern u16 gmAreaId;                 // sbss: current area sub-id
 

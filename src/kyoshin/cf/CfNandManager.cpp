@@ -32,7 +32,7 @@ CfNandPartySnapshot gCfNandPartySnapshot;
 cf::CfNandManager* gpCfNandManager;
 unsigned char gCfNandFileEventPending;
 unsigned char gNandTeardownByte;
-unsigned short gNandEventStatus; // name-guess: u16 NAND file-event status bitset; no retail name at 0x8066476E
+unsigned short gNandEventStatus;  // name-guess: status bits of the last file event
 enum CfNandCaptureState {
     NAND_CAPTURE_IDLE = 0,
     NAND_CAPTURE_ARMED = 1,
@@ -41,9 +41,10 @@ enum CfNandCaptureState {
 };
 unsigned short gCfNandCaptureState;
 unsigned short gNandTeardownFlag;
-// name-guess: loaded from save image slot[0x66] in NandRestore, mirrored into gmPauseFlags 0x8000 and cleared by CfGameManager after load; no retail name found (map/KB searched).
+// name-guess: read from the save image in NandRestore, copied to gmPauseFlags 0x8000 and cleared by CfGameManager after
+// the load
 unsigned short gCfNandRestoredEventFlag;
-unsigned int gNandDirEntryCount; // name-guess: nand.readdir entry count; no retail name at 0x80664778
+unsigned int gNandDirEntryCount;  // name-guess: number of entries that nand.readdir found
 u8* gpCfNandCaptureBuf;
 u8* gpCfNandCaptureBufTail;
 
@@ -137,10 +138,7 @@ reslist<cf::TboxInfo>* getTboxInfoList();
 char* sNandSaveFileStem = "monado";
 extern u8 gmVoiceFlag5D;
 
-// The retail constructor is emitted at the head of the unit; its flat name is
-// the MWCC spelling of CfNandManager().  Keep the member-initialization order
-// of the original: queue storage, ring metadata, pending event, status words,
-// the move hook, then the manager/capture globals.
+// The order of the initializations is that of the members.
 cf::CfNandManager::CfNandManager(void* arg)
     : CTTask<cf::CfNandManager>(), IWorkEvent(), IScnRender(),
       mImageBuf(0) {
@@ -204,9 +202,7 @@ void cf::CfNandManager::Move() {
     if (mMoveHook != nullptr) (this->*mMoveHook)();
 }
 
-// --- hard-symbol stubs (scaffold_hard_symbols) ---
-// Address of the shared party-snapshot block (read by CfGameManager and the
-// status/save windows).
+// The party block of the image, for CfGameManager and the status and save windows.
 CfNandPartySnapshot* NandPartySnap() {
     return &gCfNandPartySnapshot;
 }
@@ -868,11 +864,7 @@ int CfNandSaveImage::apply() {
     return ok;
 }
 
-// Retail US 0x8024058C: apply the +0x5C save image (CfNandSaveImage::apply), then
-// operator-delete it. The in-progress flag at gNandTeardownFlag is armed
-// around the apply so CSysWinScenarioLog can poll the teardown.
-// Free function: the retail caller (CfGameManager::resetBattlePresentation)
-// passes nothing in r3. Formerly the dtk placeholder name __dt__8023E448.
+// Applies the image that was loaded and frees it. gNandTeardownFlag is set meanwhile, CSysWinScenarioLog reads it.
 int cf::CfNandManager::applyPendingImage() {
     u8* none = 0;
     u8* img = gpCfNandManager->mImageBuf ? gpCfNandManager->mImageBuf : none;
@@ -1156,8 +1148,8 @@ static inline int NandMakeEmptyImage(u8* buf) {
     return 1;
 }
 
-// name-guess: build the two images in the manager's own buffer. Retail numbers the buffer
-// of the blank image one inline level deeper than a direct call here gives.
+// name-guess: build the two images in the manager's own buffer. Retail numbers the buffer one inline level deeper than
+// a direct call gives.
 inline int cf::CfNandManager::makeDummyImage() { return NandMakeDummyImage(allocImageBuf()); }
 inline int cf::CfNandManager::makeEmptyImage() { return NandMakeEmptyImage(allocImageBuf()); }
 
@@ -1276,8 +1268,8 @@ void cf::CfNandManager::flushEvents() {
             nand.remove(fileName.c_str());
             return;
         } else if (type == 14) {
-            // Retail compares the type with 14 and does nothing with the answer. What was set
-            // here is a guess: the constant condition of request 33 leaves the same trace.
+            // The type is compared with 14 and nothing follows. What was set here is a guess: the constant condition of
+            // request 33 leaves the same trace.
             bool canCheck = true;
             if (canCheck) {
             }

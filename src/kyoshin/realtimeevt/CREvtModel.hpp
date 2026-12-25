@@ -1,15 +1,7 @@
 #pragma once
 
-/**
- * @file CREvtModel.hpp
- * cf::CREvtModel - base class of the realtime-event model objects
- * (RTTI "cf::CREvtModel", derives from cf::CREvtObj, kind 3).
- *
- * Derived classes: cf::CREvtModelMap, cf::CREvtModelObj, cf::CREvtModelPc
- * (each also derives from IWorkEvent). The vtable (0x8053167C) and the base
- * list (0x805316C0) are emitted by CREvtModel.cpp; getModel and load are
- * defined in CTaskREvtSequence.cpp (retail text order).
- */
+// Base of the models of an event (kind 3): cf::CREvtModelMap, cf::CREvtModelObj and cf::CREvtModelPc. Two of its
+// virtuals are defined in CTaskREvtSequence.cpp.
 
 #include <types.h>
 #include "kyoshin/realtimeevt/CREvtObj.hpp"
@@ -76,7 +68,7 @@ public:
     int isParamFlag10();
     void setupShadow(CScnItemModel* pModel);
     void applyHideParts(CScnItemAnim* anim, CScnItemModel* pModel, int flag);
-    // Event-sequence hooks, defined in CTaskREvtSequence.cpp (retail text order).
+    // Defined in CTaskREvtSequence.cpp.
     int releaseAfterLastStep();
     void insertIntoModelList();
     int isLoadDue(s32* out);

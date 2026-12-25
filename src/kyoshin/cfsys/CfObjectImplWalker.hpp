@@ -30,9 +30,8 @@ namespace cf { class CfObjectMove; class CtrlBase; }
 
 // isGlobalCamFlagSet__Fi: presentation/event flag-bit probe (mangled C++ match).
 
-// Global-scope data symbols (MWCC does not mangle global variable names).
 
-// Random helper (C++ linkage; mangles to retail mtRand__Q22ml4mathFi).
+
 namespace ml {
 namespace math {
 int mtRand(int n);

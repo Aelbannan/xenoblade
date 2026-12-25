@@ -6,9 +6,7 @@
 #include "monolib/monolib_types.hpp"
 #include "monolib/math/FloatUtils.hpp"  // H3 label-owner decl (ml::epsilon)
 
-// C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-// nw4r db Warning() file/message rodata strings (retail .data).
-//Some type of view frustum?
+// Some kind of view frustum?
 struct CCullFrustum{
     enum Flags{
         FLAG_0 = 1 << 0,

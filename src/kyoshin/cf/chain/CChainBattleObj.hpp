@@ -2,11 +2,8 @@
 
 #include <types.h>
 
-// Helper types for the battle objects the chain code reaches through its
-// actors. Split out of CChainTimer.hpp so the chain headers can share them
-// without defining CChainTimer ahead of CChainMember: MWCC emits a TU's weak
-// vtables in reverse class-definition order, and retail CChain.o holds
-// CChainChance, CChainTimer, CChainMember, CChainActor in that order.
+// Types that the chain needs of the objects in a battle. A header of its own, as CChainTimer has to be declared behind
+// CChainMember: that gives the order of the vtables in CChain.cpp.
 namespace cf {
     class CArtsSet;
     class CArtsParam;

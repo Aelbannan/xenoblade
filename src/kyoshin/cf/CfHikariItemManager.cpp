@@ -33,16 +33,7 @@ cf::CfHikariItemManager::CfHikariItemManager() {
     if (CLibStaticData::getStaticFileData("HIKARI", &handle, 0)) {
         nw4r::g3d::ResFile resFile(handle.data);
         resFile.Init();
-        // off is the byte offset into the +0x1114 tex-object region.  The two
-        // GX calls deliberately index differently (i*0x20 vs off) so MWCC does
-        // NOT CSE the texobj address across GXInitTexObj - retail recomputes
-        // it (add;addi) per call.
-        int off;
-        int i;
-        for (i = 0, off = 0; i < 4; i++, off += 0x20) {
-            // Declaration order drives the stack slots (4-byte locals top-down):
-            // img 0x20, minLod 0x1c, maxLod 0x18, fmt 0x14, tex 0x10,
-            // w 0xc, h 0xa, mipmap 0x8 - retail's exact layout.
+        for (int i = 0; i < 4; i++) {
             void* img;
             f32 minLod, maxLod;
             GXTexFmt fmt;
@@ -52,9 +43,6 @@ cf::CfHikariItemManager::CfHikariItemManager() {
             tex.GetTexObjParam(&img, &w, &h, &fmt, &minLod, &maxLod, &mipmap);
             GXInitTexObj(&mTexObjs[i], img, w, h, fmt,
                          GX_CLAMP, GX_CLAMP, mipmap);
-            // Non-const sdata2 float: the load must sit after GXInitTexObj
-            // (a call could modify it), so MWCC schedules it at first use and
-            // fmr's the other two LOD args - exactly the retail lfs/fmr run.
             GXInitTexObjLOD(&mTexObjs[i], GX_LINEAR,
                             GX_LINEAR, 0.0f, 0.0f,
                             0.0f, GX_FALSE, GX_FALSE, GX_ANISO_1);

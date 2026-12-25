@@ -111,8 +111,7 @@ public:
     virtual int vfunc50() { return (mCtrlFlags >> 22) & 1; }
     virtual int isTboxRequested() { return (mCtrlFlags >> 23) & 1; }
 
-    // name-guess: no copy survives in retail. Their constants come before
-    // updateInput's in .sdata2, so they were defined ahead of it.
+    // name-guess: inlined everywhere. Evidence: their constants stand in the pool in front of those of updateInput.
     f32 getStickX();
     f32 getStickY();
 

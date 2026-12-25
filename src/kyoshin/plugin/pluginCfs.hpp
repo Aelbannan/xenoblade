@@ -8,9 +8,6 @@
 
 void pluginCfsRegist();
 
-// ml::CVec3 is already complete when the catalog include closure pulled
-// monolib/math; a second body here is a MWCC redefinition. Pointer uses
-// only need a forward declaration (zero__Q22ml5CVec3 lives on the math type).
 namespace ml {
 struct CVec3;
 } // namespace ml

@@ -22,17 +22,14 @@ cf::CfGimmickItem::StateFunc cf::CfGimmickItem::sStateFuncs[6] = {
 };
 
 cf::CfGimmickItem::CfGimmickItem(int rowId) {
-    // Per-slot column names; the leading letter is rewritten for each slot
-    // ('A'..'C'). Function scope matters: MWCC lets stores through a pointer
-    // alias a file-scope table, but not a local static, and retail keeps both
-    // name pointers live across the letter stores.
+    // Column names, the first letter is replaced for each slot ('A' to 'C'). A static of the function: a table at file
+    // scope is read again after each write.
     static char* sGimmickBdatColumnNames[2] = { "A_Item", "A_Lost" };
 
     this->mGimmickType = GIMMICK_ITEM;
 
     CBdat* mgr = CBdat::getInstance();
-    // Retail keeps the bdat table handle in a dedicated frame slot and
-    // reloads it for every column read (its address escapes below).
+    // The handle is read again for every column, its address is passed on below.
     BdatHeader* bdat = ::cf::CfBdat::spCurItemGmFileData;
     this->mRowId = rowId;
 

@@ -6,8 +6,7 @@ namespace cf{
 
     class CfObject;
 
-    // Factory-manager callbacks; the manager passes the spawned/removed object
-    // (retail reads it from r4, see the slot-4 call in teardown's queue drain).
+    // Told about objects that were created or removed.
     class IFactoryEvent{
     public:
         virtual ~IFactoryEvent(){}

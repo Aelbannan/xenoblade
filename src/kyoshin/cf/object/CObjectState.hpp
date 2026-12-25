@@ -6,9 +6,6 @@ namespace cf {
     //min size: 0x10
     class CObjectState {
     public:
-        // Inline base ctor: retail inlines it into every CfObject-family
-        // ctor (stw 0 at +0x04/+0x08/+0x0C ahead of the derived vptr store;
-        // MWCC drops this level's own vptr store as dead).
         CObjectState() : unk4(0), unk8(0), unkC(0) {}
 
         virtual void setStateBitMask(u32 bits) { unk4 |= bits; }  //0x8
@@ -36,11 +33,9 @@ namespace cf {
             }
             return (unkC & (u32)mask) != 0;
         }  //0x28
-        // Two parameters: the retail body reads r5 and the ordinary callers
-        // (pluginEve onTalk/onTalkEnd, CtrlNpc, ocUnit, CArtsInfo) set it. The
-        // child-link sites dispatch through a scene-item interface whose 0x2C
-        // slot takes one argument (see docs/MWCC_CASES.md "cf::CfObject slots
-        // whose retail callers and callee disagree").
+        // The callers disagree on the second parameter: pluginEve, CtrlNpc, ocUnit and CArtsInfo set it, those that go
+        // through a scene item interface do not (see docs/MWCC_CASES.md "cf::CfObject slots whose retail callers and
+        // callee disagree").
         virtual int setStateBitMask0(int mask, int flag) {
             // State query: slot 0x28 (checkStateFlagsC) is a gate check; slot
             // 0x24 (checkStateFlags8) tests the requested state bit. flag

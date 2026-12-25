@@ -13,16 +13,10 @@
 #include "monolib/math/FloatUtils.hpp"
 #include "kyoshin/CTaskGame.hpp"
 
-// The retail CfPadTask.o split object carries NO data sections -- the class
-// statics live in the retail data object (split1.s .sbss / .bss) and are
-// referenced from this TU as plain (undefined) symbols with the exact retail
-// mangled names (config symbols.txt). Not defining them here keeps this TU
-// free of .sbss/.bss content; the linker resolves the references to the
-// retail data object.
+// The static members are defined elsewhere, this file has no data of its own.
 
-// Retail TU-local .sdata2 pool order is 0.0f, 0.3f, 0.5f, 1.0f, 0.7f: an
-// earlier TU helper (dead-stripped at link) registered 0.3f before the
-// live 0.5f/1.0f literals.
+// name-guess, stripped. Evidence: 0.3f stands in the pool between 0.0f and the 0.5f and 1.0f of the functions below,
+// which do not use it.
 float CfPadTaskPoolHelper() { float a = 0.0f; float b = 0.3f; return a + b; }
 
 namespace cf {

@@ -26,7 +26,7 @@ namespace cf{
         /* 0x1C */ float mCueTimer;   // frames since the cue appeared
         /* 0x20 */ union {
             u32 mCueRaw;
-            // Effect that announces the button. The typed access gives retail's order of the stores.
+            // Effect that announces the button.
             CfObjectEff* mCue;
         };
         /* 0x24 */ volatile u32 mFlags; // volatile: retail reloads the flag word after every test (open, see followups)

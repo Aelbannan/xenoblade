@@ -1,7 +1,6 @@
 #include "kyoshin/plugin/pluginGame.hpp"
 
-// name-guess: retail .data:0x80533490 is an anonymous PluginFuncData array
-// {{"cmd", game_cmd}, {0, 0}}; no name exists for it in any region's symbols.txt.
+// name-guess
 static PluginFuncData sGameFuncData[2] = {
     { "cmd", game_cmd },
     { 0, 0 },

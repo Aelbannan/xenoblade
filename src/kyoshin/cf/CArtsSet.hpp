@@ -8,15 +8,8 @@ namespace cf {
     class CfObjectActor;
     struct CtrlObjectParamArtsState;
 
-    // Arts record (size 0x88). The vptr follows the 0x84 bytes of members
-    // (MWCC places it where the first virtual is declared), so call sites
-    // dispatch as lwz r12, 0x84(rX) / lwz r12, 0x8(r12) / bctrl.
-    // clearArtsRecord is the key function: CArtsParam.o emits the vtable.
-    //
-    // Records are copied by the implicit memberwise operator= (CActorParam
-    // copyArtsSetBlock / copyAtkSetBlock): mName goes through
-    // FixStr::operator= (strlen to +0x20, then strcpy), the vptr is skipped,
-    // and 0x3F / 0x71 are alignment padding that the copy never touches.
+    // Values of an art. Size 0x88, the vtable pointer is at 0x84, behind the members. clearArtsRecord is the first
+    // virtual, so CArtsParam.cpp emits the vtable. Records are copied member by member by the implicit operator=.
     class CAttackParam {
     public:
         ml::FixStr<32> mName; // 0x00 (mLength at 0x20)
@@ -136,14 +129,12 @@ namespace cf {
         const char* getHelpText() const { return mHelp != NULL ? mHelp : ""; }
 
         virtual void clearArtsRecord();      // +0x08
-        // +0x0C returns full-word: both retail callers use the bctrl result
-        // with no rlwinm extend (CtrlAct.s getRecast subi/mullw direct;
-        // CActorParam.s xoris direct).
+        // int: both callers use the result without a conversion.
         virtual int getArtsLevel();       // +0x0C
         virtual void setArtsLevel(int val); // +0x10
         virtual float getRecast();     // +0x14 recast time at the art's level
 
-        // BDAT column "arts_type". Retail compares it as an int everywhere.
+        // BDAT column "arts_type". An int, as all comparisons are signed.
         int getArtsType() const { return mArtsType; }
 
         // name-guess: arts gauge the art uses up. Retail keeps the value in a temporary of its own.
@@ -189,8 +180,7 @@ namespace cf {
         virtual void setArtsLevel(int val); // +0x10 *mLearnState byte = val
     };
 
-    //size: 0x38. The implicit copy moves unk0 and unk2 as halfwords and the
-    // slot grid as one 0x30-byte block (retail copyArtsSetBlock).
+    // Size 0x38. The two u16 are copied one by one, the slots as one block.
     struct _sArtsSet {
         u16 unk0;               // 0x0: active slot row
         u16 unk2;               // 0x2
@@ -225,9 +215,8 @@ namespace cf {
         CArtsParam mArtsParams[3][8]; //0x38: row x column
     };
 
-    // 0xC-byte header of CAttackSet (cleared by resetAttackSetArts).
-    // The first 8 bytes are one array (copied as a single block by the
-    // implicit CAttackSet::operator=, retail copyAtkSetBlock).
+    // Header of CAttackSet (cleared by resetAttackSetArts). Its first 8 bytes are one array, they are copied as one
+    // block.
     struct _sAttackSet {
         u16 mArtsIds[6]; // arts id per attack slot
     };

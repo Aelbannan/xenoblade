@@ -1,8 +1,6 @@
 #include "kyoshin/cf/CActParamAnimGame.hpp"
 #include "kyoshin/action/CActParamAnim.hpp"
-// Auto-scaffolded catalog TU for kyoshin/cf/CtrlNpc
 #include "kyoshin/code_800A3B24.hpp"
-// Replace stubs with high-level C/C++ during decomp.
 
 #include "kyoshin/harness_catalog.hpp"
 #include "monolib/scn/CScn.hpp"
@@ -97,9 +95,7 @@ void cf::CtrlNpc::updateInput() {
     updateTalk();
 }
 
-// Run the step of the current action (mBusyState indexes the tables) and hand the new face angle to the object.
-// Settle the search model: while one of its two rates is between 0 and 1, start it again. Inlined after every
-// step, as in retail.
+// Starts the search model again while one of its two rates is between 0 and 1. Inlined after every step.
 inline void cf::CtrlNpc::settleSearchModel() {
     if (this->mMoveObj->mModel != 0 &&
         ((0.0f < this->mMoveObj->getAppearAlpha() &&
@@ -134,7 +130,7 @@ void cf::CtrlNpc::updateAction() {
             }
         }
     } else if ((this->mCtrlFlags & 0x10) != 0) {
-        // Kept as an int, as in retail.
+        // An int, a bool changes the code.
         int ready = this->mMoveObj->isMoveAllowed();
         if (ready == 0) {
             CScnItemModel* s = this->mMoveObj->mModel;
@@ -402,7 +398,7 @@ void cf::CtrlNpc::updateTalk() {
 // Walk along `count` points between two times of the day (script movePoint), then turn to `angle` (degrees,
 // 360 = leave it).
 void cf::CtrlNpc::movePoints(u32 begin, u32 end, int count, const ml::CVec3* points, f32 angle) {
-    // Retail computes the frame count before any store.
+    // Computed before anything is stored.
     mWindowFrames = (s16)((end - begin) * 60);
     mWindowBegin = begin;
     mWindowEnd = end;
@@ -598,9 +594,7 @@ void cf::CtrlNpc::turnToTarget() {
     const ml::CVec3* posf =
         this->mMoveObj->getPosVector();
     const ml::CVec3* tgt = &this->mTargetPos;
-    // Subtracted into a temporary and copied by component, as in retail.
-    ml::CVec3* posm = const_cast<ml::CVec3*>(posf);
-    ml::CVec3 v = *tgt - *posm;
+    ml::CVec3 v = *tgt - *posf;
     f32 heading;
     // Far: aim at the target; close: wander.
     f32 radSq = 0.8f * (this->mWalkRadius * this->mWalkRadius);
@@ -614,7 +608,7 @@ void cf::CtrlNpc::turnToTarget() {
     } else {
         // Continue the current turn while the timer runs.
         if (this->mWanderTimer != 0) {
-            // Retail converts the random number before the virtual call.
+            // The random number is converted before the call.
             f32 rnd = ml::math::mtRand(60);
             f32 base = 180.0f + this->mMoveObj->getRotYDeg();
             heading = base + rnd;
@@ -669,7 +663,7 @@ void cf::CtrlNpc::updateMovement() {
     }
     this->mMoveRate = this->mMoveObj->getMoveSpeedRate();
     if (this->mWaitTimer <= 0) {
-        // Loaded once for the store and the test, as in retail.
+        // One local for the store and the test.
         s16 de = this->mWalkIdleTime;
         this->mTurnTimer = de;
         this->mWaitTimer = 0;
@@ -974,7 +968,7 @@ int cf::CtrlNpc::approachTarget() {
             // halving the remaining distance correction.
             target = (this->mMoveFactor - 0.1f) * ((len - 0.2f) / 2.0f) + 0.1f;
         }
-        // z is evaluated before x, as in retail.
+        // z is computed before x.
         f32 vz = diff.z;
         f32 idx = nw4r::math::Atan2FIdx(diff.x, vz);
         this->mMoveRate = target;

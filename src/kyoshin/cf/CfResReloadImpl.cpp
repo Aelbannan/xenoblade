@@ -26,10 +26,6 @@
 #include <string.h>
 
 
-// Retail ctor symbol __ct__cf_CfResReloadImpl uses the legacy flattened
-// mangling, which a real member ctor cannot reproduce (MWCC would emit
-// __ct__Q22cf15CfResReloadImplF...); names starting with "__" are emitted
-// verbatim, so the literal name is used (same as the CREvtObj precedent).
 CfResReloadImplPMF sCfResReloadImplStepTable[4] = {
     &cf::CfResReloadImpl::runReloadDrive,
     &cf::CfResReloadImpl::advanceReload,
@@ -49,9 +45,7 @@ int cf::CfResReloadImpl::isReady() const {
 // An enemy that only waits for mLoadDelay counts as loaded when its archive is
 // in memory.
 int cf::CfResReloadImpl::isModelLoaded() const {
-    // Retail hoists the parent load above the LR spill, keeps it in one
-    // register for both flag-word tests, then reloads it only after the
-    // lookup call.
+    // One local for both tests; mObject is read again after the call.
     cf::CfObjectMove* p = mObject;
     if ((p->mKindFlags & cf::CfObject::KIND_ENE) && mLoadDelay > 0.0f &&
         mState == 1 && (p->mLoadFlags & cf::CfObject::LOAD_MODEL)) {
@@ -210,8 +204,7 @@ void cf::CfResReloadImpl::runReloadDrive() {
     if (!(mObject->mObjectFlags & cf::CfObject::OBJ_VISIBLE)) {
         return;
     }
-    // Const view: retail reloads mLoadFlags for the store instead of reusing
-    // the tested copy (a const load is never CSE'd with a plain one).
+    // A const reference: the flags are read again for the change.
     const u32& f6c = mObject->mLoadFlags;
     if (f6c & cf::CfObject::LOAD_UNLOAD) {
         mObject->mLoadFlags &= ~(cf::CfObject::LOAD_REQUEST | cf::CfObject::LOAD_UNLOAD);
@@ -245,10 +238,9 @@ void cf::CfResReloadImpl::runReloadDrive() {
     }
     int ret;
     if (altLoad != 0) {
-        // retail hardcodes 4 here (li r4,0x4), overriding p
+        // Always 4 here, not p.
         ret = CfRes::tryDelegateLoad1(v, 4);
     } else {
-        // retail passes p in r4 (no reload before the call)
         ret = CfRes::tryDelegateLoad0(v, p);
     }
     ResInfoEntry* found = 0;
@@ -289,7 +281,7 @@ void cf::CfResReloadImpl::runReloadDrive() {
 // State 1: when the archive is in memory and mLoadDelay has passed, build the
 // model and the motion file, bind the effect archive and show the object.
 void cf::CfResReloadImpl::advanceReload() {
-    // retail signs the index (lha) when passing it straight through
+    // The index is passed on signed.
     ResInfoEntry* entry = CfRes::tryGetEneNpcEntry((s16)mEntryIndex);
     int ok = 1;
     u32 f6c = mObject->mLoadFlags;
@@ -356,7 +348,6 @@ void cf::CfResReloadImpl::advanceReload() {
             formatToken(name, entry->mResId, 1, 0);
             u8* slot1C = entry->mInfo->getMotionData(entry);
             mObject->mMotionData = slot1C;
-            // three-arg call: getD80Flag result lands in r3 like retail
             mObject->mMotion =
                 initMcaFile(CfRes::getScene(), mObject->mMotionData, name.c_str());
         }
@@ -377,8 +368,6 @@ void cf::CfResReloadImpl::advanceReload() {
 mObject->setTransparency(1.0f);
     }
     mObject->setupModel();
-    // Both stores and the parent read pin retail's order:
-    // stb 1e / lwz parent / sth 1c
     mHoldTime = 0;
     cf::CfObjectMove* pv = mObject;
     mReloadDelay = 0;
@@ -399,7 +388,6 @@ mObject->setTransparency(1.0f);
     if (mObject->mKindFlags & cf::CfObject::KIND_NPC) {
         mObject->startAct(mObject->mActId, 0, -1, 1);
     }
-    // x & -3 lowers to the retail wrap-mask rlwinm(0,31,29)
     mObject->mLoadFlags &= -3;
     if (mObject->mModel != 0) {
         mObject->mModel->setEyeState(0);
@@ -408,10 +396,8 @@ mObject->setTransparency(1.0f);
         cf::CfObjectMove* p = mObject;
         cf::CfObjectEne* ene = static_cast<cf::CfObjectEne*>(p);
         if (ene->mSpawnFlags & 0x6) {
-            // retail performs no null check on field_98 here
+            // mModel is not tested for null.
             p->mModel->setHideWhenCulled(0);
-            // fresh parent load: retail does not keep the pointer live
-            // across the virtual call above
             mObject->fadeIn(2.0f);
         }
     }
@@ -434,8 +420,6 @@ void cf::CfResReloadImpl::tickReloadState() {
             return;
         }
     }
-    // r5: parent +0x64 bit 27, forced to 1 when the +0xC4 sub-object's +0x0C
-    // has bit 16 or bit 6 set.
     int skipReload = (mObject->mKindFlags >> 27) & 1;
     if (mObject->mTarget[0] != 0) {
         if (mObject->mTarget[0]->mFlags.test(0x10000) || mObject->mTarget[0]->mFlags.test(0x40)) {
@@ -445,8 +429,7 @@ void cf::CfResReloadImpl::tickReloadState() {
     if (obj != 0) {
         if (mObject->mObjectFlags & cf::CfObject::OBJ_VISIBLE) {
             if (skipReload == 0) {
-                // Const accessor read: retail re-loads 45CA for the clear below
-                // (the const-path load is not CSE-merged with the RMW).
+                // A const function: the flags are read again for the change.
                 if (!obj->testSpawnFlags(0x6)) {
                     obj->mSpawnFlags &= 0xFFFE;    // Set flag bit 0 unless the +0xC4 sub-object (+0x0C bit 1) or the object's
                     // own +0x3374 bit 15 suppresses it.

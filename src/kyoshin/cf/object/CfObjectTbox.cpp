@@ -16,9 +16,6 @@ using namespace cf;
 // resource is replaced by a CfResTboxImpl.
 cf::CfObjectTbox::CfObjectTbox() {
     field_73C = 0;
-    // The +0xB0 resource is a CfResTboxImpl (vptr at +0x10, deleting dtor at
-    // slot +0x08); delete emits the retail li r4,1 + virtual dispatch, and
-    // its null guard is retail's second beq (single cmpwi, two beqs).
     if (mRes != 0) {
         delete mRes;
         mRes = 0;
@@ -29,10 +26,7 @@ cf::CfObjectTbox::CfObjectTbox() {
     mRes = new (CfRes::getAllocHandle()) CfResTboxImpl(this);
 }
 
-// Member dtor: MWCC emits the vtable restore, the CfObjectObj base dtor
-// call and the delete-flag wrapper.
 cf::CfObjectTbox::~CfObjectTbox() {
-    // Run the CfObject cleanup routine; MWCC then emits the base dtor + deletion.
     release();
 }
 

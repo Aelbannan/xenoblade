@@ -14,25 +14,14 @@ class CActParamData;
 // defined in CActorParam.cpp).
 //
 
+
 namespace cf { class CfObjectActor; struct CBattleStateEntry; }
 void releaseVisionSlot(cf::CfObjectActor* actor, const cf::CBattleStateEntry* entry);   // vision slot release
 
 namespace cf {
     class CVisionSlot;
-    // size: 0x45C0
-    //
-    // Hierarchy (retail __vt__Q22cf13CfObjectActor, four RTTI groups):
-    //   +0x0000 CActorParam  : CActorState (+0x0, 1 slot), CBattleState (+0x8,
-    //                          32 slots, then CActorParam's own 181-slot tail)
-    //   +0x3380 CAIAction    (2 slots, offset-to-top -0x3380)
-    //   +0x3E9C CfObjectMove : CfObjectModel : CfObject : CObjectParam :
-    //                          CObjectState (offset-to-top -0x3E9C)
-    // MWCC appends the virtuals a class declares to the vtable group of its
-    // LAST base (here CfObjectMove's), so the CfObjectActor tail (0x5A0..)
-    // follows the CfObjectMove slots. Overrides of slots that already have an
-    // offset-0 entry (the CActorParam tail) get no new slot; overrides of
-    // CfObjectMove-chain slots get a direct tail slot plus an @16028@ thunk,
-    // and overrides of CBattleState slots get @8@ thunks.
+    // A character or enemy that fights. Size 0x45C0: CActorParam at 0, CAIAction at 0x3380, CfObjectMove at 0x3E9C. The
+    // virtuals that this class adds (from 0x5A0 on) follow those of CfObjectMove, its last base.
     class CfObjectActor : public CActorParam, public CAIAction, public CfObjectMove {
     public:
         CfObjectActor();
@@ -58,8 +47,8 @@ namespace cf {
             return testActorStatus(this, &state, mask);
         }
 
-        // name-guess: number of the running action (1-based, 0 for none). Retail reads it through
-        // this accessor: dispatchPadAction has its registers only with the call.
+        // name-guess: number of the running action (1-based, 0 for none). An access without the function changes
+        // dispatchPadAction.
         s32 getActionNo() { return getMove()->mActionNo; }
 
         // Character-voice play gate (defined in CCharVoiceMan.cpp).

@@ -43,9 +43,7 @@ namespace cf {
         CBattleStateGem entries[8];
     };
 
-    // 0x34-byte slot layout used by addGemEntry's incoming
-    // arg (r4) and by the 8-entry array at CBattleState+0x1388. Same struct
-    // shape reused for both.
+    // A status or gem effect, 0x34 bytes. For the 0x68 statuses and the eight gem effects.
     struct CBattleStateEntry {
         u32 mGiverId;      // 0x00 object id of the actor that gave the status, 0 when shared by all
         u32 mSourceKey;    // 0x04 what gave it (address of the arts, or a status id)
@@ -64,18 +62,15 @@ namespace cf {
         u16 mGroup;        // 0x2E entries with the same number end together
         u32 mFlags;        // 0x30 1 = no time limit
     };
-    // The 0x68 status entries at CBattleState+0x8. Its own memset ctor runs
-    // before the gem table's (retail __ct order), and copyStatusEntries
-    // assigns it whole (0x2a4 x 8-byte copy loop).
+    // The statuses. A struct of its own: it is cleared in front of the gem effects, and copyStatusEntries copies it in
+    // one piece.
     struct CBattleStateEntryList {
         CBattleStateEntryList() { memset(entries, 0, sizeof(entries)); }
 
         CBattleStateEntry entries[0x68];
     };
 
-    // size: 0x15D4 (retail; CActorParam members start at 0x8+0x15D4 = 0x15DC).
-    // The pointer formerly declared here as field_0x15D8 is actually
-    // CActorParam::mStatusTable (object+0x15E0), NOT a CBattleState member.
+    // Size 0x15D4.
     class CBattleState {
     public:
         // Slots 0x8/0xC/0x10/0x48/0x4C are overridden by CActorParam (which
@@ -88,7 +83,7 @@ namespace cf {
         virtual void enterStatusId(int val);  //0x14: status with default values and no time limit
         virtual void enterStatusEntry(CBattleStateEntry* entry);  //0x18: full enter-status pipeline (state machine + slot scan + copy)
         virtual void addGemEntry(CBattleStateEntry* entry);  //0x1C: one status of a gem, entries 96..103
-        virtual void clearStatusId(u32 id);  //0x20 (retail fake-Fv ABI passes id in r4)
+        virtual void clearStatusId(u32 id);  // 0x20
         virtual void removeStatusEntry(CBattleStateEntry* entry);  //0x24: ends the status of entry
         virtual void removeStatusAt(int index);  //0x28: ends the status at an index
         virtual void removeKeyedEntries(CBattleStateEntry* arg); //0x2C: remove all slots with the same mGroup
@@ -101,15 +96,15 @@ namespace cf {
         virtual void notifyEntryUpdated(CBattleStateEntry* entry); //0x48: post-update notify (base is an empty stub)
         virtual void notifyEntryRemoved(CBattleStateEntry* entry = 0); //0x4C: called for every entry that is cleared
         virtual void UnkVirtualFunc19(); //0x50
-        virtual CBattleStateEntry* getEntryByIndex(int index); //0x54: indexed entry via slot 0x38, r3 passthrough
+        virtual CBattleStateEntry* getEntryByIndex(int index);  // 0x54: entry by index
         virtual cf::CBattleStateEntry* getBuffEntry(int index); //0x58: through getBuffSlot
         virtual cf::CBattleStateEntry* getDebuffEntry(int index); //0x5C: through getDebuffSlot
         virtual cf::CBattleStateEntry* getOtherEntry(int index); //0x60: through getOtherSlot
-        virtual void copyStatusEntries(const CBattleStateEntryList* src); //0x64: copy the whole 0x1520 status array from src (retail Fv)
-        virtual CBattleStateEntryList* getEntryArray(); //0x68: base of the 0x68 status-entry array at +0x8 (retail Fv)
+        virtual void copyStatusEntries(const CBattleStateEntryList* src);  // 0x64: copies all statuses
+        virtual CBattleStateEntryList* getEntryArray();  // 0x68: the statuses
         virtual void setGemTable(const CBattleStateGem* src); //0x6C: statuses of the equipped gems (skill list table)
         virtual CBattleStateGemTable* getGemTable(); //0x70
-        virtual void* getGemRecord(unsigned long index); //0x74: mGems staging record by index (retail Fv, index in r4)
+        virtual void* getGemRecord(unsigned long index);  // 0x74: gem effect by index
         virtual void clearGemEntries(); //0x78: all gem entries
         virtual void addAntiState(u32 flags); //0x7C: column anti_state
         virtual int hasAntiState(u32 id); //0x80: whether anti_state covers this status id
@@ -149,15 +144,12 @@ bool isBattleStatusKind0(int value);
 bool isBattleEventKind3(int value);
 int isArtsUsable(u32 id, u32 flag);
 
-// Inline bodies: retail emits them once, in the first object with the vtable (CfObjectEne).
+// Inline, as they are emitted with the vtable in the first file that has it (CfObjectEne).
 inline void* cf::CBattleState::getGemRecord(unsigned long index) {
     return &this->mGems.entries[index];
 }
 inline cf::CBattleStateGemTable* cf::CBattleState::getGemTable() { return &this->mGems; }
 inline cf::CBattleStateEntryList* cf::CBattleState::getEntryArray() { return &this->mStatus; }
-// us-800b0404: retail copies 0x1520 bytes (0x2a4 * 8) from src to this->mStatus.entries
-// (offset 0x8) with a counted lwzu/stwu loop - full struct assignment of the
-// 0x1520-byte block at CBattleState+0x8.
 inline void cf::CBattleState::copyStatusEntries(const cf::CBattleStateEntryList* src) {
     mStatus = *src;
 }

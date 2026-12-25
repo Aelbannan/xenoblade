@@ -1,7 +1,6 @@
-// kyoshin/cf/CtrlPad: cf::CtrlPad (CtrlPc.hpp), CtrlRemote with lock-on aiming.
-// A file of its own: retail has its mask table and vtable before CtrlPc's vtable
-// and the tables of CtrlRemote.cpp, its RTTI strings start an 8-byte group, and
-// CtrlPc.cpp's constants start at the next 8-byte boundary after its one float.
+// cf::CtrlPad (CtrlPc.hpp): CtrlRemote with lock-on aiming. A file of its own: its table and vtable stand in front of
+// the vtable of CtrlPc and the tables of CtrlRemote.cpp, and its strings and constants start 8-byte groups of their
+// own.
 #include "kyoshin/cf/CActParamAnimGame.hpp"
 #include "kyoshin/code_800B06A4Api.hpp"
 #include "kyoshin/cf/CfCamBase.hpp"

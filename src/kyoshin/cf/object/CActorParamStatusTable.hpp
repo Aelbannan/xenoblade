@@ -8,9 +8,8 @@
 // family). One copy lives in each CtrlObjectParamEntry at +0x3534; the
 // CActorParam built over that entry keeps a pointer to it at +0x15E0.
 
-// Per-0x20 block in an affinity slot: only the low byte of word and byte14
-// carry state; the rest is memset to zero. Word-granular access at +0x00
-// (retail uses lwz/stw on this field) requires a u32 member.
+// Entry of an affinity slot. Only the low byte of `word` and byte14 are used, the rest is 0. `word` is read and written
+// as u32.
 struct CPcKizunaSlotEntry {           // 0x20 bytes
     u32 word;                         // 0x00 (low byte = value)
     u16 field04;                      // 0x04 - per-entry runtime id (BDAT key)
@@ -96,7 +95,7 @@ public:
     // Clear entry idx of a slot, reload it from the passive-skill row value
     // and persist it (CPcKizunaChart.cpp).
     void StoreEntry(CPcKizunaSlot* table, int slot, int idx, int value);
-    const char* GetActiveSkillName();                  // link-stripped in retail
+    const char* GetActiveSkillName();  // stripped
 
     // code_8025FB10 accessor family.  The queries look the id up (bitmap
     // bit, then the 66-entry table), walk the entry's +0x18 chain to its

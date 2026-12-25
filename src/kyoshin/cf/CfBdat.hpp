@@ -6,17 +6,11 @@
 #include "monolib/util.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
 
-// parseTokenFile (code_800AA008.cpp; unmangled retail symbol), re-exported for
-// the CfBdat.hpp users that read bdat "resource" tokens.
-// Index of an EXwp attach tag in sBdatExwpTags (0 = none or unknown).
+// Index of an EXwp tag in sBdatExwpTags, 0 for none or an unknown one.
 int lookupExwpTag(const char* tag);
-// the CBdat static-member forms in ocBdat.hpp mangle the reloc name, so the
-// free-function forms are used here where reloc-name-exact codegen is needed.
 
 
 
-// Retail sbss bdat file-pointer globals (anonymous lbl_eu_* labels in retail).
-// The CfBdat static members are kept for the file-data assignment functions.
 extern int gCurFldMapRow;        // current fld-map BDAT row index (CfBdat.cpp)
 extern int gCachedFldMapRow;     // cached fld-map row (mirror of 80664184)
 extern BdatHeader* gQuestBdatTables[0x1C];  // per-table quest BDAT pointers (CfBdat.cpp)

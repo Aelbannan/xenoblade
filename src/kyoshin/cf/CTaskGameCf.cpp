@@ -24,9 +24,6 @@
 // local const form conflicts (10563)
 extern u32 __ptmf_null[3];
 
-// Retail's ctor is a real cf::CTaskGameCf constructor: MWCC emits the base
-// CTTask ctor (vtable + null PTMFs) and the derived vtable/member stores;
-// create() allocates it with the region operator new and calls it out of line.
 cf::CTaskGameCf::CTaskGameCf(CProcess* taskGame, BOOL arg2)
     : mFlags(0),
       pTaskGame(static_cast<CTaskGame*>(taskGame)),

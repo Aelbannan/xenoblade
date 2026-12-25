@@ -20,12 +20,8 @@ static float delta = 0.0f;
 #include "kyoshin/CFlagBuffer.hpp"
 #include "kyoshin/cf/CfCamEventManager.hpp"
 
-// .data 0xD8: PMF dispatch tables and column-name pointer tables (the
-// column names are unpooled literals: long ones in .rodata 80507AA0-80507B3C,
-// those of 8 bytes or fewer in .sdata2; the loader patches their digit). They
-// come before the code so MWCC's compiler-generated applyClearType dispatch
-// table lands after them at 0xD8, exactly like retail (zeros + section
-// relocs in the .o). Every object sits on an aligned offset.
+// State functions and column names; the digits in the names are replaced before use. They stand in front of the code,
+// as the jump table of applyClearType follows them.
 cf::CfGimmickObjectPMF cf::CfGimmickObject::sWaitFuncs[6] = {
     &cf::CfGimmickObject::waitStep1,
     &cf::CfGimmickObject::waitStep2,
@@ -48,11 +44,7 @@ cf::CfGimmickObjectPMF cf::CfGimmickObject::sRunFuncs[6] = {
 
 using namespace cf;
 
-// getBdatStringColumnValue: canonical decl in plugin/ocBdat.hpp (pulled in
-// by harness_catalog.hpp) with the s32(long) row parameter.
-
-// Column fetch helpers mirroring retail's (u16)/(u8) truncation round-trip
-// through the ctor frame (same shape as the matched CfGimmickItem ctor).
+// A column as u16 or u8.
 static inline u16 ctorCol16(BdatHeader* table, const char* col, s32 row) {
     return getBdatStringColumnValue(table, col, row).h;
 }
@@ -70,8 +62,6 @@ cf::CfGimmickObject::CfGimmickObject(s32 row, CfGimmickObject** tail, int count,
     BdatHeader* holder = CfBdat::spCurGimListFileData;
     mRowId = row;
 
-    // Scalar columns (pooled literals) and the gGimmickBdatColumns pointer
-    // table, read in the exact retail order.
     mRectype = ctorCol8(holder, "rectype", row);
 
     LoadBdatAreaPos(&mPos.x, mgr, &holder);
@@ -80,9 +70,6 @@ cf::CfGimmickObject::CfGimmickObject(s32 row, CfGimmickObject** tail, int count,
     LoadBdatAreaRotation(&mRot.x, mgr, &holder);
     CfGimmick_UpdateColliderMatrix();
 
-    // Scalar columns (pooled literals) and the gGimmickBdatColumns pointer
-    // table. Retail interleaves each call with the next column address, so
-    // the reads/writes below are kept in the exact retail order.
     mCt = ctorCol8(holder, "ct", row);
     mVisible = ctorCol8(holder, "visible", row);
     mQuestId = ctorCol16(holder, gGimmickBdatColumns[15], row);
@@ -122,9 +109,8 @@ cf::CfGimmickObject::CfGimmickObject(s32 row, CfGimmickObject** tail, int count,
     mNextQuestState = ctorCol8(holder, "nextqstFLG", row);
     mNextWait = ctorCol16(holder, "nextwait", row);
 
-    // The two sets of conditions: the digit in the column names is patched before each
-    // batch of eight columns is read. A function-local static: retail does not
-    // reload the name pointers after the char stores.
+    // The two sets of conditions: the digit in the names is replaced before each group of eight columns. A static of
+    // the function: a global is read again after each write.
     static char* areaColumns[8] = {
         "r1_quest_FLG", "r1_quest_STFLG", "r1_S_FLG_MIN", "r1_S_FLG_MAX",
         "r1_gimID", "r1_named_FLG", "r1_item", "r1_item_lost",
@@ -169,8 +155,7 @@ cf::CfGimmickObject::CfGimmickObject(s32 row, CfGimmickObject** tail, int count,
         mSteps[i].mLodStop = ctorCol16(holder, stepColumns[9], row);
     }
 
-    // Register both configured LOD tasks unless their shared flag bit is
-    // already claimed by another gimmick; registration claims the bit.
+    // The two LOD tasks of the gimmick. Another gimmick that shares a task may have it already, the flag tells.
     for (int i = 0; i < 2; ++i) {
         u8 lod = mLod[i];
         if (lod == 0)
@@ -323,7 +308,7 @@ void cf::CfGimmickObject::applyStepResults(int a, int b) {
         // Shown unless the last clear type hides it (4 to 6 and 8).
         int sel = 1;
         u8 mode = this->mStep3ClearType;
-        // Range tests written as +0xfc wraps so MWCC emits addi/clrlwi/cmplwi.
+        // The ranges are written as u8 differences: with `>=` and `<=` the code changes.
         if ((u8)(mode + 0xfc) <= 2 || mode == 8) {
             u8 sub = this->mStep4ClearType;
             sel = ((u8)(sub + 0xff) <= 2 || sub == 7) ? 1 : 0;
@@ -341,8 +326,7 @@ void cf::CfGimmickObject::applyStepResults(int a, int b) {
             setMapVisible(1);
     }
 
-    // Scan b - a steps for the last map-object status. Retail walks this scan
-    // (and the per-LOD scan below) from mSteps[0], not mSteps[a].
+    // Last map object status of the steps a to b. It counts from mSteps[0], not from mSteps[a].
     if (this->mMapObjId != 0) {
         int statusId = 0;
         int lodId = 0;
@@ -368,7 +352,6 @@ void cf::CfGimmickObject::applyStepResults(int a, int b) {
         }
     }
 
-    // Declaration order mirrors retail's register allocation sequence.
     int mgrId = 0;     // mEffect
     int effFlags = 0;  // mEffectAttr of the step that has it
     int sndId = 0;     // sound id (mSe)
@@ -446,8 +429,7 @@ void cf::CfGimmickObject::applyStepResults(int a, int b) {
         this->mStateFlags &= ~0x100000u;
     }
 
-    // Per-LOD refresh: scan [a, b) for the last LOD control byte / frame
-    // count, then dispatch the task updates on both registered LOD slots.
+    // For both LOD tasks: last control value and frame of the steps, then update the task.
     for (int i = 0; i < 2; i++) {
         u8 lod = this->mLod[i];
         if (lod == 0)
@@ -500,17 +482,15 @@ void cf::CfGimmickObject::applyStepResults(int a, int b) {
                 CTaskLOD::setLODPlaying(lod, 1);
             }
         } else if ((flags & 0x30) != 0) {
-            // Retail issues the rebuild call twice back-to-back.
+            // Called twice.
             CTaskLOD::setLODPlaying(lod, 0);
             CTaskLOD::setLODPlaying(lod, 0);
         }
     }
 }
 
-// Dead-stripped float-pool stand-in: retail pools 20.0f right after the
-// ctor's 0.0f/1.0f and applyStepResults's int->float magic, ahead of
-// every live 20.0f user (applyClearType), so a stripped function
-// defined here used it first.
+// name-guess, stripped. Evidence: a 20.0f stands in the pool between the constants of applyStepResults and all other
+// uses of it (applyClearType).
 f32 GimObjPoolTwenty() { return 20.0f; }
 
 
@@ -807,8 +787,6 @@ void cf::CfGimmickObject::applyStep() {
 // Applies the LOD columns of a step to one LOD model.
 void cf::CfGimmickObject::applyStepLod(u8 lod, const CfGimmickObjectStep* step) {
     if (step->mLodStop != 0)
-        // u16 -> f32 via the direct cast: MWCC emits the retail 2^52
-        // double-magic idiom (lis 0x4330 stack-slot pair + lfd + fsubs).
         CTaskLOD::setLODEndFrame(lod, (f32)step->mLodStop);
     if ((step->mLodType & ~0x40) != 0) {
         u8 flags = step->mLodType;

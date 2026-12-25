@@ -11,15 +11,9 @@ class CScnItemModel;
 
 namespace cf {
 
-// realtime-event party-character model (kind 2, 0xB4
-// bytes). Bases (retail vtable 0x805321F0 + RTTI base list): public
-// cf::CREvtModel at 0x00, private IWorkEvent at 0x38. OnFileEvent overrides
-// only the IWorkEvent slot, so MWCC appends its direct entry after the
-// IWorkEvent vtable (the secondary slot holds the @56@ thunk).
-//
-// Six file slots (0 = model, 1-4 = parts, 5 = optional extra): packed
-// resource token, pending read request, loaded data and load status
-// (1 = arena, 2 = archive heap, 3 = streamed MEM2).
+// Character of an event (kind 2, 0xB4 bytes). IWorkEvent is a private base (0x38). It has six files (0 = model, 1 to 4
+// = parts, 5 = optional), each with its resource token, the pending request, the data and the state (1 = in the arena,
+// 2 = in the archive heap, 3 = streamed into MEM2).
 class CREvtModelPc : public CREvtModel, IWorkEvent {
 public:
     CREvtModelPc(CREvtModelParam* pData);

@@ -19,9 +19,8 @@
 
 class CEventFile;
 
-// name-guess: pending NAND request result/callback pump. No retail name
-// survived; the old numeric symbol was an address-derived placeholder, not a
-// destructor (its 0x480-byte body is a direct call from NandFileEvent).
+
+// name-guess: works the requests off and calls their functions (called by NandFileEvent).
 namespace cf { class CfNandManager; }
 
 // Called when a request is done. Retail passes all five arguments; most callbacks use two or three of them.
@@ -36,8 +35,7 @@ struct CfNandEvent {
     u8  mSubtype; // 0xE: save-slot index in the file name
     u8  mFlag;    // 0xF
 
-    // Retail ring initialization leaves mTag untouched (offset 4 is never
-    // stored by the ctor or the array-construction loop).
+    // mTag is not initialised.
     CfNandEvent() : mCb(0), mPayload(0), mType(0), mSubtype(0), mFlag(0) {}
 };
 
@@ -107,8 +105,6 @@ struct CfNandSaveTailCalc {
 };
 
 namespace cf{
-    // The vtable and RTTI are emitted by MWCC from the real base classes and
-    // overrides below (retail's three subobject vtables live in one table).
     class CfNandManager : public CTTask<CfNandManager>, public IWorkEvent, public IScnRender{
     public:
         CfNandManager(void* arg);
@@ -228,8 +224,6 @@ extern u8* gpCfNandCaptureBufTail;
 
 extern u16 gCfNandCaptureState;   // u16 counter cleared on teardown
 
-// D80 scene flag (.sbss; holds a CScn*). Retail-unmangled C helper defined in
-// CfRes.cpp; declared here for the CfNandManager TU's teardown path.
 class CScn;
 // Global mode flag (.sbss); bit 0x200000 gates CfNandManager::Move's NAND pump.
 
@@ -321,9 +315,10 @@ struct CfNandSaveBuf {
 // events by CfNandManager::queueSlotHeaders (.data).
 extern u8 sNandDirEntryBuffer[];
 
-// The entry head as retail copies it: member by member, without the two padding
-// halfwords. cf::CtrlObjectParamEntryHead holds the same members as plain
-// arrays, which C++ cannot assign one at a time.
+
+
+// First part of an entry, for copying it without the two unused halfwords. cf::CtrlObjectParamEntryHead has the same
+// members as plain arrays, which can not be assigned.
 struct CfNandSlotIds { u16 ids[6]; };
 struct CfNandEntryItems { s16 items[6]; };
 struct CfNandEntryStats { cf::CtrlObjectParamArtsBlock stats[6]; };
@@ -362,7 +357,6 @@ struct CfNandWorkBuf {
 
 // --- imports for the save-image builder (NandImageMake) ---
 
-// Retail symbol is CfGameManager's static member but returns its result in r3.
 extern u16 gCfTCalendarDay;
 extern u16 gCfTCalendarYear;
 extern f32 gCfTPlayClockSeconds;                         // progress-area float default

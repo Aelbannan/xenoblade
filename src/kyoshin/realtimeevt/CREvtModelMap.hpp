@@ -16,12 +16,7 @@ class IScnEnvCtl;
 
 namespace cf {
 
-// realtime-event map model (kind 1, 0x1F0 bytes).
-// Bases (from the retail vtable 0x80531D80 and RTTI base list): public
-// cf::CREvtModel at 0x00, private IWorkEvent at 0x38 (private bases are not
-// listed in MWCC's RTTI base list). OnFileEvent overrides only the
-// IWorkEvent slot, so MWCC appends its direct entry after the IWorkEvent
-// vtable (the secondary slot holds the @56@ thunk).
+// Map of an event (kind 1, 0x1F0 bytes). IWorkEvent is a private base (0x38).
 class CREvtModelMap : public CREvtModel, IWorkEvent {
 public:
     CREvtModelMap(CREvtModelParam* pData);

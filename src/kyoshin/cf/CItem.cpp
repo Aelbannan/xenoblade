@@ -1,5 +1,3 @@
-// Auto-scaffolded catalog TU for kyoshin/cf/CItem
-// Replace stubs with high-level C/C++ during decomp.
 
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
@@ -17,10 +15,7 @@ struct CItemData;
 
 CItemBlock* spItemBlock;
 
-// Data definitions in retail emission order (.sdata column pointers here; the
-// .data name tables and remaining .sdata objects follow CItemRec_packFromBdat,
-// which reads the tables through their extern declarations). Short literals
-// pool into .sdata2, longer ones into .rodata, in definition order.
+// The tables stand where their first users need them: that gives the order of .data and .sdata.
 const char* sItemNameColumnA = "name";
 const char* sItemNameColumnB = "qst_name";
 
@@ -71,9 +66,7 @@ s32 rollBoxContents(u32 row, u32 flag) {
     if (weights[3] != 0) weights[3] += sum2;
     for (s32 i = 3; i > 0; i--) {
         if (ml::math::mtRand(100) < weights[i]) {
-            // Statement form keeps retail's branchy lowering (a conditional
-            // expression compiles to MWCC's branchless neg/or/srawi/and
-            // select).
+            // A conditional expression changes the code.
             s32 res = 0;
             if (entries[i] != 0) {
                 res = i;
@@ -135,8 +128,7 @@ char* sItemSingleColumn = "jwl_skill1";
 // clear the count, then re-derive it from the BDAT name column when the
 // packed word's family id and category select a valid handle.
 
-// name-guess: dead-stripped BDAT item-id helper; these two literals precede
-// the TU's first jwl_slot use in the retail pool.
+// name-guess, stripped. Evidence: its two names stand in the string pool in front of those of the functions below.
 void CItem_lookupItemIdColumns(BdatHeader* h, u32 row) {
     getBdatStringColumnValue(h, "itemID", row);
     getBdatStringColumnValue(h, "rankType", row);
@@ -196,14 +188,7 @@ CItemData* CItemData::slotRec(s32 idx) {
     return rec;
 }
 
-// Return the item-impl singleton for rec: kinds 9 (byte-7 low bits 2/3) and
-// 3 (byte-7 low bits 3) map to the crystal / purified variants, anything else
-// goes through the per-kind table. The singletons are function-local statics
-// (guard byte + 4-byte vptr-only object each; the inlined implicit ctors are
-// the lazy vptr stores) and the table is a constant-initialized local.
-// name-guess: sDummy..sPurifyKessyou, sTable (retail local names unknown)
-// True when the item (whose category the caller has already read) has
-// category k and byte-7 state st.
+// Whether the item, whose kind was read already, has the kind `k` and the state `st`.
 static inline bool CItem_isKindState(u32 kind, const CItemData* item, u32 k, u32 st) {
     bool r = false;
     if (kind == k && item->mAttr.mState == st) r = true;
@@ -228,12 +213,9 @@ cf::ItemImpl* CItemData::getImpl() const {
     if (CItem_isKindState(kind, this, 9, 2)) return &sDropCrystal;
     if (CItem_isKindState(kind, this, 9, 3)) return &sPurifyCrystal;
     if (CItem_isKindState(kind, this, 3, 3)) return &sPurifyKessyou;
-    // u16 index: MWCC keeps the retail's clrlslwi 16-bit mask for the
-    // table load (a u32 index with proven range gets mask 0-29 instead).
     return sTable[kind];
 }
 
-// retail: lwz r0,0x0(r4); extrwi r3,r0,3,27 = (x>>2)&7
 u32 cf::ItemImpl::getRank(CItemData* item) { return item->mWord.mCat; }
 
 void cf::ItemImpl::setRank(CItemData* item, u32 rank) {
@@ -266,23 +248,14 @@ const char* cf::ItemConsImpl::getName(CItemData* rec) {
     return result;
 }
 
-// Resolve the family BDAT column for a packed item record: the column name
-// comes from a byte-indexed .sdata table (retail lwz tbl@sda21(rX) is
-// unscaled), the BDAT file handle from getItemFamilyBdat(family), the row from
-// bits 16-26 of the record word (extrwi 11,16 = (x>>5)&0x7FF). Empty lookups
-// fall back to the default item-name string. The record word is re-read
-// after the call (volatile).
+// Name of a quest item, "" for none. mBits is read again after the call.
 const char* cf::ItemConsImpl::getQuestName(CItemData* rec) {
     u32 v = rec->mBits;
-    // Plain scalar read of the .sdata column-name pointer (retail:
-    // lwz r31, sItemNameColumnB@sda21(r0) - d-form r0 is literal zero).
     const char* col = sItemNameColumnB;
     u16 a, b;
     BdatHeader* h = getItemFamilyBdat(v >> 20, &b, &a);
     u32 v2 = rec->mBits;
     const char* s = getBdatStringColumnValue(h, col, (v2 >> 5) & 0x7FF).str;
-    // Eager default-string address + conditional select (retail: lis/cmpi/
-    // addi/addi/beq/mr - not a branchy ternary).
     const char* result = "";
     if (s) result = s;
     return result;
@@ -311,7 +284,6 @@ const char* cf::ItemEquipImpl::getQuestName(CItemData* rec) {
         const char* col = sItemNameColumnB;
         u16 kind, row;
         BdatHeader* h = getItemFamilyBdat(v >> 20, &row, &kind);
-        // Volatile re-read after the call (retail reloads the packed word).
         u32 v2 = rec->mBits;
         const char* s = getBdatStringColumnValue(h, col, (v2 >> 5) & 0x7FF).str;
         result = "";
@@ -368,8 +340,6 @@ const char* cf::ItemPurifyCrystalImpl::getName(CItemData* rec) {
     u32 cylinder = rec->getImpl()->isCylinder(rec);
     u32 grade = (rec->mAttrBits >> 2) & 0x3F;
     u32 enemyId = rec->getImpl()->getEnemyId(rec);
-    // Inlining the last vf call in the argument list fuses its (u16)
-    // truncation into the arg move (rlwinm r5,r3 instead of or+rlwinm).
     buildCrystalName(sName, rec->mAttrBits & 3,
                   (u16)rec->getImpl()->getRank(rec),
                   (u16)enemyId, grade, (u16)cylinder, (u16)skillId);
@@ -459,7 +429,7 @@ void cf::ItemEquipImpl::setup(CItemData* item) {
 // base, shuffled via mtRand pairs) and hand the first four entries to
 // setSlotSkill/setSlotSkillValue with a per-entry random amount in [min, max).
 void cf::ItemCrystalImpl::setup(CItemData* rec) {
-    u16 tbl[0x100];  // 0x28 (only [0..7] is filled/shuffled; retail frame reserves the full 0x200)
+    u16 tbl[0x100];  // only the first 8 are used
     BdatValue t1;  // 0x20
     BdatValue t2;  // 0x1c
     BdatValue t3;  // 0x18
@@ -495,8 +465,7 @@ void cf::ItemCrystalImpl::setup(CItemData* rec) {
     u8 max = sItemSlotSizeRange[idx].max;
     s32 slot = 0;
     s32 total = 0;
-    // if-else-if chain: retail lowers the per-category dispatch as bne-skip
-    // case bodies (a switch statement would lower to beq-to-body instead).
+    // A switch changes the code.
     if (byte5 == 4) {
         slot = 1; total = 8;
     } else if (byte5 == 5) {
@@ -549,58 +518,39 @@ u8 cf::ItemCrystalImpl::getCrystalType(CItemData* item) { return item->mCrystal.
 // [min, max) (halved for the second entry).
 void cf::ItemDropCrystalImpl::setup(CItemData* rec) {
     u16 halfs[2];
-    BdatValue t1;
-    BdatValue t2;
-    BdatValue t3;
-    BdatValue t4;
-    BdatValue t5;
-    BdatValue t6;
-    // Declared in retail register-color order (r30..r27).
-    s32 i;
-    u32 n;
-    BdatHeader* handle;
-    u32 row;
     u32 word = rec->mBits;
-    handle = ::cf::CfBdat::spItmDropCrystalListFileData;
-    row = (word >> 5) & 0x7FF;
-    n = rec->getImpl()->getEnemyId(rec);
+    BdatHeader* handle = ::cf::CfBdat::spItmDropCrystalListFileData;
+    u32 row = (word >> 5) & 0x7FF;
+    u32 n = rec->getImpl()->getEnemyId(rec);
     rec->mCrystal.mDropRow = 0;
-    t1 = getBdatStringColumnValue(handle, "rank", row);
+    BdatValue t1 = getBdatStringColumnValue(handle, "rank", row);
     rec->getImpl()->setRank(rec, t1.b);
-    t2 = getBdatStringColumnValue(handle, "cylinder", row);
+    BdatValue t2 = getBdatStringColumnValue(handle, "cylinder", row);
     rec->getImpl()->setCylinder(rec, t2.b);
     rec->mBody[0xE] = 1;
-    t3 = getBdatStringColumnValue(handle, "atr_type", row);
+    BdatValue t3 = getBdatStringColumnValue(handle, "atr_type", row);
     rec->mAttr.mAtr = t3.b;
-    // Duplicate lookup kept: retail emits a second getBdatStringColumnValue
-    // call with identical args whose result is discarded (side-effect call).
-    t3 = getBdatStringColumnValue(handle, "atr_type", row);
-    t4 = getBdatStringColumnValue(handle, "skill1", row);
+    // Read again, the result is not used.
+    getBdatStringColumnValue(handle, "atr_type", row);
+    BdatValue t4 = getBdatStringColumnValue(handle, "skill1", row);
     halfs[0] = (u16)t4.b;
-    t5 = getBdatStringColumnValue(handle, "skill2", row);
+    BdatValue t5 = getBdatStringColumnValue(handle, "skill2", row);
     halfs[1] = (u16)t5.b;
-    t6 = getBdatStringColumnValue(::cf::CfBdat::spCurBtlEneListFileData, "named", (u16)n);
-    // Branchless boolean scaled by 2, computed before the rand call
-    // (retail: neg/or/srawi then rlwinm extracting bit 30 -> 0 or 2).
-    // One variable chains count -> roll index -> max.
-    n = (u32)(((-(s32)t6.b | (s32)t6.b) >> 31) & 2);
+    BdatValue t6 = getBdatStringColumnValue(::cf::CfBdat::spCurBtlEneListFileData, "named", (u16)n);
+    // Row of sItemSlotSizeRange: 2 or 3 for a named enemy, else 0 or 1. From there on n is the maximum.
+    n = t6.b != 0 ? 2 : 0;
     if (ml::math::mtRand(100) < 25) n++;
-    // Retail walks the two halfword columns with an incrementing pointer that
-    // is live from here to the end of the loop (an indexing loop would keep a
-    // scaled index instead).
+    // halfs[i] in place of the pointer changes the code.
     u16* hp = halfs;
     u8 min = sItemSlotSizeRange[n].min;
     n = sItemSlotSizeRange[n].max;
-    for (i = 0; i < 4; i++, hp++) {
-        // && form: retail lowers this as beq/bge both branching forward to
-        // the zero path (an || form flips the branch layout).
+    for (s32 i = 0; i < 4; i++, hp++) {
+        // For i of 2 and 3 *hp lies behind the array: retail tests it before i, and never uses it.
         if (*hp != 0 && i < 2) {
-            // Ternary keeps retail's branchy cmplw/bl/mr/mr/b/mr select; the
-            // u16 local puts the single truncation on the join path.
-            u16 rnd = (min < n) ? (u32)ml::math::mtRand(min, n) : n;
+            u16 rnd = (min < n) ? ml::math::mtRand(min, n) : n;
             rec->getImpl()->setSlotSkill(rec, i, *hp);
             if (i == 1) {
-                rec->getImpl()->setSlotSkillValue(rec, i, (rnd >> 1) & 0x7FFF);
+                rec->getImpl()->setSlotSkillValue(rec, i, rnd / 2);
             } else {
                 rec->getImpl()->setSlotSkillValue(rec, i, rnd);
             }
@@ -767,7 +717,7 @@ void CItemBlock::destroy() {
     }
 }
 
-// Set the party's money, clamped to 999999999.
+// The party's money, at most 999999999.
 void CItemBlock::setMoney(u32 value) {
     u32 idx = 999999999u;
     if (value <= 999999999u) {
@@ -777,9 +727,7 @@ void CItemBlock::setMoney(u32 value) {
     blk->mMoney = idx;
 }
 
-// Add to the party's money, saturating at 999999999 (the 64-bit sum keeps
-// the retail addc/addze + two-stage compare; CItemBlock::setMoney inlines
-// with its own clamp).
+// The sum has 64 bits, so it can not wrap.
 void CItemBlock::addMoney(u32 value) {
     unsigned long long sum = (unsigned long long)spItemBlock->mMoney + value;
     if (sum > 999999999ULL)
@@ -813,91 +761,73 @@ void CItemBlock::setFamilyFlag(u32 v, u32 set) {
 // 0 for an out-of-range kind or an invalid flag id.
 u32 CItemBlock::setKindFlag(u32 v, u32 set, u32 kind) {
     u32 result = 0;
-    u32 bit;
-    // Mixed-form guards: keeps two separate cmplwi branches to the shared
-    // exit without folding into subi+cmpli.
     if (1 <= v && v <= 0xb) {
-        // Retail computes the shift AFTER testing `set` (cmpwi r4,0 sits before
-        // li r4,1/slw), reusing the set argument register for the constant.
-        bit = 1u << v;
+        u32 bit = 1u << v;
         if (set != 0) {
-            // Halfword arms: the test uses the full-width bit, but the merge
-            // truncates it to 16 bits first (retail clrlwi r3,r3,16 before or).
             if (kind == 2) {
                 if ((spItemBlock->mKind2Members & bit) == 0) result = 1;
                 spItemBlock->mKind2Members |= bit;
-            // The halfword is re-read after the test branch.
             } else if (kind == 4) {
                 if ((spItemBlock->mKind4Members & bit) == 0) result = 1;
-                spItemBlock->mKind4Members |= (u16)bit;
+                spItemBlock->mKind4Members |= bit;
             } else if (kind == 5) {
                 if ((spItemBlock->mKind5Members & bit) == 0) result = 1;
-                spItemBlock->mKind5Members |= (u16)bit;
+                spItemBlock->mKind5Members |= bit;
             } else if (kind == 6) {
                 if ((spItemBlock->mKind6Members & bit) == 0) result = 1;
-                spItemBlock->mKind6Members |= (u16)bit;
+                spItemBlock->mKind6Members |= bit;
             } else if (kind == 7) {
                 if ((spItemBlock->mKind7Members & bit) == 0) result = 1;
-                spItemBlock->mKind7Members |= (u16)bit;
+                spItemBlock->mKind7Members |= bit;
             } else if (kind == 8) {
                 if ((spItemBlock->mKind8Members & bit) == 0) result = 1;
-                spItemBlock->mKind8Members |= (u16)bit;
+                spItemBlock->mKind8Members |= bit;
             }
         } else {
             if (kind == 2) {
                 if ((spItemBlock->mKind2Members & bit) != 0) result = 1;
                 spItemBlock->mKind2Members &= ~bit;
-            // Clear-path halfword arms: ~bit via nor then masked to 16 bits
-            // (retail nor r3,r3,r3 + clrlwi r3,r3,16). Re-read after the branch.
             } else if (kind == 4) {
                 if ((spItemBlock->mKind4Members & bit) != 0) result = 1;
-                spItemBlock->mKind4Members &= (u16)~bit;
+                spItemBlock->mKind4Members &= ~bit;
             } else if (kind == 5) {
                 if ((spItemBlock->mKind5Members & bit) != 0) result = 1;
-                spItemBlock->mKind5Members &= (u16)~bit;
+                spItemBlock->mKind5Members &= ~bit;
             } else if (kind == 6) {
                 if ((spItemBlock->mKind6Members & bit) != 0) result = 1;
-                spItemBlock->mKind6Members &= (u16)~bit;
+                spItemBlock->mKind6Members &= ~bit;
             } else if (kind == 7) {
                 if ((spItemBlock->mKind7Members & bit) != 0) result = 1;
-                spItemBlock->mKind7Members &= (u16)~bit;
+                spItemBlock->mKind7Members &= ~bit;
             } else if (kind == 8) {
                 if ((spItemBlock->mKind8Members & bit) != 0) result = 1;
-                spItemBlock->mKind8Members &= (u16)~bit;
+                spItemBlock->mKind8Members &= ~bit;
             }
         }
     }
     return result;
 }
 
-// Branchless nonzero test: (m | -m) has bit 31 set iff m != 0.
-inline u32 flagTest(u32 m) { return (-m | m) >> 31; }
-
-// Retail symbol is unmangled - the CItemBlock::getSlotCount call-site
-// reloc references the plain name.
 u32 CItemBlock::testKindFlag(u32 v, u32 kind) {
-    // Bounds guards stay as two separate compares branching to the shared
-    // outer exit (retail shape); per-arm casts keep the spItemBlock load
-    // inside each arm.
     if (1 <= v && v <= 0xb) {
         u32 bit = 1u << v;
         if (kind == 2) {
-            return flagTest(spItemBlock->mKind2Members & bit);
+            return (spItemBlock->mKind2Members & bit) != 0;
         }
         if (kind == 4) {
-            return flagTest(spItemBlock->mKind4Members & bit);
+            return (spItemBlock->mKind4Members & bit) != 0;
         }
         if (kind == 5) {
-            return flagTest(spItemBlock->mKind5Members & bit);
+            return (spItemBlock->mKind5Members & bit) != 0;
         }
         if (kind == 6) {
-            return flagTest(spItemBlock->mKind6Members & bit);
+            return (spItemBlock->mKind6Members & bit) != 0;
         }
         if (kind == 7) {
-            return flagTest(spItemBlock->mKind7Members & bit);
+            return (spItemBlock->mKind7Members & bit) != 0;
         }
         if (kind == 8) {
-            return flagTest(spItemBlock->mKind8Members & bit);
+            return (spItemBlock->mKind8Members & bit) != 0;
         }
         return 0;
     }
@@ -963,14 +893,10 @@ void CItemBlock::clearSlotCount() {
     spItemBlock->mCount08 = 0;
 }
 
-// Lower-bound-checked probe of the block+0x12108 slot bits; combined with
-// the caller's i <= 11 condition this yields retail's two guarded compares.
+// Whether the bit `v` of mCount08 is set.
 static inline u32 slotFlag08(u32 v) {
-    // Nested ifs keep the two bound compares uncombined.
-    if (v >= 1) {
-        if (v <= 0xb) {
-            return flagTest(spItemBlock->mCount08 & (1 << v));
-        }
+    if (v >= 1 && v <= 0xb) {
+        return (spItemBlock->mCount08 & (1 << v)) != 0;
     }
     return 0;
 }
@@ -982,8 +908,7 @@ CItemData* CItemBlock::getKindList(u32 arg, s32* out1, s32* out2) {
 
     *out1 = 0;
 
-    // Slot-usage bits live at block+0x2108; each set bit adds 10 records.
-    // flagTest keeps retail's branchless (m|-m)>>31 boolean idiom.
+    // Ten more places for each bit of mCount08.
     for (int i = 1; i <= 11; i++) {
         if (slotFlag08(i)) {
             *out1 += 10;
@@ -997,8 +922,6 @@ CItemData* CItemBlock::getKindList(u32 arg, s32* out1, s32* out2) {
     CItemBlock* blk = spItemBlock;
     u32 add = blk->mCount10 + 60;
 
-    // Case order matches retail's body layout; cases 0/1 share the default
-    // body (the arg > 13 bound check is generated by switch lowering).
     switch (arg) {
         case 2:
             *out2 = 52;
@@ -1077,10 +1000,7 @@ u32 CItemBlock::countKindSlots(u16 arg) {
     return (u32)a;
 }
 
-// Returns a pointer to the item record for the given family/kind: the kind
-// list base stepped by the stride CItemBlock::getKindList reports. Retail keeps
-// one case per kind (a 14-entry jump table); every case and the default pick
-// the same record index, so all table slots land on the shared step.
+// Item `b` of the list of kind `a`. Every case is the same, but retail has them all.
 CItemData* CItemBlock::getKindItem(u32 a, s16 b) {
     if (b == -1) return 0;
     s32 out1;
@@ -1147,9 +1067,7 @@ s32 CItemBlock::countEmpty(u32 arg) {
     s32 result = 0;
     char* list = (char*)getKindList(arg, &count, &stride);
     if (list != 0) {
-        // Named stride copy after off: birth order colors off=r4, step=r5
-        // (retail lwzx r0,r3,r4 / add r4,r4,r5). Using stride directly
-        // colors the address-taken out-param first (r4) and swaps the pair.
+        // Using `stride` directly changes the code.
         s32 off = 0;
         s32 step = stride;
         char* p = list;
@@ -1176,16 +1094,10 @@ CItemData* CItemBlock::findFreeItem(u32 arg, s16* pOut, u32 family) {
     s32 stride;
     CItemData* list = getKindList(arg, &count, &stride);
     if (list != 0) {
-        // Mixed operand forms (truncated vs full) keep the retail's two
-        // signed cmpi; identical operands make MWCC fold the range check
-        // into subi+cmplwi.
+        // The casts to u16 are needed: `arg - 10 <= 3` changes the code.
         u32 flag = 0;
-        // Nested ifs: keeps both signed compares on the truncated value
-        // (an && chain makes MWCC fold or mix operand forms).
-        if ((int)(u16)arg >= 10) {
-            if ((int)(u16)arg <= 13) {
-                flag = 1;
-            }
+        if ((int)(u16)arg >= 10 && (int)(u16)arg <= 13) {
+            flag = 1;
         }
         if (flag) {
             // Pass 1: prefer a family-matching record with capacity.
@@ -1219,9 +1131,7 @@ CItemData* CItemBlock::findFreeItem(u32 arg, s16* pOut, u32 family) {
     return 0;
 }
 
-// Resolve an item family/row id to its itemType/itemID columns (the item
-// family BDAT table is returned). The first param is u32 so call sites pass
-// the id unmasked (retail mr, not clrlwi).
+// Kind and row of an item id, and the table that the row belongs to. `v` is u32: the callers do not cut it.
 BdatHeader* getItemFamilyBdat(u32 v, u16* outA, u16* outB) {
     BdatHeader* handle = ::cf::CfBdat::spItmItemListFileData;
     BdatValue t1, t2;
@@ -1229,8 +1139,6 @@ BdatHeader* getItemFamilyBdat(u32 v, u16* outA, u16* outB) {
     *outA = t1.h;
     t2 = getBdatStringColumnValue(handle, "itemID", v);
     *outB = t2.h;
-    // Dispatch on the category written to outA (re-read through the pointer:
-    // the intervening call may alias it).
     BdatHeader* result = 0;
     switch (*outA) {
     case 2: result = ::cf::CfBdat::spItmWpnListFileData; break;
@@ -1249,19 +1157,14 @@ BdatHeader* getItemFamilyBdat(u32 v, u16* outA, u16* outB) {
     return result;
 }
 
-// Read a u16 column value (string column +0xBD) for the given index.
-// The union keeps the call result on the stack (MWCC allocates unions in
-// memory); the returned halfword is the upper 16 bits (big-endian h[0]).
+// Kind of an item id.
 u16 getItemKindFromFamily(u16 param) {
     BdatValue tmp = getBdatStringColumnValue(::cf::CfBdat::spItmItemListFileData, "itemType", param);
     return tmp.h;
 }
 
-// Arts-level lookup: resolve the family row's +0x4A column through the
-// item BDAT handle; returns 0 when the id is 0. The union keeps the call
-// result in a stack slot (retail stw + lhz round-trip).
+// Row of an item id in the table of its kind, 0 for none.
 u16 getItemNameIdFromFamily(u16 value) {
-    // Retail loads the BDAT handle before the zero-check branch.
     BdatHeader* handle = ::cf::CfBdat::spItmItemListFileData;
     if (value != 0) {
         BdatValue tmp = getBdatStringColumnValue(handle, "itemID",
@@ -1397,8 +1300,6 @@ CItemData* CItemBlock::findOrCreateItem(u16 a, s16* pOut1, u32 b, u32* pOut2) {
     *pOut1 = -1;
     *pOut2 = 0;
     if (a == 0) return 0;
-    // Slot order matters: retail places the +0x42 result at 0x20(sp), the
-    // first +0xBD lookup at 0x1c(sp) and the duplicate at 0x18(sp).
     BdatValue t3;
     BdatValue t1 = getBdatStringColumnValue(::cf::CfBdat::spItmItemListFileData, "itemType", a);
     u32 flag = 0;
@@ -1421,8 +1322,7 @@ CItemData* CItemBlock::findOrCreateItem(u16 a, s16* pOut1, u32 b, u32* pOut2) {
                 count = 99;
                 *pOut2 += (u32)rem;
             } else {
-                // Store first: retail re-reads mNum after the *pOut2
-                // update (the pointer store may alias the record byte).
+                // *pOut2 comes first: the other order changes the code.
                 *pOut2 += b;
                 count = b + result->mNum;
             }
@@ -1451,8 +1351,7 @@ void cf::ItemImpl::setup(CItemData* item) {}
 
 void cf::ItemImpl::setSkillValue(CItemData* item, u32 value) {}
 
-// Thunk: forwards to CItemBlock::findOrCreateItem with two stack out-params and
-// returns its record (retail callers test and read the r3 result).
+// As CItemBlock::findOrCreateItem, without the two results.
 CItemData* CItemBlock::addItem(u16 a, u32 b) {
     s16 local1;
     u32 local2;
@@ -1539,16 +1438,13 @@ int compareItemAge(CItemData* const& a, CItemData* const& b) {
 // age (compareItemAge) and renumber the ages 1..n in that order. Returns one past
 // the highest age (1 when the list is empty, 2 when a single record was found).
 s32 CItemBlock::rerankKind(u32 arg) {
-    s32 i;
-    CItemData* list;        // r31
-    s32 result = 1;         // r30
-    CItemAgeSortBuf* buf;      // r29
-    s32 count, stride;      // stack out-params (count@0xc, stride@0x8)
-    list = getKindList(arg, &count, &stride);
+    s32 result = 1;
+    s32 count, stride;
+    CItemData* list = getKindList(arg, &count, &stride);
     if (list == 0) return 1;
-    buf = static_cast<CItemAgeSortBuf*>(::operator new(0x644, mtl::MemManager::getHandleMEM2()));
+    CItemAgeSortBuf* buf = static_cast<CItemAgeSortBuf*>(::operator new(0x644, mtl::MemManager::getHandleMEM2()));
     buf->mCount = 0;
-    for (i = 0; i < count; i++) {
+    for (s32 i = 0; i < count; i++) {
         CItemData* rec = (CItemData*)((char*)list + stride * i);
         if (rec->mBits != 0) {
             buf->mRecs[buf->mCount++] = rec;
@@ -1575,9 +1471,8 @@ s32 CItemBlock::rerankKind(u32 arg) {
     return result;
 }
 
-// Compact the record ages of every kind (2..13), tracking the largest
-// one-past-max age. Ages are compared as u16 but kept full-width when
-// stored (retail mr).
+
+// Renumbers the ages of every kind. The highest one is worked out but not used.
 void CItemBlock::rerankAllKinds() {
     s32 best = 1;
     for (s32 i = 2; i < 14; i++) {
@@ -1600,12 +1495,10 @@ void CItemPartySlots::refreshSlots() {
     CItemData* rec;
     s16* p = &party->mSlots[1][2];
     s16* slots = &party->mSlots[1][0];
-    // Declaration order fixes the retail register allocation order
-    // (cursors are colored before the loop counters).
+    // Declaring any of these four at its first use changes the code.
     s16* sc;
     u8* cdc;
     s16* pc;
-    // Declared with the top-level locals per Rule A (retail colors it r30).
     u16 t;
     for (s32 id = 1; id <= 13; id++) {
         cf::CtrlObjectParamEntry* cd = cf::CtrlObjectParamWork::getCharEntry((u16)id);
@@ -1631,9 +1524,6 @@ void CItemPartySlots::refreshSlots() {
                     for (s32 k = 0; k < count; k++) {
                         u32 v = rec->getImpl()->getSlotGemId(rec, (u32)k);
                         if ((s16)v != -1) {
-                            // Store the slot index and sub-index directly
-                            // (retail has no separate write counter - the
-                            // cursor itself is the count).
                             pc[0x4E] = (s16)v;
                             pc[0xB6] = (s16)s;
                             pc[0x11E] = (s16)k;
@@ -1709,8 +1599,7 @@ s32 CItemBlock::rebuildTables() {
             s16 id2 = slots.mSlots[id][i];
             if (id2 == -1) continue;
             s16 slotVal = -1;
-            // if-else-if chain: retail lowers this dispatch as bne-skip case
-            // bodies (a switch would lower to beq-to-body instead).
+            // A switch changes the code.
             if (i == 0) {
                 slotVal = buf[0x384 / 2 + id2];
             } else if (i == 1) {
@@ -1763,11 +1652,10 @@ CItemData* CItemData::lookupOrAlloc(s16* pOut) {
     s16 out1;   // 0x08
     t = getBdatStringColumnValue(::cf::CfBdat::spItmItemListFileData, "itemType", mBits >> 20);
     bool flag = isStackedKind(t.h);
-    // Saved-register order matters: declared first -> highest (i->r31,
-    // n->r30, kind->r29, r->r28).
-    s32 i;       // inner loop counter
-    s32 n;       // count cache (count's address escapes to CItemBlock::getKindList)
-    s32 kind;    // outer loop counter
+    // Declaring any of these at its first use changes the code.
+    s32 i;
+    s32 n;
+    s32 kind;
     CItemData* r;
     if (flag) {
         r = CItemBlock::findOrCreateItem(mBits >> 20, &out1, mNum, &out2);
@@ -1856,8 +1744,7 @@ s32 CItemBlock::consumeFamily(u32 family, s32 count) {
 
 char sItemSortNamePrefix[3] = "\xC2\xB6"; // UTF-8 pilcrow
 
-// name-guess: dead-stripped name-column helper; SJIS/name/qst_name fill the
-// retail pool gap between itemType and cylinder_name.
+// name-guess, stripped. Evidence: its three texts stand in the string pool between "itemType" and "cylinder_name".
 void CItem_lookupNameColumns(BdatHeader* h, u32 row) {
     getBdatStringColumnValue(h, "エーテル鉱石", row);
     getBdatStringColumnValue(h, "name", row);
@@ -1992,9 +1879,7 @@ s32 CItemFour::rollThreeCol(u32 a, u32 unused, BdatHeader* c, u32 d) {
         BdatValue id = getBdatStringColumnValue(c, sIdCol, a);
         BdatValue rate = getBdatStringColumnValue(c, sRateCol, a);
         int chance = rate.b * 100;
-        BdatValue slots = getBdatStringColumnValue(c, sSlotCol, a);
-        // Retail reads the slot count before rolling.
-        int slotNum = slots.b;
+        int slotNum = getBdatStringColumnValue(c, sSlotCol, a).b;
         int r = ml::math::mtRand(10000);
         if (id.h != 0 && (u32)r < (u32)chance) {
             (&local)->initFromFamily(id.h, 1);
@@ -2061,9 +1946,7 @@ s32 CItemFour::rollThreeColAlt(u32 a, u32 unused, BdatHeader* c, u32 d) {
         BdatValue id = getBdatStringColumnValue(c, sIdCol, a);
         BdatValue rate = getBdatStringColumnValue(c, sRateCol, a);
         int chance = rate.b;
-        BdatValue slots = getBdatStringColumnValue(c, sSlotCol, a);
-        // Retail reads the slot count before rolling.
-        int slotNum = slots.b;
+        int slotNum = getBdatStringColumnValue(c, sSlotCol, a).b;
         int r = ml::math::mtRand(100);
         if (id.h != 0 && r < chance) {
             (&local)->initFromFamily(id.h, 1);
@@ -2203,9 +2086,6 @@ void CItemFour::rollWeighted4(u32 item, u32 count, u32 row) {
     BdatValue t3;
     BdatValue t4;
     u16 probs[4];
-    // Retail keeps each full result on the stack and converts it right
-    // before the next lookup. The column base is written inline so MWCC
-    // materializes it as a late CSE temp.
     t1 = getBdatStringColumnValue(handle, "equip_per", item);
     probs[0] = (u16)t1.b;
     t2 = getBdatStringColumnValue(handle, "wpn_per", item);
@@ -2298,8 +2178,7 @@ void CItemFour::refreshFourRec() {
     }
 }
 
-// Byte-read helper for item-box BDAT columns (inlined at each call site;
-// retail keeps the union spill + high-byte reload pattern per site).
+// A u8 column.
 static u32 ItemColByte(BdatHeader* handle, const char* col, u32 row) {
     BdatValue t = getBdatStringColumnValue(handle, col, row);
     return t.b;
@@ -2317,8 +2196,6 @@ void CItemFour::openAreaEventBox(s32 kind, u32 row) {
     u32 mode = ItemColByte(handle, "named", row);
     CItemFour* block = &sItemFourBlock;
     block->mCount = 0;
-    // Retail computes the (mode == 2) boolean once (subi/cntlzw/srwi) and
-    // reuses it in both the kind==2 and kind==3 branches.
     u32 flag = (mode == 2);
     if (kind == 1) {
         block->rollForced(item1, 2, 0, 0, 0);
@@ -2388,8 +2265,7 @@ s32 CItemFour::createBoxContents(u32 id) {
                     block->Append(&scratch);
                 }
             }
-            // Tail re-materialises the block address from the global (retail
-            // emits lis/addi pairs instead of reusing the cached pointer).
+            // Using `block` here changes the code.
             CItemFour* box = &sItemFourBlock;
             box->refreshFourRec();
             CUIWindowManager::createGetItemMulti(box, 0);
@@ -2607,8 +2483,5 @@ void cf::ItemDummyImpl::clear(CItemData* item) {
 
 u32 cf::ItemDummyImpl::getSize() { return 8; }
 
-// --- hard-symbol stubs (scaffold_hard_symbols) ---
-// Retail sinit_8015B9D8: the two shared CItemFour blocks have non-trivial
-// constructors, so the compiler emits this static initializer for them.
 CItemFour sItemFourBlock;
 CItemFour sCItemFourSharedBlock;

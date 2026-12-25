@@ -36,11 +36,7 @@ public:
 } // namespace cf
 
 
-// 4-byte zero blob at .rodata:0x805106D4 (empty default voice name).
-// Declared as a struct so a struct-pointer local makes MWCC materialize
-// the base address once (lis/addi) instead of rematerializing per use.
-// The pad keeps the declared size > 8 bytes so MWCC does not treat it
-// as an sbss-eligible small extern (which would force sda21 addressing).
+// The empty default name. 16 bytes long: retail does not address it as a small object.
 struct CVoiceName {
     char str[4];
     char pad[12];

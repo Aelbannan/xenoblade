@@ -15,10 +15,6 @@ using namespace cf;
 static const u16 sEffectResIds[] = {0x64, 0x65, 0x66, 0x6C, 0x6D, 0x6E};
 // Position-sample id of each entry's transform, indexed by slot.
 static u32 sSlotSampleIds[3] = {0xC8, 0xC9, 0xCA};
-// Retail ctor: the compiler installs both vtable pointers (primary +0,
-// cf::IPcEffect at +4) and value-initializes the three effect entries
-// (PcEffectEntry ctor), then the bank byte and both timers are zeroed and the
-// singleton is published.
 namespace cf {
 CPcEffect07::CPcEffect07(CfObjectActor* actor) : mField08(0), mActor(actor) {
     mLastType = CPcEffect07::PC_EFFECT_TYPE_NONE;
@@ -36,16 +32,8 @@ CPcEffect07::~CPcEffect07() {
 }
 } // namespace cf
 
-// Spawn/attach an effect object into a slot.
-// - selector picks the effect id via the 0x700+n table (switch below).
-// - negative selectors scan slots 2..0 for the first non-active entry;
-//   non-negative selectors address the slot directly (no bounds check).
-// The created object is linked to the actor's schedule sub-object, the
-// transform holder from the sub-object is stored as the entry's mMat and
-// pushed into the object through SetPos/SetRot, then the bank byte is
-// recorded in the entry and the global mLastType byte.
-// r3 = effect type (selects the 0x700+n id via the switch AND is recorded as
-// the entry/global id byte); r4 = slot selector (negative = auto-pick).
+// Creates the effect of the type and puts it into a slot, on the character's effect matrix for that slot. A negative
+// slot takes the first one of the three that is free; any other is not checked. Returns the slot.
 s32 cf::CPcEffect07::spawn(u32 type, s32 slot) {
     CPcEffect07* data = gpPcEffectData;
     if (data == 0)
@@ -112,9 +100,8 @@ s32 cf::CPcEffect07::spawn(u32 type, s32 slot) {
     return slot;
 }
 
-// Current effect-bank byte: -1 when the global bank is absent or the lookup
-// fails, else the bank byte at +0x58 (retail reloads it for the return).
-int cf::CPcEffect07::spawnBankByte(void) {
+// Fills a free slot with the current type once more. Returns the type, -1 when that fails.
+int cf::CPcEffect07::spawnLast() {
     if (gpPcEffectData == 0)
         return -1;
     if (spawn(gpPcEffectData->mLastType, -1) < 0)
@@ -122,11 +109,8 @@ int cf::CPcEffect07::spawnBankByte(void) {
     return gpPcEffectData->mLastType;
 }
 
-// Effect-bank byte, zero default: 0 when the global
-// bank is absent, else the bank byte at +0x58. Simpler sibling of
-// CPcEffect07::spawnBankByte (which returns -1 on lookup failure); CArtsParam treats 0
-// as "no bank".
-int cf::CPcEffect07::getBankByte() {
+// The current type, PC_EFFECT_TYPE_NONE without a manager.
+int cf::CPcEffect07::getLastType() {
     if (gpPcEffectData == 0)
         return CPcEffect07::PC_EFFECT_TYPE_NONE;
     return gpPcEffectData->mLastType;
@@ -135,7 +119,7 @@ int cf::CPcEffect07::getBankByte() {
 // Slot id lookup: negative index scans slots 2..0 for the first active entry;
 // a non-negative index addresses the slot directly. Returns the entry's slot
 // ID byte, or -1 when no bank/no active entry.
-s32 cf::CPcEffect07::getSlotEffectId(int index) {
+s32 cf::CPcEffect07::getType(int index) {
     CPcEffect07* data = gpPcEffectData;
     if (data == 0)
         return -1;
@@ -154,7 +138,7 @@ s32 cf::CPcEffect07::getSlotEffectId(int index) {
     return -1;
 }
 
-int cf::CPcEffect07::findActiveEntryId(int index)
+int cf::CPcEffect07::getWaitingType(int index)
 {
     CPcEffect07* data = gpPcEffectData;
     if (data == 0)
@@ -173,21 +157,18 @@ int cf::CPcEffect07::findActiveEntryId(int index)
     return -1;
 }
 
-// Counts how many slots match the given id (or, for index 0, how many slots
-// are active - retail walks the pointer backwards with a countdown that never
-// terminates by the counter; reproduced verbatim).
-u32 cf::CPcEffect07::countSlots(u32 index) {
+// Number of filled slots with the type, for 0 the number of all filled slots.
+u32 cf::CPcEffect07::countWaitingOf(u32 type) {
     CPcEffect07* data = gpPcEffectData;
     if (data == 0) return 0;
 
     int count = 0;
-    if (index != 0) {
-        if (data->mEntries[0].mActive == 1 && index == data->mEntries[0].mId) count = 1;
-        if (data->mEntries[1].mActive == 1 && index == data->mEntries[1].mId) count++;
-        if (data->mEntries[2].mActive == 1 && index == data->mEntries[2].mId) count++;
+    if (type != 0) {
+        if (data->mEntries[0].mActive == 1 && type == data->mEntries[0].mId) count = 1;
+        if (data->mEntries[1].mActive == 1 && type == data->mEntries[1].mId) count++;
+        if (data->mEntries[2].mActive == 1 && type == data->mEntries[2].mId) count++;
     } else {
-        // Retail's loop steps the index down (i--), so it never ends by the
-        // counter; kept as compiled.
+        // A bug of retail: the index runs down, so the loop reads memory before the array and does not end.
         for (int i = 0; i < 3; i--) {
             if (data->mEntries[i].mActive == 1) count++;
         }
@@ -195,13 +176,9 @@ u32 cf::CPcEffect07::countSlots(u32 index) {
     return count;
 }
 
-// Spawn an effect into a slot: index < 0 scans slots 2..0 for the first one
-// whose active flag is exactly 1; otherwise index addresses the slot directly
-// (no bounds check, matching retail). The entry must be active; its object is
-// attached to the handle, the active flag becomes 2, and the per-args state
-// is stored. When amount <= 0 the object also gets a setSignal poke with
-// the sign-folded flag (retail's neg/or/srwi idiom always yields 1).
-s32 cf::CPcEffect07::start(u32 handle, s32 index, s32 bankByte, s32 amount) {
+// Starts the effect of a slot that CPcEffect07::spawn filled, on the object `handle`. A negative index takes the last such
+// slot; any other is not checked. Returns its type.
+s32 cf::CPcEffect07::start(u32 handle, s32 index, s32 signal, s32 amount) {
     CPcEffect07* data = gpPcEffectData;
     if (data == 0)
         return 0;
@@ -231,16 +208,16 @@ s32 cf::CPcEffect07::start(u32 handle, s32 index, s32 bankByte, s32 amount) {
     e->mActive = 2;
     f32 lim = 2.0f;
     e->mFramesLeft = amount;
-    e->mSignal = bankByte;
+    e->mSignal = signal;
     gpPcEffectData->mStartCooldown = lim;
     if (amount <= 0) {
-        // Retail folds the byte into a constant via (-v | v) >> 31 + 1.
-        e->mObj->setSignal((s8)((((u32)(-bankByte | bankByte)) >> 31) + 1));
+        // Signal 2 for any value but 0, else 1.
+        e->mObj->setSignal((s8)((((u32)(-signal | signal)) >> 31) + 1));
     }
     return e->mId;
 }
 
-s32 cf::CPcEffect07::getFirstFreeSlot() {
+s32 cf::CPcEffect07::findFreeSlot() {
     CPcEffect07* data = gpPcEffectData;
     if (!data) return -1;
     for (s32 i = 0; i < 3; i++) {
@@ -249,17 +226,15 @@ s32 cf::CPcEffect07::getFirstFreeSlot() {
     return -1;
 }
 
-// Slot-active query: 1 when the global bank exists
-// and slot `index`'s active flag (s16 at entry+0x04, read via the +0x14
-// scan-record view) equals 1, else 0. CAIAction polls slots 0/1/2 with it.
-int cf::CPcEffect07::isSlotActive(int index) {
+// Whether the slot is filled and not started yet.
+int cf::CPcEffect07::isWaiting(int index) {
     CPcEffect07* data = gpPcEffectData;
     if (data == 0)
         return 0;
     return data->mEntries[index].mActive == 1;
 }
 
-int cf::CPcEffect07::hasActiveSlot() {
+int cf::CPcEffect07::hasEffect() {
     CPcEffect07* data = gpPcEffectData;
     if (!data) return 0;
     for (int i = 0; i < 3; i++) {
@@ -268,7 +243,7 @@ int cf::CPcEffect07::hasActiveSlot() {
     return 0;
 }
 
-int cf::CPcEffect07::countActiveSlots() {
+int cf::CPcEffect07::countWaiting() {
     CPcEffect07* data = gpPcEffectData;
     int result = 0;
     if (data != 0) {
@@ -298,8 +273,7 @@ CfObjectEff* CPcEffect07::createEffect(s32 id, s32 sel, s32 amount, s32) {
     return result;
 }
 
-// Clear the caller's +0xB0 slot, then scan the 3-entry table at the global
-// bank's +0x10 (24-byte stride) for the entry pointing at r4 and wipe it.
+// Forgets an effect that is being deleted.
 void CPcEffect07::releaseEffect(CfObjectEff* pEffect) {
     if (gpPcEffectData == 0)
         return;
@@ -317,11 +291,7 @@ void CPcEffect07::releaseEffect(CfObjectEff* pEffect) {
     }
 }
 
-// Per-frame tick: while the game manager allows updates, every running slot
-// (active flag == 2) counts up its aux timer and decrements its duration;
-// when the duration hits zero the object gets a setSignal poke with a
-// sign-folded constant. Afterwards the two timers at +0x5C/+0x60 are stepped
-// down by an sdata2 epsilon and clamped to it.
+// Runs the times of the started effects down and ends those that are over, then the two timers of the manager.
 void CPcEffect07::tick() {
     if (gpPcEffectData == NULL)
         return;
@@ -338,7 +308,7 @@ void CPcEffect07::tick() {
                 --e->mFramesLeft;
                 if (e->mFramesLeft == 0) {
                     u8 flag = e->mSignal;
-                    // (-v | v) >> 31 + 1 folds any nonzero byte to 1.
+                    // Signal 2 for any value but 0, else 1.
                     e->mObj->setSignal((s8)(((((u32)(-(s32)(int)flag) | (u32)flag) >> 31) + 1)));
                 }
             }
@@ -380,10 +350,8 @@ void CPcEffect07::update() {
     }
 }
 
-// Release every active slot: clear the effect object's aux field, set its
-// 0x40 flag, then drop the slot (pointer, active flag, aux flag).
-// Retail order matters: the global bank is null-checked FIRST (before the
-// argument defaulting), then the argument defaults to it.
+// Ends the effects of all slots. Without an argument it takes the global manager; that is tested for null first in any
+// case.
 void cf::CPcEffect07::freeAll(CPcEffect07* data) {
     if (gpPcEffectData == 0)
         return;
@@ -392,7 +360,6 @@ void cf::CPcEffect07::freeAll(CPcEffect07* data) {
     if (data == 0)
         return;
 
-    // Retail fully unrolls this 3-slot loop.
     for (int i = 0; i < 3; i++) {
         if (data->mEntries[i].mActive != 0) {
             data->mEntries[i].mObj->mListener = 0;
@@ -404,10 +371,7 @@ void cf::CPcEffect07::freeAll(CPcEffect07* data) {
     }
 }
 
-// Release every active slot (same as CPcEffect07::freeAll but only for slots whose
-// active flag is exactly 1).
-// Retail order matters: the global bank is loaded and null-checked FIRST,
-// then the argument defaults to it.
+// As CPcEffect07::freeAll, only for slots that are not started yet.
 void cf::CPcEffect07::dropPending(CPcEffect07* data) {
     CPcEffect07* bank = gpPcEffectData;
     if (bank == 0)
@@ -428,6 +392,5 @@ void cf::CPcEffect07::dropPending(CPcEffect07* data) {
 }
 
 
-// name-guess: CPcEffect07 bank pointer; sole retail .sbss object at 0x80664398,
-// assigned by the constructor and cleared by the destructor.
+// name-guess
 CPcEffect07* gpPcEffectData;

@@ -25,9 +25,7 @@
 
 
 
-// Enemy downcast: bit 4 of the +0x64 flag word marks an enemy object. The
-// static_cast walks back over CfObjectEne's CfObjectMove base (+0x3E9C) and
-// carries its own null guard (the retail `beqlr cr1`).
+// The enemy that the object is, null for all others.
 cf::CfObjectEne* getObjectEne(cf::CfObject* obj) {
     if (obj != 0 && (obj->mKindFlags & cf::CfObject::KIND_ENE) != 0) {
         return static_cast<cf::CfObjectEne*>(obj);
@@ -37,16 +35,13 @@ cf::CfObjectEne* getObjectEne(cf::CfObject* obj) {
 
 namespace cf {
 
-// The CfResReloadImpl child is handed the CfObjectMove
-// subobject (the upcast carries the retail null guard).
 CfObjectEne::CfObjectEne()
     : mPopSerial(0), mGroupSlot(0), mNamedFlag(0), mSpawnFlags(0), field_0x45cc(0.0f) {
     mRes = new (CfRes::getAllocHandle()) cf::CfResReloadImpl(static_cast<CfObjectMove*>(this));
 }
 
 
-// Releases the enemy-gimmick binding (retail calls the getter
-// twice) and the move targets; the base destructors follow inline.
+// The getter is called twice.
 CfObjectEne::~CfObjectEne() {
     if (getGimmickGlobal() != 0) {
         getGimmickGlobal()->unbindEnemyActor(this);
@@ -97,10 +92,9 @@ void cf::CfObjectEne::update() {
             clearStatusId(0x35);
         }
     }
-    // the scene-time source is loaded before the getMoveSpeedRate call (retail r31)
+    // Loaded in front of the call of getMoveSpeedRate.
     ::CScn* sceneTimeSrc = gmScene;
     f32 sub = this->getActSpeed();
-    // retail multiplies as time * sub
     f32 t = sceneTimeSrc->getFrameDelta();
     f32 f = t * sub;
     updateTick(1, f);
@@ -112,17 +106,13 @@ void cf::CfObjectEne::update() {
         this->updateResource();
         this->updateFade();
     } else {
-        // retail: direct bl to the concrete implementation (not a vdispatch)
         CfObjectMove::update();
     }
 }
 
 
 
-// CfObjectEne::loadEnemyParams. Full
-// enemy-parameter setup from two bdat tables. The row id (+0x3F28) is
-// RE-LOADED before every column read (the bdat calls may modify it - retail
-// emits one lhz per call), so it is never cached in a local.
+// Loads the values of the enemy from its tables. mDataIndex is read again for every column.
 void cf::CfObjectEne::CObjectParam_loadRow() {
     static char* sLvCol = "ene1Lv";
     static char* sScaleCol = "ene1Scale";
@@ -286,7 +276,7 @@ void cf::CfObjectEne::CObjectParam_loadRow() {
     if (this->mActorFlags & 0x80000) {
         this->mObjectFlags |= 0x20000000;
     }
-    // retail calls the getter twice (test + argument)
+    // The getter is called twice.
     if (getGimmickGlobal() != 0) {
         getGimmickGlobal()->bindEnemyActor(this);
     }
@@ -351,15 +341,7 @@ void cf::CfObjectEne::initEnemyBdatParams() {
 
 
 
-// CfObjectEne::loadArtsSet (retail Fv; this
-// in r3). Arts-set loader: reloads the bdat manager, reads the enemy bdat
-// information table, writes the eight arts-slot ids (columns 0x1A7..0x1D1,
-// step 6) through the primary vtable slot +0x27C arts-set, then for each
-// non-zero slot loads the CArtsParam record (getArtsParamByIdx), copies the
-// name, fills the typed fields from the bdat columns, dispatches the +0x84
-// record vtable slot 2 (+0x8) for slots with (u16)(mAtkType - 1) <= 1 and
-// mDmgTime == 0, accumulates the mFlags bits (0x40000000 always,
-// 0x80000000 for mArtsType == 1) and scales mCast by the 0x8000 bit.
+// Loads the eight arts of the enemy from its table row and the arts table into the arts set.
 void cf::CfObjectEne::loadArtsSet() {
     BdatHeader* bdat = CBdat::getInstance()->getFP(mObjectName);
     BdatValue arts1 = getBdatStringColumnValue(bdat, "arts1", mDataIndex);
@@ -440,15 +422,8 @@ void cf::CfObjectEne::loadArtsSet() {
 }
 
 
-// CfObjectEne::loadAttackSet (retail Fv; this
-// in r3). Attack-set loader: reloads the bdat manager, reads the enemy bdat
-// table (getFP on +0x3F14 / row +0x3F28), writes the six attack-slot ids
-// (columns 0x2A7/0x2AC/0x2B1, the last three zeroed) through the primary
-// vtable slot +0x288 u16 array, then for each non-zero slot loads the
-// CAttackParam record (getAtkParam), copies the name, fills the typed
-// fields from the bdat columns, picks the +0x60 gauge from the +0x20C rate
-// (+0x48, or +0x44 when the +0x48 is 0.0f) and scales the +0x64 attack
-// count by the +0x1C4 rate * ml::rad2deg.
+// Loads the three attacks of the enemy from its table row and the attack table into the attack set. Three more slots
+// stay empty.
 void cf::CfObjectEne::loadAttackSet() {
     BdatHeader* bdat = CBdat::getInstance()->getFP(this->mObjectName);
     BdatValue atk1 = getBdatStringColumnValue(bdat, "atk1", this->mDataIndex);
@@ -495,10 +470,8 @@ void cf::CfObjectEne::loadAttackSet() {
 
 
 
-// Bdat lookup helper. Reads the u16 row id at self+0x456C
-// (shifted right 4) and looks up the column value in the BDAT table returned
-// by getPopSheet. The cell is returned as a union by value: callers store
-// r3 to an expression temporary and read the narrow column from it.
+// Value of a column in the "pop" sheet row of the enemy. Returned as a union, callers take the part that fits the
+// column.
 BdatValue cf::CfObjectEne::getEneBdatColumn(const char* column) {
     BdatValue value = getBdatStringColumnValue(cf::CfGameManager::getPopSheet(), column,
                                        mGroupId >> 4);
@@ -529,7 +502,6 @@ void cf::CfObjectEne::applyEnemyReward() {
     if ((mActorFlags & 0x100000) != 0) return;
     if ((gmGameFlags & 0xAFA40000) != 0) return;
     if (mTarget[0] == NULL) return;
-    // retail reloads the +0x3F60 (CfObjectMove::mTargetC4) target for the flag test (short-lived r4)
     if ((mTarget[0]->mMoveFlags & 0x100) == 0) return;
     if (isDead() != 0) return;
     if (cf::CBattleManager::getInstance()->mChain.isBattleType() != 0) return;

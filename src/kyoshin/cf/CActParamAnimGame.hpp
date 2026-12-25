@@ -13,15 +13,14 @@ namespace cf {
 
 class CfObjectMove;
 
-// Retail hierarchy: cf::CActParamAnimGame : CActParamAnim (base ctor/dtor are
-// __ct__13CActParamAnimFv / __dt__13CActParamAnimFv). Object size 0x53C.
+// Motion of a game object. Size 0x53C.
 class CActParamAnimGame : public ::CActParamAnim {
 public:
     CActParamAnimGame();
-    // Target ctor used by setupWeaponActs (retail 0x8005AA64).
+    // Target ctor used by setupWeaponActs.
     CActParamAnimGame(CfObjectMove* owner);
     virtual ~CActParamAnimGame();
-    // CActParamAnim virtual overrides (retail vtable slots +0xE0 / +0xE4).
+    // Overrides of CActParamAnim, slots 0xE0 and 0xE4.
     void initAnimState();
     void stepAnimFrame();
     bool startIfBattleStart(u32 type);
@@ -76,8 +75,7 @@ public:
     void syncYawToLink();
     bool pushYawToLink();
     virtual int startFallAnim(u32 param);
-    // Retail vtable +0xD0/+0xDC override the CActParamAnim base slots
-    // startIfFalling/isAnimBlendActive (base decls in CActParamAnim.hpp).
+    // Overrides of CActParamAnim, slots 0xD0 and 0xDC.
     virtual bool startIfFalling(u32 type);
     virtual bool isAnimBlendActive();
 
@@ -113,7 +111,7 @@ public:
     s16 mOffGroundFramesMax;          // +0x536
     s16 mLandFrames;                  // +0x538
     void setStateFlags();
-    // Retail tests it as a returned bool in all four callers.
+    // A bool: all four callers test it as one.
     bool isInDeepWater() const { return mWaterDepth > mSwimDepth; }
     // name-guess: leaves the grounded state (0x20000, 0x80000) and falls (0x40000).
     void startFall() {

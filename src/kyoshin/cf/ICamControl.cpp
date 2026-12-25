@@ -1,11 +1,5 @@
-// Camera-control pad interfaces: the cf::ICamControl base implementations,
-// the Remote / Gc / Classic leaves, and the pad-type dispatcher that hands
-// out one lazily constructed instance per controller kind.
-//
-// One retail TU: the three vtables are emitted together in reverse
-// declaration order (Classic, Gc, Remote) right after the dispatcher's
-// static table, and the instances are the dispatcher's function-local
-// statics (guard byte + 4-byte object holding only the vptr).
+// Buttons that control the camera on the Remote, GameCube and Classic pads, and the function that gives out one
+// instance for each kind.
 
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
@@ -112,19 +106,19 @@ CPad* cf::ICamControlClassic::fetchPad() {
     return cf::CfGameManager::getPad(0);
 }
 
-// vtable +0x0C override (retail EB0 body): bit 4 of the pressed flags.
+// vtable +0x0C override: bit 4 of the pressed flags.
 u32 cf::ICamControlClassic::isShortPress11() {
     return (this->fetchPad()->mPressedButtonFlags >> 27) & 1;
 }
 
-// vtable +0x10 override (retail EE4 body): nonzero when both held bit 4 and
+// vtable +0x10 override: nonzero when both held bit 4 and
 // pressed bit 7 are set.
 u32 cf::ICamControlClassic::isPressed12(CfCam* cam) {
     CPad* st = this->fetchPad();
     return (st->mHeldButtonFlags & 0x08000000) && (st->mPressedButtonFlags & 0x01000000);
 }
 
-// vtable +0x14 override (retail F34 body): tri-state on held bits.
+// vtable +0x14 override: tri-state on held bits.
 u32 cf::ICamControlClassic::isPadBit4(CfCam* cam) {
     u32 v = this->fetchPad()->mHeldButtonFlags;
     u32 b10 = (v >> 21) & 1;
@@ -132,7 +126,7 @@ u32 cf::ICamControlClassic::isPadBit4(CfCam* cam) {
     return (v & 0x08000000) && b10;          // bit 4
 }
 
-// vtable +0x18 override (retail F94 body): tri-state on held bits.
+// vtable +0x18 override: tri-state on held bits.
 u32 cf::ICamControlClassic::isPadBit5(CfCam* cam) {
     CPad* st = this->fetchPad();
     u32 v = st->mHeldButtonFlags;
@@ -140,27 +134,27 @@ u32 cf::ICamControlClassic::isPadBit5(CfCam* cam) {
     return (v & 0x08000000) && (v & 0x00400000);          // bits 4, 9
 }
 
-// vtable +0x1C override (retail FF4 body): bit 12 of the held flags.
+// vtable +0x1C override: bit 12 of the held flags.
 u32 cf::ICamControlClassic::isHeld2(CfCam* cam) {
     return (this->fetchPad()->mHeldButtonFlags >> 19) & 1;
 }
 
-// vtable +0x20 override (retail 5028 body): bit 11 of the held flags.
+// vtable +0x20 override: bit 11 of the held flags.
 u32 cf::ICamControlClassic::isHeld3(CfCam* cam) {
     return (this->fetchPad()->mHeldButtonFlags >> 20) & 1;
 }
 
-// vtable +0x24 override (retail 505C body): bit 14 of the held flags.
+// vtable +0x24 override: bit 14 of the held flags.
 u32 cf::ICamControlClassic::isHeld0(CfCam* cam) {
     return (this->fetchPad()->mHeldButtonFlags >> 17) & 1;
 }
 
-// vtable +0x28 override (retail 5090 body): bit 13 of the held flags.
+// vtable +0x28 override: bit 13 of the held flags.
 u32 cf::ICamControlClassic::isHeld1(CfCam* cam) {
     return (this->fetchPad()->mHeldButtonFlags >> 18) & 1;
 }
 
-// vtable +0x2C override (retail 50C4 body): chained OR of bit conditions.
+// vtable +0x2C override: chained OR of bit conditions.
 u32 cf::ICamControlClassic::isLongHold11(CfCam* cam) {
     CPad* st = this->fetchPad();
     int a = 1;

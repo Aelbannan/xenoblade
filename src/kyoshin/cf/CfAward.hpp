@@ -5,7 +5,7 @@
 
 namespace cf {
 
-// Empty base: retail's RTTI list for CfAward names only this class.
+// Empty base: the RTTI of CfAward lists only this class.
 class CAwardBase {
 };
 

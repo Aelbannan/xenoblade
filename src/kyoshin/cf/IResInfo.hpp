@@ -33,19 +33,9 @@ u8* findArchiveFile(void* archive, int type, u32* out);
 
 namespace cf {
 
-// Per-category resource policy object of the entries (ResInfoEntry::mInfo).
-// The objects are stateless (vptr only) and live embedded in the resource
-// table (ResInfoTable). Retail evidence for the shape:
-// - vtables 0x80526944..0x80526DD0 (IResInfo.o .data) are compiler-emitted in
-//   reverse declaration order of the classes below, base lists after each;
-// - the inline virtuals (getFlags overrides, the base stubs) are weak copies:
-//   the ones a CfRes.cpp function calls virtually sit right after that caller
-//   (vcall04 -> getModelData, vcall34 -> onRelease, ...), the rest close
-//   IResInfo.o in vtable-walk order;
-// - every class's key function (first non-inline virtual) is defined in
-//   IResInfo.cpp, except EneNpcEvent, whose only override is inline (weak
-//   vtable, emitted by the table constructor).
-// With -RTTI on the first virtual lands at vtable +0x8.
+// What to do with the files of one kind (ResInfoEntry::mInfo). The objects have no members and are part of
+// ResInfoTable. All first virtuals that are not inline are defined in IResInfo.cpp, so it emits the vtables; only the
+// one of EneNpcEvent, whose single function is inline, is emitted with the constructor of the table.
 class IResInfo {
 public:
     // The buffers shared by the map categories.
@@ -292,8 +282,7 @@ struct ResInfoEntry {
     u8* findEntryById(u32 id);
 };
 
-// The entries: a base of its own, because retail clears it before the categories and the list of
-// ResInfoTable are constructed.
+// The entries. A base of its own, as it is cleared before the other members of ResInfoTable are constructed.
 struct ResInfoEntryTable {
     u32 flags;                    // 0x00
     ResInfoEntry entries[0x82];   // 0x04 - 0x1E7C

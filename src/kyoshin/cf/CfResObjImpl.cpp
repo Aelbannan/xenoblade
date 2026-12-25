@@ -89,10 +89,8 @@ void cf::CfResObjImpl::load() {
         this->mObject->setObjScale(anim);
     }
     if (this->mObject->mLoadFlags & cf::CfObject::LOAD_MOTION) {
-        // Direct buffer derefs so the address is recomputed at each use
-        // (retail emits stb/stw against sp and `addi r3, sp, 8` before the
-        // formatter call, rather than keeping &buf64 in a saved register).
-        ((ml::FixStr<64>*)buf64)->mString[0] = 0;   // retail stb/stw init (no bl ctor)
+        // The buffer is addressed directly at each use, a pointer to it changes the code.
+        ((ml::FixStr<64>*)buf64)->mString[0] = 0;
         ((ml::FixStr<64>*)buf64)->mLength = 0;
         if (this->mObject->mMotion == 0) {
             u32 handle0 = this->getResId(0);

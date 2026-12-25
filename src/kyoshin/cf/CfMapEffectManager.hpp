@@ -10,12 +10,9 @@ namespace cf {
 class CfObject;
 class CfObjectEff; // effect object array elements
 
-// Map-effect manager. The game manager owns the single instance
-// (CfGameManager +0xA0); the static accessors work on sInstance. It owns the
-// effects it spawns (CfObjectEff::mListener), which call releaseEffect when they
-// go away. The base is private: retail's destructor record destroys an
-// IObjectInfo at +0 while the class's RTTI lists no base, and MWCC leaves only
-// non-public bases out of that list.
+// Map-effect manager. The game manager owns the single instance (CfGameManager +0xA0); the static accessors work on
+// sInstance. It owns the effects it spawns (CfObjectEff::mListener), which call releaseEffect when they go away. The
+// base is private: its destructor is called, but the RTTI lists no base.
 class CfMapEffectManager : IObjectInfo {
 public:
     CfMapEffectManager();
@@ -60,8 +57,5 @@ class CfObjectActor;
 // name-guess: step interval that leaving battle restores with setStepInterval.
 extern const float gMapEffectDefaultStepInterval;
 
-// Retail C-ABI battle/map owner resolver defined in CfMapEffectManager.cpp:
-// the object's actor (CfObjectMove at actor +0x3E9C) when its flags mark it
-// as a PC/enemy (bit 1 / bit 2), else null. Single canonical declaration;
-// other TUs include this owning header.
+// The actor that a PC or enemy is, null for all other objects.
 cf::CfObjectActor* getObjectActor(cf::CfObject* obj);

@@ -47,13 +47,10 @@ extern u16 gCfTFrameCounter[4];
 extern u16 gCfTFallbackHourTable[6];
 extern u16 gCfTFallbackMinuteTable[6];
 
-// Seconds-per-frame scale (retail .sdata2 global defined in CfTime.cpp).
-// name-guess: gCfTFrameRate
+// name-guess, defined in CfTime.cpp.
 extern const float gCfTFrameRate;
 
-// File-event / play-clock helpers defined in CfTime.cpp. Retail mangles these
-// as C++ free functions; callers include this header instead of repeating a
-// per-TU C-linkage prototype.
+// The play clock and the timer of the file event (CfTime.cpp).
 float getPlayClockRate();
 void func_80069EA8(int param);
 bool isTvPal();

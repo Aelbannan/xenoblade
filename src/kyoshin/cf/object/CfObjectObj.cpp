@@ -1,7 +1,3 @@
-// cf::CfObjectObj - reconstructed functions for kyoshin/cf/object/CfObjectObj
-// Functions are kept in retail .text order so hexdiff's offset-based symbol
-// fallback stays aligned.
-
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/object/CfObjectObj.hpp"
 #include "kyoshin/cfsys/CfObjectImpl.hpp"
@@ -12,11 +8,7 @@
 #include "kyoshin/cf/object/CfObjectPc.hpp"
 #include "kyoshin/cf/CfRes.hpp"
 
-// us-800c03d4  - constructor: the CfObjectMove base ctor runs first, then
-// the compiler stores __vt__Q22cf11CfObjectObj. Zero the helper field, then guard the CfResObjImpl
-// resource allocation behind a __dynamic_cast check (the cast succeeds only
-// when the object is a CfObjectTbox, whose own ctor allocates its
-// resource impl, in which case the 0x1C-byte allocation is skipped).
+// A CfObjectTbox creates its resource itself.
 cf::CfObjectObj::CfObjectObj() {
     field_71C = 0;
     if (dynamic_cast<CfObjectTbox*>(this) == 0) {
@@ -24,26 +16,18 @@ cf::CfObjectObj::CfObjectObj() {
     }
 }
 
-// us-800c045c  - virtual destructor: the compiler re-stores the vtable,
-// run the slot +0x68 virtual cleanup; MWCC appends the CfObjectMove base
-// dtor call (flag 0) and the delete-flag wrapper.
 cf::CfObjectObj::~CfObjectObj() {
     release();
 }
 
-// us-800c04d0  - simple bool/int return after a virtual init call.
 int cf::CfObjectObj::initialize(CfObjectImpl* impl) {
     // Qualified call forces direct (non-virtual) dispatch to the CfObjectModel impl.
     this->CfObjectModel::initialize(impl);
     return 1;
 }
 
-// us-800c04f4  - retail is a 4-byte blr stub.
 void cf::CfObjectObj::CObjectParam_loadRow() {}
 
-// us-800c04f8  - init helper: two vtable init calls, clears two flags,
-// dispatches two helper-ids through the 0x144 virtual, then sets bit-derived
-// flags on arg4/arg5. Returns 1.
 int cf::CfObjectObj::setup(u32 arg4, u32 arg5) {
     // 0x17c then 0x178 virtual init calls on the model.
     releaseMotion();
@@ -51,9 +35,6 @@ int cf::CfObjectObj::setup(u32 arg4, u32 arg5) {
     // Clear the resource handle / object type pair.
     mModelData = 0;
     mMotionData = 0;
-    // vtable+0x144 helper dispatch (setResId, retail
-    // 2-arg slot); genuine virtual dispatch reproduces the r12
-    // double-load with args-then-dispatch ordering.
     setResId(1, arg4);
     setResId(0, arg5);
     // Mark the sub-object active (+0xB0 is CfResObjImpl*; field_08 is u16).
@@ -65,10 +46,8 @@ int cf::CfObjectObj::setup(u32 arg4, u32 arg5) {
     return 1;
 }
 
-// us-800c05d8  - run the model update, then consume a pending helper id.
+// Starts the motion that setMoveId kept, once that is possible.
 void cf::CfObjectObj::update() {
-    // Qualified call forces direct (non-virtual) dispatch to CfObjectMove's
-    // member impl (retail uses a plain bl, not a vtable dispatch).
     this->CfObjectMove::update();
     if (this->isReady() != 0 && this->field_71C != 0) {
         static_cast<CfObjectImplObj*>(this->mImpl)->syncSlotState(this->field_71C);
@@ -76,9 +55,7 @@ void cf::CfObjectObj::update() {
     }
 }
 
-// us-800c063c  - dispatch a helper id, or store it if not dispatchable.
-// Retail branches straight to the epilogue when mImpl is null (no store
-// then); the id is stored only when mImpl != 0 but the virtual check fails.
+// Starts the motion, or keeps its id until the object is ready. Without mImpl it does nothing.
 void cf::CfObjectObj::setMoveId(u16 id) {
     if (mImpl != 0) {
         if (isReady() != 0) {
@@ -90,8 +67,7 @@ void cf::CfObjectObj::setMoveId(u16 id) {
     }
 }
 
-// us-800c06b0  - recover the owning CfObjectPc from its embedded CfObjectMove
-// subobject. Only valid when the subobject's player flag is set.
+// The PC that the object is, null for all others.
 cf::CfObjectPc* getCfObjectPc(cf::CfObjectMove* objMove) {
     if (objMove != 0 && (objMove->mKindFlags & cf::CfObject::KIND_PC) != 0) {
         return static_cast<cf::CfObjectPc*>(objMove);

@@ -9,7 +9,7 @@
 
 namespace cf{
 
-    //size: 0x124. The interfaces are private bases: retail's RTTI base list has only the CTTask chain.
+    // Size 0x124. The interfaces are private bases: the RTTI lists only the CTTask chain.
     class CTaskCulling : public CTTask<CTaskCulling>, IWorkEvent, IScnRender, ICulling {
     public:
         CTaskCulling(CScn* pScene);
@@ -56,7 +56,5 @@ namespace cf{
         static CTaskCulling* spInstance;
     };
 
-    // Thunk symbols present in object (@88@cbRenderBefore, @92@update/isOccluded/isRayOccluded);
-    // Declared manually - MWCC does not accept @ in identifiers.
 } //namespace  cf
 

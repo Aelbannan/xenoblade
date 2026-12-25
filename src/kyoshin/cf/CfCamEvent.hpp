@@ -51,7 +51,7 @@ public:
     virtual void setLookat(CfCamEvent* cam, const ml::CVec3* lookat);
 };
 
-// Pose of an event camera. Retail addresses all of it relative to its own base, so it is a struct of its own.
+// Pose of an event camera. A struct of its own: the functions address all of it from its start.
 struct CfCamEventState {
     ml::CVec3 dir;      // 0x00 - direction (pitch, yaw, roll)
     ml::CVec3 lookat;   // 0x0C - current lookat target

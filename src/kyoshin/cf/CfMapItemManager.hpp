@@ -20,9 +20,7 @@ bool testActorStatus(cf::CActorState* obj, u32* flags, u32 id);
 
 
 
-// One map-item record; the manager's item array is 0x1C-byte strided.
-// Layout from the retail ctor: each record gets stws for handle/position,
-// an stfs for the +0x10 scale and an sth for the +0x14 kind.
+// An item on the map.
 struct CfMapItem {
     CfHikariItemRecord* handle;    // 0x00: hikari item record (NULL = none)
     ml::CVec3 pos;                 // 0x04 world position
@@ -57,11 +55,8 @@ struct CfMapItem {
 
 namespace cf {
 
-// Map-item manager (RTTI "cf::CfMapItemManager", no bases). Two instances
-// live on the game-manager singleton: the map-item manager (+0xCA4) and the
-// cf::CfValueItemManager subclass (+0xCA8). The destructor is not virtual
-// (the vtables have no destructor slot); the singleton deletes both through
-// CfMapItemManager pointers. Retail allocates 0x3808 bytes per manager.
+// Items of the map. CfGameManager has two of them: this one (+0xCA4) and the subclass cf::CfValueItemManager (+0xCA8).
+// The destructor is not virtual, CfGameManager deletes both as CfMapItemManager. Size 0x3808.
 class CfMapItemManager {
 public:
     CfMapItemManager();

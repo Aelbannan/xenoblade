@@ -114,8 +114,7 @@ int CfCollAABBImpl::pushOut(CfObjectColl* coll, CfObject* obj, ml::CVec3* out, f
 void CfCollCylinderImpl::drawDebug(CfObjectColl* coll) {
     ml::CCol4 col;
 
-    // Retail tests the map jump on its own, ahead of the chain, so a map jump ends up with the colour of the last
-    // branch.
+    // The map jump is tested on its own, in front of the others, so it ends up with the colour of the last branch.
     if ((int)coll->mAreaType == CfObjectColl::AREA_MAP_JUMP) {
         float ca, cg, cr;
         cg = 1.0f;
@@ -276,7 +275,7 @@ int cf::CfObjectColl::hitTest(CfObject* obj, ml::CVec3* out, float f1) {
         out = NULL; // vector already captured; loader receives a null sink
     }
     int ok = getCollImpl(this)->pushOut(this, obj, out, f1);
-    // Retail reads the word again for the clear, so the test goes through a const view.
+    // Read through a const reference, as the flags are read again for the change.
     const u16& areaFlags = mAreaFlags;
     if (areaFlags & AREA_WAIT_LEAVE) {
         if (ok != 0) {
@@ -376,8 +375,8 @@ void cf::CfObjectColl::setJumpPos(const ml::CVec3* a, const ml::CVec3* b, float 
     this->mJumpYaw = f2;
 }
 
-// Map jump with a turned box. Retail copies `a` into both ends of the segment; the pointers are not const because
-// retail reads it again in between.
+// Map jump with a turned box. Both ends of the segment are copied from `a`; the pointers are not const, as `a` is read
+// again in between.
 void cf::CfObjectColl::setupMapJumpBox(ml::CVec3* a, const ml::CVec3* ext,
                    float angle) {
     this->mSegStart = *a;
@@ -521,7 +520,7 @@ void cf::CfObjectColl::setupLandmark(const ml::CVec3* a, const ml::CVec3* b, flo
     mAreaType = AREA_LANDMARK;
 }
 
-// Same with a turned box. pos is not const because retail stores the translation twice.
+// Same with a turned box. pos is not const, as the translation is stored twice.
 void cf::CfObjectColl::setupLandmarkBox(ml::CVec3* pos, const ml::CVec3* ext, float angle) {
     setPos(pos);
     ml::CMat34& mat = mBoxMtx;

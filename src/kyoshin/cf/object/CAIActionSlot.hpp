@@ -8,18 +8,14 @@ namespace cf {
 
 class CAttackParam;
 
-// One 0xE-byte action record in CAIAction::entries (12 action bytes plus the
-// flag halfword the store helper maintains). Declaring the array with its real
-// element type removes the offset overlay otherwise used for the flag word.
-// Retail clears each record with memset(p, 0, 0xE) (CAIAction ctor loop and
-// every slot embedding), likely an inline constructor; see the CAIAction ctor.
+// An action of the battle AI, 0xE bytes: twelve bytes and the flags that the store functions set. It is cleared with
+// memset.
 struct CAIActionEntry {
     CAIActionEntry() {
         memset(this, 0, sizeof(CAIActionEntry));
     }
 
-    // Action bytes written by CAIAction::storeEntry (retail copies them one at a
-    // time, +0xB is padding). The names are guesses from the use in CAIAction.cpp.
+    // Set by CAIAction::storeEntry. The names are guesses from the use in CAIAction.cpp.
     u8 mSet;           // 0x00 action set (1..10) the entry belongs to
     u8 mTargetFilter;  // 0x01 QueryKey: which of the candidates may be the target
     u8 mTarget;        // 0x02 TargetType: candidates for the target
@@ -460,8 +456,8 @@ struct CAIActionEntry {
         AI_ACTION_TYPE_90 = 90
     };
 
-    // Same action: mTargetFilter..mType agree (mSet and mRate are not
-    // compared). Retail inlines it into CAIAction::ringAppend.
+    // Whether both are the same action: mTargetFilter to mType are compared, mSet and mRate are not. Inlined into
+    // CAIAction::ringAppend.
     bool isSameAction(const CAIActionEntry& o) const {
         if (mTargetFilter != o.mTargetFilter)
             return false;
@@ -483,10 +479,7 @@ struct CAIActionEntry {
     }
 };
 
-// 0x20-byte AI action slot (slots[] / trailer / export buffer). The action
-// record at +0x04 is a CAIActionEntry: retail clears a slot with its memset
-// (+0x04, 0xE) then the slot's own memset (0x20), and slot assignment is the
-// retail memberwise copy (0x00, 0x08/0x04 pair, 0x0C, 0x10 flags, ...).
+// An action with its state, 0x20 bytes (slots, trailer and export buffer).
 struct CAIActionSlot {
     CAIActionSlot() {
         memset(this, 0, sizeof(CAIActionSlot));
@@ -498,13 +491,11 @@ struct CAIActionSlot {
     f32 mDelay;            // 0x14
     CAttackParam* mArts;  // 0x18 selected arts record (judgeAction)
     s32 mReason;            // 0x1C
-    // Reason code tagDispatch leaves in mReason. fetchAction's retry test reads it through
-    // this const accessor: retail reloads +0x1C there instead of reusing the plain load.
+    // Reason that tagDispatch leaves in mReason. const: fetchAction reads it again for its test.
     s32 getReason() const { return mReason; }
 };
 
-// Fixed 16-slot queue embedded in CAIAction (+0xC) and CVisionSlot (+0x3D8C); retail keeps the
-// out-of-line weak destructor in CfObjectEne.cpp.
+// Queue of 16 slots, in CAIAction (+0xC) and CVisionSlot (+0x3D8C).
 typedef mtl::fixed_ring<CAIActionSlot, 16> CAIActionSlotQueue;
 
 } // namespace cf

@@ -632,10 +632,7 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
 #undef ENUM_ACTOR_CORE_FILTERS
 #undef ENUM_BASIC_FILTERS
 
-// appendObjectById: resolve an object by id and append it to this list.  The
-// local sObjInfo is only partially initialized (mMarks/objectId/object);
-// the remaining fields are copied as-is from the local's stack slot, matching
-// the retail garbage-field copy.
+// Appends the object with the id. Its entry is filled in part, the rest is what the stack holds.
 void cf::CfObjEnumList::appendObjectById(int objectId) {
     cf::CfObject* obj = findObjectById(objectId);
     if (obj == 0) {
@@ -676,10 +673,7 @@ cf::CfObjEnumList::sObjInfo* cf::CfObjEnumList::getEntryAt(int index) {
     return mObjList.mItems[index];
 }
 
-// sortEntriesByDistance: recompute each entry's distance from spot (vtable 0xAC
-// position vector minus spot, PSVECMag), clear mObjList.mReverse, then sort over
-// [0, count-1] via the recursive quicksort (MWCC auto-inlines the cascade
-// here, as in retail).
+// Sorts by the distance from `spot`, nearest first.
 void cf::CfObjEnumList::sortEntriesByDistance(ml::CVec3* spot) {
     if (mObjList.mCount < 2) {
         return;
@@ -693,11 +687,8 @@ void cf::CfObjEnumList::sortEntriesByDistance(ml::CVec3* spot) {
     mObjList.sort(0, mObjList.mCount - 1);
 }
 
-// us-800f94c4 | sortEntriesByScreenX: project every entry through the scene view
-// transform (marking processed entries with the 0x1 bit), recompute each sort
-// value as screen-x minus half the frame origin, quicksort, find the largest
-// unflagged |sort value| as a centre, then re-append entries from a stack
-// snapshot round-robin.
+// Orders the entries by their place on the screen from left to right, turned so that the one nearest to the middle
+// (marked ones left out) comes first.
 void cf::CfObjEnumList::sortEntriesByScreenX() {
     if (mObjList.mCount < 2) {
         return;
@@ -911,11 +902,7 @@ void cf::CfObjEnumList::filterInRange(ml::CVec3* spot, u32 options,
     if (mObjList.mCount == 0) {
         return;
     }
-    // Rebuild context: the retail frame places a never-written leading word,
-    // then the array snapshot, then the sort descriptor {count, lbl+8, lbl,
-    // mObjList.mReverse}.  Taking the array's address (in the copy below) makes the
-    // struct address-taken, so the loop re-reads count from the stack each
-    // iteration.
+    // The list is copied and filled again from the copy.
     OBJ_LIST ctx = mObjList;
 
     mObjList.mCount = 0;
@@ -954,12 +941,9 @@ void cf::CfObjEnumList::filterInRange(ml::CVec3* spot, u32 options,
     }
 }
 
-// us-800fbd58 | rebuildByDistanceCone: rebuild the list by distance + facing cone from
-// spot.  dist = PSVECMag(obj->getPosVector() - spot); the heading is wrapped into
-// [-pi, pi] and must fall inside +-cone*0.5f of angleOffset (arg3) while
-// targetDist (range + aux radius) reaches dist.  Options bit 2 inverts the
-// keep decision; kept entries get the 0x40 mark and are only re-appended when
-// flags bit 0 is set (otherwise appended unconditionally).
+// Marks (0x40) and drops the entries that are not within the distance and the angle `cone` around `angleOffset`, seen
+// from `spot`. flags: 1 keeps the marked ones in the list, 2 turns the choice round, 8 also needs a free line to
+// `spot`.
 void cf::CfObjEnumList::rebuildByDistanceCone(ml::CVec3* spot, u32 flags,
                    float range, float cone, float angleOffset) {
     if (mObjList.mCount == 0) {
@@ -1002,10 +986,7 @@ void cf::CfObjEnumList::rebuildByDistanceCone(ml::CVec3* spot, u32 flags,
     }
 }
 
-// us-800fc094 | rebuildByDualCone: like rebuildByDistanceCone but with a second probe
-// pass: when the first cone test hits, the position/heading are recomputed
-// and tested against a second offset (angleMax) with half-angle cone (cone2).
-// The aux probe needs BOTH cone pairs to fail before hit is cleared.
+// As rebuildByDistanceCone, but an entry may be in either of two cones.
 void cf::CfObjEnumList::rebuildByDualCone(ml::CVec3* spot, u32 flags,
                    float range, float cone, float angleOffset,
                    float cone2, float angleMax) {
@@ -1072,18 +1053,8 @@ static inline float distToSegmentXZ(const ml::CVec3& pos, const ml::CVec3& a,
     return ml::math::sqrt(distSq);
 }
 
-// filterInSweep: rebuild the list against a segment probe.  Two points are
-// built ahead of spot along heading `angle`: PA at distance `threshold` and PB
-// at distance `range` (both via a Y-rotation matrix applied to (0,0,d)).
-// Each entry's actor position is projected onto the PA-PB segment (t clamped
-// to [0,1] via double literals), the point-segment distance is computed
-// (with the retail quirk that pos.y is compared against the closest point's
-// Z), guarded by an nw4r::db::Warning non-finite check, reduced by the aux
-// radius, and compared against `threshold`.  The ColiCheckStateGate cone probe on
-// aux+0x60C rescues coarse rejections when flags64 bit 4 is set; the
-// probePartnerSegment fallback (options bit 3) double-checks them.  Options bit 1
-// inverts; rejected entries get the 0x70 mark and are only re-appended when
-// options bit 0 is set.
+// Marks (0x70) and drops the entries that are farther than `threshold` from a line in the direction `angle`, which runs
+// from `threshold` to `range` in front of `spot`. options as in rebuildByDistanceCone.
 void cf::CfObjEnumList::filterInSweep(ml::CVec3* spot, float range,
                     float threshold, float angle, u32 options) {
     if (mObjList.mCount == 0) {
@@ -1140,8 +1111,6 @@ void cf::CfObjEnumList::filterBattleStatus(u32 tag, u32 flags) {
     OBJ_LIST ctx = mObjList;
 
     mObjList.mCount = 0;
-    // Explicit walk pointer + counter: keeps the pointer-register init at the
-    // declaration point, ahead of the flag-mask extraction (retail order).
     cf::CfObjEnumList::sObjInfo** it = &ctx.mItems[0];
     u32 invert = flags & 2;       // accept-hit instead of reject-hit
     u32 appendMarked = flags & 1; // re-append 0x70-marked entries
@@ -1177,10 +1146,6 @@ void cf::CfObjEnumList::filterBattleStatus(u32 tag1, u32 tag2, u32 options) {
     if (mObjList.mCount == 0) {
         return;
     }
-    // Rebuild context: snapshot of the array plus a sort descriptor
-    // {count, b, a, mObjList.mReverse}.  The descriptor stores are never read in
-    // retail; taking the array member's address (in the copy below) makes
-    // MWCC treat the struct as address-taken, so it keeps the stores.
     OBJ_LIST ctx = mObjList;
 
     mObjList.mCount = 0;
@@ -1329,11 +1294,6 @@ void cf::CfObjEnumList::filterValueAtLeast(u32 flags, float threshold) {
     if (mObjList.mCount == 0) {
         return;
     }
-    // Rebuild context: snapshot of the array plus a sort descriptor
-    // {count, &lbl+8, &lbl, mObjList.mReverse}.  The descriptor stores are never
-    // read in retail; taking the array member's address (in the copy below)
-    // makes MWCC treat the struct as address-taken, so it keeps the stores
-    // and reloads count instead of dead-store-eliminating them.
     OBJ_LIST ctx = mObjList;
 
     mObjList.mCount = 0;
@@ -1527,9 +1487,6 @@ void cf::CfObjEnumList::filterHasRival(u32 actorId, u32 options) {
         if (actor == 0) {
             continue;
         }
-        // Born before found/cur/cand so MWCC assigns the same saved registers
-        // as retail (ownId=r22, found=r21, cur=r20, cand=r19).  The load is
-        // only issued inside the partner check below.
         u32 ownId;
         bool found = false;
         // Battle-manager actor list, walked through each actor's
@@ -1649,10 +1606,7 @@ void cf::CfObjEnumList::filterArtsKind(u32 options) {
     }
 }
 
-// removeMarked: rebuild the object list, keeping only entries whose
-// mMarks has none of the 0x70 flag bits set.  The current mObjList.mItems is
-// snapshotted to a stack context (with the dead sort-descriptor stores the
-// retail keeps), then the array is recompacted from index 0.
+// Drops the marked entries.
 void cf::CfObjEnumList::removeMarked() {
     if (mObjList.mCount == 0) {
         return;
@@ -1699,12 +1653,8 @@ u32 cf::CfObjEnumList::findPrevCleanObjectId(int index) {
     return mObjList.mItems[index]->objectId;
 }
 
-// us-800fdee4 | probePartnerSegment: list-rebuild partner check.  The `list` param
-// is unused (retail never reads r3); aux's position comes from vtable 0x128
-// (the bound world MTX34, translation _03/_13/_23) or, if null, vtable 0xAC (plain
-// vec3).  The two Ys are nudged by 0.1f and ordered so the first
-// arg to ScnColi_QuerySegment has the larger Y.  A lazy-initialized 12-float probe
-// table (4 diagonal offsets) is added to both corners; any probe hit returns 1.
+// Whether the line between `spot` and the object is free: in the direct line or in one of four that are shifted by one
+// unit in x and z. `list` is not used.
 int probePartnerSegment(cf::CfObjEnumList* list, cf::CfObjectMove* aux,
                              const ml::CVec3* spot) {
     if (aux == 0) {

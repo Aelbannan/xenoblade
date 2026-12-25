@@ -2,11 +2,6 @@
 #include "kyoshin/cf/CfBdat.hpp"
 #include "types.h"
 
-// .data (retail 0xC0): quest name table, then the compiler-emitted CfBdat vtable + RTTI base list.
-// Typed .rodata (retail 0x420): type name + bdat table-name pool + face names.
-// Sizes are retail gaps so the section packs exactly.
-
-
 // ITM_equiplist column name "pc<owner>", rewritten by CfBdat::getPcPartsRes.
 char gBdatPcColumn[8] = "pc1";
 
@@ -91,7 +86,7 @@ void cf::CfBdat::loadBdatFileTable() {
 // its US label; CFloorMap.hpp and the quest/menu views declare it.
 BdatHeader* gQuestBdatTables[0x1C];
 
-// name-guess: no retail/JP map name for this .data table (us lbl_eu_8052E6F0).
+// name-guess
 const char* sBdatExwpTags[10] = {
     "", "EXwp_L", "EXwp_R", "EXwp_R", "EXwp_S", "EXwp_H",
     "EXwp_HL", "EXwp_HR", "EXwp_HR", 0,

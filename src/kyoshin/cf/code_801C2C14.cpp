@@ -44,20 +44,13 @@ public:
 } // namespace snd
 } // namespace nw4r
 
-// SDA2 default-FX parameter constants (this TU's .sdata2 pool). Referenced by
-// name so the SDA21 relocations match the stripped retail object.
-
-// Panic() arguments: retail keeps these assert strings in this TU's .data
-// (the AxManager bus-range assertion inlined into applyEffect).
 char sAxManagerBusBoundsFmt[] = "bus is out of bounds(%d)\n%d <= bus < %d not satisfied.";
 char sAxManagerFileName[] = "AxManager.h";
 
 
 namespace {
 
-// Shared "clear effect on a slot" helper used by the slot & pair dtors and by
-// FxSoundPair::clearEffect. Inlined at every call site to reproduce the retail inline
-// expansion (ClearEffect + by-type ReleaseWorkBuffer + deactivate).
+// Takes the effect of a slot off its bus, frees its work buffer and marks the slot as unused.
 inline void ClearSlotEffect(FxSoundSlot* slot) {
     if (!slot->mWorkBuffer)
         return;
@@ -112,18 +105,10 @@ FxSoundSlot::~FxSoundSlot() {
     ClearSlotEffect(this);
 }
 
-// Applies an FX effect to one slot object.
-//
-// 1. If the slot already has an active effect, clears it (ClearEffect plus the
-//    matching DPL2 sub-object's ReleaseWorkBuffer) and deactivates the slot.
-// 2. Refuses to run while the AxManager's per-bus fade volume is mid-fade
-//    (IsFinished() false) - the retail returns 0 in that case.
-// 3. Pushes the stored parameter block into the chosen DPL2 sub-object, then
-//    starts it with (buffer, size) and appends it to the bus effect chain.
+// Puts an effect on a slot: ends the one it has, passes the stored parameters on, starts the new one with the buffer
+// and appends it to the bus. Returns false while the volume of the bus is still fading.
 bool FxSoundSlot::applyEffect(u32 fxType, void* buffer, u32 size) {
-    // The retail builds a {&mReverb, &mChorus, &mDelay} address array on the
-    // stack and indexes it by fxType (lwzx); kept as an explicit local array
-    // to reproduce that shape.  `pFx` is the pointer handed to AppendEffect.
+    // A chain of ifs in place of the array changes the code.
     nw4r::snd::FxBase* pFxList[3] = { &mReverb, &mChorus, &mDelay };
     u32 busId;
     nw4r::snd::FxBase* pFx = pFxList[fxType];

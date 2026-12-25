@@ -21,10 +21,8 @@ CMcaFile::CMcaFile(u8* data) {
 
 CMcaFile::~CMcaFile() {}
 
-// Dead-stripped in retail (name-guess). Evidence: this unit owns the first copy
-// of ResFile's alignment assert strings (.data right after the vtable, US
-// 0x80526354 and inside JP's 0x48-byte slice) although no surviving function
-// constructs a ResFile, and mDataAdj is the wrapped BRRES file.
+// name-guess, stripped. Evidence: the first copy of the alignment assert texts of ResFile stands in this file, right
+// behind the vtable, though no function here creates a ResFile; mDataAdj is the BRRES file inside.
 nw4r::g3d::ResFile CMcaFile::getResFile() const { return nw4r::g3d::ResFile(mDataAdj); }
 
 CScnItemAnim* initMcaFile(CScn* scene, u8* data, const char* name) {

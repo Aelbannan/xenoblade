@@ -43,8 +43,6 @@ int restore(VMThread* pThread) {
         cameraId = 0;
         nextArg++;
     } else {
-        // Post-increment: MWCC folds the pre-increment value (1) to an
-        // immediate and emits the r30 update just before the call.
         VMArg* arg = vmArgPtrGet(pThread, nextArg++);
         cameraId = vmArgIntGet(nextArg, arg);
     }
@@ -52,8 +50,6 @@ int restore(VMThread* pThread) {
     if (vmArgOmitChk(pThread, nextArg)) {
         transitionTime = 0;
     } else {
-        // Arg 3: optional; ptr index is nextArg (2), int value index nextArg+1 (3).
-        // Post-increment keeps the side effect observable (retail stores r30 back).
         VMArg* arg = vmArgPtrGet(pThread, nextArg++);
         transitionTime = vmArgIntGet(nextArg, arg);
     }
@@ -249,9 +245,6 @@ int getRot(VMThread* pThread) {
 }
 
 int keyBegin(VMThread* pThread) {
-    // Optional-arg chain state: declared first so MWCC assigns the callee-saved
-    // registers the same way as retail (nextArg=r31, third=r30, fourth=r29,
-    // first=r28, second=r27, pThread=r26).
     s32 nextArg = 3;
     s32 third;
     s32 fourth;
@@ -300,26 +293,14 @@ int keyEnd(VMThread* pThread) {
 }
 
 int keyAdd(VMThread* pThread) {
-    // Callee-saved allocation follows declaration order descending from r31:
-    // fixed6=r31, fixed5=r30, fixed4=r29, fixed3=r28, fixed2=r27, fixed1=r26,
-    // first=r25, seventh=r24, nextArg=r23, pThread=r22.
-    s32 extra;
-    s32 fixed6;
-    s32 fixed5;
-    s32 fixed4;
-    s32 fixed3;
-    s32 fixed2;
-    s32 fixed1;
     s32 first = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
-    fixed1 = vmArgFixedGet(3, vmArgPtrGet(pThread, 2));
-    fixed2 = vmArgFixedGet(4, vmArgPtrGet(pThread, 3));
-    fixed3 = vmArgFixedGet(5, vmArgPtrGet(pThread, 4));
-    fixed4 = vmArgFixedGet(6, vmArgPtrGet(pThread, 5));
-    fixed5 = vmArgFixedGet(7, vmArgPtrGet(pThread, 6));
-    fixed6 = vmArgFixedGet(8, vmArgPtrGet(pThread, 7));
+    s32 fixed1 = vmArgFixedGet(3, vmArgPtrGet(pThread, 2));
+    s32 fixed2 = vmArgFixedGet(4, vmArgPtrGet(pThread, 3));
+    s32 fixed3 = vmArgFixedGet(5, vmArgPtrGet(pThread, 4));
+    s32 fixed4 = vmArgFixedGet(6, vmArgPtrGet(pThread, 5));
+    s32 fixed5 = vmArgFixedGet(7, vmArgPtrGet(pThread, 6));
+    s32 fixed6 = vmArgFixedGet(8, vmArgPtrGet(pThread, 7));
 
-    // Optional-arg chain: nextArg carries the running index (retail r23), so
-    // the post-increment form reproduces the `li r4, N; li r23, N+1; bl` order.
     s32 seventh;
     s32 nextArg = 8;
     if (vmArgOmitChk(pThread, nextArg)) {
@@ -330,6 +311,7 @@ int keyAdd(VMThread* pThread) {
         seventh = vmArgFixedGet(nextArg, arg);
     }
 
+    s32 extra;
     if (vmArgOmitChk(pThread, nextArg)) {
         extra = 0;
     } else {
@@ -338,9 +320,7 @@ int keyAdd(VMThread* pThread) {
     }
     u32 extraArg = (u32)extra & 0xFFFF;
 
-    // Key-frame: pos (fixed1-3), lookat (fixed4-6) and an optional 7th
-    // fixed value passed as the trailing float. lookat declared first so it
-    // gets the lower stack slot (retail lookat@+8, pos@+0x14).
+    // Position, lookat and an optional seventh value. lookat is declared first, pos in front of it changes the code.
     struct {
         ml::CVec3 lookat;
         ml::CVec3 pos;
@@ -358,9 +338,7 @@ int keyAdd(VMThread* pThread) {
 }
 
 int isKeyMove(VMThread* pThread) {
-    // Retail stores only the VMArg type byte: VM_TYPE_TRUE (1) when the key
-    // is moving, VM_TYPE_FALSE (2) otherwise. `!x + 1` reproduces the
-    // branchless cntlzw/srwi/addi idiom.
+    // True when the key is moving. Only the type of the value is set.
     VMArg ret;
     ret.type = !cf::CfGameManager::isCameraKeyMoving() + 1;
     vmRetValSet(pThread, &ret);
@@ -420,8 +398,7 @@ int stopShake(VMThread* pThread) {
     return 0;
 }
 
-// name-guess: 20-entry VM function dispatch table registered by
-// pluginCamRegist; retail .data object 0x80526560.
+// name-guess
 static PluginFuncData sCamPluginFuncs[] = {
     { "select", select },
     { "restore", restore },

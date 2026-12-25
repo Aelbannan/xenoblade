@@ -109,19 +109,7 @@ u32 cf::CAIAction::ringPrepend(const cf::CAIActionSlot* in) {
     for (u32 i = 0; i < count; i++) {
         u32 ringIdx = (ring.queue.mFront + i) % ring.queue.mCapacity;
         const cf::CAIActionSlot* sb = &ring.queue.mArrayPtr[ringIdx];
-        // Byte-wise duplicate test over [0x5..0xD]; retail materializes each
-        // comparison into a "duplicate" flag via an if/else-if chain.
-        u32 dup;
-        if (sb->entry.mTargetFilter != in->entry.mTargetFilter) dup = 0;
-        else if (sb->entry.mTarget != in->entry.mTarget) dup = 0;
-        else if (sb->entry.mCheckFilter != in->entry.mCheckFilter) dup = 0;
-        else if (sb->entry.mCheckTarget != in->entry.mCheckTarget) dup = 0;
-        else if (sb->entry.mCond1 != in->entry.mCond1) dup = 0;
-        else if (sb->entry.mCondValue1 != in->entry.mCondValue1) dup = 0;
-        else if (sb->entry.mCond2 != in->entry.mCond2) dup = 0;
-        else if (sb->entry.mCondValue2 != in->entry.mCondValue2) dup = 0;
-        else dup = (u32)(sb->entry.mType == in->entry.mType);
-        if (dup)
+        if (sb->entry.isSameAction(in->entry))
             return 0;
     }
     ring.queue.push_front(*in);
@@ -228,19 +216,10 @@ static inline bool aiGameFlagClear(int id) {
     return !getGameFlag(id);
 }
 
-// Picks the next AI action for the owning actor into `out`; returns 1 when an
-// action is ready to run. A held trailer (flag 0x20, or the 0x806 state)
-// is re-dispatched first. Otherwise the queued ring entries are scanned:
-// a ready entry (timer run down and its tag dispatch accepted) is consumed,
-// stale ones are dropped, and when nothing is pending the 160-entry action
-// table is judged and the hits are appended to the ring.
-//
-// Open residual (2026-12-18): retail keeps every scalarized field store of the
-// two inlined fixed_ring::erase return copies (frame 1328 = 272 + 2 * 528, the
-// same 528-byte block ringConsume has). In our build the in-loop copies fold to
-// a single stfs, as in every erase-in-a-loop probe and in retail ringCompact.
-// Loop form, erase shape, unused-result binding and function size do not change
-// this; an asm barrier keeps the stores but unscalarized.
+// Picks the next AI action for the owning actor into `out`; returns 1 when an action is ready to run. A held trailer
+// (flag 0x20, or the 0x806 state) is re-dispatched first. Otherwise the queued ring entries are scanned: a ready entry
+// (timer run down and its tag dispatch accepted) is consumed, stale ones are dropped, and when nothing is pending the
+// 160-entry action table is judged and the hits are appended to the ring.
 int cf::CAIAction::fetchAction(cf::CAIActionSlot* out) {
     if (ring.testFlag(2))
         return 0;
@@ -288,9 +267,9 @@ int cf::CAIAction::fetchAction(cf::CAIActionSlot* out) {
         bool rebound = false;
         for (int i = 0; i < (int)ring.queue.mSize; i++) {
             cf::CAIActionSlot* s = &ring.queue[i];
-            // Retail tests flag 1 twice, the first time without a branch: something was
-            // chosen per kind of entry, with the same result both ways. Name and meaning
-            // are a guess: the time an entry may still have to wait.
+            // Flag 1 is tested twice, the first time without a branch: something was chosen by the kind of entry, with
+            // the same result both ways. The name and the meaning are a guess: the time an entry may still have to
+            // wait.
             f32 limit = 0.0f;
             if (s->entry.flags & 1)
                 limit = 0.0f;
@@ -506,11 +485,11 @@ int cf::CAIAction::judgeAction(const cf::CAIActionEntry* e, cf::CAIActionSlot* o
         case 0x2C: case 0x2D: case 0x2E: {
             // Count active PC effect slots and compare against the pair value.
             int cnt = 0;
-            if (CPcEffect07::isSlotActive(0))
+            if (CPcEffect07::isWaiting(0))
                 cnt++;
-            if (CPcEffect07::isSlotActive(1))
+            if (CPcEffect07::isWaiting(1))
                 cnt++;
-            if (CPcEffect07::isSlotActive(2))
+            if (CPcEffect07::isWaiting(2))
                 cnt++;
             switch (a[i]) {
             case 0x2C:
@@ -641,8 +620,7 @@ int cf::CAIAction::judgeAction(const cf::CAIActionEntry* e, cf::CAIActionSlot* o
             return 0;
     }
 
-    // Final dispatch on the action class byte (result byte 0xD): an else-if
-    // ladder on the u8, which MWCC lowers to an unsigned (cmplwi) compare tree.
+    // The rest depends on the type of the action.
     if ((cf::CAIActionEntry::AI_ACTION_SET_1 <= out->entry.mType &&
          out->entry.mType <= cf::CAIActionEntry::AI_ACTION_SET_10)) {
         return 1;
@@ -758,7 +736,7 @@ int cf::CAIAction::judgeAction(const cf::CAIActionEntry* e, cf::CAIActionSlot* o
             }
         }
         if (count != 0) {
-            // The slot test below takes the drawn position, not the slot number (retail does).
+            // The test below takes the position that was drawn, not the number of the slot: a bug.
             int idx = aiPick(count);
             out->mArtsSlot = buf[idx];
             if (out->mArts == 0
@@ -1384,10 +1362,8 @@ int cf::CAIAction::tagDispatch(cf::CAIActionSlot* in) {
             ml::CVec3 d = *obj->getPosVector() - *mOwner->getPosVector();
             f32 dist = PSVECMag(d);
             if (in->mArts->mFlags & 0x10000) {
-                // Aim points: each actor's 0x64 position sample when it has
-                // one, otherwise one unit above its position. Written out, not
-                // an inline helper: retail reloads mOwner for its second call,
-                // which an inline argument (held in a temp) cannot give.
+                // From one effect point 0x64 to the other; without such a point one unit above the position. Written
+                // out twice: with an inline function mOwner is not read again for the second call.
                 ml::CVec3 from;
                 ml::CMat34* mf = mOwner->getEffectPointMatrix(0x64);
                 from.set(mf ? mf->getTranslation()
@@ -2885,14 +2861,9 @@ inline void cf::CAIAction::installEntry(const cf::CAIActionTableEntry* entry) {
     }
 }
 
-// Walks the AI config table (*gAIActionTable): finds the entry whose id
-// matches (0x70/0x65 derived from the owner flags when sel == 0, else sel
-// itself) and whose arts id matches (the owner's current arts id when
-// sel == 0, else 0). The table's u16 fields are stored byte-swapped
-// (little-endian export), so they go through aiSwap16 on load. On a hit installEntry copies
-// the art name and the action sub-entries into the action table, which the faction default clears first.
-// sel doubles as the lookup id throughout: retail keeps it in one
-// callee-saved register, re-derived to 0x70/0x65/0x63 as the walk proceeds.
+// Puts the actions of an entry of the AI table (gAIActionTable, little-endian, hence aiSwap16) into the action table.
+// With `sel` 0 it takes the entry of the owner in the set of its kind (0x70 for a PC, 0x65 for an enemy), and the one
+// of set 0x63 with number 0 when there is none; otherwise the entry `want` of set `sel`.
 void cf::CAIAction::installArts(u32 sel, u32 want) {
     cf::CAIActionTable* table = gAIActionTable;
     u16 count = aiSwap16(table->count);

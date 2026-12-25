@@ -52,8 +52,7 @@ int ptChange(VMThread* pThread) {
     return 0;
 }
 
-// name-guess: three-entry VM command table registered by pluginHelpRegist
-// (retail .data object at 0x8053A498).
+// name-guess
 static PluginFuncData sHelpPluginFuncs[] = {
     { "gameStart", gameStart },
     { "itemVision", itemVision },

@@ -12,8 +12,6 @@
 #include "kyoshin/cf/CfGameManagerData.hpp"
 
 namespace cf { class CtrlMovePC; }
-// Declared fully in CtrlMovePC.hpp (not includable here - conflicting views);
-// retail C-ABI names for the CtrlMovePC tick helpers used by CtrlPc_UpdatePadState.
 
 // Small layout views shared by the pad-handler functions (defined before the
 // cf namespace so CtrlPc can use them as member/return types).
@@ -23,8 +21,6 @@ class CtrlPc;
 class CtrlRemote;
 class CtrlPad;
 } // namespace cf
-
-// Retail CtrlPc_HandleMenuSelect / CtrlPc_InstallArtsAction imports.
 
 namespace cf { class CAttackParam; }
 

@@ -266,7 +266,7 @@ void IResInfoPc::onRelease(ResInfoEntry* entry) {
     if (t == 9 && v >= 0) CfSoundMan::closeRecord(v + 2);
 }
 
-// Type 10 is an effect file, type 9 a sound file. The slot is computed before the call, as in retail.
+// Type 10 is an effect file, type 9 a sound file. The slot is computed in front of the call.
 void IResInfoPc::onLoaded(ResInfoEntry* entry) {
     u8 type = entry->mType;
     s16 idx = entry->mIndex;
@@ -692,8 +692,7 @@ ResInfoTable::ResInfoTable() {
     mResList.reserve(cf::CfRes::getAllocHandle(), 0x82);
 }
 
-// The list is freed directly (destroyList): retail has the code of one inline level less than
-// with destroy().
+// The list is freed with destroyList: destroy() changes the code.
 ResInfoTable::~ResInfoTable() {
     mResList.destroyList();
 }

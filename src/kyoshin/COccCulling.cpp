@@ -4,10 +4,7 @@
 
 using namespace ml;
 
-// Retail-owned .bss corner-point table (JP map: COccCulling::sPlaneCoords):
-// four corners, each initialized from .sdata2 literals. The inlined CVec3
-// ctors are what emit retail's __sinit_\COccCulling_cpp + .ctors entry
-// (12 stores, no out-of-line ctor calls).
+// The four corners of the plane.
 CVec3 COccCulling::sPlaneCoords[4] = {
     CVec3(-0.5f, 0.0f, 0.0f),
     CVec3(0.5f, 0.0f, 0.0f),
@@ -75,7 +72,6 @@ void COccCulling::setFrustum(CCullFrustum* pFrustum){
     pFrustum->mMat.setScale(scale);
     nw4r::math::MTX34RotXYZRad(rotMat, pFrustum->mRot.x, pFrustum->mRot.y, pFrustum->mRot.z);
 
-    // PSMTXConcat(m2, m1, out) inside CMat34::mul -- retail concats (rot, scale, scale).
     CMat34::mul(pFrustum->mMat, pFrustum->mMat, rotMat);
 
     pFrustum->mMat.addTranslation(pFrustum->mPos);

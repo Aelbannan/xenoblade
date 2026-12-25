@@ -1,5 +1,3 @@
-// Auto-scaffolded catalog TU for kyoshin/realtimeevt/CREvtCamera
-// High-level C/C++ reconstruction.
 
 #include <stdlib.h>
 #include "monolib/scn/CScnItemCamera.hpp"
@@ -18,9 +16,8 @@
 
 CREvtCamera* cf::CREvtCamera::sInstance;
 
-// name-guess: retail .sdata pointer at 0x80662448 targets the "camAtr" name.
+// name-guess.
 const char* sCamAtrAnimName = "camAtr";
-// name-guess: retail .sdata pointer at 0x8066244C targets the "cam" name.
 const char* sCamAnimName = "cam";
 
 // Constructor: base CREvtObj(0) (camera kind).
@@ -30,8 +27,7 @@ cf::CREvtCamera::CREvtCamera(CREvtCameraParam* param)
       mMonoRgb(0), mEnvLight(0), mHasMatrix(0), mFollowsEvent(0), mHideLodCount(0), mShowLodCount(0),
       mHideMpf(0), mHiddenLodCount(0), mLodsHidden(0), mAnimLength(-1), mNearZ(0.1f),
       mFarZ(85000.0f) {
-    // Mirror the game manager's camera settings into this camera. Each
-    // getCamera() call is a separate retrieval (MWCC cannot CSE calls).
+    // Takes over the settings of the game camera.
     if (cf::CfGameManager::getCamera()) {
         if (cf::CfGameManager::getCamera()->mCamera) {
             mFov = cf::CfGameManager::getCamera()->getFov();
@@ -48,22 +44,16 @@ cf::CREvtCamera::CREvtCamera(CREvtCameraParam* param)
 // and scene items; the CREvtObj base dtor and class operator delete follow
 // implicitly.
 cf::CREvtCamera::~CREvtCamera() {
-    // Declared up front (not in the nested block): block-scoped locals add
-    // redundant destroy-base ranges to the retail exception table.
+    // Declared here, as retail's exception table shows; at first use the table differs.
     f32 z, y, x;
     CREvtCamera::sInstance = 0;
 
-    // Each getCamera() call is a separate retrieval (MWCC cannot CSE
-    // function calls) - retail makes 3 calls before cfCam_setClear04.
+    // Gives the settings back to the game camera.
     if (cf::CfGameManager::getCamera()) {
         if (cf::CfGameManager::getCamera()->mCamera) {
             (cf::CfGameManager::getCamera())->setFlag(0x04000000, 0);
 
             if (mHasMatrix) {
-                // Mirror the camera position into the game manager.
-                // Block-local temps reproduce retail's load-all/store-all
-                // scheduling (z/y/x declaration order -> retail's reverse
-                // load order into f0/f1/f2).
                 z = mCamMtx[2][3];
                 y = mCamMtx[1][3];
                 x = mCamMtx[0][3];
@@ -73,10 +63,7 @@ cf::CREvtCamera::~CREvtCamera() {
 
             cf::CfGameManager::getCamera()->setFov(mFov);
 
-            // Restore the player object's stored fields. Declaring both
-            // locals first then assigning keeps MWCC's f30/f31 allocation
-            // on declaration order while emitting the loads in assignment
-            // order (0x444 before 0x440, matching retail).
+            // Gives the camera its clip planes back. Another order of these lines changes the code.
             f32 nearZ, farZ;
             farZ = mFarZ;
             nearZ = mNearZ;

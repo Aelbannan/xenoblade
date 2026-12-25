@@ -16,19 +16,11 @@ namespace cf {
 class CfObjectMove;  // forward decl (getCfObjectPc signature)
 class CActParamAnimGame;
 
-// vtable dispatch views (never instantiated; no vtables emitted).
-// With -RTTI on, MWCC reserves two leading vtable slots (offset-to-top +
-// typeinfo), so the virtual at declared index N sits at vtable offset (N+2)*4.
-
-
 } // namespace cf
 
 namespace cf { class CPcEffect07; }
 
 bool isBattleEventKind1(int id);
-
-// C++-mangled imports (plain declarations let MWCC append the retail
-// mangling from the parameter types).
 
 namespace cf { class CfObjectPc; }
 cf::CfObjectPc* getCfObjectPc(cf::CfObjectMove* objMove);  // getCfObjectPc__FPQ22cf12CfObjectMove

@@ -12,7 +12,6 @@
 class CScnItemAnim;
 class IEffectAct;
 
-// Param block passed to the CREvtEffect constructor (r4).
 struct CREvtParam : CREvtRecord {
     /* 0x08 */ u8 mPad8[0x04];
     /* 0x0C */ u32 mLangInfo;   // language byte in bits 24..31
@@ -28,11 +27,8 @@ struct ResFileData;
 
 namespace cf {
 
-// realtime-event effect (kind 1, 0x144 bytes).
-// Bases (retail vtable 0x805322D8 + RTTI base list 0x80532314): public
-// cf::CREvtObj at 0x00, private CScheduleChild at 0x14 (it registers itself
-// on the effects it spawns; ~CSchedule calls OnScheduleDelete). The direct
-// OnScheduleDelete entry is appended after the CScheduleChild vtable.
+// Effect of an event (kind 1, 0x144 bytes). CScheduleChild is a private base (0x14): the object registers itself with
+// the effects it starts, and the destructor of a schedule calls OnScheduleDelete.
 class CREvtEffect : public CREvtObj, CScheduleChild {
 public:
     CREvtEffect(CREvtParam* param);
@@ -83,6 +79,7 @@ public:
 } // namespace cf
 
 using cf::CREvtEffect;
+
 
 // Effect system
 #include "monolib/effect/EffectRoot.hpp" // gEffectSystem, EffSched_Lookup*, EffRoot_AddSchedReq

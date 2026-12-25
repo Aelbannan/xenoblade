@@ -21,7 +21,7 @@ namespace cf {
         virtual void CObjectParam_loadRow();  //0x48 (load NPC BDAT params)
 
         virtual void loadIconType();                  //0x224
-        virtual int getIconType();                    //0x228 (retail callers compare the full word)
+        virtual int getIconType();  // 0x228
         virtual int getRltMeet();                     //0x22C (callers use the full word: no extsh)
 
         // 0x0-718: CfObjectMove

@@ -15,8 +15,7 @@ int math_random(VMThread* pThread) {
     return 1;
 }
 
-// name-guess: method/function pairs passed to vmPluginRegist (retail .data
-// object at 0x805261B8).
+// name-guess
 static PluginFuncData sMathCommands[] = {
     { "random", math_random },
     { 0, 0 },

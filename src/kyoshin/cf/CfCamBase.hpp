@@ -19,7 +19,7 @@ namespace cf {
 class CfObject;
 class CfObjectMove;
 
-// Camera flag word. Retail calls the copy assignment out of line, so the word is a class of its own.
+// Flags of a camera. A class of its own, as its assignment is a function that is called.
 struct CfCamFlags {
     CfCamFlags() : mBits(0) {}
     CfCamFlags& operator=(const CfCamFlags& other) {
@@ -41,8 +41,7 @@ public:
     virtual void setPos(const ml::CVec3* pos) = 0;               // 0x14
     virtual void updateFollowPos(const ml::CVec3* arg, float f) = 0;        // 0x18
     virtual ml::CVec3* getDir();                                 // 0x1C
-    // Retail callers (CfCamEventManager::updateSlots) dispatch 0x20 with
-    // no f1 set up; the follow body's float test reads a call result.
+    // No argument: the callers set none (CfCamEventManager::updateSlots).
     virtual void frameDriver() = 0;                              // 0x20
     virtual void postUpdate() = 0;                               // 0x24
     virtual void resetCamConsts() = 0;                           // 0x28
@@ -64,8 +63,7 @@ public:
     virtual void setPosOfs(CfObject* src, ml::CVec3* pos, int sel) {}    // 0x68
     virtual void setLookatOfs(CfObject* src, ml::CVec3* pos, int sel) {} // 0x6C
 
-    // Flag tests: retail keeps setFlag, clearFlag and the two fixed tests as real functions, called
-    // from other units, and inlines the rest.
+    // setFlag, clearFlag and the two fixed tests are called as functions by other files, all others are inlined.
     void setFlag(u32 mask, int on);
     void clearFlag(int mask);
     bool testFlag(int mask) { return (mFlags.mBits & mask) != 0; }
@@ -94,13 +92,11 @@ public:
     ml::CVec3 mLookatSrc;     // 0x10
 };
 
-// Derived follow camera; base CfCam occupies +0x00..+0x1C, follow extends
-// through 0x25C. Retail vtable __vt__Q22cf11CfCamFollow is emitted in
-// CfCam.o (~CfCamFollow is the key function); the inline accessors are
-// emitted weak in the first TU whose vtable references them.
+// Camera that follows an object. Size 0x25C, CfCam is the first 0x1C bytes. ~CfCamFollow is the first virtual, so
+// CfCam.cpp emits the vtable.
 struct CfCamSaveState;
 
-// Fixed ring of position samples: retail calls its empty constructor, operator[] and size() out of line.
+// The last N positions. Its empty constructor, operator[] and size() are called, not inlined.
 template <typename T, int N> class CfCamHistory {
 public:
     CfCamHistory() {}
@@ -205,7 +201,7 @@ public:
     virtual CPad* getActivePad();                                // 0x70
     virtual int runCamAction(int id);                            // 0x74
 
-    // Non-virtual follow-camera helpers (CfCam.cpp; retail keeps them out of line).
+    // Helpers in CfCam.cpp, none is inlined.
     bool trackSlope(ml::CVec3* target);
     int canAimFree();
     void startTurn(ml::CVec3* arg, int a, int b, int c, int d, int e);

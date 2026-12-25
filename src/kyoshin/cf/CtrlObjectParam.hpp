@@ -31,10 +31,8 @@ u16 getItemNameIdFromFamily(u16 value);                                        /
 
 namespace cf {
 
-    // Type of the work buffer in the global destructor's delete.
-    // The empty inline dtor is elided by MWCC, but `delete` still emits its
-    // null-guard, which merges with the outer if into the retail double-beq
-    // (same shape as CfObjectSelectorObj::destroy).
+    // Type of the work buffer that the destructor of the global deletes. Its destructor is empty, but the null test of
+    // `delete` stays, next to that of the caller (as in CfObjectSelectorObj::destroy).
     struct CtrlObjectParamWorkBuffer {
         u8 data[0x10];
         ~CtrlObjectParamWorkBuffer() {}
@@ -48,8 +46,7 @@ namespace cf {
         u8  bytes[8];
     };
 
-    // The map the player is on (CtrlObjectParamWork::setMap). The ids are a struct of their own:
-    // retail copies them as one word.
+    // The map the player is on (CtrlObjectParamWork::setMap). A struct, as the two ids are copied as one word.
     struct CtrlObjectParamMapId {
         u16  mAreaId;
         u16  mMapId;
@@ -59,14 +56,11 @@ namespace cf {
         char mScriptName[0x20];    // 0x04
     };
 
-    // The party.
-    // Character row ids, in three groups that retail also walks as one run of twelve
-    // (validate, CfNandSaveImage::build). The groups are arrays of their own: retail tests
-    // `i < 3` before loading the same address from either one (updatePartyList),
-    // which a single array would fold. Menus copy the whole 0x30 block by value.
+    // The party. Character row ids, in three groups that some functions walk as one run of twelve (validate,
+    // CfNandSaveImage::build). The groups are arrays of their own: updatePartyList tests `i < 3` in front of the same address,
+    // which one array would drop. Menus copy the whole block of 0x30 bytes by value.
     union CtrlObjectParamPartyIds {
-        // Row id `index`, counted through the groups. The index is unsigned: retail loops
-        // add a separate byte offset to the base instead of walking a pointer.
+        // Row id `index`, counted through the groups. The index is unsigned, an int changes the loops.
         int getId(u32 index) const { return all[index]; } // name-guess
 
         struct {
@@ -138,8 +132,7 @@ namespace cf {
         CtrlObjectParamArtsBlock stats[6];   // +0x0C (entry +0x28)
     };
 
-    // Packed: the row's stride is odd (0x49), yet retail copies a state pair
-    // as one halfword (writeEquipSlot).
+    // Packed: the size of a row is odd (0x49), and writeEquipSlot copies a pair of states as one u16.
 #pragma pack(push, 1)
     // Learn state of one art: level byte (non-zero once learned) and a flag
     // byte whose top bits gate the arts-book sources.
@@ -157,7 +150,7 @@ namespace cf {
     // dirty byte, and the art palette slots CtrlObjectParam_ClaimArtsSlotRow
     // stamps (eight per palette; type 1 uses the second palette for cols > 7).
     struct CtrlObjectParamArtsRow {
-        // name-guess. Retail numbers it like a call result (learnArtsSlots).
+        // name-guess; an access without the function changes learnArtsSlots.
         CtrlObjectParamArtsState* getArts(u32 index) { return &arts[index]; }
 
         CtrlObjectParamArtsState arts[24];  // +0x00 // name-guess
@@ -174,7 +167,7 @@ namespace cf {
         // Mark an art of a page of eight (flag 0x80, 0x40).
         void setFlag80(int row, int page, int art);
         void setFlag40(int row, int page, int art);
-        // name-guess. Retail numbers it like a call result (rebuildArtsSet).
+        // name-guess; an access without the function changes rebuildArtsSet.
         u8 getPaletteArt(int row, int palette, int slot) { return rows[row].palette[palette][slot]; }
         // Puts an art into a palette slot and marks the row dirty.
         void setPaletteArt(s32 art, u32 row, u32 palette, u32 slot);
@@ -217,12 +210,12 @@ namespace cf {
         // Skill trees and links.
         CActorParamStatusTable mStatusTable;  // 0x3534
 
-        // name-guess: item instance of an equip slot. Retail numbers the result like that of a call inside an
-        // inlined function (CItemBlock::rebuildTables, equipItem).
+        // name-guess: item of an equipment slot. An access without the function changes CItemBlock::rebuildTables and
+        // equipItem.
         CItemData* getEquipItem(int slot) { return equip.getItem(slot); }
-        // name-guess. Retail numbers it like a call result (CArtsSlots::getSelectedLevel).
+        // name-guess; an access without the function changes CArtsSlots::getSelectedLevel.
         CtrlObjectParamArtsTable* getArtsTable() { return &artsTable; }
-        // name-guess (as in CActorParam). Retail numbers it like a call result (CPassiveSkillLine::updateSkillTabs).
+        // name-guess (as in CActorParam); an access without the function changes CPassiveSkillLine::updateSkillTabs.
         CActorParamStatusTable* getStatusTable() { return &mStatusTable; }
 
         // Resolved bdat resource for an equip slot (equipped row, else the
@@ -230,8 +223,8 @@ namespace cf {
         u32 getSlotRes(u16 slot);
         // Bdat row id of an equip slot.
         u32 getSlotRowId(u16 slot) const { return mItemIds[slot]; }
-        // Per-slot forms. Retail's copies stand in the CfGameManager TU, in the order in which
-        // fillPcSpawnRecord uses them (getBaseRow5: after loadCharResources).
+        // One function for each slot. They are emitted in CfGameManager.cpp in the order in which fillPcSpawnRecord
+        // uses them (getBaseRow5: after loadCharResources).
         u32 getSlotRes0() { return getSlotRes(0); }
         u32 getSlotRes1() { return getSlotRes(1); }
         u32 getSlotRes2() { return getSlotRes(2); }
@@ -313,7 +306,7 @@ namespace cf {
     // The save data being played.
     struct CtrlObjectParamWork {
         CtrlObjectParamWork() { resetWorkBuffer(); }
-        // name-guess. Retail numbers it like a call result (FindCharByItemInst).
+        // name-guess; an access without the function changes FindCharByItemInst.
         CtrlObjectParamPartyIds* getPartyIds() { return &party.ids; }
         void resetWorkBuffer();
 

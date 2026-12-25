@@ -35,9 +35,7 @@ struct PcEffectEntry {
 
 namespace cf {
 
-// Effect interface (retail RTTI "cf::IPcEffect", base at +4; CfObjectImplPc
-// keeps the bank through this base). Slot order from the retail secondary
-// vtable group: dtor, schedule fetch, update, tick.
+// Interface through which CfObjectImplPc keeps the effects of character 7.
 class __declspec(novtable) IPcEffect {
 public:
     virtual ~IPcEffect() {}
@@ -47,9 +45,8 @@ public:
     virtual void tick() = 0;
 };
 
-// Primary base: cf::IObjectInfo ({dtor, releaseEffect}); every spawned
-// effect keeps the bank in CfObjectEff::mListener and calls releaseEffect when
-// it is torn down. Private: retail RTTI lists only cf::IPcEffect.
+// Effects of character 7. Every effect keeps this object in CfObjectEff::mListener and calls releaseEffect when it
+// goes. IObjectInfo is private: the RTTI lists only cf::IPcEffect.
 class CPcEffect07 : private IObjectInfo, public IPcEffect {
 public:
     CPcEffect07(CfObjectActor* actor);
@@ -59,17 +56,18 @@ public:
     virtual void tick();
     virtual void update();
 
+    // name-guess: these functions.
     static s32 spawn(u32 type, s32 slot);
-    static int spawnBankByte();
-    static int getBankByte();
-    static s32 getSlotEffectId(int index);
-    static int findActiveEntryId(int index);
-    static u32 countSlots(u32 index);
-    static s32 start(u32 handle, s32 index, s32 bankByte, s32 amount);
-    static s32 getFirstFreeSlot();
-    static int isSlotActive(int index);
-    static int hasActiveSlot();
-    static int countActiveSlots();
+    static int spawnLast();
+    static int getLastType();
+    static s32 getType(int index);
+    static int getWaitingType(int index);
+    static u32 countWaitingOf(u32 type);
+    static s32 start(u32 handle, s32 index, s32 signal, s32 amount);
+    static s32 findFreeSlot();
+    static int isWaiting(int index);
+    static int hasEffect();
+    static int countWaiting();
     static void freeAll(CPcEffect07* data);
     static void dropPending(CPcEffect07* data);
 
@@ -95,10 +93,7 @@ public:
 
 
 
-namespace cf {
-class CPcEffect07;
-}
 
 
-// name-guess: CPcEffect07 bank singleton (sole retail .sbss object, 0x80664398).
+// name-guess
 extern cf::CPcEffect07* gpPcEffectData;

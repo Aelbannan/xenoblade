@@ -28,8 +28,7 @@ int voice_play(VMThread* pThread) {
     return 0;
 }
 
-// name-guess: method/function pairs passed to vmPluginRegist (retail .data
-// object at 0x8053B880).
+// name-guess
 static PluginFuncData sVoiceFuncData[2] = {
     { "play", voice_play },
     { 0, 0 },

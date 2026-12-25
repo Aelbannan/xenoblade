@@ -7,10 +7,7 @@
 #include "kyoshin/code_801F3BE0.hpp"
 #include "kyoshin/cf/CtrlMoveBase.hpp"
 
-// MWCC pointer-to-member-function (12 bytes). Layout matches Runtime/ptmf.c:
-//   this_delta @+0, v_offset @+4, f_data @+8.
-// Retail stores the triple at +0x108/+0x10C/+0x110 and dispatches via
-// __ptmf_scall (r12=&ptmf, r3=this) / tests via __ptmf_test.
+// Parts of a member function pointer.
 struct PTMF {
     int this_delta;
     int v_offset;
@@ -19,12 +16,8 @@ struct PTMF {
 
 namespace cf {
 
-// CtrlMovePC - player-character movement controller (state machine).
-//
-// Derived from CtrlMoveBase (base occupies 0x00..0x4B; secondary vtable at
-// 0x48 is overwritten by the derived ctor). Own fields begin at 0x4C.
-// mStateFunc (0x108) is a ptmf updated on transitions and dispatched per tick.
-// Layout recovered from the retail ctor and the state update functions.
+// Moves a playable character. The members start at 0x4C, behind CtrlMoveBase; mStateFunc (0x108) is the current state
+// function.
 class CfObjectActor;
 class CfObjectMove;
 class CtrlPc;
@@ -88,8 +81,7 @@ public:
     CWalkerNode* mTask;  // 0x11C active move task (pool node)
     s16 mShort120;             // 0x120
     s16 mShort122;             // 0x122
-    // name-guess. Retail stores the counters from the last to the first, as one chain of
-    // assignments does; a loop gives other code.
+    // name-guess. Written as one chain of assignments, a loop changes the code.
     void clearCounters() {
         mArr124[0] = mArr124[1] = mArr124[2] = mArr124[3] = mArr124[4] = mArr124[5] =
             mArr124[6] = mArr124[7] = mArr124[8] = mArr124[9] = mArr124[10] = mArr124[11] =
@@ -98,15 +90,6 @@ public:
 
     s16 mArr124[18];           // 0x124..0x146
 };
-
-// Embedded move-object slots (CfObjectActor's CfObjectMove base at +0x3E9C) are
-// called as real virtuals; retail slot map (verified against the CfObjectPc
-// vtable group):
-//   +0x8C CfObject::UVF15 (float)      +0xAC CfObject::UVF23 (CVec3*)
-//   +0xA8 CfObject::UVF22 (const vec*) +0xC8 CfObject::UVF30 (float)
-//   +0x110 CfObject::UVF48 (void*)     +0x168 CfObject::UVF70 (float)
-//   +0x0C CObjectState::UVF2 (int)     +0x4C CObjectParam::UVF5 (BOOL)
-// Full-actor slots: +0x5B4 CfObjectActor::UVF6, +0x128 CActorParam::UVF37.
 
 } // namespace cf
 
@@ -123,5 +106,3 @@ namespace cf { struct CfSpawnPose; }
 // C++-linkage global (mangles to isGlobalCamFlagSet__Fi).
 
 
-
-// The 20 retail functions (placeholder symbols). Implemented in CtrlMovePC.cpp.

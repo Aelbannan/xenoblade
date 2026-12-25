@@ -6,9 +6,7 @@
 // Hikari (item glint) records and their billboard emitters: the unit after
 // CfHikariItemManager, which owns the records and drives the passes below.
 
-// Vector helpers over the nw4r kernels. Retail inlines these one level deeper
-// than direct VEC3Scale/VEC3Add/VEC3Sub calls in both glint units, so the
-// callers match only through them.
+// Vector functions. With direct calls of VEC3Scale, VEC3Add and VEC3Sub the code of both files that use them changes.
 inline void hikariScale(nw4r::math::VEC3* out, const nw4r::math::VEC3* in, f32 scale) {
     nw4r::math::VEC3Scale(out, in, scale);
 }

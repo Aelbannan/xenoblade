@@ -22,7 +22,6 @@ namespace cf { class CBattleManager; class CfObjectMove; class CfGameManager; cl
 #include "kyoshin/cf/chain/CChainActorInline.hpp"
 #include "kyoshin/cf/object/CfObjectEne.hpp"
 
-// Enumeration-list helpers defined in CfObjectEnumList.cpp.
 
 // Fills the party gauge to 300, enough for a chain.
 void fillChainStock() {

@@ -1,6 +1,3 @@
-// Auto-scaffolded catalog TU for kyoshin/cf/object/CfObjectMove
-// Replace stubs with high-level C/C++ during decomp.
-
 #include "libs/monolib/src/scn/CScnItemAnim.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
@@ -48,18 +45,10 @@
 
 
 
-// Forward declarations of functions defined below in retail order.
-
 namespace cf {
 
 
 CfObjectMove::CfObjectMove() : mAnimTarget(0) {
-    // Base CfObjectModel ctor runs first, then MWCC stores the CfObjectMove
-    // vtable, clears the head anim-target slot (mem-init) and constructs the
-    // mAnimGame / mColi members. The body initializes the flags/fields (mActFlags becomes
-    // 0x14: mNoBlend cleared, bits 4-1 = 0b1010, bit 0 cleared), the
-    // 0x70C/0x710/0x6F8 arrays are zeroed, and the base vtable slot +0x18
-    // (applyStateFlags) is invoked with flag 3.
     mController = 0;
     mActId = 1;
     mActTag = -1;
@@ -180,8 +169,6 @@ void cf::CfObjectMove::release() {
     this->releaseMotion();  // vtable +0x17C
     this->releaseModel();  // vtable +0x178
     if (this->mTarget[0] != 0) {
-        // C4 target is the +0xD0 CActParamAnimGame: +0xE0 is CActParamAnim::
-        // initAnimState (retail table lbl_eu_80526458, method 54).
         this->mTarget[0]->initAnimState();
         this->mTarget[0] = 0;
     }
@@ -281,8 +268,6 @@ void cf::CfObjectMove::releaseWeaponMotion() {
 namespace cf {
 
 void cf::CfObjectMove::releaseEffectRes() {
-    // Forward to the +0xB0 sub-object's vtable slot +0x44, then clear the
-    // two resource-request fields (retail stores 0 to +0x6DC / +0x6E0).
     mRes->releaseEffectRes();
     mEffectResEntry = 0;
     mEffectResToken = 0;
@@ -324,8 +309,7 @@ void cf::CfObjectMove::disappear() {
     flags = (flags & ~OBJ_APPEAR) | OBJ_DISAPPEAR;
     mObjectFlags = flags;
     if (gmPauseFlags & 0x04000000u) {
-        // const-declared SDA global: MWCC hoists the lfs above the flag
-        // store and keeps the stw/stfs order, matching retail exactly.
+        // Named, so that it is loaded before the flag is stored.
         float v = 0.0f;
         mObjectFlags = flags & ~OBJ_DISAPPEAR;
         mAppearAlpha = v;
@@ -378,10 +362,6 @@ int cf::CfObjectMove::isNearCamera() {
             } else {
                 f32 dist = 0.4f;
                 if (CfCamEventManager::isBattleType() != 0) {
-                    // Retail calls getCamera (0x80082B7C; camera
-                    // block at CfGameManager+0xB0). The old func_800821F8
-                    // placeholder name was a misattribution: 0x800821F8 is
-                    // retail CfGameManager::setObjectFlags64 (a void setter).
                     cf::CfCam* mgr = cf::CfGameManager::getCamera();
                     if (mgr == 0 || this != mgr->getTarget()) {
                         dist += 1.4f;
@@ -439,13 +419,8 @@ namespace cf {
 void cf::CfObjectMove::updateFade() {
     float v = gmScene->getFrameDelta();
 
-    // while the clamp-path clears re-read the member - retail reloads
-    // mObjectFlags (lwz r0,0x68) at each clear, so keep the test value separate.
-    // :: on the constants avoids the namespace-cf copy (mangled
-    // 0.0f__2cf) so the SDA relocs keep the retail names.
+    // The flags are read again for each change, the tested value is not reused.
     if (isFlagSet(OBJ_DISAPPEAR)) {
-        // Decreasing state: step the +0xA4 rate down toward the low clamp.
-        // mObjectFlags is reloaded at each clamp path, matching retail.
         float f = this->mAppearAlpha - 0.05f * v;
         this->mAppearAlpha = f;
         if (f <= 0.0f) {
@@ -651,8 +626,7 @@ void cf::CfObjectMove::setupModel() {
         u32 w6C = mLoadFlags;
         mObjectFlags |= OBJ_ANIM_READY;
         if ((w6C & LOAD_BATTLE_MOTION) != 0 && (mKindFlags & KIND_PC) != 0) {
-            // Both model pointers are loaded before the virtual dispatch and
-            // stay live across it (retail colours them into r28/r29).
+            // Both are read before the call.
             CScnItemAnim* field6D4 = mBattleMotion;
             CScnItemModel* sub98 = mModel;
             u8* anim = getBattleMotionData();
@@ -745,40 +719,20 @@ void cf::CfObjectMove::setupModel() {
     }
 }
 
-// CScnItemModelNw4r::hasShadowTable (vtable slot 0x54): the maru shadow's flag bit 3
-// (u16 at +0x1678 = mMaruShadow + 0x28). Retail keeps this member's copy here
-// (link order), like CScnItemModel's 0x78/0xC4/0xC8 in kyoshin TUs.
+// This copy of the function is emitted here, like some others of CScnItemModel in game files.
 int CScnItemModelNw4r::hasShadowTable() {
     return mMaruShadow.mFlags.bit(3);
 }
 
-// Walk the two +0x6F8 animation slots; when the matching +0xC8/+0xCC
-// target is missing, allocate and construct it (field_378 = slot index,
-// +0x4/+0x34 = the +0x38 sub-object, +0x4F4 = self), then advance the
-// animation model (setStateFlags), attach the model list via the vtable
-// +0x188 query and attachAnimObj, and reset the C4 target's pages via
-// getCurrentActionId + the 5-arg startAnimSlot form. Retail re-reads the
-// member target for the object field writes (no register reuse), so the
-// writes go through the member re-derivation.
+// Gives each weapon model its own motion: creates the player if it is missing, attaches the model with the weapon
+// motions and starts the current action on it.
 void cf::CfObjectMove::setupWeaponActs() {
-    // Walk the two +0x6F8 animation slots; both per-slot reads (the slot
-    // array and the +0xC8/+0xCC target pair) index the same i so MWCC
-    // strength-reduces them onto one stepped cursor.
     CScnItemModel* slot;
     for (int i = 0; i < 2; i++) {
         slot = getAttachModel(i);
         if (slot != 0 && mWeaponMotion != 0) {
             if (mTarget[i + 1] == 0) {
-                // obj declared/zeroed before the allocation sequence (same
-                // scheme as createController) so MWCC colours the
-                // alloc result deterministically.
-                cf::CActParamAnimGame* obj = 0;
-                obj = new (CfRes::getHeapHandle())
-                    cf::CActParamAnimGame(this);
-                // Retail stores the (possibly null) result to the slot
-                // BEFORE the field writes, and writes field_378 straight
-                // from the alloc result; the remaining fields re-read the
-                // member (no register reuse).
+                cf::CActParamAnimGame* obj = new (CfRes::getHeapHandle()) cf::CActParamAnimGame(this);
                 mTarget[i + 1] = obj;
                 obj->mSubIndex = i;
                 mTarget[i + 1]->setEventReceiver(mImpl);
@@ -789,8 +743,6 @@ void cf::CfObjectMove::setupWeaponActs() {
                 u8* anim = getWeaponMotionData();
                 (mTarget[i + 1])->attachAnimObj(slot, mWeaponMotion, anim);
                 if (mTarget[0] != 0) {
-                    // Retail: bl getCurrentActionId; mr r4,r3; lwz r3,<target>;
-                    // li r5/r6/r7; bl startAnimSlot.
                     startAnimSlot(mTarget[i + 1],
                                   mTarget[0]->getCurrentActionId(), 0, -1, 0);
                 }
@@ -810,13 +762,8 @@ namespace cf {
 
 
 
-// Slot 0x108. When a 6C0 target exists and differs from the
-// incoming target, release the old target (vtable +0x8, flag 1) and clear
-// the slot; the redundant nested checks mirror retail's two beq targets.
-// Then, when a C4 target exists, set the 6C0 slot to the incoming target,
-// run the position query (vtable +0x138) and write its x component into the
-// C4 target's scale fields (0x430/0x43C, then 0x434 scaled by
-// 0.5f).
+// Slot 0x108. Replaces the controller, deletes the old one and passes the running speed on to the motion. The nested
+// tests of mController are redundant.
 void cf::CfObjectMove::setController(CActInput* arg) {
     cf::CfObjectMove* moveObj = this;
     if (moveObj->mController != 0) {
@@ -849,8 +796,7 @@ namespace cf {
 // Slot 0x10C. Allocates and constructs the movement-target object for
 // the id, then dispatches it through the vtable +0x108 slot.
 void cf::CfObjectMove::createController(int arg) {
-    // Two separate guards (retail emits two beq targets to the epilogue; a
-    // single ||-condition adds an extra branch).
+    // Two conditions: one with `||` changes the code.
     if (this->mControllerKind == arg) {
         return;
     }
@@ -858,13 +804,9 @@ void cf::CfObjectMove::createController(int arg) {
         return;
     }
     this->mControllerKind = (s16)arg;
-    // obj declared (and zeroed) before the heap query so MWCC colours it
-    // into r31 and the heap handle into r30, as in retail.
     cf::CtrlBase* obj = 0;
     u32 heap = CfRes::getHeapHandle();
     if (arg == 8) {
-        // Single target variable: retail assigns the allocation result
-        // straight into the tracked slot (no intermediate temporary).
         obj = new (CfRes::getAllocHandle()) cf::CtrlEnemy(this);
     } else if (arg == 9) {
         obj = new (CfRes::getAllocHandle()) cf::CtrlNpc(this);
@@ -949,9 +891,6 @@ void cf::CfObjectMove::setPosLocked(int flag) {
 
 namespace cf {
 
-// Retail CfObjectMove::syncNpcColi: when mKindFlags bit 3 (0x8) is set, reattach the position
-// region (+0x60C) to the move position (+0x3C). (Old updatePos method body
-// moved verbatim onto the retail unmangled name.)
 void cf::CfObjectMove::syncNpcColi() {
     if ((mKindFlags & KIND_NPC) != 0) {
         mColi.setPos(&mPos);
@@ -992,15 +931,11 @@ namespace cf {
 // Slot 0xB4.
 void cf::CfObjectMove::setPosOnGround(const ml::CVec3* vec, float amount) {
     if (!isKind(0x08000000)) {
-        // Positive &&-chain: each guard emits its own compare-and-branch
-        // (the negated ||-chain made MWCC add a cror to the fcmpo).
+        // Written as a positive condition: the negated one with `||` changes the code.
         if (isKind(0x10000000) &&
             isKind(KIND_NPC) &&
             amount > 4.0f && gmMapId == 4u &&
             gmAreaId == 1u) {
-            // Sum the incoming vector with the shared offset through
-            // CVec3::operator+ (nw4r VEC3Add -> paired-single adds); the
-            // copy-ctor init reproduces retail's second stack copy.
             ml::CVec3 arg = *vec + ml::CVec3(0.0f, 2.4f, 0.0f);
             CfObject::setPosOnGround(&arg, amount);
         } else {
@@ -1010,7 +945,6 @@ void cf::CfObjectMove::setPosOnGround(const ml::CVec3* vec, float amount) {
         this->mObjectFlags |= OBJ_PUT_ON_GROUND;
     }
     if (this->mTarget[0] != 0) {
-        // Two-arg call form: retail sets r4 = this+0x3C explicitly.
         this->mTarget[0]->setAnimSubPos(this->mPos);
         if (this->mModel != 0) {
             resetModelDynamics(this->mModel);
@@ -1034,14 +968,9 @@ void cf::CfObjectMove::warpToGround(const ml::CVec3* vec, float amount) {
         } else {
             CfObject::setPosOnGround(vec, amount);
         }
-        // Both dispatch paths raise busy bit 8 (retail converges here from
-        // the base-call branch target before falling into the tail).
         this->mObjectFlags |= OBJ_PUT_ON_GROUND;
     }
     if (this->mTarget[0] != 0) {
-        // Two-arg call form: retail sets r4 = this+0x3C (position) explicitly
-        // before the call, so pass the position through the function-pointer
-        // cast (the header declares the one-arg form used by Func22).
         this->mTarget[0]->setAnimLastPos(this->mPos);
         if (this->mModel != 0) {
             resetModelDynamics(this->mModel);
@@ -1138,12 +1067,7 @@ void cf::CfObjectMove::snapRotYDeg(float f) {
 
 namespace cf {
 
-// Slot 0x84: returns 1 on the null path and tail-calls the C4 target's
-// vtable +0x80 with a 0 arg. The C4 target
-// is the +0xD0 CActParamAnimGame, so +0x80 is CActParamAnim::
-// hasReachedEnd (retail table lbl_eu_80526458, method 30) - called on
-// the owning type instead of the old CfC4Target single-slot proxy (which
-// emitted +0x08: retail reads 128(r12)).
+// Slot 0x84. Whether the action has ended, also when there is no motion.
 int cf::CfObjectMove::isActEnd() {
     ::CActParamAnim* target = (::CActParamAnim*)this->mTarget[0];
     if (target != 0) {
@@ -1211,17 +1135,12 @@ void cf::CfObjectMove::startAct(int anim, int noBlend, int tag, int seed) {
         if ((mKindFlags & KIND_NPC) == 0) {
             mActId = 1;
             mActTag = -1;
-            // Bitfield clear: MWCC emits the retail rlwinm r0,r0,0,27,23
-            // directly (a plain `& ~0xE0` on the byte field folds the mask
-            // to 27,31 via byte-range analysis).
             mActBits.mNoBlend = 0;
         }
     }
 }
 
 void cf::CfObjectMove::resetAct() {
-    // Bitfield clear: MWCC emits the retail rlwinm r0,r0,0,27,23 directly
-    // (a plain AND on the byte field folds the mask to 27,31).
     mActId = 1;
     mActTag = -1;
     mActBits.mNoBlend = 0;
@@ -1326,9 +1245,7 @@ int CfObjectMove::isMoveEnd() const {
 
 namespace cf {
 
-// Retail setWalkRadius (0x800BEC44, slot 0x1EC): store the
-// incoming float to the +0x6C0 movement target's +0xD4 arrival range
-// (ocUnit walkR feeds it the walk range).
+// Slot 0x1EC. Range in which the NPC walks (script walkR).
 void cf::CfObjectMove::setWalkRadius(float value) {
     cf::CtrlNpc* o = static_cast<cf::CtrlNpc*>(this->mController);
     if (o != 0) {
@@ -1417,9 +1334,6 @@ void cf::CfObjectMove::useBattleMotion(int flag) {
 
 namespace cf {
 
-// The +0x38 sub-object's vtable +0xE4 is queried twice; on success the
-// query result plus the five args go to CharEffRegisterSlot (int c narrows
-// to the s16 slot value with the retail extsh).
 void cf::CfObjectMove::startEffect(int a, u32 b, int c, u16 d, u8 e) {
     cf::CfObjectImplMove* sub = static_cast<cf::CfObjectImplMove*>(mImpl);
     if (sub != 0) {
@@ -1433,10 +1347,7 @@ void cf::CfObjectMove::startEffect(int a, u32 b, int c, u16 d, u8 e) {
 
 namespace cf {
 
-// Slots 0x208/0x20C/0x214: forward an index to the CCharEffect slot
-// helpers. Query the +0x38 sub-object's vtable
-// slot +0xE4; on a non-zero result re-run the query (retail reloads the
-// sub pointer) and forward the query result plus the incoming index.
+// Slots 0x208/0x20C/0x214. getCharEffect is called twice in all of these functions.
 void cf::CfObjectMove::killEffect(u32 arg) {
     cf::CfObjectImplMove* sub = static_cast<cf::CfObjectImplMove*>(mImpl);
     if (sub != 0) {
@@ -1464,9 +1375,6 @@ void cf::CfObjectMove::stopEffect(u32 arg) {
 namespace cf {
 
 void cf::CfObjectMove::clearStatusEffects() {
-    // Query the +0x38 sub-object's vtable slot +0xE4; on a non-zero result
-    // re-run the query (retail reloads the sub pointer) and flush the
-    // character effect slots.
     cf::CfObjectImplMove* sub = static_cast<cf::CfObjectImplMove*>(mImpl);
     if (sub != 0) {
         if (sub->getCharEffect() != 0) {
@@ -1479,9 +1387,6 @@ void cf::CfObjectMove::clearStatusEffects() {
 namespace cf {
 
 void cf::CfObjectMove::killAllEffects() {
-    // Loop the counter 0..0x2B through the vtable slot +0x208 (the int-taking
-    // form of killEffect, declared with retail arity on
-    // CfObjectMove, so the call dispatches directly).
     for (int i = 0; i < 0x2C; i++) {
         this->killEffect(i);
     }
@@ -1519,10 +1424,7 @@ void cf::CfObjectMove::setEffectsVisible(u32 arg) {
 
 namespace cf {
 
-// Slot 0x1BC. Query the +0x38 sub-object's vtable
-// slot +0xE4; on a non-zero result re-run the query (retail reloads the
-// sub pointer) and forward the query result plus the incoming arg to
-// CharEffRemoveByPtr.
+// Slot 0x1BC.
 void cf::CfObjectMove::removeEffect(cf::CfObjectEff* effect) {
     cf::CfObjectImplMove* sub = static_cast<cf::CfObjectImplMove*>(this->mImpl);
     if (sub != 0) {
@@ -1560,10 +1462,6 @@ cf::CfObjectEff* cf::CfObjectMove::createEffect(u32 param) {
 
 namespace cf {
 
-// Retail requestVoice__Q22cf8CfObjectFiUlff (0x800BF204): forwards the +0x38
-// sub-object (+0x28) to the voice dispatcher, or returns false when absent.
-// (Old func_800BE898 forced-name label renamed onto the true retail method
-// name; CfObject.hpp decl return fixed void -> bool.)
 bool cf::CfObject::requestVoice(int a, u32 b, float c, float d) {
     CfObjectImplMove* sub = static_cast<CfObjectImplMove*>(mImpl);
     if (sub != 0) {
@@ -1586,8 +1484,7 @@ int cf::CfObjectMove::isVoicePlaying(int value) {
     return 0;
 }
 
-// Retail getVoicePriority: sub-object state query - null sub-object or negative
-// +0x2C counter yields -1, else the +0x30 word.
+// Priority of the voice that is playing, -1 for none.
 int getVoicePriority(cf::CfObjectMove* moveObj) {
     cf::CfObjectImplMove* sub = static_cast<cf::CfObjectImplMove*>(moveObj->mImpl);
     if (sub != 0) {
@@ -1601,8 +1498,6 @@ int getVoicePriority(cf::CfObjectMove* moveObj) {
 
 namespace cf {
 
-// Retail CfObjectMove::stopVoice: release the +0x38 sub-object's voice handle.
-// (Old freeSub method body moved verbatim onto the retail unmangled name.)
 void cf::CfObjectMove::stopVoice() {
     CfObjectImplMove* sub = static_cast<CfObjectImplMove*>(mImpl);
     if (sub != 0) {
@@ -1670,17 +1565,12 @@ namespace cf {
 
 // Slot 0x80.
 void cf::CfObjectMove::updateResource() {
-    // Double-hop through the +0xB0 sub-object's vtable slots +0x0C and
-    // +0x10 (Shift-padded view: the vptr sits at object+0x10). Retail
-    // reloads mRes for each call, so keep the two calls as separate
-    // member accesses rather than a cached pointer.
     this->mRes->update();
     this->mRes->countEntryUsers();
 }
 } // namespace cf
 
-// Inlined into useBattleMotion; the out-of-line copy was dead-stripped in
-// retail, but it places the weak CfResImpl::requestBattleMotion right after
+// Inlined into useBattleMotion, the copy here is stripped. Evidence: CfResImpl::requestBattleMotion stands right after
 // countEntryUsers.
 void cf::CfObjectMove::requestBattleMotion() {
     mRes->requestBattleMotion();
@@ -1689,11 +1579,7 @@ void cf::CfObjectMove::requestBattleMotion() {
 namespace cf {
 
 
-// Slot 0x1D0. Releases the indexed +0x6F8 slot: stop its animation model through the
-// +0x98 sub-object (vtable +0xC8), detach its character-effect slots via
-// the +0x38 sub-object's +0xE4 query, release the model list, and clear the
-// slot. Then clears the matching +0x6C flag bit (18 for slot 1, 17 for
-// slot 0).
+// Slot 0x1D0. Takes the weapon model off the character, with its effects, and releases it.
 void cf::CfObjectMove::releaseWeapon(int index) {
     cf::CfObjectMove* moveObj = this;
     if (index < 2) {
@@ -1726,10 +1612,7 @@ namespace cf {
 void cf::CfObjectMove::setVisible(int flag) {
     CfObjectModel::setVisible(flag);
     if ((this->mKindFlags & KIND_NPC) != 0 && flag == 0 && sColiManager != 0) {
-        // flag is provably 0 here, so the attach path never runs; it is
-        // retained because retail emits both sides of the inner flag test
-        // (one cmpwi in cr1 serves both tests, with attach as the
-        // fall-through).
+        // Never true, flag is 0 here.
         if (flag != 0) {
             sColiManager->addNode(&this->mColi);
         } else {
@@ -1798,9 +1681,8 @@ int cf::CfObjectMove::loadMotion(u32 arg) {
 }
 } // namespace cf
 
-// Inlined into the CfObject_armAnimSlot* family; the out-of-line copy was
-// dead-stripped in retail, but it places the weak CfResImpl::requestWeapon
-// right after requestMotion.
+// Inlined into the CfObject_armAnimSlot* functions, the copy here is stripped. Evidence: CfResImpl::requestWeapon
+// stands right after requestMotion.
 void cf::CfObjectMove::requestWeapon(u32 id, u32 hand) {
     mRes->requestWeapon(id, hand);
 }
@@ -1902,10 +1784,7 @@ int cf::CfObjectMove::equipWeapon1(u32 arg1, const char* arg2) {
 
 namespace cf {
 
-// Slot 0xFC (bdat id, slot index). Same name round-trip as
-// equipWeapon0 but slot 1 / flags 7,1. r is declared first so
-// MWCC colours it into r31 (retail keeps r in r31, the func_801424A8
-// result in r30).
+// Slot 0xFC. As equipWeapon0 for the other hand.
 int cf::CfObjectMove::equipWeapon1(u32 arg1, u32 arg2) {
     int r;
     const char* name;
@@ -1928,14 +1807,7 @@ int cf::CfObjectMove::equipWeapon1(u32 arg1, u32 arg2) {
 
 namespace cf {
 
-// Slot 0x104 (bdat name/id, slot index). Look up the id via
-// lookupExwpTag; when positive and the +0x98 sub-object and the indexed
-// +0x6F8 slot both exist, stop the slot's animation model (vtable +0xC8) and
-// re-arm it with the name (vtable +0xC4, flag 0). Retail re-tests the same
-// two conditions around the first call (MWCC reuses the cr1/cr0 results), and
-// reloads both sub-object pointers from memory after the call (no callee-saved
-// registers free), so the members are re-read at each use site. The id is
-// finally stored as a u16 in the +0x70C slot array.
+// Slot 0x104. Moves the weapon to another node of the character. The conditions are tested twice.
 void cf::CfObjectMove::setWeaponMount(const char* value, u32 index) {
     int result = lookupExwpTag(value);
     if (result > 0) {
@@ -1960,8 +1832,7 @@ void cf::CfObjectMove::stopSound(int soundId, int fade) {
     mRes->stopSound(soundId, fade);
 }
 
-// Nothing calls it, so retail dead-stripped it, but it places the weak
-// CfResImpl::pauseSound right after stopSound.
+// Nothing calls it and it is stripped. Evidence: CfResImpl::pauseSound stands right after stopSound.
 void cf::CfObjectMove::pauseSound(int soundId, bool pause, int fade) {
     mRes->pauseSound(soundId, pause, fade);
 }

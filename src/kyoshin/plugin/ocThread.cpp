@@ -67,10 +67,7 @@ static int wakeup(VMThread* pThread, u32 threadId) {
     return 0;
 }
 
-// ----- Retail data sections (defined by this TU) -----
-// name-guess: script-visible selectors of the "thread" OC plugin; retail
-// .data object 0x80524C08. MWCC pools the natural name literals into the
-// seven 8-byte .sdata2 slots at 0x80665B98..0x80665BC8 in first-use order.
+// name-guess
 static OCSelector sOcThreadSelectors[7] = {
     { "start", (OCSelectorFunc)start, 0 },
     { "end", (OCSelectorFunc)end, 0 },
@@ -81,7 +78,7 @@ static OCSelector sOcThreadSelectors[7] = {
     { 0, 0, 0 },
 };
 
-// name-guess: root OCData registered by ocThreadRegist; retail .data object
+// name-guess
 static OCData sOcThreadData[1] = {
     { "thread", (OCCtorFunc)thread, 0, sOcThreadSelectors },
 };

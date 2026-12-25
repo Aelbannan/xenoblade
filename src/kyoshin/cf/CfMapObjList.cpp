@@ -28,8 +28,7 @@ cf::CfMapObjList::~CfMapObjList() {
 
 // Release every spawned object; its pointer and state are cleared with it.
 void cf::CfMapObjList::freeSlots() {
-    // Retail clears the state only when the slot was armed (the null branch
-    // skips both stores).
+    // Only a slot in use is cleared.
     for (s32 i = 0; i < 64; i++) {
         if (mObjects[i] != 0) {
             if (isLiveObject(mObjects[i]) != 0) {
@@ -80,7 +79,7 @@ void cf::CfMapObjList::spawnRow(int row) {
     } else {
         mObjects[row]->warp(&pos);
     }
-    // Retail copies the current position out and never uses it.
+    // The position is copied and never used.
     ml::CVec3 curPos = *mObjects[row]->getPosVector();
     mObjects[row]->setRot(&rot);
     mObjects[row]->setObjScale(scale);
@@ -116,8 +115,6 @@ int cf::CfMapObjList::checkAvail(s32 row, const char* c1, const char* c2,
     u16 cur;
     bdat = ::cf::CfBdat::spCurMapObjListFileData;
     v1 = getBdatStringColumnValue(bdat, c1, row);
-    // Narrow reads go through the value's storage (not casts) so MWCC keeps
-    // the column values memory-resident like retail (stw + lhz/lbz).
     if (v1.h != 0) {
         // Resource id gate: must sit inside the closed [lo,hi] byte window
         // around the cf game manager resource counter.
@@ -168,12 +165,8 @@ cf::CfObject* cf::CfMapObjList::getEntry(int id) {
     return 0;
 }
 
-// Pass the enable state on to the model of every spawned object.
-// For each of the 64 slots: if the slot holds a widget with a notifier, call
-// the notifier's vtable+0x88 entry with 1 when the widget's 0x6C flag bit
-// 0x10000000 is set AND the argument is non-zero, else 0. The container
-// pointer is re-read from the singleton each iteration (retail reloads it;
-// the virtual call may mutate it).
+// Shows or hides the models of all objects of the list. An object without its enable flag stays hidden. The list is
+// fetched again for each slot.
 void cf::CfMapObjList::notifyAll(int enable) {
     if (spInstance != NULL) {
         s32 i;
@@ -197,9 +190,8 @@ void cf::CfMapObjList::notifyAll(int enable) {
     }
 }
 
-// Apply the row's visibility and action columns to its spawned object. The
-// column names sit in the string pool ahead of syncRows' own, so retail had
-// this as a separate function that got inlined below.
+// Apply the row's visibility and action columns to its spawned object. Inlined into syncRows, the copy here is
+// stripped. Evidence: its column names stand in the string pool in front of those of syncRows.
 void cf::CfMapObjList::updateRow(int row) {
     // Same 0x02000400 game-flag mask CUICfManager tests.
     u32 action;

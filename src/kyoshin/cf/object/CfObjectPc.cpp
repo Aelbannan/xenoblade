@@ -1,6 +1,3 @@
-// Auto-scaffolded catalog TU for kyoshin/cf/object/CfObjectPc
-// Replace stubs with high-level C/C++ during decomp.
-
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/code_8025FB10.hpp"
@@ -22,13 +19,9 @@
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 #include "kyoshin/menu/CMenuBattlePlayerState.hpp"
 
-// Gravity (32.2 ft/s^2). Opens this TU's .sdata2; CfResPcImpl reads it by
-// name, while the uses below fold to pooled literals.
+// Gravity (32.2 ft/s^2). CfResPcImpl reads it by name, the uses below as a literal.
 const float gCharacterGravity = 32.2f;
 
-// Allocates the 0x44-byte CfResPcImpl resource object and constructs it in
-// place on the CfObjectMove subobject (the upcast carries the retail null
-// guard), then runs the enable hook.
 cf::CfObjectPc::CfObjectPc() {
     mRes = new (CfRes::getAllocHandle()) cf::CfResPcImpl(this);
     resetState();
@@ -40,13 +33,8 @@ cf::CfObjectPc::~CfObjectPc() {
     release();
 }
 
-// Per-frame PC setup: refreshes the CfResPcImpl resource object and runs
-// slots 0x5EC/0x330/0x5F4; when this is the active player's move sub-object
-// also resets the screen. For arts row 4, copies four bdat string bytes into
-// +0x1629..+0x162C using the row from CtrlObjectParam_GetCurrentRowKey (the column getter
-// returns a string pointer; only its first byte is consumed).
-// Every retail caller loads r4 (0, or setupPcFrame's second argument)
-// before the call; it is forwarded untouched as loadPcState's argument.
+// Loads what belongs to the character: resources, arts, attacks and actions. Character 4 takes its TP values from row 4
+// or 12 of the table, as set by getCurrentRowKey. All callers pass 0 or the second argument of setupPcFrame.
 void cf::CfObjectPc::setupFrame(u32 arg) {
     static_cast<cf::CfResPcImpl*>(this->mRes)->loadPcState(arg);
     this->resetArtsState();
@@ -56,19 +44,14 @@ void cf::CfObjectPc::setupFrame(u32 arg) {
         CUIBattleManager::releaseAll();
     }
     if (this->mDataIndex == 4) {
-        // Declared in this order for MWCC register coloring
-        // (names/file/data/col -> r31/r30/r29/r28); assigned in retail's
-        // runtime order.
-        // Declared here for register coloring; the first call references
-        // the label directly so MWCC splits the @ha/@l address formation
-        // around the call like retail.
+        // Declared in front: at their first use they change the code.
         BdatHeader* file;
         cf::CtrlObjectParamEntry* data;
         int col;
         data = CtrlObjectParamWork::getCharEntry(this->mDataIndex);
         file = static_cast<BdatHeader*>(::cf::CfBdat::spBtlPcListFileData);
         col = 4;
-        // Signed compare (cmpi) in retail.
+        // Compared as int, the unsigned comparison changes the code.
         if ((int)data->getCurrentRowKey() == 1) {
             col = 0xC;
         }
@@ -80,17 +63,8 @@ void cf::CfObjectPc::setupFrame(u32 arg) {
     }
 }
 
-// vf2 override: reset-style init (see CfObjectEne's initEnemyBattleState for the
-// sibling shape). All accesses go through the local `self` so MWCC keeps it
-// in the saved this-copy register and reassigns it to the +0x44A8 region
-// (retail reuses the same callee-saved register for both).
-// First call is a Class_-qualified direct bl to CfObjectModel's slot +0x58
-// impl. Keep Class_ form: retail uses bl,
-// not virtual dispatch.
 int cf::CfObjectPc::initialize(CfObjectImpl* impl) {
     this->cf::CfObjectModel::initialize(impl);
-    // Retail tests this with a record-form mask keeping only bit 0 (msb):
-    // source shape (x & 0x80000000).
     if (!(mKindFlags & 0x80000000)) {
         mLoadFlags |= LOAD_REQUEST;
     }
@@ -130,22 +104,17 @@ void cf::CfObjectPc::resetState() {
 void cf::CfObjectPc::CObjectParam_loadRow() {
     cf::CtrlObjectParamEntry* data = CtrlObjectParamWork::getCharEntry(
         mDataIndex);
-    // Recomputed lookup: retail keeps both results live (the first feeds
-    // CtrlObjectParam_RefreshCharEntry across the call, the second forms the +0x3534 pointer).
+    // The entry is looked up twice.
     cf::CtrlObjectParamEntry* data2 = CtrlObjectParamWork::getCharEntry(
         mDataIndex);
     mStatusTable = &data2->mStatusTable;
     data->refreshCharEntry(0);
     this->dispatchPlayerBranch();
-    // Plain virtual calls: they dispatch through the CfObjectMove base at
-    // +0x3E9C (retail re-materializes addi r3, r30, 0x3E9C for each).
     this->setRunSpeed(gCharacterGravity);
     this->setMoveSpeedRate(5.0f / gCharacterGravity);
     this->setWalkSpeed(0.5f * gCharacterGravity);
 }
 
-
-// (body defined below under its retail mangled name)
 
 // Scans the first six arts-data entries (indices 0..5) for one whose u16
 // flag at +0x1A is non-zero ("occupied"); stops at the first hit.
@@ -188,18 +157,12 @@ int cf::CfObjectPc::resetArtsState() {
     return (CtrlObjectParamWork::getCharEntry(mDataIndex))->learnArtsSlots();
 }
 
-// Adjuster-style override (retail mangled name is arg-less Fv but the vtable
-// caller supplies the parameter in r4): applies the arts data entry identified
-// by the index at +0x3F28, passing the extra value through.
 void cf::CfObjectPc::applyArtsParam(int param) {
     if (param == 0) return;
     (CtrlObjectParamWork::getCharEntry(mDataIndex))->claimArtsSlotRow(param);
 }
 
 void cf::CfObjectPc::dispatchPlayerBranch() {
-    // getPlayer(0) returns the player's CfObjectMove sub-object; compare it
-    // against this object's CfObjectMove base (null-checked pointer adjust)
-    // and dispatch to the matching per-frame handler.
     if (this == cf::CfGameManager::getPlayer(0)) {
         this->resetActionTable();
     } else {
@@ -248,9 +211,6 @@ void cf::CfObjectPc::triggerActionRefreshB() { this->dispatchPlayerBranch(); }
 // (Class_-qualified CfObjectMove::UnkVirtualFunc4 for a direct bl).
 
 
-// Retail symbol is the arg-less Fv member; defined as a free function with
-// C linkage so the first gate probe reads the state pointer straight off
-// the incoming parameter register like retail (lwz r3, 0x4(r3)).
 void cf::CfObjectPc::update() {
     // Status 0x35 is on while the player is idle outside of battle.
     bool busy = hasActorStatus(0x803) | hasActorStatus(0xE);
@@ -334,9 +294,7 @@ void cf::CfObjectPc::updateStats(cf::CtrlObjectParamEntry* arts) {
 
 void cf::CfObjectPc::UnkVirtualFunc173() {}
 
-// CActorParam virtual 0x354 override. The retail mangled name is arg-less
-// (Fv) but the dispatcher passes a float in f1; forward it to the base
-// implementation (same naming quirk) after touching the battle singleton.
+// The battle manager is fetched and not used.
 void cf::CfObjectPc::updateRecasts(float value) {
     cf::CBattleManager::getInstance();
     cf::CActorParam::updateRecasts(value);
@@ -353,23 +311,19 @@ int cf::CfObjectPc::getExpToNextLevel() {
     return sval - this->getExp();
 }
 
-// Vtable caller supplies three args despite the arg-less Fv retail name.
-// Adds arg1/arg2 to the two clamped counters (+0x1604/+0x1608), refreshes
-// state via slots 0x290/0x35C/0x5EC, then notifies the effect target.
+// Experience and arts points, each up to 99999999, and skill points.
 void cf::CfObjectPc::gainExpApSp(u32 arg1, u32 arg2, u32 arg3) {
     cf::CtrlObjectParamEntry* arts =
         CtrlObjectParamWork::getCharEntry(mDataIndex);
-    // Clamp cap 0x5F5E0FF; keep the subtraction inline at each use so MWCC
-    // recomputes it (lis/subi) instead of caching it in a register.
     u32 v1604 = mExp + arg1;
     mExp = v1604;
-    if (v1604 > 0x05F60000u - 0x1F01u) {
-        mExp = 0x05F60000u - 0x1F01u;
+    if (v1604 > 99999999) {
+        mExp = 99999999;
     }
     u32 v1608 = mAp + arg2;
     mAp = v1608;
-    if (v1608 > 0x05F60000u - 0x1F01u) {
-        mAp = 0x05F60000u - 0x1F01u;
+    if (v1608 > 99999999) {
+        mAp = 99999999;
     }
     cf::CActorParamStatusTable* table = this->getStatusTable();
     table->AddRowSp(table->mActiveSlot, arg3);
@@ -397,9 +351,6 @@ void cf::CfObjectPc::gainExpApSp(u32 arg1, u32 arg2, u32 arg3) {
     releaseVisionSlot(this, 0);
 }
 
-// Global definition under the retail mangled name: the base CActorParam
-// declares this virtual returning void, so an int-returning member override
-// would not compile.
 int cf::CfObjectPc::levelUp() {
     int spent = this->getExpToNextLevel();
     if (spent <= 0) {
@@ -410,8 +361,8 @@ int cf::CfObjectPc::levelUp() {
             data->mParam.getTableStats());
         u32 gained = this->getExp() + spent;
         mUsedExp += gained;
-        if (mUsedExp > 0x05F60000u - 0x1F01u) {
-            mUsedExp = 0x05F60000u - 0x1F01u;
+        if (mUsedExp > 99999999) {
+            mUsedExp = 99999999;
         }
         mExp = -spent;
         return 1;
@@ -419,12 +370,9 @@ int cf::CfObjectPc::levelUp() {
     return 0;
 }
 
-// Retail CfObjectPc_refreshGauge: per-frame gauge/damage refresh gate.
-// 1) global gate word, 2) resource flags bits 11/23 drive cancel-style
-// dispatches, 3) battle-manager state gates, 4) scans bdat rows for the
-// entry matching (level byte, key halfword), then applies the scaled
-// damage to the gauge (+0x45C0) with sound feedback. Returns 1 when the
-// matched row was applied.
+// Damage floor: while the character stands on such ground it starts effect 0x25 and loses a share of its HP at
+// intervals (table spFldDmObjListFileData, by map and ground material). Only the leader can die of it. Returns whether
+// there was a row for the ground.
 int cf::CfObjectPc::refreshGauge(int flag) {
     if ((gmGameFlags & 0xAFA40000u) != 0) {
         return 0;
@@ -494,15 +442,9 @@ int cf::CfObjectPc::refreshGauge(int flag) {
     return 0;
 }
 
-// Vtable slot 16 override (CfObjectMove vtable): the adjuster thunk passes the
-// CfObjectMove sub-object, and the vtable caller supplies a second int in r4
-// even though the retail mangled name is arg-less. Small args delegate to the
-// base CfObjectMove implementation; larger ones forward a sub-object pointer
-// to cf::CfObjectImplPc::forwardVf0C.
+// Effects from 0x2C on belong to CfObjectImplPc.
 void cf::CfObjectPc::startEffect(int a, u32 b, int c, u16 d, u8 e) {
     if (a < 0x2c) {
-        // CfObjectMove sub-object at this+0x3E9C. Forward all five args so
-        // r4-r8 stay live into the base Fv forced-name (retail arity Fv).
         CfObjectMove::startEffect(a, b, c, d, e);
     } else {
         cf::CfObjectImplPc* impl = static_cast<cf::CfObjectImplPc*>(mImpl);

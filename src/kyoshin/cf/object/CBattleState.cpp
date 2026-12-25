@@ -11,12 +11,11 @@
 
 #pragma push
 #pragma section sdata_type ".sdata" ".sdata"
-char sEmptyName[8] = "";  // the name of a battle state without an actor (.sdata in retail)
+char sEmptyName[8] = "";  // the name of a battle state without an actor; writable data
 #pragma pop
 
-// name-guess: getTelopDbgString. Debug sibling of getTelopString reading the
-// "name_dbg" column; its stripped out-of-line copy is why retail pools
-// "name_dbg" ahead of getTelopString's "name" and "".
+// name-guess, stripped: like getTelopString for the column "name_dbg". Evidence: that name stands in the string pool in
+// front of the "name" and "" of getTelopString.
 const char* getTelopDbgString(int index) {
     return getBdatStringColumnValue(::cf::CfBdat::spBtlBuffListFileData,
                                                  "name_dbg", index).str;

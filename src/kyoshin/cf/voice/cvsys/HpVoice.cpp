@@ -1,6 +1,6 @@
 // Helpers of all voice threads: who of the party can speak, and which lines the story allows.
-// A file of its own (name-guess): retail inlines collectIdleVoices into pickIdleVoice
-// but calls the result from CVS_THREAD_HP::playChange, although it is small enough to be inlined.
+// A file of its own (name-guess): collectIdleVoices is inlined here, but pickIdleVoice is called from
+// CVS_THREAD_HP::playChange, although it is small enough to be inlined.
 
 #include "kyoshin/cf/voice/cvsys/HpVoiceApi.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
@@ -56,8 +56,8 @@ int collectIdleVoices(cf::CfObjectActor** out, int capacity, cf::CfObjectActor* 
     return count;
 }
 
-// The number of members that can speak, except `exclude`. name-guess: retail numbers the
-// loop's values as those of an inlined call, so countIdleVoices only forwards.
+// name-guess: the number of members that can speak, except `exclude`. Retail numbers its values like those of an
+// inlined call, so countIdleVoices only forwards.
 static inline int countIdle(cf::CfObjectActor* exclude) {
     reslist<cf::CfObject*>* list = getPcObjList();
     int count = 0;

@@ -597,7 +597,7 @@ void cf::CTaskREvent::Move() {
                     mListIndex = 0;
                 }
             } else if (mSequence != 0) {
-                // Retail has an empty branch here; the condition tested is a guess.
+                // The branch is empty, its condition is a guess.
                 (void)0;
             }
         } else if ((gmPauseFlags & 0x01000000) != 0 && mSequence != 0 && CTaskREvtSequence::isStarted() != 0) {

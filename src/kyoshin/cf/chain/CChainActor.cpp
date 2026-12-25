@@ -64,8 +64,6 @@ void cf::CChainActor::update() {
 void cf::CChainActor::detach() {
     CfObjectActor* p = mObj;
     if (p != NULL) {
-        // The static_cast de-bias (+0x3E9C) re-tests p, giving retail's
-        // duplicated null branch.
         if (isLiveObject(static_cast<CfObjectMove*>(p)) != 0) {
             setChainMode(0);
             setMoveLock(0);
@@ -155,7 +153,7 @@ inline int cf::CChainActor::isTalentReady(int slot) {
     if (isEnabled() == 0) return 0;
     if (getCharaId() != 7) return 0;
     if (slot != 8) return 0;
-    return CPcEffect07::hasActiveSlot() == 0;
+    return CPcEffect07::hasEffect() == 0;
 }
 
 // Whether this actor can join a chain against the target.

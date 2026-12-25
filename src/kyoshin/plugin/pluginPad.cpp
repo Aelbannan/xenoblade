@@ -3,7 +3,7 @@
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"
 
-// name-guess: retail .data:0x80526690 is the pad plugin's VM command table.
+// name-guess
 static PluginFuncData sPadFuncData[3] = {
     { "get", pad_get },
     { "enable", pad_enable },

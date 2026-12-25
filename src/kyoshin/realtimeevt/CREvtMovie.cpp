@@ -75,8 +75,7 @@ void cf::CREvtMovie::updateFrame() {
     // Check if already playing or finished
     if (CTaskREvent::hasMoviePlayer() != 0) return;
 
-    // Check timing: elapsed time since last event. The
-    // delta is signed (retail compares it with cmpwi).
+    // Time since the last event, signed.
     int elapsed = CTaskREvtSequence::getStepLength() - CTaskREvtSequence::getStepFrame();
     if (elapsed >= 25) return;  // too early
 
@@ -143,9 +142,4 @@ void cf::CREvtMovie::togglePlayback() {
     this->mStartedPaused = 1;
 }
 
-// CREvtMovie::start: empty override (blr)
 void cf::CREvtMovie::start() {}
-
-// Retail data owned by this TU. The vtable and its RTTI record /
-// "cf::CREvtMovie" name string are compiler-emitted for the class above.
-

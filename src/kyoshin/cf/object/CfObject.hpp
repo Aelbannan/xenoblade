@@ -75,8 +75,8 @@ namespace cf {
         int isPcKind();  // mKindFlags bit 1 (out of line in CfCam.cpp)
         int isEneKind() { return (mKindFlags >> 2) & 1; }
         int testKindBit27() { return (mKindFlags >> 27) & 1; }
-        // mKindFlags / mObjectFlags / mLoadFlags flag accessors. Retail emits the copy of the mask
-        // function right after testLoadBit27 and requestUnload, which go through it.
+        // Tests of mKindFlags, mObjectFlags and mLoadFlags. testLoadBit27 and requestUnload go through the function
+        // with the mask.
         int isEffectKind() { return (mKindFlags >> 5) & 1; }
         int testKindBit6() { return (mKindFlags >> 6) & 1; }
         u32 isObjKind() { return (mKindFlags >> 7) & 1; }
@@ -104,14 +104,9 @@ namespace cf {
         void requestRemove() { mObjectFlags |= OBJ_REMOVE; }
         void requestFadeRemove() { mObjectFlags |= OBJ_FADE_REMOVE | OBJ_REMOVE; }
         void addLoadFlags(u32 mask) { mLoadFlags |= mask; }
-        // A const read: retail reloads +0x68
-        // for the later read-modify-write (fadeIn).
+        // const, as fadeIn reads the flags again for the change.
         bool isFadeInLocked() const { return (mObjectFlags & OBJ_FADE_IN_LOCKED) != 0; }
-        // Inline ctor: retail inlines it into every direct subclass ctor
-        // (CfObjectModel / CfObjectEff / the Coll-Point family). Zero/one
-        // fills, then the slot-0x5C hook dispatched through the just-stored
-        // CfObject vtable, then the 0x100000 "constructed" flag. +0x64 is
-        // left uninitialised (retail never stores it here).
+        // mKindFlags is not initialised.
         CfObject() : mImpl(0) {
             mPos.x = 0.0f;
             mPos.y = 0.0f;
@@ -135,17 +130,10 @@ namespace cf {
             mObjectFlags |= OBJ_VISIBLE;
         }
 
-        //vtable 1 (CfObject)
-        // Inline: retail never calls __dt__Q22cf8CfObjectFv - every derived
-        // dtor inlines it (vptr restore + slot-0x68 cleanup); the out-of-line
-        // copy is the weak one the EH cleanup actions reference.
-        // The names of the slots are name-guesses from the bodies, the
-        // script functions that end in them (plugin/ocUnit.cpp) and the bdat
-        // columns stored through them.
+        // The names of the virtuals are name-guesses: from the bodies, from the script functions that end in them
+        // (plugin/ocUnit.cpp) and from the bdat columns stored through them.
         virtual ~CfObject() { release(); } //0x54
-        // Slot 0x58 initialises the object around a driver impl: every retail
-        // body forwards its r4 untouched to slot 0x70 (or the parent's 0x58)
-        // and returns 1; the factory (code_800B06A4) passes the new impl.
+        // Initialises the object with its driver, which the factory (code_800B06A4) creates. All versions return 1.
         virtual int initialize(CfObjectImpl* impl) = 0;  //0x58
         virtual void resetState() {} //0x5C (called by the constructors)
         virtual void update() = 0;  //0x60 (once per frame)
@@ -172,7 +160,7 @@ namespace cf {
         // that they do not swing over the distance.
         virtual void setPos(const ml::CVec3* pos) { mPos = *pos; } //0x9C
         virtual void setPosXZ(float x, float z);     //0xA0
-        virtual void setPosXYZ(float x, float y, float z) { //0xA4 (retail stores x, z, y)
+        virtual void setPosXYZ(float x, float y, float z) {  // 0xA4 (stores x, z, y)
             mPos.x = x;
             mPos.z = z;
             mPos.y = y;
@@ -202,10 +190,8 @@ namespace cf {
         // Model, motion and weapons, by packed resource id.
         virtual int loadModel(u32 id) { return 0; } //0xE4
         virtual int loadMotion(u32 id) { return 0; } //0xE8
-        // The weapon of each hand is one three-member overload set. MWCC emits
-        // inline virtuals in reverse declaration order, but the members of an
-        // overload set forwards, and retail's CfObjectColl copies come out that
-        // way. The parameters of the third member of each set are unknown.
+        // The weapon of each hand has three functions of the same name; as overloads they are emitted in the order that
+        // CfObjectColl shows. The parameters of the third one of each set are unknown.
         virtual int equipWeapon0(u32 id, const char* mount) { return 0; } //0xEC
         virtual int equipWeapon0(u32 id, u32 mount) { return 0; } //0xF0
         virtual int equipWeapon0() { return 0; } //0xF4
@@ -213,9 +199,8 @@ namespace cf {
         virtual int equipWeapon1(u32 id, u32 mount) { return 0; } //0xFC
         virtual int equipWeapon1() { return 0; } //0x100
         virtual void setWeaponMount(const char* mount, u32 hand) {} //0x104
-        // What moves the object: Ctrl* (player, pad, enemy, npc). 0x10C stays
-        // out of line in CfGameManager.cpp: retail emits it there ahead of its
-        // first caller of ours.
+        // What moves the object: Ctrl* (player, pad, enemy, npc). 0x10C is defined in CfGameManager.cpp, where it
+        // stands in front of its first caller.
         virtual void setController(CActInput* controller) {} //0x108
         virtual void createController(int kind);     //0x10C
         virtual CActInput* getController() { return 0; } //0x110
@@ -275,8 +260,7 @@ namespace cf {
         virtual void setAppearAlpha(float alpha) {} //0x170
         virtual float getAppearAlpha() { return 1.0f; } //0x174
 
-        // Retail requestVoice__Q22cf8CfObjectFiUlff returns the voice
-        // dispatch result (0 when no sub-object); callers ignore it.
+        // Whether the voice was started; callers ignore it.
         bool requestVoice(int, u32, float, float);
         // mObjectFlags helpers; clearFlags never clears OBJ_IN_SCRIPT.
         void clearFlags(u32 mask) { mObjectFlags &= ~(mask & ~OBJ_IN_SCRIPT); }
@@ -319,8 +303,7 @@ namespace cf {
         u16 getDataIndex() { return mDataIndex; }
         void setDataIndex(u16 value) { mDataIndex = value; } // name-guess
 
-        // 0x70-0x8F: initialised by the CfObject ctor itself (retail stores
-        // them before the slot-0x5C dispatch in every subclass ctor).
+        // 0x70-0x8F: set by the constructor of CfObject.
         u32 mResToken;              // 0x70 packed id of the file the object is made from (formatToken)
         u32 mObjectId;              // 0x74 number of the object, counted up at every spawn; scripts, battle and
                                     // menus refer to objects by it (findObjectById)
@@ -333,8 +316,7 @@ namespace cf {
                 mLoadFlags &= ~mask;
             }
         }
-        // Const flag test: a const-path load is not CSE-merged with a later
-        // non-const read-modify-write of the same word (retail reloads +0x6C).
+        // const: with a plain read a change of the flags after the test does not read them again.
         u32 testFlags6C(u32 mask) const { return mLoadFlags & mask; }
         char mObjectName[0x10];     // 0x78-0x87 bdat/object name
         u32 mObjectNameLen;         // 0x88 name length

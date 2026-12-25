@@ -1296,7 +1296,7 @@ void cf::CBattleManager::handleMoveType45(cf::CfObjectActor* obj, cf::CfObjectAc
     if (obj->mKindFlags & cf::CfObject::KIND_PC) {
         if (obj->mDataIndex == 7) {
             if (move->mFlags[1].flags & 0x400) {
-                int result = CPcEffect07::getFirstFreeSlot();
+                int result = CPcEffect07::findFreeSlot();
                 if (result != -1) {
                     CPcEffect07::spawn(subObj->mElem, -1);
                 }
@@ -1535,8 +1535,8 @@ void cf::CBattleManager::prepareBattleMove(cf::CfObjectActor* arg1, cf::CfObject
     return;
 
 guarded:
-    // Guarded completely. Retail shares this block between the three families; a helper or a
-    // flag for it compiles differently, so the gotos stay.
+    // Guarded completely. The three families share this block; a helper or a flag for it changes the code, so the gotos
+    // stay.
     move->mDamage = move->mBaseDamage * move->mDamageRate;
     if (arg2->isStatusActive(0x1)) move->mDamage = 0.0f;
     move->mFlags[1].flags |= 0x40000020;
@@ -4731,10 +4731,9 @@ static inline bool rollStatusGuard(cf::CfObjectActor* actor, u32 id, cf::CActorM
     return roll < entry->mValue;
 }
 
-// Checks whether a battle event of a move takes hold of actorB, and works out the values
-// that depend on both actors. Sets the resisted or immune flag of the move when it does
-// not. The three ways out at the end stay gotos: the results are shared tails in retail,
-// and neither returns nor an inlined check give that.
+// Checks whether a battle event of a move takes hold of actorB, and works out the values that depend on both actors.
+// Sets the resisted or immune flag of the move when it does not. The three ways out at the end stay gotos: returns or
+// an inlined check change the code.
 s32 cf::CBattleManager::emitBattleMoveEvents(cf::CfObjectActor* actorA, cf::CfObjectActor* actorB, cf::CBattleStateEntry* evt, cf::CActorMove* stat) {
     cf::CActorStats* a224 = actorA->getCurrentStats();
     actorB->getCurrentStats();
@@ -7225,10 +7224,10 @@ s32 cf::CBattleManager::func_800EC918(cf::CfObjectActor* pc, cf::CfObjectActor* 
     }
 
     case 287: {
-        s32 artsNo = CPcEffect07::spawnBankByte();
+        s32 artsNo = CPcEffect07::spawnLast();
         if (artsNo < 0) return 0;
         if (ml::math::mtRand(100) < evt->mValue) {
-            CPcEffect07::spawnBankByte();
+            CPcEffect07::spawnLast();
         }
         s32 artsNumbers[6] = { 6, 4, 7, 8, 9, 5 };
         s32 eventTypes[6] = { 0x125, 0x126, 0x127, 0x128, 0x129, 0x12A };

@@ -6,8 +6,6 @@ class CScnItemModelNw4r;
 class CScnItemAnim;
 #include "monolib/math/CVec3.hpp"
 
-// Retail data labels referenced by this unit.
-
 namespace nw4r {
 namespace g3d {
 struct ResMdlData;  // forward decl (full type in nw4r/g3d/res/g3d_resmdl.h)
@@ -98,8 +96,7 @@ namespace cf {
     void setTransparency(float value);
     int isVisible() override;
     float getRotY();
-    // CfObject slot overrides (retail CfObjectModel symbols in the
-    // CfObjectActor / CfObjectMove vtables).
+    // Overrides of CfObject.
     void setPosXZ(float a, float b);           //0xA0
     ml::CVec3* getModelPos();                  //0xB0
     ml::CVec3* getRot();              //0xC0
@@ -137,7 +134,7 @@ const char* getWeaponMountName(u16 index);
 namespace cf { class CfObjectMove; }
 cf::CfObjectMove* getMoveObject(cf::CfObject* object);
 
-// Inline bodies: retail emits them once, in the first object with the vtable (CfObjectEne).
+// Inline, as they are emitted with the vtable in the first file that has it (CfObjectEne).
 inline u32 cf::CfObjectModel::isWeaponVisible() { return (this->mObjectFlags >> 21) & 0x1u; }
 inline cf::CfObjectModel* cf::CfObjectModel::getLookAtObject() { return this->mLookAtObject; }
 inline float cf::CfObjectModel::getRangeAlpha() { return this->mRangeAlpha; }

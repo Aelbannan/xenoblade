@@ -6,10 +6,9 @@
 #include "kyoshin/cf/CfGameManager.hpp"
 #include <math.h>
 
-// Play clock, calendar and frame-timer state (.sbss/.sdata).
-// Seconds-per-frame scale shared with CfResReloadImpl (retail global .sdata2
-// object ahead of the TU's literal pool; local uses fold to the 30.0f literal).
-// name-guess: gCfTFrameRate
+// The play clock, the calendar and the frame timer.
+
+// name-guess; CfResReloadImpl uses the constant, too.
 extern const float gCfTFrameRate = 30.0f;
 u32 gCfTEventFrameCounter;
 f32 gCfTPlayClockSeconds;
@@ -45,9 +44,7 @@ void func_80069EA8(int param) {
 
 bool isTvPal() { return CDeviceVI::isTvFormatPal(); }
 
-// Returns the play time, converting the u16 frame counter through the
-// shared float state (seconds vs frame-count split). The (float) cast of the
-// u16 emits the retail 2^52 double-magic conversion (fsubs, not fsub).
+// The play time.
 float getPlayClockTime() {
     if (gCfTPlayClockSeconds < gCfTPlayClockPrevSeconds) {
         return gCfTPlayRate * (float)gCfTFrameCounter[0];
@@ -61,16 +58,13 @@ float getPlayClockTime() {
 // the clock passes the display threshold.
 void updatePlayClock() {
     if (cf::CfRes::getScene()) {
-        // Retail reuses the flag call's r3 as the scene-pointer argument.
         gCfTPlayRate = cf::CfRes::getScene()->getFrameDelta();
     }
     int paused = visionSharedStateFlags & 1;
     float oldClock = gCfTPlayClockSeconds;
     gCfTPlayClockPrevSeconds = oldClock;
     if (!paused) {
-        // Advance the clock by frames*rate, keeping a Kahan-style residual
-        // (what the addition lost) in gCfTPlayClockRemainder. The u16 frame counter
-        // converts through MWCC's inline 2^52 double-magic (unsigned path).
+        // Advances the clock. What the addition loses is kept in gCfTPlayClockRemainder.
         float delta = gCfTPlayRate * (float)(u32)gCfTFrameCounter[0];
         float sum = gCfTPlayClockRemainder + delta;
         // Kahan update through the shared clock global; the residual keeps
@@ -111,7 +105,7 @@ void setPlayClock(u32 hour, u32 minute, u32 second) {
     int y, x;
     x = (int)(float)fmod(gCfTPlayClockSeconds / 1800.0f, 24.0);
     y = (int)(float)fmod(gCfTPlayClockSeconds / 30.0f, 60.0);
-    // Discarded fmod: retail still performs the call.
+    // The result is not used.
     fmod(gCfTPlayClockSeconds, 43200.0);
     findTimeOfDay((u16)x, (u16)y);
     gCfTPlayClockPrevSeconds = gCfTPlayClockSeconds;
@@ -126,8 +120,7 @@ void setPlayClockHour(u32 hour) {
     gCfTPlayClockRemainder = 0.0f;
 }
 
-// Set the clock minute. The term kept in the hour slot is computed with the
-// minute formula (/30 mod 60), exactly as retail does.
+// Sets the minute. The part for the hour is computed with the same formula (/30 mod 60), probably a mistake.
 void setPlayClockMinute(u32 minute) {
     u16 kept = (int)(float)fmod(gCfTPlayClockSeconds / 30.0f, 60.0);
     gCfTPlayClockSeconds = 1800.0f * (float)kept + 30.0f * (float)minute;
@@ -147,8 +140,7 @@ u16 getPlayClock(u16* hour, u16* minute) {
 bool isDayTime() {
     int frame = (int)(float)fmod(gCfTPlayClockSeconds / 1800.0f, 24.0);
     bool result = false;
-    // +0x10000 before -6 keeps MWCC from folding the offset into one addi
-    // (0x10000 does not fit addi), matching retail's addis+subi pair.
+    // Written with `+ 0x10000`, a plain `- 6` changes the code.
     if ((u16)(frame + 0x10000 - 6) <= 11) {
         result = 1;
     }
@@ -218,7 +210,7 @@ int getTimeOfDayStart(int mode) {
 // day. Falls back to mode 4.
 int findTimeOfDay(u16 a, u16 b) {
     u16 target = b + a * 60;
-    // Retail frame (0x40) reserves 10-entry tables; only [1..4] are used.
+    // Only the entries 1 to 4 are used.
     u16 start[10];
     u16 end[10];
     int i;
@@ -250,9 +242,8 @@ int getClockTimeOfDay() {
     return findTimeOfDay((u16)a, (u16)b);
 }
 
-// Advance the file-event frame timer (60 Hz sub-second / second / minute
-// fields) once the PAL/NTSC frame-count gate is reached. The timer is stored
-// back to the global after each carry stage, mirroring the retail stores.
+// Advances the timer of the file event (60ths of a second, seconds and minutes) once the frame counter has reached its
+// limit for PAL or NTSC.
 void advanceFrameTimer() {
     gCfTClockDisplayFrame++;
     int pal = CDeviceVI::isTvFormatPal();

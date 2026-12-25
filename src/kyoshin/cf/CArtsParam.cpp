@@ -19,18 +19,13 @@
 #include "kyoshin/CfEnumListHolder.hpp"
 #include "kyoshin/CEquipChange.hpp"
 
-// Retail .rodata tables owned by this TU. Declared in retail address order so
-// MWCC emits the same bytes at 0x80501978..0x80501A38.
 static const f32 sArtsFacingRates[6] = { 6.5f, 8.0f, 10.0f, 12.5f, 15.0f, 0.0f };
 static const f32 sArtsClampedRates[6] = { 3.0f, 4.0f, 5.5f, 7.0f, 8.5f, 10.0f };
 static const f32 sArtsScaledSpeeds[6] = { 1.0f, 1.2f, 1.5f, 1.8f, 2.1f, 2.4f };
 static const f32 sArtsGaugeRates[6] = { 0.0f, 0.0f, 3.0f, 5.0f, 10.0f, 15.0f };
 
-// Retail TU layout: this file also holds the CArtsSet/CAttackSet code (its
-// text comes first). The retail sinit is __sinit_\CArtsParam_cpp, the
-// float tables above precede every typestr in .rodata, and the vtables run
-// CAttackSet, CArtsSet, _sArtsSet, CArtsParam, CAttackParam (reverse
-// declaration order of one TU).
+// CArtsSet and CAttackSet belong to this file, too: the vtables follow each other as CAttackSet, CArtsSet, _sArtsSet,
+// CArtsParam, CAttackParam.
 
 namespace cf {
 
@@ -43,11 +38,6 @@ namespace cf {
         std::memset(mArtsSlots, 0, 0x30);
     }
 
-    // Retrieve a 16-bit arts-slot entry at row*0x10 + col*0x2 bytes in.
-    // `this`(r3) accumulates both strides, matching the retail rlwinm/mr pair.
-    // Accumulate the row*0x10 and col*0x2 strides into a running byte pointer
-    // (mirrors CArtsSet::getSlotByFlatIdx), so MWCC keeps `this`(r3) as the accumulator and
-    // reuses each source register for its own shift.
     void CArtsSet::setArtsSlotRC(unsigned short value, unsigned short row, unsigned short index) {
         mArtsSlots[row][index] = value;
     }
@@ -67,11 +57,7 @@ int cf::CArtsSet::getSlotByFlatIdx(int index) const {
 }
 
 namespace cf {
-    // Slot lookup keyed by the current slot count stored in the first word
-    // (unk0): the requested slot sits at byte +4 (2 u16 entries
-    // past the count word) on the row*0x10 + index*2 grid - the same strides
-    // as getArtsSlotRC. Out-of-range index reads past the declared grid,
-    // which is intentional (retail performs the same raw memory access).
+    // Row 0 to 2 as set in unk0; the index is not checked.
     int CArtsSet::getArtsSlotAtCnt(unsigned int index) {
         return mArtsSlots[unk0][index];
     }
@@ -81,40 +67,24 @@ namespace cf {
         unk0 = 0;
         std::memset(mArtsSlots, 0, 0x30);
 
-        // Function-scope rowBase/p/row declaration order drives the Chaitin
-        // homes to r31/r30/r29, matching the retail init loop.
-        CArtsParam* rowBase;
-        CArtsParam* p;
-        int row;
-
-        rowBase = mArtsParams[0];
-        for (row = 0; row < 3; row++) {
-            p = rowBase;
+        for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 8; col++) {
-                p->clearArtsRecord();
-                p++;
+                mArtsParams[row][col].clearArtsRecord();
             }
-            rowBase += 8;  // 8 * 0x8c = 0x460 bytes per row
         }
     }
 
     CArtsParam* CArtsSet::getArtsParamRC(int index460, int index8c) {
-        // Explicit strides: `&mArtsParams[index460 * 8 + index8c]` folds the
-        // x8 into the 0x8c mulli (rlwinm + mulli); the explicit 0x460/0x8c
-        // strides emit the retail pair of mullis.
         return &mArtsParams[index460][index8c];
     }
 }
 
-// C-ABI accessor: returns the arts-param record
-// at the row stamped in the first word (count*0x460) plus the given index
-// stride (index*0x8c), 0x38 bytes past the CArtsSet base.
+// The art with the index in the row set in unk0.
 cf::CArtsParam* cf::CArtsSet::getParamAt(unsigned int index) {
     return &mArtsParams[unk0][index];
 }
 
-// name-guess: retail sArtsParamDefaultRec (.bss, constructed by this TU's
-// __sinit): the record CArtsSet::findParamById returns when no id matches.
+// name-guess: what CArtsSet::findParamById returns when no art has the id.
 cf::CArtsParam sArtsParamDefaultRec;
 
 cf::CArtsParam* cf::CArtsSet::findParamById(int id) {
@@ -130,11 +100,6 @@ cf::CArtsParam* cf::CArtsSet::findParamById(int id) {
 }
 
 namespace cf {
-    // Return the CArtsParam at row*0x460 + col*0x8c bytes into mArtsParams
-    // (0x38 from the CArtsSet base); array indexing keeps the two mulli
-    // strides separate and reuses the source registers like the retail build.
-    // Accumulate the index1*0x460 and index2*0x8c strides into this(r3), so the
-    // two mullis land in the source registers (r4/r0) like the retail build.
     CArtsParam* CArtsSet::getArtsParamRC2(int index1, int index2) {
         return &mArtsParams[index1][index2];
     }
@@ -208,9 +173,7 @@ void CAttackParam::clearArtsRecord(){
 }
 
 int getArtsTier(int x) {
-    // Returns 2 for 4..9, 1 otherwise. The explicit 0..3 case group keeps
-    // its fall-through block so MWCC emits the retail subi/cmpli/ble with
-    // two separate li/blr return blocks instead of a branchless select.
+    // The empty cases 0 to 3 are needed, without them the code has no branch.
     switch (x) {
     case 0:
     case 1:
@@ -236,8 +199,6 @@ float cf::CAttackParam::getFacing() const {
     return sArtsFacingRates[value];
 }
 
-// CAttackParam::getClampedRate: clamp the u16 at +0x5a to [0,5] (retail keeps the dead
-// signed <0 test: lhz + cmpi/bge), then index the arts table.
 float cf::CAttackParam::getClampedRate() const {
     int value = mKbLevel;
     if (value < 0) {
@@ -328,10 +289,10 @@ int cf::CAttackParam::checkUse(cf::CfObjectActor* actor, int flags) {
     if (!(flags & 0x20)) {
         bool isParty = owner->mKindFlags & cf::CfObject::KIND_PC;
         if (isParty && owner->mDataIndex == 7 && (mFlags & 0x80000000) && (int)mIdx == 0x10) {
-            if (!CPcEffect07::hasActiveSlot()) {
+            if (!CPcEffect07::hasEffect()) {
                 result |= 0x80;
             } else {
-                int artsId = CPcEffect07::findActiveEntryId(-1);
+                int artsId = CPcEffect07::getWaitingType(-1);
                 if (artsId == -1) {
                     result |= 0x20;
                 } else {
@@ -558,24 +519,24 @@ int cf::CAttackParam::checkUse(cf::CfObjectActor* actor, int flags) {
         if (owner->mDataIndex == 7) {
             if (mFlags & 0x80000000) {
                 if (owner->hasActorStatus(0xb)) result |= 0x80;
-                if (!CPcEffect07::hasActiveSlot()) result |= 0x80;
+                if (!CPcEffect07::hasEffect()) result |= 0x80;
             } else if (mFlags & 0x40000000) {
                 if ((int)mAtkType == cf::CAttackParam::ARTS_ATK_TYPE_4) {
-                    if (CPcEffect07::getFirstFreeSlot() == -1) result |= 0x80;
+                    if (CPcEffect07::findFreeSlot() == -1) result |= 0x80;
                 } else if ((int)mIdx == 0xb) {
                     if (owner->getHpRatio() <= 0.2f) result |= 0x80;
                 } else if ((int)mIdx == 0xe || (int)mIdx == 0xf) {
                     if (!owner->isStatusActive(0x10a)) result |= 0x80;
                 } else if ((int)mIdx == 6) {
-                    if (CPcEffect07::getBankByte() == 0 || CPcEffect07::getFirstFreeSlot() == -1) {
+                    if (CPcEffect07::getLastType() == 0 || CPcEffect07::findFreeSlot() == -1) {
                         result |= 0x80;
                     } else {
-                        int bank = CPcEffect07::getBankByte();
+                        int type = CPcEffect07::getLastType();
                         int found = 0;
                         for (int row = 0; row <= 1; row++) {
                             for (int col = 0; col < 8; col++) {
                                 cf::CArtsParam* arts = owner->getArtsSet2()->getArtsParamRC(row, col);
-                                if ((int)arts->mAtkType == cf::CAttackParam::ARTS_ATK_TYPE_4 && bank == arts->mElem) found = 1;
+                                if ((int)arts->mAtkType == cf::CAttackParam::ARTS_ATK_TYPE_4 && type == arts->mElem) found = 1;
                             }
                         }
                         if (found == 0) result |= 0x80;
@@ -591,7 +552,6 @@ int cf::CAttackParam::checkUse(cf::CfObjectActor* actor, int flags) {
     return result;
 }
 
-// cf::CActorParam base virtual (retail: li r3,0; blr)
 const cf::CfObjectActor* cf::CActorParam::getOwner() const { return 0; }
 
 // CAttackParam::isUsable - inverted-flags arts gate: mask to 0xFFF bits, invert, run

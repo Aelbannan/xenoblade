@@ -21,8 +21,7 @@ void cf::CfTFile::cancelResetNibble() {
         memset(&mData, 0, sizeof(CmTextTable));
     }
     mToken = 0;
-    // Top-nibble mask keeps only bits 28-31 of the flag word (wrap-form
-    // rlwinm encoding, matching the retail instruction).
+    // Clears all but the top four bits.
     mFlags = DECOMP_PPC_RLWINM(mFlags, 0, 31, 28);
 }
 

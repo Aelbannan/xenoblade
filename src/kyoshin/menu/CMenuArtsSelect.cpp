@@ -2244,7 +2244,7 @@ int CMenuArtsSelect::checkTalentUse() {
         if ((u8)actor->mDataIndex != 7) return 1;
         cf::CActParamAnimGame* sub = actor->mTarget[0];
         if (sub == NULL) return 0;
-        int v = cf::CPcEffect07::countActiveSlots();
+        int v = cf::CPcEffect07::countWaiting();
         if (sub->pushYawToLink() != 0) {
             if (v > 1) return 1;
         } else {

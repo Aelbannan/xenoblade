@@ -12,11 +12,6 @@
 #include "monolib/math/Utility.hpp"
 #include <cstring>
 
-// `const` so MWCC treats the sdata2 pool load as a constant and hoists it
-// above the frame stores (MWCC_CASES section extern-const-float-hoist); plain
-// `extern float` leaves the lfs after the GPR saves (4-byte shift).
-// ml::pi (pi) is declared in CfObjectEnumList.hpp
-
 namespace cf { struct CtrlObjectParamEntry; }
 
 namespace cf {
@@ -85,10 +80,7 @@ namespace cf {
         CActorFlags mFlags[2]; //0x74
         u32 unk7C;
         u16 mSerial; // number of the move; status entries keep it as mMoveSerial
-        // +0x82..+0x83 is padding: pushMove's inline
-        // struct copy skips it, so mRolls is declared as a u32 array (the
-        // 4-byte alignment forces the gap as natural padding that MWCC's
-        // member-wise struct copy omits) instead of u8[0x34].
+        // u32, as pushMove's copy leaves the gap at 0x82 out: with u8[0x34] it would copy it.
         u32 mRolls[13]; // 0x84: random numbers 0..99, one for each check of the move
         CActorMove* mParent;  // 0xB8 parent move this chained copy was spread from
         // name-guess: object id of the main target, 0 for none.
@@ -107,9 +99,7 @@ namespace cf {
             init();
         }
 
-        // Retail order (CActorParam ctor, CBattleManager::updateBattleAction's
-        // local, CtrlAct's three dispatch resets): scalars, then the mTargetIds and
-        // mRolls wipes, flags last.
+        // The order of the assignments is that of the callers: scalars, then the two arrays, flags last.
         void init(){
             unk0 = 0;
             mTargetId = 0;
@@ -247,13 +237,9 @@ namespace cf {
         CElemToleranceTable unk4E;
     };
 
-    //size: 0x78
-    //
-    // Battle values of an actor, named after the columns of the enemy, weapon and level tables. Field split recovered from the
-    // retail memberwise copies (updateStats copies 0x1650 -> 0x17E4,
-    // setTableStats/setCurrentStats copy whole blocks): MWCC copies each
-    // declared field with its own width and skips the three interior padding
-    // holes (0x22, 0x3D, 0x59), which is exactly the retail load/store set.
+    // Battle values of an actor, size 0x78, named after the columns of the enemy, weapon and level tables. The field
+    // widths are those of the copies in updateStats, setTableStats and setCurrentStats, which skip the holes at 0x22,
+    // 0x3D and 0x59.
     struct CActorStats {
         // Out of line in CActorParam.cpp (inlined into the CActorParam ctor
         // there, called from CVisionSlot's).
@@ -294,8 +280,7 @@ namespace cf {
         u8 field_58; // set by status 7
         // 0x59..0x5B padding
         float speedRate; // factor on the walking speed
-        // 0x60..0x6F: eight s16 counters; the arts-param copies move this
-        // range as four words (retail lwz/stw), so both views are declared.
+        // Eight s16 values that some copies move as four words, hence both views.
         union {
             struct {
                 s16 elemPhx; // columns elem_phx, elem_eth
@@ -362,7 +347,7 @@ namespace cf {
             mFixed = sDefaultRate;
         }
 
-        static const float sDefaultRate; // retail .sdata2 0x806677E0
+        static const float sDefaultRate;
 
         float mTimed1; // goes down by mLoss1 a second
         float mTimed2; // goes down by mLoss2 a second
@@ -372,33 +357,20 @@ namespace cf {
         u32 mActorId;
     };
 
-    // 8-slot hate table (entries keyed by actor id).  A struct of its
-    // own: CActorParam_copyAll copies it with one block assignment (retail
-    // 0xC0-byte lwzu/stwu loop), not element by element.
+    // Hate for up to eight actors. A struct of its own: CActorParam_copyAll copies it in one piece.
     struct CActorHateTable {
         CActorHate mEntries[8];
     };
-
-    // The declared layout below matches retail field for field (verified with
-    // an offsetof probe against every retail displacement).
-
-    // u32<->double conversion helper: pins the 0x4330000080000000 magic to
-    // the named sdata2 constant instead of an MWCC-synthesised pool entry
-    // (same convention as F64Conv in CtrlAct.hpp). Used by
-    // applyStatusHeal.
 
     //size: 0x3384
     class CActorParam : public CActorState, public CBattleState, public CDebugState {
     public:
         CActorParam(CObjectParam* objParam, CActorParamStatusTable* statusTable);
     #pragma region vtable
-        // Slots that set or read a value are named after its BDAT column (CfObjectEne loads the
-        // enemy table), the others after what they do. A getter ending in 2 returns the same
-        // member as its neighbour; retail may have had a const overload there. setValueNN and
-        // getValueNN are for members whose meaning is not known.
-        // 0x98/0x9C/0xA0 and 0x360/0x364 re-declare CBattleState slots
-        // (CBattleState is the secondary base at +0x8, so MWCC appends them to
-        // this tail and points the CBattleState slots at @8@ thunks).
+        // Slots that set or read a value are named after its BDAT column (CfObjectEne loads the enemy table), the
+        // others after what they do. A getter ending in 2 returns the same member as its neighbour, there may have been
+        // a const overload. setValueNN and getValueNN are for members whose meaning is not known. 0x98/0x9C/0xA0 and
+        // 0x360/0x364 are declared again here, they override those of CBattleState.
         virtual const char* CObjectParam_getObjectName();   //0x98 (actor name; also overrides CObjectParam +0x40 in CfObjectActor)
         virtual CfObjectActor* getOwner();   //0x9C (base returns NULL; actors return self)
         virtual const CfObjectActor* getOwner() const;   //0xA0
@@ -454,8 +426,7 @@ namespace cf {
         virtual void setDownGauge(int val);  //0x168: gauge that ends in status 0x10 (its guard is column down_grd)
         virtual void addDownGauge(int delta);  //0x16C
         virtual void setDownGaugeMax(u16 val);  //0x170
-        // int (not s16): notifyEntryUpdated passes the getter result to addDownGauge via mr r4,r3;
-        // s16 forces MWCC to insert extsh and breaks the 0x94 match.
+        // int, not s16: notifyEntryUpdated passes the result on without a conversion.
         virtual int getDownGauge();  //0x174
         virtual int getDownGaugeMax();  //0x178
         virtual void clearDownGauge();  //0x17C
@@ -475,8 +446,6 @@ namespace cf {
         virtual float getAttackDelay();  //0x1B4
         virtual void setHitRangeNear(float val);  //0x1B8
         virtual void setAttackAngle(float val);  //0x1BC: name-guess: full angle in front in which an attack reaches
-        // Retail dispWeapon leaves a booleanized int in r4 into the bctr
-        // (ocUnit.cpp); the CfObjectEne Fv impl ignores it.
         virtual f32* getHitRangeNear();  //0x1C0
         virtual f32* getAttackAngle();  //0x1C4
         virtual void setHitRangeFar(float val);  //0x1C8
@@ -547,7 +516,7 @@ namespace cf {
         virtual void clearAllHate(); //0x2CC
         virtual void removeHateEntry(u32 id); //0x2D0
         virtual CActorHate* findHateEntry(unsigned int arg); //0x2D4
-        virtual CActorHate* getHateTable(unsigned long idx); //0x2D8: one entry (retail emits it next to its overload at 0x2E0)
+        virtual CActorHate* getHateTable(unsigned long idx);  // one entry
         virtual void setHateTable(const CActorHateTable* table); //0x2DC: copies the whole table into mHateTable
         virtual CActorHateTable* getHateTable(); //0x2E0
         virtual void initHateTable(); //0x2E4
@@ -576,7 +545,6 @@ namespace cf {
         virtual float getFrontAngle(); //0x340
         virtual u32 getDropVlb(); //0x344
         virtual void UnkVirtualFunc173(); //0x348: empty in every class; called when the stats are updated
-        // Retail symbol is Fv; real ABI passes arts/char-data in r4 (cf::CtrlObjectParamEntry*).
         virtual void addEquipStats(CtrlObjectParamEntry* arts); //0x34C
         virtual void updateHateEntries(float dt); //0x350
         virtual void updateRecasts(float f1); //0x354: counts cast and recast times down
@@ -727,7 +695,7 @@ inline cf::CArtsSet* cf::CActorParam::getArtsSet() { return &mArtsSet; }
 // member, base CBattleState by its implicit operator=); returns dst.
 cf::CActorParam* CActorParam_copyAll(cf::CActorParam* dst, cf::CActorParam* src);
 
-// Inline bodies: retail emits them once, in the first object with the vtable (CfObjectEne).
+// Inline, as they are emitted with the vtable in the first file that has it (CfObjectEne).
 inline void cf::CActorParam::setLastTargetId(u32 val) { this->mLastTargetId = val; }
 inline int cf::CActorParam::levelUp() { return 0; }
 inline void cf::CActorParam::UnkVirtualFunc173() {}
@@ -743,10 +711,7 @@ inline u16* cf::CActorParam::getFaintGuard() { return &this->mFaintGuard; }
 inline u32 cf::CActorParam::getValue336C() { return this->unk336C; }
 inline void cf::CActorParam::setValue336C(u32 val) { this->unk336C = val; }
 inline const CTensionGauge* cf::CActorParam::getTensionGauge() const { return &this->mTension; }
-// us-800b04d0: zeroes the 8-entry CActorHate array at 0x1928.
-// Retail is fully unrolled (48 straight stores: the id, then the five
-// floats per entry, in init() order), so
-// the 8 explicit init() calls are kept instead of a counted loop.
+// Written out, a loop is not unrolled.
 inline void cf::CActorParam::initHateTable() {
     this->mHateTable.mEntries[0].init();
     this->mHateTable.mEntries[1].init();
@@ -757,8 +722,6 @@ inline void cf::CActorParam::initHateTable() {
     this->mHateTable.mEntries[6].init();
     this->mHateTable.mEntries[7].init();
 }
-// us-800b059c: block-copies a whole 8-entry hate table into mHateTable
-// (retail counted lwzu/stwu loop, 0xC0 bytes from table+0).
 inline void cf::CActorParam::setHateTable(const cf::CActorHateTable* table) {
     this->mHateTable = *table;
 }
@@ -777,15 +740,10 @@ inline cf::CActorMove* cf::CActorParam::getMoveSnapshot() { return &this->mMoveS
 inline cf::CActorMove* cf::CActorParam::getMoveAt(int index) { return &this->mMoves[index]; }
 inline cf::CActorParamStatusTable* cf::CActorParam::getStatusTable2() { return this->mStatusTable; }
 inline cf::CAttackSet* cf::CActorParam::getAttackSet2() { return &this->mAttackSet; }
-// us-800b0620: CActorParam::copyAtkSetBlock (virtual +0x280): the implicit
-// CAttackSet::operator= (header block, then each CAttackParam memberwise:
-// FixStr name, typed fields, vptr skipped).
 inline void cf::CActorParam::setAttackSet(const cf::CAttackSet* src) {
     this->mAttackSet = *src;
 }
 inline cf::CArtsSet* cf::CActorParam::getArtsSet2() { return &this->mArtsSet; }
-// us-800b07e8: CActorParam::copyArtsSetBlock (virtual +0x274): the implicit
-// CArtsSet::operator= (_sArtsSet header, then the 24 CArtsParam records).
 inline void cf::CActorParam::setArtsSet(const cf::CArtsSet* src) {
     this->mArtsSet = *src;
 }
@@ -819,9 +777,7 @@ inline cf::CActorStats* cf::CActorParam::getTableStats2() { return &this->mTable
 inline void cf::CActorParam::setTableStats(const cf::CActorStats* src) {
     this->mTableStats = *src;
 }
-// us-800b0be0: retail symbol is Fv; the real ABI passes (self, val, argA, argB).
-// Forwards to addExp(val) / addAp(argA), then the +0x15E0 sub-object to
-// CActorParamStatusTable::AddRowSp when present (flag = argB).
+// Experience, arts points and skill points (the last ones go to the status table, if there is one).
 inline void cf::CActorParam::gainExpApSp(u32 val, u32 argA, u32 argB) {
     this->addExp(val);
     this->addAp(argA);
@@ -854,11 +810,6 @@ inline void cf::CActorParam::setTp(float val) { this->mCurrentStats.tp = val; }
 inline float cf::CActorParam::getValue08Ratio() { return this->mCurrentStats.field_08 / this->mCurrentStats.field_14; }
 inline float cf::CActorParam::getMaxValue08() { return this->mCurrentStats.field_14; }
 inline float cf::CActorParam::getValue08() { return this->mCurrentStats.field_08; }
-// us-800b0d38: add amount to the 0x17EC gauge and clamp into
-// [0.0f, field_0x17F8]. Same arg-reuse pattern as addBaseMaxHp
-// (lfs f2,cur; lfs f0,min; fadds f1,f2,f1; lfs f2,max; stfs f1); the upper
-// compare is against the max local (fcmpo f1,f2; blelr stores max when the
-// value exceeds it or is unordered).
 inline void cf::CActorParam::addValue08(float amount) {
     float min = 0.0f;
     float cur = this->mCurrentStats.field_08;
@@ -872,17 +823,10 @@ inline void cf::CActorParam::addValue08(float amount) {
 }
 inline void cf::CActorParam::setValue08(float val) { this->mCurrentStats.field_08 = val; }
 inline float cf::CActorParam::getHpRatio() { return this->mCurrentStats.hp / this->mCurrentStats.maxHp; }
-// us-800b0d84: retail symbol is Fv; the real ABI passes (self, val). Scales
-// val by the gauge field at 0x17F4 and tail-dispatches vtable slot +0x11C
-// (addHp).
 inline void cf::CActorParam::addHpRatio(float val) {
     this->addHp(this->mCurrentStats.maxHp * val);
 }
-// us-800b0d9c: virtual slot +0x11C. Adds amount to the 0x17E8 gauge, stores
-// it, rounds to the nearest int (half away from zero: (s32)(v +/- 0.5) via the
-// fctiwz + s32->f32 magic pair), floors sub-1.0 results back to 0.0f, then
-// clamps into [0.0f, 0x17F4].
-// Same rounding tail as applyDamage (CfObjectActor.cpp).
+// Rounds to the nearest whole number; less than 1 is 0. applyDamage (CfObjectActor.cpp) ends the same way.
 inline void cf::CActorParam::addHp(float amount) {
     float v = this->mCurrentStats.hp + amount;
     this->mCurrentStats.hp = v;
@@ -906,12 +850,8 @@ inline void cf::CActorParam::addHp(float amount) {
     }
 }
 inline float cf::CActorParam::getBaseMaxHp() { return this->mTableStats.maxHp; }
-// us-800b0e40: add amount to the 0x1660 gauge and clamp at the 0.0f floor
-// Retail emits lfs f2,cur; lfs f0,lbl(0.0f);
-// fadds f1,f2,f1; stfs f1 - the floor stays in f0 and the accumulated value
-// reuses the arg register. The else-if is the retail dev's always-false
-// `amount > amount` guard: fcmpo cr0,f1,f1 / blelr over a redundant store
-// (bclr 4,1 = branch when NOT GT keeps the tail-return shape).
+// Not below 0. The second comparison is always false: it compares the amount with itself, probably a mistake for the
+// maximum.
 inline void cf::CActorParam::addBaseMaxHp(float amount) {
     float min = 0.0f;
     float cur = this->mTableStats.maxHp;

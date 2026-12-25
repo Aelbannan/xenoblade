@@ -19,17 +19,13 @@
 namespace nw4r { namespace math { f32 FrSqrt(f32 x); } }
 #include "monolib/scn/code_804BC9EC.hpp"
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
-// CBattleState +0x10 (__vt__Q22cf12CBattleState / JP __vt__Q22cf12CBattleState word 3):
-// retail symbol remains UnkVirtualFunc3. Owner TU is out of scope;
-// no already-real same-slot alias exists (unlike getOwner for +0x08). Call sites
-// below keep the real virtual; this is a placeholder name, not a pad/If.
 
-// Ground-probe tuning radii (.sdata: mutable file statics in retail).
+// Radii of the ground probes. They are writable data.
 static f32 sStepContactRadius = 1.08f;  // name-guess: step-contact radius (probeClimbOnBelow)
 static f32 sRefineHitNormScale = 0.92f; // name-guess: normal-refine scale (probeClimbOnAbove)
 static f32 sWallPairRadius = 1.08f;     // name-guess: wall-pair landing radius (probeClimbWall)
 
-// Target constructor (retail 0x8005AA64): the +0xE0 virtual initAnimState
+// Target constructor: the +0xE0 virtual initAnimState
 // (cf::CActParamAnimGame::initAnimState, the override) runs before the link
 // argument is parked at +0x4E8.
 cf::CActParamAnimGame::CActParamAnimGame(CfObjectMove* link) {
@@ -45,10 +41,6 @@ cf::CActParamAnimGame::~CActParamAnimGame() {}
 
 void cf::CActParamAnimGame::initAnimState() {
     CActParamAnim::initAnimState();
-    // Retail-offset stores through the absolute view (the ::CActParamAnim base
-    // compiles 0x36C larger, so class-member displacements shift; per-statement
-    // view casts fold each retail offset into its store exactly like the raw
-    // form did).
     this->mObj = 0;
     this->mParentObj = 0;
     this->mWaterDepth = 0.0f;
@@ -802,8 +794,6 @@ bool cf::CActParamAnimGame::startIfBattleStart(u32 type) {
     }
     return false;
 }
-
-// C-ABI sibling (defined in kyoshin/action/CActParamAnim.cpp)
 
 // The water is too deep to stand in.
 bool cf::CActParamAnimGame::startIfDeepWater(u32 type) {

@@ -11,9 +11,8 @@ namespace cf{
     class CfObjectActor;
     class CfObjectSelectorData;
 
-    // Target selector unit (retail RTTI "cf::CfObjectSelectorObj", size
-    // 0x306C): one enum list plus the request it answers. The selector
-    // singleton embeds two of them (primary +0x60A0, secondary +0x910C).
+    // A search for a target: the list of candidates and the request it answers. Size 0x306C. CfObjectSelectorData has
+    // two of them.
     class CfObjectSelectorObj{
     public:
         CfObjectSelectorObj() : mResult(0), mEnumType(0), mScene(NULL), mSource(NULL), mRange(0.0f), mFlags(0) {}

@@ -17,15 +17,9 @@
 #include "kyoshin/CUIWindowManager.hpp"
 #include "kyoshin/CSystemWindow.hpp"
 
-// typed retail data (replaces old byte blobs): declared up top so MWCC emits
-// them before its own code-literal pool (else the int->double magics land at
-// the sdata2 head and shift the pool). Order within each section matches retail.
+// Defined in front of the functions: their order gives that of the constants.
 f32 gGimmickFadeRate = 1.0f; // name-guess
 float gGimmickMoveRateScale = 1.0f;
-// Retail emits its numeric .sdata2 pool from plain source literals, in
-// first-use order; no named duplicates are defined here.
-// typed .bss/.sbss zero-fill (replaces old nobits blobs): sizes must total
-// retail .bss 0xB8 / .sbss 0xC; nobits compare sizes only.
 ml::CVec3 gGimmickPlayerPos; // name-guess
 int gGimmickLodSeenBits[10]; // name-guess
 char gGimmickMessageBuffer[128];
@@ -162,15 +156,7 @@ void cf::CfGimmick::updatePartyState(const cf::CfObjectPoint* touched, s32 skipP
 
     if (cf::CfGameManager::getPlayer(0) != 0) {
         cf::CfObject* player = (cf::CfObject*)cf::CfGameManager::getPlayer(0);
-        // Integer-copy the target position (retail lwz/stw, no f32 path):
-        // loads are hoisted x,y then stored y,x, then z - mirror with temps.
-        CfGimmickVec3u* target = (CfGimmickVec3u*)player->getPosVector();
-        u32 tx = target->x;
-        u32 ty = target->y;
-        CfGimmickVec3u& dst = (CfGimmickVec3u&)gGimmickPlayerPos;
-        dst.y = ty;
-        dst.x = tx;
-        dst.z = target->z;
+        gGimmickPlayerPos = *player->getPosVector();
         gGimmickPlayerRotY = player->getRotY();
         gGimmickTouchedObject = touched;
         if (skipPc1) gGimmickPartyFlags |= 0x20;
@@ -238,8 +224,6 @@ void CfGimmick::LoadBdatAreaExtents(CfGimmickCollider* out, CBdat*, BdatHeader**
 }
 
 void CfGimmick::LoadBdatClAreaExtents(CfGimmickCollider* out, CBdat*, BdatHeader** holder) {
-    // Retail truncates through memory (stw + lhz, not rlwinm): each cell
-    // word is read back through the BdatValue union.
     BdatValue rawA = getBdatStringColumnValue(*holder, "cl_area_x", mRowId);
     out->extents[0] = 0.01f * (f32)rawA.h;
     BdatValue rawB = getBdatStringColumnValue(*holder, "cl_area_py", mRowId);
@@ -251,8 +235,6 @@ void CfGimmick::LoadBdatClAreaExtents(CfGimmickCollider* out, CBdat*, BdatHeader
 }
 
 void CfGimmick::LoadBdatAreaRotation(f32* out, CBdat*, BdatHeader** table) {
-    // The BdatValue union spills the call result; the s16 member read emits
-    // retail's stw + lha memory truncation idiom.
     const char** col = gGimmickBdatColumns;
     BdatValue rawA = getBdatStringColumnValue(
         *table, &col[7][2], mRowId);
@@ -266,9 +248,7 @@ void CfGimmick::LoadBdatAreaRotation(f32* out, CBdat*, BdatHeader** table) {
 }
 
 void CfGimmick::LoadBdatAreaPosIndexed(f32* out, CBdat*, BdatHeader** holder, int v) {
-    // The column names are string literals; patching the area letter casts
-    // away const at the write (a char** view of the table spilled its base
-    // into r30 vs retail's r5).
+    // The letter of the area is written into the column names, hence the casts at the write.
     const char** col = gGimmickBdatColumns;
     int c = v + 0x41;
     char* patch2 = (char*)col[2];
@@ -343,9 +323,7 @@ int cf::CfGimmick::checkTriggerGated(u32 mask, CfGimmickCollider* gimmick, const
     }
 
     if (mask & 0x4) {
-        // Scoped angle temporaries force retail's load schedule: the raw
-        // angle is fetched by its own statement first, then the fixed scale
-        // inside each product (lfs var; lfs K; fmuls fD, f0(K), fX(var)).
+        // The angle is read in a statement of its own, before the scale; one expression changes the code.
         f32 sa;
         f32 ca;
         f32 sb;
@@ -386,7 +364,7 @@ static inline bool cfIsPlayerActive(cf::CfObjectActor* base) {
             return false;
         cf::CActParamAnimGame* anim = base->mTarget[0];
         if (anim != 0 && (anim->mMoveFlags & 0x100000)) {
-            // Retail tests the same bit a second time (beq/beq on one rlwinm.).
+            // The same flag is tested twice.
             int flag = anim->mMoveFlags & 0x100000;
             if (flag != 0)
                 return false;
@@ -414,10 +392,8 @@ int cf::CfGimmick::queryTrigger(u32 mask, CfGimmickCollider* gimmick, const ml::
     }
 
     if (mask & 0x4) {
-        // Rotation-gated test: relative bearing dot product plus side test.
-        // The scaled angle is recomputed for each call (no shared local).
-        // Scoped angle temporaries force retail's load schedule: raw angle
-        // fetched first, then the fixed scale inside each product.
+        // Second variant: direction to the target and side test. The scaled angle is computed again for each call, with
+        // a statement of its own to read it.
         f32 sa;
         f32 ca;
         f32 sb;
@@ -587,9 +563,7 @@ int cf::CfGimmick::isEnemyGroupDead(u32 groupId) {
         cf::CfObjectActor* base = static_cast<cf::CfObjectActor*>(*it);
         if ((int)base->mGroupId >> 4 == groupId) {
             float hp = base->getHp();
-            // Retail materializes the le-test through cror/mfcr/extrwi.
-            int lowHP = hp <= zero;
-            if (!lowHP)
+            if (!(hp <= zero))
                 result = 0;
         }
         ++it;
@@ -671,12 +645,9 @@ const char* cf::CfGimmick::lookupGimmickName(int index, int mod) {
         BdatHeader* bdat = cf::CfBdat::spCurGimMessFileData;
         if (bdat != 0) {
             CBdat::getInstance();
-            // Sequence the two row-capacity calls so the first (B41C) result is
-            // kept in a callee-saved register across the second call, matching
-            // the retail add r0, r31(b41c), r3(b1ec).
             u32 cap = CBdat::getRowBase(bdat);
             u32 cnt = CBdat::getMaxRow(bdat);
-            // bound > index keeps the retail cmp r0(bound), r28(index) / ble form.
+            // Written as `end > index`, the other way round changes the code.
             if ((int)(cap + cnt) > index) {
                 // Patch the column-name prefix, then read the requested row.
                 char* col = (char*)gGimmickBdatColumns[0x11];
@@ -700,9 +671,7 @@ void CfGimmickReg::UpdateProximity(const ml::CVec3* point, s32 index, f32 radius
     f32 radiusSq = radius * radius;
 
     if (mObject != 0) {
-        // Registered object: unregister once the target leaves the radius.
-        // Retail re-tests the entry-time null compare (cr1) after the length
-        // check, keeping one shared return path for both guard fails.
+        // An object exists: remove it once the target has left the radius. mObject is tested a second time.
         f32 lenSq = diff.lenSq();
         if (lenSq > radiusSq && mObject != 0) {
             getInstance()->removeObject(mObject);
@@ -711,8 +680,7 @@ void CfGimmickReg::UpdateProximity(const ml::CVec3* point, s32 index, f32 radius
         return;
     }
 
-    // No object yet: spawn one only when the target is within range.  Both
-    // paths recompute the length (retail duplicates the PS block per branch).
+    // No object yet: create one when the target is near enough.
     if (diff.lenSq() <= radiusSq) {
         const char* name = cf::CfGimmick::lookupGimmickName(index, mod);
 
@@ -734,11 +702,8 @@ int cf::CfGimmick::checkAlways(cf::CfGimmickCollider* collider, const ml::CVec3*
 }
 
 int cf::CfGimmick::checkCylinderXZ(CfGimmickCollider* collider, const ml::CVec3* point, const ml::CVec3* center) {
-    float dz = center->z - point->z;
     float dx = center->x - point->x;
-    // MWCC evaluates the right addend first: keep the dz diff declared first
-    // and give the x-product as the left addend to force the retail
-    // z-load-first schedule.
+    float dz = center->z - point->z;
     if (dx * dx + dz * dz <= collider->extents[0] * collider->extents[0]) {
         if (center->y + collider->extents[1] >= point->y &&
             center->y + collider->extents[2] <= point->y) {
@@ -758,7 +723,7 @@ int cf::CfGimmick::checkCylinderLocal(CfGimmickCollider* collider, const ml::CVe
     if (diff.lenSq() <= collider->distance) {
         Vec tmp;
         PSMTXMultVec((const f32 (*)[4])collider, (const Vec*)point, &tmp);
-        // Right addend first keeps retail's z-load-first schedule.
+        // Order as above.
         if (tmp.x * tmp.x + tmp.z * tmp.z <= collider->extents[0] * collider->extents[0]) {
             if (collider->extents[1] >= tmp.y && collider->extents[2] <= tmp.y)
                 return 1;
@@ -779,22 +744,15 @@ int cf::CfGimmick::checkBoxExtent(CfGimmickCollider* collider, const ml::CVec3* 
     return 0;
 }
 
-// PS-optimized collider test: squared distance from the reference vector must
-// be within distance, and after transforming the point into the gimmick's
-// local space it must lie inside the horizontal/vertical extent box.  The
-// distance math goes through the nw4r VEC3Sub/VEC3LenSq helpers, whose
-// inlined paired-single kernels reproduce retail's psq_l/ps_sub/ps_mul/
-// ps_madd/ps_sum0 sequence.
+// Whether the reference point is within the distance and the point inside the box of the gimmick.
 int cf::CfGimmick::checkBoxLocal(CfGimmickCollider* collider, const ml::CVec3* point, const ml::CVec3* center) {
     ml::CVec3 diff;
     subVec(diff, *center, *point);
-    // Success path nested inside the radius test keeps one shared fail-exit
-    // like retail (.L_8020C9BC).
+    // Nested, an early return changes the code.
     if (diff.lenSq() <= collider->distance) {
         Vec tmp;
         PSMTXMultVec((const f32 (*)[4])collider, (const Vec*)point, &tmp);
-        // Retail tests the local-space extents in x, z, y order, fneg-ing each
-        // half-extent for the lower bound.
+        // Tested in the order x, z, y.
         if (collider->extents[0] >= tmp.x && -collider->extents[0] <= tmp.x &&
             collider->extents[3] >= tmp.z && -collider->extents[3] <= tmp.z &&
             collider->extents[1] >= tmp.y && collider->extents[2] <= tmp.y)

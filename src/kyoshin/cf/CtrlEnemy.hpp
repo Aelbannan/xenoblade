@@ -50,6 +50,4 @@ public:
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"
 
-// Enum-list helpers: C++ void* forms (match CfObjectImplMove.hpp / majority).
-// The two flat retail names are C-linkage definitions in CfObjectEnumList.cpp.
 #include "kyoshin/cf/CfObjectEnumList.hpp"  // rebuildByDistanceCone

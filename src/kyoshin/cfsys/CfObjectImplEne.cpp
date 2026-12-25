@@ -22,9 +22,7 @@
 #include "kyoshin/CUIWindowManager.hpp"
 #include "kyoshin/CFlagBuffer.hpp"
 
-// The retail .sdata pointer owns this string; define it here so the emitted
-// small-data address matches the object that strstr reads in the original.
-// name-guess: sole .sdata pointer defined in this TU, read only by the token-name strstr.
+// name-guess: part of the file name of an enemy that is treated differently.
 const char* sEneTokenName = "en0153";
 
 // Runs the base initFields, binds the char effect and the voice to the driver,

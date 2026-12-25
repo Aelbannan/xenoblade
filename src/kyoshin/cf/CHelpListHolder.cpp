@@ -1,7 +1,5 @@
-// CHelpListHolder helpers. Retail places these three non-weak functions after
-// CHelpManager.o's __sinit (and the weak CHelp_ToAttack::reset it pulls in);
-// MWCC always emits __sinit last among a TU's non-weak functions, so they are
-// their own TU (own extab/extabindex run 0x80019CA0/0x8003211C).
+// The list of help texts. A file of its own: these functions stand behind the static initializer of CHelpManager.cpp,
+// which is always the last function of a file.
 #include <types.h>
 #include "kyoshin/cf/CHelpManager.hpp"
 #include "kyoshin/help/CHelp.hpp"
@@ -24,16 +22,12 @@ void cf::CHelpListHolder::bindHelps(CHelp** helps, u8 pollAll) {
     }
 }
 
-// Retail calls this through real `bl`s from CHelpManager::update / the sinit.
 void cf::CHelpListHolder::update() {
     if (mHelps == NULL) return;
     if (cf::CHelp::isTutorialOpen() != 0) return;
     int keep = 1;
     for (int i = 0; mHelps[i] != NULL; i++) {
-        // No item local: retail reloads mHelps[i] at every use (the
-        // virtual calls block CSE), so each access re-indexes (r29/r30/r31
-        // coloring with no extra saved reg).
-        // bool local: MWCC's -O4,p idiom for the != 0 check (neg/or/srwi).
+        // mHelps[i] is read again at every use, a local changes the code, and so does a test without the bool.
         bool isActive = getGameFlag(mHelps[i]->mSeenFlag) != 0;
         if (!isActive) {
             if (mHelps[i]->isTriggered() != 0) {

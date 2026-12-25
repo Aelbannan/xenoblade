@@ -8385,3 +8385,11 @@ Open:
 - One type CfNandCallback for the completion callbacks of the NAND requests. void* parameters with one visible type have that type. 16-bit text is wchar_t.
 - Nine headers that only declared these functions a second time are deleted.
 - CTagProcessorBase::mBuf stays u16: wchar_t costs three matched functions.
+
+## Batch 116 (2026-12-25, lane w7): comments that say what the code does, simpler forms
+
+- Comments in cf, cfsys, plugin and realtimeevt describe the code instead of the matching work (203 files). "... changes the code" stands only where it was measured on Wii/1.3 (70 places).
+- 24 files lose code whose note said the compiler needs it: on Wii/1.3 the plain form gives the same code. Hand-made row pointers are array indices again, declarations stand at first use.
+- CPcEffect07: nine functions named after what they do (guesses).
+- Bugs of retail itself that stay, each with a comment: addBaseMaxHp compares the amount with itself, pushMove writes one entry behind mMoves, countWaitingOf(0) never ends (no caller passes 0).
+- Lead: many old compiler notes in the menu files and CTagProcessor are probably out of date as well.

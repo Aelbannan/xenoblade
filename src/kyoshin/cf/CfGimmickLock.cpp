@@ -75,9 +75,7 @@ cf::CfGimmickLock::CfGimmickLock(int row) {
         u8* nameBuf = (u8*)sGimmickLockIdColumns[0];
         nameBuf[5] = (u8)(i + 0x31);
         BdatValue v = getBdatStringColumnValue(holder, (const char*)nameBuf, row);
-        // Base+displacement store (offset last) so MWCC keeps the retail
-        // scaled-offset induction instead of a strength-reduced pointer walk.
-        *(u16*)((u8*)this + (u32)i * 2 + 0x84) = (u8)(v.h);
+        mPopIds[i] = (u8)(v.h);
     }
 
     BdatValue vCfg = getBdatStringColumnValue(holder, "rockTYPE", row);
@@ -238,7 +236,7 @@ inline void cf::CfGimmickLock::placeRegion(CColiNode* node) {
 void cf::CfGimmickLock::CfGimmick_UpdateColliderMatrix() {
     mCollider.BuildColliderMtx(&mPos.x, &mRot);
 
-    // Branchy bool so MWCC keeps the retail li/beq shape (not a bit extract).
+    // Written as a branch: `(mRectype & 4) != 0` changes the code.
     int flag = 0;
     if (mRectype & 0x4) {
         flag = 1;
@@ -354,8 +352,7 @@ void cf::CfGimmickLock::Activate() {
             return;
         }
         mStateFlags |= 2;
-        // mEffectObj is re-read around every opaque call so MWCC keeps the
-        // retail reload sequence instead of caching the pointer.
+        // mEffectObj is read again for each call, a local changes the code.
         if (mEffectObj != 0) {
             mEffectObj->mListener = this;
             mEffectObj->setRotY(mRot.y);

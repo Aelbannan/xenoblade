@@ -116,7 +116,7 @@ const char* sCamBdatTableNameTable[3] = {"High", "Normal", "Low"};
 void cf::CfCam::reloadDefaults(int arg1, int arg2) {
     cfCamHeightType = arg1;
     int col = 1;
-    // Two separate calls of the getter, as in retail.
+    // The getter is called twice.
     if (cf::CfGameManager::getActiveCameraObject() != 0) {
         cf::CfCam* cam = cf::CfGameManager::getActiveCameraObject();
         cf::CfObject* ret = cam->getTarget();
@@ -163,7 +163,7 @@ void cf::CfCam::loadZoomSpeed() {
     cfCamZoomSpeed = cfCamZoomSpeeds[idx];
 }
 
-// Retail has a second copy of CMat34::getTranslation, used only by updateMotionPos; its real name is unknown.
+// name-guess: a second copy of CMat34::getTranslation, used only by updateMotionPos.
 inline ml::CVec3 camGetMtxTrans(const ml::CMat34& mtx) {
     return ml::CVec3(mtx.m[0][3], mtx.m[1][3], mtx.m[2][3]);
 }
@@ -184,9 +184,9 @@ void cf::CfCam::initCamConsts(int arg1, int arg2) {
     loadZoomSpeed();
     reloadDefaults(arg1, arg2);
 }
-// Dead-stripped from retail: its callees isZero, abs, length and `*= float` stand here, between
-// initCamConsts and sineBlend, though nothing before updateLiftOffset calls them. What it did with
-// them is a guess: shorten a vector that is longer than the limit.
+// name-guess, stripped. Evidence: its callees isZero, abs, length and `*= float` stand here, between initCamConsts and
+// sineBlend, though nothing before updateLiftOffset calls them. What it did with them is a guess: shorten a vector that
+// is longer than the limit.
 void cfCam_limitLength(ml::CVec3& vec, f32 limit) {
     if (!vec.isZero()) {
         f32 length = vec.length();
@@ -217,12 +217,11 @@ float camSineBlend(int arg, float angle) {
     }
     return v;
 }
-// Retail keeps every call from here to the end of the file out of line, while CfCam::initCamConsts above
-// inlines its helpers. CfGameManager shows the same single block. The region and its limits are
-// inferred from those calls, not proven.
+// From here to the end of the file no call is inlined, while CfCam::initCamConsts above inlines its helpers;
+// CfGameManager has a single block of that kind, too. The limits of the block are inferred from those calls, not
+// proven.
 #pragma dont_inline on
-// Speeds for the five settings of the camera options, slowest last. They stand after their first users, as in
-// retail.
+// Speeds for the five settings of the camera options, slowest last. They stand after their first users.
 float cfCamYawSpeeds[5] = { 0.1f, 0.08f, 0.06f, 0.045f, 0.03f };
 float cfCamPitchSpeeds[5] = { 0.07f, 0.05f, 0.03f, 0.02f, 0.01f };
 float cfCamZoomSpeeds[5] = { 0.27f, 0.2f, 0.13f, 0.1f, 0.07f };
@@ -495,14 +494,7 @@ void cf::CfCamFollow::updateFollowPos(const ml::CVec3* arg2, float f1) {
 }
 // Eye position for the default pitch (arg4 set) or the last pitch, behind the target.
 ml::CVec3 cf::CfCamFollow::prepFollowVec(const ml::CVec3& arg3, int arg4) {
-    // Both arms leave the angle in the same register, then one move into the saved one, as in retail.
-    f32 headAngle;
-    if (mTargetObj != 0) {
-        headAngle = mTargetObj->getRotY();
-    } else {
-        headAngle = 0.0f;
-    }
-    f32 f = headAngle;
+    f32 f = mTargetObj != 0 ? mTargetObj->getRotY() : 0.0f;
     f32 s;
     if (arg4 != 0) {
         s = ml::math::degToRad(cfCamDefaultPitch);
@@ -701,7 +693,6 @@ void cf::CfCamFollow::startTransition(const ml::CVec3* argA, const ml::CVec3* ar
     if (this->getFlagBit31() == 0) {
         return;
     }
-    // The declaration order gives retail's stack layout.
     ml::CVec3 l44 = *argA - *argB;
     cfCamFollowRelativePos.x = mAngles.x;
     ml::CVec3 l38 = getFollowSrc();
@@ -712,7 +703,6 @@ void cf::CfCamFollow::startTransition(const ml::CVec3* argA, const ml::CVec3* ar
         l44 = l20;
         mStartLookat = l38;
     }
-    // Each result is stored at once, as in retail.
     mStartRot.x = l44.getPitch();
     mStartRot.y = l44.getYaw();
     mStartRot.z = 0.0f;
@@ -736,7 +726,7 @@ void cf::CfCamFollow::startTransition(const ml::CVec3* argA, const ml::CVec3* ar
     }
     f32 denom = blend;
     if (modeB != 0) {
-        denom = static_cast<f32>(modeB); // s32->f32 idiom emits retail xoris path
+        denom = static_cast<f32>(modeB);
     }
     if (modeA == 0) {
         denom = 1.0f;
@@ -751,8 +741,8 @@ void cf::CfCamFollow::startTransition(const ml::CVec3* argA, const ml::CVec3* ar
     mMoveTimer = 0.0f;
     this->setFlag(0x800, 1);
 }
-// Dead-stripped from retail: `CMat34 * CVec3` and CScnItemCamera::getLocalMtx stand here, before
-// their first surviving callers. name-guess: a point of camera space in the world.
+// name-guess, stripped: a point of camera space in the world. Evidence: `CMat34 * CVec3` and
+// CScnItemCamera::getLocalMtx stand here, before their first callers.
 ml::CVec3 cf::CfCamFollow::localToWorld(const ml::CVec3& pos) {
     return mScnCamera->getLocalMtx() * pos;
 }
@@ -886,7 +876,7 @@ int isCamArtsGateClear(cf::CfObject* obj) {
 void cf::CfCamFollow::updateLiftOffset(ml::CVec3* arg) {
     (void)arg;
     cf::CfObjectActor* target = 0;
-    // Retail reads the member again at each probe.
+    // The member is read again for each test.
     if (mTargetObj != 0) {
         if (mTargetObj->isPcKind() || mTargetObj->isEneKind()) {
             target = static_cast<cf::CfObjectActor*>(static_cast<cf::CfObjectMove*>(mTargetObj));
@@ -981,7 +971,7 @@ int cf::CfCamFollow::updateTargetLock(float val) {
             if (this->testFlag(0x800000) != 0) {
                 this->clearFlag(0x800000);
             }
-            // The result is not used in retail.
+            // The result is not used.
             this->testFollowFlag(0x200000);
             if (this->testFlag(0x8000) != 0) {
                 this->clearFlag(0x8000);
@@ -1182,7 +1172,7 @@ void cf::CfCamFollow::frameDriver() {
 
     ml::CVec3 pos;
     ml::CVec3 source = getFollowSrc();
-    // Both subtractions use the same operands, as in retail.
+    // Both differences have the same operands.
     ml::CVec3 toSource = source - mLastSource;
     f32 histDist = mGroundNormalY;
     mSourceMove = source - mLastSource;
@@ -1325,7 +1315,7 @@ void cf::CfCamFollow::blendCamHistory(float argF, ml::CVec3* outPos, ml::CVec3* 
                 mTrackCount--;
             }
         }
-        // Retail computes the counter and the cap again at every use.
+        // The counter and its limit are computed again at every use.
 
         f32 scaleDist = 1.0f; // 1.0f
         if (cfCamFlattenHistory != 0 && this->testFollowFlag(0x80)) {
@@ -1576,7 +1566,6 @@ void cf::CfCamFollow::syncFollowSnapshot(ml::CVec3* arg, const ml::CVec3* srcPos
     }
 }
 // Keep the yaw within 65 degrees of the target's back while flag 0x400 is set. Returns whether it changed.
-// The constants are written out at each use, as in retail.
 int cf::CfCamFollow::clampHeading(float* angle) {
     int result = 0;
     if (this->testFollowFlag(0x400) != 0 && mTargetObj != 0) {
@@ -1609,7 +1598,7 @@ void cf::CfCamFollow::updateCamYaw(const ml::CVec3* arg, float input) {
         } else {
             scale = cfCamYawAccel;
         }
-        // Assigned inside the branch, as in retail.
+        // Set here: a value at its declaration changes the code.
         lim = 1.0f;
         this->mYawInput = input * scale + this->mYawInput;
         if (this->isClassicPad()) {
@@ -2188,7 +2177,7 @@ void cf::CfCamFollow::runTurn(ml::CVec3* arg2) {
         mEyeDistance = relSpan;
         stack8 = mStartRot.x - mEndRot.x;
         int flag = ml::math::abs(stack8) > 0.01f;
-        // The last argument is unused, but retail loads it.
+        // The last argument is not used.
         camDirToAngles(arg2, &mEye,
                       &mAngles, flag, 0,
                       mEyeDistance);
@@ -2844,7 +2833,7 @@ int cf::CfCamFollow::correctCamGround(ml::CVec3* arg2, ml::CVec3* out, ml::CVec3
     if (hit) {
         camSeedProbeVec(&vD4, &vC8);
         ScnColi_QuerySegment(arg2, &copyE0, 0x4a03, 0, 1);
-        ScnColi_GetHitCount(); // retail calls it once here and drops the result
+        ScnColi_GetHitCount();  // the result is not used
         int i;
         for (i = 0, row = 0x80; i < ScnColi_GetHitCount(); row += 0x10, i++) {
             ml::CVec3* pos = ScnColi_GetHitPos(i);
@@ -2988,7 +2977,7 @@ void cf::CfCamFollow::copyCamState(cf::CfCam* src) {
 // is set.
 void camDirToAngles(const ml::CVec3* arg1, const ml::CVec3* arg2, ml::CVec3* out, int flag2, int flag3,
                    f32 heading) {
-    // Unused: retail's callers load it, the function never reads it.
+    // Not used, though the callers pass it.
     (void)heading;
     ml::CVec3 tmp = *arg2 - *arg1;
     f32 len = tmp.getLengthXZ();
@@ -3021,8 +3010,7 @@ ml::CVec3 camApplyBasis(const ml::CVec3& b, const ml::CVec3& c, float f) {
     ml::CVec3 tmp2 = tmp1 * c;
     return b + tmp2;
 }
-// Joint-name table (indexed by -sel in camPickFollowAim); the string
-// literals land in .sdata2, the pointer table in .data.
+// Node names, by -sel in camPickFollowAim.
 const char* cfCamJointNamePtrTable[7] = {
     "", "JUhead", "JUhd_L", "JUhd_R", "JLhip", "JLft_L", "JLft_R",
 };
@@ -3030,7 +3018,7 @@ const char* cfCamJointNamePtrTable[7] = {
 // 0 the object itself or, for an empty offset, its movement node.
 ml::CVec3 camPickFollowAim(cf::CfObject* src, const ml::CVec3& pos, int sel) {
     if (src != 0) {
-        ml::CMat33 pad; // retail reserves this unused stack space
+        ml::CMat33 pad;  // not used
         ml::CVec3 cur(*src->getPosVector());
         if (sel > 0) {
             const ml::CMat34* sample = src->getEffectPointMatrix(sel);
@@ -3068,11 +3056,7 @@ void cf::CfObject::xformAimPairInv(ml::CVec3* dst1, ml::CVec3* dst2) {
     ml::CVec3 tmp2 = mtx * *dst2;
     *dst2 = tmp2;
 }
-// camPosFromLookat: compute the base camera position for a direction camera.
-// Builds a direction frame from `dir` (CMat33::setRotZXY), clamps the speed
-// parameter against the .sdata threshold (floor: cfCamDefaultDistance), packs a
-// (0, 0, speed) offset via the CVec3(x, y, z) ctor, transforms it into world space
-// (CMat33::operator*) and adds it to the lookat point (CVec3::operator+).
+// Position of a camera that looks from the direction `dir` at the point. The distance is at least cfCamDefaultDistance.
 ml::CVec3 camPosFromLookat(const ml::CVec3& lookat, const ml::CVec3& dir, f32 speed) {
     ml::CMat33 dirFrame;
     dirFrame.setRotZXY(dir);

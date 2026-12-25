@@ -27,9 +27,8 @@ namespace nw4r { namespace math { f32 FrSqrt(f32 x); } }
 using cf::CtrlMovePC;
 
 
-// ---- external runtime / engine symbols (exact retail names) ----
-// name-guess: take a move-task node from the game manager's pool unless one is held.
-// Inline: retail builds the bool result (li 1 / li 0) and tests it in both callers.
+// name-guess: take a move task from the game manager's pool unless one is held. The result is a bool that both callers
+// test.
 inline bool cf::CtrlMovePC::ensureTask() {
     if (mTask == NULL) {
         cf::CfObjectMap* gm = cf::CfGameManager::getMap();
@@ -126,8 +125,7 @@ void cf::CtrlMovePC::topTickDispatch() {
         return;
     }
 
-    // Ternary materialization: MWCC emits li 0 / cmplwi / blt / cmplwi /
-    // bgt / li 1 for the nested ternary form (avoids the range-fold).
+    // The bool is needed, a direct test changes the code.
     int battleState = ((cf::CBattleManager*)cf::CBattleManager::getInstance())->mChain.mHead.mState;
     bool inBattle = (u32)battleState >= 1 && (u32)battleState <= 0x18;
     if (inBattle) {
@@ -514,9 +512,9 @@ int cf::CtrlMovePC::updateTop() {
     return 0;
 }
 
-// Walk-stall checks (auto-inlined into updateApproach; dead-stripped).
-// Retail keeps their ptmf constants (tickCounterWrap, flagTransitionReset,
-// updateReposition) between updateTop's and enterApproach's in .data.
+// Checks for a character that is stuck, inlined into updateApproach and stripped. Evidence: the member pointers of
+// tickCounterWrap, flagTransitionReset and updateReposition stand in .data between those of updateTop and
+// enterApproach.
 bool cf::CtrlMovePC::checkSlowStall() {
     if (mArr124[0] >= 10) {
         if (!(mFlags4C & 0x40000u) && !(mFlags50 & 0x100u)) {

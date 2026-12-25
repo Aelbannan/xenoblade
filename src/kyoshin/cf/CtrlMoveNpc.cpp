@@ -178,11 +178,9 @@ int isNpcRowUsable(u32 idx, const char* p1, const char* p2, const char* p3,
     return flag1;
 }
 
-// Range check a map LOD list row with that table's quest / story flag columns.
-// Auto-inlined into refreshNpcRowFlags; the out-of-line copy is dead-stripped
-// from retail. Evidence: retail pools the seven column names right after
-// isNpcRowUsable's "erase" and before refreshNpcRowFlags' own "model".
-// name-guess: isMapLodRowUsable
+// name-guess: checks a row of the map LOD list against its quest and story flag columns. Inlined into
+// refreshNpcRowFlags, the copy here is stripped. Evidence: its seven column names stand in the string pool between
+// "erase" of isNpcRowUsable and "model" of refreshNpcRowFlags.
 int isMapLodRowUsable(u32 idx) {
     return isNpcRowUsable(idx, "questID", "qst_sflg", "qst_eflg",
                           "sflg1", "eflg1", "sflg2", "eflg2");

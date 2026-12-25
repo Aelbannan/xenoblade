@@ -26,8 +26,7 @@ static const char* eff = "eff";
 // C-linkage imports relocated to CREvtEffect.hpp (see the "C-linkage imports"
 // section there). This TU still defines the CREvt* functions below.
 
-// Constructor: CREvtObj(1) (effect kind), then the effect fields.
-// The nodes and mEffects[] are left uninitialized (retail).
+// The nodes and mEffects are not initialised.
 cf::CREvtEffect::CREvtEffect(CREvtParam* param)
     : CREvtObj(1), mPtr18(0), mParam(param), mModel(0), mAnim(0), mPrevAnim(0),
       mBind(0), mEffectCount(0), mEffNodeId(-1), mAtrNodeId(-1), mTgtNodeId(-1) {
@@ -118,8 +117,7 @@ void cf::CREvtEffect::refreshChrAnim() {
 
     CScnItemModel* model = mModel;
 
-    // Distinct result locals per anim group: each dies after its Get*
-    // trio so model (live across all three) can claim r31 (retail).
+    // A local of its own for each group.
     nw4r::g3d::ChrAnmResult* resultEff =
         evalModelNodeAnim(model, eff, (f32)CTaskREvtSequence::getStepFrame());
     resultEff->GetTranslate(mEffTranslate);
@@ -176,8 +174,7 @@ bool cf::CREvtEffect::spawnEffect() {
         return 0;
     }
 
-    // Language gating: default to language 1 when the console language is exotic.
-    // lang is kept raw (upper bits garbage) and masked per use, like retail.
+    // Other languages than those of the game count as language 1. lang is cut to u8 at each use.
     u8 lang = CDeviceSC::getLanguage();
     if (lang > 5) {
         lang = 1;
@@ -197,7 +194,6 @@ bool cf::CREvtEffect::spawnEffect() {
 
     mEffects[mEffectCount++] = effect;
 
-    // Bind to the callback sub-object (self+0x14), null-guarded like retail
     effect->AttachChild(static_cast<CScheduleChild*>(this));
 
     // Scale: mAtrScale.y clamped below 0.5 to 1.0
@@ -298,6 +294,7 @@ void cf::CREvtEffect::updateEffects() {
     }
 }
 
+// Creates the model of the effect and puts the resources of its file on it.
 void cf::CREvtEffect::initModel(nw4r::g3d::ResFileData* src, const EvtSeqEffectBind* bind) {
     if (mAnim != 0) {
         // Release the previous animation resource (virtual, vtable[4]).
@@ -337,8 +334,7 @@ void cf::CREvtEffect::initModel(nw4r::g3d::ResFileData* src, const EvtSeqEffectB
             mEffNode = mModel->getNodeMtx(eff);
             mTgtNode = mModel->getNodeMtx(effTgt);
 
-            // Cache the anim node ids; retail keeps the model in a register
-            // across all three calls.
+            // One local for the three calls.
             CScnItemModel* animModel = mModel;
             mEffNodeId = animModel->getNodeId(eff);
             mAtrNodeId = animModel->getNodeId(effAtr);
@@ -353,8 +349,7 @@ void cf::CREvtEffect::initModel(nw4r::g3d::ResFileData* src, const EvtSeqEffectB
         if (anim != 0) {
             mModel->playChrAnim(anim, 0, 0, 0, 1, -1);
 
-            // Read the duration/type properties from the entry (retail reloads
-            // mAnim for each call rather than keeping a local alive).
+            // mAnim is read again for each call.
             mMonochrome = 0;
             mMonoRgb = 0;
             EvtSeqResolveAnmChr(mAnim, "Monochrome", &mMonochrome);
@@ -365,11 +360,10 @@ void cf::CREvtEffect::initModel(nw4r::g3d::ResFileData* src, const EvtSeqEffectB
     mBind = bind;
 }
 
-// The effect ends: takes it out of the list.
+// The effect is gone: takes it out of the array.
 void cf::CREvtEffect::OnScheduleDelete(CSchedule* effect) {
     for (int i = 0; i < mEffectCount; i++) {
         if (mEffects[i] == effect) {
-            // Detach from the callback sub-object (self+0x14), null-guarded like retail
             effect->DetachChild(static_cast<CScheduleChild*>(this));
 
             // Shift the remaining effects down and drop the count

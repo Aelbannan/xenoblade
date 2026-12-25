@@ -85,9 +85,7 @@ int getTimeIdxMax(VMThread* ths){
     return 1;
 }
 
-// ----- Retail data tables (all defined by this TU) -----
-// name-guess: VM "cfp" property table registered by ocCfpRegist; retail
-// .data object 0x80525CF0 (three entries plus a null terminator).
+// name-guess
 static OCProperty sCfpProperties[4] = {
     { "hour", (OCGetSetFunc)hour, (OCGetSetFunc)setHour, 0 },
     { "min", (OCGetSetFunc)min, (OCGetSetFunc)setMin, 0 },
@@ -95,16 +93,14 @@ static OCProperty sCfpProperties[4] = {
     { 0, 0, 0, 0 },
 };
 
-// name-guess: VM "cfp" selector table registered by ocCfpRegist; retail
-// .data object 0x80525D30 (two entries plus a null terminator).
+// name-guess
 static OCSelector sCfpSelectors[3] = {
     { "getTimeIdxMin", (OCSelectorFunc)getTimeIdxMin, 0 },
     { "getTimeIdxMax", (OCSelectorFunc)getTimeIdxMax, 0 },
     { 0, 0, 0 },
 };
 
-// name-guess: root OCData for the script-facing "cfp" object; retail
-// .data object 0x80525D58.
+// name-guess: the script object "cfp".
 static OCData sCfpData[1] = {
     { "cfp", (OCCtorFunc)cfp, sCfpProperties, sCfpSelectors },
 };

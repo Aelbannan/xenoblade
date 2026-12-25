@@ -17,7 +17,6 @@
 // (monolib CScnEnvLgtCtrl.hpp; Init ORs 0x80 into its flag word).
 struct CScnEnvLgtCtrlResList;
 
-// Imports used only by CTaskEnvironment::Move.
 class CVirtualLightObj2;
 
 // Global null pointer-to-member-function constant (3 words).
@@ -28,8 +27,6 @@ extern u32 __ptmf_null[3];
 // Sky light and fog of the map, driven by a clock of its own. The member names are guesses from their use.
 class CTaskEnvironment : public CTTask<CTaskEnvironment> {
 public:
-    // Retail keeps __ct__CTaskEnvironment out-of-line; declared/defined in
-    // the cpp as the retail C-linkage entry point.
     CTaskEnvironment(CProcess* pArg);
     virtual ~CTaskEnvironment();
     void Init();

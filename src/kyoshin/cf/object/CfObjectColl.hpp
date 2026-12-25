@@ -156,6 +156,5 @@ public:
 
 // Free collision helpers defined in CfObjectColl.cpp (real C++ linkage).
 
-// Null-guarded coll-object test: the object when its +0x64 bit 0x8000 (coll
-// object) is set, else 0. Defined in CfObjectColl.cpp.
+// The collision object that the object is, null for all others.
 cf::CfObjectColl* toCollObject(cf::CfObject* obj);

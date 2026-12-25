@@ -15,10 +15,7 @@ namespace cf {
 // Forward declarations
 class CfScriptManager;
 
-// CfScript - per-script state, 0x58 bytes each.  The retail class is a real
-// IWorkEvent subclass (the .data 0x80526E70 descriptor names IWorkEvent as
-// its base), so MWCC emits __vt__Q22cf8CfScript, cf_CfScript_hierarchy and
-// __RTTI__Q22cf8CfScript from this declaration.
+// A script: its file, its thread and its state. Size 0x58.
 class CfScript : public IWorkEvent {
     friend class CfScriptManager;
 public:
@@ -37,7 +34,7 @@ public:
         }
     }
 
-    // Async file-read completion (retail OnFileEvent__8CfScriptFP10CEventFile).
+    // The file has been read.
     virtual bool OnFileEvent(CEventFile* event);
 
     // 0x04: u8 name buffer (inline, up to 0x40 bytes)
@@ -61,8 +58,7 @@ public:
     // 0x56: script index (u16)
     u16 mIndex;            // 0x56
 
-    // Dispatched through the retail ptmf table lbl_eu_80526DD0 while the
-    // slot is loading (mWaitCount 0/1).
+    // State function while the slot is loading (mWaitCount 0 or 1).
     void waitLoad();
     void update();
     bool LoadScript(const char* name);

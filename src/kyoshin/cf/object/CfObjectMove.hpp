@@ -27,13 +27,9 @@ struct CVec3;
 #include "monolib/coli/code_804B2FF0.hpp"
 #include "monolib/coli/CColiNode.hpp"
 
-// Retail data labels referenced by this unit.
 #include "kyoshin/cf/CfGameManagerData.hpp"
-// Global flag word (bits 25/9) gating updateTransparency's flag block. Non-volatile
-// extern so the type agrees with CSystemWindow.hpp and the .sbss definition in
-// CUICfManager.cpp; reads that must stay separate use explicit volatile casts
-// in CfObjectMove.cpp (retail loads it twice there - see the double-lwz note).
-extern u16 gmMapId;   // mode words checked by CfObjectMove::setPos (== 4 / == 1)
+// The current map (CfObjectMove::setPos tests for map 4, area 1).
+extern u16 gmMapId;
 extern u16 gmAreaId;
 #include "monolib/scn/ScnColi.hpp" // ScnColi_slopeCos45
 
@@ -148,8 +144,7 @@ namespace cf {
         virtual void setWalkSpeed(float value);  //0x1D4
         virtual f32* getWalkSpeed();  //0x1D8 (&mWalkSpeed)
         virtual void setActBranch(u32 arg);  //0x1DC
-        // Overrides CObjectParam slot 0x40. Retail emits its @16028@ thunk between those of
-        // hasActorScale and setTargetC4Arg, so it was declared among the class's own virtuals.
+        // Overrides CObjectParam. Declared among the class's own virtuals, that is its place in the vtable.
         virtual const char* CObjectParam_getObjectName();
         virtual void movePoints(u32 begin, u32 end, int count, const ml::CVec3* points, float angle);  //0x1E0
         // The npc controller does these.
@@ -228,12 +223,8 @@ namespace cf {
         CfObjectMove* getNpc();
         CColiNode* getColi() { return &mColi; }
 
-        //0x0: vtable
-        //0x0-C3: CfObjectModel (mSavedEffectActs at +0xC0)
-        // 0xC4-0xCF: primary + 2 sub anim targets. mAnimTarget aliases the
-        // head slot: retail clears it in the mem-init (the +0xC4 store
-        // precedes the mAnimGame/mColi ctor calls) while the slots are still
-        // walked as an array (setActSpeed/Extra loops).
+        // CfObjectModel takes 0x00 to 0xC3. 0xC4 to 0xCF: the motions of the body and of the two weapons. mAnimTarget
+        // is the first of them, as the constructor clears only that one in its initializers.
         union {
             cf::CActParamAnimGame* mTarget[3];
             cf::CActParamAnimGame* mAnimTarget;
@@ -293,6 +284,6 @@ int getVoicePriority(cf::CfObjectMove* moveObj);
 u32 getWeaponDefMount(u32 id, u32 hand);
 u32 getWeaponBatMount(u32 id, u32 hand);
 
-// Inline bodies: retail emits them once, in the first object with the vtable (CfObjectEne).
+// Inline, as they are emitted with the vtable in the first file that has it (CfObjectEne).
 inline u8* cf::CfObjectMove::getWeaponMotionData() { return this->mWeaponMotionData; }
 inline u8* cf::CfObjectMove::getBattleMotionData() { return this->mBattleMotionData; }

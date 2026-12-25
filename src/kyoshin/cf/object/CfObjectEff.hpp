@@ -26,11 +26,8 @@ namespace cf {
 // gating the 0x10/0x11 types, +0x2C is the cf::IResInfo whose vtable slot
 // 0x40 (cf::IResInfo::isInUse) validates the entry.
 
-// Bases: public CfObject at 0x00, private CScheduleChild at 0x90 (the effect
-// registers itself on its child schedule; ~CSchedule calls OnScheduleDelete).
-// Retail vtable (0x1A8): CfObject slots 0x00-0x177, the CScheduleChild
-// secondary table at +0x178 ({RTTI, -0x90, @144@dtor, @144@OnScheduleDelete}),
-// then CfObjectEff's own appended virtuals at +0x188..+0x1A4.
+// An effect. CScheduleChild is a private base (0x90): the object registers itself with its schedule, whose destructor
+// calls OnScheduleDelete.
 class CfObjectEff : public CfObject, CScheduleChild {
 public:
     // 0x70-0x8F live in CfObject: mResToken (packed type/id, top 5 bits =
@@ -54,9 +51,7 @@ public:
 
     void setResEntry(ResInfoEntry* source) { mResEntry = source; } // name-guess
 
-    // Per-frame update steps, dispatched through sUpdateFuncs[field_0x8E]
-    // while the counter is below 2 (retail ptmf entries {0, -1, fn}: plain
-    // non-virtual members).
+    // Steps of the update, indexed by field_0x8E while that is below 2 (sUpdateFuncs).
     void createEffect();
     void countDown();
     static void (CfObjectEff::*sUpdateFuncs[2])();
@@ -64,7 +59,7 @@ public:
     CfObjectEff();
     virtual ~CfObjectEff();
 
-    // CfObject overrides (retail .text order).
+    // Overrides of CfObject.
     virtual int initialize(CfObjectImpl* impl);            // 0x58
     virtual void release();                     // 0x68 (effect cleanup)
     virtual void vfunc6C(const ml::CVec3* vec);                        // 0x6C (impl slot-0xA8 notify)
@@ -89,17 +84,17 @@ public:
     virtual void snapRotYDeg(float deg);                  // 0xD4
     virtual void snapRotY(float value);                  // 0xC8
 
-    // Appended virtuals (retail vtable +0x188..+0x1A4, declaration order).
+    // Its own virtuals, from 0x188 to 0x1A4.
     virtual u32 hasSchedule();               // +0x188
     virtual void OnScheduleDelete(CSchedule* pSchedule); // +0x18C (also the CScheduleChild slot via @144@)
     virtual void detachSchedule();              // +0x190
-    virtual void setScaleLocked(u32 flag);     // +0x194: retail passes the raw u32 bit (Ene CF90 leaves r4 live); a bool param inserts neg/or/srwi +0xC at callers
+    virtual void setScaleLocked(u32 flag);  // 0x194; u32, with a bool the callers convert the value
     virtual bool detachObject(CfObjectModel* obj);       // +0x198
     virtual bool detachResource(u8* arg);       // +0x19C
     virtual void setDestroyFlag(int flag);      // +0x1A0
     virtual bool testEffectFlags(u16 flags);     // +0x1A4
 
-    // Child-schedule setters (retail names are 13-char truncations).
+    // Settings of the schedule.
     void setSignal(s8 val);
     void setStepIntervals(float first, float second);
     void setPlaySpeed(float v);
@@ -109,7 +104,7 @@ public:
     void setCaster(CfObjectModel* object, IEffectAct* partner);
     void setTargetObject(CfObjectModel* target);
 
-    // Effect-chain walkers (static; retail names are 13-char truncations).
+    // For all effects of an object.
     static void detachFromAll(CfObjectModel* target);
     static void parkEffectAct(IEffectAct* act);
     static void restoreEffectAct(IEffectAct* parked, IEffectAct* act);

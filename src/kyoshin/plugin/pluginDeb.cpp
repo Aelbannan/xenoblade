@@ -16,8 +16,7 @@ int deb_performanceEnd(VMThread* pThread) {
     return 0;
 }
 
-// name-guess: retail .data object 0x80524B98 is the VM function table for
-// the deb plugin.
+// name-guess
 static PluginFuncData sDebPluginFuncs[] = {
     { "put", deb_put },
     { "performanceStart", deb_performanceStart },

@@ -130,8 +130,7 @@ int getFlagVal(VMThread* pThread, void* bdat) {
     return 1;
 }
 
-// name-guess: .data selector array at 0x80524DE0, seven script-visible
-// selectors followed by the retail null terminator.
+// name-guess
 OCSelector sBdatSelectors[8] = {
     { "getVal", (OCSelectorFunc)getVal, 0 },
     { "getArrayVal", (OCSelectorFunc)getArrayVal, 0 },

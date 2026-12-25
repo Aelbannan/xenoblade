@@ -7,8 +7,7 @@ namespace cf {
     class CfObjectPc;
 }
 
-// Find the containing CfObjectPc for a CfObjectMove subobject (global scope:
-// retail getCfObjectPc__FPQ22cf12CfObjectMove).
+// The PC that the object is, null for all others.
 cf::CfObjectPc* getCfObjectPc(cf::CfObjectMove* objMove);
 
 namespace cf {
@@ -20,7 +19,7 @@ namespace cf {
         //0x0: vtable 1
         //0x0-71C: CfObjectMove (mShownTransparency is the base's last field)
 
-        // name-guess (slot 0x48, retail empty): reset.
+        // Slot 0x48, empty.
         virtual void CObjectParam_loadRow();
         int initialize(CfObjectImpl* impl);
         // name-guess (slot 0x60): update. Runs the move update, then flushes a

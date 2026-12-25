@@ -1828,7 +1828,7 @@
   "src/kyoshin/cf/CfGameManagerData.hpp": {},
   "src/kyoshin/cf/CfGimmick.cpp": {
    "c_style_prim_ptr_cast": 9,
-   "c_style_ptr_cast": 3,
+   "c_style_ptr_cast": 2,
    "void_ptr": 1
   },
   "src/kyoshin/cf/CfGimmick.hpp": {
@@ -1847,9 +1847,7 @@
   "src/kyoshin/cf/CfGimmickJump.cpp": {},
   "src/kyoshin/cf/CfGimmickJump.hpp": {},
   "src/kyoshin/cf/CfGimmickLock.cpp": {
-   "c_style_prim_ptr_cast": 4,
-   "deref_arith": 1,
-   "ptr_arith": 1,
+   "c_style_prim_ptr_cast": 2,
    "void_ptr": 2
   },
   "src/kyoshin/cf/CfGimmickLock.hpp": {
@@ -1971,9 +1969,7 @@
   "src/kyoshin/cf/CtrlMoveNpc.hpp": {},
   "src/kyoshin/cf/CtrlMovePC.cpp": {},
   "src/kyoshin/cf/CtrlMovePC.hpp": {},
-  "src/kyoshin/cf/CtrlNpc.cpp": {
-   "const_cast": 1
-  },
+  "src/kyoshin/cf/CtrlNpc.cpp": {},
   "src/kyoshin/cf/CtrlNpc.hpp": {},
   "src/kyoshin/cf/CtrlObjectParam.cpp": {
    "reinterpret_cast": 4,
@@ -2104,9 +2100,7 @@
   "src/kyoshin/cf/object/CfObjectActor.hpp": {},
   "src/kyoshin/cf/object/CfObjectColl.cpp": {},
   "src/kyoshin/cf/object/CfObjectColl.hpp": {},
-  "src/kyoshin/cf/object/CfObjectEff.cpp": {
-   "reinterpret_cast": 2
-  },
+  "src/kyoshin/cf/object/CfObjectEff.cpp": {},
   "src/kyoshin/cf/object/CfObjectEff.hpp": {},
   "src/kyoshin/cf/object/CfObjectEne.cpp": {},
   "src/kyoshin/cf/object/CfObjectMap.cpp": {
@@ -2126,9 +2120,7 @@
   "src/kyoshin/cf/object/CfObjectModelInline.hpp": {},
   "src/kyoshin/cf/object/CfObjectMove.cpp": {},
   "src/kyoshin/cf/object/CfObjectMove.hpp": {},
-  "src/kyoshin/cf/object/CfObjectNpc.cpp": {
-   "ptr_pun_deref": 1
-  },
+  "src/kyoshin/cf/object/CfObjectNpc.cpp": {},
   "src/kyoshin/cf/object/CfObjectNpc.hpp": {},
   "src/kyoshin/cf/object/CfObjectObj.cpp": {},
   "src/kyoshin/cf/object/CfObjectObj.hpp": {},

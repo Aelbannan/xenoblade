@@ -23,7 +23,7 @@ int PlugTime_GetControllerWord(VMThread* pThread) {
     return 1;
 }
 
-// name-guess: retail .data:0x80532348; named per the JP sPlugin<X>Funcs convention.
+// name-guess, after the names in the JP version (sPlugin<X>Funcs).
 PluginFuncData sPluginTimeFuncs[] = {
     { "range", range },
     { "hour", PlugTime_GetControllerWord },

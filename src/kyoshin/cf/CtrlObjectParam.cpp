@@ -1,6 +1,3 @@
-// Auto-scaffolded catalog TU for kyoshin/cf/CtrlObjectParam
-// Replace stubs with high-level C/C++ during decomp.
-
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/code_8025FB10.hpp"
 #include "kyoshin/cf/CfBdat.hpp"       // owning declarations for the shared bdat globals
@@ -72,7 +69,7 @@ void cf::CtrlObjectParamWork::create() {
 
 // name-guess: releases the shared work buffer built by CtrlObjectParamWork::create.
 void cf::CtrlObjectParamWork::destroy() {
-    // The local and the && keep the second test of the pointer retail has.
+    // The pointer is tested twice.
     cf::CtrlObjectParamWork* p = spCtrlObjectParamWork;
     if (p != 0 && p != 0) {
         ::operator delete(p);
@@ -1050,11 +1047,6 @@ void cf::CtrlObjectParamEntry::growStatsTo(u16 valueArg) {
     param = mParam.getTableStats();
     if (param->level == value) return;
     if (value > 99) return;
-    // Loop-invariant handles/constants stay live across
-    // getBdatStringColumnValue/__cvt_fp2unsigned calls. The u32->f32
-    // conversions below are real (f32) casts; MWCC emits its own TU-local
-    // conversion doubles and converts the float result back with
-    // __cvt_fp2unsigned.
     pCol = sCtrlObjParamStatNames;
     statBdat = static_cast<BdatHeader*>(::cf::CfBdat::spBtlPcListFileData);
     i = 0;
@@ -1121,7 +1113,7 @@ int cf::CtrlObjectParamEntry::learnArtsSlots() {
     cf::CtrlObjectParamArtsRow* row;
     bool learnFlag = false;
     if (mCharaId == 3) {
-        if (cf::CfGameManager::getStoryProgress() >= 0x1D) {   // retail cmpli
+        if (cf::CfGameManager::getStoryProgress() >= 0x1D) {
             return 0;
         }
     }
@@ -1425,8 +1417,8 @@ void cf::CtrlObjectParamEntry::gainExpApSp(u32 exp, u32 ap, u32 sp) {
     if (mCharaId == 3) {
         if (cf::CfGameManager::getStoryProgress() >= 0x1D) return;
     }
-    // Party members are CfObjectPc, which overrides the exp gain. (A call through CActorParam would
-    // leave a copy of its inline body in this object; retail has none.)
+    // Party members are CfObjectPc, which overrides the function. Through CActorParam a copy of its inline version
+    // would be emitted here.
     cf::CfObjectPc* actor = static_cast<cf::CfObjectPc*>(findPcByDataId(mCharaId));
     if (actor != 0) {
         actor->gainExpApSp(exp, ap, sp);
@@ -1450,7 +1442,7 @@ void cf::CtrlObjectParamEntry::gainExpApSp(u32 exp, u32 ap, u32 sp) {
 
 
 void cf::CActorParam::addExp(u32 addend) {
-    u32 cap = 0x05F60000 - 7937;
+    u32 cap = 99999999;
     u32 val = mExp + addend;
     mExp = val;
     if (val > cap) {
@@ -1459,7 +1451,7 @@ void cf::CActorParam::addExp(u32 addend) {
 }
 
 void cf::CActorParam::addAp(u32 addend) {
-    u32 cap = 0x05F60000 - 7937;
+    u32 cap = 99999999;
     u32 val = mAp + addend;
     mAp = val;
     if (val > cap) {
@@ -1519,7 +1511,7 @@ u32 cf::CActorParam::getExp() {
 }
 
 void cf::CActorParam::addPastExp(u32 addend) {
-    u32 cap = 0x05F60000 - 7937;
+    u32 cap = 99999999;
     u32 val = mUsedExp + addend;
     mUsedExp = val;
     if (val > cap) {

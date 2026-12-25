@@ -299,7 +299,7 @@ void cf::CtrlAct::parseActEntry() {
     }
 
     cf::CAIActionSlot entry;
-    // Retail constructs (and never reads) a second action record here.
+    // A second entry that is never used.
     cf::CAIActionEntry unusedEntry;
 
     if (mPlayer->fetchAction(&entry) != 0) {

@@ -34,8 +34,7 @@ int getOCName(VMThread* pThread, int handle, OCData* pOC) {
     return 1;
 }
 
-// name-guess: script-visible selectors of the "builtin" OC plugin; retail
-// .data object 0x80524BC8 (three entries plus the retail null terminator).
+// name-guess
 OCSelector sBuiltinSelectors[4] = {
     { "isExistProperty", (OCSelectorFunc)isExistProperty, 0 },
     { "isExistSelector", (OCSelectorFunc)isExistSelector, 0 },
@@ -43,7 +42,7 @@ OCSelector sBuiltinSelectors[4] = {
     { 0, 0, 0 },
 };
 
-// name-guess: root OCData registered by ocBuiltinRegist; retail .data object
+// name-guess
 OCData sBuiltinData[1] = {
     { "builtin", 0, 0, sBuiltinSelectors },
 };

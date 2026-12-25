@@ -7,11 +7,8 @@
 #include "kyoshin/cf/chain/CChainActorInline.hpp"
 #include "monolib/math/Random.hpp"
 
-// name-guess: no recovered name at 0x80662A20/24/28/30/38 or 0x805381C8 in config/*/symbols.txt; roles inferred
-// from pickChainVoiceId and the voice-reset helpers.
-// Chain-voice state owned by this TU (retail .sdata/.data objects): the -1
-// sentinel, per-chain-type id tables and default table are written/read by
-// the functions below.
+// name-guess: state of the voices of the chain, -1 for none, and the lines by kind of chain. The names come from their
+// use in pickChainVoiceId and the functions that reset them.
 s32 sChainVoiceId = -1;
 int sChainVoiceIdMode2Type8[1] = { 0x7DB };
 int sChainVoiceIdMode2TypeA[2] = { 0x7DB, 0x7DC };
@@ -53,11 +50,9 @@ int pickChainVoiceId(int mode, cf::CfObjectActor* p1, cf::CfObjectActor* p2) {
     case 0:
         return ml::math::mtRand(2) + 0x7d1;
     case 1: {
-        // Declared in this order so MWCC maps them to r4/r5/r6 like retail.
         int m1;
         int t2;
-        bool cont;
-        cont = ml::math::mtRand(2) != 0;
+        bool cont = ml::math::mtRand(2) != 0;
         int v1 = p1->mDataIndex;
         if (v1 == 8) m1 = 3;
         else if (v1 == 9) m1 = 8;
@@ -74,7 +69,7 @@ int pickChainVoiceId(int mode, cf::CfObjectActor* p1, cf::CfObjectActor* p2) {
         else if (v2 == 0xc) t2 = 0xb;
         else if (v2 == 0xd) t2 = 0xc;
         else t2 = v2;
-        // flag precedes result so MWCC pins flag->r31, result->r30.
+        // `flag` is declared here: at its first use it changes the code.
         int flag;
         int result = -1;
         if (m1 == 8 || m1 == 0xa) cont = 1;

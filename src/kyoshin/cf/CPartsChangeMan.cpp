@@ -295,7 +295,7 @@ void cf::CfPopManager::loadPoints() {
                 if (file == 0) {
                     continue;
                 }
-                // Retail starts at 1: the first file is not recognized.
+                // Starts at 1: the first file is not recognized.
                 u32 fileCount = files.size();
                 for (int k = 1; k < fileCount; k++) {
                     if (file == files[k]) {
@@ -706,11 +706,11 @@ char sSpawnIdKey[] = "ene?ID";
 char sSpawnPerKey[] = "ene?Per";
 char sSpawnNumKey[] = "ene?num";
 
-// Every missing enemy appears with the chance of its group. A named enemy that was not beaten yet always does; once it is
-// beaten, a failed roll starts the respawn time again.
+// Every missing enemy appears with the chance of its group. A named enemy that was not beaten yet always does; once it
+// is beaten, a failed roll starts the respawn time again.
 //
-// Retail expands nothing in this function, although findParty, hasMembers and the getters are expanded in their other
-// callers and the code is far too small to exceed the inline budget. The pragma spelling is inferred.
+// Nothing is inlined in this function, although findParty, hasMembers and the getters are in their other callers. The
+// pragma is inferred from that.
 #pragma dont_inline on
 cf::CfPartyInfo* cf::CfPopManager::spawnPoint(CfPopPoint* point, u8* outSpawned, int needsRange) {
     CfPartyInfo* party = 0;
@@ -1324,8 +1324,8 @@ void cf::CfPopManager::removeFromPoint(cf::CfObjectActor* obj) {
     }
 }
 
-// Retail expands nothing here either (34 instructions; findPoint, clear and the rest are expanded in their other callers). The
-// pragma spelling is inferred.
+// Nothing is inlined here either, although findPoint, clear and the others are in their other callers. The pragma is
+// inferred from that.
 #pragma dont_inline on
 void cf::CfPopManager::releaseParty(u32 serial) {
     CfPartyInfo* party = findParty(serial);
@@ -1368,8 +1368,8 @@ void removeOldestTbox();
 u16 sPopDropSoundIds[4] = {0, 0x1CC, 0x1CD, 0x1CE};
 
 // Whether the enemy left its box already.
-// name-guess: isDropBoxSpawned. Retail leaves the search with a bool (set to 1
-// or 0 and then tested), so it was an inlined helper; in place it differs.
+// name-guess. An inlined function: the search ends with a bool that is tested, and written in place the loop changes
+// the code.
 static inline bool isDropBoxSpawned(u32 id) {
     reslist<cf::CfObject*>* list = getTboxObjList();
     _reslist_node<cf::CfObject*>* node;
@@ -1491,7 +1491,7 @@ int cf::CfPartyInfo::removeMember(CfObjectActor* obj) {
     if (obj != 0 && obj->mObjectId != 0) {
         Member* member = mMembers;
         for (u32 i = 0; i < 16; i++) {
-            // Retail reads the id again for every member: through the const accessor.
+            // The id is read again for every member, through the const function.
             if (member->mObjectId == obj->getObjectId()) {
                 mMembers[i].mObjectId = 0;
                 mMembers[i].field_4 = 0;

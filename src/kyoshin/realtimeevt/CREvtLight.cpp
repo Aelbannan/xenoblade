@@ -33,8 +33,7 @@ cf::CREvtLight::CREvtLight(CREvtLightParam* arg) : CREvtObj(2) {
 // map-effect object; the CREvtObj base dtor and class operator delete
 // (CREvtMem arena) follow implicitly.
 cf::CREvtLight::~CREvtLight() {
-    // (No `oldResource` local: a local here adds redundant destroy-base
-    // actions to the retail exception table.)
+    // No local for the old resource: it changes the exception table.
     if (mLightCtrl != nullptr) {
         CScnEnvLgtCtrlResList* mgr = gmScene->mLgtCtrl;
         mgr->removeController(mLightCtrl);
@@ -47,10 +46,7 @@ cf::CREvtLight::~CREvtLight() {
     }
 }
 
-// CREvtLight::setResource
-// r3 = this, r4 = resource_name, r5 = bind
-// Releases old resource if present, loads new resource if name != null,
-// stores the bind entry at +0x1C.
+// Replaces the light file; null takes it away.
 void cf::CREvtLight::setResource(void* resource, const EvtSeqLightBind* bind) {
     // Release old resource
     if (mLightCtrl != nullptr) {
@@ -87,11 +83,7 @@ void cf::CREvtLight::updateFrame() {}
 
 void cf::CREvtLight::start() {}
 
-// ============================================================================
-// CfObject::getDistTo: Vector distance to target
-// r3 = this, r4 = target object
-// Calls vfunc 0xAC on target to get position, computes distance from
-// this->mPos (0x3C), returns PSVECMag of the difference.
+// Distance to the other object.
 f32 cf::CfObject::getDistTo(cf::CfObject* target) {
     nw4r::math::VEC3* pos = reinterpret_cast<nw4r::math::VEC3*>(target->getPosVector());
     nw4r::math::VEC3 diff = *pos - *reinterpret_cast<nw4r::math::VEC3*>(&mPos);
@@ -103,10 +95,7 @@ f32 cf::CfObject::getDistTo(cf::CfObject* target) {
     return PSVECMag(pMag);
 }
 
-// CfObject::getAngleState: Angle-based state check
-// r3 = this, r4 = target object
-// Computes horizontal angle from this to target, returns state (1, 2, or 4)
-// based on angle thresholds.
+// Where the other object is, by the angle from this one: 1, 2 or 4.
 int cf::CfObject::getAngleState(cf::CfObject* target) {
     // Get target position via CfObject vtable slot 0xAC (getPosVector)
     ml::CVec3* rawPos = target->getPosVector();
@@ -123,13 +112,11 @@ int cf::CfObject::getAngleState(cf::CfObject* target) {
     // Compute angle using Atan2FIdx
     f32 angle = nw4r::math::Atan2FIdx(diff.x, diff.z);
 
-    // Convert with factor, then subtract offset. Computed in two steps so
-    // MWCC keeps the retail's separate fmuls/fsubs (no fp-contract fusion).
+    // Two statements, one expression changes the code.
     f32 scaled = 0.024543693f * angle;
     f32 result = scaled - mRot.y;
 
-    // Normalize result into the expected wrap range. The first condition is
-    // written constant-first to match retail's fcmpo(pi, result) + cror lt.
+    // Brings the angle back into the range. Written with the constant first, the other way round changes the code.
     while (ml::pi <= result) {
         result -= ml::tau;
     }

@@ -1,5 +1,3 @@
-// Auto-scaffolded catalog TU for kyoshin/cf/object/CfObjectEff
-// Replace stubs with high-level C/C++ during decomp.
 #include "kyoshin/cf/CfCamSymbols.hpp"
 #include "kyoshin/cf/CfRes.hpp"
 #include "kyoshin/harness_catalog.hpp"
@@ -26,11 +24,6 @@ cf::CfObjectEff* getObjectEff(cf::CfObject* object) { // name-guess
 namespace cf {
 
 CfObjectEff::CfObjectEff() {
-    // The CObjectState/CObjectParam/CfObject base ctors are inline
-    // (CfObject.hpp); MWCC stores the CfObject vtable, devirtualizes the
-    // slot-0x5C call and raises 0x100000 before this body runs.
-    // Derived ctor: MWCC stores both CfObjectEff vptrs (primary and the
-    // CScheduleChild one at +0x90), then the effect slots are initialised.
     mSchedule = nullptr;
     mResData = nullptr;
     mCaster = nullptr;
@@ -160,9 +153,7 @@ void CfObjectEff::setVisible(int flag) {
 }
 void cf::CfObjectEff::setDestroyFlag(int flag) {
     if (mSchedule != nullptr) {
-        // Bit 10 (0x400) of the child's u16 at +0x0 doubles as an enabled flag;
-        // the != comparison makes MWCC form the neg/or truth-mask and insert
-        // its sign bit via rlwimi, matching retail.
+        // Written with `!= 0`, the plain value changes the code.
         mSchedule->mFlags.mAutoDelete = flag != 0;
     }
     if (flag)
@@ -197,15 +188,7 @@ void cf::CfObjectEff::setPlaySpeed(float v) {
 void cf::CfObjectEff::setColor(const ml::CCol4* src) {
     CSchedule* child = mSchedule;
     if (child == nullptr) return;
-    // Retail moves the tint as four interleaved 32-bit words (lwz r0/stw r0
-    // per component). Neither a float nor a CCol4 struct copy produces that
-    // shape (both batch the loads), so the copy stays word-wise. Open residual.
-    const u32* s = reinterpret_cast<const u32*>(src);
-    u32* d = reinterpret_cast<u32*>(&child->mColor);
-    d[0] = s[0];
-    d[1] = s[1];
-    d[2] = s[2];
-    d[3] = s[3];
+    child->mColor = *src;
 }
 
 namespace cf {
@@ -221,7 +204,6 @@ void CfObjectEff::setPos(const ml::CVec3* vec) {
 
 } // namespace cf
 
-// Slot 0xA8: pure forward to slot 0x9C (r4 stays live -> bctr tail call).
 void cf::CfObjectEff::warp(const ml::CVec3* vec) {
     setPos(vec);
 }
@@ -232,13 +214,11 @@ void cf::CfObjectEff::setPosOnGround(const ml::CVec3* src, float scale) {
     this->CfObject::setPosOnGround(src, scale);
     CSchedule* child = this->mSchedule;
     this->mObjectFlags |= OBJ_PUT_ON_GROUND;
-    // Early-return shape: the retail branch targets the shared epilogue.
     if (child == nullptr)
         return;
     child->mPos = *src;
 }
 
-// Slot 0xB8: pure forward to slot 0xB4 (r4/f1 stays live -> bctr tail call).
 void cf::CfObjectEff::warpToGround(const ml::CVec3* pos, float scale) {
     setPosOnGround(pos, scale);
 }
@@ -284,9 +264,6 @@ float cf::CfObjectEff::getRotY() {
 namespace cf {
 // Slot 0xD0: degrees -> slot 0xC4.
 void CfObjectEff::setRotYDeg(float value) {
-    // Scale the value by the global factor, then dispatch through vtable
-    // slot 0xC4 (setRotY - float scale, matches the
-    // retail occupant ACDFC(float) at that slot).
     this->setRotY(value * ml::deg2rad);
 }
 float CfObjectEff::getRotYDeg() {
@@ -299,13 +276,7 @@ void cf::CfObjectEff::setObjScale(float value) {
     if (!(this->mEffectFlags & 0x4)) {
         CSchedule* child = this->mSchedule;
         if (child != nullptr) {
-            // Word-copy the float bits into the child's three 0x34 slots; the
-            // local's address spills it to the stack (stfs/lwz/stw) like retail.
-            ml::CVec3 v;
-            v.x = value;
-            v.y = value;
-            v.z = value;
-            child->mScale = v;
+            child->mScale = ml::CVec3(value, value, value);
         }
         this->mObjScale = value;
     }
@@ -336,9 +307,7 @@ void cf::CfObjectEff::setScaleLocked(u32 flag) {
 }
 } // namespace cf
 
-// r4 = object, r5 = partner. Stores both on the owner, then when a child
-// effect exists and only the object is set, resolves the partner via
-// CfObjectModel::getEffectAct before writing it to the child.
+// The object that casts the effect. Without a partner it is that object's own effect holder.
 void cf::CfObjectEff::setCaster(CfObjectModel* object, IEffectAct* partner) {
     mCasterAct = partner;
     mCaster = object;
@@ -460,12 +429,7 @@ void CfObjectEff::update() {
         mImpl->updateState();
     }
     if (mSchedule != nullptr) {
-        // Sync the child's flag bit 14 (0x4000) with the slot-0x160 status
-        // (isVisible, no args: retail leaves r4 live across both
-        // calls). `active` is materialized before the opaque virtual call, so
-        // MWCC keeps the neg/or/srwi booleanize idiom and compares with xor.
-        // Bitfield read converted to bool: MWCC emits the extrwi +
-        // neg/or/srwi booleanize for this shape.
+        // The effect is told only when the visibility changes. Both values are kept as bool in front of the call.
         bool flagSet = mSchedule->mFlags.mVisible;
         int status = this->isVisible();
         if (flagSet ^ status) {
@@ -551,10 +515,7 @@ void cf::CfObjectEff::restoreEffectAct(IEffectAct* arg0, IEffectAct* arg1) {
 }
 
 namespace cf {
-// Eff's appended virtual at vtable +0x18C (retail 0x800ADF58).
-// Release path: detaches the child effect, clears the 0xB0 object, pokes the
-// 0x9C/0xA0 objects' slot-0x1BC (gated by the arg's 0x14 validity word and
-// the live-object check), then drops the child and sets flag 0x40.
+// The effect is gone: takes this object off those that hold it and marks it for removal.
 void cf::CfObjectEff::OnScheduleDelete(CSchedule* arg) {
     this->mSchedule->DetachChild(static_cast<CScheduleChild*>(this));
     if (this->mListener != nullptr) {
@@ -574,8 +535,6 @@ void cf::CfObjectEff::OnScheduleDelete(CSchedule* arg) {
     this->mObjectFlags = flags | OBJ_REMOVE;
 }
 CfObjectEff::~CfObjectEff() {
-    // MWCC stores both vptrs, dispatches the slot-0x68 cleanup and inlines
-    // ~CScheduleChild / ~CfObject plus the delete flag guard.
     this->release();
 }
 bool cf::CfObjectEff::testEffectFlags(u16 flags) {
@@ -592,8 +551,4 @@ void cf::CfObjectEff::snapRotYDeg(float deg) { setRotYDeg(deg); }
 
 void cf::CfObjectEff::snapRotY(float value) { setRotY(value); }
 
-
-
-// absorb: split1 retail data sections
-// generated from retail object bytes (reloc-zeroed)
 

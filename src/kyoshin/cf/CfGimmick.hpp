@@ -25,11 +25,8 @@ namespace cf {
 
 class CfGameManager;
 
-// Area collider block (0x48): placement matrix built and inverted by
-// CfGimmick_BuildColliderMtx, the bdat area extents, and the placement kind
-// that selects the overlap checker (gGimmickCheckers).  The extents are
-// an array: MWCC copies a float array word-wise in a struct copy, while the
-// scalar distance moves through lfs/stfs (retail CfGimmickJump_RefreshMatrices).
+// Area of a gimmick (0x48): its inverted matrix (CfGimmick_BuildColliderMtx), the extents from the table, and the kind
+// that selects the test in gGimmickCheckers.
 struct CfGimmickCollider {
     /* 0x00 */ ml::CMat34 matrix;  // 3x4 placement matrix (inverted)
     /* 0x30 */ f32 extents[4];  // radius / half-width, vertical high, vertical low, depth
@@ -145,18 +142,10 @@ public:
 #include "kyoshin/code_801F3BE0.hpp"  // CGimmickGlobal, getGimmickGlobal (owner)
 #include "kyoshin/cf/CfSoundMan.hpp"
 
-// u32-view of the 12-byte position block: CfGimmick::updatePartyState copies the player
-// target vector with integer lwz/stw moves (no float conversion).
-struct CfGimmickVec3u {
-    u32 x;  // 0x00
-    u32 y;  // 0x04
-    u32 z;  // 0x08
-};
 
 // Player object helpers are provided by cf::CfObject / cf::CfObjectMove
 // (vtable slots +0x74, +0xAC, +0xCC, +0x160 and raw field +0xC4).
 
-// Cross-TU callees (resolved via the retail symbol map).
 class UnkClass_805764CC;
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/ObjListAccess.hpp"
@@ -196,6 +185,6 @@ extern CfGimmickChecker gGimmickCheckers[];
 // Facing of the leading player.
 extern f32 gGimmickPlayerRotY;
 
-// Message-posting helpers (CUICfManager.cpp / CUIWindowManager.cpp).
-// Shared message format buffer (retail .data, absolute-address access).
+
+// Buffer for the messages of the gimmicks.
 extern char gGimmickMessageBuffer[128];

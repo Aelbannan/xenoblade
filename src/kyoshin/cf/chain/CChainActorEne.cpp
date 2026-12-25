@@ -135,8 +135,6 @@ int cf::CChainActorEne::getSlotType() {
         if (obj->mDataIndex == 0x96b) return 0;
         if (obj->mDataIndex == 0x96c) return 1;
         int v = isPrimary();
-        // 3 when hook false, 2 when true - a small-constant ternary if-converts
-        // to MWCC's branchless neg/or/srawi/addi (sign mask of v plus 3).
         return (v != 0) ? 2 : 3;
     }
     return 4;

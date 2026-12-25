@@ -50,15 +50,7 @@ struct CVisionClassTableEntry { u32 mFirst; u32 mLast; };
 static const CVisionClassTableEntry visionEffectClassTable[4] = {
     {0xa1, 0xa2}, {0xa3, 0xa4}, {0xb8, 0xb8}, {0xbd, 0xbd}};
 
-// Most C-linkage pseudo-imports for this TU now live in the "C-linkage
-// imports" section of kyoshin/cf/CVision.hpp (real imports). The few kept
-// inline below stay because sibling TUs that include this header declare the
-// same retail symbols with different signatures or stub definitions -- moving
-// them here would break those TUs' builds (see the task report).
-
-// ---- TU imports (formerly kyoshin/cf/CVisionImports.hpp) ----
-// Other units' functions without an includable owner declaration; sibling
-// TUs declare several of them with different parameter types.
+// Functions of other files without a header.
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/CFlagBuffer.hpp"
@@ -67,19 +59,6 @@ extern u8 visionSharedStateFlags;
 
 
 
-// Kept inline (not moved to CVision.hpp): sibling TUs that include this
-// header declare the same retail symbols with conflicting signatures/stubs.
-
-
-// Kept inline (not moved to CVision.hpp): sibling TUs declare/stub these.
-// CtrlObjectParamWork::getSlots / CtrlObjectParamWork::getCharEntry are declared
-// in the imports section of kyoshin/cf/CVision.hpp -- sibling TUs use those
-// symbols with different signatures or define stubs, so the shared decls live
-// in the common header instead of being repeated inline here.
-
-
-
-// Kept inline (not moved to CVision.hpp): sibling TUs declare these.
 
 
 
@@ -87,9 +66,9 @@ extern u8 visionSharedStateFlags;
 
 
 
-// name-guess: isFusionHpLagging. A real out-of-line function that MWCC inlines
-// into every caller; the linker strips the unreferenced copy, but compiling it
-// here first is what puts -2.0f at the head of the retail .sdata2 pool.
+
+
+// name-guess, inlined everywhere, the copy here is stripped. Evidence: its -2.0f opens the pool.
 bool isFusionHpLagging(cf::CfObjectActor* actor) {
     cf::CActParamAnimGame* target;
     if (actor == NULL || (target = actor->mTarget[0]) == NULL) {
@@ -99,9 +78,6 @@ bool isFusionHpLagging(cf::CfObjectActor* actor) {
 }
 
 cf::CVision::CVision() {
-    // The four CVisionSub battle slots are constructed implicitly.
-    // The eight 0x4818-byte vision slots and the FX ring are constructed
-    // implicitly.
 
     f32 zeroFields = 0.0f;
     this->mTime = zeroFields;
@@ -121,9 +97,6 @@ cf::CVision::~CVision() {
 
 
 
-// ---------------------------------------------------------------------------
-// us-801a4f2c: Resets the vision state, effects, battle subs and slots.
-// ---------------------------------------------------------------------------
 void cf::CVision::reset() {
     f32 zero = 0.0f;
     this->mTime = zero;
@@ -145,21 +118,14 @@ void cf::CVision::reset() {
     }
 }
 
-// name-guess: getVisionFaderRate. Inlined into setupVisionEngagement; its
-// stripped out-of-line copy sits here, which is where retail pools -1.0f
-// (after the ctor's 0.0f, before driveVisionRingFx's 1/30).
+// name-guess, inlined into setupVisionEngagement, the copy here is stripped. Evidence: its -1.0f stands in the pool in
+// front of the 1/30 of driveVisionRingFx.
 f32 getVisionFaderRate(CAttackParam* ref) {
     return ref->mCast ? ref->mCastLeft / ref->mCast : -1.0f;
 }
 
-// ---------------------------------------------------------------------------
-// us-801a50f8: Drive the vision-slot FX update loop from the ring element
-// array (retail driveVisionRingFx). Each queued element decays by the per-frame
-// step; while it is still above the threshold the matching flag bit is raised
-// on the vision sub-object and the element is removed from the circular ring
-// (shifting whichever half of the ring is shorter), then the installed
-// callback is dispatched and its fade progress advanced.
-// ---------------------------------------------------------------------------
+// Every frame: turns the tiles whose time is up, then runs the state function and the two clocks of the state. Without
+// a vision it only cleans up.
 void CVision::driveVisionRingFx() {
     CVisionSub* sub = getActiveSub();
     if (sub == 0) {
@@ -235,8 +201,8 @@ void CVision::openVisionPairEngage() {
         this->teardownVisionFx(1);
         return;
     }
-    // Retail materializes the equality test via mfcr/extrwi (value context).
-    bool atBase = (0.0f == this->mStateTime);
+    // Testing mStateTime directly, here and in the states below, changes the code.
+    bool atBase = mStateTime == 0.0f;
     if (atBase) {
         cf::CfCamFollow::copySavedState(0);
         CBattleManager::getInstance()->CBattleMan_ResetTimer();
@@ -287,9 +253,6 @@ void CVision::openVisionPairEngage() {
 
 
 
-// ---------------------------------------------------------------------------
-// us-801a5c98: Per-player vision callback management (retail manageVisionPlayerCallbacks).
-// ---------------------------------------------------------------------------
 void CVision::manageVisionPlayerCallbacks() {
     CVisionSub* sub = getActiveSub();
     if (sub->mFlags & 0x40000) {
@@ -299,8 +262,7 @@ void CVision::manageVisionPlayerCallbacks() {
             this->teardownVisionFx(1);
             return;
         }
-        // Retail materializes the equality test via mfcr/extrwi (value context).
-        bool atBase = (0.0f == this->mStateTime);
+        bool atBase = mStateTime == 0.0f;
         if (atBase) {
             CBattleManager::getInstance()->refreshBattleActors(0.01f, 3);
         }
@@ -334,8 +296,7 @@ void CVision::openVisionForPairs() {
         this->teardownVisionFx(1);
         return;
     }
-    // Retail materializes the equality test via mfcr/extrwi (value context).
-    bool atBase = (0.0f == this->mStateTime);
+    bool atBase = mStateTime == 0.0f;
     if (atBase) {
         mtl::ALLOC_HANDLE mem = mtl::MemManager::getHandleMEM2();
         CTaskGame::playVoice(1, 0x12f, 0.9f, (u32)mem, 2, 1);
@@ -388,8 +349,7 @@ void CVision::openVisionForPairs() {
 
 
 void CVision::runVisionIdleWindows() {
-    // Retail materializes the equality test via mfcr/extrwi (value context).
-    bool atBase = (0.0f == this->mStateTime);
+    bool atBase = mStateTime == 0.0f;
     if (atBase) {
         this->createVisionEffect(3);
         mtl::ALLOC_HANDLE mem = mtl::MemManager::getHandleMEM2();
@@ -418,8 +378,7 @@ void CVision::resumeVisionFromFader() {
         this->teardownVisionFx(1);
         return;
     }
-    // Retail materializes the equality test via mfcr/extrwi (value context).
-    bool atBase = (0.0f == this->mStateTime);
+    bool atBase = mStateTime == 0.0f;
     if (atBase) {
         // Resume callback clear: restore the sub fader, play a sound.
         if (sub->mFlags & 0x20000) {
@@ -433,8 +392,6 @@ void CVision::resumeVisionFromFader() {
         cf::CfSoundMan::playActorSound(0, 0x1bf, 0, 0, 0.6f);
     }
     if (isStateTimeReached(0.0f)) {
-        // Virtual dispatches through the retail vtable slots (typed casts so
-        // MWCC emits the standard r12 mtctr/bctrl member-call sequence).
         actor->setActSpeed(1.0f);
         if (sub->mFlags & 0x20000) {
             actor->setActBranch(1);
@@ -466,11 +423,6 @@ void CVision::resumeVisionFromFader() {
 
 
 
-// ---------------------------------------------------------------------------
-// us-801a678c: Second-fusion vision check. When the fusion's 0x2 flag is up,
-// cancel vision if the remaining time is short, then run the D08/CE4 timer
-// windows (retail checkSecondFusionVision).
-// ---------------------------------------------------------------------------
 void CVision::checkSecondFusionVision() {
     CVisionSub* sub = getActiveSub();
     cf::CfObjectActor* target = getObjectActor(findObjectById(sub->mTargetId));
@@ -515,11 +467,9 @@ void CVision::runVisionTierWindows() {
 
 
 
-// us-801a6b64: Match the vision sub-object's model against `obj`; when it
-// matches one of the callback identities, install the associated vision FX
-// callback on the vision slots.
+// Reports a hit of `obj` on `other`. While the vision plays the attack it adds the move to those of the vision; when
+// the attack was already under way it ends the vision.
 void CVision::matchVisionModelCallback(cf::CfObjectActor* obj, cf::CfObjectActor* other) {
-    // Identity/callback table base (retail anchors it in a saved GPR).
     StateFunc state = mState;
     if (!state) {
         return;
@@ -574,64 +524,50 @@ void CVision::matchVisionModelCallback(cf::CfObjectActor* obj, cf::CfObjectActor
 
 
 void CVision::gateVisionByFusionParam() {
-    // Reverse-declaration coloring (see forwardVisionShowRequests): the parameter is
-    // consumed before the first calls and dies into cv, which is assigned
-    // only after them - so no callee-saved home is needed for the parameter
-    // and the locals take p=r31, cv=r30, byte/changed=r29 as in retail.
-    CVision* cv;
-    u8 byte;
-    int changed;
     CVisionSub* sub = getActiveSub();
     cf::CfObjectActor* p = getObjectActor(findObjectById(sub->mActorId));
-    cv = this;
     if (p == 0) {
-        cv->teardownVisionFx(1);
+        teardownVisionFx(1);
         return;
     }
-    // Retail materializes the equality test via mfcr/extrwi (value context).
-    bool atBase = (0.0f == cv->mStateTime);
+    bool atBase = mStateTime == 0.0f;
     if (atBase) {
         p->ring.mFlags |= 0x2;
     }
     cf::CActorMove* a = p->getSelectedMove();
     cf::CAttackParam* prm = a->mArts;
-    byte = prm->mDmgTime;
+    u8 byte = prm->mDmgTime;
     s32 result = p->getMoveIndex();
-    // Retail r29 flag: subfc/adde idiom for `byte <= result` (byte is the
-    // zero-extended lbz value, so the compare is signed vs [0,255]).
-    changed = byte <= result;
+    // Whether all hits of the art are done.
+    int changed = byte <= result;
 
-    if (cv->isStateTimeReached(0.0f)) {
+    if (isStateTimeReached(0.0f)) {
         if (changed) {
             CBattleManager::getInstance()->CBattleMan_SetTimers(0.25f, 0.415f, 8);
         }
     }
-    if (cv->isStateTimeReached(0.0f)) {
+    if (isStateTimeReached(0.0f)) {
         CMenuVision::driveUpdate(8);
     }
-    if (cv->isStateTimeReached(0.415f)) {
+    if (isStateTimeReached(0.415f)) {
         if (changed) {
             CBattleManager::getInstance()->refreshBattleActors(0.0f, 3);
         }
     }
-    if (cv->isStateTimeReached(0.415f)) {
+    if (isStateTimeReached(0.415f)) {
         // Without the flag, bail out early unless vt2BC says otherwise.
         if (!changed) {
             if (((cf::CActorParam*)p)->isDead() == 0) {
                 return;
             }
         }
-        cv->setState(&CVision::forwardVisionShowRequests);
+        setState(&CVision::forwardVisionShowRequests);
     }
 }
 
 
 
-// ---------------------------------------------------------------------------
-// us-801a7578: When the vision field is active, ask each player's battle
-// state whether it should show, and forward it to CUICfManager::queueZealMenu (retail
-// forwardVisionShowRequests).
-// ---------------------------------------------------------------------------
+// Sets how long the vision gives the party: 8 seconds, 12 for arts of type 1, more by status effect 0x6C.
 void CVision::forwardVisionShowRequests() {
     CVisionSub* sub = getActiveSub();
     int i;
@@ -716,8 +652,7 @@ void CVision::evalVisionTrigger() {
     CVisionSub* sub = getActiveSub();
     cf::CfObjectActor* fr = getObjectActor(findObjectById(sub->mActorId));
     cf::CfObjectActor* fr2 = getObjectActor(findObjectById(sub->mTargetId));
-    // Retail materializes the equality test via mfcr/extrwi (value context).
-    bool atBase = (0.0f == this->mStateTime);
+    bool atBase = mStateTime == 0.0f;
     if (atBase) {
         fr->clearHoldFlags();
     }
@@ -741,10 +676,7 @@ void CVision::evalVisionTrigger() {
 
 
 
-// ---------------------------------------------------------------------------
-// us-801a7c18: Release the zero/zero slot of the battle manager's vision
-// sub-object (retail pollVisionSlots).
-// ---------------------------------------------------------------------------
+// Updates the visions of all slots.
 void CVision::pollVisionSlots() {
     if (CBattleManager::getInstance() &&
         &CBattleManager::getInstance()->mVision) {
@@ -754,11 +686,8 @@ void CVision::pollVisionSlots() {
 
 
 
-// us-801a7c60: Manage vision FX on the sub-object. On the first frame of the
-// state (mStateTime == 0) the setup path drives the fusion's parameter block
-// and either finishes immediately (no action fetched) or programs the battle
-// object state and queues ring events (1 only when slot 1 is idle, then 2..5).
-// Every frame then runs the 2.5s release-window check.
+// The enemy carries out the attack that was foreseen: on the first frame it starts the action again and queues the
+// tiles, 2.5 seconds later the battle goes on.
 void CVision::driveSubVisionFx() {
     CVisionSub* sub = getActiveSub();
     if (sub == 0) {
@@ -770,7 +699,7 @@ void CVision::driveSubVisionFx() {
         return;
     }
 
-    bool atBase = (0.0f == this->mStateTime);
+    bool atBase = mStateTime == 0.0f;
     if (atBase) {
         // Setup path: begin driving the FX on the fusion parameter block.
         CBattleManager::getInstance()->refreshBattleActors(0.0f, 0x13);
@@ -844,10 +773,7 @@ void CVision::driveSubVisionFx() {
 
 
 
-// ---------------------------------------------------------------------------
-// us-801a819c: Validate a battle object / slot and, when it passes, install
-// the driveSubVisionFx state callback.
-// ---------------------------------------------------------------------------
+// Lets the enemy of the vision act at once when it has one of the statuses 0x113 to 0x115. Returns 1 when it does.
 int CVision::installVisionStateCallback(cf::CfObjectActor* obj) {
     if (!mState) {
         return 0;
@@ -876,9 +802,8 @@ int CVision::installVisionStateCallback(cf::CfObjectActor* obj) {
 
 
 
-// us-801a82ec: Guard chain deciding whether a vision cutscene may engage on
-// `obj` (with `r5` supplying the target actor), then HP/damage timing checks
-// and the vision-callback install via vt_14. Returns 1 on success.
+// Shows a vision of the move `move` that `obj` is about to make, when it is dangerous enough and nothing forbids one.
+// Returns 1 when it starts.
 int CVision::tryEngageVisionCutscene(cf::CfObjectActor* obj, cf::CActorMove* move) {
     if ((obj->mKindFlags & cf::CfObject::KIND_ENE) == 0) {
         return 0;
@@ -1091,11 +1016,8 @@ int CVision::setupVisionEngagement(cf::CfObjectActor* obj, cf::CfObjectActor* ob
 
 
 
-// ---------------------------------------------------------------------------
-// us-801a8c10: Vision state check. If the installed callback matches the
-// 0x114 table entry, clear the vision field; otherwise branch on the 0x120
-// entry (retail checkVisionCallbackState).
-// ---------------------------------------------------------------------------
+// Ends the state: after the last one the time to change the vision begins and TP are given by status effect 0x39,
+// before that the vision is broken off.
 void CVision::checkVisionCallbackState() {
     if (!isState(&CVision::evalVisionTrigger)) {
         if (!isState(&CVision::pollVisionSlots)) {
@@ -1133,8 +1055,8 @@ void CVision::checkVisionCallbackState() {
 
 
 
-// us-801a8e38: Drive vision FX updates on the two sub-object fusions and on
-// every other in-play actor, then run the per-slot FX / flag management.
+// Puts all actors back to the state that was recorded in mSlots, gives the foreseen moves to the attacker and removes
+// the effects that the vision played.
 void CVision::driveVisionFxUpdates() {
     CVisionSub* sub = getActiveSub();
     cf::CfObjectActor* visionActor = getObjectActor(findObjectById(sub->mActorId));
@@ -1219,7 +1141,6 @@ void CVision::teardownVisionFx(int releaseFx) {
             this->teardownVisionFx(1);
             return;
         }
-        // Virtual dispatch through vtable slot 0x190.
         obj->setMono(0);
     }
     if (CTaskEnvironment::getInstance() != 0) {
@@ -1272,14 +1193,9 @@ cf::CVisionSub* cf::CVision::getActiveSub() {
 
 
 
-// ---------------------------------------------------------------------------
-// us-801a97c0: Lazily create the vision effect at `index` and record the
-// owning CVision back-pointer (retail createVisionEffect).
-// ---------------------------------------------------------------------------
+// Creates the effect of a slot (0 to 3), unless it has one.
 void CVision::createVisionEffect(int index) {
-    // Scaled index materialized before the object base is referenced: MWCC
-    // colors/creates the value nodes in statement order, which reproduces the
-    // retail rlwinm-before-addis schedule.
+    // The address is computed by hand; &mEffects[index] changes the code.
     u32 addr = (u32)index * 4;
     CfObjectEff** slot =
         (CfObjectEff**)(addr + (u32)this->mEffects);
@@ -1296,9 +1212,6 @@ void CVision::createVisionEffect(int index) {
 
 
 
-// ---------------------------------------------------------------------------
-// us-801a9830: Clear the vision effect at `index` (retail clearVisionEffect).
-// ---------------------------------------------------------------------------
 void CVision::clearVisionEffect(int index) {
     if (this->mEffects[index] != 0) {
         this->mEffects[index]->mListener = 0;
@@ -1309,9 +1222,6 @@ void CVision::clearVisionEffect(int index) {
 
 
 
-// ---------------------------------------------------------------------------
-// us-801a986c: Clear all four vision effect slots (retail clearAllVisionEffects).
-// ---------------------------------------------------------------------------
 void CVision::clearAllVisionEffects() {
     for (int i = 0; i < 4; i++) {
         if (this->mEffects[i] != 0) {
@@ -1324,10 +1234,7 @@ void CVision::clearAllVisionEffects() {
 
 
 
-// ---------------------------------------------------------------------------
-// us-801a9930: Null out the first effect whose object identity matches
-// `value` (retail detachVisionEffect).
-// ---------------------------------------------------------------------------
+// Forgets an effect.
 void CVision::detachVisionEffect(CfObjectEff* value) {
     for (int i = 0; i < 4; i++) {
         if (this->mEffects[i] == value) {
@@ -1339,12 +1246,10 @@ void CVision::detachVisionEffect(CfObjectEff* value) {
 
 
 
-// us-801a9978: Validate a battle slot against the vision state and, per the
-// mode `r26`, either route its FX type or engage per-player FX on it.
-// r26 is the vision mode: 0 = refresh only, 1..5 = escalating FX tiers with
-// fall-through (tier N also re-arms every lower tier). `stage` tracks how
-// many element-array pushes have happened so far; each push appends a
-// {tag, scaled stage, 0} entry to the mTileTimers ring.
+// Changes the vision by one of five degrees; each includes the lower ones: 1 the attacker or its target went down
+// (status 0x10), 2 other damage or statuses, 3 another target, 4 the attacker is stopped, 5 it is dead. 0 does nothing
+// but clear. Sets the flags of the tiles, queues their turning, raises the tension of the party and lets a character
+// comment on it.
 void CVision::routeVisionSlotFx(CVisionSub* slot, int mode, int voiceEnabled, cf::CfObjectActor* voiceActor) {
     cf::CfObjectActor* fu = getObjectActor(findObjectById(slot->mActorId));
     getObjectActor(findObjectById(slot->mTargetId));
@@ -1477,10 +1382,7 @@ void CVision::routeVisionSlotFx(CVisionSub* slot, int mode, int voiceEnabled, cf
 
 
 
-// ---------------------------------------------------------------------------
-// us-801aa050: Release an arbitrary slot of the battle manager's vision
-// sub-object (retail releaseVisionSlot). Args are forwarded untouched.
-// ---------------------------------------------------------------------------
+// Updates the vision after a change of a status of `actor`.
 void releaseVisionSlot(cf::CfObjectActor* actor, const cf::CBattleStateEntry* entry) {
     if (CBattleManager::getInstance() &&
         &CBattleManager::getInstance()->mVision) {
@@ -1490,10 +1392,8 @@ void releaseVisionSlot(cf::CfObjectActor* actor, const cf::CBattleStateEntry* en
 
 
 
-// us-801aa0b0: Manage per-battle-slot vision FX. With `actor` set, validate
-// the matching battle slot (timing/rounding/state checks) and re-engage FX via
-// routeVisionSlotFx; with `actor` null, walk the four 0x834-strided vision slots,
-// run the gate/flag machinery, and refresh or clear each slot's effect.
+// With an actor: works out the foreseen damage again and shows what changed. Without: checks each vision for what has
+// changed since (attacker dead, stopped, other target).
 void CVision::manageVisionSlotFx(cf::CfObjectActor* actor, const cf::CBattleStateEntry* entry) {
     if (actor != 0) {
         if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000) != 0) {
@@ -1521,7 +1421,6 @@ void CVision::manageVisionSlotFx(cf::CfObjectActor* actor, const cf::CBattleStat
             u32 v26 = bs->mStatusIds[0];
             u32 v25 = bs->mStatusIds[1];
             int summed = bs->getVisionDamage();
-            // Out-params land in stack locals (retail reads sp+0x50 back).
             f32 outF;
             s32 outI;
             CBattleManager::getInstance()->previewBattleDamage(bs, fu, &outF, &outI);
@@ -1685,10 +1584,7 @@ void CVision::manageVisionSlotFx(cf::CfObjectActor* actor, const cf::CBattleStat
 
 
 
-// ---------------------------------------------------------------------------
-// us-801aa980: Like detachVisionEffect, but also clears the effect's owning
-// back-pointer before nulling the slot (IObjectInfo::releaseEffect).
-// ---------------------------------------------------------------------------
+// Forgets an effect that is being deleted.
 void CVision::releaseEffect(CfObjectEff* eff) {
     for (int i = 0; i < 4; i++) {
         if (this->mEffects[i] == eff) {

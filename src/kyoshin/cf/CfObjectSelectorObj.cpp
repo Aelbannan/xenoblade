@@ -98,18 +98,14 @@ void cf::CfObjectSelectorObj::runRequest() {
     }
 }
 
-// CfObjectSelectorObj::create (retail 0x800FE634, size 0xD0).
-// Singleton factory: allocate the 0xC188 selector block from MEM2; its ctor
-// builds the two candidate lists and both selector units.
+// Creates the only instance.
 void cf::CfObjectSelectorObj::create() {
     if (spCfObjectSelectorDataInstance == NULL) {
         spCfObjectSelectorDataInstance = new (mtl::MemManager::getHandleMEM2()) cf::CfObjectSelectorData;
     }
 }
 
-// CfObjectSelectorObj::destroy (retail 0x800FE704, size 0x230).
-// Singleton destroy: deleting destructor of the data block (four member
-// destructors inlined) then clear the singleton pointer.
+// Deletes the only instance.
 void cf::CfObjectSelectorObj::destroy() {
     cf::CfObjectSelectorData* obj = spCfObjectSelectorDataInstance;
     if (obj != NULL) {
@@ -121,8 +117,7 @@ void cf::CfObjectSelectorObj::destroy() {
     }
 }
 
-// CfObjectSelectorData::reinitState (retail 0x800FE934, size 0xAC).
-// Re-initialises the selector state when the singleton exists.
+// Starts over with another owner and scene.
 void cf::CfObjectSelectorData::reinitState(cf::CfObjectActor* owner, CScn* scene) {
     if (spCfObjectSelectorDataInstance == NULL) return;
 
@@ -159,19 +154,16 @@ void cf::CfObjectSelectorData::reinitState(cf::CfObjectActor* owner, CScn* scene
     mPrimary.mEnumFilter = v6094;
 }
 
-// CfObjectSelectorData::resetState (retail 0x800FE9E0, size 0x20C).
-// Non-deleting reset: re-initialise the scalar state and clear the four
-// resource lists (walk + free + reset capacity) when the singleton exists.
+// Back to the state after the creation, and the four lists are freed.
 void cf::CfObjectSelectorData::resetState() {
     if (spCfObjectSelectorDataInstance != NULL) {
         mPrimary.reset();
         mSecondary.reset();
         mList1.destroy();
         mList2.destroy();
-        u32 zero = 0;
-        mActive = (cf::CfObjectSelectorObj*)zero;
-        mOwner = (cf::CfObjectActor*)zero;
-        // Store-forwarding of mOwner is what yields retail's ori r0,r4,1.
+        mActive = 0;
+        mOwner = 0;
+        // Written with mOwner, the constant alone changes the code.
         mFlags = (u32)mOwner | 1;
     }
 }
@@ -292,15 +284,11 @@ u32 cf::CfObjectSelectorData::fetchResult() {
     return mPrimary.takeResult();
 }
 
-// CfObjectSelectorData::setActive (retail 0x800FF348, size 0xB0).
-// Toggles the 0x40 "selected" bits on both selector-target states and the
-// 0x100 "active" bit, but only when the request direction matches the
-// current activation state.
+// Shows or hides both target marks and sets flag 0x100, unless that is the state already.
 void cf::CfObjectSelectorData::setActive(u32 active) {
     // Proceed only when the request direction differs from the active state.
     u32 flag = isStepLocked();
-    // Redundant-looking nested guards are preserved because MWCC keeps the
-    // inner checks as separate compares (no cross-block folding).
+    // The nested tests are redundant.
     if (flag || active == 0) {
         if (flag == 0) return;
         if (active != 0) return;

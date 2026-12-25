@@ -20,22 +20,13 @@ struct CCharEffectSlotBits {
     u32 mKill;     // 0x10
 };
 
-// Per-object character effect table: 44 effect slots, each with a target
-// object, a requested / loaded effect id, a step interval and apply flags.
-// The 5 bit words per 32-slot bank (active / blocked / request / release /
-// kill) drive updateSlot.
+// Effects of a character: 44 slots, each with a target object, the effect asked for and the one loaded, a step interval
+// and flags. The five words of bits for each 32 slots (active, blocked, request, release, kill) drive updateSlot.
 //
-// Retail class tree (__vt__ in CCharEffect.o / CCharEffectEne.o .data):
-//   +0x08 dtor, +0x0C releaseEffect, +0x10 update, +0x14 vfunc14,
-//   +0x18 getObj (pure in the base), +0x1C applyEffect.
-// CCharEffectEne/Npc/Obj/Pc override getObj (Pc also applyEffect); their
-// RTTI records list CCharEffect as the only base. CCharEffect's own RTTI
-// record has no base list, which rules out a public base but not a private
-// one: IObjectInfo is private here because CfGameManager registers the effect
-// as an IObjectInfo and the first two slots are that interface's. Consistent
-// with the retail RTTI, not proven by it.
-// The destructors are inline (the out-of-line copies sit in CfGameManager's
-// text, where the CfObjectImpl constructors first need them).
+// CCharEffectEne, Npc, Obj and Pc override getObj, Pc also applyEffect. IObjectInfo is a private base: CfGameManager
+// registers the effects as an IObjectInfo and the first two virtuals are those of that interface, but the RTTI lists no
+// base, which rules out a public one only. The destructors are inline, their copies stand in CfGameManager.cpp, where
+// the CfObjectImpl constructors use them first.
 class CCharEffect : IObjectInfo {
 public:
     CCharEffect();

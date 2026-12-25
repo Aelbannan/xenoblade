@@ -25,8 +25,7 @@ struct CTensionGauge {
     // Gauge length of the current stage.
     s32 getStageLength() const { return (s32)(mScale * (f32)(u32)mThresholds[mLevel]); }
 
-    // Const read of the stage: retail re-reads the level here rather than
-    // reusing an earlier plain load (const loads are not CSE'd with plain ones).
+    // const: the level is read again here, although it was read before.
     s16 getLevel() const { return mLevel; }
 
     // Move to `level` (clamped to 0..4) and log the stage change.

@@ -20,7 +20,7 @@ public:
     static void* getPreloadBuffer();
     static u32 getPreloadSize();
 
-    // Empty in retail; called when an event may not start. Its meaning is unknown.
+    // Empty; called when an event may not start. Its meaning is unknown.
     void InfoCfNoopVirt();
 
     // Marks the event as started, which also withdraws the permission (name-guess).

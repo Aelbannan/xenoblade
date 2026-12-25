@@ -14,8 +14,7 @@ namespace cf {
 
     class CfObject; 
 
-    // Collision callback for the enemy/PC wall-steer probes (retail RTTI
-    // "cf::CtrlEneAiCall"); one static instance, sEneColiProbeBuffer.
+    // Collision callback of the wall probes. The only instance is sEneColiProbeBuffer.
     class CtrlEneAiCall : public CColiProc {
     public:
         virtual void Update(u32 id);
@@ -62,8 +61,8 @@ namespace cf {
         u8 mSwayFrames;        // 0x45 updates until the next side is drawn
         u8 field_0x46[2];      // 0x46
 
-        // Declared after the data so MWCC places the vptr at +0x48.
-        // Called once by syncPosition, when the object starts. Empty in the base.
+        // Called once by syncPosition, when the object starts. Empty in the base. Declared behind the data, as the
+        // vtable pointer is at 0x48.
         virtual void initMove();
     };
 } // namespace cf

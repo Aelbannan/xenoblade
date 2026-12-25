@@ -29,9 +29,6 @@ cf::CtrlEnemy::~CtrlEnemy() {
     mMove.releaseMoveNode();
 }
 
-// Retail CtrlEnemy_UnkFunc_8008772C: reset the +0x04 flag word,
-// then, while the battle actor's embedded move sub-object reports a positive
-// +0x8C gauge, run the self vtable slots 0x8C then 0x58.
 void cf::CtrlEnemy::updateInput() {
     this->mInputFlags = 0;
     if (this->mEnemy->getActSpeed() > 0.0f) {
@@ -40,12 +37,8 @@ void cf::CtrlEnemy::updateInput() {
     }
 }
 
-// Retail CtrlEnemy_UnkFunc_800877A8: the enemy's main tick.
-// Early-exit gates (global flag / battle-cmd bits / arts slots) reset the
-// +0x14 counter via CtrlMoveEne_UpdateBattleMove; otherwise the battle actor's embedded
-// move sub-object and battle-cmd flags drive the follow-up work: swapping
-// the drive target, re-selecting an action (sub slot 0x4C / the UnkFunc
-// helpers / v2E8), then the final arts-category + distance wall checks.
+// Decides what the enemy does in this frame: keeps still while a status stops it, leaves the battle when its target is
+// gone, chooses a target and an action, and checks the distance.
 void cf::CtrlEnemy::decideAction() {
     // Early-exit gates: global camera flag, actor status, battle-cmd status.
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x1000000) != 0
@@ -273,12 +266,7 @@ int cf::CtrlEnemy::pickNearestEnemy() {
     return 0;
 }
 
-// Retail CtrlEnemy_UnkFunc_80088620: hunt the battle enum list
-// for an enemy whose vtable-0xE0 id matches the battle actor's, and return
-// the enemy's vtable-0x2E8 action object if found. Gate: the battle actor
-// must report a nonzero +0x260 state and the battle manager must be idle
-// (slot 0x28 with 0x1000). The list is filtered to 0x80000000 entries and
-// the sub-object slot-0xAC position feeds filterInRange first.
+// For an enemy that assists its kind: the most hated target of another enemy of the same family in reach, 0 for none.
 int cf::CtrlEnemy::pickSameTypeEnemy() {
     if (this->mEnemy->isAssist() == 0) return 0;
     if (cf::CBattleManager::getInstance()->CheckUnk84Flag(0x1000) !=
@@ -298,20 +286,13 @@ int cf::CtrlEnemy::pickSameTypeEnemy() {
         int objId = obj->getFamily();
         int battleId = this->mEnemy->getFamily();
         if (battleId != objId) continue;
-        // Reuse objId's (now-dead) register web for the v2E8 result so it
-        // keeps the same saved register across the dtor call (retail puts
-        // both values in r31).
-        objId = obj->findMostHated();
-        return objId;
+        return obj->findMostHated();
     }
     return 0;
 }
 
-// Retail CtrlEnemy_UnkFunc_80088800: the gate arg (r8) routes
-// to the +0x84 move-controller helpers. With a nonzero gate the out-flag
-// byte is zeroed, the horizontal direction is computed via aimMoveTarget
-// (which receives the flag arg) and 1 is returned; otherwise moveBaseSeekTo
-// fills the out vector and returns its status.
+// Direction to the target into `out`. With `gate` straight ahead, otherwise along the route. Returns 0 when there is no
+// way.
 int cf::CtrlEnemy::computeAimVec(ml::CVec3* out, u8* outFlag, const ml::CVec3* src, int flag, int gate) {
     if (gate != 0) {
         *outFlag = 0;

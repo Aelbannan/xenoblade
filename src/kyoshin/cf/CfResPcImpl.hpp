@@ -28,8 +28,7 @@ struct CfResPc700Obj {
     /* 0x00 */ u8* field_00;
 };
 
-// cf::CfResPcImpl - player-character resource impl (retail __vt__ at .data
-// 0x80532774: RTTI + 0 + 25 slots; base list names cf::CfResImpl).
+// Resource driver of a playable character.
 class CfResPcImpl : public CfResImpl {
 public:
     CfResPcImpl(CfObjectMove* parent);

@@ -309,7 +309,7 @@ void cf::CHelpManager::fireArtsLearnedHint() {
 
 void cf::CHelpManager::dispatchScenarioHelp() {
     if (mScenario == 3) {
-        // bool local: MWCC's -O4,p idiom for the != 0 check (neg/or/srwi).
+        // The bool is needed, a direct test changes the code.
         bool isActive = getGameFlag(sHelp04.mSeenFlag) != 0;
         if (!isActive) {
             sHelp04.dispatchHelp();

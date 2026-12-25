@@ -5,9 +5,7 @@
 
 struct BdatHeader;
 
-// A bdat cell value as getBdatStringColumnValue returns it (one 32-bit word).
-// Narrow columns are read from its first byte/halfword: retail spills the word
-// (stw r3) and reloads it with lbz/lhz/lha +0, which is this union's .b/.h/.s.
+// A cell as getBdatStringColumnValue returns it, one word. Narrow columns are its first byte or halfword (b, h, s).
 union BdatValue {
     u32 w;
     u16 h;
@@ -16,8 +14,8 @@ union BdatValue {
     s8 sb;
     char* str;
 
-    // name-guess: the byte column by reference. The byte is then read before a
-    // following call, as CfMapItemManager::updateMapItems's retail code needs.
+    // name-guess: the byte column by reference, it is then read in front of a following call
+    // (CfMapItemManager::updateMapItems).
     const u8& asU8() const { return b; }
     // name-guess: the signed byte and the string column by value. Retail numbers
     // the results like call results (buildCrystalName, CfObjectEne).
@@ -76,9 +74,7 @@ struct BdatColHdrFlag {
     u16 colEntryRel;  // +0x06: relative offset to the value column entry
 };
 
-// Name-index table (one loaded bdat file): s32 count at +0x00, then u32 at
-// +0x04, then u32 offsets from the file start to each BdatHeader table
-// (retail loads each with lwz; the binary search indexes by `mid`).
+// A loaded file: the number of its tables and their offsets from the start of the file.
 struct BdatNameIndexHdr {
     s32 count;       // +0x00
     u32 _pad;        // +0x04
@@ -87,8 +83,7 @@ struct BdatNameIndexHdr {
 
 #pragma pack(pop)
 
-// The loaded bdat files. The registered tables are file statics, so no function
-// uses the instance; retail fetches it all the same before most lookups.
+// The loaded files. They are statics of the file, so no function uses the instance; most callers fetch it all the same.
 class CBdat {
 public:
     CBdat() {}
@@ -117,8 +112,7 @@ public:
 };
 
 
-// Cell of a value column. Callers spill r3 and read the byte or halfword they
-// want from the stack copy, hence the union.
+// Value of a column. Callers take the byte or halfword they want of the result.
 BdatValue getBdatStringColumnValue(const BdatHeader* bdat, const char* col, s32 index);
 u32 readBdatArrayCell(const BdatHeader* bdat, const BdatColEntry* col, s32 row, s32 index);
 void writeBdatVmArg(VMArg* out, BdatValue* value, u32 type);

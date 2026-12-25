@@ -59,14 +59,11 @@ namespace cf {
         float mPlaySpeed;                  // 0x2F48 factor on the frame time (name-guess)
         u8 field_0x2F4C[0x2F50 - 0x2F4C];  // 0x2F4C-0x2F4F
 
-        // Inline ctor (retail inlines it into createObject's 0x200 case).
         CfObjectMap()
             : mIdData(0), mMpfData(0), mLodData(0), mLgtEnvData(0), mIdItem(0),
               mMapId(0), mEnvLgtCtrl(0), mHasLod(0), mPlaySpeed(1.0f) {}
 
-        // Key function: the out-of-line dtor puts __vt__Q22cf11CfObjectMap in
-        // this TU (retail .data 0x80529128). It re-runs the 0x68 teardown
-        // (cleanup) through the vtable before the members and base go.
+        // The first virtual that is not inline, so CfObjectMap.cpp emits the vtable.
         virtual ~CfObjectMap();
 
         // CfObject / CfObjectModel slot overrides (base slot names).

@@ -87,9 +87,7 @@ namespace cf{
     // members of the actor they are copied from.
     class CVisionSlot {
     public:
-        // us-801a4acc / us-801a4df0: inline; retail emits both right after
-        // CVision::CVision (their first use, the mSlots array ctor), ahead of
-        // the fixed_ring dtor.
+        // Inline: both copies stand behind the constructor of CVision, which uses them first.
         CVisionSlot() {
             reset();
         }

@@ -37,12 +37,6 @@ int chainUnbindMatchingObjects(s32 id, u32 p2);
 // TU-private imports for kyoshin/cf/chain/CChainEffect.cpp (moved out of the public
 // CChainEffect.hpp, which keeps the classes).
 
-// Cross-TU C-ABI imports. These retail symbols are emitted unmangled, so they
-// are declared with C linkage (matches the C-linkage import blocks used across
-// the codebase). getInstance is a plain global C++ function whose retail
-// symbol already carries the MWCC `__Fv` mangle, so it is left as-is.
 cf::CfObjectEff* getObjectEff(cf::CfObject* object);
 class UnkClass_805764CC;
-// Plain global C++ callee (retail symbol getInstance__Fv); canonical
-// declaration lives in the owning code_800B06A4.hpp.
 UnkClass_805764CC* getInstance(void);

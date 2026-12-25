@@ -120,7 +120,7 @@ void cf::CCharVoice::updatePosition()
         if (mOwner->getMoveNodeMatrix() != 0) {
             ml::CMat34* mp = mOwner->getMoveNodeMatrix();
             float x, y, z;   // decl order fixes FPR homes (x=f0, y=f1, z=f2)
-            z = mp->m[2][3];     // retail loads z, y, x but stores x, y, z
+            z = mp->m[2][3];  // read z, y, x and stored x, y, z
             y = mp->m[1][3];
             x = mp->m[0][3];
             pos.x = x;
@@ -146,7 +146,7 @@ void cf::CCharVoice::updatePosition()
         if (mOwner->getMoveNodeMatrix() != 0) {
             ml::CMat34* mp = mOwner->getMoveNodeMatrix();
             float x, y, z;   // decl order fixes FPR homes (x=f0, y=f1, z=f2)
-            z = mp->m[2][3];     // retail loads z, y, x but stores x, y, z
+            z = mp->m[2][3];  // read z, y, x and stored x, y, z
             y = mp->m[1][3];
             x = mp->m[0][3];
             pos.x = x;

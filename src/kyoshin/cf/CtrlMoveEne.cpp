@@ -30,7 +30,7 @@ namespace nw4r { namespace math { f32 FrSqrt(f32 x); } }
 // party member; indexed by the pursuit range picked in UpdateBattleAI. (name-guess)
 static const f32 sPartyRangeSq[3] = { 1600.0f, 10000.0f, 3600.0f };
 
-// Scale of the 0..200 roll in pickPointAround (0..1). Retail keeps it as writable data.
+// name-guess: makes 0 to 1 of the random number 0 to 200 in pickPointAround. Writable data.
 static f32 sProbeRandScale = 0.005f;  // name-guess
 
 inline void cf::CtrlMoveEne::startMoveAnim(CfObjectMove* obj) {
@@ -97,8 +97,8 @@ cf::CtrlMoveEne::CtrlMoveEne(cf::CtrlEnemy* owner) : CtrlMoveBase(owner) {
     mSpeedScaleSmoothed = 0.699999988079071f;
 }
 
-// Movement states. Inlined into every caller; the ptmf constants left in retail's .data show
-// that they were written here. (name-guess)
+// name-guess: movement states, inlined into every caller. Evidence: the constants of their member pointers stand here
+// in .data.
 void cf::CtrlMoveEne::startMoveHeading() {
     this->clearMoveFlags();
     mMoveHook = &cf::CtrlMoveEne::UpdateMoveHeading;
@@ -1878,7 +1878,7 @@ void cf::CtrlMoveEne::StepMoveList() {
                     mVelocity = dir;
                     faceAngle(nw4r::math::Atan2Rad(dir.x, dir.z));
                 }
-                // Never true: the negation binds first (retail computes it too).
+                // Never true: the negation binds first. Probably a mistake.
                 if (!mListFlags & 0x100) {
                     mCtrl->setMoveRate(0.0f);
                     return;

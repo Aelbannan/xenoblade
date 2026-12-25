@@ -1,5 +1,4 @@
-// CfScript.cpp - Script management for cf subsystem
-// Based on retail assembly analysis
+// Scripts of the cf system.
 
 
 #include "kyoshin/cf/CfScript.hpp"
@@ -55,9 +54,7 @@ bool CfScript_LoadSlot0(const char* name) {
     return mgr->loadSlotZero(name);
 }
 
-// Get singleton and call CfScript_PutSlot1 (free function: loads
-// slot 1 by offsetting the singleton base, mirroring the retail split where
-// slot 1 has no member thunk).
+// Loads slot 1; the other slots have a member for that.
 bool CfScript_LoadSlot1(const char* name) {
     CfScriptManager* mgr = CfScriptManager::getInstance();
     return mgr->CfScript_PutSlot1(name);
@@ -153,9 +150,7 @@ bool CfScript::LoadScript(const char* name) {
 
     path.append_back(".sb");
 
-    // If the current directory already matches, sanity-check the file exists.
-    // Retail materializes the strcmp == 0 test into a named int temp
-    // (MWCC cntlzw/srwi boolean idiom, CR reused by the branch).
+    // The same directory: check that the file exists. The result is kept as an int, a direct test changes the code.
     int sameDir = strcmp(cf::CfScriptManager::sPathBuffer.c_str(), cf::CfScriptManager::spDirPointer) == 0;
     if (sameDir) {
         if (CDeviceFile::getFileSize(path.mString, 1) < 0) {
@@ -166,9 +161,7 @@ bool CfScript::LoadScript(const char* name) {
         }
     }
 
-    // If the slot holds a different loaded script, leave it alone.
-    // Same named-temp boolean idiom as above; retail enters the
-    // keep-check when the names are EQUAL.
+    // A slot with another loaded script stays as it is.
     if (extBuffer.mLength != 0) {
         int sameScript = strcmp(extBuffer.mString, this->mName) == 0;
         if (sameScript) {
@@ -198,8 +191,7 @@ bool CfScript::LoadScript(const char* name) {
 
     CFileHandle* handle = readCommonArchive(this->mVmContext, path.mString, this);
     this->mFileHandle = handle;
-    // Bool survives the name-store calls in a saved register (retail:
-    // neg/or/srwi. r27, then `beq` on the same bits).
+    // A bool in front of the calls, a test after them changes the code.
     bool loaded = handle != nullptr;
     if (loaded) {
         this->mNameLen = strlen(extBuffer.mString);
@@ -227,9 +219,7 @@ void CfScript::update() {
     mFlags |= 0x20;
 }
 
-// Completion of an async file read.  This is the
-// IWorkEvent virtual override; MWCC emits the vtable slot and the RTTI for
-// the class from the real member declaration in CfScript.hpp.
+// The file has been read.
 bool CfScript::OnFileEvent(::CEventFile* event) {
     bool ret = false;
 
@@ -257,7 +247,7 @@ bool CfScript::OnFileEvent(::CEventFile* event) {
 }
 
 
-// Retail constructs the instance on first use and never registers its destructor.
+// The instance is created on the first use, and its destructor is never registered.
 #pragma no_static_dtors on
 CfScriptManager* CfScriptManager::getInstance() {
     static CfScriptManager instance;
@@ -273,7 +263,6 @@ void CfScriptManager::init() {
     for (u32 i = 0; i < 3; i++) {
         CfScript& script = mScripts[i];
 
-        // Per-slot VM constructor (retail: if/else-if chain, cmpwi/cmplwi).
         u8* vmCtx = nullptr;
         if (i == 0) {
             vmCtx = static_cast<u8*>(KyoshinHeap::getScriptWork0());
@@ -293,10 +282,8 @@ void CfScriptManager::init() {
     }
 }
 
-// CfScriptManager::func_800694B0 - main update loop: while a slot is not yet
-// loaded (waitCount 0/1), dispatch its state handler through the retail ptmf
-// table cf::CfScriptManager::sWaitHandlers ({waitLoad, update}); then run the VM unless the game
-// manager says we are in a menu/frozen state.
+// Runs the state function of the slots until they are loaded, then the scripts, unless a menu or the state of the game
+// stops them.
 void CfScriptManager::updateScript() {
     for (u32 i = 0; i < 3; i++) {
         CfScript& script = mScripts[i];

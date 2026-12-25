@@ -1,4 +1,3 @@
-// Auto-scaffolded catalog TU for kyoshin/plugin/pluginBtl
 // Plugin functions for the YGG VM "btl" subsystem (battle management).
 // These are called from script via the function table registered in
 // pluginBtlRegist.
@@ -14,9 +13,6 @@
 #include "kyoshin/cf/object/CfObjectPc.hpp"
 #include "kyoshin/cf/object/CfObjectSelectorObj.hpp"
 #include "kyoshin/code_800B06A4.hpp"
-
-// Retail symbol has C linkage (plain reloc name); declared here per the
-// reloc-name fix rather than including the heavy menu header.
 
 #include "monolib/vm/yvm2.h"
 
@@ -122,7 +118,6 @@ int attackEne(VMThread* pThread) {
     }
     CfEnumListHolder holder;
     holder.get()->startEnumObjects(0x100, 0);
-    // Count is re-read via the holder accessor every iteration (retail shape).
     for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
         cf::CfObjectActor* unit = getObjectActor(holder.get()->getObjectAt(i));
         if (targetId == unit->mDataIndex) {
@@ -181,8 +176,7 @@ int vision(VMThread* pThread) {
 }
 
 int voiceEvent(VMThread* pThread) {
-    // Ternary keeps the omit-check/arg-read result in r3 across the merge,
-    // matching retail's register allocation.
+    // A conditional: `||` changes the code.
     if (vmArgOmitChk(pThread, 1) ? 1 : vmArgBoolGet(2, vmArgPtrGet(pThread, 1))) {
         cf::CBattleManager* bm = cf::CBattleManager::getInstance();
         bm->raiseBattleFlag10();
@@ -270,8 +264,7 @@ int breakVision(VMThread* pThread) {
     if (visionList != 0) {
         cf::CfObject* actor = findObjectById(visionList->mActorId);
         cf::CfObjectActor* voiceAction = getObjectActor(actor);
-        // Retail re-fetches the manager here instead of caching it across the
-        // intervening calls (keeps the frame small).
+        // The manager is fetched again here.
         bm = cf::CBattleManager::getInstance();
         bm->mVision.routeVisionSlotFx(visionList, 5, 1, 0);
         if (voiceAction != 0) {
@@ -318,7 +311,7 @@ int test(VMThread* pThread) {
 
 // --- Plugin registration ---
 
-// name-guess: retail .data object 0x80532360, the btl plugin's VM command table.
+// name-guess
 static PluginFuncData sBtlPluginFuncs[] = {
     { "startObserve", startObserve },
     { "endObserve", endObserve },

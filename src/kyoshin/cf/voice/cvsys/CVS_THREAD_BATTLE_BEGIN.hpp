@@ -13,23 +13,8 @@ class CVS_THREAD_LIB {
 class EVS_THREAD_LIB : public CVS_THREAD_LIB {
 };
 
-/**
- * cf::CVS_THREAD_BATTLE_BEGIN - voice thread for battle-start audio events.
- *
- * Retail __vt__Q22cf23CVS_THREAD_BATTLE_BEGIN = {RTTI, 0, PlayThreadVoice,
- * DetachThreadVoice (override), GetPriority (override, 0x1E), IsReleasable,
- * PlayVoice}. Retail base list:
- *   {__RTTI__Q22cf10CVS_THREAD, 0},
- *   {__RTTI__Q22cf14EVS_THREAD_LIB, 0x80000021}, 1,
- *   {__RTTI__Q22cf14CVS_THREAD_LIB, 0x21}, 0
- * i.e. CVS_THREAD public at 0, plus two private (unlisted / flagged) empty
- * bases: CVS_THREAD_LIB at 0x20 and EVS_THREAD_LIB at 0x21 (its own
- * CVS_THREAD_LIB subobject must not share 0x20 with the direct one).
- *
- * Layout: 0x24 is a single dedicated voice-handle slot, 0x28 a small array of
- * handle slots, 0x36 is the active index/counter, 0x38 the slot count/limit,
- * and 0x3A a direction flag. Allocation size 0x3C.
- */
+// Lines at the start of a battle. Size 0x3C. CVS_THREAD_LIB and EVS_THREAD_LIB are private bases without members; the
+// RTTI lists them, too.
 class CVS_THREAD_BATTLE_BEGIN : public CVS_THREAD, private CVS_THREAD_LIB, private EVS_THREAD_LIB {
 public:
     CVS_THREAD_BATTLE_BEGIN(cf::CfObjectActor* handle, int phase)

@@ -1144,7 +1144,7 @@ void cf::CtrlRemote::artsWindowDispatch()
     CMenuBattleCommu::brightOut();
 }
 
-// They stand here in retail.
+// These belong to CfObjectImplPc but stand here.
 void cf::CfObjectImplPc::nopF4() {}
 
 void cf::CfObjectImplPc::nopF0(u32 arg) {}

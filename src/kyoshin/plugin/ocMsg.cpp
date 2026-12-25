@@ -157,17 +157,14 @@ int receiveNpc(VMThread* pThread, OcMsgNpc* msg) {
     return 0;
 }
 
-// ----- Retail data tables (all defined by this TU) -----
-// name-guess: VM "OcMsg" property table registered by ocMsgRegist; retail
-// .data object 0x80524C70 (two entries plus a null terminator).
+// name-guess
 static OCProperty sOcMsgProperties[3] = {
     { "atr", (OCGetSetFunc)atr, (OCGetSetFunc)setAtr, 0 },
     { "no", (OCGetSetFunc)no, (OCGetSetFunc)setNo, 0 },
     { 0, 0, 0, 0 },
 };
 
-// name-guess: VM "OcMsg" selector table registered by ocMsgRegist; retail
-// .data object 0x80524CA0 (five entries plus a null terminator).
+// name-guess
 static OCSelector sOcMsgSelectors[6] = {
     { "send", (OCSelectorFunc)sendYuka, 0 },
     { "receive", (OCSelectorFunc)receiveYuka, 0 },
@@ -177,14 +174,12 @@ static OCSelector sOcMsgSelectors[6] = {
     { 0, 0, 0 },
 };
 
-// name-guess: root OCData for the script-facing "msgYuka" list; retail
-// .data object 0x80524CE8.
+// name-guess: the script object "msgYuka".
 static OCData sOcMsgData[1] = {
     { "msgYuka", (OCCtorFunc)msgYuka, sOcMsgProperties, sOcMsgSelectors },
 };
 
-// name-guess: VM "OcLog" property table registered by ocMsgRegist; retail
-// .data object 0x80524CF8 (three entries plus a null terminator).
+// name-guess
 static OCProperty sOcLogProperties[4] = {
     { "id", (OCGetSetFunc)id, (OCGetSetFunc)setId, 0 },
     { "talk", (OCGetSetFunc)talk, (OCGetSetFunc)setTalk, 0 },
@@ -192,8 +187,7 @@ static OCProperty sOcLogProperties[4] = {
     { 0, 0, 0, 0 },
 };
 
-// name-guess: VM "OcLog" selector table registered by ocMsgRegist; retail
-// .data object 0x80524D38 (five entries plus a null terminator).
+// name-guess
 static OCSelector sOcLogSelectors[6] = {
     { "send", (OCSelectorFunc)sendNpc, 0 },
     { "receive", (OCSelectorFunc)receiveNpc, 0 },
@@ -203,8 +197,7 @@ static OCSelector sOcLogSelectors[6] = {
     { 0, 0, 0 },
 };
 
-// name-guess: root OCData for the script-facing "msgNpc" list; retail
-// .data object 0x80524D80.
+// name-guess: the script object "msgNpc".
 static OCData sOcLogData[1] = {
     { "msgNpc", (OCCtorFunc)msgNpc, sOcLogProperties, sOcLogSelectors },
 };

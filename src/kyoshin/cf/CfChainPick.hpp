@@ -7,8 +7,7 @@ namespace cf { class CfObjectActor; }
 // Result record filled by pickChainTarget (CfChainPick.cpp). Lives at
 // CfObjectImplPc+0x368 (mChainPick); CAIAction and CtrlRemote hand it in.
 struct CfChainPickResult {
-    // Reset order (+0x4, +0x8, +0xC, +0x0) is the retail store order in the
-    // CfObjectImplPc ctor and its battle-change case 27.
+    // The order of the stores is the same in the constructor of CfObjectImplPc and in its battle change case 27.
     void reset() {
         mResult = 0;
         mVisionPick = 0;

@@ -830,8 +830,8 @@ void cf::CTaskREvtSequence::Term() {
     setMaruShadowLift(mOldShadowValue);
 }
 
-// name-guess. Nothing calls it and the linker dropped it from retail; retail's .data still holds the
-// unused pointer to FinishSequence behind the one Init stores.
+// name-guess, stripped. Evidence: .data holds a pointer to FinishSequence that nothing uses, behind the one that Init
+// stores.
 void cf::CTaskREvtSequence::RequestFinish() {
     mMoveFunc = &CTaskREvtSequence::FinishSequence;
 }
@@ -1199,8 +1199,8 @@ int EvtSeqFindResAddr(CScnItemAnim* anim, const char* name, const char** out) {
     return 0;
 }
 
-// name-guess, guessed body. Nothing calls it and the linker dropped it from retail; its texts "%d:", "0"
-// and "%d" stand unused in retail's string pool between "vs17210100" and "timevis".
+// name-guess, stripped, and the body is a guess. Evidence: the texts "%d:", "0" and "%d" stand unused in the string
+// pool between "vs17210100" and "timevis".
 void EvtSeqMakeTimeText(char* text, int minute, int second) {
     sprintf(text, "%d:", minute);
     if (second < 10) {

@@ -2,11 +2,7 @@
 
 namespace cf{
 
-    // Retail secondary IFlagEvent tables (CTaskREvent +0x58, CUIWindowManager
-    // +0x54, CUICfManager +0x58, CHelp_LandMark +0x0C) carry exactly two
-    // slots: the dtor and one pure flag-event handler (no body exists in retail). The dtor is inline and
-    // trivial (no derived dtor calls it; mwld keeps one weak copy, placed in
-    // CUICfManager).
+    // Told about changes of the flags. The destructor is inline, its only copy stands in CUICfManager.cpp.
     class IFlagEvent{
     public:
         virtual ~IFlagEvent() {}

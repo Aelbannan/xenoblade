@@ -11,8 +11,7 @@ class CScn;
 
 
 namespace cf {
-// Draws the glints that mark item drops. Registered as a render callback on
-// gmScene; retail's RTTI base list names IScnRender.
+// Draws the glints of items on the map. Registered as a render callback of gmScene.
 class CfHikariItemManager : public IScnRender {
 public:
     CfHikariItemManager();

@@ -23,8 +23,7 @@ CfSpawnPose::CfSpawnPose(const ml::CVec3& pos, f32 angle, int type, int index, f
     mCheckSlope = 0;
 }
 
-// 0x38: dispatch the pose routine selected by the info record's move-type
-// index through the retail ptmf table (r12 = &entry, r3 = info, r4 = arg).
+// Finds the place by the function for mType.
 int cf::CfSpawnPose::place(ml::CVec3* poseArg) {
     typedef int (cf::CfSpawnPose::*PoseFn)(ml::CVec3*);
     static PoseFn sPoseFns[] = {

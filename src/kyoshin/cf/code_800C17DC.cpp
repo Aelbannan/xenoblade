@@ -7,14 +7,10 @@
 
 void defaultTextCallback(void);
 
-/// Classify one decoded char stream: report whether the bytes at `str` form a
-/// plain char (type 1), a two-byte sequence (type 2) or a newline/end (type 3),
-/// and how many source bytes to consume.  Returns the decoded character (for a
-/// two-byte char that is the combined 16-bit value).
-// Shift-JIS byte classification.  A leading byte is 0x81-0x9f or 0xe0-0xef
-// (warps to (c+0x7f)<=0x1e and (c+0x20)<=0xf); a trailing byte is 0x40-0x7e or
-// 0x80-0xfc.  Materialised so MWCC emits the bitmath booleanize for the second
-// (wrap-around) range rather than a second branch.
+// Decodes the character at `str`: type 1 for one byte, 2 for a two-byte Shift-JIS character, 3 for the end of the line
+// or of the text, and its length in bytes. Returns the character.
+// Lead bytes are 0x81-0x9f and 0xe0-0xef, trail bytes 0x40-0x7e and 0x80-0xfc. The test of the second range is returned
+// as a value: an if changes the code.
 static int isLeadByte(unsigned char c) {
     int r;
     if ((unsigned char)(c + 0x7f) <= 0x1e) {
@@ -63,12 +59,9 @@ int decodeSjisChar(const char* str, int* type, int* len) {
     return (unsigned char)str[0];
 }
 
-/// Split a cue-script line into words, storing a pointer to each word start in
-/// `out`.  Words begin at a letter (A-Z/a-z) or a two-byte char and are
-/// separated by spaces/tabs; `#` and `//` start a comment that ends the line.
-/// The source buffer is modified in place (separators become NUL).  Returns the
-/// number of words.  (`maxLen` is accepted for ABI/register setup but unused.)
-/// name-guess: splitLineIntoWords describes the in-place split above.
+// Splits a line of the script into words and stores a pointer to each in `out`. Words begin at a letter or a two-byte
+// character and end at a space or tab; `#` and `//` start a comment. The buffer is changed: the separators become 0.
+// Returns the number of words, maxLen is not used. name-guess
 int splitLineIntoWords(char* str, char** out, int maxLen) {
     int count = 0;
     char* s = str;
@@ -141,13 +134,8 @@ int CmTextProc::ReadWord(char* out, int maxLen) {
 }
 
 
-/// Register a (filename-hash, id, seq) entry into the table set selected by
-/// `key` (0-5). `name` is hashed via parseTokenFile; `value` (optional) is an
-/// atoi-able id.  `key==0` writes the single-entry base set.
-///
-/// Known residual vs retail: shape and size now match (per-arm
-/// `this->buf` reload, `stwux` key==0 arm); only register coloring differs
-/// (retail keeps `id` in r0 and the counter in r3/r4).
+// Enters a file name with an id into the table that the key (0-5) selects; key 0 has a single entry. `value` is an
+// optional number.
 void CmTextProc::RegisterEntry(int key, const char* name, const char* value) {
     u32 hash = parseTokenFile(name);
     if (hash == 0) return;
@@ -208,7 +196,6 @@ void CmTextProc::ParseTextBuffer(const char* text, CmTextTable* buf) {
     this->cursor = text;
     char* names[0x10];
     for (;;) {
-        // Token buffer sits high in the frame in retail.
         char token[0x100];
         if (!ReadWord(token, 0xff)) return;
         // Comment markers: '#' starts a comment, as does '//'.
@@ -232,8 +219,7 @@ void CmTextProc::ParseTextBuffer(const char* text, CmTextTable* buf) {
 }
 
 
-// Variadic prologue dump: on entry MWCC spills every register-argument into
-// this frame so callers can read them back out of memory. Empty body.
+// Prints nothing.
 void textDebugPrint(...) {}
 
 
@@ -271,34 +257,18 @@ void dispatchTextCallbacks() {
 
 
 
-// Default no-op callback stored in the callback table at sCmTextCallbackTable.
-// Called by dispatchTextCallbacks when it iterates the callback array and a slot has no
-// registered handler.  The empty body corresponds to a single blr instruction.
+// Entry of sCmTextCallbackTable for slots without a function.
 void defaultTextCallback(void) {}
 
 
 // ---------------------------------------------------------------------------
 
-// ---------------------------------------------------------------------------
-// Retail .bss (0x38): the parser-state record and the 0x28 callback table,
-// both already typed in include/kyoshin/cf/code_800C17DC.hpp.
-// name-guess: no real retail name at 0x805739E8 (JP lbl_805739E8 is a string label);
-// this 0x10-byte record is the CmTextProc used by parseTextTable.
+// name-guess: the parser of parseTextTable.
 CmTextProc sCmTextParseState;
-// name-guess: no real retail name at 0x805739F8 (JP __vt__9CMdlMouth is a different
-// 0x10-byte .data object); this 0x28-byte record owns the callback array/flags.
+// name-guess
 Unk805739F8 sCmTextCallbackTable;
 
-// ---------------------------------------------------------------------------
-// Retail .sdata2 (0x28): MWCC pools the six scenario-keyword string literals
-// from the dispatch table below at 0x00/0x04/0x08/0x0C/0x14/0x1C in first-use
-// order, with the padding after "effect" and "mapse" emitted by the compiler;
-// no separate string definitions are needed.
-
-// ---------------------------------------------------------------------------
-// Retail .data owned by this TU (0x30): the scenario-keyword dispatch table.
-// name-guess: no real retail name at 0x8052A528 (JP has no object at this address);
-// this is the six-entry scenario keyword dispatch table used by ParseTextBuffer.
+// name-guess: keywords of the script and their functions (ParseTextBuffer).
 TextKeyword sCmTextKeywords[6] = {
     { "chr", 0x0 },
     { "anm", 0x1 },

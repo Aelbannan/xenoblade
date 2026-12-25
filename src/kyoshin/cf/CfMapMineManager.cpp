@@ -24,14 +24,13 @@
 #include "kyoshin/CMainMenu.hpp"
 #include "kyoshin/cf/CfRes.hpp"
 
-// Retail RTTI names reslist<cf::CfMapMineManager::MinePoint>.
 typedef cf::CfMapMineManager::MinePoint MinePoint;
 typedef _reslist_node<MinePoint> MineNode;
 typedef reslist<MinePoint>::iterator MineIter;
 using cf::CfMapMineManager;
 
-// Times a freshly spawned point of list row `row` can be mined. Retail only has the inlined
-// copies; "cnt_min" and "cnt_max" open the string pool, so it was compiled before them.
+// Times a freshly spawned point of list row `row` can be mined. Inlined everywhere, the copy here is stripped.
+// Evidence: "cnt_min" and "cnt_max" open the string pool.
 int CfMapMineManager::rollCount(u32 row) {
     BdatHeader* file = cf::CfBdat::getCurMineList();
     int min = getBdatStringColumnValue(file, "cnt_min", row).b;
@@ -420,8 +419,8 @@ void CfMapMineManager::UpdateMsgRing() {
     }
 }
 
-// Play sound `id` a little later. Retail only has the inlined copy in UpdateAll; its 25.0f
-// comes before UpdateAll's own constants, so the function was compiled ahead of it.
+// Play sound `id` a little later. Inlined into UpdateAll, the copy here is stripped. Evidence: its 25.0f stands in the
+// pool in front of the constants of UpdateAll.
 void CfMapMineManager::delaySound(u16 id) {
     for (MineSoundTimer* timer = mSnd.begin(); timer != mSnd.end(); timer++) {
         if (timer->mId == 0) {
@@ -456,7 +455,7 @@ static inline void minePoint(MinePoint* pt) {
                                         pt->mFlagId).b);
 }
 
-// Play the delayed sounds whose time is up (name-guess: retail only has the inlined copy).
+// Play the delayed sounds whose time is up. name-guess: inlined everywhere.
 inline void CfMapMineManager::UpdateSounds() {
     f32 dt = cf::CfRes::getScene()->getFrameDelta();
     for (MineSoundTimer* timer = mSnd.begin(); timer != mSnd.end(); timer++) {

@@ -1,6 +1,3 @@
-// Auto-scaffolded catalog TU for kyoshin/cfsys/CfObjectImplPc
-// Replace stubs with high-level C/C++ during decomp.
-
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/cf/voice/CCharVoiceMan.hpp"
 #include "kyoshin/cf/CActParamAnimGame.hpp"
@@ -35,19 +32,7 @@
 #include "kyoshin/CUICfManager.hpp"
 #include "kyoshin/cf/CfRes.hpp"
 
-// TU-local C-ABI import (moved out of CfObjectImplPc.hpp so that header stays
-// co-includable with kyoshin/cf/object/CfObjectMove.hpp). Only this TU uses it.
-// mDriver / mActor seen through this TU's views. Retail has one driver and
-// one actor class behind these members; the per-TU views are not unified yet,
-// so each use goes through a cast (no caching: retail reloads the member per
-// use).
-
-// 0xE4 and feeds its result + sub-fields into CCharEffect::init, binds the +0x28
-// holder to the battle object's +0x3E9C sub-object, and when the +0x70 token
-// formats with entry id 7, allocates + constructs a CPcEffect07 whose +4
-// pointer becomes field_378. Finally resets the battle object's idle flag
-// word (vtable 0x27C result) and notifies the +0x3E9C sub-object (vtable
-// 0x20C) when the battle id at +0x3F28 is 1.
+// Sets up the effects and the voice of the character; character 7 gets a manager for its effects (CPcEffect07).
 void cf::CfObjectImplPc::initFields()
 {
     CfObjectImplMove::initFields();
@@ -134,7 +119,7 @@ void cf::CfObjectImplPc::onBattleChange()
         int counts[6] = {0, 0, 0, 0, 0, 0};
         u32 statusIds[6] = {0x125, 0x126, 0x127, 0x128, 0x129, 0x12A};
         for (int i = 0; i < 3; i++) {
-            switch (CPcEffect07::getSlotEffectId(i)) {
+            switch (CPcEffect07::getType(i)) {
             case 6:
                 counts[0]++;
                 break;
@@ -178,10 +163,7 @@ void cf::CfObjectImplPc::onBattleChange()
                             pl->startAct(5, 0, -1, 1);
                         }
                     }
-                    // Retail leaves h58's scope straight to the recount
-                    // (dtor, then b to the tail): the one jump that skips
-                    // the revive gates below. An inlined helper with a
-                    // return reorders the holder dtor actions in extab.
+                    // No revive after a game over: this jump skips the part below.
                     goto L_recount;
                 }
             }
@@ -323,9 +305,7 @@ void cf::CfObjectImplPc::sweepMoveEffects()
     if (gmScene->getFrameDelta() == 0.0f) {
         return;
     }
-    // NOTE: field_18 is deliberately never cached in a local - retail
-    // reloads it (lwz 0x18(r31)) at every use and consumes the embedded
-    // mSub via update-form loads.
+    // mActor is read again at every use, a local changes the code.
     if (mActor->CObjectParam_getTargetId() != 0) {
         // Current target invalid: fall back to the actor behind its id.
         // Sync proceeds silently only when the actor exists, its validity
@@ -343,9 +323,7 @@ void cf::CfObjectImplPc::sweepMoveEffects()
         mActor->dispatchItemLoad(0x800000);
     }
 
-    // Flag ladder: 0x803 must pass; 0x400000 short-circuits past 0x800000.
-    // Each check keeps its own id local (retail uses a distinct stack slot
-    // per store) and re-reads field_18 into a callee-saved local per use.
+    // One local for each test, as each id has a stack slot of its own.
     if (mActor->hasActorStatus(0x803) == 0) {
         return;
     }
@@ -948,12 +926,8 @@ void cf::CfObjectImplPc::driveTransition(CActParamAnim* src, u32 kind, const CAc
     }
 }
 
-// Battle-actor scan: raises/clears the battle flags, enumerates actors into a
-// scoped list notifying each via vtable 0x2C4, then syncs the battle object's
-// action target id (vtable 0x4C/0x50 on the +0x3E9C sub-object) against the
-// enumerated list or the player's current target. Early exits skip the tail
-// (ObjPc_BattleStartEffects_891C + vtable 0x80); retail relies on leftover registers for the
-// "return" value, hence void.
+// Enters all enemies in reach into the hate table and, when the character has no target, gives it the first free one or
+// that of the leader.
 void cf::CfObjectImplPc::sweepReposition()
 {
     mActor->mObjectState->clearStateFlags8(0x400000);
@@ -964,8 +938,6 @@ void cf::CfObjectImplPc::sweepReposition()
         holder.get()->startEnumObjects(0x80000002, 0);
         ml::CVec3* startPos = dispatchObjectFunc23();
         holder.get()->sortEntriesByDistance(startPos);
-        // Unrotated in retail (init; b cond; body; incr; cond) - kept as a plain
-        // while since MWCC emits identical bytes either way.
         u32 i = 0;
         while (i < holder.get()->mObjList.mCount) {
             cf::CfObjectActor* obj = getObjectActor(
@@ -1259,7 +1231,7 @@ void cf::CfObjectImplPc::resetStateDriver()
     }
     if ((mActor->getMoveAt(0))->mArts != 0) {
         if ((mActor->getMoveAt(0))->mArts->mStType != 0) {
-            // Named local forces retail's mr-copy of the fresh query result.
+            // The local is needed, passing the result on directly changes the code.
             cf::CActorMove* res = mActor->getMoveAt(0);
             gatePresent(res->mArts->mStType);
         }
@@ -1273,31 +1245,26 @@ void cf::CfObjectImplPc::resetStateDriver()
     }
     mActor->clearStatusId(0xf);
     mActor->clearEntriesByMask(0x100);
-    // Retail loads lis r4, 0x40 / 0x80 -> flag words 0x400000 / 0x800000.
     mActor->mObjectState->clearStateFlags8(0x400000);
     mActor->mObjectState->clearStateFlags8(0x800000);
     mActor->CObjectParam_setTargetId(0);
 
-    // Zero held in a local: retail keeps it in r30 across the three stores.
-    s32 cleared = 0;
     s32 enable = 1;
-    mActor->mOrderTargetId = cleared;
+    mActor->mOrderTargetId = 0;
     mActor->ring.mFlags &= 0xFFEF;
     cf::CAIAction* blk = &static_cast<cf::CAIAction&>(*mActor);
     blk->mRequestedSet = enable;
     blk->ring.mSet = enable;
     blk->clearTrailer();
-    // One reload for both stores (retail shares the field_18 load here).
+    // One reference for both calls, two reads of mActor change the code.
     cf::CAIAction& blk2 = *mActor;
-    blk2.ring.queue.mSize = cleared;
-    blk2.ring.queue.mFront = cleared;
+    blk2.ring.queue.mSize = 0;
+    blk2.ring.queue.mFront = 0;
     mActor->clearAllMoves();
     if (mActor->mDataIndex == 7) {
         CPcEffect07::dropPending(0);
     }
     if (mActor->isDead() == 0) {
-        // Landing/state change: rescale via the table entry selected by the
-        // s16 offset, converted through MWCC's uint->double path.
         if (mActor->getTensionLevel() == 4) {
             mActor->setTensionLevel(3);
             mActor->setTensionValue(mActor->getTensionGauge()->getStageLength());
@@ -1308,16 +1275,9 @@ void cf::CfObjectImplPc::resetStateDriver()
     }
 }
 
-// Event dispatch (ObjPc_EventDispatch_9A20): gate on the event id, run the arts-command
-// path for ids 0xEA/0xF0/0x10A, then chain-gauge handling and the +0x290
-// notification pipeline.
-// Field accesses are deliberately not cached (no local id/obj copies): retail
-// holds self in r30 and evt in r31 and reloads field_18 / field_0C per use.
+// Starts what belongs to a new status. mActor and the entry are read again at every use, locals change the code.
 void cf::CfObjectImplPc::dispatchStart(const cf::CBattleStateEntry* param)
 {
-    // Flat short-circuit form reproduces retail's single beq-skip of the
-    // whole gate block: the +0x2E word is a 0 = run gate (retail branches to
-    // the body when it is zero).
     if (isBattleEventKind1(param->mId) != 0 && (param->mGroup == 0 || (param->mFlags & 2) != 0)) {
             cf::CBattleManager::getInstance()->applyTensionEvent(mActor, 0, 0x15, 0);
     }
@@ -1356,8 +1316,7 @@ void cf::CfObjectImplPc::dispatchStart(const cf::CBattleStateEntry* param)
             break;
         }
     }
-    // Chain-gauge accounting is independent of the chain-membership test:
-    // retail's skip for "already in chain" lands on this block, not past it.
+    // Counted for actors that are already in the chain, too.
     s32 gauge;
     if (mActor->getStatusTable() != 0 && mActor->getStatusTable()->GetSum(0x63, &gauge) != 0 &&
         isBattleEventKind3(param->mId)) {
@@ -1474,7 +1433,6 @@ void cf::CfObjectImplPc::gatePresent(u32 param)
 // +0x3E9C sub-object (vtable 0x20C), then forward the args to gateEventCmd__Q22cf16CfObjectImplMoveFUl.
 void cf::CfObjectImplPc::gateEventCmd(u32 param)
 {
-    // Retail loads lis r3, 0x400 -> the flag word passed is 0x04000000.
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000) != 0) {
         return;
     }

@@ -15,10 +15,7 @@
 namespace cf { class CfResPcImpl; }
 // mtl::MemManager::allocate is declared once by monolib/util/MemManager.hpp.
 
-// NOTE: retail keeps the virtual-call result in r3 across the second arg's
-// address computation, so the value is the FIRST declared parameter.
-// getInstance__Q22cf14CBattleManagerFv is declared by kyoshin/cf/CBattleManager.hpp
-// (pulled in via CAIAction.hpp).
+
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 void fireLvUpMode4(u32 actorId);              // CMenuLvUp.cpp
 void fireLvUpCombo(u32 actorId, u32 learned); // CMenuLvUp.cpp
@@ -30,10 +27,6 @@ extern u16 gmMapId;
 extern u16 gmAreaId;
 // cf::CfSoundMan lives on kyoshin/cf/CfSoundMan.hpp (single definition;
 // include it where playActorSound is needed).
-
-// Dtor vtable restores use direct *(void**) stores (same layout as former CfPcVt).
-// Deleted CfPcVt pad; the shared struct is gone - both ctor and dtor write
-// the four retail pointers directly.
 
 namespace cf {
     //size: 0x45C4 (code_800B06A4 allocates 0x45C4 for new CfObjectPc)

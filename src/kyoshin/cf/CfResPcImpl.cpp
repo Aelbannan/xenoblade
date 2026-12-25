@@ -916,8 +916,6 @@ void cf::CfResPcImpl::reloadStateMachine() {
     if (flags6C & cf::CfObject::LOAD_REQUEST) {
         int ok = 1;
         if (parent->mKindFlags & cf::CfObject::KIND_PC) {
-            // The parent is the CfObjectMove subobject of an actor; the
-            // downcast carries the retail null-guarded subi.
             if (static_cast<cf::CfObjectActor*>(parent)->isDead() != 0) {
                 ok = 0;
             }

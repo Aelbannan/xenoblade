@@ -1,5 +1,3 @@
-// Auto-scaffolded catalog TU for kyoshin/cf/code_800F42AC
-// Replace stubs with high-level C/C++ during decomp.
 #include "kyoshin/cf/CfCamSymbols.hpp"
 #include "kyoshin/code_800B06A4Api.hpp"
 #include <string.h>
@@ -105,8 +103,7 @@ int cf::CVisionSub::getVisionDamage() {
 int cf::CVisionSub::isDistinctFrom(cf::CfObjectActor* actor) {
     void* target = (void*)mTargetId;
     int result = 0;
-    // Pointer compare keeps the call result as the left cmplw operand; an
-    // integer compare is commuted by MWCC (retail: cmplw r3, r30).
+    // Compared as pointers, a comparison as u32 changes the code.
     if ((void*)actor->CObjectParam_getTargetId() != target && (void*)actor->mObjectId != target)
         result = 1;
     return result;

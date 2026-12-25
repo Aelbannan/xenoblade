@@ -7,15 +7,13 @@
 
 class CActInput;
 
-// Root of the cf::CfObjectImpl family (see CfObjectImpl.hpp). Its own header:
-// retail's CfGameManager emits this class's RTTI after IObjectInfo's, and MWCC
-// emits them in reverse declaration order, so IObjectInfo is declared later.
+// Root of the drivers of an object (see CfObjectImpl.hpp). A header of its own, as IObjectInfo has to be declared
+// behind it: that gives the order of the RTTI in CfGameManager.cpp.
 namespace cf {
 
 struct CBattleStateEntry;
 
-// name-guess: slot names follow the retail symbols of the bodies that fill
-// them in the CfObjectImplMove vtable (+0x2C..+0xB0).
+// name-guess: the slots are named after the functions that override them in CfObjectImplMove (+0x2C to +0xB0).
 class CfObjectImpl : public IActParamEvent {
 public:
     CfObjectImpl() : mObject(0), mFlags(0) {}
@@ -40,8 +38,8 @@ public:
     virtual void dispatchObjectFunc56() { mObject->getHeight(); } // +0x5C
     virtual void dispatchObjectFunc46(CActInput* arg) { mObject->setController(arg); } // +0x60
     virtual void dispatchObjectFunc48() { mObject->getController(); } // +0x64
-    // Two overload sets, this one and clearObjectFlags: retail emits their members in declaration
-    // order, and all other virtuals of the class in reverse. name-guess
+    // name-guess: two sets of overloads, this one and clearObjectFlags. Their members are emitted in the order of
+    // declaration, all other virtuals of the class in reverse.
     virtual ml::CMat34* getNodeMatrix(const char* name) { return mObject->findNodeMatrix(name); } // +0x68
     virtual ml::CMat34* getNodeMatrix(u32 idx) { return mObject->getNodeMatrix(idx); } // +0x6C
     virtual void rebindHandler(u32 id) = 0; // +0x70

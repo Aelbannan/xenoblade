@@ -1,11 +1,9 @@
-// kyoshin/plugin/CBdat: bdat table registry and column queries.
-// (File name is ours: no retail evidence for it.)
+// The loaded bdat files and the search in their columns. The name of this file is a guess.
 
 #include "kyoshin/plugin/ocBdat.hpp"
 #include <string.h>
 
-// name-guess: .bss table at 0x805705D0 holding the seven registered BDAT
-// name-index tables; the retail object has eight 4-byte slots.
+// name-guess: the seven loaded files; there is room for eight.
 BdatNameIndexHdr* sBdatTables[8];
 
 CBdat* CBdat::getInstance() {
@@ -56,9 +54,7 @@ BdatHeader* CBdat::getFP(const char* pName) {
             hi = hdr->count;
             while (lo < hi) {
                 mid = (lo + hi) / 2;
-                // Parenthesised (mid*4 + 8) makes MWCC form the address as
-                // add rD, scaled, base (retail operand order); hdr->offsets[mid]
-                // would emit add rD, base, scaled (one-byte diff).
+                // Written as an address with the sum in brackets, an index into the array changes the code.
                 entry = base + *(u32*)(base + (mid * 4 + 8));
                 table = reinterpret_cast<BdatHeader*>(entry);
                 cmp = strcmp(entry + table->nameOff, pName);

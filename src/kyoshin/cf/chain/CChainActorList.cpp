@@ -55,7 +55,7 @@ namespace cf {
 
     CChainActorList::~CChainActorList(){
         ClearAll();
-        // Retail clears the ring once more before releasing the node array.
+        // The list is cleared once more before its nodes are freed.
         mChainActorList.clear();
         // Release the node array through the real reslist API.
         mChainActorList.destroy();
@@ -90,8 +90,7 @@ void cf::CChainActorList::SweepDeadActors() {
         if (isLiveObject(static_cast<cf::CfObjectMove*>(obj0)) == 0) {
             cf::CChainActor* actor = node->mItem;
             actor->detach();
-            // Pass the node's own item slot so the inlined remove compares
-            // curr->mItem against a re-read r30->mItem (retail shape).
+            // The item of the node is passed by reference, a copy changes the code.
             mChainActorList.remove(node->mItem);
             node = node->mPrev;
         }
@@ -168,8 +167,7 @@ int cf::CChainActorList::RemoveActor(u32 key) {
         cf::CChainActor* actor = node->mItem;
         if (key == (u32)actor->mObj) {
             actor->detach();
-            // Pass the node's own item slot: the inlined remove re-reads
-            // node->mItem each iteration (retail keeps the node in r31).
+            // The item of the node is passed by reference, a copy changes the code.
             mChainActorList.remove(node->mItem);
             return 1;
         }

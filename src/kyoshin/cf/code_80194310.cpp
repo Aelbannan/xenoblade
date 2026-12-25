@@ -1,8 +1,4 @@
-// TU: kyoshin/cf/code_80194310
-// cf::UnkClass_80192BF4 - battle timer/accumulator block owned by
-// cf::CBattleManager (+0x19C). Sits between CMenuPTState and CPartsChange in
-// the retail link order (after CMenuPTState's this-adjusting thunks, so it is
-// a separate translation unit).
+// cf::UnkClass_80192BF4, a gauge with a timer that CBattleManager has at 0x19C. A file of its own.
 
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "monolib/scn/CScn.hpp"
@@ -64,8 +60,6 @@ static inline bool hasPtStateActor() {
     // List handle is re-fetched twice per iteration (count check + element
     // fetch); never cached in a register across calls.
     while (holder.get()->mObjList.mCount > i) {
-        // Test-before-copy shape: retail tests r3 straight from the call,
-        // copies it, then subtracts the record offset when non-null.
         actor = (u8*)holder.get()->getObjectAt(i);
         if (actor != nullptr) {
             actor -= 0x3e9c;
@@ -85,15 +79,12 @@ static inline bool hasPtStateActor() {
 // NOTE: the element address is (elem - 0x3e9c) + 8, i.e. the status getter is
 // invoked on a fixed header offset within the battle-actor record.
 void cf::UnkClass_80192BF4::updateTimer() {
-    // Written as a '>' guard so MWCC tests the GT bit (plain bge-style skip),
-    // matching retail; '<' forms emit an extra cror.
+    // Written with `>`, the test with `<` changes the code.
     if (field_0x04 > 0.0f) {
         bool found = hasPtStateActor();
         if (!found) {
-            // No matching actor: decay the timer; when it crosses the threshold,
-            // reset the block.
-            // The product is materialized separately -- writing it as one
-            // expression makes MWCC contract to fnmsubs, which retail lacks.
+            // No such actor: the time runs down, at the end the block is reset. The product is a statement of its own,
+            // in one expression it changes the code.
             f32 decay = 0.033333335f * gmScene->getFrameDelta();
             field_0x04 -= decay;
             if (field_0x04 <= 0.0f) {

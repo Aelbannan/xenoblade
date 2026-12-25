@@ -73,8 +73,7 @@ private:
 
 public:
 
-    // name-guess: retail .sbss singleton (US/EU lbl_eu_80664A10; JP unnamed),
-    // set by the creator and cleared by CHelpManager::destroy.
+    // name-guess: the only instance, set by the creator and cleared by CHelpManager::destroy.
     static CHelpManager* sInstance;
 };
 
@@ -89,6 +88,5 @@ struct CHelpTableEntry {
 
 } // namespace cf
 
-// Battle-manager hooks.
 namespace cf { class CfObjectActor; }
 

@@ -1,6 +1,3 @@
-// Auto-scaffolded catalog TU for kyoshin/plugin/pluginSnd
-// Replace stubs with high-level C/C++ during decomp.
-
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/code_801A929C.hpp"
 #include "kyoshin/harness_catalog.hpp"
@@ -11,11 +8,7 @@
 
 extern u8 gSoundSystemInitFlag;   // camera-position registered flag (.sbss)
 
-// Script command: play a BGM track.  Arg 1 is the file name, arg 2 a fixed-
-// point fade time (scaled by 4096.0f), arg 3 an optional loop/clear
-// flag that defaults to false when omitted.
-// MWCC emits the int->float magic from the ordinary casts in this TU's
-// literal pool.
+// Plays a BGM file: its name, a fade time in fixed point and optionally a flag (default off).
 int playBgm(VMThread* pThread) {
     const char* name = vmArgStringGet(2, vmArgPtrGet(pThread, 1));
     int fixed = vmArgFixedGet(3, vmArgPtrGet(pThread, 2));
@@ -174,9 +167,7 @@ int setVolBgm(VMThread* pThread) {
     return 0;
 }
 
-// Script command: play a character voice.  Arg 1 is the voice name; when
-// present it is truncated to 10 chars and recombined via the retail format
-// string before playback.
+// Plays a voice. Of the name the first 10 characters are used.
 int playVoice(VMThread* pThread) {
     const char* str = vmArgStringGet(2, vmArgPtrGet(pThread, 1));
     ml::FixStr<128> buf;
@@ -192,9 +183,7 @@ int playVoice(VMThread* pThread) {
     return 0;
 }
 
-// Script command: stop a character voice.  Arg 1 is the voice name; when
-// present it is truncated to 10 chars and recombined via the retail format
-// string, otherwise a null name stops any active voice.
+// Stops a voice, without a name any that is playing. Of the name the first 10 characters are used.
 int stopVoice(VMThread* pThread) {
     const char* name;
     if (vmArgOmitChk(pThread, 1) != 0) {
@@ -289,9 +278,6 @@ int playSeMap(VMThread* pThread) {
     }
     int fadeInt = (int)fade;
     if ((gmGameFlags & 0x100) == 0) {
-        // volume must be computed before fadeFrames: MWCC allocates the
-        // int->float conversion slots in this order (vol -> 0x8/0xc,
-        // fade -> 0x10/0x14), matching the retail schedule.
         float volume = (float)volInt / 4096.0f;
         int fadeFrames = (int)((float)fadeInt / 4096.0f);
         u16 handle = cf::CfSoundMan::playActorSound(1, id, fadeFrames, 1, volume);
@@ -383,9 +369,7 @@ int clearCamPos(VMThread* pThread) {
     return 0;
 }
 
-// name-guess: retail .data:0x805333F8 is an anonymous PluginFuncData table of
-// command names and entry points; no name exists for it in any region's
-// symbols.txt.
+// name-guess
 static PluginFuncData sSndPluginFuncs[] = {
     { "playBgm", playBgm },
     { "stopBgm", stopBgm },

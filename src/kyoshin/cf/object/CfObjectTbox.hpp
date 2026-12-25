@@ -21,8 +21,7 @@ namespace cf {
     // name-guess: forwards to the Tbox impl's syncChildState.
     void syncChildState(s16 flag);
     TboxInfo* getTboxInfo() { return &mTbox; }
-    // Box record setters (inline: gmCreateTbox calls them out of line and
-    // retail emits the copies right after it, in call order).
+    // Settings of the box, for gmCreateTbox.
     void setTboxId(u32 id) { mTbox.mObjectId = id; }
     void setTboxTag(u32 tag) { mTbox.mTag = tag; }
     void setTboxRow(u32 row) { mTbox.mRow = row; }

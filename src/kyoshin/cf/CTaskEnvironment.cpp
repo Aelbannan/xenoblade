@@ -1,5 +1,3 @@
-// Auto-scaffolded catalog TU for kyoshin/cf/CTaskEnvironment
-// Replace stubs with high-level C/C++ during decomp.
 
 #include "kyoshin/harness_catalog.hpp"
 #include "monolib/scn/CScn.hpp"
@@ -15,17 +13,6 @@
 #include "nw4r/math/math_triangular.h"
 #include <new>
 
-// ---------------------------------------------------------------------------
-// Retail data-slice definitions owned by this TU (splits.txt: .data
-// 0x80526390-0x80526418, .rodata 0x804FB098-0x804FB0C8, .sdata
-// 0x806619C8-0x806619D8, .sbss 0x80663D58-0x80663D60). MWCC emits no data
-// for this TU (the C++ vtable key functions are free-function entry
-// points), so the vtables/base tables, RTTI names, typeinfo
-// pairs and manager pointer are defined here explicitly in retail order.
-// Unspeakable CTTask<> template slots are zero here and injected by
-// UNIT_RULES["CTaskEnvironment.o"] inject_relocs (CTaskManager precedent).
-// ---------------------------------------------------------------------------
-
 CTaskEnvironment* spTaskEnvironmentManager = 0;
 
 // Light and fog colours for the times of day.
@@ -40,9 +27,6 @@ static ml::CCol4 sDuskFogColor2(0.6f, 0.35686275f, 0.35686275f, 1.0f);
 static ml::CCol4 sNightFogColor(0.09803922f, 0.101960786f, 0.14901961f, 1.0f);
 static ml::CCol4 sAmbientColor(0.5019608f, 0.5019608f, 0.5019608f, 1.0f);
 
-// Retail constructs CTaskEnvironment through a C-linkage out-of-line ctor
-// entry point taking (self, arg) and returning self (CSysWinSave /
-// CREvtModelMap precedent). noinline keeps the create-site call a real bl.
 CTaskEnvironment::CTaskEnvironment(CProcess* pArg) {
     CScn* scene = static_cast<CScn*>(pArg);
     mScene = scene;
@@ -90,22 +74,13 @@ CTaskEnvironment::~CTaskEnvironment() {
 
 CTaskEnvironment* CTaskEnvironment::getInstance() { return spTaskEnvironmentManager; }
 
-// Build the environment lights: two CTimeLightGrp groups from the work heap
-// (constructed with the scene as parent), then colour/ambient/directional
-// lights registered into scene-manager slots, and finally copy the world clock
-// into +0x90..+0xA4. (Retail keeps this as an unmangled C entry point taking
-// the task.) No float is held live across a call here - every colour/direction
-// vector is materialised on the stack by its ctor - so retail needs no FP
-// callee-saves.
+// Creates the lights; all but the one of the indoor lights go into one of the two groups.
 void CTaskEnvironment::BuildLights() {
     mScene->getVirtualLight()->reset(0);
 
     mLightGrp0 = new (mScene->getAllocHandle()) CTimeLightGrp(mScene);
     mLightGrp1 = new (mScene->getAllocHandle()) CTimeLightGrp(mScene);
 
-    // Each colour/direction vector is an unnamed temporary at the call site:
-    // MWCC materialises temporaries into caller-stack slots (best of the
-    // shapes tried; ctor-arg load order still differs from retail by a swap).
     mLgtDC = mScene->getVirtualLight()->createAmbient(&mScene->getVirtualLight()->mIndoorLights,
         ml::CCol4(0.5f, 0.5f, 0.5f, 1.0f), 1.0f);
     mLgtDC->mTintLocked = 1;

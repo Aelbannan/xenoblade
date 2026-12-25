@@ -11,10 +11,7 @@ namespace cf {
 
 class CfObjectMove;      // kyoshin/cf/object/CfObjectMove.hpp
 
-// Slot entry returned by CfSoundMan::touchSlotById (CfSoundMan slot lookup); +0x00 holds
-// the active sound object, which playSound calls SetPlayerPriority on.
-// cf::CfResObjImpl - plain-object resource impl (retail __vt__ at .data
-// 0x80530F44: RTTI + 0 + 25 slots; base list names cf::CfResImpl).
+// Resource driver of a plain object.
 class CfResObjImpl : public CfResImpl {
 public:
     CfResObjImpl(CfObjectMove* parent);

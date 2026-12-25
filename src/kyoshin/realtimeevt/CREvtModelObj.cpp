@@ -641,8 +641,7 @@ void CREvtModelObj::stepSetup() {
     mCallback = static_cast<EvtStep>(&CREvtModelObj::stepUpdate);
 }
 
-// CScnItemModel slot 0x78 default: retail keeps this TU's copy (see
-// CScnItemModel.hpp).
+// This copy of the function is emitted here (see CScnItemModel.hpp).
 void CScnItemModel::bindResource(CScnItemModel* parent) {}
 
 void CREvtModelObj::stepUpdate() {

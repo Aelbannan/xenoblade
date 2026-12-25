@@ -1,11 +1,4 @@
-// TU: kyoshin/realtimeevt/CREvtModel
-// Class: cf::CREvtModel (derives from cf::CREvtObj, kind 3) - base of the
-// realtime-event model objects (map / object / pc models).
-//
-// Emits the CREvtModel vtable and base list, and,
-// through the dynamic_cast in setupShadow, the weak type_info of
-// CScnMaruShadowNw4r / IScnPolyShadow (base list 0x80531670). getModel and
-// load are defined in CTaskREvtSequence.cpp (retail text order).
+// Base of the models of an event. Two of its virtuals are defined in CTaskREvtSequence.cpp.
 
 #include "nw4r_g3d.mch"
 #include "kyoshin/realtimeevt/CREvtModel.hpp"

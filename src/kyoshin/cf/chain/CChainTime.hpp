@@ -37,4 +37,5 @@ namespace cf {
 // TU-private imports for kyoshin/cf/chain/CChainTime.cpp (moved out of the public
 // CChainTime.hpp, which keeps the classes).
 
+
 namespace cf { class CBattleManager; }

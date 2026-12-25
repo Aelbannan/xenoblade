@@ -59,8 +59,8 @@ struct CAIActionTable {
 struct CAIActionRing {
     CAIActionRing() : mFlags(0) {}
     bool testFlag(u16 mask) const { return (mFlags & mask) != 0; }
-    // name-guess. Retail numbers the locals of fixed_ring::erase in the opposite order here
-    // and in CVision, which calls it directly: here there is one more inline call around it.
+    // name-guess. Retail numbers the locals of fixed_ring::erase in the opposite order here and in CVision, which calls
+    // it directly: here it goes through one more inline function.
     void erase(int index) { queue.erase(index); }
 
     // name-guess: which of the sets 1..10 of actions is used (AI_ACTION_SET_*, CAIActionEntry::mSet).
@@ -71,11 +71,7 @@ struct CAIActionRing {
     CAIActionEntry entries[160]; // 0x218 (CAIAction+0x21C) .. +0xAD8 (160 * 0xE)
 };
 
-// CAIAction has the real retail vtable: RTTI, a zero word, then the two
-// virtual functions declared below. Keeping the class polymorphic lets MWCC
-// emit __vt__Q22cf9CAIAction and its RTTI here; the constructor no longer
-// installs a hand-written table pointer.
-// size: 0xB1C
+// Chooses the actions of an actor in battle. Size 0xB1C.
 class CfObjectActor;
 
 class CAIAction {
@@ -121,9 +117,7 @@ public:
     u32 mOrderTargetId; // 0xB18 name-guess: object the player ordered this actor to attack (CtrlRemote.cpp), 0 = none
 };
 
-// Inline in retail (weak copies in CfObjectEne.cpp and wherever else a
-// CAIAction owner is destroyed): the body is the inlined destruction of the
-// ring member and its slot queue.
+// Inline: copies stand in every file that destroys one (CfObjectEne).
 inline CAIAction::~CAIAction() {}
 
 } // namespace cf

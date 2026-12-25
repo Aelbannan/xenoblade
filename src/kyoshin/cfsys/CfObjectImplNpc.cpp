@@ -7,13 +7,13 @@
 // NPC-kind move implementation: a CfObjectImplMove with the NPC effect table
 // at +0x68 and a talk-level index at +0x368.
 
-// name-guess: retail .data pointer table names the ten NPC resource keys.
+// name-guess: names of the ten files of an NPC.
 const char* NpcResNames[10] = {
     "np02030", "np63010", "np66010", "np67010", "np71010",
     "np73010", "np76010", "np77010", "np81010", "np45080",
 };
 
-// name-guess: retail .rodata table holds the ten NPC talk volume levels.
+// name-guess: the ten volumes of the talk of an NPC.
 static const f32 sNpcTalkValues[10] = {
     0.4f, 0.4f, 0.4f, 0.4f, 0.4f,
     0.4f, 0.4f, 0.4f, 0.4f, 0.1f,

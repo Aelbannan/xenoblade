@@ -12,10 +12,10 @@ namespace cf {
     public:
 
         T* mObject;     // 0x0
-        s16 mCounter;   // 0x4 (retail lha/sth)
+        s16 mCounter;  // 0x4
         //0x8: vtable
 
-        // Retail ctor zeroes only the object pointer (CChainState ctor 0x8027F56C).
+        // Only the pointer is initialised.
         Flusher() : mObject(0) {
         }
         virtual ~Flusher(){}

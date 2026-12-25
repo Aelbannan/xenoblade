@@ -5,12 +5,7 @@
 #include "kyoshin/cf/chain/CChainActor.hpp"
 
 namespace cf {
-    //size: 0xEC
-    // The member list of the chain: a fixed array of CChainActor* with an
-    // element count and a byte flag. Retail's hierarchy for this class is empty
-    // (no list base): __vt__Q22cf12CChainMember = {RTTI, 0, dtor}. The inline
-    // dtor's weak copy is in CBattleManager.o, the vtable/RTTI in CChain.o (the
-    // TU whose CChain ctor constructs the member).
+    // The members of the chain: an array of CChainActor* with its count and a flag. Size 0xEC.
     class CChainMember {
     public:
         CChainActor* mActors[0x38]; //0x0 in the order of their turns

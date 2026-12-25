@@ -121,8 +121,7 @@ float CfCamEvent::getFov() {
     return mState.fov;
 }
 
-// Tests one bit of the game flag word. Retail normalises each test to a bool
-// (cntlzw/srwi twice) before branching on it.
+// Tests one bit of gmGameFlags. `!= 0` in place of `!!` changes the code.
 inline bool testGameFlag(u32 mask) {
     return !!(gmGameFlags & mask);
 }

@@ -8,15 +8,9 @@ namespace cf {
 
 class CfObjectMove;
 
-// Abstract base of the cf resource-impl family (CfResObjImpl, CfResTboxImpl,
-// CfResPcImpl, CfResReloadImpl). Retail RTTI: every derived base list names
-// "cf::CfResImpl" (CfResObjImpl.o .sdata). The data members come first, so
-// MWCC places the vptr after them at +0x10.
-//
-// The default bodies are in-class: MWCC emits them as weak copies after the
-// first CfObjectMove function that calls them (retail CfObjectMove.o), and the
-// rest at the CfResObjImpl.o tail (ZeroStubA/ZeroStubB/Noop_CD64 survive
-// there). Slots every derived class overrides are pure.
+// Base of the resource drivers of an object (CfResObjImpl, CfResTboxImpl, CfResPcImpl, CfResReloadImpl). The vtable
+// pointer is at +0x10, behind the members. The functions with a body are emitted behind the first CfObjectMove function
+// that calls them, the rest at the end of CfResObjImpl.cpp; those that every class overrides are pure.
 class CfResImpl {
 public:
     CfResImpl(CfObjectMove* parent)

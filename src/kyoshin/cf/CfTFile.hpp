@@ -12,8 +12,6 @@
 
 namespace cf {
 
-// The retail RTTI (__RTTI__Q22cf7CfTFile) and deleting destructor
-// (__dt__Q22cf7CfTFileFv) put the class itself in namespace cf.
 class CfTFile : public IWorkEvent {
 public:
     CfTFile();
@@ -36,7 +34,6 @@ public:
     TextEntry* firstEntry3();
     TextEntry* findEntryByKey(int key);
 
-    // 0x000: vtable
     u8 mPad004[0x824 - 0x004];  // 0x004
     char* mDataAligned;         // 0x824 (32-byte aligned sub-buffer)
     CFileHandle* mFile;         // 0x828 (active file handle, CDeviceFile::cancel target)

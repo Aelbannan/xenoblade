@@ -8,8 +8,7 @@ namespace cf {
     //min size: 0x38
     class CObjectParam : public CObjectState {
     public:
-        // Inline base ctor (retail: stb 0 at +0x10 - empty name string -,
-        // then stw 0 at +0x30/+0x34, all before the CfObject vptr store).
+        // The name is empty.
         CObjectParam() {
             mObjName[0] = 0;
             mNameLength = 0;

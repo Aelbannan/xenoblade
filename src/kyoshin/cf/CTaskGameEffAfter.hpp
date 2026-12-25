@@ -15,7 +15,7 @@ public:
 
     static CTaskGameEffAfter* create(CProcess* parent);
 
-    // Empty overrides (retail emits 4-byte `blr` bodies).
+    // Both are empty.
     virtual void Draw();
     virtual void Term();
     virtual void Init();

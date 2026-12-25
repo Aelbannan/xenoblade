@@ -72,8 +72,7 @@ void CSuddenCommu::resetPairingState() {
     cf::CCharVoiceMan::playNodeById(mVoiceId);
     mVoiceId = -1;
     mTimer = 450.0f;
-    // Non-volatile final store: a volatile one makes MWCC hoist the LR
-    // restore above the callee-saved loads; retail restores them first.
+    // Not a volatile store, that changes the code.
     *(u32*)&mFlags = 0;
 }
 
@@ -308,7 +307,7 @@ void CSuddenCommu::dispatchPartner(cf::CfObjectActor* attacker, cf::CfObjectActo
 // Count the time until the party members encourage each other again. Only while nobody has a bad status and at least
 // two members are free.
 void CSuddenCommu::rearmTimer() {
-    // One variable for all probes, as in retail.
+    // One variable for all probes.
     cf::CfObjectActor* player;
     mFlags &= ~1;
     if (cf::CfGameManager::isInBattle() != 0) {
@@ -401,8 +400,8 @@ static inline bool isPartyBusy() {
 // Start: roll the chance (by type and tension of the actor, type 2 adds a status bonus), remember who begins and
 // who answers, show the cue and wait for the first voice.
 void CSuddenCommu::tryStart(int playerIdx, int type, cf::CfObjectActor* player, int arg5) {
-    // Start-roll thresholds per commu type, indexed by status count. Local to the function: retail reads
-    // them past the mVoiceType store, which it does not do for a table at file scope.
+    // Chance of a start by kind, indexed by the number of statuses. A table of the function: one at file scope is read
+    // before mVoiceType is stored.
     static u8 sType0Thresholds[8] = { 15, 10, 5, 10, 15 };
     static u8 sType1Thresholds[8] = { 0, 3, 5, 10 };
     static u8 sType2Thresholds[8] = { 20, 15, 5, 10 };
@@ -414,7 +413,7 @@ void CSuddenCommu::tryStart(int playerIdx, int type, cf::CfObjectActor* player, 
     if (chance < 0) chance = 0;
     mType = type;
     mVoiceType = type;
-    int thresh; // int: retail keeps the table byte in a full register
+    int thresh;  // int: the value of the table is not narrowed again
     // (no rlwinm re-mask after the += below).
     if (type == 0) {
         thresh = sType0Thresholds[player->getTensionLevel()];
@@ -488,7 +487,7 @@ void CSuddenCommu::enterBattle() {
             cf::CfSoundMan::playActorSound(0, 0x8e, 0, 0, 1.0f);
         }
     }
-    // Written in three steps: retail stores mCueTimer between the change and the store of the flags.
+    // In steps: retail stores mCueTimer between the change and the store of the flags.
     u32 flags = mFlags | 0x10;
     mCueTimer = 0.0f;
     mFlags = flags;
@@ -726,7 +725,7 @@ int CSuddenCommu::tickActive() {
     return 0;
 }
 
-// Tell every enemy and NPC that an encouragement runs. Two scopes, because retail ends each list at its own.
+// Tells every enemy and NPC that an encouragement runs. Two scopes, as each list ends at its own.
 void CSuddenCommu::markCommuVoices() {
     {
         CfEnumListHolder holder;
@@ -748,7 +747,7 @@ void CSuddenCommu::markCommuVoices() {
             actor->ring.mFlags |= 0x2;
         }
     }
-    // Written in three steps so that the last store is a plain one, as in retail.
+    // In steps, as the last store is not volatile: `|= 2` changes the code.
     u32 flags = mFlags;
     flags |= 0x2;
     *(u32*)&mFlags = flags;
@@ -785,12 +784,9 @@ static const u8 sPcSlot[11] = { 1, 2, 3, 4, 5, 6, 7, 3, 8, 1, 9 };
 static const u16 sPartyVoice[9] = { 0x70E, 0x579, 0x579, 0x579, 0x579, 0x57A, 0x579, 0x579, 0x70E };
 static const u16 sPartyVoiceAlt[9] = { 0x25B, 0x25E, 0x25E, 0x89F, 0x89D, 0xDB9, 0x89D, 0x195, 0xDAF };
 
-// Pick the battle-voice id for the commu's current phase and hand it to the
-// voice manager (CCharVoiceMan::forwardNodeCall). `playerIdx` selects the actor whose spot the
-// voice is attached to; `num` selects the phase table: 0 = random companion
-// line, 1 = random entry from the mVoiceType table, 2/3 = fixed ids, 4 =
-// character-specific (matches partner voice ids), 5 = party table.
-// Written as an if/else chain (retail emits a compare chain, not a jumptable).
+// Picks the line for the current phase and hands it to the voice manager. `playerIdx` selects who speaks, `num` the
+// phase: 0 = random line of a companion, 1 = random line from the mVoiceType table, 2 and 3 = fixed lines, 4 = line of
+// the character, 5 = line from the party table.
 void CSuddenCommu::playCue(int playerIdx, int num) {
     // Companion line ids of case 1 (+ mVoiceType * 100).
     static u16 sCompanionVoiceIds[3] = { 0x3EB, 0x3EC, 0x3EE };

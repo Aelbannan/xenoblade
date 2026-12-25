@@ -99,6 +99,7 @@ public:
 
 } // namespace cf
 
+
 // sColiManager / ColiQuerySegment come from the monolib coli headers.
 #include "monolib/coli/code_804B2FF0.hpp"
 

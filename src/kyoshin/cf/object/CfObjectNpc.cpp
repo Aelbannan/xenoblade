@@ -22,10 +22,6 @@
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 
 
-// The eight float constants are written at their use sites; MWCC pools them in
-// first-use order, then appends the 2^52 double used by the u8->float conversion
-// in CObjectParam_loadRow, matching the retail .sdata2 layout.
-
 namespace cf {
 
 class CfResReloadImpl;  // pointer type only; its ctor decl stays in the reserved header
@@ -52,7 +48,6 @@ CfObjectNpc::CfObjectNpc(int heapFlag) {
 
 // 0x800BFE00
 CfObjectNpc::~CfObjectNpc() {
-    // Run the model-side cleanup via virtual dispatch (retail vtable slot 0x68).
     this->release();
 }
 
@@ -93,7 +88,7 @@ void CfObjectNpc::update() {
             this->updateResource();
             this->updateFade();
             this->mTimer = 0.0f;
-            return;   // retail b .L_800C014C (skips the vfunc4 hook)
+            return;
         }
 
         // Dialogue-decided path.
@@ -108,8 +103,7 @@ void CfObjectNpc::update() {
                 static_cast<cf::CfObjectModel*>(this)->lookAtNode(nullptr, "JUhead");
                 this->mTimer = 0.0f;
             } else {
-                // Local forces the scene-pointer load before the slot call,
-                // matching retail's r31 hoist.
+                // Read in front of the call.
                 CScn* scene = gmScene;
                 this->mTimer += scene->getFrameDelta() *
                                 static_cast<cf::CfObject*>(this)->getActSpeed() / 30.0f;            }
@@ -120,7 +114,6 @@ void CfObjectNpc::update() {
     if (resetTimer) {
         this->mTimer = 0.0f;
     }
-    // Direct (non-virtual) base call, matching retail's bl.
     this->CfObjectMove::update();
 }
 
@@ -144,9 +137,6 @@ void CfObjectNpc::CObjectParam_loadRow() {
     static_cast<cf::CfObject*>(this)->setRunSpeed(25.0f);
     static_cast<cf::CfObjectMove*>(this)->setWalkSpeed(12.5f);
 
-    // Speed column (+0x11): byte payload scaled by the model's current scale.
-    // (f32) on the byte is MWCC's builtin u8->float conversion: it subtracts
-    // the TU's 2^52 pool double, emitted after the eight float literals above.
     BdatValue col11 = getBdatStringColumnValue(
         fp, "move_speed", mDataIndex);
     static_cast<cf::CfObject*>(this)->setMoveSpeedRate(
@@ -174,12 +164,8 @@ int CfObjectNpc::getRltMeet() {
     if (mRltMeet == -1) {
         BdatHeader* fp = CBdat::getInstance()->getFP(mObjectName);
         u16 row = mDataIndex;
-        // Lazily load the rlt_meet value from the BDAT column on first access.
-        const char* v = getBdatStringColumnValue(fp, "rlt_meet", row).str;
-        // Pointer's low halfword holds the rlt_meet id (deref form, not a
-        // cast: MWCC emits the retail stw+lha memory round-trip; a (s16)
-        // cast folds to a direct sth).
-        mRltMeet = *(const s16*)&v;
+        // Read on the first call.
+        mRltMeet = getBdatStringColumnValue(fp, "rlt_meet", row).s;
     }
     return mRltMeet;
 }

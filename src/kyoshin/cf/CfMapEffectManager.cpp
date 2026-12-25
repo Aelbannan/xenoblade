@@ -1,5 +1,3 @@
-// Decompiled unit for kyoshin/cf/CfMapEffectManager (retail .text
-// 0x80170104-0x80171264).
 
 #include "kyoshin/cf/CfMapEffectManager.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
@@ -331,8 +329,7 @@ void CfMapEffectManager::updateRow(int index, BdatHeader* bdat) {
         }
     }
 
-    // Per-frame column push (columns 0x30+i in the scratch-name buffer)
-    // while the slot is live. Counter compare is signed in retail.
+    // Signals of the effect: column n (1 to 8) tells when signal n is due.
     if (*slot != 0) {
         for (int i = 1; i <= 8; i++) {
             char* column = gMapEffectColumnName;

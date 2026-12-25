@@ -44,8 +44,8 @@
 #include "kyoshin/menu/CMenuUpdate.hpp"
 #include "kyoshin/CTalkWindow.hpp"
 
-// name-guess: player priority of the talk start/end sounds. Inlined at its three
-// call sites; its 80.0f opens retail's .sdata2.
+// name-guess: player priority of the talk start and end sounds, inlined at its three call sites. Evidence: its 80.0f
+// opens the pool.
 u32 getTalkSoundPriority() {
     f32 value = 80.0f;
     return (u32)value;
@@ -75,9 +75,7 @@ void cf::CfObjectImplWalker::initFields() {
 void cf::CfObjectImplWalker::updateState() {
     if (mActor != 0 &&
         *mActor->getRunSpeed() != 0.0f) {
-        // Plain casts here, not walkActor(): an inline call in the object
-        // expression is evaluated before the argument, and retail reloads
-        // mActor only after the nested m138 call.
+        // Plain casts here, not walkActor(): with the inline call mActor is read in front of the argument.
         mActor->setRunSpeed(*mActor->getRunSpeed());
         mActor->setWalkSpeed(
             *mActor->getRunSpeed() * 0.5f);
@@ -1212,8 +1210,7 @@ void cf::CfObjectImplWalker::nopF0(u32 flag) {
         s32 valC;
         f32 val8;
         cf::CBattleStateEntry spawn;
-        // The query helpers take the object returned by getStatusTable(), not the
-        // record itself; retail re-calls getStatusTable() before every query.
+        // getStatusTable() is called again for every query.
         cf::CActorParamStatusTable* sub = rec->getStatusTable();
         // Three gated effect broadcasts: two random-chance (0x20/0x21) and
         // one unconditional-query (0x33), then a forced command (0x36).

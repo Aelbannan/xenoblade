@@ -21,12 +21,9 @@ struct OccFrustumEntry {
     u8 _28[0x0C];      // 0x28-0x33 padding
 };
 
-// The singleton is the class's real static member; MWCC emits its mangled name.
 cf::CTaskCulling* cf::CTaskCulling::spInstance;
 
 
-// Retail symbols are C-linkage (unmangled); declared here because the declaring
-// header code_800AA008.hpp uses C++ mangling that drifts the reloc names.
 #include "kyoshin/code_800AA008_Tok.hpp"
 #include "kyoshin/cf/object/CfObjectMap.hpp"
 

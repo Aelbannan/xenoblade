@@ -11,8 +11,8 @@
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 #include "kyoshin/cfsys/CfObjectImpl.hpp"
 
-// The object when it is a point, else null.
-cf::CfObjectPoint* getObjectPoint(cf::CfObject* object) { // name-guess
+// The point that the object is, null for all others.
+cf::CfObjectPoint* getObjectPoint(cf::CfObject* object) {
     if (object != NULL) {
         if (object->mKindFlags & cf::CfObject::KIND_POINT) {
             return static_cast<cf::CfObjectPoint*>(object);
@@ -49,10 +49,7 @@ void CfObjectPoint::CObjectParam_loadRow() {
 
 } // namespace cf
 
-// Genuine C-linkage function: the retail symbol is the bare unmangled name
-// (no __Q2 class qualifier), so it must be defined with C linkage. Other TUs
-// (CfGimmick, CfMapMineManager) call it through their own C-linkage
-// declarations; the first parameter is the object pointer.
+// Gives the point a name.
 void cf::CfObjectPoint::setName(const char* name, int val) {
     CObjectParam_setObjectName(name);
     mFlag91 = val;

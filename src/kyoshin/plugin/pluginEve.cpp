@@ -1,6 +1,3 @@
-// Auto-scaffolded catalog TU for kyoshin/plugin/pluginEve
-// Replace stubs with high-level C/C++ during decomp.
-
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/CUIWindowManager.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
@@ -69,15 +66,13 @@ int setFlag(VMThread* pThread) {
         }
         if (valid != 0) {
             setGameFlag(addr, value);
-            // Special flags: 0x22:03E8 (sequence) expects a 16-bit value near
-            // 0xFF, and 0x0A:212C needs a camera/event reset. Compared via
-            // split high/low halves to match retail codegen.
-            if ((u32)(flags - 0x02200000) == 0x3e8) {
+            // Flags 0x22:0x3E8 and 0x0A:0x12C do more than hold a value.
+            if (flags == 0x022003e8) {
                 if ((u32)(value - 0xfe) <= 1) {
                     CFlagBuffer::updateRecord(4, idx, 0);
                 }
             }
-            if ((u32)(flags - 0x0a200000) == 0x12c) {
+            if (flags == 0x0a20012c) {
                 awardQuestFlags();
             }
         } else {
@@ -172,9 +167,6 @@ int waitRealtimeEvent(VMThread* pThread) {
     return 0;
 }
 
-// The retail symbol for this callback is the plain (C-style) name `onTalk`;
-// define it as a normal C++ function here and let the symbol-recovery tooling
-// map the emitted mangled name onto the retail symbol.
 int onTalk(VMThread* pThread) {
     // Report (TRUE=1 / FALSE=2) whether the player actor's embedded move
     // object is currently talking. Query via setStateBitMask0(mask)
@@ -320,9 +312,7 @@ void pluginEveRegist() {
     vmPluginRegist("eve", sEveCommands);
 }
 
-// name-guess: method/function pairs passed to vmPluginRegist (retail .data
-// object at 0x80525EF8). clearEventSkip takes no args, so its slot carries
-// an explicit PluginFunc cast (address only).
+// name-guess: the functions of the plugin. clearEventSkip takes no arguments, hence the cast.
 PluginFuncData sEveCommands[20] = {
     { "getFlag", getFlag },
     { "setFlag", setFlag },

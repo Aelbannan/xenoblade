@@ -252,7 +252,7 @@ int cf::CtrlPc::isPadIdle() {
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000) != 0) {
         return 0;
     }
-    // Retail has the conversion of the pointer as a statement of its own.
+    // The conversion is a statement of its own.
     cf::CfObjectMove* owner = reinterpret_cast<cf::CfObjectMove*>(player());
     if (player() != 0) {
         owner = &static_cast<cf::CfObjectMove&>(*player());
@@ -403,7 +403,7 @@ void cf::CtrlPc::dispatchPadAction(s8 arg) {
     }
 }
 
-// It stands here in retail.
+// It belongs to CfObjectImplPc but stands here.
 void cf::CfObjectImplPc::setField380(u32 value) {
     mField380 = value;
 }
@@ -454,10 +454,10 @@ int cf::CtrlPc::selectElementArts() {
         cf::CActorMove* rec = player()->getSelectedMove();
         cf::CAttackParam* arts = rec->mArts;
         if (rec->mFlags[1].flags & 0x800) {
-            if (CPcEffect07::hasActiveSlot() == 0) {
+            if (CPcEffect07::hasEffect() == 0) {
                 return 0;
             }
-            int chain = CPcEffect07::findActiveEntryId(-1);
+            int chain = CPcEffect07::getWaitingType(-1);
             if (chain == -1) {
                 return 0;
             }
@@ -490,7 +490,7 @@ int cf::CtrlPc::selectElementArts() {
             return 0;
         } else {
             if ((rec->mFlags[1].flags & 0x400) != 0 && (int)arts->mAtkType == 4 &&
-                arts->mElem != 0 && CPcEffect07::getFirstFreeSlot() == -1) {
+                arts->mElem != 0 && CPcEffect07::findFreeSlot() == -1) {
                 return 0;
             }
         }

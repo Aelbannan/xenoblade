@@ -47,8 +47,7 @@ namespace cf{
 
     struct CBattleManager_Struct2 {
         CBattleManager_Struct2(){
-            // POD walk: declare end first (Rule A → r31) but assign start
-            // first so the addi order matches the implicit array ctor.
+            // `end` is declared in front of `start` and set behind it: with initialisers the code changes.
             CBattleManager_Struct1* end;
             CBattleManager_Struct1* start = unk0;
             end = unk0 + 32;
@@ -87,12 +86,9 @@ namespace cf{
         static CBattleManager* getInstance();
         CChain* getChain() { return &mChain; }
         CVision* getVision() { return &mVision; }
-        // name-guess: isVisionState. Static helper; retail copies the ptmf
-        // argument before calling getInstance and folds mVision.mState into
-        // one offset (applyDamage).
+        // name-guess. Static, as the argument is copied before getInstance is called (applyDamage).
         static bool isVisionState(CVision::StateFunc state) { return getInstance()->mVision.mState == state; }
         static CBattleManager* spInstance;
-        // TUs that cannot include this class reach the same retail symbol
 
         static void getBattleStateA();
         static void getBattleStateB();
@@ -146,7 +142,7 @@ namespace cf{
             return mActorList2.size();
         }
 
-        // True when the actor is registered in mActorList1.
+        // Whether the actor is in mActorList1.
         bool isBattleActor(CfObjectActor* actor) {
             return mActorList1.find(actor) != mActorList1.end();
         }
@@ -158,9 +154,8 @@ namespace cf{
             return active;
         }
 
-        // Cumulative status/chain/arts damage multiplier (obj = attacker, target = defender,
-        // source = move record). Static: retail callers outside the class fetch the instance
-        // and drop it before the call, which passes no this.
+        // Factor on the damage from statuses, chain and arts (obj attacks target with the move `source`). Static, as
+        // callers outside the class pass no object.
         static float calcBattleDamage(CfObjectActor* obj, CfObjectActor* target, CActorMove* source);
 
         // name-guess: whether the actor can't take part in the running chain.
@@ -168,7 +163,7 @@ namespace cf{
             return getInstance()->mChain.ValidateTarget(actor) == 0;
         }
 
-        // name-guess: whether a chain is running. Retail tests the negated idle state.
+        // name-guess: whether a chain is running, tested as not idle.
         static bool isChainRunning() {
             bool idle = getInstance()->mChainState.mState == 0;
             return !idle;
@@ -192,28 +187,15 @@ namespace cf{
         CSuddenCommu mSuddenCommu; //0x216C
         CVision mVision; //0x219C
 
-        // sound-id table (10 known entries; retail .rodata symbol)
-        // static u32 lbl_804F8228[]; -> moved to global sAttackSoundIdTable
-
     protected:
         // (spInstance is the real static member declared above)
     };
 }
 
-// The old CBattleManagerSlot28 view is gone: vtable slot 0x28 is the real
-// cf::CBattleManager::CheckUnk84Flag(u32) declared above.
-// Inline virtual: retail emits it in the first calling TU (CtrlEnemy).
-// Inline virtual: retail emits it in the first calling TU (CfGameManager).
+// Both are emitted in the first file that calls them: CtrlEnemy and CfGameManager.
 inline void cf::CBattleManager::setPartyMaskFlag(u32 mask, u32 enable) {
     if (enable) unk84 |= mask;
     else unk84 &= ~mask;
 }
 inline s32 cf::CBattleManager::CheckUnk84Flag(u32 mask) { return (unk84 & mask) != 0; }
-
-// CBattleMan_SetPartyFlagReset / BumpUnk94Key / FindActorByKind /
-// RaiseBattleFlag10 / DropBattleFlag10 / RefreshChainEnum are now
-// real cf::CBattleManager members above.
-
-// (line-neutral)
-// (line-neutral)
 

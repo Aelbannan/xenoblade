@@ -315,11 +315,9 @@ int cf::CChainState::Tmr_Start(cf::CfObjectActor* p1, cf::CfObjectActor* p2, u32
     if (mState != 0) {
         ok = 0;
     } else {
-        // Not during a chain. The constant-first `1 <= v` keeps retail's two standalone cmplwi compares.
+        // Not during a chain. Written `1 <= v`: with `v >= 1` the two tests become one range test.
         u8 v = cf::CBattleManager::getInstance()->mChain.mHead.mState;
-        // Battle-phase gate: phases 1..0x18 block chain starts. The
-        // constant-first `1 <= v` keeps retail's two standalone cmplwi
-        // compares; `v >= 1` lets MWCC fold the range to addi/rlwinm/cmpli.
+        // Not in the phases 1 to 0x18. Written `1 <= v` as above.
         int inRange = 0;
         if (cf::CHAIN_STATE_START <= v) {
             if (v <= cf::CHAIN_STATE_END_VOICES)

@@ -18,16 +18,11 @@ struct CChainGauge {
 
 } // namespace cf
 
-// __vt__Q22cf11CChainCombo (retail .data:0x80538994, dtor-only): emitted here
-// by the compiler, next to the out-of-line constructor in CChainCombo.cpp.
-
 namespace cf {
 
 class CfObjectActor;
 
-/* Counts arts of one colour in a row. Size 0x18. Polymorphic after its members, so the
-   vptr sits at 0x14; the dtor is inline (retail keeps only a weak copy) and
-   the 0xC-byte vtable is emitted here, next to the out-of-line constructor. */
+// Counts arts of one colour in a row. Size 0x18, the vtable pointer is at 0x14.
 struct CChainCombo {
     int mArtsType;   // 0x0 colour of the last art (CAttackParam::mChainType, 0..8)
     int mComboCount; // 0x4 up to 5

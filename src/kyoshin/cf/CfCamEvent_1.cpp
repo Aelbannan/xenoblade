@@ -251,8 +251,7 @@ cf::CfCam* CfCamEventManager::getSlot(u32 idx) {
 }
 
 #pragma dont_inline on  // noinline-ok: retail calls classId from all three users and inlines functions of similar size next to it
-// Slot of a camera type: 0 follow camera, 1 battle events, 2 lookat/direction/
-// target cameras. Small enough to be auto-inlined, but retail calls it from all three users.
+// Slot of a camera type: 0 follow camera, 1 battle events, 2 lookat, direction and target cameras.
 int CfCamEventManager::classId(int idx) {
     int slot = 0;
     switch (idx) {
@@ -444,7 +443,7 @@ void CamEvtSolveAimPair(ml::CVec3& out1, ml::CVec3& out2, cf::CfObjectActor* a, 
     ml::CVec3 p2(v2);
     if (s1 != 0) p1.x = -p1.x;
 
-    // Retail makes these adjusted offsets and drops them.
+    // These offsets are computed and not used.
     if (c1 == 1) {
         cfCamEventManagerPtr->adjustOffset(p1, a->mColi.mBodySize);
     } else if (c2 == 1) {

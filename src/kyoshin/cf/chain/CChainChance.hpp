@@ -4,11 +4,7 @@
 #include "kyoshin/cf/chain/CChainTimer.hpp"
 
 namespace cf {
-    //size: 0x18
-    // The roll that decides whether a chain goes on. The class's own vptr is at
-    // +0x10 (MWCC places it at the first virtual declaration).
-    // Retail: __vt__Q22cf12CChainChance = {RTTI, 0, dtor}; the inline dtor's
-    // weak copy is in CBattleManager.o, the vtable/RTTI in CChain.o.
+    // The roll that decides whether a chain goes on. Size 0x18, the vtable pointer is at 0x10.
     class CfObjectActor;
 
     // Total damage of a chain, shown at its end.

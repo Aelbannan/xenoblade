@@ -12,9 +12,8 @@ namespace ml {
 struct CVec3;
 }
 
-// Shared scene object (@sdata21) and event/presentation flag word (.sbss):
-// canonical declarations for the whole tree; definitions in CfGameManager.cpp.
-// Flag tests go through gmTestGameFlags: retail loads the word once per test.
+// The scene and the flag words of the game, defined in CfGameManager.cpp. Flags are tested with gmTestGameFlags: the
+// word is read once for each test.
 extern CScn* gmScene;
 class CView;
 extern CView* gmCurrentView;

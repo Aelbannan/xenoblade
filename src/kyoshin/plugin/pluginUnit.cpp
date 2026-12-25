@@ -1,4 +1,3 @@
-// Auto-scaffolded catalog TU for kyoshin/plugin/pluginUnit
 // Plugin functions for the YGG VM "unit" subsystem (battle units, arts).
 // These are called from script via the function table registered in
 // pluginUnitRegist.
@@ -27,16 +26,6 @@ int learnArts(VMThread* pThread);
 int clearPcBtlState(VMThread* pThread);
 
 using namespace cf;
-
-// The actor HP getters dispatch real CActorParam-chain virtuals on the
-// resolved actor (cf::CfObjectActor, whose primary base at offset 0 is
-// cf::CActorParam). Retail slot map (US lbl_eu_80529DA0 CfObjectPc primary
-// vtable): +0x128 = getHp (lfs f1, 0x17E8(r3); current
-// HP) and +0x12C = getMaxHp (lfs f1, 0x17F4(r3); max HP).
-// Both are declared with the correct float signature in object/CActorParam.hpp,
-// so the calls go through the real type - no cast-only interface needed.
-// (The earlier CfObjectHpIf pad guessed these were CfObject slots 54/55, whose
-// base implementations return int r3, not float f1.)
 
 // True on the frame the actor enters the given state: the previous state word doesn't have it, the
 // current one does.
@@ -85,13 +74,10 @@ int getPcHpRate(VMThread* pThread) {
     VMArg result;
     if (actor != nullptr) {
         result.type = VM_TYPE_INT;
-        // First virtual: vtable+0x12C returns max-HP (saved in f31 by retail).
         float maxHp = actor->getMaxHp();
-        // Second virtual: vtable+0x128 returns current-HP (result in f1, then
-        // fdivs against f31 yields cur/max). Order is fixed by retail codegen.
+        // The full HP are read first.
         float curHp = actor->getHp();
-        // (float)ceil(...) forces MWCC to emit fdivs+fmuls before ceil,
-        // then frsp+fctiwz to round to int (matching retail).
+        // The conversion to float is needed, without it the code changes.
         result.value.intVal = (int)(float)ceil(100.0f * (curHp / maxHp));
     } else {
         result.type = VM_TYPE_INT;
@@ -310,8 +296,7 @@ int synchro(VMThread* pThread) {
     return 0;
 }
 
-// name-guess: retail .data:0x80535460 is an anonymous PluginFuncData array;
-// no name exists for it in any region's symbols.txt.
+// name-guess
 static PluginFuncData sPluginUnitCommands[13] = {
     { "getPcHp", getPcHp },
     { "getPcHpRate", getPcHpRate },

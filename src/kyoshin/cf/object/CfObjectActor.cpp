@@ -17,8 +17,7 @@
 #include "kyoshin/cf/CActParamAnimGame.hpp"
 #include "kyoshin/menu/CMenuBattleDamage.hpp"
 
-// Dead-stripped helper: retail's .sdata2 pool keeps this helper's 0.0f
-// before the first surviving float literal (notifyEntryUpdated).
+// name-guess, stripped. Evidence: a 0.0f stands in the pool in front of the first literal of notifyEntryUpdated.
 f32 CfObjectActor_PoolAnchor(f32 value) {
     return value < 0.0f ? 0.0f : value;
 }
@@ -173,7 +172,6 @@ void CfObjectActor::addHate(CfObjectActor* arg, float a, float b, float c) {
     if (arg == 0) return;
     u32 selfId = mObjectId;
     if (selfId == arg->mObjectId) return;
-    // Non-virtual call of the CActorParam base (retail: tail-branch).
     this->cf::CActorParam::addHate(arg, a, b, c);
 }
 
@@ -226,28 +224,16 @@ void CfObjectActor::notifyEntryRemoved(CBattleStateEntry* arg) {
 }
 
 void CfObjectActor::clearStatusPair() {
-    // Two virtual calls on the CBattleState subobject vtable (this+0x8),
-    // slot +0x20 (clearStatusId; retail fake-Fv ABI passes
-    // the status id in r4). Calling through `this` directly lets MWCC keep
-    // `this` in r31 and recompute the +8 adjusted-this per call (retail
-    // shape); the reinterpret_cast form CSEs this+8 into r31.
     this->clearStatusId(0xf);
     this->clearStatusId(0x10);
 }
 
 void CfObjectActor::flushStatusPair() {
-    // Two calls to the CBattleState subobject vtable slot +0x20 (retail
-    // passes an int through the slot; fake-Fv ABI). Same shape as
-    // clearStatusPair: calling through `this` keeps this in
-    // r31 and recomputes the +8 adjusted-this per call.
     this->clearStatusId(0xf);
     this->clearStatusId(0x10);
 }
 
 void CfObjectActor::setHp(float val) {
-    // The direct cast makes MWCC synthesize the shared 2^52 magic double;
-    // the decomp pools an @N entry of the same value at the same reloc site
-    // (name-only drift - accepted, cf. getAdjustedFacing).
     float f = (float)(int)val;
     if ((gmGameFlags & 0x10000000) == 0 && (gmPauseFlags & 0x800) == 0) {
         if (f < 1.0f) {
@@ -272,7 +258,7 @@ void CfObjectActor::applyDamage(float value, DamageType type, int dir, int flags
     }
     if (v27 != 0) return;
 
-    flags &= 0x3FFFFFFF;   // top 2 flag bits are cleared in place (retail clrlwi r31, r31, 2)
+    flags &= 0x3FFFFFFF;
     if (f > 0.0f) {
         CMenuBattleDamage::setSelectAnim2Flag((flags & (0x80000000 | 0x200)) != 0);
         CMenuBattleDamage::setByte778(0);
@@ -291,9 +277,7 @@ void CfObjectActor::applyDamage(float value, DamageType type, int dir, int flags
     if (f < 0.0f && this->isStatusActive(1) != 0) {
         f = 0.0f;
     }
-    // Status 0x33: adjust the gauge value inside the status entry. `ep` is
-    // one register reused across every status block (retail keeps the entry
-    // pointers in a single callee-saved register).
+    // Status 0x33. One pointer serves all statuses below.
     cf::CBattleStateEntry* ep = 0;
     if (this->isStatusActive(0x33) != 0) {
         if ((flags & 0x90000000) == 0) {
@@ -439,8 +423,7 @@ void CfObjectActor::takeDamageValue(float value, int arg) {
 void CfObjectActor::addDownGauge(int delta) {
     s16 cur = mDownGauge;
     s16 max = mDownGaugeMax;
-    // Explicit (s16) truncation of the int param -> retail's extsh r0, r4
-    // (an s16-typed param lets MWCC fold the sign-extension into the add).
+    // The parameter is cut to s16 here.
     int sum = cur + (s16)delta;
     mDownGauge = (u16)sum;
     if ((s16)sum < 0) {
@@ -449,7 +432,7 @@ void CfObjectActor::addDownGauge(int delta) {
         mDownGauge = (u16)max;
     }
     if (hasActorStatus(0x802) != 0) {
-        // MWCC evaluates == right-to-left: retail calls 0x178 first, 0x174 second.
+        // The right side is called first.
         if (this->getDownGauge() == this->getDownGaugeMax()) {
             int mx = this->getDownGaugeMax();
             this->setDownGauge(mx - 1);
@@ -460,8 +443,7 @@ void CfObjectActor::addDownGauge(int delta) {
 void CfObjectActor::addFaintGauge(int delta) {
     s16 cur = mFaintGauge;
     s16 max = mFaintGaugeMax;
-    // Explicit (s16) truncation of the int param -> retail's extsh r0, r4
-    // (an s16-typed param lets MWCC fold the sign-extension into the add).
+    // The parameter is cut to s16 here.
     int sum = cur + (s16)delta;
     mFaintGauge = (u16)sum;
     if ((s16)sum < 0) {
@@ -479,7 +461,7 @@ void CfObjectActor::addFaintGauge(int delta) {
         } else if ((s16)sum2 > max2) {
             mFaintGauge = (u16)max2;
         }
-        // MWCC evaluates == right-to-left: retail calls 0x190 first, 0x18C second.
+        // The right side is called first.
         if (this->getFaintGauge() == this->getFaintGaugeMax()) {
             int mx = this->getFaintGaugeMax();
             this->setFaintGauge(mx - 1);
@@ -508,9 +490,7 @@ float CfObjectActor::getRotY() {
 }
 
 float CfObjectActor::getAdjustedFacing() {
-    // Base height at 0x3EE8; if the move target (0x3F60) is set, add the
-    // signed short value the CActParamData helper returns (s16 -> float via
-    // MWCC's 2^52 double-trick, which emits the retail fsubs sequence).
+    // Own direction plus the offset that the motion gives.
     CActParamAnim* p = mTarget[0];
     if (p != 0) {
         float base = mRot.y;
@@ -541,12 +521,7 @@ void CfObjectActor::setActSpeed(float value) {
     u32 p = mPartnerId;
     if (p != 0) {
         cf::CfObjectMove* src = static_cast<cf::CfObjectMove*>(findObjectById(p));
-        // Merged condition: both false paths share one zeroing block. The
-        // true arm is the null-guarded static_cast downcast (retail re-checks
-        // src before the guarded subi 16028; CfObjectMove sits at +0x3E9C).
-        // The re-dispatch is VIRTUAL through slot +0x5C4 (retail bcctrl with
-        // f1 carried through); a direct call lets MWCC auto-inline and
-        // duplicate the body.
+        // One condition for both.
         cf::CfObjectActor* actor;
         if (src != 0 &&
             ((src->mKindFlags & KIND_PC) != 0 ||

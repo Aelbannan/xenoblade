@@ -25,8 +25,7 @@ namespace cf { class CfObjectModel; }
 
 namespace cf {
 
-// Real class tree for cf::CfResReloadImpl (retail __vt__Q22cf15CfResReloadImpl
-// at 0x80530FF0: 0x6C = RTTI + 0 + 25 slots; base list names cf::CfResImpl).
+// Resource driver of an enemy.
 class CfResReloadImpl : public CfResImpl {
 public:
     CfResReloadImpl(CfObjectMove* parent);
@@ -74,9 +73,7 @@ public:
 
 } // namespace cf
 
-// PMTF dispatch table (4 x 12-byte member pointers) selected by mState in
-// dispatchReloadState. Declared at global scope so MWCC keeps the retail name
-// unmangled; the (this->*table[idx])() call lowers to `bl __ptmf_scall`.
+// State functions, indexed by mState (dispatchReloadState).
 typedef void (cf::CfResReloadImpl::*CfResReloadImplPMF)();
 
 // Forward decl for the C-ABI player helpers declared above.

@@ -1,8 +1,6 @@
-// kyoshin/cf/CfWeather: the weather of the field. A map has a normal weather and up to two
-// areas (A and B, the wa_* and wb_* columns of the field map list) where another weather can
-// break out for a while; the wind and the BGM volume follow the area. A separate retail TU from
-// CfResReloadImpl: its own .sdata2 pool (starting at the 8-aligned 0x806676B0), @stringBase0
-// (.rodata 0x80503140), .sbss globals and the trailing static initializer.
+// The weather of the field. A map has a normal weather and up to two areas (A and B, the wa_* and wb_* columns of the
+// field map list) where another weather can break out for a while; the wind and the BGM volume follow the area. A file
+// of its own: it has its own constants, strings and static initializer.
 
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/code_801A929C.hpp"
@@ -30,9 +28,8 @@ u16 sWeatherArea;        // WEATHER_AREA_*
 float sWeatherTimer;     // frames until the weather changes
 ml::CFlags<u16> sWeatherMapChanged;  // bit 0: another map than the last time
 
-// Row of the current map in the field map list BDAT. The word-sized return is
-// what retail's register choice in isInWeatherArea shows; callers narrow it to
-// the u16 row argument. name-guess: inlined everywhere, so no symbol survives.
+// name-guess, inlined everywhere: row of the current map in the field map list. It returns a u32, a u16 changes
+// isInWeatherArea.
 static inline u32 getCurFldMapRow() { return gCurFldMapRow; }
 
 u16 getWeather() { return sWeather; }
@@ -136,7 +133,7 @@ void setWeatherMap(u16 mapId, u16 mapSub) {
     sWeatherMapSub = mapSub;
 }
 
-// name-guess: the retail string pool starts with an orphan "NONE" literal that has no surviving text reference; likely a dead-stripped debug-name helper. A real non-static function keeps MWCC's pool order while the linker drops the function itself.
+// name-guess, stripped. Evidence: the string pool starts with a "NONE" that nothing uses.
 const char* CfWeather_debugName() { return "NONE"; }
 
 // Whether `pos` lies inside a weather area: within the radius on the XZ plane and in height.

@@ -1226,7 +1226,7 @@ void cf::CfObjectImplMove::changeTarget(u32 id) {
     if (bound == id) {
         return;
     }
-    CCharVoiceMan::enqueueRebindVoice(mActor, mActor->getTargetId(), id);
+    CCharVoiceMan::enqueueTargetChangeVoice(mActor, mActor->getTargetId(), id);
     mActor->setTargetId(id);
     if (id != 0) {
         mActor->setObjFlags(cf::ACTOR_WANTS_TURN);
@@ -1302,7 +1302,8 @@ void cf::CfObjectImplMove::startDispatch() {
     }
 }
 
-void cf::CfObjectImplMove::syncEffectState(bool hide) {
+// setHideWhenCulled for the other classes. name-guess
+void cf::CfObjectImplMove::applyHideWhenCulled(bool hide) {
     setHideWhenCulled(hide);
 }
 

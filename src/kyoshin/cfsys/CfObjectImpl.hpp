@@ -78,7 +78,7 @@ public:
 
     // name-guess: non-virtual helpers.
     inline void setHideWhenCulled(bool enable); // CfObjectImplMove.cpp
-    void syncEffectState(bool enable);
+    void applyHideWhenCulled(bool enable);
     void presentEffect();
     inline void endMoveStatus(); // CfObjectImplMove.cpp
     inline void removeLinkEffect(); // CfObjectImplMove.cpp

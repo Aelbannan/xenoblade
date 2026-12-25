@@ -22,7 +22,7 @@ struct CWalker {
                       f32 clearanceA, f32 clearanceB);
     s32 updateWalker(const ml::CVec3* pos, const ml::CVec3* target, f32 clearanceA,
                      f32 clearanceB, u32 stepMode);
-    s32 dispatchScnCommand(const ml::CVec3* pos, f32 clearanceA, f32 clearanceB);
+    s32 findNodeAt(const ml::CVec3* pos, f32 clearanceA, f32 clearanceB);
     s32 solveWalkPair(const ml::CVec3* pos, f32 clearanceA, f32 clearanceB);
     s32 solveWalkStep(s32* outSeg, const ml::CVec3* pos, f32 clearanceA, f32 clearanceB);
 

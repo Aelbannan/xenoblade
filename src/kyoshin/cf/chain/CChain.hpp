@@ -8,7 +8,7 @@
 #include "kyoshin/cf/chain/CChainChance.hpp"
 #include "kyoshin/cf/chain/CChainCombo.hpp"
 #include "kyoshin/menu/CBattleChainMenuState.hpp"
-#include "kyoshin/CErrMesEntry.hpp"
+#include "kyoshin/CChainCamera.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"
 
 
@@ -87,7 +87,7 @@ namespace cf {
         int ProbeActorReady(CfObjectActor* target);
 
         // Whether a chain is running and its members are not leaving yet.
-        int isBattleType() {
+        int isActive() {
             int ok = 0;
             if (cf::CHAIN_STATE_START <= mHead.mState &&
                 mHead.mState <= cf::CHAIN_STATE_END_VOICES) {

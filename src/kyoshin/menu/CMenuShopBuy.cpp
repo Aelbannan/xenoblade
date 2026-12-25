@@ -22,7 +22,7 @@
 CMenuShopBuy::CMenuShopBuy(CScn* scene, u32 pageId)
     : mScene(scene), mPageId(pageId), mBgTex(0), mTitleAHelp(0, 0),
       mItemBoxLine(0, 0) {
-    mState = SHOP_BUY_STATE_OPEN_PHASE;
+    mState = SHOP_BUY_STATE_BEGIN_OPEN;
     mPartySelectWait = 0.0f;
 }
 
@@ -74,11 +74,11 @@ void CMenuShopBuy::Move() {
         return;
 
     switch (mState) {
-    case SHOP_BUY_STATE_OPEN_PHASE:
+    case SHOP_BUY_STATE_BEGIN_OPEN:
         beginOpen();
         break;
-    case SHOP_BUY_STATE_ADVANCE_PHASE:
-        advancePhase();
+    case SHOP_BUY_STATE_WAIT_OPEN:
+        waitOpen();
         break;
     case SHOP_BUY_STATE_HANDLE_INPUT:
         handleInput();
@@ -126,14 +126,15 @@ void CMenuShopBuy::beginOpen() {
             if (mItemBoxLine.IsReady() != 0) {
                 mTitleAHelp.beginOpen();
                 mItemBoxLine.OpenLine();
-                mState = SHOP_BUY_STATE_ADVANCE_PHASE;
+                mState = SHOP_BUY_STATE_WAIT_OPEN;
                 playUISound(0x6d);
             }
         }
     }
 }
 
-void CMenuShopBuy::advancePhase() {
+// Starts the input once everything is open. name-guess
+void CMenuShopBuy::waitOpen() {
     if (mTitleAHelp.isIdle() != 0) {
         if (mItemBoxLine.IsIdle() != 0) {
             mState = SHOP_BUY_STATE_HANDLE_INPUT;

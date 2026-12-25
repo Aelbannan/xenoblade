@@ -1611,13 +1611,13 @@ s32 CItemBlock::rebuildTables() {
     return 1;
 }
 
-// Look up an item record for the family/row in obj: when the BDAT name
+// Puts the item into the item block. name-guess. Looks up a record for the family/row in obj: when the BDAT name
 // column (string column +0xBD) is in [0x0A, 0x0D] the record is created
 // directly via CItemBlock::findOrCreateItem; otherwise a free record is found via
 // CItemData_findFreeRec, every family-kind record's rank field is bumped, and the
 // record is copied into the slot. *pOut receives the slot index (or -1 when
 // no record exists); the created record pointer is returned.
-CItemData* CItemData::lookupOrAlloc(s16* pOut) {
+CItemData* CItemData::addToItemBlock(s16* pOut) {
     if (pOut != 0) {
         *pOut = -1;
     }
@@ -1666,7 +1666,7 @@ CItemData* CItemData::lookupOrAlloc(s16* pOut) {
 // out index, bail when the character id is out of range, locate the 8-byte
 // sub-slot record for (charId, sub), and when it is non-empty clear the
 // matching gem owner and append the record to the
-// item block (CItemData_lookupOrAlloc). Finally bumps the kind-impl state via clear.
+// item block (addToItemBlock). Finally bumps the kind-impl state via clear.
 s32 CItemBlock::clearCharSubSlot(u32 charId, u32 sub, s16* pOut) {
     *pOut = -1;
     if (charId > 0xb) return 0;
@@ -1676,7 +1676,7 @@ s32 CItemBlock::clearCharSubSlot(u32 charId, u32 sub, s16* pOut) {
     if (rec->mBits != 0) {
         owner->mSlot = 0;
         owner->mGem = 0;
-        added = (s32)rec->lookupOrAlloc(0);
+        added = (s32)rec->addToItemBlock(0);
     }
     rec->getImpl()->clear(rec);
     return added;

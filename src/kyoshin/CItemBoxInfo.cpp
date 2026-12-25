@@ -27,30 +27,30 @@ static const char itemBoxRankB[] = "percent_B";
 static const char itemBoxRankA[] = "percent_A";
 static const char itemBoxRankS[] = "percent_S";
 
-CColorS10 itemBoxInfo_labelNeutralTop(0);
-CColorS10 itemBoxInfo_labelNeutralBottom(0);
-CColorS10 itemBoxInfo_labelUpTop(0x25, 0x8a, 0xce, 0);
-CColorS10 itemBoxInfo_labelUpBottom(0x25, 0x8a, 0xce, 0);
-CColorS10 itemBoxInfo_labelDownTop(0xd2, 0x28, 0x14, 0);
-CColorS10 itemBoxInfo_labelDownBottom(0xd2, 0x28, 0x14, 0);
-CColorS10 itemBoxInfo_labelSpecialTop(0x1f, 0xb0, 0x1a, 0);
-CColorS10 itemBoxInfo_labelSpecialBottom(0x1f, 0xb0, 0x1a, 0);
-CColorS10 itemBoxInfo_valueNeutralTop(0);
-CColorS10 itemBoxInfo_valueNeutralBottom(0);
-CColorS10 itemBoxInfo_valueUpTop(0xff, 0xff, 0xfa, 0);
-CColorS10 itemBoxInfo_valueUpBottom(0x25, 0x8a, 0xce, 0);
-CColorS10 itemBoxInfo_valueDownTop(0xff, 0xff, 0xfa, 0);
-CColorS10 itemBoxInfo_valueDownBottom(0xd2, 0x28, 0x14, 0);
-CColorS10 itemBoxInfo_valueSpecialTop(0xff, 0xff, 0xfa, 0);
-CColorS10 itemBoxInfo_valueSpecialBottom(0x1f, 0xa6, 0x1a, 0);
-CColorS10 itemBoxInfo_slotLabelTop(0);
-CColorS10 itemBoxInfo_slotLabelBottom(0);
-CColorS10 itemBoxInfo_slotValueTop(0x80, 0x80, 0x80, 0);
-CColorS10 itemBoxInfo_slotValueBottom(0x80, 0x80, 0x80, 0);
-CColorS10 itemBoxInfo_nameLabelTop(0);
-CColorS10 itemBoxInfo_nameLabelBottom(0);
-CColorS10 itemBoxInfo_nameValueTop(0xff, 0xff, 0xfa, 0);
-CColorS10 itemBoxInfo_nameValueBottom(0x80, 0x80, 0x80, 0);
+CColorS10 itemBoxInfo_labelNeutralBlack(0);
+CColorS10 itemBoxInfo_labelNeutralWhite(0);
+CColorS10 itemBoxInfo_labelUpBlack(0x25, 0x8a, 0xce, 0);
+CColorS10 itemBoxInfo_labelUpWhite(0x25, 0x8a, 0xce, 0);
+CColorS10 itemBoxInfo_labelDownBlack(0xd2, 0x28, 0x14, 0);
+CColorS10 itemBoxInfo_labelDownWhite(0xd2, 0x28, 0x14, 0);
+CColorS10 itemBoxInfo_labelSpecialBlack(0x1f, 0xb0, 0x1a, 0);
+CColorS10 itemBoxInfo_labelSpecialWhite(0x1f, 0xb0, 0x1a, 0);
+CColorS10 itemBoxInfo_valueNeutralBlack(0);
+CColorS10 itemBoxInfo_valueNeutralWhite(0);
+CColorS10 itemBoxInfo_valueUpBlack(0xff, 0xff, 0xfa, 0);
+CColorS10 itemBoxInfo_valueUpWhite(0x25, 0x8a, 0xce, 0);
+CColorS10 itemBoxInfo_valueDownBlack(0xff, 0xff, 0xfa, 0);
+CColorS10 itemBoxInfo_valueDownWhite(0xd2, 0x28, 0x14, 0);
+CColorS10 itemBoxInfo_valueSpecialBlack(0xff, 0xff, 0xfa, 0);
+CColorS10 itemBoxInfo_valueSpecialWhite(0x1f, 0xa6, 0x1a, 0);
+CColorS10 itemBoxInfo_slotLabelBlack(0);
+CColorS10 itemBoxInfo_slotLabelWhite(0);
+CColorS10 itemBoxInfo_slotValueBlack(0x80, 0x80, 0x80, 0);
+CColorS10 itemBoxInfo_slotValueWhite(0x80, 0x80, 0x80, 0);
+CColorS10 itemBoxInfo_nameLabelBlack(0);
+CColorS10 itemBoxInfo_nameLabelWhite(0);
+CColorS10 itemBoxInfo_nameValueBlack(0xff, 0xff, 0xfa, 0);
+CColorS10 itemBoxInfo_nameValueWhite(0x80, 0x80, 0x80, 0);
 
 #include "decomp.h"
 
@@ -718,13 +718,13 @@ void CItemBoxInfo::RenderKind2(u16 itemId, CItemData* data, u32 equipTarget) {
     LayoutSetTextBoxFmtValue(mpLayout, "txt_value07", text.mString, 0);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_value22", "", 0);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_para25", "", 0);
-    PaneMatSetTevColorsByName(mpLayout, "txt_para01", &itemBoxInfo_slotLabelTop, &itemBoxInfo_slotLabelBottom);
-    PaneMatSetTevColorsByName(mpLayout, "txt_para10", &itemBoxInfo_slotLabelTop, &itemBoxInfo_slotLabelBottom);
-    PaneMatSetTevColorsByName(mpLayout, "txt_para11", &itemBoxInfo_slotLabelTop, &itemBoxInfo_slotLabelBottom);
-    PaneMatSetTevColorsByName(mpLayout, "txt_para04", &itemBoxInfo_slotLabelTop, &itemBoxInfo_slotLabelBottom);
-    PaneMatSetTevColorsByName(mpLayout, "txt_para08", &itemBoxInfo_slotLabelTop, &itemBoxInfo_slotLabelBottom);
-    PaneMatSetTevColorsByName(mpLayout, "txt_para22", &itemBoxInfo_slotValueTop, &itemBoxInfo_slotValueBottom);
-    PaneMatSetTevColorsByName(mpLayout, "txt_para23", &itemBoxInfo_slotValueTop, &itemBoxInfo_slotValueBottom);
+    PaneMatSetTevColorsByName(mpLayout, "txt_para01", &itemBoxInfo_slotLabelBlack, &itemBoxInfo_slotLabelWhite);
+    PaneMatSetTevColorsByName(mpLayout, "txt_para10", &itemBoxInfo_slotLabelBlack, &itemBoxInfo_slotLabelWhite);
+    PaneMatSetTevColorsByName(mpLayout, "txt_para11", &itemBoxInfo_slotLabelBlack, &itemBoxInfo_slotLabelWhite);
+    PaneMatSetTevColorsByName(mpLayout, "txt_para04", &itemBoxInfo_slotLabelBlack, &itemBoxInfo_slotLabelWhite);
+    PaneMatSetTevColorsByName(mpLayout, "txt_para08", &itemBoxInfo_slotLabelBlack, &itemBoxInfo_slotLabelWhite);
+    PaneMatSetTevColorsByName(mpLayout, "txt_para22", &itemBoxInfo_slotValueBlack, &itemBoxInfo_slotValueWhite);
+    PaneMatSetTevColorsByName(mpLayout, "txt_para23", &itemBoxInfo_slotValueBlack, &itemBoxInfo_slotValueWhite);
     for (u32 i = 0; (u8)i < (u8)getPartyCount(); i++) {
         u8 flag = local.flags[0][(u8)i];
         u32 color = flag != 0 ? 0xFFFFFFFF : 0x777777FF;
@@ -734,13 +734,13 @@ void CItemBoxInfo::RenderKind2(u16 itemId, CItemData* data, u32 equipTarget) {
         // Only the alpha of the highlight colours.
         GXColorS10 dimA;
         dimA.r = dimA.g = dimA.b = 0;
-        dimA.a = mColorA.a;
+        dimA.a = mHighlightBlack.a;
         GXColorS10 dimB;
         dimB.r = dimB.g = dimB.b = 0;
-        dimB.a = mColorB.a;
+        dimB.a = mHighlightWhite.a;
         GXColorS10 colors[2] = {
-            flag ? mColorA : dimA,
-            flag ? mColorB : dimB,
+            flag ? mHighlightBlack : dimA,
+            flag ? mHighlightWhite : dimB,
         };
         sprintf(paneName, "pic_pcbs%02d", (u8)i + 1);
         nw4r::lyt::Pane* pane = mpLayout->GetRootPane()->FindPaneByName(paneName, true);
@@ -813,13 +813,13 @@ void CItemBoxInfo::RenderDetail(u16 itemId, CItemData* record, u32 equipTarget) 
         case 12: artsTypeName = BdatTouchStringCell("pc_arts", "name", 0x7f); break;
     }
     LayoutSetTextBoxFmtValue(mpLayout, "txt_para25", artsTypeName, 0);
-    PaneMatSetTevColorsByName(mpLayout, "txt_para01", &itemBoxInfo_slotValueTop, &itemBoxInfo_slotValueBottom);
-    PaneMatSetTevColorsByName(mpLayout, "txt_para10", &itemBoxInfo_slotLabelTop, &itemBoxInfo_slotLabelBottom);
-    PaneMatSetTevColorsByName(mpLayout, "txt_para11", &itemBoxInfo_slotLabelTop, &itemBoxInfo_slotLabelBottom);
-    PaneMatSetTevColorsByName(mpLayout, "txt_para04", &itemBoxInfo_slotValueTop, &itemBoxInfo_slotValueBottom);
-    PaneMatSetTevColorsByName(mpLayout, "txt_para08", &itemBoxInfo_slotValueTop, &itemBoxInfo_slotValueBottom);
-    PaneMatSetTevColorsByName(mpLayout, "txt_para22", &itemBoxInfo_slotLabelTop, &itemBoxInfo_slotLabelBottom);
-    PaneMatSetTevColorsByName(mpLayout, "txt_para23", &itemBoxInfo_slotLabelTop, &itemBoxInfo_slotLabelBottom);
+    PaneMatSetTevColorsByName(mpLayout, "txt_para01", &itemBoxInfo_slotValueBlack, &itemBoxInfo_slotValueWhite);
+    PaneMatSetTevColorsByName(mpLayout, "txt_para10", &itemBoxInfo_slotLabelBlack, &itemBoxInfo_slotLabelWhite);
+    PaneMatSetTevColorsByName(mpLayout, "txt_para11", &itemBoxInfo_slotLabelBlack, &itemBoxInfo_slotLabelWhite);
+    PaneMatSetTevColorsByName(mpLayout, "txt_para04", &itemBoxInfo_slotValueBlack, &itemBoxInfo_slotValueWhite);
+    PaneMatSetTevColorsByName(mpLayout, "txt_para08", &itemBoxInfo_slotValueBlack, &itemBoxInfo_slotValueWhite);
+    PaneMatSetTevColorsByName(mpLayout, "txt_para22", &itemBoxInfo_slotLabelBlack, &itemBoxInfo_slotLabelWhite);
+    PaneMatSetTevColorsByName(mpLayout, "txt_para23", &itemBoxInfo_slotLabelBlack, &itemBoxInfo_slotLabelWhite);
     for (u32 i = 0; (u8)i < (u8)getPartyCount(); i++) {
         u8 flag = flags.equipable[(u8)i];
         u32 color = flag != 0 ? 0xFFFFFFFF : 0x777777FF;
@@ -828,13 +828,13 @@ void CItemBoxInfo::RenderDetail(u16 itemId, CItemData* record, u32 equipTarget) 
         PaneSetVtxColorByName(mpLayout, buf, color);
         GXColorS10 dimA;
         dimA.r = dimA.g = dimA.b = 0;
-        dimA.a = mColorA.a;
+        dimA.a = mHighlightBlack.a;
         GXColorS10 dimB;
         dimB.r = dimB.g = dimB.b = 0;
-        dimB.a = mColorB.a;
+        dimB.a = mHighlightWhite.a;
         GXColorS10 colors[2] = {
-            flag ? mColorA : dimA,
-            flag ? mColorB : dimB,
+            flag ? mHighlightBlack : dimA,
+            flag ? mHighlightWhite : dimB,
         };
         sprintf(buf, "pic_pcbs%02d", (u8)i + 1);
         nw4r::lyt::Pane* pane =
@@ -1140,13 +1140,13 @@ void CItemBoxInfo::RefreshSlotRows(u16 itemId) {
         // Only the alpha of the highlight colours.
         GXColorS10 dimA;
         dimA.r = dimA.g = dimA.b = 0;
-        dimA.a = mColorA.a;
+        dimA.a = mHighlightBlack.a;
         GXColorS10 dimB;
         dimB.r = dimB.g = dimB.b = 0;
-        dimB.a = mColorB.a;
+        dimB.a = mHighlightWhite.a;
         GXColorS10 colors[2] = {
-            flag ? mColorA : dimA,
-            flag ? mColorB : dimB,
+            flag ? mHighlightBlack : dimA,
+            flag ? mHighlightWhite : dimB,
         };
         sprintf(buf, "pic_pcbs%02d", (u8)i + 1);
         nw4r::lyt::Pane* pane = mpLayout->GetRootPane()->FindPaneByName(buf, true);
@@ -1224,7 +1224,7 @@ void CItemBoxInfo::RenderKind3(u16 itemId, CItemData* data, u32 equipTarget) {
     for (u32 i = 0; (u8)i < (u8)getPartyCount(); i++) {
         caption.format("pic_pc%02d", (u8)i + 1);
         PaneSetVtxColorByName(mpLayout, caption.mString, -1);
-        GXColorS10 colors[2] = { mColorA, mColorB };
+        GXColorS10 colors[2] = { mHighlightBlack, mHighlightWhite };
         caption.format("pic_pcbs%02d", (u8)i + 1);
         nw4r::lyt::Pane* pane = mpLayout->GetRootPane()->FindPaneByName(caption.mString, true);
         if (pane != NULL) {
@@ -1316,29 +1316,29 @@ void CItemBoxInfo::SetupSlotPanes() {
     LayoutSetTextBoxFmtValue(mpLayout, "txt_value22", "", 0);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_para24", "", 0);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_para25", "", 0);
-    PaneMatSetTevColorsByName(mpLayout, "txt_para01", &itemBoxInfo_slotValueTop, &itemBoxInfo_slotValueBottom);
-    PaneMatSetTevColorsByName(mpLayout, "txt_para10", &itemBoxInfo_slotValueTop, &itemBoxInfo_slotValueBottom);
-    PaneMatSetTevColorsByName(mpLayout, "txt_para11", &itemBoxInfo_slotValueTop, &itemBoxInfo_slotValueBottom);
-    PaneMatSetTevColorsByName(mpLayout, "txt_para04", &itemBoxInfo_slotValueTop, &itemBoxInfo_slotValueBottom);
-    PaneMatSetTevColorsByName(mpLayout, "txt_para08", &itemBoxInfo_slotValueTop, &itemBoxInfo_slotValueBottom);
-    PaneMatSetTevColorsByName(mpLayout, "txt_para22", &itemBoxInfo_slotValueTop, &itemBoxInfo_slotValueBottom);
-    PaneMatSetTevColorsByName(mpLayout, "txt_para23", &itemBoxInfo_slotValueTop, &itemBoxInfo_slotValueBottom);
+    PaneMatSetTevColorsByName(mpLayout, "txt_para01", &itemBoxInfo_slotValueBlack, &itemBoxInfo_slotValueWhite);
+    PaneMatSetTevColorsByName(mpLayout, "txt_para10", &itemBoxInfo_slotValueBlack, &itemBoxInfo_slotValueWhite);
+    PaneMatSetTevColorsByName(mpLayout, "txt_para11", &itemBoxInfo_slotValueBlack, &itemBoxInfo_slotValueWhite);
+    PaneMatSetTevColorsByName(mpLayout, "txt_para04", &itemBoxInfo_slotValueBlack, &itemBoxInfo_slotValueWhite);
+    PaneMatSetTevColorsByName(mpLayout, "txt_para08", &itemBoxInfo_slotValueBlack, &itemBoxInfo_slotValueWhite);
+    PaneMatSetTevColorsByName(mpLayout, "txt_para22", &itemBoxInfo_slotValueBlack, &itemBoxInfo_slotValueWhite);
+    PaneMatSetTevColorsByName(mpLayout, "txt_para23", &itemBoxInfo_slotValueBlack, &itemBoxInfo_slotValueWhite);
     for (u32 i = 0; (u8)i < getPartyCount(); i++) {
         idx = (u8)i + 1;
         char buf[0x20];
         sprintf(buf, "pic_pc%02d", idx);
         PaneSetVtxColorByName(mpLayout, buf, 0x777777ff);
-        GXColorS10 topColor;
-        topColor.b = zero;
-        topColor.a = mColorA.a;
-        topColor.g = zero;
-        topColor.r = zero;
-        GXColorS10 bottomColor;
-        bottomColor.b = zero;
-        bottomColor.a = mColorB.a;
-        bottomColor.g = zero;
-        bottomColor.r = zero;
-        GXColorS10 args[2] = {topColor, bottomColor};
+        GXColorS10 blackColor;
+        blackColor.b = zero;
+        blackColor.a = mHighlightBlack.a;
+        blackColor.g = zero;
+        blackColor.r = zero;
+        GXColorS10 whiteColor;
+        whiteColor.b = zero;
+        whiteColor.a = mHighlightWhite.a;
+        whiteColor.g = zero;
+        whiteColor.r = zero;
+        GXColorS10 args[2] = {blackColor, whiteColor};
         sprintf(buf, "pic_pcbs%02d", idx);
         nw4r::lyt::Pane* pane = mpLayout->GetRootPane()->FindPaneByName(buf, true);
         if (pane != NULL) {
@@ -1362,13 +1362,13 @@ void CItemBoxInfo::ResetRowPanes() {
     LayoutSetTextBoxFmtValue(mpLayout, "txt_value22", "", 0);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_para24", "", 0);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_para25", "", 0);
-    PaneMatSetTevColorsByName(mpLayout, "txt_para01", &itemBoxInfo_slotValueTop, &itemBoxInfo_slotValueBottom);
-    PaneMatSetTevColorsByName(mpLayout, "txt_para10", &itemBoxInfo_slotValueTop, &itemBoxInfo_slotValueBottom);
-    PaneMatSetTevColorsByName(mpLayout, "txt_para11", &itemBoxInfo_slotValueTop, &itemBoxInfo_slotValueBottom);
-    PaneMatSetTevColorsByName(mpLayout, "txt_para04", &itemBoxInfo_slotValueTop, &itemBoxInfo_slotValueBottom);
-    PaneMatSetTevColorsByName(mpLayout, "txt_para08", &itemBoxInfo_slotValueTop, &itemBoxInfo_slotValueBottom);
-    PaneMatSetTevColorsByName(mpLayout, "txt_para22", &itemBoxInfo_slotValueTop, &itemBoxInfo_slotValueBottom);
-    PaneMatSetTevColorsByName(mpLayout, "txt_para23", &itemBoxInfo_slotValueTop, &itemBoxInfo_slotValueBottom);
+    PaneMatSetTevColorsByName(mpLayout, "txt_para01", &itemBoxInfo_slotValueBlack, &itemBoxInfo_slotValueWhite);
+    PaneMatSetTevColorsByName(mpLayout, "txt_para10", &itemBoxInfo_slotValueBlack, &itemBoxInfo_slotValueWhite);
+    PaneMatSetTevColorsByName(mpLayout, "txt_para11", &itemBoxInfo_slotValueBlack, &itemBoxInfo_slotValueWhite);
+    PaneMatSetTevColorsByName(mpLayout, "txt_para04", &itemBoxInfo_slotValueBlack, &itemBoxInfo_slotValueWhite);
+    PaneMatSetTevColorsByName(mpLayout, "txt_para08", &itemBoxInfo_slotValueBlack, &itemBoxInfo_slotValueWhite);
+    PaneMatSetTevColorsByName(mpLayout, "txt_para22", &itemBoxInfo_slotValueBlack, &itemBoxInfo_slotValueWhite);
+    PaneMatSetTevColorsByName(mpLayout, "txt_para23", &itemBoxInfo_slotValueBlack, &itemBoxInfo_slotValueWhite);
     for (u32 i = 0; (u8)i < getPartyCount(); i++) {
         idx = (u8)i + 1;
         char buf[0x20];
@@ -1376,12 +1376,12 @@ void CItemBoxInfo::ResetRowPanes() {
         PaneSetVtxColorByName(mpLayout, buf, 0x777777ff);
         GXColorS10 colorA;
         colorA.b = shade;
-        colorA.a = mColorA.a;
+        colorA.a = mHighlightBlack.a;
         colorA.g = shade;
         colorA.r = shade;
         GXColorS10 colorB;
         colorB.b = shade;
-        colorB.a = mColorB.a;
+        colorB.a = mHighlightWhite.a;
         colorB.g = shade;
         colorB.r = shade;
         GXColorS10 args[2] = {colorA, colorB};
@@ -1425,17 +1425,17 @@ void CItemBoxInfo::ApplySelColors() {
         PaneSetVtxColorByName(mpLayout, buf, 0x777777ff);
         // Selection colours: only the alpha of each highlight colour is kept.
         s16 zero = 0;
-        GXColorS10 topColor;
-        topColor.b = zero;
-        topColor.a = mColorA.a;
-        topColor.g = zero;
-        topColor.r = zero;
-        GXColorS10 bottomColor;
-        bottomColor.b = zero;
-        bottomColor.a = mColorB.a;
-        bottomColor.g = zero;
-        bottomColor.r = zero;
-        GXColorS10 args[2] = {topColor, bottomColor};
+        GXColorS10 blackColor;
+        blackColor.b = zero;
+        blackColor.a = mHighlightBlack.a;
+        blackColor.g = zero;
+        blackColor.r = zero;
+        GXColorS10 whiteColor;
+        whiteColor.b = zero;
+        whiteColor.a = mHighlightWhite.a;
+        whiteColor.g = zero;
+        whiteColor.r = zero;
+        GXColorS10 args[2] = {blackColor, whiteColor};
         sprintf(buf, "pic_pcbs%02d", idx);
         nw4r::lyt::Pane* pane = mpLayout->GetRootPane()->FindPaneByName(buf, true);
         if (pane != NULL) {
@@ -1509,17 +1509,17 @@ void CItemBoxInfo::StampSlotTex() {
                 PaneSetTexPalette(pane2, found);
                 PaneSetVtxColorAll(pane2, 0x777777ffu);
                 s16 zero = 0;
-                GXColorS10 topColor;
-                topColor.b = zero;
-                topColor.a = mColorA.a;
-                topColor.g = zero;
-                topColor.r = zero;
-                GXColorS10 bottomColor;
-                bottomColor.b = zero;
-                bottomColor.a = mColorB.a;
-                bottomColor.g = zero;
-                bottomColor.r = zero;
-                GXColorS10 args[2] = {topColor, bottomColor};
+                GXColorS10 blackColor;
+                blackColor.b = zero;
+                blackColor.a = mHighlightBlack.a;
+                blackColor.g = zero;
+                blackColor.r = zero;
+                GXColorS10 whiteColor;
+                whiteColor.b = zero;
+                whiteColor.a = mHighlightWhite.a;
+                whiteColor.g = zero;
+                whiteColor.r = zero;
+                GXColorS10 args[2] = {blackColor, whiteColor};
                 sprintf(buf, "pic_pcbs%02d", idx);
                 nw4r::lyt::Pane* pane3 = mpLayout->GetRootPane()->FindPaneByName(buf, true);
                 nw4r::lyt::Material* vertexObj = pane3->GetMaterial();
@@ -1537,47 +1537,47 @@ void CItemBoxInfo::StampSlotTex() {
 // Tints a stat row by the sign of the change: red for worse, green for better.
 #define ITEMBOX_DELTA_COLOR(valuePane, labelPane, delta)                \
     do {                                                                \
-        GXColorS10 labelTop = itemBoxInfo_labelNeutralTop;              \
-        GXColorS10 labelBottom = itemBoxInfo_labelNeutralBottom;        \
-        GXColorS10 valueTop = itemBoxInfo_valueNeutralTop;              \
-        GXColorS10 valueBottom = itemBoxInfo_valueNeutralBottom;        \
+        GXColorS10 labelBlack = itemBoxInfo_labelNeutralBlack;              \
+        GXColorS10 labelWhite = itemBoxInfo_labelNeutralWhite;        \
+        GXColorS10 valueBlack = itemBoxInfo_valueNeutralBlack;              \
+        GXColorS10 valueWhite = itemBoxInfo_valueNeutralWhite;        \
         if ((delta) < 0) {                                              \
-            labelTop = itemBoxInfo_labelDownTop;                        \
-            labelBottom = itemBoxInfo_labelDownBottom;                  \
-            valueTop = itemBoxInfo_valueDownTop;                        \
-            valueBottom = itemBoxInfo_valueDownBottom;                  \
+            labelBlack = itemBoxInfo_labelDownBlack;                        \
+            labelWhite = itemBoxInfo_labelDownWhite;                  \
+            valueBlack = itemBoxInfo_valueDownBlack;                        \
+            valueWhite = itemBoxInfo_valueDownWhite;                  \
         } else if ((delta) > 0) {                                       \
-            labelTop = itemBoxInfo_labelUpTop;                          \
-            labelBottom = itemBoxInfo_labelUpBottom;                    \
-            valueTop = itemBoxInfo_valueUpTop;                          \
-            valueBottom = itemBoxInfo_valueUpBottom;                    \
+            labelBlack = itemBoxInfo_labelUpBlack;                          \
+            labelWhite = itemBoxInfo_labelUpWhite;                    \
+            valueBlack = itemBoxInfo_valueUpBlack;                          \
+            valueWhite = itemBoxInfo_valueUpWhite;                    \
         }                                                               \
-        PaneMatSetTevColors((valuePane), &valueTop, &valueBottom);      \
-        PaneMatSetTevColors((labelPane), &labelTop, &labelBottom);      \
+        PaneMatSetTevColors((valuePane), &valueBlack, &valueWhite);      \
+        PaneMatSetTevColors((labelPane), &labelBlack, &labelWhite);      \
     } while (0)
 
 // HP row tint: three value panes share one label pane.
 #define ITEMBOX_DELTA_COLOR3(valuePane, valuePane2, valuePane3, labelPane, delta) \
     do {                                                                \
-        GXColorS10 labelTop = itemBoxInfo_labelNeutralTop;              \
-        GXColorS10 labelBottom = itemBoxInfo_labelNeutralBottom;        \
-        GXColorS10 valueTop = itemBoxInfo_valueNeutralTop;              \
-        GXColorS10 valueBottom = itemBoxInfo_valueNeutralBottom;        \
+        GXColorS10 labelBlack = itemBoxInfo_labelNeutralBlack;              \
+        GXColorS10 labelWhite = itemBoxInfo_labelNeutralWhite;        \
+        GXColorS10 valueBlack = itemBoxInfo_valueNeutralBlack;              \
+        GXColorS10 valueWhite = itemBoxInfo_valueNeutralWhite;        \
         if ((delta) < 0) {                                              \
-            labelTop = itemBoxInfo_labelDownTop;                        \
-            labelBottom = itemBoxInfo_labelDownBottom;                  \
-            valueTop = itemBoxInfo_valueDownTop;                        \
-            valueBottom = itemBoxInfo_valueDownBottom;                  \
+            labelBlack = itemBoxInfo_labelDownBlack;                        \
+            labelWhite = itemBoxInfo_labelDownWhite;                  \
+            valueBlack = itemBoxInfo_valueDownBlack;                        \
+            valueWhite = itemBoxInfo_valueDownWhite;                  \
         } else if ((delta) > 0) {                                       \
-            labelTop = itemBoxInfo_labelUpTop;                          \
-            labelBottom = itemBoxInfo_labelUpBottom;                    \
-            valueTop = itemBoxInfo_valueUpTop;                          \
-            valueBottom = itemBoxInfo_valueUpBottom;                    \
+            labelBlack = itemBoxInfo_labelUpBlack;                          \
+            labelWhite = itemBoxInfo_labelUpWhite;                    \
+            valueBlack = itemBoxInfo_valueUpBlack;                          \
+            valueWhite = itemBoxInfo_valueUpWhite;                    \
         }                                                               \
-        PaneMatSetTevColors((valuePane), &valueTop, &valueBottom);      \
-        PaneMatSetTevColors((valuePane2), &valueTop, &valueBottom);     \
-        PaneMatSetTevColors((valuePane3), &valueTop, &valueBottom);     \
-        PaneMatSetTevColors((labelPane), &labelTop, &labelBottom);      \
+        PaneMatSetTevColors((valuePane), &valueBlack, &valueWhite);      \
+        PaneMatSetTevColors((valuePane2), &valueBlack, &valueWhite);     \
+        PaneMatSetTevColors((valuePane3), &valueBlack, &valueWhite);     \
+        PaneMatSetTevColors((labelPane), &labelBlack, &labelWhite);      \
     } while (0)
 
 void CItemBoxInfo::Activate() {
@@ -1641,7 +1641,7 @@ void CItemBoxInfo::SetupDetail(u16 equipTarget, CItemData* newItem, u32 canEquip
     charObj->equip.getStats(5);
 
     // ---- arts sum ----
-    s32 weightSum = (s32)SumTypeCounts(member, 0);
+    s32 weightSum = (s32)SumArmorWeight(member, 0);
     u32 weightReduction = GetCondStat(member, 0x97);
     if (weightReduction != 0) {
         weightSum = weightSum - (s32)weightReduction;
@@ -1703,30 +1703,30 @@ void CItemBoxInfo::SetupDetail(u16 equipTarget, CItemData* newItem, u32 canEquip
     SetLayoutSelfText(mSlotPane18, textBuffer.mString, 0);
 
     // ---- 20x color application ----
-    GXColorS10 labelTop = itemBoxInfo_labelNeutralTop;
-    GXColorS10 labelBottom = itemBoxInfo_labelNeutralBottom;
-    GXColorS10 valueTop = itemBoxInfo_valueNeutralTop;
-    GXColorS10 valueBottom = itemBoxInfo_valueNeutralBottom;
-    PaneMatSetTevColors(mSlotPane0, &valueTop, &valueBottom);
-    PaneMatSetTevColors(mSlotPane2, &valueTop, &valueBottom);
-    PaneMatSetTevColors(mSlotPane3, &valueTop, &valueBottom);
-    PaneMatSetTevColors(mSlotPane1, &labelTop, &labelBottom);
-    PaneMatSetTevColors(mSlotPane4, &valueTop, &valueBottom);
-    PaneMatSetTevColors(mSlotPane5, &labelTop, &labelBottom);
-    PaneMatSetTevColors(mSlotPane6, &valueTop, &valueBottom);
-    PaneMatSetTevColors(mSlotPane7, &labelTop, &labelBottom);
-    PaneMatSetTevColors(mSlotPane8, &valueTop, &valueBottom);
-    PaneMatSetTevColors(mSlotPane9, &labelTop, &labelBottom);
-    PaneMatSetTevColors(mSlotPane10, &valueTop, &valueBottom);
-    PaneMatSetTevColors(mSlotPane11, &labelTop, &labelBottom);
-    PaneMatSetTevColors(mSlotPane12, &valueTop, &valueBottom);
-    PaneMatSetTevColors(mSlotPane13, &labelTop, &labelBottom);
-    PaneMatSetTevColors(mSlotPane14, &valueTop, &valueBottom);
-    PaneMatSetTevColors(mSlotPane15, &labelTop, &labelBottom);
-    PaneMatSetTevColors(mSlotPane16, &valueTop, &valueBottom);
-    PaneMatSetTevColors(mSlotPane17, &labelTop, &labelBottom);
-    PaneMatSetTevColors(mSlotPane18, &valueTop, &valueBottom);
-    PaneMatSetTevColors(mSlotPane19, &labelTop, &labelBottom);
+    GXColorS10 labelBlack = itemBoxInfo_labelNeutralBlack;
+    GXColorS10 labelWhite = itemBoxInfo_labelNeutralWhite;
+    GXColorS10 valueBlack = itemBoxInfo_valueNeutralBlack;
+    GXColorS10 valueWhite = itemBoxInfo_valueNeutralWhite;
+    PaneMatSetTevColors(mSlotPane0, &valueBlack, &valueWhite);
+    PaneMatSetTevColors(mSlotPane2, &valueBlack, &valueWhite);
+    PaneMatSetTevColors(mSlotPane3, &valueBlack, &valueWhite);
+    PaneMatSetTevColors(mSlotPane1, &labelBlack, &labelWhite);
+    PaneMatSetTevColors(mSlotPane4, &valueBlack, &valueWhite);
+    PaneMatSetTevColors(mSlotPane5, &labelBlack, &labelWhite);
+    PaneMatSetTevColors(mSlotPane6, &valueBlack, &valueWhite);
+    PaneMatSetTevColors(mSlotPane7, &labelBlack, &labelWhite);
+    PaneMatSetTevColors(mSlotPane8, &valueBlack, &valueWhite);
+    PaneMatSetTevColors(mSlotPane9, &labelBlack, &labelWhite);
+    PaneMatSetTevColors(mSlotPane10, &valueBlack, &valueWhite);
+    PaneMatSetTevColors(mSlotPane11, &labelBlack, &labelWhite);
+    PaneMatSetTevColors(mSlotPane12, &valueBlack, &valueWhite);
+    PaneMatSetTevColors(mSlotPane13, &labelBlack, &labelWhite);
+    PaneMatSetTevColors(mSlotPane14, &valueBlack, &valueWhite);
+    PaneMatSetTevColors(mSlotPane15, &labelBlack, &labelWhite);
+    PaneMatSetTevColors(mSlotPane16, &valueBlack, &valueWhite);
+    PaneMatSetTevColors(mSlotPane17, &labelBlack, &labelWhite);
+    PaneMatSetTevColors(mSlotPane18, &valueBlack, &valueWhite);
+    PaneMatSetTevColors(mSlotPane19, &labelBlack, &labelWhite);
 
     // ---- stat panel (newItem != NULL, canEquip != 0) ----
     if (newItem != NULL && canEquip != 0) {
@@ -1760,7 +1760,7 @@ void CItemBoxInfo::SetupDetail(u16 equipTarget, CItemData* newItem, u32 canEquip
         }
 
         s16 agilityBase = totalStats->agi;
-        s32 weightSum = (s32)SumTypeCounts(member, 0);
+        s32 weightSum = (s32)SumArmorWeight(member, 0);
         u32 weightReduction = GetCondStat(member, 0x97);
         if (weightReduction != 0) {
             weightSum -= (s32)weightReduction;
@@ -1793,25 +1793,25 @@ void CItemBoxInfo::SetupDetail(u16 equipTarget, CItemData* newItem, u32 canEquip
                 LayoutSetTextBoxInt(mSlotPane0, newMaxHp);
             }
             LayoutSetTextBoxInt(mSlotPane2, newMaxHp);
-            GXColorS10 labelTop = itemBoxInfo_labelNeutralTop;
-            GXColorS10 labelBottom = itemBoxInfo_labelNeutralBottom;
-            GXColorS10 valueTop = itemBoxInfo_valueNeutralTop;
-            GXColorS10 valueBottom = itemBoxInfo_valueNeutralBottom;
+            GXColorS10 labelBlack = itemBoxInfo_labelNeutralBlack;
+            GXColorS10 labelWhite = itemBoxInfo_labelNeutralWhite;
+            GXColorS10 valueBlack = itemBoxInfo_valueNeutralBlack;
+            GXColorS10 valueWhite = itemBoxInfo_valueNeutralWhite;
             if (maxHpDelta < 0) {
-                labelTop = itemBoxInfo_labelDownTop;
-                labelBottom = itemBoxInfo_labelDownBottom;
-                valueTop = itemBoxInfo_valueDownTop;
-                valueBottom = itemBoxInfo_valueDownBottom;
+                labelBlack = itemBoxInfo_labelDownBlack;
+                labelWhite = itemBoxInfo_labelDownWhite;
+                valueBlack = itemBoxInfo_valueDownBlack;
+                valueWhite = itemBoxInfo_valueDownWhite;
             } else if (maxHpDelta > 0) {
-                labelTop = itemBoxInfo_labelUpTop;
-                labelBottom = itemBoxInfo_labelUpBottom;
-                valueTop = itemBoxInfo_valueUpTop;
-                valueBottom = itemBoxInfo_valueUpBottom;
+                labelBlack = itemBoxInfo_labelUpBlack;
+                labelWhite = itemBoxInfo_labelUpWhite;
+                valueBlack = itemBoxInfo_valueUpBlack;
+                valueWhite = itemBoxInfo_valueUpWhite;
             }
-            PaneMatSetTevColors(mSlotPane0, &valueTop, &valueBottom);
-            PaneMatSetTevColors(mSlotPane2, &valueTop, &valueBottom);
-            PaneMatSetTevColors(mSlotPane3, &valueTop, &valueBottom);
-            PaneMatSetTevColors(mSlotPane1, &labelTop, &labelBottom);
+            PaneMatSetTevColors(mSlotPane0, &valueBlack, &valueWhite);
+            PaneMatSetTevColors(mSlotPane2, &valueBlack, &valueWhite);
+            PaneMatSetTevColors(mSlotPane3, &valueBlack, &valueWhite);
+            PaneMatSetTevColors(mSlotPane1, &labelBlack, &labelWhite);
         }
         s16 slotId = 0;
         switch (type) {
@@ -1873,8 +1873,8 @@ void CItemBoxInfo::SetupDetail(u16 equipTarget, CItemData* newItem, u32 canEquip
         } else {
             CItemBoxSlotFlags oldArmor = BuildSlotFlags(GetFilledItemId(item));
             CItemBoxSlotFlags newArmor = BuildSlotFlags(newItem->mWord.mId);
-            oldArmor.v[2] = (s16)SumTypeCounts(member, GetFilledItemId(item));
-            newArmor.v[2] = (s16)SumTypeCounts(member, newItem->mWord.mId);
+            oldArmor.v[2] = (s16)SumArmorWeight(member, GetFilledItemId(item));
+            newArmor.v[2] = (s16)SumArmorWeight(member, newItem->mWord.mId);
             s32 oldEquipBonus = 0;
             s32 newEquipBonus = 0;
             if (CheckGemChain(member, NULL)) oldEquipBonus = GetCondStat(member, 0x30);
@@ -2079,7 +2079,7 @@ void CItemBoxInfo::SetupDetail(u16 equipTarget, CItemData* newItem, u32 canEquip
         ITEMBOX_DELTA_COLOR(mSlotPane14, mSlotPane15, etherDefenseDelta);
 
         s16 agilityBase = totalStats->agi;
-        s32 weightSum = (s32)SumTypeCounts(member, 0);
+        s32 weightSum = (s32)SumArmorWeight(member, 0);
         s32 weightReduction = (s32)GetCondStat(member, 0x97);
         if (weightReduction != 0) {
             weightSum -= weightReduction;
@@ -2154,8 +2154,8 @@ void CItemBoxInfo::SetupDetail(u16 equipTarget, CItemData* newItem, u32 canEquip
             CItemData* item = CItemBlock::getKindItem(type, slotId);
             CItemBoxSlotFlags oldArmor = BuildSlotFlags(GetFilledItemId(item));
             CItemBoxSlotFlags newArmor = BuildSlotFlags(newItem->mWord.mId);
-            oldArmor.v[2] = (s16)SumTypeCounts(member, GetFilledItemId(item));
-            newArmor.v[2] = (s16)SumTypeCounts(member, newItem->mWord.mId);
+            oldArmor.v[2] = (s16)SumArmorWeight(member, GetFilledItemId(item));
+            newArmor.v[2] = (s16)SumArmorWeight(member, newItem->mWord.mId);
             s32 oldEquipBonus = 0;
             s32 newEquipBonus = 0;
             if (CheckGemChain(member, NULL)) oldEquipBonus = GetCondStat(member, 0x30);
@@ -2297,65 +2297,65 @@ void CItemBoxInfo::SetupDetail(u16 equipTarget, CItemData* newItem, u32 canEquip
             LayoutSetTextBoxInt(mSlotPane14, newArmor.v[1]);
             LayoutSetTextBoxInt(mSlotPane6, (s16)newAgility);
             // 20x color application (selected palette A8/B0/C8/D0)
-            GXColorS10 labelTop = itemBoxInfo_slotValueTop;
-            GXColorS10 labelBottom = itemBoxInfo_slotValueBottom;
-            GXColorS10 valueTop = itemBoxInfo_nameValueTop;
-            GXColorS10 valueBottom = itemBoxInfo_nameValueBottom;
-            PaneMatSetTevColors(mSlotPane0, &valueTop, &valueBottom);
-            PaneMatSetTevColors(mSlotPane2, &valueTop, &valueBottom);
-            PaneMatSetTevColors(mSlotPane3, &valueTop, &valueBottom);
-            PaneMatSetTevColors(mSlotPane1, &labelTop, &labelBottom);
-            PaneMatSetTevColors(mSlotPane4, &valueTop, &valueBottom);
-            PaneMatSetTevColors(mSlotPane5, &labelTop, &labelBottom);
-            PaneMatSetTevColors(mSlotPane6, &valueTop, &valueBottom);
-            PaneMatSetTevColors(mSlotPane7, &labelTop, &labelBottom);
-            PaneMatSetTevColors(mSlotPane8, &valueTop, &valueBottom);
-            PaneMatSetTevColors(mSlotPane9, &labelTop, &labelBottom);
-            PaneMatSetTevColors(mSlotPane10, &valueTop, &valueBottom);
-            PaneMatSetTevColors(mSlotPane11, &labelTop, &labelBottom);
-            PaneMatSetTevColors(mSlotPane12, &valueTop, &valueBottom);
-            PaneMatSetTevColors(mSlotPane13, &labelTop, &labelBottom);
-            PaneMatSetTevColors(mSlotPane14, &valueTop, &valueBottom);
-            PaneMatSetTevColors(mSlotPane15, &labelTop, &labelBottom);
-            PaneMatSetTevColors(mSlotPane16, &valueTop, &valueBottom);
-            PaneMatSetTevColors(mSlotPane17, &labelTop, &labelBottom);
-            PaneMatSetTevColors(mSlotPane18, &valueTop, &valueBottom);
-            PaneMatSetTevColors(mSlotPane19, &labelTop, &labelBottom);
+            GXColorS10 labelBlack = itemBoxInfo_slotValueBlack;
+            GXColorS10 labelWhite = itemBoxInfo_slotValueWhite;
+            GXColorS10 valueBlack = itemBoxInfo_nameValueBlack;
+            GXColorS10 valueWhite = itemBoxInfo_nameValueWhite;
+            PaneMatSetTevColors(mSlotPane0, &valueBlack, &valueWhite);
+            PaneMatSetTevColors(mSlotPane2, &valueBlack, &valueWhite);
+            PaneMatSetTevColors(mSlotPane3, &valueBlack, &valueWhite);
+            PaneMatSetTevColors(mSlotPane1, &labelBlack, &labelWhite);
+            PaneMatSetTevColors(mSlotPane4, &valueBlack, &valueWhite);
+            PaneMatSetTevColors(mSlotPane5, &labelBlack, &labelWhite);
+            PaneMatSetTevColors(mSlotPane6, &valueBlack, &valueWhite);
+            PaneMatSetTevColors(mSlotPane7, &labelBlack, &labelWhite);
+            PaneMatSetTevColors(mSlotPane8, &valueBlack, &valueWhite);
+            PaneMatSetTevColors(mSlotPane9, &labelBlack, &labelWhite);
+            PaneMatSetTevColors(mSlotPane10, &valueBlack, &valueWhite);
+            PaneMatSetTevColors(mSlotPane11, &labelBlack, &labelWhite);
+            PaneMatSetTevColors(mSlotPane12, &valueBlack, &valueWhite);
+            PaneMatSetTevColors(mSlotPane13, &labelBlack, &labelWhite);
+            PaneMatSetTevColors(mSlotPane14, &valueBlack, &valueWhite);
+            PaneMatSetTevColors(mSlotPane15, &labelBlack, &labelWhite);
+            PaneMatSetTevColors(mSlotPane16, &valueBlack, &valueWhite);
+            PaneMatSetTevColors(mSlotPane17, &labelBlack, &labelWhite);
+            PaneMatSetTevColors(mSlotPane18, &valueBlack, &valueWhite);
+            PaneMatSetTevColors(mSlotPane19, &labelBlack, &labelWhite);
 
         } else {
         // ---- simple path ----
-        GXColorS10 labelTop = itemBoxInfo_slotValueTop;
-        GXColorS10 labelBottom = itemBoxInfo_slotValueBottom;
-        GXColorS10 valueTop = itemBoxInfo_nameValueTop;
-        GXColorS10 valueBottom = itemBoxInfo_nameValueBottom;
+        GXColorS10 labelBlack = itemBoxInfo_slotValueBlack;
+        GXColorS10 labelWhite = itemBoxInfo_slotValueWhite;
+        GXColorS10 valueBlack = itemBoxInfo_nameValueBlack;
+        GXColorS10 valueWhite = itemBoxInfo_nameValueWhite;
         SetLayoutSelfText(mSlotPane0, "", 0);
         SetLayoutSelfText(mSlotPane2, "", 0);
         SetLayoutSelfText(mSlotPane3, "", 0);
-        PaneMatSetTevColors(mSlotPane1, &labelTop, &labelBottom);
+        PaneMatSetTevColors(mSlotPane1, &labelBlack, &labelWhite);
         SetLayoutSelfText(mSlotPane4, "", 0);
-        PaneMatSetTevColors(mSlotPane4, &valueTop, &valueBottom);
-        PaneMatSetTevColors(mSlotPane5, &labelTop, &labelBottom);
+        PaneMatSetTevColors(mSlotPane4, &valueBlack, &valueWhite);
+        PaneMatSetTevColors(mSlotPane5, &labelBlack, &labelWhite);
         SetLayoutSelfText(mSlotPane6, "", 0);
-        PaneMatSetTevColors(mSlotPane6, &valueTop, &valueBottom);
-        PaneMatSetTevColors(mSlotPane7, &labelTop, &labelBottom);
+        PaneMatSetTevColors(mSlotPane6, &valueBlack, &valueWhite);
+        PaneMatSetTevColors(mSlotPane7, &labelBlack, &labelWhite);
         SetLayoutSelfText(mSlotPane8, "", 0);
-        PaneMatSetTevColors(mSlotPane8, &valueTop, &valueBottom);
-        PaneMatSetTevColors(mSlotPane9, &labelTop, &labelBottom);
+        PaneMatSetTevColors(mSlotPane8, &valueBlack, &valueWhite);
+        PaneMatSetTevColors(mSlotPane9, &labelBlack, &labelWhite);
         SetLayoutSelfText(mSlotPane10, "", 0);
-        PaneMatSetTevColors(mSlotPane10, &valueTop, &valueBottom);
-        PaneMatSetTevColors(mSlotPane11, &labelTop, &labelBottom);
+        PaneMatSetTevColors(mSlotPane10, &valueBlack, &valueWhite);
+        PaneMatSetTevColors(mSlotPane11, &labelBlack, &labelWhite);
         SetLayoutSelfText(mSlotPane12, "", 0);
-        PaneMatSetTevColors(mSlotPane12, &valueTop, &valueBottom);
-        PaneMatSetTevColors(mSlotPane13, &labelTop, &labelBottom);
+        PaneMatSetTevColors(mSlotPane12, &valueBlack, &valueWhite);
+        PaneMatSetTevColors(mSlotPane13, &labelBlack, &labelWhite);
         SetLayoutSelfText(mSlotPane14, "", 0);
-        PaneMatSetTevColors(mSlotPane14, &valueTop, &valueBottom);
-        PaneMatSetTevColors(mSlotPane15, &labelTop, &labelBottom);
+        PaneMatSetTevColors(mSlotPane14, &valueBlack, &valueWhite);
+        PaneMatSetTevColors(mSlotPane15, &labelBlack, &labelWhite);
         SetLayoutSelfText(mSlotPane16, "", 0);
-        PaneMatSetTevColors(mSlotPane16, &valueTop, &valueBottom);
-        PaneMatSetTevColors(mSlotPane17, &labelTop, &labelBottom);
+        PaneMatSetTevColors(mSlotPane16, &valueBlack, &valueWhite);
+        PaneMatSetTevColors(mSlotPane17, &labelBlack, &labelWhite);
         SetLayoutSelfText(mSlotPane18, "", 0);
-        PaneMatSetTevColors(mSlotPane18, &valueTop, &valueBottom);
-        PaneMatSetTevColors(mSlotPane19, &labelTop, &labelBottom);
+        PaneMatSetTevColors(mSlotPane18, &valueBlack, &valueWhite);
+        PaneMatSetTevColors(mSlotPane19, &labelBlack, &labelWhite);
         }
     }
 
@@ -2577,9 +2577,9 @@ void CItemBoxInfo::SetupDetail(u16 equipTarget, CItemData* newItem, u32 canEquip
         u8 newRanks[8] = {0};
         u8 oldCount = 0;
         for (u8 i = 0; i < 8; i++) {
-            u16 id = listA[i].itemId;
+            u16 id = listA[i].skillId;
             u32 val = listA[i].value;
-            u8 flag = listA[i].state;
+            u8 flag = listA[i].rank;
             if (id == 0) {
                 oldIds[oldCount] = id;
                 oldValues[oldCount] = val;
@@ -2614,9 +2614,9 @@ void CItemBoxInfo::SetupDetail(u16 equipTarget, CItemData* newItem, u32 canEquip
         // same for listB
         u8 newCount = 0;
         for (u8 i = 0; i < 8; i++) {
-            u16 id = listB[i].itemId;
+            u16 id = listB[i].skillId;
             u32 val = listB[i].value;
-            u8 flag = listB[i].state;
+            u8 flag = listB[i].rank;
             if (id == 0) {
                 newIds[newCount] = id;
                 newValues[newCount] = val;
@@ -2751,44 +2751,44 @@ void CItemBoxInfo::SetupDetail(u16 equipTarget, CItemData* newItem, u32 canEquip
                     LayoutSetTextBoxFmtValue(mpLayout, valueName, "", 0);
                 }
             }
-            GXColorS10 labelTop = itemBoxInfo_labelNeutralTop;
-            GXColorS10 labelBottom = itemBoxInfo_labelNeutralBottom;
-            GXColorS10 valueTop = itemBoxInfo_valueNeutralTop;
-            GXColorS10 valueBottom = itemBoxInfo_valueNeutralBottom;
+            GXColorS10 labelBlack = itemBoxInfo_labelNeutralBlack;
+            GXColorS10 labelWhite = itemBoxInfo_labelNeutralWhite;
+            GXColorS10 valueBlack = itemBoxInfo_valueNeutralBlack;
+            GXColorS10 valueWhite = itemBoxInfo_valueNeutralWhite;
             s32 cap = BdatGetU16Direct(::cf::CfBdat::spBtlSkillListFileData, "max", id);
             if (val >= cap) {
-                labelTop = itemBoxInfo_labelSpecialTop;
-                labelBottom = itemBoxInfo_labelSpecialBottom;
-                valueTop = itemBoxInfo_valueSpecialTop;
-                valueBottom = itemBoxInfo_valueSpecialBottom;
+                labelBlack = itemBoxInfo_labelSpecialBlack;
+                labelWhite = itemBoxInfo_labelSpecialWhite;
+                valueBlack = itemBoxInfo_valueSpecialBlack;
+                valueWhite = itemBoxInfo_valueSpecialWhite;
             } else if (change == 1) {
-                labelTop = itemBoxInfo_labelUpTop;
-                labelBottom = itemBoxInfo_labelUpBottom;
-                valueTop = itemBoxInfo_valueUpTop;
-                valueBottom = itemBoxInfo_valueUpBottom;
+                labelBlack = itemBoxInfo_labelUpBlack;
+                labelWhite = itemBoxInfo_labelUpWhite;
+                valueBlack = itemBoxInfo_valueUpBlack;
+                valueWhite = itemBoxInfo_valueUpWhite;
             } else if (change == 2) {
-                labelTop = itemBoxInfo_labelDownTop;
-                labelBottom = itemBoxInfo_labelDownBottom;
-                valueTop = itemBoxInfo_valueDownTop;
-                valueBottom = itemBoxInfo_valueDownBottom;
+                labelBlack = itemBoxInfo_labelDownBlack;
+                labelWhite = itemBoxInfo_labelDownWhite;
+                valueBlack = itemBoxInfo_valueDownBlack;
+                valueWhite = itemBoxInfo_valueDownWhite;
             }
             if (newItem != NULL && canEquip == 0) {
-                labelTop = itemBoxInfo_slotValueTop;
-                labelBottom = itemBoxInfo_slotValueBottom;
-                valueTop = itemBoxInfo_nameValueTop;
-                valueBottom = itemBoxInfo_nameValueBottom;
+                labelBlack = itemBoxInfo_slotValueBlack;
+                labelWhite = itemBoxInfo_slotValueWhite;
+                valueBlack = itemBoxInfo_nameValueBlack;
+                valueWhite = itemBoxInfo_nameValueWhite;
             }
-            PaneMatSetTevColorsByName(mpLayout, labelName, &labelTop, &labelBottom);
-            PaneMatSetTevColorsByName(mpLayout, valueName, &valueTop, &valueBottom);
+            PaneMatSetTevColorsByName(mpLayout, labelName, &labelBlack, &labelWhite);
+            PaneMatSetTevColorsByName(mpLayout, valueName, &valueBlack, &valueWhite);
             row++;
         }
     }
 }
 
-CItemBoxInfoEntry::CItemBoxInfoEntry(u16 id, u32 v, u8 st) {
-    itemId = id;
+CItemBoxInfoEntry::CItemBoxInfoEntry(u16 id, u32 v, u8 skillRank) {
+    skillId = id;
     value = v;
-    state = st;
+    rank = skillRank;
 }
 
 s32 CItemBoxInfo::CalcBonus1(u16 member, s32 damage, CItemData* data) {
@@ -3005,7 +3005,7 @@ u32 CItemBoxInfo::TestBdatFlag(u32 member, CItemData* data) {
     u8 result = BdatGetU8Direct(g, buf, BdatGetItemId(data->mWord.mId));
     return result != 0;
 }
-u32 CItemBoxInfo::SumTypeCounts(u16 member, u16 itemId) {
+u32 CItemBoxInfo::SumArmorWeight(u16 member, u16 itemId) {
     if (member == 0) return 0;
     BdatHeader* g = ::cf::CfBdat::spItmEquipListFileData;
     u16 newType = itemId ? BdatGetItemType(itemId) : 0;
@@ -3239,58 +3239,58 @@ bool CItemBoxInfo::OnFileEvent(CEventFile* file) {
 
         // Take the colours of the layout as they are; the renderers swap them per row.
         nw4r::lyt::Pane* highlightPane = mpLayout->GetRootPane()->FindPaneByName("pic_pcbs01", true);
-        GXColorS10 highlightTop = PaneMatGetS16Quad(highlightPane, 0);
-        mColorA = highlightTop;
-        GXColorS10 highlightBottom = PaneMatGetS16Quad(highlightPane, 1);
-        mColorB = highlightBottom;
+        GXColorS10 highlightBlack = PaneMatGetS16Quad(highlightPane, 0);
+        mHighlightBlack = highlightBlack;
+        GXColorS10 highlightWhite = PaneMatGetS16Quad(highlightPane, 1);
+        mHighlightWhite = highlightWhite;
 
         nw4r::lyt::Pane* labelPane = mpLayout->GetRootPane()->FindPaneByName("txt_para700", true);
-        GXColorS10 labelTop = PaneMatGetS16Quad(labelPane, 0);
-        itemBoxInfo_labelNeutralTop = labelTop;
-        GXColorS10 labelBottom = PaneMatGetS16Quad(labelPane, 1);
-        itemBoxInfo_labelNeutralBottom = labelBottom;
+        GXColorS10 labelBlack = PaneMatGetS16Quad(labelPane, 0);
+        itemBoxInfo_labelNeutralBlack = labelBlack;
+        GXColorS10 labelWhite = PaneMatGetS16Quad(labelPane, 1);
+        itemBoxInfo_labelNeutralWhite = labelWhite;
         {
-            s16 topAlpha = itemBoxInfo_labelNeutralTop.a;
-            s16 bottomAlpha = itemBoxInfo_labelNeutralBottom.a;
-            itemBoxInfo_labelUpTop.a = topAlpha;
-            itemBoxInfo_labelUpBottom.a = bottomAlpha;
-            itemBoxInfo_labelDownTop.a = topAlpha;
-            itemBoxInfo_labelDownBottom.a = bottomAlpha;
-            itemBoxInfo_labelSpecialTop.a = topAlpha;
-            itemBoxInfo_labelSpecialBottom.a = bottomAlpha;
+            s16 blackAlpha = itemBoxInfo_labelNeutralBlack.a;
+            s16 whiteAlpha = itemBoxInfo_labelNeutralWhite.a;
+            itemBoxInfo_labelUpBlack.a = blackAlpha;
+            itemBoxInfo_labelUpWhite.a = whiteAlpha;
+            itemBoxInfo_labelDownBlack.a = blackAlpha;
+            itemBoxInfo_labelDownWhite.a = whiteAlpha;
+            itemBoxInfo_labelSpecialBlack.a = blackAlpha;
+            itemBoxInfo_labelSpecialWhite.a = whiteAlpha;
         }
 
         nw4r::lyt::Pane* valuePane = mpLayout->GetRootPane()->FindPaneByName("txt_value700", true);
-        GXColorS10 valueTop = PaneMatGetS16Quad(valuePane, 0);
-        itemBoxInfo_valueNeutralTop = valueTop;
-        GXColorS10 valueBottom = PaneMatGetS16Quad(valuePane, 1);
-        itemBoxInfo_valueNeutralBottom = valueBottom;
+        GXColorS10 valueBlack = PaneMatGetS16Quad(valuePane, 0);
+        itemBoxInfo_valueNeutralBlack = valueBlack;
+        GXColorS10 valueWhite = PaneMatGetS16Quad(valuePane, 1);
+        itemBoxInfo_valueNeutralWhite = valueWhite;
         {
-            s16 topAlpha = itemBoxInfo_valueNeutralTop.a;
-            s16 bottomAlpha = itemBoxInfo_valueNeutralBottom.a;
-            itemBoxInfo_valueUpTop.a = topAlpha;
-            itemBoxInfo_valueUpBottom.a = bottomAlpha;
-            itemBoxInfo_valueDownTop.a = topAlpha;
-            itemBoxInfo_valueDownBottom.a = bottomAlpha;
-            itemBoxInfo_valueSpecialTop.a = topAlpha;
-            itemBoxInfo_valueSpecialBottom.a = bottomAlpha;
+            s16 blackAlpha = itemBoxInfo_valueNeutralBlack.a;
+            s16 whiteAlpha = itemBoxInfo_valueNeutralWhite.a;
+            itemBoxInfo_valueUpBlack.a = blackAlpha;
+            itemBoxInfo_valueUpWhite.a = whiteAlpha;
+            itemBoxInfo_valueDownBlack.a = blackAlpha;
+            itemBoxInfo_valueDownWhite.a = whiteAlpha;
+            itemBoxInfo_valueSpecialBlack.a = blackAlpha;
+            itemBoxInfo_valueSpecialWhite.a = whiteAlpha;
         }
 
         nw4r::lyt::Pane* slotPane = mpLayout->GetRootPane()->FindPaneByName("txt_para01", true);
-        GXColorS10 slotTop = PaneMatGetS16Quad(slotPane, 0);
-        itemBoxInfo_slotLabelTop = slotTop;
-        GXColorS10 slotBottom = PaneMatGetS16Quad(slotPane, 1);
-        itemBoxInfo_slotLabelBottom = slotBottom;
-        itemBoxInfo_slotValueTop.a = itemBoxInfo_slotLabelTop.a;
-        itemBoxInfo_slotValueBottom.a = itemBoxInfo_slotLabelBottom.a;
+        GXColorS10 slotBlack = PaneMatGetS16Quad(slotPane, 0);
+        itemBoxInfo_slotLabelBlack = slotBlack;
+        GXColorS10 slotWhite = PaneMatGetS16Quad(slotPane, 1);
+        itemBoxInfo_slotLabelWhite = slotWhite;
+        itemBoxInfo_slotValueBlack.a = itemBoxInfo_slotLabelBlack.a;
+        itemBoxInfo_slotValueWhite.a = itemBoxInfo_slotLabelWhite.a;
 
         nw4r::lyt::Pane* namePane = mpLayout->GetRootPane()->FindPaneByName("txt_value02", true);
-        GXColorS10 nameTop = PaneMatGetS16Quad(namePane, 0);
-        itemBoxInfo_nameLabelTop = nameTop;
-        GXColorS10 nameBottom = PaneMatGetS16Quad(namePane, 1);
-        itemBoxInfo_nameLabelBottom = nameBottom;
-        itemBoxInfo_nameValueTop.a = itemBoxInfo_nameLabelTop.a;
-        itemBoxInfo_nameValueBottom.a = itemBoxInfo_nameLabelBottom.a;
+        GXColorS10 nameBlack = PaneMatGetS16Quad(namePane, 0);
+        itemBoxInfo_nameLabelBlack = nameBlack;
+        GXColorS10 nameWhite = PaneMatGetS16Quad(namePane, 1);
+        itemBoxInfo_nameLabelWhite = nameWhite;
+        itemBoxInfo_nameValueBlack.a = itemBoxInfo_nameLabelBlack.a;
+        itemBoxInfo_nameValueWhite.a = itemBoxInfo_nameLabelWhite.a;
 
         StampSlotTex();
 
@@ -3797,13 +3797,13 @@ void CItemBoxInfo2::RenderKind2(u16 itemId, CItemData* data, u8 partyIndex) {
         // Only the alpha of the highlight colours.
         GXColorS10 dimA;
         dimA.r = dimA.g = dimA.b = 0;
-        dimA.a = mColorA.a;
+        dimA.a = mHighlightBlack.a;
         GXColorS10 dimB;
         dimB.r = dimB.g = dimB.b = 0;
-        dimB.a = mColorB.a;
+        dimB.a = mHighlightWhite.a;
         GXColorS10 colors[2] = {
-            flag ? mColorA : dimA,
-            flag ? mColorB : dimB,
+            flag ? mHighlightBlack : dimA,
+            flag ? mHighlightWhite : dimB,
         };
         sprintf(paneName, "pic_pcbs%02d", (u8)i + 1);
         nw4r::lyt::Pane* pane = mpLayout->GetRootPane()->FindPaneByName(paneName, true);
@@ -3857,13 +3857,13 @@ void CItemBoxInfo2::RenderDetail(u16 itemId, CItemData* data, u8 partyIndex) {
         // Only the alpha of the highlight colours.
         GXColorS10 dimA;
         dimA.r = dimA.g = dimA.b = 0;
-        dimA.a = mColorA.a;
+        dimA.a = mHighlightBlack.a;
         GXColorS10 dimB;
         dimB.r = dimB.g = dimB.b = 0;
-        dimB.a = mColorB.a;
+        dimB.a = mHighlightWhite.a;
         GXColorS10 colors[2] = {
-            flag ? mColorA : dimA,
-            flag ? mColorB : dimB,
+            flag ? mHighlightBlack : dimA,
+            flag ? mHighlightWhite : dimB,
         };
         sprintf(buf, "pic_pcbs%02d", (u8)i + 1);
         nw4r::lyt::Pane* pane = mpLayout->GetRootPane()->FindPaneByName(buf, true);
@@ -3930,13 +3930,13 @@ void CItemBoxInfo2::RefreshSlotRows(u16 itemId) {
         // Only the alpha of the highlight colours.
         GXColorS10 dimA;
         dimA.r = dimA.g = dimA.b = 0;
-        dimA.a = mColorA.a;
+        dimA.a = mHighlightBlack.a;
         GXColorS10 dimB;
         dimB.r = dimB.g = dimB.b = 0;
-        dimB.a = mColorB.a;
+        dimB.a = mHighlightWhite.a;
         GXColorS10 colors[2] = {
-            flag ? mColorA : dimA,
-            flag ? mColorB : dimB,
+            flag ? mHighlightBlack : dimA,
+            flag ? mHighlightWhite : dimB,
         };
         sprintf(buf, "pic_pcbs%02d", (u8)i + 1);
         nw4r::lyt::Pane* pane = mpLayout->GetRootPane()->FindPaneByName(buf, true);
@@ -3994,7 +3994,7 @@ void CItemBoxInfo2::RenderKind3(u16 itemId, CItemData* data, u8 partyIndex) {
     for (u32 i = 0; (u8)i < (u8)getPartyCount(); i++) {
         sprintf(textBuf, "pic_pc%02d", (u8)i + 1);
         PaneSetVtxColorByName(mpLayout, textBuf, -1);
-        GXColorS10 colors[2] = { mColorA, mColorB };
+        GXColorS10 colors[2] = { mHighlightBlack, mHighlightWhite };
         sprintf(textBuf, "pic_pcbs%02d", (u8)i + 1);
         nw4r::lyt::Pane* pane = mpLayout->GetRootPane()->FindPaneByName(textBuf, true);
         if (pane != NULL) {
@@ -4076,28 +4076,28 @@ void CItemBoxInfo2::SetupSlotPanes() {
     LayoutSetTextBoxFmtValue(mpLayout, "txt_value04", "", 0);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_value07", "", 0);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_value22", "", 0);
-    PaneMatSetTevColorsByName(mpLayout, "txt_para01", &itemBoxInfo_slotValueTop, &itemBoxInfo_slotValueBottom);
-    PaneMatSetTevColorsByName(mpLayout, "txt_para10", &itemBoxInfo_slotValueTop, &itemBoxInfo_slotValueBottom);
-    PaneMatSetTevColorsByName(mpLayout, "txt_para11", &itemBoxInfo_slotValueTop, &itemBoxInfo_slotValueBottom);
-    PaneMatSetTevColorsByName(mpLayout, "txt_para04", &itemBoxInfo_slotValueTop, &itemBoxInfo_slotValueBottom);
-    PaneMatSetTevColorsByName(mpLayout, "txt_para08", &itemBoxInfo_slotValueTop, &itemBoxInfo_slotValueBottom);
-    PaneMatSetTevColorsByName(mpLayout, "txt_para22", &itemBoxInfo_slotValueTop, &itemBoxInfo_slotValueBottom);
+    PaneMatSetTevColorsByName(mpLayout, "txt_para01", &itemBoxInfo_slotValueBlack, &itemBoxInfo_slotValueWhite);
+    PaneMatSetTevColorsByName(mpLayout, "txt_para10", &itemBoxInfo_slotValueBlack, &itemBoxInfo_slotValueWhite);
+    PaneMatSetTevColorsByName(mpLayout, "txt_para11", &itemBoxInfo_slotValueBlack, &itemBoxInfo_slotValueWhite);
+    PaneMatSetTevColorsByName(mpLayout, "txt_para04", &itemBoxInfo_slotValueBlack, &itemBoxInfo_slotValueWhite);
+    PaneMatSetTevColorsByName(mpLayout, "txt_para08", &itemBoxInfo_slotValueBlack, &itemBoxInfo_slotValueWhite);
+    PaneMatSetTevColorsByName(mpLayout, "txt_para22", &itemBoxInfo_slotValueBlack, &itemBoxInfo_slotValueWhite);
     for (u32 i = 0; (u8)i < (u8)getPartyCount(); i++) {
         idx = (u8)i + 1;
         char buf[0x20];
         sprintf(buf, "pic_pc%02d", idx);
         PaneSetVtxColorByName(mpLayout, buf, 0x777777ff);
-        GXColorS10 topColor;
-        topColor.b = zero;
-        topColor.a = mColorA.a;
-        topColor.g = zero;
-        topColor.r = zero;
-        GXColorS10 bottomColor;
-        bottomColor.b = zero;
-        bottomColor.a = mColorB.a;
-        bottomColor.g = zero;
-        bottomColor.r = zero;
-        GXColorS10 args[2] = {topColor, bottomColor};
+        GXColorS10 blackColor;
+        blackColor.b = zero;
+        blackColor.a = mHighlightBlack.a;
+        blackColor.g = zero;
+        blackColor.r = zero;
+        GXColorS10 whiteColor;
+        whiteColor.b = zero;
+        whiteColor.a = mHighlightWhite.a;
+        whiteColor.g = zero;
+        whiteColor.r = zero;
+        GXColorS10 args[2] = {blackColor, whiteColor};
         sprintf(buf, "pic_pcbs%02d", idx);
         nw4r::lyt::Pane* pane = mpLayout->GetRootPane()->FindPaneByName(buf, true);
         if (pane != NULL) {
@@ -4120,12 +4120,12 @@ void CItemBoxInfo2::ResetRowPanes() {
     LayoutSetTextBoxFmtValue(mpLayout, "txt_value08", "", 0);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_value09", "", 0);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_value22", "", 0);
-    PaneMatSetTevColorsByName(mpLayout, "txt_para01", &itemBoxInfo_slotValueTop, &itemBoxInfo_slotValueBottom);
-    PaneMatSetTevColorsByName(mpLayout, "txt_para10", &itemBoxInfo_slotValueTop, &itemBoxInfo_slotValueBottom);
-    PaneMatSetTevColorsByName(mpLayout, "txt_para11", &itemBoxInfo_slotValueTop, &itemBoxInfo_slotValueBottom);
-    PaneMatSetTevColorsByName(mpLayout, "txt_para04", &itemBoxInfo_slotValueTop, &itemBoxInfo_slotValueBottom);
-    PaneMatSetTevColorsByName(mpLayout, "txt_para08", &itemBoxInfo_slotValueTop, &itemBoxInfo_slotValueBottom);
-    PaneMatSetTevColorsByName(mpLayout, "txt_para22", &itemBoxInfo_slotValueTop, &itemBoxInfo_slotValueBottom);
+    PaneMatSetTevColorsByName(mpLayout, "txt_para01", &itemBoxInfo_slotValueBlack, &itemBoxInfo_slotValueWhite);
+    PaneMatSetTevColorsByName(mpLayout, "txt_para10", &itemBoxInfo_slotValueBlack, &itemBoxInfo_slotValueWhite);
+    PaneMatSetTevColorsByName(mpLayout, "txt_para11", &itemBoxInfo_slotValueBlack, &itemBoxInfo_slotValueWhite);
+    PaneMatSetTevColorsByName(mpLayout, "txt_para04", &itemBoxInfo_slotValueBlack, &itemBoxInfo_slotValueWhite);
+    PaneMatSetTevColorsByName(mpLayout, "txt_para08", &itemBoxInfo_slotValueBlack, &itemBoxInfo_slotValueWhite);
+    PaneMatSetTevColorsByName(mpLayout, "txt_para22", &itemBoxInfo_slotValueBlack, &itemBoxInfo_slotValueWhite);
     for (u32 index = 0; (u8)index < (u8)getPartyCount(); index++) {
         slot = (u8)index + 1;
         char text[0x20];
@@ -4133,12 +4133,12 @@ void CItemBoxInfo2::ResetRowPanes() {
         PaneSetVtxColorByName(mpLayout, text, 0x777777ff);
         GXColorS10 colorA;
         colorA.b = shade;
-        colorA.a = mColorA.a;
+        colorA.a = mHighlightBlack.a;
         colorA.g = shade;
         colorA.r = shade;
         GXColorS10 colorB;
         colorB.b = shade;
-        colorB.a = mColorB.a;
+        colorB.a = mHighlightWhite.a;
         colorB.g = shade;
         colorB.r = shade;
         GXColorS10 args[2] = {colorA, colorB};
@@ -4181,17 +4181,17 @@ void CItemBoxInfo2::ApplySelColors() {
         PaneSetVtxColorByName(mpLayout, buf, 0x777777ff);
         // Selection colours: only the alpha of each highlight colour is kept.
         s16 zero = 0;
-        GXColorS10 topColor;
-        topColor.b = zero;
-        topColor.a = mColorA.a;
-        topColor.g = zero;
-        topColor.r = zero;
-        GXColorS10 bottomColor;
-        bottomColor.b = zero;
-        bottomColor.a = mColorB.a;
-        bottomColor.g = zero;
-        bottomColor.r = zero;
-        GXColorS10 args[2] = {topColor, bottomColor};
+        GXColorS10 blackColor;
+        blackColor.b = zero;
+        blackColor.a = mHighlightBlack.a;
+        blackColor.g = zero;
+        blackColor.r = zero;
+        GXColorS10 whiteColor;
+        whiteColor.b = zero;
+        whiteColor.a = mHighlightWhite.a;
+        whiteColor.g = zero;
+        whiteColor.r = zero;
+        GXColorS10 args[2] = {blackColor, whiteColor};
         sprintf(buf, "pic_pcbs%02d", idx);
         nw4r::lyt::Pane* pane = mpLayout->GetRootPane()->FindPaneByName(buf, true);
         if (pane != NULL) {
@@ -4266,17 +4266,17 @@ void CItemBoxInfo2::StampSlotTex() {
                 PaneSetVtxColorAll(pane2, 0x777777ffu);
                 // Selection colours: only the alpha of each highlight colour is kept.
                 s16 zero = 0;
-                GXColorS10 topColor;
-                topColor.b = zero;
-                topColor.a = mColorA.a;
-                topColor.g = zero;
-                topColor.r = zero;
-                GXColorS10 bottomColor;
-                bottomColor.b = zero;
-                bottomColor.a = mColorB.a;
-                bottomColor.g = zero;
-                bottomColor.r = zero;
-                GXColorS10 args[2] = {topColor, bottomColor};
+                GXColorS10 blackColor;
+                blackColor.b = zero;
+                blackColor.a = mHighlightBlack.a;
+                blackColor.g = zero;
+                blackColor.r = zero;
+                GXColorS10 whiteColor;
+                whiteColor.b = zero;
+                whiteColor.a = mHighlightWhite.a;
+                whiteColor.g = zero;
+                whiteColor.r = zero;
+                GXColorS10 args[2] = {blackColor, whiteColor};
                 sprintf(buf, "pic_pcbs%02d", idx);
                 nw4r::lyt::Pane* pane3 = mpLayout->GetRootPane()->FindPaneByName(buf, true);
                 nw4r::lyt::Material* vertexObj = pane3->GetMaterial();
@@ -4298,11 +4298,11 @@ void CItemBoxInfo2::Activate() {
 
 // The same as CItemBoxInfoEntry; the original has one for each of the two classes.
 struct ItemBoxInfoCopy {
-    ItemBoxInfoCopy(unsigned short id = 0, unsigned int v = 0, unsigned char st = 0);
+    ItemBoxInfoCopy(unsigned short id = 0, unsigned int v = 0, unsigned char skillRank = 0);
 
-    unsigned short itemId;
+    unsigned short skillId;
     unsigned int value;
-    unsigned char state;
+    unsigned char rank;
 };
 
 void CItemBoxInfo2::SetupDetail(u16 itemId, CItemData* data, u8 partyIndex, u32 canEquip) {
@@ -4353,7 +4353,7 @@ void CItemBoxInfo2::SetupDetail(u16 itemId, CItemData* data, u8 partyIndex, u32 
     charObj->equip.getStats(5);
 
     // ---- arts sum ----
-    s32 weightSum = (s32)SumTypeCounts(member, 0);
+    s32 weightSum = (s32)SumArmorWeight(member, 0);
     u32 weightReduction = GetCondStatById(member, 0x97);
     if (weightReduction != 0) {
         weightSum = weightSum - (s32)weightReduction;
@@ -4412,30 +4412,30 @@ void CItemBoxInfo2::SetupDetail(u16 itemId, CItemData* data, u8 partyIndex, u32 
         SetLayoutSelfText(mSlotPane18, str.c_str(), 0);
 
         // ---- 20x color application ----
-        GXColorS10 labelTop = itemBoxInfo_labelNeutralTop;
-        GXColorS10 labelBottom = itemBoxInfo_labelNeutralBottom;
-        GXColorS10 valueTop = itemBoxInfo_valueNeutralTop;
-        GXColorS10 valueBottom = itemBoxInfo_valueNeutralBottom;
-        PaneMatSetTevColors(mSlotPane0, &valueTop, &valueBottom);
-        PaneMatSetTevColors(mSlotPane2, &valueTop, &valueBottom);
-        PaneMatSetTevColors(mSlotPane3, &valueTop, &valueBottom);
-        PaneMatSetTevColors(mSlotPane1, &labelTop, &labelBottom);
-        PaneMatSetTevColors(mSlotPane4, &valueTop, &valueBottom);
-        PaneMatSetTevColors(mSlotPane5, &labelTop, &labelBottom);
-        PaneMatSetTevColors(mSlotPane6, &valueTop, &valueBottom);
-        PaneMatSetTevColors(mSlotPane7, &labelTop, &labelBottom);
-        PaneMatSetTevColors(mSlotPane8, &valueTop, &valueBottom);
-        PaneMatSetTevColors(mSlotPane9, &labelTop, &labelBottom);
-        PaneMatSetTevColors(mSlotPane10, &valueTop, &valueBottom);
-        PaneMatSetTevColors(mSlotPane11, &labelTop, &labelBottom);
-        PaneMatSetTevColors(mSlotPane12, &valueTop, &valueBottom);
-        PaneMatSetTevColors(mSlotPane13, &labelTop, &labelBottom);
-        PaneMatSetTevColors(mSlotPane14, &valueTop, &valueBottom);
-        PaneMatSetTevColors(mSlotPane15, &labelTop, &labelBottom);
-        PaneMatSetTevColors(mSlotPane16, &valueTop, &valueBottom);
-        PaneMatSetTevColors(mSlotPane17, &labelTop, &labelBottom);
-        PaneMatSetTevColors(mSlotPane18, &valueTop, &valueBottom);
-        PaneMatSetTevColors(mSlotPane19, &labelTop, &labelBottom);
+        GXColorS10 labelBlack = itemBoxInfo_labelNeutralBlack;
+        GXColorS10 labelWhite = itemBoxInfo_labelNeutralWhite;
+        GXColorS10 valueBlack = itemBoxInfo_valueNeutralBlack;
+        GXColorS10 valueWhite = itemBoxInfo_valueNeutralWhite;
+        PaneMatSetTevColors(mSlotPane0, &valueBlack, &valueWhite);
+        PaneMatSetTevColors(mSlotPane2, &valueBlack, &valueWhite);
+        PaneMatSetTevColors(mSlotPane3, &valueBlack, &valueWhite);
+        PaneMatSetTevColors(mSlotPane1, &labelBlack, &labelWhite);
+        PaneMatSetTevColors(mSlotPane4, &valueBlack, &valueWhite);
+        PaneMatSetTevColors(mSlotPane5, &labelBlack, &labelWhite);
+        PaneMatSetTevColors(mSlotPane6, &valueBlack, &valueWhite);
+        PaneMatSetTevColors(mSlotPane7, &labelBlack, &labelWhite);
+        PaneMatSetTevColors(mSlotPane8, &valueBlack, &valueWhite);
+        PaneMatSetTevColors(mSlotPane9, &labelBlack, &labelWhite);
+        PaneMatSetTevColors(mSlotPane10, &valueBlack, &valueWhite);
+        PaneMatSetTevColors(mSlotPane11, &labelBlack, &labelWhite);
+        PaneMatSetTevColors(mSlotPane12, &valueBlack, &valueWhite);
+        PaneMatSetTevColors(mSlotPane13, &labelBlack, &labelWhite);
+        PaneMatSetTevColors(mSlotPane14, &valueBlack, &valueWhite);
+        PaneMatSetTevColors(mSlotPane15, &labelBlack, &labelWhite);
+        PaneMatSetTevColors(mSlotPane16, &valueBlack, &valueWhite);
+        PaneMatSetTevColors(mSlotPane17, &labelBlack, &labelWhite);
+        PaneMatSetTevColors(mSlotPane18, &valueBlack, &valueWhite);
+        PaneMatSetTevColors(mSlotPane19, &labelBlack, &labelWhite);
     }
 
     // ---- stat panel (canEquip != 0, type in {2,4,5,6,7,8}) ----
@@ -4471,7 +4471,7 @@ void CItemBoxInfo2::SetupDetail(u16 itemId, CItemData* data, u8 partyIndex, u32 
         // row C: 0x41 -> panes 0x58/0x5C
         {
             s16 agilityBase = totalStats->agi;
-            s32 weightSum = SumTypeCounts(member, 0);
+            s32 weightSum = SumArmorWeight(member, 0);
             s32 weightReduction = GetCondStatById(member, 151);
             if (weightReduction != 0) {
                 weightSum -= weightReduction;
@@ -4501,25 +4501,25 @@ void CItemBoxInfo2::SetupDetail(u16 itemId, CItemData* data, u8 partyIndex, u32 
                 LayoutSetTextBoxInt(mSlotPane0, newMaxHp);
             }
             LayoutSetTextBoxInt(mSlotPane2, newMaxHp);
-            GXColorS10 labelTop = itemBoxInfo_labelNeutralTop;
-            GXColorS10 labelBottom = itemBoxInfo_labelNeutralBottom;
-            GXColorS10 valueTop = itemBoxInfo_valueNeutralTop;
-            GXColorS10 valueBottom = itemBoxInfo_valueNeutralBottom;
+            GXColorS10 labelBlack = itemBoxInfo_labelNeutralBlack;
+            GXColorS10 labelWhite = itemBoxInfo_labelNeutralWhite;
+            GXColorS10 valueBlack = itemBoxInfo_valueNeutralBlack;
+            GXColorS10 valueWhite = itemBoxInfo_valueNeutralWhite;
             if (maxHpDelta < 0) {
-                labelTop = itemBoxInfo_labelDownTop;
-                labelBottom = itemBoxInfo_labelDownBottom;
-                valueTop = itemBoxInfo_valueDownTop;
-                valueBottom = itemBoxInfo_valueDownBottom;
+                labelBlack = itemBoxInfo_labelDownBlack;
+                labelWhite = itemBoxInfo_labelDownWhite;
+                valueBlack = itemBoxInfo_valueDownBlack;
+                valueWhite = itemBoxInfo_valueDownWhite;
             } else if (maxHpDelta > 0) {
-                labelTop = itemBoxInfo_labelUpTop;
-                labelBottom = itemBoxInfo_labelUpBottom;
-                valueTop = itemBoxInfo_valueUpTop;
-                valueBottom = itemBoxInfo_valueUpBottom;
+                labelBlack = itemBoxInfo_labelUpBlack;
+                labelWhite = itemBoxInfo_labelUpWhite;
+                valueBlack = itemBoxInfo_valueUpBlack;
+                valueWhite = itemBoxInfo_valueUpWhite;
             }
-            PaneMatSetTevColors(mSlotPane0, &valueTop, &valueBottom);
-            PaneMatSetTevColors(mSlotPane2, &valueTop, &valueBottom);
-            PaneMatSetTevColors(mSlotPane3, &valueTop, &valueBottom);
-            PaneMatSetTevColors(mSlotPane1, &labelTop, &labelBottom);
+            PaneMatSetTevColors(mSlotPane0, &valueBlack, &valueWhite);
+            PaneMatSetTevColors(mSlotPane2, &valueBlack, &valueWhite);
+            PaneMatSetTevColors(mSlotPane3, &valueBlack, &valueWhite);
+            PaneMatSetTevColors(mSlotPane1, &labelBlack, &labelWhite);
         }
         s16 slotId = 0;
         switch (type) {
@@ -4590,8 +4590,8 @@ void CItemBoxInfo2::SetupDetail(u16 itemId, CItemData* data, u8 partyIndex, u32 
         } else {
             CItemBoxSlotFlags oldArmor = BuildSlotFlags(GetFilledItemId(item));
             CItemBoxSlotFlags newArmor = BuildSlotFlags(itemId);
-            oldArmor.v[2] = (s16)SumTypeCounts(member, GetFilledItemId(item));
-            newArmor.v[2] = (s16)SumTypeCounts(member, itemId);
+            oldArmor.v[2] = (s16)SumArmorWeight(member, GetFilledItemId(item));
+            newArmor.v[2] = (s16)SumArmorWeight(member, itemId);
             s32 oldEquipBonus = 0;
             s32 newEquipBonus = 0;
             if (TestEquip(member, 0)) oldEquipBonus = GetCondStatById(member, 0x30);
@@ -4737,8 +4737,8 @@ void CItemBoxInfo2::SetupDetail(u16 itemId, CItemData* data, u8 partyIndex, u32 
             CItemData* item = CItemBlock::getKindItem(type, slotId);
             CItemBoxSlotFlags oldArmor = BuildSlotFlags(GetFilledItemId(item));
             CItemBoxSlotFlags newArmor = BuildSlotFlags(itemId);
-            oldArmor.v[2] = (s16)SumTypeCounts(member, GetFilledItemId(item));
-            newArmor.v[2] = (s16)SumTypeCounts(member, itemId);
+            oldArmor.v[2] = (s16)SumArmorWeight(member, GetFilledItemId(item));
+            newArmor.v[2] = (s16)SumArmorWeight(member, itemId);
             s32 oldEquipBonus = 0;
             s32 newEquipBonus = 0;
             if (TestEquip(member, 0)) oldEquipBonus = GetCondStatById(member, 0x30);
@@ -4879,65 +4879,65 @@ void CItemBoxInfo2::SetupDetail(u16 itemId, CItemData* data, u8 partyIndex, u32 
             LayoutSetTextBoxInt(mSlotPane14, newArmor.v[1]);
             LayoutSetTextBoxInt(mSlotPane6, newAgility);
             // 20x color application (selected palette A8/B0/C8/D0)
-            GXColorS10 labelTop = itemBoxInfo_slotValueTop;
-            GXColorS10 labelBottom = itemBoxInfo_slotValueBottom;
-            GXColorS10 valueTop = itemBoxInfo_nameValueTop;
-            GXColorS10 valueBottom = itemBoxInfo_nameValueBottom;
-            PaneMatSetTevColors(mSlotPane0, &valueTop, &valueBottom);
-            PaneMatSetTevColors(mSlotPane2, &valueTop, &valueBottom);
-            PaneMatSetTevColors(mSlotPane3, &valueTop, &valueBottom);
-            PaneMatSetTevColors(mSlotPane1, &labelTop, &labelBottom);
-            PaneMatSetTevColors(mSlotPane4, &valueTop, &valueBottom);
-            PaneMatSetTevColors(mSlotPane5, &labelTop, &labelBottom);
-            PaneMatSetTevColors(mSlotPane6, &valueTop, &valueBottom);
-            PaneMatSetTevColors(mSlotPane7, &labelTop, &labelBottom);
-            PaneMatSetTevColors(mSlotPane8, &valueTop, &valueBottom);
-            PaneMatSetTevColors(mSlotPane9, &labelTop, &labelBottom);
-            PaneMatSetTevColors(mSlotPane10, &valueTop, &valueBottom);
-            PaneMatSetTevColors(mSlotPane11, &labelTop, &labelBottom);
-            PaneMatSetTevColors(mSlotPane12, &valueTop, &valueBottom);
-            PaneMatSetTevColors(mSlotPane13, &labelTop, &labelBottom);
-            PaneMatSetTevColors(mSlotPane14, &valueTop, &valueBottom);
-            PaneMatSetTevColors(mSlotPane15, &labelTop, &labelBottom);
-            PaneMatSetTevColors(mSlotPane16, &valueTop, &valueBottom);
-            PaneMatSetTevColors(mSlotPane17, &labelTop, &labelBottom);
-            PaneMatSetTevColors(mSlotPane18, &valueTop, &valueBottom);
-            PaneMatSetTevColors(mSlotPane19, &labelTop, &labelBottom);
+            GXColorS10 labelBlack = itemBoxInfo_slotValueBlack;
+            GXColorS10 labelWhite = itemBoxInfo_slotValueWhite;
+            GXColorS10 valueBlack = itemBoxInfo_nameValueBlack;
+            GXColorS10 valueWhite = itemBoxInfo_nameValueWhite;
+            PaneMatSetTevColors(mSlotPane0, &valueBlack, &valueWhite);
+            PaneMatSetTevColors(mSlotPane2, &valueBlack, &valueWhite);
+            PaneMatSetTevColors(mSlotPane3, &valueBlack, &valueWhite);
+            PaneMatSetTevColors(mSlotPane1, &labelBlack, &labelWhite);
+            PaneMatSetTevColors(mSlotPane4, &valueBlack, &valueWhite);
+            PaneMatSetTevColors(mSlotPane5, &labelBlack, &labelWhite);
+            PaneMatSetTevColors(mSlotPane6, &valueBlack, &valueWhite);
+            PaneMatSetTevColors(mSlotPane7, &labelBlack, &labelWhite);
+            PaneMatSetTevColors(mSlotPane8, &valueBlack, &valueWhite);
+            PaneMatSetTevColors(mSlotPane9, &labelBlack, &labelWhite);
+            PaneMatSetTevColors(mSlotPane10, &valueBlack, &valueWhite);
+            PaneMatSetTevColors(mSlotPane11, &labelBlack, &labelWhite);
+            PaneMatSetTevColors(mSlotPane12, &valueBlack, &valueWhite);
+            PaneMatSetTevColors(mSlotPane13, &labelBlack, &labelWhite);
+            PaneMatSetTevColors(mSlotPane14, &valueBlack, &valueWhite);
+            PaneMatSetTevColors(mSlotPane15, &labelBlack, &labelWhite);
+            PaneMatSetTevColors(mSlotPane16, &valueBlack, &valueWhite);
+            PaneMatSetTevColors(mSlotPane17, &labelBlack, &labelWhite);
+            PaneMatSetTevColors(mSlotPane18, &valueBlack, &valueWhite);
+            PaneMatSetTevColors(mSlotPane19, &labelBlack, &labelWhite);
 
         } else {
         // ---- simple path ----
-        GXColorS10 labelTop = itemBoxInfo_slotValueTop;
-        GXColorS10 labelBottom = itemBoxInfo_slotValueBottom;
-        GXColorS10 valueTop = itemBoxInfo_nameValueTop;
-        GXColorS10 valueBottom = itemBoxInfo_nameValueBottom;
+        GXColorS10 labelBlack = itemBoxInfo_slotValueBlack;
+        GXColorS10 labelWhite = itemBoxInfo_slotValueWhite;
+        GXColorS10 valueBlack = itemBoxInfo_nameValueBlack;
+        GXColorS10 valueWhite = itemBoxInfo_nameValueWhite;
         SetLayoutSelfText(mSlotPane0, "", 0);
         SetLayoutSelfText(mSlotPane2, "", 0);
         SetLayoutSelfText(mSlotPane3, "", 0);
-        PaneMatSetTevColors(mSlotPane1, &labelTop, &labelBottom);
+        PaneMatSetTevColors(mSlotPane1, &labelBlack, &labelWhite);
         SetLayoutSelfText(mSlotPane4, "", 0);
-        PaneMatSetTevColors(mSlotPane4, &valueTop, &valueBottom);
-        PaneMatSetTevColors(mSlotPane5, &labelTop, &labelBottom);
+        PaneMatSetTevColors(mSlotPane4, &valueBlack, &valueWhite);
+        PaneMatSetTevColors(mSlotPane5, &labelBlack, &labelWhite);
         SetLayoutSelfText(mSlotPane6, "", 0);
-        PaneMatSetTevColors(mSlotPane6, &valueTop, &valueBottom);
-        PaneMatSetTevColors(mSlotPane7, &labelTop, &labelBottom);
+        PaneMatSetTevColors(mSlotPane6, &valueBlack, &valueWhite);
+        PaneMatSetTevColors(mSlotPane7, &labelBlack, &labelWhite);
         SetLayoutSelfText(mSlotPane8, "", 0);
-        PaneMatSetTevColors(mSlotPane8, &valueTop, &valueBottom);
-        PaneMatSetTevColors(mSlotPane9, &labelTop, &labelBottom);
+        PaneMatSetTevColors(mSlotPane8, &valueBlack, &valueWhite);
+        PaneMatSetTevColors(mSlotPane9, &labelBlack, &labelWhite);
         SetLayoutSelfText(mSlotPane10, "", 0);
-        PaneMatSetTevColors(mSlotPane10, &valueTop, &valueBottom);
-        PaneMatSetTevColors(mSlotPane11, &labelTop, &labelBottom);
+        PaneMatSetTevColors(mSlotPane10, &valueBlack, &valueWhite);
+        PaneMatSetTevColors(mSlotPane11, &labelBlack, &labelWhite);
         SetLayoutSelfText(mSlotPane12, "", 0);
-        PaneMatSetTevColors(mSlotPane12, &valueTop, &valueBottom);
-        PaneMatSetTevColors(mSlotPane13, &labelTop, &labelBottom);
+        PaneMatSetTevColors(mSlotPane12, &valueBlack, &valueWhite);
+        PaneMatSetTevColors(mSlotPane13, &labelBlack, &labelWhite);
         SetLayoutSelfText(mSlotPane14, "", 0);
-        PaneMatSetTevColors(mSlotPane14, &valueTop, &valueBottom);
-        PaneMatSetTevColors(mSlotPane15, &labelTop, &labelBottom);
+        PaneMatSetTevColors(mSlotPane14, &valueBlack, &valueWhite);
+        PaneMatSetTevColors(mSlotPane15, &labelBlack, &labelWhite);
         SetLayoutSelfText(mSlotPane16, "", 0);
-        PaneMatSetTevColors(mSlotPane16, &valueTop, &valueBottom);
-        PaneMatSetTevColors(mSlotPane17, &labelTop, &labelBottom);
+        PaneMatSetTevColors(mSlotPane16, &valueBlack, &valueWhite);
+        PaneMatSetTevColors(mSlotPane17, &labelBlack, &labelWhite);
         SetLayoutSelfText(mSlotPane18, "", 0);
-        PaneMatSetTevColors(mSlotPane18, &valueTop, &valueBottom);
-        PaneMatSetTevColors(mSlotPane19, &labelTop, &labelBottom);
+        PaneMatSetTevColors(mSlotPane18, &valueBlack, &valueWhite);
+        PaneMatSetTevColors(mSlotPane19, &labelBlack, &labelWhite);
         }
     }
 
@@ -5050,9 +5050,9 @@ void CItemBoxInfo2::SetupDetail(u16 itemId, CItemData* data, u8 partyIndex, u32 
         u8 newRanks[8] = {0};
         u8 oldCount = 0;
         for (u8 i = 0; i < 8; i++) {
-            u16 id = listA[i].itemId;
+            u16 id = listA[i].skillId;
             u32 val = listA[i].value;
-            u8 flag = listA[i].state;
+            u8 flag = listA[i].rank;
             if (id == 0) {
                 oldIds[oldCount] = id;
                 oldValues[oldCount] = val;
@@ -5087,9 +5087,9 @@ void CItemBoxInfo2::SetupDetail(u16 itemId, CItemData* data, u8 partyIndex, u32 
         // same for listB
         u8 newCount = 0;
         for (u8 i = 0; i < 8; i++) {
-            u16 id = listB[i].itemId;
+            u16 id = listB[i].skillId;
             u32 val = listB[i].value;
-            u8 flag = listB[i].state;
+            u8 flag = listB[i].rank;
             if (id == 0) {
                 newIds[newCount] = id;
                 newValues[newCount] = val;
@@ -5222,44 +5222,44 @@ void CItemBoxInfo2::SetupDetail(u16 itemId, CItemData* data, u8 partyIndex, u32 
                     LayoutSetTextBoxFmtValue(mpLayout, valueName, "", 0);
                 }
             }
-            GXColorS10 labelTop = itemBoxInfo_labelNeutralTop;
-            GXColorS10 labelBottom = itemBoxInfo_labelNeutralBottom;
-            GXColorS10 valueTop = itemBoxInfo_valueNeutralTop;
-            GXColorS10 valueBottom = itemBoxInfo_valueNeutralBottom;
+            GXColorS10 labelBlack = itemBoxInfo_labelNeutralBlack;
+            GXColorS10 labelWhite = itemBoxInfo_labelNeutralWhite;
+            GXColorS10 valueBlack = itemBoxInfo_valueNeutralBlack;
+            GXColorS10 valueWhite = itemBoxInfo_valueNeutralWhite;
             s32 cap = BdatGetU16Direct(::cf::CfBdat::spBtlSkillListFileData, "max", id);
             if (val >= cap) {
-                labelTop = itemBoxInfo_labelSpecialTop;
-                labelBottom = itemBoxInfo_labelSpecialBottom;
-                valueTop = itemBoxInfo_valueSpecialTop;
-                valueBottom = itemBoxInfo_valueSpecialBottom;
+                labelBlack = itemBoxInfo_labelSpecialBlack;
+                labelWhite = itemBoxInfo_labelSpecialWhite;
+                valueBlack = itemBoxInfo_valueSpecialBlack;
+                valueWhite = itemBoxInfo_valueSpecialWhite;
             } else if (change == 1) {
-                labelTop = itemBoxInfo_labelUpTop;
-                labelBottom = itemBoxInfo_labelUpBottom;
-                valueTop = itemBoxInfo_valueUpTop;
-                valueBottom = itemBoxInfo_valueUpBottom;
+                labelBlack = itemBoxInfo_labelUpBlack;
+                labelWhite = itemBoxInfo_labelUpWhite;
+                valueBlack = itemBoxInfo_valueUpBlack;
+                valueWhite = itemBoxInfo_valueUpWhite;
             } else if (change == 2) {
-                labelTop = itemBoxInfo_labelDownTop;
-                labelBottom = itemBoxInfo_labelDownBottom;
-                valueTop = itemBoxInfo_valueDownTop;
-                valueBottom = itemBoxInfo_valueDownBottom;
+                labelBlack = itemBoxInfo_labelDownBlack;
+                labelWhite = itemBoxInfo_labelDownWhite;
+                valueBlack = itemBoxInfo_valueDownBlack;
+                valueWhite = itemBoxInfo_valueDownWhite;
             }
             if (canEquip == 0) {
-                labelTop = itemBoxInfo_slotValueTop;
-                labelBottom = itemBoxInfo_slotValueBottom;
-                valueTop = itemBoxInfo_nameValueTop;
-                valueBottom = itemBoxInfo_nameValueBottom;
+                labelBlack = itemBoxInfo_slotValueBlack;
+                labelWhite = itemBoxInfo_slotValueWhite;
+                valueBlack = itemBoxInfo_nameValueBlack;
+                valueWhite = itemBoxInfo_nameValueWhite;
             }
-            PaneMatSetTevColors(mpLayout->GetRootPane()->FindPaneByName(labelName, true), &labelTop, &labelBottom);
-            PaneMatSetTevColors(mpLayout->GetRootPane()->FindPaneByName(valueName, true), &valueTop, &valueBottom);
+            PaneMatSetTevColors(mpLayout->GetRootPane()->FindPaneByName(labelName, true), &labelBlack, &labelWhite);
+            PaneMatSetTevColors(mpLayout->GetRootPane()->FindPaneByName(valueName, true), &valueBlack, &valueWhite);
             row++;
         }
     }
 }
 
-ItemBoxInfoCopy::ItemBoxInfoCopy(unsigned short id, unsigned int v, unsigned char st) {
-    itemId = id;
+ItemBoxInfoCopy::ItemBoxInfoCopy(unsigned short id, unsigned int v, unsigned char skillRank) {
+    skillId = id;
     value = v;
-    state = st;
+    rank = skillRank;
 }
 
 s32 CItemBoxInfo2::CalcBonus1(u16 member, s32 damage, u16 itemId) {
@@ -5378,7 +5378,7 @@ u32 CItemBoxInfo2::TestBdatFlag(u32 member, u16 itemId) {
     BdatHeader* g = ::cf::CfBdat::spItmEquipListFileData;
     return BdatGetU8Direct(g, buf, BdatGetItemId(itemId)) != 0;
 }
-u32 CItemBoxInfo2::SumTypeCounts(u16 member, u16 itemId) {
+u32 CItemBoxInfo2::SumArmorWeight(u16 member, u16 itemId) {
     if (member == 0) return 0;
     BdatHeader* g = ::cf::CfBdat::spItmEquipListFileData;
     u16 newType = itemId ? (u16)BdatGetItemType(itemId) : (u16)0;
@@ -5583,58 +5583,58 @@ bool CItemBoxInfo2::OnFileEvent(CEventFile* file) {
 
         // Take the colours of the layout as they are; the renderers swap them per row.
         nw4r::lyt::Pane* highlightPane = mpLayout->GetRootPane()->FindPaneByName("pic_pcbs01", true);
-        GXColorS10 highlightTop = PaneMatGetS16Quad(highlightPane, 0);
-        mColorA = highlightTop;
-        GXColorS10 highlightBottom = PaneMatGetS16Quad(highlightPane, 1);
-        mColorB = highlightBottom;
+        GXColorS10 highlightBlack = PaneMatGetS16Quad(highlightPane, 0);
+        mHighlightBlack = highlightBlack;
+        GXColorS10 highlightWhite = PaneMatGetS16Quad(highlightPane, 1);
+        mHighlightWhite = highlightWhite;
 
         nw4r::lyt::Pane* labelPane = mpLayout->GetRootPane()->FindPaneByName("txt_para700", true);
-        GXColorS10 labelTop = PaneMatGetS16Quad(labelPane, 0);
-        itemBoxInfo_labelNeutralTop = labelTop;
-        GXColorS10 labelBottom = PaneMatGetS16Quad(labelPane, 1);
-        itemBoxInfo_labelNeutralBottom = labelBottom;
+        GXColorS10 labelBlack = PaneMatGetS16Quad(labelPane, 0);
+        itemBoxInfo_labelNeutralBlack = labelBlack;
+        GXColorS10 labelWhite = PaneMatGetS16Quad(labelPane, 1);
+        itemBoxInfo_labelNeutralWhite = labelWhite;
         {
-            s16 topAlpha = itemBoxInfo_labelNeutralTop.a;
-            s16 bottomAlpha = itemBoxInfo_labelNeutralBottom.a;
-            itemBoxInfo_labelUpTop.a = topAlpha;
-            itemBoxInfo_labelUpBottom.a = bottomAlpha;
-            itemBoxInfo_labelDownTop.a = topAlpha;
-            itemBoxInfo_labelDownBottom.a = bottomAlpha;
-            itemBoxInfo_labelSpecialTop.a = topAlpha;
-            itemBoxInfo_labelSpecialBottom.a = bottomAlpha;
+            s16 blackAlpha = itemBoxInfo_labelNeutralBlack.a;
+            s16 whiteAlpha = itemBoxInfo_labelNeutralWhite.a;
+            itemBoxInfo_labelUpBlack.a = blackAlpha;
+            itemBoxInfo_labelUpWhite.a = whiteAlpha;
+            itemBoxInfo_labelDownBlack.a = blackAlpha;
+            itemBoxInfo_labelDownWhite.a = whiteAlpha;
+            itemBoxInfo_labelSpecialBlack.a = blackAlpha;
+            itemBoxInfo_labelSpecialWhite.a = whiteAlpha;
         }
 
         nw4r::lyt::Pane* valuePane = mpLayout->GetRootPane()->FindPaneByName("txt_value700", true);
-        GXColorS10 valueTop = PaneMatGetS16Quad(valuePane, 0);
-        itemBoxInfo_valueNeutralTop = valueTop;
-        GXColorS10 valueBottom = PaneMatGetS16Quad(valuePane, 1);
-        itemBoxInfo_valueNeutralBottom = valueBottom;
+        GXColorS10 valueBlack = PaneMatGetS16Quad(valuePane, 0);
+        itemBoxInfo_valueNeutralBlack = valueBlack;
+        GXColorS10 valueWhite = PaneMatGetS16Quad(valuePane, 1);
+        itemBoxInfo_valueNeutralWhite = valueWhite;
         {
-            s16 topAlpha = itemBoxInfo_valueNeutralTop.a;
-            s16 bottomAlpha = itemBoxInfo_valueNeutralBottom.a;
-            itemBoxInfo_valueUpTop.a = topAlpha;
-            itemBoxInfo_valueUpBottom.a = bottomAlpha;
-            itemBoxInfo_valueDownTop.a = topAlpha;
-            itemBoxInfo_valueDownBottom.a = bottomAlpha;
-            itemBoxInfo_valueSpecialTop.a = topAlpha;
-            itemBoxInfo_valueSpecialBottom.a = bottomAlpha;
+            s16 blackAlpha = itemBoxInfo_valueNeutralBlack.a;
+            s16 whiteAlpha = itemBoxInfo_valueNeutralWhite.a;
+            itemBoxInfo_valueUpBlack.a = blackAlpha;
+            itemBoxInfo_valueUpWhite.a = whiteAlpha;
+            itemBoxInfo_valueDownBlack.a = blackAlpha;
+            itemBoxInfo_valueDownWhite.a = whiteAlpha;
+            itemBoxInfo_valueSpecialBlack.a = blackAlpha;
+            itemBoxInfo_valueSpecialWhite.a = whiteAlpha;
         }
 
         nw4r::lyt::Pane* slotPane = mpLayout->GetRootPane()->FindPaneByName("txt_para01", true);
-        GXColorS10 slotTop = PaneMatGetS16Quad(slotPane, 0);
-        itemBoxInfo_slotLabelTop = slotTop;
-        GXColorS10 slotBottom = PaneMatGetS16Quad(slotPane, 1);
-        itemBoxInfo_slotLabelBottom = slotBottom;
-        itemBoxInfo_slotValueTop.a = itemBoxInfo_slotLabelTop.a;
-        itemBoxInfo_slotValueBottom.a = itemBoxInfo_slotLabelBottom.a;
+        GXColorS10 slotBlack = PaneMatGetS16Quad(slotPane, 0);
+        itemBoxInfo_slotLabelBlack = slotBlack;
+        GXColorS10 slotWhite = PaneMatGetS16Quad(slotPane, 1);
+        itemBoxInfo_slotLabelWhite = slotWhite;
+        itemBoxInfo_slotValueBlack.a = itemBoxInfo_slotLabelBlack.a;
+        itemBoxInfo_slotValueWhite.a = itemBoxInfo_slotLabelWhite.a;
 
         nw4r::lyt::Pane* namePane = mpLayout->GetRootPane()->FindPaneByName("txt_value02", true);
-        GXColorS10 nameTop = PaneMatGetS16Quad(namePane, 0);
-        itemBoxInfo_nameLabelTop = nameTop;
-        GXColorS10 nameBottom = PaneMatGetS16Quad(namePane, 1);
-        itemBoxInfo_nameLabelBottom = nameBottom;
-        itemBoxInfo_nameValueTop.a = itemBoxInfo_nameLabelTop.a;
-        itemBoxInfo_nameValueBottom.a = itemBoxInfo_nameLabelBottom.a;
+        GXColorS10 nameBlack = PaneMatGetS16Quad(namePane, 0);
+        itemBoxInfo_nameLabelBlack = nameBlack;
+        GXColorS10 nameWhite = PaneMatGetS16Quad(namePane, 1);
+        itemBoxInfo_nameLabelWhite = nameWhite;
+        itemBoxInfo_nameValueBlack.a = itemBoxInfo_nameLabelBlack.a;
+        itemBoxInfo_nameValueWhite.a = itemBoxInfo_nameLabelWhite.a;
 
         StampSlotTex();
 

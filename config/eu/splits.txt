@@ -1649,7 +1649,7 @@ kyoshin/CUIErrMesWin.cpp:
 	extabindex  start:0x80033778 end:0x80033844
 	.text       start:0x802B7310 end:0x802B7BB8
 
-kyoshin/CErrMesSub.cpp:
+kyoshin/CViewBlockers.cpp:
 	extab       start:0x8001BAF0 end:0x8001BB84
 	extabindex  start:0x80033844 end:0x800338C8
 	.text       start:0x802B7BB8 end:0x802B885C

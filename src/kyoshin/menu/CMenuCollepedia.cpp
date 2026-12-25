@@ -64,8 +64,8 @@ void CMenuCollepedia::Move() {
     case COLLEPEDIA_STATE_BEGIN_OPEN:
         beginOpen();
         break;
-    case COLLEPEDIA_STATE_OPEN_MENU:
-        openMenu();
+    case COLLEPEDIA_STATE_WAIT_OPEN:
+        waitOpen();
         break;
     case COLLEPEDIA_STATE_HANDLE_INPUT:
         handleInput();
@@ -118,13 +118,13 @@ void CMenuCollepedia::beginOpen() {
         }
         mTitleAHelp.beginOpen();
         mCollepedia.beginOpenS();
-        mState = COLLEPEDIA_STATE_OPEN_MENU;
+        mState = COLLEPEDIA_STATE_WAIT_OPEN;
         playUISound(0x6d);
     }
 }
 
-// Starts the input once everything is open.
-void CMenuCollepedia::openMenu() {
+// Starts the input once everything is open. name-guess
+void CMenuCollepedia::waitOpen() {
     if (mTitleAHelp.isIdle() != 0) {
         if (mCollepedia.getInputOk() != 0) {
             mState = COLLEPEDIA_STATE_HANDLE_INPUT;

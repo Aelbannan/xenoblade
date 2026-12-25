@@ -327,7 +327,7 @@ struct CItemData {
     void initFromFamily(u32 family, u32 count);
     void initKind9Rec(u16 id);
     void enableFamFlag(u32 family);
-    CItemData* lookupOrAlloc(s16* pOut);
+    CItemData* addToItemBlock(s16* pOut);
     void initSlot(u32 family, u32 row, u16 kind);
 
     // Lazy item-impl accessor: returns the per-category impl instance for rec.

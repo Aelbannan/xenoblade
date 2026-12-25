@@ -86,7 +86,7 @@ void CMenuPlayAward::Move() {
         showHelp();
         break;
     case STATE_OPENING:
-        advancePhase();
+        waitOpen();
         break;
     case STATE_SELECT:
         handleInput();
@@ -142,9 +142,8 @@ void CMenuPlayAward::showHelp() {
     }
 }
 
-// Help-bar show: when the title/help bar is idle and the award list is in its
-// "ready" state, display the help bar (STATE_SELECT).
-void CMenuPlayAward::advancePhase() {
+// Starts the input once everything is open. name-guess
+void CMenuPlayAward::waitOpen() {
     if (mTitleAHelp.isIdle() != 0 && mPlayAwardList.IsIdle() != 0) {
         mPhaseState = STATE_SELECT;
     }

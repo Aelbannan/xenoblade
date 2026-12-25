@@ -509,7 +509,7 @@ void CfMapMineManager::UpdateAll() {
     if (!DropItem(&*nearest, &item, &good)) {
         return;
     }
-    if (item.lookupOrAlloc(NULL)) {
+    if (item.addToItemBlock(NULL)) {
         minePoint(&*nearest);
         mTime = 60.0f;
         PlayCollectSfx(item.mAttr.mAtr, &nearest->mPos);

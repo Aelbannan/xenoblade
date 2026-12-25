@@ -49,7 +49,7 @@ ml::CVec3 CamEvtCalcAimPoint(cf::CfObject* src);
 using nw4r::db::Warning;
 
 ml::CVec3 CamEvtBlendSlotVecs(cf::CfObject* src, cf::CfObject* other, u16 mode, u16 sel, const ml::CVec3& in);
-int CamEvtMapActionToCampaign(int posType, int lookType);
+int CamEvtGetOriginPair(int posType, int lookType);
 
 void CamEvtSolveAimPair(ml::CVec3& out1, ml::CVec3& out2, cf::CfObjectActor* a, cf::CfObjectActor* b,
                         const ml::CVec3& offset1, const ml::CVec3& offset2, u16 origin1, u16 origin2, u8 sameHeight,

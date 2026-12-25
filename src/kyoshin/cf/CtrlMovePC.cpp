@@ -651,7 +651,7 @@ void cf::CtrlMovePC::tickBattle() {
 
     // --- event camera or battle chain: hold the anchor on our own position ---
     if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT) != 0
-        || cf::CBattleManager::getInstance()->mChain.isBattleType()
+        || cf::CBattleManager::getInstance()->mChain.isActive()
         || cf::CBattleManager::isChainRunning()) {
         mStillPos = *mObject->getPosVector();
         mCounters[8] = 0;
@@ -707,7 +707,7 @@ void cf::CtrlMovePC::tickBattle() {
             if (getGimmickGlobal()->probeLockAccept(&spot) == 0) {
                 return;
             }
-            if (ensureTask() && mTask->dispatchScnCommand(&mPos, 0.0f, 0.0f) != 0) {
+            if (ensureTask() && mTask->findNodeAt(&mPos, 0.0f, 0.0f) != 0) {
                 if (mTask->updateWalker(&mPos, &spot, 0.0f, 0.0f, 1) == 0) {
                     return;
                 }

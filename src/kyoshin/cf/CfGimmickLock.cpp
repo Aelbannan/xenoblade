@@ -429,7 +429,7 @@ void cf::CfGimmickLock::MarkSlots(int flag) {
 }
 
 // Whether `target` is inside the area while its effect is shown.
-int cf::CfGimmickLock::dispatchState(const ml::CVec3* target) {
+int cf::CfGimmickLock::isInActiveArea(const ml::CVec3* target) {
     if (mStateFlags & FLAG_ACTIVE) {
         return gGimmickCheckers[mCollider.kind](&mCollider, target, &mPos);
     }

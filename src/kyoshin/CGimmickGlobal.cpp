@@ -500,7 +500,7 @@ const ml::CVec3& CGimmickGlobal::findPosByRow(s32 id) const {
 int CGimmickGlobal::probeLockAccept(const ml::CVec3* pos) {
     for (s32 i = 0; i < mGimmickCount; i++) {
         cf::CfGimmick* g = mGimmicks[i];
-        if (g->mGimmickType == cf::CfGimmick::GIMMICK_LOCK && ((cf::CfGimmickLock*)g)->dispatchState(pos))
+        if (g->mGimmickType == cf::CfGimmick::GIMMICK_LOCK && ((cf::CfGimmickLock*)g)->isInActiveArea(pos))
             return 1;
     }
     return 0;

@@ -107,17 +107,18 @@ namespace cf{
         static StateFunc sStateFuncs[14];
         void idleNop();
         void enterBattle();
-        void gatePhaseTo3();
-        void gatePhaseTo4();
-        void dispatchFlags();
-        void playPartnerCue6();
-        void branchGate7or9();
-        void playPartnerCue8();
-        void gatePhase9Plain();
-        void playInitiatorCue10();
-        void voiceEndGateA();
-        void playInitiatorCue12();
-        void voiceEndGateB();
+        // name-guess: named after the states.
+        void waitStart();
+        void waitCue();
+        void waitInput();
+        void playPartner1Voice();
+        void waitPartner1();
+        void playPartner2Voice();
+        void waitPartner2();
+        void playClosingVoice();
+        void waitClosing();
+        void playFailureVoice();
+        void waitFailure();
         void initResetState();
 
         // Clears the pairing timer (shared by CBattleManager reset paths).

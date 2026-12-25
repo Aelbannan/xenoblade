@@ -143,7 +143,7 @@ void CMenuKeyAssign::Move() {
         cf::CChainState* chainState = &cf::CBattleManager::getInstance()->mChainState;
         bool battleMode = chainState != 0 && chainState->mState != 0;
         cf::CChain* chain = &cf::CBattleManager::getInstance()->mChain;
-        if (chain != 0 && chain->isBattleType()) {
+        if (chain != 0 && chain->isActive()) {
             if (CMenuArtsSelect::isAvailable() != 0) {
                 openKeyAssignColumns(0x19, 1, 0);
             } else {
@@ -263,7 +263,7 @@ void CMenuKeyAssign::Move() {
         cf::CChainState* chainState = &cf::CBattleManager::getInstance()->mChainState;
         bool battleMode = chainState != 0 && chainState->mState != 0;
         cf::CChain* chain = &cf::CBattleManager::getInstance()->mChain;
-        if (chain != 0 && chain->isBattleType()) {
+        if (chain != 0 && chain->isActive()) {
             if (CMenuArtsSelect::isAvailable() != 0) {
                 openKeyAssignColumns(0x19, 1, 0);
             } else {

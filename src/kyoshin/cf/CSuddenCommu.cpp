@@ -486,8 +486,8 @@ void CSuddenCommu::enterBattle() {
         mState = STATE_SHOW_CUE;
 }
 
-// State 1: when the voice is over, let the initiator or the first partner answer and go to state 3.
-void CSuddenCommu::gatePhaseTo3() {
+// When the voice is over, lets the initiator or the first partner answer and shows the cue.
+void CSuddenCommu::waitStart() {
     bool missing = !cf::CCharVoiceMan::isNodeActive(mVoiceId);
     if (missing) {
         if (mInitiator != 0)
@@ -498,16 +498,16 @@ void CSuddenCommu::gatePhaseTo3() {
     }
 }
 
-// When the voice is over, go to state 4.
-void CSuddenCommu::gatePhaseTo4() {
+// When the voice is over, the button can be pressed.
+void CSuddenCommu::waitCue() {
     bool missing = !cf::CCharVoiceMan::isNodeActive(mVoiceId);
     if (missing) {
         mState = STATE_WAIT_INPUT;
     }
 }
 
-// Picks what happens by the result of the button.
-void CSuddenCommu::dispatchFlags() {
+// Waits for the result of the button and picks what happens.
+void CSuddenCommu::waitInput() {
     u32 flags = mFlags;
     if ((flags & (COMMU_BEST | COMMU_GOOD | COMMU_MISSED)) == 0) return;
     if (flags & COMMU_BEST) {
@@ -520,13 +520,13 @@ void CSuddenCommu::dispatchFlags() {
     }
 }
 
-void CSuddenCommu::playPartnerCue6() {
+void CSuddenCommu::playPartner1Voice() {
     playCue(mPartner1, CUE_PARTNER1);
     mState = STATE_WAIT_PARTNER1;
 }
 
-// When the voice is over, go to state 7 or 9, depending on the result and the type.
-void CSuddenCommu::branchGate7or9() {
+// When the voice is over, the second partner speaks too if there is one and the button was timed best.
+void CSuddenCommu::waitPartner1() {
     bool missing = !cf::CCharVoiceMan::isNodeActive(mVoiceId);
     if (missing) {
         if (mPartnerCount == 1 || (mFlags & COMMU_FOLLOW_UP) == 0) {
@@ -537,36 +537,36 @@ void CSuddenCommu::branchGate7or9() {
     }
 }
 
-void CSuddenCommu::playPartnerCue8() {
+void CSuddenCommu::playPartner2Voice() {
     playCue(mPartner2, CUE_PARTNER2);
     mState = STATE_WAIT_PARTNER2;
 }
 
-void CSuddenCommu::gatePhase9Plain() {
+void CSuddenCommu::waitPartner2() {
     bool missing = !cf::CCharVoiceMan::isNodeActive(mVoiceId);
     if (missing) {
         mState = STATE_CLOSING_VOICE;
     }
 }
 
-void CSuddenCommu::playInitiatorCue10() {
+void CSuddenCommu::playClosingVoice() {
     playCue(mInitiator, CUE_CLOSING);
     mState = STATE_WAIT_CLOSING;
 }
 
-void CSuddenCommu::voiceEndGateA() {
+void CSuddenCommu::waitClosing() {
     bool missing = !cf::CCharVoiceMan::isNodeActive(mVoiceId);
     if (missing) {
         mState = STATE_RESET;
     }
 }
 
-void CSuddenCommu::playInitiatorCue12() {
+void CSuddenCommu::playFailureVoice() {
     playCue(mInitiator, CUE_FAILURE);
     mState = STATE_WAIT_FAILURE;
 }
 
-void CSuddenCommu::voiceEndGateB() {
+void CSuddenCommu::waitFailure() {
     bool missing = !cf::CCharVoiceMan::isNodeActive(mVoiceId);
     if (missing) {
         mState = STATE_RESET;
@@ -835,16 +835,16 @@ void CSuddenCommu::playCue(int playerIdx, int num) {
 CSuddenCommu::StateFunc CSuddenCommu::sStateFuncs[14] = {
     (StateFunc)&CSuddenCommu::idleNop,
     (StateFunc)&CSuddenCommu::enterBattle,
-    (StateFunc)&CSuddenCommu::gatePhaseTo3,
-    (StateFunc)&CSuddenCommu::gatePhaseTo4,
-    (StateFunc)&CSuddenCommu::dispatchFlags,
-    (StateFunc)&CSuddenCommu::playPartnerCue6,
-    (StateFunc)&CSuddenCommu::branchGate7or9,
-    (StateFunc)&CSuddenCommu::playPartnerCue8,
-    (StateFunc)&CSuddenCommu::gatePhase9Plain,
-    (StateFunc)&CSuddenCommu::playInitiatorCue10,
-    (StateFunc)&CSuddenCommu::voiceEndGateA,
-    (StateFunc)&CSuddenCommu::playInitiatorCue12,
-    (StateFunc)&CSuddenCommu::voiceEndGateB,
+    (StateFunc)&CSuddenCommu::waitStart,
+    (StateFunc)&CSuddenCommu::waitCue,
+    (StateFunc)&CSuddenCommu::waitInput,
+    (StateFunc)&CSuddenCommu::playPartner1Voice,
+    (StateFunc)&CSuddenCommu::waitPartner1,
+    (StateFunc)&CSuddenCommu::playPartner2Voice,
+    (StateFunc)&CSuddenCommu::waitPartner2,
+    (StateFunc)&CSuddenCommu::playClosingVoice,
+    (StateFunc)&CSuddenCommu::waitClosing,
+    (StateFunc)&CSuddenCommu::playFailureVoice,
+    (StateFunc)&CSuddenCommu::waitFailure,
     (StateFunc)&CSuddenCommu::initResetState,
 };

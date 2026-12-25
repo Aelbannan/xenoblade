@@ -258,8 +258,8 @@ s32 CWalker::updateWalker(const ml::CVec3* pos, const ml::CVec3* target, f32 cle
     return 0;
 }
 
-// dispatchScnCommand -- solveWalkStep without the node result
-s32 CWalker::dispatchScnCommand(const ml::CVec3* pos, f32 clearanceA, f32 clearanceB) {
+// findNodeAt -- whether there is a node under `pos` (solveWalkStep without the node result). name-guess
+s32 CWalker::findNodeAt(const ml::CVec3* pos, f32 clearanceA, f32 clearanceB) {
     s32 local;
     return solveWalkStep(&local, pos, clearanceA, clearanceB);
 }

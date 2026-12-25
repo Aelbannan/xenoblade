@@ -87,13 +87,13 @@ void CMenuKizunaTalkList::Move() {
     case KIZUNA_TALK_LIST_STATE_SHOW:
         show();
         break;
-    case KIZUNA_TALK_LIST_STATE_READY:
-        waitReady();
+    case KIZUNA_TALK_LIST_STATE_WAIT_OPEN:
+        waitOpen();
         break;
     case KIZUNA_TALK_LIST_STATE_INPUT:
         handleInput();
         break;
-    case KIZUNA_TALK_LIST_STATE_PHASE3_FLAG:
+    case KIZUNA_TALK_LIST_STATE_FINISH:
         finish();
         break;
     }
@@ -141,13 +141,13 @@ void CMenuKizunaTalkList::show() {
         mKizunaTalkList.hasVisibleTalks() != 0) {
         mTitleAHelp.beginOpen();
         mKizunaTalkList.showTalkList();
-        mState = KIZUNA_TALK_LIST_STATE_READY;
+        mState = KIZUNA_TALK_LIST_STATE_WAIT_OPEN;
         playUISound(0x6d);
     }
 }
 
-// The list is open.
-void CMenuKizunaTalkList::waitReady() {
+// Starts the input once everything is open. name-guess
+void CMenuKizunaTalkList::waitOpen() {
     if (mTitleAHelp.isIdle() != 0 &&
         mKizunaTalkList.needsTalkRebuild() != 0) {
         mState = KIZUNA_TALK_LIST_STATE_INPUT;
@@ -184,7 +184,7 @@ void CMenuKizunaTalkList::handleInput() {
     if (trig) {
         mTitleAHelp.beginClose();
         mKizunaTalkList.hideTalkList();
-        mState = KIZUNA_TALK_LIST_STATE_PHASE3_FLAG;
+        mState = KIZUNA_TALK_LIST_STATE_FINISH;
     } else if (up) {
         mKizunaTalkList.scrollTalkListUp();
     } else if (down) {

@@ -181,7 +181,7 @@ namespace cf{
         virtual void checkCallbackState();                                    //0x1C
         virtual void teardownFx(int releaseFx);                               //0x20
         virtual void detachEffect(CfObjectEff* eff);                        //0x24
-        virtual void matchModelCallback(CfObjectActor* obj, CfObjectActor* other);     //0x28
+        virtual void onHit(CfObjectActor* obj, CfObjectActor* other);     //0x28
         virtual void createEffect(int index);                                 //0x2C
         virtual void clearEffect(int index);                                  //0x30
         virtual void clearAllEffects();                                       //0x34
@@ -222,7 +222,7 @@ namespace cf{
         void gateByFusionParam();
         void forwardShowRequests();
         void runResetWindows();
-        void evalTrigger();
+        void resumeBattle();
         void pollSlots();
         void manageSlotFx(cf::CfObjectActor* actor, const cf::CBattleStateEntry* entry);
         void driveSubVisionFx();

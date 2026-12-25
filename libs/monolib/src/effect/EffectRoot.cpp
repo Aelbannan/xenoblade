@@ -31,7 +31,7 @@ void EffRender_SetupGX();
 // CTaskGameEff and read by the schedule/trail/resource code.
 EffectRoot gEffectSystem;
 
-u32 EffSys_GetConstBase() { return 0x2FDA00; }
+u32 EffSys_GetPoolSize() { return 0x2FDA00; }
 
 // Starts the effect system: the pools at `memAlloc`, the fast casts, the sine table, the random
 // numbers and the effect heap.
@@ -53,7 +53,7 @@ void EffectRoot::startup(void* memAlloc, u32 size) {
 // set bit 13, then (re)initialize the schedule lists and scene snapshot.
 void EffectRoot::initScene(CScn* scene, u32 noScene) {
     if (this->mFlags.mEnabled) {
-        this->mFlags.mDirty = 1;
+        this->mFlags.mHasScene = 1;
         this->mFlags.mNoScene = (noScene == 0);
         EffDrawList_Alloc(SchedFx_CountTotal());
         SchedList_CreateList(0);
@@ -66,7 +66,7 @@ void EffectRoot::initScene(CScn* scene, u32 noScene) {
 // When a scene or resource bank is bound (0x2000 / 0x1000), run the shared
 // randomizer execute (CERand::execute) and the anim driver with the frame time.
 void EffectRoot::driveRandom(f32 time) {
-    if (this->mFlags.mDirty || this->mFlags.mResBank) {
+    if (this->mFlags.mHasScene || this->mFlags.mResBank) {
         CERand::execute(time);
         SchedList_StepBoth(time);
     }
@@ -85,7 +85,7 @@ void EffectRoot::stepSchedules() {
 // fog-state refresh.
 void EffectRoot::prepareFrame(CScn* scene) {
     if (this->mFlags.mActive) {
-        if (this->mFlags.mDirty || this->mFlags.mResBank) {
+        if (this->mFlags.mHasScene || this->mFlags.mResBank) {
             u32 a = SchedList_TallyBoth();
             u32 b = SchedFx_CountActive();
             if (a != 0 && b != 0) {
@@ -146,7 +146,7 @@ void EffectRoot::renderSecond() {
     CEffectDrawGroup* n;
     for (n = sEffectDrawList; n != 0; n = n->mNext) {
         for (c = n->mNodes; c != 0; c = c->mNext) {
-            c->mObj->renderFlag5();
+            c->mObj->renderViewEffects();
         }
     }
     DbgPushPerspective(this->mProjMtx.mtx);
@@ -216,12 +216,12 @@ void EffectRoot::resetAlpha() {
 // teardown: tear down the schedule lists and mem region when the 0x2000
 // flag is set, then mark the alloc handle invalid.
 void EffectRoot::teardown() {
-    if (this->mFlags.mDirty) {
+    if (this->mFlags.mHasScene) {
         EffDrawList_Free();
         SchedList_TeardownAll(0);
         SchedRes_ReleaseEntries(0);
         EffCtl_OnTeardown();
-        this->mFlags.mDirty = 0;
+        this->mFlags.mHasScene = 0;
         mtl::MemManager::erase(this->allocHandle);
         this->allocHandle = 0xFFFFFFFF;
     }
@@ -246,7 +246,7 @@ s32 EffectRoot::releaseRes(SchedResData* res) {
 // flag is set, resolve an entry range via SchedRes_FindEntryValue and forward it to the
 // schedule lists; returns 0 when no flag is set or the entry carries no data.
 CSchedule* EffectRoot::addSchedReq(SchedResData* res, CScn* scene, u32 index, u32 autoDelete, u32 flag) {
-    if (!this->mFlags.mDirty && !this->mFlags.mResBank) return 0;
+    if (!this->mFlags.mHasScene && !this->mFlags.mResBank) return 0;
     CResEntry* entry;
     ScheduleEntry* entries;
     if (SchedRes_FindEntryValue(&entry, &entries, res, index) == 0) return 0;

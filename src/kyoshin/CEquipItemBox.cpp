@@ -1198,7 +1198,7 @@ CEquipItemBox::CEquipItemBox()
     }
     ItemBlockSetDefaultFlags();
     mGrid = CEquipItemGrid();
-    equipItemBoxEquipListFilePtr = 0;
+    equipItemBoxSkillTextTable = 0;
     CItemBlock::setSortType(ITEM_KIND_WEAPON, ITEM_SORT_AGE);
     CItemBlock::setSortType(ITEM_KIND_HEAD, ITEM_SORT_AGE);
     CItemBlock::setSortType(ITEM_KIND_BODY, ITEM_SORT_AGE);
@@ -2051,7 +2051,7 @@ void CEquipItemBox::handleEIBNamePane() {
             if (list->GetKind(idx) == 3) {
                 text = list->GetItemName(idx);
             } else {
-                text = BdatGetPtrDirect(equipItemBoxEquipListFilePtr,
+                text = BdatGetPtrDirect(equipItemBoxSkillTextTable,
                                      "help", v);
             }
             mSysWin2.switchKindPane(CSysWin::SYS_WIN_KIND_CLOSE_SINGLE);
@@ -2289,7 +2289,8 @@ void CEquipItemBox::eibSysWin1Done() {
     }
 }
 
-void CEquipItemBox::closeEIBSortMenu() {
+// After each loaded file: once the layout and the icons are there, the box is ready. name-guess
+void CEquipItemBox::onEIBFileLoaded() {
     if (mpLayout == 0 || mIconArcResAcc == 0) return;
     updatePartyList(0);
     mReady = 1;
@@ -2437,18 +2438,18 @@ void CEquipItemBox::refreshEIBCellText(s8 v,
         char* str = BdatTouchStringCell("MNU_item", "name",
                                   0x1e - ((u8)n - 1));
         sprintf(bufText, "%s", str);
-        PaneMatSetTevColorsByName(mpLayout, bufName, &equipItemBox_sortOptionLabelNeutralTop, &equipItemBox_sortOptionLabelNeutralBottom);
+        PaneMatSetTevColorsByName(mpLayout, bufName, &equipItemBox_sortOptionLabelNeutralBlack, &equipItemBox_sortOptionLabelNeutralWhite);
     } else if (v > 0) {
         sprintf(bufText, "%d", v);
-        PaneMatSetTevColorsByName(mpLayout, bufName, &equipItemBox_sortOptionLabelNeutralTop, &equipItemBox_sortOptionLabelNeutralBottom);
+        PaneMatSetTevColorsByName(mpLayout, bufName, &equipItemBox_sortOptionLabelNeutralBlack, &equipItemBox_sortOptionLabelNeutralWhite);
     } else if (v == 0) {
         sprintf(bufText, "");
     } else if (v == -2) {
         sprintf(bufText, getGemSlotMarkText());
-        PaneMatSetTevColorsByName(mpLayout, bufName, &equipItemBox_sortOptionLabelSelectedTop, &equipItemBox_sortOptionLabelSelectedBottom);
+        PaneMatSetTevColorsByName(mpLayout, bufName, &equipItemBox_sortOptionLabelSelectedBlack, &equipItemBox_sortOptionLabelSelectedWhite);
     } else if (v == -3) {
         sprintf(bufText, getFixedGemMarkText());
-        PaneMatSetTevColorsByName(mpLayout, bufName, &equipItemBox_sortOptionLabelAltTop, &equipItemBox_sortOptionLabelAltBottom);
+        PaneMatSetTevColorsByName(mpLayout, bufName, &equipItemBox_sortOptionLabelAltBlack, &equipItemBox_sortOptionLabelAltWhite);
     } else {
         sprintf(bufText, "");
     }
@@ -2741,11 +2742,11 @@ void CEquipItemBox::refreshEIBSortTabs() {
                 flagB = true;
             }
             if ((u32)(v - ITEM_KIND_HEAD) <= ITEM_KIND_LEGG - ITEM_KIND_HEAD || (int)v == ITEM_KIND_WEAPON || (int)v == ITEM_KIND_MATERIAL) {
-                PaneMatSetTevColorsByName(mpLayout, buf1, &equipItemBox_sortMenuTabSelectedTop, &equipItemBox_sortMenuTabSelectedBottom);
-                PaneMatSetTevColorsByName(mpLayout, buf2, &equipItemBox_sortMenuTabSelectedTop, &equipItemBox_sortMenuTabSelectedBottom);
+                PaneMatSetTevColorsByName(mpLayout, buf1, &equipItemBox_sortMenuTabSelectedBlack, &equipItemBox_sortMenuTabSelectedWhite);
+                PaneMatSetTevColorsByName(mpLayout, buf2, &equipItemBox_sortMenuTabSelectedBlack, &equipItemBox_sortMenuTabSelectedWhite);
             } else {
-                PaneMatSetTevColorsByName(mpLayout, buf1, &equipItemBox_sortMenuTabNeutralTop, &equipItemBox_sortMenuTabNeutralBottom);
-                PaneMatSetTevColorsByName(mpLayout, buf2, &equipItemBox_sortMenuTabNeutralTop, &equipItemBox_sortMenuTabNeutralBottom);
+                PaneMatSetTevColorsByName(mpLayout, buf1, &equipItemBox_sortMenuTabNeutralBlack, &equipItemBox_sortMenuTabNeutralWhite);
+                PaneMatSetTevColorsByName(mpLayout, buf2, &equipItemBox_sortMenuTabNeutralBlack, &equipItemBox_sortMenuTabNeutralWhite);
             }
         }
         nw4r::lyt::Pane* pane1 = mpLayout->GetRootPane()->FindPaneByName(buf1, true);
@@ -2826,37 +2827,37 @@ void CEquipItemBox::refreshEIBSortPages(int isNext) {
     u8 tabCategory = mTabCategories[mTabIndex];
     if ((u32)(tabCategory - ITEM_KIND_HEAD) <= ITEM_KIND_LEGG - ITEM_KIND_HEAD || (int)tabCategory == ITEM_KIND_WEAPON ||
         (int)tabCategory == ITEM_KIND_MATERIAL) {
-        PaneMatSetTevColorsByName(mpLayout, "pic_bxbco00", &equipItemBox_sortMenuTabSelectedTop, &equipItemBox_sortMenuTabSelectedBottom);
-        PaneMatSetTevColorsByName(mpLayout, "pic_bxbco01", &equipItemBox_sortMenuTabSelectedTop, &equipItemBox_sortMenuTabSelectedBottom);
-        PaneMatSetTevColorsByName(mpLayout, "pic_bxbco02", &equipItemBox_sortMenuTabSelectedTop, &equipItemBox_sortMenuTabSelectedBottom);
-        PaneMatSetTevColorsByName(mpLayout, "pic_bxbco03", &equipItemBox_sortMenuTabSelectedTop, &equipItemBox_sortMenuTabSelectedBottom);
-        PaneMatSetTevColorsByName(mpLayout, "pic_bxbco04", &equipItemBox_sortMenuTabSelectedTop, &equipItemBox_sortMenuTabSelectedBottom);
-        PaneMatSetTevColorsByName(mpLayout, "pic_bxbco05", &equipItemBox_sortMenuTabSelectedTop, &equipItemBox_sortMenuTabSelectedBottom);
-        PaneMatSetTevColorsByName(mpLayout, "pic_bxbco06", &equipItemBox_sortMenuTabSelectedTop, &equipItemBox_sortMenuTabSelectedBottom);
-        PaneMatSetTevColorsByName(mpLayout, "pic_bxbco07", &equipItemBox_sortMenuTabSelectedTop, &equipItemBox_sortMenuTabSelectedBottom);
-        PaneMatSetTevColorsByName(mpLayout, "pic_bxbco08", &equipItemBox_sortMenuTabSelectedTop, &equipItemBox_sortMenuTabSelectedBottom);
-        PaneMatSetTevColorsByName(mpLayout, "pic_hole01", &equipItemBox_sortMenuTabSelectedTop, &equipItemBox_sortMenuTabSelectedBottom);
-        PaneMatSetTevColorsByName(mpLayout, "pic_hole02", &equipItemBox_sortMenuTabSelectedTop, &equipItemBox_sortMenuTabSelectedBottom);
-        PaneMatSetTevColorsByName(mpLayout, "pic_hole03", &equipItemBox_sortMenuTabSelectedTop, &equipItemBox_sortMenuTabSelectedBottom);
-        PaneMatSetTevColorsByName(mpLayout, "pic_hole04", &equipItemBox_sortMenuTabSelectedTop, &equipItemBox_sortMenuTabSelectedBottom);
-        PaneMatSetTevColorsByName(mpLayout, "pic_hole05", &equipItemBox_sortMenuTabSelectedTop, &equipItemBox_sortMenuTabSelectedBottom);
-        PaneMatSetTevColorsByName(mpLayout, "pic_hole06", &equipItemBox_sortMenuTabSelectedTop, &equipItemBox_sortMenuTabSelectedBottom);
+        PaneMatSetTevColorsByName(mpLayout, "pic_bxbco00", &equipItemBox_sortMenuTabSelectedBlack, &equipItemBox_sortMenuTabSelectedWhite);
+        PaneMatSetTevColorsByName(mpLayout, "pic_bxbco01", &equipItemBox_sortMenuTabSelectedBlack, &equipItemBox_sortMenuTabSelectedWhite);
+        PaneMatSetTevColorsByName(mpLayout, "pic_bxbco02", &equipItemBox_sortMenuTabSelectedBlack, &equipItemBox_sortMenuTabSelectedWhite);
+        PaneMatSetTevColorsByName(mpLayout, "pic_bxbco03", &equipItemBox_sortMenuTabSelectedBlack, &equipItemBox_sortMenuTabSelectedWhite);
+        PaneMatSetTevColorsByName(mpLayout, "pic_bxbco04", &equipItemBox_sortMenuTabSelectedBlack, &equipItemBox_sortMenuTabSelectedWhite);
+        PaneMatSetTevColorsByName(mpLayout, "pic_bxbco05", &equipItemBox_sortMenuTabSelectedBlack, &equipItemBox_sortMenuTabSelectedWhite);
+        PaneMatSetTevColorsByName(mpLayout, "pic_bxbco06", &equipItemBox_sortMenuTabSelectedBlack, &equipItemBox_sortMenuTabSelectedWhite);
+        PaneMatSetTevColorsByName(mpLayout, "pic_bxbco07", &equipItemBox_sortMenuTabSelectedBlack, &equipItemBox_sortMenuTabSelectedWhite);
+        PaneMatSetTevColorsByName(mpLayout, "pic_bxbco08", &equipItemBox_sortMenuTabSelectedBlack, &equipItemBox_sortMenuTabSelectedWhite);
+        PaneMatSetTevColorsByName(mpLayout, "pic_hole01", &equipItemBox_sortMenuTabSelectedBlack, &equipItemBox_sortMenuTabSelectedWhite);
+        PaneMatSetTevColorsByName(mpLayout, "pic_hole02", &equipItemBox_sortMenuTabSelectedBlack, &equipItemBox_sortMenuTabSelectedWhite);
+        PaneMatSetTevColorsByName(mpLayout, "pic_hole03", &equipItemBox_sortMenuTabSelectedBlack, &equipItemBox_sortMenuTabSelectedWhite);
+        PaneMatSetTevColorsByName(mpLayout, "pic_hole04", &equipItemBox_sortMenuTabSelectedBlack, &equipItemBox_sortMenuTabSelectedWhite);
+        PaneMatSetTevColorsByName(mpLayout, "pic_hole05", &equipItemBox_sortMenuTabSelectedBlack, &equipItemBox_sortMenuTabSelectedWhite);
+        PaneMatSetTevColorsByName(mpLayout, "pic_hole06", &equipItemBox_sortMenuTabSelectedBlack, &equipItemBox_sortMenuTabSelectedWhite);
     } else {
-        PaneMatSetTevColorsByName(mpLayout, "pic_bxbco00", &equipItemBox_sortMenuTabNeutralTop, &equipItemBox_sortMenuTabNeutralBottom);
-        PaneMatSetTevColorsByName(mpLayout, "pic_bxbco01", &equipItemBox_sortMenuTabNeutralTop, &equipItemBox_sortMenuTabNeutralBottom);
-        PaneMatSetTevColorsByName(mpLayout, "pic_bxbco02", &equipItemBox_sortMenuTabNeutralTop, &equipItemBox_sortMenuTabNeutralBottom);
-        PaneMatSetTevColorsByName(mpLayout, "pic_bxbco03", &equipItemBox_sortMenuTabNeutralTop, &equipItemBox_sortMenuTabNeutralBottom);
-        PaneMatSetTevColorsByName(mpLayout, "pic_bxbco04", &equipItemBox_sortMenuTabNeutralTop, &equipItemBox_sortMenuTabNeutralBottom);
-        PaneMatSetTevColorsByName(mpLayout, "pic_bxbco05", &equipItemBox_sortMenuTabNeutralTop, &equipItemBox_sortMenuTabNeutralBottom);
-        PaneMatSetTevColorsByName(mpLayout, "pic_bxbco06", &equipItemBox_sortMenuTabNeutralTop, &equipItemBox_sortMenuTabNeutralBottom);
-        PaneMatSetTevColorsByName(mpLayout, "pic_bxbco07", &equipItemBox_sortMenuTabNeutralTop, &equipItemBox_sortMenuTabNeutralBottom);
-        PaneMatSetTevColorsByName(mpLayout, "pic_bxbco08", &equipItemBox_sortMenuTabNeutralTop, &equipItemBox_sortMenuTabNeutralBottom);
-        PaneMatSetTevColorsByName(mpLayout, "pic_hole01", &equipItemBox_sortMenuTabNeutralTop, &equipItemBox_sortMenuTabNeutralBottom);
-        PaneMatSetTevColorsByName(mpLayout, "pic_hole02", &equipItemBox_sortMenuTabNeutralTop, &equipItemBox_sortMenuTabNeutralBottom);
-        PaneMatSetTevColorsByName(mpLayout, "pic_hole03", &equipItemBox_sortMenuTabNeutralTop, &equipItemBox_sortMenuTabNeutralBottom);
-        PaneMatSetTevColorsByName(mpLayout, "pic_hole04", &equipItemBox_sortMenuTabNeutralTop, &equipItemBox_sortMenuTabNeutralBottom);
-        PaneMatSetTevColorsByName(mpLayout, "pic_hole05", &equipItemBox_sortMenuTabNeutralTop, &equipItemBox_sortMenuTabNeutralBottom);
-        PaneMatSetTevColorsByName(mpLayout, "pic_hole06", &equipItemBox_sortMenuTabNeutralTop, &equipItemBox_sortMenuTabNeutralBottom);
+        PaneMatSetTevColorsByName(mpLayout, "pic_bxbco00", &equipItemBox_sortMenuTabNeutralBlack, &equipItemBox_sortMenuTabNeutralWhite);
+        PaneMatSetTevColorsByName(mpLayout, "pic_bxbco01", &equipItemBox_sortMenuTabNeutralBlack, &equipItemBox_sortMenuTabNeutralWhite);
+        PaneMatSetTevColorsByName(mpLayout, "pic_bxbco02", &equipItemBox_sortMenuTabNeutralBlack, &equipItemBox_sortMenuTabNeutralWhite);
+        PaneMatSetTevColorsByName(mpLayout, "pic_bxbco03", &equipItemBox_sortMenuTabNeutralBlack, &equipItemBox_sortMenuTabNeutralWhite);
+        PaneMatSetTevColorsByName(mpLayout, "pic_bxbco04", &equipItemBox_sortMenuTabNeutralBlack, &equipItemBox_sortMenuTabNeutralWhite);
+        PaneMatSetTevColorsByName(mpLayout, "pic_bxbco05", &equipItemBox_sortMenuTabNeutralBlack, &equipItemBox_sortMenuTabNeutralWhite);
+        PaneMatSetTevColorsByName(mpLayout, "pic_bxbco06", &equipItemBox_sortMenuTabNeutralBlack, &equipItemBox_sortMenuTabNeutralWhite);
+        PaneMatSetTevColorsByName(mpLayout, "pic_bxbco07", &equipItemBox_sortMenuTabNeutralBlack, &equipItemBox_sortMenuTabNeutralWhite);
+        PaneMatSetTevColorsByName(mpLayout, "pic_bxbco08", &equipItemBox_sortMenuTabNeutralBlack, &equipItemBox_sortMenuTabNeutralWhite);
+        PaneMatSetTevColorsByName(mpLayout, "pic_hole01", &equipItemBox_sortMenuTabNeutralBlack, &equipItemBox_sortMenuTabNeutralWhite);
+        PaneMatSetTevColorsByName(mpLayout, "pic_hole02", &equipItemBox_sortMenuTabNeutralBlack, &equipItemBox_sortMenuTabNeutralWhite);
+        PaneMatSetTevColorsByName(mpLayout, "pic_hole03", &equipItemBox_sortMenuTabNeutralBlack, &equipItemBox_sortMenuTabNeutralWhite);
+        PaneMatSetTevColorsByName(mpLayout, "pic_hole04", &equipItemBox_sortMenuTabNeutralBlack, &equipItemBox_sortMenuTabNeutralWhite);
+        PaneMatSetTevColorsByName(mpLayout, "pic_hole05", &equipItemBox_sortMenuTabNeutralBlack, &equipItemBox_sortMenuTabNeutralWhite);
+        PaneMatSetTevColorsByName(mpLayout, "pic_hole06", &equipItemBox_sortMenuTabNeutralBlack, &equipItemBox_sortMenuTabNeutralWhite);
     }
 }
 
@@ -2994,13 +2995,13 @@ void CEquipItemBox::rebuildEIBEquipPage(u16 itemId, CItemData* item) {
     LayoutSetTextBoxFmtValue(mpLayout, "txt_value22", "", 0);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_para24", "", 0);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_para25", "", 0);
-    PaneMatSetTevColorsByName(mpLayout, "txt_para01", &equipItemBox_cellLabelNeutralTop, &equipItemBox_cellLabelNeutralBottom);
-    PaneMatSetTevColorsByName(mpLayout, "txt_para10", &equipItemBox_cellLabelNeutralTop, &equipItemBox_cellLabelNeutralBottom);
-    PaneMatSetTevColorsByName(mpLayout, "txt_para11", &equipItemBox_cellLabelNeutralTop, &equipItemBox_cellLabelNeutralBottom);
-    PaneMatSetTevColorsByName(mpLayout, "txt_para04", &equipItemBox_cellLabelNeutralTop, &equipItemBox_cellLabelNeutralBottom);
-    PaneMatSetTevColorsByName(mpLayout, "txt_para08", &equipItemBox_cellLabelNeutralTop, &equipItemBox_cellLabelNeutralBottom);
-    PaneMatSetTevColorsByName(mpLayout, "txt_para22", &equipItemBox_cellLabelMutedTop, &equipItemBox_cellLabelMutedBottom);
-    PaneMatSetTevColorsByName(mpLayout, "txt_para23", &equipItemBox_cellLabelMutedTop, &equipItemBox_cellLabelMutedBottom);
+    PaneMatSetTevColorsByName(mpLayout, "txt_para01", &equipItemBox_cellLabelNeutralBlack, &equipItemBox_cellLabelNeutralWhite);
+    PaneMatSetTevColorsByName(mpLayout, "txt_para10", &equipItemBox_cellLabelNeutralBlack, &equipItemBox_cellLabelNeutralWhite);
+    PaneMatSetTevColorsByName(mpLayout, "txt_para11", &equipItemBox_cellLabelNeutralBlack, &equipItemBox_cellLabelNeutralWhite);
+    PaneMatSetTevColorsByName(mpLayout, "txt_para04", &equipItemBox_cellLabelNeutralBlack, &equipItemBox_cellLabelNeutralWhite);
+    PaneMatSetTevColorsByName(mpLayout, "txt_para08", &equipItemBox_cellLabelNeutralBlack, &equipItemBox_cellLabelNeutralWhite);
+    PaneMatSetTevColorsByName(mpLayout, "txt_para22", &equipItemBox_cellLabelMutedBlack, &equipItemBox_cellLabelMutedWhite);
+    PaneMatSetTevColorsByName(mpLayout, "txt_para23", &equipItemBox_cellLabelMutedBlack, &equipItemBox_cellLabelMutedWhite);
     rebuildEIBKind2Cells(itemId, item);
 }
 
@@ -3064,13 +3065,13 @@ void CEquipItemBox::rebuildEIBKind48Page(u16 itemId, CItemData* item) {
         case 12: artsTypeName = BdatTouchStringCell("pc_arts", "name", 0x7f); break;
         }
     LayoutSetTextBoxFmtValue(mpLayout, "txt_para25", artsTypeName, 0);
-    PaneMatSetTevColorsByName(mpLayout, "txt_para01", &equipItemBox_cellLabelMutedTop, &equipItemBox_cellLabelMutedBottom);
-    PaneMatSetTevColorsByName(mpLayout, "txt_para10", &equipItemBox_cellLabelNeutralTop, &equipItemBox_cellLabelNeutralBottom);
-    PaneMatSetTevColorsByName(mpLayout, "txt_para11", &equipItemBox_cellLabelNeutralTop, &equipItemBox_cellLabelNeutralBottom);
-    PaneMatSetTevColorsByName(mpLayout, "txt_para04", &equipItemBox_cellLabelMutedTop, &equipItemBox_cellLabelMutedBottom);
-    PaneMatSetTevColorsByName(mpLayout, "txt_para08", &equipItemBox_cellLabelMutedTop, &equipItemBox_cellLabelMutedBottom);
-    PaneMatSetTevColorsByName(mpLayout, "txt_para22", &equipItemBox_cellLabelNeutralTop, &equipItemBox_cellLabelNeutralBottom);
-    PaneMatSetTevColorsByName(mpLayout, "txt_para23", &equipItemBox_cellLabelNeutralTop, &equipItemBox_cellLabelNeutralBottom);
+    PaneMatSetTevColorsByName(mpLayout, "txt_para01", &equipItemBox_cellLabelMutedBlack, &equipItemBox_cellLabelMutedWhite);
+    PaneMatSetTevColorsByName(mpLayout, "txt_para10", &equipItemBox_cellLabelNeutralBlack, &equipItemBox_cellLabelNeutralWhite);
+    PaneMatSetTevColorsByName(mpLayout, "txt_para11", &equipItemBox_cellLabelNeutralBlack, &equipItemBox_cellLabelNeutralWhite);
+    PaneMatSetTevColorsByName(mpLayout, "txt_para04", &equipItemBox_cellLabelMutedBlack, &equipItemBox_cellLabelMutedWhite);
+    PaneMatSetTevColorsByName(mpLayout, "txt_para08", &equipItemBox_cellLabelMutedBlack, &equipItemBox_cellLabelMutedWhite);
+    PaneMatSetTevColorsByName(mpLayout, "txt_para22", &equipItemBox_cellLabelNeutralBlack, &equipItemBox_cellLabelNeutralWhite);
+    PaneMatSetTevColorsByName(mpLayout, "txt_para23", &equipItemBox_cellLabelNeutralBlack, &equipItemBox_cellLabelNeutralWhite);
     rebuildEIBKind2Cells(itemId, item);
 }
 
@@ -3450,16 +3451,16 @@ bool CEquipItemBox::OnFileEvent(CEventFile* ev) {
         nw4r::lyt::Pane* posPane =
             mpLayout->GetRootPane()->FindPaneByName("pic_pghole10", true);
         mPgHolePos = posPane->GetTranslate();
-        equipItemBox_sortMenuColorSrcTop = PaneMatGetS16QuadByName(mpLayout, "pic_tbbcof01", 0);
-        equipItemBox_sortMenuColorSrcBottom = PaneMatGetS16QuadByName(mpLayout, "pic_tbbcof01", 1);
-        equipItemBox_sortMenuTabNeutralTop.a = equipItemBox_sortMenuColorSrcTop.a;
-        equipItemBox_sortMenuTabNeutralBottom.a = equipItemBox_sortMenuColorSrcBottom.a;
-        equipItemBox_sortMenuTabSelectedTop.a = equipItemBox_sortMenuColorSrcTop.a;
-        equipItemBox_sortMenuTabSelectedBottom.a = equipItemBox_sortMenuColorSrcBottom.a;
-        equipItemBox_sortMenuTabColor2Top.a = equipItemBox_sortMenuColorSrcTop.a;
-        equipItemBox_sortMenuTabColor2Bottom.a = equipItemBox_sortMenuColorSrcBottom.a;
-        equipItemBox_sortMenuTabColor3Top.a = equipItemBox_sortMenuColorSrcTop.a;
-        equipItemBox_sortMenuTabColor3Bottom.a = equipItemBox_sortMenuColorSrcBottom.a;
+        equipItemBox_sortMenuColorSrcBlack = PaneMatGetS16QuadByName(mpLayout, "pic_tbbcof01", 0);
+        equipItemBox_sortMenuColorSrcWhite = PaneMatGetS16QuadByName(mpLayout, "pic_tbbcof01", 1);
+        equipItemBox_sortMenuTabNeutralBlack.a = equipItemBox_sortMenuColorSrcBlack.a;
+        equipItemBox_sortMenuTabNeutralWhite.a = equipItemBox_sortMenuColorSrcWhite.a;
+        equipItemBox_sortMenuTabSelectedBlack.a = equipItemBox_sortMenuColorSrcBlack.a;
+        equipItemBox_sortMenuTabSelectedWhite.a = equipItemBox_sortMenuColorSrcWhite.a;
+        equipItemBox_sortMenuTabColor2Black.a = equipItemBox_sortMenuColorSrcBlack.a;
+        equipItemBox_sortMenuTabColor2White.a = equipItemBox_sortMenuColorSrcWhite.a;
+        equipItemBox_sortMenuTabColor3Black.a = equipItemBox_sortMenuColorSrcBlack.a;
+        equipItemBox_sortMenuTabColor3White.a = equipItemBox_sortMenuColorSrcWhite.a;
         mCellCur = CEIBCur(mArcResAcc);
         mCellCur.initLayout();
         mPageCur = CEIBPageCur(mArcResAcc);
@@ -3491,25 +3492,25 @@ bool CEquipItemBox::OnFileEvent(CEventFile* ev) {
         LayoutSetTextBoxFmtValue(mpLayout, "txt_eth03", "", 0);
         nw4r::lyt::Pane* paneB =
             mpLayout->GetRootPane()->FindPaneByName("txt_para01", true);
-        equipItemBox_cellLabelNeutralTop = PaneMatGetS16Quad(paneB, 0);
-        equipItemBox_cellLabelNeutralBottom = PaneMatGetS16Quad(paneB, 1);
-        equipItemBox_cellLabelMutedTop.a = equipItemBox_cellLabelNeutralTop.a;
-        equipItemBox_cellLabelMutedBottom.a = equipItemBox_cellLabelNeutralBottom.a;
+        equipItemBox_cellLabelNeutralBlack = PaneMatGetS16Quad(paneB, 0);
+        equipItemBox_cellLabelNeutralWhite = PaneMatGetS16Quad(paneB, 1);
+        equipItemBox_cellLabelMutedBlack.a = equipItemBox_cellLabelNeutralBlack.a;
+        equipItemBox_cellLabelMutedWhite.a = equipItemBox_cellLabelNeutralWhite.a;
         nw4r::lyt::Pane* pane5 =
             mpLayout->GetRootPane()->FindPaneByName("txt_value02", true);
-        equipItemBox_kind48LabelNeutralTop = PaneMatGetS16Quad(pane5, 0);
-        equipItemBox_kind48LabelNeutralBottom = PaneMatGetS16Quad(pane5, 1);
-        equipItemBox_kind48LabelMutedTop.a = equipItemBox_kind48LabelNeutralTop.a;
-        equipItemBox_kind48LabelMutedBottom.a = equipItemBox_kind48LabelNeutralBottom.a;
+        equipItemBox_kind48LabelNeutralBlack = PaneMatGetS16Quad(pane5, 0);
+        equipItemBox_kind48LabelNeutralWhite = PaneMatGetS16Quad(pane5, 1);
+        equipItemBox_kind48LabelMutedBlack.a = equipItemBox_kind48LabelNeutralBlack.a;
+        equipItemBox_kind48LabelMutedWhite.a = equipItemBox_kind48LabelNeutralWhite.a;
         nw4r::lyt::Pane* labelPane =
             mpLayout->GetRootPane()->FindPaneByName("txt_num01", true);
-        equipItemBox_sortOptionLabelNeutralTop = PaneMatGetS16Quad(labelPane, 0);
-        equipItemBox_sortOptionLabelNeutralBottom = PaneMatGetS16Quad(labelPane, 1);
-        equipItemBox_sortOptionLabelSelectedTop.a = equipItemBox_sortOptionLabelNeutralTop.a;
-        equipItemBox_sortOptionLabelSelectedBottom.a = equipItemBox_sortOptionLabelNeutralBottom.a;
-        equipItemBox_sortOptionLabelAltTop.a = equipItemBox_sortOptionLabelNeutralTop.a;
-        equipItemBox_sortOptionLabelAltBottom.a = equipItemBox_sortOptionLabelNeutralBottom.a;
-        closeEIBSortMenu();
+        equipItemBox_sortOptionLabelNeutralBlack = PaneMatGetS16Quad(labelPane, 0);
+        equipItemBox_sortOptionLabelNeutralWhite = PaneMatGetS16Quad(labelPane, 1);
+        equipItemBox_sortOptionLabelSelectedBlack.a = equipItemBox_sortOptionLabelNeutralBlack.a;
+        equipItemBox_sortOptionLabelSelectedWhite.a = equipItemBox_sortOptionLabelNeutralWhite.a;
+        equipItemBox_sortOptionLabelAltBlack.a = equipItemBox_sortOptionLabelNeutralBlack.a;
+        equipItemBox_sortOptionLabelAltWhite.a = equipItemBox_sortOptionLabelNeutralWhite.a;
+        onEIBFileLoaded();
         mArcFile = 0;
         mMemRegion.validateHeap();
         return 1;
@@ -3521,7 +3522,7 @@ bool CEquipItemBox::OnFileEvent(CEventFile* ev) {
         mtl::MemManager::setMemInitFlag(false);
         mIconArcResAcc = CLibLayout::createArcResourceAccessor();
         mIconArcResAcc->Attach(buf2, "arc");
-        closeEIBSortMenu();
+        onEIBFileLoaded();
         mIconFile = 0;
         mIconMemRegion.validateHeap();
         return 1;
@@ -3532,37 +3533,37 @@ bool CEquipItemBox::OnFileEvent(CEventFile* ev) {
         if (CBdat::getFP("MNU_skill") == 0) {
             CBdat::setBdatEntry(5, buf3);
         }
-        equipItemBoxEquipListFilePtr = CBdat::getFP("MNU_skill");
-        closeEIBSortMenu();
+        equipItemBoxSkillTextTable = CBdat::getFP("MNU_skill");
+        onEIBFileLoaded();
         mMesBdatFile = 0;
         return 1;
     }
     return 0;
 }
 
-// Colours of the sort menu, the tabs and the cells.
-CColorS10 equipItemBox_sortMenuColorSrcTop(0);
-CColorS10 equipItemBox_sortMenuColorSrcBottom(0);
-CColorS10 equipItemBox_sortMenuTabNeutralTop(0x79, 0x49, 0x7, 0x0);
-CColorS10 equipItemBox_sortMenuTabNeutralBottom(0xed, 0xcd, 0x83, 0x0);
-CColorS10 equipItemBox_sortMenuTabSelectedTop(0x1a, 0x43, 0x53, 0x0);
-CColorS10 equipItemBox_sortMenuTabSelectedBottom(0xc4, 0xe8, 0xeb, 0x0);
-CColorS10 equipItemBox_sortMenuTabColor2Top(0x74, 0x54, 0x1d, 0x0);
-CColorS10 equipItemBox_sortMenuTabColor2Bottom(0xd5, 0xb9, 0x78, 0x0);
-CColorS10 equipItemBox_sortMenuTabColor3Top(0x3d, 0x68, 0x78, 0x0);
-CColorS10 equipItemBox_sortMenuTabColor3Bottom(0xc4, 0xe8, 0xeb, 0x0);
-CColorS10 equipItemBox_cellLabelNeutralTop(0);
-CColorS10 equipItemBox_cellLabelNeutralBottom(0);
-CColorS10 equipItemBox_cellLabelMutedTop(0x80, 0x80, 0x80, 0x0);
-CColorS10 equipItemBox_cellLabelMutedBottom(0x80, 0x80, 0x80, 0x0);
-CColorS10 equipItemBox_kind48LabelNeutralTop(0);
-CColorS10 equipItemBox_kind48LabelNeutralBottom(0);
-CColorS10 equipItemBox_kind48LabelMutedTop(0xff, 0xff, 0xfa, 0x0);
-CColorS10 equipItemBox_kind48LabelMutedBottom(0x80, 0x80, 0x80, 0x0);
-CColorS10 equipItemBox_sortOptionLabelNeutralTop(0);
-CColorS10 equipItemBox_sortOptionLabelNeutralBottom(0);
-CColorS10 equipItemBox_sortOptionLabelSelectedTop(0x12, 0xa3, 0xe7, 0x0);
-CColorS10 equipItemBox_sortOptionLabelSelectedBottom(0xff, 0xff, 0xff, 0x0);
-CColorS10 equipItemBox_sortOptionLabelAltTop(0xb3, 0x9, 0xc0, 0x0);
-CColorS10 equipItemBox_sortOptionLabelAltBottom(0xff, 0xff, 0xff, 0x0);
-BdatHeader* equipItemBoxEquipListFilePtr;
+// Black and white of the sort menu, the tabs and the cells. name-guess
+CColorS10 equipItemBox_sortMenuColorSrcBlack(0);
+CColorS10 equipItemBox_sortMenuColorSrcWhite(0);
+CColorS10 equipItemBox_sortMenuTabNeutralBlack(0x79, 0x49, 0x7, 0x0);
+CColorS10 equipItemBox_sortMenuTabNeutralWhite(0xed, 0xcd, 0x83, 0x0);
+CColorS10 equipItemBox_sortMenuTabSelectedBlack(0x1a, 0x43, 0x53, 0x0);
+CColorS10 equipItemBox_sortMenuTabSelectedWhite(0xc4, 0xe8, 0xeb, 0x0);
+CColorS10 equipItemBox_sortMenuTabColor2Black(0x74, 0x54, 0x1d, 0x0);
+CColorS10 equipItemBox_sortMenuTabColor2White(0xd5, 0xb9, 0x78, 0x0);
+CColorS10 equipItemBox_sortMenuTabColor3Black(0x3d, 0x68, 0x78, 0x0);
+CColorS10 equipItemBox_sortMenuTabColor3White(0xc4, 0xe8, 0xeb, 0x0);
+CColorS10 equipItemBox_cellLabelNeutralBlack(0);
+CColorS10 equipItemBox_cellLabelNeutralWhite(0);
+CColorS10 equipItemBox_cellLabelMutedBlack(0x80, 0x80, 0x80, 0x0);
+CColorS10 equipItemBox_cellLabelMutedWhite(0x80, 0x80, 0x80, 0x0);
+CColorS10 equipItemBox_kind48LabelNeutralBlack(0);
+CColorS10 equipItemBox_kind48LabelNeutralWhite(0);
+CColorS10 equipItemBox_kind48LabelMutedBlack(0xff, 0xff, 0xfa, 0x0);
+CColorS10 equipItemBox_kind48LabelMutedWhite(0x80, 0x80, 0x80, 0x0);
+CColorS10 equipItemBox_sortOptionLabelNeutralBlack(0);
+CColorS10 equipItemBox_sortOptionLabelNeutralWhite(0);
+CColorS10 equipItemBox_sortOptionLabelSelectedBlack(0x12, 0xa3, 0xe7, 0x0);
+CColorS10 equipItemBox_sortOptionLabelSelectedWhite(0xff, 0xff, 0xff, 0x0);
+CColorS10 equipItemBox_sortOptionLabelAltBlack(0xb3, 0x9, 0xc0, 0x0);
+CColorS10 equipItemBox_sortOptionLabelAltWhite(0xff, 0xff, 0xff, 0x0);
+BdatHeader* equipItemBoxSkillTextTable; // name-guess

@@ -28,8 +28,8 @@ void CTaskGameEff::Init() {
     spGameEffTask = this;
 
     mMemAlloc = mtl::MemManager::allocate_head(mtl::MemManager::getHandleMEM1(),
-                                               EffSys_GetConstBase(), 0x20);
-    gEffectSystem.startup(mMemAlloc, EffSys_GetConstBase());
+                                               EffSys_GetPoolSize(), 0x20);
+    gEffectSystem.startup(mMemAlloc, EffSys_GetPoolSize());
     gEffectSystem.initScene(mScene, 1);
 
     mScene->addRenderPair(this, 8);

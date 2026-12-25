@@ -197,7 +197,7 @@ public:
     s32 SumGemBonus(u16 member, u32 category, CItemData* candidate, s32 slot);
     s32 GetCondStat(u16 member, u32 stat);
     u32 TestBdatFlag(u32 member, CItemData* data);
-    u32 SumTypeCounts(u16 member, u16 itemId);
+    u32 SumArmorWeight(u16 member, u16 itemId); // name-guess
     u32 CheckGemChain(u16 member, CItemData* data);
 
     CLayoutRegion mRegion1;                    // 0x04
@@ -244,8 +244,8 @@ public:
     u8 mCurrent;                                   // 0x98
     u8 mVisible;                                   // 0x99
     u8 mKind;                                      // 0x9A
-    GXColorS10 mColorA;                    // 0x9C
-    GXColorS10 mColorB;                    // 0xA4
+    GXColorS10 mHighlightBlack;                    // 0x9C name-guess
+    GXColorS10 mHighlightWhite;                    // 0xA4 name-guess
     u16 mMode;                                     // 0xAC
     u8 mFlagAE;                                    // 0xAE
     CItemBoxPage mPage;                            // 0xB0
@@ -308,7 +308,7 @@ public:
     s32 GetEffect(u16 pcId, u32 skillId, u16 itemId);
     u32 GetCondStatById(u16 member, u32 skillId);
     u32 TestBdatFlag(u32 member, u16 itemId);
-    u32 SumTypeCounts(u16 member, u16 itemId);
+    u32 SumArmorWeight(u16 member, u16 itemId); // name-guess
     bool TestEquip(u16 pcId, u16 itemId);
 
     CLayoutRegion mRegion1;                    // 0x04
@@ -345,19 +345,20 @@ public:
     u8 mCurrent;                                   // 0x98
     u8 mVisible;                                   // 0x99
     u8 mKind;                                      // 0x9A
-    GXColorS10 mColorA;                    // 0x9C
-    GXColorS10 mColorB;                    // 0xA4
+    GXColorS10 mHighlightBlack;                    // 0x9C name-guess
+    GXColorS10 mHighlightWhite;                    // 0xA4 name-guess
     u16 mMode;                                     // 0xAC
     CItemBoxPage mPage;                            // 0xB0
     CItemBoxPage* getPage() { return &mPage; } // name-guess
 };
 
+// A skill of a weapon or gem on the page. name-guess
 struct CItemBoxInfoEntry {
-    CItemBoxInfoEntry(u16 id = 0, u32 v = 0, u8 st = 0);
+    CItemBoxInfoEntry(u16 id = 0, u32 v = 0, u8 skillRank = 0);
 
-    u16 itemId;
+    u16 skillId;
     u32 value;
-    u8 state;
+    u8 rank;
 };
 
 // Armour for the comparison rows: defence, ether defence and agility, and per member whether he can

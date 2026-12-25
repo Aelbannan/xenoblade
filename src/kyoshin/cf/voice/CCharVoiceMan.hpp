@@ -32,7 +32,7 @@ namespace cf{
         static void clearFieldFlag();
         static void pushFreshSoundNode(CfObjectActor* actor, CfObjectActor* target);
         static void pushChainVoiceNode(CfObjectActor* actor, CfObjectActor* target);
-        static void enqueuePendingActionVoice(int voiceId, CfObjectActor* actor, CfObjectActor* other);
+        static void enqueuePendingActionVoice(int phase, CfObjectActor* actor, CfObjectActor* other);
         static void enqueueBattleBeginVoice(CfObjectActor* actor);
         static void latchPendingVoiceId(CfObjectActor* actor);
         static void enqueueBreakAndGaugeVoice(CfObjectActor* target, CfObjectActor* attacker, int flag);
@@ -66,7 +66,7 @@ namespace cf{
         static void enqueuePcActionVoice(CfObjectActor* actor);
         static void enqueueArtsVoice(CfObjectActor* actor, s32 artsSlot);
         static void enqueueItemVoice(CfObjectActor* actor);
-        static void enqueueRebindVoice(CfObjectActor* actor, u32 oldId, u32 newId);
+        static void enqueueTargetChangeVoice(CfObjectActor* actor, u32 oldTargetId, u32 newTargetId);
         static int allocChainVoiceId();
         static int allocCommuVoiceId();
         static int dispatchById(int a, int b);
@@ -105,7 +105,7 @@ namespace cf{
 class CScn;
 extern u32 sVoiceEventIdCounter;
 namespace cf { class CfObjectActor; }
-cf::CVS_THREAD* playErrMesBattleVoice(cf::CfObjectActor* owner, u32 actorA, u32 actorB);
+cf::CVS_THREAD* playTargetChangeVoice(cf::CfObjectActor* enemy, u32 oldTargetId, u32 newTargetId);
 cf::CVS_THREAD* requestOrderConfigVoice();
 class CfObjectManager;
 #include "kyoshin/cf/CBattleManager.hpp"

@@ -33,7 +33,7 @@ namespace cf {
         // The condition never holds, but retail has the test.
         if (mHead.mState != cf::CHAIN_STATE_IDLE) {
             mChainTime.setTime(1.0f, 0);
-            visionSharedStateFlags &= (u8)~PLAY_CLOCK_PAUSED;
+            gCfTPlayClockFlags &= (u8)~PLAY_CLOCK_PAUSED;
         }
         mHead.mState = cf::CHAIN_STATE_IDLE;
         mHead.mMemberIndex = 0;
@@ -74,7 +74,7 @@ inline int cf::CChain::isActing() {
 void cf::CChain::reset() {
     if (mHead.mState != cf::CHAIN_STATE_IDLE) {
         mChainTime.setTime(1.0f, 0);
-        visionSharedStateFlags &= (u8)~PLAY_CLOCK_PAUSED;
+        gCfTPlayClockFlags &= (u8)~PLAY_CLOCK_PAUSED;
     }
     mHead.mState = cf::CHAIN_STATE_IDLE;
     mHead.mMemberIndex = 0;
@@ -202,7 +202,7 @@ inline int cf::CChain::isChainBroken() {
 inline void cf::CChain::endChain() {
     mChainMember.bindEffects(0, -1);
     mChainTime.setTime(1.0f, 0);
-    visionSharedStateFlags &= (u8)~PLAY_CLOCK_PAUSED;
+    gCfTPlayClockFlags &= (u8)~PLAY_CLOCK_PAUSED;
     mChainMember.setChainModes(0);
     mChainActorList.setMoveLocks(0);
     cf::CfGameManager::reorderPlayers();
@@ -231,7 +231,7 @@ void cf::CChain::tick() {
             mChainActorList.FindOrCreateActor(target);
         }
         mChainMember.setTargetIds(getCurrentActor()->getTargetId());
-        visionSharedStateFlags |= PLAY_CLOCK_PAUSED;
+        gCfTPlayClockFlags |= PLAY_CLOCK_PAUSED;
         mChainMenu.requestArtsRef();
         getCurrentActor()->mObj->startAct(cf::ACTION_COMMAND, 0, 3, 1);
         cf::CBattleManager::getInstance()->applyTensionEvent(getCurrentActor()->mObj, 0, 0, 0);

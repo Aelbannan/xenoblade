@@ -926,8 +926,8 @@ ml::CVec3 CamEvtBlendSlotVecs(cf::CfObject* src, cf::CfObject* other, u16 mode, 
     return frame * in;
 }
 
-// Maps the origin types of a position and its look-at point to one number for the pair; default 5.
-int CamEvtMapActionToCampaign(int posType, int lookType) {
+// One number for the origin types of a position and its look-at point; default 5. name-guess
+int CamEvtGetOriginPair(int posType, int lookType) {
     int result = 5;
     if (posType == 1 && lookType == 1) {
         result = 1;
@@ -1021,8 +1021,8 @@ cf::CfCam* CfCamEventManager::createSlotCam(u32 first, cf::CfObject* second, int
 
                 cf::CfObject* player = CamEvtFindTarget(second);
 
-                int startPair = CamEvtMapActionToCampaign(sixth->mStartPosType, sixth->mStartLookType);
-                int endPair = CamEvtMapActionToCampaign(sixth->mEndPosType, sixth->mEndLookType);
+                int startPair = CamEvtGetOriginPair(sixth->mStartPosType, sixth->mStartLookType);
+                int endPair = CamEvtGetOriginPair(sixth->mEndPosType, sixth->mEndLookType);
                 tbl.sPos = CamEvtBlendSlotVecs(second, player, startPair, sixth->mStartPosType, sixth->sPos);
                 tbl.sLook = CamEvtBlendSlotVecs(second, player, startPair, sixth->mStartLookType, sixth->sLook);
                 tbl.ePos = CamEvtBlendSlotVecs(second, player, endPair, sixth->mEndPosType, sixth->ePos);

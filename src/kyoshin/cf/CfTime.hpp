@@ -37,7 +37,7 @@ enum PlayClockFlag {
     PLAY_CLOCK_PAUSED = 0x1,
     PLAY_CLOCK_PAL = 0x2
 };
-extern u8 visionSharedStateFlags; // PlayClockFlag
+extern u8 gCfTPlayClockFlags; // PlayClockFlag. name-guess
 extern u32 gCfTClockDisplayFrame;
 
 extern float gCfTPlayRate;

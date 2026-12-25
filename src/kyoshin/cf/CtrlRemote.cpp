@@ -161,7 +161,7 @@ void cf::CtrlRemote::decideAction()
     cf::CfCam* camera = cf::CfGameManager::getCamera();
     cf::CfObjectMove* actionSrc = (cf::CfObjectMove*)findObjectById(CfObjectSelectorData::getInstance()->mPrimary.mResult);
     u32 vf14res = player()->mImpl->hasAnyFlags(cf::CfObjectImpl::FLAG_NO_CONTROL);
-    int inBattle = cf::CBattleManager::getInstance()->mChain.isBattleType();
+    int inBattle = cf::CBattleManager::getInstance()->mChain.isActive();
     int chainRunning = cf::CBattleManager::getInstance()->mChainState.isRunning();
     int blownAway = player()->hasActorStatus(cf::ACTOR_STATE_BLOWN_AWAY);
 
@@ -876,7 +876,7 @@ void cf::CtrlRemote::menuComboSweep()
     if (pl->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE) == 0) {
         return;
     }
-    if (cf::CBattleManager::getInstance()->mChain.isBattleType() != 0) {
+    if (cf::CBattleManager::getInstance()->mChain.isActive() != 0) {
         return;
     }
     if (cf::CBattleManager::getInstance()->mChainState.isRunning()) {

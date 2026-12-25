@@ -27,7 +27,7 @@ struct CfResBuffer {
     void popHeader(CfResRingHeader* header);
     int popRecord(u32* headerOut, u32* dataOut);
 
-    int isLoadReady(u16, u32, u32*, u32);
+    int stopPump(u16, u32, u32*, u32);
     int loadFileEventArchive(u16 flag, u32 token, u32*, u32);
     int handleFileEventLoad(u16 isEvent, u32 token, u32* args, u32 count);
     int requestResourceLoad(u16 retries, u32 token, u32*, u32);
@@ -49,29 +49,29 @@ struct CfResBuffer {
     int createObject(u16, u32 data, u32* args, u32);
     int partyMove(u16 a, u32 b, u32* c, u32 d);
     int setFieldLeader(u16, u32, u32*, u32);
-    int stub0060(u16, u32, u32*, u32);
-    int stub0068(u16, u32, u32*, u32);
+    int emptyCommand13(u16, u32, u32*, u32);
+    int emptyCommand7(u16, u32, u32*, u32);
     int waitFrames(u16 option, u32 data, u32* args, u32 count);
     int refreshUI(u16 a, u32 b, u32*, u32);
     int releaseBattleUi(u16 option, u32 data, u32* args, u32 count);
     int spawnLandmarks(u16, u32, u32*, u32);
     int fadeColor(u16 option, u32 color, u32*, u32);
     int stopSounds(u16 b, u32, u32*, u32);
-    int stub027C(u16, u32, u32*, u32);
+    int emptyCommand17(u16, u32, u32*, u32);
     int restartBgm(u16, u32, u32*, u32);
     int endEvent(u16 option, u32 data, u32* args, u32 count);
     int endEventStarting(u16 option, u32 data, u32* args, u32 count);
     int waitVoice(u16 option, u32 data, u32* args, u32 count);
     int startLeaderAct(u16 option, u32, u32*, u32);
     int waitFade(u16 option, u32 data, u32* args, u32 count);
-    int fadeSetup(u16, u32, u32*, u32);
+    int fadeInMap(u16, u32, u32*, u32);
     int finishGimmickJump(u16 framesLeft, u32 data, u32* args, u32 count);
     int waitNand(u16 option, u32 data, u32* args, u32 count);
     int clearGimmickJump(u16, u32, u32*, u32);
     int flushUI(u16, u32, u32*, u32);
     int openMiniMap(u16, u32, u32*, u32);
     int waitResource(u16 option, u32 data, u32* args, u32 count);
-    int fadeClear(u16, u32, u32*, u32);
+    int fadeInAndEnableCtrl(u16, u32, u32*, u32);
     int loadMapBdat(u16 option, u32 token, u32*, u32);
     int waitMapBdat(u16 option, u32 data, u32* args, u32 count);
 

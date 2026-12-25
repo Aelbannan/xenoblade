@@ -390,10 +390,11 @@ int CtrlMoveBase::followRoute(const ml::CVec3* src, int flag) {
     return 0;
 }
 
-int CtrlMoveBase::dispatchScnCmd() {
+// Whether the walk graph has a node under the object. name-guess
+int CtrlMoveBase::isOnWalkGraph() {
     if (ensureWalkNode()) {
         ml::CVec3* pos = getPos();
-        return this->mWalker->dispatchScnCommand(pos, 0.0f, 0.0f);
+        return this->mWalker->findNodeAt(pos, 0.0f, 0.0f);
     }
     return 0;
 }

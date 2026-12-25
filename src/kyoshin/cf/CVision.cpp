@@ -469,9 +469,10 @@ void CVision::runTierWindows() {
 
 
 
+// name-guess
 // Reports a hit of `obj` on `other`. While the vision plays the attack it adds the move to those of the vision; when
 // the attack was already under way it ends the vision.
-void CVision::matchModelCallback(cf::CfObjectActor* obj, cf::CfObjectActor* other) {
+void CVision::onHit(cf::CfObjectActor* obj, cf::CfObjectActor* other) {
     StateFunc state = mState;
     if (!state) {
         return;
@@ -643,13 +644,14 @@ void CVision::runResetWindows() {
         cf::CfCamFollow::pushStateToActive(0);
     }
     if (isStateTimeReached(0.6666667f)) {
-        setState(&CVision::evalTrigger);
+        setState(&CVision::resumeBattle);
     }
 }
 
 
 
-void CVision::evalTrigger() {
+// The view of the vision has ended: the battle goes on, and both actors are let go. name-guess
+void CVision::resumeBattle() {
     CVisionSub* sub = getActiveSub();
     cf::CfObjectActor* fr = getObjectActor(findObjectById(sub->mActorId));
     cf::CfObjectActor* target = getObjectActor(findObjectById(sub->mTargetId));
@@ -1005,7 +1007,7 @@ int CVision::setupEngagement(cf::CfObjectActor* obj, cf::CfObjectActor* obj2) {
     eff->mCastLeft = 10.0f;
     this->mTime = 0.0f;
     this->mPrevTime = 0.0f;
-    visionSharedStateFlags |= PLAY_CLOCK_PAUSED;
+    gCfTPlayClockFlags |= PLAY_CLOCK_PAUSED;
     gmGameFlags |= GAME_FLAG_VISION_EVENT;
     cf::CCharVoiceMan::pushFreshSoundNode(obj, obj2);
     // Install the fade-in / fade-out resume callback depending on the
@@ -1023,7 +1025,7 @@ int CVision::setupEngagement(cf::CfObjectActor* obj, cf::CfObjectActor* obj2) {
 // Ends the state: after the last one the time to change the vision begins and TP are given by status effect 0x39,
 // before that the vision is broken off.
 void CVision::checkCallbackState() {
-    if (!isState(&CVision::evalTrigger)) {
+    if (!isState(&CVision::resumeBattle)) {
         if (!isState(&CVision::pollSlots)) {
             this->teardownFx(1);
         } else {
@@ -1034,7 +1036,7 @@ void CVision::checkCallbackState() {
     // 0x114 entry matched: clear the vision field.
     this->mTime = 0.0f;
     // Clear the two global state bytes/words (bit-range masks).
-    visionSharedStateFlags = visionSharedStateFlags & (u8)~PLAY_CLOCK_PAUSED;
+    gCfTPlayClockFlags = gCfTPlayClockFlags & (u8)~PLAY_CLOCK_PAUSED;
     gmGameFlags = gmGameFlags & ~GAME_FLAG_VISION_EVENT;
     CVisionSub* sub = getActiveSub();
     if (sub->mFlags & cf::CVisionSub::VISION_FATAL) {
@@ -1180,7 +1182,7 @@ void CVision::teardownFx(int releaseFx) {
     cf::CfSoundMan::clearFxEffect(0, 0);
     cf::CfSoundMan::clearFxEffect(1, 0);
     cf::CCharVoiceMan::releaseVoices(0);
-    visionSharedStateFlags &= ~PLAY_CLOCK_PAUSED;
+    gCfTPlayClockFlags &= ~PLAY_CLOCK_PAUSED;
     gmGameFlags &= ~GAME_FLAG_VISION_EVENT;
     setState(NULL);
 }

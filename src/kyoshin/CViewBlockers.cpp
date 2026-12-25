@@ -1,5 +1,5 @@
 // Marks the bodies that hide a target, and picks battle voices.
-#include "kyoshin/CErrMesEntry.hpp"
+#include "kyoshin/CChainCamera.hpp"
 #include "kyoshin/ObjListAccess.hpp"
 #include "kyoshin/cf/CfObjectManagerApi.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
@@ -156,35 +156,36 @@ void CViewBlockers::clearMarks() {
     isActive = 0;
 }
 
-// Plays a battle voice for two living party members. The original always returns null.
-cf::CVS_THREAD* playErrMesBattleVoice(cf::CfObjectActor* owner, u32 actorA, u32 actorB) {
-    cf::CfObjectActor* hA = getObjectActor(findObjectById(actorA));
-    cf::CfObjectActor* hB = getObjectActor(findObjectById(actorB));
-    if (hA == 0 || hB == 0) return 0;
-    if (hA->isDead() != 0) return 0;
-    if (hB->isDead() != 0) return 0;
-    int voiceId = pickErrMesVoiceId(owner, hA, hB);
+// name-guess: an enemy turns from one party member to another, and the first may say something. The original
+// always returns null.
+cf::CVS_THREAD* playTargetChangeVoice(cf::CfObjectActor* enemy, u32 oldTargetId, u32 newTargetId) {
+    cf::CfObjectActor* oldTarget = getObjectActor(findObjectById(oldTargetId));
+    cf::CfObjectActor* newTarget = getObjectActor(findObjectById(newTargetId));
+    if (oldTarget == 0 || newTarget == 0) return 0;
+    if (oldTarget->isDead() != 0) return 0;
+    if (newTarget->isDead() != 0) return 0;
+    int voiceId = pickTargetChangeVoiceId(enemy, oldTarget, newTarget);
     if (voiceId <= 0) return 0;
 
-    // Query the attacker's arts-state word and gate on it.
-    if (hA->hasActorStatus(0x803) == 0) return 0;
+    if (oldTarget->hasActorStatus(0x803) == 0) return 0;
     if (cf::CCharVoiceMan::dispatchById(0xa0, 1) == 0) return 0;
 
-    RequestVoicePlayback(hA, voiceId, 0xa0);
+    RequestVoicePlayback(oldTarget, voiceId, 0xa0);
     return 0;
 }
 
 // Number of the voice, or -1. One time in four, and only for an enemy and two party members.
-int pickErrMesVoiceId(cf::CfObjectActor* a, cf::CfObjectActor* b, cf::CfObjectActor* c) {
-    if (!(a->mKindFlags & cf::CfObject::KIND_ENE)) return -1;
-    if (!(b->mKindFlags & cf::CfObject::KIND_PC)) return -1;
-    if (!(c->mKindFlags & cf::CfObject::KIND_PC)) return -1;
+int pickTargetChangeVoiceId(cf::CfObjectActor* enemy, cf::CfObjectActor* oldTarget,
+                            cf::CfObjectActor* newTarget) {
+    if (!(enemy->mKindFlags & cf::CfObject::KIND_ENE)) return -1;
+    if (!(oldTarget->mKindFlags & cf::CfObject::KIND_PC)) return -1;
+    if (!(newTarget->mKindFlags & cf::CfObject::KIND_PC)) return -1;
     if (ml::math::mtRand(100) >= 25) return -1;
-    int x = getVoiceMemberId(b);
-    int y = getVoiceMemberId(c);
-    if (x == 1 && y == 3) return 0x900;
-    if (x == 1 && y == 2) return 0x901;
-    if (x == 1 && y == 4) return 0x902;
-    if (x == 3 && y == 2) return 0x901;
+    int oldMember = getVoiceMemberId(oldTarget);
+    int newMember = getVoiceMemberId(newTarget);
+    if (oldMember == 1 && newMember == 3) return 0x900;
+    if (oldMember == 1 && newMember == 2) return 0x901;
+    if (oldMember == 1 && newMember == 4) return 0x902;
+    if (oldMember == 3 && newMember == 2) return 0x901;
     return -1;
 }

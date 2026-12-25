@@ -143,7 +143,7 @@ static inline s32 EffFxFadeAlpha(EffectScene* scene, const ml::CVec3* pos, s32 a
     tr = sub->mFadeTable;
     if (EffFxSubScreenSpace(sub)) return alpha;
     if (tr == NULL) return alpha;
-    if (EffFxSubClass(sub) == 4) return alpha;
+    if (EffFxSubClass(sub) == CEffectObj::TYPE_VIEW_COPIES) return alpha;
     CScnItemCamera* cam = scene->mSchedule->mScene->findCamera(-1);
     ml::CVec3 diff = *pos - cam->mTransform.mPrevPos;
     f32 dist = PSVECMag(diff);
@@ -193,15 +193,15 @@ static inline GXColor EffFxSceneColor(const EffectScene* scene) {
 // framebuffer aspect correction their resource asks for.
 static inline void EffFxApplyNodeSpace(EffectScene* scene, RenderNode* node) {
     switch (EffFxSubClass(scene->mOwner)) {
-    case 0:
-    case 4:
-    case 5:
-    case 6:
-    case 7:
+    case CEffectObj::TYPE_NODES:
+    case CEffectObj::TYPE_VIEW_COPIES:
+    case CEffectObj::TYPE_VIEW_BANDS:
+    case CEffectObj::TYPE_VIEW_FAN:
+    case CEffectObj::TYPE_SCREEN_TINT:
     case 9:
     case 10:
     case 11:
-    case 12:
+    case CEffectObj::TYPE_MARKER:
         if (!EffFxSubScreenSpace(scene->mOwner) && !EffFxSubHasTarget(scene->mOwner)) {
             ml::CMat34 world;
             ml::CMat34 view;
@@ -339,8 +339,8 @@ void EffectScene::init(const EffSrc3* src) {
     mPosDir.init(mOwner->mPosDirData, EffFxSubScreenSpace(mOwner));
     mScale.init(mOwner->mScaleData);
 
-    if (type == 0xe) {
-        // class 0xe never fades
+    if (type == CEffectObj::TYPE_NODES_ABOVE) {
+        // These end once faded.
         flags.mHold = 0;
     }
     bool hasTarget = EffFxSubHasTarget(mOwner);
@@ -366,7 +366,7 @@ void EffectScene::init(const EffSrc3* src) {
             mTrail = trail;
         }
     }
-    if (type == 0xd) {
+    if (type == CEffectObj::TYPE_LIGHT) {
         CETrailLight* light;
         if (mtl::MemManager::getMaxAllocSize(gEffectSystem.allocHandle) >= sizeof(CETrailLight)) {
             light = new (gEffectSystem.allocHandle) CETrailLight(mSchedule->mScene);
@@ -585,8 +585,8 @@ void EffectScene::sceneTickDispatch() {
     }
     this->normalizeDirDelta(&stackB, &stackA);
     this->setupSceneMatrices(&stackA, &this->mMoveDir);
-    if (type == 0xd) this->driveAttachedLight(&stackA);
-    if (type == 0x8) this->markTrailDirty();
+    if (type == CEffectObj::TYPE_LIGHT) this->driveAttachedLight(&stackA);
+    if (type == CEffectObj::TYPE_TRAIL) this->markTrailDirty();
 }
 
 void EffectScene::accumNodeWeight() {
@@ -921,7 +921,7 @@ inline void EffectScene::setupAxisRotation(ml::CMat34* a, u32 type, ml::CVec3* d
 inline void EffectScene::computeInheritDir(ml::CVec3* out, u32 type) {
     *out = this->mRandVec.mVec;
     switch (EffFxSubClass(this->mOwner)) {
-    case 0:
+    case CEffectObj::TYPE_NODES:
     case 9:
     case 10:
     case 11: {
@@ -944,7 +944,7 @@ inline void EffectScene::computeInheritDir(ml::CVec3* out, u32 type) {
         }
         break;
     }
-    case 8: {
+    case CEffectObj::TYPE_TRAIL: {
         f32 v = 1.0f;
         out->x = v;
         out->y = v;
@@ -986,7 +986,7 @@ inline void EffectScene::setupMatrixPair(ml::CMat34* a, ml::CMat34* b, s32 type,
     BOOL faceCamera = EffFxCameraBasis(this, type, camBasis);
     BOOL local = TRUE;
     bool keep = EffFxIsOriented(grounded, faceCamera) || EffFxTypeKeepsLocal(type);
-    if (!keep && EffFxSubClass(this->mOwner) != 1) {
+    if (!keep && EffFxSubClass(this->mOwner) != CEffectObj::TYPE_NODES_UPRIGHT) {
         local = FALSE;
     }
     // Base orientation: identity, or a 90-degree x turn for what lies.
@@ -1398,7 +1398,7 @@ void EffectScene::renderChainStrip(CResEntry* res) {
 }
 
 // Trails: feeds the trail with the position of the node, then draws it.
-void EffectScene::renderType8Trail(CResEntry* res) {
+void EffectScene::renderTrail(CResEntry* res) {
 
     if (!EffFxSceneCanDraw(this)) return;
     if (this->mTrail == 0) return;
@@ -1447,7 +1447,7 @@ void EffectScene::renderType8Trail(CResEntry* res) {
     RenderNode* node2 = SchedNode_FetchRenderNode(this->mPoolIndex);
     this->mTrail->drawStrip(texgens, &node2->col.r);
 }
-void EffectScene::renderTypeCWalk(CResEntry* res) {
+void EffectScene::renderMarker(CResEntry* res) {
     if (!EffFxSceneCanDraw(this)) return;
 
     RenderNode* node = SchedNode_FetchRenderNode(this->mPoolIndex);
@@ -1487,7 +1487,7 @@ void EffectScene::renderTypeCWalk(CResEntry* res) {
                      !EffFxSubScreenSpace(this->mOwner), halfRes, &src, ang,
                      this->mRandVec.mVec.z, this->mPosDir.mPos.z);
 }
-void EffectScene::renderType5Walk(CResEntry* res) {
+void EffectScene::renderViewBands(CResEntry* res) {
     if (!EffFxSceneCanDraw(this)) return;
 
     RenderNode* node = SchedNode_FetchRenderNode(this->mPoolIndex);
@@ -1504,7 +1504,7 @@ void EffectScene::renderType5Walk(CResEntry* res) {
     ml::CVec3 pos = this->mNodeMtx.getTranslation();
     drawGradBands(this->mSchedule->mScene, &pos, &this->mRandVec.mVec, &this->mCurColor, halfRes, &src);
 }
-void EffectScene::renderType6Walk(CResEntry* res) {
+void EffectScene::renderViewFan(CResEntry* res) {
     if (!EffFxSceneCanDraw(this)) return;
 
     RenderNode* node = SchedNode_FetchRenderNode(this->mPoolIndex);
@@ -1529,7 +1529,7 @@ void EffectScene::renderType6Walk(CResEntry* res) {
     EffFxInitTexMtxSrc(this, &src, res);
     blitTexQuad(this->mSchedule->mScene, &pos, &this->mCurColor, alpha, alphaMax, halfRes, &src);
 }
-void EffectScene::renderType4Walk(CResEntry* res) {
+void EffectScene::renderViewCopies(CResEntry* res) {
     if (!EffFxSceneCanDraw(this)) return;
 
     // Drive the attached randomizer with the normalized scene time while a
@@ -1566,7 +1566,7 @@ void EffectScene::renderType4Walk(CResEntry* res) {
                         halfRes, &src, this->mRandomizer);
     }
 }
-void EffectScene::renderType7Walk(CResEntry* res) {
+void EffectScene::renderScreenTint(CResEntry* res) {
     if (!EffFxSceneCanDraw(this)) return;
 
     RenderNode* node = SchedNode_FetchRenderNode(this->mPoolIndex);

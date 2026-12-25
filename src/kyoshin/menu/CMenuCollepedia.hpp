@@ -28,7 +28,7 @@ public:
 
     void navigateBack();
     void closeMenu();
-    void openMenu();
+    void waitOpen();
     void handleInput();
     void beginOpen();
     void markClosing();
@@ -40,9 +40,9 @@ public:
     u8 mState;                    // 0x29B4
     f32 mTimer;                   // 0x29B8
 
-    enum State {
+    enum State { // name-guess
         COLLEPEDIA_STATE_BEGIN_OPEN = 0,
-        COLLEPEDIA_STATE_OPEN_MENU = 1,
+        COLLEPEDIA_STATE_WAIT_OPEN = 1,
         COLLEPEDIA_STATE_HANDLE_INPUT = 2,
         COLLEPEDIA_STATE_MARK_CLOSING = 3,
         COLLEPEDIA_STATE_CLOSED = 4

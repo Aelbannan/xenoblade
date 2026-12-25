@@ -785,7 +785,7 @@ void CfObjectManager::removeObject(cf::CfObject* obj) {
         cf::CfRes::decResRefByHandle(obj->getDataIndex());
     } else if (obj->isEneKind()) {
         cf::CfObjectEne* container = static_cast<cf::CfObjectEne*>(obj);
-        bool busy = container->isDead() != 0 || container->testLoadBit27() != 0;
+        bool busy = container->isDead() != 0 || container->isMarkedDefeated() != 0;
         if (!busy) {
             cf::CfPopManager::removeEnemy(container, 1);
         } else {
@@ -1303,7 +1303,7 @@ void CfObjectManager::collectShownObjects(cf::CfObjectMove* anchor, reslist<cf::
         } else if (!obj->testFlags(0x08000000) && obj->isEneKind() != 0 && inRange == 0) {
             cf::CfObjectEne* enemy = static_cast<cf::CfObjectEne*>(obj);
             int busy = 0;
-            if (enemy->isDead() != 0 || enemy->testLoadBit27() != 0) {
+            if (enemy->isDead() != 0 || enemy->isMarkedDefeated() != 0) {
                 busy = 1;
             }
             if (busy != 0) {
@@ -1325,7 +1325,7 @@ void CfObjectManager::collectShownObjects(cf::CfObjectMove* anchor, reslist<cf::
                 continue;
             }
             if (enemy->getPopSerial() != 0) {
-                if (enemy->testKindBit26() != 0) {
+                if (enemy->isPartyLeader() != 0) {
                     removeObject(enemy);
                 } else if (findPartyLeaderOf(enemy) == 0) {
                     removeObject(enemy);
@@ -1395,7 +1395,7 @@ void CfObjectManager::updateDispRange(cf::CfObjectMove* player) {
     int result = 0;
     cf::CBattleManager* battle;
     if (cf::CfGameManager::isEventRunning() == 0 && (battle = cf::CBattleManager::getInstance()) != 0) {
-        result = battle->getChain()->isBattleType();
+        result = battle->getChain()->isActive();
     }
     if (result == 0) {
         ShownObjectList buf;

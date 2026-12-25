@@ -21,7 +21,7 @@ struct EffObjFlags {
     u16 mSelect:2;    // 0x0300 blob +0x08
     u16 mOnTop:1;    // 0x0080 blob +0x0e
     u16 mNoFog:1;     // 0x0040 blob +0x0f
-    u16 mTypeSet:1;   // 0x0020 type 4..7 / 0xc
+    u16 mDrawsView:1;   // 0x0020 TYPE_VIEW_*, TYPE_SCREEN_TINT, TYPE_MARKER
     u16 mLow:5;
 };
 
@@ -65,6 +65,23 @@ struct ToneTable {
 // Effect object: emits nodes (EffectScene) and draws them. Kept in a pool, see
 // SchedFx_FetchByHandle.
 struct CEffectObj {
+    // name-guess: values of mType, what the object emits. The nodes of TYPE_NODES_UPRIGHT always stand, those of
+    // TYPE_NODES_ABOVE start above the emitter only. The TYPE_VIEW_ kinds draw the picture of the view again: as copies
+    // along a path, as tinted bands, as fans around a point. Types 9 to 11 aim between the emitter and its target; how
+    // they differ is not known, nor what 2 and 3 are.
+    enum Type {
+        TYPE_NODES = 0,
+        TYPE_NODES_UPRIGHT = 1,
+        TYPE_VIEW_COPIES = 4,
+        TYPE_VIEW_BANDS = 5,
+        TYPE_VIEW_FAN = 6,
+        TYPE_SCREEN_TINT = 7,
+        TYPE_TRAIL = 8,
+        TYPE_MARKER = 12,
+        TYPE_LIGHT = 13,
+        TYPE_NODES_ABOVE = 14
+    };
+
     // name-guess: how a node is shown. Quads and models face the view, turn about y to the camera,
     // stand or lie by their own angles, or lie along their direction; the strip joins all nodes.
     enum NodeStyle {
@@ -81,7 +98,7 @@ struct CEffectObj {
         NODE_MODEL_DIRECTION
     };
 
-    s32 mType;               // 0x00: effect type
+    s32 mType;               // 0x00: Type
     s32 mNodeStyle;          // 0x04: NodeStyle
     CSchedule* mSchedule;    // 0x08: owning schedule
     f32 mTime;               // 0x0c: elapsed frames
@@ -177,7 +194,7 @@ struct CEffectObj {
     void release();
     void advanceChain();
     void renderBase();
-    void renderFlag5();
+    void renderViewEffects();
     s32 getPriority();
     void update(f32 delta);
     void updateFrame();

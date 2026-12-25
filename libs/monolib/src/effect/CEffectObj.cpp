@@ -169,10 +169,11 @@ s32 CEffectObj::init(ScheduleEntry* entries, const CItemEntry* data, CSchedule* 
     this->mObjFlags.mSelect = data->mSelect;
     this->mObjFlags.mOnTop = data->mOnTop;
     this->mObjFlags.mNoFog = data->mNoFog;
-    if (this->mType == 0xc || this->mType == 4 || this->mType == 5 || this->mType == 6 || this->mType == 7) {
-        this->mObjFlags.mTypeSet = 1;
+    if (this->mType == TYPE_MARKER || this->mType == TYPE_VIEW_COPIES || this->mType == TYPE_VIEW_BANDS ||
+        this->mType == TYPE_VIEW_FAN || this->mType == TYPE_SCREEN_TINT) {
+        this->mObjFlags.mDrawsView = 1;
     } else {
-        this->mObjFlags.mTypeSet = 0;
+        this->mObjFlags.mDrawsView = 0;
     }
 
     if (this->mAnimAData != 0) {
@@ -181,18 +182,18 @@ s32 CEffectObj::init(ScheduleEntry* entries, const CItemEntry* data, CSchedule* 
         this->mObjFlags.mEmitType = b;
     }
 
-    if (this->mType == 8) {
+    if (this->mType == TYPE_TRAIL) {
         this->mObjFlags.mSelect = 3;
     }
 
     this->mLink0.setup(sched,
                   CSchedEmitterParams::getBindType(this->mAnimAData),
                   CSchedEmitterParams::getName(this->mAnimAData),
-                  this->mType == 0xe);
+                  this->mType == TYPE_NODES_ABOVE);
     this->mLink1.setup(sched,
                   CSchedEmitterParams::getBindType(this->mAnimBData),
                   CSchedEmitterParams::getName(this->mAnimBData),
-                  this->mType == 0xe);
+                  this->mType == TYPE_NODES_ABOVE);
 
     if (this->mSlotsData != 0) {
         this->mNodeStyle = CSchedSlotsParams::getNodeStyle(this->mSlotsData);
@@ -200,10 +201,10 @@ s32 CEffectObj::init(ScheduleEntry* entries, const CItemEntry* data, CSchedule* 
     if (this->mNodeStyle >= NODE_MODEL_VIEW && this->mNodeStyle <= NODE_MODEL_DIRECTION) {
         this->mObjFlags.mIsModel = 1;
     }
-    if (this->mType == 1) {
+    if (this->mType == TYPE_NODES_UPRIGHT) {
         this->mNodeStyle = NODE_QUAD_UPRIGHT;
     }
-    if (this->mType == 6) {
+    if (this->mType == TYPE_VIEW_FAN) {
         if (this->mStartFrame > 0) this->mEndFrame = this->mStartFrame + 1;
     }
     if (this->mPosDirData != 0) {
@@ -588,7 +589,7 @@ void CEffectObj::emitUpdate(EffectScene* node, const ml::CMat34& posScaled,
     }
 
     SrcMtx data;
-    calcEmitPos(data.mPos, this, mAnimAData, mAnimA, posScaled, mType == 0xe);
+    calcEmitPos(data.mPos, this, mAnimAData, mAnimA, posScaled, mType == TYPE_NODES_ABOVE);
     calcEmitPos(data.mTarget, this, mAnimBData, mAnimB, targetScaled, false);
     if (CSchedEmitterParams::getShape(mAnimBData) != CSchedEmitterParams::SHAPE_POINT) {
         setDirection(data.mDir, data.mTarget, data.mPos);
@@ -611,18 +612,18 @@ void CEffectObj::pickEmitVec(ml::CVec3* out, s32 mode, s32 fill, const ml::CVec3
         break;
     case CSchedEmitterParams::SHAPE_SPHERE:
         cerandRandDir(out, in, refPos, radius);
-        if (this->mType == 0xe) out->y = __fabs(out->y);
+        if (this->mType == TYPE_NODES_ABOVE) out->y = __fabs(out->y);
         break;
     case CSchedEmitterParams::SHAPE_BOX:
         cerandRandBox(out, in, refPos, radius);
-        if (this->mType == 0xe) out->y = (f32)__fabs(in->y) / 2.0f;
+        if (this->mType == TYPE_NODES_ABOVE) out->y = (f32)__fabs(in->y) / 2.0f;
         break;
     case CSchedEmitterParams::SHAPE_ARC:
         cerandRandArc(out, in, refPos);
         break;
     case CSchedEmitterParams::SHAPE_CYLINDER:
         cerandRandCylinder(out, in, refPos, radius);
-        if (this->mType == 0xe) out->y = (f32)__fabs(in->y) / 2.0f;
+        if (this->mType == TYPE_NODES_ABOVE) out->y = (f32)__fabs(in->y) / 2.0f;
         break;
     }
 }
@@ -633,7 +634,7 @@ void CEffectObj::renderBase() {
     if (!this->mLink0.canResolveTarget()) return;
     if (!this->mLink1.canResolveTarget()) return;
     if (this->mObjFlags.mIsModel) return;
-    if (this->mObjFlags.mTypeSet) return;
+    if (this->mObjFlags.mDrawsView) return;
     if (this->mObjFlags.mEmitType) return;
     this->mNodeHead.renderDispatch(this->mSchedule->mResource);
 }
@@ -645,20 +646,20 @@ void CEffectObj::renderInScene() {
     if (!this->mLink0.canResolveTarget()) return;
     if (!this->mLink1.canResolveTarget()) return;
     if (this->mObjFlags.mIsModel) return;
-    if (this->mObjFlags.mTypeSet) return;
+    if (this->mObjFlags.mDrawsView) return;
     if (!this->mObjFlags.mEmitType) return;
     u32 hide = this->mObjFlags.mOnTop || this->mSchedule->mFlags.mOnTop;
     if (hide != 0) return;
     this->mNodeHead.renderDispatch(this->mSchedule->mResource);
 }
 
-// renderFlag5: bind-linked render pass. Runs when both links resolve and
+// renderViewEffects (name-guess): bind-linked render pass. Runs when both links resolve and
 // flags1 has bit 5 set and bit 10 clear.
-void CEffectObj::renderFlag5() {
+void CEffectObj::renderViewEffects() {
     if (!this->mLink0.canResolveTarget()) return;
     if (!this->mLink1.canResolveTarget()) return;
     if (this->mObjFlags.mIsModel) return;
-    if (!this->mObjFlags.mTypeSet) return;
+    if (!this->mObjFlags.mDrawsView) return;
     this->mNodeHead.renderDispatch(this->mSchedule->mResource);
 }
 
@@ -668,7 +669,7 @@ void CEffectObj::renderOnTop() {
     if (!this->mLink0.canResolveTarget()) return;
     if (!this->mLink1.canResolveTarget()) return;
     if (this->mObjFlags.mIsModel) return;
-    if (this->mObjFlags.mTypeSet) return;
+    if (this->mObjFlags.mDrawsView) return;
     if (!this->mObjFlags.mEmitType) return;
     u32 hide = this->mObjFlags.mOnTop || this->mSchedule->mFlags.mOnTop;
     if (hide == 0) return;

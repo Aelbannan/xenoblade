@@ -193,8 +193,8 @@ static inline f32 relativeBearing(f32 x, f32 z, f32 facing) {
     return bearing - facing;
 }
 
-// Party slot (from 1) an art belongs to.
-static inline int artsOwnerSlot(const cf::CAttackParam* arts) { return arts->mDmgTime; }
+// Number (from 1) of the last hit of an art. name-guess
+static inline int lastHitNumber(const cf::CAttackParam* arts) { return arts->mDmgTime; }
 
 // Damage a finished move deals, rounded.
 static inline s32 roundedMoveDamage(cf::CActorMove* slot) {
@@ -901,7 +901,7 @@ void cf::CBattleManager::initBattleActorState(cf::CfObjectActor* actor, u32 para
         }
 
         f32 facing = actor->getAdjustedFacing();
-        if (cf::CBattleManager::spInstance->mChain.isBattleType()) {
+        if (cf::CBattleManager::spInstance->mChain.isActive()) {
             origin = *actor->getPosVector();
         }
 
@@ -1211,7 +1211,7 @@ void cf::CBattleManager::setupBattleMove(cf::CfObjectActor* obj, cf::CfObjectAct
 
         if (flag == 0 &&
             (!(arts->mFlags & cf::CAttackParam::ARTS_FLAG_LAST_HIT_ONLY) ||
-             artsOwnerSlot(arts) == obj->getMoveIndex() + 1)) {
+             lastHitNumber(arts) == obj->getMoveIndex() + 1)) {
             int type = arts->mKbType;
             if (type == 1) {
                 knockBack(enemy, move);
@@ -2409,7 +2409,7 @@ void cf::CBattleManager::emitBattleEvents(cf::CfObjectActor* attacker, cf::CfObj
         (subObj->mFlags & cf::CAttackParam::ARTS_FLAG_PROC_ON_SELF)) {
         s32 hit = 0;
         if (!(subObj->mFlags & cf::CAttackParam::ARTS_FLAG_LAST_HIT_ONLY) ||
-            artsOwnerSlot(subObj) == attacker->getMoveIndex() + 1) {
+            lastHitNumber(subObj) == attacker->getMoveIndex() + 1) {
             u8 kind = subObj->mSpCond;
             switch (kind) {
             case cf::CAttackParam::ARTS_COND_TARGET_ACTOR_TYPE_PARTY:
@@ -2583,7 +2583,7 @@ void cf::CBattleManager::emitBattleEvents(cf::CfObjectActor* attacker, cf::CfObj
     if (!move->testFlag(cf::CActorMove::RESULT_BLOCKED) ||
         (subObj->mFlags & cf::CAttackParam::ARTS_FLAG_STATUS_ON_SELF)) {
         if (!(subObj->mFlags & cf::CAttackParam::ARTS_FLAG_LAST_HIT_ONLY) ||
-            artsOwnerSlot(subObj) == attacker->getMoveIndex() + 1) {
+            lastHitNumber(subObj) == attacker->getMoveIndex() + 1) {
             if (subObj->mStType != 0) {
                 cf::CBattleStateEntry ev;
                 std::memset(&ev, 0, sizeof(ev));
@@ -2863,7 +2863,7 @@ void cf::CBattleManager::evalBattleTarget(cf::CfObjectActor* actor) {
     }
 
     if ((cf::CBattleManager::spInstance ? mVision.getActiveSub() : 0) != nullptr) {
-        mVision.matchModelCallback(actor, action);
+        mVision.onHit(actor, action);
     }
 
     // Runs again when the selected art's level is above the actor's.
@@ -2960,7 +2960,7 @@ void cf::CBattleManager::dispatchBattleMove(cf::CfObjectActor* actor, cf::CfObje
     if (local.mFlags[1].flags & (cf::CActorMove::MOVE_ARTS | cf::CActorMove::MOVE_TALENT_ARTS)) {
         if (actor->isStatusActive(0xC1)) {
             if ((sub->mFlags & cf::CAttackParam::ARTS_FLAG_LAST_HIT_ONLY) &&
-                (artsOwnerSlot(sub) != actor->getMoveIndex() + 1) &&
+                (lastHitNumber(sub) != actor->getMoveIndex() + 1) &&
 
                 (local.mFlags[0].flags & cf::CActorMove::RESULT_HIT) && !(local.mFlags[0].flags & cf::CActorMove::RESULT_GUARDED) &&
                 !(local.mFlags[0].flags & cf::CActorMove::RESULT_ARMOUR)) {
@@ -2978,7 +2978,7 @@ void cf::CBattleManager::dispatchBattleMove(cf::CfObjectActor* actor, cf::CfObje
         if (target->isStatusActive(cf::BATTLE_STATUS_ARTS_GUARD)) {
             if (actor != target) {
                 if (sub->mFlags & cf::CAttackParam::ARTS_FLAG_LAST_HIT_ONLY) {
-                    if (artsOwnerSlot(sub) != actor->getMoveIndex() + 1) return;
+                    if (lastHitNumber(sub) != actor->getMoveIndex() + 1) return;
                 }
                 if ((local.mFlags[0].flags & cf::CActorMove::RESULT_HIT) || (local.mFlags[1].flags & cf::CActorMove::MOVE_EVENT)) {
                     cf::CBattleStateEntry* entry = target->findTopStatusEntry(cf::BATTLE_STATUS_ARTS_GUARD);
@@ -3135,7 +3135,7 @@ void cf::CBattleManager::updateBattleAction(cf::CfObjectActor* attacker, cf::CfO
         }
         if (move->mArts == nullptr) return;
         if (!(sub->mFlags & cf::CAttackParam::ARTS_FLAG_LAST_HIT_ONLY) ||
-            artsOwnerSlot(sub) == attacker->getMoveIndex() + 1) {
+            lastHitNumber(sub) == attacker->getMoveIndex() + 1) {
             processBattleMove(attacker, target, move);
         }
 
@@ -3284,7 +3284,7 @@ void cf::CBattleManager::updateBattleAction(cf::CfObjectActor* attacker, cf::CfO
 
                 if (target->isDead() != 0) {
                     if (!(move->mFlags[1].flags & cf::CActorMove::MOVE_SPREAD)) attacker->setActorStatus(cf::ACTOR_STATE_TARGET_DEFEATED);
-                    if (mChain.isBattleType()) {
+                    if (mChain.isActive()) {
                         mPartyGauge.addClamped(0x64);
                     }
                     driveAwardPair(target, attacker);
@@ -3373,7 +3373,7 @@ void cf::CBattleManager::updateBattleAction(cf::CfObjectActor* attacker, cf::CfO
                             cat = getBuffElement(cf::BATTLE_STATUS_SPIKE_D);
                             break;
                         case cf::BATTLE_STATUS_SPIKE_STATUS: case cf::BATTLE_STATUS_SPIKE_AURA_STATUS:
-                            if (!mChain.isBattleType()) {
+                            if (!mChain.isActive()) {
                                 if (st->mValue2 == 0 ||
                                     PSVECMag(ml::CVec3::difference(*attacker->getPosVector(), *target->getPosVector())) <= (f32)st->mValue2) {
                                     cf::CBattleStateEntry ev;
@@ -3491,7 +3491,7 @@ void cf::CBattleManager::updateBattleAction(cf::CfObjectActor* attacker, cf::CfO
                             } else {
                                 static_cast<cf::CActParamAnimGame*>(target->mTarget[0])->mKnockBackRotY = nw4r::math::Atan2FIdx(d.x, d.z) * 0.024543693f;
                             }
-                            if (!mChain.isBattleType()) {
+                            if (!mChain.isActive()) {
                                 static_cast<cf::CActParamAnimGame*>(target->mTarget[0])->mKnockBackSpeed = sub->getFacing();
                             } else {
                                 static_cast<cf::CActParamAnimGame*>(target->mTarget[0])->mKnockBackSpeed = 0.0f;
@@ -3507,7 +3507,7 @@ void cf::CBattleManager::updateBattleAction(cf::CfObjectActor* attacker, cf::CfO
                             } else {
                                 static_cast<cf::CActParamAnimGame*>(target->mTarget[0])->mBlowRotY = nw4r::math::Atan2FIdx(d.x, d.z) * 0.024543693f;
                             }
-                            if (!mChain.isBattleType()) {
+                            if (!mChain.isActive()) {
                                 static_cast<cf::CActParamAnimGame*>(target->mTarget[0])->setLaunchSpeed(sub->getClampedRate(),
                                     sub->getScaledSpeed());
                             } else {
@@ -3752,7 +3752,7 @@ void cf::CBattleManager::processBattleMove(cf::CfObjectActor* actor, cf::CfObjec
                         cat = getBuffElement(cf::BATTLE_STATUS_SPIKE_D);
                         break;
                     case cf::BATTLE_STATUS_SPIKE_STATUS: case cf::BATTLE_STATUS_SPIKE_AURA_STATUS:
-                        if (!mChain.isBattleType()) {
+                        if (!mChain.isActive()) {
                             if (st->mValue2 == 0 ||
                                 PSVECMag(ml::CVec3::difference(*actor->getPosVector(), *target->getPosVector())) <= (f32)st->mValue2) {
                                 cf::CBattleStateEntry ev;
@@ -4075,7 +4075,7 @@ void cf::CBattleManager::processBattleMove(cf::CfObjectActor* actor, cf::CfObjec
                 } else {
                     static_cast<cf::CActParamAnimGame*>(target->mTarget[0])->mKnockBackRotY = nw4r::math::Atan2FIdx(d.x, d.z) * 0.024543693f;
                 }
-                if (!mChain.isBattleType()) {
+                if (!mChain.isActive()) {
                     static_cast<cf::CActParamAnimGame*>(target->mTarget[0])->mKnockBackSpeed = sub->getFacing();
                 } else {
                     target->mTarget[0]->mKnockBackSpeed = 0.0f;
@@ -4089,7 +4089,7 @@ void cf::CBattleManager::processBattleMove(cf::CfObjectActor* actor, cf::CfObjec
                 } else {
                     static_cast<cf::CActParamAnimGame*>(target->mTarget[0])->mBlowRotY = nw4r::math::Atan2FIdx(d.x, d.z) * 0.024543693f;
                 }
-                if (!mChain.isBattleType()) {
+                if (!mChain.isActive()) {
                     static_cast<cf::CActParamAnimGame*>(target->mTarget[0])->setLaunchSpeed(sub->getClampedRate(), sub->getScaledSpeed());
                 } else {
                     static_cast<cf::CActParamAnimGame*>(target->mTarget[0])->setLaunchSpeed(0.0f,
@@ -4773,7 +4773,7 @@ s32 cf::CBattleManager::emitBattleMoveEvents(cf::CfObjectActor* actorA, cf::CfOb
             if (type == 4) threshold += 50;
             if (type == 5) threshold += 50;
             if (actorB->mActorFlags & cf::CActorParam::ACTOR_FLAG_FLIES) threshold += 30;
-            if (mChain.isBattleType()) threshold = 0;
+            if (mChain.isActive()) threshold = 0;
         }
         if (stat != nullptr) {
             if ((s32)stat->mRolls[11] % 100 < threshold) goto fail_10;
@@ -5372,7 +5372,7 @@ s32 cf::CBattleManager::applyBattleEvent(cf::CfObjectActor* pc, cf::CfObjectActo
                 resistanceChance += 0x1E;
             }
 
-            if (mChain.isBattleType()) resistanceChance = 0;
+            if (mChain.isActive()) resistanceChance = 0;
         }
 
         if (tgt != nullptr) {

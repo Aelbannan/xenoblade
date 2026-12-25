@@ -2252,105 +2252,105 @@
         ]
       }
     },
-    "itemBoxInfo_labelNeutralBottom": {
+    "itemBoxInfo_labelNeutralWhite": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
         "count": 39,
         "kind": "data",
         "retail_addend": 0,
-        "retail_symbol": "itemBoxInfo_labelNeutralBottomPad",
+        "retail_symbol": "itemBoxInfo_labelNeutralWhitePad",
         "units": [
           "main/kyoshin/CItemBoxInfo"
         ]
       }
     },
-    "itemBoxInfo_labelNeutralTop": {
+    "itemBoxInfo_labelNeutralBlack": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
         "count": 39,
         "kind": "data",
         "retail_addend": 0,
-        "retail_symbol": "itemBoxInfo_labelNeutralTopPad",
+        "retail_symbol": "itemBoxInfo_labelNeutralBlackPad",
         "units": [
           "main/kyoshin/CItemBoxInfo"
         ]
       }
     },
-    "itemBoxInfo_nameValueBottom": {
+    "itemBoxInfo_nameValueWhite": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
         "count": 4,
         "kind": "data",
         "retail_addend": 0,
-        "retail_symbol": "itemBoxInfo_nameValueBottomPad",
+        "retail_symbol": "itemBoxInfo_nameValueWhitePad",
         "units": [
           "main/kyoshin/CItemBoxInfo"
         ]
       }
     },
-    "itemBoxInfo_nameValueTop": {
+    "itemBoxInfo_nameValueBlack": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
         "count": 4,
         "kind": "data",
         "retail_addend": 0,
-        "retail_symbol": "itemBoxInfo_nameValueTopPad",
+        "retail_symbol": "itemBoxInfo_nameValueBlackPad",
         "units": [
           "main/kyoshin/CItemBoxInfo"
         ]
       }
     },
-    "itemBoxInfo_slotValueBottom": {
+    "itemBoxInfo_slotValueWhite": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
         "count": 4,
         "kind": "data",
         "retail_addend": 0,
-        "retail_symbol": "itemBoxInfo_slotValueBottomPad",
+        "retail_symbol": "itemBoxInfo_slotValueWhitePad",
         "units": [
           "main/kyoshin/CItemBoxInfo"
         ]
       }
     },
-    "itemBoxInfo_slotValueTop": {
+    "itemBoxInfo_slotValueBlack": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
         "count": 4,
         "kind": "data",
         "retail_addend": 0,
-        "retail_symbol": "itemBoxInfo_slotValueTopPad",
+        "retail_symbol": "itemBoxInfo_slotValueBlackPad",
         "units": [
           "main/kyoshin/CItemBoxInfo"
         ]
       }
     },
-    "itemBoxInfo_valueNeutralBottom": {
+    "itemBoxInfo_valueNeutralWhite": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
         "count": 39,
         "kind": "data",
         "retail_addend": 0,
-        "retail_symbol": "itemBoxInfo_valueNeutralBottomPad",
+        "retail_symbol": "itemBoxInfo_valueNeutralWhitePad",
         "units": [
           "main/kyoshin/CItemBoxInfo"
         ]
       }
     },
-    "itemBoxInfo_valueNeutralTop": {
+    "itemBoxInfo_valueNeutralBlack": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
         "count": 39,
         "kind": "data",
         "retail_addend": 0,
-        "retail_symbol": "itemBoxInfo_valueNeutralTopPad",
+        "retail_symbol": "itemBoxInfo_valueNeutralBlackPad",
         "units": [
           "main/kyoshin/CItemBoxInfo"
         ]

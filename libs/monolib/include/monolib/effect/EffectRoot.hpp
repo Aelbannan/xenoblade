@@ -16,7 +16,7 @@ struct CVec3;
 struct EffRootFlags {
     u16 mEnabled : 1;  // 0x8000 startup ran
     u16 mReady : 1;    // 0x4000 projections built (render passes may push them)
-    u16 mDirty : 1;    // 0x2000 a scene is bound (initScene)
+    u16 mHasScene : 1;    // 0x2000 a scene is bound (initScene)
     u16 mResBank : 1;  // 0x1000 resource bank bound to new schedule entries;
                        //        routes add-requests to the 0x54 list
     u16 mActive : 1;   // 0x0800 render passes enabled (CTaskGameEff::mActive)
@@ -72,4 +72,4 @@ void EffCtl_OnTeardown();
 void EffCtl_StoreFlagAndParams(u8 flag, const ml::CVec3* src);
 
 // Effect constant-table base (CEffectObj.cpp).
-u32 EffSys_GetConstBase();
+u32 EffSys_GetPoolSize();

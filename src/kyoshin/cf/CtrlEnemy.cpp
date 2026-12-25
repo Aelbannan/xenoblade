@@ -313,7 +313,7 @@ int cf::CtrlEnemy::canWalkTo(ml::CVec3* out, int flag) {
 }
 
 int cf::CtrlEnemy::canUseRoutes() {
-    return mMove.dispatchScnCmd();
+    return mMove.isOnWalkGraph();
 }
 
 

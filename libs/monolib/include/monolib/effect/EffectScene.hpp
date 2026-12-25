@@ -145,13 +145,13 @@ struct EffectScene {
     // Render-dispatch targets (called from renderDispatch, EffectNode).
     void renderSceneQuad(CResEntry* res);
     void renderChainStrip(CResEntry* res);
-    // Per-render-type node draws (EffectScene), called per chain element.
-    void renderType8Trail(CResEntry* res);
-    void renderTypeCWalk(CResEntry* res);
-    void renderType5Walk(CResEntry* res);
-    void renderType6Walk(CResEntry* res);
-    void renderType4Walk(CResEntry* res);
-    void renderType7Walk(CResEntry* res);
+    // Draw one node of the type (CEffectObj::Type). name-guess
+    void renderTrail(CResEntry* res);
+    void renderMarker(CResEntry* res);
+    void renderViewBands(CResEntry* res);
+    void renderViewFan(CResEntry* res);
+    void renderViewCopies(CResEntry* res);
+    void renderScreenTint(CResEntry* res);
     s32 projectWorldToScreen(ml::CVec3* outA, ml::CVec3* outB);
     void clear();
     // Deletes what the node owns and frees its place in the pool.

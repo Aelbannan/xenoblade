@@ -301,7 +301,7 @@ void cf::CfObjectPc::gainExpApSp(u32 exp, u32 ap, u32 sp) {
         acted = 1;
         arts->addLinkPoints(1);
     }
-    CMenuBattlePlayerState::queueDamage(mObjectId, exp, ap, sp);
+    CMenuBattlePlayerState::queueReward(mObjectId, exp, ap, sp);
     if (sp != 0 && arts->reapplyArtsSet() != 0) {
         CMenuLvUp::showSkillLearned(mObjectId);
     }
@@ -357,7 +357,7 @@ int cf::CfObjectPc::applyDamageFloor(int flag) {
         }
         if ((this->mTarget[0]->mMoveFlags & cf::CActParamAnimGame::MOVE_DAMAGE_FLOOR) != 0 &&
             this->isDead() == 0) {
-            if (cf::CBattleManager::getInstance()->mChain.isBattleType()) {
+            if (cf::CBattleManager::getInstance()->mChain.isActive()) {
                 return 0;
             }
             if (cf::CBattleManager::getInstance()->mSuddenCommu.isStateActive()) {

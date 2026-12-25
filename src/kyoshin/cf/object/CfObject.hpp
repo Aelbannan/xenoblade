@@ -107,7 +107,7 @@ namespace cf {
         int isPcKind();  // mKindFlags bit 1 (out of line in CfCam.cpp)
         int isEneKind() { return (mKindFlags >> 2) & 1; }
         int isAirborne() { return (mKindFlags >> 27) & 1; }
-        // Tests of mKindFlags, mObjectFlags and mLoadFlags. testLoadBit27 and requestUnload go through the function
+        // Tests of mKindFlags, mObjectFlags and mLoadFlags. isMarkedDefeated and requestUnload go through the function
         // with the mask.
         int isEffectKind() { return (mKindFlags >> 5) & 1; }
         int testKindBit6() { return (mKindFlags >> 6) & 1; }
@@ -117,11 +117,11 @@ namespace cf {
         int isPointKind() { return (mKindFlags >> 14) & 1; }
         int isAttrKind() { return (mKindFlags >> 15) & 1; }
         int isEventObject() { return (mKindFlags & KIND_EVENT) != 0; }
-        int testKindBit26() { return (mKindFlags >> 26) & 1; }
+        int isPartyLeader() { return (mKindFlags >> 26) & 1; }
         u32 isHumanNpc() { return (mKindFlags >> 31) & 1; }
         int isNpcKind() { return (mKindFlags >> 3) & 1; }
         int testLoadFlags(u32 mask) { return (mLoadFlags & mask) != 0; }
-        u32 testLoadBit27() { return testLoadFlags(LOAD_DEFEATED); }
+        u32 isMarkedDefeated() { return testLoadFlags(LOAD_DEFEATED); }
         int isRemoveRequested() { return (mObjectFlags >> 6) & 1; }
         int testObjectFlags(u32 mask) { return (mObjectFlags & mask) != 0; }
         void requestLoad() {

@@ -1509,7 +1509,7 @@ bool cf::CfGameManager::transferMemberEquipment(u16 charId, u32 joining) {
                                         owner->mSlot = 0;
                                         owner->mGem = 0;
                                         s16 gemIndex;
-                                        CItemData* rec = stash->lookupOrAlloc(&gemIndex);
+                                        CItemData* rec = stash->addToItemBlock(&gemIndex);
                                         stash->getImpl()->clear(stash);
                                         if (rec == nullptr || gemIndex == -1) {
                                             cf::CfGameManager::checkAllItems();

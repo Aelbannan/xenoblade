@@ -252,8 +252,7 @@
   },
   "libs/monolib/include/monolib/lod/LODGXState.hpp": {},
   "libs/monolib/include/monolib/lod/LODManager.hpp": {
-   "offset_name": 1,
-   "temp_name": 1
+   "offset_name": 1
   },
   "libs/monolib/include/monolib/lod/LODMemMan.hpp": {
    "c_style_prim_ptr_cast": 2,
@@ -687,16 +686,14 @@
   "libs/monolib/src/effect/EffCtl.cpp": {},
   "libs/monolib/src/effect/EffectDrawCtx.cpp": {},
   "libs/monolib/src/effect/EffectFog.cpp": {},
-  "libs/monolib/src/effect/EffectNode.cpp": {
-   "bare_case": 6
-  },
+  "libs/monolib/src/effect/EffectNode.cpp": {},
   "libs/monolib/src/effect/EffectRoot.cpp": {
    "c_style_prim_ptr_cast": 1,
    "ptr_to_int_cast": 1,
    "void_ptr": 1
   },
   "libs/monolib/src/effect/EffectScene.cpp": {
-   "bare_case": 20,
+   "bare_case": 12,
    "ptr_pun_deref": 2
   },
   "libs/monolib/src/effect/Unknown1.cpp": {
@@ -1492,6 +1489,7 @@
   },
   "src/kyoshin/CBgTex.hpp": {},
   "src/kyoshin/CBgTexApi.hpp": {},
+  "src/kyoshin/CChainCamera.hpp": {},
   "src/kyoshin/CChainGauge.cpp": {},
   "src/kyoshin/CCol6CheckBat.hpp": {},
   "src/kyoshin/CCol6Invite.hpp": {
@@ -1523,8 +1521,6 @@
   },
   "src/kyoshin/CErrMes.cpp": {},
   "src/kyoshin/CErrMes.hpp": {},
-  "src/kyoshin/CErrMesEntry.hpp": {},
-  "src/kyoshin/CErrMesSub.cpp": {},
   "src/kyoshin/CExchangeWin.cpp": {
    "c_style_ptr_cast": 1,
    "void_ptr": 1
@@ -1781,6 +1777,7 @@
   "src/kyoshin/CUIErrMesWin.hpp": {},
   "src/kyoshin/CUIWindowManager.cpp": {},
   "src/kyoshin/CUIWindowManager.hpp": {},
+  "src/kyoshin/CViewBlockers.cpp": {},
   "src/kyoshin/CamShake.cpp": {},
   "src/kyoshin/CamShake.hpp": {
    "reinterpret_cast": 2
@@ -2552,7 +2549,6 @@
    "dup_block": 24
   },
   "src/kyoshin/menu/CMenuBattleDamage.hpp": {},
-  "src/kyoshin/menu/CMenuBattleDamageQueue.hpp": {},
   "src/kyoshin/menu/CMenuBattleEnd.cpp": {},
   "src/kyoshin/menu/CMenuBattleEnd.hpp": {},
   "src/kyoshin/menu/CMenuBattleMode.cpp": {},
@@ -2561,6 +2557,7 @@
   "src/kyoshin/menu/CMenuBattlePlayerState.hpp": {
    "offset_name": 1
   },
+  "src/kyoshin/menu/CMenuBattleRewardQueue.hpp": {},
   "src/kyoshin/menu/CMenuCollepedia.cpp": {},
   "src/kyoshin/menu/CMenuCollepedia.hpp": {},
   "src/kyoshin/menu/CMenuEnemyState.cpp": {

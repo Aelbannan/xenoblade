@@ -38,26 +38,26 @@
 #include <nw4r/ut/ut_PackedFont.h>
 #include "kyoshin/CUICfManager.hpp"
 
-// Colours of the cells, labels and values of the item box.
-CColorS10 itemBoxGrid_slotLabelNeutralTop(0);
-CColorS10 itemBoxGrid_slotLabelNeutralBottom(0);
-CColorS10 itemBoxGrid_slotLabelUpTop(0x79, 0x49, 0x07, 0x00);
-CColorS10 itemBoxGrid_slotLabelUpBottom(0xED, 0xCD, 0x83, 0x00);
-CColorS10 itemBoxGrid_slotLabelDownTop(0x1A, 0x43, 0x53, 0x00);
-CColorS10 itemBoxGrid_slotLabelDownBottom(0xC4, 0xE8, 0xEB, 0x00);
-CColorS10 itemBoxGrid_slotValueNeutralTop(0x74, 0x54, 0x1D, 0x00);
-CColorS10 itemBoxGrid_slotValueNeutralBottom(0xD5, 0xB9, 0x78, 0x00);
-CColorS10 itemBoxGrid_slotValueUpTop(0x3D, 0x68, 0x78, 0x00);
-CColorS10 itemBoxGrid_slotValueUpBottom(0xC4, 0xE8, 0xEB, 0x00);
-CColorS10 itemBoxGrid_shopLabelNeutralTop(0);
-CColorS10 itemBoxGrid_shopLabelNeutralBottom(0);
-CColorS10 itemBoxGrid_shopLabelSelectedTop(0x12, 0xA3, 0xE7, 0x00);
-CColorS10 itemBoxGrid_shopLabelSelectedBottom(0xFF, 0xFF, 0xFF, 0x00);
-CColorS10 itemBoxGrid_shopValueSelectedTop(0xB3, 0x09, 0xC0, 0x00);
-CColorS10 itemBoxGrid_shopValueSelectedBottom(0xFF, 0xFF, 0xFF, 0x00);
-BdatHeader* itemBoxGrid_shopItemTypeTable;
-BdatHeader* itemBoxGrid_shopSkillTable;
-BdatHeader* itemBoxGrid_shopItemIdTable;
+// Black and white of the cells, labels and values of the item box. name-guess
+CColorS10 itemBoxGrid_slotLabelNeutralBlack(0);
+CColorS10 itemBoxGrid_slotLabelNeutralWhite(0);
+CColorS10 itemBoxGrid_slotLabelUpBlack(0x79, 0x49, 0x07, 0x00);
+CColorS10 itemBoxGrid_slotLabelUpWhite(0xED, 0xCD, 0x83, 0x00);
+CColorS10 itemBoxGrid_slotLabelDownBlack(0x1A, 0x43, 0x53, 0x00);
+CColorS10 itemBoxGrid_slotLabelDownWhite(0xC4, 0xE8, 0xEB, 0x00);
+CColorS10 itemBoxGrid_slotValueNeutralBlack(0x74, 0x54, 0x1D, 0x00);
+CColorS10 itemBoxGrid_slotValueNeutralWhite(0xD5, 0xB9, 0x78, 0x00);
+CColorS10 itemBoxGrid_slotValueUpBlack(0x3D, 0x68, 0x78, 0x00);
+CColorS10 itemBoxGrid_slotValueUpWhite(0xC4, 0xE8, 0xEB, 0x00);
+CColorS10 itemBoxGrid_shopLabelNeutralBlack(0);
+CColorS10 itemBoxGrid_shopLabelNeutralWhite(0);
+CColorS10 itemBoxGrid_shopLabelSelectedBlack(0x12, 0xA3, 0xE7, 0x00);
+CColorS10 itemBoxGrid_shopLabelSelectedWhite(0xFF, 0xFF, 0xFF, 0x00);
+CColorS10 itemBoxGrid_shopValueSelectedBlack(0xB3, 0x09, 0xC0, 0x00);
+CColorS10 itemBoxGrid_shopValueSelectedWhite(0xFF, 0xFF, 0xFF, 0x00);
+BdatHeader* itemBoxGrid_itemMesATable; // name-guess
+BdatHeader* itemBoxGrid_itemMesBTable; // name-guess
+BdatHeader* itemBoxGrid_skillTextTable; // name-guess
 CItemBoxGridFull* CItemBoxGridFull::spInstance;
 
 CQuestItem::~CQuestItem() {}
@@ -810,9 +810,9 @@ char* CItemBoxGridFull::FormatCellItemName(u16 idx) {
                     }
                 }
             } else {
-                BdatHeader* table = itemBoxGrid_shopSkillTable;
+                BdatHeader* table = itemBoxGrid_itemMesBTable;
                 if ((((u32)mCategory + 0xFC) & 0xFF) <= 5 ||
-                    mCategory == ITEM_KIND_WEAPON) table = itemBoxGrid_shopItemTypeTable;
+                    mCategory == ITEM_KIND_WEAPON) table = itemBoxGrid_itemMesATable;
                 u16 v = BdatGetU16Direct(::cf::CfBdat::spItmItemListFileData, "comment", itemId);
                 sprintf(mCellComment, "%s", BdatGetPtrDirect(table, "comment", v));
             }
@@ -1856,9 +1856,9 @@ CItemBoxGrid::CItemBoxGrid(u8 mode, u16 npcId, CScn* menuScene, u8 loadsBdat)
     mConfirmWin = CSysWin(CSysWin::SYS_WIN_KIND_SELECT_SINGLE);
     mMessageWin = CSysWin(CSysWin::SYS_WIN_KIND_CLOSE_SINGLE);
 
-    itemBoxGrid_shopItemTypeTable = 0;
-    itemBoxGrid_shopSkillTable = 0;
-    itemBoxGrid_shopItemIdTable = 0;
+    itemBoxGrid_itemMesATable = 0;
+    itemBoxGrid_itemMesBTable = 0;
+    itemBoxGrid_skillTextTable = 0;
     ItemBlockSetDefaultFlags();
 
     mGrid = CItemBoxGridFull();
@@ -1901,9 +1901,9 @@ void CItemBoxGrid::LoadItemBoxFiles() {
         allocHandle = mtl::MemManager::getHandleMEM2();
         mMesBdatFile = CDeviceFile::readFile(allocHandle, "common/jp/bdat_menu_mes.bin", this, 0, 0);
     } else {
-        itemBoxGrid_shopItemTypeTable = CBdat::getFP("MNU_item_mes_a");
-        itemBoxGrid_shopSkillTable = CBdat::getFP("MNU_item_mes_b");
-        itemBoxGrid_shopItemIdTable = CBdat::getFP("MNU_skill");
+        itemBoxGrid_itemMesATable = CBdat::getFP("MNU_item_mes_a");
+        itemBoxGrid_itemMesBTable = CBdat::getFP("MNU_item_mes_b");
+        itemBoxGrid_skillTextTable = CBdat::getFP("MNU_skill");
     }
 
     mSortMenu.Init();
@@ -3096,7 +3096,7 @@ void CItemBoxGrid::tick() {
         if (page->GetKind(idx) == 3) {
             text = page->GetItemName(idx);
         } else {
-            text = BdatGetPtrDirect(itemBoxGrid_shopItemIdTable, "help", val);
+            text = BdatGetPtrDirect(itemBoxGrid_skillTextTable, "help", val);
         }
         mMessageWin.switchKindPane(CSysWin::SYS_WIN_KIND_CLOSE_SINGLE);
         mMessageWin.setKindContent(text, 0);
@@ -3446,8 +3446,8 @@ void CItemBoxGrid::FinishSysWin() {
 
 // Once the layout, the icons and the shop tables are loaded.
 void CItemBoxGrid::SetGridReady() {
-    if (mpLayout == 0 || mIconArcResAcc == 0 || itemBoxGrid_shopItemTypeTable == 0 ||
-        itemBoxGrid_shopSkillTable == 0 || itemBoxGrid_shopItemIdTable == 0) {
+    if (mpLayout == 0 || mIconArcResAcc == 0 || itemBoxGrid_itemMesATable == 0 ||
+        itemBoxGrid_itemMesBTable == 0 || itemBoxGrid_skillTextTable == 0) {
         return;
     }
     mReady = 1;
@@ -3654,18 +3654,18 @@ void CItemBoxGrid::SetCellCaption(s8 kind, CItemData* item, u16 idx) {
         char* msg = BdatTouchStringCell("MNU_item", "name",
                                   (u32)(0x1e - ((cnt & 0xFF) - 1)));
         sprintf(msgBuf, "%s", msg);
-        PaneMatSetTevColorsByName(mpLayout, nameBuf, &itemBoxGrid_shopLabelNeutralTop, &itemBoxGrid_shopLabelNeutralBottom);
+        PaneMatSetTevColorsByName(mpLayout, nameBuf, &itemBoxGrid_shopLabelNeutralBlack, &itemBoxGrid_shopLabelNeutralWhite);
     } else if (kind > 0) {
         sprintf(msgBuf, "%d", kind);
-        PaneMatSetTevColorsByName(mpLayout, nameBuf, &itemBoxGrid_shopLabelNeutralTop, &itemBoxGrid_shopLabelNeutralBottom);
+        PaneMatSetTevColorsByName(mpLayout, nameBuf, &itemBoxGrid_shopLabelNeutralBlack, &itemBoxGrid_shopLabelNeutralWhite);
     } else if (kind == 0) {
         sprintf(msgBuf, "");
     } else if (kind == -2) {
         sprintf(msgBuf, getGemSlotMarkText());
-        PaneMatSetTevColorsByName(mpLayout, nameBuf, &itemBoxGrid_shopLabelSelectedTop, &itemBoxGrid_shopLabelSelectedBottom);
+        PaneMatSetTevColorsByName(mpLayout, nameBuf, &itemBoxGrid_shopLabelSelectedBlack, &itemBoxGrid_shopLabelSelectedWhite);
     } else if (kind == -3) {
         sprintf(msgBuf, getFixedGemMarkText());
-        PaneMatSetTevColorsByName(mpLayout, nameBuf, &itemBoxGrid_shopValueSelectedTop, &itemBoxGrid_shopValueSelectedBottom);
+        PaneMatSetTevColorsByName(mpLayout, nameBuf, &itemBoxGrid_shopValueSelectedBlack, &itemBoxGrid_shopValueSelectedWhite);
     } else {
         sprintf(msgBuf, "");
     }
@@ -3760,11 +3760,11 @@ void CItemBoxGrid::RefreshCategoryTabs() {
                 isOtherTab = true;
             }
             if ((u32)(cat - ITEM_KIND_HEAD) <= ITEM_KIND_LEGG - ITEM_KIND_HEAD || (s32)cat == ITEM_KIND_WEAPON || (s32)cat == ITEM_KIND_MATERIAL) {
-                PaneMatSetTevColorsByName(mpLayout, buf1, &itemBoxGrid_slotLabelDownTop, &itemBoxGrid_slotLabelDownBottom);
-                PaneMatSetTevColorsByName(mpLayout, buf2, &itemBoxGrid_slotLabelDownTop, &itemBoxGrid_slotLabelDownBottom);
+                PaneMatSetTevColorsByName(mpLayout, buf1, &itemBoxGrid_slotLabelDownBlack, &itemBoxGrid_slotLabelDownWhite);
+                PaneMatSetTevColorsByName(mpLayout, buf2, &itemBoxGrid_slotLabelDownBlack, &itemBoxGrid_slotLabelDownWhite);
             } else {
-                PaneMatSetTevColorsByName(mpLayout, buf1, &itemBoxGrid_slotLabelUpTop, &itemBoxGrid_slotLabelUpBottom);
-                PaneMatSetTevColorsByName(mpLayout, buf2, &itemBoxGrid_slotLabelUpTop, &itemBoxGrid_slotLabelUpBottom);
+                PaneMatSetTevColorsByName(mpLayout, buf1, &itemBoxGrid_slotLabelUpBlack, &itemBoxGrid_slotLabelUpWhite);
+                PaneMatSetTevColorsByName(mpLayout, buf2, &itemBoxGrid_slotLabelUpBlack, &itemBoxGrid_slotLabelUpWhite);
             }
         }
         nw4r::lyt::Pane* pane = mpLayout->GetRootPane();
@@ -3914,31 +3914,31 @@ void CItemBoxGrid::MoveTabPage(int val) {
     {
         u8 cat = mTabCategories[mTabIndex];
         if ((u32)(cat - ITEM_KIND_HEAD) <= ITEM_KIND_LEGG - ITEM_KIND_HEAD || (s32)cat == ITEM_KIND_WEAPON || (s32)cat == ITEM_KIND_MATERIAL) {
-            PaneMatSetTevColorsByName(mpLayout, "pic_bxbco00", &itemBoxGrid_slotLabelDownTop, &itemBoxGrid_slotLabelDownBottom);
-            PaneMatSetTevColorsByName(mpLayout, "pic_bxbco01", &itemBoxGrid_slotLabelDownTop, &itemBoxGrid_slotLabelDownBottom);
-            PaneMatSetTevColorsByName(mpLayout, "pic_bxbco02", &itemBoxGrid_slotLabelDownTop, &itemBoxGrid_slotLabelDownBottom);
-            PaneMatSetTevColorsByName(mpLayout, "pic_bxbco03", &itemBoxGrid_slotLabelDownTop, &itemBoxGrid_slotLabelDownBottom);
-            PaneMatSetTevColorsByName(mpLayout, "pic_bxbco04", &itemBoxGrid_slotLabelDownTop, &itemBoxGrid_slotLabelDownBottom);
-            PaneMatSetTevColorsByName(mpLayout, "pic_bxbco05", &itemBoxGrid_slotLabelDownTop, &itemBoxGrid_slotLabelDownBottom);
-            PaneMatSetTevColorsByName(mpLayout, "pic_bxbco06", &itemBoxGrid_slotLabelDownTop, &itemBoxGrid_slotLabelDownBottom);
-            PaneMatSetTevColorsByName(mpLayout, "pic_bxbco07", &itemBoxGrid_slotLabelDownTop, &itemBoxGrid_slotLabelDownBottom);
-            PaneMatSetTevColorsByName(mpLayout, "pic_bxbco08", &itemBoxGrid_slotLabelDownTop, &itemBoxGrid_slotLabelDownBottom);
-            PaneMatSetTevColorsByName(mpLayout, "pic_hole01", &itemBoxGrid_slotLabelDownTop, &itemBoxGrid_slotLabelDownBottom);
-            PaneMatSetTevColorsByName(mpLayout, "pic_hole02", &itemBoxGrid_slotLabelDownTop, &itemBoxGrid_slotLabelDownBottom);
-            PaneMatSetTevColorsByName(mpLayout, "pic_hole03", &itemBoxGrid_slotLabelDownTop, &itemBoxGrid_slotLabelDownBottom);
+            PaneMatSetTevColorsByName(mpLayout, "pic_bxbco00", &itemBoxGrid_slotLabelDownBlack, &itemBoxGrid_slotLabelDownWhite);
+            PaneMatSetTevColorsByName(mpLayout, "pic_bxbco01", &itemBoxGrid_slotLabelDownBlack, &itemBoxGrid_slotLabelDownWhite);
+            PaneMatSetTevColorsByName(mpLayout, "pic_bxbco02", &itemBoxGrid_slotLabelDownBlack, &itemBoxGrid_slotLabelDownWhite);
+            PaneMatSetTevColorsByName(mpLayout, "pic_bxbco03", &itemBoxGrid_slotLabelDownBlack, &itemBoxGrid_slotLabelDownWhite);
+            PaneMatSetTevColorsByName(mpLayout, "pic_bxbco04", &itemBoxGrid_slotLabelDownBlack, &itemBoxGrid_slotLabelDownWhite);
+            PaneMatSetTevColorsByName(mpLayout, "pic_bxbco05", &itemBoxGrid_slotLabelDownBlack, &itemBoxGrid_slotLabelDownWhite);
+            PaneMatSetTevColorsByName(mpLayout, "pic_bxbco06", &itemBoxGrid_slotLabelDownBlack, &itemBoxGrid_slotLabelDownWhite);
+            PaneMatSetTevColorsByName(mpLayout, "pic_bxbco07", &itemBoxGrid_slotLabelDownBlack, &itemBoxGrid_slotLabelDownWhite);
+            PaneMatSetTevColorsByName(mpLayout, "pic_bxbco08", &itemBoxGrid_slotLabelDownBlack, &itemBoxGrid_slotLabelDownWhite);
+            PaneMatSetTevColorsByName(mpLayout, "pic_hole01", &itemBoxGrid_slotLabelDownBlack, &itemBoxGrid_slotLabelDownWhite);
+            PaneMatSetTevColorsByName(mpLayout, "pic_hole02", &itemBoxGrid_slotLabelDownBlack, &itemBoxGrid_slotLabelDownWhite);
+            PaneMatSetTevColorsByName(mpLayout, "pic_hole03", &itemBoxGrid_slotLabelDownBlack, &itemBoxGrid_slotLabelDownWhite);
         } else {
-            PaneMatSetTevColorsByName(mpLayout, "pic_bxbco00", &itemBoxGrid_slotLabelUpTop, &itemBoxGrid_slotLabelUpBottom);
-            PaneMatSetTevColorsByName(mpLayout, "pic_bxbco01", &itemBoxGrid_slotLabelUpTop, &itemBoxGrid_slotLabelUpBottom);
-            PaneMatSetTevColorsByName(mpLayout, "pic_bxbco02", &itemBoxGrid_slotLabelUpTop, &itemBoxGrid_slotLabelUpBottom);
-            PaneMatSetTevColorsByName(mpLayout, "pic_bxbco03", &itemBoxGrid_slotLabelUpTop, &itemBoxGrid_slotLabelUpBottom);
-            PaneMatSetTevColorsByName(mpLayout, "pic_bxbco04", &itemBoxGrid_slotLabelUpTop, &itemBoxGrid_slotLabelUpBottom);
-            PaneMatSetTevColorsByName(mpLayout, "pic_bxbco05", &itemBoxGrid_slotLabelUpTop, &itemBoxGrid_slotLabelUpBottom);
-            PaneMatSetTevColorsByName(mpLayout, "pic_bxbco06", &itemBoxGrid_slotLabelUpTop, &itemBoxGrid_slotLabelUpBottom);
-            PaneMatSetTevColorsByName(mpLayout, "pic_bxbco07", &itemBoxGrid_slotLabelUpTop, &itemBoxGrid_slotLabelUpBottom);
-            PaneMatSetTevColorsByName(mpLayout, "pic_bxbco08", &itemBoxGrid_slotLabelUpTop, &itemBoxGrid_slotLabelUpBottom);
-            PaneMatSetTevColorsByName(mpLayout, "pic_hole01", &itemBoxGrid_slotLabelUpTop, &itemBoxGrid_slotLabelUpBottom);
-            PaneMatSetTevColorsByName(mpLayout, "pic_hole02", &itemBoxGrid_slotLabelUpTop, &itemBoxGrid_slotLabelUpBottom);
-            PaneMatSetTevColorsByName(mpLayout, "pic_hole03", &itemBoxGrid_slotLabelUpTop, &itemBoxGrid_slotLabelUpBottom);
+            PaneMatSetTevColorsByName(mpLayout, "pic_bxbco00", &itemBoxGrid_slotLabelUpBlack, &itemBoxGrid_slotLabelUpWhite);
+            PaneMatSetTevColorsByName(mpLayout, "pic_bxbco01", &itemBoxGrid_slotLabelUpBlack, &itemBoxGrid_slotLabelUpWhite);
+            PaneMatSetTevColorsByName(mpLayout, "pic_bxbco02", &itemBoxGrid_slotLabelUpBlack, &itemBoxGrid_slotLabelUpWhite);
+            PaneMatSetTevColorsByName(mpLayout, "pic_bxbco03", &itemBoxGrid_slotLabelUpBlack, &itemBoxGrid_slotLabelUpWhite);
+            PaneMatSetTevColorsByName(mpLayout, "pic_bxbco04", &itemBoxGrid_slotLabelUpBlack, &itemBoxGrid_slotLabelUpWhite);
+            PaneMatSetTevColorsByName(mpLayout, "pic_bxbco05", &itemBoxGrid_slotLabelUpBlack, &itemBoxGrid_slotLabelUpWhite);
+            PaneMatSetTevColorsByName(mpLayout, "pic_bxbco06", &itemBoxGrid_slotLabelUpBlack, &itemBoxGrid_slotLabelUpWhite);
+            PaneMatSetTevColorsByName(mpLayout, "pic_bxbco07", &itemBoxGrid_slotLabelUpBlack, &itemBoxGrid_slotLabelUpWhite);
+            PaneMatSetTevColorsByName(mpLayout, "pic_bxbco08", &itemBoxGrid_slotLabelUpBlack, &itemBoxGrid_slotLabelUpWhite);
+            PaneMatSetTevColorsByName(mpLayout, "pic_hole01", &itemBoxGrid_slotLabelUpBlack, &itemBoxGrid_slotLabelUpWhite);
+            PaneMatSetTevColorsByName(mpLayout, "pic_hole02", &itemBoxGrid_slotLabelUpBlack, &itemBoxGrid_slotLabelUpWhite);
+            PaneMatSetTevColorsByName(mpLayout, "pic_hole03", &itemBoxGrid_slotLabelUpBlack, &itemBoxGrid_slotLabelUpWhite);
         }
     }
 }
@@ -4293,17 +4293,17 @@ bool CItemBoxGrid::OnFileEvent(CEventFile* pEventFile) {
         nw4r::lyt::Pane* posPane = mpLayout->GetRootPane()->FindPaneByName("pic_pghole10", 1);
         mPageHoleBasePos = posPane->GetTranslate();
         // Snapshot both cursor colour states into the global colour tables.
-        itemBoxGrid_slotLabelNeutralTop = PaneMatGetS16QuadByName(mpLayout, "pic_tbbcof01", 0);
-        itemBoxGrid_slotLabelNeutralBottom = PaneMatGetS16QuadByName(mpLayout, "pic_tbbcof01", 1);
+        itemBoxGrid_slotLabelNeutralBlack = PaneMatGetS16QuadByName(mpLayout, "pic_tbbcof01", 0);
+        itemBoxGrid_slotLabelNeutralWhite = PaneMatGetS16QuadByName(mpLayout, "pic_tbbcof01", 1);
         // Fan the two base colours' kind indices out over the eight table rows.
-        itemBoxGrid_slotLabelUpTop.a = itemBoxGrid_slotLabelNeutralTop.a;
-        itemBoxGrid_slotLabelUpBottom.a = itemBoxGrid_slotLabelNeutralBottom.a;
-        itemBoxGrid_slotLabelDownTop.a = itemBoxGrid_slotLabelNeutralTop.a;
-        itemBoxGrid_slotLabelDownBottom.a = itemBoxGrid_slotLabelNeutralBottom.a;
-        itemBoxGrid_slotValueNeutralTop.a = itemBoxGrid_slotLabelNeutralTop.a;
-        itemBoxGrid_slotValueNeutralBottom.a = itemBoxGrid_slotLabelNeutralBottom.a;
-        itemBoxGrid_slotValueUpTop.a = itemBoxGrid_slotLabelNeutralTop.a;
-        itemBoxGrid_slotValueUpBottom.a = itemBoxGrid_slotLabelNeutralBottom.a;
+        itemBoxGrid_slotLabelUpBlack.a = itemBoxGrid_slotLabelNeutralBlack.a;
+        itemBoxGrid_slotLabelUpWhite.a = itemBoxGrid_slotLabelNeutralWhite.a;
+        itemBoxGrid_slotLabelDownBlack.a = itemBoxGrid_slotLabelNeutralBlack.a;
+        itemBoxGrid_slotLabelDownWhite.a = itemBoxGrid_slotLabelNeutralWhite.a;
+        itemBoxGrid_slotValueNeutralBlack.a = itemBoxGrid_slotLabelNeutralBlack.a;
+        itemBoxGrid_slotValueNeutralWhite.a = itemBoxGrid_slotLabelNeutralWhite.a;
+        itemBoxGrid_slotValueUpBlack.a = itemBoxGrid_slotLabelNeutralBlack.a;
+        itemBoxGrid_slotValueUpWhite.a = itemBoxGrid_slotLabelNeutralWhite.a;
         mCur07 = CCur07(mArcResAcc);
         mCur07.initLayout();
         mCur09 = CCur09(mArcResAcc);
@@ -4320,12 +4320,12 @@ bool CItemBoxGrid::OnFileEvent(CEventFile* pEventFile) {
         mSubMenu.initLayout(mArcResAcc);
         // Group colour snapshot for the grid cells.
         nw4r::lyt::Pane* grpPane = mpLayout->GetRootPane()->FindPaneByName("txt_num01", 1);
-        itemBoxGrid_shopLabelNeutralTop = PaneMatGetS16Quad(grpPane, 0);
-        itemBoxGrid_shopLabelNeutralBottom = PaneMatGetS16Quad(grpPane, 1);
-        itemBoxGrid_shopLabelSelectedTop.a = itemBoxGrid_shopLabelNeutralTop.a;
-        itemBoxGrid_shopLabelSelectedBottom.a = itemBoxGrid_shopLabelNeutralBottom.a;
-        itemBoxGrid_shopValueSelectedTop.a = itemBoxGrid_shopLabelNeutralTop.a;
-        itemBoxGrid_shopValueSelectedBottom.a = itemBoxGrid_shopLabelNeutralBottom.a;
+        itemBoxGrid_shopLabelNeutralBlack = PaneMatGetS16Quad(grpPane, 0);
+        itemBoxGrid_shopLabelNeutralWhite = PaneMatGetS16Quad(grpPane, 1);
+        itemBoxGrid_shopLabelSelectedBlack.a = itemBoxGrid_shopLabelNeutralBlack.a;
+        itemBoxGrid_shopLabelSelectedWhite.a = itemBoxGrid_shopLabelNeutralWhite.a;
+        itemBoxGrid_shopValueSelectedBlack.a = itemBoxGrid_shopLabelNeutralBlack.a;
+        itemBoxGrid_shopValueSelectedWhite.a = itemBoxGrid_shopLabelNeutralWhite.a;
         char* msgD = BdatTouchStringCell("MNU_item", "name", 7);
         LayoutSetTextBoxFmtValue(mpLayout, "txt_button00", msgD, 0);
         if (mMode != ITEM_GRID_GAME_CLEAR) {
@@ -4376,8 +4376,8 @@ bool CItemBoxGrid::OnFileEvent(CEventFile* pEventFile) {
         u8* data = mItemBdatFile->getData();
         if (CBdat::getInstance()->getFP("MNU_item_mes_a") == NULL)
             CBdat::setBdatEntry(2, data);
-        itemBoxGrid_shopItemTypeTable = CBdat::getFP("MNU_item_mes_a");
-        itemBoxGrid_shopSkillTable = CBdat::getFP("MNU_item_mes_b");
+        itemBoxGrid_itemMesATable = CBdat::getFP("MNU_item_mes_a");
+        itemBoxGrid_itemMesBTable = CBdat::getFP("MNU_item_mes_b");
         SetGridReady();
         mItemBdatFile = 0;
         return 1;
@@ -4387,7 +4387,7 @@ bool CItemBoxGrid::OnFileEvent(CEventFile* pEventFile) {
         mMesBdat = data;
         if (CBdat::getInstance()->getFP("MNU_skill") == NULL)
             CBdat::setBdatEntry(5, mMesBdat);
-        itemBoxGrid_shopItemIdTable = CBdat::getFP("MNU_skill");
+        itemBoxGrid_skillTextTable = CBdat::getFP("MNU_skill");
         SetGridReady();
         mMesBdatFile = 0;
         return 1;

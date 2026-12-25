@@ -69,7 +69,8 @@ void CfResBuffer::clear()
     memset(buffer, 0, 0x400);
 }
 
-int CfResBuffer::isLoadReady(u16, u32, u32*, u32) { return 1; }
+// Command 0: ends pumpCommands for this call. name-guess
+int CfResBuffer::stopPump(u16, u32, u32*, u32) { return 1; }
 
 // Load the file-event archive for `token` through the archive pair at +0x408
 // (slot chosen by `flag`), then always report success.
@@ -483,9 +484,10 @@ int CfResBuffer::setFieldLeader(u16, u32, u32*, u32) {
     return 0;
 }
 
-int CfResBuffer::stub0060(u16, u32, u32*, u32) { return 0; }
+// Commands that do nothing are named after their number. name-guess
+int CfResBuffer::emptyCommand13(u16, u32, u32*, u32) { return 0; }
 
-int CfResBuffer::stub0068(u16, u32, u32*, u32) { return 0; }
+int CfResBuffer::emptyCommand7(u16, u32, u32*, u32) { return 0; }
 
 int CfResBuffer::waitFrames(u16 option, u32 data, u32* args, u32 count) {
     int r = 0;
@@ -544,7 +546,7 @@ int CfResBuffer::fadeColor(u16 option, u32 color, u32*, u32) {
 
 int CfResBuffer::stopSounds(u16 b, u32, u32*, u32) { cf::CfSoundMan::stopAllModes(b); return 0; }
 
-int CfResBuffer::stub027C(u16, u32, u32*, u32) { return 0; }
+int CfResBuffer::emptyCommand17(u16, u32, u32*, u32) { return 0; }
 
 int CfResBuffer::restartBgm(u16, u32, u32*, u32) {
     gmGameFlags |= GAME_FLAG_RESTART_BGM;
@@ -604,11 +606,9 @@ int CfResBuffer::waitFade(u16 option, u32 data, u32* args, u32 count) {
     return 0;
 }
 
-int CfResBuffer::fadeSetup(u16, u32, u32*, u32) {
-    // If the colour-fade is already active (bit30 of lbl28), just clear it.
-    // Otherwise set up an all-zero colour mix and dispatch a full-colour
-    // request event when the colour-change latch (bit12) is set.
-    // Bit 1 (0x2): colour-fade-active latch.
+// Fades the map in after a change, unless PAUSE_FLAG_KEEP_FADE asks to stay dark this time. After a jump by a
+// gimmick the landing follows. name-guess
+int CfResBuffer::fadeInMap(u16, u32, u32*, u32) {
     if (!gmPauseFlags.test(PAUSE_FLAG_KEEP_FADE)) {
         float f = 0.0f;
         ml::CCol4 v;
@@ -691,7 +691,8 @@ int CfResBuffer::waitResource(u16 option, u32 data, u32* args, u32 count) {
     return r;
 }
 
-int CfResBuffer::fadeClear(u16, u32, u32*, u32) {
+// Fades the map in when no event runs, and lets the controls work again. name-guess
+int CfResBuffer::fadeInAndEnableCtrl(u16, u32, u32*, u32) {
     if (!(gmGameFlags & GAME_FLAG_EVENT)) {
         float f = 0.0f;
         ml::CCol4 v;
@@ -731,24 +732,24 @@ int CfResBuffer::waitMapBdat(u16 option, u32 data, u32* args, u32 count) {
 // publishes the command byte and ends the pump.
 int CfResBuffer::pumpCommands(u32* outFlag) {
     static MenuCmdHandler table[0x29] = {
-        &CfResBuffer::isLoadReady,
+        &CfResBuffer::stopPump,
         &CfResBuffer::loadFileEventTable,
         &CfResBuffer::loadMapTables,
         &CfResBuffer::createObject,
         &CfResBuffer::partyMove,
         &CfResBuffer::setFieldLeader,
         &CfResBuffer::waitFrames,
-        &CfResBuffer::stub0068,
+        &CfResBuffer::emptyCommand7,
         &CfResBuffer::loadFileEventArchive,
         &CfResBuffer::handleFileEventLoad,
         &CfResBuffer::dispatchSlotCleanup,
         &CfResBuffer::reloadMapSection,
         &CfResBuffer::partyRebuild,
-        &CfResBuffer::stub0060,
+        &CfResBuffer::emptyCommand13,
         &CfResBuffer::refreshUI,
         &CfResBuffer::spawnLandmarks,
         &CfResBuffer::fadeColor,
-        &CfResBuffer::stub027C,
+        &CfResBuffer::emptyCommand17,
         &CfResBuffer::endEvent,
         &CfResBuffer::endEventStarting,
         &CfResBuffer::restartBgm,
@@ -756,7 +757,7 @@ int CfResBuffer::pumpCommands(u32* outFlag) {
         &CfResBuffer::waitVoice,
         &CfResBuffer::startLeaderAct,
         &CfResBuffer::waitFade,
-        &CfResBuffer::fadeSetup,
+        &CfResBuffer::fadeInMap,
         &CfResBuffer::flushUI,
         &CfResBuffer::waitResource,
         &CfResBuffer::finishGimmickJump,
@@ -765,7 +766,7 @@ int CfResBuffer::pumpCommands(u32* outFlag) {
         &CfResBuffer::releaseBattleUi,
         &CfResBuffer::openMiniMap,
         &CfResBuffer::stopSounds,
-        &CfResBuffer::fadeClear,
+        &CfResBuffer::fadeInAndEnableCtrl,
         &CfResBuffer::waitEventScript,
         &CfResBuffer::waitNearPop,
         &CfResBuffer::enablePcCtrl,

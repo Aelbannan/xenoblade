@@ -32,15 +32,16 @@ public:
     static bool isCreated();
     static CMenuItemExchange* sInstance;
 
-    void Phase0Load();
-    void GateFrom1();
-    void Phase2Idle();
-    void markClosing();
-    void Phase4Fade();
-    void GateFrom5();
-    void Phase6Input();
-    void Phase7Entry();
-    void GateFrom8();
+    // name-guess: one function for each phase.
+    void beginOpen();
+    void waitOpen();
+    void handleListInput();
+    void waitClose();
+    void openGrid();
+    void waitGridOpen();
+    void handleGridInput();
+    void reopenList();
+    void waitListReopen();
 
     static int getTabMode();
 
@@ -52,18 +53,18 @@ public:
     CItemBoxGrid mItemBoxGrid;       // 0x70C
     u8  mPhase;                      // 0x5118 step of Move, 0 to 8 (name-guess)
     f32 mPartyCursorOffFrames;       // 0x511C frames since the party cursor was last shown, up to 10
-    f32 mFadeFrames;                 // 0x5120 frames in ITEM_EXCHANGE_PHASE_FADE
+    f32 mGridWaitFrames;             // 0x5120 frames in ITEM_EXCHANGE_PHASE_OPEN_GRID
 
-    enum Phase {
+    enum Phase { // name-guess
         ITEM_EXCHANGE_PHASE_LOAD = 0,
-        ITEM_EXCHANGE_PHASE_GATE_FROM_1 = 1,
-        ITEM_EXCHANGE_PHASE_IDLE = 2,
-        ITEM_EXCHANGE_PHASE_GATE_FROM_3 = 3,
-        ITEM_EXCHANGE_PHASE_FADE = 4,
-        ITEM_EXCHANGE_PHASE_GATE_FROM_5 = 5,
-        ITEM_EXCHANGE_PHASE_INPUT = 6,
-        ITEM_EXCHANGE_PHASE_ENTRY = 7,
-        ITEM_EXCHANGE_PHASE_GATE_FROM_8 = 8
+        ITEM_EXCHANGE_PHASE_WAIT_OPEN = 1,
+        ITEM_EXCHANGE_PHASE_LIST_INPUT = 2,
+        ITEM_EXCHANGE_PHASE_WAIT_CLOSE = 3,
+        ITEM_EXCHANGE_PHASE_OPEN_GRID = 4,
+        ITEM_EXCHANGE_PHASE_WAIT_GRID = 5,
+        ITEM_EXCHANGE_PHASE_GRID_INPUT = 6,
+        ITEM_EXCHANGE_PHASE_REOPEN_LIST = 7,
+        ITEM_EXCHANGE_PHASE_WAIT_REOPEN = 8
     };
 };
 

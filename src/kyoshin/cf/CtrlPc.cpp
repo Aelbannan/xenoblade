@@ -223,7 +223,7 @@ void cf::CtrlPc::handleMenuSelect() {
 // knocked back or blown away.
 void cf::CtrlPc::updateBattleState() {
     if (player()->mTarget[0] != 0) {
-        if (cf::CBattleManager::getInstance()->mChain.isBattleType() ||
+        if (cf::CBattleManager::getInstance()->mChain.isActive() ||
             cf::CBattleManager::getInstance()->mChainState.isRunning()) {
             player()->mTarget[0]->mMoveFlags |= cf::CActParamAnimGame::MOVE_NO_DRIFT;
         } else {
@@ -448,7 +448,7 @@ int cf::CtrlPc::canWalkTo(ml::CVec3* out, int flag) {
     return mMovePc.followRoute(out, flag);
 }
 int cf::CtrlPc::canUseRoutes() {
-    return mMovePc.dispatchScnCmd();
+    return mMovePc.isOnWalkGraph();
 }
 
 // Character 7: an arts with flag 0x800 becomes the talent art of the active element. Returns 0

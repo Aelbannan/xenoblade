@@ -552,7 +552,7 @@ u32 CMCGetItemBox::checkTakeAll() {
 void CMCGetItemBox::takeAll() {
     CMCGetItemList* list = &mList;
     for (u32 i = 0; (u32)(u16)i < list->mCount; i++) {
-        (list->getItem((u16)i))->lookupOrAlloc(0);
+        (list->getItem((u16)i))->addToItemBlock(0);
     }
 }
 

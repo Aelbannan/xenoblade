@@ -905,7 +905,7 @@ void CMenuArtsSelect::resetSlotAnims() {
 // The menu falls back to the talent art while a chain attack runs or the player is down.
 static inline bool isPlayerDown() {
     if (cf::CBattleManager::getInstance()->mChainState.mState != cf::CChainState::STATE_IDLE) return true;
-    if (cf::CBattleManager::getInstance()->mChain.isBattleType()) return true;
+    if (cf::CBattleManager::getInstance()->mChain.isActive()) return true;
     cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
     if (actor != NULL && actor->getHp() <= 0.0f) return true;
     return false;

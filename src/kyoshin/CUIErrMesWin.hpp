@@ -2,7 +2,7 @@
 
 #include <types.h>
 #include "kyoshin/cf/CfObjectManagerApi.hpp"
-#include "kyoshin/CErrMesEntry.hpp"
+#include "kyoshin/CChainCamera.hpp"
 #include "monolib/work/CTTask.hpp"
 #include "monolib/work/IWorkEvent.hpp"
 #include "monolib/scn/IScnRender.hpp"

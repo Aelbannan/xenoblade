@@ -2861,7 +2861,7 @@ kyoshin/CUIErrMesWin.cpp:
 	.sdata      start:0x80665768 end:0x80665778
 	.sbss       start:0x80667508 end:0x80667510
 
-kyoshin/CErrMesSub.cpp:
+kyoshin/CViewBlockers.cpp:
 	extab       start:0x8001BA44 end:0x8001BAD8
 	extabindex  start:0x80033584 end:0x80033608
 	.text       start:0x802B5148 end:0x802B5DEC

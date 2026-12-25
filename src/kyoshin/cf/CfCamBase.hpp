@@ -85,7 +85,7 @@ public:
     void setFlag(u32 mask, int on);
     void clearFlag(int mask);
     bool testFlag(int mask) { return (mFlags.mBits & mask) != 0; }
-    int testFlag100();
+    int keepsDirection();
     bool isModeOff();
     void nopVirtFloat(float f);
     u32 getType() { return mType; }

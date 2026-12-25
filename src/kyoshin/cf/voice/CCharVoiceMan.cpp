@@ -305,7 +305,7 @@ interactStore:
         }
 
         // Passive cell count: accumulate every tick unless the flag blocks it.
-        if (!(visionSharedStateFlags & PLAY_CLOCK_PAUSED) && !(gmGameFlags & GAME_FLAG_EVENT))
+        if (!(gCfTPlayClockFlags & PLAY_CLOCK_PAUSED) && !(gmGameFlags & GAME_FLAG_EVENT))
             m->mVoiceTimer += 1.0f;
     }
 }
@@ -401,14 +401,14 @@ void cf::CCharVoiceMan::pushChainVoiceNode(cf::CfObjectActor* actor, cf::CfObjec
 }
 // Resolve a pending voice-action id (from the manager's 0x22C holder) and
 // enqueue an action node plus a clear node, if the arguments are non-null.
-void cf::CCharVoiceMan::enqueuePendingActionVoice(int voiceId, cf::CfObjectActor* actor, cf::CfObjectActor* other) {
+void cf::CCharVoiceMan::enqueuePendingActionVoice(int phase, cf::CfObjectActor* actor, cf::CfObjectActor* other) {
     if (actor == 0) {
         u32 pending = spCharVoiceMan->mPendingActorId;
         if (pending != 0)
             actor = getObjectActor(findObjectById((BOOL)pending));
     }
     if (actor != 0) {
-        cf::CVS_THREAD* node = cf::CVS_THREAD_VISION_BREAK::create(actor, voiceId);
+        cf::CVS_THREAD* node = cf::CVS_THREAD_VISION_BREAK::create(actor, phase);
         addVoiceThread(node);
     }
     if (other != 0) {
@@ -712,10 +712,10 @@ void cf::CCharVoiceMan::enqueueItemVoice(cf::CfObjectActor* actor) {
     cf::CVS_THREAD* node = ReviveVxInitVoice3C(actor);
     addVoiceThread(node);
 }
-void cf::CCharVoiceMan::enqueueRebindVoice(cf::CfObjectActor* actor, u32 oldId, u32 newId) {
+void cf::CCharVoiceMan::enqueueTargetChangeVoice(cf::CfObjectActor* actor, u32 oldTargetId, u32 newTargetId) {
     if (gmGameFlags & GAME_FLAG_EVENT)
         return;
-    cf::CVS_THREAD* node = playErrMesBattleVoice(actor, oldId, newId);
+    cf::CVS_THREAD* node = playTargetChangeVoice(actor, oldTargetId, newTargetId);
     addVoiceThread(node);
 }
 int cf::CCharVoiceMan::allocChainVoiceId() {

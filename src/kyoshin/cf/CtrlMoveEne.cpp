@@ -381,7 +381,7 @@ void cf::CtrlMoveEne::UpdateBattleAI() {
             if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT) != 0) {
                 return;
             }
-            if (cf::CBattleManager::getInstance()->mChain.isBattleType() != 0) {
+            if (cf::CBattleManager::getInstance()->mChain.isActive() != 0) {
                 return;
             }
 

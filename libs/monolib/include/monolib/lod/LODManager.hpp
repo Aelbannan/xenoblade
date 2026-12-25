@@ -190,7 +190,6 @@ public:
     void updateElementAnim(LODElem* elem);
     void updateAnimElements();
     void bindLodChildren(const nw4r::math::MTX34* viewMtx);
-    void handleViewUpdate(int param);
     static void dispatchViewUpdate(nw4r::g3d::ScnProc* proc, bool opa);
 
 public:

@@ -5,7 +5,7 @@
 #include "kyoshin/cf/CfObjectManagerApi.hpp"
 
 #include "kyoshin/CUIBattleManager.hpp"
-#include "kyoshin/menu/CMenuBattleDamageQueue.hpp"
+#include "kyoshin/menu/CMenuBattleRewardQueue.hpp"
 #include "kyoshin/menu/PcCursorState.hpp"
 #include "kyoshin/code_80135FDC_Bdat.hpp"
 #include "monolib/lib/CLayoutRegion.hpp"
@@ -21,7 +21,7 @@ namespace cf { class CfObjectActor; }
 
 // The gauges of one party member.
 struct CMenuBattlePlayerStateSlot {
-    // One numbering for mState, mTensionAnimState and mPartyGaugeState (name-guess), after the animations of
+    // One numbering for mState, mCautionState and mTensionMaxState (name-guess), after the animations of
     // "mf71_battle61_pcinfo_caution" and "mf71_battle64_pcinfo_max"
     enum State {
         STATE_CLOSED = 0,
@@ -47,124 +47,124 @@ struct CMenuBattlePlayerStateSlot {
         DRAW_LEVEL_CHANGED = 0x1,
         DRAW_HP_CHANGED = 0x2,
         DRAW_EXP_CHANGED = 0x4,
-        DRAW_ACTIVATE = 0x40,
+        DRAW_BASE = 0x40,
         DRAW_MAIN = 0x80,
-        DRAW_TENSION = 0x100,
-        DRAW_PARTY_GAUGE = 0x200,
-        DRAW_FLASH = 0x400,
-        DRAW_ARTS_ICONS = 0x800, // the main layout, for the next icons
+        DRAW_CAUTION = 0x100,
+        DRAW_TENSION_MAX = 0x200,
+        DRAW_TENSION = 0x400,
+        DRAW_STATUS_ICONS = 0x800, // the main layout, for the next icons
         DRAW_HP_EMPTY = 0x1000, // the member has fallen, the main layout is drawn once for it
-        DRAW_FLASH_RUNS = 0x40000000
+        DRAW_TENSION_RUNS = 0x40000000
     };
 
     CMenuBattlePlayerStateSlot() {}
     CMenuBattlePlayerStateSlot(u8 index) {
-        mActivateLayout = NULL;
-        mActivateAnim = NULL;
-        mTensionLayout = NULL;
-        mTensionAnimHigh = NULL;
-        mTensionAnimMid = NULL;
-        mTensionAnimLow = NULL;
+        mBaseLayout = NULL;
+        mBaseAnim = NULL;
+        mCautionLayout = NULL;
+        mCautionInAnim = NULL;
+        mCautionUnder50Anim = NULL;
+        mCautionUnder20Anim = NULL;
         mMainLayout = NULL;
         mMainAnim = NULL;
-        mFlashLayout = NULL;
-        mFlashAnim = NULL;
-        mPartyGaugeLayout = NULL;
-        mPartyGaugeAnim0 = NULL;
-        mPartyGaugeAnim1 = NULL;
-        mPartyGaugeAnim2 = NULL;
-        mPartyGaugeAnim3 = NULL;
-        mPartyGaugeAnim4 = NULL;
-        mPartyGaugeAnim5 = NULL;
-        mActorByteSnapshot = 0;
+        mTensionLayout = NULL;
+        mTensionAnim = NULL;
+        mTensionMaxLayout = NULL;
+        mTensionMaxHighInAnim = NULL;
+        mTensionMaxHighLoopAnim = NULL;
+        mTensionMaxHighOutAnim = NULL;
+        mTensionMaxLowInAnim = NULL;
+        mTensionMaxLowLoopAnim = NULL;
+        mTensionMaxLowOutAnim = NULL;
+        mCharaId = 0;
         mActorStatusTable = 0;
         mLevel = 0;
         mHp = 0;
         mMaxHp = 0;
-        mSecondCurrency = 0;
-        mPrevSecondCurrency = 0;
+        mAp = 0;
+        mPrevAp = 0;
         mHpRatio = 0.0f;
-        mTension = 0.0f;
-        mTensionMax = 0.0f;
-        mDisplayedTension = -1.0f;
-        mMode = 0;
-        mPrevMode = 0;
-        mMode2 = 0;
-        mPrevMode2 = 0;
+        mExp = 0.0f;
+        mLevelExp = 0.0f;
+        mPrevExp = -1.0f;
+        mTensionLevel = 0;
+        mPrevTensionLevel = 0;
+        mTensionValue = 0;
+        mPrevTensionValue = 0;
         mDrawFlags = 0;
-        mDirtyFlag = 0;
+        mKeepShown = 0;
         mState = STATE_CLOSED;
         unk248 = 4;
-        mQuantizedTensionWidth = 0;
-        mTensionAnimState = STATE_CAUTION_OFF;
-        mPartyGaugeState = STATE_MAX_OFF;
+        mExpGaugeStep = 0;
+        mCautionState = STATE_CAUTION_OFF;
+        mTensionMaxState = STATE_MAX_OFF;
         mSlotIndex = index;
         mJingleGate = 0;
-        mArtsIconTimer = 0.0f;
-        mLastArtsIconCursor = 0;
-        mLastLevelIconCursor = 0;
+        mStatusIconTimer = 0.0f;
+        mLastDebuffIconCursor = 0;
+        mLastBuffIconCursor = 0;
     }
     ~CMenuBattlePlayerStateSlot() {}
-    void switchPartyGaugeAnim(nw4r::lyt::AnimTransform* anim);
+    void switchTensionMaxAnim(nw4r::lyt::AnimTransform* anim);
 
-    nw4r::lyt::Layout* mActivateLayout; // +0x00: activation-transition layout (DRAW_ACTIVATE)
-    nw4r::lyt::AnimTransform* mActivateAnim; // +0x04: activation-transition anim (with main anim)
-    nw4r::lyt::Layout* mTensionLayout; // +0x08: tension layout (DRAW_TENSION)
-    nw4r::lyt::AnimTransform* mTensionAnimHigh; // +0x0C: tension anim for ratio > 50
-    nw4r::lyt::AnimTransform* mTensionAnimMid; // +0x10: tension anim for ratio 15..50
-    nw4r::lyt::AnimTransform* mTensionAnimLow; // +0x14: tension anim for ratio <= 15
-    nw4r::lyt::Layout* mMainLayout; // +0x18: main HUD layout holding panes below (DRAW_MAIN)
-    nw4r::lyt::AnimTransform* mMainAnim; // +0x1C: main layout anim (activation/deactivation)
-    nw4r::lyt::Layout* mFlashLayout; // +0x20: mode-change flash layout (DRAW_FLASH)
-    nw4r::lyt::AnimTransform* mFlashAnim; // +0x24: flash layout anim
-    nw4r::lyt::Layout* mPartyGaugeLayout; // +0x28: party-gauge layout (DRAW_PARTY_GAUGE)
-    nw4r::lyt::AnimTransform* mPartyGaugeAnim0; // +0x2C: party-gauge anim sequence A1
-    nw4r::lyt::AnimTransform* mPartyGaugeAnim1; // +0x30: party-gauge anim sequence A2
-    nw4r::lyt::AnimTransform* mPartyGaugeAnim2; // +0x34: party-gauge anim sequence A3
-    nw4r::lyt::AnimTransform* mPartyGaugeAnim3; // +0x38: party-gauge anim sequence B1
-    nw4r::lyt::AnimTransform* mPartyGaugeAnim4; // +0x3C: party-gauge anim sequence B2
-    nw4r::lyt::AnimTransform* mPartyGaugeAnim5; // +0x40: party-gauge anim sequence B3
-    nw4r::lyt::Pane* mTxtDrLvPane; // +0x44: "Txt_Dr_Lv"
-    nw4r::lyt::Pane* mTxtDrPane; // +0x48: "Txt_Dr"
-    nw4r::lyt::Pane* mTxtLvNumPane; // +0x4C: "Txt_LvNum"
-    nw4r::lyt::Pane* mHpGaugePane; // +0x50: "N_HpGauge"
-    nw4r::lyt::Pane* mHpGaugeMaxPane; // +0x54: "N_HpGauge_Max"
-    nw4r::lyt::Pane* mTensionPane; // +0x58: "N_Tension"
-    nw4r::lyt::Pane* mTensionGaugePane; // +0x5C: "N_Tension_Gauge"
-    nw4r::lyt::Pane* mPartyOnPane; // +0x60: "N_PartyOn"
-    nw4r::lyt::Pane* mArtsEnPane; // +0x64: "N_ArtsEn"
-    nw4r::lyt::Pane* mTensionStarPane; // +0x68: "N_Tension_Star"
-    nw4r::lyt::Pane* mLevelStarPane; // +0x6C: "N_Level_Star"
-    nw4r::lyt::Pane* mAutoHealPane; // +0x70: "N_AutoHeal"
+    nw4r::lyt::Layout* mBaseLayout; // +0x00: "pcinfo_base" (DRAW_BASE)
+    nw4r::lyt::AnimTransform* mBaseAnim; // +0x04: its "in"
+    nw4r::lyt::Layout* mCautionLayout; // +0x08: "pcinfo_caution", low HP (DRAW_CAUTION)
+    nw4r::lyt::AnimTransform* mCautionInAnim; // +0x0C
+    nw4r::lyt::AnimTransform* mCautionUnder50Anim; // +0x10
+    nw4r::lyt::AnimTransform* mCautionUnder20Anim; // +0x14
+    nw4r::lyt::Layout* mMainLayout; // +0x18: "pcinfo_info", with the panes below (DRAW_MAIN)
+    nw4r::lyt::AnimTransform* mMainAnim; // +0x1C: its "in"
+    nw4r::lyt::Layout* mTensionLayout; // +0x20: "pcinfo_tension", the mark for a rise or a fall (DRAW_TENSION)
+    nw4r::lyt::AnimTransform* mTensionAnim; // +0x24: its "in"
+    nw4r::lyt::Layout* mTensionMaxLayout; // +0x28: "pcinfo_max", for the highest and the lowest tension (DRAW_TENSION_MAX)
+    nw4r::lyt::AnimTransform* mTensionMaxHighInAnim; // +0x2C: "h_in"
+    nw4r::lyt::AnimTransform* mTensionMaxHighLoopAnim; // +0x30: "h_roop"
+    nw4r::lyt::AnimTransform* mTensionMaxHighOutAnim; // +0x34: "h_out"
+    nw4r::lyt::AnimTransform* mTensionMaxLowInAnim; // +0x38: "l_in"
+    nw4r::lyt::AnimTransform* mTensionMaxLowLoopAnim; // +0x3C: "l_roop"
+    nw4r::lyt::AnimTransform* mTensionMaxLowOutAnim; // +0x40: "l_out"
+    nw4r::lyt::Pane* mLevelPane; // +0x44: "txt_lv00"
+    nw4r::lyt::Pane* mLevelLabelPane; // +0x48: "txt_lv01"
+    nw4r::lyt::Pane* mHpPane; // +0x4C: "txt_hp"
+    nw4r::lyt::Pane* mMaxHpPane; // +0x50: "txt_hp01"
+    nw4r::lyt::Pane* mSkillGaugePane; // +0x54: "pic_gage_skl"
+    nw4r::lyt::Pane* mExpGaugePane; // +0x58: "pic_gage_exp"
+    nw4r::lyt::Pane* mFallenFacePane0; // +0x5C: "pic_face_d00", shown without HP
+    nw4r::lyt::Pane* mFallenFacePane1; // +0x60: "pic_face_d01"
+    nw4r::lyt::Pane* mFacePane0; // +0x64: "pic_face_00"
+    nw4r::lyt::Pane* mFacePane1; // +0x68: "pic_face_01"
+    nw4r::lyt::Pane* mDebuffIconPane; // +0x6C: "pic_status_b"
+    nw4r::lyt::Pane* mBuffIconPane; // +0x70: "pic_status_g"
     // +0x74 rewards
-    CMenuBattleDamageQueue mQueue;
-    u8 mActorByteSnapshot; // +0x204: low byte of actor+0x3F28, row in the table of the HP gauges
+    CMenuBattleRewardQueue mRewards;
+    u8 mCharaId; // +0x204: character of the member
     cf::CActorParamStatusTable* mActorStatusTable; // +0x208: actor status table (getStatusTable)
-    u32 mLevel; // +0x20C: actor level snapshot (Txt_Dr_Lv text)
+    u32 mLevel; // +0x20C
     u32 mHp; // +0x210: current HP
     u32 mMaxHp; // +0x214: current max HP
-    u32 mSecondCurrency; // +0x218
-    u32 mPrevSecondCurrency; // +0x21C: previous mSecondCurrency
+    u32 mAp; // +0x218
+    u32 mPrevAp; // +0x21C
     f32 mHpRatio; // +0x220: HP ratio (0..100)
-    f32 mTension; // +0x224: tension-like A
-    f32 mTensionMax; // +0x228: tension-like B
-    f32 mDisplayedTension; // +0x22C: displayed tension A
-    int mMode; // +0x230
-    int mPrevMode; // +0x234: previous mMode (mode snapshot)
-    int mMode2; // +0x238
-    int mPrevMode2; // +0x23C: previous mMode2
-    u8 mDirtyFlag; // +0x240: dirty / in-combat gate
+    f32 mExp; // +0x224: experience
+    f32 mLevelExp; // +0x228: experience that the next level needs, 1 when there is none
+    f32 mPrevExp; // +0x22C: mExp before, -1 at first
+    int mTensionLevel; // +0x230: a BpsTension
+    int mPrevTensionLevel; // +0x234
+    int mTensionValue; // +0x238: points within the level
+    int mPrevTensionValue; // +0x23C
+    u8 mKeepShown; // +0x240: in battle, HP not full, or experience or AP have changed
     int mState; // +0x244: a State, CLOSED to CLOSING
     u32 unk248; // +0x248: starts at 4
-    u32 mQuantizedTensionWidth; // +0x24C: quantized gauge width / anim scratch
-    int mTensionAnimState; // +0x250: a State, CAUTION_*
-    int mPartyGaugeState; // +0x254: a State, MAX_*
+    u32 mExpGaugeStep; // +0x24C: step of the experience gauge, 0 to 4
+    int mCautionState; // +0x250: a State, CAUTION_*
+    int mTensionMaxState; // +0x254: a State, MAX_*
     u32 mSlotIndex; // +0x258: slot index
     u32 mDrawFlags; // +0x25C: a DrawFlag set
-    u8 mJingleGate; // +0x260: mode-change jingle gate (from GAME_FLAG_VISION_EVENT)
-    f32 mArtsIconTimer; // +0x264
-    u32 mLastArtsIconCursor; // +0x268: last matched arts-icon slot cursor
-    u32 mLastLevelIconCursor; // +0x26C: last matched level-icon cursor
+    u8 mJingleGate; // +0x260: no mark for a new tension (from GAME_FLAG_VISION_EVENT)
+    f32 mStatusIconTimer; // +0x264
+    u32 mLastDebuffIconCursor; // +0x268: status whose icon was shown last
+    u32 mLastBuffIconCursor; // +0x26C: status whose icon was shown last
 };
 
 // The cursor that picks a party member.
@@ -202,12 +202,13 @@ public:
     void reset();
 }; // size 0x30
 
-enum BpsSlotAnimMode {
-    BPS_SLOT_ANIM_MODE_PALETTE01 = 0,
-    BPS_SLOT_ANIM_MODE_PALETTE01_ALT = 1,
-    BPS_SLOT_ANIM_MODE_PALETTE2 = 2,
-    BPS_SLOT_ANIM_MODE_PALETTE34 = 3,
-    BPS_SLOT_ANIM_MODE_PALETTE34_ALT = 4
+// name-guess: levels of the tension, see CTensionGauge::mLevel. Two of them share a face at each end.
+enum BpsTension {
+    BPS_TENSION_LOWEST = 0,
+    BPS_TENSION_LOW = 1,
+    BPS_TENSION_NORMAL = 2,
+    BPS_TENSION_HIGH = 3,
+    BPS_TENSION_HIGHEST = 4
 };
 
 class CMenuBattlePlayerState : public IUIBattle,
@@ -229,15 +230,15 @@ public:
     u8 mSkipRender; // 0x7c9: cbRenderBefore early-out gate (skip render when nonzero)
     CPcSelectCursor01 mCursor; // 0x7cc
     void setSelectTarget(u8 target) { mCursor.setTarget(target); }
-    void BpsStateUpdateSlotArts(cf::CfObjectActor* actor, CMenuBattlePlayerStateSlot* slot);
+    void updateStatusIcons(cf::CfObjectActor* actor, CMenuBattlePlayerStateSlot* slot);
     void BpsStateActivateSlot(CMenuBattlePlayerStateSlot* slot, u32 index);
     void BpsStateRefreshSlot(CMenuBattlePlayerStateSlot* slot);
     // name-guesses
     void refreshLevelText(CMenuBattlePlayerStateSlot* slot);
     void refreshHpText(CMenuBattlePlayerStateSlot* slot);
-    void updateTensionGauge(CMenuBattlePlayerStateSlot* slot);
-    void updateHpGauge(CMenuBattlePlayerStateSlot* slot);
-    void selectSlotAnim(CMenuBattlePlayerStateSlot* slot, s32 mode);
+    void updateExpGauge(CMenuBattlePlayerStateSlot* slot);
+    void updateSkillGauge(CMenuBattlePlayerStateSlot* slot);
+    void selectFace(CMenuBattlePlayerStateSlot* slot, s32 tension);
     // Set by CUIBattleManager::releaseAll before the menu is unlinked.
     void setSkipRender();
 
@@ -245,7 +246,7 @@ public:
     static CMenuBattlePlayerState* create(CProcess* parent, CScn* scn);
     // The live battle player-state menu (spBpsState), or NULL.
     static CMenuBattlePlayerState* getInstance();
-    static void queueDamage(int id, u32 a, u32 b, u32 c);
+    static void queueReward(int id, u32 exp, u32 ap, u32 pp); // name-guess
 };
 
-struct CMenuBattleDamageQueue;
+struct CMenuBattleRewardQueue;

@@ -1411,19 +1411,19 @@ void CItemBoxLine::FormatName(u16 itemId, s8 count, u32 row) {
         u8 v = BdatGetU8Direct(::cf::CfBdat::getItmItemList(), "rankType", itemId);
         char* name = BdatTouchStringCell("MNU_item", "name", 0x1e - (v - 1));
         str.format("%s", name);
-        PaneMatSetTevColorsByName(mpLayout, buf, &itemBoxLine_pageLabelNeutralTop, &itemBoxLine_pageLabelNeutralBottom);
+        PaneMatSetTevColorsByName(mpLayout, buf, &itemBoxLine_pageLabelNeutralBlack, &itemBoxLine_pageLabelNeutralWhite);
     } else if (count > 0) {
         str.format("%d", count);
-        PaneMatSetTevColorsByName(mpLayout, buf, &itemBoxLine_pageLabelNeutralTop, &itemBoxLine_pageLabelNeutralBottom);
+        PaneMatSetTevColorsByName(mpLayout, buf, &itemBoxLine_pageLabelNeutralBlack, &itemBoxLine_pageLabelNeutralWhite);
     } else if (count == 0) {
         const char* s = "";
         str = s;
     } else if (count == -2) {
         str = getGemSlotMarkText();
-        PaneMatSetTevColorsByName(mpLayout, buf, &itemBoxLine_pageLabelSelectedTop, &itemBoxLine_pageLabelSelectedBottom);
+        PaneMatSetTevColorsByName(mpLayout, buf, &itemBoxLine_pageLabelSelectedBlack, &itemBoxLine_pageLabelSelectedWhite);
     } else if (count == -3) {
         str = getFixedGemMarkText();
-        PaneMatSetTevColorsByName(mpLayout, buf, &itemBoxLine_pageValueSelectedTop, &itemBoxLine_pageValueSelectedBottom);
+        PaneMatSetTevColorsByName(mpLayout, buf, &itemBoxLine_pageValueSelectedBlack, &itemBoxLine_pageValueSelectedWhite);
     } else {
         const char* s = "";
         str = s;
@@ -1568,10 +1568,10 @@ void CItemBoxLine::RefreshTabPanes() {
             sprintf(paneName, "txt_name%02d", i + 1);
             LayoutSetTextBoxFmtValue(mpLayout, paneName,
                           tabs->formatTabEntryName((u16)(mTopRow + i)), 0);
-            GXColorS10 nameTop = getTabTevColor(mpLayout, paneName, 0);
-            GXColorS10 nameBottom = getTabTevColor(mpLayout, paneName, 1);
-            name0.a = nameTop.a;
-            name1.a = nameBottom.a;
+            GXColorS10 nameBlack = getTabTevColor(mpLayout, paneName, 0);
+            GXColorS10 nameWhite = getTabTevColor(mpLayout, paneName, 1);
+            name0.a = nameBlack.a;
+            name1.a = nameWhite.a;
             PaneMatSetTevColorsByName(mpLayout, paneName, &name0, &name1);
             char* name = BdatTouchStringCell("MNU_item", "name", 3);
             u32 count = tabs->getTabEntryValue((u16)(mTopRow + i));
@@ -1579,10 +1579,10 @@ void CItemBoxLine::RefreshTabPanes() {
             sprintf(priceText, "%d%s", count, name);
             sprintf(paneName, "txt_buyvalue%02d", i + 1);
             LayoutSetTextBoxText(mpLayout, paneName, priceText, 0);
-            GXColorS10 valueTop = getTabTevColor(mpLayout, paneName, 0);
-            GXColorS10 valueBottom = getTabTevColor(mpLayout, paneName, 1);
-            value0.a = valueTop.a;
-            value1.a = valueBottom.a;
+            GXColorS10 valueBlack = getTabTevColor(mpLayout, paneName, 0);
+            GXColorS10 valueWhite = getTabTevColor(mpLayout, paneName, 1);
+            value0.a = valueBlack.a;
+            value1.a = valueWhite.a;
             PaneMatSetTevColorsByName(mpLayout, paneName, &value0, &value1);
         }
     }
@@ -1817,13 +1817,13 @@ void CItemBoxLine::ShowSlotCounts(u16 itemData) {
     LayoutSetTextBoxFmtValue(mpLayout, "txt_value22", "", 0);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_para24", "", 0);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_para25", "", 0);
-    PaneMatSetTevColorsByName(mpLayout, "txt_para01", &itemBoxLine_tabLabelNeutralTop, &itemBoxLine_tabLabelNeutralBottom);
-    PaneMatSetTevColorsByName(mpLayout, "txt_para10", &itemBoxLine_tabLabelNeutralTop, &itemBoxLine_tabLabelNeutralBottom);
-    PaneMatSetTevColorsByName(mpLayout, "txt_para11", &itemBoxLine_tabLabelNeutralTop, &itemBoxLine_tabLabelNeutralBottom);
-    PaneMatSetTevColorsByName(mpLayout, "txt_para04", &itemBoxLine_tabLabelNeutralTop, &itemBoxLine_tabLabelNeutralBottom);
-    PaneMatSetTevColorsByName(mpLayout, "txt_para08", &itemBoxLine_tabLabelNeutralTop, &itemBoxLine_tabLabelNeutralBottom);
-    PaneMatSetTevColorsByName(mpLayout, "txt_para22", &itemBoxLine_tabLabelSelectedTop, &itemBoxLine_tabLabelSelectedBottom);
-    PaneMatSetTevColorsByName(mpLayout, "txt_para23", &itemBoxLine_tabLabelSelectedTop, &itemBoxLine_tabLabelSelectedBottom);
+    PaneMatSetTevColorsByName(mpLayout, "txt_para01", &itemBoxLine_tabLabelNeutralBlack, &itemBoxLine_tabLabelNeutralWhite);
+    PaneMatSetTevColorsByName(mpLayout, "txt_para10", &itemBoxLine_tabLabelNeutralBlack, &itemBoxLine_tabLabelNeutralWhite);
+    PaneMatSetTevColorsByName(mpLayout, "txt_para11", &itemBoxLine_tabLabelNeutralBlack, &itemBoxLine_tabLabelNeutralWhite);
+    PaneMatSetTevColorsByName(mpLayout, "txt_para04", &itemBoxLine_tabLabelNeutralBlack, &itemBoxLine_tabLabelNeutralWhite);
+    PaneMatSetTevColorsByName(mpLayout, "txt_para08", &itemBoxLine_tabLabelNeutralBlack, &itemBoxLine_tabLabelNeutralWhite);
+    PaneMatSetTevColorsByName(mpLayout, "txt_para22", &itemBoxLine_tabLabelSelectedBlack, &itemBoxLine_tabLabelSelectedWhite);
+    PaneMatSetTevColorsByName(mpLayout, "txt_para23", &itemBoxLine_tabLabelSelectedBlack, &itemBoxLine_tabLabelSelectedWhite);
     BuildPageData(itemData);
 }
 
@@ -1907,13 +1907,13 @@ void CItemBoxLine::ShowSlotCounters(u16 itemData) {
     }
     LayoutSetTextBoxFmtValue(mpLayout, "txt_para25", name2, 0);
 
-    PaneMatSetTevColorsByName(mpLayout, "txt_para01", &itemBoxLine_tabLabelSelectedTop, &itemBoxLine_tabLabelSelectedBottom);
-    PaneMatSetTevColorsByName(mpLayout, "txt_para10", &itemBoxLine_tabLabelNeutralTop, &itemBoxLine_tabLabelNeutralBottom);
-    PaneMatSetTevColorsByName(mpLayout, "txt_para11", &itemBoxLine_tabLabelNeutralTop, &itemBoxLine_tabLabelNeutralBottom);
-    PaneMatSetTevColorsByName(mpLayout, "txt_para04", &itemBoxLine_tabLabelSelectedTop, &itemBoxLine_tabLabelSelectedBottom);
-    PaneMatSetTevColorsByName(mpLayout, "txt_para08", &itemBoxLine_tabLabelSelectedTop, &itemBoxLine_tabLabelSelectedBottom);
-    PaneMatSetTevColorsByName(mpLayout, "txt_para22", &itemBoxLine_tabLabelNeutralTop, &itemBoxLine_tabLabelNeutralBottom);
-    PaneMatSetTevColorsByName(mpLayout, "txt_para23", &itemBoxLine_tabLabelNeutralTop, &itemBoxLine_tabLabelNeutralBottom);
+    PaneMatSetTevColorsByName(mpLayout, "txt_para01", &itemBoxLine_tabLabelSelectedBlack, &itemBoxLine_tabLabelSelectedWhite);
+    PaneMatSetTevColorsByName(mpLayout, "txt_para10", &itemBoxLine_tabLabelNeutralBlack, &itemBoxLine_tabLabelNeutralWhite);
+    PaneMatSetTevColorsByName(mpLayout, "txt_para11", &itemBoxLine_tabLabelNeutralBlack, &itemBoxLine_tabLabelNeutralWhite);
+    PaneMatSetTevColorsByName(mpLayout, "txt_para04", &itemBoxLine_tabLabelSelectedBlack, &itemBoxLine_tabLabelSelectedWhite);
+    PaneMatSetTevColorsByName(mpLayout, "txt_para08", &itemBoxLine_tabLabelSelectedBlack, &itemBoxLine_tabLabelSelectedWhite);
+    PaneMatSetTevColorsByName(mpLayout, "txt_para22", &itemBoxLine_tabLabelNeutralBlack, &itemBoxLine_tabLabelNeutralWhite);
+    PaneMatSetTevColorsByName(mpLayout, "txt_para23", &itemBoxLine_tabLabelNeutralBlack, &itemBoxLine_tabLabelNeutralWhite);
     BuildPageData(itemData);
 }
 
@@ -2217,32 +2217,32 @@ bool CItemBoxLine::OnFileEvent(CEventFile* evt) {
         // Colours of the texts, taken from the layout.
         nw4r::lyt::Pane* labelPane = mpLayout->GetRootPane()->
                                        FindPaneByName("txt_para01", true);
-        GXColorS10 labelTop = PaneMatGetS16Quad(labelPane, 0);
-        itemBoxLine_tabLabelNeutralTop = labelTop;
-        GXColorS10 labelBottom = PaneMatGetS16Quad(labelPane, 1);
-        itemBoxLine_tabLabelNeutralBottom = labelBottom;
-        itemBoxLine_tabLabelSelectedTop.a = itemBoxLine_tabLabelNeutralTop.a;
-        itemBoxLine_tabLabelSelectedBottom.a = itemBoxLine_tabLabelNeutralBottom.a;
+        GXColorS10 labelBlack = PaneMatGetS16Quad(labelPane, 0);
+        itemBoxLine_tabLabelNeutralBlack = labelBlack;
+        GXColorS10 labelWhite = PaneMatGetS16Quad(labelPane, 1);
+        itemBoxLine_tabLabelNeutralWhite = labelWhite;
+        itemBoxLine_tabLabelSelectedBlack.a = itemBoxLine_tabLabelNeutralBlack.a;
+        itemBoxLine_tabLabelSelectedWhite.a = itemBoxLine_tabLabelNeutralWhite.a;
 
         nw4r::lyt::Pane* valuePane = mpLayout->GetRootPane()->
                                        FindPaneByName("txt_value02", true);
-        GXColorS10 valueTop = PaneMatGetS16Quad(valuePane, 0);
-        itemBoxLine_tabValueNeutralTop = valueTop;
-        GXColorS10 valueBottom = PaneMatGetS16Quad(valuePane, 1);
-        itemBoxLine_tabValueNeutralBottom = valueBottom;
-        itemBoxLine_tabValueSelectedTop.a = itemBoxLine_tabValueNeutralTop.a;
-        itemBoxLine_tabValueSelectedBottom.a = itemBoxLine_tabValueNeutralBottom.a;
+        GXColorS10 valueBlack = PaneMatGetS16Quad(valuePane, 0);
+        itemBoxLine_tabValueNeutralBlack = valueBlack;
+        GXColorS10 valueWhite = PaneMatGetS16Quad(valuePane, 1);
+        itemBoxLine_tabValueNeutralWhite = valueWhite;
+        itemBoxLine_tabValueSelectedBlack.a = itemBoxLine_tabValueNeutralBlack.a;
+        itemBoxLine_tabValueSelectedWhite.a = itemBoxLine_tabValueNeutralWhite.a;
 
         nw4r::lyt::Pane* pagePane = mpLayout->GetRootPane()->
                                        FindPaneByName("txt_num01", true);
-        GXColorS10 pageTop = PaneMatGetS16Quad(pagePane, 0);
-        itemBoxLine_pageLabelNeutralTop = pageTop;
-        GXColorS10 pageBottom = PaneMatGetS16Quad(pagePane, 1);
-        itemBoxLine_pageLabelNeutralBottom = pageBottom;
-        itemBoxLine_pageLabelSelectedTop.a = itemBoxLine_pageLabelNeutralTop.a;
-        itemBoxLine_pageLabelSelectedBottom.a = itemBoxLine_pageLabelNeutralBottom.a;
-        itemBoxLine_pageValueSelectedTop.a = itemBoxLine_pageLabelNeutralTop.a;
-        itemBoxLine_pageValueSelectedBottom.a = itemBoxLine_pageLabelNeutralBottom.a;
+        GXColorS10 pageBlack = PaneMatGetS16Quad(pagePane, 0);
+        itemBoxLine_pageLabelNeutralBlack = pageBlack;
+        GXColorS10 pageWhite = PaneMatGetS16Quad(pagePane, 1);
+        itemBoxLine_pageLabelNeutralWhite = pageWhite;
+        itemBoxLine_pageLabelSelectedBlack.a = itemBoxLine_pageLabelNeutralBlack.a;
+        itemBoxLine_pageLabelSelectedWhite.a = itemBoxLine_pageLabelNeutralWhite.a;
+        itemBoxLine_pageValueSelectedBlack.a = itemBoxLine_pageLabelNeutralBlack.a;
+        itemBoxLine_pageValueSelectedWhite.a = itemBoxLine_pageLabelNeutralWhite.a;
 
         mSelectCur = CCur18(CUICfManager::getArcResourceAccessor());
         mSelectCur.initLayout();
@@ -2304,21 +2304,21 @@ bool CItemBoxLine::OnFileEvent(CEventFile* evt) {
     return false;
 }
 
-// Colours of the texts.
-CColorS10 itemBoxLine_tabLabelNeutralTop(0);
-CColorS10 itemBoxLine_tabLabelNeutralBottom(0);
-CColorS10 itemBoxLine_tabLabelSelectedTop(0x80, 0x80, 0x80, 0);
-CColorS10 itemBoxLine_tabLabelSelectedBottom(0x80, 0x80, 0x80, 0);
-CColorS10 itemBoxLine_tabValueNeutralTop(0);
-CColorS10 itemBoxLine_tabValueNeutralBottom(0);
-CColorS10 itemBoxLine_tabValueSelectedTop(0xff, 0xff, 0xfa, 0);
-CColorS10 itemBoxLine_tabValueSelectedBottom(0x80, 0x80, 0x80, 0);
-CColorS10 itemBoxLine_pageLabelNeutralTop(0);
-CColorS10 itemBoxLine_pageLabelNeutralBottom(0);
-CColorS10 itemBoxLine_pageLabelSelectedTop(0x12, 0xa3, 0xe7, 0);
-CColorS10 itemBoxLine_pageLabelSelectedBottom(0xff, 0xff, 0xff, 0);
-CColorS10 itemBoxLine_pageValueSelectedTop(0xb3, 0x9, 0xc0, 0);
-CColorS10 itemBoxLine_pageValueSelectedBottom(0xff, 0xff, 0xff, 0);
+// Black and white of the texts. name-guess
+CColorS10 itemBoxLine_tabLabelNeutralBlack(0);
+CColorS10 itemBoxLine_tabLabelNeutralWhite(0);
+CColorS10 itemBoxLine_tabLabelSelectedBlack(0x80, 0x80, 0x80, 0);
+CColorS10 itemBoxLine_tabLabelSelectedWhite(0x80, 0x80, 0x80, 0);
+CColorS10 itemBoxLine_tabValueNeutralBlack(0);
+CColorS10 itemBoxLine_tabValueNeutralWhite(0);
+CColorS10 itemBoxLine_tabValueSelectedBlack(0xff, 0xff, 0xfa, 0);
+CColorS10 itemBoxLine_tabValueSelectedWhite(0x80, 0x80, 0x80, 0);
+CColorS10 itemBoxLine_pageLabelNeutralBlack(0);
+CColorS10 itemBoxLine_pageLabelNeutralWhite(0);
+CColorS10 itemBoxLine_pageLabelSelectedBlack(0x12, 0xa3, 0xe7, 0);
+CColorS10 itemBoxLine_pageLabelSelectedWhite(0xff, 0xff, 0xff, 0);
+CColorS10 itemBoxLine_pageValueSelectedBlack(0xb3, 0x9, 0xc0, 0);
+CColorS10 itemBoxLine_pageValueSelectedWhite(0xff, 0xff, 0xff, 0);
 
 // Message and skill tables of the menu BDAT files, set when the files load.
 BdatHeader* gItemBoxLineMnuItemMesATable;

@@ -79,7 +79,7 @@ void cf::CfObjectImplEne::updateState() {
         if (!(mActor->mActorFlags & cf::CActorParam::ACTOR_FLAG_OUT_OF_BATTLE)) syncOk = true;
     }
 
-    syncEffectState(syncOk);
+    applyHideWhenCulled(syncOk);
     if (syncOk != 0 || mDriver->mTarget[0] == 0) {
         if (mArrowEffect != 0) {
             mArrowEffect->Retire();

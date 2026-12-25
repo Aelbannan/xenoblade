@@ -26,7 +26,7 @@ public:
     virtual void cbRenderBefore(CScn* scene);
 
     void beginOpen();
-    void advancePhase();
+    void waitOpen();
     void handleInput();
     void markClosing();
 
@@ -42,9 +42,9 @@ public:
     u8 mState;                  // 0x6F8
     f32 mPartySelectWait;       // 0x6FC frames since the party select button was held, up to 10
 
-    enum State {
-        SHOP_BUY_STATE_OPEN_PHASE = 0,
-        SHOP_BUY_STATE_ADVANCE_PHASE = 1,
+    enum State { // name-guess
+        SHOP_BUY_STATE_BEGIN_OPEN = 0,
+        SHOP_BUY_STATE_WAIT_OPEN = 1,
         SHOP_BUY_STATE_HANDLE_INPUT = 2,
         SHOP_BUY_STATE_MARK_CLOSING = 3
     };

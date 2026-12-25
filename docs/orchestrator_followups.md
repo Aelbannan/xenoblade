@@ -8805,3 +8805,12 @@ anchors CfObjectActor_PoolAnchor and CfObjectImplMove_PoolFour.
 - No number is cast to a GX enumeration any more. `CDrawGX.cpp` named two wrong enumerators of the same value.
 - The compiler decides two spellings: `kind < ITEM_KIND_ARTS + 1` in `CItem.cpp` and the plain 0 beside `QUEST_STATE_FINISHED_A` in `code_8029DB60.cpp`.
 - Stays bare: tables from one number to another, steps of algorithms, camera flags, status ids and enemy families of unknown meaning.
+
+### Batch 170: a second reader for the doubtful names
+
+- 154 names that were wrong or empty say what the code does now. The largest groups: the "damage queue" of the battle screen shows the rewards after a battle (`CMenuBattleRewardQueue`), the Top/Bottom colours of the item boxes are the black and white colours of the texture stage, `visionSharedStateFlags` is the flag word of the play clock, an item box entry holds a skill and its rank.
+- `CErrMesSub.cpp` is `CViewBlockers.cpp`, `CErrMesEntry.hpp` is `CChainCamera.hpp`, after the classes in them.
+- `LODManager::handleViewUpdate(int)` was declared and never defined. It is gone.
+- Least certain: `gCfTPlayClockFlags`, `CVision::resumeBattle`, `stopPump`, `lastHitNumber`, the effect types `TYPE_VIEW_COPIES`, `TYPE_VIEW_BANDS`, `TYPE_VIEW_FAN`.
+- Kept: names of functions that exist twice in retail with the same body, `validateHeap` (no proven purpose), `getValue08` and its family, `isSpecialKind`, `unlockLevel7/10`, `mCarryArmFlag`.
+- Lead: `CUIErrMesWin.cpp` holds the methods of `CChainCamera`.

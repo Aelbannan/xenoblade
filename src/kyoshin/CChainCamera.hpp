@@ -31,5 +31,5 @@ struct CChainCamera {
     void startActionCamera(cf::CfObjectActor* owner);
 };
 
-// CErrMesSub.cpp
-int pickErrMesVoiceId(cf::CfObjectActor* a, cf::CfObjectActor* b, cf::CfObjectActor* c);
+// CViewBlockers.cpp
+int pickTargetChangeVoiceId(cf::CfObjectActor* enemy, cf::CfObjectActor* oldTarget, cf::CfObjectActor* newTarget);

@@ -33,7 +33,7 @@ public:
     virtual void cbRenderBefore(CScn* scene);
 
     void showHelp();
-    void advancePhase();
+    void waitOpen();
     void handleInput();
     void markClosing();
 

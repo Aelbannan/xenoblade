@@ -180,7 +180,7 @@ public:
     void eibPlayEntry();
     void eibCloseAnim();
     void eibSysWin1Done();
-    void closeEIBSortMenu();
+    void onEIBFileLoaded();
     void bindEIBCellTexture(u16 kind, CItemData* itemPtr,
                                                    u8 i, u32 useFixedPicture);
     void refreshEIBCellText(s8 v,
@@ -260,7 +260,7 @@ public:
     };
 };
 
-extern BdatHeader* equipItemBoxEquipListFilePtr;
+extern BdatHeader* equipItemBoxSkillTextTable;
 
 // A piece of equipment that findEIBEquipSlot searches for a crystal.
 struct CEquipItemBoxSlotDef {
@@ -275,30 +275,30 @@ struct CEquipItemBoxSlotDef {
 
 #include "kyoshin/KyoshinHeap.hpp"
 
-extern CColorS10 equipItemBox_sortMenuColorSrcTop;
-extern CColorS10 equipItemBox_sortMenuColorSrcBottom;
-extern CColorS10 equipItemBox_sortMenuTabNeutralTop;
-extern CColorS10 equipItemBox_sortMenuTabNeutralBottom;
-extern CColorS10 equipItemBox_sortMenuTabSelectedTop;
-extern CColorS10 equipItemBox_sortMenuTabSelectedBottom;
-extern CColorS10 equipItemBox_sortMenuTabColor2Top;
-extern CColorS10 equipItemBox_sortMenuTabColor2Bottom;
-extern CColorS10 equipItemBox_sortMenuTabColor3Top;
-extern CColorS10 equipItemBox_sortMenuTabColor3Bottom;
-extern CColorS10 equipItemBox_cellLabelNeutralTop;
-extern CColorS10 equipItemBox_cellLabelNeutralBottom;
-extern CColorS10 equipItemBox_cellLabelMutedTop;
-extern CColorS10 equipItemBox_cellLabelMutedBottom;
-extern CColorS10 equipItemBox_kind48LabelNeutralTop;
-extern CColorS10 equipItemBox_kind48LabelNeutralBottom;
-extern CColorS10 equipItemBox_kind48LabelMutedTop;
-extern CColorS10 equipItemBox_kind48LabelMutedBottom;
-extern CColorS10 equipItemBox_sortOptionLabelNeutralTop;
-extern CColorS10 equipItemBox_sortOptionLabelNeutralBottom;
-extern CColorS10 equipItemBox_sortOptionLabelSelectedTop;
-extern CColorS10 equipItemBox_sortOptionLabelSelectedBottom;
-extern CColorS10 equipItemBox_sortOptionLabelAltTop;
-extern CColorS10 equipItemBox_sortOptionLabelAltBottom;
+extern CColorS10 equipItemBox_sortMenuColorSrcBlack;
+extern CColorS10 equipItemBox_sortMenuColorSrcWhite;
+extern CColorS10 equipItemBox_sortMenuTabNeutralBlack;
+extern CColorS10 equipItemBox_sortMenuTabNeutralWhite;
+extern CColorS10 equipItemBox_sortMenuTabSelectedBlack;
+extern CColorS10 equipItemBox_sortMenuTabSelectedWhite;
+extern CColorS10 equipItemBox_sortMenuTabColor2Black;
+extern CColorS10 equipItemBox_sortMenuTabColor2White;
+extern CColorS10 equipItemBox_sortMenuTabColor3Black;
+extern CColorS10 equipItemBox_sortMenuTabColor3White;
+extern CColorS10 equipItemBox_cellLabelNeutralBlack;
+extern CColorS10 equipItemBox_cellLabelNeutralWhite;
+extern CColorS10 equipItemBox_cellLabelMutedBlack;
+extern CColorS10 equipItemBox_cellLabelMutedWhite;
+extern CColorS10 equipItemBox_kind48LabelNeutralBlack;
+extern CColorS10 equipItemBox_kind48LabelNeutralWhite;
+extern CColorS10 equipItemBox_kind48LabelMutedBlack;
+extern CColorS10 equipItemBox_kind48LabelMutedWhite;
+extern CColorS10 equipItemBox_sortOptionLabelNeutralBlack;
+extern CColorS10 equipItemBox_sortOptionLabelNeutralWhite;
+extern CColorS10 equipItemBox_sortOptionLabelSelectedBlack;
+extern CColorS10 equipItemBox_sortOptionLabelSelectedWhite;
+extern CColorS10 equipItemBox_sortOptionLabelAltBlack;
+extern CColorS10 equipItemBox_sortOptionLabelAltWhite;
 
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 

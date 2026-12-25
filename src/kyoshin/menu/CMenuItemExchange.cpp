@@ -30,7 +30,7 @@ CMenuItemExchange::CMenuItemExchange(CScn* scene, u32 pageId)
     : mScene(scene), mPageId(pageId), mBgTex(0), mTitleAHelp(NULL, 0), mItemBoxLine(0, 0),
       mItemBoxGrid(0, 0, 0, 1) {
     mPartyCursorOffFrames = 0.0f;
-    mFadeFrames = 0.0f;
+    mGridWaitFrames = 0.0f;
     mPhase = ITEM_EXCHANGE_PHASE_LOAD;
     sItemExTabMode = 0;
 }
@@ -83,15 +83,15 @@ void CMenuItemExchange::Move() {
     if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING))
         return;
     switch (mPhase) {
-    case ITEM_EXCHANGE_PHASE_LOAD: Phase0Load(); break;
-    case ITEM_EXCHANGE_PHASE_GATE_FROM_1: GateFrom1(); break;
-    case ITEM_EXCHANGE_PHASE_IDLE: Phase2Idle(); break;
-    case ITEM_EXCHANGE_PHASE_GATE_FROM_3: markClosing(); break;
-    case ITEM_EXCHANGE_PHASE_FADE: Phase4Fade(); break;
-    case ITEM_EXCHANGE_PHASE_GATE_FROM_5: GateFrom5(); break;
-    case ITEM_EXCHANGE_PHASE_INPUT: Phase6Input(); break;
-    case ITEM_EXCHANGE_PHASE_ENTRY: Phase7Entry(); break;
-    case ITEM_EXCHANGE_PHASE_GATE_FROM_8: GateFrom8(); break;
+    case ITEM_EXCHANGE_PHASE_LOAD: beginOpen(); break;
+    case ITEM_EXCHANGE_PHASE_WAIT_OPEN: waitOpen(); break;
+    case ITEM_EXCHANGE_PHASE_LIST_INPUT: handleListInput(); break;
+    case ITEM_EXCHANGE_PHASE_WAIT_CLOSE: waitClose(); break;
+    case ITEM_EXCHANGE_PHASE_OPEN_GRID: openGrid(); break;
+    case ITEM_EXCHANGE_PHASE_WAIT_GRID: waitGridOpen(); break;
+    case ITEM_EXCHANGE_PHASE_GRID_INPUT: handleGridInput(); break;
+    case ITEM_EXCHANGE_PHASE_REOPEN_LIST: reopenList(); break;
+    case ITEM_EXCHANGE_PHASE_WAIT_REOPEN: waitListReopen(); break;
     }
     mBgTex.update();
     mItemBoxLine.UpdateStates();
@@ -130,29 +130,28 @@ bool CMenuItemExchange::isCreated() { return sInstance != NULL; }
 
 int CMenuItemExchange::getTabMode() { return sItemExTabMode; }
 
-void CMenuItemExchange::Phase0Load() {
+void CMenuItemExchange::beginOpen() {
     if (mBgTex.isLoaded() != 0 &&
         mTitleAHelp.isInitialized() != 0 &&
         mItemBoxLine.IsReady() != 0) {
         mTitleAHelp.beginOpen();
         mItemBoxLine.OpenLine();
         mItemBoxGrid.LoadItemBoxFiles();
-        mPhase = ITEM_EXCHANGE_PHASE_GATE_FROM_1;
+        mPhase = ITEM_EXCHANGE_PHASE_WAIT_OPEN;
         playUISound(0x6d);
     }
 }
 
-/* Exchange-menu phase gate: once the title/help bar is idle and the item-box
- * line is ready, advance the menu to phase 2 (mPhase). */
-void CMenuItemExchange::GateFrom1() {
+// Starts the input once the list is open.
+void CMenuItemExchange::waitOpen() {
     if (mTitleAHelp.isIdle() != 0 &&
         mItemBoxLine.IsIdle() != 0) {
-        mPhase = ITEM_EXCHANGE_PHASE_IDLE;
+        mPhase = ITEM_EXCHANGE_PHASE_LIST_INPUT;
     }
 }
 
 // Input in the list of kinds. The trigger or shoulder buttons change the character of the info window.
-void CMenuItemExchange::Phase2Idle() {
+void CMenuItemExchange::handleListInput() {
     if (CMenuTutorial::isCreated() != 0) {
         return;
     }
@@ -176,8 +175,8 @@ void CMenuItemExchange::Phase2Idle() {
             if (mItemBoxLine.IsItemChosen() != 0) {
                 mTitleAHelp.markReplayClose();
                 mItemBoxLine.LeaveState3();
-                mFadeFrames = 0.0f;
-                mPhase = ITEM_EXCHANGE_PHASE_FADE;
+                mGridWaitFrames = 0.0f;
+                mPhase = ITEM_EXCHANGE_PHASE_OPEN_GRID;
             }
         } else if ((pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_CLASSIC_B) != 0) {
             if (mItemBoxLine.IsBusy() != 0) {
@@ -185,7 +184,7 @@ void CMenuItemExchange::Phase2Idle() {
             } else {
                 mTitleAHelp.beginClose();
                 mItemBoxLine.LeaveState3();
-                mPhase = ITEM_EXCHANGE_PHASE_GATE_FROM_3;
+                mPhase = ITEM_EXCHANGE_PHASE_WAIT_CLOSE;
             }
         } else if ((pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0) {
             mItemBoxLine.CursorPageBack();
@@ -219,8 +218,8 @@ void CMenuItemExchange::Phase2Idle() {
             if (mItemBoxLine.IsItemChosen() != 0) {
                 mTitleAHelp.markReplayClose();
                 mItemBoxLine.LeaveState3();
-                mFadeFrames = 0.0f;
-                mPhase = ITEM_EXCHANGE_PHASE_FADE;
+                mGridWaitFrames = 0.0f;
+                mPhase = ITEM_EXCHANGE_PHASE_OPEN_GRID;
             }
         } else if ((pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_CORE_B) != 0) {
             if (mItemBoxLine.IsBusy() != 0) {
@@ -228,7 +227,7 @@ void CMenuItemExchange::Phase2Idle() {
             } else {
                 mTitleAHelp.beginClose();
                 mItemBoxLine.LeaveState3();
-                mPhase = ITEM_EXCHANGE_PHASE_GATE_FROM_3;
+                mPhase = ITEM_EXCHANGE_PHASE_WAIT_CLOSE;
             }
         } else if ((pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0) {
             mItemBoxLine.CursorPageBack();
@@ -249,9 +248,8 @@ void CMenuItemExchange::Phase2Idle() {
     mTitleAHelp.layoutHelpRow(focus);
 }
 
-/* Exchange-menu phase gate: idle title/help bar plus ready item-box grid
- * advances the menu to phase 1 (mPhase). */
-void CMenuItemExchange::markClosing() {
+// Removes the menu once everything is closed.
+void CMenuItemExchange::waitClose() {
     if (mTitleAHelp.isIdle() != 0 &&
         mItemBoxLine.IsIdle() != 0 &&
         mItemBoxGrid.IsIdle() != 0) {
@@ -259,35 +257,35 @@ void CMenuItemExchange::markClosing() {
     }
 }
 
-void CMenuItemExchange::Phase4Fade() {
+// Opens the grid for the kind that was picked, once the list is closed.
+void CMenuItemExchange::openGrid() {
     if (mTitleAHelp.isIdle() != 0 &&
         mItemBoxLine.IsIdle() != 0 &&
         mItemBoxGrid.IsItemBoxReady() != 0) {
-        mFadeFrames += 1.0f;
+        mGridWaitFrames += 1.0f;
         // A greater-than here gives other code.
-        if (!(mFadeFrames <= 1.0f)) {
-            mFadeFrames = 0.0f;
+        if (!(mGridWaitFrames <= 1.0f)) {
+            mGridWaitFrames = 0.0f;
             mTitleAHelp.layoutHelpRow(mItemBoxGrid.GetPromptState());
             mItemBoxGrid.SetExchangeItem(mItemBoxLine.TouchTabEntryItem());
             mTitleAHelp.reopenFromClose();
             mItemBoxGrid.InitItemDisplay();
-            mPhase = ITEM_EXCHANGE_PHASE_GATE_FROM_5;
+            mPhase = ITEM_EXCHANGE_PHASE_WAIT_GRID;
             playUISound(0x6d);
         }
     }
 }
 
-/* Exchange-menu phase gate: idle title/help bar plus ready item-box grid
- * advances the menu to phase 6 (mPhase). */
-void CMenuItemExchange::GateFrom5() {
+// Starts the input in the grid once it is open.
+void CMenuItemExchange::waitGridOpen() {
     if (mTitleAHelp.isIdle() != 0 &&
         mItemBoxGrid.IsIdle() != 0) {
-        mPhase = ITEM_EXCHANGE_PHASE_INPUT;
+        mPhase = ITEM_EXCHANGE_PHASE_GRID_INPUT;
     }
 }
 
 // Input in the grid.
-void CMenuItemExchange::Phase6Input() {
+void CMenuItemExchange::handleGridInput() {
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
     u32 select;
     u32 cancel;
@@ -326,7 +324,7 @@ void CMenuItemExchange::Phase6Input() {
                    mItemBoxGrid.IsSubWinActive() == 0) {
             mTitleAHelp.markReplayClose();
             mItemBoxGrid.AdvanceBoxState();
-            mPhase = ITEM_EXCHANGE_PHASE_ENTRY;
+            mPhase = ITEM_EXCHANGE_PHASE_REOPEN_LIST;
         }
     } else if (left != 0) {
         mItemBoxGrid.GridMoveCursorLeft();
@@ -348,33 +346,30 @@ void CMenuItemExchange::Phase6Input() {
         sItemExTabMode = mItemBoxGrid.GetsPresent();
         mTitleAHelp.beginClose();
         mItemBoxGrid.AdvanceBoxState();
-        mPhase = ITEM_EXCHANGE_PHASE_GATE_FROM_3;
+        mPhase = ITEM_EXCHANGE_PHASE_WAIT_CLOSE;
     }
     if (mItemBoxGrid.HasNothingToExchange() != 0) {
         mTitleAHelp.markReplayClose();
         mItemBoxGrid.AdvanceBoxState();
-        mPhase = ITEM_EXCHANGE_PHASE_ENTRY;
+        mPhase = ITEM_EXCHANGE_PHASE_REOPEN_LIST;
     }
 }
 
-/* Phase-8 entry: once the title/help bar is idle and the item-box grid is
- * ready, reset the help bar to mode 0, stop its animation, finish the line
- * load and advance the menu to phase 8 (mPhase). */
-void CMenuItemExchange::Phase7Entry() {
+// Opens the list again once the grid is closed.
+void CMenuItemExchange::reopenList() {
     if (mTitleAHelp.isIdle() != 0 &&
         mItemBoxGrid.IsIdle() != 0) {
         mTitleAHelp.layoutHelpRow(0);
         mTitleAHelp.reopenFromClose();
         mItemBoxLine.OpenLine();
-        mPhase = ITEM_EXCHANGE_PHASE_GATE_FROM_8;
+        mPhase = ITEM_EXCHANGE_PHASE_WAIT_REOPEN;
     }
 }
 
-/* Exchange-menu phase gate: twin of GateFrom1 (idle help bar + ready
- * item-box line) advancing the menu to phase 2. */
-void CMenuItemExchange::GateFrom8() {
+// Starts the input once the list is open again.
+void CMenuItemExchange::waitListReopen() {
     if (mTitleAHelp.isIdle() != 0 &&
         mItemBoxLine.IsIdle() != 0) {
-        mPhase = ITEM_EXCHANGE_PHASE_IDLE;
+        mPhase = ITEM_EXCHANGE_PHASE_LIST_INPUT;
     }
 }

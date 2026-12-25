@@ -35,7 +35,7 @@ cf::CChainState::CChainState() {
 // Ends the turn at once.
 void cf::CChainState::reset() {
     if (mState != STATE_IDLE) {
-        visionSharedStateFlags &= (u8)~PLAY_CLOCK_PAUSED;
+        gCfTPlayClockFlags &= (u8)~PLAY_CLOCK_PAUSED;
         mChainTime.reset();
         mWave.clear();
     }
@@ -68,7 +68,7 @@ void cf::CChainState::update() {
     if (changed) {
         setActive(0);
         if (mState != STATE_IDLE) {
-            visionSharedStateFlags &= (u8)~PLAY_CLOCK_PAUSED;
+            gCfTPlayClockFlags &= (u8)~PLAY_CLOCK_PAUSED;
             mChainTime.reset();
             mWave.clear();
         }
@@ -238,7 +238,7 @@ void cf::CChainState::advance() {
     }
     case STATE_END:
         this->setActive(0);
-        visionSharedStateFlags &= (u8)~PLAY_CLOCK_PAUSED;
+        gCfTPlayClockFlags &= (u8)~PLAY_CLOCK_PAUSED;
         this->mChainTime.mTimeScale = 1.0f;
         this->mChainTime.mShowEffect = 0;
         this->mChainTime.mIsChanged = 1;
@@ -335,7 +335,7 @@ int cf::CChainState::start(cf::CfObjectActor* caller, cf::CfObjectActor* actor, 
     mCaller = caller;
     mActor = actor;
     mTargetId = targetId;
-    visionSharedStateFlags |= PLAY_CLOCK_PAUSED;
+    gCfTPlayClockFlags |= PLAY_CLOCK_PAUSED;
     mChainTime.start((caller->mKindFlags >> 1) & 1);
     mChainTime.mTimeScale = 0.0f;
     mChainTime.mShowEffect = 1;

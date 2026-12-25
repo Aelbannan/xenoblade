@@ -27,7 +27,7 @@ public:
 
     // Phase handlers referenced by Move() before their definitions below.
     void show();
-    void waitReady();
+    void waitOpen();
     void handleInput();
     void finish();
     static CMenuKizunaTalkList* sInstance;
@@ -38,11 +38,11 @@ public:
     CKizunaTalkList mKizunaTalkList; // 0xB8
     u8 mState;                       // 0x154C
 
-    enum State {
+    enum State { // name-guess
         KIZUNA_TALK_LIST_STATE_SHOW = 0,
-        KIZUNA_TALK_LIST_STATE_READY = 1,
+        KIZUNA_TALK_LIST_STATE_WAIT_OPEN = 1,
         KIZUNA_TALK_LIST_STATE_INPUT = 2,
-        KIZUNA_TALK_LIST_STATE_PHASE3_FLAG = 3,
+        KIZUNA_TALK_LIST_STATE_FINISH = 3,
         KIZUNA_TALK_LIST_STATE_CLOSED = 4
     };
 };

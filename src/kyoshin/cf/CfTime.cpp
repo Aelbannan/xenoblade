@@ -14,7 +14,7 @@ u32 gCfTEventFrameCounter;
 f32 gCfTPlayClockSeconds;
 f32 gCfTPlayClockPrevSeconds;
 f32 gCfTPlayClockRemainder;
-u8 visionSharedStateFlags;
+u8 gCfTPlayClockFlags;
 u32 gCfTClockDisplayFrame;
 CfFrameTimer gCfTFrameTimer;
 f32 gCfTPlayRate = 1.0f;
@@ -28,16 +28,16 @@ float getPlayClockRate() { return gCfTPlayRate; }
 
 void setPlayClockPal(int isPal) {
     if (isPal != 0) {
-        unsigned char val = visionSharedStateFlags;
+        unsigned char val = gCfTPlayClockFlags;
         float rate = 1.2f;
         val |= PLAY_CLOCK_PAL;
-        visionSharedStateFlags = val;
+        gCfTPlayClockFlags = val;
         gCfTPlayRate = rate;
     } else {
-        unsigned char val = visionSharedStateFlags;
+        unsigned char val = gCfTPlayClockFlags;
         float rate = 1.0f;
         val &= PLAY_CLOCK_PAL;
-        visionSharedStateFlags = val;
+        gCfTPlayClockFlags = val;
         gCfTPlayRate = rate;
     }
 }
@@ -60,7 +60,7 @@ void updatePlayClock() {
     if (cf::CfRes::getScene()) {
         gCfTPlayRate = cf::CfRes::getScene()->getFrameDelta();
     }
-    int paused = visionSharedStateFlags & PLAY_CLOCK_PAUSED;
+    int paused = gCfTPlayClockFlags & PLAY_CLOCK_PAUSED;
     float oldClock = gCfTPlayClockSeconds;
     gCfTPlayClockPrevSeconds = oldClock;
     if (!paused) {
@@ -284,7 +284,7 @@ void resetEventClock() {
     gCfTPlayClockRemainder = 0.0f;
     gCfTCalendarDay = 1;
     gCfTCalendarYear = 1;
-    visionSharedStateFlags = 0;
+    gCfTPlayClockFlags = 0;
     timer.min = 0;
     timer.subsec = 0;
     timer.sec = 0;

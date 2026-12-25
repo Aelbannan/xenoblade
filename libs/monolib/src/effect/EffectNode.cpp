@@ -138,55 +138,55 @@ void EffectNode::renderDispatch(CResEntry* res) {
     GXClearVtxDesc();
     CEffectObj* t = mOwner;
     switch (t->mType) {
-    case 8: {
+    case CEffectObj::TYPE_TRAIL: {
         pushPolyPass();
         for (EffectScene* node = fetchHeadNode(); node != 0; node = stepNextNode()) {
-            node->renderType8Trail(res);
+            node->renderTrail(res);
         }
         break;
     }
-    case 0xc: {
+    case CEffectObj::TYPE_MARKER: {
         setSwapMode(mSchedule->mColorChannel);
         pushEffectFog(0);
         EffFxResetPlacerColors();
         for (EffectScene* node = fetchHeadNode(); node != 0; node = stepNextNode()) {
-            node->renderTypeCWalk(res);
+            node->renderMarker(res);
         }
         break;
     }
-    case 5: {
+    case CEffectObj::TYPE_VIEW_BANDS: {
         setSwapMode(mSchedule->mColorChannel);
         pushEffectFog(0);
         EffFxResetPlacerColors();
         for (EffectScene* node = fetchHeadNode(); node != 0; node = stepNextNode()) {
-            node->renderType5Walk(res);
+            node->renderViewBands(res);
         }
         break;
     }
-    case 6: {
+    case CEffectObj::TYPE_VIEW_FAN: {
         setSwapMode(mSchedule->mColorChannel);
         pushEffectFog(0);
         EffFxResetPlacerColors();
         for (EffectScene* node = fetchHeadNode(); node != 0; node = stepNextNode()) {
-            node->renderType6Walk(res);
+            node->renderViewFan(res);
         }
         break;
     }
-    case 4: {
+    case CEffectObj::TYPE_VIEW_COPIES: {
         setSwapMode(mSchedule->mColorChannel);
         pushEffectFog(0);
         EffFxResetPlacerColors();
         for (EffectScene* node = fetchHeadNode(); node != 0; node = stepNextNode()) {
-            node->renderType4Walk(res);
+            node->renderViewCopies(res);
         }
         break;
     }
-    case 7: {
+    case CEffectObj::TYPE_SCREEN_TINT: {
         setSwapMode(mSchedule->mColorChannel);
         pushEffectFog(0);
         EffFxResetPlacerColors();
         for (EffectScene* node = fetchHeadNode(); node != 0; node = stepNextNode()) {
-            node->renderType7Walk(res);
+            node->renderScreenTint(res);
         }
         break;
     }

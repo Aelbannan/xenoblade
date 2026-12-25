@@ -746,7 +746,7 @@ ml::CVec3 cf::CfCamFollow::localToWorld(const ml::CVec3& pos) {
 bool cf::CfCam::isModeOff() {
     return testFlag(CAM_NO_PAD_X | CAM_NO_PAD_Y) == 0;
 }
-int cf::CfCam::testFlag100() { return testFlag(CAM_KEEP_DIRECTION); }
+int cf::CfCam::keepsDirection() { return testFlag(CAM_KEEP_DIRECTION); }
 // Fill the position history with one position.
 void cf::CfCamFollow::resetHistory(const ml::CVec3* src) {
     mHistoryIndex = 0;
@@ -1296,7 +1296,7 @@ void cf::CfCamFollow::blendCamHistory(float argF, ml::CVec3* outPos, ml::CVec3* 
         resetHistory(target);
     } else {
         // Remote-pad active or gate set -> ramp the step counter up, else decay it.
-        if (this->isModeOff() || this->testFlag100() ||
+        if (this->isModeOff() || this->keepsDirection() ||
             this->testFollowFlag(FOLLOW_PUSHED)) {
             if (mTrackCount < (int)cfCamTrackFrames) {
                 mTrackCount++;
@@ -1403,7 +1403,7 @@ void cf::CfCamFollow::blendCamHistory(float argF, ml::CVec3* outPos, ml::CVec3* 
             mBlendLookat.x = target->x * (1.0f - t) + work.x * t;
             mBlendLookat.z = target->z * (1.0f - t) + work.z * t;
             mBlendLookat.y = diff64.y * w + mBlendLookat.y;
-        } else if (this->isModeOff() || this->testFlag100() ||
+        } else if (this->isModeOff() || this->keepsDirection() ||
                    this->testFollowFlag(FOLLOW_PUSHED)) {
             // Remote pad active: track the target directly on x/z.
             mBlendLookat.x = target->x;
@@ -1441,7 +1441,7 @@ int cf::CfCamFollow::readPadInput(ml::CVec3* lookat, float* out1, float* out2) {
         } else {
             this->clearFlag(0x1000000);
         }
-        if (this->testFlag100() == 0) {
+        if (this->keepsDirection() == 0) {
             if (this->testFlag(CAM_NO_PAD_X) == 0) {
                 if (camPadIsRightHeld(this) != 0) {
                     *out1 = this->testFlag(CAM_INVERT_X) != 0
@@ -2323,7 +2323,7 @@ bool cf::CfCamFollow::trackSlope(ml::CVec3* target) {
         return far;
     }
 
-    bool manual = this->isModeOff() || this->testFlag100() ||
+    bool manual = this->isModeOff() || this->keepsDirection() ||
                   this->testFollowFlag(FOLLOW_PUSHED) != 0;
     if (manual) {
         if (mTargetObj != 0) {

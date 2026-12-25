@@ -152,7 +152,7 @@ public:
     void moveIdle();
     void moveSetCaption();
     void moveResetFx();
-    u32 windowGate();
+    u32 checkInterrupt();
     int padConfirm();
     s32 isMoveHook();
     void updateStream();

@@ -264,7 +264,7 @@ void CTaskGame::moveFadeOut() {
 // Show the first strap picture for five seconds, or go to the title screen when gMoveHookFlag is set.
 void CTaskGame::movePrepFade() {
     mBootFrames++;
-    if (windowGate() == 0) {
+    if (checkInterrupt() == 0) {
         mWaitFrames = CDeviceVI::getTargetFramerate() * 5;
         mMoveFunc = &CTaskGame::moveFadeTick;
         mStrapPicB->mRenderActive = 0;
@@ -279,7 +279,7 @@ void CTaskGame::movePrepFade() {
 // second picture follows.
 void CTaskGame::moveFadeTick() {
     mBootFrames++;
-    if (windowGate() != 0) {
+    if (checkInterrupt() != 0) {
         return;
     }
     mWaitFrames--;
@@ -301,7 +301,7 @@ void CTaskGame::moveFadeTick() {
 // Fade the first strap picture out and the second one in.
 void CTaskGame::movePrepDual() {
     mBootFrames++;
-    if (windowGate() == 0) {
+    if (checkInterrupt() == 0) {
         mWaitFrames = CDeviceVI::getTargetFramerate() * 5;
         mMoveFunc = &CTaskGame::moveWaitPad;
         mStrapPicA->mRenderActive = 0;
@@ -315,7 +315,7 @@ void CTaskGame::movePrepDual() {
 // Second strap picture: a button ends it. Without one both pictures are shown twice.
 void CTaskGame::moveWaitPad() {
     mBootFrames++;
-    if (windowGate() != 0) {
+    if (checkInterrupt() != 0) {
         return;
     }
     mWaitFrames--;
@@ -344,7 +344,7 @@ void CTaskGame::moveWaitPad() {
 // save data checks.
 void CTaskGame::moveTeardown() {
     mBootFrames++;
-    if (windowGate() != 0) {
+    if (checkInterrupt() != 0) {
         return;
     }
     mWaitFrames--;
@@ -593,7 +593,7 @@ void CTaskGame::moveShowTitle() {
     CDeviceFile::setDriveCheck(1);
     mFlags.reset(FLAG_CHECKING_SAVES);
     gMoveHookFlag = 1;
-    if (windowGate() == 0) {
+    if (checkInterrupt() == 0) {
         if (mStrapPicA != 0) {
             mStrapPicA->SetRemove();
             mStrapPicA = 0;
@@ -617,7 +617,7 @@ void CTaskGame::moveShowTitle() {
 // Title screen: start its music, and leave when the menu has a selection.
 void CTaskGame::moveTitleTick() {
     mFlags.set(FLAG_TITLE_SHOWN);
-    if (windowGate() == 0) {
+    if (checkInterrupt() == 0) {
         if (mReqMapId == 0 && isStreamOpen() == 0 && cf::CTaskREvtSequence::isStarted() != 0) {
             openStream(0, "snd/adx/e02_loop.adx", 1.0f, mScene->getBaseHandle(), 0, 1, 0);
         }
@@ -669,7 +669,7 @@ void CTaskGame::moveLoadCaption() {
 }
 // Load menu closed: fade back to the title screen.
 void CTaskGame::moveAfterSave() {
-    if (windowGate() != 0) {
+    if (checkInterrupt() != 0) {
         return;
     }
     if (CMenuSave::isCreated() != 0) {
@@ -690,7 +690,7 @@ void CTaskGame::moveAfterSave() {
 }
 // Option menu closed: fade back to the title screen.
 void CTaskGame::moveAfterOpt() {
-    if (windowGate() != 0) {
+    if (checkInterrupt() != 0) {
         return;
     }
     if (CMenuOption::isCreated() != 0) {
@@ -854,7 +854,8 @@ void CTaskGame::requestGameExit() {
     mMoveFunc = &CTaskGame::moveSetCaption;
 }
 // Whether the game leaves the current step: a reset, or another mission was requested. Ends the mission task then.
-u32 CTaskGame::windowGate() {
+// name-guess
+u32 CTaskGame::checkInterrupt() {
     if (isExiting() != 0) {
         if (mEvt != nullptr) {
             mEvt->teardownSeq();

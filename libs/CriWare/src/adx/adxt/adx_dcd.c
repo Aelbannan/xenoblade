@@ -49,13 +49,13 @@ typedef struct ADXINFO_AINF { /* name-guess */
 // Coefficients of the prediction filter for a high-pass frequency
 void ADX_GetCoefficient(int highpass_frequency, int sample_rate, s16* coef1_ptr, s16* coef2_ptr)
 {
-    float f21;
-    float f20;
+    float sqrt2SubCos;
+    float sqrt2Sub1;
     float r;
-    f21 = (float)cos((6.2831855f * highpass_frequency) / sample_rate);
-    f21 = (float)sqrt(2.0) - f21;
-    f20 = (float)sqrt(2.0) - 1.0f;
-    r = (f21 - (float)sqrt((f21 + f20) * (f21 - f20))) / f20;
+    sqrt2SubCos = (float)cos((6.2831855f * highpass_frequency) / sample_rate);
+    sqrt2SubCos = (float)sqrt(2.0) - sqrt2SubCos;
+    sqrt2Sub1 = (float)sqrt(2.0) - 1.0f;
+    r = (sqrt2SubCos - (float)sqrt((sqrt2SubCos + sqrt2Sub1) * (sqrt2SubCos - sqrt2Sub1))) / sqrt2Sub1;
     *coef1_ptr = (s16)(4096.0f * (2.0f * r));
     *coef2_ptr = (s16)(4096.0f * (-r * r));
 }

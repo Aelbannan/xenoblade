@@ -24,7 +24,6 @@ typedef struct ADXPD {
     s16  dly[2][2];        /* 0x28 previous-sample history per channel */
     s16  coef[2];          /* 0x30 ADPCM coefficients */
     s16  extPrm[3];        /* 0x34 decode keys k0, km, ka */
-    s16  field_0x3a;       /* 0x3a */
 } ADXPD;                   /* 0x3c */
 
 /* adx_xpnd.c */

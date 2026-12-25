@@ -44,16 +44,16 @@ void ADXERR_CallErrFunc1_(const char* msg) {
     SVM_CallErr(adxerr_msg);
 }
 
-// Report a two-part error message (a and b concatenated into the work buffer).
+// Report a two-part error message (msg1 and msg2 concatenated into the work buffer).
 // Same dispatch as ADXERR_CallErrFunc1_; NULL in either part yields "Error".
-void ADXERR_CallErrFunc2_(const char* a, const char* b) {
-    if (!a || !b) {
+void ADXERR_CallErrFunc2_(const char* msg1, const char* msg2) {
+    if (!msg1 || !msg2) {
         SVM_CallErr(adxerr_default_message);
         return;
     }
 
-    CRICRW_Strncpy(adxerr_msg, sizeof(adxerr_msg), a, 0xFF);
-    CRICRW_Strncat(adxerr_msg, sizeof(adxerr_msg), b, 0xFF);
+    CRICRW_Strncpy(adxerr_msg, sizeof(adxerr_msg), msg1, 0xFF);
+    CRICRW_Strncat(adxerr_msg, sizeof(adxerr_msg), msg2, 0xFF);
 
     if (adxerr_func) {
         adxerr_func(adxerr_obj, adxerr_msg);
@@ -89,12 +89,12 @@ void ADXERR_ItoA(s32 value, char* dst, s32 buf_size) {
 }
 
 // Formats two integers separated by the " " behind "Error" in adxerr_default_message
-void ADXERR_ItoA2(s32 a, s32 b, char* buf, s32 buf_size) {
-    ADXERR_ItoA(a, buf, buf_size);
+void ADXERR_ItoA2(s32 val1, s32 val2, char* buf, s32 buf_size) {
+    ADXERR_ItoA(val1, buf, buf_size);
 
     CRICRW_Strncat(buf, buf_size, adxerr_default_message + 6, buf_size - (s32)strlen(buf) - 1);
 
-    ADXERR_ItoA(b, buf + (s32)strlen(buf), 4 - (s32)strlen(buf));
+    ADXERR_ItoA(val2, buf + (s32)strlen(buf), 4 - (s32)strlen(buf));
 }
 
 /* Generic ADXERR message ("Error", plus the " " separator). */

@@ -165,7 +165,7 @@ u32 mwsfd_init_cnt = 0;
 s32 mwsfd_init_flag = 0;
 SfdTraceCtx* gpMwPlyTraceCb = NULL;
 MWSFDLibWork mwsfd_libwork = {0};
-static const void* cri_verstr_ptr = NULL;
+static const char* cri_verstr_ptr = NULL;
 MWSFDPLY* mwsfd_err_mwsfdhn = NULL;
 SfdHandle* mwsfd_err_sfdhn = NULL;
 s32 mwg_sfd_errcnt = 0;
@@ -203,7 +203,7 @@ void mwPlyInitSfdFx(MwsfdInitPrm* prm) {
         initPrm.field_0x14 = prm->field_0x14;
         initPrm.field_0x18 = prm->field_0x18;
         initPrm.field_0x1c = prm->field_0x1c;
-        cri_verstr_ptr = &mwsfd_ver_str;
+        cri_verstr_ptr = mwsfd_ver_str.build;
         MWSFSVM_Init();
 
         initPrm.dispLatency = initPrm.dispLatency - 2;

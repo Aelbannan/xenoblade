@@ -37,7 +37,7 @@ typedef struct MwlSfdFrame {
  * size against the height, MWSFCRE_AttachPicUsrBuf() hands it to the SFD
  * core. */
 typedef struct MwsfPicUsrBuf {
-    void* buf;      /* 0x00 */
+    u8* buf;        /* 0x00 */
     s32 size;       /* 0x04 */
     s32 count;      /* 0x08 */
 } MwsfPicUsrBuf;

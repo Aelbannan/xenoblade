@@ -8,7 +8,7 @@
 
 
 void sfhds_DoProcessHdr(SFHContext* hdr, SfdHdrInfo* out);
-void sfhds_AnlyVideo(SFHContext* self, u32 a, s32* out);
+void sfhds_AnlyVideo(SFHContext* self, u32 stmId, s32* out);
 
 void SFHDS_Init(void) { SFH_Init(); }
 
@@ -332,76 +332,76 @@ void sfhds_DoProcessHdr(SFHContext* hdr, SfdHdrInfo* out) {
 }
 
 
-void sfhds_AnlyVideo(SFHContext* self, u32 a, s32* out) {
+void sfhds_AnlyVideo(SFHContext* self, u32 stmId, s32* out) {
     s32 tEff, tCodec, tBitRate, tPicRate, tColType, tPicType, tFixFlg, tShcFixFlg, tExpand, tGopN, tGopM;
     s32 v;
 
-    if (SFH_AnlyElemCodecVid(self, a, &tCodec) == 0)
+    if (SFH_AnlyElemCodecVid(self, stmId, &tCodec) == 0)
         v = -1;
     else
         v = tCodec;
     out[0] = v;
 
-    if (SFH_AnlyElemBitRate(self, a, &tBitRate) == 0)
+    if (SFH_AnlyElemBitRate(self, stmId, &tBitRate) == 0)
         v = -1;
     else
         v = tBitRate;
     out[1] = v;
 
-    if (SFH_AnlyElemPicSz(self, a, &out[2], &out[3]) == 0) {
+    if (SFH_AnlyElemPicSz(self, stmId, &out[2], &out[3]) == 0) {
         out[2] = -1;
         out[3] = -1;
     }
 
-    if (SFH_AnlyElemPicRate(self, a, &tPicRate) == 0)
+    if (SFH_AnlyElemPicRate(self, stmId, &tPicRate) == 0)
         v = -1;
     else
         v = tPicRate;
     out[4] = v;
 
-    if (SFH_IsEffFtrInf(self, a, &tEff) == 0)
+    if (SFH_IsEffFtrInf(self, stmId, &tEff) == 0)
         tEff = 0;
     out[5] = (tEff != 0);
     if (tEff == 0)
         return;
 
-    if (SFH_AnlyFtrColType(self, a, &tColType) == 0)
+    if (SFH_AnlyFtrColType(self, stmId, &tColType) == 0)
         v = -1;
     else
         v = tColType;
     out[6] = v;
 
-    if (SFH_AnlyFtrPicType(self, a, &tPicType) == 0)
+    if (SFH_AnlyFtrPicType(self, stmId, &tPicType) == 0)
         v = -1;
     else
         v = tPicType;
     out[7] = v;
 
-    if (SFH_AnlyFtrFixFlg(self, a, &tFixFlg) == 0)
+    if (SFH_AnlyFtrFixFlg(self, stmId, &tFixFlg) == 0)
         v = -1;
     else
         v = tFixFlg;
     out[8] = v;
 
-    if (SFH_AnlyFtrShcFixFlg(self, a, &tShcFixFlg) == 0)
+    if (SFH_AnlyFtrShcFixFlg(self, stmId, &tShcFixFlg) == 0)
         v = -1;
     else
         v = tShcFixFlg;
     out[9] = v;
 
-    if (SFH_AnlyFtrExpand(self, a, &tExpand) == 0)
+    if (SFH_AnlyFtrExpand(self, stmId, &tExpand) == 0)
         v = -1;
     else
         v = tExpand;
     out[10] = v;
 
-    if (SFH_AnlyFtrGopN(self, a, &tGopN) == 0)
+    if (SFH_AnlyFtrGopN(self, stmId, &tGopN) == 0)
         v = -1;
     else
         v = tGopN;
     out[11] = v;
 
-    if (SFH_AnlyFtrGopM(self, a, &tGopM) == 0)
+    if (SFH_AnlyFtrGopM(self, stmId, &tGopM) == 0)
         v = -1;
     else
         v = tGopM;

@@ -672,11 +672,11 @@ s32 SFBUF_VfrmAddRead(SfdHandle *self, s32 idx, SfdFrmInfo *info, s32 *dispId) {
  *
  * @param self  Buffer handle
  * @param idx   Buffer index (8 = skip)
- * @param val   Flag value
+ * @param flg   Flag value
  */
-void SFBUF_SetPrepFlg(SfdHandle *self, s32 idx, u32 val) {
+void SFBUF_SetPrepFlg(SfdHandle *self, s32 idx, u32 flg) {
     if (idx == SFBUF_MAX_IDX) return;
-    self->buf[idx].prepFlg = val;
+    self->buf[idx].prepFlg = flg;
 }
 
 /*
@@ -696,11 +696,11 @@ s32 SFBUF_GetPrepFlg(SfdHandle *self, s32 idx) {
  *
  * @param self  Buffer handle
  * @param idx   Buffer index (8 = skip)
- * @param val   Flag value
+ * @param flg   Flag value
  */
-void SFBUF_SetTermFlg(SfdHandle *self, s32 idx, u32 val) {
+void SFBUF_SetTermFlg(SfdHandle *self, s32 idx, u32 flg) {
     if (idx == SFBUF_MAX_IDX) return;
-    self->buf[idx].termFlg = val;
+    self->buf[idx].termFlg = flg;
 }
 
 /*

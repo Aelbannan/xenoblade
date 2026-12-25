@@ -50,11 +50,11 @@ static void ahxsjd_ResetCnt(AHXSJD* sjd) {
     sjd->decDtLen = 0;
     sjd->decNumSmpl = 0;
     sjd->lnkNumSmpl = 0;
-    sjd->field_0x30 = 0;
+    sjd->totalDecSmpl = 0;
     sjd->maxDecSmpl = 0x7FFFFFFF;
     sjd->trapNumSmpl = -1;
     sjd->trapCnt = 0;
-    sjd->field_0x44 = 0;
+    sjd->trapDtLen = 0;
 }
 
 AHXSJD* AHXSJD_Create(SJ inSj, s32 numChan, SJ* outSj, void* work, s32 workSize) {
@@ -193,7 +193,7 @@ void ahxsjd_DecodeFrm(AHXSJD* sjd) { /* name-guess */
     sjd->decTotal += decoded;
     sjd->decDtLen = (AHXBSR_Tell(sjd->bsr) + 7) / 8;
     sjd->decNumSmpl += num;
-    sjd->field_0x30 += decoded;
+    sjd->totalDecSmpl += decoded;
     sjd->trapCnt += decoded;
     if (sjd->trapNumSmpl >= 0 && sjd->trapCnt >= sjd->trapNumSmpl) {
         if (sjd->trapFunc != NULL) sjd->trapFunc(sjd->trapObj);

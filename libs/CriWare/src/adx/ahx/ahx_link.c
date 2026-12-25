@@ -10,7 +10,7 @@
 void AHXLINK_DetachAhx(ADXT* handle);
 void AHXLINK_ExecOneAhx(ADXB* handle);
 void AHXLINK_TermSupply(AHXSJD* sjd);
-void AHXLINK_SetDecSmpl(AHXSJD* sjd, s32 val);
+void AHXLINK_SetDecSmpl(AHXSJD* sjd, s32 nsmpl);
 
 void ADXT_AttachAhx(ADXT* adxt, void* work, s32 workSize) {
     ADXSJD* info;
@@ -84,8 +84,8 @@ void AHXLINK_DetachAhx(ADXT* handle) {
     AHXSJD_Finish();
 }
 
-void AHXLINK_SetDecSmpl(AHXSJD* sjd, s32 val) {
-    AHXSJD_SetDecSmpl(sjd, val);
+void AHXLINK_SetDecSmpl(AHXSJD* sjd, s32 nsmpl) {
+    AHXSJD_SetDecSmpl(sjd, nsmpl);
 }
 
 void AHXLINK_TermSupply(AHXSJD* sjd) {

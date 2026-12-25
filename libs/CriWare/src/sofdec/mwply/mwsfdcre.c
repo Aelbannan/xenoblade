@@ -419,7 +419,7 @@ SfdHandle* mwsfcre_CreateSfd(MWSFDPLY* self, MwsfdCrePrm* prm) {
     u8* picUsr;
     u8* work;
     u8* work4e0;
-    u8* work100;
+    u8* fnameBuf;
     s32 bufFmt;
     MwsfPicUsrBuf* pic;
     SfdHandle* sfd;
@@ -442,11 +442,11 @@ SfdHandle* mwsfcre_CreateSfd(MWSFDPLY* self, MwsfdCrePrm* prm) {
     work = MWSFD_Malloc(self, 0x4000);
     skg = (s32*)MWSFD_Malloc(self, 0x100);
     work4e0 = MWSFD_Malloc(self, 0x4e0);
-    work100 = MWSFD_Malloc(self, 0x100);
+    fnameBuf = MWSFD_Malloc(self, 0x100);
     self->uniWorkSiz = 0x120;
     self->uniWork = MWSFD_Malloc(self, 0x120);
     if (bufs == NULL || stm == NULL || rfbErr != 0 || tabErr != 0 || work == NULL || skg == NULL ||
-        picUsr == NULL || work100 == NULL || self->uniWork == NULL || work4e0 == NULL) {
+        picUsr == NULL || fnameBuf == NULL || self->uniWork == NULL || work4e0 == NULL) {
         MWSFSVM_Error("E2053002 not enough work");
         MWSFD_FreeAll(self);
         return NULL;
@@ -502,7 +502,7 @@ SfdHandle* mwsfcre_CreateSfd(MWSFDPLY* self, MwsfdCrePrm* prm) {
         MWSFSVM_Error("E410142 mwPlyCreateSofdec: can't skghn.");
         return NULL;
     }
-    self->fname = (char*)work100;
+    self->fname = (char*)fnameBuf;
     self->fnameSiz = 0x100;
     pic = &self->picUsr;
     pic->buf = picUsr;
@@ -518,7 +518,7 @@ SfdHandle* mwsfcre_CreateSfd(MWSFDPLY* self, MwsfdCrePrm* prm) {
 
 void mwsfcre_AttachPicUsrBuf(MWSFDPLY* self) {
     MwsfPicUsrBuf* pub = self->picUsrTgt;
-    void* buf;
+    u8* buf;
     s32 siz;
     s32 siz1;
     s32 numFrm;
@@ -648,8 +648,8 @@ MWSFDPLY* mwply_CreateSofdec(MwsfdCrePrm* prm) {
     MWSFDLibWork* lib;
     MWSFDPLY* ply;
     SfdHandle* sfd;
-    void* stm;
-    void* lsc;
+    ADXSTM* stm;
+    LSC* lsc;
     struct SFXHandle* sfx;
     s32 sibSiz, vibSiz, aibSiz, pibSiz, adxiSiz, adxwkSiz;
     u8* hdr;

@@ -68,7 +68,7 @@ void SFTST_Create(SfdTst* tst) {
 
 static const char sftst_debout_fmt[] = "%p, %ld, %ld, 0x%08lX%08lX, %ld, %ld, %ld, %ld,   %ld, %ld,   %ld, %ld, %ld, %ld,   %ld, %ld,   %ld, %ld, %ld, %ld, %ld,   %ld, %ld,   %ld \n";
 
-void SFTST_SetTstFlg(SfdTst* tst, u32 val) { tst->tstFlg = val; }
+void SFTST_SetTstFlg(SfdTst* tst, u32 flg) { tst->tstFlg = flg; }
 
 void SFTST_SetTolerance(SfdTst* tst, SfdTime64* val) {
     tst->tolerance = *val;
@@ -86,15 +86,15 @@ void SFTST_SetAdjPoff(SfdTst* tst, SfdTime64* val) {
     tst->adjPoff = *val;
 }
 
-void SFTST_SetMovaveRange(SfdTst* tst, s32 val) {
-    if (val > 0) {
-        tst->movaveRange = val;
+void SFTST_SetMovaveRange(SfdTst* tst, s32 range) {
+    if (range > 0) {
+        tst->movaveRange = range;
     }
 }
 
-void SFTST_Pause(SfdTst* tst, u32 val) { tst->pause = val; }
+void SFTST_Pause(SfdTst* tst, u32 sw) { tst->pause = sw; }
 
-void SFTST_SetAdjFlg(SfdTst* tst, u32 val) { tst->adjFlg = val; }
+void SFTST_SetAdjFlg(SfdTst* tst, u32 flg) { tst->adjFlg = flg; }
 
 void SFTST_GoNextFrame(SfdTst* tst, SfdTime64* frame) {
     if (tst->adjFlg == 0) {

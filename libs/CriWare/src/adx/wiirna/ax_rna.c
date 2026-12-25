@@ -165,7 +165,7 @@ s16* axrna_chunk_pool = NULL;
 void AXRNA_EntryErrFunc(RnaErrFunc func, void* obj) { RNAERR_EntryErrFunc(func, obj); }
 
 void axrna_voice_drop(void* voice);
-void AXRNA_SetMain(AXRNA_OBJ* self, u32 index, s32 val);
+void AXRNA_SetMain(AXRNA_OBJ* self, u32 index, s32 fader);
 void AXRNA_SetRmtSw(AXRNA_OBJ* self, u8 flags);
 void axrna_update_play(AXRNA_OBJ* self);
 void axrna_start_trans(AXRNA_OBJ* self);
@@ -328,9 +328,9 @@ void AXRNA_Destroy(AXRNA_OBJ* self) {
         }
         GCRNA_LockCs();
         {
-            void* v = self->voice[i];
-            if (v != NULL) {
-                MIXReleaseChannel(v);
+            AXVPB* voice = self->voice[i];
+            if (voice != NULL) {
+                MIXReleaseChannel(voice);
                 AXFreeVoice(self->voice[i]);
             }
         }
@@ -798,9 +798,9 @@ void AXRNA_SetOutPan(AXRNA_OBJ* self, s32 index, s32 pan) {
     GCRNA_UnlockCs();
 }
 
-void AXRNA_SetBitPerSmpl(AXRNA_OBJ* self, s32 val) {
+void AXRNA_SetBitPerSmpl(AXRNA_OBJ* self, s32 bitPerSmpl) {
     if (self != NULL) {
-        self->bitPerSmpl = val;
+        self->bitPerSmpl = bitPerSmpl;
     }
 }
 
@@ -808,7 +808,7 @@ s32 AXRNA_SetStmHdInfo(AXRNA_OBJ* self, u8* info) { return 0; }
 
 s32 AXRNA_DiscardData(AXRNA_OBJ* self, s32 nsmpl) { return 0; }
 
-void AXRNA_SetMain(AXRNA_OBJ* self, u32 index, s32 val) {
+void AXRNA_SetMain(AXRNA_OBJ* self, u32 index, s32 fader) {
     s32 i;
 
     if (self == NULL)
@@ -817,11 +817,11 @@ void AXRNA_SetMain(AXRNA_OBJ* self, u32 index, s32 val) {
         RNAERR_CallErrFunc(axrna_mes.e8043001);
         return;
     }
-    val = (val < 0) ? val : 0;
-    val = (val > -960) ? val : -960;
-    if (val == self->fader[index])
+    fader = (fader < 0) ? fader : 0;
+    fader = (fader > -960) ? fader : -960;
+    if (fader == self->fader[index])
         return;
-    self->fader[index] = val;
+    self->fader[index] = fader;
     for (i = 0; i < self->numChan; i++) {
         GCRNA_LockCs();
         if (self->voice[i] != NULL)

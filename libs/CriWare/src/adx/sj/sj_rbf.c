@@ -634,7 +634,7 @@ void SJRBF_ResetFlowCnt(SJ sj) {
     memset(self->flow_cnt, 0, sizeof(self->flow_cnt));
 }
 
-s32 SJRBF_GetFlowCnt(SJ sj, s32 a, s32 b) {
+s32 SJRBF_GetFlowCnt(SJ sj, s32 id, s32 kind) {
     SJRBF* self = (SJRBF*)sj;
     char buf2[64];
     char buf1[64];
@@ -653,7 +653,7 @@ s32 SJRBF_GetFlowCnt(SJ sj, s32 a, s32 b) {
         SJERR_CallErr(buf2);
         r = 0;
     } else {
-        r = self->flow_cnt[a][b];
+        r = self->flow_cnt[id][kind];
     }
     SJCRS_Unlock();
     return r;

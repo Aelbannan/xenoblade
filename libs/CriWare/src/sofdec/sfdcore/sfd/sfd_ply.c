@@ -622,7 +622,7 @@ SfdHandle* sfply_InitHn(SfdCreateCfg* config, u8* mpvWork) {
            is 32-byte aligned first */
         hn->substatus = 0;
         hn->errorState = 0;
-        config->stmBuf = (void*)((((u32)config->stmBuf) + 0x1F) & ~0x1F);
+        config->stmBuf = (u8*)((((u32)config->stmBuf) + 0x1F) & ~0x1F);
         hn->cfg = *config;
 
         hn->execFlg = 1;
@@ -896,8 +896,8 @@ s32 sfply_ResetHn(SfdHandle* hn) {
     SfdPtsEntry* vPts;
     s32 vPtsType;
     SfdBlk5C blkD38;
-    SfdPtsBlk cbGrp1;
-    SfdPtsBlk cbGrp2;
+    SfdPtsBlk ptsBlkAud;
+    SfdPtsBlk ptsBlkVid;
     SfdCycFrm cycGrp;
     SfdWriteHook hook;
 
@@ -930,8 +930,8 @@ s32 sfply_ResetHn(SfdHandle* hn) {
         isSkipFn = hn->tim.usrIsSkipFn;
         spdNum = hn->tim.speedNum;
         spdDen = hn->tim.speedDen;
-        cbGrp1 = hn->tim.ptsBlk0;
-        cbGrp2 = hn->tim.ptsBlk1;
+        ptsBlkAud = hn->tim.ptsBlkAud;
+        ptsBlkVid = hn->tim.ptsBlkVid;
         limitTime = hn->tim.limitTime;
         seekData = hn->see.avplay;
         cycGrp = hn->tim.cyc;
@@ -975,22 +975,22 @@ s32 sfply_ResetHn(SfdHandle* hn) {
             SFMPV_RestoreCond(hn, mpvCond, mpvRet);
 
             if (hadTrk != 0) {
-                s32 tr9;
-                s32 trA;
+                s32 getErr;
+                s32 addErr;
                 if (SFLIB_CheckHn(hn)) {
-                    tr9 = SFLIB_SetErr(NULL, 0xFF000134);
+                    getErr = SFLIB_SetErr(NULL, 0xFF000134);
                 } else {
-                    tr9 = SFTRN_CallTrtTrif(hn, 0, 9, trifOut, 0);
+                    getErr = SFTRN_CallTrtTrif(hn, 0, 9, trifOut, 0);
                 }
-                if (tr9 != 0) return tr9;
+                if (getErr != 0) return getErr;
                 oldTermId = savTermId;
                 newTermId = trifOut[5];
                 if (SFLIB_CheckHn(hn)) {
-                    trA = SFLIB_SetErr(NULL, 0xFF000135);
+                    addErr = SFLIB_SetErr(NULL, 0xFF000135);
                 } else {
-                    trA = SFTRN_CallTrtTrif(hn, 0, 0xA, &oldTermId, &newTermId);
+                    addErr = SFTRN_CallTrtTrif(hn, 0, 0xA, &oldTermId, &newTermId);
                 }
-                if (trA != 0) return trA;
+                if (addErr != 0) return addErr;
 
                 /* trace-enter */
                 {
@@ -1035,15 +1035,15 @@ s32 sfply_ResetHn(SfdHandle* hn) {
             if (isSkipFn != NULL) SFD_SetUsrIsSkipFn(hn, isSkipFn);
             if (spdNum != spdDen) SFD_SetSpeedRational(hn, spdNum, spdDen);
 
-            if (cbGrp1.field_0x00 != 0) {
-                hn->tim.ptsBlk0 = cbGrp1;
+            if (ptsBlkAud.field_0x00 != 0) {
+                hn->tim.ptsBlkAud = ptsBlkAud;
                 void (*fp)(SfdPtsBlk* blk) = SFPLY_ResetPtsm;
-                if (fp != NULL) fp(&cbGrp1);
+                if (fp != NULL) fp(&ptsBlkAud);
             }
-            if (cbGrp2.field_0x00 != 0) {
-                hn->tim.ptsBlk1 = cbGrp2;
+            if (ptsBlkVid.field_0x00 != 0) {
+                hn->tim.ptsBlkVid = ptsBlkVid;
                 void (*fp)(SfdPtsBlk* blk) = SFPLY_ResetPtsm;
-                if (fp != NULL) fp(&cbGrp2);
+                if (fp != NULL) fp(&ptsBlkVid);
             }
 
             if (cycGrp.den != 0) SFD_SetCyclicFrameOutput(hn, cycGrp.num, cycGrp.den);

@@ -775,7 +775,7 @@ s32 sfmps_CopyDstBuft(SfdHandle* self, s32 bufIdx, u8* buf, s32 size, s64 pts) {
 
             ptsInf.pts = pts;
             ptsInf.size = size;
-            if (SFPLY_SetPtsInfo(&self->tim.ptsBlk1, &ptsInf) == -1)
+            if (SFPLY_SetPtsInfo(&self->tim.ptsBlkVid, &ptsInf) == -1)
                 return 0;
         }
         if (pts >= 0) {
@@ -796,7 +796,7 @@ s32 sfmps_CopyDstBuft(SfdHandle* self, s32 bufIdx, u8* buf, s32 size, s64 pts) {
 
             ptsInf.pts = pts;
             ptsInf.size = size;
-            if (SFPLY_SetPtsInfo(&self->tim.ptsBlk0, &ptsInf) == -1)
+            if (SFPLY_SetPtsInfo(&self->tim.ptsBlkAud, &ptsInf) == -1)
                 return 0;
         }
     }

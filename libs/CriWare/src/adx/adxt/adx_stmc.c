@@ -42,7 +42,7 @@ void ADXSTM_Finish(void) {
     memset(adxstmf_obj, 0, sizeof(adxstmf_obj));
 }
 
-void ADXSTMF_SetupHandleMember(ADXSTM* stm, void* fp, s32 ofst, s32 fsize, SJ sj) {
+void ADXSTMF_SetupHandleMember(ADXSTM* stm, CVFS_HNDL* fp, s32 ofst, s32 fsize, SJ sj) {
     ADXCRS_Lock();
     stm->stat = ADXSTM_STAT_STOP;
     stm->rdFlag = 0;
@@ -430,7 +430,7 @@ void ADXSTMF_ExecHndl(ADXSTM* stm) {
         }
         if (stm->closeReq == 1) {
             if (stm->fp != NULL) {
-                void* fp = stm->fp;
+                CVFS_HNDL* fp = stm->fp;
                 stm->fp = NULL;
                 cvFsClose(fp);
             }
@@ -493,7 +493,7 @@ void ADXSTMF_ExecHndl(ADXSTM* stm) {
                 if (cvFsGetStat(stm->fp) == CVFS_STAT_ERR) {
                     ADXERR_CallErrFunc2_("E05072801 adxstmf_stat_exec: can't open ", stm->fname);
                     if (stm->fp != NULL) {
-                        void* fp = stm->fp;
+                        CVFS_HNDL* fp = stm->fp;
                         stm->fp = NULL;
                         cvFsClose(fp);
                     }

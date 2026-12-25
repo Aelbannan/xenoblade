@@ -302,7 +302,7 @@ s32 adxf_GetPtStat(s32 ptid) {
     s32 nfiles;
     s32 opened;
     ADXF* adxf;
-    s32 val;
+    s32 size;
     s32 sct;
     u16* sctTop;
     u8* p;
@@ -394,9 +394,9 @@ s32 adxf_GetPtStat(s32 ptid) {
             byteSize[adxf_flno++] = ADXF_GET_LE32(adxf_ldpt_buf + ofs);
         } else {
             p = adxf_ldpt_buf + ofs;
-            val = ADXF_GET_LE32(p);
-            sct = val / ADXF_SCT_SIZE;
-            if (val % ADXF_SCT_SIZE > 0) sct++;
+            size = ADXF_GET_LE32(p);
+            sct = size / ADXF_SCT_SIZE;
+            if (size % ADXF_SCT_SIZE > 0) sct++;
             if ((sct & 0xFFFF0000) != 0) {
                 ADXERR_CallErrFunc1_(adxf_mes.e2122501);
                 adxf_ldptnw_last_stat = ADXF_STAT_ERROR;

@@ -497,7 +497,7 @@ void mwsftag_GetAinfFromSj(MWSFDPLY* self) {
 }
 
 // name-guess: the pool text "W2121001 mwPlyAttachAddInfBuf(): ..." names this API.
-void mwPlyAttachAddInfBuf(MWSFDPLY* self, void* buf, u32 size) {
+void mwPlyAttachAddInfBuf(MWSFDPLY* self, u8* buf, u32 size) {
     if (size < self->ainfBufSize) {
         MWSFSVM_Error("W2121001 mwPlyAttachAddInfBuf(): bufsize is short.");
         return;

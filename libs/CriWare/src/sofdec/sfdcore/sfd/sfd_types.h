@@ -1,6 +1,7 @@
 #pragma once
 
 #include <types.h>
+#include "libs/CriWare/src/adx/adxt/adx_rna.h"
 #include "libs/CriWare/src/adx/sj/sj.h"
 #include "libs/CriWare/src/sofdec/sfdcore/mps/mps_types.h"
 
@@ -114,7 +115,6 @@ typedef struct SfdFrmInfo {
     s32 chromaPosY;        /* 0x40 */
     u8  field_0x44[0x04];  /* 0x44 */
     s32 field_0x48;        /* 0x48 */
-    u8  field_0x4c[0x04];  /* 0x4c */
     s64 picPts;            /* 0x50 */
     s32 picStruct;         /* 0x58 */
     s32 chromaFmt;         /* 0x5c */
@@ -137,9 +137,7 @@ typedef struct SfdFrmInfo {
     u8  field_0x78;        /* 0x78 */
     u8  field_0x79;        /* 0x79 */
     u8  field_0x7a;        /* 0x7a */
-    u8  field_0x7b[0x01];  /* 0x7b */
     s16 numSlice;          /* 0x7c */
-    u16 field_0x7e;        /* 0x7e */
 } SfdFrmInfo;              /* 0x80 */
 
 /* MPV picture attribute record                                              */
@@ -190,7 +188,6 @@ typedef struct SfdMpvPicAtr {
     u8  field_0x62;        /* 0x62 */
     u8  field_0x63;        /* 0x63 */
     u8  field_0x64;        /* 0x64 */
-    u8  field_0x65[0x03];  /* 0x65 */
     s32 refBNo;            /* 0x68 reference pictures of the GOP << 16 | B pictures since */
     u8  field_0x6c[0x14];  /* 0x6c */
 } SfdMpvPicAtr;            /* 0x80 */
@@ -262,7 +259,6 @@ typedef struct SfdMpvFrmPara {
     u32 numErr;            /* 0x38 errors met in this picture */
     u32 numRcv;            /* 0x3c recoveries */
     s16 numSlice;          /* 0x40 slices met in this picture */
-    u8  field_0x42[0x02];  /* 0x42 */
 } SfdMpvFrmPara;           /* 0x44 */
 
 /* One queued presentation timestamp with the packet it belongs to. */
@@ -291,7 +287,6 @@ typedef struct SfdPtsRun {
     s32 tempRef;           /* 0x00 temporal reference the count starts from */
     s32 count;             /* 0x04 pictures in the finished GOPs */
     s32 maxRef;            /* 0x08 highest count inside the current GOP */
-    s32 field_0x0c;        /* 0x0c */
     SfdPtsEntry last;      /* 0x10 */
 } SfdPtsRun;               /* 0x20 */
 
@@ -555,7 +550,6 @@ typedef struct SfdTst {
     s32 diff_l_min;      /* 0x1c0 */
     s32 diff_a_max;      /* 0x1c4 */
     s32 diff_a_min;      /* 0x1c8 */
-    s32 field_0x1cc;     /* 0x1cc */
 } SfdTst;                 /* 0x1d0 */
 
 /* Repeated fields of one picture of the running GOP (sfmpv_CalcRepeatField). */
@@ -597,7 +591,6 @@ typedef struct SfdTim {
     SfdTimTtu ttuE;         /* 0x118 reference time code, flag 0 = not set */
     s32 startTime;         /* 0x144 SFTIM_SetStartTime */
     s32 startTimeUnit;     /* 0x148 its unit */
-    s32 field_0x14c;       /* 0x14c */
     s64 firstPts;          /* 0x150 PTS of the first picture, -1 = not known yet */
     s64 audioPts;          /* 0x158 audio start PTS relative to the demuxer low-water mark */
     s32 concatFrmCnt;      /* 0x160 frames of the streams joined before this one */
@@ -633,14 +626,12 @@ typedef struct SfdTim {
     volatile s32 extTimeUnit; /* 0x2f0 its unit */
     volatile s32 extClockWrap; /* 0x2f4 external clock wrap value */
     void* extClockArg;     /* 0x2f8 */
-    u8  field_0x2fc[0x04]; /* 0x2fc */
     SfdTst tst;            /* 0x300 test/debug control block */
     SfdRepFld repFld[64];  /* 0x4d0 by temporal reference modulo 64 */
-    SfdPtsBlk ptsBlk0;     /* 0x5d0 audio block handed to SFPLY_SetPtsInfo */
-    SfdPtsBlk ptsBlk1;     /* 0x5dc video block handed to SFPLY_SetPtsInfo */
+    SfdPtsBlk ptsBlkAud;   /* 0x5d0 audio block handed to SFPLY_SetPtsInfo */
+    SfdPtsBlk ptsBlkVid;   /* 0x5dc video block handed to SFPLY_SetPtsInfo */
     SfdCycFrm cyc;         /* 0x5e8 */
     s32 limitTime;         /* 0x5f8 SFD_SetLimitTime */
-    s32 field_0x5fc;       /* 0x5fc */
 } SfdTim;                  /* 0x600 */
 
 /* Seek-skip control                                                         */
@@ -662,7 +653,7 @@ typedef struct SfdSeeki {
 /* SFAOAP_Create() points transport 7 at this block (handle+0x261c); the
  * playback API calls the out-volume/speed hooks through it. */
 typedef struct SfdAoapIf {
-    void* rna;             /* 0x00 sound output of the decoder */
+    ADXRNA* rna;           /* 0x00 sound output of the decoder */
     void (*setOutPan)(struct SfdHandle* self, s32 ch, s32 pan); /* 0x04 */
     s32  (*getOutPan)(struct SfdHandle* self, s32 ch);          /* 0x08 */
     void (*setOutVol)(struct SfdHandle* self, s32 vol);         /* 0x0c */
@@ -731,7 +722,6 @@ typedef struct SfdMps {
     MPS_WORK* mps;         /* 0x000 MPS library work object */
     s32 numVid;            /* 0x004 number of video streams */
     s32 numAud;            /* 0x008 number of audio streams */
-    u8  field_0x00c[0x04]; /* 0x00c */
     s64 ptsMin;            /* 0x010 lowest PTS seen so far */
     s64 segPtsMin;         /* 0x018 lowest PTS since the demuxer was set up */
     s32 endcodeCnt;        /* 0x020 endcodes seen */
@@ -768,7 +758,6 @@ typedef struct SfdMpsHd {
     s32 fixedRate;         /* 0x008 fixed bitrate */
     s32 numVid;            /* 0x00c number of video streams */
     s32 numAud;            /* 0x010 number of audio streams */
-    s32 field_0x014;       /* 0x014 */
     s64 firstPts;          /* 0x018 SfdTim::firstPts at snapshot time */
     s64 ptsMin;            /* 0x020 demuxer PTS low-water mark */
     s32 firstVid;          /* 0x028 SfdMps::firstVid */
@@ -849,6 +838,9 @@ typedef struct SfdSee {
 /* Software-filter trace context (gpSfdCoreTraceCb): slot 9 of the vtable is
  * the "write one trace record" hook every module calls with a pointer into
  * its shared static record. */
+struct SfdTraceCtx;
+struct SfdTrcArgs;
+
 typedef struct SfdTraceVtbl {
     void (*field_0x00)(void);                             /* 0x00 */
     void (*field_0x04)(void);                             /* 0x04 */
@@ -859,7 +851,7 @@ typedef struct SfdTraceVtbl {
     void (*field_0x18)(void);                             /* 0x18 */
     void (*field_0x1c)(void);                             /* 0x1c */
     void (*field_0x20)(void);                             /* 0x20 */
-    void (*trace)(void* ctx, void* rec);                  /* 0x24 */
+    void (*trace)(struct SfdTraceCtx* ctx, struct SfdTrcArgs* rec); /* 0x24 */
 } SfdTraceVtbl;
 
 typedef struct SfdTraceCtx {
@@ -977,7 +969,6 @@ typedef struct SfdPlyInf {
     s32 waitSupply;        /* 0x28 the decoder waits for data */
     s32 waitRelFrm;        /* 0x2c the decoder waits for a free frame */
     s32 field_0x30;        /* 0x30 */
-    u8  field_0x34[0x04];  /* 0x34 */
     u64 mpsSupplied;       /* 0x38 bytes handed to the demuxer */
     s64 mpsConsumed;       /* 0x40 */
     s64 mpsDiscarded;      /* 0x48 */
@@ -1027,7 +1018,6 @@ typedef struct SfdHandle {
     u8  field_0x0078[0x10]; /* 0x0078 */
     SfdFhd fhd;             /* 0x0088 header work area */
     SfdPicInf picInf;       /* 0x091c */
-    u8  field_0x095c[0x04]; /* 0x095c */
     SfdPlyInf plyInf;       /* 0x0960 */
     SfdErrInf err;          /* 0x0a08 */
     s32 cond[100];          /* 0x0a1c player condition words (SFSET_GetCond) */
@@ -1059,7 +1049,6 @@ typedef struct SfdHandle {
     SfdBuf buf[8];          /* 0x13b8 supply/ring slots */
     SfdVfrm vfrm[16];       /* 0x1758 video frame queue */
     SfdTrn trn[9];          /* 0x1fd8 transport slots */
-    u8  field_0x223c[0x04]; /* 0x223c */
     SfdMps mps;             /* 0x2240 SFMPS demux work area */
     SfdMpvSession mpvSession;/* 0x2450 SFMPV decode session */
     SfdAdxtInf adxtInf;     /* 0x25c0 ADX transport stream info */
@@ -1068,7 +1057,6 @@ typedef struct SfdHandle {
     u8  field_0x266c[0x04]; /* 0x266c */
     SfdSee see;             /* 0x2670 seek/head-analysis control block */
     SfdSeeki seeki;         /* 0x2680 seek-skip control block */
-    u8  field_0x269c[0x04]; /* 0x269c */
     SfdTsum decTsum[5];     /* 0x26a0 decode time by picture type */
     SfdTsum execTsum;       /* 0x2740 SFPLY_ExecServer time */
     u64 firstFrmTmr;        /* 0x2760 timer at SFD_GetFrm of the first frame */

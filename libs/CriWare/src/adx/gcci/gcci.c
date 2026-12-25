@@ -19,7 +19,6 @@
 typedef struct {
     s32 status;   // +0x00 last DVD command block status
     s8 flag;      // +0x04
-    u8 pad05[3];  // +0x05
     s32 busy;     // +0x08 cancel in progress
 } GciStatus;
 
@@ -28,7 +27,6 @@ typedef struct {
     s8 use;           // +0x00
     s8 unk01;         // +0x01
     s8 state;         // +0x02
-    s8 unk03;         // +0x03
     s32 unk04;        // +0x04
     u8 *buf;          // +0x08
     s32 dvdStatus;    // +0x0C

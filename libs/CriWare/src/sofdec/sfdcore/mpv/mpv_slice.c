@@ -67,8 +67,8 @@ void MPVSL_DecSliceOne(MpvHn* self, SJ sj, MpvSliceOut* out) {
     u32 cur;
     s32 bitoff;
     u8* wp;
-    s32 be8;
-    s32 bec;
+    s32 numErr;
+    s32 numRcv;
 
     out->numErr = 0;
     out->numRcv = 0;
@@ -78,27 +78,27 @@ void MPVSL_DecSliceOne(MpvHn* self, SJ sj, MpvSliceOut* out) {
     out->isLast = 0;
     self->sliceErr = 0;
     self->mbCbCnt = self->mbCbNum;
-    be8 = self->errInf.numErr;
-    bec = self->errInf.numRcv;
+    numErr = self->errInf.numErr;
+    numRcv = self->errInf.numRcv;
 
     sj->vtbl->GetChunk(sj, SJ_DATA, 0x7FFFFFFF, &self->ck);
 
     {
-        const u8* p8 = self->ck.data;
-        const u8* qa = (const u8*)(uintptr_t)((u32)(uintptr_t)p8 & ~3u);
-        bitoff = (s32)(p8 - qa) << 3;
-        const u32* q = (const u32*)(uintptr_t)qa;
-        u32 w1;
+        const u8* data = self->ck.data;
+        const u8* aligned = (const u8*)(uintptr_t)((u32)(uintptr_t)data & ~3u);
+        bitoff = (s32)(data - aligned) << 3;
+        const u32* q = (const u32*)(uintptr_t)aligned;
+        u32 nextWord;
         u32 hi = q[0];
         u8 byte0;
 
-        w1 = q[1];
+        nextWord = q[1];
         hi <<= bitoff;
         if (bitoff != 0) {
-            buf = w1 << bitoff;
-            hi |= w1 >> (32 - bitoff);
+            buf = nextWord << bitoff;
+            hi |= nextWord >> (32 - bitoff);
         } else {
-            buf = w1;
+            buf = nextWord;
         }
         /* First payload byte carries the macroblock count for this slice. */
         byte0 = (u8)hi;
@@ -167,7 +167,7 @@ void MPVSL_DecSliceOne(MpvHn* self, SJ sj, MpvSliceOut* out) {
     self->mbsFunc(self, sj);
     if (self->mbIndex >= self->mbLast)
         out->isLast = 1;
-    out->numErr = self->errInf.numErr - be8;
-    out->numRcv = self->errInf.numRcv - bec;
+    out->numErr = self->errInf.numErr - numErr;
+    out->numRcv = self->errInf.numRcv - numRcv;
     out->sliceErr = self->sliceErr;
 }

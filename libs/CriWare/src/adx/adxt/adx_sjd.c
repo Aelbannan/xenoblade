@@ -114,9 +114,9 @@ void ADXSJD_SetInSj(ADXSJD* self, SJ sj) {
     ADXB_SetAhxInSj(self->adxb, sj);
 }
 
-void ADXSJD_SetMaxDecSmpl(ADXSJD* self, s32 val) {
-    self->maxDecSmpl = val;
-    ADXB_SetAhxDecSmpl(self->adxb, val);
+void ADXSJD_SetMaxDecSmpl(ADXSJD* self, s32 nsmpl) {
+    self->maxDecSmpl = nsmpl;
+    ADXB_SetAhxDecSmpl(self->adxb, nsmpl);
 }
 
 void ADXSJD_TermSupply(ADXSJD* self) {
@@ -577,11 +577,11 @@ s32 ADXSJD_GetDecDtLen(ADXSJD* self) { return self->totalDtLen; }
 
 s32 ADXSJD_GetDecNumSmpl(ADXSJD* self) { return self->totalSmpl; }
 
-void ADXSJD_SetDecPos(ADXSJD* self, s32 val) { self->decPos = val; }
+void ADXSJD_SetDecPos(ADXSJD* self, s32 pos) { self->decPos = pos; }
 
-void ADXSJD_SetLnkSw(ADXSJD* self, s32 val) {
-    self->lnkSw = val;
-    ADXB_SetLnkSw(self->adxb, val);
+void ADXSJD_SetLnkSw(ADXSJD* self, s32 sw) {
+    self->lnkSw = sw;
+    ADXB_SetLnkSw(self->adxb, sw);
 }
 
 void ADXSJD_SetDefFmt(ADXSJD* self, void* fmt) {
@@ -598,11 +598,11 @@ void ADXSJD_EntryTrapFunc(ADXSJD* self, ADXSJD_TRAPFUNC func, void* obj) {
     self->trapObj = obj;
 }
 
-void ADXSJD_SetTrapNumSmpl(ADXSJD* self, s32 val) { self->trapNumSmpl = val; }
+void ADXSJD_SetTrapNumSmpl(ADXSJD* self, s32 nsmpl) { self->trapNumSmpl = nsmpl; }
 
-void ADXSJD_SetTrapCnt(ADXSJD* self, s32 val) { self->trapCnt = val; }
+void ADXSJD_SetTrapCnt(ADXSJD* self, s32 cnt) { self->trapCnt = cnt; }
 
-void ADXSJD_SetTrapDtLen(ADXSJD* self, s32 val) { self->trapDtLen = val; }
+void ADXSJD_SetTrapDtLen(ADXSJD* self, s32 len) { self->trapDtLen = len; }
 
 s32 ADXSJD_GetFormat(ADXSJD* self) {
     return ADXB_GetFormat(self->adxb);

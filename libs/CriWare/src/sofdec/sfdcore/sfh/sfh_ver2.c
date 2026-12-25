@@ -54,17 +54,17 @@ static inline s32 readToolVer(SFHContext *work, u32 *major, u32 *minor) {
     return 1;
 }
 
-static inline s32 anlyHdrToolVer(SFHContext *work, u32 *out1, u32 *out2) {
+static inline s32 anlyHdrToolVer(SFHContext *work, u32 *outMajor, u32 *outMinor) {
     u32 major;
     u32 minor;
 
-    *out1 = 0;
-    *out2 = 0;
+    *outMajor = 0;
+    *outMinor = 0;
     if (readToolVer(work, &major, &minor) == 0) {
         return 0;
     }
-    *out1 = major;
-    *out2 = minor;
+    *outMajor = major;
+    *outMinor = minor;
     return 1;
 }
 

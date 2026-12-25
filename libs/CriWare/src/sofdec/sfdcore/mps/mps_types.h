@@ -110,7 +110,6 @@ typedef struct MPS_WORK {
     s32        stat;             /* 0x00 MPS_STAT_* */
     MPS_ERRINF err;              /* 0x04 */
     u32        len_bytes;        /* 0x10 bytes of the length field in a packet header, 2 or 4 */
-    u8         field_0x14[0x04]; /* 0x14 */
     MPS_PACKHD  pack;             /* 0x18 pack header */
     MPS_SYSHDR   sys;              /* 0x28 current system header */
     MPS_SYSHDR   sys_save[3];      /* 0x48 per-stream saved copies */

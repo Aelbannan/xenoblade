@@ -2,6 +2,7 @@
 #define CRIWARE_ADX_STMC_H
 
 #include <types.h>
+#include "libs/CriWare/src/adx/cvfs/cri_cvfs.h"
 #include "libs/CriWare/src/adx/sj/sj.h"
 
 /* ADXSTM.stat */
@@ -18,7 +19,7 @@ typedef struct ADXSTM_OBJ {
     s8   rdFlag;           /* 0x02 1 = a read request is running */
     s8   rtim;             /* 0x03 1 = taken from the real-time handles */
     SJ   sj;               /* 0x04 stream joint the data goes to */
-    void* fp;              /* 0x08 cvFs file handle */
+    CVFS_HNDL* fp;         /* 0x08 cvFs file handle */
     s32  ofst;             /* 0x0c first sector of the stream in the file */
     s64  fsize;            /* 0x10 stream length in bytes */
     s32  numSct;           /* 0x18 stream length */
@@ -50,7 +51,7 @@ typedef ADXSTM_OBJ ADXSTM;
 
 s32 ADXSTM_Init(void);
 void ADXSTM_Finish(void);
-void ADXSTMF_SetupHandleMember(ADXSTM* stm, void* fp, s32 ofst, s32 fsize, SJ sj);
+void ADXSTMF_SetupHandleMember(ADXSTM* stm, CVFS_HNDL* fp, s32 ofst, s32 fsize, SJ sj);
 ADXSTM* ADXSTM_Create(SJ sj, s32 prio);
 void ADXSTM_Destroy(ADXSTM* stm);
 void ADXSTM_BindFileNw(ADXSTM* stm, const char* fname, void* dir, s32 ofst, s64 fsize);

@@ -50,7 +50,6 @@ typedef struct ADXB {
     s32  sfreq;            /* 0x14 sample rate */
     s32  totalSmpl;        /* 0x18 total sample count */
     s16  coefPos;          /* 0x1c ADPCM coefficient set */
-    s16  field_0x1e;       /* 0x1e */
     s32  lpInsNsmpl;       /* 0x20 loop inserted samples */
     s16  numLoop;          /* 0x24 loop count */
     s16  lpType;           /* 0x26 loop type */
@@ -102,7 +101,6 @@ typedef struct ADXB {
     u8   field_0xe4[0x08]; /* 0xe4 */
     u8   version;          /* 0xec stream version */
     u8   flags;            /* 0xed stream flags */
-    u8   field_0xee[0x02]; /* 0xee */
     s32  prevDecDtLen;     /* 0xf0 data length reported by the previous block */
     s32  field_0xf4;       /* 0xf4 */
     ADXB_WRCB wrCb;        /* 0xf8 decoded-data callback */

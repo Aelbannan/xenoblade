@@ -23,12 +23,12 @@ typedef struct AHXSJD {
     s32 decDtLen;          /* 0x24 bytes read */
     s32 decNumSmpl;        /* 0x28 samples put out of the current stream */
     s32 lnkNumSmpl;        /* 0x2C samples of the linked streams before it */
-    s32 field_0x30;        /* 0x30 */
+    s32 totalDecSmpl;      /* 0x30 samples decoded, not reset at a link as decTotal is; not read; name-guess */
     s32 maxDecSmpl;        /* 0x34 */
     u32 lnkSw;             /* 0x38 */
     s32 trapNumSmpl;       /* 0x3C samples until trapFunc is called, -1 = never */
     s32 trapCnt;           /* 0x40 */
-    u32 field_0x44;        /* 0x44 */
+    s32 trapDtLen;         /* 0x44 not used, see ADXSJD */
     u32 field_0x48;        /* 0x48 */
     void (*trapFunc)(void* obj); /* 0x4C */
     void* trapObj;         /* 0x50 */

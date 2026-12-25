@@ -1,8 +1,8 @@
 #include <types.h>
 #include "libs/CriWare/src/sofdec/sfdcore/uty/uty.h"
 
-s32 UTY_CmpTime(s32 a, s32 b, s32 c, s32 d) {
-    s64 ad = (s64)a * (s64)d;
-    s64 cb = (s64)c * (s64)b;
-    return ad <= cb ? 1 : 0;
+s32 UTY_CmpTime(s32 time1, s32 unit1, s32 time2, s32 unit2) {
+    s64 scaled1 = (s64)time1 * (s64)unit2;
+    s64 scaled2 = (s64)time2 * (s64)unit1;
+    return scaled1 <= scaled2 ? 1 : 0;
 }

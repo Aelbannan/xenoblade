@@ -9,10 +9,10 @@ const char cricrwstd_build[] =
     "Append: MW4302 WII30Jul2008Patch04\n";
 
 // name-guess: only the first slot is used, for the version string
-static void* sCriCrwVersionSlots[8];
+static const char* sCriCrwVersionSlots[8];
 
-char* criCrw_GetVersion(void) {
-    return sCriCrwVersionSlots[0] = (void*)cricrwstd_build;
+const char* criCrw_GetVersion(void) {
+    return sCriCrwVersionSlots[0] = cricrwstd_build;
 }
 
 char* CRICRW_Strcpy(char* dst, s32 size, const char* src) {

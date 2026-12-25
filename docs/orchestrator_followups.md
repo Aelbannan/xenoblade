@@ -8629,3 +8629,6 @@ anchors CfObjectActor_PoolAnchor and CfObjectImplMove_PoolFour.
 ## Batch 140 (2026-12-25, lane w4)
 
 - sfmpv_ChkBufSiz matches. The size helper takes the raw picture size and rounds it to macroblocks inside, as mwsfcre_CalcFrmSiz in mwsfdcre.c does; the locals w, h and the int parameters of sfmpv_CalcRfbPlane were ours and are gone. That sfmpv_CalcRfbPlane writes the pitches out at each use is inferred from the registers (locals for them leave 8 rows).
+## Batch 141 (2026-12-25, lane w2)
+
+- MpfDrawState::buildDisplayList matches and MpfDrawState is finished. entries and capacity are written twice: first for the whole area behind the header, then for what the lists leave. Evidence: the constant of the division is made before node->itemCount is read, so an earlier division by the same constant stood there, and its stores were removed as overwritten. The helper setEntryArea and the exact value of the first capacity are guesses (a first division by another constant leaves 8 rows, no first entries store leaves 2).

@@ -63,6 +63,12 @@ void mpfsys::MpfDrawState::submitDraw(
     mDirty = 0;
 }
 
+// name-guess: gives the display-list entries everything behind the first `used` bytes of the buffer.
+static inline void setEntryArea(MPFDrawCfg* cfg, u32 total, u32 used) {
+    cfg->entries = (MPFDispEntry*)((u8*)cfg + used);
+    cfg->capacity = (total - used) / (sizeof(MPFDispEntry) * 2);
+}
+
 // Prepares the display-list buffer: the header, then for every item a template list of
 // 63 quads (position, colour and texture coordinate indices) padded to 0x300 bytes.
 void mpfsys::MpfDrawState::buildDisplayList(
@@ -75,11 +81,11 @@ void mpfsys::MpfDrawState::buildDisplayList(
     }
     const MPFDrawNode* node = (const MPFDrawNode*)((const u8*)desc + nodeOffset);
     const MPFDrawItem* item = (const MPFDrawItem*)((const u8*)desc + node->itemOffset);
-    u8* lists = cfg->displayLists;
-    // The template and two double-buffered cut lists of each item.
-    u32 size = node->itemCount * 0xF00 + 0x20;
-    cfg->entries = (MPFDispEntry*)((u8*)cfg + size);
-    cfg->capacity = (total - size) / (sizeof(MPFDispEntry) * 2);
+    // The entries start behind the header; the lists then take the front of that area:
+    // the template and two double-buffered cut lists of each item.
+    setEntryArea(cfg, total, offsetof(MPFDrawCfg, displayLists));
+    u8* lists = (u8*)cfg->entries;
+    setEntryArea(cfg, total, node->itemCount * 0xF00 + offsetof(MPFDrawCfg, displayLists));
 
     for (u32 i = 0; i < node->itemCount; i++, item++) {
         u32 offset = i * 0x300;

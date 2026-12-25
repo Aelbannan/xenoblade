@@ -737,7 +737,7 @@
   "libs/monolib/src/mpfsys/MPFDrawMdlNoColor.cpp": {},
   "libs/monolib/src/mpfsys/MpfCullQuery.cpp": {},
   "libs/monolib/src/mpfsys/MpfDrawState.cpp": {
-   "c_style_prim_ptr_cast": 5,
+   "c_style_prim_ptr_cast": 6,
    "c_style_ptr_cast": 4,
    "extern_cpp_decl": 3
   },
@@ -6708,6 +6708,14 @@
    "to": 2,
    "date": "2026-12-25",
    "reason": "getCharGlyph hands out the texture through a void**, so a second caller needs the same local as measureTextWidth"
+  },
+  {
+   "tu": "libs/monolib/src/mpfsys/MpfDrawState.cpp",
+   "metric": "c_style_prim_ptr_cast",
+   "from": 5,
+   "to": 6,
+   "date": "2026-12-25",
+   "reason": "the lists take the front of the entry area, so their byte pointer is read back from entries after the first setEntryArea"
   }
  ]
 }

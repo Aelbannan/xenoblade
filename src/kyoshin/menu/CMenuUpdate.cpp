@@ -89,7 +89,7 @@ void CMenuUpdate::Term() {
 
 void CMenuUpdate::Move() {
     CTaskGame* taskGame = CTaskGame::getInstance();
-    if (taskGame->isExiting() || testResInfoFlag(0x200000))
+    if (taskGame->isExiting() || testResInfoFlag(PAUSE_FLAG_EXITING))
         return;
     if (isMenuEnabled() == 0) return;
     if (CheckBootGates()) return;
@@ -105,7 +105,7 @@ void CMenuUpdate::Move() {
 
 void CMenuUpdate::cbRenderBefore(CScn*) {
     CTaskGame* taskGame = CTaskGame::getInstance();
-    if (taskGame->isExiting() || testResInfoFlag(0x200000))
+    if (taskGame->isExiting() || testResInfoFlag(PAUSE_FLAG_EXITING))
         return;
     if (isMenuEnabled() == 0) return;
     if (CheckBootGates()) return;
@@ -508,8 +508,8 @@ void CMenuUpdate::UpsertEntry(int type, u32 arg1, u32 arg2, u32 arg3) {
 }
 
 int CMenuUpdate::CheckBootGates() {
-    if (!isKizunaTalk() && !cf::CfGameManager::isGlobalCamFlagSet(0x1000000) &&
-        cf::CfGameManager::isGlobalCamFlagSet((int)0xBFE40000)) {
+    if (!isKizunaTalk() && !cf::CfGameManager::isGlobalCamFlagSet(GAME_FLAG_TALK_EVENT) &&
+        cf::CfGameManager::isGlobalCamFlagSet((int)(GAME_MASK_BUSY | GAME_FLAG_EVENT | GAME_FLAG_VOICE_EVENT))) {
         return 1;
     }
     if (CMenuTutorial::isCreated()) mTutorialWait = 4.0f;
@@ -531,7 +531,7 @@ void CMenuUpdate::EnterMode1Chime() {
 }
 
 void CMenuUpdate::MaintainActive() {
-    if (cf::CfGameManager::isGlobalCamFlagSet(0x1000000) && mCurrent.mType != 4 && mCurrent.mType != 5) {
+    if (cf::CfGameManager::isGlobalCamFlagSet(GAME_FLAG_TALK_EVENT) && mCurrent.mType != 4 && mCurrent.mType != 5) {
         // The message goes back into the table behind those of type 4 and 5.
         mMode = 2;
         mActiveAnim->SetFrame(0.0f);
@@ -571,7 +571,7 @@ void CMenuUpdate::MaintainActive() {
         mCurrent = CMenuUpdateEntry();
     } else {
         CPad* pad = cf::CfGameManager::getCurrentPad();
-        if (pad->mPressedButtonFlags & 0x200) {
+        if (pad->mPressedButtonFlags & PAD_INPUT_FLAG_PLUS) {
             if (isKizunaTalk() || CUICfManager::hasQuestRequest() || hasQuestWindow() ||
                 CMenuQstCnt::isCreated()) {
                 playUISound(5);
@@ -602,7 +602,7 @@ f32 getSceneFadeRemain(CScn* scene) {
 // GuardFirstEntry - idle-state handler (mode 2): closes the front window and
 // compacts the remaining non-empty entries toward the front.
 void CMenuUpdate::GuardFirstEntry() {
-    if (cf::CfGameManager::isGlobalCamFlagSet(0x1000000) && mEntries[0].mType != 4 &&
+    if (cf::CfGameManager::isGlobalCamFlagSet(GAME_FLAG_TALK_EVENT) && mEntries[0].mType != 4 &&
         mEntries[0].mType != 5)
         return;
     if (CUICfManager::hasQuestRequest() || hasQuestWindow() || CMenuQstCnt::isCreated())

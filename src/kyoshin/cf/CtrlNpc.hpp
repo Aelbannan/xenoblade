@@ -43,7 +43,7 @@ public:
     void advanceWaypoint();
     void restartTimerGated();
     void settleSearchModel();
-    void setMoveMode(u32 param);
+    void setMoveMode(u32 mode);
     void movePoints(u32 begin, u32 end, int count, const ml::CVec3* points, f32 angle);
     void setupMoveAction(const ml::CVec3* vec, f32 scale, f32 paramB);
     void moveTo(const ml::CVec3* vec, f32 scale, f32 paramB, bool run);

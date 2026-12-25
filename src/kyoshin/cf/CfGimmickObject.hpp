@@ -81,7 +81,7 @@ public:
     void updateMarkerAndSound();
     void setMapVisible(int mode);
     void applyClearType(u8 arg);
-    void applyStepResults(int a, int b);
+    void applyStepResults(int first, int end);
     void applyStepLod(u8 lod, const CfGimmickObjectStep* step);
     int waitTouchSe();
     int isPcLocked();

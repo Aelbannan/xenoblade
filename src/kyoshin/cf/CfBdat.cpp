@@ -246,11 +246,11 @@ u32 cf::CfBdat::getTotalRows() {
 }
 
 // Find the FLD_maplist row whose resource name is the token
-// packed from (a, b); 0 when the table is missing or no row matches.
-int cf::CfBdat::lookupRes(u32 a, u32 b) {
+// packed from (mapId, areaId); 0 when the table is missing or no row matches.
+int cf::CfBdat::lookupRes(u32 mapId, u32 areaId) {
     BdatHeader* table = ::cf::CfBdat::getFldMapList();
     ml::FixStr<64> name(true);
-    formatToken(name, packToken08(a, b), 0, 0);
+    formatToken(name, packToken08(mapId, areaId), 0, 0);
     if (table != NULL) {
         int base = CBdat::getRowBase(table);
         int end = base + CBdat::getMaxRow(table);
@@ -264,11 +264,11 @@ int cf::CfBdat::lookupRes(u32 a, u32 b) {
 }
 
 // Remember the previous FLD_maplist row, reset the blend, and
-// select the row for (a, b).
-void cf::CfBdat::setResRow(u32 a, u32 b) {
+// select the row for the map.
+void cf::CfBdat::setResRow(u32 mapId, u32 areaId) {
     gFldMapRowTimer = 0.0f;
     gCachedFldMapRow = gCurFldMapRow;
-    gCurFldMapRow = lookupRes(a, b);
+    gCurFldMapRow = lookupRes(mapId, areaId);
 }
 
 bool cf::CfBdat::unpackRes(u16* mapId, u16* areaId, int row) {

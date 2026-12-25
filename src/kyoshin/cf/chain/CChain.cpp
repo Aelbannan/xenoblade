@@ -90,7 +90,7 @@ void cf::CChain::reset() {
 // Per-frame update: drops dead actors, links the rest again and advances a running chain.
 void cf::CChain::UpdatePerFrame() {
     if (cf::CfGameManager::isSceneLoading() != 0) return;
-    if ((gmPauseFlags & 0x80000) != 0) return;
+    if ((gmPauseFlags & PAUSE_FLAG_BIT_19) != 0) return;
     this->mChainActorList.SweepDeadActors();
     mChainMember.SweepDead();
     this->mChainActorList.RebuildLinks();
@@ -192,7 +192,7 @@ void cf::CChain::discardVoice() { discardChainVoice(); }
 
 // No battle, no member, no target, or the member list is flagged. name-guess
 inline int cf::CChain::isChainBroken() {
-    if ((gmGameFlags & 0x400000) != 0) return 1;
+    if ((gmGameFlags & GAME_FLAG_EVENT) != 0) return 1;
     if (getCurrentActor() == 0) return 1;
     if (getCurrentActor()->getTargetId() == 0) return 1;
     return mChainMember.mIsMemberRemoved;
@@ -574,46 +574,46 @@ void cf::CChain::driveExtend() {
     mChainTimer1.mFrames = 2;
     mHead.mState++;
 }
-// Starts a chain of `param`, the leader when 0. Returns whether it could.
-int cf::CChain::tryActivate(cf::CfObjectActor* param) {
-    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000)) return 0;
-    if (param != 0 && (param->cf::CfObject::mKindFlags & cf::CfObject::KIND_ENE) != 0) {
+// Starts a chain of `starter`, the leader when 0. Returns whether it could.
+int cf::CChain::tryActivate(cf::CfObjectActor* starter) {
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_VISION_EVENT)) return 0;
+    if (starter != 0 && (starter->cf::CfObject::mKindFlags & cf::CfObject::KIND_ENE) != 0) {
         if (cf::CBattleManager::getInstance()->getActiveVision() != 0) return 0;
     }
-    if (param == 0) {
-        param = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
+    if (starter == 0) {
+        starter = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
     }
-    if (param == 0) return 0;
-    if (CheckActivateReady(param) == 0) return 0;
-    mChainActorList.CollectChainable(&mChainMember, param);
-    mChainMember.setTargetIds(param->getTargetId());
+    if (starter == 0) return 0;
+    if (CheckActivateReady(starter) == 0) return 0;
+    mChainActorList.CollectChainable(&mChainMember, starter);
+    mChainMember.setTargetIds(starter->getTargetId());
     mChainMember.setChainModes(1);
     mChainActorList.setMoveLocks(1);
-    mChainTime.start((u8)((param->cf::CfObject::mKindFlags >> 1) & 1));
+    mChainTime.start((u8)((starter->cf::CfObject::mKindFlags >> 1) & 1));
     mChainMember.bindEffects(0, -1);
-    cf::CChainActor* actor = mChainMember.findActor(param);
+    cf::CChainActor* actor = mChainMember.findActor(starter);
     actor->makeEffect();
     mHead.mLastMemberIndex = -1;
     mHead.mMemberIndex = 0;
-    mHead.mIsPcChain = (u8)((param->cf::CfObject::mKindFlags >> 1) & 1);
+    mHead.mIsPcChain = (u8)((starter->cf::CfObject::mKindFlags >> 1) & 1);
     mChainChance.mTotalDamage.mValue = 0;
     mChainCombo.reset();
     mChainMenu.trackChainPlayer();
     mErrMes.clear();
-    emitChainThresholdEvents(param);
+    emitChainThresholdEvents(starter);
     mHead.mState = cf::CHAIN_STATE_START;
     return 1;
 }
-// Whether `param`, the leader when 0, may start a chain: no vision, no sudden commu and no chain is running.
-int cf::CChain::CheckActivateReady(cf::CfObjectActor* param) {
-    if (param == 0) {
-        param = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
+// Whether `starter`, the leader when 0, may start a chain: no vision, no sudden commu and no chain is running.
+int cf::CChain::CheckActivateReady(cf::CfObjectActor* starter) {
+    if (starter == 0) {
+        starter = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
     }
-    if (param == 0) return 0;
+    if (starter == 0) return 0;
     if (cf::CBattleManager::getInstance()->mChainState.mState != 0) return 0;
     if (cf::CBattleManager::getInstance()->mSuddenCommu.isStateActive() != 0) return 0;
     if (mHead.mState != cf::CHAIN_STATE_IDLE) return 0;
-    return mChainActorList.CheckActivatable(param);
+    return mChainActorList.CheckActivatable(starter);
 }
 
 void cf::CChain::addActor(cf::CfObjectActor* actor) {

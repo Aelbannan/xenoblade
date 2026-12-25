@@ -4,7 +4,7 @@
 
 class CView;
 
-void initTextState(CView* arg);
+void initTextState(CView* view);
 void resetTextState(const u8* messages);
 void seekTextIndex(int index);
 void drawStagedText();

@@ -248,7 +248,7 @@ void advanceAwardOwnerLadder(cf::CfObjectActor* owner) {
 }
 
 // Awards for the damage of a hit, and counts for the awards from 0x26 and 0x38 on.
-void pollAwardSequence(cf::CfObjectActor* owner, s32 value, cf::CActorMove* arg) {
+void pollAwardSequence(cf::CfObjectActor* owner, s32 value, cf::CActorMove* move) {
     if (owner->mKindFlags & cf::CfObject::KIND_PC) {
         if (value >= 0xBB8) {
             raiseAward(0x1);
@@ -265,7 +265,7 @@ void pollAwardSequence(cf::CfObjectActor* owner, s32 value, cf::CActorMove* arg)
         if (value == 0x309) {
             raiseAward(0x60);
         }
-        if (arg->mFlags[0].flags & 0x100) {
+        if (move->mFlags[0].flags & 0x100) {
             u32 count = addAwardProgress(0x26, 1);
             if (count >= 0x32) {
                 raiseAward(0x26);
@@ -280,7 +280,7 @@ void pollAwardSequence(cf::CfObjectActor* owner, s32 value, cf::CActorMove* arg)
 
         if (owner == cf::CfGameManager::getPlayer(0) ||
             (owner->trailer.entry.flags & 0x1000)) {
-            if (arg->mFlags[1].flags & 0x2) {
+            if (move->mFlags[1].flags & 0x2) {
                 u32 count = addAwardProgress(0x38, 1);
                 if (count >= 1) {
                     raiseAward(0x38);

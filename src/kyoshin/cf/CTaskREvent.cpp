@@ -192,9 +192,9 @@ float evtCalcStreamVolume() {
 const char* evtGetBaseNameAddr() { return gpEventBaseName; }
 
 cf::CTaskREvent* cf::CTaskREvent::getInstance() { return gEventMgr; }
-void setAutoSleep(u32 arg) {
+void setAutoSleep(u32 enable) {
     if (!gEventMgr) return;
-    gEventMgr->setAutoSleepFlag(arg);
+    gEventMgr->setAutoSleepFlag(enable);
 }
 
 // Flag event 0x20: fills the character data of every event of the table above `oldValue`
@@ -280,7 +280,7 @@ u32 isEventPending() {
     if (gEventMgr == nullptr) return 0;
     u32 result = 0;
     if (gEventMgr->mListEvent != 0 ||
-        (gEventMgr->mListIndex >= 0 && (gmPauseFlags & 0x01000000) == 0)) {
+        (gEventMgr->mListIndex >= 0 && (gmPauseFlags & PAUSE_FLAG_PAUSE_MODE) == 0)) {
         result = 1;
     }
     return result;
@@ -344,7 +344,7 @@ int cf::CTaskREvent::startSeqFromPath(const char* path, int force, int hold) {
         return 0;
     }
     if (CDeviceFile::getFileSize(path, 1) < 0) return 0;
-    if ((gmPauseFlags & 0x01000000) == 0) {
+    if ((gmPauseFlags & PAUSE_FLAG_PAUSE_MODE) == 0) {
         CTaskGame::closeStream();
     }
     gEventMgr->mListEvent = 0;
@@ -401,7 +401,7 @@ static inline void stopSequence() {
     gEventMgr->mEventFlags &= ~cf::CTaskREvent::FLAG_SEQUENCE;
     flushMapMpfBuffer();
     if (gEventMgr->mListEvent != 0) {
-        gmGameFlags &= ~0x02000000;
+        gmGameFlags &= ~GAME_FLAG_REALTIME_EVENT;
     }
 }
 
@@ -413,7 +413,7 @@ void cf::CTaskREvent::skipSequence() {
     if (gEventMgr == 0) return;
     if (gEventMgr->mSequence == 0) return;
     CTaskREvtSequence::requestFinish(1);
-    if ((gmPauseFlags & 0x01000000) == 0) {
+    if ((gmPauseFlags & PAUSE_FLAG_PAUSE_MODE) == 0) {
         CTaskGame::closeStream();
     }
     gEventMgr->mFileState = cf::CTaskREvent::EVENT_FILE_STATE_IDLE;
@@ -492,7 +492,7 @@ void cf::CTaskREvent::Term() {
         CDeviceFile::cancel(mCheckFile);
         mCheckFile = 0;
     }
-    if ((gmPauseFlags & 0x01000000) == 0) {
+    if ((gmPauseFlags & PAUSE_FLAG_PAUSE_MODE) == 0) {
         CTaskGame::closeStream();
     }
     stopMovie();
@@ -549,7 +549,7 @@ static inline void setPartyTransparency(f32 transparency) {
 }
 
 void cf::CTaskREvent::Move() {
-    if (isActiveSeq() && (gmPauseFlags & 0x01000000) == 0) {
+    if (isActiveSeq() && (gmPauseFlags & PAUSE_FLAG_PAUSE_MODE) == 0) {
         // Keep the screen alive during an active event.
         CTaskGame::setStreamVolume(evtCalcStreamVolume());
     }
@@ -566,7 +566,7 @@ void cf::CTaskREvent::Move() {
         if (!isSequenceRunning() && mFileName.empty()) {
             // Next event of the list: "/ev/realtime/vs<name>.rev".
             mFileName = gpEventBaseName;
-            if ((gmPauseFlags & 0x01000000) != 0) {
+            if ((gmPauseFlags & PAUSE_FLAG_PAUSE_MODE) != 0) {
                 mFileName += "vs00";
                 mFileName += sEvtShuffleNames[gEventShuffleOrder[mListIndex]];
             } else {
@@ -575,7 +575,7 @@ void cf::CTaskREvent::Move() {
             }
             mFileName += ".rev";
             mCurrentIndex = mListIndex;
-            if ((gmPauseFlags & 0x01000000) != 0) {
+            if ((gmPauseFlags & PAUSE_FLAG_PAUSE_MODE) != 0) {
                 if (++mListIndex >= ARRAY_SIZE(sEvtShuffleNames)) {
                     gEventMgr->mListIndex = 0;
                     shuffleEvents();
@@ -588,7 +588,8 @@ void cf::CTaskREvent::Move() {
                 // The branch is empty, its condition is a guess.
                 (void)0;
             }
-        } else if ((gmPauseFlags & 0x01000000) != 0 && mSequence != 0 && CTaskREvtSequence::isStarted() != 0) {
+        } else if ((gmPauseFlags & PAUSE_FLAG_PAUSE_MODE) != 0 && mSequence != 0 &&
+                   CTaskREvtSequence::isStarted() != 0) {
             if (!cf::CfGameManager::isSceneLoading()) {
                 mClock += mClockSpeed;
             }
@@ -615,13 +616,13 @@ void cf::CTaskREvent::Move() {
             }
             break;
         case EVENT_FILE_STATE_LOADED:
-            if (gmGameFlags.test(0x4)) break;
-            gmGameFlags |= 0x02000000;
-            if (!gmGameFlags.test(0x80)) break;
+            if (gmGameFlags.test(GAME_FLAG_MAP_JUMP)) break;
+            gmGameFlags |= GAME_FLAG_REALTIME_EVENT;
+            if (!gmGameFlags.test(GAME_FLAG_FIELD_READY)) break;
             mFileState = EVENT_FILE_STATE_START_SEQ;
             // fallthrough
         case EVENT_FILE_STATE_START_SEQ:
-            if ((gmPauseFlags & 0x01000000) != 0) {
+            if ((gmPauseFlags & PAUSE_FLAG_PAUSE_MODE) != 0) {
                 startSeqFromPath(mFileName.c_str(), 1, (mEventFlags >> 1) & 1);
                 mEventFlags &= ~FLAG_HOLD_START;
                 startClock();
@@ -632,7 +633,7 @@ void cf::CTaskREvent::Move() {
             }
             mFileName = "";
             mEventFlags &= ~FLAG_UNKNOWN_10;
-            gmGameFlags |= 0x02000000;
+            gmGameFlags |= GAME_FLAG_REALTIME_EVENT;
             mFileState = EVENT_FILE_STATE_IDLE;
             break;
         }
@@ -657,7 +658,7 @@ void cf::CTaskREvent::Move() {
     s32 cur = CTaskGame::getStreamPos();
     CTaskREvtSequence::setWaitForStream(false);
     if (cur >= 0 && CTaskGame::isStreamPaused() == 0 && (mEventFlags & FLAG_CATCHING_UP) == 0 &&
-        (gmPauseFlags & 0x01000000) == 0 && !cf::CfGameManager::isSceneLoading()) {
+        (gmPauseFlags & PAUSE_FLAG_PAUSE_MODE) == 0 && !cf::CfGameManager::isSceneLoading()) {
         if (cur == mStreamPos) {
             mStallFrames++;
         } else {
@@ -680,7 +681,7 @@ void cf::CTaskREvent::Move() {
 
     // Fade every other actor while a party member's battle vision asks for it.
     u32 battleFade = 0;
-    if ((gmGameFlags & 0x04000000) != 0) {
+    if ((gmGameFlags & GAME_FLAG_VISION_EVENT) != 0) {
         cf::CVisionSub* vision = cf::CBattleManager::getInstance()->getActiveVision();
         if (vision != 0 && (vision->mFlags & 0x00020000) != 0) {
             for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::getPcList()->begin();
@@ -746,29 +747,29 @@ void cf::CTaskREvent::Draw() {
 // Keeps the screen bright and the Wii Remote awake while the game shows something the
 // player only watches. Otherwise counts down to dimming and auto-sleep. Outside events
 // the camera gets its usual near and far planes back.
-void cf::CTaskREvent::updateBusyDimming(int arg) {
-    int busy = gmGameFlags.test(0x02440000);
-    if (gmPauseFlags.test(0x00001000)) {
+void cf::CTaskREvent::updateBusyDimming(int force) {
+    int busy = gmGameFlags.test(GAME_FLAG_EVENT_STARTED | GAME_FLAG_EVENT | GAME_FLAG_REALTIME_EVENT);
+    if (gmPauseFlags.test(PAUSE_FLAG_KIZUNA_TALK)) {
         busy = 0;
     }
-    if (gmPauseFlags.test(0x01000000)) {
+    if (gmPauseFlags.test(PAUSE_FLAG_PAUSE_MODE)) {
         busy = CTaskGame::isMoveFuncActive();
     }
     if (busy != 0) {
-        if (gmGameFlags.test(0x00040000) &&
+        if (gmGameFlags.test(GAME_FLAG_EVENT_STARTED) &&
             CGameOption::getInstance()->mTalkVoiceWait == 0) {
             busy = 0;
         }
-        if (!gmGameFlags.test(0x02040000) &&
-            gmGameFlags.test(0x00400000) &&
-            gmGameFlags.test(0x10000000)) {
+        if (!gmGameFlags.test(GAME_FLAG_EVENT_STARTED | GAME_FLAG_REALTIME_EVENT) &&
+            gmGameFlags.test(GAME_FLAG_EVENT) &&
+            gmGameFlags.test(GAME_FLAG_VOICE_EVENT)) {
             busy = 0;
         }
-        if (gmPauseFlags.test(0x20000000) || CTalkWindow::isActive() != 0) {
+        if (gmPauseFlags.test(PAUSE_FLAG_FIELD_VISION) || CTalkWindow::isActive() != 0) {
             busy = 0;
         }
     }
-    if (((busy ^ ((mEventFlags >> 5) & 1)) != 0) || arg != 0) {
+    if (((busy ^ ((mEventFlags >> 5) & 1)) != 0) || force != 0) {
         if (busy != 0) {
             mEventFlags |= FLAG_KEEP_AWAKE;
         } else {
@@ -784,12 +785,12 @@ void cf::CTaskREvent::updateBusyDimming(int arg) {
                     WPADSetAutoSleepTime(0);
                 }
             }
-            if (arg == 0) {
+            if (force == 0) {
                 restartSleepTimers();
             }
         }
     }
-    if ((mEventFlags & FLAG_KEEP_AWAKE) == 0 || arg != 0) {
+    if ((mEventFlags & FLAG_KEEP_AWAKE) == 0 || force != 0) {
         if (gAutoSleepState > 0) {
             gAutoSleepState -= 1;
             if (gAutoSleepState == 0) {
@@ -825,9 +826,9 @@ void cf::CTaskREvent::updateBusyDimming(int arg) {
 
 // Takes over whether a scene is loading. When that changes, the countdowns to dimming
 // and auto-sleep start again.
-void cf::CTaskREvent::syncBusyDimming(int arg) {
+void cf::CTaskREvent::syncBusyDimming(int force) {
     bool flag = cf::CfGameManager::isSceneLoading();
-    if ((flag ^ ((mEventFlags >> 7) & 1)) != 0 || arg != 0) {
+    if ((flag ^ ((mEventFlags >> 7) & 1)) != 0 || force != 0) {
         if (flag != 0) {
             mEventFlags |= FLAG_SCENE_LOADING;
         } else {
@@ -847,19 +848,19 @@ void cf::CTaskREvent::syncBusyDimming(int arg) {
     }
 }
 
-// Sets the auto-sleep flag to `arg`. When that is a change, dimming and the Wii
+// Sets the auto-sleep flag to `enable`. When that is a change, dimming and the Wii
 // Remote's auto-sleep time are set to fit.
-void cf::CTaskREvent::setAutoSleepFlag(u32 arg) {
-    if ((arg ^ mEventFlags.test(FLAG_AUTO_SLEEP)) != 0) {
-        if (arg != 0) {
+void cf::CTaskREvent::setAutoSleepFlag(u32 enable) {
+    if ((enable ^ mEventFlags.test(FLAG_AUTO_SLEEP)) != 0) {
+        if (enable != 0) {
             mEventFlags |= FLAG_AUTO_SLEEP;
         } else {
             mEventFlags &= ~FLAG_AUTO_SLEEP;
         }
-        if (arg == 0) {
+        if (enable == 0) {
             restartSleepTimers();
         }
-        if (arg != 0 && (mEventFlags & FLAG_SCENE_LOADING) == 0) {
+        if (enable != 0 && (mEventFlags & FLAG_SCENE_LOADING) == 0) {
             WPADSetAutoSleepTime(5);
             if ((mEventFlags & FLAG_DIMMING) == 0) {
                 VIEnableDimming(1);
@@ -867,7 +868,7 @@ void cf::CTaskREvent::setAutoSleepFlag(u32 arg) {
                 mEventFlags |= FLAG_DIMMING;
             }
             restartSleepTimers();
-        } else if (arg == 0 && (mEventFlags & FLAG_SCENE_LOADING) == 0) {
+        } else if (enable == 0 && (mEventFlags & FLAG_SCENE_LOADING) == 0) {
             updateBusyDimming(1);
         }
     }
@@ -889,7 +890,7 @@ void cf::CTaskREvent::viBeginFrame() {
     CGame::setTaskManagerUpdateCount(1);
     if (CTaskGame::isStreamOpen() == 0) return;
     if (mSequence == 0) return;
-    if (cf::CfGameManager::isSceneLoading() != 0 || (gmPauseFlags & 0x01000000) != 0) return;
+    if (cf::CfGameManager::isSceneLoading() != 0 || (gmPauseFlags & PAUSE_FLAG_PAUSE_MODE) != 0) return;
     int v = CTaskGame::getStreamPos();
     if (CDeviceVI::isTvFormatPal()) v += 2;
     if (CTaskREvtSequence::getFrame() < v) {
@@ -923,15 +924,15 @@ bool cf::CTaskREvent::OnFileEvent(CEventFile* pEventFile) {
                         unpackToken(found->mResId, &out0, &out1, &out2, &out3);
                         if (out0 == 1) {
                             if (out1 == gmMapId && out2 == gmAreaId) {
-                                gmGameFlags |= 0x02000000;
+                                gmGameFlags |= GAME_FLAG_REALTIME_EVENT;
                                 mFileState = EVENT_FILE_STATE_START_SEQ;
                             } else {
-                                gmGameFlags &= ~0x02000000;
+                                gmGameFlags &= ~GAME_FLAG_REALTIME_EVENT;
                                 ml::CVec3 v(0.0f, 0.0f, 0.0f);
                                 cf::CfGameManager::jumpMap(
                                     (u32)(u16)out1, (u32)(u16)out2,
                                     &v, "abcd", 0.0f);
-                                gmPauseFlags &= ~0x00100000;
+                                gmPauseFlags &= ~PAUSE_FLAG_EVENT_SKIP;
                                 mFileState = EVENT_FILE_STATE_LOADED;
                             }
                             return true;
@@ -942,7 +943,7 @@ bool cf::CTaskREvent::OnFileEvent(CEventFile* pEventFile) {
                 mFileState = EVENT_FILE_STATE_START_SEQ;
                 return true;
             } else {
-                gmGameFlags |= 0x02000000;
+                gmGameFlags |= GAME_FLAG_REALTIME_EVENT;
                 mFileState = EVENT_FILE_STATE_START_SEQ;
                 return true;
             }

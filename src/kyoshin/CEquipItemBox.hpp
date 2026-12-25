@@ -91,14 +91,14 @@ public:
     s16 getEIBItemId(u16 idx);
     void eibGridNext();
     void eibGridPrev();
-    s8 chkEIBEquip(u16 param);
+    s8 chkEIBEquip(u16 index);
     u8 getEIBEquipped(u16 idx);
     u8 getEIBGemSlot(u16 idx);
     u32 getEIBEquipable(u16 idx);
-    u32 getEIBOverLimit(u32 param);
+    u32 getEIBOverLimit(u32 index);
     u8 getEIBPageRows();
     u8 getEIBOwner(u16 idx);
-    char* fmtEIBItemName(u32 param);
+    char* fmtEIBItemName(u32 index);
     void sortEIBGridByPage();
     u32 calcEIBCountKey(CItemData* item);
     u32 getEIBJewelKey(CItemData* item);
@@ -106,8 +106,8 @@ public:
     void sortEIBByFlags();
     void sortEIBByCount();
     void sortEIBByRank();
-    void sortEIBBySkillCategory(int param);
-    void sortEIBBySkillAttach(int param);
+    void sortEIBBySkillCategory(int category);
+    void sortEIBBySkillAttach(int attach);
     void sortEIBByProg();
     void sortEIBBySlotNum();
     void sortEIBFlagAsc();
@@ -120,7 +120,7 @@ public:
     void sortEIBByArmType(int key);
     void sortEIBByEvaRate();
     void sortEIBBySkillValue();
-    void rebuildEIBGridPage(u8 v, u8 b, u8 hi);
+    void rebuildEIBGridPage(u8 kind, u8 pcId, u8 hi);
     u8 countEIBPages();
 
     CEquipItemData mItems[0x400];  // 0x0000..0x2000 (8-byte elements)
@@ -162,12 +162,12 @@ public:
     void eibNavRight();
     void eibPagePrev();
     void eibConfirmSort();
-    void eibHandleSubPage(int param);
+    void eibHandleSubPage(int isSilent);
     void stepEIBSysWin2();
     void eibOpenPages(u32 v, CItemData* focusItem, int flag);
     int takeEIBAction();
     void setEIBBoxInfo(CItemBoxInfo* info);
-    void eibApplySelect(u32 param, CItemData* item);
+    void eibApplySelect(u32 target, CItemData* item);
     void handleEIBConfirm();
     void handleEIBNamePane();
     int canConfirmEIB();
@@ -196,12 +196,12 @@ public:
     void eibSortPagePrev();
     void refreshEIBSortTabs();
     void bindEIBPageTexture(u8 v, u8 i);
-    void refreshEIBSortPages(int a);
-    void dispatchEIBKind(u16 a, CItemData* b);
+    void refreshEIBSortPages(int isNext);
+    void dispatchEIBKind(u16 itemId, CItemData* item);
     void resetEIBPageView();
-    void rebuildEIBEquipPage(u16 a, CItemData* b);
-    void rebuildEIBKind48Page(u16 kind, CItemData* item);
-    void rebuildEIBKind3Page(u16 kind, CItemData* item);
+    void rebuildEIBEquipPage(u16 itemId, CItemData* item);
+    void rebuildEIBKind48Page(u16 itemId, CItemData* item);
+    void rebuildEIBKind3Page(u16 itemId, CItemData* item);
     void rebuildEIBKind2Cells(u16 id, CItemData* equip);
     int useEIBSelectedItem();
     char* getEIBPageHint();

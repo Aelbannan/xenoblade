@@ -43,7 +43,7 @@ f32 cf::CVisionSub::getTimeLeft() {
             round = -0.5;
         return (f32)((s32)((double)sum + round));
     }
-    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000))
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_VISION_EVENT))
         return roundf_to_f32(mTimeMax);
     return roundf_to_f32(mArts->mCastLeft);
 }
@@ -52,7 +52,7 @@ f32 cf::CVisionSub::getTimeLeft() {
 f32 cf::CVisionSub::getRatio() {
     if (mFlags & 0x100000)
         return 0.0f;
-    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000))
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_VISION_EVENT))
         return 1.0f;
     if (mArts == 0)
         return 0.0f;

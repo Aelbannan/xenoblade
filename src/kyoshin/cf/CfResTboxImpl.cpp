@@ -28,7 +28,7 @@ void CfResTboxImpl::load() {
     mObject->mModelData = 0;
     mObject->mMotionData = 0;
     if (cf::CfGameManager::isMapReady() == 0) return;
-    if (gmGameFlags & 0x100000) return;
+    if (gmGameFlags & GAME_FLAG_RESTORE_SAVE) return;
     if (cf::CfGameManager::isSceneActive() != 0) return;
     ResInfoEntry* entry = cf::CfRes::tryGetTboxEntry();
     int ok = 1;

@@ -12,7 +12,7 @@ void pollAwardBattleEnd();
 void resetAwardState();
 void pollAwardBattleStart();
 void pollAwardSequence(cf::CfObjectActor* owner, s32 value,
-                                    cf::CActorMove* arg);
+                                    cf::CActorMove* move);
 void driveAwardPair(cf::CfObjectActor* first, cf::CfObjectActor* second);
 void latchAwardOneShot(cf::CActorParam* device);
 void gateAwardDevice(cf::CActorParam* device);

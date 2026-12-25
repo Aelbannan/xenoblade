@@ -474,13 +474,13 @@ inline void CMenuEnemyState::pulseTarget(cf::CfObject* obj, u32 targetId) {
 
 void CMenuEnemyState::Move() {
     CTaskGame::getInstance();
-    if (CTaskGame::isExiting() || (gmPauseFlags & (1u << 21)) != 0) {
+    if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING) != 0) {
         return;
     }
     if (!isMenuEnabled()) {
         return;
     }
-    if (gmGameFlags & 0xAFA40000u) {
+    if (gmGameFlags & GAME_MASK_BUSY) {
         return;
     }
     if (cf::CfGameManager::isSceneActive()) {
@@ -662,13 +662,13 @@ void CMenuEnemyState::Move() {
 
 void CMenuEnemyState::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
-    if (CTaskGame::isExiting() || (gmPauseFlags & (1u << 21)) != 0) {
+    if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING) != 0) {
         return;
     }
     if (!isMenuEnabled()) {
         return;
     }
-    if (gmGameFlags & 0xAFA40000u) {
+    if (gmGameFlags & GAME_MASK_BUSY) {
         return;
     }
 

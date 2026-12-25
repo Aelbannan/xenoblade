@@ -93,9 +93,9 @@ namespace cf{
         virtual void cbRenderBefore(CScn* scene);
         virtual void viBeginFrame();
 
-        void updateBusyDimming(int arg);
-        void syncBusyDimming(int arg);
-        void setAutoSleepFlag(u32 arg);
+        void updateBusyDimming(int force);
+        void syncBusyDimming(int force);
+        void setAutoSleepFlag(u32 enable);
         // Clock of the title screen events, inlined into Move.
         void startClock();
         void updateClockSpeed();

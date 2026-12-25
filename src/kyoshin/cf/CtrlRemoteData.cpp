@@ -57,12 +57,12 @@ u32 sCtrlRemoteBitMasks[32] = {
 };
 
 // zlib allocation callback.
-void* allocZeroed(void* opaque, unsigned int a, unsigned int b)
+void* allocZeroed(void* opaque, unsigned int count, unsigned int size)
 {
-    u32 total = a * b;
+    u32 total = count * size;
     u8* p = static_cast<u8*>(mtl::MemManager::allocate_head(cf::CfRes::getHeapHandle(), total, 4));
-    if (p != NULL && b != 0) {
-        memset(p, 0, b);
+    if (p != NULL && size != 0) {
+        memset(p, 0, size);
     }
     if (p == NULL) {
         p = static_cast<u8*>(mtl::MemManager::allocate_head(mtl::MemManager::getHandleMEM2(), total, 4));
@@ -83,7 +83,7 @@ void freeInflateBuffer(void* opaque, void* ptr)
 
 // Type 1, LZSS: a flag byte for eight steps, lowest bit first. 1 is a literal byte; 0 is two bytes with the distance
 // (12 bits, 0 ends the data) and the length minus 3. Returns the size of the data.
-u32 decodeLZSS(void* dest, CtrlRemoteBuf* buf, u32 arg)
+u32 decodeLZSS(void* dest, CtrlRemoteBuf* buf, u32 packedSize)
 {
     u16 flags = 0;
     u8* out = static_cast<u8*>(dest);
@@ -121,12 +121,12 @@ u32 decodeLZSS(void* dest, CtrlRemoteBuf* buf, u32 arg)
 
 // Type-2 control-data parser: zlib-inflate the payload into `dest` in one
 // Z_FINISH pass (Z_OK/Z_STREAM_END accepted) and return the output size.
-u32 decodeWithHeap(void* dest, CtrlRemoteBuf* buf, u32 arg)
+u32 decodeWithHeap(void* dest, CtrlRemoteBuf* buf, u32 packedSize)
 {
     z_stream strm;
     u32 size = buf->mSize;
     strm.avail_out = size;
-    strm.avail_in = arg;
+    strm.avail_in = packedSize;
     strm.next_out = static_cast<Byte*>(dest);
     strm.zalloc = allocZeroed;
     strm.zfree = freeInflateBuffer;
@@ -151,7 +151,7 @@ u32 decodeWithHeap(void* dest, CtrlRemoteBuf* buf, u32 arg)
 // Type 3, byte pairs: each block starts with a table that gives two bytes for each code, followed by the number of
 // codes (16 bits) and the codes. A code that stands for itself is a literal; the others are taken apart until only
 // literals are left. Returns the size of the data.
-u32 decodeDict(void* dest, CtrlRemoteBuf* buf, u32 arg)
+u32 decodeDict(void* dest, CtrlRemoteBuf* buf, u32 packedSize)
 {
     u8 initTbl[0x100]; // scratch identity table, copied over tblMain per block
     u8 tblMain[0x100]; // primary dictionary (literal/replacement map)
@@ -220,16 +220,16 @@ u32 decodeDict(void* dest, CtrlRemoteBuf* buf, u32 arg)
 
 // Parse a serialized control buffer into `dest`: type 1/2/3 dispatch to the
 // typed parsers, otherwise the payload is memcpy'd and its size returned.
-u32 decodeBuffer(void* dest, CtrlRemoteBuf* src, s32 type, u32 arg)
+u32 decodeBuffer(void* dest, CtrlRemoteBuf* src, s32 type, u32 packedSize)
 {
     if (type == 1) {
-        return decodeLZSS(dest, src, arg);
+        return decodeLZSS(dest, src, packedSize);
     }
     if (type == 2) {
-        return decodeWithHeap(dest, src, arg);
+        return decodeWithHeap(dest, src, packedSize);
     }
     if (type == 3) {
-        return decodeDict(dest, src, arg);
+        return decodeDict(dest, src, packedSize);
     }
     memcpy(dest, src->mData, src->mSize);
     return src->mSize;

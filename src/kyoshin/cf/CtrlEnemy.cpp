@@ -37,7 +37,7 @@ void cf::CtrlEnemy::updateInput() {
 // gone, chooses a target and an action, and checks the distance.
 void cf::CtrlEnemy::decideAction() {
     // Early-exit gates: global camera flag, actor status, battle-cmd status.
-    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x1000000) != 0
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_TALK_EVENT) != 0
             || this->mEnemy->hasActorStatus(0x1)
             || this->mEnemy->hasActorStatus(0x8)
             || this->mEnemy->hasActorStatus(0x18)
@@ -104,7 +104,7 @@ void cf::CtrlEnemy::decideAction() {
                 kept = 1;
             }
         }
-        if (gmGameFlags & 0x2000) {
+        if (gmGameFlags & GAME_FLAG_PC_CTRL_OFF) {
             if (cf::CfGameManager::isSceneReadyForInput() == 0) {
                 kept = 0;
             }
@@ -177,7 +177,8 @@ int cf::CtrlEnemy::pickNearestEnemy() {
     CfEnumListHolder holder;
     switch (*this->mEnemy->getDetects()) {
     case 1: {
-        holder.get()->startEnumObjects(0x20, 0x900);
+        holder.get()->startEnumObjects(cf::CfObjEnumList::ENUM_PC, cf::CfObjEnumList::ENUM_OPT_SKIP_E5 |
+                cf::CfObjEnumList::ENUM_OPT_ALIVE);
         ml::CVec3* pos = this->mEnemy->getPosVector();
         holder.rebuildByDistanceCone(pos, 0, *this->mEnemy->getSearchRange(),
                                      *this->mEnemy->getSearchAngle(),
@@ -186,14 +187,15 @@ int cf::CtrlEnemy::pickNearestEnemy() {
         break;
     }
     case 2: {
-        holder.get()->startEnumObjects(0x20, 0xa00);
+        holder.get()->startEnumObjects(cf::CfObjEnumList::ENUM_PC, cf::CfObjEnumList::ENUM_OPT_SKIP_E6 |
+                cf::CfObjEnumList::ENUM_OPT_ALIVE);
         ml::CVec3* pos = this->mEnemy->getPosVector();
         holder.filterInRange(pos, 0, *this->mEnemy->getSearchRange());
         holder.get()->filterLineOfSight(&eye, 0);
         break;
     }
     case 3: {
-        holder.get()->startEnumObjects(0x20, 0x800);
+        holder.get()->startEnumObjects(cf::CfObjEnumList::ENUM_PC, cf::CfObjEnumList::ENUM_OPT_ALIVE);
         ml::CVec3* pos = this->mEnemy->getPosVector();
         holder.filterInRange(pos, 0, *this->mEnemy->getSearchRange());
         holder.get()->filterArtsKind(0);
@@ -201,7 +203,7 @@ int cf::CtrlEnemy::pickNearestEnemy() {
         break;
     }
     case 4: {
-        holder.get()->startEnumObjects(0x20, 0x800);
+        holder.get()->startEnumObjects(cf::CfObjEnumList::ENUM_PC, cf::CfObjEnumList::ENUM_OPT_ALIVE);
         ml::CVec3* pos = this->mEnemy->getPosVector();
         holder.filterInRange(pos, 0, *this->mEnemy->getSearchRange());
         holder.get()->filterValueBelow(0, 0.15f);
@@ -269,7 +271,7 @@ int cf::CtrlEnemy::pickSameTypeEnemy() {
     }
     CfEnumListHolder holder;
     this->mEnemy->getDetects();
-    holder.get()->startEnumObjects(0x80000000, 0);
+    holder.get()->startEnumObjects(cf::CfObjEnumList::ENUM_BATTLE_ENE, 0);
     ml::CVec3* pos = this->mEnemy->getPosVector();
     f32 gauge = *this->mEnemy->getSearchRange();
     holder.get()->filterInRange(pos, 0, gauge);

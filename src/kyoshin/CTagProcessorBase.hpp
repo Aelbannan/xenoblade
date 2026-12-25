@@ -64,7 +64,7 @@ struct CTagProcessorBase
                                nw4r::ut::PrintContext<wchar_t>* pCtx);
     // 0x14: message pre-processor (copy the raw message, strip CRLF, consume
     // '<name=value>' tags); returns the buffer.
-    virtual wchar_t* Proc(const wchar_t* src, u32 flags, f32 a, f32 b);
+    virtual wchar_t* Proc(const wchar_t* src, u32 speakerId, f32 margin, f32 b);
 
     // The message from the read position on.
     u16* GetText() { return &mBuf[mReadPos]; }
@@ -91,13 +91,13 @@ struct CTagProcessor : public CTagProcessorBase {
     int pumpMessage(nw4r::lyt::TextBox* textBox, nw4r::lyt::TextBox* window, nw4r::lyt::TextBox* name);
     // Page layout for the talk window: lay out the message (or text) into the
     // three text boxes.
-    void renderPage(nw4r::lyt::TextBox* a, nw4r::lyt::TextBox* b, nw4r::lyt::TextBox* c, const wchar_t* text);
+    void renderPage(nw4r::lyt::TextBox* textBox, nw4r::lyt::TextBox* window, nw4r::lyt::TextBox* namePlate, const wchar_t* text);
     // Window position clamp: measure the text box string, snap the height to the
     // fixed step table and write the resulting VEC2 to out.
     // Max line width and font height of a string.
     nw4r::lyt::Size measureText(nw4r::lyt::TextBox* textBox, const wchar_t* str);
     void calcPageLayout(nw4r::lyt::TextBox* msg, nw4r::lyt::Pane* out);
-    void resetPage(nw4r::lyt::Pane* a, nw4r::lyt::Pane* b, nw4r::lyt::Pane* c);
+    void resetPage(nw4r::lyt::Pane* textBox, nw4r::lyt::Pane* window, nw4r::lyt::Pane* namePlate);
     static u16* writeColorTag(u16* out, u8 r, u8 g, u8 b, u8 a); // name-guess: removed by the linker
 
     u16 mShownCount; // +0x820 position in the text box. name-guess

@@ -497,7 +497,7 @@ int eventStart(VMThread* pThread) {
 }
 
 int battleEventStart(VMThread* pThread) {
-    gmGameFlags |= 0x40000;
+    gmGameFlags |= GAME_FLAG_EVENT_STARTED;
     return 0;
 }
 
@@ -900,7 +900,7 @@ int equipWeapon(VMThread* pThread) {
             CItemBlock::findOrCreateItem(weaponId, &slotVal, 1, &created);
             charData->setEquipSlot5(slotVal);
             setupPcFrame(charId, 0);
-            gmPauseFlags |= 0x08000000;
+            gmPauseFlags |= PAUSE_FLAG_WEAPON_CHANGED;
         }
     } else {
         cf::CtrlObjectParamWork::getCharEntry((u16)charId)->setSlotRowId(5, weaponId);
@@ -1210,9 +1210,9 @@ int getMapID(VMThread* vmThread) {
 }
 
 int clearGimmickJump(VMThread* vmThread) {
-    gmGameFlags = gmGameFlags & ~0x80000;
+    gmGameFlags = gmGameFlags & ~GAME_FLAG_GIMMICK_JUMP;
 
-    if (gmGameFlags & 0x80) {
+    if (gmGameFlags & GAME_FLAG_FIELD_READY) {
         cf::CfGameManager::clearGimmickJump();
     }
 
@@ -1249,13 +1249,13 @@ int clearPartyGauge(VMThread* vmThread) {
 
 int waitPop(VMThread* vmThread) {
     if (!isPopReady()) {
-        if (!(gmPauseFlags & 0x10)) {
+        if (!(gmPauseFlags & PAUSE_FLAG_WAIT_POP)) {
             sPopWaitTime = 0.0f;
         }
-        gmPauseFlags |= 0x10;
+        gmPauseFlags |= PAUSE_FLAG_WAIT_POP;
         vmWaitModeSet(vmThread);
     } else {
-        gmPauseFlags &= ~0x10;
+        gmPauseFlags &= ~PAUSE_FLAG_WAIT_POP;
     }
 
     return 0;
@@ -1396,12 +1396,12 @@ int setPcCtrl(VMThread* vmThread) {
         enable = vmArgBoolGet(2, arg);
     }
 
-    gmGameFlags = enable ? (gmGameFlags & ~0x2000) : (gmGameFlags | 0x2000);
+    gmGameFlags = enable ? (gmGameFlags & ~GAME_FLAG_PC_CTRL_OFF) : (gmGameFlags | GAME_FLAG_PC_CTRL_OFF);
     return 0;
 }
 
 int setFieldVision(VMThread* pThread) {
-    gmPauseFlags |= 0x20000000;
+    gmPauseFlags |= PAUSE_FLAG_FIELD_VISION;
     return 0;
 }
 

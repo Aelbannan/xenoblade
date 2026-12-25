@@ -5212,11 +5212,11 @@ u32 CItemBoxInfo2::GetCondStat2D(u32 member) {
 }
 // As CItemBoxInfo::GetEffect, but the candidate is only an item id: its fixed gems come
 // from the item table.
-s32 CItemBoxInfo2::GetEffect(u16 b, u32 c, u16 d) {
-    cf::CtrlObjectParamEntry* lookup = cf::CtrlObjectParamWork::getCharEntry(b);
-    BdatHeader* nameObj = LookupItemTypeTable(d);
-    u16 nameId = BdatGetItemId(d);
-    u8 equipSlot = (u8)BdatGetItemType(d);
+s32 CItemBoxInfo2::GetEffect(u16 pcId, u32 skillId, u16 itemId) {
+    cf::CtrlObjectParamEntry* lookup = cf::CtrlObjectParamWork::getCharEntry(pcId);
+    BdatHeader* nameObj = LookupItemTypeTable(itemId);
+    u16 nameId = BdatGetItemId(itemId);
+    u8 equipSlot = (u8)BdatGetItemType(itemId);
     s16 slotIds[6];
     slotIds[0] = lookup->equip.items[5];
     slotIds[1] = lookup->equip.items[0];
@@ -5232,7 +5232,7 @@ s32 CItemBoxInfo2::GetEffect(u16 b, u32 c, u16 d) {
         if (id != -1) {
             u8 slotByte = bytes[(u8)slot];
             CItemData* item = CItemBlock::getKindItem(slotByte, id);
-            if (d != NULL && slotByte == equipSlot) {
+            if (itemId != NULL && slotByte == equipSlot) {
                 // The candidate's fixed gems.
                 u8 count = BdatGetU8Direct(nameObj, "jwl_slot", (u16)nameId);
                 for (u8 j = 0; (u8)j < count; j++) {
@@ -5240,7 +5240,7 @@ s32 CItemBoxInfo2::GetEffect(u16 b, u32 c, u16 d) {
                     u16 v = BdatGetU16Direct(nameObj, buf, nameId);
                     if (v != 0) {
                         u16 cat = BdatGetItemId(v);
-                        if (c == cat) {
+                        if (skillId == cat) {
                             result += BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "percent", v);
                         }
                     }
@@ -5256,7 +5256,7 @@ s32 CItemBoxInfo2::GetEffect(u16 b, u32 c, u16 d) {
                         if (r != NULL && r->mBits != 0) {
                             CItemImpl* inst3 = r->getImpl();
                             u16 cat = (u16)inst3->getSkillId(r);
-                            if (c == cat) {
+                            if (skillId == cat) {
                                 CItemImpl* inst4 = r->getImpl();
                                 result += inst4->getSkillValue(r);
                             }
@@ -5265,7 +5265,7 @@ s32 CItemBoxInfo2::GetEffect(u16 b, u32 c, u16 d) {
                         CItemImpl* inst5 = item->getImpl();
                         CItemRec* sub = inst5->getSlotGem(item, (u8)j);
                         if (sub != NULL) {
-                            if (c == sub->mSlot.mId) {
+                            if (skillId == sub->mSlot.mId) {
                                 result += (s16)sub->mWord.mValue;
                             }
                         }
@@ -5273,14 +5273,14 @@ s32 CItemBoxInfo2::GetEffect(u16 b, u32 c, u16 d) {
                 }
             }
         } else {
-            if (d != NULL && bytes[(u8)slot] == equipSlot) {
+            if (itemId != NULL && bytes[(u8)slot] == equipSlot) {
                 // The candidate's fixed gems.
                 u8 count = BdatGetU8Direct(nameObj, "jwl_slot", (u16)nameId);
                 for (u8 j = 0; (u8)j < count; j++) {
                     sprintf(buf, "jwl_skill%d", (u8)j + 1);
                     u16 v = BdatGetU16Direct(nameObj, buf, nameId);
                     if (v != 0) {
-                        if (c == BdatGetItemId(v)) {
+                        if (skillId == BdatGetItemId(v)) {
                             result += BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "percent", v);
                         }
                     }
@@ -5288,7 +5288,7 @@ s32 CItemBoxInfo2::GetEffect(u16 b, u32 c, u16 d) {
             }
         }
     }
-    u16 cap = (u16)BdatGetU16Direct(::cf::CfBdat::spBtlSkillListFileData, "max", c);
+    u16 cap = (u16)BdatGetU16Direct(::cf::CfBdat::spBtlSkillListFileData, "max", skillId);
     if ((s32)cap < (s32)result) result = cap;
     return result;
 }
@@ -5339,11 +5339,11 @@ u32 CItemBoxInfo2::SumTypeCounts(u16 member, u16 itemId) {
     return result;
 }
 // True if the member's equipment, with the candidate put on, holds no gem at all.
-bool CItemBoxInfo2::TestEquip(u16 b, u16 c) {
-    cf::CtrlObjectParamEntry* lookup = cf::CtrlObjectParamWork::getCharEntry(b);
-    BdatHeader* nameObj = LookupItemTypeTable(c);
-    u16 nameId = BdatGetItemId(c);
-    u8 slotId = BdatGetItemType(c);
+bool CItemBoxInfo2::TestEquip(u16 pcId, u16 itemId) {
+    cf::CtrlObjectParamEntry* lookup = cf::CtrlObjectParamWork::getCharEntry(pcId);
+    BdatHeader* nameObj = LookupItemTypeTable(itemId);
+    u16 nameId = BdatGetItemId(itemId);
+    u8 slotId = BdatGetItemType(itemId);
     s16 ids[6];
     ids[0] = lookup->equip.items[5];
     ids[1] = lookup->equip.items[0];
@@ -5358,7 +5358,7 @@ bool CItemBoxInfo2::TestEquip(u16 b, u16 c) {
         if (ids[i] != -1) {
             u8 slot = tbl[i];
             CItemData* item = CItemBlock::getKindItem(slot, ids[i]);
-            if (c != NULL && slot == slotId) {
+            if (itemId != NULL && slot == slotId) {
                 count = BdatGetU8Direct(nameObj, "jwl_slot", nameId);
                 for (u8 j = 0; j < count; j++) {
                     sprintf(buf, "jwl_skill%d", j + 1);
@@ -5381,7 +5381,7 @@ bool CItemBoxInfo2::TestEquip(u16 b, u16 c) {
                 }
             }
         } else {
-            if (c != NULL && tbl[i] == slotId) {
+            if (itemId != NULL && tbl[i] == slotId) {
                 count = BdatGetU8Direct(nameObj, "jwl_slot", nameId);
                 for (u8 j = 0; j < count; j++) {
                     sprintf(buf, "jwl_skill%d", j + 1);

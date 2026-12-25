@@ -34,7 +34,7 @@ namespace cf {
         void raiseDamage(CfObjectActor* obj);
         void advance();
         void setActive(int val);
-        int start(CfObjectActor* p1, CfObjectActor* p2, u32 actorId);
+        int start(CfObjectActor* caller, CfObjectActor* actor, u32 actorId);
         int isArtsBlocked(CfObjectActor* obj, int flag, int cnt) const;
         int canStart(CfObjectActor* obj);
         int isUsable(CfObjectActor* obj);

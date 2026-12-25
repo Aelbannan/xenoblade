@@ -80,10 +80,10 @@ void CMenuLvUp::Term() {
 // Runs the marks of the three entries.
 void CMenuLvUp::Move() {
     if (CTaskGame::getInstance()->isExiting() ||
-        (gmPauseFlags & 0x200000))
+        (gmPauseFlags & PAUSE_FLAG_EXITING))
         return;
     if (!isMenuEnabled()) return;
-    if (gmGameFlags & 0xbfe40000) return;
+    if (gmGameFlags & (GAME_MASK_BUSY | GAME_FLAG_EVENT | GAME_FLAG_VOICE_EVENT)) return;
     if (cf::CfGameManager::isSceneLoading()) return;
 
     if (mMenuActive != 0) {
@@ -127,10 +127,10 @@ void CMenuLvUp::Move() {
 
 void CMenuLvUp::cbRenderBefore(CScn*) {
     if (CTaskGame::getInstance()->isExiting() ||
-        (gmPauseFlags & 0x200000))
+        (gmPauseFlags & PAUSE_FLAG_EXITING))
         return;
     if (!isMenuEnabled()) return;
-    if (gmGameFlags & 0xbfe40000) return;
+    if (gmGameFlags & (GAME_MASK_BUSY | GAME_FLAG_EVENT | GAME_FLAG_VOICE_EVENT)) return;
     if (cf::CfGameManager::isSceneLoading()) return;
     if (mMenuActive == 0) return;
 

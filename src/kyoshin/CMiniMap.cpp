@@ -906,7 +906,8 @@ void CMiniMap::UpdateMapIcons() {
     cf::CfObjectPc* obj = getCfObjectPc(cf::CfGameManager::getPlayer(0));
 
     CfEnumListHolder holder;
-    holder.get()->startEnumObjects(0xB00, 0);
+    holder.get()->startEnumObjects(cf::CfObjEnumList::ENUM_ENE | cf::CfObjEnumList::ENUM_NPC |
+            cf::CfObjEnumList::ENUM_POINT, 0);
     holder.get()->filterInRange(cf::CfGameManager::getPlayer(0)->getPosVector(), 0, 36.0f * mMarkerScale);
 
     if (sMiniMapFrameCounter++ > 30) {
@@ -1352,13 +1353,13 @@ void CMenuMiniMap2::Term() {
 // Shows and hides the clock and the map.
 void CMenuMiniMap2::Move() {
     if (CTaskGame::getInstance()->isExiting() ||
-        (gmPauseFlags & 0x200000)) return;
+        (gmPauseFlags & PAUSE_FLAG_EXITING)) return;
     if (CMenuMapSelect::isCreated() || CMenuMapSelectSC::isCreated()) return;
 
     switch (mDisplayState) {
     case 0: {
         // Fades in.
-        if (gmGameFlags & 0xBFE40000) break;
+        if (gmGameFlags & (GAME_MASK_BUSY | GAME_FLAG_EVENT | GAME_FLAG_VOICE_EVENT)) break;
         if (mClock.mReady == 0) break;
         if ((mMiniMap.mSub.mReady != 0 ? mMiniMap.mReady : 0) == 0) break;
         TPLPalette* res = mMiniMap.mSub.mData;
@@ -1384,7 +1385,7 @@ void CMenuMiniMap2::Move() {
         break;
     case 2:
         // Fades out.
-        if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x10000000) != 0) {
+        if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_VOICE_EVENT) != 0) {
             mDisplayState = 3;
             mClock.mState = 3;
             mClock.mTransDone = 0;
@@ -1414,7 +1415,7 @@ void CMenuMiniMap2::Move() {
 
     mClock.Move();
     mMiniMap.UpdateSubobject();
-    if (gmGameFlags & 0xBFE40000) return;
+    if (gmGameFlags & (GAME_MASK_BUSY | GAME_FLAG_EVENT | GAME_FLAG_VOICE_EVENT)) return;
     if (CMenuVision::isAnimating()) return;
     // Active state: Classic/Wiimote A dismisses the minimap.
     if (mDisplayState == 2) {
@@ -1432,12 +1433,12 @@ void CMenuMiniMap2::Move() {
 }
 
 void CMenuMiniMap2::cbRenderBefore(CScn*) {
-    if (CTaskGame::getInstance()->isExiting() || (gmPauseFlags & 0x200000))
+    if (CTaskGame::getInstance()->isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING))
         return;
     if (!isMenuEnabled()) return;
     if (!isMiniMapShown()) return;
     if (getGimmickGlobal()->mFlags & CGimmickGlobal::FLAG_HUD_HIDDEN) return;
-    if (gmGameFlags & 0xAFA40000) return;
+    if (gmGameFlags & GAME_MASK_BUSY) return;
     if (CMenuVision::isAnimating()) return;
 
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);

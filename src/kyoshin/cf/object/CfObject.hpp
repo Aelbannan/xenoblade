@@ -37,9 +37,14 @@ namespace cf {
 
         // Bits of the high half of mKindFlags. name-guess
         enum KindFlag {
-            KIND_EVENT = 0x10000,       // made during an event
-            KIND_AIRBORNE = 0x8000000,  // no gravity, does not stand on the ground
-            KIND_HUMAN_NPC = 0x80000000 // npc with the parts of a player
+            KIND_EVENT = 0x10000,         // made during an event
+            KIND_MAP_EFFECT = 0x100000,   // effect from the file of the map
+            KIND_COMMON_EFFECT = 0x400000, // effect from the file for all maps
+            KIND_BIT_25 = 0x2000000,      // meaning not known: set with CfPopPoint::POP_FLAG_4, never read
+            KIND_PARTY_LEADER = 0x4000000, // enemy that leads its party, see CfPartyInfo::updateLeader
+            KIND_AIRBORNE = 0x8000000,    // no gravity, does not stand on the ground
+            KIND_AREA_NPC = 0x10000000,   // script npc that goes when the area script stops
+            KIND_HUMAN_NPC = 0x80000000   // npc with the parts of a player
         };
 
         // Bits of mObjectFlags. Where a script command sets the bit, the comment names it.

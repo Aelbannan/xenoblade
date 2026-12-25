@@ -97,7 +97,7 @@ public:
     void removeEventAreas(const char* name);
     void collectJumpAreas();
     void removeAllObjects();
-    void updateDispRange(cf::CfObjectMove* arg);
+    void updateDispRange(cf::CfObjectMove* player);
     void updateManagers();
     cf::CfObject* findObject(int id);
     void factoryEventNopA();

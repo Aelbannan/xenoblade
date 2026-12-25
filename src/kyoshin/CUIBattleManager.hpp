@@ -60,7 +60,7 @@ public:
     static CUIBattleChild* createVisionMenu();
     // name-guess
     static void requestAll();
-    static void removeAll(u32 arg);
+    static void removeAll(u32 withAnim);
     static int isReady();
     static void releaseAll();
     static TPLPalette* findPartyTimg(const char* name);

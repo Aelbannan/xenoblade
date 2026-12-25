@@ -123,9 +123,9 @@ void CPlayAwardEntryArray::buildEntries() {
     }
 }
 
-CPlayAwardEntry* CPlayAwardEntryArray::findEntry(int param) {
-    if (param >= 256) return 0;
-    return &mEntries[mPageIndex][param & 0xFF];
+CPlayAwardEntry* CPlayAwardEntryArray::findEntry(int index) {
+    if (index >= 256) return 0;
+    return &mEntries[mPageIndex][index & 0xFF];
 }
 
 CPlayAwardList::CPlayAwardList(int)

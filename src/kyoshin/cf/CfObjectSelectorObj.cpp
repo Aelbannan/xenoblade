@@ -22,7 +22,7 @@ cf::CfObjectSelectorObj::~CfObjectSelectorObj() {}
 
 // CfObjectSelectorObj::runRequest (selector request worker).
 // Rebuilds the inner enum list for the pending request, then optionally
-// applies the distance/cone filter pass (mEnumFilter bit 0x4000), and finally
+// applies the distance/cone filter pass (ENUM_OPT_IN_CONE), and finally
 // resolves the requested object id via the projected rebuild + search
 // helpers.  Result lands in mResult; status bits land in mFlags.
 void cf::CfObjectSelectorObj::runRequest() {
@@ -35,7 +35,7 @@ void cf::CfObjectSelectorObj::runRequest() {
         mList.filterInRange(spot, 0, mRange);
     }
 
-    if (mEnumFilter & 0x4000) {
+    if (mEnumFilter & cf::CfObjEnumList::ENUM_OPT_IN_CONE) {
         // Mark the entries outside the selection cone and drop them.
         for (u32 i = 0; i < mList.mObjList.mCount; i++) {
             cf::CfObjEnumList::sObjInfo* info = mList.getEntryAt(i);
@@ -43,7 +43,7 @@ void cf::CfObjectSelectorObj::runRequest() {
                 continue;
             }
             if (info->mSortValue > mConeRange) {
-                info->mMarks |= 0x70;
+                info->mMarks |= cf::CfObjEnumList::MARK_REJECTED;
             }
             if (info->object->mKindFlags & cf::CfObject::KIND_TBOX) {
                 continue;
@@ -55,7 +55,7 @@ void cf::CfObjectSelectorObj::runRequest() {
             }
             if (!isInCone(*info->object->getPosVector(), range, mConeAngle, mOwner->getRotY(),
                           *mOwner->getPosVector())) {
-                info->mMarks |= 0x70;
+                info->mMarks |= cf::CfObjEnumList::MARK_REJECTED;
             }
         }
         mList.removeMarked();
@@ -120,8 +120,8 @@ void cf::CfObjectSelectorObj::destroy() {
 void cf::CfObjectSelectorData::reinitState(cf::CfObjectActor* owner, CScn* scene) {
     if (spCfObjectSelectorDataInstance == NULL) return;
 
-    u32 primaryType = 0x80000004;
-    u32 primaryFilter = 0x4002;
+    u32 primaryType = cf::CfObjEnumList::ENUM_TARGET_ANY;
+    u32 primaryFilter = cf::CfObjEnumList::ENUM_OPT_VISIBLE | cf::CfObjEnumList::ENUM_OPT_IN_CONE;
     mPrimary.mResult = 0;
     mPrimary.mEnumType = 0;
     mPrimary.mEnumFilter = 0;
@@ -195,8 +195,10 @@ void cf::CfObjectSelectorData::frameUpdate() {
     if (mOwner->hasActorStatus(3)) {
         cf::CfObject* target = findObjectById(spCfObjectSelectorDataInstance->mPrimary.mResult);
         if (!(mFlags & 0x400) && !(mFlags & 0x100) && (target == NULL || !(target->mKindFlags & cf::CfObject::KIND_ENE))) {
-            mList1.startEnumObjects(0xB00, 0x8802);
-            mList2.startEnumObjects(0x1000, 2);
+            mList1.startEnumObjects(cf::CfObjEnumList::ENUM_ENE | cf::CfObjEnumList::ENUM_NPC |
+                    cf::CfObjEnumList::ENUM_POINT, cf::CfObjEnumList::ENUM_OPT_VISIBLE |
+                            cf::CfObjEnumList::ENUM_OPT_ALIVE | cf::CfObjEnumList::ENUM_OPT_BIT_15);
+            mList2.startEnumObjects(cf::CfObjEnumList::ENUM_TBOX, cf::CfObjEnumList::ENUM_OPT_VISIBLE);
             ml::CVec3* pos = mOwner->getPosVector();
             mList1.rebuildByDistanceCone(pos, 0, sObjSelectorConeRange, sObjSelectorConeAngle,
                                          mOwner->getRotY());
@@ -210,7 +212,9 @@ void cf::CfObjectSelectorData::frameUpdate() {
                     u32 flags = findObjectById(mList1.getObjectIdAt(0))->mKindFlags;
                     if ((flags & 8) || (flags & 0x100) || (flags & 0x4000) || (flags & 0x8000)) {
                         spCfObjectSelectorDataInstance->fetchResult();
-                        spCfObjectSelectorDataInstance->issueRequest(0x80000004, 0x4002, mList1.getObjectIdAt(0));
+                        spCfObjectSelectorDataInstance->issueRequest(cf::CfObjEnumList::ENUM_TARGET_ANY,
+                                cf::CfObjEnumList::ENUM_OPT_VISIBLE |
+                                        cf::CfObjEnumList::ENUM_OPT_IN_CONE, mList1.getObjectIdAt(0));
                         mOwner->mImpl->toggleObjectMask8(0x40000, true);
                     }
                     mOwner->mImpl->toggleObjectMask8(0x20000, true);
@@ -255,10 +259,10 @@ void cf::CfObjectSelectorData::setFloatPair(float val) {
 
 // Common selector-request sequence: make the primary unit active (mFlags low
 // byte = 2), arm it with the owner as range origin, run it, report a result.
-bool cf::CfObjectSelectorData::issueRequest(unsigned int a, unsigned int b, unsigned int c) {
+bool cf::CfObjectSelectorData::issueRequest(unsigned int type, unsigned int filter, unsigned int seed) {
     mFlags = (mFlags & 0xFFFFFF00) | 2;
     mActive = &mPrimary;
-    mPrimary.setRequest(mOwner, a, b, c);
+    mPrimary.setRequest(mOwner, type, filter, seed);
     mPrimary.runRequest();
     return mPrimary.mResult != 0;
 }
@@ -312,17 +316,17 @@ void cf::CfObjectSelectorData::requestPrevTarget() {
     mActive->mFlags |= 8;
 }
 
-void cf::CfObjectSelectorData::setRequestParams(unsigned int a, unsigned int b, unsigned int c) {
-    mReqType = a;
-    mReqFilter = b;
-    mReqSeed = c;
-    mPrimary.mEnumType = a;
-    mPrimary.mEnumFilter = b;
+void cf::CfObjectSelectorData::setRequestParams(unsigned int type, unsigned int filter, unsigned int seed) {
+    mReqType = type;
+    mReqFilter = filter;
+    mReqSeed = seed;
+    mPrimary.mEnumType = type;
+    mPrimary.mEnumFilter = filter;
 }
 
 // Stores the new third filter into mReqSeed before re-issuing the request.
-bool cf::CfObjectSelectorData::updateFilter(unsigned int c) {
-    setRequestParams(mReqType, mReqFilter, c);
+bool cf::CfObjectSelectorData::updateFilter(unsigned int seed) {
+    setRequestParams(mReqType, mReqFilter, seed);
     mFlags = (mFlags & 0xFFFFFF00) | 2;
     mActive = &mPrimary;
     mPrimary.setRequest(mOwner, mReqType, mReqFilter, mReqSeed);

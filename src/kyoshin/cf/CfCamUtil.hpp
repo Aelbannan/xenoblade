@@ -18,7 +18,7 @@ class CScnItemCamera;
 class CScnItem;
 class CScn;
 
-ml::CVec3 camApplyBasis(const ml::CVec3& b, const ml::CVec3& c, float f);
+ml::CVec3 camApplyBasis(const ml::CVec3& base, const ml::CVec3& offset, float yaw);
 int isCamArtsGateClear(cf::CfObject* obj);
 void camDirToAngles(const ml::CVec3* from, const ml::CVec3* to, ml::CVec3* angles, int flag2, int flag3,
                        f32 heading);

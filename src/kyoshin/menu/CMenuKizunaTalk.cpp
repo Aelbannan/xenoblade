@@ -68,7 +68,7 @@ void CMenuKizunaTalk::Term() {
 }
 
 void CMenuKizunaTalk::Move() {
-    if (CTaskGame::getInstance()->isExiting() || (gmPauseFlags & 0x200000))
+    if (CTaskGame::getInstance()->isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING))
         return;
     if (isMenuEnabled() == 0)
         return;
@@ -106,7 +106,7 @@ void CMenuKizunaTalk::Move() {
 
 void CMenuKizunaTalk::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
-    if (CTaskGame::isExiting() || (gmPauseFlags & 0x200000))
+    if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING))
         return;
     if (isMenuEnabled() == 0)
         return;
@@ -231,15 +231,15 @@ void CMenuKizunaTalk::drivePad() {
     if (cf::CfGameManager::isClassicController(-1) != 0) {
         u32 pressed = pad->mPad.mPressedButtonFlags;
         u32 turbo = pad->mTurboPressButtonFlags;
-        cancel = (turbo & 0x8004) != 0;
-        confirm = (turbo & 0x10008) != 0;
+        cancel = (turbo & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
+        confirm = (turbo & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
         left = (pressed >> 21) & 1;
         right = (pressed >> 22) & 1;
     } else {
         u32 pressed = pad->mPad.mPressedButtonFlags;
         u32 turbo = pad->mTurboPressButtonFlags;
-        cancel = (turbo & 0x8004) != 0;
-        confirm = (turbo & 0x10008) != 0;
+        cancel = (turbo & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
+        confirm = (turbo & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
         left = (pressed >> 4) & 1;
         right = (pressed >> 5) & 1;
     }

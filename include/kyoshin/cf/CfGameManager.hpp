@@ -85,7 +85,7 @@ namespace cf{
         static int isEventStarted(); // name-guess: 0x40000, set by startEvent
         static int isInTown() { return (gmGameFlags >> 6) & 1; } // see setInTown
         // name-guess: any event, menu or script that keeps the player from acting.
-        static bool isInPresentation() { return (gmGameFlags & 0xAFA40000) != 0; }
+        static bool isInPresentation() { return (gmGameFlags & GAME_MASK_BUSY) != 0; }
         static int isPaused() { return (gmPauseFlags >> 24) & 1; } // see setPauseMode
         // name-guess. Retail numbers it like a call result (CfObjectPc::applyDamageFloor).
         static CScn* getScene() { return gmScene; }
@@ -309,11 +309,11 @@ public:
     static void setKeepMapItems(u32 value);
     static void preloadMap(u32 mapId, u32 areaId, bool force);
     // name-guess: the next functions, bits 0x10 to 0x40 of gmGameFlags.
-    static bool isEventPreloaded() { return (gmGameFlags.mBits & 0x20) != 0; }
-    static bool isMapPreloaded() { return (gmGameFlags.mBits & 0x10) != 0; }
-    static void setMapPreloaded() { gmGameFlags.mBits |= 0x10; }
+    static bool isEventPreloaded() { return (gmGameFlags.mBits & GAME_FLAG_EVENT_PRELOADED) != 0; }
+    static bool isMapPreloaded() { return (gmGameFlags.mBits & GAME_FLAG_MAP_PRELOADED) != 0; }
+    static void setMapPreloaded() { gmGameFlags.mBits |= GAME_FLAG_MAP_PRELOADED; }
     static void preloadEvent(u32 mapId, u32 areaId, u32 eventId);
-    static void setEventPreloaded() { gmGameFlags.mBits |= 0x20; }
+    static void setEventPreloaded() { gmGameFlags.mBits |= GAME_FLAG_EVENT_PRELOADED; }
     static void preloadPartyModels();
     static u32 packTwoFieldIds(u32 first, u32 second) {
         u32 result = first << 20;
@@ -321,10 +321,10 @@ public:
         return (second << 10) | result;
     }
     static void startAreaScript(const char* dayName, const char* nightName, u32 scriptId);
-    static void setInTown() { gmGameFlags.mBits |= 0x40; }
+    static void setInTown() { gmGameFlags.mBits |= GAME_FLAG_IN_TOWN; }
     static void loadCfEvent(const char* name);
     static void startMapJump(u32 mode, u32 mapId, u32 areaId, const ml::CVec3* pos, const char* name, float yaw);
-    static void clearEventPreloaded() { gmGameFlags.mBits &= ~0x20; }
+    static void clearEventPreloaded() { gmGameFlags.mBits &= ~GAME_FLAG_EVENT_PRELOADED; }
     static void jumpMap(u32 mapId, u32 areaId, const ml::CVec3* pos, const char* name, float yaw);
     static void jumpMapFromField(u32 mapId, u32 areaId, const ml::CVec3* pos, const char* name, float yaw);
     static void jumpMapWithEffect(u32 mapId, u32 areaId, const ml::CVec3* pos, const char* name, u32 effectOut, u32 soundOut, u32 effectIn, u32 soundIn, float yaw);

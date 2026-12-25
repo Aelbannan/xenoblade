@@ -51,11 +51,11 @@ void CSysWinBuff::Term() {
 
 void CSysWinBuff::Move() {
     CTaskGame::getInstance();
-    if (CTaskGame::isExiting() || (gmPauseFlags & 0x200000))
+    if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING))
         return;
     if (isMenuEnabled() == 0) return;
     if (CMenuTutorial::isCreated() != 0) return;
-    if ((gmGameFlags & 0x4000000) != 0) {
+    if ((gmGameFlags & GAME_FLAG_VISION_EVENT) != 0) {
         mRemoveRequest = 1;
         return;
     }
@@ -80,8 +80,8 @@ void CSysWinBuff::Move() {
     case SYS_WIN_BUFF_STATE_WAIT_CONFIRM: {
         CPad* pad = cf::CfGameManager::getCurrentPad();
         bool pressed = cf::CfGameManager::isClassicController(-1)
-            ? (pad->mPressedButtonFlags & 0x200000) != 0
-            : (pad->mPressedButtonFlags & 0x10) != 0;
+            ? (pad->mPressedButtonFlags & PAD_INPUT_FLAG_CLASSIC_A) != 0
+            : (pad->mPressedButtonFlags & PAD_INPUT_FLAG_CORE_A) != 0;
         if (pressed) {
             mState = SYS_WIN_BUFF_STATE_CLOSING;
             mSysWin.advancePhase3();
@@ -101,7 +101,7 @@ void CSysWinBuff::Move() {
 
 void CSysWinBuff::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
-    if (CTaskGame::isExiting() || (gmPauseFlags & 0x200000))
+    if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING))
         return;
     if (!isMenuEnabled()) return;
     if (CMenuTutorial::isCreated() != 0) return;

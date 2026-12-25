@@ -293,9 +293,9 @@ void CActParamAnim::setSnapFlags(u32 hover, u32 snap, f32 height) {
     }
 }
 
-int CActParamAnim::checkAnimDist(int param) const {
+int CActParamAnim::checkAnimDist(int sel) const {
     if (mModel == 0) return 0;
-    if (param == 0) {
+    if (sel == 0) {
         return mModel->getAnimFrame() <= 1.0f;
     }
     if (mModel->mChrAnim.isSubPlaying() != 0) {
@@ -319,14 +319,14 @@ u32 CActParamAnim::getActionNo() {
     return mActionNo;
 }
 
-// Starts slot action `param`; `seed` is the value for mForceMain when that is still 0.
-inline void CActParamAnim::startSlotAnim(u32 param, BOOL seed) {
+// Starts `action` of the slots; `seed` is the value for mForceMain when that is still 0.
+inline void CActParamAnim::startSlotAnim(u32 action, BOOL seed) {
     int local;
     if (mForceMain == 0) {
         mForceMain = seed;
     }
     mFlags.reset(0x200);
-    u32 ret = mData.startAction(&local, param, mForceMain,
+    u32 ret = mData.startAction(&local, action, mForceMain,
                               mData.getActionId() == 1 && !mData.mMain.mFlags.test(ACT_FLAG_MOVE_B) &&
                                   !mData.mMain.mFlags.test(ACT_FLAG_MOVE_A));
     switchSubAnim(local, ret, mData.mMain.mAnim, 0);
@@ -380,8 +380,8 @@ f32 wrapAnglePi(f32 value) {
 }
 
 // Null-check guards: early return on null, otherwise dispatch into view pipeline
-void CActParamAnim::setKnockedAway(s32 param) {
-    if (param != 0) {
+void CActParamAnim::setKnockedAway(s32 enable) {
+    if (enable != 0) {
         mFlags.set(0x04000000);
         mKnockAwayFrames = 30;
         return;
@@ -389,21 +389,21 @@ void CActParamAnim::setKnockedAway(s32 param) {
     mFlags.reset(0x04000000);
 }
 
-// Starts action `param`: ids below 0x68 are slots, higher values point at a record of the action data, 0 does
+// Starts `action`: ids below 0x68 are slots, higher values point at a record of the action data, 0 does
 // nothing. Defined ahead of the start conditions, which inline it.
-void CActParamAnim::startAnimDual(u32 param) {
+void CActParamAnim::startAnimDual(u32 action) {
     int localSmall;
     int localBig;
-    if (param != 0) {
-        if (param < 0x68) {
+    if (action != 0) {
+        if (action < 0x68) {
             // The 0x40000 guard flag skips the anim start while the requested
             // anim is 0x12.
-            if (!(mFlags.test(0x40000) && param == 0x12)) {
+            if (!(mFlags.test(0x40000) && action == 0x12)) {
                 if (mForceMain == 0) {
                     mForceMain = 0;
                 }
                 mFlags.reset(0x200);
-                u32 ret = mData.startAction(&localSmall, param, mForceMain,
+                u32 ret = mData.startAction(&localSmall, action, mForceMain,
                                           mData.getActionId() == 1 &&
                                               !mData.isMoveB() &&
                                               !mData.isMoveA());
@@ -411,7 +411,7 @@ void CActParamAnim::startAnimDual(u32 param) {
                 mFlags.reset(0x200);
             }
         } else {
-            u32 ret = mData.startRecord(&localBig, reinterpret_cast<CActParamRec*>(param),
+            u32 ret = mData.startRecord(&localBig, reinterpret_cast<CActParamRec*>(action),
                                      mData.mMain.mPrevActionId == 1 && !mData.isMoveB() &&
                                          !mData.isMoveA(),
                                      0);
@@ -425,14 +425,14 @@ void CActParamAnim::startAnimDual(u32 param) {
 // Speed table values are km/h; the anim works in m/s.
 static inline f32 kmhToMps(f32 kmh) { return 1000.0f * kmh / 3600.0f; }
 
-// Starts or changes the animation of the arms: `param` is the animation, sel the heading and frame it takes, resId
+// Starts or changes the animation of the arms: `animIndex` is the animation, sel the heading and frame it takes, resId
 // another resource file when it is not 0, useDefaultScale starts it without a blend.
-void CActParamAnim::switchSubAnim(u32 param, u32 sel, CScnItemAnim* anim,
+void CActParamAnim::switchSubAnim(u32 animIndex, u32 sel, CScnItemAnim* anim,
                    u32 useDefaultScale) {
-    if ((s32)param < 0) return;
+    if ((s32)animIndex < 0) return;
     if (anim == 0) anim = this->mAnim;
     if (anim == 0) return;
-    if ((s32)param >= (s32)anim->mResFile.GetResAnmChrNumEntries())
+    if ((s32)animIndex >= (s32)anim->mResFile.GetResAnmChrNumEntries())
         return;
 
     f32 blendFrames = 0.0f;
@@ -471,7 +471,7 @@ void CActParamAnim::switchSubAnim(u32 param, u32 sel, CScnItemAnim* anim,
     }
 
     if (sel != 0) {
-        this->mModel->crossfadeChrAnim(anim, param, static_cast<u16>(blendFrames), this->mData.mOverlay.mStartFrame);
+        this->mModel->crossfadeChrAnim(anim, animIndex, static_cast<u16>(blendFrames), this->mData.mOverlay.mStartFrame);
     } else {
         if (this->mData.getOverlayAnimName() == NULL) this->mForceMain = 1;
         if (this->mForceMain | !this->mData.mMain.mFlags.test(ACT_FLAG_KEEP_OVERLAY)) {
@@ -481,12 +481,12 @@ void CActParamAnim::switchSubAnim(u32 param, u32 sel, CScnItemAnim* anim,
                 this->mData.resetOverlay();
             }
         }
-        this->mModel->playChrAnim(anim, param, static_cast<u16>(blendFrames),
+        this->mModel->playChrAnim(anim, animIndex, static_cast<u16>(blendFrames),
                                   this->mData.mMain.mFlags.bit(6), this->mForceMain | !this->mData.mMain.mFlags.test(ACT_FLAG_KEEP_OVERLAY),
                                   (sel != 0) ? this->mData.mOverlay.mStartFrame : this->mData.mMain.mStartFrame);
     }
 
-    this->mAnimIndex = param;
+    this->mAnimIndex = animIndex;
     f32 leafRate = 1.0f;
     if (this->mData.mMain.mFlags.test(ACT_FLAG_SPEED_FROM_MOVE)) {
         leafRate = this->getModelScale();
@@ -505,7 +505,7 @@ void CActParamAnim::switchSubAnim(u32 param, u32 sel, CScnItemAnim* anim,
         this->mModel->setAnimFrame(prevBlend * t / blendTime);
     }
 
-    if (this->mAnimIndex == (s32)param) {
+    if (this->mAnimIndex == (s32)animIndex) {
         f32 modelScale = this->getModelScale();
         f32 leafRate2 = 1.0f;
         if (this->mData.mMain.mFlags.test(ACT_FLAG_SPEED_FROM_MOVE)) {
@@ -749,13 +749,13 @@ void CActParamAnim::tickAnimFrame() {
     this->mActionFrames++;
 }
 
-// Whether the anim has reached the last frame of the action (of the overlay with `param` set).
-int CActParamAnim::hasReachedEnd(u32 param) {
-    if (param != 0) {
+// Whether the anim has reached the last frame of the action (of the overlay with `isOverlay` set).
+int CActParamAnim::hasReachedEnd(u32 isOverlay) {
+    if (isOverlay != 0) {
         int result = 1;
         if (mModel->isSubAnimAtEnd() == 0) {
             s32 v;
-            if (param != 0)
+            if (isOverlay != 0)
                 v = mData.mOverlay.mEndFrame;
             else
                 v = mData.mMain.mEndFrame;
@@ -767,7 +767,7 @@ int CActParamAnim::hasReachedEnd(u32 param) {
     int result = 1;
     if (mModel->isAnimAtEnd() == 0) {
         s32 v;
-        if (param != 0)
+        if (isOverlay != 0)
             v = mData.mOverlay.mEndFrame;
         else
             v = mData.mMain.mEndFrame;
@@ -777,29 +777,29 @@ int CActParamAnim::hasReachedEnd(u32 param) {
     return result;
 }
 
-int CActParamAnim::startNextAction(u32 param, u32 endParam) {
+int CActParamAnim::startNextAction(u32 action, u32 isOverlay) {
     int localSmall;
     int localBig;
     // Goes on when the anim has ended or the action data asks for it.
-    if (hasReachedEnd(endParam) != 0 ||
+    if (hasReachedEnd(isOverlay) != 0 ||
         mData.hasLooped(0) != 0) {
         if (mData.mEndMoveState >= 0) {
             mMoveState = mData.mEndMoveState;
         }
-        if (param < 0x68) {
-            if (!(mFlags.test(0x40000) && param == 0x12)) {
+        if (action < 0x68) {
+            if (!(mFlags.test(0x40000) && action == 0x12)) {
                 if (mForceMain == 0) {
                     mForceMain = 1;
                 }
                 mFlags.reset(0x200);
-                u32 ret = mData.startAction(&localSmall, param, mForceMain,
+                u32 ret = mData.startAction(&localSmall, action, mForceMain,
                                           mData.getActionId() == 1 && !mData.mMain.mFlags.test(ACT_FLAG_MOVE_B) &&
                                               !mData.mMain.mFlags.test(ACT_FLAG_MOVE_A));
                 switchSubAnim(localSmall, ret, mData.mMain.mAnim, 0);
                 mFlags.reset(0x200);
             }
         } else {
-            u32 ret = mData.startRecord(&localBig, reinterpret_cast<CActParamRec*>(param), 1, 0);
+            u32 ret = mData.startRecord(&localBig, reinterpret_cast<CActParamRec*>(action), 1, 0);
             switchSubAnim(localBig, ret, mData.mMain.mAnim, mFlags.test(0x200));
         }
         return 1;
@@ -807,26 +807,26 @@ int CActParamAnim::startNextAction(u32 param, u32 endParam) {
     return 0;
 }
 
-// Start `param` while the anim is running (0x100 data flag set, owner not busy).
-int CActParamAnim::startIfMoving(u32 param) {
+// Start `action` while the anim is running (0x100 data flag set, owner not busy).
+int CActParamAnim::startIfMoving(u32 action) {
     if (!mData.mMain.mFlags.test(ACT_FLAG_MAY_MOVE)) return 0;
     if (!isAnimStopped() && (mInput->mInputFlags & 2) == 0) {
-        startAnimDual(param);
+        startAnimDual(action);
         return 1;
     }
     return 0;
 }
 
-// Start `param` once the anim has stopped, unless the owner is busy.
-int CActParamAnim::startIfStopped(u32 param) {
+// Start `action` once the anim has stopped, unless the owner is busy.
+int CActParamAnim::startIfStopped(u32 action) {
     if (isAnimStopped() && (mInput->mInputFlags & 2) == 0) {
-        startAnimDual(param);
+        startAnimDual(action);
         return 1;
     }
     return 0;
 }
 
-int CActParamAnim::startIfJump(u32 param) {
+int CActParamAnim::startIfJump(u32 action) {
     int ok;
     if (mInput != 0) {
         ok = mInput->mInputFlags & 1;
@@ -839,29 +839,29 @@ int CActParamAnim::startIfJump(u32 param) {
         if (!((!mData.mMain.mFlags.test(ACT_FLAG_AIR) && mFlags.test(0x2)) || mMoveState == 2)) {
             return 0;
         }
-        startAnimDual(param);
+        startAnimDual(action);
         mFlags.reset(0x80000);
         return 1;
     }
     return 0;
 }
 
-int CActParamAnim::startIfBattleEnd(u32 param) {
+int CActParamAnim::startIfBattleEnd(u32 action) {
     if (mInput == 0) return 0;
     if ((mInput->mInputFlags & 8) != 0) {
-        startAnimDual(param);
+        startAnimDual(action);
         return 1;
     }
     return 0;
 }
 
 // The controller asks for an action.
-int CActParamAnim::startIfAction(u32 param) {
+int CActParamAnim::startIfAction(u32 action) {
     CActInput* owner = mInput;
     if (owner == 0) return 0;
     if ((owner->mInputFlags & 2) != 0) {
         mStartBranch = owner->mActBranch;
-        startAnimDual(param);
+        startAnimDual(action);
         mStartBranch = -1;
         return 1;
     }
@@ -912,65 +912,65 @@ inline BOOL CActParamAnim::testInputFlag(u32 mask) const {
     return !isAnimStopped() && (owner->mInputFlags & mask) != 0;
 }
 
-// The startFlag*Anim gates: start `param` when the anim is running and the
+// The startFlag*Anim gates: start `action` when the anim is running and the
 // owner has the given flag set, unless the owner is busy (flag 0x2).
-int CActParamAnim::startIfMoveForward(u32 param) {
+int CActParamAnim::startIfMoveForward(u32 action) {
     if (testInputFlag(0x2000) && (mInput->mInputFlags & 2) == 0) {
-        startAnimDual(param);
+        startAnimDual(action);
         return 1;
     }
     return 0;
 }
 
-int CActParamAnim::startIfMoveLeft(u32 param) {
+int CActParamAnim::startIfMoveLeft(u32 action) {
     if (testInputFlag(0x800) && (mInput->mInputFlags & 2) == 0) {
-        startAnimDual(param);
+        startAnimDual(action);
         return 1;
     }
     return 0;
 }
 
-int CActParamAnim::startIfMoveRight(u32 param) {
+int CActParamAnim::startIfMoveRight(u32 action) {
     if (testInputFlag(0x400) && (mInput->mInputFlags & 2) == 0) {
-        startAnimDual(param);
+        startAnimDual(action);
         return 1;
     }
     return 0;
 }
 
-int CActParamAnim::startIfMoveBack(u32 param) {
+int CActParamAnim::startIfMoveBack(u32 action) {
     if (testInputFlag(0x1000) && (mInput->mInputFlags & 2) == 0) {
-        startAnimDual(param);
+        startAnimDual(action);
         return 1;
     }
     return 0;
 }
 
 // Moving slower than mRunSpeed.
-int CActParamAnim::startIfNotRunning(u32 param) {
+int CActParamAnim::startIfNotRunning(u32 action) {
     if (!isSpeedAbove()) {
-        startAnimDual(param);
+        startAnimDual(action);
         return 1;
     }
     return 0;
 }
 
-int CActParamAnim::startIfRunning(u32 param) {
+int CActParamAnim::startIfRunning(u32 action) {
     if (isSpeedAbove()) {
-        startAnimDual(param);
+        startAnimDual(action);
         return 1;
     }
     return 0;
 }
 
 // Runs, left the data flag 8 less than 5 frames ago and had it for more than 10 frames.
-int CActParamAnim::fireBlendGate(u32 param) {
+int CActParamAnim::fireBlendGate(u32 action) {
     int blendLow = mFramesNotMoveA < 5.0f;
     if (blendLow) {
         int blendHigh = mLastFramesMoveA > 10.0f;
         if (blendHigh) {
             if (isSpeedAbove()) {
-                startAnimDual(param);
+                startAnimDual(action);
                 return 1;
             }
         }
@@ -997,9 +997,9 @@ int CActParamAnim::restartMoveAnim(f32 from, f32 to) {
 // Ground steeper than this lets the actor fall (startFallAnim).
 float sAnimGateThreshold = ScnColi_slopeCos45;
 
-// Starts `param` when the actor falls: it is off the ground and either well above the floor or already fast.
+// Starts `action` when the actor falls: it is off the ground and either well above the floor or already fast.
 // Carries the speed of the run over into the fall.
-int CActParamAnim::startFallAnim(u32 param) {
+int CActParamAnim::startFallAnim(u32 action) {
     if (mFlags.test(0x40)) return 0;
     if (!mFlags.test(0x2) && mStartFrames > 2) {
         // More than 1.2 above the floor, or falling fast from more than 0.5 below the height it left the ground at.
@@ -1008,7 +1008,7 @@ int CActParamAnim::startFallAnim(u32 param) {
         bool gate = mPos.y - startY >= 1.2f;
         bool stop = isFalling() && (gap <= 0.0f || gap >= 0.5f);
         if (gate || stop) {
-            startAnimDual(param);
+            startAnimDual(action);
 
             // Speed ahead: that of the run, less the longer the actor had been on the ground, plus the drift.
             ml::CVec3 v;
@@ -1043,26 +1043,26 @@ int CActParamAnim::startFallAnim(u32 param) {
     return 0;
 }
 
-int CActParamAnim::startIfMoveState(u32 param, s32 val) {
+int CActParamAnim::startIfMoveState(u32 action, s32 val) {
     if (mMoveState == val) {
-        startAnimDual(param);
+        startAnimDual(action);
         return 1;
     }
     return 0;
 }
 
-int CActParamAnim::startIfSubIndex(u32 param, s32 val) {
+int CActParamAnim::startIfSubIndex(u32 action, s32 val) {
     if (mSubIndex == val) {
-        startAnimDual(param);
+        startAnimDual(action);
         return 1;
     }
     return 0;
 }
 
-int CActParamAnim::startIfActBranch(u32 param, s32 val) {
+int CActParamAnim::startIfActBranch(u32 action, s32 val) {
     if (mActBranch < 0 && mStartBranch < 0) return 0;
     if (mActBranch == val || mStartBranch == val) {
-        startAnimDual(param);
+        startAnimDual(action);
         return 1;
     }
     return 0;
@@ -1084,10 +1084,10 @@ int CActParamAnim::startIfDamageVariant(u32 animId, u32 id) {
     return 0;
 }
 
-// Starts `param` and pushes the actor along mKnockBackRotY.
-int CActParamAnim::startKnockBack(u32 param) {
+// Starts `action` and pushes the actor along mKnockBackRotY.
+int CActParamAnim::startKnockBack(u32 action) {
     mFriction = 1.0f;
-    startAnimDual(param);
+    startAnimDual(action);
     ml::CVec3 v;
     v.x = ml::CVec3::zero.x;
     v.y = ml::CVec3::zero.y;
@@ -1098,10 +1098,10 @@ int CActParamAnim::startKnockBack(u32 param) {
     return 1;
 }
 
-// Starts `param` and throws the actor up and along mBlowRotY.
-int CActParamAnim::startBlowAway(u32 param) {
+// Starts `action` and throws the actor up and along mBlowRotY.
+int CActParamAnim::startBlowAway(u32 action) {
     mFriction = 1.0f;
-    startAnimDual(param);
+    startAnimDual(action);
     ml::CVec3 v = ml::CVec3::zero;
     v.y = mBlowSpeedUp;
     v.z = mBlowSpeed;
@@ -1112,19 +1112,19 @@ int CActParamAnim::startBlowAway(u32 param) {
 }
 
 // On the ground, more than 10 frames into the action.
-int CActParamAnim::startIfLanded(u32 param) {
+int CActParamAnim::startIfLanded(u32 action) {
     if (mFlags.test(2)) {
         if (getAttachedAnimTime() > 10.0f) {
-            startAnimDual(param);
+            startAnimDual(action);
             return 1;
         }
     }
     return 0;
 }
 
-int CActParamAnim::startJump(u32 param) {
+int CActParamAnim::startJump(u32 action) {
     mFriction = 10.0f;
-    startAnimDual(param);
+    startAnimDual(action);
     if (!mFlags.test(0x4000000)) {
         setJumpVelocity();
     }
@@ -1267,127 +1267,127 @@ void CActParamAnim::updateHover() {
     }
 }
 
-int CActParamAnim::startIfOnGround(u32 param) {
+int CActParamAnim::startIfOnGround(u32 action) {
     if (mFlags.test(2)) {
-        startAnimDual(param);
+        startAnimDual(action);
         return 1;
     }
     return 0;
 }
 
 // Action number `val` is asked for: the latched number first, then that of the controller, or mActionNo without one.
-int CActParamAnim::startIfActionNo(u32 param, s32 val) {
+int CActParamAnim::startIfActionNo(u32 action, s32 val) {
     if (mLatchedActionNo != 0) {
         if ((s32)mLatchedActionNo == val) {
             mStartedActionNo = val;
-            startAnimDual(param);
+            startAnimDual(action);
             return 1;
         }
         return 0;
     }
     if (mInput == 0) {
         if ((s32)mActionNo == val) {
-            startAnimDual(param);
+            startAnimDual(action);
             return 1;
         }
         return 0;
     }
     if (val == (s32)mInput->mActionNo) {
-        startAnimDual(param);
+        startAnimDual(action);
         return 1;
     }
     return 0;
 }
 
-int CActParamAnim::startByChance(u32 param, int rngArg) {
+int CActParamAnim::startByChance(u32 action, int rngArg) {
     if (ml::math::mtRand(rngArg) == 0) {
-        startAnimDual(param);
+        startAnimDual(action);
         return 1;
     }
     return 0;
 }
 
 // The heading is 20 to 90 degrees to the right.
-int CActParamAnim::startIfTurnRight(u32 param) {
+int CActParamAnim::startIfTurnRight(u32 action) {
     f32 rotY = mRotY;
     f32 value = mHeading - rotY;
     while (ml::pi <= value) value -= ml::tau;
     while (value < -ml::pi) value += ml::tau;
     f32 scaled = value * ml::rad2deg;
     if (scaled <= -20.0f && scaled > -90.0f) {
-        startAnimDual(param);
+        startAnimDual(action);
         return 1;
     }
     return 0;
 }
 
 // The heading is at least 90 degrees to the right.
-int CActParamAnim::startIfTurnFarRight(u32 param) {
+int CActParamAnim::startIfTurnFarRight(u32 action) {
     f32 rotY = mRotY;
     f32 value = mHeading - rotY;
     while (ml::pi <= value) value -= ml::tau;
     while (value < -ml::pi) value += ml::tau;
     if (value * ml::rad2deg <= -90.0f) {
-        startAnimDual(param);
+        startAnimDual(action);
         return 1;
     }
     return 0;
 }
 
 // The heading is 20 to 90 degrees to the left.
-int CActParamAnim::startIfTurnLeft(u32 param) {
+int CActParamAnim::startIfTurnLeft(u32 action) {
     f32 rotY = mRotY;
     f32 value = mHeading - rotY;
     while (ml::pi <= value) value -= ml::tau;
     while (value < -ml::pi) value += ml::tau;
     f32 scaled = value * ml::rad2deg;
     if (scaled >= 20.0f && scaled < 90.0f) {
-        startAnimDual(param);
+        startAnimDual(action);
         return 1;
     }
     return 0;
 }
 
 // The heading is at least 90 degrees to the left.
-int CActParamAnim::startIfTurnFarLeft(u32 param) {
+int CActParamAnim::startIfTurnFarLeft(u32 action) {
     f32 rotY = mRotY;
     f32 value = mHeading - rotY;
     while (ml::pi <= value) value -= ml::tau;
     while (value < -ml::pi) value += ml::tau;
     if (value * ml::rad2deg >= 90.0f) {
-        startAnimDual(param);
+        startAnimDual(action);
         return 1;
     }
     return 0;
 }
 
-int CActParamAnim::startAlways(u32 param) {
-    startAnimDual(param);
+int CActParamAnim::startAlways(u32 action) {
+    startAnimDual(action);
     return 1;
 }
 
-int CActParamAnim::startAfterEndUpdates(u32 param, u16) {
-    startAnimDual(param);
+int CActParamAnim::startAfterEndUpdates(u32 action, u16) {
+    startAnimDual(action);
     return 1;
 }
 
-int CActParamAnim::startAfterUpdates(u32 param, u16) {
-    startAnimDual(param);
+int CActParamAnim::startAfterUpdates(u32 action, u16) {
+    startAnimDual(action);
     return 1;
 }
 
-int CActParamAnim::startIfTurning(u32 param) {
+int CActParamAnim::startIfTurning(u32 action) {
     if (mTurnGuard != 0) {
-        startAnimDual(param);
+        startAnimDual(action);
         return 1;
     }
     return 0;
 }
 
 // The turn has been finished for some frames.
-int CActParamAnim::startIfNotTurning(u32 param) {
+int CActParamAnim::startIfNotTurning(u32 action) {
     if (mTurnGuard == 0) {
-        startAnimDual(param);
+        startAnimDual(action);
         return 1;
     }
     return 0;
@@ -1397,8 +1397,8 @@ void CActParamAnim::clearVelocityY() {
     this->mVelocity.y = 0.0f;
 }
 
-void CActParamAnim::setOnGround(u32 param) {
-    if (param != 0) {
+void CActParamAnim::setOnGround(u32 isOnGround) {
+    if (isOnGround != 0) {
         mFlags.set(2);
         return;
     }

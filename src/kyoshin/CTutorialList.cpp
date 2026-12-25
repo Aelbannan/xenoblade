@@ -363,14 +363,14 @@ void CTutorialList::toggleSortMenu() {
 int CTutorialList::isSortMenuOpen() { return mSortMenu.IsOpen(); }
 
 // Closes the category menu; silent for 1.
-void CTutorialList::closeSortMenu(int arg) {
+void CTutorialList::closeSortMenu(int isSilent) {
     if (mSortMenu.IsOpen() == 0) return;
     if (mSortMenu.IsIdle() == 0) return;
     mCursor.SetVisible(1);
     mSortMenu.Close();
     updateSortText();
     moveCursor();
-    if (arg == 0) {
+    if (isSilent == 0) {
         playUISound(6);
     }
 }

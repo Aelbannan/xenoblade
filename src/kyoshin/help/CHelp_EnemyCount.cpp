@@ -18,7 +18,7 @@ int CHelp_EnemyCount::isTriggered() {
 
         mSavedFlags = CfGameManager::getEnabledInputFlags();
         CfGameManager::enablePadFlags(-1, false);
-        gmGameFlags |= 0x2000;
+        gmGameFlags |= GAME_FLAG_PC_CTRL_OFF;
         mTimer = 60;
         return false;
     }
@@ -28,7 +28,7 @@ int CHelp_EnemyCount::isTriggered() {
         return false;
     }
     CfGameManager::enablePadFlags(mSavedFlags, true);
-    gmGameFlags &= ~0x2000;
+    gmGameFlags &= ~GAME_FLAG_PC_CTRL_OFF;
     return true;
 }
 }

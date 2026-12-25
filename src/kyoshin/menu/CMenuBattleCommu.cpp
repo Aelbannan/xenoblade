@@ -142,13 +142,13 @@ void CMenuBattleCommu::Move() {
     u8 value;
     CTaskGame::getInstance();
     if (CTaskGame::isExiting() != 0 ||
-        (gmPauseFlags & 0x200000) != 0) {
+        (gmPauseFlags & PAUSE_FLAG_EXITING) != 0) {
         return;
     }
     if (isMenuEnabled() == 0) {
         return;
     }
-    if (gmGameFlags & 0xafa40000) {
+    if (gmGameFlags & GAME_MASK_BUSY) {
         return;
     }
 
@@ -388,14 +388,14 @@ void CMenuBattleCommu::Move() {
 void CMenuBattleCommu::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
     if (CTaskGame::isExiting() != 0 ||
-        (gmPauseFlags & 0x200000) != 0) {
+        (gmPauseFlags & PAUSE_FLAG_EXITING) != 0) {
         return;
     }
 draw:
     if (isMenuEnabled() == 0) {
         return;
     }
-    if (gmGameFlags & 0xafa40000) {
+    if (gmGameFlags & GAME_MASK_BUSY) {
         return;
     }
     if (mState == BATTLE_COMMU_HIDDEN) {

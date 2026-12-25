@@ -131,7 +131,7 @@ static inline u32 isConfirmPressed() {
 // Asks whether to keep the cleared data, hands items over kind by kind, then saves.
 void CMenuGameClear::Move() {
     CTaskGame::getInstance();
-    if (CTaskGame::isExiting() || (gmPauseFlags & 0x200000)) {
+    if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING)) {
         return;
     }
 
@@ -481,7 +481,7 @@ void CMenuGameClear::Move() {
 
 void CMenuGameClear::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
-    if (CTaskGame::isExiting() || (gmPauseFlags & 0x200000))
+    if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING))
         return;
     if (isMenuEnabled() != 0) {
         GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
@@ -527,13 +527,13 @@ void CMenuGameClear::confirmInput() {
     if (cf::CfGameManager::isClassicController(-1) != 0) {
         buttons = pad->mTurboPressButtonFlags;
         dirBit = (pad->mPad.mPressedButtonFlags >> 21) & 1;
-        up = (buttons & 0x8004) != 0;
-        down = ((buttons & 0x10000) | (buttons & 0x8)) != 0;
+        up = (buttons & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
+        down = ((buttons & PAD_INPUT_FLAG_LSTICK_DOWN) | (buttons & PAD_INPUT_FLAG_DOWN)) != 0;
     } else {
         buttons = pad->mTurboPressButtonFlags;
         dirBit = (pad->mPad.mPressedButtonFlags >> 4) & 1;
-        up = (buttons & 0x8004) != 0;
-        down = ((buttons & 0x10000) | (buttons & 0x8)) != 0;
+        up = (buttons & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
+        down = ((buttons & PAD_INPUT_FLAG_LSTICK_DOWN) | (buttons & PAD_INPUT_FLAG_DOWN)) != 0;
     }
 
     if (dirBit != 0) {
@@ -567,13 +567,13 @@ void CMenuGameClear::cancelInput() {
     if (cf::CfGameManager::isClassicController(-1) != 0) {
         buttons = pad->mTurboPressButtonFlags;
         dirBit = (pad->mPad.mPressedButtonFlags >> 21) & 1;
-        up = (buttons & 0x8004) != 0;
-        down = ((buttons & 0x10000) | (buttons & 0x8)) != 0;
+        up = (buttons & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
+        down = ((buttons & PAD_INPUT_FLAG_LSTICK_DOWN) | (buttons & PAD_INPUT_FLAG_DOWN)) != 0;
     } else {
         buttons = pad->mTurboPressButtonFlags;
         dirBit = (pad->mPad.mPressedButtonFlags >> 4) & 1;
-        up = (buttons & 0x8004) != 0;
-        down = ((buttons & 0x10000) | (buttons & 0x8)) != 0;
+        up = (buttons & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
+        down = ((buttons & PAD_INPUT_FLAG_LSTICK_DOWN) | (buttons & PAD_INPUT_FLAG_DOWN)) != 0;
     }
 
     if (dirBit != 0) {

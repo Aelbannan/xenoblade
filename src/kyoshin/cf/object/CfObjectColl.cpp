@@ -284,7 +284,7 @@ int cf::CfObjectColl::hitTest(CfObject* obj, ml::CVec3* out, float radius) {
     }
     if ((int)mAreaType == AREA_WARP) {
         if (ok != 0) {
-            if (gmGameFlags & 0x00200000) {
+            if (gmGameFlags & GAME_FLAG_TBOX_OPENING) {
                 mHitTimer = 30.0f;
             } else {
                 mHitTimer += cf::CfGameManager::getPlayRate();

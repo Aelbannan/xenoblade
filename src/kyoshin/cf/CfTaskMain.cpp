@@ -16,7 +16,7 @@ void CfTaskMain::Init() {}
 void CfTaskMain::Term() {}
 
 void CfTaskMain::Move() {
-    if ((gmPauseFlags & 0x200000) != 0) return;
+    if ((gmPauseFlags & PAUSE_FLAG_EXITING) != 0) return;
     CfGameManager::updateField();
 }
 

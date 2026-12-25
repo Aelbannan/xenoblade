@@ -64,7 +64,7 @@ CMenuBattleChain::sInstance = 0;
 }
 
 void CMenuBattleChain::Move() {
-    if (CTaskGame::getInstance()->isExiting() || (gmPauseFlags & 0x200000)) {
+    if (CTaskGame::getInstance()->isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING)) {
         return;
     }
     if (isMenuEnabled() == 0) {
@@ -134,7 +134,7 @@ void CMenuBattleChain::Move() {
 }
 
 void CMenuBattleChain::cbRenderBefore(CScn*) {
-    if (CTaskGame::getInstance()->isExiting() || (gmPauseFlags & 0x200000)) {
+    if (CTaskGame::getInstance()->isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING)) {
         return;
     }
     if (isMenuEnabled() == 0) {

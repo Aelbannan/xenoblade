@@ -445,7 +445,7 @@ inline void CMenuArtsSelect::updateSlotRecast(s32 i) {
 void CMenuArtsSelect::Move() {
     char* helpStr;
     CTaskGame::getInstance();
-    if (CTaskGame::isExiting() || (gmPauseFlags & (1u << 21)) != 0) {
+    if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING) != 0) {
         return;
     }
     if (!isMenuEnabled()) {
@@ -454,7 +454,7 @@ void CMenuArtsSelect::Move() {
 
     mSelState.set(-1, -1, -1);
 
-    if ((gmGameFlags & 0xAFA40000) || cf::CfGameManager::isSceneLoading() || CMenuSelectShop::getInstance() ||
+    if ((gmGameFlags & GAME_MASK_BUSY) || cf::CfGameManager::isSceneLoading() || CMenuSelectShop::getInstance() ||
         getQuestWindow() || CSysWinBuff::getInstance() != NULL || CMenuEnemyState::getInstance() == NULL ||
         CMenuBattlePlayerState::getInstance() == NULL) {
         return;
@@ -723,13 +723,13 @@ void CMenuArtsSelect::Move() {
 
 void CMenuArtsSelect::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
-    if (CTaskGame::isExiting() || (gmPauseFlags & (1u << 21)) != 0) {
+    if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING) != 0) {
         return;
     }
     if (!isMenuEnabled()) {
         return;
     }
-    if (gmGameFlags & 0xAFA40000u) {
+    if (gmGameFlags & GAME_MASK_BUSY) {
         return;
     }
     if (CMenuSelectShop::getInstance()) {
@@ -1004,29 +1004,30 @@ void CMenuArtsSelect::updateOpen() {
     CPad* pad = cf::CfGameManager::getCurrentPad();
     // Another menu's shortcut buttons are held down.
     if (cf::CfGameManager::isClassicController(-1)) {
-        if ((pad->mHeldButtonFlags & (1 << 27)) || (pad->mHeldButtonFlags & (1 << 28)) ||
-            (pad->mHeldButtonFlags & (1 << 25)) || (pad->mHeldButtonFlags & (1 << 26))) {
+        if ((pad->mHeldButtonFlags & PAD_INPUT_FLAG_CLASSIC_ZL) ||
+            (pad->mHeldButtonFlags & PAD_INPUT_FLAG_CLASSIC_ZR) ||
+            (pad->mHeldButtonFlags & PAD_INPUT_FLAG_CLASSIC_L) || (pad->mHeldButtonFlags & PAD_INPUT_FLAG_CLASSIC_R)) {
             return;
         }
     } else {
-        if ((pad->mHeldButtonFlags & (1 << 11)) || (pad->mHeldButtonFlags & (1 << 12))) return;
+        if ((pad->mHeldButtonFlags & PAD_INPUT_FLAG_FS_C) || (pad->mHeldButtonFlags & PAD_INPUT_FLAG_FS_Z)) return;
     }
 
     u32 left, right, up, down, confirm;
     if (cf::CfGameManager::isClassicController(-1)) {
         left = (pad->mTurboPressButtonFlags >> 2) & 1;
         right = (pad->mTurboPressButtonFlags >> 3) & 1;
-        up = pad->mTurboPressButtonFlags & 1;
+        up = pad->mTurboPressButtonFlags & PAD_INPUT_FLAG_LEFT;
         down = (pad->mTurboPressButtonFlags >> 1) & 1;
         confirm = (pad->mPressedButtonFlags >> 21) & 1;
-        if (pad->mHeldButtonFlags & (1 << 22)) confirm = 0;
+        if (pad->mHeldButtonFlags & PAD_INPUT_FLAG_CLASSIC_B) confirm = 0;
     } else {
         left = (pad->mTurboPressButtonFlags >> 2) & 1;
         right = (pad->mTurboPressButtonFlags >> 3) & 1;
-        up = pad->mTurboPressButtonFlags & 1;
+        up = pad->mTurboPressButtonFlags & PAD_INPUT_FLAG_LEFT;
         down = (pad->mTurboPressButtonFlags >> 1) & 1;
         confirm = (pad->mPressedButtonFlags >> 4) & 1;
-        if (pad->mHeldButtonFlags & (1 << 5)) confirm = 0;
+        if (pad->mHeldButtonFlags & PAD_INPUT_FLAG_CORE_B) confirm = 0;
     }
 
     if (left && !isPlayerDown()) {
@@ -1323,31 +1324,31 @@ void CMenuArtsSelect::handleConfirm() {
     CPad* pad = cf::CfGameManager::getCurrentPad();
     // Another menu's shortcut buttons are held down.
     if (cf::CfGameManager::isClassicController(-1)) {
-        if (pad->mHeldButtonFlags & (1 << 27)) return;
-        if (pad->mHeldButtonFlags & (1 << 28)) return;
-        if (pad->mHeldButtonFlags & (1 << 25)) return;
-        if (pad->mHeldButtonFlags & (1 << 26)) return;
+        if (pad->mHeldButtonFlags & PAD_INPUT_FLAG_CLASSIC_ZL) return;
+        if (pad->mHeldButtonFlags & PAD_INPUT_FLAG_CLASSIC_ZR) return;
+        if (pad->mHeldButtonFlags & PAD_INPUT_FLAG_CLASSIC_L) return;
+        if (pad->mHeldButtonFlags & PAD_INPUT_FLAG_CLASSIC_R) return;
     } else {
-        if ((pad->mHeldButtonFlags & (1 << 11)) || (pad->mHeldButtonFlags & (1 << 12))) return;
+        if ((pad->mHeldButtonFlags & PAD_INPUT_FLAG_FS_C) || (pad->mHeldButtonFlags & PAD_INPUT_FLAG_FS_Z)) return;
     }
 
     u32 left, right, up, down, confirm, cancel;
     if (cf::CfGameManager::isClassicController(-1)) {
         left = (pad->mTurboPressButtonFlags >> 2) & 1;
         right = (pad->mTurboPressButtonFlags >> 3) & 1;
-        up = pad->mTurboPressButtonFlags & 1;
+        up = pad->mTurboPressButtonFlags & PAD_INPUT_FLAG_LEFT;
         down = (pad->mTurboPressButtonFlags >> 1) & 1;
         confirm = (pad->mPressedButtonFlags >> 21) & 1;
         cancel = (pad->mPressedButtonFlags >> 22) & 1;
-        if (pad->mHeldButtonFlags & (1 << 22)) confirm = 0;
+        if (pad->mHeldButtonFlags & PAD_INPUT_FLAG_CLASSIC_B) confirm = 0;
     } else {
         left = (pad->mTurboPressButtonFlags >> 2) & 1;
         right = (pad->mTurboPressButtonFlags >> 3) & 1;
-        up = pad->mTurboPressButtonFlags & 1;
+        up = pad->mTurboPressButtonFlags & PAD_INPUT_FLAG_LEFT;
         down = (pad->mTurboPressButtonFlags >> 1) & 1;
         confirm = (pad->mPressedButtonFlags >> 4) & 1;
         cancel = (pad->mPressedButtonFlags >> 5) & 1;
-        if (pad->mHeldButtonFlags & (1 << 5)) confirm = 0;
+        if (pad->mHeldButtonFlags & PAD_INPUT_FLAG_CORE_B) confirm = 0;
     }
 
     if (left || right || up || down) {
@@ -1442,7 +1443,8 @@ void CMenuArtsSelect::handleConfirm() {
             if (member != NULL) {
                 // Which party enumeration does the chosen member come first in?
                 CfEnumListHolder holder;
-                const u32 partyKinds[3] = {0x10, 0x100000, 0x200000};
+                const u32 partyKinds[3] = {cf::CfObjEnumList::ENUM_LEADER, cf::CfObjEnumList::ENUM_MEMBER_2,
+                                       cf::CfObjEnumList::ENUM_MEMBER_3};
                 for (u32 i = 0; i < 3; i++) {
                     holder.get()->startEnumObjects(partyKinds[(u8)i], 0);
                     if (holder.get()->mObjList.mCount != 0) {
@@ -1913,7 +1915,7 @@ void CMenuArtsSelect::refreshPaneTextures() {
 // The palette closes: a scene flag, no target left outside battle, the main menu, or
 // CMenuArtsSelect::setDisabled.
 int CMenuArtsSelect::shouldClose() {
-    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x10000000) != 0) return 1;
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_VOICE_EVENT) != 0) return 1;
 
     cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
     if (actor != NULL) {

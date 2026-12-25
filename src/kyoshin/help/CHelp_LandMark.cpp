@@ -27,7 +27,7 @@ void CHelp_LandMark::FlagEvent1(int id, int value, int oldValue) {
 
     mSavedFlags = CfGameManager::getEnabledInputFlags();
     CfGameManager::enablePadFlags(-1, false);
-    gmGameFlags |= 0x2000;
+    gmGameFlags |= GAME_FLAG_PC_CTRL_OFF;
     mTimer = 75;
 }
 
@@ -39,7 +39,7 @@ int CHelp_LandMark::isTriggered() {
         return 0;
     }
     CfGameManager::enablePadFlags(mSavedFlags, true);
-    gmGameFlags &= ~0x2000;
+    gmGameFlags &= ~GAME_FLAG_PC_CTRL_OFF;
     return 1;
 }
 

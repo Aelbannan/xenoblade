@@ -198,7 +198,7 @@ public:
 
     bool trackSlope(ml::CVec3* target);
     int canAimFree();
-    void startTurn(ml::CVec3* arg, int a, int b, int c, int d, int e);
+    void startTurn(ml::CVec3* lookat, int turnIn, int clearPitch, int resetDistance, int behindTarget, int useSaved);
     void resetHistory(const ml::CVec3* src);
     int clampHeading(float* angle);
     int updateTargetLock(float val);
@@ -226,12 +226,12 @@ public:
     void clearFlags() { mFlags.mBits = 0; }
     ml::CVec3 localToWorld(const ml::CVec3& pos);
     void startTransition(const ml::CVec3* argA, const ml::CVec3* argB, f32 dist, int argC, int modeA, int modeB);
-    void syncCamFlags(CfObjectMove* arg);
+    void syncCamFlags(CfObjectMove* object);
     int aimOnCollide(ml::CVec3* lastAim, ml::CVec3* aim);
     ml::CVec3 getFollowSrc();
     ml::CVec3 prepFollowVec(const ml::CVec3& dir, int sel);
     ml::CVec3 buildOffset(const ml::CVec3& dir, const ml::CVec3& angles, float f);
-    ml::CVec3 offsetFromDir(const ml::CVec3& pos, const ml::CVec3& dir, float f);
+    ml::CVec3 offsetFromDir(const ml::CVec3& pos, const ml::CVec3& dir, float distance);
     void smoothEye(ml::CVec3* a, const ml::CVec3& b);
     void applyToCamera(const ml::CVec3& pos, const ml::CVec3& lookat, int c, float fov, float roll);
     int groundReset(ml::CVec3* eye, ml::CVec3* lastEye, ml::CVec3* out);

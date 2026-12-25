@@ -21,7 +21,7 @@ class IFlagEvent;
 struct CtrlObjectParamWork;
 }
 
-u32 decodeBuffer(void* dest, CtrlRemoteBuf* src, s32 type, u32 arg);
+u32 decodeBuffer(void* dest, CtrlRemoteBuf* src, s32 type, u32 packedSize);
 u32* getSharedBuf();
 int CtrlRemote_GetFixedSize1214();
 u32* fetchSharedBuf();

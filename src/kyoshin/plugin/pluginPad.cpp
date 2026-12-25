@@ -46,13 +46,13 @@ int pad_enable(VMThread* pThread) {
     u32 enableFlags = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
     BOOL enable = vmArgBoolGet(3, vmArgPtrGet(pThread, 2));
     
-    if (!(gmPauseFlags & 0x01000000)) {
+    if (!(gmPauseFlags & PAUSE_FLAG_PAUSE_MODE)) {
         bool dontEnable = enable == false;
         cf::CfGameManager::enablePadFlags(enableFlags, !dontEnable);
 
-        u32 newFlags = gmPauseFlags & ~(1 << 17);
+        u32 newFlags = gmPauseFlags & ~PAUSE_FLAG_PAD_DISABLED;
         if (dontEnable) {
-            newFlags = gmPauseFlags | (1 << 17);
+            newFlags = gmPauseFlags | PAUSE_FLAG_PAD_DISABLED;
         }
         gmPauseFlags = newFlags;
     }

@@ -51,7 +51,7 @@ void CSysWinSave::Term() {
 
 void CSysWinSave::Move() {
     CTaskGame::getInstance();
-    if (CTaskGame::isExiting() || (gmPauseFlags & 0x200000))
+    if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING))
         return;
     if (isMenuEnabled() == 0) return;
 
@@ -100,7 +100,7 @@ void CSysWinSave::Move() {
 
 void CSysWinSave::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
-    if (CTaskGame::isExiting() || (gmPauseFlags & 0x200000))
+    if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING))
         return;
     if (isMenuEnabled() == 0) return;
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
@@ -134,13 +134,13 @@ void CSysWinSave::HandleInput() {
     if (cf::CfGameManager::isClassicController(-1) != 0) {
         cancel = (pad->mPad.mPressedButtonFlags >> 21) & 1;
         select = (pad->mPad.mPressedButtonFlags >> 22) & 1;
-        up = (pad->mTurboPressButtonFlags & 0x8004) != 0;
-        down = (pad->mTurboPressButtonFlags & 0x10008) != 0;
+        up = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
+        down = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
     } else {
         cancel = (pad->mPad.mPressedButtonFlags >> 4) & 1;
         select = (pad->mPad.mPressedButtonFlags >> 5) & 1;
-        up = (pad->mTurboPressButtonFlags & 0x8004) != 0;
-        down = (pad->mTurboPressButtonFlags & 0x10008) != 0;
+        up = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
+        down = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
     }
 
     if (cancel) {

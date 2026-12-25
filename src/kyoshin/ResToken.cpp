@@ -113,8 +113,8 @@ int ParseDigitStr(const char* str, int digitCount, int* out) {
     return result;
 }
 
-u32 packToken08(u32 a, u32 b) {
-    return (b << 10) | ((a << 20) | 0x08000000);
+u32 packToken08(u32 mapId, u32 areaId) {
+    return (areaId << 10) | ((mapId << 20) | 0x08000000);
 }
 
 u32 packTokenE0(u32 a, u32 b, u32 c) {

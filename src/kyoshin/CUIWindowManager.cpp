@@ -211,7 +211,7 @@ void CUIWindowManager::FlagEvent1(int id, int value, int oldValue) {
     }
     case FLAG_RELATE + 1 ... FLAG_RELATE + 399: {
         // Only during a talk; the person is remembered.
-        if ((gmGameFlags & 0x01000000) != 0) {
+        if ((gmGameFlags & GAME_FLAG_TALK_EVENT) != 0) {
             cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
             if (player != NULL) {
                 int sel = player->getTargetId();

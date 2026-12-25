@@ -278,7 +278,7 @@ void cf::CfObjectImplMove::dispatchEvent(const cf::CBattleStateEntry* param) {
     case 9:
     case 0xc:
         mActor->clearCasts();
-        if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000))
+        if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_VISION_EVENT))
             break;
         resumeVisionMove();
         break;
@@ -302,7 +302,7 @@ void cf::CfObjectImplMove::dispatchEvent(const cf::CBattleStateEntry* param) {
     case 0xf: {
         mActor->clearCasts();
         CfSoundMan::stopSlotByMode(0, 0x194, 0);
-        if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000))
+        if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_VISION_EVENT))
             break;
         resumeVisionMove();
         if (mActor->hasActorStatus(0x805) != 0)
@@ -344,7 +344,7 @@ void cf::CfObjectImplMove::gatePresent(u32 id) {
 
 void cf::CfObjectImplMove::gateEventCmd(u32 id) {
     // Stops the effect of a status.
-    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000)) {
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_VISION_EVENT)) {
         return;
     }
     switch (id) {
@@ -395,7 +395,7 @@ void cf::CfObjectImplMove::gateEventCmd(u32 id) {
 // Looks after the battle target: drops it when it is gone or dead. In states 6 and 0x806
 // the nearest object found becomes the target.
 void cf::CfObjectImplMove::sweepMoveEffects() {
-    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000)) {
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_VISION_EVENT)) {
         return;
     }
     if (0.0f == gmScene->getFrameDelta()) {
@@ -415,7 +415,7 @@ void cf::CfObjectImplMove::sweepMoveEffects() {
     if ((mActor->hasActorStatus(6) != 0 || mActor->hasActorStatus(0x806) != 0) &&
         (mActor->hasActorStatus(0x400000) != 0 || mActor->hasActorStatus(0x800000) != 0)) {
         CfEnumListHolder holder;
-        holder.get()->startEnumObjects(0x20, 0x800);
+        holder.get()->startEnumObjects(cf::CfObjEnumList::ENUM_PC, cf::CfObjEnumList::ENUM_OPT_ALIVE);
         ml::CVec3* pos = getPosVector();
         holder.get()->sortEntriesByDistance(pos);
         if (holder.get()->mObjList.mCount != 0) {
@@ -484,7 +484,7 @@ void cf::CfObjectImplMove::repositionEffect() {
         mActor->getChestHeight();
         cf::CfObjectMove& sub = *mActor;
         if ((sub.mKindFlags & cf::CfObject::KIND_PC) != 0 &&
-            ((gmGameFlags & 0x2000000) | (gmGameFlags & 0x400)) == 0 && t > 0.6f) {
+            ((gmGameFlags & GAME_FLAG_REALTIME_EVENT) | (gmGameFlags & GAME_FLAG_EVENT_SEQUENCE)) == 0 && t > 0.6f) {
             t = evt->mWaterY;
             if (t - sub.getPosVector()->y < 2.0f) {
                 ml::CVec3 pos = *getPosVector();
@@ -523,7 +523,7 @@ void cf::CfObjectImplMove::repositionEffect() {
             drain = drain * rate / 100.0f;
             bool clamped = false;
             if ((mActor->mKindFlags & cf::CfObject::KIND_PC) != 0) {
-                if ((gmGameFlags & 0x200) != 0) {
+                if ((gmGameFlags & GAME_FLAG_GAME_OVER) != 0) {
                     drain = 0.0f;
                 } else {
                     if (mActor->isStatusActive(0xe8) != 0 &&
@@ -569,7 +569,8 @@ void cf::CfObjectImplMove::repositionEffect() {
         }
     }
     if (mSplashWait <= 0.0f && (evt->mMoveFlags & 0x400000) != 0 && evt->mVelocity.y < -0.01f &&
-        ((gmGameFlags & 0x2000000) | (gmGameFlags & 0x400)) == 0 && evt->mFloorAttr != 8) {
+        ((gmGameFlags & GAME_FLAG_REALTIME_EVENT) | (gmGameFlags & GAME_FLAG_EVENT_SEQUENCE)) == 0 &&
+        evt->mFloorAttr != 8) {
         presentEffect();
     }
     if (mSplashWait > 0.0f) {
@@ -936,7 +937,7 @@ void cf::CfObjectImplMove::driveTransition(CActParamAnim* src, u32 kind, const C
         endMoveStatus();
         mActor->setActSpeedScale(1.0f);
         if (kind != 2 && kind != 0x11) {
-            if (!cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000)) {
+            if (!cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_VISION_EVENT)) {
                 if (kind == 0x2d) {
                     s32 prev = mActor->getSelectedMove()->mActionNo;
                     s32 staged = mActor->getMoveSnapshot()->mActionNo;
@@ -948,13 +949,13 @@ void cf::CfObjectImplMove::driveTransition(CActParamAnim* src, u32 kind, const C
                 }
             }
         } else {
-            if (!cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000)) {
+            if (!cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_VISION_EVENT)) {
                 mActor->resetMoveIndex();
             }
         }
     }
     if (kind == 0x31) {
-        if (!cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000)) {
+        if (!cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_VISION_EVENT)) {
             if (cf::CBattleManager::getInstance()->getActiveVision() == nullptr ||
                 (cf::CBattleManager::getInstance()->getActiveVision()->mFlags & 0x100000) == 0) {
                 mActor->clearAllMoves();
@@ -1163,7 +1164,7 @@ void cf::CfObjectImplMove::sweepReposition() {
     mActor->mObjectState->clearObjState(0x400000);
     mActor->mObjectState->clearObjState(0x800000);
     CfEnumListHolder holder;
-    holder.get()->startEnumObjects(0x20, 0);
+    holder.get()->startEnumObjects(cf::CfObjEnumList::ENUM_PC, 0);
     ml::CVec3* pos = getPosVector();
     holder.get()->sortEntriesByDistance(pos);
     if (holder.get()->mObjList.mCount != 0) {
@@ -1213,7 +1214,7 @@ void cf::CfObjectImplMove::rebindHandler(u32 id) {
     if (actor->hasActorStatus(0xb) != 0) {
         return;
     }
-    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000)) {
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_VISION_EVENT)) {
         return;
     }
     u32 bound = mActor->getTargetId();
@@ -1287,9 +1288,9 @@ inline void cf::CfObjectImplMove::setHideWhenCulled(bool param) {
     }
 }
 
-// Enemies start with object flag 0x100 set, unless game flag 0x40000 is on.
+// Enemies start with object flag 0x100 set, unless GAME_FLAG_EVENT_STARTED is on.
 void cf::CfObjectImplMove::startDispatch() {
-    if ((mDriver->mKindFlags & cf::CfObject::KIND_ENE) != 0 && (gmGameFlags & 0x40000) == 0) {
+    if ((mDriver->mKindFlags & cf::CfObject::KIND_ENE) != 0 && (gmGameFlags & GAME_FLAG_EVENT_STARTED) == 0) {
         setHideWhenCulled(true);
     } else {
         setHideWhenCulled(false);

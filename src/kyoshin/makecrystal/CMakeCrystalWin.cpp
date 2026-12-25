@@ -177,10 +177,10 @@ void CMakeCrystalWin::mkCrystalToState3Box() {
             u32 buttons = pad->mTurboPressButtonFlags;
             confirm = (pad->mPad.mPressedButtonFlags >> 21) & 1;
             cancel = (pad->mPad.mPressedButtonFlags >> 22) & 1;
-            prev = (buttons & 0x8004) != 0;
-            next = ((buttons & 0x10000) | (buttons & 0x8)) != 0;
-            pageBack = (buttons & 0x2001) != 0;
-            pageFwd = (buttons & 0x4002) != 0;
+            prev = (buttons & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
+            next = ((buttons & PAD_INPUT_FLAG_LSTICK_DOWN) | (buttons & PAD_INPUT_FLAG_DOWN)) != 0;
+            pageBack = (buttons & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0;
+            pageFwd = (buttons & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0;
             sort = (pad->mPad.mPressedButtonFlags >> 24) & 1;
             sysWin = (pad->mPad.mPressedButtonFlags >> 9) & 1;
             deselect = (pad->mPad.mPressedButtonFlags >> 10) & 1;
@@ -188,10 +188,10 @@ void CMakeCrystalWin::mkCrystalToState3Box() {
             u32 buttons = pad->mTurboPressButtonFlags;
             confirm = (pad->mPad.mPressedButtonFlags >> 4) & 1;
             cancel = (pad->mPad.mPressedButtonFlags >> 5) & 1;
-            prev = (buttons & 0x8004) != 0;
-            next = ((buttons & 0x10000) | (buttons & 0x8)) != 0;
-            pageBack = (buttons & 0x2001) != 0;
-            pageFwd = (buttons & 0x4002) != 0;
+            prev = (buttons & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
+            next = ((buttons & PAD_INPUT_FLAG_LSTICK_DOWN) | (buttons & PAD_INPUT_FLAG_DOWN)) != 0;
+            pageBack = (buttons & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0;
+            pageFwd = (buttons & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0;
             sort = (pad->mPad.mPressedButtonFlags >> 11) & 1;
             sysWin = (pad->mPad.mPressedButtonFlags >> 9) & 1;
             deselect = (pad->mPad.mPressedButtonFlags >> 6) & 1;
@@ -266,20 +266,20 @@ void CMakeCrystalWin::mkCrystalToState6Box() {
     if (cf::CfGameManager::isClassicController(-1) != 0) {
         u32 buttons = pad->mTurboPressButtonFlags;
         u32 pressed = pad->mPad.mPressedButtonFlags;
-        prev = (buttons & 0x8004) != 0;
-        next = ((buttons & 0x10000) | (buttons & 0x8)) != 0;
-        pageBack = (buttons & 0x2001) != 0;
+        prev = (buttons & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
+        next = ((buttons & PAD_INPUT_FLAG_LSTICK_DOWN) | (buttons & PAD_INPUT_FLAG_DOWN)) != 0;
+        pageBack = (buttons & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0;
         confirm = (pressed >> 21) & 1;
-        pageFwd = (buttons & 0x4002) != 0;
+        pageFwd = (buttons & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0;
         cancel = (pressed >> 22) & 1;
     } else {
         u32 buttons = pad->mTurboPressButtonFlags;
         u32 pressed = pad->mPad.mPressedButtonFlags;
-        prev = (buttons & 0x8004) != 0;
-        next = ((buttons & 0x10000) | (buttons & 0x8)) != 0;
-        pageBack = (buttons & 0x2001) != 0;
+        prev = (buttons & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
+        next = ((buttons & PAD_INPUT_FLAG_LSTICK_DOWN) | (buttons & PAD_INPUT_FLAG_DOWN)) != 0;
+        pageBack = (buttons & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0;
         confirm = (pressed >> 4) & 1;
-        pageFwd = (buttons & 0x4002) != 0;
+        pageFwd = (buttons & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0;
         cancel = (pressed >> 5) & 1;
     }
 
@@ -389,7 +389,7 @@ void CMakeCrystalWin::mkCrystalRebuildOnChargeC() {
 // Draws the four parts of the window.
 void CMakeCrystalWin::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
-    if (CTaskGame::isExiting() || (gmPauseFlags & 0x200000))
+    if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING))
         return;
     if (isMenuEnabled() == 0)
         return;

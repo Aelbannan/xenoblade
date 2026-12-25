@@ -338,19 +338,19 @@ int ptChangeNotice(VMThread* pThread) {
 }
 
 int save(VMThread* pThread) {
-    if (!(gmPauseFlags & 0x40000000)) CUIWindowManager::createSysWinSave();
+    if (!(gmPauseFlags & PAUSE_FLAG_SAVE_DISABLED)) CUIWindowManager::createSysWinSave();
     return 0;
 }
 
 int kizunaTalkStart(VMThread* pThread) {
     startKizunaTalk();
-    gmPauseFlags |= 0x1000;
+    gmPauseFlags |= PAUSE_FLAG_KIZUNA_TALK;
     cf::CfGameManager::restartFieldBgm();
     return 0;
 }
 
 int kizunaTalkEnd(VMThread* pThread) {
-    gmPauseFlags &= ~0x1000;
+    gmPauseFlags &= ~PAUSE_FLAG_KIZUNA_TALK;
     endKizunaTalk();
     return 0;
 }

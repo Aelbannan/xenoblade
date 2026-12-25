@@ -290,8 +290,8 @@ namespace cf {
         // Arts row selector of the arts item (wpn_list column, byte).
         int getRowColumnByte();
         // Equip-slot setters for slots 2/3 and the equip-id getter.
-        void setEquipSlot2(s32 arg);
-        void setEquipSlot3(s32 arg);
+        void setEquipSlot2(s32 item);
+        void setEquipSlot3(s32 item);
         s16 getEquipSlot(unsigned long index);
     };  // total 0x3DD4
 
@@ -330,7 +330,7 @@ namespace cf {
         static void getExpApRates(u32 rowIndex, int* outA, int* outB, int unkArg4, int unkArg5, int flag);
         static void getSpRates(int charId, int* outShare, int* outSp, int targetLevel, int flag);
         static void refreshAllEquipImpls();
-        static u32 findCharByItem(CItemData* arg);
+        static u32 findCharByItem(CItemData* item);
         CtrlObjectParamMap mMap;         // 0x0000 current map
         CtrlObjectParamMap mPrevMap;     // 0x0024 the one before
         u32  field_48;                   // 0x0048

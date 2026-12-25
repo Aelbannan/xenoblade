@@ -162,7 +162,7 @@ void CfPadTask::setButtonDisableTime(float time) {
         mFrameCounter++;
         if(mFrameCounter > 0xFFFF) mFrameCounter = 0xFFFF;
 
-        if(gmPauseFlags & (1u << 21)) return;
+        if(gmPauseFlags & PAUSE_FLAG_EXITING) return;
 
         int result = checkForControllerError(update());
         if(result != ERROR_NONE && !CLibHbm::isHbmControlInitialized() && !CWorkSystem::isOff() && !CTaskGame::isMoveFuncActive()
@@ -264,7 +264,7 @@ void CfPadTask::setButtonDisableTime(float time) {
                 break;
         }
 
-        bool isPaused = gmPauseFlags & (1u << 24);
+        bool isPaused = gmPauseFlags & PAUSE_FLAG_PAUSE_MODE;
         if(isPaused && mainPad != nullptr && (sMainPadType >= PAD_TYPE_CORE && sMainPadType <= PAD_TYPE_CLASSIC)){
                 if(mainPad->mConnected && (mainPad->mPadType >= PAD_TYPE_CORE && mainPad->mPadType <= PAD_TYPE_CLASSIC)){
                     sMainPadType = mainPad->mPadType;
@@ -300,7 +300,8 @@ void CfPadTask::setButtonDisableTime(float time) {
             u32 padType = newPad.mPadType;
             u32 result = 0;
 
-            if(padType == sMainPadType || sMainPadType == PAD_TYPE_CORE || (padType == PAD_TYPE_CORE && !(gmPauseFlags & (1u << 28)))){
+            if(padType == sMainPadType || sMainPadType == PAD_TYPE_CORE || 
+               (padType == PAD_TYPE_CORE && !(gmPauseFlags & PAUSE_FLAG_CHECK_EXTENSION))){
                 result = 1;
             }
 
@@ -343,7 +344,7 @@ void CfPadTask::setButtonDisableTime(float time) {
                 }
 
                 if(newPad.mPadType == PAD_TYPE_CLASSIC){
-                    if(!(newPad.mHeldButtonFlags & 0x60000)){
+                    if(!(newPad.mHeldButtonFlags & (PAD_INPUT_FLAG_RSTICK_LEFT | PAD_INPUT_FLAG_RSTICK_RIGHT))){
                         newPad.mRStickXRaw = 0;
                     }else{
                         f32 stickX;
@@ -357,7 +358,7 @@ void CfPadTask::setButtonDisableTime(float time) {
 
                     //0x620
 
-                    if(!(newPad.mHeldButtonFlags & 0x180000)){
+                    if(!(newPad.mHeldButtonFlags & (PAD_INPUT_FLAG_RSTICK_UP | PAD_INPUT_FLAG_RSTICK_DOWN))){
                         newPad.mRStickYRaw = 0;
                     }else{
                         f32 stickY;
@@ -437,13 +438,13 @@ int CfPadTask::checkForControllerError(bool noError) {
         if ((sDpadDisableTimer >= SECONDS_TO_FRAMES(1) && sMainPadExtension != PAD_EXT_INVALID) || sMainPadIsGCController) {
             if (sMainPadIsGCController) return ERROR_WIIMOTE_DISCONNECTED;
 
-            if (gmPauseFlags & (1u << 28)) {
+            if (gmPauseFlags & PAUSE_FLAG_CHECK_EXTENSION) {
                 if (sMainPadExtension == PAD_EXT_NUNCHUCK) return ERROR_NUNCHUCK_DISCONNECTED;
                 else if (sMainPadExtension == PAD_EXT_CLASSIC_CONTROLLER) return ERROR_CLASSIC_CONTROLLER_DISCONNECTED;
                 else if (sMainPadExtension == PAD_EXT_NONE) return ERROR_NO_EXTENSION;
             }
         }
-    } else if (sDpadDisableTimer >= SECONDS_TO_FRAMES(1) && (gmPauseFlags & (1u << 28))) {
+    } else if (sDpadDisableTimer >= SECONDS_TO_FRAMES(1) && (gmPauseFlags & PAUSE_FLAG_CHECK_EXTENSION)) {
         if (sMainPadExtension == PAD_EXT_NONE) return ERROR_NO_EXTENSION;
     }
 

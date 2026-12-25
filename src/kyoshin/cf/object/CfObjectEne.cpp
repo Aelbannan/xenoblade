@@ -85,7 +85,7 @@ void cf::CfObjectEne::update() {
     f32 t = sceneTimeSrc->getFrameDelta();
     f32 f = t * sub;
     updateTick(1, f);
-    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x1000000) != 0 &&
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_TALK_EVENT) != 0 &&
         hasActorStatus(0x1) == 0) {
         CScnItemModelNw4r* p = this->mModel;
         if (p != 0)
@@ -201,7 +201,7 @@ void cf::CfObjectEne::loadRow() {
         g->maxHp = g->hp;
     } else {
         this->setScale(0.1f * (f32)(s32)getBdatStringColumnValue(bdat, "scale", this->mDataIndex).b);
-        this->mKindFlags |= 0x04000000;
+        this->mKindFlags |= KIND_PARTY_LEADER;
     }
     u32 growRow = g->level;
     if (growRow > 99) growRow = 99;
@@ -469,7 +469,7 @@ void cf::CfObjectEne::applyDamageFloor() {
     CScn* scene;
     BdatHeader* bdat;
     if ((mActorFlags & 0x100000) != 0) return;
-    if ((gmGameFlags & 0xAFA40000) != 0) return;
+    if ((gmGameFlags & GAME_MASK_BUSY) != 0) return;
     if (mTarget[0] == NULL) return;
     if ((mTarget[0]->mMoveFlags & 0x100) == 0) return;
     if (isDead() != 0) return;

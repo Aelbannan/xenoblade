@@ -217,7 +217,7 @@ void cf::CtrlObjectParamEntry::writeEquipSlot(int index, int value) {
     recollectArtsRows();
     mParam.updateStats(
         this);
-    if (gmGameFlags & (1 << 20)) {
+    if (gmGameFlags & GAME_FLAG_RESTORE_SAVE) {
         mParam.fillHpAndValue08(1);
     } else {
         f32 maxHp = mParam.getMaxHp();
@@ -239,26 +239,26 @@ void cf::CtrlObjectParamEntry::refreshArtsStatus() {
     mParam.fillHpAndValue08(1);
 }
 
-void cf::CtrlObjectParamEntry::setEquipSlot0(s32 c) {
-    writeEquipSlot(0, c);
+void cf::CtrlObjectParamEntry::setEquipSlot0(s32 item) {
+    writeEquipSlot(0, item);
 }
 
-void cf::CtrlObjectParamEntry::setEquipSlot1(s32 c) {
-    writeEquipSlot(1, c);
+void cf::CtrlObjectParamEntry::setEquipSlot1(s32 item) {
+    writeEquipSlot(1, item);
 }
 
-void cf::CtrlObjectParamEntry::setEquipSlot2(s32 arg) {
-    writeEquipSlot(2, arg);
+void cf::CtrlObjectParamEntry::setEquipSlot2(s32 item) {
+    writeEquipSlot(2, item);
 }
 
-void cf::CtrlObjectParamEntry::setEquipSlot3(s32 arg) {
-    writeEquipSlot(3, arg);
+void cf::CtrlObjectParamEntry::setEquipSlot3(s32 item) {
+    writeEquipSlot(3, item);
 }
 
-void cf::CtrlObjectParamEntry::setEquipSlot4(s32 arg) {
-    // Forward the arg as type 4, then run the type-8 init path when the
+void cf::CtrlObjectParamEntry::setEquipSlot4(s32 item) {
+    // Set the item of slot 4, then run the type-8 init path when the
     // object's type tag is 8 and no actor exists for it.
-    writeEquipSlot(4, arg);
+    writeEquipSlot(4, item);
     if (mCharaId == 8) {
         if (findPcByDataId(mCharaId) == 0) {
             learnArtsSlots();
@@ -266,8 +266,8 @@ void cf::CtrlObjectParamEntry::setEquipSlot4(s32 arg) {
     }
 }
 
-void cf::CtrlObjectParamEntry::setEquipSlot5(s32 c) {
-    writeEquipSlot(5, c);
+void cf::CtrlObjectParamEntry::setEquipSlot5(s32 item) {
+    writeEquipSlot(5, item);
 }
 
 s16 cf::CtrlObjectParamEntry::getEquipSlot(unsigned long index) {
@@ -1659,16 +1659,16 @@ void cf::CtrlObjectParamWork::refreshAllEquipImpls() {
     }
 }
 
-u32 cf::CtrlObjectParamWork::findCharByItem(CItemData* arg) {
+u32 cf::CtrlObjectParamWork::findCharByItem(CItemData* item) {
     cf::CtrlObjectParamWork* work = spCtrlObjectParamWork;
-    if (arg != 0) {
+    if (item != 0) {
         cf::CtrlObjectParamPartyIds* ids = work->getPartyIds();
         for (int i = 0; i < 9; ++i) {
             if (ids->getId(i) != 0) {
                 cf::CtrlObjectParamEntry* row =
                     &spCtrlObjectParamWork->entries[(u16)ids->getId(i)];
                 for (int j = 0; j <= 5; ++j) {
-                    if (row->getEquipItem(j) == arg) {
+                    if (row->getEquipItem(j) == item) {
                         return ids->getId(i);
                     }
                 }

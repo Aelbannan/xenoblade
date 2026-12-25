@@ -91,13 +91,13 @@ void CMenuPTGauge::Term() {
 // The gauge comes with a battle and goes when it ends or the party has fallen.
 void CMenuPTGauge::Move() {
     CTaskGame::getInstance();
-    if (CTaskGame::isExiting() || (gmPauseFlags & (1u << 21)) != 0) {
+    if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING) != 0) {
         return;
     }
     if (!isMenuEnabled()) {
         return;
     }
-    if (gmGameFlags & 0xAFA40000u) {
+    if (gmGameFlags & GAME_MASK_BUSY) {
         return;
     }
 
@@ -191,7 +191,7 @@ void CMenuPTGauge::Move() {
 void CMenuPTGauge::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
     if (CTaskGame::isExiting() != 0 ||
-        (gmPauseFlags & 0x200000) != 0) {
+        (gmPauseFlags & PAUSE_FLAG_EXITING) != 0) {
         return;
     }
     if (!isMenuEnabled()) {
@@ -200,7 +200,7 @@ void CMenuPTGauge::cbRenderBefore(CScn*) {
     if (mPhase == 0) { // gauge not initialised yet
         return;
     }
-    if (gmGameFlags & 0xAFA40000u) { // UI suppress composite mask (event/talk/vision)
+    if (gmGameFlags & GAME_MASK_BUSY) { // UI suppress composite mask (event/talk/vision)
         return;
     }
 

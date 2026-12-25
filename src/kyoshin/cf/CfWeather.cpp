@@ -42,7 +42,7 @@ void setCurWeather(int weather)
 // 1.0 otherwise and during events.
 static inline float weatherBgmVolume() {
     float volume;
-    if (gmTestGameFlags(0x00400000) || gmTestGameFlags(0x02000000 | 0x400)) {
+    if (gmTestGameFlags(GAME_FLAG_EVENT) || gmTestGameFlags(GAME_MASK_REALTIME_EVENT)) {
         volume = 1.0f;
     } else {
         int soundId = 0;

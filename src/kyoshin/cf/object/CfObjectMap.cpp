@@ -273,7 +273,7 @@ void cf::CfObjectMap::updateEvents() {
 void cf::CfObjectMap::updateFrame() {
     float scale = gmScene->getFrameDelta();
     float value = this->mPlaySpeed * scale;
-    if (gmGameFlags & 0x04000000) {
+    if (gmGameFlags & GAME_FLAG_VISION_EVENT) {
         value = 0.0f;
     }
     if (&this->mMpf != 0) {
@@ -293,7 +293,7 @@ void cf::CfObjectMap::updateFrame() {
     }
     CTaskLOD::updateLODRange(v, value);
     gmScene->mLgtCtrl->setFlash((u16)v, value);
-    if (gmPauseFlags & 0x01000000) {
+    if (gmPauseFlags & PAUSE_FLAG_PAUSE_MODE) {
         v = 2;
     } else {
         v = getWeatherWind() & 0xFFFF;
@@ -304,7 +304,7 @@ void cf::CfObjectMap::updateFrame() {
     }
     IScnEnvCtl* fx = this->mEnvLgtCtrl;
     if (fx != 0) {
-        if (gmGameFlags & 0x02000000) {
+        if (gmGameFlags & GAME_FLAG_REALTIME_EVENT) {
             if (this->mDimLight == 0) {
                 ml::CCol3 vec(0.085f, 0.111f, 0.19f);
                 fx->setPointSlot(0, 0, &vec, 10000.0f);

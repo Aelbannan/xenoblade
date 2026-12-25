@@ -339,7 +339,7 @@ void CPcKizunagram::buildRowLookup() {
 }
 
 // The next character that is in the story now.
-void CPcKizunagram::stepRow(u32 arg) {
+void CPcKizunagram::stepRow(u32 isBack) {
     const u8 order[8] = {0, 1, 7, 6, 3, 4, 2, 5};
     BdatHeader* table = CBdat::getInstance()->getFP("JNL_PCrelatelist");
     int count = CBdat::getMaxRow(table);
@@ -352,7 +352,7 @@ void CPcKizunagram::stepRow(u32 arg) {
     }
     int tries = 0;
     do {
-        if (arg != 0) {
+        if (isBack != 0) {
             if (--idx < 0) idx = 7;
         } else {
             if (++idx > 7) idx = 0;

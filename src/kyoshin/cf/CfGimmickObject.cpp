@@ -294,8 +294,8 @@ void cf::CfGimmickObject::scriptFinish() {
     mStateFlags = 0;
 }
 
-// Puts everything into the state it has after the steps a to b - 1, without playing them.
-void cf::CfGimmickObject::applyStepResults(int a, int b) {
+// Puts everything into the state it has after the steps `first` to `end` - 1, without playing them.
+void cf::CfGimmickObject::applyStepResults(int first, int end) {
     if (this->mCt == 1)
         this->mStep = 0;
     else
@@ -326,12 +326,12 @@ void cf::CfGimmickObject::applyStepResults(int a, int b) {
             setMapVisible(1);
     }
 
-    // Last map object status of the steps a to b. It counts from mSteps[0], not from mSteps[a].
+    // Last map object status of the steps `first` to `end` - 1. It counts from mSteps[0], not from mSteps[first].
     if (this->mMapObjId != 0) {
         int statusId = 0;
         int lodId = 0;
         CfGimmickObjectStep* step = this->mSteps;
-        for (int k = a; k < b; ++k, ++step) {
+        for (int k = first; k < end; ++k, ++step) {
             if (step->mAct != 0) {
                 statusId = step->mAct;
                 lodId = step->mLodSub;
@@ -358,7 +358,7 @@ void cf::CfGimmickObject::applyStepResults(int a, int b) {
     int effClear = 0;  // a later step releases the effect
     int sndStop = 0;   // a later step stops the sound
     {
-        for (int k = a; k < b; ++k) {
+        for (int k = first; k < end; ++k) {
             if (this->mSteps[k].mEffect != 0) {
                 if ((this->mSteps[k].mEffectAttr & 0x20) != 0) {
                     mgrId = this->mSteps[k].mEffect;
@@ -437,9 +437,9 @@ void cf::CfGimmickObject::applyStepResults(int a, int b) {
         int frames = 0;
         int flags = 0;
         CfGimmickObjectStep* step = this->mSteps;
-        int k = a;
-        if (k < b) {
-            for (; k < b; ++k, ++step) {
+        int k = first;
+        if (k < end) {
+            for (; k < end; ++k, ++step) {
                 if ((step->mLodType & ~0x40) != 0)
                     flags = step->mLodType;
                 if (step->mLodStop != 0)
@@ -1337,7 +1337,7 @@ int cf::CfGimmickObject::waitStep4() {
     }
 
     if (isFlag(0x800)) {
-        if (gmPauseFlags & 0x20)
+        if (gmPauseFlags & PAUSE_FLAG_WAIT_NEAR_POP)
             return 0;
         if (mStep3EneSkip == 1) {
             if (fightEneGroups(mStep3EneIds) == 0) {
@@ -1433,7 +1433,7 @@ inline void cf::CfGimmickObject::respawnStep3Enemies() {
 // After the last step: until the enemies of s5gimENID are beaten.
 int cf::CfGimmickObject::waitNext() {
     if (mStateFlags & 0x1000) {
-        if (gmPauseFlags & 0x20)
+        if (gmPauseFlags & PAUSE_FLAG_WAIT_NEAR_POP)
             return 0;
         if (fightEneGroups(mStep5EneIds) == 0)
             return 0;

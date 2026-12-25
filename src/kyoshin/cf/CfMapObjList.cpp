@@ -168,12 +168,12 @@ void cf::CfMapObjList::notifyAll(int enable) {
 // stripped. Evidence: its column names stand in the string pool in front of those of syncRows.
 void cf::CfMapObjList::updateRow(int row) {
     u32 action;
-    bool flag = (gmGameFlags & 0x02000400) != 0;
+    bool flag = (gmGameFlags & GAME_MASK_REALTIME_EVENT) != 0;
     BdatHeader* bdat = ::cf::CfBdat::spCurMapObjListFileData;
     if (getBdatStringColumnValue(bdat, "erase", row).b != 0) {
         mObjects[row]->setVisible(!flag);
     }
-    if (!flag || (gmPauseFlags & 0x01000000) != 0) {
+    if (!flag || (gmPauseFlags & PAUSE_FLAG_PAUSE_MODE) != 0) {
         action = getBdatStringColumnValue(bdat, "action", row).b;
         if (action != 0 &&
             checkAvail(row, "act_questID", "act_qst_sflg", "act_qst_eflg", "act_sflg1",

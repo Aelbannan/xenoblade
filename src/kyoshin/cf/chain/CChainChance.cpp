@@ -56,14 +56,14 @@ void emitChainThresholdEvents(cf::CfObjectActor* actor) {
 
 
 // Reports a total damage above 3000, 30000 and 100000.
-void emitChainTallyEvents(unsigned int param) {
-    if (param >= 0xBB8) {
+void emitChainTallyEvents(unsigned int totalDamage) {
+    if (totalDamage >= 0xBB8) {
         raiseAward(0x33);
     }
-    if (param >= 0x7530) {
+    if (totalDamage >= 0x7530) {
         raiseAward(0x34);
     }
-    if (param >= 0x186A0) {
+    if (totalDamage >= 0x186A0) {
         raiseAward(0x35);
     }
 }

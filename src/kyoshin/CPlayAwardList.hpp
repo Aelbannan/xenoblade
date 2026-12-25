@@ -39,7 +39,7 @@ public:
     s16 mTopRow; // 0x100E
 
     void buildEntries();
-    CPlayAwardEntry* findEntry(int param);
+    CPlayAwardEntry* findEntry(int index);
 };
 
 // List of the awards (menu/jp/PlayAwardList.arc).

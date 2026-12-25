@@ -688,7 +688,7 @@ int cf::CtrlAct::runArtsAttack(cf::CAIActionSlot* entry) {
 
 int cf::CtrlAct::updateMoveAct() {
     if (this->mAct.mKind != CtrlActFlags::CTRL_ACT_KIND_NONE) {
-    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000) != 0) {
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_VISION_EVENT) != 0) {
         this->mMoveRate = 0.0f;
         return 1;
     }
@@ -1304,25 +1304,25 @@ u32 cf::CtrlAct::isTurnAllowed() {
     return !mAct.mIsActive;
 }
 
-// Starts a movement action. `param2` is the distance for CTRL_ACT_KIND_APPROACH and the AI action
+// Starts a movement action. `param` is the distance for CTRL_ACT_KIND_APPROACH and the AI action
 // (AI_ACTION_BACK_OFF_5 to _25) for CTRL_ACT_KIND_BACK_OFF.
-void cf::CtrlAct::startMoveAct(u32 kindParam, int param2) {
+void cf::CtrlAct::startMoveAct(u32 kind, int param) {
     memset(&this->mCentre, 0, 0x2c);
-    this->mAct.mKind = kindParam;
+    this->mAct.mKind = kind;
     this->mAct.mIsActive = 1;
     this->mLastPos.x = this->mPlayer->getPosVector()->x;
     this->mLastPos.y = this->mPlayer->getPosVector()->y - 999.0f;
     this->mLastPos.z = this->mPlayer->getPosVector()->z;
     switch (this->mAct.mKind) {
     case CtrlActFlags::CTRL_ACT_KIND_APPROACH:
-        this->mAct.mParam = param2;
+        this->mAct.mParam = param;
         break;
     case CtrlActFlags::CTRL_ACT_KIND_PURSUE:
     case CtrlActFlags::CTRL_ACT_KIND_SWAY:
         this->mActTimer = 2.0f;
         break;
     case CtrlActFlags::CTRL_ACT_KIND_BACK_OFF:
-        switch (param2) {
+        switch (param) {
         case cf::CAIActionEntry::AI_ACTION_BACK_OFF_5:
             this->mAct.mParam = 5;
             break;

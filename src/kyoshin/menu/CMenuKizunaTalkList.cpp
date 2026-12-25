@@ -62,15 +62,15 @@ void CMenuKizunaTalkList::Term() {
 // Runs the list; the cancel button closes it.
 void CMenuKizunaTalkList::Move() {
     CTaskGame::getInstance();
-    if (CTaskGame::isExiting() || (gmPauseFlags & 0x200000))
+    if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING))
         return;
 
     CPad* pad = cf::CfGameManager::getCurrentPad();
     u32 cancel;
     if (cf::CfGameManager::isClassicController(-1) != 0) {
-        cancel = (pad->mPressedButtonFlags & 0x800000) != 0;
+        cancel = (pad->mPressedButtonFlags & PAD_INPUT_FLAG_CLASSIC_X) != 0;
     } else {
-        cancel = (pad->mPressedButtonFlags & 0x400) != 0;
+        cancel = (pad->mPressedButtonFlags & PAD_INPUT_FLAG_MINUS) != 0;
     }
 
     if (cancel != 0) {
@@ -105,7 +105,7 @@ void CMenuKizunaTalkList::Move() {
 
 void CMenuKizunaTalkList::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
-    if (CTaskGame::isExiting() || (gmPauseFlags & 0x200000))
+    if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING))
         return;
     if (isMenuEnabled() == 0) return;
 
@@ -167,17 +167,17 @@ void CMenuKizunaTalkList::handleInput() {
     // The bit positions differ between Classic Controller and Wiimote/Nunchuk.
     if (cf::CfGameManager::isClassicController(-1) != 0) {
         u32 turbo = pad->mTurboPressButtonFlags;
-        up = (turbo & 0x8004) != 0;
-        down = (turbo & 0x10008) != 0;
-        pageUp = (turbo & 0x2001) != 0;
-        pageDown = (turbo & 0x4002) != 0;
+        up = (turbo & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
+        down = (turbo & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
+        pageUp = (turbo & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0;
+        pageDown = (turbo & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0;
         trig = (pad->mPad.mPressedButtonFlags >> 22) & 1;
     } else {
         u32 turbo = pad->mTurboPressButtonFlags;
-        up = (turbo & 0x8004) != 0;
-        down = (turbo & 0x10008) != 0;
-        pageUp = (turbo & 0x2001) != 0;
-        pageDown = (turbo & 0x4002) != 0;
+        up = (turbo & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
+        down = (turbo & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
+        pageUp = (turbo & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0;
+        pageDown = (turbo & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0;
         trig = (pad->mPad.mPressedButtonFlags >> 5) & 1;
     }
 

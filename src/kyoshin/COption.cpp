@@ -452,7 +452,7 @@ void COption::tickConfigSync() {
             u8 voiceLanguage = CGameOption::getInstance()->mVoiceLanguage;
             updateConfig(&gOptionConfigEdit, true);
             if (voiceLanguage != CGameOption::getInstance()->mVoiceLanguage) {
-                if (cf::CfGameManager::isManagerInitialized() && !(gmPauseFlags & 0x1000000)) {
+                if (cf::CfGameManager::isManagerInitialized() && !(gmPauseFlags & PAUSE_FLAG_PAUSE_MODE)) {
                     for (cf::CfObject* obj = getFirstNpc(); obj != nullptr; obj = getNextNpc(obj)) {
                         static_cast<cf::CfObjectMove*>(obj)->reloadRes();
                     }

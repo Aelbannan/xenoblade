@@ -377,7 +377,7 @@ void cf::CtrlMoveEne::UpdateBattleAI() {
                 mStateFlags &= ~0x04000000;
                 return;
             }
-            if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000) != 0) {
+            if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_VISION_EVENT) != 0) {
                 return;
             }
             if (cf::CBattleManager::getInstance()->mChain.isBattleType() != 0) {
@@ -648,12 +648,12 @@ void cf::CtrlMoveEne::updateBattleMove() {
 
 void cf::CtrlMoveEne::releaseMoveNode() { this->releaseWalkNode(); }
 
-// Has the enemy run to its call point to call others against `arg`. Returns nonzero when it
+// Has the enemy run to its call point to call others against `targetId`. Returns nonzero when it
 // has no call point.
-int cf::CtrlMoveEne::tryStartCall(int arg) {
+int cf::CtrlMoveEne::tryStartCall(int targetId) {
     if (mStateFlags & 0x2u) {
         mStateFlags = mStateFlags | 0x8000u;
-        mCallTargetId = arg;
+        mCallTargetId = targetId;
         return 0;
     }
     return 1;
@@ -682,14 +682,14 @@ int cf::CtrlMoveEne::takeCalledTarget() {
 
 int cf::CtrlMoveEne::pickPointAround(ml::CVec3* out,
                                        const ml::CVec3* center, f32 distRange,
-                                       f32 distMin, int arg) {
+                                       f32 distMin, int isAhead) {
     cf::CfObjectMove* sub =
         mCtrl->mMoveObj;
     // Random distance.
     f32 dist = distMin + distRange * (sProbeRandScale * (f32)ml::math::mtRand(201));
     // Own heading, or a random one.
     f32 ang;
-    if (arg != 0) {
+    if (isAhead != 0) {
         ang = sub->getRotY();
     } else {
         ang = ml::math::degToRad(ml::math::mtRand(360));
@@ -1424,7 +1424,7 @@ void cf::CtrlMoveEne::initMove() {
     cf::CfObject* sub = this->mCtrl->getMove();
     cf::CfObjectEne* obj = static_cast<cf::CfObjectEne*>(sub);
     int active;
-    if ((obj->CfObject::mKindFlags & 0x04000000u) != 0) {
+    if ((obj->CfObject::mKindFlags & cf::CfObject::KIND_PARTY_LEADER) != 0) {
         active = 1;
     } else {
         active = hasNoParty(obj);
@@ -2589,19 +2589,19 @@ void cf::CtrlMoveEne::rateRun(s32* out1, f32* out2) {
     *out2 = 1.0f;
 }
 
-void cf::CtrlMoveEne::rateRunWait300(s32* a, f32* b) {
-    *a = 0x12C;
-    *b = 1.0f;
+void cf::CtrlMoveEne::rateRunWait300(s32* out1, f32* out2) {
+    *out1 = 0x12C;
+    *out2 = 1.0f;
 }
 
-void cf::CtrlMoveEne::rateRunWait600(s32* a, f32* b) {
-    *a = 0x258;
-    *b = 1.0f;
+void cf::CtrlMoveEne::rateRunWait600(s32* out1, f32* out2) {
+    *out1 = 0x258;
+    *out2 = 1.0f;
 }
 
-void cf::CtrlMoveEne::rateRunWait900(s32* a, f32* b) {
-    *a = 0x384;
-    *b = 1.0f;
+void cf::CtrlMoveEne::rateRunWait900(s32* out1, f32* out2) {
+    *out1 = 0x384;
+    *out2 = 1.0f;
 }
 
 void cf::CtrlMoveEne::rateRun20(s32* out1, f32* out2) {

@@ -41,7 +41,7 @@ public:
     static CTaskEnvironment* getInstance();
     // name-guess: part of the day, 0 from 4:30 to 17:30, 1 for the hour after that, 2 at night.
     static u32 getDayPart();
-    static CTaskEnvironment* create(CProcess* parent, CProcess* arg);
+    static CTaskEnvironment* create(CProcess* parent, CProcess* sceneParent);
 
     /* 0x54 */ CScn* mScene;
     /* 0x58 */ u8 mClockStopped;

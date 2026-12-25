@@ -112,10 +112,10 @@ inline bool CUICfRequestList::hasQuest() const {
 // fades and no other window is open. The slot is free after that.
 void CUICfRequestList::openNext() {
     if (CTaskGame::getInstance()->isExiting() != 0 ||
-        (gmPauseFlags & 0x00200000u) != 0) {
+        (gmPauseFlags & PAUSE_FLAG_EXITING) != 0) {
         return;
     }
-    if (!gmTestGameFlags(0x01000000u) && gmTestGameFlags(0xafe40000u)) {
+    if (!gmTestGameFlags(GAME_FLAG_TALK_EVENT) && gmTestGameFlags(GAME_MASK_BUSY | GAME_FLAG_EVENT)) {
         return;
     }
     f32 alpha = gmScene->getFadeColor()->a;
@@ -123,7 +123,7 @@ void CUICfRequestList::openNext() {
     if (fade < 1.0f) {
         return;
     }
-    if ((gmGameFlags & 0x00000200u) != 0) {
+    if ((gmGameFlags & GAME_FLAG_GAME_OVER) != 0) {
         return;
     }
     if (cf::CfGameManager::isSceneLoading() != 0) {
@@ -240,7 +240,7 @@ int CUICfRequestList::addItems(CItemFour* src) {
 
 // See addPTChangeNotice; the fifth id is stored and passed on, but the item
 // window does not use it.
-int CUICfRequestList::addItemIds(u16 a1, u16 a2, u16 a3, u16 a4, u16 a5) {
+int CUICfRequestList::addItemIds(u16 itemId1, u16 itemId2, u16 itemId3, u16 itemId4, u16 itemId5) {
     if (isBusy()) {
         int changed = 0;
         for (u8 j = 0; j < 8; j++) {
@@ -248,11 +248,11 @@ int CUICfRequestList::addItemIds(u16 a1, u16 a2, u16 a3, u16 a4, u16 a5) {
             if (slot->mKind == CUICfRequest::KIND_NONE) {
                 slot->mKind = CUICfRequest::KIND_ITEM_IDS;
                 changed = 1;
-                slot->mItemIds[0] = a1;
-                slot->mItemIds[1] = a2;
-                slot->mItemIds[2] = a3;
-                slot->mItemIds[3] = a4;
-                slot->mItemIds[4] = a5;
+                slot->mItemIds[0] = itemId1;
+                slot->mItemIds[1] = itemId2;
+                slot->mItemIds[2] = itemId3;
+                slot->mItemIds[3] = itemId4;
+                slot->mItemIds[4] = itemId5;
                 break;
             }
         }
@@ -430,7 +430,7 @@ CMenuKeyAssign* CUICfManager::queueKeyAssignMenu() {
     if (spInstance == NULL) {
         return NULL;
     }
-    if ((gmPauseFlags & 0x01000000u) != 0) {
+    if ((gmPauseFlags & PAUSE_FLAG_PAUSE_MODE) != 0) {
         return NULL;
     }
     if (spInstance->mArcResourceAccessor == NULL) {
@@ -450,7 +450,7 @@ CMenuSymbolMark* CUICfManager::queueSymbolMarkMenu() {
     if (spInstance == NULL) {
         return NULL;
     }
-    if ((gmPauseFlags & 0x01000000u) != 0) {
+    if ((gmPauseFlags & PAUSE_FLAG_PAUSE_MODE) != 0) {
         return NULL;
     }
     if (spInstance->mArcResourceAccessor == NULL) {
@@ -470,7 +470,7 @@ CMenuBattleMode* CUICfManager::queueBattleModeMenu() {
     if (spInstance == NULL) {
         return NULL;
     }
-    if ((gmPauseFlags & 0x01000000u) != 0) {
+    if ((gmPauseFlags & PAUSE_FLAG_PAUSE_MODE) != 0) {
         return NULL;
     }
     if (spInstance->mArcResourceAccessor == NULL) {
@@ -490,7 +490,7 @@ CMenuLvUp* CUICfManager::queueLvUpMenu() {
     if (spInstance == NULL) {
         return NULL;
     }
-    if ((gmPauseFlags & 0x01000000u) != 0) {
+    if ((gmPauseFlags & PAUSE_FLAG_PAUSE_MODE) != 0) {
         return NULL;
     }
     if (spInstance->mArcResourceAccessor == NULL) {
@@ -533,11 +533,12 @@ void CUICfManager::Move() {
         mFlags &= ~FLAG_LV_UP;
         queueLvUpMenu();
     }
-    if (!gmTestGameFlags(0x02000400) && !gmTestGameFlags(0x00040000) &&
+    if (!gmTestGameFlags(GAME_MASK_REALTIME_EVENT) && !gmTestGameFlags(GAME_FLAG_EVENT_STARTED) &&
         cf::CfGameManager::getPlayer(0) != NULL) {
         // Give every enemy in view a state bar.
         CfEnumListHolder holder;
-        holder.get()->startEnumObjects(0x130, 0);
+        holder.get()->startEnumObjects(cf::CfObjEnumList::ENUM_LEADER | cf::CfObjEnumList::ENUM_PC |
+                cf::CfObjEnumList::ENUM_ENE, 0);
         holder.get()->filterInRange(cf::CfGameManager::getPlayer(0)->getPosVector(), 0, 100.0f);
 
         CScnItemCamera* camera = mScene->findCamera(-1);
@@ -747,7 +748,7 @@ CMainMenu* CUICfManager::queueMainMenu() {
     spInstance->mFlags &= ~FLAG_MAIN_MENU;
     int st = spInstance->checkMenuOpenGate();
     if (st != 0) {
-        if ((gmGameFlags & 0x40000000u) == 0) {
+        if ((gmGameFlags & GAME_FLAG_TIME_STOP) == 0) {
             if (getGameFlag(FLAG_SCENARIO) > 4 && st == 2) {
                 playUISound(5);
             }
@@ -767,7 +768,7 @@ CMenuMiniMap2* CUICfManager::queueMiniMap() {
     if (spInstance == NULL) {
         return NULL;
     }
-    if ((gmPauseFlags & 0x01000000u) != 0) {
+    if ((gmPauseFlags & PAUSE_FLAG_PAUSE_MODE) != 0) {
         return NULL;
     }
     if (spInstance->mArcResourceAccessor == NULL) {
@@ -789,11 +790,11 @@ CMenuMiniMap2* CUICfManager::queueMiniMap() {
 }
 
 // Quest log, opened at the given quest (0 for none).
-CMenuQuestLog* CUICfManager::queueQuestLogMenu(u32 arg) {
+CMenuQuestLog* CUICfManager::queueQuestLogMenu(u32 questId) {
     if (spInstance == NULL) {
         return NULL;
     }
-    CMenuQuestLog* menu = CMenuQuestLog::create(spInstance->mMenuParent, spInstance->mScene, (u16)arg);
+    CMenuQuestLog* menu = CMenuQuestLog::create(spInstance->mMenuParent, spInstance->mScene, (u16)questId);
     if (menu == NULL) {
         return NULL;
     }
@@ -823,7 +824,7 @@ CMenuEnemyState* CUICfManager::queueEnemyStateMenu() {
     if (spInstance == NULL) {
         return NULL;
     }
-    if ((gmPauseFlags & 0x01000000u) != 0) {
+    if ((gmPauseFlags & PAUSE_FLAG_PAUSE_MODE) != 0) {
         return NULL;
     }
     if (spInstance->mArcResourceAccessor == NULL) {
@@ -989,7 +990,7 @@ CMenuPause* CUICfManager::queuePauseMenu() {
     if (spInstance == NULL) {
         return NULL;
     }
-    if ((gmPauseFlags & 0x01000000u) != 0) {
+    if ((gmPauseFlags & PAUSE_FLAG_PAUSE_MODE) != 0) {
         return NULL;
     }
     CMenuPause* menu = CMenuPause::create(spInstance->mMenuParent, spInstance->mScene);
@@ -1123,11 +1124,11 @@ CMenuOption* CUICfManager::queueOptionMenu(u32 arg) {
 }
 
 // List of tutorials, opened at the given page (0 for none).
-CMenuTutorialList* CUICfManager::queueTutorialListMenu(u32 arg) {
+CMenuTutorialList* CUICfManager::queueTutorialListMenu(u32 page) {
     if (spInstance == NULL) {
         return NULL;
     }
-    CMenuTutorialList* menu = CMenuTutorialList::create(spInstance->mMenuParent, spInstance->mScene, arg);
+    CMenuTutorialList* menu = CMenuTutorialList::create(spInstance->mMenuParent, spInstance->mScene, page);
     if (menu == NULL) {
         return NULL;
     }
@@ -1149,11 +1150,11 @@ CMenuGameClear* CUICfManager::queueGameClearMenu() {
 }
 
 // Item hand-over of the game clear screen, for one category.
-CMenuGCItem* CUICfManager::queueGCItemMenu(u32 arg) {
+CMenuGCItem* CUICfManager::queueGCItemMenu(u32 category) {
     if (spInstance == NULL) {
         return NULL;
     }
-    CMenuGCItem* menu = CMenuGCItem::create(spInstance->mMenuParent, spInstance->mScene, (u8)arg);
+    CMenuGCItem* menu = CMenuGCItem::create(spInstance->mMenuParent, spInstance->mScene, (u8)category);
     if (menu == NULL) {
         return NULL;
     }
@@ -1162,11 +1163,11 @@ CMenuGCItem* CUICfManager::queueGCItemMenu(u32 arg) {
 }
 
 // Notice for one item.
-CMenuGetItem* CUICfManager::queueGetItemMenu(u32 arg) {
+CMenuGetItem* CUICfManager::queueGetItemMenu(u32 itemId) {
     if (spInstance == NULL) {
         return NULL;
     }
-    CMenuGetItem* menu = CMenuGetItem::createSingle(spInstance->mMenuParent, spInstance->mScene, (u16)arg);
+    CMenuGetItem* menu = CMenuGetItem::createSingle(spInstance->mMenuParent, spInstance->mScene, (u16)itemId);
     if (menu == NULL) {
         return NULL;
     }
@@ -1188,11 +1189,11 @@ CMenuGetItem* CUICfManager::queueGetItemTextMenu(const char* text) {
 }
 
 // Notice for a play award.
-CMenuGetItem* CUICfManager::queueGetItemMultiMenu(u32 arg) {
+CMenuGetItem* CUICfManager::queueGetItemMultiMenu(u32 awardId) {
     if (spInstance == NULL) {
         return NULL;
     }
-    CMenuGetItem* menu = CMenuGetItem::createMulti(spInstance->mMenuParent, spInstance->mScene, (u8)arg, 0);
+    CMenuGetItem* menu = CMenuGetItem::createMulti(spInstance->mMenuParent, spInstance->mScene, (u8)awardId, 0);
     if (menu == NULL) {
         return NULL;
     }
@@ -1277,12 +1278,12 @@ int CUICfManager::requestItems(CItemFour* src) {
     return m->mRequestList.addItems(src);
 }
 
-int CUICfManager::requestItemIds(u16 a1, u16 a2, u16 a3, u16 a4, u16 a5) {
+int CUICfManager::requestItemIds(u16 itemId1, u16 itemId2, u16 itemId3, u16 itemId4, u16 itemId5) {
     CUICfManager* m = spInstance;
     if (m == 0) {
         return 0;
     }
-    return m->mRequestList.addItemIds(a1, a2, a3, a4, a5);
+    return m->mRequestList.addItemIds(itemId1, itemId2, itemId3, itemId4, itemId5);
 }
 
 int CUICfManager::requestQuest(u16 id, u32 state) {
@@ -1349,8 +1350,8 @@ int CUICfManager::checkMenuOpenGate() {
         if (holder.get()->mObjList.mCount == 0) return 2;
     }
 
-    if (gmTestGameFlags(0xafe40000u)) return 1;
-    if (gmTestGameFlags(4) || cf::CfGameManager::isEventActive() != 0) return 1;
+    if (gmTestGameFlags(GAME_MASK_BUSY | GAME_FLAG_EVENT)) return 1;
+    if (gmTestGameFlags(GAME_FLAG_MAP_JUMP) || cf::CfGameManager::isEventActive() != 0) return 1;
 
     cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
     if (actor != NULL) {
@@ -1361,7 +1362,7 @@ int CUICfManager::checkMenuOpenGate() {
             if ((anim->mMoveFlags & (1 << 15)) == 0 && (anim->mMoveFlags & (1 << 1)) == 0) return 2;
         }
     }
-    if ((gmGameFlags & 0x200) != 0) return 1;
+    if ((gmGameFlags & GAME_FLAG_GAME_OVER) != 0) return 1;
     bool locked = !getGameFlag(FLAG_TUTORIAL_MENU);
     if (locked) return 1;
     if (CMenuTutorial::isCreated() != 0) return 1;

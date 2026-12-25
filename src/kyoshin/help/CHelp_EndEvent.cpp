@@ -9,7 +9,7 @@ int CHelp_EndEvent::isTriggered() {
 
     if (mEventName != NULL) {
         v = 0;
-        if (gmGameFlags & 0x00400000) {
+        if (gmGameFlags & GAME_FLAG_EVENT) {
             bool eq = strcmp(gmEventName.c_str(), mEventName) == 0;
             if (eq) {
                 v = 1;

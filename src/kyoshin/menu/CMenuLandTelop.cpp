@@ -58,9 +58,9 @@ void CMenuLandTelop::Term() {
 // Shows the name, holds it and takes it away again, then the next one from the queue.
 void CMenuLandTelop::Move() {
     CTaskGame::getInstance();
-    if (CTaskGame::isExiting() || (gmPauseFlags & 0x00200000)) return;
+    if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING)) return;
     if (isMenuEnabled() == 0) return;
-    if (gmGameFlags & 0xBFE40000u) return;
+    if (gmGameFlags & (GAME_MASK_BUSY | GAME_FLAG_EVENT | GAME_FLAG_VOICE_EVENT)) return;
 
     switch (mTelopMode) {
     case TELOP_MODE_SYSWIN: {
@@ -202,9 +202,9 @@ void CMenuLandTelop::Move() {
 
 void CMenuLandTelop::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
-    if (CTaskGame::isExiting() || (gmPauseFlags & 0x200000)) return;
+    if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING)) return;
     if (isMenuEnabled() == 0) return;
-    if (gmGameFlags & 0xBFE40000u) return;
+    if (gmGameFlags & (GAME_MASK_BUSY | GAME_FLAG_EVENT | GAME_FLAG_VOICE_EVENT)) return;
     if (cf::CfGameManager::isSceneLoading()) return;
     if (mBannerBlocked != 0) return;
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);

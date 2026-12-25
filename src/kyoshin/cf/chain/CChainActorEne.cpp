@@ -27,12 +27,12 @@ void cf::CChainActorEne::detach() {
 }
 
 // The target has to be in one of the states of 0x803.
-int cf::CChainActorEne::checkReady(int arg) {
-    if (arg == 0) return 0;
-    cf::CfObjectActor* actor = getObjectActor(findObjectById(arg));
+int cf::CChainActorEne::checkReady(int targetId) {
+    if (targetId == 0) return 0;
+    cf::CfObjectActor* actor = getObjectActor(findObjectById(targetId));
     if (actor == 0) return 0;
     if (actor->hasActorStatus(0x803) != 0) {
-        return CChainActor::checkReady(arg);
+        return CChainActor::checkReady(targetId);
     }
     return 0;
 }

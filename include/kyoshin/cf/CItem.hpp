@@ -35,7 +35,7 @@
 // BDAT handle used by CItemFour::rollWeighted4's weighted random-roll lookups.
 
 // Rebuild the item-box tables / clear the per-slot counts (CItem.cpp).
-u16 getItemKindFromFamily(u16 param);
+u16 getItemKindFromFamily(u16 family);
 u16 getItemNameIdFromFamily(u16 value);
 // Rolls the contents of a treasure box, 0 for nothing.
 s32 rollBoxContents(u32 row, u32 flag);
@@ -116,7 +116,7 @@ struct CItemRec {
     };
 
     bool isEnabled() const { return mSlot.mEnabled; }
-    void packFromBdat(u32 a, u16 b, u32 c, u32 d);
+    void packFromBdat(u32 itemId, u16 skillId, u32 enabled, u32 rank);
 };
 
 // ---------------------------------------------------------------------------
@@ -299,11 +299,11 @@ struct CItemFour {
         memcpy(dst, rec, (u32)getItemKindSize(rec->mWord.mKind));
     }
 
-    s32 rollTwoColPick(u32 a, u32 unused, BdatHeader* c, u32 d, u32 e);
-    s32 rollThreeCol(u32 a, u32 unused, BdatHeader* c, u32 d);
-    s32 rollThreeColAlt(u32 a, u32 unused, BdatHeader* c, u32 d);
-    s32 rollTwoCol(u32 a, u32 unused, BdatHeader* c, u32 d);
-    s32 rollTwoColAlt(u32 a, u32 unused, BdatHeader* c, u32 d);
+    s32 rollTwoColPick(u32 row, u32 unused, BdatHeader* bdat, u32 low, u32 enemyId);
+    s32 rollThreeCol(u32 row, u32 unused, BdatHeader* bdat, u32 low);
+    s32 rollThreeColAlt(u32 row, u32 unused, BdatHeader* bdat, u32 low);
+    s32 rollTwoCol(u32 row, u32 unused, BdatHeader* bdat, u32 low);
+    s32 rollTwoColAlt(u32 row, u32 unused, BdatHeader* bdat, u32 low);
     s32 rollSubColumns(u32 item, u32 count, BdatHeader* handle, u32 x);
     void rollForced(u32 row, s32 maxCount, u32 forceA, u32 randomize, u32 forceB);
     void rollWeighted4(u32 item, u32 count, u32 row);
@@ -363,28 +363,28 @@ struct CItemBlock {
     static unsigned short getSortType(int index);
     static void setSortType(int index, short value);
     static CItemData* getKindSlot(s32 kind, u32 idx, u32 sub);
-    static CItemGemOwner* getGemOwner(u32 a, u32 b);
+    static CItemGemOwner* getGemOwner(u32 pcId, u32 slot);
     static void addSlotCount(u32 x);
     static void clearSlotCount();
-    static u8* getKindList(u32 arg, s32* out1, s32* out2);
-    static u32 countKindSlots(u16 arg);
+    static u8* getKindList(u32 kind, s32* outCount, s32* outStride);
+    static u32 countKindSlots(u16 kind);
     // Item record lookup by kind + entry id.
-    static CItemData* getKindItem(u32 a, s16 b);
+    static CItemData* getKindItem(u32 kind, s16 index);
     // Count the zero records in a kind's list (minus the randomizer result for
     // categories 2..8).
-    static s32 countEmpty(u32 arg);
+    static s32 countEmpty(u32 kind);
     // Find a free record in the item-block list for arg (writes the record
     // index to *pOut).
-    static CItemData* findFreeItem(u32 arg, s16* pOut, u32 family);
+    static CItemData* findFreeItem(u32 kind, s16* pOut, u32 family);
     static u32 getFamilyCount(u16 family);
-    static CItemData* findOrCreateItem(u16 a, s16* pOut1, u32 b, u32* pOut2);
-    static CItemData* addItem(u16 a, u32 b);
+    static CItemData* findOrCreateItem(u16 family, s16* pOutIndex, u32 num, u32* pOutAdded);
+    static CItemData* addItem(u16 family, u32 num);
     // Locate the record whose family id matches (null when none).
     static CItemData* findItemByFamily(u32 family);
     // Compact one kind's record list into the out table
     // (the capacity argument is ignored by the callee).
-    static int compactKindList(u32 arg, s16* out, s32 capacity);
-    static s32 rerankKind(u32 arg);
+    static int compactKindList(u32 kind, s16* out, s32 capacity);
+    static s32 rerankKind(u32 kind);
     static void rerankAllKinds();
     static s32 rebuildTables();
     static s32 clearCharSubSlot(u32 charId, u32 sub, s16* pOut);

@@ -465,7 +465,7 @@ void MenuSndManager::setBgmVolume(s32 index, float volume, float fadeTime) {
 s32 MenuSndManager::playSe(const char* name, s32 priority, float fadeTime) {
     if (cf::CfGameManager::isSceneActive()) return 0;
     // The flags forbid sound effects.
-    if (gmTestGameFlags(0x400000) && !gmTestGameFlags(0x40000)) return 0;
+    if (gmTestGameFlags(GAME_FLAG_EVENT) && !gmTestGameFlags(GAME_FLAG_EVENT_STARTED)) return 0;
     if (isSeStopped(name) == 0) return 0;
     s32 slot = findFreeSlot(priority, 2, 4);
     if (play(slot, name, fadeTime, 1.0f, 0) != 0) return slot;

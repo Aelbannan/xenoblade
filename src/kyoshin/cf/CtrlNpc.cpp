@@ -58,12 +58,12 @@ cf::CtrlNpc::CtrlNpc(CfObject* owner) : CtrlBase(owner), mMove(this) {
 
 // Sets the action. Leaving a walk action (4 or 5) within reach of the saved position counts as an
 // arrival; otherwise the walk is broken off with the idle animation.
-void cf::CtrlNpc::setMoveMode(u32 param) {
+void cf::CtrlNpc::setMoveMode(u32 mode) {
     mMoveObj->getObjectName();
     mArrivedFlag = 0;
-    if (param != mMoveMode && (mMoveMode == 4 || mMoveMode == 5)) {
+    if (mode != mMoveMode && (mMoveMode == 4 || mMoveMode == 5)) {
         ml::CVec3 diff = mSavedPos - *mMoveObj->getPosVector();
-        if (mMoveObj->isVisible() != 0 && (gmPauseFlags & 0x04000000) == 0 && diff.lenSq() < 4.0f) {
+        if (mMoveObj->isVisible() != 0 && (gmPauseFlags & PAUSE_FLAG_TIME_SKIP) == 0 && diff.lenSq() < 4.0f) {
             mArrivedFlag++;
             if (mMoveMode == 4) {
                 mMoveObj->setActBranch(0);
@@ -71,13 +71,13 @@ void cf::CtrlNpc::setMoveMode(u32 param) {
             } else if (mMoveMode == 5) {
                 mCtrlFlags |= 0x8;
             }
-        } else if (param <= 3) {
+        } else if (mode <= 3) {
             mMoveObj->startAct(1, 1, -1, 1);
         }
     }
     mSavedAnimPage = 0;
     mHeadingTrackFlag = 0;
-    mMoveMode = param;
+    mMoveMode = mode;
     mMoveRate = 0.0f;
     mBusyState = 0;
 }
@@ -106,7 +106,7 @@ inline void cf::CtrlNpc::settleSearchModel() {
 }
 
 void cf::CtrlNpc::updateAction() {
-    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x1000000) ||
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_TALK_EVENT) ||
         this->mMoveObj->checkObjState(1) != 0 ||
         this->mMoveObj->checkObjState(0x4000) != 0) {
         this->mMoveRate = 0.0f;
@@ -455,7 +455,7 @@ int cf::CtrlNpc::isMoveEnd() const {
     int result = 0;
     u32 c0 = this->mMoveMode;
     if (c0 == 3) {
-        if ((gmPauseFlags & 0x04000000) != 0) {
+        if ((gmPauseFlags & PAUSE_FLAG_TIME_SKIP) != 0) {
             if (this->mBusyState == 2)
                 result = 1;
         } else {
@@ -701,7 +701,7 @@ void cf::CtrlNpc::restartMoveTimer() {
     }
 
     // Outside a skip, characters take turns: one in four per tick.
-    bool skip = testPauseFlags(0x04000000);
+    bool skip = testPauseFlags(PAUSE_FLAG_TIME_SKIP);
     if (!skip && (tick & 3) != (mMoveObj->mObjectId & 3)) {
         return;
     }
@@ -763,7 +763,7 @@ void cf::CtrlNpc::restartMoveTimer() {
     ml::CVec3 pos = mTargets[0];
     int next = 1;
     f32 heading = mMoveObj->getRotY();
-    bool place = testPauseFlags(0x04000000);
+    bool place = testPauseFlags(PAUSE_FLAG_TIME_SKIP);
 
     if (ratio >= 1.0f) {
         u32 last = mTargetCount - 1;
@@ -898,7 +898,7 @@ void cf::CtrlNpc::advanceWaypoint() {
             if ((int)mEndHeading != 360) {
                 commitHeadAngle(mEndHeading * ml::deg2rad);
             }
-            if (gmPauseFlags & 0x04000000) {
+            if (gmPauseFlags & PAUSE_FLAG_TIME_SKIP) {
                 mWalkRadius = 0.0f;
             } else {
                 mWalkRadius = 5.0f;

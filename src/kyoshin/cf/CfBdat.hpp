@@ -91,8 +91,8 @@ namespace cf{
 
         static void fetchCache(const char* name);
         static u32 getTotalRows();
-        static int lookupRes(u32 a, u32 b);
-        static void setResRow(u32 a, u32 b);
+        static int lookupRes(u32 mapId, u32 areaId);
+        static void setResRow(u32 mapId, u32 areaId);
         static bool unpackRes(u16* mapId, u16* areaId, int row);
         static void getPosXYZ(Vec* out, int row);
         static u32 getPcPartsRes(u32 owner, s16 index, u32 slot, u32 flags);

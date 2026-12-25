@@ -285,13 +285,13 @@ void CMenuVision::Term() {
 
 void CMenuVision::Move() {
     // Early-out guards: game paused, UI-suppression bits, or no active entry.
-    if (CTaskGame::getInstance()->isExiting() || (gmPauseFlags & 0x200000) != 0) {
+    if (CTaskGame::getInstance()->isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING) != 0) {
         return;
     }
     if (!isMenuEnabled()) {
         return;
     }
-    if (gmGameFlags & 0x2000000) {
+    if (gmGameFlags & GAME_FLAG_REALTIME_EVENT) {
         return;
     }
 
@@ -371,13 +371,13 @@ void CMenuVision::Move() {
 }
 
 void CMenuVision::cbRenderBefore(CScn*) {
-    if (CTaskGame::getInstance()->isExiting() || (gmPauseFlags & 0x200000)) {
+    if (CTaskGame::getInstance()->isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING)) {
         return;
     }
     if (!isMenuEnabled()) {
         return;
     }
-    if (gmGameFlags & 0x2000000) {
+    if (gmGameFlags & GAME_FLAG_REALTIME_EVENT) {
         return;
     }
 

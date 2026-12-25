@@ -82,22 +82,22 @@ public:
     void destroyResList();
 
     // Files of a resource token.
-    int isLocalResReady(u32 b);
-    int resolveGridToken(int a, int b, int d, int e);
-    int resolveTokenByBits(int a, int b, int c);
-    int resolveTokenType0(int a, int b, int c);
+    int isLocalResReady(u32 packed);
+    int resolveGridToken(int pc, int packed, int type, int priority);
+    int resolveTokenByBits(int pc, int packed, int priority);
+    int resolveTokenType0(int index, int packed, int priority);
     void reregisterTableEntry(int index, u32 packed);
-    int resolveTableToken(int a, int b, int d, int e);
-    int loadMap(int a, int b, int c);
-    int loadPreloadMap(int a, int b, int c);
-    int loadMapId(int a, int b, int c);
-    int loadMapLod(void* a, int b, int c, int d);
+    int resolveTableToken(int index, int packed, int type, int priority);
+    int loadMap(int mapId, int areaId, int priority);
+    int loadPreloadMap(int mapId, int areaId, int priority);
+    int loadMapId(int mapId, int areaId, int priority);
+    int loadMapLod(void* buffer, int mapId, int areaId, int priority);
     void setMapObjLoaded(u32 size);
-    int loadMapObj(int a, int b);
-    int loadMapBdat(int a, int b, int c);
-    int loadEffect(int a, int b);
-    int loadSe(int a, int b);
-    int loadTbox(int a, int b);
+    int loadMapObj(int packed, int priority);
+    int loadMapBdat(int mapId, int areaId, int priority);
+    int loadEffect(int packed, int priority);
+    int loadSe(int packed, int priority);
+    int loadTbox(int packed, int priority);
 
     // Entries of the resource table (ResInfoTable). Entries 2..11 hold one file
     // each; from 12 on every party character has a row of 11 entries: 0 motion,
@@ -135,9 +135,9 @@ public:
     ResInfoEntry* getEffectEntry() { return &mTable.entries[9]; }
 
     // Reading of files. The CfRes is the IWorkEvent the read reports to.
-    int tryLoadFromCache(void* b, u32 c, const char* path, int size, ResInfoEntry* e);
-    int dispatchArchiveRead(void* b, u32 c, const char* path, ResInfoEntry* e, int f);
-    int buildPathAndRead(void* b, u32 c, ResInfoEntry* d, int e);
+    int tryLoadFromCache(void* buffer, u32 packed, const char* path, int size, ResInfoEntry* entry);
+    int dispatchArchiveRead(void* buffer, u32 packed, const char* path, ResInfoEntry* entry, int priority);
+    int buildPathAndRead(void* buffer, u32 packed, ResInfoEntry* entry, int priority);
     // First entry in [offset, offset + (end - start) * stride) whose id is `value`.
     ResInfoEntry* scanTableById(int value, int start, int end, int stride, int offset);
     // Resolve a packed resource token through the table (*out = load done).
@@ -162,30 +162,30 @@ public:
     static void tryUpdateHighGrid();
     static void tryUpdateHighGridFiltered();
     static void tryReloadLoadedEntries();
-    static void tryUpdateLowGrid(bool param);
+    static void tryUpdateLowGrid(bool withPreloaded);
     static void tryUpdateFlaggedGrid();
     static void tryUpdateHighGridFlagged();
-    static int tryLoadMap(int a, int b, int c);
-    static int tryLoadPreloadMap(u16 a, u16 b, int c);
-    static int tryLoadPreloadMapById(u32 packed, int arg2);
+    static int tryLoadMap(int mapId, int areaId, int priority);
+    static int tryLoadPreloadMap(u16 mapId, u16 areaId, int priority);
+    static int tryLoadPreloadMapById(u32 packed, int priority);
     static void runUpdatePipeline();
-    static int tryLoadMapId(int a, int b, int c);
-    static int tryLoadMapLod(void* a, int b, int c, int d);
-    static int tryLoadMapBdat(int a, int b, int c);
-    static int tryLoadMapObj(int a, int b);
+    static int tryLoadMapId(int mapId, int areaId, int priority);
+    static int tryLoadMapLod(void* buffer, int mapId, int areaId, int priority);
+    static int tryLoadMapBdat(int mapId, int areaId, int priority);
+    static int tryLoadMapObj(int packed, int priority);
     static void trySetMapObjLoaded(u32 size);
-    static int tryLoadEffect(int a, int b);
-    static int tryLoadSe(int a, int b);
-    static int tryLoadTbox(int a, int b);
-    static int tryResolveByBits(s32 a, u32 b, u32 c);
-    static int tryResolveType0(int a, int b, int c);
+    static int tryLoadEffect(int packed, int priority);
+    static int tryLoadSe(int packed, int priority);
+    static int tryLoadTbox(int packed, int priority);
+    static int tryResolveByBits(s32 pc, u32 packed, u32 priority);
+    static int tryResolveType0(int index, int packed, int priority);
     static void tryReregisterSlot(int index, u32 packed);
     static int isGridLoadIdle();
     static int lookupLocalIndex(u32 handle);
     static void* tryResolveToken(u32 packed, int* out);
     static int tryDelegateLoad1(u32 packed, int op);
-    static int tryDelegateLoad0(int a, int b);
-    static ResInfoEntry* tryGetPcEntry(int id, int a);
+    static int tryDelegateLoad0(int packed, int op);
+    static ResInfoEntry* tryGetPcEntry(int pc, int type);
     // The same entries of the singleton, null when no CfRes exists. slot: place in
     // the party's rows; index: 0..7 for the enemy and npc models of the field.
     static ResInfoEntry* tryGetPcMotionEntry(int slot);
@@ -194,7 +194,7 @@ public:
     static ResInfoEntry* tryGetPcWeaponEntry(int slot);
     static ResInfoEntry* tryGetPcWeaponMotionEntry(int slot);
     static ResInfoEntry* tryGetPcBattleMotionEntry(int slot);
-    static ResInfoEntry* tryGetEneNpcEntry(int arg);
+    static ResInfoEntry* tryGetEneNpcEntry(int index);
     // Files of the current map in the resource table (null when no CfRes exists):
     // the map, its preloaded part, the .id file and the .lod file.
     static ResInfoEntry* tryGetMapEntry();
@@ -204,8 +204,8 @@ public:
     static ResInfoEntry* tryGetMapObjEntry();
     static ResInfoEntry* tryGetTboxEntry();
     static ResInfoEntry* tryGetEffectEntry();
-    static void initResEntries(u32 arg);
-    static void initTblEntries(u32 arg);
+    static void initResEntries(u32 index);
+    static void initTblEntries(u32 index);
     static int findResByHandle(int handle);
     static int hasTblHandle(int handle);
     static int registerTblHandle(int handle);
@@ -213,7 +213,7 @@ public:
     static int acquireSlot(int id, int incRef, int incCount);
     static void decTblRefByIdx(int idx);
     static void decResRefByHandle(int handle);
-    static void setTblHandle(int a, int b);
+    static void setTblHandle(int index, int handle);
     // Size of the file a packed resource token names (-1 when missing).
     static int getResFileSize(u32 packed);
 
@@ -246,7 +246,7 @@ struct CfResNameRec;
 int getNameRecCount(CfResNameRec* rec);
 struct CtrlRemoteBuf;
 CtrlRemoteBuf* getArchiveEntry(CfResNameRec* archive, int index, u32* outType, u32* outPackedSize, u32* outSize);
-void unpackBuffer(void* dest, CtrlRemoteBuf* src, u32 arg);
+void unpackBuffer(void* dest, CtrlRemoteBuf* src, u32 packedSize);
 
 // "DAP1" map archive: the header and one record per packed file.
 struct CfResExtRec {

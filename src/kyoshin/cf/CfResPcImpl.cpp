@@ -438,7 +438,7 @@ void cf::CfResPcImpl::reload() {
     if (mEntryIndex < 0) {
         return;
     }
-    bool cond = gmTestGameFlags(0x2000400) || gmTestGameFlags(0x40000);
+    bool cond = gmTestGameFlags(GAME_MASK_REALTIME_EVENT) || gmTestGameFlags(GAME_FLAG_EVENT_STARTED);
     ResInfoTable* inst = CfRes::getTable();
     if (mObject->getLoadFlags(0x2)) {
         mObject->mLoadFlags &= ~(cf::CfObject::LOAD_REQUEST | cf::CfObject::LOAD_UNLOAD);
@@ -540,7 +540,7 @@ void cf::CfResPcImpl::reload() {
             requestWeaponMotion(token);
         }
     } else if ((mObject->mKindFlags & cf::CfObject::KIND_HUMAN_NPC) && runSync != 0 &&
-               (gmGameFlags & 0x40000) && inst != 0 && token != 0) {
+               (gmGameFlags & GAME_FLAG_EVENT_STARTED) && inst != 0 && token != 0) {
         u32 midIndex = 0xFFFFFFFF;
         ResInfoEntry* res = 0;
         if (cf::CfGameManager::isActiveMember(mObject->mDataIndex) != 0) {
@@ -615,7 +615,7 @@ void cf::CfResPcImpl::advance() {
     }
     int flag = 0;
     if (mObject == cf::CfGameManager::getPlayer(0) &&
-        gmGameFlags.test(0x4000)) {
+        gmGameFlags.test(GAME_FLAG_LEADER_ON_VOLUME)) {
         // Position the player: add a fixed offset to its current position, corrected by the ground, and place it.
         ml::CVec3 pos = *mObject->getPosVector();
         ml::CVec3 work = pos + ml::CVec3(0.0f, 2.0f, 0.0f);
@@ -656,7 +656,8 @@ void cf::CfResPcImpl::advance() {
         }
     }
     u32 kindFlags = mObject->mKindFlags;
-    if ((kindFlags & cf::CfObject::KIND_HUMAN_NPC) && !(kindFlags & cf::CfObject::KIND_EVENT) && gmGameFlags.test(0x09800000)) {
+    if ((kindFlags & cf::CfObject::KIND_HUMAN_NPC) && !(kindFlags & cf::CfObject::KIND_EVENT) &&
+        gmGameFlags.test(GAME_MASK_TALK)) {
         return;
     }
     if (ok == 0) {
@@ -831,7 +832,8 @@ void cf::CfResPcImpl::open() {
                     mObject->mWeaponModels[0]->mFlags.set(SCN_MODEL_NO_OCCLUSION);
                 }
                 if (model != 0 && mObject->mWeaponModels[0] != 0) {
-                    if (!(mObject->mKindFlags & cf::CfObject::KIND_PC) || !(gmGameFlags & 0x2040400)) {
+                    if (!(mObject->mKindFlags & cf::CfObject::KIND_PC) ||
+                        !(gmGameFlags & (GAME_MASK_REALTIME_EVENT | GAME_FLAG_EVENT_STARTED))) {
                         f32 rate = mObject->getTransparency();
                         mObject->mWeaponModels[0]->setTransparency(rate);
                     }
@@ -855,7 +857,8 @@ void cf::CfResPcImpl::open() {
                     mObject->mWeaponModels[1]->mFlags.set(SCN_MODEL_NO_OCCLUSION);
                 }
                 if (model != 0 && mObject->mWeaponModels[1] != 0) {
-                    if ((mObject->mKindFlags & cf::CfObject::KIND_PC) && (gmGameFlags & 0x2040400)) {
+                    if ((mObject->mKindFlags & cf::CfObject::KIND_PC) &&
+                        (gmGameFlags & (GAME_MASK_REALTIME_EVENT | GAME_FLAG_EVENT_STARTED))) {
                         mObject->mWeaponModels[1]->setTransparency(1.0f);
                     } else {
                         f32 rate = mObject->getTransparency();

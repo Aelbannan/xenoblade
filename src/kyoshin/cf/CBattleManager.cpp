@@ -130,7 +130,7 @@ s32 findFreeBattleSlot(cf::CActorMove* obj);
 // status and status counter.
 static inline void resetEnumeratedBattleActors() {
     CfEnumListHolder holder;
-    holder.get()->startEnumObjects(0x20, 0);
+    holder.get()->startEnumObjects(cf::CfObjEnumList::ENUM_PC, 0);
 
     for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
         cf::CActorParam* actor = getObjectActor(holder.get()->getObjectAt(i));
@@ -590,7 +590,7 @@ void cf::CBattleManager::update() {
 
     if (checkFlag(0x10)) {
         clearFlags(0x10);
-        gmGameFlags |= 0x10000000;
+        gmGameFlags |= GAME_FLAG_VOICE_EVENT;
     }
 
     mVision.driveRingFx();
@@ -611,7 +611,7 @@ void cf::CBattleManager::update() {
         }
     }
 
-    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000) == 0) {
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_VISION_EVENT) == 0) {
         // Once per second, drops actors that left the field and unregisters a dead one.
         // One per pass: unregistering changes the list.
         mVision.mCleanUpTimer += delta;
@@ -689,7 +689,7 @@ namespace cf {
             }
 
             setFlag(1, 1);
-            gmPauseFlags &= ~0x8;
+            gmPauseFlags &= ~PAUSE_FLAG_VISION_BGM;
             mChain.discardVoice();
 
             resetEnumeratedBattleActors();
@@ -698,7 +698,7 @@ namespace cf {
 }
 
 void cf::CBattleManager::registerBattleActor(cf::CfObjectActor* actor) {
-    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000) != 0) return;
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_VISION_EVENT) != 0) return;
 
     if (actor->mActorFlags & 0x08000000) return;
     if (actor->mActorFlags & 0x00002000) return;
@@ -738,7 +738,7 @@ void cf::CBattleManager::registerBattleActor(cf::CfObjectActor* actor) {
 }
 
 void cf::CBattleManager::unregisterBattleActor(cf::CfObjectActor* target) {
-    if(cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000) != 0) return;
+    if(cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_VISION_EVENT) != 0) return;
 
     // Only actors that take part in the battle can be removed.
     if(mActorList1.find(target) != mActorList1.end()){
@@ -792,7 +792,7 @@ void cf::CBattleManager::unregisterBattleActor(cf::CfObjectActor* target) {
 
     setFlag(1, 1);
 
-    gmPauseFlags &= ~0x8;
+    gmPauseFlags &= ~PAUSE_FLAG_VISION_BGM;
     mChain.discardVoice();
 
     resetEnumeratedBattleActors();
@@ -854,9 +854,11 @@ void cf::CBattleManager::initBattleActorState(cf::CfObjectActor* actor, u32 para
     // Kinds of objects to look for per target type of the art: column 0 for party
     // members, column 1 for everyone else.
     u32 enumMask[12][2] = {
-        {0x00, 0x00}, {0x100, 0x20}, {0x20, 0x100}, {0x20, 0x100},
-        {0x00, 0x00}, {0x00, 0x00}, {0x00, 0x00}, {0x00, 0x00},
-        {0x00, 0x00}, {0x00, 0x00}, {0x00, 0x00}, {0x20, 0x100}
+        {0, 0}, {cf::CfObjEnumList::ENUM_ENE, cf::CfObjEnumList::ENUM_PC},
+        {cf::CfObjEnumList::ENUM_PC, cf::CfObjEnumList::ENUM_ENE},
+        {cf::CfObjEnumList::ENUM_PC, cf::CfObjEnumList::ENUM_ENE},
+        {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0},
+        {0, 0}, {cf::CfObjEnumList::ENUM_PC, cf::CfObjEnumList::ENUM_ENE}
     };
 
     {
@@ -924,33 +926,33 @@ void cf::CBattleManager::initBattleActorState(cf::CfObjectActor* actor, u32 para
         }
 
         if (shape == cf::CAttackParam::ARTS_RANGE_TYPE_CONE) {
-            holder.get()->startEnumObjects(mask, 0x1000);
+            holder.get()->startEnumObjects(mask, cf::CfObjEnumList::ENUM_OPT_NOT_FALLEN);
             holder.get()->rebuildByDistanceCone(&origin, filter, power, range, facing);
             holder.get()->filterInRange(&origin, 0, power);
         } else if (shape == cf::CAttackParam::ARTS_RANGE_TYPE_CONE_REVERSE) {
-            holder.get()->startEnumObjects(mask, 0x1000);
+            holder.get()->startEnumObjects(mask, cf::CfObjEnumList::ENUM_OPT_NOT_FALLEN);
             holder.get()->rebuildByDistanceCone(&origin, filter, power, range, facing + ml::pi);
             holder.get()->filterInRange(&origin, 0, power);
         } else if (shape == cf::CAttackParam::ARTS_RANGE_TYPE_DUAL_CONE) {
-            holder.get()->startEnumObjects(mask, 0x1000);
+            holder.get()->startEnumObjects(mask, cf::CfObjEnumList::ENUM_OPT_NOT_FALLEN);
             holder.get()->rebuildByDualCone(&origin, filter, power, range, facing + ml::pi / 2.0f,
                                             range, facing - ml::pi / 2.0f);
             holder.get()->filterInRange(&origin, 0, power);
         } else if (shape == cf::CAttackParam::ARTS_RANGE_TYPE_RANGE) {
-            holder.get()->startEnumObjects(mask, 0x1000);
+            holder.get()->startEnumObjects(mask, cf::CfObjEnumList::ENUM_OPT_NOT_FALLEN);
             holder.get()->filterInRange(&origin, filter, power);
         } else if (shape == cf::CAttackParam::ARTS_RANGE_TYPE_SWEEP) {
-            holder.get()->startEnumObjects(mask, 0x1000);
+            holder.get()->startEnumObjects(mask, cf::CfObjEnumList::ENUM_OPT_NOT_FALLEN);
             range = (f32)subObj->mRangeVal / 100.0f;
             holder.get()->filterInSweep(&origin, power, range, facing, filter);
             holder.get()->filterInRange(&origin, 0, power);
         } else if (shape == cf::CAttackParam::ARTS_RANGE_TYPE_TARGET_RANGE) {
-            holder.get()->startEnumObjects(mask, 0x1000);
+            holder.get()->startEnumObjects(mask, cf::CfObjEnumList::ENUM_OPT_NOT_FALLEN);
             range = (f32)subObj->mRangeVal / 100.0f;
             ml::CVec3* pos = res->getPosVector();
             holder.get()->filterInRange(pos, filter, range);
         } else if (shape == cf::CAttackParam::ARTS_RANGE_TYPE_ENUM_ONLY) {
-            holder.get()->startEnumObjects(mask, 0x1000);
+            holder.get()->startEnumObjects(mask, cf::CfObjEnumList::ENUM_OPT_NOT_FALLEN);
         } else {
             holder.get()->clear();
             if ((int)subObj->mTargetType == 2) {
@@ -1000,7 +1002,7 @@ void cf::CBattleManager::initBattleActorState(cf::CfObjectActor* actor, u32 para
     *snapshot = *sub;
     *actor->getMoveSnapshot() = *snapshot;
 
-    if (!cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000)) {
+    if (!cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_VISION_EVENT)) {
         if (!actor->isStatusActive(0x2F)) {
             subObj->mRecastLeft = subObj->getRecast();
         }
@@ -2500,7 +2502,7 @@ void cf::CBattleManager::emitBattleEvents(cf::CfObjectActor* attacker, cf::CfObj
                     ev.mTimeLeft = 3.0f;
                     ev.mInterval = 0.0f;
                     CfEnumListHolder holder;
-                    holder.get()->startEnumObjects(0x80000000, 0);
+                    holder.get()->startEnumObjects(cf::CfObjEnumList::ENUM_BATTLE_ENE, 0);
                     for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
                         cf::CfObjectActor* o = getObjectActor(holder.get()->getObjectAt(i));
                         if (o != target) {
@@ -2737,10 +2739,10 @@ void cf::CBattleManager::evalBattleTarget(cf::CfObjectActor* actor) {
 
         // Tells the party members about an actor that is out of reach.
         if (action->isDead() == 0 &&
-            !cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000) &&
+            !cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_VISION_EVENT) &&
             (targetPtr->mFlags & 0x8000)) {
             CfEnumListHolder holder;
-            holder.get()->startEnumObjects(0x20, 0);
+            holder.get()->startEnumObjects(cf::CfObjEnumList::ENUM_PC, 0);
             for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
                 cf::CActorParam* o = getObjectActor(
                     holder.get()->getObjectAt(i));
@@ -2769,7 +2771,7 @@ void cf::CBattleManager::evalBattleTarget(cf::CfObjectActor* actor) {
         }
     }
 
-    if (!cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000)) {
+    if (!cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_VISION_EVENT)) {
         // Hands the move on to every other participant: each gets a copy without the
         // damage, tagged with its own id and linked to the original.
         for (int i = 0; i < 16; i++) {
@@ -3003,7 +3005,7 @@ void cf::CBattleManager::updateBattleAction(cf::CfObjectActor* attacker, cf::CfO
 
     if (target == nullptr) return;
 
-    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000) == 0) {
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_VISION_EVENT) == 0) {
         if (target->isDead() != 0) return;
         if (target->isStatusActive(0xF8)) return;
     }
@@ -3193,7 +3195,7 @@ void cf::CBattleManager::updateBattleAction(cf::CfObjectActor* attacker, cf::CfO
                 if (sub2 != cf::CfGameManager::getPlayer(0)) {
                     CfEnumListHolder holder;
                     cf::CfObjEnumList* list = holder.get();
-                    list->startEnumObjects(0x20, 0);
+                    list->startEnumObjects(cf::CfObjEnumList::ENUM_PC, 0);
                     list = holder.get();
                     if (list->mObjList.mCount == 2) {
                         attackerKind = 1;
@@ -3238,7 +3240,7 @@ void cf::CBattleManager::updateBattleAction(cf::CfObjectActor* attacker, cf::CfO
             // Reactions and follow-up events, outside of the chain attack's own scenes.
             bool slotInstalled = false;
             bool isSelfTarget = true;
-            if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000) == 0) {
+            if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_VISION_EVENT) == 0) {
                 u32 attackerId = attacker->mObjectId;
                 if (attackerId != target->getTargetId()) {
                     isSelfTarget = false;
@@ -3517,7 +3519,7 @@ void cf::CBattleManager::updateBattleAction(cf::CfObjectActor* attacker, cf::CfO
                 if (sub2 != cf::CfGameManager::getPlayer(0)) {
                     CfEnumListHolder holder;
                     cf::CfObjEnumList* list = holder.get();
-                    list->startEnumObjects(0x20, 0);
+                    list->startEnumObjects(cf::CfObjEnumList::ENUM_PC, 0);
                     list = holder.get();
                     if (list->mObjList.mCount == 2) {
                         attackerKind = 1;
@@ -3953,7 +3955,7 @@ void cf::CBattleManager::processBattleMove(cf::CfObjectActor* actor, cf::CfObjec
             ev.mTimeLeft = 3.0f;
             ev.mInterval = 0.0f;
             CfEnumListHolder holder;
-            holder.get()->startEnumObjects(0x80000000, 0);
+            holder.get()->startEnumObjects(cf::CfObjEnumList::ENUM_BATTLE_ENE, 0);
             for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
                 cf::CfObjectActor* o = getObjectActor(holder.get()->getObjectAt(i));
                 if (o != target) {
@@ -4340,7 +4342,7 @@ void cf::CBattleManager::spreadChainArtsHits(cf::CfObjectActor* target, cf::CfOb
     s32 out14, out10;
     f32 out0c;
     cf::CBattleStateEntry ev;
-    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000)) {
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_VISION_EVENT)) {
         target->clearTimedStatuses();
         return;
     }
@@ -4389,7 +4391,7 @@ void cf::CBattleManager::spreadChainArtsHits(cf::CfObjectActor* target, cf::CfOb
                 cf::CHelpManager::sInstance->dispatchScenarioHelp();
             } else if (attacker->mKindFlags & cf::CfObject::KIND_PC) {
                 CfEnumListHolder holder;
-                holder.get()->startEnumObjects(0x20, 0x800);
+                holder.get()->startEnumObjects(cf::CfObjEnumList::ENUM_PC, cf::CfObjEnumList::ENUM_OPT_ALIVE);
 
                 for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
                     cf::CfObjectActor* obj = getObjectActor(holder.get()->getObjectAt(i));
@@ -4446,7 +4448,7 @@ void cf::CBattleManager::spreadChainArtsHits(cf::CfObjectActor* target, cf::CfOb
 // Adds hate against the target (three kinds) to every living actor of the other side.
 // With checkId only actors that aim at `id` get it.
 void cf::CBattleManager::broadcastBattleDamage(cf::CfObjectActor* target, s32 fixed, s32 timed1, s32 timed2, s32 checkId, u32 id) {
-    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000)) {
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_VISION_EVENT)) {
         return;
     }
 
@@ -4493,7 +4495,7 @@ void cf::CBattleManager::broadcastBattleDamage(cf::CfObjectActor* target, s32 fi
 void cf::CBattleManager::sendActorEvent(cf::CfObjectActor* target) {
     if (target == nullptr) return;
 
-    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000)) return;
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_VISION_EVENT)) return;
 
     if (target->mKindFlags & cf::CfObject::KIND_PC) {
         for (reslist<cf::CfObjectActor*>::iterator it = mActorList3.begin(); it != mActorList3.end(); ++it) {
@@ -4569,7 +4571,7 @@ void cf::CBattleManager::applyTimeScale(f32 value, int flags) {
         CfEnumListHolder h2;
 
         if (flags & 0x1) {
-            h1.get()->startEnumObjects(0x408, 0);
+            h1.get()->startEnumObjects(cf::CfObjEnumList::ENUM_MAP | cf::CfObjEnumList::ENUM_OBJ, 0);
             for (u32 i = 0; i < h1.get()->mObjList.mCount; i++) {
                 cf::CfObject* o = h1.get()->getObjectAt(i);
                 cf::CfObjectModel* c = dynamic_cast<cf::CfObjectModel*>(o);
@@ -4578,8 +4580,9 @@ void cf::CBattleManager::applyTimeScale(f32 value, int flags) {
         }
 
         if (flags & 0x2) {
-            h1.get()->startEnumObjects((0x40 << 16) + 0x320, 1);
-            h2.get()->startEnumObjects(0x80000, 0);
+            h1.get()->startEnumObjects((cf::CfObjEnumList::ENUM_BIT_22 | cf::CfObjEnumList::ENUM_NPC |
+                    cf::CfObjEnumList::ENUM_ENE | cf::CfObjEnumList::ENUM_PC), cf::CfObjEnumList::ENUM_OPT_NOT_READY);
+            h2.get()->startEnumObjects(cf::CfObjEnumList::ENUM_EFFECT, 0);
             for (u32 i = 0; i < h1.get()->mObjList.mCount; i++) {
                 cf::CfObject* o = h1.get()->getObjectAt(i);
                 cf::CfObjectModel* actorObj = dynamic_cast<cf::CfObjectModel*>(o);
@@ -4607,7 +4610,7 @@ void cf::CBattleManager::applyTimeScale(f32 value, int flags) {
         }
 
         if (flags & 0x20) {
-            h1.get()->startEnumObjects(0x80000, 0);
+            h1.get()->startEnumObjects(cf::CfObjEnumList::ENUM_EFFECT, 0);
             for (u32 i = 0; i < h1.get()->mObjList.mCount; i++) {
                 cf::CfObject* o = h1.get()->getObjectAt(i);
                 cf::CfObjectEff* typeObj = dynamic_cast<cf::CfObjectEff*>(o);
@@ -4631,7 +4634,7 @@ void cf::CBattleManager::applyTimeScale(f32 value, int flags) {
         }
 
         if (flags & 0x40) {
-            h1.get()->startEnumObjects(0x80000, 0);
+            h1.get()->startEnumObjects(cf::CfObjEnumList::ENUM_EFFECT, 0);
             for (u32 i = 0; i < h1.get()->mObjList.mCount; i++) {
                 cf::CfObject* o = h1.get()->getObjectAt(i);
                 cf::CfObjectEff* typeObj = dynamic_cast<cf::CfObjectEff*>(o);
@@ -4653,7 +4656,7 @@ void cf::CBattleManager::applyTimeScale(f32 value, int flags) {
                 cf::CfObjectActor* ownerB = getObjectActor(findObjectById(vision->mTargetId));
                 ownerA->setActSpeed((float)value);
                 ownerB->setActSpeed((float)value);
-                h2.get()->startEnumObjects(0x80000, 0);
+                h2.get()->startEnumObjects(cf::CfObjEnumList::ENUM_EFFECT, 0);
                 for (u32 i = 0; i < h2.get()->mObjList.mCount; i++) {
                     cf::CfObjectEff* typeObj = dynamic_cast<cf::CfObjectEff*>(h2.get()->getObjectAt(i));
                     // Effects that belong to one of the vision's two actors.
@@ -4717,7 +4720,7 @@ s32 cf::CBattleManager::emitBattleMoveEvents(cf::CfObjectActor* actorA, cf::CfOb
         evt->mMoveSerial = stat->mSerial;
     }
 
-    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x10000000)) return 0;
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_VOICE_EVENT)) return 0;
 
     if (actorB->isDead()) return 0;
     if (stat != nullptr && (stat->mFlags[1].flags & 0x1000)) return 0;
@@ -5228,7 +5231,7 @@ s32 cf::CBattleManager::applyBattleEvent(cf::CfObjectActor* pc, cf::CfObjectActo
         evt->mMoveSerial = tgt->mSerial;
     }
 
-    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x10000000)) {
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_VOICE_EVENT)) {
         return 0;
     }
 
@@ -5241,7 +5244,7 @@ s32 cf::CBattleManager::applyBattleEvent(cf::CfObjectActor* pc, cf::CfObjectActo
     }
 
     // While the game waits for a vision only the vision's own events count.
-    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000)) {
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_VISION_EVENT)) {
         bool rejectsConfirmation = false;
 
         if (!mVision.isState(&cf::CVision::runTierWindows)) {
@@ -5542,7 +5545,7 @@ s32 cf::CBattleManager::applyBattleEvent(cf::CfObjectActor* pc, cf::CfObjectActo
     }
 
     case 299: {
-        if (!cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000)) {
+        if (!cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_VISION_EVENT)) {
             setCurWeatherArea(evt->mValue);
         }
         break;
@@ -5998,7 +6001,7 @@ s32 cf::CBattleManager::applyBattleEvent(cf::CfObjectActor* pc, cf::CfObjectActo
     case 212: {
         if (evt->mValue != 0) {
             CfEnumListHolder holder;
-            holder.get()->startEnumObjects(0x80000000, 0);
+            holder.get()->startEnumObjects(cf::CfObjEnumList::ENUM_BATTLE_ENE, 0);
             for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
                 cf::CfObjectActor* actorAcc = getObjectActor(holder.get()->getObjectAt(i));
                 cf::CActorHate* res = actorAcc->findHateEntry(acc->mObjectId);
@@ -6175,7 +6178,7 @@ s32 cf::CBattleManager::applyBattleEvent(cf::CfObjectActor* pc, cf::CfObjectActo
             f32 hateRange = (artsData != nullptr) ? artsData->mRange
                                              : 0.0f;
             CfEnumListHolder holder;
-            holder.get()->startEnumObjects(0x100, 0);
+            holder.get()->startEnumObjects(cf::CfObjEnumList::ENUM_ENE, 0);
 
             ml::CVec3* idObj = pc->getPosVector();
 
@@ -6455,7 +6458,7 @@ s32 cf::CBattleManager::applyBattleEvent(cf::CfObjectActor* pc, cf::CfObjectActo
             // Everyone of the party near the user.
             {
                 cf::CfObjEnumList* list = holder.get();
-                list->startEnumObjects(0x20, 0x800);
+                list->startEnumObjects(cf::CfObjEnumList::ENUM_PC, cf::CfObjEnumList::ENUM_OPT_ALIVE);
 
                 ml::CVec3* idObj = pc->getPosVector();
 
@@ -6480,7 +6483,7 @@ s32 cf::CBattleManager::applyBattleEvent(cf::CfObjectActor* pc, cf::CfObjectActo
             // Hate of every enemy near the user.
             {
                 cf::CfObjEnumList* list = holder.get();
-                list->startEnumObjects(0x100, 0);
+                list->startEnumObjects(cf::CfObjEnumList::ENUM_ENE, 0);
 
                 ml::CVec3* idObj = pc->getPosVector();
 
@@ -6733,7 +6736,7 @@ s32 cf::CBattleManager::applyBattleEvent(cf::CfObjectActor* pc, cf::CfObjectActo
         {
             CfEnumListHolder holder;
             cf::CfObjEnumList* list = holder.get();
-            list->startEnumObjects(0x20, 0x800);
+            list->startEnumObjects(cf::CfObjEnumList::ENUM_PC, cf::CfObjEnumList::ENUM_OPT_ALIVE);
 
             if (holder.get()->mObjList.mCount != 0) {
                 u32 idx = rand() % holder.get()->mObjList.mCount;
@@ -6918,7 +6921,7 @@ s32 cf::CBattleManager::applyBattleEvent(cf::CfObjectActor* pc, cf::CfObjectActo
     case 283: {
         {
             CfEnumListHolder actorList;
-            actorList.get()->startEnumObjects(0x80000000, 0);
+            actorList.get()->startEnumObjects(cf::CfObjEnumList::ENUM_BATTLE_ENE, 0);
             for (u32 i = 0; i < actorList.get()->mObjList.mCount; i++) {
                 cf::CfObjectActor* actor = getObjectActor(actorList.get()->getObjectAt(i));
                 cf::CActorHate* result = actor->findHateEntry(acc->mObjectId);
@@ -6966,7 +6969,7 @@ s32 cf::CBattleManager::applyBattleEvent(cf::CfObjectActor* pc, cf::CfObjectActo
                 }
             }
             CfEnumListHolder actorList;
-            actorList.get()->startEnumObjects(0x20, 0x800);
+            actorList.get()->startEnumObjects(cf::CfObjEnumList::ENUM_PC, cf::CfObjEnumList::ENUM_OPT_ALIVE);
             for (u32 i = 0; i < actorList.get()->mObjList.mCount; i++) {
                 cf::CfObjectActor* actor = getObjectActor(actorList.get()->getObjectAt(i));
                 if (actor != nullptr && actor != acc) {
@@ -7530,9 +7533,9 @@ void cf::CBattleManager::applyTensionEvent(cf::CfObjectActor* obj1, cf::CfObject
     }
 }
 
-void cf::CBattleManager::setObserving(u32 arg) {
-    setFlag(2, arg);
-    if (arg != 0) {
+void cf::CBattleManager::setObserving(u32 enable) {
+    setFlag(2, enable);
+    if (enable != 0) {
         std::memset(&mDefeats, 0, sizeof(cf::DefeatCounts));
     }
 }
@@ -7600,12 +7603,12 @@ s32 cf::CBattleManager::findActorByKind(s32 named) {
 
 void cf::CBattleManager::startVoiceEvent() {
     clearFlags(0x10);
-    gmGameFlags |= 0x10000000;
+    gmGameFlags |= GAME_FLAG_VOICE_EVENT;
 }
 
 void cf::CBattleManager::endVoiceEvent() {
     clearFlags(0x10);
-    gmGameFlags &= ~0x10000000;
+    gmGameFlags &= ~GAME_FLAG_VOICE_EVENT;
 }
 
 // Has every enemy removed with the next update of the object list.
@@ -7644,13 +7647,13 @@ void cf::CBattleManager::refreshChainEnum() {
 void cf::CBattleManager::onActorsEmpty() {
     if (sCItemFourSharedBlock.mCount == 0) return;
 
-    if (!cf::CfGameManager::getInstance()->isGlobalCamFlagSet(4)) {
+    if (!cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_MAP_JUMP)) {
         if (!cf::CfGameManager::getInstance()->isEventBusy()) {
             if (!cf::CfGameManager::getInstance()->isEventRunning()) {
                 {
                     CfEnumListHolder holder;
                     cf::CfObjEnumList* list = holder.get();
-                    list->startEnumObjects(0x20, 0x800);
+                    list->startEnumObjects(cf::CfObjEnumList::ENUM_PC, cf::CfObjEnumList::ENUM_OPT_ALIVE);
 
                     list = holder.get();
                     if (list->mObjList.mCount != 0) {

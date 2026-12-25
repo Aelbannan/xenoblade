@@ -16,7 +16,7 @@ namespace cf{
         CfObjectPc* objPc = getCfObjectPc(objMove);
         if(cf::CfGameManager::isSceneLoading() != 0) return false;
         
-        if(CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000)) return false;
+        if(CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_VISION_EVENT)) return false;
         if(objPc == nullptr) return false;
 
         if(objPc->getTargetId() == false) return false;

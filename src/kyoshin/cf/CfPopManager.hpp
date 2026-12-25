@@ -34,7 +34,7 @@ struct CfPopPoint {
     enum PopType {
         POP_SCATTER = 0x1,          // anywhere inside the radius, facing anywhere
         POP_FORMATION = 0x2,        // keeps a formation even when the row has none
-        POP_FLAG_4 = 0x4,           // sets bit 0x8000000 of the object flags and 0x2000000 of the kind flags
+        POP_FLAG_4 = 0x4,           // sets bit 0x8000000 of the object flags and KIND_BIT_25
         POP_OWN_RANGE = 0x8,        // appears when the player is inside its own radius
         POP_APPEAR = 0x10,          // plays the appearance action
         POP_ACT_1 = 0x20,           // waits in action 1

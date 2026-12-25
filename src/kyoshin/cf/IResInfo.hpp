@@ -45,7 +45,7 @@ public:
     // Cancels the running read of the entry.
     void cancelPendingRead(ResInfoEntry* entry);
 
-    virtual void* getResourceBase(ResInfoEntry* entry, int arg) = 0;    // +0x08
+    virtual void* getResourceBase(ResInfoEntry* entry, int slot) = 0;    // +0x08
     virtual u32 getFlags() = 0;                                          // +0x0C kind mask
     virtual bool isResFlag1(ResInfoEntry* entry) { return false; }      // +0x10
     virtual void resNoop(ResInfoEntry* entry) {}                         // +0x14
@@ -67,7 +67,7 @@ public:
 
 class IResInfoMap : public IResInfo {
 public:
-    virtual void* getResourceBase(ResInfoEntry* entry, int arg);
+    virtual void* getResourceBase(ResInfoEntry* entry, int slot);
     virtual u32 getFlags() { return 0x200; }
     virtual int isInUse(ResInfoEntry* entry);
     virtual int isAvailable(ResInfoEntry* entry);
@@ -75,7 +75,7 @@ public:
 
 class IResInfoPreloadMap : public IResInfo {
 public:
-    virtual void* getResourceBase(ResInfoEntry* entry, int arg);
+    virtual void* getResourceBase(ResInfoEntry* entry, int slot);
     virtual u32 getFlags() { return 0x200; }
     virtual void onRelease(ResInfoEntry* entry);
     virtual void onLoaded(ResInfoEntry* entry);
@@ -83,19 +83,19 @@ public:
 
 class IResInfoID : public IResInfo {
 public:
-    virtual void* getResourceBase(ResInfoEntry* entry, int arg);
+    virtual void* getResourceBase(ResInfoEntry* entry, int slot);
     virtual u32 getFlags() { return 0x200; }
 };
 
 class IResInfoLOD : public IResInfo {
 public:
-    virtual void* getResourceBase(ResInfoEntry* entry, int arg);
+    virtual void* getResourceBase(ResInfoEntry* entry, int slot);
     virtual u32 getFlags() { return 0x200; }
 };
 
 class IResInfoEffect : public IResInfo {
 public:
-    virtual void* getResourceBase(ResInfoEntry* entry, int arg);
+    virtual void* getResourceBase(ResInfoEntry* entry, int slot);
     virtual u32 getFlags() { return 0x20; }
     virtual void onRelease(ResInfoEntry* entry);
     virtual void onLoaded(ResInfoEntry* entry);
@@ -104,7 +104,7 @@ public:
 
 class IResInfoSe : public IResInfo {
 public:
-    virtual void* getResourceBase(ResInfoEntry* entry, int arg);
+    virtual void* getResourceBase(ResInfoEntry* entry, int slot);
     virtual u32 getFlags() { return 0x200; }
     virtual void onRelease(ResInfoEntry* entry);
     virtual void onLoaded(ResInfoEntry* entry);
@@ -112,13 +112,13 @@ public:
 
 class IResInfoTBox : public IResInfo {
 public:
-    virtual void* getResourceBase(ResInfoEntry* entry, int arg);
+    virtual void* getResourceBase(ResInfoEntry* entry, int slot);
     virtual u32 getFlags() { return 0x200; }
 };
 
 class IResInfoObj : public IResInfo {
 public:
-    virtual void* getResourceBase(ResInfoEntry* entry, int arg);
+    virtual void* getResourceBase(ResInfoEntry* entry, int slot);
     virtual u32 getFlags() { return 0x200; }
     virtual void onRelease(ResInfoEntry* entry);
     virtual void onLoaded(ResInfoEntry* entry);
@@ -126,7 +126,7 @@ public:
 
 class IResInfoMapBdat : public IResInfo {
 public:
-    virtual void* getResourceBase(ResInfoEntry* entry, int arg);
+    virtual void* getResourceBase(ResInfoEntry* entry, int slot);
     virtual u32 getFlags() { return 0x200; }
     virtual void onRelease(ResInfoEntry* entry);
     virtual void onLoaded(ResInfoEntry* entry);
@@ -134,19 +134,19 @@ public:
 
 class IResInfoPc : public IResInfo {
 public:
-    virtual void* getResourceBase(ResInfoEntry* entry, int arg);
+    virtual void* getResourceBase(ResInfoEntry* entry, int slot);
     virtual u32 getFlags() { return 2; }
     virtual u32 getMotionSize(ResInfoEntry* entry);
     virtual u8* getEffectData(ResInfoEntry* entry);
     virtual u32 getEffectSize(ResInfoEntry* entry);
     virtual void onRelease(ResInfoEntry* entry);
     virtual void onLoaded(ResInfoEntry* entry);
-    virtual bool isTooLarge(ResInfoEntry* entry, u32 value, u32 param);
+    virtual bool isTooLarge(ResInfoEntry* entry, u32 value, u32 packed);
 };
 
 class IResInfoEneNpc : public IResInfo {
 public:
-    virtual void* getResourceBase(ResInfoEntry* entry, int arg);
+    virtual void* getResourceBase(ResInfoEntry* entry, int slot);
     virtual u32 getFlags() { return 4; }
     virtual nw4r::g3d::ResFileData* getModelData(ResInfoEntry* entry);
     virtual u8* getMotionData(ResInfoEntry* entry);
@@ -325,20 +325,20 @@ struct ResInfoTable : ResInfoEntryTable {
     ResInfoEntry* findIdInRange(u32 id, int start, int end);
     ResInfoEntry* findHighEntry(u32 id, u32* outIdx, u32* outVal);
     void initHighGrid();
-    void updateHighGrid(bool param);
-    void updateHighGridFiltered(bool param);
+    void updateHighGrid(bool canCancel);
+    void updateHighGridFiltered(bool canCancel);
     void updateHighGridFlagged();
     void reloadLoadedEntries();
-    void updateLowGrid(bool param);
+    void updateLowGrid(bool withPreloaded);
     void updateFlaggedGrid();
     void tickIfFlagged();
     void initWork();
     void destroyResList();
     void resetAllEntries();
     ResInfoEntry* findResEntry(u32 id, u32* outIndex, u32* outValue);
-    ResInfoEntry* getEneNpcEntry(int a, int b);
-    int getPcEntryIndex(int a);
-    ResInfoEntry* getPcEntry(int a, int b);
+    ResInfoEntry* getEneNpcEntry(int index, int type);
+    int getPcEntryIndex(int pc);
+    ResInfoEntry* getPcEntry(int pc, int type);
 
     // Single category slots (CfRes.cpp).
     ResInfoEntry* getMapEntry();

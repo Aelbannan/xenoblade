@@ -39,7 +39,7 @@ void computeSoundAim(f32* outPan, f32* outWeight, CScnItemCamera* camera,
     // Listener: halfway between the camera and the aim point; during an event the
     // override pair's position, or the camera itself.
     bool useOverride = false;
-    bool eventScene = gmGameFlags & 0x40000;
+    bool eventScene = gmGameFlags & GAME_FLAG_EVENT_STARTED;
     ml::CVec3 aim;
     if (eventScene || CfCamEventManager::isResetPending()) {
         CtrlWork* work = CtrlWork::spInstance;
@@ -102,7 +102,7 @@ void CtrlState::tick(ml::CVec3* unk4, int farArg) {
 
     // Presentation bit 13 or the camera gate enables the shared-singleton
     // aim override.
-    bool eventScene = gmGameFlags & 0x40000;
+    bool eventScene = gmGameFlags & GAME_FLAG_EVENT_STARTED;
     if (eventScene || CfCamEventManager::isResetPending()) {
         CtrlWork* tgt = CtrlWork::spInstance;
         if (tgt != NULL && tgt->mPairValid != 0) {
@@ -182,7 +182,7 @@ void CtrlState::tick(ml::CVec3* unk4, int farArg) {
             const ml::CCol4* fade = scene->getFadeColor();
             vol *= 1.0f - fade->a;
         }
-        if ((gmGameFlags & 0x40000) != 0) {
+        if ((gmGameFlags & GAME_FLAG_EVENT_STARTED) != 0) {
             if (m32 != 0) {
                 m32--;
                 return;
@@ -215,7 +215,7 @@ void CtrlState::tick(ml::CVec3* unk4, int farArg) {
         const ml::CCol4* fade = scene->getFadeColor();
         vol *= 1.0f - fade->a;
     }
-    if ((gmGameFlags & 0x40000) != 0) {
+    if ((gmGameFlags & GAME_FLAG_EVENT_STARTED) != 0) {
         if (m32 != 0) {
             m32--;
         }
@@ -315,9 +315,9 @@ void CtrlWork::tick() {
 
     u32 visited = 0;
     bool gate = false;
-    if (gmTestGameFlags(0x400000)) {
+    if (gmTestGameFlags(GAME_FLAG_EVENT)) {
         gate = true;
-        if (gmTestGameFlags(0x40000)) {
+        if (gmTestGameFlags(GAME_FLAG_EVENT_STARTED)) {
             gate = false;
         }
     }

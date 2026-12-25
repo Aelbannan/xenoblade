@@ -64,12 +64,12 @@ void CMenuBattleMode::Term() {
 
 void CMenuBattleMode::Move() {
     CTaskGame::getInstance();
-    if (CTaskGame::isExiting() || (gmPauseFlags & 0x200000))
+    if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING))
         return;
     if (isMenuEnabled() == 0) {
         return;
     }
-    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0xafa40000)) {
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_MASK_BUSY)) {
         return;
     }
 
@@ -131,12 +131,12 @@ void CMenuBattleMode::Move() {
 
 void CMenuBattleMode::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
-    if (CTaskGame::isExiting() || (gmPauseFlags & 0x200000))
+    if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING))
         return;
     if (isMenuEnabled() == 0) {
         return;
     }
-    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0xafa40000)) {
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_MASK_BUSY)) {
         return;
     }
     if (mState == BATTLE_MODE_STATE_IDLE) {

@@ -106,7 +106,7 @@ int attackEne(VMThread* pThread) {
         targetId = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
     }
     CfEnumListHolder holder;
-    holder.get()->startEnumObjects(0x100, 0);
+    holder.get()->startEnumObjects(cf::CfObjEnumList::ENUM_ENE, 0);
     for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
         cf::CfObjectActor* unit = getObjectActor(holder.get()->getObjectAt(i));
         if (targetId == unit->mDataIndex) {
@@ -133,11 +133,12 @@ int selectTgt(VMThread* pThread) {
     } else {
         CfEnumListHolder holder;
         cf::CfObjEnumList* list = holder.get();
-        list->startEnumObjects(0x100, 0x802);
+        list->startEnumObjects(cf::CfObjEnumList::ENUM_ENE, cf::CfObjEnumList::ENUM_OPT_VISIBLE |
+                cf::CfObjEnumList::ENUM_OPT_ALIVE);
         ml::CVec3* target = cf::CfGameManager::getPlayer(0)->getPosVector();
         list = holder.get();
         list->sortEntriesByDistance(target);
-        cf::CfObjectSelectorData::getInstance()->setRequestParams(0x80000003, 0, 0);
+        cf::CfObjectSelectorData::getInstance()->setRequestParams(cf::CfObjEnumList::ENUM_TARGET_ENE, 0, 0);
         u32 val = holder.get()->findFirstCleanObjectId();
         cf::CfObjectSelectorData::getInstance()->updateFilter(val);
     }
@@ -175,7 +176,7 @@ int voiceEvent(VMThread* pThread) {
 
 int isVoiceEvent(VMThread* pThread) {
     int result = 0;
-    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x10000000) != 0) {
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_VOICE_EVENT) != 0) {
         if (!CMenuArtsSelect::isCreated() && CMenuPTState::isCreated() == 0) {
             result = 1;
         }

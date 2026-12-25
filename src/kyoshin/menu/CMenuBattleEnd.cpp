@@ -90,7 +90,7 @@ void CMenuBattleEnd::Term() {
 
 void CMenuBattleEnd::Move() {
     if (CTaskGame::getInstance()->isExiting() ||
-        (gmPauseFlags & 0x200000))
+        (gmPauseFlags & PAUSE_FLAG_EXITING))
         return;
     if (!isMenuEnabled()) return;
     if (mState == 1) {
@@ -101,7 +101,7 @@ void CMenuBattleEnd::Move() {
 
 void CMenuBattleEnd::cbRenderBefore(CScn*) {
     if (CTaskGame::getInstance()->isExiting() ||
-        (gmPauseFlags & 0x200000))
+        (gmPauseFlags & PAUSE_FLAG_EXITING))
         return;
     if (!isMenuEnabled()) return;
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);

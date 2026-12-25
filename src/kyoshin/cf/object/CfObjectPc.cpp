@@ -224,7 +224,7 @@ void cf::CfObjectPc::update() {
     }
 
     if (this == cf::CfGameManager::getPlayer(0)) {
-        if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x1000000)) {
+        if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_TALK_EVENT)) {
             if (active == 0 && this->checkObjFlags(1) == 0) {
                 if (mModel != NULL) {
                     mModel->mFlags.set(SCN_MODEL_STOP_ONE_FRAME);
@@ -342,7 +342,7 @@ int cf::CfObjectPc::levelUp() {
 // intervals (table spFldDmObjListFileData, by map and ground material). Only the leader can die of it. Returns whether
 // there was a row for the ground.
 int cf::CfObjectPc::applyDamageFloor(int flag) {
-    if ((gmGameFlags & 0xAFA40000u) != 0) {
+    if ((gmGameFlags & GAME_MASK_BUSY) != 0) {
         return 0;
     }
     if (this->mTarget[0] != NULL) {

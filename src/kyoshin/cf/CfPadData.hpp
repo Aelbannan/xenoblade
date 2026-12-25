@@ -7,6 +7,15 @@ namespace cf{
     //Separate deadzone value specifically for CfPadData
     static const float CFPAD_STICK_DEADZONE = 0.5f;
 
+    // name-guess: sets of buttons for CfGameManager::enablePadFlags.
+    enum PadMask {
+        // all but the Home Button and the sticks; off while the map changes
+        PAD_MASK_BUTTONS = PAD_INPUT_FLAG_CORE_ALL | PAD_INPUT_FLAG_CLASSIC_ALL,
+        // on during an event
+        PAD_MASK_EVENT = PAD_INPUT_FLAG_CORE_A | PAD_INPUT_FLAG_CORE_B | PAD_INPUT_FLAG_PLUS |
+                         PAD_INPUT_FLAG_CLASSIC_A | PAD_INPUT_FLAG_CLASSIC_B
+    };
+
     //TODO: unsure if it inherits CPad or not
     //max size: 0x128
     struct CfPadData {

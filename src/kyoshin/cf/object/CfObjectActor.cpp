@@ -235,7 +235,7 @@ void CfObjectActor::flushStatusPair() {
 
 void CfObjectActor::setHp(float val) {
     float f = (float)(int)val;
-    if ((gmGameFlags & 0x10000000) == 0 && (gmPauseFlags & 0x800) == 0) {
+    if ((gmGameFlags & GAME_FLAG_VOICE_EVENT) == 0 && (gmPauseFlags & PAUSE_FLAG_GAME_OVER) == 0) {
         if (f < 1.0f) {
             if ((*(&cf::CBattleManager::getInstance()->mChain)).ProbeActorReady(this) != 0) {
                 f = 1.0f;
@@ -248,9 +248,9 @@ void CfObjectActor::setHp(float val) {
 
 void CfObjectActor::applyDamage(float value, DamageType type, int dir, int flags) {
     float f = (float)(int)value;
-    if ((gmGameFlags & 0x10000000) != 0) return;
-    if ((gmPauseFlags & 0x800) != 0) return;
-    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000) != 0 &&
+    if ((gmGameFlags & GAME_FLAG_VOICE_EVENT) != 0) return;
+    if ((gmPauseFlags & PAUSE_FLAG_GAME_OVER) != 0) return;
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_VISION_EVENT) != 0 &&
         cf::CBattleManager::isVisionState(&cf::CVision::openPairEngage)) {
         return;
     }

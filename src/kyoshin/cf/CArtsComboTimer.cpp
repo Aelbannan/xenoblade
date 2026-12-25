@@ -43,7 +43,7 @@ void cf::CArtsComboTimer::countArts(cf::CActorParam* obj) {
 // Whether an actor of the battle has status 0x10 or 0xF. name-guess
 static inline bool hasPtStateActor() {
     CfEnumListHolder holder;
-    holder.get()->startEnumObjects(0x80000000, 0);
+    holder.get()->startEnumObjects(cf::CfObjEnumList::ENUM_BATTLE_ENE, 0);
 
     cf::CfObjectActor* actor;
     u32 i = 0;

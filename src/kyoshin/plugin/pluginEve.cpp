@@ -130,7 +130,7 @@ int realtimeEventStart(VMThread* pThread) {
         skipIfBusy = vmArgBoolGet(2, vmArgPtrGet(pThread, 1));
     }
     int proceeding = 1; // unchanged unless we fall back to wait mode
-    if (skipIfBusy != 0 && (gmGameFlags & 0xafa40000) != 0) {
+    if (skipIfBusy != 0 && (gmGameFlags & GAME_MASK_BUSY) != 0) {
         vmWaitModeSet(pThread);
         proceeding = 0;
     }
@@ -145,7 +145,7 @@ int realtimeEventStart(VMThread* pThread) {
 // suspend the script instead.
 int realtimeEventPlay(VMThread* pThread) {
     const char* name = vmArgStringGet(2, vmArgPtrGet(pThread, 1));
-    if (gmPauseFlags & 0x1) {
+    if (gmPauseFlags & PAUSE_FLAG_EVENT_STARTING) {
         vmWaitModeSet(pThread);
     } else {
         cf::CfGameManager::playRealtimeEvent(name);
@@ -225,8 +225,8 @@ int fadeIn(VMThread* pThread) {
     cf::CfGameManager::startFade(0, color, 1);
     color.a = 0.0f;
     cf::CfGameManager::startFade(frames & 0xffff, color, 1);
-    if ((gmGameFlags & 0x80) == 0) {
-        gmPauseFlags |= 0x2;
+    if ((gmGameFlags & GAME_FLAG_FIELD_READY) == 0) {
+        gmPauseFlags |= PAUSE_FLAG_KEEP_FADE;
     }
     return 0;
 }
@@ -258,8 +258,8 @@ int fadeOut(VMThread* pThread) {
         color.a = 1.0f;
     }
     cf::CfGameManager::startFade(frames & 0xffff, color, 1);
-    if ((gmGameFlags & 0x80) == 0 || fadeActive) {
-        gmPauseFlags |= 0x2;
+    if ((gmGameFlags & GAME_FLAG_FIELD_READY) == 0 || fadeActive) {
+        gmPauseFlags |= PAUSE_FLAG_KEEP_FADE;
     }
     return 0;
 }
@@ -281,7 +281,7 @@ int checkEvent(VMThread* pThread) {
 }
 
 int clearEventSkip() {
-    gmPauseFlags &= ~0x100000;
+    gmPauseFlags &= ~PAUSE_FLAG_EVENT_SKIP;
     return 0;
 }
 

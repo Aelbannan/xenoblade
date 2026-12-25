@@ -450,7 +450,7 @@ void CMenuBattlePlayerState::Term() {
 
 void CMenuBattlePlayerState::Move() {
     CTaskGame::getInstance();
-    if (CTaskGame::isExiting() || (gmPauseFlags & (1u << 21)) != 0) {
+    if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING) != 0) {
         return;
     }
     if (!isMenuEnabled()) {
@@ -459,7 +459,7 @@ void CMenuBattlePlayerState::Move() {
     if (mSkipRender != 0) {
         return;
     }
-    if (gmGameFlags & 0xAFE40000u) {
+    if (gmGameFlags & (GAME_MASK_BUSY | GAME_FLAG_EVENT)) {
         return;
     }
     if (cf::CfGameManager::isSceneLoading()) {
@@ -654,7 +654,7 @@ void CMenuBattlePlayerState::Move() {
 
 void CMenuBattlePlayerState::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
-    if (CTaskGame::isExiting() || (gmPauseFlags & (1u << 21)) != 0) {
+    if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING) != 0) {
         return;
     }
     if (!isMenuEnabled()) {
@@ -663,7 +663,7 @@ void CMenuBattlePlayerState::cbRenderBefore(CScn*) {
     if (mSkipRender != 0) {
         return;
     }
-    if (gmGameFlags & 0xAFE40000u) {
+    if (gmGameFlags & (GAME_MASK_BUSY | GAME_FLAG_EVENT)) {
         return;
     }
 

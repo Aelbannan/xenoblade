@@ -303,8 +303,10 @@ int cf::CAttackParam::checkUse(cf::CfObjectActor* actor, int flags) {
             if (!cf::CBattleManager::isChainRunning()) {
                 // Object kinds to enumerate, by mTargetType and caster side.
                 u32 targetKinds[12][2] = {
-                    {0, 0}, {0x100, 0x20}, {0, 0}, {0x20, 0x100}, {0, 0}, {0, 0},
-                    {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0x20, 0x100},
+                    {0, 0}, {cf::CfObjEnumList::ENUM_ENE, cf::CfObjEnumList::ENUM_PC},
+                    {0, 0}, {cf::CfObjEnumList::ENUM_PC, cf::CfObjEnumList::ENUM_ENE},
+                    {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0},
+                    {0, 0}, {cf::CfObjEnumList::ENUM_PC, cf::CfObjEnumList::ENUM_ENE},
                 };
                 if ((int)mTargetType != 2) {
                     CfEnumListHolder holder;
@@ -362,39 +364,39 @@ int cf::CAttackParam::checkUse(cf::CfObjectActor* actor, int flags) {
                     }
 
                     if (rangeType == cf::CAttackParam::ARTS_RANGE_TYPE_CONE) {
-                        holder.get()->startEnumObjects(kinds, 0x1000);
+                        holder.get()->startEnumObjects(kinds, cf::CfObjEnumList::ENUM_OPT_NOT_FALLEN);
                         holder.get()->rebuildByDistanceCone(&pos, options, radius, coneAngle, owner->getAdjustedFacing());
                         holder.get()->filterInRange(&pos, 0, radius);
                     } else if (rangeType == cf::CAttackParam::ARTS_RANGE_TYPE_CONE_REVERSE) {
-                        holder.get()->startEnumObjects(kinds, 0x1000);
+                        holder.get()->startEnumObjects(kinds, cf::CfObjEnumList::ENUM_OPT_NOT_FALLEN);
                         holder.get()->filterInRange(&pos, 0, radius);
                         holder.get()->rebuildByDistanceCone(&pos, options, radius, coneAngle, ml::pi + owner->getAdjustedFacing());
                     } else if (rangeType == cf::CAttackParam::ARTS_RANGE_TYPE_DUAL_CONE) {
-                        holder.get()->startEnumObjects(kinds, 0x1000);
+                        holder.get()->startEnumObjects(kinds, cf::CfObjEnumList::ENUM_OPT_NOT_FALLEN);
                         holder.get()->rebuildByDualCone(&pos, options, radius, coneAngle, owner->getAdjustedFacing() + ml::pi / 2.0f,
                                                         coneAngle, owner->getAdjustedFacing() - ml::pi / 2.0f);
                         holder.get()->filterInRange(&pos, 0, radius);
                     } else if (rangeType == cf::CAttackParam::ARTS_RANGE_TYPE_RANGE) {
-                        holder.get()->startEnumObjects(kinds, 0x1000);
+                        holder.get()->startEnumObjects(kinds, cf::CfObjEnumList::ENUM_OPT_NOT_FALLEN);
                         holder.get()->filterInRange(&pos, options, radius);
                     } else if (rangeType == cf::CAttackParam::ARTS_RANGE_TYPE_SWEEP) {
-                        holder.get()->startEnumObjects(kinds, 0x1000);
+                        holder.get()->startEnumObjects(kinds, cf::CfObjEnumList::ENUM_OPT_NOT_FALLEN);
                         f32 width = mRangeVal / 100.0f;
                         holder.get()->filterInSweep(&pos, radius, width, owner->getAdjustedFacing(), options);
                         holder.get()->filterInRange(&pos, 0, radius);
                     } else if (rangeType == cf::CAttackParam::ARTS_RANGE_TYPE_TARGET_RANGE) {
                         if ((int)mTargetType == 3 || (int)mTargetType == 11) {
-                            holder.get()->startEnumObjects(kinds, 0x1000);
+                            holder.get()->startEnumObjects(kinds, cf::CfObjEnumList::ENUM_OPT_NOT_FALLEN);
                         } else {
                             int id = owner->getTargetId();
                             holder.get()->appendObjectById(id);
                         }
                         holder.get()->filterInRange(&pos, options, radius);
                     } else if (rangeType == cf::CAttackParam::ARTS_RANGE_TYPE_ENUM_ONLY) {
-                        holder.get()->startEnumObjects(kinds, 0x1000);
+                        holder.get()->startEnumObjects(kinds, cf::CfObjEnumList::ENUM_OPT_NOT_FALLEN);
                     } else {
                         if ((int)mTargetType == 3 || (int)mTargetType == 11) {
-                            holder.get()->startEnumObjects(kinds, 0x1000);
+                            holder.get()->startEnumObjects(kinds, cf::CfObjEnumList::ENUM_OPT_NOT_FALLEN);
                         } else {
                             int id = owner->getTargetId();
                             holder.get()->appendObjectById(id);
@@ -506,7 +508,7 @@ int cf::CAttackParam::checkUse(cf::CfObjectActor* actor, int flags) {
         if (owner->mDataIndex == 6 && (mFlags & 0x40000000)) {
             if ((int)mStType == 0xf8) {
                 CfEnumListHolder summons;
-                summons.get()->startEnumObjects(0x20, 0x800);
+                summons.get()->startEnumObjects(cf::CfObjEnumList::ENUM_PC, cf::CfObjEnumList::ENUM_OPT_ALIVE);
                 if (summons.get()->mObjList.mCount <= 1) result |= 0x80;
             }
             if ((int)mStType == 0x119 && owner->getTensionLevel() < 3) result |= 0x80;

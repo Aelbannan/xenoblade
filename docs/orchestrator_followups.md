@@ -8734,3 +8734,9 @@ anchors CfObjectActor_PoolAnchor and CfObjectImplMove_PoolFour.
 - The nine `link_transform` entries and their support code are gone; `main.dol` is linked from the objects as compiled.
 - `__sinit_` functions are `scope:local` in all three symbol tables. "Retail's is global" only repeated our own table, the image has no names; the entry in `.ctors` keeps the functions in the link. The "Ignored" warnings of the linker are gone with it.
 - `CDeviceClock`: the compiler already writes the names our table has. `HBMSEQ*`: the undefined symbols of 2026-08 do not come back, also not with 40,000 more global functions; what caused them then is not known (`docs/MWCC_CASES.md`).
+
+### Batch 160: cleanup round 29, flags
+
+- `GameStateFlag` and `PauseFlag` name the bits of `gmGameFlags` and `gmPauseFlags`; script commands prove about a third of the names, the others are marked guesses. A bit whose meaning does not show keeps `..._BIT_nn`.
+- Pad masks use `PadInputFlags`; `CfObjEnumList` has `EnumKind`, `EnumOption` and `Mark`. Shifts stay numbers where retail tests a bit by its number.
+- Probably wrong names, for the review of names: `isLeavingMap` tests the flag of the script command clearEventSkip, `isGlobalCamFlagSet` and `CfRes_setE28Mask` work on the game and pause words, `CfRes_getE30` returns `gmPreloadedEvent`, `setPresentationFlag` stops the time.

@@ -234,16 +234,16 @@ void CTitleAHelp::markReplayClose() {
     }
 }
 
-void CTitleAHelp::setNameText(char* arg) {
+void CTitleAHelp::setNameText(char* text) {
     if(mLayout == nullptr) return;
-    LayoutSetTextBoxFmtValue(mLayout, "txt_tit", arg, 0);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_tit", text, 0);
 }
 
 // Shows a row of the button help.
-void CTitleAHelp::layoutHelpRow(u8 arg) {
+void CTitleAHelp::layoutHelpRow(u8 index) {
     if (mLayout == nullptr) return;
 
-    HelpRow* row = &sTitleAHelpRowTable[arg];
+    HelpRow* row = &sTitleAHelpRowTable[index];
 
     for (u8 i = 0; i < 6; i++) {
         char buf1[0x20];
@@ -347,9 +347,9 @@ void CTitleAHelp::setTitleVisible(bool visible) {
     pane->SetVisible(visible);
 }
 
-void CTitleAHelp::setInfoText(char* arg) {
+void CTitleAHelp::setInfoText(char* text) {
     if(mLayout == nullptr) return;
-    LayoutSetTextBoxFmtValue(mLayout, "txt_caution", arg, 0);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_caution", text, 0);
 }
 
 void CTitleAHelp::setCautionVisible(bool visible) {
@@ -358,8 +358,8 @@ void CTitleAHelp::setCautionVisible(bool visible) {
     pane->SetVisible(visible);
 }
 
-void CTitleAHelp::setActive(u8 arg) {
-    mLoaded = arg;
+void CTitleAHelp::setActive(u8 active) {
+    mLoaded = active;
 }
 
 CColorS10 sTitleAHelpTevColorA(0xa8, 0x52, 0x08, 0x00);

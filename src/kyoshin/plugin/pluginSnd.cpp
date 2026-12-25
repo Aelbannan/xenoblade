@@ -217,7 +217,7 @@ int waitVoice(VMThread* pThread) {
 // Script command: play a common SE.  Arg 1 is the sound id, arg 2 an
 // optional fixed-point volume (default 1.0f), arg 3 an
 // optional fixed-point fade length in frames (default 0.0f).  Skipped while the
-// presentation/event bit 0x100 in gmGameFlags is set.
+// GAME_FLAG_EVENT_QUIT is set.
 int playSeCommon(VMThread* pThread) {
     int argPos = 2;
     int id = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
@@ -238,7 +238,7 @@ int playSeCommon(VMThread* pThread) {
         fade = (float)vmArgFixedGet(argPos, arg);
     }
     int fadeInt = (int)fade;
-    if ((gmGameFlags & 0x100) == 0) {
+    if ((gmGameFlags & GAME_FLAG_EVENT_QUIT) == 0) {
         float volume = (float)volInt / 4096.0f;
         int fadeFrames = (int)((float)fadeInt / 4096.0f);
         u16 handle = cf::CfSoundMan::playActorSound(0, id, fadeFrames, 1, volume);
@@ -253,7 +253,7 @@ int playSeCommon(VMThread* pThread) {
 // Script command: play a map SE.  Arg 1 is the sound id, arg 2 an optional
 // fixed-point volume (default 1.0f), arg 3 an optional
 // fixed-point fade length in frames (default 0.0f).  Skipped while the
-// presentation/event bit 0x100 in gmGameFlags is set.  Same layout as
+// GAME_FLAG_EVENT_QUIT is set.  Same layout as
 // playSeCommon but routed to the map-SE channel (first call arg 1).
 int playSeMap(VMThread* pThread) {
     int argPos = 2;
@@ -275,7 +275,7 @@ int playSeMap(VMThread* pThread) {
         fade = (float)vmArgFixedGet(argPos, arg);
     }
     int fadeInt = (int)fade;
-    if ((gmGameFlags & 0x100) == 0) {
+    if ((gmGameFlags & GAME_FLAG_EVENT_QUIT) == 0) {
         float volume = (float)volInt / 4096.0f;
         int fadeFrames = (int)((float)fadeInt / 4096.0f);
         u16 handle = cf::CfSoundMan::playActorSound(1, id, fadeFrames, 1, volume);

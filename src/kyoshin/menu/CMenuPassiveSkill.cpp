@@ -58,7 +58,7 @@ void CMenuPassiveSkill::Term() {
 
 void CMenuPassiveSkill::Move() {
     CTaskGame::getInstance();
-    if (CTaskGame::isExiting() || (gmPauseFlags & 0x200000)) return;
+    if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING)) return;
     switch (mState) {
     case PASSIVE_SKILL_MENU_STATE_POLL_READY:
         pollReady();
@@ -80,7 +80,7 @@ void CMenuPassiveSkill::Move() {
 
 void CMenuPassiveSkill::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
-    if (CTaskGame::isExiting() || (gmPauseFlags & 0x200000)) return;
+    if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING)) return;
     if (isMenuEnabled() == 0) return;
 
     {
@@ -160,36 +160,36 @@ void CMenuPassiveSkill::dispatchInput() {
         }
         mPassiveSkill.setArrowsVisible(0);
         u32 turbo = pad->mTurboPressButtonFlags;
-        if ((turbo & 0x02000000) != 0 && special != 0) {
+        if ((turbo & PAD_INPUT_FLAG_CLASSIC_L) != 0 && special != 0) {
             mPassiveSkill.decCharIdx();
-        } else if ((turbo & 0x04000000) != 0 && special != 0) {
+        } else if ((turbo & PAD_INPUT_FLAG_CLASSIC_R) != 0 && special != 0) {
             mPassiveSkill.incCharIdx();
         } else {
             u32 held = pad->mPad.mPressedButtonFlags;
-            if ((held & 0x00200000) != 0) {
+            if ((held & PAD_INPUT_FLAG_CLASSIC_A) != 0) {
                 mPassiveSkill.handleInput();
-            } else if ((held & 0x00400000) != 0) {
+            } else if ((held & PAD_INPUT_FLAG_CLASSIC_B) != 0) {
                 advanceState();
-            } else if ((turbo & 0x8004) != 0) {
+            } else if ((turbo & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0) {
                 mPassiveSkill.cursorDown();
-            } else if (((turbo & 0x00010000) | (turbo & 0x00000008)) != 0) {
+            } else if (((turbo & PAD_INPUT_FLAG_LSTICK_DOWN) | (turbo & PAD_INPUT_FLAG_DOWN)) != 0) {
                 mPassiveSkill.cursorUp();
-            } else if ((turbo & 0x2001) != 0) {
+            } else if ((turbo & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0) {
                 mPassiveSkill.cursorRight();
-            } else if ((turbo & 0x4002) != 0) {
+            } else if ((turbo & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0) {
                 mPassiveSkill.cursorLeft();
-            } else if ((held & 0x00000400) != 0) {
+            } else if ((held & PAD_INPUT_FLAG_MINUS) != 0) {
                 tryOpen();
-            } else if ((held & 0x10000000) != 0) {
+            } else if ((held & PAD_INPUT_FLAG_CLASSIC_ZR) != 0) {
                 mPassiveSkill.confirmAcquire();
-            } else if ((held & 0x00800000) != 0) {
+            } else if ((held & PAD_INPUT_FLAG_CLASSIC_X) != 0) {
                 confirm();
             }
         }
     } else {
         // -- Wii chain --
         mPassiveSkill.setArrowsVisible(0);
-        if ((pad->mPad.mHeldButtonFlags & 0x00001000) != 0 && getPartyCount() > 1 &&
+        if ((pad->mPad.mHeldButtonFlags & PAD_INPUT_FLAG_FS_Z) != 0 && getPartyCount() > 1 &&
             mPassiveSkill.isSysWinOrChoice() == 0) {
             if (mIdleTimer > 1.0f) {
                 playUISound(2);
@@ -197,32 +197,32 @@ void CMenuPassiveSkill::dispatchInput() {
             mIdleTimer = 0.0f;
             mPassiveSkill.setArrowsVisible(1);
             u32 turboNow = pad->mTurboPressButtonFlags;
-            if ((turboNow & 0x2001) != 0) {
+            if ((turboNow & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0) {
                 mPassiveSkill.decCharIdx();
-            } else if ((turboNow & 0x4002) != 0) {
+            } else if ((turboNow & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0) {
                 mPassiveSkill.incCharIdx();
             }
         } else {
             u32 held = pad->mPad.mPressedButtonFlags;
-            if ((held & 0x00000010) != 0) {
+            if ((held & PAD_INPUT_FLAG_CORE_A) != 0) {
                 mPassiveSkill.handleInput();
-            } else if ((held & 0x00000020) != 0) {
+            } else if ((held & PAD_INPUT_FLAG_CORE_B) != 0) {
                 advanceState();
             } else {
                 u32 turbo = pad->mTurboPressButtonFlags;
-                if ((turbo & 0x8004) != 0) {
+                if ((turbo & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0) {
                     mPassiveSkill.cursorDown();
-                } else if (((turbo & 0x00010000) | (turbo & 0x00000008)) != 0) {
+                } else if (((turbo & PAD_INPUT_FLAG_LSTICK_DOWN) | (turbo & PAD_INPUT_FLAG_DOWN)) != 0) {
                     mPassiveSkill.cursorUp();
-                } else if ((turbo & 0x2001) != 0) {
+                } else if ((turbo & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0) {
                     mPassiveSkill.cursorRight();
-                } else if ((turbo & 0x4002) != 0) {
+                } else if ((turbo & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0) {
                     mPassiveSkill.cursorLeft();
-                } else if ((held & 0x00000040) != 0) {
+                } else if ((held & PAD_INPUT_FLAG_1) != 0) {
                     tryOpen();
-                } else if ((held & 0x00000080) != 0) {
+                } else if ((held & PAD_INPUT_FLAG_2) != 0) {
                     mPassiveSkill.confirmAcquire();
-                } else if ((held & 0x00000400) != 0) {
+                } else if ((held & PAD_INPUT_FLAG_MINUS) != 0) {
                     confirm();
                 }
             }

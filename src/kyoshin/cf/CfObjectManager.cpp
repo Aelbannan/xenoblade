@@ -63,12 +63,12 @@ CFlag32 gEventSequenceFlags;
 u32 sBecListNodeCount;
 
 // Range in which enemies are shown.
-void setMapDispRange(float a) {
-    double d = (double)a;
+void setMapDispRange(float range) {
+    double d = (double)range;
     float sq = (float)d;
-    sNpcReleaseR = a;
+    sNpcReleaseR = range;
     sq = sq * sq;
-    sCurEneDispR = a;
+    sCurEneDispR = range;
     sCurEneDispRSq = sq;
     sCurEneReleaseH = sEneReleaseH;
     sCurNpcReleaseRSq = sq;
@@ -319,7 +319,7 @@ void CfObjectManager::updateManagers() {
     cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
     if (CfRes_isInRealtimeEvent()) {
         cf::CfPopManager::requestScan(1);
-        cf::CfGameManager::disableGameFlag(0x80000000);
+        cf::CfGameManager::disableGameFlag(GAME_FLAG_MINING);
         mPopReadyWait = 0;
         return;
     }
@@ -330,13 +330,13 @@ void CfObjectManager::updateManagers() {
     if (cf::CfGameManager::isSceneLoading() != 0) {
         return;
     }
-    if (testResInfoFlag(0x04000000)) {
+    if (testResInfoFlag(PAUSE_FLAG_TIME_SKIP)) {
         return;
     }
     updateGimmickGlobal();
     if (cf::CfGameManager::isEventStarted()) {
         cf::CfPopManager::requestScan(1);
-        cf::CfGameManager::disableGameFlag(0x80000000);
+        cf::CfGameManager::disableGameFlag(GAME_FLAG_MINING);
         mPopReadyWait = 0;
         return;
     }
@@ -676,7 +676,7 @@ cf::CfObject* CfObjectManager::createObject(u32 mask, const CfSpawnRecord* recor
         break;
     }
 
-    if (gmGameFlags & 0x40000) {
+    if (gmGameFlags & GAME_FLAG_EVENT_STARTED) {
         mask |= cf::CfObject::KIND_EVENT;
     }
     if (obj != NULL) {
@@ -1061,12 +1061,12 @@ s32 killFallenEnemy(cf::CfObjectEne* obj) {
 // unloaded. Nothing is loaded while mPurgeTimer runs.
 void CfObjectManager::loadNearestObjects(ShownObjectList* buf) {
     std::sort(buf->begin(), buf->end(), cmpSortValue);
-    testResInfoFlag(0x10);
-    testResInfoFlag(0x40);
+    testResInfoFlag(PAUSE_FLAG_WAIT_POP);
+    testResInfoFlag(PAUSE_FLAG_LOW_MEMORY);
     if (getGimmickGlobal() != 0) {
         getGimmickGlobal()->isLockActive();
     }
-    testResInfoFlag(0x20);
+    testResInfoFlag(PAUSE_FLAG_WAIT_NEAR_POP);
     bool hasVal = mPurgeTimer != 0;
     bool lateFlag = gflagGateMask8() != 0 && cf::CfPopManager::getLoadState() >= 4;
     u32 count = 0;
@@ -1126,13 +1126,13 @@ void CfObjectManager::collectShownObjects(cf::CfObjectMove* anchor, reslist<cf::
     cf::CfGameManager::isInBattle();
 
     int gFlag20 = gflagHasMask(0x20);
-    int camFlag = cf::CfGameManager::isGlobalCamFlagSet(0x02000000) != 0;
+    int camFlag = cf::CfGameManager::isGlobalCamFlagSet(GAME_FLAG_REALTIME_EVENT) != 0;
     gflagNandMask(0x20);
-    int resFlag10 = testResInfoFlag(0x10) != 0;
-    int resFlag40 = testResInfoFlag(0x40) != 0;
+    int resFlag10 = testResInfoFlag(PAUSE_FLAG_WAIT_POP) != 0;
+    int resFlag40 = testResInfoFlag(PAUSE_FLAG_LOW_MEMORY) != 0;
     int lockActive = getGimmickGlobal() != 0 ? getGimmickGlobal()->isLockActive() : 0;
     int scaleBase = isShortRange();
-    int resFlag20 = testResInfoFlag(0x20) != 0;
+    int resFlag20 = testResInfoFlag(PAUSE_FLAG_WAIT_NEAR_POP) != 0;
     int eventRunning = cf::CfGameManager::isEventRunning();
 
     // After more than four frames under these flags, start the ten frame
@@ -1151,7 +1151,8 @@ void CfObjectManager::collectShownObjects(cf::CfObjectMove* anchor, reslist<cf::
             mPurgeTimer = 0;
         } else if (mPurgeTimer >= 8) {
             bool sub = false;
-            if (cf::CfGameManager::isEventRunning() != 0 && testResInfoFlag(0x30) != 0) {
+            if (cf::CfGameManager::isEventRunning() != 0 &&
+                testResInfoFlag(PAUSE_FLAG_WAIT_POP | PAUSE_FLAG_WAIT_NEAR_POP) != 0) {
                 sub = true;
             }
             cf::CfRes::tryUpdateLowGrid(sub);
@@ -1276,7 +1277,7 @@ void CfObjectManager::collectShownObjects(cf::CfObjectMove* anchor, reslist<cf::
 
             // Fade the model out over the last two units of its range.
             if (obj->testObjectFlags(cf::CfObject::OBJ_FADE_IN | cf::CfObject::OBJ_FADE_OUT) == 0 && obj->testObjectFlags(cf::CfObject::OBJ_VISIBLE) != 0 &&
-                cf::CfGameManager::isGlobalCamFlagSet(0x09800000) == 0) {
+                cf::CfGameManager::isGlobalCamFlagSet(GAME_MASK_TALK) == 0) {
                 float remaining = fadeRange - dist;
                 if (gFlag20 != 0 && obj->isEneKind() != 0 && obj->isReady() != 0) {
                     obj->fadeIn(20.0f);
@@ -1350,8 +1351,8 @@ int cmpSortValue(const SortEntry& a, const SortEntry& b) {
 
 // Remove the enemies that do not belong to the current time of day.
 void CfObjectManager::removeByPopTime(reslist<cf::CfObject*>* list) {
-    int big = testResInfoFlag(0x04000000) != 0;
-    int small = testResInfoFlag(0x100) != 0;
+    int big = testResInfoFlag(PAUSE_FLAG_TIME_SKIP) != 0;
+    int small = testResInfoFlag(PAUSE_FLAG_CLOCK_BACK) != 0;
     if (cf::CfGameManager::isSceneLoading() == 0 || big != 0) {
         if (small == 0) {
         s32 ctx = getClockTimeOfDay();
@@ -1378,8 +1379,8 @@ void CfObjectManager::removeByPopTime(reslist<cf::CfObject*>* list) {
 }
 
 // Work out the range objects are shown in for the position of the player.
-void CfObjectManager::updateDispRange(cf::CfObjectMove* arg) {
-    if (arg == 0) return;
+void CfObjectManager::updateDispRange(cf::CfObjectMove* player) {
+    if (player == 0) return;
     if (cf::CfGameManager::isSceneLoading() != 0) return;
     if (gflagHasMask(2) == 0) {
     removeByPopTime(&mEneList);
@@ -1398,9 +1399,9 @@ void CfObjectManager::updateDispRange(cf::CfObjectMove* arg) {
     }
     if (result == 0) {
         ShownObjectList buf;
-        collectShownObjects(arg, &mEneList,
+        collectShownObjects(player, &mEneList,
                       &buf, sCurEneDispR);
-        collectShownObjects(arg, &mNpcList,
+        collectShownObjects(player, &mNpcList,
                       &buf, sNpcReleaseR);
         loadNearestObjects(&buf);
     }
@@ -1427,7 +1428,7 @@ void CfObjectManager::hideInArea(cf::CfObject* partner,
     while (it != list->end()) {
         cf::CfObject* obj = *it;
         it++;
-        if (obj->isEventObject() == 0 && cf::CfGameManager::isGlobalCamFlagSet(0x1000000) == 0) {
+        if (obj->isEventObject() == 0 && cf::CfGameManager::isGlobalCamFlagSet(GAME_FLAG_TALK_EVENT) == 0) {
             bool apply = true;
             if (flag == 0) {
                 // Level gate: only boost objects above the zero level.
@@ -1756,15 +1757,15 @@ void detachEffectResource(void* bound) {
 }
 
 // Release the resource of every enemy and NPC with this resource number.
-void releaseResBySerial(s32 arg) {
-    if (arg < 0) {
+void releaseResBySerial(s32 serial) {
+    if (serial < 0) {
         return;
     }
     for (s32 i = 0; i < 2; i++) {
         reslist<cf::CfObject*>* list = i != 0 ? getNpcObjList() : getEneObjList();
         for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); it++) {
             cf::CfObjectMove* object = static_cast<cf::CfObjectMove*>(*it);
-            if (arg == object->getResEntrySerial()) {
+            if (serial == object->getResEntrySerial()) {
                 object->releaseRes();
             }
         }
@@ -1799,11 +1800,11 @@ s32 CfObjectManager::updateAreas(cf::CfObjectMove* arg) {
     bool inTown = false;
     bool onLandmark = false;
 
-    bool realtimeEvent = gmTestGameFlags(0x02000400);
-    bool eventStarted = gmTestGameFlags(0x00040000);
-    bool eligible = (gmGameFlags & 0x00400000) != 0 || eventStarted || realtimeEvent;
+    bool realtimeEvent = gmTestGameFlags(GAME_MASK_REALTIME_EVENT);
+    bool eventStarted = gmTestGameFlags(GAME_FLAG_EVENT_STARTED);
+    bool eligible = (gmGameFlags & GAME_FLAG_EVENT) != 0 || eventStarted || realtimeEvent;
     bool wasInTown = cf::CfGameManager::testGameFlagBit(6);
-    bool gateBits = (gmGameFlags & 0x00080004) != 0;
+    bool gateBits = (gmGameFlags & (GAME_FLAG_MAP_JUMP | GAME_FLAG_GIMMICK_JUMP)) != 0;
 
     u32 sceneActive = gm->isSceneActive();
     u32 readyForInput = gm->isSceneReadyForInput();
@@ -1811,7 +1812,7 @@ s32 CfObjectManager::updateAreas(cf::CfObjectMove* arg) {
     if (arg == 0 || !arg->isReady()) {
         return 0;
     }
-    if ((gmGameFlags & 0x80) == 0) {
+    if ((gmGameFlags & GAME_FLAG_FIELD_READY) == 0) {
         return 0;
     }
     if (gateBits) {
@@ -1931,8 +1932,8 @@ s32 CfObjectManager::updateAreas(cf::CfObjectMove* arg) {
                         cf::CfGameManager::preloadEvent(lo, hi, id);
                         eventPreload = true;
                     } else if (ty == cf::CfObjectColl::AREA_MAP_PRELOAD && !realtimeEvent && !eventStarted) {
-                        if (!gmGameFlags.test(0x400) && !eventPreload && !inAttrArea &&
-                            !gmGameFlags.test(0x20)) {
+                        if (!gmGameFlags.test(GAME_FLAG_EVENT_SEQUENCE) && !eventPreload && !inAttrArea &&
+                            !gmGameFlags.test(GAME_FLAG_EVENT_PRELOADED)) {
                             cf::CfRes::runUpdatePipeline();
                             cf::CfGameManager::preloadMap(lo, hi, 0);
                             preloading = true;
@@ -1942,7 +1943,7 @@ s32 CfObjectManager::updateAreas(cf::CfObjectMove* arg) {
                         cf::CfGameManager::jumpMapFromField(lo, hi, &out30, item->mNames[0].c_str(),
                                                             item->mJumpYaw);
                     } else if (ty == cf::CfObjectColl::AREA_WARP && !realtimeEvent && !eventStarted) {
-                        if (!isTboxInArea(item) && (gmGameFlags & 0x00200000) == 0) {
+                        if (!isTboxInArea(item) && (gmGameFlags & GAME_FLAG_TBOX_OPENING) == 0) {
                             ml::CVec3 out24 = item->getLerpPos();
                             float fv = item->mJumpYaw;
                             cf::CfGameManager::jumpMapWithEffect(
@@ -1977,21 +1978,21 @@ s32 CfObjectManager::updateAreas(cf::CfObjectMove* arg) {
         fired = true;
     }
     if (!fired) {
-        gmPauseFlags &= ~0x400;
+        gmPauseFlags &= ~PAUSE_FLAG_PARTY_PRELOADED;
     }
     if (!onLandmark && !eligible && sceneActive == 0) {
         cf::CfGameManager::setLastLandmarkId(0);
     }
     if (!preloading) {
-        gmGameFlags &= ~0x10;
+        gmGameFlags &= ~GAME_FLAG_MAP_PRELOADED;
     }
     if (!eventPreload) {
-        gmGameFlags &= ~0x20;
+        gmGameFlags &= ~GAME_FLAG_EVENT_PRELOADED;
     }
     if (!inTown) {
         gm->stopAreaScript();
         if (wasInTown) {
-            gmGameFlags |= 8;
+            gmGameFlags |= GAME_FLAG_RESTART_BGM;
         }
     }
     return inArea;
@@ -2100,7 +2101,7 @@ void CfObjectManager::updateObjects(cf::CfObjectMove* arg, int other) {
     }
     if (instField != 0) {
         if (cf::CfGameManager::isSceneLoading() == 0 &&
-            (gmPauseFlags & 0x4000000) == 0) {
+            (gmPauseFlags & PAUSE_FLAG_TIME_SKIP) == 0) {
             instField->tickIfFlagged();
         }
     }
@@ -2216,10 +2217,10 @@ cf::CfObjectActor* findEneByDataId(s32 id) {
 
 // Whether every enemy that should be there is loaded. Only the third such call returns true.
 int isPopReady() {
-    if ((gmGameFlags & 0x400000) != 0) {
+    if ((gmGameFlags & GAME_FLAG_EVENT) != 0) {
         cf::CfRes::tryUpdateFlaggedGrid();
     }
-    if ((gmPauseFlags & 0x10) != 0 && gflagGateMask8() != 0) {
+    if ((gmPauseFlags & PAUSE_FLAG_WAIT_POP) != 0 && gflagGateMask8() != 0) {
         return 0;
     }
     CfObjectManager* inst = CfObjectManager::getInstance();
@@ -2270,8 +2271,8 @@ int isPopReady() {
 s32 isNearPopReady() {
     s32 mgr = gflagGateMask8();
     CfObjectManager* inst = CfObjectManager::getInstance();
-    // Loading may be skipped while gmPauseFlags has 0x40.
-    if ((gmPauseFlags & 0x40) != 0 && mgr == 0 && inst->mPurgeTimer == 0) {
+    // Loading may be skipped without room for a file.
+    if ((gmPauseFlags & PAUSE_FLAG_LOW_MEMORY) != 0 && mgr == 0 && inst->mPurgeTimer == 0) {
         return 1;
     }
     float dt = getPlayClockRate();
@@ -2434,7 +2435,7 @@ cf::CfObject* gmCreateObjectFromTokens(u32 resA, u32 resB, cf::CfObjectImpl* imp
 // Turn the red monochrome display of every model on or off.
 void gmSetMono(u32 enable) {
     CfEnumListHolder holder;
-    holder.get()->startEnumObjects(0x408, 0);
+    holder.get()->startEnumObjects(cf::CfObjEnumList::ENUM_MAP | cf::CfObjEnumList::ENUM_OBJ, 0);
     for (u32 i = 0; i < holder.get()->getObjCount(); i++) {
         cf::CfObject* obj = findObjectById(holder.get()->getObjectIdAt(i));
         cf::CfObjectModel* model = dynamic_cast<cf::CfObjectModel*>(obj);

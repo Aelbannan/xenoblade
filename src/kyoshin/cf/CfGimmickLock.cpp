@@ -108,7 +108,7 @@ cf::CfGimmickLock::~CfGimmickLock() {
 
 void cf::CfGimmickLock::update() {
     int flag = 1;
-    if ((gGimmickPartyFlags & 0x4) != 0 && (gmGameFlags & 0x10000000) == 0) {
+    if ((gGimmickPartyFlags & 0x4) != 0 && (gmGameFlags & GAME_FLAG_VOICE_EVENT) == 0) {
         flag = 0;
     } else if (mStoryMax != 0) {
         u32 count = cf::CfGameManager::getStoryProgress();

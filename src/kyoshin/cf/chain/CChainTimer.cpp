@@ -309,8 +309,8 @@ void cf::CChainState::setActive(int val) {
     }
 }
 
-// Gives p1's order to p2: p2 may use one art against object `p3`.
-int cf::CChainState::start(cf::CfObjectActor* p1, cf::CfObjectActor* p2, u32 p3) {
+// Gives the order of `caller` to `actor`, who may use one art against object `targetId`.
+int cf::CChainState::start(cf::CfObjectActor* caller, cf::CfObjectActor* actor, u32 targetId) {
     int ok;
     if (mState != 0) {
         ok = 0;
@@ -333,11 +333,11 @@ int cf::CChainState::start(cf::CfObjectActor* p1, cf::CfObjectActor* p2, u32 p3)
     if (ok == 0) return 0;
 
     mState = 1;
-    mCaller = p1;
-    mActor = p2;
-    mTargetId = p3;
+    mCaller = caller;
+    mActor = actor;
+    mTargetId = targetId;
     visionSharedStateFlags |= 1;
-    mChainTime.start((p1->mKindFlags >> 1) & 1);
+    mChainTime.start((caller->mKindFlags >> 1) & 1);
     mChainTime.mTimeScale = 0.0f;
     mChainTime.mShowEffect = 1;
     mChainTime.mIsChanged = 1;

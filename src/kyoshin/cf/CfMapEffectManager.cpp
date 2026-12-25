@@ -179,7 +179,7 @@ void CfMapEffectManager::updateSceneEffect() {
 void CfMapEffectManager::updateRow(int index, BdatHeader* bdat) {
     // While effects are suppressed, only switch off an existing effect whose
     // row asks to be erased.
-    if (gmGameFlags & 0x2000400) {
+    if (gmGameFlags & GAME_MASK_REALTIME_EVENT) {
         BdatValue erase = getBdatStringColumnValue(bdat, "erase", index);
         if (erase.b != 0) {
             CfObjectEff* obj = mEffects[index];
@@ -401,15 +401,15 @@ void CfMapEffectManager::setMono(int flag) {
     }
 }
 
-void CfMapEffectManager::setVisible(int arg) {
+void CfMapEffectManager::setVisible(int isVisible) {
     if (sInstance == 0) return;
     for (int i = 0; i < 0x24; i++) {
         CfObjectEff* obj = sInstance->mEffects[i];
         if (obj != 0) {
-            obj->setVisible(arg);
+            obj->setVisible(isVisible);
         }
     }
-    sInstance->mVisible = arg;
+    sInstance->mVisible = isVisible;
 }
 
 // Forgets an effect that ends.

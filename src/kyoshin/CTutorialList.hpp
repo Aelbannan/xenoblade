@@ -51,7 +51,7 @@ public:
     void refreshRowTexts();
     void toggleSortMenu(); // name-guess
     int isSortMenuOpen();
-    void closeSortMenu(int arg); // name-guess
+    void closeSortMenu(int isSilent); // name-guess
     void applySort(); // name-guess
     int getKeyHelpId();
     void stepIn();

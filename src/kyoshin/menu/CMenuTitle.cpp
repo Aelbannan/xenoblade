@@ -83,7 +83,9 @@ void CMenuTitle::stateOnAnimDone4() {
 void CMenuTitle::statePollPress() {
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
 
-    u32 mask = (cf::CfGameManager::isClassicController(-1) != 0) ? 0x1fe0060fU : 0x1effU;
+    u32 mask = (cf::CfGameManager::isClassicController(-1) != 0)
+                   ? PAD_INPUT_FLAG_CLASSIC_ALL | PAD_INPUT_FLAG_DPAD | PAD_INPUT_FLAG_PLUS | PAD_INPUT_FLAG_MINUS
+                   : PAD_INPUT_FLAG_CORE_ALL;
     if (pad->mPad.mPressedButtonFlags & mask) {
         mState = 5;
         mTitle.decideAnyKey();
@@ -96,8 +98,8 @@ void CMenuTitle::stateAdvanceProgress() {
     if (mTitle.isIdle() == 0) {
         cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
         u32 mask = (cf::CfGameManager::isClassicController(-1) != 0)
-                       ? 0x1fe0060fU
-                       : 0x1effU;
+                       ? PAD_INPUT_FLAG_CLASSIC_ALL | PAD_INPUT_FLAG_DPAD | PAD_INPUT_FLAG_PLUS | PAD_INPUT_FLAG_MINUS
+                       : PAD_INPUT_FLAG_CORE_ALL;
         if (pad->mPad.mPressedButtonFlags & mask) {
             mTitle.skipIn();
         }
@@ -134,15 +136,15 @@ void CMenuTitle::stateHandleInput() {
             pressed = pad->mPad.mPressedButtonFlags;
             trigger1 = (pressed >> 21) & 1;
             trigger2 = (pressed >> 22) & 1;
-            dirButton = !!(turbo & 0x8004);
-            cancelButton = !!(turbo & 0x10008);
+            dirButton = !!(turbo & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP));
+            cancelButton = !!(turbo & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN));
         } else {
             turbo = pad->mTurboPressButtonFlags;
             pressed = pad->mPad.mPressedButtonFlags;
             trigger1 = (pressed >> 4) & 1;
             trigger2 = (pressed >> 5) & 1;
-            dirButton = !!(turbo & 0x8004);
-            cancelButton = !!(turbo & 0x10008);
+            dirButton = !!(turbo & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP));
+            cancelButton = !!(turbo & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN));
         }
 
         if (trigger1 != 0) {

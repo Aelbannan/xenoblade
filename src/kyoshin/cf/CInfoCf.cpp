@@ -40,7 +40,10 @@ void CInfoCf::refreshSettings() {
     u32 gameFlags = mGameFlags;
     mPreloadSize = size;
     mFlags = flags;
-    if ((gameFlags & 0x30800) == 0x30800 && (gameFlags & 0x65000004) == 0) {
+    if ((gameFlags & (GAME_FLAG_MAP_SET_UP | GAME_FLAG_INITIALIZED | GAME_FLAG_MAP_ENTERED)) ==
+            (GAME_FLAG_MAP_SET_UP | GAME_FLAG_INITIALIZED | GAME_FLAG_MAP_ENTERED) &&
+        (gameFlags & (GAME_FLAG_MAP_JUMP | GAME_FLAG_TALK_EVENT | GAME_FLAG_VISION_EVENT | GAME_FLAG_BIT_29 |
+                      GAME_FLAG_TIME_STOP)) == 0) {
         mFlags = flags | FLAG_CAN_START;
     }
 }

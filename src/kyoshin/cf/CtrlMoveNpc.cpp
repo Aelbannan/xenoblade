@@ -129,7 +129,7 @@ int isNpcRowUsable(u32 idx, const char* questCol, const char* questMinCol, const
     BdatHeader* bdat = ::cf::CfBdat::spCurMapLodListFileData;
     BdatValue erase = getBdatStringColumnValue(bdat, "erase", idx);
     int erased = erase.b;
-    if ((gmGameFlags & (0x02000000u | 0x400u)) && erased != 0) {
+    if ((gmGameFlags & GAME_MASK_REALTIME_EVENT) && erased != 0) {
         return 0;
     }
 

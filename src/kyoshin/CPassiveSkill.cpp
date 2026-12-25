@@ -90,12 +90,12 @@ void UI::CPassiveSkillCur::startOpenAnim() {
 }
 
 // Shows only the cursor frame with this number; 0xFF hides both.
-void UI::CPassiveSkillCur::syncSlotPanes(u8 arg) {
+void UI::CPassiveSkillCur::syncSlotPanes(u8 frame) {
     const char* names[2] = {"nul_curs00", "nul_curs01"};
     for (u8 i = 0; i < 2; i++) {
         nw4r::lyt::Pane* pane =
             mpLayout->GetRootPane()->FindPaneByName(names[i], true);
-        pane->SetVisible(i == arg);
+        pane->SetVisible(i == frame);
     }
 }
 // After the opening animation, hides the cursor and goes back to the loop.

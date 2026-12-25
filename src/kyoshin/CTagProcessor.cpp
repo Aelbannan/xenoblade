@@ -417,15 +417,15 @@ nw4r::ut::TagProcessorBase<wchar_t>::Operation ITagCode::CalcRect(nw4r::ut::Rect
 
 // Prepares a message: drops the line break at its start and replaces every <name=value> by the short form that its
 // class writes. Unknown tags are dropped. Returns the buffer.
-wchar_t* CTagProcessorBase::Proc(const wchar_t* src, u32 c, f32 a, f32 b) {
+wchar_t* CTagProcessorBase::Proc(const wchar_t* src, u32 speakerId, f32 margin, f32 b) {
     int count;
     wchar_t bigbuf[0x400];
     wchar_t scratchA[0x80];
     wchar_t* tokens[16];
     memcpy(mBuf, src, 0x800);
-    mSpeakerId = c;
+    mSpeakerId = speakerId;
     wchar_t* p = (wchar_t*)mBuf;
-    mMargin = a;
+    mMargin = margin;
     field_80c = b;
     mReadPos = 0;
     while (*p != 0) {
@@ -637,9 +637,10 @@ int CTagProcessor::stepMessage(nw4r::lyt::TextBox* textBox,
                         CPad* pad = cf::CfGameManager::getCurrentPad();
                         bool pressed;
                         if (cf::CfGameManager::isClassicController(-1) != 0) {
-                            pressed = (pad->mPressedButtonFlags & 0x600000) != 0;
+                            pressed = (pad->mPressedButtonFlags & (PAD_INPUT_FLAG_CLASSIC_A |
+                                    PAD_INPUT_FLAG_CLASSIC_B)) != 0;
                         } else {
-                            pressed = (pad->mPressedButtonFlags & 0x30) != 0;
+                            pressed = (pad->mPressedButtonFlags & (PAD_INPUT_FLAG_CORE_A | PAD_INPUT_FLAG_CORE_B)) != 0;
                         }
                         if (pressed) {
                             mWaitTimer = 0.0f;
@@ -932,13 +933,13 @@ int CTagProcessor::stepMessage(nw4r::lyt::TextBox* textBox,
                     bool up;
                     bool down;
                     if (cf::CfGameManager::isClassicController(-1) != 0) {
-                        decide = (pad->mPad.mPressedButtonFlags & 0x200000) != 0;
-                        up = (pad->mTurboPressButtonFlags & 0x8004) != 0;
-                        down = (pad->mTurboPressButtonFlags & 0x10008) != 0;
+                        decide = (pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_CLASSIC_A) != 0;
+                        up = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
+                        down = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
                     } else {
-                        decide = (pad->mPad.mPressedButtonFlags & 0x10) != 0;
-                        up = (pad->mTurboPressButtonFlags & 0x8004) != 0;
-                        down = (pad->mTurboPressButtonFlags & 0x10008) != 0;
+                        decide = (pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_CORE_A) != 0;
+                        up = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
+                        down = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
                     }
                     mSelectInputTimer++;
                     if (decide) {
@@ -1128,10 +1129,10 @@ static inline int getLengthCharCount(int count) { // name-guess
 }
 
 // Lays out a page: either the given text or the message from the read position
-// up to code 0, 3 or 4. a is the text, b the window and c the name plate, which
+// up to code 0, 3 or 4. The window goes around the text; the name plate
 // goes on the window's top left corner.
-void CTagProcessor::renderPage(nw4r::lyt::TextBox* a, nw4r::lyt::TextBox* b,
-                   nw4r::lyt::TextBox* c, const wchar_t* text) {
+void CTagProcessor::renderPage(nw4r::lyt::TextBox* textBox, nw4r::lyt::TextBox* window,
+                   nw4r::lyt::TextBox* namePlate, const wchar_t* text) {
     wchar_t buf[0x400];
     memset(buf, 0, sizeof(buf));
     if (text == NULL) {
@@ -1183,19 +1184,19 @@ void CTagProcessor::renderPage(nw4r::lyt::TextBox* a, nw4r::lyt::TextBox* b,
         wcscpy(buf, text);
     }
 
-    a->SetString(buf, 0);
-    a->SetLineSpace(2.0f);
+    textBox->SetString(buf, 0);
+    textBox->SetLineSpace(2.0f);
 
-    nw4r::lyt::Size meas = TagProcMeasureText(a, buf);
+    nw4r::lyt::Size meas = TagProcMeasureText(textBox, buf);
     meas.height = 16.0f * meas.height;
     nw4r::lyt::Size box = meas;
     box.height += 112.0f;
     nw4r::lyt::Size name;
-    if (c != NULL) {
+    if (namePlate != NULL) {
         wchar_t str[0x80];
         memset(str, 0, sizeof(str));
-        wcscpy(str, c->GetStringBuffer());
-        name = measureText(c, str);
+        wcscpy(str, namePlate->GetStringBuffer());
+        name = measureText(namePlate, str);
         if (box.width < 44.0f + name.width) {
             box.width = 44.0f + name.width;
         }
@@ -1206,27 +1207,27 @@ void CTagProcessor::renderPage(nw4r::lyt::TextBox* a, nw4r::lyt::TextBox* b,
     } else if (box.width >= 432.0f) {
         box.width = 440.0f;
     }
-    b->SetSize(box);
+    window->SetSize(box);
 
-    nw4r::math::VEC3 pos = b->GetTranslate();
+    nw4r::math::VEC3 pos = window->GetTranslate();
     pos.y -= 6.0f;
-    a->SetTranslate(pos);
-    a->SetSize(meas);
-    a->FreeStringBuffer();
-    a->AllocStringBuffer(0x400);
+    textBox->SetTranslate(pos);
+    textBox->SetSize(meas);
+    textBox->FreeStringBuffer();
+    textBox->AllocStringBuffer(0x400);
 
-    if (c != NULL) {
-        nw4r::math::VEC3 trans = a->GetTranslate();
-        nw4r::lyt::Size paneSize = a->GetSize();
-        trans = b->GetTranslate();
-        paneSize = b->GetSize();
-        c->SetTranslate(trans);
-        trans = c->GetTranslate();
-        paneSize = c->GetSize();
-        c->SetSize(nw4r::lyt::Size(name.width, paneSize.height));
-        name = c->GetSize();
-        trans = b->GetTranslate();
-        box = b->GetSize();
+    if (namePlate != NULL) {
+        nw4r::math::VEC3 trans = textBox->GetTranslate();
+        nw4r::lyt::Size paneSize = textBox->GetSize();
+        trans = window->GetTranslate();
+        paneSize = window->GetSize();
+        namePlate->SetTranslate(trans);
+        trans = namePlate->GetTranslate();
+        paneSize = namePlate->GetSize();
+        namePlate->SetSize(nw4r::lyt::Size(name.width, paneSize.height));
+        name = namePlate->GetSize();
+        trans = window->GetTranslate();
+        box = window->GetSize();
         // Put the name plate on the window's top-left corner.
         trans.x -= box.width / 2.0f;
         trans.y += box.height / 2.0f;
@@ -1234,7 +1235,7 @@ void CTagProcessor::renderPage(nw4r::lyt::TextBox* a, nw4r::lyt::TextBox* b,
         trans.y -= name.height / 2.0f;
         trans.x += 46.0f;
         trans.y -= 44.0f;
-        c->SetTranslate(trans);
+        namePlate->SetTranslate(trans);
     }
 }
 
@@ -1287,13 +1288,13 @@ nw4r::lyt::Size CTagProcessor::measureText(nw4r::lyt::TextBox* textbox, const wc
 }
 
 // Shows the next page of the message from its start.
-void CTagProcessor::resetPage(nw4r::lyt::Pane* a,
-                   nw4r::lyt::Pane* b, nw4r::lyt::Pane* c) {
-    nw4r::lyt::TextBox* tb = static_cast<nw4r::lyt::TextBox*>(a);
+void CTagProcessor::resetPage(nw4r::lyt::Pane* textBox,
+                   nw4r::lyt::Pane* window, nw4r::lyt::Pane* namePlate) {
+    nw4r::lyt::TextBox* tb = static_cast<nw4r::lyt::TextBox*>(textBox);
     tb->FreeStringBuffer();
     tb->AllocStringBuffer(0x400);
     mReadPos++;
-    renderPage(static_cast<nw4r::lyt::TextBox*>(a), static_cast<nw4r::lyt::TextBox*>(b), static_cast<nw4r::lyt::TextBox*>(c), 0);
+    renderPage(static_cast<nw4r::lyt::TextBox*>(textBox), static_cast<nw4r::lyt::TextBox*>(window), static_cast<nw4r::lyt::TextBox*>(namePlate), 0);
     mShownCount = 0;
 }
 
@@ -1389,9 +1390,9 @@ int CTagProcessorSE::stepMessage(nw4r::lyt::TextBox* textBox) {
                 CPad* pad = cf::CfGameManager::getCurrentPad();
                 bool pressed;
                 if (cf::CfGameManager::isClassicController(-1) != 0) {
-                    pressed = (pad->mPressedButtonFlags & 0x600000) != 0;
+                    pressed = (pad->mPressedButtonFlags & (PAD_INPUT_FLAG_CLASSIC_A | PAD_INPUT_FLAG_CLASSIC_B)) != 0;
                 } else {
-                    pressed = (pad->mPressedButtonFlags & 0x30) != 0;
+                    pressed = (pad->mPressedButtonFlags & (PAD_INPUT_FLAG_CORE_A | PAD_INPUT_FLAG_CORE_B)) != 0;
                 }
                 if (pressed) {
                     mWaitTimer = 0.0f;

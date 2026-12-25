@@ -76,7 +76,7 @@ void CMenuGCItem::Term() {
  * drive the 4-state FSM and refresh the bg / help bar / item grid each frame. */
 void CMenuGCItem::Move() {
     CTaskGame::getInstance();
-    if (CTaskGame::isExiting() || (gmPauseFlags & 0x200000))
+    if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING))
         return;
 
     switch (mState) {
@@ -113,7 +113,7 @@ void CMenuGCItem::Move() {
 
 void CMenuGCItem::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
-    if (CTaskGame::isExiting() || (gmPauseFlags & 0x200000))
+    if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING))
         return;
     if (isMenuEnabled() == 0) return;
 
@@ -146,19 +146,21 @@ void CMenuGCItem::HandlePhase2() {
     if (cf::CfGameManager::isClassicController(-1) != 0) {
         confirm = (pad->mPad.mPressedButtonFlags >> 21) & 1;
         cancel = (pad->mPad.mPressedButtonFlags >> 22) & 1;
-        left = (pad->mTurboPressButtonFlags & 0x8004) != 0;
-        right = ((pad->mTurboPressButtonFlags & 0x10000) | (pad->mTurboPressButtonFlags & 0x8)) != 0;
-        down = (pad->mTurboPressButtonFlags & 0x2001) != 0;
-        up = (pad->mTurboPressButtonFlags & 0x4002) != 0;
+        left = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
+        right = ((pad->mTurboPressButtonFlags & PAD_INPUT_FLAG_LSTICK_DOWN) |
+                (pad->mTurboPressButtonFlags & PAD_INPUT_FLAG_DOWN)) != 0;
+        down = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0;
+        up = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0;
         sort = (pad->mPad.mPressedButtonFlags >> 24) & 1;
         tick = (pad->mPad.mPressedButtonFlags >> 9) & 1;
     } else {
         confirm = (pad->mPad.mPressedButtonFlags >> 4) & 1;
         cancel = (pad->mPad.mPressedButtonFlags >> 5) & 1;
-        left = (pad->mTurboPressButtonFlags & 0x8004) != 0;
-        right = ((pad->mTurboPressButtonFlags & 0x10000) | (pad->mTurboPressButtonFlags & 0x8)) != 0;
-        down = (pad->mTurboPressButtonFlags & 0x2001) != 0;
-        up = (pad->mTurboPressButtonFlags & 0x4002) != 0;
+        left = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
+        right = ((pad->mTurboPressButtonFlags & PAD_INPUT_FLAG_LSTICK_DOWN) |
+                (pad->mTurboPressButtonFlags & PAD_INPUT_FLAG_DOWN)) != 0;
+        down = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0;
+        up = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0;
         sort = (pad->mPad.mPressedButtonFlags >> 11) & 1;
         tick = (pad->mPad.mPressedButtonFlags >> 9) & 1;
     }

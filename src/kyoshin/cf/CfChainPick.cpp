@@ -32,12 +32,12 @@ int pickChainTarget(CfChainPickResult* result, cf::CfObjectActor* actor, int mod
 
     if (actor->hasActorStatus(0x802)) return 0;
     if (actor->hasActorStatus(1)) return 0;
-    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x1000000)) return 0;
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_TALK_EVENT)) return 0;
     bool remoteIdle = getGameFlag(FLAG_TUTORIAL_SUDDEN_COMMU) == 0;
     if (remoteIdle) return 0;
     if (CMenuZeal::getInstance() != 0) return 0;
-    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000)) return 0;
-    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x10000000)) return 0;
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_VISION_EVENT)) return 0;
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_VOICE_EVENT)) return 0;
     if (actor->hasActorStatus(0x1f)) return 0;
     if (actor->hasActorStatus(0x1000)) return 0;
     if (actor->hasActorStatus(0x806)) return 0;

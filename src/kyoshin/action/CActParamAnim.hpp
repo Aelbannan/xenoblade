@@ -50,7 +50,7 @@ public:
     // name-guess: inline twin of getAnimChild. Evidence: updateBattleAction takes the address for two calls at once.
     CActParamData* getActParam() { return &mData; }
     int hasFallenOff() { return (mFlags.mFlags >> 19) & 1; }
-    int checkAnimDist(int param) const;
+    int checkAnimDist(int sel) const;
     u32 getAnimTick() const;
     static int getAnimGate();
     static void setAnimGate();
@@ -61,41 +61,41 @@ public:
     // start. startIfXxx starts action `param` when Xxx holds and returns whether it did.
     // cf::CActParamAnimGame overrides the slots that are stubs here.
     virtual void aimAtActorPos();
-    virtual int startNextAction(u32 param, u32 endParam);
-    virtual int startIfMoveForward(u32 param);
-    virtual int startIfMoveLeft(u32 param);
-    virtual int startIfMoveRight(u32 param);
-    virtual int startIfMoveBack(u32 param);
-    virtual int startIfNotRunning(u32 param);
-    virtual int fireBlendGate(u32 param);
-    virtual int startIfMoving(u32 param);
-    virtual int startIfStopped(u32 param);
-    virtual int startIfRunning(u32 param);
-    virtual int startIfJump(u32 param);
+    virtual int startNextAction(u32 action, u32 isOverlay);
+    virtual int startIfMoveForward(u32 action);
+    virtual int startIfMoveLeft(u32 action);
+    virtual int startIfMoveRight(u32 action);
+    virtual int startIfMoveBack(u32 action);
+    virtual int startIfNotRunning(u32 action);
+    virtual int fireBlendGate(u32 action);
+    virtual int startIfMoving(u32 action);
+    virtual int startIfStopped(u32 action);
+    virtual int startIfRunning(u32 action);
+    virtual int startIfJump(u32 action);
     // name-guess: named after the only override, cf::CActParamAnimGame.
     virtual bool startIfBattleStart(u32 type) = 0;
-    virtual int startIfBattleEnd(u32 param);
-    virtual int startIfAction(u32 param);
+    virtual int startIfBattleEnd(u32 action);
+    virtual int startIfAction(u32 action);
     virtual int restartMoveAnim(f32 from, f32 to);
-    virtual int startFallAnim(u32 param);
-    virtual int startIfMoveState(u32 param, s32 val);
-    virtual int startIfSubIndex(u32 param, s32 val);
-    virtual int startKnockBack(u32 param);
-    virtual int startBlowAway(u32 param);
-    virtual int startIfLanded(u32 param);
-    virtual int startJump(u32 param);
-    virtual int startIfOnGround(u32 param);
+    virtual int startFallAnim(u32 action);
+    virtual int startIfMoveState(u32 action, s32 val);
+    virtual int startIfSubIndex(u32 action, s32 val);
+    virtual int startKnockBack(u32 action);
+    virtual int startBlowAway(u32 action);
+    virtual int startIfLanded(u32 action);
+    virtual int startJump(u32 action);
+    virtual int startIfOnGround(u32 action);
     // name-guess: named after the cf::CActParamAnimGame override.
     virtual bool startIfHardLanded(u32 type) = 0;
-    virtual int startIfActionNo(u32 param, s32 val);
-    virtual int hasReachedEnd(u32 param);
-    virtual int startByChance(u32 param, int rngArg);
-    virtual int startIfTurnRight(u32 param);
-    virtual int startIfTurnFarRight(u32 param);
-    virtual int startIfTurnLeft(u32 param);
-    virtual int startIfTurnFarLeft(u32 param);
-    virtual int startAlways(u32 param);
-    virtual int startIfActBranch(u32 param, s32 val);
+    virtual int startIfActionNo(u32 action, s32 val);
+    virtual int hasReachedEnd(u32 isOverlay);
+    virtual int startByChance(u32 action, int rngArg);
+    virtual int startIfTurnRight(u32 action);
+    virtual int startIfTurnFarRight(u32 action);
+    virtual int startIfTurnLeft(u32 action);
+    virtual int startIfTurnFarLeft(u32 action);
+    virtual int startAlways(u32 action);
+    virtual int startIfActBranch(u32 action, s32 val);
     virtual int startIfDamageVariant(u32 animId, u32 id);
     virtual bool startIfDeepWater(u32 type);
     virtual bool startIfShallowWater(u32 type);
@@ -104,11 +104,11 @@ public:
     virtual bool startClimbOff(u32 type, u32 state);
     virtual bool startWallGrab(u32 type);
     // `updates`: the action must have run for that many updates, or that many past its end.
-    virtual int startAfterUpdates(u32 param, u16 updates);
-    virtual int startAfterEndUpdates(u32 param, u16 updates);
+    virtual int startAfterUpdates(u32 action, u16 updates);
+    virtual int startAfterEndUpdates(u32 action, u16 updates);
     virtual int checkDelayedAnim();
-    virtual int startIfTurning(u32 param);
-    virtual int startIfNotTurning(u32 param);
+    virtual int startIfTurning(u32 action);
+    virtual int startIfNotTurning(u32 action);
     virtual bool startIfFalling(u32 type);
     virtual bool startIfHpLow(u32 type);
     virtual bool startIfWeaponDrawn(u32 type);
@@ -161,7 +161,7 @@ public:
     bool setTurnAngle(f32 value);
     void setVelocityY(f32 val);
     void setSnapFlags(u32 hover, u32 snap, f32 height);
-    void startAnimDual(u32 param);
+    void startAnimDual(u32 action);
     void setMoveState(u32 value);
     // The action that waits for its start (mLatchedActionNo).
     void clrAnimEff();
@@ -275,20 +275,20 @@ public:
     void applyFriction();
     void scaleVelocityY(f32 scale);
     void endMove();
-    void setOnGround(u32 param);
+    void setOnGround(u32 isOnGround);
     f32 getAnimWalkKmh();
     void addVelocityY(f32 amount);
     u32 testAnimMoveBit() const;
     void setAnimVelocity(const ml::CVec3* pos);
     bool setTurnScale(f32 value);
-    void switchSubAnim(u32 param, u32 sel, CScnItemAnim* anim, u32 useDefaultScale);
+    void switchSubAnim(u32 animIndex, u32 sel, CScnItemAnim* anim, u32 useDefaultScale);
     void updateHover();
     void bendMoveToSlope(ml::CVec3* v);
     void updateInputMove();
     void updatePlaySpeed();
     f32 getTurnStep() { return mTurnStep; }
     int updateSlopeRot(const ml::CVec3* dirParam);
-    void setKnockedAway(s32 param);
+    void setKnockedAway(s32 enable);
     void setAttachRate(f32 value);
     CActParamData* getAnimChild();
     CActInput* getAnimOwner() { return mInput; }
@@ -321,7 +321,7 @@ public:
     f32 getCollisionRadius() const { return mCollisionRadius; }
     f32 getCollisionHeight() const { return mCollisionHeight; }
     f32 getCollisionOffset() const { return mCollisionOffset; }
-    void startSlotAnim(u32 param, BOOL seed);
+    void startSlotAnim(u32 action, BOOL seed);
     BOOL isAnimStopped() const;
     s32 getRequestedActionNo() const;
     BOOL testInputFlag(u32 mask) const;

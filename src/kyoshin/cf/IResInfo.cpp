@@ -168,7 +168,7 @@ void IResInfoObj::onLoaded(ResInfoEntry* entry) {
             }
         }
     }
-    gmGameFlags |= 0x1000;
+    gmGameFlags |= GAME_FLAG_MAP_OBJ_LOADED;
 }
 
 // IResInfoMapBdat
@@ -182,23 +182,23 @@ void IResInfoMapBdat::onRelease(ResInfoEntry* entry) {
 void IResInfoMapBdat::onLoaded(ResInfoEntry* entry) {
     void* result = entry->mInfo->getResourceBase(entry, 0);
     CBdat::setBdatEntry(1, result);
-    gmPauseFlags |= 0x2000;
+    gmPauseFlags |= PAUSE_FLAG_MAP_BDAT_LOADED;
 }
 
 // Places in the shared buffer: types 1-5 (body parts) at the offset of part type - 1 in the
 // slot of the character, type 6 at 96 KB in, the others at one place per type.
-void* IResInfoPc::getResourceBase(ResInfoEntry* entry, int arg) {
+void* IResInfoPc::getResourceBase(ResInfoEntry* entry, int slot) {
     u8* ret = NULL;
     u8 type = entry->mType;
     u8 subtype = entry->mSubtype;
     s16 entryIndex = entry->mIndex;
 
     switch (type) {
-    case 1: ret = KyoshinHeap::getPcBuffer(subtype) + KyoshinHeap::getPcPartOffset(arg, 0); break;
-    case 2: ret = KyoshinHeap::getPcBuffer(subtype) + KyoshinHeap::getPcPartOffset(arg, 1); break;
-    case 3: ret = KyoshinHeap::getPcBuffer(subtype) + KyoshinHeap::getPcPartOffset(arg, 2); break;
-    case 4: ret = KyoshinHeap::getPcBuffer(subtype) + KyoshinHeap::getPcPartOffset(arg, 3); break;
-    case 5: ret = KyoshinHeap::getPcBuffer(subtype) + KyoshinHeap::getPcPartOffset(arg, 4); break;
+    case 1: ret = KyoshinHeap::getPcBuffer(subtype) + KyoshinHeap::getPcPartOffset(slot, 0); break;
+    case 2: ret = KyoshinHeap::getPcBuffer(subtype) + KyoshinHeap::getPcPartOffset(slot, 1); break;
+    case 3: ret = KyoshinHeap::getPcBuffer(subtype) + KyoshinHeap::getPcPartOffset(slot, 2); break;
+    case 4: ret = KyoshinHeap::getPcBuffer(subtype) + KyoshinHeap::getPcPartOffset(slot, 3); break;
+    case 5: ret = KyoshinHeap::getPcBuffer(subtype) + KyoshinHeap::getPcPartOffset(slot, 4); break;
     case 6: ret = KyoshinHeap::getPcBufferPart6(subtype); break;
     case 0: if (entryIndex < 3) ret = KyoshinHeap::getPcSharedPart0(entryIndex); break;
     case 8: if (entryIndex < 3) ret = KyoshinHeap::getPcSharedPart8(entryIndex); break;
@@ -235,8 +235,8 @@ u32 IResInfoPc::getMotionSize(ResInfoEntry* entry) {
 
 // Whether a file is larger than the place it gets. Types 1-5 have the limit of part type - 1;
 // type 9's 0x62800 is the size onLoaded passes to CfSoundMan::bindRecordBuffer.
-bool IResInfoPc::isTooLarge(ResInfoEntry* entry, u32 value, u32 param) {
-    u32 slot = (param >> 20) & 0x7F;
+bool IResInfoPc::isTooLarge(ResInfoEntry* entry, u32 value, u32 packed) {
+    u32 slot = (packed >> 20) & 0x7F;
     u32 mask = 0;
     u8 type = entry->mType;
     switch (type) {
@@ -414,7 +414,7 @@ bool ResInfoEntry::update( bool paramLoad, bool paramFade, bool paramCancel) {
     // Bit set while a system-wide clear is active (raises the unload floor).
     bool hasClear = false;
     if (gflagGateMask8()) {
-        if (gmPauseFlags & 0x10) {
+        if (gmPauseFlags & PAUSE_FLAG_WAIT_POP) {
             hasClear = true;
         }
     }
@@ -469,7 +469,8 @@ bool ResInfoEntry::update( bool paramLoad, bool paramFade, bool paramCancel) {
                 int st = KyoshinHeap::getFreeResUnits();
                 int mode = 1;
                 u32 gameFlags = static_cast<const u32&>(gmGameFlags);
-                if ((((gmGameFlags & 0x2000000) | (gmGameFlags & 0x400)) == 0) && ((gameFlags & 0x40000) == 0)) {
+                if ((((gmGameFlags & GAME_FLAG_REALTIME_EVENT) | (gmGameFlags & GAME_FLAG_EVENT_SEQUENCE)) == 0) &&
+                    ((gameFlags & GAME_FLAG_EVENT_STARTED) == 0)) {
                     mode = 0;
                 }
                 if (this->mFadingData == 0) {
@@ -539,7 +540,7 @@ bool ResInfoEntry::update( bool paramLoad, bool paramFade, bool paramCancel) {
         }
         if (didWork) {
             // Reset the entry to its empty state.
-            gmPauseFlags &= ~0x40;
+            gmPauseFlags &= ~PAUSE_FLAG_LOW_MEMORY;
             if (&gEffectSystem != nullptr && this->mEffectData != 0) {
                 detachEffectResource(this->mEffectData);
                 gEffectSystem.releaseRes(this->mEffectData);
@@ -795,23 +796,23 @@ void ResInfoTable::initHighGrid() {
 }
 
 // Updates the entries 0x61 to 0x80.
-void ResInfoTable::updateHighGrid(bool param) {
+void ResInfoTable::updateHighGrid(bool canCancel) {
     for (int i = 0x61; i < 0x81; i++) {
         if (entries[i].getResource() != 0) {
-            entries[i].update(0, 0, param);
+            entries[i].update(0, 0, canCancel);
         }
     }
 }
 
 // The same without those of the kinds 8 and 11.
-void ResInfoTable::updateHighGridFiltered(bool param) {
+void ResInfoTable::updateHighGridFiltered(bool canCancel) {
     if (KyoshinHeap::hasPreloadWhole()) return;
     for (int i = 0x61; i < 0x81; i++) {
         if (entries[i].getResource() != 0) {
             u32 cat = entries[i].mResId >> 27;
             bool skip = (cat == 8) || (cat == 11);
             if (skip) continue;
-            entries[i].update(0, 0, param);
+            entries[i].update(0, 0, canCancel);
         }
     }
 }
@@ -839,11 +840,11 @@ void ResInfoTable::reloadLoadedEntries() {
     }
 }
 
-// Updates the entries 0x59 to 0x60: with `param` those that an event loads ahead (flags 0x200, 0x400), else the others;
+// Updates the entries 0x59 to 0x60: `withPreloaded` also those that an event loads ahead (flags 0x200, 0x400);
 // the kinds 8 and 11 only when the game flags allow it.
-void ResInfoTable::updateLowGrid(bool param) {
+void ResInfoTable::updateLowGrid(bool withPreloaded) {
     CDeviceVI::waitForDrawDone();
-    bool flagResult = (gmGameFlags & 0x40000) | (gmGameFlags & 0x8000);
+    bool flagResult = (gmGameFlags & GAME_FLAG_EVENT_STARTED) | (gmGameFlags & GAME_FLAG_EVENT_SCRIPT);
     for (int i = 0x59; i < 0x61; i++) {
         void* r = entries[i].getResource();
         if (r != 0 && KyoshinHeap::containsRes(r)) {
@@ -851,7 +852,7 @@ void ResInfoTable::updateLowGrid(bool param) {
                 if (entries[i].mInfo->isInUse(&entries[i]) != 0) {
                     u32 fl = entries[i].mFlags;
                     bool isPreloaded = (fl & 0x200) || (fl & 0x400);
-                    if (param && isPreloaded) {
+                    if (withPreloaded && isPreloaded) {
                         entries[i].update(0, 0, 1);
                     } else if (!isPreloaded) {
                         u32 cat = entries[i].mResId >> 27;
@@ -894,8 +895,8 @@ void ResInfoTable::updateFlaggedGrid() {
 void ResInfoTable::tickIfFlagged() {
     bool flag40, flag10;
     bool flag2 = checkMask(2) != 0;
-    flag10 = testResInfoFlag(0x10) != 0;
-    flag40 = testResInfoFlag(0x40) != 0;
+    flag10 = testResInfoFlag(PAUSE_FLAG_WAIT_POP) != 0;
+    flag40 = testResInfoFlag(PAUSE_FLAG_LOW_MEMORY) != 0;
 
     if (gflagGateMask8() || (flag10 && flag40)) {
         flag2 = true;
@@ -910,14 +911,14 @@ void ResInfoTable::tickIfFlagged() {
 
 // Flag tests and grid index helpers
 
-ResInfoEntry* ResInfoTable::getEneNpcEntry(int a, int b) {
-    return &entries[a + b + 0x59];
+ResInfoEntry* ResInfoTable::getEneNpcEntry(int index, int type) {
+    return &entries[index + type + 0x59];
 }
 
-int ResInfoTable::getPcEntryIndex(int a) { return a * 11 + 13; }
+int ResInfoTable::getPcEntryIndex(int pc) { return pc * 11 + 13; }
 
-ResInfoEntry* ResInfoTable::getPcEntry(int a, int b) {
-    return &entries[b + a * 11 + 12];
+ResInfoEntry* ResInfoTable::getPcEntry(int pc, int type) {
+    return &entries[type + pc * 11 + 12];
 }
 
 
@@ -1009,8 +1010,8 @@ ResInfoEntry* ResInfoTable::findResEntry(u32 id, u32* outIndex, u32* outValue) {
 // Updates the entries 0x59 to 0x80 and frees those that nobody uses any more.
 bool ResInfoTable::updateGrids(bool param) {
     bool any = false;
-    bool cond = gmTestGameFlags(0x20) || gmTestGameFlags(0x2000400);
-    bool flag25 = gmTestGameFlags(0x40000);
+    bool cond = gmTestGameFlags(GAME_FLAG_EVENT_PRELOADED) || gmTestGameFlags(GAME_MASK_REALTIME_EVENT);
+    bool flag25 = gmTestGameFlags(GAME_FLAG_EVENT_STARTED);
 
     if (cf::CfGameManager::isRealtimeEventActive()) return false;
     if (flag25) return false;

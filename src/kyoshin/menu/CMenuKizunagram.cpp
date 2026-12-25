@@ -94,7 +94,7 @@ void CMenuKizunagram::Term() {
 
 void CMenuKizunagram::Move() {
     CTaskGame::getInstance();
-    if (CTaskGame::isExiting() || (gmPauseFlags & 0x200000)) {
+    if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING)) {
         return;
     }
     // Confirm-press (classic bit 23 / wiimote bit 10) while the screen is
@@ -139,7 +139,7 @@ void CMenuKizunagram::Move() {
 
 void CMenuKizunagram::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
-    if (CTaskGame::isExiting() || (gmPauseFlags & 0x200000))
+    if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING))
         return;
     if (isMenuEnabled() == 0)
         return;
@@ -215,20 +215,20 @@ void CMenuKizunagram::KizunagramDriveChart() {
     u32 openWin, dismiss, toggle;
     u32 heldDir1, heldDir2, heldDir3, heldDir4, cursorA, cursorB;
     if (cf::CfGameManager::isClassicController(-1) != 0) {
-        heldDir1 = !!(pad->mHeldButtonFlags & 0x8004);
-        heldDir2 = !!(pad->mHeldButtonFlags & 0x10008);
-        heldDir3 = !!(pad->mHeldButtonFlags & 0x2001);
-        heldDir4 = !!(pad->mHeldButtonFlags & 0x4002);
+        heldDir1 = !!(pad->mHeldButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP));
+        heldDir2 = !!(pad->mHeldButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN));
+        heldDir3 = !!(pad->mHeldButtonFlags & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT));
+        heldDir4 = !!(pad->mHeldButtonFlags & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT));
         openWin = (pad->mPad.mPressedButtonFlags >> 21) & 1;
         dismiss = (pad->mPad.mPressedButtonFlags >> 22) & 1;
         toggle = (pad->mPad.mPressedButtonFlags >> 24) & 1;
         cursorA = (pad->mPad.mHeldButtonFlags >> 10) & 1;
         cursorB = (pad->mPad.mHeldButtonFlags >> 9) & 1;
     } else {
-        heldDir1 = !!(pad->mHeldButtonFlags & 0x8004);
-        heldDir2 = !!(pad->mHeldButtonFlags & 0x10008);
-        heldDir3 = !!(pad->mHeldButtonFlags & 0x2001);
-        heldDir4 = !!(pad->mHeldButtonFlags & 0x4002);
+        heldDir1 = !!(pad->mHeldButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP));
+        heldDir2 = !!(pad->mHeldButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN));
+        heldDir3 = !!(pad->mHeldButtonFlags & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT));
+        heldDir4 = !!(pad->mHeldButtonFlags & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT));
         openWin = (pad->mPad.mPressedButtonFlags >> 4) & 1;
         dismiss = (pad->mPad.mPressedButtonFlags >> 5) & 1;
         toggle = (pad->mPad.mPressedButtonFlags >> 11) & 1;
@@ -328,20 +328,20 @@ void CMenuKizunagram::KizunagramHandleCharInput() {
     if (cf::CfGameManager::isClassicController(-1) != 0) {
         u32 turbo = pad->mTurboPressButtonFlags;
         u32 pressed = pad->mPad.mPressedButtonFlags;
-        f1 = !!(turbo & 0x8004);
-        f2 = !!(turbo & 0x10008);
-        f3 = !!(turbo & 0x2001);
+        f1 = !!(turbo & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP));
+        f2 = !!(turbo & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN));
+        f3 = !!(turbo & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT));
         b = (pressed >> 21) & 1;
-        f4 = !!(turbo & 0x4002);
+        f4 = !!(turbo & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT));
         a = (pressed >> 22) & 1;
     } else {
         u32 turbo = pad->mTurboPressButtonFlags;
         u32 pressed = pad->mPad.mPressedButtonFlags;
-        f1 = !!(turbo & 0x8004);
-        f2 = !!(turbo & 0x10008);
-        f3 = !!(turbo & 0x2001);
+        f1 = !!(turbo & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP));
+        f2 = !!(turbo & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN));
+        f3 = !!(turbo & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT));
         b = (pressed >> 4) & 1;
-        f4 = !!(turbo & 0x4002);
+        f4 = !!(turbo & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT));
         a = (pressed >> 5) & 1;
     }
     if (b) {

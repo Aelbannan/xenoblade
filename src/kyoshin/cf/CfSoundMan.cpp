@@ -94,14 +94,14 @@ void cf::CfSoundMan::writeSlotParam(u32 id, const ml::CVec3* pos) {
 
 u32 cf::CfSoundMan::playRequest(u32 idx, u32 sound, u32 fadeFrames, float volume) {
     // During an event only the menus play sounds.
-    if ((gmGameFlags & 0x400000) != 0 &&
+    if ((gmGameFlags & GAME_FLAG_EVENT) != 0 &&
         cf::CfGameManager::isSceneActive() != 0) {
         if (CSysWinSave::isCreated() == 0 && CMenuSave::isCreated() == 0 &&
             CMenuGameClear::isCreated() == 0 && CMenuPause::isInitialized() == 0) {
             return 0xFFFF;
         }
-    } else if ((gmPauseFlags & 0x1000000) == 0 &&
-               (gmGameFlags & 0x100000) != 0) {
+    } else if ((gmPauseFlags & PAUSE_FLAG_PAUSE_MODE) == 0 &&
+               (gmGameFlags & GAME_FLAG_RESTORE_SAVE) != 0) {
         return 0xFFFF;
     }
     CfSoundRecord* rec = CfSoundMan::getRecords() + idx;
@@ -113,23 +113,23 @@ u32 cf::CfSoundMan::playRequest(u32 idx, u32 sound, u32 fadeFrames, float volume
 
 u32 cf::CfSoundMan::playActorSound(u32 idx, u32 sound, u32 fadeFrames, u32 inEvent, float volume) {
     // Not during an event.
-    if (idx == 0 && (s32)sound == 0x1BB && (gmGameFlags & 0x400000) != 0) {
+    if (idx == 0 && (s32)sound == 0x1BB && (gmGameFlags & GAME_FLAG_EVENT) != 0) {
         return 0xFFFF;
     }
-    if (gmTestGameFlags(0x40000) && inEvent != 0) {
+    if (gmTestGameFlags(GAME_FLAG_EVENT_STARTED) && inEvent != 0) {
         if (fadeFrames == 0 && cf::CfGameManager::isSceneActive() != 0) {
             fadeFrames = 0x1E;
         }
     } else {
-        if (gmTestGameFlags(0x400000) &&
+        if (gmTestGameFlags(GAME_FLAG_EVENT) &&
             cf::CfGameManager::isSceneActive() != 0) {
             // During an event only the menus play sounds.
             if (CSysWinSave::isCreated() == 0 && CMenuSave::isCreated() == 0 &&
                 CMenuGameClear::isCreated() == 0 && !CMenuPause::isInitialized()) {
                 return 0xFFFF;
             }
-        } else if ((gmPauseFlags & 0x1000000) == 0) {
-            if ((gmGameFlags & 0x100000) != 0) {
+        } else if ((gmPauseFlags & PAUSE_FLAG_PAUSE_MODE) == 0) {
+            if ((gmGameFlags & GAME_FLAG_RESTORE_SAVE) != 0) {
                 return 0xFFFF;
             }
             // Follow the screen fade, except for system sounds in the pause menu.

@@ -41,7 +41,7 @@ int CfMapMineManager::rollCount(u32 row) {
 // Show the point's map object with ore (full) or mined out.
 inline void MinePoint::show(u32 full) const {
     if (mFlagLod) {
-        u32 frames = (gmGameFlags & 0x100000) ? 0 : 160;
+        u32 frames = (gmGameFlags & GAME_FLAG_RESTORE_SAVE) ? 0 : 160;
         CTaskLOD::fadeLOD(mMapObjId, full, frames);
     } else {
         cf::CfObjectObj* object =
@@ -488,19 +488,19 @@ void CfMapMineManager::UpdateAll() {
         return;
     }
 
-    gmGameFlags &= ~0x80000000;
+    gmGameFlags &= ~GAME_FLAG_MINING;
     MineIter nearest = findNearestPoint(mPoints, pos);
     if (nearest == MineIter(NULL) || cf::CfGameManager::isInBattle() || !nearest->canMine() ||
-        CUIWindowManager::isBlocking(1) || CMainMenu::isOpen() || (gmGameFlags & 0xAFA40000) != 0 ||
+        CUIWindowManager::isBlocking(1) || CMainMenu::isOpen() || (gmGameFlags & GAME_MASK_BUSY) != 0 ||
         cf::CfGameManager::isEventActive()) {
         return;
     }
     cf::CfCam* cam = cf::CfGameManager::getCamera();
     if ((cam != NULL && cam->testFlag(0x01000000) != 0) ||
-        !cf::CfGameManager::isSceneReadyForInput() || (gmGameFlags & 0x2000) != 0) {
+        !cf::CfGameManager::isSceneReadyForInput() || (gmGameFlags & GAME_FLAG_PC_CTRL_OFF) != 0) {
         return;
     }
-    if ((cf::CfGameManager::getCurrentPad()->mPressedButtonFlags & 0x10) == 0) {
+    if ((cf::CfGameManager::getCurrentPad()->mPressedButtonFlags & PAD_INPUT_FLAG_CORE_A) == 0) {
         return;
     }
 
@@ -548,7 +548,7 @@ void CfMapMineManager::UpdateAll() {
                 cf::CfGameManager::queueAward(0x75);
             }
         }
-        gmGameFlags |= 0x80000000;
+        gmGameFlags |= GAME_FLAG_MINING;
     } else {
         CUIWindowManager::createSystemWindow(
             getBdatStringColumnValue(CBdat::getFP("MNU_sysmes"), "name", 0x1B).str, NULL, 0);

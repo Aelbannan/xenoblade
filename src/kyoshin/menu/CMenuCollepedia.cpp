@@ -83,7 +83,7 @@ void CMenuCollepedia::Move() {
 
 void CMenuCollepedia::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
-    if (CTaskGame::isExiting() || (gmPauseFlags & 0x200000))
+    if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING))
         return;
     if (isMenuEnabled() == 0) return;
 
@@ -150,23 +150,23 @@ void CMenuCollepedia::handleInput() {
         } else {
             mTitleAHelp.layoutHelpRow(0x51);
         }
-        if ((pad->mTurboPressButtonFlags & 0x02000000) != 0) {
+        if ((pad->mTurboPressButtonFlags & PAD_INPUT_FLAG_CLASSIC_L) != 0) {
             mCollepedia.prevCatPg();
-        } else if ((pad->mTurboPressButtonFlags & 0x04000000) != 0) {
+        } else if ((pad->mTurboPressButtonFlags & PAD_INPUT_FLAG_CLASSIC_R) != 0) {
             mCollepedia.nextCatPg();
-        } else if ((pad->mPad.mPressedButtonFlags & 0x00200000) != 0) {
+        } else if ((pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_CLASSIC_A) != 0) {
             mCollepedia.onConfirm();
-        } else if ((pad->mPad.mPressedButtonFlags & 0x00400000) != 0) {
+        } else if ((pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_CLASSIC_B) != 0) {
             navigateBack();
-        } else if ((pad->mTurboPressButtonFlags & 0x8004) != 0) {
+        } else if ((pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0) {
             mCollepedia.cursorLeft();
-        } else if ((pad->mTurboPressButtonFlags & 0x10008) != 0) {
+        } else if ((pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0) {
             mCollepedia.cursorRight();
-        } else if ((pad->mTurboPressButtonFlags & 0x2001) != 0) {
+        } else if ((pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0) {
             mCollepedia.cursorUp();
-        } else if ((pad->mTurboPressButtonFlags & 0x4002) != 0) {
+        } else if ((pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0) {
             mCollepedia.cursorDown();
-        } else if ((pad->mPad.mPressedButtonFlags & 0x00800000) != 0) {
+        } else if ((pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_CLASSIC_X) != 0) {
             closeMenu();
         }
     } else {
@@ -176,31 +176,31 @@ void CMenuCollepedia::handleInput() {
         } else {
             mTitleAHelp.layoutHelpRow(0x51);
         }
-        if ((pad->mPad.mHeldButtonFlags & 0x1000) != 0 && mCollepedia.isBusy() == 0) {
+        if ((pad->mPad.mHeldButtonFlags & PAD_INPUT_FLAG_FS_Z) != 0 && mCollepedia.isBusy() == 0) {
             // Holding the trigger pages through categories with the d-pad.
             mTitleAHelp.layoutHelpRow(0x52);
             if (mTimer > 1.0f) {
                 playUISound(2);
             }
             mTimer = 0.0f;
-            if ((pad->mTurboPressButtonFlags & 0x2001) != 0) {
+            if ((pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0) {
                 mCollepedia.prevCatPg();
-            } else if ((pad->mTurboPressButtonFlags & 0x4002) != 0) {
+            } else if ((pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0) {
                 mCollepedia.nextCatPg();
             }
-        } else if ((pad->mPad.mPressedButtonFlags & 0x10) != 0) {
+        } else if ((pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_CORE_A) != 0) {
             mCollepedia.onConfirm();
-        } else if ((pad->mPad.mPressedButtonFlags & 0x20) != 0) {
+        } else if ((pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_CORE_B) != 0) {
             navigateBack();
-        } else if ((pad->mTurboPressButtonFlags & 0x8004) != 0) {
+        } else if ((pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0) {
             mCollepedia.cursorLeft();
-        } else if ((pad->mTurboPressButtonFlags & 0x10008) != 0) {
+        } else if ((pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0) {
             mCollepedia.cursorRight();
-        } else if ((pad->mTurboPressButtonFlags & 0x2001) != 0) {
+        } else if ((pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0) {
             mCollepedia.cursorUp();
-        } else if ((pad->mTurboPressButtonFlags & 0x4002) != 0) {
+        } else if ((pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0) {
             mCollepedia.cursorDown();
-        } else if ((pad->mPad.mPressedButtonFlags & 0x400) != 0) {
+        } else if ((pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_MINUS) != 0) {
             closeMenu();
         }
     }

@@ -1121,185 +1121,185 @@ int actParamZero0(CActParamAnim*, u32, u32) {
 
 // Start conditions (sActParamConditions), called with the action to start. name-guess: each is named after the
 // condition of CActParamAnim that it asks.
-void actAnimVt34(CActParamAnim* anim, u32 a) { anim->fireBlendGate(a); }
+void actAnimVt34(CActParamAnim* anim, u32 action) { anim->fireBlendGate(action); }
 
-void actStartAlways(CActParamAnim* anim, u32 a) { anim->startAlways(a); }
+void actStartAlways(CActParamAnim* anim, u32 action) { anim->startAlways(action); }
 
-void actStartIfTurnRight(CActParamAnim* anim, u32 a) { anim->startIfTurnRight(a); }
+void actStartIfTurnRight(CActParamAnim* anim, u32 action) { anim->startIfTurnRight(action); }
 
-void actStartIfTurnFarRight(CActParamAnim* anim, u32 a) { anim->startIfTurnFarRight(a); }
+void actStartIfTurnFarRight(CActParamAnim* anim, u32 action) { anim->startIfTurnFarRight(action); }
 
-void actStartIfTurnLeft(CActParamAnim* anim, u32 a) { anim->startIfTurnLeft(a); }
+void actStartIfTurnLeft(CActParamAnim* anim, u32 action) { anim->startIfTurnLeft(action); }
 
-void actStartIfTurnFarLeft(CActParamAnim* anim, u32 a) { anim->startIfTurnFarLeft(a); }
+void actStartIfTurnFarLeft(CActParamAnim* anim, u32 action) { anim->startIfTurnFarLeft(action); }
 
-void actStartByChance(CActParamAnim* anim, u32 a, u32 b) { anim->startByChance(a, (u32)(u16)b); }
+void actStartByChance(CActParamAnim* anim, u32 action, u32 b) { anim->startByChance(action, (u32)(u16)b); }
 
-void actStartIfNotRunning(CActParamAnim* anim, u32 a) { anim->startIfNotRunning(a); }
+void actStartIfNotRunning(CActParamAnim* anim, u32 action) { anim->startIfNotRunning(action); }
 
-void actStartIfRunning(CActParamAnim* anim, u32 a) { anim->startIfRunning(a); }
+void actStartIfRunning(CActParamAnim* anim, u32 action) { anim->startIfRunning(action); }
 
-void actStartIfMoving(CActParamAnim* anim, u32 a) { anim->startIfMoving(a); }
+void actStartIfMoving(CActParamAnim* anim, u32 action) { anim->startIfMoving(action); }
 
-void actStartIfStopped(CActParamAnim* anim, u32 a) { anim->startIfStopped(a); }
+void actStartIfStopped(CActParamAnim* anim, u32 action) { anim->startIfStopped(action); }
 
-void actStartIfJump(CActParamAnim* anim, u32 a) { anim->startIfJump(a); }
+void actStartIfJump(CActParamAnim* anim, u32 action) { anim->startIfJump(action); }
 
-void actStartIfBattleStart(CActParamAnim* anim, u32 a) { anim->startIfBattleStart(a); }
+void actStartIfBattleStart(CActParamAnim* anim, u32 action) { anim->startIfBattleStart(action); }
 
-void actStartIfBattleEnd(CActParamAnim* anim, u32 a) { anim->startIfBattleEnd(a); }
+void actStartIfBattleEnd(CActParamAnim* anim, u32 action) { anim->startIfBattleEnd(action); }
 
-void actStartIfAction(CActParamAnim* anim, u32 a) { anim->startIfAction(a); }
+void actStartIfAction(CActParamAnim* anim, u32 action) { anim->startIfAction(action); }
 
-void actStartFallAnim(CActParamAnim* anim, u32 a) { anim->startFallAnim(a); }
+void actStartFallAnim(CActParamAnim* anim, u32 action) { anim->startFallAnim(action); }
 
-void actStartIfMoveForward(CActParamAnim* anim, u32 a) { anim->startIfMoveForward(a); }
+void actStartIfMoveForward(CActParamAnim* anim, u32 action) { anim->startIfMoveForward(action); }
 
-void actStartIfMoveLeft(CActParamAnim* anim, u32 a) { anim->startIfMoveLeft(a); }
+void actStartIfMoveLeft(CActParamAnim* anim, u32 action) { anim->startIfMoveLeft(action); }
 
-void actStartIfMoveRight(CActParamAnim* anim, u32 a) { anim->startIfMoveRight(a); }
+void actStartIfMoveRight(CActParamAnim* anim, u32 action) { anim->startIfMoveRight(action); }
 
-void actStartIfMoveBack(CActParamAnim* anim, u32 a) { anim->startIfMoveBack(a); }
+void actStartIfMoveBack(CActParamAnim* anim, u32 action) { anim->startIfMoveBack(action); }
 
-void actStartIfMoveState(CActParamAnim* anim, u32 a, s32 b) { anim->startIfMoveState(a, b); }
+void actStartIfMoveState(CActParamAnim* anim, u32 action, s32 b) { anim->startIfMoveState(action, b); }
 
-void actStartIfSubIndex(CActParamAnim* anim, u32 a, s32 b) { anim->startIfSubIndex(a, b); }
+void actStartIfSubIndex(CActParamAnim* anim, u32 action, s32 b) { anim->startIfSubIndex(action, b); }
 
-void actStartKnockBack(CActParamAnim* anim, u32 a) { anim->startKnockBack(a); }
+void actStartKnockBack(CActParamAnim* anim, u32 action) { anim->startKnockBack(action); }
 
-void actStartBlowAway(CActParamAnim* anim, u32 a) { anim->startBlowAway(a); }
+void actStartBlowAway(CActParamAnim* anim, u32 action) { anim->startBlowAway(action); }
 
-void actStartIfLanded(CActParamAnim* anim, u32 a) { anim->startIfLanded(a); }
+void actStartIfLanded(CActParamAnim* anim, u32 action) { anim->startIfLanded(action); }
 
-void actStartJump(CActParamAnim* anim, u32 a) { anim->startJump(a); }
+void actStartJump(CActParamAnim* anim, u32 action) { anim->startJump(action); }
 
-void actStartIfOnGround(CActParamAnim* anim, u32 a) { anim->startIfOnGround(a); }
+void actStartIfOnGround(CActParamAnim* anim, u32 action) { anim->startIfOnGround(action); }
 
-void actStartIfHardLanded(CActParamAnim* anim, u32 a) { anim->startIfHardLanded(a); }
+void actStartIfHardLanded(CActParamAnim* anim, u32 action) { anim->startIfHardLanded(action); }
 
-void actStartIfAction01(CActParamAnim* anim, u32 a) { anim->startIfActionNo(a, 1); }
+void actStartIfAction01(CActParamAnim* anim, u32 action) { anim->startIfActionNo(action, 1); }
 
-void actStartIfAction02(CActParamAnim* anim, u32 a) { anim->startIfActionNo(a, 2); }
+void actStartIfAction02(CActParamAnim* anim, u32 action) { anim->startIfActionNo(action, 2); }
 
-int actStartIfAction03(CActParamAnim* anim, u32 a) { return anim->startIfActionNo(a, 3); }
+int actStartIfAction03(CActParamAnim* anim, u32 action) { return anim->startIfActionNo(action, 3); }
 
-int actStartIfAction04(CActParamAnim* anim, u32 a) { return anim->startIfActionNo(a, 4); }
+int actStartIfAction04(CActParamAnim* anim, u32 action) { return anim->startIfActionNo(action, 4); }
 
-int actStartIfAction05(CActParamAnim* anim, u32 a) { return anim->startIfActionNo(a, 5); }
+int actStartIfAction05(CActParamAnim* anim, u32 action) { return anim->startIfActionNo(action, 5); }
 
-int actStartIfAction06(CActParamAnim* anim, int a) { return anim->startIfActionNo((u32)a, 6); }
+int actStartIfAction06(CActParamAnim* anim, int action) { return anim->startIfActionNo((u32)action, 6); }
 
-int actStartIfAction07(CActParamAnim* anim, u32 a) { return anim->startIfActionNo(a, 7); }
+int actStartIfAction07(CActParamAnim* anim, u32 action) { return anim->startIfActionNo(action, 7); }
 
-int actStartIfAction08(CActParamAnim* anim, u32 a) { return anim->startIfActionNo(a, 8); }
+int actStartIfAction08(CActParamAnim* anim, u32 action) { return anim->startIfActionNo(action, 8); }
 
-int actStartIfAction09(CActParamAnim* anim, u32 a) { return anim->startIfActionNo(a, 9); }
+int actStartIfAction09(CActParamAnim* anim, u32 action) { return anim->startIfActionNo(action, 9); }
 
-int actStartIfAction10(CActParamAnim* anim, u32 a) { return anim->startIfActionNo(a, 10); }
+int actStartIfAction10(CActParamAnim* anim, u32 action) { return anim->startIfActionNo(action, 10); }
 
-int actStartIfAction11(CActParamAnim* anim, u32 a) { return anim->startIfActionNo(a, 11); }
+int actStartIfAction11(CActParamAnim* anim, u32 action) { return anim->startIfActionNo(action, 11); }
 
-int actStartIfAction12(CActParamAnim* anim, u32 a) { return anim->startIfActionNo(a, 12); }
+int actStartIfAction12(CActParamAnim* anim, u32 action) { return anim->startIfActionNo(action, 12); }
 
-int actStartIfAction13(CActParamAnim* anim, u32 a) { return anim->startIfActionNo(a, 13); }
+int actStartIfAction13(CActParamAnim* anim, u32 action) { return anim->startIfActionNo(action, 13); }
 
-int actStartIfAction14(CActParamAnim* anim, u32 a) { return anim->startIfActionNo(a, 14); }
+int actStartIfAction14(CActParamAnim* anim, u32 action) { return anim->startIfActionNo(action, 14); }
 
-int actStartIfAction15(CActParamAnim* anim, u32 a) { return anim->startIfActionNo(a, 15); }
+int actStartIfAction15(CActParamAnim* anim, u32 action) { return anim->startIfActionNo(action, 15); }
 
-int actStartIfAction16(CActParamAnim* anim, u32 a) { return anim->startIfActionNo(a, 16); }
+int actStartIfAction16(CActParamAnim* anim, u32 action) { return anim->startIfActionNo(action, 16); }
 
-int actStartIfAction17(CActParamAnim* anim, u32 a) { return anim->startIfActionNo(a, 17); }
+int actStartIfAction17(CActParamAnim* anim, u32 action) { return anim->startIfActionNo(action, 17); }
 
-void actStartIfAction18(CActParamAnim* anim, u32 a) { anim->startIfActionNo(a, 0x12); }
+void actStartIfAction18(CActParamAnim* anim, u32 action) { anim->startIfActionNo(action, 0x12); }
 
-int actStartIfAction19(CActParamAnim* anim, u32 a) { return anim->startIfActionNo(a, 19); }
+int actStartIfAction19(CActParamAnim* anim, u32 action) { return anim->startIfActionNo(action, 19); }
 
-int actStartIfAction20(CActParamAnim* anim, u32 a) { return anim->startIfActionNo(a, 20); }
+int actStartIfAction20(CActParamAnim* anim, u32 action) { return anim->startIfActionNo(action, 20); }
 
-int actStartIfAction21(CActParamAnim* anim, u32 a) { return anim->startIfActionNo(a, 21); }
+int actStartIfAction21(CActParamAnim* anim, u32 action) { return anim->startIfActionNo(action, 21); }
 
-int actStartIfAction22(CActParamAnim* anim, u32 a) { return anim->startIfActionNo(a, 22); }
+int actStartIfAction22(CActParamAnim* anim, u32 action) { return anim->startIfActionNo(action, 22); }
 
-int actStartIfAction23(CActParamAnim* anim, u32 a) { return anim->startIfActionNo(a, 23); }
+int actStartIfAction23(CActParamAnim* anim, u32 action) { return anim->startIfActionNo(action, 23); }
 
-int actStartIfAction24(CActParamAnim* anim, u32 a) { return anim->startIfActionNo(a, 24); }
+int actStartIfAction24(CActParamAnim* anim, u32 action) { return anim->startIfActionNo(action, 24); }
 
-int actStartIfAction25(CActParamAnim* anim, u32 a) { return anim->startIfActionNo(a, 25); }
+int actStartIfAction25(CActParamAnim* anim, u32 action) { return anim->startIfActionNo(action, 25); }
 
-int actStartIfAction26(CActParamAnim* anim, u32 a) { return anim->startIfActionNo(a, 26); }
+int actStartIfAction26(CActParamAnim* anim, u32 action) { return anim->startIfActionNo(action, 26); }
 
-int actStartIfAction27(CActParamAnim* anim, u32 a) { return anim->startIfActionNo(a, 27); }
+int actStartIfAction27(CActParamAnim* anim, u32 action) { return anim->startIfActionNo(action, 27); }
 
-int actStartIfAction28(CActParamAnim* anim, u32 a) { return anim->startIfActionNo(a, 28); }
+int actStartIfAction28(CActParamAnim* anim, u32 action) { return anim->startIfActionNo(action, 28); }
 
-int actStartIfAction29(CActParamAnim* anim, u32 a) { return anim->startIfActionNo(a, 29); }
+int actStartIfAction29(CActParamAnim* anim, u32 action) { return anim->startIfActionNo(action, 29); }
 
-int actStartIfAction30(CActParamAnim* anim, int a) { return anim->startIfActionNo((u32)a, 30); }
+int actStartIfAction30(CActParamAnim* anim, int action) { return anim->startIfActionNo((u32)action, 30); }
 
-int actStartIfAction31(CActParamAnim* anim, u32 a) { return anim->startIfActionNo(a, 31); }
+int actStartIfAction31(CActParamAnim* anim, u32 action) { return anim->startIfActionNo(action, 31); }
 
-void actStartIfAction32(CActParamAnim* anim, u32 a) { anim->startIfActionNo(a, 0x20); }
+void actStartIfAction32(CActParamAnim* anim, u32 action) { anim->startIfActionNo(action, 0x20); }
 
-void actStartIfAction33(CActParamAnim* anim, u32 a) { anim->startIfActionNo(a, 0x21); }
+void actStartIfAction33(CActParamAnim* anim, u32 action) { anim->startIfActionNo(action, 0x21); }
 
-void actStartIfAction34(CActParamAnim* anim, u32 a) { anim->startIfActionNo(a, 0x22); }
+void actStartIfAction34(CActParamAnim* anim, u32 action) { anim->startIfActionNo(action, 0x22); }
 
-void actStartIfAction35(CActParamAnim* anim, u32 a) { anim->startIfActionNo(a, 0x23); }
+void actStartIfAction35(CActParamAnim* anim, u32 action) { anim->startIfActionNo(action, 0x23); }
 
-void actStartIfAction36(CActParamAnim* anim, u32 a) { anim->startIfActionNo(a, 0x24); }
+void actStartIfAction36(CActParamAnim* anim, u32 action) { anim->startIfActionNo(action, 0x24); }
 
-void actStartIfAction37(CActParamAnim* anim, u32 a) { anim->startIfActionNo(a, 0x25); }
+void actStartIfAction37(CActParamAnim* anim, u32 action) { anim->startIfActionNo(action, 0x25); }
 
-void actStartIfAction38(CActParamAnim* anim, u32 a) { anim->startIfActionNo(a, 0x26); }
+void actStartIfAction38(CActParamAnim* anim, u32 action) { anim->startIfActionNo(action, 0x26); }
 
-void actStartIfAction39(CActParamAnim* anim, u32 a) { anim->startIfActionNo(a, 0x27); }
+void actStartIfAction39(CActParamAnim* anim, u32 action) { anim->startIfActionNo(action, 0x27); }
 
-void actStartIfAction40(CActParamAnim* anim, u32 a) { anim->startIfActionNo(a, 0x28); }
+void actStartIfAction40(CActParamAnim* anim, u32 action) { anim->startIfActionNo(action, 0x28); }
 
-void actStartIfAction41(CActParamAnim* anim, u32 a) { anim->startIfActionNo(a, 0x29); }
+void actStartIfAction41(CActParamAnim* anim, u32 action) { anim->startIfActionNo(action, 0x29); }
 
-void actStartIfAction42(CActParamAnim* anim, u32 a) { anim->startIfActionNo(a, 0x2a); }
+void actStartIfAction42(CActParamAnim* anim, u32 action) { anim->startIfActionNo(action, 0x2a); }
 
-void actStartIfAction43(CActParamAnim* anim, u32 a) { anim->startIfActionNo(a, 0x2b); }
+void actStartIfAction43(CActParamAnim* anim, u32 action) { anim->startIfActionNo(action, 0x2b); }
 
-void actStartIfAction44(CActParamAnim* anim, u32 a) { anim->startIfActionNo(a, 0x2c); }
+void actStartIfAction44(CActParamAnim* anim, u32 action) { anim->startIfActionNo(action, 0x2c); }
 
-void actStartIfAction45(CActParamAnim* anim, u32 a) { anim->startIfActionNo(a, 0x2d); }
+void actStartIfAction45(CActParamAnim* anim, u32 action) { anim->startIfActionNo(action, 0x2d); }
 
-void actStartIfAction46(CActParamAnim* anim, u32 a) { anim->startIfActionNo(a, 0x2e); }
+void actStartIfAction46(CActParamAnim* anim, u32 action) { anim->startIfActionNo(action, 0x2e); }
 
-void actStartIfAction47(CActParamAnim* anim, u32 a) { anim->startIfActionNo(a, 0x2f); }
+void actStartIfAction47(CActParamAnim* anim, u32 action) { anim->startIfActionNo(action, 0x2f); }
 
-void actStartIfActBranch(CActParamAnim* anim, u32 a, s32 b) { anim->startIfActBranch(a, b); }
+void actStartIfActBranch(CActParamAnim* anim, u32 action, s32 b) { anim->startIfActBranch(action, b); }
 
-void actStartIfDamageVariant0(CActParamAnim* anim, u32 a) { anim->startIfDamageVariant(a, 0); }
+void actStartIfDamageVariant0(CActParamAnim* anim, u32 action) { anim->startIfDamageVariant(action, 0); }
 
-void actStartIfDamageVariant1(CActParamAnim* anim, u32 a) { anim->startIfDamageVariant(a, 1); }
+void actStartIfDamageVariant1(CActParamAnim* anim, u32 action) { anim->startIfDamageVariant(action, 1); }
 
-void actStartIfDamageVariant2(CActParamAnim* anim, u32 a) { anim->startIfDamageVariant(a, 2); }
+void actStartIfDamageVariant2(CActParamAnim* anim, u32 action) { anim->startIfDamageVariant(action, 2); }
 
-void actStartIfDeepWater(CActParamAnim* anim, u32 a) { (void)anim->startIfDeepWater(a); }
+void actStartIfDeepWater(CActParamAnim* anim, u32 action) { (void)anim->startIfDeepWater(action); }
 
-void actStartIfShallowWater(CActParamAnim* anim, u32 a) { (void)anim->startIfShallowWater(a); }
+void actStartIfShallowWater(CActParamAnim* anim, u32 action) { (void)anim->startIfShallowWater(action); }
 
-void actStartClimbMove0(CActParamAnim* anim, u32 a) { anim->startClimbMove(a, 0); }
+void actStartClimbMove0(CActParamAnim* anim, u32 action) { anim->startClimbMove(action, 0); }
 
-void actStartClimbMove1(CActParamAnim* anim, u32 a) { anim->startClimbMove(a, 1); }
+void actStartClimbMove1(CActParamAnim* anim, u32 action) { anim->startClimbMove(action, 1); }
 
-void actStartClimbMove2(CActParamAnim* anim, u32 a) { anim->startClimbMove(a, 2); }
+void actStartClimbMove2(CActParamAnim* anim, u32 action) { anim->startClimbMove(action, 2); }
 
-void actStartClimbMove3(CActParamAnim* anim, u32 a) { anim->startClimbMove(a, 3); }
+void actStartClimbMove3(CActParamAnim* anim, u32 action) { anim->startClimbMove(action, 3); }
 
-void actStartClimbOffTop(CActParamAnim* anim, u32 a) { anim->startClimbOff(a, 0); }
+void actStartClimbOffTop(CActParamAnim* anim, u32 action) { anim->startClimbOff(action, 0); }
 
-void actStartClimbOffBottom(CActParamAnim* anim, u32 a) { anim->startClimbOff(a, 1); }
+void actStartClimbOffBottom(CActParamAnim* anim, u32 action) { anim->startClimbOff(action, 1); }
 
-void actStartWallGrab(CActParamAnim* anim, u32 a) { (void)anim->startWallGrab(a); }
+void actStartWallGrab(CActParamAnim* anim, u32 action) { (void)anim->startWallGrab(action); }
 
-void actStartClimbOnBelow(CActParamAnim* anim, u32 a) { anim->startClimbOn(a, 0); }
+void actStartClimbOnBelow(CActParamAnim* anim, u32 action) { anim->startClimbOn(action, 0); }
 
-void actStartClimbOnAbove(CActParamAnim* anim, u32 a) { anim->startClimbOn(a, 1); }
+void actStartClimbOnAbove(CActParamAnim* anim, u32 action) { anim->startClimbOn(action, 1); }
 
 int actStartAfterUpdates(CActParamAnim* anim, u32 action, u32 updates) {
     if (spCurTrack->mUpdates < updates) {
@@ -1315,15 +1315,15 @@ int actStartAfterEndUpdates(CActParamAnim* anim, u32 action, u32 updates) {
     return anim->startAfterEndUpdates(action, updates);
 }
 
-void actStartIfTurning(CActParamAnim* anim, u32 a) { anim->startIfTurning(a); }
+void actStartIfTurning(CActParamAnim* anim, u32 action) { anim->startIfTurning(action); }
 
-void actStartIfNotTurning(CActParamAnim* anim, u32 a) { anim->startIfNotTurning(a); }
+void actStartIfNotTurning(CActParamAnim* anim, u32 action) { anim->startIfNotTurning(action); }
 
-void actStartIfFalling(CActParamAnim* anim, u32 a) { (void)anim->startIfFalling(a); }
+void actStartIfFalling(CActParamAnim* anim, u32 action) { (void)anim->startIfFalling(action); }
 
-void actStartIfHpLow(CActParamAnim* anim, u32 a) { (void)anim->startIfHpLow(a); }
+void actStartIfHpLow(CActParamAnim* anim, u32 action) { (void)anim->startIfHpLow(action); }
 
-void actStartIfWeaponDrawn(CActParamAnim* anim, u32 a) { (void)anim->startIfWeaponDrawn(a); }
+void actStartIfWeaponDrawn(CActParamAnim* anim, u32 action) { (void)anim->startIfWeaponDrawn(action); }
 
 void callAnimBlend(CActParamAnim* anim) { (void)anim->isAnimBlendActive(); }
 

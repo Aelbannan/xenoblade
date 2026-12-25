@@ -152,7 +152,7 @@ void cf::CfResReloadImpl::countEntryUsers() {
 int cf::CfResReloadImpl::requestModel(u32 id) {
     s16 v = mEntryIndex;
     int p = 5;
-    if (gmPauseFlags & 0x20) {
+    if (gmPauseFlags & PAUSE_FLAG_WAIT_NEAR_POP) {
         p = 3;
     } else if (mObject->mObjectFlags & cf::CfObject::OBJ_LOAD_FIRST) {
         p = 3;
@@ -216,12 +216,12 @@ void cf::CfResReloadImpl::runReloadDrive() {
     }
     int altLoad = (mObject->mKindFlags & cf::CfObject::KIND_EVENT) != 0;
     if (altLoad == 0) {
-        if (gmTestGameFlags(0x02000400) || gmTestGameFlags(0x00040000)) {
+        if (gmTestGameFlags(GAME_MASK_REALTIME_EVENT) || gmTestGameFlags(GAME_FLAG_EVENT_STARTED)) {
             return;
         }
     }
     int p = 5;
-    if (gmPauseFlags & 0x20) {
+    if (gmPauseFlags & PAUSE_FLAG_WAIT_NEAR_POP) {
         p = 3;
     } else if (mObject->mObjectFlags & cf::CfObject::OBJ_LOAD_FIRST) {
         p = 3;
@@ -255,10 +255,10 @@ void cf::CfResReloadImpl::runReloadDrive() {
     }
     if (found == 0) {
         if (cf::CfGameManager::isSceneLoading() == 0) {
-            if (gmPauseFlags & 0x10) {
+            if (gmPauseFlags & PAUSE_FLAG_WAIT_POP) {
                 if (mObject->mKindFlags & cf::CfObject::KIND_ENE) {
                     CfRes::getResFileSize((s32)v);
-                    gmPauseFlags |= 0x40;
+                    gmPauseFlags |= PAUSE_FLAG_LOW_MEMORY;
                 }
             }
         }
@@ -298,7 +298,7 @@ void cf::CfResReloadImpl::advanceReload() {
     }
     u32 kindFlags = mObject->mKindFlags;
     if (!(kindFlags & cf::CfObject::KIND_EVENT)) {
-        if (gmGameFlags & 0x09800000) {
+        if (gmGameFlags & GAME_MASK_TALK) {
             return;
         }
     }
@@ -307,7 +307,7 @@ void cf::CfResReloadImpl::advanceReload() {
     }
     if (kindFlags & 0x4) {
         ok = 0;
-        if (gmPauseFlags & 0x10) {
+        if (gmPauseFlags & PAUSE_FLAG_WAIT_POP) {
             if (isNamedEneObject(mObject) == 0) {
                 ok = 1;
             }
@@ -364,7 +364,7 @@ mObject->setTransparency(1.0f);
     if (!(mObject->mKindFlags & cf::CfObject::KIND_AIRBORNE)) {
         mHoldTime = 1;
     }
-    if (gmGameFlags & 0x40000) {
+    if (gmGameFlags & GAME_FLAG_EVENT_STARTED) {
         mObject->setColiEnabled(0);
     } else if (mObject->mTarget[0] != 0) {
         CColiProcTarget* collision = entry->mInfo->getCollisionData(entry);

@@ -146,10 +146,10 @@ void cf::CfObjectImplPc::onBattleChange()
     if (mActor->getMaxHp() != 0.0f) {
         if (mActor->hasActorStatus(0x1c)) {
             mActor->getAttackTimer();
-            if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000) == 0 &&
+            if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_VISION_EVENT) == 0 &&
                 findEneByDataId(0x9c5)) {
                 CfEnumListHolder h58;
-                h58.get()->startEnumObjects(0x20, 0x800);
+                h58.get()->startEnumObjects(cf::CfObjEnumList::ENUM_PC, cf::CfObjEnumList::ENUM_OPT_ALIVE);
                 if (h58.get()->mObjList.mCount == 0) {
                     // No other actors queued: drop every player into the
                     // battle-start state.
@@ -172,10 +172,10 @@ void cf::CfObjectImplPc::onBattleChange()
                 mActor->mTarget[0] != 0 && mActor->mTarget[0]->hasReachedEnd(0) != 0) {
                 if ((getObjectActor(cf::CfGameManager::getPlayer(0))->hasActorStatus(0x802) ||
                      getObjectActor(cf::CfGameManager::getPlayer(0))->hasActorStatus(0x1d)) &&
-                    !cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x10000000) &&
-                    !cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x200)) {
+                    !cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_VOICE_EVENT) &&
+                    !cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_GAME_OVER)) {
                     CfEnumListHolder h50;
-                    h50.get()->startEnumObjects(0x20, 0x1000);
+                    h50.get()->startEnumObjects(cf::CfObjEnumList::ENUM_PC, cf::CfObjEnumList::ENUM_OPT_NOT_FALLEN);
                     if (h50.get()->mObjList.mCount != 0) {
                         mActor->addHp(1.0f);
                         mActor->initTension();
@@ -203,7 +203,7 @@ void cf::CfObjectImplPc::onBattleChange()
             }
             // Everybody else in tension state 4 loses it, down to half a stage.
             CfEnumListHolder all;
-            all.get()->startEnumObjects(0x20, 0);
+            all.get()->startEnumObjects(cf::CfObjEnumList::ENUM_PC, 0);
             for (u32 i = 0; i < all.get()->mObjList.mCount; i++) {
                 cf::CfObjectActor* other = getObjectActor(all.get()->getObjectAt(i));
                 if (other != mActor && other->getTensionLevel() == 4) {
@@ -216,7 +216,7 @@ void cf::CfObjectImplPc::onBattleChange()
             // The two actors of a running vision keep their gauges and stay
             // registered with the battle.
             cf::CVisionSub* vision = cf::CBattleManager::getInstance()->getActiveVision();
-            if (!cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000) || vision == 0 ||
+            if (!cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_VISION_EVENT) || vision == 0 ||
                 (vision->mTargetId != mActor->mObjectId && vision->mActorId != mActor->mObjectId)) {
                 mActor->resetBattleValues();
                 mActor->clearAttackTimer();
@@ -225,7 +225,7 @@ void cf::CfObjectImplPc::onBattleChange()
                 cf::CBattleManager::getInstance()->spreadChainArtsHits(mActor, 0, 0);
                 cf::CBattleManager::getInstance()->unregisterBattleActor(mActor);
                 CfEnumListHolder party;
-                party.get()->startEnumObjects(0x20, 0x800);
+                party.get()->startEnumObjects(cf::CfObjEnumList::ENUM_PC, cf::CfObjEnumList::ENUM_OPT_ALIVE);
                 s32 value;
                 f32 rate;
                 if (mActor->getStatusTable() != 0) {
@@ -293,7 +293,7 @@ L_recount:
 // can not fight.
 void cf::CfObjectImplPc::sweepMoveEffects()
 {
-    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000)) {
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_VISION_EVENT)) {
         return;
     }
     if (gmScene->getFrameDelta() == 0.0f) {
@@ -321,7 +321,7 @@ void cf::CfObjectImplPc::sweepMoveEffects()
     }
 
     CfEnumListHolder holder;
-    holder.get()->startEnumObjects(0x80000002, 0);
+    holder.get()->startEnumObjects(cf::CfObjEnumList::ENUM_BATTLE_ENE_2, 0);
     ml::CVec3* startPos = getPosVector();
     holder.get()->sortEntriesByDistance(startPos);
     if (holder.get()->mObjList.mCount != 0) {
@@ -651,7 +651,7 @@ void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqPara
 
             if (strcmp(reqParam->mName, "REVIVE") == 0) {
                 // Damage of 100 HP, less with skill 0x7A; it goes into the party gauge.
-                if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000)) {
+                if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_VISION_EVENT)) {
                     return;
                 }
                 cf::CfObjectActor* res = getObjectActor(findObjectById((int)actor->trailer.mTargetId));
@@ -689,7 +689,7 @@ void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqPara
                 if ((mActor->mActorFlags & 0x02000000) != 0) {
                     return;
                 }
-                if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000)) {
+                if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_VISION_EVENT)) {
                     return;
                 }
                 f32 total = 0.15f;
@@ -904,7 +904,7 @@ void cf::CfObjectImplPc::sweepReposition()
     u32 listId;
     {
         CfEnumListHolder holder;
-        holder.get()->startEnumObjects(0x80000002, 0);
+        holder.get()->startEnumObjects(cf::CfObjEnumList::ENUM_BATTLE_ENE_2, 0);
         ml::CVec3* startPos = getPosVector();
         holder.get()->sortEntriesByDistance(startPos);
         u32 i = 0;
@@ -1390,7 +1390,7 @@ void cf::CfObjectImplPc::gatePresent(u32 param)
 // Stops the effect that belongs to a status.
 void cf::CfObjectImplPc::gateEventCmd(u32 param)
 {
-    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000) != 0) {
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_VISION_EVENT) != 0) {
         return;
     }
     switch (param) {
@@ -1460,7 +1460,7 @@ int cf::CfObjectImplPc::battleActorRecount()
     u32 prev = mBattleActorCount;
     mBattleActorCount = 0;
     CfEnumListHolder holder;
-    holder.get()->startEnumObjects(0x80000000, 0x800);
+    holder.get()->startEnumObjects(cf::CfObjEnumList::ENUM_BATTLE_ENE, cf::CfObjEnumList::ENUM_OPT_ALIVE);
     for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
         cf::CfObjectActor* obj = getObjectActor(
             holder.get()->getObjectAt(i));

@@ -65,7 +65,7 @@ namespace cf{
         CfObjEnumList mList;     // 0x0004
         u32 mResult;             // 0x3044 selected object id (0 = none)
         u32 mEnumType;           // 0x3048
-        u32 mEnumFilter;         // 0x304C (bit 0x4000: distance/cone pass)
+        u32 mEnumFilter;         // 0x304C (CfObjEnumList::EnumOption)
         CScn* mScene;            // 0x3050 on-screen filter view
         CfObjectMove* mSource;   // 0x3054 range origin
         f32 mRange;              // 0x3058 (0 = no range filter)
@@ -85,10 +85,10 @@ namespace cf{
         unsigned long testFlagBit10();
         void requestNextTarget();
         void requestPrevTarget();
-        void setRequestParams(unsigned int a, unsigned int b, unsigned int c);
-        bool issueRequest(unsigned int a, unsigned int b, unsigned int c);
+        void setRequestParams(unsigned int type, unsigned int filter, unsigned int seed);
+        bool issueRequest(unsigned int type, unsigned int filter, unsigned int seed);
         u32 fetchResult();
-        bool updateFilter(unsigned int c);
+        bool updateFilter(unsigned int seed);
         void reinitState(CfObjectActor* owner, CScn* scene);
         void setActive(u32 active);
         bool reissueRequest();

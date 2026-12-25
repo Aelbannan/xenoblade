@@ -445,7 +445,7 @@ cf::CfObjectEne* cf::CfPopManager::spawnEnemy(u16 id, u16 row, u16 group, CfPopP
         }
         if (point->mPopType & CfPopPoint::POP_FLAG_4) {
             ene->mObjectFlags |= 0x08000000;
-            ene->mKindFlags |= 0x02000000;
+            ene->mKindFlags |= cf::CfObject::KIND_BIT_25;
         }
         if (!isScattered) {
             ene->mObjectFlags |= cf::CfObject::OBJ_LOAD_FIRST;
@@ -654,7 +654,7 @@ int cf::CfPopManager::isNamedAlive(u32 flag) {
 // counter of every character and plays the level-up effect for the party.
 void cf::CfPopManager::setNamedDefeated(u32 id) {
     if (id == 0) return;
-    if ((gmGameFlags & 0x400000u) != 0) return;
+    if ((gmGameFlags & GAME_FLAG_EVENT) != 0) return;
     setGameFlag(id + FLAG_NAMED, 1);
     awardNamedCount(id);
     if (isNamedId(id) == 0) return;
@@ -913,7 +913,7 @@ s32 cf::CfPopManager::spawnChildren(u32 row, u16 link) {
     int count = 0;
     BdatHeader* bdat = cf::CfGameManager::getPopSheet();
     cf::CfPopManager* mgr = spPopManager;
-    if (gmGameFlags & 0x4000000) return 0;
+    if (gmGameFlags & GAME_FLAG_VISION_EVENT) return 0;
     for (u32 i = 1; i <= 8; i++) {
         BdatValue child = getBdatStringColumnValue(bdat, "child_ID", row);
         row = child.h;
@@ -973,7 +973,7 @@ void cf::CfPopManager::update(f32 range) {
     if (routeList == 0) {
         return;
     }
-    if ((gmPauseFlags & 0x20) && mStartDelay > 0) {
+    if ((gmPauseFlags & PAUSE_FLAG_WAIT_NEAR_POP) && mStartDelay > 0) {
         mStartDelay = 0;
     }
     if (mStartDelay > 0) {
@@ -981,10 +981,10 @@ void cf::CfPopManager::update(f32 range) {
         mIsScanRequested = 1;
         return;
     }
-    if (CfGameManager::isFieldBlockedByFlag() || gmGameFlags.test(0x02000400)) {
+    if (CfGameManager::isFieldBlockedByFlag() || gmGameFlags.test(GAME_MASK_REALTIME_EVENT)) {
         return;
     }
-    if (gmGameFlags.test(0x00400000) && !(gmPauseFlags & 0x30)) {
+    if (gmGameFlags.test(GAME_FLAG_EVENT) && !(gmPauseFlags & (PAUSE_FLAG_WAIT_POP | PAUSE_FLAG_WAIT_NEAR_POP))) {
         return;
     }
     if (CfGameManager::isSceneLoading()) {
@@ -994,15 +994,15 @@ void cf::CfPopManager::update(f32 range) {
         return;
     }
     updateTimers();
-    bool isPaused = gmPauseFlags.test(0x30);
+    bool isPaused = gmPauseFlags.test(PAUSE_FLAG_WAIT_POP | PAUSE_FLAG_WAIT_NEAR_POP);
     bool isAfterEvent = gEventSequenceFlags.test(0x100);
     int timeOfDay = getClockTimeOfDay();
     u32 eventFrame = gCfTEventFrameCounter;
-    bool pause10 = gmPauseFlags.test(0x10);
-    bool pause40 = gmPauseFlags.test(0x40);
+    bool pause10 = gmPauseFlags.test(PAUSE_FLAG_WAIT_POP);
+    bool pause40 = gmPauseFlags.test(PAUSE_FLAG_LOW_MEMORY);
     int isGimmickRange = getGimmickGlobal() ? (getGimmickGlobal()->mFlags >> 15) & 1 : 0;
     bool isShortRange = gmShortRangeTimer > ml::epsilon;
-    bool pause20 = gmPauseFlags.test(0x20);
+    bool pause20 = gmPauseFlags.test(PAUSE_FLAG_WAIT_NEAR_POP);
     if (pause10 && pause40) {
         range = 10.0f;
     } else if (isShortRange) {
@@ -1250,7 +1250,7 @@ inline void CfPopPoint::releaseMember(cf::CfObjectActor* actor, bool isDefeated)
 void cf::CfPopManager::removeFromPoint(cf::CfObjectActor* obj) {
     if ((obj->mKindFlags & cf::CfObject::KIND_ENE) == 0) return;
     bool isDefeated = isActorDefeated(obj);
-    if ((obj->mKindFlags & 0x04000000) != 0) {
+    if ((obj->mKindFlags & cf::CfObject::KIND_PARTY_LEADER) != 0) {
         CBattleManager* battle = CBattleManager::getInstance();
         if (!isDefeated) {
             CfPartyInfo* party = findParty(static_cast<CfObjectEne*>(obj)->mPopSerial);
@@ -1363,7 +1363,7 @@ static inline bool isDropBoxSpawned(u32 id) {
 // Puts down the box of a beaten enemy: its kind is drawn from the enemy list row, unless sPopForcedBox sets it.
 void cf::CfPopManager::spawnItemDrop(u32 id, u32 row, ml::CVec3* pos, u32 isParty, f32 angle) {
     if (isDropBoxSpawned(id)) return;
-    if ((gmGameFlags & 0x04000000) != 0) return;
+    if ((gmGameFlags & GAME_FLAG_VISION_EVENT) != 0) return;
     s32 kind;
     u16 forcedKind = sPopForcedBox;
     if (forcedKind != 0) {
@@ -1519,7 +1519,7 @@ inline void cf::CfPartyInfo::cleanMembers() {
     for (s32 i = 0; i < 16; i++) {
         cf::CfObjectActor* member = PcActorOf(mMembers[i].mObjectId);
         if (member != 0) {
-            member->mKindFlags &= ~0x04000000u;
+            member->mKindFlags &= ~cf::CfObject::KIND_PARTY_LEADER;
         } else if (PcActorOf(mMembers[i].mObjectId) != 0) {
             mMembers[i].mObjectId = 0;
         }
@@ -1532,7 +1532,7 @@ void cf::CfPartyInfo::updateLeader() {
     cleanMembers();
     cf::CfObjectActor* leader = PcActorOf(mMembers[0].mObjectId);
     if (leader != 0) {
-        leader->mKindFlags |= 0x04000000u;
+        leader->mKindFlags |= cf::CfObject::KIND_PARTY_LEADER;
         mLeaderRow = leader->mDataIndex;
         if ((mFlags & FLAG_NAMED_DROP) == 0 || mDropRow == 0) {
             mDropRow = leader->mDataIndex;

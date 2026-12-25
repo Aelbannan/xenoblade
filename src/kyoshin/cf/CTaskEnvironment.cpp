@@ -310,8 +310,8 @@ u32 CTaskEnvironment::getDayPart() {
     return ((minutes - 1050) <= 59) ? 1 : 2;
 }
 
-CTaskEnvironment* CTaskEnvironment::create(CProcess* parent, CProcess* arg) {
-    CTaskEnvironment* obj = new (CWorkThreadSystem::getWorkMem()) CTaskEnvironment(arg);
+CTaskEnvironment* CTaskEnvironment::create(CProcess* parent, CProcess* sceneParent) {
+    CTaskEnvironment* obj = new (CWorkThreadSystem::getWorkMem()) CTaskEnvironment(sceneParent);
     obj->Regist(parent, false);
     return obj;
 }

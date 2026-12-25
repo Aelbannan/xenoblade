@@ -38,12 +38,12 @@ static inline VMArg* getOCArg(VMThread* pThread, int n) {
     return value;
 }
 
-// name-guess: game flag 0x40000, on while an object is made.
+// name-guess: GAME_FLAG_EVENT_STARTED, on while an object is made.
 static inline void setScriptSpawnFlag(int on) {
     if (on != 0) {
-        gmGameFlags |= 0x40000;
+        gmGameFlags |= GAME_FLAG_EVENT_STARTED;
     } else {
-        gmGameFlags &= ~0x40000;
+        gmGameFlags &= ~GAME_FLAG_EVENT_STARTED;
     }
 }
 
@@ -64,10 +64,10 @@ int isTalkBlocked(cf::CfObject* obj) {
     s32 result = 1;
     int talkable;
     cf::CfObjectMove* cur = getMoveObject(obj);
-    if (cur != NULL && !(gmPauseFlags & 0x04000000)) {
+    if (cur != NULL && !(gmPauseFlags & PAUSE_FLAG_TIME_SKIP)) {
         talkable = cur->mActBits.mModeChange != 0;
         cur->setModeChange(0);
-        if (!(gmGameFlags & 0x00400000) && (cur->mKindFlags & cf::CfObject::KIND_NPC)) {
+        if (!(gmGameFlags & GAME_FLAG_EVENT) && (cur->mKindFlags & cf::CfObject::KIND_NPC)) {
             s32 v1 = cur->getMoveMode();
             s32 v2 = cur->getPrevMoveMode();
             bool allowed = gmMapId == 4 && gmAreaId == 1;
@@ -94,14 +94,14 @@ int unit(VMThread* pThread, int handle, u16 unk) {
     int idx = getOptInt(pThread, argIdx, 0);
     int extra = getOptInt(pThread, argIdx, 0);
     cf::CfObject* found = NULL;
-    u32 savedFlag = gmTestGameFlags(0x40000);
+    u32 savedFlag = gmTestGameFlags(GAME_FLAG_EVENT_STARTED);
     setScriptSpawnFlag(extra);
     if (strcmp(str, "FLD_npclist") == 0 || strcmp(str, "npc") == 0) {
         found = cf::CfGameManager::createNpcByName("FLD_npclist", (u16)idx);
         if (found != NULL) {
             BdatHeader* file = CBdat::getInstance()->getFP("FLD_npclist");
             if (getBdatStringColumnValue(file, "remove", idx).b == 0) {
-                found->mKindFlags |= 0x10000000;
+                found->mKindFlags |= cf::CfObject::KIND_AREA_NPC;
             }
         }
     } else if (strcmp(str, "BTL_enelist") == 0 || strcmp(str, "ene") == 0) {
@@ -269,11 +269,11 @@ int setGround(VMThread* pThread, int handle) {
     cf::CfObject* obj = getOCObject(handle);
     ml::CVec3 pos = *obj->getPosVector();
     obj->warpToGround(&pos, 1000.0f);
-    if (!(gmGameFlags & 0xAFA40000) && (obj->mKindFlags & cf::CfObject::KIND_NPC)) {
+    if (!(gmGameFlags & GAME_MASK_BUSY) && (obj->mKindFlags & cf::CfObject::KIND_NPC)) {
         static_cast<cf::CfObjectMove*>(obj)->syncNpcColi();
     }
     if (obj != 0 && obj == cf::CfGameManager::getPlayer(0) &&
-        (gmGameFlags & 0x00400000)) {
+        (gmGameFlags & GAME_FLAG_EVENT)) {
         cf::CfGameManager::cleanupMapEffects();
     }
     return 0;
@@ -504,7 +504,7 @@ int onEvent(VMThread* pThread, int handle) {
     VMArg retVal;
     if ((flags & cf::CfObject::KIND_NPC) || (flags & cf::CfObject::KIND_PC) || (flags & cf::CfObject::KIND_POINT) || (flags & cf::CfObject::KIND_ATTR)) {
         if (obj->isObjStateChanged(1, 1) != 0 || obj->isObjStateChanged(2, 1) != 0) {
-            if ((gmGameFlags & 0x08000000) == 0) {
+            if ((gmGameFlags & GAME_FLAG_PARTY_TALK) == 0) {
                 retVal.type = VM_TYPE_TRUE;
             } else {
                 retVal.type = VM_TYPE_FALSE;
@@ -1021,7 +1021,7 @@ int obj(VMThread* pThread, int handle, int retType) {
     int partyId = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
     int index = getOptInt(pThread, idx, 0);
     int spawnFlag = getOptInt(pThread, idx, 0);
-    u32 savedFlag = gmTestGameFlags(0x40000);
+    u32 savedFlag = gmTestGameFlags(GAME_FLAG_EVENT_STARTED);
     setScriptSpawnFlag(spawnFlag);
     cf::CfObject* obj = cf::CfGameManager::createObjByKey((u16)partyId, (u16)index);
     setScriptSpawnFlag(savedFlag);
@@ -1081,7 +1081,7 @@ int point(VMThread* pThread, int handle, int retType) {
     int param = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
     int spawnFlag = getIntArg(pThread, 3, 0);
     cf::CfObject* result = NULL;
-    int hadFlag = gmTestGameFlags(0x00040000);
+    int hadFlag = gmTestGameFlags(GAME_FLAG_EVENT_STARTED);
     setScriptSpawnFlag(spawnFlag);
     if (strcmp(name, "FLD_pointlist") == 0 || strcmp(name, "point") == 0) {
         result = cf::CfGameManager::createPointByName("FLD_pointlist", param);
@@ -1145,7 +1145,7 @@ int effect(VMThread* pThread, int handle, int retType) {
     const char* name = vmArgStringGet(2, vmArgPtrGet(pThread, 1));
     int index = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
     int spawnFlag = getIntArg(pThread, 3, 0);
-    int hadFlag = gmTestGameFlags(0x00040000);
+    int hadFlag = gmTestGameFlags(GAME_FLAG_EVENT_STARTED);
     setScriptSpawnFlag(spawnFlag);
     cf::CfObject* result = NULL;
     if (strcmp(name, "map") == 0 || strcmp(name, "em") == 0) {
@@ -1158,7 +1158,7 @@ int effect(VMThread* pThread, int handle, int retType) {
         return 0;
     }
     cf::CfGameManager::getInstance();
-    if ((gmGameFlags & 0x00040000) != 0) {
+    if ((gmGameFlags & GAME_FLAG_EVENT_STARTED) != 0) {
         result->mKindFlags |= cf::CfObject::KIND_EVENT;
     }
     setScriptSpawnFlag(hadFlag);
@@ -1354,7 +1354,7 @@ int inside(VMThread* pThread, int handle) {
                 ok = 0;
             }
         }
-        if (gmPauseFlags & 0x20000000) {
+        if (gmPauseFlags & PAUSE_FLAG_FIELD_VISION) {
             ok = 0;
         }
     }

@@ -141,7 +141,7 @@ void CfGimmickJump::updateColliderMatrix() {
 }
 
 void CfGimmickJump::update() {
-    if ((gmGameFlags & 0x4000000) == 0) {
+    if ((gmGameFlags & GAME_FLAG_VISION_EVENT) == 0) {
         mTimer += gmScene->getFrameDelta();
         (this->*sStateFuncs[mState])();
         moveRiders();

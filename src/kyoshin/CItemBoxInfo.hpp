@@ -273,11 +273,11 @@ public:
     s32 CalcBonus1(u16 member, s32 damage, u16 itemKey);
     s32 CalcBonus2(u16 member, s32 damage, u16 itemKey);
     u32 GetCondStat2D(u32 member);
-    s32 GetEffect(u16 b, u32 c, u16 itemKey);
+    s32 GetEffect(u16 pcId, u32 skillId, u16 itemId);
     u32 GetCondStatById(u16 member, u32 skillId);
     u32 TestBdatFlag(u32 member, u16 itemId);
     u32 SumTypeCounts(u16 member, u16 itemId);
-    bool TestEquip(u16 b, u16 itemKey);
+    bool TestEquip(u16 pcId, u16 itemId);
 
     CLayoutRegion mRegion1;                    // 0x04
     CLayoutRegion mRegion2;                    // 0x14

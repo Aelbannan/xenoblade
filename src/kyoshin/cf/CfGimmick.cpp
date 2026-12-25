@@ -161,7 +161,7 @@ void cf::CfGimmick::updatePartyState(const cf::CfObjectPoint* touched, s32 skipP
         if (skipPc1) gGimmickPartyFlags |= 0x20;
         if (skipPc2) gGimmickPartyFlags |= 0x40;
         if (((cf::CfObjectMove*)player)->mTarget[0] != 0 && player->isReady() && player->isVisible() &&
-            (gmGameFlags & 0x80) != 0) {
+            (gmGameFlags & GAME_FLAG_FIELD_READY) != 0) {
             gGimmickPartyFlags |= 0x2;
         }
     } else {
@@ -172,7 +172,7 @@ void cf::CfGimmick::updatePartyState(const cf::CfObjectPoint* touched, s32 skipP
         gGimmickTouchedObject = 0;
     }
 
-    if (gmGameFlags & 0x22040000u)
+    if (gmGameFlags & (GAME_FLAG_EVENT_STARTED | GAME_FLAG_REALTIME_EVENT | GAME_FLAG_BIT_29))
         gGimmickPartyFlags |= 0x4;
     if (!cf::CfGameManager::isInBattle())
         gGimmickPartyFlags |= 0x1;

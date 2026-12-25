@@ -127,13 +127,13 @@ void CMenuGetItem::Term() {
 
 void CMenuGetItem::Move() {
     CTaskGame::getInstance();
-    if (CTaskGame::isExiting() || (gmPauseFlags & (1u << 21))) {
+    if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING)) {
         return;
     }
     if (!isMenuEnabled()) {
         return;
     }
-    if (gmGameFlags & 0xbfe40000u) {
+    if (gmGameFlags & (GAME_MASK_BUSY | GAME_FLAG_EVENT | GAME_FLAG_VOICE_EVENT)) {
         return;
     }
     if (cf::CfGameManager::isSceneLoading()) {
@@ -184,13 +184,13 @@ void CMenuGetItem::Move() {
 
 void CMenuGetItem::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
-    if (CTaskGame::isExiting() || (gmPauseFlags & (1u << 21))) {
+    if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING)) {
         return;
     }
     if (!isMenuEnabled()) {
         return;
     }
-    if (gmGameFlags & 0xbfe40000u) {
+    if (gmGameFlags & (GAME_MASK_BUSY | GAME_FLAG_EVENT | GAME_FLAG_VOICE_EVENT)) {
         return;
     }
     if (cf::CfGameManager::isSceneLoading()) {

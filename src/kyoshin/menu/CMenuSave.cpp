@@ -87,7 +87,7 @@ void CMenuSave::Term() {
 
 void CMenuSave::Move() {
     CTaskGame::getInstance();
-    if (CTaskGame::isExiting() || (gmPauseFlags & 0x200000))
+    if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING))
         return;
 
     switch (mState) {
@@ -112,7 +112,7 @@ void CMenuSave::Move() {
 
 void CMenuSave::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
-    if (CTaskGame::isExiting() || (gmPauseFlags & 0x200000))
+    if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING))
         return;
     if (isMenuEnabled() == 0) return;
 
@@ -190,19 +190,19 @@ void CMenuSave::handleSaveMenuInput() {
     u32 pageDown;
     u32 finish;
     if (cf::CfGameManager::isClassicController(-1) != 0) {
-        up = (pad->mTurboPressButtonFlags & 0x8004) != 0;
-        down = (pad->mTurboPressButtonFlags & 0x10008) != 0;
-        pageUp = (pad->mTurboPressButtonFlags & 0x2001) != 0;
-        pageDown = (pad->mTurboPressButtonFlags & 0x4002) != 0;
+        up = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
+        down = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
+        pageUp = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0;
+        pageDown = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0;
         erase = (pad->mPad.mPressedButtonFlags >> 28) & 1;
         confirm = (pad->mPad.mPressedButtonFlags >> 21) & 1;
         cancel = (pad->mPad.mPressedButtonFlags >> 22) & 1;
         finish = (pad->mPad.mPressedButtonFlags >> 23) & 1;
     } else {
-        up = (pad->mTurboPressButtonFlags & 0x8004) != 0;
-        down = (pad->mTurboPressButtonFlags & 0x10008) != 0;
-        pageUp = (pad->mTurboPressButtonFlags & 0x2001) != 0;
-        pageDown = (pad->mTurboPressButtonFlags & 0x4002) != 0;
+        up = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
+        down = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
+        pageUp = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0;
+        pageDown = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0;
         erase = (pad->mPad.mPressedButtonFlags >> 7) & 1;
         confirm = (pad->mPad.mPressedButtonFlags >> 4) & 1;
         cancel = (pad->mPad.mPressedButtonFlags >> 5) & 1;

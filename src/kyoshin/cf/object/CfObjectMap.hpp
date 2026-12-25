@@ -53,7 +53,7 @@ namespace cf {
         u32 mMapId;                  // 0x2F38 packed map id
         IScnEnvCtl* mEnvLgtCtrl;          // 0x2F3C map env-light controller
         u8 mHasLod;                   // 0x2F40
-        bool mDimLight;                    // 0x2F41 darker light written while game flag 0x2000000 is set (name-guess)
+        bool mDimLight;                    // 0x2F41 darker light written while GAME_FLAG_REALTIME_EVENT is set (name-guess)
         u8 field_0x2F42[2];                // 0x2F42-0x2F43
         u32 mSettleFrames;                 // 0x2F44 frames after loading in which LOD and light apply at once (name-guess)
         float mPlaySpeed;                  // 0x2F48 factor on the frame time (name-guess)

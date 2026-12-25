@@ -23,12 +23,12 @@ wchar_t* textStateTextBuffer;
 int textStateMessageIndex = -1;
 wchar_t* textStateMessageText; // processed text of the current message
 
-void initTextState(CView* arg) {
+void initTextState(CView* view) {
     textStateEnabled = 0;
     textStateMessageCursor = 0;
     textStateMessageIndex = -1;
     textStateMessageText = 0;
-    textStateFontLayer = arg;
+    textStateFontLayer = view;
 
     textStateTagProcessor = new (CLibLayout::getAllocHandle()) CTagProcessor();
 
@@ -36,9 +36,9 @@ void initTextState(CView* arg) {
     textStateTextBuffer = (wchar_t*)mtl::MemManager::allocate_head(handle2, 0x400, 0x20);
 }
 
-void resetTextState(const u8* arg) {
-    textStateEnabled = arg;
-    textStateMessageCursor = arg;
+void resetTextState(const u8* messages) {
+    textStateEnabled = messages;
+    textStateMessageCursor = messages;
     textStateMessageIndex = -1;
     textStateMessageText = 0;
 }

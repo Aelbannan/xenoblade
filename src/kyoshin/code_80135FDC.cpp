@@ -1383,7 +1383,7 @@ int GetMinimapCellFlag(u8 map, u8 floor, u16 cell) {
 
 void RevealMinimapArea() {
     if (getGameFlag(FLAG_SCENARIO) <= 4) return;
-    if ((gmGameFlags & 0x80) == 0) return;
+    if ((gmGameFlags & GAME_FLAG_FIELD_READY) == 0) return;
     f32 alpha = 1.0f - gmScene->getFadeColor()->a;
     if (alpha < 1.0f) return;
 

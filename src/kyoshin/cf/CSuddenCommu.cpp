@@ -332,7 +332,7 @@ void CSuddenCommu::rearmTimer() {
                 if (voiceRes) return;
                 if (cf::CBattleManager::getInstance()->mChain.mHead.mState != cf::CHAIN_STATE_IDLE) return;
                 if (cf::CBattleManager::getInstance()->mChainState.mState != 0) return;
-                if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000) != 0) return;
+                if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_VISION_EVENT) != 0) return;
                 if (getGimmickGlobal()->mFlags & CGimmickGlobal::FLAG_NO_CONTROL) return;
                 cf::CfObjectActor* pG = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
                 if (pG == 0) return;
@@ -398,7 +398,7 @@ void CSuddenCommu::tryStart(int playerIdx, int type, cf::CfObjectActor* player, 
     static u8 sType2Thresholds[8] = { 20, 15, 5, 10 };
     static u8 sType3Thresholds[8] = { 0, 10, 15, 50 };
 
-    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000) != 0) return;
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_VISION_EVENT) != 0) return;
     // Roll against the per-type threshold; bonus is taken off the roll.
     int chance = ml::math::mtRand(100) - bonus;
     if (chance < 0) chance = 0;
@@ -611,7 +611,7 @@ int CSuddenCommu::tickActive() {
         }
         if (camRun != 0) {
             // Camera gate: the mask test short-circuits the distance check.
-            if ((gmGameFlags & 0xAFA40000) != 0 || getFadeRate() < 1.0f) {
+            if ((gmGameFlags & GAME_MASK_BUSY) != 0 || getFadeRate() < 1.0f) {
                 // Camera reached the commu target: full reset and mark ended.
                 clearCommuVoices();
                 cf::CBattleManager::getInstance()->applyTimeScale(1.0f, 0x13);
@@ -712,7 +712,7 @@ int CSuddenCommu::tickActive() {
 void CSuddenCommu::markCommuVoices() {
     {
         CfEnumListHolder holder;
-        holder.get()->startEnumObjects(0x100, 0);
+        holder.get()->startEnumObjects(cf::CfObjEnumList::ENUM_ENE, 0);
         for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
             cf::CfObjEnumList* list = holder.get();
             cf::CfObjectActor* actor =
@@ -722,7 +722,7 @@ void CSuddenCommu::markCommuVoices() {
     }
     {
         CfEnumListHolder holder;
-        holder.get()->startEnumObjects(0x20, 0);
+        holder.get()->startEnumObjects(cf::CfObjEnumList::ENUM_PC, 0);
         for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
             cf::CfObjEnumList* list = holder.get();
             cf::CfObjectActor* actor =
@@ -742,7 +742,7 @@ void CSuddenCommu::clearCommuVoices() {
     mFlags &= ~0x2;
     {
         CfEnumListHolder holder;
-        holder.get()->startEnumObjects(0x100, 0);
+        holder.get()->startEnumObjects(cf::CfObjEnumList::ENUM_ENE, 0);
         for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
             cf::CfObjEnumList* list = holder.get();
             cf::CfObjectActor* actor =
@@ -752,7 +752,7 @@ void CSuddenCommu::clearCommuVoices() {
     }
     {
         CfEnumListHolder holder;
-        holder.get()->startEnumObjects(0x20, 0);
+        holder.get()->startEnumObjects(cf::CfObjEnumList::ENUM_PC, 0);
         for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
             cf::CfObjEnumList* list = holder.get();
             cf::CfObjectActor* actor =

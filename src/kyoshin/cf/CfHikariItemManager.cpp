@@ -136,7 +136,7 @@ void cf::CfHikariItemManager::cbRenderBefore(CScn* scene) {
     if (cf::CfGameManager::getPlayer(0) == NULL) {
         return;
     }
-    bool eventActive = gmGameFlags & 0x02000400;
+    bool eventActive = gmGameFlags & GAME_MASK_REALTIME_EVENT;
     if (eventActive) {
         return;
     }

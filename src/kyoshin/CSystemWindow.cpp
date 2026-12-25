@@ -57,7 +57,7 @@ void CSystemWindow::Term() {
 }
 
 void CSystemWindow::Move() {
-    if (CTaskGame::getInstance()->isExiting() || (gmPauseFlags & 0x200000))
+    if (CTaskGame::getInstance()->isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING))
         return;
     if (isMenuEnabled() == 0) return;
 
@@ -107,7 +107,7 @@ void CSystemWindow::Move() {
 
 void CSystemWindow::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
-    if (CTaskGame::isExiting() || (gmPauseFlags & 0x200000))
+    if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING))
         return;
     if (isMenuEnabled() == 0)
         return;
@@ -179,7 +179,7 @@ void CSysWinSelect::Term() {
 
 void CSysWinSelect::Move() {
     // Bail out if the task is busy or the global render flag is set.
-    if (CTaskGame::getInstance()->isExiting() || (gmPauseFlags & 0x200000))
+    if (CTaskGame::getInstance()->isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING))
         return;
     if (isMenuEnabled() == 0) return;
 
@@ -222,7 +222,7 @@ void CSysWinSelect::Move() {
 
 void CSysWinSelect::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
-    if (CTaskGame::isExiting() || (gmPauseFlags & 0x200000))
+    if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING))
         return;
     if (isMenuEnabled() == 0)
         return;
@@ -251,13 +251,13 @@ void CSysWinSelect::handleInput() {
     int confirm, up, down;
     if (cf::CfGameManager::isClassicController(-1) != 0) {
         // Co-op: D-pad rows read from the turbo-press flags, confirm from bit 21.
-        up = (pad->mTurboPressButtonFlags & 0x8004) != 0;
-        down = (pad->mTurboPressButtonFlags & 0x10008) != 0;
+        up = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
+        down = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
         confirm = (pad->mPad.mPressedButtonFlags >> 21) & 1;
     } else {
         // Single-player: confirm is bit 4.
-        up = (pad->mTurboPressButtonFlags & 0x8004) != 0;
-        down = (pad->mTurboPressButtonFlags & 0x10008) != 0;
+        up = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
+        down = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
         confirm = (pad->mPad.mPressedButtonFlags >> 4) & 1;
     }
 

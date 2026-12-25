@@ -44,14 +44,14 @@ void cf::CfTFile::copyPayload(CfTFile* src) {
     }
 }
 
-// Load a file-event archive identified by the packed token `param`. Cancels
+// Load a file-event archive identified by the packed token `packed`. Cancels
 // any in-flight read, rebuilds the file name (either through the packed-token
 // formatter formatToken when the token's low 10 bits are non-zero, or from
 // the static format string otherwise), then opens the common archive through
 // the device layer. Returns 1 on success (token recorded in mToken), 0 on
 // failure (FLAG_LOAD_FAILED is set).
-int cf::CfTFile::loadEventArchive(u32 param) {
-    if (mToken == param) {
+int cf::CfTFile::loadEventArchive(u32 packed) {
+    if (mToken == packed) {
         return 1;
     }
     if (mFile != 0) {
@@ -65,12 +65,12 @@ int cf::CfTFile::loadEventArchive(u32 param) {
 
     // Decode the token's upper fields; the format path consumes them as
     // varargs, while the token formatter takes its own hard-coded flags.
-    u32 mapId = Tok_GetParam1(param);
-    u32 areaId = Tok_GetParam2(param);
+    u32 mapId = Tok_GetParam1(packed);
+    u32 areaId = Tok_GetParam2(packed);
 
     ml::FixStr<64> buf(true);
-    if (Tok_GetParam3(param) != 0) {
-        formatToken(buf, param, 1, 1);
+    if (Tok_GetParam3(packed) != 0) {
+        formatToken(buf, packed, 1, 1);
     } else {
         buf.format("script/%02d%02d.t", mapId, areaId);
     }
@@ -89,7 +89,7 @@ int cf::CfTFile::loadEventArchive(u32 param) {
         mFlags |= FLAG_LOAD_FAILED;
         return 0;
     }
-    mToken = param;
+    mToken = packed;
     return 1;
 }
 

@@ -55,7 +55,7 @@ void CMenuSkipTimer::Term() {
 
 // The menu button closes the main menu along with this screen.
 void CMenuSkipTimer::Move() {
-    if (CTaskGame::getInstance()->isExiting() || (gmPauseFlags & 0x200000)) {
+    if (CTaskGame::getInstance()->isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING)) {
         return;
     }
 
@@ -93,7 +93,7 @@ void CMenuSkipTimer::Move() {
 
 void CMenuSkipTimer::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
-    if (CTaskGame::isExiting() || (gmPauseFlags & 0x200000))
+    if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING))
         return;
     if (isMenuEnabled() == 0) return;
 
@@ -147,15 +147,15 @@ void CMenuSkipTimer::updateSelect() {
     if (cf::CfGameManager::isClassicController(-1) != 0) {
         u32 held = pad->mPad.mPressedButtonFlags;
         u32 turbo = pad->mTurboPressButtonFlags;
-        next = (turbo & 0x4002) != 0;
-        prev = (turbo & 0x2001) != 0;
+        next = (turbo & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0;
+        prev = (turbo & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0;
         confirm = (held >> 21) & 1;
         cancel = (held >> 22) & 1;
     } else {
         u32 held = pad->mPad.mPressedButtonFlags;
         u32 turbo = pad->mTurboPressButtonFlags;
-        next = (turbo & 0x4002) != 0;
-        prev = (turbo & 0x2001) != 0;
+        next = (turbo & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0;
+        prev = (turbo & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0;
         confirm = (held >> 4) & 1;
         cancel = (held >> 5) & 1;
     }

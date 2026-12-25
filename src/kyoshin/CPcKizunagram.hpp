@@ -62,7 +62,7 @@ public:
     int isOpen();
     void beginFileRead();
     void refreshRows();
-    void stepRow(u32 arg);
+    void stepRow(u32 isBack);
     void placeCursor();
     void finishOpening();
     void tickPulse();

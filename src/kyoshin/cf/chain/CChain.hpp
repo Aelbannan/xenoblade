@@ -80,8 +80,8 @@ namespace cf {
         void discardVoice();
         void TryExtend();
         void driveExtend();
-        int tryActivate(cf::CfObjectActor* param);
-        int CheckActivateReady(cf::CfObjectActor* param);
+        int tryActivate(cf::CfObjectActor* starter);
+        int CheckActivateReady(cf::CfObjectActor* starter);
         bool isValid(CfObjectActor* actor, int a3);
         int ScanGimmickArts();
         int ProbeActorReady(CfObjectActor* target);

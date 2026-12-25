@@ -66,7 +66,7 @@ void CMenuMapSelect::Term() {
 
 // World map and floor map in turn, with a fade between them.
 void CMenuMapSelect::Move() {
-    if (CTaskGame::getInstance()->isExiting() || (gmPauseFlags & 0x200000)) {
+    if (CTaskGame::getInstance()->isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING)) {
         return;
     }
 
@@ -166,7 +166,7 @@ void CMenuMapSelect::Move() {
 }
 
 void CMenuMapSelect::cbRenderBefore(CScn*) {
-    if (CTaskGame::getInstance()->isExiting() != 0 || (gmPauseFlags & 0x200000)) return;
+    if (CTaskGame::getInstance()->isExiting() != 0 || (gmPauseFlags & PAUSE_FLAG_EXITING)) return;
     if (isMenuEnabled() == 0) return;
     if (mState >= MAP_SELECT_STATE_COMPLETE) return;
 
@@ -210,18 +210,18 @@ void CMenuMapSelect::handleWorldMapInput() {
     if (cf::CfGameManager::isClassicController(-1) != 0) {
         back = (pad->mPad.mPressedButtonFlags >> 21) & 1;
         close = (pad->mPad.mPressedButtonFlags >> 22) & 1;
-        up = (pad->mTurboPressButtonFlags & 0x8004) != 0;
-        down = (pad->mTurboPressButtonFlags & 0x10008) != 0;
-        pageUp = (pad->mTurboPressButtonFlags & 0x2001) != 0;
-        pageDown = (pad->mTurboPressButtonFlags & 0x4002) != 0;
+        up = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
+        down = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
+        pageUp = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0;
+        pageDown = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0;
         select = (pad->mPad.mPressedButtonFlags >> 23) & 1;
     } else {
         back = (pad->mPad.mPressedButtonFlags >> 4) & 1;
         close = (pad->mPad.mPressedButtonFlags >> 5) & 1;
-        up = (pad->mTurboPressButtonFlags & 0x8004) != 0;
-        down = (pad->mTurboPressButtonFlags & 0x10008) != 0;
-        pageUp = (pad->mTurboPressButtonFlags & 0x2001) != 0;
-        pageDown = (pad->mTurboPressButtonFlags & 0x4002) != 0;
+        up = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
+        down = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
+        pageUp = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0;
+        pageDown = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0;
         select = (pad->mPad.mPressedButtonFlags >> 10) & 1;
     }
 
@@ -305,23 +305,23 @@ void CMenuMapSelect::handleFloorMapInput() {
         mFloorMap.SetFloorArrowVisible(0);
 
         CPad* pad = cf::CfGameManager::getCurrentPad();
-        if ((pad->mTurboPressButtonFlags & 0x02000000) != 0 && zoomReady != 0) {
+        if ((pad->mTurboPressButtonFlags & PAD_INPUT_FLAG_CLASSIC_L) != 0 && zoomReady != 0) {
             mFloorMap.ShowPrevFloor();
             return;
         }
-        if ((pad->mTurboPressButtonFlags & 0x04000000) != 0 && zoomReady != 0) {
+        if ((pad->mTurboPressButtonFlags & PAD_INPUT_FLAG_CLASSIC_R) != 0 && zoomReady != 0) {
             mFloorMap.ShowNextFloor();
             return;
         }
 
         u32 pressed = pad->mPressedButtonFlags;
-        if ((pressed & 0x00200000) != 0) {
+        if ((pressed & PAD_INPUT_FLAG_CLASSIC_A) != 0) {
             mFloorMap.OpenRowWindow();
             if (mFloorMap.GetSelectedLandmark() != 0) {
                 mFade.In();
                 mState = MAP_SELECT_STATE_EXIT_SCENE;
             }
-        } else if ((pressed & 0x00400000) != 0) {
+        } else if ((pressed & PAD_INPUT_FLAG_CLASSIC_B) != 0) {
             if (mFloorMap.IsAskActive() != 0) {
                 mFloorMap.CancelAsk();
             } else if (mFloorMap.IsSysWinBusy() == 0) {
@@ -331,19 +331,19 @@ void CMenuMapSelect::handleFloorMapInput() {
             } else {
                 mFloorMap.OpenRowWindow();
             }
-        } else if ((pad->mTurboPressButtonFlags & 0x4) != 0) {
+        } else if ((pad->mTurboPressButtonFlags & PAD_INPUT_FLAG_UP) != 0) {
             mFloorMap.CursorUp();
-        } else if ((pad->mTurboPressButtonFlags & 0x8) != 0) {
+        } else if ((pad->mTurboPressButtonFlags & PAD_INPUT_FLAG_DOWN) != 0) {
             mFloorMap.CursorDown();
-        } else if ((pad->mTurboPressButtonFlags & 0x1) != 0) {
+        } else if ((pad->mTurboPressButtonFlags & PAD_INPUT_FLAG_LEFT) != 0) {
             mFloorMap.CursorPageUp();
-        } else if ((pad->mTurboPressButtonFlags & 0x2) != 0) {
+        } else if ((pad->mTurboPressButtonFlags & PAD_INPUT_FLAG_RIGHT) != 0) {
             mFloorMap.CursorPageDown();
-        } else if ((pressed & 0x01000000) != 0) {
+        } else if ((pressed & PAD_INPUT_FLAG_CLASSIC_Y) != 0) {
             mFloorMap.ToggleList();
-        } else if ((pressed & 0x200) != 0) {
+        } else if ((pressed & PAD_INPUT_FLAG_PLUS) != 0) {
             mFloorMap.ToggleLegend();
-        } else if ((pressed & 0x800000) != 0) {
+        } else if ((pressed & PAD_INPUT_FLAG_CLASSIC_X) != 0) {
             if (mFloorMap.IsSysWinBusy() == 0) {
                 CMainMenu* mainMenu = CMainMenu::getInstance();
                 if (mainMenu != 0) {
@@ -356,19 +356,19 @@ void CMenuMapSelect::handleFloorMapInput() {
             // No button pressed: scroll with the held d-pad, or snap the
             // cursor back onto the current row when nothing is held.
             u32 idle = 1;
-            if ((pad->mHeldButtonFlags & 0x8000) != 0) {
+            if ((pad->mHeldButtonFlags & PAD_INPUT_FLAG_LSTICK_UP) != 0) {
                 mFloorMap.ScrollDown();
                 idle = 0;
             }
-            if ((pad->mHeldButtonFlags & 0x10000) != 0) {
+            if ((pad->mHeldButtonFlags & PAD_INPUT_FLAG_LSTICK_DOWN) != 0) {
                 mFloorMap.ScrollUp();
                 idle = 0;
             }
-            if ((pad->mHeldButtonFlags & 0x2000) != 0) {
+            if ((pad->mHeldButtonFlags & PAD_INPUT_FLAG_LSTICK_LEFT) != 0) {
                 mFloorMap.ScrollRight();
                 idle = 0;
             }
-            if ((pad->mHeldButtonFlags & 0x4000) != 0) {
+            if ((pad->mHeldButtonFlags & PAD_INPUT_FLAG_LSTICK_RIGHT) != 0) {
                 mFloorMap.ScrollLeft();
                 idle = 0;
             }
@@ -395,7 +395,7 @@ void CMenuMapSelect::handleFloorMapInput() {
         mFloorMap.SetFloorArrowVisible(0);
 
         CPad* pad = cf::CfGameManager::getCurrentPad();
-        if ((pad->mHeldButtonFlags & 0x1000) != 0 && mFloorMap.GetBdatMaxRow() > 1 &&
+        if ((pad->mHeldButtonFlags & PAD_INPUT_FLAG_FS_Z) != 0 && mFloorMap.GetBdatMaxRow() > 1 &&
             mFloorMap.IsListActive() != 0 && mFloorMap.IsSysWinBusy() == 0) {
             // Zoom: hold the trigger and use the d-pad to change rows/floors.
             mTitleAHelp.layoutHelpRow(0x4f);
@@ -404,21 +404,21 @@ void CMenuMapSelect::handleFloorMapInput() {
             }
             mTimer = 0.0f;
             mFloorMap.SetFloorArrowVisible(1);
-            if ((pad->mTurboPressButtonFlags & 0x4) != 0) {
+            if ((pad->mTurboPressButtonFlags & PAD_INPUT_FLAG_UP) != 0) {
                 mFloorMap.ShowPrevFloor();
-            } else if ((pad->mTurboPressButtonFlags & 0x8) != 0) {
+            } else if ((pad->mTurboPressButtonFlags & PAD_INPUT_FLAG_DOWN) != 0) {
                 mFloorMap.ShowNextFloor();
             }
             return;
         }
 
-        if ((pad->mPressedButtonFlags & 0x10) != 0) {
+        if ((pad->mPressedButtonFlags & PAD_INPUT_FLAG_CORE_A) != 0) {
             mFloorMap.OpenRowWindow();
             if (mFloorMap.GetSelectedLandmark() != 0) {
                 mFade.In();
                 mState = MAP_SELECT_STATE_EXIT_SCENE;
             }
-        } else if ((pad->mPressedButtonFlags & 0x20) != 0) {
+        } else if ((pad->mPressedButtonFlags & PAD_INPUT_FLAG_CORE_B) != 0) {
             if (mFloorMap.IsAskActive() != 0) {
                 mFloorMap.CancelAsk();
             } else if (mFloorMap.IsSysWinBusy() == 0) {
@@ -428,19 +428,19 @@ void CMenuMapSelect::handleFloorMapInput() {
             } else {
                 mFloorMap.OpenRowWindow();
             }
-        } else if ((pad->mTurboPressButtonFlags & 0x4) != 0) {
+        } else if ((pad->mTurboPressButtonFlags & PAD_INPUT_FLAG_UP) != 0) {
             mFloorMap.CursorUp();
-        } else if ((pad->mTurboPressButtonFlags & 0x8) != 0) {
+        } else if ((pad->mTurboPressButtonFlags & PAD_INPUT_FLAG_DOWN) != 0) {
             mFloorMap.CursorDown();
-        } else if ((pad->mTurboPressButtonFlags & 0x1) != 0) {
+        } else if ((pad->mTurboPressButtonFlags & PAD_INPUT_FLAG_LEFT) != 0) {
             mFloorMap.CursorPageUp();
-        } else if ((pad->mTurboPressButtonFlags & 0x2) != 0) {
+        } else if ((pad->mTurboPressButtonFlags & PAD_INPUT_FLAG_RIGHT) != 0) {
             mFloorMap.CursorPageDown();
-        } else if ((pad->mPressedButtonFlags & 0x800) != 0) {
+        } else if ((pad->mPressedButtonFlags & PAD_INPUT_FLAG_FS_C) != 0) {
             mFloorMap.ToggleList();
-        } else if ((pad->mPressedButtonFlags & 0x200) != 0) {
+        } else if ((pad->mPressedButtonFlags & PAD_INPUT_FLAG_PLUS) != 0) {
             mFloorMap.ToggleLegend();
-        } else if ((pad->mPressedButtonFlags & 0x400) != 0) {
+        } else if ((pad->mPressedButtonFlags & PAD_INPUT_FLAG_MINUS) != 0) {
             if (mFloorMap.IsSysWinBusy() == 0) {
                 CMainMenu* mainMenu = CMainMenu::getInstance();
                 if (mainMenu != 0) {
@@ -453,19 +453,19 @@ void CMenuMapSelect::handleFloorMapInput() {
             // No button pressed: scroll with the held d-pad, or snap the
             // cursor back onto the current row when nothing is held.
             u32 idle = 1;
-            if ((pad->mHeldButtonFlags & 0x8000) != 0) {
+            if ((pad->mHeldButtonFlags & PAD_INPUT_FLAG_LSTICK_UP) != 0) {
                 mFloorMap.ScrollDown();
                 idle = 0;
             }
-            if ((pad->mHeldButtonFlags & 0x10000) != 0) {
+            if ((pad->mHeldButtonFlags & PAD_INPUT_FLAG_LSTICK_DOWN) != 0) {
                 mFloorMap.ScrollUp();
                 idle = 0;
             }
-            if ((pad->mHeldButtonFlags & 0x2000) != 0) {
+            if ((pad->mHeldButtonFlags & PAD_INPUT_FLAG_LSTICK_LEFT) != 0) {
                 mFloorMap.ScrollRight();
                 idle = 0;
             }
-            if ((pad->mHeldButtonFlags & 0x4000) != 0) {
+            if ((pad->mHeldButtonFlags & PAD_INPUT_FLAG_LSTICK_RIGHT) != 0) {
                 mFloorMap.ScrollLeft();
                 idle = 0;
             }

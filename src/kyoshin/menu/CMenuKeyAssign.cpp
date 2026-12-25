@@ -77,7 +77,7 @@ void CMenuKeyAssign::Term() {
 // The key help fits what the player can do now.
 void CMenuKeyAssign::Move() {
     CTaskGame::getInstance();
-    if (CTaskGame::isExiting() != 0 || (gmPauseFlags & (1u << 21))) {
+    if (CTaskGame::isExiting() != 0 || (gmPauseFlags & PAUSE_FLAG_EXITING)) {
         return;
     }
     if (isMenuEnabled() == 0) {
@@ -86,7 +86,7 @@ void CMenuKeyAssign::Move() {
     if (isKeyAssignShown() == 0) {
         return;
     }
-    if (gmGameFlags & 0xafa40000u) {
+    if (gmGameFlags & GAME_MASK_BUSY) {
         return;
     }
     if (cf::CfGameManager::isSceneLoading() != 0) {
@@ -109,14 +109,15 @@ void CMenuKeyAssign::Move() {
             } else {
                 openKeyAssignColumns(0x18, 1, 0);
             }
-        } else if ((pad->mHeldButtonFlags & 0x08000000) != 0 && CMenuBattleCommu::isActive() == 0 && CMenuZeal::getInstance() == 0) {
+        } else if ((pad->mHeldButtonFlags & PAD_INPUT_FLAG_CLASSIC_ZL) != 0 && CMenuBattleCommu::isActive() == 0 &&
+            CMenuZeal::getInstance() == 0) {
             openKeyAssignButtons(9, 10, 13, 12, 0, 1);
         } else if (CMainMenu::isOpen() != 0) {
             openKeyAssignColumns(0x16, 2, 0);
         } else if (CMenuArtsSelect::isCreated() != 0) {
             int handled = 0;
             if (arts != 0 && arts->hasActorStatus(0x803) != 0) {
-                if ((pad->mHeldButtonFlags & 0x10000000) != 0 && battleMode == 0 &&
+                if ((pad->mHeldButtonFlags & PAD_INPUT_FLAG_CLASSIC_ZR) != 0 && battleMode == 0 &&
                     CMenuBattleCommu::isActive() == 0 && CMenuZeal::getInstance() == 0) {
                     int partyCount = cf::CBattleManager::getInstance()->getPartyActorCount();
                     if (partyCount > 1) {
@@ -262,11 +263,12 @@ void CMenuKeyAssign::Move() {
             } else {
                 openKeyAssignColumns(0x18, 1, 0);
             }
-        } else if ((pad->mHeldButtonFlags & 0x800) != 0 && CMenuBattleCommu::isActive() == 0 && CMenuZeal::getInstance() == 0) {
+        } else if ((pad->mHeldButtonFlags & PAD_INPUT_FLAG_FS_C) != 0 && CMenuBattleCommu::isActive() == 0 &&
+            CMenuZeal::getInstance() == 0) {
             openKeyAssignButtons(9, 10, 13, 12, 0, 1);
         } else if (CMainMenu::isOpen() != 0) {
             openKeyAssignColumns(0x16, 2, 0);
-        } else if ((pad->mHeldButtonFlags & 0x1000) != 0 && battleMode == 0 &&
+        } else if ((pad->mHeldButtonFlags & PAD_INPUT_FLAG_FS_Z) != 0 && battleMode == 0 &&
                    CMenuBattleCommu::isActive() == 0 && CMenuZeal::getInstance() == 0) {
             if (arts != 0 && arts->hasActorStatus(0x803) != 0) {
                 int partyCount = cf::CBattleManager::getInstance()->getPartyActorCount();
@@ -399,7 +401,7 @@ void CMenuKeyAssign::Draw() {}
 
 void CMenuKeyAssign::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
-    if (CTaskGame::isExiting() || (gmPauseFlags & (1u << 21))) {
+    if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING)) {
         return;
     }
     if (!isMenuEnabled()) {
@@ -411,7 +413,7 @@ void CMenuKeyAssign::cbRenderBefore(CScn*) {
     if (!isKeyAssignShown()) {
         return;
     }
-    if (gmGameFlags & 0xafa40000u) {
+    if (gmGameFlags & GAME_MASK_BUSY) {
         return;
     }
     if (cf::CfGameManager::isSceneLoading()) {

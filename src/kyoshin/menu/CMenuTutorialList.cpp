@@ -66,7 +66,7 @@ void CMenuTutorialList::Term() {
 
 void CMenuTutorialList::Move() {
     CTaskGame::getInstance();
-    if (CTaskGame::isExiting() || (gmPauseFlags & 0x200000)) return;
+    if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING)) return;
     CPad* pad = cf::CfGameManager::getCurrentPad();
     u32 close;
     if (cf::CfGameManager::isClassicController(-1) != 0) {
@@ -119,7 +119,7 @@ void CMenuTutorialList::Move() {
 
 void CMenuTutorialList::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
-    if (CTaskGame::isExiting() || (gmPauseFlags & 0x200000)) return;
+    if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING)) return;
     if (isMenuEnabled() == 0) return;
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
@@ -178,20 +178,20 @@ void CMenuTutorialList::PhaseConfirm() {
     if (cf::CfGameManager::isClassicController(-1) != 0) {
         u32 turbo = pad->mTurboPressButtonFlags;
         u32 pressed = pad->mPad.mPressedButtonFlags;
-        left = (turbo & 0x8004) != 0;
-        right = ((turbo & 0x10000) | (turbo & 0x8)) != 0;
-        up = (turbo & 0x2001) != 0;
-        down = (turbo & 0x4002) != 0;
+        left = (turbo & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
+        right = ((turbo & PAD_INPUT_FLAG_LSTICK_DOWN) | (turbo & PAD_INPUT_FLAG_DOWN)) != 0;
+        up = (turbo & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0;
+        down = (turbo & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0;
         select = (pressed >> 21) & 1;
         cancel = (pressed >> 22) & 1;
         sortToggle = (pressed >> 24) & 1;
     } else {
         u32 turbo = pad->mTurboPressButtonFlags;
         u32 pressed = pad->mPad.mPressedButtonFlags;
-        left = (turbo & 0x8004) != 0;
-        right = ((turbo & 0x10000) | (turbo & 0x8)) != 0;
-        up = (turbo & 0x2001) != 0;
-        down = (turbo & 0x4002) != 0;
+        left = (turbo & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
+        right = ((turbo & PAD_INPUT_FLAG_LSTICK_DOWN) | (turbo & PAD_INPUT_FLAG_DOWN)) != 0;
+        up = (turbo & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0;
+        down = (turbo & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0;
         select = (pressed >> 4) & 1;
         cancel = (pressed >> 5) & 1;
         sortToggle = (pressed >> 11) & 1;

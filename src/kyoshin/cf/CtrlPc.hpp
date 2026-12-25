@@ -11,7 +11,7 @@ namespace cf {
 // The controller of a party member whom the player does not control.
 class CtrlPc : public CtrlAct {
 public:
-    CtrlPc(CfObjectMove* owner, int arg);
+    CtrlPc(CfObjectMove* owner, int controllerKind);
     virtual ~CtrlPc();
 
     virtual void updateInput();                                            // 0x0C
@@ -35,7 +35,7 @@ public:
     // Queue the arts action picked in the arts menu (row arg1, target arg2).
     void installArtsAction(char index, char target);
     // Pad-driven action dispatch for the player's AI action ring.
-    void dispatchPadAction(s8 arg);
+    void dispatchPadAction(s8 entry);
     // First nearby battle object that is not battle-locked (0 if none).
     u32 findSyncSource();
 

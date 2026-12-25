@@ -65,7 +65,7 @@ static bool hasPartyGaugeHold() {
 void CPartyGauge::tickDecay() {
     if (PartyGaugeLocked()) return;
     if (cf::CfGameManager::isSceneLoading()) return;
-    if (gmGameFlags & 0xafa40000) return;
+    if (gmGameFlags & GAME_MASK_BUSY) return;
 
     tickAccum += CDeviceVI::getSecPerFrame() * gmScene->getFrameDelta();
     if (tickAccum >= 1.0f) {

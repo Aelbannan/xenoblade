@@ -28,8 +28,8 @@ union KizName {
 };
 
 
-CKizunaRadar::CKizunaRadar(nw4r::lyt::ArcResourceAccessor* arg)
-    : mArcResAcc(arg), mpLayout(0), mScrollPane(0), mAllPane(0) {}
+CKizunaRadar::CKizunaRadar(nw4r::lyt::ArcResourceAccessor* arcResAcc)
+    : mArcResAcc(arcResAcc), mpLayout(0), mScrollPane(0), mAllPane(0) {}
 
 CKizunaRadar::~CKizunaRadar() {}
 
@@ -125,12 +125,12 @@ void CKizunaCur::releaseCurChild() {
 }
 
 // Shows the pane of the phase; 0xFF hides both.
-void CKizunaCur::setCurPanePhase(u32 a) {
+void CKizunaCur::setCurPanePhase(u32 phase) {
     const char* paneNames[2] = { "nul_curs02", "nul_curs03" };
     for (u8 i = 0; i < 2; i++) {
         nw4r::lyt::Pane* res =
             mpLayout->GetRootPane()->FindPaneByName(paneNames[i], true);
-        res->SetVisible(i == a);
+        res->SetVisible(i == phase);
     }
 }
 
@@ -497,13 +497,13 @@ nw4r::math::_VEC2 CKizunaLine::getLinePanePair() {
 void copyKizName3(char* dest, const char* src);
 
 // Move the scroll pane by the offset, clamped to half the pane size.
-void CKizunaLine::placeKizMarker(nw4r::math::VEC3 arg) {
+void CKizunaLine::placeKizMarker(nw4r::math::VEC3 offset) {
     nw4r::lyt::Pane* res =
         mpLayout->GetRootPane()->FindPaneByName("nul_scroll", true);
     nw4r::math::VEC3 pos = res->GetTranslate();      // word-copy of the animated position
     nw4r::lyt::Size size = res->GetSize();  // copy the pane's current size pair
-    pos.x += arg.x;
-    pos.y += arg.y;
+    pos.x += offset.x;
+    pos.y += offset.y;
     f32 minX = -1.0f * (0.5f * size.width);
     f32 minY = -1.0f * (0.5f * size.height);
     f32 maxX = 0.5f * size.width;

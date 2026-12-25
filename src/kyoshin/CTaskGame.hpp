@@ -184,11 +184,11 @@ public:
     static void offerLoadCap();
     static int hasLoadScreen();
     static void deleteLoad();
-    static void setLoadScreen(int a, int b);
+    static void setLoadScreen(int isShown, int atHeapEnd);
     static void nandCallback(u32 type, u32 slot, u32 ok, s32 result, void* payload);
     static void initCGame();
-    static void openStream(u32 a1, const char* path, float volume, u32 a3, u32 a4, u32 a5, u32 a6);
-    static int playVoice(u32 a, u32 b, float f, u32 c, u32 d, u32 e);
+    static void openStream(u32 fileHandle, const char* path, float volume, u32 heap, u32 priority, u32 noPause, u32 duckFrames);
+    static int playVoice(u32 voiceId, u32 value, float volume, u32 heap, u32 priority, u32 noPause);
     static void setStreamVolume(float volume);
     static s32 getStreamPos();
     static int isStreamPaused();

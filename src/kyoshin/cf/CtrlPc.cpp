@@ -28,8 +28,8 @@
 #include "kyoshin/cf/CtrlPc.hpp"
 #include "kyoshin/menu/CMenuArtsSelect.hpp"
 
-cf::CtrlPc::CtrlPc(CfObjectMove* owner, int arg)
-    : CtrlAct(owner), mMovePc(this, owner), mPad(0), mControllerKind(arg) {
+cf::CtrlPc::CtrlPc(CfObjectMove* owner, int controllerKind)
+    : CtrlAct(owner), mMovePc(this, owner), mPad(0), mControllerKind(controllerKind) {
     mPad = CfGameManager::getCurrentPad();
     if (owner != 0) {
         mStartPos = *owner->getPosVector();
@@ -47,7 +47,7 @@ cf::CtrlPc::~CtrlPc() {
 void cf::CtrlPc::updateInput() {
     mInputFlags = 0;
     cf::CfObjectPc* obj = getCfObjectPc(cf::CfGameManager::getPlayer(0));
-    if (((gmGameFlags & 0x02000000) | (gmGameFlags & 0x400)) != 0) {
+    if (((gmGameFlags & GAME_FLAG_REALTIME_EVENT) | (gmGameFlags & GAME_FLAG_EVENT_SEQUENCE)) != 0) {
         return;
     }
     int dispatched = 0;
@@ -74,7 +74,7 @@ void cf::CtrlPc::updateInput() {
                 f32 y = player()->getPosVector()->y;
                 player()->mTarget[0]->mFixedLevelY = y;
             }
-        } else if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000) == 0) {
+        } else if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_VISION_EVENT) == 0) {
             // Let go of the fixed height again.
             if (player()->mTarget[0]->mMoveFlags.test(0x10) &&
                 (player()->mTarget[0]->mFlags.test(2) || player()->mTarget[0]->mMoveFlags.test(2))) {
@@ -93,7 +93,7 @@ void cf::CtrlPc::updateInput() {
         mMovePc.topTickDispatch();
         mFaceAngle = mMoveAngle;
         if (player()->isStatusActive(6) != 0 ||
-            cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000) != 0) {
+            cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_VISION_EVENT) != 0) {
             mMoveRate = 0.0f;
         }
     }
@@ -106,7 +106,7 @@ void cf::CtrlPc::updateInput() {
 
 // Decides what to do in battle: runs the current movement action, or walks to the target.
 void cf::CtrlPc::decideAction() {
-    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x1000000) != 0 ||
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_TALK_EVENT) != 0 ||
         player()->hasActorStatus(1) || player()->hasActorStatus(8) ||
         player()->hasActorStatus(0x4000) || player()->hasActorStatus(0x1D) ||
         player()->isStatusActive(0xF) != 0 ||
@@ -247,7 +247,7 @@ int cf::CtrlPc::isPadIdle() {
         inBattle = 1;
     }
     u32 chainActive = cf::CBattleManager::getInstance()->mChainState.isRunning();
-    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000) != 0) {
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_VISION_EVENT) != 0) {
         return 0;
     }
     // The conversion is a statement of its own.
@@ -301,9 +301,9 @@ void cf::CtrlPc::installArtsAction(char index, char target) {
         if (target == 0) {
             holder.get()->appendObjectById(this->player()->mObjectId);
         } else if (target == 1) {
-            holder.get()->startEnumObjects(0x100000, 0);
+            holder.get()->startEnumObjects(cf::CfObjEnumList::ENUM_MEMBER_2, 0);
         } else if (target == 2) {
-            holder.get()->startEnumObjects(0x200000, 0);
+            holder.get()->startEnumObjects(cf::CfObjEnumList::ENUM_MEMBER_3, 0);
         }
         slot.mTargetId = holder.get()->findFirstCleanObjectId();
         slot.entry.mType = artsIdx;
@@ -332,8 +332,8 @@ void cf::CtrlPc::installArtsAction(char index, char target) {
 }
 
 // Queues what the menu entry stands for: 5 the talent art, 6 the chain attack, 1 action 0x1B.
-void cf::CtrlPc::dispatchPadAction(s8 arg) {
-    if (arg == 5) {
+void cf::CtrlPc::dispatchPadAction(s8 entry) {
+    if (entry == 5) {
         cf::CAIActionSlot slot;
         u16 mask = cf::CBattleManager::getInstance()->mChainState.isRunning() ? 0x1000 : 4;
         if (this->player()->mDataIndex == 4) {
@@ -390,9 +390,9 @@ void cf::CtrlPc::dispatchPadAction(s8 arg) {
             }
             this->player()->ringPrepend(&slot);
         }
-    } else if (arg == 6) {
+    } else if (entry == 6) {
         cf::CBattleManager::getInstance()->mChain.tryActivate(0);
-    } else if (arg == 1) {
+    } else if (entry == 1) {
         cf::CfObjectImplPc* pc = dynamic_cast<cf::CfObjectImplPc*>(this->player()->mImpl);
         if (pc != 0) {
             pc->setActTargetId(this->player()->getTargetId());
@@ -410,7 +410,7 @@ void cf::CfObjectImplPc::setActTargetId(u32 value) {
 u32 cf::CtrlPc::findSyncSource() {
     f32 radius = 10.0f;
     CfEnumListHolder holder;
-    holder.get()->startEnumObjects(0x80000002, 0);
+    holder.get()->startEnumObjects(cf::CfObjEnumList::ENUM_BATTLE_ENE_2, 0);
     holder.get()->filterInRange(this->player()->getPosVector(), 0, radius);
     u32 id;
     for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
@@ -528,7 +528,7 @@ CPad* cf::CtrlPc::getActivePad() const {
     if (player()->mImpl->hasAnyFlags(0x800) != 0) {
         return CPadManager::getDummyPad();
     }
-    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x10000000) != 0) {
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_VOICE_EVENT) != 0) {
         return CPadManager::getDummyPad();
     }
     return mPad;

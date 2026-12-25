@@ -79,7 +79,7 @@ void CMenuItemExchange::Term() {
 
 void CMenuItemExchange::Move() {
     CTaskGame::getInstance();
-    if (CTaskGame::isExiting() || (gmPauseFlags & 0x200000))
+    if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING))
         return;
     switch (mPhase) {
     case ITEM_EXCHANGE_PHASE_LOAD: Phase0Load(); break;
@@ -100,7 +100,7 @@ void CMenuItemExchange::Move() {
 
 void CMenuItemExchange::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
-    if (CTaskGame::isExiting() || (gmPauseFlags & 0x200000))
+    if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING))
         return;
     if (isMenuEnabled() != 0) {
         GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
@@ -164,13 +164,13 @@ void CMenuItemExchange::Phase2Idle() {
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
     if (cf::CfGameManager::isClassicController(-1) != 0) {
         mItemBoxLine.ShowPartyCursor(false);
-        if ((pad->mTurboPressButtonFlags & 0x02000000) != 0 && mItemBoxLine.IsBusy() == 0 &&
+        if ((pad->mTurboPressButtonFlags & PAD_INPUT_FLAG_CLASSIC_L) != 0 && mItemBoxLine.IsBusy() == 0 &&
             getPartyCount() > 1) {
             mItemBoxLine.Info2SelectPrev();
-        } else if ((pad->mTurboPressButtonFlags & 0x04000000) != 0 && mItemBoxLine.IsBusy() == 0 &&
+        } else if ((pad->mTurboPressButtonFlags & PAD_INPUT_FLAG_CLASSIC_R) != 0 && mItemBoxLine.IsBusy() == 0 &&
                    getPartyCount() > 1) {
             mItemBoxLine.Info2SelectNext();
-        } else if ((pad->mPad.mPressedButtonFlags & 0x00200000) != 0) {
+        } else if ((pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_CLASSIC_A) != 0) {
             mItemBoxLine.ResolveEntry();
             if (mItemBoxLine.IsItemChosen() != 0) {
                 mTitleAHelp.markReplayClose();
@@ -178,7 +178,7 @@ void CMenuItemExchange::Phase2Idle() {
                 mFadeFrames = 0.0f;
                 mPhase = ITEM_EXCHANGE_PHASE_FADE;
             }
-        } else if ((pad->mPad.mPressedButtonFlags & 0x00400000) != 0) {
+        } else if ((pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_CLASSIC_B) != 0) {
             if (mItemBoxLine.IsBusy() != 0) {
                 mItemBoxLine.ConfirmOverlayOrHint();
             } else {
@@ -186,34 +186,34 @@ void CMenuItemExchange::Phase2Idle() {
                 mItemBoxLine.LeaveState3();
                 mPhase = ITEM_EXCHANGE_PHASE_GATE_FROM_3;
             }
-        } else if ((pad->mTurboPressButtonFlags & 0x8004) != 0) {
+        } else if ((pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0) {
             mItemBoxLine.CursorPageBack();
-        } else if ((pad->mTurboPressButtonFlags & 0x10008) != 0) {
+        } else if ((pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0) {
             mItemBoxLine.CursorPageDown();
-        } else if ((pad->mTurboPressButtonFlags & 0x2001) != 0) {
+        } else if ((pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0) {
             mItemBoxLine.CursorPageUp();
-        } else if ((pad->mTurboPressButtonFlags & 0x4002) != 0) {
+        } else if ((pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0) {
             mItemBoxLine.CursorPageDownRow();
-        } else if ((pad->mPad.mPressedButtonFlags & 0x200) != 0) {
+        } else if ((pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_PLUS) != 0) {
             mItemBoxLine.ShowDetailWin();
-        } else if ((pad->mPad.mPressedButtonFlags & 0x400) != 0) {
+        } else if ((pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_MINUS) != 0) {
             mItemBoxLine.RefreshTabSelect();
         }
     } else {
         mItemBoxLine.ShowPartyCursor(false);
-        if ((pad->mPad.mHeldButtonFlags & 0x1000) != 0 && mItemBoxLine.IsBusy() == 0 &&
+        if ((pad->mPad.mHeldButtonFlags & PAD_INPUT_FLAG_FS_Z) != 0 && mItemBoxLine.IsBusy() == 0 &&
             getPartyCount() > 1) {
             if (mPartyCursorOffFrames > 1.0f) {
                 playUISound(2);
             }
             mPartyCursorOffFrames = 0.0f;
             mItemBoxLine.ShowPartyCursor(true);
-            if ((pad->mTurboPressButtonFlags & 0x2001) != 0) {
+            if ((pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0) {
                 mItemBoxLine.Info2SelectPrev();
-            } else if ((pad->mTurboPressButtonFlags & 0x4002) != 0) {
+            } else if ((pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0) {
                 mItemBoxLine.Info2SelectNext();
             }
-        } else if ((pad->mPad.mPressedButtonFlags & 0x10) != 0) {
+        } else if ((pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_CORE_A) != 0) {
             mItemBoxLine.ResolveEntry();
             if (mItemBoxLine.IsItemChosen() != 0) {
                 mTitleAHelp.markReplayClose();
@@ -221,7 +221,7 @@ void CMenuItemExchange::Phase2Idle() {
                 mFadeFrames = 0.0f;
                 mPhase = ITEM_EXCHANGE_PHASE_FADE;
             }
-        } else if ((pad->mPad.mPressedButtonFlags & 0x20) != 0) {
+        } else if ((pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_CORE_B) != 0) {
             if (mItemBoxLine.IsBusy() != 0) {
                 mItemBoxLine.ConfirmOverlayOrHint();
             } else {
@@ -229,17 +229,17 @@ void CMenuItemExchange::Phase2Idle() {
                 mItemBoxLine.LeaveState3();
                 mPhase = ITEM_EXCHANGE_PHASE_GATE_FROM_3;
             }
-        } else if ((pad->mTurboPressButtonFlags & 0x8004) != 0) {
+        } else if ((pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0) {
             mItemBoxLine.CursorPageBack();
-        } else if ((pad->mTurboPressButtonFlags & 0x10008) != 0) {
+        } else if ((pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0) {
             mItemBoxLine.CursorPageDown();
-        } else if ((pad->mTurboPressButtonFlags & 0x2001) != 0) {
+        } else if ((pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0) {
             mItemBoxLine.CursorPageUp();
-        } else if ((pad->mTurboPressButtonFlags & 0x4002) != 0) {
+        } else if ((pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0) {
             mItemBoxLine.CursorPageDownRow();
-        } else if ((pad->mPad.mPressedButtonFlags & 0x200) != 0) {
+        } else if ((pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_PLUS) != 0) {
             mItemBoxLine.ShowDetailWin();
-        } else if ((pad->mPad.mPressedButtonFlags & 0x40) != 0) {
+        } else if ((pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_1) != 0) {
             mItemBoxLine.RefreshTabSelect();
         }
     }
@@ -297,19 +297,19 @@ void CMenuItemExchange::Phase6Input() {
     u32 sort;
     u32 category;
     if (cf::CfGameManager::isClassicController(-1) != 0) {
-        left = (pad->mTurboPressButtonFlags & 0x8004) != 0;
-        right = (pad->mTurboPressButtonFlags & 0x10008) != 0;
-        down = (pad->mTurboPressButtonFlags & 0x2001) != 0;
-        up = (pad->mTurboPressButtonFlags & 0x4002) != 0;
+        left = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
+        right = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
+        down = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0;
+        up = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0;
         select = (pad->mPad.mPressedButtonFlags >> 21) & 1;
         cancel = (pad->mPad.mPressedButtonFlags >> 22) & 1;
         sort = (pad->mPad.mPressedButtonFlags >> 24) & 1;
         category = (pad->mPad.mPressedButtonFlags >> 10) & 1;
     } else {
-        left = (pad->mTurboPressButtonFlags & 0x8004) != 0;
-        right = (pad->mTurboPressButtonFlags & 0x10008) != 0;
-        down = (pad->mTurboPressButtonFlags & 0x2001) != 0;
-        up = (pad->mTurboPressButtonFlags & 0x4002) != 0;
+        left = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
+        right = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
+        down = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0;
+        up = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0;
         select = (pad->mPad.mPressedButtonFlags >> 4) & 1;
         cancel = (pad->mPad.mPressedButtonFlags >> 5) & 1;
         sort = (pad->mPad.mPressedButtonFlags >> 11) & 1;

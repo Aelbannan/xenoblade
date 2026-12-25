@@ -44,7 +44,7 @@ public:
     void initLayout();
     void stepAnim();
     void startOpenAnim();
-    void syncSlotPanes(u8 arg);
+    void syncSlotPanes(u8 frame);
     void finishOpenAnim();
     // By value: the caller hands over a copy.
     void setPos(nw4r::math::VEC3 pos) {

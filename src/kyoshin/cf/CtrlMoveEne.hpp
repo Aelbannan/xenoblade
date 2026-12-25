@@ -186,13 +186,13 @@ public:
     void StepMoveEntry();
     void RunToCallPoint();
     void UpdateFormation();
-    int pickPointAround(ml::CVec3* out, const ml::CVec3* center, f32 distRange, f32 distMin, int arg);
+    int pickPointAround(ml::CVec3* out, const ml::CVec3* center, f32 distRange, f32 distMin, int isAhead);
     void updateAnimFlags(CfObjectEne* obj, int active, u32 keep);
     void dispatchMoveHook();
     void UpdateBattleAI();
     void releaseMoveNode();
     void updateBattleMove();
-    int tryStartCall(int arg);
+    int tryStartCall(int targetId);
     void requestLeaveBattle();
     int takeCalledTarget();
     void TickMoveControl();

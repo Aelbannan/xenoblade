@@ -134,17 +134,17 @@ u32 cf::CTaskREvtSequence::usesSceneHeap() {
 }
 
 cf::CTaskREvtSequence* cf::CTaskREvtSequence::getInstance() { return spEvtSeqState; }
-// Ends the event at the next opportunity; `a` stops the BGM at once.
-void cf::CTaskREvtSequence::requestFinish(int a) {
+// Ends the event at the next opportunity; `stopBgm` stops the BGM at once.
+void cf::CTaskREvtSequence::requestFinish(int stopBgm) {
     cf::CTaskREvtSequence* p = spEvtSeqState;
     p->mSeqFlags |= cf::CTaskREvtSequence::FLAG_FINISH;
     p = spEvtSeqState;
-    if (a != 0) {
+    if (stopBgm != 0) {
         p->mSeqFlags |= cf::CTaskREvtSequence::FLAG_MUTE;
     } else {
         p->mSeqFlags &= ~cf::CTaskREvtSequence::FLAG_MUTE;
     }
-    if (a != 0) {
+    if (stopBgm != 0) {
         MenuSndManager::stopBgm(0, 0.0f);
         MenuSndManager::stopSubBgm(0.0f);
     }
@@ -417,7 +417,7 @@ void cf::CTaskREvtSequence::WaitForStep() {
         cf::CfGameManager::clearBgmEntries();
     }
     if (isEventPending() != 0) {
-        gmPauseFlags |= 0x800000;
+        gmPauseFlags |= PAUSE_FLAG_FIELD_BGM_OFF;
         cf::CfGameManager::stubEmptyD(0x1000, 1);
         CtrlWork::setDisabled(1);
     }
@@ -642,7 +642,7 @@ void cf::CTaskREvtSequence::FinishSequence() {
     CTaskEnvironment::getInstance()->SetClock(mOldHour, mOldMinute, 0);
     setCurWeatherArea(mOldWeatherArea);
     gmScene->mVirtualLight->mGroundRange = 5.0f;
-    if (isEventPending() != 0 && (gmPauseFlags & 0x01000000) == 0) {
+    if (isEventPending() != 0 && (gmPauseFlags & PAUSE_FLAG_PAUSE_MODE) == 0) {
         gmScene->startFade(0xF, ml::CCol4(0.0f, 0.0f, 0.0f, 0.0f));
     }
     StopSequence();
@@ -829,7 +829,7 @@ void cf::CTaskREvtSequence::StopSequence() {
     CDeviceVI::waitForDrawDone();
     mStopped = 1;
     if (isEventPending() != 0) {
-        gmPauseFlags &= ~0x00800000u;
+        gmPauseFlags &= ~PAUSE_FLAG_FIELD_BGM_OFF;
         cf::CfGameManager::stubEmptyD(0x1000, 0);
     }
     cf::CREvtModelMap::showFieldMap();
@@ -852,7 +852,7 @@ void cf::CTaskREvtSequence::StopSequence() {
          it != cf::CfGameManager::getEnemyList()->end(); it++) {
         static_cast<cf::CfObjectActor*>(*it)->setVisible(1);
     }
-    if ((gmPauseFlags & 0x01000000) != 0 ||
+    if ((gmPauseFlags & PAUSE_FLAG_PAUSE_MODE) != 0 ||
         (spEvtSeqState->mSeqFlags & FLAG_HAS_MAP_MODEL) == 0) {
         for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::getObjList()->begin();
              it != cf::CfGameManager::getObjList()->end(); it++) {
@@ -951,13 +951,13 @@ void cf::CTaskREvtSequence::StopSequence() {
         }
     }
     if (isFlag(FLAG_MUTE)) {
-        if ((gmPauseFlags & 0x01000000) == 0) {
+        if ((gmPauseFlags & PAUSE_FLAG_PAUSE_MODE) == 0) {
             CTaskGame::closeStream();
         }
         MenuSndManager::stopBgm(0, 0.0f);
         MenuSndManager::stopSubBgm(0.0f);
     } else {
-        if (isEventPending() != 0 && (gmPauseFlags & 0x01000000) == 0) {
+        if (isEventPending() != 0 && (gmPauseFlags & PAUSE_FLAG_PAUSE_MODE) == 0) {
             CTaskGame::closeStream();
         }
     }
@@ -1437,7 +1437,7 @@ u32 EvtSeqResolvePackedResId(u32 resId) {
 }
 
 void cf::CTaskREvtSequence::cbRenderBefore(CScn*) {
-    if (gmPauseFlags & 0x01000000) {
+    if (gmPauseFlags & PAUSE_FLAG_PAUSE_MODE) {
         return;
     }
     drawStagedText();

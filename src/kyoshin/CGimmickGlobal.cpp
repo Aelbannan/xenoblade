@@ -304,7 +304,7 @@ void CGimmickGlobal::updateGlobal() {
         }
     }
 
-    if (gmGameFlags & 0x04000000) {
+    if (gmGameFlags & GAME_FLAG_VISION_EVENT) {
         if (!isFlag(FLAG_PAUSED)) {
             setFlag(FLAG_PAUSED);
             pushRefreshValue(0.0f);
@@ -319,7 +319,7 @@ void CGimmickGlobal::updateGlobal() {
         return;
     }
 
-    if (gmGameFlags & 0xABA40000) {
+    if (gmGameFlags & (GAME_MASK_BUSY & ~GAME_FLAG_VISION_EVENT)) {
         clearFlag(FLAG_HIDE_PARTY | FLAG_PARTY_HIDDEN);
         if (!(mFlags & FLAG_SOUNDS_STOPPED)) {
             setFlag(FLAG_SOUNDS_STOPPED);

@@ -85,7 +85,7 @@ void CSysWinScenarioLog::Term() {
 
 void CSysWinScenarioLog::Move() {
     if (CTaskGame::getInstance()->isExiting() != 0 ||
-        (gmPauseFlags & 0x200000) != 0) {
+        (gmPauseFlags & PAUSE_FLAG_EXITING) != 0) {
         return;
     }
     if (isMenuEnabled() == 0) {
@@ -111,9 +111,11 @@ void CSysWinScenarioLog::Move() {
             CPad* pad = cf::CfGameManager::getCurrentPad();
             bool pressed;
             if (cf::CfGameManager::isClassicController(-1) != 0) {
-                pressed = (pad->mPressedButtonFlags & 0x4600000) != 0;
+                pressed = (pad->mPressedButtonFlags & (PAD_INPUT_FLAG_CLASSIC_A | PAD_INPUT_FLAG_CLASSIC_B |
+                        PAD_INPUT_FLAG_CLASSIC_R)) != 0;
             } else {
-                pressed = (pad->mPressedButtonFlags & 0x1030) != 0;
+                pressed = (pad->mPressedButtonFlags & (PAD_INPUT_FLAG_CORE_A | PAD_INPUT_FLAG_CORE_B |
+                        PAD_INPUT_FLAG_FS_Z)) != 0;
             }
             if (pressed) {
                 mState = 3;
@@ -135,7 +137,7 @@ void CSysWinScenarioLog::Move() {
 
 void CSysWinScenarioLog::cbRenderBefore(CScn*) {
     if (CTaskGame::getInstance()->isExiting() != 0 ||
-        (gmPauseFlags & 0x200000) != 0) {
+        (gmPauseFlags & PAUSE_FLAG_EXITING) != 0) {
         return;
     }
     if (isMenuEnabled() == 0) {

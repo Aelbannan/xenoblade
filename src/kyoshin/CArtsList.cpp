@@ -29,9 +29,9 @@
 #include "kyoshin/cf/CfPadData.hpp"
 #include "kyoshin/CUICfManager.hpp"
 
-CArtsPcSelect::CArtsPcSelect(nw4r::lyt::Layout* a, nw4r::lyt::ArcResourceAccessor* b) {
-    mpLayout = a;
-    mArcResAcc = b;
+CArtsPcSelect::CArtsPcSelect(nw4r::lyt::Layout* layout, nw4r::lyt::ArcResourceAccessor* arcResAcc) {
+    mpLayout = layout;
+    mArcResAcc = arcResAcc;
     mCursorLayout = 0;
     mCursorAnimLoop = 0;
     mCursorAnimOn = 0;
@@ -263,9 +263,9 @@ u8 CArtsPcSelect::getPcId(u32 idx) {
     return mPcIds[idx];
 }
 
-CArtsSlots::CArtsSlots(nw4r::lyt::Layout* a, nw4r::lyt::ArcResourceAccessor* b) {
-    mpLayout = a;
-    mArcResAcc = b;
+CArtsSlots::CArtsSlots(nw4r::lyt::Layout* layout, nw4r::lyt::ArcResourceAccessor* arcResAcc) {
+    mpLayout = layout;
+    mArcResAcc = arcResAcc;
     mCursorLayout = 0;
     mCursorAnimLoop = 0;
     mCursorAnimOn = 0;
@@ -352,23 +352,23 @@ void CArtsSlots::setCursorVisible(bool val) {
     }
 }
 
-void CArtsSlots::cursorDown(int a) {
+void CArtsSlots::cursorDown(int skipTalentArt) {
     mSlot = mSlot + 1;
     if (mSlot >= 9) {
         mSlot = 0;
     }
-    if (a != 0 && mSlot == 4) {
+    if (skipTalentArt != 0 && mSlot == 4) {
         mSlot = 5;
     }
     return refreshCursor();
 }
 
-void CArtsSlots::cursorUp(int a) {
+void CArtsSlots::cursorUp(int skipTalentArt) {
     mSlot = mSlot - 1;
     if (mSlot < 0) {
         mSlot = 8;
     }
-    if (a != 0 && mSlot == 4) {
+    if (skipTalentArt != 0 && mSlot == 4) {
         mSlot = 3;
     }
     return refreshCursor();
@@ -769,9 +769,9 @@ void CArtsSlots::refreshPickCursor() {
     mPickLayout->GetRootPane()->SetScale(vecs[mPickSlot]);
 }
 
-CArtsTable::CArtsTable(nw4r::lyt::Layout* a, nw4r::lyt::ArcResourceAccessor* b, CScrollBar* c) {
-    mpLayout = a;
-    mArcResAcc = b;
+CArtsTable::CArtsTable(nw4r::lyt::Layout* layout, nw4r::lyt::ArcResourceAccessor* arcResAcc, CScrollBar* scrollBar) {
+    mpLayout = layout;
+    mArcResAcc = arcResAcc;
     mCursorLayout = 0;
     mCursorAnimLoop = 0;
     mCursorAnimOn = 0;
@@ -785,7 +785,7 @@ CArtsTable::CArtsTable(nw4r::lyt::Layout* a, nw4r::lyt::ArcResourceAccessor* b, 
     mCursorState = ARTS_CURSOR_LOOP;
     mPickState = ARTS_CURSOR_PICK_LOOP;
     mPcId = 0;
-    mpScrollBar = c;
+    mpScrollBar = scrollBar;
     mRowCount = 0;
     mPicking = 0;
     mDrawCursor = 1;
@@ -941,21 +941,21 @@ void CArtsTable::pageDown() {
 }
 
 // The learned arts of a character.
-void CArtsTable::fill(u8 arg) {
+void CArtsTable::fill(u8 pcId) {
     mRow = 0;
     mTopRow = 0;
-    mPcId = arg;
+    mPcId = pcId;
     mRowCount = 0;
-    cf::CtrlObjectParamEntry* root = cf::CtrlObjectParamWork::getCharEntry(arg);
+    cf::CtrlObjectParamEntry* root = cf::CtrlObjectParamWork::getCharEntry(pcId);
     cf::CtrlObjectParamArtsTable* elems = root->getArtsTable();
     // First art and number of arts of each character.
     CArtsRange ranges[9] = {
         {0x00, 0}, {0x0b, 8}, {0x14, 16}, {0x25, 4}, {0x2d, 16}, {0x3f, 16}, {0x50, 16}, {0x67, 16}, {0x80, 16},
     };
     u32 charIdx = root->getCurrentRowKey();
-    CArtsRange* p = &ranges[arg];
+    CArtsRange* p = &ranges[pcId];
     // Demo/default override: first character gets a fixed starting art.
-    if (sArtsFirstPalette == 0 && arg == 1) {
+    if (sArtsFirstPalette == 0 && pcId == 1) {
         p->id = 3;
     }
     for (u8 i = 0; i < p->count; i++) {

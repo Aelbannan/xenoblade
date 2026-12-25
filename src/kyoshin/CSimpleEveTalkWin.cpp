@@ -148,7 +148,7 @@ void CSimpleEveTalkWin::Term() {
 
 void CSimpleEveTalkWin::Move() {
     CTaskGame::getInstance();
-    if (CTaskGame::isExiting() || (gmPauseFlags & 0x200000))
+    if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING))
         return;
     if (isMenuEnabled() == 0) return;
     if (CMenuPause::isInitialized()) return;
@@ -188,7 +188,7 @@ void CSimpleEveTalkWin::Move() {
 
 void CSimpleEveTalkWin::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
-    if (CTaskGame::isExiting() || (gmPauseFlags & 0x200000))
+    if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING))
         return;
     if (isMenuEnabled() == 0)
         return;
@@ -343,9 +343,9 @@ void CSimpleEveTalkWin::advancePage() {
     // Button A of the controller in use.
     int confirmBtn;
     if (cf::CfGameManager::isClassicController(-1) != 0)
-        confirmBtn = (pad->mPressedButtonFlags & 0x00600000) != 0;
+        confirmBtn = (pad->mPressedButtonFlags & (PAD_INPUT_FLAG_CLASSIC_A | PAD_INPUT_FLAG_CLASSIC_B)) != 0;
     else
-        confirmBtn = (pad->mPressedButtonFlags & 0x00000030) != 0;
+        confirmBtn = (pad->mPressedButtonFlags & (PAD_INPUT_FLAG_CORE_A | PAD_INPUT_FLAG_CORE_B)) != 0;
 
     int state;
     if (confirmBtn != 0)

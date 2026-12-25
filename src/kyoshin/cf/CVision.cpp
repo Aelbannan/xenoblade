@@ -135,7 +135,7 @@ void CVision::driveRingFx() {
         mChainStarted = 0;
         return;
     }
-    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x40000) != 0 ||
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_EVENT_STARTED) != 0 ||
         cf::CfGameManager::getInstance()->isEventRunning() != 0) {
         return;
     }
@@ -216,7 +216,8 @@ void CVision::openPairEngage() {
     if (isStateTimeReached(0.8333334f)) {
         {
             CfEnumListHolder vdlist;
-            vdlist.get()->startEnumObjects(0x328, 0);
+            vdlist.get()->startEnumObjects(cf::CfObjEnumList::ENUM_MAP | cf::CfObjEnumList::ENUM_PC |
+                    cf::CfObjEnumList::ENUM_ENE | cf::CfObjEnumList::ENUM_NPC, 0);
             u32 i = 0;
             while (i < vdlist.get()->mObjList.mCount) {
                 cf::CfObjectModel* obj = dynamic_cast<cf::CfObjectModel*>(vdlist.get()->getObjectAt(i));
@@ -311,7 +312,8 @@ void CVision::openForPairs() {
     if (isStateTimeReached(0.8333334f)) {
         {
             CfEnumListHolder vdlist;
-            vdlist.get()->startEnumObjects(0x328, 0x1);
+            vdlist.get()->startEnumObjects(cf::CfObjEnumList::ENUM_MAP | cf::CfObjEnumList::ENUM_PC |
+                    cf::CfObjEnumList::ENUM_ENE | cf::CfObjEnumList::ENUM_NPC, cf::CfObjEnumList::ENUM_OPT_NOT_READY);
             u32 i = 0;
             while (i < vdlist.get()->mObjList.mCount) {
                 cf::CfObjectModel* obj = dynamic_cast<cf::CfObjectModel*>(vdlist.get()->getObjectAt(i));
@@ -610,7 +612,8 @@ void CVision::runResetWindows() {
     if (isStateTimeReached(0.33333334f)) {
         {
             CfEnumListHolder vdlist;
-            vdlist.get()->startEnumObjects(0x328, 0);
+            vdlist.get()->startEnumObjects(cf::CfObjEnumList::ENUM_MAP | cf::CfObjEnumList::ENUM_PC |
+                    cf::CfObjEnumList::ENUM_ENE | cf::CfObjEnumList::ENUM_NPC, 0);
             // Flag every matching player object; bail out with teardownFx(1) if the
             // cast fails mid-iteration.
             u32 i = 0;
@@ -812,11 +815,11 @@ int CVision::tryEngageCutscene(cf::CfObjectActor* obj, cf::CActorMove* move) {
     if (CBattleManager::getInstance()->mChainState.mState != 0) {
         return 0;
     }
-    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x40000) ||
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_EVENT_STARTED) ||
         cf::CfGameManager::getInstance()->isEventRunning()) {
         return 0;
     }
-    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x200) != 0) {
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_GAME_OVER) != 0) {
         return 0;
     }
     if (CBattleManager::getInstance()->checkFlag(0x200) != 0) {
@@ -978,7 +981,7 @@ int CVision::setupEngagement(cf::CfObjectActor* obj, cf::CfObjectActor* obj2) {
     // per-slot vision parameter block.
     {
         CfEnumListHolder vdlist;
-        vdlist.get()->startEnumObjects(0x20, 0);
+        vdlist.get()->startEnumObjects(cf::CfObjEnumList::ENUM_PC, 0);
         for (u32 i = 0; i < vdlist.get()->mObjList.mCount; i++) {
             cf::CfObjectActor* actor = dynamic_cast<cf::CfObjectActor*>(vdlist.get()->getObjectAt(i));
             if (actor != obj && actor != obj2) {
@@ -991,7 +994,7 @@ int CVision::setupEngagement(cf::CfObjectActor* obj, cf::CfObjectActor* obj2) {
     this->mTime = 0.0f;
     this->mPrevTime = 0.0f;
     visionSharedStateFlags |= 0x1;
-    gmGameFlags |= 0x04000000;
+    gmGameFlags |= GAME_FLAG_VISION_EVENT;
     cf::CCharVoiceMan::pushFreshSoundNode(obj, obj2);
     // Install the fade-in / fade-out resume callback depending on the
     // auto-vision flag captured above.
@@ -1020,7 +1023,7 @@ void CVision::checkCallbackState() {
     this->mTime = 0.0f;
     // Clear the two global state bytes/words (bit-range masks).
     visionSharedStateFlags = visionSharedStateFlags & 0xFE;
-    gmGameFlags = gmGameFlags & 0xFBFFFFFF;
+    gmGameFlags = gmGameFlags & ~GAME_FLAG_VISION_EVENT;
     CVisionSub* sub = getActiveSub();
     if (sub->mFlags & 0x20000) {
         setGameFlag(0x30e3, 1);
@@ -1066,7 +1069,7 @@ void CVision::driveFxUpdates() {
 
     {
         CfEnumListHolder vdlist;
-        vdlist.get()->startEnumObjects(0x20, 0);
+        vdlist.get()->startEnumObjects(cf::CfObjEnumList::ENUM_PC, 0);
         for (u32 i = 0; i < vdlist.get()->mObjList.mCount; i++) {
             cf::CfObjectActor* obj = dynamic_cast<cf::CfObjectActor*>(vdlist.get()->getObjectAt(i));
             if (obj == visionActor || obj == target) {
@@ -1098,7 +1101,7 @@ void CVision::driveFxUpdates() {
 
     // Every actor whose status is not one of those that belong to a vision (visionEffectClassTable).
     CfEnumListHolder vdlist2;
-    vdlist2.get()->startEnumObjects(0x80000, 0);
+    vdlist2.get()->startEnumObjects(cf::CfObjEnumList::ENUM_EFFECT, 0);
     for (u32 i = 0; i < vdlist2.get()->mObjList.mCount; i++) {
         cf::CfObjectEff* obj = dynamic_cast<cf::CfObjectEff*>(vdlist2.get()->getObjectAt(i));
         if (obj == 0) {
@@ -1119,7 +1122,8 @@ void CVision::driveFxUpdates() {
 void CVision::teardownFx(int releaseFx) {
     CVisionSub* sub = getActiveSub();
     CfEnumListHolder vdlist;
-    vdlist.get()->startEnumObjects(0x328, 0);
+    vdlist.get()->startEnumObjects(cf::CfObjEnumList::ENUM_MAP | cf::CfObjEnumList::ENUM_PC |
+            cf::CfObjEnumList::ENUM_ENE | cf::CfObjEnumList::ENUM_NPC, 0);
     for (u32 i = 0; i < vdlist.get()->mObjList.mCount; i++) {
         cf::CfObjectModel* obj = dynamic_cast<cf::CfObjectModel*>(vdlist.get()->getObjectAt(i));
         if (obj == 0) {
@@ -1152,7 +1156,7 @@ void CVision::teardownFx(int releaseFx) {
         }
         sub->reset();
     }
-    vdlist.get()->startEnumObjects(0x20, 0);
+    vdlist.get()->startEnumObjects(cf::CfObjEnumList::ENUM_PC, 0);
     for (u32 i = 0; i < vdlist.get()->mObjList.mCount; i++) {
         cf::CfObjectActor* actor = dynamic_cast<cf::CfObjectActor*>(vdlist.get()->getObjectAt(i));
         actor->ring.mFlags &= 0xFFFD;
@@ -1163,7 +1167,7 @@ void CVision::teardownFx(int releaseFx) {
     cf::CfSoundMan::clearFxEffect(1, 0);
     cf::CCharVoiceMan::releaseVoices(0);
     visionSharedStateFlags &= ~1;
-    gmGameFlags &= ~0x04000000;
+    gmGameFlags &= ~GAME_FLAG_VISION_EVENT;
     setState(NULL);
 }
 
@@ -1261,7 +1265,7 @@ void CVision::routeSlotFx(CVisionSub* slot, int mode, int voiceEnabled, cf::CfOb
     }
     if (mode != 0) {
         CfEnumListHolder vdlist;
-        vdlist.get()->startEnumObjects(0x20, 0);
+        vdlist.get()->startEnumObjects(cf::CfObjEnumList::ENUM_PC, 0);
         for (u32 i = 0; i < vdlist.get()->mObjList.mCount; i++) {
             cf::CfObjectActor* obj = getObjectActor(vdlist.get()->getObjectAt(i));
             if (obj->getTensionLevel() == 3) {
@@ -1343,7 +1347,7 @@ void CVision::routeSlotFx(CVisionSub* slot, int mode, int voiceEnabled, cf::CfOb
         }
     }
 
-    gmPauseFlags |= 0x8;
+    gmPauseFlags |= PAUSE_FLAG_VISION_BGM;
     if (mode != 5) {
         return;
     }
@@ -1381,7 +1385,7 @@ void releaseVisionSlot(cf::CfObjectActor* actor, const cf::CBattleStateEntry* en
 // changed since (attacker dead, stopped, other target).
 void CVision::manageSlotFx(cf::CfObjectActor* actor, const cf::CBattleStateEntry* entry) {
     if (actor != 0) {
-        if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000) != 0) {
+        if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_VISION_EVENT) != 0) {
             return;
         }
         CVisionSub* bs = cf::CBattleManager::getInstance()->getActiveVision();

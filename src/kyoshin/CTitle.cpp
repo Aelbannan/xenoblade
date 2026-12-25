@@ -178,7 +178,7 @@ CTitleMenu::CTitleMenu() {
 
 CTitleMenu::~CTitleMenu() {}
 
-// The second entry is grey when bit 30 of gmPauseFlags is set.
+// The second entry is grey with PAUSE_FLAG_SAVE_DISABLED.
 void CTitleMenu::build(nw4r::lyt::ArcResourceAccessor* arcResAcc) {
     mArcResAcc = arcResAcc;
     buildLayout(&mpLayout, mArcResAcc, "mf99_title01.brlyt");
@@ -189,7 +189,7 @@ void CTitleMenu::build(nw4r::lyt::ArcResourceAccessor* arcResAcc) {
     bindLayoutAnimTransform(mpLayout, &mAnimLoop, mArcResAcc, "mf99_title01_roop.brlan");
     bindLayoutAnimTransform(mpLayout, &mAnimOut, mArcResAcc, "mf99_title01_out.brlan");
     mpLayout->UnbindAllAnimation();
-    if ((gmPauseFlags & 0x40000000) != 0) {
+    if ((gmPauseFlags & PAUSE_FLAG_SAVE_DISABLED) != 0) {
         PaneMatSetTevColorsByName(mpLayout, "pic_menu01_00",
             &static_cast<const GXColorS10&>(CColorS10(0x80, 0x80, 0x80, 0x00)),
             &static_cast<const GXColorS10&>(CColorS10(0x80, 0x80, 0x80, 0xff)));
@@ -468,7 +468,7 @@ int CTitle::confirmSelection() {
     }
     mpAction->onTitleMenuSelect(mCursor);
     int result = 0;
-    if (mCursor == 1 && (gmPauseFlags & 0x40000000) != 0) {
+    if (mCursor == 1 && (gmPauseFlags & PAUSE_FLAG_SAVE_DISABLED) != 0) {
         result = 1;
     }
     if (result != 0) {

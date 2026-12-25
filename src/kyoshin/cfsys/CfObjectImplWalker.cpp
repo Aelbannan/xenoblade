@@ -82,18 +82,18 @@ void cf::CfObjectImplWalker::updateState() {
     if (static_cast<cf::CfObjectMove*>(mObject)->isReady() != 0) {
         if (mActor != 0) {
             noopDC();
-            if (gmGameFlags & 0x800000) {
-                if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x1000000) == 0) {
+            if (gmGameFlags & GAME_FLAG_BIT_23) {
+                if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_TALK_EVENT) == 0) {
                     mActor->lookAtNode(0, "JUhead");
                     mActor->dispatchItemLoad(3);
-                    gmGameFlags &= ~0x800000;
+                    gmGameFlags &= ~GAME_FLAG_BIT_23;
                 }
             }
-            if (gmGameFlags & 0x08000000) {
-                if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x1000000) == 0) {
+            if (gmGameFlags & GAME_FLAG_PARTY_TALK) {
+                if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_TALK_EVENT) == 0) {
                     mActor->lookAtNode(0, "JUhead");
                     mActor->dispatchItemLoad(3);
-                    gmGameFlags &= ~0x08000000;
+                    gmGameFlags &= ~GAME_FLAG_PARTY_TALK;
                     CFlagBuffer::updateRecord(2, 0, 0);
                 }
             }
@@ -105,7 +105,7 @@ void cf::CfObjectImplWalker::updateState() {
                 if (cast->isTalkRequested() != 0) onTalkRequested();
                 if (cast->isBattleRequested() != 0) tryStartBattle();
                 if (cast->isTboxRequested() != 0) startTboxOpening();
-                if (gmGameFlags & 0x200000) updateTboxOpening();
+                if (gmGameFlags & GAME_FLAG_TBOX_OPENING) updateTboxOpening();
             }
             CfObjectImplMove::repositionEffect();
         }
@@ -123,7 +123,7 @@ cf::CCharEffect* cf::CfObjectImplPc::getCharEffect() { return &mEffect; }
 // party gauge has run out, starts the game over.
 void cf::CfObjectImplWalker::onBattleChange() {
     CfObjectImplPc::onBattleChange();
-    if (gmPauseFlags & 0x00080000) return;
+    if (gmPauseFlags & PAUSE_FLAG_BIT_19) return;
 
     if (mActor->mTarget[0] != 0 && cf::CfGameManager::testDebugFlag(0x800) == 0 &&
         (mActor->mTarget[0]->mMoveFlags & 0x80)) {
@@ -143,7 +143,7 @@ void cf::CfObjectImplWalker::onBattleChange() {
     if (mActor->getMaxHp() == 0.0f) return;
 
     if (mActor->hasActorStatus(0x1c) != 0) {
-        if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000) == 0) {
+        if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_VISION_EVENT) == 0) {
             // Game over after 60 seconds.
             mDownTimer = mDownTimer + gmScene->getFrameDelta();
             f32 frames = (f32)(CDeviceVI::getTargetFramerate() * 0x3c);
@@ -154,16 +154,16 @@ void cf::CfObjectImplWalker::onBattleChange() {
         }
         // Nothing happens to the two actors of a running vision.
         cf::CVisionSub* rec = cf::CBattleManager::getInstance()->getActiveVision();
-        if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000) == 0 || rec == 0 ||
+        if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_VISION_EVENT) == 0 || rec == 0 ||
             (rec->mTargetId != mActor->mObjectId && rec->mActorId != mActor->mObjectId)) {
             f32 dist = *mActor->getAttackTimer();
             CfEnumListHolder holder;
-            holder.get()->startEnumObjects(0x20, 0x800);
+            holder.get()->startEnumObjects(cf::CfObjEnumList::ENUM_PC, cf::CfObjEnumList::ENUM_OPT_ALIVE);
 
             // Out of battle with a party member left: stand up again.
             if (mActor->mTarget[0] != 0 && mActor->mTarget[0]->hasReachedEnd(0) != 0 &&
                 !(mActor->mTarget[0]->mMoveFlags & 0x100) && !(mActor->mActorFlags & 0x02000000) &&
-                cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x200) == 0 &&
+                cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_GAME_OVER) == 0 &&
                 cf::CBattleManager::getInstance()->mActorList3.size() == 0 &&
                 holder.get()->mObjList.mCount != 0) {
                 mActor->addHp(1.0f);
@@ -173,8 +173,8 @@ void cf::CfObjectImplWalker::onBattleChange() {
                 cf::CfGameManager::cancelGameOver();
                 return;
             }
-            if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000) == 0) {
-                holder.get()->startEnumObjects(0x20, 0x1000);
+            if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_VISION_EVENT) == 0) {
+                holder.get()->startEnumObjects(cf::CfObjEnumList::ENUM_PC, cf::CfObjEnumList::ENUM_OPT_NOT_FALLEN);
                 if (dist > 5.0f) {
                     // Nobody can revive the walker: the party gauge is not
                     // full, no helper is left or the battle is over.
@@ -200,7 +200,7 @@ void cf::CfObjectImplWalker::onBattleChange() {
 // Looks after the target of the player: drops it when it is gone, takes the nearest one when there is none, and follows
 // the target selection.
 void cf::CfObjectImplWalker::sweepMoveEffects() {
-    if (gmGameFlags & 0x5000000) return;
+    if (gmGameFlags & (GAME_FLAG_TALK_EVENT | GAME_FLAG_VISION_EVENT)) return;
     if (gmScene->getFrameDelta() == 0.0f) return;
     u32 targetId = CfObjectSelectorData::getInstance()->getTargetId();
     cf::CfObjectMove* actor =
@@ -230,10 +230,11 @@ void cf::CfObjectImplWalker::sweepMoveEffects() {
         // New-battle path: enumerate fight-capable actors, feed the walker's
         // selector, then route the first hit to the battle-entry hook.
         CfEnumListHolder holder;
-        holder.get()->startEnumObjects(0x80000002, 0);
+        holder.get()->startEnumObjects(cf::CfObjEnumList::ENUM_BATTLE_ENE_2, 0);
         holder.get()->sortEntriesByDistance(getPosVector());
         if (holder.get()->mObjList.mCount != 0) {
-            if (CfObjectSelectorData::getInstance()->issueRequest(0x80000003, 0, holder.get()->getObjectIdAt(0)) != 0) {
+            if (CfObjectSelectorData::getInstance()->issueRequest(cf::CfObjEnumList::ENUM_TARGET_ENE, 0,
+                holder.get()->getObjectIdAt(0)) != 0) {
                 rebindHandler(CfObjectSelectorData::getInstance()->getTargetId());
             } else {
                 mActor->setObjFlags(0x200);
@@ -257,8 +258,9 @@ void cf::CfObjectImplWalker::sweepMoveEffects() {
                 rebindHandler(CfObjectSelectorData::getInstance()->getTargetId());
             }
         }
-    } else if (mActor->getTargetId() != 0 && !(gmGameFlags & 0x1000000)) {
-        if (CfObjectSelectorData::getInstance()->issueRequest(0x80000003, 0, mActor->getTargetId()) != 0) {
+    } else if (mActor->getTargetId() != 0 && !(gmGameFlags & GAME_FLAG_TALK_EVENT)) {
+        if (CfObjectSelectorData::getInstance()->issueRequest(cf::CfObjEnumList::ENUM_TARGET_ENE, 0,
+            mActor->getTargetId()) != 0) {
             if (cf::CBattleManager::getInstance()->checkFlag(1) != 0) {
                 resolveActorRef();
             }
@@ -309,7 +311,7 @@ void cf::CfObjectImplWalker::noopDC() {
         // Pick the one talkable NPC in the middle of the screen and show its
         // talk window; close the windows of the others.
         CfEnumListHolder holder;
-        holder.get()->startEnumObjects(0x200, 0);
+        holder.get()->startEnumObjects(cf::CfObjEnumList::ENUM_NPC, 0);
         ml::CVec3* pos = mActor->getPosVector();
         holder.get()->filterInRange(pos, 1, 15.0f);
         holder.get()->filterOnScreen(gmScene, 1);
@@ -318,7 +320,7 @@ void cf::CfObjectImplWalker::noopDC() {
         for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
             cf::CfObjEnumList::sObjInfo* item = holder.get()->getEntryAt(i);
             cf::CfObjectMove* src = getMoveObject(item->object);
-            if ((gmGameFlags & 0x1000000) || (item->mMarks & 0x70) ||
+            if ((gmGameFlags & GAME_FLAG_TALK_EVENT) || (item->mMarks & cf::CfObjEnumList::MARK_REJECTED) ||
                 item->mScreenPos.x < (f32)(rect.mSize.x / 4) || item->mScreenPos.x > (f32)(rect.mSize.x / 4 * 3) ||
                 found != 0 || src->getTransparency() != 0.0f || src->getAppearAlpha() != 1.0f ||
                 src->isVisible() == 0 || src->mTarget[0] == 0 || src->isModelShown() == 0 ||
@@ -335,14 +337,14 @@ void cf::CfObjectImplWalker::noopDC() {
         }
     }
 
-    if (!(gmGameFlags & 0x1000000)) return;
+    if (!(gmGameFlags & GAME_FLAG_TALK_EVENT)) return;
 
     if (!(mActor->mTarget[0]->mFlags.test(2)) && !(mActor->mTarget[0]->mMoveFlags & 2)) {
         // The player left the talk pose: end the talk.
         CUIWindowManager::closeAll(1, 0);
         mActor->lookAtNode(0, "JUhead");
         mActor->dispatchItemLoad(3);
-        gmGameFlags &= ~0x1000000;
+        gmGameFlags &= ~GAME_FLAG_TALK_EVENT;
         cf::CfObject* actor = findObjectById((int)CfObjectSelectorData::getInstance()->getTargetId());
         if (actor != 0) {
             actor->clearObjFlags(1);
@@ -366,7 +368,8 @@ void cf::CfObjectImplWalker::noopDC() {
     if (getQuestWindow() != 0) return;
 
     CfEnumListHolder holder;
-    holder.get()->startEnumObjects(0xa20, 0);
+    holder.get()->startEnumObjects(cf::CfObjEnumList::ENUM_PC | cf::CfObjEnumList::ENUM_NPC |
+            cf::CfObjEnumList::ENUM_POINT, 0);
     cf::CfObject* src;
     for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
         src = findObjectById(holder.get()->getObjectIdAt(i));
@@ -377,7 +380,7 @@ void cf::CfObjectImplWalker::noopDC() {
         }
     }
     if (busy == 0 && CUIWindowManager::isBlocking(1) == 0) {
-        holder.get()->startEnumObjects(0x300, 0);
+        holder.get()->startEnumObjects(cf::CfObjEnumList::ENUM_ENE | cf::CfObjEnumList::ENUM_NPC, 0);
         for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
             cf::CfObjectMove* src = getMoveObject(findObjectById(holder.get()->getObjectIdAt(i)));
             if (src->mObjectFlags & cf::CfObject::OBJ_VISIBLE) {
@@ -386,7 +389,7 @@ void cf::CfObjectImplWalker::noopDC() {
         }
         cf::CfObject* actor = findObjectById((int)mActor->getTargetId());
         if (actor != 0) {
-            if (hasAnyFlags(0x10000) == 0 && !(gmGameFlags & 0x08000000)) {
+            if (hasAnyFlags(0x10000) == 0 && !(gmGameFlags & GAME_FLAG_PARTY_TALK)) {
                 CFlagBuffer* buf = CFlagBuffer::buildBySlot(actor->mDataIndex);
                 if (buf != 0) {
                     if (isFlagBufDone(buf->mFlagMemoryState)) {
@@ -421,7 +424,7 @@ void cf::CfObjectImplWalker::noopDC() {
                     setGameFlag(npc->getRltMeet() + FLAG_NPC_MEET, 1);
                     awardQuestFlags();
                 }
-                if (!(gmGameFlags & 0x08000000)) {
+                if (!(gmGameFlags & GAME_FLAG_PARTY_TALK)) {
                     int memberId = mActor->mDataIndex;
                     if (memberId == 8) memberId = 3;
                     CFlagBuffer::updateRecord(3, actor->mDataIndex, memberId);
@@ -433,7 +436,7 @@ void cf::CfObjectImplWalker::noopDC() {
         }
         mActor->lookAtNode(0, "JUhead");
         mActor->dispatchItemLoad(3);
-        gmGameFlags &= ~0x1000000;
+        gmGameFlags &= ~GAME_FLAG_TALK_EVENT;
     }
 }
 
@@ -453,12 +456,13 @@ void cf::CfObjectImplWalker::driveTransition(CActParamAnim* src, u32 cmd, const 
     switch (cmd) {
         case 0x12:
             mActor->clearObjFlags(4);
-            CfObjectSelectorData::getInstance()->setRequestParams( 0x80000003, 0, 0);
+            CfObjectSelectorData::getInstance()->setRequestParams(cf::CfObjEnumList::ENUM_TARGET_ENE, 0, 0);
             break;
         case 0x7:
             mActor->clearObjFlags(0x400);
             mActor->mObjectFlags &= ~cf::CfObject::OBJ_FADE_OUT;
-            CfObjectSelectorData::getInstance()->setRequestParams( 0x80000004, 0x4002, 0);
+            CfObjectSelectorData::getInstance()->setRequestParams(cf::CfObjEnumList::ENUM_TARGET_ANY,
+                    cf::CfObjEnumList::ENUM_OPT_VISIBLE | cf::CfObjEnumList::ENUM_OPT_IN_CONE, 0);
             break;
         case 0x2:
             if (mActor->hasActorStatus(3) != 0) {
@@ -497,7 +501,7 @@ void cf::CfObjectImplWalker::sweepReposition() {
     }
     // Sweep the party list, pushing each member into the move's fight state.
     CfEnumListHolder holder;
-    holder.get()->startEnumObjects(0x20, 1);
+    holder.get()->startEnumObjects(cf::CfObjEnumList::ENUM_PC, cf::CfObjEnumList::ENUM_OPT_NOT_READY);
     for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
         cf::CfObject* obj = findObjectById(holder.get()->getObjectIdAt(i));
         if (obj != cf::CfGameManager::getPlayer(0)) {
@@ -536,7 +540,7 @@ void cf::CfObjectImplWalker::hideOtherNpcs() {
     if (mgr == 0) return;
 
     CfEnumListHolder holder;
-    holder.get()->startEnumObjects(0x300, 0);
+    holder.get()->startEnumObjects(cf::CfObjEnumList::ENUM_ENE | cf::CfObjEnumList::ENUM_NPC, 0);
     for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
         cf::CfObjectMove* src = getMoveObject(
             findObjectById(holder.get()->getObjectIdAt(i)));
@@ -557,7 +561,7 @@ static inline void moveToPrevPos(cf::CfObjectMove& move) {
 void cf::CfObjectImplWalker::onTalkRequested() {
     cf::CBattleManager* bm = cf::CBattleManager::getInstance();
     if (bm->mActorList1.size() != 0) return;
-    if (gmGameFlags & 0x1000000) {
+    if (gmGameFlags & GAME_FLAG_TALK_EVENT) {
         hideOtherNpcs();
         return;
     }
@@ -629,14 +633,14 @@ void cf::CfObjectImplWalker::onTalkRequested() {
             mActor->mTarget[0]->mMoveFlags |= 0x1000;
             moveToPrevPos(*mActor);
         }
-        gmGameFlags |= 0x1000000;
+        gmGameFlags |= GAME_FLAG_TALK_EVENT;
         if (static_cast<cf::CfObjectMove*>(actor)->mTarget[0] != 0) {
             mActor->lookAtNode(actor, "JUhead");
         }
         // Clamp the sight-line of every other talk source in the area.
         {
             CfEnumListHolder holder;
-            holder.get()->startEnumObjects(0x300, 0);
+            holder.get()->startEnumObjects(cf::CfObjEnumList::ENUM_ENE | cf::CfObjEnumList::ENUM_NPC, 0);
             for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
                 cf::CfObjectMove* src = getMoveObject(
                     findObjectById(holder.get()->getObjectIdAt(i)));
@@ -662,10 +666,10 @@ void cf::CfObjectImplWalker::onTalkRequested() {
             CSysWinBuff::getInstance() != 0) return;
         CMenuUpdate::requestRemove();
         point->setObjFlags(1);
-        gmGameFlags |= 0x1000000;
+        gmGameFlags |= GAME_FLAG_TALK_EVENT;
         {
             CfEnumListHolder holder;
-            holder.get()->startEnumObjects(0x300, 0);
+            holder.get()->startEnumObjects(cf::CfObjEnumList::ENUM_ENE | cf::CfObjEnumList::ENUM_NPC, 0);
             for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
                 cf::CfObjectMove* talk =
                     getMoveObject(findObjectById(
@@ -835,7 +839,7 @@ int cf::CfObjectImplWalker::stepPartyTalk(int battleId, int slot) {
 void cf::CfObjectImplWalker::tryStartBattle() {
     cf::CBattleManager* bm = cf::CBattleManager::getInstance();
     if (bm->mActorList1.size() != 0) return;
-    if (gmGameFlags & 0x9048000) return;
+    if (gmGameFlags & (GAME_MASK_EVENT_SCENE | GAME_FLAG_TALK_EVENT | GAME_FLAG_PARTY_TALK)) return;
     cf::CfObject* actor = findObjectById((int)CfObjectSelectorData::getInstance()->getTargetId());
     if (actor == 0) return;
     if (CMenuQstCnt::isCreated() != 0) return;
@@ -859,13 +863,13 @@ void cf::CfObjectImplWalker::tryStartBattle() {
         mgr->setObjFlags(1);
         mgr->setTargetId(mActor->mObjectId);
         toggleObjectMask8(0x00080000, true);
-        gmGameFlags |= 0x09000000;
+        gmGameFlags |= GAME_FLAG_TALK_EVENT | GAME_FLAG_PARTY_TALK;
         mActor->lookAtNode(actor, "JUhead");
 
         // Sweep the party list; clamp the sight-line of every talk source
         // except the one we are starting the battle with.
         CfEnumListHolder holder;
-        holder.get()->startEnumObjects(0x300, 0);
+        holder.get()->startEnumObjects(cf::CfObjEnumList::ENUM_ENE | cf::CfObjEnumList::ENUM_NPC, 0);
         for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
             cf::CfObjectMove* src = getMoveObject(
                 findObjectById(holder.get()->getObjectIdAt(i)));
@@ -908,7 +912,7 @@ int cf::CfObjectImplWalker::advanceBattleStep(int a, int b) {
     int found = 0;
     {
         CfEnumListHolder holder;
-        holder.get()->startEnumObjects(0x220, 0);
+        holder.get()->startEnumObjects(cf::CfObjEnumList::ENUM_PC | cf::CfObjEnumList::ENUM_NPC, 0);
         for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
             cf::CfObjectMove* talk =
                 getMoveObject(
@@ -926,7 +930,7 @@ int cf::CfObjectImplWalker::advanceBattleStep(int a, int b) {
             // Nobody talks any more.
             mActor->lookAtNode(0, "JUhead");
             mActor->dispatchItemLoad(3);
-            gmGameFlags &= ~0x1000000;
+            gmGameFlags &= ~GAME_FLAG_TALK_EVENT;
             mTalkStep = PARTY_TALK_STEP_5;
         }
     }
@@ -1036,7 +1040,8 @@ void cf::CfObjectImplWalker::rebindHandler(u32 id) {
 void cf::CfObjectImplWalker::startTboxOpening() {
     cf::CBattleManager* bm = cf::CBattleManager::getInstance();
     if (bm->mActorList1.size() != 0) return;
-    if (gmGameFlags & 0xD2C8004) return;
+    if (gmGameFlags & (GAME_MASK_EVENT_SCENE | GAME_FLAG_MAP_JUMP | GAME_FLAG_GIMMICK_JUMP | GAME_FLAG_TBOX_OPENING |
+                       GAME_FLAG_TALK_EVENT | GAME_FLAG_VISION_EVENT | GAME_FLAG_PARTY_TALK)) return;
     if (CUIWindowManager::isBlocking(1) != 0) return;
     cf::CfObjectActor* rec = getObjectActor(
         cf::CfGameManager::getPlayer(0));
@@ -1046,7 +1051,7 @@ void cf::CfObjectImplWalker::startTboxOpening() {
             return;
         }
         if (rec->isDead() != 0) return;
-        if (gmGameFlags & 0x400000) return;
+        if (gmGameFlags & GAME_FLAG_EVENT) return;
     }
     cf::CfObject* found = findObjectById((int)CfObjectSelectorData::getInstance()->getTargetId());
     if (found == 0) return;
@@ -1059,7 +1064,7 @@ void cf::CfObjectImplWalker::startTboxOpening() {
     actor->startAct(0x21, 0, -1, 1);
     actor->syncChildState(1);
     CUIWindowManager::closeAll(1, 0);
-    gmGameFlags |= 0x200000;
+    gmGameFlags |= GAME_FLAG_TBOX_OPENING;
     cf::CfGameManager::getInstance()->mOpenTboxId = actor->mObjectId;
     mIsOpeningTbox = 1;
 }
@@ -1070,8 +1075,8 @@ static inline bool canOpenTbox(cf::CfObjectTbox* obj) {
     cf::CfObjectActor* rec = getObjectActor(cf::CfGameManager::getPlayer(0));
     if (rec == nullptr || rec->isDead() != 0) ok = false;
     else if (obj == nullptr) ok = false;
-    else if (gmTestGameFlags(0x400000)) ok = false;
-    else if (gmTestGameFlags(0x4)) ok = false;
+    else if (gmTestGameFlags(GAME_FLAG_EVENT)) ok = false;
+    else if (gmTestGameFlags(GAME_FLAG_MAP_JUMP)) ok = false;
     else if (cf::CfGameManager::isSceneReadyForInput() == 0) ok = false;
     return ok;
 }
@@ -1079,8 +1084,9 @@ static inline bool canOpenTbox(cf::CfObjectTbox* obj) {
 // While a chest opens: gives up when the player can no longer open it; at the end of the motion shows
 // what was in it and counts it for the awards.
 void cf::CfObjectImplWalker::updateTboxOpening() {
-    if ((gmGameFlags & 0x0D048000) || CUIWindowManager::isBlocking(1) != 0 || mIsOpeningTbox == 0) return;
-    if ((gmGameFlags & 0x200000) == 0) return;
+    if ((gmGameFlags & (GAME_MASK_EVENT_SCENE | GAME_FLAG_TALK_EVENT | GAME_FLAG_VISION_EVENT | GAME_FLAG_PARTY_TALK)) ||
+        CUIWindowManager::isBlocking(1) != 0 || mIsOpeningTbox == 0) return;
+    if ((gmGameFlags & GAME_FLAG_TBOX_OPENING) == 0) return;
     cf::CfObject* found = findObjectById((int)cf::CfGameManager::getInstance()->mOpenTboxId);
     if (found == nullptr) return;
     if (!(found->mKindFlags & cf::CfObject::KIND_TBOX)) return;
@@ -1090,7 +1096,7 @@ void cf::CfObjectImplWalker::updateTboxOpening() {
         mIsOpeningTbox = 0;
         if (obj != nullptr && obj->mModel != nullptr)
             obj->mModel->releaseChrAnim(nullptr);
-        gmGameFlags &= ~0x200000;
+        gmGameFlags &= ~GAME_FLAG_TBOX_OPENING;
         cf::CfGameManager::getInstance()->mOpenTboxId = 0;
     } else {
         cf::CActParamAnimGame* sub = obj->mTarget[0];
@@ -1098,7 +1104,7 @@ void cf::CfObjectImplWalker::updateTboxOpening() {
             if (sub->getAttachedAnimTime() == sub->getAttachedAnimRate() - 1.0f) {
                 CItemFour::openAreaEventBox(obj->mTbox.mTag, obj->mTbox.mRow);
                 CUIWindowManager::createGetItemMulti(&sItemFourBlock, 0);
-                gmGameFlags &= ~0x200000;
+                gmGameFlags &= ~GAME_FLAG_TBOX_OPENING;
                 mIsOpeningTbox = 0;
                 // Awards for the number of chests opened.
                 if (obj->mTbox.mTag == 2) {
@@ -1138,7 +1144,7 @@ void cf::CfObjectImplWalker::nopF0(u32 flag) {
     // Reset pass over the party records.
     {
         CfEnumListHolder holderA;
-        holderA.get()->startEnumObjects(0x20, 0);
+        holderA.get()->startEnumObjects(cf::CfObjEnumList::ENUM_PC, 0);
         for (u32 i = 0; i < holderA.get()->mObjList.mCount; i++) {
             cf::CfObjectActor* rec = getObjectActor(
                 holderA.get()->getObjectAt((int)i));
@@ -1159,7 +1165,7 @@ void cf::CfObjectImplWalker::nopF0(u32 flag) {
 
     // Effect roll pass.
     CfEnumListHolder holder;
-    holder.get()->startEnumObjects(0x20, 0);
+    holder.get()->startEnumObjects(cf::CfObjEnumList::ENUM_PC, 0);
     for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
         cf::CfObjectActor* rec = getObjectActor(
             holder.get()->getObjectAt((int)i));

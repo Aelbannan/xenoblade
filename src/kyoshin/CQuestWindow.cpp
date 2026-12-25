@@ -300,7 +300,7 @@ bool CQuestWindow::OnFileEvent(CEventFile* event) {
 // Draws the window, and its cursor when a row is selected.
 void CQuestWindow::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
-    if (CTaskGame::isExiting() || (gmPauseFlags & 0x200000)) return;
+    if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING)) return;
     if (isMenuEnabled() == 0) return;
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
@@ -358,12 +358,12 @@ void CQuestWindow::handleQuestInput() {
         u32 up;
         u32 down;
         if (cf::CfGameManager::isClassicController(-1) != 0) {
-            up = (pad->mTurboPressButtonFlags & 0x8004) != 0;
-            down = (pad->mTurboPressButtonFlags & 0x10008) != 0;
+            up = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
+            down = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
             back = (pad->mPad.mPressedButtonFlags >> 21) & 1;
         } else {
-            up = (pad->mTurboPressButtonFlags & 0x8004) != 0;
-            down = (pad->mTurboPressButtonFlags & 0x10008) != 0;
+            up = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
+            down = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
             back = (pad->mPad.mPressedButtonFlags >> 4) & 1;
         }
         if (back) {
@@ -399,12 +399,12 @@ void CQuestWindow::handleQuestInput() {
         u32 up;
         u32 down;
         if (cf::CfGameManager::isClassicController(-1) != 0) {
-            up = (pad->mTurboPressButtonFlags & 0x8004) != 0;
-            down = (pad->mTurboPressButtonFlags & 0x10008) != 0;
+            up = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
+            down = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
             back = (pad->mPad.mPressedButtonFlags >> 21) & 1;
         } else {
-            up = (pad->mTurboPressButtonFlags & 0x8004) != 0;
-            down = (pad->mTurboPressButtonFlags & 0x10008) != 0;
+            up = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
+            down = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
             back = (pad->mPad.mPressedButtonFlags >> 4) & 1;
         }
         if (back) {

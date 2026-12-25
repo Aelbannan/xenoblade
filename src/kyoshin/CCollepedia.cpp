@@ -199,10 +199,10 @@ void CLPPageInfo::closeDetPg() {
     playUISound(0xE);
 }
 
-// One of `arg` held items is put in.
-void CLPPageInfo::setPageNum(unsigned char arg) {
+// One of `count` held items is put in.
+void CLPPageInfo::setPageNum(unsigned char count) {
     setLayoutTextBoxNumber(mpLayout, "txt_sysmes03_00", (unsigned char)1);
-    setLayoutTextBoxNumber(mpLayout, "txt_sysmes04_00", arg);
+    setLayoutTextBoxNumber(mpLayout, "txt_sysmes04_00", count);
 }
 
 // name-guess: nothing calls it. Only its string "txt_sysmes01" is left, between pic_btn00 and pic_btnbs01.

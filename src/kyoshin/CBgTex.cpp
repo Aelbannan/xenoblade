@@ -10,12 +10,12 @@
 #include <nw4r/lyt.h>
 #include "kyoshin/code_80135FDC_State.hpp"
 
-CBgTex::CBgTex(u8 arg) : mMemRegion() {
+CBgTex::CBgTex(u8 ptmMode) : mMemRegion() {
     mFileHandle = nullptr;
     mLayout = nullptr;
     mLayoutReady = false;
     mLoaded = 0;
-    mPtmMode = arg;
+    mPtmMode = ptmMode;
 }
 
 CBgTex::~CBgTex() {}

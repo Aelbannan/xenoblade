@@ -52,7 +52,7 @@ CTaskGameCf* CTaskGameCf::getInstance() {
     void CTaskGameCf::reqExit(){
         mFlags |= 1;
         if(cf::CfGameManager::isManagerInitialized()){
-            gmPauseFlags |= 0x200000;
+            gmPauseFlags |= PAUSE_FLAG_EXITING;
         }
     }
 
@@ -139,19 +139,19 @@ void CTaskGameCf::setPooledMove(){
         cf::CfGameManager::init(pTaskGame->getScene(), pTaskGame->mView, hasLeader);
         cf::CfGameManager::setPauseMode((mFlags >> 3) & 1);
 
-        if((gmPauseFlags & 0x01000000) == 0){
+        if((gmPauseFlags & PAUSE_FLAG_PAUSE_MODE) == 0){
             // Scene argument is evaluated before the MEM2 handle query.
             CScnNw4r* wmScene = pTaskGame->getScene();
             u32 memHandle = mtl::MemManager::getHandleMEM2();
             CUIWindowManager::create(this, wmScene, memHandle);
             CUIBattleManager::create(this, pTaskGame->getScene(), -1);
-            gmPauseFlags |= 0x10000000;
+            gmPauseFlags |= PAUSE_FLAG_CHECK_EXTENSION;
         }
 
         if(CTaskGame::isSaveDisabled()){
-            gmPauseFlags |= 0x40000000;
+            gmPauseFlags |= PAUSE_FLAG_SAVE_DISABLED;
         } else {
-            gmPauseFlags &= ~0x40000000u;
+            gmPauseFlags &= ~PAUSE_FLAG_SAVE_DISABLED;
         }
 
         CUICfManager::create(CTaskManager::GetRootProcGame(), pTaskGame->getScene(), -1);
@@ -165,7 +165,7 @@ void CTaskGameCf::setPooledMove(){
             cf::CtrlObjectParamSlots* party = CtrlObjectParamWork::getSlots();
             CtrlObjectParamWork::getSlots();
 
-            if((gmPauseFlags & 0x01000000) == 0){
+            if((gmPauseFlags & PAUSE_FLAG_PAUSE_MODE) == 0){
                 party->insertEntry(2, 1, 1);
                 party->insertEntry(4, 1, 2);
                 party->insertEntry(3, 2, 0);
@@ -207,8 +207,8 @@ void CTaskGameCf::setPooledMove(){
                 CTaskCulling::getInstance()->SetRemove();
             }
 
-            // Reset scene color while the message system is unloaded (bit 24 of gmPauseFlags).
-            if(!(gmPauseFlags & 0x01000000)){
+            // Reset scene color while the message system is unloaded (PAUSE_FLAG_PAUSE_MODE).
+            if(!(gmPauseFlags & PAUSE_FLAG_PAUSE_MODE)){
                 (pTaskGame->getScene())->startFade(0, ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f));
             }
 

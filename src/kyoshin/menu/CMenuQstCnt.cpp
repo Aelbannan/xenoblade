@@ -111,11 +111,11 @@ void CMenuQstCnt::Term() {
 
 void CMenuQstCnt::Move() {
     CTaskGame::getInstance();
-    if (CTaskGame::isExiting() || (gmPauseFlags & 0x200000)) return;
+    if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING)) return;
     if (!isMenuEnabled()) return;
-    if (!gmTestGameFlags(1u << 24) && gmTestGameFlags(0xAFE40000u)) return;
+    if (!gmTestGameFlags(GAME_FLAG_TALK_EVENT) && gmTestGameFlags(GAME_MASK_BUSY | GAME_FLAG_EVENT)) return;
     if (cf::CfGameManager::isSceneLoading()) return;
-    if (gmGameFlags & (1u << 9)) return;
+    if (gmGameFlags & GAME_FLAG_GAME_OVER) return;
     {
         ml::CCol4* fade = gmScene->getFadeColor();
         f32 camDist = fade->a;
@@ -138,10 +138,10 @@ void CMenuQstCnt::Move() {
 
 void CMenuQstCnt::cbRenderBefore(CScn*) {
     if (CTaskGame::getInstance()->isExiting() ||
-        (gmPauseFlags & 0x200000))
+        (gmPauseFlags & PAUSE_FLAG_EXITING))
         return;
     if (isMenuEnabled() == 0) return;
-    if (!gmTestGameFlags(1u << 24) && gmTestGameFlags(0xAFE40000u)) return;
+    if (!gmTestGameFlags(GAME_FLAG_TALK_EVENT) && gmTestGameFlags(GAME_MASK_BUSY | GAME_FLAG_EVENT)) return;
     if (cf::CfGameManager::isSceneLoading()) return;
     {
         ml::CCol4* fade = gmScene->getFadeColor();

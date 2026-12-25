@@ -16,6 +16,57 @@ class CfObjectMove;
 
 class CfObjEnumList : public reslist<CfObject*> {
 public:
+    // What startEnumObjects collects; several can be combined. name-guess, after the objects that runEnumObjects takes.
+    enum EnumKind {
+        ENUM_ALL = 0x1,
+        ENUM_TARGET = 0x4,            // the object the player has selected
+        ENUM_MAP = 0x8,
+        ENUM_LEADER = 0x10,           // player 0
+        ENUM_PC = 0x20,
+        ENUM_ENE = 0x100,
+        ENUM_NPC = 0x200,
+        ENUM_OBJ = 0x400,
+        ENUM_POINT = 0x800,           // points and areas
+        ENUM_TBOX = 0x1000,
+        ENUM_FIGHTER = 0x4000,        // the actors of the battle
+        ENUM_FIGHTER_PC = 0x8000,
+        ENUM_FIGHTER_NOT_ENE = 0x10000,
+        ENUM_FIGHTER_NOT_NPC = 0x20000,
+        ENUM_TARGET_OR_LEADER = 0x40000,
+        ENUM_EFFECT = 0x80000,
+        ENUM_MEMBER_2 = 0x100000,     // player 1
+        ENUM_MEMBER_3 = 0x200000,     // player 2
+        ENUM_BIT_22 = 0x400000,       // enemies with bit 0x2000 of mActorFlags, which ENUM_ENE leaves out
+        // Presets with their own options.
+        ENUM_BATTLE_ENE = 0x80000000,
+        ENUM_BATTLE_NPC = 0x80000001,
+        ENUM_BATTLE_ENE_2 = 0x80000002, // the same as ENUM_BATTLE_ENE
+        ENUM_TARGET_ENE = 0x80000003,
+        ENUM_TARGET_ANY = 0x80000004  // everything the player can select
+    };
+
+    // Options of startEnumObjects. name-guess
+    enum EnumOption {
+        ENUM_OPT_NOT_READY = 0x1,  // also objects that are not ready
+        ENUM_OPT_VISIBLE = 0x2,    // only visible ones
+        ENUM_OPT_SKIP_E5 = 0x100,  // none with status 0xE5
+        ENUM_OPT_SKIP_E6 = 0x200,  // none with status 0xE6 or too slow
+        ENUM_OPT_ALIVE = 0x800,    // none that is dead or has status 0xF8
+        ENUM_OPT_NOT_FALLEN = 0x1000, // no dead one, in some kinds only after its motion has ended
+        ENUM_OPT_IN_BATTLE = 0x2000,
+        ENUM_OPT_IN_CONE = 0x4000, // CfObjectSelectorObj: only in the selection cone
+        ENUM_OPT_BIT_15 = 0x8000   // no point with the data index 0x12F or 0x130, meaning not known
+    };
+
+    // Bits of sObjInfo::mMarks. name-guess
+    enum Mark {
+        MARK_DONE = 0x1,          // the screen position is computed
+        MARK_HIDDEN = 0x10,
+        MARK_OUT_OF_RANGE = 0x20,
+        MARK_OUT_OF_CONE = 0x40,
+        MARK_REJECTED = MARK_HIDDEN | MARK_OUT_OF_RANGE | MARK_OUT_OF_CONE
+    };
+
     struct sObjInfo {
         sObjInfo() { mMarks = 0; }
 
@@ -23,7 +74,7 @@ public:
         CfObject* object;
         ml::CVec3 mScreenPos;  // 0x08 (CamMan_ProjectToScreen)
         float mSortValue;
-        u8 mMarks;   // 0x70: a filter rejected the object
+        u8 mMarks;   // see Mark
     };
 
     // Pointer list over mObjInfo, sortable by sObjInfo::mSortValue; mReverse turns the order round.
@@ -39,8 +90,8 @@ public:
 
     OBJ_LIST mObjList;         // 0x0020 (items +0x20, count +0x620; reslist base 0x00-0x1F)
     fixvector<sObjInfo, 384> mObjInfo; // 0x0630 (count 0x3030)
-    u32 mType;      // what startEnumObjects collects, see runEnumObjects
-    u32 mOptions;
+    u32 mType;      // see EnumKind
+    u32 mOptions;   // see EnumOption
     CScn* mScene;   // scene of filterOnScreen
     void clear() {
         mObjList.mCount = 0;

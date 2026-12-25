@@ -5,7 +5,7 @@
 
 void appendTokenText(ml::FixStr<64>& buf, int type, u32 arg1, u32 arg2, u32 arg3);
 int ParseDigitStr(const char* str, int digitCount, int* out);
-u32 packToken08(u32 a, u32 b);
+u32 packToken08(u32 mapId, u32 areaId);
 u32 packTokenE0(u32 a, u32 b, u32 c);
 u32 packToken10(u32 a, u32 b, u32 c);
 u32 packToken20(u32 a, u32 b, u32 c);

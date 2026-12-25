@@ -770,7 +770,7 @@ void CSaveLoad::execOp() {
 
         gSaveLoadOperation = 2;
 
-        if ((gmPauseFlags & 0x01000000u) == 0) {
+        if ((gmPauseFlags & PAUSE_FLAG_PAUSE_MODE) == 0) {
             CSLSaveSlot* result = mData.getSlot(mCursorRow);
             cf::CfGameManager::preloadMap(result->mStartPlace, result->mGender, 1);
         }
@@ -807,7 +807,7 @@ void CSaveLoad::finish() {
         CMenuGetItem::requestRemove();
         CMenuQstCnt::invalidate();
 
-        if ((gmPauseFlags & 0x01000000u) != 0) {
+        if ((gmPauseFlags & PAUSE_FLAG_PAUSE_MODE) != 0) {
             CTaskGame::getInstance();
             CTaskGame::offerLoadCap();
         } else {

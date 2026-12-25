@@ -271,7 +271,7 @@ void cf::CHelpManager::reset() {
 }
 
 void cf::CHelpManager::update() {
-    if (gmPauseFlags & 0x1000000) return;
+    if (gmPauseFlags & PAUSE_FLAG_PAUSE_MODE) return;
     // Re-sync the list when the scenario sequence moved on.
     if (mScenario != (s32)cf::CfGameManager::getStoryProgress()) {
         mScenario = (s32)cf::CfGameManager::getStoryProgress();
@@ -288,7 +288,7 @@ void cf::CHelpManager::update() {
         cond = 0;
     } else if (cf::CfGameManager::isSceneReadyForInput() == 0) {
         cond = 0;
-    } else if (gmGameFlags.test(0x400000)) {
+    } else if (gmGameFlags.test(GAME_FLAG_EVENT)) {
         cond = 0;
     } else {
         cond = 1;
@@ -340,7 +340,7 @@ int cf::CHelpManager::isAfterGameOver() {
     if (cf::CfGameManager::isSceneReadyForInput() == 0) {
         return 0;
     }
-    if (gmGameFlags.test(0x400000)) {
+    if (gmGameFlags.test(GAME_FLAG_EVENT)) {
         return 0;
     }
     return 1;

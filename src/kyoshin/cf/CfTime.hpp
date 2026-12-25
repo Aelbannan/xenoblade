@@ -4,7 +4,7 @@
 
 // Play clock, calendar and frame timer (name-guess for the file). A file beside CfTFile.cpp: their data shows two
 // string pools.
-int findTimeOfDay(u16 a, u16 b);
+int findTimeOfDay(u16 hour, u16 minute);
 int getTimeOfDayStart(int mode);
 void setPlayClock(u32 hour, u32 minute, u32 second);
 void setPlayClockMinute(u32 minute);

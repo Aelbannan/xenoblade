@@ -57,11 +57,11 @@ void CfObjectNpc::update() {
 
     // Nothing pending if the global mask is clear AND the NPC is not already
     // in its "meet" state: skip straight to the timer reset below.
-    if ((gmGameFlags & 0x9840000) == 0 &&
+    if ((gmGameFlags & (GAME_MASK_TALK | GAME_FLAG_EVENT_STARTED)) == 0 &&
         this->checkObjState(1) == 0) {
         // fall through to timer reset (resetTimer stays true)
     } else {
-        if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x40000) == 0 &&
+        if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_EVENT_STARTED) == 0 &&
             this->checkObjState(1) == 0 &&
             this->checkObjFlags(1) == 0 &&
             this->checkObjFlags(0x10) == 0) {

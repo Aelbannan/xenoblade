@@ -71,9 +71,9 @@ void cf::CChainActor::detach() {
     mFlags = 0;
 }
 // In a chain every art is ready; the recast times are put back when the chain ends.
-void cf::CChainActor::setChainMode(u32 param) {
-    if (param != (mFlags & 1)) {
-        if (param != 0) {
+void cf::CChainActor::setChainMode(u32 enable) {
+    if (enable != (mFlags & 1)) {
+        if (enable != 0) {
             mChainTemp.saveRecasts(mObj);
             mObj->enterStatusId(0x2e);
             if (mObj->isStatusActive(0x11) != 0) {
@@ -87,7 +87,7 @@ void cf::CChainActor::setChainMode(u32 param) {
             mObj->clearHoldFlags();
             mObj->clearStatusId(0x2e);
         }
-        if (param != 0) {
+        if (enable != 0) {
             mFlags |= 1;
         } else {
             mFlags &= ~1;
@@ -95,16 +95,16 @@ void cf::CChainActor::setChainMode(u32 param) {
     }
 }
 // Holds the actor in place while a chain is running.
-void cf::CChainActor::setMoveLock(u32 param) {
-    if (param != ((mFlags >> 1) & 1)) {
-        if (param != 0) {
+void cf::CChainActor::setMoveLock(u32 enable) {
+    if (enable != ((mFlags >> 1) & 1)) {
+        if (enable != 0) {
             mObj->ring.mFlags |= 2;
             mObj->dispatchItemLoad(0x4000);
         } else {
             mObj->clearHoldFlags();
             mObj->mObjectState->clearObjState(0x4000);
         }
-        if (param != 0) {
+        if (enable != 0) {
             mFlags |= 2;
         } else {
             mFlags &= ~2;

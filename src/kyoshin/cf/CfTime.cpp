@@ -198,13 +198,13 @@ int getTimeOfDayStart(int mode) {
 }
 
 // Select the play-time display mode for the given minute-of-day `target`
-// (b + a*60). Fetches the four bdat start times start[1..4] (1-based by
+// (minute + hour*60). Fetches the four bdat start times start[1..4] (1-based by
 // mode), pairs each with the next mode's start end[i] (mode 4 wraps to 1),
 // and returns the first mode whose [start, end) minute window holds the
 // target; a window whose end is before its start wraps past the 0x5A0-minute
 // day. Falls back to mode 4.
-int findTimeOfDay(u16 a, u16 b) {
-    u16 target = b + a * 60;
+int findTimeOfDay(u16 hour, u16 minute) {
+    u16 target = minute + hour * 60;
     // Only the entries 1 to 4 are used.
     u16 start[10];
     u16 end[10];

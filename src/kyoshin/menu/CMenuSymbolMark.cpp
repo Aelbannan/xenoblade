@@ -133,10 +133,10 @@ public:
 
     // Draws the arrow in front of the camera, turned from the player towards mPos, then the name plate.
     virtual void cbRenderBefore(CScn* scene) {
-        if (CTaskGame::getInstance()->isExiting() || (gmPauseFlags & 0x200000)) {
+        if (CTaskGame::getInstance()->isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING)) {
             return;
         }
-        bool hidden = gmGameFlags & 0x400000;
+        bool hidden = gmGameFlags & GAME_FLAG_EVENT;
         if (hidden) {
             return;
         }
@@ -149,7 +149,7 @@ public:
         if (isSymbolMarkShown() == 0) {
             return;
         }
-        if (gmGameFlags & 0xAFA40200) {
+        if (gmGameFlags & (GAME_MASK_BUSY | GAME_FLAG_GAME_OVER)) {
             return;
         }
         if (getGimmickGlobal()->mFlags & 0x100000) {
@@ -600,7 +600,7 @@ inline void CMenuSymbolMark::addTargetMarks() {
 // While an event or menu hides the marks they are only cleared once; otherwise the three id lists are
 // refreshed and the marks are collected again every 30 frames.
 void CMenuSymbolMark::Move() {
-    if ((gmPauseFlags & 0x200000) != 0) {
+    if ((gmPauseFlags & PAUSE_FLAG_EXITING) != 0) {
         return;
     }
     if (mMarkerFP == nullptr) {
@@ -609,7 +609,7 @@ void CMenuSymbolMark::Move() {
     if (isMenuEnabled() == 0) {
         return;
     }
-    if (gmGameFlags & 0xAFA40000) {
+    if (gmGameFlags & GAME_MASK_BUSY) {
         if (mTimer <= 30.0f) {
             mTimer = 60.0f;
             clearEntries();
@@ -645,11 +645,11 @@ void CMenuSymbolMark::Move() {
 }
 
 void CMenuSymbolMark::cbRenderBefore(CScn*) {
-    if (CTaskGame::getInstance()->isExiting() || (gmPauseFlags & 0x200000)) return;
+    if (CTaskGame::getInstance()->isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING)) return;
     if (mMarkerFP == nullptr) return;
     if (isMenuEnabled() == 0) return;
     if (getGimmickGlobal()->mFlags & 0x100000) return;
-    if (gmGameFlags & 0xAFA40000) return;
+    if (gmGameFlags & GAME_MASK_BUSY) return;
     if (mEntryCount == 0) return;
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;

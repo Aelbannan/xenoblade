@@ -21,7 +21,7 @@ struct CBgTex : public IWorkEvent {
     u8 mLoaded; // 0x1D
     u8 mPtmMode; // 0x1E
 
-    CBgTex(u8 arg);
+    CBgTex(u8 ptmMode);
     void createLayout();
     bool load();
     void update();

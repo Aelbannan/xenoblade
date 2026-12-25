@@ -22,7 +22,7 @@ class CEventFile;    // monolib/work/CEventFile.hpp
 // The radar, the cursor, the lines and the information window of the chart.
 class CKizunaRadar {
 public:
-    CKizunaRadar(nw4r::lyt::ArcResourceAccessor* arg);
+    CKizunaRadar(nw4r::lyt::ArcResourceAccessor* arcResAcc);
     virtual ~CKizunaRadar();
     void releaseRadarChild();
     void buildRadarLayout();
@@ -39,7 +39,7 @@ class CKizunaCur {
 public:
     CKizunaCur(nw4r::lyt::ArcResourceAccessor* accessor);
     virtual ~CKizunaCur();
-    void setCurPanePhase(u32 a);
+    void setCurPanePhase(u32 phase);
     void releaseCurChild();
     void buildCurLayout();
     void tickCurAnim();

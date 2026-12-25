@@ -308,7 +308,7 @@ public:
     static void restoreClock();
     static u32 usesSceneHeap();
     static CTaskREvtSequence* getInstance();
-    static void requestFinish(int a);
+    static void requestFinish(int stopBgm);
     static u32 isStarted();
     static void* getResource(int idx);
     // Bdat / data loading

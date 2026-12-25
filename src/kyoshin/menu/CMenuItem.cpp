@@ -88,7 +88,7 @@ void CMenuItem::Term() {
 
 void CMenuItem::Move() {
     CTaskGame::getInstance();
-    if (CTaskGame::isExiting() || (gmPauseFlags & 0x200000))
+    if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING))
         return;
 
     CPad* pad = cf::CfGameManager::getCurrentPad();
@@ -146,7 +146,7 @@ void CMenuItem::Move() {
 
 void CMenuItem::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
-    if (CTaskGame::isExiting() || (gmPauseFlags & 0x200000))
+    if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING))
         return;
     if (isMenuEnabled() == 0) return;
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
@@ -186,25 +186,25 @@ void CMenuItem::HandleInput() {
     bool leftTrigger, xHeld, yHeld;
     if (cf::CfGameManager::isClassicController(-1) != 0) {
         // Classic controller bit layout.
-        turboCancel = (pad->mTurboPressButtonFlags & 0x8004) != 0;
-        pageTurn = (pad->mTurboPressButtonFlags & 0x10008) != 0;
-        up = (pad->mPad.mPressedButtonFlags & 0x00200000) != 0;
-        down = (pad->mPad.mPressedButtonFlags & 0x00400000) != 0;
-        cancel = (pad->mTurboPressButtonFlags & 0x2001) != 0;
-        decide = (pad->mTurboPressButtonFlags & 0x4002) != 0;
-        leftTrigger = (pad->mPad.mPressedButtonFlags & 0x01000000) != 0;
-        xHeld = (pad->mPad.mPressedButtonFlags & 0x00000200) != 0;
-        yHeld = (pad->mPad.mPressedButtonFlags & 0x00000400) != 0;
+        turboCancel = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
+        pageTurn = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
+        up = (pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_CLASSIC_A) != 0;
+        down = (pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_CLASSIC_B) != 0;
+        cancel = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0;
+        decide = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0;
+        leftTrigger = (pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_CLASSIC_Y) != 0;
+        xHeld = (pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_PLUS) != 0;
+        yHeld = (pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_MINUS) != 0;
     } else {
-        turboCancel = (pad->mTurboPressButtonFlags & 0x8004) != 0;
-        pageTurn = (pad->mTurboPressButtonFlags & 0x10008) != 0;
-        up = (pad->mPad.mPressedButtonFlags & 0x00000010) != 0;
-        down = (pad->mPad.mPressedButtonFlags & 0x00000020) != 0;
-        cancel = (pad->mTurboPressButtonFlags & 0x2001) != 0;
-        decide = (pad->mTurboPressButtonFlags & 0x4002) != 0;
-        leftTrigger = (pad->mPad.mPressedButtonFlags & 0x00000800) != 0;
-        xHeld = (pad->mPad.mPressedButtonFlags & 0x00000200) != 0;
-        yHeld = (pad->mPad.mPressedButtonFlags & 0x00000040) != 0;
+        turboCancel = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
+        pageTurn = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
+        up = (pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_CORE_A) != 0;
+        down = (pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_CORE_B) != 0;
+        cancel = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0;
+        decide = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0;
+        leftTrigger = (pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_FS_C) != 0;
+        xHeld = (pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_PLUS) != 0;
+        yHeld = (pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_1) != 0;
     }
 
     if (up != 0) {

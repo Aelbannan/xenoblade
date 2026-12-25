@@ -51,7 +51,7 @@ void CMenuArtsSet::Term() {
 }
 
 void CMenuArtsSet::Move() {
-    if (CTaskGame::getInstance()->isExiting() || (gmPauseFlags & 0x200000)) {
+    if (CTaskGame::getInstance()->isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING)) {
         return;
     }
     switch (mState) {
@@ -85,7 +85,7 @@ void CMenuArtsSet::Move() {
 
 void CMenuArtsSet::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
-    if (CTaskGame::isExiting() || (gmPauseFlags & 0x200000))
+    if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING))
         return;
     if (isMenuEnabled() == 0) return;
 
@@ -136,21 +136,21 @@ void CMenuArtsSet::handleInput() {
             switchChar = 1;
         }
         mList.setPcCursorVisible(0);
-        if ((pad->mTurboPressButtonFlags & 0x02000000) != 0 && switchChar != 0) {
+        if ((pad->mTurboPressButtonFlags & PAD_INPUT_FLAG_CLASSIC_L) != 0 && switchChar != 0) {
             if (mList.isSlotsEmpty() != 0) {
                 mList.openNoArtsMessage();
             } else {
                 mList.selectPrevPc();
             }
-        } else if ((pad->mTurboPressButtonFlags & 0x04000000) != 0 && switchChar != 0) {
+        } else if ((pad->mTurboPressButtonFlags & PAD_INPUT_FLAG_CLASSIC_R) != 0 && switchChar != 0) {
             if (mList.isSlotsEmpty() != 0) {
                 mList.openNoArtsMessage();
             } else {
                 mList.selectNextPc();
             }
-        } else if ((pad->mPad.mPressedButtonFlags & 0x00200000) != 0) {
+        } else if ((pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_CLASSIC_A) != 0) {
             mList.confirm();
-        } else if ((pad->mPad.mPressedButtonFlags & 0x00400000) != 0) {
+        } else if ((pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_CLASSIC_B) != 0) {
             if (mList.isBusy() != 0) {
                 mList.cancel();
             } else if (mList.isSlotsEmpty() != 0) {
@@ -160,23 +160,23 @@ void CMenuArtsSet::handleInput() {
                 mList.beginClose();
                 mState = 3;
             }
-        } else if ((pad->mTurboPressButtonFlags & 0x00008004) != 0) {
+        } else if ((pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0) {
             mList.cursorUp();
-        } else if ((pad->mTurboPressButtonFlags & 0x00010008) != 0) {
+        } else if ((pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0) {
             mList.cursorDown();
-        } else if ((pad->mTurboPressButtonFlags & 0x00002001) != 0) {
+        } else if ((pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0) {
             mList.cursorLeft();
-        } else if ((pad->mTurboPressButtonFlags & 0x00004002) != 0) {
+        } else if ((pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0) {
             mList.cursorRight();
-        } else if ((pad->mPad.mPressedButtonFlags & 0x01000000) != 0) {
+        } else if ((pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_CLASSIC_Y) != 0) {
             if (mList.isLevelUpOpen() == 0) {
                 mList.pick();
             }
-        } else if ((pad->mPad.mPressedButtonFlags & 0x10000000) != 0) {
+        } else if ((pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_CLASSIC_ZR) != 0) {
             if (mList.isLevelUpOpen() == 0) {
                 mList.clearSlot();
             }
-        } else if ((pad->mPad.mPressedButtonFlags & 0x00800000) != 0 &&
+        } else if ((pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_CLASSIC_X) != 0 &&
                    mList.isLevelUpOpen() == 0) {
             // Leave the whole main menu.
             if (mList.isSlotsEmpty() != 0) {
@@ -194,7 +194,7 @@ void CMenuArtsSet::handleInput() {
     } else {
         // Wii Remote: holding the trigger switches character with the d-pad.
         mList.setPcCursorVisible(0);
-        if ((pad->mPad.mHeldButtonFlags & 0x00001000) != 0 &&
+        if ((pad->mPad.mHeldButtonFlags & PAD_INPUT_FLAG_FS_Z) != 0 &&
             mList.isBusy() == 0 &&
             getPartyCount() > 1) {
             if (mTimer > 1.0f) {
@@ -202,22 +202,22 @@ void CMenuArtsSet::handleInput() {
             }
             mTimer = 0.0f;
             mList.setPcCursorVisible(1);
-            if ((pad->mTurboPressButtonFlags & 0x00002001) != 0) {
+            if ((pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0) {
                 if (mList.isSlotsEmpty() != 0) {
                     mList.openNoArtsMessage();
                 } else {
                     mList.selectPrevPc();
                 }
-            } else if ((pad->mTurboPressButtonFlags & 0x00004002) != 0) {
+            } else if ((pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0) {
                 if (mList.isSlotsEmpty() != 0) {
                     mList.openNoArtsMessage();
                 } else {
                     mList.selectNextPc();
                 }
             }
-        } else if ((pad->mPad.mPressedButtonFlags & 0x00000010) != 0) {
+        } else if ((pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_CORE_A) != 0) {
             mList.confirm();
-        } else if ((pad->mPad.mPressedButtonFlags & 0x00000020) != 0) {
+        } else if ((pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_CORE_B) != 0) {
             if (mList.isBusy() != 0) {
                 mList.cancel();
             } else if (mList.isSlotsEmpty() != 0) {
@@ -227,23 +227,23 @@ void CMenuArtsSet::handleInput() {
                 mList.beginClose();
                 mState = 3;
             }
-        } else if ((pad->mTurboPressButtonFlags & 0x00008004) != 0) {
+        } else if ((pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0) {
             mList.cursorUp();
-        } else if ((pad->mTurboPressButtonFlags & 0x00010008) != 0) {
+        } else if ((pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0) {
             mList.cursorDown();
-        } else if ((pad->mTurboPressButtonFlags & 0x00002001) != 0) {
+        } else if ((pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0) {
             mList.cursorLeft();
-        } else if ((pad->mTurboPressButtonFlags & 0x00004002) != 0) {
+        } else if ((pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0) {
             mList.cursorRight();
-        } else if ((pad->mPad.mPressedButtonFlags & 0x00000800) != 0) {
+        } else if ((pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_FS_C) != 0) {
             if (mList.isLevelUpOpen() == 0) {
                 mList.pick();
             }
-        } else if ((pad->mPad.mPressedButtonFlags & 0x00000080) != 0) {
+        } else if ((pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_2) != 0) {
             if (mList.isLevelUpOpen() == 0) {
                 mList.clearSlot();
             }
-        } else if ((pad->mPad.mPressedButtonFlags & 0x00000400) != 0 &&
+        } else if ((pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_MINUS) != 0 &&
                    mList.isLevelUpOpen() == 0) {
             if (mList.isSlotsEmpty() != 0) {
                 mList.openNoArtsMessage();

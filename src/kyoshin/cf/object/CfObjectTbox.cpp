@@ -29,7 +29,7 @@ cf::CfObjectTbox::~CfObjectTbox() {
 
 void cf::CfObjectTbox::update() {
     // Pull the eventFlags bit 22 (0x400000); pass its inverse as the arg.
-    this->setVisible(!(gmGameFlags & 0x400000));
+    this->setVisible(!(gmGameFlags & GAME_FLAG_EVENT));
     CfObjectObj::update();
 }
 

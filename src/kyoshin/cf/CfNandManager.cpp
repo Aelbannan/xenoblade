@@ -41,8 +41,8 @@ enum CfNandCaptureState {
 };
 unsigned short gCfNandCaptureState;
 unsigned short gNandTeardownFlag;
-// name-guess: read from the save image in NandRestore, copied to gmPauseFlags 0x8000 and cleared by CfGameManager after
-// the load
+// name-guess: read from the save image in NandRestore, copied to PAUSE_FLAG_SAVE_EVENT and cleared by CfGameManager
+// after the load
 unsigned short gCfNandRestoredEventFlag;
 u32 gNandDirEntryCount;  // name-guess: number of entries that nand.readdir found
 u8* gpCfNandCaptureBuf;
@@ -184,7 +184,7 @@ void cf::CfNandManager::Term() {
 }
 
 void cf::CfNandManager::Move() {
-    if ((gmPauseFlags & 0x200000) != 0) return;
+    if ((gmPauseFlags & PAUSE_FLAG_EXITING) != 0) return;
     nand.update();
     if (mMoveHook != nullptr) (this->*mMoveHook)();
 }
@@ -1271,7 +1271,7 @@ int cf::CfNandManager::queueSlotRemove(u32 slot, CfNandCallback cb) {
 
 // Queue the save-state checks unless presentation state suppresses them.
 int cf::CfNandManager::queueSaveCheck(int slot, CfNandCallback cb, u8 flag) {
-    if ((gmGameFlags & 0xafa40000) != 0) return 0;
+    if ((gmGameFlags & GAME_MASK_BUSY) != 0) return 0;
     gpCfNandManager->queueEvent(0, 2, 0, 0x20, 0, 0);
     gpCfNandManager->queueEvent(0, 0x28000, 0, 0x22, (u8)slot, flag);
     gpCfNandManager->queueEvent(0, 0x28000, 0, 0x11, (u8)slot, 0);

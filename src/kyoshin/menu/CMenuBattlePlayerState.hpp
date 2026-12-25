@@ -125,7 +125,7 @@ struct CMenuBattlePlayerStateSlot {
     int mPartyGaugeState; // +0x254: starts at 11
     u32 mSlotIndex; // +0x258: slot index
     u32 mDrawFlags; // +0x25C: dirty/draw flag bits (per-layout draw bits + redraw bits)
-    u8 mJingleGate; // +0x260: mode-change jingle gate (from gmGameFlags bit 26)
+    u8 mJingleGate; // +0x260: mode-change jingle gate (from GAME_FLAG_VISION_EVENT)
     f32 mArtsIconTimer; // +0x264
     u32 mLastArtsIconCursor; // +0x268: last matched arts-icon slot cursor
     u32 mLastLevelIconCursor; // +0x26C: last matched level-icon cursor

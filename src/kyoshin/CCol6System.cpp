@@ -237,7 +237,7 @@ bool CCol6Hint::OnFileEvent(CEventFile* event) {
 }
 
 void CCol6Hint::cbRenderBefore(CScn*) {
-    if (CTaskGame::getInstance()->isExiting() || (gmPauseFlags & 0x200000) != 0) {
+    if (CTaskGame::getInstance()->isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING) != 0) {
         return;
     }
     if (isMenuEnabled() == 0 || mIsLoaded == 0 || mScrollBar.isVisible() == 0) {

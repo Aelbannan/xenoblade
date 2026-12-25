@@ -102,13 +102,13 @@ void cf::CfObjectMove::update() {
     if (mImpl != 0) {
         // Freeze everyone while the game is paused by an event; NPCs and
         // enemies keep updating under the 0x40000 mode.
-        bool frozen = gmTestGameFlags(0x02040000) != 0;
-        if (gmGameFlags & 0x10000000) {
+        bool frozen = gmTestGameFlags(GAME_FLAG_EVENT_STARTED | GAME_FLAG_REALTIME_EVENT) != 0;
+        if (gmGameFlags & GAME_FLAG_VOICE_EVENT) {
             frozen = 0;
         }
         if (!frozen) {
             mImpl->updateState();
-        } else if (((mKindFlags & KIND_NPC) || (mKindFlags & KIND_ENE)) && gmTestGameFlags(0x40000)) {
+        } else if (((mKindFlags & KIND_NPC) || (mKindFlags & KIND_ENE)) && gmTestGameFlags(GAME_FLAG_EVENT_STARTED)) {
             mImpl->updateState();
         }
         if ((mKindFlags & KIND_PC) || (mKindFlags & KIND_ENE)) {
@@ -268,11 +268,11 @@ void cf::CfObjectMove::appear() {
 }
 
 void cf::CfObjectMove::disappear() {
-    // With bit 0x04000000 of gmPauseFlags it is gone at once.
+    // With PAUSE_FLAG_TIME_SKIP it is gone at once.
     u32 flags = mObjectFlags;
     flags = (flags & ~OBJ_APPEAR) | OBJ_DISAPPEAR;
     mObjectFlags = flags;
-    if (gmPauseFlags & 0x04000000u) {
+    if (gmPauseFlags & PAUSE_FLAG_TIME_SKIP) {
         // Named, so that it is loaded before the flag is stored.
         float v = 0.0f;
         mObjectFlags = flags & ~OBJ_DISAPPEAR;
@@ -431,7 +431,7 @@ void cf::CfObjectMove::updateTransparency() {
     if (this->mModel == 0) {
         return;
     }
-    if ((gmGameFlags & 0x02040000) == 0) {
+    if ((gmGameFlags & (GAME_FLAG_EVENT_STARTED | GAME_FLAG_REALTIME_EVENT)) == 0) {
         u32 flags = this->mKindFlags;
         if ((flags & 0x2) != 0 || (flags & 0x4) != 0 || (flags & 0x8) != 0 ||
             (flags & 0x80000000u) != 0 || (flags & 0x100) != 0) {
@@ -517,7 +517,8 @@ void cf::CfObjectMove::updatePosition() {
         // controller to do it.
         cf::CActParamAnimGame* anim = mTarget[0];
         ml::CVec3 oldPos = anim->mPos;
-        if (isKind(KIND_NPC) && mModel->mFlags.test(SCN_MODEL_CULLED) && (gmGameFlags & 0x01040000) == 0 &&
+        if (isKind(KIND_NPC) && mModel->mFlags.test(SCN_MODEL_CULLED) &&
+            (gmGameFlags & (GAME_FLAG_EVENT_STARTED | GAME_FLAG_TALK_EVENT)) == 0 &&
             checkObjState(0x1000) == 0) {
             moveByController();
             mTarget[0]->setAnimLastPos(mPos);
@@ -872,7 +873,7 @@ namespace cf {
 void cf::CfObjectMove::setPosOnGround(const ml::CVec3* vec, float amount) {
     if (!isKind(KIND_AIRBORNE)) {
         // Written as a positive condition: the negated one with `||` changes the code.
-        if (isKind(0x10000000) &&
+        if (isKind(KIND_AREA_NPC) &&
             isKind(KIND_NPC) &&
             amount > 4.0f && gmMapId == 4u &&
             gmAreaId == 1u) {
@@ -898,7 +899,7 @@ namespace cf {
 void cf::CfObjectMove::warpToGround(const ml::CVec3* vec, float amount) {
     if (!isKind(KIND_AIRBORNE)) {
         // Same positive &&-chain shape as Func25.
-        if (isKind(0x10000000) &&
+        if (isKind(KIND_AREA_NPC) &&
             isKind(KIND_NPC) &&
             amount > 4.0f && gmMapId == 4u &&
             gmAreaId == 1u) {

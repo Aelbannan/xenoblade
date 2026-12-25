@@ -69,7 +69,7 @@ void CMenuShopBuy::Term() {
 
 void CMenuShopBuy::Move() {
     if (CTaskGame::getInstance()->isExiting() ||
-        (gmPauseFlags & 0x200000))
+        (gmPauseFlags & PAUSE_FLAG_EXITING))
         return;
 
     switch (mState) {
@@ -96,7 +96,7 @@ void CMenuShopBuy::Move() {
 
 void CMenuShopBuy::cbRenderBefore(CScn*) {
     if (CTaskGame::getInstance()->isExiting() ||
-        (gmPauseFlags & 0x200000))
+        (gmPauseFlags & PAUSE_FLAG_EXITING))
         return;
     if (isMenuEnabled() == 0) return;
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
@@ -151,17 +151,17 @@ void CMenuShopBuy::handleInput() {
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
     if (cf::CfGameManager::isClassicController(-1) != 0) {
         mItemBoxLine.ShowPartyCursor(0);
-        if ((pad->mTurboPressButtonFlags & 0x02000000) &&
+        if ((pad->mTurboPressButtonFlags & PAD_INPUT_FLAG_CLASSIC_L) &&
             mItemBoxLine.IsBusy() == 0 &&
             getPartyCount() > 1) {
             mItemBoxLine.Info2SelectPrev();
-        } else if ((pad->mTurboPressButtonFlags & 0x04000000) &&
+        } else if ((pad->mTurboPressButtonFlags & PAD_INPUT_FLAG_CLASSIC_R) &&
                    mItemBoxLine.IsBusy() == 0 &&
                    getPartyCount() > 1) {
             mItemBoxLine.Info2SelectNext();
-        } else if (pad->mPad.mPressedButtonFlags & 0x00200000) {
+        } else if (pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_CLASSIC_A) {
             mItemBoxLine.ResolveEntry();
-        } else if (pad->mPad.mPressedButtonFlags & 0x00400000) {
+        } else if (pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_CLASSIC_B) {
             if (mItemBoxLine.IsBusy() != 0) {
                 mItemBoxLine.ConfirmOverlayOrHint();
             } else {
@@ -169,37 +169,37 @@ void CMenuShopBuy::handleInput() {
                 mItemBoxLine.LeaveState3();
                 mState = SHOP_BUY_STATE_MARK_CLOSING;
             }
-        } else if (pad->mTurboPressButtonFlags & 0x8004) {
+        } else if (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) {
             mItemBoxLine.CursorPageBack();
-        } else if (pad->mTurboPressButtonFlags & 0x10008) {
+        } else if (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) {
             mItemBoxLine.CursorPageDown();
-        } else if (pad->mTurboPressButtonFlags & 0x2001) {
+        } else if (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) {
             mItemBoxLine.CursorPageUp();
-        } else if (pad->mTurboPressButtonFlags & 0x4002) {
+        } else if (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) {
             mItemBoxLine.CursorPageDownRow();
-        } else if (pad->mPad.mPressedButtonFlags & 0x200) {
+        } else if (pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_PLUS) {
             mItemBoxLine.ShowDetailWin();
-        } else if (pad->mPad.mPressedButtonFlags & 0x400) {
+        } else if (pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_MINUS) {
             mItemBoxLine.RefreshTabSelect();
         }
     } else {
         // Pointer input disabled: pad-held/pressed bits drive the flow, and
         // the inner A/B chain exits straight to the shared refresh.
         mItemBoxLine.ShowPartyCursor(0);
-        if ((pad->mPad.mHeldButtonFlags & 0x1000) &&
+        if ((pad->mPad.mHeldButtonFlags & PAD_INPUT_FLAG_FS_Z) &&
             mItemBoxLine.IsBusy() == 0 &&
             getPartyCount() > 1) {
             if (mPartySelectWait > 1.0f) playUISound(2);
             mPartySelectWait = 0.0f;
             mItemBoxLine.ShowPartyCursor(1);
-            if (pad->mTurboPressButtonFlags & 0x2001) {
+            if (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) {
                 mItemBoxLine.Info2SelectPrev();
-            } else if (pad->mTurboPressButtonFlags & 0x4002) {
+            } else if (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) {
                 mItemBoxLine.Info2SelectNext();
             }
-        } else if (pad->mPad.mPressedButtonFlags & 0x10) {
+        } else if (pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_CORE_A) {
             mItemBoxLine.ResolveEntry();
-        } else if (pad->mPad.mPressedButtonFlags & 0x20) {
+        } else if (pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_CORE_B) {
             if (mItemBoxLine.IsBusy() != 0) {
                 mItemBoxLine.ConfirmOverlayOrHint();
             } else {
@@ -207,17 +207,17 @@ void CMenuShopBuy::handleInput() {
                 mItemBoxLine.LeaveState3();
                 mState = SHOP_BUY_STATE_MARK_CLOSING;
             }
-        } else if (pad->mTurboPressButtonFlags & 0x8004) {
+        } else if (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) {
             mItemBoxLine.CursorPageBack();
-        } else if (pad->mTurboPressButtonFlags & 0x10008) {
+        } else if (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) {
             mItemBoxLine.CursorPageDown();
-        } else if (pad->mTurboPressButtonFlags & 0x2001) {
+        } else if (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) {
             mItemBoxLine.CursorPageUp();
-        } else if (pad->mTurboPressButtonFlags & 0x4002) {
+        } else if (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) {
             mItemBoxLine.CursorPageDownRow();
-        } else if (pad->mPad.mPressedButtonFlags & 0x200) {
+        } else if (pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_PLUS) {
             mItemBoxLine.ShowDetailWin();
-        } else if (pad->mPad.mPressedButtonFlags & 0x40) {
+        } else if (pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_1) {
             mItemBoxLine.RefreshTabSelect();
         }
     }

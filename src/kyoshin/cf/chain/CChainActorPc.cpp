@@ -102,10 +102,10 @@ namespace cf {
 
 // Going in fills the talent gauge of Dunban when row 1 of his skill tree is chosen; going out heals the party by
 // the share of status rate 0x44.
-void CChainActorPc::setChainMode(u32 arg) {
+void CChainActorPc::setChainMode(u32 enable) {
     u32 bit = mFlags & 1;
-    if (arg != bit) {
-        if (arg != 0) {
+    if (enable != bit) {
+        if (enable != 0) {
             if (mObj->isStatusActive(0xeb) != 0) {
                 mObj->clearStatusId(0xeb);
             }
@@ -131,14 +131,14 @@ void CChainActorPc::setChainMode(u32 arg) {
             }
         }
     }
-    CChainActor::setChainMode(arg);
+    CChainActor::setChainMode(enable);
 }
-void CChainActorPc::setMoveLock(u32 arg) {
+void CChainActorPc::setMoveLock(u32 enable) {
     u32 bit = (mFlags >> 1) & 1;
-    if (arg != bit && arg == 0) {
+    if (enable != bit && enable == 0) {
         mObj->mColi.setEnabled(1);
     }
-    CChainActor::setMoveLock(arg);
+    CChainActor::setMoveLock(enable);
 }
 int CChainActorPc::checkReady(int target) {
     if (isLocked() != 0) {
@@ -222,7 +222,7 @@ int CChainActorPc::isLocked() {
 void CChainActorPc::setTargetId(int key) {
     mObj->setTargetId(key);
     if (isPrimary() && key != 0) {
-        CfObjectSelectorData::getInstance()->issueRequest(0x80000003, 0, key);
+        CfObjectSelectorData::getInstance()->issueRequest(cf::CfObjEnumList::ENUM_TARGET_ENE, 0, key);
     }
 }
 
@@ -231,7 +231,7 @@ void CChainActorPc::setTargetId(int key) {
 // Object id of the enemy next to the actor, 0 when there is none.
 int cf::CChainActorPc::findBattleActor() {
     CfEnumListHolder holder;
-    holder.get()->startEnumObjects(0x80000002, 0);
+    holder.get()->startEnumObjects(cf::CfObjEnumList::ENUM_BATTLE_ENE_2, 0);
     ml::CVec3* pos = mObj->getPosVector();
     holder.get()->sortEntriesByDistance(pos);
     if (holder.get()->mObjList.mCount == 0) {

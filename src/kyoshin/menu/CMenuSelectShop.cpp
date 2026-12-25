@@ -74,7 +74,7 @@ void CMenuSelectShop::Term() {
 
 void CMenuSelectShop::Move() {
     if (CTaskGame::getInstance()->isExiting() ||
-        (gmPauseFlags & 0x200000))
+        (gmPauseFlags & PAUSE_FLAG_EXITING))
         return;
     if (isMenuEnabled() == 0) return;
     if (CMenuShopBuy::isCreated() || CMenuShopSell::isCreated())
@@ -121,24 +121,24 @@ void CMenuSelectShop::State1Cursor() {
 void CMenuSelectShop::State2Input() {
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
 
-    u32 dirButton, cancelButton, okButton, closeButton;
+    u32 upButton, downButton, okButton, closeButton;
     if (cf::CfGameManager::isClassicController(-1) != 0) {
         u32 p = pad->mPad.mPressedButtonFlags;
         u32 f = pad->mTurboPressButtonFlags;
-        dirButton = (f & 0x8004) != 0;
-        cancelButton = (f & 0x10008) != 0;
+        upButton = (f & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
+        downButton = (f & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
         okButton = (p >> 21) & 1;
         closeButton = (p >> 22) & 1;
     } else {
         u32 p = pad->mPad.mPressedButtonFlags;
         u32 f = pad->mTurboPressButtonFlags;
-        dirButton = (f & 0x8004) != 0;
-        cancelButton = (f & 0x10008) != 0;
+        upButton = (f & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
+        downButton = (f & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
         okButton = (p >> 4) & 1;
         closeButton = (p >> 5) & 1;
     }
 
-    if (dirButton != 0) {
+    if (upButton != 0) {
         // DPAD left: decrease the selection, wrapping 0 -> 2.
         s32 v = (s32)mSelIndex - 1;
         mSelIndex = (u32)v;
@@ -146,7 +146,7 @@ void CMenuSelectShop::State2Input() {
         playUISound(1);
         nw4r::math::VEC3 out = mSelShop.getPanePos((u8)mSelIndex);
         mCursor.setRootPaneTranslate(&out);
-    } else if (cancelButton != 0) {
+    } else if (downButton != 0) {
         // DPAD right: increase the selection, wrapping 2 -> 0.
         s32 v = (s32)mSelIndex + 1;
         mSelIndex = (u32)v;
@@ -188,7 +188,7 @@ void CMenuSelectShop::State3Done() {
 
 void CMenuSelectShop::cbRenderBefore(CScn*) {
     if (CTaskGame::getInstance()->isExiting() ||
-        (gmPauseFlags & 0x200000))
+        (gmPauseFlags & PAUSE_FLAG_EXITING))
         return;
     if (isMenuEnabled() == 0) return;
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);

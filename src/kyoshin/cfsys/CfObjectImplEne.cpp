@@ -118,12 +118,12 @@ void cf::CfObjectImplEne::onBattleChange() {
             mActor->fadeOut(20.0f);
         }
         f32 progress = mActor->getTransparency();
-        if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000) == 0 && progress == 1.0f &&
+        if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_VISION_EVENT) == 0 && progress == 1.0f &&
             mActor->hasEffect(2) == 0) {
             mActor->mObjectFlags |= cf::CfObject::OBJ_REMOVE;
         }
     } else if (mActor->hasActorStatus(0x1c)) {
-        if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000) != 0) return;
+        if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_VISION_EVENT) != 0) return;
 
         if (*mActor->getAttackTimer() > 1.0f && !mActor->hasActorStatus(0x20000000)) {
             if (mActor->getDropVlb() != 0) {
@@ -169,7 +169,7 @@ void cf::CfObjectImplEne::onBattleChange() {
 
             // An enemy shown in a vision stays registered.
             cf::CVisionSub* vision = cf::CBattleManager::getInstance()->getActiveVision();
-            if (!(cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000) != 0 && vision != 0 &&
+            if (!(cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_VISION_EVENT) != 0 && vision != 0 &&
                   (vision->mTargetId == mActor->mObjectId || vision->mActorId == mActor->mObjectId))) {
                 mActor->setColiEnabled(0);
                 scanTimelineCount();
@@ -183,7 +183,7 @@ void cf::CfObjectImplEne::onBattleChange() {
             // Enemy 0x968 takes every other enemy down with it.
             if (mActor->mDataIndex == 0x968) {
                 CfEnumListHolder holder;
-                holder.get()->startEnumObjects(0x80000000, 0);
+                holder.get()->startEnumObjects(cf::CfObjEnumList::ENUM_BATTLE_ENE, 0);
                 for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
                     cf::CfObjectActor* obj = getObjectActor(holder.get()->getObjectAt(i));
                     if (obj != 0) {

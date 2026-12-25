@@ -293,7 +293,7 @@ void CTalkWindow::Term() {
 // Steps the window: coming in, message, next page, going out.
 void CTalkWindow::Move() {
     CTaskGame::getInstance();
-    if (CTaskGame::isExiting() || (gmPauseFlags & 0x200000)) return;
+    if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING)) return;
     if (isMenuEnabled() == 0) return;
     if (cf::CfGameManager::isSceneLoading() != 0) return;
     update();
@@ -356,7 +356,7 @@ void CTalkWindow::Draw() {}
 // Draws the window, unless the menus are off or the speaker is gone.
 void CTalkWindow::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
-    if (CTaskGame::isExiting() || (gmPauseFlags & 0x200000))
+    if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING))
         return;
     if (isMenuEnabled() == 0)
         return;
@@ -635,9 +635,9 @@ void CTalkWindow::driveTalkMessage() {
         int confirm;
         // Co-op (Classic) vs single-player (Wiimote) confirm-press bits.
         if (cf::CfGameManager::isClassicController(-1) != 0)
-            confirm = (pad->mPressedButtonFlags & 0x00600000) != 0;
+            confirm = (pad->mPressedButtonFlags & (PAD_INPUT_FLAG_CLASSIC_A | PAD_INPUT_FLAG_CLASSIC_B)) != 0;
         else
-            confirm = (pad->mPressedButtonFlags & 0x00000030) != 0;
+            confirm = (pad->mPressedButtonFlags & (PAD_INPUT_FLAG_CORE_A | PAD_INPUT_FLAG_CORE_B)) != 0;
         if (confirm != 0)
             state = mTagProc->pumpMessage(p1, p2, p3);
         else

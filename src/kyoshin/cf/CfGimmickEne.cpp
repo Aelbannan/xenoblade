@@ -224,7 +224,7 @@ void CfGimmickEne::waitArts() {
     }
     CfObjectEne* actor;
     bool waiting = true;
-    if (CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000)) {
+    if (CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_VISION_EVENT)) {
         return;
     }
     if (testFlag(0x40)) {

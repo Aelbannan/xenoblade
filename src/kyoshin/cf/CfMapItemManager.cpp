@@ -424,8 +424,8 @@ int CfMapItemManager::updateMapItems(const ml::CVec3* pos) {
 void CfMapItemManager::tryPickupMapItem() {
     cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
     if (player == 0) return;
-    if ((gmGameFlags & 0x00400000) || cf::CfGameManager::isEventActive() != 0 ||
-        (gmGameFlags & 0xAFA40000) || cf::CfGameManager::isSceneActive() != 0 ||
+    if ((gmGameFlags & GAME_FLAG_EVENT) || cf::CfGameManager::isEventActive() != 0 ||
+        (gmGameFlags & GAME_MASK_BUSY) || cf::CfGameManager::isSceneActive() != 0 ||
         cf::CfGameManager::isSceneReadyForInput() == 0) {
         return;
     }

@@ -805,11 +805,11 @@ bool cf::CActParamAnimGame::startIfShallowWater(u32 type) {
     return false;
 }
 
-int cf::CActParamAnimGame::startFallAnim(u32 param) {
+int cf::CActParamAnimGame::startFallAnim(u32 action) {
     if (mMoveFlags.test(2)) {
         return 0;
     }
-    return CActParamAnim::startFallAnim(param);
+    return CActParamAnim::startFallAnim(action);
 }
 
 // The actor just landed after a fall of 10 or more.

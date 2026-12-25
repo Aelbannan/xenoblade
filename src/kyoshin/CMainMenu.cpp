@@ -167,7 +167,7 @@ void CMainMenu::moveMain() {
     if (isMenuEnabled() == 0) {
         return;
     }
-    if (gmGameFlags & 0xAFE40000) {
+    if (gmGameFlags & (GAME_MASK_BUSY | GAME_FLAG_EVENT)) {
         mRemoveRequest = 1;
         return;
     }
@@ -303,11 +303,11 @@ bool CMainMenu::OnFileEvent(CEventFile* pEventFile) {
 }
 
 void CMainMenu::cbRenderBefore(CScn*) {
-    if (CTaskGame::getInstance()->isExiting() || (gmPauseFlags & 0x200000))
+    if (CTaskGame::getInstance()->isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING))
         return;
     if (!isMenuEnabled())
         return;
-    if (gmGameFlags & 0xAFE40000)
+    if (gmGameFlags & (GAME_MASK_BUSY | GAME_FLAG_EVENT))
         return;
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
@@ -409,11 +409,11 @@ void CMainMenu::handleInput() {
     CPad* pad = cf::CfGameManager::getCurrentPad();
     // Held-button early-outs per input style.
     if (cf::CfGameManager::isClassicController(-1) != 0) {
-        if (pad->mHeldButtonFlags & 0x08000000) {
+        if (pad->mHeldButtonFlags & PAD_INPUT_FLAG_CLASSIC_ZL) {
             return;
         }
     } else {
-        if (pad->mHeldButtonFlags & 0x800) {
+        if (pad->mHeldButtonFlags & PAD_INPUT_FLAG_FS_C) {
             return;
         }
     }
@@ -423,16 +423,16 @@ void CMainMenu::handleInput() {
         p = pad->mPressedButtonFlags;
         t = pad->mTurboPressButtonFlags;
         aPressed = (p >> 21) & 1;
-        down = t & 1;
-        confirm = (p & 0x400400) != 0;
+        down = t & PAD_INPUT_FLAG_LEFT;
+        confirm = (p & (PAD_INPUT_FLAG_MINUS | PAD_INPUT_FLAG_CLASSIC_B)) != 0;
         up = (t >> 1) & 1;
         bPressed = (p >> 26) & 1;
     } else {
         u32 t2 = pad->mTurboPressButtonFlags;
         u32 p2 = pad->mPressedButtonFlags;
         aPressed = (p2 >> 4) & 1;
-        down = t2 & 1;
-        confirm = (p2 & 0x420) != 0;
+        down = t2 & PAD_INPUT_FLAG_LEFT;
+        confirm = (p2 & (PAD_INPUT_FLAG_CORE_B | PAD_INPUT_FLAG_MINUS)) != 0;
         up = (t2 >> 1) & 1;
         bPressed = (p2 >> 12) & 1;
     }
@@ -553,7 +553,7 @@ void CMainMenu::handleInput() {
 // player is busy or in the air, and from late in the story on.
 static inline int isSaveLocked() {
     if (getGimmickGlobal() != 0 && (getGimmickGlobal()->mFlags & CGimmickGlobal::FLAG_NO_SAVING)) return 1;
-    if (gmPauseFlags & 0x40000000) return 1;
+    if (gmPauseFlags & PAUSE_FLAG_SAVE_DISABLED) return 1;
     cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
     if (player != 0 && cf::CfGameManager::getPlayer(0)->mAnimTarget != 0) {
         u32 flags = cf::CfGameManager::getPlayer(0)->mAnimTarget->mMoveFlags;
@@ -624,11 +624,11 @@ void CMainMenu::handleSubInput() {
     CPad* pad = cf::CfGameManager::getCurrentPad();
     // First mode query: held-button early-outs per input style.
     if (cf::CfGameManager::isClassicController(-1) != 0) {
-        if (pad->mHeldButtonFlags & 0x08000000) {
+        if (pad->mHeldButtonFlags & PAD_INPUT_FLAG_CLASSIC_ZL) {
             return;
         }
     } else {
-        if (pad->mHeldButtonFlags & 0x800) {
+        if (pad->mHeldButtonFlags & PAD_INPUT_FLAG_FS_C) {
             return;
         }
     }
@@ -637,19 +637,19 @@ void CMainMenu::handleSubInput() {
     if (cf::CfGameManager::isClassicController(-1) != 0) {
         p = pad->mPressedButtonFlags;
         t = pad->mTurboPressButtonFlags;
-        u32 cHi = p & 0x400000;
+        u32 cHi = p & PAD_INPUT_FLAG_CLASSIC_B;
         aPressed = (p >> 21) & 1;
-        u32 cLo = p & 0x400;
-        down = t & 1;
+        u32 cLo = p & PAD_INPUT_FLAG_MINUS;
+        down = t & PAD_INPUT_FLAG_LEFT;
         confirm = (cHi | cLo) != 0;
         up = (t >> 1) & 1;
         bPressed = (p >> 26) & 1;
     } else {
         u32 t2 = pad->mTurboPressButtonFlags;
         u32 p2 = pad->mPressedButtonFlags;
-        u32 c = p2 & 0x420;
+        u32 c = p2 & (PAD_INPUT_FLAG_CORE_B | PAD_INPUT_FLAG_MINUS);
         aPressed = (p2 >> 4) & 1;
-        down = t2 & 1;
+        down = t2 & PAD_INPUT_FLAG_LEFT;
         confirm = c != 0;
         up = (t2 >> 1) & 1;
         bPressed = (p2 >> 12) & 1;
@@ -748,8 +748,8 @@ void CMainMenu::handleSubInput() {
         idx = mSubCursor + 0x13;
         if (idx == 0x13) {
             if (isSaveLocked() != 0) idx = 0x16;
-            if (gmPauseFlags & 0x40000000) idx = 0x17;
-        } else if (idx == 0x14 && (gmPauseFlags & 0x40000000)) {
+            if (gmPauseFlags & PAUSE_FLAG_SAVE_DISABLED) idx = 0x17;
+        } else if (idx == 0x14 && (gmPauseFlags & PAUSE_FLAG_SAVE_DISABLED)) {
             idx = 0x18;
         }
         break;
@@ -824,7 +824,7 @@ int CMainMenu::isInputBlocked() {
     if (CSystemWindow::getInstance()) return 1;
     if (getGimmickGlobal()->mFlags & CGimmickGlobal::FLAG_NO_MENU) return 1;
     // Presentation-flag / close gates.
-    if (gmTestGameFlags(0x4) || gmTestGameFlags(0x400000) ||
+    if (gmTestGameFlags(GAME_FLAG_MAP_JUMP) || gmTestGameFlags(GAME_FLAG_EVENT) ||
         cf::CfGameManager::isEventActive() != 0) {
         return 1;
     }

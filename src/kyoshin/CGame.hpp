@@ -27,7 +27,7 @@ public:
     virtual bool wkStandbyLogin();
     virtual bool wkStandbyLogout();
     static void GameMain();
-    static void registerControllerErrorEntry(const char* message, IGameException* handler, u32 param);
+    static void registerControllerErrorEntry(const char* message, IGameException* handler, u32 callbackParam);
     virtual bool wkStandbyExceptionRetry(u32 wid);
     virtual void OnPauseTrigger(bool paused);
     static void onExit();

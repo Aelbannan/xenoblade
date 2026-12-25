@@ -72,7 +72,7 @@ void CfObjectPoint::release() {
 void CfObjectPoint::update() {
     savePrevObjState();
 
-    if ((gmGameFlags & 0x01000000) != 0) {
+    if ((gmGameFlags & GAME_FLAG_TALK_EVENT) != 0) {
         if (checkObjState(1) == 0 && checkObjFlags(1) == 0) {
             return;
         }

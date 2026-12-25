@@ -580,7 +580,7 @@ void CMenuGetItemMulti::Init() {
     mSystemWindow = CSysWin(CSysWin::SYS_WIN_KIND_SELECT_SINGLE);
     mSystemWindow.loadSystemArc();
 
-    if ((cf::CfGameManager::getCurrentPad()->mHeldButtonFlags & 0x0001e000) != 0) {
+    if ((cf::CfGameManager::getCurrentPad()->mHeldButtonFlags & PAD_INPUT_FLAG_LSTICK) != 0) {
         mPadInputLockout = 1;
     }
 
@@ -613,7 +613,7 @@ void CMenuGetItemMulti::Term() {
             cf::CfGameManager::setPresentationFlag(0);
         }
         if (mItems.mCount != 0) {
-            gmGameFlags &= ~0x200000u;
+            gmGameFlags &= ~GAME_FLAG_TBOX_OPENING;
             cf::CfObject* srcObj = findObjectById(cf::CfGameManager::getInstance()->mOpenTboxId);
             if (srcObj != 0 && (srcObj->mKindFlags & cf::CfObject::KIND_TBOX) != 0) {
                 cf::CfGameManager::getInstance()->mOpenTboxId = 0;
@@ -647,7 +647,7 @@ void CMenuGetItemMulti::SetCursorToWindowPane() {
 }
 
 void CMenuGetItemMulti::Move() {
-    if (CTaskGame::getInstance()->isExiting() != 0 || (gmPauseFlags & 0x200000) != 0) {
+    if (CTaskGame::getInstance()->isExiting() != 0 || (gmPauseFlags & PAUSE_FLAG_EXITING) != 0) {
         return;
     }
     if (!isMenuEnabled()) {
@@ -752,7 +752,7 @@ bool CMenuGetItemMulti::OnFileEvent(CEventFile* event) {
 }
 
 void CMenuGetItemMulti::cbRenderBefore(CScn*) {
-    if (CTaskGame::getInstance()->isExiting() != 0 || (gmPauseFlags & 0x200000) != 0) {
+    if (CTaskGame::getInstance()->isExiting() != 0 || (gmPauseFlags & PAUSE_FLAG_EXITING) != 0) {
         return;
     }
     if (!isMenuEnabled()) {
@@ -1932,7 +1932,7 @@ void CMenuGetItemMulti::FillRankSlots(u16 itemId, CItemData* data) {
 void CMenuGetItemMulti::HandlePad() {
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
 
-    if ((pad->mPad.mHeldButtonFlags & 0x1E000) == 0) {
+    if ((pad->mPad.mHeldButtonFlags & PAD_INPUT_FLAG_LSTICK) == 0) {
         mPadInputLockout = 0;
     }
     if (mPadInputLockout != 0) {
@@ -1941,18 +1941,18 @@ void CMenuGetItemMulti::HandlePad() {
 
     u32 up, down, curHeld, maskHeld, aPressed;
     if (cf::CfGameManager::isClassicController(-1) != 0) {
-        curHeld = (pad->mTurboPressButtonFlags & 0x10000) |
-                  (pad->mTurboPressButtonFlags & 0x8);
-        maskHeld = pad->mTurboPressButtonFlags & 0x8004;
+        curHeld = (pad->mTurboPressButtonFlags & PAD_INPUT_FLAG_LSTICK_DOWN) |
+                  (pad->mTurboPressButtonFlags & PAD_INPUT_FLAG_DOWN);
+        maskHeld = pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP);
         up = (pad->mPad.mPressedButtonFlags >> 21) & 1;
         down = (pad->mPad.mPressedButtonFlags >> 22) & 1;
         aPressed = (pad->mPad.mPressedButtonFlags >> 9) & 1;
         maskHeld = maskHeld != 0;
         curHeld = curHeld != 0;
     } else {
-        curHeld = (pad->mTurboPressButtonFlags & 0x10000) |
-                  (pad->mTurboPressButtonFlags & 0x8);
-        maskHeld = pad->mTurboPressButtonFlags & 0x8004;
+        curHeld = (pad->mTurboPressButtonFlags & PAD_INPUT_FLAG_LSTICK_DOWN) |
+                  (pad->mTurboPressButtonFlags & PAD_INPUT_FLAG_DOWN);
+        maskHeld = pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP);
         up = (pad->mPad.mPressedButtonFlags >> 4) & 1;
         down = (pad->mPad.mPressedButtonFlags >> 5) & 1;
         aPressed = (pad->mPad.mPressedButtonFlags >> 9) & 1;
@@ -2356,15 +2356,15 @@ void CMenuGetItemMulti::HandleWindowPadOnce() {
 
     u32 up, down, curHeld, maskHeld;
     if (cf::CfGameManager::isClassicController(-1) != 0) {
-        maskHeld = (pad->mTurboPressButtonFlags & 0x8004) != 0;
-        curHeld = ((pad->mTurboPressButtonFlags & 0x10000) |
-                   (pad->mTurboPressButtonFlags & 0x8)) != 0;
+        maskHeld = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
+        curHeld = ((pad->mTurboPressButtonFlags & PAD_INPUT_FLAG_LSTICK_DOWN) |
+                   (pad->mTurboPressButtonFlags & PAD_INPUT_FLAG_DOWN)) != 0;
         up = (pad->mPad.mPressedButtonFlags >> 21) & 1;
         down = (pad->mPad.mPressedButtonFlags >> 22) & 1;
     } else {
-        maskHeld = (pad->mTurboPressButtonFlags & 0x8004) != 0;
-        curHeld = ((pad->mTurboPressButtonFlags & 0x10000) |
-                   (pad->mTurboPressButtonFlags & 0x8)) != 0;
+        maskHeld = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
+        curHeld = ((pad->mTurboPressButtonFlags & PAD_INPUT_FLAG_LSTICK_DOWN) |
+                   (pad->mTurboPressButtonFlags & PAD_INPUT_FLAG_DOWN)) != 0;
         up = (pad->mPad.mPressedButtonFlags >> 4) & 1;
         down = (pad->mPad.mPressedButtonFlags >> 5) & 1;
     }
@@ -2407,15 +2407,15 @@ void CMenuGetItemMulti::HandleWindowPadAuto() {
 
     u32 up, down, curHeld, maskHeld;
     if (cf::CfGameManager::isClassicController(-1) != 0) {
-        maskHeld = (pad->mTurboPressButtonFlags & 0x8004) != 0;
-        curHeld = ((pad->mTurboPressButtonFlags & 0x10000) |
-                   (pad->mTurboPressButtonFlags & 0x8)) != 0;
+        maskHeld = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
+        curHeld = ((pad->mTurboPressButtonFlags & PAD_INPUT_FLAG_LSTICK_DOWN) |
+                   (pad->mTurboPressButtonFlags & PAD_INPUT_FLAG_DOWN)) != 0;
         up = (pad->mPad.mPressedButtonFlags >> 21) & 1;
         down = (pad->mPad.mPressedButtonFlags >> 22) & 1;
     } else {
-        maskHeld = (pad->mTurboPressButtonFlags & 0x8004) != 0;
-        curHeld = ((pad->mTurboPressButtonFlags & 0x10000) |
-                   (pad->mTurboPressButtonFlags & 0x8)) != 0;
+        maskHeld = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
+        curHeld = ((pad->mTurboPressButtonFlags & PAD_INPUT_FLAG_LSTICK_DOWN) |
+                   (pad->mTurboPressButtonFlags & PAD_INPUT_FLAG_DOWN)) != 0;
         up = (pad->mPad.mPressedButtonFlags >> 4) & 1;
         down = (pad->mPad.mPressedButtonFlags >> 5) & 1;
     }

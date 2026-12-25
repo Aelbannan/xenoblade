@@ -60,7 +60,7 @@ void CMenuQuestLog::Term() {
 
 void CMenuQuestLog::Move() {
     CTaskGame::getInstance();
-    if (CTaskGame::isExiting() || (gmPauseFlags & 0x200000))
+    if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING))
         return;
 
     CPad* pad = cf::CfGameManager::getCurrentPad();
@@ -121,7 +121,7 @@ void CMenuQuestLog::Move() {
 
 void CMenuQuestLog::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
-    if (CTaskGame::isExiting() || (gmPauseFlags & 0x200000))
+    if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING))
         return;
     if (isMenuEnabled() == 0)
         return;
@@ -172,31 +172,31 @@ void CMenuQuestLog::gateList() {
 // Input while the list is open.
 void CMenuQuestLog::handleInput() {
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
-    int cancel, trigger3, trigger1, trigger2, confirm, menu, dir;
+    int up, trigger3, decide, cancel, left, right, down;
     // The bit positions differ between Classic Controller and Wiimote.
     if (cf::CfGameManager::isClassicController(-1) != 0) {
         u32 f = pad->mTurboPressButtonFlags;
         u32 p = pad->mPad.mPressedButtonFlags;
-        cancel = (f & 0x8004) != 0;
-        dir = ((f & 0x10000) | (f & 0x8)) != 0;
-        confirm = (f & 0x2001) != 0;
-        menu = (f & 0x4002) != 0;
-        trigger1 = (p >> 21) & 1;
-        trigger2 = (p >> 22) & 1;
+        up = (f & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
+        down = ((f & PAD_INPUT_FLAG_LSTICK_DOWN) | (f & PAD_INPUT_FLAG_DOWN)) != 0;
+        left = (f & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0;
+        right = (f & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0;
+        decide = (p >> 21) & 1;
+        cancel = (p >> 22) & 1;
         trigger3 = (p >> 24) & 1;
     } else {
         u32 f = pad->mTurboPressButtonFlags;
         u32 p = pad->mPad.mPressedButtonFlags;
-        cancel = (f & 0x8004) != 0;
-        dir = ((f & 0x10000) | (f & 0x8)) != 0;
-        confirm = (f & 0x2001) != 0;
-        menu = (f & 0x4002) != 0;
-        trigger1 = (p >> 4) & 1;
-        trigger2 = (p >> 5) & 1;
+        up = (f & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
+        down = ((f & PAD_INPUT_FLAG_LSTICK_DOWN) | (f & PAD_INPUT_FLAG_DOWN)) != 0;
+        left = (f & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0;
+        right = (f & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0;
+        decide = (p >> 4) & 1;
+        cancel = (p >> 5) & 1;
         trigger3 = (p >> 11) & 1;
     }
 
-    if (trigger1) {
+    if (decide) {
         mQstLogList.ApplySortSelection();
         if (!mQstLogList.IsIdle()) {
             mTitleAHelp.markReplayClose();
@@ -205,7 +205,7 @@ void CMenuQuestLog::handleInput() {
         } else {
             mTitleAHelp.layoutHelpRow(0x3c);
         }
-    } else if (trigger2) {
+    } else if (cancel) {
         if (mQstLogList.IsSortMenuOpen()) {
             mQstLogList.ConfirmSort(0);
             mTitleAHelp.layoutHelpRow(0x3c);
@@ -214,13 +214,13 @@ void CMenuQuestLog::handleInput() {
             mQstLogList.BeginClose(1);
             mState = QUEST_LOG_STATE_READY;
         }
-    } else if (cancel) {
+    } else if (up) {
         mQstLogList.ScrollUp();
-    } else if (dir) {
+    } else if (down) {
         mQstLogList.ScrollDown();
-    } else if (confirm) {
+    } else if (left) {
         mQstLogList.PageUp();
-    } else if (menu) {
+    } else if (right) {
         mQstLogList.PageDown();
     } else if (trigger3) {
         mQstLogList.ToggleSort();
@@ -267,9 +267,9 @@ void CMenuQuestLog::closeInfo() {
     CPad* pad = cf::CfGameManager::getCurrentPad();
     bool close;
     if (cf::CfGameManager::isClassicController(-1)) {
-        close = pad->mPressedButtonFlags & 0x600000;
+        close = pad->mPressedButtonFlags & (PAD_INPUT_FLAG_CLASSIC_A | PAD_INPUT_FLAG_CLASSIC_B);
     } else {
-        close = pad->mPressedButtonFlags & 0x30;
+        close = pad->mPressedButtonFlags & (PAD_INPUT_FLAG_CORE_A | PAD_INPUT_FLAG_CORE_B);
     }
     if (close) {
         mTitleAHelp.markReplayClose();

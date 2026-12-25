@@ -33,7 +33,7 @@ CfObjectEff::CfObjectEff() {
     mIsCreated = 0;
     mParkedAct = nullptr;
     mSceneOverride = nullptr;
-    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000)) {
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_VISION_EVENT)) {
         mEffectFlags |= 0x2;
     }
 }

@@ -69,7 +69,7 @@ void CMenuPTChangeNotice::Term() {
 }
 
 void CMenuPTChangeNotice::Move() {
-    if (isMenuEnabled() && mLayout != 0 && !(gmGameFlags & 0xAFA40000)) {
+    if (isMenuEnabled() && mLayout != 0 && !(gmGameFlags & GAME_MASK_BUSY)) {
         switch (mState) {
         case PT_NOTICE_STATE_START:
             mState = PT_NOTICE_STATE_OPENING;
@@ -219,10 +219,10 @@ bool CMenuPTChangeNotice::OnFileEvent(CEventFile* evt) {
 }
 
 void CMenuPTChangeNotice::cbRenderBefore(CScn*) {
-    if (CTaskGame::getInstance()->isExiting() || (gmPauseFlags & 0x200000)) {
+    if (CTaskGame::getInstance()->isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING)) {
         return;
     }
-    if (isMenuEnabled() && mLayout != 0 && !(gmGameFlags & 0xAFA40000)) {
+    if (isMenuEnabled() && mLayout != 0 && !(gmGameFlags & GAME_MASK_BUSY)) {
         GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
         nw4r::lyt::DrawInfo drawInfo;
         SetWideLocAdjust(&drawInfo);

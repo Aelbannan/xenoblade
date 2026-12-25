@@ -123,7 +123,7 @@ int CUIBattleManager::hasPendingLoads() {
 
 void CUIBattleManager::Move() {
     CTaskGame::getInstance();
-    if (CTaskGame::isExiting() || (gmPauseFlags & (1u << 21)) != 0) {
+    if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING) != 0) {
         return;
     }
 
@@ -258,7 +258,7 @@ void CUIBattleManager::Move() {
     }
 
     if (spInstance->mReady != 0 && CMenuArtsSelect::isFinished() == 0) {
-        if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x10000000) == 0) {
+        if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_VOICE_EVENT) == 0) {
             cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
             if (player != NULL) {
                 cf::CfObjectActor* actor = getObjectActor(player);
@@ -270,7 +270,7 @@ void CUIBattleManager::Move() {
                         if (handle != 0) {
                             cf::CfObject* obj = findObjectById(handle);
                             if (obj != NULL && (obj->mKindFlags & cf::CfObject::KIND_ENE) != 0) {
-                                if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x1000000) == 0 &&
+                                if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_TALK_EVENT) == 0 &&
                                     CMainMenu::isOpen() == 0) {
                                     if (UIBattleArtsSelectHandle != handle ||
                                         CMenuArtsSelect::isCreated() == 0) {
@@ -462,11 +462,11 @@ void CUIBattleManager::requestAll() {
 }
 
 // Every menu closes for 1 and goes at once for 0.
-void CUIBattleManager::removeAll(u32 arg) {
+void CUIBattleManager::removeAll(u32 withAnim) {
     if (spInstance == NULL) {
         return;
     }
-    if (arg != 0) {
+    if (withAnim != 0) {
         spInstance->mCloseAll = 1;
     } else {
         reslist<IUIBattle*>::iterator removed[16];

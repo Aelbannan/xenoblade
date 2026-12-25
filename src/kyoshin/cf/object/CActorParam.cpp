@@ -420,9 +420,9 @@ void cf::CActorParam::updateTick(int saveState, float frames) {
 cf::CfObjectActor* cf::CActorParam::getOwner() { return 0; }
 
 void cf::CActorParam::updateStatusEntries(float dt) {
-    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000)) return;
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_VISION_EVENT)) return;
     if (cf::CBattleManager::getInstance()->checkFlag(0x10)) return;
-    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x10000000)) return;
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_VOICE_EVENT)) return;
 
     bool flag = true;
     if (cf::CBattleManager::getInstance()->mChainState.mState == 0 && !cf::CBattleManager::getInstance()->isChainActive()) {
@@ -647,7 +647,7 @@ void cf::CActorParam::updateStatusEntries(float dt) {
                 cf::CfObjectActor* actor = getObjectActor(findObjectById(e->mValue));
                 if (actor == NULL || actor->isDead()) {
                     CfEnumListHolder holder;
-                    holder.get()->startEnumObjects(0x20, 0x800);
+                    holder.get()->startEnumObjects(cf::CfObjEnumList::ENUM_PC, cf::CfObjEnumList::ENUM_OPT_ALIVE);
                     if (holder.get()->mObjList.mCount != 0) {
                         u32 idx = rand() % holder.get()->mObjList.mCount;
                         e->mValue = holder.get()->getObjectAt(idx)->mObjectId;
@@ -672,11 +672,12 @@ void cf::CActorParam::updateStatusEntries(float dt) {
                 {
                     CfEnumListHolder holder;
                     if (this->getOwner()->mKindFlags & cf::CfObject::KIND_PC) {
-                        holder.get()->startEnumObjects(0x4000, 0x800);
+                        holder.get()->startEnumObjects(cf::CfObjEnumList::ENUM_FIGHTER,
+                                cf::CfObjEnumList::ENUM_OPT_ALIVE);
                         ml::CVec3* pos = this->getOwner()->getPosVector();
                         holder.get()->filterInRange(pos, 0, (float)e->mValue2);
                     } else {
-                        holder.get()->startEnumObjects(0x20, 0x800);
+                        holder.get()->startEnumObjects(cf::CfObjEnumList::ENUM_PC, cf::CfObjEnumList::ENUM_OPT_ALIVE);
                         ml::CVec3* pos = this->getOwner()->getPosVector();
                         holder.get()->filterInRange(pos, 0, (float)e->mValue2);
                     }
@@ -730,11 +731,12 @@ void cf::CActorParam::updateStatusEntries(float dt) {
                 {
                     CfEnumListHolder holder;
                     if (this->getOwner()->mKindFlags & cf::CfObject::KIND_PC) {
-                        holder.get()->startEnumObjects(0x20, 0x800);
+                        holder.get()->startEnumObjects(cf::CfObjEnumList::ENUM_PC, cf::CfObjEnumList::ENUM_OPT_ALIVE);
                         ml::CVec3* pos = this->getOwner()->getPosVector();
                         holder.get()->filterInRange(pos, 0, range);
                     } else {
-                        holder.get()->startEnumObjects(0x4000, 0x800);
+                        holder.get()->startEnumObjects(cf::CfObjEnumList::ENUM_FIGHTER,
+                                cf::CfObjEnumList::ENUM_OPT_ALIVE);
                         ml::CVec3* pos = this->getOwner()->getPosVector();
                         holder.get()->filterInRange(pos, 0, range);
                     }
@@ -801,7 +803,7 @@ void cf::CActorParam::updateStats(cf::CtrlObjectParamEntry* arts) {
     if (getOwner()) hasOwner = true;
     if (getStatusTable() != NULL) {
         CfEnumListHolder holder;
-        holder.get()->startEnumObjects(32, 1);
+        holder.get()->startEnumObjects(cf::CfObjEnumList::ENUM_PC, cf::CfObjEnumList::ENUM_OPT_NOT_READY);
         if (getStatusTable()->TestBit(31)) {
             int sum = getStatusTable()->SumValues(31);
             if (sum != 0) {
@@ -1237,7 +1239,7 @@ void cf::CActorParam::addEquipStats(cf::CtrlObjectParamEntry* arg) {
 // Entries of actors that are gone, dead or in status 0xF8 are cleared; the timed parts of the others shrink by their
 // loss per second, clamped to [1, 30000].
 void cf::CActorParam::updateHateEntries(float dt) {
-    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000)) return;
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_VISION_EVENT)) return;
     for (int i = 0; i < 8; i++) {
         cf::CActorHate* e = &this->mHateTable.mEntries[i];
         if (e->mActorId == 0) continue;
@@ -1544,7 +1546,8 @@ void cf::CActorParam::addTpForDamage(const CActorMove* move) {
                     if (ml::math::mtRand(100) < v2) {
                         if (this->getHpRatio() < 0.3f) {
                             CfEnumListHolder holder;
-                            holder.get()->startEnumObjects(0x20, 0x800);
+                            holder.get()->startEnumObjects(cf::CfObjEnumList::ENUM_PC,
+                                    cf::CfObjEnumList::ENUM_OPT_ALIVE);
                             for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
                                 cf::CfObjectActor* actor =getObjectActor(holder.get()->getObjectAt(i));
                                 if (actor->mDataIndex == 1) {
@@ -1799,7 +1802,7 @@ bool cf::CActorParam::isDead() {
 // Adds to the hate for an actor: fixed part and the two timed parts, each clamped to [1, 30000]. An actor that is not
 // in the table gets a free entry, if there is one.
 void cf::CActorParam::addHate(cf::CfObjectActor* arg, float fixed, float timed1, float timed2) {
-    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000)) return;
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_VISION_EVENT)) return;
     if (arg == NULL) return;
     u32 actorId = arg->mObjectId;
     int firstFree = -1;
@@ -1977,7 +1980,7 @@ void cf::CActorParam::addTension(int arg) {
                 if (this->getStatusTable()->TestBit(0x73) != 0) {
                     CfEnumListHolder holder;
                     cf::CfObjEnumList* list = holder.get();
-                    list->startEnumObjects(0x20, 0);
+                    list->startEnumObjects(cf::CfObjEnumList::ENUM_PC, 0);
                     for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
                         cf::CfObjectActor* actor = getObjectActor(holder.get()->getObjectAt(i));
                         if (actor->mDataIndex == 1) {
@@ -2026,7 +2029,7 @@ void cf::CActorParam::setTensionLevel(int arg) {
                 if (this->getStatusTable()->TestBit(0x73) != 0) {
                     CfEnumListHolder holder;
                     cf::CfObjEnumList* list = holder.get();
-                    list->startEnumObjects(0x20, 0);
+                    list->startEnumObjects(cf::CfObjEnumList::ENUM_PC, 0);
                     for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
                         cf::CfObjectActor* actor = getObjectActor(holder.get()->getObjectAt(i));
                         if (actor->mDataIndex == 1) {
@@ -2101,7 +2104,7 @@ void cf::CActorParam::subTensionLevel(int arg) {
                 if (this->getStatusTable()->TestBit(0x73) != 0) {
                     CfEnumListHolder holder;
                     cf::CfObjEnumList* list = holder.get();
-                    list->startEnumObjects(0x20, 0);
+                    list->startEnumObjects(cf::CfObjEnumList::ENUM_PC, 0);
                     for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
                         cf::CfObjectActor* actor = getObjectActor(holder.get()->getObjectAt(i));
                         if (actor->mDataIndex == 1) {

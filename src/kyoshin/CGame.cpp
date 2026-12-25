@@ -251,12 +251,12 @@ void CGame::GameMain() {
 }
 
 // Shows a message of the controller; the handler is asked again until it is solved.
-void CGame::registerControllerErrorEntry(const char* message, IGameException* handler, u32 param) {
+void CGame::registerControllerErrorEntry(const char* message, IGameException* handler, u32 callbackParam) {
     if (spInstance != nullptr && CTaskGame::isExiting() == nullptr && !spInstance->isNoEvent()) {
         CException* exception = CException::createException(spInstance, message, 5);
         if (exception != nullptr) {
             exception->mException = handler;
-            exception->mCallbackParam = param;
+            exception->mCallbackParam = callbackParam;
         }
     }
 }

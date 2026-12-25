@@ -192,7 +192,7 @@ void CUIErrMesWin::stepOpening() {
 
 void CUIErrMesWin::stepInput() {
     CPad* pad = cf::CfGameManager::getCurrentPad();
-    if (pad->mPressedButtonFlags & (cf::CfGameManager::isClassicController(-1) ? 0x200000 : 0x10)) {
+    if (pad->mPressedButtonFlags & (cf::CfGameManager::isClassicController(-1) ? PAD_INPUT_FLAG_CLASSIC_A : PAD_INPUT_FLAG_CORE_A)) {
         mSysWin.advancePhase3();
         mState = ERR_MES_STATE_CLOSING;
     }

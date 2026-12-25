@@ -60,7 +60,7 @@ void CMenuOption::Term() {
 }
 
 void CMenuOption::Move() {
-    if (CTaskGame::getInstance()->isExiting() || (gmPauseFlags & 0x200000))
+    if (CTaskGame::getInstance()->isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING))
         return;
 
     switch (mState) {
@@ -77,7 +77,7 @@ void CMenuOption::Move() {
 
 void CMenuOption::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
-    if (CTaskGame::isExiting() || (gmPauseFlags & 0x200000))
+    if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING))
         return;
     if (isMenuEnabled() == 0)
         return;
@@ -142,10 +142,10 @@ void CMenuOption::handleOptionInput() {
     if (cf::CfGameManager::isClassicController(-1) != 0) {
         u32 turbo = pad->mTurboPressButtonFlags;
         u32 pressed = pad->mPad.mPressedButtonFlags;
-        up = (turbo & 0x8004) != 0;
-        down = (turbo & 0x10008) != 0;
-        pageUp = (turbo & 0x2001) != 0;
-        pageDown = (turbo & 0x4002) != 0;
+        up = (turbo & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
+        down = (turbo & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
+        pageUp = (turbo & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0;
+        pageDown = (turbo & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0;
         left = (pressed >> 21) & 1;
         right = (pressed >> 22) & 1;
         pageLeft = (pressed >> 28) & 1;
@@ -153,10 +153,10 @@ void CMenuOption::handleOptionInput() {
     } else {
         u32 turbo = pad->mTurboPressButtonFlags;
         u32 pressed = pad->mPad.mPressedButtonFlags;
-        up = (turbo & 0x8004) != 0;
-        down = (turbo & 0x10008) != 0;
-        pageUp = (turbo & 0x2001) != 0;
-        pageDown = (turbo & 0x4002) != 0;
+        up = (turbo & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
+        down = (turbo & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
+        pageUp = (turbo & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0;
+        pageDown = (turbo & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0;
         left = (pressed >> 4) & 1;
         right = (pressed >> 5) & 1;
         pageLeft = (pressed >> 7) & 1;

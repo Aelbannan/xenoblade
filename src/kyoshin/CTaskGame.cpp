@@ -779,7 +779,7 @@ void CTaskGame::moveStartMission() {
     }
     CLibHbm::setHomeIgnored(false);
     cf::CTaskGameCf::create(this, 0);
-    gmPauseFlags |= 0x10000000;
+    gmPauseFlags |= PAUSE_FLAG_CHECK_EXTENSION;
     if ((int)mStartMode == 1) {
         cf::CTaskGameCf::getInstance()->startMode1New();
     } else if ((int)mStartMode == 2) {
@@ -924,11 +924,11 @@ void CTaskGame::cbRenderBefore(CScn* scene) {
         } else {
             // A scene that stays black for more than 30 frames brings up the battery display.
             if (scene->isFadeOutDone() != 0) {
-                if (gmGameFlags & 0xafa40000) {
+                if (gmGameFlags & GAME_MASK_BUSY) {
                     mBlackFrames = 0;
                 }
                 mBlackFrames++;
-                if (!(gmPauseFlags & 0x01000000) && !(gmGameFlags & 0xafa40000)) {
+                if (!(gmPauseFlags & PAUSE_FLAG_PAUSE_MODE) && !(gmGameFlags & GAME_MASK_BUSY)) {
                     if (mBlackFrames > 0x1e) {
                         if (scene->getFadeColor()->r == scene->getFadeColor()->g &&
                             scene->getFadeColor()->g == scene->getFadeColor()->b &&
@@ -962,7 +962,8 @@ void CTaskGame::cbRenderBefore(CScn* scene) {
 
     // An empty battery is shown for 10 seconds every 10 minutes.
     if (CLibHbm::isHbmActive() == 0) {
-        if ((int)cf::CfPadTask::getWiimoteBattery() == 1 && (gmGameFlags & 0x02040000) == 0) {
+        if ((int)cf::CfPadTask::getWiimoteBattery() == 1 &&
+            (gmGameFlags & (GAME_FLAG_EVENT_STARTED | GAME_FLAG_REALTIME_EVENT)) == 0) {
             gLoadTimeoutCounter++;
             if (gLoadTimeoutCounter >= CDeviceVI::getTargetFramerate() * 0x258) {
                 gLoadDelayCounter = CDeviceVI::getTargetFramerate() * 0xa;
@@ -1034,7 +1035,7 @@ void CTaskGame::cbRenderBefore(CScn* scene) {
                 SetWideLocAdjust(&drawInfo);
                 gBatteryDisplay->drawBattery(&drawInfo);
             }
-        } else if ((gmPauseFlags & 0x01000000) == 0 && !deleted) {
+        } else if ((gmPauseFlags & PAUSE_FLAG_PAUSE_MODE) == 0 && !deleted) {
             CBattery* battery = new (CWorkThreadSystem::getWorkMem()) CBattery(0);
             gBatteryDisplay = battery;
             battery->loadBatteryArchive();
@@ -1050,21 +1051,21 @@ void CTaskGame::cbRenderBefore(CScn* scene) {
     }
 }
 bool CTaskGame::OnFileEvent(CEventFile* pEventFile) { return false; }
-// Show (a != 0) or remove the load screen. b != 0 puts it at the end of MEM1; while gmPauseFlags has 0x1000000
+// Show or remove the load screen. `atHeapEnd` puts it at the end of MEM1; while the pause mode is on
 // only such calls count.
-void CTaskGame::setLoadScreen(int a, int b) {
+void CTaskGame::setLoadScreen(int isShown, int atHeapEnd) {
     if (gTaskGameInstance == nullptr) {
         return;
     }
     if (gTaskGameInstance->mScene == nullptr) {
         return;
     }
-    if ((gmPauseFlags & 0x01000000) != 0 && b == 0) {
+    if ((gmPauseFlags & PAUSE_FLAG_PAUSE_MODE) != 0 && atHeapEnd == 0) {
         return;
     }
-    if (a != 0) {
+    if (isShown != 0) {
         if (gLoadScreen == nullptr) {
-            if (b == 0) {
+            if (atHeapEnd == 0) {
                 mtl::ALLOC_HANDLE handle = mtl::MemManager::getHandleMEM2();
                 gLoadScreen = new (handle) CLoad(0);
             } else {
@@ -1244,10 +1245,10 @@ int CTaskGame::padConfirm() {
     CPad* pad = cf::CfGameManager::getCurrentPad();
     if (cf::CfGameManager::isClassicController(-1) != 0) {
         u32 pressed = pad->mPressedButtonFlags;
-        u32 v = (pressed & 0x1FE00000) | (pressed & 0xF);
+        u32 v = (pressed & PAD_INPUT_FLAG_CLASSIC_ALL) | (pressed & PAD_INPUT_FLAG_DPAD);
         return v != 0;
     }
-    return (pad->mPressedButtonFlags & 0x1eff) != 0;
+    return (pad->mPressedButtonFlags & PAD_INPUT_FLAG_CORE_ALL) != 0;
 }
 s32 CTaskGame::isMoveFuncActive() {
     if (gTaskGameInstance == nullptr) {
@@ -1274,12 +1275,12 @@ void CTaskGame::onErrMesWinSelect(int sel) {
     mErrWinSelect = sel;
 }
 // Open a music or voice stream, unless one of higher priority plays.
-void CTaskGame::openStream(u32 a1, const char* path, float volume, u32 a3, u32 a4, u32 a5, u32 a6) {
+void CTaskGame::openStream(u32 fileHandle, const char* path, float volume, u32 heap, u32 priority, u32 noPause, u32 duckFrames) {
     if (gTaskGameInstance == 0) {
         return;
     }
     if (isStreamOpen() != 0) {
-        if ((s32)gTaskGameInstance->mStreamPriority < (s32)a4) {
+        if ((s32)gTaskGameInstance->mStreamPriority < (s32)priority) {
             return;
         }
     }
@@ -1301,8 +1302,8 @@ void CTaskGame::openStream(u32 a1, const char* path, float volume, u32 a3, u32 a
         }
     }
     closeStream();
-    if ((a3 + 0x10000) == 0xFFFF) {
-        a3 = gmScene->getBaseHandle();
+    if ((heap + 0x10000) == 0xFFFF) {
+        heap = gmScene->getBaseHandle();
     }
     ml::FixStr<256> filename(false);
     filename.mLength = static_cast<int>(strlen(path));
@@ -1310,10 +1311,10 @@ void CTaskGame::openStream(u32 a1, const char* path, float volume, u32 a3, u32 a
     if (found == 0) {
         CDeviceFile::substLangPath(filename.mString);
     }
-    gTaskGameInstance->mStreamHandle = CLibCri::dispatchFilePlayback(filename.mString, a3, a1);
+    gTaskGameInstance->mStreamHandle = CLibCri::dispatchFilePlayback(filename.mString, heap, fileHandle);
     {
         CTaskGame* inst = gTaskGameInstance;
-        if (a5 != 0) {
+        if (noPause != 0) {
             inst->mFlags.set(FLAG_STREAM_NO_PAUSE);
         } else {
             inst->mFlags.reset(FLAG_STREAM_NO_PAUSE);
@@ -1321,7 +1322,7 @@ void CTaskGame::openStream(u32 a1, const char* path, float volume, u32 a3, u32 a
     }
     {
         CTaskGame* inst = gTaskGameInstance;
-        if (a6 != 0) {
+        if (duckFrames != 0) {
             inst->mFlags.set(FLAG_STREAM_DUCKS_BGM);
         } else {
             inst->mFlags.reset(FLAG_STREAM_DUCKS_BGM);
@@ -1332,30 +1333,30 @@ void CTaskGame::openStream(u32 a1, const char* path, float volume, u32 a3, u32 a
         return;
     }
     gTaskGameInstance->mStreamPath = path;
-    gTaskGameInstance->mStreamPriority = a4;
+    gTaskGameInstance->mStreamPriority = priority;
     if (cf::CfGameManager::isManagerInitialized() != 0) {
         if (!gTaskGameInstance->mFlags.test(FLAG_STREAM_NO_PAUSE)) {
             CLibCri::setStreamPause(gTaskGameInstance->mStreamHandle, cf::CfGameManager::isSceneLoading());
         }
         if (gTaskGameInstance->mFlags.test(FLAG_STREAM_DUCKS_BGM)) {
             MenuSndManager::startDuck();
-            gTaskGameInstance->mDuckFrames = static_cast<s16>(a6);
+            gTaskGameInstance->mDuckFrames = static_cast<s16>(duckFrames);
         }
     }
     setStreamVolume(volume);
 }
 // Play a voice file. When a stream is open it is played beside it; when a second voice already plays, the
 // request waits in mVoiceReq.
-int CTaskGame::playVoice(u32 a, u32 b, float f, u32 c, u32 d, u32 e) {
+int CTaskGame::playVoice(u32 voiceId, u32 value, float volume, u32 heap, u32 priority, u32 noPause) {
     if (gTaskGameInstance == 0) {
         return 0;
     }
     ml::FixStr<32> filename;
-    if (formatVoiceFilePath(filename, a, b) == 0) {
+    if (formatVoiceFilePath(filename, voiceId, value) == 0) {
         return 0;
     }
-    if ((s32)gTaskGameInstance->mStreamVoiceId == (s32)a || (s32)gTaskGameInstance->mVoiceId == (s32)a) {
-        if ((s32)gTaskGameInstance->mStreamVoiceId == (s32)a) {
+    if ((s32)gTaskGameInstance->mStreamVoiceId == (s32)voiceId || (s32)gTaskGameInstance->mVoiceId == (s32)voiceId) {
+        if ((s32)gTaskGameInstance->mStreamVoiceId == (s32)voiceId) {
             closeStream();
         } else if ((u32)(gTaskGameInstance->mVoiceHandle + 0x10000) != 0xFFFF) {
             CLibCri::stopStream(gTaskGameInstance->mVoiceHandle);
@@ -1365,26 +1366,26 @@ int CTaskGame::playVoice(u32 a, u32 b, float f, u32 c, u32 d, u32 e) {
     }
     if (isStreamOpen() != 0) {
         if ((u32)(gTaskGameInstance->mVoiceHandle + 0x10000) == 0xFFFF) {
-            if ((c + 0x10000) == 0xFFFF) {
-                c = static_cast<u32>(mtl::MemManager::getHandleMEM2());
+            if ((heap + 0x10000) == 0xFFFF) {
+                heap = static_cast<u32>(mtl::MemManager::getHandleMEM2());
             }
             u32 budget = static_cast<u32>(CLibCri::calcStreamBufferSize(1)) + 0x800;
-            if (mtl::MemManager::getMaxAllocSize(c) < budget) {
-                c = static_cast<u32>(mtl::MemManager::getHandleMEM1());
+            if (mtl::MemManager::getMaxAllocSize(heap) < budget) {
+                heap = static_cast<u32>(mtl::MemManager::getHandleMEM1());
             }
-            gTaskGameInstance->mVoiceHandle = CLibCri::dispatchFilePlayback(filename.mString, c, 0);
+            gTaskGameInstance->mVoiceHandle = CLibCri::dispatchFilePlayback(filename.mString, heap, 0);
             if ((u32)(gTaskGameInstance->mVoiceHandle + 0x10000) != 0xFFFF) {
-                gTaskGameInstance->mVoiceId = a;
+                gTaskGameInstance->mVoiceId = voiceId;
                 return 1;
             }
         } else {
-            gTaskGameInstance->mVoiceReq.set(0, f, static_cast<int>(c), d, e, a, b);
+            gTaskGameInstance->mVoiceReq.set(0, volume, static_cast<int>(heap), priority, noPause, voiceId, value);
         }
         return 0;
     }
-    openStream(0, filename.mString, f, c, d, e, 0);
+    openStream(0, filename.mString, volume, heap, priority, noPause, 0);
     if (isStreamOpen() != 0) {
-        gTaskGameInstance->mStreamVoiceId = a;
+        gTaskGameInstance->mStreamVoiceId = voiceId;
         return 1;
     }
     return 0;

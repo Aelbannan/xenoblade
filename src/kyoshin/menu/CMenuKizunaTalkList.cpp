@@ -44,7 +44,6 @@
 
 
 
-// CTitleAHelp::CTitleAHelp_load() is declared in kyoshin/CTitleAHelp.hpp.
 // (memberized: drawTalkList -> CKizunaTalkList::drawTalkList; declaration moved into class CKizunaTalkList)
 // (memberized: updateTalkList -> CKizunaTalkList::updateTalkList; declaration moved into class CKizunaTalkList)
 
@@ -76,12 +75,12 @@ void CMenuKizunaTalkList::Init() {
     // --- Re-initialise the background CBgTex via a temporary ---
     mBgTex = CBgTex(0);
 
-    mBgTex.BgTex_Acquire_3C14();
+    mBgTex.load();
 
     // --- Re-initialise the embedded CTitleAHelp ---
     mTitleAHelp = CTitleAHelp(BdatTouchStringCell("MNU_update", "info", 0x11), 0);
 
-    mTitleAHelp.CTitleAHelp_load();
+    mTitleAHelp.load();
 
     mKizunaTalkList = CKizunaTalkList(0);
 
@@ -98,7 +97,7 @@ void CMenuKizunaTalkList::Term() {
 
     mScene->removeRenderCB(this);
 
-    mBgTex.BgTex_Release_3D9C();
+    mBgTex.release();
     mTitleAHelp.teardown();
     (&mKizunaTalkList)->teardownTalkList();
 
@@ -147,7 +146,7 @@ void CMenuKizunaTalkList::Move() {
         break;
     }
 
-    mBgTex.BgTex_Tick_3D54();
+    mBgTex.update();
     mTitleAHelp.updateHelp();
     (&mKizunaTalkList)->updateTalkList();
 }
@@ -164,7 +163,7 @@ void CMenuKizunaTalkList::cbRenderBefore(CScn*) {
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
     SetWideLocAdjust(&drawInfo);
-    mBgTex.BgTex_Draw_3D7C(&drawInfo);
+    mBgTex.draw(&drawInfo);
     (&mKizunaTalkList)->drawTalkList(&drawInfo);
     mTitleAHelp.drawHelp(&drawInfo);
 }
@@ -193,10 +192,10 @@ u32 CMenuKizunaTalkList::isCreated() { return sInstance != nullptr; }
 // title/help bar and list are all ready, begin showing the list, mark state 1
 // and play the open sound.
 void KizunaList_Phase0Show(CMenuKizunaTalkList* menu) {
-    if (menu->mBgTex.BgTex_IsLoaded_3E34() != 0 &&
+    if (menu->mBgTex.isLoaded() != 0 &&
         menu->mTitleAHelp.isInitialized() != 0 &&
         (&menu->mKizunaTalkList)->hasVisibleTalks() != 0) {
-        menu->mTitleAHelp.func_801C412C();
+        menu->mTitleAHelp.beginOpen();
         (&menu->mKizunaTalkList)->showTalkList();
         menu->mState = CMenuKizunaTalkList::KIZUNA_TALK_LIST_STATE_READY;
         playUISound(0x6d);
@@ -206,7 +205,7 @@ void KizunaList_Phase0Show(CMenuKizunaTalkList* menu) {
 // Advance the talk-list phase (retail KizunaList_Phase1Ready): once the title/help bar
 // is idle and the list has entries waiting, mark the main state byte as 2.
 void KizunaList_Phase1Ready(CMenuKizunaTalkList* menu) {
-    if (menu->mTitleAHelp.func_801C4124() != 0 &&
+    if (menu->mTitleAHelp.isIdle() != 0 &&
         (&menu->mKizunaTalkList)->needsTalkRebuild() != 0) {
         menu->mState = CMenuKizunaTalkList::KIZUNA_TALK_LIST_STATE_INPUT;
     }
@@ -263,7 +262,7 @@ void KizunaList_Phase2Input(CMenuKizunaTalkList* menu) {
 // Same idle check as KizunaList_Phase1Ready, but marks the 0x54 phase flag instead of
 // the main state byte.
 void KizunaList_Phase3Flag(CMenuKizunaTalkList* menu) {
-    if (menu->mTitleAHelp.func_801C4124() != 0 &&
+    if (menu->mTitleAHelp.isIdle() != 0 &&
         (&menu->mKizunaTalkList)->needsTalkRebuild() != 0) {
         menu->mRemoveRequest = 1;
     }

@@ -29,10 +29,10 @@ void CMenuSkipTimer::Init() {
     cf::CfGameManager::setPresentationFlag(1);
 
     mBgTex = CBgTex(0);
-    mBgTex.BgTex_Acquire_3C14();
+    mBgTex.load();
 
     mTitleAHelp = CTitleAHelp(BdatTouchStringCell("MNU_main", "name", 0x35), 0x75);
-    mTitleAHelp.CTitleAHelp_load();
+    mTitleAHelp.load();
 
     mSkipTimer = CSkipTimer();
     mSkipTimer.load();
@@ -45,7 +45,7 @@ void CMenuSkipTimer::Term() {
 
     mScene->removeRenderCB(this);
 
-    mBgTex.BgTex_Release_3D9C();
+    mBgTex.release();
     mTitleAHelp.teardown();
     mSkipTimer.term();
 
@@ -86,7 +86,7 @@ void CMenuSkipTimer::Move() {
     case STATE_CLOSING: updateClosing(); break;
     }
 
-    mBgTex.BgTex_Tick_3D54();
+    mBgTex.update();
     mTitleAHelp.updateHelp();
     mSkipTimer.update();
 }
@@ -100,7 +100,7 @@ void CMenuSkipTimer::cbRenderBefore(CScn*) {
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
     SetWideLocAdjust(&drawInfo);
-    mBgTex.BgTex_Draw_3D7C(&drawInfo);
+    mBgTex.draw(&drawInfo);
     mSkipTimer.draw(&drawInfo);
     mTitleAHelp.drawHelp(&drawInfo);
 }
@@ -121,10 +121,10 @@ CMenuSkipTimer* CMenuSkipTimer::create(CProcess* registParent, CScn* scene) {
 u32 CMenuSkipTimer::isCreated() { return sInstance != nullptr; }
 
 void CMenuSkipTimer::updateLoading() {
-    if (mBgTex.BgTex_IsLoaded_3E34() != 0 &&
+    if (mBgTex.isLoaded() != 0 &&
         mTitleAHelp.isInitialized() != 0 &&
         mSkipTimer.isReady() != 0) {
-        mTitleAHelp.func_801C412C();
+        mTitleAHelp.beginOpen();
         mSkipTimer.open();
         mState = STATE_OPENING;
         playUISound(0x6d);
@@ -132,7 +132,7 @@ void CMenuSkipTimer::updateLoading() {
 }
 
 void CMenuSkipTimer::updateOpening() {
-    if (mTitleAHelp.func_801C4124() != 0 &&
+    if (mTitleAHelp.isIdle() != 0 &&
         mSkipTimer.isIdle() != 0) {
         mState = STATE_SELECT;
     }
@@ -178,7 +178,7 @@ void CMenuSkipTimer::updateSelect() {
 }
 
 void CMenuSkipTimer::updateClosing() {
-    if (mTitleAHelp.func_801C4124() != 0 &&
+    if (mTitleAHelp.isIdle() != 0 &&
         mSkipTimer.isIdle() != 0) {
         mRemoveRequest = 1;
     }

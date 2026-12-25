@@ -2601,7 +2601,7 @@ void CFloorMap::UpdateCursorMove() {
     if (mSysWinF4.isOpened()) return;
 
     if (cursor_active_58) {
-        if (!mSysWinB8.isActive()) return;
+        if (!mSysWinB8.isIdle()) return;
 
         // Step down, clamping at 1 (never below).
         cursor_idx_5C--;
@@ -2632,7 +2632,7 @@ void CFloorMap::UpdateWorldMap() {
     if (mSysWinF4.isOpened()) return;
 
     if (cursor_active_58) {
-        if (!mSysWinB8.isActive()) return;
+        if (!mSysWinB8.isIdle()) return;
 
         // Wrap the cursor index 0 -> 1 -> 0 (syswin cursor mode).
         cursor_idx_5C++;
@@ -2770,11 +2770,11 @@ void CFloorMap::ScrollLeft() {
 // name-guess: CFloorMap::OpenRowWindow
 void CFloorMap::OpenRowWindow() {
     if (!mCursor.GetCurFloorRowCount()) return;
-    if (!mSysWinB8.isActive()) return;
+    if (!mSysWinB8.isIdle()) return;
 
     if (mSysWinF4.isOpened()) {
         // Detail window is up: close it once its own animation finished.
-        if (!mSysWinF4.isActive()) return;
+        if (!mSysWinF4.isIdle()) return;
         mSysWinF4.advancePhase3();
         return;
     }
@@ -2906,7 +2906,7 @@ int CFloorMap::GetActiveFlag58() { return cursor_active_58; }
 
 // name-guess: CFloorMap::ConfirmSelect
 void CFloorMap::ConfirmSelect() {
-    if (cursor_active_58 && mSysWinB8.isActive()) {
+    if (cursor_active_58 && mSysWinB8.isIdle()) {
         mCursorA0.SetVisible(0);
         mSysWinB8.advancePhase3();
         cursor_active_58 = 0;

@@ -5,14 +5,15 @@
 #include <nw4r/lyt.h>
 #include "monolib/lib/UnkClass_8045F564.hpp"
 #include "kyoshin/IUICf.hpp"
+#include "kyoshin/menu/PcCursorState.hpp"
 #include "monolib/work/IWorkEvent.hpp"
 #include "monolib/scn/IScnRender.hpp"
 
 // Forward decl: full view is TU-local in CMenuEnemyState.cpp (only the
-// pointer is needed for the memberized EneSt_ScanSlotHighlight declaration).
+// pointer is needed for the memberized scanStatusIcons declaration).
 namespace cf { class CfObject; class CfObjectActor; }
 
-// Which of a panel's name panes is shown (EneSt_HighlightPane).
+// Which of a panel's name panes is shown (highlightPane).
 enum MenuEnemyHighlight {
     HIGHLIGHT_NONE,
     HIGHLIGHT_PC,      // "nul_pc"
@@ -20,70 +21,66 @@ enum MenuEnemyHighlight {
     HIGHLIGHT_TARGET,
 };
 
-// Panel entry in the 24-slot panel array at offset 0xA4, each 0x4C bytes.
-// Initialised in the ctor do-while loop.  The entry-pointer trick
-// (entry = this + idx*0x4C) means entry+0xA4 == &panels[idx]; named
-// member access is used throughout.
+// What is shown over one object: an enemy's gauge, or the name of a character or place.
 struct MenuEnemyPanel {
-    u32 actorId;                   // +0x00  (panelData+0x00, entry+0xA4)
-    nw4r::lyt::Layout* layout1;    // +0x04  (entry+0xA8)
-    u32 unk08;                     // +0x08
-    nw4r::lyt::Layout* layout2;    // +0x0C  (entry+0xB0)
-    u32 unk10;                     // +0x10
-    bool drawLayout0Flag;          // +0x14  (entry[0xB8], panelData[0x14])
-    u8 visible;                    // +0x15  (entry[0xB9], panelData[0x15])
-    f32 animMarker;                // +0x18  (entry+0xBC)
-    u8 unk1C;                      // +0x1C  (entry[0xC0], panelData[0x1c])
-    u8 unk1D;                      // +0x1D  (entry[0xC1], panelData[0x1d])
-    u8 unk1E;                      // +0x1E  (entry[0xC2])
-    u8 unk1F;                      // +0x1F  (entry[0xC3], panelData[0x1f])
-    u8 unk20;                      // +0x20
-    u8 unk21;                      // +0x21
-    u8 unk22;                      // +0x22
-    u32 unk24;                     // +0x24
-    u8 panelType;                  // +0x28  (entry[0xCC], panelData[0x28])
-    u8 unk29;                      // +0x29  (entry[0xCD])
-    nw4r::lyt::Pane* obj1;                 // +0x2C  (panelData+0x2C)
-    nw4r::lyt::Pane* obj2;                 // +0x30  (panelData+0x30)
-    nw4r::lyt::Pane* obj3;                 // +0x34  (panelData+0x34)
-    nw4r::lyt::Pane* unk38;       // +0x38
-    nw4r::lyt::Pane* unk3C;       // +0x3C
-    nw4r::lyt::Pane* unk40;       // +0x40
-    nw4r::lyt::Pane* unk44;       // +0x44
-    nw4r::lyt::Pane* unk48;       // +0x48
+    u32 actorId; // +0x00
+    nw4r::lyt::Layout* gaugeLayout; // +0x04
+    u32 unk08; // +0x08
+    nw4r::lyt::Layout* targetLayout; // +0x0C
+    u32 unk10; // +0x10
+    bool hideGauge; // +0x14 the object is not one with a gauge (name-guess)
+    u8 visible; // +0x15
+    f32 depth; // +0x18 sort key (name-guess)
+    u8 isPc; // +0x1C
+    u8 isEnemy; // +0x1D
+    u8 isNpc; // +0x1E
+    u8 isPoint; // +0x1F
+    u8 isTbox; // +0x20
+    u8 isTargetPoint; // +0x21
+    u8 isSymbolMark; // +0x22
+    u32 level; // +0x24
+    u8 isSelected; // +0x28 (name-guess)
+    u8 inView; // +0x29 (name-guess)
+    nw4r::lyt::Pane* bsPic; // +0x2C
+    nw4r::lyt::Pane* sensesPic; // +0x30
+    nw4r::lyt::Pane* marksPane; // +0x34
+    nw4r::lyt::Pane* cursorPic; // +0x38
+    nw4r::lyt::Pane* cursorPane; // +0x3C
+    nw4r::lyt::Pane* cursorSmallPic; // +0x40
+    nw4r::lyt::Pane* targetPane; // +0x44
+    nw4r::lyt::Pane* panicPic; // +0x48
 
     MenuEnemyPanel()
-        : actorId(0), layout1(NULL), unk08(0), layout2(NULL), unk10(0),
-          drawLayout0Flag(false), visible(0), animMarker(0.0f), unk1C(0),
-          unk1D(0), unk1E(0), unk1F(0), unk20(0), unk21(0), unk22(0), unk24(0),
-          panelType(0), unk29(1), obj1(NULL), obj2(NULL), obj3(NULL), unk38(0),
-          unk3C(0), unk40(0), unk44(0), unk48(0) {}
+        : actorId(0), gaugeLayout(NULL), unk08(0), targetLayout(NULL), unk10(0),
+          hideGauge(false), visible(0), depth(0.0f), isPc(0),
+          isEnemy(0), isNpc(0), isPoint(0), isTbox(0), isTargetPoint(0), isSymbolMark(0), level(0),
+          isSelected(0), inView(1), bsPic(NULL), sensesPic(NULL), marksPane(NULL), cursorPic(0),
+          cursorPane(0), cursorSmallPic(0), targetPane(0), panicPic(0) {}
 };
 
 
-// Embedded target-select cursor (0x48 bytes at +0x7E4 of CMenuEnemyState).
-// Virtual destructor only; the ctor is defined in CMenuEnemyState.cpp.
+// Cursor over the enemy an art is aimed at.
 class CPcSelectCursor {
 public:
     // Declared first so the compiler puts the vptr at +0x00.
     CPcSelectCursor();
     virtual ~CPcSelectCursor();
 
-    CScn* field04;                   // +0x04 owning scene
-    CLayoutRegion mem08;         // +0x08 (16 B: field08..field14)
-    nw4r::lyt::ArcResourceAccessor* field18; // +0x18 shared UI arc
-    nw4r::lyt::Layout* layout1C;     // +0x1C
-    nw4r::lyt::AnimTransform* anim20; // +0x20
-    nw4r::lyt::AnimTransform* anim24; // +0x24
-    nw4r::lyt::Pane* field28;        // +0x28
-    nw4r::lyt::Pane* field2C;        // +0x2C
-    nw4r::lyt::Pane* field30;        // +0x30
-    nw4r::lyt::Pane* field34;        // +0x34
-    nw4r::lyt::Pane* field38;        // +0x38
-    nw4r::lyt::Pane* field3C;        // +0x3C
-    u8 byte40;                       // +0x40
-    u8 byte41;                       // +0x41
-    int field44;                     // +0x44 show/hide state
+    CScn* mScene; // +0x04
+    CLayoutRegion mMemRegion; // +0x08
+    nw4r::lyt::ArcResourceAccessor* mArcResAcc; // +0x18 the common UI archive
+    nw4r::lyt::Layout* mpLayout; // +0x1C
+    nw4r::lyt::AnimTransform* mAnimIn; // +0x20 "_in"
+    nw4r::lyt::AnimTransform* mAnimOn; // +0x24 "_on"
+    nw4r::lyt::Pane* mCursorPane; // +0x28
+    nw4r::lyt::Pane* mCursorPic02; // +0x2C
+    nw4r::lyt::Pane* mCursorPic03; // +0x30
+    nw4r::lyt::Pane* mCursorFPane; // +0x34
+    nw4r::lyt::Pane* mCursorFPic02; // +0x38
+    nw4r::lyt::Pane* mCursorFPic03; // +0x3C
+    u8 mIdle; // +0x40 no animation runs
+    u8 mTarget; // +0x41
+    int mState; // +0x44 a PcCursorState
 
     // name-guesses: inlined into CMenuEnemyState::Move, their own copies are
     // stripped by the linker (their constants still lead the .sdata2 pool).
@@ -91,13 +88,13 @@ public:
     void stepHide();
     void stepDecide();
     void update();
-    void EneSt_CursorBuild();
-    void EneSt_CursorUpdate();
+    void build();
+    void updatePosition();
     void activate();
-    void toState3();
-    void toState4();
-    int getFlag();
-    void setByte41(u8 value);
+    void close();
+    void decide();
+    int isIdle();
+    void setTarget(u8 value);
     void reset();
 };
 
@@ -105,69 +102,69 @@ public:
 // IScnRender subobject at +0x5C, then the menu fields.
 class CMenuEnemyState : public IUICf, public IWorkEvent, public IScnRender {
 public:
-    void setSelectTarget(u8 target) { selectCursor.setByte41(target); }
+    void setSelectTarget(u8 target) { mSelectCursor.setTarget(target); }
 
     // ---- fields ----
     // 0x060
-    CScn* unk60;
+    CScn* mScene;
     // 0x064-0x073  CLayoutRegion (16 B)
-    CLayoutRegion mem64;
+    CLayoutRegion mMemRegion;
     // 0x074
-    nw4r::lyt::Layout* unk74;
+    nw4r::lyt::Layout* mInfoLayout;
     // 0x078
-    nw4r::lyt::AnimTransform* unk78;
+    nw4r::lyt::AnimTransform* mInfoAnimLoop;
     // 0x07C
-    nw4r::lyt::Pane* field7C;
+    nw4r::lyt::Pane* mNpcPane;
     // 0x080
-    nw4r::lyt::Pane* field80;
+    nw4r::lyt::Pane* mEnemyPane;
     // 0x084
-    nw4r::lyt::Pane* field84;
+    nw4r::lyt::Pane* mEnemySPane;
     // 0x088
-    nw4r::lyt::Pane* field88;
+    nw4r::lyt::Pane* mEnemyGPane;
     // 0x08C
-    nw4r::lyt::Pane* field8C;
+    nw4r::lyt::Pane* mGaugePic0;
     // 0x090
-    nw4r::lyt::Pane* field90;
+    nw4r::lyt::Pane* mGaugePic1;
     // 0x094
-    nw4r::lyt::Pane* field94;
+    nw4r::lyt::Pane* mDebuffPic;
     // 0x098
-    nw4r::lyt::Pane* field98;
+    nw4r::lyt::Pane* mBuffPic;
     // 0x09C
-    nw4r::lyt::Pane* field9C;
+    nw4r::lyt::Pane* mSensesPic;
     // 0x0A0
-    nw4r::lyt::Pane* fieldA0;
-    // 0x0A4-0x7C3  24 panels x 0x4C each
-    MenuEnemyPanel panels[24];
+    nw4r::lyt::Pane* mMarksPane;
+    // 0x0A4-0x7C3  24 mPanels x 0x4C each
+    MenuEnemyPanel mPanels[24];
     // 0x7C4
-    u8 field7C4;
+    u8 mReady;
     // 0x7C5-0x7C7
     u8 gap7C5[3];
     // 0x7C8
-    f32 field7C8;
+    f32 mPcBarWidth;
     // 0x7CC
-    f32 field7CC;
+    f32 mEnemyBarWidth;
     // 0x7D0
-    f32 field7D0;
+    f32 mTargetBarWidth;
     // 0x7D4
-    u32 field7D4;
+    u32 mLastTargetId; // name-guess
     // 0x7D8
-    f32 field7D8;
+    f32 mStatusTimer; // name-guess
     // 0x7DC
-    u32 field7DC;
+    u32 mDebuffIndex;
     // 0x7E0
-    u32 field7E0;
+    u32 mBuffIndex;
     // 0x7E4-0x82B  CPcSelectCursor (0x48 B)
-    CPcSelectCursor selectCursor;
+    CPcSelectCursor mSelectCursor;
     // 0x82C
-    u32 field82C;
+    u32 mTargetId;
     // 0x830
-    u32 unk830;
+    u32 mPulseId; // name-guess
     // 0x834
-    u8 unk834;
+    u8 mPulseFalling; // name-guess
     // 0x835-0x837
     u8 unk835[3];
     // 0x838
-    f32 unk838;
+    f32 mPulseValue; // name-guess
 
     static CMenuEnemyState* sInstance;
     static CMenuEnemyState* create(CProcess* parent, CScn* scene, u32 objectId);
@@ -178,15 +175,15 @@ public:
     virtual void Term();
     virtual void Move();
     virtual void cbRenderBefore(CScn* scene);
-    void EneSt_PositionPanel(MenuEnemyPanel* panel, ml::CVec3& pos, ml::CVec3& basePos);
-    void EneSt_UpdatePanelHighlight(MenuEnemyPanel* panel);
-    void EneSt_HighlightPane(MenuEnemyPanel* panel, int which);
-    void EneSt_RefreshNameColor(MenuEnemyPanel* panel);
-    void EneSt_RefreshMenu();
-    void EneSt_ScanSlotHighlight(cf::CfObjectActor* actor2);
+    void positionPanel(MenuEnemyPanel* panel, ml::CVec3& pos, ml::CVec3& basePos);
+    void updatePanelHighlight(MenuEnemyPanel* panel);
+    void highlightPane(MenuEnemyPanel* panel, int which);
+    void refreshNameColor(MenuEnemyPanel* panel);
+    void refreshMenu();
+    void scanStatusIcons(cf::CfObjectActor* actor2);
     void pulseTarget(cf::CfObject* obj, u32 targetId);
     void registerPanel(u32 actorId);
-    void markUnk54();
+    void requestRemove();
     void scalePaneWidths(MenuEnemyPanel* panel, f32 v128, f32 v12c);
     void updateIndicator(MenuEnemyPanel* panel, f32 v128, f32 v12c);
     void searchHighlightTexture(MenuEnemyPanel* panel, cf::CfObjectActor* actor2);

@@ -1447,6 +1447,8 @@
   "src/kyoshin/CArtsInfo.hpp": {
    "void_ptr": 1
   },
+  "src/kyoshin/CArtsList.cpp": {},
+  "src/kyoshin/CArtsList.hpp": {},
   "src/kyoshin/CBaseCur.hpp": {
    "reinterpret_cast": 1
   },
@@ -1610,6 +1612,11 @@
    "void_ptr": 1
   },
   "src/kyoshin/CPcKizunagram.hpp": {},
+  "src/kyoshin/CPlayAwardList.cpp": {
+   "c_style_prim_ptr_cast": 2,
+   "reinterpret_cast": 1
+  },
+  "src/kyoshin/CPlayAwardList.hpp": {},
   "src/kyoshin/CPresentWin.cpp": {
    "c_style_ptr_cast": 16
   },
@@ -2753,15 +2760,10 @@
   },
   "src/kyoshin/menu/CMenuZeal.hpp": {},
   "src/kyoshin/menu/MenuSndApi.hpp": {},
+  "src/kyoshin/menu/PcCursorState.hpp": {},
   "src/kyoshin/menu/code_80187F14.cpp": {},
   "src/kyoshin/menu/code_8018C5FC.cpp": {},
   "src/kyoshin/menu/code_8018C5FC.hpp": {},
-  "src/kyoshin/menu/code_80231950.cpp": {},
-  "src/kyoshin/menu/code_80272AD8.cpp": {
-   "c_style_prim_ptr_cast": 2,
-   "c_style_ptr_cast": 1,
-   "reinterpret_cast": 4
-  },
   "src/kyoshin/menu/code_802ADB08.cpp": {},
   "src/kyoshin/menu/parts/CModelDispEquip.cpp": {
    "c_style_prim_ptr_cast": 1,
@@ -4485,7 +4487,7 @@
    "reason": "CArtsParam helpers get one canonical C++ declaration here (extern C removed from the .cpp); getAtkParam/checkArtsFull/canAIUseArts/ArtsGateClear keep void* because callers pass u16* accessor results or CMenuArtsSelect views"
   },
   {
-   "tu": "src/kyoshin/menu/code_80272AD8.cpp",
+   "tu": "src/kyoshin/CPlayAwardList.cpp",
    "metric": "reinterpret_cast",
    "from": 10,
    "to": 11,

@@ -1,7 +1,3 @@
-// Auto-scaffolded catalog TU for kyoshin/CItemBoxLine
-// High-level C/C++ reconstruction from retail PPC.
-
-
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/harness_catalog.hpp"
@@ -869,7 +865,7 @@ void CItemBoxLine::TabPrev() {
 void CItemBoxLine::CursorPageBack() {
     if (mSysWin.isOpened() != 0) {
         if (mState >= ITEM_LINE_STATE_CONFIRM_OPENING) {
-            if (mSysWin.isActive() != 0) {
+            if (mSysWin.isIdle() != 0) {
                 mSysWinChoice--;
                 if (mSysWinChoice < 0) {
                     mSysWinChoice = 1;
@@ -948,7 +944,7 @@ void CItemBoxLine::CursorPageBack() {
 void CItemBoxLine::CursorPageDown() {
     if (mSysWin.isOpened() != 0) {
         if (mState >= ITEM_LINE_STATE_CONFIRM_OPENING) {
-            if (mSysWin.isActive() != 0) {
+            if (mSysWin.isIdle() != 0) {
                 mSysWinChoice++;
                 if (mSysWinChoice > 1) {
                     mSysWinChoice = 0;
@@ -1147,7 +1143,7 @@ void CItemBoxLine::CursorPageDownRow() {
 // ============================================================================
 void CItemBoxLine::ConfirmOverlayOrHint() {
     if (mSysWin.isOpened()) {
-        if (mSysWin.isActive()) {
+        if (mSysWin.isIdle()) {
             mSysWin.advancePhase3();
             if (mState >= ITEM_LINE_STATE_CONFIRM_OPENING) {
                 mState = ITEM_LINE_STATE_CONFIRM_CLOSING;
@@ -1187,7 +1183,7 @@ void CItemBoxLine::ConfirmOverlayOrHint() {
 // ============================================================================
 void CItemBoxLine::ResolveEntry() {
     if (mSysWin.isOpened()) {
-        if (mSysWin.isActive()) {
+        if (mSysWin.isIdle()) {
             mSysWin.advancePhase3();
             if (mState < ITEM_LINE_STATE_CONFIRM_OPENING) return;
             mState = ITEM_LINE_STATE_CONFIRM_CLOSING;
@@ -1371,7 +1367,7 @@ void CItemBoxLine::ShowDetailWin() {
     if (mNumSel.IsOpen() != 0) return;
     if (mInSlotSelect != 0) {
         if (mSysWin.isOpened() != 0) {
-            if (mSysWin.isActive() != 0) {
+            if (mSysWin.isIdle() != 0) {
                 mSysWin.advancePhase3();
             }
             return;
@@ -1526,7 +1522,7 @@ void CItemBoxLine::EnterState5() {
 // cursor's vtable[2] virtual.
 // ============================================================================
 void CItemBoxLine::PushSyswinCursor() {
-    if (mSysWin.isActive()) {
+    if (mSysWin.isIdle()) {
         mState = ITEM_LINE_STATE_CONFIRM;
         mSelectCur.SetVisible(1);
         mSelectCur.setRootPaneTranslate(&CSysWin::getPaneScreenPos(&mSysWin, mSysWinChoice));
@@ -1538,7 +1534,7 @@ void CItemBoxLine::PushSyswinCursor() {
 // and advance to state 6. csvtab index = (0x38c + 0x38e) & 0xFF.
 // ============================================================================
 void CItemBoxLine::CommitOverlayState() {
-    if (!mSysWin.isActive()) return;
+    if (!mSysWin.isIdle()) return;
     mState = ITEM_LINE_STATE_OPEN;
     if (mSysWinChoice != 0) return;
     u8 tabidx = (u8)(mCursorRow + mTopRow);

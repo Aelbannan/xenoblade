@@ -29,7 +29,7 @@ CBgTex::CBgTex(u8 arg) : mMemRegion() {
 
 CBgTex::~CBgTex() {}
 
-void CBgTex::BgTex_SetupRegion_3A24() {
+void CBgTex::createLayout() {
     u32 handle = mtl::MemManager::getHandleMEM2();
     mMemRegion.createRegion(handle, 0x2000, "CBgTexLyt", 1);
     CLayoutRegionScope unusedVar(&mMemRegion);
@@ -70,11 +70,11 @@ void CBgTex::BgTex_SetupRegion_3A24() {
     pane->SetVisible(!mPtmMode);
     pane = mLayout->GetRootPane()->FindPaneByName("pic_ptm01", true);
     pane->SetVisible(!mPtmMode);
-    this->BgTex_MarkLoaded_3E3C();
+    this->markLoaded();
     mMemRegion.validateHeap();
 }
 
-bool CBgTex::BgTex_Acquire_3C14() {
+bool CBgTex::load() {
     nw4r::lyt::ArcResourceAccessor* accessor = sCbgTexArcAccessor;
     s32 count = sBgTexRefCount;
     sBgTexRefCount = count + 1;
@@ -119,19 +119,19 @@ bool CBgTex::BgTex_Acquire_3C14() {
     return false;
 }
 
-void CBgTex::BgTex_Tick_3D54() {
+void CBgTex::update() {
     if (mLayoutReady == false)
         return;
     mLayout->Animate(0);
 }
 
-void CBgTex::BgTex_Draw_3D7C(nw4r::lyt::DrawInfo* drawInfo) {
+void CBgTex::draw(nw4r::lyt::DrawInfo* drawInfo) {
     if (mLayoutReady == false)
         return;
     drawLayout(mLayout, drawInfo, 0, 1);
 }
 
-void CBgTex::BgTex_Release_3D9C() {
+void CBgTex::release() {
     sBgTexRefCount -= 1;
     closeFileHandle(&mFileHandle);
     mLayoutReady = false;
@@ -147,11 +147,11 @@ void CBgTex::BgTex_Release_3D9C() {
     mMemRegion.deleteRegion();
 }
 
-int CBgTex::BgTex_IsLoaded_3E34() {
+int CBgTex::isLoaded() {
     return mLoaded;
 }
 
-void CBgTex::BgTex_MarkLoaded_3E3C() {
+void CBgTex::markLoaded() {
     if (mLayout == nullptr)
         return;
     mLoaded = 1;
@@ -167,7 +167,7 @@ bool CBgTex::OnFileEvent(CEventFile* pEventFile) {
         sCbgTexArcAccessor = accessor;
         accessor->Attach(pArchive, "arc");
         mFileHandle = nullptr;
-        this->BgTex_SetupRegion_3A24();
+        this->createLayout();
         return true;
     }
     return false;

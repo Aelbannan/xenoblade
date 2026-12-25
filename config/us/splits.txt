@@ -1983,7 +1983,7 @@ kyoshin/menu/CMenuArtsSet.cpp:
 	.sbss        start:0x80664740 end:0x80664748
 	.sdata        start:0x806628a0 end:0x806628a8
 	.sdata2     start:0x80668638 end:0x80668648
-kyoshin/menu/code_80231950.cpp:
+kyoshin/CArtsList.cpp:
 	extab       start:0x800159A0 end:0x80015DC0
 	extabindex  start:0x8002EA5C end:0x8002EE34
 	.text       start:0x80231950 end:0x80237600
@@ -2200,7 +2200,7 @@ kyoshin/menu/CMenuPlayAward.cpp:
 	.sbss        start:0x806648a0 end:0x806648a8
 	.sdata        start:0x806629c8 end:0x806629d0
 	.sdata2        start:0x80668998 end:0x806689a8
-kyoshin/menu/code_80272AD8.cpp:
+kyoshin/CPlayAwardList.cpp:
 	extab       start:0x80018020 end:0x800181DC
 	extabindex  start:0x800309E8 end:0x80030B44
 	.text       start:0x80272AD8 end:0x80274258

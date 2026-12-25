@@ -260,7 +260,6 @@ namespace cf { class CfObjectPc; }
 
 // Factory imports (retail unmangled names; the embedded sub-object headers
 // cannot be included here - see the forward-decl note at the top).
-// CTitleAHelp::CTitleAHelp_load() is declared in kyoshin/CTitleAHelp.hpp.
 void loadPartyLayoutArc(CPartyState* self);
 // Defined with C++ linkage in CTaskGameEff.cpp; declared here to match.
 void registerEffScene(CScn* scn);

@@ -469,7 +469,7 @@ void CEquipChange::RefreshCategory(u8 cat) {
             s16 id = obj->equip.items[5];
             if (id != -1) {
                 item = CItem_kindPtr(2, id);
-                if (item != NULL && item->field_00 != 0) {
+                if (item != NULL && item->mBits != 0) {
                     u8 slotNum = (u8)CItem_initItemImplInstances(item)->getSlotNum(item);
                     if (slotNum >= (u8)cur3a)
                         flag = 1;
@@ -492,7 +492,7 @@ void CEquipChange::RefreshCategory(u8 cat) {
             s16 id = ids[idx];
             if (id != -1) {
                 CItemData* item = CItem_kindPtr(kinds[idx], id);
-                if (item != NULL && item->field_00 != 0) {
+                if (item != NULL && item->mBits != 0) {
                     if ((u8)CItem_initItemImplInstances(item)->getSlotNum(item) != 0)
                         flag = 1;
                 }
@@ -578,7 +578,7 @@ int CEquipChange::RunMainFlow() {
         if (id == -1)
             return 0;
         CItemData* item = CItem_kindPtr(2, id);
-        if (item != NULL && item->field_00 != 0) {
+        if (item != NULL && item->mBits != 0) {
             bool isKeep = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "item_keep",
                                           item->mWord.mId) == 1;
             if (isKeep && getGameFlag(FLAG_GAME_CLEAR) == 0)
@@ -592,7 +592,7 @@ int CEquipChange::RunMainFlow() {
         if (id == -1)
             return 0;
         CItemData* item = CItem_kindPtr(4, id);
-        if (item != NULL && item->field_00 != 0) {
+        if (item != NULL && item->mBits != 0) {
             bool isKeep = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "item_keep",
                                           item->mWord.mId) == 1;
             if (isKeep && getGameFlag(FLAG_GAME_CLEAR) == 0)
@@ -606,7 +606,7 @@ int CEquipChange::RunMainFlow() {
         if (id == -1)
             return 0;
         CItemData* item = CItem_kindPtr(5, id);
-        if (item != NULL && item->field_00 != 0) {
+        if (item != NULL && item->mBits != 0) {
             bool isKeep = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "item_keep",
                                           item->mWord.mId) == 1;
             if (isKeep && getGameFlag(FLAG_GAME_CLEAR) == 0)
@@ -620,7 +620,7 @@ int CEquipChange::RunMainFlow() {
         if (id == -1)
             return 0;
         CItemData* item = CItem_kindPtr(6, id);
-        if (item != NULL && item->field_00 != 0) {
+        if (item != NULL && item->mBits != 0) {
             bool isKeep = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "item_keep",
                                           item->mWord.mId) == 1;
             if (isKeep && getGameFlag(FLAG_GAME_CLEAR) == 0)
@@ -634,7 +634,7 @@ int CEquipChange::RunMainFlow() {
         if (id == -1)
             return 0;
         CItemData* item = CItem_kindPtr(7, id);
-        if (item != NULL && item->field_00 != 0) {
+        if (item != NULL && item->mBits != 0) {
             bool isKeep = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "item_keep",
                                           item->mWord.mId) == 1;
             if (isKeep && getGameFlag(FLAG_GAME_CLEAR) == 0)
@@ -648,7 +648,7 @@ int CEquipChange::RunMainFlow() {
         if (id == -1)
             return 0;
         CItemData* item = CItem_kindPtr(8, id);
-        if (item != NULL && item->field_00 != 0) {
+        if (item != NULL && item->mBits != 0) {
             bool isKeep = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "item_keep",
                                           item->mWord.mId) == 1;
             if (isKeep && getGameFlag(FLAG_GAME_CLEAR) == 0)
@@ -717,7 +717,7 @@ int CEquipChange::RunMainFlow() {
     default: break;
     }
     CItemData* item = CItem_kindPtr((u8)cat, id);
-    if (item != 0 && item->field_00 != 0) {
+    if (item != 0 && item->mBits != 0) {
         CItemImpl* inst = CItem_initItemImplInstances(item);
         inst->setSlotGemId(item, (u8)gem, -1);
     }
@@ -805,8 +805,8 @@ int CEquipChange::GetEquippedResId(u32 param) {
         default: return 0;
         }
         // tail duplicated per branch in retail (.L_80205894 / .L_80205960)
-        if (item != NULL && item->field_00 != 0)
-            return item->field_00 >> 20;
+        if (item != NULL && item->mBits != 0)
+            return item->mBits >> 20;
     } else {
         // box gate closed - key off the cursor-run flag mCursor
         cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry(getPartyPcId(mPartyIndex));
@@ -822,8 +822,8 @@ int CEquipChange::GetEquippedResId(u32 param) {
         case 11: item = CItem_kindPtr(8, obj->equip.items[4]); break;
         default: return 0;
         }
-        if (item != NULL && item->field_00 != 0)
-            return item->field_00 >> 20;
+        if (item != NULL && item->mBits != 0)
+            return item->mBits >> 20;
     }
     return 0;
 }
@@ -1261,7 +1261,7 @@ CItemData* CEquipChange::ResolveEquipItem() {
     case 8: id = obj->equip.items[4]; break;
     }
     CItemData* item = CItem_kindPtr((u8)cat, id);
-    if (item != NULL && item->field_00 != 0) {
+    if (item != NULL && item->mBits != 0) {
         CItemRec* rec = CItem_initItemImplInstances(item)->getSlotGem(item, (u8)gem);
         if (rec != NULL && rec->mSlot.lo == 0) {
             // Socketed gem from the inventory.

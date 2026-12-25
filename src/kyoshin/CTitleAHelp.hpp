@@ -12,14 +12,14 @@ class CTitleAHelp : public IWorkEvent {
 public:
     CTitleAHelp(char*, u8);
     virtual ~CTitleAHelp();
-    void CTitleAHelp_load();
+    void load();
     void updateHelp();
     void drawHelp(nw4r::lyt::DrawInfo*);
     void teardown();
     int isInitialized();
     int isActive();  // callers test r3 with cmpwi (no u8 mask)
-    int func_801C4124();  // retail callers test r3 with cmpwi (no u8 mask)
-    void func_801C412C();
+    int isIdle();  // retail callers test r3 with cmpwi (no u8 mask)
+    void beginOpen();
     void beginClose();
     void reopenFromClose();
     void markReplayClose();
@@ -37,19 +37,28 @@ public:
     void stepHiddenAnim();
     virtual bool OnFileEvent(CEventFile* pEventFile) override;
 
-    CLayoutRegion unk4;
-    CFileHandle* mFileHandle;                             //0x14
-    nw4r::lyt::ArcResourceAccessor* mArcResourceAccessor; //0x18
-    nw4r::lyt::Layout* mLayout;                           //0x1c
-    nw4r::lyt::AnimTransform* mAnimTrans20;
-    nw4r::lyt::AnimTransform* mAnimTrans24;
-    u8 unk28;
-    s32 unk2c;
-    char* mName; //0x30
-    u8 unk34;
-    u8 unk35;
-    u8 unk36;
-    u8 unk37;
+    CLayoutRegion mMemRegion;
+    CFileHandle* mFileHandle;
+    nw4r::lyt::ArcResourceAccessor* mArcResourceAccessor;
+    nw4r::lyt::Layout* mLayout;
+    nw4r::lyt::AnimTransform* mAnimIn; // "_in"
+    nw4r::lyt::AnimTransform* mAnimChange; // "_change"
+    u8 mLoaded;
+    s32 mState; // a State
+    char* mName; // the title
+    u8 mHelpId; // row of the key help shown
+    u8 mReady;
+    u8 mIdle; // no animation runs
+    u8 mReplaying; // opens again once it is closed (name-guess)
+    // Named after the animation that runs (name-guess).
+    enum State {
+        TITLE_HELP_CLOSED = 0,
+        TITLE_HELP_IN = 1,
+        TITLE_HELP_CHANGE = 2,
+        TITLE_HELP_OPEN = 3,
+        TITLE_HELP_CHANGE_BACK = 4,
+        TITLE_HELP_OUT = 5
+    };
     CTitleAHelp();
 };
 

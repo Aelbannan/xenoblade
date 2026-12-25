@@ -31,14 +31,14 @@ public:
     /* 0x50 */ CModelDispMakeCrystal mModelDisp;    // sizeof 0x2DD8
     /* 0x2E28 */ CMCCrystalBox mCrystalBox;         // sizeof 0x1508
     /* 0x4330 */ CLoad mLoad;                       // sizeof 0x30
-    /* 0x4360 */ u8 field_4360;
-    /* 0x4361 */ u8 field_4361;
+    /* 0x4360 */ u8 mState;
+    /* 0x4361 */ u8 mFinished;
 
     enum State {
         MAKE_CRYSTAL_STATE_DISMISS = 0,
         MAKE_CRYSTAL_STATE_IDLE = 1,
         MAKE_CRYSTAL_STATE_BOX_SELECT = 2,
-        MAKE_CRYSTAL_STATE_FLAG4361 = 3,
+        MAKE_CRYSTAL_STATE_FINISH = 3,
         MAKE_CRYSTAL_STATE_BANNER_CLOSE = 4,
         MAKE_CRYSTAL_STATE_BOX_CHARGE = 5,
         MAKE_CRYSTAL_STATE_BANNER_REOPEN = 6,
@@ -53,12 +53,12 @@ public:
     void mkCrystalBuildWin();
     void mkCrystalTeardown();
     void mkCrystalTick();
-    u32 mkCrystalGetFlag4361();
+    u32 isFinished();
     CScn* getScene();
     void mkCrystalDismissToState1();
     void mkCrystalToState2Idle();
     void mkCrystalToState3Box();
-    void mkCrystalSetFlag4361();
+    void mkCrystalFinish();
     void mkCrystalToState5Banner();
     void mkCrystalToState6Box();
     void mkCrystalToState2Banner();

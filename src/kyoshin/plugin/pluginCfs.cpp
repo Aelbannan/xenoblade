@@ -878,7 +878,7 @@ int equipItem(VMThread* vmThread) {
 
         if (slotRec != NULL) {
             // Same item type already equipped: nothing to do
-            if (itemId >= 0 && itemId != (int)(slotRec->field_00 >> 20)) {
+            if (itemId >= 0 && itemId != (int)(slotRec->mBits >> 20)) {
                 // Item-type probe via the singleton (result discarded)
                 CItem_initItemImplInstances(slotRec)->clear(slotRec);
                 changed = 1;
@@ -957,7 +957,7 @@ int equipWeapon(VMThread* pThread) {
     weaponSlot = charData->getEquipItem(5);
 
     if (weaponSlot != NULL) {
-        if (weaponId != (int)(weaponSlot->field_00 >> 20)) {
+        if (weaponId != (int)(weaponSlot->mBits >> 20)) {
             CItem_initItemImplInstances(weaponSlot)->clear(weaponSlot);
             u32 created;
             s16 slotVal;
@@ -1018,7 +1018,7 @@ int getWeaponSlot(VMThread* vmThread) {
             CItemData* invSlot = CItemBlock_getKindSlot(2, charId, 0);
             // Item-type nibble sits at bits 16-19; reading it unsigned lets
             // MWCC fold shift+mask into a single rotate and emit cmpli.
-            if ((invSlot->field_00 >> 16 & 0xF) == 2) {
+            if ((invSlot->mBits >> 16 & 0xF) == 2) {
                 CItemImpl* inst = CItem_initItemImplInstances(invSlot);
                 itemId = inst->getSlotNum(invSlot) & 0xFFFF;
             }

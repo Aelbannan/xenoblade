@@ -58,10 +58,10 @@ void CMenuShopSell::Init() {
     cf::CfGameManager::setPresentationFlag(true);
 
     mBgTex = CBgTex(0);
-    mBgTex.BgTex_Acquire_3C14();
+    mBgTex.load();
 
     mTitleAHelp = CTitleAHelp(BdatTouchStringCell("MNU_shop", "name", 3), 7);
-    mTitleAHelp.CTitleAHelp_load();
+    mTitleAHelp.load();
 
     mItemBoxGrid = CItemBoxGrid(CItemBoxGrid::ITEM_GRID_SELL, 0, 0, 1);
     mItemBoxGrid.ClearListSlots();
@@ -89,7 +89,7 @@ void CMenuShopSell::Term() {
 
     mScene->removeRenderCB(this);
 
-    mBgTex.BgTex_Release_3D9C();
+    mBgTex.release();
     mTitleAHelp.teardown();
     mItemBoxGrid.UnloadItemBox();
 
@@ -121,7 +121,7 @@ void CMenuShopSell::Move() {
         break;
     }
 
-    mBgTex.BgTex_Tick_3D54();
+    mBgTex.update();
     mItemBoxGrid.UpdateItemBox();
     mTitleAHelp.updateHelp();
 }
@@ -138,7 +138,7 @@ void CMenuShopSell::cbRenderBefore(CScn*) {
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
     SetWideLocAdjust(&drawInfo);
-    mBgTex.BgTex_Draw_3D7C(&drawInfo);
+    mBgTex.draw(&drawInfo);
     mItemBoxGrid.DrawItemBoxGrid(&drawInfo);
     mTitleAHelp.drawHelp(&drawInfo);
 }
@@ -168,9 +168,9 @@ bool CMenuShopSell::isCreated() { return sInstance != nullptr; }
  * ready, run the open sequence (title bar + item grid) and play the open
  * sound, then advance the phase byte at 0x4AC4. */
 void CMenuShopSell::HandlePhase0() {
-    if (mBgTex.BgTex_IsLoaded_3E34() != 0 && mTitleAHelp.isInitialized() != 0 &&
+    if (mBgTex.isLoaded() != 0 && mTitleAHelp.isInitialized() != 0 &&
         mItemBoxGrid.IsItemBoxReady() != 0) {
-        mTitleAHelp.func_801C412C();
+        mTitleAHelp.beginOpen();
         mItemBoxGrid.InitItemDisplay();
         mState = SHOP_SELL_STATE_HANDLE_PHASE1;
         playUISound(0x6d);
@@ -183,7 +183,7 @@ void CMenuShopSell::HandlePhase0() {
 void CMenuShopSell::HandlePhase1() {
     // isIdle called via the int-returning extern declaration (CMenuCollepedia
     // pattern) so the caller compares with cmpi (retail), not a byte mask.
-    if (mTitleAHelp.func_801C4124() != 0 &&
+    if (mTitleAHelp.isIdle() != 0 &&
         mItemBoxGrid.IsIdle() != 0) {
         mState = SHOP_SELL_STATE_HANDLE_PHASE2;
     }
@@ -269,7 +269,7 @@ void CMenuShopSell::HandlePhase2() {
 void CMenuShopSell::HandlePhase3() {
     // isIdle called via the int-returning extern declaration (CMenuCollepedia
     // pattern) so the caller compares with cmpi (retail), not a byte mask.
-    if (mTitleAHelp.func_801C4124() != 0 &&
+    if (mTitleAHelp.isIdle() != 0 &&
         mItemBoxGrid.IsIdle() != 0) {
         mRemoveRequest = 1;
     }

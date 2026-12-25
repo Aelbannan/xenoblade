@@ -60,11 +60,11 @@ void CMenuTutorialList::Init() {
     // implicit operator= copies member by member, then the temporary is
     // destroyed).
     mBgTex = CBgTex(0);
-    mBgTex.BgTex_Acquire_3C14();
+    mBgTex.load();
 
     mTitleAHelp = CTitleAHelp(
         BdatTouchStringCell("MNU_main", "name", 0x23), 0x73);
-    mTitleAHelp.CTitleAHelp_load();
+    mTitleAHelp.load();
 
     mTutorialList = CTutorialList(mChoice);
     mTutorialList.TutorialList_LoadLayoutFiles();
@@ -79,7 +79,7 @@ void CMenuTutorialList::Term() {
 
     mScene->removeRenderCB(this);
 
-    mBgTex.BgTex_Release_3D9C();
+    mBgTex.release();
     mTitleAHelp.teardown();
     mTutorialList.TutorialList_ReleaseResources();
     mTutorial.Tutorial_TeardownTutorial();
@@ -142,7 +142,7 @@ void CMenuTutorialList::Move() {
         break;
     }
 
-    mBgTex.BgTex_Tick_3D54();
+    mBgTex.update();
     mTitleAHelp.updateHelp();
     mTutorialList.TutorialList_UpdatePerFrame();
     mTutorial.Tutorial_Move();
@@ -155,7 +155,7 @@ void CMenuTutorialList::cbRenderBefore(CScn*) {
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
     SetWideLocAdjust(&drawInfo);
-    mBgTex.BgTex_Draw_3D7C(&drawInfo);
+    mBgTex.draw(&drawInfo);
     mTutorialList.TutorialList_DrawVisible(&drawInfo);
     mTutorial.Tutorial_DrawLayoutGated(&drawInfo);
     mTitleAHelp.drawHelp(&drawInfo);
@@ -181,10 +181,10 @@ u32 CMenuTutorialList::isCreated() { return sInstance != nullptr; }
 // ready, run the list open sequence (title bar + list) and play the open
 // sound, then advance the phase byte.
 void CMenuTutorialList::PhaseOpenList() {
-    if (mBgTex.BgTex_IsLoaded_3E34() != 0) {
+    if (mBgTex.isLoaded() != 0) {
         if (mTitleAHelp.isInitialized() != 0) {
             if (mTutorialList.TutorialList_IsListVisible() != 0) {
-                mTitleAHelp.func_801C412C();
+                mTitleAHelp.beginOpen();
                 mTutorialList.TutorialList_OpenListInit();
                 mFlag = TUTORIAL_LIST_PHASE_ADVANCE;
                 playUISound(0x6d);
@@ -196,7 +196,7 @@ void CMenuTutorialList::PhaseOpenList() {
 // Phase 1 -> 2 (advance): once the title bar is idle and the list data is
 // ready, move to the next phase.
 void CMenuTutorialList::PhaseAdvance() {
-    if (mTitleAHelp.func_801C4124() != 0) {
+    if (mTitleAHelp.isIdle() != 0) {
         if (mTutorialList.TutorialList_IsInitialized() != 0) {
             mFlag = TUTORIAL_LIST_PHASE_CONFIRM;
         }
@@ -274,7 +274,7 @@ void CMenuTutorialList::PhaseConfirm() {
 // Close: same idle+ready guard as PhaseAdvance, but marks the closing state
 // byte at 0x54 instead of advancing the phase byte.
 void CMenuTutorialList::PhaseClose() {
-    if (mTitleAHelp.func_801C4124() != 0) {
+    if (mTitleAHelp.isIdle() != 0) {
         if (mTutorialList.TutorialList_IsInitialized() != 0) {
             mRemoveRequest = 1;
         }

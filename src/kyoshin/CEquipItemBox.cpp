@@ -76,7 +76,7 @@ void CEquipItemGrid::rebuildEIBGridPage(u8 v, u8 b, u8 hi) {
     u16 id = 0;
     for (; id < total; id++) {
         CItemData* obj = CItem_kindPtr(v, id);
-        if (obj == NULL || obj->field_00 == 0) continue;
+        if (obj == NULL || obj->mBits == 0) continue;
         CEquipItemData* cell = &mItems[count++];
         cell->id = id;
         if (v == 3) {
@@ -87,7 +87,7 @@ void CEquipItemGrid::rebuildEIBGridPage(u8 v, u8 b, u8 hi) {
                 u16 slotCount = CItemBlock_countKindSlots(slotCat);
                 for (u16 m = 0; m < slotCount; m++) {
                     CItemData* equip = CItem_kindPtr(slotCat, m);
-                    if (equip != NULL && equip->field_00 != 0) {
+                    if (equip != NULL && equip->mBits != 0) {
                         int numSlots = CItem_initItemImplInstances(equip)->getSlotNum(equip);
                         for (u8 p = 0; p < numSlots; p++) {
                             s16 gemId = CItem_initItemImplInstances(equip)->getSlotGemId(equip, p);
@@ -152,12 +152,12 @@ void CEquipItemGrid::rebuildEIBGridPage(u8 v, u8 b, u8 hi) {
                 } else {
                     sprintf(buf, "pc%d", b);
                 }
-                if (BdatGetU8Direct(table, buf, BdatGetItemId(obj->field_00 >> 20)) != 0) cell->mEquipable = 1;
-                if (v == 2 && b == 0xb && (obj->field_00 >> 20) == 0x4c) cell->mEquipable = 1;
+                if (BdatGetU8Direct(table, buf, BdatGetItemId(obj->mBits >> 20)) != 0) cell->mEquipable = 1;
+                if (v == 2 && b == 0xb && (obj->mBits >> 20) == 0x4c) cell->mEquipable = 1;
                 if (v != 2) {
                     // Heavy and medium armor need their equip skill.
                     BdatHeader* armors = ::cf::CfBdat::spItmEquipListFileData;
-                    u8 armType = BdatGetU8Direct(armors, "arm_type", BdatGetItemId(obj->field_00 >> 20));
+                    u8 armType = BdatGetU8Direct(armors, "arm_type", BdatGetItemId(obj->mBits >> 20));
                     cf::CActorParamStatusTable* status = &CtrlObjectParam_GetCharEntry(b)->mStatusTable;
                     if (armType == 3) {
                         if (!status->TestBit(0x85)) cell->mEquipable = 0;
@@ -185,7 +185,7 @@ void CEquipItemGrid::rebuildEIBGridPage(u8 v, u8 b, u8 hi) {
                 }
             }
         }
-        cell->mKeep = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "item_keep", obj->field_00 >> 20) == 1 ? 1 : 0;
+        cell->mKeep = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "item_keep", obj->mBits >> 20) == 1 ? 1 : 0;
         if (getGameFlag(FLAG_GAME_CLEAR)) cell->mKeep = 0;
     }
     // Page count = items / 30 rounded up, at least one page.
@@ -284,7 +284,7 @@ CItemData* CEquipItemGrid::getEIBItemObj(u16 index) {
     u16 offset = idx * 0x1e + index;
     if (offset < count) {
         CItemData* obj = CItem_kindPtr(cat, mItems[offset].id);
-        if (obj && obj->field_00) {
+        if (obj && obj->mBits) {
             return obj;
         }
     }
@@ -301,7 +301,7 @@ s8 CEquipItemGrid::chkEIBEquip(u16 param) {
     if (offset < count) {
         CEquipItemData* item = &mItems[offset];
         CItemData* obj = CItem_kindPtr(cat, item->id);
-        if (obj != 0 && obj->field_00 != 0) {
+        if (obj != 0 && obj->mBits != 0) {
             int cat = this->cat;
             switch (cat) {
             case 2:
@@ -408,7 +408,7 @@ char* CEquipItemGrid::fmtEIBItemName(u32 param) {
     if (offset < count) {
         CItemData* obj = CItem_kindPtr(cat, mItems[offset].id);
         if (obj != 0) {
-            if (obj->field_00 != 0) {
+            if (obj->mBits != 0) {
                 sprintf(&mCellName[0], "%s",
                         CItem_initItemImplInstances(obj)->getName(obj));
                 if (cat == 3) {
@@ -627,7 +627,7 @@ u32 CEquipItemGrid::calcEIBCountKey(CItemData* item) {
 // "money" and sortEIBBySkillCategory's "category". Sort key over the item's rank type
 // and its gem-slot count.
 u32 CEquipItemGrid::getEIBJewelKey(CItemData* item) {
-    u32 word = item->field_00;
+    u32 word = item->mBits;
     u8 rank = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "rankType", word >> 20);
     u8 slots = BdatGetU8Direct(::cf::CfBdat::spItmEquipListFileData, "jwl_slot", BdatGetItemId(word >> 20));
     return rank * 10 + slots;
@@ -675,8 +675,8 @@ void CEquipItemGrid::sortEIBGridByCat(u32 cat) {
                 }
             } else {
                 // Default: ascending item id.
-                kindB = objB->field_00 >> 20;
-                int idA = BdatGetItemId(objA->field_00 >> 20);
+                kindB = objB->mBits >> 20;
+                int idA = BdatGetItemId(objA->mBits >> 20);
                 if (idA > BdatGetItemId(kindB)) {
                     swapEIBCells(*a, *b);
                     swapped = 1;
@@ -927,9 +927,9 @@ void CEquipItemGrid::sortEIBByAttLev() {
             CItemData* objA = CItem_kindPtr(cat, a->id);
             CItemData* objB = CItem_kindPtr(cat, b->id);
             wpn = ::cf::CfBdat::spItmWpnListFileData;
-            u8 levA = BdatGetU8Direct(wpn, "att_lev", BdatGetItemId(objA->field_00 >> 20));
+            u8 levA = BdatGetU8Direct(wpn, "att_lev", BdatGetItemId(objA->mBits >> 20));
             wpn = ::cf::CfBdat::spItmWpnListFileData;
-            u8 levB = BdatGetU8Direct(wpn, "att_lev", BdatGetItemId(objB->field_00 >> 20));
+            u8 levB = BdatGetU8Direct(wpn, "att_lev", BdatGetItemId(objB->mBits >> 20));
             if (levA < levB) {
                 swapEIBCells(*a, *b);
                 swapped = 1;
@@ -950,9 +950,9 @@ void CEquipItemGrid::sortEIBByGrdRate() {
             CItemData* objA = CItem_kindPtr(cat, a->id);
             CItemData* objB = CItem_kindPtr(cat, b->id);
             wpn = ::cf::CfBdat::spItmWpnListFileData;
-            u8 levA = BdatGetU8Direct(wpn, "grd_rate", BdatGetItemId(objA->field_00 >> 20));
+            u8 levA = BdatGetU8Direct(wpn, "grd_rate", BdatGetItemId(objA->mBits >> 20));
             wpn = ::cf::CfBdat::spItmWpnListFileData;
-            u8 levB = BdatGetU8Direct(wpn, "grd_rate", BdatGetItemId(objB->field_00 >> 20));
+            u8 levB = BdatGetU8Direct(wpn, "grd_rate", BdatGetItemId(objB->mBits >> 20));
             if (levA < levB) {
                 swapEIBCells(*a, *b);
                 swapped = 1;
@@ -971,8 +971,8 @@ void CEquipItemGrid::sortEIBByArmPhy() {
             CEquipItemData* b = &mItems[j + 1];
             CItemData* objA = CItem_kindPtr(cat, a->id);
             CItemData* objB = CItem_kindPtr(cat, b->id);
-            u16 kindA = BdatGetItemId(objA->field_00 >> 20);
-            u16 kindB = BdatGetItemId(objB->field_00 >> 20);
+            u16 kindA = BdatGetItemId(objA->mBits >> 20);
+            u16 kindB = BdatGetItemId(objB->mBits >> 20);
             u8 valA = BdatGetU8Direct(::cf::CfBdat::spItmEquipListFileData, "arm_phy", kindA);
             u8 valB = BdatGetU8Direct(::cf::CfBdat::spItmEquipListFileData, "arm_phy", kindB);
             if (valA < valB) {
@@ -993,8 +993,8 @@ void CEquipItemGrid::sortEIBByArmEth() {
             CEquipItemData* b = &mItems[j + 1];
             CItemData* objA = CItem_kindPtr(cat, a->id);
             CItemData* objB = CItem_kindPtr(cat, b->id);
-            u16 kindA = BdatGetItemId(objA->field_00 >> 20);
-            u16 kindB = BdatGetItemId(objB->field_00 >> 20);
+            u16 kindA = BdatGetItemId(objA->mBits >> 20);
+            u16 kindB = BdatGetItemId(objB->mBits >> 20);
             u8 valA = BdatGetU8Direct(::cf::CfBdat::spItmEquipListFileData, "arm_eth", kindA);
             u8 valB = BdatGetU8Direct(::cf::CfBdat::spItmEquipListFileData, "arm_eth", kindB);
             if (valA < valB) {
@@ -1016,8 +1016,8 @@ void CEquipItemGrid::sortEIBByArmType(int key) {
             CEquipItemData* b = &mItems[j + 1];
             CItemData* objA = CItem_kindPtr(cat, a->id);
             CItemData* objB = CItem_kindPtr(cat, b->id);
-            u16 kindA = BdatGetItemId(objA->field_00 >> 20);
-            u16 kindB = BdatGetItemId(objB->field_00 >> 20);
+            u16 kindA = BdatGetItemId(objA->mBits >> 20);
+            u16 kindB = BdatGetItemId(objB->mBits >> 20);
             u8 valA = BdatGetU8Direct(::cf::CfBdat::spItmEquipListFileData, "arm_type", kindA);
             u8 valB = BdatGetU8Direct(::cf::CfBdat::spItmEquipListFileData, "arm_type", kindB);
             u32 eqA = (valA == key);
@@ -1040,8 +1040,8 @@ void CEquipItemGrid::sortEIBByEvaRate() {
             CEquipItemData* b = &mItems[j + 1];
             CItemData* objA = CItem_kindPtr(cat, a->id);
             CItemData* objB = CItem_kindPtr(cat, b->id);
-            u16 kindA = BdatGetItemId(objA->field_00 >> 20);
-            u16 kindB = BdatGetItemId(objB->field_00 >> 20);
+            u16 kindA = BdatGetItemId(objA->mBits >> 20);
+            u16 kindB = BdatGetItemId(objB->mBits >> 20);
             u8 valA = BdatGetU8Direct(::cf::CfBdat::spItmEquipListFileData, "eva_rate", kindA);
             u8 valB = BdatGetU8Direct(::cf::CfBdat::spItmEquipListFileData, "eva_rate", kindB);
             if (valA > valB) {
@@ -1082,7 +1082,7 @@ void CEquipItemGrid::sortEIBByVf90() {
 // clamp the result at 999. All FP math is single precision: the (f32) casts
 // make MWCC emit its own 0x4330/lfd/fsubs s32->f32 magic.
 double CEquipItemGrid::getEIBProgress(CItemData* item) {
-    u32 word = item->field_00;
+    u32 word = item->mBits;
     BdatHeader* g = ::cf::CfBdat::spItmWpnListFileData;
     u16 kind = BdatGetItemId(word >> 20);
     u16 result = BdatGetU16Direct(g, "dmg_hi", kind);
@@ -1114,7 +1114,7 @@ u32 CEquipItemGrid::hasEIBSlotFlag(CItemData* item) {
 // Name-table scan: build a 1..10 name key, look it up; the hit index is the
 // result. A miss falls back to 0xB when the kind is at most 0x4C, else 0.
 u8 CEquipItemGrid::getEIBNameKey(CItemData* item) {
-    u32 word = item->field_00;
+    u32 word = item->mBits;
     BdatHeader* v = ::cf::CfBdat::spItmWpnListFileData;
     u16 kind = BdatGetItemId(word >> 20);
     for (u8 i = 1; i <= 10; i++) {
@@ -1323,7 +1323,7 @@ void CEquipItemBox::updateEIBBox() {
             eibSysWin1Done();
             break;
         case EIB_STATE_WAIT_SYSWIN1:
-            if (mSysWin1.isActive() != 0) {
+            if (mSysWin1.isIdle() != 0) {
                 mState = EIB_STATE_ACTIVE;
             }
             break;
@@ -1469,7 +1469,7 @@ void CEquipItemBox::eibNavLeft() {
 
     if (mSysWin1.isOpened() != 0) {
         // Syswin1 active: decrement page, wrap, rebuild cursor
-        if (mSysWin1.isActive() == 0) return;
+        if (mSysWin1.isIdle() == 0) return;
         mSysWinChoice--;
         if (mSysWinChoice < 0) mSysWinChoice = 1;
         updateEIBCursorPos();
@@ -1522,7 +1522,7 @@ void CEquipItemBox::eibNavLeft() {
 void CEquipItemBox::eibNavDown() {
     if (mSysWin2.isOpened() != 0) return;
     if (mSysWin1.isOpened() != 0) {
-        if (mSysWin1.isActive() != 0) {
+        if (mSysWin1.isIdle() != 0) {
             mSysWinChoice++;
             if (mSysWinChoice > 1) mSysWinChoice = 0;
             updateEIBCursorPos();
@@ -1748,7 +1748,7 @@ void CEquipItemBox::eibConfirmSort() {
 void CEquipItemBox::eibHandleSubPage(int param) {
     if (mState != EIB_STATE_ACTIVE) return;
     if (mSysWin1.isOpened() != 0) {
-        if (mSysWin1.isActive() != 0) {
+        if (mSysWin1.isIdle() != 0) {
             mState = EIB_STATE_WAIT_SYSWIN1;
             mSysWin1.advancePhase3();
             mSelectCur.SetVisible(0);
@@ -1758,7 +1758,7 @@ void CEquipItemBox::eibHandleSubPage(int param) {
         return;
     }
     if (mSysWin2.isOpened() != 0) {
-        if (mSysWin2.isActive() != 0) {
+        if (mSysWin2.isIdle() != 0) {
             mSysWin2.advancePhase3();
         }
         return;
@@ -1795,7 +1795,7 @@ void CEquipItemBox::handleEIBConfirm() {
     if (mState != EIB_STATE_ACTIVE) return;
     if (mInSlotSelect != 0) return;
     if (mSysWin1.isOpened() != 0) {
-        if (mSysWin1.isActive() == 0) return;
+        if (mSysWin1.isIdle() == 0) return;
         mState = EIB_STATE_WAIT_SYSWIN1;
         mSysWin1.advancePhase3();
         mSelectCur.SetVisible(0);
@@ -1975,7 +1975,7 @@ void CEquipItemBox::handleEIBConfirm() {
                         break;
                     }
                     CItemData* piece = CItem_kindPtr(cat, pieceId);
-                    if (piece != 0 && piece->field_00 != 0) {
+                    if (piece != 0 && piece->mBits != 0) {
                         CItem_initItemImplInstances(piece)->setSlotGemId(piece, gemSlot, itemId);
                     }
                     playUISound(20);
@@ -2036,7 +2036,7 @@ void CEquipItemBox::handleEIBConfirm() {
                 break;
             }
             CItemData* piece = CItem_kindPtr(cat, pieceId);
-            if (piece != 0 && piece->field_00 != 0) {
+            if (piece != 0 && piece->mBits != 0) {
                 CItem_initItemImplInstances(piece)->setSlotGemId(piece, gemSlot, itemId);
             }
             playUISound(20);
@@ -2074,7 +2074,7 @@ void CEquipItemBox::handleEIBConfirm() {
 // Advance page-2 system-window state while it is visible and active.
 void CEquipItemBox::stepEIBSysWin2() {
     if (mInSlotSelect != 0 && mSysWin2.isOpened() != 0
-        && mSysWin2.isActive() != 0) {
+        && mSysWin2.isIdle() != 0) {
         mSysWin2.advancePhase3();
     }
 }
@@ -2165,7 +2165,7 @@ void CEquipItemBox::handleEIBNamePane() {
         if (mInSlotSelect != 0) {
             // Name pane up: close the sub-window or commit its selection.
             if (mSysWin2.isOpened() != 0) {
-                if (mSysWin2.isActive() != 0) {
+                if (mSysWin2.isIdle() != 0) {
                     mSysWin2.advancePhase3();
                 }
                 return;
@@ -2248,9 +2248,9 @@ int CEquipItemBox::isEIBSelectBlocked() {
         if (id != -1) {
             item = CItem_kindPtr(mTabCategories[mTabIndex], id);
         }
-        if (item != 0 && item->field_00 != 0) {
+        if (item != 0 && item->mBits != 0) {
             bool keep = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData,
-                                        "item_keep", item->field_00 >> 20) == 1;
+                                        "item_keep", item->mBits >> 20) == 1;
             if (keep && getGameFlag(FLAG_GAME_CLEAR) == 0) {
                 mIsEquipKept = 1;
                 return 0;
@@ -2307,7 +2307,7 @@ u32 CEquipItemBox::findEIBEquipSlot() {
         if (item == -1) continue;
         CItemData* obj = CItem_kindPtr(slots[e].cat, item);
         if (obj == 0) continue;
-        if (obj->field_00 == 0) continue;
+        if (obj->mBits == 0) continue;
         u8 count = (u8)CItem_initItemImplInstances(obj)->getSlotNum(obj);
         for (u8 i = 0; i < count; i++) {
             int slot = (s16)CItem_initItemImplInstances(obj)
@@ -2436,7 +2436,7 @@ void CEquipItemBox::eibCloseAnim() {
 
 // When the first system window is active, switch page-cursor state and refresh.
 void CEquipItemBox::eibSysWin1Done() {
-    if (mSysWin1.isActive() != 0) {
+    if (mSysWin1.isIdle() != 0) {
         mState = EIB_STATE_ACTIVE;
         mSelectCur.SetVisible(1);
         updateEIBCursorPos();
@@ -2460,7 +2460,7 @@ void CEquipItemBox::bindEIBCellTexture(u16 kind, CItemData* itemPtr,
     char buf[0x20];
     CItemData* obj = itemPtr != 0 ? itemPtr : 0;
     void* res = 0;
-    if (obj != 0 && (((obj)->field_00 >> 16) & 0xF) == 3) {
+    if (obj != 0 && (((obj)->mBits >> 16) & 0xF) == 3) {
         // Gem items: the attribute type picks a fixed gem texture.
         char* name = 0;
         u16 id = CItem_initItemImplInstances(obj)->getSkillId(obj);
@@ -2518,7 +2518,7 @@ void CEquipItemBox::bindEIBCellIcon(u16 kind, CItemData* item, u8 i) {
     CItemData* obj = item != 0 ? item : 0;
     void* res = 0;
     if (obj != 0) {
-        if ((((obj)->field_00 >> 16) & 0xF) == 3) {
+        if ((((obj)->mBits >> 16) & 0xF) == 3) {
             char* name = 0;
             u16 id =
                 obj->getRank();
@@ -2542,7 +2542,7 @@ void CEquipItemBox::bindEIBCellIcon(u16 kind, CItemData* item, u8 i) {
             int check = obj->IsKind9State2();
             if (check == 0) {
                 int flag = 0;
-                if ((((obj)->field_00 >> 16) & 0xF) == 9 &&
+                if ((((obj)->mBits >> 16) & 0xF) == 9 &&
                     (((u32)(obj)->field_07) & 3) == 1) {
                     flag = 1;
                 }
@@ -2605,10 +2605,10 @@ void CEquipItemBox::refreshEIBCellText(s8 v,
     char bufName[0x20];
     char bufText[0x20];
     // Retail evaluates the null check before any buffer setup, but defers
-    // the item->field_00 load until after the name sprintf.
+    // the item->mBits load until after the name sprintf.
     CItemData* p = (item != 0) ? item : 0;
     sprintf(bufName, "txt_num%02d", i + 1);
-    u8 kind = (p != 0) ? ((p->field_00 >> 16) & 0xF) : 0;
+    u8 kind = (p != 0) ? ((p->mBits >> 16) & 0xF) : 0;
     if (kind == 3 || kind == 9) {
         CItemImpl* impl = CItem_initItemImplInstances(p);
         u32 n = impl->getRank(p);
@@ -3370,7 +3370,7 @@ void CEquipItemBox::rebuildEIBKind3Page(u16 kind, CItemData* item) {
 void CEquipItemBox::rebuildEIBKind2Cells(u16 id, CItemData* equip) {
     const CItemData* piece = equip;
     if (piece == NULL) return;
-    if (piece->field_00 == 0) return;
+    if (piece->mBits == 0) return;
     int count = piece->getGemSlotNum();
     for (u8 i = 0; i < 3; i++) {
         char text[0x20];
@@ -3563,7 +3563,7 @@ int CEquipItemBox::useEIBSelectedItem() {
                             u16 n = CItemBlock_countKindSlots(cat);
                             for (u16 j = 0; j < n; j++) {
                                 CItemData* piece = CItem_kindPtr(cat, j);
-                                if (piece != 0 && piece->field_00 != 0) {
+                                if (piece != 0 && piece->mBits != 0) {
                                     u8 slots = CItem_initItemImplInstances(piece)->getSlotNum(piece);
                                     for (u8 k = 0; k < slots; k++) {
                                         s16 gem = CItem_initItemImplInstances(piece)->getSlotGemId(piece, k);
@@ -3612,7 +3612,7 @@ int CEquipItemBox::useEIBSelectedItem() {
                 u16 n = CItemBlock_countKindSlots(cat);
                 for (u16 j = 0; j < n; j++) {
                     CItemData* piece = CItem_kindPtr(cat, j);
-                    if (piece != 0 && piece->field_00 != 0) {
+                    if (piece != 0 && piece->mBits != 0) {
                         u8 slots = CItem_initItemImplInstances(piece)->getSlotNum(piece);
                         for (u8 k = 0; k < slots; k++) {
                             s16 gem = CItem_initItemImplInstances(piece)->getSlotGemId(piece, k);

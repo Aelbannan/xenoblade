@@ -47,7 +47,7 @@ void CMCGetItemList::set(u16 type, CItemData* list, u8 num) {
     for (u16 i = 0; i < entryCount; i++) {
         CItemData* e = &mItems[(u16)i];
         if (e != 0) {
-            if (mItemType == (int)((e->field_00 >> 16) & 0xF)) {
+            if (mItemType == (int)((e->mBits >> 16) & 0xF)) {
                 u16 c = mCount;
                 mCount = c + 1;
                 mIndices[c].value = i;
@@ -84,7 +84,7 @@ u16 CMCGetItemList::getItemId(u32 index) {
         s16 off = mIndices[idx].value;
         CItemData* p = base + off;
         if (p != 0) {
-            return p->field_00 >> 20;
+            return p->mBits >> 20;
         }
     }
     return 0;
@@ -155,7 +155,7 @@ char* CMCGetItemList::getComment(u16 index) {
         char* s = BdatTouchStringCell("MNU_item", "name", 0x9c);
         mComment.format("%s", s);
     } else {
-    u16 itemId = p->field_00 >> 20;
+    u16 itemId = p->mBits >> 20;
     if (mItemType == 3) {
         // Gem: the skill caption's "$1"/"$2" tags expand to the gem's value
         // and its rank's percent column.
@@ -525,7 +525,7 @@ void CMCGetItemBox::prevPage() {
 // Closes the help window, or leaves the details for the item list.
 void CMCGetItemBox::cancel() {
     if (mSysWin.isOpened() != 0) {
-        if (mSysWin.isActive() != 0) {
+        if (mSysWin.isIdle() != 0) {
             mSysWin.advancePhase3();
             mInfoCursor.SetVisible(1);
         }
@@ -541,7 +541,7 @@ void CMCGetItemBox::cancel() {
 
 void CMCGetItemBox::closeSysWin() {
     if (mSysWin.isOpened() == 0) return;
-    if (mSysWin.isActive() == 0) return;
+    if (mSysWin.isIdle() == 0) return;
     mSysWin.advancePhase3();
     mInfoCursor.SetVisible(1);
 }
@@ -574,7 +574,7 @@ void CMCGetItemBox::setButtonCursorVisible(u8 visible) {
 void CMCGetItemBox::inspect() {
     if (mInInfo != 0) {
         if (mSysWin.isOpened() != 0) {
-            if (mSysWin.isActive() != 0) {
+            if (mSysWin.isIdle() != 0) {
                 mSysWin.advancePhase3();
                 mInfoCursor.SetVisible(1);
             }
@@ -673,7 +673,7 @@ void CMCGetItemBox::setIconBase(u32 idx, CItemData* entry, u8 n) {
     CItemData* e = entry != 0 ? entry : 0;
     TPLPalette* h = 0;
     if (e != 0) {
-        u32 type = (e->field_00 >> 16) & 0xF;
+        u32 type = (e->mBits >> 16) & 0xF;
         if (type == 3) {
             char* name = 0;
             CItemImpl* inst = CItem_initItemImplInstances(e);
@@ -751,7 +751,7 @@ void CMCGetItemBox::setIcon(u32 idx, CItemData* entry, u8 n) {
     CItemData* e = entry != 0 ? entry : 0;
     TPLPalette* h = 0;
     if (e != 0) {
-        u32 type = (e->field_00 >> 16) & 0xF;
+        u32 type = (e->mBits >> 16) & 0xF;
         if (type == 3) {
             char* name = 0;
             CItemImpl* inst = CItem_initItemImplInstances(e);
@@ -772,7 +772,7 @@ void CMCGetItemBox::setIcon(u32 idx, CItemData* entry, u8 n) {
             if ((u16)inst->isCylinder(e) == 0) {
                 do {
                     if (e->IsKind9State2() == 0) {
-                        u32 ex = (e->field_00 >> 16) & 0xF;
+                        u32 ex = (e->mBits >> 16) & 0xF;
                         int f = 0;
                         if (ex == 9 && ((u32)(e->field_07 & 3)) == 1) f = 1;
                         if (f == 0 && ex != 9) break;

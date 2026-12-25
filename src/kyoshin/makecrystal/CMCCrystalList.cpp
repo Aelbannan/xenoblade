@@ -1,6 +1,3 @@
-// Auto-scaffolded catalog TU for kyoshin/makecrystal/CMCCrystalList
-// Replace stubs with high-level C/C++ during decomp.
-
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/makecrystal/CMCCrystalList.hpp"
 
@@ -33,15 +30,15 @@ CMCCrystalList::CMCCrystalList()
     mArcResAccessor = nullptr;
     mArcResAccessor2 = nullptr;
     mLayout = nullptr;
-    mAnimTrans1 = nullptr;
-    mAnimTrans2 = nullptr;
-    mAnimTrans3 = nullptr;
-    mAnimTrans4 = nullptr;
-    mAnimRes5 = nullptr;
-    mState = 0;
-    mStateIdx = CRYSTAL_LIST_STATE_IDLE;
-    mDataFlag = 0;
-    mIsActive = 1;
+    mAnimIn = nullptr;
+    mAnimInfoIn = nullptr;
+    mAnimBlIn = nullptr;
+    mAnimDrop = nullptr;
+    mAnimHeat = nullptr;
+    mLoaded = 0;
+    mState = CRYSTAL_LIST_STATE_CLOSED;
+    mReady = 0;
+    mIdle = 1;
     for (u8 i = 0; i < 8; i++) {
         mSlotStates[i] = 0;
     }
@@ -53,33 +50,33 @@ CMCCrystalList::CMCCrystalList()
 CMCCrystalList::~CMCCrystalList() {}
 
 // Retail 0x80222848: start async loads of the crystal-list layout archive
-// (root name) and its secondary archive (+0x1a), then clear mDataFlag.
+// (root name) and its secondary archive (+0x1a), then clear mReady.
 void CMCCrystalList::crystalListLoadFiles()
 {
     mFileHandle1 = CDeviceFile::readFile(
         mtl::MemManager::getHandleMEM2(), "menu/jp/MCCrystalList.arc", this, 0, 0);
     mFileHandle2 = CDeviceFile::readFile(
         mtl::MemManager::getHandleMEM2(), "menu/jp/tpl/CrystalIcon.arc", this, 0, 0);
-    mDataFlag = 0;
+    mReady = 0;
 }
 
-// Retail 0x802246F8: state-machine dispatcher. When mState != 0, dispatch on
-// mStateIdx (1..8) to the per-state animation handlers, then re-animate the
+// Retail 0x802246F8: state-machine dispatcher. When mLoaded != 0, dispatch on
+// mState (1..8) to the per-state animation handlers, then re-animate the
 // layout (virtual Animate at vtable+0x38, r4 = 0 option). Index 0 (idle) and
 // out-of-range values fall straight through to the same Animate tail.
 void CMCCrystalList::crystalListDispatch()
 {
-    if (mState != 0) {
-        switch (mStateIdx) {
-        case CMCCrystalList::CRYSTAL_LIST_STATE_IDLE: break;
-        case CMCCrystalList::CRYSTAL_LIST_STATE_WAIT_ANIM1: crystalListWaitAnim1To2(); break;
-        case CMCCrystalList::CRYSTAL_LIST_STATE_WAIT_ANIM2: crystalListWaitAnim2To3(); break;
-        case CMCCrystalList::CRYSTAL_LIST_STATE_POLL_SLOTS: crystalListPollSlots(); break;
-        case CMCCrystalList::CRYSTAL_LIST_STATE_REWIND_ANIM2: crystalListRewindAnim2To5(); break;
-        case CMCCrystalList::CRYSTAL_LIST_STATE_REWIND_ANIM1: crystalListRewindAnim1To0(); break;
-        case CMCCrystalList::CRYSTAL_LIST_STATE_WAIT_ANIM3: crystalListWaitAnim3To3(); break;
-        case CMCCrystalList::CRYSTAL_LIST_STATE_REWIND_ANIM3: crystalListRewindAnim3To3(); break;
-        case CMCCrystalList::CRYSTAL_LIST_STATE_WAIT_ANIM4: crystalListWaitAnim4To3(); break;
+    if (mLoaded != 0) {
+        switch (mState) {
+        case CMCCrystalList::CRYSTAL_LIST_STATE_CLOSED: break;
+        case CMCCrystalList::CRYSTAL_LIST_STATE_IN: crystalListStepIn(); break;
+        case CMCCrystalList::CRYSTAL_LIST_STATE_INFO_IN: crystalListStepInfoIn(); break;
+        case CMCCrystalList::CRYSTAL_LIST_STATE_OPEN: crystalListPollSlots(); break;
+        case CMCCrystalList::CRYSTAL_LIST_STATE_INFO_OUT: crystalListStepInfoOut(); break;
+        case CMCCrystalList::CRYSTAL_LIST_STATE_OUT: crystalListStepOut(); break;
+        case CMCCrystalList::CRYSTAL_LIST_STATE_BL_IN: crystalListStepBlIn(); break;
+        case CMCCrystalList::CRYSTAL_LIST_STATE_BL_OUT: crystalListStepBlOut(); break;
+        case CMCCrystalList::CRYSTAL_LIST_STATE_DROP: crystalListStepDrop(); break;
         }
         mLayout->Animate(0);
     }
@@ -89,7 +86,7 @@ namespace nw4r { namespace lyt { class DrawInfo; } }
 
 void CMCCrystalList::crystalListDrawIfActive(nw4r::lyt::DrawInfo* drawInfo)
 {
-    if (mState != 0) {
+    if (mLoaded != 0) {
         drawLayout(mLayout, drawInfo, 0, 1);
     }
 }
@@ -98,13 +95,13 @@ void CMCCrystalList::crystalListDrawIfActive(nw4r::lyt::DrawInfo* drawInfo)
 void CMCCrystalList::crystalListTerm() {
     closeFileHandle(&mFileHandle1);
     closeFileHandle(&mFileHandle2);
-    mState = 0;
+    mLoaded = 0;
     if (mLayout != nullptr) {
         mLayout->UnbindAllAnimation();
     }
-    if (mAnimRes5 != nullptr) {
-        delete mAnimRes5;
-        mAnimRes5 = nullptr;
+    if (mAnimHeat != nullptr) {
+        delete mAnimHeat;
+        mAnimHeat = nullptr;
     }
     if (mLayout != nullptr) {
         delete mLayout;
@@ -119,52 +116,52 @@ void CMCCrystalList::crystalListTerm() {
 }
 
 
-u32 CMCCrystalList::crystalListGetDataFlag() { return mDataFlag; }
+u32 CMCCrystalList::crystalListIsReady() { return mReady; }
 
-u32 CMCCrystalList::crystalListIsActive() { return mIsActive; }
+u32 CMCCrystalList::crystalListIsIdle() { return mIdle; }
 
-void CMCCrystalList::crystalListState0To1()
+void CMCCrystalList::crystalListOpen()
 {
-    if (mStateIdx == CMCCrystalList::CRYSTAL_LIST_STATE_IDLE) {
-        mStateIdx = CMCCrystalList::CRYSTAL_LIST_STATE_WAIT_ANIM1;
-        mIsActive = 0;
-        crystalListEnableAnim1();
+    if (mState == CMCCrystalList::CRYSTAL_LIST_STATE_CLOSED) {
+        mState = CMCCrystalList::CRYSTAL_LIST_STATE_IN;
+        mIdle = 0;
+        crystalListEnableInAnim();
     }
 }
 
-void CMCCrystalList::crystalListState3To6()
+void CMCCrystalList::crystalListPlayBlIn()
 {
-    if (mStateIdx == CMCCrystalList::CRYSTAL_LIST_STATE_POLL_SLOTS) {
-        mStateIdx = CMCCrystalList::CRYSTAL_LIST_STATE_WAIT_ANIM3;
-        mIsActive = 0;
-        crystalListEnableAnim3();
+    if (mState == CMCCrystalList::CRYSTAL_LIST_STATE_OPEN) {
+        mState = CMCCrystalList::CRYSTAL_LIST_STATE_BL_IN;
+        mIdle = 0;
+        crystalListEnableBlAnim();
     }
 }
 
-void CMCCrystalList::crystalListState3To7()
+void CMCCrystalList::crystalListPlayBlOut()
 {
-    if (mStateIdx == CMCCrystalList::CRYSTAL_LIST_STATE_POLL_SLOTS) {
-        mStateIdx = CMCCrystalList::CRYSTAL_LIST_STATE_REWIND_ANIM3;
-        mIsActive = 0;
-        crystalListEnableAnim3();
+    if (mState == CMCCrystalList::CRYSTAL_LIST_STATE_OPEN) {
+        mState = CMCCrystalList::CRYSTAL_LIST_STATE_BL_OUT;
+        mIdle = 0;
+        crystalListEnableBlAnim();
     }
 }
 
-void CMCCrystalList::crystalListState3To8()
+void CMCCrystalList::crystalListPlayDrop()
 {
-    if (mStateIdx == CMCCrystalList::CRYSTAL_LIST_STATE_POLL_SLOTS) {
-        mStateIdx = CMCCrystalList::CRYSTAL_LIST_STATE_WAIT_ANIM4;
-        mIsActive = 0;
-        crystalListEnableAnim4();
+    if (mState == CMCCrystalList::CRYSTAL_LIST_STATE_OPEN) {
+        mState = CMCCrystalList::CRYSTAL_LIST_STATE_DROP;
+        mIdle = 0;
+        crystalListEnableDropAnim();
     }
 }
 
-void CMCCrystalList::crystalListState3To4()
+void CMCCrystalList::crystalListClose()
 {
-    if (mStateIdx == CMCCrystalList::CRYSTAL_LIST_STATE_POLL_SLOTS) {
-        mStateIdx = CMCCrystalList::CRYSTAL_LIST_STATE_REWIND_ANIM2;
-        mIsActive = 0;
-        crystalListEnableAnim2();
+    if (mState == CMCCrystalList::CRYSTAL_LIST_STATE_OPEN) {
+        mState = CMCCrystalList::CRYSTAL_LIST_STATE_INFO_OUT;
+        mIdle = 0;
+        crystalListEnableInfoAnim();
     }
 }
 
@@ -234,7 +231,7 @@ void CMCCrystalList::crystalListSetSlot(u32 idx, u32 id, u16 countArg) {
 // in an active state, also refresh visibility and clear the slot's active
 // flag (note: index runs 1..8, so slot 0 is never cleared - retail quirk).
 void CMCCrystalList::crystalListClearSlots(u32 arg) {
-    if (arg == 0 && mStateIdx >= CMCCrystalList::CRYSTAL_LIST_STATE_POLL_SLOTS) {
+    if (arg == 0 && mState >= CMCCrystalList::CRYSTAL_LIST_STATE_OPEN) {
         crystalListDisableAnims();
     }
     for (u8 i = 1; i <= 8; i++) {
@@ -254,12 +251,12 @@ void CMCCrystalList::crystalListClearSlots(u32 arg) {
             PaneSetTexPaletteByName(mLayout, (const char*)buf, tex);
         }
 
-        if (arg == 0 && mStateIdx >= CMCCrystalList::CRYSTAL_LIST_STATE_POLL_SLOTS) {
+        if (arg == 0 && mState >= CMCCrystalList::CRYSTAL_LIST_STATE_OPEN) {
             sprintf(buf, "pic_heat%02d", i);
             mLayout->GetRootPane()->FindPaneByName(buf, true)->SetVisible(false);
             AnimJumpToLast(
                 mLayout->GetRootPane()->FindPaneByName(buf, true),
-                mAnimRes5);
+                mAnimHeat);
             mSlotStates[i] = 0;
         }
     }
@@ -313,7 +310,7 @@ void CMCCrystalList::crystalListUpdateSlot(u32 idx, u32 val, u8 kind) {
         if (val >= 200) {
             mSlotStates[idx] = 1;
             crystalListDisableAnims();
-            AnimResetToFirst(paneC, mAnimRes5);
+            AnimResetToFirst(paneC, mAnimHeat);
             TPLPalette* tex = (TPLPalette*)mArcResAccessor->GetResource(
                 0x74696D67, "mf10_cry00_heat.tpl", NULL); // 'itmg'
             if (tex != NULL) {
@@ -323,14 +320,14 @@ void CMCCrystalList::crystalListUpdateSlot(u32 idx, u32 val, u8 kind) {
         } else {
             mSlotStates[idx] = 0;
             crystalListDisableAnims();
-            AnimResetToFirst(paneC, mAnimRes5);
+            AnimResetToFirst(paneC, mAnimHeat);
         }
         break;
     case 1:
         if (val >= 300) {
             mSlotStates[idx] = 1;
             crystalListDisableAnims();
-            AnimResetToFirst(paneC, mAnimRes5);
+            AnimResetToFirst(paneC, mAnimHeat);
             TPLPalette* tex = (TPLPalette*)mArcResAccessor->GetResource(
                 0x74696D67, "mf10_cry00_mega.tpl", NULL);
             if (tex != NULL) {
@@ -344,7 +341,7 @@ void CMCCrystalList::crystalListUpdateSlot(u32 idx, u32 val, u8 kind) {
             if (tex != NULL) {
                 PaneSetTexPalette(paneC, tex);
                 crystalListDisableAnims();
-                AnimJumpToLast(paneC, mAnimRes5);
+                AnimJumpToLast(paneC, mAnimHeat);
             }
             result = false;
         }
@@ -357,7 +354,7 @@ void CMCCrystalList::crystalListUpdateSlot(u32 idx, u32 val, u8 kind) {
             if (tex != NULL) {
                 PaneSetTexPalette(paneC, tex);
                 crystalListDisableAnims();
-                AnimJumpToLast(paneC, mAnimRes5);
+                AnimJumpToLast(paneC, mAnimHeat);
             }
         }
         result = false;
@@ -371,40 +368,40 @@ void CMCCrystalList::crystalListUpdateSlot(u32 idx, u32 val, u8 kind) {
 
 // Retail 0x802232E4: reset anim trans 4's frame to 0, then re-animate the
 // layout (virtual Animate at vtable+0x38, r4 = 0 option).
-void CMCCrystalList::crystalListResetAnim4Play()
+void CMCCrystalList::crystalListRewindDrop()
 {
-    crystalListEnableAnim4();
-    mAnimTrans4->SetFrame(0.0f);
+    crystalListEnableDropAnim();
+    mAnimDrop->SetFrame(0.0f);
     mLayout->Animate(0);
 }
 
-// Retail 0x80223334: switch to anim set 3 (crystalListEnableAnim3), rewind anim trans
+// Retail 0x80223334: switch to anim set 3 (crystalListEnableBlAnim), rewind anim trans
 // 3 to (frame-size - sentinel) frames, then re-animate the layout.
-void CMCCrystalList::crystalListResetAnim3()
+void CMCCrystalList::crystalListEndBlIn()
 {
-    crystalListEnableAnim3();
-    float f = mAnimTrans3->GetFrameSize();
+    crystalListEnableBlAnim();
+    float f = mAnimBlIn->GetFrameSize();
     f = f - 1.0f;
-    mAnimTrans3->SetFrame(f);
+    mAnimBlIn->SetFrame(f);
     mLayout->Animate(0);
 }
 
 // Retail 0x802233AC: wait for anim trans 1 (via advanceAnimTransform) to finish,
-// then enter state 2 and run crystalListEnableAnim2.
-void CMCCrystalList::crystalListWaitAnim1To2()
+// then enter state 2 and run crystalListEnableInfoAnim.
+void CMCCrystalList::crystalListStepIn()
 {
-    if (advanceAnimTransform(mAnimTrans1, 1.0f)) {
-        mStateIdx = CMCCrystalList::CRYSTAL_LIST_STATE_WAIT_ANIM2;
-        crystalListEnableAnim2();
+    if (advanceAnimTransform(mAnimIn, 1.0f)) {
+        mState = CMCCrystalList::CRYSTAL_LIST_STATE_INFO_IN;
+        crystalListEnableInfoAnim();
     }
 }
 
 // Retail 0x802233F8: wait for anim trans 2 to finish, then activate state 3.
-void CMCCrystalList::crystalListWaitAnim2To3()
+void CMCCrystalList::crystalListStepInfoIn()
 {
-    if (advanceAnimTransform(mAnimTrans2, 1.0f) != 0) {
-        mStateIdx = CMCCrystalList::CRYSTAL_LIST_STATE_POLL_SLOTS;
-        mIsActive = 1;
+    if (advanceAnimTransform(mAnimInfoIn, 1.0f) != 0) {
+        mState = CMCCrystalList::CRYSTAL_LIST_STATE_OPEN;
+        mIdle = 1;
     }
 }
 
@@ -422,51 +419,51 @@ void CMCCrystalList::crystalListPollSlots()
 
 
 // Retail 0x80223498: wait for anim trans 2 (via AnimRewindFrame) to finish,
-// then enter state 5 and run crystalListEnableAnim1.
-void CMCCrystalList::crystalListRewindAnim2To5()
+// then enter state 5 and run crystalListEnableInAnim.
+void CMCCrystalList::crystalListStepInfoOut()
 {
-    if (AnimRewindFrame(mAnimTrans2, 1.0f) != 0) {
-        mStateIdx = CMCCrystalList::CRYSTAL_LIST_STATE_REWIND_ANIM1;
-        crystalListEnableAnim1();
+    if (AnimRewindFrame(mAnimInfoIn, 1.0f) != 0) {
+        mState = CMCCrystalList::CRYSTAL_LIST_STATE_OUT;
+        crystalListEnableInAnim();
     }
 }
 
 // Retail 0x802234E4: wait for anim trans 1 (via AnimRewindFrame) to finish,
 // then reset to state 0 and activate.
-void CMCCrystalList::crystalListRewindAnim1To0()
+void CMCCrystalList::crystalListStepOut()
 {
-    if (AnimRewindFrame(mAnimTrans1, 1.0f) != 0) {
-        mStateIdx = CMCCrystalList::CRYSTAL_LIST_STATE_IDLE;
-        mIsActive = 1;
+    if (AnimRewindFrame(mAnimIn, 1.0f) != 0) {
+        mState = CMCCrystalList::CRYSTAL_LIST_STATE_CLOSED;
+        mIdle = 1;
     }
 }
 
 // Retail 0x80223530: wait for anim trans 3 to finish, then activate state 3.
-void CMCCrystalList::crystalListWaitAnim3To3()
+void CMCCrystalList::crystalListStepBlIn()
 {
-    if (advanceAnimTransform(mAnimTrans3, 1.0f) != 0) {
-        mStateIdx = CMCCrystalList::CRYSTAL_LIST_STATE_POLL_SLOTS;
-        mIsActive = 1;
+    if (advanceAnimTransform(mAnimBlIn, 1.0f) != 0) {
+        mState = CMCCrystalList::CRYSTAL_LIST_STATE_OPEN;
+        mIdle = 1;
     }
 }
 
 // Retail 0x8022357C: wait for anim trans 3 (via AnimRewindFrame) to finish,
 // then activate state 3.
-void CMCCrystalList::crystalListRewindAnim3To3()
+void CMCCrystalList::crystalListStepBlOut()
 {
-    if (AnimRewindFrame(mAnimTrans3, 1.0f) != 0) {
-        mStateIdx = CMCCrystalList::CRYSTAL_LIST_STATE_POLL_SLOTS;
-        mIsActive = 1;
+    if (AnimRewindFrame(mAnimBlIn, 1.0f) != 0) {
+        mState = CMCCrystalList::CRYSTAL_LIST_STATE_OPEN;
+        mIdle = 1;
     }
 }
 
 // Retail 0x802235C8: wait for anim trans 4 (via advanceAnimTransform) to finish,
 // then activate state 3.
-void CMCCrystalList::crystalListWaitAnim4To3()
+void CMCCrystalList::crystalListStepDrop()
 {
-    if (advanceAnimTransform(mAnimTrans4, 1.0f) != 0) {
-        mStateIdx = CMCCrystalList::CRYSTAL_LIST_STATE_POLL_SLOTS;
-        mIsActive = 1;
+    if (advanceAnimTransform(mAnimDrop, 1.0f) != 0) {
+        mState = CMCCrystalList::CRYSTAL_LIST_STATE_OPEN;
+        mIdle = 1;
     }
 }
 
@@ -479,7 +476,7 @@ void CMCCrystalList::crystalListStepSlot(u32 idx) {
     sprintf(buf, "pic_heat%02d", idx + 1);
     nw4r::lyt::Pane* pane =
         mLayout->GetRootPane()->FindPaneByName(buf, true);
-    if (StepAnimLinkFrame(pane, mAnimRes5) != 0) {
+    if (StepAnimLinkFrame(pane, mAnimHeat) != 0) {
         mSlotStates[idx] = 0;
     }
 }
@@ -487,54 +484,54 @@ void CMCCrystalList::crystalListStepSlot(u32 idx) {
 // Retail 0x802254D8: layout animation setup. Disable anim resource 5 across
 // the whole pane tree (recursive via the root pane), then toggle the
 // per-layout anim transforms: disable 4/3/2, enable 1.
-void CMCCrystalList::crystalListEnableAnim1()
+void CMCCrystalList::crystalListEnableInAnim()
 {
-    mLayout->GetRootPane()->SetAnimationEnable(*mAnimRes5, false, true);
-    mLayout->SetAnimationEnable(mAnimTrans4, false);
-    mLayout->SetAnimationEnable(mAnimTrans3, false);
-    mLayout->SetAnimationEnable(mAnimTrans2, false);
-    mLayout->SetAnimationEnable(mAnimTrans1, true);
+    mLayout->GetRootPane()->SetAnimationEnable(*mAnimHeat, false, true);
+    mLayout->SetAnimationEnable(mAnimDrop, false);
+    mLayout->SetAnimationEnable(mAnimBlIn, false);
+    mLayout->SetAnimationEnable(mAnimInfoIn, false);
+    mLayout->SetAnimationEnable(mAnimIn, true);
 }
 
 // Retail 0x80225554: same setup, disable 4/3/1, enable 2.
-void CMCCrystalList::crystalListEnableAnim2()
+void CMCCrystalList::crystalListEnableInfoAnim()
 {
-    mLayout->GetRootPane()->SetAnimationEnable(*mAnimRes5, false, true);
-    mLayout->SetAnimationEnable(mAnimTrans4, false);
-    mLayout->SetAnimationEnable(mAnimTrans3, false);
-    mLayout->SetAnimationEnable(mAnimTrans1, false);
-    mLayout->SetAnimationEnable(mAnimTrans2, true);
+    mLayout->GetRootPane()->SetAnimationEnable(*mAnimHeat, false, true);
+    mLayout->SetAnimationEnable(mAnimDrop, false);
+    mLayout->SetAnimationEnable(mAnimBlIn, false);
+    mLayout->SetAnimationEnable(mAnimIn, false);
+    mLayout->SetAnimationEnable(mAnimInfoIn, true);
 }
 
 // Retail 0x80225650: same setup, disable 4/1/2, enable 3.
-void CMCCrystalList::crystalListEnableAnim3()
+void CMCCrystalList::crystalListEnableBlAnim()
 {
-    mLayout->GetRootPane()->SetAnimationEnable(*mAnimRes5, false, true);
-    mLayout->SetAnimationEnable(mAnimTrans4, false);
-    mLayout->SetAnimationEnable(mAnimTrans1, false);
-    mLayout->SetAnimationEnable(mAnimTrans2, false);
-    mLayout->SetAnimationEnable(mAnimTrans3, true);
+    mLayout->GetRootPane()->SetAnimationEnable(*mAnimHeat, false, true);
+    mLayout->SetAnimationEnable(mAnimDrop, false);
+    mLayout->SetAnimationEnable(mAnimIn, false);
+    mLayout->SetAnimationEnable(mAnimInfoIn, false);
+    mLayout->SetAnimationEnable(mAnimBlIn, true);
 }
 
 // Retail 0x8022570C: same setup, disable 1/2/3, enable 4.
-void CMCCrystalList::crystalListEnableAnim4()
+void CMCCrystalList::crystalListEnableDropAnim()
 {
-    mLayout->GetRootPane()->SetAnimationEnable(*mAnimRes5, false, true);
-    mLayout->SetAnimationEnable(mAnimTrans1, false);
-    mLayout->SetAnimationEnable(mAnimTrans2, false);
-    mLayout->SetAnimationEnable(mAnimTrans3, false);
-    mLayout->SetAnimationEnable(mAnimTrans4, true);
+    mLayout->GetRootPane()->SetAnimationEnable(*mAnimHeat, false, true);
+    mLayout->SetAnimationEnable(mAnimIn, false);
+    mLayout->SetAnimationEnable(mAnimInfoIn, false);
+    mLayout->SetAnimationEnable(mAnimBlIn, false);
+    mLayout->SetAnimationEnable(mAnimDrop, true);
 }
 
 // Retail 0x802257C8: disable all four layout anim transforms, then enable the
-// root-pane animation resource (only once mStateIdx has reached state 3).
+// root-pane animation resource (only once mState has reached state 3).
 void CMCCrystalList::crystalListDisableAnims() {
-    if (mStateIdx >= CMCCrystalList::CRYSTAL_LIST_STATE_POLL_SLOTS) {
-        mLayout->SetAnimationEnable(mAnimTrans1, false);
-        mLayout->SetAnimationEnable(mAnimTrans2, false);
-        mLayout->SetAnimationEnable(mAnimTrans3, false);
-        mLayout->SetAnimationEnable(mAnimTrans4, false);
-        mLayout->GetRootPane()->SetAnimationEnable(*mAnimRes5, true, true);
+    if (mState >= CMCCrystalList::CRYSTAL_LIST_STATE_OPEN) {
+        mLayout->SetAnimationEnable(mAnimIn, false);
+        mLayout->SetAnimationEnable(mAnimInfoIn, false);
+        mLayout->SetAnimationEnable(mAnimBlIn, false);
+        mLayout->SetAnimationEnable(mAnimDrop, false);
+        mLayout->GetRootPane()->SetAnimationEnable(*mAnimHeat, true, true);
     }
 }
 
@@ -566,11 +563,11 @@ bool CMCCrystalList::OnFileEvent(CEventFile* pEventFile)
 
         buildLayout(&mLayout, mArcResAccessor, "mf10_cry00_inf01.brlyt");
 
-        bindLayoutAnimTransform(mLayout, &mAnimTrans1, mArcResAccessor, "mf10_cry00_inf01_in.brlan");
-        bindLayoutAnimTransform(mLayout, &mAnimTrans2, mArcResAccessor, "mf10_cry00_inf01_info_in.brlan");
-        bindLayoutAnimTransform(mLayout, &mAnimTrans3, mArcResAccessor, "mf10_cry00_inf01_bl_in.brlan");
-        bindLayoutAnimTransform(mLayout, &mAnimTrans4, mArcResAccessor, "mf10_cry00_inf01_drop.brlan");
-        LayoutBindAnimResource(mLayout, &mAnimRes5, mArcResAccessor, "mf10_cry00_inf01_heat.brlan");
+        bindLayoutAnimTransform(mLayout, &mAnimIn, mArcResAccessor, "mf10_cry00_inf01_in.brlan");
+        bindLayoutAnimTransform(mLayout, &mAnimInfoIn, mArcResAccessor, "mf10_cry00_inf01_info_in.brlan");
+        bindLayoutAnimTransform(mLayout, &mAnimBlIn, mArcResAccessor, "mf10_cry00_inf01_bl_in.brlan");
+        bindLayoutAnimTransform(mLayout, &mAnimDrop, mArcResAccessor, "mf10_cry00_inf01_drop.brlan");
+        LayoutBindAnimResource(mLayout, &mAnimHeat, mArcResAccessor, "mf10_cry00_inf01_heat.brlan");
 
         // Bind the loaded font's pane into the layout root.
         nw4r::lyt::Pane* rootPane = mLayout->GetRootPane();
@@ -596,13 +593,13 @@ bool CMCCrystalList::OnFileEvent(CEventFile* pEventFile)
         char* crystalValue = BdatTouchStringCell("MNU_crystal", "info", 0x2d);
         LayoutSetTextBoxFmtValue(mLayout, "txt_listvalue00", crystalValue, 0);
 
-        crystalListEnableAnim1();
+        crystalListEnableInAnim();
         mLayout->Animate(0);
 
         // Second archive present -> mark the list ready.
         if (mArcResAccessor2 != 0) {
-            mDataFlag = 1;
-            mState = 1;
+            mReady = 1;
+            mLoaded = 1;
         }
         mFileHandle1 = nullptr;
         mMemRegion1.validateHeap();
@@ -623,8 +620,8 @@ bool CMCCrystalList::OnFileEvent(CEventFile* pEventFile)
 
         // Main layout already built -> mark the list ready.
         if (mArcResAccessor != 0) {
-            mDataFlag = 1;
-            mState = 1;
+            mReady = 1;
+            mLoaded = 1;
         }
         mFileHandle2 = nullptr;
         mMemRegion2.validateHeap();

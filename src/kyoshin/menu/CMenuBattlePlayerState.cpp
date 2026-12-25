@@ -60,73 +60,73 @@ void CPcSelectCursor01::build() {
     mtl::MemManager::setMemInitFlag(false);
 
     buildLayout(&mLayout, mAccessor, "mf80_info00_target01_pc.brlyt");
-    bindLayoutAnimTransform(mLayout, &mAnim1, mAccessor, "mf80_info00_target01_pc_in.brlan");
-    bindLayoutAnimTransform(mLayout, &mAnim2, mAccessor, "mf80_info00_target01_pc_on.brlan");
-    bindLayoutAnimTransform(mLayout, &mAnim3, mAccessor, "mf80_info00_target01_pc_roop.brlan");
+    bindLayoutAnimTransform(mLayout, &mAnimIn, mAccessor, "mf80_info00_target01_pc_in.brlan");
+    bindLayoutAnimTransform(mLayout, &mAnimOn, mAccessor, "mf80_info00_target01_pc_on.brlan");
+    bindLayoutAnimTransform(mLayout, &mAnimLoop, mAccessor, "mf80_info00_target01_pc_roop.brlan");
 
-    mLayout->SetAnimationEnable(mAnim2, false);
-    mLayout->SetAnimationEnable(mAnim3, false);
-    mLayout->SetAnimationEnable(mAnim1, true);
+    mLayout->SetAnimationEnable(mAnimOn, false);
+    mLayout->SetAnimationEnable(mAnimLoop, false);
+    mLayout->SetAnimationEnable(mAnimIn, true);
     mLayout->Animate(0);
 }
 
 // The steps of update().
 void CPcSelectCursor01::stepShow() {
-    if (advanceAnimTransform(mAnim1, 1.0f) != 0) {
-        mAnimDoneFlag = 1;
-        mState = 2;
-        mLayout->SetAnimationEnable(mAnim1, false);
-        mLayout->SetAnimationEnable(mAnim2, false);
-        mLayout->SetAnimationEnable(mAnim3, true);
-        mAnim3->SetFrame(0.0f);
+    if (advanceAnimTransform(mAnimIn, 1.0f) != 0) {
+        mIdle = 1;
+        mState = PC_CURSOR_OPEN;
+        mLayout->SetAnimationEnable(mAnimIn, false);
+        mLayout->SetAnimationEnable(mAnimOn, false);
+        mLayout->SetAnimationEnable(mAnimLoop, true);
+        mAnimLoop->SetFrame(0.0f);
     }
 }
 
 void CPcSelectCursor01::stepLoop() {
-    advanceAnimTransform(mAnim3, 1.0f);
+    advanceAnimTransform(mAnimLoop, 1.0f);
 }
 
 void CPcSelectCursor01::stepHide() {
-    if (AnimRewindFrame(mAnim1, 1.0f) != 0) {
-        mAnimDoneFlag = 1;
-        mState = 0;
+    if (AnimRewindFrame(mAnimIn, 1.0f) != 0) {
+        mIdle = 1;
+        mState = PC_CURSOR_CLOSED;
     }
 }
 
 void CPcSelectCursor01::stepDecide() {
-    if (advanceAnimTransform(mAnim2, 1.0f) != 0) {
-        mAnim2->SetFrame(0.0f);
+    if (advanceAnimTransform(mAnimOn, 1.0f) != 0) {
+        mAnimOn->SetFrame(0.0f);
         mLayout->Animate(0);
-        mLayout->SetAnimationEnable(mAnim2, false);
-        mLayout->SetAnimationEnable(mAnim3, false);
-        mLayout->SetAnimationEnable(mAnim1, true);
-        mState = 3;
+        mLayout->SetAnimationEnable(mAnimOn, false);
+        mLayout->SetAnimationEnable(mAnimLoop, false);
+        mLayout->SetAnimationEnable(mAnimIn, true);
+        mState = PC_CURSOR_CLOSING;
     }
 }
 
 // Put the cursor beside the selected row.
 void CPcSelectCursor01::updatePosition() {
     nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName("nul_crs_side", true);
-    pane->SetTranslate(nw4r::math::VEC3(-178.0f, 110.0f - 86.0f * mSelectedRow, 0.0f));
+    pane->SetTranslate(nw4r::math::VEC3(-178.0f, 110.0f - 86.0f * mTarget, 0.0f));
 }
 
 void CPcSelectCursor01::update() {
     switch (mState) {
-    case 1:
+    case PC_CURSOR_OPENING:
         stepShow();
         break;
-    case 2:
+    case PC_CURSOR_OPEN:
         stepLoop();
         break;
-    case 3:
+    case PC_CURSOR_CLOSING:
         stepHide();
         break;
-    case 4:
+    case PC_CURSOR_DECIDED:
         stepDecide();
         break;
     }
 
-    if (mState != 0) {
+    if (mState != PC_CURSOR_CLOSED) {
         updatePosition();
     }
 
@@ -136,64 +136,64 @@ void CPcSelectCursor01::update() {
 // Cursor first-activation: when the state word is clear, set it and clear
 // the anim flag (retail bare BtlDmg_CursorActivate).
 void CPcSelectCursor01::activate() {
-    if (mState != 0) {
+    if (mState != PC_CURSOR_CLOSED) {
         return;
     }
-    mState = 1;
-    mAnimDoneFlag = 0;
+    mState = PC_CURSOR_OPENING;
+    mIdle = 0;
 }
 
 // Cursor state machine: state 2 -> 3 (damage-up animation), enabling the
 // third anim and disabling the first two.
-void CPcSelectCursor01::toState3() {
-    if (mState != 2) {
+void CPcSelectCursor01::close() {
+    if (mState != PC_CURSOR_OPEN) {
         return;
     }
-    mState = 3;
-    mAnimDoneFlag = 0;
-    mLayout->SetAnimationEnable(mAnim2, false);
-    mLayout->SetAnimationEnable(mAnim3, false);
-    mLayout->SetAnimationEnable(mAnim1, true);
+    mState = PC_CURSOR_CLOSING;
+    mIdle = 0;
+    mLayout->SetAnimationEnable(mAnimOn, false);
+    mLayout->SetAnimationEnable(mAnimLoop, false);
+    mLayout->SetAnimationEnable(mAnimIn, true);
 }
 
 // Cursor state machine: state 2 -> 4, enabling the second anim and
 // disabling the others.
-void CPcSelectCursor01::toState4() {
-    if (mState != 2) {
+void CPcSelectCursor01::decide() {
+    if (mState != PC_CURSOR_OPEN) {
         return;
     }
-    mState = 4;
-    mAnimDoneFlag = 0;
-    mLayout->SetAnimationEnable(mAnim3, false);
-    mLayout->SetAnimationEnable(mAnim1, false);
-    mLayout->SetAnimationEnable(mAnim2, true);
+    mState = PC_CURSOR_DECIDED;
+    mIdle = 0;
+    mLayout->SetAnimationEnable(mAnimLoop, false);
+    mLayout->SetAnimationEnable(mAnimIn, false);
+    mLayout->SetAnimationEnable(mAnimOn, true);
 }
 
 // Cursor anim-flag getter (retail bare BtlDmg_CursorGetFlag).
-int CPcSelectCursor01::getFlag() {
-    return mAnimDoneFlag;
+int CPcSelectCursor01::isIdle() {
+    return mIdle;
 }
 
 // Row select: store the row, look up the cursor pane on the layout's root
 // and place it at (-178, 110 - 86*row, 0).
-void CPcSelectCursor01::setFlag(u8 value) {
-    mSelectedRow = value;
+void CPcSelectCursor01::setTarget(u8 value) {
+    mTarget = value;
     updatePosition();
 }
 
 void CPcSelectCursor01::reset() {
-    mState = 0;
-    mAnim1->SetFrame(0.0f);
+    mState = PC_CURSOR_CLOSED;
+    mAnimIn->SetFrame(0.0f);
     mLayout->Animate();
-    mAnimDoneFlag = 1;
+    mIdle = 1;
 }
 // Load the damage-number layout; `index` is the party row it belongs to.
 void CMenuBattleDamageQueue::build(u8 index) {
     buildLayout(&mLayout, mAccessor, "mf71_battle17_exp01.brlyt");
-    bindLayoutAnimTransform(mLayout, &field_08, mAccessor, "mf71_battle17_exp01_in.brlan");
+    bindLayoutAnimTransform(mLayout, &mAnimIn, mAccessor, "mf71_battle17_exp01_in.brlan");
     ApplyFontToTxtPanes(mLayout->GetRootPane(), getBattleFont02());
-    mLayout->SetAnimationEnable(field_08, true);
-    field_08->SetFrame(0.0f);
+    mLayout->SetAnimationEnable(mAnimIn, true);
+    mAnimIn->SetFrame(0.0f);
     mLayout->Animate(0);
 
     nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName("nul_all", true);
@@ -719,7 +719,7 @@ void CMenuBattlePlayerState::cbRenderBefore(CScn*) {
             }
         }
 
-        if (mCursor.mState != 0) {
+        if (mCursor.mState != PC_CURSOR_CLOSED) {
             drawLayout(mCursor.mLayout, &drawInfo, 0, 1);
         }
     }
@@ -1389,9 +1389,9 @@ void CMenuBattlePlayerState::BpsStateRefreshSlot(CMenuBattlePlayerStateSlot* slo
     if (slot->mQueue.mLayout != NULL) {
         switch (slot->mQueue.mFlag) {
         case 1:
-            if (advanceAnimTransform(slot->mQueue.field_08, 1.0f) != 0) {
+            if (advanceAnimTransform(slot->mQueue.mAnimIn, 1.0f) != 0) {
                 slot->mQueue.mFlag = 2;
-                slot->mQueue.field_08->SetFrame(0.0f);
+                slot->mQueue.mAnimIn->SetFrame(0.0f);
             }
             break;
         case 2:

@@ -33,14 +33,6 @@ public:
     CArtsInfo();
     virtual ~CArtsInfo();
     virtual bool OnFileEvent(CEventFile* event);
-    u8 getField48();
-    u8 getField49();
-    void setField54(u8 val);
-    void setField55(u8 val);
-    void setField56(u8 val);
-    void setField58(u16 val);
-    u32 getField5A();
-    int isField44GE6();
 
     void LoadFiles();
     void UpdateAnims();

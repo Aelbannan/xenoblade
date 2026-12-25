@@ -30,62 +30,63 @@ public:
     void crystalListDispatch();
     void crystalListDrawIfActive(nw4r::lyt::DrawInfo* drawInfo);
     void crystalListTerm(); // name-guess: full teardown (retail 0x802247C4)
-    u32 crystalListGetDataFlag();
-    u32 crystalListIsActive();
-    void crystalListState0To1();
-    void crystalListState3To6();
-    void crystalListState3To7();
-    void crystalListState3To8();
-    void crystalListState3To4();
+    u32 crystalListIsReady();
+    u32 crystalListIsIdle();
+    void crystalListOpen();
+    void crystalListPlayBlIn();
+    void crystalListPlayBlOut();
+    void crystalListPlayDrop();
+    void crystalListClose();
     void crystalListSetSlot(u32 idx, u32 id, u16 countArg); // name-guess: stamp one slot's text/texture (retail 0x80224954)
     void crystalListClearSlots(u32 arg);
     nw4r::math::VEC3 crystalListAlignSlot(u8 idx);
     void crystalListUpdateSlot(u32 idx, u32 val, u8 kind);
-    void crystalListResetAnim4Play();
-    void crystalListResetAnim3();
-    void crystalListWaitAnim1To2();
-    void crystalListWaitAnim2To3();
+    void crystalListRewindDrop();
+    void crystalListEndBlIn();
+    void crystalListStepIn();
+    void crystalListStepInfoIn();
     void crystalListPollSlots();
-    void crystalListRewindAnim2To5();
-    void crystalListRewindAnim1To0();
-    void crystalListWaitAnim3To3();
-    void crystalListRewindAnim3To3();
-    void crystalListWaitAnim4To3();
+    void crystalListStepInfoOut();
+    void crystalListStepOut();
+    void crystalListStepBlIn();
+    void crystalListStepBlOut();
+    void crystalListStepDrop();
     void crystalListStepSlot(u32 idx);
-    void crystalListEnableAnim1();
-    void crystalListEnableAnim2();
-    void crystalListEnableAnim3();
-    void crystalListEnableAnim4();
+    void crystalListEnableInAnim();
+    void crystalListEnableInfoAnim();
+    void crystalListEnableBlAnim();
+    void crystalListEnableDropAnim();
     void crystalListDisableAnims();
 
     /* 0x00 */ // IWorkEvent base (vptr)
     /* 0x04 */ CLayoutRegion mMemRegion1;
-    /* 0x14 */ CLayoutRegion mMemRegion2;
-    /* 0x24 */ CFileHandle* mFileHandle1;
-    /* 0x28 */ CFileHandle* mFileHandle2;
+    /* 0x14 */ CLayoutRegion mMemRegion2; // icon archive
+    /* 0x24 */ CFileHandle* mFileHandle1; // menu/jp/MCCrystalList.arc
+    /* 0x28 */ CFileHandle* mFileHandle2; // menu/jp/tpl/CrystalIcon.arc
     /* 0x2C */ nw4r::lyt::ArcResourceAccessor* mArcResAccessor;
     /* 0x30 */ nw4r::lyt::ArcResourceAccessor* mArcResAccessor2;
     /* 0x34 */ nw4r::lyt::Layout* mLayout;
-    /* 0x38 */ nw4r::lyt::AnimTransform* mAnimTrans1;
-    /* 0x3C */ nw4r::lyt::AnimTransform* mAnimTrans2;
-    /* 0x40 */ nw4r::lyt::AnimTransform* mAnimTrans3;
-    /* 0x44 */ nw4r::lyt::AnimTransform* mAnimTrans4;
-    /* 0x48 */ nw4r::lyt::AnimResource* mAnimRes5; // root-pane animation resource (SetAnimationEnable(AnimResource&))
-    /* 0x4C */ u8 mState;
-    /* 0x4D */ u8 mStateIdx;
-    /* 0x4E */ u8 mSlotStates[8];
-    /* 0x56 */ u8 mDataFlag;
-    /* 0x57 */ u8 mIsActive;
+    /* 0x38 */ nw4r::lyt::AnimTransform* mAnimIn; // "_in"
+    /* 0x3C */ nw4r::lyt::AnimTransform* mAnimInfoIn; // "_info_in"
+    /* 0x40 */ nw4r::lyt::AnimTransform* mAnimBlIn; // "_bl_in"
+    /* 0x44 */ nw4r::lyt::AnimTransform* mAnimDrop; // "_drop"
+    /* 0x48 */ nw4r::lyt::AnimResource* mAnimHeat; // "_heat", bound to the root pane
+    /* 0x4C */ u8 mLoaded;
+    /* 0x4D */ u8 mState; // a State
+    /* 0x4E */ u8 mSlotStates[8]; // 1 while "_heat" plays on the slot
+    /* 0x56 */ u8 mReady;
+    /* 0x57 */ u8 mIdle; // no animation runs
 
+    // Named after the animation that runs (name-guess).
     enum State {
-        CRYSTAL_LIST_STATE_IDLE = 0,
-        CRYSTAL_LIST_STATE_WAIT_ANIM1 = 1,
-        CRYSTAL_LIST_STATE_WAIT_ANIM2 = 2,
-        CRYSTAL_LIST_STATE_POLL_SLOTS = 3,
-        CRYSTAL_LIST_STATE_REWIND_ANIM2 = 4,
-        CRYSTAL_LIST_STATE_REWIND_ANIM1 = 5,
-        CRYSTAL_LIST_STATE_WAIT_ANIM3 = 6,
-        CRYSTAL_LIST_STATE_REWIND_ANIM3 = 7,
-        CRYSTAL_LIST_STATE_WAIT_ANIM4 = 8
+        CRYSTAL_LIST_STATE_CLOSED = 0,
+        CRYSTAL_LIST_STATE_IN = 1,
+        CRYSTAL_LIST_STATE_INFO_IN = 2,
+        CRYSTAL_LIST_STATE_OPEN = 3,
+        CRYSTAL_LIST_STATE_INFO_OUT = 4,
+        CRYSTAL_LIST_STATE_OUT = 5,
+        CRYSTAL_LIST_STATE_BL_IN = 6,
+        CRYSTAL_LIST_STATE_BL_OUT = 7,
+        CRYSTAL_LIST_STATE_DROP = 8
     };
 };

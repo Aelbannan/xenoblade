@@ -57,7 +57,6 @@ public:
 void pollPassiveSkillReady(CMenuPassiveSkill* menu);
 void updatePassiveSkillMenu(CMenuPassiveSkill* menu);
 void dispatchPassiveSkillInput(CMenuPassiveSkill* menu);
-// BgTex_Tick_3D54: CBgTex member (kyoshin/CBgTex.hpp)
 void setPassiveSkillReady(CMenuPassiveSkill* menu);
 void advancePassiveSkillState(CMenuPassiveSkill* menu);
 void tryOpenPassiveSkill(CMenuPassiveSkill* menu);
@@ -69,8 +68,6 @@ void confirmPassiveSkillMenu(CMenuPassiveSkill* menu);
 
 
 // Widget-rebuild imports used by Init (retail-unmangled C symbols).
-// BgTex_Acquire_3C14: CBgTex member (kyoshin/CBgTex.hpp)
-// CTitleAHelp::CTitleAHelp_load() is declared in kyoshin/CTitleAHelp.hpp.
 // CScn::addRenderCB is declared in monolib/scn/CScn.hpp.
 // No premangled decl needed: the call site uses the real member.
 // CPassiveSkill_loadSkillData is now UI::CPassiveSkill::loadSkillData.
@@ -89,10 +86,7 @@ void confirmPassiveSkillMenu(CMenuPassiveSkill* menu);
 // Retail-unmangled imports (US strips these member manglings; C linkage binds
 // the verbatim symbol names).
 // CScn::removeRenderCB is declared in monolib/scn/CScn.hpp.
-// BgTex_Release_3D9C: CBgTex member (kyoshin/CBgTex.hpp)
 // int (not u8): callers compare r3 directly with cmpi, no rlwinm mask.
-// BgTex_IsLoaded_3E34: CBgTex member (kyoshin/CBgTex.hpp)
-// BgTex_Draw_3D7C: CBgTex member (kyoshin/CBgTex.hpp)
 
 // UI::CPassiveSkill helpers (first arg is the +0xB8 sub-object).
 // CPassiveSkill_teardown / CPassiveSkill_draw are now UI::CPassiveSkill members.

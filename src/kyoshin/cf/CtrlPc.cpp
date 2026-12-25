@@ -172,7 +172,7 @@ void cf::CtrlPc::handleMenuSelect() {
         return;
     }
     CMenuZeal* h = GetZealObjPtr();
-    if (h != 0 && h->mField_B8 == 4) {
+    if (h != 0 && h->mKind == 4) {
         // Battle-menu open: gate the action on the pad bit mask.
         if ((getPad()->mPressedButtonFlags & getPadConfigEntry(0x16)) == 0) {
             return;

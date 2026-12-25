@@ -23,13 +23,13 @@ struct CBgTex : public IWorkEvent {
     u8 mPtmMode; // 0x1E
 
     CBgTex(u8 arg);
-    void BgTex_SetupRegion_3A24();
-    bool BgTex_Acquire_3C14();
-    void BgTex_Tick_3D54();
-    void BgTex_Draw_3D7C(nw4r::lyt::DrawInfo* drawInfo);
-    void BgTex_Release_3D9C();
-    int BgTex_IsLoaded_3E34();
-    void BgTex_MarkLoaded_3E3C();
+    void createLayout();
+    bool load();
+    void update();
+    void draw(nw4r::lyt::DrawInfo* drawInfo);
+    void release();
+    int isLoaded();
+    void markLoaded();
     virtual ~CBgTex();
     virtual bool OnFileEvent(CEventFile* pEventFile);
 };

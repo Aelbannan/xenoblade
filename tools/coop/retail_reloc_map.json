@@ -49099,7 +49099,7 @@
         ]
       }
     },
-    "main/kyoshin/menu/code_80231950@27675": {
+    "main/kyoshin/CArtsList@27675": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -49109,11 +49109,11 @@
         "retail_symbol": "@15276",
         "scoped": true,
         "units": [
-          "main/kyoshin/menu/code_80231950"
+          "main/kyoshin/CArtsList"
         ]
       }
     },
-    "main/kyoshin/menu/code_80231950@27676": {
+    "main/kyoshin/CArtsList@27676": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -49123,11 +49123,11 @@
         "retail_symbol": "@15277",
         "scoped": true,
         "units": [
-          "main/kyoshin/menu/code_80231950"
+          "main/kyoshin/CArtsList"
         ]
       }
     },
-    "main/kyoshin/menu/code_80231950@27952": {
+    "main/kyoshin/CArtsList@27952": {
       "R_PPC_ADDR16_HA": {
         "addend_delta": 0,
         "alternatives": [],
@@ -49137,7 +49137,7 @@
         "retail_symbol": "jumptable_eu_805368E4",
         "scoped": true,
         "units": [
-          "main/kyoshin/menu/code_80231950"
+          "main/kyoshin/CArtsList"
         ]
       },
       "R_PPC_ADDR16_LO": {
@@ -49149,11 +49149,11 @@
         "retail_symbol": "jumptable_eu_805368E4",
         "scoped": true,
         "units": [
-          "main/kyoshin/menu/code_80231950"
+          "main/kyoshin/CArtsList"
         ]
       }
     },
-    "main/kyoshin/menu/code_80231950@27953": {
+    "main/kyoshin/CArtsList@27953": {
       "R_PPC_ADDR16_HA": {
         "addend_delta": 0,
         "alternatives": [],
@@ -49163,7 +49163,7 @@
         "retail_symbol": "jumptable_eu_805368C0",
         "scoped": true,
         "units": [
-          "main/kyoshin/menu/code_80231950"
+          "main/kyoshin/CArtsList"
         ]
       },
       "R_PPC_ADDR16_LO": {
@@ -49175,11 +49175,11 @@
         "retail_symbol": "jumptable_eu_805368C0",
         "scoped": true,
         "units": [
-          "main/kyoshin/menu/code_80231950"
+          "main/kyoshin/CArtsList"
         ]
       }
     },
-    "main/kyoshin/menu/code_80272AD8@19874": {
+    "main/kyoshin/CPlayAwardList@19874": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -49189,11 +49189,11 @@
         "retail_symbol": "lbl_eu_806689A8",
         "scoped": true,
         "units": [
-          "main/kyoshin/menu/code_80272AD8"
+          "main/kyoshin/CPlayAwardList"
         ]
       }
     },
-    "main/kyoshin/menu/code_80272AD8@19906": {
+    "main/kyoshin/CPlayAwardList@19906": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -49203,11 +49203,11 @@
         "retail_symbol": "lbl_eu_806689AC",
         "scoped": true,
         "units": [
-          "main/kyoshin/menu/code_80272AD8"
+          "main/kyoshin/CPlayAwardList"
         ]
       }
     },
-    "main/kyoshin/menu/code_80272AD8@19909": {
+    "main/kyoshin/CPlayAwardList@19909": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -49217,11 +49217,11 @@
         "retail_symbol": "lbl_eu_806689B0",
         "scoped": true,
         "units": [
-          "main/kyoshin/menu/code_80272AD8"
+          "main/kyoshin/CPlayAwardList"
         ]
       }
     },
-    "main/kyoshin/menu/code_80272AD8@19999": {
+    "main/kyoshin/CPlayAwardList@19999": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -49231,11 +49231,11 @@
         "retail_symbol": "lbl_eu_806689B8",
         "scoped": true,
         "units": [
-          "main/kyoshin/menu/code_80272AD8"
+          "main/kyoshin/CPlayAwardList"
         ]
       }
     },
-    "main/kyoshin/menu/code_80272AD8@20000": {
+    "main/kyoshin/CPlayAwardList@20000": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -49245,11 +49245,11 @@
         "retail_symbol": "lbl_eu_806689BC",
         "scoped": true,
         "units": [
-          "main/kyoshin/menu/code_80272AD8"
+          "main/kyoshin/CPlayAwardList"
         ]
       }
     },
-    "main/kyoshin/menu/code_80272AD8@20056": {
+    "main/kyoshin/CPlayAwardList@20056": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -49259,7 +49259,7 @@
         "retail_symbol": "lbl_eu_806689C0",
         "scoped": true,
         "units": [
-          "main/kyoshin/menu/code_80272AD8"
+          "main/kyoshin/CPlayAwardList"
         ]
       }
     },

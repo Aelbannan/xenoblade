@@ -99,35 +99,4 @@ public:
     };
 };
 
-// Retail-unmangled callee names (US strips mangling for these func_ helpers).
-// BgTex_IsLoaded_3E34/ItemBoxLine_IsReadyFlag/ItemBoxLine_GetSelectReady are
-// declared int (not u8) so callers compare with cmpwi directly (no byte mask).
-// BgTex_IsLoaded_3E34: CBgTex member (kyoshin/CBgTex.hpp)
-// BgTex_Release_3D9C: CBgTex member (kyoshin/CBgTex.hpp)
-
-// ShopBuy_HandleInput pad/flag callees (retail unmangled names). ItemBoxLine_IsBusy is
-// declared int (not u8) so the caller compares with cmpwi directly.
-// CTitleAHelp::CTitleAHelp_load() is declared in kyoshin/CTitleAHelp.hpp.
-// BgTex_Acquire_3C14: CBgTex member (kyoshin/CBgTex.hpp)
-
-// Subobject ctors/dtors (retail keeps the unmangled names).
-
-// Subobject draw/update hooks called by Move / cbRenderBefore (retail names
-// are unmangled for these helpers too).
-// BgTex_Tick_3D54: CBgTex member (kyoshin/CBgTex.hpp)
-// BgTex_Draw_3D7C: CBgTex member (kyoshin/CBgTex.hpp)
-
-// DrawInfo setup helper (C++ mangled name).
-
-// Phase-handler members (same TU, defined in CMenuShopBuy.cpp) plus the
-// factory (retail unmangled name). Their definitions follow Move in the TU,
-// so -inline auto cannot inline them into Move (retail keeps real bls; see
-// MWCC_CASES -inline auto same-TU helpers).
-
-
-// Task-game gate helpers. Declared with C linkage because CTaskGame.hpp pulls
-// broken monolib umbrella headers that redefine CScn (same scheme as
-// CMenuUpdate). isFlag01Set takes the task-game instance in r3.
-
-// Shared data imports (MWCC does not mangle global-scope data names).
 #include "kyoshin/cf/CfGameManagerData.hpp"

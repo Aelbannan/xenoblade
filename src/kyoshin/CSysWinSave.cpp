@@ -118,7 +118,7 @@ void CSysWinSave::Move() {
     }
     case SYS_WIN_SAVE_STATE_WAIT_ACTIVE:
         // Window active: update the cursor from the stored slot flag.
-        if (mSysWin.isActive()) {
+        if (mSysWin.isIdle()) {
             mFlagDC = SYS_WIN_SAVE_STATE_INPUT;
             mCur18.SetVisible(1);
             mCur18.setRootPaneTranslate(&CSysWin::getPaneScreenPos(&mSysWin, mFlagDD));
@@ -130,7 +130,7 @@ void CSysWinSave::Move() {
         break;
     case SYS_WIN_SAVE_STATE_CLOSING:
         // Closing transition finished - hand control back to the UI.
-        if (mSysWin.isActive()) {
+        if (mSysWin.isIdle()) {
             if (mFlagDD == 0)
                 CUICfManager::queueSaveMenu(1, 1);
             mIsBlocking = 0;

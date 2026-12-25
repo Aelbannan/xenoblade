@@ -102,7 +102,7 @@ void drawPartyState(CPartyState* partyState, nw4r::lyt::DrawInfo* drawInfo) {
 // Teardown: release the file handle, destroy the bound layout, release the
 // arc accessor, stop the embedded cursor, and tear down the scratch memory
 // region. The double null-check below is retail: `delete` re-checks the
-// pointer (see the matched CBgTex::BgTex_Release_3D9C for the same shape).
+// pointer.
 void termPartyState(CPartyState* partyState) {
     closeFileHandle(&partyState->mFileHandle);
     nw4r::lyt::Layout* layout = partyState->mLayout;

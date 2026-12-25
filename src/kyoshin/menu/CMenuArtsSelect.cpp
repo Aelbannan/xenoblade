@@ -73,14 +73,6 @@
 
 #include "kyoshin/cf/CfObjectEnumList.hpp"
 
-// Fake vtables folded onto real owners (Wave 31):
-// +0x30 -> cf::CObjectState::getStateData (party status)
-// +0x4C -> cf::CObjectParam::CObjectParam_getTargetId (move id)
-// +0xAC -> cf::CfObject::getPosVector (position)
-// +0x54 -> cf::CBattleState::getEntryByIndex (arts slot)
-// +0x128/+0x160/+0x278/+0x27C/+0x158 -> cf::CActorParam getHp/getArtsGaugeRatio/getArtsSetBlock/getArtsSet/getArtsGauge
-// +0x14 -> cf::CAttackParam::getRecast (vptr at +0x84)
-
 CMenuArtsSelect* CMenuArtsSelect::spInstance;
 cf::CfObjectEff* CMenuArtsSelect::spGaugeEffect;
 
@@ -104,50 +96,48 @@ static const s16 sModeTextIds[5] = {1, 2, 3, 4, 1};
 #include "kyoshin/menu/CMenuSelectShop.hpp"
 #include "kyoshin/CUICfManager.hpp"
 
-// Plain member-init ctor: IUIBattle/CTTask base init, interface vptrs, then
-// the per-slot pointer clears.
 CMenuArtsSelect::CMenuArtsSelect(CScn* scn)
-    : mScn(scn), mAccessor(NULL), mSelState(), unk80(NULL),
-      unk84(NULL), unk88(NULL), unk8C(NULL), unk90(NULL), unk94(NULL),
-      unk98(NULL), unk9C(NULL), unkA0(NULL), unk288(0), unk291(0),
-      unk294(NULL), unk298(0), unk29C(9), unk324(4), unk328(0), unk32C(0),
-      unk330(0), unk334(0), unk335(0), unk336(0), unk340(0), unk344(0.0f),
-      unk348(0) {
+    : mScn(scn), mAccessor(NULL), mSelState(), mBaseLayout(NULL),
+      mBaseAnimIn(NULL), mBaseAnimOut(NULL), mCursorLayout(NULL), mCursorAnimOn(NULL), mCursorAnimLoop(NULL),
+      mTalentGaugeLayout(NULL), mTalentGaugeAnimFull(NULL), mTalentGaugeAnimFullIn(NULL), unk288(0), mTalentReady(0),
+      mTagProcessor(NULL), mState(ARTS_SELECT_WAIT), mTalentGaugeState(ARTS_SELECT_GAUGE_FILL), mSlot(4), mTalentMode(0), unk32C(0),
+      mTargetIndex(0), mOpenMainMenu(0), mHasStatusEA(0), mDisabled(0), mMonadoArtsId(0), mConfirmTimer(0.0f),
+      mBattleStarted(0) {
     for (u8 i = 0; i < 9; i++) {
         if (i < 8) {
-            unkA4[i] = NULL;
+            mGaugeLayouts[i] = NULL;
         }
         if (i < 8) {
-            unkC4[i] = NULL;
+            mGaugeAnimFull[i] = NULL;
         }
         if (i < 8) {
-            unkE4[i] = NULL;
+            mGaugeAnimFullIn[i] = NULL;
         }
         if (i < 8) {
-            unk2A0[i] = 0xB;
+            mGaugeStates[i] = ARTS_SELECT_GAUGE_FULL;
         }
         if (i < 8) {
-            unk289[i] = 0;
+            mSpecialReady[i] = 0;
         }
-        unk104[i] = NULL;
-        unk128[i] = NULL;
-        unk14C[i] = NULL;
-        unk2C0[i] = 0xC;
-        unk170[i] = NULL;
-        unk194[i] = NULL;
-        unk2E4[i] = 0x10;
-        unk1B8[i] = NULL;
-        unk1DC[i] = NULL;
+        mLockLayouts[i] = NULL;
+        mLockAnimIn[i] = NULL;
+        mLockAnimOut[i] = NULL;
+        mLockStates[i] = ARTS_SELECT_LOCK_OFF;
+        mRangeLayouts[i] = NULL;
+        mRangeAnimIn[i] = NULL;
+        mRangeStates[i] = ARTS_SELECT_RANGE_OFF;
+        mKizunaLayouts[i] = NULL;
+        mKizunaAnim[i] = NULL;
     }
     for (int i = 0; i < 9; i++) {
-        unk200[i] = NULL;
-        unk224[i] = NULL;
-        unk248[i] = NULL;
+        mArtsPanes[i] = NULL;
+        mIconPanes[i] = NULL;
+        mRefPanes[i] = NULL;
     }
     mSelState.set(-1, -1, -1);
     CMenuArtsSelect::spGaugeEffect = NULL;
-    unk31C = 0;
-    unk320 = 0;
+    mPartyCount = 0;
+    mHoldMode = 0;
 }
 
 CMenuArtsSelect::~CMenuArtsSelect() {}
@@ -157,110 +147,110 @@ void CMenuArtsSelect_clearArtsRef() { CMenuArtsSelect::spGaugeEffect = 0; }
 // Puts the cursor pane onto the selected slot.
 inline void CMenuArtsSelect::placeCursor(nw4r::lyt::Pane* pane) {
     nw4r::math::VEC3 trans = pane->GetTranslate();
-    trans.x = sCursorPosX[unk324];
-    trans.y = sCursorPosY[unk324];
+    trans.x = sCursorPosX[mSlot];
+    trans.y = sCursorPosY[mSlot];
     pane->SetTranslate(trans);
-    f32 scale = sCursorScale[unk324];
+    f32 scale = sCursorScale[mSlot];
     pane->SetScale(nw4r::math::VEC2(scale, scale));
 }
 
 void CMenuArtsSelect::Init() {
-    unk6C.createRegion(mtl::MemManager::getHandleMEM2(), 0x17a00, "CMenuArtsSelect", 0);
-    CLayoutRegionScope regionGuard(&unk6C);
+    mMemRegion.createRegion(mtl::MemManager::getHandleMEM2(), 0x17a00, "CMenuArtsSelect", 0);
+    CLayoutRegionScope regionGuard(&mMemRegion);
 
     mtl::MemManager::setMemInitFlag(0);
-    unk294 = new (CLibLayout::getAllocHandle()) CTagProcessor();
+    mTagProcessor = new (CLibLayout::getAllocHandle()) CTagProcessor();
 
     mAccessor = CUICfManager_getArcResourceAccessor();
 
-    buildLayout(&unk80, mAccessor, "mf15_arts20_base.brlyt");
-    bindLayoutAnimTransform(unk80, &unk84, mAccessor, "mf15_arts20_base_in.brlan");
-    bindLayoutAnimTransform(unk80, &unk88, mAccessor, "mf15_arts20_base_out.brlan");
+    buildLayout(&mBaseLayout, mAccessor, "mf15_arts20_base.brlyt");
+    bindLayoutAnimTransform(mBaseLayout, &mBaseAnimIn, mAccessor, "mf15_arts20_base_in.brlan");
+    bindLayoutAnimTransform(mBaseLayout, &mBaseAnimOut, mAccessor, "mf15_arts20_base_out.brlan");
 
     {
-        nw4r::lyt::Pane* rootPane = unk80->GetRootPane();
+        nw4r::lyt::Pane* rootPane = mBaseLayout->GetRootPane();
         IDeviceFontInfo* fontObj = CDeviceFont::getFontInfo(1);
         ApplyFontToTxtPanes(rootPane, fontObj->getFont());
     }
 
     {
-        nw4r::lyt::Pane* pane = unk80->GetRootPane()->FindPaneByName("txt_helpmess", true);
+        nw4r::lyt::Pane* pane = mBaseLayout->GetRootPane()->FindPaneByName("txt_helpmess", true);
         if (pane != NULL) {
-            static_cast<nw4r::lyt::TextBox*>(pane)->SetTagProcessor(unk294);
+            static_cast<nw4r::lyt::TextBox*>(pane)->SetTagProcessor(mTagProcessor);
         }
     }
 
-    LayoutSetTextBoxFmtValue(unk80, "txt_suject", NULL, 0);
-    LayoutSetTextBoxFmtValue(unk80, "txt_helpmess", NULL, unk294);
+    LayoutSetTextBoxFmtValue(mBaseLayout, "txt_suject", NULL, 0);
+    LayoutSetTextBoxFmtValue(mBaseLayout, "txt_helpmess", NULL, mTagProcessor);
 
-    unk80->SetAnimationEnable(unk88, false);
-    unk80->SetAnimationEnable(unk84, true);
-    unk80->Animate(0);
+    mBaseLayout->SetAnimationEnable(mBaseAnimOut, false);
+    mBaseLayout->SetAnimationEnable(mBaseAnimIn, true);
+    mBaseLayout->Animate(0);
 
-    buildLayout(&unk8C, mAccessor, "mf15_arts22_cursor.brlyt");
-    bindLayoutAnimTransform(unk8C, &unk90, mAccessor, "mf15_arts22_cursor_on.brlan");
-    bindLayoutAnimTransform(unk8C, &unk94, mAccessor, "mf15_arts22_cursor_roop.brlan");
+    buildLayout(&mCursorLayout, mAccessor, "mf15_arts22_cursor.brlyt");
+    bindLayoutAnimTransform(mCursorLayout, &mCursorAnimOn, mAccessor, "mf15_arts22_cursor_on.brlan");
+    bindLayoutAnimTransform(mCursorLayout, &mCursorAnimLoop, mAccessor, "mf15_arts22_cursor_roop.brlan");
 
-    placeCursor(unk8C->GetRootPane()->FindPaneByName("nul_arts00", true));
-    unk8C->GetRootPane()->SetVisible(false);
+    placeCursor(mCursorLayout->GetRootPane()->FindPaneByName("nul_arts00", true));
+    mCursorLayout->GetRootPane()->SetVisible(false);
 
-    unk8C->SetAnimationEnable(unk90, false);
-    unk8C->SetAnimationEnable(unk94, true);
-    unk8C->Animate(0);
+    mCursorLayout->SetAnimationEnable(mCursorAnimOn, false);
+    mCursorLayout->SetAnimationEnable(mCursorAnimLoop, true);
+    mCursorLayout->Animate(0);
 
-    buildLayout(&unk98, mAccessor, "mf15_arts26_effect_gage.brlyt");
-    bindLayoutAnimTransform(unk98, &unk9C, mAccessor, "mf15_arts26_effect_gage_full.brlan");
-    bindLayoutAnimTransform(unk98, &unkA0, mAccessor, "mf15_arts26_effect_gage_full_in.brlan");
+    buildLayout(&mTalentGaugeLayout, mAccessor, "mf15_arts26_effect_gage.brlyt");
+    bindLayoutAnimTransform(mTalentGaugeLayout, &mTalentGaugeAnimFull, mAccessor, "mf15_arts26_effect_gage_full.brlan");
+    bindLayoutAnimTransform(mTalentGaugeLayout, &mTalentGaugeAnimFullIn, mAccessor, "mf15_arts26_effect_gage_full_in.brlan");
 
     {
-        nw4r::math::VEC3 trans = unk98->GetRootPane()->FindPaneByName("nul_gage", true)->GetTranslate();
+        nw4r::math::VEC3 trans = mTalentGaugeLayout->GetRootPane()->FindPaneByName("nul_gage", true)->GetTranslate();
         trans.x = static_cast<f32>(sCursorPosX[4]);
         trans.y = static_cast<f32>(sCursorPosY[4]);
-        unk98->GetRootPane()->FindPaneByName("nul_gage", true)->SetTranslate(trans);
+        mTalentGaugeLayout->GetRootPane()->FindPaneByName("nul_gage", true)->SetTranslate(trans);
         f32 s = sCursorScale[4];
-        unk98->GetRootPane()->FindPaneByName("nul_gage", true)->SetScale(nw4r::math::VEC2(s, s));
+        mTalentGaugeLayout->GetRootPane()->FindPaneByName("nul_gage", true)->SetScale(nw4r::math::VEC2(s, s));
     }
 
-    unk98->SetAnimationEnable(unkA0, false);
-    unk98->SetAnimationEnable(unk9C, true);
-    unk9C->SetFrame(0.0f);
-    unk98->Animate(0);
+    mTalentGaugeLayout->SetAnimationEnable(mTalentGaugeAnimFullIn, false);
+    mTalentGaugeLayout->SetAnimationEnable(mTalentGaugeAnimFull, true);
+    mTalentGaugeAnimFull->SetFrame(0.0f);
+    mTalentGaugeLayout->Animate(0);
 
     for (s32 i = 0; i < 8; i++) {
-        buildLayout(&unkA4[i], mAccessor, "mf15_arts26_effect_gage.brlyt");
-        bindLayoutAnimTransform(unkA4[i], &unkC4[i], mAccessor, "mf15_arts26_effect_gage_full.brlan");
-        bindLayoutAnimTransform(unkA4[i], &unkE4[i], mAccessor, "mf15_arts26_effect_gage_full_in.brlan");
+        buildLayout(&mGaugeLayouts[i], mAccessor, "mf15_arts26_effect_gage.brlyt");
+        bindLayoutAnimTransform(mGaugeLayouts[i], &mGaugeAnimFull[i], mAccessor, "mf15_arts26_effect_gage_full.brlan");
+        bindLayoutAnimTransform(mGaugeLayouts[i], &mGaugeAnimFullIn[i], mAccessor, "mf15_arts26_effect_gage_full_in.brlan");
 
         nw4r::math::VEC3 trans =
-            unkA4[i]->GetRootPane()->FindPaneByName("nul_gage", true)->GetTranslate();
+            mGaugeLayouts[i]->GetRootPane()->FindPaneByName("nul_gage", true)->GetTranslate();
         s32 lookupIdx = i;
         if (i >= 4) lookupIdx = i + 1;
         trans.x = static_cast<f32>(sCursorPosX[lookupIdx]);
         trans.y = static_cast<f32>(sCursorPosY[lookupIdx]);
-        unkA4[i]->GetRootPane()->FindPaneByName("nul_gage", true)->SetTranslate(trans);
+        mGaugeLayouts[i]->GetRootPane()->FindPaneByName("nul_gage", true)->SetTranslate(trans);
         f32 s = sCursorScale[lookupIdx];
-        unkA4[i]->GetRootPane()->FindPaneByName("nul_gage", true)->SetScale(nw4r::math::VEC2(s, s));
+        mGaugeLayouts[i]->GetRootPane()->FindPaneByName("nul_gage", true)->SetScale(nw4r::math::VEC2(s, s));
 
-        unkA4[i]->SetAnimationEnable(unkE4[i], false);
-        unkA4[i]->SetAnimationEnable(unkC4[i], true);
+        mGaugeLayouts[i]->SetAnimationEnable(mGaugeAnimFullIn[i], false);
+        mGaugeLayouts[i]->SetAnimationEnable(mGaugeAnimFull[i], true);
 
-        f32 frame = static_cast<f32>(unkC4[i]->GetFrameSize()) - 1.0f;
-        unkC4[i]->SetFrame(frame);
+        f32 frame = static_cast<f32>(mGaugeAnimFull[i]->GetFrameSize()) - 1.0f;
+        mGaugeAnimFull[i]->SetFrame(frame);
 
-        unkA4[i]->Animate(0);
+        mGaugeLayouts[i]->Animate(0);
 
-        unk337[i] = 1;
+        mSlotRecharged[i] = 1;
     }
 
-    unk318 = 0;
+    mGaugeFlags = 0;
 
     for (s32 i = 0; i < 9; i++) {
-        buildLayout(&unk104[i], mAccessor, "mf15_arts28_effect_lock.brlyt");
-        bindLayoutAnimTransform(unk104[i], &unk128[i], mAccessor, "mf15_arts28_effect_lock_in.brlan");
-        bindLayoutAnimTransform(unk104[i], &unk14C[i], mAccessor, "mf15_arts28_effect_lock_out.brlan");
+        buildLayout(&mLockLayouts[i], mAccessor, "mf15_arts28_effect_lock.brlyt");
+        bindLayoutAnimTransform(mLockLayouts[i], &mLockAnimIn[i], mAccessor, "mf15_arts28_effect_lock_in.brlan");
+        bindLayoutAnimTransform(mLockLayouts[i], &mLockAnimOut[i], mAccessor, "mf15_arts28_effect_lock_out.brlan");
 
         nw4r::math::VEC3 trans =
-            unk104[i]->GetRootPane()->FindPaneByName("nul_lock", true)->GetTranslate();
+            mLockLayouts[i]->GetRootPane()->FindPaneByName("nul_lock", true)->GetTranslate();
         // Position 4 is the talent slot, which comes last here.
         s32 lookupIdx = i;
         if (lookupIdx == 8) {
@@ -270,28 +260,28 @@ void CMenuArtsSelect::Init() {
         }
         trans.x = static_cast<f32>(sCursorPosX[lookupIdx]);
         trans.y = static_cast<f32>(sCursorPosY[lookupIdx]);
-        unk104[i]->GetRootPane()->FindPaneByName("nul_lock", true)->SetTranslate(trans);
+        mLockLayouts[i]->GetRootPane()->FindPaneByName("nul_lock", true)->SetTranslate(trans);
         f32 s = sCursorScale[lookupIdx];
-        unk104[i]->GetRootPane()->FindPaneByName("nul_lock", true)->SetScale(nw4r::math::VEC2(s, s));
+        mLockLayouts[i]->GetRootPane()->FindPaneByName("nul_lock", true)->SetScale(nw4r::math::VEC2(s, s));
 
-        unk104[i]->SetAnimationEnable(unk14C[i], false);
-        unk104[i]->SetAnimationEnable(unk128[i], true);
-        unk128[i]->SetFrame(0.0f);
-        unk104[i]->Animate(0);
+        mLockLayouts[i]->SetAnimationEnable(mLockAnimOut[i], false);
+        mLockLayouts[i]->SetAnimationEnable(mLockAnimIn[i], true);
+        mLockAnimIn[i]->SetFrame(0.0f);
+        mLockLayouts[i]->Animate(0);
     }
 
-    unk310 = 0;
+    mLockFlags = 0;
 
     for (u8 i = 0; i < 9; i++) {
-        buildLayout(&unk170[i], mAccessor, "mf15_arts29_effect_range.brlyt");
-        bindLayoutAnimTransform(unk170[i], &unk194[i], mAccessor, "mf15_arts29_effect_range_in.brlan");
+        buildLayout(&mRangeLayouts[i], mAccessor, "mf15_arts29_effect_range.brlyt");
+        bindLayoutAnimTransform(mRangeLayouts[i], &mRangeAnimIn[i], mAccessor, "mf15_arts29_effect_range_in.brlan");
 
-        unk170[i]->SetAnimationEnable(unk194[i], true);
-        unk194[i]->SetFrame(0.0f);
-        unk170[i]->Animate(0);
+        mRangeLayouts[i]->SetAnimationEnable(mRangeAnimIn[i], true);
+        mRangeAnimIn[i]->SetFrame(0.0f);
+        mRangeLayouts[i]->Animate(0);
 
         nw4r::math::VEC3 trans =
-            unk170[i]->GetRootPane()->FindPaneByName("nul_range", true)->GetTranslate();
+            mRangeLayouts[i]->GetRootPane()->FindPaneByName("nul_range", true)->GetTranslate();
         // Position 4 is the talent slot, which comes last here.
         s32 lookupIdx = i;
         if (lookupIdx == 8) {
@@ -301,19 +291,19 @@ void CMenuArtsSelect::Init() {
         }
         trans.x = static_cast<f32>(sCursorPosX[lookupIdx]);
         trans.y = static_cast<f32>(sCursorPosY[lookupIdx]);
-        unk170[i]->GetRootPane()->FindPaneByName("nul_range", true)->SetTranslate(trans);
+        mRangeLayouts[i]->GetRootPane()->FindPaneByName("nul_range", true)->SetTranslate(trans);
         f32 s = sCursorScale[lookupIdx];
-        unk170[i]->GetRootPane()->FindPaneByName("nul_range", true)->SetScale(nw4r::math::VEC2(s, s));
+        mRangeLayouts[i]->GetRootPane()->FindPaneByName("nul_range", true)->SetScale(nw4r::math::VEC2(s, s));
     }
 
-    unk314 = 0;
+    mRangeFlags = 0;
 
     for (s32 i = 0; i < 9; i++) {
-        buildLayout(&unk1B8[i], mAccessor, "mf15_arts25_effect_kizuna.brlyt");
-        bindLayoutAnimTransform(unk1B8[i], &unk1DC[i], mAccessor, "mf15_arts25_effect_kizuna_in_out.brlan");
+        buildLayout(&mKizunaLayouts[i], mAccessor, "mf15_arts25_effect_kizuna.brlyt");
+        bindLayoutAnimTransform(mKizunaLayouts[i], &mKizunaAnim[i], mAccessor, "mf15_arts25_effect_kizuna_in_out.brlan");
 
         nw4r::math::VEC3 trans =
-            unk1B8[i]->GetRootPane()->FindPaneByName("nul_kizuna", true)->GetTranslate();
+            mKizunaLayouts[i]->GetRootPane()->FindPaneByName("nul_kizuna", true)->GetTranslate();
         // Position 4 is the talent slot, which comes last here.
         s32 lookupIdx = i;
         if (lookupIdx == 8) {
@@ -323,28 +313,28 @@ void CMenuArtsSelect::Init() {
         }
         trans.x = static_cast<f32>(sCursorPosX[lookupIdx]);
         trans.y = static_cast<f32>(sCursorPosY[lookupIdx]);
-        unk1B8[i]->GetRootPane()->FindPaneByName("nul_kizuna", true)->SetTranslate(trans);
+        mKizunaLayouts[i]->GetRootPane()->FindPaneByName("nul_kizuna", true)->SetTranslate(trans);
         f32 s = sCursorScale[lookupIdx];
-        unk1B8[i]->GetRootPane()->FindPaneByName("nul_kizuna", true)->SetScale(nw4r::math::VEC2(s, s));
+        mKizunaLayouts[i]->GetRootPane()->FindPaneByName("nul_kizuna", true)->SetScale(nw4r::math::VEC2(s, s));
 
-        unk1B8[i]->SetAnimationEnable(unk1DC[i], true);
+        mKizunaLayouts[i]->SetAnimationEnable(mKizunaAnim[i], true);
 
-        f32 frame = static_cast<f32>(unk1DC[i]->GetFrameSize()) - 1.0f;
-        unk1DC[i]->SetFrame(frame);
+        f32 frame = static_cast<f32>(mKizunaAnim[i]->GetFrameSize()) - 1.0f;
+        mKizunaAnim[i]->SetFrame(frame);
 
-        unk1B8[i]->Animate(0);
+        mKizunaLayouts[i]->Animate(0);
     }
 
-    unk30C = 0;
-    unk308 = 4;
+    mKizunaFlags = 0;
+    mDrawFlags = 4;
 
     bindEntryPanes();
     updatePartyList(0);
-    unk31C = getPartyCount();
+    mPartyCount = getPartyCount();
 
     mScn->addRenderCB(this, 0xa, 0);
 
-    unk6C.validateHeap();
+    mMemRegion.validateHeap();
 }
 
 void CMenuArtsSelect::Term() {
@@ -360,66 +350,66 @@ void CMenuArtsSelect::Term() {
 
     s32 i = 0;
     do {
-        if (unk1B8[i] != NULL) {
-            delete unk1B8[i];
-            unk1B8[i] = NULL;
+        if (mKizunaLayouts[i] != NULL) {
+            delete mKizunaLayouts[i];
+            mKizunaLayouts[i] = NULL;
         }
-        if (unk170[i] != NULL) {
-            delete unk170[i];
-            unk170[i] = NULL;
+        if (mRangeLayouts[i] != NULL) {
+            delete mRangeLayouts[i];
+            mRangeLayouts[i] = NULL;
         }
-        if (unk104[i] != NULL) {
-            delete unk104[i];
-            unk104[i] = NULL;
+        if (mLockLayouts[i] != NULL) {
+            delete mLockLayouts[i];
+            mLockLayouts[i] = NULL;
         }
         if (i < 8) {
-            if (unkA4[i] != NULL) {
-                delete unkA4[i];
-                unkA4[i] = NULL;
+            if (mGaugeLayouts[i] != NULL) {
+                delete mGaugeLayouts[i];
+                mGaugeLayouts[i] = NULL;
             }
         }
         i++;
     } while (i < 9);
 
-    if (unk98 != NULL) {
-        delete unk98;
-        unk98 = NULL;
+    if (mTalentGaugeLayout != NULL) {
+        delete mTalentGaugeLayout;
+        mTalentGaugeLayout = NULL;
     }
-    if (unk8C != NULL) {
-        delete unk8C;
-        unk8C = NULL;
+    if (mCursorLayout != NULL) {
+        delete mCursorLayout;
+        mCursorLayout = NULL;
     }
-    if (unk80 != NULL) {
-        delete unk80;
-        unk80 = NULL;
+    if (mBaseLayout != NULL) {
+        delete mBaseLayout;
+        mBaseLayout = NULL;
     }
-    if (unk294 != NULL) {
-        delete unk294;
-        unk294 = NULL;
+    if (mTagProcessor != NULL) {
+        delete mTagProcessor;
+        mTagProcessor = NULL;
     }
 
-    unk6C.deleteRegion();
+    mMemRegion.deleteRegion();
 
     CMenuArtsSelect::spInstance = NULL;
 
     // Retail calls each getter twice when non-null.
     if (EneSt_GetSingleton() != NULL) {
-        EneSt_GetSingleton()->selectCursor.reset();
+        EneSt_GetSingleton()->mSelectCursor.reset();
     }
     if (BpsStateSingletonToInt() != NULL) {
         BpsStateSingletonToInt()->mCursor.reset();
     }
-    if (unk334 != 0) {
+    if (mOpenMainMenu != 0) {
         CUICfManager::queueMainMenu();
     }
 }
 
 // Name and help text of the selected chain-attack mode.
 void CMenuArtsSelect::showModeText() {
-    const char* name = BdatTouchStringCell("MNU_battle", "name", sModeTextIds[unk328]);
-    const char* help = BdatTouchStringCell("MNU_battle", "help", sModeTextIds[unk328]);
-    LayoutSetTextBoxFmtValue(unk80, "txt_suject", name, 0);
-    LayoutSetTextBoxFmtValue(unk80, "txt_helpmess", help, unk294);
+    const char* name = BdatTouchStringCell("MNU_battle", "name", sModeTextIds[mTalentMode]);
+    const char* help = BdatTouchStringCell("MNU_battle", "help", sModeTextIds[mTalentMode]);
+    LayoutSetTextBoxFmtValue(mBaseLayout, "txt_suject", name, 0);
+    LayoutSetTextBoxFmtValue(mBaseLayout, "txt_helpmess", help, mTagProcessor);
 }
 
 // Name and help text of the player's selected art.
@@ -427,12 +417,12 @@ void CMenuArtsSelect::showArtText() {
     cf::CfObjectActor* player = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
     if (player != NULL) {
         cf::CArtsSet* arts = player->getArtsSet2();
-        s32 index = unk324;
+        s32 index = mSlot;
         if (index > 4) index--;
         cf::CArtsParam* param = getArtsParamAtCnt(arts, index);
         const char* help = param->getHelpText();
-        LayoutSetTextBoxFmtValue(unk80, "txt_suject", param->mName.c_str(), 0);
-        LayoutSetTextBoxFmtValue(unk80, "txt_helpmess", help, unk294);
+        LayoutSetTextBoxFmtValue(mBaseLayout, "txt_suject", param->mName.c_str(), 0);
+        LayoutSetTextBoxFmtValue(mBaseLayout, "txt_helpmess", help, mTagProcessor);
     }
 }
 
@@ -446,10 +436,10 @@ static inline s32 nextSlot(s32 slot) {
     return slot;
 }
 
-// State 0xA of a slot, next to updateSlotGauge (9) and updateSlotHighlight (0xB). Name-guess;
+// ARTS_SELECT_GAUGE_FULL_IN of a slot, next to updateSlotGauge and updateSlotHighlight. Name-guess;
 // inlined in Move, whose registers put these locals one inline level down.
 inline void CMenuArtsSelect::updateSlotRecast(s32 i) {
-    unk318 |= (1 << i) | (1 << (i + 9));
+    mGaugeFlags |= (1 << i) | (1 << (i + 9));
     cf::CfObjectActor* player = MapFx_ResolveOwner(cf::CfGameManager::getPlayer(0));
     // The recast effect is cut short once the player's arts are
     // silenced or the art starts to recharge.
@@ -465,10 +455,10 @@ inline void CMenuArtsSelect::updateSlotRecast(s32 i) {
         }
         if (ratio > 0.0f) stop = true;
     }
-    if (advanceAnimTransform(unkE4[i], 1.0f) != 0 || stop) {
-        unk2A0[i] = 0xb;
-        unkA4[i]->SetAnimationEnable(unkE4[i], false);
-        unkA4[i]->SetAnimationEnable(unkC4[i], true);
+    if (advanceAnimTransform(mGaugeAnimFullIn[i], 1.0f) != 0 || stop) {
+        mGaugeStates[i] = ARTS_SELECT_GAUGE_FULL;
+        mGaugeLayouts[i]->SetAnimationEnable(mGaugeAnimFullIn[i], false);
+        mGaugeLayouts[i]->SetAnimationEnable(mGaugeAnimFull[i], true);
     }
 }
 
@@ -495,139 +485,139 @@ void CMenuArtsSelect::Move() {
 
     {
         bool visible = isArtsHelpShown();
-        unk26C[0]->SetVisible(visible);
-        unk26C[1]->SetVisible(visible);
-        unk26C[2]->SetVisible(visible);
-        unk26C[3]->SetVisible(visible);
-        unk26C[4]->SetVisible(visible);
-        unk26C[5]->SetVisible(visible);
-        unk26C[6]->SetVisible(visible);
+        mHelpPanes[0]->SetVisible(visible);
+        mHelpPanes[1]->SetVisible(visible);
+        mHelpPanes[2]->SetVisible(visible);
+        mHelpPanes[3]->SetVisible(visible);
+        mHelpPanes[4]->SetVisible(visible);
+        mHelpPanes[5]->SetVisible(visible);
+        mHelpPanes[6]->SetVisible(visible);
     }
 
-    if (unk298 >= 2) {
+    if (mState >= ARTS_SELECT_OPEN) {
         cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
         if (actor != NULL) {
             if (actor->hasActorStatus(0x803) != 0) {
-                if (unk348 == 0) {
-                    unk348 = 1;
-                    unk328 = 4;
+                if (mBattleStarted == 0) {
+                    mBattleStarted = 1;
+                    mTalentMode = 4;
                     refreshPaneTextures();
-                    if (unk324 == 4) {
+                    if (mSlot == 4) {
                         refreshHelpText();
                     }
                 }
             } else {
-                unk348 = 0;
+                mBattleStarted = 0;
             }
         }
     }
 
-    switch (unk298) {
-    case 0:
-        unk308 |= 0x10;
+    switch (mState) {
+    case ARTS_SELECT_WAIT:
+        mDrawFlags |= 0x10;
         if (UIBattleGetFlagE8() != 0) {
             refreshPaneTextures();
             playUISound(0x42);
-            unk298 = 1;
+            mState = ARTS_SELECT_OPENING;
         }
         break;
-    case 1:
-        unk308 |= 0x10;
-        if (advanceAnimTransform(unk84, 1.0f) != 0) {
-            nw4r::lyt::Pane* rootPane8C = unk8C->GetRootPane();
+    case ARTS_SELECT_OPENING:
+        mDrawFlags |= 0x10;
+        if (advanceAnimTransform(mBaseAnimIn, 1.0f) != 0) {
+            nw4r::lyt::Pane* rootPane8C = mCursorLayout->GetRootPane();
             rootPane8C->SetVisible(true);
             nameStr =
                 BdatTouchStringCell("MNU_battle", "name", 1);
             helpStr =
                 BdatTouchStringCell("MNU_battle", "help", 1);
-            LayoutSetTextBoxFmtValue(unk80, "txt_suject", nameStr, 0);
-            LayoutSetTextBoxFmtValue(unk80, "txt_helpmess", helpStr,
-                          unk294);
-            unk298 = 2;
+            LayoutSetTextBoxFmtValue(mBaseLayout, "txt_suject", nameStr, 0);
+            LayoutSetTextBoxFmtValue(mBaseLayout, "txt_helpmess", helpStr,
+                          mTagProcessor);
+            mState = ARTS_SELECT_OPEN;
         }
         break;
-    case 2:
-        func_80104454();
+    case ARTS_SELECT_OPEN:
+        updateOpen();
         break;
-    case 3:
-        unk308 |= 0x90;
-        if (advanceAnimTransform(unk88, 1.0f) != 0) {
+    case ARTS_SELECT_CLOSING:
+        mDrawFlags |= 0x90;
+        if (advanceAnimTransform(mBaseAnimOut, 1.0f) != 0) {
             unk54 = 1;
         }
-        if (unk308 & 0x2) {
-            f32 frame = unk88->GetFrame();
-            nw4r::lyt::Pane* rootPane = unk98->GetRootPane();
+        if (mDrawFlags & 0x2) {
+            f32 frame = mBaseAnimOut->GetFrame();
+            nw4r::lyt::Pane* rootPane = mTalentGaugeLayout->GetRootPane();
             rootPane->SetTranslate(nw4r::math::VEC2(0.0f, -80.0f * frame));
-            unk308 |= 0x1;
+            mDrawFlags |= 0x1;
         }
         break;
-    case 4:
+    case ARTS_SELECT_CONFIRM_ANIM:
         updatePageMode();
         break;
-    case 5:
+    case ARTS_SELECT_TARGET_OPENING:
         if (EneSt_GetSingleton() != NULL) {
             if (BpsStateSingletonToInt() != NULL) {
-                if (EneSt_GetSingleton()->selectCursor.getFlag() !=
+                if (EneSt_GetSingleton()->mSelectCursor.isIdle() !=
                     0) {
-                    if (BpsStateSingletonToInt()->mCursor.getFlag() != 0) {
-                        unk298 = 6;
+                    if (BpsStateSingletonToInt()->mCursor.isIdle() != 0) {
+                        mState = ARTS_SELECT_TARGET_SELECT;
                     }
                 }
             }
         }
         break;
-    case 6:
+    case ARTS_SELECT_TARGET_SELECT:
         handleConfirm();
         break;
-    case 7:
+    case ARTS_SELECT_TARGET_CLOSING:
         if (EneSt_GetSingleton() != NULL) {
             if (BpsStateSingletonToInt() != NULL) {
-                if (EneSt_GetSingleton()->selectCursor.getFlag() !=
+                if (EneSt_GetSingleton()->mSelectCursor.isIdle() !=
                     0) {
-                    if (BpsStateSingletonToInt()->mCursor.getFlag() != 0) {
-                        unk8C->GetRootPane()->SetVisible(true);
-                        unk298 = 2;
+                    if (BpsStateSingletonToInt()->mCursor.isIdle() != 0) {
+                        mCursorLayout->GetRootPane()->SetVisible(true);
+                        mState = ARTS_SELECT_OPEN;
                     }
                 }
             }
         }
         break;
-    case 8:
+    case ARTS_SELECT_CONFIRMED:
         advanceConfirmState();
         break;
     }
 
-    if (unk298 != 0) {
+    if (mState != ARTS_SELECT_WAIT) {
         cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
         if (actor != NULL) {
-            if (unk298 >= 2 && !(unk308 & 0x80)) {
-                if (unk328 == 4) {
-                    switch (unk29C) {
-                    case 9:
+            if (mState >= ARTS_SELECT_OPEN && !(mDrawFlags & 0x80)) {
+                if (mTalentMode == 4) {
+                    switch (mTalentGaugeState) {
+                    case ARTS_SELECT_GAUGE_FILL:
                         driveArtsGauge();
                         break;
-                    case 10:
-                        unk308 |= 0x3;
-                        if (advanceAnimTransform(unkA0, 1.0f) != 0) {
-                            unk29C = 0xb;
+                    case ARTS_SELECT_GAUGE_FULL_IN:
+                        mDrawFlags |= 0x3;
+                        if (advanceAnimTransform(mTalentGaugeAnimFullIn, 1.0f) != 0) {
+                            mTalentGaugeState = ARTS_SELECT_GAUGE_FULL;
                         }
                         break;
-                    case 11:
+                    case ARTS_SELECT_GAUGE_FULL:
                         driveTalentGauge();
                         break;
                     }
                 }
 
                 for (s32 i = 0; i < 8; i++) {
-                    switch (unk2A0[i]) {
-                    case 9:
+                    switch (mGaugeStates[i]) {
+                    case ARTS_SELECT_GAUGE_FILL:
                         updateSlotGauge(i);
                         break;
-                    case 10: {
+                    case ARTS_SELECT_GAUGE_FULL_IN: {
                         updateSlotRecast(i);
                         break;
                     }
-                    case 11:
+                    case ARTS_SELECT_GAUGE_FULL:
                         updateSlotHighlight(i);
                         break;
                     }
@@ -647,79 +637,79 @@ void CMenuArtsSelect::Move() {
                     if (bit != 0) {
                         f32 v = actor->getHp();
                         if (v > 0.0f) {
-                            unk334 = 1;
+                            mOpenMainMenu = 1;
                         }
                     }
                 }
             }
         }
 
-        if (unk298 >= 2 && !(unk308 & 0x80)) {
+        if (mState >= ARTS_SELECT_OPEN && !(mDrawFlags & 0x80)) {
             for (s32 i = 0; i < 9; i++) {
-                switch (unk2C0[i]) {
-                case 0xc: {
-                    unk310 &= ~((1 << i) | (1 << (i + 9)));
+                switch (mLockStates[i]) {
+                case ARTS_SELECT_LOCK_OFF: {
+                    mLockFlags &= ~((1 << i) | (1 << (i + 9)));
                     s32 nextIdx = nextSlot(i);
-                    if (unk200[nextIdx]->IsVisible()) {
+                    if (mArtsPanes[nextIdx]->IsVisible()) {
                         if (checkSlotUsable(i) != 0) {
-                            unk104[i]->SetAnimationEnable(unk14C[i], false);
-                            unk104[i]->SetAnimationEnable(unk128[i], true);
-                            unk128[i]->SetFrame(0.0f);
-                            unk2C0[i] = 0xd;
-                            unk310 |= (1 << i) | (1 << (i + 9));
+                            mLockLayouts[i]->SetAnimationEnable(mLockAnimOut[i], false);
+                            mLockLayouts[i]->SetAnimationEnable(mLockAnimIn[i], true);
+                            mLockAnimIn[i]->SetFrame(0.0f);
+                            mLockStates[i] = ARTS_SELECT_LOCK_IN;
+                            mLockFlags |= (1 << i) | (1 << (i + 9));
                         }
                     }
                     break;
                 }
-                case 0xd: {
+                case ARTS_SELECT_LOCK_IN: {
                     s32 nextIdx = nextSlot(i);
-                    if (unk200[nextIdx]->IsVisible()) {
-                        unk310 |= (1 << i) | (1 << (i + 9));
-                        if (advanceAnimTransform(unk128[i], 1.0f) != 0) {
-                            unk2C0[i] = 0xe;
+                    if (mArtsPanes[nextIdx]->IsVisible()) {
+                        mLockFlags |= (1 << i) | (1 << (i + 9));
+                        if (advanceAnimTransform(mLockAnimIn[i], 1.0f) != 0) {
+                            mLockStates[i] = ARTS_SELECT_LOCK_ON;
                         }
                     } else {
-                        unk310 &= ~((1 << i) | (1 << (i + 9)));
-                        unk2C0[i] = 0xc;
+                        mLockFlags &= ~((1 << i) | (1 << (i + 9)));
+                        mLockStates[i] = ARTS_SELECT_LOCK_OFF;
                     }
                     break;
                 }
-                case 0xe:
+                case ARTS_SELECT_LOCK_ON:
                     advanceSlotToggle(i);
                     break;
-                case 0xf:
-                    unk310 |= (1 << i) | (1 << (i + 9));
-                    if (advanceAnimTransform(unk14C[i], 1.0f) != 0) {
-                        unk2C0[i] = 0xc;
+                case ARTS_SELECT_LOCK_OUT:
+                    mLockFlags |= (1 << i) | (1 << (i + 9));
+                    if (advanceAnimTransform(mLockAnimOut[i], 1.0f) != 0) {
+                        mLockStates[i] = ARTS_SELECT_LOCK_OFF;
                     }
                     break;
                 }
 
-                switch (unk2E4[i]) {
-                case 0x10:
-                    unk314 &= ~((1 << i) | (1 << (i + 9)));
+                switch (mRangeStates[i]) {
+                case ARTS_SELECT_RANGE_OFF:
+                    mRangeFlags &= ~((1 << i) | (1 << (i + 9)));
                     if (isSlotAvailable(i) != 0) {
-                        unk2E4[i] = 0x11;
+                        mRangeStates[i] = ARTS_SELECT_RANGE_IN;
                     }
                     break;
-                case 0x11:
-                    unk314 |= (1 << i) | (1 << (i + 9));
-                    if (advanceAnimTransform(unk194[i], 1.0f) != 0) {
-                        unk2E4[i] = 0x12;
+                case ARTS_SELECT_RANGE_IN:
+                    mRangeFlags |= (1 << i) | (1 << (i + 9));
+                    if (advanceAnimTransform(mRangeAnimIn[i], 1.0f) != 0) {
+                        mRangeStates[i] = ARTS_SELECT_RANGE_ON;
                     }
                     break;
-                case 0x12:
-                    unk314 |= 1 << i;
-                    unk314 &= ~(1 << (i + 9));
+                case ARTS_SELECT_RANGE_ON:
+                    mRangeFlags |= 1 << i;
+                    mRangeFlags &= ~(1 << (i + 9));
                     if (isSlotAvailable(i) == 0) {
-                        unk2E4[i] = 0x13;
+                        mRangeStates[i] = ARTS_SELECT_RANGE_OUT;
                     }
                     break;
-                case 0x13:
-                    unk314 |= (1 << i) | (1 << (i + 9));
-                    if (AnimRewindFrame(unk194[i],
+                case ARTS_SELECT_RANGE_OUT:
+                    mRangeFlags |= (1 << i) | (1 << (i + 9));
+                    if (AnimRewindFrame(mRangeAnimIn[i],
                                       1.0f) != 0) {
-                        unk2E4[i] = 0x10;
+                        mRangeStates[i] = ARTS_SELECT_RANGE_OFF;
                     }
                     break;
                 }
@@ -727,27 +717,27 @@ void CMenuArtsSelect::Move() {
         }
 
         for (s32 i = 0; i < 9; i++) {
-            if (advanceAnimTransform(unk1DC[i], 1.0f) != 0) {
-                unk30C &= ~(1 << i);
+            if (advanceAnimTransform(mKizunaAnim[i], 1.0f) != 0) {
+                mKizunaFlags &= ~(1 << i);
             } else {
-                unk30C |= 1 << i;
+                mKizunaFlags |= 1 << i;
             }
         }
     }
 
-    if (unk308 & 0x30) {
-        unk80->Animate(0);
+    if (mDrawFlags & 0x30) {
+        mBaseLayout->Animate(0);
     }
-    unk8C->Animate(0);
-    if (unk308 & 0x1) {
-        unk98->Animate(0);
+    mCursorLayout->Animate(0);
+    if (mDrawFlags & 0x1) {
+        mTalentGaugeLayout->Animate(0);
     }
 
     for (s32 i = 0; i < 9; i++) {
-        if (i < 8 && (unk318 & (1 << (i + 9)))) unkA4[i]->Animate(0);
-        if (unk310 & (1 << (i + 9))) unk104[i]->Animate(0);
-        if (unk314 & (1 << (i + 9))) unk170[i]->Animate(0);
-        if (unk30C & (1 << i)) unk1B8[i]->Animate(0);
+        if (i < 8 && (mGaugeFlags & (1 << (i + 9)))) mGaugeLayouts[i]->Animate(0);
+        if (mLockFlags & (1 << (i + 9))) mLockLayouts[i]->Animate(0);
+        if (mRangeFlags & (1 << (i + 9))) mRangeLayouts[i]->Animate(0);
+        if (mKizunaFlags & (1 << i)) mKizunaLayouts[i]->Animate(0);
     }
 }
 
@@ -778,96 +768,96 @@ void CMenuArtsSelect::cbRenderBefore(CScn*) {
         // front (retail register order).
         u32 bit18;
         u32 bitI;
-        if (unk298 > 1 && !(unk308 & 0x80u)) {
+        if (mState > ARTS_SELECT_OPENING && !(mDrawFlags & 0x80u)) {
             for (s32 i = 0; i < 9; i++) {
-                if (unk30C & (1u << i)) {
-                    drawLayout(unk1B8[i], &drawInfo, 0, 1);
+                if (mKizunaFlags & (1u << i)) {
+                    drawLayout(mKizunaLayouts[i], &drawInfo, 0, 1);
                 }
             }
         }
 
         {
-            u32 flags = unk308;
+            u32 flags = mDrawFlags;
             u32 notBit25 = !(flags & 0x40u);
             u32 merged = (flags & 0x30u) | notBit25;
             int visible = merged != 0;
-            drawLayout(unk80, &drawInfo, 0, visible);
+            drawLayout(mBaseLayout, &drawInfo, 0, visible);
         }
 
-        unk308 |= 0x40u;
+        mDrawFlags |= 0x40u;
 
-        if (unk298 > 1) {
-            if (unk328 == 4) {
-                if (unk308 & 0x2u) {
-                    u32 bit0 = unk308 & 0x1u;
-                    u32 notBit28 = !(unk308 & 0x8u);
+        if (mState > ARTS_SELECT_OPENING) {
+            if (mTalentMode == 4) {
+                if (mDrawFlags & 0x2u) {
+                    u32 bit0 = mDrawFlags & 0x1u;
+                    u32 notBit28 = !(mDrawFlags & 0x8u);
                     u32 merged = bit0 | notBit28;
                     int visible = merged != 0;
-                    drawLayout(unk98, &drawInfo, 0, visible);
-                    unk308 |= 0x8u;
+                    drawLayout(mTalentGaugeLayout, &drawInfo, 0, visible);
+                    mDrawFlags |= 0x8u;
                 } else {
-                    unk308 &= ~0x8u;
+                    mDrawFlags &= ~0x8u;
                 }
             } else {
-                unk308 &= ~0x8u;
+                mDrawFlags &= ~0x8u;
             }
 
-            if (!(unk308 & 0x80u)) {
+            if (!(mDrawFlags & 0x80u)) {
                 for (s32 i = 0; i < 8; i++) {
-                    u32 v = unk318;
+                    u32 v = mGaugeFlags;
                     if (v & (1u << i)) {
                         u32 bit18 = 1u << (i + 18);
                         u32 notBit18 = !(v & bit18);
                         u32 merged = notBit18 | (v & (1u << (i + 9)));
                         int visible = merged != 0;
-                        if (unk340 == 0) {
-                            drawLayout(unkA4[i], &drawInfo, 0, visible);
+                        if (mMonadoArtsId == 0) {
+                            drawLayout(mGaugeLayouts[i], &drawInfo, 0, visible);
                         }
-                        unk318 |= bit18;
+                        mGaugeFlags |= bit18;
                     } else {
-                        unk318 &= ~(1u << (i + 18));
+                        mGaugeFlags &= ~(1u << (i + 18));
                     }
                 }
 
                 for (s32 j = 0; j < 9; j++) {
                     s32 nextIdx = nextSlot(j);
-                    if (unk200[nextIdx]->IsVisible()) {
-                        u32 v = unk310;
+                    if (mArtsPanes[nextIdx]->IsVisible()) {
+                        u32 v = mLockFlags;
                         bitI = 1u << j;
                         if (v & bitI) {
                             bit18 = 1u << (j + 18);
                             u32 notBit18 = !(v & bit18);
                             u32 merged = notBit18 | (v & (1u << (j + 9)));
                             int visible = merged != 0;
-                            drawLayout(unk104[j], &drawInfo, 0, visible);
-                            unk310 |= bit18;
+                            drawLayout(mLockLayouts[j], &drawInfo, 0, visible);
+                            mLockFlags |= bit18;
                         } else {
                             bit18 = 1u << (j + 18);
-                            unk310 &= ~bit18;
+                            mLockFlags &= ~bit18;
                         }
 
-                        if (unk2C0[j] == 0xC) {
-                            u32 w = unk314;
+                        if (mLockStates[j] == ARTS_SELECT_LOCK_OFF) {
+                            u32 w = mRangeFlags;
                             if (w & bitI) {
                                 u32 notBit18 = !(w & bit18);
                                 u32 merged = notBit18 | (w & (1u << (j + 9)));
                                 int visible = merged != 0;
-                                drawLayout(unk170[j], &drawInfo, 0, visible);
-                                unk314 |= bit18;
+                                drawLayout(mRangeLayouts[j], &drawInfo, 0, visible);
+                                mRangeFlags |= bit18;
                             } else {
-                                unk314 &= ~bit18;
+                                mRangeFlags &= ~bit18;
                             }
                         } else {
-                            unk314 &= ~bit18;
+                            mRangeFlags &= ~bit18;
                         }
                     } else {
-                            unk310 &= ~(1u << (j + 18));
-                            unk314 &= ~(1u << (j + 18));
+                            mLockFlags &= ~(1u << (j + 18));
+                            mRangeFlags &= ~(1u << (j + 18));
                     }
                 }
             }
         }
-        drawLayout(unk8C, &drawInfo, 0, 1);
+        drawLayout(mCursorLayout, &drawInfo, 0, 1);
     }
 }
 
@@ -877,11 +867,7 @@ void CMenuArtsSelect::releaseEffect(cf::CfObjectEff* eff) {
         CMenuArtsSelect::spGaugeEffect = 0;
     }
 }
-// ---------------------------------------------------------------------------
-// CMenuArtsSelect_CreateMenu (us-80104cf8) -- lazy factory: create + register the menu.
-// Returns NULL if the singleton already exists. Regist(NULL, parent, false)
-// is called even when allocation fails (retail has no guard).
-// ---------------------------------------------------------------------------
+
 CMenuArtsSelect* CMenuArtsSelect_CreateMenu(CProcess* parent, CScn* scn) {
     if (CMenuArtsSelect::spInstance != NULL) {
         return NULL;
@@ -892,33 +878,27 @@ CMenuArtsSelect* CMenuArtsSelect_CreateMenu(CProcess* parent, CScn* scn) {
     return CMenuArtsSelect::spInstance;
 }
 
-void CMenuArtsSelect_setDisabled() { if (CMenuArtsSelect::spInstance != 0) CMenuArtsSelect::spInstance->unk336 = 1; }
+void CMenuArtsSelect_setDisabled() { if (CMenuArtsSelect::spInstance != 0) CMenuArtsSelect::spInstance->mDisabled = 1; }
 bool CMenuArtsSelect_isFinished() { return false; }
 CMenuArtsSelect* CMenuArtsSelect_getInstance() { return CMenuArtsSelect::spInstance; }
 bool CMenuArtsSelect_isCreated() { return CMenuArtsSelect::spInstance != 0; }
-// CMenuArtsSelect_IsAvailable (us-80104db0): arts-select availability gate.
-// Returns 1 once the menu instance exists and its main FSM (unk298) has
-// advanced past the pre-open states (< 5), else 0.
+
+// A target is being picked, or the selection stands.
 int CMenuArtsSelect_IsAvailable() {
-    if (CMenuArtsSelect::spInstance != NULL && CMenuArtsSelect::spInstance->unk298 >= 5) {
+    if (CMenuArtsSelect::spInstance != NULL && CMenuArtsSelect::spInstance->mState >= CMenuArtsSelect::ARTS_SELECT_TARGET_OPENING) {
         return 1;
     }
     return 0;
 }
-int CMenuArtsSelect_isInteractable() { CMenuArtsSelect* menu = CMenuArtsSelect::spInstance; if (menu != 0) { int value = menu->unk298; if (value != 1 && value != 3) return 1; } return 0; }
+int CMenuArtsSelect_isInteractable() { CMenuArtsSelect* menu = CMenuArtsSelect::spInstance; if (menu != 0) { int value = menu->mState; if (value != CMenuArtsSelect::ARTS_SELECT_OPENING && value != CMenuArtsSelect::ARTS_SELECT_CLOSING) return 1; } return 0; }
 CArtsSelectState* CMenuArtsSelect_getSelectState() { if (CMenuArtsSelect::spInstance == 0) return 0; return &CMenuArtsSelect::spInstance->mSelState; }
 
-// ---------------------------------------------------------------------------
-// CMenuArtsSelect_CreateArtsRef (us-80104e24) -- create the arts-select ref object.
-// Only runs while the menu exists but the ref does not; the ref's +0xb0 is
-// bound to the menu's IObjectInfo slot (+0x60), NULL-safe.
-// ---------------------------------------------------------------------------
+// The effect 0xB5 that belongs to the talent gauge; it tells the menu when it ends.
 void CMenuArtsSelect_CreateArtsRef() {
     if (CMenuArtsSelect::spInstance != NULL && CMenuArtsSelect::spGaugeEffect == NULL) {
         cf::CfObjectEff* ref = static_cast<cf::CfObjectEff*>(cf::CfGameManager::createCommonEffect(0xb5));
         CMenuArtsSelect::spGaugeEffect = ref;
         if (ref != NULL) {
-            // Owner-interface link: the menu's cf::IObjectInfo base (+0x60).
             ref->mListener = CMenuArtsSelect::spInstance;
         }
     }
@@ -926,18 +906,14 @@ void CMenuArtsSelect_CreateArtsRef() {
 
 int CMenuArtsSelect_isNotReady() { return CMenuArtsSelect::spInstance == 0 ? 1 : CMenuArtsSelect::spGaugeEffect == 0; }
 
-// ---------------------------------------------------------------------------
-// CMenuArtsSelect_ResetSlotAnims (us-80104ea4) -- reset all art-slot anim frames to 0.0f.
-// Each slot whose availability probe (isSlotAvailable / checkSlotUsable) passes
-// gets its unk1DC anim rewound; then a 0x9e SE plays.
-// ---------------------------------------------------------------------------
+// Plays the glow of every slot that can be used.
 void CMenuArtsSelect_ResetSlotAnims() {
     if (CMenuArtsSelect::spInstance == NULL) return;
     f32 zero = 0.0f;
     for (u32 i = 0; i < 9; i++) {
         if (CMenuArtsSelect::spInstance->isSlotAvailable((u8)i) != 0) continue;
         if (CMenuArtsSelect::spInstance->checkSlotUsable((u8)i) != 0) continue;
-        CMenuArtsSelect::spInstance->unk1DC[(u8)i]->SetFrame(zero);
+        CMenuArtsSelect::spInstance->mKizunaAnim[(u8)i]->SetFrame(zero);
     }
     playUISound(0x9e);
 }
@@ -951,12 +927,7 @@ static inline bool isPlayerDown() {
     return false;
 }
 
-// ---------------------------------------------------------------------------
-// func_80104454 (us-80104f3c) -- arts-select main per-frame update.
-// Called from Move() case 2 (unk298 == 2). Retail symbol is the UNMANGLED
-// free function; the header's member declaration is kept for Move's call.
-// ---------------------------------------------------------------------------
-// Shulk (member 1) carries battle state 0xEA, which unlocks the extra talent mode.
+// Character 1 is in battle state 0xEA, which unlocks one more talent mode.
 static inline bool hasPlayerState234() {
     cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
     if (actor->mDataIndex == 1) {
@@ -969,7 +940,7 @@ static inline bool hasPlayerState234() {
 
 // The talent art needs a full arts gauge, except for members 5 and 7.
 inline bool CMenuArtsSelect::isTalentGaugeReady() {
-    if (unk324 != 4 || unk328 != 4) return true;
+    if (mSlot != 4 || mTalentMode != 4) return true;
     cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
     if (player != NULL) {
         u8 id = player->mDataIndex;
@@ -983,7 +954,7 @@ inline bool CMenuArtsSelect::isTalentGaugeReady() {
 static inline bool isKizunaAnimEnd() {
     if (CMenuArtsSelect::spInstance == NULL) return true;
     for (int i = 0; i < 9; i++) {
-        nw4r::lyt::AnimTransform* anim = CMenuArtsSelect::spInstance->unk1DC[i];
+        nw4r::lyt::AnimTransform* anim = CMenuArtsSelect::spInstance->mKizunaAnim[i];
         if (anim->GetFrame() != anim->GetFrameSize() - 1.0f) return false;
     }
     return true;
@@ -991,56 +962,56 @@ static inline bool isKizunaAnimEnd() {
 
 static inline void endKizunaAnim() {
     for (u8 i = 0; i < 9; i++) {
-        CMenuArtsSelect::spInstance->unk1DC[i]->SetFrame(CMenuArtsSelect::spInstance->unk1DC[i]->GetFrameSize() - 1.0f);
+        CMenuArtsSelect::spInstance->mKizunaAnim[i]->SetFrame(CMenuArtsSelect::spInstance->mKizunaAnim[i]->GetFrameSize() - 1.0f);
     }
 }
 
 // Per-frame input of the open menu: cursor moves, talent modes and the confirm button.
-void CMenuArtsSelect::func_80104454() {
-    unk308 &= ~0x10;
+void CMenuArtsSelect::updateOpen() {
+    mDrawFlags &= ~0x10;
 
     if (CMenuTutorial::isCreated() != 0) return;
 
-    if (shouldStayOpen() != 0) {
-        unk80->SetAnimationEnable(unk84, false);
-        unk80->SetAnimationEnable(unk88, true);
-        unk8C->GetRootPane()->SetVisible(false);
-        LayoutSetTextBoxFmtValue(unk80, "txt_suject", NULL, 0);
-        LayoutSetTextBoxFmtValue(unk80, "txt_helpmess", NULL, unk294);
+    if (shouldClose() != 0) {
+        mBaseLayout->SetAnimationEnable(mBaseAnimIn, false);
+        mBaseLayout->SetAnimationEnable(mBaseAnimOut, true);
+        mCursorLayout->GetRootPane()->SetVisible(false);
+        LayoutSetTextBoxFmtValue(mBaseLayout, "txt_suject", NULL, 0);
+        LayoutSetTextBoxFmtValue(mBaseLayout, "txt_helpmess", NULL, mTagProcessor);
         playUISound(67);
-        unk298 = 3;
+        mState = ARTS_SELECT_CLOSING;
     }
 
     if (isPlayerDown()) {
-        unk328 = 4;
+        mTalentMode = 4;
         refreshPaneTextures();
-        if (unk324 == 4) refreshHelpText();
+        if (mSlot == 4) refreshHelpText();
     }
 
-    if (unk335 == 0) {
-        if (hasPlayerState234()) unk335 = 1;
+    if (mHasStatusEA == 0) {
+        if (hasPlayerState234()) mHasStatusEA = 1;
     } else {
-        if (!hasPlayerState234()) unk335 = 0;
+        if (!hasPlayerState234()) mHasStatusEA = 0;
     }
 
     cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
     if (actor == NULL) return;
 
-    if (unk320 != 0) {
-        if (!actor->hasActorStatus(31)) unk320 = 0;
+    if (mHoldMode != 0) {
+        if (!actor->hasActorStatus(31)) mHoldMode = 0;
     }
 
     cf::CfObjectActor* player = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
-    if (player != NULL && unk320 == 0 && player->hasActorStatus(0x803)) {
+    if (player != NULL && mHoldMode == 0 && player->hasActorStatus(0x803)) {
         bool keep = true;
-        if (unk324 == 4 && unk328 == 0) {
-            unk328 = 4;
+        if (mSlot == 4 && mTalentMode == 0) {
+            mTalentMode = 4;
             refreshPaneTextures();
             refreshHelpText();
             keep = false;
         }
-        if (keep && unk328 == 2) {
-            unk328 = 4;
+        if (keep && mTalentMode == 2) {
+            mTalentMode = 4;
             refreshPaneTextures();
             refreshHelpText();
         }
@@ -1075,33 +1046,33 @@ void CMenuArtsSelect::func_80104454() {
     }
 
     if (left && !isPlayerDown()) {
-        if (unk324 == 4) {
+        if (mSlot == 4) {
             // The mode can't be switched while the player is unable to act.
             if (!actor->hasActorStatus(11) &&
                 (cf::CBattleManager::getInstance()->listHasValue(actor) || !actor->hasActorStatus(18))) {
-                switch (unk328) {
+                switch (mTalentMode) {
                 case 0:
-                    unk328 = 4;
+                    mTalentMode = 4;
                     break;
                 case 1:
-                    unk328 = 4;
+                    mTalentMode = 4;
                     break;
                 case 2:
-                    unk328 = 0;
+                    mTalentMode = 0;
                     break;
                 case 3:
-                    unk328 = 1;
+                    mTalentMode = 1;
                     break;
                 case 4:
-                    unk328 = 2;
+                    mTalentMode = 2;
                     if ((cf::CBattleManager::getInstance()->listHasValue(actor) || actor->hasActorStatus(29)) &&
-                        unk320 == 0) {
-                        unk328 = 3;
+                        mHoldMode == 0) {
+                        mTalentMode = 3;
                     }
                     break;
                 }
                 refreshPaneTextures();
-                if (unk328 == 4) {
+                if (mTalentMode == 4) {
                     refreshHelpText();
                 } else {
                     showModeText();
@@ -1111,44 +1082,44 @@ void CMenuArtsSelect::func_80104454() {
                 playUISound(5);
             }
         } else {
-            unk324 = 4;
-            placeCursor(unk8C->GetRootPane()->FindPaneByName("nul_arts00", true));
-            if (unk328 == 4) {
+            mSlot = 4;
+            placeCursor(mCursorLayout->GetRootPane()->FindPaneByName("nul_arts00", true));
+            if (mTalentMode == 4) {
                 refreshHelpText();
             } else {
                 showModeText();
             }
-            unk8C->GetRootPane()->FindPaneByName("pic_arrow_o00", true)->SetVisible(true);
-            unk8C->GetRootPane()->FindPaneByName("pic_arrow_u00", true)->SetVisible(true);
+            mCursorLayout->GetRootPane()->FindPaneByName("pic_arrow_o00", true)->SetVisible(true);
+            mCursorLayout->GetRootPane()->FindPaneByName("pic_arrow_u00", true)->SetVisible(true);
         }
     } else if (right && !isPlayerDown()) {
-        if (unk324 == 4) {
+        if (mSlot == 4) {
             // The mode can't be switched while the player is unable to act.
             if (!actor->hasActorStatus(11) &&
                 (cf::CBattleManager::getInstance()->listHasValue(actor) || !actor->hasActorStatus(18))) {
-                switch (unk328) {
+                switch (mTalentMode) {
                 case 0:
-                    unk328 = 2;
+                    mTalentMode = 2;
                     break;
                 case 1:
-                    unk328 = 3;
+                    mTalentMode = 3;
                     break;
                 case 2:
-                    unk328 = 4;
+                    mTalentMode = 4;
                     break;
                 case 3:
-                    unk328 = 4;
+                    mTalentMode = 4;
                     break;
                 case 4:
-                    unk328 = 0;
+                    mTalentMode = 0;
                     if ((cf::CBattleManager::getInstance()->listHasValue(actor) || actor->hasActorStatus(29)) &&
-                        unk320 == 0) {
-                        unk328 = 1;
+                        mHoldMode == 0) {
+                        mTalentMode = 1;
                     }
                     break;
                 }
                 refreshPaneTextures();
-                if (unk328 == 4) {
+                if (mTalentMode == 4) {
                     refreshHelpText();
                 } else {
                     showModeText();
@@ -1160,66 +1131,66 @@ void CMenuArtsSelect::func_80104454() {
         }
     } else if (up) {
         cf::CArtsSet* arts = actor->getArtsSet2();
-        s8 slot = unk324 - 1;
-        while (slot != unk324) {
+        s8 slot = mSlot - 1;
+        while (slot != mSlot) {
             if (slot < 0) slot = 8;
             if (slot == 4) {
-                unk324 = 4;
+                mSlot = 4;
                 break;
             }
             if (getArtsParamAtCnt(arts, (slot >= 4) ? slot - 1 : slot)->mIconBase != 0) {
-                unk324 = slot;
+                mSlot = slot;
                 break;
             }
             slot--;
         }
-        placeCursor(unk8C->GetRootPane()->FindPaneByName("nul_arts00", true));
-        if (unk324 == 4) {
-            if (unk328 == 4) {
+        placeCursor(mCursorLayout->GetRootPane()->FindPaneByName("nul_arts00", true));
+        if (mSlot == 4) {
+            if (mTalentMode == 4) {
                 refreshHelpText();
             } else {
                 showModeText();
             }
-            unk8C->GetRootPane()->FindPaneByName("pic_arrow_o00", true)->SetVisible(true);
-            unk8C->GetRootPane()->FindPaneByName("pic_arrow_u00", true)->SetVisible(true);
+            mCursorLayout->GetRootPane()->FindPaneByName("pic_arrow_o00", true)->SetVisible(true);
+            mCursorLayout->GetRootPane()->FindPaneByName("pic_arrow_u00", true)->SetVisible(true);
         } else {
             showArtText();
-            unk8C->GetRootPane()->FindPaneByName("pic_arrow_o00", true)->SetVisible(false);
-            unk8C->GetRootPane()->FindPaneByName("pic_arrow_u00", true)->SetVisible(false);
+            mCursorLayout->GetRootPane()->FindPaneByName("pic_arrow_o00", true)->SetVisible(false);
+            mCursorLayout->GetRootPane()->FindPaneByName("pic_arrow_u00", true)->SetVisible(false);
         }
         playUISound(84);
     } else if (down) {
         cf::CArtsSet* arts = actor->getArtsSet2();
-        s8 slot = unk324 + 1;
-        while (slot != unk324) {
+        s8 slot = mSlot + 1;
+        while (slot != mSlot) {
             if (slot > 8) slot = 0;
             if (slot == 4) {
-                unk324 = 4;
+                mSlot = 4;
                 break;
             }
             if (getArtsParamAtCnt(arts, (slot >= 4) ? slot - 1 : slot)->mIconBase != 0) {
-                unk324 = slot;
+                mSlot = slot;
                 break;
             }
             slot++;
         }
-        placeCursor(unk8C->GetRootPane()->FindPaneByName("nul_arts00", true));
-        if (unk324 == 4) {
-            if (unk328 == 4) {
+        placeCursor(mCursorLayout->GetRootPane()->FindPaneByName("nul_arts00", true));
+        if (mSlot == 4) {
+            if (mTalentMode == 4) {
                 refreshHelpText();
             } else {
                 showModeText();
             }
-            unk8C->GetRootPane()->FindPaneByName("pic_arrow_o00", true)->SetVisible(true);
-            unk8C->GetRootPane()->FindPaneByName("pic_arrow_u00", true)->SetVisible(true);
+            mCursorLayout->GetRootPane()->FindPaneByName("pic_arrow_o00", true)->SetVisible(true);
+            mCursorLayout->GetRootPane()->FindPaneByName("pic_arrow_u00", true)->SetVisible(true);
         } else {
             showArtText();
-            unk8C->GetRootPane()->FindPaneByName("pic_arrow_o00", true)->SetVisible(false);
-            unk8C->GetRootPane()->FindPaneByName("pic_arrow_u00", true)->SetVisible(false);
+            mCursorLayout->GetRootPane()->FindPaneByName("pic_arrow_o00", true)->SetVisible(false);
+            mCursorLayout->GetRootPane()->FindPaneByName("pic_arrow_u00", true)->SetVisible(false);
         }
         playUISound(84);
     } else if (confirm) {
-        s32 slot = unk324;
+        s32 slot = mSlot;
         if (slot == 4) {
             slot = 8;
         } else if (slot >= 4) {
@@ -1228,89 +1199,87 @@ void CMenuArtsSelect::func_80104454() {
         if (isSlotAvailable(slot) == 0 && checkSlotUsable(slot) == 0 && checkArtUsable() == 0 &&
             isTalentGaugeReady() && checkTalentUse() != 0) {
             cf::CArtsSet* arts = actor->getArtsSet2();
-            s32 index = unk324;
+            s32 index = mSlot;
             if (index > 4) index--;
             cf::CArtsParam* param = getArtsParamAtCnt(arts, index);
-            if (unk324 != 4 && isArtsSpecialKind(param)) {
+            if (mSlot != 4 && isArtsSpecialKind(param)) {
                 // The art goes to a party member: pick a target first.
-                unk330 = 0;
+                mTargetIndex = 0;
                 if (hasArtsGauge(param)) {
                     cf::CtrlObjectParamSlots* slots = CtrlObjectParam_GetSlotTableBase();
                     for (s32 i = 0; i < 3; i++) {
                         s32 id = slots->ids.arr1[i];
                         if (id != actor->mDataIndex &&
                             static_cast<cf::CfObjectActor*>(findPcByDataId(id))->getHp() > 0.0f) {
-                            unk330 = i;
+                            mTargetIndex = i;
                             break;
                         }
                     }
                 }
-                unk8C->GetRootPane()->SetVisible(false);
+                mCursorLayout->GetRootPane()->SetVisible(false);
                 playUISound(95);
-                unk298 = 5;
+                mState = ARTS_SELECT_TARGET_OPENING;
                 if (EneSt_GetSingleton() != NULL) {
-                    EneSt_GetSingleton()->setSelectTarget(unk330);
-                    EneSt_GetSingleton()->selectCursor.activate();
+                    EneSt_GetSingleton()->setSelectTarget(mTargetIndex);
+                    EneSt_GetSingleton()->mSelectCursor.activate();
                 }
                 if (BpsStateSingletonToInt() != NULL) {
-                    BpsStateSingletonToInt()->setSelectTarget(unk330);
+                    BpsStateSingletonToInt()->setSelectTarget(mTargetIndex);
                     BpsStateSingletonToInt()->mCursor.activate();
                 }
             } else {
-                if (unk324 == 4) {
+                if (mSlot == 4) {
                     s8 modeActions[5] = {0, 0, 1, 6, 5};
-                    s8 action = modeActions[unk328];
+                    s8 action = modeActions[mTalentMode];
                     mSelState.set(0, action, -1);
-                    unk320 = 0;
+                    mHoldMode = 0;
                     if (action == 6 && getPTGaugeWord() != 0) PTGaugeTickSP();
-                    if (unk328 == 2) unk348 = 1;
-                    if (unk328 == 4 && !isKizunaAnimEnd()) endKizunaAnim();
+                    if (mTalentMode == 2) mBattleStarted = 1;
+                    if (mTalentMode == 4 && !isKizunaAnimEnd()) endKizunaAnim();
                 } else {
-                    s32 artIndex = unk324;
+                    s32 artIndex = mSlot;
                     if (artIndex > 4) artIndex--;
                     mSelState.set(1, artIndex, -1);
                 }
                 playUISound(95);
-                unk298 = 4;
-                unk8C->SetAnimationEnable(unk94, false);
-                unk8C->SetAnimationEnable(unk90, true);
-                unk90->SetFrame(0.0f);
-                unk8C->Animate(0);
+                mState = ARTS_SELECT_CONFIRM_ANIM;
+                mCursorLayout->SetAnimationEnable(mCursorAnimLoop, false);
+                mCursorLayout->SetAnimationEnable(mCursorAnimOn, true);
+                mCursorAnimOn->SetFrame(0.0f);
+                mCursorLayout->Animate(0);
             }
         } else {
             playUISound(5);
         }
     }
 
-    advanceAnimTransform(unk94, 1.0f);
+    advanceAnimTransform(mCursorAnimLoop, 1.0f);
 }
 
 void CMenuArtsSelect::updatePageMode() {
     const char* help;
     const char* name;
-    // Case-4 page-mode driver: when the party-target latch fires, adopt the
-    // talent page (unk328 = 4) or revert to the main arts page, refreshing
-    // the name/help text; the unk90 anim completion rewinds the sub-anims.
+    // In battle the talent slot goes back to the talent art, unless mHoldMode keeps it.
     cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
     if (actor != NULL) {
         if (actor->hasActorStatus(0x803) != 0) {
-            if (unk324 == 4) {
-                if (unk320 == 0) {
-                    if (unk328 == 0) {
-                        unk328 = 4;
+            if (mSlot == 4) {
+                if (mHoldMode == 0) {
+                    if (mTalentMode == 0) {
+                        mTalentMode = 4;
                         refreshPaneTextures();
                         refreshHelpText();
-                    } else if (unk328 == 2) {
-                        unk320 = 1;
-                        unk328 = 0;
+                    } else if (mTalentMode == 2) {
+                        mHoldMode = 1;
+                        mTalentMode = 0;
                         refreshPaneTextures();
                         showModeText();
                     }
                 }
             } else {
-                s32 mode = unk328;
+                s32 mode = mTalentMode;
                 if (mode == 0 || mode == 2) {
-                    unk328 = 4;
+                    mTalentMode = 4;
                     refreshPaneTextures();
                     if (mode == 0) {
                         showArtText();
@@ -1319,56 +1288,51 @@ void CMenuArtsSelect::updatePageMode() {
                     }
                 }
             }
-        } else if (unk328 == 1) {
-            unk328 = 0;
-            unk320 = 0;
+        } else if (mTalentMode == 1) {
+            mTalentMode = 0;
+            mHoldMode = 0;
             refreshPaneTextures();
             showModeText();
         }
     }
 
-    if (advanceAnimTransform(unk90, 1.0f) != 0) {
-        unk8C->SetAnimationEnable(unk90, false);
-        unk8C->SetAnimationEnable(unk94, true);
-        unk94->SetFrame(0.0f);
-        unk8C->Animate(0);
-        unk298 = 2;
-    }
-}
-// Closes the menu: cancel sound, closing state, and the target cursors back to idle.
-inline void CMenuArtsSelect::cancelSelect() {
-    playUISound(6);
-    unk298 = 7;
-    if (EneSt_GetSingleton() != NULL) {
-        EneSt_GetSingleton()->selectCursor.toState3();
-    }
-    if (BpsStateSingletonToInt() != NULL) {
-        BpsStateSingletonToInt()->mCursor.toState3();
+    if (advanceAnimTransform(mCursorAnimOn, 1.0f) != 0) {
+        mCursorLayout->SetAnimationEnable(mCursorAnimOn, false);
+        mCursorLayout->SetAnimationEnable(mCursorAnimLoop, true);
+        mCursorAnimLoop->SetFrame(0.0f);
+        mCursorLayout->Animate(0);
+        mState = ARTS_SELECT_OPEN;
     }
 }
 
-// ---------------------------------------------------------------------------
-// handleConfirm (us-8010683c) -- arts-select confirm/target handler.
-// First hides the current entry (twice, gated by the open-gate probe and the
-// slot probe), then reads the pad: turbo page bits drive a candidate scan of
-// the three party slots whose results are distance-sorted; direction bits
-// rotate unk330 through the sorted list, and the confirm bit switches the
-// selection (mSelState: kind/index/target) and moves to state 8.
-// ---------------------------------------------------------------------------
+// Back to the slots: the target cursors leave.
+inline void CMenuArtsSelect::cancelSelect() {
+    playUISound(6);
+    mState = ARTS_SELECT_TARGET_CLOSING;
+    if (EneSt_GetSingleton() != NULL) {
+        EneSt_GetSingleton()->mSelectCursor.close();
+    }
+    if (BpsStateSingletonToInt() != NULL) {
+        BpsStateSingletonToInt()->mCursor.close();
+    }
+}
+
+// Picks the party member the art goes to: the d-pad moves over the living members in
+// screen order, confirm fills mSelState.
 void CMenuArtsSelect::handleConfirm() {
-    if (shouldStayOpen() != 0) {
-        unk8C->GetRootPane()->SetVisible(true);
+    if (shouldClose() != 0) {
+        mCursorLayout->GetRootPane()->SetVisible(true);
         cancelSelect();
     }
 
-    s32 slot = unk324;
+    s32 slot = mSlot;
     if (slot == 4) {
         slot = 8;
     } else if (slot >= 4) {
         slot--;
     }
     if (checkSlotUsable(slot) != 0) {
-        unk8C->GetRootPane()->SetVisible(true);
+        mCursorLayout->GetRootPane()->SetVisible(true);
         cancelSelect();
     }
 
@@ -1405,14 +1369,14 @@ void CMenuArtsSelect::handleConfirm() {
     if (left || right || up || down) {
         // Move the target cursor over the living party members, in screen order.
         cf::CfObjectActor* player = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
-        if (unk31C <= 1) return;
+        if (mPartyCount <= 1) return;
         if (player == NULL) return;
 
         s32 count = 0;
         CScnItemCamera* camera = mScn->findCamera(-1);
         cf::CtrlObjectParamSlots* slots = CtrlObjectParam_GetSlotTableBase();
         bool excludeSelf = false;
-        s32 artsIdx = unk324;
+        s32 artsIdx = mSlot;
         if (artsIdx == 4) {
             artsIdx = 8;
         } else if (artsIdx >= 4) {
@@ -1458,7 +1422,7 @@ void CMenuArtsSelect::handleConfirm() {
             }
             s32 cursor = 0;
             for (s32 i = 0; i < count; i++) {
-                if (order[i] == unk330) {
+                if (order[i] == mTargetIndex) {
                     cursor = i;
                     break;
                 }
@@ -1468,29 +1432,29 @@ void CMenuArtsSelect::handleConfirm() {
             } else {
                 if (++cursor >= count) cursor = 0;
             }
-            unk330 = order[cursor];
+            mTargetIndex = order[cursor];
             moved = true;
-        } else if (count != 0 && unk330 != order[0]) {
-            unk330 = order[0];
+        } else if (count != 0 && mTargetIndex != order[0]) {
+            mTargetIndex = order[0];
             moved = true;
         }
         if (moved) {
             if (EneSt_GetSingleton() != NULL) {
-                EneSt_GetSingleton()->setSelectTarget(unk330);
+                EneSt_GetSingleton()->setSelectTarget(mTargetIndex);
             }
             if (BpsStateSingletonToInt() != NULL) {
-                BpsStateSingletonToInt()->setSelectTarget(unk330);
+                BpsStateSingletonToInt()->setSelectTarget(mTargetIndex);
             }
             playUISound(0x54);
         }
     } else if (confirm) {
-        if (unk324 == 4) {
+        if (mSlot == 4) {
             u8 modeActions[5] = {0, 0, 1, 6, 5};
-            mSelState.set(0, modeActions[unk328], unk330);
+            mSelState.set(0, modeActions[mTalentMode], mTargetIndex);
         } else {
             mScn->findCamera(-1);
             u8 target = 0;
-            cf::CfObjectMove* member = findPcByDataId(CtrlObjectParam_GetSlotTableBase()->ids.arr1[unk330]);
+            cf::CfObjectMove* member = findPcByDataId(CtrlObjectParam_GetSlotTableBase()->ids.arr1[mTargetIndex]);
             if (member != NULL) {
                 // Which party enumeration does the chosen member come first in?
                 CfEnumListHolder holder;
@@ -1506,18 +1470,18 @@ void CMenuArtsSelect::handleConfirm() {
                     }
                 }
             }
-            s32 artsIdx = unk324;
+            s32 artsIdx = mSlot;
             if (artsIdx > 4) artsIdx--;
             mSelState.set(1, artsIdx, target);
         }
 
-        if (unk324 != 4 || unk328 != 7 || cf::CBattleManager::getInstance()->mChain.CheckActivateReady(0) != 0) {
-            unk298 = 8;
+        if (mSlot != 4 || mTalentMode != 7 || cf::CBattleManager::getInstance()->mChain.CheckActivateReady(0) != 0) {
+            mState = ARTS_SELECT_CONFIRMED;
             if (EneSt_GetSingleton() != NULL) {
-                EneSt_GetSingleton()->selectCursor.toState4();
+                EneSt_GetSingleton()->mSelectCursor.decide();
             }
             if (BpsStateSingletonToInt() != NULL) {
-                BpsStateSingletonToInt()->mCursor.toState4();
+                BpsStateSingletonToInt()->mCursor.decide();
             }
         }
         playUISound(0x5f);
@@ -1527,49 +1491,44 @@ void CMenuArtsSelect::handleConfirm() {
         }
     }
 }
-// ---------------------------------------------------------------------------
-// advanceConfirmState (us-80106f38) -- arts-select open frame timer + auto-open.
-// unk344 counts up by 1.0f per frame; when it passes the cap the menu jumps
-// to state 7 and the frame resets. While the party is battle-capable the
-// menu re-opens: page mode is forced to 4 and the target-arts name/help text
-// (or the full layout, for mode 2) is refreshed.
-// ---------------------------------------------------------------------------
+
+// Holds the selection for 10 frames, then goes back to the slots.
 void CMenuArtsSelect::advanceConfirmState() {
 
-    unk344 += 1.0f;
-    if (unk344 >= 10.0f) {
-        unk298 = 7;
-        unk344 = 0.0f;
+    mConfirmTimer += 1.0f;
+    if (mConfirmTimer >= 10.0f) {
+        mState = ARTS_SELECT_TARGET_CLOSING;
+        mConfirmTimer = 0.0f;
     }
 
     cf::CfObjectMove* move = cf::CfGameManager::getPlayer(0);
     cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(move);
     if (actor != NULL) {
         if (actor->hasActorStatus(0x803) != 0) {
-            if (unk324 != 4) {
-                if (unk328 == 0 || unk328 == 2) {
-                    s32 mode = unk328;
-                    unk328 = 4;
+            if (mSlot != 4) {
+                if (mTalentMode == 0 || mTalentMode == 2) {
+                    s32 mode = mTalentMode;
+                    mTalentMode = 4;
                     refreshPaneTextures();
                     if (mode == 0) {
                         cf::CfObjectMove* pl = cf::CfGameManager::getPlayer(0);
                         cf::CfObjectActor* a2 = static_cast<cf::CfObjectActor*>(pl);
                         if (a2 != NULL) {
                             cf::CArtsSet* arts = a2->getArtsSet2();
-                            s32 q = unk324;
+                            s32 q = mSlot;
                             if (q > 4) q--;
                             cf::CArtsParam* p = getArtsParamAtCnt(arts, q);
                             const char* name = p->getHelpText();
-                            LayoutSetTextBoxFmtValue(unk80, "txt_suject",
+                            LayoutSetTextBoxFmtValue(mBaseLayout, "txt_suject",
                                           p->mName.c_str(), 0);
-                            LayoutSetTextBoxFmtValue(unk80, "txt_helpmess", name,
-                                          unk294);
+                            LayoutSetTextBoxFmtValue(mBaseLayout, "txt_helpmess", name,
+                                          mTagProcessor);
                         }
                     } else {
                         refreshHelpText();
                     }
-                    unk298 = 7;
-                    unk344 = 0.0f;
+                    mState = ARTS_SELECT_TARGET_CLOSING;
+                    mConfirmTimer = 0.0f;
                 }
             }
         }
@@ -1577,37 +1536,33 @@ void CMenuArtsSelect::advanceConfirmState() {
 }
 
 void CMenuArtsSelect::driveArtsGauge() {
-    // Case-9 gauge driver: animate the parent arts gauge toward the party
-    // gauge ratio; when it maxes out, either advance to the idle case 0xb or
-    // rewind the anims and set the window text for the selected art.
-    unk308 |= 0x2;
+    // ARTS_SELECT_GAUGE_FILL: the gauge follows the player's talent gauge.
+    mDrawFlags |= 0x2;
 
     cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
     if (actor != NULL) {
-        f32 frameLimit = static_cast<f32>(unk9C->GetFrameSize()) - 1.0f;
+        f32 frameLimit = static_cast<f32>(mTalentGaugeAnimFull->GetFrameSize()) - 1.0f;
         f32 v = frameLimit * actor->getTpRatio();
-        if (v != unk9C->GetFrame() || (unk308 & 0x4) != 0) {
-            unk308 |= 0x1;
+        if (v != mTalentGaugeAnimFull->GetFrame() || (mDrawFlags & 0x4) != 0) {
+            mDrawFlags |= 0x1;
         } else {
-            unk308 &= ~0x1;
+            mDrawFlags &= ~0x1;
         }
-        unk9C->SetFrame(v);
+        mTalentGaugeAnimFull->SetFrame(v);
         if (v >= frameLimit) {
-            if (unk308 & 0x4) {
-                unk29C = 0xb;
-                unk308 &= ~0x3;
+            if (mDrawFlags & 0x4) {
+                mTalentGaugeState = ARTS_SELECT_GAUGE_FULL;
+                mDrawFlags &= ~0x3;
             } else {
-                unk98->SetAnimationEnable(unk9C, false);
-                unk98->SetAnimationEnable(unkA0, true);
+                mTalentGaugeLayout->SetAnimationEnable(mTalentGaugeAnimFull, false);
+                mTalentGaugeLayout->SetAnimationEnable(mTalentGaugeAnimFullIn, true);
                 playUISound(0x9f);
-                unkA0->SetFrame(0.0f);
-                unk29C = 0xa;
-                unk308 |= 0x3;
+                mTalentGaugeAnimFullIn->SetFrame(0.0f);
+                mTalentGaugeState = ARTS_SELECT_GAUGE_FULL_IN;
+                mDrawFlags |= 0x3;
             }
         }
 
-        // Talent-art readiness latch: the RC art param's gauge flag, the
-        // sub-state flag bit 8 and the talent gate (art id 7) clear it.
         s32 flag = 0;
         cf::CArtsParam* rc = actor->getArtsSet2()->getArtsParamRC(2, 0);
         if (rc->mIconBase != 0) {
@@ -1618,53 +1573,51 @@ void CMenuArtsSelect::driveArtsGauge() {
         }
 
         // The gauge glows once the talent art is ready; the pane keeps its alpha.
-        CColorS10 back = PaneMatGetS16QuadByName(unk98, "pic_gage", 1);
+        CColorS10 back = PaneMatGetS16QuadByName(mTalentGaugeLayout, "pic_gage", 1);
         GXColorS10 color;
         color.a = back.a;
         color.b = 0;
         color.g = 0;
         color.r = 0;
-        unk291 = 0;
+        mTalentReady = 0;
         for (int i = 0; i < 8; i++) {
-            if (unk289[i] != 0) flag = 0;
+            if (mSpecialReady[i] != 0) flag = 0;
         }
         if (flag != 0) {
             color.r = 0x14;
             color.g = 0x58;
             color.b = 0xc6;
             color.a = back.a;
-            unk291 = 1;
+            mTalentReady = 1;
         }
-        PaneMatSetS16QuadByName(unk98, "pic_gage", &color, 1);
-        PaneMatSetS16QuadByName(unk98, "pic_gage01", &color, 1);
-        unk308 &= ~0x4;
+        PaneMatSetS16QuadByName(mTalentGaugeLayout, "pic_gage", &color, 1);
+        PaneMatSetS16QuadByName(mTalentGaugeLayout, "pic_gage01", &color, 1);
+        mDrawFlags &= ~0x4;
     }
 }
 void CMenuArtsSelect::driveTalentGauge() {
-    // Case-0xb gauge driver (inverse of driveArtsGauge): while the gauge is
-    // below the limit, rewind the anims and set the window text; once the
-    // talent latch survives, set the highlight rect and replay the anims.
-    unk308 &= ~0x3;
+    // ARTS_SELECT_GAUGE_FULL: back to filling once the gauge drops.
+    mDrawFlags &= ~0x3;
 
     cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
     if (actor != NULL) {
-        f32 frameLimit = unk9C->GetFrameMax() - 1.0f;
+        f32 frameLimit = mTalentGaugeAnimFull->GetFrameMax() - 1.0f;
         f32 v;
         v = frameLimit * actor->getTpRatio();
         if (v < frameLimit) {
-            unk98->SetAnimationEnable(unkA0, false);
-            unk98->SetAnimationEnable(unk9C, true);
-            unk29C = 0x9;
-            CColorS10 back = PaneMatGetS16QuadByName(unk98, "pic_gage", 1);
+            mTalentGaugeLayout->SetAnimationEnable(mTalentGaugeAnimFullIn, false);
+            mTalentGaugeLayout->SetAnimationEnable(mTalentGaugeAnimFull, true);
+            mTalentGaugeState = ARTS_SELECT_GAUGE_FILL;
+            CColorS10 back = PaneMatGetS16QuadByName(mTalentGaugeLayout, "pic_gage", 1);
             GXColorS10 color;
             color.a = back.a;
             color.b = 0;
             color.g = 0;
             color.r = 0;
-            unk291 = 0;
-            PaneMatSetS16QuadByName(unk98, "pic_gage",
+            mTalentReady = 0;
+            PaneMatSetS16QuadByName(mTalentGaugeLayout, "pic_gage",
                           &color, 1);
-            PaneMatSetS16QuadByName(unk98, "pic_gage01",
+            PaneMatSetS16QuadByName(mTalentGaugeLayout, "pic_gage01",
                           &color, 1);
         } else {
             s32 flag = 0;
@@ -1677,43 +1630,34 @@ void CMenuArtsSelect::driveTalentGauge() {
                 }
             }
             for (int i = 0; i < 8; i++) {
-                if (unk289[i] != 0) flag = 0;
+                if (mSpecialReady[i] != 0) flag = 0;
             }
             if (flag != 0) {
-                unk308 |= 0x3;
-                CColorS10 back = PaneMatGetS16QuadByName(unk98, "pic_gage", 1);
+                mDrawFlags |= 0x3;
+                CColorS10 back = PaneMatGetS16QuadByName(mTalentGaugeLayout, "pic_gage", 1);
                 GXColorS10 color;
                 color.a = back.a;
                 color.b = 0xc6;
                 color.g = 0x58;
                 color.r = 0x14;
-                unk291 = 1;
-                PaneMatSetS16QuadByName(unk98, "pic_gage",
+                mTalentReady = 1;
+                PaneMatSetS16QuadByName(mTalentGaugeLayout, "pic_gage",
                               &color, 1);
-                PaneMatSetS16QuadByName(unk98, "pic_gage01",
+                PaneMatSetS16QuadByName(mTalentGaugeLayout, "pic_gage01",
                               &color, 1);
-                unk98->SetAnimationEnable(unkA0, false);
-                unk98->SetAnimationEnable(unk9C, true);
-                unk9C->SetFrame(0.0f);
+                mTalentGaugeLayout->SetAnimationEnable(mTalentGaugeAnimFullIn, false);
+                mTalentGaugeLayout->SetAnimationEnable(mTalentGaugeAnimFull, true);
+                mTalentGaugeAnimFull->SetFrame(0.0f);
             }
         }
     }
 }
-// ---------------------------------------------------------------------------
-// updateSlotGauge (us-80107718) -- per-slot arts gauge animation driver.
-// Clears the slot's latch bits, then when the slot's art has a gauge
-// (mCheckFlag) computes the target frame from the gauge ratio: ratio > 0
-// rewinds the anim (stopping it if it was playing), ratio <= 0 starts the
-// anim (playing the 0x9f SE once) with the frame frozen at 0. The final
-// frame is written back to unkC4[index] and the latch bits are re-set
-// depending on where the target frame lands vs the frame size / current
-// frame.
-// ---------------------------------------------------------------------------
+
 void CMenuArtsSelect::updateSlotGauge(s32 index) {
     u32 bitB = 1u << (index + 9);
     u32 bitA = 1u << index;
     u32 mask = bitA | bitB;
-    unk318 &= ~mask;
+    mGaugeFlags &= ~mask;
 
     cf::CfObjectMove* move = cf::CfGameManager::getPlayer(0);
     cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(move);
@@ -1731,41 +1675,41 @@ void CMenuArtsSelect::updateSlotGauge(s32 index) {
                 ratio = -1.0f;
             }
 
-            f32 endFrame = static_cast<f32>(unkC4[index]->GetFrameSize()) -
+            f32 endFrame = static_cast<f32>(mGaugeAnimFull[index]->GetFrameSize()) -
                       1.0f;
             bool wasRunning = true;
             if (ratio > 0.0f) {
-                f32 fs2 = static_cast<f32>(unkC4[index]->GetFrameSize());
+                f32 fs2 = static_cast<f32>(mGaugeAnimFull[index]->GetFrameSize());
                 endFrame = endFrame - ratio * fs2;
                 if (endFrame < 0.0f) endFrame = 0.0f;
-                if (unk337[index] != 0) {
-                    unk337[index] = 0;
+                if (mSlotRecharged[index] != 0) {
+                    mSlotRecharged[index] = 0;
                 }
             } else {
-                if (unk337[index] == 0) {
-                    if (unk340 == 0) {
+                if (mSlotRecharged[index] == 0) {
+                    if (mMonadoArtsId == 0) {
                         playUISound(0x9f);
                     }
-                    unk337[index] = 1;
-                    unkA4[index]->SetAnimationEnable(unkC4[index], false);
-                    unkA4[index]->SetAnimationEnable(unkE4[index], true);
-                    unkE4[index]->SetFrame(0.0f);
+                    mSlotRecharged[index] = 1;
+                    mGaugeLayouts[index]->SetAnimationEnable(mGaugeAnimFull[index], false);
+                    mGaugeLayouts[index]->SetAnimationEnable(mGaugeAnimFullIn[index], true);
+                    mGaugeAnimFullIn[index]->SetFrame(0.0f);
                     wasRunning = false;
-                    unk2A0[index] = 0xa;
-                    unk318 |= mask;
+                    mGaugeStates[index] = ARTS_SELECT_GAUGE_FULL_IN;
+                    mGaugeFlags |= mask;
                 }
             }
 
-            f32 fs3 = static_cast<f32>(unkC4[index]->GetFrameSize());
+            f32 fs3 = static_cast<f32>(mGaugeAnimFull[index]->GetFrameSize());
             if (fs3 - 1.0f > endFrame) {
-                unk318 |= bitA;
+                mGaugeFlags |= bitA;
             }
-            if (endFrame != unkC4[index]->GetFrame()) {
-                unk318 |= bitB;
+            if (endFrame != mGaugeAnimFull[index]->GetFrame()) {
+                mGaugeFlags |= bitB;
             } else if (wasRunning) {
-                unk318 &= ~bitB;
+                mGaugeFlags &= ~bitB;
             }
-            unkC4[index]->SetFrame(endFrame);
+            mGaugeAnimFull[index]->SetFrame(endFrame);
         }
     }
 }
@@ -1789,31 +1733,31 @@ void CMenuArtsSelect::updateSlotHighlight(s32 index) {
 
     if (isArtsSpecialReady(index)) {
         // Light the slot up.
-        unk318 |= (1 << index) | (1 << (index + 9));
-        CColorS10 back = PaneMatGetS16QuadByName(unkA4[index], "pic_gage", 1);
+        mGaugeFlags |= (1 << index) | (1 << (index + 9));
+        CColorS10 back = PaneMatGetS16QuadByName(mGaugeLayouts[index], "pic_gage", 1);
         GXColorS10 color;
         color.a = back.a;
         color.b = 0xc6;
         color.g = 0x58;
         color.r = 0x14;
-        unk289[index] = 1;
-        PaneMatSetS16QuadByName(unkA4[index], "pic_gage", &color, 1);
-        PaneMatSetS16QuadByName(unkA4[index], "pic_gage01", &color, 1);
-        unkC4[index]->SetFrame(0.0f);
+        mSpecialReady[index] = 1;
+        PaneMatSetS16QuadByName(mGaugeLayouts[index], "pic_gage", &color, 1);
+        PaneMatSetS16QuadByName(mGaugeLayouts[index], "pic_gage01", &color, 1);
+        mGaugeAnimFull[index]->SetFrame(0.0f);
     } else {
         // Turn the light off and show the recast gauge.
-        if (unk318 & (1 << index)) {
-            CColorS10 back = PaneMatGetS16QuadByName(unkA4[index], "pic_gage", 1);
+        if (mGaugeFlags & (1 << index)) {
+            CColorS10 back = PaneMatGetS16QuadByName(mGaugeLayouts[index], "pic_gage", 1);
             GXColorS10 color;
             color.a = back.a;
             color.b = 0;
             color.g = 0;
             color.r = 0;
-            unk289[index] = 0;
-            PaneMatSetS16QuadByName(unkA4[index], "pic_gage", &color, 1);
-            PaneMatSetS16QuadByName(unkA4[index], "pic_gage01", &color, 1);
+            mSpecialReady[index] = 0;
+            PaneMatSetS16QuadByName(mGaugeLayouts[index], "pic_gage", &color, 1);
+            PaneMatSetS16QuadByName(mGaugeLayouts[index], "pic_gage01", &color, 1);
         }
-        unk318 &= ~((1 << index) | (1 << (index + 9)));
+        mGaugeFlags &= ~((1 << index) | (1 << (index + 9)));
 
         cf::CArtsParam* param = getArtsParamAtCnt(arts, index);
         f32 ratio;
@@ -1822,21 +1766,17 @@ void CMenuArtsSelect::updateSlotHighlight(s32 index) {
         } else {
             ratio = -1.0f;
         }
-        f32 lastFrame = unkC4[index]->GetFrameSize() - 1.0f;
+        f32 lastFrame = mGaugeAnimFull[index]->GetFrameSize() - 1.0f;
         if (ratio > 0.0f) {
-            unk318 |= (1 << index) | (1 << (index + 9));
-            unk2A0[index] = 9;
+            mGaugeFlags |= (1 << index) | (1 << (index + 9));
+            mGaugeStates[index] = ARTS_SELECT_GAUGE_FILL;
         } else {
-            unkC4[index]->SetFrame(lastFrame);
+            mGaugeAnimFull[index]->SetFrame(lastFrame);
         }
     }
 }
-// ---------------------------------------------------------------------------
-// advanceSlotToggle (us-80107ca0) -- per-slot art-availability update.
-// nextIdx wraps (i+1)%9; when the next slot's pane is available the slot's
-// anims are rewound (SetAnimationEnable + frame reset) and unk310 bits are
-// latched; otherwise the slot is disabled back to mode 0xc.
-// ---------------------------------------------------------------------------
+
+// The lock mark goes once the slot can be used again.
 void CMenuArtsSelect::advanceSlotToggle(s32 index) {
     s32 nextIdx;
     if (index == 8) {
@@ -1844,19 +1784,19 @@ void CMenuArtsSelect::advanceSlotToggle(s32 index) {
     } else {
         nextIdx = index + 1;
     }
-    if (unk200[nextIdx]->IsVisible()) {
-        unk310 |= 1 << index;
-        unk310 &= ~(1 << (index + 9));
+    if (mArtsPanes[nextIdx]->IsVisible()) {
+        mLockFlags |= 1 << index;
+        mLockFlags &= ~(1 << (index + 9));
         if (checkSlotUsable(index) == 0) {
-            unk104[index]->SetAnimationEnable(unk128[index], false);
-            unk104[index]->SetAnimationEnable(unk14C[index], true);
-            unk14C[index]->SetFrame(0.0f);
-            unk2C0[index] = 0xf;
-            unk310 |= (1 << index) | (1 << (index + 9));
+            mLockLayouts[index]->SetAnimationEnable(mLockAnimIn[index], false);
+            mLockLayouts[index]->SetAnimationEnable(mLockAnimOut[index], true);
+            mLockAnimOut[index]->SetFrame(0.0f);
+            mLockStates[index] = ARTS_SELECT_LOCK_OUT;
+            mLockFlags |= (1 << index) | (1 << (index + 9));
         }
     } else {
-        unk310 &= ~((1 << index) | (1 << (index + 9)));
-        unk2C0[index] = 0xc;
+        mLockFlags &= ~((1 << index) | (1 << (index + 9)));
+        mLockStates[index] = ARTS_SELECT_LOCK_OFF;
     }
 }
 // pc_arts row of the member's talent art. Members 1, 4 and 12 have a second one
@@ -1901,12 +1841,12 @@ static inline void getTalentArtId(u16 memberId, u32& code) {
             break;
         }
         CItemData* rec = CItem_kindPtr(8, id);
-        if (rec == NULL || rec->field_00 == 0) {
+        if (rec == NULL || rec->mBits == 0) {
             code = 0x77;
             break;
         }
         BdatHeader* equipList = cf::CfBdat::spItmEquipListFileData;
-        switch (BdatGetU8Direct(equipList, "arm_type", BdatGetItemId(rec->field_00 >> 20))) {
+        switch (BdatGetU8Direct(equipList, "arm_type", BdatGetItemId(rec->mBits >> 20))) {
         case 4:  code = 0x77; break;
         case 5:  code = 0x78; break;
         case 6:  code = 0x79; break;
@@ -1923,12 +1863,7 @@ static inline void getTalentArtId(u16 memberId, u32& code) {
     }
 }
 
-// ---------------------------------------------------------------------------
-// refreshHelpText (us-80107dc8) -- refresh the arts name/help text panes.
-// The player actor's mode u16 (mDataIndex) selects a result code (0 = clear
-// text, small codes = fixed ids, 8 probes the item record table for a
-// category byte); non-zero results are formatted into the two text panes.
-// ---------------------------------------------------------------------------
+// Name and help text of the talent art.
 void CMenuArtsSelect::refreshHelpText() {
     cf::CfObjectMove* move = cf::CfGameManager::getPlayer(0);
     cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(move);
@@ -1940,24 +1875,19 @@ void CMenuArtsSelect::refreshHelpText() {
             BdatGetU16ByTableKey("pc_arts", "name", code);
             char* nameStr = BdatTouchStringCell("pc_arts", "name", code);
             char* helpStr = BdatTouchStringCell("pc_arts", "help", code);
-            LayoutSetTextBoxFmtValue(unk80, "txt_suject", nameStr, 0);
-            LayoutSetTextBoxFmtValue(unk80, "txt_helpmess", helpStr, unk294);
+            LayoutSetTextBoxFmtValue(mBaseLayout, "txt_suject", nameStr, 0);
+            LayoutSetTextBoxFmtValue(mBaseLayout, "txt_helpmess", helpStr, mTagProcessor);
         } else {
-            LayoutSetTextBoxFmtValue(unk80, "txt_suject", NULL, 0);
-            LayoutSetTextBoxFmtValue(unk80, "txt_helpmess", NULL, unk294);
+            LayoutSetTextBoxFmtValue(mBaseLayout, "txt_suject", NULL, 0);
+            LayoutSetTextBoxFmtValue(mBaseLayout, "txt_helpmess", NULL, mTagProcessor);
         }
     } else {
-        LayoutSetTextBoxFmtValue(unk80, "txt_suject", NULL, 0);
-        LayoutSetTextBoxFmtValue(unk80, "txt_helpmess", NULL, unk294);
+        LayoutSetTextBoxFmtValue(mBaseLayout, "txt_suject", NULL, 0);
+        LayoutSetTextBoxFmtValue(mBaseLayout, "txt_helpmess", NULL, mTagProcessor);
     }
 }
 
-// ---------------------------------------------------------------------------
-// refreshPaneTextures (us-80108068) -- set the arts/gauge texture panes.
-// Name and gauge ids come either from the rodata per-mode tables (indexed by
-// unk328) or, in render-mode 4, from the same switch as refreshHelpText plus two
-// table lookups. Each id resolves through MakeTplNameSysFile to a texture name.
-// ---------------------------------------------------------------------------
+// The textures of the talent slot for the current talent mode.
 void CMenuArtsSelect::refreshPaneTextures() {
     cf::CfObjectMove* move = cf::CfGameManager::getPlayer(0);
 
@@ -1968,10 +1898,10 @@ void CMenuArtsSelect::refreshPaneTextures() {
     // System texture ids per talent slot mode (mode 4 takes both from the art).
     u16 iconIds[8] = {0x8c, 0x8d, 0x8e, 0x8f, 0x8c, 0x8c, 0x8c, 0x8c};
     u16 iconBaseIds[8] = {0x88, 0x89, 0x8a, 0x8b, 0x7d, 0x7d, 0x7d, 0x7d};
-    u16 iconBaseId = iconBaseIds[unk328];
-    u16 iconId = iconIds[unk328];
+    u16 iconBaseId = iconBaseIds[mTalentMode];
+    u16 iconId = iconIds[mTalentMode];
 
-    if (unk328 == 4) {
+    if (mTalentMode == 4) {
         u32 code;
         getTalentArtId(move->mDataIndex, code);
         iconBaseId = BdatGetU16ByTableKey("pc_arts", "icon_base", code);
@@ -1981,30 +1911,26 @@ void CMenuArtsSelect::refreshPaneTextures() {
     if (iconBaseId != 0) {
         void* tex = UIBattleFindElemTimg(MakeTplNameSysFile(iconBaseId));
         if (tex != NULL) {
-            PaneSetTexPaletteByName(unk80, "pic_arts00", (TPLPalette*)tex);
+            PaneSetTexPaletteByName(mBaseLayout, "pic_arts00", (TPLPalette*)tex);
         }
     }
     if (iconId != 0) {
         char* name = MakeTplNameSysFile(iconId);
         void* tex;
-        if (unk328 == 4) {
+        if (mTalentMode == 4) {
             tex = UIBattleFindPartyTimg(name);
         } else {
             tex = UIBattleFindSysTimg(name);
         }
         if (tex != NULL) {
-            PaneSetTexPaletteByName(unk80, "pic_icon00", (TPLPalette*)tex);
+            PaneSetTexPaletteByName(mBaseLayout, "pic_icon00", (TPLPalette*)tex);
         }
     }
 }
-// ---------------------------------------------------------------------------
-// shouldStayOpen (us-80108334) -- arts-select open gate.
-// Returns 1 while the menu may stay open: the event-flag probe returns 0, the
-// party is not in a battle-commit state, and the current actor's arts/move
-// sub-state has not finished animating out. Otherwise falls back to the
-// unk334/unk336 latch bytes.
-// ---------------------------------------------------------------------------
-int CMenuArtsSelect::shouldStayOpen() {
+
+// The palette closes: a scene flag, no target left outside battle, the main menu, or
+// CMenuArtsSelect_setDisabled.
+int CMenuArtsSelect::shouldClose() {
 
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x10000000) != 0) return 1;
 
@@ -2020,8 +1946,8 @@ int CMenuArtsSelect::shouldStayOpen() {
             if ((src->mKindFlags & cf::CfObject::KIND_ENE) == 0) return 1;
         }
     }
-    if (unk334 != 0) return 1;
-    return unk336;
+    if (mOpenMainMenu != 0) return 1;
+    return mDisabled;
 }
 
 int CMenuArtsSelect::isSlotAvailable(s32 index) {
@@ -2039,7 +1965,7 @@ int CMenuArtsSelect::isSlotAvailable(s32 index) {
         cf::CArtsParam* param = getArtsParamAtCnt(actor->getArtsSet2(), index);
         if (param->mIconBase == 0) return 0;
         if (checkArtsFull(param, actor, 0) & 0x20) return 1;
-    } else if (unk328 == 2) {
+    } else if (mTalentMode == 2) {
         int targetId = actor->CObjectParam_getTargetId();
         if (targetId != 0) {
             cf::CfObject* target = findObjectById(targetId);
@@ -2053,7 +1979,7 @@ int CMenuArtsSelect::isSlotAvailable(s32 index) {
                 }
             }
         }
-    } else if (unk328 == 4) {
+    } else if (mTalentMode == 4) {
         if (actor->CObjectParam_getTargetId() == 0) return 0;
         cf::CArtsParam* param = actor->getArtsSet2()->getArtsParamRC(2, 0);
         if (param->mIconBase == 0) return 0;
@@ -2077,7 +2003,7 @@ int CMenuArtsSelect::checkSlotUsable(s32 index) {
                 u32 flags = actor->mTarget[0]->mMoveFlags;
                 if ((flags & 0x2) || (flags & 0x100000)) return 1;
             }
-            if (unk31C == 1 && hasArtsGauge(param)) return 1;
+            if (mPartyCount == 1 && hasArtsGauge(param)) return 1;
             if (cf::CBattleManager::getInstance()->mChain.isValidChain(actor, 0)) return 1;
             if (cf::CBattleManager::getInstance()->mChainState.Tmr_GateArts(actor, 0, index)) return 1;
 
@@ -2094,7 +2020,7 @@ int CMenuArtsSelect::checkSlotUsable(s32 index) {
         // The talent slot.
         cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
         if (actor != NULL) {
-            if (unk328 == 4) {
+            if (mTalentMode == 4) {
                 cf::CArtsParam* param = actor->getArtsSet2()->getArtsParamRC(2, 0);
                 if (param->mIconBase == 0) return 1;
                 if (checkArtsFull(param, actor, 0) & 0xc0) return 1;
@@ -2107,7 +2033,7 @@ int CMenuArtsSelect::checkSlotUsable(s32 index) {
             cf::CChainState& chainState = cf::CBattleManager::getInstance()->mChainState;
             if (chainState.Tmr_GateArts(actor, 1, 0)) return 1;
 
-            if (unk328 != 1) {
+            if (mTalentMode != 1) {
                 int targetId = actor->CObjectParam_getTargetId();
                 if (targetId != 0) {
                     cf::CfObject* object = findObjectById(targetId);
@@ -2116,11 +2042,11 @@ int CMenuArtsSelect::checkSlotUsable(s32 index) {
                         if (target != NULL && (target->mActorFlags & 0x800000)) return 1;
                     }
                 }
-                if (unk328 == 2) {
+                if (mTalentMode == 2) {
                     bool locked = !getGameFlag(FLAG_TUTORIAL + 0x1A);
                     if (locked) return 1;
                 }
-                if (unk328 == 3) {
+                if (mTalentMode == 3) {
                     bool locked = !getGameFlag(FLAG_TUTORIAL_CHAIN);
                     if (locked) return 1;
                     if (actor->hasActorStatus(0xb)) return 1;
@@ -2139,7 +2065,7 @@ int CMenuArtsSelect::checkSlotUsable(s32 index) {
             }
         }
 
-        if (unk328 == 3) {
+        if (mTalentMode == 3) {
             cf::CChain& chain = cf::CBattleManager::getInstance()->mChain;
             if (cf::CBattleManager::getInstance()->mPartyGauge.gaugeValue != 300 || !chain.CheckActivateReady(0)) {
                 return 1;
@@ -2151,13 +2077,9 @@ int CMenuArtsSelect::checkSlotUsable(s32 index) {
 void CMenuArtsSelect::updateSlotStates() {
     const char* name;
     const char* help;
-    // Arts-select per-frame availability sweep. For each of the 8 regular art
-    // slots: when the menu is open (unk298 >= 2) and the player's arts list
-    // matches (art id in [3,10] for the first adopt, then any slot), adopt the
-    // slot (set unk340, refresh name/help, rewind the anims) or the talent
-    // page (unk324 = 4). The loop tail syncs the three per-slot panes' flags
-    // from the art's stock count (u16 at +0x72) and latches unk308 bit 0x20.
-    unk308 &= ~0x20;
+    // Character 1: arts 3 to 10 replace the palette by the Monado arts until one is used.
+    // The loop also shows the icon of every slot that holds an art.
+    mDrawFlags &= ~0x20;
 
     cf::CfObjectActor* actor = MapFx_ResolveOwner(cf::CfGameManager::getPlayer(0));
     cf::CArtsSet* arts = actor->getArtsSet2();
@@ -2165,12 +2087,12 @@ void CMenuArtsSelect::updateSlotStates() {
     for (u8 i = 0; i < 8; i++) {
         cf::CArtsParam* param = getArtsParamAtCnt(arts, i);
         u32 artId = param->mArtsId;
-        if (unk298 >= 2 && actor->mDataIndex == 1 && artId != 0) {
-            if (unk340 == 0) {
+        if (mState >= ARTS_SELECT_OPEN && actor->mDataIndex == 1 && artId != 0) {
+            if (mMonadoArtsId == 0) {
                 if (3 <= artId && artId <= 10) {
-                    unk340 = static_cast<u16>(artId);
-                    if (unk324 == 4) {
-                        if (unk328 == 4) {
+                    mMonadoArtsId = static_cast<u16>(artId);
+                    if (mSlot == 4) {
+                        if (mTalentMode == 4) {
                             refreshHelpText();
                         } else {
                             showModeText();
@@ -2179,80 +2101,75 @@ void CMenuArtsSelect::updateSlotStates() {
                         showArtText();
                     }
                     if (EneSt_GetSingleton() != NULL) {
-                        EneSt_GetSingleton()->selectCursor.reset();
+                        EneSt_GetSingleton()->mSelectCursor.reset();
                     }
                     if (BpsStateSingletonToInt() != NULL) {
                         BpsStateSingletonToInt()->mCursor.reset();
                     }
-                    unk8C->GetRootPane()->SetVisible(true);
-                    unk298 = 2;
-                    unk8C->SetAnimationEnable(unk90, false);
-                    unk8C->SetAnimationEnable(unk94, true);
-                    unk94->SetFrame(0.0f);
-                    unk8C->Animate(0);
+                    mCursorLayout->GetRootPane()->SetVisible(true);
+                    mState = ARTS_SELECT_OPEN;
+                    mCursorLayout->SetAnimationEnable(mCursorAnimOn, false);
+                    mCursorLayout->SetAnimationEnable(mCursorAnimLoop, true);
+                    mCursorAnimLoop->SetFrame(0.0f);
+                    mCursorLayout->Animate(0);
                 }
             } else if (!(3 <= artId && artId <= 10)) {
                 if (EneSt_GetSingleton() != NULL) {
-                    EneSt_GetSingleton()->selectCursor.reset();
+                    EneSt_GetSingleton()->mSelectCursor.reset();
                 }
                 if (BpsStateSingletonToInt() != NULL) {
                     BpsStateSingletonToInt()->mCursor.reset();
                 }
-                unk8C->GetRootPane()->SetVisible(true);
-                unk8C->SetAnimationEnable(unk90, false);
-                unk8C->SetAnimationEnable(unk94, true);
-                unk94->SetFrame(0.0f);
-                unk8C->Animate(0);
-                unk340 = 0;
-                unk324 = 4;
-                placeCursor(unk8C->GetRootPane()->FindPaneByName("nul_arts00", true));
-                if (unk328 == 4) {
+                mCursorLayout->GetRootPane()->SetVisible(true);
+                mCursorLayout->SetAnimationEnable(mCursorAnimOn, false);
+                mCursorLayout->SetAnimationEnable(mCursorAnimLoop, true);
+                mCursorAnimLoop->SetFrame(0.0f);
+                mCursorLayout->Animate(0);
+                mMonadoArtsId = 0;
+                mSlot = 4;
+                placeCursor(mCursorLayout->GetRootPane()->FindPaneByName("nul_arts00", true));
+                if (mTalentMode == 4) {
                     refreshHelpText();
                 } else {
                     showModeText();
                 }
-                unk8C->GetRootPane()->FindPaneByName("pic_arrow_o00", true)->SetVisible(true);
-                unk8C->GetRootPane()->FindPaneByName("pic_arrow_u00", true)->SetVisible(true);
+                mCursorLayout->GetRootPane()->FindPaneByName("pic_arrow_o00", true)->SetVisible(true);
+                mCursorLayout->GetRootPane()->FindPaneByName("pic_arrow_u00", true)->SetVisible(true);
             }
         }
 
         // Show the slot's icon panes while it holds an art (entry 0 is the talent slot's).
         bool b = param->mIcon;
-        unk200[i + 1]->SetVisible(b);
-        unk224[i + 1]->SetVisible(b);
-        unk248[i + 1]->SetVisible(b);
+        mArtsPanes[i + 1]->SetVisible(b);
+        mIconPanes[i + 1]->SetVisible(b);
+        mRefPanes[i + 1]->SetVisible(b);
         if (b) {
-            if (!(unk308 & (1 << (i + 8)))) {
-                unk308 |= 1 << (i + 8);
-                unk308 |= 0x20;
+            if (!(mDrawFlags & (1 << (i + 8)))) {
+                mDrawFlags |= 1 << (i + 8);
+                mDrawFlags |= 0x20;
             }
             char* tex = MakeTplNameSysFile(param->mIconBase);
             TPLPalette* res = static_cast<TPLPalette*>(UIBattleFindElemTimg(tex));
             if (res != NULL) {
-                PaneSetTexPalette(unk200[i + 1], res);
+                PaneSetTexPalette(mArtsPanes[i + 1], res);
             }
             tex = MakeTplNameSysFile(param->mIcon);
             res = static_cast<TPLPalette*>(UIBattleFindPartyTimg(tex));
             if (res != NULL) {
-                PaneSetTexPalette(unk224[i + 1], res);
+                PaneSetTexPalette(mIconPanes[i + 1], res);
             }
         } else {
-            if (unk308 & (1 << (i + 8))) {
-                unk308 &= ~(1 << (i + 8));
-                unk308 |= 0x20;
+            if (mDrawFlags & (1 << (i + 8))) {
+                mDrawFlags &= ~(1 << (i + 8));
+                mDrawFlags |= 0x20;
             }
         }
     }
 }
-// ---------------------------------------------------------------------------
-// checkArtUsable (us-801091b8) -- arts-use gate for non-talent slots.
-// Rejects the talent slot (unk324==4), the talent art id (0xeb + id 0x16),
-// and any art while the battle/commit conditions are mid-flight (battle mode
-// 1..24, party gauge drained, or a pending skill action); then requires the
-// art's gauge ratio (current/max) to be positive.
-// ---------------------------------------------------------------------------
+
+// The art in the slot under the cursor can be used now.
 int CMenuArtsSelect::checkArtUsable() {
-    s32 idx = unk324;
+    s32 idx = mSlot;
     if (idx == 4) return 0;
     if (idx >= 4) idx--;
 
@@ -2308,13 +2225,9 @@ int CMenuArtsSelect::checkArtUsable() {
     return 0;
 }
 
-// ---------------------------------------------------------------------------
-// checkTalentUse (us-801093b4) -- use/confirm gate for the talent-art slot.
-// Allowed only when both the main FSM (unk324) and the talent page (unk328)
-// select slot 4, the player's art-id is 7, and its sub-object state passes.
-// ---------------------------------------------------------------------------
+// The talent art of character 7 can be used now.
 int CMenuArtsSelect::checkTalentUse() {
-    if (unk324 != 4 || unk328 != 4) return 1;
+    if (mSlot != 4 || mTalentMode != 4) return 1;
     cf::CfObjectPc* actor = getCfObjectPc(cf::CfGameManager::getPlayer(0));
     if (actor != NULL) {
         if ((u8)actor->mDataIndex != 7) return 1;
@@ -2329,27 +2242,22 @@ int CMenuArtsSelect::checkTalentUse() {
     }
     return 0;
 }
-// ---------------------------------------------------------------------------
-// bindEntryPanes (us-8010947c) -- bind per-slot panes.
-// The 9 slot triples (unk200/unk224/unk248) come from printf-formatted pane
-// names (formats at +0x2c4/+0x2d1/+0x2de); the 7 visibility-flag group panes
-// (unk26C) use the fixed names at +0x2ea..+0x322 and the two text panes.
-// ---------------------------------------------------------------------------
+
 void CMenuArtsSelect::bindEntryPanes() {
     char buf[0x28];
     for (s32 i = 0; i < 9; i++) {
         sprintf(buf, "pic_arts%02d", i);
-        unk200[i] = unk80->GetRootPane()->FindPaneByName(buf, true);
+        mArtsPanes[i] = mBaseLayout->GetRootPane()->FindPaneByName(buf, true);
         sprintf(buf, "pic_icon%02d", i);
-        unk224[i] = unk80->GetRootPane()->FindPaneByName(buf, true);
+        mIconPanes[i] = mBaseLayout->GetRootPane()->FindPaneByName(buf, true);
         sprintf(buf, "pic_ref%02d", i);
-        unk248[i] = unk80->GetRootPane()->FindPaneByName(buf, true);
+        mRefPanes[i] = mBaseLayout->GetRootPane()->FindPaneByName(buf, true);
     }
-    unk26C[0] = unk80->GetRootPane()->FindPaneByName("pic_messwin00", true);
-    unk26C[1] = unk80->GetRootPane()->FindPaneByName("pic_messwin01", true);
-    unk26C[2] = unk80->GetRootPane()->FindPaneByName("pic_messwin02", true);
-    unk26C[3] = unk80->GetRootPane()->FindPaneByName("pic_messwin03", true);
-    unk26C[4] = unk80->GetRootPane()->FindPaneByName("pic_messwin04", true);
-    unk26C[5] = unk80->GetRootPane()->FindPaneByName("txt_suject", true);
-    unk26C[6] = unk80->GetRootPane()->FindPaneByName("txt_helpmess", true);
+    mHelpPanes[0] = mBaseLayout->GetRootPane()->FindPaneByName("pic_messwin00", true);
+    mHelpPanes[1] = mBaseLayout->GetRootPane()->FindPaneByName("pic_messwin01", true);
+    mHelpPanes[2] = mBaseLayout->GetRootPane()->FindPaneByName("pic_messwin02", true);
+    mHelpPanes[3] = mBaseLayout->GetRootPane()->FindPaneByName("pic_messwin03", true);
+    mHelpPanes[4] = mBaseLayout->GetRootPane()->FindPaneByName("pic_messwin04", true);
+    mHelpPanes[5] = mBaseLayout->GetRootPane()->FindPaneByName("txt_suject", true);
+    mHelpPanes[6] = mBaseLayout->GetRootPane()->FindPaneByName("txt_helpmess", true);
 }

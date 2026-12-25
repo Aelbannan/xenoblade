@@ -32,14 +32,15 @@ public:
     /* 0x5C */ CScn* mScene;
     /* 0x60 */ CBgTex mBgTex;
     /* 0x80 */ CMakeCrystalWin mCrystalWin;
-    /* 0x43E4 */ u8 mField43E4;
-    /* 0x43E5 */ u8 mField43E5;
+    /* 0x43E4 */ u8 mState; // a State
+    /* 0x43E5 */ u8 mEtherMakeTutorial; // the player has seen the tutorial
 
+    // name-guess
     enum State {
-        MAKE_CRYSTAL_STATE_0 = 0,
-        MAKE_CRYSTAL_STATE_1 = 1,
-        MAKE_CRYSTAL_STATE_2 = 2,
-        MAKE_CRYSTAL_STATE_3 = 3
+        MENU_MAKE_CRYSTAL_LOAD = 0, // waits for the background, then builds the window
+        MENU_MAKE_CRYSTAL_BUILT = 1,
+        MENU_MAKE_CRYSTAL_RUN = 2,
+        MENU_MAKE_CRYSTAL_END = 3
     };
 }; // size: 0x43E8
 

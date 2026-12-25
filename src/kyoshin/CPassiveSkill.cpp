@@ -1226,7 +1226,7 @@ void UI::CPassiveSkillLine::draw(nw4r::lyt::DrawInfo* drawInfo) {
     if (mpSysWin != 0) {
         mpSysWin->drawLayout(drawInfo);
         if (mpSysWin->isOpened() != 0 &&
-            mpSysWin->isActive() != 0) {
+            mpSysWin->isIdle() != 0) {
             mCur.DrawLayout(drawInfo);
         }
     }
@@ -1432,7 +1432,7 @@ void UI::CPassiveSkillLine::decCharIdx() {
 void UI::CPassiveSkillLine::cursorDown() {
     UI::CPassiveSkillLine* line = this;
     if (line->mpSysWin != 0 && line->mpSysWin->isOpened() != 0) {
-        if (line->mpSysWin->isActive() != 0) {
+        if (line->mpSysWin->isIdle() != 0) {
             line->mSysWinChoice--;
             if (line->mSysWinChoice < 0) {
                 line->mSysWinChoice = 1;
@@ -1470,7 +1470,7 @@ void UI::CPassiveSkillLine::cursorDown() {
 // state-5 counter past 5, and the 0xC/0xF counters past 4.
 void UI::CPassiveSkillLine::cursorUp() {
     if (mpSysWin != 0 && mpSysWin->isOpened() != 0) {
-        if (mpSysWin->isActive() != 0) {
+        if (mpSysWin->isIdle() != 0) {
             mSysWinChoice++;
             if (mSysWinChoice >= 2) {
                 mSysWinChoice = 0;
@@ -1763,7 +1763,7 @@ void UI::CPassiveSkillLine::closeDispatch() {
 //        (item-category 0x85/0x84 variants) or mark the skill learned.
 void UI::CPassiveSkillLine::handleInput() {
     if (mpSysWin != 0 && mpSysWin->isOpened() != 0) {
-        if (mpSysWin->isActive() != 0) {
+        if (mpSysWin->isIdle() != 0) {
             if (mSysWinChoice == 0) {
                 syncEquipState();
                 if (mIsUnlink == 0) {
@@ -1905,7 +1905,7 @@ void UI::CPassiveSkillLine::handleInput() {
 // same sound.
 void UI::CPassiveSkillLine::learnedClose() {
     if (mpSysWin != 0 && mpSysWin->isOpened() != 0) {
-        if (mpSysWin->isActive() != 0) {
+        if (mpSysWin->isIdle() != 0) {
             playUISound(6);
             mCur.SetVisible(0);
             mpSysWin->advancePhase3();
@@ -2016,7 +2016,7 @@ void UI::CPassiveSkillLine::syswinAdvance() {
     if (mpSysWin->isOpened() == 0) {
         return;
     }
-    if (mpSysWin->isActive() == 0) {
+    if (mpSysWin->isIdle() == 0) {
         return;
     }
     playUISound(6);
@@ -2248,7 +2248,7 @@ void UI::CPassiveSkillLine::stepStateC() {
 // byte, mark +0x11D, build the cursor target position from the syswin and
 // move the embedded CCur18 cursor there, then quiet the cursor.
 void UI::CPassiveSkillLine::closeMoveCur() {
-    if (mpSysWin != 0 && mpSysWin->isActive() != 0) {
+    if (mpSysWin != 0 && mpSysWin->isIdle() != 0) {
         if (mIsUnlink == 1) {
             mState = UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_FRIEND_PAGE;
         } else {
@@ -3137,7 +3137,7 @@ void UI::CPassiveSkillLine::syncEquipState() {
         }
         int b = cats[i];
         CItemData* item = CItem_kindPtr(b, v);
-        if (item == 0 || item->field_00 == 0) {
+        if (item == 0 || item->mBits == 0) {
             continue;
         }
         u16 cat = BdatGetItemId(item->mWord.mId);

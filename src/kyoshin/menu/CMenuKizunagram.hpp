@@ -45,7 +45,7 @@ private:
     void KizunagramConfirmChartAdvance();
     void KizunagramOpenCharWindow();
     void KizunagramDriveChart();
-    void KizunagramSetPhaseFlag54();
+    void requestRemove();
     void KizunagramAdvanceToPcWin();
     void KizunagramAdvanceToState9();
     void KizunagramHandleCharInput();
@@ -62,5 +62,5 @@ public:
     /* 0x1F4 */ CFade mFade;
     /* 0x21C */ u8 mState;
     /* 0x21D */ u8 mHelpVisible;
-    /* 0x21E */ u8 field_0x21E;
+    /* 0x21E */ u8 mShowAll; // name-guess
 }; // size: 0x220 (allocation size used by CMenuKizunagram::create)

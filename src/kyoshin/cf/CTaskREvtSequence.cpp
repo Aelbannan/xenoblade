@@ -125,7 +125,7 @@ cf::CTaskREvtSequence::CTaskREvtSequence(const char* name)
     }
     if (EneSt_GetSingleton() != 0 && isEventPending() == 0 &&
         strstr(name, "vs17220100") != 0) {
-        EneSt_GetSingleton()->markUnk54();
+        EneSt_GetSingleton()->requestRemove();
     }
     if (strstr(name, "vs16010100") != 0) {
         field_0x5C |= 0xA000;
@@ -521,7 +521,7 @@ void cf::CTaskREvtSequence::SetupObjLists() {
             activateVisionMenu();
         }
         if (EneSt_GetSingleton() != 0) {
-            EneSt_GetSingleton()->markUnk54();
+            EneSt_GetSingleton()->requestRemove();
         }
     }
     // Play the movie entries (list slots [total2, total2+movieCount)).

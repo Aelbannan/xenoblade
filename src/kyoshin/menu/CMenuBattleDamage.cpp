@@ -50,36 +50,36 @@ void CMenuBattleDamage::Init() {
         nw4r::lyt::ArcResourceAccessor* acc;
 
         acc = CUICfManager_getArcResourceAccessor();
-        buildLayout(&e.mLayout0, acc, "mf71_battle15_damege.brlyt");
+        buildLayout(&e.mDamageLayout, acc, "mf71_battle15_damege.brlyt");
         acc = CUICfManager_getArcResourceAccessor();
-        bindLayoutAnimTransform(e.mLayout0, &e.mAnim0, acc, "mf71_battle15_damege_dot.brlan");
+        bindLayoutAnimTransform(e.mDamageLayout, &e.mAnimDot, acc, "mf71_battle15_damege_dot.brlan");
         acc = CUICfManager_getArcResourceAccessor();
-        bindLayoutAnimTransform(e.mLayout0, &e.mAnim1, acc, "mf71_battle15_damege_def.brlan");
+        bindLayoutAnimTransform(e.mDamageLayout, &e.mAnimDef, acc, "mf71_battle15_damege_def.brlan");
         acc = CUICfManager_getArcResourceAccessor();
-        bindLayoutAnimTransform(e.mLayout0, &e.mAnim2, acc, "mf71_battle15_damege_cri.brlan");
+        bindLayoutAnimTransform(e.mDamageLayout, &e.mAnimCritical, acc, "mf71_battle15_damege_cri.brlan");
 
         {
-            nw4r::lyt::Pane* root = e.mLayout0->GetRootPane();
+            nw4r::lyt::Pane* root = e.mDamageLayout->GetRootPane();
             u32 font = (u32)getBattleFont01();
             ApplyFontToTxtPanes(root, (const nw4r::ut::Font*)font);
         }
-        e.mLayout0->UnbindAllAnimation();
+        e.mDamageLayout->UnbindAllAnimation();
 
         acc = CUICfManager_getArcResourceAccessor();
-        buildLayout(&e.mLayout1, acc, "mf71_battle16_buf.brlyt");
+        buildLayout(&e.mBuffLayout, acc, "mf71_battle16_buf.brlyt");
         acc = CUICfManager_getArcResourceAccessor();
-        bindLayoutAnimTransform(e.mLayout1, &e.mAnim3, acc, "mf71_battle16_buf_status_in.brlan");
+        bindLayoutAnimTransform(e.mBuffLayout, &e.mBuffAnimIn, acc, "mf71_battle16_buf_status_in.brlan");
 
         {
-            nw4r::lyt::Pane* root = e.mLayout1->GetRootPane();
+            nw4r::lyt::Pane* root = e.mBuffLayout->GetRootPane();
             IDeviceFontInfo* fontObj =
                 CDeviceFont::getFontInfo(1);
             ApplyFontToTxtPanes(root, fontObj->getFont());
         }
 
-        e.mLayout1->SetAnimationEnable(e.mAnim3, true);
-        e.mAnim3->SetFrame(0.0f);
-        e.mLayout1->Animate(0);
+        e.mBuffLayout->SetAnimationEnable(e.mBuffAnimIn, true);
+        e.mBuffAnimIn->SetFrame(0.0f);
+        e.mBuffLayout->Animate(0);
     }
 
     mScn->addRenderCB(this, 0x9, 0x0);
@@ -93,13 +93,13 @@ void CMenuBattleDamage::Term() {
     CDeviceVI::waitForDrawDone();
     mScn->removeRenderCB(this);
     for (u8 i = 0; i < 0x20; i++) {
-        if (mEntries[i].mLayout0 != NULL) {
-            delete mEntries[i].mLayout0;
-            mEntries[i].mLayout0 = NULL;
+        if (mEntries[i].mDamageLayout != NULL) {
+            delete mEntries[i].mDamageLayout;
+            mEntries[i].mDamageLayout = NULL;
         }
-        if (mEntries[i].mLayout1 != NULL) {
-            delete mEntries[i].mLayout1;
-            mEntries[i].mLayout1 = NULL;
+        if (mEntries[i].mBuffLayout != NULL) {
+            delete mEntries[i].mBuffLayout;
+            mEntries[i].mBuffLayout = NULL;
         }
     }
     mMemRegion.deleteRegion();
@@ -151,11 +151,11 @@ void CMenuBattleDamage::Move() {
         nw4r::lyt::AnimTransform* anim;
         nw4r::lyt::Layout* layout;
         if (e.mUseBigLayout != 0) {
-            layout = e.mLayout0;
+            layout = e.mDamageLayout;
             anim = e.mSelectedAnim;
         } else {
-            layout = e.mLayout1;
-            anim = e.mAnim3;
+            layout = e.mBuffLayout;
+            anim = e.mBuffAnimIn;
         }
 
         layout->GetRootPane()->SetTranslate(*static_cast<nw4r::math::VEC3*>(screen));
@@ -227,7 +227,7 @@ void CMenuBattleDamage::cbRenderBefore(CScn*) {
             break;
         }
         nw4r::lyt::Layout* layout =
-            (e.mUseBigLayout != 0) ? e.mLayout0 : e.mLayout1;
+            (e.mUseBigLayout != 0) ? e.mDamageLayout : e.mBuffLayout;
         drawLayout(layout, &drawInfo, 0, 1);
     }
 }
@@ -370,7 +370,7 @@ void CMenuBattleDamage::BtlDmg_SpawnPopup(int actorId, int value, u32 flags) {
     if (flags == 0) {
         char buf8[0x8]; // 0x08 sprintf scratch
 
-        nw4r::lyt::Pane* pane = e.mLayout0->GetRootPane();
+        nw4r::lyt::Pane* pane = e.mDamageLayout->GetRootPane();
         pane->SetTranslate(*static_cast<nw4r::math::VEC3*>(screen));
 
         switch (mByte777) {
@@ -429,25 +429,25 @@ void CMenuBattleDamage::BtlDmg_SpawnPopup(int actorId, int value, u32 flags) {
         }
 
         // Hide every damage-type pane, then reveal the one selected below.
-        e.mLayout0->GetRootPane()->FindPaneByName("txt_damage",
+        e.mDamageLayout->GetRootPane()->FindPaneByName("txt_damage",
                                                   true)
             ->SetVisible(false);
-        e.mLayout0->GetRootPane()->FindPaneByName("txt_hit",
+        e.mDamageLayout->GetRootPane()->FindPaneByName("txt_hit",
                                                   true)
             ->SetVisible(false);
-        e.mLayout0->GetRootPane()->FindPaneByName("txt_recovery",
+        e.mDamageLayout->GetRootPane()->FindPaneByName("txt_recovery",
                                                   true)
             ->SetVisible(false);
-        e.mLayout0->GetRootPane()->FindPaneByName("txt_add",
+        e.mDamageLayout->GetRootPane()->FindPaneByName("txt_add",
                                                   true)
             ->SetVisible(false);
-        e.mLayout0->GetRootPane()->FindPaneByName("txt_dot",
+        e.mDamageLayout->GetRootPane()->FindPaneByName("txt_dot",
                                                   true)
             ->SetVisible(false);
-        e.mLayout0->GetRootPane()->FindPaneByName("txt_spike",
+        e.mDamageLayout->GetRootPane()->FindPaneByName("txt_spike",
                                                   true)
             ->SetVisible(false);
-        e.mLayout0->GetRootPane()->FindPaneByName("pic_efct",
+        e.mDamageLayout->GetRootPane()->FindPaneByName("pic_efct",
                                                   true)
             ->SetVisible(false);
 
@@ -466,34 +466,34 @@ void CMenuBattleDamage::BtlDmg_SpawnPopup(int actorId, int value, u32 flags) {
                 animName = "txt_damage";
             }
         }
-        e.mLayout0->GetRootPane()
+        e.mDamageLayout->GetRootPane()
             ->FindPaneByName(animName, true)
             ->SetVisible(true);
-        LayoutSetTextBoxFmtValue(e.mLayout0, animName, buf.c_str(), 0);
+        LayoutSetTextBoxFmtValue(e.mDamageLayout, animName, buf.c_str(), 0);
 
         if (this->mByte778 != 0) {
-            e.mLayout0->GetRootPane()
+            e.mDamageLayout->GetRootPane()
                 ->FindPaneByName("pic_efct", true)
                 ->SetVisible(true);
         }
 
-        // Select the damage anim: mAnim1 by default, mAnim0 for the plain
-        // numeric types, mAnim2 when the extra style flag is set.
+        // Select the damage anim: mAnimDef by default, mAnimDot for the plain
+        // numeric types, mAnimCritical when the extra style flag is set.
         e.mUseBigLayout = 1;
-        e.mSelectedAnim = e.mAnim1;
+        e.mSelectedAnim = e.mAnimDef;
         if (this->mDamageType == cf::DAMAGE_TYPE_SPIKE ||
             this->mDamageType == cf::DAMAGE_TYPE_DOT ||
             this->mDamageType == cf::DAMAGE_TYPE_ADD) {
-            e.mSelectedAnim = e.mAnim0;
+            e.mSelectedAnim = e.mAnimDot;
         }
         if (this->mSelectAnim2Flag != 0) {
-            e.mSelectedAnim = e.mAnim2;
+            e.mSelectedAnim = e.mAnimCritical;
         }
-        e.mLayout0->UnbindAllAnimation();
-        e.mLayout0->BindAnimation(e.mSelectedAnim);
-        e.mLayout0->SetAnimationEnable(e.mSelectedAnim, true);
+        e.mDamageLayout->UnbindAllAnimation();
+        e.mDamageLayout->BindAnimation(e.mSelectedAnim);
+        e.mDamageLayout->SetAnimationEnable(e.mSelectedAnim, true);
         e.mSelectedAnim->SetFrame(0.0f);
-        e.mLayout0->Animate(0);
+        e.mDamageLayout->Animate(0);
 
         e.mLifetime = 0.0f;
         for (s8 j = found - 1; j >= 0; j--) {
@@ -515,11 +515,11 @@ void CMenuBattleDamage::BtlDmg_SpawnPopup(int actorId, int value, u32 flags) {
             if (e.mLifetime < 0.0f) {
                 e.mLifetime = 0.0f;
             }
-            e.mLayout0->GetRootPane()->SetVisible(false);
+            e.mDamageLayout->GetRootPane()->SetVisible(false);
             break;
         }
     } else {
-        nw4r::lyt::Pane* pane = e.mLayout1->GetRootPane();
+        nw4r::lyt::Pane* pane = e.mBuffLayout->GetRootPane();
         pane->SetTranslate(*static_cast<nw4r::math::VEC3*>(screen));
 
         // Pick the label text for the small layout by flag bits.
@@ -546,22 +546,22 @@ void CMenuBattleDamage::BtlDmg_SpawnPopup(int actorId, int value, u32 flags) {
             }
         }
 
-        e.mLayout1->GetRootPane()->FindPaneByName("nul_g",
+        e.mBuffLayout->GetRootPane()->FindPaneByName("nul_g",
                                                   true)
             ->SetVisible(false);
-        e.mLayout1->GetRootPane()->FindPaneByName("nul_b",
+        e.mBuffLayout->GetRootPane()->FindPaneByName("nul_b",
                                                   true)
             ->SetVisible(false);
         if (flags & 0x22) {
-            e.mLayout1->GetRootPane()
+            e.mBuffLayout->GetRootPane()
                 ->FindPaneByName("nul_b", true)
                 ->SetVisible(true);
-            LayoutSetTextBoxFmtValue(e.mLayout1, "txt_status_b00", text, 0);
+            LayoutSetTextBoxFmtValue(e.mBuffLayout, "txt_status_b00", text, 0);
         } else {
-            e.mLayout1->GetRootPane()
+            e.mBuffLayout->GetRootPane()
                 ->FindPaneByName("nul_g", true)
                 ->SetVisible(true);
-            LayoutSetTextBoxFmtValue(e.mLayout1, "txt_status_g00", text, 0);
+            LayoutSetTextBoxFmtValue(e.mBuffLayout, "txt_status_g00", text, 0);
         }
 
         // Bind a "timg" resource to the small layout (name depends on the
@@ -582,12 +582,12 @@ void CMenuBattleDamage::BtlDmg_SpawnPopup(int actorId, int value, u32 flags) {
                 0x74696D67, "mf00_com00_dmy.tpl", 0));
         }
         if (res != 0) {
-            PaneSetTexPaletteByName(e.mLayout1, "pic_ic", res);
+            PaneSetTexPaletteByName(e.mBuffLayout, "pic_ic", res);
         }
 
         e.mUseBigLayout = 0;
-        e.mAnim3->SetFrame(0.0f);
-        e.mLayout1->Animate(0);
+        e.mBuffAnimIn->SetFrame(0.0f);
+        e.mBuffLayout->Animate(0);
 
         e.mLifetime = 0.0f;
         for (s8 j = found - 1; j >= 0; j--) {
@@ -601,14 +601,14 @@ void CMenuBattleDamage::BtlDmg_SpawnPopup(int actorId, int value, u32 flags) {
             if (p.mActorId != e.mActorId) {
                 continue;
             }
-            f32 frame = p.mAnim3->GetFrame();
-            f32 halfTime = p.mAnim3->GetFrameSize() - 1.0f;
+            f32 frame = p.mBuffAnimIn->GetFrame();
+            f32 halfTime = p.mBuffAnimIn->GetFrameSize() - 1.0f;
             halfTime *= 0.5f;
             e.mLifetime = p.mLifetime + (halfTime - frame);
             if (e.mLifetime < 0.0f) {
                 e.mLifetime = 0.0f;
             }
-            e.mLayout1->GetRootPane()->SetVisible(false);
+            e.mBuffLayout->GetRootPane()->SetVisible(false);
             break;
         }
     }

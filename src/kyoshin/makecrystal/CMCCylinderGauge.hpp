@@ -16,7 +16,7 @@ public:
     void update();
     void draw(nw4r::lyt::DrawInfo*);
     void destroy();
-    bool isReady();
+    bool isIdle();
     void start();
     void startOut();
     void addFillValue(float);
@@ -34,15 +34,15 @@ public:
 
     nw4r::lyt::ArcResourceAccessor* mArcResourceAccessor; //0x4
     nw4r::lyt::Layout* mLayout;                           //0x8
-    nw4r::lyt::AnimTransform* mAnimTransC;
-    nw4r::lyt::AnimTransform* mAnimTrans10;
-    nw4r::lyt::AnimTransform* mAnimTrans14;
-    nw4r::lyt::AnimTransform* mAnimTrans18;
-    bool unk1c;
-    u32 unk20;
-    bool unk24;
-    u8 unk25;
-    float unk28;
+    nw4r::lyt::AnimTransform* mAnimIn;
+    nw4r::lyt::AnimTransform* mAnimUp;
+    nw4r::lyt::AnimTransform* mAnimFull;
+    nw4r::lyt::AnimTransform* mAnimOut;
+    bool mLoaded;
+    u32 mState;
+    bool mIdle;
+    u8 mLevel; // name-guess
+    float mFill; // name-guess
 
     enum State {
         CYLINDER_GAUGE_STATE_IDLE = 0,

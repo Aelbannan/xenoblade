@@ -36,26 +36,26 @@ class CScn;
 // fields used by Move. Layout from the ctor zero-fill and Init.
 struct CMenuBattleDamageEntry {
     CMenuBattleDamageEntry()
-        : mLayout0(NULL), mSelectedAnim(NULL), mAnim0(NULL), mAnim1(NULL),
-          mAnim2(NULL), mLayout1(NULL), mAnim3(NULL), mActive(0), mDamageValue(0),
+        : mDamageLayout(NULL), mSelectedAnim(NULL), mAnimDot(NULL), mAnimDef(NULL),
+          mAnimCritical(NULL), mBuffLayout(NULL), mBuffAnimIn(NULL), mActive(0), mDamageValue(0),
           mActorId(0), mScreenX(0.0f), mScreenY(0.0f), mDirection(0),
           mZOrder(0), mUseBigLayout(0), mLifetime(0.0f) {}
 
-    nw4r::lyt::Layout* mLayout0;      // 0x00 damage layout
-    nw4r::lyt::AnimTransform* mSelectedAnim; // 0x04 selected anim (from mAnim0/1/2)
-    nw4r::lyt::AnimTransform* mAnim0; // 0x08
-    nw4r::lyt::AnimTransform* mAnim1; // 0x0C
-    nw4r::lyt::AnimTransform* mAnim2; // 0x10
-    nw4r::lyt::Layout* mLayout1;      // 0x14 label layout
-    nw4r::lyt::AnimTransform* mAnim3; // 0x18
-    u8 mActive;                       // 0x1C nonzero = slot in use
+    nw4r::lyt::Layout* mDamageLayout; // 0x00 the damage number
+    nw4r::lyt::AnimTransform* mSelectedAnim; // 0x04 mAnimDot, mAnimDef or mAnimCritical
+    nw4r::lyt::AnimTransform* mAnimDot; // 0x08
+    nw4r::lyt::AnimTransform* mAnimDef; // 0x0C
+    nw4r::lyt::AnimTransform* mAnimCritical; // 0x10
+    nw4r::lyt::Layout* mBuffLayout; // 0x14 the name of a buff
+    nw4r::lyt::AnimTransform* mBuffAnimIn; // 0x18 "_in"
+    u8 mActive; // 0x1C
     u32 mDamageValue;                 // 0x20 damage value (BtlDmg_SpawnPopup arg)
     u32 mActorId;                     // 0x24 actor/target id
     f32 mScreenX;                     // 0x28 x position
     f32 mScreenY;                     // 0x2C y position
     u8 mDirection;                    // 0x30 0 = centred, 1 = left, 2 = right
     u8 mZOrder;                       // 0x31 z-order (cbRenderBefore sort key)
-    u8 mUseBigLayout;                 // 0x32 which layout to draw (1 = mLayout0)
+    u8 mUseBigLayout;                 // 0x32 which layout to draw (1 = mDamageLayout)
     f32 mLifetime;                    // 0x34 popup lifetime countdown (anim frames)
 };
 
@@ -80,7 +80,7 @@ public:
     u8 mActiveCount;              // 0x776 live popup count
     u8 mByte777;                  // 0x777 (BtlDmg_SetByte777 setter)
     u8 mByte778;                  // 0x778 (BtlDmg_SetByte778 setter)
-    u8 mSelectAnim2Flag;              // 0x779 (BtlDmg_SetField779 setter) // name-guess: selects mAnim2 in BtlDmg_SpawnPopup
+    u8 mSelectAnim2Flag;              // 0x779 (BtlDmg_SetField779 setter) // name-guess: selects mAnimCritical in BtlDmg_SpawnPopup
 
     void BtlDmg_SpawnPopup(int actorId, int value, u32 flags);
 };

@@ -1542,7 +1542,7 @@ bool cf::CfGameManager::transferMemberEquipment(u16 charId, u32 joining) {
                                 if (slot == owner->mSlot - 1 && gem == owner->mGem) {
                                     CItemData* stash =
                                         CItemBlock_getKindSlot(3, charId, i);
-                                    if (stash->field_00 != 0) {
+                                    if (stash->mBits != 0) {
                                         owner->mSlot = 0;
                                         owner->mGem = 0;
                                         s16 gemIndex;

@@ -82,7 +82,7 @@ void CMenuTutorial::Init() {
     // destroyed).
     mTitleAHelp = CTitleAHelp(name, 0x6f);
 
-    mTitleAHelp.CTitleAHelp_load();
+    mTitleAHelp.load();
 
     mTutorial = CTutorial(mType, 1);
 
@@ -205,7 +205,7 @@ void CMenuTutorial::handlePhase0() {
             mTitleAHelp.layoutHelpRow(0x72);
             break;
         }
-        mTitleAHelp.func_801C412C();
+        mTitleAHelp.beginOpen();
         mTutorial.Tutorial_StartIfIdle();
         mIsInitialised = CMenuTutorial::MENU_TUTORIAL_STATE_PHASE1;
         playUISound(0x6d);
@@ -217,7 +217,7 @@ void CMenuTutorial::handlePhase0() {
  * current animation, mark the tutorial as having reached phase 2.
  */
 void CMenuTutorial::handlePhase1() {
-    if (mTitleAHelp.func_801C4124() != 0 &&
+    if (mTitleAHelp.isIdle() != 0 &&
         mTutorial.Tutorial_GetField47Mark() != 0) {
         mIsInitialised = CMenuTutorial::MENU_TUTORIAL_STATE_PHASE2;
     }
@@ -276,7 +276,7 @@ void CMenuTutorial::handlePhase2() {
  * phase 1 (writes the state byte at offset 0x54).
  */
 void CMenuTutorial::handlePhase3() {
-    if (mTitleAHelp.func_801C4124() != 0 &&
+    if (mTitleAHelp.isIdle() != 0 &&
         mTutorial.Tutorial_GetField47Mark() != 0) {
         mRemoveRequest = 1;
     }

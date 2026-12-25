@@ -43,9 +43,9 @@ struct GetItemEntry {
  */
 class CMenuGetItem : public IUICf, public IWorkEvent, public IScnRender {
 public:
-    CMenuGetItem(CScn* parent, u32 arg);                    // single: arg -> mField_94, mField_2AF = 1
-    CMenuGetItem(CScn* parent, const char* text);           // variant: text -> mText, mField_2AF = 1
-    CMenuGetItem(CScn* parent, u32 arg0, u32 arg1);         // multi: args -> mField_9C/9D, mField_2AF = 0
+    CMenuGetItem(CScn* parent, u32 arg);                    // single: arg -> mItemId, mType = 1
+    CMenuGetItem(CScn* parent, const char* text);           // variant: text -> mText, mType = 1
+    CMenuGetItem(CScn* parent, u32 arg0, u32 arg1);         // multi: args -> mRowId/9D, mType = 0
     virtual ~CMenuGetItem();
 
     virtual void Init();
@@ -64,24 +64,31 @@ public:
     void AppendEntry(int arg0, int arg1);
     void TickDisplay();
 
-    /* 0x60 */ CScn* mScn;                 // owning scene (render-callback target)
-    /* 0x64 */ CLayoutRegion mMemRegion; // scratch region for the layout file data
-    /* 0x74 */ nw4r::lyt::Layout* mLayout; // layout drawn in cbRenderBefore
-    /* 0x78 */ nw4r::lyt::AnimTransform* mField_78; // first anim transform
-    /* 0x7C */ nw4r::lyt::Pane* mTitlePanes[3]; // pic_title, pic_title01, pic_title02 (one per entry kind)
-    /* 0x88 */ u8 mField_88;
-    /* 0x8C */ f32 mField_8C;
-    /* 0x90 */ u8 mField_90;               // read by CMenuGetItem_GetField90
-    /* 0x94 */ u32 mField_94;              // single variant stores the ctor arg
-    /* 0x98 */ const char* mText;            // variant stores the text given to the ctor
-    /* 0x9C */ u8 mField_9C;               // multi variant stores ctor arg0
-    /* 0x9D */ u8 mField_9D;               // multi variant stores ctor arg1
-    /* 0x9E */ GetItemEntry mItems[8];     // get-item entries (8 * 0x42 bytes)
-    /* 0x2AE */ u8 mField_2AE;             // entry count
-    /* 0x2AF */ u8 mField_2AF;             // GetItemType shown
-    /* 0x2B0 */ u16 mField_2B0;
+    /* 0x60 */ CScn* mScn;
+    /* 0x64 */ CLayoutRegion mMemRegion;
+    /* 0x74 */ nw4r::lyt::Layout* mLayout;
+    /* 0x78 */ nw4r::lyt::AnimTransform* mAnimIn; // "_in"
+    /* 0x7C */ nw4r::lyt::Pane* mTitlePanes[3]; // pic_title, pic_title01, pic_title02: one per GetItemType
+    /* 0x88 */ u8 mState; // a State
+    /* 0x8C */ f32 mTimer;
+    /* 0x90 */ u8 mWaitSideInfo; // name-guess
+    /* 0x94 */ u32 mItemId; // given to createSingle
+    /* 0x98 */ const char* mText; // given to createText
+    /* 0x9C */ u8 mRowId; // row for the name, given to createMulti
+    /* 0x9D */ u8 mIsAward; // the row is one of JNL_playaward instead of MNU_battle
+    /* 0x9E */ GetItemEntry mItems[8];
+    /* 0x2AE */ u8 mItemCount;
+    /* 0x2AF */ u8 mType; // GetItemType shown
+    /* 0x2B0 */ u16 mExp;
+    // Named after the animation that runs (name-guess).
+    enum State {
+        GET_ITEM_WAIT = 0, // for the side info window (CMenuGetItem_isWaiting)
+        GET_ITEM_IN = 1,
+        GET_ITEM_SHOW = 2,
+        GET_ITEM_OUT = 3
+    };
 }; // size: 0x2B4
 
 // Get-item menu factories (us-8014aa68 / us-8014ab20 / us-8014abd8).
-int CMenuGetItem_GetField90();
-void CMenuGetItem_SetField54();
+int CMenuGetItem_isWaiting();
+void CMenuGetItem_requestRemove();

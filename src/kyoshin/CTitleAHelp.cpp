@@ -144,15 +144,15 @@ CTitleAHelp::CTitleAHelp(char* arg1, u8 arg2) {
     mFileHandle = nullptr;
     mArcResourceAccessor = nullptr;
     mLayout = nullptr;
-    mAnimTrans20 = nullptr;
-    mAnimTrans24 = nullptr;
-    unk28 = 0;
-    unk2c = 0;
+    mAnimIn = nullptr;
+    mAnimChange = nullptr;
+    mLoaded = 0;
+    mState = TITLE_HELP_CLOSED;
     mName = arg1;
-    unk34 = arg2;
-    unk35 = 0;
-    unk36 = 1;
-    unk37 = 0;
+    mHelpId = arg2;
+    mReady = 0;
+    mIdle = 1;
+    mReplaying = 0;
 }
 
 
@@ -162,81 +162,81 @@ CTitleAHelp::CTitleAHelp(char* arg1, u8 arg2) {
 
 CTitleAHelp::~CTitleAHelp() {}
 
-void CTitleAHelp::CTitleAHelp_load() {
+void CTitleAHelp::load() {
     u32 allocHandle = mtl::MemManager::getHandleMEM2();
     mFileHandle = CDeviceFile::readFile(allocHandle, "menu/jp/TitleAHelp.arc", this, 0, 0);
     CDeviceFile::setHandleTailAlloc(mFileHandle);
 }
 
 void CTitleAHelp::updateHelp() {
-    if(unk28 == 0) return;
-    switch(unk2c) {
-        case 1:
+    if(mLoaded == 0) return;
+    switch(mState) {
+        case TITLE_HELP_IN:
             stepOpenAnim();
             break;
-        case 2:
+        case TITLE_HELP_CHANGE:
             stepShownAnim();
             break;
-        case 4:
+        case TITLE_HELP_CHANGE_BACK:
             stepCloseAnim();
             break;
-        case 5:
+        case TITLE_HELP_OUT:
             stepHiddenAnim(); // retail falls through to Animate (no break)
     }
     mLayout->Animate(0);
 }
 
 void CTitleAHelp::drawHelp(nw4r::lyt::DrawInfo* drawInfo) {
-    if (unk28 == 0)
+    if (mLoaded == 0)
         return;
     drawLayout(mLayout, drawInfo, 0, 1);
 }
 
 void CTitleAHelp::teardown() {
     closeFileHandle(&mFileHandle);
-    unk28 = 0;
+    mLoaded = 0;
     if(mLayout != nullptr) {
         delete mLayout;
         mLayout = nullptr;
     }
     releaseArcResourceAccessor(mArcResourceAccessor);
-    unk4.deleteRegion();
+    mMemRegion.deleteRegion();
 }
 
-int CTitleAHelp::isInitialized() { return unk35; }
+int CTitleAHelp::isInitialized() { return mReady; }
 
 int CTitleAHelp::isActive() {
-	return unk28;
+	return mLoaded;
 }
 
-int CTitleAHelp::func_801C4124() { return unk36; }
+int CTitleAHelp::isIdle() { return mIdle; }
 
-void CTitleAHelp::func_801C412C() {
-    if (unk2c == 0) {
-        unk2c = 1;
-        unk36 = 0;
+void CTitleAHelp::beginOpen() {
+    if (mState == TITLE_HELP_CLOSED) {
+        mState = TITLE_HELP_IN;
+        mIdle = 0;
     }
 }
 
 void CTitleAHelp::beginClose() {
-    if (unk2c == 3) {
-        unk2c = 4;
-        unk36 = 0;
+    if (mState == TITLE_HELP_OPEN) {
+        mState = TITLE_HELP_CHANGE_BACK;
+        mIdle = 0;
     }
 }
 
 void CTitleAHelp::reopenFromClose() {
-    if(unk37 != 0 && unk2c == 4) {
-        unk2c = 2;
-        unk36 = 0;
+    if(mReplaying != 0 && mState == TITLE_HELP_CHANGE_BACK) {
+        mState = TITLE_HELP_CHANGE;
+        mIdle = 0;
     }
 }
 
 void CTitleAHelp::markReplayClose() {
-    if(unk2c == 3) {
-        unk2c = 4;
-        unk36 = 0;
-        unk37 = 1;
+    if(mState == TITLE_HELP_OPEN) {
+        mState = TITLE_HELP_CHANGE_BACK;
+        mIdle = 0;
+        mReplaying = 1;
     }
 }
 
@@ -368,7 +368,7 @@ void CTitleAHelp::setCautionVisible(bool visible) {
 }
 
 void CTitleAHelp::setActive(u8 arg) {
-    unk28 = arg;
+    mLoaded = arg;
 }
 
 // Retail passes the shared name string plus the .sbss color pairs directly;
@@ -386,37 +386,37 @@ void CTitleAHelp::applyPaneTevColorsAlt() {
 }
 
 void CTitleAHelp::stepOpenAnim() {
-    if(advanceAnimTransform(mAnimTrans20, 1.0f)) {
-        mLayout->SetAnimationEnable(mAnimTrans20, 0);
-        mLayout->SetAnimationEnable(mAnimTrans24, 1);
-        unk2c = 2;
+    if(advanceAnimTransform(mAnimIn, 1.0f)) {
+        mLayout->SetAnimationEnable(mAnimIn, 0);
+        mLayout->SetAnimationEnable(mAnimChange, 1);
+        mState = TITLE_HELP_CHANGE;
     }
 }
 
 void CTitleAHelp::stepShownAnim() {
-    if(advanceAnimTransform(mAnimTrans24, 1.0f)) {
-        unk2c = 3;
-        unk36 = 1;
-        unk37 = 0;
+    if(advanceAnimTransform(mAnimChange, 1.0f)) {
+        mState = TITLE_HELP_OPEN;
+        mIdle = 1;
+        mReplaying = 0;
     }
 }
 
 void CTitleAHelp::stepCloseAnim() {
-    if(AnimRewindFrame(mAnimTrans24, 1.0f)) {
-        if(unk37 == 0) {
-            mLayout->SetAnimationEnable(mAnimTrans24, 0);
-            mLayout->SetAnimationEnable(mAnimTrans20, 1);
-            unk2c = 5;
+    if(AnimRewindFrame(mAnimChange, 1.0f)) {
+        if(mReplaying == 0) {
+            mLayout->SetAnimationEnable(mAnimChange, 0);
+            mLayout->SetAnimationEnable(mAnimIn, 1);
+            mState = TITLE_HELP_OUT;
         } else {
-            unk36 = 1;
+            mIdle = 1;
         }
     }
 }
 
 void CTitleAHelp::stepHiddenAnim() {
-    if(AnimRewindFrame(mAnimTrans20, 1.0f)) {
-        unk2c = 0;
-        unk36 = 1;
+    if(AnimRewindFrame(mAnimIn, 1.0f)) {
+        mState = TITLE_HELP_CLOSED;
+        mIdle = 1;
     }
 }
 
@@ -424,9 +424,9 @@ void CTitleAHelp::stepHiddenAnim() {
 bool CTitleAHelp::OnFileEvent(CEventFile* pEventFile) {
     if(mFileHandle == pEventFile->mFileHandle) {
         u32 allocHandle = mtl::MemManager::getHandleMEM2();
-        unk4.createRegion(allocHandle, 0x3200, "CTitleAHelp", 1);
+        mMemRegion.createRegion(allocHandle, 0x3200, "CTitleAHelp", 1);
 
-        CLayoutRegionScope memRegion(&unk4);
+        CLayoutRegionScope memRegion(&mMemRegion);
         u8* data = static_cast<u8*>(mFileHandle->getData());
         mtl::MemManager::setMemInitFlag(false);
 
@@ -434,8 +434,8 @@ bool CTitleAHelp::OnFileEvent(CEventFile* pEventFile) {
         mArcResourceAccessor->Attach(data, "arc");
 
         buildLayout(&mLayout, mArcResourceAccessor, "mf00_hlp_tit.brlyt");
-        bindLayoutAnimTransform(mLayout, &mAnimTrans20, mArcResourceAccessor, "mf00_hlp_tit_in.brlan");
-        bindLayoutAnimTransform(mLayout, &mAnimTrans24, mArcResourceAccessor, "mf00_hlp_tit_change.brlan");
+        bindLayoutAnimTransform(mLayout, &mAnimIn, mArcResourceAccessor, "mf00_hlp_tit_in.brlan");
+        bindLayoutAnimTransform(mLayout, &mAnimChange, mArcResourceAccessor, "mf00_hlp_tit_change.brlan");
 
         // Retail loads the root pane (layout + 0x10) before the font call and
         // keeps it live across ApplyFontToTxtPanes.
@@ -443,8 +443,8 @@ bool CTitleAHelp::OnFileEvent(CEventFile* pEventFile) {
         const nw4r::ut::Font* fontHandle = CDeviceFont::getFontInfo(1)->getFont();
         ApplyFontToTxtPanes(rootPane, fontHandle);
 
-        mLayout->SetAnimationEnable(mAnimTrans24, false);
-        mLayout->SetAnimationEnable(mAnimTrans20, true);
+        mLayout->SetAnimationEnable(mAnimChange, false);
+        mLayout->SetAnimationEnable(mAnimIn, true);
         mLayout->Animate(0);
 
         // Hide the caution pane; retail re-reads layout+0x10 here rather than
@@ -452,12 +452,12 @@ bool CTitleAHelp::OnFileEvent(CEventFile* pEventFile) {
         mLayout->GetRootPane()->FindPaneByName("nul_caution", true)->SetVisible(false);
 
         setNameText(mName);
-        layoutHelpRow(unk34);
-        unk35 = 1;
-        unk28 = 1;
+        layoutHelpRow(mHelpId);
+        mReady = 1;
+        mLoaded = 1;
         mFileHandle = nullptr;
 
-        unk4.validateHeap();
+        mMemRegion.validateHeap();
         return true;
     }
     return false;

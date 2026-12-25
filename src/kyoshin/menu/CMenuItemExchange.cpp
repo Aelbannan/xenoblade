@@ -56,10 +56,10 @@ void CMenuItemExchange::Init() {
     cf::CfGameManager::setPresentationFlag(1);
 
     mBgTex = CBgTex(0);
-    mBgTex.BgTex_Acquire_3C14();
+    mBgTex.load();
 
     mTitleAHelp = CTitleAHelp(BdatTouchStringCell("MNU_shop", "name", 0x1a), 0);
-    mTitleAHelp.CTitleAHelp_load();
+    mTitleAHelp.load();
 
     // Item-box line: register the tab entries (retail call order
     // 2,4,5,6,7,8,0xb,3,0xa) and finish the line setup.
@@ -96,7 +96,7 @@ void CMenuItemExchange::Term() {
     CDeviceVI::waitForDrawDone();
     IScnRender* render = this;
     mScene->removeRenderCB(render);
-    mBgTex.BgTex_Release_3D9C();
+    mBgTex.release();
     mTitleAHelp.teardown();
     mItemBoxLine.UnloadFiles();
     mItemBoxGrid.UnloadItemBox();
@@ -127,7 +127,7 @@ void CMenuItemExchange::Move() {
     case ITEM_EXCHANGE_PHASE_ENTRY: Phase7Entry(); break;
     case ITEM_EXCHANGE_PHASE_GATE_FROM_8: GateFrom8(); break;
     }
-    mBgTex.BgTex_Tick_3D54();
+    mBgTex.update();
     mItemBoxLine.UpdateStates();
     mItemBoxGrid.UpdateItemBox();
     mTitleAHelp.updateHelp();
@@ -145,7 +145,7 @@ void CMenuItemExchange::cbRenderBefore(CScn*) {
         GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
         nw4r::lyt::DrawInfo drawInfo;
         SetWideLocAdjust(&drawInfo);
-        mBgTex.BgTex_Draw_3D7C(&drawInfo);
+        mBgTex.draw(&drawInfo);
         mItemBoxLine.DrawLayout(&drawInfo);
         mItemBoxGrid.DrawItemBoxGrid(&drawInfo);
         mTitleAHelp.drawHelp(&drawInfo);
@@ -173,10 +173,10 @@ int ItemEx_GetFlagByte() { return sItemExTabMode; }
  * hide the title/help bar prompt, finish the line load, ready the grid and
  * advance to phase 1 (mPhase), then kick op 0x6d. */
 void CMenuItemExchange::Phase0Load() {
-    if (mBgTex.BgTex_IsLoaded_3E34() != 0 &&
+    if (mBgTex.isLoaded() != 0 &&
         mTitleAHelp.isInitialized() != 0 &&
         mItemBoxLine.IsReady() != 0) {
-        mTitleAHelp.func_801C412C();
+        mTitleAHelp.beginOpen();
         mItemBoxLine.OpenLine();
         mItemBoxGrid.LoadItemBoxFiles();
         mPhase = ITEM_EXCHANGE_PHASE_GATE_FROM_1;
@@ -187,7 +187,7 @@ void CMenuItemExchange::Phase0Load() {
 /* Exchange-menu phase gate: once the title/help bar is idle and the item-box
  * line is ready, advance the menu to phase 2 (mPhase). */
 void CMenuItemExchange::GateFrom1() {
-    if (mTitleAHelp.func_801C4124() != 0 &&
+    if (mTitleAHelp.isIdle() != 0 &&
         mItemBoxLine.IsIdle() != 0) {
         mPhase = ITEM_EXCHANGE_PHASE_IDLE;
     }
@@ -297,7 +297,7 @@ void CMenuItemExchange::Phase2Idle() {
 /* Exchange-menu phase gate: idle title/help bar plus ready item-box grid
  * advances the menu to phase 1 (mPhase). */
 void CMenuItemExchange::GateFrom3() {
-    if (mTitleAHelp.func_801C4124() != 0 &&
+    if (mTitleAHelp.isIdle() != 0 &&
         mItemBoxLine.IsIdle() != 0 &&
         mItemBoxGrid.IsIdle() != 0) {
         mRemoveRequest = 1;
@@ -308,7 +308,7 @@ void CMenuItemExchange::GateFrom3() {
  * leaves the initial value, apply the grid selection to help bar + line and
  * advance to phase 5, kicking menu-op 0x6d. */
 void CMenuItemExchange::Phase4Fade() {
-    if (mTitleAHelp.func_801C4124() != 0 &&
+    if (mTitleAHelp.isIdle() != 0 &&
         mItemBoxLine.IsIdle() != 0 &&
         mItemBoxGrid.IsItemBoxReady() != 0) {
         mFloat5120 += 1.0f;
@@ -328,7 +328,7 @@ void CMenuItemExchange::Phase4Fade() {
 /* Exchange-menu phase gate: idle title/help bar plus ready item-box grid
  * advances the menu to phase 6 (mPhase). */
 void CMenuItemExchange::GateFrom5() {
-    if (mTitleAHelp.func_801C4124() != 0 &&
+    if (mTitleAHelp.isIdle() != 0 &&
         mItemBoxGrid.IsIdle() != 0) {
         mPhase = ITEM_EXCHANGE_PHASE_INPUT;
     }
@@ -413,7 +413,7 @@ void CMenuItemExchange::Phase6Input() {
  * ready, reset the help bar to mode 0, stop its animation, finish the line
  * load and advance the menu to phase 8 (mPhase). */
 void CMenuItemExchange::Phase7Entry() {
-    if (mTitleAHelp.func_801C4124() != 0 &&
+    if (mTitleAHelp.isIdle() != 0 &&
         mItemBoxGrid.IsIdle() != 0) {
         mTitleAHelp.layoutHelpRow(0);
         mTitleAHelp.reopenFromClose();
@@ -425,7 +425,7 @@ void CMenuItemExchange::Phase7Entry() {
 /* Exchange-menu phase gate: twin of GateFrom1 (idle help bar + ready
  * item-box line) advancing the menu to phase 2. */
 void CMenuItemExchange::GateFrom8() {
-    if (mTitleAHelp.func_801C4124() != 0 &&
+    if (mTitleAHelp.isIdle() != 0 &&
         mItemBoxLine.IsIdle() != 0) {
         mPhase = ITEM_EXCHANGE_PHASE_IDLE;
     }

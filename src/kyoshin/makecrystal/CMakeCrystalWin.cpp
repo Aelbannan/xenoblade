@@ -21,8 +21,8 @@
 CMakeCrystalWin::CMakeCrystalWin(CMenuMakeCrystal* menu, CScn* menuScene)
     : mMenu(menu), mMenuScene(menuScene), mScene(0), mThread(0), mTitleAHelp(0, 0), mModelDisp(0),
       mCrystalBox(0), mLoad(0) {
-    field_4360 = CMakeCrystalWin::MAKE_CRYSTAL_STATE_DISMISS;
-    field_4361 = 0;
+    mState = CMakeCrystalWin::MAKE_CRYSTAL_STATE_DISMISS;
+    mFinished = 0;
 }
 
 CMakeCrystalWin::~CMakeCrystalWin() {}
@@ -42,7 +42,7 @@ void CMakeCrystalWin::mkCrystalBuildWin() {
     registerEffScene(mScene);
 
     mTitleAHelp = CTitleAHelp(BdatTouchStringCell("MNU_crystal", "info", 1), 0x30);
-    mTitleAHelp.CTitleAHelp_load();
+    mTitleAHelp.load();
     mCrystalBox = CMCCrystalBox(0);
     mCrystalBox.initCrystalBoxResources();
     mModelDisp = CModelDispMakeCrystal(mScene);
@@ -91,11 +91,11 @@ void CMakeCrystalWin::mkCrystalTeardown() {
 // Per-frame driver: runs the handler of the current window state, keeps the child
 // view's rect at the screen size, then moves the four parts.
 void CMakeCrystalWin::mkCrystalTick() {
-    switch (field_4360) {
+    switch (mState) {
     case CMakeCrystalWin::MAKE_CRYSTAL_STATE_DISMISS: mkCrystalDismissToState1(); break;
     case CMakeCrystalWin::MAKE_CRYSTAL_STATE_IDLE: mkCrystalToState2Idle(); break;
     case CMakeCrystalWin::MAKE_CRYSTAL_STATE_BOX_SELECT: mkCrystalToState3Box(); break;
-    case CMakeCrystalWin::MAKE_CRYSTAL_STATE_FLAG4361: mkCrystalSetFlag4361(); break;
+    case CMakeCrystalWin::MAKE_CRYSTAL_STATE_FINISH: mkCrystalFinish(); break;
     case CMakeCrystalWin::MAKE_CRYSTAL_STATE_BANNER_CLOSE: mkCrystalToState5Banner(); break;
     case CMakeCrystalWin::MAKE_CRYSTAL_STATE_BOX_CHARGE: mkCrystalToState6Box(); break;
     case CMakeCrystalWin::MAKE_CRYSTAL_STATE_BANNER_REOPEN: mkCrystalToState2Banner(); break;
@@ -114,7 +114,7 @@ void CMakeCrystalWin::mkCrystalTick() {
     mLoad.updateLayout();
 }
 
-u32 CMakeCrystalWin::mkCrystalGetFlag4361() { return field_4361; }
+u32 CMakeCrystalWin::isFinished() { return mFinished; }
 
 // Returns 0 only when the game is not busy, the crystal box is inactive and the window
 // state is between 1 and 6.
@@ -125,7 +125,7 @@ int CMakeCrystalWin::mkCrystalIsBusyState() {
     if (mCrystalBox.getCrystalBoxSysWin() != 0) {
         return 1;
     }
-    u8 state = field_4360;
+    u8 state = mState;
     int result = 1;
     if (state < CMakeCrystalWin::MAKE_CRYSTAL_STATE_MODEL_SHOW &&
         state != CMakeCrystalWin::MAKE_CRYSTAL_STATE_DISMISS) {
@@ -142,9 +142,9 @@ void CMakeCrystalWin::mkCrystalDismissToState1() {
     if (mTitleAHelp.isInitialized() != 0) {
         if (mCrystalBox.isCrystalBoxReady() != 0) {
             if (mLoad.isLoadReady() != 0) {
-                mTitleAHelp.func_801C412C();
+                mTitleAHelp.beginOpen();
                 mCrystalBox.openCrystalBox();
-                field_4360 = CMakeCrystalWin::MAKE_CRYSTAL_STATE_IDLE;
+                mState = CMakeCrystalWin::MAKE_CRYSTAL_STATE_IDLE;
                 playUISound(0x6d);
             }
         }
@@ -154,9 +154,9 @@ void CMakeCrystalWin::mkCrystalDismissToState1() {
 // State 1: once the title help banner is idle and the crystal box is active, goes to
 // state 2.
 void CMakeCrystalWin::mkCrystalToState2Idle() {
-    if (mTitleAHelp.func_801C4124() != 0) {
+    if (mTitleAHelp.isIdle() != 0) {
         if (mCrystalBox.getCrystalBoxActive() != 0) {
-            field_4360 = CMakeCrystalWin::MAKE_CRYSTAL_STATE_BOX_SELECT;
+            mState = CMakeCrystalWin::MAKE_CRYSTAL_STATE_BOX_SELECT;
         }
     }
 }
@@ -204,7 +204,7 @@ void CMakeCrystalWin::mkCrystalToState3Box() {
             mCrystalBox.handleCrystalBoxConfirm();
             if (mCrystalBox.getCrystalBoxActive() == 0) {
                 mCrystalBox.openPairSelect();
-                field_4360 = 4;
+                mState = 4;
             }
         } else if (cancel != 0) {
             if (mCrystalBox.isCrystalBoxBusy() != 0) {
@@ -214,7 +214,7 @@ void CMakeCrystalWin::mkCrystalToState3Box() {
                 if (mCrystalBox.getCrystalBoxActive() == 0) {
                     mTitleAHelp.beginClose();
                     mCrystalBox.closeCrystalBox();
-                    field_4360 = CMakeCrystalWin::MAKE_CRYSTAL_STATE_FLAG4361;
+                    mState = CMakeCrystalWin::MAKE_CRYSTAL_STATE_FINISH;
                 }
             }
         } else if (prev != 0) {
@@ -237,11 +237,11 @@ void CMakeCrystalWin::mkCrystalToState3Box() {
     }
 }
 
-// Once the title help banner is idle and the crystal box is active, sets field_4361.
-void CMakeCrystalWin::mkCrystalSetFlag4361() {
-    if (mTitleAHelp.func_801C4124() != 0) {
+// Once the title help banner is idle and the crystal box is active, sets mFinished.
+void CMakeCrystalWin::mkCrystalFinish() {
+    if (mTitleAHelp.isIdle() != 0) {
         if (mCrystalBox.getCrystalBoxActive() != 0) {
-            field_4361 = 1;
+            mFinished = 1;
         }
     }
 }
@@ -251,7 +251,7 @@ void CMakeCrystalWin::mkCrystalSetFlag4361() {
 void CMakeCrystalWin::mkCrystalToState5Banner() {
     if (mCrystalBox.getCrystalBoxActive() != 0) {
         mTitleAHelp.layoutHelpRow(0x37);
-        field_4360 = CMakeCrystalWin::MAKE_CRYSTAL_STATE_BOX_CHARGE;
+        mState = CMakeCrystalWin::MAKE_CRYSTAL_STATE_BOX_CHARGE;
     }
 }
 
@@ -291,13 +291,13 @@ void CMakeCrystalWin::mkCrystalToState6Box() {
         if (mCrystalBox.getCrystalBoxActive() == 0) {
             mTitleAHelp.layoutHelpRow(0);
             mCrystalBox.leaveCrystalBox();
-            field_4360 = CMakeCrystalWin::MAKE_CRYSTAL_STATE_MODEL_SHOW;
+            mState = CMakeCrystalWin::MAKE_CRYSTAL_STATE_MODEL_SHOW;
         }
     } else if (cancel != 0) {
         mCrystalBox.cancelCrystalBox(1);
         if (mCrystalBox.getCrystalBoxActive() == 0) {
             mCrystalBox.closePairSelect();
-            field_4360 = CMakeCrystalWin::MAKE_CRYSTAL_STATE_BANNER_REOPEN;
+            mState = CMakeCrystalWin::MAKE_CRYSTAL_STATE_BANNER_REOPEN;
         }
     } else if (prev != 0) {
         mCrystalBox.stepCrystalBoxCursorPrev();
@@ -315,7 +315,7 @@ void CMakeCrystalWin::mkCrystalToState6Box() {
 void CMakeCrystalWin::mkCrystalToState2Banner() {
     if (mCrystalBox.getCrystalBoxActive() != 0) {
         mTitleAHelp.layoutHelpRow(0x34);
-        field_4360 = CMakeCrystalWin::MAKE_CRYSTAL_STATE_BOX_SELECT;
+        mState = CMakeCrystalWin::MAKE_CRYSTAL_STATE_BOX_SELECT;
     }
 }
 
@@ -323,18 +323,18 @@ void CMakeCrystalWin::mkCrystalToState2Banner() {
 // cursor, updates the display selection, and shows the loading overlay when either
 // selection index reaches 3.
 void CMakeCrystalWin::mkCrystalToState8Box() {
-    if (mTitleAHelp.func_801C4124() != 0) {
+    if (mTitleAHelp.isIdle() != 0) {
         if (mCrystalBox.getCrystalBoxActive() != 0) {
             mCrystalBox.teardownCrystalBox();
-            mModelDisp.setCrystalCursor(mCrystalBox.rebuildCrystalBoxSelTable());
+            mModelDisp.setEntries(mCrystalBox.rebuildCrystalBoxSelTable());
 
             u8 a = mCrystalBox.getMainMember();
             u8 b = mCrystalBox.getPartner();
-            mModelDisp.UnlinkFileSlot(a, b);
+            mModelDisp.SetMembers(a, b);
             if ((u32)a >= 3 || (u32)b >= 3) {
                 mLoad.startFadeInStep();
             }
-            field_4360 = CMakeCrystalWin::MAKE_CRYSTAL_STATE_MODEL_READY;
+            mState = CMakeCrystalWin::MAKE_CRYSTAL_STATE_MODEL_READY;
         }
     }
 }
@@ -343,18 +343,18 @@ void CMakeCrystalWin::mkCrystalToState8Box() {
 // When the model display is ready, shows it, advances the loading overlay animation
 // and goes to state 9.
 void CMakeCrystalWin::mkCrystalToState9Ready() {
-    if (mModelDisp.CheckReady() != 0) {
-        mModelDisp.StartCharge();
+    if (mModelDisp.IsReady() != 0) {
+        mModelDisp.Start();
         mLoad.startRetryStep();
-        field_4360 = CMakeCrystalWin::MAKE_CRYSTAL_STATE_CHARGE_START;
+        mState = CMakeCrystalWin::MAKE_CRYSTAL_STATE_CHARGE_START;
     }
 }
 
 // Once the title help banner is idle and the model display is ready, goes to state 10.
 void CMakeCrystalWin::mkCrystalToStateAReady() {
-    if (mTitleAHelp.func_801C4124() != 0) {
-        if (mModelDisp.getCrystalStateA() != 0) {
-            field_4360 = CMakeCrystalWin::MAKE_CRYSTAL_STATE_CHARGE_A;
+    if (mTitleAHelp.isIdle() != 0) {
+        if (mModelDisp.isIdle() != 0) {
+            mState = CMakeCrystalWin::MAKE_CRYSTAL_STATE_CHARGE_A;
         }
     }
 }
@@ -362,11 +362,11 @@ void CMakeCrystalWin::mkCrystalToStateAReady() {
 // When the model display is charging, goes to state 11 and starts the banner. The
 // banner always follows the display mode.
 void CMakeCrystalWin::mkCrystalToStateBCharge() {
-    if (mModelDisp.getCrystalStateB() != 0) {
-        field_4360 = CMakeCrystalWin::MAKE_CRYSTAL_STATE_CHARGE_B;
+    if (mModelDisp.isEnded() != 0) {
+        mState = CMakeCrystalWin::MAKE_CRYSTAL_STATE_CHARGE_B;
         mTitleAHelp.beginClose();
     }
-    int mode = mModelDisp.GetPromptState();
+    int mode = mModelDisp.GetKeyHelpId();
     mTitleAHelp.layoutHelpRow((u8)mode);
 }
 
@@ -374,9 +374,9 @@ void CMakeCrystalWin::mkCrystalToStateBCharge() {
 // rebuilds the crystal box and the model display and starts the banner. Otherwise
 // marks the window as not ready.
 void CMakeCrystalWin::mkCrystalRebuildOnChargeC() {
-    if (mTitleAHelp.func_801C4124() != 0) {
-        if (mModelDisp.getCrystalStateC() != 0) {
-            field_4360 = CMakeCrystalWin::MAKE_CRYSTAL_STATE_DISMISS;
+    if (mTitleAHelp.isIdle() != 0) {
+        if (mModelDisp.isAgain() != 0) {
+            mState = CMakeCrystalWin::MAKE_CRYSTAL_STATE_DISMISS;
             mModelDisp.CleanupFiles();
 
             // Rebuild the crystal box and the model display from fresh
@@ -387,7 +387,7 @@ void CMakeCrystalWin::mkCrystalRebuildOnChargeC() {
             mModelDisp.InitFiles();
             mTitleAHelp.layoutHelpRow(0x30);
         } else {
-            field_4361 = 1;
+            mFinished = 1;
         }
     }
 }

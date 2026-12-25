@@ -54,7 +54,7 @@ void CMCCrystalData::collectByTarget(u8 target) {
     while (i < total) {
         CItemData* obj =
             CItem_kindPtr(category, i);
-        if (obj != 0 && obj->field_00 != 0) {
+        if (obj != 0 && obj->mBits != 0) {
                 CItemImpl* inst =
                     CItem_initItemImplInstances(obj);
             u32 rid = inst->getRank(obj);
@@ -121,7 +121,7 @@ u16 CMCCrystalData::getSubCategory(u8 idx) {
         CItemData* obj =
             CItem_kindPtr(category, entries[adj].id);
         if (obj != 0) {
-            u32 v = obj->field_00;
+            u32 v = obj->mBits;
             if (v != 0) return v >> 20;
         }
     }
@@ -133,7 +133,7 @@ CItemData* CMCCrystalData::getItemObject(u8 idx) {
     if (adj < count) {
         CItemData* obj =
             CItem_kindPtr(category, entries[adj].id);
-        if (obj != 0 && obj->field_00 != 0) return obj;
+        if (obj != 0 && obj->mBits != 0) return obj;
     }
     return 0;
 }
@@ -143,7 +143,7 @@ char* CMCCrystalData::getItemName(int v) {
     u16 adj = (v + cur * 30);
     if (adj < count) {
         CItemData* obj = CItem_kindPtr(category, entries[adj].id);
-        if (obj != 0 && obj->field_00 != 0) {
+        if (obj != 0 && obj->mBits != 0) {
             CItemImpl* inst = CItem_initItemImplInstances(obj);
             const char* itemName = inst->getName(obj);
             sprintf(name, "%s", itemName);
@@ -400,7 +400,7 @@ void CMCCrystalBox::teardownCrystalBox() {
 
 int CMCCrystalBox::isCrystalBoxReady() {
     if (sortMenu.IsReady() == 0) return 0;
-    if (crystalInfo.isActive() == 0) return 0;
+    if (crystalInfo.isReady() == 0) return 0;
     if (mScrollBar.isVisible() == 0) return 0;
     if (sysWin.isReady() != 0) return ready;
     return 0;
@@ -421,7 +421,7 @@ void CMCCrystalBox::openCrystalBox() {
     state = STATE_OPEN;
     active = 0;
     rebuildCrystalSortMenu();
-    crystalInfo.OpenFromClosed();
+    crystalInfo.Open();
     u8 idx = cursorCol + cursorRow * 10;
     CMCCrystalData* d = &data;
     crystalInfo.ShowItem(d->getSubCategory(idx), d->getItemObject(idx));
@@ -442,7 +442,7 @@ void CMCCrystalBox::closeCrystalBox() {
     mCur09.SetVisible(0);
     mCur16.SetVisible(0);
     mCur11.SetVisible(0);
-    crystalInfo.PlayOutro();
+    crystalInfo.Close();
     mScrollBar.requestScrollOut();
     playInfoInAnim();
 }
@@ -457,7 +457,7 @@ void CMCCrystalBox::leaveCrystalBox() {
     mCur16.SetVisible(0);
     mCur11.SetVisible(0);
     mScrollBar.requestScrollOut();
-    crystalInfo.PlayAnim4();
+    crystalInfo.PlayOut();
     playBoxInfoAnim();
     playUISound(0x6d);
 }
@@ -471,7 +471,7 @@ void CMCCrystalBox::openPairSelect() {
     mCur09.SetVisible(0);
     mCur16.SetVisible(0);
     mCur11.SetVisible(0);
-    crystalInfo.PlayAnim3A();
+    crystalInfo.PlayBox();
     playBoxAnim();
     playUISound(0x6d);
 }
@@ -485,7 +485,7 @@ void CMCCrystalBox::closePairSelect() {
     mCur09.SetVisible(0);
     mCur16.SetVisible(0);
     mCur11.SetVisible(0);
-    crystalInfo.PlayAnim3B();
+    crystalInfo.PlayBoxBack();
     playBoxInfoAnim();
 }
 
@@ -835,7 +835,7 @@ void CMCCrystalBox::toggleCrystalSortMenu() {
 void CMCCrystalBox::cancelCrystalBox(int a) {
     if (sortMenu.IsIdle() == 0) return;
     if (sysWin.isOpened() != 0) {
-        if (sysWin.isActive() == 0) {
+        if (sysWin.isIdle() == 0) {
             return;
         }
         sysWin.advancePhase3();
@@ -1012,7 +1012,7 @@ void CMCCrystalSelTable::buildIdList() {
 void CMCCrystalBox::handleCrystalBoxConfirm()
 {
     if (sysWin.isOpened() != 0) {
-        if (sysWin.isActive() == 0) return;
+        if (sysWin.isIdle() == 0) return;
         sysWin.advancePhase3();
         if (gridActive != 0) {
             mCur18B.SetVisible(1);
@@ -1120,7 +1120,7 @@ CMCCrystalParamTable* CMCCrystalBox::rebuildCrystalBoxSelTable() {
     CMCCrystalSelTable* table = &mSelTable;
     for (u8 i = 0; i < 8; i++) {
         CItemData* item = table->getItem(i);
-        if (item == 0 || item->field_00 == 0) continue;
+        if (item == 0 || item->mBits == 0) continue;
         for (u8 j = 0; j < 4; j++) {
             u16 id = CItem_initItemImplInstances(item)->getSlotSkillId(item, j);
             if ((int)id <= 0) continue;
@@ -1160,13 +1160,13 @@ CMCCrystalParamTable* CMCCrystalBox::rebuildCrystalBoxSelTable() {
     // The new crystal takes the rank of the first placed one.
     for (u8 i = 0; i < 8; i++) {
         CItemData* item = table->getItem(i);
-        if (item == 0 || item->field_00 == 0) continue;
+        if (item == 0 || item->mBits == 0) continue;
         mParamTable.mItemId = CItem_initItemImplInstances(item)->getRank(item);
         break;
     }
     for (u8 i = 0; i < 8; i++) {
         CItemData* item = table->getItem(i);
-        if (item == 0 || item->field_00 == 0) continue;
+        if (item == 0 || item->mBits == 0) continue;
         CItem_initItemImplInstances(item)->clear(item);
     }
 
@@ -1245,7 +1245,7 @@ void CMCCrystalBox::showSkillHelp() {
         if (sysWin.isOpened() != 0) {
             // Window already open: keep it alive while the crystal animates.
             if (gridActive == 0) return;
-            if (sysWin.isActive() == 0) return;
+            if (sysWin.isIdle() == 0) return;
             sysWin.advancePhase3();
             if (gridActive == 0) return;
             mCur18B.SetVisible(1);
@@ -1262,7 +1262,7 @@ void CMCCrystalBox::showSkillHelp() {
     if (gridActive != 0) {
         if (sysWin.isOpened() != 0) {
             // Window already open: keep it alive while the crystal animates.
-            if (sysWin.isActive() == 0) return;
+            if (sysWin.isIdle() == 0) return;
             sysWin.advancePhase3();
             if (gridActive == 0) return;
             mCur18B.SetVisible(1);
@@ -1696,7 +1696,7 @@ void CMCCrystalBox::refreshCrystalBoxName() {
     updateBoxSlots();
     setCrystalNameLabel();
     rebuildCrystalSortMenu();
-    crystalInfo.isActive();
+    crystalInfo.isReady();
 }
 
 void CMCCrystalBox::updateBoxSlots() {
@@ -1769,7 +1769,7 @@ void CMCCrystalBox::setCrystalNameLabel() {
     char* name = d->getItemName(idx);
     LayoutSetTextBoxFmtValue(mLayout,
                   "txt_name", name, 0);
-    if (crystalInfo.isActive() != 0) {
+    if (crystalInfo.isReady() != 0) {
         if (cursorRow < 3) {
             q = d->getItemObject(idx);
             p = d->getSubCategory(idx);
@@ -1902,7 +1902,7 @@ void CMCCrystalBox::rebuildCrystalGridTable() {
     CMCCrystalSelTable* table = &mSelTable;
     for (u8 i = 0; i < 8; i++) {
         CItemData* item = table->getItem(i);
-        if (item == 0 || item->field_00 == 0) continue;
+        if (item == 0 || item->mBits == 0) continue;
         for (u8 j = 0; j < 4; j++) {
             u16 id = CItem_initItemImplInstances(item)->getSlotSkillId(item, j);
             if ((int)id <= 0) continue;
@@ -1929,7 +1929,7 @@ void CMCCrystalBox::rebuildCrystalGridTable() {
         CMCCrystalData* d = &data;
         if (!d->getFlag(idx)) {
             CItemData* item = d->getItemObject(idx);
-            if (item != 0 && item->field_00 != 0) {
+            if (item != 0 && item->mBits != 0) {
                 for (u8 j = 0; j < 4; j++) {
                     u16 id = CItem_initItemImplInstances(item)->getSlotSkillId(item, j);
                     if ((int)id <= 0) continue;
@@ -2200,7 +2200,7 @@ bool CMCCrystalBox::hasFullSkill() {
     CMCCrystalSelTable* table = &mSelTable;
     for (u8 i = 0; i < 8; i++) {
         CItemData* item = table->getItem(i);
-        if (item == NULL || item->field_00 == 0) continue;
+        if (item == NULL || item->mBits == 0) continue;
         for (u8 j = 0; j < 4; j++) {
             u16 id = CItem_initItemImplInstances(item)->getSlotSkillId(item, j);
             if ((int)id <= 0) continue;

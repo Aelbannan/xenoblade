@@ -263,7 +263,7 @@ void updateKizunaTalkWindow(CMenuKizunaTalk* window) {
 void advanceKizunaWindow(CMenuKizunaTalk* window) {
     switch (window->mWindowState) {
     case CMenuKizunaTalk::KIZUNA_TALK_WINDOW_STATE_TALK:
-        if (window->mSysWin.isActive() != 0) {
+        if (window->mSysWin.isIdle() != 0) {
             window->mMoveState = 3;
         }
         break;
@@ -273,7 +273,7 @@ void advanceKizunaWindow(CMenuKizunaTalk* window) {
         }
         break;
     case CMenuKizunaTalk::KIZUNA_TALK_WINDOW_STATE_LEAVE:
-        if (window->mSysWin.isActive() != 0) {
+        if (window->mSysWin.isIdle() != 0) {
             window->mMoveState = 3;
             window->mCur.SetVisible(1);
             window->mCur.setRootPaneTranslate(&CSysWin::getPaneScreenPos(&window->mSysWin, (u8)window->mPage));
@@ -380,7 +380,7 @@ void driveKizunaTalkPad(CMenuKizunaTalk* window) {
 void pollKizunaTalkReady(CMenuKizunaTalk* window) {
     switch (window->mWindowState) {
     case CMenuKizunaTalk::KIZUNA_TALK_WINDOW_STATE_TALK:
-        if (window->mSysWin.isActive() != 0) {
+        if (window->mSysWin.isIdle() != 0) {
             window->mRemoveRequest = 1;
         }
         break;
@@ -390,7 +390,7 @@ void pollKizunaTalkReady(CMenuKizunaTalk* window) {
         }
         break;
     case CMenuKizunaTalk::KIZUNA_TALK_WINDOW_STATE_LEAVE:
-        if (window->mSysWin.isActive() != 0) {
+        if (window->mSysWin.isIdle() != 0) {
             window->mRemoveRequest = 1;
         }
         break;

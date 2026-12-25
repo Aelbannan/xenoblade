@@ -43,9 +43,9 @@ extern void playUISound(u32);
 
 
 // Input-handler callees (retail unmangled names).
-// BgTex_Tick_3D54: CBgTex member (kyoshin/CBgTex.hpp)
-// BgTex_Draw_3D7C: CBgTex member (kyoshin/CBgTex.hpp)
-// BgTex_IsLoaded_3E34: CBgTex member (kyoshin/CBgTex.hpp)
+// update: CBgTex member (kyoshin/CBgTex.hpp)
+// draw: CBgTex member (kyoshin/CBgTex.hpp)
+// isLoaded: CBgTex member (kyoshin/CBgTex.hpp)
 
 
 // Global: UI state flag read by CInfoCf::getGameFlags.
@@ -63,14 +63,14 @@ void CMenuItem::Init() {
     // --- Re-initialise the embedded CBgTex via a temporary ---
     mBgTex = CBgTex(0);
 
-    if (mBgTex.BgTex_Acquire_3C14() != 0) {
-        mBgTex.BgTex_SetupRegion_3A24();
+    if (mBgTex.load() != 0) {
+        mBgTex.createLayout();
     }
 
     // --- Re-initialise the embedded CTitleAHelp via a temporary ---
     char* name = BdatTouchStringCell("MNU_item", "name", 1);
     mTitleAHelp = CTitleAHelp(name, 1);
-    mTitleAHelp.CTitleAHelp_load();
+    mTitleAHelp.load();
 
     // --- Re-initialise the embedded CItemBoxGrid via a temporary ---
     mItemBoxGrid = CItemBoxGrid(mItemCategory == 0 ? CItemBoxGrid::ITEM_GRID_SINGLE : CItemBoxGrid::ITEM_GRID_MULTI, 0, mScene, mLoadBdatFiles);
@@ -108,7 +108,7 @@ void CMenuItem::Term() {
 
     mScene->removeRenderCB(this);
 
-    mBgTex.BgTex_Release_3D9C();
+    mBgTex.release();
     mTitleAHelp.teardown();
     mItemBoxGrid.UnloadItemBox();
 
@@ -149,9 +149,9 @@ void CMenuItem::Move() {
     case MENU_ITEM_STATE_INIT:
         // Once the bg texture, title bar and item grid are all ready,
         // start the panel intro animations and play the open cue.
-        if (mBgTex.BgTex_IsLoaded_3E34() != 0 && mTitleAHelp.isInitialized() != 0 &&
+        if (mBgTex.isLoaded() != 0 && mTitleAHelp.isInitialized() != 0 &&
             mItemBoxGrid.IsItemBoxReady() != 0) {
-            mTitleAHelp.func_801C412C();
+            mTitleAHelp.beginOpen();
             mItemBoxGrid.InitItemDisplay();
             mState = MENU_ITEM_STATE_OPENING;
             playUISound(0x6d);
@@ -159,7 +159,7 @@ void CMenuItem::Move() {
         break;
     case MENU_ITEM_STATE_OPENING:
         // Advance to phase 2 once the title bar is idle and the grid ready.
-        if (mTitleAHelp.func_801C4124() != 0 && mItemBoxGrid.IsIdle() != 0) {
+        if (mTitleAHelp.isIdle() != 0 && mItemBoxGrid.IsIdle() != 0) {
             mState = MENU_ITEM_STATE_INPUT;
         }
         break;
@@ -168,13 +168,13 @@ void CMenuItem::Move() {
         break;
     case MENU_ITEM_STATE_CLOSING:
         // Same idle+ready check, but sets the phase flag at 0x54 instead.
-        if (mTitleAHelp.func_801C4124() != 0 && mItemBoxGrid.IsIdle() != 0) {
+        if (mTitleAHelp.isIdle() != 0 && mItemBoxGrid.IsIdle() != 0) {
             mRemoveRequest = 1;
         }
         break;
     }
 
-    mBgTex.BgTex_Tick_3D54();
+    mBgTex.update();
     mItemBoxGrid.UpdateItemBox();
     mTitleAHelp.updateHelp();
 }
@@ -187,7 +187,7 @@ void CMenuItem::cbRenderBefore(CScn*) {
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
     SetWideLocAdjust(&drawInfo);
-    mBgTex.BgTex_Draw_3D7C(&drawInfo);
+    mBgTex.draw(&drawInfo);
     mItemBoxGrid.DrawItemBoxGrid(&drawInfo);
     mTitleAHelp.drawHelp(&drawInfo);
 }

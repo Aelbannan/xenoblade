@@ -56,10 +56,10 @@ CMenuGCItem::~CMenuGCItem() {}
  * single category passed at creation) and hook the render callback. */
 void CMenuGCItem::Init() {
     mBgTex = CBgTex(0);
-    mBgTex.BgTex_Acquire_3C14();
+    mBgTex.load();
 
     mTitleAHelp = CTitleAHelp(BdatTouchStringCell("MNU_item", "name", 1), 118);
-    mTitleAHelp.CTitleAHelp_load();
+    mTitleAHelp.load();
 
     mItemBoxGrid = CItemBoxGrid(CItemBoxGrid::ITEM_GRID_GAME_CLEAR, 0, mScene, 1);
     mItemBoxGrid.ClearListSlots();
@@ -92,7 +92,7 @@ void CMenuGCItem::Term() {
 
     mScene->removeRenderCB(this);
 
-    mBgTex.BgTex_Release_3D9C();
+    mBgTex.release();
     mTitleAHelp.teardown();
     mItemBoxGrid.UnloadItemBox();
 
@@ -110,9 +110,9 @@ void CMenuGCItem::Move() {
     case MENU_GC_ITEM_STATE_INIT:
         // Once the bg texture, title bar and item grid are all ready, start
         // the panel intro animations and play the open cue (sound 0x6d).
-        if (mBgTex.BgTex_IsLoaded_3E34() != 0 && mTitleAHelp.isInitialized() != 0 &&
+        if (mBgTex.isLoaded() != 0 && mTitleAHelp.isInitialized() != 0 &&
             mItemBoxGrid.IsItemBoxReady() != 0) {
-            mTitleAHelp.func_801C412C();
+            mTitleAHelp.beginOpen();
             mItemBoxGrid.InitItemDisplay();
             mState = MENU_GC_ITEM_STATE_OPENING;
             playUISound(0x6d);
@@ -120,7 +120,7 @@ void CMenuGCItem::Move() {
         break;
     case MENU_GC_ITEM_STATE_OPENING:
         // Advance to phase 2 once the title bar is idle and the grid is ready.
-        if (mTitleAHelp.func_801C4124() != 0 && mItemBoxGrid.IsIdle() != 0) {
+        if (mTitleAHelp.isIdle() != 0 && mItemBoxGrid.IsIdle() != 0) {
             mState = MENU_GC_ITEM_STATE_INPUT;
         }
         break;
@@ -129,13 +129,13 @@ void CMenuGCItem::Move() {
         break;
     case MENU_GC_ITEM_STATE_CLOSING:
         // Same idle+ready check, but sets the phase flag at 0x54 instead.
-        if (mTitleAHelp.func_801C4124() != 0 && mItemBoxGrid.IsIdle() != 0) {
+        if (mTitleAHelp.isIdle() != 0 && mItemBoxGrid.IsIdle() != 0) {
             mRemoveRequest = 1;
         }
         break;
     }
 
-    mBgTex.BgTex_Tick_3D54();
+    mBgTex.update();
     mTitleAHelp.updateHelp();
     mItemBoxGrid.UpdateItemBox();
 }
@@ -152,7 +152,7 @@ void CMenuGCItem::cbRenderBefore(CScn*) {
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
     SetWideLocAdjust(&drawInfo);
-    mBgTex.BgTex_Draw_3D7C(&drawInfo);
+    mBgTex.draw(&drawInfo);
     mTitleAHelp.drawHelp(&drawInfo);
     mItemBoxGrid.DrawItemBoxGrid(&drawInfo);
 }

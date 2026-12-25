@@ -27,12 +27,12 @@
 // __vt__11CMCEffStart / __vt__11CMCEffUpRed / ... own that store).
 
 CMCEffStart::CMCEffStart(nw4r::lyt::ArcResourceAccessor* arcResourceAccessor)
-    : unk4(0),
-      unk5(1),
+    : mState(0),
+      mIdle(1),
       mArcResourceAccessor(arcResourceAccessor),
       mLayout(nullptr),
       mAnimTrans(nullptr),
-      unk14(0) {}
+      mLoaded(0) {}
 
 CMCEffStart::~CMCEffStart() {}
 
@@ -41,12 +41,12 @@ void CMCEffStart::init() {
     bindLayoutAnimTransform(mLayout, &mAnimTrans, mArcResourceAccessor, "mf10_cry06_start_in.brlan");
     mLayout->SetAnimationEnable(mAnimTrans, true);
     mLayout->Animate(false);
-    unk14 = 1;
+    mLoaded = 1;
 }
 
 void CMCEffStart::update() {
-    if(unk14) {
-        if((s8)unk4 == 1) {
+    if(mLoaded) {
+        if((s8)mState == 1) {
             updateInAnim();
         }
         mLayout->Animate(false);
@@ -54,12 +54,12 @@ void CMCEffStart::update() {
 }
 
 void draw(CMCEffStart* obj, nw4r::lyt::DrawInfo* drawInfo) {
-    if (!obj->unk14) return;
+    if (!obj->mLoaded) return;
     drawLayout(obj->mLayout, drawInfo, 0, 1);
 }
 
 void CMCEffStart::destroy() {
-    unk14 = 0;
+    mLoaded = 0;
     if(mLayout != nullptr) {
         delete mLayout;
         mLayout = nullptr;
@@ -67,19 +67,19 @@ void CMCEffStart::destroy() {
 }
 
 int CMCEffStart::isFinished() {
-    return unk5;
+    return mIdle;
 }
 
 void CMCEffStart::play() {
-    unk4 = 1;
+    mState = 1;
     mAnimTrans->SetFrame(0.0f);
-    unk5 = 0;
+    mIdle = 0;
 }
 
 void CMCEffStart::updateInAnim() {
     if(advanceAnimTransform(mAnimTrans, 1.0f)) {
-        unk4 = 0;
-        unk5 = 1;
+        mState = 0;
+        mIdle = 1;
     }
 }
 /******************************************************************************
@@ -97,7 +97,7 @@ void CMCEffUpRed::init() {
     bindLayoutAnimTransform(mLayout, &mAnimTrans, mArcResourceAccessor, "mf10_cry02_prt00_in.brlan");
     mLayout->SetAnimationEnable(mAnimTrans, true);
     mLayout->Animate(false);
-    unk14 = 1;
+    mLoaded = 1;
 }
 
 void CMCEffUpRed::play() {
@@ -119,7 +119,7 @@ void CMCEffUpBlue::init() {
     bindLayoutAnimTransform(mLayout, &mAnimTrans, mArcResourceAccessor, "mf10_cry02_prt01_in.brlan");
     mLayout->SetAnimationEnable(mAnimTrans, true);
     mLayout->Animate(false);
-    unk14 = 1;
+    mLoaded = 1;
 }
 
 void CMCEffUpBlue::play() {
@@ -141,7 +141,7 @@ void CMCEffUpGreen::init() {
     bindLayoutAnimTransform(mLayout, &mAnimTrans, mArcResourceAccessor, "mf10_cry02_prt02_in.brlan");
     mLayout->SetAnimationEnable(mAnimTrans, true);
     mLayout->Animate(false);
-    unk14 = 1;
+    mLoaded = 1;
 }
 
 void CMCEffUpGreen::play() {
@@ -154,21 +154,21 @@ void CMCEffUpGreen::play() {
  *
  ******************************************************************************/
 CMCEffUpPrm::CMCEffUpPrm(nw4r::lyt::ArcResourceAccessor* pArcResourceAccessor) : unk4(1), mArcResourceAccessor(pArcResourceAccessor) {
-    UnkStruct* i = unkStruct;
+    CMCEffUpPrmSlot* i = mSlots;
     do {
         i->layout = nullptr;
         i->animTrans = nullptr;
-        i->unk8 = 0;
+        i->mState = 0;
         i += 1;
-    } while(i < &unkStruct[8]);
-    unk6c = 0;
+    } while(i < &mSlots[8]);
+    mLoaded = 0;
 }
 
 CMCEffUpPrm::~CMCEffUpPrm() {}
 
 void CMCEffUpPrm::init() {
     for(u8 i = 0; i < 8; ++i) {
-        UnkStruct* unkStructure = &unkStruct[i];
+        CMCEffUpPrmSlot* unkStructure = &mSlots[i];
         // String pool at 0xc4 / 0xdb.
         buildLayout(&unkStructure->layout, mArcResourceAccessor, "mf10_cry02_prt03.brlyt");
         bindLayoutAnimTransform(unkStructure->layout, &unkStructure->animTrans, mArcResourceAccessor, "mf10_cry02_prt03_in.brlan");
@@ -177,34 +177,34 @@ void CMCEffUpPrm::init() {
         unkStructure->layout->SetAnimationEnable(unkStructure->animTrans, true);
         unkStructure->layout->Animate(0);
     }
-    unk6c = 1;
+    mLoaded = 1;
 }
 
 void CMCEffUpPrm::update() {
-    if(unk6c == 0) {
+    if(mLoaded == 0) {
         return;
     }
     for(u8 i = 0; i < 8; ++i) {
-        if((s8)unkStruct[i].unk8 == 1 && advanceAnimTransform(unkStruct[i].animTrans, 1.0f) != 0) {
-            unkStruct[i].unk8 = 0;
+        if((s8)mSlots[i].mState == 1 && advanceAnimTransform(mSlots[i].animTrans, 1.0f) != 0) {
+            mSlots[i].mState = 0;
         }
-        unkStruct[i].layout->Animate(0);
+        mSlots[i].layout->Animate(0);
     }
 }
 
 void CMCEffUpPrm::draw(nw4r::lyt::DrawInfo* drawInfo) {
-    if(unk6c == 0) {
+    if(mLoaded == 0) {
         return;
     }
     for(u16 i = 0; i < 8; ++i) {
-        drawLayout(unkStruct[(u8)i].layout, drawInfo, 0, 1);
+        drawLayout(mSlots[(u8)i].layout, drawInfo, 0, 1);
     }
 }
 
 void CMCEffUpPrm::destroy() {
-    unk6c = 0;
+    mLoaded = 0;
     for(u8 i = 0; i < 8; i++) {
-        UnkStruct* unk_struct = &unkStruct[i];
+        CMCEffUpPrmSlot* unk_struct = &mSlots[i];
         if(unk_struct->layout != nullptr) {
             delete unk_struct->layout;
             unk_struct->layout = nullptr;
@@ -214,14 +214,14 @@ void CMCEffUpPrm::destroy() {
 
 void CMCEffUpPrm::activateSlots(u32 arg) {
     for(u8 i = 0; i < 8; ++i) {
-        unkStruct[i].unk8 = 0;
+        mSlots[i].mState = 0;
         // Pooled 0.0f (not named): MWCC hoists the pool load out of the loop
         // into f31 (retail shape); a named extern load stays in the loop and
         // the function grows to 0xA0 (see postprocess pool_patterns rename).
-        unkStruct[i].animTrans->SetFrame(0.0f);
-        unkStruct[i].layout->Animate(0);
+        mSlots[i].animTrans->SetFrame(0.0f);
+        mSlots[i].layout->Animate(0);
         if(i < arg) {
-            unkStruct[i].unk8 = 1;
+            mSlots[i].mState = 1;
         }
     }
 }
@@ -230,14 +230,14 @@ void CMCEffUpPrm::setTranslate(u32 arg1, nw4r::math::VEC3 arg2) {
     if(arg1 >= 8) {
         return;
     }
-    unkStruct[arg1].layout->GetRootPane()->SetTranslate(arg2);
+    mSlots[arg1].layout->GetRootPane()->SetTranslate(arg2);
 }
 
 void CMCEffUpPrm::setNumber(u32 arg1, u16 arg2) {
     if(arg1 >= 8) {
         return;
     }
-    setLayoutTextBoxNumber(unkStruct[arg1].layout, "txt_bns", arg2);
+    setLayoutTextBoxNumber(mSlots[arg1].layout, "txt_bns", arg2);
 }
 /******************************************************************************
  *
@@ -245,34 +245,34 @@ void CMCEffUpPrm::setNumber(u32 arg1, u16 arg2) {
  *
  ******************************************************************************/
 CMCEffSuccess::CMCEffSuccess(nw4r::lyt::ArcResourceAccessor* pArcResourceAccessor)
-    : unk4(0),
-      unk5(1),
+    : mState(EFF_SUCCESS_CLOSED),
+      mIdle(1),
       mArcResourceAccessor(pArcResourceAccessor),
       mLayout(nullptr),
-      mAnimTrans10(nullptr),
-      mAnimTrans14(nullptr),
-      unk18(0) {}
+      mAnimIn(nullptr),
+      mAnimOut(nullptr),
+      mLoaded(0) {}
 
 CMCEffSuccess::~CMCEffSuccess() {}
 
 void CMCEffSuccess::init() {
     buildLayout(&mLayout, mArcResourceAccessor, "mf10_cry06_comp.brlyt");
-    bindLayoutAnimTransform(mLayout, &mAnimTrans10, mArcResourceAccessor, "mf10_cry06_comp_in.brlan");
-    bindLayoutAnimTransform(mLayout, &mAnimTrans14, mArcResourceAccessor, "mf10_cry06_comp_out.brlan");
+    bindLayoutAnimTransform(mLayout, &mAnimIn, mArcResourceAccessor, "mf10_cry06_comp_in.brlan");
+    bindLayoutAnimTransform(mLayout, &mAnimOut, mArcResourceAccessor, "mf10_cry06_comp_out.brlan");
     bindInAnim();
     mLayout->Animate(0);
-    unk18 = 1;
+    mLoaded = 1;
 }
 
 void CMCEffSuccess::update() {
-    if(!unk18) {
+    if(!mLoaded) {
         return;
     }
-    switch(unk4) {
-        case 1:
+    switch(mState) {
+        case EFF_SUCCESS_IN:
             updateIn();
             break;
-        case 3:
+        case EFF_SUCCESS_OUT:
             updateOut();
             break;
         default:
@@ -281,14 +281,14 @@ void CMCEffSuccess::update() {
 }
 
 void CMCEffSuccess::draw(nw4r::lyt::DrawInfo* drawInfo) {
-    if (!unk18) {
+    if (!mLoaded) {
         return;
     }
     drawLayout(mLayout, drawInfo, 0, 1);
 }
 
 void CMCEffSuccess::destroy() {
-    unk18 = 0;
+    mLoaded = 0;
     if(mLayout != nullptr) {
         delete mLayout;
         mLayout = nullptr;
@@ -296,54 +296,54 @@ void CMCEffSuccess::destroy() {
 }
 
 int isFinished(void* effect) {
-    return static_cast<CMCEffSuccess*>(effect)->unk5;
+    return static_cast<CMCEffSuccess*>(effect)->mIdle;
 }
 
 void CMCEffSuccess::startIn() {
-    if(unk4 != 0) {
+    if(mState != EFF_SUCCESS_CLOSED) {
         return;
     }
-    unk4 = 1;
+    mState = EFF_SUCCESS_IN;
     bindInAnim();
-    mAnimTrans10->SetFrame(0.0f);
-    unk5 = 0;
+    mAnimIn->SetFrame(0.0f);
+    mIdle = 0;
     playUISound(0x91);
 }
 
 void CMCEffSuccess::startOut() {
-    if(unk4 == 2) {
-        unk4 = 3;
+    if(mState == EFF_SUCCESS_OPEN) {
+        mState = EFF_SUCCESS_OUT;
         bindOutAnim();
-        mAnimTrans14->SetFrame(0.0f);
-        unk5 = 0;
+        mAnimOut->SetFrame(0.0f);
+        mIdle = 0;
     }
 }
 
 void CMCEffSuccess::updateIn() {
-    if(advanceAnimTransform(mAnimTrans10, 1.0f) != 0) {
-        unk4 = 2;
-        unk5 = 1;
+    if(advanceAnimTransform(mAnimIn, 1.0f) != 0) {
+        mState = EFF_SUCCESS_OPEN;
+        mIdle = 1;
     }
 }
 
 void CMCEffSuccess::updateOut() {
-    if(advanceAnimTransform(mAnimTrans14, 1.0f) != 0) {
-        unk4 = 0;
-        unk5 = 1;
+    if(advanceAnimTransform(mAnimOut, 1.0f) != 0) {
+        mState = EFF_SUCCESS_CLOSED;
+        mIdle = 1;
     }
 }
 
 void CMCEffSuccess::bindInAnim() {
     mLayout->UnbindAllAnimation();
-    mLayout->BindAnimation(mAnimTrans10);
-    mLayout->SetAnimationEnable(mAnimTrans10, true);
+    mLayout->BindAnimation(mAnimIn);
+    mLayout->SetAnimationEnable(mAnimIn, true);
     mLayout->Animate(0);
 }
 
 void CMCEffSuccess::bindOutAnim() {
     mLayout->UnbindAllAnimation();
-    mLayout->BindAnimation(mAnimTrans14);
-    mLayout->SetAnimationEnable(mAnimTrans14, true);
+    mLayout->BindAnimation(mAnimOut);
+    mLayout->SetAnimationEnable(mAnimOut, true);
     mLayout->Animate(0);
 }
 /******************************************************************************
@@ -361,7 +361,7 @@ void CMCEffFailure::init() {
     bindLayoutAnimTransform(mLayout, &mAnimTrans, mArcResourceAccessor, "mf10_cry06_fail_in.brlan");
     mLayout->SetAnimationEnable(mAnimTrans, true);
     mLayout->Animate(false);
-    unk14 = 1;
+    mLoaded = 1;
 }
 /******************************************************************************
  *
@@ -369,49 +369,49 @@ void CMCEffFailure::init() {
  *
  ******************************************************************************/
 CMCEffCrystal::CMCEffCrystal(nw4r::lyt::ArcResourceAccessor* pArcResourceAccessor)
-    : unk4(CMCEffCrystal::CRYSTAL_STATE_CLOSED),
-      unk5(1),
+    : mState(CMCEffCrystal::CRYSTAL_STATE_CLOSED),
+      mIdle(1),
       mArcResourceAccessor(pArcResourceAccessor),
-      mLayoutC(nullptr),
-      mAnimTrans10(nullptr),
-      mAnimTrans14(nullptr),
-      mLayout18(nullptr),
-      mAnimTrans1c(nullptr),
-      mAnimTrans20(nullptr),
-      mAnimTrans24(nullptr),
-      mAnimTrans28(nullptr),
-      mLayout2c(nullptr),
-      mAnimTrans30(nullptr),
-      unk34(0),
-      unk36(0),
-      unk38(0) {}
+      mTraceLayout(nullptr),
+      mTraceAnimIn(nullptr),
+      mTraceAnimOut(nullptr),
+      mCrystalLayout(nullptr),
+      mCrystalAnimIn(nullptr),
+      mCrystalAnimChange(nullptr),
+      mCrystalAnimSpecial(nullptr),
+      mCrystalAnimOut(nullptr),
+      mListLayout(nullptr),
+      mListAnimLoop(nullptr),
+      mLoaded(0),
+      mSkillId(0),
+      mRank(0) {}
 
 CMCEffCrystal::~CMCEffCrystal() {}
 
-void CMCEffCrystal::MCCrystal_BuildLayouts(){
+void CMCEffCrystal::init(){
     // String pool: trace 0x175/0x18a/0x1a2, crystal 0x1bb/0x1d1/0x1ea/0x207/0x221, list 0x23b/0x250.
-    buildLayout(&mLayoutC, mArcResourceAccessor, "mf10_cry02_trc.brlyt");
-    bindLayoutAnimTransform(mLayoutC, &mAnimTrans10, mArcResourceAccessor, "mf10_cry02_trc_in.brlan");
-    bindLayoutAnimTransform(mLayoutC, &mAnimTrans14, mArcResourceAccessor, "mf10_cry02_trc_out.brlan");
-    buildLayout(&mLayout18, mArcResourceAccessor, "mf10_cry03_crys.brlyt");
-    bindLayoutAnimTransform(mLayout18, &mAnimTrans1c, mArcResourceAccessor, "mf10_cry03_crys_in.brlan");
-    bindLayoutAnimTransform(mLayout18, &mAnimTrans20, mArcResourceAccessor, "mf10_cry03_crys_change.brlan");
-    bindLayoutAnimTransform(mLayout18, &mAnimTrans24, mArcResourceAccessor, "mf10_cry03_crys_spl.brlan");
-    bindLayoutAnimTransform(mLayout18, &mAnimTrans28, mArcResourceAccessor, "mf10_cry03_crys_out.brlan");
+    buildLayout(&mTraceLayout, mArcResourceAccessor, "mf10_cry02_trc.brlyt");
+    bindLayoutAnimTransform(mTraceLayout, &mTraceAnimIn, mArcResourceAccessor, "mf10_cry02_trc_in.brlan");
+    bindLayoutAnimTransform(mTraceLayout, &mTraceAnimOut, mArcResourceAccessor, "mf10_cry02_trc_out.brlan");
+    buildLayout(&mCrystalLayout, mArcResourceAccessor, "mf10_cry03_crys.brlyt");
+    bindLayoutAnimTransform(mCrystalLayout, &mCrystalAnimIn, mArcResourceAccessor, "mf10_cry03_crys_in.brlan");
+    bindLayoutAnimTransform(mCrystalLayout, &mCrystalAnimChange, mArcResourceAccessor, "mf10_cry03_crys_change.brlan");
+    bindLayoutAnimTransform(mCrystalLayout, &mCrystalAnimSpecial, mArcResourceAccessor, "mf10_cry03_crys_spl.brlan");
+    bindLayoutAnimTransform(mCrystalLayout, &mCrystalAnimOut, mArcResourceAccessor, "mf10_cry03_crys_out.brlan");
 
-    nw4r::lyt::Pane* rootPane = mLayout18->GetRootPane();
+    nw4r::lyt::Pane* rootPane = mCrystalLayout->GetRootPane();
     ApplyFontToTxtPanes(rootPane, CDeviceFont::getFontInfo(1)->getFont());
-    buildLayout(&mLayout2c, mArcResourceAccessor, "mf10_cry04_lst.brlyt");
-    bindLayoutAnimTransform(mLayout2c, &mAnimTrans30, mArcResourceAccessor, "mf10_cry04_lst_roop.brlan");
+    buildLayout(&mListLayout, mArcResourceAccessor, "mf10_cry04_lst.brlyt");
+    bindLayoutAnimTransform(mListLayout, &mListAnimLoop, mArcResourceAccessor, "mf10_cry04_lst_roop.brlan");
     bindInAnimTrace();
     bindInAnimCrystal();
     bindLoopAnim();
-    unk34 = 1;
+    mLoaded = 1;
 }
 
 void CMCEffCrystal::update() {
-    if(unk34 == 0) return;
-    switch(unk4) {
+    if(mLoaded == 0) return;
+    switch(mState) {
         case CMCEffCrystal::CRYSTAL_STATE_OPENING:
             updateIn();
             break;
@@ -430,101 +430,101 @@ void CMCEffCrystal::update() {
         default:
             break;
     }
-    advanceAnimTransform(mAnimTrans30, 1.0f);
-    mLayoutC->Animate(0);
-    mLayout18->Animate(0);
-    mLayout2c->Animate(0);
+    advanceAnimTransform(mListAnimLoop, 1.0f);
+    mTraceLayout->Animate(0);
+    mCrystalLayout->Animate(0);
+    mListLayout->Animate(0);
 }
 
 void CMCEffCrystal::draw(nw4r::lyt::DrawInfo* drawInfo) {
-    if(unk34 == 0) return;
-    drawLayout(mLayoutC, drawInfo, 0, 1);
-    drawLayout(mLayout18, drawInfo, 0, 1);
-    if(unk4 == CMCEffCrystal::CRYSTAL_STATE_OPENING_WAIT ||
-       unk4 == CMCEffCrystal::CRYSTAL_STATE_READY ||
-       unk4 == CMCEffCrystal::CRYSTAL_STATE_CHANGING) {
-        drawLayout(mLayout2c, drawInfo, 0, 1);
+    if(mLoaded == 0) return;
+    drawLayout(mTraceLayout, drawInfo, 0, 1);
+    drawLayout(mCrystalLayout, drawInfo, 0, 1);
+    if(mState == CMCEffCrystal::CRYSTAL_STATE_OPENING_WAIT ||
+       mState == CMCEffCrystal::CRYSTAL_STATE_READY ||
+       mState == CMCEffCrystal::CRYSTAL_STATE_CHANGING) {
+        drawLayout(mListLayout, drawInfo, 0, 1);
     }
 }
 
 void CMCEffCrystal::destroy() {
-    unk34 = 0;
-    if(mLayoutC != nullptr) {
-        delete mLayoutC;
-        mLayoutC = nullptr;
+    mLoaded = 0;
+    if(mTraceLayout != nullptr) {
+        delete mTraceLayout;
+        mTraceLayout = nullptr;
     }
-    if(mLayout18 != nullptr) {
-        delete mLayout18;
-        mLayout18 = nullptr;
+    if(mCrystalLayout != nullptr) {
+        delete mCrystalLayout;
+        mCrystalLayout = nullptr;
     }
-    if(mLayout2c != nullptr) {
-        delete mLayout2c;
-        mLayout2c = nullptr;
+    if(mListLayout != nullptr) {
+        delete mListLayout;
+        mListLayout = nullptr;
     }
 }
 
 int CMCEffCrystal::isFinished() {
-    return unk5;
+    return mIdle;
 }
 
 void CMCEffCrystal::startIn() {
-    if(unk4 == CMCEffCrystal::CRYSTAL_STATE_CLOSED) {
-        unk4 = CMCEffCrystal::CRYSTAL_STATE_OPENING;
+    if(mState == CMCEffCrystal::CRYSTAL_STATE_CLOSED) {
+        mState = CMCEffCrystal::CRYSTAL_STATE_OPENING;
         bindInAnimTrace();
-        mAnimTrans10->SetFrame(0.0f);
+        mTraceAnimIn->SetFrame(0.0f);
         bindInAnimCrystal();
-        mAnimTrans1c->SetFrame(0.0f);
-        unk5 = 0;
-        mLayout2c->GetRootPane()->SetVisible(true);
+        mCrystalAnimIn->SetFrame(0.0f);
+        mIdle = 0;
+        mListLayout->GetRootPane()->SetVisible(true);
     }
 }
 
 void CMCEffCrystal::startOut() {
-    if(unk4 == CMCEffCrystal::CRYSTAL_STATE_READY) {
-        unk4 = CMCEffCrystal::CRYSTAL_STATE_CLOSING;
+    if(mState == CMCEffCrystal::CRYSTAL_STATE_READY) {
+        mState = CMCEffCrystal::CRYSTAL_STATE_CLOSING;
         bindOutAnimTrace();
-        mAnimTrans14->SetFrame(0.0f);
+        mTraceAnimOut->SetFrame(0.0f);
         bindOutAnim();
-        if(mLayout2c->GetRootPane()->IsVisible()) {
-            mAnimTrans28->SetFrame(0.0f);
+        if(mListLayout->GetRootPane()->IsVisible()) {
+            mCrystalAnimOut->SetFrame(0.0f);
         } else {
-            mAnimTrans28->SetFrame(mAnimTrans28->GetFrameSize() - 1);
+            mCrystalAnimOut->SetFrame(mCrystalAnimOut->GetFrameSize() - 1);
         }
-        unk5 = 0;
+        mIdle = 0;
     }
 }
 
 void CMCEffCrystal::startChange() {
-    if(unk4 == CMCEffCrystal::CRYSTAL_STATE_READY) {
-        unk4 = CMCEffCrystal::CRYSTAL_STATE_CHANGING;
+    if(mState == CMCEffCrystal::CRYSTAL_STATE_READY) {
+        mState = CMCEffCrystal::CRYSTAL_STATE_CHANGING;
         bindChangeAnim();
-        mAnimTrans20->SetFrame(0.0f);
-        unk5 = 0;
+        mCrystalAnimChange->SetFrame(0.0f);
+        mIdle = 0;
     }
 }
 
 void CMCEffCrystal::startSpecial() {
-    if(unk4 == CMCEffCrystal::CRYSTAL_STATE_READY) {
-        unk4 = CMCEffCrystal::CRYSTAL_STATE_SPECIAL;
+    if(mState == CMCEffCrystal::CRYSTAL_STATE_READY) {
+        mState = CMCEffCrystal::CRYSTAL_STATE_SPECIAL;
         bindSpecialAnim();
-        mAnimTrans24->SetFrame(0.0f);
-        unk5 = 0;
-        mLayout2c->GetRootPane()->SetVisible(false);
+        mCrystalAnimSpecial->SetFrame(0.0f);
+        mIdle = 0;
+        mListLayout->GetRootPane()->SetVisible(false);
     }
 }
 
 void CMCEffCrystal::setTraceVisible(bool arg1) {
-    mLayoutC->GetRootPane()->FindPaneByName("nul_trc01", true)->SetVisible(arg1);
+    mTraceLayout->GetRootPane()->FindPaneByName("nul_trc01", true)->SetVisible(arg1);
 }
 
 void CMCEffCrystal::setCrystalInfo(u16 arg1, u8 arg2) {
-    unk36 = arg1;
-    unk38 = arg2;
+    mSkillId = arg1;
+    mRank = arg2;
     char* name = BdatGetPtrDirect(::cf::CfBdat::spBtlSkillListFileData, "name", arg1);
     char* itemName = BdatTouchStringCell("MNU_item", "name", 0x1e - (arg2 - 1));
     char buffer[0x20];
     sprintf(buffer, "%s%s", name, itemName);
-    LayoutSetTextBoxText(mLayout18, "txt_listname01", buffer, 0);
+    LayoutSetTextBoxText(mCrystalLayout, "txt_listname01", buffer, 0);
     void* resource = nullptr;
     u8 result = BdatGetU8Direct(::cf::CfBdat::spBtlSkillListFileData, "atr_type", arg1);
     switch(result) {
@@ -553,102 +553,102 @@ void CMCEffCrystal::setCrystalInfo(u16 arg1, u8 arg2) {
             break;
     }
     if(resource != nullptr) {
-        PaneSetTexPaletteByName(mLayout18, "pic_crs", (TPLPalette*)resource);
-        PaneSetTexPaletteByName(mLayout18, "pic_crs01", (TPLPalette*)resource);
+        PaneSetTexPaletteByName(mCrystalLayout, "pic_crs", (TPLPalette*)resource);
+        PaneSetTexPaletteByName(mCrystalLayout, "pic_crs01", (TPLPalette*)resource);
     }
 }
 
 void CMCEffCrystal::updateIn() {
-    advanceAnimTransform(mAnimTrans1c, 1.0f);
-    if(advanceAnimTransform(mAnimTrans10, 1.0f) != 0) {
-        unk4 = CMCEffCrystal::CRYSTAL_STATE_OPENING_WAIT;
+    advanceAnimTransform(mCrystalAnimIn, 1.0f);
+    if(advanceAnimTransform(mTraceAnimIn, 1.0f) != 0) {
+        mState = CMCEffCrystal::CRYSTAL_STATE_OPENING_WAIT;
     }
 }
 
 void CMCEffCrystal::checkInDone() {
-    if(advanceAnimTransform(mAnimTrans1c, 1.0f) != 0) {
-        unk4 = CMCEffCrystal::CRYSTAL_STATE_READY;
-        unk5 = 1;
+    if(advanceAnimTransform(mCrystalAnimIn, 1.0f) != 0) {
+        mState = CMCEffCrystal::CRYSTAL_STATE_READY;
+        mIdle = 1;
     }
 }
 
 void CMCEffCrystal::updateOut() {
-    u32 unk1 = advanceAnimTransform(mAnimTrans14, 1.0f);
-    u32 unk2 = advanceAnimTransform(mAnimTrans28, 1.0f);
-    if(unk1 != 0 && unk2 != 0) {
-        unk4 = CMCEffCrystal::CRYSTAL_STATE_CLOSED;
-        unk5 = 1;
+    u32 traceDone = advanceAnimTransform(mTraceAnimOut, 1.0f);
+    u32 crystalDone = advanceAnimTransform(mCrystalAnimOut, 1.0f);
+    if(traceDone != 0 && crystalDone != 0) {
+        mState = CMCEffCrystal::CRYSTAL_STATE_CLOSED;
+        mIdle = 1;
     }
 }
 
 void CMCEffCrystal::updateChange() {
-    if(advanceAnimTransform(mAnimTrans20, 1.0f)) {
-        unk4 = CMCEffCrystal::CRYSTAL_STATE_READY;
-        unk5 = 1;
+    if(advanceAnimTransform(mCrystalAnimChange, 1.0f)) {
+        mState = CMCEffCrystal::CRYSTAL_STATE_READY;
+        mIdle = 1;
     }
-    if(mAnimTrans20->GetFrame() >= 5.0f) {
-        char* name = BdatGetPtrDirect(::cf::CfBdat::spBtlSkillListFileData, "name", unk36);
-        char* itemName = BdatTouchStringCell("MNU_item", "name", 0x1e - unk38);
+    if(mCrystalAnimChange->GetFrame() >= 5.0f) {
+        char* name = BdatGetPtrDirect(::cf::CfBdat::spBtlSkillListFileData, "name", mSkillId);
+        char* itemName = BdatTouchStringCell("MNU_item", "name", 0x1e - mRank);
         char buffer[0x20];
         sprintf(buffer, "%s%s", name, itemName);
-        LayoutSetTextBoxText(mLayout18, "txt_listname01", buffer, 0);
+        LayoutSetTextBoxText(mCrystalLayout, "txt_listname01", buffer, 0);
     }
 }
 
 void CMCEffCrystal::updateSpecial() {
-    if(advanceAnimTransform(mAnimTrans24, 1.0f)) {
-        unk4 = CMCEffCrystal::CRYSTAL_STATE_READY;
-        unk5 = 1;
+    if(advanceAnimTransform(mCrystalAnimSpecial, 1.0f)) {
+        mState = CMCEffCrystal::CRYSTAL_STATE_READY;
+        mIdle = 1;
     }
 }
 
 void CMCEffCrystal::bindInAnimTrace() {
-    mLayoutC->UnbindAllAnimation();
-    mLayoutC->BindAnimation(mAnimTrans10);
-    mLayoutC->SetAnimationEnable(mAnimTrans10, true);
-    mLayoutC->Animate(0);
+    mTraceLayout->UnbindAllAnimation();
+    mTraceLayout->BindAnimation(mTraceAnimIn);
+    mTraceLayout->SetAnimationEnable(mTraceAnimIn, true);
+    mTraceLayout->Animate(0);
 }
 
 void CMCEffCrystal::bindOutAnimTrace() {
-    mLayoutC->UnbindAllAnimation();
-    mLayoutC->BindAnimation(mAnimTrans14);
-    mLayoutC->SetAnimationEnable(mAnimTrans14, true);
-    mLayoutC->Animate(0);
+    mTraceLayout->UnbindAllAnimation();
+    mTraceLayout->BindAnimation(mTraceAnimOut);
+    mTraceLayout->SetAnimationEnable(mTraceAnimOut, true);
+    mTraceLayout->Animate(0);
 }
 
 void CMCEffCrystal::bindInAnimCrystal() {
-    mLayout18->UnbindAllAnimation();
-    mLayout18->BindAnimation(mAnimTrans1c);
-    mLayout18->SetAnimationEnable(mAnimTrans1c, true);
-    mLayout18->Animate(0);
+    mCrystalLayout->UnbindAllAnimation();
+    mCrystalLayout->BindAnimation(mCrystalAnimIn);
+    mCrystalLayout->SetAnimationEnable(mCrystalAnimIn, true);
+    mCrystalLayout->Animate(0);
 }
 
 void CMCEffCrystal::bindChangeAnim() {
-    mLayout18->UnbindAllAnimation();
-    mLayout18->BindAnimation(mAnimTrans20);
-    mLayout18->SetAnimationEnable(mAnimTrans20, true);
-    mLayout18->Animate(0);
+    mCrystalLayout->UnbindAllAnimation();
+    mCrystalLayout->BindAnimation(mCrystalAnimChange);
+    mCrystalLayout->SetAnimationEnable(mCrystalAnimChange, true);
+    mCrystalLayout->Animate(0);
 }
 
 void CMCEffCrystal::bindSpecialAnim() {
-    mLayout18->UnbindAllAnimation();
-    mLayout18->BindAnimation(mAnimTrans24);
-    mLayout18->SetAnimationEnable(mAnimTrans24, true);
-    mLayout18->Animate(0);
+    mCrystalLayout->UnbindAllAnimation();
+    mCrystalLayout->BindAnimation(mCrystalAnimSpecial);
+    mCrystalLayout->SetAnimationEnable(mCrystalAnimSpecial, true);
+    mCrystalLayout->Animate(0);
 }
 
 void CMCEffCrystal::bindOutAnim() {
-    mLayout18->UnbindAllAnimation();
-    mLayout18->BindAnimation(mAnimTrans28);
-    mLayout18->SetAnimationEnable(mAnimTrans28, true);
-    mLayout18->Animate(0);
+    mCrystalLayout->UnbindAllAnimation();
+    mCrystalLayout->BindAnimation(mCrystalAnimOut);
+    mCrystalLayout->SetAnimationEnable(mCrystalAnimOut, true);
+    mCrystalLayout->Animate(0);
 }
 
 void CMCEffCrystal::bindLoopAnim() {
-    mLayout2c->UnbindAllAnimation();
-    mLayout2c->BindAnimation(mAnimTrans30);
-    mLayout2c->SetAnimationEnable(mAnimTrans30, true);
-    mLayout2c->Animate(0);
+    mListLayout->UnbindAllAnimation();
+    mListLayout->BindAnimation(mListAnimLoop);
+    mListLayout->SetAnimationEnable(mListAnimLoop, true);
+    mListLayout->Animate(0);
 }
 /******************************************************************************
  *
@@ -665,7 +665,7 @@ void CMCEffUpRank::init() {
     bindLayoutAnimTransform(mLayout, &mAnimTrans, mArcResourceAccessor, "mf10_cry05_rank_in.brlan");
     mLayout->SetAnimationEnable(mAnimTrans, true);
     mLayout->Animate(0);
-    unk14 = 1;
+    mLoaded = 1;
 }
 
 void CMCEffUpRank::play() {
@@ -688,7 +688,7 @@ void CMCEffDivide::init() {
     bindLayoutAnimTransform(mLayout, &mAnimTrans, mArcResourceAccessor, "mf10_cry05_spl_in.brlan");
     mLayout->SetAnimationEnable(mAnimTrans, true);
     mLayout->Animate(0);
-    unk14 = 1;
+    mLoaded = 1;
 }
 
 void CMCEffDivide::play() {
@@ -701,41 +701,41 @@ void CMCEffDivide::play() {
  *
  ******************************************************************************/
 CMCEffCylinder::CMCEffCylinder(nw4r::lyt::ArcResourceAccessor* pArcResourceAccessor)
-    : unk4(0),
-      unk5(1),
+    : mState(EFF_CYLINDER_CLOSED),
+      mIdle(1),
       mArcResourceAccessor(pArcResourceAccessor),
       mLayout(nullptr),
-      mAnimTrans10(nullptr),
-      mAnimTrans14(nullptr),
-      mAnimTrans18(nullptr),
-      unk1c(0) {}
+      mAnimIn(nullptr),
+      mAnimChange(nullptr),
+      mAnimOut(nullptr),
+      mLoaded(0) {}
 
 CMCEffCylinder::~CMCEffCylinder() {}
 
 void CMCEffCylinder::init() {
     // String pool: 0x3a4 / 0x3b9 / 0x3d1 / 0x3ed / 0x406.
     buildLayout(&mLayout, mArcResourceAccessor, "mf10_cry06_chn.brlyt");
-    bindLayoutAnimTransform(mLayout, &mAnimTrans10, mArcResourceAccessor, "mf10_cry06_chn_in.brlan");
-    bindLayoutAnimTransform(mLayout, &mAnimTrans14, mArcResourceAccessor, "mf10_cry06_chn_change.brlan");
-    bindLayoutAnimTransform(mLayout, &mAnimTrans18, mArcResourceAccessor, "mf10_cry06_chn_out.brlan");
+    bindLayoutAnimTransform(mLayout, &mAnimIn, mArcResourceAccessor, "mf10_cry06_chn_in.brlan");
+    bindLayoutAnimTransform(mLayout, &mAnimChange, mArcResourceAccessor, "mf10_cry06_chn_change.brlan");
+    bindLayoutAnimTransform(mLayout, &mAnimOut, mArcResourceAccessor, "mf10_cry06_chn_out.brlan");
     nw4r::ut::PackedFont* font = getBattleFont01();
     if(font) {
         setLayoutTextBoxFont(mLayout, "txt_num", font);
     }
     bindInAnim();
-    unk1c = 1;
+    mLoaded = 1;
 }
 
 void CMCEffCylinder::update() {
-    if(unk1c == 0) return;
-    switch(unk4) {
-        case 1:
+    if(mLoaded == 0) return;
+    switch(mState) {
+        case EFF_CYLINDER_IN:
             updateIn();
             break;
-        case 3:
+        case EFF_CYLINDER_OUT:
             updateOut();
             break;
-        case 4:
+        case EFF_CYLINDER_CHANGE:
             updateChange();
             break;
         default:
@@ -745,12 +745,12 @@ void CMCEffCylinder::update() {
 }
 
 void CMCEffCylinder::draw(nw4r::lyt::DrawInfo* drawInfo) {
-    if(unk1c == 0) return;
+    if(mLoaded == 0) return;
     drawLayout(mLayout, drawInfo, 0, 1);
 }
 
 void CMCEffCylinder::destroy() {
-    unk1c = 0;
+    mLoaded = 0;
     if(mLayout != nullptr) {
         delete mLayout;
         mLayout = nullptr;
@@ -758,33 +758,33 @@ void CMCEffCylinder::destroy() {
 }
 
 int CMCEffCylinder::isFinished() {
-    return unk5;
+    return mIdle;
 }
 
 void CMCEffCylinder::startIn() {
-    if(unk4 == 0) {
-        unk4 = 1;
+    if(mState == EFF_CYLINDER_CLOSED) {
+        mState = EFF_CYLINDER_IN;
         bindInAnim();
-        mAnimTrans10->SetFrame(0.0f);
-        unk5 = 0;
+        mAnimIn->SetFrame(0.0f);
+        mIdle = 0;
     }
 }
 
 void CMCEffCylinder::startOut() {
-    if(unk4 == 2) {
-        unk4 = 3;
+    if(mState == EFF_CYLINDER_OPEN) {
+        mState = EFF_CYLINDER_OUT;
         bindOutAnim();
-        mAnimTrans18->SetFrame(0.0f);
-        unk5 = 0;
+        mAnimOut->SetFrame(0.0f);
+        mIdle = 0;
     }
 }
 
 void CMCEffCylinder::startChange() {
-    if(unk4 == 2) {
-        unk4 = 4;
+    if(mState == EFF_CYLINDER_OPEN) {
+        mState = EFF_CYLINDER_CHANGE;
         bindChangeAnim();
-        mAnimTrans14->SetFrame(0.0f);
-        unk5 = 0;
+        mAnimChange->SetFrame(0.0f);
+        mIdle = 0;
     }
 }
 
@@ -793,43 +793,43 @@ void CMCEffCylinder::setNumber(u8 arg) {
 }
 
 void CMCEffCylinder::updateIn() {
-    if(advanceAnimTransform(mAnimTrans10, 1.0f)) {
-        unk4 = 2;
-        unk5 = 1;
+    if(advanceAnimTransform(mAnimIn, 1.0f)) {
+        mState = EFF_CYLINDER_OPEN;
+        mIdle = 1;
     }
 }
 
 void CMCEffCylinder::updateOut() {
-    if(advanceAnimTransform(mAnimTrans18, 1.0f)) {
-        unk4 = 0;
-        unk5 = 1;
+    if(advanceAnimTransform(mAnimOut, 1.0f)) {
+        mState = EFF_CYLINDER_CLOSED;
+        mIdle = 1;
     }
 }
 
 void CMCEffCylinder::updateChange() {
-    if(advanceAnimTransform(mAnimTrans14, 1.0f)) {
-        unk4 = 2;
-        unk5 = 1;
+    if(advanceAnimTransform(mAnimChange, 1.0f)) {
+        mState = EFF_CYLINDER_OPEN;
+        mIdle = 1;
     }
 }
 
 void CMCEffCylinder::bindInAnim() {
     mLayout->UnbindAllAnimation();
-    mLayout->BindAnimation(mAnimTrans10);
-    mLayout->SetAnimationEnable(mAnimTrans10, true);
+    mLayout->BindAnimation(mAnimIn);
+    mLayout->SetAnimationEnable(mAnimIn, true);
     mLayout->Animate(0);
 }
 
 void CMCEffCylinder::bindChangeAnim() {
     mLayout->UnbindAllAnimation();
-    mLayout->BindAnimation(mAnimTrans14);
-    mLayout->SetAnimationEnable(mAnimTrans14, true);
+    mLayout->BindAnimation(mAnimChange);
+    mLayout->SetAnimationEnable(mAnimChange, true);
     mLayout->Animate(0);
 }
 
 void CMCEffCylinder::bindOutAnim() {
     mLayout->UnbindAllAnimation();
-    mLayout->BindAnimation(mAnimTrans18);
-    mLayout->SetAnimationEnable(mAnimTrans18, true);
+    mLayout->BindAnimation(mAnimOut);
+    mLayout->SetAnimationEnable(mAnimOut, true);
     mLayout->Animate(0);
 }

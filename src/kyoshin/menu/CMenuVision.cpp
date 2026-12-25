@@ -108,46 +108,46 @@ static inline void menuVisionSetVisible(nw4r::lyt::Pane* pane, bool visible) {
 }
 
 static inline void menuVisionBegin(CMenuVisionEntry& entry) {
-    entry.mLayout->SetAnimationEnable(entry.mAnim2, false);
-    entry.mLayout->SetAnimationEnable(entry.mAnim3, false);
-    entry.mLayout->SetAnimationEnable(entry.mAnim4, false);
-    entry.mLayout->SetAnimationEnable(entry.mAnim5, false);
-    entry.mLayout->SetAnimationEnable(entry.mAnim6, false);
-    entry.mLayout->SetAnimationEnable(entry.mAnim7, false);
-    entry.mLayout->SetAnimationEnable(entry.mAnim8, false);
-    entry.mLayout->SetAnimationEnable(entry.mAnim1, true);
-    entry.mAnim1->SetFrame(0.0f);
-    entry.field_0x28 = 0;
+    entry.mLayout->SetAnimationEnable(entry.mAnimOut, false);
+    entry.mLayout->SetAnimationEnable(entry.mAnimRebirth, false);
+    entry.mLayout->SetAnimationEnable(entry.mAnimBrightOut, false);
+    entry.mLayout->SetAnimationEnable(entry.mAnimChangeOut, false);
+    entry.mLayout->SetAnimationEnable(entry.mAnimChangeIn, false);
+    entry.mLayout->SetAnimationEnable(entry.mAnimBreak, false);
+    entry.mLayout->SetAnimationEnable(entry.mAnimTimeStop, false);
+    entry.mLayout->SetAnimationEnable(entry.mAnimIn, true);
+    entry.mAnimIn->SetFrame(0.0f);
+    entry.mExpired = 0;
     entry.mState = 1;
     playUISound(0x1C3);
 }
 
 static inline void menuVisionBeginWithoutSecond(CMenuVisionEntry& entry) {
-    entry.mLayout->SetAnimationEnable(entry.mAnim2, false);
-    entry.mLayout->SetAnimationEnable(entry.mAnim3, false);
-    entry.mLayout->SetAnimationEnable(entry.mAnim4, false);
-    entry.mLayout->SetAnimationEnable(entry.mAnim5, false);
-    entry.mLayout->SetAnimationEnable(entry.mAnim6, false);
-    entry.mLayout->SetAnimationEnable(entry.mAnim7, false);
-    entry.mLayout->SetAnimationEnable(entry.mAnim8, false);
-    entry.mLayout->SetAnimationEnable(entry.mAnim1, true);
-    entry.mAnim1->SetFrame(0.0f);
-    entry.field_0x28 = 0;
+    entry.mLayout->SetAnimationEnable(entry.mAnimOut, false);
+    entry.mLayout->SetAnimationEnable(entry.mAnimRebirth, false);
+    entry.mLayout->SetAnimationEnable(entry.mAnimBrightOut, false);
+    entry.mLayout->SetAnimationEnable(entry.mAnimChangeOut, false);
+    entry.mLayout->SetAnimationEnable(entry.mAnimChangeIn, false);
+    entry.mLayout->SetAnimationEnable(entry.mAnimBreak, false);
+    entry.mLayout->SetAnimationEnable(entry.mAnimTimeStop, false);
+    entry.mLayout->SetAnimationEnable(entry.mAnimIn, true);
+    entry.mAnimIn->SetFrame(0.0f);
+    entry.mExpired = 0;
     entry.mState = 1;
     playUISound(0x1C3);
 }
 
 static inline void menuVisionBeginSilent(CMenuVisionEntry& entry) {
-    entry.mLayout->SetAnimationEnable(entry.mAnim2, false);
-    entry.mLayout->SetAnimationEnable(entry.mAnim3, false);
-    entry.mLayout->SetAnimationEnable(entry.mAnim4, false);
-    entry.mLayout->SetAnimationEnable(entry.mAnim5, false);
-    entry.mLayout->SetAnimationEnable(entry.mAnim6, false);
-    entry.mLayout->SetAnimationEnable(entry.mAnim7, false);
-    entry.mLayout->SetAnimationEnable(entry.mAnim8, false);
-    entry.mLayout->SetAnimationEnable(entry.mAnim1, true);
-    entry.mAnim1->SetFrame(0.0f);
-    entry.field_0x28 = 0;
+    entry.mLayout->SetAnimationEnable(entry.mAnimOut, false);
+    entry.mLayout->SetAnimationEnable(entry.mAnimRebirth, false);
+    entry.mLayout->SetAnimationEnable(entry.mAnimBrightOut, false);
+    entry.mLayout->SetAnimationEnable(entry.mAnimChangeOut, false);
+    entry.mLayout->SetAnimationEnable(entry.mAnimChangeIn, false);
+    entry.mLayout->SetAnimationEnable(entry.mAnimBreak, false);
+    entry.mLayout->SetAnimationEnable(entry.mAnimTimeStop, false);
+    entry.mLayout->SetAnimationEnable(entry.mAnimIn, true);
+    entry.mAnimIn->SetFrame(0.0f);
+    entry.mExpired = 0;
     entry.mState = 1;
 }
 
@@ -239,25 +239,25 @@ void CMenuVision::Init() {
         CMenuVisionEntry& e = mEntries[i];
 
         buildLayout(&e.mLayout, accessor, "mf71_battle81_future_base.brlyt");
-        bindLayoutAnimTransform(e.mLayout, &e.mAnim1, accessor, "mf71_battle81_future_base_in.brlan");
-        bindLayoutAnimTransform(e.mLayout, &e.mAnim2, accessor, "mf71_battle81_future_base_out.brlan");
-        bindLayoutAnimTransform(e.mLayout, &e.mAnim3, accessor, "mf71_battle81_future_base_rebirth.brlan");
-        bindLayoutAnimTransform(e.mLayout, &e.mAnim4, accessor, "mf71_battle81_future_base_bright_out.brlan");
-        bindLayoutAnimTransform(e.mLayout, &e.mAnim5, accessor, "mf71_battle81_future_base_cange_out.brlan");
-        bindLayoutAnimTransform(e.mLayout, &e.mAnim6, accessor, "mf71_battle81_future_base_change_in.brlan");
-        bindLayoutAnimTransform(e.mLayout, &e.mAnim7, accessor, "mf71_battle81_future_base_break.brlan");
-        bindLayoutAnimTransform(e.mLayout, &e.mAnim8, accessor, "mf71_battle81_future_base_time_stop.brlan");
+        bindLayoutAnimTransform(e.mLayout, &e.mAnimIn, accessor, "mf71_battle81_future_base_in.brlan");
+        bindLayoutAnimTransform(e.mLayout, &e.mAnimOut, accessor, "mf71_battle81_future_base_out.brlan");
+        bindLayoutAnimTransform(e.mLayout, &e.mAnimRebirth, accessor, "mf71_battle81_future_base_rebirth.brlan");
+        bindLayoutAnimTransform(e.mLayout, &e.mAnimBrightOut, accessor, "mf71_battle81_future_base_bright_out.brlan");
+        bindLayoutAnimTransform(e.mLayout, &e.mAnimChangeOut, accessor, "mf71_battle81_future_base_cange_out.brlan");
+        bindLayoutAnimTransform(e.mLayout, &e.mAnimChangeIn, accessor, "mf71_battle81_future_base_change_in.brlan");
+        bindLayoutAnimTransform(e.mLayout, &e.mAnimBreak, accessor, "mf71_battle81_future_base_break.brlan");
+        bindLayoutAnimTransform(e.mLayout, &e.mAnimTimeStop, accessor, "mf71_battle81_future_base_time_stop.brlan");
 
         // Disable anims 2-8, enable anim1, reset to frame 0
-        e.mLayout->SetAnimationEnable(e.mAnim2, false);
-        e.mLayout->SetAnimationEnable(e.mAnim3, false);
-        e.mLayout->SetAnimationEnable(e.mAnim4, false);
-        e.mLayout->SetAnimationEnable(e.mAnim5, false);
-        e.mLayout->SetAnimationEnable(e.mAnim6, false);
-        e.mLayout->SetAnimationEnable(e.mAnim7, false);
-        e.mLayout->SetAnimationEnable(e.mAnim8, false);
-        e.mLayout->SetAnimationEnable(e.mAnim1, true);
-        e.mAnim1->SetFrame(0.0f);
+        e.mLayout->SetAnimationEnable(e.mAnimOut, false);
+        e.mLayout->SetAnimationEnable(e.mAnimRebirth, false);
+        e.mLayout->SetAnimationEnable(e.mAnimBrightOut, false);
+        e.mLayout->SetAnimationEnable(e.mAnimChangeOut, false);
+        e.mLayout->SetAnimationEnable(e.mAnimChangeIn, false);
+        e.mLayout->SetAnimationEnable(e.mAnimBreak, false);
+        e.mLayout->SetAnimationEnable(e.mAnimTimeStop, false);
+        e.mLayout->SetAnimationEnable(e.mAnimIn, true);
+        e.mAnimIn->SetFrame(0.0f);
         e.mLayout->Animate(0);
 
         // Hide 6 standard panes.
@@ -351,8 +351,8 @@ void CMenuVision::Move() {
 
         switch (e->mState) {
         case 1:
-            // Intro anim (mAnim1) finished -> switch to the sustain phase.
-            if (advanceAnimTransform(e->mAnim1, 1.0f)) {
+            // Intro anim (mAnimIn) finished -> switch to the sustain phase.
+            if (advanceAnimTransform(e->mAnimIn, 1.0f)) {
                 e->mState = 2;
             }
             break;
@@ -370,31 +370,31 @@ void CMenuVision::Move() {
                     posPane->SetSize(size);
                 }
             } else {
-                // Battle ended: stop every anim except mAnim2 and play it from 0.
-                e->mLayout->SetAnimationEnable(e->mAnim3, false);
-                e->mLayout->SetAnimationEnable(e->mAnim4, false);
-                e->mLayout->SetAnimationEnable(e->mAnim5, false);
-                e->mLayout->SetAnimationEnable(e->mAnim6, false);
-                e->mLayout->SetAnimationEnable(e->mAnim7, false);
-                e->mLayout->SetAnimationEnable(e->mAnim8, false);
-                e->mLayout->SetAnimationEnable(e->mAnim1, false);
-                e->mLayout->SetAnimationEnable(e->mAnim2, true);
-                e->mAnim2->SetFrame(0.0f);
+                // Battle ended: stop every anim except mAnimOut and play it from 0.
+                e->mLayout->SetAnimationEnable(e->mAnimRebirth, false);
+                e->mLayout->SetAnimationEnable(e->mAnimBrightOut, false);
+                e->mLayout->SetAnimationEnable(e->mAnimChangeOut, false);
+                e->mLayout->SetAnimationEnable(e->mAnimChangeIn, false);
+                e->mLayout->SetAnimationEnable(e->mAnimBreak, false);
+                e->mLayout->SetAnimationEnable(e->mAnimTimeStop, false);
+                e->mLayout->SetAnimationEnable(e->mAnimIn, false);
+                e->mLayout->SetAnimationEnable(e->mAnimOut, true);
+                e->mAnimOut->SetFrame(0.0f);
                 e->mState = 3;
             }
             break;
         }
 
         case 3:
-            // mAnim2 finished -> idle.
-            if (advanceAnimTransform(e->mAnim2, 1.0f)) {
+            // mAnimOut finished -> idle.
+            if (advanceAnimTransform(e->mAnimOut, 1.0f)) {
                 e->mState = 0;
             }
             break;
 
         case 4:
-            // mAnim4 finished -> idle.
-            if (advanceAnimTransform(e->mAnim4, 1.0f)) {
+            // mAnimBrightOut finished -> idle.
+            if (advanceAnimTransform(e->mAnimBrightOut, 1.0f)) {
                 e->mState = 0;
             }
             break;
@@ -462,28 +462,28 @@ CMenuVision* CMenuVision::create(CProcess* parent, CScn* scn) {
 // Restart one slot into the state-5 sustain phase: disable anims 8 and 1-6,
 // enable anim7 and rewind it, latch state 5.
 static inline void menuVisionStartSustain(CMenuVisionEntry& e) {
-    e.mLayout->SetAnimationEnable(e.mAnim8, false);
-    e.mLayout->SetAnimationEnable(e.mAnim1, false);
-    e.mLayout->SetAnimationEnable(e.mAnim2, false);
-    e.mLayout->SetAnimationEnable(e.mAnim3, false);
-    e.mLayout->SetAnimationEnable(e.mAnim4, false);
-    e.mLayout->SetAnimationEnable(e.mAnim5, false);
-    e.mLayout->SetAnimationEnable(e.mAnim6, false);
-    e.mLayout->SetAnimationEnable(e.mAnim7, true);
-    e.mAnim7->SetFrame(0.0f);
+    e.mLayout->SetAnimationEnable(e.mAnimTimeStop, false);
+    e.mLayout->SetAnimationEnable(e.mAnimIn, false);
+    e.mLayout->SetAnimationEnable(e.mAnimOut, false);
+    e.mLayout->SetAnimationEnable(e.mAnimRebirth, false);
+    e.mLayout->SetAnimationEnable(e.mAnimBrightOut, false);
+    e.mLayout->SetAnimationEnable(e.mAnimChangeOut, false);
+    e.mLayout->SetAnimationEnable(e.mAnimChangeIn, false);
+    e.mLayout->SetAnimationEnable(e.mAnimBreak, true);
+    e.mAnimBreak->SetFrame(0.0f);
     e.mState = 5;
 }
 
 // Disable/enable pass only (no SetFrame/state latch).
 static inline void menuVisionResetAnims(CMenuVisionEntry& e) {
-    e.mLayout->SetAnimationEnable(e.mAnim8, false);
-    e.mLayout->SetAnimationEnable(e.mAnim1, false);
-    e.mLayout->SetAnimationEnable(e.mAnim2, false);
-    e.mLayout->SetAnimationEnable(e.mAnim3, false);
-    e.mLayout->SetAnimationEnable(e.mAnim4, false);
-    e.mLayout->SetAnimationEnable(e.mAnim5, false);
-    e.mLayout->SetAnimationEnable(e.mAnim6, false);
-    e.mLayout->SetAnimationEnable(e.mAnim7, true);
+    e.mLayout->SetAnimationEnable(e.mAnimTimeStop, false);
+    e.mLayout->SetAnimationEnable(e.mAnimIn, false);
+    e.mLayout->SetAnimationEnable(e.mAnimOut, false);
+    e.mLayout->SetAnimationEnable(e.mAnimRebirth, false);
+    e.mLayout->SetAnimationEnable(e.mAnimBrightOut, false);
+    e.mLayout->SetAnimationEnable(e.mAnimChangeOut, false);
+    e.mLayout->SetAnimationEnable(e.mAnimChangeIn, false);
+    e.mLayout->SetAnimationEnable(e.mAnimBreak, true);
 }
 
 // Bitmask-triggered slot restart: bits 1/2/4/8/0x10 select slots 0/1/2/3/5
@@ -576,7 +576,7 @@ void restartVisionSlots(int flags) {
         menuVisionStartSustain(e5);
         CMenuVisionEntry& e4 = CMenuVision::sInstance->mEntries[4];
         menuVisionResetAnims(e4);
-        CMenuVision::sInstance->mEntries[4].mAnim7->SetFrame(0.0f);
+        CMenuVision::sInstance->mEntries[4].mAnimBreak->SetFrame(0.0f);
         CMenuVision::sInstance->mEntries[4].mState = 5;
         f32 t = 0.0f;
         if (CMenuVision::sInstance->mEntries[3].mState == 5) {
@@ -1059,23 +1059,23 @@ void resetVisionSlots(int sel) {
         if ((signed char)sel != 0 && (signed char)sel != (int)i) {
             continue;
         }
-        e.mLayout->SetAnimationEnable(e.mAnim5, false);
-        e.mLayout->SetAnimationEnable(e.mAnim6, false);
-        e.mLayout->SetAnimationEnable(e.mAnim7, false);
-        e.mLayout->SetAnimationEnable(e.mAnim8, false);
-        e.mLayout->SetAnimationEnable(e.mAnim1, false);
-        e.mLayout->SetAnimationEnable(e.mAnim2, false);
-        e.mLayout->SetAnimationEnable(e.mAnim3, false);
-        e.mLayout->SetAnimationEnable(e.mAnim4, true);
-        e.mAnim4->SetFrame(0.0f);
+        e.mLayout->SetAnimationEnable(e.mAnimChangeOut, false);
+        e.mLayout->SetAnimationEnable(e.mAnimChangeIn, false);
+        e.mLayout->SetAnimationEnable(e.mAnimBreak, false);
+        e.mLayout->SetAnimationEnable(e.mAnimTimeStop, false);
+        e.mLayout->SetAnimationEnable(e.mAnimIn, false);
+        e.mLayout->SetAnimationEnable(e.mAnimOut, false);
+        e.mLayout->SetAnimationEnable(e.mAnimRebirth, false);
+        e.mLayout->SetAnimationEnable(e.mAnimBrightOut, true);
+        e.mAnimBrightOut->SetFrame(0.0f);
         e.mState = 4;
     }
 }
 
 // State-5 per-frame update: counts down the slot timer; once it lapses and
-// the damage anim (mAnim7) is still running below its end frame, picks the
+// the damage anim (mAnimBreak) is still running below its end frame, picks the
 // first visible status pane, records the matching effect id, and latches the
-// slot's field_0x28 so the update runs only once.
+// slot's mExpired so the update runs only once.
 void tickVisionExpiry(CMenuVision*, CMenuVisionEntry* entry) {
     entry->mTimer -= 1.0f;
     if (entry->mTimer >= 0.0f) {
@@ -1086,13 +1086,13 @@ void tickVisionExpiry(CMenuVision*, CMenuVisionEntry* entry) {
     } else {
         playUISound(0x1c4);
     }
-    if (advanceAnimTransform(entry->mAnim7, 1.0f)) {
+    if (advanceAnimTransform(entry->mAnimBreak, 1.0f)) {
         entry->mState = 0;
     }
-    if (!(entry->mAnim7->GetFrame() >= 3.0f)) {
+    if (!(entry->mAnimBreak->GetFrame() >= 3.0f)) {
         return;
     }
-    if (entry->field_0x28 != 0) {
+    if (entry->mExpired != 0) {
         return;
     }
 
@@ -1129,5 +1129,5 @@ void tickVisionExpiry(CMenuVision*, CMenuVisionEntry* entry) {
         return;
     }
     sVisionBreakEffects[index] = cf::CfGameManager::createCommonEffect(kind);
-    entry->field_0x28 = 1;
+    entry->mExpired = 1;
 }

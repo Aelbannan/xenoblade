@@ -264,7 +264,7 @@ namespace cf {
         // name-guess: item instance of an equip slot. Retail numbers the result like that of a call inside an
         // inlined function (CItem_rebuildBoxTables, equipItem).
         CItemData* getEquipItem(int slot) { return equip.getItem(slot); }
-        // name-guess. Retail numbers it like a call result (SArts3042C::getAvailFlag).
+        // name-guess. Retail numbers it like a call result (CArtsSlots::getSelectedLevel).
         CtrlObjectParamArtsTable* getArtsTable() { return &artsTable; }
         // name-guess (as in CActorParam). Retail numbers it like a call result (CPassiveSkillLine::updateSkillTabs).
         CActorParamStatusTable* getStatusTable() { return &mStatusTable; }

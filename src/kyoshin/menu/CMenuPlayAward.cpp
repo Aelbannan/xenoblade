@@ -1,6 +1,3 @@
-// Auto-scaffolded catalog TU for kyoshin/menu/CMenuPlayAward
-// Replace stubs with high-level C/C++ during decomp.
-
 #include <nw4r/lyt/lyt_drawInfo.h>
 #include "kyoshin/CScrollBar.hpp"
 #include <stdio.h>   // sprintf (award pane names)
@@ -47,10 +44,10 @@ void CMenuPlayAward::Init() {
     cf::CfGameManager::setPresentationFlag(1);
 
     mBgTex = CBgTex(0);
-    mBgTex.BgTex_Acquire_3C14();
+    mBgTex.load();
 
     mTitleAHelp = CTitleAHelp(BdatTouchStringCell("MNU_update", "info", 0x9), 0x66);
-    mTitleAHelp.CTitleAHelp_load();
+    mTitleAHelp.load();
 
     mPlayAwardList = CPlayAwardList(0);
     mPlayAwardList.LoadLayouts();
@@ -64,7 +61,7 @@ void CMenuPlayAward::Term() {
 
     mScene->removeRenderCB(this);
 
-    mBgTex.BgTex_Release_3D9C();
+    mBgTex.release();
     mTitleAHelp.teardown();
     mPlayAwardList.ReleaseList();
 
@@ -112,7 +109,7 @@ void CMenuPlayAward::Move() {
         break;
     }
 
-    mBgTex.BgTex_Tick_3D54();
+    mBgTex.update();
     mTitleAHelp.updateHelp();
     mPlayAwardList.UpdateList();
 }
@@ -125,7 +122,7 @@ void CMenuPlayAward::cbRenderBefore(CScn*) {
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
     SetWideLocAdjust(&drawInfo);
-    mBgTex.BgTex_Draw_3D7C(&drawInfo);
+    mBgTex.draw(&drawInfo);
     mPlayAwardList.DrawList(&drawInfo);
     mTitleAHelp.drawHelp(&drawInfo);
 }
@@ -150,10 +147,10 @@ u32 CMenuPlayAward::isCreated() { return sInstance != nullptr; }
 // Help-bar show: when the background, title/help bar and award list are all
 // ready, display the help bar, play its sound, and flag the menu (mPhaseState = 1).
 void CMenuPlayAward::PlayAward_Phase0_ShowHelp() {
-    if (mBgTex.BgTex_IsLoaded_3E34() != 0
+    if (mBgTex.isLoaded() != 0
         && mTitleAHelp.isInitialized() != 0
         && mPlayAwardList.IsListReady() != 0) {
-        mTitleAHelp.func_801C412C();
+        mTitleAHelp.beginOpen();
         mPlayAwardList.RequestOpen();
         mPhaseState = 1;
         playUISound(0x6d);
@@ -163,7 +160,7 @@ void CMenuPlayAward::PlayAward_Phase0_ShowHelp() {
 // Help-bar show: when the title/help bar is idle and the award list is in its
 // "ready" state, display the help bar (mPhaseState = 2).
 void CMenuPlayAward::PlayAward_Phase1_Advance() {
-    if (mTitleAHelp.func_801C4124() != 0 && mPlayAwardList.IsReadyFlag() != 0) {
+    if (mTitleAHelp.isIdle() != 0 && mPlayAwardList.IsIdle() != 0) {
         mPhaseState = 2;
     }
 }
@@ -223,14 +220,14 @@ void CMenuPlayAward::PlayAward_Phase2_HandleInput() {
     } else if (pageLeft) {
         mPlayAwardList.FlipPage();
     }
-    s32 page = mPlayAwardList.GetPageCue();
+    s32 page = mPlayAwardList.GetKeyHelpId();
     mTitleAHelp.layoutHelpRow((u8)page);
 }
 
 // Help-bar hide: when the title/help bar is idle and the award list is in its
 // "ready" state, mark the menu as closing (byte at 0x54 = 1).
 void CMenuPlayAward::PlayAward_Phase3_RequestClose() {
-    if (mTitleAHelp.func_801C4124() != 0 && mPlayAwardList.IsReadyFlag() != 0) {
+    if (mTitleAHelp.isIdle() != 0 && mPlayAwardList.IsIdle() != 0) {
         mRemoveRequest = 1;
     }
 }

@@ -348,7 +348,7 @@ void CMenuGetItemMulti::Init() {
             if (entry != NULL) {
                 sprintf(itemPaneName, "txt_item%02d", mVisibleItemCount + 1);
                 char* itemName;
-                if (((entry->field_00 >> 16) & 0xf) == 3) {
+                if (((entry->mBits >> 16) & 0xf) == 3) {
                     ml::FixStr<32> rankText(false);
                     rankText.mString[0] = 0;
                     rankText.mLength = 0;
@@ -372,7 +372,7 @@ void CMenuGetItemMulti::Init() {
                 }
 
                 const char* textureName = "mf00_com00_dmy.tpl";
-                switch ((entry->field_00 >> 16) & 0xf) {
+                switch ((entry->mBits >> 16) & 0xf) {
                 case 2: textureName = "mf00_reg20_cat00.tpl"; break;
                 case 3: textureName = "mf00_reg20_cat07.tpl"; break;
                 case 4: textureName = "mf00_reg20_cat01.tpl"; break;
@@ -385,7 +385,7 @@ void CMenuGetItemMulti::Init() {
                 case 11: {
                     BdatHeader* materialTbl = ::cf::CfBdat::spItmMaterialListFileData;
                     bool rare = GetItemMulti_GetFlag(materialTbl, "rare",
-                                                     BdatGetItemId(entry->field_00 >> 20));
+                                                     BdatGetItemId(entry->mBits >> 20));
                     textureName = rare ? "mf00_reg20_cat12.tpl" : "mf00_reg20_cat10.tpl";
                     break;
                 }
@@ -409,7 +409,7 @@ void CMenuGetItemMulti::Init() {
                 LayoutSetTextBoxFmtValue(mLayout, itemPaneName, "", 0);
                 PaneMatSetTevColorsByName(mLayout, itemPaneName, &gItemMultiPaneColor08, &gItemMultiPaneColor09);
 
-                switch ((int)((entry->field_00 >> 16) & 0xF)) {
+                switch ((int)((entry->mBits >> 16) & 0xF)) {
                 case 2:
                 case 4:
                 case 5:
@@ -457,11 +457,11 @@ void CMenuGetItemMulti::Init() {
                 // selects cmpli (retail); s32 would emit cmpi.
                 {
                     u32 special = 0;
-                    u32 catN = (entry->field_00 >> 16) & 0xf;
+                    u32 catN = (entry->mBits >> 16) & 0xf;
                     if (catN != 3 && catN != 9) {
                         u32 hit = BdatGetU8Direct(
                             ::cf::CfBdat::spItmItemListFileData, "item_keep",
-                            (u16)(entry->field_00 >> 20));
+                            (u16)(entry->mBits >> 20));
                         special = (u32)(-(s32)hit | hit) >> 31;
                     }
                     if (catN == 12 || special != 0) {
@@ -720,7 +720,7 @@ void CMenuGetItemMulti::Move() {
         this->PruneEntries();
         break;
     case 5:  // window active: cursor follows the slot selection
-        if (mSystemWindow.isActive() == 0) break;
+        if (mSystemWindow.isIdle() == 0) break;
         mCursor.SetVisible(1);
         SetCursorToWindowPane();
         mMoveState = 6;
@@ -729,11 +729,11 @@ void CMenuGetItemMulti::Move() {
         this->HandleWindowPadOnce();
         break;
     case 7:  // confirm selection: open the item menu for the active item
-        if (mSystemWindow.isActive() == 0) break;
+        if (mSystemWindow.isIdle() == 0) break;
         if (mConfirmPending != 0) {
             u32 cat;
             if (mItems.mCount != 0) {
-                cat = (mVisibleEntries[mMaxVisibleItems]->field_00 >> 16) & 0xF;
+                cat = (mVisibleEntries[mMaxVisibleItems]->mBits >> 16) & 0xF;
             } else {
                 cat = BdatGetItemType(mVisibleItemIds[mMaxVisibleItems]) & 0xff;
             }
@@ -746,7 +746,7 @@ void CMenuGetItemMulti::Move() {
         }
         break;
     case 8:  // window active (alt): cursor follows the slot selection
-        if (mSystemWindow.isActive() == 0) break;
+        if (mSystemWindow.isIdle() == 0) break;
         mCursor.SetVisible(1);
         SetCursorToWindowPane();
         mMoveState = 9;
@@ -755,7 +755,7 @@ void CMenuGetItemMulti::Move() {
         this->HandleWindowPadAuto();
         break;
     case 10: // confirm from slot state: reopen or confirm
-        if (mSystemWindow.isActive() == 0) break;
+        if (mSystemWindow.isIdle() == 0) break;
         if (mWindowPaneIndex == 0) {
             mMoveState = 3;
             playUISound(0x89);
@@ -896,7 +896,7 @@ void CMenuGetItemMulti::RefreshList() {
             if (entry != 0) {
                 sprintf(nameBuf, "txt_item%02d", i + 1);
                 char* itemName;
-                if (((entry->field_00 >> 16) & 0xF) == 3) {
+                if (((entry->mBits >> 16) & 0xF) == 3) {
                     ml::FixStr<32> rankText(false);
                     rankText.mString[0] = 0;
                     rankText.mLength = 0;
@@ -918,7 +918,7 @@ void CMenuGetItemMulti::RefreshList() {
                     mPaneVisible[i] = 0;
                 }
 
-                u32 raw = entry->field_00;
+                u32 raw = entry->mBits;
                 u32 cat2 = (raw >> 16) & 0xF;
                 int special2 = 0;
                 if (cat2 != 3 && cat2 != 9) {
@@ -939,7 +939,7 @@ void CMenuGetItemMulti::RefreshList() {
             }
 
             char* textureName = "mf00_com00_dmy.tpl";
-            switch ((entry->field_00 >> 16) & 0xF) {
+            switch ((entry->mBits >> 16) & 0xF) {
             case 2: textureName = "mf00_reg20_cat00.tpl"; break;
             case 3: textureName = "mf00_reg20_cat07.tpl"; break;
             case 4: textureName = "mf00_reg20_cat01.tpl"; break;
@@ -952,7 +952,7 @@ void CMenuGetItemMulti::RefreshList() {
             case 11: {
                 BdatHeader* materialTbl = ::cf::CfBdat::spItmMaterialListFileData;
                 bool rare = GetItemMulti_GetFlag(materialTbl, "rare",
-                                                 BdatGetItemId(entry->field_00 >> 20));
+                                                 BdatGetItemId(entry->mBits >> 20));
                 textureName = "mf00_reg20_cat10.tpl";
                 if (rare) {
                     textureName = "mf00_reg20_cat12.tpl";
@@ -980,7 +980,7 @@ void CMenuGetItemMulti::RefreshList() {
             PaneMatSetTevColorsByName(mLayout, paneName, &gItemMultiPaneColor08,
                          &gItemMultiPaneColor09);
 
-            switch ((int)((entry->field_00 >> 16) & 0xF)) {
+            switch ((int)((entry->mBits >> 16) & 0xF)) {
             case 2:
             case 4:
             case 5:
@@ -1164,7 +1164,7 @@ void CMenuGetItemMulti::RefreshList() {
     if (mItems.mCount != 0) {
         CItemData* entry = mVisibleEntries[mMaxVisibleItems];
         if (entry != 0) {
-            ShowDetail(entry->field_00 >> 20, entry);
+            ShowDetail(entry->mBits >> 20, entry);
         } else {
             ShowDetail(0, 0);
         }
@@ -1659,7 +1659,7 @@ void CMenuGetItemMulti::ShowItemRank(u16 arg2, CItemData* arg3) {
 
     u16 itemId = arg2;
     if (arg3 != 0) {
-        itemId = arg3->field_00 >> 20;
+        itemId = arg3->mBits >> 20;
     }
 
     // No-entry path validates the id through the item table (result unused).
@@ -1856,7 +1856,7 @@ void CMenuGetItemMulti::FillRankSlots(u16 arg2, CItemData* arg3) {
     str.mString[0] = 0;
     str.mLength = 0;
     char buf[32];
-    if (arg3 != NULL && arg3->field_00 != 0) {
+    if (arg3 != NULL && arg3->mBits != 0) {
         int count = arg3->getGemSlotNum();
         for (u8 i = 0; i < 3; ++i) {
             sprintf(buf, "pic_ethcol%02d", (u8)i + 1);
@@ -2103,7 +2103,7 @@ void CMenuGetItemMulti::HandlePad() {
         // the rank-up window for the selected rank item (or refuse with a
         // buzz when the pane list is not in the rank state).
         if (mSystemWindow.isOpened() != 0) {
-            if (mSystemWindow.isActive() == 0) {
+            if (mSystemWindow.isIdle() == 0) {
                 return;
             }
             mSystemWindow.advancePhase3();
@@ -2143,7 +2143,7 @@ void CMenuGetItemMulti::HandlePad() {
             return;
         }
         if (mSystemWindow.isOpened() != 0) {
-            if (mSystemWindow.isActive() == 0) {
+            if (mSystemWindow.isIdle() == 0) {
                 return;
             }
             mSystemWindow.advancePhase3();
@@ -2190,7 +2190,7 @@ void CMenuGetItemMulti::HandlePad() {
         if (mItems.mCount != 0) {
             CItemData* entry = mVisibleEntries[mMaxVisibleItems];
             if (entry != 0) {
-                ShowDetail(entry->field_00 >> 20, entry);
+                ShowDetail(entry->mBits >> 20, entry);
             } else {
                 ShowDetail(0, 0);
             }
@@ -2241,7 +2241,7 @@ void CMenuGetItemMulti::HandlePad() {
         if (mItems.mCount != 0) {
             CItemData* entry = mVisibleEntries[mMaxVisibleItems];
             if (entry != 0) {
-                ShowDetail(entry->field_00 >> 20, entry);
+                ShowDetail(entry->mBits >> 20, entry);
             } else {
                 ShowDetail(0, 0);
             }
@@ -2267,7 +2267,7 @@ void CMenuGetItemMulti::HandlePad() {
         if (pane->IsVisible()) {
             if (mSlotCursorActive != 0) {
                 if (mSystemWindow.isOpened() != 0) {
-                    if (mSystemWindow.isActive() == 0) {
+                    if (mSystemWindow.isIdle() == 0) {
                         return;
                     }
                     mSystemWindow.advancePhase3();
@@ -2384,7 +2384,7 @@ void CMenuGetItemMulti::PruneEntries() {
         if (mPaneVisible[mMaxVisibleItems] == 0) {
             (entry)->lookupOrAlloc(0);
             mVisibleEntries[mMaxVisibleItems] = 0;
-            UIWin_BuildFlagBufRec(2, entry->field_00 >> 20, 0);
+            UIWin_BuildFlagBufRec(2, entry->mBits >> 20, 0);
             RefreshList();
             SetCursorToSelection();
             if (mVisibleItemCount == 0) {

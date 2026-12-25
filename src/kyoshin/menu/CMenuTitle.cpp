@@ -145,8 +145,7 @@ void CMenuTitle::stateAdvanceProgress() {
 }
 
 void CMenuTitle::stateHandleInput() {
-    // Only accept input while enabled (field_e9) and not in the transient
-    // field_ea state (e.g. during an animation/transition). The || guard
+    // Only accept input while enabled and not locked. The || guard
     // makes MWCC emit the retail branch-over-branch on the last disjunct
     // (beq exit / beq body / b exit).
     if (mInputEnable == 0 || mInputLock != 0) {

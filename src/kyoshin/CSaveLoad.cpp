@@ -305,7 +305,7 @@ void CSaveLoad::update() {
         break;
     case SAVE_LOAD_STATE_8:
         // Second window finished: drop back to the selection state
-        if (mSysWinD4.isActive() != 0) {
+        if (mSysWinD4.isIdle() != 0) {
             mState = SAVE_LOAD_STATE_3;
         }
         break;
@@ -453,7 +453,7 @@ void CSaveLoad::curUp() {
     if (mSub.mShown != 0) return;
     
     if (mSysWin98.isOpened() != 0) {
-        if (mSysWin98.isActive() == 0) return;
+        if (mSysWin98.isIdle() == 0) return;
         
         // Decrement mConfirmCursor with wrap from 0 to 1
         u8 val = mConfirmCursor - 1;
@@ -506,7 +506,7 @@ void CSaveLoad::curDown() {
     if (mSub.mShown != 0) return;
     
     if (mSysWin98.isOpened() != 0) {
-        if (mSysWin98.isActive() == 0) return;
+        if (mSysWin98.isIdle() == 0) return;
         
         u8 val = mConfirmCursor + 1;
         mConfirmCursor = val;
@@ -623,7 +623,7 @@ void CSaveLoad::confirm() {
     char* s3;
 
     if (mSysWin98.isOpened() != 0) {
-        if (mSysWin98.isActive() != 0) {
+        if (mSysWin98.isIdle() != 0) {
             if ((s8)mConfirmCursor == 0) {
                 playUISound(3);
             } else {
@@ -638,7 +638,7 @@ void CSaveLoad::confirm() {
     }
 
     if (mSysWinD4.isOpened() != 0) {
-        if (mSysWinD4.isActive() != 0) {
+        if (mSysWinD4.isIdle() != 0) {
             mSysWinD4.advancePhase3();
             mState = SAVE_LOAD_STATE_9;
             if (mDeleteMode != 0) {
@@ -681,7 +681,7 @@ void CSaveLoad::confirm() {
 // close it, reset the sub-object state, and update status fields
 void CSaveLoad::cancel() {
     if (mSysWin98.isOpened() == 0) return;
-    if (mSysWin98.isActive() == 0) return;
+    if (mSysWin98.isIdle() == 0) return;
 
     mSysWin98.advancePhase3();
     mCur40.SetVisible(0);
@@ -769,7 +769,7 @@ void CSaveLoad::tickCloseA() {
 }
 
 void CSaveLoad::tickConf() {
-    if (mSysWin98.isActive() != 0) {
+    if (mSysWin98.isIdle() != 0) {
         mState = SAVE_LOAD_STATE_3;
         mCur40.SetVisible(1);
         refresh();
@@ -779,7 +779,7 @@ void CSaveLoad::tickConf() {
 // Handle save/load operation execution (state 7).
 // Checks window state, cursor status, and dispatches to delete/load/save logic.
 void CSaveLoad::execOp() {
-    if (mSysWin98.isActive() == 0) return;
+    if (mSysWin98.isIdle() == 0) return;
 
     mState = SAVE_LOAD_STATE_3;
     if ((s8)mConfirmCursor != 0) return;
@@ -841,13 +841,13 @@ void CSaveLoad::execOp() {
 }
 
 void CSaveLoad::finish() {
-    if (!mSysWinD4.isActive()) return;
+    if (!mSysWinD4.isIdle()) return;
 
     if (mLoadMode != 0 && mField12D != 0) {
         mDone = 1;
         requestLandTelop();
         MenuUpdate_SignalGlobalField64();
-        CMenuGetItem_SetField54();
+        CMenuGetItem_requestRemove();
         invalidateQstFlag();
 
         // Load global after function calls to prevent reordering

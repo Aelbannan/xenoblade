@@ -40,7 +40,6 @@
 // Ctor/Init re-init helpers (retail-unmangled callee names - US strips
 // mangling for these __ct__/func_ helpers).
 
-// CTitleAHelp::CTitleAHelp_load() is declared in kyoshin/CTitleAHelp.hpp.
 
 // Option-menu input-handler callees (retail-unmangled func_ names).
 
@@ -73,11 +72,11 @@ void CMenuOption::Init() {
     cf::CfGameManager::setPresentationFlag(1);
 
     mBgTex = CBgTex(0);
-    mBgTex.BgTex_Acquire_3C14();
+    mBgTex.load();
 
     char* name = BdatTouchStringCell("MNU_main", "name", 0x3b);
     mTitleAHelp = CTitleAHelp(name, 0x6c);
-    mTitleAHelp.CTitleAHelp_load();
+    mTitleAHelp.load();
 
     mOption = COption(mArg);
     mOption.rebuildWidgets();
@@ -91,7 +90,7 @@ void CMenuOption::Term() {
 
     mScene->removeRenderCB(this);
 
-    mBgTex.BgTex_Release_3D9C();
+    mBgTex.release();
     mTitleAHelp.teardown();
     mOption.teardown();
 
@@ -110,7 +109,7 @@ void CMenuOption::Move() {
     case MENU_OPTION_STATE_FLAG_PHASE1: flagOptionPhase1(); break;
     }
 
-    mBgTex.BgTex_Tick_3D54();
+    mBgTex.update();
     mTitleAHelp.updateHelp();
     mOption.tickState();
 }
@@ -125,7 +124,7 @@ void CMenuOption::cbRenderBefore(CScn*) {
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
     SetWideLocAdjust(&drawInfo);
-    mBgTex.BgTex_Draw_3D7C(&drawInfo);
+    mBgTex.draw(&drawInfo);
     mOption.draw(&drawInfo);
     mTitleAHelp.drawHelp(&drawInfo);
 }
@@ -146,9 +145,9 @@ u32 CMenuOption::isCreated() { return sInstance != nullptr; }
  * and option panel are all ready, then start the panel intro animations and
  * play the confirm sound effect (writes the state byte at 0x1BC). */
 void CMenuOption::advanceOptionPhase1() {
-    if (mBgTex.BgTex_IsLoaded_3E34() != 0 && mTitleAHelp.isInitialized() != 0 &&
+    if (mBgTex.isLoaded() != 0 && mTitleAHelp.isInitialized() != 0 &&
         mOption.isWindowReady() != 0) {
-        mTitleAHelp.func_801C412C();
+        mTitleAHelp.beginOpen();
         mOption.beginScrollSetup();
         mState = MENU_OPTION_STATE_ADVANCE_PHASE2;
         playUISound(0x6d);
@@ -158,7 +157,7 @@ void CMenuOption::advanceOptionPhase1() {
 /* Advance the option menu to phase 2 once the title bar is idle and the
  * option panel has finished its intro (writes the state byte at 0x1BC). */
 void CMenuOption::advanceOptionPhase2() {
-    if (mTitleAHelp.func_801C4124() != 0 && mOption.getLiveFlag() != 0) {
+    if (mTitleAHelp.isIdle() != 0 && mOption.getLiveFlag() != 0) {
         mState = MENU_OPTION_STATE_INPUT;
     }
 }
@@ -250,7 +249,7 @@ void CMenuOption::handleOptionInput() {
 /* Same idle+advance check as advanceOptionPhase2, but advances the option menu to
  * phase 1 (writes the state byte at offset 0x54). */
 void CMenuOption::flagOptionPhase1() {
-    if (mTitleAHelp.func_801C4124() != 0 && mOption.getLiveFlag() != 0) {
+    if (mTitleAHelp.isIdle() != 0 && mOption.getLiveFlag() != 0) {
         mRemoveRequest = 1;
     }
 }

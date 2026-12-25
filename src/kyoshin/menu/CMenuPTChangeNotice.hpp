@@ -41,8 +41,8 @@ class CScn;
  *   0x84  mScene      - owning scene (addRenderCB target, ctor arg)
  *   0x88  mFileHandle - CDeviceFile::readFile result
  *   0x8C  mAccessor   - arc resource accessor for the loaded arc
- *   0x90  mLayout90   - notice layout built from the arc
- *   0x94  mAnim94     - in animation
+ *   0x90  mLayout     - notice layout built from the arc
+ *   0x94  mAnimIn     - in animation
  *   0x98  mState      - 0 start, 1 opening, 2 waiting for input, 3 closing
  *   0x99  mOpenPTMenu - closed by "open party menu": skip the field restore
  */
@@ -68,8 +68,8 @@ public:
     CScn* mScene;                               // 0x84
     CFileHandle* mFileHandle;                   // 0x88
     nw4r::lyt::ArcResourceAccessor* mAccessor;  // 0x8C
-    nw4r::lyt::Layout* mLayout90;               // 0x90
-    nw4r::lyt::AnimTransform* mAnim94;          // 0x94
+    nw4r::lyt::Layout* mLayout;               // 0x90
+    nw4r::lyt::AnimTransform* mAnimIn;          // 0x94
     u8 mState;                                  // 0x98
     u8 mOpenPTMenu;                             // 0x99
 

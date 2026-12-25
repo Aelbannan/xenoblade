@@ -1098,7 +1098,7 @@ void cf::CtrlRemote::artsWindowDispatch()
         // select-state machine (slot 0xF4 closed / slots 0xF0 with the new
         // page plus a UI refresh pair); value 5 flags the enum-list object
         // once the select state sits in pages 1/2.
-        u32 sel = fd->mField_B8;
+        u32 sel = fd->mKind;
         if (sel == 1) {
             switch (fd->getZealResult()) {
             case 0:
@@ -1230,7 +1230,7 @@ void cf::CtrlRemote::artsWindowDispatch()
         player()->ringPrepend(&prm);
     }
     player()->setStateBitMask(0x800);
-    battleCommuDisableAnims();
+    battleCommuBrightOut();
 }
 
 // CfObjectImplPc's two empty slots (vtable +0xF4, +0xF0); retail emits

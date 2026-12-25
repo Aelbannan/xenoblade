@@ -13,15 +13,15 @@ extern void countPlayAward(u32);
 CMCCylinderGauge::CMCCylinderGauge(nw4r::lyt::ArcResourceAccessor* arg) {
     mArcResourceAccessor = arg;
     mLayout = nullptr;
-    mAnimTransC = nullptr;
-    mAnimTrans10 = nullptr;
-    mAnimTrans14 = nullptr;
-    mAnimTrans18 = nullptr;
-    unk1c = false;
-    unk20 = CYLINDER_GAUGE_STATE_IDLE;
-    unk24 = true;
-    unk25 = 1;
-    unk28 = 0.0f;
+    mAnimIn = nullptr;
+    mAnimUp = nullptr;
+    mAnimFull = nullptr;
+    mAnimOut = nullptr;
+    mLoaded = false;
+    mState = CYLINDER_GAUGE_STATE_IDLE;
+    mIdle = true;
+    mLevel = 1;
+    mFill = 0.0f;
 }
 
 CMCCylinderGauge::~CMCCylinderGauge() {}
@@ -29,25 +29,25 @@ CMCCylinderGauge::~CMCCylinderGauge() {}
 void CMCCylinderGauge::init() {
     buildLayout(&mLayout, mArcResourceAccessor, "mf10_cry01_gage.brlyt");
 
-    bindLayoutAnimTransform(mLayout, &mAnimTransC, mArcResourceAccessor, "mf10_cry01_gage_in.brlan");
-    bindLayoutAnimTransform(mLayout, &mAnimTrans10, mArcResourceAccessor, "mf10_cry01_gage_up.brlan");
-    bindLayoutAnimTransform(mLayout, &mAnimTrans14, mArcResourceAccessor, "mf10_cry01_gage_full.brlan");
-    bindLayoutAnimTransform(mLayout, &mAnimTrans18, mArcResourceAccessor, "mf10_cry01_gage_out.brlan");
+    bindLayoutAnimTransform(mLayout, &mAnimIn, mArcResourceAccessor, "mf10_cry01_gage_in.brlan");
+    bindLayoutAnimTransform(mLayout, &mAnimUp, mArcResourceAccessor, "mf10_cry01_gage_up.brlan");
+    bindLayoutAnimTransform(mLayout, &mAnimFull, mArcResourceAccessor, "mf10_cry01_gage_full.brlan");
+    bindLayoutAnimTransform(mLayout, &mAnimOut, mArcResourceAccessor, "mf10_cry01_gage_out.brlan");
 
     setLayoutTextBoxFont(mLayout, "txt_sylinder", getBattleFont01());
-    setLayoutTextBoxNumber(mLayout, "txt_sylinder", unk25);
+    setLayoutTextBoxNumber(mLayout, "txt_sylinder", mLevel);
 
-    unk28 = 0.0f;
+    mFill = 0.0f;
     bindInAnim();
     mLayout->Animate(0);
-    unk1c = true;
+    mLoaded = true;
 }
 
 void CMCCylinderGauge::update() {
-    if(unk1c == 0) {
+    if(mLoaded == 0) {
         return;
     }
-    switch((s32)unk20) {
+    switch((s32)mState) {
         case CYLINDER_GAUGE_STATE_IN:
             updateIn();
             break;
@@ -65,39 +65,39 @@ void CMCCylinderGauge::update() {
 }
 
 void CMCCylinderGauge::draw(nw4r::lyt::DrawInfo* pDrawInfo) {
-    if (this->unk1c != 0) {
+    if (this->mLoaded != 0) {
         drawLayout(this->mLayout, pDrawInfo, 0, 1);
     }
 }
 
 void CMCCylinderGauge::destroy() {
-    unk1c = false;
+    mLoaded = false;
     if(mLayout != nullptr) {
         delete mLayout;
         mLayout = nullptr;
     }
 }
 
-bool CMCCylinderGauge::isReady() {
-    return unk24;
+bool CMCCylinderGauge::isIdle() {
+    return mIdle;
 }
 
 void CMCCylinderGauge::start() {
-    if(unk20 == CYLINDER_GAUGE_STATE_IDLE) {
-        unk20 = CYLINDER_GAUGE_STATE_IN;
-        unk24 = false;
+    if(mState == CYLINDER_GAUGE_STATE_IDLE) {
+        mState = CYLINDER_GAUGE_STATE_IN;
+        mIdle = false;
     }
 }
 
 void CMCCylinderGauge::startOut() {
-    unk20 = CYLINDER_GAUGE_STATE_OUT;
-    unk24 = false;
-    if(unk28 > 0.0f) {
-        unk25 = (u8)((float)unk25 + unk28);
-        if(unk25 > 9) {
-            unk25 = 9;
+    mState = CYLINDER_GAUGE_STATE_OUT;
+    mIdle = false;
+    if(mFill > 0.0f) {
+        mLevel = (u8)((float)mLevel + mFill);
+        if(mLevel > 9) {
+            mLevel = 9;
         }
-        unk28 = 0.0f;
+        mFill = 0.0f;
     }
     bindOutAnim();
 }
@@ -107,16 +107,16 @@ void CMCCylinderGauge::addFillValue(float arg) {
     value += 30.0f;
     value += arg;
     value *= 0.01f;
-    unk28 += value;
+    mFill += value;
 }
 
 void CMCCylinderGauge::decrementLevel() {
-    unk25 -= 1;
-    setLayoutTextBoxNumber(mLayout, "txt_sylinder", unk25);
+    mLevel -= 1;
+    setLayoutTextBoxNumber(mLayout, "txt_sylinder", mLevel);
 }
 
 u8 CMCCylinderGauge::getLevel() {
-    u8 result = (u8)(unk25 + unk28);
+    u8 result = (u8)(mLevel + mFill);
     if(result > 9) {
         result = 9;
     }
@@ -124,97 +124,97 @@ u8 CMCCylinderGauge::getLevel() {
 }
 
 void CMCCylinderGauge::setLevel(u8 arg) {
-    unk25 = arg;
-    setLayoutTextBoxNumber(mLayout, "txt_sylinder", unk25);
+    mLevel = arg;
+    setLayoutTextBoxNumber(mLayout, "txt_sylinder", mLevel);
 }
 
 void CMCCylinderGauge::updateIn() {
-    if(advanceAnimTransform(mAnimTransC, 1.0f) == 0) {
+    if(advanceAnimTransform(mAnimIn, 1.0f) == 0) {
         return;
     }
-    unk24 = true;
-    unk20 = CYLINDER_GAUGE_STATE_FILL;
+    mIdle = true;
+    mState = CYLINDER_GAUGE_STATE_FILL;
     bindUpAnim();
 }
 
 void CMCCylinderGauge::updateFill() {
     // State 2: advance the gauge-fill animation. The "in" arrow moves toward
-    // a target frame proportional to the accumulated fill (unk28, capped at
+    // a target frame proportional to the accumulated fill (mFill, capped at
     // one 1.0 level). When it reaches the end and a full level is pending,
     // bump the level counter, switch to the "full" burst animation (state 4)
     // and play a sound; at max level just hold and play the "full" cue.
-    float fVar1 = unk28;
+    float fVar1 = mFill;
     if(fVar1 > 1.0f) {
         fVar1 = 1.0f;
     }
-    float fVar2 = 1.0f + mAnimTrans10->GetFrame();
-    u16 frameSize = mAnimTrans10->GetFrameSize();
+    float fVar2 = 1.0f + mAnimUp->GetFrame();
+    u16 frameSize = mAnimUp->GetFrameSize();
     float fVar3 = fVar1 * ((float)frameSize - 1.0f);
     if(fVar2 > fVar3) {
         fVar2 = fVar3;
-        if(unk28 >= 1.0f) {
-            if(unk25 < 9) {
-                unk25++;
-                setLayoutTextBoxNumber(mLayout, "txt_sylinder", unk25);
-                unk28--;
-                if(unk28 < 0.0f) {
-                    unk28 = 0.0f;
+        if(mFill >= 1.0f) {
+            if(mLevel < 9) {
+                mLevel++;
+                setLayoutTextBoxNumber(mLayout, "txt_sylinder", mLevel);
+                mFill--;
+                if(mFill < 0.0f) {
+                    mFill = 0.0f;
                 }
-                unk20 = CYLINDER_GAUGE_STATE_FULL;
+                mState = CYLINDER_GAUGE_STATE_FULL;
                 bindFullAnim();
-                mAnimTrans14->SetFrame(0.0f);
+                mAnimFull->SetFrame(0.0f);
                 playUISound(0xb1);
             } else {
-                unk28 = 1.0f;
+                mFill = 1.0f;
                 countPlayAward(0x80);
             }
         }
     }
-    mAnimTrans10->SetFrame(fVar2);
+    mAnimUp->SetFrame(fVar2);
     mLayout->Animate(0);
 }
 
 void CMCCylinderGauge::updateOut() {
-    if(advanceAnimTransform(mAnimTrans18, 1.0f) == 0) {
+    if(advanceAnimTransform(mAnimOut, 1.0f) == 0) {
         return;
     }
-    unk24 = true;
+    mIdle = true;
 }
 
 void CMCCylinderGauge::updateFull() {
-    if(advanceAnimTransform(mAnimTrans14, 1.0f) == 0) {
+    if(advanceAnimTransform(mAnimFull, 1.0f) == 0) {
         return;
     }
-    unk20 = CYLINDER_GAUGE_STATE_FILL;
+    mState = CYLINDER_GAUGE_STATE_FILL;
     bindUpAnim();
-    mAnimTrans10->SetFrame(0.0f);
+    mAnimUp->SetFrame(0.0f);
     mLayout->Animate(0);
 }
 
 void CMCCylinderGauge::bindInAnim() {
     mLayout->UnbindAllAnimation();
-    mLayout->BindAnimation(mAnimTransC);
-    mLayout->SetAnimationEnable(mAnimTransC, true);
+    mLayout->BindAnimation(mAnimIn);
+    mLayout->SetAnimationEnable(mAnimIn, true);
     mLayout->Animate(0);
 }
 
 void CMCCylinderGauge::bindUpAnim() {
     mLayout->UnbindAllAnimation();
-    mLayout->BindAnimation(mAnimTrans10);
-    mLayout->SetAnimationEnable(mAnimTrans10, true);
+    mLayout->BindAnimation(mAnimUp);
+    mLayout->SetAnimationEnable(mAnimUp, true);
     mLayout->Animate(0);
 }
 
 void CMCCylinderGauge::bindFullAnim() {
     mLayout->UnbindAllAnimation();
-    mLayout->BindAnimation(mAnimTrans14);
-    mLayout->SetAnimationEnable(mAnimTrans14, true);
+    mLayout->BindAnimation(mAnimFull);
+    mLayout->SetAnimationEnable(mAnimFull, true);
     mLayout->Animate(0);
 }
 
 void CMCCylinderGauge::bindOutAnim() {
     mLayout->UnbindAllAnimation();
-    mLayout->BindAnimation(mAnimTrans18);
-    mLayout->SetAnimationEnable(mAnimTrans18, true);
+    mLayout->BindAnimation(mAnimOut);
+    mLayout->SetAnimationEnable(mAnimOut, true);
     mLayout->Animate(0);
 }

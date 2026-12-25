@@ -39,7 +39,7 @@ void CMenuPTState::Init() {
     cf::CfGameManager::setPresentationFlag(true);
     cf::CfGameManager::suspendNpcs();
     mBgTex = CBgTex(0);
-    mBgTex.BgTex_Acquire_3C14();
+    mBgTex.load();
     mPartyStateWin = CPartyStateWin(this, mScene);
 
     mScene->addRenderCB(this, 0xd, 1);
@@ -50,7 +50,7 @@ void CMenuPTState::Term() {
     CDeviceVI::waitForDrawDone();
     mScene->setPauseFlag(1);
     mScene->removeRenderCB(this);
-    mBgTex.BgTex_Release_3D9C();
+    mBgTex.release();
     mPartyStateWin.TeardownWindow();
     sInstance = nullptr;
     cf::CfGameManager::resumeNpcs();
@@ -92,7 +92,7 @@ void CMenuPTState::Move() {
         switch (mPhase) {
         case MENU_PT_PHASE_OPEN:
             // Background layout finished loading -> start the window open-in.
-            if (mBgTex.BgTex_IsLoaded_3E34() != 0) {
+            if (mBgTex.isLoaded() != 0) {
                 mPartyStateWin.OpenWindow();
                 mPhase = MENU_PT_PHASE_ADVANCE;
             }
@@ -112,7 +112,7 @@ void CMenuPTState::Move() {
             }
             break;
         }
-        mBgTex.BgTex_Tick_3D54();
+        mBgTex.update();
         if (mPhase != MENU_PT_PHASE_DONE) {
             mPartyStateWin.FrameStep();
         }
@@ -132,7 +132,7 @@ void CMenuPTState::cbRenderBefore(CScn*) {
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
     SetWideLocAdjust(&drawInfo);
-    mBgTex.BgTex_Draw_3D7C(&drawInfo);
+    mBgTex.draw(&drawInfo);
 }
 // Constructor: builds the IUICf base, the IScnRender subobject, and the members.
 // Retail has no separate constructor function: the allocating factory inlines it.

@@ -16,30 +16,30 @@
 struct CMenuVisionEntry {
     CMenuVisionEntry() {
         mLayout = 0;
-        mAnim1 = 0;
-        mAnim2 = 0;
-        mAnim3 = 0;
-        mAnim4 = 0;
-        mAnim5 = 0;
-        mAnim6 = 0;
-        mAnim7 = 0;
-        mAnim8 = 0;
+        mAnimIn = 0;
+        mAnimOut = 0;
+        mAnimRebirth = 0;
+        mAnimBrightOut = 0;
+        mAnimChangeOut = 0;
+        mAnimChangeIn = 0;
+        mAnimBreak = 0;
+        mAnimTimeStop = 0;
         mState = 0;
-        field_0x28 = 0;
+        mExpired = 0;
         mTimer = 0.0f;
     }
 
     nw4r::lyt::Layout* mLayout;
-    nw4r::lyt::AnimTransform* mAnim1;
-    nw4r::lyt::AnimTransform* mAnim2;
-    nw4r::lyt::AnimTransform* mAnim3;
-    nw4r::lyt::AnimTransform* mAnim4;
-    nw4r::lyt::AnimTransform* mAnim5;
-    nw4r::lyt::AnimTransform* mAnim6;
-    nw4r::lyt::AnimTransform* mAnim7;
-    nw4r::lyt::AnimTransform* mAnim8;
+    nw4r::lyt::AnimTransform* mAnimIn;
+    nw4r::lyt::AnimTransform* mAnimOut;
+    nw4r::lyt::AnimTransform* mAnimRebirth;
+    nw4r::lyt::AnimTransform* mAnimBrightOut;
+    nw4r::lyt::AnimTransform* mAnimChangeOut;
+    nw4r::lyt::AnimTransform* mAnimChangeIn;
+    nw4r::lyt::AnimTransform* mAnimBreak;
+    nw4r::lyt::AnimTransform* mAnimTimeStop;
     int mState;
-    u8 field_0x28;
+    u8 mExpired; // name-guess
     f32 mTimer;
 };
 

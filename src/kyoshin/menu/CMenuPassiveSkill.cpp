@@ -42,14 +42,14 @@ void CMenuPassiveSkill::Init() {
     // (generated assignment copies the body, vtable word skipped).
     mBgTex = CBgTex(0);
 
-    mBgTex.BgTex_Acquire_3C14();
+    mBgTex.load();
 
     // --- Re-initialise the embedded CTitleAHelp ---
     char* name = BdatTouchStringCell("MNU_passive", "name", 1);
 
     mTitleAHelp = CTitleAHelp(name, 0x5a);
 
-    mTitleAHelp.CTitleAHelp_load();
+    mTitleAHelp.load();
 
     // --- Re-initialise the embedded UI::CPassiveSkill via a temporary ---
     mPassiveSkill = UI::CPassiveSkill();
@@ -71,7 +71,7 @@ void CMenuPassiveSkill::Term() {
 
     mScnRef->removeRenderCB(this);
 
-    mBgTex.BgTex_Release_3D9C();
+    mBgTex.release();
     mTitleAHelp.teardown();
     mPassiveSkill.teardown();
 
@@ -102,7 +102,7 @@ void CMenuPassiveSkill::Move() {
         setPassiveSkillReady(this);
         break;
     }
-    mBgTex.BgTex_Tick_3D54();
+    mBgTex.update();
     mTitleAHelp.updateHelp();
     mPassiveSkill.update();
 }
@@ -121,7 +121,7 @@ void CMenuPassiveSkill::cbRenderBefore(CScn*) {
         GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
         nw4r::lyt::DrawInfo drawInfo;
         SetWideLocAdjust(&drawInfo);
-        mBgTex.BgTex_Draw_3D7C(&drawInfo);
+        mBgTex.draw(&drawInfo);
         mPassiveSkill.draw(&drawInfo);
         mTitleAHelp.drawHelp(&drawInfo);
     }
@@ -151,9 +151,9 @@ u32 CMenuPassiveSkill::isCreated() { return sInstance != nullptr; }
 // title/help widget.
 // ---------------------------------------------------------------------------
 void pollPassiveSkillReady(CMenuPassiveSkill* menu) {
-    if (menu->mBgTex.BgTex_IsLoaded_3E34() != 0 && menu->mTitleAHelp.isInitialized() != 0 &&
+    if (menu->mBgTex.isLoaded() != 0 && menu->mTitleAHelp.isInitialized() != 0 &&
         menu->mPassiveSkill.isReady() != 0) {
-        menu->mTitleAHelp.func_801C412C();
+        menu->mTitleAHelp.beginOpen();
         menu->mPassiveSkill.open();
         menu->mState = CMenuPassiveSkill::PASSIVE_SKILL_MENU_STATE_UPDATE;
 
@@ -172,7 +172,7 @@ void stub_us_80265db4() {}
 // Per-frame update (us-80265e54): once both the title/help widget and the
 // passive-skill sub-object report ready, mark the screen state as 2.
 void updatePassiveSkillMenu(CMenuPassiveSkill* menu) {
-    if (menu->mTitleAHelp.func_801C4124() != 0 && menu->mPassiveSkill.isIdle() != 0) {
+    if (menu->mTitleAHelp.isIdle() != 0 && menu->mPassiveSkill.isIdle() != 0) {
         menu->mState = CMenuPassiveSkill::PASSIVE_SKILL_MENU_STATE_INPUT;
     }
 }
@@ -299,7 +299,7 @@ void dispatchPassiveSkillInput(CMenuPassiveSkill* menu) {
 
 // Same shape as updatePassiveSkillMenu but writes the +0x54 state flag instead.
 void setPassiveSkillReady(CMenuPassiveSkill* menu) {
-    if (menu->mTitleAHelp.func_801C4124() != 0 && menu->mPassiveSkill.isIdle() != 0) {
+    if (menu->mTitleAHelp.isIdle() != 0 && menu->mPassiveSkill.isIdle() != 0) {
         menu->mRemoveRequest = 1;
     }
 }

@@ -48,7 +48,7 @@ CMenuUpdate* gpMenuUpdate;
 // them, then the hook pointers; the compiler then constructs mEntries in a
 // loop and mCurrent).
 CMenuUpdate::CMenuUpdate(CScn* scene, u32 type, u32 arg1, u32 arg2, u32 arg3)
-    : mScene(scene), mAnim1(NULL), mAnim2(NULL), mActiveAnim(NULL) {
+    : mScene(scene), mAnimIn(NULL), mAnimKizunaIn(NULL), mActiveAnim(NULL) {
     mMode = 2;
     f32 zero = 0.0f;
     mFloat128 = zero;
@@ -76,19 +76,19 @@ void CMenuUpdate::Init() {
     buildLayout(&mLayout, accessor, "mf70_cf52_sideinfo.brlyt");
 
     accessor = CUICfManager_getArcResourceAccessor();
-    bindLayoutAnimTransform(mLayout, &mAnim1, accessor, "mf70_cf52_sideinfo_in.brlan");
+    bindLayoutAnimTransform(mLayout, &mAnimIn, accessor, "mf70_cf52_sideinfo_in.brlan");
 
     accessor = CUICfManager_getArcResourceAccessor();
-    bindLayoutAnimTransform(mLayout, &mAnim2, accessor, "mf70_cf52_sideinfo_kizuna_in.brlan");
+    bindLayoutAnimTransform(mLayout, &mAnimKizunaIn, accessor, "mf70_cf52_sideinfo_kizuna_in.brlan");
 
-    // One-arg call: retail carries &mAnim2 into r4 from the preceding
+    // One-arg call: retail carries &mAnimKizunaIn into r4 from the preceding
     // bindLayoutAnimTransform argument setup instead of recomputing it here.
     IDeviceFontInfo* fontInfo = CDeviceFont::getFontInfo(1);
     ApplyFontToTxtPanes(mLayout->GetRootPane(), fontInfo->getFont());
 
     // Disable the alt animation, enable the main one, then tick the layout.
-    mLayout->SetAnimationEnable(mAnim2, false);
-    mLayout->SetAnimationEnable(mAnim1, true);
+    mLayout->SetAnimationEnable(mAnimKizunaIn, false);
+    mLayout->SetAnimationEnable(mAnimIn, true);
     mLayout->Animate(0);
 
     setField67(0);
@@ -268,7 +268,7 @@ void CMenuUpdate::RebindLayout() {
     switch (obj->mCurrent.mType) {
     case 1:
         paneB->SetVisible(true);
-        obj->mActiveAnim = obj->mAnim1;
+        obj->mActiveAnim = obj->mAnimIn;
         break;
 
     case 2: {
@@ -278,7 +278,7 @@ void CMenuUpdate::RebindLayout() {
         if (res != NULL) {
             PaneSetTexPaletteByName(obj->mLayout, "pic_icon_g", res);
         }
-        obj->mActiveAnim = obj->mAnim1;
+        obj->mActiveAnim = obj->mAnimIn;
         break;
     }
 
@@ -354,7 +354,7 @@ void CMenuUpdate::RebindLayout() {
             }
         }
         paneA->SetVisible(true);
-        obj->mActiveAnim = obj->mAnim2;
+        obj->mActiveAnim = obj->mAnimKizunaIn;
         break;
     }
 
@@ -417,7 +417,7 @@ void CMenuUpdate::RebindLayout() {
             }
         }
         paneA->SetVisible(true);
-        obj->mActiveAnim = obj->mAnim2;
+        obj->mActiveAnim = obj->mAnimKizunaIn;
         break;
     }
 
@@ -427,7 +427,7 @@ void CMenuUpdate::RebindLayout() {
                                     "name", obj->mCurrent.mArg1),
                       0);
         paneD->SetVisible(true);
-        obj->mActiveAnim = obj->mAnim1;
+        obj->mActiveAnim = obj->mAnimIn;
         break;
 
     case 3: {
@@ -437,7 +437,7 @@ void CMenuUpdate::RebindLayout() {
         if (res != NULL) {
             PaneSetTexPaletteByName(obj->mLayout, "pic_icon_g", res);
         }
-        obj->mActiveAnim = obj->mAnim1;
+        obj->mActiveAnim = obj->mAnimIn;
         break;
     }
     }
@@ -480,7 +480,7 @@ void CMenuUpdate::UpsertEntry(int type, u32 arg1, u32 arg2, u32 arg3) {
             if (e->mType == sType) return;
             if (e->mType == 0) {
                 *e = CMenuUpdateEntry(sType, sArg1, sArg2, sArg3);
-                if (!this->getField64()) return;
+                if (!this->isRemoveRequested()) return;
                 this->setField64(0);
                 return;
             }
@@ -500,7 +500,7 @@ void CMenuUpdate::UpsertEntry(int type, u32 arg1, u32 arg2, u32 arg3) {
             CMenuUpdateEntry* e = &this->mEntries[i];
             if (e->mType == 0) {
                 *e = CMenuUpdateEntry(sType, sArg1, sArg2, sArg3);
-                if (!this->getField64()) return;
+                if (!this->isRemoveRequested()) return;
                 this->setField64(0);
                 return;
             }

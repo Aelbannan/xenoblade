@@ -42,18 +42,28 @@ public:
     static bool isActive();
     static CMenuBattleCommu* sInstance;
     void show();
-    void advanceAnim80();
+    void stepRippleLoop();
 
-    CScn* mScene;                   // 0x60: owning scene
-    CLayoutRegion mMemRegion;   // 0x64: MEM2 layout region
-    nw4r::lyt::Layout* mLayout;     // 0x74: layout (deleted in Term)
-    nw4r::lyt::AnimTransform* mField78;  // 0x78: animation layer
-    nw4r::lyt::AnimTransform* mField7C;  // 0x7C: animation layer
-    nw4r::lyt::AnimTransform* mField80;  // 0x80: animation layer
-    nw4r::lyt::AnimTransform* mField84;  // 0x84: animation layer
-    nw4r::lyt::AnimTransform* mField88;  // 0x88: animation layer
-    nw4r::lyt::AnimTransform* mField8C;  // 0x8C: animation layer
-    s32 mField90;                   // 0x90: state word
+    CScn* mScene; // 0x60
+    CLayoutRegion mMemRegion; // 0x64
+    nw4r::lyt::Layout* mLayout; // 0x74
+    nw4r::lyt::AnimTransform* mAnimIn; // 0x78 "_in"
+    nw4r::lyt::AnimTransform* mAnimRippleIn; // 0x7C
+    nw4r::lyt::AnimTransform* mAnimRippleLoop; // 0x80
+    nw4r::lyt::AnimTransform* mAnimRippleOut; // 0x84
+    nw4r::lyt::AnimTransform* mAnimOut; // 0x88 "_out"
+    nw4r::lyt::AnimTransform* mAnimBrightOut; // 0x8C
+    s32 mState; // 0x90 a State
+    // Named after the animation that runs (name-guess).
+    enum State {
+        BATTLE_COMMU_HIDDEN = 0,
+        BATTLE_COMMU_IN = 1,
+        BATTLE_COMMU_RIPPLE_IN = 2,
+        BATTLE_COMMU_RIPPLE_LOOP = 3,
+        BATTLE_COMMU_RIPPLE_OUT = 4,
+        BATTLE_COMMU_OUT = 5,
+        BATTLE_COMMU_BRIGHT_OUT = 6
+    };
 };
 
 // Global data imports (MWCC does not mangle global-scope data names).
@@ -65,4 +75,4 @@ class CProcess;
 class CScn;
 
 // C++-linkage helpers owned by kyoshin/menu/CMenuBattleCommu.
-void battleCommuDisableAnims();
+void battleCommuBrightOut();

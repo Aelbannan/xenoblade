@@ -92,7 +92,7 @@ void CSystemWindow::Move() {
     }
     case SYS_WIN_STATE_WAIT_ACTIVE:
         // Wait for the system window to become active.
-        if (mSysWin.isActive()) {
+        if (mSysWin.isIdle()) {
             mState = SYS_WIN_STATE_WAIT_CONFIRM;
         }
         break;
@@ -113,7 +113,7 @@ void CSystemWindow::Move() {
     }
     case SYS_WIN_STATE_CLOSING:
         // Closing transition finished - hand control back to the UI.
-        if (mSysWin.isActive()) {
+        if (mSysWin.isIdle()) {
             mIsBlocking = 0;
             mRemoveRequest = 1;
         }
@@ -231,7 +231,7 @@ void CSysWinSelect::Move() {
         break;
     case SYS_WIN_SELECT_STATE_WAIT_ACTIVE:
         // Window open: put the cursor on the current choice and show it.
-        if (mSysWin.isActive()) {
+        if (mSysWin.isIdle()) {
             mState = SYS_WIN_SELECT_STATE_INPUT;
             nw4r::math::VEC3 pos = CSysWin::getPaneScreenPos(&mSysWin, mCursorSel);
             mCur18.setRootPaneTranslate(&pos);
@@ -243,7 +243,7 @@ void CSysWinSelect::Move() {
         break;
     case SYS_WIN_SELECT_STATE_CLOSING:
         // Closing transition finished - hand control back to the UI.
-        if (mSysWin.isActive()) {
+        if (mSysWin.isIdle()) {
             mIsBlocking = 0;
             mRemoveRequest = 1;
         }

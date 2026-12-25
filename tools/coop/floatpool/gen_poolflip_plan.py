@@ -38,7 +38,7 @@ FLIP_READY_UNITS = [
     "main/kyoshin/CEquipChange",
     "main/kyoshin/CItemBoxGridSubMenu",
     "main/kyoshin/CPresentWin",
-    "main/kyoshin/menu/code_80231950",
+    "main/kyoshin/CArtsList",
     "main/kyoshin/code_8027513C",
     "main/kyoshin/code_8028130C",
     "main/nw4r/src/g3d/g3d_draw",

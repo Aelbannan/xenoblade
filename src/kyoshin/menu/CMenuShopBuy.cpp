@@ -50,11 +50,11 @@ void CMenuShopBuy::Init() {
     // use (retail keeps only r31=this and r30 scratch - no cached pointers).
     mBgTex = CBgTex(0);
 
-    mBgTex.BgTex_Acquire_3C14();
+    mBgTex.load();
 
     mTitleAHelp = CTitleAHelp(BdatTouchStringCell("MNU_shop", "name", 1), 0);
 
-    mTitleAHelp.CTitleAHelp_load();
+    mTitleAHelp.load();
 
     mItemBoxLine = CItemBoxLine((u16)mPageId, CItemBoxLine::ITEM_LINE_SHOP);
 
@@ -82,7 +82,7 @@ void CMenuShopBuy::Term() {
     // The `if (this)` is the MWCC idiom that splits mr r4,r31 / beq / addi r4,+0x58.
     mScene->removeRenderCB(this);
 
-    mBgTex.BgTex_Release_3D9C();
+    mBgTex.release();
     mTitleAHelp.teardown();
     mItemBoxLine.UnloadFiles();
 
@@ -114,7 +114,7 @@ void CMenuShopBuy::Move() {
         break;
     }
 
-    mBgTex.BgTex_Tick_3D54();
+    mBgTex.update();
     mItemBoxLine.UpdateStates();
     mTitleAHelp.updateHelp();
 }
@@ -128,7 +128,7 @@ void CMenuShopBuy::cbRenderBefore(CScn*) {
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
     SetWideLocAdjust(&drawInfo);
-    mBgTex.BgTex_Draw_3D7C(&drawInfo);
+    mBgTex.draw(&drawInfo);
     mItemBoxLine.DrawLayout(&drawInfo);
     mTitleAHelp.drawHelp(&drawInfo);
 }
@@ -154,10 +154,10 @@ bool CMenuShopBuy::isCreated() { return sInstance != nullptr; }
 // all ready, run the open sequence (title bar + item box line) and play the
 // open sound, then advance the phase byte at 0x6F8.
 void CMenuShopBuy::ShopBuy_OpenPhase() {
-    if (mBgTex.BgTex_IsLoaded_3E34() != 0) {
+    if (mBgTex.isLoaded() != 0) {
         if (mTitleAHelp.isInitialized() != 0) {
             if (mItemBoxLine.IsReady() != 0) {
-                mTitleAHelp.func_801C412C();
+                mTitleAHelp.beginOpen();
                 mItemBoxLine.OpenLine();
                 mState = SHOP_BUY_STATE_ADVANCE_PHASE;
                 playUISound(0x6d);
@@ -169,7 +169,7 @@ void CMenuShopBuy::ShopBuy_OpenPhase() {
 // Phase 1 -> 2 (advance): once the title bar is idle and the item box line
 // is ready, move to the next phase.
 void CMenuShopBuy::ShopBuy_AdvancePhase() {
-    if (mTitleAHelp.func_801C4124() != 0) {
+    if (mTitleAHelp.isIdle() != 0) {
         if (mItemBoxLine.IsIdle() != 0) {
             mState = SHOP_BUY_STATE_HANDLE_INPUT;
         }
@@ -268,7 +268,7 @@ void CMenuShopBuy::ShopBuy_HandleInput() {
 // Close: same idle+ready guard as ShopBuy_AdvancePhase, but marks the closing state
 // byte at 0x54 instead of advancing the phase byte.
 void CMenuShopBuy::ShopBuy_MarkClosing() {
-    if (mTitleAHelp.func_801C4124() != 0) {
+    if (mTitleAHelp.isIdle() != 0) {
         if (mItemBoxLine.IsIdle() != 0) {
             mRemoveRequest = 1;
         }

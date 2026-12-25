@@ -48,9 +48,9 @@ void CMenuKeyAssign::Init() {
     // CLayoutRegionScope host so the region is released on every exit path).
     // The region address is recomputed at each use (this+0x64) - a held
     // pointer local would claim an extra callee-saved register.
-    mUnkClass.createRegion(
+    mMemRegion.createRegion(
         (int)mtl::MemManager::getHandleMEM2(), 0x4200, "CMenuKeyAssign", 0);
-    CLayoutRegionScope memHost(&mUnkClass);
+    CLayoutRegionScope memHost(&mMemRegion);
 
     mtl::MemManager::setMemInitFlag(false);
 
@@ -67,7 +67,7 @@ void CMenuKeyAssign::Init() {
 
     mScn->addRenderCB(this, 0xa, 0);
 
-    mUnkClass.validateHeap();
+    mMemRegion.validateHeap();
 }
 
 // us-80114a84 - CMenuKeyAssign::Term
@@ -84,7 +84,7 @@ void CMenuKeyAssign::Term() {
         mLayout = NULL;
     }
 
-    mUnkClass.deleteRegion();
+    mMemRegion.deleteRegion();
 
     sInstance = NULL;
 }
@@ -455,7 +455,7 @@ void CMenuKeyAssign::cbRenderBefore(CScn*) {
 // Constructor: retail builds the object inside the factory (no separate ctor
 // function). Member order matches the retail store order (scene, scratch
 // region, layout, open state).
-inline CMenuKeyAssign::CMenuKeyAssign(CScn* scene) : mScn(scene), mLayout(0), mField_78(0) {}
+inline CMenuKeyAssign::CMenuKeyAssign(CScn* scene) : mScn(scene), mLayout(0), mShown(0) {}
 
 CMenuKeyAssign* CMenuKeyAssign::sInstance;
 
@@ -484,10 +484,10 @@ static inline void showPicture(nw4r::lyt::Pane* pane, TPLPalette* tex) {
 // BdatGetU16ByTableKey/BdatTouchStringCell, finds the "timg" texture, sizes
 // the pane from the texture dimensions and assigns the button labels.
 void CMenuKeyAssign::openKeyAssignColumns(int state, int count, int mode) {
-    if (this->mField_78 == state) {
+    if (this->mShown == state) {
         return;
     }
-    this->mField_78 = state;
+    this->mShown = state;
     this->hideKeyAssignPanes();
     if (state == 0) {
         return;
@@ -556,17 +556,17 @@ void CMenuKeyAssign::openKeyAssignColumns(int state, int count, int mode) {
 
 // Open the key-assign menu for up to 5 remap buttons (target us-80115fac). The
 // five indices a..e are the button ids; `mode` (6th arg) selects the special
-// 3-column layout. mField_78 stores (a+b+c+d+e)*100 as the open state. `count`
+// 3-column layout. mShown stores (a+b+c+d+e)*100 as the open state. `count`
 // is the index of the first zero id (5 when all non-zero); the ids are kept in
 // a stack array because the loop indexes them by pointer.
 void CMenuKeyAssign::openKeyAssignButtons(int a, int b, int c, int d, int e, int mode) {
     int state = a + b + c + d + e;
     state *= 100;
 
-    if (this->mField_78 == state) {
+    if (this->mShown == state) {
         return;
     }
-    this->mField_78 = state;
+    this->mShown = state;
     this->hideKeyAssignPanes();
     if (state == 0) {
         return;
@@ -646,10 +646,10 @@ void CMenuKeyAssign::openKeyAssignButtons(int a, int b, int c, int d, int e, int
 // finds the corresponding "timg" texture, sizes the target pane and assigns
 // the button labels through setKeyAssignLabels.
 void CMenuKeyAssign::openKeyAssignPlayer() {
-    if (this->mField_78 == 3) {
+    if (this->mShown == 3) {
         return;
     }
-    this->mField_78 = 3;
+    this->mShown = 3;
     this->hideKeyAssignPanes();
 
     int idx;

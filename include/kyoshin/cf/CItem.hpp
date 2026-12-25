@@ -155,7 +155,7 @@ struct CItemData {
     // Default ctor zeroes the flag halfword (+4) then the packed word (+0).
     CItemData() {
         mHalf04 = 0;
-        field_00 = 0;
+        mBits = 0;
     }
     // Copies only the category-sized prefix of the source record.
     CItemData(const CItemData& other) { copyRecordByCat(&other); }
@@ -232,7 +232,7 @@ struct CItemData {
     void initSlot(u32 family, u32 row, u16 kind);
 
     /* 0x00 */ union {
-        u32 field_00;
+        u32 mBits;
         CItemWord mWord;
     };
     /* 0x04 */ union {

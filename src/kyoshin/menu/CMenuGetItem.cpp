@@ -35,19 +35,19 @@ CMenuGetItem* CMenuGetItem::sInstance;
 // the members initialise in declaration order.
 // ---------------------------------------------------------------------------
 CMenuGetItem::CMenuGetItem(CScn* parent, u32 arg)
-    : mScn(parent), mLayout(nullptr), mField_78(nullptr), mField_88(0),
-      mField_8C(0.0f), mField_90(0), mField_94(arg), mText(nullptr), mField_9C(0),
-      mField_2AE(0), mField_2AF(kGetItemItem), mField_2B0(0) {}
+    : mScn(parent), mLayout(nullptr), mAnimIn(nullptr), mState(GET_ITEM_WAIT),
+      mTimer(0.0f), mWaitSideInfo(0), mItemId(arg), mText(nullptr), mRowId(0),
+      mItemCount(0), mType(kGetItemItem), mExp(0) {}
 
 CMenuGetItem::CMenuGetItem(CScn* parent, const char* text)
-    : mScn(parent), mLayout(nullptr), mField_78(nullptr), mField_88(0),
-      mField_8C(0.0f), mField_90(0), mField_94(0), mText(text), mField_9C(0),
-      mField_2AE(0), mField_2AF(kGetItemItem), mField_2B0(0) {}
+    : mScn(parent), mLayout(nullptr), mAnimIn(nullptr), mState(GET_ITEM_WAIT),
+      mTimer(0.0f), mWaitSideInfo(0), mItemId(0), mText(text), mRowId(0),
+      mItemCount(0), mType(kGetItemItem), mExp(0) {}
 
 CMenuGetItem::CMenuGetItem(CScn* parent, u32 arg0, u32 arg1)
-    : mScn(parent), mLayout(nullptr), mField_78(nullptr), mField_88(0),
-      mField_8C(0.0f), mField_90(0), mField_94(0), mText(nullptr), mField_9C(arg0),
-      mField_9D(arg1), mField_2AE(0), mField_2AF(kGetItemNone), mField_2B0(0) {}
+    : mScn(parent), mLayout(nullptr), mAnimIn(nullptr), mState(GET_ITEM_WAIT),
+      mTimer(0.0f), mWaitSideInfo(0), mItemId(0), mText(nullptr), mRowId(arg0),
+      mIsAward(arg1), mItemCount(0), mType(kGetItemNone), mExp(0) {}
 
 // ---------------------------------------------------------------------------
 // Dtor: the scratch region and the IUICf/IWorkEvent/IScnRender bases are
@@ -64,18 +64,18 @@ void CMenuGetItem::Init() {
         (int)mtl::MemManager::getHandleMEM2(), 0x1000, "CMenuGetItem", 0);
     CLayoutRegionScope memHost(&mMemRegion);
 
-    mField_90 = CMenuLandTelop::isSideInfo();
+    mWaitSideInfo = CMenuLandTelop::isSideInfo();
 
     {
         // Build the layout and its first anim transform from the arc resource.
         buildLayout(&mLayout, CUICfManager_getArcResourceAccessor(), "mf70_cf50_sideinfo.brlyt");
-        bindLayoutAnimTransform(mLayout, &mField_78, CUICfManager_getArcResourceAccessor(), "mf70_cf50_sideinfo_in.brlan");
+        bindLayoutAnimTransform(mLayout, &mAnimIn, CUICfManager_getArcResourceAccessor(), "mf70_cf50_sideinfo_in.brlan");
 
         // Bind the font: push the font object's pane back onto the root pane.
         ApplyFontToTxtPanes(mLayout->GetRootPane(), CDeviceFont::getFontInfo(1)->getFont());
 
-        mLayout->SetAnimationEnable(mField_78, true);
-        mField_78->SetFrame(0.0f);
+        mLayout->SetAnimationEnable(mAnimIn, true);
+        mAnimIn->SetFrame(0.0f);
         mLayout->Animate(0);
 
         // Resolve the three variant panes by name.
@@ -84,34 +84,34 @@ void CMenuGetItem::Init() {
         mTitlePanes[2] = mLayout->GetRootPane()->FindPaneByName("pic_title02", true);
     }
 
-    if (mField_2AF == kGetItemNone) {
+    if (mType == kGetItemNone) {
         u8 fix = kGetItemBattle;
-        if (mField_9D != 0) {
+        if (mIsAward != 0) {
             fix = kGetItemAward;
         }
-        mField_2AF = fix;
+        mType = fix;
     }
 
     // Resolve the title string for the active variant.
     const char* title = NULL;
-    switch (mField_2AF) {
+    switch (mType) {
     case kGetItemItem:
         title = mText;
         if (title == NULL) {
-            title = BuildItemNameStr((u16)mField_94);
+            title = BuildItemNameStr((u16)mItemId);
         }
         break;
     case kGetItemBattle:
-        title = BdatTouchStringCell("MNU_battle", "name", mField_9C + 0x53);
+        title = BdatTouchStringCell("MNU_battle", "name", mRowId + 0x53);
         break;
     case kGetItemAward:
-        title = BdatTouchStringCell("JNL_playaward", "title", mField_9C);
-        mField_2B0 = BdatGetU16ByTableKey("JNL_playaward", "exp", mField_9C);
+        title = BdatTouchStringCell("JNL_playaward", "title", mRowId);
+        mExp = BdatGetU16ByTableKey("JNL_playaward", "exp", mRowId);
         break;
     }
 
     // Show only the title pane of the active variant.
-    u8 kind = mField_2AF - 1;
+    u8 kind = mType - 1;
     for (int i = 0; i < 3; i++) {
         if (mTitlePanes[i] != NULL) {
             mTitlePanes[i]->SetVisible(i == kind);
@@ -159,17 +159,17 @@ void CMenuGetItem::Move() {
         return;
     }
 
-    switch (mField_88) {
-    case 0:
+    switch (mState) {
+    case GET_ITEM_WAIT:
         // Wait for the land telop to clear, then play the cue for the
         // entry kind and start the open animation.
-        if (mField_90 != 0) {
-            mField_90 = CMenuLandTelop::isSideInfo();
-            if (mField_90 != 0) {
+        if (mWaitSideInfo != 0) {
+            mWaitSideInfo = CMenuLandTelop::isSideInfo();
+            if (mWaitSideInfo != 0) {
                 break;
             }
         }
-        switch (mField_2AF) {
+        switch (mType) {
         case kGetItemItem:
             playUISound(0x2c);
             break;
@@ -180,21 +180,21 @@ void CMenuGetItem::Move() {
             playUISound(0x98);
             break;
         }
-        mField_88 = 1;
+        mState = GET_ITEM_IN;
         break;
-    case 1:
-        if (advanceAnimTransform(mField_78, 1.0f)) {
-            mField_88 = 2;
+    case GET_ITEM_IN:
+        if (advanceAnimTransform(mAnimIn, 1.0f)) {
+            mState = GET_ITEM_SHOW;
         }
         break;
-    case 2:
+    case GET_ITEM_SHOW:
         // Hold the entry on screen for 90 frames.
-        mField_8C += 1.0f;
-        if (mField_8C >= 90.0f) {
-            mField_88 = 3;
+        mTimer += 1.0f;
+        if (mTimer >= 90.0f) {
+            mState = GET_ITEM_OUT;
         }
         break;
-    case 3:
+    case GET_ITEM_OUT:
         TickDisplay();
         break;
     }
@@ -291,14 +291,14 @@ CMenuGetItem* CMenuGetItem::createMulti(CProcess* registParent, CScn* parent, u3
 
 u32 CMenuGetItem::isCreated() { return sInstance != nullptr; }
 
-int CMenuGetItem_GetField90() {
+int CMenuGetItem_isWaiting() {
     if (CMenuGetItem::sInstance != NULL) {
-        return CMenuGetItem::sInstance->mField_90;
+        return CMenuGetItem::sInstance->mWaitSideInfo;
     }
     return 0;
 }
 
-void CMenuGetItem_SetField54() {
+void CMenuGetItem_requestRemove() {
     if (CMenuGetItem::sInstance != NULL) {
         CMenuGetItem::sInstance->mRemoveRequest = 1;
     }
@@ -309,7 +309,7 @@ void CMenuGetItem::RefreshSingle(u32 arg) {
     // after item row `arg`. Dropped when the queue is full.
     GetItemEntry buf[8];
     u8 count = 0;
-    for (u8 i = 0; i < mField_2AE; i++) {
+    for (u8 i = 0; i < mItemCount; i++) {
         GetItemEntry* item = &mItems[i];
         if (item->type != kGetItemNone) {
             GetItemEntry* dst = &buf[count];
@@ -321,7 +321,7 @@ void CMenuGetItem::RefreshSingle(u32 arg) {
     }
 
     if (count < 8) {
-        mField_2AE = count;
+        mItemCount = count;
         for (u8 i = 0; i < count; i++) {
             GetItemEntry* item = &mItems[i];
             item->type = buf[i].type;
@@ -329,7 +329,7 @@ void CMenuGetItem::RefreshSingle(u32 arg) {
             item->bdatId = buf[i].bdatId;
         }
 
-        GetItemEntry* item = &mItems[mField_2AE++];
+        GetItemEntry* item = &mItems[mItemCount++];
         item->type = kGetItemItem;
         sprintf(item->name, "%s", BuildItemNameStr(arg));
         item->bdatId = 0;
@@ -340,7 +340,7 @@ void CMenuGetItem::RefreshVariant(const char* text) {
     // Same as RefreshSingle, but with the entry text itself.
     GetItemEntry buf[8];
     u8 count = 0;
-    for (u8 i = 0; i < mField_2AE; i++) {
+    for (u8 i = 0; i < mItemCount; i++) {
         GetItemEntry* item = &mItems[i];
         if (item->type != kGetItemNone) {
             GetItemEntry* dst = &buf[count];
@@ -352,7 +352,7 @@ void CMenuGetItem::RefreshVariant(const char* text) {
     }
 
     if (count < 8) {
-        mField_2AE = count;
+        mItemCount = count;
         for (u8 i = 0; i < count; i++) {
             GetItemEntry* item = &mItems[i];
             item->type = buf[i].type;
@@ -360,7 +360,7 @@ void CMenuGetItem::RefreshVariant(const char* text) {
             item->bdatId = buf[i].bdatId;
         }
 
-        GetItemEntry* item = &mItems[mField_2AE++];
+        GetItemEntry* item = &mItems[mItemCount++];
         item->type = kGetItemItem;
         sprintf(item->name, "%s", text);
         item->bdatId = 0;
@@ -373,7 +373,7 @@ void CMenuGetItem::AppendEntry(int arg0, int arg1) {
     // array is 8 * 0x42 bytes); when full the append is dropped entirely.
     GetItemEntry buf[8];
     u8 count = 0;
-    for (u8 i = 0; i < mField_2AE; i++) {
+    for (u8 i = 0; i < mItemCount; i++) {
         GetItemEntry* item = &mItems[i];
         if (item->type != kGetItemNone) {
             GetItemEntry* dst = &buf[count];
@@ -385,7 +385,7 @@ void CMenuGetItem::AppendEntry(int arg0, int arg1) {
     }
 
     if (count < 8) {
-        mField_2AE = count;
+        mItemCount = count;
         for (u8 i = 0; i < count; i++) {
             GetItemEntry* item = &mItems[i];
             item->type = buf[i].type;
@@ -394,7 +394,7 @@ void CMenuGetItem::AppendEntry(int arg0, int arg1) {
         }
 
         // Append the new entry: a play award when arg1 is set, else a battle message.
-        GetItemEntry* item = &mItems[mField_2AE++];
+        GetItemEntry* item = &mItems[mItemCount++];
         item->bdatId = arg0;
         item->type = arg1 != 0 ? kGetItemAward : kGetItemBattle;
         const char* name;
@@ -411,10 +411,10 @@ void CMenuGetItem::TickDisplay() {
     // Once the close animation has rewound, show the next pending entry:
     // pick its title pane, set its text and restart the open sequence. With
     // nothing pending, flag the screen for removal.
-    if (AnimRewindFrame(mField_78, 1.0f) == 0) {
+    if (AnimRewindFrame(mAnimIn, 1.0f) == 0) {
         return;
     }
-    for (u8 i = 0; i < mField_2AE; i++) {
+    for (u8 i = 0; i < mItemCount; i++) {
         GetItemEntry* item = &mItems[i];
         if (item->type != kGetItemNone) {
             u8 kind = item->type - 1;
@@ -424,15 +424,15 @@ void CMenuGetItem::TickDisplay() {
                 }
             }
             LayoutSetTextBoxText(mLayout, "txt_item", item->name, 0);
-            mField_88 = 0;
-            mField_2B0 = 0;
+            mState = GET_ITEM_WAIT;
+            mExp = 0;
             if (item->type == kGetItemAward) {
-                mField_2B0 = BdatGetU16ByTableKey("JNL_playaward", "exp",
+                mExp = BdatGetU16ByTableKey("JNL_playaward", "exp",
                                                         item->bdatId);
             }
-            mField_2AF = item->type;
+            mType = item->type;
             item->type = kGetItemNone;
-            mField_8C = 0.0f;
+            mTimer = 0.0f;
             return;
         }
     }

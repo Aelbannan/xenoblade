@@ -60,7 +60,7 @@ CMenuKizunagram::CMenuKizunagram(CScn* pScene, int b)
 
     mState = 0;
     mHelpVisible = 1;
-    field_0x21E = (u8)b;
+    mShowAll = (u8)b;
     CTaskGame_deleteLoad();
     MiniMapSetActiveFlag();
 }
@@ -88,12 +88,12 @@ void CMenuKizunagram::Init() {
     mLoad = CLoad(0);
     mLoad.beginFileRequest();
 
-    mKizunagram = CKizunagram(field_0x21E);
+    mKizunagram = CKizunagram(mShowAll);
     mKizunagram.loadKizBindFiles();
 
     char* name = BdatTouchStringCell("MNU_relate", "name", 1);
     mTitleAHelp = CTitleAHelp(name, 0);
-    mTitleAHelp.CTitleAHelp_load();
+    mTitleAHelp.load();
 
     mPcKizunagram = CPcKizunagram();
     mPcKizunagram.beginFileRead();
@@ -164,7 +164,7 @@ body:
     case 2: KizunagramConfirmChartAdvance(); break;
     case 3: KizunagramOpenCharWindow(); break;
     case 4: KizunagramDriveChart(); break;
-    case 5: KizunagramSetPhaseFlag54(); break;
+    case 5: requestRemove(); break;
     case 6: KizunagramAdvanceToPcWin(); break;
     case 8: KizunagramAdvanceToState9(); break;
     case 9: KizunagramHandleCharInput(); break;
@@ -248,7 +248,7 @@ void CMenuKizunagram::KizunagramBeginLoadFadeIn() {
 void CMenuKizunagram::KizunagramConfirmChartAdvance() {
     if (mTitleAHelp.isInitialized() != 0 && mKizunagram.kizChartReady() != 0) {
         mTitleAHelp.layoutHelpRow(mKizunagram.kizChartStatus());
-        mTitleAHelp.func_801C412C();
+        mTitleAHelp.beginOpen();
         mKizunagram.kizStartChart();
         mLoad.startRetryStep();
         mFade.FadeOut();
@@ -263,7 +263,7 @@ void CMenuKizunagram::KizunagramConfirmChartAdvance() {
 // per-character window (state 4).
 // ---------------------------------------------------------------------------
 void CMenuKizunagram::KizunagramOpenCharWindow() {
-    if (mTitleAHelp.func_801C4124() != 0 &&
+    if (mTitleAHelp.isIdle() != 0 &&
         mKizunagram.kizChartOpen() != 0) {
         mState = 4;
     }
@@ -370,12 +370,12 @@ merged:
 }
 
 // ---------------------------------------------------------------------------
-// KizunagramSetPhaseFlag54 (us-80259940)
+// requestRemove (us-80259940)
 // When the title help is idle and the kizuna chart is open, set the phase
 // flag at 0x54.
 // ---------------------------------------------------------------------------
-void CMenuKizunagram::KizunagramSetPhaseFlag54() {
-    if (mTitleAHelp.func_801C4124() != 0 &&
+void CMenuKizunagram::requestRemove() {
+    if (mTitleAHelp.isIdle() != 0 &&
         mKizunagram.kizChartOpen() != 0) {
         mRemoveRequest = 1;
     }
@@ -385,7 +385,7 @@ void CMenuKizunagram::KizunagramAdvanceToPcWin() {
     // Open the per-character window: once the title bar, kizuna chart and PC
     // window are all idle/ready, set the help text from the string pool,
     // animate it, dismiss the chart and advance to state 8.
-    if (mTitleAHelp.func_801C4124() != 0 &&
+    if (mTitleAHelp.isIdle() != 0 &&
         mKizunagram.kizChartOpen() != 0 &&
         mPcKizunagram.isHidden() != 0) {
         char* name = BdatTouchStringCell("MNU_relate", "name", 2);
@@ -403,7 +403,7 @@ void CMenuKizunagram::KizunagramAdvanceToPcWin() {
 // screen state to 9.
 // ---------------------------------------------------------------------------
 void CMenuKizunagram::KizunagramAdvanceToState9() {
-    if (mTitleAHelp.func_801C4124() != 0 &&
+    if (mTitleAHelp.isIdle() != 0 &&
         mPcKizunagram.isOpen() != 0) {
         mState = 9;
     }
@@ -469,7 +469,7 @@ void CMenuKizunagram::KizunagramHandleCharInput() {
 // string pool, start its animation, dismiss the chart and advance to state 7.
 // ---------------------------------------------------------------------------
 void CMenuKizunagram::KizunagramAdvanceToState7() {
-    if (mTitleAHelp.func_801C4124() != 0 &&
+    if (mTitleAHelp.isIdle() != 0 &&
         mPcKizunagram.isOpen() != 0) {
         char* name = BdatTouchStringCell("MNU_relate", "name", 1);
         mTitleAHelp.setNameText(name);
@@ -486,7 +486,7 @@ void CMenuKizunagram::KizunagramAdvanceToState7() {
 // per-character window (state 4). Same shape as KizunagramOpenCharWindow.
 // ---------------------------------------------------------------------------
 void CMenuKizunagram::KizunagramReopenCharWindow() {
-    if (mTitleAHelp.func_801C4124() != 0 &&
+    if (mTitleAHelp.isIdle() != 0 &&
         mKizunagram.kizChartOpen() != 0) {
         mState = 4;
     }

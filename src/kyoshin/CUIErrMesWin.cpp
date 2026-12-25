@@ -235,7 +235,7 @@ void CUIErrMesWin::loadText() {
 // window state byte as "active" (4).
 void CUIErrMesWin::markActive4() {
     CUIErrMesWin* win = this;
-    if (win->mSysWin.isActive()) {
+    if (win->mSysWin.isIdle()) {
         win->field_0x9C = 4;
     }
 }
@@ -255,7 +255,7 @@ void CUIErrMesWin::onConfirm() {
 
 void CUIErrMesWin::markActive6() {
     CUIErrMesWin* win = this;
-    if (win->mSysWin.isActive()) {
+    if (win->mSysWin.isIdle()) {
         win->field_0x9C = 6;
     }
 }

@@ -1,6 +1,3 @@
-// Auto-scaffolded catalog TU for kyoshin/makecrystal/CMCCrystalInfo
-// Replace stubs with high-level C/C++ during decomp.
-
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CItem.hpp"  // CItem_initItemImplInstances (owner)
@@ -35,8 +32,8 @@ CColorS10 sPane2Alpha1(0xd2, 0x28, 0x14, 0);
 
 CMCCrystalInfo::CMCCrystalInfo()
     : mFileHandle1(0), mFileHandle2(0), mArcResAccessor(0), mIconArcResAccessor(0), mLayout(0),
-      mAnimTransform1(0), mAnimTransform2(0), mAnimTransform3(0), mAnimTransform4(0),
-      mEnabled(0), mState(0), mIsActive(0), mField51(1) {}
+      mAnimIn(0), mAnimInfoIn(0), mAnimBox(0), mAnimOut(0),
+      mLoaded(0), mState(CRYSTAL_INFO_CLOSED), mReady(0), mIdle(1) {}
 CMCCrystalInfo::~CMCCrystalInfo() {}
 void CMCCrystalInfo::LoadLayouts() {
     // Load the two crystal-this layout files (names at lbl_eu_80508DF8/+0x1a).
@@ -47,28 +44,28 @@ void CMCCrystalInfo::LoadLayouts() {
 }
 
 void CMCCrystalInfo::StepState() {
-    if (mEnabled) {
+    if (mLoaded) {
         switch (mState) {
-        case 1:
-            StepIntro();
+        case CRYSTAL_INFO_IN:
+            StepIn();
             break;
-        case 2:
-            StepMain();
+        case CRYSTAL_INFO_INFO_IN:
+            StepInfoIn();
             break;
-        case 4:
-            RewindMain();
+        case CRYSTAL_INFO_INFO_OUT:
+            StepInfoOut();
             break;
-        case 5:
-            RewindIntro();
+        case CRYSTAL_INFO_IN_BACK:
+            StepInBack();
             break;
-        case 6:
-            StepAnim4();
+        case CRYSTAL_INFO_OUT:
+            StepOut();
             break;
-        case 7:
-            StepAnim3();
+        case CRYSTAL_INFO_BOX:
+            StepBox();
             break;
-        case 8:
-            RewindAnim3();
+        case CRYSTAL_INFO_BOX_BACK:
+            StepBoxBack();
             break;
         }
         mLayout->Animate(0);
@@ -76,7 +73,7 @@ void CMCCrystalInfo::StepState() {
 }
 
 void CMCCrystalInfo::DrawLayout(nw4r::lyt::DrawInfo* drawInfo) {
-    if (mEnabled) {
+    if (mLoaded) {
         drawLayout(
             mLayout, drawInfo, 0, 1);
     }
@@ -86,7 +83,7 @@ void CMCCrystalInfo::Teardown() {
     closeFileHandle(&mFileHandle1);
     closeFileHandle(&mFileHandle2);
     nw4r::lyt::Layout* layout = mLayout;
-    mEnabled = 0;
+    mLoaded = 0;
     if (layout != 0) {
         // Deleting dtor: MWCC emits a virtual call to ~Layout (vtable +8)
         // with the delete flag in r4, guarded by its own null check.
@@ -99,48 +96,47 @@ void CMCCrystalInfo::Teardown() {
     mMemRegion2.deleteRegion();
 }
 
-// Retail 0x8021A8EC (lbz r3,80(r3): mIsActive at +0x50).
-int CMCCrystalInfo::isActive() const {
-    return mIsActive;
+int CMCCrystalInfo::isReady() const {
+    return mReady;
 }
 
-void CMCCrystalInfo::OpenFromClosed() {
-    if (mState == 0) {
-        mState = 1;
-        mField51 = 0;
-        return BindIntro();
+void CMCCrystalInfo::Open() {
+    if (mState == CRYSTAL_INFO_CLOSED) {
+        mState = CRYSTAL_INFO_IN;
+        mIdle = 0;
+        return BindInAnim();
     }
 }
 
-void CMCCrystalInfo::PlayOutro() {
-    if (mState == 3) {
-        mState = 4;
-        mField51 = 0;
-        return BindMain();
+void CMCCrystalInfo::Close() {
+    if (mState == CRYSTAL_INFO_OPEN) {
+        mState = CRYSTAL_INFO_INFO_OUT;
+        mIdle = 0;
+        return BindInfoAnim();
     }
 }
 
-void CMCCrystalInfo::PlayAnim4() {
-    if (mState == 3) {
-        mState = 6;
-        mField51 = 0;
-        return BindAnim4();
+void CMCCrystalInfo::PlayOut() {
+    if (mState == CRYSTAL_INFO_OPEN) {
+        mState = CRYSTAL_INFO_OUT;
+        mIdle = 0;
+        return BindOutAnim();
     }
 }
 
-void CMCCrystalInfo::PlayAnim3A() {
-    if (mState == 3) {
-        mState = 7;
-        mField51 = 0;
-        return BindAnim3();
+void CMCCrystalInfo::PlayBox() {
+    if (mState == CRYSTAL_INFO_OPEN) {
+        mState = CRYSTAL_INFO_BOX;
+        mIdle = 0;
+        return BindBoxAnim();
     }
 }
 
-void CMCCrystalInfo::PlayAnim3B() {
-    if (mState == 3) {
-        mState = 8;
-        mField51 = 0;
-        return BindAnim3();
+void CMCCrystalInfo::PlayBoxBack() {
+    if (mState == CRYSTAL_INFO_OPEN) {
+        mState = CRYSTAL_INFO_BOX_BACK;
+        mIdle = 0;
+        return BindBoxAnim();
     }
 }
 void CMCCrystalInfo::ShowItem(u16 itemNo, CItemData* item) {
@@ -148,7 +144,7 @@ void CMCCrystalInfo::ShowItem(u16 itemNo, CItemData* item) {
     u32 no = p != nullptr ? p->mWord.mId : itemNo;
     u16 type = BdatGetItemType(no);
     // A crystal in state 2 or 3 takes the crystal display whatever its row's type is.
-    if (p != nullptr && p->field_00 != 0 && (p->IsKind9State2() || p->IsKind9State3())) {
+    if (p != nullptr && p->mBits != 0 && (p->IsKind9State2() || p->IsKind9State3())) {
         type = 9;
     }
     switch (type) {
@@ -268,52 +264,52 @@ nw4r::math::VEC3 CMCCrystalInfo::GetListPanePos(u32 paneIdx) {
     return pos;
 }
 
-void CMCCrystalInfo::StepIntro() {
-    if (advanceAnimTransform(mAnimTransform1, 1.0f)) {
-        mState = 2;
-        return BindMain();
+void CMCCrystalInfo::StepIn() {
+    if (advanceAnimTransform(mAnimIn, 1.0f)) {
+        mState = CRYSTAL_INFO_INFO_IN;
+        return BindInfoAnim();
     }
 }
 
-void CMCCrystalInfo::StepMain() {
-    if (advanceAnimTransform(mAnimTransform2, 1.0f)) {
-        mState = 3;
-        mField51 = 1;
+void CMCCrystalInfo::StepInfoIn() {
+    if (advanceAnimTransform(mAnimInfoIn, 1.0f)) {
+        mState = CRYSTAL_INFO_OPEN;
+        mIdle = 1;
     }
 }
 
-void CMCCrystalInfo::RewindMain() {
-    if (AnimRewindFrame(mAnimTransform2, 1.0f)) {
-        mState = 5;
-        return BindIntro();
+void CMCCrystalInfo::StepInfoOut() {
+    if (AnimRewindFrame(mAnimInfoIn, 1.0f)) {
+        mState = CRYSTAL_INFO_IN_BACK;
+        return BindInAnim();
     }
 }
 
-void CMCCrystalInfo::RewindIntro() {
-    if (AnimRewindFrame(mAnimTransform1, 1.0f)) {
-        mState = 0;
-        mField51 = 1;
+void CMCCrystalInfo::StepInBack() {
+    if (AnimRewindFrame(mAnimIn, 1.0f)) {
+        mState = CRYSTAL_INFO_CLOSED;
+        mIdle = 1;
     }
 }
 
-void CMCCrystalInfo::StepAnim4() {
-    if (advanceAnimTransform(mAnimTransform4, 1.0f)) {
-        mField51 = 1;
-        mState = 0;
+void CMCCrystalInfo::StepOut() {
+    if (advanceAnimTransform(mAnimOut, 1.0f)) {
+        mIdle = 1;
+        mState = CRYSTAL_INFO_CLOSED;
     }
 }
 
-void CMCCrystalInfo::StepAnim3() {
-    if (advanceAnimTransform(mAnimTransform3, 1.0f)) {
-        mField51 = 1;
-        mState = 3;
+void CMCCrystalInfo::StepBox() {
+    if (advanceAnimTransform(mAnimBox, 1.0f)) {
+        mIdle = 1;
+        mState = CRYSTAL_INFO_OPEN;
     }
 }
 
-void CMCCrystalInfo::RewindAnim3() {
-    if (AnimRewindFrame(mAnimTransform3, 1.0f)) {
-        mField51 = 1;
-        mState = 3;
+void CMCCrystalInfo::StepBoxBack() {
+    if (AnimRewindFrame(mAnimBox, 1.0f)) {
+        mIdle = 1;
+        mState = CRYSTAL_INFO_OPEN;
     }
 }
 
@@ -385,43 +381,43 @@ void CMCCrystalInfo::ClearTexts() {
 // are present. // name-guess: ActivateIfReady
 void ActivateIfReady(CMCCrystalInfo* info) {
     if (info->mLayout == 0 || info->mIconArcResAccessor == 0) return;
-    info->mIsActive = 1;
-    info->mEnabled = 1;
+    info->mReady = 1;
+    info->mLoaded = 1;
 }
 
 // Bind the crystal-info intro animation to the layout and start it playing.
 // (Called on state 0->1 and 4->5 transitions.)
-void CMCCrystalInfo::BindIntro() {
+void CMCCrystalInfo::BindInAnim() {
     mLayout->UnbindAllAnimation();
-    mLayout->BindAnimation(mAnimTransform1);
-    mLayout->SetAnimationEnable(mAnimTransform1, true);
+    mLayout->BindAnimation(mAnimIn);
+    mLayout->SetAnimationEnable(mAnimIn, true);
     mLayout->Animate(0);
 }
 
 // Bind the crystal-info outro animation to the layout and start it playing.
 // (Called on state 3->4 transitions.)
-void CMCCrystalInfo::BindMain() {
+void CMCCrystalInfo::BindInfoAnim() {
     mLayout->UnbindAllAnimation();
-    mLayout->BindAnimation(mAnimTransform2);
-    mLayout->SetAnimationEnable(mAnimTransform2, true);
+    mLayout->BindAnimation(mAnimInfoIn);
+    mLayout->SetAnimationEnable(mAnimInfoIn, true);
     mLayout->Animate(0);
 }
 
 // Bind the crystal-info intro animation variant for the 3rd anim transform
-// (mAnimTransform3) and start it playing. Called on state 3->7/3->8.
-void CMCCrystalInfo::BindAnim3() {
+// (mAnimBox) and start it playing. Called on state 3->7/3->8.
+void CMCCrystalInfo::BindBoxAnim() {
     mLayout->UnbindAllAnimation();
-    mLayout->BindAnimation(mAnimTransform3);
-    mLayout->SetAnimationEnable(mAnimTransform3, true);
+    mLayout->BindAnimation(mAnimBox);
+    mLayout->SetAnimationEnable(mAnimBox, true);
     mLayout->Animate(0);
 }
 
 // Bind the crystal-info intro animation variant for the 4th anim transform
-// (mAnimTransform4) and start it playing. Called on state 3->6.
-void CMCCrystalInfo::BindAnim4() {
+// (mAnimOut) and start it playing. Called on state 3->6.
+void CMCCrystalInfo::BindOutAnim() {
     mLayout->UnbindAllAnimation();
-    mLayout->BindAnimation(mAnimTransform4);
-    mLayout->SetAnimationEnable(mAnimTransform4, true);
+    mLayout->BindAnimation(mAnimOut);
+    mLayout->SetAnimationEnable(mAnimOut, true);
     mLayout->Animate(0);
 }
 
@@ -443,10 +439,10 @@ bool CMCCrystalInfo::OnFileEvent(CEventFile* pEventFile)
 
         buildLayout(&mLayout, mArcResAccessor, "mf10_cry00_inf00.brlyt");
 
-        bindLayoutAnimTransform(mLayout, &mAnimTransform1, mArcResAccessor, "mf10_cry00_inf00_in.brlan");
-        bindLayoutAnimTransform(mLayout, &mAnimTransform2, mArcResAccessor, "mf10_cry00_inf00_info_in.brlan");
-        bindLayoutAnimTransform(mLayout, &mAnimTransform3, mArcResAccessor, "mf10_cry00_inf00_box.brlan");
-        bindLayoutAnimTransform(mLayout, &mAnimTransform4, mArcResAccessor, "mf10_cry00_inf00_out.brlan");
+        bindLayoutAnimTransform(mLayout, &mAnimIn, mArcResAccessor, "mf10_cry00_inf00_in.brlan");
+        bindLayoutAnimTransform(mLayout, &mAnimInfoIn, mArcResAccessor, "mf10_cry00_inf00_info_in.brlan");
+        bindLayoutAnimTransform(mLayout, &mAnimBox, mArcResAccessor, "mf10_cry00_inf00_box.brlan");
+        bindLayoutAnimTransform(mLayout, &mAnimOut, mArcResAccessor, "mf10_cry00_inf00_out.brlan");
 
         // Bind the loaded font's pane into the layout root.
         ApplyFontToTxtPanes(mLayout->GetRootPane(),
@@ -475,7 +471,7 @@ bool CMCCrystalInfo::OnFileEvent(CEventFile* pEventFile)
             }
         }
 
-        this->BindIntro();
+        this->BindInAnim();
         mLayout->Animate(0);
 
         LayoutSetTextBoxFmtValue(mLayout, "txt_para30",

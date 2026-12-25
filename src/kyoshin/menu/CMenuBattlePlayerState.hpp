@@ -6,6 +6,7 @@
 
 #include "kyoshin/CUIBattleManager.hpp"
 #include "kyoshin/menu/CMenuBattleDamageQueue.hpp"
+#include "kyoshin/menu/PcCursorState.hpp"
 #include "kyoshin/code_80135FDC_Bdat.hpp"
 #include "monolib/lib/UnkClass_8045F564.hpp"
 #include "monolib/scn/CScn.hpp"
@@ -145,19 +146,19 @@ struct CMenuBattlePlayerStateSlot {
 class CPcSelectCursor01 {
 public:
     CPcSelectCursor01()
-        : mAccessor(NULL), mLayout(NULL), mAnim1(NULL), mAnim2(NULL),
-          mAnim3(NULL), mAnimDoneFlag(1), mState(0) {}
+        : mAccessor(NULL), mLayout(NULL), mAnimIn(NULL), mAnimOn(NULL),
+          mAnimLoop(NULL), mIdle(1), mState(PC_CURSOR_CLOSED) {}
     virtual ~CPcSelectCursor01();
 
-    CLayoutRegion mMemRegion;         // 0x04 scratch region (0x10 bytes)
+    CLayoutRegion mMemRegion; // 0x04
     nw4r::lyt::ArcResourceAccessor* mAccessor; // 0x14
-    nw4r::lyt::Layout* mLayout;           // 0x18
-    nw4r::lyt::AnimTransform* mAnim1;     // 0x1C first anim transform
-    nw4r::lyt::AnimTransform* mAnim2; // 0x20
-    nw4r::lyt::AnimTransform* mAnim3; // 0x24
-    u8 mAnimDoneFlag;                        // 0x28 anim-done flag
-    u8 mSelectedRow;                        // 0x29 selected row
-    s32 mState;                       // 0x2C state word
+    nw4r::lyt::Layout* mLayout; // 0x18
+    nw4r::lyt::AnimTransform* mAnimIn; // 0x1C "_in"
+    nw4r::lyt::AnimTransform* mAnimOn; // 0x20 "_on"
+    nw4r::lyt::AnimTransform* mAnimLoop; // 0x24 "_roop"
+    u8 mIdle; // 0x28 no animation runs
+    u8 mTarget; // 0x29 party member
+    s32 mState; // 0x2C a PcCursorState
 
     // name-guesses for the inlined helpers (the linker strips their own copies)
     void build();
@@ -169,10 +170,10 @@ public:
     void update();
 
     void activate();
-    void toState3();
-    void toState4();
-    int getFlag();
-    void setFlag(u8 value);
+    void close();
+    void decide();
+    int isIdle();
+    void setTarget(u8 value);
     void reset();
 }; // size 0x30
 
@@ -203,7 +204,7 @@ public:
     u8 mFullHpSoundPlayed; // 0x7c8: once-guard for playUISound(0x9a)
     u8 mSkipRender; // 0x7c9: cbRenderBefore early-out gate (skip render when nonzero)
     CPcSelectCursor01 mCursor; // 0x7cc
-    void setSelectTarget(u8 target) { mCursor.setFlag(target); }
+    void setSelectTarget(u8 target) { mCursor.setTarget(target); }
     void BpsStateUpdateSlotArts(cf::CfObjectActor* actor, CMenuBattlePlayerStateSlot* slot);
     void BpsStateActivateSlot(CMenuBattlePlayerStateSlot* slot, u32 index);
     void BpsStateRefreshSlot(CMenuBattlePlayerStateSlot* slot);

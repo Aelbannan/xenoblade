@@ -70,11 +70,8 @@ public:
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim).
 
 // setPresentationFlag: canonical cf::CfGameManager::setPresentationFlag(bool).
-// BgTex_Release_3D9C: CBgTex member (kyoshin/CBgTex.hpp)
 // isIdle declared int (not u8) so callers compare with cmpwi directly (no byte mask).
 
-// CTitleAHelp::CTitleAHelp_load() is declared in kyoshin/CTitleAHelp.hpp.
-// BgTex_Acquire_3C14: CBgTex member (kyoshin/CBgTex.hpp)
 
 // Colle_HandleInput callees (retail-unmangled func_ names).
 // CfGameManager controller-type query: retail loads r3=-1 into the symbol

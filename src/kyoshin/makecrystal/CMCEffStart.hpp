@@ -28,12 +28,12 @@ public:
     virtual void play();
     void updateInAnim();
 
-    u8 unk4;
-    u8 unk5;
+    u8 mState; // 1 while the animation runs
+    u8 mIdle;
     nw4r::lyt::ArcResourceAccessor* mArcResourceAccessor; //0x8
     nw4r::lyt::Layout* mLayout;                           //0xc
     nw4r::lyt::AnimTransform* mAnimTrans;                 //0x10
-    u8 unk14;
+    u8 mLoaded;
     CMCEffStart();
 };
 /******************************************************************************
@@ -80,10 +80,11 @@ public:
  * CMCEffUpPrm
  *
  ******************************************************************************/
-struct UnkStruct {
+// Struct name is a name-guess.
+struct CMCEffUpPrmSlot {
     nw4r::lyt::Layout* layout;           //0x0
     nw4r::lyt::AnimTransform* animTrans; //0x4
-    u8 unk8;
+    u8 mState;
 };
 
 class CMCEffUpPrm {
@@ -93,8 +94,8 @@ public:
 
     u8 unk4;
     nw4r::lyt::ArcResourceAccessor* mArcResourceAccessor; //0x8
-    UnkStruct unkStruct[8];                               //0xc
-    u8 unk6c;
+    CMCEffUpPrmSlot mSlots[8];                               //0xc
+    u8 mLoaded;
     void init();
     void update();
     void draw(nw4r::lyt::DrawInfo*);
@@ -114,13 +115,20 @@ public:
     CMCEffSuccess(nw4r::lyt::ArcResourceAccessor*);
     virtual ~CMCEffSuccess();
 
-    u8 unk4;
-    u8 unk5;
+    u8 mState;
+    u8 mIdle;
     nw4r::lyt::ArcResourceAccessor* mArcResourceAccessor; //0x8
     nw4r::lyt::Layout* mLayout;                           //0xc
-    nw4r::lyt::AnimTransform* mAnimTrans10;
-    nw4r::lyt::AnimTransform* mAnimTrans14;
-    u8 unk18;
+    nw4r::lyt::AnimTransform* mAnimIn;
+    nw4r::lyt::AnimTransform* mAnimOut;
+    u8 mLoaded;
+    // Named after the animation that runs (name-guess).
+    enum State {
+        EFF_SUCCESS_CLOSED = 0,
+        EFF_SUCCESS_IN = 1,
+        EFF_SUCCESS_OPEN = 2,
+        EFF_SUCCESS_OUT = 3
+    };
     virtual void init();
     void update();
     void draw(nw4r::lyt::DrawInfo*);
@@ -154,24 +162,24 @@ class CMCEffCrystal {
 public:
     CMCEffCrystal(nw4r::lyt::ArcResourceAccessor*);
     virtual ~CMCEffCrystal();
-    virtual void MCCrystal_BuildLayouts();
+    virtual void init();
 
-    u8 unk4;
-    u8 unk5;
+    u8 mState;
+    u8 mIdle;
     nw4r::lyt::ArcResourceAccessor* mArcResourceAccessor; //0x8
-    nw4r::lyt::Layout* mLayoutC;
-    nw4r::lyt::AnimTransform* mAnimTrans10;
-    nw4r::lyt::AnimTransform* mAnimTrans14;
-    nw4r::lyt::Layout* mLayout18;
-    nw4r::lyt::AnimTransform* mAnimTrans1c;
-    nw4r::lyt::AnimTransform* mAnimTrans20;
-    nw4r::lyt::AnimTransform* mAnimTrans24;
-    nw4r::lyt::AnimTransform* mAnimTrans28;
-    nw4r::lyt::Layout* mLayout2c;
-    nw4r::lyt::AnimTransform* mAnimTrans30;
-    u8 unk34;
-    u16 unk36;
-    u8 unk38;
+    nw4r::lyt::Layout* mTraceLayout;
+    nw4r::lyt::AnimTransform* mTraceAnimIn;
+    nw4r::lyt::AnimTransform* mTraceAnimOut;
+    nw4r::lyt::Layout* mCrystalLayout;
+    nw4r::lyt::AnimTransform* mCrystalAnimIn;
+    nw4r::lyt::AnimTransform* mCrystalAnimChange;
+    nw4r::lyt::AnimTransform* mCrystalAnimSpecial;
+    nw4r::lyt::AnimTransform* mCrystalAnimOut;
+    nw4r::lyt::Layout* mListLayout;
+    nw4r::lyt::AnimTransform* mListAnimLoop;
+    u8 mLoaded;
+    u16 mSkillId;
+    u8 mRank;
 
     enum CrystalState {
         CRYSTAL_STATE_CLOSED = 0,
@@ -243,14 +251,22 @@ public:
     CMCEffCylinder(nw4r::lyt::ArcResourceAccessor*);
     virtual ~CMCEffCylinder();
 
-    u8 unk4;
-    u8 unk5;
+    u8 mState;
+    u8 mIdle;
     nw4r::lyt::ArcResourceAccessor* mArcResourceAccessor; //0x8
     nw4r::lyt::Layout* mLayout;                           //0xc
-    nw4r::lyt::AnimTransform* mAnimTrans10;
-    nw4r::lyt::AnimTransform* mAnimTrans14;
-    nw4r::lyt::AnimTransform* mAnimTrans18;
-    u8 unk1c;
+    nw4r::lyt::AnimTransform* mAnimIn;
+    nw4r::lyt::AnimTransform* mAnimChange;
+    nw4r::lyt::AnimTransform* mAnimOut;
+    u8 mLoaded;
+    // Named after the animation that runs (name-guess).
+    enum State {
+        EFF_CYLINDER_CLOSED = 0,
+        EFF_CYLINDER_IN = 1,
+        EFF_CYLINDER_OPEN = 2,
+        EFF_CYLINDER_OUT = 3,
+        EFF_CYLINDER_CHANGE = 4
+    };
     virtual void init();
     void update();
     void draw(nw4r::lyt::DrawInfo*);
@@ -268,9 +284,3 @@ public:
     void bindOutAnim();
     CMCEffCylinder();
 };
-
-// C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-// SDA global: retail refers to cf::CfBdat::spBtlSkillListFileData by its raw
-// symbol name ::cf::CfBdat::spBtlSkillListFileData; referencing the C++ static member would emit
-// the mangled reloc (spBtlSkillListFileData__Q22cf6CfBdat) which retail does
-// not have.

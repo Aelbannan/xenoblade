@@ -69,7 +69,7 @@ void CMenuMapSelectSC::Init() {
 
     mTitleAHelp = CTitleAHelp(name, 0x4a);
 
-    mTitleAHelp.CTitleAHelp_load();
+    mTitleAHelp.load();
 
     // --- Re-initialise the embedded CFade via a temporary ---
     mFade = CFade();
@@ -198,7 +198,7 @@ void MapSelectSCShowMapText(CMenuMapSelectSC* menu) {
             menu->mTitleAHelp.setCautionVisible(true);
         }
         menu->mTitleAHelp.layoutHelpRow(0);
-        menu->mTitleAHelp.func_801C412C();
+        menu->mTitleAHelp.beginOpen();
         menu->mFloorMap.LoadStageLayout();
         playUISound(0x6d);
         menu->mFade.FadeOut();

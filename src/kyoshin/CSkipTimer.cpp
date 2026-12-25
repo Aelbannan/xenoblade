@@ -311,7 +311,7 @@ void CSkipTimer::close() {
 void CSkipTimer::confirm() {
     if (mState != STATE_SELECT) return;
     if (mSysWin.isOpened() != 0) {
-        if (mSysWin.isActive() == 0) return;
+        if (mSysWin.isIdle() == 0) return;
         mState = STATE_CLOSING_WINDOW;
         mIdle = 0;
         mSysWin.advancePhase3();
@@ -336,7 +336,7 @@ void CSkipTimer::confirm() {
 void CSkipTimer::cancel() {
     if (mState != STATE_SELECT) return;
     if (mSysWin.isOpened() != 0) {
-        if (mSysWin.isActive() == 0) return;
+        if (mSysWin.isIdle() == 0) return;
         mState = STATE_CLOSING_WINDOW;
         mIdle = 0;
         mSysWin.advancePhase3();
@@ -389,13 +389,13 @@ void CSkipTimer::updateClosing() {
 }
 
 void CSkipTimer::updateOpeningWindow() {
-    if (mSysWin.isActive() == 0) return;
+    if (mSysWin.isIdle() == 0) return;
     mState = STATE_SELECT;
     mIdle = 1;
 }
 
 void CSkipTimer::updateClosingWindow() {
-    if (mSysWin.isActive() == 0) return;
+    if (mSysWin.isIdle() == 0) return;
     mIdle = 1;
     mDone = 1;
 }

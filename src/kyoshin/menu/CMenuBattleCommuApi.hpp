@@ -8,4 +8,4 @@ class CMenuBattleCommu;
 class CProcess;
 class CScn;
 
-void battleCommuDisableAnims();
+void battleCommuBrightOut();

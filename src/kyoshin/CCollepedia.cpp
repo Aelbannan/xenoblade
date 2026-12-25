@@ -759,7 +759,7 @@ void CCollepedia::doFrameUpd() {
         enterDetail();
         break;
     case 9:
-        if (mSysWin.isActive()) {
+        if (mSysWin.isIdle()) {
             field_49 = 0xA;
         }
         break;
@@ -772,7 +772,7 @@ void CCollepedia::doFrameUpd() {
         openComplete();
         break;
     case 13:
-        if (mSysWin.isActive()) {
+        if (mSysWin.isIdle()) {
             field_49 = 0xE;
         }
         break;
@@ -878,7 +878,7 @@ void CCollepedia::beginOpenS() {
 // Close the collepedia detail view: set state, reset sub-object, disable animations, enable outro, play sound
 void CCollepedia::reqCloseVw() {
     if (mPageInfo.mAnimDone == 0) return;
-    if (!mSysWin.isActive()) return;
+    if (!mSysWin.isIdle()) return;
     if (mSysWin.isOpened()) return;
     if (field_49 != 3) return;
 
@@ -1043,7 +1043,7 @@ void CCollepedia::onCancel() {
     if (state == 0x10) return;
 
     if (mSysWin.isOpened() != 0) {
-        if (mSysWin.isActive() == 0) return;
+        if (mSysWin.isIdle() == 0) return;
         s32 cur = field_49;
         switch (cur) {
         case 0xA:
@@ -1081,7 +1081,7 @@ void CCollepedia::onConfirm() {
     if (state == 0x10) return;
 
     if (mSysWin.isOpened()) {
-        if (mSysWin.isActive() == 0) return;
+        if (mSysWin.isIdle() == 0) return;
         // Two-case switch: MWCC branches forward to the grouped case bodies
         switch (field_49) {
         case 0xA:
@@ -1261,7 +1261,7 @@ void CCollepedia::enterDetail() {
 // us-80257cf0
 // If CSysWin is active, set state, look up table entry, format string, call CUIWindowManager::createGetItemMulti
 void collepediaCreateItemMulti(CCollepedia* this_) {
-    if (!this_->mSysWin.isActive()) return;
+    if (!this_->mSysWin.isIdle()) return;
 
     this_->field_49 = 12;
     // A page's entry (see playTblSe) is followed by one entry per row.
@@ -1297,7 +1297,7 @@ void CCollepedia::openComplete() {
 // us-80257e64
 // If CSysWin is active, do a table lookup and format a sound/effect call
 void CCollepedia::playTblSe() {
-    if (!mSysWin.isActive()) return;
+    if (!mSysWin.isIdle()) return;
 
     field_49 = 0x10;
 

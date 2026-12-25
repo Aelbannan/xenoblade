@@ -26,8 +26,8 @@
 CMenuBattleCommu* CMenuBattleCommu::sInstance = nullptr;
 
 CMenuBattleCommu::CMenuBattleCommu(CScn* scene)
-    : mScene(scene), mLayout(0), mField78(0), mField7C(0), mField80(0),
-      mField84(0), mField88(0), mField8C(0), mField90(0) {}
+    : mScene(scene), mLayout(0), mAnimIn(0), mAnimRippleIn(0), mAnimRippleLoop(0),
+      mAnimRippleOut(0), mAnimOut(0), mAnimBrightOut(0), mState(BATTLE_COMMU_HIDDEN) {}
 
 CMenuBattleCommu::~CMenuBattleCommu() {}
 
@@ -49,22 +49,22 @@ void CMenuBattleCommu::Init() {
                   "mf71_battle95_communi.brlyt");
 
     accessor = CUICfManager_getArcResourceAccessor();
-    bindLayoutAnimTransform(mLayout, &mField78,
+    bindLayoutAnimTransform(mLayout, &mAnimIn,
                   accessor, "mf71_battle95_communi_in.brlan");
     accessor = CUICfManager_getArcResourceAccessor();
-    bindLayoutAnimTransform(mLayout, &mField7C,
+    bindLayoutAnimTransform(mLayout, &mAnimRippleIn,
                   accessor, "mf71_battle95_communi_ripple_in.brlan");
     accessor = CUICfManager_getArcResourceAccessor();
-    bindLayoutAnimTransform(mLayout, &mField80,
+    bindLayoutAnimTransform(mLayout, &mAnimRippleLoop,
                   accessor, "mf71_battle95_communi_ripple_roop.brlan");
     accessor = CUICfManager_getArcResourceAccessor();
-    bindLayoutAnimTransform(mLayout, &mField84,
+    bindLayoutAnimTransform(mLayout, &mAnimRippleOut,
                   accessor, "mf71_battle95_communi_ripple_out.brlan");
     accessor = CUICfManager_getArcResourceAccessor();
-    bindLayoutAnimTransform(mLayout, &mField88,
+    bindLayoutAnimTransform(mLayout, &mAnimOut,
                   accessor, "mf71_battle95_communi_out.brlan");
     accessor = CUICfManager_getArcResourceAccessor();
-    bindLayoutAnimTransform(mLayout, &mField8C,
+    bindLayoutAnimTransform(mLayout, &mAnimBrightOut,
                   accessor, "mf71_battle95_communi_bright_out.brlan");
 
     IDeviceFontInfo* font = CDeviceFont::getFontInfo(1);
@@ -81,13 +81,13 @@ void CMenuBattleCommu::Init() {
     setLayoutTextBoxFont(mLayout,
                   "txt_mess", devFont);
 
-    mLayout->SetAnimationEnable(mField7C, false);
-    mLayout->SetAnimationEnable(mField80, false);
-    mLayout->SetAnimationEnable(mField84, false);
-    mLayout->SetAnimationEnable(mField88, false);
-    mLayout->SetAnimationEnable(mField8C, false);
-    mLayout->SetAnimationEnable(mField78, true);
-    mField78->SetFrame(0.0f);
+    mLayout->SetAnimationEnable(mAnimRippleIn, false);
+    mLayout->SetAnimationEnable(mAnimRippleLoop, false);
+    mLayout->SetAnimationEnable(mAnimRippleOut, false);
+    mLayout->SetAnimationEnable(mAnimOut, false);
+    mLayout->SetAnimationEnable(mAnimBrightOut, false);
+    mLayout->SetAnimationEnable(mAnimIn, true);
+    mAnimIn->SetFrame(0.0f);
     mLayout->Animate();
 
     LayoutSetTextBoxFmtValue(mLayout,
@@ -343,57 +343,57 @@ void CMenuBattleCommu::Move() {
         }
     }
 
-    switch (mField90) {
-    case 0:
+    switch (mState) {
+    case BATTLE_COMMU_HIDDEN:
         show();
         break;
-    case 1:
-        if (advanceAnimTransform(mField78, 1.0f)) {
-            mLayout->SetAnimationEnable(mField80, false);
-            mLayout->SetAnimationEnable(mField84, false);
-            mLayout->SetAnimationEnable(mField88, false);
-            mLayout->SetAnimationEnable(mField8C, false);
-            mLayout->SetAnimationEnable(mField78, false);
-            mLayout->SetAnimationEnable(mField7C, true);
-            mField7C->SetFrame(0.0f);
-            mField90 = 2;
+    case BATTLE_COMMU_IN:
+        if (advanceAnimTransform(mAnimIn, 1.0f)) {
+            mLayout->SetAnimationEnable(mAnimRippleLoop, false);
+            mLayout->SetAnimationEnable(mAnimRippleOut, false);
+            mLayout->SetAnimationEnable(mAnimOut, false);
+            mLayout->SetAnimationEnable(mAnimBrightOut, false);
+            mLayout->SetAnimationEnable(mAnimIn, false);
+            mLayout->SetAnimationEnable(mAnimRippleIn, true);
+            mAnimRippleIn->SetFrame(0.0f);
+            mState = BATTLE_COMMU_RIPPLE_IN;
         }
         break;
-    case 2:
-        if (advanceAnimTransform(mField7C, 1.0f)) {
-            mLayout->SetAnimationEnable(mField84, false);
-            mLayout->SetAnimationEnable(mField88, false);
-            mLayout->SetAnimationEnable(mField8C, false);
-            mLayout->SetAnimationEnable(mField78, false);
-            mLayout->SetAnimationEnable(mField7C, false);
-            mLayout->SetAnimationEnable(mField80, true);
-            mField80->SetFrame(0.0f);
-            mField90 = 3;
+    case BATTLE_COMMU_RIPPLE_IN:
+        if (advanceAnimTransform(mAnimRippleIn, 1.0f)) {
+            mLayout->SetAnimationEnable(mAnimRippleOut, false);
+            mLayout->SetAnimationEnable(mAnimOut, false);
+            mLayout->SetAnimationEnable(mAnimBrightOut, false);
+            mLayout->SetAnimationEnable(mAnimIn, false);
+            mLayout->SetAnimationEnable(mAnimRippleIn, false);
+            mLayout->SetAnimationEnable(mAnimRippleLoop, true);
+            mAnimRippleLoop->SetFrame(0.0f);
+            mState = BATTLE_COMMU_RIPPLE_LOOP;
         }
         break;
-    case 3:
-        advanceAnim80();
+    case BATTLE_COMMU_RIPPLE_LOOP:
+        stepRippleLoop();
         break;
-    case 4:
-        if (advanceAnimTransform(mField84, 1.0f)) {
-            mLayout->SetAnimationEnable(mField8C, false);
-            mLayout->SetAnimationEnable(mField78, false);
-            mLayout->SetAnimationEnable(mField7C, false);
-            mLayout->SetAnimationEnable(mField80, false);
-            mLayout->SetAnimationEnable(mField84, false);
-            mLayout->SetAnimationEnable(mField88, true);
-            mField88->SetFrame(0.0f);
-            mField90 = 5;
+    case BATTLE_COMMU_RIPPLE_OUT:
+        if (advanceAnimTransform(mAnimRippleOut, 1.0f)) {
+            mLayout->SetAnimationEnable(mAnimBrightOut, false);
+            mLayout->SetAnimationEnable(mAnimIn, false);
+            mLayout->SetAnimationEnable(mAnimRippleIn, false);
+            mLayout->SetAnimationEnable(mAnimRippleLoop, false);
+            mLayout->SetAnimationEnable(mAnimRippleOut, false);
+            mLayout->SetAnimationEnable(mAnimOut, true);
+            mAnimOut->SetFrame(0.0f);
+            mState = BATTLE_COMMU_OUT;
         }
         break;
-    case 5:
-        if (advanceAnimTransform(mField88, 1.0f)) {
-            mField90 = 0;
+    case BATTLE_COMMU_OUT:
+        if (advanceAnimTransform(mAnimOut, 1.0f)) {
+            mState = BATTLE_COMMU_HIDDEN;
         }
         break;
-    case 6:
-        if (advanceAnimTransform(mField8C, 1.0f)) {
-            mField90 = 0;
+    case BATTLE_COMMU_BRIGHT_OUT:
+        if (advanceAnimTransform(mAnimBrightOut, 1.0f)) {
+            mState = BATTLE_COMMU_HIDDEN;
         }
         break;
     }
@@ -419,7 +419,7 @@ draw:
     if (gmGameFlags & 0xafa40000) {
         return;
     }
-    if (mField90 == 0) {
+    if (mState == BATTLE_COMMU_HIDDEN) {
         return;
     }
 
@@ -466,25 +466,25 @@ CMenuBattleCommu* CMenuBattleCommu::create(CProcess* parent, CScn* scene) {
 // then 0x8C enabled), reset the 0x8C animation frame, mark state 6 and play
 // the "open" cue.
 // ---------------------------------------------------------------------------
-void battleCommuDisableAnims() {
+void battleCommuBrightOut() {
     CMenuBattleCommu* self = CMenuBattleCommu::sInstance;
     if (self == 0) {
         return;
     }
-    if (self->mField90 == 6) {
+    if (self->mState == CMenuBattleCommu::BATTLE_COMMU_BRIGHT_OUT) {
         return;
     }
 
-    self->mLayout->SetAnimationEnable(self->mField78, false);
-    self->mLayout->SetAnimationEnable(self->mField7C, false);
-    self->mLayout->SetAnimationEnable(self->mField80, false);
-    self->mLayout->SetAnimationEnable(self->mField84, false);
-    self->mLayout->SetAnimationEnable(self->mField88, false);
-    self->mLayout->SetAnimationEnable(self->mField8C, true);
-    self->mField8C->SetFrame(0.0f);
+    self->mLayout->SetAnimationEnable(self->mAnimIn, false);
+    self->mLayout->SetAnimationEnable(self->mAnimRippleIn, false);
+    self->mLayout->SetAnimationEnable(self->mAnimRippleLoop, false);
+    self->mLayout->SetAnimationEnable(self->mAnimRippleOut, false);
+    self->mLayout->SetAnimationEnable(self->mAnimOut, false);
+    self->mLayout->SetAnimationEnable(self->mAnimBrightOut, true);
+    self->mAnimBrightOut->SetFrame(0.0f);
     // The virtual calls above may alias the global, so re-read the singleton
     // for the final store (retail reloads it).
-    CMenuBattleCommu::sInstance->mField90 = 6;
+    CMenuBattleCommu::sInstance->mState = CMenuBattleCommu::BATTLE_COMMU_BRIGHT_OUT;
     playUISound(0x3f);
 }
 
@@ -492,7 +492,7 @@ void battleCommuDisableAnims() {
 // word is set.
 bool CMenuBattleCommu::isActive() {
     bool ret = false;
-    if (sInstance != nullptr && sInstance->mField90 != 0) {
+    if (sInstance != nullptr && sInstance->mState != BATTLE_COMMU_HIDDEN) {
         ret = true;
     }
     return ret;
@@ -696,15 +696,15 @@ void CMenuBattleCommu::show() {
     }
 
     // Enable the entry animation and move to state 1.
-    mLayout->SetAnimationEnable(mField7C, false);
-    mLayout->SetAnimationEnable(mField80, false);
-    mLayout->SetAnimationEnable(mField84, false);
-    mLayout->SetAnimationEnable(mField88, false);
-    mLayout->SetAnimationEnable(mField8C, false);
-    mLayout->SetAnimationEnable(mField78, true);
-    mField78->SetFrame(0.0f);
+    mLayout->SetAnimationEnable(mAnimRippleIn, false);
+    mLayout->SetAnimationEnable(mAnimRippleLoop, false);
+    mLayout->SetAnimationEnable(mAnimRippleOut, false);
+    mLayout->SetAnimationEnable(mAnimOut, false);
+    mLayout->SetAnimationEnable(mAnimBrightOut, false);
+    mLayout->SetAnimationEnable(mAnimIn, true);
+    mAnimIn->SetFrame(0.0f);
     playUISound(0x60);
-    mField90 = 1;
+    mState = BATTLE_COMMU_IN;
 }
 
 // ---------------------------------------------------------------------------
@@ -712,8 +712,8 @@ void CMenuBattleCommu::show() {
 // state 4 unless the player is in a special battle state (1,2,3,4,7,8) that
 // keeps the commu up.
 // ---------------------------------------------------------------------------
-void CMenuBattleCommu::advanceAnim80() {
-    if (advanceAnimTransform(mField80, 1.0f) == 0) {
+void CMenuBattleCommu::stepRippleLoop() {
+    if (advanceAnimTransform(mAnimRippleLoop, 1.0f) == 0) {
         return;
     }
 
@@ -737,24 +737,24 @@ void CMenuBattleCommu::advanceAnim80() {
                 return;
             }
             // Normal path: switch to the state-4 animation set.
-            mLayout->SetAnimationEnable(mField88, false);
-            mLayout->SetAnimationEnable(mField8C, false);
-            mLayout->SetAnimationEnable(mField78, false);
-            mLayout->SetAnimationEnable(mField7C, false);
-            mLayout->SetAnimationEnable(mField80, false);
-            mLayout->SetAnimationEnable(mField84, true);
-            mField84->SetFrame(0.0f);
-            mField90 = 4;
+            mLayout->SetAnimationEnable(mAnimOut, false);
+            mLayout->SetAnimationEnable(mAnimBrightOut, false);
+            mLayout->SetAnimationEnable(mAnimIn, false);
+            mLayout->SetAnimationEnable(mAnimRippleIn, false);
+            mLayout->SetAnimationEnable(mAnimRippleLoop, false);
+            mLayout->SetAnimationEnable(mAnimRippleOut, true);
+            mAnimRippleOut->SetFrame(0.0f);
+            mState = BATTLE_COMMU_RIPPLE_OUT;
             return;
         }
     }
     // No valid actor (or not in battle): same transition.
-    mLayout->SetAnimationEnable(mField88, false);
-    mLayout->SetAnimationEnable(mField8C, false);
-    mLayout->SetAnimationEnable(mField78, false);
-    mLayout->SetAnimationEnable(mField7C, false);
-    mLayout->SetAnimationEnable(mField80, false);
-    mLayout->SetAnimationEnable(mField84, true);
-    mField84->SetFrame(0.0f);
-    mField90 = 4;
+    mLayout->SetAnimationEnable(mAnimOut, false);
+    mLayout->SetAnimationEnable(mAnimBrightOut, false);
+    mLayout->SetAnimationEnable(mAnimIn, false);
+    mLayout->SetAnimationEnable(mAnimRippleIn, false);
+    mLayout->SetAnimationEnable(mAnimRippleLoop, false);
+    mLayout->SetAnimationEnable(mAnimRippleOut, true);
+    mAnimRippleOut->SetFrame(0.0f);
+    mState = BATTLE_COMMU_RIPPLE_OUT;
 }

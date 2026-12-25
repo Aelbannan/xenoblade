@@ -88,12 +88,9 @@ struct CQuestLogPadData {
     u32 mTurboPressButtonFlags; // +0x104
 };
 
-// BgTex_Acquire_3C14: CBgTex member (kyoshin/CBgTex.hpp)
-// CTitleAHelp::CTitleAHelp_load() is declared in kyoshin/CTitleAHelp.hpp.
 // Embedded widgets are torn down through their owning helpers above.
 
 // Widget teardown helpers called by Term (retail unmangled names).
-// BgTex_Release_3D9C: CBgTex member (kyoshin/CBgTex.hpp)
 
 // Term tail helpers.
 
@@ -109,9 +106,6 @@ struct CQuestLogPadData {
 // Widget/base helpers with retail-unmangled names (US retail strips these
 // member manglings) - C linkage so calls bind the literal retail symbols.
 // Queries return int so callers compare with cmpwi directly.
-// BgTex_IsLoaded_3E34: CBgTex member (kyoshin/CBgTex.hpp)
-// BgTex_Tick_3D54: CBgTex member (kyoshin/CBgTex.hpp)
-// BgTex_Draw_3D7C: CBgTex member (kyoshin/CBgTex.hpp)
 
 // CfGameManager helpers (retail pre-mangled names).
 // setPresentationFlag: canonical cf::CfGameManager::setPresentationFlag(bool).

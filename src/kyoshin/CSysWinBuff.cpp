@@ -107,7 +107,7 @@ void CSysWinBuff::Move() {
         }
         break;
     case SYS_WIN_BUFF_STATE_WAIT_ACTIVE:
-        if (mSysWin.isActive()) {
+        if (mSysWin.isIdle()) {
             mFlagB8 = SYS_WIN_BUFF_STATE_WAIT_CONFIRM;
         }
         break;
@@ -123,7 +123,7 @@ void CSysWinBuff::Move() {
         break;
     }
     case SYS_WIN_BUFF_STATE_CLOSING:
-        if (mSysWin.isActive()) {
+        if (mSysWin.isIdle()) {
             mIsBlocking = 0;
             mRemoveRequest = 1;
         }

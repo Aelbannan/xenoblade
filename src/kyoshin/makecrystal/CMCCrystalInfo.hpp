@@ -43,49 +43,61 @@ public:
     void StepState();
     void DrawLayout(nw4r::lyt::DrawInfo* drawInfo);
     void Teardown();
-    void OpenFromClosed();
-    void PlayOutro();
-    void PlayAnim4();
-    void PlayAnim3A();
-    void PlayAnim3B();
+    void Open();
+    void Close();
+    void PlayOut();
+    void PlayBox();
+    void PlayBoxBack();
     void ShowItem(u16 arg4, CItemData* item);
     void FillSlot(u8 idxBase, u16 skillId, u16 value, u8 dimmed);
     void ClearSlots();
     nw4r::math::VEC3 GetListPanePos(u32 paneIdx);
-    void StepIntro();
-    void StepMain();
-    void RewindMain();
-    void RewindIntro();
-    void StepAnim4();
-    void StepAnim3();
-    void RewindAnim3();
+    void StepIn();
+    void StepInfoIn();
+    void StepInfoOut();
+    void StepInBack();
+    void StepOut();
+    void StepBox();
+    void StepBoxBack();
     CrystalItemBuf BuildItemBuf(u16 data, CItemData* item);
     void ShowSlots(u16 arg2, CItemData* item);
     void ClearTexts();
-    void BindIntro();
-    void BindMain();
-    void BindAnim3();
-    void BindAnim4();
+    void BindInAnim();
+    void BindInfoAnim();
+    void BindBoxAnim();
+    void BindOutAnim();
 
     /* 0x00 */ // IWorkEvent base (vptr)
     /* 0x04 */ CLayoutRegion mMemRegion1;
-    /* 0x14 */ CLayoutRegion mMemRegion2;
-    /* 0x24 */ CFileHandle* mFileHandle1;
-    /* 0x28 */ CFileHandle* mFileHandle2;
+    /* 0x14 */ CLayoutRegion mMemRegion2; // icon archive
+    /* 0x24 */ CFileHandle* mFileHandle1; // menu/jp/McCrystalInfo.arc
+    /* 0x28 */ CFileHandle* mFileHandle2; // menu/jp/tpl/CrystalIcon.arc
     /* 0x2C */ nw4r::lyt::ArcResourceAccessor* mArcResAccessor;
-    /* 0x30 */ nw4r::lyt::ArcResourceAccessor* mIconArcResAccessor; // CrystalIcon.arc
+    /* 0x30 */ nw4r::lyt::ArcResourceAccessor* mIconArcResAccessor;
     /* 0x34 */ nw4r::lyt::Layout* mLayout;
-    /* 0x38 */ nw4r::lyt::AnimTransform* mAnimTransform1;
-    /* 0x3C */ nw4r::lyt::AnimTransform* mAnimTransform2;
-    /* 0x40 */ nw4r::lyt::AnimTransform* mAnimTransform3;
-    /* 0x44 */ nw4r::lyt::AnimTransform* mAnimTransform4;
-    /* 0x48 */ u8 mEnabled;                // Set when layout is ready; gates proc/draw
-    /* 0x4C */ s32 mState;                 // State (0=inactive, 1/2/4-8=active steps)
-    /* 0x50 */ u8 mIsActive;               // Active flag; set when layout initialised
-    int isActive() const;
-    /* 0x51 */ u8 mField51;                // Cleared when state transitions from 0->1
+    /* 0x38 */ nw4r::lyt::AnimTransform* mAnimIn; // "_in"
+    /* 0x3C */ nw4r::lyt::AnimTransform* mAnimInfoIn; // "_info_in"
+    /* 0x40 */ nw4r::lyt::AnimTransform* mAnimBox; // "_box"
+    /* 0x44 */ nw4r::lyt::AnimTransform* mAnimOut; // "_out"
+    /* 0x48 */ u8 mLoaded;
+    /* 0x4C */ s32 mState; // a State
+    /* 0x50 */ u8 mReady;
+    /* 0x51 */ u8 mIdle; // no animation runs
+    int isReady() const;
     /* 0x52 */ s16 mUnk52[4];              // not touched by this class's code (copied by
     /* 0x5A */ s16 mUnk5A[4];              // CMCCrystalBox's implicit assignment)
+    // Named after the animation that runs (name-guess).
+    enum State {
+        CRYSTAL_INFO_CLOSED = 0,
+        CRYSTAL_INFO_IN = 1,
+        CRYSTAL_INFO_INFO_IN = 2,
+        CRYSTAL_INFO_OPEN = 3,
+        CRYSTAL_INFO_INFO_OUT = 4,
+        CRYSTAL_INFO_IN_BACK = 5,
+        CRYSTAL_INFO_OUT = 6,
+        CRYSTAL_INFO_BOX = 7,
+        CRYSTAL_INFO_BOX_BACK = 8
+    };
 };
 
 namespace nw4r { namespace lyt { class DrawInfo; } }

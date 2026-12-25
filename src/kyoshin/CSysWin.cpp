@@ -101,7 +101,7 @@ int CSysWin::isReady() { return mReady; }
 
 int CSysWin::isOpened() { return mOpened; }
 
-int CSysWin::isActive() { return mActive; }
+int CSysWin::isIdle() { return mActive; }
 
 // Open the window (only when idle): mark phase 1 and
 // play the opening UI sound.

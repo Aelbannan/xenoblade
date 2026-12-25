@@ -49,8 +49,8 @@ public:
     // IScnRender at +0x70 (size 0x04)
     CScn* mScene; // 0x74
     CLayoutRegion mMemRegion; // 0x78 (size 0x10)
-    nw4r::lyt::AnimTransform* mAnim1; // 0x88
-    nw4r::lyt::AnimTransform* mAnim2; // 0x8C
+    nw4r::lyt::AnimTransform* mAnimIn; // 0x88
+    nw4r::lyt::AnimTransform* mAnimKizunaIn; // 0x8C
     nw4r::lyt::AnimTransform* mActiveAnim; // 0x90
     CMenuUpdateEntry mEntries[8]; // 0x94 - 0x113 (queued requests)
     CMenuUpdateEntry mCurrent; // 0x114: request being shown
@@ -74,7 +74,7 @@ public:
 
     // Accessors
     void setField67(u8 val) { mIsBlocking = val; }
-    int getField64() { return mRemoveRequest; }  // int: retail callers test with a bare cmpwi
+    int isRemoveRequested() { return mRemoveRequest; }  // int: retail callers test with a bare cmpwi
     void setField64(u8 val) { mRemoveRequest = val; }
 };
 

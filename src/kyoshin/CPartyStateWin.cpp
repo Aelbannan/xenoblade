@@ -73,7 +73,7 @@ void CPartyStateWin::OpenWindow() {
     mtl::MemManager::setOptimalAlloc(true);
 
     mTitleHelp = CTitleAHelp(BdatTouchStringCell("MNU_party", "name", 1), 0x10);
-    mTitleHelp.CTitleAHelp_load();
+    mTitleHelp.load();
 
     mModelDisp = CModelDisp(mScene);
     mModelDisp.initPoseSlots();
@@ -165,13 +165,13 @@ void CPartyStateWin::FrameStep() {
     case PARTY_STATE_EQUIP_PREV: StateEquipPrev(); break;
     case PARTY_STATE_EQUIP_REFRESH: StateEquipRefresh(); break;
     case PARTY_STATE_WAIT_SYSWIN:
-        if (mSysWin.isActive() != 0) {
+        if (mSysWin.isIdle() != 0) {
             field_6BE4 = PARTY_STATE_SHORTCUT_OPEN;
         }
         break;
     case PARTY_STATE_SHORTCUT_OPEN: StateShortcutOpen(); break;
     case PARTY_STATE_WAIT_SHORTCUT:
-        if (mSysWin.isActive() != 0) {
+        if (mSysWin.isIdle() != 0) {
             field_6BE4 = PARTY_STATE_EQUIP_INPUT;
         }
         break;
@@ -231,7 +231,7 @@ int CPartyStateWin::QueryMenuClose() {
 void CPartyStateWin::StateOpen() {
     if (mTitleHelp.isInitialized() &&
         mPartyState.isPartySettled()) {
-        mTitleHelp.func_801C412C();
+        mTitleHelp.beginOpen();
         setupPartySelect(&mPartyState);
         mModelDisp.startFadeOut();
         field_6BE4 = PARTY_STATE_GATE_OPEN;
@@ -244,7 +244,7 @@ void CPartyStateWin::StateOpen() {
 // Menu-open gate: when the title help is idle, the party state is settled and
 // the model display is ready, arm the window (state 0x2).
 void CPartyStateWin::StateGateOpen() {
-    if (mTitleHelp.func_801C4124() &&
+    if (mTitleHelp.isIdle() &&
         mPartyState.isPartyIdle() &&
         mModelDisp.getDoneFlag()) {
         field_6BE4 = PARTY_STATE_PARTY_INPUT;
@@ -328,7 +328,7 @@ void CPartyStateWin::StatePartyInput() {
 // display are all idle, run the party-state sub-step (with the announce
 // sound when it advances) and latch the 0x6BE5 flag.
 void CPartyStateWin::StateSettle() {
-    if (mTitleHelp.func_801C4124() &&
+    if (mTitleHelp.isIdle() &&
         mPartyState.isPartyIdle() &&
         mModelDisp.getDoneFlag()) {
         if (field_6BE5 == 0) {
@@ -347,7 +347,7 @@ void CPartyStateWin::StateSettle() {
 // refresh the equip display slot and the equip-change category) and arm
 // state 0x5.
 void CPartyStateWin::StateRefresh() {
-    if (mTitleHelp.func_801C4124() &&
+    if (mTitleHelp.isIdle() &&
         mPartyState.isPartyIdle() &&
         mModelDisp.getDoneFlag() &&
         mEquipChange.IsReady() &&
@@ -370,7 +370,7 @@ void CPartyStateWin::StateRefresh() {
 // Gate: when the help sub-object is idle and the +0x4150 window accepts
 // input, raise the +0x6BE4 state byte to 7.
 void CPartyStateWin::StateGateEquip() {
-    if (mTitleHelp.func_801C4124() && mEquipChange.IsIdle())
+    if (mTitleHelp.isIdle() && mEquipChange.IsIdle())
         field_6BE4 = PARTY_STATE_EQUIP_INPUT;
 }
 
@@ -644,7 +644,7 @@ void CPartyStateWin::StateEquipInput() {
 // equip-change states are settled, rebuild the window (reload the string
 // pool names, refresh all sub-objects) and arm state 0x9.
 void CPartyStateWin::StateRebuild() {
-    if (mTitleHelp.func_801C4124() &&
+    if (mTitleHelp.isIdle() &&
         mModelDispEquip.GetState20() &&
         mEquipChange.IsIdle()) {
         mModelDispEquip.ResetDisplay();
@@ -660,7 +660,7 @@ void CPartyStateWin::StateRebuild() {
 
 // us-801fd2c8 | CPartyStateWin::StateGateReopen (same body as CPartyStateWin::StateGateOpen)
 void CPartyStateWin::StateGateReopen() {
-    if (mTitleHelp.func_801C4124() &&
+    if (mTitleHelp.isIdle() &&
         mPartyState.isPartyIdle() &&
         mModelDisp.getDoneFlag()) {
         field_6BE4 = PARTY_STATE_PARTY_INPUT;

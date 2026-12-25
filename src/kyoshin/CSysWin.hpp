@@ -22,7 +22,7 @@ public:
 
     int isReady();      // +0x28
     int isOpened();     // +0x34
-    int isActive();     // +0x36
+    int isIdle();     // +0x36
 
     void dispatchPhase();
     void drawLayout(nw4r::lyt::DrawInfo* drawInfo);

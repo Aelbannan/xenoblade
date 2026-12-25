@@ -185,7 +185,7 @@ int COption::getSecondConfirm() { return mSecondConfirm; }
 void COption::cursorUp() {
     if ((mState == OPTION_STATE_ACTIVE || mState == OPTION_STATE_CONFIG_DIALOG) && mConfirmGate == 0) {
         if (mSysWin.isOpened()) {
-            if (mSysWin.isActive()) {
+            if (mSysWin.isIdle()) {
                 mDialogChoice--;
                 if (mDialogChoice < 0) {
                     mDialogChoice = 1;
@@ -214,7 +214,7 @@ void COption::cursorUp() {
 void COption::cursorDown() {
     if ((mState == OPTION_STATE_ACTIVE || mState == OPTION_STATE_CONFIG_DIALOG) && mConfirmGate == 0) {
         if (mSysWin.isOpened()) {
-            if (mSysWin.isActive()) {
+            if (mSysWin.isIdle()) {
                 mDialogChoice++;
                 if (mDialogChoice >= 2) {
                     mDialogChoice = 0;
@@ -312,7 +312,7 @@ void COption::confirmSelection() {
 void COption::handleLeft() {
     if ((mState == OPTION_STATE_ACTIVE || mState == OPTION_STATE_CONFIG_DIALOG) && mConfirmGate == 0) {
         if (mSysWin.isOpened()) {
-            if (mSysWin.isActive()) {
+            if (mSysWin.isIdle()) {
                 mState = mState == OPTION_STATE_ACTIVE ? OPTION_STATE_SYNC_CONFIG : OPTION_STATE_APPLY_CONFIG;
                 mLiveFlag = 0;
                 mSysWin.advancePhase3();
@@ -343,7 +343,7 @@ void COption::handleLeft() {
 void COption::handleRightAccept(int accept) {
     if ((mState == OPTION_STATE_ACTIVE || mState == OPTION_STATE_CONFIG_DIALOG) && mConfirmGate == 0) {
         if (mSysWin.isOpened()) {
-            if (mSysWin.isActive() && accept == 0) {
+            if (mSysWin.isIdle() && accept == 0) {
                 mState = mState == OPTION_STATE_ACTIVE ? OPTION_STATE_SYNC_CONFIG : OPTION_STATE_APPLY_CONFIG;
                 mLiveFlag = 0;
                 mDialogChoice = 1;
@@ -437,7 +437,7 @@ void COption::advanceState5To0() {
 }
 
 void COption::advanceState6To3() {
-    if (mSysWin.isActive()) {
+    if (mSysWin.isIdle()) {
         mState = OPTION_STATE_ACTIVE;
         mLiveFlag = 1;
         mCur78.SetVisible(0);
@@ -472,7 +472,7 @@ void COption::tickConfigSync() {
             mSyncState = 2;
         }
     } else if (mSyncState == 2) {
-        if (mSysWin.isActive()) {
+        if (mSysWin.isIdle()) {
             mState = OPTION_STATE_ACTIVE;
             mLiveFlag = 1;
             if (mDialogAccepted == 0) {
@@ -483,7 +483,7 @@ void COption::tickConfigSync() {
 }
 
 void COption::advanceState8To9() {
-    if (mSysWin.isActive()) {
+    if (mSysWin.isIdle()) {
         mState = OPTION_STATE_CONFIG_DIALOG;
         mLiveFlag = 1;
         mCur78.SetVisible(0);
@@ -493,7 +493,7 @@ void COption::advanceState8To9() {
 }
 
 void COption::advanceState10To3() {
-    if (mSysWin.isActive()) {
+    if (mSysWin.isIdle()) {
         mState = OPTION_STATE_ACTIVE;
         mLiveFlag = 1;
         if (mDialogChoice == 0) {

@@ -87,15 +87,11 @@ public:
 // `!= 0` as a plain cmpwi (no u8 mask) like retail. These names ARE the
 // retail linker symbols - do not rename or "fix" the mangled forms.
 
-// BgTex_Acquire_3C14: CBgTex member (kyoshin/CBgTex.hpp)
-// CTitleAHelp::CTitleAHelp_load() is declared in kyoshin/CTitleAHelp.hpp.
 
 // Load/anim hooks used by the phase gates (retail unmangled names).
-// BgTex_IsLoaded_3E34: CBgTex member (kyoshin/CBgTex.hpp)
 
 // cbRenderBefore gates / draw pipeline (retail verbatim names).
 namespace nw4r { namespace lyt { class DrawInfo; } }
-// BgTex_Draw_3D7C: CBgTex member (kyoshin/CBgTex.hpp)
 #include "kyoshin/cf/CfGameManagerData.hpp"
 
 // Input-handler callees (retail unmangled names). isClassicController keeps the
@@ -103,4 +99,3 @@ namespace nw4r { namespace lyt { class DrawInfo; } }
 // setPresentationFlag: canonical cf::CfGameManager::setPresentationFlag(bool).
 
 // Move()/phase-handler callees (retail unmangled names).
-// BgTex_Tick_3D54: CBgTex member (kyoshin/CBgTex.hpp)

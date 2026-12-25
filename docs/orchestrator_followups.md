@@ -8296,3 +8296,11 @@ Open:
 - Left without a name: CActParamAnim field44C/450/454, 4BC/4BD/4BF/4E0, fireBlendGate, chain head field_9 and field_B.
 - CfMapMineManager is finished (its constructor matched in batch 103).
 - UnkClass_8027AD70.* holds CChainActorPool. The file name changes in the file-move batch.
+
+## Batch 105 (2026-12-25, lane w2)
+
+- 591 members and methods in 42 menu classes have names. Evidence: layout and animation names in the loaders, bdat columns. Names taken only from behaviour are marked name-guess.
+- menu/code_80231950 is CArtsList and menu/code_80272AD8 is CPlayAwardList: RTTI, memory region and archive have these names. The file names follow CItemBoxInfo.cpp and are not in retail.
+- CSysWin::isActive returned 1 when no window animation runs: now isIdle. CMenuArtsSelect::shouldStayOpen returned 1 to close: now shouldClose.
+- Eight accessors of CArtsInfo are deleted: no symbol in any region and no caller.
+- Placeholders left for lack of evidence: CMenuArtsSelect unk288 and unk32C, CArtsList 0x2A4 and 0x2A5, MenuEnemyPanel unk08 and unk10, CMCEffUpPrm unk4, CMCCrystalBox unk2CF and unk2D2, CMCCrystalInfo mUnk52 and mUnk5A.

@@ -23,13 +23,13 @@
 // set up by the compiler; the members initialise in declaration order.
 // ---------------------------------------------------------------------------
 CMenuZeal::CMenuZeal(CScn* scene, int a3, float f1)
-    : mScn(scene), mLayout1(nullptr), mAnim1(nullptr), mAnim2(nullptr),
-      mAnim3(nullptr), mAnim4(nullptr), mLayout2(nullptr), mAnim5(nullptr),
-      mAnim6(nullptr), mAnim7(nullptr), mAnim8(nullptr), mLayout3(nullptr),
-      mAnim9(nullptr), mField_94(100.0f), mField_98(0.0f), mField_9C(0.0f),
-      mField_A0(0), mField_A1(0), mField_B8(a3), mField_BC(1), mField_BD(1),
-      mField_BE(0), mField_BF(0), mField_C0(0.0f), mField_C4(1) {
-    mField_B4 = 5.0f * f1;
+    : mScn(scene), mGaugeLayout(nullptr), mGaugeAnimIn(nullptr), mGaugeAnimGo(nullptr),
+      mGaugeAnimVeryGood(nullptr), mGaugeAnimOut(nullptr), mPointerLayout(nullptr), mPointerAnimIn(nullptr),
+      mPointerAnimGo(nullptr), mPointerAnimVeryGood(nullptr), mPointerAnimOut(nullptr), mHitLayout(nullptr),
+      mHitAnimGlowIn(nullptr), mButtonTimer(100.0f), mFrame(0.0f), mEffectTimer(0.0f),
+      mDrawHit(0), mPressed(0), mKind(a3), mPointerActive(1), mVisible(1),
+      mWaitEffect(0), mReplaced(0), mResultTimer(0.0f), mState(ZEAL_IN) {
+    mSpeed = 5.0f * f1;
 }
 
 // ---------------------------------------------------------------------------
@@ -44,47 +44,47 @@ void CMenuZeal::Init() {
     {
         CLayoutRegionScope regionGuard(&mLayoutMem);
 
-        buildLayout(&mLayout1, CUICfManager_getArcResourceAccessor(),
+        buildLayout(&mGaugeLayout, CUICfManager_getArcResourceAccessor(),
                     "mf71_battle90_chance_gage.brlyt");
-        bindLayoutAnimTransform(mLayout1, &mAnim1, CUICfManager_getArcResourceAccessor(),
+        bindLayoutAnimTransform(mGaugeLayout, &mGaugeAnimIn, CUICfManager_getArcResourceAccessor(),
                                 "mf71_battle90_chance_gage_in.brlan");
-        bindLayoutAnimTransform(mLayout1, &mAnim2, CUICfManager_getArcResourceAccessor(),
+        bindLayoutAnimTransform(mGaugeLayout, &mGaugeAnimGo, CUICfManager_getArcResourceAccessor(),
                                 "mf71_battle90_chance_gage_go.brlan");
-        bindLayoutAnimTransform(mLayout1, &mAnim3, CUICfManager_getArcResourceAccessor(),
+        bindLayoutAnimTransform(mGaugeLayout, &mGaugeAnimVeryGood, CUICfManager_getArcResourceAccessor(),
                                 "mf71_battle90_chance_gage_verrygood.brlan");
-        bindLayoutAnimTransform(mLayout1, &mAnim4, CUICfManager_getArcResourceAccessor(),
+        bindLayoutAnimTransform(mGaugeLayout, &mGaugeAnimOut, CUICfManager_getArcResourceAccessor(),
                                 "mf71_battle90_chance_gage_out.brlan");
-        mLayout1->SetAnimationEnable(mAnim2, false);
-        mLayout1->SetAnimationEnable(mAnim3, false);
-        mLayout1->SetAnimationEnable(mAnim4, false);
-        mLayout1->SetAnimationEnable(mAnim1, true);
-        mAnim1->SetFrame(0.0f);
-        mLayout1->Animate(0);
+        mGaugeLayout->SetAnimationEnable(mGaugeAnimGo, false);
+        mGaugeLayout->SetAnimationEnable(mGaugeAnimVeryGood, false);
+        mGaugeLayout->SetAnimationEnable(mGaugeAnimOut, false);
+        mGaugeLayout->SetAnimationEnable(mGaugeAnimIn, true);
+        mGaugeAnimIn->SetFrame(0.0f);
+        mGaugeLayout->Animate(0);
 
-        buildLayout(&mLayout2, CUICfManager_getArcResourceAccessor(),
+        buildLayout(&mPointerLayout, CUICfManager_getArcResourceAccessor(),
                     "mf71_battle92_chance_pointer.brlyt");
-        bindLayoutAnimTransform(mLayout2, &mAnim5, CUICfManager_getArcResourceAccessor(),
+        bindLayoutAnimTransform(mPointerLayout, &mPointerAnimIn, CUICfManager_getArcResourceAccessor(),
                                 "mf71_battle92_chance_pointer_in.brlan");
-        bindLayoutAnimTransform(mLayout2, &mAnim6, CUICfManager_getArcResourceAccessor(),
+        bindLayoutAnimTransform(mPointerLayout, &mPointerAnimGo, CUICfManager_getArcResourceAccessor(),
                                 "mf71_battle92_chance_pointer_go.brlan");
-        bindLayoutAnimTransform(mLayout2, &mAnim7, CUICfManager_getArcResourceAccessor(),
+        bindLayoutAnimTransform(mPointerLayout, &mPointerAnimVeryGood, CUICfManager_getArcResourceAccessor(),
                                 "mf71_battle92_chance_pointer_verrygood.brlan");
-        bindLayoutAnimTransform(mLayout2, &mAnim8, CUICfManager_getArcResourceAccessor(),
+        bindLayoutAnimTransform(mPointerLayout, &mPointerAnimOut, CUICfManager_getArcResourceAccessor(),
                                 "mf71_battle92_chance_pointer_out.brlan");
-        mLayout2->SetAnimationEnable(mAnim6, false);
-        mLayout2->SetAnimationEnable(mAnim7, false);
-        mLayout2->SetAnimationEnable(mAnim8, false);
-        mLayout2->SetAnimationEnable(mAnim5, true);
-        mAnim5->SetFrame(0.0f);
-        mLayout2->Animate(0);
+        mPointerLayout->SetAnimationEnable(mPointerAnimGo, false);
+        mPointerLayout->SetAnimationEnable(mPointerAnimVeryGood, false);
+        mPointerLayout->SetAnimationEnable(mPointerAnimOut, false);
+        mPointerLayout->SetAnimationEnable(mPointerAnimIn, true);
+        mPointerAnimIn->SetFrame(0.0f);
+        mPointerLayout->Animate(0);
 
-        buildLayout(&mLayout3, CUICfManager_getArcResourceAccessor(),
+        buildLayout(&mHitLayout, CUICfManager_getArcResourceAccessor(),
                     "mf71_battle91_chance_hit.brlyt");
-        bindLayoutAnimTransform(mLayout3, &mAnim9, CUICfManager_getArcResourceAccessor(),
+        bindLayoutAnimTransform(mHitLayout, &mHitAnimGlowIn, CUICfManager_getArcResourceAccessor(),
                                 "mf71_battle91_chance_hit_glow_in.brlan");
-        mLayout3->SetAnimationEnable(mAnim9, true);
-        mAnim9->SetFrame(0.0f);
-        mLayout3->Animate(0);
+        mHitLayout->SetAnimationEnable(mHitAnimGlowIn, true);
+        mHitAnimGlowIn->SetFrame(0.0f);
+        mHitLayout->Animate(0);
         mLayoutMem.validateHeap();
 
         const char* buttonName = cf::CfGameManager::isClassicController(-1)
@@ -93,7 +93,7 @@ void CMenuZeal::Init() {
         TPLPalette* buttonTex = static_cast<TPLPalette*>(
             CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, buttonName, 0));
         if (buttonTex != 0) {
-            PaneSetTexPaletteByName(mLayout1, "pic_button_r", buttonTex);
+            PaneSetTexPaletteByName(mGaugeLayout, "pic_button_r", buttonTex);
         }
 
         const char* glowName = cf::CfGameManager::isClassicController(-1)
@@ -102,14 +102,14 @@ void CMenuZeal::Init() {
         void* glowTex = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, glowName, 0);
         if (glowTex != 0) {
             TPLPalette* pal = static_cast<TPLPalette*>(glowTex);
-            PaneSetTexPaletteByName(mLayout3, "pic_line_r00", pal);
-            PaneSetTexPaletteByName(mLayout3, "pic_line_r01", pal);
+            PaneSetTexPaletteByName(mHitLayout, "pic_line_r00", pal);
+            PaneSetTexPaletteByName(mHitLayout, "pic_line_r01", pal);
         }
     }
 
     mScn->addRenderCB(static_cast<IScnRender*>(this), 0xA, 0);
     playUISound(0xa8);
-    mField_98 = 0.0f;
+    mFrame = 0.0f;
 }
 
 // ---------------------------------------------------------------------------
@@ -121,21 +121,21 @@ void CMenuZeal::Term() {
 
     mScn->removeRenderCB(this);
 
-    if (mLayout1 != 0) {
-        delete mLayout1;
-        mLayout1 = 0;
+    if (mGaugeLayout != 0) {
+        delete mGaugeLayout;
+        mGaugeLayout = 0;
     }
-    if (mLayout2 != 0) {
-        delete mLayout2;
-        mLayout2 = 0;
+    if (mPointerLayout != 0) {
+        delete mPointerLayout;
+        mPointerLayout = 0;
     }
-    if (mLayout3 != 0) {
-        delete mLayout3;
-        mLayout3 = 0;
+    if (mHitLayout != 0) {
+        delete mHitLayout;
+        mHitLayout = 0;
     }
 
     mLayoutMem.deleteRegion();
-    if (mField_BF == 0) {
+    if (mReplaced == 0) {
         sInstance = 0;
     }
 }
@@ -158,117 +158,117 @@ void CMenuZeal::Move() {
     if (cf::CfGameManager::isSceneLoading())
         return;
 
-    if (mField_9C) {
-        mField_9C -= gmScene->getFrameDelta();
-        if (mField_9C <= 0.0f) {
-            mField_9C = 0.0f;
+    if (mEffectTimer) {
+        mEffectTimer -= gmScene->getFrameDelta();
+        if (mEffectTimer <= 0.0f) {
+            mEffectTimer = 0.0f;
             playUISound(0x96);
         }
     }
 
-    if (mField_BE != 0) {
-        if (mField_9C == 0.0f) {
+    if (mWaitEffect != 0) {
+        if (mEffectTimer == 0.0f) {
             mRemoveRequest = 1;
         }
-        mField_BD = 0;
+        mVisible = 0;
         return;
     }
 
-    mField_98 += getAnimSpeed();
-    if (mField_94 < 100.0f && mField_94 < 50.0f) {
-        mField_94 += getAnimSpeed();
-        if (mField_94 >= 45.0f) {
+    mFrame += getAnimSpeed();
+    if (mButtonTimer < 100.0f && mButtonTimer < 50.0f) {
+        mButtonTimer += getAnimSpeed();
+        if (mButtonTimer >= 45.0f) {
             const char* texName = cf::CfGameManager::isClassicController(-1)
                                       ? "mf71_btl90_chn_btn_c01.tpl"
                                       : "mf71_btl90_chn_btn_r01.tpl";
             TPLPalette* tex = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, texName, 0));
             if (tex != 0) {
-                PaneSetTexPaletteByName(mLayout1, "pic_button_r", tex);
+                PaneSetTexPaletteByName(mGaugeLayout, "pic_button_r", tex);
             }
-            mField_94 = 50.0f;
+            mButtonTimer = 50.0f;
         }
     }
 
-    switch (mField_C4) {
-    case 1: {
-        u32 gaugeDone = advanceAnimTransform(mAnim1, 1.0f);
+    switch (mState) {
+    case ZEAL_IN: {
+        u32 gaugeDone = advanceAnimTransform(mGaugeAnimIn, 1.0f);
         u32 pointerDone;
-        if (mField_BC != 0) {
-            pointerDone = advanceAnimTransform(mAnim5, 1.0f);
+        if (mPointerActive != 0) {
+            pointerDone = advanceAnimTransform(mPointerAnimIn, 1.0f);
         } else {
             pointerDone = 1;
         }
         if (gaugeDone != 0 && pointerDone != 0) {
-            mLayout1->SetAnimationEnable(mAnim3, false);
-            mLayout1->SetAnimationEnable(mAnim4, false);
-            mLayout1->SetAnimationEnable(mAnim1, false);
-            mLayout1->SetAnimationEnable(mAnim2, true);
-            if (mField_BC != 0) {
-                mLayout2->SetAnimationEnable(mAnim7, false);
-                mLayout2->SetAnimationEnable(mAnim8, false);
-                mLayout2->SetAnimationEnable(mAnim5, false);
-                mLayout2->SetAnimationEnable(mAnim6, true);
+            mGaugeLayout->SetAnimationEnable(mGaugeAnimVeryGood, false);
+            mGaugeLayout->SetAnimationEnable(mGaugeAnimOut, false);
+            mGaugeLayout->SetAnimationEnable(mGaugeAnimIn, false);
+            mGaugeLayout->SetAnimationEnable(mGaugeAnimGo, true);
+            if (mPointerActive != 0) {
+                mPointerLayout->SetAnimationEnable(mPointerAnimVeryGood, false);
+                mPointerLayout->SetAnimationEnable(mPointerAnimOut, false);
+                mPointerLayout->SetAnimationEnable(mPointerAnimIn, false);
+                mPointerLayout->SetAnimationEnable(mPointerAnimGo, true);
             }
-            mField_C4 = 2;
+            mState = ZEAL_GO;
         }
         break;
     }
-    case 2: {
-        u32 gaugeDone = advanceAnimTransform(mAnim2, getAnimSpeed());
+    case ZEAL_GO: {
+        u32 gaugeDone = advanceAnimTransform(mGaugeAnimGo, getAnimSpeed());
         u32 pointerDone;
-        if (mField_BC != 0) {
-            pointerDone = advanceAnimTransform(mAnim6, getAnimSpeed());
+        if (mPointerActive != 0) {
+            pointerDone = advanceAnimTransform(mPointerAnimGo, getAnimSpeed());
         } else {
             pointerDone = 1;
         }
         if (gaugeDone != 0 && pointerDone != 0) {
-            mLayout1->SetAnimationEnable(mAnim4, false);
-            mLayout1->SetAnimationEnable(mAnim1, false);
-            mLayout1->SetAnimationEnable(mAnim2, false);
-            mLayout1->SetAnimationEnable(mAnim3, true);
-            if (mField_BC != 0) {
-                mLayout2->SetAnimationEnable(mAnim8, false);
-                mLayout2->SetAnimationEnable(mAnim5, false);
-                mLayout2->SetAnimationEnable(mAnim6, false);
-                mLayout2->SetAnimationEnable(mAnim7, true);
+            mGaugeLayout->SetAnimationEnable(mGaugeAnimOut, false);
+            mGaugeLayout->SetAnimationEnable(mGaugeAnimIn, false);
+            mGaugeLayout->SetAnimationEnable(mGaugeAnimGo, false);
+            mGaugeLayout->SetAnimationEnable(mGaugeAnimVeryGood, true);
+            if (mPointerActive != 0) {
+                mPointerLayout->SetAnimationEnable(mPointerAnimOut, false);
+                mPointerLayout->SetAnimationEnable(mPointerAnimIn, false);
+                mPointerLayout->SetAnimationEnable(mPointerAnimGo, false);
+                mPointerLayout->SetAnimationEnable(mPointerAnimVeryGood, true);
             }
-            mField_C4 = 3;
+            mState = ZEAL_VERY_GOOD;
         }
         break;
     }
-    case 3: {
-        u32 gaugeDone = advanceAnimTransform(mAnim3, getAnimSpeed());
+    case ZEAL_VERY_GOOD: {
+        u32 gaugeDone = advanceAnimTransform(mGaugeAnimVeryGood, getAnimSpeed());
         u32 pointerDone;
-        if (mField_BC != 0) {
-            pointerDone = advanceAnimTransform(mAnim7, getAnimSpeed());
+        if (mPointerActive != 0) {
+            pointerDone = advanceAnimTransform(mPointerAnimVeryGood, getAnimSpeed());
         } else {
             pointerDone = 1;
         }
         if (gaugeDone != 0 && pointerDone != 0) {
-            mLayout1->SetAnimationEnable(mAnim1, false);
-            mLayout1->SetAnimationEnable(mAnim2, false);
-            mLayout1->SetAnimationEnable(mAnim3, false);
-            mLayout1->SetAnimationEnable(mAnim4, true);
-            if (mField_BC != 0) {
-                mLayout2->SetAnimationEnable(mAnim5, false);
-                mLayout2->SetAnimationEnable(mAnim6, false);
-                mLayout2->SetAnimationEnable(mAnim7, false);
-                mLayout2->SetAnimationEnable(mAnim8, true);
+            mGaugeLayout->SetAnimationEnable(mGaugeAnimIn, false);
+            mGaugeLayout->SetAnimationEnable(mGaugeAnimGo, false);
+            mGaugeLayout->SetAnimationEnable(mGaugeAnimVeryGood, false);
+            mGaugeLayout->SetAnimationEnable(mGaugeAnimOut, true);
+            if (mPointerActive != 0) {
+                mPointerLayout->SetAnimationEnable(mPointerAnimIn, false);
+                mPointerLayout->SetAnimationEnable(mPointerAnimGo, false);
+                mPointerLayout->SetAnimationEnable(mPointerAnimVeryGood, false);
+                mPointerLayout->SetAnimationEnable(mPointerAnimOut, true);
             }
-            mField_C4 = 4;
+            mState = ZEAL_OUT;
         }
         break;
     }
-    case 4: {
-        u32 gaugeDone = advanceAnimTransform(mAnim4, getAnimSpeed());
+    case ZEAL_OUT: {
+        u32 gaugeDone = advanceAnimTransform(mGaugeAnimOut, getAnimSpeed());
         u32 pointerDone;
-        if (mField_BC != 0) {
-            pointerDone = advanceAnimTransform(mAnim8, getAnimSpeed());
+        if (mPointerActive != 0) {
+            pointerDone = advanceAnimTransform(mPointerAnimOut, getAnimSpeed());
         } else {
             pointerDone = 1;
         }
-        if (mField_BC == 0) {
-            nw4r::lyt::Pane* root = mLayout2->GetRootPane();
+        if (mPointerActive == 0) {
+            nw4r::lyt::Pane* root = mPointerLayout->GetRootPane();
             int alpha = root->GetAlpha() - 43;
             if ((s16)alpha < 0) {
                 alpha = 0;
@@ -276,46 +276,46 @@ void CMenuZeal::Move() {
             root->SetAlpha(alpha);
         }
         if (gaugeDone != 0 && pointerDone != 0) {
-            if (mField_9C) {
-                mField_BE = 1;
+            if (mEffectTimer) {
+                mWaitEffect = 1;
             } else {
                 mRemoveRequest = 1;
             }
         }
         break;
     }
-    case 6:
-        mField_C0 += 1.0f;
-        if (mField_C0 >= 6.0f) {
-            mLayout1->SetAnimationEnable(mAnim1, false);
-            mLayout1->SetAnimationEnable(mAnim2, false);
-            mLayout1->SetAnimationEnable(mAnim3, false);
-            mLayout1->SetAnimationEnable(mAnim4, true);
-            if (mField_BC != 0) {
-                mLayout2->SetAnimationEnable(mAnim5, false);
-                mLayout2->SetAnimationEnable(mAnim6, false);
-                mLayout2->SetAnimationEnable(mAnim7, false);
-                mLayout2->SetAnimationEnable(mAnim8, true);
+    case ZEAL_PRESSED:
+        mResultTimer += 1.0f;
+        if (mResultTimer >= 6.0f) {
+            mGaugeLayout->SetAnimationEnable(mGaugeAnimIn, false);
+            mGaugeLayout->SetAnimationEnable(mGaugeAnimGo, false);
+            mGaugeLayout->SetAnimationEnable(mGaugeAnimVeryGood, false);
+            mGaugeLayout->SetAnimationEnable(mGaugeAnimOut, true);
+            if (mPointerActive != 0) {
+                mPointerLayout->SetAnimationEnable(mPointerAnimIn, false);
+                mPointerLayout->SetAnimationEnable(mPointerAnimGo, false);
+                mPointerLayout->SetAnimationEnable(mPointerAnimVeryGood, false);
+                mPointerLayout->SetAnimationEnable(mPointerAnimOut, true);
             }
-            mField_C4 = 4;
+            mState = ZEAL_OUT;
         }
         break;
     }
 
-    mLayout1->Animate(0);
-    mLayout2->Animate(0);
-    if (mField_A0 != 0) {
-        if (advanceAnimTransform(mAnim9, 1.0f) != 0) {
-            mField_A0 = 0;
+    mGaugeLayout->Animate(0);
+    mPointerLayout->Animate(0);
+    if (mDrawHit != 0) {
+        if (advanceAnimTransform(mHitAnimGlowIn, 1.0f) != 0) {
+            mDrawHit = 0;
         }
     }
-    mLayout3->Animate(0);
+    mHitLayout->Animate(0);
 }
 
 // ---------------------------------------------------------------------------
 // cbRenderBefore: gate prefix (task busy / global bit 21 / scene active /
 // draw-enabled flag), then draw the layouts through a stack DrawInfo. The
-// third layout only draws when mField_A0 is set.
+// third layout only draws when mDrawHit is set.
 // ---------------------------------------------------------------------------
 void CMenuZeal::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
@@ -325,7 +325,7 @@ void CMenuZeal::cbRenderBefore(CScn*) {
     if (!isMenuEnabled()) {
         return;
     }
-    if (mField_BD == 0) {
+    if (mVisible == 0) {
         return;
     }
 
@@ -337,10 +337,10 @@ void CMenuZeal::cbRenderBefore(CScn*) {
         GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
         nw4r::lyt::DrawInfo drawInfo;
         SetWideLocAdjust(&drawInfo);
-        drawLayout(mLayout1, &drawInfo, 0, 1);
-        drawLayout(mLayout2, &drawInfo, 0, 1);
-        if (mField_A0 != 0) {
-            drawLayout(mLayout3, &drawInfo, 0, 1);
+        drawLayout(mGaugeLayout, &drawInfo, 0, 1);
+        drawLayout(mPointerLayout, &drawInfo, 0, 1);
+        if (mDrawHit != 0) {
+            drawLayout(mHitLayout, &drawInfo, 0, 1);
         }
     }
 }
@@ -359,11 +359,11 @@ CMenuZeal* CMenuZeal::create(CProcess* parent, CScn* scene, int a3, float f1) {
     if (existing != 0) {
         // Bitwise-OR the three gate flags into a local so MWCC keeps the
         // retail `lbz/or/or.` shape instead of short-circuiting to branches.
-        u8 flags = existing->mField_BE | existing->mRemoveRequest | existing->mField_A1;
+        u8 flags = existing->mWaitEffect | existing->mRemoveRequest | existing->mPressed;
         if (flags == 0) {
             return 0;
         }
-        existing->mField_BF = 1;
+        existing->mReplaced = 1;
     }
 
     CMenuZeal* menu = new (CWorkThreadSystem::getWorkMem()) CMenuZeal(scene, a3, f1);
@@ -384,10 +384,10 @@ CMenuZeal* GetZealObjPtr() { return CMenuZeal::sInstance; }
 // the fallback path plays sound 0xaa and returns 0.
 // ---------------------------------------------------------------------------
 int CMenuZeal::getZealResult() {
-    if (mField_A1 != 0) {
+    if (mPressed != 0) {
         return 0;
     }
-    mField_A0 = 1;
+    mDrawHit = 1;
 
     // Bind the second layout's animation colours: src1 = {ff,ff,ff,0} and
     // src2 = {ff,ff,ff,ff} s16 quads, filled descending (retail store order
@@ -404,9 +404,9 @@ int CMenuZeal::getZealResult() {
     quadP[2] = 0xff;
     quadP[1] = 0xff;
     quadP[0] = 0xff;
-    PaneMatSetTevColorsByName(mLayout2, "pic_pointer_def", (const GXColorS10*)quadP, (const GXColorS10*)quadQ);
+    PaneMatSetTevColorsByName(mPointerLayout, "pic_pointer_def", (const GXColorS10*)quadP, (const GXColorS10*)quadQ);
 
-    if (mField_94 >= 100.0f) {
+    if (mButtonTimer >= 100.0f) {
         // Texture name depends on the detected pad type.
         const char* texName = cf::CfGameManager::isClassicController(-1)
                                   ? "mf71_btl90_chn_btn_c01.tpl"
@@ -414,16 +414,16 @@ int CMenuZeal::getZealResult() {
         TPLPalette* tex = static_cast<TPLPalette*>(
             CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, texName, 0));
         if (tex != 0) {
-            PaneSetTexPaletteByName(mLayout1, "pic_button_r", tex);
+            PaneSetTexPaletteByName(mGaugeLayout, "pic_button_r", tex);
         }
 
-        mField_94 = 0.0f;
-        if (mField_C4 == 3) {
+        mButtonTimer = 0.0f;
+        if (mState == ZEAL_VERY_GOOD) {
             // Stage-3 timing: result 2 while the gauge sits in
             // [100, 100 + 1.5 * speed], else 1.
             int result;
             u32 sound;
-            if (100.0f <= mField_98 && mField_98 <= 100.0f + 1.5f * getAnimSpeed()) {
+            if (100.0f <= mFrame && mFrame <= 100.0f + 1.5f * getAnimSpeed()) {
                 result = 2;
                 sound = 0xa9;
             } else {
@@ -431,30 +431,30 @@ int CMenuZeal::getZealResult() {
                 sound = 0xa9;
             }
             playUISound(sound);
-            mField_A1 = 1;
-            mField_BC = 0;
-            mField_C4 = 6;
+            mPressed = 1;
+            mPointerActive = 0;
+            mState = ZEAL_PRESSED;
             return result;
         }
     }
 
     playUISound(0xaa);
-    mField_A1 = 1;
-    mField_BC = 0;
-    mField_C4 = 6;
+    mPressed = 1;
+    mPointerActive = 0;
+    mState = ZEAL_PRESSED;
     return 0;
 }
 
 // ---------------------------------------------------------------------------
 // AddZealEffect: position the collective menu relative to the player.
 // Gets the player object; if present, stores the sdata2 constant into
-// mField_9C and routes the effect lookup through the 0xc1 (or 0xc2 when
+// mEffectTimer and routes the effect lookup through the 0xc1 (or 0xc2 when
 // arg2 is zero) effect table entry.
 // ---------------------------------------------------------------------------
 void AddZealEffect(CMenuZeal* zeal, int arg2) {
     cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
     if (player != 0) {
-        zeal->mField_9C = 34.0f;
+        zeal->mEffectTimer = 34.0f;
         if (arg2 != 0) {
             bindIndexedEffect(0xc1, player);
         } else {

@@ -39,11 +39,11 @@ CMenuQuestLog::~CMenuQuestLog() {}
 // ---------------------------------------------------------------------------
 void CMenuQuestLog::Init() {
     mBgTex = CBgTex(0);
-    mBgTex.BgTex_Acquire_3C14();
+    mBgTex.load();
 
     char* name = BdatTouchStringCell("MNU_quest", "name", 1);
     mTitleAHelp = CTitleAHelp(name, 0x3c);
-    mTitleAHelp.CTitleAHelp_load();
+    mTitleAHelp.load();
 
     mQstLogList = CQstLogList((u16)mQuestId);
     mQstLogList.LoadArc();
@@ -64,7 +64,7 @@ void CMenuQuestLog::Init() {
 void CMenuQuestLog::Term() {
     CDeviceVI::waitForDrawDone();
     mScene->removeRenderCB(this);
-    mBgTex.BgTex_Release_3D9C();
+    mBgTex.release();
     mTitleAHelp.teardown();
     mQstLogList.Teardown();
     mQstLogInfo.release();
@@ -133,7 +133,7 @@ void CMenuQuestLog::Move() {
         break;
     }
 
-    mBgTex.BgTex_Tick_3D54();
+    mBgTex.update();
     mTitleAHelp.updateHelp();
     mQstLogList.FrameUpdate();
     mQstLogInfo.update();
@@ -150,7 +150,7 @@ void CMenuQuestLog::cbRenderBefore(CScn*) {
     {
         nw4r::lyt::DrawInfo drawInfo;
         SetWideLocAdjust(&drawInfo);
-        mBgTex.BgTex_Draw_3D7C(&drawInfo);
+        mBgTex.draw(&drawInfo);
         mQstLogList.Draw(&drawInfo);
         mQstLogInfo.draw(&drawInfo);
         mTitleAHelp.drawHelp(&drawInfo);
@@ -182,11 +182,11 @@ bool CMenuQuestLog::isCreated() { return sInstance != nullptr; }
 // list and info widget are all ready, open the title help + list, set state 1
 // and play sound 0x6d.
 void openQuestLogMenu(CMenuQuestLog* questLog) {
-    if (questLog->mBgTex.BgTex_IsLoaded_3E34()) {
+    if (questLog->mBgTex.isLoaded()) {
         if (questLog->mTitleAHelp.isInitialized()) {
             if (questLog->mQstLogList.ScrollFlag()) {
                 if (questLog->mQstLogInfo.isLoaded()) {
-                    questLog->mTitleAHelp.func_801C412C();
+                    questLog->mTitleAHelp.beginOpen();
                     questLog->mQstLogList.BeginSortOpen();
                     questLog->mState = CMenuQuestLog::QUEST_LOG_STATE_WAIT_LIST;
                     playUISound(0x6d);
@@ -199,7 +199,7 @@ void openQuestLogMenu(CMenuQuestLog* questLog) {
 // Gate the quest-log list state: when the help sub-object is idle and the
 // list accepts input, raise the state byte to 2.
 void gateQuestLogList(CMenuQuestLog* questLog) {
-    if (questLog->mTitleAHelp.func_801C4124() && questLog->mQstLogList.IsSortEnabled())
+    if (questLog->mTitleAHelp.isIdle() && questLog->mQstLogList.IsSortEnabled())
         questLog->mState = CMenuQuestLog::QUEST_LOG_STATE_INPUT;
 }
 
@@ -269,14 +269,14 @@ void handleQuestLogInput(CMenuQuestLog* questLog) {
 
 // Same gate as gateQuestLogList but toggles the +0x54 byte to 1.
 void flagQuestLogReady(CMenuQuestLog* questLog) {
-    if (questLog->mTitleAHelp.func_801C4124() && questLog->mQstLogList.IsSortEnabled())
+    if (questLog->mTitleAHelp.isIdle() && questLog->mQstLogList.IsSortEnabled())
         questLog->mRemoveRequest = 1;
 }
 
 void selectQuestLogEntry(CMenuQuestLog* questLog)
 {
     CMenuQuestLog* base = questLog;
-    if (base->mTitleAHelp.func_801C4124() && base->mQstLogList.IsSortEnabled()) {
+    if (base->mTitleAHelp.isIdle() && base->mQstLogList.IsSortEnabled()) {
         unsigned int value = base->mQstLogList.GetSelectedQuestLo();
         base->mQstLogInfo.setQuestId(static_cast<unsigned short>(value));
         base->mQstLogInfo.loadQuestTexts();
@@ -304,7 +304,7 @@ void startQuestLogInfo(CMenuQuestLog* questLog) {
 // state 7.
 // ---------------------------------------------------------------------------
 void finishQuestLogInfo(CMenuQuestLog* questLog) {
-    if (questLog->mTitleAHelp.func_801C4124() && questLog->mQstLogInfo.isIdle()) {
+    if (questLog->mTitleAHelp.isIdle() && questLog->mQstLogInfo.isIdle()) {
         questLog->mState = CMenuQuestLog::QUEST_LOG_STATE_CLOSE;
     }
 }
@@ -338,7 +338,7 @@ void closeQuestLogMenu(CMenuQuestLog* questLog) {
 // to state 9.
 // ---------------------------------------------------------------------------
 void resortQuestLogList(CMenuQuestLog* questLog) {
-    if (questLog->mTitleAHelp.func_801C4124() && questLog->mQstLogInfo.isIdle()) {
+    if (questLog->mTitleAHelp.isIdle() && questLog->mQstLogInfo.isIdle()) {
         questLog->mTitleAHelp.layoutHelpRow(0x3c);
         questLog->mTitleAHelp.reopenFromClose();
         questLog->mQstLogList.BeginSortOpen();
@@ -351,7 +351,7 @@ void resortQuestLogList(CMenuQuestLog* questLog) {
 // When the title help is idle and sorting is enabled, advance to state 2.
 // ---------------------------------------------------------------------------
 void reopenQuestLogList(CMenuQuestLog* questLog) {
-    if (questLog->mTitleAHelp.func_801C4124() && questLog->mQstLogList.IsSortEnabled()) {
+    if (questLog->mTitleAHelp.isIdle() && questLog->mQstLogList.IsSortEnabled()) {
         questLog->mState = CMenuQuestLog::QUEST_LOG_STATE_INPUT;
     }
 }

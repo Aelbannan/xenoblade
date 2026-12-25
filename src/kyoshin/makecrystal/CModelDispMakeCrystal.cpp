@@ -1,6 +1,3 @@
-// Auto-scaffolded catalog TU for kyoshin/makecrystal/CModelDispMakeCrystal
-// Replace stubs with high-level C/C++ during decomp.
-
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
@@ -18,7 +15,6 @@
 #include "kyoshin/makecrystal/CMenuMakeCrystal.hpp"
 #include "kyoshin/makecrystal/CMCGetItemBox.hpp"
 #include "kyoshin/makecrystal/CMCCrystalParamTable.hpp"
-
 
 #include "kyoshin/makecrystal/CMCEffStart.hpp"
 #include "kyoshin/makecrystal/CMCCylinderGauge.hpp"
@@ -39,12 +35,6 @@
 #include "monolib/scn/CScnItemCamera.hpp"
 
 #include "monolib/work/CEventFile.hpp"
-// Owning classes for the folded vtable slots (cf. CModelDispEquip.hpp):
-// +0x48/+0x9C/+0xA8 model slots -> CScnItemModel::vfunc48/vfunc9C/vfuncA8
-// (retail lbl_eu_8056DD70 words 18/39/42); +0xE0 act-param flush ->
-// CActParamAnim::initAnimState; +0x74/+0x148 move slots ->
-// cf::CfObject UVF9/UVF62; +0x08 param slot -> cf::IResInfo::getResourceBase;
-// +0x88 syswin slot -> CSysWin::loadSystemArc (retail lbl_eu_80536510).
 
 #include "kyoshin/action/CActParamAnim.hpp"
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
@@ -56,15 +46,12 @@
 #include "kyoshin/CfEnumListHolder.hpp"
 #include "kyoshin/menu/parts/CModelDispEquipClass.hpp"  // ModelDispEquip_SetActParamParent
 
-// Typified wave7: retail .data color table (8 rows of 3 bytes; struct + use
-// site already exist in the hpp: `sCrystalColorTable->c`).
 CMCryColorRow sCrystalColorTable[8] = { // name-guess: 8 rows of per-character crystal-draw colors indexed by collected-flag byte
     {{0x19, 0x19, 0x32}}, {{0x50, 0x0A, 0x0A}},
     {{0x05, 0x5A, 0x05}}, {{0x3C, 0x0F, 0x19}},
     {{0x0F, 0x3C, 0x19}}, {{0x0A, 0x0A, 0x50}},
     {{0x0A, 0x50, 0x0A}}, {{0x05, 0x5A, 0x05}},
 };
-
 
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 #include "kyoshin/cf/CMcaFile.hpp"
@@ -84,43 +71,29 @@ static CMCCrystalProb sCrystalProbState;
 static ml::CVec3 sCrystalLeafVecA(1.05f, -0.15f, -1.3f);
 static ml::CVec3 sCrystalLeafVecB(0.0f, ml::math::degToRad(-20.0f), 0.0f);
 
-// (was CMCSysWinFn: virtual dispatch at vtable offset +0x88, the CSysWin call
-// in CModelDispMakeCrystal::InitFiles on this+0xe78. Retail table lbl_eu_80536510 word 34 is
-// CSysWin::loadSystemArc (def: sysWinInitFileRead); the call site now uses the
-// owning class directly.)
-
-// Entry at this+0x13c0 (stride 0x34); a 4-bit type at bits 12-15.
 struct CMCStep {
     u32 _pad0 : 12;
     u32 type : 4;
     u32 _pad16 : 16;
 };
 
-// (was CMCVtE0: virtual dispatch at vtable offset +0xE0, the flush call in
-// CModelDispMakeCrystal::ReleaseAnimObj on the inline object at the sub-struct +0x8. Retail vtable
-// word 54 is CActParamAnim::initAnimState (cf. CModelDispEquip.hpp); call
-// sites now use the owning class directly.)
-
-// Real constructor: every member up to +0x13BF is a typed member, so MWCC
-// emits the member ctors from this init list in declaration (= retail store)
-// order, and the exception table records them like retail does.
 CModelDispMakeCrystal::CModelDispMakeCrystal(CScn* scene)
     : mScene(scene),
-      mField10(0),
-      mField14(0),
-      mFileHandle18(0),
-      mField1C(0),
-      mField20(0),
-      mFileHandle24(0),
-      mField28(0),
-      mFileHandle3C(0),
-      mField40(0),
-      field_BDC(0),
-      field_BDD(0),
-      field_BE0(1.0f),
-      field_BE4(0.0f),
-      field_BE8(1),
-      field_BE9(1),
+      mFireSchedule(0),
+      mFeverSchedule(0),
+      mEffFile(0),
+      mEffRes(0),
+      mpFurnaceModel(0),
+      mModelFile(0),
+      mModelData(0),
+      mArcFile(0),
+      mArcResAcc(0),
+      mState(MC_STATE_IDLE),
+      mStep(MC_STEP_START),
+      mAlpha(1.0f),
+      mFadeDelay(0.0f),
+      mIdle(1),
+      mModelReady(1),
       mGauge(0),
       mCrystalList(),
       mSupport(0),
@@ -136,28 +109,28 @@ CModelDispMakeCrystal::CModelDispMakeCrystal(CScn* scene)
       mEffDivide(0),
       mEffCylinder(0),
       mEntries(nullptr),
-      mCurE20(0),
+      mListCursor(0),
       mScrollBar(0),
       mSysWin(0),
-      mCurEB4(0),
+      mWinCursor(0),
       mItemBox(),
       mCrystalNum(0) {
 
-    field_2DC0 = 0;
+    mStepCount = 0;
     mRow = 0;
     mPage = 0;
-    field_2DC3 = 0;
-    field_2DC4 = 0;
-    field_2DC6 = 0;
-    field_2DC7 = 0;
-    field_2DC8 = 0;
-    field_2DCC = 0.0f;
-    field_2DD0 = 0;
+    mFinished = 0;
+    mPower = 0;
+    mMinRounds = 0;
+    mMaxRounds = 0;
+    mRound = 0;
+    mTimer = 0.0f;
+    mExtraTurnUsed = 0;
     mResultSel = 0;
-    field_2DD2 = 0;
-    field_2DD3 = 0;
-    field_2DD4 = 0;
-    field_2DD5 = 0;
+    mAgain = 0;
+    mFeverBonus = 0;
+    mTornDown = 0;
+    mSkipped = 0;
 
     // Model position and rotation of the two characters.
     ml::CVec3 positions[2] = {
@@ -171,18 +144,18 @@ CModelDispMakeCrystal::CModelDispMakeCrystal(CScn* scene)
 
     for (u8 i = 0; i < 2; i++) {
         CMCrystalDispSub* sb = &mSlots[i];
-        sb->field_00 = nullptr;
-        sb->field_04 = nullptr;
+        sb->mpModel = nullptr;
+        sb->mpAnimItem = nullptr;
         for (u8 j = 0; j < 8; j++) {
             sb->mCrystalVals[j] = 0;
         }
         for (u8 j = 0; j < 6; j++) {
             sb->mSubBufs[j] = CMCrySubBuf();
         }
-        sb->field_5ac = -1;
-        sb->mPos1 = positions[i];
-        sb->mPos2 = rotations[i];
-        sb->field_5c8 = 1;
+        sb->mPartyIndex = -1;
+        sb->mPos = positions[i];
+        sb->mRot = rotations[i];
+        sb->mReady = 1;
     }
 
     // --- re-init the embedded crystal list from a default temporary ---
@@ -198,72 +171,55 @@ CModelDispMakeCrystal::CModelDispMakeCrystal(CScn* scene)
     mItemBox = CMCGetItemBox();
 }
 
-// (was CMCVt48: virtual dispatch at vtable offset +0x48 taking one float
-// arg, on this+0x20 and the per-slot objects. Retail table lbl_eu_8056DD70
-// word 18 is CScnItemModel::vfunc48 (cf. CModelDispEquip.hpp); call sites
-// now use the owning class directly.)
-
 CMCrySubBuf::CMCrySubBuf() {
     mHandle = nullptr;
     mData = nullptr;
     mBorrowed = 0;
 }
 
-// Retail 0x8021E348: element constructor of the two 0x5CC-stride crystal
-// display slots (the owner's `CMCrystalDispSub mSlots[2]` member makes MWCC
-// emit __construct_array over these). Builds the inline CActParamAnimGame at
-// +0x8, then zeroes the six 0xC-byte crystal sub-buffers at +0x564..+0x5ac.
 CMCrystalDispSub::CMCrystalDispSub()
 {
 }
 
-// Retail 0x8021E398: element destructor of the two crystal display slots
-// (row of __destroy_arr) - destroys the inline CActParamAnimGame at +0x8 and
-// frees the object when the flag is positive.
 CMCrystalDispSub::~CMCrystalDispSub()
 {
 }
 
-// Every member is a real typed member, so MWCC emits the member destructors
-// (reverse declaration order == retail's destruction order) and the
-// __destroy_arr row for the two crystal display slots.
 CModelDispMakeCrystal::~CModelDispMakeCrystal() {}
 
 void CModelDispMakeCrystal::InitFiles() {
-    mFileHandle24 =
+    mModelFile =
         CDeviceFile::readFile(
             mtl::MemManager::getHandleMEM2(), "obj/oj820002.chr", this, 0, 0);
-    mFileHandle18 =
+    mEffFile =
         CDeviceFile::readFile(
             mtl::MemManager::getHandleMEM2(), "eff/rec/eu/eu01.rec", this, 0, 0);
-    mFileHandle3C =
+    mArcFile =
         CDeviceFile::readFile(
             mtl::MemManager::getHandleMEM2(), "menu/jp/McData.arc", this, 0, 0);
     mCrystalList.crystalListLoadFiles();
     mScrollBar.loadLayoutArc();
     mSysWin.loadSystemArc();
-    field_BE9 = 0;
-    field_BDD = 0;
-    field_2DD2 = 0;
-    field_2DD4 = 0;
+    mModelReady = 0;
+    mStep = MC_STEP_START;
+    mAgain = 0;
+    mTornDown = 0;
 }
 
-// Retail 0x8021E5F8: per-frame state-machine driver - dispatch the crystal
-// charge state, then tick every makecrystal UI sub-object.
 void CModelDispMakeCrystal::TickAll() {
-    switch (field_BDC) {
-    case 0:
+    switch (mState) {
+    case MC_STATE_IDLE:
         SetupDispBuffers();
         break;
-    case 1:
-        TickCharge();
+    case MC_STATE_FADE_OUT:
+        TickFadeOut();
         break;
-    case 2:
-        StateChargeWait();
+    case MC_STATE_RUN:
+        StepRun();
         break;
-    case 3:
-        field_BDC = 0;
-        field_2DC3 = 1;
+    case MC_STATE_END:
+        mState = MC_STATE_IDLE;
+        mFinished = 1;
         break;
     }
     mGauge.update();
@@ -280,10 +236,10 @@ void CModelDispMakeCrystal::TickAll() {
     mEffUpRank.update();
     mEffDivide.update();
     mEffCylinder.update();
-    mCurE20.Update();
+    mListCursor.Update();
     mScrollBar.UpdateDispatch();
     mSysWin.dispatchPhase();
-    mCurEB4.Update();
+    mWinCursor.Update();
     mItemBox.update();
 }
 
@@ -291,17 +247,14 @@ void CModelDispMakeCrystal::CleanupFiles() {
     CDeviceVI::waitForDrawDone();
     TeardownUI();
     mSysWin.termLayout();
-    mCurEB4.cleanup();
+    mWinCursor.cleanup();
     mItemBox.term();
-    closeFileHandle(&mFileHandle3C);
-    releaseArcResourceAccessor(mField40);
-    mField40 = nullptr;
-    mRegion.deleteRegion();
+    closeFileHandle(&mArcFile);
+    releaseArcResourceAccessor(mArcResAcc);
+    mArcResAcc = nullptr;
+    mMemRegion.deleteRegion();
 }
 
-
-// Retail 0x8021E780: draw every makecrystal UI sub-object.
-// [stmw] r30 frame (see CModelDispMakeCrystal::StateCrystalChk note).
 void CModelDispMakeCrystal::DrawAll(nw4r::lyt::DrawInfo* drawInfo) {
     mCrystalList.crystalListDrawIfActive(drawInfo);
     mGauge.draw(drawInfo);
@@ -317,47 +270,44 @@ void CModelDispMakeCrystal::DrawAll(nw4r::lyt::DrawInfo* drawInfo) {
     draw(&mEffUpRank, drawInfo);
     draw(&mEffDivide, drawInfo);
     mEffCylinder.draw(drawInfo);
-    mCurE20.DrawLayout(drawInfo);
+    mListCursor.DrawLayout(drawInfo);
     mScrollBar.draw(drawInfo);
     mItemBox.draw(drawInfo);
     mSysWin.drawLayout(drawInfo);
-    mCurEB4.DrawLayout(drawInfo);
+    mWinCursor.DrawLayout(drawInfo);
 }
 
-u32 CModelDispMakeCrystal::getCrystalStateA() { return field_BE8; }
+u32 CModelDispMakeCrystal::isIdle() { return mIdle; }
 
-// Retail 0x8021E894: "ready to advance" gate - every crystal display slot
-// must be built, plus the crystal-list / scrollbar / syswin gates, then the
-// crystal-box file state machine answers.
-int CModelDispMakeCrystal::CheckReady() {
+int CModelDispMakeCrystal::IsReady() {
     // Single-counter constant-trip loop so -O4,s uses the CTR (bdnz) form.
     for (u8 i = 0; i < 2; i++) {
-        if (mSlots[i].field_5c8 == 0) return 0;
+        if (mSlots[i].mReady == 0) return 0;
     }
-    if (field_BE9 == 0) return 0;
-    if (mField40 == nullptr) return 0;
-    if (mCrystalList.crystalListGetDataFlag() == 0) return 0;
+    if (mModelReady == 0) return 0;
+    if (mArcResAcc == nullptr) return 0;
+    if (mCrystalList.crystalListIsReady() == 0) return 0;
     if (mScrollBar.isVisible() == 0) return 0;
     if (mSysWin.isReady() == 0) return 0;
     return mItemBox.isLoaded();
 }
 
-u32 CModelDispMakeCrystal::getCrystalStateB() { return field_2DC3; }
+u32 CModelDispMakeCrystal::isEnded() { return mFinished; }
 
-u32 CModelDispMakeCrystal::getCrystalStateC() { return field_2DD2; }
+u32 CModelDispMakeCrystal::isAgain() { return mAgain; }
 
-void CModelDispMakeCrystal::StartCharge() {
-    if (field_BDC) return;
-    field_BDC = 1;
-    field_BE8 = 0;
-    int charId = getPartyPcId(mSlots[0].field_5ac);
+void CModelDispMakeCrystal::Start() {
+    if (mState) return;
+    mState = MC_STATE_FADE_OUT;
+    mIdle = 0;
+    int charId = getPartyPcId(mSlots[0].mPartyIndex);
     if (charId == 3 || charId == 8) {
         mGauge.setLevel(3);
     } else {
         mGauge.setLevel(1);
     }
     mGauge.start();
-    mCrystalList.crystalListState0To1();
+    mCrystalList.crystalListOpen();
     CMCCrystalParamTable* entries = mEntries;
     nw4r::math::VEC3 v;
     v.x = -86.0f;
@@ -368,8 +318,8 @@ void CModelDispMakeCrystal::StartCharge() {
     mScrollBar.requestScrollIn();
     ResetSlotList(0);
     // The colours are drawn by the rates of the second character.
-    u8 second = mSlots[1].field_5ac;
-    getPartyPcId(mSlots[0].field_5ac);
+    u8 second = mSlots[1].mPartyIndex;
+    getPartyPcId(mSlots[0].mPartyIndex);
     int row = getPartyPcId(second) - 1;
     sCrystalProbState.mRates.c[0] = sCrystalColorTable[row].c[0];
     sCrystalProbState.mRates.c[1] = sCrystalColorTable[row].c[1];
@@ -379,40 +329,40 @@ void CModelDispMakeCrystal::StartCharge() {
     RefreshSlotEntries();
 }
 
-void CModelDispMakeCrystal::TickCharge() {
-    f32 v4 = (field_BE4 += 1.0f);
+void CModelDispMakeCrystal::TickFadeOut() {
+    f32 v4 = (mFadeDelay += 1.0f);
     if (v4 >= 5.0f) {
-        f32 v0 = field_BE0 - 0.2f;
-        field_BE0 = v0;
+        f32 v0 = mAlpha - 0.2f;
+        mAlpha = v0;
         if (v0 < 0.0f) {
-            field_BE0 = 0.0f;
-            field_BDC = 2;
-            field_BE8 = 1;
+            mAlpha = 0.0f;
+            mState = MC_STATE_RUN;
+            mIdle = 1;
             for (u8 i = 0; i < 8; i++) {
                 mEffUpPrm.setTranslate(i, mCrystalList.crystalListAlignSlot(i));
             }
             playUISound(0x3d);
         }
-        CScnItemModel* p20 = mField20;
+        CScnItemModel* p20 = mpFurnaceModel;
         if (p20) {
-            p20->vfunc48(field_BE0);
+            p20->vfunc48(mAlpha);
         }
         for (u8 i = 0; i < 2; i++) {
-            CScnItemModel* p = mSlots[i].field_00;
+            CScnItemModel* p = mSlots[i].mpModel;
             if (p) {
-                p->vfunc48(field_BE0);
+                p->vfunc48(mAlpha);
             }
         }
     }
 }
 
-void CModelDispMakeCrystal::StateChargeWait() {
-    if (field_BE9 == 0) {
+void CModelDispMakeCrystal::StepRun() {
+    if (mModelReady == 0) {
         SetupDispBuffers();
     } else {
         for (u8 i = 0; i < 2; i++) {
             CMCrystalDispSub* p = &mSlots[i];
-            if (p->field_00) {
+            if (p->mpModel) {
                 p->mAnim.tickAnimFrame();
             }
         }
@@ -421,57 +371,56 @@ void CModelDispMakeCrystal::StateChargeWait() {
     // Wiimote/Nunchuk pad layouts.
     CPad* pad = cf::CfGameManager::getCurrentPad();
     u32 bit;
-    // Classic-controller vs Wiimote/Nunchuk trigger bit.
     if (cf::CfGameManager::isClassicController(-1) != 0)
         bit = (pad->mTurboPressButtonFlags >> 21) & 1;
     else
         bit = (pad->mTurboPressButtonFlags >> 4) & 1;
     if (bit) {
-        field_2DCC = 50.0f;
-        field_2DD5 = 1;
+        mTimer = 50.0f;
+        mSkipped = 1;
     }
-    DispatchState();
+    DispatchStep();
 }
 
-void CModelDispMakeCrystal::StateSlotCheck() {
+void CModelDispMakeCrystal::StepStart() {
     for (u8 i = 0; i < 2; i++) {
         CMCrystalDispSub* s = &mSlots[i];
-        if (s->field_00) {
+        if (s->mpModel) {
             s->playAnim(0x22);
         }
     }
     mEffStart.play();
-    field_BDD = 0x1;
-    SpawnCrystalItem(0, getPartyPcId(mSlots[1].field_5ac));
+    mStep = MC_STEP_START_EFFECT;
+    SpawnCrystalItem(0, getPartyPcId(mSlots[1].mPartyIndex));
 }
 
-void CModelDispMakeCrystal::StateStartFx() {
-    field_2DCC += 1.0f;
+void CModelDispMakeCrystal::StepStartEffect() {
+    mTimer += 1.0f;
     if (mEffStart.isFinished()) {
-        if (!(field_2DCC < 30.0f)) {
-            field_2DCC = 0.0f;
+        if (!(mTimer < 30.0f)) {
+            mTimer = 0.0f;
             for (u8 i = 0; i < 2; i++) {
                 CMCrystalDispSub* s = &mSlots[i];
-                if (s->field_00) {
+                if (s->mpModel) {
                     s->playAnim(0x21);
                 }
             }
-            field_BDD = 0x2;
-            SpawnCrystalItem(0, getPartyPcId(mSlots[0].field_5ac));
+            mStep = MC_STEP_DRAW_COLOR;
+            SpawnCrystalItem(0, getPartyPcId(mSlots[0].mPartyIndex));
         }
     }
 }
 
-void CModelDispMakeCrystal::TickRise() {
-    field_2DCC += 1.0f;
-    if (field_2DCC < 30.0f) return;
-    field_2DCC = 0.0f;
-    if (mSlots[1].field_00) {
+void CModelDispMakeCrystal::StepDrawColor() {
+    mTimer += 1.0f;
+    if (mTimer < 30.0f) return;
+    mTimer = 0.0f;
+    if (mSlots[1].mpModel) {
         mSlots[1].playAnim(0x23);
     }
     sCrystalProbState.draw();
-    if (mField10) {
-        CSchedule* p = mField10;
+    if (mFireSchedule) {
+        CSchedule* p = mFireSchedule;
         switch (sCrystalProbState.mColor) {
         case 0:
             if ((int)p->mChannel != 1) p->mChannel = 1;
@@ -484,76 +433,66 @@ void CModelDispMakeCrystal::TickRise() {
             break;
         }
     }
-    field_BDD = 3;
-    SpawnCrystalItem(1, getPartyPcId(mSlots[1].field_5ac));
+    mStep = MC_STEP_SECOND_TURN;
+    SpawnCrystalItem(1, getPartyPcId(mSlots[1].mPartyIndex));
 }
 
-void CModelDispMakeCrystal::StateChargeStep() {
-    f32 v = (field_2DCC += 1.0f);
+void CModelDispMakeCrystal::StepSecondTurn() {
+    f32 v = (mTimer += 1.0f);
     if (v < 20.0f) return;
-    CScnItemModel* f44 = mSlots[0].field_00;
-    field_2DCC = 0.0f;
+    CScnItemModel* f44 = mSlots[0].mpModel;
+    mTimer = 0.0f;
     if (f44) {
         mSlots[0].playAnim(0x24);
     }
-    field_BDD = 0x4;
-    SpawnCrystalItem(1, getPartyPcId(mSlots[0].field_5ac));
+    mStep = MC_STEP_ADD_POWER;
+    SpawnCrystalItem(1, getPartyPcId(mSlots[0].mPartyIndex));
 }
 
-// (was CMCVtA8: virtual dispatch at vtable offset +0xA8 returning a word.
-// Retail table lbl_eu_8056DD70 word 42 is CScnItemModel::vfuncA8 (cf.
-// CModelDispEquip.hpp); call sites now use the owning class directly.)
-
-// Retail 0x8021F058: crystal-result state ticker.
-// on expiry resets it, refreshes the list (CModelDispMakeCrystal::PlaceCrystals), plays the result
-// jingle (0x79/0x7a/0x7b) and either latches "awaiting confirm" (+0x2dd0 = 1)
-// or rolls the RNG gate to start the next round: phase flag from the battle
-// mode check, rand31()%128 vs threshold at +0x2dd3, then swaps in the success
-// arc entry (gEffectSystem), stops the old sound object and starts a new
-// one through the file-state machine, releases both slot substructs
-// (0x25 release), plays 0x7c/0x7d and re-enters the state machine at 3.
-void CModelDispMakeCrystal::FinishRound() {
-    field_2DCC += 1.0f;
-    if (field_2DCC < 20.0f) return;
-    field_2DCC = 0.0f;
+// The powers of this turn have been shown. The first member may get a second turn; after the
+// last round, or by chance, comes the next step.
+void CModelDispMakeCrystal::StepAddPower() {
+    mTimer += 1.0f;
+    if (mTimer < 20.0f) return;
+    mTimer = 0.0f;
     PlaceCrystals();
     countPlayAward(0x79);
     countPlayAward(0x7a);
     countPlayAward(0x7b);
-    if (field_2DD0 == 0 && (getPartyPcId((u8)mSlots[0].field_5ac) & 0xFF) == 6) {
-        field_2DD0 = 1;
+    if (mExtraTurnUsed == 0 && (getPartyPcId((u8)mSlots[0].mPartyIndex) & 0xFF) == 6) {
+        mExtraTurnUsed = 1;
         return;
     }
-    field_2DD0 = 0;
-    u8 chArg = mSlots[0].field_5ac;
-    field_BDD = 6;
+    mExtraTurnUsed = 0;
+    u8 chArg = mSlots[0].mPartyIndex;
+    mStep = MC_STEP_NEXT_ROUND;
     // Named call-result temp so the phase init lands after the extract.
     int cres = (getPartyPcId(chArg));
     u8 phase = 0;
     if (cres == 1) phase = 1;
     s32 rv = ml::MTRand::getInstance()->rand31();
     int q = rv / 128;
-    if ((s8)(rv - q * 128) > (int)(phase + field_2DD3)) return;
-        field_BDD = 5;
+    if ((s8)(rv - q * 128) > (int)(phase + mFeverBonus)) return;
+        mStep = MC_STEP_FEVER;
         playUISound(0x96);
         EffectRoot* arc = &gEffectSystem;
         if (arc != nullptr) {
-            if (mField14 != nullptr) {
-                mField14->Retire();
+            if (mFeverSchedule != nullptr) {
+                mFeverSchedule->Retire();
             }
-            CSchedule* e = arc->EffRoot_AddSchedReq(mField1C, mScene, 1, 1, 1);
-            mField14 = e;
+            CSchedule* e = arc->EffRoot_AddSchedReq(mEffRes, mScene, 1, 1, 1);
+            mFeverSchedule = e;
             if (e != nullptr) {
                 e->AttachChild(static_cast<CScheduleChild*>(this));
-                CScnItemModel* model = mField20;
+                CScnItemModel* model = mpFurnaceModel;
                 if (model != nullptr) {
-                    mField14->field_0x14 = model->vfuncA8();
+                    mFeverSchedule->field_0x14 = model->vfuncA8();
                 }
             }
         }
         for (u8 i = 0; i < 2; i++) {
             CMCrystalDispSub* s = &mSlots[i];
-            if (s->field_00) {
+            if (s->mpModel) {
                 s->playAnim(0x25);
             }
         }
@@ -562,37 +501,35 @@ void CModelDispMakeCrystal::FinishRound() {
         SpawnCrystalItem(3, 0);
 }
 
-void CModelDispMakeCrystal::NopD3E4() {
-    f32 v = (field_2DCC += 1.0f);
+void CModelDispMakeCrystal::StepFever() {
+    f32 v = (mTimer += 1.0f);
     if (v < 20.0f) return;
-    field_2DCC = 0.0f;
+    mTimer = 0.0f;
     mCrystalNum++;
     sCrystalProbState.mStreak++;
     PlaceCrystals();
     u8 crystalNum = mCrystalNum;
     if (crystalNum >= 0xa) {
-        // Tuning/failback step exhausted: jump to failure cleanup.
-        CSchedule* p = mField14;
-        field_BDD = 6;
+        CSchedule* p = mFeverSchedule;
+        mStep = MC_STEP_NEXT_ROUND;
         mCrystalNum = 0;
         if (p) p->mChannel = 1;
         for (u8 i = 0; i < 2; i++) {
             CMCrystalDispSub* s = &mSlots[i];
-            if (s->field_00) {
+            if (s->mpModel) {
                 s->playAnim(0x21);
             }
         }
     } else if (crystalNum >= 3) {
-        // Random (1/3) chance to fail the tuning step.
         s8 rem = (s8)ml::MTRand::getInstance()->rand(10);
         if (rem < 3) {
-            CSchedule* p = mField14;
-            field_BDD = 6;
+            CSchedule* p = mFeverSchedule;
+            mStep = MC_STEP_NEXT_ROUND;
             mCrystalNum = 0;
             if (p) p->mChannel = 1;
             for (u8 i = 0; i < 2; i++) {
                 CMCrystalDispSub* s = &mSlots[i];
-                if (s->field_00) {
+                if (s->mpModel) {
                     s->playAnim(0x21);
                 }
             }
@@ -600,16 +537,16 @@ void CModelDispMakeCrystal::NopD3E4() {
     }
 }
 
-void CModelDispMakeCrystal::StateChargeLoop() {
-    f32 v = (field_2DCC += 1.0f);
+void CModelDispMakeCrystal::StepNextRound() {
+    f32 v = (mTimer += 1.0f);
     if (v < 20.0f) return;
-    field_2DCC = 0.0f;
-    u8 n = field_2DC8 + 1;
+    mTimer = 0.0f;
+    u8 n = mRound + 1;
     int charged = 0;
-    field_2DC8 = n;
-    if (n >= field_2DC7) {
+    mRound = n;
+    if (n >= mMaxRounds) {
         charged = 1;
-    } else if (n >= field_2DC6) {
+    } else if (n >= mMinRounds) {
         // Retail calls getInstance() before each rand31(); divisor math stays
         // on signed ints so -O4,s keeps the literal divw/mullw/subf sequence.
         if ((s8)((int)ml::MTRand::getInstance()->rand31() % 5) == 0) charged = 1;
@@ -618,34 +555,30 @@ void CModelDispMakeCrystal::StateChargeLoop() {
         // Delta drawn first, then the char-state lookup (retail order).
         s8 delta = (s8)((int)ml::MTRand::getInstance()->rand31() % 11);
         delta += 0x14;
-        int collectVal = getPartyPcId(mSlots[0].field_5ac);
+        int collectVal = getPartyPcId(mSlots[0].mPartyIndex);
         if (collectVal == 6) delta = (s8)((s8)delta * 2);
-        s16 nv = field_2DC4 - (s8)delta;
-        field_2DC4 = nv;
+        s16 nv = mPower - (s8)delta;
+        mPower = nv;
         if (nv > 0) {
-            field_BDD = 7;
+            mStep = MC_STEP_SUPPORT;
             return;
         }
     }
-    field_BDD = 8;
+    mStep = MC_STEP_JUDGE;
     ResetSlotList(0);
-    mCrystalList.crystalListState3To6();
-    if (mField10) {
-        mField10->mChannel = 7;
+    mCrystalList.crystalListPlayBlIn();
+    if (mFireSchedule) {
+        mFireSchedule->mChannel = 7;
     }
     playUISound(0x3f);
 }
 
-// Retail 0x8021F50C: slot-trial state driver - once the random success
-// window opens, pick the slot whose stored value beats the random threshold
-// and place crystals in it. On success the state advances to 2 and the
-// function ends (break out of the slot loop); otherwise the next slot is
-// tried.
-void CModelDispMakeCrystal::TrySlots()
+// The helping character may act on one of the crystals.
+void CModelDispMakeCrystal::StepSupport()
 {
-    field_2DCC = 30.0f;
+    mTimer = 30.0f;
     if ((u8)getPartyCount() > 2) {
-        u8 charId = (u8)getPartyPcId((u8)mSlots[1].field_5ac);
+        u8 charId = (u8)getPartyPcId((u8)mSlots[1].mPartyIndex);
         for (u8 i = 0; i < 7; i++) {
             int id = mCrystalIds[i];
             if (id <= 0) continue;
@@ -653,7 +586,7 @@ void CModelDispMakeCrystal::TrySlots()
             val *= 0.01f;
             if ((s8)ml::MTRand::getInstance()->rand(100) >= val) continue;
             // Success: reset the charge, place the crystals, and stop.
-            field_2DCC = 0.0f;
+            mTimer = 0.0f;
             s8 pick;
             s8 n = ml::MTRand::getInstance()->rand(3);
             n += 1;
@@ -694,7 +627,7 @@ void CModelDispMakeCrystal::TrySlots()
             break;
         }
     }
-    field_BDD = 2;
+    mStep = MC_STEP_DRAW_COLOR;
 }
 
 void CMCCrystalParamTable::setSlotCount(u16 idx, u16 count, u16 added)
@@ -705,17 +638,16 @@ void CMCCrystalParamTable::setSlotCount(u16 idx, u16 count, u16 added)
     slot.m7 = 1;
 }
 
-
-void CModelDispMakeCrystal::StateCrystalFull() {
-    if (!mCrystalList.crystalListIsActive()) return;
+void CModelDispMakeCrystal::StepJudge() {
+    if (!mCrystalList.crystalListIsIdle()) return;
     u16 crystalCount = mEntries->mSlots[0].m2;
     if (crystalCount >= 0x64) {
         // Success: full crystal count reached.
-        field_BDD = 9;
+        mStep = MC_STEP_SUCCESS;
         mEffSuccess.startIn();
         for (u8 i = 0; i < 2; i++) {
             CMCrystalDispSub* sub = &mSlots[i];
-            if (sub->field_00) sub->playAnim(0x26);
+            if (sub->mpModel) sub->playAnim(0x26);
         }
         playUISound(0x91);
         // Then-block laid out first: >= 0xc8 falls through into rank 6.
@@ -726,44 +658,38 @@ void CModelDispMakeCrystal::StateCrystalFull() {
         }
     } else {
         // Failure: crystal count too low.
-        field_BDD = 0xa;
+        mStep = MC_STEP_FAILURE;
         mEffFailure.play();
         for (u8 i = 0; i < 2; i++) {
             CMCrystalDispSub* sub = &mSlots[i];
-            if (sub->field_00) sub->playAnim(0x27);
+            if (sub->mpModel) sub->playAnim(0x27);
         }
         playUISound(0xb2);
     }
 }
 
-void CModelDispMakeCrystal::StatePlacedDone() {
-    // Once the success effect finishes, record the "crystal placed" state
-    // and switch the crystal list to its final state.
+void CModelDispMakeCrystal::StepSuccess() {
     if (isFinished(&mEffSuccess)) {
-        field_BDD = 0xb;
-        mCrystalList.crystalListState3To8();
+        mStep = MC_STEP_LIST_DROP;
+        mCrystalList.crystalListPlayDrop();
     }
 }
 
-void CModelDispMakeCrystal::StateFailWait() {
-    field_2DCC += 1.0f;
+void CModelDispMakeCrystal::StepFailure() {
+    mTimer += 1.0f;
     if (mEffFailure.isFinished()) {
-        field_2DCC = 0.0f;
-        field_BDD = 0x10;
+        mTimer = 0.0f;
+        mStep = MC_STEP_SUCCESS_OUT;
         mEffSuccess.startOut();
     }
 }
 
-
-// Retail 0x8021FA00: crystal list active - if the gauge has settled to its
-// base value, mark the divide-out state; otherwise push the next crystal info
-// into the crystal effect and start its in-anim.
-void CModelDispMakeCrystal::StateDivideSel() {
-    if (mCrystalList.crystalListIsActive()) {
-        if (50.0f == field_2DCC) {
-            field_BDD = 0xf;
+void CModelDispMakeCrystal::StepListDrop() {
+    if (mCrystalList.crystalListIsIdle()) {
+        if (50.0f == mTimer) {
+            mStep = MC_STEP_CRYSTAL_OUT;
         } else {
-            field_BDD = 0xc;
+            mStep = MC_STEP_CRYSTAL_IN;
             CMCCrystalParamTable* entries = mEntries;
             mEffCrystal.setCrystalInfo(
                 entries->mSlots[0].m0, entries->mItemId);
@@ -773,25 +699,23 @@ void CModelDispMakeCrystal::StateDivideSel() {
     }
 }
 
-// Retail 0x8021FA74: crystal-list state driver - when the crystal effect
-// finishes, either start the change-in anim (count >= 200) or trace-out.
-void CModelDispMakeCrystal::StateCrystalChk() {
+void CModelDispMakeCrystal::StepCrystalIn() {
     if (mEffCrystal.isFinished()) {
         CMCCrystalParamTable* entries = mEntries;
         if (entries->mSlots[0].m2 >= 0xc8) {
-            field_BDD = 0xd;
+            mStep = MC_STEP_RANK_UP;
             mEffCrystal.startChange();
             mEffUpRank.play();
             for (u8 i = 0; i < 2; i++) {
                 CMCrystalDispSub* s = &mSlots[i];
-                if (s->field_00) {
+                if (s->mpModel) {
                     s->playAnim(0x22);
                 }
             }
             playUISound(0x8d);
             SpawnCrystalItem(7, 0);
         } else {
-            field_BDD = 0xf;
+            mStep = MC_STEP_CRYSTAL_OUT;
             mEffCrystal.setTraceVisible(0);
             mEffCrystal.startOut();
             playUISound(0x8c);
@@ -799,97 +723,85 @@ void CModelDispMakeCrystal::StateCrystalChk() {
     }
 }
 
-// Retail 0x8021FB64: crystal-list state driver - when the start effect
-// finishes, either run the success/special path (crystal count >= 300) or
-// the trace-out path.
-void CModelDispMakeCrystal::StateRankUp() {
+void CModelDispMakeCrystal::StepRankUp() {
     if (mEffUpRank.isFinished() == 0) return;
-    f32 v = (field_2DCC += 1.0f);
+    f32 v = (mTimer += 1.0f);
     if (v < 30.0f) return;
-    field_2DCC = 0.0f;
+    mTimer = 0.0f;
     u16 count = mEntries->mSlots[0].m2;
     if (count >= 0x12c) {
         // Success path: full crystal count reached.
-        field_BDD = 0xe;
+        mStep = MC_STEP_DIVIDE;
         mEffDivide.play();
         mEffCrystal.startSpecial();
         for (u8 i = 0; i < 2; i++) {
             CMCrystalDispSub* s = &mSlots[i];
-            if (s->field_00) {
+            if (s->mpModel) {
                 s->playAnim(0x22);
             }
         }
         playUISound(0x8d);
         SpawnCrystalItem(7, 0);
     } else {
-        field_BDD = 0xf;
+        mStep = MC_STEP_CRYSTAL_OUT;
         mEffCrystal.setTraceVisible(0);
         mEffCrystal.startOut();
     }
 }
 
-// Retail 0x8021FC78: once the divide-in effect finishes, snap the gauge
-// position, switch state, and begin the crystal effect's out animation.
-void CModelDispMakeCrystal::StateDivideDone() {
+void CModelDispMakeCrystal::StepDivide() {
     if (mEffDivide.isFinished()) {
-        field_2DCC = 0.0f;
-        field_BDD = 0xf;
+        mTimer = 0.0f;
+        mStep = MC_STEP_CRYSTAL_OUT;
         mEffCrystal.setTraceVisible(1);
         mEffCrystal.startOut();
     }
 }
 
-// Retail 0x8021FD64: once the crystal-out effect finishes, either lock in the
-// success state (crystal count >= 100) or start the success-effect out anim.
-void CModelDispMakeCrystal::StateCrystalDone() {
+void CModelDispMakeCrystal::StepCrystalOut() {
     if (mEffCrystal.isFinished()) {
         AppendItemSteps();
         u16 count = mEntries->mSlots[0].m2;
         if (count >= 0x64) {
-            field_BDD = 0xb;
-            mCrystalList.crystalListState3To8();
+            mStep = MC_STEP_LIST_DROP;
+            mCrystalList.crystalListPlayDrop();
         } else {
-            field_2DCC = 0.0f;
-            field_BDD = 0x10;
+            mTimer = 0.0f;
+            mStep = MC_STEP_SUCCESS_OUT;
             mEffSuccess.startOut();
         }
     }
 }
 
-void CModelDispMakeCrystal::StateSuccessChk() {
+void CModelDispMakeCrystal::StepSuccessOut() {
     if (isFinished(&mEffSuccess)) {
         CMCCrystalParamTable* entries = mEntries;
         if (entries->mCount) {
-            field_BDD = 0x11;
+            mStep = MC_STEP_CYLINDER_IN;
             mEffCylinder.setNumber(mGauge.getLevel());
             mGauge.startOut();
             mEffCylinder.startIn();
         } else {
-            field_BDD = 0x14;
+            mStep = MC_STEP_CYLINDER_OUT;
             mGauge.startOut();
         }
     }
 }
 
-void CModelDispMakeCrystal::NopDF84() {
-    // Once the cylinder effect finishes and the gauge is full, start the
-    // cylinder-count anim: rebuild the step list and flush the buffered entry.
+void CModelDispMakeCrystal::StepCylinderIn() {
     if (mEffCylinder.isFinished() == 0 ||
-        mGauge.isReady() == 0) {
+        mGauge.isIdle() == 0) {
         return;
     }
-    field_BDD = 0x12;
-    mCurE20.SetVisible(1);
+    mStep = MC_STEP_CYLINDER_INPUT;
+    mListCursor.SetVisible(1);
     nw4r::math::VEC3 pos = mCrystalList.crystalListAlignSlot(mRow);
-    mCurE20.setRootPaneTranslate(&pos);
-    mCrystalList.crystalListResetAnim3();
+    mListCursor.setRootPaneTranslate(&pos);
+    mCrystalList.crystalListEndBlIn();
 }
 
-// Retail 0x8021FE6C: input-driven cursor/trigger dispatch for the cylinder
-// gauge-tune dialog. Classify the pad flags (Classic vs Wiimote/Nunchuk),
-// then route trigger presses to cursor stepping (cancel/dir/confirm/menu)
-// or to the CSysWin dialog paths.
-void CModelDispMakeCrystal::DispatchTuneInput() {
+// The cursor of the crystal list: which crystal the cylinder is used on.
+void CModelDispMakeCrystal::StepCylinderInput() {
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
     u32 up;
     u32 down;
@@ -918,20 +830,20 @@ void CModelDispMakeCrystal::DispatchTuneInput() {
 
     if (cancel) {
         if (mSysWin.isOpened() != 0) {
-            if (mSysWin.isActive()) {
+            if (mSysWin.isIdle()) {
                 mSysWin.advancePhase3();
-                mCurE20.SetVisible(1);
+                mListCursor.SetVisible(1);
             }
         } else {
-            field_BDD = 0x13;
+            mStep = MC_STEP_CYLINDER_USE;
             mEffCylinder.startChange();
             playUISound(3);
         }
     } else if (select) {
         if (mSysWin.isOpened() != 0) {
-            if (mSysWin.isActive()) {
+            if (mSysWin.isIdle()) {
                 mSysWin.advancePhase3();
-                mCurE20.SetVisible(1);
+                mListCursor.SetVisible(1);
             }
         }
     } else if (up) {
@@ -956,7 +868,7 @@ void CModelDispMakeCrystal::DispatchTuneInput() {
                 }
             }
             nw4r::math::VEC3 pos = mCrystalList.crystalListAlignSlot(mRow);
-            mCurE20.setRootPaneTranslate(&pos);
+            mListCursor.setRootPaneTranslate(&pos);
             ResetSlotList(1);
             mScrollBar.PlaceThumb(mPage);
             playUISound(1);
@@ -983,7 +895,7 @@ void CModelDispMakeCrystal::DispatchTuneInput() {
                 }
             }
             nw4r::math::VEC3 pos = mCrystalList.crystalListAlignSlot(mRow);
-            mCurE20.setRootPaneTranslate(&pos);
+            mListCursor.setRootPaneTranslate(&pos);
             ResetSlotList(1);
             mScrollBar.PlaceThumb(mPage);
             playUISound(1);
@@ -1006,7 +918,7 @@ void CModelDispMakeCrystal::DispatchTuneInput() {
                 mPage = 0;
             }
             nw4r::math::VEC3 pos = mCrystalList.crystalListAlignSlot(mRow);
-            mCurE20.setRootPaneTranslate(&pos);
+            mListCursor.setRootPaneTranslate(&pos);
             ResetSlotList(1);
             mScrollBar.PlaceThumb(mPage);
             playUISound(1);
@@ -1032,16 +944,16 @@ void CModelDispMakeCrystal::DispatchTuneInput() {
                 }
             }
             nw4r::math::VEC3 pos = mCrystalList.crystalListAlignSlot(mRow);
-            mCurE20.setRootPaneTranslate(&pos);
+            mListCursor.setRootPaneTranslate(&pos);
             ResetSlotList(1);
             mScrollBar.PlaceThumb(mPage);
             playUISound(1);
         }
     } else if (detail) {
         if (mSysWin.isOpened() != 0) {
-            if (mSysWin.isActive()) {
+            if (mSysWin.isIdle()) {
                 mSysWin.advancePhase3();
-                mCurE20.SetVisible(1);
+                mListCursor.SetVisible(1);
             }
         } else {
             // Selection key: open the dialog with the help text of the entry
@@ -1053,15 +965,12 @@ void CModelDispMakeCrystal::DispatchTuneInput() {
             mSysWin.setKindContent(s, 0);
             mSysWin.applyKind(1);
             mSysWin.openPhase1();
-            mCurE20.SetVisible(0);
+            mListCursor.SetVisible(0);
         }
     }
 }
 
-// Retail 0x80220418: cylinder-count finalize. Once the cylinder effect
-// finishes, rebuild the item step list from the gauge value and the current
-// crystal-slot entries, then hand the next step off to the cylinder UI.
-void CModelDispMakeCrystal::FinalizeCylCount() {
+void CModelDispMakeCrystal::StepCylinderUse() {
     if (mEffCylinder.isFinished() == 0) return;
     mGauge.decrementLevel();
     u8 v = mGauge.getLevel();
@@ -1079,22 +988,22 @@ void CModelDispMakeCrystal::FinalizeCylCount() {
     // Retail re-reads the cursor row/page at every use (no index local).
     (CItem_initItemImplInstances(&item))->setSlotSkill(&item, 0, entries->mSlots[(u16)(mRow + mPage)].m0);
     (CItem_initItemImplInstances(&item))->setSlotSkillValue(&item, 0, entries->mSlots[(u16)(mRow + mPage)].m2);
-    mStepTable[field_2DC0++] = item;
+    mStepTable[mStepCount++] = item;
     entries->clearSlot((u16)(mRow + mPage));
     entries->refreshCount();
     mRow = 0;
     mPage = 0;
     nw4r::math::VEC3 pos = mCrystalList.crystalListAlignSlot(0);
-    mCurE20.setRootPaneTranslate(&pos);
+    mListCursor.setRootPaneTranslate(&pos);
     ResetSlotList(1);
     mScrollBar.UpdateThumb(8, entries->mCount);
     mScrollBar.PlaceThumb((u16)mPage);
     playUISound(0xb1);
     if (entries->mCount != 0 &&
         mGauge.getLevel() != 0) {
-        field_BDD = 0x12;
+        mStep = MC_STEP_CYLINDER_INPUT;
     } else {
-        field_BDD = 0x14;
+        mStep = MC_STEP_CYLINDER_OUT;
         mEffCylinder.startOut();
     }
 }
@@ -1104,8 +1013,6 @@ void CMCCrystalParamTable::clearSlot(u16 idx)
     mSlots[idx] = CMCCrystalBoxParam();
 }
 
-// Retail 0x802206E0: sort the slots, then record the index of the first empty
-// slot as the used count.
 void CMCCrystalParamTable::refreshCount()
 {
     sortSlots();
@@ -1117,8 +1024,6 @@ void CMCCrystalParamTable::refreshCount()
     }
 }
 
-// Retail 0x8022073C: two-pass bubble sort of the used slots (by quantity,
-// then by the m7 flag), then clear every used slot's m7 flag.
 void CMCCrystalParamTable::sortSlots()
 {
     for (u8 i = 0; i < mCount - 1; i++) {
@@ -1154,53 +1059,46 @@ void CMCCrystalParamTable::sortSlots()
     }
 }
 
-void CModelDispMakeCrystal::StateCylDone() {
-    // Once the cylinder effect finishes, mark the cylinder phase done and
-    // advance the crystal list state.
+void CModelDispMakeCrystal::StepCylinderOut() {
     if (mEffCylinder.isFinished()) {
-        field_BDD = 0x15;
-        mCrystalList.crystalListState3To7();
+        mStep = MC_STEP_FADE_IN;
+        mCrystalList.crystalListPlayBlOut();
     }
 }
 
-// Retail 0x80220958: crystal charge float tick - accumulate the charge,
-// clamp and flag the charged state, then push the value into the model and
-// slot effects; once charged, advance the crystal list state.
-void CModelDispMakeCrystal::StateChargeFinal() {
-    f32 v = (field_BE0 += 0.2f);
+void CModelDispMakeCrystal::StepFadeIn() {
+    f32 v = (mAlpha += 0.2f);
     if (v > 1.0f) {
-        field_BE0 = 1.0f;
-        field_BDC = 0;
-        field_BE8 = 1;
-        field_2DC3 = 1;
+        mAlpha = 1.0f;
+        mState = MC_STATE_IDLE;
+        mIdle = 1;
+        mFinished = 1;
     }
-    CScnItemModel* p20 = mField20;
+    CScnItemModel* p20 = mpFurnaceModel;
     if (p20) {
-        p20->vfunc48(field_BE0);
+        p20->vfunc48(mAlpha);
     }
     for (u8 i = 0; i < 2; i++) {
-        CScnItemModel* p = mSlots[i].field_00;
+        CScnItemModel* p = mSlots[i].mpModel;
         if (p) {
-            p->vfunc48(field_BE0);
+            p->vfunc48(mAlpha);
         }
     }
-    if (!(field_BE0 < 1.0f)) {
-        if (mCrystalList.crystalListIsActive()) {
-            field_BDD = 0x16;
-            mCrystalList.crystalListState3To4();
+    if (!(mAlpha < 1.0f)) {
+        if (mCrystalList.crystalListIsIdle()) {
+            mStep = MC_STEP_LIST_OUT;
+            mCrystalList.crystalListClose();
             mScrollBar.requestScrollOut();
-            mCurE20.SetVisible(0);
+            mListCursor.SetVisible(0);
         }
     }
 }
 
-// Retail 0x80220A5C: after the crystal list is active, scan the step list
-// (stride 0x34 at +0x13c0) for a step of type 9; the result picks the
-// pass/fail UI state (0x17 or 0x1e) and re-flushes the step list.
-void CModelDispMakeCrystal::PickPassFail() {
-    if (mCrystalList.crystalListIsActive() == 0) return;
+// Then the box with the crystals, or the one with the gems when no crystal was made.
+void CModelDispMakeCrystal::StepListOut() {
+    if (mCrystalList.crystalListIsIdle() == 0) return;
     TeardownUI();
-    u8 count = field_2DC0;
+    u8 count = mStepCount;
     int found = 0;
     for (u8 i = 0; i < count; i++) {
         CItemData* p = &mStepTable[i];
@@ -1210,15 +1108,15 @@ void CModelDispMakeCrystal::PickPassFail() {
         }
     }
     if (found) {
-        field_BDD = 0x17;
-        mItemBox.open(0x9, mStepTable, field_2DC0);
+        mStep = MC_STEP_CRYSTAL_BOX_IN;
+        mItemBox.open(0x9, mStepTable, mStepCount);
     } else {
-        field_BDD = 0x1e;
-        mItemBox.open(0x3, mStepTable, field_2DC0);
+        mStep = MC_STEP_GEM_BOX_IN;
+        mItemBox.open(0x3, mStepTable, mStepCount);
     }
 }
 
-void CModelDispMakeCrystal::MoveCursorPane()
+void CModelDispMakeCrystal::StepCrystalBoxInput()
 {
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
     int trigger1, trigger2, cancel, dir, confirm, menu, trigger3;
@@ -1247,15 +1145,13 @@ void CModelDispMakeCrystal::MoveCursorPane()
         } else {
             switch ((u8)mItemBox.checkTakeAll()) {
             case 1:
-                // Proceed to the pass/fail tuning state.
-                field_BDD = 0x19;
+                mStep = MC_STEP_CRYSTAL_BOX_OUT;
                 mItemBox.takeAll();
                 mItemBox.close();
                 playUISound(3);
                 break;
             case 2: {
-                // Jump to gauge-tuning state: rebuild the confirmation UI.
-                field_BDD = 0x1a;
+                mStep = MC_STEP_CRYSTAL_BOX_ASK_IN;
                 mResultSel = 0;
                 char* a = BdatTouchStringCell("MNU_sysmes", "name", 2);
                 char* b = BdatTouchStringCell("MNU_sysmes", "name", 4);
@@ -1286,11 +1182,11 @@ void CModelDispMakeCrystal::MoveCursorPane()
     }
 }
 
-// name-guess: state 0x19: if ready and a step entry has type 3, open item box (state 0x1e), else state 0x25
-void CModelDispMakeCrystal::openItemBoxIfStepType3()
+// The box with the gems comes next, if there are any.
+void CModelDispMakeCrystal::StepCrystalBoxOut()
 {
     if (!mItemBox.isSettled()) return;
-    u8 count = field_2DC0;
+    u8 count = mStepCount;
     int found = 0;
     // While-form loop: retail jumps to the condition before the first body
     // iteration; element-pointer formation matches retail's add/addic. split.
@@ -1302,25 +1198,24 @@ void CModelDispMakeCrystal::openItemBoxIfStepType3()
         }
     }
     if (found) {
-        field_BDD = 0x1e;
-        mItemBox.open(3, mStepTable, field_2DC0);
+        mStep = MC_STEP_GEM_BOX_IN;
+        mItemBox.open(3, mStepTable, mStepCount);
     } else {
-        field_BDD = 0x25;
+        mStep = MC_STEP_AGAIN_OPEN;
     }
 }
 
-void CModelDispMakeCrystal::StateSysWinPrompt() {
-    if (!mSysWin.isActive()) return;
-    field_BDD = 0x1b;
-    mCurEB4.SetVisible(1);
+void CModelDispMakeCrystal::StepCrystalBoxAskIn() {
+    if (!mSysWin.isIdle()) return;
+    mStep = MC_STEP_CRYSTAL_BOX_ASK_INPUT;
+    mWinCursor.SetVisible(1);
     u8 param = mResultSel;
     nw4r::math::VEC3 buf = CSysWin::getPaneScreenPos(&mSysWin, param);
-    mCurEB4.setRootPaneTranslate(&buf);
+    mWinCursor.setRootPaneTranslate(&buf);
 }
 
-
-// [stmw] r30 frame (see CModelDispMakeCrystal::StateCrystalChk note): -O4,s.
-void CModelDispMakeCrystal::ShowCursorPane() {
+// [stmw] r30 frame (see CModelDispMakeCrystal::StepCrystalIn note): -O4,s.
+void CModelDispMakeCrystal::StepCrystalBoxAskInput() {
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
     // Cursor step / cancel booleans derived from turbo and pressed button flags.
     // Bit positions differ between Classic controller and Wiimote/Nunchuk.
@@ -1343,15 +1238,15 @@ void CModelDispMakeCrystal::ShowCursorPane() {
 
     if (trigger1) {
         // Fast cursor advance button.
-        field_BDD = 0x1c;
-        mCurEB4.SetVisible(0);
+        mStep = MC_STEP_CRYSTAL_BOX_ASK_OUT;
+        mWinCursor.SetVisible(0);
         mSysWin.advancePhase3();
         playUISound(3);
     } else if (trigger2) {
         // Forward cursor button: reset step and play forward sound.
-        field_BDD = 0x1c;
+        mStep = MC_STEP_CRYSTAL_BOX_ASK_OUT;
         mResultSel = 1;
-        mCurEB4.SetVisible(0);
+        mWinCursor.SetVisible(0);
         mSysWin.advancePhase3();
         playUISound(6);
     } else if (cancel) {
@@ -1361,7 +1256,7 @@ void CModelDispMakeCrystal::ShowCursorPane() {
         if ((s8)v < 0) mResultSel = 1;
         u8 param = mResultSel;
         nw4r::math::VEC3 buf = CSysWin::getPaneScreenPos(&mSysWin, param);
-        mCurEB4.setRootPaneTranslate(&buf);
+        mWinCursor.setRootPaneTranslate(&buf);
         playUISound(1);
     } else if (dir) {
         // Cursor forward: increment step (resetting to 0).
@@ -1370,39 +1265,34 @@ void CModelDispMakeCrystal::ShowCursorPane() {
         if ((s8)v > 1) mResultSel = 0;
         u8 param = mResultSel;
         nw4r::math::VEC3 buf = CSysWin::getPaneScreenPos(&mSysWin, param);
-        mCurEB4.setRootPaneTranslate(&buf);
+        mWinCursor.setRootPaneTranslate(&buf);
         playUISound(1);
     }
 }
 
-// Retail 0x80221104
-// step: zero runs the confirm-side cleanup, non-zero moves the cursor forward.
-void CModelDispMakeCrystal::StateConfirmStep() {
-    if (mSysWin.isActive()) {
+void CModelDispMakeCrystal::StepCrystalBoxAskOut() {
+    if (mSysWin.isIdle()) {
         if ((s8)mResultSel == 0) {
-            field_BDD = 0x1d;
+            mStep = MC_STEP_CRYSTAL_BOX_MENU;
             CCharVoiceMan_FlushAll();
             MenuSnd_StopAll();
             CTaskGame_stopVoice();
             CUICfManager::queueItemMenu(0x9, mScene, 0x0);
         } else {
-            field_BDD = 0x19;
+            mStep = MC_STEP_CRYSTAL_BOX_OUT;
             mItemBox.close();
         }
     }
 }
 
-void CModelDispMakeCrystal::StateItemMenuWait() {
-    // While the item menu is not open, move to the pass/fail tuning state
-    // and reset the crystal box file state machine.
+void CModelDispMakeCrystal::StepCrystalBoxMenu() {
     if (CMenuItem::isCreated() == 0) {
-        field_BDD = 0x18;
+        mStep = MC_STEP_CRYSTAL_BOX_INPUT;
         mItemBox.setButtonCursorVisible(1);
     }
 }
 
-// name-guess: state 0x1f: pad triggers drive item-box navigation / syswin prompts
-void CModelDispMakeCrystal::handleItemBoxPadInput()
+void CModelDispMakeCrystal::StepGemBoxInput()
 {
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
     int trigger1, trigger2, cancel, dir, confirm, menu, trigger3;
@@ -1431,15 +1321,13 @@ void CModelDispMakeCrystal::handleItemBoxPadInput()
         } else {
             switch ((u8)mItemBox.checkTakeAll()) {
             case 1:
-                // Proceed to the pass/fail tuning state.
-                field_BDD = 0x20;
+                mStep = MC_STEP_GEM_BOX_OUT;
                 mItemBox.takeAll();
                 mItemBox.close();
                 playUISound(3);
                 break;
             case 2: {
-                // Jump to gauge-tuning state: rebuild the confirmation UI.
-                field_BDD = 0x21;
+                mStep = MC_STEP_GEM_BOX_ASK_IN;
                 mResultSel = 0;
                 char* a = BdatTouchStringCell("MNU_sysmes", "name", 2);
                 char* b = BdatTouchStringCell("MNU_sysmes", "name", 4);
@@ -1470,17 +1358,16 @@ void CModelDispMakeCrystal::handleItemBoxPadInput()
     }
 }
 
-void CModelDispMakeCrystal::StateConfirmPrompt() {
-    if (!mSysWin.isActive()) return;
-    field_BDD = 0x22;
-    mCurEB4.SetVisible(1);
+void CModelDispMakeCrystal::StepGemBoxAskIn() {
+    if (!mSysWin.isIdle()) return;
+    mStep = MC_STEP_GEM_BOX_ASK_INPUT;
+    mWinCursor.SetVisible(1);
     u8 param = mResultSel;
     nw4r::math::VEC3 buf = CSysWin::getPaneScreenPos(&mSysWin, param);
-    mCurEB4.setRootPaneTranslate(&buf);
+    mWinCursor.setRootPaneTranslate(&buf);
 }
 
-
-void CModelDispMakeCrystal::CheckItemMenuDone() {
+void CModelDispMakeCrystal::StepGemBoxAskInput() {
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
     u32 trigger1, trigger2, cancel, dir;
     if (cf::CfGameManager::isClassicController(-1) != 0) {
@@ -1500,14 +1387,14 @@ void CModelDispMakeCrystal::CheckItemMenuDone() {
     }
 
     if (trigger1) {
-        field_BDD = 0x23;
-        mCurEB4.SetVisible(0);
+        mStep = MC_STEP_GEM_BOX_ASK_OUT;
+        mWinCursor.SetVisible(0);
         mSysWin.advancePhase3();
         playUISound(3);
     } else if (trigger2) {
-        field_BDD = 0x23;
+        mStep = MC_STEP_GEM_BOX_ASK_OUT;
         mResultSel = 1;
-        mCurEB4.SetVisible(0);
+        mWinCursor.SetVisible(0);
         mSysWin.advancePhase3();
         playUISound(6);
     } else if (cancel) {
@@ -1516,7 +1403,7 @@ void CModelDispMakeCrystal::CheckItemMenuDone() {
         if ((s8)v < 0) mResultSel = 1;
         u8 param = mResultSel;
         nw4r::math::VEC3 buf = CSysWin::getPaneScreenPos(&mSysWin, param);
-        mCurEB4.setRootPaneTranslate(&buf);
+        mWinCursor.setRootPaneTranslate(&buf);
         playUISound(1);
     } else if (dir) {
         u8 v = mResultSel + 1;
@@ -1524,38 +1411,35 @@ void CModelDispMakeCrystal::CheckItemMenuDone() {
         if ((s8)v > 1) mResultSel = 0;
         u8 param = mResultSel;
         nw4r::math::VEC3 buf = CSysWin::getPaneScreenPos(&mSysWin, param);
-        mCurEB4.setRootPaneTranslate(&buf);
+        mWinCursor.setRootPaneTranslate(&buf);
         playUISound(1);
     }
 }
 
-// Retail 0x80221654
-// the crystal-success menu (confirm path 3 / cursor-forward path 0x20).
-void CModelDispMakeCrystal::StateSuccessMenu() {
-    if (mSysWin.isActive()) {
+void CModelDispMakeCrystal::StepGemBoxAskOut() {
+    if (mSysWin.isIdle()) {
         if ((s8)mResultSel == 0) {
-            field_BDD = 0x24;
+            mStep = MC_STEP_GEM_BOX_MENU;
             CCharVoiceMan_FlushAll();
             MenuSnd_StopAll();
             CTaskGame_stopVoice();
             CUICfManager::queueItemMenu(0x3, mScene, 0x0);
         } else {
-            field_BDD = 0x20;
+            mStep = MC_STEP_GEM_BOX_OUT;
             mItemBox.close();
         }
     }
 }
 
-void CModelDispMakeCrystal::StateSuccessWait() {
-    // Same item-menu gate as CModelDispMakeCrystal::StateItemMenuWait, but for the success state (0x1f).
+void CModelDispMakeCrystal::StepGemBoxMenu() {
     if (CMenuItem::isCreated() == 0) {
-        field_BDD = 0x1f;
+        mStep = MC_STEP_GEM_BOX_INPUT;
         mItemBox.setButtonCursorVisible(1);
     }
 }
 
-void CModelDispMakeCrystal::OpenResultDialog() {
-    field_BDD = 0x26;
+void CModelDispMakeCrystal::StepAgainOpen() {
+    mStep = MC_STEP_AGAIN_IN;
     mResultSel = 0x0;
     char* a = (char*)BdatTouchStringCell("MNU_crystal", "info", 0x3d);
     char* b = (char*)BdatTouchStringCell("MNU_crystal", "info", 0x3e);
@@ -1567,17 +1451,16 @@ void CModelDispMakeCrystal::OpenResultDialog() {
     mSysWin.openPhase1();
 }
 
-void CModelDispMakeCrystal::StateResultPrompt() {
-    if (!mSysWin.isActive()) return;
-    field_BDD = 0x27;
-    mCurEB4.SetVisible(1);
+void CModelDispMakeCrystal::StepAgainIn() {
+    if (!mSysWin.isIdle()) return;
+    mStep = MC_STEP_AGAIN_INPUT;
+    mWinCursor.SetVisible(1);
     u8 param = mResultSel;
     nw4r::math::VEC3 buf = CSysWin::getPaneScreenPos(&mSysWin, param);
-    mCurEB4.setRootPaneTranslate(&buf);
+    mWinCursor.setRootPaneTranslate(&buf);
 }
 
-
-void CModelDispMakeCrystal::ReadResultInput() {
+void CModelDispMakeCrystal::StepAgainInput() {
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
     u32 cancel;
     u32 select;
@@ -1596,14 +1479,14 @@ void CModelDispMakeCrystal::ReadResultInput() {
     }
 
     if (cancel) {
-        field_BDD = 0x28;
-        mCurEB4.SetVisible(0);
+        mStep = MC_STEP_AGAIN_OUT;
+        mWinCursor.SetVisible(0);
         mSysWin.advancePhase3();
         playUISound(3);
     } else if (select) {
-        field_BDD = 0x28;
+        mStep = MC_STEP_AGAIN_OUT;
         mResultSel = 1;
-        mCurEB4.SetVisible(0);
+        mWinCursor.SetVisible(0);
         mSysWin.advancePhase3();
         playUISound(6);
     } else if (up) {
@@ -1612,7 +1495,7 @@ void CModelDispMakeCrystal::ReadResultInput() {
             mResultSel = 1;
         }
         nw4r::math::VEC3 pos = CSysWin::getPaneScreenPos(&mSysWin, mResultSel);
-        mCurEB4.setRootPaneTranslate(&pos);
+        mWinCursor.setRootPaneTranslate(&pos);
         playUISound(1);
     } else if (down) {
         mResultSel++;
@@ -1620,32 +1503,28 @@ void CModelDispMakeCrystal::ReadResultInput() {
             mResultSel = 0;
         }
         nw4r::math::VEC3 pos = CSysWin::getPaneScreenPos(&mSysWin, mResultSel);
-        mCurEB4.setRootPaneTranslate(&pos);
+        mWinCursor.setRootPaneTranslate(&pos);
         playUISound(1);
     }
 }
 
-// Retail 0x8022196C: while the CSysWin dialog is open, mark the confirmation
-// step active; if the cursor step is zero, flag the confirm UI as initialised.
-void CModelDispMakeCrystal::StateConfirmDone() {
-    if (mSysWin.isActive()) {
-        field_BDC = 3;
+void CModelDispMakeCrystal::StepAgainOut() {
+    if (mSysWin.isIdle()) {
+        mState = MC_STATE_END;
         if (mResultSel == 0) {
-            field_2DD2 = 1;
+            mAgain = 1;
         }
     }
 }
 
-// Retail symbol is the bare C-linkage name (defined below), so intra-TU
-// calls emit the unmangled reloc.
 void CModelDispMakeCrystal::ReleaseAnimObj(CMCrystalDispSub* sub) {
     CDeviceVI::waitForDrawDone();
-    if (sub->field_00 == nullptr) return;
-    sub->mAnim.releaseAnimObj(sub->field_04);
+    if (sub->mpModel == nullptr) return;
+    sub->mAnim.releaseAnimObj(sub->mpAnimItem);
     sub->mAnim.initAnimState();
-    Scn_ReleaseItem(sub->field_04);
-    Scn_ReleaseItem(sub->field_00);
-    sub->field_00 = nullptr;
+    Scn_ReleaseItem(sub->mpAnimItem);
+    Scn_ReleaseItem(sub->mpModel);
+    sub->mpModel = nullptr;
     // Release the 6 model-file slots: borrowed buffers are only cleared.
     for (u8 i = 0; i < 6; i++) {
         if (sub->mSubBufs[i].mBorrowed) {
@@ -1656,7 +1535,7 @@ void CModelDispMakeCrystal::ReleaseAnimObj(CMCrystalDispSub* sub) {
             sub->mSubBufs[i].mData = nullptr;
         }
     }
-    sub->field_5ac = -1;
+    sub->mPartyIndex = -1;
 }
 
 void CModelDispMakeCrystal::ResetSlotList(u8 arg4) {
@@ -1694,13 +1573,13 @@ void CModelDispMakeCrystal::ResetSlotList(u8 arg4) {
 
 void CModelDispMakeCrystal::RefreshSlotEntries() {
     cf::CActorParamStatusTable* table;
-    int flagA = getPartyPcId(mSlots[0].field_5ac);
-    int flagB = getPartyPcId(mSlots[1].field_5ac);
-    field_2DC4 = (s16)(0.04f * LookupRelateValue(flagA, flagB) + 100.0f);
-    field_2DC8 = 0;
-    field_2DCC = 0.0f;
-    field_2DC6 = field_2DC4 / 30;
-    field_2DC7 = field_2DC4 / 20;
+    int flagA = getPartyPcId(mSlots[0].mPartyIndex);
+    int flagB = getPartyPcId(mSlots[1].mPartyIndex);
+    mPower = (s16)(0.04f * LookupRelateValue(flagA, flagB) + 100.0f);
+    mRound = 0;
+    mTimer = 0.0f;
+    mMinRounds = mPower / 30;
+    mMaxRounds = mPower / 20;
     for (u8 k = 0; k < 7; k++) {
         if (k >= getPartyCount()) {
             mCrystalIds[k] = 0;
@@ -1708,74 +1587,64 @@ void CModelDispMakeCrystal::RefreshSlotEntries() {
             mCrystalIds[k] = getPartyPcId(k);
         }
     }
-    mCrystalIds[mSlots[0].field_5ac] = 0;
-    mCrystalIds[mSlots[1].field_5ac] = 0;
-    field_2DD3 = 0;
+    mCrystalIds[mSlots[0].mPartyIndex] = 0;
+    mCrystalIds[mSlots[1].mPartyIndex] = 0;
+    mFeverBonus = 0;
     table = &CtrlObjectParam_GetCharEntry(flagA)->mStatusTable;
-    if (table->TestBit(0x90)) field_2DD3 += table->SumValues(0x90);
+    if (table->TestBit(0x90)) mFeverBonus += table->SumValues(0x90);
     table = &CtrlObjectParam_GetCharEntry(flagB)->mStatusTable;
-    if (table->TestBit(0x90)) field_2DD3 += table->SumValues(0x90);
+    if (table->TestBit(0x90)) mFeverBonus += table->SumValues(0x90);
 }
 
-// Retail 0x80221D34: makecrystal state-machine dispatcher - dispatch the
-// crystal-charge state byte (+0xbdd) through a dense jump table. States
-// 0x16/0x1e/0x20 inline the file-state check (isSettled) and advance
-// the state on success; every other state delegates to a state-runner.
-void CModelDispMakeCrystal::DispatchState() {
-    switch (field_BDD) {
-    case 0x00: StateSlotCheck(); break;
-    case 0x01: StateStartFx(); break;
-    case 0x02: TickRise(); break;
-    case 0x03: StateChargeStep(); break;
-    case 0x04: FinishRound(); break;
-    case 0x05: NopD3E4(); break;
-    case 0x06: StateChargeLoop(); break;
-    case 0x07: TrySlots(); break;
-    case 0x08: StateCrystalFull(); break;
-    case 0x09: StatePlacedDone(); break;
-    case 0x0a: StateFailWait(); break;
-    case 0x0b: StateDivideSel(); break;
-    case 0x0c: StateCrystalChk(); break;
-    case 0x0d: StateRankUp(); break;
-    case 0x0e: StateDivideDone(); break;
-    case 0x0f: StateCrystalDone(); break;
-    case 0x10: StateSuccessChk(); break;
-    case 0x11: NopDF84(); break;
-    case 0x12: DispatchTuneInput(); break;
-    case 0x13: FinalizeCylCount(); break;
-    case 0x14: StateCylDone(); break;
-    case 0x15: StateChargeFinal(); break;
-    case 0x16: PickPassFail(); break;
-    case 0x17:
-        // Charged state: wait for the crystal-box file state machine to be
-        // ready, then move to the pass/fail tuning state (0x18).
-        if (mItemBox.isSettled()) field_BDD = 0x18;
+void CModelDispMakeCrystal::DispatchStep() {
+    switch (mStep) {
+    case MC_STEP_START: StepStart(); break;
+    case MC_STEP_START_EFFECT: StepStartEffect(); break;
+    case MC_STEP_DRAW_COLOR: StepDrawColor(); break;
+    case MC_STEP_SECOND_TURN: StepSecondTurn(); break;
+    case MC_STEP_ADD_POWER: StepAddPower(); break;
+    case MC_STEP_FEVER: StepFever(); break;
+    case MC_STEP_NEXT_ROUND: StepNextRound(); break;
+    case MC_STEP_SUPPORT: StepSupport(); break;
+    case MC_STEP_JUDGE: StepJudge(); break;
+    case MC_STEP_SUCCESS: StepSuccess(); break;
+    case MC_STEP_FAILURE: StepFailure(); break;
+    case MC_STEP_LIST_DROP: StepListDrop(); break;
+    case MC_STEP_CRYSTAL_IN: StepCrystalIn(); break;
+    case MC_STEP_RANK_UP: StepRankUp(); break;
+    case MC_STEP_DIVIDE: StepDivide(); break;
+    case MC_STEP_CRYSTAL_OUT: StepCrystalOut(); break;
+    case MC_STEP_SUCCESS_OUT: StepSuccessOut(); break;
+    case MC_STEP_CYLINDER_IN: StepCylinderIn(); break;
+    case MC_STEP_CYLINDER_INPUT: StepCylinderInput(); break;
+    case MC_STEP_CYLINDER_USE: StepCylinderUse(); break;
+    case MC_STEP_CYLINDER_OUT: StepCylinderOut(); break;
+    case MC_STEP_FADE_IN: StepFadeIn(); break;
+    case MC_STEP_LIST_OUT: StepListOut(); break;
+    case MC_STEP_CRYSTAL_BOX_IN:
+        if (mItemBox.isSettled()) mStep = MC_STEP_CRYSTAL_BOX_INPUT;
         break;
-    case 0x18: MoveCursorPane(); break;
-    case 0x19: openItemBoxIfStepType3(); break;
-    case 0x1a: StateSysWinPrompt(); break;
-    case 0x1b: ShowCursorPane(); break;
-    case 0x1c: StateConfirmStep(); break;
-    case 0x1d: StateItemMenuWait(); break;
-    case 0x1e:
-        // Tuning-cancel path: wait for the file state machine, then jump to
-        // the item-menu-open state (0x1f).
-        if (mItemBox.isSettled()) field_BDD = 0x1f;
+    case MC_STEP_CRYSTAL_BOX_INPUT: StepCrystalBoxInput(); break;
+    case MC_STEP_CRYSTAL_BOX_OUT: StepCrystalBoxOut(); break;
+    case MC_STEP_CRYSTAL_BOX_ASK_IN: StepCrystalBoxAskIn(); break;
+    case MC_STEP_CRYSTAL_BOX_ASK_INPUT: StepCrystalBoxAskInput(); break;
+    case MC_STEP_CRYSTAL_BOX_ASK_OUT: StepCrystalBoxAskOut(); break;
+    case MC_STEP_CRYSTAL_BOX_MENU: StepCrystalBoxMenu(); break;
+    case MC_STEP_GEM_BOX_IN:
+        if (mItemBox.isSettled()) mStep = MC_STEP_GEM_BOX_INPUT;
         break;
-    case 0x1f: handleItemBoxPadInput(); break;
-    case 0x20:
-        // Success confirm path: wait for the file state machine, then jump to
-        // the success state (0x25).
-        if (mItemBox.isSettled()) field_BDD = 0x25;
+    case MC_STEP_GEM_BOX_INPUT: StepGemBoxInput(); break;
+    case MC_STEP_GEM_BOX_OUT:
+        if (mItemBox.isSettled()) mStep = MC_STEP_AGAIN_OPEN;
         break;
-    case 0x21: StateConfirmPrompt(); break;
-    case 0x22: CheckItemMenuDone(); break;
-    case 0x23: StateSuccessMenu(); break;
-    case 0x24: StateSuccessWait(); break;
-    case 0x25: OpenResultDialog(); break;
-    case 0x26: StateResultPrompt(); break;
-    case 0x27: ReadResultInput(); break;
-    case 0x28: StateConfirmDone(); break;
+    case MC_STEP_GEM_BOX_ASK_IN: StepGemBoxAskIn(); break;
+    case MC_STEP_GEM_BOX_ASK_INPUT: StepGemBoxAskInput(); break;
+    case MC_STEP_GEM_BOX_ASK_OUT: StepGemBoxAskOut(); break;
+    case MC_STEP_GEM_BOX_MENU: StepGemBoxMenu(); break;
+    case MC_STEP_AGAIN_OPEN: StepAgainOpen(); break;
+    case MC_STEP_AGAIN_IN: StepAgainIn(); break;
+    case MC_STEP_AGAIN_INPUT: StepAgainInput(); break;
+    case MC_STEP_AGAIN_OUT: StepAgainOut(); break;
     }
 }
 
@@ -1790,8 +1659,6 @@ void CModelDispMakeCrystal::AdvanceSlotEntries()
     while (i < entryCount) {
         CMCCrystalBoxParam* e = &entries->mSlots[i];
         if (e->m7 != 0) {
-            // slot++ as an argument: retail masks the pre-increment value
-            // into r4 and schedules the increment before the call.
             mEffUpPrm.setNumber(slot++, e->m4);
         }
         i++;
@@ -1799,10 +1666,7 @@ void CModelDispMakeCrystal::AdvanceSlotEntries()
     mEffUpPrm.activateSlots(slot);
 }
 
-// Retail 0x80221F80: crystal placement state driver - dispatch on the
-// buffered probability-state byte in sbss, place crystal entries for the
-// state, and refresh the position/effect sub-objects. All three states end
-// with SpawnCrystalItem(2, 0).
+// Raises the powers after a draw: colour 0 one crystal, colour 1 all of them, colour 2 the gauge.
 void CModelDispMakeCrystal::PlaceCrystals() {
     switch (sCrystalProbState.mColor) {
     case 0: {
@@ -1813,7 +1677,7 @@ void CModelDispMakeCrystal::PlaceCrystals() {
         s8 slot = ml::MTRand::getInstance()->rand(entries->mCount);
         s8 d = ml::MTRand::getInstance()->rand(8);
         d += 3;
-        int c = getPartyPcId(mSlots[0].field_5ac);
+        int c = getPartyPcId(mSlots[0].mPartyIndex);
         if (c == 2) {
             s8 bonus = (s8)ml::MTRand::getInstance()->rand(5) + 1;
             d += bonus;
@@ -1836,7 +1700,7 @@ void CModelDispMakeCrystal::PlaceCrystals() {
             ml::MTRand::getInstance()->rand(count);
             s8 d = ml::MTRand::getInstance()->rand(5);
             d += 1;
-            int c = getPartyPcId(mSlots[0].field_5ac);
+            int c = getPartyPcId(mSlots[0].mPartyIndex);
             if (c == 7) {
                 s8 bonus = (s8)ml::MTRand::getInstance()->rand(5) + 1;
                 d += bonus;
@@ -1854,7 +1718,7 @@ void CModelDispMakeCrystal::PlaceCrystals() {
     case 2: {
         // Gauge-tune: refresh the cylinder gauge fill with a char-dependent
         // constant, then flush the effect list.
-        int c = getPartyPcId(mSlots[0].field_5ac);
+        int c = getPartyPcId(mSlots[0].mPartyIndex);
         if (c == 5) {
             mGauge.addFillValue(
                 25.0f);
@@ -1870,19 +1734,12 @@ void CModelDispMakeCrystal::PlaceCrystals() {
     SpawnCrystalItem(2, 0);
 }
 
-// Second item-impl pad folded onto the same CItemImpl owner above:
-// +0x58=vf58, +0x94=vf94. Call sites in AppendItemSteps use
-// ((CItemImpl*)CItem_initItemImplInstances(...))->vfXX directly.
-
 // name-guess: retail multiplies value first and constant second three times below, which a literal in the
 // expression never gives; the constant is an argument of an inline function.
 static inline f32 scaleValue(f32 value, f32 scale) {
     return value * scale;
 }
 
-// Retail 0x80222230: cylinder-count finalize - resolve the item-source row
-// for the current char, build the item record, compute the display count
-// from the bdat columns, and append the step(s) to the step list.
 void CModelDispMakeCrystal::AppendItemSteps()
 {
     u16 count;
@@ -1948,50 +1805,46 @@ void CModelDispMakeCrystal::AppendItemSteps()
     }
     CItem_initItemImplInstances(&item)->setSkillValue(&item, value);
     for (u8 i = 0; i < copies; i++) {
-        mStepTable[field_2DC0++] = item;
+        mStepTable[mStepCount++] = item;
     }
     entries->clearSlot(0);
     entries->refreshCount();
     ResetSlotList(0);
     mScrollBar.UpdateThumb(8, entries->mCount);
-    mCrystalList.crystalListResetAnim4Play();
+    mCrystalList.crystalListRewindDrop();
 }
 
-// Retail 0x802225D4: teardown of the make-crystal UI state. Waits for the
-// draw engine, releases the file handles, frees the crystal-box file state
-// and display buffers, then destroys the per-slot crystal display substructs
-// and every effect sub-object.
 void CModelDispMakeCrystal::TeardownUI() {
-    if (field_2DD4 == 0) {
+    if (mTornDown == 0) {
         CDeviceVI::waitForDrawDone();
-        closeFileHandle(&mFileHandle18);
-        closeFileHandle(&mFileHandle24);
+        closeFileHandle(&mEffFile);
+        closeFileHandle(&mModelFile);
         EffectRoot* arc = &gEffectSystem;
         if (arc != nullptr) {
             // Release the file-state machine's object references.
-            if (mField10 != nullptr) {
-                mField10->Retire();
+            if (mFireSchedule != nullptr) {
+                mFireSchedule->Retire();
             }
-            if (mField14 != nullptr) {
-                mField14->Retire();
+            if (mFeverSchedule != nullptr) {
+                mFeverSchedule->Retire();
             }
-            if (mField1C != nullptr) {
-                arc->EffSched_ReleaseRes(mField1C);
+            if (mEffRes != nullptr) {
+                arc->EffSched_ReleaseRes(mEffRes);
             }
         }
-        mField10 = nullptr;
-        mField14 = nullptr;
-        if (mField1C != nullptr) {
-            mtl::MemManager::deallocate(mField1C);
-            mField1C = nullptr;
+        mFireSchedule = nullptr;
+        mFeverSchedule = nullptr;
+        if (mEffRes != nullptr) {
+            mtl::MemManager::deallocate(mEffRes);
+            mEffRes = nullptr;
         }
-        if (mField20 != nullptr) {
-            Scn_ReleaseItem(mField20);
-            mField20 = nullptr;
+        if (mpFurnaceModel != nullptr) {
+            Scn_ReleaseItem(mpFurnaceModel);
+            mpFurnaceModel = nullptr;
         }
-        if (mField28 != nullptr) {
-            mtl::MemManager::deallocate(mField28);
-            mField28 = nullptr;
+        if (mModelData != nullptr) {
+            mtl::MemManager::deallocate(mModelData);
+            mModelData = nullptr;
         }
         // Release the per-slot file handles (2 slots x 6 handles each).
         for (u8 i = 0; i < 2; i++) {
@@ -2019,20 +1872,16 @@ void CModelDispMakeCrystal::TeardownUI() {
         mEffUpRank.destroy();
         mEffDivide.destroy();
         mEffCylinder.destroy();
-        mCurE20.cleanup();
+        mListCursor.cleanup();
         mScrollBar.Teardown();
-        field_2DD4 = 1;
+        mTornDown = 1;
     }
 }
 
-// Retail 0x802227AC: crystal-item spawn dispatcher - picks a crystal object
-// by the selection code (jumptable on sel), computes a position offset
-// (random sign for the random cases, char-dependent slot for others), and
-// spawns it through the vision helper CTaskGame_playVoice.
 void CModelDispMakeCrystal::SpawnCrystalItem(int sel, u8 chIn)
 {
-    if (field_2DD5 != 0) {
-        field_2DD5 = 0;
+    if (mSkipped != 0) {
+        mSkipped = 0;
         return;
     }
     u8 ch = 0;
@@ -2047,11 +1896,11 @@ void CModelDispMakeCrystal::SpawnCrystalItem(int sel, u8 chIn)
         off = (s8)ml::MTRand::getInstance()->rand(2) != 0 ? 0xe11 : 0xe12;
         break;
     case 2:
-        ch = getPartyPcId((u8)mSlots[(s8)ml::MTRand::getInstance()->rand(2)].field_5ac);
+        ch = getPartyPcId((u8)mSlots[(s8)ml::MTRand::getInstance()->rand(2)].mPartyIndex);
         off = (s8)ml::MTRand::getInstance()->rand(2) != 0 ? 0xe13 : 0xe14;
         break;
     case 3:
-        ch = getPartyPcId((u8)mSlots[(s8)ml::MTRand::getInstance()->rand(2)].field_5ac);
+        ch = getPartyPcId((u8)mSlots[(s8)ml::MTRand::getInstance()->rand(2)].mPartyIndex);
         off = (s8)ml::MTRand::getInstance()->rand(2) != 0 ? 0xe19 : 0xe1a;
         break;
     case 4:
@@ -2059,63 +1908,61 @@ void CModelDispMakeCrystal::SpawnCrystalItem(int sel, u8 chIn)
         off = (s8)ml::MTRand::getInstance()->rand(2) != 0 ? 0xe17 : 0xe18;
         break;
     case 5:
-        ch = getPartyPcId((u8)mSlots[(s8)ml::MTRand::getInstance()->rand(2)].field_5ac);
+        ch = getPartyPcId((u8)mSlots[(s8)ml::MTRand::getInstance()->rand(2)].mPartyIndex);
         off = (s8)ml::MTRand::getInstance()->rand(2) != 0 ? 0xe1b : 0xe1c;
         break;
     case 6:
-        ch = getPartyPcId((u8)mSlots[(s8)ml::MTRand::getInstance()->rand(2)].field_5ac);
+        ch = getPartyPcId((u8)mSlots[(s8)ml::MTRand::getInstance()->rand(2)].mPartyIndex);
         off = (s8)ml::MTRand::getInstance()->rand(2) != 0 ? 0xe1d : 0xe1e;
         break;
     case 7:
-        ch = getPartyPcId((u8)mSlots[(s8)ml::MTRand::getInstance()->rand(2)].field_5ac);
+        ch = getPartyPcId((u8)mSlots[(s8)ml::MTRand::getInstance()->rand(2)].mPartyIndex);
         off = (s8)ml::MTRand::getInstance()->rand(2) != 0 ? 0xe15 : 0xe16;
         break;
     }
     CTaskGame_playVoice(ch, off, 1.0f, (u32)mtl::MemManager::getHandleMEM2(), 2, 1);
 }
 
-// Virtual dispatch at vtable offset +0xA8 (index 0x2a), returns a pointer.
-// MWCC reserves 2 hidden vtable slots (RTTI): declared index 0x28 => +0xA8.
 void CModelDispMakeCrystal::SetupDispBuffers() {
     // One-time setup: allocate the crystal display buffers and, if the file
     // reference is present, spin up the crystal support object. The object is
     // kept in base+0x20 and reloaded before every use (retail never hoists it).
-    if (field_BE9 == 0 &&
-        mFileHandle24 == nullptr &&
-        mFileHandle18 == nullptr &&
-        mField28 != nullptr &&
-        mField1C != nullptr &&
-        mField20 == nullptr &&
-        mField10 == nullptr) {
+    if (mModelReady == 0 &&
+        mModelFile == nullptr &&
+        mEffFile == nullptr &&
+        mModelData != nullptr &&
+        mEffRes != nullptr &&
+        mpFurnaceModel == nullptr &&
+        mFireSchedule == nullptr) {
         // Retail reuses the base+0x28 value (still in r4 from the check) as
         // the allocator's second argument.
-        mField20 =
-            mScene->loadModel(mField28, -1, 1);
-        mField20->setLeafFlag4000(1);
-        mField20->markTree100000(1);
-        mField20->vfunc48(
-            field_BE0);
-        mField20->getLeafActData()->mPos = sCrystalLeafVecA;
-        mField20->getLeafActData()->mRot = sCrystalLeafVecB;
+        mpFurnaceModel =
+            mScene->loadModel(mModelData, -1, 1);
+        mpFurnaceModel->setLeafFlag4000(1);
+        mpFurnaceModel->markTree100000(1);
+        mpFurnaceModel->vfunc48(
+            mAlpha);
+        mpFurnaceModel->getLeafActData()->mPos = sCrystalLeafVecA;
+        mpFurnaceModel->getLeafActData()->mRot = sCrystalLeafVecB;
         EffectRoot* arc = &gEffectSystem;
         if (arc != nullptr) {
-            CSchedule* e = arc->EffRoot_AddSchedReq(mField1C, mScene, 0, 1, 1);
-            mField10 = e;
+            CSchedule* e = arc->EffRoot_AddSchedReq(mEffRes, mScene, 0, 1, 1);
+            mFireSchedule = e;
             if (e != nullptr) {
                 e->AttachChild(this);
-                mField10->field_0x14 = mField20->vfuncA8();
+                mFireSchedule->field_0x14 = mpFurnaceModel->vfuncA8();
             }
         }
-        field_BE9 = 1;
+        mModelReady = 1;
     }
 
     // Refresh each of the two crystal substructs. A negative state skips the
     // slot entirely; 0..2 runs the buffer fill, >= 3 runs the release path.
     for (u8 i = 0; i < 2; i++) {
         CMCrystalDispSub* slot = &mSlots[i];
-        if (slot->field_5c8 == 0) {
-            if (slot->field_5ac >= 0) {
-                if (slot->field_5ac < 3) {
+        if (slot->mReady == 0) {
+            if (slot->mPartyIndex >= 0) {
+                if (slot->mPartyIndex < 3) {
                     BuildCrystalList(slot);
                 } else {
                     RebuildSubStruct(slot);
@@ -2130,7 +1977,7 @@ void CModelDispMakeCrystal::BuildCrystalList(CMCrystalDispSub* sub) {
     CfEnumListHolder holder;
 
     // Select the crystal list for the current char state and check it's loaded.
-    holder.get()->startEnumObjects(filters[sub->field_5ac], 0);
+    holder.get()->startEnumObjects(filters[sub->mPartyIndex], 0);
     if (holder.get()->mObjList.mCount == 0) {
         ReleaseAnimObj(sub);
         return;
@@ -2164,9 +2011,9 @@ void CModelDispMakeCrystal::BuildCrystalList(CMCrystalDispSub* sub) {
         }
     }
 
-    if (sub->field_00 == nullptr && ready != 0) {
+    if (sub->mpModel == nullptr && ready != 0) {
         // Build the crystal display model for this slot.
-        sub->field_00 = mScene->loadModel(modelData, -1, 1);
+        sub->mpModel = mScene->loadModel(modelData, -1, 1);
         sub->mCrystalVals[1] =
             (actor->getResId(1) >> 10) & 0x3ff;
         s16 be = actor->getResEntryIndex();
@@ -2175,37 +2022,33 @@ void CModelDispMakeCrystal::BuildCrystalList(CMCrystalDispSub* sub) {
         for (u8 idx = 2; idx <= 5; idx++) {
             if (actor->getResId(idx) != 0) {
                 nw4r::g3d::ResFileData* obj = (nw4r::g3d::ResFileData*)params[idx].mInfo->getResourceBase(&params[idx], actor->mDataIndex);
-                sub->field_00->attachModel(obj);
+                sub->mpModel->attachModel(obj);
                 sub->mCrystalVals[idx] =
                     (actor->getResId(idx) >> 10) & 0x3ff;
             }
         }
         u8* handle = static_cast<u8*>(sub->mSubBufs[5].mData);
-        sub->field_04 = initMcaFile(mScene, handle, "ANM");
+        sub->mpAnimItem = initMcaFile(mScene, handle, "ANM");
         sub->mAnim.initAnimState();
-        sub->mAnim.attachAnimObj(sub->field_00, sub->field_04, handle);
+        sub->mAnim.attachAnimObj(sub->mpModel, sub->mpAnimItem, handle);
         sub->mAnim.mFlags.set(0x160);
         ModelDispEquip_SetActParamParent(&sub->mAnim, this);
-        sub->field_00->getLeafActData()->mPos = sub->mPos1;
-        sub->field_00->getLeafActData()->mRot = sub->mPos2;
-        sub->field_00->vfunc48(field_BE0);
-        sub->field_00->vfunc9C(3, 0);
+        sub->mpModel->getLeafActData()->mPos = sub->mPos;
+        sub->mpModel->getLeafActData()->mRot = sub->mRot;
+        sub->mpModel->vfunc48(mAlpha);
+        sub->mpModel->vfunc9C(3, 0);
         sub->playAnim(0x21);
-        sub->field_5c8 = 1;
-    } else if (sub->field_00 != nullptr && ready == 0) {
+        sub->mReady = 1;
+    } else if (sub->mpModel != nullptr && ready == 0) {
         ReleaseAnimObj(sub);
     }
 
 }
 
-// Retail 0x80223018: crystal display sub-struct release/rebuild path (state
-// >= 3). Reload the crystal values from the char data, re-arm any missing
-// crystal buffers, then rebuild the display model exactly like the initial
-// build path (shared tail with CModelDispMakeCrystal::BuildCrystalList).
 void CModelDispMakeCrystal::RebuildSubStruct(CMCrystalDispSub* sub) {
-    if (sub->field_00 != 0) return;
+    if (sub->mpModel != 0) return;
     CtrlObjectParam_GetSlotTableBase();
-    int ch = getPartyPcId(sub->field_5ac);
+    int ch = getPartyPcId(sub->mPartyIndex);
     if (ch == 0) return;
     cf::CtrlObjectParamEntry* data = CtrlObjectParam_GetCharEntry(ch);
     sub->mCrystalVals[1] = bdatPcPartsRes(ch, (s16)(u16)data->field_0E[0], 1, 0);
@@ -2253,96 +2096,91 @@ void CModelDispMakeCrystal::RebuildSubStruct(CMCrystalDispSub* sub) {
     if (allLoaded) {
         // Build the display model from the re-armed buffers (shared tail
         // with CModelDispMakeCrystal::BuildCrystalList's initial build).
-        sub->field_00 = this->mScene->loadModel(static_cast<nw4r::g3d::ResFileData*>(sub->mSubBufs[0].mData), -1, 1);
-        sub->field_00->setLeafFlag4000(1);
-        sub->field_00->markTree100000(1);
-        if (sub->field_00 == 0) return;
-        sub->field_00->attachModel(static_cast<nw4r::g3d::ResFileData*>(sub->mSubBufs[1].mData));
-        sub->field_00->attachModel(static_cast<nw4r::g3d::ResFileData*>(sub->mSubBufs[2].mData));
-        sub->field_00->attachModel(static_cast<nw4r::g3d::ResFileData*>(sub->mSubBufs[3].mData));
-        sub->field_00->attachModel(static_cast<nw4r::g3d::ResFileData*>(sub->mSubBufs[4].mData));
+        sub->mpModel = this->mScene->loadModel(static_cast<nw4r::g3d::ResFileData*>(sub->mSubBufs[0].mData), -1, 1);
+        sub->mpModel->setLeafFlag4000(1);
+        sub->mpModel->markTree100000(1);
+        if (sub->mpModel == 0) return;
+        sub->mpModel->attachModel(static_cast<nw4r::g3d::ResFileData*>(sub->mSubBufs[1].mData));
+        sub->mpModel->attachModel(static_cast<nw4r::g3d::ResFileData*>(sub->mSubBufs[2].mData));
+        sub->mpModel->attachModel(static_cast<nw4r::g3d::ResFileData*>(sub->mSubBufs[3].mData));
+        sub->mpModel->attachModel(static_cast<nw4r::g3d::ResFileData*>(sub->mSubBufs[4].mData));
         u8* f5a4 = static_cast<u8*>(sub->mSubBufs[5].mData);
-        sub->field_04 = initMcaFile(
+        sub->mpAnimItem = initMcaFile(
             this->mScene, f5a4,
             "ANM");
         sub->mAnim.initAnimState();
-        sub->mAnim.attachAnimObj(sub->field_00, sub->field_04, f5a4);
+        sub->mAnim.attachAnimObj(sub->mpModel, sub->mpAnimItem, f5a4);
         sub->mAnim.mFlags.set(0x160);
         ModelDispEquip_SetActParamParent(&sub->mAnim, this);
-        sub->field_00->getLeafActData()->mPos = sub->mPos1;
-        sub->field_00->getLeafActData()->mRot = sub->mPos2;
-        sub->field_00->vfunc48(
-            field_BE0);
-        sub->field_00->vfunc9C(3, 0);
+        sub->mpModel->getLeafActData()->mPos = sub->mPos;
+        sub->mpModel->getLeafActData()->mRot = sub->mRot;
+        sub->mpModel->vfunc48(
+            mAlpha);
+        sub->mpModel->vfunc9C(3, 0);
         sub->playAnim(0x21);
-        sub->field_5c8 = 1;
+        sub->mReady = 1;
     }
 }
 
-// Retail 0x8022338C: async file-event handler for the make-crystal UI load.
-// Dispatch on which pending readFile handle completed: the crystal-list file
-// (this+0x24), the item-source file (this+0x18), or the layout archive
-// (this+0x3c) which drives the whole sub-object construction; anything else
-// is a per-slot crystal model file.
 bool CModelDispMakeCrystal::OnFileEvent(CEventFile* ev)
 {
     // Case 1: crystal-list file completed - move the record link to +0x28.
-    if (mFileHandle24 == ev->mFileHandle) {
-        mField28 = static_cast<nw4r::g3d::ResFileData*>(mFileHandle24->getData());
-        mFileHandle24 = 0;
+    if (mModelFile == ev->mFileHandle) {
+        mModelData = static_cast<nw4r::g3d::ResFileData*>(mModelFile->getData());
+        mModelFile = 0;
         return 1;
     }
     // Case 2: item-source file completed - release the layout-state object.
-    if (mFileHandle18 == ev->mFileHandle) {
-        mField1C = mFileHandle18->getData();
-        if (&gEffectSystem != nullptr) (&gEffectSystem)->EffSched_LoadRes(mField1C);
-        mFileHandle18 = 0;
+    if (mEffFile == ev->mFileHandle) {
+        mEffRes = mEffFile->getData();
+        if (&gEffectSystem != nullptr) (&gEffectSystem)->EffSched_LoadRes(mEffRes);
+        mEffFile = 0;
         return 1;
     }
     // Case 3: the layout archive completed - build every sub-object.
-    if (mFileHandle3C == ev->mFileHandle) {
+    if (mArcFile == ev->mFileHandle) {
         // Create the layout region and archive accessor.
-        mRegion.createRegion((int)mtl::MemManager::getHandleMEM2(), 0x2f000,
+        mMemRegion.createRegion((int)mtl::MemManager::getHandleMEM2(), 0x2f000,
             "CModelDispMakeCrystal", 0);
-        CLayoutRegionScope guard(&mRegion);
-        void* fileData = mFileHandle3C->getData();
+        CLayoutRegionScope guard(&mMemRegion);
+        void* fileData = mArcFile->getData();
         mtl::MemManager::setMemInitFlag(false);
-        mField40 = CLibLayout::createArcResourceAccessor();
-        mField40->Attach(
+        mArcResAcc = CLibLayout::createArcResourceAccessor();
+        mArcResAcc->Attach(
             fileData, "arc");
         // Build each sub-object from the arc resource accessor and initialize it.
-        mGauge = CMCCylinderGauge(mField40);
+        mGauge = CMCCylinderGauge(mArcResAcc);
         mGauge.init();
-        mSupport = CMCCrystalSupport(mField40);
+        mSupport = CMCCrystalSupport(mArcResAcc);
         mSupport.BuildLayout();
-        mEffStart = CMCEffStart(mField40);
+        mEffStart = CMCEffStart(mArcResAcc);
         mEffStart.init();
-        mEffUpRed = CMCEffUpRed(mField40);
+        mEffUpRed = CMCEffUpRed(mArcResAcc);
         mEffUpRed.init();
-        mEffUpBlue = CMCEffUpBlue(mField40);
+        mEffUpBlue = CMCEffUpBlue(mArcResAcc);
         mEffUpBlue.init();
-        mEffUpGreen = CMCEffUpGreen(mField40);
+        mEffUpGreen = CMCEffUpGreen(mArcResAcc);
         mEffUpGreen.init();
-        mEffUpPrm = CMCEffUpPrm(mField40);
+        mEffUpPrm = CMCEffUpPrm(mArcResAcc);
         mEffUpPrm.init();
-        mEffSuccess = CMCEffSuccess(mField40);
+        mEffSuccess = CMCEffSuccess(mArcResAcc);
         mEffSuccess.init();
-        mEffFailure = CMCEffFailure(mField40);
+        mEffFailure = CMCEffFailure(mArcResAcc);
         mEffFailure.init();
-        mEffCrystal = CMCEffCrystal(mField40);
-        mEffCrystal.MCCrystal_BuildLayouts();
-        mEffUpRank = CMCEffUpRank(mField40);
+        mEffCrystal = CMCEffCrystal(mArcResAcc);
+        mEffCrystal.init();
+        mEffUpRank = CMCEffUpRank(mArcResAcc);
         mEffUpRank.init();
-        mEffDivide = CMCEffDivide(mField40);
+        mEffDivide = CMCEffDivide(mArcResAcc);
         mEffDivide.init();
-        mEffCylinder = CMCEffCylinder(mField40);
+        mEffCylinder = CMCEffCylinder(mArcResAcc);
         mEffCylinder.init();
-        mCurE20 = CCur18(CUICfManager_getArcResourceAccessor());
-        mCurE20.initLayout();
-        mCurEB4 = CCur18(CUICfManager_getArcResourceAccessor());
-        mCurEB4.initLayout();
-        mFileHandle3C = 0;
-        mRegion.validateHeap();
+        mListCursor = CCur18(CUICfManager_getArcResourceAccessor());
+        mListCursor.initLayout();
+        mWinCursor = CCur18(CUICfManager_getArcResourceAccessor());
+        mWinCursor.initLayout();
+        mArcFile = 0;
+        mMemRegion.validateHeap();
         return 1;
     }
     // Case 4: a per-slot crystal model file completed - clear the slot's
@@ -2362,7 +2200,7 @@ bool CModelDispMakeCrystal::OnFileEvent(CEventFile* ev)
     return 0;
 }
 
-void CModelDispMakeCrystal::UnlinkFileSlot(int slotA, int slotB) {
+void CModelDispMakeCrystal::SetMembers(int slotA, int slotB) {
     mItemBox.loadFiles();
     // Same default camera as CModelDisp::initPoseSlots.
     CScnItemCamera* camera = mScene->findCamera(-1);
@@ -2376,43 +2214,35 @@ void CModelDispMakeCrystal::UnlinkFileSlot(int slotA, int slotB) {
     for (u8 k = 0; k < 2; k++) {
         ReleaseAnimObj(&mSlots[k]);
     }
-    mSlots[0].field_5ac = slotA;
-    mSlots[1].field_5ac = slotB;
-    mSlots[0].field_5c8 = 0;
-    mSlots[1].field_5c8 = 0;
+    mSlots[0].mPartyIndex = slotA;
+    mSlots[1].mPartyIndex = slotB;
+    mSlots[0].mReady = 0;
+    mSlots[1].mReady = 0;
     getPartyPcId(slotA);
     getPartyPcId(slotB);
     setGameFlag(FLAG_AWARD_COUNT + 125, 0);
     setGameFlag(FLAG_AWARD_COUNT + 127, 0);
 }
 
-void CModelDispMakeCrystal::setCrystalCursor(CMCCrystalParamTable* table) { mEntries = table; }
+void CModelDispMakeCrystal::setEntries(CMCCrystalParamTable* table) { mEntries = table; }
 
-int CModelDispMakeCrystal::GetPromptState() {
+int CModelDispMakeCrystal::GetKeyHelpId() {
     if (mSysWin.isOpened()) return 0;
-    u8 state = field_BDD;
+    u8 state = mStep;
     if ((u8)(state + 0xee) <= 1) return 0x38;
-    if (state == 0x18 || state == 0x1f)
+    if (state == MC_STEP_CRYSTAL_BOX_INPUT || state == MC_STEP_GEM_BOX_INPUT)
         return mItemBox.getKeyHelpId();
-    return (state < 0x12) ? 0x3b : 0;
+    return (state < MC_STEP_CYLINDER_INPUT) ? 0x3b : 0;
 }
 
-// Anim-callback slot: buffered ids at +0x10/+0x14 (+0x08 is address-taken
-// embedded data, still formed raw). Per-statement use only.
-// CScheduleChild: a registered schedule (+0x10 / +0x14) is being destroyed;
-// detach this child from it and clear the slot.
+// A registered schedule is being destroyed: detach this child from it.
 void CModelDispMakeCrystal::OnScheduleDelete(CSchedule* pSchedule) {
-    if (pSchedule == mField10) {
-        mField10->DetachChild(static_cast<CScheduleChild*>(this));
-        mField10 = 0;
-    } else if (pSchedule == mField14) {
-        mField14->DetachChild(static_cast<CScheduleChild*>(this));
-        mField14 = 0;
+    if (pSchedule == mFireSchedule) {
+        mFireSchedule->DetachChild(static_cast<CScheduleChild*>(this));
+        mFireSchedule = 0;
+    } else if (pSchedule == mFeverSchedule) {
+        mFeverSchedule->DetachChild(static_cast<CScheduleChild*>(this));
+        mFeverSchedule = 0;
     }
 }
-
-
-// The three vtables, RTTI and base lists are emitted by MWCC from the real
-// CModelDispMakeCrystal class and its base classes.
-// zero hole at 0xDC that IS the retail gap_07_80535E6C_data word.
 

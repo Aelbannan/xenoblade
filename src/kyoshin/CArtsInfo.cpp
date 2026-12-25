@@ -1,6 +1,3 @@
-// Auto-scaffolded catalog TU for kyoshin/CArtsInfo
-// Replace stubs with high-level C/C++ during decomp.
-
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/CArtsInfo.hpp"
@@ -41,10 +38,6 @@ CColorS10 sArtsChangeColorB(0x25, 0x8a, 0xce, 0);
 
 // (Layout/Pane virtual dispatches go through the real SDK classes:
 // `delete` for the +0x08 deleting-dtor, GetResource for +0x0C.)
-
-u8 CArtsInfo::getField48() { return mReady; }
-
-u8 CArtsInfo::getField49() { return mIdle; }
 
 // __ct__CArtsInfo - constructor .text:0x0, size 0xAC
 CArtsInfo::CArtsInfo()
@@ -678,7 +671,7 @@ int CArtsInfo::GetEquipValue(int arg2) {
         if (ids[i] == -1) continue;
         CItemData* e = CItem_kindPtr(kinds[i], ids[i]);
         if (e == 0) continue;
-        if (e->field_00 == 0) continue;
+        if (e->mBits == 0) continue;
         // Retail re-fetches the impl object at every dispatch (5 bl's); a
         // hoisted local would drop two of them.
         u8 count = CItem_initItemImplInstances(e)->getSlotNum(e);
@@ -686,7 +679,7 @@ int CArtsInfo::GetEquipValue(int arg2) {
             s16 id = CItem_initItemImplInstances(e)->getSlotGemId(e, j);
             if (id != -1) {
                 CItemData* e3 = CItem_kindPtr(3, id);
-                if (e3 != 0 && e3->field_00 != 0) {
+                if (e3 != 0 && e3->mBits != 0) {
                     if ((u32)arg2 == (u16)CItem_initItemImplInstances(e3)->getSkillId(e3)) {
                         result += CItem_initItemImplInstances(e3)->getSkillValue(e3);
                     }
@@ -765,7 +758,7 @@ int CArtsInfo::CalcDmg52() {
     if (weapon != -1) {
         CItemData* e = CItem_kindPtr(2, weapon);
         if (e != 0) {
-            u32 v0 = e->field_00;
+            u32 v0 = e->mBits;
             if (v0 != 0) {
                 u16 id = BdatGetItemId(v0 >> 20);
                 u16 hp = BdatGetU16Direct(::cf::CfBdat::spItmWpnListFileData, "dmg_low", id);
@@ -794,7 +787,7 @@ int CArtsInfo::CalcDmg53() {
     if (weapon != -1) {
         CItemData* e = CItem_kindPtr(2, weapon);
         if (e != 0) {
-            u32 v0 = e->field_00;
+            u32 v0 = e->mBits;
             if (v0 != 0) {
                 u16 id = BdatGetItemId(v0 >> 20);
                 u16 hp = BdatGetU16Direct(::cf::CfBdat::spItmWpnListFileData, "dmg_hi", id);
@@ -2090,23 +2083,6 @@ void CArtsInfo::DotToCommaDE(u32 arg2, char* str) {
         i += 1;
         str += 1;
     }
-}
-
-void CArtsInfo::setField54(u8 val) { mCharId = val; }
-
-void CArtsInfo::setField55(u8 val) { mArtsId = val; }
-
-void CArtsInfo::setField56(u8 val) { mLevel = val; }
-
-void CArtsInfo::setField58(u16 val) { mNeedAp = val; }
-
-u32 CArtsInfo::getField5A() {
-    return mCursorIndex == 0;
-}
-
-int CArtsInfo::isField44GE6() {
-    int field = mState;
-    return field >= 6 ? 1 : 0;
 }
 
 // CArtsInfo::Refresh - request a refresh once both BDAT tables and the primary

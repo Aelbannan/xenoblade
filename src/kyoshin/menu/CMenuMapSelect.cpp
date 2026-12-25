@@ -43,10 +43,10 @@ void CMenuMapSelect::Init() {
     cf::CfGameManager::setPresentationFlag(1);
 
     mBgTex = CBgTex(0);
-    mBgTex.BgTex_Acquire_3C14();
+    mBgTex.load();
 
     mTitleAHelp = CTitleAHelp(BdatTouchStringCell("MNU_map", "name", 1), 0x4a);
-    mTitleAHelp.CTitleAHelp_load();
+    mTitleAHelp.load();
 
     mMapSel = CMapSel();
     mMapSel.startLoad();
@@ -67,7 +67,7 @@ void CMenuMapSelect::Term() {
 
     mScene->removeRenderCB(this);
 
-    mBgTex.BgTex_Release_3D9C();
+    mBgTex.release();
     mTitleAHelp.teardown();
     mMapSel.term();
     (&mFade)->Unload();
@@ -90,10 +90,10 @@ void CMenuMapSelect::Move() {
 
     switch (mState) {
     case MAP_SELECT_STATE_WAIT_RESOURCES:
-        if (mBgTex.BgTex_IsLoaded_3E34() == 0) break;
+        if (mBgTex.isLoaded() == 0) break;
         if (mTitleAHelp.isInitialized() == 0) break;
         if (mMapSel.getVisibleFlag() == 0) break;
-        mTitleAHelp.func_801C412C();
+        mTitleAHelp.beginOpen();
         mMapSel.init();
         mState = MAP_SELECT_STATE_WAIT_MAP;
         playUISound(0x6d);
@@ -102,7 +102,7 @@ void CMenuMapSelect::Move() {
         break;
 
     case MAP_SELECT_STATE_WAIT_MAP:
-        if (mTitleAHelp.func_801C4124() == 0) break;
+        if (mTitleAHelp.isIdle() == 0) break;
         if (mMapSel.getInitFlag() == 0) break;
         mState = MAP_SELECT_STATE_WORLD_MAP;
         break;
@@ -112,7 +112,7 @@ void CMenuMapSelect::Move() {
         break;
 
     case MAP_SELECT_STATE_FLAG_READY:
-        if (mTitleAHelp.func_801C4124() == 0) break;
+        if (mTitleAHelp.isIdle() == 0) break;
         if (mMapSel.getInitFlag() == 0) break;
         mRemoveRequest = 1;
         break;
@@ -175,7 +175,7 @@ void CMenuMapSelect::Move() {
     }
 
     if (mFloorMap.GetField40Flag() == 0) {
-        mBgTex.BgTex_Tick_3D54();
+        mBgTex.update();
         mMapSel.update();
     }
     mTitleAHelp.updateHelp();
@@ -197,7 +197,7 @@ void CMenuMapSelect::cbRenderBefore(CScn*) {
     nw4r::lyt::DrawInfo drawInfo;
     SetWideLocAdjust(&drawInfo);
     if (mFloorMap.GetField40Flag() == 0) {
-        mBgTex.BgTex_Draw_3D7C(&drawInfo);
+        mBgTex.draw(&drawInfo);
         mMapSel.draw(&drawInfo);
     }
     mFloorMap.Draw(&drawInfo);

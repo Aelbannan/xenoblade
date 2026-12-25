@@ -41,10 +41,10 @@ public:
     /* 0x60 */ CBgTex mBgTex;
     /* 0x80 */ CTitleAHelp mTitleAHelp;
     /* 0xB8 */ CSaveLoad mSaveLoad;
-    /* 0x208 */ bool mField208;
-    /* 0x209 */ bool mField209;
-    /* 0x20A */ bool mField20A;
-    /* 0x20B */ u8 mState;
+    /* 0x208 */ bool mIsLoad; // opened to load, not to save
+    /* 0x209 */ bool mCantCancel; // the button that leaves the main menu does nothing (name-guess)
+    /* 0x20A */ bool mSetsPresentation; // sets the presentation flag while it is open (name-guess)
+    /* 0x20B */ u8 mState; // a State
 
     enum State {
         MENU_SAVE_STATE_OPEN = 0,

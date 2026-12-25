@@ -188,7 +188,7 @@ void CMenuLandTelop::Move() {
         case 0:
             if (mGetItemActive != 0) {
                 mGetItemActive = CMenuGetItem::isCreated();
-                if (mGetItemActive != 0 && CMenuGetItem_GetField90() == 0) return;
+                if (mGetItemActive != 0 && CMenuGetItem_isWaiting() == 0) return;
             }
             playUISound(0x8b);
             mState = 1;

@@ -16,9 +16,7 @@ struct CTagProcessor;
 
 namespace cf { class CfObjectModel; class CfObjectEff; }
 
-// Arts-select battle menu. RTTI base list
-// lbl_eu_8052C158: CTTask<IUIBattle> primary, IWorkEvent@0x58,
-// IScnRender@0x5C, cf::IObjectInfo@0x60.
+// The arts palette of the battle screen: eight arts and the talent slot in the middle.
 class CMenuArtsSelect : public IUIBattle,
                         public IWorkEvent,
                         public IScnRender,
@@ -34,7 +32,7 @@ public:
     // teardown through its owner-interface link (+0xB0).
     virtual void releaseEffect(cf::CfObjectEff* eff);
 
-    void func_80104454();
+    void updateOpen();
     void updatePageMode();
     void placeCursor(nw4r::lyt::Pane* pane);
     bool isTalentGaugeReady();
@@ -55,76 +53,96 @@ public:
     int checkSlotUsable(s32 index);
     void updateSlotStates();
     void bindEntryPanes();
-    int shouldStayOpen();
+    int shouldClose();
     int checkArtUsable();
     int checkTalentUse();
 
     CScn* mScn; // 0x64
-    nw4r::lyt::ArcResourceAccessor* mAccessor; // 0x68 UI archive accessor
-    CLayoutRegion unk6C; // 0x6C
-    CArtsSelectState mSelState; // 0x7C confirmed selection
+    nw4r::lyt::ArcResourceAccessor* mAccessor; // 0x68 the common UI archive
+    CLayoutRegion mMemRegion; // 0x6C
+    CArtsSelectState mSelState; // 0x7C the confirmed selection
     u8 unk7F;
-    nw4r::lyt::Layout* unk80; // 0x80
-    nw4r::lyt::AnimTransform* unk84; // 0x84
-    nw4r::lyt::AnimTransform* unk88; // 0x88
-    nw4r::lyt::Layout* unk8C; // 0x8C
-    nw4r::lyt::AnimTransform* unk90; // 0x90
-    nw4r::lyt::AnimTransform* unk94; // 0x94
-    nw4r::lyt::Layout* unk98; // 0x98
-    nw4r::lyt::AnimTransform* unk9C; // 0x9C
-    nw4r::lyt::AnimTransform* unkA0; // 0xA0
-    nw4r::lyt::Layout* unkA4[8]; // 0xA4
-    nw4r::lyt::AnimTransform* unkC4[8]; // 0xC4
-    nw4r::lyt::AnimTransform* unkE4[8]; // 0xE4
-    nw4r::lyt::Layout* unk104[9]; // 0x104
-    nw4r::lyt::AnimTransform* unk128[9]; // 0x128
-    nw4r::lyt::AnimTransform* unk14C[9]; // 0x14C
-    nw4r::lyt::Layout* unk170[9]; // 0x170
-    nw4r::lyt::AnimTransform* unk194[9]; // 0x194
-    nw4r::lyt::Layout* unk1B8[9]; // 0x1B8 - cbRenderBefore loop keyed by unk30C bits
-    nw4r::lyt::AnimTransform* unk1DC[9]; // 0x1DC
-    nw4r::lyt::Pane* unk200[9]; // 0x200 - indexed (i+1)%9 in cbRenderBefore
-    nw4r::lyt::Pane* unk224[9]; // 0x224
-    nw4r::lyt::Pane* unk248[9]; // 0x248
-    nw4r::lyt::Pane* unk26C[7]; // 0x26C..0x284 - visibility flag group
+    nw4r::lyt::Layout* mBaseLayout; // 0x80
+    nw4r::lyt::AnimTransform* mBaseAnimIn; // 0x84
+    nw4r::lyt::AnimTransform* mBaseAnimOut; // 0x88
+    nw4r::lyt::Layout* mCursorLayout; // 0x8C
+    nw4r::lyt::AnimTransform* mCursorAnimOn; // 0x90
+    nw4r::lyt::AnimTransform* mCursorAnimLoop; // 0x94
+    nw4r::lyt::Layout* mTalentGaugeLayout; // 0x98
+    nw4r::lyt::AnimTransform* mTalentGaugeAnimFull; // 0x9C
+    nw4r::lyt::AnimTransform* mTalentGaugeAnimFullIn; // 0xA0
+    nw4r::lyt::Layout* mGaugeLayouts[8]; // 0xA4 recast gauge of each slot
+    nw4r::lyt::AnimTransform* mGaugeAnimFull[8]; // 0xC4
+    nw4r::lyt::AnimTransform* mGaugeAnimFullIn[8]; // 0xE4
+    nw4r::lyt::Layout* mLockLayouts[9]; // 0x104 the art can't be used
+    nw4r::lyt::AnimTransform* mLockAnimIn[9]; // 0x128
+    nw4r::lyt::AnimTransform* mLockAnimOut[9]; // 0x14C
+    nw4r::lyt::Layout* mRangeLayouts[9]; // 0x170 the target is out of range
+    nw4r::lyt::AnimTransform* mRangeAnimIn[9]; // 0x194
+    nw4r::lyt::Layout* mKizunaLayouts[9]; // 0x1B8 glow of all slots (CMenuArtsSelect_ResetSlotAnims)
+    nw4r::lyt::AnimTransform* mKizunaAnim[9]; // 0x1DC
+    nw4r::lyt::Pane* mArtsPanes[9]; // 0x200 entry 0 is the talent slot
+    nw4r::lyt::Pane* mIconPanes[9]; // 0x224
+    nw4r::lyt::Pane* mRefPanes[9]; // 0x248
+    nw4r::lyt::Pane* mHelpPanes[7]; // 0x26C..0x284 the panes around the help text
     u8 unk288; // 0x288
-    u8 unk289[8]; // 0x289..0x290 - ctor clears per-slot bytes
-    u8 unk291; // 0x291
+    u8 mSpecialReady[8]; // 0x289..0x290 the art is charged for its special effect (name-guess)
+    u8 mTalentReady; // 0x291 the talent art is ready (name-guess)
     u8 unk292[0x294 - 0x292];
-    CTagProcessor* unk294; // 0x294 message tag processor
-    s32 unk298; // 0x298 - main FSM / cbRenderBefore loop-1 gate (drawn when > 1)
-    s32 unk29C; // 0x29C - secondary FSM when unk328 == 4
-    s32 unk2A0[8]; // 0x2A0 - per-art slot substate (9/10/11)
-    s32 unk2C0[9]; // 0x2C0 - per-slot mode, compared against 0xC
-    s32 unk2E4[9]; // 0x2E4 - per-slot alt mode (0x10..0x13)
-    u32 unk308; // 0x308 - render flag bits (cbRenderBefore)
-    u16 unk30C; // 0x30C - per-slot (unk1B8) visibility bits
+    CTagProcessor* mTagProcessor; // 0x294 of the help text
+    s32 mState; // 0x298 a State, WAIT to CONFIRMED
+    s32 mTalentGaugeState; // 0x29C a State, GAUGE_*
+    s32 mGaugeStates[8]; // 0x2A0 State, GAUGE_*
+    s32 mLockStates[9]; // 0x2C0 State, LOCK_*
+    s32 mRangeStates[9]; // 0x2E4 State, RANGE_*
+    u32 mDrawFlags; // 0x308 bits: 0x1 animate, 0x2 draw the talent gauge; 0x10, 0x20 the base layout has changed; 0x80 closing
+    u16 mKizunaFlags; // 0x30C bit per slot: the glow is drawn (name-guess)
     u8 unk30E[0x310 - 0x30E];
-    u32 unk310; // 0x310 - per-slot (unk104) latch bits 0..8
-    u32 unk314; // 0x314 - per-slot (unk170) latch bits 0..8
-    u32 unk318; // 0x318 - per-slot (unkA4) latch bits 0..7
-    s32 unk31C; // 0x31C
-    u8 unk320; // 0x320
+    u32 mLockFlags; // 0x310 three bits per slot: draw (0-8), animate (9-17), drawn last frame (18-26)
+    u32 mRangeFlags; // 0x314 as mLockFlags
+    u32 mGaugeFlags; // 0x318 as mLockFlags
+    s32 mPartyCount; // 0x31C
+    u8 mHoldMode; // 0x320 keeps talent mode 0 until battle state 31 ends (name-guess)
     u8 unk321[0x324 - 0x321];
-    s32 unk324; // 0x324 - compared to 4 after refreshPaneTextures
-    s32 unk328; // 0x328 - render mode (unk98 draw gate == 4)
+    s32 mSlot; // 0x324 0 to 8; 4 is the talent slot
+    s32 mTalentMode; // 0x328 what the talent slot does: 3 chain attack, 4 the talent art (name-guess)
     u32 unk32C; // 0x32C
-    s32 unk330; // 0x330
-    u8 unk334; // 0x334
-    u8 unk335; // 0x335
-    u8 unk336; // 0x336
-    u8 unk337[0x340 - 0x337];
-    u16 unk340; // 0x340 - gate for per-slot (unkA4) draw call
+    s32 mTargetIndex; // 0x330 (name-guess)
+    u8 mOpenMainMenu; // 0x334 the button for the main menu was pressed: the palette closes (name-guess)
+    u8 mHasStatusEA; // 0x335 character 1 has battle state 0xEA
+    u8 mDisabled; // 0x336 set by CMenuArtsSelect_setDisabled: the palette closes (name-guess)
+    u8 mSlotRecharged[0x340 - 0x337]; // name-guess
+    u16 mMonadoArtsId; // 0x340 the art of character 1 whose Monado arts are shown (name-guess)
     u8 unk342[0x344 - 0x342];
-    f32 unk344; // 0x344
-    u8 unk348; // 0x348 - party-target latch
+    f32 mConfirmTimer; // 0x344 frames in ARTS_SELECT_CONFIRMED (name-guess)
+    u8 mBattleStarted; // 0x348 battle state 0x803 has been seen (name-guess)
+    // One numbering for the menu, the gauges, the lock and the range marks. Names after the
+    // animation that runs or the input that is read (name-guess).
+    enum State {
+        ARTS_SELECT_WAIT = 0,
+        ARTS_SELECT_OPENING = 1,
+        ARTS_SELECT_OPEN = 2,
+        ARTS_SELECT_CLOSING = 3,
+        ARTS_SELECT_CONFIRM_ANIM = 4, // a talent mode was picked
+        ARTS_SELECT_TARGET_OPENING = 5, // the target cursors appear
+        ARTS_SELECT_TARGET_SELECT = 6,
+        ARTS_SELECT_TARGET_CLOSING = 7, // the target cursors leave
+        ARTS_SELECT_CONFIRMED = 8, // the selection stands until it is used, 10 frames at most
+        ARTS_SELECT_GAUGE_FILL = 9, // the gauge follows the recast
+        ARTS_SELECT_GAUGE_FULL_IN = 10, // "_full_in" plays once
+        ARTS_SELECT_GAUGE_FULL = 11, // "_full" loops
+        ARTS_SELECT_LOCK_OFF = 12, // the slot can be used
+        ARTS_SELECT_LOCK_IN = 13, // "_in"
+        ARTS_SELECT_LOCK_ON = 14,
+        ARTS_SELECT_LOCK_OUT = 15, // "_out"
+        ARTS_SELECT_RANGE_OFF = 16, // the target is in range
+        ARTS_SELECT_RANGE_IN = 17, // "_in"
+        ARTS_SELECT_RANGE_ON = 18,
+        ARTS_SELECT_RANGE_OUT = 19 // "_in" backwards
+    };
 
     static CMenuArtsSelect* spInstance;
     // The spawned arts-select ref effect (npc actor 0xB5); Term unlinks it.
     static cf::CfObjectEff* spGaugeEffect;
 };
-
-// ---------------------------------------------------------------------------
-// C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-// ---------------------------------------------------------------------------
 

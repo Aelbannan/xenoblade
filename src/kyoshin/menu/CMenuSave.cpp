@@ -25,7 +25,7 @@
 #include "kyoshin/cf/CfGameManagerData.hpp"
 
 // Retail-unmangled callee names (US strips mangling for these func_ helpers).
-// isIdle/BgTex_IsLoaded_3E34/... are declared int (not u8) so callers compare with
+// isIdle/isLoaded/... are declared int (not u8) so callers compare with
 // cmpwi directly (no byte mask), matching retail.
 
 
@@ -36,7 +36,6 @@ void NandTeardown();
 
 
 
-// CTitleAHelp::CTitleAHelp_load() is declared in kyoshin/CTitleAHelp.hpp.
 void NandAllocBufs();
 
 
@@ -46,11 +45,11 @@ void NandAllocBufs();
  */
 CMenuSave::CMenuSave(CScn* scene, bool arg208, bool arg209, bool arg20A)
     : mScene(scene), mBgTex(0), mTitleAHelp(0, 0), mSaveLoad(0, 0) {
-    mField208 = arg208;
-    mField209 = arg209;
-    mField20A = arg20A;
+    mIsLoad = arg208;
+    mCantCancel = arg209;
+    mSetsPresentation = arg20A;
     mState = MENU_SAVE_STATE_OPEN;
-    if (mField20A) {
+    if (mSetsPresentation) {
         cf::CfGameManager::setPresentationFlag(1);
     }
 }
@@ -67,7 +66,7 @@ CMenuSave::~CMenuSave() {}
  * CTitleAHelp / CSaveLoad) by assignment from a temporary, then registers the render callback on the
  * parent scene (see CMenuKizunaTalkList::Init for the same pattern).
  */
-// MNU_sysmes title row and title-bar help id for the save (mField208 == 0)
+// MNU_sysmes title row and title-bar help id for the save (mIsLoad == 0)
 // and load variants of this screen.
 enum {
     SAVE_MENU_TITLE = 0x48,
@@ -77,21 +76,21 @@ enum {
 };
 
 void CMenuSave::Init() {
-    if (mField20A != 0) {
+    if (mSetsPresentation != 0) {
         cf::CfGameManager::setPresentationFlag(1);
     }
-    if (mField208 == 0) {
+    if (mIsLoad == 0) {
         NandAllocBufs();
     }
 
     mBgTex = CBgTex(0);
-    mBgTex.BgTex_Acquire_3C14();
+    mBgTex.load();
 
-    char* name = BdatTouchStringCell("MNU_sysmes", "name", mField208 == 0 ? SAVE_MENU_TITLE : LOAD_MENU_TITLE);
-    mTitleAHelp = CTitleAHelp(name, mField208 == 0 ? SAVE_MENU_HELP : LOAD_MENU_HELP);
-    mTitleAHelp.CTitleAHelp_load();
+    char* name = BdatTouchStringCell("MNU_sysmes", "name", mIsLoad == 0 ? SAVE_MENU_TITLE : LOAD_MENU_TITLE);
+    mTitleAHelp = CTitleAHelp(name, mIsLoad == 0 ? SAVE_MENU_HELP : LOAD_MENU_HELP);
+    mTitleAHelp.load();
 
-    mSaveLoad = CSaveLoad(mField208, mField209);
+    mSaveLoad = CSaveLoad(mIsLoad, mCantCancel);
     mSaveLoad.loadSaveData();
 
     // Register this screen as a render callback on the parent scene.
@@ -103,16 +102,16 @@ void CMenuSave::Term() {
 
     mScene->removeRenderCB(this);
 
-    mBgTex.BgTex_Release_3D9C();
+    mBgTex.release();
     mTitleAHelp.teardown();
     mSaveLoad.reset();
 
     sInstance = nullptr;
 
-    if (mField208 == 0) {
+    if (mIsLoad == 0) {
         NandTeardown();
     }
-    if (mField20A != 0) {
+    if (mSetsPresentation != 0) {
         cf::CfGameManager::setPresentationFlag(0);
     }
 }
@@ -140,7 +139,7 @@ void CMenuSave::Move() {
         break;
     }
 
-    mBgTex.BgTex_Tick_3D54();
+    mBgTex.update();
     mTitleAHelp.updateHelp();
     mSaveLoad.update();
 }
@@ -157,7 +156,7 @@ void CMenuSave::cbRenderBefore(CScn*) {
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
     SetWideLocAdjust(&drawInfo);
-    mBgTex.BgTex_Draw_3D7C(&drawInfo);
+    mBgTex.draw(&drawInfo);
     mSaveLoad.draw(&drawInfo);
     mTitleAHelp.drawHelp(&drawInfo);
 }
@@ -190,12 +189,12 @@ u32 CMenuSave::isCreated() { return sInstance != nullptr; }
 /* Once the background, title bar and save-load panel are all ready, pull the
  * save-slot data, update the title bar, and play the open sound. */
 void CMenuSave::openSaveMenu() {
-    if (mBgTex.BgTex_IsLoaded_3E34() != 0 &&
+    if (mBgTex.isLoaded() != 0 &&
         mTitleAHelp.isInitialized() != 0 &&
         mSaveLoad.isReady() != 0) {
         u8 slot = mSaveLoad.getHelpKind();
         mTitleAHelp.layoutHelpRow(slot);
-        mTitleAHelp.func_801C412C();
+        mTitleAHelp.beginOpen();
         mSaveLoad.open();
         mState = MENU_SAVE_STATE_ADVANCE;
         playUISound(0x6d);
@@ -205,7 +204,7 @@ void CMenuSave::openSaveMenu() {
 /* Advance the save menu to phase 2 once the title bar is idle and the
  * save-load panel has finished its intro (writes the state byte at 0x20B). */
 void CMenuSave::advanceSaveMenuPhase() {
-    if (mTitleAHelp.func_801C4124() != 0 &&
+    if (mTitleAHelp.isIdle() != 0 &&
         mSaveLoad.getIdle() != 0) {
         mState = MENU_SAVE_STATE_INPUT;
     }
@@ -284,7 +283,7 @@ void CMenuSave::handleSaveMenuInput() {
     } else if (pageDown) {
         mSaveLoad.pageDown();
     } else if (finish) {
-        if (mField209 == 0 && mSaveLoad.isBusy() == 0) {
+        if (mCantCancel == 0 && mSaveLoad.isBusy() == 0) {
             CMainMenu* mainMenu = CMainMenu_GetInstancePtr();
             if (mainMenu != 0) {
                 mainMenu->requestClose();
@@ -302,7 +301,7 @@ void CMenuSave::handleSaveMenuInput() {
 /* Same idle+advance check as advanceSaveMenuPhase, but advances the phase flag at
  * 0x54 instead of the state byte. */
 void CMenuSave::flagSaveMenuReady() {
-    if (mTitleAHelp.func_801C4124() != 0 &&
+    if (mTitleAHelp.isIdle() != 0 &&
         mSaveLoad.getIdle() != 0) {
         mRemoveRequest = 1;
     }

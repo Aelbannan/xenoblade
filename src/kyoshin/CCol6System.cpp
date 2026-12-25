@@ -492,7 +492,7 @@ inline void CCol6System::openMessage(char* text) {
 }
 
 inline void CCol6System::closeMessageOnButton() {
-    if (mMessageWin.isActive() != 0) {
+    if (mMessageWin.isIdle() != 0) {
         CPad* pad = cf::CfGameManager::getCurrentPad();
         u32 decide;
         if (cf::CfGameManager::isClassicController(-1) != 0) {
@@ -671,7 +671,7 @@ void CCol6System::Move() {
         break;
 
     case STATE_CONFIRM_OPENING:
-        if (mConfirmWin.isActive() == 0) break;
+        if (mConfirmWin.isIdle() == 0) break;
         mState = STATE_CONFIRM;
         mConfirmRow = 0;
         showCursor(mConfirmCursor);
@@ -682,7 +682,7 @@ void CCol6System::Move() {
         break;
 
     case STATE_CONFIRM_CLOSING:
-        if (mConfirmWin.isActive() == 0) break;
+        if (mConfirmWin.isIdle() == 0) break;
         if (mConfirmRow == 0) {
             mState = STATE_REBUILD;
             CUICfManager::queueFadeMenu(0, 0, -1.0f, -1.0f, -1.0f);

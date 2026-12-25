@@ -687,10 +687,7 @@ config.libs = [
             Object(Matching, "kyoshin/CPresentWin.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/makecrystal/CMCCrystalSupport.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/menu/CMenuArtsSet.cpp"),
-            # Retail CMenuArtsSet .text ends after its @88@ MI adjusting thunks
-            # at 0x80231950; the 109 CArtsList/SArts helper bodies that follow
-            # are the next TU.
-            Object(Matching, "kyoshin/menu/code_80231950.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
+            Object(Matching, "kyoshin/CArtsList.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/CArtsInfo.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/cf/CfNandManager.cpp"),
             Object(Matching, "kyoshin/code_802405F4.cpp"),
@@ -713,10 +710,7 @@ config.libs = [
             Object(Matching, "kyoshin/cf/CfGimmickEne.cpp"),
             Object(Matching, "kyoshin/menu/CMenuBattleEnd.cpp"),
             Object(Matching, "kyoshin/menu/CMenuPlayAward.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
-            # Retail CMenuPlayAward .text ends after its @88@ MI adjusting thunks
-            # at 0x80272AD8; the CPlayAwardEntry/EntryArray/List widget that
-            # follows is the next TU.
-            Object(Matching, "kyoshin/menu/code_80272AD8.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
+            Object(Matching, "kyoshin/CPlayAwardList.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/menu/CMenuKizunaTalkList.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/CKizunaTalkList.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/CSysWinBuff.cpp"),

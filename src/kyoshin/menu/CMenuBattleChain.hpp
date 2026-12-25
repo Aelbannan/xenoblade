@@ -45,12 +45,6 @@ class CScn;
  *         layout/state fields at +0x54..+0x68)
  *   0x6C  IWorkEvent base
  *   0x70  IScnRender base (render callback registered with the scene)
- *   0x74  mScn     - owning scene (addRenderCB target)
- *   0x78  mRegion  - embedded layout-build scratch region (0x10)
- *   0x88  mAnim0..mAnim4 - the five layout animations
- *   0x9C  mField9C - state/mode byte
- *   0x9D  mField9D - chain-type byte (ctor arg)
- *   0x9E  mField9E - frame counter
  */
 class CMenuBattleChain : public IUIWindow, public IWorkEvent, public IScnRender {
 public:
@@ -62,26 +56,26 @@ public:
     virtual void Move();
     virtual void cbRenderBefore(CScn* scene);
 
-    CScn* mScn;                       // 0x74 owning scene
-    CLayoutRegion mRegion;        // 0x78 scratch memory region
-    nw4r::lyt::AnimTransform* mAnim0; // 0x88
-    nw4r::lyt::AnimTransform* mAnim1; // 0x8C
-    nw4r::lyt::AnimTransform* mAnim2; // 0x90
-    nw4r::lyt::AnimTransform* mAnim3; // 0x94
-    nw4r::lyt::AnimTransform* mAnim4; // 0x98
-    u8 mField9C;                      // 0x9C state/mode byte
-    u8 mField9D;                      // 0x9D chain-type byte (ctor arg)
-    u8 mField9E;                      // 0x9E frame counter
+    CScn* mScn; // 0x74
+    CLayoutRegion mRegion; // 0x78
+    nw4r::lyt::AnimTransform* mAnimIn; // 0x88 "_in"
+    nw4r::lyt::AnimTransform* mAnimGlow; // 0x8C
+    nw4r::lyt::AnimTransform* mAnimChangeOut; // 0x90
+    nw4r::lyt::AnimTransform* mAnimChangeIn; // 0x94
+    nw4r::lyt::AnimTransform* mAnimBreak; // 0x98
+    u8 mState; // 0x9C a State
+    u8 mChainType; // 0x9D a ChainType
+    u8 mCount; // 0x9E frames
     u8 _pad9F;                        // 0x9F
 
     enum State {
         CHAIN_MENU_STATE_START = 0,
-        CHAIN_MENU_STATE_ANIM0_ADVANCE = 1,
-        CHAIN_MENU_STATE_ANIM1_ADVANCE = 2,
+        CHAIN_MENU_STATE_IN = 1,
+        CHAIN_MENU_STATE_GLOW = 2,
         CHAIN_MENU_STATE_IDLE = 3,
-        CHAIN_MENU_STATE_CHANGE_IN = 4,
-        CHAIN_MENU_STATE_CHANGE_OUT = 5,
-        CHAIN_MENU_STATE_ANIM4_ADVANCE = 6,
+        CHAIN_MENU_STATE_OLD_TYPE_OUT = 4,
+        CHAIN_MENU_STATE_NEW_TYPE_IN = 5,
+        CHAIN_MENU_STATE_BREAK = 6,
         CHAIN_MENU_STATE_CANCEL_REWIND = 7,
         CHAIN_MENU_STATE_FINISHED = 8
     };

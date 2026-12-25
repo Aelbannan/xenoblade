@@ -2,8 +2,6 @@
 
 #include <types.h>
 #include "kyoshin/code_80135FDC_Bdat.hpp"
-#include "kyoshin/CBaseCur.hpp"
-#include "kyoshin/CScrollBar.hpp"
 
 #include <nw4r/lyt.h>
 
@@ -11,11 +9,10 @@
 #include <monolib/work/CProcess.hpp>
 #include "kyoshin/IUICf.hpp"
 
-#include "monolib/device/CFileHandle.hpp"
-#include "monolib/work/IWorkEvent.hpp"
+#include "kyoshin/CPlayAwardList.hpp"
 
 #include "kyoshin/CBgTex.hpp"
-#include "kyoshin/CTitleAHelp.hpp" // CTitleAHelp (0x38 subobject at menu +0x80)
+#include "kyoshin/CTitleAHelp.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 
 class CScn;
@@ -25,132 +22,7 @@ class CScn;
 #include "kyoshin/CUICfManager_Res.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
 
-// 8-byte award list entry (array element).
-class CPlayAwardEntry {
-public:
-    CPlayAwardEntry() : mTitle(NULL), mComment(NULL) {}
-    CPlayAwardEntry(char* title, char* comment) : mTitle(title), mComment(comment) {}
-    ~CPlayAwardEntry() {}
-
-    char* mTitle;   // 0x0
-    char* mComment; // 0x4
-};
-
-// Entry-array region of CPlayAwardList (+0x94): 2 pages x 256 entries (0x1000 bytes)
-// followed by the trailing state fields (page index for entry lookup at +0x100A).
-class CPlayAwardEntryArray {
-public:
-    CPlayAwardEntryArray();
-    ~CPlayAwardEntryArray();
-
-    CPlayAwardEntry mEntries[2][0x100]; // 0x00-0xFFF: [page][entry]
-    u8 field_1000;                   // 0x1000
-    u8 field_1001;                   // 0x1001
-    f32 field_1004;                  // 0x1004
-    u8 field_1008[2];                // 0x1008-0x1009: per-page entry counts (field_1008[page])
-    u8 mPageIndex;                   // 0x100A: page index for entry lookup (<< 11)
-    s16 field_100C;                  // 0x100C (s16; CPlayAwardList::RequestOpen reads it via a u16 cast)
-    s16 field_100E;                  // 0x100E (s16; CPlayAwardList::RequestOpen reads it via a u16 cast)
-    void buildEntries();
-    CPlayAwardEntry* findEntry(int param);
-};
-
-// Award texture object returned by ArcResourceAccessor::GetResource("timg")
-// (CQstLogList's CQstLogListMsgObj pattern): chain pointer at +0x08, the
-// chain's coords at +0x00 (column u16 at +0x00, row u16 at +0x02).
-struct CPlayAwardMsgChain {
-    struct CPlayAwardCoords* pCoords; // +0x00
-};
-struct CPlayAwardCoords {
-    u16 col; // +0x00
-    u16 row; // +0x02
-};
-struct CPlayAwardMsgObj {
-    u32 field_0;                // +0x00
-    u32 field_4;                // +0x04
-    CPlayAwardMsgChain* chain;  // +0x08
-};
-
-// Object behind CPlayAwardList::field_0x2C: only observed uses are `delete`
-// through the virtual dtor (vtable +0x08) and passing the pointer bits as the
-// second award text attr (CPlayAwardList::RefreshEntryPanes). Never constructed here, so the dtor
-// stays undefined and no vtable is emitted.
-class CPlayAwardAttrObj {
-public:
-    virtual ~CPlayAwardAttrObj();
-};
-
-class CPlayAwardList : public IWorkEvent {
-public:
-    CPlayAwardList(int arg = 0); // retail passes 0; the arg is unused by the ctor body
-    virtual ~CPlayAwardList();
-    virtual bool OnFileEvent(CEventFile* event);
-
-    void LoadLayouts();
-    void UpdateList();
-    void DrawList(nw4r::lyt::DrawInfo* drawInfo);
-    void ReleaseList();
-    int IsListReady();
-    int IsReadyFlag();
-    void RequestOpen();
-    void RequestClose();
-    void MoveCursorUp();
-    void MoveCursorDown();
-    void ScrollPageUp();
-    void ScrollPageDown();
-    void FlipPage();
-    s32 GetPageCue();
-    void FinishOpenAnimA();
-    void FinishOpenAnimB();
-    void FinishCloseAnimA();
-    void FinishCloseAnimB();
-    void BindCloseAnims();
-    void BindOpenAnims();
-    void RefreshEntryPanes();
-    void RefreshCursor();
-    void RefreshPageTitles();
-    void LoadEntries();
-
-    // Layout (IWorkEvent base at 0x00-0x03, then members):
-    // 0x04-0x13: CLayoutRegion layout memory region
-    // 0x14/0x18: CDeviceFile read handles (readFile / readCommonArchiveFile)
-    // 0x20:      Layout* render target (drawn by CPlayAwardList::DrawList)
-    // 0x24:      AnimTransform* reverse-advance target (CPlayAwardList::FinishCloseAnimB/80271480)
-    // 0x28:      AnimTransform* reverse-advance target (CPlayAwardList::FinishCloseAnimA)
-    // 0x30-0x47: cursor region (drawn via CBaseCur::DrawLayout)
-    // 0x48-0x87: CScrollBar region (0x40, opaque)
-    // 0x88:      render gate (nonzero enables CPlayAwardList::DrawList) | 0x89: state byte
-    // 0x8A/0x8B: flag bytes
-    // 0x8C/0x8E: s16 scroll position fields | 0x90: page byte | 0x94: entry array
-    CLayoutRegion mMemRegion;           // 0x04-0x13: layout memory region
-    CFileHandle* mFileHandle;               // 0x14: readFile handle
-    CFileHandle* mFileHandle2;              // 0x18: readCommonArchiveFile handle
-    nw4r::lyt::ArcResourceAccessor* mArcAccessor1C; // 0x1C: layout arc accessor (freed by CPlayAwardList::ReleaseList)
-    nw4r::lyt::Layout* mLayout20;           // 0x20: layout drawn by CPlayAwardList::DrawList
-    nw4r::lyt::AnimTransform* mAnimTrans24; // 0x24
-    nw4r::lyt::AnimTransform* mAnimTrans28; // 0x28
-    u32 field_0x2C;                         // 0x2C: second award text color/attr (CPlayAwardList::RefreshEntryPanes)
-    CCur18 mCursor;                         // 0x30-0x47
-    CScrollBar mScrollBar;                  // 0x48-0x87
-    u8 field_0x88;                          // 0x88: render gate checked by CPlayAwardList::DrawList
-    u8 field_0x89;                          // 0x89: state byte (5/0/2 on transitions)
-    u8 field_0x8A;                          // 0x8A: checked by CPlayAwardList::IsListReady
-    u8 field_0x8B;                          // 0x8B: some state/flag byte
-    s16 field_0x8C;                         // 0x8C: scroll position (halfword)
-    s16 field_0x8E;                         // 0x8E: scroll offset (halfword)
-    s8 field_0x90;                          // 0x90: page byte used by CPlayAwardList::GetPageCue
-    CPlayAwardEntryArray mEntryArray;       // 0x94: 512-entry array + state fields
-
-    enum PlayAwardState {
-        PLAY_AWARD_STATE_CLOSED = 0,
-        PLAY_AWARD_STATE_OPENING_A = 1,
-        PLAY_AWARD_STATE_OPENING_B = 2,
-        PLAY_AWARD_STATE_OPEN = 3,
-        PLAY_AWARD_STATE_CLOSING_A = 4,
-        PLAY_AWARD_STATE_CLOSING_B = 5
-    };
-};
-
+// Award menu: background, title bar and the list of awards.
 class CMenuPlayAward : public IUICf, public IScnRender {
 public:
     CMenuPlayAward(CScn* scene);
@@ -170,86 +42,14 @@ public:
     static u32 isCreated();
     static CMenuPlayAward* sInstance;
 
-    // IUICf task base (0x00-0x57) and the IScnRender subobject (0x58) come first.
-    CScn* mScene;                  // 0x5C: owning scene
-    CBgTex mBgTex;                 // 0x60-0x7F
-    CTitleAHelp mTitleAHelp;       // 0x80-0xB7
-    CPlayAwardList mPlayAwardList; // 0xB8-0x115B
-    f32 mPhaseTimer;               // 0x115C: phase timer accumulator (ctor: lbl_eu_80668998; incremented and clamped in PlayAward_Phase2_HandleInput)
-    u8 mPhaseState;                // 0x1160: phase state dispatched by Move (0-3 = Phase0-3, 4 = close requested)
+    CScn* mScene;
+    CBgTex mBgTex;
+    CTitleAHelp mTitleAHelp;
+    CPlayAwardList mPlayAwardList;
+    f32 mPhaseTimer; // 0x115C frames in the input phase, up to 10
+    u8 mPhaseState; // 0x1160 0 wait for the files, 1 opening, 2 input, 3 closing, 4 leaving the main menu
 };
 
-// MWCC runtime operator delete (freeing dtor helper).
-
-// name-guess: loaded award BDAT table pointer (owned by code_80272AD8.cpp).
-extern BdatHeader* sPlayAwardBdat;
-
-// Render-gate mode bitfield (.sbss; bit 21 = task busy, gates cbRenderBefore).
 #include "kyoshin/cf/CfGameManagerData.hpp"
-
-
-// .sdata2 float pool: menu init float (ctor stores to +0x115C).
-
 #include "kyoshin/KyoshinHeap.hpp"
-
-// Scene-active query (retail-unmangled; gates cbRenderBefore draws).
-
-// DrawInfo layout setup (retail MANGLED name SetWideLocAdjust__FPQ34nw4r3lyt8DrawInfo;
-// declared with C++ linkage so MWCC re-derives the mangled reloc).
-
-// Retail-unmangled free functions of this unit (US retail strips the
-// mangling). C linkage keeps call relocs on the bare retail names.
-// Return types are int (not u8) so callers compare with cmpwi directly.
-
-// Per-frame list update (retail-unmangled name; same C-linkage scheme as
-// the rest of this unit).
-
-// Award-list state handlers / helpers (retail-unmangled names; see above).
-
-
-// Title/help bar idle query -- free-function form of CTitleAHelp::isIdle()
-// (retail reloc is the mangled member name; declared with int return so the
-// caller's `!= 0` test compiles to a direct cmpwi, cf. CMenuTutorialList.hpp).
-
-// CBgTex/CTitleAHelp widget helpers (retail-unmangled callee names; US retail
-// strips the mangling for these widget helpers, cf. CMenuTutorialList.hpp).
-// Return types are int (not u8) so callers compare with cmpwi directly.
-// BgTex_Release_3D9C: CBgTex member (kyoshin/CBgTex.hpp)
-// BgTex_IsLoaded_3E34: CBgTex member (kyoshin/CBgTex.hpp)
-// BgTex_Draw_3D7C: CBgTex member (kyoshin/CBgTex.hpp)
-
-// Per-frame widget updates (retail-unmangled; called by CMenuPlayAward::Move).
-// BgTex_Tick_3D54: CBgTex member (kyoshin/CBgTex.hpp)
-
-// Title/help bar close + mode-set helpers (PlayAward_Phase2_HandleInput).
-
-// CfGameManager controller-type query + save/skip busy queries (retail
-// pre-mangled / unmangled C symbols; same scheme as CMenuTutorialList.hpp).
-// CMainMenu_GetInstancePtr is declared by kyoshin/CMainMenu.hpp.
-
-// Shared layout-arc resource manager (retail-unmangled; ArcResourceAccessor
-// with GetResource at vtable +0x0C, used by CPlayAwardList::RefreshPageTitles).
-
-// CfGameManager controller-type query (retail pre-mangled name; declared
-// under C linkage so calls bind the literal identifier).
-// setPresentationFlag: canonical cf::CfGameManager::setPresentationFlag(bool).
-
-// Cursor draw import (retail-unmangled name).
-
-// Cursor/scrollbar helpers used by the close sequence (CPlayAwardList::RequestClose).
-
-// Layout text-binding helper (retail-unmangled; 3rd arg is the raw text word).
-
-// Pane-position translation helper (retail-unmangled): resolve a position in
-// pane1's space into pane2/root space (cf. CSelShopWin/CSysWin usage).
-
-// Scroll-bar layout load + per-frame update/draw helpers, and the cursor
-// update helper (retail-unmangled names; see above).
-
-
-// OnFileEvent / Init layout-build imports (retail-unmangled C symbols).
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
-// BgTex_Acquire_3C14: CBgTex member (kyoshin/CBgTex.hpp)
-// CTitleAHelp::CTitleAHelp_load() is declared in kyoshin/CTitleAHelp.hpp.
-
-

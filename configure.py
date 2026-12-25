@@ -2013,7 +2013,7 @@ config.libs = [
             Object(Matching, "monolib/src/vm/yvm2.c", extra_cflags=["-lang=c99"]),
             Object(Matching, "monolib/src/vm/yvm_debug.c", extra_cflags=["-lang=c99"]),
             Object(Matching, "monolib/src/coli/code_804A6C60.cpp"),
-            Object(NonMatching, "monolib/src/coli/code_804A7878.cpp"),
+            Object(Matching, "monolib/src/coli/code_804A7878.cpp"),
             Object(Matching, "monolib/src/coli/code_804B06FC.cpp"),
             Object(Matching, "monolib/src/coli/code_804B0924.cpp"),
             Object(Matching, "monolib/src/coli/CColiProcBase.cpp"),

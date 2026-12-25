@@ -8440,3 +8440,8 @@ Open:
 
 - The 16 CfScript_* functions are static members of CfScriptManager. Names are guesses from what callers put in the slots: map, area (day or night) and event script.
 - CMcaFile::mResFile is a ResFileData*, mHasHeader says whether a .mca header stands in front of it.
+
+## Batch 122 (2026-12-25, lane w1): sphereHitsCapsule
+
+- Retail keeps the address of the capsule's start in a register and loads through it. That needs a local `const nw4r::math::VEC3*`, one use through CVec3::add, and the pointer read from the object again. The cast to CVec3 is the one this file uses wherever an nw4r vector pointer comes in.
+- isPointInCapsule and segmentHitsCapsule use plain VEC3Add. They do not keep the address in retail either.

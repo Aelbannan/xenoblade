@@ -350,14 +350,15 @@ int CColiObject::sphereHitsCylinder() {
 
 int CColiObject::sphereHitsCapsule() {
     CColiCapsuleShape* partner = mCapsule;
+    const nw4r::math::VEC3* start = mCapsule->posA;
     ml::CVec3 diff;
     ml::CVec3 v;
-    nw4r::math::VEC3Sub(diff, mPosA, partner->posA);
+    nw4r::math::VEC3Sub(diff, mPosA, start);
     f32 t = ml::CVec3::dot(partner->dir, diff) / partner->GetLenSq();
     if (t < 0.0f) t = 0.0f;
     if (t > 1.0f) t = 1.0f;
     nw4r::math::VEC3Scale(v, partner->dir, t);
-    nw4r::math::VEC3Add(v, v, partner->posA);
+    v.add(*(const ml::CVec3*)start);
     nw4r::math::VEC3Sub(diff, mPosA, v);
     f32 rsum = mRadius + mCapsule->GetRadius();
     f32 dist2 = diff.lenSq();

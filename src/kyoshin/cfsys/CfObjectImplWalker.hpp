@@ -27,4 +27,3 @@ namespace cf { class CfObjectMove; class CtrlBase; }
 #include "kyoshin/cf/CfMapEffectManager.hpp"
 #include <PowerPC_EABI_Support/MSL_C/MSL_Common/rand.h>
 
-// isGlobalCamFlagSet__Fi: presentation/event flag-bit probe (mangled C++ match).

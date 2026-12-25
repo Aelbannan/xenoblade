@@ -17,8 +17,7 @@ union BdatValue {
     // name-guess: the byte column by reference, it is then read in front of a following call
     // (CfMapItemManager::updateMapItems).
     const u8& asU8() const { return b; }
-    // name-guess: the signed byte and the string column by value. Retail numbers
-    // the results like call results (buildCrystalName, CfObjectEne).
+    // name-guess: the signed byte and the string column by value.
     s8 asS8() const { return sb; }
     char* asStr() const { return str; }
 };

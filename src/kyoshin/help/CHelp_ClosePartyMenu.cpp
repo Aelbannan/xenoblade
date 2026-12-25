@@ -1,5 +1,3 @@
-// Decompiled TU for kyoshin/help/CHelp_ClosePartyMenu.
-
 #include "kyoshin/help/CHelp_ClosePartyMenu.hpp"
 #include "kyoshin/help/CHelp_OpenPartyMenu.hpp"
 #include "kyoshin/menu/CMenuPTChangeNotice.hpp"
@@ -13,9 +11,7 @@ int CHelp_OpenPartyMenu::isTriggered() {
     return CMenuPTChangeNotice::isCreated() || CMenuPTState::isCreated();
 }
 
-// us-802bafa4
-// Calls setSwitch (vtable +0x1C) with 1 (true) only if both CMenuPTChangeNotice::isCreated and CMenuPTState::isCreated
-// return zero; otherwise 0.
+// The party menu and its change notice are closed.
 int CHelp_ClosePartyMenu::isTriggered() {
     u32 flag = (!CMenuPTChangeNotice::isCreated() && !CMenuPTState::isCreated()) ? 1 : 0;
     return setSwitch(flag);

@@ -1,7 +1,4 @@
-// TU: kyoshin/realtimeevt/CREvtLight
-// Class: cf::CREvtLight (inherits from cf::CREvtObj)
-// Own vtable at 0x80533D90
-// Total size: 0x24
+// A light of a realtime event.
 
 #include <types.h>
 #include <nw4r/math.h>
@@ -29,9 +26,6 @@ cf::CREvtLight::CREvtLight(CREvtLightParam* arg) : CREvtObj(2) {
     mLightCtrl = nullptr;
 }
 
-// Destructor (vtable slot 0): releases the light resource and notifies the
-// map-effect object; the CREvtObj base dtor and class operator delete
-// (CREvtMem arena) follow implicitly.
 cf::CREvtLight::~CREvtLight() {
     // No local for the old resource: it changes the exception table.
     if (mLightCtrl != nullptr) {
@@ -97,7 +91,6 @@ f32 cf::CfObject::getDistTo(cf::CfObject* target) {
 
 // Where the other object is, by the angle from this one: 1, 2 or 4.
 int cf::CfObject::getAngleState(cf::CfObject* target) {
-    // Get target position via CfObject vtable slot 0xAC (getPosVector)
     ml::CVec3* rawPos = target->getPosVector();
     nw4r::math::VEC3* pos = *rawPos;
 

@@ -1976,24 +1976,24 @@ void cf::CtrlMoveEne::StepMoveList() {
     } else if ((entry[mCurrMoveEntryIndex].mFlags & 0x10u) != 0) {
         mStateFlags |= 0x80;
     }
-    entry += mCurrMoveEntryIndex;
-    if ((entry->mFlags & 0x80u) != 0) {
+    if ((entry[mCurrMoveEntryIndex].mFlags & 0x80u) != 0) {
         startMoveHeading();
         mCtrl->setMoveRate(0.0f);
         return;
     }
-    if ((entry->mFlags & 0x20u) != 0) {
+    CfMoveSubEntry* cur = &entry[mCurrMoveEntryIndex];
+    if ((cur->mFlags & 0x20u) != 0) {
         mMoveHook = &cf::CtrlMoveEne::StepMoveEntry;
-        mListTimer = entry->mPatTime * 30;
+        mListTimer = cur->mPatTime * 30;
         mListFlags |= 0x4;
         mCtrl->setMoveRate(0.0f);
         return;
     }
-    if ((entry->mFlags & 0x4u) != 0) {
+    if ((cur->mFlags & 0x4u) != 0) {
         mListFlags |= 1;
     }
     (this->*sRateSelectors[mListSel])(&mStepTimer, &mListRate);
-    mStepTimer = entry->mWaitTime * 30;
+    mStepTimer = cur->mWaitTime * 30;
     if ((mListFlags & 1u) != 0) {
         if (--mCurrMoveEntryIndex < 0) {
             mCurrMoveEntryIndex = 1;

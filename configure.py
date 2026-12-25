@@ -497,12 +497,10 @@ config.libs = [
             Object(Matching, "kyoshin/cf/CfGameManager.cpp"),
             Object(Matching, "kyoshin/cf/CtrlEnemy.cpp"),
             Object(Matching, "kyoshin/cf/CtrlMoveBase.cpp"),
-            # CtrlMoveEne: game default -inline auto (no "-inline noauto" pin).  Evidence: retail
-            # .data 0x805278F0-0x80527920 holds a second copy of the MoveHeading/Pursuit/
-            # StepMoveList/FleeWander/RunMoveStateMachine ptmf constants, emitted by the
-            # out-of-line copies of small hook-setter helpers that -inline auto inlined into
-            # every caller (dead-stripped by mwld).
-            Object(NonMatching, "kyoshin/cf/CtrlMoveEne.cpp"),
+            # CtrlMoveEne: retail .data 0x805278F0-0x80527920 holds a second copy of the MoveHeading,
+            # Pursuit, StepMoveList, FleeWander and RunMoveStateMachine ptmf constants. They come from
+            # the out-of-line copies of small helpers, which -inline auto also emits (mwld drops the code).
+            Object(Matching, "kyoshin/cf/CtrlMoveEne.cpp"),
             Object(Matching, "kyoshin/cf/CtrlNpc.cpp"),
             Object(Matching, "kyoshin/cf/CtrlPad.cpp"),
             Object(Matching, "kyoshin/cf/CtrlPc.cpp"),

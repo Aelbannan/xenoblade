@@ -40,11 +40,5 @@ extern s8 sArtsContainerInitFlag;
 
 #include "kyoshin/cf/CfGameManagerData.hpp"
 
-struct Vec3f {
-    f32 x;
-    f32 y;
-    f32 z;
-};
-
 #include "monolib/math/CVec3.hpp"
 

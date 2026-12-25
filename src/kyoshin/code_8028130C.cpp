@@ -174,7 +174,7 @@ void advanceAwardOwnerLadder(cf::CfObjectActor* owner) {
             if (p == 0) {
                 result = 0;
             } else {
-                s32 val = (s32)p->mInput->mActionNo;
+                s32 val = p->mInput->mActionNo;
                 switch (val) {
                 default:
                     result = 0;
@@ -348,13 +348,8 @@ void driveAwardCounters(cf::CActorParam* device, cf::CActorParam* other) {
         }
         if (guard == 0) {
             u32 flags = device->mActorFlags;
-            int ok = 0;
-            if ((flags & 0x100) == 0) {
-                if ((flags & 0x10000) == 0) {
-                    ok = 1;
-                }
-            }
-            if (ok != 0) {
+            bool ok = (flags & 0x100) == 0 && (flags & 0x10000) == 0;
+            if (ok) {
                 u32 v10 = addAwardProgress(0x10, 1);
                 if (v10 >= 0x1E) {
                     raiseAward(0x10);
@@ -410,8 +405,7 @@ void driveAwardCounters(cf::CActorParam* device, cf::CActorParam* other) {
         }
         if (guard == 0) {
             if (device->mActorFlags & 0x10000) {
-                u32 v1c = addAwardProgress(0x1C, 1);
-                if (v1c >= 0x1E) {
+                if (addAwardProgress(0x1C, 1) >= 0x1E) {
                     raiseAward(0x1C);
                 }
             }
@@ -454,7 +448,7 @@ void gateAwardDevice(cf::CActorParam* device) {
         (static_cast<cf::CfObjectActor*>(device->getOwner())->mKindFlags & cf::CfObject::KIND_ENE)) {
         flag = true;
     }
-    if (flag == false || sSysWinLogDeviceLatches[0] != 0 ||
+    if (!flag || sSysWinLogDeviceLatches[0] != 0 ||
         device->isDead() == 0) {
         return;
     }
@@ -487,13 +481,9 @@ static inline cf::CfObjectActor* findDeviceOwner() {
 }
 
 void scanAwardDeviceOwners(cf::CActorParam* device) {
-    int flag = 0;
-    if (device->getOwner() != 0 &&
-        (static_cast<cf::CfObjectActor*>(device->getOwner())->mKindFlags & cf::CfObject::KIND_ENE)) {
-        flag = 1;
-    }
-    if (flag == 0 || sSysWinLogDeviceLatches[0] != 0 ||
-        device->isDead() == 0) {
+    bool isEnemy = device->getOwner() != 0 &&
+        (static_cast<cf::CfObjectActor*>(device->getOwner())->mKindFlags & cf::CfObject::KIND_ENE);
+    if (!isEnemy || sSysWinLogDeviceLatches[0] != 0 || device->isDead() == 0) {
         return;
     }
     driveAwardCounters(device, findDeviceOwner());
@@ -513,8 +503,7 @@ void gateAwardOwner(cf::CfObjectActor* owner) {
 // counter passes 100.
 void tickAwardCounter0B(cf::CfObjectActor* actor) {
     if ((actor->mKindFlags & cf::CfObject::KIND_PC) != 0) {
-        u32 n = addAwardProgress(0xB, 1);
-        if (n >= 0x64) {
+        if (addAwardProgress(0xB, 1) >= 0x64) {
             raiseAward(0xB);
         }
     }

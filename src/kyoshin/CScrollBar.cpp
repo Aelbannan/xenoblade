@@ -106,7 +106,7 @@ void CScrollBar::requestScrollOut() {
 void CScrollBar::UpdateThumb(u32 scrollFrom, u32 scrollTo) {
     nw4r::lyt::Pane* pane =
         mLayout->GetRootPane()->FindPaneByName(sThumbPaneNames[mDirection], true);
-    s16 delta = (s16)(scrollTo - scrollFrom);
+    s16 delta = scrollTo - scrollFrom;
     if (delta <= 0) {
         // Bottom of the scroll range: park the thumb at the tail position.
         nw4r::lyt::Size sz = pane->GetSize();

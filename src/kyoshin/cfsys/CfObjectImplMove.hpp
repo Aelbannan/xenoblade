@@ -7,8 +7,6 @@ namespace cf { class CfObjectMove; class CfObjectActor; }
 #include "kyoshin/cf/CfCamSymbols.hpp"
 #include <types.h>
 #include "kyoshin/cf/CfGameManagerData.hpp"
-// CfSoundMan is included by the .cpp; keeping it out of this widely-included
-// header avoids pulling real nw4r/ut headers into TU-local ut:: color views.
 
 namespace cf { class CActParamAnimGame; }
 

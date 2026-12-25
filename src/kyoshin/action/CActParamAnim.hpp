@@ -25,21 +25,15 @@ class CScnItemModel;
 
 
 
-// C-linkage callees in sibling units (retail names, keep verbatim).
-// startAction / startRecord / hasLooped / saveLeaving / clearActionWindow /
-// clearRecordLog / hasOverlay / updateTracks / clearLeaving
-// are now real CActParamData members in kyoshin/action/CActParamData.hpp.
 
-// name-guess: play time covered by a number of frames. Retail loads the frame
-// count before the CDeviceVI call at every such product, as an inline does.
+// name-guess: play time covered by a number of frames.
 inline f32 framesToSeconds(f32 frames) { return frames * CDeviceVI::getSecPerFrame(); }
 
 // addStream: C++ helper (kyoshin/action/CActParamData.hpp).
-#include "kyoshin/cf/CtrlMoveBase.hpp" // canonical ScnColi_QueryVertical decl
+#include "kyoshin/cf/CtrlMoveBase.hpp"
 
-// Interface base named by retail RTTI (__RTTI__14IActParamShift, the only
-// entry of CActParamAnim's class hierarchy; JP typestr IActParamShift).
-// name-guess: members unknown; only the virtual destructor is assumed.
+// The interface that receives a shift of the position. The name is retail's (RTTI); its members are not known, only the
+// destructor is assumed.
 class __declspec(novtable) IActParamShift {
 public:
     virtual ~IActParamShift() {}
@@ -76,8 +70,7 @@ public:
     virtual int startIfStopped(u32 param);
     virtual int startIfRunning(u32 param);
     virtual int startIfJump(u32 param);
-    // name-guess: pure in the base (retail slot 0x48 is 0); the name and
-    // signature are those of the only override, cf::CActParamAnimGame.
+    // name-guess: named after the only override, cf::CActParamAnimGame.
     virtual bool startIfBattleStart(u32 type) = 0;
     virtual int startIfBattleEnd(u32 param);
     virtual int startIfAction(u32 param);
@@ -90,8 +83,7 @@ public:
     virtual int startIfLanded(u32 param);
     virtual int startJump(u32 param);
     virtual int startIfOnGround(u32 param);
-    // name-guess: pure in the base (retail slot 0x78 is 0); named after the
-    // cf::CActParamAnimGame override.
+    // name-guess: named after the cf::CActParamAnimGame override.
     virtual bool startIfHardLanded(u32 type) = 0;
     virtual int startIfActionNo(u32 param, s32 val);
     virtual int hasReachedEnd(u32 param);
@@ -123,8 +115,7 @@ public:
     virtual void stepAnimFrame();
     virtual int moveOnGround(ml::CVec3* pos, ml::CVec3* move);
     virtual void setJumpVelocity();
-    // name-guess: pure in the base (retail slot 0xF0 is 0); named after the
-    // cf::CActParamAnimGame override.
+    // name-guess: named after the cf::CActParamAnimGame override.
     virtual void syncYawToLink() = 0;
 
     // name-guess: full speed in km/h.
@@ -308,14 +299,10 @@ public:
     f32 getGroundHeight() const { return mFallStartY; }
     void setGroundHeight(f32 height) { mFallStartY = height; }
     void moveTo(const ml::CVec3& pos) { setAnimSubPos(pos); }
-    // Same for moveOnGround: retail loads these before the constants
-    // and globals of the expression they are in. Names from their use there:
-    // the height the current jump or fall left the ground, and the collision
-    // sphere's radius, start height and lift for ScnColi_MoveOnGround.
-    // getMoveSpeedScale: factor of the stick speed on a wall (updateClimb).
+    // name-guess: the height the current jump or fall left the ground, and the collision sphere's radius, start height
+    // and lift for ScnColi_MoveOnGround. getMoveSpeedScale: factor of the stick speed on a wall (updateClimb).
     f32 getStartHeight() const { return mJumpStartY; }
-    // name-guess: startFallAnim's movement gate. Retail reads the height twice there, once through
-    // a const member, and stores the result of the fall test before it looks at the gap.
+    // name-guess: startFallAnim's movement gate.
     const ml::CVec3& getAnimPos() const { return mPos; }
     bool isFalling() const { return mFloorNormal.y < sAnimGateThreshold && mVelocity.y <= -3.0f; }
     // name-guess: play-speed factors of the leaf anim (updatePlaySpeed, switchSubAnim).

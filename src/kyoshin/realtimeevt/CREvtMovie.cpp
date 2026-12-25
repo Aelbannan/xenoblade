@@ -1,7 +1,4 @@
-// TU: kyoshin/realtimeevt/CREvtMovie
-// Class: CREvtMovie (inherits from cf::CREvtObj)
-// Own vtable at 0x80538AA0
-// Size: 0x1A
+// A movie in a realtime event.
 
 #include <types.h>
 #include <cstring>
@@ -20,8 +17,6 @@ CREvtMovie::CREvtMovie(CREvtMovieScript* scriptData) : CREvtObj(4) {
     mStartedPaused = 0;
 }
 
-// Destructor (vtable slot 0): stop any running playback; the CREvtObj base
-// dtor and the class operator delete (CREvtMem arena) follow implicitly.
 CREvtMovie::~CREvtMovie() {
     CTaskREvent::stopMovie();
 }
@@ -44,9 +39,7 @@ void cf::CREvtMovie::startPlayback() {
     // Check if already playing or finished
     if (CTaskREvent::hasMoviePlayer() != 0) return;
 
-    // Build file path on stack: "/ev/realtime/" + scriptName + ".sfd"
-    // Suffix local assigned up front keeps the base pointer in a
-    // callee-saved register across the strlen/strcpy/strcat calls.
+    // Build file path on stack: "/ev/realtime/" + scriptName + ".sfd". Built with ml::FixStr the code changes.
     const char* name;
     const char* dir = "/ev/realtime/";
     CREvtMoviePathBuf buf;

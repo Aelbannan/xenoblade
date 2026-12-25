@@ -215,8 +215,8 @@ public:
     void PlaceMarkers();
     void PlaceLandmarks();
     void PlaceWorldMarker();
+    void PlaceCameraMarker();
     void PlacePlayerMarker();
-    void PlacePlayerMarkerScaled();
     // Marker picture from SYS_iconlist, shown at 0.8 of its size. The name is passed and not used.
     nw4r::lyt::Pane* CreateMarkerPicture(u32 iconId, f32 x, f32 y, u32 color, const char* paneName);
     bool isOnFloor(f32 y);

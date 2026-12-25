@@ -45,8 +45,7 @@ void cf::CfObjectImplEne::initFields() {
 
 cf::CCharEffect* cf::CfObjectImplEne::getCharEffect() { return &mEffect; }
 
-// Releases the effect token at +0x36C (if set) and clears it, then forwards
-// to CfObjectImplMove::resetFull.
+// Also ends the arrow effect.
 void cf::CfObjectImplEne::resetFull() {
     if (mArrowEffect != 0) {
         mArrowEffect->Retire();
@@ -55,12 +54,7 @@ void cf::CfObjectImplEne::resetFull() {
     CfObjectImplMove::resetFull();
 }
 
-// Per-frame AI update: checks the battle-actor flag at +0x45CA (bit 1), then
-// walks a 4-step guard chain (actor id / enemy state / sub-object / battle
-// flag) into a "sync" flag passed to syncEffectState. Manages the effect token
-// at +0x36C, mirrors the enemy angle into field_C4->+0x50C, dispatches the
-// getCharEffect/hasAnyFlags, and finally runs the shared syncTargetArrow
-// update with the player-controlled flag set.
+// Every frame: runs the AI and the arrow over the enemy. It shows only while the enemy can fight and no scene hides it.
 void cf::CfObjectImplEne::updateState() {
     CfObjectImplMove::updateState();
     if (mDriver == 0) return;
@@ -105,10 +99,7 @@ void cf::CfObjectImplEne::updateState() {
     syncTargetArrow(1);
 }
 
-// Battle-actor per-frame logic: reacts to the actor's own state id (vtable
-// 0x30 of the +0x4 sub-object) via testActorStatus flag queries, issues battle-
-// cmd removals (dispatchItemLoad) and action triggers, and performs the 0x968
-// death handling by iterating the enum list and refreshing every unit.
+// Reacts to a change of the battle state: death, falling, waking up and the end of the battle.
 void cf::CfObjectImplEne::onBattleChange() {
     CfObjectImplMove::onBattleChange();
 
@@ -206,7 +197,7 @@ void cf::CfObjectImplEne::onBattleChange() {
 
 void cf::CfObjectImplEne::execCallback(CScnItemModelNw4r* model) { syncTargetArrow(0); }
 
-// Plays a sound based on `kind` when the battle object's +0x3F60 id matches.
+// The sound 0x1BB plays during action 0x11 and ends with the next movement.
 void cf::CfObjectImplEne::driveTransition(CActParamAnim* src, u32 kind, const CActParamRec* rec, u32 chainId, u32 extra) {
     if (src != mActor->mTarget[0]) return;
     CfObjectImplMove::driveTransition(src, kind, rec, chainId, extra);
@@ -228,9 +219,7 @@ void cf::CfObjectImplEne::sweepReposition() { CfObjectImplMove::sweepReposition(
 
 void cf::CfObjectImplEne::syncBattleRoster(u32 id) { CfObjectImplMove::syncBattleRoster(id); }
 
-// Scans the battle actor's up-to-16 timeline entries; for each entry not
-// already tracked by the battle manager, applies the shared action from
-// vtable[0x4C] of the own sub-object and counts it.
+// Lets the other members of the enemy's group join the battle; returns how many did.
 int cf::CfObjectImplEne::scanTimelineCount() {
     cf::CfObjectEne* obj = getObjectEne(mActor);
 
@@ -254,10 +243,7 @@ int cf::CfObjectImplEne::scanTimelineCount() {
     return count;
 }
 
-// Shared battle-object update driven by updateState: guards on the battle
-// manager state and the enemy sub-object, builds a horizontal direction
-// toward the current target, and spawns/updates an arrow effect token at
-// +0x36C. Returns 1 while engaged, 0 when the guard chain fails.
+// The arrow that shows the target of the enemy: creates it or moves it. Returns 1 while the enemy is in a battle.
 int cf::CfObjectImplEne::syncTargetArrow(int flag) {
     if (gmScene->getFrameDelta() == 0.0f) return 0;
 

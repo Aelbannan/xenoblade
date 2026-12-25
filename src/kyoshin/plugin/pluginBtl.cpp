@@ -27,10 +27,6 @@
 #include "kyoshin/menu/CMenuArtsSelect.hpp"
 
 
-// CArtsSelectContainer::getInstance/CArtsSelectContainer::lookup: canonical decls in kyoshin/code_801862C0.hpp.
-
-// --- pluginBtl function implementations ---
-
 int startObserve(VMThread* pThread) {
     cf::CBattleManager* bm = cf::CBattleManager::getInstance();
     bm->setObserving(1);

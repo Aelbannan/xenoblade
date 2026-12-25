@@ -1,5 +1,4 @@
-// TU: kyoshin/realtimeevt/CREvtModelPc
-// Class: cf::CREvtModelPc (public cf::CREvtModel, private IWorkEvent)
+// The model of a character of the party in a realtime event.
 
 #include "kyoshin/cf/CTaskREvent.hpp"
 #include "libs/monolib/src/scn/CScnItemModel.hpp"

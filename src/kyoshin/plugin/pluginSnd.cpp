@@ -310,9 +310,6 @@ int volSeMap(VMThread* pThread) {
 }
 
 // Script command: stop a common SE slot.
-// is scaled by 4096.0f.  The int->float conversion comes from the plain
-// (float)(s32) cast, with the conversion magic emitted in this TU's own
-// literal pool.
 int stopSeCommon(VMThread* pThread) {
     int id = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
     int fadeFixed = vmArgFixedGet(3, vmArgPtrGet(pThread, 2));
@@ -330,10 +327,8 @@ int stopSeMap(VMThread* pThread) {
     return 0;
 }
 
-// Script command: register the map camera position.  Args 1-3 are the
-// fixed-point position components (scaled by 4096.0f); args 4-6 are
-// optional fixed-point values that are only validated (read and discarded).
-// Both output vectors are built from args 1-3 and the registered flag is set.
+// Script command: position of the camera for the sounds. The arguments 1 to 3 are the position in 1/4096; 4 to 6 are
+// read and not used.
 int setCamPos(VMThread* pThread) {
     int x = vmArgFixedGet(2, vmArgPtrGet(pThread, 1));
     int y = vmArgFixedGet(3, vmArgPtrGet(pThread, 2));

@@ -261,7 +261,7 @@ void CFloorMapCursor::CursorUp() {
     }
     RefreshCursorRows();
     UpdateLandCur();
-    mpScrollBar->PlaceThumb((u16)mTopRow);
+    mpScrollBar->PlaceThumb(mTopRow);
 }
 
 // Next row, page after page, then the first row again.
@@ -286,14 +286,13 @@ void CFloorMapCursor::CursorDown() {
     }
     RefreshCursorRows();
     UpdateLandCur();
-    mpScrollBar->PlaceThumb((u16)mTopRow);
+    mpScrollBar->PlaceThumb(mTopRow);
 }
 
 // name-guess: CFloorMapCursor::CursorPageUp. Five rows up, at most to the first row. Not in the retail image, since
 // CFloorMap::CursorPageUp has it inline.
 void CFloorMapCursor::CursorPageUp() {
-    u8 count = mEntries[mFloorIndex].mRowCount;
-    if (count >= 5) {
+    if (mEntries[mFloorIndex].mRowCount >= 5) {
         mTopRow -= 5;
         if (mTopRow < 0) {
             mCursorRow = mTopRow + 4;
@@ -307,7 +306,7 @@ void CFloorMapCursor::CursorPageUp() {
     }
     RefreshCursorRows();
     UpdateLandCur();
-    mpScrollBar->PlaceThumb((u16)mTopRow);
+    mpScrollBar->PlaceThumb(mTopRow);
 }
 
 void CFloorMapCursor::CursorPageDown() {
@@ -316,12 +315,11 @@ void CFloorMapCursor::CursorPageDown() {
     if (count >= 5) {
         // Page down by one row; wrap to the next page once the row index
         // passes the last visible row on this page.
-        u8 nb = (u8)(mTopRow + 5);
-        mTopRow = nb;
-        if ((s8)nb > (s32)(count - 5)) {
-            u8 na = (u8)(nb - (count - 5));
+        mTopRow += 5;
+        if (mTopRow > (count - 5)) {
+            u8 na = mTopRow - (count - 5);
             mCursorRow = na;
-            mTopRow = (u8)(count - 5);
+            mTopRow = count - 5;
             if ((s8)na >= 5)
                 mCursorRow = 4;
         }
@@ -333,7 +331,7 @@ void CFloorMapCursor::CursorPageDown() {
     }
     RefreshCursorRows();
     UpdateLandCur();
-    mpScrollBar->PlaceThumb((u16)mTopRow);
+    mpScrollBar->PlaceThumb(mTopRow);
 }
 
 // Selects the row of a landmark, with a sound when the cursor moves.
@@ -360,7 +358,7 @@ void CFloorMapCursor::SetCursorState(u16 val) {
             }
             RefreshCursorRows();
             UpdateLandCur();
-            mpScrollBar->PlaceThumb((u16)mTopRow);
+            mpScrollBar->PlaceThumb(mTopRow);
             break;
         }
         i++;
@@ -481,7 +479,7 @@ f32 FloorMap_UnitScale(f32 value) {
 // Reads the landmarks of the map and puts each into the list of its floor.
 void CFloorMapCursor::RebuildMarkers() {
     BdatHeader* fp = CBdat::getInstance()->getFP("landmarklist");
-    u16 count = (u16)CBdat::getMaxRow(fp);
+    u16 count = CBdat::getMaxRow(fp);
 
     u16 n = 0;
     CFloorMapMarkerEntry entries[32];
@@ -507,7 +505,7 @@ void CFloorMapCursor::RebuildMarkers() {
     for (u8 j = 0; j < n; j++) {
         CFloorMapMarkerEntry* e = &entries[j];
         f32 y = e->pos.y;
-        for (s8 k = (s8)(mFloorCount - 1); k >= 0; k--) {
+        for (s8 k = mFloorCount - 1; k >= 0; k--) {
             CFloorMapFloorEntry* blk = &mEntries[k];
             if (y < (f32)blk->mHeight) {
                 CFloorMapMarkerEntry* rec = &blk->mRows[blk->mRowCount];
@@ -773,8 +771,8 @@ void CFloorMapMarkerLayout::ReloadMarkerPanes(u8 floorId) {
         pane->SetVisible(found == 0);
     }
 
-    PlacePlayerMarkerScaled();
     PlacePlayerMarker();
+    PlaceCameraMarker();
     PlaceWorldMarker();
     PlaceLandmarks();
     PlaceTypedMarkers();
@@ -803,7 +801,7 @@ void CFloorMapMarkerLayout::PlaceFloorMarker(u32 idx, u8 /* type */, const nw4r:
     u8 i;
     u8 count;
     u8 found = 0;
-    count = (u8)CBdat::getMaxRow(spFloorDataTable);
+    count = CBdat::getMaxRow(spFloorDataTable);
     for (i = 1; i <= count; i++) {
         if (BdatGetS16Direct(spFloorDataTable, "height", i) > py) {
             if (i == mFloorId) found = 1;
@@ -840,11 +838,10 @@ void CFloorMapMarkerLayout::PlaceFloorMarker(u32 idx, u8 /* type */, const nw4r:
 nw4r::math::VEC3 CFloorMapMarkerLayout::ResolveMapPos() {
     nw4r::math::VEC3 origin;
 
-    f32 zero = 0.0f;
     nw4r::math::VEC3 result;
-    result.x = zero;
-    result.y = zero;
-    result.z = zero;
+    result.x = 0.0f;
+    result.y = 0.0f;
+    result.z = 0.0f;
 
     if (mpLayout == NULL)
         return result;
@@ -908,8 +905,7 @@ u32 CFloorMapMarkerLayout::PickMarkerRow() {
 
         f32 dx = -out.x;
         f32 dy = -out.y;
-        f32 dist2 = dx * dx + dy * dy;
-        if (dist2 <= threshold) {
+        if (dx * dx + dy * dy <= threshold) {
             char buf2[0x20];
             sprintf(buf2, "%s", it->GetName());
 
@@ -956,7 +952,7 @@ nw4r::lyt::Pane* CFloorMapMarkerLayout::CreateMarkerPicture(u32 iconId, f32 x, f
 // Places the markers of the passages to other maps.
 void CFloorMapMarkerLayout::PlaceMarkersB() {
     BdatHeader* fp = CBdat::getFP("MNU_mappoint");
-    int count = (int)CBdat::getMaxRow(fp);
+    int count = CBdat::getMaxRow(fp);
 
     for (u16 i = 1; i <= count; i++) {
         u8 j;
@@ -965,24 +961,24 @@ void CFloorMapMarkerLayout::PlaceMarkersB() {
         u8 mapId = BdatGetU8Direct(fp, "map_id", i);
         if (mapId != sCurrentMapId) continue;
 
-        u16 rnd = (u16)getGameFlag(FLAG_SCENARIO);
-        u16 left = BdatGetU16Direct(fp, "sflg1", (int)i);
-        u16 right = BdatGetU16Direct(fp, "eflg1", (int)i);
+        u16 rnd = getGameFlag(FLAG_SCENARIO);
+        u16 left = BdatGetU16Direct(fp, "sflg1", i);
+        u16 right = BdatGetU16Direct(fp, "eflg1", i);
         if (rnd < left || right < rnd) continue;
 
         u8 c1 = BdatGetU8Direct(fp, "COL6_FLG1_NO1", i);
         u8 c2 = BdatGetU8Direct(fp, "COL6_FLG1", i);
-        if (getGameFlag((u32)c1 + FLAG_COL6_POINTS) < c2) continue;
+        if (getGameFlag(c1 + FLAG_COL6_POINTS) < c2) continue;
 
         u8 c3 = BdatGetU8Direct(fp, "COL6_FLG1_NO2", i);
         u8 c4 = BdatGetU8Direct(fp, "COL6_FLG2", i);
-        if (getGameFlag((u32)c3 + FLAG_COL6_POINTS) < c4) continue;
+        if (getGameFlag(c3 + FLAG_COL6_POINTS) < c4) continue;
 
         u8 v365 = BdatGetU8Direct(fp, "COL6_FLG1_NO3", i);
-        if (v365 != 0 && getGameFlag((u32)v365 + FLAG_COL6_K) == 0) continue;
+        if (v365 != 0 && getGameFlag(v365 + FLAG_COL6_K) == 0) continue;
 
-        u32 v373 = BdatGetU16Direct(fp, "quest_FLG", (int)i);
-        if ((u16)v373 != 0 && getGameFlag((u32)(u16)v373 + FLAG_QUEST) != 0xFE) continue;
+        u32 v373 = BdatGetU16Direct(fp, "quest_FLG", i);
+        if (v373 != 0 && getGameFlag((u16)v373 + FLAG_QUEST) != 0xFE) continue;
 
         s16 x = BdatGetS16Direct(fp, "posX", i);
         s16 y = BdatGetS16Direct(fp, "posY", i);
@@ -995,7 +991,7 @@ void CFloorMapMarkerLayout::PlaceMarkersB() {
 
         // Only the marks on the floor that is shown.
         found = 0;
-        count2 = (u8)CBdat::getMaxRow(spFloorDataTable);
+        count2 = CBdat::getMaxRow(spFloorDataTable);
         for (j = 1; j <= count2; j++) {
             s16 h = BdatGetS16Direct(spFloorDataTable, "height", j);
             if ((f32)h > fy) {
@@ -1030,7 +1026,7 @@ void CFloorMapMarkerLayout::PlaceMarkersB() {
 // Places the markers of the mines.
 void CFloorMapMarkerLayout::PlaceMarkersC() {
     BdatHeader* fp = CBdat::getFP("MNU_mappoint");
-    int count = (int)CBdat::getMaxRow(fp);
+    int count = CBdat::getMaxRow(fp);
 
     for (u16 i = 1; i <= count; i++) {
         u8 j;
@@ -1039,24 +1035,24 @@ void CFloorMapMarkerLayout::PlaceMarkersC() {
         u8 mapId = BdatGetU8Direct(fp, "map_id", i);
         if (mapId != sCurrentMapId) continue;
 
-        u16 rnd = (u16)getGameFlag(FLAG_SCENARIO);
-        u16 left = BdatGetU16Direct(fp, "sflg1", (int)i);
-        u16 right = BdatGetU16Direct(fp, "eflg1", (int)i);
+        u16 rnd = getGameFlag(FLAG_SCENARIO);
+        u16 left = BdatGetU16Direct(fp, "sflg1", i);
+        u16 right = BdatGetU16Direct(fp, "eflg1", i);
         if (rnd < left || right < rnd) continue;
 
         u8 c1 = BdatGetU8Direct(fp, "COL6_FLG1_NO1", i);
         u8 c2 = BdatGetU8Direct(fp, "COL6_FLG1", i);
-        if (getGameFlag((u32)c1 + FLAG_COL6_POINTS) < c2) continue;
+        if (getGameFlag(c1 + FLAG_COL6_POINTS) < c2) continue;
 
         u8 c3 = BdatGetU8Direct(fp, "COL6_FLG1_NO2", i);
         u8 c4 = BdatGetU8Direct(fp, "COL6_FLG2", i);
-        if (getGameFlag((u32)c3 + FLAG_COL6_POINTS) < c4) continue;
+        if (getGameFlag(c3 + FLAG_COL6_POINTS) < c4) continue;
 
         u8 v365 = BdatGetU8Direct(fp, "COL6_FLG1_NO3", i);
-        if (v365 != 0 && getGameFlag((u32)v365 + FLAG_COL6_K) == 0) continue;
+        if (v365 != 0 && getGameFlag(v365 + FLAG_COL6_K) == 0) continue;
 
-        u32 v373 = BdatGetU16Direct(fp, "quest_FLG", (int)i);
-        if ((u16)v373 != 0 && getGameFlag((u32)(u16)v373 + FLAG_QUEST) != 0xFE) continue;
+        u32 v373 = BdatGetU16Direct(fp, "quest_FLG", i);
+        if (v373 != 0 && getGameFlag((u16)v373 + FLAG_QUEST) != 0xFE) continue;
 
         s16 x = BdatGetS16Direct(fp, "posX", i);
         s16 y = BdatGetS16Direct(fp, "posY", i);
@@ -1069,7 +1065,7 @@ void CFloorMapMarkerLayout::PlaceMarkersC() {
 
         // Only the marks on the floor that is shown.
         found = 0;
-        count2 = (u8)CBdat::getMaxRow(spFloorDataTable);
+        count2 = CBdat::getMaxRow(spFloorDataTable);
         for (j = 1; j <= count2; j++) {
             s16 h = BdatGetS16Direct(spFloorDataTable, "height", j);
             if ((f32)h > fy) {
@@ -1104,7 +1100,7 @@ void CFloorMapMarkerLayout::PlaceMarkersC() {
 // Places the markers of the shops.
 void CFloorMapMarkerLayout::PlaceMarkersD() {
     BdatHeader* fp = CBdat::getFP("MNU_mappoint");
-    int count = (int)CBdat::getMaxRow(fp);
+    int count = CBdat::getMaxRow(fp);
 
     for (u16 i = 1; i <= count; i++) {
         u8 j;
@@ -1113,24 +1109,24 @@ void CFloorMapMarkerLayout::PlaceMarkersD() {
         u8 mapId = BdatGetU8Direct(fp, "map_id", i);
         if (mapId != sCurrentMapId) continue;
 
-        u16 rnd = (u16)getGameFlag(FLAG_SCENARIO);
-        u16 left = BdatGetU16Direct(fp, "sflg1", (int)i);
-        u16 right = BdatGetU16Direct(fp, "eflg1", (int)i);
+        u16 rnd = getGameFlag(FLAG_SCENARIO);
+        u16 left = BdatGetU16Direct(fp, "sflg1", i);
+        u16 right = BdatGetU16Direct(fp, "eflg1", i);
         if (rnd < left || right < rnd) continue;
 
         u8 c1 = BdatGetU8Direct(fp, "COL6_FLG1_NO1", i);
         u8 c2 = BdatGetU8Direct(fp, "COL6_FLG1", i);
-        if (getGameFlag((u32)c1 + FLAG_COL6_POINTS) < c2) continue;
+        if (getGameFlag(c1 + FLAG_COL6_POINTS) < c2) continue;
 
         u8 c3 = BdatGetU8Direct(fp, "COL6_FLG1_NO2", i);
         u8 c4 = BdatGetU8Direct(fp, "COL6_FLG2", i);
-        if (getGameFlag((u32)c3 + FLAG_COL6_POINTS) < c4) continue;
+        if (getGameFlag(c3 + FLAG_COL6_POINTS) < c4) continue;
 
         u8 v365 = BdatGetU8Direct(fp, "COL6_FLG1_NO3", i);
-        if (v365 != 0 && getGameFlag((u32)v365 + FLAG_COL6_K) == 0) continue;
+        if (v365 != 0 && getGameFlag(v365 + FLAG_COL6_K) == 0) continue;
 
-        u32 v373 = BdatGetU16Direct(fp, "quest_FLG", (int)i);
-        if ((u16)v373 != 0 && getGameFlag((u32)(u16)v373 + FLAG_QUEST) != 0xFE) continue;
+        u32 v373 = BdatGetU16Direct(fp, "quest_FLG", i);
+        if (v373 != 0 && getGameFlag((u16)v373 + FLAG_QUEST) != 0xFE) continue;
 
         s16 x = BdatGetS16Direct(fp, "posX", i);
         s16 y = BdatGetS16Direct(fp, "posY", i);
@@ -1143,7 +1139,7 @@ void CFloorMapMarkerLayout::PlaceMarkersD() {
 
         // Only the marks on the floor that is shown.
         found = 0;
-        count2 = (u8)CBdat::getMaxRow(spFloorDataTable);
+        count2 = CBdat::getMaxRow(spFloorDataTable);
         for (j = 1; j <= count2; j++) {
             s16 h = BdatGetS16Direct(spFloorDataTable, "height", j);
             if ((f32)h > fy) {
@@ -1178,7 +1174,7 @@ void CFloorMapMarkerLayout::PlaceMarkersD() {
 // Places the markers of the elevators.
 void CFloorMapMarkerLayout::PlaceMarkers() {
     BdatHeader* fp = CBdat::getFP("MNU_mappoint");
-    int count = (int)CBdat::getMaxRow(fp);
+    int count = CBdat::getMaxRow(fp);
 
     for (u16 i = 1; i <= count; i++) {
         u8 j;
@@ -1187,24 +1183,24 @@ void CFloorMapMarkerLayout::PlaceMarkers() {
         u8 mapId = BdatGetU8Direct(fp, "map_id", i);
         if (mapId != sCurrentMapId) continue;
 
-        u16 rnd = (u16)getGameFlag(FLAG_SCENARIO);
-        u16 left = BdatGetU16Direct(fp, "sflg1", (int)i);
-        u16 right = BdatGetU16Direct(fp, "eflg1", (int)i);
+        u16 rnd = getGameFlag(FLAG_SCENARIO);
+        u16 left = BdatGetU16Direct(fp, "sflg1", i);
+        u16 right = BdatGetU16Direct(fp, "eflg1", i);
         if (rnd < left || right < rnd) continue;
 
         u8 c1 = BdatGetU8Direct(fp, "COL6_FLG1_NO1", i);
         u8 c2 = BdatGetU8Direct(fp, "COL6_FLG1", i);
-        if (getGameFlag((u32)c1 + FLAG_COL6_POINTS) < c2) continue;
+        if (getGameFlag(c1 + FLAG_COL6_POINTS) < c2) continue;
 
         u8 c3 = BdatGetU8Direct(fp, "COL6_FLG1_NO2", i);
         u8 c4 = BdatGetU8Direct(fp, "COL6_FLG2", i);
-        if (getGameFlag((u32)c3 + FLAG_COL6_POINTS) < c4) continue;
+        if (getGameFlag(c3 + FLAG_COL6_POINTS) < c4) continue;
 
         u8 v365 = BdatGetU8Direct(fp, "COL6_FLG1_NO3", i);
-        if (v365 != 0 && getGameFlag((u32)v365 + FLAG_COL6_K) == 0) continue;
+        if (v365 != 0 && getGameFlag(v365 + FLAG_COL6_K) == 0) continue;
 
-        u32 v373 = BdatGetU16Direct(fp, "quest_FLG", (int)i);
-        if ((u16)v373 != 0 && getGameFlag((u32)(u16)v373 + FLAG_QUEST) != 0xFE) continue;
+        u32 v373 = BdatGetU16Direct(fp, "quest_FLG", i);
+        if (v373 != 0 && getGameFlag((u16)v373 + FLAG_QUEST) != 0xFE) continue;
 
         s16 x = BdatGetS16Direct(fp, "posX", i);
         s16 y = BdatGetS16Direct(fp, "posY", i);
@@ -1217,7 +1213,7 @@ void CFloorMapMarkerLayout::PlaceMarkers() {
 
         // Only the marks on the floor that is shown.
         found = 0;
-        count2 = (u8)CBdat::getMaxRow(spFloorDataTable);
+        count2 = CBdat::getMaxRow(spFloorDataTable);
         for (j = 1; j <= count2; j++) {
             s16 h = BdatGetS16Direct(spFloorDataTable, "height", j);
             if ((f32)h > fy) {
@@ -1254,7 +1250,7 @@ void CFloorMapMarkerLayout::PlaceMarkers() {
 // and "pic_npc_b%d" stand between those of PlaceMarkers and PlaceTypedMarkers. The body follows its siblings.
 void CFloorMapMarkerLayout::PlaceNpcMarkers() {
     BdatHeader* fp = CBdat::getFP("MNU_mappoint");
-    int count = (int)CBdat::getMaxRow(fp);
+    int count = CBdat::getMaxRow(fp);
 
     for (u16 i = 1; i <= count; i++) {
         if (BdatGetU8Direct(fp, "map_id", i) != sCurrentMapId) continue;
@@ -1477,7 +1473,7 @@ void CFloorMapMarkerLayout::PlaceLandmarks() {
         f32 py = pv.y;
 
         u8 found = 0;
-        count = (u8)CBdat::getMaxRow(spFloorDataTable);
+        count = CBdat::getMaxRow(spFloorDataTable);
         for (j = 1; j <= count; j++) {
             s16 h = BdatGetS16Direct(spFloorDataTable, "height", j);
             if ((f32)h > py) {
@@ -1635,7 +1631,7 @@ void CFloorMapMarkerLayout::PlaceWorldMarker() {
     if (buf[0] != 0) {
         f32 y = vec.y;
         found = 0;
-        count = (u8)CBdat::getMaxRow(spFloorDataTable);
+        count = CBdat::getMaxRow(spFloorDataTable);
         for (j = 1; j <= count; j++) {
             s16 h = BdatGetS16Direct(spFloorDataTable, "height", j);
             if ((f32)h > y) {
@@ -1673,7 +1669,7 @@ bool CFloorMapMarkerLayout::isOnFloor(f32 y) {
 }
 
 // Places the arrow that shows the direction of the camera, at the player on its floor.
-void CFloorMapMarkerLayout::PlacePlayerMarker() {
+void CFloorMapMarkerLayout::PlaceCameraMarker() {
     if ((u8)gCurFldMapRow != sCurrentMapId) return;
 
     cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
@@ -1707,10 +1703,8 @@ void CFloorMapMarkerLayout::PlacePlayerMarker() {
     cf::CfCam* camera = cf::CfGameManager::getInstance()->getCamera();
     if (camera != NULL) {
         // Turned like the camera, in degrees.
-        f32 scale =
-            180.0f * camera->getDir()->y /
-            ml::pi;
-        holder->SetRotate(nw4r::math::VEC3(0.0f, 0.0f, scale));
+        f32 angle = 180.0f * camera->getDir()->y / ml::pi;
+        holder->SetRotate(nw4r::math::VEC3(0.0f, 0.0f, angle));
     }
 
     holder->AppendChild(picPane);
@@ -1720,7 +1714,7 @@ void CFloorMapMarkerLayout::PlacePlayerMarker() {
 }
 
 // Places the picture of the player on its floor, turned as the player faces.
-void CFloorMapMarkerLayout::PlacePlayerMarkerScaled() {
+void CFloorMapMarkerLayout::PlacePlayerMarker() {
     if ((u8)gCurFldMapRow != sCurrentMapId) return;
 
     cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
@@ -1834,7 +1828,7 @@ static inline u16 GetFloorMapTplId(u8 row) {
     int mode;
     if (sflag != 0 && getGameFlag(FLAG_SCENARIO) >= sflag) {
         if (qflag != 0) {
-            if (getGameFlag((u32)qflag + FLAG_QUEST) >= val) {
+            if (getGameFlag(qflag + FLAG_QUEST) >= val) {
                 mode = 2;
             } else {
                 mode = 1;
@@ -1843,7 +1837,7 @@ static inline u16 GetFloorMapTplId(u8 row) {
             mode = 1;
         }
     } else {
-        if (qflag != 0 && getGameFlag((u32)qflag + FLAG_QUEST) >= val) {
+        if (qflag != 0 && getGameFlag(qflag + FLAG_QUEST) >= val) {
             mode = 1;
         } else {
             mode = 0;
@@ -1879,7 +1873,7 @@ void CFloorMap::LoadStageLayout() {
     sprintf(path, "menu/jp/tpl/%s",
             MakeTplNameSysFile(GetFloorMapTplId(row)));
     mMapImageFile = CDeviceFile::readFile(
-        (u32)mtl::MemManager::getHandleMEM2(), path, this, 0, 0);
+        mtl::MemManager::getHandleMEM2(), path, this, 0, 0);
 }
 
 // name-guess: FloorMap_GetFloorLayoutName. Name of the floor layout of a map. Map 1 has none, the two parts of map 16
@@ -1973,9 +1967,8 @@ void CFloorMap::UpdateFrame() {
     // The picture of the previous floor is freed a frame late.
     TPLPalette* buf = mBufTimer.mpBuf;
     if (buf != 0) {
-        f32 t = mBufTimer.mTimer - 1.0f;
-        mBufTimer.mTimer = t;
-        if (t < 0.0f) {
+        mBufTimer.mTimer -= 1.0f;
+        if (mBufTimer.mTimer < 0.0f) {
             if (buf != 0) {
                 mtl::MemManager::deallocate(buf);
                 mBufTimer.mpBuf = 0;
@@ -1992,9 +1985,8 @@ void CFloorMap::UpdateFrame() {
         mMarkerLayout.SetTranslate(trans);
         mLayoutBlock.SetTranslate(trans);
 
-        f32 t = mScrollFrames - 1.0f;
-        mScrollFrames = t;
-        if (t <= 0.0f) mState = FLOOR_MAP_STATE_IDLE;
+        mScrollFrames -= 1.0f;
+        if (mScrollFrames <= 0.0f) mState = FLOOR_MAP_STATE_IDLE;
     }
 
     mScrollBar.UpdateDispatch();
@@ -2012,7 +2004,7 @@ void CFloorMap::UpdateFrame() {
             bool found = false;
             f32 y = mLayoutBlock.slots[i].posY;
 
-            u8 count = (u8)CBdat::getMaxRow(spFloorDataTable);
+            u8 count = CBdat::getMaxRow(spFloorDataTable);
             for (u8 j = 1; j <= count; j++) {
                 s16 hv = BdatGetS16Direct(spFloorDataTable, "height", j);
                 if ((f32)(s16)(u32)hv > y) {
@@ -2239,83 +2231,81 @@ int CFloorMap::IsLoaded() { return mLoaded; }
 
 // name-guess: CFloorMap::ShowPrevFloor. Past the first floor comes the last.
 void CFloorMap::ShowPrevFloor() {
-    CFloorMap* p = this;
-    if (!p->mCursor.mListVisible) return;
-    if (p->mAskActive) return;
-    if (p->mAskWin.isOpened()) return;
-    if (p->mMessageWin.isOpened()) return;
+    if (!mCursor.mListVisible) return;
+    if (mAskActive) return;
+    if (mAskWin.isOpened()) return;
+    if (mMessageWin.isOpened()) return;
 
     // Step the floor index back, wrapping round to the last floor.
-    p->mCursor.mFloorIndex--;
-    if (p->mCursor.mFloorIndex < 0) {
-        p->mCursor.mFloorIndex = p->mCursor.mFloorCount - 1;
+    mCursor.mFloorIndex--;
+    if (mCursor.mFloorIndex < 0) {
+        mCursor.mFloorIndex = mCursor.mFloorCount - 1;
     }
 
-    p->mCursor.mCursorRow = -1;
-    p->mCursor.mTopRow = 0;
+    mCursor.mCursorRow = -1;
+    mCursor.mTopRow = 0;
 
-    p->mCursor.UpdateFloorCur();
-    p->mCursor.RefreshCursorRows();
+    mCursor.UpdateFloorCur();
+    mCursor.RefreshCursorRows();
 
-    if (p->mCursor.mpScrollBar) {
+    if (mCursor.mpScrollBar) {
         nw4r::math::VEC3 vec(-120.0f, -50.0f, 0.0f);
-        p->mCursor.mpScrollBar->InitRootPane(&vec);
-        p->mCursor.mpScrollBar->UpdateThumb(5, p->mCursor.mEntries[p->mCursor.mFloorIndex].mRowCount);
-        p->mCursor.mpScrollBar->PlaceThumb(0);
+        mCursor.mpScrollBar->InitRootPane(&vec);
+        mCursor.mpScrollBar->UpdateThumb(5, mCursor.mEntries[mCursor.mFloorIndex].mRowCount);
+        mCursor.mpScrollBar->PlaceThumb(0);
     }
 
-    p->mCursor.mFloorCur.mpLayout->SetAnimationEnable(p->mCursor.mFloorCur.mAnimLoop, false);
-    p->mCursor.mFloorCur.mpLayout->SetAnimationEnable(p->mCursor.mFloorCur.mAnimOn, true);
-    p->mCursor.mFloorCur.mActive = CFloorCur::FLOOR_CUR_ANIM_TRANSITION;
-    closeFileHandle(&p->mMapImageFile);
+    mCursor.mFloorCur.mpLayout->SetAnimationEnable(mCursor.mFloorCur.mAnimLoop, false);
+    mCursor.mFloorCur.mpLayout->SetAnimationEnable(mCursor.mFloorCur.mAnimOn, true);
+    mCursor.mFloorCur.mActive = CFloorCur::FLOOR_CUR_ANIM_TRANSITION;
+    closeFileHandle(&mMapImageFile);
 
-    u8 row = p->mCursor.GetCurFloorId();
+    u8 row = mCursor.GetCurFloorId();
     if (row == 0) row = 1;
 
     char fname[0x80];
     sprintf(fname, "menu/jp/tpl/%s", MakeTplNameSysFile(GetFloorMapTplId(row)));
-    p->mMapImageFile = CDeviceFile::readFile((u32)mtl::MemManager::getHandleMEM2(), fname, p, 0, 0);
+    mMapImageFile = CDeviceFile::readFile(mtl::MemManager::getHandleMEM2(), fname, this, 0, 0);
     playUISound(0xA);
 }
 
 // name-guess: CFloorMap::ShowNextFloor. Past the last floor comes the first.
 void CFloorMap::ShowNextFloor() {
-    CFloorMap* p = this;
-    if (!p->mCursor.mListVisible) return;
-    if (p->mAskActive) return;
-    if (p->mAskWin.isOpened()) return;
-    if (p->mMessageWin.isOpened()) return;
+    if (!mCursor.mListVisible) return;
+    if (mAskActive) return;
+    if (mAskWin.isOpened()) return;
+    if (mMessageWin.isOpened()) return;
 
     // Advance the floor index, wrapping back to the first floor.
-    p->mCursor.mFloorIndex++;
-    if (p->mCursor.mFloorIndex >= p->mCursor.mFloorCount) {
-        p->mCursor.mFloorIndex = 0;
+    mCursor.mFloorIndex++;
+    if (mCursor.mFloorIndex >= mCursor.mFloorCount) {
+        mCursor.mFloorIndex = 0;
     }
 
-    p->mCursor.mCursorRow = -1;
-    p->mCursor.mTopRow = 0;
+    mCursor.mCursorRow = -1;
+    mCursor.mTopRow = 0;
 
-    p->mCursor.UpdateFloorCur();
-    p->mCursor.RefreshCursorRows();
+    mCursor.UpdateFloorCur();
+    mCursor.RefreshCursorRows();
 
-    if (p->mCursor.mpScrollBar) {
+    if (mCursor.mpScrollBar) {
         nw4r::math::VEC3 vec(-120.0f, -50.0f, 0.0f);
-        p->mCursor.mpScrollBar->InitRootPane(&vec);
-        p->mCursor.mpScrollBar->UpdateThumb(5, p->mCursor.mEntries[p->mCursor.mFloorIndex].mRowCount);
-        p->mCursor.mpScrollBar->PlaceThumb(0);
+        mCursor.mpScrollBar->InitRootPane(&vec);
+        mCursor.mpScrollBar->UpdateThumb(5, mCursor.mEntries[mCursor.mFloorIndex].mRowCount);
+        mCursor.mpScrollBar->PlaceThumb(0);
     }
 
-    p->mCursor.mFloorCur.mpLayout->SetAnimationEnable(p->mCursor.mFloorCur.mAnimLoop, false);
-    p->mCursor.mFloorCur.mpLayout->SetAnimationEnable(p->mCursor.mFloorCur.mAnimOn, true);
-    p->mCursor.mFloorCur.mActive = CFloorCur::FLOOR_CUR_ANIM_TRANSITION;
-    closeFileHandle(&p->mMapImageFile);
+    mCursor.mFloorCur.mpLayout->SetAnimationEnable(mCursor.mFloorCur.mAnimLoop, false);
+    mCursor.mFloorCur.mpLayout->SetAnimationEnable(mCursor.mFloorCur.mAnimOn, true);
+    mCursor.mFloorCur.mActive = CFloorCur::FLOOR_CUR_ANIM_TRANSITION;
+    closeFileHandle(&mMapImageFile);
 
-    u8 row = p->mCursor.GetCurFloorId();
+    u8 row = mCursor.GetCurFloorId();
     if (row == 0) row = 1;
 
     char fname[0x80];
     sprintf(fname, "menu/jp/tpl/%s", MakeTplNameSysFile(GetFloorMapTplId(row)));
-    p->mMapImageFile = CDeviceFile::readFile((u32)mtl::MemManager::getHandleMEM2(), fname, p, 0, 0);
+    mMapImageFile = CDeviceFile::readFile(mtl::MemManager::getHandleMEM2(), fname, this, 0, 0);
     playUISound(0xA);
 }
 
@@ -2426,12 +2416,11 @@ void CFloorMap::ScrollDown() {
     if (mAskWin.isOpened()) return;
     if (mMessageWin.isOpened()) return;
     f32 min = -784.0f;
-    f32 y = mPosY - 7.2f;
-    mPosY = y;
-    if (y <= min) mPosY = min;
+    mPosY -= 7.2f;
+    if (mPosY <= min) mPosY = min;
     SetLayoutTranslate();
     u32 v = mMarkerLayout.PickMarkerRow();
-    mCursor.SetCursorState((u16)v);
+    mCursor.SetCursorState(v);
     mSnapPending = 1;
 }
 
@@ -2446,7 +2435,7 @@ void CFloorMap::ScrollUp() {
     if (mPosY >= max) mPosY = max;
     SetLayoutTranslate();
     u32 v = mMarkerLayout.PickMarkerRow();
-    mCursor.SetCursorState((u16)v);
+    mCursor.SetCursorState(v);
     mSnapPending = 1;
 }
 
@@ -2465,7 +2454,7 @@ void CFloorMap::ScrollRight() {
     SetLayoutTranslate();
 
     u32 v = mMarkerLayout.PickMarkerRow();
-    mCursor.SetCursorState((u16)v);
+    mCursor.SetCursorState(v);
     mSnapPending = 1;
 }
 
@@ -2484,7 +2473,7 @@ void CFloorMap::ScrollLeft() {
     SetLayoutTranslate();
 
     u32 v = mMarkerLayout.PickMarkerRow();
-    mCursor.SetCursorState((u16)v);
+    mCursor.SetCursorState(v);
     mSnapPending = 1;
 }
 
@@ -2520,13 +2509,13 @@ void CFloorMap::OpenRowWindow() {
         // The landmark cannot be reached now: the message depends on the scenario.
         u16 nameIdx = 0x16;
         if (sCurrentMapId == 0xD) {
-            u16 scenario = (u16)getGameFlag(FLAG_SCENARIO);
+            u16 scenario = getGameFlag(FLAG_SCENARIO);
             if (0x171 <= scenario && scenario <= 0x194) nameIdx = 0x15;
         } else if (sCurrentMapId == 0x17) {
-            u16 scenario = (u16)getGameFlag(FLAG_SCENARIO);
+            u16 scenario = getGameFlag(FLAG_SCENARIO);
             if (0x15F <= scenario && scenario <= 0x16A) nameIdx = 0x15;
         } else if (sCurrentMapId == 0x18) {
-            u16 scenario = (u16)getGameFlag(FLAG_SCENARIO);
+            u16 scenario = getGameFlag(FLAG_SCENARIO);
             if (0x15F <= scenario && scenario <= 0x16A) nameIdx = 0x15;
         }
         if (getGimmickGlobal()->mFlags & 0x48000) nameIdx = 0x15;
@@ -2742,7 +2731,7 @@ inline void CFloorMap::UpdateMapView() {
         }
         SetLayoutTranslate();
         u32 v = mMarkerLayout.PickMarkerRow();
-        mCursor.SetCursorState((u16)v);
+        mCursor.SetCursorState(v);
         mReady = 1;
         mLoaded = 1;
         mState = FLOOR_MAP_STATE_IDLE;
@@ -2753,7 +2742,7 @@ bool CFloorMap::OnFileEvent(CEventFile* event) {
     CFileHandle* handle = event->mFileHandle;
 
     if (mArcFile == handle) {
-        int mem2 = (int)mtl::MemManager::getHandleMEM2();
+        int mem2 = mtl::MemManager::getHandleMEM2();
         (&mMemRegion)
             ->createRegion(mem2, 0x80000, "CFloorMapLyt", 0);
         CLayoutRegionScope guard(&mMemRegion);
@@ -2792,7 +2781,7 @@ bool CFloorMap::OnFileEvent(CEventFile* event) {
     }
 
     if (mMapArcFile == handle) {
-        int mem2 = (int)mtl::MemManager::getHandleMEM2();
+        int mem2 = mtl::MemManager::getHandleMEM2();
         (&mMapMemRegion)
             ->createRegion(mem2, 0x14000, "CFloorMapMap", 0);
         // The original guards the wrong region here: it should be mMapMemRegion.
@@ -2834,7 +2823,7 @@ bool CFloorMap::OnFileEvent(CEventFile* event) {
         }
 
         u32 v = mMarkerLayout.PickMarkerRow();
-        mCursor.SetCursorState((u16)v);
+        mCursor.SetCursorState(v);
 
         mRowLayout.SetRowTexPalette(mMapImage,
                       mCursor.GetCurFloorId(),

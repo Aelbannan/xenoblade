@@ -18,10 +18,6 @@ OrderConfigEntry sOrderConfigTable[8] = {
     { 0, 0, 0 },
 };
 
-// Resolve a config entry from the player's voice selector; failing that, walk
-// the gimmick list comparing each object's name against 0x803. Play the found
-// entry's voice. Returns 0 unconditionally.
-// Look up the order-config row keyed by the object's +0x3F28 id.
 static inline OrderConfigEntry* findOrderConfig(cf::CfObjectActor* obj) {
     for (OrderConfigEntry* e = sOrderConfigTable; e->key != 0; e++) {
         if (e->key == obj->mDataIndex) {

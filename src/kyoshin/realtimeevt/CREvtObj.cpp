@@ -1,9 +1,4 @@
-// TU: kyoshin/realtimeevt/CREvtObj
-// Class: cf::CREvtObj (namespace cf) - base of the realtime-event objects
-// (camera, effect, light, model, movie). Size 0x14.
-//
-// Objects live in the CREvtMem arena: the class has its own operator
-// new/delete, so the deleting destructor releases through CREvtMem::free.
+// Base of the objects of a realtime event. They live in the CREvtMem arena.
 
 #include "kyoshin/realtimeevt/CREvtObj.hpp"
 

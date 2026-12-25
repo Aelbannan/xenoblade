@@ -142,7 +142,7 @@ OCSelector sBdatSelectors[8] = {
     { 0, 0, 0 },
 };
 
-// name-guess: .data root OCData at 0x80524E40 registered by ocBdatRegist.
+// name-guess
 OCData sBdatData[1] = {
     { "bdat", (OCCtorFunc)bdat, 0, sBdatSelectors },
 };

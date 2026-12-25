@@ -179,27 +179,24 @@ void CMapSel::beginClose() {
 
 // One row up; before the first map comes the last one.
 void CMapSel::moveUp() {
-    u8 y = mSelY - 1;
-    mSelY = y;
-    if ((s8)y < 0) {
+    mSelY--;
+    if (mSelY < 0) {
         mSelY = 0;
-        int x = (u8)mSelX - 1;
-        mSelX = x;
-        if ((s8)(u8)x < 0) {
+        mSelX--;
+        if (mSelX < 0) {
             if (mCount >= 10) {
                 mSelY = 9;
                 mSelX = mCount - 10;
             } else {
-                u8 cy = mCount - 1;
-                mSelY = cy;
+                mSelY = mCount - 1;
                 mSelX = 0;
-                if ((s8)cy < 0) mSelY = 0;
+                if (mSelY < 0) mSelY = 0;
             }
         }
     }
     refreshGridText();
     updateCursor();
-    mScrollBar.PlaceThumb((u16)mSelX);
+    mScrollBar.PlaceThumb(mSelX);
     requestImage();
     playUISound(1);
 }
@@ -207,21 +204,18 @@ void CMapSel::moveUp() {
 // One row down; after the last map comes the first one.
 void CMapSel::moveDown() {
     if (mCount >= 10) {
-        s8 y = (s8)((u8)(mSelY + 1));
-        mSelY = y;
-        if (y >= 10) {
+        mSelY++;
+        if (mSelY >= 10) {
             mSelY = 9;
-            s8 x = (s8)((u8)(mSelX + 1));
-            mSelX = x;
-            if (x > (mCount - 10)) {
+            mSelX++;
+            if (mSelX > (mCount - 10)) {
                 mSelY = 0;
                 mSelX = 0;
             }
         }
     } else {
-        s8 y = (s8)((u8)(mSelY + 1));
-        mSelY = y;
-        if (y >= mCount) {
+        mSelY++;
+        if (mSelY >= mCount) {
             mSelY = 0;
             mSelX = 0;
         }
@@ -256,19 +250,18 @@ void CMapSel::movePageUp() {
 // Ten maps on.
 void CMapSel::movePageDown() {
     if (mCount >= 10) {
-        u8 nx = mSelX + 10;
-        mSelX = nx;
-        if ((s8)nx > mCount - 10) {
-            mSelY = nx - (mCount - 10);
+        mSelX += 10;
+        if (mSelX > mCount - 10) {
+            mSelY = mSelX - (mCount - 10);
             mSelX = mCount - 10;
-            if ((s8)(u8)(nx - (mCount - 10)) >= 10) mSelY = 9;
+            if (mSelY >= 10) mSelY = 9;
         }
     } else {
         // Store the raw (unclipped) difference; recompute the u8-truncated
         // form only for the sign test.
         mSelY = mCount - 1;
         mSelX = 0;
-        if ((s8)(u8)(mCount - 1) < 0) mSelY = 0;
+        if (mSelY < 0) mSelY = 0;
     }
     refreshGridText();
     updateCursor();
@@ -290,7 +283,7 @@ void CMapSel::tickOpen() {
         nw4r::math::VEC3 pos(-56.0f, 123.0f, 0.0f);
         mScrollBar.InitRootPane(&pos);
         mScrollBar.UpdateThumb(10, mCount);
-        mScrollBar.PlaceThumb((u16)mSelX);
+        mScrollBar.PlaceThumb(mSelX);
         mScrollBar.requestScrollIn();
     }
 }

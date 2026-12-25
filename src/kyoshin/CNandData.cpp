@@ -24,12 +24,12 @@ int CNandData::sNandIconTextureSomething[9] = {
 void CNandData::setupBanner()
 {
     const char* title = getErrMesText19();
-    CNandData::sInstance.mNandBanner.setTitle(title);
+    sInstance.mNandBanner.setTitle(title);
 
     const char* desc = getErrMesText20();
-    CNandData::sInstance.mNandBanner.setSubtitle(desc);
+    sInstance.mNandBanner.setSubtitle(desc);
 
-    CNandData::sInstance.mNandBanner.setBannerPath(CNandData::scNandBannerFilename);
-    CNandData::sInstance.mNandBanner.setIcons(CNandData::sNandIconTextureFilenames, CNandData::sNandIconTextureSomething);
-    CNandData::sInstance.mNandBanner.mFlags &= ~0x10;
+    sInstance.mNandBanner.setBannerPath(scNandBannerFilename);
+    sInstance.mNandBanner.setIcons(sNandIconTextureFilenames, sNandIconTextureSomething);
+    sInstance.mNandBanner.mFlags &= ~0x10;
 }

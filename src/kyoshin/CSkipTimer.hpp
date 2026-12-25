@@ -9,10 +9,9 @@
 
 #include <nw4r/lyt.h>
 
-// The screen that changes the time of day: a clock (CSkipTimer), the chosen time as digital text
-// over a picture of that part of the day (CSkipTimer2), and the message window that opens
-// when the player confirms it. The class names are retail's (RTTI); member names come from the layout, pane and message
-// names and from what the code does.
+// The screen that changes the time of day: a clock (CSkipTimer), the chosen time as digital text over a picture of that
+// part of the day (CSkipTimer2), and the message window that opens when the player confirms it. The class names are
+// retail's (RTTI).
 
 class CSkipTimer2 {
 public:

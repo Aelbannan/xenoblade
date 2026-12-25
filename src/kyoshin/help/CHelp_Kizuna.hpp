@@ -12,8 +12,7 @@ public:
     virtual int isTriggered();
 };
 
-// TIPS variant: same trigger, but dispatchHelp only shows a notice and does not open the tutorial. All virtuals are inline, so the vtable is emitted (weak) by
-// CHelpManager.o, the TU that constructs it.
+// The same condition, but only a notice is shown and not the tutorial.
 class CHelp_KizunaTIPS : public CHelp_Kizuna {
 public:
     CHelp_KizunaTIPS(u32 seenFlag, u32 tutorialId) : CHelp_Kizuna(seenFlag, tutorialId) {}

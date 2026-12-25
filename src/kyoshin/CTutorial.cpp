@@ -33,7 +33,7 @@ CTutorial::CTutorial(u8 param_1, u8 param_2) {
     mAnimIn = nullptr;
     mAnimInfoIn = nullptr;
     mLoaded = 0;
-    mState = CTutorial::TUTORIAL_STATE_IDLE;
+    mState = TUTORIAL_STATE_IDLE;
     mReady = 0;
     mIdle = 1;
     mTutorialId = param_1;
@@ -73,16 +73,16 @@ void CTutorial::update() {
         return;
     }
     switch (mState) {
-    case CTutorial::TUTORIAL_STATE_IN:
+    case TUTORIAL_STATE_IN:
         stepIn();
         break;
-    case CTutorial::TUTORIAL_STATE_INFO_IN:
+    case TUTORIAL_STATE_INFO_IN:
         stepInfoIn();
         break;
-    case CTutorial::TUTORIAL_STATE_INFO_OUT:
+    case TUTORIAL_STATE_INFO_OUT:
         stepInfoOut();
         break;
-    case CTutorial::TUTORIAL_STATE_OUT:
+    case TUTORIAL_STATE_OUT:
         stepOut();
         break;
     default:
@@ -128,16 +128,16 @@ bool CTutorial::isIdle() { return mIdle; }
 bool CTutorial::isFinished() { return mFinished; }
 
 void CTutorial::beginOpen() {
-    if (mState == CTutorial::TUTORIAL_STATE_IDLE) {
-        mState = CTutorial::TUTORIAL_STATE_IN;
+    if (mState == TUTORIAL_STATE_IDLE) {
+        mState = TUTORIAL_STATE_IN;
         mIdle = 0;
         playUISound(8);
     }
 }
 
 void CTutorial::beginClose() {
-    if (mState == CTutorial::TUTORIAL_STATE_OPEN) {
-        mState = CTutorial::TUTORIAL_STATE_INFO_OUT;
+    if (mState == TUTORIAL_STATE_OPEN) {
+        mState = TUTORIAL_STATE_INFO_OUT;
         mIdle = 0;
         mpLayout->SetAnimationEnable(mAnimInfoIn, false);
         mpLayout->SetAnimationEnable(mAnimIn, true);
@@ -162,9 +162,8 @@ void CTutorial::nextPage() {
 void CTutorial::prevPage() {
     if (mPage != 0)
         playUISound(8);
-    u8 next = (u8)mPage - 1;
-    mPage = (s8)next;
-    if ((s8)next < 0)
+    mPage--;
+    if (mPage < 0)
         mPage = 0;
     refreshPage();
 }
@@ -181,7 +180,7 @@ u8 CTutorial::getPageKind() {
 
 void CTutorial::stepIn() {
     if (advanceAnimTransform(mAnimIn, 1.0f) != 0) {
-        mState = CTutorial::TUTORIAL_STATE_INFO_IN;
+        mState = TUTORIAL_STATE_INFO_IN;
         mpLayout->SetAnimationEnable(mAnimIn, false);
         mpLayout->SetAnimationEnable(mAnimInfoIn, true);
         mpLayout->Animate(0);
@@ -190,14 +189,14 @@ void CTutorial::stepIn() {
 
 void CTutorial::stepInfoIn() {
     if (advanceAnimTransform(mAnimInfoIn, 1.0f) != 0) {
-        mState = CTutorial::TUTORIAL_STATE_OPEN;
+        mState = TUTORIAL_STATE_OPEN;
         mIdle = 1;
     }
 }
 
 void CTutorial::stepInfoOut() {
     if (AnimRewindFrame(mAnimInfoIn, 1.0f) != 0) {
-        mState = CTutorial::TUTORIAL_STATE_OUT;
+        mState = TUTORIAL_STATE_OUT;
         mpLayout->SetAnimationEnable(mAnimInfoIn, false);
         mpLayout->SetAnimationEnable(mAnimIn, true);
         mpLayout->Animate(0);
@@ -206,7 +205,7 @@ void CTutorial::stepInfoOut() {
 
 void CTutorial::stepOut() {
     if (AnimRewindFrame(mAnimIn, 1.0f) != 0) {
-        mState = CTutorial::TUTORIAL_STATE_IDLE;
+        mState = TUTORIAL_STATE_IDLE;
         mIdle = 1;
     }
 }
@@ -239,7 +238,7 @@ void CTutorial::refreshPage() {
     }
     TPLPalette* tex = static_cast<TPLPalette*>(mTexArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, buf, 0));
     if (tex != NULL) {
-        PaneSetTexPaletteByName(mpLayout, "pic_cap", tex);
+        PaneSetTexPaletteByName(mpLayout, "pic_cap", static_cast<TPLPalette*>(tex));
     }
 }
 

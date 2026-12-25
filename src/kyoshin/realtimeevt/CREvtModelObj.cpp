@@ -1,8 +1,5 @@
-// TU: kyoshin/realtimeevt/CREvtModelObj
-// Class: cf::CREvtModelObj (derives from cf::CREvtModel, kind 3) - object
-// model of a realtime event. Loads the model archive (".kp"/".chr"), sets
-// the scene model up and drives it through the mCallback state ptmfs
-// (stepProbe -> stepLoad -> stepSetup -> stepUpdate).
+// The model of an object in a realtime event: loads its archive (".kp" or ".chr"), builds the model and plays its
+// animations.
 
 
 #include "kyoshin/cf/CTaskREvent.hpp"

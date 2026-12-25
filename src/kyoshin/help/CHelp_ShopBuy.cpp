@@ -1,7 +1,4 @@
-// CHelp_ShopBuy and CHelp_ShopSel share one TU: retail emits ShopBuy's
-// isTriggered first in .text but ShopSel's vtable, RTTI and name first in
-// .data/.sdata/.rodata (key-function vtables come out in reverse class
-// declaration order), which only a single TU produces.
+// CHelp_ShopBuy and CHelp_ShopSel share one file: the order of their data in retail shows it.
 #include "kyoshin/help/CHelp_ShopBuy.hpp"
 #include "kyoshin/help/CHelp_ShopSel.hpp"
 #include "kyoshin/menu/CMenuShopBuy.hpp"

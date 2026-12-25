@@ -40,11 +40,7 @@ static inline bool hasEnteredState(cf::CfObjectActor* actor, u32 state) {
     return entered;
 }
 
-/// Script command: return the current HP of a player character (PC) actor,
-/// ceiled and converted to int. The actor is resolved by id (arg 2) via
-/// findPcByDataId (pc list lookup); the HP value comes from the CActorParam
-/// virtual at vtable+0x128 (getHp, float in f1). On
-/// miss, returns -1.
+// Script command: HP of the player character `id` (argument 2), rounded up; -1 when it is not there.
 int getPcHp(VMThread* pThread) {
     int id = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
     cf::CfObjectActor* actor = findPcByDataId(id);
@@ -62,12 +58,7 @@ int getPcHp(VMThread* pThread) {
     return 1;
 }
 
-/// Script command: return the current HP rate (%) of a player character (PC)
-/// actor. Resolves the actor by id (arg 2) via findPcByDataId (pc list
-/// lookup), then reads the max-HP value (vtable+0x12C,
-/// getMaxHp) and current-HP value (vtable+0x128,
-/// getHp) from the CActorParam vtable, computing
-/// `ceil(100.0f * (cur / max))`. On miss, returns -1.
+// Script command: HP of the player character `id` (argument 2) in percent, rounded up; -1 when it is not there.
 int getPcHpRate(VMThread* pThread) {
     int id = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
     CActorParam* actor = findPcByDataId(id);
@@ -160,9 +151,7 @@ int setPcBtlState(VMThread* pThread) {
     return 0;
 }
 
-// Script command: clear a battle-state flag on a player actor. Resolves the
-// actor by id (arg 2) and, if the actor exists, dispatches the clear to the
-// battle manager's virtual at +0x20 via CBattleMan_ClearActorStatus with a second id (arg 3).
+// Script command: end a status (argument 3) of the player character `id` (argument 2).
 int clearPcBtlState(VMThread* pThread) {
     int id1 = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
     int id2 = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
@@ -203,11 +192,7 @@ int setEneBtlState(VMThread* pThread) {
     return 0;
 }
 
-// Script command: clear a battle-state flag on an enemy actor. Resolves the
-// actor by id (arg 2) and, if the actor exists, dispatches the clear to the
-// battle manager's virtual at +0x20 via CBattleMan_ClearActorStatus with a second id (arg 3).
-// Mirror of clearPcBtlState but uses findEneByDataId (ene list lookup) instead
-// of findPcByDataId (pc list lookup).
+// Script command: end a status (argument 3) of the enemy `id` (argument 2).
 int clearEneBtlState(VMThread* pThread) {
     int id1 = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
     int id2 = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
@@ -219,12 +204,7 @@ int clearEneBtlState(VMThread* pThread) {
     return 0;
 }
 
-/// Script command: check whether the PC actor with the given id is currently
-/// performing an arts attack matching the given arts type. Returns 1 if the
-/// actor is attacking with the specified arts, 2 otherwise. The check queries
-/// the actor's arts-state sub-object (at offset 4) via testActorStatus with
-/// selector 0xa, then compares the matched entry's field_0x77 byte against
-/// the provided arts type.
+// Script command: whether the player character `id` (argument 2) is using the art of argument 3.
 int onPcArtsAttack(VMThread* pThread) {
     int id = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
     int artsType = vmArgIntGet(3, vmArgPtrGet(pThread, 2));

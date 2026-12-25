@@ -95,9 +95,6 @@ void scanAwardSegmentSlots(cf::CActorParamStatusTable* table) {
 // Awards for the full slots of each character. Characters 3 and 8 share a slot in the party, and the better one
 // counts.
 void sweepAwardSlotPressure() {
-    int n8 = 5;
-    int n3 = 5;
-    int nN = 5;
     int c3;
     int count;
     int total = 0;
@@ -105,7 +102,7 @@ void sweepAwardSlotPressure() {
         if (i != 3) {
             CPcKizunaSlot* p = cf::CtrlObjectParamWork::getCharEntry((u16)i)->mStatusTable.linkSlots;
             count = 0;
-            for (int k = nN; k > 0; k--) {
+            for (int k = 0; k < 5; k++) {
                 if (p->FindFreeEntry() == -1) {
                     count++;
                 }
@@ -114,7 +111,7 @@ void sweepAwardSlotPressure() {
         } else {
             CPcKizunaSlot* p3 = cf::CtrlObjectParamWork::getCharEntry(3)->mStatusTable.linkSlots;
             c3 = 0;
-            for (int k = n3; k > 0; k--) {
+            for (int k = 0; k < 5; k++) {
                 if (p3->FindFreeEntry() == -1) {
                     c3++;
                 }
@@ -122,7 +119,7 @@ void sweepAwardSlotPressure() {
             }
             CPcKizunaSlot* p8 = cf::CtrlObjectParamWork::getCharEntry(8)->mStatusTable.linkSlots;
             count = 0;
-            for (int k = n8; k > 0; k--) {
+            for (int k = 0; k < 5; k++) {
                 if (p8->FindFreeEntry() == -1) {
                     count++;
                 }

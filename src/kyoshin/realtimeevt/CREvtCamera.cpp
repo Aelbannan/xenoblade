@@ -69,7 +69,6 @@ cf::CREvtCamera::~CREvtCamera() {
         }
     }
 
-    // vtable+0x10: release the animation handle (releasePrevAnim).
     releasePrevAnim();
 
     if (mAnim) {

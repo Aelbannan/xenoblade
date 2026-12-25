@@ -215,7 +215,7 @@ void CQstLogInfo::enableInfoAnim() {
 
 void CQstLogInfo::showQuest() {
     clearPanes();
-    u8 state = (u8)getGameFlag(mQuestId + FLAG_QUEST);
+    u8 state = getGameFlag(mQuestId + FLAG_QUEST);
     u32 idx = getQuestMapId(mQuestId);
     showTitle(gQuestBdatTables[idx], mQuestId, state);
     showClient(gQuestBdatTables[idx], mQuestId);
@@ -302,8 +302,7 @@ void CQstLogInfo::showObjectives(BdatHeader* table, u32 questId, u8 state) {
             } else {
                 sprintf(name, "type_succ_B2");
             }
-            u16 goal = BdatGetU16Direct(table, name, questId);
-            if (goal != 0) {
+            if (BdatGetU16Direct(table, name, questId) != 0) {
                 if (isRouteA) {
                     sprintf(name, "info_succ_A1");
                 } else {
@@ -332,8 +331,7 @@ void CQstLogInfo::showObjectives(BdatHeader* table, u32 questId, u8 state) {
             } else {
                 sprintf(name, "type_succ_B3");
             }
-            u16 goal = BdatGetU16Direct(table, name, questId);
-            if (goal != 0) {
+            if (BdatGetU16Direct(table, name, questId) != 0) {
                 if (isRouteA) {
                     sprintf(name, "info_succ_A2");
                 } else {
@@ -362,8 +360,7 @@ void CQstLogInfo::showObjectives(BdatHeader* table, u32 questId, u8 state) {
             } else {
                 sprintf(name, "type_succ_B4");
             }
-            u16 goal = BdatGetU16Direct(table, name, questId);
-            if (goal != 0) {
+            if (BdatGetU16Direct(table, name, questId) != 0) {
                 if (isRouteA) {
                     sprintf(name, "info_succ_A3");
                 } else {
@@ -430,8 +427,7 @@ void CQstLogInfo::showObjectives(BdatHeader* table, u32 questId, u8 state) {
             } else {
                 sprintf(name, "type_succ_B%d", i + 2);
             }
-            u16 goal = BdatGetU16Direct(table, name, questId);
-            if (goal != 0) {
+            if (BdatGetU16Direct(table, name, questId) != 0) {
                 if (isRouteA) {
                     sprintf(name, "info_succ_A%d", i + 1);
                 } else {
@@ -492,8 +488,7 @@ void CQstLogInfo::showRewards(BdatHeader* table, u32 questId, u8 state) {
     char* str = 0;
     if (state >= 0xFE) {
         char text[0x20];
-        u8 kind = BdatGetU8Direct(table, "reward_mes", questId);
-        if (kind == 1) {
+        if (BdatGetU8Direct(table, "reward_mes", questId) == 1) {
             LayoutSetTextBoxFmtValue(mLayout, "txt_item01", BdatTouchStringCell("MNU_quest", "name", 0x33), 0);
             setLayoutTextBoxNumber(mLayout, "txt_gold00", 0);
             setLayoutTextBoxNumber(mLayout, "txt_exp01", 0);
@@ -686,7 +681,7 @@ void CQstLogInfo::clearPanes() {
 
 bool CQstLogInfo::OnFileEvent(CEventFile* event) {
     if (mFileHandle == event->mFileHandle) {
-        mMemRegion.createRegion((int)mtl::MemManager::getHandleMEM2(), 0x10000, "CQstLogInfo", 0);
+        mMemRegion.createRegion(mtl::MemManager::getHandleMEM2(), 0x10000, "CQstLogInfo", 0);
         CLayoutRegionScope guard(&mMemRegion);
         u8* fileData = (u8*)mFileHandle->getData();
         mtl::MemManager::setMemInitFlag(false);

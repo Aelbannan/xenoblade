@@ -13,7 +13,7 @@ namespace cf {
 
 struct CBattleStateEntry;
 
-// name-guess: the slots are named after the functions that override them in CfObjectImplMove (+0x2C to +0xB0).
+// name-guess: the functions are named after those that override them in CfObjectImplMove.
 class CfObjectImpl : public IActParamEvent {
 public:
     CfObjectImpl() : mObject(0), mFlags(0) {}

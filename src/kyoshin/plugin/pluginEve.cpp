@@ -5,7 +5,6 @@
 #include "monolib/math/CCol4.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 
-// Event/presentation flag bitfields (.sbss)
 #include "kyoshin/cf/CfGameManagerData.hpp"
 
 #include "kyoshin/cf/CtrlRemoteApi.hpp" // global data/flag memory reader

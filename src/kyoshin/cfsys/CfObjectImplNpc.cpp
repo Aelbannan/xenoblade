@@ -4,8 +4,7 @@
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 
-// NPC-kind move implementation: a CfObjectImplMove with the NPC effect table
-// at +0x68 and a talk-level index at +0x368.
+// The driver of an NPC, with its effect table and its talk level.
 
 // name-guess: names of the ten files of an NPC.
 const char* NpcResNames[10] = {

@@ -43,8 +43,8 @@ CPartyState::~CPartyState() {
 // mid sizes, plain MEM2 otherwise.
 void CPartyState::loadLayoutArc() {
     int fileSize = CDeviceFile::getFileSize(sPartyStateArcPathPtr, 1);
-    int mem1Max = (int)mtl::MemManager::getMaxAllocSize(mtl::MemManager::getHandleMEM1());
-    int mem2Max = (int)mtl::MemManager::getMaxAllocSize(gmScene->getBaseHandle());
+    int mem1Max = mtl::MemManager::getMaxAllocSize(mtl::MemManager::getHandleMEM1());
+    int mem2Max = mtl::MemManager::getMaxAllocSize(gmScene->getBaseHandle());
     mtl::ALLOC_HANDLE handle = mtl::MemManager::getHandleMEM2();
     if (fileSize < mem1Max - 0x10000) {
         handle = mtl::MemManager::getHandleMEM1();
@@ -133,14 +133,14 @@ void CPartyState::startClose() {
 // member count, then run the shared refresh and play the cursor sound.
 void CPartyState::stepSelectBack() {
     u8 memberCount = getPartyCount();
-    s8 s = (s8)mPartySelectIndex;
-    u8 next = (u8)(memberCount - 1);
-    if ((u32)(s - 4) > 2u) {
+    s8 s = mPartySelectIndex;
+    u8 next = memberCount - 1;
+    if ((s - 4) > 2u) {
         if (s == 3) {
             mPartySelectIndex = next;
         }
     } else {
-        mPartySelectIndex = (u8)(mPartySelectIndex - 1);
+        mPartySelectIndex = mPartySelectIndex - 1;
     }
     refreshCursor();
     playUISound(1);
@@ -151,11 +151,11 @@ void CPartyState::stepSelectBack() {
 // run the shared refresh and play the confirm sound.
 void CPartyState::stepSelectForward() {
     u8 memberCount = getPartyCount();
-    s8 s = (s8)mPartySelectIndex;
-    u8 next = (u8)(memberCount - 1);
-    if ((u32)(s - 3) <= 3u) {
+    s8 s = mPartySelectIndex;
+    u8 next = memberCount - 1;
+    if ((s - 3) <= 3u) {
         if (s < next) {
-            mPartySelectIndex = (u8)(mPartySelectIndex + 1);
+            mPartySelectIndex = mPartySelectIndex + 1;
         } else {
             mPartySelectIndex = 3;
         }
@@ -168,9 +168,9 @@ void CPartyState::stepSelectForward() {
 // the party size (2/3-per-row page clamp), then refresh and cue the cursor.
 void CPartyState::pageDown() {
     u8 memberCount = getPartyCount();
-    s8 s = (s8)mPartySelectIndex;
-    u8 next = (u8)(memberCount - 1);
-    if ((u32)(s - 3) > 3u) {
+    s8 s = mPartySelectIndex;
+    u8 next = memberCount - 1;
+    if ((s - 3) > 3u) {
         switch (s) {
         case 0:
             if (s < next) {
@@ -201,9 +201,9 @@ void CPartyState::pageDown() {
 // the party size, then refresh and cue the cursor.
 void CPartyState::pageUp() {
     u8 memberCount = getPartyCount();
-    s8 s = (s8)mPartySelectIndex;
-    u8 next = (u8)(memberCount - 1);
-    if ((u32)(s - 3) > 3u) {
+    s8 s = mPartySelectIndex;
+    u8 next = memberCount - 1;
+    if ((s - 3) > 3u) {
         switch (s) {
         case 0:
             mPartySelectIndex = (next >= 2u) ? 2 : next;
@@ -269,7 +269,7 @@ void CPartyState::clearHighlight() {
 
 u8 CPartyState::getHighlightState() {
     if (mHighlightIndex < 0) return 0;
-    s8 b = (s8)mPartySelectIndex;
+    s8 b = mPartySelectIndex;
     if (mHighlightIndex != b) return 1;
     return 2;
 }
@@ -312,8 +312,7 @@ void CPartyState::confirmSelect() {
 
 // When the page has come in, starts the animation of the members.
 void CPartyState::stepOpenAnim() {
-    float target = 1.0f;
-    if (advanceAnimTransform(mAnimTrans1, target) != 0) {
+    if (advanceAnimTransform(mAnimTrans1, 1.0f) != 0) {
         mLayout->SetAnimationEnable(mAnimTrans1, false);
         mLayout->SetAnimationEnable(mAnimTrans0, true);
         mPanelState = 2;
@@ -372,12 +371,12 @@ void CPartyState::refreshCursor() {
         mCur22.PlacePaneByIndex(&tmp, 3);
         mCur22.HighlightPane(3);
     }
-    if ((s8)mHighlightIndex >= 0) {
-        sprintf(buf, "nul_pc%02d", mSlotPanes[(s8)mHighlightIndex]);
+    if (mHighlightIndex >= 0) {
+        sprintf(buf, "nul_pc%02d", mSlotPanes[mHighlightIndex]);
         nw4r::lyt::Pane* pane2 = mLayout->GetRootPane()->FindPaneByName(buf, true);
         nw4r::math::VEC3 tmp2 = AccumPaneWorldPos(pane2);
         tmp = tmp2;
-        if ((s8)mHighlightIndex < 3) {
+        if (mHighlightIndex < 3) {
             mCur22.PlacePaneByIndex(&tmp, 0);
             mCur22.ShowPane(0, 1);
         } else {
@@ -429,8 +428,8 @@ void CPartyState::rebuildSelect() {
         cf::CtrlObjectParamEntry* data = cf::CtrlObjectParamWork::getCharEntry(member);
         cf::CActorParam* s = &data->mParam;
         s32 v0 = s->getLevel();
-        s32 v1 = (int)s->getHp();
-        s32 v2 = (int)s->getMaxHp();
+        s32 v1 = s->getHp();
+        s32 v2 = s->getMaxHp();
         s32 v3 = s->getExp();
         s32 v4 = s->getLevelExp();
         const char* v5 = s->getObjectName();
@@ -507,8 +506,7 @@ void CPartyState::rebuildSelect() {
 // Swaps the selected member with the one picked up.
 void CPartyState::swapMembers() {
     cf::CtrlObjectParamSlots* party = cf::CtrlObjectParamWork::getSlots();
-    // A cast, not `& 0xFF`: that gives other code.
-    u8 slotA = (u8)getPartyPcId((u8)mHighlightIndex);
+    u8 slotA = (u8)getPartyPcId(mHighlightIndex);
     party->swapValues(slotA, getPartyPcId(mPartySelectIndex));
     updatePartyList(0);
     cf::CfGameManager::changeLeader(getPartyPcId(0), 0);
@@ -555,12 +553,7 @@ void CPartyState::scaleSlotPane(u16 memberIdx, const char* paneName) {
     if (fCur && fRequired) {
         valid = true;
     }
-    float ratio;
-    if (valid) {
-        ratio = fCur / fRequired;
-    } else {
-        ratio = 0.0f;
-    }
+    float ratio = valid ? fCur / fRequired : 0.0f;
     if (ratio > 1.0f) {
         ratio = 1.0f;
     }
@@ -575,21 +568,16 @@ void CPartyState::scaleSlotPane(u16 memberIdx, const char* paneName) {
 
 // Moves a pane along its bar: `f1` of `f2`.
 void CPartyState::positionPane(float f1, float f2, u32 arg4, const char* name) {
-    u32 flag = 0;
+    bool valid = false;
     if (f1 && f2) {
-        flag = 1;
+        valid = true;
     }
-    float ratio;
-    if (flag != 0) {
-        ratio = f1 / f2;
-    } else {
-        ratio = 0.0f;
-    }
+    float ratio = valid ? f1 / f2 : 0.0f;
     nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName(name, true);
     if (pane != NULL) {
-        int idx = (int)((10.0f * ratio) * 0.5f);
+        u8 idx = 10.0f * ratio * 0.5f;
         CPartyStateFiveFloats table = sPartyPanePositions;
-        float value = 14.0f * ratio + table.f[(u8)idx];
+        float value = 14.0f * ratio + table.f[idx];
         nw4r::lyt::Size tmp = pane->GetSize();
         tmp.width = value;
         pane->SetSize(tmp);

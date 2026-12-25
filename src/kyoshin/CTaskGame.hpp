@@ -166,14 +166,6 @@ public:
     static void fadeStream(int frames, float volume);
     static int isStreamOpen();
 
-    //0x0: vtable (CTTask)
-    //0x4-3C: CProcess
-    //0x3C-54: CTTask
-    //0x54: vtable 2 (IWorkEvent)
-    //0x58: vtable 3 (IScnRender)
-    //0x5C: vtable 4 (IGameException)
-    //0x60: vtable 5 (ITitleMenu)
-    //0x64: vtable 6 (IErrMesWinSel)
     // name-guess: the members below, except the two scripts and what the constructor stores.
     CFlag32 mFlags; /* 0x68 */
     CProc* mThread; /* 0x6C */

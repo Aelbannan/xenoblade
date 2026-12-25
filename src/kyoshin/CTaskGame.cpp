@@ -401,10 +401,9 @@ void CTaskGame::moveSelectErrWin() {
             if (mFlags.test(0x8000)) {
                 mFlags.set(0x12000);
                 int code = 0x5F;
-                u32 fc = mNandFileNo;
-                if ((s32)fc == 2) {
+                if ((s32)mNandFileNo == 2) {
                     code = 0x60;
-                } else if ((s32)fc == 3) {
+                } else if ((s32)mNandFileNo == 3) {
                     code = 0x61;
                 }
                 CUIErrMesWin::create(this, mScene, code, 4);
@@ -792,7 +791,7 @@ void CTaskGame::moveStartMission() {
 }
 // While the mission runs: end it on a reset or when another mission is requested.
 void CTaskGame::moveReqExit() {
-    if (CTaskGame::isFlag01Set() || mFlags.test(0x2)) {
+    if (isFlag01Set() || mFlags.test(0x2)) {
         mFlags.set(0x8);
         cf::CTaskGameCf::getInstance()->reqExit();
         if (mFlags.test(0x2)) {
@@ -833,7 +832,7 @@ void CTaskGame::moveResetFx() {
 void CTaskGame::moveIdle() {}
 void CTaskGame::offerLoadCap() {
     if (getSaveLoadOp() == 2) {
-        CTaskGame* taskGame = CTaskGame::getInstance();
+        CTaskGame* taskGame = getInstance();
         taskGame->reqMission(0, 0, "acbd", 1);
     }
 }
@@ -856,7 +855,7 @@ void CTaskGame::requestGameExit() {
 }
 // Whether the game leaves the current step: a reset, or another mission was requested. Ends the mission task then.
 u32 CTaskGame::windowGate() {
-    if (CTaskGame::isFlag01Set() != 0) {
+    if (isFlag01Set() != 0) {
         if (mEvt != nullptr) {
             mEvt->teardownSeq();
             mEvt->mFlags &= ~CTaskGameEvt::FLAG_ENABLED;
@@ -1020,7 +1019,7 @@ void CTaskGame::cbRenderBefore(CScn* scene) {
             }
         }
         if (gBatteryDisplay != 0) {
-            gBatteryDisplay->setBatteryLevel((u8)cf::CfPadTask::getWiimoteBattery());
+            gBatteryDisplay->setBatteryLevel(cf::CfPadTask::getWiimoteBattery());
             if (CLibHbm::isHbmActive() == 0 && cf::CfGameManager::isSceneLoading() == 0) {
                 if (CGame::getInstance() == nullptr ||
                     !CGame::getInstance()->isStopped()) {
@@ -1434,7 +1433,7 @@ void CTaskGame::closeStream() {
 void CTaskGame::stopVoice() {
     closeStream();
     int handle = gTaskGameInstance->mVoiceHandle;
-    if ((u32)handle != 0xFFFFFFFFu) {
+    if (handle != 0xFFFFFFFFu) {
         CLibCri::stopStream(handle);
         gTaskGameInstance->mVoiceHandle = -1;
         gTaskGameInstance->mVoiceId = 0;
@@ -1442,7 +1441,7 @@ void CTaskGame::stopVoice() {
 }
 // Change the volume of the stream over a number of frames.
 void CTaskGame::fadeStream(int frames, float volume) {
-    if (gTaskGameInstance != nullptr && (u32)gTaskGameInstance->mStreamHandle != 0xFFFFFFFFu) {
+    if (gTaskGameInstance != nullptr && gTaskGameInstance->mStreamHandle != 0xFFFFFFFFu) {
         CLibCri::fadeStreamVolume(gTaskGameInstance->mStreamHandle, volume,
                                   (float)frames * CDeviceVI::getSecPerFrame(), 2);
     }
@@ -1455,10 +1454,10 @@ int CTaskGame::isStreamOpen() {
 // Take a list from the task, or a new one when all are in use.
 CfEnumListHolder::CfEnumListHolder() {
     handle = -1;
-    this->list = CTaskGame::allocEnumList();
-    if (this->list == nullptr) {
+    list = CTaskGame::allocEnumList();
+    if (list == nullptr) {
         handle = mtl::MemManager::getHandleMEM2();
-        this->list = new (handle) cf::CfObjEnumList;
+        list = new (handle) cf::CfObjEnumList;
     }
     cf::CfObjEnumList* list = this->list;
     list->mObjList.mCount = 0;

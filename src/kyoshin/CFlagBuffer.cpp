@@ -108,7 +108,7 @@ int CFlagBuffer::canShow() {
     if (id == -1) {
         return 0;
     }
-    int res = (int)getGameFlag((u32)id);
+    int res = getGameFlag(id);
     if (res == 1) {
         return 0;
     }
@@ -137,7 +137,7 @@ int CFlagBuffer::canShow() {
         if (id == -1) {
             return 0;
         }
-        int res = (int)getGameFlag((u32)id);
+        int res = getGameFlag(id);
         if (res != 0xFE && res != 0xFF) {
             return 0;
         }
@@ -152,8 +152,8 @@ int CFlagBuffer::canShow() {
         if (id == -1) {
             return 0;
         }
-        int res = (int)getGameFlag((u32)id);
-        if (res < (int)mReqFamous) {
+        int res = getGameFlag(id);
+        if (res < mReqFamous) {
             return 0;
         }
     }
@@ -168,7 +168,7 @@ int CFlagBuffer::canShow() {
         if (id == -1) {
             return 0;
         }
-        if ((int)getGameFlag((u32)id) == 0) {
+        if (getGameFlag(id) == 0) {
             return 0;
         }
     }
@@ -183,7 +183,7 @@ int CFlagBuffer::canShow() {
         if (id == -1) {
             return 0;
         }
-        if ((int)getGameFlag((u32)id) == 0) {
+        if (getGameFlag(id) == 0) {
             return 0;
         }
     }
@@ -197,8 +197,8 @@ int CFlagBuffer::canShow() {
         if (id == -1) {
             return 0;
         }
-        int res = (int)getGameFlag((u32)id);
-        if (res != (int)mReqRelate) {
+        int res = getGameFlag(id);
+        if (res != mReqRelate) {
             return 0;
         }
     }
@@ -607,7 +607,7 @@ int CFlagBuffer::queryItemAvail(u32 route, u32 index) {
         if (flagId == -1) {
             return 0;
         }
-        u32 res = getGameFlag((u32)flagId);
+        u32 res = getGameFlag(flagId);
         return res - 0xFE <= 1;
     }
     return mItemByteTable[route][index] >= row->mEntryLimits[index];
@@ -739,7 +739,7 @@ int CFlagBuffer::queryPageFlag(s32 page) {
     if (id == -1) {
         return 0;
     }
-    u32 res = getGameFlag((u32)id);
+    u32 res = getGameFlag(id);
     return ((res - 0xFE) <= 1);
 }
 
@@ -767,5 +767,5 @@ int getFlagInRange(unsigned int arg0, int arg1) {
     unsigned int low = arg0 & 0xffff;
     unsigned int high = arg0 >> 16;
     if (arg1 >= (int)low) return -1;
-    return (int)(high + arg1);
+    return high + arg1;
 }

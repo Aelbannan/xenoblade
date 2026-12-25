@@ -197,11 +197,8 @@ void cf::CfObjectImplWalker::onBattleChange() {
     }
 }
 
-// Battle-entry/exit sync for the walker: arms the battle-entry notification
-// when a talk source is idle (or the global actor is missing), runs the
-// target-query checks, then either starts a new battle (enumerating the
-// fight-capable actors, arming the walker hooks and the move sub-object) or
-// forwards the pending battle-exit to the move sub-object / walker hooks.
+// Looks after the target of the player: drops it when it is gone, takes the nearest one when there is none, and follows
+// the target selection.
 void cf::CfObjectImplWalker::sweepMoveEffects() {
     if (gmGameFlags & 0x5000000) return;
     if (gmScene->getFrameDelta() == 0.0f) return;
@@ -247,9 +244,7 @@ void cf::CfObjectImplWalker::sweepMoveEffects() {
             mActor->setObjFlags(0x200);
         }
     }
-    // Battle-exit forwarding: when the target actor differs from the move
-    // sub-object's current target, bounce the notification to the selector
-    // or the move sub-object depending on the battle-manager state.
+    // The character follows the selection, or the selection the character.
     if (CfObjectSelectorData::getInstance()->getTargetId() != 0) {
         if (CfObjectSelectorData::getInstance()->getTargetId() != mActor->getTargetId() &&
             mActor->isStatusActive(0x11) == 0) {
@@ -274,9 +269,7 @@ void cf::CfObjectImplWalker::sweepMoveEffects() {
     }
 }
 
-// Per-frame battle-state sync: asks the move sub-object's battle sub-object
-// (dynamic-cast) which battle flags changed and forwards the notifications
-// to the selector global, plus the walker's own state hook.
+// Passes a change of the battle state on to the target selection and to the character.
 void cf::CfObjectImplWalker::dispatchBattleSub() {
     cf::CtrlBase* cast = dynamic_cast<cf::CtrlBase*>(mActor->getController());
     if (gmScene->getFrameDelta() != 0.0f && cast != 0) {
@@ -304,9 +297,6 @@ void cf::CfObjectImplWalker::dispatchBattleSub() {
     }
 }
 
-// Battle-actor sweep for the walker: scans the party list for a talk source
-// in range and facing the player, dispatches its art/action hooks, then
-// closes the battle with the move sub-object and clears the event flag.
 // name-guess: the flag buffer reached one of its two end states (0xFC, 0xFD).
 static inline bool isFlagBufDone(int state) {
     bool done = true;
@@ -456,9 +446,7 @@ void cf::CfObjectImplWalker::onBattleEntry(CActParamAnim* src) {
     }
 }
 
-// Battle-object command dispatch (battle id must match the walker's own):
-// routes sub-object commands (0x12 arts, 0x7 fight, 0x2/0x4 target queries)
-// to the move sub-object / battle manager.
+// The action `cmd` of the player starts.
 void cf::CfObjectImplWalker::driveTransition(CActParamAnim* src, u32 cmd, const CActParamRec* rec, u32 a5, u32 a6) {
     if (src != mActor->mTarget[0]) return;
     CfObjectImplPc::driveTransition(src, cmd, rec, a5, a6);
@@ -489,9 +477,7 @@ void cf::CfObjectImplWalker::driveTransition(CActParamAnim* src, u32 cmd, const 
 }
 
 
-// Party/battle-state update: mirrors the PC battle flags into the move
-// sub-object, sweeps the party list feeding the move's fight state, and
-// arms the area's battle-exit notification when nothing else is fighting.
+// Points the camera at the target and calls the party to the battle.
 void cf::CfObjectImplWalker::sweepReposition() {
     if (CfObjectSelectorData::getInstance()->getTargetId() != 0) {
         resolveActorRef();
@@ -534,17 +520,13 @@ void cf::CfObjectImplWalker::sweepReposition() {
     CfObjectImplPc::sweepReposition();
 }
 
-// Leaves the current battle: cancels the move sub-object's fight state,
-// then runs the PC-side leave hook.
 void cf::CfObjectImplWalker::resetStateDriver() {
     mActor->createController(0);
     CfObjectImplPc::resetStateDriver();
 }
 
-// Toggles the current target selection: resolves the actor from the global
-// battle list (or from the move sub-object), then walks the enum list of
-// battle actors and applies a sight-line clamp to the selected one.
-void cf::CfObjectImplWalker::toggleTargetSel() {
+// Fades out the NPCs around the one that is the target.
+void cf::CfObjectImplWalker::hideOtherNpcs() {
     cf::CfObject* v = findObjectById((int)CfObjectSelectorData::getInstance()->getTargetId());
     if (v == 0) {
         v = findObjectById((int)mActor->getTargetId());
@@ -565,9 +547,8 @@ void cf::CfObjectImplWalker::toggleTargetSel() {
     }
 }
 
-// Point the move sub-object at its primary anim target's position (works on
-// the CfObjectMove base, so the target is read through the base pointer).
-static inline void faceMoveTarget(cf::CfObjectMove& move) {
+// Puts the character back to its previous position.
+static inline void moveToPrevPos(cf::CfObjectMove& move) {
     move.setPos(&move.mTarget[0]->mPrevPos);
 }
 
@@ -577,7 +558,7 @@ void cf::CfObjectImplWalker::onTalkRequested() {
     cf::CBattleManager* bm = cf::CBattleManager::getInstance();
     if (bm->mActorList1.size() != 0) return;
     if (gmGameFlags & 0x1000000) {
-        toggleTargetSel();
+        hideOtherNpcs();
         return;
     }
     u16 h = cf::CfGameManager::getClockHour();
@@ -646,7 +627,7 @@ void cf::CfObjectImplWalker::onTalkRequested() {
         }
         if (mActor->mTarget[0] != 0) {
             mActor->mTarget[0]->mMoveFlags |= 0x1000;
-            faceMoveTarget(*mActor);
+            moveToPrevPos(*mActor);
         }
         gmGameFlags |= 0x1000000;
         if (static_cast<cf::CfObjectMove*>(actor)->mTarget[0] != 0) {
@@ -896,7 +877,7 @@ void cf::CfObjectImplWalker::tryStartBattle() {
         mActor->clearAttackTimer();
         if (mActor->mTarget[0] != 0) {
             mActor->mTarget[0]->mMoveFlags |= 0x1000;
-            faceMoveTarget(*mActor);
+            moveToPrevPos(*mActor);
         }
         // Scan the 9 party members (battle then reserve) for status 0x8F.
         int found = 0;
@@ -932,7 +913,6 @@ int cf::CfObjectImplWalker::advanceBattleStep(int a, int b) {
             cf::CfObjectMove* talk =
                 getMoveObject(
                     findObjectById(holder.get()->getObjectIdAt(i)));
-            // Skip entries bound to this walker's own move sub-object.
             if (mActor == talk) {
                 continue;
             }
@@ -943,7 +923,7 @@ int cf::CfObjectImplWalker::advanceBattleStep(int a, int b) {
         }
 
         if (found == 0 || mgr == 0) {
-            // No candidate: detach the move sub-object and reset to state 5.
+            // Nobody talks any more.
             mActor->lookAtNode(0, "JUhead");
             mActor->dispatchItemLoad(3);
             gmGameFlags &= ~0x1000000;
@@ -1025,10 +1005,7 @@ int cf::CfObjectImplWalker::advanceBattleStep(int a, int b) {
     return 1;
 }
 
-// Target/party switch: if the move sub-object already tracks the given
-// actor, only the non-battle fallback runs; otherwise retargets the move
-// sub-object, guards on the global/self targets, and reports the change to
-// the walker's own vtable hook.
+// Changes the target of the player.
 
 void cf::CfObjectImplWalker::rebindHandler(u32 id) {
     u32 bound = mActor->getTargetId();
@@ -1037,7 +1014,6 @@ void cf::CfObjectImplWalker::rebindHandler(u32 id) {
         u32 g = CfObjectSelectorData::getInstance()->getTargetId();
         bound = mActor->getTargetId();
         if (bound != g) {
-            // Re-read the move sub-object's own battle id after the global gate.
             cf::CfObjectMove& sub = *mActor;
             u32 own = sub.mObjectId;
             bound = sub.getTargetId();
@@ -1157,11 +1133,7 @@ void cf::CfObjectImplWalker::updateTboxOpening() {
     }
 }
 
-// Battle-start effect fanfare: clears every party member's pending battle
-// state, notifies the battle manager, then walks the actor list rolling
-// random gates to broadcast three area effects (0x44/0x45/0x02) plus a
-// per-member command (0x36). The enum-list handle is re-fetched through
-// get__16CfEnumListHolderFv on every use (retail keeps no cached pointer).
+// Start of a battle: raises a low tension of the party, and the skills 0x20, 0x21 and 0x33 may give it a status.
 void cf::CfObjectImplWalker::nopF0(u32 flag) {
     // Reset pass over the party records.
     {

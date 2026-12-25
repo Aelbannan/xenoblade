@@ -113,7 +113,7 @@ bool COccCulling::update(CScnItemCamera* camera){
 
     for(CCullFrustum** it = mOccluders.begin(); it != mOccluders.end(); it++){
         CCullFrustum* frustum = *it;
-        COccCulling::updateFrustum(frustum);
+        updateFrustum(frustum);
     }
 
     if(mOccluders.size() > 1){

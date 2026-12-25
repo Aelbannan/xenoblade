@@ -5,9 +5,7 @@
 
 namespace cf {
 
-// Always-armed help: isTriggered never blocks, so the help fires as soon as
-// its flag is clear. All virtuals are inline: the vtable and the
-// virtuals are emitted (weak) by CHelpManager.o, the TU that constructs it.
+// A help without a condition: it is shown as soon as its flag is clear.
 class CHelp_Always : public CHelp {
 public:
     CHelp_Always(u32 seenFlag, u32 tutorialId) : CHelp(seenFlag, tutorialId) {}

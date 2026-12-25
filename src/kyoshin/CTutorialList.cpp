@@ -207,7 +207,7 @@ void CTutorialList::cursorUp() {
         mCursor.setRootPaneTranslate(&pos);
     } else {
         u8 page = mCursorRow;
-        u8 cnt8 = (u8)mIdTable.mCount;
+        u8 cnt8 = mIdTable.mCount;
         mCursorRow = page - 1;
         if ((s8)(u8)(page - 1) < 0) {
             mCursorRow = 0;
@@ -240,14 +240,14 @@ void CTutorialList::cursorDown() {
         nw4r::math::VEC3 pos = mSortMenu.GetCursorPos();
         mCursor.setRootPaneTranslate(&pos);
     } else {
-        u8 count = (u8)mIdTable.mCount;
+        u8 count = mIdTable.mCount;
         if (count >= 10) {
             mCursorRow = mCursorRow + 1;
             if (mCursorRow >= 10) {
                 int limit = count - 10;
                 mCursorRow = 9;
                 mTopRow = mTopRow + 1;
-                if ((int)mTopRow > limit) {
+                if (mTopRow > limit) {
                     mCursorRow = 0;
                     mTopRow = 0;
                 }
@@ -274,13 +274,11 @@ void CTutorialList::pageUp() {
         nw4r::math::VEC3 pos = mSortMenu.GetCursorPos();
         mCursor.setRootPaneTranslate(&pos);
     } else {
-        u8 count = (u8)mIdTable.mCount;
-        if (count >= 10) {
-            s16 v = mTopRow - 10;
-            mTopRow = v;
-            if (v < 0) {
+        if ((u8)mIdTable.mCount >= 10) {
+            mTopRow -= 10;
+            if (mTopRow < 0) {
                 // The last row of the page before, unless there is none.
-                int b = v + 9;
+                int b = mTopRow + 9;
                 mCursorRow = b;
                 mTopRow = 0;
                 if ((s8)(u8)b < 0)
@@ -305,13 +303,12 @@ void CTutorialList::pageDown() {
         nw4r::math::VEC3 pos = mSortMenu.GetCursorPos();
         mCursor.setRootPaneTranslate(&pos);
     } else {
-        u8 count = (u8)mIdTable.mCount;
+        u8 count = mIdTable.mCount;
         if (count >= 10) {
             int limit = count - 10;
-            s16 v = mTopRow + 10;
-            mTopRow = v;
-            if ((int)v > limit) {
-                u8 d = (u8)((int)v - limit);
+            mTopRow += 10;
+            if (mTopRow > limit) {
+                u8 d = mTopRow - limit;
                 mCursorRow = d;
                 mTopRow = limit;
                 if ((s8)d >= 10)
@@ -332,7 +329,7 @@ void CTutorialList::pageDown() {
 }
 
 u16 CTutorialList::getSelectedId() {
-    return mIdTable.GetEntryIdAt((u16)(mCursorRow + mTopRow));
+    return mIdTable.GetEntryIdAt(mCursorRow + mTopRow);
 }
 
 void CTutorialList::refreshRowTexts() { updateRowTexts(); }
@@ -440,7 +437,7 @@ void CTutorialList::enableInfoAnim() {
 
 void CTutorialList::updateRowTexts() {
     for (u32 i = 0; i < 10; i++) {
-        u8 idx = (u8)(i + mTopRow);
+        u8 idx = i + mTopRow;
         char buf[0x20];
         sprintf(buf, "pic_icon%02d", (u8)i + 1);
         nw4r::lyt::Pane* pane = mpLayout->GetRootPane();
@@ -464,7 +461,7 @@ void CTutorialList::updateRowTexts() {
 
 void CTutorialList::moveCursor() {
     char name[0x28];
-    sprintf(name, "nul_tit%02d", (int)mCursorRow + 1);
+    sprintf(name, "nul_tit%02d", mCursorRow + 1);
     mCursor.SetVisible(1);
     nw4r::lyt::Pane* pagePane =
         mpLayout->GetRootPane()->FindPaneByName(name, true);
@@ -495,7 +492,7 @@ void CTutorialList::setReady() {
     mReady = 1;
     mLoaded = 1;
     mIdTable.Rebuild(mTargetId, 0);
-    mCursorRow = (s8)mIdTable.mSelRow;
+    mCursorRow = mIdTable.mSelRow;
     mTopRow = mIdTable.mScrollBase;
     updateRowTexts();
 }

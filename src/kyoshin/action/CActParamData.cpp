@@ -12,7 +12,7 @@
 #include <stdarg.h>
 #include <string.h>
 
-// Handler tables, filled by CActParamData::initParamStatics. The order of the two is retail's.
+// Handler tables, filled by CActParamData::initParamStatics.
 ActParamConditionFn sActParamConditions[0x66];
 ActParamRecFn sActParamRecFns[ACT_REC_TYPE_COUNT];
 
@@ -160,7 +160,6 @@ bool CActParamData::isEffectScaleFixed(u8 effectType) {
 
 // Takes the frames that the animations of both tracks have reached.
 void CActParamData::advanceFrames(float mainFrame, float overlayFrame) {
-    // References keep the store program-order (retail scheduling).
     this->mMain.mPrevFrame = this->mMain.mFrame;
     this->mMain.mFrame = mainFrame;
     u32 countMain = this->mMain.mUpdates + 1;
@@ -1795,6 +1794,5 @@ void CActParamData::initParamStatics() {
     sActParamConditions[100] = (ActParamConditionFn)callAnimBlend;
 }
 
-// Retail's copy of FixStr<16>::format comes from this unit, at its end like every deferred template
-// track. The function that called it was dropped by the linker.
+// Retail has FixStr<16>::format in this file. The function that called it was dropped by the linker.
 template void ml::FixStr<16>::format(const char* format, ...);

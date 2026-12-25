@@ -7,15 +7,7 @@ class CScnItemModel;
 
 namespace cf {
 
-// Base class for realtime event objects.
-// Total size 0x14.
-//
-// Layout:
-//   0x00 vtable    vptr
-//   0x04 mType     realtime-ev kind set by each derived ctor
-//                  (0=camera, 1=effect, 2=light, 3=model, 4=movie)
-//   0x08 mCallback callback ptmf (3 words: [0]=pfn, [1]=obj, [2]=delta);
-//                  reset to the null sentinel by the base ctor
+// Base of the objects of a realtime event: camera, effect, light, model and movie.
 class CREvtObj {
 public:
     CREvtObj(int type);

@@ -3,7 +3,7 @@
 #include "kyoshin/cf/voice/CCharVoiceMan.hpp"
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
-#include "kyoshin/cf/object/CfObjectEff.hpp" // canonical cf::CfObjectEff definition
+#include "kyoshin/cf/object/CfObjectEff.hpp"
 #include "kyoshin/cf/CfSoundMan.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
@@ -21,7 +21,7 @@
 #include "monolib/math/CVec3.hpp"
 #include "monolib/math/CQuat.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"
-#include "kyoshin/cf/CfObjectEnumList.hpp" // canonical nw4r warning-string decls
+#include "kyoshin/cf/CfObjectEnumList.hpp"
 #include "kyoshin/CfEnumListHolder.hpp"
 #include "kyoshin/cf/object/CAIActionApi.hpp"
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"

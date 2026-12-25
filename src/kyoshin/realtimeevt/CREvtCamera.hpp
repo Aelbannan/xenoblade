@@ -1,16 +1,5 @@
 #pragma once
 
-/**
- * @file CREvtCamera.hpp
- * CREvtCamera -- realtime event camera class.
- *
- * Class hierarchy (namespace cf):
- *   cf::CREvtObj  (vtable 0x80532320, size 0x14)
- *   +-- CREvtCamera  (vtable 0x80531CE8, size 0x448)
- *
- * A global singleton pointer is stored in CREvtCamera::sInstance.
- */
-
 #include <types.h>
 #include "kyoshin/realtimeevt/CREvtRecord.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"

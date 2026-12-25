@@ -50,7 +50,7 @@ struct CGimmickGlobal {
     void updateGlobal();
     void pushRefreshValue(f32 value);
     void updateGimmicks();
-    void setVisionResumeDist(f32 value);
+    void setActorSpeed(f32 value);
     void startGimmick(s32 id);
     void stopGimmick(s32 id);
     void finishGimmick(s32 id);

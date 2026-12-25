@@ -62,8 +62,7 @@ struct MapFxChannel {
     float endScale;           // +0x38 end-scale factor
 };
 
-// One shake entry (0x188): six channels feeding the position offset (+0x170)
-// and the aim offset (+0x17C).
+// One shake: six channels that move the position and the aim of the camera.
 struct MenuFxObj {
     MenuFxObj();
     void update();
@@ -95,8 +94,7 @@ struct MenuFxObj {
     float offsets[6];    // +0x170 the channels' current offsets
 };
 
-// The eight shake entries owned by CfCamEventManager (+0x38), built in one
-// 0xC40 allocation.
+// The eight shakes of CfCamEventManager.
 struct MenuFxList {
     MenuFxList() { clear(); }
     void clear();

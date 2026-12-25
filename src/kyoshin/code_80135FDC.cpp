@@ -717,8 +717,7 @@ u32 isMapMarkShown(BdatHeader* bdat, u32 id) {
     u32 scenario = getGameFlag(FLAG_SCENARIO) & 0xFFFF;
     if (scenarioStart > scenario || scenario > scenarioEnd) return 0;
 
-    u8 type = BdatGetU8Direct(bdat, "type", id);
-    if (type == 5) {
+    if (BdatGetU8Direct(bdat, "type", id) == 5) {
         BdatHeader* fp = CBdat::getFP("FLD_valpoplist");
         u16 key = BdatGetU16Direct(bdat, "marker", id);
         u8 popTime = BdatGetU8Direct(fp, "popTime", key);

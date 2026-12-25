@@ -123,7 +123,7 @@ void CKizunaCur::setCurPanePhase(u32 a) {
     for (u8 i = 0; i < 2; i++) {
         nw4r::lyt::Pane* res =
             mpLayout->GetRootPane()->FindPaneByName(paneNames[i], true);
-        res->SetVisible((u32)(i == a));
+        res->SetVisible(i == a);
     }
 }
 
@@ -170,10 +170,10 @@ void CKizunaLine::buildKizLineLayout() {
     mpLayout->GetRootPane()->FindPaneByName("nul_all", true)->SetVisible(false);
 
     // Region-dependent line color overrides.
-    u8 lang = (u8)gCurFldMapRow;
+    u8 lang = gCurFldMapRow;
     if (lang == 0x19) {
         PaneMatSetTevColorsByName(mpLayout, "pic_bg", &kizLineTevColorRegion19First, &kizLineTevColorRegion19Second);
-        PaneSetVtxColorPairsByName(mpLayout, "pic_bg", (int)0xF9FFF2FF, 0x94AA8CFF);
+        PaneSetVtxColorPairsByName(mpLayout, "pic_bg", 0xF9FFF2FF, 0x94AA8CFF);
     } else if (lang == 0x1A) {
         PaneMatSetTevColorsByName(mpLayout, "pic_bg", &kizLineTevColorRegion1AFirst, &kizLineTevColorRegion1ASecond);
         PaneSetVtxColorPairsByName(mpLayout, "pic_bg", -1, 0x8CA0EBFF);
@@ -590,7 +590,7 @@ void CKizunaLine::refreshKizEntryPanes() {
 
     // single base pointer for the shared arc string table (CSE of the above)
 
-    for (u16 i = 1; (u32)i <= (u32)count; i++) {
+    for (u16 i = 1; i <= count; i++) {
         char* rowName = BdatGetPtrDirect(fp, "pain1", i);
         char nameRow[4];
         copyKizName3(nameRow, rowName);
@@ -607,7 +607,7 @@ void CKizunaLine::refreshKizEntryPanes() {
         if (resA == NULL || resB == NULL) {
             continue;
         }
-        u8 state = (u8)getGameFlag(i + FLAG_RELATE);
+        u8 state = getGameFlag(i + FLAG_RELATE);
         if (!state) {
             continue;
         }
@@ -665,10 +665,10 @@ void CKizunaLine::lineCountUp() {
         mpLayout->SetAnimationEnable(mAnimScale, true);
         mFadeFrame = 5.0f;
     }
-    int cnt = (int)(255.0f * (mFadeFrame / 5.0f));
+    int cnt = 255.0f * (mFadeFrame / 5.0f);
     nw4r::lyt::Pane* res =
         mpLayout->GetRootPane()->FindPaneByName("nul_all", true);
-    res->SetAlpha((u8)cnt);
+    res->SetAlpha(cnt);
     res->SetVisible(true);
 }
 
@@ -680,10 +680,10 @@ void CKizunaLine::lineCountDown() {
         mIdle = 1;
         mFadeFrame = 0.0f;
     }
-    int cnt = (int)(255.0f * (mFadeFrame / 5.0f));
+    int cnt = 255.0f * (mFadeFrame / 5.0f);
     nw4r::lyt::Pane* res =
         (mpLayout)->GetRootPane()->FindPaneByName("nul_all", true);
-    res->SetAlpha((u8)cnt);
+    res->SetAlpha(cnt);
 }
 
 // Adds up to 16 faces in a frame. True when all are there.
@@ -903,8 +903,8 @@ bool CKizunaLine::revealKizEntries() {
 // Number of the character with this face picture, or 0 when the player has not met him.
 u16 CKizunaLine::findKizByName(const char* name) {
     BdatHeader* npcTable = ::cf::CfBdat::getFldNpcList();
-    u16 count = (u16)CBdat::getMaxRow(npcTable);
-    for (u16 id = 1; (u32)id <= count; id++) {
+    u16 count = CBdat::getMaxRow(npcTable);
+    for (u16 id = 1; id <= count; id++) {
         if (strcmp(BdatGetPtrDirect(npcTable, "rlt_face", id),
                    name) == 0 &&
             getGameFlag(BdatGetU16Direct(npcTable, "rlt_meet",
@@ -1618,7 +1618,7 @@ u8 CKizunagram::kizChartStatus() {
 }
 
 void CKizunagram::kizToggleHelp() {
-    mShowInfo = (u8)((mShowInfo ^ 1) != 0);
+    mShowInfo = (mShowInfo ^ 1) != 0;
 }
 // Mode 1: once the window is in, fade the line in (mode 2).
 void CKizunagram::tryKizMode2() {
@@ -1685,9 +1685,8 @@ void CKizunagram::publishKizScaledVals() {
 // Move state 1: slide the marker one step; at the end refresh the selection.
 void CKizunagram::slideKizDown() {
     mLine.placeKizMarker(nw4r::math::VEC3(mMoveStepX, mMoveStepY, 0.0f));
-    f32 f = mMoveFrames - 1.0f;
-    mMoveFrames = f;
-    if (f <= 0.0f) {
+    mMoveFrames -= 1.0f;
+    if (mMoveFrames <= 0.0f) {
         mMoveState = KIZUNAGRAM_MOVE_SNAPPED;
         mLine.tickKizMarker();
         mInfo.refreshKizLineDisplay(mLine.mNpcId);
@@ -1738,14 +1737,13 @@ void CKizunagram::rebuildKizLine() {
 // The first archive builds the chart, the second holds the faces.
 bool CKizunagram::OnFileEvent(CEventFile* pEventFile) {
     if (mArcFile == pEventFile->mFileHandle) {
-        mMemRegion.createRegion((int)mtl::MemManager::getHandleMEM2(), 0x40000,
+        mMemRegion.createRegion(mtl::MemManager::getHandleMEM2(), 0x40000,
                                  "CKizunagram", 0);
         CLayoutRegionScope host(&mMemRegion);
         void* fileData = mArcFile->getData();
         mtl::MemManager::setMemInitFlag(false);
         mArcResAcc = CLibLayout::createArcResourceAccessor();
-        mArcResAcc->Attach(fileData,
-                                                           "arc");
+        mArcResAcc->Attach(fileData, "arc");
 
         mInfo = CKizunaInfo(mArcResAcc);
         mInfo.buildInfoLayout();
@@ -1764,15 +1762,14 @@ bool CKizunagram::OnFileEvent(CEventFile* pEventFile) {
         return true;
     }
     if (mFaceFile == pEventFile->mFileHandle) {
-        mFaceMemRegion.createRegion((int)mtl::MemManager::getHandleMEM2(), 0x100,
+        mFaceMemRegion.createRegion(mtl::MemManager::getHandleMEM2(), 0x100,
                                  "CKizunagram_tex", 0);
         // The original uses the region of the first archive here too.
         CLayoutRegionScope host(&mMemRegion);
         void* fileData = mFaceFile->getData();
         mtl::MemManager::setMemInitFlag(false);
         mFaceArcResAcc = CLibLayout::createArcResourceAccessor();
-        mFaceArcResAcc->Attach(fileData,
-                                                           "arc");
+        mFaceArcResAcc->Attach(fileData, "arc");
         rebuildKizLine();
         mFaceFile = 0;
         mFaceMemRegion.validateHeap();

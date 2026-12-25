@@ -9,7 +9,7 @@
 #include "kyoshin/realtimeevt/CREvtModelMap.hpp"
 #include <decomp.h>
 #include "kyoshin/realtimeevt/CREvtLight.hpp"
-#include "libs/monolib/src/scn/IScnEnvCtl.hpp"  // +0x2F3C map env-light controller (CfObjectMap::mEnvLgtCtrl)
+#include "libs/monolib/src/scn/IScnEnvCtl.hpp"
 #include "kyoshin/cf/object/CfObject.hpp"
 #include "kyoshin/cf/CfGimmick.hpp"
 #include "monolib/device/CDeviceFile.hpp"

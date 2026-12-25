@@ -8575,3 +8575,9 @@ anchors CfObjectActor_PoolAnchor and CfObjectImplMove_PoolFour.
 - EffectRoot, EffectScene, EffectNode and CEffectObj: the members lose the prefixes of the time when they were free functions (EffFx, EffSys, EffObj, EffRender). The names are guesses.
 - CWorkSystemCache: 172 bytes of unwind data less, they belong to a function that the linker drops.
 - docs/MWCC_PATTERNS.md: three goto rules are marked as outdated, two new rules.
+
+## Batch 133 (2026-12-25, lanes w6 and w7)
+
+- CtrlMoveEne::StepMoveList matches and the unit is finished. The first flag test after the arrival reads `entry[mCurrMoveEntryIndex].mFlags` directly, the pointer to the entry is made after it. The backend makes the pointer a copy of the first address, so it is numbered like a temporary and not like a named local. Worth trying wherever a pointer local has a number that no declaration order gives.
+- src/kyoshin: casts that repeat the implicit conversion, locals that only held a member for one use and comments about registers and offsets are gone (about 110 files, code unchanged).
+- Names (guesses): CFloorMapMarkerLayout::PlaceCameraMarker and PlacePlayerMarker (the old names were exchanged), CGimmickGlobal::setActorSpeed, CfObjectImplWalker::hideOtherNpcs.

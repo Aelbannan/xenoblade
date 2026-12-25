@@ -1477,8 +1477,7 @@
   },
   "src/kyoshin/CMiniMap.hpp": {},
   "src/kyoshin/CModelDisp.cpp": {
-   "ptr_to_int_cast": 1,
-   "reinterpret_cast": 2
+   "reinterpret_cast": 1
   },
   "src/kyoshin/CModelDisp.hpp": {},
   "src/kyoshin/CNandData.cpp": {},

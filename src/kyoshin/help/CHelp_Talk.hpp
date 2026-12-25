@@ -27,8 +27,7 @@ public:
     bool mConditionMet; // 0x16 - latched trigger result: cleared by reset(), narrowed by each enabled check in isTriggered()
 };
 
-// TIPS variant: same trigger, but dispatchHelp only shows a notice and does not open the tutorial. All virtuals are inline, so the vtable is emitted (weak) by
-// CHelpManager.o, the TU that constructs it.
+// The same condition, but only a notice is shown and not the tutorial.
 class CHelp_TalkTIPS : public CHelp_Talk {
 public:
     CHelp_TalkTIPS(u32 seenFlag, u32 tutorialId, s32 talkTargetId, u8 checkSelectFlag, u8 checkActorState)

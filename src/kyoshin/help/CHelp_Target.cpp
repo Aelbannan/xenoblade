@@ -7,9 +7,6 @@
 
 
 
-// Defined in CfObjectEff.cpp with the real C++ name; a plain declaration
-// emits the retail linker symbol.
-
 namespace cf{
     // Validate whether the current help target satisfies conditions
     // for this help type. Checks object existence, global state,

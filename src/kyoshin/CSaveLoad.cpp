@@ -419,7 +419,7 @@ void CSaveLoad::open() {
     vec.z = 0.0f;
     mScrollBar.InitRootPane(&vec);
 
-    int val = (int)(u16)gSaveSlotCount;
+    int val = (u16)gSaveSlotCount;
     mScrollBar.UpdateThumb(3, val);
 
     renderSlots();
@@ -445,9 +445,8 @@ void CSaveLoad::curUp() {
         if (mSysWin98.isIdle() == 0) return;
         
         // Decrement mConfirmCursor with wrap from 0 to 1
-        u8 val = mConfirmCursor - 1;
-        mConfirmCursor = val;
-        if ((s8)val < 0) {
+        mConfirmCursor--;
+        if ((s8)mConfirmCursor < 0) {
             mConfirmCursor = 1;
         }
         
@@ -457,21 +456,19 @@ void CSaveLoad::curUp() {
     }
     
     // Decrement mCursorRow
-    u8 f124 = mCursorRow - 1;
-    mCursorRow = f124;
-    if ((s8)f124 < 0) {
         // Above the first row the list scrolls.
+    mCursorRow--;
+    if ((s8)mCursorRow < 0) {
         mCursorRow = 0;
         if (--mScrollTop < 0) {
             // Underflow again: wrap to last row
             if (gSaveSlotCount >= 3) {
                 mCursorRow = 2;
-                mScrollTop = (u16)(gSaveSlotCount - 3);
+                mScrollTop = gSaveSlotCount - 3;
             } else {
-                u8 prev = (u8)(gSaveSlotCount - 1);
-                mCursorRow = prev;
+                mCursorRow = gSaveSlotCount - 1;
                 mScrollTop = 0;
-                if ((s8)prev < 0) {
+                if ((s8)mCursorRow < 0) {
                     mCursorRow = 0;
                 }
             }
@@ -492,9 +489,8 @@ void CSaveLoad::curDown() {
     if (mSysWin98.isOpened() != 0) {
         if (mSysWin98.isIdle() == 0) return;
         
-        u8 val = mConfirmCursor + 1;
-        mConfirmCursor = val;
-        if ((s8)val > 1) {
+        mConfirmCursor++;
+        if ((s8)mConfirmCursor > 1) {
             mConfirmCursor = 0;
         }
         
@@ -505,13 +501,10 @@ void CSaveLoad::curDown() {
     
     // Main scrollbar path
     if (gSaveSlotCount >= 3) {
-        u8 f124 = mCursorRow + 1;
-        mCursorRow = f124;
-        if ((s8)f124 >= 3) {
+        mCursorRow++;
+        if ((s8)mCursorRow >= 3) {
             mCursorRow = 2;
-            s16 row = mScrollTop + 1;
-            mScrollTop = (u16)row;
-            if (row > (gSaveSlotCount - 3)) {
+            if (++mScrollTop > (gSaveSlotCount - 3)) {
                 mCursorRow = 0;
                 mScrollTop = 0;
             }
@@ -538,11 +531,10 @@ void CSaveLoad::pageUp() {
     if (mSub.mShown != 0) return;
 
     if (gSaveSlotCount >= 3) {
-        s16 newVal = mScrollTop - 3;
-        mScrollTop = (u16)newVal;
-        if (newVal < 0) {
-            int adj = (int)newVal + 2;
-            mCursorRow = (u8)adj;
+        mScrollTop -= 3;
+        if (mScrollTop < 0) {
+            int adj = mScrollTop + 2;
+            mCursorRow = adj;
             mScrollTop = 0;
             if ((s8)(u8)adj < 0) {
                 mCursorRow = 0;
@@ -567,13 +559,12 @@ void CSaveLoad::pageDown() {
 
     if (gSaveSlotCount >= 3) {
         // Advance row cursor by 3; clamp/wrap when past the last page
-        s16 newVal = mScrollTop + 3;
-        mScrollTop = (u16)newVal;
-        if ((int)newVal > gSaveSlotCount - 3) {
+        mScrollTop += 3;
+        if (mScrollTop > gSaveSlotCount - 3) {
             // Wrapped past the final row: derive column and clamp to 2
-            u8 diff = (u8)(newVal - (gSaveSlotCount - 3));
+            u8 diff = mScrollTop - (gSaveSlotCount - 3);
             mCursorRow = diff;
-            mScrollTop = (u16)(gSaveSlotCount - 3);
+            mScrollTop = gSaveSlotCount - 3;
             if ((s8)diff >= 3) {
                 mCursorRow = 2;
             }
@@ -892,7 +883,7 @@ void CSaveLoad::tickWindow() {
         mSysWinD4.setKindContent(s1, 0);
         mSysWinD4.applyKind(1);
         mSysWinD4.openPhase1();
-        gSelectedSaveSlot = (u32)(s8)mCursorRow;
+        gSelectedSaveSlot = (s8)mCursorRow;
         mLoadConfirmed = 1;
         playUISound(0x28);
         return;
@@ -909,7 +900,7 @@ void CSaveLoad::tickWindow() {
     mSysWinD4.setKindContent(s1, 0);
     mSysWinD4.applyKind(1);
     mSysWinD4.openPhase1();
-    gSelectedSaveSlot = (u32)(s8)mCursorRow;
+    gSelectedSaveSlot = (s8)mCursorRow;
     playUISound(0x28);
 }
 
@@ -1113,7 +1104,7 @@ void CSaveLoad::renderSlots() {
             if (slotData->mClassFlag != 0) {
                 slotIndicator = BdatTouchStringCell("MNU_sysmes", "name", 0x53);
             } else {
-                slotIndicator = BdatGetPtrDirect(::cf::CfBdat::spFldMapListFileData, "name", (u16)charResult);
+                slotIndicator = BdatGetPtrDirect(::cf::CfBdat::spFldMapListFileData, "name", charResult);
             }
 
             if (slotData->mClassIndex != 0 && charResult == 1) {
@@ -1151,51 +1142,51 @@ void CSaveLoad::renderSlots() {
 
 // Puts the cursor on the slot that was chosen before, or on the one with the highest values.
 void CSaveLoad::bestSlot() {
-    s32 globalVal = (s32)gSelectedSaveSlot;
+    s32 globalVal = gSelectedSaveSlot;
     if (globalVal >= 0) {
-        mCursorRow = (u8)globalVal;
+        mCursorRow = globalVal;
         return;
     }
 
     s32 best = -1;
-    for (u32 i = 0; i < 3; i++) {
-        CSLSaveSlot* slot = mData.getSlot((u8)i);
+    for (u8 i = 0; i < 3; i++) {
+        CSLSaveSlot* slot = mData.getSlot(i);
         if (slot == nullptr) continue;
 
         if (best >= 0) {
-            CSLSaveSlot* bestSlot = mData.getSlot((u8)best);
+            CSLSaveSlot* bestSlot = mData.getSlot(best);
             if (bestSlot->mPriority04 < slot->mPriority04) {
-                best = i & 0xFF;
+                best = i;
             } else if (bestSlot->mPriority04 == slot->mPriority04) {
                 if (bestSlot->mPriority06 < slot->mPriority06) {
-                    best = i & 0xFF;
+                    best = i;
                 } else if (bestSlot->mPriority06 == slot->mPriority06) {
                     if (bestSlot->mPriority09 < slot->mPriority09) {
-                        best = i & 0xFF;
+                        best = i;
                     } else if (bestSlot->mPriority09 == slot->mPriority09) {
                         if (bestSlot->mPriority08 < slot->mPriority08) {
-                            best = i & 0xFF;
+                            best = i;
                         } else if (bestSlot->mPriority08 == slot->mPriority08) {
                             if (bestSlot->mPriority02 < slot->mPriority02) {
-                                best = i & 0xFF;
+                                best = i;
                                 continue;
                             }
                             // The original tests >= here, so mPriority03 is never compared.
                             if (bestSlot->mPriority02 >= slot->mPriority02) continue;
                             if (bestSlot->mPriority03 < slot->mPriority03) {
-                                best = i & 0xFF;
+                                best = i;
                             }
                         }
                     }
                 }
             }
         } else {
-            best = i & 0xFF;
+            best = i;
         }
     }
 
     if (best != -1) {
-        mCursorRow = (u8)best;
+        mCursorRow = best;
     }
 }
 
@@ -1223,7 +1214,7 @@ void CSaveLoad::onFile(u32 type, u32 slot, u32 ok, s32 result, void* payload) {
         q->mSub.mState = 3;
         q->mSub.mIdle = 0;
         gCSaveLoadInstance->mErrorPending = 1;
-        gCSaveLoadInstance->mMsgKind = (u8)result;
+        gCSaveLoadInstance->mMsgKind = result;
     }
 }
 

@@ -7,10 +7,7 @@
 
 namespace cf {
 
-// Retail layout: CHelp at +0x00 (vptr at +0x08), private IFlagEvent base at
-// +0x0C (absent from the RTTI base list, so not public), then the payload.
-// MWCC emits __vt__Q22cf14CHelp_LandMark (CHelp slots, then the dtor and the
-// FlagEvent1 entry) and the two @12@ adjustor thunks of the IFlagEvent table.
+// A landmark was found. IFlagEvent is a private base: it is not in the RTTI base list.
 class CHelp_LandMark : public CHelp, IFlagEvent {
 public:
     CHelp_LandMark(u32 seenFlag, u32 tutorialId, s32 landmarkId);

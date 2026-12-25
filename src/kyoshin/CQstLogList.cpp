@@ -287,7 +287,7 @@ void CQstLogList::BeginOpen() {
         nw4r::math::VEC3 pos(214.0f, 118.0f, 0.0f);
         mScrollBar.InitRootPane(&pos);
         mScrollBar.UpdateThumb(10, (u16)sQuestCount);
-        mScrollBar.PlaceThumb((u16)mTopRow);
+        mScrollBar.PlaceThumb(mTopRow);
         mScrollBar.requestScrollIn();
     }
 }
@@ -310,9 +310,8 @@ void CQstLogList::ScrollUp() {
         mSortMenu.CursorUp();
         MoveCursor();
     } else {
-        u8 d = mCursorRow - 1;
-        mCursorRow = (s8)d;
-        if ((s8)d < 0) {
+        mCursorRow--;
+        if (mCursorRow < 0) {
             mCursorRow = 0;
             mTopRow -= 1;
             if (mTopRow < 0) {
@@ -320,8 +319,8 @@ void CQstLogList::ScrollUp() {
                     mCursorRow = 9;
                     mTopRow = sQuestCount - 10;
                 } else {
-                    u8 g = (u8)(sQuestCount - 1);
-                    mCursorRow = (s8)g;
+                    u8 g = sQuestCount - 1;
+                    mCursorRow = g;
                     mTopRow = 0;
                     if ((s8)g < 0) {
                         mCursorRow = 0;
@@ -331,7 +330,7 @@ void CQstLogList::ScrollUp() {
         }
         RefreshRows();
         MoveCursor();
-        mScrollBar.PlaceThumb((u16)mTopRow);
+        mScrollBar.PlaceThumb(mTopRow);
     }
     playUISound(1);
 }
@@ -342,9 +341,8 @@ void CQstLogList::ScrollDown() {
         MoveCursor();
     } else {
         if (sQuestCount >= 10) {
-            u8 d = mCursorRow + 1;
-            mCursorRow = (s8)d;
-            if ((s8)d >= 10) {
+            mCursorRow++;
+            if (mCursorRow >= 10) {
                 s16 e = mTopRow + 1;
                 mCursorRow = 9;
                 mTopRow = e;
@@ -354,16 +352,15 @@ void CQstLogList::ScrollDown() {
                 }
             }
         } else {
-            u8 d = mCursorRow + 1;
-            mCursorRow = (s8)d;
-            if ((s8)d >= sQuestCount) {
+            mCursorRow++;
+            if (mCursorRow >= sQuestCount) {
                 mCursorRow = 0;
                 mTopRow = 0;
             }
         }
         RefreshRows();
         MoveCursor();
-        mScrollBar.PlaceThumb((u16)mTopRow);
+        mScrollBar.PlaceThumb(mTopRow);
     }
     playUISound(1);
 }
@@ -374,10 +371,9 @@ void CQstLogList::PageUp() {
         MoveCursor();
     } else {
         if (sQuestCount >= 10) {
-            s16 v = mTopRow - 10;
-            mTopRow = v;
-            if (v < 0) {
-                mCursorRow = (s8)(v + 9);
+            mTopRow -= 10;
+            if (mTopRow < 0) {
+                mCursorRow = mTopRow + 9;
                 mTopRow = 0;
                 if (mCursorRow < 0) {
                     mCursorRow = 0;
@@ -389,7 +385,7 @@ void CQstLogList::PageUp() {
         }
         RefreshRows();
         MoveCursor();
-        mScrollBar.PlaceThumb((u16)mTopRow);
+        mScrollBar.PlaceThumb(mTopRow);
     }
     playUISound(1);
 }
@@ -400,18 +396,17 @@ void CQstLogList::PageDown() {
         MoveCursor();
     } else {
         if (sQuestCount >= 10) {
-            s16 v = mTopRow + 10;
-            mTopRow = v;
-            if (v > sQuestCount - 10) {
-                u8 b = (u8)(v - (sQuestCount - 10));
-                mCursorRow = (s8)b;
+            mTopRow += 10;
+            if (mTopRow > sQuestCount - 10) {
+                u8 b = mTopRow - (sQuestCount - 10);
+                mCursorRow = b;
                 mTopRow = sQuestCount - 10;
                 if ((s8)b >= 10) {
                     mCursorRow = 9;
                 }
             }
         } else {
-            mCursorRow = (s8)(sQuestCount - 1);
+            mCursorRow = sQuestCount - 1;
             mTopRow = 0;
             if (mCursorRow < 0) {
                 mCursorRow = 0;
@@ -419,7 +414,7 @@ void CQstLogList::PageDown() {
         }
         RefreshRows();
         MoveCursor();
-        mScrollBar.PlaceThumb((u16)mTopRow);
+        mScrollBar.PlaceThumb(mTopRow);
     }
     playUISound(1);
 }
@@ -543,10 +538,10 @@ void CQstLogList::RefreshRows() {
     u32 cur = (u16)mTopRow;
     for (; (u16)cur < total; i++, cur++) {
         if (i >= 10) break;
-        QstInfo* entry = mQstData.GetInfo((u16)cur);
+        QstInfo* entry = mQstData.GetInfo(cur);
         questId = entry->mId;
         u32 idx = getQuestMapId(questId);
-        u8 res = (u8)getGameFlag(questId + FLAG_QUEST);
+        u8 res = getGameFlag(questId + FLAG_QUEST);
         DrawRow(gQuestBdatTables[idx], questId,
                       (u8)(i + 1), res, entry->mShow, entry->mState);
         if (i == mCursorRow) {
@@ -671,7 +666,7 @@ void CQstLogList::FillSortMenu() {
     for (u8 i = 0; i < (int)sSortEntryCount; i++) {
         mSortMenu.Add(sQuestLogEntries[i].mText);
     }
-    mSortMenu.SetSelect((u8)(mSortCursor + mSortTop));
+    mSortMenu.SetSelect(mSortCursor + mSortTop);
 }
 
 // Shows the sorting in use.

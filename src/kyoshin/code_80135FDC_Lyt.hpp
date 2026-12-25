@@ -64,9 +64,7 @@ void PaneSetVtxColorPairs(nw4r::lyt::Pane* pane, u32 colorA, u32 colorB);
 void PaneSetTexPaletteByName(nw4r::lyt::Layout* layout, const char* name, TPLPalette* palette);
 void PaneSetTexPalette(nw4r::lyt::Pane* pane, TPLPalette* palette);
 
-// --- material TEV colours (Material::mTevCols, GXColorS10; idx < 3) ---
-// GXColorS10 (8 bytes) is returned in r3:r4. An absent pane/material gives
-// {0, 0, 0, 0}.
+// --- material TEV colours (Material::mTevCols; idx < 3) --- An absent pane or material gives {0, 0, 0, 0}.
 GXColorS10 PaneMatGetS16QuadByName(nw4r::lyt::Layout* layout, const char* name, u8 idx);
 GXColorS10 PaneMatGetS16Quad(nw4r::lyt::Pane* pane, u8 idx);
 void PaneMatSetS16QuadByName(nw4r::lyt::Layout* layout, const char* name, const GXColorS10* color,
@@ -77,7 +75,7 @@ void PaneMatSetTevColorsByName(nw4r::lyt::Layout* layout, const char* name, cons
                                const GXColorS10* c1);
 void PaneMatSetTevColors(nw4r::lyt::Pane* pane, const GXColorS10* c0, const GXColorS10* c1);
 
-// --- text box colours (TextBox::mTextColors at +0xDC, packed RGBA) ---
+// --- text box colours ---
 void PaneSetColorFieldSingle(nw4r::lyt::Layout* layout, const char* name, u32 color);
 void PaneSetColorFieldPair(nw4r::lyt::Layout* layout, const char* name, u32 top, u32 bottom);
 

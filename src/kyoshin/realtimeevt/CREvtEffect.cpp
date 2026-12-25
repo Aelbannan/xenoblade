@@ -1,5 +1,4 @@
-// TU: kyoshin/realtimeevt/CREvtEffect
-// Class: cf::CREvtEffect (CREvtObj + private CScheduleChild at 0x14), size 0x144
+// An effect of a realtime event.
 
 #include <types.h>
 #include "monolib/scn/CScn.hpp"
@@ -22,9 +21,6 @@
 static const char* effTgt = "effTgt";
 static const char* effAtr = "effAtr";
 static const char* eff = "eff";
-
-// C-linkage imports relocated to CREvtEffect.hpp (see the "C-linkage imports"
-// section there). This TU still defines the CREvt* functions below.
 
 // The nodes and mEffects are not initialised.
 cf::CREvtEffect::CREvtEffect(CREvtParam* param)
@@ -65,7 +61,6 @@ cf::CREvtEffect::CREvtEffect(CREvtParam* param)
     mMonochrome = 0;
     mMonoRgb = 0;
 
-    // Load the effect resource and register it
     void* bdatData = CTaskREvtSequence::getResource(param->mBdatId);
     mEffectRes = bdatData;
     if (bdatData != 0) {
@@ -186,7 +181,6 @@ bool cf::CREvtEffect::spawnEffect() {
         return 0;
     }
 
-    // Create the effect instance and register it in the slot array
     CSchedule* effect = gEffectSystem.addSchedReq(mEffectRes, gmScene, 0, 1, 0);
     if (effect == 0) {
         return 0;
@@ -297,7 +291,6 @@ void cf::CREvtEffect::updateEffects() {
 // Creates the model of the effect and puts the resources of its file on it.
 void cf::CREvtEffect::initModel(nw4r::g3d::ResFileData* src, const EvtSeqEffectBind* bind) {
     if (mAnim != 0) {
-        // Release the previous animation resource (virtual, vtable[4]).
         releasePrevAnim();
 
         mPrevAnim = mAnim;

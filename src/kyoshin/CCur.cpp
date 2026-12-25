@@ -11,13 +11,8 @@ const char* sCurPaneNameTable[4] = {
 };
 
 // CBaseCur constructor
-CBaseCur::CBaseCur(nw4r::lyt::ArcResourceAccessor* arcResAcc) {
-    mArcResAcc = arcResAcc;
-    mpLayout = nullptr;
-    mpAnimTrans0 = nullptr;
-    mpAnimTrans1 = nullptr;
-    mActive = 0;
-    mVisible = 0;
+CBaseCur::CBaseCur(nw4r::lyt::ArcResourceAccessor* arcResAcc)
+    : mArcResAcc(arcResAcc), mpLayout(nullptr), mpAnimTrans0(nullptr), mpAnimTrans1(nullptr), mActive(0), mVisible(0) {
 }
 
 CBaseCur::~CBaseCur() {}
@@ -276,8 +271,7 @@ void CCur22::HighlightPane(u8 index) {
         if (i == index) {
             visible = true;
         }
-        nw4r::lyt::Pane* pane = mpLayout->GetRootPane()->FindPaneByName(sCurPaneNameTable[i], true);
-        pane->SetVisible(visible);
+        mpLayout->GetRootPane()->FindPaneByName(sCurPaneNameTable[i], true)->SetVisible(visible);
     }
 }
 
@@ -286,16 +280,14 @@ void CCur22::PlacePaneByIndex(const nw4r::math::VEC3* trans, u8 index) {
     if (index == 4) {
         mpLayout->GetRootPane()->SetTranslate(*trans);
     } else {
-        nw4r::lyt::Pane* pane = mpLayout->GetRootPane()->FindPaneByName(sCurPaneNameTable[index], true);
-        pane->SetTranslate(*trans);
+        mpLayout->GetRootPane()->FindPaneByName(sCurPaneNameTable[index], true)->SetTranslate(*trans);
     }
 }
 
 // Shows one of the four panes. The second argument is not used.
 void CCur22::ShowPane(u8 index, u8) {
     if (index >= 4) return;
-    nw4r::lyt::Pane* pane = mpLayout->GetRootPane()->FindPaneByName(sCurPaneNameTable[index], true);
-    pane->SetVisible(true);
+    mpLayout->GetRootPane()->FindPaneByName(sCurPaneNameTable[index], true)->SetVisible(true);
 }
 
 // CSubCur constructor
@@ -325,6 +317,6 @@ int CSubCur::BothSubPanesOn() {
     if (mpLayout == nullptr) return 0;
     u32 result0 = mpLayout->GetRootPane()->FindPaneByName("pic_arrow_l00", true)->IsVisible();
     u32 result1 = mpLayout->GetRootPane()->FindPaneByName("pic_arrow_r00", true)->IsVisible();
-    return (result0 != 0 && result1 != 0) ? 1 : 0;
+    return result0 && result1;
 }
 

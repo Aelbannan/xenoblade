@@ -85,10 +85,7 @@ struct ActParamRecHead {
     u16 mField06;
 };
 
-// ACT_REC_ACTION.
-// A plain struct with the head as its first member, not derived from it: only then does the
-// compiler treat reads through a `const CActParamRec*` parameter as independent of stores, as
-// retail does in checkConditions and openRecord.
+// ACT_REC_ACTION. The head is a member and not a base: as a base it changes the code of checkConditions and openRecord.
 struct CActParamRec {
     CActParamRec* next();
 

@@ -311,7 +311,7 @@ void CTitleAHelp::layoutHelpRow(u8 arg) {
 
         u8 j = 0;
         while (text[j] != 0) {
-            someWidth += (u16)font->GetCharWidth(text[j]);
+            someWidth += font->GetCharWidth(text[j]);
             j++;
         }
         someWidth -= 4;
@@ -425,9 +425,7 @@ bool CTitleAHelp::OnFileEvent(CEventFile* pEventFile) {
         bindLayoutAnimTransform(mLayout, &mAnimIn, mArcResourceAccessor, "mf00_hlp_tit_in.brlan");
         bindLayoutAnimTransform(mLayout, &mAnimChange, mArcResourceAccessor, "mf00_hlp_tit_change.brlan");
 
-        nw4r::lyt::Pane* rootPane = mLayout->GetRootPane();
-        const nw4r::ut::Font* font = CDeviceFont::getFontInfo(1)->getFont();
-        ApplyFontToTxtPanes(rootPane, font);
+        ApplyFontToTxtPanes(mLayout->GetRootPane(), CDeviceFont::getFontInfo(1)->getFont());
 
         mLayout->SetAnimationEnable(mAnimChange, false);
         mLayout->SetAnimationEnable(mAnimIn, true);

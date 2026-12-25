@@ -16,15 +16,8 @@ void CHelp_Talk::reset() {
     mConditionMet = false;
 }
 
-// Evaluate whether the talk help condition is satisfied.
-//
-// The three narrowing checks below share the same shape: each is guarded
-// by the latched mConditionMet and its own enable flag/id.  For the talk-
-// target check that guard is still true from the store above, so the
-// compiler folds the reload, but keeping the uniform guard is what makes
-// the store schedule before the mTalkTargetId load, as in retail
-// (`li r0,1 ; stb ; lwz`); dropping it hoists the load above the store.
-// Everything else (control flow, sizes, save set, register colours) matches.
+// The player talks to the character mTalkTargetId with the attitude mActionId. Without the test of mConditionMet in the
+// first `if` the code changes.
 int CHelp_Talk::isTriggered() {
     // Get the current voice action for player 0.
     CfObjectActor* voice = getObjectActor(CfGameManager::getPlayer(0));
@@ -41,7 +34,6 @@ int CHelp_Talk::isTriggered() {
         if (voiceActive) {
         mConditionMet = true;
 
-        // If the condition is still met and mTalkTargetId is set, validate it against the talk target's id (+0x8C).
         if (mConditionMet && mTalkTargetId != 0) {
             cf::CfObjectActor* targetResult = static_cast<cf::CfObjectActor*>(
                 getObjectActor(CfGameManager::getPlayer(0)));

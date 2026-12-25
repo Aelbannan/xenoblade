@@ -8,11 +8,10 @@
 #include <functional>
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
-#include "kyoshin/plugin/ocBdat.hpp"  // getBdatStringColumnValue (owner)
-#include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
-#include "kyoshin/code_801F3BE0.hpp"  // CGimmickGlobal, getUnk80664658, Gim* (owner)
+#include "kyoshin/plugin/ocBdat.hpp"
+#include "kyoshin/cf/CfGameManagerData.hpp"
+#include "kyoshin/code_801F3BE0.hpp"
 #include "kyoshin/cf/CfCamSymbols.hpp"
-// Unmangled retail symbols called by code_800B06A4.cpp.
 namespace cf { class CfObjectPc; }
 namespace cf { class CfObjectMove; }
 namespace cf { class CfPopManager; }
@@ -29,11 +28,6 @@ class CfObjectActor;
 }
 
 
-// NOTE: the reslist member destructors are invoked through proper member
-// syntax in ~CfObjectManager so MWCC emits the exact retail flat symbols:
-//   reslist<cf::IFactoryEvent*> -> __dt__30reslist<PQ22cf13IFactoryEvent>Fv (local)
-//   reslist<cf::TboxInfo>       -> __dt__23reslist<Q22cf8TboxInfo>Fv (local)
-//   reslist<cf::CfObject*>      -> real template (weak copies kept in CTaskGame.cpp)
 #include "monolib/util/FixStr.hpp"
 #include "monolib/util/reslist.hpp"
 #include "monolib/util/fixed_ring.hpp"
@@ -42,9 +36,7 @@ class CfObjectActor;
 // name-guess: the manager's objects, sorted by object id.
 typedef mtl::fixed_ring<cf::CfObject*, 0x2BE> ObjectRing;
 
-// Unlink every node (freeing it) and close the ring; unlike clearList the
-// sentinel's mPrev is left as is. Retail emits the copy among the weak ones of
-// removeAllObjects, its only caller.
+// Frees every node. Unlike clearList it leaves the mPrev of the start node as it is. Only removeAllObjects uses it.
 inline void clearReslistLinks(reslist<cf::CfObject*>* list) {
     _reslist_node<cf::CfObject*>* node = list->mStartNodePtr->mNext;
     while (node != list->mStartNodePtr) {
@@ -148,13 +140,8 @@ public:
     s16 mPurgeTimer; // 0xD10 while it runs no model is loaded
 };
 
-// Helpers of the object ring. Templates: retail emits their copies among the template ones.
-// Sorted insertion into the circular buffer. A new largest object id
-// is appended; otherwise the insertion point is searched and the shorter side
-// is shifted. The search compares the object pointers, not the sort keys: retail
-// does the same.
-// name-guess: ringLowerBound, a lower_bound over the ring (inlined in retail). Retail
-// reads *item again on every step, as a comparator taking references does.
+// Puts an entry in at its place. The place is found by the pointers, not by the ids the ring is sorted by; the original
+// does the same. Whichever side is shorter is moved.
 template <int N>
 inline u32 ringLowerBound(mtl::fixed_ring<cf::CfObject*, N>* ring, cf::CfObject* const* item) {
     if (ring->mSize == 0) {
@@ -257,8 +244,7 @@ extern float sEneReleaseH;
 
 cf::CfObject* gmFirstObject();
 extern s16 sPopLoadState; // defined in CfPopManager.cpp
-// Inline readers and writers of the globals; retail emits each copy after its first caller
-// (gflagHasMask right after gflagTestBit6, which therefore goes through it).
+// Readers and writers of the global flags.
 inline s32 gflagHasMask(u32 mask) { return gEventSequenceFlags.test(mask); }
 inline u32 gflagTestBit6() { return gflagHasMask(0x40); }
 inline void gflagSetOrClear(int mask, int on) {

@@ -40,7 +40,7 @@ TalkListEntryArray::~TalkListEntryArray() {}
 // (without faces) and finished (with the title).
 void TalkListEntryArray::Build() {
     BdatHeader* fp = sKizunaTalkBdatData;
-    u16 charCount = (u16)CBdat::getMaxRow(fp);
+    u16 charCount = CBdat::getMaxRow(fp);
     char* fmt12 = BdatTouchStringCell("MNU_update", "info", 0x12);
     BdatTouchStringCell("MNU_update", "info", 0x13); // result not used
 
@@ -50,84 +50,84 @@ void TalkListEntryArray::Build() {
     memset(collect, 0, sizeof(collect));
 
     // Pass A: collect IDs of characters that have a talk flag set.
-    for (u16 c = 1; (u32)c <= (u32)charCount; c++) {
-        if (getGameFlag((u32)(c + FLAG_KIZUNA_TALK)) != 0)
+    for (u16 c = 1; c <= charCount; c++) {
+        if (getGameFlag(c + FLAG_KIZUNA_TALK) != 0)
             collect[ccount++] = c;
     }
 
     // Pass B: type-1 entries (affinity value below the BDAT threshold).
-    for (u16 k = 0; (u32)k < (u32)ccount; k++) {
+    for (u16 k = 0; k < ccount; k++) {
         u16 id = collect[k];
         if (id == 0) continue;
-        if (getGameFlag((u32)(id + FLAG_KIZUNA_TALK_DONE)) != 0) continue;
+        if (getGameFlag(id + FLAG_KIZUNA_TALK_DONE) != 0) continue;
 
         u16 a = BdatGetU16Direct(fp, "flag", id);
-        if ((u32)a > getGameFlag(FLAG_SCENARIO)) continue;
+        if (a > getGameFlag(FLAG_SCENARIO)) continue;
 
         u16 n4 = BdatGetU16Direct(fp, "friendly", id);
         u8 m1 = BdatGetU8Direct(fp, "chara_01", id);
         u8 m2 = BdatGetU8Direct(fp, "chara_02", id);
-        u16 v = (u16)getGameFlag(FLAG_SCENARIO);
+        u16 v = getGameFlag(FLAG_SCENARIO);
         if (0x2a <= v && v < 0x113) {
             if (m1 == 3 || m2 == 3) continue;
-        } else if ((u32)v >= 0x113) {
-            if ((u32)m1 == 3) m1 = 8;
-            if ((u32)m2 == 3) m2 = 8;
+        } else if (v >= 0x113) {
+            if (m1 == 3) m1 = 8;
+            if (m2 == 3) m2 = 8;
         }
-        if ((u32)n4 > (u32)LookupRelateValue(m1, m2)) continue;
+        if (n4 > LookupRelateValue(m1, m2)) continue;
 
         TPLPalette* tex1 = FindIcon(m1);
         TPLPalette* tex2 = FindIcon(m2);
         u8 x = BdatGetU8Direct(fp, "mapID", id);
-        char* cond = BdatGetPtrDirect(::cf::CfBdat::spFldMapListFileData, "name", (int)x);
+        char* cond = BdatGetPtrDirect(::cf::CfBdat::spFldMapListFileData, "name", x);
         u8 y = BdatGetU8Direct(fp, "list", id);
 
-        mEntries[mCount++] = TalkListEntry(fmt12, cond, tex1, tex2, (s8)1, (s16)n4, y);
+        mEntries[mCount++] = TalkListEntry(fmt12, cond, tex1, tex2, 1, n4, y);
         collect[k] = 0;
     }
 
     // Pass C: type-2 entries (same guard/filter logic, no BDAT-threshold
     // affinity comparison).
-    for (u16 k = 0; (u32)k < (u32)ccount; k++) {
+    for (u16 k = 0; k < ccount; k++) {
         u16 id = collect[k];
         if (id == 0) continue;
-        if (getGameFlag((u32)(id + FLAG_KIZUNA_TALK_DONE)) != 0) continue;
+        if (getGameFlag(id + FLAG_KIZUNA_TALK_DONE) != 0) continue;
 
         u16 a = BdatGetU16Direct(fp, "flag", id);
-        if ((u32)a > getGameFlag(FLAG_SCENARIO)) continue;
+        if (a > getGameFlag(FLAG_SCENARIO)) continue;
 
         u16 n4 = BdatGetU16Direct(fp, "friendly", id);
         u8 m1 = BdatGetU8Direct(fp, "chara_01", id);
         u8 m2 = BdatGetU8Direct(fp, "chara_02", id);
-        u16 v = (u16)getGameFlag(FLAG_SCENARIO);
+        u16 v = getGameFlag(FLAG_SCENARIO);
         if (0x2a <= v && v < 0x113) {
             if (m1 == 3 || m2 == 3) continue;
-        } else if ((u32)v >= 0x113) {
-            if ((u32)m1 == 3) m1 = 8;
-            if ((u32)m2 == 3) m2 = 8;
+        } else if (v >= 0x113) {
+            if (m1 == 3) m1 = 8;
+            if (m2 == 3) m2 = 8;
         }
 
         TPLPalette* tex1 = FindIcon(m1);
         TPLPalette* tex2 = FindIcon(m2);
         u8 x = BdatGetU8Direct(fp, "mapID", id);
-        char* cond = BdatGetPtrDirect(::cf::CfBdat::spFldMapListFileData, "name", (int)x);
+        char* cond = BdatGetPtrDirect(::cf::CfBdat::spFldMapListFileData, "name", x);
         u8 y = BdatGetU8Direct(fp, "list", id);
 
-        mEntries[mCount++] = TalkListEntry(fmt12, cond, tex1, tex2, (s8)2, (s16)n4, y);
+        mEntries[mCount++] = TalkListEntry(fmt12, cond, tex1, tex2, 2, n4, y);
         collect[k] = 0;
     }
 
     // Pass D: type-3 entries - same guard as B/C but no affinity-value or
     // icon checks; the icon rows are queried with subtype 0 and the stored
     // affinity value is -1.
-    for (u16 k = 0; (u32)k < (u32)ccount; k++) {
+    for (u16 k = 0; k < ccount; k++) {
         u16 id = collect[k];
         if (id == 0) continue;
-        if (getGameFlag((u32)(id + FLAG_KIZUNA_TALK_DONE)) != 0) continue;
+        if (getGameFlag(id + FLAG_KIZUNA_TALK_DONE) != 0) continue;
 
         u8 m1 = BdatGetU8Direct(fp, "chara_01", id);
         u8 m2 = BdatGetU8Direct(fp, "chara_02", id);
-        u16 v = (u16)getGameFlag(FLAG_SCENARIO);
+        u16 v = getGameFlag(FLAG_SCENARIO);
         if (0x2a <= v && v < 0x113) {
             if (m1 == 3 || m2 == 3) continue;
         }
@@ -135,47 +135,47 @@ void TalkListEntryArray::Build() {
         TPLPalette* tex1 = FindIcon(0);
         TPLPalette* tex2 = FindIcon(0);
         u8 x = BdatGetU8Direct(fp, "mapID", id);
-        char* cond = BdatGetPtrDirect(::cf::CfBdat::spFldMapListFileData, "name", (int)x);
+        char* cond = BdatGetPtrDirect(::cf::CfBdat::spFldMapListFileData, "name", x);
         u8 y = BdatGetU8Direct(fp, "list", id);
 
-        mEntries[mCount++] = TalkListEntry(fmt12, cond, tex1, tex2, (s8)3, (s16)-1, y);
+        mEntries[mCount++] = TalkListEntry(fmt12, cond, tex1, tex2, 3, (s16)-1, y);
         collect[k] = 0;
     }
 
     // Pass E: flagged-character entries (talk flag set), titled by character
     // name instead of the shared format string.
-    for (u16 k = 0; (u32)k < (u32)ccount; k++) {
+    for (u16 k = 0; k < ccount; k++) {
         u16 id = collect[k];
         if (id == 0) continue;
-        if (getGameFlag((u32)(id + FLAG_KIZUNA_TALK_DONE)) == 0) continue;
+        if (getGameFlag(id + FLAG_KIZUNA_TALK_DONE) == 0) continue;
 
         char* name0 = BdatGetPtrDirect(fp, "title", id);
         u16 n4 = BdatGetU16Direct(fp, "friendly", id);
         u8 m1 = BdatGetU8Direct(fp, "chara_01", id);
         u8 m2 = BdatGetU8Direct(fp, "chara_02", id);
-        u16 v = (u16)getGameFlag(FLAG_SCENARIO);
-        if ((u32)v >= 0x113) {
-            if ((u32)m1 == 3) m1 = 8;
-            if ((u32)m2 == 3) m2 = 8;
+        u16 v = getGameFlag(FLAG_SCENARIO);
+        if (v >= 0x113) {
+            if (m1 == 3) m1 = 8;
+            if (m2 == 3) m2 = 8;
         }
 
         TPLPalette* tex1 = FindIcon(m1);
         TPLPalette* tex2 = FindIcon(m2);
         u8 x = BdatGetU8Direct(fp, "mapID", id);
-        char* cond = BdatGetPtrDirect(::cf::CfBdat::spFldMapListFileData, "name", (int)x);
+        char* cond = BdatGetPtrDirect(::cf::CfBdat::spFldMapListFileData, "name", x);
         u8 y = BdatGetU8Direct(fp, "list", id);
 
-        mEntries[mCount++] = TalkListEntry(name0, cond, tex1, tex2, (s8)0, (s16)n4, y);
+        mEntries[mCount++] = TalkListEntry(name0, cond, tex1, tex2, 0, n4, y);
         collect[k] = 0;
     }
 
     // Lowest sort order first.
-    for (u16 outer = 0; (s32)outer < (s32)(mCount - 1); outer++) {
+    for (u16 outer = 0; outer < (mCount - 1); outer++) {
         int swapped = 0;
-        for (u16 inner = 0; (s32)inner < (s32)(mCount - 1 - outer); inner++) {
+        for (u16 inner = 0; inner < (mCount - 1 - outer); inner++) {
             TalkListEntry* e1 = &mEntries[inner];
             TalkListEntry* e2 = &mEntries[inner + 1];
-            if ((u32)e1->mSortOrder > (u32)e2->mSortOrder) {
+            if (e1->mSortOrder > e2->mSortOrder) {
                 TalkListEntry tmp;
                 tmp.Copy(*e1);
                 e1->Copy(*e2);
@@ -333,10 +333,10 @@ void CKizunaTalkList::scrollTalkListUp() {
         if (mUnknown8A < 0) {
             if (count >= 7) {
                 mUnknown88 = 6;
-                mUnknown8A = (s16)(count - 7);
+                mUnknown8A = count - 7;
             } else {
                 u8 n = count - 1;
-                mUnknown88 = (s8)n;
+                mUnknown88 = n;
                 mUnknown8A = 0;
                 if ((s8)n < 0)
                     mUnknown88 = 0;
@@ -345,7 +345,7 @@ void CKizunaTalkList::scrollTalkListUp() {
     }
     renderTalkRows();
     moveTalkCursor();
-    mScrollBar.PlaceThumb((u16)mUnknown8A);
+    mScrollBar.PlaceThumb(mUnknown8A);
     playUISound(1);
 }
 
@@ -372,17 +372,16 @@ void CKizunaTalkList::scrollTalkListDown() {
     }
     renderTalkRows();
     moveTalkCursor();
-    mScrollBar.PlaceThumb((u16)mUnknown8A);
+    mScrollBar.PlaceThumb(mUnknown8A);
     playUISound(1);
 }
 
 void CKizunaTalkList::pageTalkListUp() {
     // Scroll up by a page of seven entries.
     if (mEntryArray.mCount >= 7) {
-        s16 pos = mUnknown8A - 7;
-        mUnknown8A = pos;
-        if (pos < 0) {
-            mUnknown88 = (s8)(pos + 6);
+        mUnknown8A -= 7;
+        if (mUnknown8A < 0) {
+            mUnknown88 = mUnknown8A + 6;
             mUnknown8A = 0;
             if (mUnknown88 < 0)
                 mUnknown88 = 0;
@@ -393,7 +392,7 @@ void CKizunaTalkList::pageTalkListUp() {
     }
     renderTalkRows();
     moveTalkCursor();
-    mScrollBar.PlaceThumb((u16)mUnknown8A);
+    mScrollBar.PlaceThumb(mUnknown8A);
     playUISound(1);
 }
 
@@ -417,7 +416,7 @@ void CKizunaTalkList::pageTalkListDown() {
     }
     renderTalkRows();
     moveTalkCursor();
-    mScrollBar.PlaceThumb((u16)mUnknown8A);
+    mScrollBar.PlaceThumb(mUnknown8A);
     playUISound(1);
 }
 
@@ -467,7 +466,7 @@ void CKizunaTalkList::bindScrollInAnims() {
 void CKizunaTalkList::renderTalkRows() {
     for (u32 i = 0; i < 7; i++) {
         TalkListEntry* entry = mEntryArray.GetEntry((u8)(i + mUnknown8A)); // row + scroll
-        u8 dispIdx = (u8)(i + 1);                              // 1-based display index
+        u8 dispIdx = i + 1;                              // 1-based display index
 
         char buf[0x20];
         // Row number ("00/01") style panes x3, each with an optional highlight.
@@ -590,7 +589,7 @@ void CKizunaTalkList::renderTalkRows() {
 void CKizunaTalkList::moveTalkCursor() {
     u32 _pad;
     char name[0x28];
-    sprintf(name, "txt_tit%02d", (int)mUnknown88 + 1);
+    sprintf(name, "txt_tit%02d", mUnknown88 + 1);
     mCursor.SetVisible(1);
 
     nw4r::lyt::Pane* paneA =
@@ -620,7 +619,7 @@ bool CKizunaTalkList::OnFileEvent(CEventFile* pEventFile) {
     if (mFileHandle == pEventFile->mFileHandle) {
         u32 handle = mtl::MemManager::getHandleMEM2();
 
-        mMemRegion.createRegion((int)handle, 0x10000, "CKizunaTalkList", 0);
+        mMemRegion.createRegion(handle, 0x10000, "CKizunaTalkList", 0);
         CLayoutRegionScope regionScope(&mMemRegion);
 
         void* fileData = mFileHandle->getData();

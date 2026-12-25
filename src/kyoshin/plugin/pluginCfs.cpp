@@ -31,7 +31,6 @@
 #include "kyoshin/CUIBattleManager.hpp"
 
 
-// code_800B06A4.cpp .sbss wait-pop timer (no owner header declares it).
 extern f32 sPopWaitTime;
 
 // Destination map and area, the ends and the radius of the trigger, the two ends of the line the

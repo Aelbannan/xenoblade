@@ -220,10 +220,8 @@ void CActParamAnim::setAnimOwner(CActInput* val) {
     this->mInput = val;
 }
 
-// Dead-stripped from retail: only startFallAnim calls it, inlined. Evidence:
-// retail emits CVec3's += and * float right after setAnimOwner, so a function
-// here was the first to use them.
-// name-guess
+// name-guess. Dead-stripped from retail, only inlined into startFallAnim. Evidence: the += and * of CVec3 stand right
+// behind setAnimOwner, so a function here was the first to use them.
 void CActParamAnim::addMove(const ml::CVec3& dir) {
     mVelocity += dir * framesToSeconds(getAnimPlayRate());
 }
@@ -296,11 +294,6 @@ void CActParamAnim::setSnapFlags(u32 param1, u32 param2, f32 value) {
 }
 
 int CActParamAnim::checkAnimDist(int param) const {
-    // First read feeds the null check; the second read of mModel exists
-    // because scn80496HasChild2Node clobbers r5, forcing a reload (retail keeps no
-    // spill home for obj). Byte-invariant residual: retail interleaves the
-    // first load with the prologue spills; every source shape tried emits
-    // them grouped (scheduler tie-break wall, MWCC_CASES near-miss trio).
     if (mModel == 0) return 0;
     if (param == 0) {
         return mModel->getAnimFrame() <= 1.0f;
@@ -432,15 +425,11 @@ void CActParamAnim::startAnimDual(u32 param) {
 // Speed table values are km/h; the anim works in m/s.
 static inline f32 kmhToMps(f32 kmh) { return 1000.0f * kmh / 3600.0f; }
 
-// switchSubAnim: start (or switch) the anim `param` on the attached
-// sub-object. sel selects the heading/frame source pair, resId overrides the
-// sub-object's resource file when non-zero, useDefaultScale forces the blend
-// frame count to the 0.0f default.
+// Starts or changes the animation of the arms: `param` is the animation, sel the heading and frame it takes, resId
+// another resource file when it is not 0, useDefaultScale starts it without a blend.
 void CActParamAnim::switchSubAnim(u32 param, u32 sel, CScnItemAnim* anim,
                    u32 useDefaultScale) {
     if ((s32)param < 0) return;
-    // Retail reuses the resource-id argument itself when falling back to the
-    // sub-object's cached state word.
     if (anim == 0) anim = this->mAnim;
     if (anim == 0) return;
     if ((s32)param >= (s32)anim->mResFile.GetResAnmChrNumEntries())
@@ -736,8 +725,7 @@ void CActParamAnim::setMoveState(u32 value) {
 void CActParamAnim::tickAnimFrame() {
     if (this->mFlags.test(0x800)) return;
     if (this->mModel != 0) {
-        // The sub-object's current position is read as ints and re-floated
-        // (retail: fctiwz + int-to-float conversion) before the state sync call.
+        // The frame loses its fraction here.
         f32 v1 = (f32)(s32)this->mModel->getSubAnimFrame();
         f32 v2 = (f32)(s32)this->mModel->getAnimFrame();
         this->mData.advanceFrames(v2, v1);
@@ -761,7 +749,7 @@ void CActParamAnim::tickAnimFrame() {
     this->mActionFrames++;
 }
 
-// Whether the anim has reached the last frame of the action (of sub-object B with `param` set).
+// Whether the anim has reached the last frame of the action (of the overlay with `param` set).
 int CActParamAnim::hasReachedEnd(u32 param) {
     if (param != 0) {
         int result = 1;

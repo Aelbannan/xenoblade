@@ -22,8 +22,3 @@ class CActParamAnimGame;
 namespace cf { class CPcEffect07; }
 
 namespace cf { class CfObjectPc; }
-
-// Handler-entry table copied to the stack by ObjPc_BattleEventCmdDispatch_75D4 (indexed by the
-// battle id at +0x3F28) and the two typeinfo operands of its __dynamic_cast.
-
-// String table (rodata) referenced by ObjPc_TickPlayer_A458 (substring at +0x3B).

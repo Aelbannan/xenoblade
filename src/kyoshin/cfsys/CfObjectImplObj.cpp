@@ -6,8 +6,7 @@
 
 #include "kyoshin/cfsys/CfObjectImplObj.hpp"
 
-// Object-kind move implementation: a CfObjectImplMove with the Obj effect
-// table at +0x68 and a CPartsChange at +0x368.
+// The driver of a map object, with its effect table and its exchangeable parts.
 
 void cf::CfObjectImplObj::initFields() {
     CfObjectImplMove::initFields();
@@ -18,8 +17,6 @@ cf::CCharEffect* cf::CfObjectImplObj::getCharEffect() {
     return &mEffect;
 }
 
-// After the base pushes the event id, point the parts-change table at the
-// driver's +0x98 event object.
 void cf::CfObjectImplObj::pushEventId() {
     CfObjectImplMove::pushEventId();
     mPartsChange.setModel(0, mDriver->mModel);

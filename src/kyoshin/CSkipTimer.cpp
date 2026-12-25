@@ -268,9 +268,7 @@ int CSkipTimer::isDone() {
 void CSkipTimer::nextHour() {
     if (mState != STATE_SELECT) return;
     if (mSysWin.isOpened() != 0) return;
-    s16 hour = mHour + 1;
-    mHour = hour;
-    if (hour > 23) mHour = 0;
+    if (++mHour > 23) mHour = 0;
     updateClock();
     playUISound(0x22);
 }
@@ -278,9 +276,7 @@ void CSkipTimer::nextHour() {
 void CSkipTimer::prevHour() {
     if (mState != STATE_SELECT) return;
     if (mSysWin.isOpened() != 0) return;
-    s16 hour = mHour - 1;
-    mHour = hour;
-    if (hour < 0) mHour = 23;
+    if (--mHour < 0) mHour = 23;
     updateClock();
     playUISound(0x22);
 }

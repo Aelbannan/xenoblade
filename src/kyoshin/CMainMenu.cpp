@@ -98,7 +98,7 @@ CMainMenu::CMainMenu(CScn* scene)
 CMainMenu::~CMainMenu() {}
 
 CMainMenu* CMainMenu::getInstance() {
-    return CMainMenu::sInstance;
+    return sInstance;
 }
 
 static const char* sArcName = "menu/jp/MainMenu.arc";
@@ -191,7 +191,7 @@ void CMainMenu::moveMain() {
 
     refreshFlags();
 
-    switch ((u32)mState) {
+    switch (mState) {
     case MAIN_MENU_STATE_OPEN:
         playUISound(8);
         mState = MAIN_MENU_STATE_IN;
@@ -331,10 +331,10 @@ CMainMenu* CMainMenu::create(CProcess* parent, CScn* scene) {
 
 // Whether the main menu or one of its screens is open.
 int CMainMenu::isOpen() {
-    if (CMainMenu::isAnyMenuOpen() != 0) {
+    if (isAnyMenuOpen() != 0) {
         return 1;
     }
-    return CMainMenu::sInstance != nullptr ? 1 : 0;
+    return sInstance != nullptr ? 1 : 0;
 }
 
 int CMainMenu::isAnyMenuOpen() {
@@ -357,17 +357,17 @@ int CMainMenu::isAnyMenuOpen() {
 
 // Whether one of the screens is open or about to open.
 u32 CMainMenu::checkOpenState() {
-    if (CMainMenu::isAnyMenuOpen() != 0) {
+    if (isAnyMenuOpen() != 0) {
         return 1;
     }
-    CMainMenu* menu = CMainMenu::sInstance;
+    CMainMenu* menu = sInstance;
     if (menu == NULL) {
         return 0;
     }
-    if (menu->mState == CMainMenu::MAIN_MENU_STATE_OPEN_SCREEN) {
+    if (menu->mState == MAIN_MENU_STATE_OPEN_SCREEN) {
         return 1;
     }
-    return (menu->mState == CMainMenu::MAIN_MENU_STATE_OPEN_SUB_SCREEN) ? 1 : 0;
+    return menu->mState == MAIN_MENU_STATE_OPEN_SUB_SCREEN;
 }
 
 void CMainMenu::requestClose() {
@@ -390,18 +390,17 @@ void CMainMenu::updateSubCursorPos() {
 static void showSubBasePanes(CMainMenu* menu, bool b2, bool b3, bool b5, bool b6, bool b7);
 
 void CMainMenu::handleInput() {
-    CMainMenu* menu = this;
-    if (menu->isInputBlocked() != 0) {
+    if (isInputBlocked() != 0) {
         // Closes the menu.
-        menu->mpLayout->SetAnimationEnable(menu->mAnimSubIn, false);
-        menu->mpLayout->SetAnimationEnable(menu->mAnimSubOut, false);
-        menu->mpLayout->SetAnimationEnable(menu->mAnimIn, false);
-        menu->mpLayout->SetAnimationEnable(menu->mAnimOut, true);
-        LayoutSetTextBoxFmtValue(menu->mpLayout, "txt_suject", "", 0);
-        LayoutSetTextBoxFmtValue(menu->mpLayout, "txt_helpmess", "", 0);
-        menu->mMainCur.SetVisible(0);
+        mpLayout->SetAnimationEnable(mAnimSubIn, false);
+        mpLayout->SetAnimationEnable(mAnimSubOut, false);
+        mpLayout->SetAnimationEnable(mAnimIn, false);
+        mpLayout->SetAnimationEnable(mAnimOut, true);
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_suject", "", 0);
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_helpmess", "", 0);
+        mMainCur.SetVisible(0);
         playUISound(9);
-        menu->mState = MAIN_MENU_STATE_OUT;
+        mState = MAIN_MENU_STATE_OUT;
         return;
     }
     if (CMenuTutorial::isCreated() != 0) {
@@ -423,30 +422,25 @@ void CMainMenu::handleInput() {
     if (cf::CfGameManager::isClassicController(-1) != 0) {
         p = pad->mPressedButtonFlags;
         t = pad->mTurboPressButtonFlags;
-        u32 cHi = p & 0x400000;
         aPressed = (p >> 21) & 1;
-        u32 cLo = p & 0x400;
         down = t & 1;
-        confirm = (cHi | cLo) != 0;
+        confirm = (p & 0x400400) != 0;
         up = (t >> 1) & 1;
         bPressed = (p >> 26) & 1;
     } else {
         u32 t2 = pad->mTurboPressButtonFlags;
         u32 p2 = pad->mPressedButtonFlags;
-        u32 c = p2 & 0x420;
         aPressed = (p2 >> 4) & 1;
         down = t2 & 1;
-        confirm = c != 0;
+        confirm = (p2 & 0x420) != 0;
         up = (t2 >> 1) & 1;
         bPressed = (p2 >> 12) & 1;
     }
 
     if (down != 0) {
         // Down: wrap the main cursor backward and reposition it.
-        s32 idx = menu->mCursor - 1;
-        menu->mCursor = idx;
-        if (idx < 0) {
-            menu->mCursor = 6;
+        if (--mCursor < 0) {
+            mCursor = 6;
         }
         updateMainCursor();
         playUISound(0x6a);
@@ -454,8 +448,8 @@ void CMainMenu::handleInput() {
     }
     if (up != 0) {
         // Up: wrap the main cursor forward and reposition it.
-        if (++menu->mCursor > 6) {
-            menu->mCursor = 0;
+        if (++mCursor > 6) {
+            mCursor = 0;
         }
         updateMainCursor();
         playUISound(0x6a);
@@ -463,8 +457,8 @@ void CMainMenu::handleInput() {
     }
     if (aPressed != 0) {
         // Confirm: reject unavailable entries, otherwise open the selected menu.
-        s32 sel = menu->mCursor;
-        if (menu->mItemLocked[sel] != 0) {
+        s32 sel = mCursor;
+        if (mItemLocked[sel] != 0) {
             playUISound(5);
             return;
         }
@@ -473,62 +467,62 @@ void CMainMenu::handleInput() {
         case 0:
         case 3:
             // Header entries: activate the main cursor and enter screen-open state.
-            menu->mMainCur.SetActive();
-            menu->mState = MAIN_MENU_STATE_OPEN_SCREEN;
+            mMainCur.SetActive();
+            mState = MAIN_MENU_STATE_OPEN_SCREEN;
             playUISound(0x6b);
             return;
         case 1: {
-            showSubBasePanes(menu, true, false, false, false, false);
-            menu->mpLayout->SetAnimationEnable(menu->mAnimSubOut, false);
-            menu->mpLayout->SetAnimationEnable(menu->mAnimIn, false);
-            menu->mpLayout->SetAnimationEnable(menu->mAnimOut, false);
-            menu->mpLayout->SetAnimationEnable(menu->mAnimSubIn, true);
-            menu->mAnimSubIn->SetFrame(0.0f);
-            menu->mState = MAIN_MENU_STATE_SUB_IN;
+            showSubBasePanes(this, true, false, false, false, false);
+            mpLayout->SetAnimationEnable(mAnimSubOut, false);
+            mpLayout->SetAnimationEnable(mAnimIn, false);
+            mpLayout->SetAnimationEnable(mAnimOut, false);
+            mpLayout->SetAnimationEnable(mAnimSubIn, true);
+            mAnimSubIn->SetFrame(0.0f);
+            mState = MAIN_MENU_STATE_SUB_IN;
             playUISound(0x6c);
             return;
         }
         case 2: {
-            showSubBasePanes(menu, false, true, false, false, false);
-            menu->mpLayout->SetAnimationEnable(menu->mAnimSubOut, false);
-            menu->mpLayout->SetAnimationEnable(menu->mAnimIn, false);
-            menu->mpLayout->SetAnimationEnable(menu->mAnimOut, false);
-            menu->mpLayout->SetAnimationEnable(menu->mAnimSubIn, true);
-            menu->mAnimSubIn->SetFrame(0.0f);
-            menu->mState = MAIN_MENU_STATE_SUB_IN;
+            showSubBasePanes(this, false, true, false, false, false);
+            mpLayout->SetAnimationEnable(mAnimSubOut, false);
+            mpLayout->SetAnimationEnable(mAnimIn, false);
+            mpLayout->SetAnimationEnable(mAnimOut, false);
+            mpLayout->SetAnimationEnable(mAnimSubIn, true);
+            mAnimSubIn->SetFrame(0.0f);
+            mState = MAIN_MENU_STATE_SUB_IN;
             playUISound(0x6c);
             return;
         }
         case 4: {
-            showSubBasePanes(menu, false, false, true, false, false);
-            menu->mpLayout->SetAnimationEnable(menu->mAnimSubOut, false);
-            menu->mpLayout->SetAnimationEnable(menu->mAnimIn, false);
-            menu->mpLayout->SetAnimationEnable(menu->mAnimOut, false);
-            menu->mpLayout->SetAnimationEnable(menu->mAnimSubIn, true);
-            menu->mAnimSubIn->SetFrame(0.0f);
-            menu->mState = MAIN_MENU_STATE_SUB_IN;
+            showSubBasePanes(this, false, false, true, false, false);
+            mpLayout->SetAnimationEnable(mAnimSubOut, false);
+            mpLayout->SetAnimationEnable(mAnimIn, false);
+            mpLayout->SetAnimationEnable(mAnimOut, false);
+            mpLayout->SetAnimationEnable(mAnimSubIn, true);
+            mAnimSubIn->SetFrame(0.0f);
+            mState = MAIN_MENU_STATE_SUB_IN;
             playUISound(0x6c);
             return;
         }
         case 5: {
-            showSubBasePanes(menu, false, false, false, true, false);
-            menu->mpLayout->SetAnimationEnable(menu->mAnimSubOut, false);
-            menu->mpLayout->SetAnimationEnable(menu->mAnimIn, false);
-            menu->mpLayout->SetAnimationEnable(menu->mAnimOut, false);
-            menu->mpLayout->SetAnimationEnable(menu->mAnimSubIn, true);
-            menu->mAnimSubIn->SetFrame(0.0f);
-            menu->mState = MAIN_MENU_STATE_SUB_IN;
+            showSubBasePanes(this, false, false, false, true, false);
+            mpLayout->SetAnimationEnable(mAnimSubOut, false);
+            mpLayout->SetAnimationEnable(mAnimIn, false);
+            mpLayout->SetAnimationEnable(mAnimOut, false);
+            mpLayout->SetAnimationEnable(mAnimSubIn, true);
+            mAnimSubIn->SetFrame(0.0f);
+            mState = MAIN_MENU_STATE_SUB_IN;
             playUISound(0x6c);
             return;
         }
         case 6: {
-            showSubBasePanes(menu, false, false, false, false, true);
-            menu->mpLayout->SetAnimationEnable(menu->mAnimSubOut, false);
-            menu->mpLayout->SetAnimationEnable(menu->mAnimIn, false);
-            menu->mpLayout->SetAnimationEnable(menu->mAnimOut, false);
-            menu->mpLayout->SetAnimationEnable(menu->mAnimSubIn, true);
-            menu->mAnimSubIn->SetFrame(0.0f);
-            menu->mState = MAIN_MENU_STATE_SUB_IN;
+            showSubBasePanes(this, false, false, false, false, true);
+            mpLayout->SetAnimationEnable(mAnimSubOut, false);
+            mpLayout->SetAnimationEnable(mAnimIn, false);
+            mpLayout->SetAnimationEnable(mAnimOut, false);
+            mpLayout->SetAnimationEnable(mAnimSubIn, true);
+            mAnimSubIn->SetFrame(0.0f);
+            mState = MAIN_MENU_STATE_SUB_IN;
             playUISound(0x6c);
             return;
         }
@@ -538,15 +532,15 @@ void CMainMenu::handleInput() {
     } else {
         if (confirm != 0) {
             // Cancel: same tail as the input-lock branch above.
-            menu->mpLayout->SetAnimationEnable(menu->mAnimSubIn, false);
-            menu->mpLayout->SetAnimationEnable(menu->mAnimSubOut, false);
-            menu->mpLayout->SetAnimationEnable(menu->mAnimIn, false);
-            menu->mpLayout->SetAnimationEnable(menu->mAnimOut, true);
-            LayoutSetTextBoxFmtValue(menu->mpLayout, "txt_suject", "", 0);
-            LayoutSetTextBoxFmtValue(menu->mpLayout, "txt_helpmess", "", 0);
-            menu->mMainCur.SetVisible(0);
+            mpLayout->SetAnimationEnable(mAnimSubIn, false);
+            mpLayout->SetAnimationEnable(mAnimSubOut, false);
+            mpLayout->SetAnimationEnable(mAnimIn, false);
+            mpLayout->SetAnimationEnable(mAnimOut, true);
+            LayoutSetTextBoxFmtValue(mpLayout, "txt_suject", "", 0);
+            LayoutSetTextBoxFmtValue(mpLayout, "txt_helpmess", "", 0);
+            mMainCur.SetVisible(0);
             playUISound(9);
-            menu->mState = MAIN_MENU_STATE_OUT;
+            mState = MAIN_MENU_STATE_OUT;
             return;
         }
         if (bPressed != 0) {
@@ -609,19 +603,18 @@ static inline void showSubBasePanes(CMainMenu* menu, bool b2, bool b3, bool b5, 
 }
 
 void CMainMenu::handleSubInput() {
-    CMainMenu* menu = this;
 
-    if (menu->isInputBlocked() != 0) {
+    if (isInputBlocked() != 0) {
         // Input locked: stop the intro animations and move to the exit state.
-        menu->mpLayout->SetAnimationEnable(menu->mAnimIn, false);
-        menu->mpLayout->SetAnimationEnable(menu->mAnimOut, false);
-        menu->mpLayout->SetAnimationEnable(menu->mAnimSubIn, false);
-        menu->mpLayout->SetAnimationEnable(menu->mAnimSubOut, true);
-        menu->mAnimSubOut->SetFrame(0.0f);
-        menu->mMainCur.SetVisible(1);
-        menu->mSubCur.SetVisible(0);
+        mpLayout->SetAnimationEnable(mAnimIn, false);
+        mpLayout->SetAnimationEnable(mAnimOut, false);
+        mpLayout->SetAnimationEnable(mAnimSubIn, false);
+        mpLayout->SetAnimationEnable(mAnimSubOut, true);
+        mAnimSubOut->SetFrame(0.0f);
+        mMainCur.SetVisible(1);
+        mSubCur.SetVisible(0);
         playUISound(6);
-        menu->mState = MAIN_MENU_STATE_SUB_OUT;
+        mState = MAIN_MENU_STATE_SUB_OUT;
         return;
     }
     if (CMenuTutorial::isCreated() != 0) {
@@ -664,42 +657,42 @@ void CMainMenu::handleSubInput() {
 
     if (down != 0) {
         // Down: wrap the sub-cursor backward, then move the cursor pane.
-        switch (menu->mCursor) {
+        switch (mCursor) {
         case 1:
-            if (--menu->mSubCursor < 0) menu->mSubCursor = 2;
+            if (--mSubCursor < 0) mSubCursor = 2;
             break;
         case 2:
-            if (--menu->mSubCursor < 0) menu->mSubCursor = 1;
+            if (--mSubCursor < 0) mSubCursor = 1;
             break;
         case 4:
-            if (--menu->mSubCursor < 0) menu->mSubCursor = 3;
+            if (--mSubCursor < 0) mSubCursor = 3;
             break;
         case 5:
-            if (--menu->mSubCursor < 0) menu->mSubCursor = 1;
+            if (--mSubCursor < 0) mSubCursor = 1;
             break;
         case 6:
-            if (--menu->mSubCursor < 0) menu->mSubCursor = 2;
+            if (--mSubCursor < 0) mSubCursor = 2;
             break;
         }
         updateSubCursorPos();
         playUISound(0x6a);
     } else if (up != 0) {
         // Up: wrap the sub-cursor forward, then move the cursor pane.
-        switch (menu->mCursor) {
+        switch (mCursor) {
         case 1:
-            if (++menu->mSubCursor > 2) menu->mSubCursor = 0;
+            if (++mSubCursor > 2) mSubCursor = 0;
             break;
         case 2:
-            if (++menu->mSubCursor > 1) menu->mSubCursor = 0;
+            if (++mSubCursor > 1) mSubCursor = 0;
             break;
         case 4:
-            if (++menu->mSubCursor > 3) menu->mSubCursor = 0;
+            if (++mSubCursor > 3) mSubCursor = 0;
             break;
         case 5:
-            if (++menu->mSubCursor > 1) menu->mSubCursor = 0;
+            if (++mSubCursor > 1) mSubCursor = 0;
             break;
         case 6:
-            if (++menu->mSubCursor > 2) menu->mSubCursor = 0;
+            if (++mSubCursor > 2) mSubCursor = 0;
             break;
         }
         updateSubCursorPos();
@@ -707,18 +700,18 @@ void CMainMenu::handleSubInput() {
     } else if (aPressed != 0) {
         // A locked entry only buzzes.
         u8 idx = 0;
-        switch (menu->mCursor) {
-        case 1: idx = menu->mSubCursor; break;
-        case 2: idx = menu->mSubCursor + 3; break;
-        case 4: idx = menu->mSubCursor + 5; break;
-        case 5: idx = menu->mSubCursor + 9; break;
-        case 6: idx = menu->mSubCursor + 0xb; break;
+        switch (mCursor) {
+        case 1: idx = mSubCursor; break;
+        case 2: idx = mSubCursor + 3; break;
+        case 4: idx = mSubCursor + 5; break;
+        case 5: idx = mSubCursor + 9; break;
+        case 6: idx = mSubCursor + 0xb; break;
         }
-        if (menu->mSubItemLocked[idx] != 0) {
+        if (mSubItemLocked[idx] != 0) {
             playUISound(5);
             return;
         }
-        if (menu->mCursor == 6 && menu->mSubCursor == 0) {
+        if (mCursor == 6 && mSubCursor == 0) {
             cf::CfGameManager::setPresentationFlag(true);
             cf::CfObjectActor* player =
                 static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
@@ -727,32 +720,32 @@ void CMainMenu::handleSubInput() {
             }
         }
         playUISound(0x6b);
-        menu->mState = MAIN_MENU_STATE_OPEN_SUB_SCREEN;
-        menu->mSubCur.SetActive();
+        mState = MAIN_MENU_STATE_OPEN_SUB_SCREEN;
+        mSubCur.SetActive();
     } else if (confirm != 0) {
         // Cancel: stop the animations and move to the exit state.
-        menu->mpLayout->SetAnimationEnable(menu->mAnimIn, false);
-        menu->mpLayout->SetAnimationEnable(menu->mAnimOut, false);
-        menu->mpLayout->SetAnimationEnable(menu->mAnimSubIn, false);
-        menu->mpLayout->SetAnimationEnable(menu->mAnimSubOut, true);
-        menu->mAnimSubOut->SetFrame(0.0f);
-        menu->mMainCur.SetVisible(1);
-        menu->mSubCur.SetVisible(0);
+        mpLayout->SetAnimationEnable(mAnimIn, false);
+        mpLayout->SetAnimationEnable(mAnimOut, false);
+        mpLayout->SetAnimationEnable(mAnimSubIn, false);
+        mpLayout->SetAnimationEnable(mAnimSubOut, true);
+        mAnimSubOut->SetFrame(0.0f);
+        mMainCur.SetVisible(1);
+        mSubCur.SetVisible(0);
         playUISound(6);
-        menu->mState = MAIN_MENU_STATE_SUB_OUT;
+        mState = MAIN_MENU_STATE_SUB_OUT;
     } else if (bPressed != 0) {
         CUIWindowManager::createSysWinScenarioLog();
     }
 
     // Show the help text of the item under the cursor.
     int idx = 0;
-    switch (menu->mCursor) {
-    case 1: idx = menu->mSubCursor + 0x8; break;
-    case 2: idx = menu->mSubCursor + 0xb; break;
-    case 4: idx = menu->mSubCursor + 0xd; break;
-    case 5: idx = menu->mSubCursor + 0x11; break;
+    switch (mCursor) {
+    case 1: idx = mSubCursor + 0x8; break;
+    case 2: idx = mSubCursor + 0xb; break;
+    case 4: idx = mSubCursor + 0xd; break;
+    case 5: idx = mSubCursor + 0x11; break;
     case 6:
-        idx = menu->mSubCursor + 0x13;
+        idx = mSubCursor + 0x13;
         if (idx == 0x13) {
             if (isSaveLocked() != 0) idx = 0x16;
             if (gmPauseFlags & 0x40000000) idx = 0x17;
@@ -817,7 +810,7 @@ int CMainMenu::isInputBlocked() {
         cf::CActParamAnimGame* anim = player->mAnimTarget;
         if (anim != 0) {
             int cond = (anim->mMoveFlags >> 15) & 1;
-            if ((int)cf::CfGameManager::isSceneLoading() != 0) cond = 1;
+            if (cf::CfGameManager::isSceneLoading() != 0) cond = 1;
             if ((cond == 0 && (anim->mMoveFlags & 2) == 0) ||
                 (anim->mClimbFlags & 1) != 0 ||
                 (anim->mMoveFlags & 0x100) != 0) {
@@ -850,15 +843,15 @@ void CMainMenu::refreshFlags() {
     mSubItemLocked[0] = 0;
 
     // Locked with fewer than two characters in the party, when the flag of quest 80 is 0xFE.
-    u32 saveOk = getGameFlag(FLAG_QUEST + 80) != 0xFE;
-    u32 d0;
-    if (saveOk != 0) {
-        d0 = 1;
+    bool partyFlag = getGameFlag(FLAG_QUEST + 80) != 0xFE;
+    bool locked;
+    if (partyFlag) {
+        locked = true;
     } else {
         updatePartyList(1);
-        d0 = getPartyCount() < 2;
+        locked = getPartyCount() < 2;
     }
-    mSubItemLocked[1] = d0;
+    mSubItemLocked[1] = locked;
 
     mSubItemLocked[2] = getGameFlag(FLAG_TUTORIAL_COLLEPEDIA) == 0 ? 1 : 0;
     mSubItemLocked[3] = getGameFlag(FLAG_TUTORIAL_ARTS_SET) == 0 ? 1 : 0;
@@ -876,10 +869,10 @@ void CMainMenu::refreshFlags() {
     mSubItemLocked[13] = 0;
 
     // Locked icons get another colour.
-    for (u32 i = 0; i < 7; i++) {
+    for (u8 i = 0; i < 7; i++) {
         char buf[0x20];
-        sprintf(buf, "pic_icon%02d", (u8)i + 1);
-        if (mItemLocked[(u8)i] != 0) {
+        sprintf(buf, "pic_icon%02d", i + 1);
+        if (mItemLocked[i] != 0) {
             GXColorS10 color;
             color.a = 0xff;
             color.b = 0x1e;
@@ -902,21 +895,21 @@ void CMainMenu::refreshFlags() {
         "pic_icon05_04", "pic_icon06_01", "pic_icon06_02", "pic_icon07_01",
         "pic_icon07_02", "pic_icon07_03",
     };
-    for (u32 i = 0; i < 14; i++) {
-        if (mSubItemLocked[(u8)i] != 0) {
+    for (u8 i = 0; i < 14; i++) {
+        if (mSubItemLocked[i] != 0) {
             GXColorS10 color;
             color.a = 0xff;
             color.b = 0x1e;
             color.g = 0x32;
             color.r = 0x3c;
-            PaneMatSetS16QuadByName(mpLayout, names[(u8)i], &color, 1);
+            PaneMatSetS16QuadByName(mpLayout, names[i], &color, 1);
         } else {
             GXColorS10 color;
             color.a = 0xff;
             color.b = 0xff;
             color.g = 0xff;
             color.r = 0xff;
-            PaneMatSetS16QuadByName(mpLayout, names[(u8)i], &color, 1);
+            PaneMatSetS16QuadByName(mpLayout, names[i], &color, 1);
         }
     }
 }

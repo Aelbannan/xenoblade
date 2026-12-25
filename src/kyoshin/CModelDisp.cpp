@@ -160,8 +160,7 @@ void CModelDisp::updateSlots() {
             continue;
         }
         cf::CfObjectPc* actor = getCfObjectPc(slot->object);
-        // Two tests: the pointer itself and `ok`.
-        int ok = actor != NULL;
+        bool ok = actor != NULL;
         cf::CActParamAnimGame* ap;
         nw4r::g3d::ResFileData* modelData = 0;
         if (actor != NULL) {
@@ -191,11 +190,10 @@ void CModelDisp::updateSlots() {
                 ok = false;
         }
         // Build the model when the slot is empty and the member ready, release it when it no longer is.
-        if (h->mModel == NULL && ok != false) {
+        if (h->mModel == NULL && ok) {
             h->mModel = mScene->loadModel(modelData, -1, 1);
             h->mModel->setEyeState(0);
-            u32 stateBits = actor->getResId(1);
-            h->equipPtrs[1] = (stateBits >> 10) & 0x3FF;
+            h->equipPtrs[1] = (actor->getResId(1) >> 10) & 0x3FF;
             s16 idx2 = actor->getResEntryIndex();
             ResInfoEntry* entry2 = cf::CfRes::tryGetPcEntry(idx2, 0);
             for (u8 j = 2; j <= 5; j++) {
@@ -203,8 +201,7 @@ void CModelDisp::updateSlots() {
                     ResInfoEntry* ps = &entry2[j];
                     nw4r::g3d::ResFileData* p = static_cast<nw4r::g3d::ResFileData*>(ps->mInfo->getResourceBase(ps, actor->mDataIndex));
                     h->mModel->attachModel(p);
-                    u32 bits = actor->getResId(j);
-                    h->equipPtrs[j] = (bits >> 10) & 0x3FF;
+                    h->equipPtrs[j] = (actor->getResId(j) >> 10) & 0x3FF;
                 }
             }
             h->mMcaAnim = initMcaFile(mScene, actor->mMotionData,
@@ -249,7 +246,7 @@ void CModelDisp::updateSlots() {
             }
             h->actParam.setAnimSubPos(ml::CVec3(subX, subY, subZ));
             h->actParam.mFlags.set(0x160);
-            h->actParam.mEventReceiver = reinterpret_cast<u32>(this);
+            h->actParam.mEventReceiver = (u32)this;
             h->actParam.mData.mEvent = this;
             ResInfoEntry* e3 = cf::CfRes::tryGetPcWeaponEntry(idx2);
             if (actor->mLoadFlags & cf::CfObject::LOAD_WEAPON0) {
@@ -293,7 +290,7 @@ void CModelDisp::updateSlots() {
             h->mModel->setTransparency(mDisplayAlpha);
             h->mModel->setFixedLight(3, 0);
             flushSlotAnims();
-        } else if (h->mModel != NULL && ok == false) {
+        } else if (h->mModel != NULL && !ok) {
             teardownSlot(h);
         }
     }

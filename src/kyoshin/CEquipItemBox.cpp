@@ -645,7 +645,7 @@ void CEquipItemGrid::sortEIBGridByCat(u32 cat) {
     }
 }
 
-// Bubble-sort the this entries ascending by the item record's +4 flag
+// Bubble-sort the entries ascending by the item record's +4 flag
 // halfword (sort key). Sibling of sortEIBByEvaRate's name-byte sort.
 void CEquipItemGrid::sortEIBByFlags() {
     for (u16 i = 0; i < count - 1; i++) {
@@ -664,7 +664,7 @@ void CEquipItemGrid::sortEIBByFlags() {
     }
 }
 
-// Bubble-sort the this entries ascending by calcEIBCountKey's per-item key
+// Bubble-sort the entries ascending by calcEIBCountKey's per-item key
 // (unsigned compare). Same 5-copy chained swap as sortEIBByFlags.
 void CEquipItemGrid::sortEIBByCount() {
     for (u16 i = 0; i < count - 1; i++) {
@@ -830,9 +830,9 @@ void CEquipItemGrid::sortEIBFlagDesc() {
     }
 }
 
-// Dual-mode bubble sort over the this entries keyed by getEIBNameKey's
+// Dual-mode bubble sort over the entries keyed by getEIBNameKey's
 // name-table key. mode 0: ascending u8-key sort; other: move entries whose
-// key equals the this's mPcId byte toward the front (one swap per pass).
+// key equals mPcId byte toward the front (one swap per pass).
 void CEquipItemGrid::sortEIBByNameMode(u32 mode) {
     for (u16 i = 0; i < count - 1; i++) {
         int swapped = 0;

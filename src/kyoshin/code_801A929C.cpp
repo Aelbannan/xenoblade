@@ -474,9 +474,7 @@ int CtrlWork::testModePhase(int phase, int area, int mode) {
     else if (mode == 9 && (unsigned int)(area - 0xc) <= 2) result = 1;
     else if (mode == 0xa && (unsigned int)(area - 0xf) <= 2) result = 1;
     else if (mode == 0xb && (unsigned int)(area - 0x12) <= 2) result = 1;
-    else if (mode == 0xc) {
-        if ((unsigned int)(area - 0x15) <= 2) result = 1;
-    }
+    else if (mode == 0xc && (unsigned int)(area - 0x15) <= 2) result = 1;
     return result;
 }
 

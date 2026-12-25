@@ -12,7 +12,3 @@
 #include "kyoshin/cf/CfMapEffectManager.hpp"
 
 // cf::CfObjectImplEne itself is declared in kyoshin/cfsys/CfObjectImpl.hpp.
-
-// findObjectById__Fi is declared (void* return) by code_802B8A3C.hpp via
-// CBattleManager.hpp - same mangled name, do not redeclare here.
-

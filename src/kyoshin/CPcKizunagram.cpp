@@ -205,22 +205,22 @@ void CPcKizunagram::finishClosing() {
 // refreshRows: refresh all 6 affinity rows for the current character.
 void CPcKizunagram::refreshRows() {
     BdatHeader* table = CBdat::getFP("JNL_PCrelatelist");
-    u8 count = (u8)CBdat::getMaxRow(table);
+    u8 count = CBdat::getMaxRow(table);
     getGameFlag(FLAG_SCENARIO);
 
     for (u8 n = 1; n <= count; n++) {
-        char* paneName = BdatGetPtrDirect(table, "pain1", (u8)n);
+        char* paneName = BdatGetPtrDirect(table, "pain1", n);
         nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName(paneName, true);
         char buf[0x20];
-        if (checkRowAvailable(table, (u8)n) != 0) {
+        if (checkRowAvailable(table, n) != 0) {
             // --- selected row ---
             if (pane != 0) pane->SetVisible(true);
-            if (checkRowHighlight(table, (u8)n) != 0) {
+            if (checkRowHighlight(table, n) != 0) {
                 PaneSetVtxColorAll(pane, 0x777777FF);
             }
             for (u32 k = 1; k <= 6; k++) {
                 sprintf(buf, "on_pain%d", (u8)k);
-                u8 e8 = BdatGetU8Direct(table, buf, (u8)n);
+                u8 e8 = BdatGetU8Direct(table, buf, n);
                 getGameFlag(e8 + (FLAG_PC_RELATE + 1));
                 bool visible = false;
                 u8 lb9 = 0;
@@ -247,15 +247,15 @@ void CPcKizunagram::refreshRows() {
         } else {
             // --- deselected row ---
             if (pane != 0) pane->SetVisible(false);
-            if ((u8)n == 5) {
+            if (n == 5) {
                 if (getGameFlag(FLAG_SCENARIO) <
-                    (u16)BdatGetU16ByTableKey("JNL_PCrelatelist", "flg_s1", 5)) {
+                    BdatGetU16ByTableKey("JNL_PCrelatelist", "flg_s1", 5)) {
                     continue;
                 }
             }
             for (u32 k = 1; k <= 6; k++) {
                 sprintf(buf, "on_pain%d", (u8)k);
-                u8 e8 = BdatGetU8Direct(table, buf, (u8)n);
+                u8 e8 = BdatGetU8Direct(table, buf, n);
                 char* str = BdatTouchStringCell("JNL_PClinelist", "pain2", e8 + 1);
                 nw4r::lyt::Pane* p = mLayout->GetRootPane()->FindPaneByName(str, true);
                 if (p != 0) p->SetVisible(false);
@@ -273,17 +273,17 @@ void CPcKizunagram::refreshRows() {
 
 void CPcKizunagram::buildRowLookup() {
     BdatHeader* table = CBdat::getFP("JNL_PCrelatelist");
-    u8 count = (u8)CBdat::getMaxRow(table);
+    u8 count = CBdat::getMaxRow(table);
     for (u8 i = 0; i < count; i++) {
-        BdatGetPtrDirect(table, "pain1", (u8)i + 1);
+        BdatGetPtrDirect(table, "pain1", i + 1);
     }
 
     for (u32 k = 1; k <= 6; k++) {
         char buf[0x20];
         sprintf(buf, "on_pain%d", (u8)k);
-        u8 e8 = BdatGetU8Direct(table, buf, mCursorRow + 1);
+        u8 e8 = BdatGetU8Direct(table, buf, (s8)mCursorRow + 1);
         int id;
-        u16 val = (u16)getGameFlag(e8 + (FLAG_PC_RELATE + 1));
+        u16 val = getGameFlag(e8 + (FLAG_PC_RELATE + 1));
         id = e8 + 1;
 
         char* str1 = BdatTouchStringCell("JNL_PClinelist", "pain2", id);
@@ -292,7 +292,7 @@ void CPcKizunagram::buildRowLookup() {
         if (pane->IsVisible() == 0) continue;
 
         // Select a resource name for the mood/face texture by affinity value.
-        const char* s1 = 0;
+        const char* s1 = nullptr;
         if (val < 0xbb8) {
             if (val < 0x7d0)
                 s1 = (val < 0x3e8) ? "mf40_kiz_pclin_e.tpl" : "mf40_kiz_pclin_d.tpl";
@@ -353,11 +353,9 @@ void CPcKizunagram::stepRow(u32 arg) {
     int tries = 0;
     do {
         if (arg != 0) {
-            idx = idx - 1;
-            if (idx < 0) idx = 7;
+            if (--idx < 0) idx = 7;
         } else {
-            idx = idx + 1;
-            if (idx > 7) idx = 0;
+            if (++idx > 7) idx = 0;
         }
         if (checkRowAvailable(table, (u8)(order[idx] + 1)) != 0) {
             mCursorRow = order[idx];
@@ -398,9 +396,9 @@ void CPcKizunagram::pulseFall() {
 void CPcKizunagram::updateMoodIcons(u32 value) {
     u8 count;
     BdatHeader* table = CBdat::getFP("JNL_PCrelatelist");
-    count = (u8)CBdat::getMaxRow(table);
+    count = CBdat::getMaxRow(table);
     for (u8 i = 0; i < count; i++) {
-        BdatGetPtrDirect(table, "pain1", (u8)i + 1);
+        BdatGetPtrDirect(table, "pain1", i + 1);
     }
 
     for (u32 k = 1; k <= 6; k++) {
@@ -408,8 +406,8 @@ void CPcKizunagram::updateMoodIcons(u32 value) {
         sprintf(buf1, "on_pain%d", (u8)k);
         u8 e8 = BdatGetU8Direct(table, buf1, mCursorRow + 1);
         int id;
-        u16 val = (u16)getGameFlag((e8 & 0xff) + (FLAG_PC_RELATE + 1));
-        id = (u8)e8 + 1;
+        u16 val = getGameFlag((e8 & 0xff) + (FLAG_PC_RELATE + 1));
+        id = e8 + 1;
 
         char* str1 = BdatTouchStringCell("JNL_PClinelist", "pain2", id);
         nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName(str1, true);
@@ -478,18 +476,18 @@ int CPcKizunagram::checkMappedRowValid(BdatHeader* table, int val) {
 int CPcKizunagram::checkRowAvailable(BdatHeader* table, int id) {
     u16 v1 = BdatGetU16Direct(table, "flg_s1", id);
     u16 v2 = BdatGetU16Direct(table, "flg_e1", id);
-    u16 check = (u16)getGameFlag(FLAG_SCENARIO);
+    u16 check = getGameFlag(FLAG_SCENARIO);
     int result = 0;
-    if ((u32)v1 <= (u32)check && (u32)check <= (u32)v2) result = 1;
+    if (v1 <= check && check <= v2) result = 1;
     return result;
 }
 
 int CPcKizunagram::checkRowHighlight(BdatHeader* table, int id) {
     u16 v1 = BdatGetU16Direct(table, "flg_s2", id);
     u16 v2 = BdatGetU16Direct(table, "flg_e2", id);
-    u16 check = (u16)getGameFlag(FLAG_SCENARIO);
+    u16 check = getGameFlag(FLAG_SCENARIO);
     int result = 0;
-    if ((u32)v1 <= (u32)check && (u32)check <= (u32)v2) result = 1;
+    if (v1 <= check && check <= v2) result = 1;
     return result;
 }
 

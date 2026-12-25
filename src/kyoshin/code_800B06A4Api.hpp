@@ -59,7 +59,6 @@ void gmSetMapItemEnable(u32 enable);
 void gmStartPop();
 // Call CfObjectPc::setupFrame on the party members with this row number.
 void setupPcFrame(u32 itemId, u32 frame);
-// Event-sequence flags (.sbss of code_800B06A4).
 extern CFlag32 gEventSequenceFlags;
 // Set or clear event sequence flag 8, never while flag 0x40 is set.
 void maybeNullThenFlag(int on);

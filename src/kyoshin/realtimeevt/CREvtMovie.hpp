@@ -2,23 +2,6 @@
 
 #include "monolib/lib/CLibCri.hpp"
 
-/**
- * @file CREvtMovie.hpp
- * CREvtMovie -- realtime event movie (SFD) playback class.
- *
- * Inherits from cf::CREvtObj (vtable 0x80532320, size 0x14)
- * Own vtable at 0x80538AA0
- * Size: 0x1A
- *
- * Virtual function table at 0x80538AA0 (8 slots):
- *   dtor, start (empty), releasePrevAnim (stop before trigger), inherited
- *   getModel/isReady/isLoaded/isBusy, updateFrame (preload).
- *
- * The class constructs SFD movie file paths by concatenating
- *   "/ev/realtime/" + scriptName + ".sfd"
- * and passes them to the streaming/playback system.
- */
-
 #include <types.h>
 #include "kyoshin/realtimeevt/CREvtRecord.hpp"
 #include "kyoshin/realtimeevt/CREvtObj.hpp"
@@ -41,8 +24,7 @@ struct CREvtMoviePathBuf {
 
 namespace cf {
 
-// Realtime event movie playback (RTTI name "cf::CREvtMovie").
-// Vtable at 0x80538AA0. Size: 0x1A.
+// A movie in a realtime event.
 class CREvtMovie : public CREvtObj {
 public:
     CREvtMovie(CREvtMovieScript* scriptData);

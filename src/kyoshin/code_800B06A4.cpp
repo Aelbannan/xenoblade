@@ -1739,14 +1739,12 @@ cf::CfObject* firstMapObject() { return firstLiveObject(&getInstance()->mMapList
 // Next object of the list of each kind.
 cf::CfObject* nextPcObject(cf::CfObject* obj) {
     CfObjectManager* ctx = getInstance();
-    cf::CfObject* next = nextLiveObject(&ctx->mPcList, obj);
-    return next;
+    return nextLiveObject(&ctx->mPcList, obj);
 }
 
 cf::CfObject* nextEneObject(cf::CfObject* obj) {
     CfObjectManager* ctx = getInstance();
-    cf::CfObject* next = nextLiveObject(&ctx->mEneList, obj);
-    return next;
+    return nextLiveObject(&ctx->mEneList, obj);
 }
 
 cf::CfObject* nextNpcObject(cf::CfObject* obj) {
@@ -2070,7 +2068,6 @@ void CfObjectManager::updateObjects(cf::CfObjectMove* arg, int other) {
         instField->initHighGrid();
     }
 
-    float one = 1.0f;
     it = mObjList.begin();
     while (it != mObjList.end()) {
         reslist<cf::CfObject*>::iterator prev = it;
@@ -2103,7 +2100,7 @@ void CfObjectManager::updateObjects(cf::CfObjectMove* arg, int other) {
             cf::CfObjectMove* sub = getMoveObject(data);
             if (sub != 0 && sub->mModel != 0) {
                 if ((sub->mObjectFlags & cf::CfObject::OBJ_FADE_OUT) == 0) {
-                    if (sub->getTransparency() >= one) {
+                    if (sub->getTransparency() >= 1.0f) {
                         data->mObjectFlags &= ~cf::CfObject::OBJ_FADE_REMOVE;
                     } else {
                         sub->fadeOut(20.0f);
@@ -2312,9 +2309,8 @@ s32 isNearPopReady() {
         return 1;
     }
     float dt = getPlayClockRate();
-    float accum = sPopWaitTime + dt;
-    sPopWaitTime = accum;
-    if (accum > 180.0f) {
+    sPopWaitTime += dt;
+    if (sPopWaitTime > 180.0f) {
         return 1;
     }
     if (inst->mPopManager != 0) {

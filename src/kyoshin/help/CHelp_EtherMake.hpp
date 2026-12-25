@@ -12,8 +12,7 @@ public:
     virtual CScn* getScene();
 };
 
-// TIPS variant: same trigger, but dispatchHelp only shows a notice and does not open the tutorial. All virtuals are inline, so the vtable is emitted (weak) by
-// CHelpManager.o, the TU that constructs it.
+// The same condition, but only a notice is shown and not the tutorial.
 class CHelp_EtherMakeTIPS : public CHelp_EtherMake {
 public:
     CHelp_EtherMakeTIPS(u32 seenFlag, u32 tutorialId) : CHelp_EtherMake(seenFlag, tutorialId) {}

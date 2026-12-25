@@ -5,8 +5,6 @@
 #include "kyoshin/cf/CfScript.hpp"
 #include "kyoshin/cf/CActParamAnimGame.hpp"
 #include "kyoshin/action/CActParamAnim.hpp"
-// Auto-scaffolded catalog TU for kyoshin/cf/code_8018F8D8
-// Replace stubs with high-level C/C++ during decomp.
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/code_800B06A4Api.hpp"  // gmSetMono (owner)
 #include <types.h>

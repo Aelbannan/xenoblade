@@ -11,24 +11,22 @@ void CPcKizunaCompact::pack(cf::CActorParamStatusTable* src) {
     const CPcKizunaSlot* s = &src->slots[0];
     const CPcKizunaSlot* e = s;
     CPcKizunaCompactSlot* d = &slots[0];
-    for (int i = 0; i < 0xb; i++) {
+    for (int i = 0; i < 11; i++, s++, d++) {
         d->bytes[0xC] = s->byteC0;
-        d->bytes[0] = (u8)e->entries[0].word;
+        d->bytes[0] = e->entries[0].word;
         d->bytes[1] = e->entries[0].mFlag;
         // Advance the entry cursor right after its last use.
         e++;
-        d->bytes[2] = (u8)s->entries[1].word;
+        d->bytes[2] = s->entries[1].word;
         d->bytes[3] = s->entries[1].mFlag;
-        d->bytes[4] = (u8)s->entries[2].word;
+        d->bytes[4] = s->entries[2].word;
         d->bytes[5] = s->entries[2].mFlag;
-        d->bytes[6] = (u8)s->entries[3].word;
+        d->bytes[6] = s->entries[3].word;
         d->bytes[7] = s->entries[3].mFlag;
-        d->bytes[8] = (u8)s->entries[4].word;
+        d->bytes[8] = s->entries[4].word;
         d->bytes[9] = s->entries[4].mFlag;
-        d->bytes[10] = (u8)s->entries[5].word;
+        d->bytes[10] = s->entries[5].word;
         d->bytes[11] = s->entries[5].mFlag;
-        s++;
-        d++;
     }
 }
 

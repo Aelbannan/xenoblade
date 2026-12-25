@@ -72,21 +72,13 @@ void CVS_THREAD_ORDER::dispatchOrderThreadPlayback() {
     mState = static_cast<State>(
         &CVS_THREAD_ORDER::completeOrderThreadVoice);
 
-    cf::CfObjectActor* player = getObjectActor(cf::CfGameManager::getPlayer(0));
-    cf::CfObjectActor* arr[3];
-    int count = collectIdleVoices(arr, 3, player);
+    cf::CfObjectActor* actors[3];
+    int count = collectIdleVoices(actors, 3, getObjectActor(cf::CfGameManager::getPlayer(0)));
 
-    cf::CfObjectActor** bb = arr;
-    int zz = 0;
-    while (zz < count) {
-        player = *bb;
-        cf::CfObjectMove* biased = player;
-        int rnd = ml::math::mtRand(2);
-        if (tryRequestVoice(biased, rnd + 0x9C9) == 0) {
+    for (int i = 0; i < count; i++) {
+        if (tryRequestVoice(actors[i], ml::math::mtRand(2) + 0x9C9) == 0) {
             PlayThreadVoice();
         }
-        bb++;
-        zz++;
     }
 }
 

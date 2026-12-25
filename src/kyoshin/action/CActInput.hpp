@@ -2,18 +2,8 @@
 #include <types.h>
 #include "monolib/util/flagword.hpp"
 
-// Action-input interface: the controller queried by the action system
-// (cf::CtrlBase and its CtrlAct/CtrlEnemy/CtrlNpc/CtrlPc subclasses).
-// RTTI typestr "CActInput" (no namespace). Size 0x28.
-//
-// The ctor only clears the input state; its vptr store is dead (the derived
-// ctor overwrites it before any call) and MWCC drops it.
-//
-// No retail member names survive for the query slots: the names are guesses by
-// use, vfuncXX names the vtable offset. The return-0 bodies are inline (their weak copies land in
-// the first TU that emits a vtable using them: CtrlEnemy for 0x18..0x54).
-// isMoveAngleAbsolute/isTurnAllowed are first defined by cf::CtrlBase. With no out-of-line
-// virtual of its own, CActInput's vtable is never emitted (nothing stores it).
+// What a character is told to do: the controllers (cf::CtrlBase and those derived from it) fill it in and the action
+// system asks it. The names of the functions are guesses by use, vfuncXX gives the vtable offset.
 class CActInput {
 public:
     CActInput()

@@ -35,7 +35,7 @@ int sCol6DueBattle = -1; // battle that CCol6CheckBat announces
 void CCol6System::clearInstances() {
     CCol6CheckBat::sInstance = NULL;
     CCol6Hint::sInstance = NULL;
-    CCol6System::sInstance = NULL;
+    sInstance = NULL;
     sCol6DueBattle = -1;
 }
 
@@ -979,7 +979,7 @@ void CCol6System::setupLayout() {
     char* s46 = BdatTouchStringCell("MNU_col6", "name", 0x46);
 
     for (s32 i = 0; i < 4; i++) {
-        u8 idx = (u8)(i + 1);
+        u8 idx = i + 1;
         u32 c = getGameFlag(FLAG_COL6_LEVEL + i);
         char buf[0x20];
         sprintf(buf, "txt_num%02d", idx);
@@ -1157,8 +1157,7 @@ int CCol6System::canPayMaterials() {
         char countColumn[0x20];
         sprintf(countColumn, "number%d", number);
         u8 need = BdatGetU8ByTableKey("CL6_materiallist", countColumn, level + mCursorRow * 5 + 1);
-        CItemData* item = CItemBlock::findItemByFamily(id);
-        if (item == 0) return 0;
+        if (CItemBlock::findItemByFamily(id) == 0) return 0;
         if ((s32)CItemBlock::getFamilyCount(id) < need) return 0;
     }
     return 1;
@@ -1367,7 +1366,7 @@ void CCol6System::rebuild() {
     // The new level of the category, and the parts that come and go with it.
     cf::CfObjectMap* map = cf::CfGameManager::getMap();
     if (map != 0) {
-        u8 part = (u8)(level + ((u8)mCursorRow + 1) * 10 + 1);
+        u8 part = level + ((u8)mCursorRow + 1) * 10 + 1;
         showColonyPart(map, part);
         u8 levelPart = (level + 0x3d);
         showColonyPart(map, levelPart);

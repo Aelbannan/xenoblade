@@ -49,7 +49,7 @@ void CPlayAwardEntryArray::buildEntries() {
 
     BdatHeader* bdat = sPlayAwardBdat;
     BdatHeader* fp = CBdat::getFP("JNL_playaward");
-    mTotalCount = (u8)CBdat::getMaxRow(fp);
+    mTotalCount = CBdat::getMaxRow(fp);
 
     for (u8 i = 1; i <= mTotalCount; i++) {
         if (getGameFlag(FLAG_AWARD + (u8)(i % 200)) != 0) {
@@ -85,7 +85,7 @@ void CPlayAwardEntryArray::buildEntries() {
     char* def = BdatTouchStringCell("MNU_update", "info", 0x10);
     for (u8 k = 0; k < mTotalCount; k++) {
         u8 val = buf[k];
-        u8 page = (u8)(BdatGetU8Direct(bdat, "genre", val) - 1);
+        u8 page = BdatGetU8Direct(bdat, "genre", val) - 1;
         int has = getGameFlag(FLAG_AWARD + val % 200) != 0;
 
         u8 key2 = BdatGetU8Direct(bdat, "com1_terms1", val);
@@ -112,11 +112,11 @@ void CPlayAwardEntryArray::buildEntries() {
         u8 cur = getLastPlayAward();
         if (cur != 0 && cur == val) {
             mPageIndex = page;
-            s16 c = (s16)(mEntryCounts[page] - 1);
+            s16 c = mEntryCounts[page] - 1;
             mCursorRow = c;
             mTopRow = 0;
             if (c >= 9) {
-                mTopRow = (s16)(c - 8);
+                mTopRow = c - 8;
                 mCursorRow = 8;
             }
         }
@@ -218,10 +218,10 @@ void CPlayAwardList::RequestOpen() {
 
     mScrollBar.UpdateThumb(9, mEntryArray.mEntryCounts[mEntryArray.mPageIndex]);
 
-    u16 c = (u16)mEntryArray.mCursorRow;
-    u16 e = (u16)mEntryArray.mTopRow;
-    mCursorRow = (s16)c;
-    mTopRow = (s16)e;
+    u16 c = mEntryArray.mCursorRow;
+    u16 e = mEntryArray.mTopRow;
+    mCursorRow = c;
+    mTopRow = e;
     if ((s16)c >= 9) mCursorRow = 8;
     if (mCursorRow < 0) mCursorRow = 0;
     if (mTopRow < 0) mTopRow = 0;
@@ -273,9 +273,7 @@ void CPlayAwardList::MoveCursorUp() {
 void CPlayAwardList::MoveCursorDown() {
     u8 count = mEntryArray.mEntryCounts[mEntryArray.mPageIndex];
     if (count >= 9) {
-        s16 cur = mCursorRow + 1;
-        mCursorRow = cur;
-        if (cur >= 9) {
+        if (++mCursorRow >= 9) {
             mCursorRow = 8;
             s16 off = ++mTopRow;
             if (off > count - 9) {
@@ -284,9 +282,7 @@ void CPlayAwardList::MoveCursorDown() {
             }
         }
     } else {
-        s16 cur = mCursorRow + 1;
-        mCursorRow = cur;
-        if (cur >= count) {
+        if (++mCursorRow >= count) {
             mCursorRow = 0;
             mTopRow = 0;
         }
@@ -322,10 +318,9 @@ void CPlayAwardList::ScrollPageDown() {
     u8 count = mEntryArray.mEntryCounts[mEntryArray.mPageIndex];
     if (count >= 9) {
         int delta = count - 9;
-        s16 off = mTopRow + 9;
-        mTopRow = off;
-        if (off > delta) {
-            s16 diff = off - delta;
+        mTopRow += 9;
+        if (mTopRow > delta) {
+            s16 diff = mTopRow - delta;
             mCursorRow = diff;
             mTopRow = delta;
             if (diff >= 9) {
@@ -352,7 +347,7 @@ void CPlayAwardList::FlipPage() {
     }
     mCursorRow = 0;
     mTopRow = 0;
-    u8 page = (u8)mPage;
+    u8 page = mPage;
     if (page < 2) {
         mEntryArray.mPageIndex = page;
     }
@@ -444,7 +439,7 @@ void CPlayAwardList::RefreshPageTitles() {
                           ? "fileID_2"
                           : "fileID_1";
     u16 msgId = BdatGetU16ByTableKey("MNU_kyeassign", sel, 0x3a);
-    char* texName = MakeTplNameSysFile((u32)msgId);
+    char* texName = MakeTplNameSysFile(msgId);
     nw4r::lyt::ArcResourceAccessor* mgr = CUICfManager::getArcResourceAccessor();
     TPLPalette* palette = static_cast<TPLPalette*>(
         mgr->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, 0));
@@ -483,7 +478,7 @@ void CPlayAwardList::LoadEntries() {
 
 bool CPlayAwardList::OnFileEvent(CEventFile* event) {
     if (mArcFile == event->mFileHandle) {
-        mMemRegion.createRegion((int)mtl::MemManager::getHandleMEM2(), 0x10000,
+        mMemRegion.createRegion(mtl::MemManager::getHandleMEM2(), 0x10000,
                                 "CPlayAwardList", 0);
         CLayoutRegionScope regionGuard(&mMemRegion);
 

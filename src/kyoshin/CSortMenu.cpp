@@ -149,7 +149,7 @@ void CSortMenu::SetSelect(u8 select) {
     nw4r::lyt::Size size = pane->GetSize();
 
     // Visible rows: 5 unless fewer entries exist.
-    s32 rows = (mCount < 5) ? (s32)mCount : 5;
+    s32 rows = (mCount < 5) ? mCount : 5;
     size.height = 21.6f * (f32)rows;
     pane->SetSize(size);
 
@@ -303,7 +303,7 @@ void CSortMenu::StateClose() {
 void CSortMenu::Refresh() {
     for (u8 i = 0; i < 5; i++) {
         int idx = i + mTop;
-        if (idx >= (int)mCount) {
+        if (idx >= mCount) {
             LayoutSetTextBoxFmtValue(mpLayout, sRowPaneNames[i], "", 0);
         } else {
             LayoutSetTextBoxFmtValue(mpLayout, sRowPaneNames[i], mEntries[idx], 0);

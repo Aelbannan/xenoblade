@@ -71,7 +71,7 @@ void CTitleLogo::update() {
     if (mpLayout == 0 || mActive == 0) {
         return;
     }
-    (this->*CTitleLogo::sStateFuncs[mState])();
+    (this->*sStateFuncs[mState])();
     mpLayout->Animate(0);
 }
 void CTitleLogo::draw(nw4r::lyt::DrawInfo* drawInfo) {
@@ -200,7 +200,7 @@ void CTitleMenu::update() {
     if (mpLayout == 0 || mActive == 0) {
         return;
     }
-    (this->*CTitleMenu::sStateFuncs[mState])();
+    (this->*sStateFuncs[mState])();
     mpLayout->Animate(0);
 }
 
@@ -259,8 +259,7 @@ nw4r::math::VEC3 CTitleMenu::calcCursorPos(u8 val) {
     sprintf(buf, "nul_menu%02d", val);
     nw4r::lyt::Pane* pPaneA = mpLayout->GetRootPane()->FindPaneByName(buf, true);
     nw4r::lyt::Pane* pPaneB = mpLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
-    nw4r::math::VEC3 pos = ScalePaneWorldPos(pPaneA, pPaneB, mpLayout->GetRootPane());
-    return pos;
+    return ScalePaneWorldPos(pPaneA, pPaneB, mpLayout->GetRootPane());
 }
 
 // Jumps to the end of the in animation.
@@ -370,7 +369,7 @@ void CTitle::startLoad() {
     mArcFile = CDeviceFile::readFile(mtl::MemManager::getHandleMEM2(),
                                               "menu/jp/Title.arc", this, 0, 0);
     CDeviceFile::setHandleTailAlloc(mArcFile);
-    if (cf::CfNandManager::queueSlotHeaders(CTitle::onFileEvent) == 0) {
+    if (cf::CfNandManager::queueSlotHeaders(onFileEvent) == 0) {
         mCursor = 0;
     }
     mLoaded = 0;
@@ -378,7 +377,7 @@ void CTitle::startLoad() {
 }
 
 void CTitle::update() {
-    (this->*CTitle::sStateFuncs[mState])();
+    (this->*sStateFuncs[mState])();
     mLogo.update();
     mMenu.update();
     mCur.Update();

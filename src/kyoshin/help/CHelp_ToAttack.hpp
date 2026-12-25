@@ -4,21 +4,19 @@
 
 namespace cf {
 
-// "To attack" help: fires once a cached A / Z button hold is released.
-// isTriggered is the key function (CTitle.o emits the vtable); reset is the
-// inline the manager's static ctor calls (CHelpManager.o emits it).
+// The player left one of two battle statuses, see isTriggered.
 class CHelp_ToAttack : public CHelp {
 public:
     CHelp_ToAttack(u32 seenFlag, u32 tutorialId) : CHelp(seenFlag, tutorialId) { reset(); }
 
     virtual int isTriggered();
     virtual void reset() {
-        mCachedAButtonState = 0;
-        mCachedZButtonState = 0;
+        mHadStatus7 = 0;
+        mHadStatus8000000 = 0;
     }
 
-    u8 mCachedAButtonState; // 0x0C - cached A-button state
-    u8 mCachedZButtonState; // 0x0D - cached Z-button state
+    u8 mHadStatus7; // 0x0C at the last update
+    u8 mHadStatus8000000; // 0x0D
 };
 
 } // namespace cf

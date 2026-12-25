@@ -601,7 +601,7 @@ u16 COption::readConfigCell(u8 row) {
 }
 
 u16 COption::readCurrentConfigCell() {
-    return readConfigCell((u8)((u32)mRowTop + (u32)mRow));
+    return readConfigCell(mRowTop + mRow);
 }
 
 void COption::writeConfigCell(u8 value) {

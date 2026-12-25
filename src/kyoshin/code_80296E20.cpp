@@ -12,22 +12,17 @@ CChainGauge::CChainGauge() {
 }
 
 void CChainGauge::reset() {
-    float v = 0.0f;
-    mVal0 = v;
-    mVal1 = v;
+    mVal0 = 0.0f;
+    mVal1 = 0.0f;
 }
 
 // Clears both values; above 1.0 both become 2 * (value - 1) - 1.
 void CChainGauge::set(float value) {
-    float b;
-    float a = 1.0f;
-    b = 0.0f;
-    mVal0 = b;
-    mVal1 = b;
-    if (a < value) {
-        value -= a;
-        float c = 2.0;
-        float r = (c * value) - a;
+    mVal0 = 0.0f;
+    mVal1 = 0.0f;
+    if (1.0f < value) {
+        value -= 1.0f;
+        float r = 2.0f * value - 1.0f;
         mVal1 = r;
         mVal0 = r;
     }

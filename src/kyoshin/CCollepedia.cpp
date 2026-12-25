@@ -103,7 +103,7 @@ void CLPPageInfo::initPgInfo(nw4r::lyt::ArcResourceAccessor* pAccessor) {
     mpAccessor = pAccessor;
     mpLayout = 0;
     mpAnimTrans = 0;
-    mState = CLPPageInfo::CLP_PAGE_STATE_CLOSED;
+    mState = CLP_PAGE_STATE_CLOSED;
     mAnimDone = 1;
     mDetailShown = 0;
 }
@@ -159,7 +159,7 @@ void CLPPageInfo::setupDetPg() {
 
         nw4r::lyt::Pane* pane = mpLayout->GetRootPane()->FindPaneByName("pic_btn00", true);
         if (pane != NULL) {
-            pane->SetSize(nw4r::lyt::Size((f32)(u32)w, (f32)(u32)h));
+            pane->SetSize(nw4r::lyt::Size(w, h));
         }
     }
 }
@@ -175,11 +175,11 @@ void CLPPageInfo::updPgState() {
     if (mpLayout == nullptr) {
         return;
     }
-    switch ((int)mState) {
-    case CLPPageInfo::CLP_PAGE_STATE_OPENING:
+    switch (mState) {
+    case CLP_PAGE_STATE_OPENING:
         pgOpenDone();
         break;
-    case CLPPageInfo::CLP_PAGE_STATE_CLOSING:
+    case CLP_PAGE_STATE_CLOSING:
         pgCloseEnd();
         break;
     }
@@ -187,16 +187,16 @@ void CLPPageInfo::updPgState() {
 }
 
 void CLPPageInfo::openDetail() {
-    if (mState != CLPPageInfo::CLP_PAGE_STATE_CLOSED) return;
-    mState = CLPPageInfo::CLP_PAGE_STATE_OPENING;
+    if (mState != CLP_PAGE_STATE_CLOSED) return;
+    mState = CLP_PAGE_STATE_OPENING;
     mAnimDone = 0;
     mDetailShown = 1;
     playUISound(0xD);
 }
 
 void CLPPageInfo::closeDetPg() {
-    if (mState != CLPPageInfo::CLP_PAGE_STATE_OPEN) return;
-    mState = CLPPageInfo::CLP_PAGE_STATE_CLOSING;
+    if (mState != CLP_PAGE_STATE_OPEN) return;
+    mState = CLP_PAGE_STATE_CLOSING;
     mAnimDone = 0;
     playUISound(0xE);
 }
@@ -232,14 +232,14 @@ nw4r::math::VEC3 CLPPageInfo::calcCurPos(u8 arg3) {
 
 void CLPPageInfo::pgOpenDone() {
     if (advanceAnimTransform(mpAnimTrans, 1.0f) != 0) {
-        mState = CLPPageInfo::CLP_PAGE_STATE_OPEN;
+        mState = CLP_PAGE_STATE_OPEN;
         mAnimDone = 1;
     }
 }
 
 void CLPPageInfo::pgCloseEnd() {
     if (AnimRewindFrame(mpAnimTrans, 1.0f) != 0) {
-        mState = CLPPageInfo::CLP_PAGE_STATE_CLOSED;
+        mState = CLP_PAGE_STATE_CLOSED;
         mAnimDone = 1;
         mDetailShown = 0;
     }
@@ -387,7 +387,7 @@ void CLPCatalog::selectItem(u8 row, u8 col) {
 
 void CLPCatalog::nextPageIx() {
     mCurrentPage++;
-    if (mCurrentPage >= (s32)mCount) {
+    if (mCurrentPage >= mCount) {
         mCurrentPage = 0;
     }
 }
@@ -494,7 +494,7 @@ u8 CLPCatalog::getCellCnt(u8 arg2, u8 arg3) {
     if (arg3 >= 5) return 0;
     u16 val = mPageTable.mPages[mCurrentPage].mRows[arg2].mCells[arg3].mItemId;
     if (val != 0) {
-        return (u8)CItemBlock::getFamilyCount(val);
+        return CItemBlock::getFamilyCount(val);
     }
     return 0;
 }
@@ -1131,7 +1131,7 @@ void CCollepedia::playTblSe() {
 
     u32 result = BdatGetU16Direct(gpClpCollectMsgTable, "itemID",
         sClpPageCategoryTable[mCatalog.getPageCat() & 0xFF]);
-    CUIWindowManager::createGetItemMulti((u16)result, 0, 0, 0, 0, 0, 0, 0, 0);
+    CUIWindowManager::createGetItemMulti(result, 0, 0, 0, 0, 0, 0, 0, 0);
 }
 
 // Fills the page once every file has arrived.

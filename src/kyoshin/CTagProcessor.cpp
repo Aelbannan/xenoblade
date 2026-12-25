@@ -243,10 +243,8 @@ CTagCodeMakeCrystal s_MakeCrystal;
 
 // <ACT=name:name:name>: up to three animations of the speaker, by name. 0xFF where a name is missing.
 inline u16* CTagCodeAct::v14(u16* buf, wchar_t* arg, TagParam* prm) {
-    u16* dst = buf;
-    wchar_t* str = arg;
     wchar_t* tokens[16];
-    int count = SplitWStringTrim(str, 0x3a, tokens);
+    int count = SplitWStringTrim(arg, 0x3a, tokens);
     int ids[55] = {
         1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11,
         12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22,
@@ -274,15 +272,15 @@ inline u16* CTagCodeAct::v14(u16* buf, wchar_t* arg, TagParam* prm) {
             if (names[j] == 0)
                 break;
             if (wcscmp(tokens[i], names[j]) == 0) {
-                out[i] = (s16)ids[j];
+                out[i] = ids[j];
                 break;
             }
         }
     }
-    dst[0] = 8;
-    dst[1] = (u16)(((u8)out[0] << 8) | (u8)out[1]);
-    dst[2] = (u16)(((u8)out[2] << 8) | 0xff);
-    return dst + 3;
+    buf[0] = 8;
+    buf[1] = ((u8)out[0] << 8) | (u8)out[1];
+    buf[2] = ((u8)out[2] << 8) | 0xff;
+    return buf + 3;
 }
 
 struct TagTableEntry {
@@ -455,8 +453,7 @@ nw4r::lyt::Size TagProcMeasureText(nw4r::lyt::TextBox* msg, wchar_t* buf) {
     const nw4r::ut::Font* font = msg->GetFont();
     f32 width;
     f32 max;
-    f32 lineH;
-    lineH = 1.0f;
+    f32 lineH = 1.0f;
     width = 0.0f;
     max = 0.0f;
     int i = 0;
@@ -586,8 +583,6 @@ int CTagProcessor::stepMessage(nw4r::lyt::TextBox* textBox,
     wchar_t text[0x100];
     cf::CfObjectMove* speaker;
     cf::CfObjectMove* player;
-    CScnItemModelNw4r* model;
-    const TagTableEntry* entry;
 
     wchar_t code = GetText()[0];
     if (code == 0) {
@@ -595,7 +590,7 @@ int CTagProcessor::stepMessage(nw4r::lyt::TextBox* textBox,
     }
 
     text[0] = 0;
-    model = NULL;
+    CScnItemModelNw4r* model = NULL;
     speaker = getMoveObject(findObjectById(mSpeakerId));
     if (speaker != NULL) {
         model = speaker->mModel;
@@ -603,7 +598,7 @@ int CTagProcessor::stepMessage(nw4r::lyt::TextBox* textBox,
     player = getMoveObject(cf::CfGameManager::getPlayer(0));
 
     for (int i = 0;; i++) {
-        entry = &s_tagTable[i];
+        const TagTableEntry* entry = &s_tagTable[i];
         if (entry->name == NULL) {
             // An ordinary character.
             u16 out = 0;
@@ -676,9 +671,9 @@ int CTagProcessor::stepMessage(nw4r::lyt::TextBox* textBox,
                 }
                 text[out] = 0;
                 int length = 2 + ruby + base;
-                mReadPos += (u16)length;
+                mReadPos += length;
                 textBox->SetString(text, mShownCount);
-                mShownCount += (u16)length;
+                mShownCount += length;
                 return -1;
             }
 
@@ -763,7 +758,7 @@ int CTagProcessor::stepMessage(nw4r::lyt::TextBox* textBox,
                     }
                     if (total > 5000) {
                         shown = amount;
-                        amount -= (s16)(total - 5000);
+                        amount -= total - 5000;
                         if (amount < 0) {
                             amount = 0;
                         }
@@ -956,9 +951,9 @@ int CTagProcessor::stepMessage(nw4r::lyt::TextBox* textBox,
                                 if (count & 1) {
                                     count++;
                                 }
-                                mReadPos += (u16)(count / 2 + 2);
+                                mReadPos += count / 2 + 2;
                                 for (int i = 0; i < mSelectCount; i++) {
-                                    mReadPos += (u16)mSelectLengths[i];
+                                    mReadPos += mSelectLengths[i];
                                 }
                                 mShownCount = 0;
                                 mWaitTimer = 0.0f;
@@ -1108,9 +1103,9 @@ int CTagProcessor::pumpMessage(nw4r::lyt::TextBox* textBox,
         return 3;
     u32 r;
     do {
-        r = (u32)stepMessage(textBox, window, name);
+        r = stepMessage(textBox, window, name);
     } while (r > 4);
-    return (int)r;
+    return r;
 }
 
 // Lays out a page: either the given text or the message from the read position
@@ -1233,18 +1228,17 @@ void CTagProcessor::calcPageLayout(nw4r::lyt::TextBox* msg, nw4r::lyt::Pane* out
     size.width += 64.0f;
     if (size.height < 70.0f)
         size.height = 70.0f;
-    f32 y = size.height;
-    if (y >= 170.0f)
+    if (size.height >= 170.0f)
         size.height = 170.0f;
-    else if (y >= 150.0f)
+    else if (size.height >= 150.0f)
         size.height = 150.0f;
-    else if (y >= 130.0f)
+    else if (size.height >= 130.0f)
         size.height = 130.0f;
-    else if (y >= 110.0f)
+    else if (size.height >= 110.0f)
         size.height = 110.0f;
-    else if (y >= 90.0f)
+    else if (size.height >= 90.0f)
         size.height = 90.0f;
-    else if (y >= 70.0f)
+    else if (size.height >= 70.0f)
         size.height = 70.0f;
     out->SetSize(size);
 }
@@ -1259,7 +1253,7 @@ nw4r::lyt::Size CTagProcessor::measureText(nw4r::lyt::TextBox* textbox, const wc
     u32 i = 0;
     // Compared at the end, not in the loop: there the loop has other code.
     f32 max = 0.0f;
-    f32 height = (f32)font->GetLineFeed();
+    f32 height = font->GetLineFeed();
     for (;;) {
         u16 c = str[i];
         if (c == 0) {
@@ -1267,7 +1261,7 @@ nw4r::lyt::Size CTagProcessor::measureText(nw4r::lyt::TextBox* textbox, const wc
                 max = sum;
             break;
         }
-        sum += (f32)(font->GetCharWidth(c) + 2);
+        sum += font->GetCharWidth(c) + 2;
         i++;
     }
     return nw4r::lyt::Size(max, height);
@@ -1280,8 +1274,7 @@ void CTagProcessor::resetPage(nw4r::lyt::Pane* a,
     tb->FreeStringBuffer();
     tb->AllocStringBuffer(0x400);
     mReadPos++;
-    renderPage((nw4r::lyt::TextBox*)a, (nw4r::lyt::TextBox*)b, (nw4r::lyt::TextBox*)c,
-                  0);
+    renderPage(static_cast<nw4r::lyt::TextBox*>(a), static_cast<nw4r::lyt::TextBox*>(b), static_cast<nw4r::lyt::TextBox*>(c), 0);
     mShownCount = 0;
 }
 
@@ -1330,9 +1323,9 @@ int CTagProcessorSE::stepMessage(nw4r::lyt::TextBox* textBox) {
         }
         text[out] = 0;
         int length = 2 + ruby + base;
-        mReadPos += (u16)length;
+        mReadPos += length;
         textBox->SetString(text, mShownCount);
-        mShownCount += (u16)length;
+        mShownCount += length;
         break;
     }
 
@@ -1521,9 +1514,9 @@ int CTagProcessorSE::pumpMessage(nw4r::lyt::TextBox* textBox) {
         return 3;
     u32 r;
     do {
-        r = (u32)stepMessage(textBox);
+        r = stepMessage(textBox);
     } while (r > 4);
-    return (int)r;
+    return r;
 }
 
 // Shows the next page of an event message from its start.
@@ -1542,14 +1535,11 @@ void CTagProcessorBase::buildOpenText(nw4r::lyt::Pane* pane,
     wchar_t buf2[0x400];
     int newline = 0;
     u16 ch;
-    int nl;
-    u16 j;
-    u16 i;
     memset(buf2, 0, sizeof(buf2));
-    nl = 0;
+    int nl = 0;
     if (str == 0) {
-        j = 0;
-        i = mReadPos;
+        u16 j = 0;
+        u16 i = mReadPos;
         while ((ch = mBuf[i]) != 0 && ch != 3 && ch != 4) {
             if (i - mReadPos >= 0x3ff)
                 break;
@@ -1598,7 +1588,7 @@ inline u16* CTagCodeShop::v14(u16* buf, wchar_t* str, TagParam* prm) {
     WcsToUpperInPlace(str);
     wchar_t* endptr = 0;
     long val = wcstol(str, &endptr, 10);
-    *prm = TagParam(TagParam::TAG_PARAM_CODE_SHOP, (u16)val);
+    *prm = TagParam(TagParam::TAG_PARAM_CODE_SHOP, val);
     return buf;
 }
 
@@ -1609,11 +1599,10 @@ inline u16* CTagCodeExchange::v14(u16* buf, wchar_t* arg, TagParam* prm) {
 
 // <TAIL_OFF>: a window without its tail.
 inline u16* CTagCodeTailOff::v14(u16* buf, wchar_t* arg, TagParam* prm) {
-    u16* ret = buf;
     TagParam* target = prm;
     *target = TagParam(TagParam::TAG_PARAM_CODE_SELECTOR);
     target->mFlags |= TagParam::TAG_PARAM_FLAG_TAIL_OFF;
-    return ret;
+    return buf;
 }
 
 // Same as the Shop writer but with tag-param code 4.
@@ -1621,14 +1610,13 @@ inline u16* CTagCodePresent::v14(u16* buf, wchar_t* str, TagParam* prm) {
     WcsToUpperInPlace(str);
     wchar_t* endptr = 0;
     long val = wcstol(str, &endptr, 10);
-    *prm = TagParam(TagParam::TAG_PARAM_CODE_PRESENT, (u16)val);
+    *prm = TagParam(TagParam::TAG_PARAM_CODE_PRESENT, val);
     return buf;
 }
 
 inline u16* CTagCodeQstStart::v14(u16* buf, wchar_t* arg, TagParam* prm) {
-    u16* ret = buf;
     startQuestAffinity();
-    return ret;
+    return buf;
 }
 
 inline u16* CTagCodeInvisible::v14(u16* buf, wchar_t* arg, TagParam* prm) {
@@ -1641,7 +1629,7 @@ inline u16* CTagCodeQuest::v14(u16* buf, wchar_t* str, TagParam* prm) {
     WcsToUpperInPlace(str);
     wchar_t* endptr = 0;
     long val = wcstol(str, &endptr, 10);
-    *prm = TagParam(TagParam::TAG_PARAM_CODE_QUEST, (u16)val);
+    *prm = TagParam(TagParam::TAG_PARAM_CODE_QUEST, val);
     return buf;
 }
 
@@ -1661,7 +1649,7 @@ inline u16* CTagCodeFade::v14(u16* ret, wchar_t* str, TagParam* dst) {
         WcsToUpperInPlace(tokens[1]);
         wchar_t* endptr = 0;
         long val = wcstol(tokens[1], &endptr, 10);
-        *dst = TagParam(TagParam::TAG_PARAM_CODE_FADE, idx, (f32)val);
+        *dst = TagParam(TagParam::TAG_PARAM_CODE_FADE, idx, val);
     } else {
         *dst = TagParam(TagParam::TAG_PARAM_CODE_FADE, idx, -1.0f);
     }
@@ -1674,15 +1662,14 @@ inline u16* CTagCodeSelect2::v14(u16* dst, wchar_t* str, TagParam* prm) {
     int count = SplitWStringTrim(str, 0x2f, tokens);
     u8 lens[16];
     memset(lens, 0, sizeof(lens));
-    int i;
-    for (i = 0; i < count; i++)
-        lens[i] = (u8)wcslen(tokens[i]);
+    for (int i = 0; i < count; i++)
+        lens[i] = wcslen(tokens[i]);
     dst[0] = 7;
-    dst[1] = (u16)(count & 0xff);
+    dst[1] = (u8)count;
     dst += 2;
-    for (i = 0; i < count; i += 2)
-        *dst++ = (u16)((lens[i] << 8) | lens[i + 1]);
-    for (i = 0; i < count; i++) {
+    for (int i = 0; i < count; i += 2)
+        *dst++ = (lens[i] << 8) | lens[i + 1];
+    for (int i = 0; i < count; i++) {
         wcscpy((wchar_t*)dst, tokens[i]);
         dst += lens[i];
     }
@@ -1695,15 +1682,14 @@ inline u16* CTagCodeSelect::v14(u16* dst, wchar_t* str, TagParam* prm) {
     int count = SplitWStringTrim(str, 0x2f, tokens);
     u8 lens[16];
     memset(lens, 0, sizeof(lens));
-    int i;
-    for (i = 0; i < count; i++)
-        lens[i] = (u8)wcslen(tokens[i]);
+    for (int i = 0; i < count; i++)
+        lens[i] = wcslen(tokens[i]);
     dst[0] = 6;
-    dst[1] = (u16)(count & 0xff);
+    dst[1] = (u8)count;
     dst += 2;
-    for (i = 0; i < count; i += 2)
-        *dst++ = (u16)((lens[i] << 8) | lens[i + 1]);
-    for (i = 0; i < count; i++) {
+    for (int i = 0; i < count; i += 2)
+        *dst++ = (lens[i] << 8) | lens[i + 1];
+    for (int i = 0; i < count; i++) {
         wcscpy((wchar_t*)dst, tokens[i]);
         dst += lens[i];
     }
@@ -1715,18 +1701,15 @@ inline nw4r::ut::TagProcessorBase<wchar_t>::Operation CTagCodeRuby::CalcRect(nw4
     const wchar_t* buf = ctx->str;
     nw4r::ut::TextWriterBase<wchar_t>* tw = ctx->writer;
     u8 lenHi;
-    u8 lenLo;
     u32 h = buf[0];
     const wchar_t* s2 = buf + 1;
     lenHi = h >> 8;
-    lenLo = h & 0xFF;
-    const wchar_t* s1 = (s2 + lenHi);
+    u8 lenLo = h & 0xFF;
+    const wchar_t* s1 = s2 + lenHi;
     nw4r::ut::TextWriterBase<wchar_t> local(*tw);
     local.SetDrawFlag(0);
     local.SetCharSpace(0.0f);
-    f32 yscale = 0.6f * local.GetScaleV();
-    f32 xscale = local.GetScaleH();
-    local.SetScale(0.6f * xscale, yscale);
+    local.SetScale(0.6f * local.GetScaleH(), 0.6f * local.GetScaleV());
     local.ResetWidthLimit();
     f32 wlimit = tw->GetWidthLimit();
     tw->ResetWidthLimit();
@@ -1736,30 +1719,20 @@ inline nw4r::ut::TagProcessorBase<wchar_t>::Operation CTagCodeRuby::CalcRect(nw4
     f32 w2 = local.CalcStringWidth(s2, lenHi);
     if (w1 < w2)
         w1 = w2;
-    f32 cs;
-    if (noSpace != 0)
-        cs = tw->GetCharSpace();
-    else
-        cs = 0.0f;
-    w1 += cs;
+    w1 += noSpace ? tw->GetCharSpace() : 0.0f;
     tw->SetWidthLimit(wlimit);
     tw->MoveCursorX(w1);
     rect->right = rect->left + w1;
     rect->SetHeight(tw->GetFontHeight());
-    ctx->str = (s1 + lenLo);
+    ctx->str = s1 + lenLo;
     return nw4r::ut::TagProcessorBase<wchar_t>::OPERATION_CHAR_SPACE;
 }
 
 // Draws a ruby pair. The ruby stands above the text at 0.6 of its size; a narrower ruby is spread over the text, under
 // a wider one the text is centred.
 inline nw4r::ut::TagProcessorBase<wchar_t>::Operation CTagCodeRuby::Process(u16 tag, nw4r::ut::PrintContext<wchar_t>* ctx) {
-    u8 lenLo;
-    u32 savedFontSize;
     nw4r::ut::TextWriterBase<wchar_t>* msg;
     u8 rubyLen;
-    const wchar_t* s1;
-    const wchar_t* s2;
-    f32 cursorY;
     f32 cursorX;
     msg = ctx->writer;
     f32 savedWidth = msg->GetWidthLimit();
@@ -1770,15 +1743,14 @@ inline nw4r::ut::TagProcessorBase<wchar_t>::Operation CTagCodeRuby::Process(u16 
 
     const wchar_t* buf = ctx->str;
     u32 h = buf[0];
-    s1 = buf + 1;
+    const wchar_t* s1 = buf + 1;
     rubyLen = h >> 8;
-    lenLo = h & 0xFF;
-    s2 = s1 + rubyLen;
+    u8 lenLo = h & 0xFF;
+    const wchar_t* s2 = s1 + rubyLen;
 
-    savedFontSize = msg->GetDrawFlag();
+    u32 savedFontSize = msg->GetDrawFlag();
     cursorX = msg->GetCursorX();
-    cursorY = msg->GetCursorY();
-// line of the assert in the original
+    f32 cursorY = msg->GetCursorY();
 #line 288
     NW4R_ASSERT(rubyLen > 0);
 
@@ -1786,9 +1758,7 @@ inline nw4r::ut::TagProcessorBase<wchar_t>::Operation CTagCodeRuby::Process(u16 
     local.SetDrawFlag(0x300);
     local.SetCharSpace(0.0f);
     local.SetLineSpace(0.0f);
-    f32 yscale = 0.6f * local.GetScaleV();
-    f32 xscale = local.GetScaleH();
-    local.SetScale(0.6f * xscale, yscale);
+    local.SetScale(0.6f * local.GetScaleH(), 0.6f * local.GetScaleV());
 
     f32 wMsg = msg->CalcStringWidth(s2, lenLo);
     f32 wLocal = local.CalcStringWidth(s1, rubyLen);
@@ -1799,10 +1769,7 @@ inline nw4r::ut::TagProcessorBase<wchar_t>::Operation CTagCodeRuby::Process(u16 
         local.SetCharSpace(share);
     }
 
-    f32 descent = local.GetFontDescent();
-    f32 ascent = msg->GetFontAscent();
-    f32 height = ascent + descent;
-    local.SetCursor(cursorX, cursorY - height);
+    local.SetCursor(cursorX, cursorY - (msg->GetFontAscent() + local.GetFontDescent()));
     local.Print(s1, rubyLen);
     if (excess < 0.0f) {
         msg->MoveCursorX(-excess / 2.0f);
@@ -1819,9 +1786,8 @@ inline nw4r::ut::TagProcessorBase<wchar_t>::Operation CTagCodeRuby::Process(u16 
 }
 
 inline u16* CTagCodeLine::v14(u16* buf, wchar_t* arg, TagParam* prm) {
-    u16* out = buf;
-    *out = 0xD;
-    return out + 1;
+    *buf++ = 0xD;
+    return buf;
 }
 
 // Width of the line.
@@ -1832,8 +1798,7 @@ inline nw4r::ut::TagProcessorBase<wchar_t>::Operation CTagCodeLine::CalcRect(nw4
     f32 w = tw->CalcStringWidth(L"──", 2);
     tw->SetWidthLimit(sp);
     tw->MoveCursorX(w);
-    f32 h = ctx->writer->GetCursorY();
-    rect->top = h;
+    rect->top = ctx->writer->GetCursorY();
     rect->right = rect->left + w;
     rect->SetHeight(tw->GetFontHeight());
     return nw4r::ut::TagProcessorBase<wchar_t>::OPERATION_CHAR_SPACE;
@@ -1852,11 +1817,8 @@ inline nw4r::ut::TagProcessorBase<wchar_t>::Operation CTagCodeLine::Process(u16 
     local.SetScale(2.0f * sx, sy);
     local.SetCursor(x, y);
     local.Print(L"─", 1);
-    int fw = local.GetFont()->GetCharWidth(0x2500);
-    f32 conv = (f32)(fw << 1);
-    local.SetCursor(x + conv, y);
-    f32 cx = local.GetCursorX();
-    tw->SetCursorX(cx);
+    local.SetCursor(x + local.GetFont()->GetCharWidth(L'─') * 2, y);
+    tw->SetCursorX(local.GetCursorX());
     return nw4r::ut::TagProcessorBase<wchar_t>::OPERATION_CHAR_SPACE;
 }
 
@@ -1869,7 +1831,7 @@ inline u16* CTagCodeMouth::v14(u16* buf, wchar_t* arg, TagParam* prm) {
     else if (wcscmp(arg, L"OFF") == 0)
         v = -1;
     buf[0] = 9;
-    buf[1] = (u16)v;
+    buf[1] = v;
     return buf + 2;
 }
 
@@ -1934,7 +1896,7 @@ inline u16* CTagCodeTrust::v14(u16* out, wchar_t* str, TagParam* prm) {
         tag1 = 2;
     WcsToUpperInPlace(tokens[1]);
     wchar_t* end1 = 0;
-    int val = (int)wcstol(tokens[1], &end1, 10);
+    int val = wcstol(tokens[1], &end1, 10);
     WcsToUpperInPlace(tokens[2]);
     int tag2;
     if (wcscmp(tokens[2], L"A") == 0)
@@ -1996,18 +1958,18 @@ inline u16* CTagCodeTrust::v14(u16* out, wchar_t* str, TagParam* prm) {
     if (count > 3) {
         WcsToUpperInPlace(tokens[3]);
         wchar_t* end3 = 0;
-        tag3 = (int)wcstol(tokens[3], &end3, 10);
+        tag3 = wcstol(tokens[3], &end3, 10);
     }
     if (count > 4) {
         WcsToUpperInPlace(tokens[4]);
         wchar_t* end4 = 0;
-        tag4 = (int)wcstol(tokens[4], &end4, 10);
+        tag4 = wcstol(tokens[4], &end4, 10);
     }
     if (count >= 3) {
         out[0] = 0xb;
-        out[1] = (u16)((tag1 << 8) | 0xff);
+        out[1] = (tag1 << 8) | 0xff;
         out[2] = val;
-        out[3] = (u16)tag2;
+        out[3] = tag2;
         out[4] = tag3;
         out[5] = tag4;
         out += 6;
@@ -2024,9 +1986,9 @@ inline u16* CTagCodeCol::v14(u16* out, wchar_t* str, TagParam* prm) {
     else if (wcscmp(str, L"D") == 0)
         v = 0x483A21FF;
     else if (wcscmp(str, L"DEF2") == 0)
-        v = -0x501;
+        v = 0xFFFFFAFF;
     else if (wcscmp(str, L"D2") == 0)
-        v = -0x501;
+        v = 0xFFFFFAFF;
     else if (wcscmp(str, L"DEF3") == 0)
         v = 0x483A21FF;
     else if (wcscmp(str, L"D3") == 0)
@@ -2041,11 +2003,10 @@ inline u16* CTagCodeCol::v14(u16* out, wchar_t* str, TagParam* prm) {
         v = 0xC81E1EFF;
     else if (wcscmp(str, L"S2") == 0)
         v = 0x509CCCFF;
-    else if (str[0] == 0x23) {
+    else if (str[0] == L'#') {
         int len = wcslen(str + 1);
         for (int i = 0; i < len; i++) {
-            u16 ch = str[i + 1];
-            switch (ch) {
+            switch (str[i + 1]) {
             case '1': v += 1; break;
             case '2': v += 2; break;
             case '3': v += 3; break;
@@ -2068,8 +2029,8 @@ inline u16* CTagCodeCol::v14(u16* out, wchar_t* str, TagParam* prm) {
         v += 0xFF;
     }
     out[0] = 2;
-    out[1] = (u16)(v >> 16);
-    out[2] = (u16)v;
+    out[1] = v >> 16;
+    out[2] = v;
     return out + 3;
 }
 
@@ -2093,13 +2054,12 @@ inline u16* CTagCodeRuby::v14(u16* dst, wchar_t* str, TagParam* prm) {
     int count = SplitWStringTrim(str, 0x2f, tokens);
     u8 lens[16];
     memset(lens, 0, sizeof(lens));
-    int i;
-    for (i = 0; i < count; i++)
-        lens[i] = (u8)wcslen(tokens[i]);
+    for (int i = 0; i < count; i++)
+        lens[i] = wcslen(tokens[i]);
     dst[0] = 1;
-    dst[1] = (u16)((lens[0] << 8) | lens[1]);
+    dst[1] = (lens[0] << 8) | lens[1];
     dst += 2;
-    for (i = 0; i < count; i++) {
+    for (int i = 0; i < count; i++) {
         wcscpy((wchar_t*)dst, tokens[i]);
         dst += lens[i];
     }
@@ -2115,39 +2075,35 @@ inline u16* CTagCodeDel::v14(u16* dst, wchar_t* str, TagParam* prm) {
     else if (wcscmp(str, L"THIS") == 0)
         v = 0;
     dst[0] = 4;
-    dst[1] = (u16)v;
+    dst[1] = v;
     return dst + 2;
 }
 
 // <WAIT=KEY|VOICE|frames>: -1 and -2 stand for the button and the voice.
 inline u16* CTagCodeWait::v14(u16* buf, wchar_t* arg, TagParam* prm) {
-    u16* dst = buf;
-    wchar_t* str = arg;
-    WcsToUpperInPlace(str);
+    WcsToUpperInPlace(arg);
     s32 v;
-    if (wcscmp(str, L"KEY") == 0)
+    if (wcscmp(arg, L"KEY") == 0)
         v = -1;
-    else if (wcscmp(str, L"VOICE") == 0)
+    else if (wcscmp(arg, L"VOICE") == 0)
         v = -2;
     else {
         wchar_t* endptr = 0;
-        v = wcstol(str, &endptr, 10);
+        v = wcstol(arg, &endptr, 10);
     }
-    dst[0] = 5;
-    dst[1] = (u16)v;
-    return dst + 2;
+    buf[0] = 5;
+    buf[1] = v;
+    return buf + 2;
 }
 
 inline u16* CTagCodeCP::v14(u16* buf, wchar_t* arg, TagParam* prm) {
-    u16* out = buf;
-    *out = 3;
-    return out + 1;
+    *buf++ = 3;
+    return buf;
 }
 
 inline u16* CTagCodeCL::v14(u16* buf, wchar_t* arg, TagParam* prm) {
-    u16* out = buf;
-    *out = 0xa;
-    return out + 1;
+    *buf++ = 0xa;
+    return buf;
 }
 
 namespace {

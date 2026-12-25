@@ -145,13 +145,13 @@ void CGame::setLetterbox(bool wide) {
     s32 height;
     if (!wide) {
         height = (s16)(CDeviceVI::getRenderModeObj()->efbHeight
-            - ((u32)(u16)spInstance->mLetterboxBorder << 1));
-        setViewRect(game->mView, 0, (s16)((u16)game->mLetterboxBorder - 1),
-            CDeviceVI::getRenderModeObj()->fbWidth, (s16)height);
+            - ((u16)spInstance->mLetterboxBorder << 1));
+        setViewRect(game->mView, 0, (u16)game->mLetterboxBorder - 1,
+            CDeviceVI::getRenderModeObj()->fbWidth, height);
     } else {
         height = (s16)CDeviceVI::getRenderModeObj()->efbHeight;
         setViewRect(spInstance->mView, 0, 0,
-            CDeviceVI::getRenderModeObj()->fbWidth, (s16)height);
+            CDeviceVI::getRenderModeObj()->fbWidth, height);
     }
 }
 
@@ -182,10 +182,10 @@ bool CGame::wkStandbyLogin() {
             CDeviceVI::getRenderModeObj()->efbHeight);
     } else {
         setViewRect(mView, 0,
-            (s16)((u16)mLetterboxBorder - 1),
+            ((u16)mLetterboxBorder - 1),
             CDeviceVI::getRenderModeObj()->fbWidth,
-            (s16)(CDeviceVI::getRenderModeObj()->efbHeight
-                - ((u32)(u16)mLetterboxBorder << 1)));
+            (CDeviceVI::getRenderModeObj()->efbHeight
+                - ((u16)mLetterboxBorder << 1)));
     }
 
     mView->mClearColor = ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f);

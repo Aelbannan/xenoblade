@@ -18,8 +18,7 @@ static inline CPcKizunaSlotEntry* findRecByIndex(cf::CActorParamStatusTable* obj
 
 // The end of the chain over mNext.
 static inline CPcKizunaSlotEntry* lastOf(CPcKizunaSlotEntry* p) {
-    CPcKizunaSlotEntry* n = p->mNext;
-    return n != 0 ? n->WalkToLast() : p;
+    return p->mNext != 0 ? p->mNext->WalkToLast() : p;
 }
 
 // Sum over all entries with this id, 0 when there is none.
@@ -28,12 +27,7 @@ s32 cf::CActorParamStatusTable::SumValues(int index) {
         return 0;
     }
 
-    CPcKizunaSlotEntry* rec;
-    if (index >= 0x9E) {
-        rec = NULL;
-    } else {
-        rec = findRecByIndex(this, index);
-    }
+    CPcKizunaSlotEntry* rec = index >= 0x9E ? NULL : findRecByIndex(this, index);
     if (rec == NULL) {
         return 0;
     }
@@ -58,19 +52,13 @@ s32 cf::CActorParamStatusTable::MaxValueC(int index) {
         return 0;
     }
 
-    CPcKizunaSlotEntry* rec;
-    if (index >= 0x9E) {
-        rec = NULL;
-    } else {
-        rec = findRecByIndex(this, index);
-    }
+    CPcKizunaSlotEntry* rec = index >= 0x9E ? NULL : findRecByIndex(this, index);
     if (rec == NULL) {
         return 0;
     }
 
-    CPcKizunaSlotEntry* result = lastOf(rec);
+    CPcKizunaSlotEntry* node = lastOf(rec);
     s32 best = 0;
-    CPcKizunaSlotEntry* node = result;
     do {
         if (best < node->mVal2) {
             best = node->mVal2;
@@ -86,19 +74,13 @@ f32 cf::CActorParamStatusTable::MaxValue10(int index) {
         return 0.0f;
     }
 
-    CPcKizunaSlotEntry* rec;
-    if (index >= 0x9E) {
-        rec = NULL;
-    } else {
-        rec = findRecByIndex(this, index);
-    }
+    CPcKizunaSlotEntry* rec = index >= 0x9E ? NULL : findRecByIndex(this, index);
     if (rec == NULL) {
         return 0.0f;
     }
 
-    CPcKizunaSlotEntry* result = lastOf(rec);
+    CPcKizunaSlotEntry* node = lastOf(rec);
     f32 best = 0.0f;
-    CPcKizunaSlotEntry* node = result;
     do {
         if (best < node->mTime) {
             best = node->mTime;
@@ -321,38 +303,32 @@ int cf::CActorParamStatusTable::TestBit(u32 index) {
 
 // Only after the tutorial about passive skills.
 void cf::CActorParamStatusTable::AddRowSp(int index, int value) {
-    int locked = isSkillLocked();
-    if (locked) {
+    if (isSkillLocked()) {
         return;
     }
-    {
-        s32* pValue = &mRowSp[index];
-        *pValue += value;
-        if (*pValue < 0) {
-            *pValue = 0;
-        } else if (*pValue > 0xF423F) {
-            *pValue = 0xF423F;
-        }
+    mRowSp[index] += value;
+    if (mRowSp[index] < 0) {
+        mRowSp[index] = 0;
+    } else if (mRowSp[index] > 999999) {
+        mRowSp[index] = 999999;
     }
 }
 
 // Set mValues888[index] to value, clamped to [0, 999999].
 void cf::CActorParamStatusTable::SetRowSp(int index, int value) {
-    s32* pValue = &mRowSp[index];
-    *pValue = value;
+    mRowSp[index] = value;
     if (value < 0) {
-        *pValue = 0;
-    } else if (value > 0xF423F) {
-        *pValue = 0xF423F;
+        mRowSp[index] = 0;
+    } else if (value > 999999) {
+        mRowSp[index] = 999999;
     }
 }
 
 void cf::CActorParamStatusTable::addLinkPoints(int delta) {
-    s32 value = mLinkPoints + delta;
-    mLinkPoints = value;
-    if (value < 0) {
+    mLinkPoints += delta;
+    if (mLinkPoints < 0) {
         mLinkPoints = 0;
-    } else if (value > 0x3e7) {
+    } else if (mLinkPoints > 0x3e7) {
         mLinkPoints = 0x3e7;
     }
 }

@@ -335,7 +335,7 @@ void CGimmickGlobal::updateGlobal() {
                 mGimmicks[i]->update();
             }
         }
-        setVisionResumeDist(1.0f);
+        setActorSpeed(1.0f);
     } else {
         clearFlag(0x10);
         updateGimmicks();
@@ -352,9 +352,9 @@ void CGimmickGlobal::updateGlobal() {
             cf::CfGimmick::fadeInParty(0.0f);
         }
         if (isFlag(0x40)) {
-            setVisionResumeDist(0.0f);
+            setActorSpeed(0.0f);
         } else {
-            setVisionResumeDist(1.0f);
+            setActorSpeed(1.0f);
         }
         if (isFlag(0x400)) {
             cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
@@ -384,7 +384,7 @@ void CGimmickGlobal::updateGlobal() {
 void cf::CfGimmick::update() {}
 
 // Sets the speed of the enemies and the party. 0.0f sets the flag, and another value counts only while it is set.
-void CGimmickGlobal::setVisionResumeDist(f32 value) {
+void CGimmickGlobal::setActorSpeed(f32 value) {
     if (0.0f == value) {
         mFlags |= 0x20;
     } else {

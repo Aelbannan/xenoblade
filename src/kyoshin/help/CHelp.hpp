@@ -7,19 +7,14 @@ class CScn;
 
 namespace cf {
 
-// Base of every tutorial-help trigger (size 0xC, vptr at +0x8).
-// CHelpManager polls isTriggered() on each registered help and, when it
-// fires, calls dispatchHelp() to queue the tutorial popup.
-// dispatchHelp is the key function: CHelp.o emits __vt__Q22cf5CHelp. The
-// small inline virtuals are emitted (weak) by CHelpManager.o, the first TU
-// whose vtables need them.
+// Base of every condition for a tutorial help. CHelpManager asks isTriggered() of each one and calls dispatchHelp() to
+// show the help.
 class CHelp {
 public:
     CHelp(u32 seenFlag, u32 tutorialId);
 
     u32 mSeenFlag;   // 0x0 - game flag that is set once the help was shown
     u32 mTutorialId; // 0x4
-    // 0x8: vtable
 
     virtual void reset() {}                          // +0x08
     virtual void dispatchHelp();                     // +0x0C

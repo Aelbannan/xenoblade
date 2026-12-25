@@ -1,13 +1,8 @@
-// Translation unit: kyoshin/CTimeLightGrp
-// CTimeLightGrp: a reslist of virtual light objects plus the time-of-day
-// colour that is scaled into every unlocked light. This is the first TU (in
-// link order) to instantiate reslist<CVirtualLightObj *>, so its weak
-// vtables, RTTI and destructors are the copies retail keeps.
+// A list of lights and the time-of-day colour that they get. The first file in link order that uses
+// reslist<CVirtualLightObj*>, so retail keeps the list code from here.
 
 #include "monolib/scn/CScn.hpp"
-// Ahead of CTimeLightGrp.hpp: MWCC writes RTTI newest class first, and retail
-// has CTimeLightObj before reslist<CVirtualLightObj *>, so the list type was
-// already complete when CTimeLightObj was defined.
+// In front of CTimeLightGrp.hpp: the order of the type information depends on it.
 #include "monolib/scn/CScnVirtualLight.hpp"
 #include "kyoshin/harness_catalog.hpp"
 #include "monolib/util/reslist.hpp"
@@ -28,29 +23,12 @@ void CTimeLightGrp::pushBack(CVirtualLightObj* light) {
 }
 
 void CTimeLightGrp::applyScaledColor() {
-    // Colour scale (rgb * mScale, alpha kept; same shape as Env_ScaleCol4,
-    // inlined here). Declaration order matters: sw must be declared before
-    // sy so MWCC assigns sw the register freed by the g multiply.
-    float scale = mScale;
-    float sz = mColor.b * scale;
-    float sw = mColor.a;
-    float sy = mColor.g * scale;
-    float sx = mColor.r * scale;
-    ml::CCol4 col;
-    col.b = sz;
-    col.r = sx;
-    col.g = sy;
-    col.a = sw;
+    ml::CCol4 col = mColor * mScale;
 
-    // Write the tint into every unlocked light of the list. obj is declared
-    // before the loop so MWCC assigns cur r9 and obj r8 like retail.
-    CVirtualLightObj* obj;
-    _reslist_node<CVirtualLightObj*>* cur = mList.mStartNodePtr->mNext;
-    while (cur != mList.mStartNodePtr) {
-        obj = cur->mItem;
-        if (obj->mTintLocked == 0) {
-            obj->mTint = col;
+    // Every light that is not locked gets the scaled colour.
+    for (reslist<CVirtualLightObj*>::iterator it = mList.begin(); it != mList.end(); it++) {
+        if ((*it)->mTintLocked == 0) {
+            (*it)->mTint = col;
         }
-        cur = cur->mNext;
     }
 }

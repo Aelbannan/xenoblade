@@ -22,7 +22,4 @@ public:
 } // namespace cf
 
 
-// C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-// CHelpManager singleton is declared (with mLearnedArts @0x16) in
-// kyoshin/cf/CHelpManager.hpp; see that header.
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"

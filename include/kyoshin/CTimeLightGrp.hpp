@@ -8,27 +8,19 @@
 
 class CScn;
 
-// Empty non-polymorphic base of CTimeLightGrp at +0x0 (retail RTTI
-// hierarchy of CTimeLightGrp = {__RTTI__13CTimeLightObj, +0x0}; the
-// CTimeLightGrp ctor extab DESTROYBASE +0x0 names its empty dtor, us-8005a6a4).
+// Empty base; its name is in the RTTI of CTimeLightGrp.
 class CTimeLightObj {
 public:
     ~CTimeLightObj() {}
 };
 
-// Time-light group: owns a reslist of virtual light object pointers and the
-// time-of-day colour that is scaled and written into every unlocked light.
-// Layout: vptr @0x00, parent @0x04, reslist @0x08 (its vptr @0x08, sentinel
-// ptr @0x0C, node array ptr @0x1C), colour @0x28, colour scale @0x38 (size
-// 0x3C, CTaskEnvironment::BuildLights allocation). This TU owns the weak
-// reslist<CVirtualLightObj *> / _reslist_base<CVirtualLightObj *> vtables,
-// RTTI and destructors that every user of the instantiation links against
-// (retail typestrings in this TU's .rodata).
+// Virtual lights whose colour follows the time of day: a new colour goes to every light that is not locked. Size 0x3C.
+// The list code of reslist<CVirtualLightObj*> that everybody uses is made by CTimeLightGrp.cpp.
 class CTimeLightGrp : public CTimeLightObj {
 public:
     CTimeLightGrp(CScn* parent);
     virtual ~CTimeLightGrp();
-    // Out of line in kyoshin/cf/CTaskEnvironment.cpp (retail text order).
+    // Defined in cf/CTaskEnvironment.cpp.
     void setColor(const ml::CCol4& color) { mColor = color; }
 
     void pushBack(CVirtualLightObj* light);

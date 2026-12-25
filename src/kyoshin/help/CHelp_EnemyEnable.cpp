@@ -6,9 +6,7 @@
 
 namespace cf {
 
-// Active-state gate used by the Help subsystem: returns true only when every
-// currently-spawned object reports its "enable" flag (the sub-object's vtable
-// slot 0x74) as set. Walks the enemy reslist.
+// Whether every enemy is ready.
 int CHelp_EnemyEnable::isTriggered() {
     reslist<cf::CfObject*>* list = getEneObjList();
     for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {

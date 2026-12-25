@@ -63,11 +63,8 @@ void cf::CfObjectImplPc::resetFull()
     CfObjectImplMove::resetFull();
 }
 
-// Battle-state change driver: dispatches on the battle id (+0x3F28), fires
-// arts commands through the +0x08 container, replays missing per-battle
-// setup effects from a copied handler table, then runs the big flag ladder
-// (0x1c/0x1d/0x1a/0x19/0x4000000) selecting between the landing-reset and
-// raise paths, and finally recounts via ObjPc_BattleActorRecount_A294.
+// Reacts to a change of the battle state: starts the effects of the character that are still missing, handles falling,
+// getting up and death, and counts the enemies again.
 void cf::CfObjectImplPc::onBattleChange()
 {
     CfObjectImplMove::onBattleChange();
@@ -292,11 +289,8 @@ L_recount:
     }
 }
 
-// Battle-start/target-sync dispatcher: after the global scenario gates,
-// resolves the current action target (own sub-object id or the enumerated
-// battle list), notifies it via vtable 0x70 / 0x2C4, then runs the
-// testActorStatus flag ladder (0x803 / 0x400000 / 0x800000) that selects
-// between list sync, player-target sync, and full reset paths.
+// Looks after the battle target: takes the one of the player or the next in the list, and drops it when the character
+// can not fight.
 void cf::CfObjectImplPc::sweepMoveEffects()
 {
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000)) {
@@ -307,15 +301,10 @@ void cf::CfObjectImplPc::sweepMoveEffects()
     }
     // mActor is read again at every use, a local changes the code.
     if (mActor->getTargetId() != 0) {
-        // Current target invalid: fall back to the actor behind its id.
-        // Sync proceeds silently only when the actor exists, its validity
-        // word (slot 0x160) is set, and either its state machine is idle
-        // (v2BC == 0) or its +0x3F00 bit 30 is set; otherwise re-arm the
-        // 0x800000 flag via the fallback path below.
+        // The target is gone: only an object that is still there and not dead is kept.
         cf::CfObjectActor* obj = getObjectActor(findObjectById(mActor->getTargetId()));
         if (obj == 0 || obj->isVisible() == 0 ||
             (obj->isDead() != 0 && (obj->mKindFlags & cf::CfObject::KIND_PC) == 0)) {
-            // vtable offset 0x70 (declared index 26).
             rebindHandler(0);
             mActor->dispatchItemLoad(0x800000);
         }
@@ -336,8 +325,6 @@ void cf::CfObjectImplPc::sweepMoveEffects()
     ml::CVec3* startPos = getPosVector();
     holder.get()->sortEntriesByDistance(startPos);
     if (holder.get()->mObjList.mCount != 0) {
-        // Non-empty list: reset iteration (holder passed directly), publish
-        // the result via vtable 0x70, and forward entry 0's actor to 0x2C4.
         rebindHandler(holder.get()->findFirstCleanObjectId());
         // Back up from the embedded CfObjectMove entry to the owning actor.
         cf::CfObjectActor* target =
@@ -376,10 +363,7 @@ void cf::CfObjectImplPc::execCallback(CScnItemModelNw4r* model)
     CfObjectImplMove::execCallback(model);
 }
 
-// Arts-command feedback: when the battle-id gate passes and the 0x400000
-// battle flag is clear, dispatch the command id (0xEA..0xF2 -> action ids)
-// to the battle object's +0x3E9C sub-object (vtable 0x20C), then forward the
-// original args to gateEventCmd__Q22cf16CfObjectImplMoveFUl.
+// Moves a weapon to its place in (`arg3` 0) or out of a battle (1).
 void cf::CfObjectImplPc::onItemMount(CActParamAnim* parent, int arg3, int arg4)
 {
     if (parent != 0 && parent != mActor->mTarget[0]) {
@@ -524,17 +508,8 @@ void cf::CfObjectImplPc::driveRequest(CActParamAnim* src, const CfMoveParam* mov
     }
 }
 
-// Mode-0x12 battle command (event record +0x1C): every command first
-// drops the 0x200 state bit, then runs its handler; each early exit
-// returns to dispatchRequest's shared tail.
-
-// Battle event command dispatcher (request mode 0x12): after the scenario
-// token gate, dispatches on the ASCII command name in the event record
-// (+0x1C) against the battle-command string literals. Each
-// command drives a different mix of actor refresh (getObjectActor of
-// findObjectById over field_3E5C), battle-manager notifications, arts
-// queries and status-effect structs. Every exit shares one tail that
-// replays the landing sound for battle state 4.
+// The battle commands of the action data. The name of the command is a text in the record; each one has its own
+// function. All ways out share the sound of the landing.
 void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqParam* reqParam)
 {
     cf::CActorMove* res;
@@ -550,7 +525,6 @@ void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqPara
             actor->clearObjFlags(0xFFFFFDFF);
 
             if (strcmp(reqParam->mName, "INPUT") == 0) {
-                // Self-target guard: the embedded sub-object must not be player 0.
                 if (mActor == cf::CfGameManager::getPlayer(0)) {
                     break;
                 }
@@ -657,7 +631,6 @@ void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqPara
             }
 
             if (strcmp(reqParam->mName, "HELP") == 0) {
-                // Same shape as +0xC minus the arts dispatch, slot 0x5AC.
                 cf::CfObjectActor* res = getObjectActor(findObjectById((int)actor->trailer.mTargetId));
                 if (res == 0) {
                     return;
@@ -677,8 +650,7 @@ void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqPara
             }
 
             if (strcmp(reqParam->mName, "REVIVE") == 0) {
-                // Fixed-damage command: 100 HP scaled down by the 0x7a query,
-                // pushed into the party gauge block at CBattleManager+0x194.
+                // Damage of 100 HP, less with skill 0x7A; it goes into the party gauge.
                 if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000)) {
                     return;
                 }
@@ -1217,10 +1189,7 @@ void cf::CfObjectImplPc::battleStartEffects()
     }
 }
 
-// Player battle-start reset: dispatches arts command 0xEA through the +0x08
-// container, syncs the action target from v2A4, then clears per-battle state
-// (0x3E98 / 0x3380 flags / 0x3590-94), resets the +0x3E9C sub-object's
-// target, and replays the landing scale when the state machine is idle.
+// Ends the statuses 0xEA, 0xF and that of the current art, and clears what belongs to the battle.
 void cf::CfObjectImplPc::resetStateDriver()
 {
     if (mActor->isStatusActive(0xea) != 0) {
@@ -1280,7 +1249,6 @@ void cf::CfObjectImplPc::dispatchStart(const cf::CBattleStateEntry* param)
     }
     switch (param->mId) {
     case 0x10a:
-        // slot 0x204: (id, 0, 0x61, 0, 0)
         mActor->startEffect(0x1a, 0, 0x61, 0, 0);
         break;
     }
@@ -1322,10 +1290,7 @@ void cf::CfObjectImplPc::dispatchStart(const cf::CBattleStateEntry* param)
     CfObjectImplMove::dispatchStart(param);
 }
 
-// Arts-command event dispatch (called with the battle object's +0x3F60 gate
-// live): forwards the command id to vtable 0x94, runs per-id handling on the
-// battle object / its +0x3E9C sub-object, then refreshes the 0x66 entry for
-// ids 0xEA/0xF0/0x10A and chains to CfObjectImplMove::dispatchEvent.
+// A status takes hold of the character.
 void cf::CfObjectImplPc::dispatchEvent(const cf::CBattleStateEntry* param)
 {
     if (mActor->mTarget[0] == 0) {
@@ -1334,7 +1299,6 @@ void cf::CfObjectImplPc::dispatchEvent(const cf::CBattleStateEntry* param)
     gateEventCmd(param->mId);
     switch (param->mId) {
     case 0xea:
-        // Battle start: clear the idle flag word via vtable 0x27C.
         if (mActor->mDataIndex == 1) {
             cf::CArtsSet* set = mActor->getArtsSet();
             set->mActiveRow = 0;
@@ -1411,9 +1375,8 @@ void cf::CfObjectImplPc::dispatchEvent(const cf::CBattleStateEntry* param)
     CfObjectImplMove::dispatchEvent(param);
 }
 
-// Arts command dispatch: promotes id 0xCF to 0xD0 while the battle object's
-// +0x3374 bit-0x8000 flag is set, then asks isBattleStatusActive whether the arts
-// container holds the id; when missing, bounces to the object's vtable[0x94].
+// Stops the effect of the status `param` unless the character still has it. 0xCF counts as 0xD0 while flag 0x8000 is
+// set.
 void cf::CfObjectImplPc::gatePresent(u32 param)
 {
     if (param == 0xcf && (mActor->mActorFlags & 0x8000) != 0) {
@@ -1424,9 +1387,7 @@ void cf::CfObjectImplPc::gatePresent(u32 param)
     }
 }
 
-// Arts command dispatch (jump table): when the 0x04000000 battle flag is clear,
-// map the command ids 0xEA..0x10C onto action ids sent to the battle object's
-// +0x3E9C sub-object (vtable 0x20C), then forward the args to gateEventCmd__Q22cf16CfObjectImplMoveFUl.
+// Stops the effect that belongs to a status.
 void cf::CfObjectImplPc::gateEventCmd(u32 param)
 {
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000) != 0) {
@@ -1490,11 +1451,8 @@ void cf::CfObjectImplPc::syncBattleRoster(u32 id)
     CfObjectImplMove::syncBattleRoster(id);
 }
 
-// Battle-actor recount: clears the +0x37C count, recounts actors whose
-// +0x3E9C sub-object's action target (vtable 0x4C) matches the battle
-// object's +0x3F10 id, and when the count grew, cancels/refreshes the
-// actor's actions (vtable 0x210 / 0x208 / 0x204) and plays a sound if
-// nothing was active. Returns 1 when the count grew, else 0.
+// Counts the enemies that aim at the character. Returns 1 when there are more than before, and plays a sound for the
+// first one.
 int cf::CfObjectImplPc::battleActorRecount()
 {
     u32 targetId;
@@ -1527,8 +1485,6 @@ int cf::CfObjectImplPc::battleActorRecount()
     return 0;
 }
 
-// Tail-calls the +0x378 sub-object's vtable[0x0C] when the sub-object
-// exists, forwarding args 1, 3, 4, 5 (arg 2 is not forwarded).
 void cf::CfObjectImplPc::forwardVf0C(int a, u32 b, int c, u16 d, u8 e)
 {
     if (mPcEffect != 0) {
@@ -1536,9 +1492,7 @@ void cf::CfObjectImplPc::forwardVf0C(int a, u32 b, int c, u16 d, u8 e)
     }
 }
 
-// Per-frame player update: runs startDispatch__Q22cf16CfObjectImplMoveFv, raises the battle object's
-// +0x3F60 flag bit 0x400000, and while the +0x14 object is in state 8 past
-// scenario 0x167, notifies the +0x98 sub-object with the string at +0x3B.
+// From scenario 0x167 on, character 8 has no node "core".
 void cf::CfObjectImplPc::startDispatch()
 {
     CfObjectImplMove::startDispatch();

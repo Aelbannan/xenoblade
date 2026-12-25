@@ -511,10 +511,10 @@ void cf::CfDebugDrawManager::renderSphere(const ml::CVec3* center, float radius)
     double twoPi = 2.0 * ml::pi;
     int seg = 8;
     for (int i = 0; i < 8; i++) {
-        float rs1 = radius * nw4r::math::SinFIdx(40.743664f * (float)(twoPi * (double)i / seg));
-        float rc1 = radius * nw4r::math::CosFIdx(40.743664f * (float)(twoPi * (double)i / seg));
-        float rs2 = radius * nw4r::math::SinFIdx(40.743664f * (float)(twoPi * (double)(i + 1) / seg));
-        float rc2 = radius * nw4r::math::CosFIdx(40.743664f * (float)(twoPi * (double)(i + 1) / seg));
+        float rs1 = radius * nw4r::math::SinFIdx(40.743664f * (float)(2.0 * ml::pi * i / seg));
+        float rc1 = radius * nw4r::math::CosFIdx(40.743664f * (float)(2.0 * ml::pi * i / seg));
+        float rs2 = radius * nw4r::math::SinFIdx(40.743664f * (float)(2.0 * ml::pi * (i + 1) / seg));
+        float rc2 = radius * nw4r::math::CosFIdx(40.743664f * (float)(2.0 * ml::pi * (i + 1) / seg));
         for (int j = 0; j <= 8; j++) {
             float s3 = nw4r::math::SinFIdx(40.743664f * (float)(twoPi * (double)j / seg));
             float c3 = nw4r::math::CosFIdx(40.743664f * (float)(twoPi * (double)j / seg));

@@ -117,9 +117,8 @@ u8 sArtsFirstPalette = 1;
 void CArtsPcSelect::selectNext() {
     mIdle = 0;
     mIsNext = 1;
-    u8 next = mIndex + 1;
-    mIndex = next;
-    if ((s8)next >= mPcCount) {
+    mIndex++;
+    if ((s8)mIndex >= mPcCount) {
         mIndex = 0;
     }
     return refreshDisplay();
@@ -130,7 +129,7 @@ void CArtsPcSelect::selectPrev() {
     mIsNext = 0;
     mIndex--;
     if ((s8)mIndex < 0) {
-        mIndex = (u8)(mPcCount - 1);
+        mIndex = mPcCount - 1;
     }
     return refreshDisplay();
 }
@@ -217,7 +216,7 @@ void CArtsPcSelect::refreshDisplay() {
     // The one after.
     {
         s8 next = mIndex + 1;
-        if ((s8)next >= mPcCount) {
+        if (next >= mPcCount) {
             next = 0;
         }
         u8 id = getPcId((u8)next);
@@ -354,8 +353,8 @@ void CArtsSlots::setCursorVisible(bool val) {
 }
 
 void CArtsSlots::cursorDown(int a) {
-    mSlot = (s8)(mSlot + 1);
-    if ((s8)mSlot >= 9) {
+    mSlot = mSlot + 1;
+    if (mSlot >= 9) {
         mSlot = 0;
     }
     if (a != 0 && mSlot == 4) {
@@ -365,8 +364,8 @@ void CArtsSlots::cursorDown(int a) {
 }
 
 void CArtsSlots::cursorUp(int a) {
-    mSlot = (s8)(mSlot - 1);
-    if ((s8)mSlot < 0) {
+    mSlot = mSlot - 1;
+    if (mSlot < 0) {
         mSlot = 8;
     }
     if (a != 0 && mSlot == 4) {
@@ -561,9 +560,9 @@ u8 CArtsSlots::getSelectedArts() {
     cf::CtrlObjectParamEntry* root = cf::CtrlObjectParamWork::getCharEntry(mPcId);
     root->mParam.getArtsSet();
     cf::CtrlObjectParamArtsTable* elems = root->getArtsTable();
-    u8 arts = (u8)root->getCurrentRowKey();
+    u8 arts = root->getCurrentRowKey();
     u8 result = 0;
-    if ((s32)mSlot == 4) {
+    if (mSlot == 4) {
         switch (mPcId) {
         case 1:
             if (cf::CtrlObjectParamWork::getCharEntry(1)->getCurrentRowKey() == 0) {
@@ -645,7 +644,7 @@ u32 CArtsSlots::isEmpty() {
     cf::CtrlObjectParamEntry* root = cf::CtrlObjectParamWork::getCharEntry(mPcId);
     root->mParam.getArtsSet();
     cf::CtrlObjectParamArtsTable* base = root->getArtsTable();
-    u8 arts = (u8)root->getCurrentRowKey();
+    u8 arts = root->getCurrentRowKey();
     u8 b = 0;
     if (sArtsFirstPalette != 0 || mPcId != 1) {
         b = 1;
@@ -857,18 +856,17 @@ void CArtsTable::draw(nw4r::lyt::DrawInfo* info) {
 }
 
 void CArtsTable::scrollUp() {
-    if ((s8)(u8)(mRow = mRow - 1) < 0) {
+    mRow--;
+    if (mRow < 0) {
         mRow = 0;
-        if ((s8)(u8)(mTopRow = mTopRow - 1) < 0) {
+        mTopRow--;
+        if (mTopRow < 0) {
             u8 c = mRowCount;
             if (c > 5) {
                 mRow = 4;
                 mTopRow = c - 5;
             } else {
                 mTopRow = 0;
-                // Saturating decrement; size-opt lowers to addic/subfe/andc.
-                mTopRow = 0;
-                // Saturating decrement; size-opt lowers to the addic/subfe mask.
                 mRow = c == 0 ? 0 : c - 1;
             }
         }
@@ -880,23 +878,21 @@ void CArtsTable::scrollUp() {
 }
 
 void CArtsTable::scrollDown() {
-    if (mRowCount >= 5) {
         // One row on; behind the fifth row the page moves, and at the end of the list it starts again.
-        u8 a = mRow + 1;
-        mRow = a;
-        if ((s8)a >= 5) {
+    u8 count = mRowCount;
+    if (count >= 5) {
+        mRow++;
+        if (mRow >= 5) {
             mRow = 4;
-            u8 b = mTopRow;
-            mTopRow = b + 1;
-            if ((s8)(u8)(b + 1) > (s32)(mRowCount - 5)) {
+            mTopRow++;
+            if (mTopRow > count - 5) {
                 mRow = 0;
                 mTopRow = 0;
             }
         }
     } else {
-        u8 a = mRow + 1;
-        mRow = a;
-        if ((s8)a >= (s32)mRowCount) {
+        mRow++;
+        if (mRow >= count) {
             mRow = 0;
             mTopRow = 0;
         }
@@ -908,13 +904,11 @@ void CArtsTable::scrollDown() {
 
 void CArtsTable::pageUp() {
     if (mRowCount >= 5) {
-        u8 a = mTopRow - 5;
-        mTopRow = a;
-        if ((s8)a < 0) {
-            u8 t = a + 4;
-            mRow = t;
+        mTopRow -= 5;
+        if (mTopRow < 0) {
+            mRow = mTopRow + 4;
             mTopRow = 0;
-            if ((s8)mRow < 0) {
+            if (mRow < 0) {
                 mRow = 0;
             }
         }
@@ -928,21 +922,20 @@ void CArtsTable::pageUp() {
 }
 
 void CArtsTable::pageDown() {
-    if (mRowCount >= 5) {
-        u8 a = mTopRow + 5;
-        mTopRow = a;
-        if ((s8)a > (s32)(mRowCount - 5)) {
-            u8 t = (u8)(a - (mRowCount - 5));
-            mRow = t;
-            mTopRow = (u8)(mRowCount - 5);
-            if ((s8)t >= 5) mRow = 4;
+    u8 c = mRowCount;
+    if (c >= 5) {
+        mTopRow += 5;
+        if (mTopRow > (c - 5)) {
+            mRow = mTopRow - (c - 5);
+            mTopRow = c - 5;
+            if (mRow >= 5) mRow = 4;
         }
     } else {
         mRow = mRowCount - 1;
         mTopRow = 0;
-        if ((s8)(u8)(mRowCount - 1) < 0) mRow = 0;
+        if (mRow < 0) mRow = 0;
     }
-    mpScrollBar->PlaceThumb((u16)mTopRow);
+    mpScrollBar->PlaceThumb(mTopRow);
     refreshCursor();
     renderRows();
 }
@@ -971,7 +964,7 @@ void CArtsTable::fill(u8 arg) {
         if (elems->isLearned(charIdx, artId) == 0) {
             continue;
         }
-        cf::CtrlObjectParamArtsState st = elems->rows[charIdx].arts[(u8)artId];
+        cf::CtrlObjectParamArtsState st = elems->rows[charIdx].arts[artId];
         if (st.mLevel == 0) {
             continue;
         }
@@ -992,7 +985,7 @@ void CArtsTable::fill(u8 arg) {
         row->mUnlocked10 = ((lo & 0x40) >> 6) != 0;
     }
     mpScrollBar->UpdateThumb(5, mRowCount);
-    mpScrollBar->PlaceThumb((u16)mTopRow);
+    mpScrollBar->PlaceThumb(mTopRow);
     renderRows();
     refreshCursor();
 }
@@ -1007,10 +1000,10 @@ u8 CArtsTable::getSelectedArts() {
 u8 CArtsTable::getLevel(int key) {
     if (mRowCount == 0) return 0;
     if (key == -1) {
-        return mRows[(int)mTopRow + (int)mRow].mLevel;
+        return mRows[mTopRow + mRow].mLevel;
     }
     for (u8 i = 0; i < mRowCount; i++) {
-        if ((int)mRows[i].mArtsId == key) {
+        if (mRows[i].mArtsId == key) {
             return mRows[i].mLevel;
         }
     }
@@ -1022,25 +1015,25 @@ u16 CArtsTable::getNeedAp(int key) {
     u16 result = 0;
     if (mRowCount != 0) {
         if (key == -1) {
-            CArtsTableRow* row = &mRows[(int)mTopRow + (int)mRow];
+            CArtsTableRow* row = &mRows[mTopRow + mRow];
             u16 v = BdatGetU16ByTableKey("grow_arts_base", "value", row->mLevel + 1);
             char buf[0x20];
             sprintf(buf, "idx_%02d", row->mIdx);
             u8 raw = BdatGetU8ByTableKey("grow_arts_rate", buf, mPcId);
             s32 prod = v * raw;
             if (prod > 0) prod /= 100;
-            result = (u16)prod;
+            result = prod;
         } else {
             for (u8 i = 0; i < mRowCount; i++) {
                 CArtsTableRow* row = &mRows[i];
-                if (key == (int)row->mArtsId) {
+                if (key == row->mArtsId) {
                     u16 v = BdatGetU16ByTableKey("grow_arts_base", "value", row->mLevel + 1);
                     char buf[0x20];
                     sprintf(buf, "idx_%02d", row->mIdx);
                     u8 raw = BdatGetU8ByTableKey("grow_arts_rate", buf, mPcId);
                     s32 prod = v * raw;
                     if (prod > 0) prod /= 100;
-                    result = (u16)prod;
+                    result = prod;
                     break;
                 }
             }
@@ -1055,10 +1048,9 @@ void CArtsTable::levelUp(int key) {
         cf::CtrlObjectParamEntry* root = cf::CtrlObjectParamWork::getCharEntry(mPcId);
         root->mParam.getArtsSet();
         cf::CtrlObjectParamArtsTable* base = root->getArtsTable();
-        u8 arts = (u8)root->getCurrentRowKey();
-        CArtsTableRow* row = &mRows[(int)mTopRow + (int)mRow];
-        // The level of the art goes up by one.
-        cf::CtrlObjectParamArtsState* state = &base->rows[arts].arts[(u8)row->mIdx];
+        u8 arts = root->getCurrentRowKey();
+        CArtsTableRow* row = &mRows[mTopRow + mRow];
+        cf::CtrlObjectParamArtsState* state = &base->rows[arts].arts[row->mIdx];
         state->mLevel += 1;
         row->mLevel = state->mLevel;
         base->checkLevelAwards();
@@ -1070,16 +1062,16 @@ void CArtsTable::levelUp(int key) {
         root->mParam.getArtsSet();
         cf::CtrlObjectParamArtsTable* base = root->getArtsTable();
         int raw = root->getCurrentRowKey();
-        u8 arts = (u8)raw;
+        u8 arts = raw;
         CArtsTableRow* row = 0;
         for (u8 i = 0; i < mRowCount; i++) {
             CArtsTableRow* r = &mRows[i];
-            if (key == (int)r->mArtsId) {
+            if (key == r->mArtsId) {
                 row = r;
                 break;
             }
         }
-        cf::CtrlObjectParamArtsState* state = &base->rows[arts].arts[(u8)row->mIdx];
+        cf::CtrlObjectParamArtsState* state = &base->rows[arts].arts[row->mIdx];
         state->mLevel += 1;
         row->mLevel = state->mLevel;
         base->checkLevelAwards();
@@ -1092,7 +1084,7 @@ void CArtsTable::levelUp(int key) {
 // The art is at level 4 or 7 and the levels above are not open yet.
 int CArtsTable::isLevelCapped(int key) {
     if (key == -1) {
-        CArtsTableRow* row = &mRows[(int)mTopRow + (int)mRow];
+        CArtsTableRow* row = &mRows[mTopRow + mRow];
         if (row->mLevel == 4) {
             if (row->mUnlocked7 == 0) return 1;
         } else if (row->mLevel == 7) {
@@ -1101,7 +1093,7 @@ int CArtsTable::isLevelCapped(int key) {
     } else {
         for (u8 i = 0; i < mRowCount; i++) {
             CArtsTableRow* row = &mRows[i];
-            if (key == (int)row->mArtsId) {
+            if (key == row->mArtsId) {
                 if (row->mLevel == 4) {
                     if (row->mUnlocked7 == 0) return 1;
                 } else if (row->mLevel == 7) {
@@ -1125,7 +1117,7 @@ int CArtsTable::isAtTop() {
 int CArtsTable::isAtBottom() {
     if (mRowCount > 5) {
         s32 r = 0;
-        if (mRow == 4 && (s8)mTopRow == (s32)mRowCount - 5) {
+        if (mRow == 4 && mTopRow == mRowCount - 5) {
             r = 1;
         }
         return r;
@@ -1133,7 +1125,7 @@ int CArtsTable::isAtBottom() {
     // Saturating decrement of the page cursor (count-1 clamped at 0).
     s32 r = 0;
     u8 last = mRowCount == 0 ? 0 : mRowCount - 1;
-    if ((s8)mRow == last && !(s8)mTopRow) {
+    if (mRow == last && !mTopRow) {
         r = 1;
     }
     return r;
@@ -1338,7 +1330,7 @@ CArtsList::~CArtsList() {}
 void CArtsList::startLoad() {
     mtl::ALLOC_HANDLE handle = mtl::MemManager::getHandleMEM2();
     mArcFile = CDeviceFile::readFile(
-        (u32)handle, "menu/jp/ArtsList.arc", this, 0, 0);
+        handle, "menu/jp/ArtsList.arc", this, 0, 0);
     mScrollBar.loadLayoutArc();
     mArtsInfo.LoadFiles();
     mSysWin.loadSystemArc();
@@ -1759,7 +1751,7 @@ void CArtsList::confirm() {
                 mPcSelect.getPcId(mPcSelect.mIndex) == 1) {
                 id = ARTS_MESSAGE_SECOND_PALETTE;
             } else {
-                id = (u8)mTable.getLevel(key) == 7 ? ARTS_MESSAGE_CAPPED_7 : ARTS_MESSAGE_CAPPED_4;
+                id = mTable.getLevel(key) == 7 ? ARTS_MESSAGE_CAPPED_7 : ARTS_MESSAGE_CAPPED_4;
             }
             char* name = getBattleText(id);
             mSysWin.setKindContent(name, 0);
@@ -1791,7 +1783,7 @@ void CArtsList::confirm() {
             mPcSelect.getPcId(mPcSelect.mIndex) == 1) {
             id = ARTS_MESSAGE_SECOND_PALETTE;
         } else {
-            id = (u8)mTable.getLevel(-1) == 7 ? ARTS_MESSAGE_CAPPED_7 : ARTS_MESSAGE_CAPPED_4;
+            id = mTable.getLevel(-1) == 7 ? ARTS_MESSAGE_CAPPED_7 : ARTS_MESSAGE_CAPPED_4;
         }
         char* name = getBattleText(id);
         mSysWin.setKindContent(name, 0);
@@ -2114,7 +2106,7 @@ void CArtsList::refreshArtsInfo() {
 
 bool CArtsList::OnFileEvent(CEventFile* pEventFile) {
     if (mArcFile == pEventFile->mFileHandle) {
-    mMemRegion.createRegion((int)mtl::MemManager::getHandleMEM2(), 0x16000,
+    mMemRegion.createRegion(mtl::MemManager::getHandleMEM2(), 0x16000,
                             "CArtsList", 0);
     CLayoutRegionScope regionGuard(&mMemRegion);
     u8* fileData = mArcFile->mData;

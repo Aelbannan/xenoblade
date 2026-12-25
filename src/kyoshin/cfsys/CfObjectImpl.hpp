@@ -41,7 +41,7 @@ public:
     CfObjectImplMove() : mDriver(0), mActor(0), mLinkEff(0) {}
     virtual ~CfObjectImplMove() {}
 
-    // IActParamEvent overrides (+0x10..+0x28).
+    // IActParamEvent overrides.
     virtual void onBattleEntry(CActParamAnim* src);
     virtual void driveRequest(CActParamAnim* src, const CfMoveParam* param);
     virtual void dispatchRequest(CActParamAnim* src, const CfMoveReqParam* param);
@@ -180,7 +180,7 @@ public:
 
     // name-guess: non-virtual helpers.
     void dispatchBattleSub();
-    void toggleTargetSel();
+    void hideOtherNpcs();
     int stepPartyTalk(int battleId, int slot);
     int advanceBattleStep(int a, int b);
     void updateTboxOpening();

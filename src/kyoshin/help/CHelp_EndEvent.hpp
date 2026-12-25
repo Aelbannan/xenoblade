@@ -15,8 +15,7 @@ public:
     const char* mEventName; // 0x10 (mFlag at 0xC from CHelpSwitch) - name-guess: event name matched against gmEventName in isTriggered(); NULL matches on the gmGameFlags bit alone
 };
 
-// TIPS variant: same trigger, but dispatchHelp only shows a notice and does not open the tutorial. All virtuals are inline, so the vtable is emitted (weak) by
-// CHelpManager.o, the TU that constructs it.
+// The same condition, but only a notice is shown and not the tutorial.
 class CHelp_EndEventTIPS : public CHelp_EndEvent {
 public:
     CHelp_EndEventTIPS(u32 seenFlag, u32 tutorialId, const char* eventName) : CHelp_EndEvent(seenFlag, tutorialId, eventName) {}

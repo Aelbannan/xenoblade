@@ -1969,7 +1969,7 @@ config.libs = [
             Object(Matching, "monolib/src/scn/CWalkerSet.cpp"),
             Object(Matching, "monolib/src/scn/CWalkerPool.cpp"),
             Object(Matching, "monolib/src/scn/CWalker.cpp"),
-            Object(NonMatching, "monolib/src/scn/CWalkGraph.cpp"),
+            Object(Matching, "monolib/src/scn/CWalkGraph.cpp"),
             Object(Matching, "monolib/src/scn/CScnItemCameraNw4r.cpp"),
             Object(Matching, "monolib/src/scn/CScnItemId.cpp"),
             Object(Matching, "monolib/src/scn/CScnItemLight.cpp"),

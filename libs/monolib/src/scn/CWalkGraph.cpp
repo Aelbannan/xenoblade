@@ -205,8 +205,8 @@ s32 CWalkGraph::resolveNodeAtPos(s32* outValue, s32* outNode, s32 value, s32 idx
     }
 
     s32 found = -1;
-    u16 count = edges[node.edgeOffset];
-    const u16* p = &edges[node.edgeOffset + 1];
+    u16 count = getEdge(node.edgeOffset);
+    const u16* p = &getEdge(node.edgeOffset + 1);
     for (s32 k = 0; k < count; k++, p++) {
         const ScnWalkNode& next = nodes[*p];
         if (!isNodeUsable(&next))
@@ -272,9 +272,8 @@ s32 CWalkGraph::buildCandidateList(u16* out, s32 a, s32 b, s32 mode)
     u16* other;
     u32 bit;
     const ScnNodeRef& region = nodeRefs[a];
-    const u16* p = &edges[region.linkList];
-    u16 count = *p;
-    const u16* list = p + 1;
+    const u16 count = getEdge(region.getLinkList());
+    const u16* list = &getEdge(region.getLinkList()) + 1;
     if (nodes[b].reserved8 & 1) {
         // the side group of the link that reaches `b`
         s32 group;
@@ -315,8 +314,8 @@ s32 CWalkGraph::buildCandidateList(u16* out, s32 a, s32 b, s32 mode)
         frontierCount = 0;
         for (s32 i = 0; i < n; i++) {
             const ScnWalkNode& from = nodes[*fr];
-            u16 ecnt = edges[from.edgeOffset];
-            const u16* ep = &edges[from.edgeOffset + 1];
+            u16 ecnt = getEdge(from.edgeOffset);
+            const u16* ep = &getEdge(from.edgeOffset + 1);
             for (s32 k = 0; k < ecnt; k++, ep++) {
                 id = *ep;
                 s32 c = id - region.nodeBase;
@@ -381,8 +380,8 @@ bool CWalkGraph::scanNeighbors(const ScnWalkNode* info,
         if (f8 & 2) {
             // a closed node: the first neighbour other than `value` decides,
             // by the height step between the two against the slot's limit
-            u16 count = edges[info->edgeOffset];
-            const u16* p = &edges[info->edgeOffset + 1];
+            u16 count = getEdge(info->edgeOffset);
+            const u16* p = &getEdge(info->edgeOffset + 1);
             for (s32 k = 0; k < count; k++, p++) {
                 u16 n = *p;
                 if (n == value)
@@ -456,8 +455,8 @@ s32 CWalkGraph::expandWalkPath(u16* out, s32 seed, s32 depth)
             for (s32 axis = 0; axis < 2; axis++) {
                 const ScnNodeRef& region = nodeRefs[rec.coord[axis]];
                 s32 grp = rec.grp[axis];
-                u16 linkCount = edges[region.linkList];
-                const u16* p = &edges[region.linkList + 1];
+                u16 linkCount = getEdge(region.getLinkList());
+                const u16* p = &getEdge(region.getLinkList() + 1);
                 for (s32 k = 0; k < linkCount; k++, p++) {
                     const u16& id = *p;
                     if (id == link)
@@ -650,8 +649,8 @@ s32 CWalkGraph::floodFillWalkTable(u16* out, s32 count1, s32 count2)
             for (s32 axis = 0; axis < 2; axis++) {
                 s32 grp = rec.grp[axis];
                 const ScnNodeRef& region = nodeRefs[rec.coord[axis]];
-                u16 linkCount = edges[region.linkList];
-                const u16* p = &edges[region.linkList + 1];
+                u16 linkCount = getEdge(region.getLinkList());
+                const u16* p = &getEdge(region.getLinkList() + 1);
                 for (s32 k = 0; k < linkCount; k++, p++) {
                     const u16& id = *p;
                     const ScnWalkLink& link = links[id];
@@ -734,8 +733,8 @@ s32 CWalkGraph::seedPathTable(u16* out, u16* dist,
     for (s32 i = end - 2; i >= 0; i--) {
         const ScnWalkNode& node = nodes[back];
         u32 d = dist[back];
-        u16 count = edges[node.edgeOffset];
-        const u16* p = &edges[node.edgeOffset + 1];
+        u16 count = getEdge(node.edgeOffset);
+        const u16* p = &getEdge(node.edgeOffset + 1);
         for (s32 k = 0; k < count; k++, p++) {
             if (bits[*p >> 5] & (1 << (*p & 31))) {
                 if (dist[*p] < d) {
@@ -750,8 +749,8 @@ s32 CWalkGraph::seedPathTable(u16* out, u16* dist,
     for (s32 i = 1; i < depth; i++) {
         const ScnWalkNode& node = nodes[fwd];
         u32 d = dist[fwd];
-        u16 count = edges[node.edgeOffset];
-        const u16* p = &edges[node.edgeOffset + 1];
+        u16 count = getEdge(node.edgeOffset);
+        const u16* p = &getEdge(node.edgeOffset + 1);
         for (s32 k = 0; k < count; k++, p++) {
             if (bits[*p >> 5] & (1 << (*p & 31))) {
                 if (dist[*p] < d && dist[*p] >= 10000) {
@@ -776,8 +775,8 @@ void CWalkGraph::stepToBestNeighbor(u16* out, const u16* weights,
     for (s32 i = 0; i < count; out++, i++) {
         s32 base = info.nodeBase;
         const u16 w = weights[start - base];
-        u16 cnt = edges[nodes[start].edgeOffset];
-        const u16* p = &edges[nodes[start].edgeOffset + 1];
+        u16 cnt = getEdge(nodes[start].edgeOffset);
+        const u16* p = &getEdge(nodes[start].edgeOffset + 1);
         for (s32 k = 0; k < cnt; k++, p++) {
             s32 d = *p - base;
             if (d >= 0 && d < info.nodeCount && (bits[d >> 5] & (1 << (d & 31))) && weights[d] < w) {
@@ -832,8 +831,8 @@ s32 CWalkGraph::findPathBfs(u16* outFound, u16* outBuf, s32 limit, s32 key, s32 
         frontierCount = 0;
         for (s32 i = 0; i < n; i++) {
             const ScnWalkNode& from = nodes[*fr];
-            u16 ecnt = edges[from.edgeOffset];
-            const u16* ep = &edges[from.edgeOffset + 1];
+            u16 ecnt = getEdge(from.edgeOffset);
+            const u16* ep = &getEdge(from.edgeOffset + 1);
             for (s32 k = 0; k < ecnt; k++, ep++) {
                 s32 c = *ep - region.nodeBase;
                 if (c < 0 || c >= region.nodeCount)
@@ -906,8 +905,8 @@ s32 CWalkGraph::findPathBidirectional(u16* outPath, u16* outAux, s32 limit, s32 
         for (s32 j = 0; j < count; j++) {
             const ScnWalkNode& node = nodes[cur[j]];
             s32 d = dist[cur[j]] + 1;
-            u16 edgeCount = edges[node.edgeOffset];
-            const u16* p = &edges[node.edgeOffset + 1];
+            u16 edgeCount = getEdge(node.edgeOffset);
+            const u16* p = &getEdge(node.edgeOffset + 1);
             if (d >= 10000) {
                 // backward front: meets nodes below 10000
                 for (s32 k = 0; k < edgeCount; k++, p++) {
@@ -1019,8 +1018,8 @@ bool CWalkGraph::testPortalCrossing(const CVec3* position, s32 start,
             CVec3 curMax;
             CVec3 curMin;
             setWalkRect(curMin, curMax, cur);
-            u16 count = edges[cur.edgeOffset];
-            const u16* p = &edges[cur.edgeOffset + 1];
+            u16 count = getEdge(cur.edgeOffset);
+            const u16* p = &getEdge(cur.edgeOffset + 1);
             for (s32 k = 0; k < count; k++, p++) {
                 const ScnWalkNode& next = nodes[*p];
                 CVec3 portalMax;
@@ -1137,8 +1136,8 @@ bool CWalkGraph::testPortalCrossing(const CVec3* position, s32 start,
 
 // hasNeighbor -- node `value` is in the link list of node `nodeIndex`.
 s32 CWalkGraph::hasNeighbor(u32 nodeIndex, s32 value) {
-    s32 count = edges[nodes[nodeIndex].edgeOffset];
-    const u16* p = &edges[nodes[nodeIndex].edgeOffset + 1];
+    s32 count = getEdge(nodes[nodeIndex].edgeOffset);
+    const u16* p = &getEdge(nodes[nodeIndex].edgeOffset + 1);
     for (s32 k = 0; k < count; k++, p++) {
         if (value == *p)
             return 1;
@@ -1334,8 +1333,8 @@ s32 CWalkGraph::searchWalkGraph(s32 startNode) {
         frontierCount = 0;
         for (s32 i = 0; i < n; i++) {
             const ScnWalkNode& from = nodes[*fr];
-            u16 count = edges[from.edgeOffset];
-            const u16* p = &edges[from.edgeOffset + 1];
+            u16 count = getEdge(from.edgeOffset);
+            const u16* p = &getEdge(from.edgeOffset + 1);
             for (s32 k = 0; k < count; k++, p++) {
                 if (bits[*p >> 5] & (1 << (*p & 31)))
                     continue;
@@ -1402,8 +1401,8 @@ s32 CWalkGraph::stepWalker(s32 idx) {
         CVec3 curMax;
         CVec3 curMin;
         setWalkRect(curMin, curMax, cur);
-        u16 count = edges[cur.edgeOffset];
-        const u16* p = &edges[cur.edgeOffset + 1];
+        u16 count = getEdge(cur.edgeOffset);
+        const u16* p = &getEdge(cur.edgeOffset + 1);
         for (s32 k = 0; k < count; k++, p++) {
             const ScnWalkNode& next = nodes[*p];
             if (next.reserved8 & 2)

@@ -11,6 +11,8 @@ struct ScnNodeRef {
     u32 linkList;   // 0x04 edge-pool index of the region's link list
     s16 q0;         // 0x08 quantized origin x (GQR5)
     s16 q1;         // 0x0A quantized origin z (GQR5)
+
+    u32 getLinkList() const { return linkList; } // name-guess
 };
 
 // Walk-graph node pool entry (stride 0x10).
@@ -124,6 +126,9 @@ public:
     u16* tableCursor;   // 0x98 link-id lists behind them (name-guess)
     ScnWalkFn callback; // 0x9C walker step callback
 
+    // entry `index` of the edge pool; a list starts with its count (name-guess)
+    u16& getEdge(u32 index) { return edges[index]; }
+
     void init(WalkSpawnDesc* desc);
     s32 findNodeContaining(const ml::CVec3* pos);
     s32 findClosestNeighbor(const ml::CVec3* pos, s32 index, f32 clearance);
@@ -142,8 +147,8 @@ public:
     }
     // node `id` is in the link list of `node` (name-guess)
     bool isLinked(const ScnWalkNode& node, s32 id) {
-        u16 count = edges[node.edgeOffset];
-        const u16* p = &edges[node.edgeOffset + 1];
+        u16 count = getEdge(node.edgeOffset);
+        const u16* p = &getEdge(node.edgeOffset + 1);
         for (s32 k = 0; k < count; k++, p++) {
             if (id == *p)
                 return true;

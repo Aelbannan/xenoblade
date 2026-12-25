@@ -8697,3 +8697,10 @@ anchors CfObjectActor_PoolAnchor and CfObjectImplMove_PoolFour.
 - Names: 77 functions and globals after what they do, enums for the flags of `CTaskGame` and `CGimmickGlobal`. All guesses are marked at the declaration.
 - `CWalkGraph::buildCandidateList` stays at 4 rows. A form with 0 exists and is not taken: the edge pool as a one-pointer class, read through an accessor that returns it by const reference. Only two other functions read the link list of a region (`expandWalkPath`, `floodFillWalkTable`), and with the same accessors both lose their match (8 to 12 rows).
 - `CMenuSymbolMark::addMarkerRowMarks` stays at 42 rows. A form with 10 exists (`object` and `questFP` declared before `row`, a local for the position), not taken: only the registers speak for that order.
+
+### Batch 155: CWalkGraph finished
+- `CWalkGraph::buildCandidateList` is exact. The link lists are read through two accessors, `ScnNodeRef::getLinkList()` and `CWalkGraph::getEdge(index)`; `edges` stays a plain `u16*`, there is no pointer class.
+- Why this is taken although two earlier exact forms were refused: `expandWalkPath` and `floodFillWalkTable`, which contradicted those forms, stay exact with these accessors, and so does every other reader of a list in the file. `findNodeContaining` keeps the direct access: it takes the base of the lists of the kd-tree, not a list with a count.
+- This replaces the entry of batch 154 on this function.
+- What stays a guess: the names, and `const` on the local `count` (needed here, absent in the other readers).
+- Cause: the result of the first accessor is copied into the parameter of the second. The two sums are different for the first round of common subexpression elimination and equal for the second.

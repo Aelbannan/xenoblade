@@ -29,7 +29,7 @@ CMenuKizunaTalkList::CMenuKizunaTalkList(CScn* scene)
 CMenuKizunaTalkList::~CMenuKizunaTalkList() {}
 
 void CMenuKizunaTalkList::Init() {
-    cf::CfGameManager::setPresentationFlag(1);
+    cf::CfGameManager::setTimeStop(1);
 
     mBgTex = CBgTex(0);
 
@@ -56,7 +56,7 @@ void CMenuKizunaTalkList::Term() {
     mKizunaTalkList.teardownTalkList();
 
     sInstance = nullptr;
-    cf::CfGameManager::setPresentationFlag(0);
+    cf::CfGameManager::setTimeStop(0);
 }
 
 // Runs the list; the cancel button closes it.

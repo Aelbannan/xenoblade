@@ -32,7 +32,7 @@ CMenuPlayAward::CMenuPlayAward(CScn* scene)
 CMenuPlayAward::~CMenuPlayAward() {}
 
 void CMenuPlayAward::Init() {
-    cf::CfGameManager::setPresentationFlag(1);
+    cf::CfGameManager::setTimeStop(1);
 
     mBgTex = CBgTex(0);
     mBgTex.load();
@@ -56,7 +56,7 @@ void CMenuPlayAward::Term() {
     mPlayAwardList.ReleaseList();
 
     sInstance = nullptr;
-    cf::CfGameManager::setPresentationFlag(0);
+    cf::CfGameManager::setTimeStop(0);
 }
 
 void CMenuPlayAward::Move() {

@@ -379,7 +379,7 @@ void setLodColorFactor(s32 value) {
     sAmbientAlphaScale = 0.003921569f * (f32)value;
 }
 
-void LOD::LODBillboard::setLodDepthScale(s16 value) {
+void LOD::LODBillboard::setAmbientScale(s16 value) {
     s16 local = value;
     OSs16tof32(&local, &sAmbientIntensityScale);
 }

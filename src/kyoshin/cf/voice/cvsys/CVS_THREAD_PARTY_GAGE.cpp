@@ -18,7 +18,7 @@ namespace cf {
 // voice-event handler.
 CVS_THREAD_PARTY_GAGE* CVS_THREAD_PARTY_GAGE::create(int owner1, int owner2) {
     if (owner1 <= owner2) return NULL;
-    if (countIdleVoices(NULL) < 2) return NULL;
+    if (countLivingMembers(NULL) < 2) return NULL;
 
     int level;
     if (owner1 >= 0x12c) {
@@ -31,8 +31,8 @@ CVS_THREAD_PARTY_GAGE* CVS_THREAD_PARTY_GAGE::create(int owner1, int owner2) {
         return NULL;
     }
 
-    cf::CfObjectActor* member = pickIdleVoice(0);
-    cf::CfObjectActor* gauge = pickIdleVoice(member);
+    cf::CfObjectActor* member = pickLivingMember(0);
+    cf::CfObjectActor* gauge = pickLivingMember(member);
     if (member == NULL) return NULL;
     if (CCharVoiceMan::dispatchById(0x8c, 1) == NULL) return NULL;
 
@@ -48,7 +48,7 @@ CVS_THREAD_PARTY_GAGE* CVS_THREAD_PARTY_GAGE::create(int owner1, int owner2) {
 
 // Advance/play function.  Copies init data into the base fields, then if the
 // party-member handle is present and idle, plays a threshold-dependent voice;
-// otherwise fires the playback-start virtual (blank1).
+// otherwise ends the thread.
 void CVS_THREAD_PARTY_GAGE::advanceA() {
     mState = static_cast<State>(
         &CVS_THREAD_PARTY_GAGE::advanceB);
@@ -72,7 +72,7 @@ void CVS_THREAD_PARTY_GAGE::advanceA() {
         cf::CfObjectMove* voicePtr = this->partyMember;
         if (tryRequestVoice(voicePtr, voiceId) != 0) return;
     }
-    this->PlayThreadVoice();
+    this->EndThread();
 }
 
 // Picks the voice by the party gauge.
@@ -113,12 +113,12 @@ void CVS_THREAD_PARTY_GAGE::advanceB() {
             if (tryRequestVoice(this->gaugeData, voiceId) != 0) return;
         }
     }
-    this->PlayThreadVoice();
+    this->EndThread();
 }
 
 void CVS_THREAD_PARTY_GAGE::notifyDone() {
     if (isThreadVoiceActive() == 0) {
-        PlayThreadVoice();
+        EndThread();
     }
 }
 

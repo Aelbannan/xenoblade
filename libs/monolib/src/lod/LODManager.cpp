@@ -1844,7 +1844,7 @@ void LOD::LODG3dMgr::teardownSubEntries(LOD::LODMemMan* sub) {
     do {
         if (mChildren[i].mBlock != 0) {
             if (!(mChildren[i].mFlags & 1)) {
-                LOD::LODMemMan::delegateMergeToSub(sub, mChildren[i].mBlock);
+                LOD::LODMemMan::freeBlock(sub, mChildren[i].mBlock);
                 mChildren[i].mBlock = 0;
                 mChildren[i].mId = -1;
             }

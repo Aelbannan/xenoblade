@@ -38,6 +38,7 @@
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/cf/CfCamSymbols.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
+#include "kyoshin/cf/CtrlObjectParam.hpp"
 
 namespace cf{
     CCharVoiceMan::CCharVoiceMan(){
@@ -64,7 +65,7 @@ namespace cf{
 
     CCharVoiceMan::~CCharVoiceMan(){
         CfObjectManager* classPtr = getInstance();
-        classPtr->unlinkFactoryById(this);
+        classPtr->unlinkFactory(this);
     }
 }
 
@@ -88,7 +89,7 @@ inline void cf::CCharVoiceMan::flushNodes() {
     cf::CVS_THREAD* node = mNodeHead;
     while (node != 0) {
         if (node->isActive())
-            node->PlayThreadVoice();
+            node->EndThread();
         node = node->mNext;
     }
     mNodeHead = 0;
@@ -148,7 +149,7 @@ static inline bool addVoiceThread(cf::CVS_THREAD* node) {
 inline void cf::CCharVoiceMan::updateAutoTalk() {
     if (mAutoTalkPending == 0)
         return;
-    cf::CfObjectActor* src = findIdleVoiceById(1);
+    cf::CfObjectActor* src = findLivingMember(1);
     cf::CfObjectActor* player = getPlayerActor(0);
     if (src != 0 && player != 0) {
         if (src->hasActorStatus(6) == 0)
@@ -222,7 +223,7 @@ void cf::CCharVoiceMan::tick(){
         if (icount <= 0) {
             iresult = 0;
         } else {
-            int n = collectIdleVoices(arr2, 3, 0);
+            int n = collectLivingMembers(arr2, 3, 0);
             if (n <= 1) {
                 iresult = 0;
             } else {
@@ -313,7 +314,7 @@ void cf::CCharVoiceMan::checkAutoTalk(cf::CfObjectActor* actor) {
     cf::CCharVoiceMan* m = spCharVoiceMan;
     if (!(actor->mKindFlags & cf::CfObject::KIND_PC))
         return;
-    if (actor->mDataIndex != 1)
+    if (actor->mDataIndex != cf::CHARA_SHULK)
         return;
     int v = actor->mTarget[0]->mInput->mActionNo;
     if (v < 0x10)
@@ -333,7 +334,7 @@ void cf::CCharVoiceMan::hookBattleSlotVoice(cf::CfObjectActor* a, cf::CfObjectAc
     cf::CCharVoiceMan* m = spCharVoiceMan;
     cf::CVisionSub* bs = cf::CBattleManager::getInstance()->getActiveVision();
     if (bs != 0) {
-        if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_VISION_EVENT) == 0) {
+        if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT) == 0) {
             if (a != 0 && b != 0) {
                 u32 af = a->mObjectId;
                 u32 bf = b->mObjectId;
@@ -368,10 +369,10 @@ int cf::CfObjectActor::tryPlayCharVoice() {
         return 0;
     if (this->isDead() != 0)
         return 0;
-    if (this->mDataIndex != 1)
+    if (this->mDataIndex != cf::CHARA_SHULK)
         return 0;
     // Only while the status 0xCF or 0xD0 is active.
-    if (this->isStatusActive(0xcf) == 0 && this->isStatusActive(0xd0) == 0)
+    if (this->isStatusActive(cf::BATTLE_STATUS_PIERCE_ARMOUR) == 0 && this->isStatusActive(cf::BATTLE_STATUS_PIERCE_ALL_ARMOUR) == 0)
         return 0;
     u32 moveRes = this->getTargetId();
     cf::CfObjectActor* target = getObjectActor(findObjectById((BOOL)moveRes));
@@ -754,7 +755,7 @@ int cf::CCharVoiceMan::dispatchById(int a, int b) {
                     if (b == 1)
                         return 0;
                     if (b == 0)
-                        node->PlayThreadVoice();
+                        node->EndThread();
                 }
             }
             node = node->mNext;
@@ -764,7 +765,7 @@ int cf::CCharVoiceMan::dispatchById(int a, int b) {
         while (node != 0) {
             if (node->isActive()) {
                 if (a < node->GetPriority())
-                    node->PlayThreadVoice();
+                    node->EndThread();
             }
             node = node->mNext;
         }
@@ -819,7 +820,7 @@ void cf::CCharVoiceMan::playNodeById(u32 arg) {
         return;
     cf::CVS_THREAD* node = FindVoiceNodeById(arg);
     if (node != 0)
-        node->PlayThreadVoice();
+        node->EndThread();
 }
 int cf::CCharVoiceMan::forwardNodeCall(u32 nodeId, cf::CfObjectMove* voice, int flag) {
     cf::CVS_THREAD* node = FindVoiceNodeById(nodeId);
@@ -874,7 +875,7 @@ int cf::CCharVoiceMan::checkBattleGauge() {
     cf::CfObjectActor** it;
     int cnt;
     int i;
-    if ((cnt = collectIdleVoices(arr, 3, 0)) <= 1)
+    if ((cnt = collectLivingMembers(arr, 3, 0)) <= 1)
         return 0;
     float limit = 0.5f;
     for (it = arr, i = 0; i < cnt; i++) {

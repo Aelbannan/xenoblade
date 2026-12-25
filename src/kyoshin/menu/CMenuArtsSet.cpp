@@ -25,7 +25,7 @@
 CMenuArtsSet::~CMenuArtsSet() {}
 
 void CMenuArtsSet::Init() {
-    cf::CfGameManager::setPresentationFlag(1);
+    cf::CfGameManager::setTimeStop(1);
 
     mBgTex = CBgTex(0);
     mBgTex.load();
@@ -47,7 +47,7 @@ void CMenuArtsSet::Term() {
     mTitleAHelp.teardown();
     mList.teardown();
     sInstance = nullptr;
-    cf::CfGameManager::setPresentationFlag(0);
+    cf::CfGameManager::setTimeStop(0);
 }
 
 void CMenuArtsSet::Move() {

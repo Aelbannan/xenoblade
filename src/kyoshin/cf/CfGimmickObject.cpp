@@ -182,7 +182,7 @@ cf::CfGimmickObject::CfGimmickObject(s32 row, CfGimmickObject** tail, int count,
     // Active-mode seeding: reset the step machine, and when either high mode
     // bit is set force mode 3 and clear the working state.
     int stepInit = 1;
-    mStep = 0;
+    mStep = STEP_1;
     mEneIdIndex = 0;
     mEffectFadeTimer = 0.0f;
     if ((mCt & 0xC0) != 0) {
@@ -208,7 +208,7 @@ cf::CfGimmickObject::CfGimmickObject(s32 row, CfGimmickObject** tail, int count,
         if (CfGimmick::isFlagSet(mRowId) != 0 &&
             waitStep1() != 0 && waitStep2() != 0) {
             applyStepResults(0, 3);
-            mStep = 3;
+            mStep = STEP_4;
         }
     } else if (mCt == 3) {
         mStateFlags |= 0x200;
@@ -233,7 +233,7 @@ cf::CfGimmickObject::CfGimmickObject(s32 row, CfGimmickObject** tail, int count,
             if (uniq != 0 && stepInit != 0)
                 applyStepResults(0, 5);
             else
-                mStep = 6;
+                mStep = STEP_FINISHED;
         }
     }
 
@@ -262,7 +262,7 @@ cf::CfGimmickObject::~CfGimmickObject() {
 
 // Runs the steps: waits for the current one, runs it, and goes on until one has to wait.
 void cf::CfGimmickObject::update() {
-    while (mStep < 6) {
+    while (mStep < STEP_FINISHED) {
         if (isFlag(0x80000))
             setFlag(0x40000);
         if (!isFlag(0x400)) {
@@ -291,16 +291,16 @@ void cf::CfGimmickObject::scriptStop() {
 }
 
 void cf::CfGimmickObject::scriptFinish() {
-    mStep = 6;
+    mStep = STEP_FINISHED;
     mStateFlags = 0;
 }
 
 // Puts everything into the state it has after the steps `first` to `end` - 1, without playing them.
 void cf::CfGimmickObject::applyStepResults(int first, int end) {
     if (this->mCt == 1)
-        this->mStep = 0;
+        this->mStep = STEP_1;
     else
-        this->mStep = 6;
+        this->mStep = STEP_FINISHED;
     this->mStateFlags &= ~0x400u;
 
     if (this->mStep3ClearType == 9) {
@@ -522,8 +522,8 @@ void cf::CfGimmickObject::startLodTimer(u8 lod, int forward) {
     if ((this->mStateFlags & 0x10000000) == 0) {
         if ((this->mRectype & 0x20) == 0)
             return;
-        if (this->mStep != 2) {
-            if (this->mStep != 3)
+        if (this->mStep != STEP_3) {
+            if (this->mStep != STEP_4)
                 return;
         }
     }
@@ -1220,14 +1220,14 @@ int cf::CfGimmickObject::waitStep2() {
 // Step 3: until the player uses the gimmick; back to an earlier step when its conditions no longer hold.
 int cf::CfGimmickObject::waitStep3() {
     if (isPcLocked() != 0) {
-        mStep = 1;
+        mStep = STEP_2;
         return 0;
     }
     if (mCt == 1) {
         if (mStoryMax != 0) {
             u32 seq = cf::CfGameManager::getStoryProgress();
             if (mStoryMin > seq || seq > mStoryMax) {
-                mStep = 0;
+                mStep = STEP_1;
                 return 0;
             }
         }
@@ -1236,7 +1236,7 @@ int cf::CfGimmickObject::waitStep3() {
             if (area->mStoryMax != 0) {
                 u32 seq = cf::CfGameManager::getStoryProgress();
                 if (area->mStoryMin > seq || seq > area->mStoryMax) {
-                    mStep = 0;
+                    mStep = STEP_1;
                     return 0;
                 }
             }
@@ -1449,11 +1449,11 @@ int cf::CfGimmickObject::runStep1And2() {
         clrFlag(0x08000000);
         mStep--;
         if (mStep < 0)
-            mStep = 0;
+            mStep = STEP_1;
     } else {
         mStep++;
-        if (mStep > 6)
-            mStep = 6;
+        if (mStep > STEP_FINISHED)
+            mStep = STEP_FINISHED;
     }
     clrFlag(0x400);
     return 1;
@@ -1483,11 +1483,11 @@ int cf::CfGimmickObject::runStep3() {
         clrFlag(0x08000000);
         mStep--;
         if (mStep < 0)
-            mStep = 0;
+            mStep = STEP_1;
     } else {
         mStep++;
-        if (mStep > 6)
-            mStep = 6;
+        if (mStep > STEP_FINISHED)
+            mStep = STEP_FINISHED;
     }
     clrFlag(0x400);
     return 1;
@@ -1536,11 +1536,11 @@ int cf::CfGimmickObject::runStep4() {
         clrFlag(0x08000000);
         mStep--;
         if (mStep < 0)
-            mStep = 0;
+            mStep = STEP_1;
     } else {
         mStep++;
-        if (mStep > 6)
-            mStep = 6;
+        if (mStep > STEP_FINISHED)
+            mStep = STEP_FINISHED;
     }
     clrFlag(0x02000480);
     return 1;
@@ -1576,22 +1576,22 @@ int cf::CfGimmickObject::runStep5() {
             clrFlag(0x08000000);
             mStep--;
             if (mStep < 0)
-                mStep = 0;
+                mStep = STEP_1;
         } else {
             mStep++;
-            if (mStep > 6)
-                mStep = 6;
+            if (mStep > STEP_FINISHED)
+                mStep = STEP_FINISHED;
         }
         result = 1;
     } else if (mCt == 1) {
         if (mVisible & 0x80)
-            mStep = 2;
+            mStep = STEP_3;
         else
-            mStep = 0;
+            mStep = STEP_1;
         if (isFlag(0x800) && mStep3EneSkip == 1)
             respawnStep3Enemies();
     } else {
-        mStep = 6;
+        mStep = STEP_FINISHED;
     }
     clrFlag(0x18600);
     return result;
@@ -1601,9 +1601,9 @@ int cf::CfGimmickObject::runStep5() {
 int cf::CfGimmickObject::runNext() {
     if (mCt == 1) {
         if (mVisible & 0x80)
-            mStep = 2;
+            mStep = STEP_3;
         else
-            mStep = 0;
+            mStep = STEP_1;
         if (mStateFlags & 0x1000) {
             for (int i = 0; i < 3; i++) {
                 u16 id = mStep5EneIds[i];
@@ -1614,7 +1614,7 @@ int cf::CfGimmickObject::runNext() {
         if ((mStateFlags & 0x800) && mStep3EneSkip == 1)
             respawnStep3Enemies();
     } else {
-        mStep = 6;
+        mStep = STEP_FINISHED;
     }
     mStateFlags &= ~0x80000400;
     return 0;

@@ -17,14 +17,14 @@
 #include "kyoshin/cf/voice/cvsys/CVS_THREAD.hpp"
 
 // name-guess: takes all marks away.
-void CErrMesSub::clearSubIfActive() {
+void CViewBlockers::release() {
     if (isActive != 0) {
-        clearAllLists();
+        clearMarks();
     }
 }
 
 // With `flag` marks what hides the target of the player, else takes the marks away.
-void CErrMesSub::update(int flag) {
+void CViewBlockers::update(int flag) {
     if (flag != 0) {
         CScnItemCamera* camera = cf::CfRes::getScene()->findCamera(-1);
         cf::CfObjectActor* p1 = getObjectActor(cf::CfGameManager::getPlayer(0));
@@ -46,13 +46,13 @@ void CErrMesSub::update(int flag) {
             }
         }
         if (p1 != 0 && candidate != 0) {
-            playVoice(p1, candidate, camera);
+            markBlockers(p1, candidate, camera);
         } else {
-            clearAllLists();
+            clearMarks();
         }
     } else {
         if (isActive != 0) {
-            clearAllLists();
+            clearMarks();
         }
     }
 }
@@ -81,8 +81,8 @@ static inline bool isBlockingView(const ml::CVec3& eye, const ml::CVec3& target,
 }
 
 // name-guess, stripped: height and radius of the capsule that stands for a party member and for a treasure box.
-// playVoice has all four inlined and the linker dropped the functions themselves. Evidence: retail's constants
-// 1.75 0.75 0.1 1.0 stand in this order before the 0.0 of playVoice, whose own code would put 0.75 first and 0.0
+// markBlockers has all four inlined and the linker dropped the functions themselves. Evidence: retail's constants
+// 1.75 0.75 0.1 1.0 stand in this order before the 0.0 of markBlockers, whose own code would put 0.75 first and 0.0
 // third. That they were functions, and four of them, is a guess.
 f32 getPcBodyHeight() {
     return 1.75f;
@@ -102,7 +102,7 @@ f32 getTboxBodyRadius() {
 
 // Marks the party members, enemies and other objects between the camera and the target, but never the player or the
 // target.
-void CErrMesSub::playVoice(cf::CfObjectActor* player, cf::CfObjectActor* candidate,
+void CViewBlockers::markBlockers(cf::CfObjectActor* player, cf::CfObjectActor* candidate,
                            CScnItemCamera* camera) {
     ml::CVec3 eye = camera->mTransform.mPrevPos;
     ml::CVec3 target = *candidate->getPosVector();
@@ -138,7 +138,7 @@ void CErrMesSub::playVoice(cf::CfObjectActor* player, cf::CfObjectActor* candida
 }
 
 // Takes the marks from all party members, objects and enemies.
-void CErrMesSub::clearAllLists() {
+void CViewBlockers::clearMarks() {
     reslist<cf::CfObject*>* list = getPcObjList();
     for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
         static_cast<cf::CfObjectActor*>(*it)->mBlocksView = 0;

@@ -17,8 +17,8 @@ cf::CCharEffect* cf::CfObjectImplObj::getCharEffect() {
     return &mEffect;
 }
 
-void cf::CfObjectImplObj::pushEventId() {
-    CfObjectImplMove::pushEventId();
+void cf::CfObjectImplObj::addModelCallback() {
+    CfObjectImplMove::addModelCallback();
     mPartsChange.setModel(0, mDriver->mModel);
 }
 

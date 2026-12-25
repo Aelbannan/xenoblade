@@ -160,7 +160,7 @@ void CamShakeList::update() {
 
 // Adds up the active entries and shakes the camera with the sum.
 void CamShakeList::apply(CScnItemCamera* camera) {
-    if (cf::CfGameManager::isSceneLoading()) {
+    if (cf::CfGameManager::isSceneStopped()) {
         return;
     }
 

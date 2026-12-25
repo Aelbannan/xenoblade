@@ -553,7 +553,7 @@ inline bool CActParamData::shouldFire(CActParamTrack* track, float t) {
 inline void CActParamData::fireRequest(CActParamTrack* track, const CfMoveReqParam* rec, int isLeaving) {
     float t = rec->mFrame;
     if (0.0f == t) {
-        t = mOwner->getAttachedAnimRate();
+        t = mOwner->getAttachedAnimLength();
     }
     if (shouldFire(track, t) ||
         ((rec->mFrame == 0 || track->mLeavingFrame < rec->mFrame) && isLeaving != 0)) {
@@ -587,7 +587,7 @@ fireMount:
     if (fireMounts != 0) {
         float t = rec->mFrame;
         if (0.0f == t) {
-            t = mOwner->getAttachedAnimRate();
+            t = mOwner->getAttachedAnimLength();
         }
         if (shouldFireEnd(track, t, 1) && mEvent != NULL) {
             mEvent->onItemMount(mOwner, rec->mArg0, rec->mArg1);
@@ -633,7 +633,7 @@ int CActParamData::fireRegionEvent(CActParamTrack* track, const ActParamEventRec
             mEvent->matchIdSetRegion(mOwner, 0);
             return 1;
         }
-        if (mOwner->callAttachFn(0) || isLeaving != 0) {
+        if (mOwner->isAttachedAnimAtEnd(0) || isLeaving != 0) {
             mEvent->matchIdSetRegion(mOwner, 1);
             return 1;
         }
@@ -641,7 +641,7 @@ int CActParamData::fireRegionEvent(CActParamTrack* track, const ActParamEventRec
         if (isLeaving == 0) {
             float t = rec->mFrame;
             if (0.0f == t) {
-                t = mOwner->getAttachedAnimRate();
+                t = mOwner->getAttachedAnimLength();
             }
             if (shouldFire(track, t)) {
                 mEvent->matchIdSetRegion(mOwner, 0);
@@ -651,7 +651,7 @@ int CActParamData::fireRegionEvent(CActParamTrack* track, const ActParamEventRec
 
         float t = rec->mEndFrame;
         if (0.0f == t) {
-            t = mOwner->getAttachedAnimRate();
+            t = mOwner->getAttachedAnimLength();
         }
         if (shouldFireEnd(track, t, isLeaving)) {
             mEvent->matchIdSetRegion(mOwner, 1);
@@ -701,7 +701,7 @@ void CActParamData::notifyTransition(u32 isOverlay) {
     if (mEvent == 0) {
         return;
     }
-    u32 tick = mOwner->getAnimTick();
+    u32 tick = mOwner->getStartedActionNo();
     mEvent->driveTransition(mOwner, track->mActionId, track->mRec, track->mPrevActionId, tick);
 }
 
@@ -1386,7 +1386,7 @@ int actParamItemMountEvent(u32 when, CActParamData* data, CActParamTrack* track,
     }
     float t = rec->mFrame;
     if (0.0f == t) {
-        t = data->mOwner->getAttachedAnimRate();
+        t = data->mOwner->getAttachedAnimLength();
     }
     if (data->shouldFire(track, t)) {
         if (data->mEvent != 0) {
@@ -1402,7 +1402,7 @@ int actParamBattleEntryEvent(u32 when, CActParamData* data, CActParamTrack* trac
     }
     float t = rec->mFrame;
     if (0.0f == t) {
-        t = data->mOwner->getAttachedAnimRate();
+        t = data->mOwner->getAttachedAnimLength();
     }
     if (data->shouldFire(track, t)) {
         if (data->mEvent != 0) {
@@ -1451,7 +1451,7 @@ int actParamDriveEvent(u32 when, CActParamData* data, CActParamTrack* track, CfM
     }
     float t = rec->mFrame;
     if (0.0f == t) {
-        t = data->mOwner->getAttachedAnimRate();
+        t = data->mOwner->getAttachedAnimLength();
     }
     if (data->shouldFire(track, t)) {
         if (data->mEvent != 0) {
@@ -1482,7 +1482,7 @@ int actParamChangeFlags(u32 when, CActParamData* data, CActParamTrack* track, Ac
     if (track->mRec != 0) {
         float t = rec->mFrame;
         if (0.0f == t) {
-            t = data->mOwner->getAttachedAnimRate();
+            t = data->mOwner->getAttachedAnimLength();
         }
         if (data->shouldFire(track, t)) {
             u8 set = rec->mArg0;
@@ -1515,7 +1515,7 @@ int actParamMoveSoundEvent(u32 when, CActParamData* data, CActParamTrack* track,
     }
     float t = rec->mFrame;
     if (0.0f == t) {
-        t = data->mOwner->getAttachedAnimRate();
+        t = data->mOwner->getAttachedAnimLength();
     }
     if (data->shouldFire(track, t)) {
         if (data->mEvent != 0) {
@@ -1546,11 +1546,11 @@ int actParamTransitionEvent(u32 when, CActParamData* data, CActParamTrack* track
     if (track->mRec != 0) {
         float t = rec->mFrame;
         if (0.0f == t) {
-            t = data->mOwner->getAttachedAnimRate();
+            t = data->mOwner->getAttachedAnimLength();
         }
         if (data->shouldFire(track, t)) {
             data->mEvent->driveTransition(data->mOwner, rec->mMask, track->mRec, track->mActionId,
-                                          data->mOwner->getAnimTick());
+                                          data->mOwner->getStartedActionNo());
         }
     }
     return 0;
@@ -1569,7 +1569,7 @@ int actParamCamShakeEvent(u32 when, CActParamData* data, CActParamTrack* track, 
     if (track->mRec != 0) {
         float t = rec->mFrame;
         if (0.0f == t) {
-            t = data->mOwner->getAttachedAnimRate();
+            t = data->mOwner->getAttachedAnimLength();
         }
         if (data->shouldFire(track, t)) {
             if (data->mEvent != 0) {
@@ -1605,7 +1605,7 @@ int actParamNodeVisibilityEvent(u32 when, CActParamData* data, CActParamTrack* t
     if (track->mRec != 0) {
         float t = rec->mFrame;
         if (0.0f == t) {
-            t = data->mOwner->getAttachedAnimRate();
+            t = data->mOwner->getAttachedAnimLength();
         }
         if (data->shouldFire(track, t)) {
             CScnItemModel* model = data->mOwner->mModel;

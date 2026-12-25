@@ -489,7 +489,7 @@ void CCol6System::showCursor(CCur18& cursor) {
 
 inline void CCol6System::openMessage(char* text) {
     mMessageWin.setKindContent(text, 0);
-    mMessageWin.openPhase1();
+    mMessageWin.open();
     cf::CfSoundMan::playActorSound(1, 0x134, 0, 0, 1.0f);
 }
 
@@ -502,7 +502,7 @@ inline void CCol6System::closeMessageOnButton() {
         } else {
             decide = (pad->mPressedButtonFlags & PAD_INPUT_FLAG_CORE_A) != 0;
         }
-        if (decide != 0) mMessageWin.advancePhase3();
+        if (decide != 0) mMessageWin.close();
     }
 }
 
@@ -839,7 +839,7 @@ void CCol6System::Move() {
         } else {
             mState = STATE_40;
             mMessageWin.setKindContent(BdatTouchStringCell("MNU_col6", "name", 0x80), 0);
-            mMessageWin.openPhase1();
+            mMessageWin.open();
         }
         break;
 
@@ -1253,7 +1253,7 @@ void CCol6System::inputCategory() {
                 mConfirmWin.setKindContent(text, 0);
                 mConfirmWin.setTwoTextValues(yes, no);
                 mConfirmWin.applyKind(0);
-                mConfirmWin.openPhase1();
+                mConfirmWin.open();
                 mCursor.SetVisible(1);
                 mState = STATE_CONFIRM_OPENING;
                 playUISound(3);
@@ -1263,7 +1263,7 @@ void CCol6System::inputCategory() {
         } else {
             mMessageWin.setKindContent(BdatTouchStringCell("MNU_col6", "name", 0xc), 0);
             mMessageWin.applyKind(1);
-            mMessageWin.openPhase1();
+            mMessageWin.open();
             mState = STATE_FULL_MESSAGE;
             playUISound(5);
         }
@@ -1319,13 +1319,13 @@ void CCol6System::inputConfirm() {
     } else if (decide) {
         mState = STATE_CONFIRM_CLOSING;
         mConfirmCursor.SetVisible(0);
-        mConfirmWin.advancePhase3();
+        mConfirmWin.close();
         playUISound(3);
     } else if (cancel) {
         mState = STATE_CONFIRM_CLOSING;
         mConfirmRow = 1;
         mConfirmCursor.SetVisible(0);
-        mConfirmWin.advancePhase3();
+        mConfirmWin.close();
         playUISound(6);
     }
 }
@@ -1334,13 +1334,13 @@ void CCol6System::inputConfirm() {
 static inline void showColonyPart(cf::CfObjectMap* map, int id) {
     CTaskLOD::showLOD(id);
     getScnHandle()->enableVolume(id);
-    map->mMpf.forwardMpfCallB(id);
+    map->mMpf.showPart(id);
 }
 
 static inline void hideColonyPart(cf::CfObjectMap* map, int id) {
     CTaskLOD::hideLOD(id);
     getScnHandle()->disableVolume(id);
-    map->mMpf.forwardMpfCallC(id);
+    map->mMpf.hidePart(id);
 }
 
 // Raises the category under the cursor by a level while the screen is black: points,
@@ -1543,7 +1543,7 @@ void CCol6System::showResult() {
     text.format("%s<n>%s<n>%s +%d<n>%s +%d", category, result, pointsLabel, points, peopleLabel, people);
     mMessageWin.setKindContent(text.mString, 0);
     mMessageWin.applyKind(1);
-    mMessageWin.openPhase1();
+    mMessageWin.open();
     cf::CfSoundMan::playActorSound(1, 0x134, 0, 0, 1.0f);
 }
 

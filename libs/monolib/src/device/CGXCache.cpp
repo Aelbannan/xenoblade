@@ -316,7 +316,7 @@ s16* CGXCache::getSubRectPtr() { return &mSubRect.mPos.x; }
 
 BOOL CGXCache::getAdjustFlag() { return mAdjustProj; }
 
-u32 CGXCache::getWhiteColor(void) { return 0xFFFFFF; }
+u32 CGXCache::getMaxDepth(void) { return 0xFFFFFF; }
 
 void CGXCache::resetGXStateA() {
     resetGXFull();

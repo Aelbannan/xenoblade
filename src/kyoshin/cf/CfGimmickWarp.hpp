@@ -22,6 +22,20 @@ public:
     virtual void update();                             // +0x10
     virtual void updateColliderMatrix();               // +0x20
 
+    // name-guess: values of mState, rows of sStateFuncs.
+    enum State {
+        STATE_TRY_FIRE = 0,
+        STATE_CHECK_TRIGGER = 1,
+        STATE_ARM_WARP = 2,
+        STATE_CHECK_LAUNCH = 3,
+        STATE_GATHER_PARTY = 4,
+        STATE_WAIT_EFFECTS = 5,
+        STATE_DO_WARP = 6,
+        STATE_FINISH_WARP = 7,
+        STATE_CHECK_READY = 8,
+        STATE_CHECK_READY_BOTH = 9
+    };
+
     // Motion states (dispatched through sStateFuncs by mState).
     void tryFire();
     void checkTrigger();

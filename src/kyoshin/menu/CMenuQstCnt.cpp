@@ -114,7 +114,7 @@ void CMenuQstCnt::Move() {
     if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING)) return;
     if (!isMenuEnabled()) return;
     if (!gmTestGameFlags(GAME_FLAG_TALK_EVENT) && gmTestGameFlags(GAME_MASK_BUSY | GAME_FLAG_EVENT)) return;
-    if (cf::CfGameManager::isSceneLoading()) return;
+    if (cf::CfGameManager::isSceneStopped()) return;
     if (gmGameFlags & GAME_FLAG_GAME_OVER) return;
     {
         ml::CCol4* fade = gmScene->getFadeColor();
@@ -142,7 +142,7 @@ void CMenuQstCnt::cbRenderBefore(CScn*) {
         return;
     if (isMenuEnabled() == 0) return;
     if (!gmTestGameFlags(GAME_FLAG_TALK_EVENT) && gmTestGameFlags(GAME_MASK_BUSY | GAME_FLAG_EVENT)) return;
-    if (cf::CfGameManager::isSceneLoading()) return;
+    if (cf::CfGameManager::isSceneStopped()) return;
     {
         ml::CCol4* fade = gmScene->getFadeColor();
         f32 camDist = fade->a;
@@ -209,7 +209,7 @@ CMenuQstCnt* CMenuQstCnt::create(CProcess* parent, CScn* scene, u16 a, u16 b, u8
 
 int CMenuQstCnt::isCreated() { return sInstance != nullptr; }
 
-void CMenuQstCnt::invalidate() {
+void CMenuQstCnt::requestClose() {
     if (CMenuQstCnt::sInstance != 0) {
         CMenuQstCnt::sInstance->mRemoveRequest = 1;
     }
@@ -217,7 +217,7 @@ void CMenuQstCnt::invalidate() {
 
 // Starts to open, with a sound.
 void CMenuQstCnt::SignalReady() {
-    if (CMenuLandTelop::isIdle() == 0 || cf::CfGameManager::isSceneLoading() || CMenuLandTelop::isQstCntActive()) {
+    if (CMenuLandTelop::isIdle() == 0 || cf::CfGameManager::isSceneStopped() || CMenuLandTelop::isQstCntActive()) {
         playUISound(0x1f);
         mState = QST_CNT_STATE_OPENING;
     }

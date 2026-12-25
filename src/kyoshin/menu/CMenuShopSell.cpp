@@ -31,7 +31,7 @@ CMenuShopSell::CMenuShopSell(CScn* scene)
 CMenuShopSell::~CMenuShopSell() {}
 
 void CMenuShopSell::Init() {
-    cf::CfGameManager::setPresentationFlag(true);
+    cf::CfGameManager::setTimeStop(true);
 
     mBgTex = CBgTex(0);
     mBgTex.load();
@@ -67,7 +67,7 @@ void CMenuShopSell::Term() {
     mItemBoxGrid.UnloadItemBox();
 
     sInstance = nullptr;
-    cf::CfGameManager::setPresentationFlag(0);
+    cf::CfGameManager::setTimeStop(0);
 }
 
 /* Per-frame update of the shop-sell screen. Gate on the task/busy flags, then
@@ -88,7 +88,7 @@ void CMenuShopSell::Move() {
         HandlePhase2();
         break;
     case SHOP_SELL_STATE_HANDLE_PHASE3:
-        HandlePhase3();
+        markClosing();
         break;
     default:
         break;
@@ -213,7 +213,7 @@ void CMenuShopSell::HandlePhase2() {
     mTitleAHelp.layoutHelpRow(prompt);
 }
 
-void CMenuShopSell::HandlePhase3() {
+void CMenuShopSell::markClosing() {
     if (mTitleAHelp.isIdle() != 0 &&
         mItemBoxGrid.IsIdle() != 0) {
         mRemoveRequest = 1;

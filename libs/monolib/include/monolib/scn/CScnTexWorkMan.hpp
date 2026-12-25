@@ -24,8 +24,8 @@ public:
     CScn* mScene; // 0x04
 };
 
-mtl::ALLOC_HANDLE getScnCounter();
-void updateScnCounter(u32 busy);
+mtl::ALLOC_HANDLE getTexWorkMemHandle();
+void holdTexWork(u32 busy);
 
 class CDrawGX;
 class CScn;

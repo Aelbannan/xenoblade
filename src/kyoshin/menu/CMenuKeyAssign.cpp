@@ -89,7 +89,7 @@ void CMenuKeyAssign::Move() {
     if (gmGameFlags & GAME_MASK_BUSY) {
         return;
     }
-    if (cf::CfGameManager::isSceneLoading() != 0) {
+    if (cf::CfGameManager::isSceneStopped() != 0) {
         return;
     }
 
@@ -416,7 +416,7 @@ void CMenuKeyAssign::cbRenderBefore(CScn*) {
     if (gmGameFlags & GAME_MASK_BUSY) {
         return;
     }
-    if (cf::CfGameManager::isSceneLoading()) {
+    if (cf::CfGameManager::isSceneStopped()) {
         return;
     }
 

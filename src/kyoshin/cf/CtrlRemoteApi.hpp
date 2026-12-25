@@ -22,9 +22,9 @@ struct CtrlObjectParamWork;
 }
 
 u32 decodeBuffer(void* dest, CtrlRemoteBuf* src, s32 type, u32 packedSize);
-u32* getSharedBuf();
-int CtrlRemote_GetFixedSize1214();
-u32* fetchSharedBuf();
+u32* getGameFlagData();
+int getGameFlagDataSize();
+u32* fetchGameFlagData();
 void addFlagEvent(cf::IFlagEvent* event);
 void removeFlagEvent(cf::IFlagEvent* event);
-void initSharedBuf();
+void clearGameFlagData();

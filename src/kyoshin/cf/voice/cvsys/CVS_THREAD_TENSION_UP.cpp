@@ -63,7 +63,7 @@ void CVS_THREAD_TENSION_UP::update() {
             }
         }
     }
-    this->PlayThreadVoice();
+    this->EndThread();
 }
 
 // Voice-select and play function. Reloads slot-state, finds a free handle,
@@ -75,7 +75,7 @@ void CVS_THREAD_TENSION_UP::selectAndPlay() {
 
     mState = static_cast<State>(
         &CVS_THREAD_TENSION_UP::tryRunSlotAction);
-    cf::CfObjectActor* handle = pickIdleVoice(this->voiceHandle);
+    cf::CfObjectActor* handle = pickLivingMember(this->voiceHandle);
     if (handle != NULL) {
         int voiceId;
         switch (getVoiceMemberId(this->voiceHandle)) {
@@ -119,12 +119,12 @@ void CVS_THREAD_TENSION_UP::selectAndPlay() {
             }
         }
     }
-    this->PlayThreadVoice();
+    this->EndThread();
 }
 
 void CVS_THREAD_TENSION_UP::tryRunSlotAction() {
     if (isThreadVoiceActive() == 0) {
-        PlayThreadVoice();
+        EndThread();
     }
 }
 

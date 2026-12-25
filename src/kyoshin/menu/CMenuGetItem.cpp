@@ -136,7 +136,7 @@ void CMenuGetItem::Move() {
     if (gmGameFlags & (GAME_MASK_BUSY | GAME_FLAG_EVENT | GAME_FLAG_VOICE_EVENT)) {
         return;
     }
-    if (cf::CfGameManager::isSceneLoading()) {
+    if (cf::CfGameManager::isSceneStopped()) {
         return;
     }
 
@@ -193,7 +193,7 @@ void CMenuGetItem::cbRenderBefore(CScn*) {
     if (gmGameFlags & (GAME_MASK_BUSY | GAME_FLAG_EVENT | GAME_FLAG_VOICE_EVENT)) {
         return;
     }
-    if (cf::CfGameManager::isSceneLoading()) {
+    if (cf::CfGameManager::isSceneStopped()) {
         return;
     }
 

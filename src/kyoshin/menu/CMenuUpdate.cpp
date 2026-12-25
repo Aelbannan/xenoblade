@@ -89,7 +89,7 @@ void CMenuUpdate::Term() {
 
 void CMenuUpdate::Move() {
     CTaskGame* taskGame = CTaskGame::getInstance();
-    if (taskGame->isExiting() || testResInfoFlag(PAUSE_FLAG_EXITING))
+    if (taskGame->isExiting() || isPauseFlagSet(PAUSE_FLAG_EXITING))
         return;
     if (isMenuEnabled() == 0) return;
     if (CheckBootGates()) return;
@@ -105,7 +105,7 @@ void CMenuUpdate::Move() {
 
 void CMenuUpdate::cbRenderBefore(CScn*) {
     CTaskGame* taskGame = CTaskGame::getInstance();
-    if (taskGame->isExiting() || testResInfoFlag(PAUSE_FLAG_EXITING))
+    if (taskGame->isExiting() || isPauseFlagSet(PAUSE_FLAG_EXITING))
         return;
     if (isMenuEnabled() == 0) return;
     if (CheckBootGates()) return;
@@ -508,14 +508,14 @@ void CMenuUpdate::UpsertEntry(int type, u32 arg1, u32 arg2, u32 arg3) {
 }
 
 int CMenuUpdate::CheckBootGates() {
-    if (!isKizunaTalk() && !cf::CfGameManager::isGlobalCamFlagSet(GAME_FLAG_TALK_EVENT) &&
-        cf::CfGameManager::isGlobalCamFlagSet((int)(GAME_MASK_BUSY | GAME_FLAG_EVENT | GAME_FLAG_VOICE_EVENT))) {
+    if (!isKizunaTalk() && !cf::CfGameManager::testGameFlags(GAME_FLAG_TALK_EVENT) &&
+        cf::CfGameManager::testGameFlags((int)(GAME_MASK_BUSY | GAME_FLAG_EVENT | GAME_FLAG_VOICE_EVENT))) {
         return 1;
     }
     if (CMenuTutorial::isCreated()) mTutorialWait = 4.0f;
-    if (cf::CfGameManager::isSceneLoading()) return 1;
-    if (cf::CfGameManager::isSceneActive()) return 1;
-    if (!cf::CfGameManager::isSceneReadyForInput()) return 1;
+    if (cf::CfGameManager::isSceneStopped()) return 1;
+    if (cf::CfGameManager::isFadeOutDone()) return 1;
+    if (!cf::CfGameManager::isFadeInDone()) return 1;
     if (CMenuKizunaTalk::isCreated()) return 1;
     if (CMenuSkipTimer::isCreated()) return 1;
     mTutorialWait = mTutorialWait - 1.0f;
@@ -531,7 +531,7 @@ void CMenuUpdate::EnterMode1Chime() {
 }
 
 void CMenuUpdate::MaintainActive() {
-    if (cf::CfGameManager::isGlobalCamFlagSet(GAME_FLAG_TALK_EVENT) && mCurrent.mType != 4 && mCurrent.mType != 5) {
+    if (cf::CfGameManager::testGameFlags(GAME_FLAG_TALK_EVENT) && mCurrent.mType != 4 && mCurrent.mType != 5) {
         // The message goes back into the table behind those of type 4 and 5.
         mMode = 2;
         mActiveAnim->SetFrame(0.0f);
@@ -602,7 +602,7 @@ f32 getSceneFadeRemain(CScn* scene) {
 // GuardFirstEntry - idle-state handler (mode 2): closes the front window and
 // compacts the remaining non-empty entries toward the front.
 void CMenuUpdate::GuardFirstEntry() {
-    if (cf::CfGameManager::isGlobalCamFlagSet(GAME_FLAG_TALK_EVENT) && mEntries[0].mType != 4 &&
+    if (cf::CfGameManager::testGameFlags(GAME_FLAG_TALK_EVENT) && mEntries[0].mType != 4 &&
         mEntries[0].mType != 5)
         return;
     if (CUICfManager::hasQuestRequest() || hasQuestWindow() || CMenuQstCnt::isCreated())

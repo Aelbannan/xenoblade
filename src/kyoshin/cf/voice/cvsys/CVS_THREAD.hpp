@@ -40,7 +40,7 @@ public:
         return active;
     }
 
-    virtual void PlayThreadVoice();                          // +0x08  CVS_THREAD.cpp
+    virtual void EndThread();                          // +0x08  CVS_THREAD.cpp
     virtual void DetachThreadVoice(cf::CfObjectMove* voice);       // +0x0C  CVS_THREAD.cpp
     // Which voice goes first; see CCharVoiceMan::dispatchById.
     virtual int GetPriority() = 0;                           // +0x10  pure

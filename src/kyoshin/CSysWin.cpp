@@ -54,13 +54,13 @@ void CSysWin::dispatchPhase() {
     if (mOpened != 0) {
         switch (mPhase) {
         case SYS_WIN_PHASE_OPENING:
-            phase1To2Advance();
+            stepOpenAnim();
             break;
         case SYS_WIN_PHASE_OPEN:
-            syncKindAdvance();
+            syncButtonHelp();
             break;
         case SYS_WIN_PHASE_CLOSING:
-            rewindToPhase0();
+            stepCloseAnim();
             break;
         }
         mLayout->Animate(0);
@@ -99,7 +99,7 @@ int CSysWin::isIdle() { return mActive; }
 
 // Open the window (only when idle): mark phase 1 and
 // play the opening UI sound.
-void CSysWin::openPhase1() {
+void CSysWin::open() {
     if (mPhase != 0) return;
     mPhase = 1;
     mActive = 0;
@@ -108,7 +108,7 @@ void CSysWin::openPhase1() {
 }
 
 // Starts the closing animation.
-void CSysWin::advancePhase3() {
+void CSysWin::close() {
     if (mPhase == 2) {
         mPhase = 3;
         mActive = 0;
@@ -305,7 +305,7 @@ nw4r::math::VEC3 CSysWin::getPaneScreenPos(CSysWin* window, u8 idx) {
     return ScalePaneWorldPos(pane1, pane2, window->mLayout->GetRootPane());
 }
 
-void CSysWin::phase1To2Advance() {
+void CSysWin::stepOpenAnim() {
     if (advanceAnimTransform(mAnimTrans, 1.0f) != 0) {
         mPhase = 2;
         mActive = 1;
@@ -313,7 +313,7 @@ void CSysWin::phase1To2Advance() {
 }
 
 // The button help follows the controller.
-void CSysWin::syncKindAdvance() {
+void CSysWin::syncButtonHelp() {
     if (mAppliedKind >= 5) return;
     if (mClassicController == (u32)cf::CfGameManager::isClassicController(-1)) return;
     applyKind(mAppliedKind);
@@ -321,7 +321,7 @@ void CSysWin::syncKindAdvance() {
 
 // Rewind the window animation; clear the open flag
 // (phase 0) once the reverse anim finishes.
-void CSysWin::rewindToPhase0() {
+void CSysWin::stepCloseAnim() {
     if (AnimRewindFrame(mAnimTrans, 1.0f) != 0) {
         mPhase = 0;
         mActive = 1;

@@ -29,7 +29,7 @@ void CMenuMakeCrystal::Init() {
     cf::CCharVoiceMan::flushAll();
     MenuSndManager::stopAll();
     CTaskGame::stopVoice();
-    cf::CfGameManager::setPresentationFlag(1);
+    cf::CfGameManager::setTimeStop(1);
 
     mBgTex = CBgTex(0);
 
@@ -42,7 +42,7 @@ void CMenuMakeCrystal::Init() {
     mScene->setDrawEnabled(0);
 
     mEtherMakeTutorial = (getGameFlag(FLAG_TUTORIAL_ETHER_MAKE) != 0);
-    CMenuMiniMap2::setActiveFlag();
+    CMenuMiniMap2::requestClose();
 }
 
 #include "kyoshin/code_80135FDC_Lyt.hpp"
@@ -55,7 +55,7 @@ void CMenuMakeCrystal::Term() {
     mBgTex.release();
     mCrystalWin.mkCrystalTeardown();
     sInstance = nullptr;
-    cf::CfGameManager::setPresentationFlag(0);
+    cf::CfGameManager::setTimeStop(0);
 }
 
 void CMenuMakeCrystal::Move() {

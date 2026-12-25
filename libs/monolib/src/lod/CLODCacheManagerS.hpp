@@ -115,7 +115,7 @@ struct LODBillboard {
     static void applyLodRecState(s32 value);
     static void setupLodTexFog(CScn* item, LODG3dMgr* lights);
     static void buildLodTexObj(LodTexSel* sel, GXTexMapID map, f32 lodBias);
-    static void setLodDepthScale(s16 value);
+    static void setAmbientScale(s16 value);
     static void setupLodTev(LodStateRec* rec);
 };
 

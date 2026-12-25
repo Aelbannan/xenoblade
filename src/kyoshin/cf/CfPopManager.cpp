@@ -987,7 +987,7 @@ void cf::CfPopManager::update(f32 range) {
     if (gmGameFlags.test(GAME_FLAG_EVENT) && !(gmPauseFlags & (PAUSE_FLAG_WAIT_POP | PAUSE_FLAG_WAIT_NEAR_POP))) {
         return;
     }
-    if (CfGameManager::isSceneLoading()) {
+    if (CfGameManager::isSceneStopped()) {
         return;
     }
     if (player == 0) {
@@ -1258,7 +1258,7 @@ void cf::CfPopManager::removeFromPoint(cf::CfObjectActor* obj) {
                 for (int i = 0; i < 16; i++) {
                     cf::CfObjectActor* member = PcActorOf(party->mMembers[i].mObjectId);
                     if (member == 0) continue;
-                    if (battle != 0 && battle->listHasValue(member) && obj != member) continue;
+                    if (battle != 0 && battle->isBattleMember(member) && obj != member) continue;
                     bool isMemberDefeated = isActorDefeated(member);
                     CfPopPoint* point = findPointOf(member);
                     if (point != 0) {

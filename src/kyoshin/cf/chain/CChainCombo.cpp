@@ -72,7 +72,7 @@ void cf::CChainCombo::payout(CfObjectActor* actor) {
         }
 
         vobj->addFaintGauge(value);
-        chainResolveMemberPtr(0xbf, vobj);
+        chainStartEffect(0xbf, vobj);
     }
     mPending = false;
 }

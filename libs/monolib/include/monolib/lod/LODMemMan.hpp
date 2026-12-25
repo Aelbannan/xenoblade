@@ -42,7 +42,7 @@ struct LODElemDesc {
     f32 mScaleX;               // 0x30 billboard width scale
     f32 mScaleY;               // 0x34 billboard height scale
     f32 mRadius;               // 0x38 culling radius
-    s16 mAmbientScale;         // 0x3C fixed point (setLodDepthScale)
+    s16 mAmbientScale;         // 0x3C fixed point (setAmbientScale)
     u16 mLightScale;           // 0x3E fixed point (LODG3dMgr::setLightScale)
     u16 mId;                   // 0x40
     u16 mFrameCount;           // 0x42 0: not animated
@@ -273,7 +273,7 @@ public:
     void adjustBufferOffsets(int elemCount, int typeCount, int fileSize);
 
     static void handleViewUpdate(nw4r::g3d::ScnProc* proc, bool opa);
-    static void delegateMergeToSub(LODMemMan* memMan, LODBlockHeader* data);
+    static void freeBlock(LODMemMan* memMan, LODBlockHeader* data);
     static void freePoolBlock(LODPoolBlock* list, LODBlockHeader* data);
     static LODBlockHeader* allocatePoolBlock(LODPoolBlock* list, u32 size, int id);
     static LODPoolBlock* findPoolBlockById(LODPoolBlock* list, int id);

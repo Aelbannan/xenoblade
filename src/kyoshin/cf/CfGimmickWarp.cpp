@@ -88,7 +88,7 @@ CfGimmickWarp::CfGimmickWarp(int row) {
 
     updateColliderMatrix();
 
-    mState = 0;
+    mState = STATE_TRY_FIRE;
     mSide = 0;
     mTimer = 0.0f;
     mMarkerB.mObject = 0;
@@ -200,12 +200,12 @@ inline void CfGimmickWarp::startWarp() {
             if (!actor->checkObjFlags(0x200)) {
                 actor->setObjFlags(0x200);
             }
-            mState = 4;
+            mState = STATE_GATHER_PARTY;
             mTimer = 0.0f;
             return;
         }
     }
-    mState = 5;
+    mState = STATE_WAIT_EFFECTS;
     spawnEffects();
     CfGimmick::fadeOutParty(10.0f);
 }
@@ -252,9 +252,9 @@ void CfGimmickWarp::tryFire() {
         return;
     }
     if (first) {
-        mState = 9;
+        mState = STATE_CHECK_READY_BOTH;
     } else {
-        mState = 1;
+        mState = STATE_CHECK_TRIGGER;
     }
 }
 
@@ -267,7 +267,7 @@ void CfGimmickWarp::checkTrigger() {
         if ((mRectype & 1) != 0) {
             startWarp();
         } else {
-            mState = 2;
+            mState = STATE_ARM_WARP;
             mTimer = 30.0f;
         }
     } else if ((mStateFlags & 0x80) != 0 &&
@@ -276,7 +276,7 @@ void CfGimmickWarp::checkTrigger() {
         if ((mRectypeB & 1) != 0) {
             startWarp();
         } else {
-            mState = 2;
+            mState = STATE_ARM_WARP;
             mTimer = 30.0f;
         }
     }
@@ -284,7 +284,7 @@ void CfGimmickWarp::checkTrigger() {
 
 // State 2: the leader stands on the warp; count down unless a battle runs.
 void CfGimmickWarp::armWarp() {
-    if (CBattleManager::getInstance()->isChainActive() || CBattleManager::getInstance()->mChainState.mState != 0) {
+    if (CBattleManager::getInstance()->isChainActive() || CBattleManager::getInstance()->mChainState.mState != cf::CChainState::STATE_IDLE) {
         mTimer = 30.0f;
         return;
     }
@@ -304,7 +304,7 @@ void CfGimmickWarp::armWarp() {
             startWarp();
         }
     } else {
-        mState = 1;
+        mState = STATE_CHECK_TRIGGER;
     }
 }
 
@@ -320,7 +320,7 @@ void CfGimmickWarp::checkLaunch() {
     }
     if (inside) {
         if ((mStateFlags & 1) == 0) {
-            mState = 6;
+            mState = STATE_DO_WARP;
         }
         return;
     }
@@ -331,7 +331,7 @@ void CfGimmickWarp::checkLaunch() {
         mSoundHandle = 0;
     }
     u32 flags = mStateFlags;
-    mState = 1;
+    mState = STATE_CHECK_TRIGGER;
     mStateFlags = flags & ~1;
 }
 
@@ -353,7 +353,7 @@ void CfGimmickWarp::gatherParty() {
     if (mTimer >= 120.0f || (ready && mTimer >= 10.0f)) {
         CfGimmick::forbidControl();
         CfGimmick::forbidArtsAndMenu();
-        mState = 5;
+        mState = STATE_WAIT_EFFECTS;
         spawnEffects();
         CfGimmick::fadeOutParty(10.0f);
     } else {
@@ -367,7 +367,7 @@ void CfGimmickWarp::waitEffects() {
     CfGimmick::forbidControl();
     CfGimmick::forbidArtsAndMenu();
     if ((mStateFlags & 1) == 0) {
-        mState = 6;
+        mState = STATE_DO_WARP;
     }
 }
 
@@ -419,7 +419,7 @@ void CfGimmickWarp::doWarp() {
             if (camera != 0) {
                 camera->resetCamEntry(0);
             }
-            mState = 7;
+            mState = STATE_FINISH_WARP;
             mTimer = 10.0f;
         }
     } else {
@@ -455,7 +455,7 @@ void CfGimmickWarp::finishWarp() {
         if (mTimer <= 0.0f) {
             mTimer = 0.0f;
             if (!testFlag(1)) {
-                mState = 8;
+                mState = STATE_CHECK_READY;
                 mStateFlags &= ~0xE;
             }
         }
@@ -485,7 +485,7 @@ void CfGimmickWarp::checkReady() {
         clear = true;
     }
     if (clear) {
-        mState = 1;
+        mState = STATE_CHECK_TRIGGER;
     }
 }
 
@@ -504,7 +504,7 @@ void CfGimmickWarp::checkReadyBoth() {
         clearB = true;
     }
     if (clearA && clearB) {
-        mState = 1;
+        mState = STATE_CHECK_TRIGGER;
     }
 }
 

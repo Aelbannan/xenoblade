@@ -74,7 +74,7 @@ public:
     virtual void updateInput();                                            // 0x0C
     virtual int isMoveAngleAbsolute();                                                 // 0x10 pad flag 0x800
     virtual u32 isTurnAllowed();                                                 // 0x14 0x800 set, 0x1000 clear
-    virtual void aimVoiceOwner();                                          // 0x5C
+    virtual void interactTarget();                                          // 0x5C
     virtual void decideAction();                                           // 0x8C
     virtual void pollPadLatchBit();                                        // 0xA4
     virtual void updateAim();                                              // 0xA8

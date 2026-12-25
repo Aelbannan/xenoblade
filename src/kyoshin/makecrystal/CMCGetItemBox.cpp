@@ -517,7 +517,7 @@ void CMCGetItemBox::prevPage() {
 void CMCGetItemBox::cancel() {
     if (mSysWin.isOpened() != 0) {
         if (mSysWin.isIdle() != 0) {
-            mSysWin.advancePhase3();
+            mSysWin.close();
             mInfoCursor.SetVisible(1);
         }
     } else {
@@ -533,7 +533,7 @@ void CMCGetItemBox::cancel() {
 void CMCGetItemBox::closeSysWin() {
     if (mSysWin.isOpened() == 0) return;
     if (mSysWin.isIdle() == 0) return;
-    mSysWin.advancePhase3();
+    mSysWin.close();
     mInfoCursor.SetVisible(1);
 }
 
@@ -565,7 +565,7 @@ void CMCGetItemBox::inspect() {
     if (mInInfo != 0) {
         if (mSysWin.isOpened() != 0) {
             if (mSysWin.isIdle() != 0) {
-                mSysWin.advancePhase3();
+                mSysWin.close();
                 mInfoCursor.SetVisible(1);
             }
         } else {
@@ -584,7 +584,7 @@ void CMCGetItemBox::inspect() {
                 mSysWin.switchKindPane(CSysWin::SYS_WIN_KIND_CLOSE_SINGLE);
                 mSysWin.setKindContent(static_cast<char*>(res), 0);
                 mSysWin.applyKind(1);
-                mSysWin.openPhase1();
+                mSysWin.open();
                 mInfoCursor.SetVisible(0);
             }
         }

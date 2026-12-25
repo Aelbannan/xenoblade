@@ -90,7 +90,7 @@ public:
     // 0x14 (CActInput::isTurnAllowed): no action latched.
     virtual u32 isTurnAllowed();
     virtual void parseActEntry();                                          // 0x58
-    virtual void aimVoiceOwner();                                          // 0x5C
+    virtual void interactTarget();                                          // 0x5C
     virtual void approachActionTarget();                                          // 0x60
     virtual int computeAimVec(ml::CVec3* out, u8* outFlag, const ml::CVec3* src,
                               int flag, int gate);                         // 0x64

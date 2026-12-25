@@ -806,7 +806,7 @@ void CModelDispMakeCrystal::StepCylinderInput() {
     if (cancel) {
         if (mSysWin.isOpened() != 0) {
             if (mSysWin.isIdle()) {
-                mSysWin.advancePhase3();
+                mSysWin.close();
                 mListCursor.SetVisible(1);
             }
         } else {
@@ -817,7 +817,7 @@ void CModelDispMakeCrystal::StepCylinderInput() {
     } else if (select) {
         if (mSysWin.isOpened() != 0) {
             if (mSysWin.isIdle()) {
-                mSysWin.advancePhase3();
+                mSysWin.close();
                 mListCursor.SetVisible(1);
             }
         }
@@ -926,7 +926,7 @@ void CModelDispMakeCrystal::StepCylinderInput() {
     } else if (detail) {
         if (mSysWin.isOpened() != 0) {
             if (mSysWin.isIdle()) {
-                mSysWin.advancePhase3();
+                mSysWin.close();
                 mListCursor.SetVisible(1);
             }
         } else {
@@ -936,7 +936,7 @@ void CModelDispMakeCrystal::StepCylinderInput() {
             mSysWin.switchKindPane(CSysWin::SYS_WIN_KIND_CLOSE_SINGLE);
             mSysWin.setKindContent(s, 0);
             mSysWin.applyKind(1);
-            mSysWin.openPhase1();
+            mSysWin.open();
             mListCursor.SetVisible(0);
         }
     }
@@ -1131,7 +1131,7 @@ void CModelDispMakeCrystal::StepCrystalBoxInput()
                 mSysWin.setKindContent(a, 0);
                 mSysWin.setTwoTextValues(b, c);
                 mSysWin.applyKind(0);
-                mSysWin.openPhase1();
+                mSysWin.open();
                 mItemBox.setButtonCursorVisible(0);
                 playUISound(5);
                 break;
@@ -1205,13 +1205,13 @@ void CModelDispMakeCrystal::StepCrystalBoxAskInput() {
     if (decide) {
         mStep = MC_STEP_CRYSTAL_BOX_ASK_OUT;
         mWinCursor.SetVisible(0);
-        mSysWin.advancePhase3();
+        mSysWin.close();
         playUISound(3);
     } else if (cancel) {
         mStep = MC_STEP_CRYSTAL_BOX_ASK_OUT;
         mResultSel = 1;
         mWinCursor.SetVisible(0);
-        mSysWin.advancePhase3();
+        mSysWin.close();
         playUISound(6);
     } else if (up) {
         // The other answer.
@@ -1300,7 +1300,7 @@ void CModelDispMakeCrystal::StepGemBoxInput()
                 mSysWin.setKindContent(a, 0);
                 mSysWin.setTwoTextValues(b, c);
                 mSysWin.applyKind(0);
-                mSysWin.openPhase1();
+                mSysWin.open();
                 mItemBox.setButtonCursorVisible(0);
                 playUISound(5);
                 break;
@@ -1352,13 +1352,13 @@ void CModelDispMakeCrystal::StepGemBoxAskInput() {
     if (decide) {
         mStep = MC_STEP_GEM_BOX_ASK_OUT;
         mWinCursor.SetVisible(0);
-        mSysWin.advancePhase3();
+        mSysWin.close();
         playUISound(3);
     } else if (cancel) {
         mStep = MC_STEP_GEM_BOX_ASK_OUT;
         mResultSel = 1;
         mWinCursor.SetVisible(0);
-        mSysWin.advancePhase3();
+        mSysWin.close();
         playUISound(6);
     } else if (up) {
         u8 v = mResultSel - 1;
@@ -1409,7 +1409,7 @@ void CModelDispMakeCrystal::StepAgainOpen() {
     mSysWin.setKindContent(a, 0);
     mSysWin.setTwoTextValues(b, c);
     mSysWin.applyKind(0);
-    mSysWin.openPhase1();
+    mSysWin.open();
 }
 
 void CModelDispMakeCrystal::StepAgainIn() {
@@ -1441,13 +1441,13 @@ void CModelDispMakeCrystal::StepAgainInput() {
     if (cancel) {
         mStep = MC_STEP_AGAIN_OUT;
         mWinCursor.SetVisible(0);
-        mSysWin.advancePhase3();
+        mSysWin.close();
         playUISound(3);
     } else if (select) {
         mStep = MC_STEP_AGAIN_OUT;
         mResultSel = 1;
         mWinCursor.SetVisible(0);
-        mSysWin.advancePhase3();
+        mSysWin.close();
         playUISound(6);
     } else if (up) {
         mResultSel--;

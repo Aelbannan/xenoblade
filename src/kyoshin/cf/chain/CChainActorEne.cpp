@@ -42,7 +42,7 @@ void cf::CChainActorEne::bindEffect(int link, CChainActor* next, int arg) {
 }
 
 void cf::CChainActorEne::makeEffect() {
-    chainResolveMemberFromSrc(0xba, this);
+    chainStartActorEffect(0xba, this);
 }
 
 // Whether this is the enemy that its group is listed under. Enemy 0x96B always is.

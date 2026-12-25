@@ -20,7 +20,7 @@ public:
     virtual ~CfObjectImpl() {}
 
     virtual void bindDriver(CfObject* obj) = 0; // +0x2C
-    virtual void toggleObjectMask8(u32 mask, bool enable) {
+    virtual void setObjectFlags(u32 mask, bool enable) {
         if (enable) mFlags |= mask;
         else mFlags &= ~mask;
     } // +0x30
@@ -42,23 +42,23 @@ public:
     // declaration, all other virtuals of the class in reverse.
     virtual ml::CMat34* getNodeMatrix(const char* name) { return mObject->findNodeMatrix(name); } // +0x68
     virtual ml::CMat34* getNodeMatrix(u32 idx) { return mObject->getNodeMatrix(idx); } // +0x6C
-    virtual void rebindHandler(u32 id) = 0; // +0x70
+    virtual void changeTarget(u32 id) = 0; // +0x70
     virtual void startDispatch() = 0; // +0x74
     virtual void sweepReposition() = 0; // +0x78
     virtual void resetStateDriver() = 0; // +0x7C
-    virtual void resolveActorRef() = 0; // +0x80
+    virtual void findTarget() = 0; // +0x80
     virtual void syncBattleRoster(u32 id) = 0; // +0x84
     virtual void dispatchStart(const CBattleStateEntry* param) = 0; // +0x88
     virtual void dispatchEvent(const CBattleStateEntry* param) = 0; // +0x8C
-    virtual void dispatch204(u32 id) = 0; // +0x90
-    virtual void gateEventCmd(u32 id) = 0; // +0x94
-    virtual void gatePresent(u32 id) = 0; // +0x98
+    virtual void startStatusEffect(u32 id) = 0; // +0x90
+    virtual void stopStatusEffect(u32 id) = 0; // +0x94
+    virtual void stopEndedStatusEffect(u32 id) = 0; // +0x98
     virtual void onTalkRequested() {} // +0x9C
     virtual void initFields() = 0; // +0xA0
     virtual void updateState() = 0; // +0xA4
     virtual void noopA8(const ml::CVec3* vec) = 0; // +0xA8
     virtual void resetFull() = 0; // +0xAC
-    virtual void pushEventId() = 0; // +0xB0
+    virtual void addModelCallback() = 0; // +0xB0
 
     CfObject* mObject; // 0x04
     u32 mFlags;        // 0x08

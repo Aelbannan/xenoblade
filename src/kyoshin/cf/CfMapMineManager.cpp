@@ -497,7 +497,7 @@ void CfMapMineManager::UpdateAll() {
     }
     cf::CfCam* cam = cf::CfGameManager::getCamera();
     if ((cam != NULL && cam->testFlag(0x01000000) != 0) ||
-        !cf::CfGameManager::isSceneReadyForInput() || (gmGameFlags & GAME_FLAG_PC_CTRL_OFF) != 0) {
+        !cf::CfGameManager::isFadeInDone() || (gmGameFlags & GAME_FLAG_PC_CTRL_OFF) != 0) {
         return;
     }
     if ((cf::CfGameManager::getCurrentPad()->mPressedButtonFlags & PAD_INPUT_FLAG_CORE_A) == 0) {

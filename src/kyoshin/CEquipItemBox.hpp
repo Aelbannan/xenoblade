@@ -83,9 +83,9 @@ public:
     CEquipItemGrid();
     ~CEquipItemGrid();
 
-    double getEIBProgress(CItemData* item);
+    double getEIBMaxDamage(CItemData* item);
     u32 hasEIBSlotFlag(CItemData* item);
-    u8 getEIBNameKey(CItemData* item);
+    u8 getEIBEquipChara(CItemData* item);
     CItemData* getEIBItemObj(u16 idx);
     u16 getEIBItemKind(u16 idx);
     s16 getEIBItemId(u16 idx);

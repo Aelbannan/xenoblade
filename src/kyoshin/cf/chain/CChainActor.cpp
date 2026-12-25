@@ -12,6 +12,7 @@
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/cf/chain/CChainActorInline.hpp"
 #include "kyoshin/cf/CActParamAnimGame.hpp"
+#include "kyoshin/cf/CtrlObjectParam.hpp"
 
 void cf::CChainActor::attach(cf::CfObjectActor* obj) {
     mObj = obj;
@@ -21,22 +22,22 @@ void cf::CChainActor::attach(cf::CfObjectActor* obj) {
 // In a chain: clears the statuses that would keep the actor from acting. With the move lock: keeps it in place.
 void cf::CChainActor::update() {
     if (mFlags & 1) {
-        if (mObj->isStatusActive(0x6) != 0)
-            mObj->clearStatusId(0x6);
-        if (mObj->isStatusActive(0x9) != 0)
-            mObj->clearStatusId(0x9);
+        if (mObj->isStatusActive(cf::BATTLE_STATUS_BIND) != 0)
+            mObj->clearStatusId(cf::BATTLE_STATUS_BIND);
+        if (mObj->isStatusActive(cf::BATTLE_STATUS_SLEEP) != 0)
+            mObj->clearStatusId(cf::BATTLE_STATUS_SLEEP);
         if (mObj->isStatusActive(0xa) != 0)
             mObj->clearStatusId(0xa);
-        if (mObj->isStatusActive(0xb) != 0)
-            mObj->clearStatusId(0xb);
-        if (mObj->isStatusActive(0xc) != 0)
-            mObj->clearStatusId(0xc);
-        if (mObj->isStatusActive(0xf) != 0)
-            mObj->clearStatusId(0xf);
-        if (mObj->isStatusActive(0x10) != 0)
-            mObj->clearStatusId(0x10);
-        if (mObj->isStatusActive(0xcb) != 0)
-            mObj->clearStatusId(0xcb);
+        if (mObj->isStatusActive(cf::BATTLE_STATUS_SWAY) != 0)
+            mObj->clearStatusId(cf::BATTLE_STATUS_SWAY);
+        if (mObj->isStatusActive(cf::BATTLE_STATUS_ARTS_SEAL) != 0)
+            mObj->clearStatusId(cf::BATTLE_STATUS_ARTS_SEAL);
+        if (mObj->isStatusActive(cf::BATTLE_STATUS_FAINT) != 0)
+            mObj->clearStatusId(cf::BATTLE_STATUS_FAINT);
+        if (mObj->isStatusActive(cf::BATTLE_STATUS_DOWN) != 0)
+            mObj->clearStatusId(cf::BATTLE_STATUS_DOWN);
+        if (mObj->isStatusActive(cf::BATTLE_STATUS_NO_ARTS) != 0)
+            mObj->clearStatusId(cf::BATTLE_STATUS_NO_ARTS);
         if (mObj->mOrderTargetId != 0)
             mObj->mOrderTargetId = 0;
     }
@@ -45,7 +46,7 @@ void cf::CChainActor::update() {
             mObj->ring.mFlags |= 2;
         }
         if (mObj->hasActorStatus(0x4000) == 0) {
-            mObj->dispatchItemLoad(0x4000);
+            mObj->setActorStatus(0x4000);
         }
     }
     if (mFlags & 1) {
@@ -76,8 +77,8 @@ void cf::CChainActor::setChainMode(u32 enable) {
         if (enable != 0) {
             mChainTemp.saveRecasts(mObj);
             mObj->enterStatusId(0x2e);
-            if (mObj->isStatusActive(0x11) != 0) {
-                mObj->clearStatusId(0x11);
+            if (mObj->isStatusActive(cf::BATTLE_STATUS_TARGET_LOCK) != 0) {
+                mObj->clearStatusId(cf::BATTLE_STATUS_TARGET_LOCK);
             }
             mObj->rebootAction();
             mObj->clearRecasts();
@@ -99,7 +100,7 @@ void cf::CChainActor::setMoveLock(u32 enable) {
     if (enable != ((mFlags >> 1) & 1)) {
         if (enable != 0) {
             mObj->ring.mFlags |= 2;
-            mObj->dispatchItemLoad(0x4000);
+            mObj->setActorStatus(0x4000);
         } else {
             mObj->clearHoldFlags();
             mObj->mObjectState->clearObjState(0x4000);
@@ -148,7 +149,7 @@ inline int cf::CChainActor::isReverseArts(int slot) {
 
 inline int cf::CChainActor::isTalentReady(int slot) {
     if (isEnabled() == 0) return 0;
-    if (getCharaId() != 7) return 0;
+    if (getCharaId() != cf::CHARA_MELIA) return 0;
     if (slot != 8) return 0;
     return CPcEffect07::hasEffect() == 0;
 }
@@ -159,13 +160,13 @@ int cf::CChainActor::checkReady(int target) {
     if (gated) return 0;
     if (isBusy() != 0) return 0;
     if (mObj->hasActorStatus(0x1A)) return 0;
-    if (mObj->isStatusActive(0x9) != 0) return 0;
+    if (mObj->isStatusActive(cf::BATTLE_STATUS_SLEEP) != 0) return 0;
     if (mObj->isStatusActive(0xA) != 0) return 0;
-    if (mObj->isStatusActive(0xB) != 0) return 0;
-    if (mObj->isStatusActive(0xC) != 0) return 0;
-    if (mObj->isStatusActive(0xF) != 0) return 0;
-    if (mObj->isStatusActive(0x10) != 0) return 0;
-    if (mObj->isStatusActive(0xCB) != 0) return 0;
+    if (mObj->isStatusActive(cf::BATTLE_STATUS_SWAY) != 0) return 0;
+    if (mObj->isStatusActive(cf::BATTLE_STATUS_ARTS_SEAL) != 0) return 0;
+    if (mObj->isStatusActive(cf::BATTLE_STATUS_FAINT) != 0) return 0;
+    if (mObj->isStatusActive(cf::BATTLE_STATUS_DOWN) != 0) return 0;
+    if (mObj->isStatusActive(cf::BATTLE_STATUS_NO_ARTS) != 0) return 0;
     if (isInRange(target) == 0) return 0;
 
     if (mObj->isAnimFlag8000Clear() != 0) return 0;

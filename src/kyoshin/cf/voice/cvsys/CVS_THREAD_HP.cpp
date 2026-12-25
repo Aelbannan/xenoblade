@@ -62,7 +62,7 @@ CVS_THREAD_HP* CVS_THREAD_HP::create(cf::CfObjectActor* handle, int arg) {
 
 // Advance/play handler: install the playChange handler as a real member-function
 // pointer, then if the voice handle slot is present and idle, play the HP-change
-// voice ID; on failure fire the playback-start virtual (PlayThreadVoice).
+// voice ID; on failure end the thread (EndThread).
 void CVS_THREAD_HP::advancePlay() {
     mState = static_cast<State>(
         &CVS_THREAD_HP::playChange);
@@ -70,14 +70,14 @@ void CVS_THREAD_HP::advancePlay() {
     cf::CfObjectActor* handle = this->mVoiceHandle;
     if (handle != NULL && handle->isDead() == 0) {
         if (tryRequestVoice(this->mVoiceHandle, this->mVoiceId) == 0) {
-            this->PlayThreadVoice();
+            this->EndThread();
         }
     }
 }
 
 // Advance/play: install the notifyComplete handler, then pick
 // a random idle voice handle (excluding this thread's own slot) and play the
-// HP-change voice; on failure fire the playback-start virtual (blank1).
+// HP-change voice; on failure end the thread.
 void CVS_THREAD_HP::playChange() {
     if (isThreadVoiceActive() != 0) {
         return;
@@ -86,19 +86,19 @@ void CVS_THREAD_HP::playChange() {
         &CVS_THREAD_HP::notifyComplete);
 
     // Pick a random idle handle, excluding this thread's own voice slot.
-    cf::CfObjectActor* handle = pickIdleVoice(this->mVoiceHandle);
+    cf::CfObjectActor* handle = pickLivingMember(this->mVoiceHandle);
     if (handle == NULL) {
-        this->PlayThreadVoice();
+        this->EndThread();
         return;
     }
     if (tryRequestVoice(handle, ml::math::mtRand(2) + 0x51F) == 0) {
-        this->PlayThreadVoice();
+        this->EndThread();
     }
 }
 
 void CVS_THREAD_HP::notifyComplete() {
     if (isThreadVoiceActive() == 0) {
-        this->PlayThreadVoice();
+        this->EndThread();
     }
 }
 

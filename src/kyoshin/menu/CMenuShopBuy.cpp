@@ -30,7 +30,7 @@ CMenuShopBuy::~CMenuShopBuy() {
 }
 
 void CMenuShopBuy::Init() {
-    cf::CfGameManager::setPresentationFlag(1);
+    cf::CfGameManager::setTimeStop(1);
 
     mBgTex = CBgTex(0);
 
@@ -65,7 +65,7 @@ void CMenuShopBuy::Term() {
     mItemBoxLine.UnloadFiles();
 
     sInstance = nullptr;
-    cf::CfGameManager::setPresentationFlag(0);
+    cf::CfGameManager::setTimeStop(0);
 }
 
 void CMenuShopBuy::Move() {

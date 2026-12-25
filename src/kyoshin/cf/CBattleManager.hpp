@@ -101,7 +101,7 @@ namespace cf{
         void sendActorEvent(cf::CfObjectActor* target);
         void refreshChainEnum();
         void onActorsEmpty();
-        bool listHasValue(cf::CfObjectActor* actor);
+        bool isBattleMember(cf::CfObjectActor* actor);
         void clearEventNotify(cf::CfObjectActor* actor, u16 subId);
         int getDefeatCount(int key);
         void applyTimeScale(f32 value, int flags);
@@ -110,8 +110,8 @@ namespace cf{
         s32 applyBattleEvent(cf::CfObjectActor* pc, cf::CfObjectActor* acc, cf::CBattleStateEntry* evt, cf::CActorMove* tgt);
         inline void emitHitStatus(cf::CfObjectActor* attacker, cf::CfObjectActor* target, cf::CActorMove* move,
                                   cf::CBattleStateEntry& ev, s32 bonus, u32 status, u16 id, s32 value, bool periodic);
-        s32 applyHitStop9(cf::CfObjectActor* accessor, cf::CBattleStateEntry* evt, cf::CActorMove* target);
-        s32 applyHitStop10(cf::CfObjectActor* accessor, cf::CBattleStateEntry* evt, cf::CActorMove* target);
+        s32 markImmune(cf::CfObjectActor* accessor, cf::CBattleStateEntry* evt, cf::CActorMove* target);
+        s32 markResisted(cf::CfObjectActor* accessor, cf::CBattleStateEntry* evt, cf::CActorMove* target);
         void runBattleEvent(cf::CfObjectActor* accessor, cf::CBattleStateEntry* event, cf::CActorMove* target);
         void preCalcTotalDamage(cf::CfObjectActor* actor, f32* outDamage, u32* outCount);
         void previewBattleDamage(CVisionSub* actor, cf::CfObjectActor* obj, f32* outDamage, s32* outFlag);
@@ -124,7 +124,7 @@ namespace cf{
         void registerBattleActor(cf::CfObjectActor* actor);
         void unregisterBattleActor(cf::CfObjectActor* target);
         void initBattleActorState(cf::CfObjectActor* actor, u32 param);
-        void broadcastBattleDamage(cf::CfObjectActor* target, s32 fixed, s32 timed1, s32 timed2, s32 checkId, u32 id);
+        void broadcastHate(cf::CfObjectActor* target, s32 fixed, s32 timed1, s32 timed2, s32 checkId, u32 id);
         // Applies an event an actor causes itself and shows it. name-guess
         void applySelfEvent(cf::CfObjectActor* actor, cf::CBattleStateEntry* event, u32 id, u32 arg = 0);
         void clearActorStatus(cf::CfObjectActor* actor, u32 id);
@@ -169,7 +169,7 @@ namespace cf{
 
         // name-guess: whether a chain is running, tested as not idle.
         static bool isChainRunning() {
-            bool idle = getInstance()->mChainState.mState == 0;
+            bool idle = getInstance()->mChainState.mState == cf::CChainState::STATE_IDLE;
             return !idle;
         }
 

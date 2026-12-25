@@ -10,7 +10,7 @@ namespace LOD {
 
 
 void LODBillboard::drawLodRecord(LODBillboard* rec, LODElemDesc* obj) {
-    setLodDepthScale(obj->mAmbientScale);
+    setAmbientScale(obj->mAmbientScale);
 
     if ((rec->mFlags & sLodMask) != 0) {
         if ((rec->mFlags & 2) != 0) {

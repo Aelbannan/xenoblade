@@ -384,8 +384,8 @@ static inline void NandSetTag(void* dst, u32 tag, u32 dataSize, u16 crc) {
 
 // name-guess: copy the shared flag buffer into its region; returns the CRC like CfNandWorkBuf::pack.
 static inline u16 NandPackFlags(u8* dst) {
-    u32 length = CtrlRemote_GetFixedSize1214();
-    memcpy(dst, getSharedBuf(), length);
+    u32 length = getGameFlagDataSize();
+    memcpy(dst, getGameFlagData(), length);
     return OSCalcCRC16(dst, length);
 }
 
@@ -493,7 +493,7 @@ int NandCheckSave(CfNandSaveImage* image) {
         if (crc != image->slotTag.crc) {
             result = 0;
         }
-        crc = OSCalcCRC16(image->flagData, CtrlRemote_GetFixedSize1214());
+        crc = OSCalcCRC16(image->flagData, getGameFlagDataSize());
         if (crc != image->flagTag.crc) {
             result = 0;
         }
@@ -542,7 +542,7 @@ int NandCheckSave(CfNandSaveImage* image) {
         if (crc != image->slotTag.crc) {
             result = 0;
         }
-        crc = mtl::MemManager::calculateCrc(image->flagData, CtrlRemote_GetFixedSize1214());
+        crc = mtl::MemManager::calculateCrc(image->flagData, getGameFlagDataSize());
         if (crc != image->flagTag.crc) {
             result = 0;
         }
@@ -588,7 +588,7 @@ int NandCheckSave(CfNandSaveImage* image) {
         }
     } else {
         CfNandSaveImageV1* v1 = (CfNandSaveImageV1*)image;
-        crc = mtl::MemManager::calculateCrc(v1->flagData, CtrlRemote_GetFixedSize1214());
+        crc = mtl::MemManager::calculateCrc(v1->flagData, getGameFlagDataSize());
         if (crc != v1->flagTag.crc) {
             result = 0;
         }
@@ -645,8 +645,8 @@ int CfNandSaveImage::apply() {
         if (valid == 0) {
             return 0;
         }
-        u32 flagLen = CtrlRemote_GetFixedSize1214();
-        memcpy(getSharedBuf(), flagData, flagLen);
+        u32 flagLen = getGameFlagDataSize();
+        memcpy(getGameFlagData(), flagData, flagLen);
         gCfNandRestoredEventFlag = slot.mIsEventSave;
         live = cf::CtrlObjectParamWork::getInstance();
         CfNandWorkBuf* work = &this->work;
@@ -687,7 +687,7 @@ int CfNandSaveImage::apply() {
         cf::CfCam::storeFollowDistance(&camBlock.mRelativePos, camBlock.followDistance);
         cf::CfNandWeatherBlock* wthr = &wthrBlock;
         loadWeather(wthr);
-        cf::CfGameManager::fadeOutGameEffects();
+        cf::CfGameManager::resetSoundVolumes();
         cf::CfMapMineManager::loadFromSave(mineRegion);
         CfNandSaveNameTable* names = &this->names;
         clearTboxInfoList();
@@ -707,7 +707,7 @@ int CfNandSaveImage::apply() {
         }
     } else {
         CfNandSaveImageV1* v1 = (CfNandSaveImageV1*)this;
-        u16 crc = mtl::MemManager::calculateCrc(v1->flagData, CtrlRemote_GetFixedSize1214());
+        u16 crc = mtl::MemManager::calculateCrc(v1->flagData, getGameFlagDataSize());
         if (crc != v1->flagTag.crc) {
             ok = 0;
         }
@@ -772,8 +772,8 @@ int CfNandSaveImage::apply() {
             ok = 0;
         }
 
-        u32 flagLen = CtrlRemote_GetFixedSize1214();
-        memcpy(getSharedBuf(), v1->flagData, flagLen);
+        u32 flagLen = getGameFlagDataSize();
+        memcpy(getGameFlagData(), v1->flagData, flagLen);
         live = cf::CtrlObjectParamWork::getInstance();
         CfNandWorkBuf* work = &v1->work;
         memcpy(live, work->head, sizeof(work->head));

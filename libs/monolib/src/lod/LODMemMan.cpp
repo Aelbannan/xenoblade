@@ -290,7 +290,7 @@ LODBlockHeader* LOD::LODMemMan::getOrCreatePoolData(int id) {
     return 0;
 }
 
-void LOD::LODMemMan::delegateMergeToSub(LOD::LODMemMan* manager, LODBlockHeader* data) {
+void LOD::LODMemMan::freeBlock(LOD::LODMemMan* manager, LODBlockHeader* data) {
     LOD::LODMemMan::freePoolBlock(manager->mPool, data);
 }
 

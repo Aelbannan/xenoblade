@@ -35,13 +35,13 @@ namespace cf {
         virtual void release();   //0x5E0 (CfObject slot 0x68)
         virtual void loadRow();  //0x5E4 (CObjectParam slot 0x48: refresh arts data)
         virtual void scanArtsEntries();               //0x5E8
-        virtual int resetArtsState();                 //0x5EC
+        virtual int learnArtsSlots();                 //0x5EC
         virtual void applyArtsParam(int param);       //0x5F0
-        virtual void dispatchPlayerBranch();          //0x5F4
+        virtual void refreshActionTable();          //0x5F4
         virtual void resetActionTable();              //0x5F8
         virtual void setupActionTable();              //0x5FC
-        virtual void triggerActionRefreshA();         //0x600
-        virtual void triggerActionRefreshB();         //0x604
+        virtual void onBecomeLeader();         //0x600
+        virtual void onLeaveLeader();         //0x604
         virtual void startEffect(int a, CfObjectModel* b, int c, u16 d, u8 e); //0x608 (CfObjectMove slot 0x204)
 
         // Overrides that reuse an existing offset-0 slot (CActorParam tail).

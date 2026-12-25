@@ -30,6 +30,7 @@
 #include "kyoshin/cf/CPartyGauge.hpp" // CPartyGauge::setClamped
 #include "kyoshin/cf/object/CfObjectModelInline.hpp"
 #include "kyoshin/cf/CfCamEventManager.hpp"
+#include "kyoshin/cf/CtrlObjectParam.hpp"
 
 // name-guess: the neck joint of the character models.
 const char* sMoveNeckJoint = "JUneck";
@@ -49,7 +50,7 @@ void cf::CfObjectImplMove::updateState() {
     if (mActor != nullptr) {
         onBattleChange();
         sweepMoveEffects();
-        noopDC();
+        updateTalkWindow();
         repositionEffect();
     }
     u32 flags = mDriver->mKindFlags;
@@ -83,7 +84,7 @@ void cf::CfObjectImplMove::resetFull() {
     removeLinkEffect();
 }
 
-void cf::CfObjectImplMove::pushEventId() {
+void cf::CfObjectImplMove::addModelCallback() {
     CScnItemModelNw4r* model = mDriver->mModel;
     if (model == 0) {
         return;
@@ -108,24 +109,24 @@ inline void cf::CfObjectImplMove::endStatus(u32 id) {
 // and ends the statuses it replaces.
 void cf::CfObjectImplMove::dispatchStart(const cf::CBattleStateEntry* param) {
     u32 id = param->mId;
-    CfObjectImplMove::dispatch204(id);
+    CfObjectImplMove::startStatusEffect(id);
     switch (id) {
-    case 0x111:
+    case cf::BATTLE_STATUS_LEVEL_UP:
         cf::CfSoundMan::playActorSound(0, 0x1c8, 0, 0, 1.0f);
         break;
-    case 0x112:
+    case cf::BATTLE_STATUS_AIM_AT_ONE:
         cf::CfSoundMan::playActorSound(0, 0x1c7, 0, 0, 1.0f);
         break;
     }
     switch (id) {
-    case 0x10:
-        endStatus(0xef);
+    case cf::BATTLE_STATUS_DOWN:
+        endStatus(cf::BATTLE_STATUS_RECAST_STANCE);
         endStatus(0xf0);
         endStatus(0xf1);
         mActor->startAct(0xb, 0, -1, 1);
         break;
-    case 0xf:
-        if ((param->mFlags & 8) == 0)
+    case cf::BATTLE_STATUS_FAINT:
+        if ((param->mFlags & cf::CBattleStateEntry::FLAG_UPDATED) == 0)
             cf::CfSoundMan::playActorSound(0, 0x194, 0, 0, 1.0f);
         // Drop the queued actions and the order.
         mActor->ring.queue.clear();
@@ -147,25 +148,25 @@ void cf::CfObjectImplMove::dispatchStart(const cf::CBattleStateEntry* param) {
         // Ends the statuses that do not outlast this one.
         endStatus(0xee);
         endStatus(0xf4);
-        endStatus(0xef);
+        endStatus(cf::BATTLE_STATUS_RECAST_STANCE);
         endStatus(0xf0);
         endStatus(0xf1);
-        endStatus(0x111);
-        endStatus(0x112);
+        endStatus(cf::BATTLE_STATUS_LEVEL_UP);
+        endStatus(cf::BATTLE_STATUS_AIM_AT_ONE);
         mActor->clearHeldStatus();
         break;
-    case 6:
+    case cf::BATTLE_STATUS_BIND:
         if (mActor->hasActorStatus(0x802) != 0)
             mActor->setObjFlags(0x100);
         break;
-    case 9:
-    case 0xb:
+    case cf::BATTLE_STATUS_SLEEP:
+    case cf::BATTLE_STATUS_SWAY:
         mActor->mOrderTargetId = 0;
         mActor->ring.mFlags &= ~0x10;
         mActor->clearTrailer();
         // fallthrough
     case 0xa:
-    case 0xc:
+    case cf::BATTLE_STATUS_ARTS_SEAL:
     case 0xd:
     case 0xe:
         mActor->resetObjFlags();
@@ -186,53 +187,53 @@ void cf::CfObjectImplMove::dispatchStart(const cf::CBattleStateEntry* param) {
         // Ends the statuses that do not outlast this one.
         endStatus(0xee);
         endStatus(0xf4);
-        endStatus(0xef);
+        endStatus(cf::BATTLE_STATUS_RECAST_STANCE);
         endStatus(0xf0);
         endStatus(0xf1);
-        endStatus(0xeb);
-        endStatus(0xf8);
+        endStatus(cf::BATTLE_STATUS_GUARD_STANCE);
+        endStatus(cf::BATTLE_STATUS_PLAY_DEAD);
         break;
     }
     // The status takes the vision slot, unless it belongs to a group and does not ask for
     // that.
-    if (param->mGroup == 0 || (param->mFlags & 2) != 0) {
+    if (param->mGroup == 0 || (param->mFlags & cf::CBattleStateEntry::FLAG_GROUP_MAIN) != 0) {
         releaseVisionSlot(mActor, param);
     }
 }
 
-void cf::CfObjectImplMove::dispatch204(u32 id) {
+void cf::CfObjectImplMove::startStatusEffect(u32 id) {
     switch (id) {
-    case 9:
+    case cf::BATTLE_STATUS_SLEEP:
         mActor->startEffect(0x1f, 0, -1, 0, 0);
         break;
-    case 6:
+    case cf::BATTLE_STATUS_BIND:
         mActor->startEffect(0x28, 0, -1, 0, 0);
         break;
-    case 12:
+    case cf::BATTLE_STATUS_ARTS_SEAL:
         mActor->startEffect(0x29, 0, -1, 0, 0);
         break;
-    case 11:
+    case cf::BATTLE_STATUS_SWAY:
         mActor->startEffect(0x2a, 0, -1, 0, 0);
         break;
-    case 0xce:
+    case cf::BATTLE_STATUS_ARTS_GUARD:
         mActor->startEffect(0x1c, 0, -1, 0, 0);
         break;
-    case 0xcf:
+    case cf::BATTLE_STATUS_PIERCE_ARMOUR:
         mActor->startEffect(0x1e, 0, -1, 0, 0);
         break;
-    case 0xd0:
+    case cf::BATTLE_STATUS_PIERCE_ALL_ARMOUR:
         mActor->startEffect(0x1e, 0, -1, 0, 0);
         break;
-    case 0xd1:
+    case cf::BATTLE_STATUS_EVADE:
         mActor->startEffect(0x1d, 0, -1, 0, 0);
         break;
-    case 15:
+    case cf::BATTLE_STATUS_FAINT:
         mActor->startEffect(0x1, 0, -1, 0, 0);
         break;
-    case 0x111:
+    case cf::BATTLE_STATUS_LEVEL_UP:
         mActor->startEffect(0x20, 0, -1, 0, 0);
         break;
-    case 0x112:
+    case cf::BATTLE_STATUS_AIM_AT_ONE:
         mActor->startEffect(0x21, 0, -1, 0, 0);
         break;
     }
@@ -267,22 +268,22 @@ inline void cf::CfObjectImplMove::resumeVisionMove() {
 // A status effect ends: stops its effect, queues the action that was held back by it and
 // starts the action that leads back.
 void cf::CfObjectImplMove::dispatchEvent(const cf::CBattleStateEntry* param) {
-    CfObjectImplMove::gateEventCmd(param->mId);
+    CfObjectImplMove::stopStatusEffect(param->mId);
     switch (param->mId) {
     case 0xa:
         mActor->clearCasts();
         break;
-    case 0xb:
-        mActor->requestItemLoad(0x40);
+    case cf::BATTLE_STATUS_SWAY:
+        mActor->setActorSubStatus(0x40);
         // fallthrough
-    case 9:
-    case 0xc:
+    case cf::BATTLE_STATUS_SLEEP:
+    case cf::BATTLE_STATUS_ARTS_SEAL:
         mActor->clearCasts();
-        if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_VISION_EVENT))
+        if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT))
             break;
         resumeVisionMove();
         break;
-    case 0x10: {
+    case cf::BATTLE_STATUS_DOWN: {
         if (mActor->hasActorStatus(0x1a) != 0)
             break;
         if (mActor->hasActorStatus(0x19) != 0)
@@ -299,10 +300,10 @@ void cf::CfObjectImplMove::dispatchEvent(const cf::CBattleStateEntry* param) {
         }
         break;
     }
-    case 0xf: {
+    case cf::BATTLE_STATUS_FAINT: {
         mActor->clearCasts();
         CfSoundMan::stopSlotByMode(0, 0x194, 0);
-        if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_VISION_EVENT))
+        if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT))
             break;
         resumeVisionMove();
         if (mActor->hasActorStatus(0x805) != 0)
@@ -318,69 +319,69 @@ void cf::CfObjectImplMove::dispatchEvent(const cf::CBattleStateEntry* param) {
             subF.startAct(0x31, 0, -1, 1);
         break;
     }
-    case 0x33:
+    case cf::BATTLE_STATUS_BARRIER:
         for (int i = 0; i < 8; i++) {
-            mActor->getMoveAt(i)->mFlags[0].flags &= ~0x8000;
+            mActor->getMoveAt(i)->mFlags[0].flags &= ~cf::CActorMove::RESULT_BARRIER;
         }
         break;
-    case 0xf7:
+    case cf::BATTLE_STATUS_REFLECT:
         for (int i = 0; i < 8; i++) {
-            mActor->getMoveAt(i)->mFlags[0].flags &= ~0x80;
+            mActor->getMoveAt(i)->mFlags[0].flags &= ~cf::CActorMove::RESULT_REFLECTED;
         }
     }
     // The status takes the vision slot, unless it belongs to a group and does not ask for
     // that.
-    if (param->mGroup == 0 || (param->mFlags & 2) != 0) {
+    if (param->mGroup == 0 || (param->mFlags & cf::CBattleStateEntry::FLAG_GROUP_MAIN) != 0) {
         releaseVisionSlot(mActor, param);
     }
 }
 
 // Stops the effect of a status unless the status is still active.
-void cf::CfObjectImplMove::gatePresent(u32 id) {
+void cf::CfObjectImplMove::stopEndedStatusEffect(u32 id) {
     if (mActor->isStatusActive(id) == 0) {
-        gateEventCmd(id);
+        stopStatusEffect(id);
     }
 }
 
-void cf::CfObjectImplMove::gateEventCmd(u32 id) {
+void cf::CfObjectImplMove::stopStatusEffect(u32 id) {
     // Stops the effect of a status.
-    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_VISION_EVENT)) {
+    if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT)) {
         return;
     }
     switch (id) {
-    case 9:
+    case cf::BATTLE_STATUS_SLEEP:
         mActor->stopEffect(0x1f);
         break;
-    case 6:
+    case cf::BATTLE_STATUS_BIND:
         mActor->stopEffect(0x28);
         break;
-    case 12:
+    case cf::BATTLE_STATUS_ARTS_SEAL:
         mActor->stopEffect(0x29);
         break;
-    case 11:
+    case cf::BATTLE_STATUS_SWAY:
         mActor->stopEffect(0x2a);
         break;
-    case 0xce:
-        if (mActor->isStatusActive(0xce) == 0) {
+    case cf::BATTLE_STATUS_ARTS_GUARD:
+        if (mActor->isStatusActive(cf::BATTLE_STATUS_ARTS_GUARD) == 0) {
             mActor->stopEffect(0x1c);
         }
         break;
-    case 0xcf:
+    case cf::BATTLE_STATUS_PIERCE_ARMOUR:
         mActor->stopEffect(0x1e);
         break;
-    case 0xd0:
+    case cf::BATTLE_STATUS_PIERCE_ALL_ARMOUR:
         mActor->stopEffect(0x1e);
         break;
-    case 0xd1:
+    case cf::BATTLE_STATUS_EVADE:
         mActor->stopEffect(0x1d);
         break;
-    case 15:
+    case cf::BATTLE_STATUS_FAINT:
         mActor->stopEffect(0x1);
         break;
-    case 0x111:
+    case cf::BATTLE_STATUS_LEVEL_UP:
         mActor->stopEffect(0x20);
         break;
-    case 0x112:
+    case cf::BATTLE_STATUS_AIM_AT_ONE:
         mActor->stopEffect(0x21);
         break;
     case 0x113:
@@ -395,7 +396,7 @@ void cf::CfObjectImplMove::gateEventCmd(u32 id) {
 // Looks after the battle target: drops it when it is gone or dead. In states 6 and 0x806
 // the nearest object found becomes the target.
 void cf::CfObjectImplMove::sweepMoveEffects() {
-    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_VISION_EVENT)) {
+    if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT)) {
         return;
     }
     if (0.0f == gmScene->getFrameDelta()) {
@@ -405,12 +406,12 @@ void cf::CfObjectImplMove::sweepMoveEffects() {
         cf::CfObjectActor* found = getObjectActor(
             findObjectById(mActor->getTargetId()));
         if (found == nullptr || found->isDead() != 0 ||
-            found->isStatusActive(0xf8) != 0) {
-            rebindHandler(0);
-            mActor->dispatchItemLoad(0x800000);
+            found->isStatusActive(cf::BATTLE_STATUS_PLAY_DEAD) != 0) {
+            changeTarget(0);
+            mActor->setActorStatus(0x800000);
         }
     } else if (mActor->getTargetId() == 0) {
-        mActor->dispatchItemLoad(0x800000);
+        mActor->setActorStatus(0x800000);
     }
     if ((mActor->hasActorStatus(6) != 0 || mActor->hasActorStatus(0x806) != 0) &&
         (mActor->hasActorStatus(0x400000) != 0 || mActor->hasActorStatus(0x800000) != 0)) {
@@ -419,7 +420,7 @@ void cf::CfObjectImplMove::sweepMoveEffects() {
         ml::CVec3* pos = getPosVector();
         holder.get()->sortEntriesByDistance(pos);
         if (holder.get()->mObjList.mCount != 0) {
-            rebindHandler(holder.get()->findFirstCleanObjectId());
+            changeTarget(holder.get()->findFirstCleanObjectId());
             cf::CfObjectActor* arg =
                 static_cast<cf::CfObjectActor*>(holder.get()->getObjectAt(0));
             mActor->addHate(arg, 0.0f, 0.0f, 0.0f);
@@ -432,7 +433,7 @@ void cf::CfObjectImplMove::sweepMoveEffects() {
             mActor->clearTrailer();
             mActor->startAct(0x31, 0, -1, 1);
         } else {
-            mActor->dispatchItemLoad(5);
+            mActor->setActorStatus(5);
             mActor->clearAttackTimer();
             for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
                 getObjectActor(holder.get()->getObjectAt(i));
@@ -444,7 +445,7 @@ void cf::CfObjectImplMove::sweepMoveEffects() {
     }
 }
 
-void cf::CfObjectImplMove::noopDC() {}
+void cf::CfObjectImplMove::updateTalkWindow() {}
 
 inline ml::CMat34* cf::CfObjectImplMove::getJointMtx(const char* name) {
     CScnItemModelNw4r* model = mActor->mModel;
@@ -806,7 +807,7 @@ void cf::CfObjectImplMove::dispatchRequest(CActParamAnim* src, const CfMoveReqPa
     case CfMoveReqParam::CF_MOVE_REQUEST_MODE_ATTACH_EFFECT_27: {
         // Skipped while the battle chain timer runs.
         if (cf::CBattleManager::getInstance() != nullptr &&
-            cf::CBattleManager::getInstance()->mChainState.mState != 0) {
+            cf::CBattleManager::getInstance()->mChainState.mState != cf::CChainState::STATE_IDLE) {
             break;
         }
         int digit = param->getNumber(-1);
@@ -901,13 +902,13 @@ inline void cf::CfObjectImplMove::endMoveStatus() {
     if (mActor->getMoveAt(0)->mArts != nullptr) {
         if (mActor->getMoveAt(0)->mArts->mStType != 0) {
             CActorMove* move = mActor->getMoveAt(0);
-            gatePresent(move->mArts->mStType);
+            stopEndedStatusEffect(move->mArts->mStType);
         }
     }
-    if ((mActor->getMoveAt(0)->mFlags[1].flags & 0x400) != 0) {
+    if ((mActor->getMoveAt(0)->mFlags[1].flags & cf::CActorMove::MOVE_ARTS) != 0) {
         if (mActor->getMoveIndex() == 0) {
             CActorMove* move = mActor->getMoveAt(0);
-            CfObjectImplMove::gateEventCmd(move->mArts->mStType);
+            CfObjectImplMove::stopStatusEffect(move->mArts->mStType);
         }
     }
 }
@@ -937,7 +938,7 @@ void cf::CfObjectImplMove::driveTransition(CActParamAnim* src, u32 kind, const C
         endMoveStatus();
         mActor->setActSpeedScale(1.0f);
         if (kind != 2 && kind != 0x11) {
-            if (!cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_VISION_EVENT)) {
+            if (!cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT)) {
                 if (kind == 0x2d) {
                     s32 prev = mActor->getSelectedMove()->mActionNo;
                     s32 staged = mActor->getMoveSnapshot()->mActionNo;
@@ -949,13 +950,13 @@ void cf::CfObjectImplMove::driveTransition(CActParamAnim* src, u32 kind, const C
                 }
             }
         } else {
-            if (!cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_VISION_EVENT)) {
+            if (!cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT)) {
                 mActor->resetMoveIndex();
             }
         }
     }
     if (kind == 0x31) {
-        if (!cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_VISION_EVENT)) {
+        if (!cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT)) {
             if (cf::CBattleManager::getInstance()->getActiveVision() == nullptr ||
                 (cf::CBattleManager::getInstance()->getActiveVision()->mFlags & 0x100000) == 0) {
                 mActor->clearAllMoves();
@@ -969,10 +970,10 @@ void cf::CfObjectImplMove::driveTransition(CActParamAnim* src, u32 kind, const C
         if (cf::CBattleManager::getInstance()->getActiveVision() != nullptr) {
             cf::CVisionSub* vision = cf::CBattleManager::getInstance()->getActiveVision();
             if (vision->isOwner(mActor->mObjectId) &&
-                mActor->isStatusActive(0xf) == 0 &&
-                mActor->isStatusActive(9) == 0 &&
-                mActor->isStatusActive(0xc) == 0 &&
-                mActor->isStatusActive(0xb) == 0 &&
+                mActor->isStatusActive(cf::BATTLE_STATUS_FAINT) == 0 &&
+                mActor->isStatusActive(cf::BATTLE_STATUS_SLEEP) == 0 &&
+                mActor->isStatusActive(cf::BATTLE_STATUS_ARTS_SEAL) == 0 &&
+                mActor->isStatusActive(cf::BATTLE_STATUS_SWAY) == 0 &&
                 (cf::CBattleManager::getInstance()->getActiveVision()->mFlags & 0x100000) == 0) {
                 cf::CBattleManager::getInstance()->getActiveVision()->reset();
             }
@@ -982,12 +983,12 @@ void cf::CfObjectImplMove::driveTransition(CActParamAnim* src, u32 kind, const C
         cf::CfObjectActor* actor = mActor;
         if (actor->getMoveState() >= 0xb && actor->getMoveState() <= 0xf) {
             if (actor->getMoveState() == 0xf && 0x9c5 <= actor->mDataIndex && actor->mDataIndex <= 0x9c7) {
-                actor->dispatchItemLoad(0x10);
+                actor->setActorStatus(0x10);
                 break;
             }
-            if (cf::CBattleManager::getInstance()->listHasValue(actor) == 0) {
+            if (cf::CBattleManager::getInstance()->isBattleMember(actor) == 0) {
                 cf::CfObjectActor* member = mActor;
-                if ((member->mActorFlags & 0x08000000) == 0 &&
+                if ((member->mActorFlags & cf::CActorParam::ACTOR_FLAG_OUT_OF_BATTLE) == 0 &&
                     member->hasActorStatus(0x1d) == 0 &&
                     mActor->hasActorStatus(8) == 0 &&
                     mActor->checkObjFlags(0x200) == 0) {
@@ -995,68 +996,68 @@ void cf::CfObjectImplMove::driveTransition(CActParamAnim* src, u32 kind, const C
                 }
             }
             mActor->clearObjFlags(0x100);
-            mActor->dispatchItemLoad(6);
+            mActor->setActorStatus(6);
         } else if (actor->getMoveState() == 4) {
-            actor->dispatchItemLoad(0x17);
+            actor->setActorStatus(0x17);
         } else if (actor->getMoveState() == 5) {
-            actor->dispatchItemLoad(0x15);
+            actor->setActorStatus(0x15);
         } else if (actor->getMoveState() == 1) {
-            actor->dispatchItemLoad(0x11);
+            actor->setActorStatus(0x11);
         } else if (actor->getMoveState() == 0xa) {
-            actor->dispatchItemLoad(0x10);
+            actor->setActorStatus(0x10);
         } else if (actor->hasActorStatus(1) == 0 && mActor->hasActorStatus(2) == 0) {
             mActor->clearObjFlags(0x200);
-            mActor->dispatchItemLoad(3);
+            mActor->setActorStatus(3);
         }
         break;
     }
     case 0x12:
-        mActor->dispatchItemLoad(7);
+        mActor->setActorStatus(7);
         mActor->clearObjFlags(0x100);
         mActor->clearObjFlags(0x200);
         mActor->setObjFlags(4);
         cf::CBattleManager::getInstance()->registerBattleActor(mActor);
         break;
     case 0x1b:
-        mActor->dispatchItemLoad(0x1f);
+        mActor->setActorStatus(0x1f);
         break;
     case 7:
         // Dead: drop effects, actions and target and leave the battle.
         mActor->killEffect(0);
         mActor->killEffect(2);
-        mActor->dispatchItemLoad(8);
+        mActor->setActorStatus(8);
         mActor->clearObjFlags(0x200);
         mActor->clearObjFlags(0x100);
         mActor->ring.queue.clear();
-        rebindHandler(0);
+        changeTarget(0);
         cf::CBattleManager::getInstance()->unregisterBattleActor(mActor);
         CCharVoiceMan::flushPendingActorVoice(mActor);
         break;
     case 0x11:
-        mActor->dispatchItemLoad(0x10);
+        mActor->setActorStatus(0x10);
         mActor->startEffect(0, 0, -1, 0, 0);
         break;
     case 0xb:
         mActor->resetObjFlags();
         mActor->killEffect(0);
         mActor->killEffect(2);
-        mActor->dispatchItemLoad(0x16);
+        mActor->setActorStatus(0x16);
         break;
     case 0xc:
         mActor->resetObjFlags();
-        mActor->dispatchItemLoad(0x15);
+        mActor->setActorStatus(0x15);
         break;
     case 0x30:
-        mActor->dispatchItemLoad(0x18);
+        mActor->setActorStatus(0x18);
         break;
     case 0x1d:
         mActor->resetObjFlags();
         if ((mActor->mKindFlags & cf::CfObject::KIND_PC) == 0 || (mActor->mTarget[0]->mMoveFlags & 2) == 0) {
             mActor->mTarget[0]->setMoveState(0xb);
-            mActor->dispatchItemLoad(0x19);
+            mActor->setActorStatus(0x19);
         }
-        mActor->clearStatusId(0x10);
-        mActor->clearStatusId(0xef);
+        mActor->clearStatusId(cf::BATTLE_STATUS_DOWN);
+        mActor->clearStatusId(cf::BATTLE_STATUS_RECAST_STANCE);
         mActor->clearStatusId(0xf0);
         mActor->clearStatusId(0xf1);
         break;
@@ -1064,11 +1065,11 @@ void cf::CfObjectImplMove::driveTransition(CActParamAnim* src, u32 kind, const C
         mActor->resetObjFlags();
         if ((mActor->mKindFlags & cf::CfObject::KIND_PC) == 0 || (mActor->mTarget[0]->mMoveFlags & 2) == 0) {
             mActor->mTarget[0]->setMoveState(0xb);
-            mActor->dispatchItemLoad(0x1a);
+            mActor->setActorStatus(0x1a);
         }
-        mActor->clearStatusId(0x10);
-        mActor->clearStatusId(0xf);
-        mActor->clearStatusId(0xef);
+        mActor->clearStatusId(cf::BATTLE_STATUS_DOWN);
+        mActor->clearStatusId(cf::BATTLE_STATUS_FAINT);
+        mActor->clearStatusId(cf::BATTLE_STATUS_RECAST_STANCE);
         mActor->clearStatusId(0xf0);
         mActor->clearStatusId(0xf1);
         break;
@@ -1079,25 +1080,25 @@ void cf::CfObjectImplMove::driveTransition(CActParamAnim* src, u32 kind, const C
         mActor->killEffect(2);
         mActor->resetObjFlags();
         mActor->ring.queue.clear();
-        mActor->dispatchItemLoad(0x1c);
+        mActor->setActorStatus(0x1c);
         mActor->mOrderTargetId = 0;
         mActor->ring.mFlags &= ~0x10;
         break;
     case 0x2f:
         mActor->mObjectState->clearObjState(0x02000000);
         mActor->mObjectState->clearObjState(0x04000000);
-        mActor->dispatchItemLoad(0x1d);
+        mActor->setActorStatus(0x1d);
         break;
     case 2: {
         // The action speed follows the attack speed bonus percent.
         mActor->killEffect(0);
         cf::CBattleManager::getInstance()->initBattleActorState(mActor, extraParam);
         if ((s32)mActor->getMove()->mActionNo >= 0x10) {
-            mActor->dispatchItemLoad(0xa);
+            mActor->setActorStatus(0xa);
         } else if ((s32)mActor->getMove()->mActionNo >= 7) {
-            mActor->dispatchItemLoad(0xb);
+            mActor->setActorStatus(0xb);
         } else {
-            mActor->dispatchItemLoad(9);
+            mActor->setActorStatus(9);
         }
         if (mActor->hasActorStatus(9) != 0) {
             f32 val = mActor->getRateBonus2()->attackSpeed;
@@ -1114,31 +1115,31 @@ void cf::CfObjectImplMove::driveTransition(CActParamAnim* src, u32 kind, const C
     }
     case 4:
         if (mActor->hasActorStatus(0x802) != 0) {
-            mActor->dispatchItemLoad(0xe);
+            mActor->setActorStatus(0xe);
             mActor->setObjFlags(0x100);
         } else if (mActor->hasActorStatus(0x805) != 0) {
-            mActor->dispatchItemLoad(0xf);
+            mActor->setActorStatus(0xf);
         } else {
-            mActor->dispatchItemLoad(0xd);
+            mActor->setActorStatus(0xd);
         }
         break;
     case 0x2c:
         if (mActor->hasActorStatus(0x802) != 0) {
             mActor->setObjFlags(0x100);
         }
-        mActor->dispatchItemLoad(0x12);
+        mActor->setActorStatus(0x12);
         break;
     case 0x2e:
         if (mActor->hasActorStatus(0x802) != 0) {
             mActor->setObjFlags(0x100);
         }
-        mActor->dispatchItemLoad(0x13);
+        mActor->setActorStatus(0x13);
         break;
     case 0x2d:
         if (mActor->hasActorStatus(0x802) != 0) {
             mActor->setObjFlags(0x100);
         }
-        mActor->dispatchItemLoad(0x14);
+        mActor->setActorStatus(0x14);
         break;
     }
 
@@ -1175,20 +1176,20 @@ void cf::CfObjectImplMove::sweepReposition() {
                 0.0f);
         }
     }
-    rebindHandler(holder.get()->findFirstCleanObjectId());
-    resolveActorRef();
+    changeTarget(holder.get()->findFirstCleanObjectId());
+    findTarget();
 }
 
 // Ends the running move and clears target, order and queued actions.
 void cf::CfObjectImplMove::resetStateDriver() {
     endMoveStatus();
-    mActor->clearStatusId(0xf);
-    mActor->clearEntriesByMask(0x100);
+    mActor->clearStatusId(cf::BATTLE_STATUS_FAINT);
+    mActor->clearEntriesByMask(cf::CBattleStateEntry::FLAG_UNTIL_RESET);
     mActor->mObjectState->clearObjState(0x00400000);
     mActor->mObjectState->clearObjState(0x00800000);
     mActor->setTargetId(0);
-    mActor->dispatchItemLoad(0x08000000);
-    mActor->dispatchItemLoad(0x10000000);
+    mActor->setActorStatus(0x08000000);
+    mActor->setActorStatus(0x10000000);
     mActor->mOrderTargetId = 0;
     mActor->ring.mFlags &= ~0x10;
     cf::CAIAction& mst = *mActor;
@@ -1199,13 +1200,13 @@ void cf::CfObjectImplMove::resetStateDriver() {
     mActor->clearAllMoves();
 }
 
-void cf::CfObjectImplMove::resolveActorRef() {
+void cf::CfObjectImplMove::findTarget() {
     getObjectActor(findObjectById(
         mActor->getTargetId()));
 }
 
 // Changes the battle target to object `id`; 0 for none.
-void cf::CfObjectImplMove::rebindHandler(u32 id) {
+void cf::CfObjectImplMove::changeTarget(u32 id) {
     cf::CfObjectActor* actor = mActor;
     if (actor->hasActorStatus(0xa) != 0) {
         return;
@@ -1214,7 +1215,7 @@ void cf::CfObjectImplMove::rebindHandler(u32 id) {
     if (actor->hasActorStatus(0xb) != 0) {
         return;
     }
-    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_VISION_EVENT)) {
+    if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT)) {
         return;
     }
     u32 bound = mActor->getTargetId();
@@ -1276,7 +1277,7 @@ void cf::CfObjectImplMove::bindDriver(CfObject* obj) {
 
 // Sets object flag 0x100 and tells the model.
 inline void cf::CfObjectImplMove::setHideWhenCulled(bool param) {
-    toggleObjectMask8(0x100, param);
+    setObjectFlags(0x100, param);
     if (mDriver->mModel == 0) {
         return;
     }
@@ -1433,7 +1434,7 @@ void cf::CfObjectImplMove::groundProbeA(const CfMoveReqParam* param) {
         } else if (attr == 5) {
             sndId = 0xcf;
             effId = 0x18;
-            if ((mDriver->mKindFlags & cf::CfObject::KIND_PC) != 0 && mDriver->mDataIndex == 6) {
+            if ((mDriver->mKindFlags & cf::CfObject::KIND_PC) != 0 && mDriver->mDataIndex == cf::CHARA_RIKI) {
                 effId = 0x1a;
             }
         } else if (attr == 6) {

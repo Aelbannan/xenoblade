@@ -41,11 +41,11 @@ public:
     void allocMpfBuffer(u32 sizeA, u32 sizeB);
     static void initMpfDrawBuffer(nw4r::g3d::ScnProc* proc, bool opa);
 
-    void setMpfFloatParam(float value);
-    void forwardMpfCallA(int mode);
-    void forwardMpfCallB(int index);
-    void forwardMpfCallC(int index);
-    void flushMpfBuffer();
+    void setTimeScale(float value);
+    void setColorMode(int mode);
+    void showPart(int index);
+    void hidePart(int index);
+    void markDirty();
     static void createMpfInstance();  // name-guess
     static void destroyMpfInstance(); // name-guess
 

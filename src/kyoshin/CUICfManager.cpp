@@ -126,7 +126,7 @@ void CUICfRequestList::openNext() {
     if ((gmGameFlags & GAME_FLAG_GAME_OVER) != 0) {
         return;
     }
-    if (cf::CfGameManager::isSceneLoading() != 0) {
+    if (cf::CfGameManager::isSceneStopped() != 0) {
         return;
     }
     if (isWindowOpen()) {
@@ -419,7 +419,7 @@ void CUICfManager::Term() {
     mAllocHandle = -1;
 
     cf::IFlagEvent* flagEvent = this;
-    fetchSharedBuf();
+    fetchGameFlagData();
     removeFlagEvent(flagEvent);
 
     mMenuParent->SetRemove();
@@ -623,7 +623,7 @@ bool CUICfManager::OnFileEvent(CEventFile* evt) {
 
         mFileHandle = NULL;
         cf::IFlagEvent* ev = this;
-        fetchSharedBuf();
+        fetchGameFlagData();
         addFlagEvent(ev);
         return true;
     }
@@ -1340,7 +1340,7 @@ void CUICfManager::setKeepRequestOrder(u8 value) {
 
 // Whether a menu may open: 0 yes, 1 no, 2 no and the caller plays the refusal sound.
 int CUICfManager::checkMenuOpenGate() {
-    if (cf::CfGameManager::isSceneActive() != 0) return 1;
+    if (cf::CfGameManager::isFadeOutDone() != 0) return 1;
     if (getGameFlag(FLAG_GAME_CLEAR) != 0 && getGameFlag(FLAG_SCENARIO) <= 4) return 1;
     if (cf::CBattleManager::getInstance()->mActorList1.size() != 0) return 2;
     {

@@ -34,7 +34,7 @@ CMenuTutorial::CMenuTutorial(CScn* scene, u32 type)
     u32 openBit = (gmGameFlags >> 30) & 1;
     mSomething = openBit;
     if (openBit == 0) {
-        cf::CfGameManager::setPresentationFlag(1);
+        cf::CfGameManager::setTimeStop(1);
     }
 
     pushMenuDepth();
@@ -78,7 +78,7 @@ void CMenuTutorial::Term() {
     popMenuDepth();
     if (mSomething == 0) {
         if (getMenuDepth() == 0) {
-            cf::CfGameManager::setPresentationFlag(0);
+            cf::CfGameManager::setTimeStop(0);
         }
         CUICfManager::startMapSelectWait();
     }
@@ -99,7 +99,7 @@ void CMenuTutorial::Move() {
         handlePhase2();
         break;
     case MENU_TUTORIAL_STATE_PHASE3:
-        handlePhase3();
+        markClosing();
         break;
     }
     mTitleAHelp.updateHelp();
@@ -216,7 +216,7 @@ void CMenuTutorial::handlePhase2() {
 }
 
 // The page has closed.
-void CMenuTutorial::handlePhase3() {
+void CMenuTutorial::markClosing() {
     if (mTitleAHelp.isIdle() != 0 &&
         mTutorial.isIdle() != 0) {
         mRemoveRequest = 1;

@@ -24,7 +24,7 @@
 CMenuPause::~CMenuPause() {}
 
 void CMenuPause::Init() {
-    cf::CfGameManager::setPresentationFlag(true);
+    cf::CfGameManager::setTimeStop(true);
     MenuSndManager::pauseAll(1);
 
     // Scoped MEM2 region guard, then build the layout + animations.
@@ -124,7 +124,7 @@ void CMenuPause::Term() {
 
     sInstance = nullptr;
     MenuSndManager::pauseAll(0);
-    cf::CfGameManager::setPresentationFlag(false);
+    cf::CfGameManager::setTimeStop(false);
 }
 
 void CMenuPause::Move() {

@@ -121,7 +121,7 @@ namespace cf {
         void NotifyStateChange(cf::CfObjectActor* obj);
         int ValidateTarget(CfObjectActor* target);
         bool HasMemberEntry(CfObjectActor* target);
-        int queryLeaderFlag(CfObjectActor* target);  // name-guess
+        int isLeaderTalentTurn(CfObjectActor* target);  // name-guess
 
         CChainHeadFields mHead; //0x0
         CChainActorList mChainActorList; //0x18
@@ -132,7 +132,7 @@ namespace cf {
         CChainChance mChainChance; //0x1EDC
         CChainCombo mChainCombo; //0x1EF4
         CBattleChainMenuState mChainMenu; //0x1F0C
-        CErrMesEntry mErrMes; //0x1F14
+        CChainCamera mCamera; //0x1F14
         void UpdatePerFrame();
     };
 

@@ -30,12 +30,12 @@ CfResReloadImplPMF sCfResReloadImplStepTable[4] = {
 };
 
 cf::CfResReloadImpl::CfResReloadImpl(cf::CfObjectMove* parent) : CfResImpl(parent), mReloadDelay(3), mHoldTime(0), mSizeUnits(0) {
-    mState = 0;
+    mState = STATE_REQUEST;
     memset(&mResIds, 0, sizeof(mResIds));
 }
 
 int cf::CfResReloadImpl::isReady() const {
-    return mState >= 3;
+    return mState >= STATE_READY;
 }
 
 // An enemy that only waits for mLoadDelay counts as loaded when its archive is
@@ -43,15 +43,15 @@ int cf::CfResReloadImpl::isReady() const {
 int cf::CfResReloadImpl::isModelLoaded() const {
     // One local for both tests; mObject is read again after the call.
     if ((mObject->mKindFlags & cf::CfObject::KIND_ENE) && mLoadDelay > 0.0f &&
-        mState == 1 && (mObject->mLoadFlags & cf::CfObject::LOAD_MODEL)) {
+        mState == STATE_LOAD_MODEL && (mObject->mLoadFlags & cf::CfObject::LOAD_MODEL)) {
         ResInfoEntry* e = CfRes::tryGetEneNpcEntry((s16)mEntryIndex);
         if (e->mResId == mObject->mResToken) {
-            if (e->mInfo->isInUse(e) != 0) {
+            if (e->mInfo->isLoaded(e) != 0) {
                 return 1;
             }
         }
     }
-    return 3 <= mState;
+    return STATE_READY <= mState;
 }
 
 // Enemies (4) and NPCs (8).
@@ -248,13 +248,13 @@ void cf::CfResReloadImpl::runReloadDrive() {
             mEntrySerial = (u16)foundSerial;
             mEntryIndex = (u16)foundIndex;
             mObject->mLoadFlags |= cf::CfObject::LOAD_MOTION | cf::CfObject::LOAD_MODEL;
-            mState = 1;
+            mState = STATE_LOAD_MODEL;
             countEntryUsers();
             found->mFadingData = 0;
         }
     }
     if (found == 0) {
-        if (cf::CfGameManager::isSceneLoading() == 0) {
+        if (cf::CfGameManager::isSceneStopped() == 0) {
             if (gmPauseFlags & PAUSE_FLAG_WAIT_POP) {
                 if (mObject->mKindFlags & cf::CfObject::KIND_ENE) {
                     CfRes::getResFileSize((s32)v);
@@ -292,7 +292,7 @@ void cf::CfResReloadImpl::advanceReload() {
         return;
     }
     if (loadFlags & cf::CfObject::LOAD_MODEL) {
-        if (entry->mInfo->isInUse(entry) == 0) {
+        if (entry->mInfo->isLoaded(entry) == 0) {
             ok = 0;
         }
     }
@@ -313,7 +313,7 @@ void cf::CfResReloadImpl::advanceReload() {
             }
         }
         if (ok == 0 && mLoadDelay > 0.0f) {
-            if (cf::CfGameManager::isSceneReadyForInput() == 0) {
+            if (cf::CfGameManager::isFadeInDone() == 0) {
                 return;
             }
             if (mLoadDelay > 0.0f) {
@@ -398,7 +398,7 @@ void cf::CfResReloadImpl::tickReloadState() {
     if (mObject->mLoadFlags & cf::CfObject::LOAD_UNLOAD) {
         release();
     }
-    if (mState == 0) {
+    if (mState == STATE_REQUEST) {
         return;
     }
     cf::CfObjectEne* obj = getObjectEne(mObject);
@@ -455,7 +455,7 @@ void cf::CfResReloadImpl::setupModel() {
         mObject->setObjectName(mObject->getModelName());
     }
     if (mObject->mImpl) {
-        mObject->mImpl->pushEventId();
+        mObject->mImpl->addModelCallback();
     }
     if (mObject->mModel) {
         float v;
@@ -476,7 +476,7 @@ void cf::CfResReloadImpl::release() {
     mObject->releaseModelAndMotion();
     mObject->mLoadFlags &= 0xFFD88C0C;  // clears 0x002773F3 flag bits
     mReloadDelay = 3;
-    mState = 0;
+    mState = STATE_REQUEST;
     cf::CfObjectEff::detachFromAll(mObject);
     if (mEntrySerial != 0) {
         mEntrySerial = 0;
@@ -502,7 +502,7 @@ void cf::CfResReloadImpl::resetReloadIfFlagged() {
 
 // Run the handler of the current state.
 void cf::CfResReloadImpl::update() {
-    if (mState < 4) {
+    if (mState < STATE_COUNT) {
         (this->*sCfResReloadImplStepTable[mState])();
     }
 }

@@ -945,7 +945,7 @@ void CTaskGame::cbRenderBefore(CScn* scene) {
     }
     // Draw the load screen, unless the scene is faded to white or gray.
     if (gLoadScreen != 0 && gLoadStep <= 2) {
-        if (CLibHbm::isHbmActive() == 0 && cf::CfGameManager::isSceneLoading() == 0) {
+        if (CLibHbm::isHbmActive() == 0 && cf::CfGameManager::isSceneStopped() == 0) {
             if (CGame::getInstance() == nullptr ||
                 !CGame::getInstance()->isStopped()) {
                 gLoadScreen->updateLayout();
@@ -1021,7 +1021,7 @@ void CTaskGame::cbRenderBefore(CScn* scene) {
         }
         if (gBatteryDisplay != 0) {
             gBatteryDisplay->setBatteryLevel(cf::CfPadTask::getWiimoteBattery());
-            if (CLibHbm::isHbmActive() == 0 && cf::CfGameManager::isSceneLoading() == 0) {
+            if (CLibHbm::isHbmActive() == 0 && cf::CfGameManager::isSceneStopped() == 0) {
                 if (CGame::getInstance() == nullptr ||
                     !CGame::getInstance()->isStopped()) {
                     gBatteryDisplay->updateLayout();
@@ -1118,7 +1118,7 @@ void CTaskGame::updateStream() {
             if (!gTaskGameInstance->mFlags.test(FLAG_STREAM_NO_PAUSE)) {
                 // The operands are evaluated from right to left.
                 CLibCri::setStreamPause(mStreamHandle,
-                                          (cf::CfGameManager::isSceneLoading() | cf::CTaskREvtSequence::isWaitingForStep()) != 0);
+                                          (cf::CfGameManager::isSceneStopped() | cf::CTaskREvtSequence::isWaitingForStep()) != 0);
             }
         }
     }
@@ -1337,7 +1337,7 @@ void CTaskGame::openStream(u32 fileHandle, const char* path, float volume, u32 h
     gTaskGameInstance->mStreamPriority = priority;
     if (cf::CfGameManager::isManagerInitialized() != 0) {
         if (!gTaskGameInstance->mFlags.test(FLAG_STREAM_NO_PAUSE)) {
-            CLibCri::setStreamPause(gTaskGameInstance->mStreamHandle, cf::CfGameManager::isSceneLoading());
+            CLibCri::setStreamPause(gTaskGameInstance->mStreamHandle, cf::CfGameManager::isSceneStopped());
         }
         if (gTaskGameInstance->mFlags.test(FLAG_STREAM_DUCKS_BGM)) {
             MenuSndManager::startDuck();

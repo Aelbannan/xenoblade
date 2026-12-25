@@ -168,16 +168,16 @@ int CfCamEventTrack::advance(int mode) {
 
         // Shape the interpolation parameter with the selected waveform.
         switch (getKind(cur)) {
-        case 1:
+        case WAVE_EASE_IN:
             t = 1.0f + ml::math::sin(t * ml::halfpi - ml::halfpi);
             break;
-        case 2:
+        case WAVE_EASE_IN_OUT:
             t = 0.5f * (1.0f + ml::math::sin(t * ml::pi - ml::halfpi));
             break;
-        case 4:
+        case WAVE_EASE_OUT:
             t = ml::math::sin(t * ml::halfpi);
             break;
-        case 3:
+        case WAVE_EASE_OUT_IN:
             if (t > 0.5f)
                 t = 1.0f - 0.5f * ml::math::sin(t * ml::pi);
             else
@@ -1324,14 +1324,14 @@ int CfCamEventManager::forwardShake(CamShakeParams* params, bool flag) {
     return cfCamEventManagerPtr->mShakeList->alloc(params, flag);
 }
 
-void CfCamEventManager::lookupState(int val) {
+void CfCamEventManager::clearShakeClamp(int val) {
     if (cfCamEventManagerPtr == nullptr || cfCamEventManagerPtr->mShakeList == 0) {
         return;
     }
     cfCamEventManagerPtr->mShakeList->clearClampFlags(val);
 }
 
-void CfCamEventManager::searchState(int val) {
+void CfCamEventManager::resetShake(int val) {
     if (cfCamEventManagerPtr == nullptr || cfCamEventManagerPtr->mShakeList == 0) {
         return;
     }
@@ -1502,7 +1502,7 @@ void CfCamEventManager::updateSlots() {
     }
 
     if (isCut != 0) {
-        cf::CfGameManager::cleanupMapEffects();
+        cf::CfGameManager::markMapDirty();
         cf::CfMapEffectManager::setStepIntervals(10.0f, 1.0f);
     }
 

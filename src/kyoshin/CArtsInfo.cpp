@@ -739,7 +739,7 @@ void CArtsInfo::FmtRowCast(u8 tag, int row) {
 void CArtsInfo::FmtRowRecast(u8 tag, int row) {
     char* s1 = GetTagPrefix(tag);
     char* s2 = GetTagSuffix(tag);
-    cf::CtrlObjectParamWork::getCharEntry(mCharId)->getCurrentRowKey();
+    cf::CtrlObjectParamWork::getCharEntry(mCharId)->getWeaponType();
     BdatGetU8ByTableKey("pc_arts", "idx", mArtsId);
     u8 v = BdatGetU8ByTableKey("pc_arts", "recast", mArtsId);
     u8 w = BdatGetU8ByTableKey("pc_arts", "glow_recast", mArtsId);

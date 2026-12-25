@@ -295,7 +295,7 @@ void CTalkWindow::Move() {
     CTaskGame::getInstance();
     if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING)) return;
     if (isMenuEnabled() == 0) return;
-    if (cf::CfGameManager::isSceneLoading() != 0) return;
+    if (cf::CfGameManager::isSceneStopped() != 0) return;
     update();
 
     switch (mWindowState) {

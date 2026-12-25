@@ -27,6 +27,7 @@
 #include "kyoshin/CUIBattleManager.hpp" // getObjectActor
 #include "kyoshin/cf/CtrlPc.hpp"
 #include "kyoshin/menu/CMenuArtsSelect.hpp"
+#include "kyoshin/cf/CtrlObjectParam.hpp"
 
 cf::CtrlPc::CtrlPc(CfObjectMove* owner, int controllerKind)
     : CtrlAct(owner), mMovePc(this, owner), mPad(0), mControllerKind(controllerKind) {
@@ -53,10 +54,10 @@ void cf::CtrlPc::updateInput() {
     int dispatched = 0;
     if (player() != 0 && (player()->hasActorStatus(3) | player()->hasActorStatus(4)) &&
         !player()->hasActorStatus(0x4000) &&
-        player()->isStatusActive(6) == 0 &&
-        player()->isStatusActive(0xCD) == 0 &&
+        player()->isStatusActive(cf::BATTLE_STATUS_BIND) == 0 &&
+        player()->isStatusActive(cf::BATTLE_STATUS_NO_MOVE) == 0 &&
         obj->hasActorStatus(0x803) && !obj->hasActorStatus(0x800000) &&
-        cf::CBattleManager::getInstance()->listHasValue(obj) != 0) {
+        cf::CBattleManager::getInstance()->isBattleMember(obj) != 0) {
         player()->setObjFlags(0x100);
     }
 
@@ -74,7 +75,7 @@ void cf::CtrlPc::updateInput() {
                 f32 y = player()->getPosVector()->y;
                 player()->mTarget[0]->mFixedLevelY = y;
             }
-        } else if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_VISION_EVENT) == 0) {
+        } else if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT) == 0) {
             // Let go of the fixed height again.
             if (player()->mTarget[0]->mMoveFlags.test(0x10) &&
                 (player()->mTarget[0]->mFlags.test(2) || player()->mTarget[0]->mMoveFlags.test(2))) {
@@ -87,13 +88,13 @@ void cf::CtrlPc::updateInput() {
         decideAction();
         parseActEntry();
         handleMenuSelect();
-        aimVoiceOwner();
+        interactTarget();
         dispatched = 1;
     } else {
         mMovePc.topTickDispatch();
         mFaceAngle = mMoveAngle;
-        if (player()->isStatusActive(6) != 0 ||
-            cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_VISION_EVENT) != 0) {
+        if (player()->isStatusActive(cf::BATTLE_STATUS_BIND) != 0 ||
+            cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT) != 0) {
             mMoveRate = 0.0f;
         }
     }
@@ -106,11 +107,11 @@ void cf::CtrlPc::updateInput() {
 
 // Decides what to do in battle: runs the current movement action, or walks to the target.
 void cf::CtrlPc::decideAction() {
-    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_TALK_EVENT) != 0 ||
+    if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_TALK_EVENT) != 0 ||
         player()->hasActorStatus(1) || player()->hasActorStatus(8) ||
         player()->hasActorStatus(0x4000) || player()->hasActorStatus(0x1D) ||
-        player()->isStatusActive(0xF) != 0 ||
-        player()->isStatusActive(9) != 0) {
+        player()->isStatusActive(cf::BATTLE_STATUS_FAINT) != 0 ||
+        player()->isStatusActive(cf::BATTLE_STATUS_SLEEP) != 0) {
         mMoveRate = 0.0f;
         return;
     }
@@ -141,8 +142,8 @@ void cf::CtrlPc::decideAction() {
         approachActionTarget();
     }
     if (player()->hasActorStatus(0x4000) ||
-        player()->isStatusActive(6) != 0 ||
-        player()->isStatusActive(0xCD) != 0) {
+        player()->isStatusActive(cf::BATTLE_STATUS_BIND) != 0 ||
+        player()->isStatusActive(cf::BATTLE_STATUS_NO_MOVE) != 0) {
         mMoveRate = 0.0f;
     }
     // Any of the three status probes set routes into the voice sync.
@@ -205,7 +206,7 @@ void cf::CtrlPc::handleMenuSelect() {
         return;
     }
     // Character 4 finishes the actions 7-10 first.
-    if (player()->mDataIndex == 4) {
+    if (player()->mDataIndex == cf::CHARA_DUNBAN) {
         if (player()->getActionNo() != 0) {
             if (player()->getActionNo() >= 7) {
                 if (player()->getActionNo() <= 0xA) {
@@ -247,7 +248,7 @@ int cf::CtrlPc::isPadIdle() {
         inBattle = 1;
     }
     u32 chainActive = cf::CBattleManager::getInstance()->mChainState.isRunning();
-    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_VISION_EVENT) != 0) {
+    if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT) != 0) {
         return 0;
     }
     // The conversion is a statement of its own.
@@ -275,7 +276,7 @@ int cf::CtrlPc::isPadIdle() {
         !player()->hasActorStatus(0x1F) && !player()->hasActorStatus(0x12)) {
         return 0;
     }
-    if (player()->isStatusActive(0xF) != 0) {
+    if (player()->isStatusActive(cf::BATTLE_STATUS_FAINT) != 0) {
         return 0;
     }
     if (player()->hasActorStatus(1)) {
@@ -336,12 +337,12 @@ void cf::CtrlPc::dispatchPadAction(s8 entry) {
     if (entry == 5) {
         cf::CAIActionSlot slot;
         u16 mask = cf::CBattleManager::getInstance()->mChainState.isRunning() ? 0x1000 : 4;
-        if (this->player()->mDataIndex == 4) {
+        if (this->player()->mDataIndex == cf::CHARA_DUNBAN) {
             if (this->player()->getActionNo() >= 7 &&
                 this->player()->getActionNo() <= 9) {
                 s32 actionNo = this->player()->getActionNo();
                 if (this->player()->mTarget[0] != 0) {
-                    this->player()->mTarget[0]->clrAnimEff();
+                    this->player()->mTarget[0]->clearLatchedAction();
                 }
                 slot.entry.mType = actionNo - 1;
                 slot.mArtsSlot = 0;
@@ -365,7 +366,7 @@ void cf::CtrlPc::dispatchPadAction(s8 entry) {
                 }
                 this->player()->ringPrepend(&slot);
             }
-        } else if (this->player()->mDataIndex == 7) {
+        } else if (this->player()->mDataIndex == cf::CHARA_MELIA) {
             cf::CActorMove* stats = this->player()->getMove();
             stats->unk7C = 0;
             slot.entry.mType = 5;
@@ -448,10 +449,10 @@ int cf::CtrlPc::canUseRoutes() {
 // Character 7: an arts with flag 0x800 becomes the talent art of the active element. Returns 0
 // when no element is active.
 int cf::CtrlPc::selectElementArts() {
-    if (player()->mDataIndex == 7) {
+    if (player()->mDataIndex == cf::CHARA_MELIA) {
         cf::CActorMove* rec = player()->getSelectedMove();
         cf::CAttackParam* arts = rec->mArts;
-        if (rec->mFlags[1].flags & 0x800) {
+        if (rec->mFlags[1].flags & cf::CActorMove::MOVE_TALENT_ARTS) {
             if (CPcEffect07::hasEffect() == 0) {
                 return 0;
             }
@@ -487,7 +488,7 @@ int cf::CtrlPc::selectElementArts() {
             }
             return 0;
         } else {
-            if ((rec->mFlags[1].flags & 0x400) != 0 && (int)arts->mAtkType == 4 &&
+            if ((rec->mFlags[1].flags & cf::CActorMove::MOVE_ARTS) != 0 && (int)arts->mAtkType == 4 &&
                 arts->mElem != 0 && CPcEffect07::findFreeSlot() == -1) {
                 return 0;
             }
@@ -503,12 +504,12 @@ int cf::CAttackParam::getArtsLevel() { return mLevel; }
 void cf::CtrlPc::setArtsBranch() {
     cf::CActorMove* rec = player()->getSelectedMove();
     cf::CAttackParam* arts = rec->mArts;
-    if (player()->mDataIndex == 2) {
+    if (player()->mDataIndex == cf::CHARA_REYN) {
         mActBranch = -1;
-        if ((rec->mFlags[1].flags & 0x800) && (int)arts->mIdx == 0x10 && player()->mHeldStatusId != 0) {
+        if ((rec->mFlags[1].flags & cf::CActorMove::MOVE_TALENT_ARTS) && (int)arts->mIdx == 0x10 && player()->mHeldStatusId != 0) {
             rec->mActBranch = mActBranch = 1;
         }
-    } else if (player()->mDataIndex == 5) {
+    } else if (player()->mDataIndex == cf::CHARA_SHARLA) {
         u32 flags = rec->mFlags[1].flags;
         if (!(flags & 0x800) && (flags & 0x400)) {
             int type = arts->mIdx;
@@ -528,7 +529,7 @@ CPad* cf::CtrlPc::getActivePad() const {
     if (player()->mImpl->hasAnyFlags(0x800) != 0) {
         return CPadManager::getDummyPad();
     }
-    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_VOICE_EVENT) != 0) {
+    if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VOICE_EVENT) != 0) {
         return CPadManager::getDummyPad();
     }
     return mPad;

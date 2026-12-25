@@ -221,7 +221,7 @@ public:
 
     static s32 isCreated();
     static void resetLayoutAnims();
-    static void setActiveFlag();
+    static void requestClose();
 
     CScn* mScn;                   // 0x60 - owning scene (removeRenderCB receiver)
     CMMClock mClock;              // 0x64

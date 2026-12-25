@@ -251,13 +251,13 @@ void CVS_THREAD_BATTLE_END_SP::resetAndSweep() {
     do {
         cf::CfObjectActor* found = findSpeaker(cmdString[0]);
         if (found == NULL) {
-            this->PlayThreadVoice();
+            this->EndThread();
             return;
         }
         if (found->isDead() == 0) {
             int voiceId = labs(cmdString[1]);
             if (tryRequestVoice(found, voiceId + VOICE_ID_BIAS) == 0) {
-                this->PlayThreadVoice();
+                this->EndThread();
                 return;
             }
         }

@@ -44,7 +44,7 @@ CMenuPTChangeNotice::~CMenuPTChangeNotice() {
 
 // Start loading the notice arc; OnFileEvent builds the layout once it lands.
 void CMenuPTChangeNotice::Init() {
-    cf::CfGameManager::setPresentationFlag(true);
+    cf::CfGameManager::setTimeStop(true);
     mFileHandle = CDeviceFile::readFile(mtl::MemManager::getHandleMEM2(), sPtChangeNoticeArcPath, this, 0, 0);
 }
 
@@ -62,7 +62,7 @@ void CMenuPTChangeNotice::Term() {
     sInstance = 0;
     // Unless the notice handed over to the party menu, give the field back.
     if (!mOpenPTMenu && !hasQuestWindow()) {
-        cf::CfGameManager::setPresentationFlag(false);
+        cf::CfGameManager::setTimeStop(false);
         CUICfManager::startMapSelectWait();
     }
     cf::CfGameManager::requestPartyResources(true);

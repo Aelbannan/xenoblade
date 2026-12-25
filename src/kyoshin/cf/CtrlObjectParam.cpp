@@ -203,7 +203,7 @@ void cf::CtrlObjectParamEntry::writeEquipSlot(int index, int value) {
             mItemRows[index] = item->mWord.mRow;
             mItemIds[index] = item->mWord.mId;
         }
-        if (index == 5 && mCharaId == 1) {
+        if (index == 5 && mCharaId == cf::CHARA_SHULK) {
             u16 newSlot = item->getId();
             BdatHeader* bdat = ::cf::CfBdat::getItmWpnList();
             carryArtsOver(getBdatStringColumnValue(bdat, "wpn_type", newSlot).b,
@@ -225,7 +225,7 @@ void cf::CtrlObjectParamEntry::writeEquipSlot(int index, int value) {
             mParam.setHp(
                 mParam.getMaxHp());
         }
-        static_cast<cf::CBattleState*>(&mParam)->enterStatusId(0x35);
+        static_cast<cf::CBattleState*>(&mParam)->enterStatusId(cf::BATTLE_STATUS_NATURAL_RECOVERY);
     }
 }
 
@@ -259,7 +259,7 @@ void cf::CtrlObjectParamEntry::setEquipSlot4(s32 item) {
     // Set the item of slot 4, then run the type-8 init path when the
     // object's type tag is 8 and no actor exists for it.
     writeEquipSlot(4, item);
-    if (mCharaId == 8) {
+    if (mCharaId == cf::CHARA_FIORA_MECHON) {
         if (findPcByDataId(mCharaId) == 0) {
             learnArtsSlots();
         }
@@ -637,7 +637,7 @@ void cf::CtrlObjectParamEntry::refreshCharEntry(u32 artsOnly) {
             *mParam.getElemTolDir() |= 7;
             int rowType = mCharaId;
             if (rowType == 4) {
-                if (getRowColumnByte() == 1) rowType = 12;
+                if (readWeaponType() == 1) rowType = 12;
             }
             cf::CActorParam* param = &mParam;
             param->mTpAtk = getBdatStringColumnValue(bdat, "tp_atk", rowType).b;
@@ -648,7 +648,7 @@ void cf::CtrlObjectParamEntry::refreshCharEntry(u32 artsOnly) {
                 getBdatStringColumnValue(bdat, "ts_nrm", mCharaId).b, getBdatStringColumnValue(bdat, "ts_high", mCharaId).b);
             param->mTension.resetToMid();
             if (getBdatStringColumnValue(bdat, "guest", mCharaId).b != 0) param->mNamed = 1;
-            mParam.dispatchItemLoad(3);
+            mParam.setActorStatus(3);
         } else {
             mObjParam.setObjectName(getBdatStringColumnValue(bdat, "name", mCharaId).str);
             mParam.setChestHeight(
@@ -679,7 +679,7 @@ void cf::CtrlObjectParamEntry::refreshCharEntry(u32 artsOnly) {
             *mParam.getElemTolDir() |= 7;
             int rowType = mCharaId;
             if (rowType == 4) {
-                if (getRowColumnByte() == 1) rowType = 12;
+                if (readWeaponType() == 1) rowType = 12;
             }
             cf::CActorParam* param = &mParam;
             param->mTpAtk = getBdatStringColumnValue(bdat, "tp_atk", rowType).b;
@@ -796,7 +796,7 @@ void cf::CtrlObjectParamEntry::rebuildArtsSet() {
                 arts->mLearnState = &table->rows[rowIdx].arts[idx.b];
             }
         }
-        if (mCharaId == 1) {
+        if (mCharaId == cf::CHARA_SHULK) {
             for (int i = 0; i < 8; i++) {
                 u8 id = table->getPaletteArt(rowIdx, 1, i);
                 if (id != 0) {
@@ -1097,7 +1097,7 @@ void cf::CtrlObjectParamEntry::syncParamFromActorEx(u32 saveState) {
 int cf::CtrlObjectParamEntry::learnArtsSlots() {
     cf::CtrlObjectParamArtsRow* row;
     bool learnFlag = false;
-    if (mCharaId == 3) {
+    if (mCharaId == cf::CHARA_FIORA) {
         if (cf::CfGameManager::getStoryProgress() >= 0x1D) {
             return 0;
         }
@@ -1118,7 +1118,7 @@ int cf::CtrlObjectParamEntry::learnArtsSlots() {
             if (artsId == 0) continue;
             u8 col2 = getBdatStringColumnValue(fp, "idx", artsId).b;
             cf::CtrlObjectParamArtsState* slotRow = row->getArts(col2);
-            if (mCharaId == 8 && gridRow == 2) {
+            if (mCharaId == cf::CHARA_FIORA_MECHON && gridRow == 2) {
                 u16 level = getItemNameIdFromFamily(mItemIds[4]);
                 BdatHeader* armorBdat = ::cf::CfBdat::spItmEquipListFileData;
                 if (level != 0) {
@@ -1146,7 +1146,7 @@ int cf::CtrlObjectParamEntry::learnArtsSlots() {
                 int sel = 0;
                 if (gridRow == 2) sel = 2;
                 int off = (gridRow == 2) ? slotA[k] : slotB[k];
-                if (mCharaId == 1) sel = gridRow;
+                if (mCharaId == cf::CHARA_SHULK) sel = gridRow;
                 if (row->palette[sel][off] == 0) {
                     row->palette[sel][off] = artsId;
                     row->dirty = 1;
@@ -1193,7 +1193,7 @@ void cf::CtrlObjectParamEntry::claimArtsSlotRow(int artsId) {
     rows[rowIdx].arts[col].mLevel = 1;
     int order[8] = {3, 4, 2, 5, 1, 6, 0, 7};
     for (; i < 8; i++) {
-        int flag = (mCharaId == 1 && col > 7) ? 1 : 0;
+        int flag = (mCharaId == cf::CHARA_SHULK && col > 7) ? 1 : 0;
         int elem = order[i];
         u8* slot = &rows[rowIdx].palette[flag][elem];
         if (*slot == 0) {
@@ -1398,7 +1398,7 @@ static bool levelUpIfDue(cf::CtrlObjectParamEntry* entry) { // name-guess
 
 // Adds experience, AP and SP, and does the level-ups and the learning that follow.
 void cf::CtrlObjectParamEntry::gainExpApSp(u32 exp, u32 ap, u32 sp) {
-    if (mCharaId == 3) {
+    if (mCharaId == cf::CHARA_FIORA) {
         if (cf::CfGameManager::getStoryProgress() >= 0x1D) return;
     }
     // Through CActorParam the inline version of the function would be emitted in this file.
@@ -1451,7 +1451,7 @@ void cf::CtrlObjectParamEntry::giveRewards(int exp, int ap, int enemyLevel, int 
         if (!isPartyMember(mCharaId)) {
             if (cf::CfGameManager::isCharJoined(mCharaId) == 0) return;
         }
-        if (mCharaId == 3) {
+        if (mCharaId == cf::CHARA_FIORA) {
             if (cf::CfGameManager::getStoryProgress() >= 0x1D) return;
         }
         findPcByDataId(mCharaId);
@@ -1471,7 +1471,7 @@ void cf::CtrlObjectParamEntry::addLinkPoints(int points) {
     if (!isPartyMember(type)) {
         if (cf::CfGameManager::isCharJoined(type) == 0) return;
     }
-    if (mCharaId == 3) {
+    if (mCharaId == cf::CHARA_FIORA) {
         if (cf::CfGameManager::getStoryProgress() >= 0x1D) return;
     }
     mStatusTable.addLinkPoints(points);
@@ -1483,7 +1483,7 @@ void cf::CtrlObjectParamEntry::setLinkPoints(u32 points) {
     if (!isPartyMember(type)) {
         if (cf::CfGameManager::isCharJoined(type) == 0) return;
     }
-    if (mCharaId == 3) {
+    if (mCharaId == cf::CHARA_FIORA) {
         if (cf::CfGameManager::getStoryProgress() >= 0x1D) return;
     }
     mStatusTable.setLinkPoints(points);
@@ -1519,7 +1519,7 @@ inline void cf::CtrlObjectParamEntry::mirrorChart(int type) {
 int cf::CtrlObjectParamEntry::reapplyArtsSet() {
     int learned = 0;
     if (mCharaId >= 9) return 0;
-    if (mCharaId == 3 && cf::CfGameManager::getStoryProgress() >= 0x1D) return 0;
+    if (mCharaId == cf::CHARA_FIORA && cf::CfGameManager::getStoryProgress() >= 0x1D) return 0;
 
     int points = mStatusTable.mRowSp[mStatusTable.mActiveSlot];
     int row = mStatusTable.mActiveSlot;
@@ -1547,10 +1547,10 @@ int cf::CtrlObjectParamEntry::reapplyArtsSet() {
         mStatusTable.KizunagramRebuildSlotList();
     }
     // Characters 3 and 8 share one chart.
-    if (mCharaId == 3) {
+    if (mCharaId == cf::CHARA_FIORA) {
         mirrorChart(8);
     }
-    if (mCharaId == 8) {
+    if (mCharaId == cf::CHARA_FIORA_MECHON) {
         mirrorChart(3);
     }
     sweepAwardSlotPressure();
@@ -1634,11 +1634,11 @@ void cf::CtrlObjectParamEntry::recollectArtsRows() {
     }
 }
 
-u32 cf::CtrlObjectParamEntry::getCurrentRowKey() {
+u32 cf::CtrlObjectParamEntry::getWeaponType() {
     return equip.stats[5].wpnType;
 }
 
-int cf::CtrlObjectParamEntry::getRowColumnByte() {
+int cf::CtrlObjectParamEntry::readWeaponType() {
     // wpn_type column of the equipped weapon's row.
     return getBdatStringColumnValue(::cf::CfBdat::spItmWpnListFileData, "wpn_type", mItemIds[5]).b;
 }

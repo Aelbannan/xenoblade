@@ -74,7 +74,7 @@ public:
     bool probeClimbOffBottom();
     bool probeClimbWall();
     void syncYawToLink();
-    bool pushYawToLink();
+    bool isBlending();
     virtual int startFallAnim(u32 action);
     // Overrides of CActParamAnim, slots 0xD0 and 0xDC.
     virtual bool startIfFalling(u32 type);

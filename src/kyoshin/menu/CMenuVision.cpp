@@ -188,7 +188,7 @@ bool CMenuVision::isAnimating() {
     return false;
 }
 // The vision screen goes away.
-void CMenuVision::activate() {
+void CMenuVision::requestClose() {
     if (CMenuVision::sInstance != 0) {
         CMenuVision::sInstance->mRemoveRequest = 1;
     }
@@ -896,7 +896,8 @@ void CMenuVision::driveUpdate(int flags) {
             entry.mLayout->GetRootPane()->FindPaneByName("pic_infinity", true)->SetVisible(true);
         } else {
             entry.mLayout->GetRootPane()->FindPaneByName("txt_damage_g", true)->SetVisible(true);
-            if ((battle->mMove.mFlags[0].flags & 1) || (battle->mMove.mFlags[1].flags & 0x100) || battle->getVisionDamage() > 0) {
+            if ((battle->mMove.mFlags[0].flags & cf::CActorMove::RESULT_HIT) ||
+                (battle->mMove.mFlags[1].flags & cf::CActorMove::MOVE_EVENT) || battle->getVisionDamage() > 0) {
                 setLayoutTextBoxNumber(
                     entry.mLayout, "txt_damage_g", battle->getVisionDamage());
                 entry.mLayout->GetRootPane()->FindPaneByName("txt_damage_g", true)->SetScale(nw4r::math::VEC2(0.63f, 0.63f));

@@ -30,10 +30,10 @@ public:
     void pollReady();
     void update();
     void dispatchInput();
-    void setReady();
-    void advanceState();
-    void tryOpen();
-    void confirm();
+    void markClosing();
+    void cancel();
+    void trySwitchPage();
+    void exitMenus();
     static CMenuPassiveSkill* sInstance;
 
     /* 0x5C */ CScn* mScnRef;            // owning scene (addRenderCB / removeRenderCB target)

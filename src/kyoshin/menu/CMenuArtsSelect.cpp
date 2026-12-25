@@ -454,7 +454,7 @@ void CMenuArtsSelect::Move() {
 
     mSelState.set(-1, -1, -1);
 
-    if ((gmGameFlags & GAME_MASK_BUSY) || cf::CfGameManager::isSceneLoading() || CMenuSelectShop::getInstance() ||
+    if ((gmGameFlags & GAME_MASK_BUSY) || cf::CfGameManager::isSceneStopped() || CMenuSelectShop::getInstance() ||
         getQuestWindow() || CSysWinBuff::getInstance() != NULL || CMenuEnemyState::getInstance() == NULL ||
         CMenuBattlePlayerState::getInstance() == NULL) {
         return;
@@ -904,7 +904,7 @@ void CMenuArtsSelect::resetSlotAnims() {
 
 // The menu falls back to the talent art while a chain attack runs or the player is down.
 static inline bool isPlayerDown() {
-    if (cf::CBattleManager::getInstance()->mChainState.mState != 0) return true;
+    if (cf::CBattleManager::getInstance()->mChainState.mState != cf::CChainState::STATE_IDLE) return true;
     if (cf::CBattleManager::getInstance()->mChain.isBattleType()) return true;
     cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
     if (actor != NULL && actor->getHp() <= 0.0f) return true;
@@ -1034,7 +1034,7 @@ void CMenuArtsSelect::updateOpen() {
         if (mSlot == 4) {
             // The mode can't be switched while the player is unable to act.
             if (!actor->hasActorStatus(11) &&
-                (cf::CBattleManager::getInstance()->listHasValue(actor) || !actor->hasActorStatus(18))) {
+                (cf::CBattleManager::getInstance()->isBattleMember(actor) || !actor->hasActorStatus(18))) {
                 switch (mTalentMode) {
                 case TALENT_MODE_0:
                     mTalentMode = TALENT_MODE_ARTS;
@@ -1050,7 +1050,7 @@ void CMenuArtsSelect::updateOpen() {
                     break;
                 case TALENT_MODE_ARTS:
                     mTalentMode = TALENT_MODE_START_BATTLE;
-                    if ((cf::CBattleManager::getInstance()->listHasValue(actor) || actor->hasActorStatus(29)) &&
+                    if ((cf::CBattleManager::getInstance()->isBattleMember(actor) || actor->hasActorStatus(29)) &&
                         mHoldMode == 0) {
                         mTalentMode = TALENT_MODE_CHAIN;
                     }
@@ -1081,7 +1081,7 @@ void CMenuArtsSelect::updateOpen() {
         if (mSlot == 4) {
             // The mode can't be switched while the player is unable to act.
             if (!actor->hasActorStatus(11) &&
-                (cf::CBattleManager::getInstance()->listHasValue(actor) || !actor->hasActorStatus(18))) {
+                (cf::CBattleManager::getInstance()->isBattleMember(actor) || !actor->hasActorStatus(18))) {
                 switch (mTalentMode) {
                 case TALENT_MODE_0:
                     mTalentMode = TALENT_MODE_START_BATTLE;
@@ -1097,7 +1097,7 @@ void CMenuArtsSelect::updateOpen() {
                     break;
                 case TALENT_MODE_ARTS:
                     mTalentMode = TALENT_MODE_0;
-                    if ((cf::CBattleManager::getInstance()->listHasValue(actor) || actor->hasActorStatus(29)) &&
+                    if ((cf::CBattleManager::getInstance()->isBattleMember(actor) || actor->hasActorStatus(29)) &&
                         mHoldMode == 0) {
                         mTalentMode = TALENT_MODE_1;
                     }
@@ -1787,7 +1787,7 @@ static inline void getTalentArtId(u16 memberId, u32& code) {
     code = 0;
     switch (memberId) {
     case cf::CHARA_SHULK:
-        if (cf::CtrlObjectParamWork::getCharEntry(cf::CHARA_SHULK)->getCurrentRowKey() == 0) {
+        if (cf::CtrlObjectParamWork::getCharEntry(cf::CHARA_SHULK)->getWeaponType() == 0) {
             code = 1;
         } else {
             code = 2;
@@ -1801,7 +1801,7 @@ static inline void getTalentArtId(u16 memberId, u32& code) {
         break;
     case cf::CHARA_DUNBAN:
     case 0xc:
-        if (cf::CtrlObjectParamWork::getCharEntry(memberId)->getCurrentRowKey() == 0) {
+        if (cf::CtrlObjectParamWork::getCharEntry(memberId)->getWeaponType() == 0) {
             code = 0x29;
         } else {
             code = 0x98;
@@ -1913,7 +1913,7 @@ void CMenuArtsSelect::refreshPaneTextures() {
 // The palette closes: a scene flag, no target left outside battle, the main menu, or
 // CMenuArtsSelect::setDisabled.
 int CMenuArtsSelect::shouldClose() {
-    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_VOICE_EVENT) != 0) return 1;
+    if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VOICE_EVENT) != 0) return 1;
 
     cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
     if (actor != NULL) {
@@ -2034,12 +2034,12 @@ int CMenuArtsSelect::checkSlotUsable(s32 index) {
                 }
             } else {
                 if (chainState.mState != 0) return 1;
-                if (actor->isStatusActive(0x9) || actor->isStatusActive(0xf) ||
-                    actor->isStatusActive(0x10) || actor->isStatusActive(0xb)) {
+                if (actor->isStatusActive(cf::BATTLE_STATUS_SLEEP) || actor->isStatusActive(cf::BATTLE_STATUS_FAINT) ||
+                    actor->isStatusActive(cf::BATTLE_STATUS_DOWN) || actor->isStatusActive(cf::BATTLE_STATUS_SWAY)) {
                     return 1;
                 }
-                if (actor->isStatusActive(0xeb) || actor->isStatusActive(0xf8) ||
-                    actor->isStatusActive(0xef) || actor->isStatusActive(0xf0) ||
+                if (actor->isStatusActive(cf::BATTLE_STATUS_GUARD_STANCE) || actor->isStatusActive(cf::BATTLE_STATUS_PLAY_DEAD) ||
+                    actor->isStatusActive(cf::BATTLE_STATUS_RECAST_STANCE) || actor->isStatusActive(0xf0) ||
                     actor->isStatusActive(0xf1)) {
                     return 1;
                 }
@@ -2155,14 +2155,14 @@ int CMenuArtsSelect::checkArtUsable() {
     cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
     if (actor != NULL) {
         cf::CArtsParam* p = actor->getArtsSet2()->getParamAt(idx);
-        if (actor->isStatusActive(0xeb) != 0 && p->mArtsId == 0x16) {
+        if (actor->isStatusActive(cf::BATTLE_STATUS_GUARD_STANCE) != 0 && p->mArtsId == 0x16) {
             return 0;
         }
 
         cf::CBattleManager* bm = cf::CBattleManager::getInstance();
         if (p->mStType != 0 && actor->mHeldStatusId != 0) {
             s32 battle;
-            if (cf::CBattleManager::getInstance()->mChainState.mState != 0) {
+            if (cf::CBattleManager::getInstance()->mChainState.mState != cf::CChainState::STATE_IDLE) {
                 battle = 1;
             } else {
                 u8 mode = cf::CBattleManager::getInstance()->mChain.mHead.mState;
@@ -2184,7 +2184,7 @@ int CMenuArtsSelect::checkArtUsable() {
                     }
                 }
             }
-            if (!battle && bm->mChainState.mState == 0 && p->mArtsId != 0x53 &&
+            if (!battle && bm->mChainState.mState == cf::CChainState::STATE_IDLE && p->mArtsId != 0x53 &&
                 p->mStType == actor->mHeldStatusId) {
                 return 0;
             }
@@ -2212,7 +2212,7 @@ int CMenuArtsSelect::checkTalentUse() {
         cf::CActParamAnimGame* sub = actor->mTarget[0];
         if (sub == NULL) return 0;
         int v = cf::CPcEffect07::countWaiting();
-        if (sub->pushYawToLink() != 0) {
+        if (sub->isBlending() != 0) {
             if (v > 1) return 1;
         } else {
             if (v > 0) return 1;

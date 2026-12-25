@@ -24,6 +24,14 @@ public:
 
     void moveRiders();
 
+    // name-guess: values of mState, rows of sStateFuncs.
+    enum State {
+        STATE_TRY_FIRE = 0,
+        STATE_START_LIFT = 1,
+        STATE_WAIT_LIFT = 2,
+        STATE_RUN_LIFT = 3
+    };
+
     // Motion states (dispatched through sStateFuncs by mState).
     void tryFire();
     void startLift();

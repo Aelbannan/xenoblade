@@ -57,6 +57,59 @@ namespace cf {
     // One use of an arts or attack, from the choice to the last hit.
     //size: 0xBC
     struct CActorMove {
+        // name-guess: bits of mFlags[0], how the hit went.
+        enum ResultFlag {
+            RESULT_HIT = 0x1,
+            RESULT_GUARDED = 0x2,
+            RESULT_EVADED = 0x4,
+            RESULT_BLOCKED = 0x8, // an ether attack that did not land
+            RESULT_STATUS_RESISTED = 0x10,
+            RESULT_ARMOUR = 0x40, // the armour of families 1 and 2 took it
+            RESULT_REFLECTED = 0x80,
+            RESULT_CRITICAL = 0x100,
+            RESULT_TENSION_BONUS = 0x200, // more healing through tension
+            RESULT_CONDITION_MET = 0x400, // the condition for the status of the arts was met
+            RESULT_ABSORBED = 0x800,
+            RESULT_IMMUNE = 0x1000,
+            RESULT_ARTS_GUARDED = 0x2000,
+            RESULT_IN_CHAIN = 0x4000,
+            RESULT_BARRIER = 0x8000,
+            RESULT_KNOCK_BACK = 0x10000,
+            RESULT_BLOW = 0x20000,
+            RESULT_PHYS_RESIST_LOW = 0x100000,
+            RESULT_PHYS_RESIST_HIGH = 0x200000,
+            RESULT_ETHER_RESIST_LOW = 0x400000,
+            RESULT_ETHER_RESIST_HIGH = 0x800000,
+            RESULT_FRONT = 0x1000000, // where the attacker stands
+            RESULT_BACK = 0x2000000,
+            RESULT_SIDE = 0x4000000,
+            RESULT_INSTANT_DEATH = 0x10000000,
+            RESULT_SURVIVED = 0x20000000, // a skill or status kept the target alive
+            RESULT_SET = 0x80000000 // goes with every bit that is set
+        };
+
+        // name-guess: bits of mFlags[1], what the move is and what was done for it.
+        enum MoveFlag {
+            MOVE_SPREAD = 0x1, // copy for another target (mParent)
+            MOVE_FIRST_STRIKE = 0x2, // from behind on an enemy that did not fight yet
+            MOVE_WORKED_OUT = 0x10,
+            MOVE_GUARD_DONE = 0x20,
+            MOVE_ROLLED = 0x40, // mRolls is filled
+            MOVE_EVENT = 0x100,
+            MOVE_ATTACK = 0x200, // plain attack
+            MOVE_ARTS = 0x400,
+            MOVE_TALENT_ARTS = 0x800,
+            MOVE_DEFEATED = 0x1000,
+            MOVE_SURVIVE_USED = 0x2000,
+            MOVE_HEAL_USED = 0x4000, // the healing of a status with a number of hits was counted
+            MOVE_BARRIER_USED = 0x8000,
+            MOVE_DOUBLE_ATTACK = 0x1000000,
+            MOVE_COUNTER = 0x2000000,
+            MOVE_PRECALCULATING = 0x4000000,
+            MOVE_PRECALCULATED = 0x8000000,
+            MOVE_SET = 0x40000000 // goes with every bit that is set
+        };
+
         u32 unk0;
         u32 mTargetId; // object id of the main target
         u32 mTargetIds[16]; // 0x08
@@ -119,7 +172,7 @@ namespace cf {
             mFlags[1].flags = 0;
         }
 
-        // One bit of the first flag word (Flags_74).
+        // One bit of the first flag word (ResultFlag).
         u32 testFlag(u32 bit) const {
             return mFlags[0].flags & bit;
         }
@@ -132,10 +185,10 @@ namespace cf {
         // Damage-display type of the hit, from its flags.
         DamageType getDamageType() const {
             DamageType type = DAMAGE_TYPE_HIT;
-            if (mFlags[0].flags & 0x1000) type = DAMAGE_TYPE_7;
-            else if (mFlags[0].flags & 0x2) type = DAMAGE_TYPE_5;
-            else if (mFlags[0].flags & 0x10) type = DAMAGE_TYPE_6;
-            else if (mFlags[0].flags & 0x800) type = DAMAGE_TYPE_RECOVERY;
+            if (mFlags[0].flags & cf::CActorMove::RESULT_IMMUNE) type = DAMAGE_TYPE_7;
+            else if (mFlags[0].flags & cf::CActorMove::RESULT_GUARDED) type = DAMAGE_TYPE_5;
+            else if (mFlags[0].flags & cf::CActorMove::RESULT_STATUS_RESISTED) type = DAMAGE_TYPE_6;
+            else if (mFlags[0].flags & cf::CActorMove::RESULT_ABSORBED) type = DAMAGE_TYPE_RECOVERY;
             return type;
         }
 
@@ -143,7 +196,7 @@ namespace cf {
         int getRoundedDamage() const {
             if (mDamage + mAddedDamage < 0.0f)
                 return 0;
-            if (mFlags[0].flags & 0x80)
+            if (mFlags[0].flags & cf::CActorMove::RESULT_REFLECTED)
                 return 0;
             return ml::math::round(mDamage + mAddedDamage);
         }
@@ -157,7 +210,7 @@ namespace cf {
         }
 
         // The block's own id appears among its participant ids.
-        bool hasParticipant() {
+        bool hasTargetInList() {
             for (int i = 0; i < 16; i++) {
                 u32 id = mTargetIds[i];
                 if (id == mTargetId) {
@@ -354,6 +407,20 @@ namespace cf {
     //size: 0x3384
     class CActorParam : public CActorState, public CBattleState, public CDebugState {
     public:
+        // name-guess: bits of mActorFlags, only those with a known meaning.
+        enum ActorFlag {
+            ACTOR_FLAG_DOWN_SHORTER = 0x20,
+            ACTOR_FLAG_DOWN_LONGER = 0x40,
+            ACTOR_FLAG_ONLY_CHAIN_DOWN = 0x80, // DOWN and FAINT only while a chain runs
+            ACTOR_FLAG_IMMOBILE = 0x1000, // its speeds in the table are 0, no knock back
+            ACTOR_FLAG_NOT_LISTED = 0x2000, // left out of the enemy lists
+            ACTOR_FLAG_PIERCE_ARMOUR = 0x4000,
+            ACTOR_FLAG_PIERCE_ALL_ARMOUR = 0x8000,
+            ACTOR_FLAG_HEIGHT_BONUS = 0x20000,
+            ACTOR_FLAG_SPIKES = 0x40000, // mSpikeElem and the next are used
+            ACTOR_FLAG_OUT_OF_BATTLE = 0x8000000
+        };
+
         CActorParam(CObjectParam* objParam, CActorParamStatusTable* statusTable);
         CActorParam& operator=(CActorParam& src); // name-guess
     #pragma region vtable
@@ -624,15 +691,15 @@ namespace cf {
     // Name accessor spelled for callers that want the string type.
     };
 
-// Resistance value of the status categories 4..9 (classifyBattleCommand).
+// Resistance value of the status categories 4..9 (getBuffElement).
 inline s16 value16(const cf::CActorStats* bs, int cat) {
     switch (cat) {
-        case 4: return bs->elemRes4;
-        case 5: return bs->elemRes5;
-        case 6: return bs->elemRes6;
-        case 7: return bs->elemRes7;
-        case 8: return bs->elemRes8;
-        case 9: return bs->elemRes9;
+        case cf::ELEMENT_FIRE: return bs->elemRes4;
+        case cf::ELEMENT_WATER: return bs->elemRes5;
+        case cf::ELEMENT_ELECTRIC: return bs->elemRes6;
+        case cf::ELEMENT_ICE: return bs->elemRes7;
+        case cf::ELEMENT_WIND: return bs->elemRes8;
+        case cf::ELEMENT_EARTH: return bs->elemRes9;
         default: return 0;
     }
 }
@@ -641,19 +708,19 @@ inline s16 value16(const cf::CActorStats* bs, int cat) {
 inline bool resistBitPlain(const cf::CActorStats* bs, int idx, int cat) {
     switch (cat) {
     case 1: case 2: case 3: return (bs->elemTol.mEntries[idx].mBits & 0x80) != 0;
-    case 4: return (bs->elemTol.mEntries[idx].mBits & 0x01) != 0;
-    case 5: return (bs->elemTol.mEntries[idx].mBits & 0x02) != 0;
-    case 6: return (bs->elemTol.mEntries[idx].mBits & 0x04) != 0;
-    case 7: return (bs->elemTol.mEntries[idx].mBits & 0x08) != 0;
-    case 8: return (bs->elemTol.mEntries[idx].mBits & 0x10) != 0;
-    case 9: return (bs->elemTol.mEntries[idx].mBits & 0x20) != 0;
+    case cf::ELEMENT_FIRE: return (bs->elemTol.mEntries[idx].mBits & 0x01) != 0;
+    case cf::ELEMENT_WATER: return (bs->elemTol.mEntries[idx].mBits & 0x02) != 0;
+    case cf::ELEMENT_ELECTRIC: return (bs->elemTol.mEntries[idx].mBits & 0x04) != 0;
+    case cf::ELEMENT_ICE: return (bs->elemTol.mEntries[idx].mBits & 0x08) != 0;
+    case cf::ELEMENT_WIND: return (bs->elemTol.mEntries[idx].mBits & 0x10) != 0;
+    case cf::ELEMENT_EARTH: return (bs->elemTol.mEntries[idx].mBits & 0x20) != 0;
     default: return false;
     }
 }
 inline int resistTest(const cf::CActorStats* bs, int idx, int cat, int threshold) {
     switch (cat) {
     case 1: case 2: case 3: return resistBitPlain(bs, idx, cat);
-    case 0: return 0;
+    case cf::ELEMENT_NONE: return 0;
     default:
         if (value16(bs, cat) >= threshold) return 1;
         return resistBitPlain(bs, idx, cat);
@@ -662,12 +729,12 @@ inline int resistTest(const cf::CActorStats* bs, int idx, int cat, int threshold
 // Effect bound to an actor hit by a status of categories 4..9.
 inline u32 effectClass(int cat) {
     switch (cat) {
-        case 4: return 0x42;
-        case 5: return 0x4C;
-        case 6: return 0x44;
-        case 7: return 0x46;
-        case 8: return 0x4A;
-        case 9: return 0x48;
+        case cf::ELEMENT_FIRE: return 0x42;
+        case cf::ELEMENT_WATER: return 0x4C;
+        case cf::ELEMENT_ELECTRIC: return 0x44;
+        case cf::ELEMENT_ICE: return 0x46;
+        case cf::ELEMENT_WIND: return 0x4A;
+        case cf::ELEMENT_EARTH: return 0x48;
         default: return 0;
     }
 }

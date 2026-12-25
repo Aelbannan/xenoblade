@@ -28,6 +28,16 @@ public:
     // Posts message `id` once; true while it is on screen. name-guess
     bool showMessage(u16 id);
 
+    // name-guess: values of mState, rows of sStateFuncs.
+    enum State {
+        STATE_WAIT_USE = 0,
+        STATE_SHOW_FAIL_MESSAGE = 1,
+        STATE_RUN_EFFECT = 2,
+        STATE_FINISH_USE = 3,
+        STATE_WAIT_LEAVE_AREA = 4,
+        STATE_DONE = 5
+    };
+
     typedef void (CfGimmickItem::*StateFunc)();
     static StateFunc sStateFuncs[6];
 

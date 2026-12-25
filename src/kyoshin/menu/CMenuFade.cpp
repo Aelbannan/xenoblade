@@ -164,7 +164,7 @@ CMenuFade* CMenuFade::getInstance() {
 BOOL CMenuFade::isActive() {
     return mFadeActive;
 }
-void CMenuFade::trigger() {
+void CMenuFade::requestClose() {
     mRemoveRequest = 1;
 }
 

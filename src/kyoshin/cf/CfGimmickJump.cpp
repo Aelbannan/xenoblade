@@ -122,7 +122,7 @@ CfGimmickJump::CfGimmickJump(int row) {
     }
 
     mTimer = 0.0f;
-    mState = 0;
+    mState = STATE_TRY_FIRE;
     updateColliderMatrix();
 }
 
@@ -223,7 +223,7 @@ void CfGimmickJump::tryFire() {
 
     mStateFlags |= 0x400;
     if (mEventFlag == 0 || CfGimmick::isFlagSet(mEventFlag) != 0) {
-        mState = 1;
+        mState = STATE_START_LIFT;
         mTimer = 0.0f;
     }
 }
@@ -283,7 +283,7 @@ void CfGimmickJump::startLift() {
             mSoundHandle = CfGimmick::playSoundAtPosScaled(mJumpSe, &pos, 150.0f);
         }
         mStateFlags &= ~1;
-        mState = 2;
+        mState = STATE_WAIT_LIFT;
     }
 }
 
@@ -291,7 +291,7 @@ void CfGimmickJump::startLift() {
 void CfGimmickJump::waitLift() {
     updateLiftSound();
     if (mTimer >= (f32)(mJumpS + mWait * 30)) {
-        mState = 3;
+        mState = STATE_RUN_LIFT;
         mTimer = 0.0f;
         mLiftOffset = 0.0f;
     }
@@ -370,7 +370,7 @@ void CfGimmickJump::runLift() {
     }
 
     if (finished) {
-        mState = 1;
+        mState = STATE_START_LIFT;
         mTimer = 0.0f;
         if (mSoundHandle != 0) {
             CfSoundMan::applySlotStop(1, mSoundHandle, 10);

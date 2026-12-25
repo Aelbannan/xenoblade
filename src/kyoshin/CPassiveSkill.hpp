@@ -125,8 +125,8 @@ public:
     CPassiveSkillLine(nw4r::lyt::ArcResourceAccessor* accessor);
     virtual ~CPassiveSkillLine();
     void incCharIdx();
-    void cursorDown();
-    void cursorRight();
+    void moveUp();
+    void moveLeft();
     void openRefresh();
     void rebuildLayouts();
     void update();
@@ -135,9 +135,9 @@ public:
     u32 isIdle();
     void startClose();
     void decCharIdx();
-    void cursorUp();
-    void cursorLeft();
-    void closeDispatch();
+    void moveDown();
+    void moveRight();
+    void switchPage();
     void handleInput();
     void confirmAcquire();
     void learnedClose();
@@ -250,17 +250,17 @@ public:
     u32 isFriendPage(); // name-guess
     void open();
     void close();
-    void confirm();
+    void cancel();
     u8 pickOpenState();
     s32 isSysWinOrChoice(); // name-guess
     void handleInput();
-    void cursorUp();
-    void cursorLeft();
+    void moveDown();
+    void moveRight();
     void decCharIdx();
-    void closeDispatch();
+    void switchPage();
     void incCharIdx();
-    void cursorDown();
-    void cursorRight();
+    void moveUp();
+    void moveLeft();
     void confirmAcquire();
     int isSysWinOpened();
 

@@ -27,7 +27,7 @@ CMenuCollepedia::CMenuCollepedia(CScn* scene)
 CMenuCollepedia::~CMenuCollepedia() {}
 
 void CMenuCollepedia::Init() {
-    cf::CfGameManager::setPresentationFlag(1);
+    cf::CfGameManager::setTimeStop(1);
 
     mBgTex = CBgTex(0);
 
@@ -56,7 +56,7 @@ void CMenuCollepedia::Term() {
     mCollepedia.freeAllRes();
 
     sInstance = nullptr;
-    cf::CfGameManager::setPresentationFlag(0);
+    cf::CfGameManager::setTimeStop(0);
 }
 
 void CMenuCollepedia::Move() {

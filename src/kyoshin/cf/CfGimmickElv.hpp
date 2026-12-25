@@ -25,6 +25,18 @@ public:
     void setLiftAtB(int atB); // name-guess: script setElvGim
     void updateMarkers();
 
+    // name-guess: values of mState, rows of sStateFuncs.
+    enum State {
+        STATE_WAIT_ARMED = 0,
+        STATE_WAIT_CALL = 1,
+        STATE_SET_DEST_A = 2,
+        STATE_SET_DEST_B = 3,
+        STATE_OPEN_SHUTTER = 4,
+        STATE_CLOSE_SHUTTERS = 5,
+        STATE_MOVE_LIFT = 6,
+        STATE_WAIT_LEAVE = 7
+    };
+
     // Motion states (dispatched through sStateFuncs by mState).
     void waitArmed();
     void waitCall();

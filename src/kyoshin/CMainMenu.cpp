@@ -712,7 +712,7 @@ void CMainMenu::handleSubInput() {
             return;
         }
         if (mCursor == MAIN_MENU_ENTRY_SYSTEM && mSubCursor == 0) {
-            cf::CfGameManager::setPresentationFlag(true);
+            cf::CfGameManager::setTimeStop(true);
             cf::CfObjectActor* player =
                 static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
             if (player != 0 && player->mAnimTarget != 0) {
@@ -810,7 +810,7 @@ int CMainMenu::isInputBlocked() {
         cf::CActParamAnimGame* anim = player->mAnimTarget;
         if (anim != 0) {
             int cond = (anim->mMoveFlags >> 15) & 1;
-            if (cf::CfGameManager::isSceneLoading() != 0) cond = 1;
+            if (cf::CfGameManager::isSceneStopped() != 0) cond = 1;
             if ((cond == 0 && (anim->mMoveFlags & 2) == 0) ||
                 (anim->mClimbFlags & 1) != 0 ||
                 (anim->mMoveFlags & 0x100) != 0) {

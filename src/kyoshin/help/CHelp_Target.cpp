@@ -14,9 +14,9 @@ namespace cf{
     int CHelp_Target::isTriggered(){
         CfObjectMove* objMove = cf::CfGameManager::getPlayer(0);
         CfObjectPc* objPc = getCfObjectPc(objMove);
-        if(cf::CfGameManager::isSceneLoading() != 0) return false;
+        if(cf::CfGameManager::isSceneStopped() != 0) return false;
         
-        if(CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_VISION_EVENT)) return false;
+        if(CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT)) return false;
         if(objPc == nullptr) return false;
 
         if(objPc->getTargetId() == false) return false;

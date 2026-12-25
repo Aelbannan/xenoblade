@@ -483,7 +483,7 @@ void CMenuEnemyState::Move() {
     if (gmGameFlags & GAME_MASK_BUSY) {
         return;
     }
-    if (cf::CfGameManager::isSceneActive()) {
+    if (cf::CfGameManager::isFadeOutDone()) {
         return;
     }
 
@@ -1167,7 +1167,7 @@ void CMenuEnemyState::updateIndicator(MenuEnemyPanel* panel, f32 hp, f32 maxHp) 
     }
 
     // The vision is about a party member when bit 0x20000 is set, else about its target.
-    if ((bmRes->mFlags & 0x20000) == 0) {
+    if ((bmRes->mFlags & cf::CBattleStateEntry::FLAG_FROM_SPIKE) == 0) {
         cf::CfObject* cur =
             findObjectById(static_cast<int>(panel->actorId));
         if (cur == NULL) {
@@ -1204,7 +1204,7 @@ void CMenuEnemyState::updateIndicator(MenuEnemyPanel* panel, f32 hp, f32 maxHp) 
     PaneSetVtxColorByName(panel->gaugeLayout, "pic_tgbar_f",
                   (panel->isPc != 0) ? 0x0CD8FDFF : 0xFAF01EFF);
 
-    if (((bmRes->mFlags & 0x400) != 0) || ((bmRes->mFlags & 0x20000) != 0)) {
+    if (((bmRes->mFlags & cf::CBattleStateEntry::FLAG_SHOW_IN_GROUP) != 0) || ((bmRes->mFlags & cf::CBattleStateEntry::FLAG_FROM_SPIKE) != 0)) {
         nw4r::lyt::Pane* pp = panel->gaugeLayout->GetRootPane()
                 ->FindPaneByName("pic_pic_death", true);
         pp->SetVisible(true);
@@ -1331,8 +1331,8 @@ void CMenuEnemyState::scanStatusIcons(cf::CfObjectActor* actor2) {
             nw4r::lyt::Pane* debuffPic = mDebuffPic;
             debuffPic->SetVisible(false);
             cf::CBattleStateEntry* res = actor2->getDebuffEntry(idx);
-            if (res->mFlags != 0x800 && res->mId != 0 && res->mId != 0xF &&
-                res->mId != 0x10 && res->mId != 0x12) {
+            if (res->mFlags != cf::CBattleStateEntry::FLAG_SILENT && res->mId != 0 && res->mId != cf::BATTLE_STATUS_FAINT &&
+                res->mId != cf::BATTLE_STATUS_DOWN && res->mId != cf::BATTLE_STATUS_BREAK) {
                 u16 id = BdatGetU16Direct(::cf::CfBdat::spBtlBuffListFileData,
                                        "icon", res->mId);
                 if (id != 0) {
@@ -1358,7 +1358,7 @@ void CMenuEnemyState::scanStatusIcons(cf::CfObjectActor* actor2) {
             u16 arr16[0x21];
             for (u8 i = 0; i < 0x20; i++) {
                 cf::CBattleStateEntry* res = actor2->getBuffEntry(i);
-                arr16[i] = (res->mFlags == 0x800) ? 0 : res->mId;
+                arr16[i] = (res->mFlags == cf::CBattleStateEntry::FLAG_SILENT) ? 0 : res->mId;
             }
             arr16[0x20] = (u16)actor2->mHeldStatusId;
 

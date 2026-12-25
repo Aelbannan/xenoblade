@@ -801,7 +801,7 @@ void CMCCrystalBox::cancelCrystalBox(int a) {
         if (sysWin.isIdle() == 0) {
             return;
         }
-        sysWin.advancePhase3();
+        sysWin.close();
         if (gridActive != 0) {
             mCur18B.SetVisible(1);
         }
@@ -970,7 +970,7 @@ void CMCCrystalBox::handleCrystalBoxConfirm()
 {
     if (sysWin.isOpened() != 0) {
         if (sysWin.isIdle() == 0) return;
-        sysWin.advancePhase3();
+        sysWin.close();
         if (gridActive != 0) {
             mCur18B.SetVisible(1);
         }
@@ -1198,7 +1198,7 @@ void CMCCrystalBox::showSkillHelp() {
             // Close the open message first.
             if (gridActive == 0) return;
             if (sysWin.isIdle() == 0) return;
-            sysWin.advancePhase3();
+            sysWin.close();
             if (gridActive == 0) return;
             mCur18B.SetVisible(1);
             return;
@@ -1214,7 +1214,7 @@ void CMCCrystalBox::showSkillHelp() {
     if (gridActive != 0) {
         if (sysWin.isOpened() != 0) {
             if (sysWin.isIdle() == 0) return;
-            sysWin.advancePhase3();
+            sysWin.close();
             if (gridActive == 0) return;
             mCur18B.SetVisible(1);
             return;
@@ -1225,7 +1225,7 @@ void CMCCrystalBox::showSkillHelp() {
             sysWin.switchKindPane(CSysWin::SYS_WIN_KIND_CLOSE_SINGLE);
             sysWin.setKindContent(msg, 0);
             sysWin.applyKind(1);
-            sysWin.openPhase1();
+            sysWin.open();
             mCur18B.SetVisible(0);
             return;
         }

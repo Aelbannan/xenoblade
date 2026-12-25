@@ -970,7 +970,7 @@ void CItemBoxLine::CursorPageDownRow() {
 void CItemBoxLine::ConfirmOverlayOrHint() {
     if (mSysWin.isOpened()) {
         if (mSysWin.isIdle()) {
-            mSysWin.advancePhase3();
+            mSysWin.close();
             if (mState >= ITEM_LINE_STATE_CONFIRM_OPENING) {
                 mState = ITEM_LINE_STATE_CONFIRM_CLOSING;
                 mSysWinChoice = 1;
@@ -1002,7 +1002,7 @@ void CItemBoxLine::ConfirmOverlayOrHint() {
 void CItemBoxLine::ResolveEntry() {
     if (mSysWin.isOpened()) {
         if (mSysWin.isIdle()) {
-            mSysWin.advancePhase3();
+            mSysWin.close();
             if (mState < ITEM_LINE_STATE_CONFIRM_OPENING) return;
             mState = ITEM_LINE_STATE_CONFIRM_CLOSING;
             RefreshLineRows();
@@ -1056,7 +1056,7 @@ void CItemBoxLine::ResolveEntry() {
             mSysWin.switchKindPane(CSysWin::SYS_WIN_KIND_CLOSE_SINGLE);
             mSysWin.setKindContent(text, 0);
             mSysWin.applyKind(1);
-            mSysWin.openPhase1();
+            mSysWin.open();
             playUISound(5);
             return;
         }
@@ -1071,7 +1071,7 @@ void CItemBoxLine::ResolveEntry() {
             mSysWin.setKindContent(shopText, 0);
             mSysWin.setTwoTextValues(partyLow, partyHigh);
             mSysWin.applyKind(0);
-            mSysWin.openPhase1();
+            mSysWin.open();
             mSysWinChoice = 1;
             mSelectCur.SetVisible(0);
             mState = ITEM_LINE_STATE_CONFIRM_OPENING;
@@ -1118,7 +1118,7 @@ void CItemBoxLine::ResolveEntry() {
             mSysWin.switchKindPane(CSysWin::SYS_WIN_KIND_CLOSE_SINGLE);
             mSysWin.setKindContent(text, 0);
             mSysWin.applyKind(1);
-            mSysWin.openPhase1();
+            mSysWin.open();
             playUISound(5);
         } else {
             mItemChosen = 1;
@@ -1169,7 +1169,7 @@ void CItemBoxLine::ShowDetailWin() {
     if (mInSlotSelect != 0) {
         if (mSysWin.isOpened() != 0) {
             if (mSysWin.isIdle() != 0) {
-                mSysWin.advancePhase3();
+                mSysWin.close();
             }
             return;
         }
@@ -1187,7 +1187,7 @@ void CItemBoxLine::ShowDetailWin() {
             mSysWin.switchKindPane(CSysWin::SYS_WIN_KIND_CLOSE_SINGLE);
             mSysWin.setKindContent(text, 0);
             mSysWin.applyKind(1);
-            mSysWin.openPhase1();
+            mSysWin.open();
         }
         return;
     }
@@ -1985,7 +1985,7 @@ void CItemBoxLine::FormatKindDName(u16 itemData) {
     u8 vC = BdatGetU8Direct(owner, "get_arts", cat);
     u8 defName = BdatGetU8ByTableKey("pc_arts", "idx", vC);
     cf::CtrlObjectParamEntry* tbl = cf::CtrlObjectParamWork::getCharEntry(vB);
-    u8 idx = (u8)tbl->getCurrentRowKey();
+    u8 idx = (u8)tbl->getWeaponType();
     const cf::CtrlObjectParamArtsState* entry = &tbl->artsTable.rows[idx].arts[defName];
     char* str = BdatTouchStringCell("MNU_item", "name", 44);
     switch (vA) {
@@ -2112,7 +2112,7 @@ int CItemBoxLine::ProbeAvailability(u16 key) {
     u8 c = BdatGetU8Direct(table, "get_arts", v);
     u8 d = BdatGetU8ByTableKey("pc_arts", "idx", c);
     cf::CtrlObjectParamEntry* lookup = cf::CtrlObjectParamWork::getCharEntry((u8)b);
-    u8 cat = (u8)lookup->getCurrentRowKey();
+    u8 cat = (u8)lookup->getWeaponType();
     // Same typed art-row walk as CItemBoxInfo::BuildSelRec.
     cf::CtrlObjectParamArtsState* entry = &lookup->artsTable.rows[cat].arts[d];
 

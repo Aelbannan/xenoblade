@@ -35,9 +35,9 @@ void CVS_THREAD_ORDER::startOrderThreadPlayback() {
     mState = static_cast<State>(
         &CVS_THREAD_ORDER::dispatchOrderThreadPlayback);
 
-    if (cf::CBattleManager::getInstance()->mChainState.mState != 0) {
+    if (cf::CBattleManager::getInstance()->mChainState.mState != cf::CChainState::STATE_IDLE) {
         // Battle is active: jump straight to playback.
-        PlayThreadVoice();
+        EndThread();
         return;
     }
 
@@ -55,7 +55,7 @@ void CVS_THREAD_ORDER::startOrderThreadPlayback() {
     }
 
     if (tryRequestVoice(player, tableVal) == 0) {
-        PlayThreadVoice();
+        EndThread();
     }
 }
 
@@ -64,8 +64,8 @@ void CVS_THREAD_ORDER::dispatchOrderThreadPlayback() {
     if (isThreadVoiceActive() != 0) {
         return;
     }
-    if (cf::CBattleManager::getInstance()->mChainState.mState != 0) {
-        PlayThreadVoice();
+    if (cf::CBattleManager::getInstance()->mChainState.mState != cf::CChainState::STATE_IDLE) {
+        EndThread();
         return;
     }
 
@@ -73,11 +73,11 @@ void CVS_THREAD_ORDER::dispatchOrderThreadPlayback() {
         &CVS_THREAD_ORDER::completeOrderThreadVoice);
 
     cf::CfObjectActor* actors[3];
-    int count = collectIdleVoices(actors, 3, getObjectActor(cf::CfGameManager::getPlayer(0)));
+    int count = collectLivingMembers(actors, 3, getObjectActor(cf::CfGameManager::getPlayer(0)));
 
     for (int i = 0; i < count; i++) {
         if (tryRequestVoice(actors[i], ml::math::mtRand(2) + 0x9C9) == 0) {
-            PlayThreadVoice();
+            EndThread();
         }
     }
 }
@@ -85,7 +85,7 @@ void CVS_THREAD_ORDER::dispatchOrderThreadPlayback() {
 // Completion callback: if no active voice is playing, finish the thread.
 void CVS_THREAD_ORDER::completeOrderThreadVoice() {
     if (isThreadVoiceActive() == 0) {
-        PlayThreadVoice();
+        EndThread();
     }
 }
 

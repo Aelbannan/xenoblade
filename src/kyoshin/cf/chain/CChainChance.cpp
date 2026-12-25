@@ -116,7 +116,7 @@ void cf::CChainChance::tickCount() {
 // Rolls whether the chain goes on; if so, waits 10 frames before the sounds.
 int cf::CChainChance::rollActivation(cf::CfObjectActor* target, cf::CfObjectActor* source) {
     if (checkChanceRoll(target, source) != 0) {
-        chainResolveMemberPtr(0xc3, 0);
+        chainStartEffect(0xc3, 0);
         mWait.mFrames = 0xa;
         return 1;
     }
@@ -175,12 +175,12 @@ int cf::CChainChance::readButton(u8* out){
             *out = 0;
             return 1;
         case 1:
-            chainResolveMemberPtr(0xca, 0);
+            chainStartEffect(0xca, 0);
             mIsPerfect = 0;
             *out = 1;
             return 1;
         case 2:
-            chainResolveMemberPtr(0xc9, 0);
+            chainStartEffect(0xc9, 0);
             mIsPerfect = 1;
             *out = 1;
             return 1;

@@ -1677,7 +1677,7 @@
   "src/kyoshin/Award.hpp": {},
   "src/kyoshin/AwardBattle.cpp": {
    "bare_case": 8,
-   "raw_mask": 10,
+   "raw_mask": 6,
    "temp_name": 4
   },
   "src/kyoshin/AwardLevel.cpp": {
@@ -2185,11 +2185,11 @@
    "offset_name": 1
   },
   "src/kyoshin/cf/CBattleManager.cpp": {
-   "bare_case": 226,
+   "bare_case": 83,
    "dup_block": 288,
    "goto_count": 57,
    "ptr_to_int_cast": 10,
-   "raw_mask": 403,
+   "raw_mask": 108,
    "temp_name": 15,
    "void_ptr": 1
   },
@@ -2217,7 +2217,7 @@
    "void_ptr": 2
   },
   "src/kyoshin/cf/CItem.cpp": {
-   "bare_case": 65,
+   "bare_case": 9,
    "c_style_prim_ptr_cast": 3,
    "c_style_ptr_cast": 11,
    "dup_block": 38,
@@ -2240,9 +2240,8 @@
    "offset_name": 3
   },
   "src/kyoshin/cf/CSuddenCommu.cpp": {
-   "bare_case": 6,
    "ptr_pun_deref": 2,
-   "raw_mask": 24,
+   "raw_mask": 21,
    "temp_name": 2
   },
   "src/kyoshin/cf/CSuddenCommu.hpp": {
@@ -2282,7 +2281,7 @@
    "bare_case": 13,
    "c_style_ptr_cast": 1,
    "dup_block": 42,
-   "raw_mask": 89,
+   "raw_mask": 81,
    "temp_name": 1
   },
   "src/kyoshin/cf/CVision.hpp": {
@@ -2328,7 +2327,7 @@
    "offset_name": 4
   },
   "src/kyoshin/cf/CfCamEvent_1.cpp": {
-   "bare_case": 41,
+   "bare_case": 37,
    "dup_block": 26,
    "raw_mask": 5,
    "temp_name": 20
@@ -2434,12 +2433,11 @@
   },
   "src/kyoshin/cf/CfObjectEnumList.cpp": {
    "dup_block": 56,
-   "raw_mask": 9,
+   "raw_mask": 4,
    "temp_name": 1
   },
   "src/kyoshin/cf/CfObjectEnumList.hpp": {},
   "src/kyoshin/cf/CfObjectManager.cpp": {
-   "bare_case": 9,
    "ptr_to_int_cast": 1,
    "raw_mask": 11,
    "temp_name": 5
@@ -2460,7 +2458,6 @@
    "offset_name": 2
   },
   "src/kyoshin/cf/CfRes.cpp": {
-   "bare_case": 28,
    "pseudo_member": 1,
    "raw_mask": 1,
    "reinterpret_cast": 2,
@@ -2546,9 +2543,8 @@
   "src/kyoshin/cf/CfWeather.hpp": {},
   "src/kyoshin/cf/CmTextProc.cpp": {},
   "src/kyoshin/cf/CtrlAct.cpp": {
-   "bare_case": 5,
    "dup_block": 76,
-   "raw_mask": 65,
+   "raw_mask": 54,
    "temp_name": 3
   },
   "src/kyoshin/cf/CtrlAct.hpp": {
@@ -2557,7 +2553,7 @@
   "src/kyoshin/cf/CtrlBase.hpp": {},
   "src/kyoshin/cf/CtrlEnemy.cpp": {
    "bare_case": 4,
-   "raw_mask": 10
+   "raw_mask": 6
   },
   "src/kyoshin/cf/CtrlEnemy.hpp": {},
   "src/kyoshin/cf/CtrlMoveBase.cpp": {
@@ -2568,7 +2564,7 @@
   },
   "src/kyoshin/cf/CtrlMoveEne.cpp": {
    "dup_block": 24,
-   "raw_mask": 288,
+   "raw_mask": 284,
    "temp_name": 1
   },
   "src/kyoshin/cf/CtrlMoveEne.hpp": {
@@ -2606,7 +2602,7 @@
   },
   "src/kyoshin/cf/CtrlPc.cpp": {
    "dup_block": 36,
-   "raw_mask": 12,
+   "raw_mask": 9,
    "reinterpret_cast": 1,
    "temp_name": 1
   },
@@ -2646,7 +2642,6 @@
   "src/kyoshin/cf/IFactoryEvent.hpp": {},
   "src/kyoshin/cf/IFlagEvent.hpp": {},
   "src/kyoshin/cf/IResInfo.cpp": {
-   "bare_case": 22,
    "raw_mask": 21,
    "reinterpret_cast": 2,
    "temp_name": 14,
@@ -2661,7 +2656,7 @@
   "src/kyoshin/cf/ResourceIndexTable.hpp": {},
   "src/kyoshin/cf/chain/CChain.cpp": {
    "dup_block": 26,
-   "raw_mask": 5,
+   "raw_mask": 3,
    "temp_name": 1
   },
   "src/kyoshin/cf/chain/CChain.hpp": {
@@ -2711,8 +2706,7 @@
   "src/kyoshin/cf/chain/CChainTime.cpp": {},
   "src/kyoshin/cf/chain/CChainTime.hpp": {},
   "src/kyoshin/cf/chain/CChainTimer.cpp": {
-   "bare_case": 3,
-   "raw_mask": 14,
+   "raw_mask": 9,
    "temp_name": 2
   },
   "src/kyoshin/cf/chain/CChainTimer.hpp": {
@@ -2723,9 +2717,9 @@
    "temp_name": 6
   },
   "src/kyoshin/cf/object/CAIAction.cpp": {
-   "bare_case": 88,
+   "bare_case": 8,
    "dup_block": 70,
-   "raw_mask": 38,
+   "raw_mask": 32,
    "temp_name": 5
   },
   "src/kyoshin/cf/object/CAIAction.hpp": {
@@ -2737,16 +2731,16 @@
    "memset_this": 2
   },
   "src/kyoshin/cf/object/CActorParam.cpp": {
-   "bare_case": 113,
+   "bare_case": 17,
    "memset_this": 1,
-   "raw_mask": 20,
+   "raw_mask": 12,
    "temp_name": 18
   },
   "src/kyoshin/cf/object/CActorParam.hpp": {
-   "bare_case": 25,
+   "bare_case": 6,
    "memset_this": 2,
    "offset_name": 11,
-   "raw_mask": 12,
+   "raw_mask": 7,
    "temp_name": 5
   },
   "src/kyoshin/cf/object/CActorParamStatusTable.cpp": {
@@ -2759,10 +2753,10 @@
   },
   "src/kyoshin/cf/object/CActorState.hpp": {},
   "src/kyoshin/cf/object/CBattleState.cpp": {
-   "bare_case": 181,
+   "bare_case": 29,
    "dup_block": 104,
    "memset_this": 1,
-   "raw_mask": 12,
+   "raw_mask": 1,
    "temp_name": 3
   },
   "src/kyoshin/cf/object/CBattleState.hpp": {
@@ -2780,7 +2774,7 @@
   },
   "src/kyoshin/cf/object/CfObject.hpp": {},
   "src/kyoshin/cf/object/CfObjectActor.cpp": {
-   "raw_mask": 12,
+   "raw_mask": 10,
    "temp_name": 5
   },
   "src/kyoshin/cf/object/CfObjectActor.hpp": {
@@ -2798,7 +2792,7 @@
   },
   "src/kyoshin/cf/object/CfObjectEff.hpp": {},
   "src/kyoshin/cf/object/CfObjectEne.cpp": {
-   "raw_mask": 11,
+   "raw_mask": 9,
    "temp_name": 2
   },
   "src/kyoshin/cf/object/CfObjectMap.cpp": {
@@ -2955,13 +2949,13 @@
   },
   "src/kyoshin/cfsys/CfObjectImplEne.cpp": {
    "bare_case": 6,
-   "raw_mask": 4
+   "raw_mask": 3
   },
   "src/kyoshin/cfsys/CfObjectImplEne.hpp": {},
   "src/kyoshin/cfsys/CfObjectImplMove.cpp": {
-   "bare_case": 61,
+   "bare_case": 25,
    "dup_block": 64,
-   "raw_mask": 17,
+   "raw_mask": 13,
    "temp_name": 6
   },
   "src/kyoshin/cfsys/CfObjectImplMove.hpp": {},
@@ -2970,9 +2964,9 @@
   "src/kyoshin/cfsys/CfObjectImplObj.cpp": {},
   "src/kyoshin/cfsys/CfObjectImplObj.hpp": {},
   "src/kyoshin/cfsys/CfObjectImplPc.cpp": {
-   "bare_case": 61,
+   "bare_case": 31,
    "goto_count": 1,
-   "raw_mask": 7,
+   "raw_mask": 2,
    "temp_name": 8
   },
   "src/kyoshin/cfsys/CfObjectImplPc.hpp": {},
@@ -2980,7 +2974,7 @@
   "src/kyoshin/cfsys/CfObjectImplTbox.hpp": {},
   "src/kyoshin/cfsys/CfObjectImplWalker.cpp": {
    "bare_case": 4,
-   "raw_mask": 13,
+   "raw_mask": 12,
    "temp_name": 2
   },
   "src/kyoshin/cfsys/CfObjectImplWalker.hpp": {},
@@ -3186,7 +3180,6 @@
   "src/kyoshin/menu/CMenuEnemyState.cpp": {
    "bare_case": 13,
    "dup_block": 124,
-   "raw_mask": 3,
    "temp_name": 7
   },
   "src/kyoshin/menu/CMenuEnemyState.hpp": {
@@ -3344,7 +3337,7 @@
   "src/kyoshin/menu/CMenuVision.cpp": {
    "bare_case": 127,
    "dup_block": 152,
-   "raw_mask": 8,
+   "raw_mask": 7,
    "temp_name": 2
   },
   "src/kyoshin/menu/CMenuVision.hpp": {},

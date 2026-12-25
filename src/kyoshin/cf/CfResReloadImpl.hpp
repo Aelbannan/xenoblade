@@ -28,6 +28,15 @@ namespace cf {
 // Resource driver of an enemy.
 class CfResReloadImpl : public CfResImpl {
 public:
+    // name-guess: values of mState, rows of the table that update() runs.
+    enum State {
+        STATE_REQUEST = 0,
+        STATE_LOAD_MODEL = 1,
+        STATE_HOLD = 2, // an enemy waits for mHoldTime
+        STATE_READY = 3,
+        STATE_COUNT = 4
+    };
+
     CfResReloadImpl(CfObjectMove* parent);
 
     virtual ~CfResReloadImpl();                                                     // 0x08

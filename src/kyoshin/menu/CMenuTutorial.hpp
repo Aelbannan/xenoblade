@@ -25,7 +25,7 @@ public:
     void handlePhase0();
     void handlePhase1();
     void handlePhase2();
-    void handlePhase3();
+    void markClosing();
 
     CScn* mScene;  // 0x5C
     CTutorial mTutorial;             // 0x60: tutorial widget

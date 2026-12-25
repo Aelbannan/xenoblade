@@ -384,7 +384,7 @@ void CREvtModelObj::stepLoad() {
                     mtl::ALLOC_HANDLE heap = CLibLayout::getAllocHandle();
                     mFileHandle = CDeviceFile::readFile(heap, path.c_str(), this, 0, 0);
                     if (CTaskREvtSequence::usesSceneHeap()) {
-                        CDeviceFile::addHandleFallback(mFileHandle, getScnCounter());
+                        CDeviceFile::addHandleFallback(mFileHandle, getTexWorkMemHandle());
                     }
                     setFileHeaps(mFileHandle, mParam->mFlags, 0x40000);
                     if (mParam->mFlags & 1) {

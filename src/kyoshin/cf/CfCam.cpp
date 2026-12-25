@@ -1,6 +1,6 @@
 #include "kyoshin/plugin/ocBdat.hpp"
 #include "kyoshin/cf/CfCam.hpp"
-#include "kyoshin/cf/IResInfo.hpp"  // testResInfoFlag
+#include "kyoshin/cf/IResInfo.hpp"  // isPauseFlagSet
 #include "kyoshin/code_800A3B24.hpp"
 #include "kyoshin/cf/object/CfObjectSelectorObj.hpp"
 #include "monolib/scn/ScnColi.hpp"
@@ -881,7 +881,7 @@ void cf::CfCamFollow::updateLiftOffset(ml::CVec3* arg) {
         // The probe takes the object the camera follows.
         if (isCamArtsGateClear(getTarget()) != 0 &&
             target != 0 &&
-            testResInfoFlag(PAUSE_FLAG_BIT_19) == 0 &&
+            isPauseFlagSet(PAUSE_FLAG_BIT_19) == 0 &&
             this->testFlag(0x20000) == 0 &&
             CfObjectSelectorData::getInstance() != 0) {
             cf::CfObject* sel = findObjectById(CfObjectSelectorData::getInstance()->getPrimaryResult());
@@ -1227,7 +1227,7 @@ void cf::CfCamFollow::frameDriver() {
     }
     runTurn(&pos);
     trackSlope(&pos);
-    cf::CfGameManager::isGlobalCamFlagSet(GAME_FLAG_GAME_OVER);
+    cf::CfGameManager::testGameFlags(GAME_FLAG_GAME_OVER);
     if (this->testFlag(0x1000000) != 0) {
         this->isClassicPad();
         if (camPadIsLookHeld(this) != 0 && this->testFollowFlag(0x200000) == 0) {
@@ -1497,14 +1497,14 @@ int cf::CfCamFollow::readPadInput(ml::CVec3* arg, float* out1, float* out2) {
                 }
             }
         }
-        busy = ((int)cf::CfGameManager::isGlobalCamFlagSet(GAME_MASK_BUSY & ~GAME_FLAG_VISION_EVENT) |
+        busy = ((int)cf::CfGameManager::testGameFlags(GAME_MASK_BUSY & ~GAME_FLAG_VISION_EVENT) |
                 cf::CfGameManager::isEventRunning() |
                 cf::CfGameManager::isPaused()) != 0;
         if (this->testFlag(0xC10) == 0 && uiBusy == 0) {
             if (mZoomWait != 0) {
                 mZoomWait -= 1;
             } else if (!busy) {
-                if (cf::CfGameManager::isSceneActive() == 0) {
+                if (cf::CfGameManager::isFadeOutDone() == 0) {
                     updateZoom();
                 }
             }
@@ -1849,7 +1849,7 @@ void cf::CfCamFollow::smoothEye(ml::CVec3* a, const ml::CVec3& b) {
     clearFollowFlag(0x2000000);
     if (this->testFollowFlag(1) == 0 && mShakeId != 0 &&
         this->testFollowFlag(2) == 0) {
-        CfCamEventManager::lookupState(mShakeId);
+        CfCamEventManager::clearShakeClamp(mShakeId);
         mShakeId = 0;
     }
     int nearMode = 0;
@@ -2319,7 +2319,7 @@ bool cf::CfCamFollow::trackSlope(ml::CVec3* target) {
     f32 distErr = dist - horiz;
     far = ml::math::abs(distErr) > 0.01f;
     clearFollowFlag(0x4000000);
-    if (cf::CfGameManager::isGlobalCamFlagSet(GAME_FLAG_GAME_OVER)) {
+    if (cf::CfGameManager::testGameFlags(GAME_FLAG_GAME_OVER)) {
         return far;
     }
 
@@ -2369,7 +2369,7 @@ bool cf::CfCamFollow::trackSlope(ml::CVec3* target) {
         cf::CActParamAnimGame* child = static_cast<cf::CfObjectMove*>(mTargetObj)->getAnimTarget();
         fallMode = 0;
         bool falling = child != 0 && child->hasFallenOff() != 0 && mSourceMove.y < 0.0f;
-        if (falling && cf::CfGameManager::isSceneReadyForInput() != 0) {
+        if (falling && cf::CfGameManager::isFadeInDone() != 0) {
             fallMode = 1;
         }
 
@@ -2401,7 +2401,7 @@ bool cf::CfCamFollow::trackSlope(ml::CVec3* target) {
                         canAimFree() != 0 && this->testFollowFlag(8) == 0 &&
                         this->testFollowFlag(0x400) == 0 &&
                         this->testFlag(0x1000000) == 0;
-        if (canProbe && cf::CfGameManager::isSceneReadyForInput() != 0) {
+        if (canProbe && cf::CfGameManager::isFadeInDone() != 0) {
             probeMode = 1;
         }
         bool timer = cf::CfGameManager::isInBattle();
@@ -2471,7 +2471,7 @@ bool cf::CfCamFollow::trackSlope(ml::CVec3* target) {
         if (this->testFollowFlag(0x40) == 0 && probeMode != 0 && !timer &&
             this->testFlag(0x100000) == 0 &&
             cf::CfGameManager::isMapReady() != 0 && cf::CfGameManager::isInTown() == 0 &&
-            !cf::CfGameManager::isSceneActive() && this->testFollowFlag(1) == 0 &&
+            !cf::CfGameManager::isFadeOutDone() && this->testFollowFlag(1) == 0 &&
             speed > 0.01f) {
             ml::CVec3 base(*owner->getPosVector());
             if (this->testFollowFlag(0x40000) != 0) {
@@ -2731,7 +2731,7 @@ bool cf::CfCamFollow::trackSlope(ml::CVec3* target) {
 }
 // Eye position from the look-at position, the pitch and the distance. The yaw is that of the current eye.
 ml::CVec3 cf::CfCamFollow::buildOffset(const ml::CVec3& dir, const ml::CVec3& angles, float f) {
-    if (cf::CfGameManager::isGlobalCamFlagSet(GAME_FLAG_GAME_OVER) != 0) {
+    if (cf::CfGameManager::testGameFlags(GAME_FLAG_GAME_OVER) != 0) {
         return mSmoothEye;
     }
     f32 lift = f * ml::math::sin(angles.x);

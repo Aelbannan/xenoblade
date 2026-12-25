@@ -44,7 +44,7 @@ public:
     void renderRect(const ml::CRect16& rect);
     void renderCube(const ml::CVec3& p1, const ml::CVec3& p2);
     void renderCircle(const ml::CVec3& pos, int verts, float r);
-    void setGXCacheId(u32 id) { mGXCacheId = id; }
+    void setDepth(u32 id) { mDepth = id; }
     const ml::CCol4& getCol() const { return mCol; }
 
     void setBlend(bool enable){
@@ -92,7 +92,7 @@ private:
     ml::CCol4 mCol; //0x4
     float mOpacity; //0x14
     u32 mDrawPrim; //0x18
-    u32 mGXCacheId; // 0x1C depth layer, see CGXCache::scaleDepth
+    u32 mDepth; // 0x1C depth layer, see CGXCache::scaleDepth
     u32 mVerts; //0x20
     float mZFar; //0x24
     float mZNear; //0x28

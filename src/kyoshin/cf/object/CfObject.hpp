@@ -289,6 +289,13 @@ namespace cf {
         f32 getPosY() { return getPosVector()->y; }
         f32 getPosZ() { return getPosVector()->z; }
         f32 getDistTo(CfObject* target);
+        // name-guess: results of getAngleState.
+        enum AngleState {
+            ANGLE_FRONT = 1, // less than 60 degrees to either side
+            ANGLE_BACK = 2, // more than 120 degrees
+            ANGLE_SIDE = 4
+        };
+
         int getAngleState(CfObject* target);
         bool testFlags(u32 mask) const { return (mObjectFlags & mask) != 0; }
         // name-guess

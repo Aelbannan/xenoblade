@@ -106,7 +106,7 @@ inline void cf::CtrlNpc::settleSearchModel() {
 }
 
 void cf::CtrlNpc::updateAction() {
-    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_TALK_EVENT) ||
+    if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_TALK_EVENT) ||
         this->mMoveObj->checkObjState(1) != 0 ||
         this->mMoveObj->checkObjState(0x4000) != 0) {
         this->mMoveRate = 0.0f;

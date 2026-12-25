@@ -214,7 +214,7 @@ void CREvtModelMap::stepLoad()
                 CDeviceFile::addHandleFallback(mFileHandle1, gmScene->getBaseHandle());
             }
             if (CTaskREvtSequence::usesSceneHeap()) {
-                CDeviceFile::addHandleFallback(mFileHandle1, getScnCounter());
+                CDeviceFile::addHandleFallback(mFileHandle1, getTexWorkMemHandle());
             }
             CDeviceFile::addHandleFallback(mFileHandle1, mtl::MemManager::getHandleMEM1());
             if (mParam->mFlags & CREvtModelParam::FLAG_KEEP_HANDLE) {
@@ -236,7 +236,7 @@ void CREvtModelMap::stepLoad()
                     CDeviceFile::addHandleFallback(mFileHandle2, gmScene->getBaseHandle());
                 }
                 if (CTaskREvtSequence::usesSceneHeap()) {
-                    CDeviceFile::addHandleFallback(mFileHandle2, getScnCounter());
+                    CDeviceFile::addHandleFallback(mFileHandle2, getTexWorkMemHandle());
                 }
                 CDeviceFile::addHandleFallback(mFileHandle2, mtl::MemManager::getHandleMEM1());
                 if (mParam->mFlags & CREvtModelParam::FLAG_KEEP_HANDLE) {
@@ -259,7 +259,7 @@ void CREvtModelMap::stepLoad()
                     CDeviceFile::addHandleFallback(mFileHandle3, gmScene->getBaseHandle());
                 }
                 if (CTaskREvtSequence::usesSceneHeap()) {
-                    CDeviceFile::addHandleFallback(mFileHandle2, getScnCounter());
+                    CDeviceFile::addHandleFallback(mFileHandle2, getTexWorkMemHandle());
                 }
                 CDeviceFile::addHandleFallback(mFileHandle3, mtl::MemManager::getHandleMEM1());
                 if (mParam->mFlags & CREvtModelParam::FLAG_KEEP_HANDLE) {

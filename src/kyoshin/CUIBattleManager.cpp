@@ -258,7 +258,7 @@ void CUIBattleManager::Move() {
     }
 
     if (spInstance->mReady != 0 && CMenuArtsSelect::isFinished() == 0) {
-        if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_VOICE_EVENT) == 0) {
+        if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VOICE_EVENT) == 0) {
             cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
             if (player != NULL) {
                 cf::CfObjectActor* actor = getObjectActor(player);
@@ -270,7 +270,7 @@ void CUIBattleManager::Move() {
                         if (handle != 0) {
                             cf::CfObject* obj = findObjectById(handle);
                             if (obj != NULL && (obj->mKindFlags & cf::CfObject::KIND_ENE) != 0) {
-                                if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_TALK_EVENT) == 0 &&
+                                if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_TALK_EVENT) == 0 &&
                                     CMainMenu::isOpen() == 0) {
                                     if (UIBattleArtsSelectHandle != handle ||
                                         CMenuArtsSelect::isCreated() == 0) {

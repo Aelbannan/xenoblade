@@ -29,10 +29,10 @@ void CfResTboxImpl::load() {
     mObject->mMotionData = 0;
     if (cf::CfGameManager::isMapReady() == 0) return;
     if (gmGameFlags & GAME_FLAG_RESTORE_SAVE) return;
-    if (cf::CfGameManager::isSceneActive() != 0) return;
+    if (cf::CfGameManager::isFadeOutDone() != 0) return;
     ResInfoEntry* entry = cf::CfRes::tryGetTboxEntry();
     int ok = 1;
-    if (entry->mInfo->isInUse(entry) == 0) ok = 0;
+    if (entry->mInfo->isLoaded(entry) == 0) ok = 0;
     if (!ok) return;
     mState++;
     mtl::MemManager::setMemInitFlag(false);
@@ -64,7 +64,7 @@ void CfResTboxImpl::load() {
     }
     mObject->setupModel();
     if (mObject->mImpl != 0) {
-        mObject->mImpl->pushEventId();
+        mObject->mImpl->addModelCallback();
     }
     if (mObject->mModel != 0) {
         mObject->mModel->setHideWhenCulled(1);
@@ -79,7 +79,7 @@ void CfResTboxImpl::update() {
         &cf::CfResTboxImpl::load,
         &cf::CfResTboxImpl::idle,
     };
-    if (mState < 3) {
+    if (mState < STATE_COUNT) {
         (this->*table[mState])();
     }
 }

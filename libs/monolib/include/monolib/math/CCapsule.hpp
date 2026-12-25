@@ -4,7 +4,7 @@
 #include <nw4r/math/math_capsule.h>
 
 namespace ml {
-    //name-guess: nw4r's CAPSULE with CVec3 ends. CErrMesSub::playVoice fills the
+    //name-guess: nw4r's CAPSULE with CVec3 ends. CViewBlockers::markBlockers fills the
     //ends with CVec3's word copies, nw4r's VEC3 would copy them as floats.
     struct CCapsule {
         CCapsule(const CVec3& start, const CVec3& end, float radius){

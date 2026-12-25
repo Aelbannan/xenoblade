@@ -30,7 +30,7 @@ static inline int requestSceneVoice(cf::CfObjectMove* voice, int voiceId, int pr
     if (voiceId < 0) {
         return 0;
     }
-    if (cf::CfGameManager::isSceneLoading()) {
+    if (cf::CfGameManager::isSceneStopped()) {
         return 0;
     }
     cf::CfObject* obj = voice;
@@ -52,7 +52,7 @@ void cf::CVS_THREAD::runHandler() {
     }
 }
 
-void cf::CVS_THREAD::PlayThreadVoice() {
+void cf::CVS_THREAD::EndThread() {
     mState = &CVS_THREAD::voiceNoop;
     if (isThreadVoiceActive()) {
         mTarget = 0;

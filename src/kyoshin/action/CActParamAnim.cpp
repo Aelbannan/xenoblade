@@ -127,7 +127,7 @@ void CActParamAnim::initAnimState() {
     mStartedActionNo = 0;
 }
 
-CActParamData* CActParamAnim::getAnimChild() {
+CActParamData* CActParamAnim::getActData() {
     return &mData;
 }
 
@@ -161,7 +161,7 @@ bool CActParamAnim::setAnimLastPos(const ml::CVec3& value) {
 }
 
 bool CActParamAnim::setTurnAngle(f32 value) {
-    if (getAnimOwner() != NULL && getAnimOwner()->isTurnAllowed() == 0) {
+    if (getInput() != NULL && getInput()->isTurnAllowed() == 0) {
         return true;
     }
     if (!mFlags.test(0x20)) {
@@ -175,7 +175,7 @@ u32 cf::CtrlBase::isTurnAllowed() {
     return 1;
 }
 
-bool CActParamAnim::setTurnScale(f32 value) {
+bool CActParamAnim::snapRotY(f32 value) {
     CActInput* owner = mInput;
     if (owner == 0 || owner->isTurnAllowed() != 0) {
         if (!mFlags.test(0x20)) {
@@ -216,12 +216,12 @@ void CActParamAnim::releaseAnimObj(CScnItemAnim* anim) {
     }
 }
 
-void CActParamAnim::setAnimOwner(CActInput* val) {
+void CActParamAnim::setInput(CActInput* val) {
     this->mInput = val;
 }
 
 // name-guess. Dead-stripped from retail, only inlined into startFallAnim. Evidence: the += and * of CVec3 stand right
-// behind setAnimOwner, so a function here was the first to use them.
+// behind setInput, so a function here was the first to use them.
 void CActParamAnim::addMove(const ml::CVec3& dir) {
     mVelocity += dir * framesToSeconds(getAnimPlayRate());
 }
@@ -263,18 +263,18 @@ float CActParamAnim::getAttachedAnimTime() {
     return 0.0f;
 }
 
-float CActParamAnim::getAttachedAnimRate() {
+float CActParamAnim::getAttachedAnimLength() {
     if (this->mModel != 0) return this->mModel->getAnimFrameNum();
     return 0.0f;
 }
 
-void CActParamAnim::setAttachRate(f32 value) {
+void CActParamAnim::setAttachedAnimFrame(f32 value) {
     if (mModel == 0)
         return;
     mModel->setAnimFrame(value);
 }
 
-float CActParamAnim::getAttachedAnimScale() {
+float CActParamAnim::getAttachedAnimSpeed() {
     if (this->mModel != 0) return this->mModel->getAnimSpeed();
     return 0.0f;
 }
@@ -304,7 +304,7 @@ int CActParamAnim::checkAnimDist(int sel) const {
     return 0;
 }
 
-int CActParamAnim::callAttachFn(u32 sel) {
+int CActParamAnim::isAttachedAnimAtEnd(u32 sel) {
     if (this->mModel == 0)
         return 0;
     if (sel != 0)
@@ -437,7 +437,7 @@ void CActParamAnim::switchSubAnim(u32 animIndex, u32 sel, CScnItemAnim* anim,
 
     f32 blendFrames = 0.0f;
     f32 prevBlend = getAttachedAnimTime();
-    f32 blendTime = getAttachedAnimRate();
+    f32 blendTime = getAttachedAnimLength();
 
     if (this->mFlags.test(1)) {
         // Rewind the previous anim's playback offset before switching.
@@ -460,12 +460,12 @@ void CActParamAnim::switchSubAnim(u32 animIndex, u32 sel, CScnItemAnim* anim,
         blendFrames = 0.0f;
         if (angle > ml::pi) {
             angle -= ml::tau;
-            setTurnScale(angle);
+            snapRotY(angle);
         } else if (angle < -ml::pi) {
             angle = ml::tau + angle;
-            setTurnScale(angle);
+            snapRotY(angle);
         } else {
-            setTurnScale(angle);
+            snapRotY(angle);
         }
         syncYawToLink();
     }
@@ -501,7 +501,7 @@ void CActParamAnim::switchSubAnim(u32 animIndex, u32 sel, CScnItemAnim* anim,
     if ((this->mData.mMain.mPrevFlags.test(ACT_FLAG_MOVE_B) || this->mData.mMain.mPrevFlags.test(ACT_FLAG_MOVE_A)) &&
         (this->mData.mMain.mFlags.test(ACT_FLAG_MOVE_B) || this->mData.mMain.mFlags.test(ACT_FLAG_MOVE_A)) &&
         blendTime > 0.0f) {
-        f32 t = getAttachedAnimRate();
+        f32 t = getAttachedAnimLength();
         this->mModel->setAnimFrame(prevBlend * t / blendTime);
     }
 
@@ -521,9 +521,9 @@ void CActParamAnim::switchSubAnim(u32 animIndex, u32 sel, CScnItemAnim* anim,
         // Remaining turn in [-pi, pi) spread over the anim's length.
         f32 diff = wrapAnglePi(this->mHeading - this->getTurnTarget());
         f32 absDiff = ml::math::abs(diff);
-        f32 len = getAttachedAnimRate();
+        f32 len = getAttachedAnimLength();
         this->mTurnStep = absDiff / len;
-        this->mTurnFrames = getAttachedAnimRate();
+        this->mTurnFrames = getAttachedAnimLength();
     } else if (0.0f == this->mTurnFrames) {
         this->mTurnStep = this->mDefaultTurnStep;
     }
@@ -868,11 +868,11 @@ int CActParamAnim::startIfAction(u32 action) {
     return 0;
 }
 
-u32 CActParamAnim::getAnimEff() {
+u32 CActParamAnim::getLatchedActionNo() {
     return this->mLatchedActionNo;
 }
 
-void CActParamAnim::clrAnimEff() {
+void CActParamAnim::clearLatchedAction() {
     this->mIsActionLatched = 0;
     this->field4BF = 0;
     this->mLatchedActionNo = 0;
@@ -1167,7 +1167,7 @@ void CActParamAnim::setJumpVelocity() {
         v0.y = ml::math::sqrt(sq);
     } else {
         f32 gravity = mGravity;
-        v0.y = CDeviceVI::getSecPerFrame() * (gravity * getAttachedAnimRate()) / 2.0f;
+        v0.y = CDeviceVI::getSecPerFrame() * (gravity * getAttachedAnimLength()) / 2.0f;
     }
 
     if (mFramesBeforeJump < 10.0f) {
@@ -1482,14 +1482,14 @@ void CActParamAnim::endMove() {
 // Turns the actor towards its heading by at most mTurnStep a frame and hands the rotation to the model. Leans with
 // the ground (flag 0x2000), or only along the heading (flag 0x4000), and straightens up again afterwards.
 void CActParamAnim::steerAnimHead() {
-    if (getAnimChild()->isAirAction()) return;
+    if (getActData()->isAirAction()) return;
 
-    if (!getAnimChild()->isTurnBlocked()) {
+    if (!getActData()->isTurnBlocked()) {
         // Angle step limit for this frame.
         f32 step = getTurnStep() * getAnimPlayRate();
         f32 angle = getTurnTarget(); // set in all the branches, never read
-        if (getAnimOwner() != NULL) {
-            if (getAnimOwner()->isTurnAllowed() != 0 || mFlags.test(0x1000000)) {
+        if (getInput() != NULL) {
+            if (getInput()->isTurnAllowed() != 0 || mFlags.test(0x1000000)) {
                 // Turn toward the stored heading.
                 f32 diff = wrapAnglePi(mHeading - getTurnTarget());
                 if (diff > step) {
@@ -1503,13 +1503,13 @@ void CActParamAnim::steerAnimHead() {
                 angle = getTurnTarget();
             } else if (!isSpeedBelow()) {
                 // Turn toward the owner's heading.
-                f32 diff = wrapAnglePi(getAnimOwner()->getFaceAngle() - getTurnTarget());
+                f32 diff = wrapAnglePi(getInput()->getFaceAngle() - getTurnTarget());
                 if (diff > step) {
                     mRotY = wrapAnglePi(getTurnTarget() + step);
                 } else if (diff < -step) {
                     mRotY = wrapAnglePi(getTurnTarget() - step);
                 } else {
-                    mRotY = wrapAnglePi(getAnimOwner()->getFaceAngle());
+                    mRotY = wrapAnglePi(getInput()->getFaceAngle());
                     mFlags.reset(0x1000000);
                 }
                 mHeading = getTurnTarget();
@@ -1624,11 +1624,11 @@ void CActParamAnim::steerAnimHead() {
             mModel->getTransform()->setRotQuat(rot);
         }
         mStraightenFrames--;
-    } else if (mModel != NULL && !getAnimChild()->isTurnBlocked()) {
+    } else if (mModel != NULL && !getActData()->isTurnBlocked()) {
         mModel->getTransform()->setRot(ml::CVec3(0.0f, angle, 0.0f));
     }
 
-    if (!getAnimChild()->isTurnBlocked() && mTurnFrames > 0.0f) {
+    if (!getActData()->isTurnBlocked() && mTurnFrames > 0.0f) {
         mTurnFrames -= mModel->getAnimSpeed();
         if (mTurnFrames <= 0.0f) {
             mTurnStep = mDefaultTurnStep;
@@ -1883,7 +1883,7 @@ f32 getAnimMinSpeed() {
     return 0.1f;
 }
 
-u32 CActParamAnim::getAnimTick() const {
+u32 CActParamAnim::getStartedActionNo() const {
     if (mStartedActionNo != 0)
         return mStartedActionNo;
     if (mInput != 0)

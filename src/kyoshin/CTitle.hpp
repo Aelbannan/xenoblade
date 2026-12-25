@@ -163,7 +163,7 @@ public:
     void stepOut();
     static void (CTitle::*sStateFuncs[7])();
 
-    static void onFileEvent(u32 type, u32 slot, u32 ok, s32 result, void* payload);
+    static void onSlotHeadersRead(u32 type, u32 slot, u32 ok, s32 result, void* payload);
 }; // sizeof 0x88
 
 #include "kyoshin/cf/CfGameManagerData.hpp"

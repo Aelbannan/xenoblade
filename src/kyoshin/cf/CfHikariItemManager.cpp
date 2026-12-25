@@ -200,7 +200,7 @@ void cf::CfHikariItemManager::cbRenderBefore(CScn* scene) {
     nw4r::g3d::G3DState::LoadFog(gmScene->mFogMan->mActiveFog);
 
     f32 delta = gmScene->getFrameDelta();
-    if (cf::CfGameManager::isSceneLoading()) {
+    if (cf::CfGameManager::isSceneStopped()) {
         delta = 0.0f;
     }
     if (mFlags & 0x2) {

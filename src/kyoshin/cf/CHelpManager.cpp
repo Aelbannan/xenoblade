@@ -286,7 +286,7 @@ void cf::CHelpManager::update() {
     int cond;
     if (mAfterGameOver == 0) {
         cond = 0;
-    } else if (cf::CfGameManager::isSceneReadyForInput() == 0) {
+    } else if (cf::CfGameManager::isFadeInDone() == 0) {
         cond = 0;
     } else if (gmGameFlags.test(GAME_FLAG_EVENT)) {
         cond = 0;
@@ -337,7 +337,7 @@ int cf::CHelpManager::isAfterGameOver() {
     if (mAfterGameOver == 0) {
         return 0;
     }
-    if (cf::CfGameManager::isSceneReadyForInput() == 0) {
+    if (cf::CfGameManager::isFadeInDone() == 0) {
         return 0;
     }
     if (gmGameFlags.test(GAME_FLAG_EVENT)) {

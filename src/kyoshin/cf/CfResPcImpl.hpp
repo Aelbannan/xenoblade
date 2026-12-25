@@ -25,6 +25,15 @@ class CfObjectModel;
 // Resource driver of a playable character.
 class CfResPcImpl : public CfResImpl {
 public:
+    // name-guess: values of mState, rows of the table that update() runs.
+    enum State {
+        STATE_REQUEST = 0,
+        STATE_LOAD_MODEL = 1,
+        STATE_LOAD_WEAPON = 2,
+        STATE_READY = 3,
+        STATE_COUNT = 4
+    };
+
     CfResPcImpl(CfObjectMove* parent);
     bool isParentLive() const;                                                  // name-guess
     void requestWeaponEffect(u32 token);                                        // name-guess

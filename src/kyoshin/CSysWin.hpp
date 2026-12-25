@@ -27,15 +27,15 @@ public:
     void dispatchPhase();
     void drawLayout(nw4r::lyt::DrawInfo* drawInfo);
     void termLayout();
-    void openPhase1();
-    void advancePhase3();
+    void open();
+    void close();
     void switchKindPane(int kind);
     void setKindContent(char* textA, char* textB);
     void setTwoTextValues(char* textA, char* textB);
     void applyKind(u8 kind);
-    void phase1To2Advance();
-    void syncKindAdvance();
-    void rewindToPhase0();
+    void stepOpenAnim();
+    void syncButtonHelp();
+    void stepCloseAnim();
     void setupAfterLoad();
 
     // Screen position of the idx-th "txt_slct%02d" pane of `window`, scaled by its

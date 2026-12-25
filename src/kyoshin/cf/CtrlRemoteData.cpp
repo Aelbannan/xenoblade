@@ -236,17 +236,17 @@ u32 decodeBuffer(void* dest, CtrlRemoteBuf* src, s32 type, u32 packedSize)
 }
 
 // Zero all values.
-void initSharedBuf()
+void clearGameFlagData()
 {
     CtrlRemoteData::getInstance()->clear();
 }
 
-u32* getSharedBuf()
+u32* getGameFlagData()
 {
     return CtrlRemoteData::getInstance()->mValues;
 }
 
-int CtrlRemote_GetFixedSize1214() { return 4628; }
+int getGameFlagDataSize() { return 4628; }
 
 u32 getGameFlag(int id)
 {
@@ -258,7 +258,7 @@ void setGameFlag(u32 id, u32 value)
     CtrlRemoteData::getInstance()->setValue(id, value);
 }
 
-u32* fetchSharedBuf()
+u32* fetchGameFlagData()
 {
     return CtrlRemoteData::getInstance()->mValues;
 }

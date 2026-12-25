@@ -73,13 +73,13 @@ void CUIWindowManager::Init() {
     mWindowParent = inst;
     inst->Regist(CUIWindowManager::spInstance, false);
     cf::IFlagEvent* flagEvent = this;
-    fetchSharedBuf();
+    fetchGameFlagData();
     addFlagEvent(flagEvent);
 }
 
 void CUIWindowManager::Term() {
     cf::IFlagEvent* flagEvent = this;
-    fetchSharedBuf();
+    fetchGameFlagData();
     removeFlagEvent(flagEvent);
 
     mWindowParent->SetRemove();

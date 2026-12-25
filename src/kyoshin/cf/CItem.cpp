@@ -153,7 +153,7 @@ void CItemData::reCount() {
     if (mWord.mId != 0) {
         u32 cat = mWord.mKind;
         BdatHeader* h = 0;
-        if (cat == 2) {
+        if (cat == ITEM_KIND_WEAPON) {
             h = ::cf::CfBdat::spItmWpnListFileData;
         } else {
             bool b = 4 <= cat && cat <= 8;
@@ -181,7 +181,7 @@ CItemData* CItemData::slotRec(s32 idx) {
         v = item->mEntries[idx];
     }
     if (v != -1) {
-        rec = CItemBlock::getKindItem(3, v);
+        rec = CItemBlock::getKindItem(ITEM_KIND_GEM, v);
         // A record whose packed word is empty counts as no record.
         if (rec->mBits == 0) rec = 0;
     }
@@ -210,9 +210,9 @@ cf::ItemImpl* CItemData::getImpl() const {
         &sCons, &sCons, &sCons, &sCons, &sDropCrystal,
     };
     u16 kind = mWord.mKind;
-    if (CItem_isKindState(kind, this, 9, 2)) return &sDropCrystal;
-    if (CItem_isKindState(kind, this, 9, 3)) return &sPurifyCrystal;
-    if (CItem_isKindState(kind, this, 3, 3)) return &sPurifyKessyou;
+    if (CItem_isKindState(kind, this, ITEM_KIND_CRYSTAL, 2)) return &sDropCrystal;
+    if (CItem_isKindState(kind, this, ITEM_KIND_CRYSTAL, 3)) return &sPurifyCrystal;
+    if (CItem_isKindState(kind, this, ITEM_KIND_GEM, 3)) return &sPurifyKessyou;
     return sTable[kind];
 }
 
@@ -280,7 +280,7 @@ const char* cf::ItemEquipImpl::getName(CItemData* rec) {
 const char* cf::ItemEquipImpl::getQuestName(CItemData* rec) {
     u32 v = rec->mBits;
     const char* result;
-    if (((v >> 16) & 0xF) == 2) {
+    if (((v >> 16) & 0xF) == ITEM_KIND_WEAPON) {
         const char* col = sItemNameColumnB;
         u16 kind, row;
         BdatHeader* h = getItemFamilyBdat(v >> 20, &row, &kind);
@@ -399,7 +399,7 @@ void cf::ItemEquipImpl::setup(CItemData* item) {
         u32 row = item->mWord.mRow;
         s32 bound = 0;
         BdatHeader* handle = 0;
-        if (kind == 2) {
+        if (kind == ITEM_KIND_WEAPON) {
             handle = ::cf::CfBdat::spItmWpnListFileData;
             bound = 3;
         } else {
@@ -466,17 +466,17 @@ void cf::ItemCrystalImpl::setup(CItemData* rec) {
     s32 slot = 0;
     s32 total = 0;
     // A switch changes the code.
-    if (byte5 == 4) {
+    if (byte5 == cf::ELEMENT_FIRE) {
         slot = 1; total = 8;
-    } else if (byte5 == 5) {
+    } else if (byte5 == cf::ELEMENT_WATER) {
         slot = 0x11; total = 0x18;
-    } else if (byte5 == 6) {
+    } else if (byte5 == cf::ELEMENT_ELECTRIC) {
         slot = 0x21; total = 0x28;
-    } else if (byte5 == 7) {
+    } else if (byte5 == cf::ELEMENT_ICE) {
         slot = 0x31; total = 0x38;
-    } else if (byte5 == 8) {
+    } else if (byte5 == cf::ELEMENT_WIND) {
         slot = 0x41; total = 0x48;
-    } else if (byte5 == 9) {
+    } else if (byte5 == cf::ELEMENT_EARTH) {
         slot = 0x51; total = 0x58;
     }
     s32 count = total - slot;
@@ -651,10 +651,11 @@ void cf::ItemPurifyKessyouImpl::setSkillId(CItemData* obj, u16 val) {
 int getItemKindSize(u32 v) {
     int rank;
     switch ((u16)v) {
-        case 0: rank = 0; break;
-        case 2: case 4: case 5: case 6: case 7: case 8: rank = 2; break;
-        case 9: rank = 3; break;
-        case 3: rank = 4; break;
+        case ITEM_KIND_NONE: rank = 0; break;
+        case ITEM_KIND_WEAPON: case ITEM_KIND_HEAD: case ITEM_KIND_BODY: case ITEM_KIND_ARM: case ITEM_KIND_WAIST:
+        case ITEM_KIND_LEGG: rank = 2; break;
+        case ITEM_KIND_CRYSTAL: rank = 3; break;
+        case ITEM_KIND_GEM: rank = 4; break;
         default: rank = 1; break;
     }
     int size = 8;
@@ -764,42 +765,42 @@ u32 CItemBlock::setKindFlag(u32 v, u32 set, u32 kind) {
     if (1 <= v && v <= 0xb) {
         u32 bit = 1u << v;
         if (set != 0) {
-            if (kind == 2) {
+            if (kind == ITEM_KIND_WEAPON) {
                 if ((spItemBlock->mKind2Members & bit) == 0) result = 1;
                 spItemBlock->mKind2Members |= bit;
-            } else if (kind == 4) {
+            } else if (kind == ITEM_KIND_HEAD) {
                 if ((spItemBlock->mKind4Members & bit) == 0) result = 1;
                 spItemBlock->mKind4Members |= bit;
-            } else if (kind == 5) {
+            } else if (kind == ITEM_KIND_BODY) {
                 if ((spItemBlock->mKind5Members & bit) == 0) result = 1;
                 spItemBlock->mKind5Members |= bit;
-            } else if (kind == 6) {
+            } else if (kind == ITEM_KIND_ARM) {
                 if ((spItemBlock->mKind6Members & bit) == 0) result = 1;
                 spItemBlock->mKind6Members |= bit;
-            } else if (kind == 7) {
+            } else if (kind == ITEM_KIND_WAIST) {
                 if ((spItemBlock->mKind7Members & bit) == 0) result = 1;
                 spItemBlock->mKind7Members |= bit;
-            } else if (kind == 8) {
+            } else if (kind == ITEM_KIND_LEGG) {
                 if ((spItemBlock->mKind8Members & bit) == 0) result = 1;
                 spItemBlock->mKind8Members |= bit;
             }
         } else {
-            if (kind == 2) {
+            if (kind == ITEM_KIND_WEAPON) {
                 if ((spItemBlock->mKind2Members & bit) != 0) result = 1;
                 spItemBlock->mKind2Members &= ~bit;
-            } else if (kind == 4) {
+            } else if (kind == ITEM_KIND_HEAD) {
                 if ((spItemBlock->mKind4Members & bit) != 0) result = 1;
                 spItemBlock->mKind4Members &= ~bit;
-            } else if (kind == 5) {
+            } else if (kind == ITEM_KIND_BODY) {
                 if ((spItemBlock->mKind5Members & bit) != 0) result = 1;
                 spItemBlock->mKind5Members &= ~bit;
-            } else if (kind == 6) {
+            } else if (kind == ITEM_KIND_ARM) {
                 if ((spItemBlock->mKind6Members & bit) != 0) result = 1;
                 spItemBlock->mKind6Members &= ~bit;
-            } else if (kind == 7) {
+            } else if (kind == ITEM_KIND_WAIST) {
                 if ((spItemBlock->mKind7Members & bit) != 0) result = 1;
                 spItemBlock->mKind7Members &= ~bit;
-            } else if (kind == 8) {
+            } else if (kind == ITEM_KIND_LEGG) {
                 if ((spItemBlock->mKind8Members & bit) != 0) result = 1;
                 spItemBlock->mKind8Members &= ~bit;
             }
@@ -811,22 +812,22 @@ u32 CItemBlock::setKindFlag(u32 v, u32 set, u32 kind) {
 u32 CItemBlock::testKindFlag(u32 v, u32 kind) {
     if (1 <= v && v <= 0xb) {
         u32 bit = 1u << v;
-        if (kind == 2) {
+        if (kind == ITEM_KIND_WEAPON) {
             return (spItemBlock->mKind2Members & bit) != 0;
         }
-        if (kind == 4) {
+        if (kind == ITEM_KIND_HEAD) {
             return (spItemBlock->mKind4Members & bit) != 0;
         }
-        if (kind == 5) {
+        if (kind == ITEM_KIND_BODY) {
             return (spItemBlock->mKind5Members & bit) != 0;
         }
-        if (kind == 6) {
+        if (kind == ITEM_KIND_ARM) {
             return (spItemBlock->mKind6Members & bit) != 0;
         }
-        if (kind == 7) {
+        if (kind == ITEM_KIND_WAIST) {
             return (spItemBlock->mKind7Members & bit) != 0;
         }
-        if (kind == 8) {
+        if (kind == ITEM_KIND_LEGG) {
             return (spItemBlock->mKind8Members & bit) != 0;
         }
         return 0;
@@ -840,7 +841,7 @@ u32 CItemBlock::testKindFlag(u32 v, u32 kind) {
 s32 CItemBlock::getSlotCount(u32 kind) {
     s32 count = 0;
     for (u32 i = 1; i <= 11; i++) {
-        if (kind == 3) {
+        if (kind == ITEM_KIND_GEM) {
             for (int j = 0; j < 8; j++) {
                 CItemGemOwner* owner = getGemOwner(i, j);
                 if (owner->mSlot > 0) count++;
@@ -863,13 +864,13 @@ void CItemBlock::setSortType(int index, short value) {
 __declspec(noinline) CItemData* CItemBlock::getKindSlot(s32 kind, u32 idx, u32 sub) {
     if (idx - 1 > 0xa) return 0;
     switch (kind) {
-    case 2: return &spItemBlock->mKind2[idx + 0x96];
-    case 4: return &spItemBlock->mKind4[idx + 0x96];
-    case 5: return &spItemBlock->mKind5[idx + 0x96];
-    case 6: return &spItemBlock->mKind6[idx + 0x96];
-    case 7: return &spItemBlock->mKind7[idx + 0x96];
-    case 8: return &spItemBlock->mKind8[idx + 0x96];
-    case 3: return (CItemData*)spItemBlock->mCharKind3[sub + (idx - 1) * 8];
+    case ITEM_KIND_WEAPON: return &spItemBlock->mKind2[idx + 0x96];
+    case ITEM_KIND_HEAD: return &spItemBlock->mKind4[idx + 0x96];
+    case ITEM_KIND_BODY: return &spItemBlock->mKind5[idx + 0x96];
+    case ITEM_KIND_ARM: return &spItemBlock->mKind6[idx + 0x96];
+    case ITEM_KIND_WAIST: return &spItemBlock->mKind7[idx + 0x96];
+    case ITEM_KIND_LEGG: return &spItemBlock->mKind8[idx + 0x96];
+    case ITEM_KIND_GEM: return (CItemData*)spItemBlock->mCharKind3[sub + (idx - 1) * 8];
     }
     return 0;
 }
@@ -923,68 +924,68 @@ u8* CItemBlock::getKindList(u32 kind, s32* outCount, s32* outStride) {
     u32 add = blk->mSlotCount + 60;
 
     switch (kind) {
-        case 2:
+        case ITEM_KIND_WEAPON:
             *outStride = 52;
             result = blk->mKind2;
             *outCount += add;
             break;
-        case 4:
+        case ITEM_KIND_HEAD:
             *outStride = 52;
             result = blk->mKind4;
             *outCount += add;
             break;
-        case 5:
+        case ITEM_KIND_BODY:
             *outStride = 52;
             result = blk->mKind5;
             *outCount += add;
             break;
-        case 6:
+        case ITEM_KIND_ARM:
             *outStride = 52;
             result = blk->mKind6;
             *outCount += add;
             break;
-        case 7:
+        case ITEM_KIND_WAIST:
             *outStride = 52;
             result = blk->mKind7;
             *outCount += add;
             break;
-        case 8:
+        case ITEM_KIND_LEGG:
             *outStride = 52;
             result = blk->mKind8;
             *outCount += add;
             break;
-        case 11:
+        case ITEM_KIND_MATERIAL:
             *outStride = 8;
             result = blk->mKind11;
             *outCount += add;
             break;
-        case 9:
+        case ITEM_KIND_CRYSTAL:
             *outStride = 28;
             result = blk->mKind9;
             *outCount = 300;
             break;
-        case 3:
+        case ITEM_KIND_GEM:
             *outStride = 16;
             result = blk->mKind3;
             *outCount = 300;
             break;
-        case 10:
+        case ITEM_KIND_COLLECT:
             *outStride = 8;
             result = blk->mKind10;
             *outCount = 300;
             break;
-        case 12:
+        case ITEM_KIND_VALUABLE:
             *outStride = 8;
             result = blk->mKind12;
             *outCount = 200;
             break;
-        case 13:
+        case ITEM_KIND_ARTS:
             *outStride = 8;
             result = blk->mKind13;
             *outCount = 240;
             break;
-        case 0:
-        case 1:
+        case ITEM_KIND_NONE:
+        case ITEM_KIND_NULL:
         default:
             *outStride = 0;
             *outCount = 0;
@@ -1009,46 +1010,46 @@ CItemData* CItemBlock::getKindItem(u32 kind, s16 index) {
     if (rec != 0) {
         s32 idx;
         switch (kind) {
-        case 0:
+        case ITEM_KIND_NONE:
             idx = index;
             break;
-        case 1:
+        case ITEM_KIND_NULL:
             idx = index;
             break;
-        case 2:
+        case ITEM_KIND_WEAPON:
             idx = index;
             break;
-        case 3:
+        case ITEM_KIND_GEM:
             idx = index;
             break;
-        case 4:
+        case ITEM_KIND_HEAD:
             idx = index;
             break;
-        case 5:
+        case ITEM_KIND_BODY:
             idx = index;
             break;
-        case 6:
+        case ITEM_KIND_ARM:
             idx = index;
             break;
-        case 7:
+        case ITEM_KIND_WAIST:
             idx = index;
             break;
-        case 8:
+        case ITEM_KIND_LEGG:
             idx = index;
             break;
-        case 9:
+        case ITEM_KIND_CRYSTAL:
             idx = index;
             break;
-        case 10:
+        case ITEM_KIND_COLLECT:
             idx = index;
             break;
-        case 11:
+        case ITEM_KIND_MATERIAL:
             idx = index;
             break;
-        case 12:
+        case ITEM_KIND_VALUABLE:
             idx = index;
             break;
-        case 13:
+        case ITEM_KIND_ARTS:
             idx = index;
             break;
         default:
@@ -1139,18 +1140,18 @@ BdatHeader* getItemFamilyBdat(u32 v, u16* outA, u16* outB) {
     *outB = t2.h;
     BdatHeader* result = 0;
     switch (*outA) {
-    case 2: result = ::cf::CfBdat::spItmWpnListFileData; break;
-    case 4:
-    case 5:
-    case 6:
-    case 7:
-    case 8: result = ::cf::CfBdat::spItmEquipListFileData; break;
-    case 9: result = ::cf::CfBdat::spItmCrystalListFileData; break;
-    case 3: result = ::cf::CfBdat::spBtlSkillListFileData; break;
-    case 10: result = ::cf::CfBdat::spItmCollectListFileData; break;
-    case 11: result = ::cf::CfBdat::spItmMaterialListFileData; break;
-    case 12: result = ::cf::CfBdat::spItmValuableListFileData; break;
-    case 13: result = ::cf::CfBdat::spItmArtsListFileData; break;
+    case ITEM_KIND_WEAPON: result = ::cf::CfBdat::spItmWpnListFileData; break;
+    case ITEM_KIND_HEAD:
+    case ITEM_KIND_BODY:
+    case ITEM_KIND_ARM:
+    case ITEM_KIND_WAIST:
+    case ITEM_KIND_LEGG: result = ::cf::CfBdat::spItmEquipListFileData; break;
+    case ITEM_KIND_CRYSTAL: result = ::cf::CfBdat::spItmCrystalListFileData; break;
+    case ITEM_KIND_GEM: result = ::cf::CfBdat::spBtlSkillListFileData; break;
+    case ITEM_KIND_COLLECT: result = ::cf::CfBdat::spItmCollectListFileData; break;
+    case ITEM_KIND_MATERIAL: result = ::cf::CfBdat::spItmMaterialListFileData; break;
+    case ITEM_KIND_VALUABLE: result = ::cf::CfBdat::spItmValuableListFileData; break;
+    case ITEM_KIND_ARTS: result = ::cf::CfBdat::spItmArtsListFileData; break;
     }
     return result;
 }
@@ -1204,29 +1205,29 @@ void CItemData::initFromFamily(u32 family, u32 num) {
     CItem_clearRec(this, kind);
     SetIdent(family, kind, row);
     mAge = old04;
-    if (kind == 1) {
+    if (kind == ITEM_KIND_NULL) {
         mNum = (u8)num;
-    } else if (kind == 2) {
+    } else if (kind == ITEM_KIND_WEAPON) {
         mNum = 1;
         getImpl()->setEquipPart(this, 6);
     } else if (kind >= 4 && kind <= 8) {
         mNum = 1;
         u32 sub = 0;
-        if (kind == 4) {
+        if (kind == ITEM_KIND_HEAD) {
             sub = 1;
-        } else if (kind == 5) {
+        } else if (kind == ITEM_KIND_BODY) {
             sub = 2;
-        } else if (kind == 6) {
+        } else if (kind == ITEM_KIND_ARM) {
             sub = 3;
-        } else if (kind == 7) {
+        } else if (kind == ITEM_KIND_WAIST) {
             sub = 4;
-        } else if (kind == 8) {
+        } else if (kind == ITEM_KIND_LEGG) {
             sub = 5;
         }
         getImpl()->setEquipPart(this, sub);
-    } else if (kind == 9) {
+    } else if (kind == ITEM_KIND_CRYSTAL) {
         mNum = (u8)num;
-    } else if (kind == 3) {
+    } else if (kind == ITEM_KIND_GEM) {
         mNum = (u8)num;
     } else if (kind == 0xa) {
         mNum = (u8)num;
@@ -1562,13 +1563,13 @@ s32 CItemBlock::rebuildTables() {
     CItem_clearKindSlotGems(8);
     // Compact each kind's record list into the scratch buffer (the third
     // argument is the out-table capacity; the callee ignores it).
-    compactKindList(3, buf, 0x12c);
-    compactKindList(2, &buf[0x258 / 2], 0x96);
-    compactKindList(4, &buf[0x384 / 2], 0x96);
-    compactKindList(5, &buf[0x4b0 / 2], 0x96);
-    compactKindList(6, &buf[0x5dc / 2], 0x96);
-    compactKindList(7, &buf[0x708 / 2], 0x96);
-    compactKindList(8, &buf[0x834 / 2], 0x96);
+    compactKindList(ITEM_KIND_GEM, buf, 0x12c);
+    compactKindList(ITEM_KIND_WEAPON, &buf[0x258 / 2], 0x96);
+    compactKindList(ITEM_KIND_HEAD, &buf[0x384 / 2], 0x96);
+    compactKindList(ITEM_KIND_BODY, &buf[0x4b0 / 2], 0x96);
+    compactKindList(ITEM_KIND_ARM, &buf[0x5dc / 2], 0x96);
+    compactKindList(ITEM_KIND_WAIST, &buf[0x708 / 2], 0x96);
+    compactKindList(ITEM_KIND_LEGG, &buf[0x834 / 2], 0x96);
     for (s32 k = 9; k < 14; k++) {
         compactKindList(k, out9, 0x12c);
     }
@@ -1672,7 +1673,7 @@ s32 CItemBlock::clearCharSubSlot(u32 charId, u32 sub, s16* pOut) {
     if (charId > 0xb) return 0;
     // Inlined CItemBlock::getGemOwner addressing.
     CItemGemOwner* owner = &spItemBlock->mGemOwners[sub + (charId - 1) * 8];
-    CItemData* rec = getKindSlot(3, charId, sub);
+    CItemData* rec = getKindSlot(ITEM_KIND_GEM, charId, sub);
     s32 added = 0;
     if (rec->mBits != 0) {
         owner->mSlot = 0;
@@ -1744,14 +1745,14 @@ void buildCrystalName(ml::FixStr<64>& out, u32 kind, u32 rank, u32 enemyId, u32 
     BdatHeader* enemies = ::cf::CfBdat::spBtlEneListFileData;
     BdatHeader* skills = ::cf::CfBdat::spBtlSkillListFileData;
     BdatHeader* crystals = ::cf::CfBdat::spBtlCrystalNameListFileData;
-    if (kind == 2) {
+    if (kind == ITEM_KIND_WEAPON) {
         if (cylinder != 0) {
             baseName = getBdatStringColumnValue(skills, "cylinder_name", skillId).asStr();
         } else {
             BdatValue nameId = getBdatStringColumnValue(enemies, "c_name_id", enemyId);
             baseName = getBdatStringColumnValue(crystals, "name", nameId.b).asStr();
         }
-    } else if (kind == 3) {
+    } else if (kind == ITEM_KIND_GEM) {
         baseName = getBdatStringColumnValue(names, "name", grade + 0x8b).asStr();
     } else {
         baseName = getBdatStringColumnValue(names, "name", grade + 0x8b).asStr();
@@ -2177,12 +2178,12 @@ void CItemFour::openAreaEventBox(s32 kind, u32 row) {
     CItemFour* block = &sItemFourBlock;
     block->mCount = 0;
     u32 flag = (mode == 2);
-    if (kind == 1) {
+    if (kind == ITEM_KIND_NULL) {
         block->rollForced(item1, 2, 0, 0, 0);
-    } else if (kind == 2) {
+    } else if (kind == ITEM_KIND_WEAPON) {
         block->rollForced(item1, 1, 1, 0, (u16)flag != 0);
         block->rollWeighted4(item2, 2, row);
-    } else if (kind == 3) {
+    } else if (kind == ITEM_KIND_GEM) {
         block->rollForced(item1, 1, 1, 0, (u16)flag != 0);
         block->rollWeighted4(item2, 1, row);
         block->rollWeighted4B(item3, 2);
@@ -2398,7 +2399,7 @@ void cf::ItemEquipImpl::setSlotGemId(CItemData* data, int index, s16 value) {
                 v = (data)->mEntries[index];
             }
             if (v != -1) {
-                rec = CItemBlock::getKindItem(3, v);
+                rec = CItemBlock::getKindItem(ITEM_KIND_GEM, v);
                 if (rec->mBits == 0) rec = 0;
             }
             if (rec != 0) {

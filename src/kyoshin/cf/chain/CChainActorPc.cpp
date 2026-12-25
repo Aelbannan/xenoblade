@@ -42,7 +42,7 @@ void CChainActorPc::update() {
         if (isPrimary() != 0 && getTargetId() == 0) {
             setTargetId(findBattleActor());
         }
-        if (getCharaId() == 5) {
+        if (getCharaId() == cf::CHARA_SHARLA) {
             if (mObj->isStatusActive(0xf0)) {
                 if (mObj->isStatusActive(0xf0)) {
                     mObj->clearStatusId(0xf0);
@@ -65,10 +65,10 @@ void CChainActorPc::update() {
                 obj->setTp(obj->getMaxTp() - 1.0f);
             }
         }
-        if (getCharaId() == 6) {
-            if (mObj->isStatusActive(0xf8)) {
-                if (mObj->isStatusActive(0xf8)) {
-                    mObj->clearStatusId(0xf8);
+        if (getCharaId() == cf::CHARA_RIKI) {
+            if (mObj->isStatusActive(cf::BATTLE_STATUS_PLAY_DEAD)) {
+                if (mObj->isStatusActive(cf::BATTLE_STATUS_PLAY_DEAD)) {
+                    mObj->clearStatusId(cf::BATTLE_STATUS_PLAY_DEAD);
                 }
             }
         }
@@ -106,10 +106,10 @@ void CChainActorPc::setChainMode(u32 enable) {
     u32 bit = mFlags & 1;
     if (enable != bit) {
         if (enable != 0) {
-            if (mObj->isStatusActive(0xeb) != 0) {
-                mObj->clearStatusId(0xeb);
+            if (mObj->isStatusActive(cf::BATTLE_STATUS_GUARD_STANCE) != 0) {
+                mObj->clearStatusId(cf::BATTLE_STATUS_GUARD_STANCE);
             }
-            if (getCharaId() != 4 ? false : (CtrlObjectParamWork::getCharEntry(4)->getCurrentRowKey() == 1)) {
+            if (getCharaId() != cf::CHARA_DUNBAN ? false : (CtrlObjectParamWork::getCharEntry(cf::CHARA_DUNBAN)->getWeaponType() == 1)) {
                 mObj->fillTp();
             }
         } else {
@@ -144,7 +144,7 @@ int CChainActorPc::checkReady(int target) {
     if (isLocked() != 0) {
         return 0;
     }
-    if (mObj->isStatusActive(0xf8) != 0) return 0;
+    if (mObj->isStatusActive(cf::BATTLE_STATUS_PLAY_DEAD) != 0) return 0;
     return CChainActor::checkReady(target);
 }
 
@@ -153,7 +153,7 @@ void CChainActorPc::bindEffect(int link, CChainActor* next, int arg) {
 }
 
 void CChainActorPc::makeEffect() {
-    chainResolveMemberFromSrc(0xb3, this);
+    chainStartActorEffect(0xb3, this);
 }
 
 // Whether this is the leader.
@@ -198,7 +198,7 @@ int CChainActorPc::getCharaId() {
 
 // Sharla cannot chain while her rifle cools down or is overheated (full talent gauge).
 int CChainActorPc::isLocked() {
-    if (getCharaId() == 5) {
+    if (getCharaId() == cf::CHARA_SHARLA) {
         if (mObj->isStatusActive(0xf0)) {
             return 1;
         }

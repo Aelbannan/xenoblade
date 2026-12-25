@@ -29,7 +29,7 @@ inline CMenuMapSelect::CMenuMapSelect(CScn* scene)
 CMenuMapSelect::~CMenuMapSelect() {}
 
 void CMenuMapSelect::Init() {
-    cf::CfGameManager::setPresentationFlag(1);
+    cf::CfGameManager::setTimeStop(1);
 
     mBgTex = CBgTex(0);
     mBgTex.load();
@@ -61,7 +61,7 @@ void CMenuMapSelect::Term() {
     mFloorMap.Teardown();
 
     sInstance = nullptr;
-    cf::CfGameManager::setPresentationFlag(0);
+    cf::CfGameManager::setTimeStop(0);
 }
 
 // World map and floor map in turn, with a fade between them.

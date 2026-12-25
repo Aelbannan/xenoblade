@@ -88,7 +88,7 @@ void LOD::LODObjectDraw::dispatchLodRecord(LodDrawObject* obj,
         }
     }
 
-    LODBillboard::setLodDepthScale(elem->mAmbientScale);
+    LODBillboard::setAmbientScale(elem->mAmbientScale);
     LodObjectRecords->setLightScale(elem->mLightScale);
 
     if (LodStateFlags & 1) {

@@ -64,12 +64,12 @@ void CVS_THREAD_VISION_BREAK::dispatchPlayback() {
     if (this->mPhase >= 3) {
         // Late phase: handle + voice IDs from visionBreakLateVoiceIds.
         if (tryRequestVoice(this->mOwnerActor, visionBreakLateVoiceIds[ml::math::mtRand(3)]) == 0) {
-            this->PlayThreadVoice();
+            this->EndThread();
         }
     } else {
         // Early phase: handle + voice IDs from visionBreakEarlyVoiceIds.
         if (tryRequestVoice(this->mOwnerActor, visionBreakEarlyVoiceIds[ml::math::mtRand(3)]) == 0) {
-            this->PlayThreadVoice();
+            this->EndThread();
         }
     }
 }
@@ -77,7 +77,7 @@ void CVS_THREAD_VISION_BREAK::dispatchPlayback() {
 
 void CVS_THREAD_VISION_BREAK::tryRunSlotAction() {
     if (isThreadVoiceActive() == 0) {
-        PlayThreadVoice();
+        EndThread();
     }
 }
 
@@ -102,7 +102,7 @@ int CVS_THREAD_VISION_BREAK::GetPriority() {
 // Plays the line for a broken vision without a thread; always returns NULL. The line
 // depends on the story.
 cf::CVS_THREAD* playVisionBreakVoice() {
-    cf::CfObjectActor* handle = findIdleVoiceById(1);
+    cf::CfObjectActor* handle = findLivingMember(1);
     if (handle == NULL) {
         return NULL;
     }

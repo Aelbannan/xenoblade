@@ -24,7 +24,7 @@ CMenuPassiveSkill::CMenuPassiveSkill(CScn* scene)
 CMenuPassiveSkill::~CMenuPassiveSkill() {}
 
 void CMenuPassiveSkill::Init() {
-    cf::CfGameManager::setPresentationFlag(1);
+    cf::CfGameManager::setTimeStop(1);
 
     mBgTex = CBgTex(0);
 
@@ -53,7 +53,7 @@ void CMenuPassiveSkill::Term() {
     mPassiveSkill.teardown();
 
     sInstance = nullptr;
-    cf::CfGameManager::setPresentationFlag(0);
+    cf::CfGameManager::setTimeStop(0);
 }
 
 void CMenuPassiveSkill::Move() {
@@ -70,7 +70,7 @@ void CMenuPassiveSkill::Move() {
         dispatchInput();
         break;
     case PASSIVE_SKILL_MENU_STATE_SET_READY:
-        setReady();
+        markClosing();
         break;
     }
     mBgTex.update();
@@ -169,21 +169,21 @@ void CMenuPassiveSkill::dispatchInput() {
             if ((held & PAD_INPUT_FLAG_CLASSIC_A) != 0) {
                 mPassiveSkill.handleInput();
             } else if ((held & PAD_INPUT_FLAG_CLASSIC_B) != 0) {
-                advanceState();
+                cancel();
             } else if ((turbo & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0) {
-                mPassiveSkill.cursorDown();
+                mPassiveSkill.moveUp();
             } else if (((turbo & PAD_INPUT_FLAG_LSTICK_DOWN) | (turbo & PAD_INPUT_FLAG_DOWN)) != 0) {
-                mPassiveSkill.cursorUp();
+                mPassiveSkill.moveDown();
             } else if ((turbo & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0) {
-                mPassiveSkill.cursorRight();
+                mPassiveSkill.moveLeft();
             } else if ((turbo & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0) {
-                mPassiveSkill.cursorLeft();
+                mPassiveSkill.moveRight();
             } else if ((held & PAD_INPUT_FLAG_MINUS) != 0) {
-                tryOpen();
+                trySwitchPage();
             } else if ((held & PAD_INPUT_FLAG_CLASSIC_ZR) != 0) {
                 mPassiveSkill.confirmAcquire();
             } else if ((held & PAD_INPUT_FLAG_CLASSIC_X) != 0) {
-                confirm();
+                exitMenus();
             }
         }
     } else {
@@ -207,23 +207,23 @@ void CMenuPassiveSkill::dispatchInput() {
             if ((held & PAD_INPUT_FLAG_CORE_A) != 0) {
                 mPassiveSkill.handleInput();
             } else if ((held & PAD_INPUT_FLAG_CORE_B) != 0) {
-                advanceState();
+                cancel();
             } else {
                 u32 turbo = pad->mTurboPressButtonFlags;
                 if ((turbo & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0) {
-                    mPassiveSkill.cursorDown();
+                    mPassiveSkill.moveUp();
                 } else if (((turbo & PAD_INPUT_FLAG_LSTICK_DOWN) | (turbo & PAD_INPUT_FLAG_DOWN)) != 0) {
-                    mPassiveSkill.cursorUp();
+                    mPassiveSkill.moveDown();
                 } else if ((turbo & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0) {
-                    mPassiveSkill.cursorRight();
+                    mPassiveSkill.moveLeft();
                 } else if ((turbo & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0) {
-                    mPassiveSkill.cursorLeft();
+                    mPassiveSkill.moveRight();
                 } else if ((held & PAD_INPUT_FLAG_1) != 0) {
-                    tryOpen();
+                    trySwitchPage();
                 } else if ((held & PAD_INPUT_FLAG_2) != 0) {
                     mPassiveSkill.confirmAcquire();
                 } else if ((held & PAD_INPUT_FLAG_MINUS) != 0) {
-                    confirm();
+                    exitMenus();
                 }
             }
         }
@@ -234,15 +234,15 @@ void CMenuPassiveSkill::dispatchInput() {
 }
 
 // The menu has closed.
-void CMenuPassiveSkill::setReady() {
+void CMenuPassiveSkill::markClosing() {
     if (mTitleAHelp.isIdle() != 0 && mPassiveSkill.isIdle() != 0) {
         mRemoveRequest = 1;
     }
 }
 
-void CMenuPassiveSkill::advanceState() {
+void CMenuPassiveSkill::cancel() {
     if (mPassiveSkill.isFriendPage() != 0) {
-        mPassiveSkill.confirm();
+        mPassiveSkill.cancel();
     } else {
         mTitleAHelp.beginClose();
         mPassiveSkill.close();
@@ -250,17 +250,17 @@ void CMenuPassiveSkill::advanceState() {
     }
 }
 
-// Opens once passive skills are unlocked; after a finished game only from scenario 0x38 on.
-void CMenuPassiveSkill::tryOpen() {
+// Changes the page once passive skills are unlocked; after a finished game only from scenario 0x38 on.
+void CMenuPassiveSkill::trySwitchPage() {
     bool locked = getGameFlag(FLAG_TUTORIAL + 0x33) == 0;
     if (!locked &&
         (getGameFlag(FLAG_GAME_CLEAR) == 0 || getGameFlag(FLAG_SCENARIO) >= 0x38)) {
-        mPassiveSkill.closeDispatch();
+        mPassiveSkill.switchPage();
     }
 }
 
 // Closes the menu and goes back to the main menu, unless a message window is open.
-void CMenuPassiveSkill::confirm() {
+void CMenuPassiveSkill::exitMenus() {
     if (mPassiveSkill.isSysWinOpened() == 0) {
         CMainMenu* mainMenu = CMainMenu::getInstance();
         if (mainMenu != 0) {

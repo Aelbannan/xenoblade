@@ -31,7 +31,7 @@ CMenuOption::CMenuOption(CScn* scene, u32 arg)
 CMenuOption::~CMenuOption() {}
 
 void CMenuOption::Init() {
-    cf::CfGameManager::setPresentationFlag(1);
+    cf::CfGameManager::setTimeStop(1);
 
     mBgTex = CBgTex(0);
     mBgTex.load();
@@ -56,7 +56,7 @@ void CMenuOption::Term() {
     mOption.teardown();
 
     sInstance = nullptr;
-    cf::CfGameManager::setPresentationFlag(0);
+    cf::CfGameManager::setTimeStop(0);
 }
 
 void CMenuOption::Move() {

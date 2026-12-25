@@ -900,7 +900,7 @@ void CCollepedia::onCancel() {
             mState = COLLEPEDIA_STATE_PAGE_DONE_CLOSING;
             break;
         }
-        mSysWin.advancePhase3();
+        mSysWin.close();
         return;
     }
 
@@ -932,7 +932,7 @@ void CCollepedia::onConfirm() {
             mState = COLLEPEDIA_STATE_PAGE_DONE_CLOSING;
             break;
         }
-        mSysWin.advancePhase3();
+        mSysWin.close();
         return;
     }
 
@@ -1081,7 +1081,7 @@ void CCollepedia::enterDetail() {
     char* str = BdatTouchStringCell("MNU_collect", "name", 0x12);
     mSysWin.setKindContent(str, 0);
     mSysWin.applyKind(1);
-    mSysWin.openPhase1();
+    mSysWin.open();
 
     CTaskGame::openStream(0, "snd/adx/j01.adx", MenuSndManager::getBgmOptionVolume(),
                          mtl::MemManager::getHandleMEM2(), 2, 1, 0);
@@ -1112,7 +1112,7 @@ void CCollepedia::openComplete() {
     char* str = BdatTouchStringCell("MNU_collect", "name", 0x13);
     mSysWin.setKindContent(str, 0);
     mSysWin.applyKind(1);
-    mSysWin.openPhase1();
+    mSysWin.open();
 
     countPlayAward(0x85);
     countPlayAward(0x86);

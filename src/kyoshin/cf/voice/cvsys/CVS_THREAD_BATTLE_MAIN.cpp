@@ -97,10 +97,10 @@ void CVS_THREAD_BATTLE_MAIN::refreshBase() {
     if (handle != NULL && handle->isDead() == 0) {
         if (mIsGaugeReady != 0) {
             if (tryRequestVoice(handle, ml::math::mtRand(2) + 0x51B) == 0)
-                PlayThreadVoice();
+                EndThread();
         } else {
             if (tryRequestVoice(handle, ml::math::mtRand(2) + 0x519) == 0)
-                PlayThreadVoice();
+                EndThread();
         }
     }
 }
@@ -115,14 +115,14 @@ void CVS_THREAD_BATTLE_MAIN::refreshRemap() {
 
     cf::CfObjectMove* voice = cf::CfGameManager::getPlayer(0);
     cf::CfObjectActor* handle = static_cast<cf::CfObjectActor*>(voice);
-    cf::CfObjectActor* mapped = pickIdleVoice(handle);
+    cf::CfObjectActor* mapped = pickLivingMember(handle);
     if (handle != NULL && mapped != NULL && mapped->isDead() == 0) {
         if (mIsGaugeReady != 0) {
             if (tryRequestVoice(mapped, ml::math::mtRand(2) + 0x523) == 0)
-                PlayThreadVoice();
+                EndThread();
         } else {
             if (tryRequestVoice(mapped, ml::math::mtRand(2) + 0x521) == 0)
-                PlayThreadVoice();
+                EndThread();
         }
     }
 }
@@ -131,7 +131,7 @@ void CVS_THREAD_BATTLE_MAIN::refreshRemap() {
 void CVS_THREAD_BATTLE_MAIN::dispatchUpdate() {
     if (isThreadVoiceActive() != 0)
         return;
-    PlayThreadVoice();
+    EndThread();
 }
 
 int CVS_THREAD_BATTLE_MAIN::GetPriority() { return 270; }

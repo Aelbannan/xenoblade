@@ -33,7 +33,7 @@ CfObjectEff::CfObjectEff() {
     mIsCreated = 0;
     mParkedAct = nullptr;
     mSceneOverride = nullptr;
-    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_VISION_EVENT)) {
+    if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT)) {
         mEffectFlags |= 0x2;
     }
 }
@@ -344,7 +344,7 @@ void CfObjectEff::createEffect() {
         return;
     }
     bool valid = true;
-    if (source->mInfo->isInUse(source) == 0) {
+    if (source->mInfo->isLoaded(source) == 0) {
         valid = false;
     }
     if (!valid) return;

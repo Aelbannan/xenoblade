@@ -41,7 +41,7 @@ enum GameStateFlag {
     GAME_FLAG_PARTY_TALK = 0x8000000, // name-guess: with TALK_EVENT, a talk that the leader has with the party
     GAME_FLAG_VOICE_EVENT = 0x10000000, // script command isVoiceEvent
     GAME_FLAG_BIT_29 = 0x20000000, // meaning not known: only in masks, never set
-    GAME_FLAG_TIME_STOP = 0x40000000, // name-guess: setPresentationFlag, the time of the scene stands still
+    GAME_FLAG_TIME_STOP = 0x40000000, // name-guess: setTimeStop, the time of the scene stands still
     GAME_FLAG_MINING = 0x80000000, // name-guess: something was mined; off with the next frame that looks for a point
 
     // Any event, menu or script that keeps the player from acting, see CfGameManager::isInPresentation.

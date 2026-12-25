@@ -21,13 +21,13 @@ namespace cf {}
 using namespace cf;
 
 CfResObjImpl::CfResObjImpl(CfObjectMove* parent) : CfResImpl(parent) {
-    mState = 1;
+    mState = STATE_LOAD;
     memset(mResIds, 0, sizeof(mResIds));
 }
 
 // State 2 is reached when the models are built.
 int CfResObjImpl::isReady() const {
-    return (u32)mState >= 2;
+    return (u32)mState >= STATE_READY;
 }
 
 int CfResObjImpl::getObjectTypeMask() { return cf::CfObject::KIND_OBJ; }
@@ -64,7 +64,7 @@ void cf::CfResObjImpl::load() {
     if (cf::CfGameManager::isMapReady() == 0) return;
     ResInfoEntry* entry = CfRes::tryGetMapObjEntry();
     int ok = 1;
-    if (entry->mInfo->isInUse(entry) == 0) ok = 0;
+    if (entry->mInfo->isLoaded(entry) == 0) ok = 0;
     if (!ok) return;
     this->mState = this->mState + 1;
     mtl::MemManager::setMemInitFlag(false);
@@ -104,7 +104,7 @@ void cf::CfResObjImpl::load() {
         this->mObject->mColi.mFlags |= 0x800;
     }
     if (this->mObject->mImpl != 0) {
-        this->mObject->mImpl->pushEventId();
+        this->mObject->mImpl->addModelCallback();
     }
     if (this->mObject->mModel != 0) {
         this->mObject->mModel->setHideWhenCulled((this->mObject->mLoadFlags >> 28) & 1);
@@ -127,7 +127,7 @@ void CfResObjImpl::update() {
         &cf::CfResObjImpl::load,
         &cf::CfResObjImpl::idle,
     };
-    if (mState < 3) {
+    if (mState < STATE_COUNT) {
         (this->*table[mState])();
     }
 }

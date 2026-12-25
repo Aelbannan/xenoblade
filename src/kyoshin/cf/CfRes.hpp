@@ -22,14 +22,14 @@ class CScn;
 void cfResNopValueSink(u32 value);
 
 
-inline void CfRes_clearE28Mask(unsigned long mask) {
+inline void CfRes_clearPauseFlags(unsigned long mask) {
     gmPauseFlags.mBits &= ~mask;
 }
-inline void CfRes_setE28Mask(u32 bits) {
+inline void CfRes_setPauseFlags(u32 bits) {
     gmPauseFlags.mBits |= bits;
 }
 inline CScn* CfRes_getGameScene() { return gmScene; }
-inline int CfRes_getE30() { return gmPreloadedEvent; }
+inline int CfRes_getPreloadedEvent() { return gmPreloadedEvent; }
 int isPackedMarker(u32 packed);
 int CfRes_isInRealtimeEvent(); // name-guess: beginEventSequence (0x400) or startRealtimeEvent (0x2000000)
 inline unsigned long packThreeFields(unsigned long a, unsigned long b, unsigned long c) {
@@ -299,6 +299,6 @@ inline u32 packFourFields(u32 a, u32 b, u32 c, u32 d) {
     u32 t4 = t2 | t1;
     return t3 | t4;
 }
-u32 CfRes_getAddrLow10_64B70(u32 packed);
+u32 CfRes_getTagId3(u32 packed);
 
 extern CScn* gCfResScene;

@@ -47,10 +47,10 @@ static inline bool isAnyActorLocked() {
 void CVS_THREAD_BATTLE_END::initSlots() {
     mState = static_cast<State>(&CVS_THREAD_BATTLE_END::playVoice);
 
-    int cnt = collectIdleVoices(this->slots, 3, 0);
+    int cnt = collectLivingMembers(this->slots, 3, 0);
     this->slotCount = cnt;
     if (cnt <= 0) {
-        this->PlayThreadVoice();
+        this->EndThread();
         return;
     }
 
@@ -104,7 +104,7 @@ void CVS_THREAD_BATTLE_END::playVoice() {
         }
         cf::CfObjectActor* sl = this->slots[this->activeIndex];
         if (tryRequestVoice(sl, voiceId) == 0) {
-            this->PlayThreadVoice();
+            this->EndThread();
         }
     } else {
         // Counter not at limit: simpler random pick.
@@ -112,7 +112,7 @@ void CVS_THREAD_BATTLE_END::playVoice() {
         else voiceId = BattleEndAltVoiceIds[ml::math::mtRand(4)];
         cf::CfObjectActor* sl = this->slots[this->activeIndex];
         if (tryRequestVoice(sl, voiceId) == 0) {
-            this->PlayThreadVoice();
+            this->EndThread();
         }
     }
 }
@@ -138,7 +138,7 @@ void CVS_THREAD_BATTLE_END::advanceSlot() {
     if (this->activeIndex != this->startIndex) {
         mState = static_cast<State>(&CVS_THREAD_BATTLE_END::playVoice);
     } else {
-        this->PlayThreadVoice();
+        this->EndThread();
     }
 }
 

@@ -56,7 +56,7 @@ void CVS_THREAD_EHP::selectEhpVoiceByHp() {
         this->mOwnerActor->isDead() == 0) {
         if (isHpBelow(mGaugeActor, mHp, 0.0f)) {
             mState = static_cast<State>(&CVS_THREAD_EHP::startEhpVoice);
-            int count = collectIdleVoices(mRotatingVoiceHandles, 3, mOwnerActor);
+            int count = collectLivingMembers(mRotatingVoiceHandles, 3, mOwnerActor);
             this->mSlotCount = count;
             if (count > 0) {
                 int idx = ml::math::mtRand(count);
@@ -74,7 +74,7 @@ void CVS_THREAD_EHP::selectEhpVoiceByHp() {
         }
     }
 
-    this->PlayThreadVoice();
+    this->EndThread();
 }
 
 // The chosen character speaks when it and the owner can.
@@ -133,14 +133,14 @@ void CVS_THREAD_EHP::startEhpVoice() {
         }
     }
 
-    // Fallback: invoke the playback-start virtual.
-    this->PlayThreadVoice();
+    // Fallback: end the thread.
+    this->EndThread();
 }
 
 // Advance the rotating index (mCurrentRotatingIndex) forward or backward depending on the
 // direction flag (mReverseDirection), wrapping at the bounds (0..mSlotCount). When the
-// index lands on the stop index (mStopSlotIndex), the playback-start virtual is
-// invoked; otherwise startEhpVoice is re-installed as the next handler.
+// index lands on the stop index (mStopSlotIndex), the thread is
+// ended; otherwise startEhpVoice is re-installed as the next handler.
 void CVS_THREAD_EHP::advanceEhpSlotIndex() {
     if (isThreadVoiceActive() != 0) {
         return;
@@ -163,14 +163,14 @@ void CVS_THREAD_EHP::advanceEhpSlotIndex() {
     if (this->mCurrentRotatingIndex != this->mStopSlotIndex) {
         mState = static_cast<State>(&CVS_THREAD_EHP::startEhpVoice);
     } else {
-        this->PlayThreadVoice();
+        this->EndThread();
     }
 }
 
 // Play function for slot 2. Installs EhpVxOnComplete as the next handler,
 // finds a free voice handle (excluding slot 2's own handle), and if that handle
 // is inactive plays a random voice ID (mtRand(2) + 0x51D). On any failure the
-// playback-start virtual is invoked as a fallback.
+// thread is ended as a fallback.
 void CVS_THREAD_EHP::playEhpSlot2() {
     if (isThreadVoiceActive() != 0) {
         return;
@@ -179,7 +179,7 @@ void CVS_THREAD_EHP::playEhpSlot2() {
     mState = static_cast<State>(&CVS_THREAD_EHP::EhpVxOnComplete);
     cf::CfObjectActor* handle = this->mOwnerActor;
 
-    handle = pickIdleVoice(handle);
+    handle = pickLivingMember(handle);
     if (handle != NULL) {
         if (handle->isDead() == 0) {
             cf::CfObjectMove* voicePtr = handle;
@@ -190,13 +190,13 @@ void CVS_THREAD_EHP::playEhpSlot2() {
         }
     }
 
-    // Fallback: invoke the playback-start virtual.
-    this->PlayThreadVoice();
+    // Fallback: end the thread.
+    this->EndThread();
 }
 
 void CVS_THREAD_EHP::EhpVxOnComplete() {
     if (isThreadVoiceActive() == 0) {
-        PlayThreadVoice();
+        EndThread();
     }
 }
 
@@ -235,7 +235,7 @@ cf::CVS_THREAD* selectEhpVoicePair(int a, int b) {
         return NULL;
     }
 
-    cf::CfObjectActor* handle = pickIdleVoice(NULL);
+    cf::CfObjectActor* handle = pickLivingMember(NULL);
     if (handle == NULL || handle->isDead() != 0) {
         // Handle unusable (free-list miss or voice still active).
         return NULL;

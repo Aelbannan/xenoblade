@@ -276,7 +276,7 @@ void CfScriptManager::updateScript() {
         }
     }
 
-    if (cf::CfGameManager::isSceneLoading() == 0) {
+    if (cf::CfGameManager::isSceneStopped() == 0) {
         vmExec();
     }
 }

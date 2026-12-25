@@ -39,7 +39,7 @@ void CVS_THREAD_FAINT::advanceSlot1() {
             // Voice is not active -- try to play a random faint voice.
             handle20 = this->slot1;
             if (tryRequestVoice(handle20, ml::math::mtRand(2) + 0x709) == 0) {
-                this->PlayThreadVoice();
+                this->EndThread();
             }
         }
     }
@@ -63,16 +63,16 @@ void CVS_THREAD_FAINT::advanceSlot2() {
             int voiceId = ml::math::mtRand(2) != 0 ? 0x70B : 0x712;
             handle24 = this->slot2;
             if (tryRequestVoice(handle24, voiceId) == 0) {
-                this->PlayThreadVoice();
+                this->EndThread();
             }
         }
     }
 }
 
-// Completion callback: if no active voice, call the playback-start virtual.
+// Completion callback: if no active voice, end the thread.
 void CVS_THREAD_FAINT::onPlaybackComplete() {
     if (isThreadVoiceActive() == 0) {
-        this->PlayThreadVoice();
+        this->EndThread();
     }
 }
 

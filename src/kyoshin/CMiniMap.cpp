@@ -1385,7 +1385,7 @@ void CMenuMiniMap2::Move() {
         break;
     case 2:
         // Fades out.
-        if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_VOICE_EVENT) != 0) {
+        if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VOICE_EVENT) != 0) {
             mDisplayState = 3;
             mClock.mState = 3;
             mClock.mTransDone = 0;
@@ -1495,7 +1495,7 @@ void CMenuMiniMap2::resetLayoutAnims(void) {
     }
 }
 
-void CMenuMiniMap2::setActiveFlag()
+void CMenuMiniMap2::requestClose()
 {
     if (spMiniMap2 != 0)
     {

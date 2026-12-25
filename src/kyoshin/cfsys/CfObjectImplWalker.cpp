@@ -81,18 +81,18 @@ void cf::CfObjectImplWalker::updateState() {
     }
     if (static_cast<cf::CfObjectMove*>(mObject)->isReady() != 0) {
         if (mActor != 0) {
-            noopDC();
+            updateTalkWindow();
             if (gmGameFlags & GAME_FLAG_BIT_23) {
-                if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_TALK_EVENT) == 0) {
+                if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_TALK_EVENT) == 0) {
                     mActor->lookAtNode(0, "JUhead");
-                    mActor->dispatchItemLoad(3);
+                    mActor->setActorStatus(3);
                     gmGameFlags &= ~GAME_FLAG_BIT_23;
                 }
             }
             if (gmGameFlags & GAME_FLAG_PARTY_TALK) {
-                if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_TALK_EVENT) == 0) {
+                if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_TALK_EVENT) == 0) {
                     mActor->lookAtNode(0, "JUhead");
-                    mActor->dispatchItemLoad(3);
+                    mActor->setActorStatus(3);
                     gmGameFlags &= ~GAME_FLAG_PARTY_TALK;
                     CFlagBuffer::updateRecord(2, 0, 0);
                 }
@@ -143,7 +143,7 @@ void cf::CfObjectImplWalker::onBattleChange() {
     if (mActor->getMaxHp() == 0.0f) return;
 
     if (mActor->hasActorStatus(0x1c) != 0) {
-        if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_VISION_EVENT) == 0) {
+        if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT) == 0) {
             // Game over after 60 seconds.
             mDownTimer = mDownTimer + gmScene->getFrameDelta();
             f32 frames = (f32)(CDeviceVI::getTargetFramerate() * 0x3c);
@@ -154,7 +154,7 @@ void cf::CfObjectImplWalker::onBattleChange() {
         }
         // Nothing happens to the two actors of a running vision.
         cf::CVisionSub* rec = cf::CBattleManager::getInstance()->getActiveVision();
-        if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_VISION_EVENT) == 0 || rec == 0 ||
+        if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT) == 0 || rec == 0 ||
             (rec->mTargetId != mActor->mObjectId && rec->mActorId != mActor->mObjectId)) {
             f32 dist = *mActor->getAttackTimer();
             CfEnumListHolder holder;
@@ -163,7 +163,7 @@ void cf::CfObjectImplWalker::onBattleChange() {
             // Out of battle with a party member left: stand up again.
             if (mActor->mTarget[0] != 0 && mActor->mTarget[0]->hasReachedEnd(0) != 0 &&
                 !(mActor->mTarget[0]->mMoveFlags & 0x100) && !(mActor->mActorFlags & 0x02000000) &&
-                cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_GAME_OVER) == 0 &&
+                cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_GAME_OVER) == 0 &&
                 cf::CBattleManager::getInstance()->mActorList3.size() == 0 &&
                 holder.get()->mObjList.mCount != 0) {
                 mActor->addHp(1.0f);
@@ -173,7 +173,7 @@ void cf::CfObjectImplWalker::onBattleChange() {
                 cf::CfGameManager::cancelGameOver();
                 return;
             }
-            if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_VISION_EVENT) == 0) {
+            if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT) == 0) {
                 holder.get()->startEnumObjects(cf::CfObjEnumList::ENUM_PC, cf::CfObjEnumList::ENUM_OPT_NOT_FALLEN);
                 if (dist > 5.0f) {
                     // Nobody can revive the walker: the party gauge is not
@@ -208,17 +208,17 @@ void cf::CfObjectImplWalker::sweepMoveEffects() {
     if (targetId != 0) {
         if (actor == 0 || actor->isVisible() == 0 ||
             ((actor->mKindFlags & cf::CfObject::KIND_NPC) && actor->getTransparency() != 0.0f)) {
-            rebindHandler(0);
-            mActor->dispatchItemLoad(0x800000);
+            changeTarget(0);
+            mActor->setActorStatus(0x800000);
         } else {
             cf::CfObjectMove* src = getMoveObject(actor);
             if (src != 0 && src->isModelShown() == 0) {
-                rebindHandler(0);
-                mActor->dispatchItemLoad(0x800000);
+                changeTarget(0);
+                mActor->setActorStatus(0x800000);
             }
         }
     } else if ((int)targetId == 0) {
-        mActor->dispatchItemLoad(0x800000);
+        mActor->setActorStatus(0x800000);
     }
 
     // Target-query gates: with no query hit the target is attackable and a
@@ -235,7 +235,7 @@ void cf::CfObjectImplWalker::sweepMoveEffects() {
         if (holder.get()->mObjList.mCount != 0) {
             if (CfObjectSelectorData::getInstance()->issueRequest(cf::CfObjEnumList::ENUM_TARGET_ENE, 0,
                 holder.get()->getObjectIdAt(0)) != 0) {
-                rebindHandler(CfObjectSelectorData::getInstance()->getTargetId());
+                changeTarget(CfObjectSelectorData::getInstance()->getTargetId());
             } else {
                 mActor->setObjFlags(0x200);
             }
@@ -248,25 +248,25 @@ void cf::CfObjectImplWalker::sweepMoveEffects() {
     // The character follows the selection, or the selection the character.
     if (CfObjectSelectorData::getInstance()->getTargetId() != 0) {
         if (CfObjectSelectorData::getInstance()->getTargetId() != mActor->getTargetId() &&
-            mActor->isStatusActive(0x11) == 0) {
+            mActor->isStatusActive(cf::BATTLE_STATUS_TARGET_LOCK) == 0) {
             // During a chain attack the walker needs a move target first.
             if (mActor->mImpl->hasAnyFlags(0x800) == 0 ||
                 (cf::CBattleManager::getInstance()->isChainActive() &&
                  mActor->getMove()->mTargetId != 0) ||
-                (cf::CBattleManager::getInstance()->mChainState.mState != 0 &&
+                (cf::CBattleManager::getInstance()->mChainState.mState != cf::CChainState::STATE_IDLE &&
                  mActor->getMove()->mTargetId != 0)) {
-                rebindHandler(CfObjectSelectorData::getInstance()->getTargetId());
+                changeTarget(CfObjectSelectorData::getInstance()->getTargetId());
             }
         }
     } else if (mActor->getTargetId() != 0 && !(gmGameFlags & GAME_FLAG_TALK_EVENT)) {
         if (CfObjectSelectorData::getInstance()->issueRequest(cf::CfObjEnumList::ENUM_TARGET_ENE, 0,
             mActor->getTargetId()) != 0) {
             if (cf::CBattleManager::getInstance()->checkFlag(1) != 0) {
-                resolveActorRef();
+                findTarget();
             }
         } else {
-            rebindHandler(0);
-            mActor->dispatchItemLoad(0x800000);
+            changeTarget(0);
+            mActor->setActorStatus(0x800000);
         }
     }
 }
@@ -283,7 +283,7 @@ void cf::CfObjectImplWalker::dispatchBattleSub() {
         }
         if (cast->isTargetCancelled() != 0) {
             CfObjectSelectorData::getInstance()->fetchResult();
-            rebindHandler(0);
+            changeTarget(0);
         }
         if (cast->isTargetRequested() != 0) {
             CfObjectSelectorData::getInstance()->reissueRequest();
@@ -306,7 +306,7 @@ static inline bool isFlagBufDone(int state) {
     return done;
 }
 
-void cf::CfObjectImplWalker::noopDC() {
+void cf::CfObjectImplWalker::updateTalkWindow() {
     {
         // Pick the one talkable NPC in the middle of the screen and show its
         // talk window; close the windows of the others.
@@ -343,7 +343,7 @@ void cf::CfObjectImplWalker::noopDC() {
         // The player left the talk pose: end the talk.
         CUIWindowManager::closeAll(1, 0);
         mActor->lookAtNode(0, "JUhead");
-        mActor->dispatchItemLoad(3);
+        mActor->setActorStatus(3);
         gmGameFlags &= ~GAME_FLAG_TALK_EVENT;
         cf::CfObject* actor = findObjectById((int)CfObjectSelectorData::getInstance()->getTargetId());
         if (actor != 0) {
@@ -394,7 +394,7 @@ void cf::CfObjectImplWalker::noopDC() {
                 if (buf != 0) {
                     if (isFlagBufDone(buf->mFlagMemoryState)) {
                         buf->commit();
-                        toggleObjectMask8(0x10000, true);
+                        setObjectFlags(0x10000, true);
                         return;
                     }
                     if ((int)buf->mFlagMemoryState == 2) {
@@ -435,7 +435,7 @@ void cf::CfObjectImplWalker::noopDC() {
             }
         }
         mActor->lookAtNode(0, "JUhead");
-        mActor->dispatchItemLoad(3);
+        mActor->setActorStatus(3);
         gmGameFlags &= ~GAME_FLAG_TALK_EVENT;
     }
 }
@@ -472,7 +472,7 @@ void cf::CfObjectImplWalker::driveTransition(CActParamAnim* src, u32 cmd, const 
         case 0x4:
             // Either target query hitting arms the battle-exit notification.
             if (mActor->hasActorStatus(1) != 0 || mActor->hasActorStatus(2) != 0) {
-                mActor->dispatchItemLoad(0xE);
+                mActor->setActorStatus(0xE);
                 CUIWindowManager::closeAll(1, 0);
             }
             mActor->clearObjFlags(0x100);
@@ -484,7 +484,7 @@ void cf::CfObjectImplWalker::driveTransition(CActParamAnim* src, u32 cmd, const 
 // Points the camera at the target and calls the party to the battle.
 void cf::CfObjectImplWalker::sweepReposition() {
     if (CfObjectSelectorData::getInstance()->getTargetId() != 0) {
-        resolveActorRef();
+        findTarget();
     }
     mActor->mObjectState->clearObjState(0x400000);
     mActor->mObjectState->clearObjState(0x800000);
@@ -511,7 +511,7 @@ void cf::CfObjectImplWalker::sweepReposition() {
     // With no battle running, arm the walker's battle-exit notification.
     cf::CBattleManager* bm = cf::CBattleManager::getInstance();
     if (bm->mActorList3.size() == 0) {
-        if (!(mActor->getSelectedMove()->mFlags[1].flags & 0xC00)) {
+        if (!(mActor->getSelectedMove()->mFlags[1].flags & (cf::CActorMove::MOVE_ARTS | cf::CActorMove::MOVE_TALENT_ARTS))) {
             {
                 bool off = getGameFlag(FLAG_TUTORIAL_SUDDEN_COMMU) == 0;
                 if (!off) {
@@ -684,7 +684,7 @@ void cf::CfObjectImplWalker::onTalkRequested() {
     }
     CUIWindowManager::clearSelectNum();
     mActor->clearObjFlags(1);
-    mActor->dispatchItemLoad(1);
+    mActor->setActorStatus(1);
     mActor->clearAttackTimer();
 }
 
@@ -697,7 +697,7 @@ int cf::CfObjectImplWalker::stepPartyTalk(int battleId, int slot) {
     CBdat* bdat = CBdat::getInstance();
     if (battleId != 0 && mTalkStep != PARTY_TALK_STEP_3) {
         if (hasAnyFlags(0x8000) == 0) {
-            toggleObjectMask8(0x8000, true);
+            setObjectFlags(0x8000, true);
             mTalkStep = PARTY_TALK_STEP_0;
             mTalkId = battleId;
         }
@@ -862,7 +862,7 @@ void cf::CfObjectImplWalker::tryStartBattle() {
         CMenuUpdate::requestRemove();
         mgr->setObjFlags(1);
         mgr->setTargetId(mActor->mObjectId);
-        toggleObjectMask8(0x00080000, true);
+        setObjectFlags(0x00080000, true);
         gmGameFlags |= GAME_FLAG_TALK_EVENT | GAME_FLAG_PARTY_TALK;
         mActor->lookAtNode(actor, "JUhead");
 
@@ -877,7 +877,7 @@ void cf::CfObjectImplWalker::tryStartBattle() {
             if (src->isVisible() == 0) continue;
             src->fadeOut(20.0f);
         }
-        mActor->dispatchItemLoad(1);
+        mActor->setActorStatus(1);
         mActor->clearAttackTimer();
         if (mActor->mTarget[0] != 0) {
             mActor->mTarget[0]->mMoveFlags |= 0x1000;
@@ -929,7 +929,7 @@ int cf::CfObjectImplWalker::advanceBattleStep(int a, int b) {
         if (found == 0 || mgr == 0) {
             // Nobody talks any more.
             mActor->lookAtNode(0, "JUhead");
-            mActor->dispatchItemLoad(3);
+            mActor->setActorStatus(3);
             gmGameFlags &= ~GAME_FLAG_TALK_EVENT;
             mTalkStep = PARTY_TALK_STEP_5;
         }
@@ -1011,7 +1011,7 @@ int cf::CfObjectImplWalker::advanceBattleStep(int a, int b) {
 
 // Changes the target of the player.
 
-void cf::CfObjectImplWalker::rebindHandler(u32 id) {
+void cf::CfObjectImplWalker::changeTarget(u32 id) {
     u32 bound = mActor->getTargetId();
     if (bound != id) {
         mActor->setTargetId(id);
@@ -1077,7 +1077,7 @@ static inline bool canOpenTbox(cf::CfObjectTbox* obj) {
     else if (obj == nullptr) ok = false;
     else if (gmTestGameFlags(GAME_FLAG_EVENT)) ok = false;
     else if (gmTestGameFlags(GAME_FLAG_MAP_JUMP)) ok = false;
-    else if (cf::CfGameManager::isSceneReadyForInput() == 0) ok = false;
+    else if (cf::CfGameManager::isFadeInDone() == 0) ok = false;
     return ok;
 }
 
@@ -1101,7 +1101,7 @@ void cf::CfObjectImplWalker::updateTboxOpening() {
     } else {
         cf::CActParamAnimGame* sub = obj->mTarget[0];
         if (sub != nullptr) {
-            if (sub->getAttachedAnimTime() == sub->getAttachedAnimRate() - 1.0f) {
+            if (sub->getAttachedAnimTime() == sub->getAttachedAnimLength() - 1.0f) {
                 CItemFour::openAreaEventBox(obj->mTbox.mTag, obj->mTbox.mRow);
                 CUIWindowManager::createGetItemMulti(&sItemFourBlock, 0);
                 gmGameFlags &= ~GAME_FLAG_TBOX_OPENING;
@@ -1140,7 +1140,7 @@ void cf::CfObjectImplWalker::updateTboxOpening() {
 }
 
 // Start of a battle: raises a low tension of the party, and the skills 0x20, 0x21 and 0x33 may give it a status.
-void cf::CfObjectImplWalker::nopF0(u32 flag) {
+void cf::CfObjectImplWalker::onZealSuccess(u32 flag) {
     // Reset pass over the party records.
     {
         CfEnumListHolder holderA;
@@ -1185,7 +1185,7 @@ void cf::CfObjectImplWalker::nopF0(u32 flag) {
                 0 &&
             (s32)ml::math::mtRand(100) < chance) {
             memset(&spawn, 0, sizeof(cf::CBattleStateEntry));
-            spawn.mId = 0x44;
+            spawn.mId = cf::BATTLE_STATUS_PHYS_RESIST_UP;
             spawn.mValue = effectValue;
             spawn.mTimeLeft = effectTime;
             for (u32 j = 0; j < holder.get()->mObjList.mCount; j++) {
@@ -1199,7 +1199,7 @@ void cf::CfObjectImplWalker::nopF0(u32 flag) {
                 0 &&
             (s32)ml::math::mtRand(100) < chance) {
             memset(&spawn, 0, sizeof(cf::CBattleStateEntry));
-            spawn.mId = 0x45;
+            spawn.mId = cf::BATTLE_STATUS_ETHER_RESIST_UP;
             spawn.mValue = effectValue;
             spawn.mTimeLeft = effectTime;
             for (u32 j = 0; j < holder.get()->mObjList.mCount; j++) {
@@ -1211,7 +1211,7 @@ void cf::CfObjectImplWalker::nopF0(u32 flag) {
         sub = rec->getStatusTable();
         if (sub->QuerySumFloat(0x33, &effectValue, &effectTime) != 0) {
             memset(&spawn, 0, sizeof(cf::CBattleStateEntry));
-            spawn.mId = 2;
+            spawn.mId = cf::BATTLE_STATUS_ATTACK_SPEED_UP;
             spawn.mValue = effectValue;
             spawn.mTimeLeft = effectTime;
             for (u32 j = 0; j < holder.get()->mObjList.mCount; j++) {
@@ -1231,6 +1231,6 @@ void cf::CfObjectImplWalker::nopF0(u32 flag) {
     }
 }
 
-void cf::CfObjectImplWalker::nopF4() {}
+void cf::CfObjectImplWalker::onZealFail() {}
 
 cf::CfObjectImplWalker::~CfObjectImplWalker() {}

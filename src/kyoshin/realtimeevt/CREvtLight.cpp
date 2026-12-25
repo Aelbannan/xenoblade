@@ -122,16 +122,16 @@ int cf::CfObject::getAngleState(cf::CfObject* target) {
     f32 halfThreshold = 2.0f * threshold;
 
     if (result > halfThreshold) {
-        return 2;
+        return ANGLE_BACK;
     }
     if (result > threshold) {
-        return 4;
+        return ANGLE_SIDE;
     }
     if (result < -halfThreshold) {
-        return 2;
+        return ANGLE_BACK;
     }
     if (result < -threshold) {
-        return 4;
+        return ANGLE_SIDE;
     }
-    return 1;
+    return ANGLE_FRONT;
 }

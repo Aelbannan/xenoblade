@@ -68,7 +68,7 @@ void CVS_THREAD_VISION_TELL::playSlot1() {
         voiceId = (checkVoicePairGate(this->slot1, this->slot2) == 0) ? 0xCF : 0x51A;
         break;
     default:
-        this->PlayThreadVoice();
+        this->EndThread();
         return;
     }
 
@@ -76,7 +76,7 @@ void CVS_THREAD_VISION_TELL::playSlot1() {
 
     // Try to play the selected voice
     if (tryRequestVoice(voicePtr, voiceId) == 0) {
-        this->PlayThreadVoice();
+        this->EndThread();
     }
 }
 
@@ -100,7 +100,7 @@ void CVS_THREAD_VISION_TELL::playSlot2() {
         if (this->slot1 != NULL && getVoiceMemberId(this->slot1) == 1) {
             cf::CfObjectMove* voicePtr = this->slot2;
             if (tryRequestVoice(voicePtr, 0x12D) == 0) {
-                this->PlayThreadVoice();
+                this->EndThread();
             }
             return;
         }
@@ -108,7 +108,7 @@ void CVS_THREAD_VISION_TELL::playSlot2() {
         // Random slot-2 voice from the first table.
         cf::CfObjectMove* voicePtr = this->slot2;
         if (tryRequestVoice(voicePtr, visionTellActiveVoiceIds[ml::math::mtRand(4)]) == 0) {
-            this->PlayThreadVoice();
+            this->EndThread();
         }
         return;
     }
@@ -118,15 +118,15 @@ void CVS_THREAD_VISION_TELL::playSlot2() {
         // Random slot-2 voice from the second table.
         cf::CfObjectMove* voicePtr = this->slot2;
         if (tryRequestVoice(voicePtr, visionTellInactiveVoiceIds[ml::math::mtRand(3)]) == 0) {
-            this->PlayThreadVoice();
+            this->EndThread();
         }
     }
 }
 
-// Completion callback: if no active voice, call the playback-start virtual.
+// Completion callback: if no active voice, end the thread.
 void CVS_THREAD_VISION_TELL::notifyComplete() {
     if (isThreadVoiceActive() == 0) {
-        PlayThreadVoice();
+        EndThread();
     }
 }
 

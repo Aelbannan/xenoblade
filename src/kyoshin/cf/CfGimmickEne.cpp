@@ -96,9 +96,9 @@ CfGimmickEne::CfGimmickEne(int row) {
     mPhaseFrames[2] = endFrames.h;
 
     if (mState & 4) {
-        mMode = 1;
+        mMode = MODE_WAIT_HP;
     } else {
-        mMode = 0;
+        mMode = MODE_WAIT_ARTS;
     }
     mRate = 1.0f;
     mProc = 0;
@@ -178,7 +178,7 @@ void CfGimmickEne::start() {
         CfSoundMan::playActorSound(1, mSe, 0, 0, 1.0f);
     }
     mPhase = 0;
-    mMode = 3;
+    mMode = MODE_RUN_PHASES;
     mTimer = 0.0f;
 }
 
@@ -224,7 +224,7 @@ void CfGimmickEne::waitArts() {
     }
     CfObjectEne* actor;
     bool waiting = true;
-    if (CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_VISION_EVENT)) {
+    if (CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT)) {
         return;
     }
     if (testFlag(0x40)) {
@@ -406,7 +406,7 @@ void CfGimmickEne::runPhases() {
     if (done) {
         phase++;
         if (phase >= 3) {
-            mMode = 4;
+            mMode = MODE_FINISH;
             phase = 0;
         } else {
             if (testFlag(2)) {
@@ -440,9 +440,9 @@ void CfGimmickEne::finish() {
         getGimmickGlobal()->stopGimmick(mGimId);
     }
     if (mState & 4) {
-        mMode = 5;
+        mMode = MODE_IDLE;
     } else {
-        mMode = 0;
+        mMode = MODE_WAIT_ARTS;
     }
     mStateFlags &= ~0x1E;
 }

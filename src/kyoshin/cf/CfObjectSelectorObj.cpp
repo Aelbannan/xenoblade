@@ -215,9 +215,9 @@ void cf::CfObjectSelectorData::frameUpdate() {
                         spCfObjectSelectorDataInstance->issueRequest(cf::CfObjEnumList::ENUM_TARGET_ANY,
                                 cf::CfObjEnumList::ENUM_OPT_VISIBLE |
                                         cf::CfObjEnumList::ENUM_OPT_IN_CONE, mList1.getObjectIdAt(0));
-                        mOwner->mImpl->toggleObjectMask8(0x40000, true);
+                        mOwner->mImpl->setObjectFlags(0x40000, true);
                     }
-                    mOwner->mImpl->toggleObjectMask8(0x20000, true);
+                    mOwner->mImpl->setObjectFlags(0x20000, true);
                 } else {
                     bool found = false;
                     cf::CfObject* current = findObjectById(spCfObjectSelectorDataInstance->mPrimary.mResult);
@@ -231,7 +231,7 @@ void cf::CfObjectSelectorData::frameUpdate() {
                             }
                         }
                     }
-                    mOwner->mImpl->toggleObjectMask8(0x40000, found);
+                    mOwner->mImpl->setObjectFlags(0x40000, found);
                 }
             } else {
                 mOwner->mImpl->clearObjectFlags(0x40000);

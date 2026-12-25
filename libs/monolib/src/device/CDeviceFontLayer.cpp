@@ -321,7 +321,7 @@ void CDeviceFontLayer::replayQueue(int flag) {
             break;
         }
         case LAYER_QUE::CMD_GX_CACHE:
-            mDrawGX.setGXCacheId(static_cast<const LAYER_QUE_ARG*>(*it)->mArg);
+            mDrawGX.setDepth(static_cast<const LAYER_QUE_ARG*>(*it)->mArg);
             break;
         case LAYER_QUE::CMD_TEXT_COLOR:
             mDrawGX.setCol(static_cast<const LAYER_QUE_COLOR*>(*it)->mCol);

@@ -42,7 +42,7 @@ ml::CCol4 CView::sFrameColor = ml::CCol4::white;
 
 CView::CView(const char* pName, CWorkThread* pParent)
     : CWorkThread(pName, pParent, 2), mStateFlags(0), mStyleFlags(0) {
-    mGXCacheId = CGXCache::getWhiteColor();
+    mDepth = CGXCache::getMaxDepth();
     mAlpha = 1.0f;
     mSplitFrame = nullptr;
     mPriority = PRIORITY_DEFAULT;
@@ -536,7 +536,7 @@ inline void CView::drawBackground() {
         clearColor.a *= mAlpha;
         draw.setCol(clearColor);
     }
-    draw.setGXCacheId(mGXCacheId);
+    draw.setDepth(mDepth);
     draw.begin(PRIM_QUADS, 1);
     draw.add(getRect());
     draw.end();

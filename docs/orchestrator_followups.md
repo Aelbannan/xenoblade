@@ -8762,3 +8762,11 @@ anchors CfObjectActor_PoolAnchor and CfObjectImplMove_PoolFour.
 - `FxSoundSlot` used a private copy of `AxManager`; the real class has the inline member now. Its name `IsAuxFadeFinished` is a guess, its range check and file name are retail's.
 - Values that retail works out and never uses stay, each with a comment.
 - 60 literals stay writable: they are patched in place, or `const` changes the code (`CToken::matchKeyWords`).
+
+### Batch 164: review of the guessed names, and enumerations for the battle and the objects
+
+- A fresh reader compared about 2,400 functions with their names: 85 said something the code does not do, 28 were too narrow or too wide, 49 said nothing (`call82C48`). All have new names. No string proves any of them, the marks stay. Examples: `dispatchItemLoad` sets the state of an actor (`setActorStatus`), `playVoice` of the chain camera marks what hides the target, `cursorUp` and `cursorDown` of the passive skills were exchanged.
+- `CErrMesEntry` is `CChainCamera` and `CErrMesSub` is `CViewBlockers`; neither has to do with error messages. The files keep their names for now.
+- `cf::BattleStatus` names 221 status ids after what the code does with them; 253 uses of ids whose meaning does not show stay numbers. AI conditions, results of a move, flags of an actor and the states of the gimmicks are enumerations too. Row ids of tables stay numbers.
+- Least certain: the types of `CSuddenCommu`, some result flags of a move, `ACTOR_FLAG_IMMOBILE`, the reasons of the AI.
+- Doubtful names that nobody could improve are listed here: `validateHeap`, `dispatchScnCmd`, `closeEIBSortMenu`, `windowGate`, `isBattleType` of `CChain`.

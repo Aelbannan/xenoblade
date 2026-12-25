@@ -557,11 +557,11 @@ int setMapDispID(VMThread* pThread) {
         if (show) {
             if (model) CTaskLOD::showLOD(dispId);
             if (scene) { getScnHandle()->enableVolume(dispId); }
-            if (effect) gm->mMpf.forwardMpfCallB(dispId);
+            if (effect) gm->mMpf.showPart(dispId);
         } else {
             if (model) CTaskLOD::hideLOD(dispId);
             if (scene) { getScnHandle()->disableVolume(dispId); }
-            if (effect) gm->mMpf.forwardMpfCallC(dispId);
+            if (effect) gm->mMpf.hidePart(dispId);
         }
     }
     return 0;

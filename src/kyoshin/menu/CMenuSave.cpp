@@ -30,7 +30,7 @@ CMenuSave::CMenuSave(CScn* scene, bool isLoad, bool cantCancel, bool setsPresent
     mSetsPresentation = setsPresentation;
     mState = MENU_SAVE_STATE_OPEN;
     if (mSetsPresentation) {
-        cf::CfGameManager::setPresentationFlag(1);
+        cf::CfGameManager::setTimeStop(1);
     }
 }
 
@@ -47,7 +47,7 @@ enum {
 
 void CMenuSave::Init() {
     if (mSetsPresentation != 0) {
-        cf::CfGameManager::setPresentationFlag(1);
+        cf::CfGameManager::setTimeStop(1);
     }
     if (mIsLoad == 0) {
         cf::CfNandManager::allocCaptureBufs();
@@ -81,7 +81,7 @@ void CMenuSave::Term() {
         cf::CfNandManager::destroy();
     }
     if (mSetsPresentation != 0) {
-        cf::CfGameManager::setPresentationFlag(0);
+        cf::CfGameManager::setTimeStop(0);
     }
 }
 

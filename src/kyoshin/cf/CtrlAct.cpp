@@ -79,7 +79,7 @@ void cf::CtrlAct::approachActionTarget() {
     }
     int stuckFlag = 0;
     if (this->mPlayer->hasActorStatus(0x4000) || this->mPlayer->hasActorStatus(0xa) ||
-        this->mPlayer->isStatusActive(6) != 0 || this->mPlayer->isStatusActive(0xcd) != 0) {
+        this->mPlayer->isStatusActive(cf::BATTLE_STATUS_BIND) != 0 || this->mPlayer->isStatusActive(cf::BATTLE_STATUS_NO_MOVE) != 0) {
         stuckFlag = 1;
     }
     if (this->mPlayer->isDead() == 0 && this->mPlayer->getMoveSpeedRate()) {
@@ -246,7 +246,7 @@ void cf::CtrlAct::approachActionTarget() {
 
 // State bit 1: looks at the head of the target, turns to it and starts action 3, unless one
 // of the actions 0x21-0x2A is playing.
-void cf::CtrlAct::aimVoiceOwner() {
+void cf::CtrlAct::interactTarget() {
     if (this->mPlayer->checkObjFlags(1) == 0) {
         return;
     }
@@ -269,7 +269,7 @@ void cf::CtrlAct::aimVoiceOwner() {
         return;
     }
     this->mPlayer->clearObjFlags(1);
-    this->mPlayer->dispatchItemLoad(1);
+    this->mPlayer->setActorStatus(1);
 }
 
 // Runs the actor's next AI action. While no status locks the actor, its arts gauges advance first.
@@ -279,11 +279,11 @@ void cf::CtrlAct::parseActEntry() {
     if (mPlayer->isDead() != 0) {
         return;
     }
-    if (mPlayer->mActorFlags & 0x2000) {
+    if (mPlayer->mActorFlags & cf::CActorParam::ACTOR_FLAG_NOT_LISTED) {
         return;
     }
 
-    if (mPlayer->isStatusActive(0xf) == 0 && mPlayer->isStatusActive(9) == 0 &&
+    if (mPlayer->isStatusActive(cf::BATTLE_STATUS_FAINT) == 0 && mPlayer->isStatusActive(cf::BATTLE_STATUS_SLEEP) == 0 &&
         mPlayer->hasActorStatus(0x805) == 0 && mPlayer->getActSpeed() != 0.0f &&
         gmScene->getFrameDelta() != 0.0f) {
         f32 delta = gmScene->getFrameDelta();
@@ -303,7 +303,7 @@ void cf::CtrlAct::parseActEntry() {
 
     if (mPlayer->fetchAction(&entry) != 0) {
         if (entry.entry.flags & 0x20) {
-            if (entry.mReason == 2) {
+            if (entry.mReason == cf::CAIActionSlot::REASON_CASTING) {
                 return;
             }
             cf::CActorMove* move = mPlayer->getSelectedMove();
@@ -313,13 +313,13 @@ void cf::CtrlAct::parseActEntry() {
             if ((mPlayer->mKindFlags & cf::CfObject::KIND_PC) && cf::CAIActionEntry::AI_ACTION_TALENT_ARTS_0 <= entry.entry.mType &&
                 entry.entry.mType <= cf::CAIActionEntry::AI_ACTION_TALENT_ARTS_7) {
                 move->mActionNo = move->mArts->mActIdx + 7;
-                move->mFlags[1].flags |= 0x40000800;
+                move->mFlags[1].flags |= cf::CActorMove::MOVE_TALENT_ARTS | cf::CActorMove::MOVE_SET;
             } else {
                 move->mActionNo = move->mArts->mActIdx + 0x10;
                 if ((mPlayer->mKindFlags & cf::CfObject::KIND_ENE) && move->mArts->getArtsType() == 1) {
-                    move->mFlags[1].flags |= 0x40000800;
+                    move->mFlags[1].flags |= cf::CActorMove::MOVE_TALENT_ARTS | cf::CActorMove::MOVE_SET;
                 } else {
-                    move->mFlags[1].flags |= 0x40000400;
+                    move->mFlags[1].flags |= cf::CActorMove::MOVE_ARTS | cf::CActorMove::MOVE_SET;
                 }
             }
             if (move->mArts->mFlags & 0x8000) {
@@ -399,7 +399,7 @@ void cf::CtrlAct::parseActEntry() {
             break;
         }
         case cf::CAIActionEntry::AI_ACTION_CIRCLE:
-            mPlayer->dispatchItemLoad(0x80);
+            mPlayer->setActorStatus(0x80);
             startMoveAct(CtrlActFlags::CTRL_ACT_KIND_CIRCLE, 0);
             break;
         case cf::CAIActionEntry::AI_ACTION_BACK_OFF_5:
@@ -407,47 +407,47 @@ void cf::CtrlAct::parseActEntry() {
         case cf::CAIActionEntry::AI_ACTION_BACK_OFF_15:
         case cf::CAIActionEntry::AI_ACTION_BACK_OFF_20:
         case cf::CAIActionEntry::AI_ACTION_BACK_OFF_25:
-            mPlayer->dispatchItemLoad(0xc0);
+            mPlayer->setActorStatus(0xc0);
             startMoveAct(CtrlActFlags::CTRL_ACT_KIND_BACK_OFF, entry.entry.mType);
             break;
         case cf::CAIActionEntry::AI_ACTION_APPROACH_0:
-            mPlayer->dispatchItemLoad(0x100);
+            mPlayer->setActorStatus(0x100);
             startMoveAct(CtrlActFlags::CTRL_ACT_KIND_APPROACH, 0);
             break;
         case cf::CAIActionEntry::AI_ACTION_APPROACH_5:
-            mPlayer->dispatchItemLoad(0x140);
+            mPlayer->setActorStatus(0x140);
             startMoveAct(CtrlActFlags::CTRL_ACT_KIND_APPROACH, 5);
             break;
         case cf::CAIActionEntry::AI_ACTION_APPROACH_10:
-            mPlayer->dispatchItemLoad(0x180);
+            mPlayer->setActorStatus(0x180);
             startMoveAct(CtrlActFlags::CTRL_ACT_KIND_APPROACH, 0xa);
             break;
         case cf::CAIActionEntry::AI_ACTION_PURSUE:
-            mPlayer->dispatchItemLoad(0x1c0);
-            if (mPlayer->isStatusActive(0xb) != 0) {
+            mPlayer->setActorStatus(0x1c0);
+            if (mPlayer->isStatusActive(cf::BATTLE_STATUS_SWAY) != 0) {
                 startMoveAct(CtrlActFlags::CTRL_ACT_KIND_SWAY, 0);
             } else {
                 startMoveAct(CtrlActFlags::CTRL_ACT_KIND_PURSUE, 0);
             }
             break;
         case cf::CAIActionEntry::AI_ACTION_GO_BESIDE:
-            mPlayer->dispatchItemLoad(0x200);
+            mPlayer->setActorStatus(0x200);
             startMoveAct(CtrlActFlags::CTRL_ACT_KIND_GO_BESIDE, 0);
             break;
         case cf::CAIActionEntry::AI_ACTION_GO_BEHIND:
-            mPlayer->dispatchItemLoad(0x240);
+            mPlayer->setActorStatus(0x240);
             startMoveAct(CtrlActFlags::CTRL_ACT_KIND_GO_BEHIND, 0);
             break;
         case cf::CAIActionEntry::AI_ACTION_WARP_BEHIND:
-            mPlayer->dispatchItemLoad(0x280);
+            mPlayer->setActorStatus(0x280);
             startMoveAct(CtrlActFlags::CTRL_ACT_KIND_WARP_BEHIND, 0);
             break;
         case cf::CAIActionEntry::AI_ACTION_STOP:
-            mPlayer->dispatchItemLoad(0x2c0);
+            mPlayer->setActorStatus(0x2c0);
             startMoveAct(CtrlActFlags::CTRL_ACT_KIND_STOP, 0);
             break;
         case cf::CAIActionEntry::AI_ACTION_FOLLOW_LEADER:
-            mPlayer->dispatchItemLoad(0x300);
+            mPlayer->setActorStatus(0x300);
             startMoveAct(CtrlActFlags::CTRL_ACT_KIND_FOLLOW_LEADER, 0);
             break;
         case cf::CAIActionEntry::AI_ACTION_TYPE_56: {
@@ -462,7 +462,7 @@ void cf::CtrlAct::parseActEntry() {
             memset(&req, 0, sizeof(req));
             req.mGiverId = 0;
             req.mSourceKey = 0;
-            req.mId = 0x111;
+            req.mId = cf::BATTLE_STATUS_LEVEL_UP;
             req.mTimeLeft = 60.0f;
             cf::CBattleManager::getInstance()->runBattleEvent(mPlayer, &req, 0);
             break;
@@ -472,7 +472,7 @@ void cf::CtrlAct::parseActEntry() {
             memset(&req, 0, sizeof(req));
             req.mGiverId = 0;
             req.mSourceKey = 0;
-            req.mId = 0x112;
+            req.mId = cf::BATTLE_STATUS_AIM_AT_ONE;
             req.mTimeLeft = 60.0f;
             cf::CBattleManager::getInstance()->runBattleEvent(mPlayer, &req, 0);
             break;
@@ -507,17 +507,17 @@ void cf::CtrlAct::parseActEntry() {
         }
     } else if (entry.entry.flags & 0x20) {
         switch (entry.mReason) {
-        case 4:
-        case 5:
-        case 6:
-        case 10:
+        case cf::CAIActionSlot::REASON_TOO_FAR:
+        case cf::CAIActionSlot::REASON_NOT_IN_LINE:
+        case cf::CAIActionSlot::REASON_NO_TARGET:
+        case cf::CAIActionSlot::REASON_STATUS:
             mPlayer->trailer.entry.flags &= ~0x20;
             entry.mArts->mCastLeft = 0.0f;
             mPlayer->startAct(0x31, 0, -1, 1);
             mPlayer->clearTrailer();
             break;
-        case 2:
-            if (mPlayer->hasActorStatus(0x806) == 0 && mPlayer->isStatusActive(0x10) == 0 &&
+        case cf::CAIActionSlot::REASON_CASTING:
+            if (mPlayer->hasActorStatus(0x806) == 0 && mPlayer->isStatusActive(cf::BATTLE_STATUS_DOWN) == 0 &&
                 mPlayer->hasActorStatus(0x18) == 0) {
                 mPlayer->startAct(0x11, 0, -1, 1);
             }
@@ -527,7 +527,7 @@ void cf::CtrlAct::parseActEntry() {
         u32 id = entry.mTargetId;
         u32 selfTarget = mPlayer->getTargetId();
         if (selfTarget != id && (entry.entry.flags & 0x400)) {
-            mPlayer->mImpl->rebindHandler(id);
+            mPlayer->mImpl->changeTarget(id);
         }
     }
 }
@@ -591,11 +591,11 @@ int cf::CtrlAct::dispatchEntry(cf::CAIActionSlot* entry) {
         this->mActionNo = atkCount;
         state->mActionNo = atkCount;
         // Action types 84 and 85 add their own flag to the attack.
-        state->mFlags[1].flags |= 0x40000200;
+        state->mFlags[1].flags |= cf::CActorMove::MOVE_ATTACK | cf::CActorMove::MOVE_SET;
         if (kind == cf::CAIActionEntry::AI_ACTION_TYPE_84) {
-            state->mFlags[1].flags |= 0x42000000;
+            state->mFlags[1].flags |= cf::CActorMove::MOVE_COUNTER | cf::CActorMove::MOVE_SET;
         } else if (kind == cf::CAIActionEntry::AI_ACTION_TYPE_85) {
-            state->mFlags[1].flags |= 0x41000000;
+            state->mFlags[1].flags |= cf::CActorMove::MOVE_DOUBLE_ATTACK | cf::CActorMove::MOVE_SET;
         }
     } else {
         ok = 0;
@@ -629,7 +629,7 @@ int cf::CtrlAct::runArtsAttack(cf::CAIActionSlot* entry) {
     cf::CVisionSub* vs = cf::CBattleManager::getInstance()->getActiveVision();
     if (vs != 0 && vs->mActorId == this->mPlayer->mObjectId) {
         // The actor of the vision keeps its move.
-    } else if ((sub->mFlags[1].flags & 0x08000000) == 0) {
+    } else if ((sub->mFlags[1].flags & cf::CActorMove::MOVE_PRECALCULATED) == 0) {
         sub->init();
     }
     sub->mArts = entry->mArts;
@@ -640,24 +640,24 @@ int cf::CtrlAct::runArtsAttack(cf::CAIActionSlot* entry) {
         int count = atk->mActIdx + 7;
         this->mActionNo = count;
         sub->mActionNo = count;
-        sub->mFlags[1].flags |= 0x40000800;
+        sub->mFlags[1].flags |= cf::CActorMove::MOVE_TALENT_ARTS | cf::CActorMove::MOVE_SET;
     } else {
         int count = atk->mActIdx + 0x10;
         this->mActionNo = count;
         sub->mActionNo = count;
         if ((this->mPlayer->mKindFlags & cf::CfObject::KIND_ENE) && atk->getArtsType() == 1) {
-            sub->mFlags[1].flags |= 0x40000800;
+            sub->mFlags[1].flags |= cf::CActorMove::MOVE_TALENT_ARTS | cf::CActorMove::MOVE_SET;
         } else {
-            sub->mFlags[1].flags |= 0x40000400;
+            sub->mFlags[1].flags |= cf::CActorMove::MOVE_ARTS | cf::CActorMove::MOVE_SET;
         }
     }
     // Clearing a status may change the selected move, so it is put back below.
     cf::CActorMove snapshot(*sub);
-    if (this->mPlayer->isStatusActive(0xeb) != 0) {
-        this->mPlayer->clearStatusId(0xeb);
+    if (this->mPlayer->isStatusActive(cf::BATTLE_STATUS_GUARD_STANCE) != 0) {
+        this->mPlayer->clearStatusId(cf::BATTLE_STATUS_GUARD_STANCE);
         return 1;
     }
-    if (isBattleEventKind3(atk->mStType) != 0) {
+    if (isBattleStatusKind3(atk->mStType) != 0) {
         if (this->mPlayer->mHeldStatusId != 0) {
             u8 v = cf::CBattleManager::getInstance()->mChain.mHead.mState;
             bool chaining = cf::CHAIN_STATE_START <= v && v <= cf::CHAIN_STATE_END_VOICES;
@@ -688,7 +688,7 @@ int cf::CtrlAct::runArtsAttack(cf::CAIActionSlot* entry) {
 
 int cf::CtrlAct::updateMoveAct() {
     if (this->mAct.mKind != CtrlActFlags::CTRL_ACT_KIND_NONE) {
-    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_VISION_EVENT) != 0) {
+    if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT) != 0) {
         this->mMoveRate = 0.0f;
         return 1;
     }
@@ -707,7 +707,7 @@ int cf::CtrlAct::updateMoveAct() {
     if (this->mStateFlags & 0x2000) {
         this->mMoveRate = 0.0f;
         memset(&this->mCentre, 0, 0x2c);
-        this->mPlayer->requestItemLoad(0x40);
+        this->mPlayer->setActorSubStatus(0x40);
         return 0;
     }
     switch (this->mAct.mKind) {
@@ -737,12 +737,12 @@ int cf::CtrlAct::updateMoveAct() {
         break;
     case CtrlActFlags::CTRL_ACT_KIND_STOP:
         memset(&this->mCentre, 0, 0x2c);
-        this->mPlayer->requestItemLoad(0x40);
+        this->mPlayer->setActorSubStatus(0x40);
         break;
     case CtrlActFlags::CTRL_ACT_KIND_FOLLOW_LEADER: {
         if (!this->mPlayer->hasActorStatus(0x807)) {
             memset(&this->mCentre, 0, 0x2c);
-            this->mPlayer->requestItemLoad(0x40);
+            this->mPlayer->setActorSubStatus(0x40);
         } else {
             this->mStateFlags |= 0x10;
             this->mFollowFrames = 0;
@@ -750,7 +750,7 @@ int cf::CtrlAct::updateMoveAct() {
             this->mActTimer = this->mActTimer + 0.033333335f * dt;
             if (this->mActTimer >= 2.0f) {
                 memset(&this->mCentre, 0, 0x2c);
-                this->mPlayer->requestItemLoad(0x40);
+                this->mPlayer->setActorSubStatus(0x40);
             }
         }
         return 0;
@@ -763,7 +763,7 @@ int cf::CtrlAct::updateMoveAct() {
     this->mLastPos = *this->mPlayer->getPosVector();
     if (stuck) {
         memset(&this->mCentre, 0, 0x2c);
-        this->mPlayer->requestItemLoad(0x40);
+        this->mPlayer->setActorSubStatus(0x40);
         return 0;
     }
     // Party members look for ground ahead, everyone else only for water.
@@ -772,18 +772,18 @@ int cf::CtrlAct::updateMoveAct() {
         if (checkGroundAhead(0) != 0) {
             this->mMoveRate = 0.0f;
             memset(&this->mCentre, 0, 0x2c);
-            this->mPlayer->requestItemLoad(0x40);
+            this->mPlayer->setActorSubStatus(0x40);
         }
     } else {
         if (isMoveBlocked() != 0) {
             memset(&this->mCentre, 0, 0x2c);
-            this->mPlayer->requestItemLoad(0x40);
+            this->mPlayer->setActorSubStatus(0x40);
         }
     }
     {
         if (!this->mPlayer->hasActorStatus(0x4000)
-            && this->mPlayer->isStatusActive(6) == 0
-            && this->mPlayer->isStatusActive(0xcd) == 0) {
+            && this->mPlayer->isStatusActive(cf::BATTLE_STATUS_BIND) == 0
+            && this->mPlayer->isStatusActive(cf::BATTLE_STATUS_NO_MOVE) == 0) {
         } else {
             this->mMoveRate = 0.0f;
         }
@@ -898,13 +898,13 @@ inline bool cf::CtrlAct::isStuck() {
 void cf::CtrlAct::circleTarget() {
     if (!this->mPlayer->hasActorStatus(0x807)) {
         memset(&this->mCentre, 0, 0x2c);
-        this->mPlayer->requestItemLoad(0x40);
+        this->mPlayer->setActorSubStatus(0x40);
         return;
     }
     cf::CfObjectActor* src = getActionSource();
     if (src == 0) {
         memset(&this->mCentre, 0, 0x2c);
-        this->mPlayer->requestItemLoad(0x40);
+        this->mPlayer->setActorSubStatus(0x40);
         return;
     }
     switch (this->mAct.mPhase) {
@@ -930,7 +930,7 @@ void cf::CtrlAct::circleTarget() {
         if (this->mActTimer <= 0.0f) {
             this->mMoveRate = 0.0f;
             memset(&this->mCentre, 0, 0x2c);
-            this->mPlayer->requestItemLoad(0x40);
+            this->mPlayer->setActorSubStatus(0x40);
         } else {
             moveAroundCentre(src);
             f32 delta = getHeadingFromCentre() - this->mStartHeading;
@@ -940,7 +940,7 @@ void cf::CtrlAct::circleTarget() {
             if (delta > this->mTurnRange) {
                 this->mMoveRate = 0.0f;
                 memset(&this->mCentre, 0, 0x2c);
-                this->mPlayer->requestItemLoad(0x40);
+                this->mPlayer->setActorSubStatus(0x40);
             }
         }
         break;
@@ -951,13 +951,13 @@ void cf::CtrlAct::circleTarget() {
 void cf::CtrlAct::backOff() {
     if (!this->mPlayer->hasActorStatus(0x807)) {
         memset(&this->mCentre, 0, 0x2c);
-        this->mPlayer->requestItemLoad(0x40);
+        this->mPlayer->setActorSubStatus(0x40);
         return;
     }
     cf::CfObjectActor* src = getActionSource();
     if (src == 0) {
         memset(&this->mCentre, 0, 0x2c);
-        this->mPlayer->requestItemLoad(0x40);
+        this->mPlayer->setActorSubStatus(0x40);
         return;
     }
     switch (this->mAct.mPhase) {
@@ -979,7 +979,7 @@ void cf::CtrlAct::backOff() {
         if (this->mActTimer <= 0.0f) {
             this->mMoveRate = 0.0f;
             memset(&this->mCentre, 0, 0x2c);
-            this->mPlayer->requestItemLoad(0x40);
+            this->mPlayer->setActorSubStatus(0x40);
         } else {
             moveAroundCentre(src);
         }
@@ -992,13 +992,13 @@ void cf::CtrlAct::backOff() {
 void cf::CtrlAct::approachTarget() {
     if (!this->mPlayer->hasActorStatus(0x807)) {
         memset(&this->mCentre, 0, 0x2c);
-        this->mPlayer->requestItemLoad(0x40);
+        this->mPlayer->setActorSubStatus(0x40);
         return;
     }
     cf::CfObjectActor* src = getActionSource();
     if (src == 0) {
         memset(&this->mCentre, 0, 0x2c);
-        this->mPlayer->requestItemLoad(0x40);
+        this->mPlayer->setActorSubStatus(0x40);
         return;
     }
     switch (this->mAct.mPhase) {
@@ -1041,7 +1041,7 @@ void cf::CtrlAct::approachTarget() {
                 if (distance < 0.9f * reach) {
                     this->mMoveRate = 0.0f;
                     memset(&this->mCentre, 0, 0x2c);
-                    this->mPlayer->requestItemLoad(0x40);
+                    this->mPlayer->setActorSubStatus(0x40);
                     return;
                 }
             }
@@ -1052,13 +1052,13 @@ void cf::CtrlAct::approachTarget() {
         if (this->mActTimer <= 0.0f) {
             this->mMoveRate = 0.0f;
             memset(&this->mCentre, 0, 0x2c);
-            this->mPlayer->requestItemLoad(0x40);
+            this->mPlayer->setActorSubStatus(0x40);
             return;
         }
         if (isStepUnsafe(dir)) {
             this->mMoveRate = 0.0f;
             memset(&this->mCentre, 0, 0x2c);
-            this->mPlayer->requestItemLoad(0x40);
+            this->mPlayer->setActorSubStatus(0x40);
             return;
         }
         f32 heading = nw4r::math::Atan2Rad(dir.x, dir.z);
@@ -1077,7 +1077,7 @@ void cf::CtrlAct::pursueTarget() {
     {
         if (player->hasActorStatus(0x807) == 0) {
             memset(&this->mCentre, 0, 0x2c);
-            this->mPlayer->requestItemLoad(0x40);
+            this->mPlayer->setActorSubStatus(0x40);
             return;
         }
     }
@@ -1090,7 +1090,7 @@ void cf::CtrlAct::pursueTarget() {
     }
     if (other == 0) {
         memset(&this->mCentre, 0, 0x2c);
-        this->mPlayer->requestItemLoad(0x40);
+        this->mPlayer->setActorSubStatus(0x40);
         return;
     }
     f32 dt = gmScene->getFrameDelta();
@@ -1112,7 +1112,7 @@ void cf::CtrlAct::pursueTarget() {
     }
     this->mMoveRate = 0.0f;
     memset(&this->mCentre, 0, 0x2c);
-    this->mPlayer->requestItemLoad(0x40);
+    this->mPlayer->setActorSubStatus(0x40);
 }
 
 
@@ -1125,13 +1125,13 @@ int cf::CtrlAct::computeAimVec(ml::CVec3* out, u8* outFlag, const ml::CVec3* src
 void cf::CtrlAct::goBeside() {
     if (!this->mPlayer->hasActorStatus(0x807)) {
         memset(&this->mCentre, 0, 0x2c);
-        this->mPlayer->requestItemLoad(0x40);
+        this->mPlayer->setActorSubStatus(0x40);
         return;
     }
     cf::CfObjectActor* src = getActionSource();
     if (src == 0) {
         memset(&this->mCentre, 0, 0x2c);
-        this->mPlayer->requestItemLoad(0x40);
+        this->mPlayer->setActorSubStatus(0x40);
         return;
     }
     switch (this->mAct.mPhase) {
@@ -1156,19 +1156,19 @@ void cf::CtrlAct::goBeside() {
         if (this->mActTimer <= 0.0f) {
             this->mMoveRate = 0.0f;
             memset(&this->mCentre, 0, 0x2c);
-            this->mPlayer->requestItemLoad(0x40);
+            this->mPlayer->setActorSubStatus(0x40);
             break;
         }
         if (isNearHeading(90.0f * ml::deg2rad, 20.0f * ml::deg2rad)) {
             this->mMoveRate = 0.0f;
             memset(&this->mCentre, 0, 0x2c);
-            this->mPlayer->requestItemLoad(0x40);
+            this->mPlayer->setActorSubStatus(0x40);
             break;
         }
         if (isNearHeading(-90.0f * ml::deg2rad, 20.0f * ml::deg2rad)) {
             this->mMoveRate = 0.0f;
             memset(&this->mCentre, 0, 0x2c);
-            this->mPlayer->requestItemLoad(0x40);
+            this->mPlayer->setActorSubStatus(0x40);
             break;
         }
         moveAroundCentre(src);
@@ -1182,13 +1182,13 @@ void cf::CtrlAct::goBeside() {
 void cf::CtrlAct::goBehind() {
     if (!this->mPlayer->hasActorStatus(0x807)) {
         memset(&this->mCentre, 0, 0x2c);
-        this->mPlayer->requestItemLoad(0x40);
+        this->mPlayer->setActorSubStatus(0x40);
         return;
     }
     cf::CfObjectActor* src = getActionSource();
     if (src == 0) {
         memset(&this->mCentre, 0, 0x2c);
-        this->mPlayer->requestItemLoad(0x40);
+        this->mPlayer->setActorSubStatus(0x40);
         return;
     }
     switch (this->mAct.mPhase) {
@@ -1213,13 +1213,13 @@ void cf::CtrlAct::goBehind() {
         if (this->mActTimer <= 0.0f) {
             this->mMoveRate = 0.0f;
             memset(&this->mCentre, 0, 0x2c);
-            this->mPlayer->requestItemLoad(0x40);
+            this->mPlayer->setActorSubStatus(0x40);
             break;
         }
         if (isNearHeading(180.0f * ml::deg2rad, 30.0f * ml::deg2rad)) {
             this->mMoveRate = 0.0f;
             memset(&this->mCentre, 0, 0x2c);
-            this->mPlayer->requestItemLoad(0x40);
+            this->mPlayer->setActorSubStatus(0x40);
         } else {
             moveAroundCentre(src);
         }
@@ -1233,13 +1233,13 @@ void cf::CtrlAct::goBehind() {
 void cf::CtrlAct::warpBehind() {
     if (!this->mPlayer->hasActorStatus(0x807)) {
         memset(&this->mCentre, 0, 0x2c);
-        this->mPlayer->requestItemLoad(0x40);
+        this->mPlayer->setActorSubStatus(0x40);
         return;
     }
     cf::CfObjectActor* src = getActionSource();
     if (src == 0) {
         memset(&this->mCentre, 0, 0x2c);
-        this->mPlayer->requestItemLoad(0x40);
+        this->mPlayer->setActorSubStatus(0x40);
         return;
     }
     // The spot right behind the source, clear of both bodies.
@@ -1254,13 +1254,13 @@ void cf::CtrlAct::warpBehind() {
     ml::CVec3 pos = *src->getPosVector() + offset;
     if (isSpotUnsafe(pos)) {
         memset(&this->mCentre, 0, 0x2c);
-        this->mPlayer->requestItemLoad(0x40);
+        this->mPlayer->setActorSubStatus(0x40);
         return;
     }
     this->mPlayer->setPos(&pos);
     this->mPlayer->snapRotY(angle);
     memset(&this->mCentre, 0, 0x2c);
-    this->mPlayer->requestItemLoad(0x40);
+    this->mPlayer->setActorSubStatus(0x40);
 }
 
 // Sways to and fro for two seconds while status 0xB is active.
@@ -1268,7 +1268,7 @@ void cf::CtrlAct::swayAround() {
     cf::CfObjectActor* player = this->mPlayer;
     if (player->hasActorStatus(0x807) == 0) {
         memset(&this->mCentre, 0, 0x2c);
-        this->mPlayer->requestItemLoad(0x40);
+        this->mPlayer->setActorSubStatus(0x40);
     } else {
         this->mActTimer -= 0.033333335f * gmScene->getFrameDelta();
         if (this->mActTimer > 0.0f) {
@@ -1286,7 +1286,7 @@ void cf::CtrlAct::swayAround() {
             }
         } else {
             memset(&this->mCentre, 0, 0x2c);
-            this->mPlayer->requestItemLoad(0x40);
+            this->mPlayer->setActorSubStatus(0x40);
             this->mMoveRate = 0.0f;
         }
     }
@@ -1296,7 +1296,7 @@ int cf::CtrlAct::calcSwayDir(ml::CVec3* out) { return 0; }
 
 void cf::CtrlAct::stopAct() {
     memset(&mCentre, 0, 0x2C);
-    mPlayer->requestItemLoad(0x40);
+    mPlayer->setActorSubStatus(0x40);
 }
 
 u32 cf::CtrlAct::isTurnAllowed() {
@@ -1505,7 +1505,7 @@ int cf::CtrlAct::moveAroundCentre(cf::CfObjectActor* src) {
     if (isStepUnsafe(dir)) {
         this->mMoveRate = 0.0f;
         memset(&this->mCentre, 0, 0x2c);
-        this->mPlayer->requestItemLoad(0x40);
+        this->mPlayer->setActorSubStatus(0x40);
         return 0;
     }
     return 1;

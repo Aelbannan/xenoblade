@@ -425,8 +425,8 @@ void CfMapItemManager::tryPickupMapItem() {
     cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
     if (player == 0) return;
     if ((gmGameFlags & GAME_FLAG_EVENT) || cf::CfGameManager::isEventActive() != 0 ||
-        (gmGameFlags & GAME_MASK_BUSY) || cf::CfGameManager::isSceneActive() != 0 ||
-        cf::CfGameManager::isSceneReadyForInput() == 0) {
+        (gmGameFlags & GAME_MASK_BUSY) || cf::CfGameManager::isFadeOutDone() != 0 ||
+        cf::CfGameManager::isFadeInDone() == 0) {
         return;
     }
 

@@ -18,7 +18,7 @@ int IResInfo::isReading(ResInfoEntry* entry) {
     return entry->mFile != 0 ? 1 : 0;
 }
 
-int IResInfo::isInUse(ResInfoEntry* entry) {
+int IResInfo::isLoaded(ResInfoEntry* entry) {
     int ret = 0;
     if (entry->mResId) {
         if (entry->mFile == 0) {
@@ -53,7 +53,7 @@ void* IResInfo::getMapBuffer(ResInfoEntry* entry) { return KyoshinHeap::getMapBu
 // IResInfoMap
 void* IResInfoMap::getResourceBase(ResInfoEntry* entry, int arg) { return KyoshinHeap::getMapBuffer(); }
 
-int IResInfoMap::isInUse(ResInfoEntry* entry) {
+int IResInfoMap::isLoaded(ResInfoEntry* entry) {
     u32 flags = entry->mFlags;
     if (flags & 0x10)
         return 0;
@@ -67,7 +67,7 @@ int IResInfoMap::isInUse(ResInfoEntry* entry) {
     return result;
 }
 
-int IResInfoMap::isAvailable(ResInfoEntry* entry) { return isInUse(entry); }
+int IResInfoMap::isAvailable(ResInfoEntry* entry) { return isLoaded(entry); }
 
 // IResInfoPreloadMap
 void* IResInfoPreloadMap::getResourceBase(ResInfoEntry* entry, int arg) { return KyoshinHeap::getPreloadBuffer(); }
@@ -194,17 +194,17 @@ void* IResInfoPc::getResourceBase(ResInfoEntry* entry, int slot) {
     s16 entryIndex = entry->mIndex;
 
     switch (type) {
-    case 1: ret = KyoshinHeap::getPcBuffer(subtype) + KyoshinHeap::getPcPartOffset(slot, 0); break;
-    case 2: ret = KyoshinHeap::getPcBuffer(subtype) + KyoshinHeap::getPcPartOffset(slot, 1); break;
-    case 3: ret = KyoshinHeap::getPcBuffer(subtype) + KyoshinHeap::getPcPartOffset(slot, 2); break;
-    case 4: ret = KyoshinHeap::getPcBuffer(subtype) + KyoshinHeap::getPcPartOffset(slot, 3); break;
-    case 5: ret = KyoshinHeap::getPcBuffer(subtype) + KyoshinHeap::getPcPartOffset(slot, 4); break;
-    case 6: ret = KyoshinHeap::getPcBufferPart6(subtype); break;
-    case 0: if (entryIndex < 3) ret = KyoshinHeap::getPcSharedPart0(entryIndex); break;
-    case 8: if (entryIndex < 3) ret = KyoshinHeap::getPcSharedPart8(entryIndex); break;
-    case 7: if (entryIndex < 3) ret = KyoshinHeap::getPcSharedPart7(entryIndex); break;
-    case 9: if (entryIndex < 3) ret = KyoshinHeap::getPcSoundBuffer(entryIndex); break;
-    case 10: if (entryIndex < 3) ret = KyoshinHeap::getPcEffectBuffer(entryIndex); break;
+    case ResInfoTable::PC_FILE_MODEL_1: ret = KyoshinHeap::getPcBuffer(subtype) + KyoshinHeap::getPcPartOffset(slot, 0); break;
+    case ResInfoTable::PC_FILE_MODEL_2: ret = KyoshinHeap::getPcBuffer(subtype) + KyoshinHeap::getPcPartOffset(slot, 1); break;
+    case ResInfoTable::PC_FILE_MODEL_3: ret = KyoshinHeap::getPcBuffer(subtype) + KyoshinHeap::getPcPartOffset(slot, 2); break;
+    case ResInfoTable::PC_FILE_MODEL_4: ret = KyoshinHeap::getPcBuffer(subtype) + KyoshinHeap::getPcPartOffset(slot, 3); break;
+    case ResInfoTable::PC_FILE_MODEL_5: ret = KyoshinHeap::getPcBuffer(subtype) + KyoshinHeap::getPcPartOffset(slot, 4); break;
+    case ResInfoTable::PC_FILE_WEAPON: ret = KyoshinHeap::getPcBufferPart6(subtype); break;
+    case ResInfoTable::PC_FILE_MOTION: if (entryIndex < 3) ret = KyoshinHeap::getPcSharedPart0(entryIndex); break;
+    case ResInfoTable::PC_FILE_BATTLE_MOTION: if (entryIndex < 3) ret = KyoshinHeap::getPcSharedPart8(entryIndex); break;
+    case ResInfoTable::PC_FILE_WEAPON_MOTION: if (entryIndex < 3) ret = KyoshinHeap::getPcSharedPart7(entryIndex); break;
+    case ResInfoTable::PC_FILE_SOUND: if (entryIndex < 3) ret = KyoshinHeap::getPcSoundBuffer(entryIndex); break;
+    case ResInfoTable::PC_FILE_EFFECT: if (entryIndex < 3) ret = KyoshinHeap::getPcEffectBuffer(entryIndex); break;
     }
     return ret;
 }
@@ -213,7 +213,7 @@ SchedResData* IResInfoPc::getEffectData(ResInfoEntry* entry) {
     SchedResData* ret = NULL;
     u8 t = entry->mType;
     s16 v = entry->mIndex;
-    if (t == 10 && v < 3) ret = reinterpret_cast<SchedResData*>(KyoshinHeap::getPcEffectBuffer(v));
+    if (t == ResInfoTable::PC_FILE_EFFECT && v < 3) ret = reinterpret_cast<SchedResData*>(KyoshinHeap::getPcEffectBuffer(v));
     return ret;
 }
 
@@ -221,7 +221,7 @@ u32 IResInfoPc::getEffectSize(ResInfoEntry* entry) {
     u8 t = entry->mType;
     u32 ret = 0;
     s16 v = entry->mIndex;
-    if (t == 10 && v < 3) ret = entry->mDataSize;
+    if (t == ResInfoTable::PC_FILE_EFFECT && v < 3) ret = entry->mDataSize;
     return ret;
 }
 
@@ -229,7 +229,7 @@ u32 IResInfoPc::getMotionSize(ResInfoEntry* entry) {
     u8 t = entry->mType;
     u32 ret = 0;
     s16 v = entry->mIndex;
-    if (t == 0 && v < 3) ret = entry->mDataSize;
+    if (t == ResInfoTable::PC_FILE_MOTION && v < 3) ret = entry->mDataSize;
     return ret;
 }
 
@@ -240,17 +240,17 @@ bool IResInfoPc::isTooLarge(ResInfoEntry* entry, u32 value, u32 packed) {
     u32 mask = 0;
     u8 type = entry->mType;
     switch (type) {
-    case 1:
-    case 2:
-    case 3:
-    case 4:
-    case 5: mask = KyoshinHeap::getPcPartSize(slot, type - 1); break;
-    case 6: mask = 0x10000; break;
-    case 8: mask = 0x32000; break;
-    case 0: mask = 0xC8000; break;
-    case 7: mask = 0xC800; break;
-    case 9: mask = 0x62800; break;
-    case 10: mask = 0x99000; break;
+    case ResInfoTable::PC_FILE_MODEL_1:
+    case ResInfoTable::PC_FILE_MODEL_2:
+    case ResInfoTable::PC_FILE_MODEL_3:
+    case ResInfoTable::PC_FILE_MODEL_4:
+    case ResInfoTable::PC_FILE_MODEL_5: mask = KyoshinHeap::getPcPartSize(slot, type - ResInfoTable::PC_FILE_MODEL_1); break;
+    case ResInfoTable::PC_FILE_WEAPON: mask = 0x10000; break;
+    case ResInfoTable::PC_FILE_BATTLE_MOTION: mask = 0x32000; break;
+    case ResInfoTable::PC_FILE_MOTION: mask = 0xC8000; break;
+    case ResInfoTable::PC_FILE_WEAPON_MOTION: mask = 0xC800; break;
+    case ResInfoTable::PC_FILE_SOUND: mask = 0x62800; break;
+    case ResInfoTable::PC_FILE_EFFECT: mask = 0x99000; break;
     }
     if (mask != 0) return value > mask;
     return false;
@@ -259,14 +259,14 @@ bool IResInfoPc::isTooLarge(ResInfoEntry* entry, u32 value, u32 packed) {
 void IResInfoPc::onRelease(ResInfoEntry* entry) {
     u8 t = entry->mType;
     int v = entry->mIndex;
-    if (t == 9 && v >= 0) CfSoundMan::closeRecord(v + 2);
+    if (t == ResInfoTable::PC_FILE_SOUND && v >= 0) CfSoundMan::closeRecord(v + 2);
 }
 
 // Type 10 is an effect file, type 9 a sound file. The slot is computed in front of the call.
 void IResInfoPc::onLoaded(ResInfoEntry* entry) {
     u8 type = entry->mType;
     s16 idx = entry->mIndex;
-    if (type == 10) {
+    if (type == ResInfoTable::PC_FILE_EFFECT) {
         if (entry->mEffectData == 0) {
             SchedResData* r = static_cast<SchedResData*>(entry->mInfo->getResourceBase(entry, 0));
             if (r != 0 && &gEffectSystem != nullptr) {
@@ -274,7 +274,7 @@ void IResInfoPc::onLoaded(ResInfoEntry* entry) {
                 gEffectSystem.loadRes(r);
             }
         }
-    } else if (type == 9 && idx >= 0) {
+    } else if (type == ResInfoTable::PC_FILE_SOUND && idx >= 0) {
         int slot = idx + 2;
         void* r = entry->mInfo->getResourceBase(entry, 0);
         CfSoundMan::bindRecordBuffer(slot, r, entry->mDataSize, 0x62800);
@@ -570,7 +570,7 @@ bool ResInfoEntry::update( bool paramLoad, bool paramFade, bool paramCancel) {
     return didWork;
 }
 
-bool testResInfoFlag(u32 flags) {
+bool isPauseFlagSet(u32 flags) {
     return gmPauseFlags.test(flags);
 }
 
@@ -642,7 +642,7 @@ void* ResInfoEntry::findEntryById(u32 id) {
     base = mInfo->getResourceBase(this, 0);
     u32 cat = id >> 27;
     if (cat >= 0x0E && cat <= 0x0F) {
-        if (mInfo->isInUse(this) != 0) return base;
+        if (mInfo->isLoaded(this) != 0) return base;
         return 0;
     }
     if (base != 0 && strcmp("KYP", static_cast<const char*>(base)) == 0) {
@@ -849,7 +849,7 @@ void ResInfoTable::updateLowGrid(bool withPreloaded) {
         void* r = entries[i].getResource();
         if (r != 0 && KyoshinHeap::containsRes(r)) {
             if (entries[i].mPlacedCount == 0) {
-                if (entries[i].mInfo->isInUse(&entries[i]) != 0) {
+                if (entries[i].mInfo->isLoaded(&entries[i]) != 0) {
                     u32 fl = entries[i].mFlags;
                     bool isPreloaded = (fl & 0x200) || (fl & 0x400);
                     if (withPreloaded && isPreloaded) {
@@ -874,7 +874,7 @@ void ResInfoTable::updateFlaggedGrid() {
         void* r = entries[i].getResource();
         if (r != 0 && KyoshinHeap::containsRes(r)) {
             if (entries[i].mPlacedCount == 0) {
-                if (entries[i].mInfo->isInUse(&entries[i]) != 0) {
+                if (entries[i].mInfo->isLoaded(&entries[i]) != 0) {
                     bool isPreloaded = true;
                     u32 fl = entries[i].mFlags;
                     if ((fl & 0x200) == 0 && (fl & 0x400) == 0) isPreloaded = false;
@@ -895,8 +895,8 @@ void ResInfoTable::updateFlaggedGrid() {
 void ResInfoTable::tickIfFlagged() {
     bool flag40, flag10;
     bool flag2 = checkMask(2) != 0;
-    flag10 = testResInfoFlag(PAUSE_FLAG_WAIT_POP) != 0;
-    flag40 = testResInfoFlag(PAUSE_FLAG_LOW_MEMORY) != 0;
+    flag10 = isPauseFlagSet(PAUSE_FLAG_WAIT_POP) != 0;
+    flag40 = isPauseFlagSet(PAUSE_FLAG_LOW_MEMORY) != 0;
 
     if (gflagGateMask8() || (flag10 && flag40)) {
         flag2 = true;
@@ -1051,7 +1051,7 @@ bool ResInfoTable::updateGrids(bool param) {
                 if (res != 0 && entries[i].update(true, param, false)) {
                     any = true;
                 }
-            } else if (entries[i].mInfo->isInUse(&entries[i]) != 0) {
+            } else if (entries[i].mInfo->isLoaded(&entries[i]) != 0) {
                 if (entries[i].mFadingData != 0) {
                     entries[i].mFadingData = 0;
                 }

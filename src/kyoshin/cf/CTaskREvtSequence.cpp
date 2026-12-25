@@ -329,11 +329,11 @@ void cf::CTaskREvtSequence::CreateObjects() {
         mMoveFunc = &CTaskREvtSequence::WaitForObjects;
     }
     if (CMenuMiniMap2::isCreated() != 0) {
-        CMenuMiniMap2::setActiveFlag();
+        CMenuMiniMap2::requestClose();
     }
     if (mSeqFlags & FLAG_RESTORE_MENUS) {
         if (CMenuVision::isCreated() != 0) {
-            CMenuVision::activate();
+            CMenuVision::requestClose();
         }
         if (CMenuEnemyState::getInstance() != 0) {
             CMenuEnemyState::getInstance()->requestRemove();
@@ -426,7 +426,7 @@ void cf::CTaskREvtSequence::WaitForStep() {
 // Starts once no object is loading: plays the sound stream, sets the clock and hides the
 // actors of the map.
 void cf::CTaskREvtSequence::StartSequence() {
-    if (cf::CfGameManager::isSceneLoading() != 0) {
+    if (cf::CfGameManager::isSceneStopped() != 0) {
         return;
     }
     for (u32 n = 0; n < mObjects.size(); n++) {
@@ -544,7 +544,7 @@ inline u32 cf::CTaskREvtSequence::advanceFrame() {
 // time, everything stands still at the last frame.
 void cf::CTaskREvtSequence::UpdateStep() {
     UpdateSoundEvents();
-    if (cf::CfGameManager::isSceneLoading() != 0) {
+    if (cf::CfGameManager::isSceneStopped() != 0) {
         return;
     }
     if (checkFinish()) {
@@ -608,7 +608,7 @@ void cf::CREvtObj::releasePrevAnim() {}
 // One frame of the last step. The scene fades out during its last 15 frames.
 void cf::CTaskREvtSequence::UpdateLastStep() {
     UpdateSoundEvents();
-    if (cf::CfGameManager::isSceneLoading() != 0) {
+    if (cf::CfGameManager::isSceneStopped() != 0) {
         return;
     }
     if (checkFinish()) {
@@ -985,7 +985,7 @@ void cf::CTaskREvtSequence::StopSequence() {
     CGame::setTaskManagerUpdateCount(1);
     mData = 0;
     if (isFlag(FLAG_SCENE_HEAP)) {
-        updateScnCounter(0);
+        holdTexWork(0);
     }
     if (CMenuMiniMap2::isCreated() == 0) {
         if (isEventPending() != 0 ||
@@ -1217,7 +1217,7 @@ int EvtSeqCheckRegionStatus(CScnItemAnim* anim) {
 // Uncompresses a piece of the next step and runs the sound events of the current frame.
 void cf::CTaskREvtSequence::UpdateSoundEvents() {
     if (CMenuMiniMap2::isCreated() != 0) {
-        CMenuMiniMap2::setActiveFlag();
+        CMenuMiniMap2::requestClose();
     }
     if (isEventPending() != 0) {
         cf::CfGameManager::stubEmptyD(0x1000, 1);
@@ -1234,7 +1234,7 @@ void cf::CTaskREvtSequence::UpdateSoundEvents() {
     if (mSoundEvents == 0) {
         return;
     }
-    if (cf::CfGameManager::isSceneLoading() != 0) {
+    if (cf::CfGameManager::isSceneStopped() != 0) {
         return;
     }
     for (u32 i = 0; i < mData->mSoundEventCount; i++) {

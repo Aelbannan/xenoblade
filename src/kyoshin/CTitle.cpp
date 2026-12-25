@@ -369,7 +369,7 @@ void CTitle::startLoad() {
     mArcFile = CDeviceFile::readFile(mtl::MemManager::getHandleMEM2(),
                                               "menu/jp/Title.arc", this, 0, 0);
     CDeviceFile::setHandleTailAlloc(mArcFile);
-    if (cf::CfNandManager::queueSlotHeaders(onFileEvent) == 0) {
+    if (cf::CfNandManager::queueSlotHeaders(onSlotHeadersRead) == 0) {
         mCursor = 0;
     }
     mLoaded = 0;
@@ -520,7 +520,7 @@ void CTitle::stepOut() {
     mState = TITLE_STATE_CLOSED;
 }
 
-void CTitle::onFileEvent(u32 type, u32 slot, u32 ok, s32 result, void* payload) {
+void CTitle::onSlotHeadersRead(u32 type, u32 slot, u32 ok, s32 result, void* payload) {
     if (sCurrentTitle) sCurrentTitle->mCursor = ok;
 }
 

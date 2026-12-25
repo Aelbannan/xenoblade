@@ -61,7 +61,7 @@ public:
     virtual void onRelease(ResInfoEntry* entry) {}                       // +0x34
     virtual void onLoaded(ResInfoEntry* entry) {}                        // +0x38
     virtual int isReading(ResInfoEntry* entry);                          // +0x3C
-    virtual int isInUse(ResInfoEntry* entry);                            // +0x40
+    virtual int isLoaded(ResInfoEntry* entry);                            // +0x40
     virtual int isResource(ResInfoEntry* entry, u32 val);               // +0x44
     virtual int isAvailable(ResInfoEntry* entry) { return 1; }      // +0x48
     virtual bool isTooLarge(ResInfoEntry* entry, u32 value, u32 param) { return false; } // +0x4C
@@ -71,7 +71,7 @@ class IResInfoMap : public IResInfo {
 public:
     virtual void* getResourceBase(ResInfoEntry* entry, int slot);
     virtual u32 getFlags() { return 0x200; }
-    virtual int isInUse(ResInfoEntry* entry);
+    virtual int isLoaded(ResInfoEntry* entry);
     virtual int isAvailable(ResInfoEntry* entry);
 };
 
@@ -223,7 +223,7 @@ struct ResInfoEntry {
         if (lookup == 0) return;
         lookup->onLoaded(this);
     }
-    int isInUse();
+    int isLoaded();
     void* getResourceBase(int arg);
     nw4r::g3d::ResFileData* getModelData() {
         cf::IResInfo* lookup = mInfo;
@@ -339,6 +339,22 @@ struct ResInfoTable : ResInfoEntryTable {
     void resetAllEntries();
     ResInfoEntry* findResEntry(u32 id, u32* outIndex, u32* outValue);
     ResInfoEntry* getEneNpcEntry(int index, int type);
+    // name-guess: the eleven entries of a party character (mType, second argument of getPcEntry).
+    // MODEL_1 to 5: the parts of the body.
+    enum PcFile {
+        PC_FILE_MOTION = 0,
+        PC_FILE_MODEL_1 = 1,
+        PC_FILE_MODEL_2 = 2,
+        PC_FILE_MODEL_3 = 3,
+        PC_FILE_MODEL_4 = 4,
+        PC_FILE_MODEL_5 = 5,
+        PC_FILE_WEAPON = 6,
+        PC_FILE_WEAPON_MOTION = 7,
+        PC_FILE_BATTLE_MOTION = 8,
+        PC_FILE_SOUND = 9,
+        PC_FILE_EFFECT = 10
+    };
+
     int getPcEntryIndex(int pc);
     ResInfoEntry* getPcEntry(int pc, int type);
 
@@ -369,5 +385,5 @@ extern u32 gmPreloadedEvent;
 
 
 // Tests gmPauseFlags.
-bool testResInfoFlag(u32 flags);
+bool isPauseFlagSet(u32 flags);
 

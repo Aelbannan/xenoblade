@@ -46,7 +46,7 @@ void CSysWinBuff::Term() {
     mScene->removeRenderCB(this);
     popMenuDepth();
     if (getMenuDepth() == 0)
-        cf::CfGameManager::setPresentationFlag(false);
+        cf::CfGameManager::setTimeStop(false);
 }
 
 void CSysWinBuff::Move() {
@@ -69,7 +69,7 @@ void CSysWinBuff::Move() {
             char* text = BdatGetPtrDirect(sBuffMenuBdat, "help", index);
             mSysWin.setKindContent(text, 0);
             mSysWin.applyKind(1);
-            mSysWin.openPhase1();
+            mSysWin.open();
         }
         break;
     case SYS_WIN_BUFF_STATE_WAIT_ACTIVE:
@@ -84,7 +84,7 @@ void CSysWinBuff::Move() {
             : (pad->mPressedButtonFlags & PAD_INPUT_FLAG_CORE_A) != 0;
         if (pressed) {
             mState = SYS_WIN_BUFF_STATE_CLOSING;
-            mSysWin.advancePhase3();
+            mSysWin.close();
         }
         break;
     }

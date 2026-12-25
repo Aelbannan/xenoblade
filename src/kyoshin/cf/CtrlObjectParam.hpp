@@ -157,7 +157,7 @@ namespace cf {
     };
 
     // The two arts rows of a character, picked by the weapon type's row key
-    // (CtrlObjectParamEntry::getCurrentRowKey). One struct: the save code copies
+    // (CtrlObjectParamEntry::getWeaponType). One struct: the save code copies
     // both rows at once, and the functions below take it as their object.
     // name-guess (class and members)
     struct CtrlObjectParamArtsTable {
@@ -249,7 +249,7 @@ namespace cf {
         u16 getBaseRow4() { return mItemRows[4]; }
         u32 getSlotRes5() { return getSlotRes(5); }
         u32 getBaseRow5() { return mItemRows[5]; }
-        u16 getSlotRow5() { return mItemIds[5]; }
+        u16 getWeaponId() { return mItemIds[5]; }
         void scaleRewards(int* exp, int* ap, int* sp, int enemyLevel, int bonus, int noSp);
         // Character row refresh from the pc bdat (level, gauges, arts block).
         void refreshCharEntry(u32 artsOnly);
@@ -281,7 +281,7 @@ namespace cf {
         void gainExpApSp(u32 exp, u32 ap, u32 sp);
         void setLinkPoints(u32 points);
         // Row of artsTable for the current weapon.
-        u32 getCurrentRowKey();
+        u32 getWeaponType();
         // Equip-slot writes: item index `value` into slot `index` (-1 clears
         // it), with the arts-row and stats refresh; setEquipSlotN forward a
         // fixed slot (setEquipSlot4 also learns arts for character 8).
@@ -302,7 +302,7 @@ namespace cf {
         // Rewards for a defeated enemy (exp, AP and the SP they bring).
         void giveRewards(int exp, int ap, int enemyLevel, int bonus, int noSp, int expOnly);
         // Arts row selector of the arts item (wpn_list column, byte).
-        int getRowColumnByte();
+        int readWeaponType();
         // Equip-slot setters for slots 2/3 and the equip-id getter.
         void setEquipSlot2(s32 item);
         void setEquipSlot3(s32 item);

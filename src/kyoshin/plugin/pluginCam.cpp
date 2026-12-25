@@ -69,7 +69,7 @@ int setPos(VMThread* pThread) {
 
     cf::CfCam* cam = cf::CfGameManager::getCamera();
     cam->setPos(&pos);
-    cf::CfGameManager::cleanupMapEffects();
+    cf::CfGameManager::markMapDirty();
     return 0;
 }
 
@@ -100,7 +100,7 @@ int setDir(VMThread* pThread) {
 
     cf::CfCam* cam = cf::CfGameManager::getCamera();
     cam->setDir(&dir);
-    cf::CfGameManager::cleanupMapEffects();
+    cf::CfGameManager::markMapDirty();
     return 0;
 }
 
@@ -138,7 +138,7 @@ int setTarget(VMThread* pThread) {
     cf::CfCam* cam = cf::CfGameManager::getCamera();
     // The handle word is passed through as the follow target.
     cam->setTarget((cf::CfObject*)oc->value.uintVal);
-    cf::CfGameManager::cleanupMapEffects();
+    cf::CfGameManager::markMapDirty();
     return 0;
 }
 
@@ -389,7 +389,7 @@ int shake(VMThread* pThread) {
 }
 
 int stopShake(VMThread* pThread) {
-    CfCamEventManager::lookupState(0);
+    CfCamEventManager::clearShakeClamp(0);
     return 0;
 }
 

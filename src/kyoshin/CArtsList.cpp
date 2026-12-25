@@ -249,7 +249,7 @@ void CArtsPcSelect::buildPcList() {
     for (u8 i = 0; i < count; i++) {
         u8 v = getPartyPcId(i);
         if (v > 8) continue;
-        if (v == 4 && cf::CtrlObjectParamWork::getCharEntry(v)->getCurrentRowKey() != 0) continue;
+        if (v == 4 && cf::CtrlObjectParamWork::getCharEntry(v)->getWeaponType() != 0) continue;
         u8 idx = mPcCount;
         mPcIds[idx] = v;
         mPcCount = idx + 1;
@@ -420,7 +420,7 @@ void CArtsSlots::syncSlots(u8 charId) {
     case 0:
         break;
     case cf::CHARA_SHULK:
-        if (cf::CtrlObjectParamWork::getCharEntry(cf::CHARA_SHULK)->getCurrentRowKey() == 0) {
+        if (cf::CtrlObjectParamWork::getCharEntry(cf::CHARA_SHULK)->getWeaponType() == 0) {
             talent = 1;
         } else {
             talent = 2;
@@ -496,7 +496,7 @@ void CArtsSlots::setArts(s32 val) {
         cf::CtrlObjectParamEntry* entry;
         entry = cf::CtrlObjectParamWork::getCharEntry(mPcId);
         rows = &entry->artsTable;
-        u8 key = entry->getCurrentRowKey();
+        u8 key = entry->getWeaponType();
         u8 palette = isFirstPalette() ? 1 : 0;
         palette = palette ? 0 : 1;
         u8 slot = mSlot;
@@ -520,7 +520,7 @@ void CArtsSlots::setArts(s32 val) {
         cf::CtrlObjectParamArtsTable* rows;
         cf::CtrlObjectParamEntry* entry = cf::CtrlObjectParamWork::getCharEntry(mPcId);
         rows = &entry->artsTable;
-        u8 key = entry->getCurrentRowKey();
+        u8 key = entry->getWeaponType();
         u8 slot = mPicking == 0 ? mSlot : mPickSlot;
         if (slot >= 4) slot--;
         u8 palette = isFirstPalette() ? 1 : 0;
@@ -560,12 +560,12 @@ u8 CArtsSlots::getSelectedArts() {
     cf::CtrlObjectParamEntry* root = cf::CtrlObjectParamWork::getCharEntry(mPcId);
     root->mParam.getArtsSet();
     cf::CtrlObjectParamArtsTable* elems = root->getArtsTable();
-    u8 arts = root->getCurrentRowKey();
+    u8 arts = root->getWeaponType();
     u8 result = 0;
     if (mSlot == 4) {
         switch (mPcId) {
         case cf::CHARA_SHULK:
-            if (cf::CtrlObjectParamWork::getCharEntry(cf::CHARA_SHULK)->getCurrentRowKey() == 0) {
+            if (cf::CtrlObjectParamWork::getCharEntry(cf::CHARA_SHULK)->getWeaponType() == 0) {
                 result = 1;
             } else {
                 result = 2;
@@ -622,7 +622,7 @@ u8 CArtsSlots::getSelectedLevel() {
     cf::CtrlObjectParamEntry* entry = cf::CtrlObjectParamWork::getCharEntry(mPcId);
     entry->mParam.getArtsSet();
     cf::CtrlObjectParamArtsTable* rows = entry->getArtsTable();
-    u8 key = entry->getCurrentRowKey();
+    u8 key = entry->getWeaponType();
     u8 level = 0;
     if (mSlot != 4) {
         u8 slot = mSlot;
@@ -644,7 +644,7 @@ u32 CArtsSlots::isEmpty() {
     cf::CtrlObjectParamEntry* root = cf::CtrlObjectParamWork::getCharEntry(mPcId);
     root->mParam.getArtsSet();
     cf::CtrlObjectParamArtsTable* base = root->getArtsTable();
-    u8 arts = root->getCurrentRowKey();
+    u8 arts = root->getWeaponType();
     u8 b = 0;
     if (sArtsFirstPalette != 0 || mPcId != cf::CHARA_SHULK) {
         b = 1;
@@ -952,7 +952,7 @@ void CArtsTable::fill(u8 pcId) {
     CArtsRange ranges[9] = {
         {0x00, 0}, {0x0b, 8}, {0x14, 16}, {0x25, 4}, {0x2d, 16}, {0x3f, 16}, {0x50, 16}, {0x67, 16}, {0x80, 16},
     };
-    u32 charIdx = root->getCurrentRowKey();
+    u32 charIdx = root->getWeaponType();
     CArtsRange* p = &ranges[pcId];
     // Demo/default override: first character gets a fixed starting art.
     if (sArtsFirstPalette == 0 && pcId == 1) {
@@ -1048,7 +1048,7 @@ void CArtsTable::levelUp(int key) {
         cf::CtrlObjectParamEntry* root = cf::CtrlObjectParamWork::getCharEntry(mPcId);
         root->mParam.getArtsSet();
         cf::CtrlObjectParamArtsTable* base = root->getArtsTable();
-        u8 arts = root->getCurrentRowKey();
+        u8 arts = root->getWeaponType();
         CArtsTableRow* row = &mRows[mTopRow + mRow];
         cf::CtrlObjectParamArtsState* state = &base->rows[arts].arts[row->mIdx];
         state->mLevel += 1;
@@ -1061,7 +1061,7 @@ void CArtsTable::levelUp(int key) {
         cf::CtrlObjectParamEntry* root = cf::CtrlObjectParamWork::getCharEntry(mPcId);
         root->mParam.getArtsSet();
         cf::CtrlObjectParamArtsTable* base = root->getArtsTable();
-        int raw = root->getCurrentRowKey();
+        int raw = root->getWeaponType();
         u8 arts = raw;
         CArtsTableRow* row = 0;
         for (u8 i = 0; i < mRowCount; i++) {
@@ -1590,7 +1590,7 @@ void CArtsList::cursorRight() {
 void CArtsList::cancel() {
     if (mSysWin.isOpened() != 0) {
         if (mSysWin.isIdle() != 0) {
-            mSysWin.advancePhase3();
+            mSysWin.close();
             mNoArtsMessage = 0;
         }
         return;
@@ -1650,7 +1650,7 @@ void CArtsList::confirm() {
     if (mState != ARTS_LIST_STATE_OPEN) return;
     if (mSysWin.isOpened() != 0) {
         if (mSysWin.isIdle() != 0) {
-            mSysWin.advancePhase3();
+            mSysWin.close();
             mNoArtsMessage = 0;
             playUISound(3);
         }
@@ -1744,7 +1744,7 @@ void CArtsList::confirm() {
             char* name = getBattleText(0x35);
             mSysWin.setKindContent(name, 0);
             mSysWin.applyKind(1);
-            mSysWin.openPhase1();
+            mSysWin.open();
         } else if (mTable.isLevelCapped(key) != 0) {
             ArtsMessage id;
             if (sArtsFirstPalette == 0 &&
@@ -1756,14 +1756,14 @@ void CArtsList::confirm() {
             char* name = getBattleText(id);
             mSysWin.setKindContent(name, 0);
             mSysWin.applyKind(1);
-            mSysWin.openPhase1();
+            mSysWin.open();
         } else {
             pct = mTable.getNeedAp(key);
             if (mPcSelect.getAp() < pct) {
                 char* name = getBattleText(0x34);
                 mSysWin.setKindContent(name, 0);
                 mSysWin.applyKind(1);
-                mSysWin.openPhase1();
+                mSysWin.open();
             } else {
                 mArtsInfo.OpenLevelUp();
             }
@@ -1776,7 +1776,7 @@ void CArtsList::confirm() {
         char* name = getBattleText(0x35);
         mSysWin.setKindContent(name, 0);
         mSysWin.applyKind(1);
-        mSysWin.openPhase1();
+        mSysWin.open();
     } else if (mTable.isLevelCapped(-1) != 0) {
         ArtsMessage id;
         if (sArtsFirstPalette == 0 &&
@@ -1788,14 +1788,14 @@ void CArtsList::confirm() {
         char* name = getBattleText(id);
         mSysWin.setKindContent(name, 0);
         mSysWin.applyKind(1);
-        mSysWin.openPhase1();
+        mSysWin.open();
     } else {
         pct = mTable.getNeedAp(-1);
         if (mPcSelect.getAp() < pct) {
             char* name = getBattleText(0x34);
             mSysWin.setKindContent(name, 0);
             mSysWin.applyKind(1);
-            mSysWin.openPhase1();
+            mSysWin.open();
         } else {
             mArtsInfo.OpenLevelUp();
         }
@@ -1843,7 +1843,7 @@ void CArtsList::switchPalette() {
     if (mSlots.mPicking != 0) return;
     u8 v = mPcSelect.getPcId(mPcSelect.mIndex);
     if (v != 1) return;
-    if (cf::CtrlObjectParamWork::getCharEntry(cf::CHARA_SHULK)->getCurrentRowKey() != 0) return;
+    if (cf::CtrlObjectParamWork::getCharEntry(cf::CHARA_SHULK)->getWeaponType() != 0) return;
     if (mSlots.isEmpty() != 0) {
         openNoArtsMessage();
         return;
@@ -1884,7 +1884,7 @@ void CArtsList::openNoArtsMessage() {
     char* name = BdatTouchStringCell("MNU_battle", "name", 0x3c);
     mSysWin.setKindContent(name, 0);
     mSysWin.applyKind(1);
-    mSysWin.openPhase1();
+    mSysWin.open();
     mNoArtsMessage = 1;
 }
 
@@ -1960,7 +1960,7 @@ int CArtsList::canSwitchPalette() {
     if ((int)(u8)mSlots.mSlot != 4) return 0;
     u8 v = mPcSelect.getPcId(mPcSelect.mIndex);
     if (v != 1) return 0;
-    return cf::CtrlObjectParamWork::getCharEntry(v)->getCurrentRowKey() == 0;
+    return cf::CtrlObjectParamWork::getCharEntry(v)->getWeaponType() == 0;
 }
 
 int CArtsList::isSecondPalette() {

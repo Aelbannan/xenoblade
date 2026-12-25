@@ -91,7 +91,7 @@ void CVS_THREAD_BUF::advanceSlot() {
             return;
         }
     }
-    this->PlayThreadVoice();
+    this->EndThread();
 }
 
 // Advance the slot index; when it passes the slot limit, restart the thread,
@@ -104,7 +104,7 @@ void CVS_THREAD_BUF::advanceIndex() {
     if (++this->currentSlotIndex < this->voiceCount) {
         mState = static_cast<State>(&CVS_THREAD_BUF::advanceSlot);
     } else {
-        this->PlayThreadVoice();
+        this->EndThread();
     }
 }
 
@@ -185,28 +185,28 @@ int CVSPlayQueue::fillSchedDesc(cf::CfObjectActor* owner1, cf::CfObjectActor* ow
 
     if (s2 != 1 && s1 == 3) {
         if (ml::math::mtRand(100) < 25) {
-            cf::CfObjectActor* h = findIdleVoiceById(1);
+            cf::CfObjectActor* h = findLivingMember(1);
             push(h, 0x903);
         }
     }
 
     if (s2 == 1 && s1 == 3) {
         if (ml::math::mtRand(100) < 25) {
-            cf::CfObjectActor* h = findIdleVoiceById(3);
+            cf::CfObjectActor* h = findLivingMember(3);
             push(h, 0x8fd);
         }
     }
 
     if (s2 == 5 && s1 == 2) {
         if (ml::math::mtRand(100) < 25) {
-            cf::CfObjectActor* h = findIdleVoiceById(3);
+            cf::CfObjectActor* h = findLivingMember(3);
             push(h, 0x8fe);
         }
     }
 
     if (s2 == 1 && s1 == 3) {
         if (ml::math::mtRand(100) < 25) {
-            cf::CfObjectActor* h = findIdleVoiceById(2);
+            cf::CfObjectActor* h = findLivingMember(2);
             push(h, 0x8fd);
         }
     }
@@ -214,7 +214,7 @@ int CVSPlayQueue::fillSchedDesc(cf::CfObjectActor* owner1, cf::CfObjectActor* ow
     if (s2 == 5 && s1 != 2) {
         if (ml::math::mtRand(100) < 25) {
             if (hasNoState2Actor(move)) {
-                cf::CfObjectActor* h = findIdleVoiceById(2);
+                cf::CfObjectActor* h = findLivingMember(2);
                 if (push(h, 0x8fe)) {
                     if (ml::math::mtRand(100) < 50) {
                         push(owner2, 0x8fe);

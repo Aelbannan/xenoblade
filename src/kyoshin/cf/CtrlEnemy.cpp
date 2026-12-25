@@ -37,14 +37,14 @@ void cf::CtrlEnemy::updateInput() {
 // gone, chooses a target and an action, and checks the distance.
 void cf::CtrlEnemy::decideAction() {
     // Early-exit gates: global camera flag, actor status, battle-cmd status.
-    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_TALK_EVENT) != 0
+    if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_TALK_EVENT) != 0
             || this->mEnemy->hasActorStatus(0x1)
             || this->mEnemy->hasActorStatus(0x8)
             || this->mEnemy->hasActorStatus(0x18)
-            || this->mEnemy->isStatusActive(0xf) != 0
-            || this->mEnemy->isStatusActive(0x10) != 0
-            || this->mEnemy->isStatusActive(0x9) != 0
-            || (this->mEnemy->mActorFlags & 0x2000)) {
+            || this->mEnemy->isStatusActive(cf::BATTLE_STATUS_FAINT) != 0
+            || this->mEnemy->isStatusActive(cf::BATTLE_STATUS_DOWN) != 0
+            || this->mEnemy->isStatusActive(cf::BATTLE_STATUS_SLEEP) != 0
+            || (this->mEnemy->mActorFlags & cf::CActorParam::ACTOR_FLAG_NOT_LISTED)) {
         this->mMove.updateBattleMove();
         this->mMoveRate = 0.0f;
         return;
@@ -55,20 +55,20 @@ void cf::CtrlEnemy::decideAction() {
     }
     if (this->mEnemy->checkObjFlags(0x200) != 0) {
         if (this->mEnemy->mTarget[0] == 0) {
-            if (this->mEnemy->mActorFlags & 0x08000000) {
+            if (this->mEnemy->mActorFlags & cf::CActorParam::ACTOR_FLAG_OUT_OF_BATTLE) {
                 cf::CBattleManager::getInstance()->unregisterBattleActor(this->mEnemy);
             }
             this->mEnemy->setTargetId(0);
             this->mEnemy->clearObjFlags(0x200);
-            this->mEnemy->mActorFlags &= ~0x08000000;
+            this->mEnemy->mActorFlags &= ~cf::CActorParam::ACTOR_FLAG_OUT_OF_BATTLE;
             if (this->mEnemy->isDead() == 0) {
-                this->mEnemy->dispatchItemLoad(0x3);
+                this->mEnemy->setActorStatus(0x3);
             }
         } else {
             this->mInputFlags |= 0x8;
         }
     } else if (this->mEnemy->checkObjFlags(0x100) != 0) {
-        if (this->mEnemy->mActorFlags & 0x08000000) {
+        if (this->mEnemy->mActorFlags & cf::CActorParam::ACTOR_FLAG_OUT_OF_BATTLE) {
             this->mEnemy->clearObjFlags(0x100);
         } else if (this->mEnemy->isDead() == 0) {
             this->mInputFlags |= 0x4;
@@ -105,7 +105,7 @@ void cf::CtrlEnemy::decideAction() {
             }
         }
         if (gmGameFlags & GAME_FLAG_PC_CTRL_OFF) {
-            if (cf::CfGameManager::isSceneReadyForInput() == 0) {
+            if (cf::CfGameManager::isFadeInDone() == 0) {
                 kept = 0;
             }
         }
@@ -131,8 +131,8 @@ void cf::CtrlEnemy::decideAction() {
     }
 
     if (this->mEnemy->hasActorStatus(0x4000)
-            || this->mEnemy->isStatusActive(0x6) != 0
-            || this->mEnemy->isStatusActive(0xcd) != 0) {
+            || this->mEnemy->isStatusActive(cf::BATTLE_STATUS_BIND) != 0
+            || this->mEnemy->isStatusActive(cf::BATTLE_STATUS_NO_MOVE) != 0) {
         this->mMoveRate = 0.0f;
     }
 

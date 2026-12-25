@@ -75,7 +75,7 @@ static s16 resolveOrderVoice(cf::CfObjectActor*& playHandle) {
     if (cfg == NULL) {
         return -1;
     }
-    cf::CfObjectActor* h = findIdleVoiceById(cfg->subStateIndex);
+    cf::CfObjectActor* h = findLivingMember(cfg->subStateIndex);
     if (h == NULL) {
         return -1;
     }

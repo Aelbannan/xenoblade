@@ -119,7 +119,7 @@ CQuestWindow::CQuestWindow(CScn* scn, u32 id, u32 flag)
     mRewardItemCount = 0;
 
     gQuestWindowRefCount = gQuestWindowRefCount + 1;
-    cf::CfGameManager::setPresentationFlag(true);
+    cf::CfGameManager::setTimeStop(true);
     pushMenuDepth();
     mSavedPadFlags = cf::CfGameManager::getEnabledInputFlags();
 
@@ -187,7 +187,7 @@ void CQuestWindow::Term() {
     popMenuDepth();
     if (CMenuGetItemMulti::isActive() == 0) {
         if (getMenuDepth() == 0) {
-            cf::CfGameManager::setPresentationFlag(false);
+            cf::CfGameManager::setTimeStop(false);
         }
         CUICfManager::startMapSelectWait();
     }
@@ -209,7 +209,7 @@ void CQuestWindow::updateWindow() {
     if (isMenuEnabled() == 0) return;
     switch (mWindowState) {
     case QUEST_WINDOW_STATE_INIT:
-        cf::CfGameManager::setPresentationFlag(true);
+        cf::CfGameManager::setTimeStop(true);
         mWindowState = QUEST_WINDOW_STATE_OPEN_ANIM;
         mCursor.SetVisible(0);
         placeQuestCursor();
@@ -449,7 +449,7 @@ void CQuestWindow::close() {
         for (int i = 1; i <= 8; i++) {
             cf::CtrlObjectParamEntry* obj = cf::CtrlObjectParamWork::getCharEntry((u16)i);
             if (cf::CfGameManager::isCharJoined(i) != 0 ||
-                (i == 4 && obj->getCurrentRowKey() != 0)) {
+                (i == 4 && obj->getWeaponType() != 0)) {
                 int v = 0x64;
                 obj->mStatusTable.ApplyBonusPercent(0x89, v);
                 obj->gainExpApSp(ml::math::round((f32)(mRewardExp * v) * 0.01f), 0, 0);

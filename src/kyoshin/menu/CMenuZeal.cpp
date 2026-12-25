@@ -134,7 +134,7 @@ void CMenuZeal::Move() {
         return;
     if (isMenuEnabled() == 0)
         return;
-    if (cf::CfGameManager::isSceneLoading())
+    if (cf::CfGameManager::isSceneStopped())
         return;
 
     if (mEffectTimer) {

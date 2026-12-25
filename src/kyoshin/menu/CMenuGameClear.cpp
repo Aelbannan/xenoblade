@@ -45,7 +45,7 @@ CMenuGameClear::~CMenuGameClear() {}
 // the ability points and passive skill points of character 8.
 void CMenuGameClear::Init() {
     CTaskGame::deleteLoad();
-    cf::CfGameManager::setPresentationFlag(1);
+    cf::CfGameManager::setTimeStop(1);
     cf::CfGameManager::enablePadFlags(-1, true);
     setGameFlag(FLAG_GAME_CLEAR, 1);
     cf::CtrlObjectParamWork::clearItemBits();
@@ -70,7 +70,7 @@ void CMenuGameClear::Init() {
     }
 
     cf::CtrlObjectParamEntry* entry3 = cf::CtrlObjectParamWork::getCharEntry(cf::CHARA_FIORA);
-    u8 row = entry3->getCurrentRowKey();
+    u8 row = entry3->getWeaponType();
     u8 keys[4] = {37, 38, 39, 40};
     u8 k;
     cf::CtrlObjectParamArtsRow* artsRow = &entry3->artsTable.rows[row];
@@ -118,7 +118,7 @@ void CMenuGameClear::Term() {
     sInstance = nullptr;
 
     cf::CfGameManager::enablePadFlags(-1, false);
-    cf::CfGameManager::setPresentationFlag(0);
+    cf::CfGameManager::setTimeStop(0);
 }
 
 // Confirm stroke of the current pad (A on the Wii remote, a on the classic controller).
@@ -145,7 +145,7 @@ void CMenuGameClear::Move() {
             mSysWin.setKindContent(titleText, NULL);
             mSysWin.setTwoTextValues(yesText, noText);
             mSysWin.applyKind(0);
-            mSysWin.openPhase1();
+            mSysWin.open();
             mAnswer = 0;
             mState = CMenuGameClear::GAME_CLEAR_START_ASK_OPENING;
         }
@@ -177,7 +177,7 @@ void CMenuGameClear::Move() {
                 mSysWin.setKindContent(titleText, NULL);
                 mSysWin.setTwoTextValues(yesText, noText);
                 mSysWin.applyKind(0);
-                mSysWin.openPhase1();
+                mSysWin.open();
                 mAnswer = 1;
                 mState = CMenuGameClear::GAME_CLEAR_END_ASK_OPENING;
             }
@@ -195,7 +195,7 @@ void CMenuGameClear::Move() {
             mSysWin.setKindContent(titleText, NULL);
             mSysWin.setTwoTextValues(yesText, noText);
             mSysWin.applyKind(0);
-            mSysWin.openPhase1();
+            mSysWin.open();
             mAnswer = 1;
             mState = CMenuGameClear::GAME_CLEAR_END_ASK_OPENING;
         } else {
@@ -203,7 +203,7 @@ void CMenuGameClear::Move() {
             char* text = BdatTouchStringCell("MNU_sysmes", "name", 107);
             mSysWin.setKindContent(text, NULL);
             mSysWin.applyKind(1);
-            mSysWin.openPhase1();
+            mSysWin.open();
             mState = CMenuGameClear::GAME_CLEAR_ITEM2_MESSAGE_OPENING;
         }
         break;
@@ -228,7 +228,7 @@ void CMenuGameClear::Move() {
                 mSysWin.setKindContent(titleText, NULL);
                 mSysWin.setTwoTextValues(yesText, noText);
                 mSysWin.applyKind(0);
-                mSysWin.openPhase1();
+                mSysWin.open();
                 mAnswer = 0;
                 mState = CMenuGameClear::GAME_CLEAR_START_ASK_OPENING;
                 // Put back the item block and character entries saved by Init.
@@ -251,7 +251,7 @@ void CMenuGameClear::Move() {
     case CMenuGameClear::GAME_CLEAR_ITEM2_MESSAGE:
         if (isConfirmPressed()) {
             mState = CMenuGameClear::GAME_CLEAR_ITEM2_MESSAGE_CLOSING;
-            mSysWin.advancePhase3();
+            mSysWin.close();
             playUISound(3);
         }
         break;
@@ -267,7 +267,7 @@ void CMenuGameClear::Move() {
             char* text = BdatTouchStringCell("MNU_sysmes", "name", 108);
             mSysWin.setKindContent(text, NULL);
             mSysWin.applyKind(1);
-            mSysWin.openPhase1();
+            mSysWin.open();
             mState = CMenuGameClear::GAME_CLEAR_ITEM4_MESSAGE_OPENING;
         }
         break;
@@ -279,7 +279,7 @@ void CMenuGameClear::Move() {
     case CMenuGameClear::GAME_CLEAR_ITEM4_MESSAGE:
         if (isConfirmPressed()) {
             mState = CMenuGameClear::GAME_CLEAR_ITEM4_MESSAGE_CLOSING;
-            mSysWin.advancePhase3();
+            mSysWin.close();
             playUISound(3);
         }
         break;
@@ -295,7 +295,7 @@ void CMenuGameClear::Move() {
             char* text = BdatTouchStringCell("MNU_sysmes", "name", 109);
             mSysWin.setKindContent(text, NULL);
             mSysWin.applyKind(1);
-            mSysWin.openPhase1();
+            mSysWin.open();
             mState = CMenuGameClear::GAME_CLEAR_ITEM5_MESSAGE_OPENING;
         }
         break;
@@ -307,7 +307,7 @@ void CMenuGameClear::Move() {
     case CMenuGameClear::GAME_CLEAR_ITEM5_MESSAGE:
         if (isConfirmPressed()) {
             mState = CMenuGameClear::GAME_CLEAR_ITEM5_MESSAGE_CLOSING;
-            mSysWin.advancePhase3();
+            mSysWin.close();
             playUISound(3);
         }
         break;
@@ -323,7 +323,7 @@ void CMenuGameClear::Move() {
             char* text = BdatTouchStringCell("MNU_sysmes", "name", 110);
             mSysWin.setKindContent(text, NULL);
             mSysWin.applyKind(1);
-            mSysWin.openPhase1();
+            mSysWin.open();
             mState = CMenuGameClear::GAME_CLEAR_ITEM6_MESSAGE_OPENING;
         }
         break;
@@ -335,7 +335,7 @@ void CMenuGameClear::Move() {
     case CMenuGameClear::GAME_CLEAR_ITEM6_MESSAGE:
         if (isConfirmPressed()) {
             mState = CMenuGameClear::GAME_CLEAR_ITEM6_MESSAGE_CLOSING;
-            mSysWin.advancePhase3();
+            mSysWin.close();
             playUISound(3);
         }
         break;
@@ -351,7 +351,7 @@ void CMenuGameClear::Move() {
             char* text = BdatTouchStringCell("MNU_sysmes", "name", 111);
             mSysWin.setKindContent(text, NULL);
             mSysWin.applyKind(1);
-            mSysWin.openPhase1();
+            mSysWin.open();
             mState = CMenuGameClear::GAME_CLEAR_ITEM7_MESSAGE_OPENING;
         }
         break;
@@ -363,7 +363,7 @@ void CMenuGameClear::Move() {
     case CMenuGameClear::GAME_CLEAR_ITEM7_MESSAGE:
         if (isConfirmPressed()) {
             mState = CMenuGameClear::GAME_CLEAR_ITEM7_MESSAGE_CLOSING;
-            mSysWin.advancePhase3();
+            mSysWin.close();
             playUISound(3);
         }
         break;
@@ -379,7 +379,7 @@ void CMenuGameClear::Move() {
             char* text = BdatTouchStringCell("MNU_sysmes", "name", 112);
             mSysWin.setKindContent(text, NULL);
             mSysWin.applyKind(1);
-            mSysWin.openPhase1();
+            mSysWin.open();
             mState = CMenuGameClear::GAME_CLEAR_ITEM8_MESSAGE_OPENING;
         }
         break;
@@ -391,7 +391,7 @@ void CMenuGameClear::Move() {
     case CMenuGameClear::GAME_CLEAR_ITEM8_MESSAGE:
         if (isConfirmPressed()) {
             mState = CMenuGameClear::GAME_CLEAR_ITEM8_MESSAGE_CLOSING;
-            mSysWin.advancePhase3();
+            mSysWin.close();
             playUISound(3);
         }
         break;
@@ -407,7 +407,7 @@ void CMenuGameClear::Move() {
             char* text = BdatTouchStringCell("MNU_sysmes", "name", 113);
             mSysWin.setKindContent(text, NULL);
             mSysWin.applyKind(1);
-            mSysWin.openPhase1();
+            mSysWin.open();
             mState = CMenuGameClear::GAME_CLEAR_ITEM11_MESSAGE_OPENING;
         }
         break;
@@ -419,7 +419,7 @@ void CMenuGameClear::Move() {
     case CMenuGameClear::GAME_CLEAR_ITEM11_MESSAGE:
         if (isConfirmPressed()) {
             mState = CMenuGameClear::GAME_CLEAR_ITEM11_MESSAGE_CLOSING;
-            mSysWin.advancePhase3();
+            mSysWin.close();
             playUISound(3);
         }
         break;
@@ -435,7 +435,7 @@ void CMenuGameClear::Move() {
             char* text = BdatTouchStringCell("MNU_sysmes", "name", 114);
             mSysWin.setKindContent(text, NULL);
             mSysWin.applyKind(1);
-            mSysWin.openPhase1();
+            mSysWin.open();
             mState = CMenuGameClear::GAME_CLEAR_SAVE_MESSAGE_OPENING;
             CItemBlock::rebuildTables();
             CItemBlock::clearSlotCount();
@@ -449,7 +449,7 @@ void CMenuGameClear::Move() {
     case CMenuGameClear::GAME_CLEAR_SAVE_MESSAGE:
         if (isConfirmPressed()) {
             mState = CMenuGameClear::GAME_CLEAR_SAVE_MESSAGE_CLOSING;
-            mSysWin.advancePhase3();
+            mSysWin.close();
             playUISound(3);
         }
         break;
@@ -468,7 +468,7 @@ void CMenuGameClear::Move() {
             mSysWin.setKindContent(titleText, NULL);
             mSysWin.setTwoTextValues(yesText, noText);
             mSysWin.applyKind(0);
-            mSysWin.openPhase1();
+            mSysWin.open();
             mAnswer = 1;
             mState = CMenuGameClear::GAME_CLEAR_END_ASK_OPENING;
         }
@@ -538,7 +538,7 @@ void CMenuGameClear::confirmInput() {
 
     if (dirBit != 0) {
         mState = GAME_CLEAR_START_ASK_CLOSING;
-        mSysWin.advancePhase3();
+        mSysWin.close();
         mCursor.SetVisible(0);
         playUISound(3);
     } else if (up != 0) {
@@ -578,7 +578,7 @@ void CMenuGameClear::cancelInput() {
 
     if (dirBit != 0) {
         mState = GAME_CLEAR_END_ASK_CLOSING;
-        mSysWin.advancePhase3();
+        mSysWin.close();
         mCursor.SetVisible(0);
         playUISound(3);
     } else if (up != 0) {

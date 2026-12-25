@@ -32,7 +32,7 @@ void cf::CfObjectImplNpc::initFields()
         const char* name = formatResToken((u32)mDriver->mResToken)->c_str();
         for (u32 i = 0; i < 10; i++) {
             if (strstr(name, NpcResNames[i]) != 0) {
-                toggleObjectMask8(0x400, true);
+                setObjectFlags(0x400, true);
                 mTalkIndex = (s16)i;
                 break;
             }
@@ -45,7 +45,7 @@ void cf::CfObjectImplNpc::initFields()
 void cf::CfObjectImplNpc::updateState()
 {
     if (mDriver != 0) {
-        noopDC();
+        updateTalkWindow();
         if (mDriver->mModelData != 0) {
             if (mTalkIndex >= 0) {
                 mDriver->mModel->setMouthScale(sNpcTalkValues[mTalkIndex]);
@@ -57,7 +57,7 @@ void cf::CfObjectImplNpc::updateState()
     }
 }
 
-void cf::CfObjectImplNpc::noopDC() {}
+void cf::CfObjectImplNpc::updateTalkWindow() {}
 
 // After the base dispatch, the entry-2 / param-8 NPC notifies its event
 // object with "core" once scenario 0x167 is reached.
@@ -80,7 +80,7 @@ cf::CfObjectImplNpc::~CfObjectImplNpc() {}
 
 cf::CCharEffect* cf::CfObjectImplNpc::getCharEffect() { return &mEffect; }
 
-void cf::CfObjectImplNpc::pushEventId() {}
+void cf::CfObjectImplNpc::addModelCallback() {}
 
 void cf::CfObjectImplNpc::resetFull() {}
 

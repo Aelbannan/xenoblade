@@ -58,7 +58,7 @@ cf::CfResPcImpl::~CfResPcImpl() {
 
 int cf::CfResPcImpl::isReady() const
 {
-    return (unsigned int)mState >= 3;
+    return (unsigned int)mState >= STATE_READY;
 }
 
 // Playable characters.
@@ -128,7 +128,7 @@ void cf::CfResPcImpl::loadPcState(int keepPartIds) {
     mObject->mWeaponIds[0] = buf.mRightWeapon;
     mObject->mWeaponIds[1] = buf.mLeftWeapon;
     mObject->mLoadFlags |= cf::CfObject::LOAD_REQUEST;
-    mState = 0;
+    mState = STATE_REQUEST;
     mReloadDelay = 3;
     mObject->mLoadFlags |= cf::CfObject::LOAD_REQUEST;
 }
@@ -226,7 +226,7 @@ int cf::CfResPcImpl::requestResourceByBits(u32 token, u32 part) {
         } else if ((int)part == 5) {
             mObject->mLoadFlags |= 0x200;
         }
-        mState = 1;
+        mState = STATE_LOAD_MODEL;
     }
     return ok;
 }
@@ -251,7 +251,7 @@ int cf::CfResPcImpl::requestMotion(int id) {
     if (ok) {
         setResId(0, id);
         mObject->mLoadFlags |= cf::CfObject::LOAD_MOTION;
-        mState = 1;
+        mState = STATE_LOAD_MODEL;
     }
     return ok;
 }
@@ -270,8 +270,8 @@ int cf::CfResPcImpl::requestWeaponMotion(int id) {
     bool ok = ret != 0;
     if (ok) {
         mObject->mLoadFlags |= cf::CfObject::LOAD_WEAPON_MOTION;
-        if ((u32)mState > 1) {
-            mState = 2;
+        if ((u32)mState > STATE_LOAD_MODEL) {
+            mState = STATE_LOAD_WEAPON;
         }
     }
     return ok;
@@ -296,8 +296,8 @@ int cf::CfResPcImpl::requestWeapon(u32 id, u32 hand) {
         } else {
             mObject->mLoadFlags |= cf::CfObject::LOAD_WEAPON0;
         }
-        if (mState > 1) {
-            mState = 2;
+        if (mState > STATE_LOAD_MODEL) {
+            mState = STATE_LOAD_WEAPON;
         }
     } else if (id == 0) {
         ok = 1;
@@ -363,7 +363,7 @@ void cf::CfResPcImpl::setSuspended(int suspended) {
         mWeaponMotionEntryIndex = -1;
         mObject->mLoadFlags &= 0xFFD88C0C;
         mObject->mLoadFlags |= 0x4;
-        mState = 0;
+        mState = STATE_REQUEST;
         mReloadDelay = 3;
         if (mSharedSlot >= 0) {
             CfRes::decTblRefByIdx(mSharedSlot);
@@ -395,7 +395,7 @@ inline void cf::CfResPcImpl::requestWeaponSound(u32 token) {
     if (token != 0 && mEntryIndex >= 0) {
         if (CfRes::tryResolveByBits(mEntryIndex, token, 3) != 0) {
             mObject->mLoadFlags |= cf::CfObject::LOAD_SOUND;
-            mState = 1;
+            mState = STATE_LOAD_MODEL;
         }
     }
 }
@@ -600,7 +600,7 @@ void cf::CfResPcImpl::advance() {
     int v = getResId(0);
     if (b->mResId != (u32)v) {
         mObject->mLoadFlags &= 0xFFD88C0F;
-        mState = 0;
+        mState = STATE_REQUEST;
         // Log the mismatching resource handle through the format string.
         ml::FixStr<128> msg(true);
         int v1 = getResId(0);
@@ -610,7 +610,7 @@ void cf::CfResPcImpl::advance() {
     }
     if (mObject->getLoadFlags(0x2)) {
         mObject->mLoadFlags &= 0xFFD88C0E;
-        mState = 0;
+        mState = STATE_REQUEST;
         return;
     }
     int flag = 0;
@@ -633,7 +633,7 @@ void cf::CfResPcImpl::advance() {
         if (mObject->mLoadFlags & cf::CfObject::LOAD_MODEL) {
             if (getResId(i) != 0) {
                 ResInfoEntry* e = &a[i];
-                if (e->mInfo->isInUse(e) == 0) {
+                if (e->mInfo->isLoaded(e) == 0) {
                     ok = 0;
                     break;
                 }
@@ -641,17 +641,17 @@ void cf::CfResPcImpl::advance() {
         }
     }
     if (mObject->mLoadFlags & cf::CfObject::LOAD_MOTION) {
-        if (b->mInfo->isInUse(b) == 0) {
+        if (b->mInfo->isLoaded(b) == 0) {
             ok = 0;
         }
     }
     if (mObject->mLoadFlags & cf::CfObject::LOAD_BATTLE_MOTION) {
-        if (f->mInfo->isInUse(f) == 0) {
+        if (f->mInfo->isLoaded(f) == 0) {
             ok = 0;
         }
     }
     if (mObject->mLoadFlags & cf::CfObject::LOAD_EFFECT) {
-        if (c->mInfo->isInUse(c) == 0) {
+        if (c->mInfo->isLoaded(c) == 0) {
             ok = 0;
         }
     }
@@ -770,7 +770,7 @@ void cf::CfResPcImpl::cancelRequests() {
         motion->mInfo->cancelPendingRead(motion);
     }
     mObject->mLoadFlags &= 0xFFD88C0F;
-    mState = 0;
+    mState = STATE_REQUEST;
 }
 
 // State 2: build the weapon models and attach them to the character, then load
@@ -808,15 +808,15 @@ void cf::CfResPcImpl::open() {
         {0.1f, 0.9f},
     };
     if ((mObject->mLoadFlags & (cf::CfObject::LOAD_WEAPON0 | cf::CfObject::LOAD_WEAPON1)) &&
-        entry_d->mInfo->isInUse(entry_d) == 0) {
+        entry_d->mInfo->isLoaded(entry_d) == 0) {
         ok = 0;
     }
     if ((mObject->mLoadFlags & cf::CfObject::LOAD_WEAPON_MOTION) &&
-        entry_e->mInfo->isInUse(entry_e) == 0) {
+        entry_e->mInfo->isLoaded(entry_e) == 0) {
         ok = 0;
     }
     if ((mObject->mLoadFlags & cf::CfObject::LOAD_SOUND) &&
-        entry_c->mInfo->isInUse(entry_c) == 0) {
+        entry_c->mInfo->isLoaded(entry_c) == 0) {
         ok = 0;
     }
     if (ok != 0) {
@@ -893,7 +893,7 @@ void cf::CfResPcImpl::open() {
         }
         mtl::MemManager::setMemInitFlag(true);
         if (mObject->mImpl != 0) {
-            mObject->mImpl->pushEventId();
+            mObject->mImpl->addModelCallback();
         }
     }
 }
@@ -919,7 +919,7 @@ void cf::CfResPcImpl::reloadStateMachine() {
         mWeaponMotionEntryIndex = -1;
         parent->releaseModelAndMotion();
         mObject->mLoadFlags &= 0xFFD88C0D;
-        mState = 0;
+        mState = STATE_REQUEST;
     }
 }
 
@@ -932,7 +932,7 @@ void cf::CfResPcImpl::update()
         &cf::CfResPcImpl::open,
         &cf::CfResPcImpl::reloadStateMachine,
     };
-    if (mEntryIndex >= 0 && mState < 4) {
+    if (mEntryIndex >= 0 && mState < STATE_COUNT) {
         (this->*table[mState])();
     }
 }

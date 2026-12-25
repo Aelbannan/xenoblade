@@ -18,7 +18,7 @@ int CHelp_LearnArts::isTriggered() {
     int counter;
     int j;
 
-    if (cf::CfGameManager::isSceneLoading()) {
+    if (cf::CfGameManager::isSceneStopped()) {
         return false;
     }
     if (cf::CHelpManager::sInstance->mLearnedArts == 0) {

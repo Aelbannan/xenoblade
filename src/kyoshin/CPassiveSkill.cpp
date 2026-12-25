@@ -1240,7 +1240,7 @@ void UI::CPassiveSkillLine::decCharIdx() {
 }
 
 // Moves the cursor by one slot; in the system window it moves between the two answers.
-void UI::CPassiveSkillLine::cursorDown() {
+void UI::CPassiveSkillLine::moveUp() {
     if (mpSysWin != 0 && mpSysWin->isOpened() != 0) {
         if (mpSysWin->isIdle() != 0) {
             mSysWinChoice--;
@@ -1275,8 +1275,8 @@ void UI::CPassiveSkillLine::cursorDown() {
     playUISound(1);
 }
 
-// The same as cursorDown in the other direction.
-void UI::CPassiveSkillLine::cursorUp() {
+// The same as moveUp in the other direction.
+void UI::CPassiveSkillLine::moveDown() {
     if (mpSysWin != 0 && mpSysWin->isOpened() != 0) {
         if (mpSysWin->isIdle() != 0) {
             mSysWinChoice++;
@@ -1313,7 +1313,7 @@ void UI::CPassiveSkillLine::cursorUp() {
 
 // Moves the cursor to the next row. The order is not that of the row numbers; rows that are locked or have no friend
 // are skipped.
-void UI::CPassiveSkillLine::cursorRight() {
+void UI::CPassiveSkillLine::moveLeft() {
     if (mpSysWin != 0 && mpSysWin->isOpened() != 0) {
         return;
     }
@@ -1416,8 +1416,8 @@ void UI::CPassiveSkillLine::cursorRight() {
     playUISound(1);
 }
 
-// The same as cursorRight in the other direction.
-void UI::CPassiveSkillLine::cursorLeft() {
+// The same as moveLeft in the other direction.
+void UI::CPassiveSkillLine::moveRight() {
     if (mpSysWin != 0 && mpSysWin->isOpened() != 0) {
         return;
     }
@@ -1521,7 +1521,7 @@ void UI::CPassiveSkillLine::cursorLeft() {
 }
 
 // Goes between the own page and the friend page.
-void UI::CPassiveSkillLine::closeDispatch() {
+void UI::CPassiveSkillLine::switchPage() {
     if (mpSysWin != 0 && mpSysWin->isOpened() != 0) {
         return;
     }
@@ -1593,7 +1593,7 @@ void UI::CPassiveSkillLine::handleInput() {
                 playUISound(6);
             }
             mCur.SetVisible(0);
-            mpSysWin->advancePhase3();
+            mpSysWin->close();
         }
     } else if (mState == PASSIVE_SKILL_STATE_OPENED) {
         u8 ch = getPartyPcId(mPartyIndex);
@@ -1636,7 +1636,7 @@ void UI::CPassiveSkillLine::handleInput() {
                     mpSysWin->setKindContent(message, 0);
                     mpSysWin->setTwoTextValues(yes, no);
                     mpSysWin->applyKind(0);
-                    mpSysWin->openPhase1();
+                    mpSysWin->open();
                     mCur.SetVisible(0);
                     playUISound(3);
                 } else if (skill == 0x84) {
@@ -1649,7 +1649,7 @@ void UI::CPassiveSkillLine::handleInput() {
                     mpSysWin->setKindContent(message, 0);
                     mpSysWin->setTwoTextValues(yes, no);
                     mpSysWin->applyKind(0);
-                    mpSysWin->openPhase1();
+                    mpSysWin->open();
                     mCur.SetVisible(0);
                     playUISound(3);
                 } else {
@@ -1682,7 +1682,7 @@ void UI::CPassiveSkillLine::learnedClose() {
         if (mpSysWin->isIdle() != 0) {
             playUISound(6);
             mCur.SetVisible(0);
-            mpSysWin->advancePhase3();
+            mpSysWin->close();
         }
     } else {
         if (mState == PASSIVE_SKILL_STATE_CHOICE) {
@@ -1731,7 +1731,7 @@ void UI::CPassiveSkillLine::confirmAcquire() {
                     mpSysWin->setKindContent(msgA, 0);
                     mpSysWin->setTwoTextValues(msgB, msgC);
                     mpSysWin->applyKind(0);
-                    mpSysWin->openPhase1();
+                    mpSysWin->open();
                     mCur.SetVisible(0);
                 } else if (skill == 0x84 && countSkillId(skill) <= 1) {
                     mState = PASSIVE_SKILL_STATE_CONFIRM;
@@ -1743,7 +1743,7 @@ void UI::CPassiveSkillLine::confirmAcquire() {
                     mpSysWin->setKindContent(msgA, 0);
                     mpSysWin->setTwoTextValues(msgB, msgC);
                     mpSysWin->applyKind(0);
-                    mpSysWin->openPhase1();
+                    mpSysWin->open();
                     mCur.SetVisible(0);
                 } else {
                     mLostArmorSkill = 0;
@@ -1783,7 +1783,7 @@ void UI::CPassiveSkillLine::syswinAdvance() {
     }
     playUISound(6);
     mCur.SetVisible(0);
-    mpSysWin->advancePhase3();
+    mpSysWin->close();
 }
 
 void UI::CPassiveSkillLine::stepOpen() {
@@ -3111,33 +3111,33 @@ void UI::CPassiveSkill::close() {
         playUISound(6);
     }
 }
-void UI::CPassiveSkill::confirm() {
+void UI::CPassiveSkill::cancel() {
     // Cancel button: leaves the choice, or closes the system window.
     if (mLine.mState == UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_CHOICE) {
         mLine.learnedClose();
     } else if (mSysWin.isOpened() != 0) {
         mLine.syswinAdvance();
     } else {
-        mLine.closeDispatch();
+        mLine.switchPage();
     }
 }
 
 void UI::CPassiveSkill::handleInput() {
     mLine.handleInput(); }
-void UI::CPassiveSkill::cursorDown() {
-    mLine.cursorDown(); }
-void UI::CPassiveSkill::cursorUp() {
-    mLine.cursorUp(); }
-void UI::CPassiveSkill::cursorRight() {
-    mLine.cursorRight(); }
-void UI::CPassiveSkill::cursorLeft() {
-    mLine.cursorLeft(); }
+void UI::CPassiveSkill::moveUp() {
+    mLine.moveUp(); }
+void UI::CPassiveSkill::moveDown() {
+    mLine.moveDown(); }
+void UI::CPassiveSkill::moveLeft() {
+    mLine.moveLeft(); }
+void UI::CPassiveSkill::moveRight() {
+    mLine.moveRight(); }
 void UI::CPassiveSkill::incCharIdx() {
     mLine.incCharIdx(); }
 void UI::CPassiveSkill::decCharIdx() {
     mLine.decCharIdx(); }
-void UI::CPassiveSkill::closeDispatch() {
-    mLine.closeDispatch(); }
+void UI::CPassiveSkill::switchPage() {
+    mLine.switchPage(); }
 
 // Number of the button help for the current page. It depends on tutorial flag 0x33, on the page and on whether there
 // is more than one party member; 0 while the system window is open, 0x5F while the arrows are shown.

@@ -54,9 +54,9 @@ int cf::CfObjectEne::initialize(CfObjectImpl* impl) {
     CfObjectModel::initialize(impl);
     setVisible(1);
     setShadowVisible(1);
-    dispatchItemLoad(0x100000);
-    dispatchItemLoad(0x08000000);
-    dispatchItemLoad(0x10000000);
+    setActorStatus(0x100000);
+    setActorStatus(0x08000000);
+    setActorStatus(0x10000000);
     setColiEnabled(1);
     CColiNode* coli = &mColi;
     coli->setBodyColumn(0, 0.6f, 1.8f);
@@ -70,13 +70,13 @@ int cf::CfObjectEne::initialize(CfObjectImpl* impl) {
 void cf::CfObjectEne::update() {
     if (hasActorStatus(0x803) == 0 &&
         hasActorStatus(0xE) == 0) {
-        if (isStatusActive(0x35) == 0) {
-            enterStatusId(0x35);
+        if (isStatusActive(cf::BATTLE_STATUS_NATURAL_RECOVERY) == 0) {
+            enterStatusId(cf::BATTLE_STATUS_NATURAL_RECOVERY);
         }
     } else {
         applyDamageFloor();
-        if (isStatusActive(0x35) != 0) {
-            clearStatusId(0x35);
+        if (isStatusActive(cf::BATTLE_STATUS_NATURAL_RECOVERY) != 0) {
+            clearStatusId(cf::BATTLE_STATUS_NATURAL_RECOVERY);
         }
     }
     // Loaded in front of the call of getMoveSpeedRate.
@@ -85,7 +85,7 @@ void cf::CfObjectEne::update() {
     f32 t = sceneTimeSrc->getFrameDelta();
     f32 f = t * sub;
     updateTick(1, f);
-    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_TALK_EVENT) != 0 &&
+    if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_TALK_EVENT) != 0 &&
         hasActorStatus(0x1) == 0) {
         CScnItemModelNw4r* p = this->mModel;
         if (p != 0)
@@ -120,7 +120,7 @@ void cf::CfObjectEne::loadRow() {
         int runSpeed = getBdatStringColumnValue(bdat, "run_speed", this->mDataIndex).b;
         setRunSpeed(runSpeed);
         setMoveSpeedRate(1.0f);
-        if (moveSpeed == 0 || runSpeed == 0) this->mActorFlags |= 0x1000;
+        if (moveSpeed == 0 || runSpeed == 0) this->mActorFlags |= cf::CActorParam::ACTOR_FLAG_IMMOBILE;
     }
     this->setDetects(getBdatStringColumnValue(bdat, "detects", this->mDataIndex).b);
     this->setAssist(getBdatStringColumnValue(bdat, "assist", this->mDataIndex).b != 0);
@@ -222,7 +222,7 @@ void cf::CfObjectEne::loadRow() {
         this->mSpikeStateVal = getBdatStringColumnValue(bdat, "spike_state_val", this->mDataIndex).b;
         if (kind == 2) this->mSpikeElem = this->mSpikeElem + 5;
         if (kind == 3) this->mSpikeElem = this->mSpikeElem + 10;
-        if (!(this->mActorFlags & 0x40000)) {
+        if (!(this->mActorFlags & cf::CActorParam::ACTOR_FLAG_SPIKES)) {
             cf::CBattleStateEntry spike;
             std::memset(&spike, 0, sizeof(spike));
             spike.mGiverId = this->mObjectId;
@@ -233,8 +233,8 @@ void cf::CfObjectEne::loadRow() {
             spike.mValue3 = mSpikeState;
             spike.mMaxValue = mSpikeStateVal;
             spike.mTimeLeft = 0.0f;
-            spike.mSource = 0x2000;
-            spike.mFlags = 1;
+            spike.mSource = cf::CBattleStateEntry::SOURCE_GEM;
+            spike.mFlags = cf::CBattleStateEntry::FLAG_NO_TIME_LIMIT;
             enterStatusEntry(&spike);
         }
     }
@@ -476,7 +476,7 @@ void cf::CfObjectEne::applyDamageFloor() {
     if (cf::CBattleManager::getInstance()->mChain.isBattleType() != 0) return;
     if (cf::CBattleManager::getInstance()->mSuddenCommu.isStateActive() != 0) return;
     cf::CBattleManager* bm3 = cf::CBattleManager::getInstance();
-    if (bm3->mChainState.mState != 0) return;
+    if (bm3->mChainState.mState != cf::CChainState::STATE_IDLE) return;
     s32 key = mTarget[0]->mDamageFloorAttr;
     int channel = gmMapId * 100 + gmAreaId;
     CBdat::getInstance();

@@ -66,7 +66,7 @@ void CMenuLandTelop::Move() {
     case TELOP_MODE_SYSWIN: {
         // Any blocking screen active: park the banner timer and leave.
         int blocked;
-        if (cf::CfGameManager::isSceneLoading()) {
+        if (cf::CfGameManager::isSceneStopped()) {
             blocked = 1;
         } else if (CMenuPTChangeNotice::isCreated()) {
             blocked = 1;
@@ -169,7 +169,7 @@ void CMenuLandTelop::Move() {
         break;
     }
     case TELOP_MODE_SIDEINFO: {
-        if (cf::CfGameManager::isSceneLoading()) return;
+        if (cf::CfGameManager::isSceneStopped()) return;
         switch (mState) {
         case 0:
             if (mGetItemActive != 0) {
@@ -205,7 +205,7 @@ void CMenuLandTelop::cbRenderBefore(CScn*) {
     if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING)) return;
     if (isMenuEnabled() == 0) return;
     if (gmGameFlags & (GAME_MASK_BUSY | GAME_FLAG_EVENT | GAME_FLAG_VOICE_EVENT)) return;
-    if (cf::CfGameManager::isSceneLoading()) return;
+    if (cf::CfGameManager::isSceneStopped()) return;
     if (mBannerBlocked != 0) return;
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
@@ -246,7 +246,7 @@ int CMenuLandTelop::isIdle() {
     return 0;
 }
 
-void CMenuLandTelop::request() {
+void CMenuLandTelop::requestClose() {
     CMenuLandTelop* p = CMenuLandTelop::sInstance;
     if (p != 0) {
         p->mRemoveRequest = 1;

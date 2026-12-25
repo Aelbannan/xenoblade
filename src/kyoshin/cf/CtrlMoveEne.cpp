@@ -141,8 +141,8 @@ void cf::CtrlMoveEne::dispatchMoveHook() {
 inline int cf::CtrlMoveEne::isDisabled() {
     CfObjectEne* obj = static_cast<CfObjectEne*>(mCtrl->mMoveObj);
     int disabled = 0;
-    if (obj->isStatusActive(6) != 0 || obj->isStatusActive(7) != 0 ||
-        obj->isStatusActive(12) != 0) {
+    if (obj->isStatusActive(cf::BATTLE_STATUS_BIND) != 0 || obj->isStatusActive(cf::BATTLE_STATUS_ACT_FAIL) != 0 ||
+        obj->isStatusActive(cf::BATTLE_STATUS_ARTS_SEAL) != 0) {
         disabled = 1;
     }
     return disabled;
@@ -377,7 +377,7 @@ void cf::CtrlMoveEne::UpdateBattleAI() {
                 mStateFlags &= ~0x04000000;
                 return;
             }
-            if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_VISION_EVENT) != 0) {
+            if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT) != 0) {
                 return;
             }
             if (cf::CBattleManager::getInstance()->mChain.isBattleType() != 0) {
@@ -570,7 +570,7 @@ void cf::CtrlMoveEne::UpdateBattleAI() {
         mStateFlags &= ~0x2000;
         cf::CfObjectEne* obj = static_cast<cf::CfObjectEne*>(mCtrl->mMoveObj);
         if (obj->checkObjFlags(0x200) == 0) {
-            obj->mActorFlags &= ~0x08000000;
+            obj->mActorFlags &= ~cf::CActorParam::ACTOR_FLAG_OUT_OF_BATTLE;
             mStateFlags &= ~0x1000;
         }
     }
@@ -1139,7 +1139,7 @@ void cf::CtrlMoveEne::startReturn(cf::CfObjectEne* obj, int flag) {
     } else {
         mStateFlags |= 0x2000;
     }
-    obj->mActorFlags |= 0x08000000;
+    obj->mActorFlags |= cf::CActorParam::ACTOR_FLAG_OUT_OF_BATTLE;
     obj->mColi.mFlags &= ~0x200u;
     static_cast<cf::CtrlAct*>(mCtrl)->stopAct();
     static_cast<cf::CtrlAct*>(mCtrl)->resetApproach();
@@ -1159,7 +1159,7 @@ inline void cf::CtrlMoveEne::finishReturn(cf::CfObjectEne* obj) {
     clearHate(obj);
     obj->setTargetId(0);
     if (obj->isDead() == 0) {
-        obj->dispatchItemLoad(3);
+        obj->setActorStatus(3);
     }
     mGiveUpTimer = 0.0f;
     if ((mMoveFlags & 0x8u) != 0 && mPartsMode != 0) {
@@ -1203,11 +1203,11 @@ int cf::CtrlMoveEne::updateReturn() {
             mGiveUpTimer += scene->getFrameDelta() * obj->getActSpeed();
             if (mGiveUpTimer >= 150.0f) {
                 mStateFlags &= ~0x22003800u;
-                obj->mActorFlags &= ~0x08000000u;
+                obj->mActorFlags &= ~cf::CActorParam::ACTOR_FLAG_OUT_OF_BATTLE;
                 clearHate(obj);
                 obj->setTargetId(0);
                 if (obj->isDead() == 0) {
-                    obj->dispatchItemLoad(3);
+                    obj->setActorStatus(3);
                 }
                 mGiveUpTimer = 0.0f;
                 clearNodeFlags();
@@ -1222,7 +1222,7 @@ int cf::CtrlMoveEne::updateReturn() {
                 mSpeedScaleSmoothed += 0.1f * (0.7f - mSpeedScaleSmoothed);
                 mStateFlags &= ~0x8000u;
                 obj->mColi.mLevel = 249;
-                obj->mActorFlags |= 0x08000000;
+                obj->mActorFlags |= cf::CActorParam::ACTOR_FLAG_OUT_OF_BATTLE;
                 ml::CVec3 dir(0.0f, 0.0f, 0.0f);
                 if (mStuckFrames++ >= 300 || (anim->mMoveFlags & 0x40000u) != 0) {
                     // Took too long, or lost the ground (flag 0x40000): jump to the goal.

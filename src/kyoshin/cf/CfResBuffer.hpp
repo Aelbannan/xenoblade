@@ -37,43 +37,43 @@ struct CfResBuffer {
     int cleanupMgrSlots();
     int dispatchSlotCleanup(u16 isEvent, u32 token, u32*, u32);
     int loadFileEventTable(u16 arg1, u32 token, u32*, u32);
-    int loadPlayerOrEvent2(u16 mapId, u32 areaId, u32* args, u32 count);
+    int loadMapTables(u16 mapId, u32 areaId, u32* args, u32 count);
     void refreshMapAreaEvents();
 
     // Command pump and the remaining handlers.
     int pumpCommands(u32* outFlag);
-    int gate8000Fwd(u16 p1, u32 p2, u32* p3, u32 p4);
-    int recoverFwd24(u16 p1, u32 p2, u32* p3, u32 p4);
-    int clearOrFwd25(u16 p1, u32 p2, u32* p3, u32 p4);
+    int waitEventScript(u16 p1, u32 p2, u32* p3, u32 p4);
+    int waitNearPop(u16 p1, u32 p2, u32* p3, u32 p4);
+    int enablePcCtrl(u16 p1, u32 p2, u32* p3, u32 p4);
     int partyRebuild(u16 p1, u32 p2, u32* p3, u32 p4);
-    int lookupResKeys(u16, u32 p2, u32* p3, u32);
+    int createObject(u16, u32 p2, u32* p3, u32);
     int partyMove(u16 a, u32 b, u32* c, u32 d);
-    int call82C48(u16, u32, u32*, u32);
+    int setFieldLeader(u16, u32, u32*, u32);
     int stub0060(u16, u32, u32*, u32);
     int stub0068(u16, u32, u32*, u32);
-    int fwdCmd6(u16 p1, u32 p2, u32* p3, u32 p4);
+    int waitFrames(u16 p1, u32 p2, u32* p3, u32 p4);
     int refreshUI(u16 a, u32 b, u32*, u32);
-    int fwd1FOrFlush(u16 p1, u32 p2, u32* p3, u32 p4);
-    int call86778(u16, u32, u32*, u32);
+    int releaseBattleUi(u16 p1, u32 p2, u32* p3, u32 p4);
+    int spawnLandmarks(u16, u32, u32*, u32);
     int fadeColor(u16 p1, u32 color, u32*, u32);
-    int callC0094(u16 b, u32, u32*, u32);
+    int stopSounds(u16 b, u32, u32*, u32);
     int stub027C(u16, u32, u32*, u32);
-    int setFlag8(u16, u32, u32*, u32);
-    int openMenu12(u16 p1, u32 p2, u32* p3, u32 p4);
-    int fwd13OrClear(u16 p1, u32 p2, u32* p3, u32 p4);
-    int fwd16IfItem(u16 p1, u32 p2, u32* p3, u32 p4);
-    int setPAnimMode(u16 p1, u32, u32*, u32);
-    int fwd18IfCam(u16 p1, u32 p2, u32* p3, u32 p4);
+    int restartBgm(u16, u32, u32*, u32);
+    int endEvent(u16 p1, u32 p2, u32* p3, u32 p4);
+    int endEventStarting(u16 p1, u32 p2, u32* p3, u32 p4);
+    int waitVoice(u16 p1, u32 p2, u32* p3, u32 p4);
+    int startLeaderAct(u16 p1, u32, u32*, u32);
+    int waitFade(u16 p1, u32 p2, u32* p3, u32 p4);
     int fadeSetup(u16, u32, u32*, u32);
-    int partyMenuDisp(u16 cmd, u32 a2, u32* a3, u32 a4);
-    int fwd1EIfBusy(u16 p1, u32 p2, u32* p3, u32 p4);
-    int clear80000(u16, u32, u32*, u32);
+    int finishGimmickJump(u16 cmd, u32 a2, u32* a3, u32 a4);
+    int waitNand(u16 p1, u32 p2, u32* p3, u32 p4);
+    int clearGimmickJump(u16, u32, u32*, u32);
     int flushUI(u16, u32, u32*, u32);
-    int cond338C8(u16, u32, u32*, u32);
-    int fwd1BIfLocal(u16 p1, u32 p2, u32* p3, u32 p4);
+    int openMiniMap(u16, u32, u32*, u32);
+    int waitResource(u16 p1, u32 p2, u32* p3, u32 p4);
     int fadeClear(u16, u32, u32*, u32);
     int loadMapBdat(u16 arg1, u32 token, u32*, u32);
-    int fwd28IfClear(u16 p1, u32 p2, u32* p3, u32 p4);
+    int waitMapBdat(u16 p1, u32 p2, u32* p3, u32 p4);
 
     u32 buffer[0x100]; // ring
     u32 mReadIndex;    // ring read index

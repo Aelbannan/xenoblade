@@ -11,16 +11,16 @@ cf::CVS_THREAD* playHpVoice(cf::CfObjectActor* handle);
 // HpVoice.cpp
 int getVoiceMemberId(cf::CfObjectActor* handle);
 int isVoiceMemberId(int iter);
-int collectIdleVoices(cf::CfObjectActor** out, int capacity, cf::CfObjectActor* exclude);
-int countIdleVoices(cf::CfObjectActor* exclude);
+int collectLivingMembers(cf::CfObjectActor** out, int capacity, cf::CfObjectActor* exclude);
+int countLivingMembers(cf::CfObjectActor* exclude);
 int isVoicePair26(cf::CfObjectActor* a, cf::CfObjectActor* b);
 int isVoicePair13(cf::CfObjectActor* a, cf::CfObjectActor* b);
 int checkVoiceHpBase(cf::CfObjectActor* handle);
 int checkVoicePairGate(cf::CfObjectActor* a, cf::CfObjectActor* b);
 int checkVoiceIdleGate(cf::CfObjectActor* handle);
 int isScenarioBelow94();
-cf::CfObjectActor* findIdleVoiceById(int match);
-cf::CfObjectActor* pickIdleVoice(cf::CfObjectActor* exclude);
+cf::CfObjectActor* findLivingMember(int match);
+cf::CfObjectActor* pickLivingMember(cf::CfObjectActor* exclude);
 
 // BmVoiceTable.cpp
 int findBattleVoiceA(cf::CfObjectActor* owner);

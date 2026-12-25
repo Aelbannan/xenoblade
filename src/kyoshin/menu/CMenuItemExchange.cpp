@@ -38,7 +38,7 @@ CMenuItemExchange::CMenuItemExchange(CScn* scene, u32 arg)
 CMenuItemExchange::~CMenuItemExchange() {}
 
 void CMenuItemExchange::Init() {
-    cf::CfGameManager::setPresentationFlag(1);
+    cf::CfGameManager::setTimeStop(1);
 
     mBgTex = CBgTex(0);
     mBgTex.load();
@@ -75,7 +75,7 @@ void CMenuItemExchange::Term() {
     mItemBoxLine.UnloadFiles();
     mItemBoxGrid.UnloadItemBox();
     sInstance = nullptr;
-    cf::CfGameManager::setPresentationFlag(0);
+    cf::CfGameManager::setTimeStop(0);
 }
 
 void CMenuItemExchange::Move() {
@@ -86,7 +86,7 @@ void CMenuItemExchange::Move() {
     case ITEM_EXCHANGE_PHASE_LOAD: Phase0Load(); break;
     case ITEM_EXCHANGE_PHASE_GATE_FROM_1: GateFrom1(); break;
     case ITEM_EXCHANGE_PHASE_IDLE: Phase2Idle(); break;
-    case ITEM_EXCHANGE_PHASE_GATE_FROM_3: GateFrom3(); break;
+    case ITEM_EXCHANGE_PHASE_GATE_FROM_3: markClosing(); break;
     case ITEM_EXCHANGE_PHASE_FADE: Phase4Fade(); break;
     case ITEM_EXCHANGE_PHASE_GATE_FROM_5: GateFrom5(); break;
     case ITEM_EXCHANGE_PHASE_INPUT: Phase6Input(); break;
@@ -251,7 +251,7 @@ void CMenuItemExchange::Phase2Idle() {
 
 /* Exchange-menu phase gate: idle title/help bar plus ready item-box grid
  * advances the menu to phase 1 (mPhase). */
-void CMenuItemExchange::GateFrom3() {
+void CMenuItemExchange::markClosing() {
     if (mTitleAHelp.isIdle() != 0 &&
         mItemBoxLine.IsIdle() != 0 &&
         mItemBoxGrid.IsIdle() != 0) {

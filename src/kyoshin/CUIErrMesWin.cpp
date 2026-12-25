@@ -13,14 +13,14 @@
 #include "monolib/work/CWorkThreadSystem.hpp"
 #include <revolution/gx/GXPixel.h>
 
-void CErrMesEntry::clear() {
+void CChainCamera::clear() {
     mOwnerId = 0;
     mState = 0;
     mIsPc = 0;
-    sub.clearSubIfActive();
+    sub.release();
 }
 
-void CErrMesEntry::refreshSub() {
+void CChainCamera::updateBlockers() {
     int flag = 0;
     if (mIsPc != 0 && mState == 2) {
         flag = 1;
@@ -29,7 +29,7 @@ void CErrMesEntry::refreshSub() {
 }
 
 // A new owner gets camera 0x29, or 0x24 if it is no playable character.
-void CErrMesEntry::regEntryS1(cf::CfObjectActor* owner) {
+void CChainCamera::startWaitCamera(cf::CfObjectActor* owner) {
     int flag;
     if (mState == 1 && mOwnerId == owner->mObjectId) {
         flag = 0;
@@ -49,7 +49,7 @@ void CErrMesEntry::regEntryS1(cf::CfObjectActor* owner) {
 }
 
 // A new playable owner gets camera 0x27, or 0x11 when its target is smaller than size 4.
-void CErrMesEntry::regEntryS2(cf::CfObjectActor* owner) {
+void CChainCamera::startSelectCamera(cf::CfObjectActor* owner) {
     int flag;
     if (mState == 2 && mOwnerId == owner->mObjectId) {
         flag = 0;
@@ -78,7 +78,7 @@ void CErrMesEntry::regEntryS2(cf::CfObjectActor* owner) {
 }
 
 // A new playable owner gets camera 0x28, or 0x12 when its target is smaller than size 4; any other owner camera 0x25.
-void CErrMesEntry::regEntryS3(cf::CfObjectActor* owner) {
+void CChainCamera::startActionCamera(cf::CfObjectActor* owner) {
     int flag;
     if (mState == 3 && mOwnerId == owner->mObjectId) {
         flag = 0;
@@ -108,12 +108,12 @@ void CErrMesEntry::regEntryS3(cf::CfObjectActor* owner) {
     }
 }
 
-void CErrMesEntry::resetRecord() {
+void CChainCamera::restoreFollowCamera() {
     cf::CfGameManager::createFollowCamera(0, 0, 0);
     mOwnerId = 0;
     mState = 0;
     mIsPc = 0;
-    sub.clearSubIfActive();
+    sub.release();
 }
 
 CUIErrMesWin::CUIErrMesWin(CScn* scene, u16 msgId, u8 kind)
@@ -180,7 +180,7 @@ void CUIErrMesWin::stepOpen() {
     char* msg = BdatTouchStringCell("MNU_sysmes", "name", mMsgId);
     mSysWin.setKindContent(msg, 0);
     mSysWin.applyKind(mKind);
-    mSysWin.openPhase1();
+    mSysWin.open();
     mState = ERR_MES_STATE_OPENING;
 }
 
@@ -193,7 +193,7 @@ void CUIErrMesWin::stepOpening() {
 void CUIErrMesWin::stepInput() {
     CPad* pad = cf::CfGameManager::getCurrentPad();
     if (pad->mPressedButtonFlags & (cf::CfGameManager::isClassicController(-1) ? PAD_INPUT_FLAG_CLASSIC_A : PAD_INPUT_FLAG_CORE_A)) {
-        mSysWin.advancePhase3();
+        mSysWin.close();
         mState = ERR_MES_STATE_CLOSING;
     }
 }

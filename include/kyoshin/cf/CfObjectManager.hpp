@@ -67,7 +67,7 @@ public:
     static CfObjectManager* getInstance();
     // Listeners that are told about created and removed objects.
     void registerFactoryEvent(cf::IFactoryEvent* event);
-    void unlinkFactoryById(cf::IFactoryEvent* event);
+    void unlinkFactory(cf::IFactoryEvent* event);
     cf::CfObject* createObject(u32 mask,
                     const CfSpawnRecord* payload, cf::CfObjectImpl* impl);
     void loadPopTable();

@@ -208,7 +208,7 @@ public:
     CMsgParam<10> mContextMsg; //0x280
     ml::FixStr<64> mName; //0x400
     ml::CCol4 mClearColor; //0x444 clear colour
-    u32 mGXCacheId; //0x454
+    u32 mDepth; //0x454
     float mAlpha; //0x458
     CSplitFrame* mSplitFrame; //0x45C split-frame layout attached to this view
     Priority mPriority; //0x460 name-guess: lower values come first when the current view goes away

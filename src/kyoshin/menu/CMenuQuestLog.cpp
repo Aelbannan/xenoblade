@@ -21,7 +21,7 @@
 CMenuQuestLog::CMenuQuestLog(CScn* scene, u32 questId)
     : mScene(scene), mBgTex(0), mTitleAHelp(0, 0), mQstLogList(0),
       mQuestId(questId), mState(QUEST_LOG_STATE_INIT) {
-    cf::CfGameManager::setPresentationFlag(1);
+    cf::CfGameManager::setTimeStop(1);
     pushMenuDepth();
 }
 
@@ -54,7 +54,7 @@ void CMenuQuestLog::Term() {
     sInstance = nullptr;
     popMenuDepth();
     if (getMenuDepth() == 0)
-        cf::CfGameManager::setPresentationFlag(false);
+        cf::CfGameManager::setTimeStop(false);
     CUICfManager::startMapSelectWait();
 }
 
@@ -91,7 +91,7 @@ void CMenuQuestLog::Move() {
         handleInput();
         break;
     case QUEST_LOG_STATE_READY:
-        flagReady();
+        markClosing();
         break;
     case QUEST_LOG_STATE_SELECT_ENTRY:
         selectEntry();
@@ -229,7 +229,7 @@ void CMenuQuestLog::handleInput() {
 }
 
 // The list has closed.
-void CMenuQuestLog::flagReady() {
+void CMenuQuestLog::markClosing() {
     if (mTitleAHelp.isIdle() && mQstLogList.IsIdle())
         mRemoveRequest = 1;
 }

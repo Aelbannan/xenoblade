@@ -19,7 +19,7 @@ public:
     virtual void cbRenderBefore(CScn* scene);
 
     void appendFilter(CScnFilter* filter);
-    void toggleFilter(CScnFilter* filter);
+    void removeFilter(CScnFilter* filter);
     void update();
     void sortByState();
     void preRender();

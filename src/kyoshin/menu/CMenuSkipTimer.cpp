@@ -26,7 +26,7 @@ CMenuSkipTimer::CMenuSkipTimer(CScn* scene)
 CMenuSkipTimer::~CMenuSkipTimer() {}
 
 void CMenuSkipTimer::Init() {
-    cf::CfGameManager::setPresentationFlag(1);
+    cf::CfGameManager::setTimeStop(1);
 
     mBgTex = CBgTex(0);
     mBgTex.load();
@@ -50,7 +50,7 @@ void CMenuSkipTimer::Term() {
     mSkipTimer.term();
 
     sInstance = 0;
-    cf::CfGameManager::setPresentationFlag(0);
+    cf::CfGameManager::setTimeStop(0);
 }
 
 // The menu button closes the main menu along with this screen.

@@ -198,7 +198,7 @@ void CArtsBookItem::Rebuild() {
         // Learn state of the art in the character's current arts row.
         cf::CtrlObjectParamEntry* charData = cf::CtrlObjectParamWork::getCharEntry(pc);
         cf::CtrlObjectParamArtsState* cell =
-            &charData->artsTable.rows[(u8)charData->getCurrentRowKey()].arts[slot];
+            &charData->artsTable.rows[(u8)charData->getWeaponType()].arts[slot];
         switch (memoryType) {
         case 1:
             if (cell->mLevel != 0) {
@@ -2592,7 +2592,7 @@ void CItemBoxGrid::OpenSortMenu() {
 void CItemBoxGrid::HandleCancelBtn(int confirmed) {
     if (mConfirmWin.isOpened()) {
         if (!mConfirmWin.isIdle()) return;
-        mConfirmWin.advancePhase3();
+        mConfirmWin.close();
         mCur18.SetVisible(0);
         mSysWinChoice = 1;
         mState = ITEM_GRID_STATE_CONFIRM_CLOSING;
@@ -2600,7 +2600,7 @@ void CItemBoxGrid::HandleCancelBtn(int confirmed) {
     }
     if (mMessageWin.isOpened()) {
         if (!mMessageWin.isIdle()) return;
-        mMessageWin.advancePhase3();
+        mMessageWin.close();
         mCur07.SetVisible(0);
         mState = ITEM_GRID_STATE_MESSAGE_CLOSING;
         return;
@@ -2672,7 +2672,7 @@ void CItemBoxGrid::HandleCancelBtn(int confirmed) {
 void CItemBoxGrid::HandleConfirmBtn() {
     if (mConfirmWin.isOpened()) {
         if (mConfirmWin.isIdle()) {
-            mConfirmWin.advancePhase3();
+            mConfirmWin.close();
             mCur18.SetVisible(0);
             mState = ITEM_GRID_STATE_CONFIRM_CLOSING;
         }
@@ -2680,7 +2680,7 @@ void CItemBoxGrid::HandleConfirmBtn() {
     }
     if (mMessageWin.isOpened()) {
         if (mMessageWin.isIdle()) {
-            mMessageWin.advancePhase3();
+            mMessageWin.close();
             mCur07.SetVisible(0);
             mState = ITEM_GRID_STATE_MESSAGE_CLOSING;
         }
@@ -2835,7 +2835,7 @@ void CItemBoxGrid::HandleConfirmBtn() {
             mMessageWin.switchKindPane(CSysWin::SYS_WIN_KIND_CLOSE_SINGLE);
             mMessageWin.setKindContent(msg, 0);
             mMessageWin.applyKind(1);
-            mMessageWin.openPhase1();
+            mMessageWin.open();
             mCur07.SetVisible(0);
             playUISound(5);
             return;
@@ -2900,7 +2900,7 @@ void CItemBoxGrid::HandleConfirmBtn() {
                 mMessageWin.switchKindPane(CSysWin::SYS_WIN_KIND_CLOSE_SINGLE);
                 mMessageWin.setKindContent(msg2, 0);
                 mMessageWin.applyKind(1);
-                mMessageWin.openPhase1();
+                mMessageWin.open();
                 mCur07.SetVisible(0);
             } else if ((u8)sub->GetCellEquipped(entry)) {
                 CItemData* item2 = sub->GetCellItemPtr(entry);
@@ -2910,7 +2910,7 @@ void CItemBoxGrid::HandleConfirmBtn() {
                     mMessageWin.switchKindPane(CSysWin::SYS_WIN_KIND_CLOSE_SINGLE);
                     mMessageWin.setKindContent(msg3, 0);
                     mMessageWin.applyKind(1);
-                    mMessageWin.openPhase1();
+                    mMessageWin.open();
                     mCur07.SetVisible(0);
                 } else {
                     mState = ITEM_GRID_STATE_CONFIRM_OPENING;
@@ -2920,7 +2920,7 @@ void CItemBoxGrid::HandleConfirmBtn() {
                     mConfirmWin.setKindContent(msg4, 0);
                     mConfirmWin.setTwoTextValues(msg5, msg6);
                     mConfirmWin.applyKind(0);
-                    mConfirmWin.openPhase1();
+                    mConfirmWin.open();
                     mCur07.SetVisible(0);
                     mSysWinChoice = 1;
                 }
@@ -2933,7 +2933,7 @@ void CItemBoxGrid::HandleConfirmBtn() {
                     mConfirmWin.setKindContent(msg7, 0);
                     mConfirmWin.setTwoTextValues(msg8, msg9);
                     mConfirmWin.applyKind(0);
-                    mConfirmWin.openPhase1();
+                    mConfirmWin.open();
                     mCur07.SetVisible(0);
                     mSysWinChoice = 1;
                 } else {
@@ -3082,7 +3082,7 @@ void CItemBoxGrid::tick() {
     if (mInSlotSelect) {
         if (mMessageWin.isOpened()) {
             if (!mMessageWin.isIdle()) return;
-            mMessageWin.advancePhase3();
+            mMessageWin.close();
             mCur07.SetVisible(0);
             mState = ITEM_GRID_STATE_MESSAGE_CLOSING;
             return;
@@ -3101,7 +3101,7 @@ void CItemBoxGrid::tick() {
         mMessageWin.switchKindPane(CSysWin::SYS_WIN_KIND_CLOSE_SINGLE);
         mMessageWin.setKindContent(text, 0);
         mMessageWin.applyKind(1);
-        mMessageWin.openPhase1();
+        mMessageWin.open();
         mCur18.SetVisible(0);
         return;
     }
@@ -3191,7 +3191,7 @@ void CItemBoxGrid::FinishOpenAnim() {
                 mMessageWin.switchKindPane(CSysWin::SYS_WIN_KIND_CLOSE_SINGLE);
                 mMessageWin.setKindContent(msg, 0);
                 mMessageWin.applyKind(1);
-                mMessageWin.openPhase1();
+                mMessageWin.open();
                 mCur07.SetVisible(0);
             }
         }
@@ -3238,7 +3238,7 @@ void CItemBoxGrid::FinishNumSelect() {
                 mMessageWin.switchKindPane(CSysWin::SYS_WIN_KIND_CLOSE_SINGLE);
                 mMessageWin.setKindContent(msg, 0);
                 mMessageWin.applyKind(1);
-                mMessageWin.openPhase1();
+                mMessageWin.open();
                 mCur07.SetVisible(0);
             }
         }
@@ -3287,7 +3287,7 @@ void CItemBoxGrid::DispatchSubmenuConfirm() {
         if (cf::CfGameManager::isCharJoined(nameIdx)) {
             cf::CtrlObjectParamEntry* save = cf::CtrlObjectParamWork::getCharEntry(nameIdx);
             // Learn state of art `artIdx` in the character's current arts row.
-            u8 row = save->getCurrentRowKey();
+            u8 row = save->getWeaponType();
             cf::CtrlObjectParamArtsState* rec = &save->artsTable.rows[row].arts[artIdx];
             BOOL seenNew = 0;
 
@@ -3344,7 +3344,7 @@ void CItemBoxGrid::DispatchSubmenuConfirm() {
         mMessageWin.switchKindPane(showDetail);
         mMessageWin.setKindContent(msg, subMsg);
         mMessageWin.applyKind(1);
-        mMessageWin.openPhase1();
+        mMessageWin.open();
         mState = ITEM_GRID_STATE_MESSAGE_OPENING;
         mPopupOpen = 0;
         return;
@@ -3362,7 +3362,7 @@ void CItemBoxGrid::DispatchSubmenuConfirm() {
         mMessageWin.switchKindPane(CSysWin::SYS_WIN_KIND_CLOSE_SINGLE);
         mMessageWin.setKindContent(msg, 0);
         mMessageWin.applyKind(1);
-        mMessageWin.openPhase1();
+        mMessageWin.open();
         mCur07.SetVisible(0);
     } else {
         mCur07.SetVisible(1);
@@ -4213,7 +4213,7 @@ u32 CItemBoxGrid::IsItemTeachable(u16 kind) {
     u8 unk = BdatGetU8Direct(bdat, "get_arts", shortKind);
     u8 v = BdatGetU8ByTableKey("pc_arts", "idx", unk);
     cf::CtrlObjectParamEntry* lookup = cf::CtrlObjectParamWork::getCharEntry(charId);
-    u8 row = (u8)lookup->getCurrentRowKey();
+    u8 row = (u8)lookup->getWeaponType();
     cf::CtrlObjectParamArtsState* entry = &lookup->artsTable.rows[row].arts[v];
     switch (flag) {
     case 1:

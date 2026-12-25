@@ -12,8 +12,8 @@
 #include "kyoshin/cf/CfObjectEnumList.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 // Default camera eye and target of the display.
-static ml::CVec3 equipScaleBaseA(0.0f, 1.5f, 5.0f);
-static ml::CVec3 equipScaleBaseB(0.0f, 1.0f, 0.0f);
+static ml::CVec3 equipCameraPos(0.0f, 1.5f, 5.0f);
+static ml::CVec3 equipCameraTarget(0.0f, 1.0f, 0.0f);
 
 // The two idle animations picked at random by ModelDispEquip_TickAnim.
 static u32 equipSignAnimTable[2] = {0x7, 0x12};
@@ -55,9 +55,9 @@ CModelDispEquip::~CModelDispEquip() {}
 
 // Puts the camera back to its default place.
 void CModelDispEquip::SyncScalePose() {
-    scale1 = equipScaleBaseA;
-    scale2 = equipScaleBaseB;
-    mScene->findCamera(-1)->pointAt(scale1, scale2, 0.0f);
+    mCameraPos = equipCameraPos;
+    mCameraTarget = equipCameraTarget;
+    mScene->findCamera(-1)->pointAt(mCameraPos, mCameraTarget, 0.0f);
 }
 
 void CModelDispEquip::StepStateDispatch() {
@@ -288,8 +288,8 @@ if (actor->getResId(idx) != 0) {
                 holder->actParam.setAnimSubPos(ml::CVec3(0.2f, 0.0f, 0.0f));
                 holder->actParam.mFlags.set(0x160);
                 setActParamParent(&holder->actParam, this);
-                color = ml::CVec3(0.2f, 0.0f, 0.0f);
-                colorA = 0.0f;
+                mModelPos = ml::CVec3(0.2f, 0.0f, 0.0f);
+                mModelRotY = 0.0f;
                 ResInfoEntry* mainSlot = cf::CfRes::tryGetPcWeaponEntry(be);
                 if ((actor->mLoadFlags & cf::CfObject::LOAD_WEAPON0) != 0) {
                     holder->animModelPtrs[0] = mScene->loadModel((nw4r::g3d::ResFileData*)mainSlot->mInfo->getResourceBase(mainSlot, 0));
@@ -520,8 +520,8 @@ void CModelDispEquip::BuildEquipModel() {
     holder->actParam.setAnimSubPos(ml::CVec3(0.2f, 0.0f, 0.0f));
     holder->actParam.mFlags.set(0x160);
     setActParamParent(&holder->actParam, this);
-    color = ml::CVec3(0.2f, 0.0f, 0.0f);
-    colorA = 0.0f;
+    mModelPos = ml::CVec3(0.2f, 0.0f, 0.0f);
+    mModelRotY = 0.0f;
 
     itemAnimData = static_cast<ActParamStream*>(fileSlots[8].data);
     CMcaFile mca(itemAnimData);
@@ -820,93 +820,93 @@ void CModelDispEquip::PrevEquipSlot() {
 }
 
 // Turns the model to one side.
-void CModelDispEquip::FadeAlphaUp() {
+void CModelDispEquip::TurnModelPlus() {
     if (actParamHolder.mModel != 0) {
-        colorA += 0.1f;
+        mModelRotY += 0.1f;
         actParamHolder.actParam.mFlags.reset(0x20);
-        actParamHolder.actParam.setTurnScale(colorA);
+        actParamHolder.actParam.snapRotY(mModelRotY);
         actParamHolder.actParam.mFlags.set(0x20);
     }
 }
 
 // Turns the model to the other side.
-void CModelDispEquip::FadeAlphaDown() {
+void CModelDispEquip::TurnModelMinus() {
     if (actParamHolder.mModel != 0) {
-        colorA -= 0.1f;
+        mModelRotY -= 0.1f;
         actParamHolder.actParam.mFlags.reset(0x20);
-        actParamHolder.actParam.setTurnScale(colorA);
+        actParamHolder.actParam.snapRotY(mModelRotY);
         actParamHolder.actParam.mFlags.set(0x20);
     }
 }
 
 // Moves the camera up, to its limit.
-void CModelDispEquip::ScaleHeightUp() {
-    scale1.y += 0.1f;
-    if (scale1.y > 4.0f)
-        scale1.y = 4.0f;
-    scale2.y += 0.1f;
-    if (scale2.y > 3.5f)
-        scale2.y = 3.5f;
-    mScene->findCamera(-1)->pointAt(scale1, scale2, 0.0f);
+void CModelDispEquip::MoveCameraUp() {
+    mCameraPos.y += 0.1f;
+    if (mCameraPos.y > 4.0f)
+        mCameraPos.y = 4.0f;
+    mCameraTarget.y += 0.1f;
+    if (mCameraTarget.y > 3.5f)
+        mCameraTarget.y = 3.5f;
+    mScene->findCamera(-1)->pointAt(mCameraPos, mCameraTarget, 0.0f);
 }
 
 // Moves the camera down, to its limit.
-void CModelDispEquip::ScaleHeightDown() {
-    scale1.y -= 0.1f;
-    if (scale1.y < -1.0f)
-        scale1.y = -1.0f;
-    scale2.y -= 0.1f;
-    if (scale2.y < -1.5f)
-        scale2.y = -1.5f;
-    mScene->findCamera(-1)->pointAt(scale1, scale2, 0.0f);
+void CModelDispEquip::MoveCameraDown() {
+    mCameraPos.y -= 0.1f;
+    if (mCameraPos.y < -1.0f)
+        mCameraPos.y = -1.0f;
+    mCameraTarget.y -= 0.1f;
+    if (mCameraTarget.y < -1.5f)
+        mCameraTarget.y = -1.5f;
+    mScene->findCamera(-1)->pointAt(mCameraPos, mCameraTarget, 0.0f);
 }
 
 // Moves the camera nearer, to its limit.
-void CModelDispEquip::ScaleDepthDown() {
-    scale1.z -= 0.1f;
-    if (scale1.z < 2.0f)
-        scale1.z = 2.0f;
-    mScene->findCamera(-1)->pointAt(scale1, scale2, 0.0f);
+void CModelDispEquip::MoveCameraNear() {
+    mCameraPos.z -= 0.1f;
+    if (mCameraPos.z < 2.0f)
+        mCameraPos.z = 2.0f;
+    mScene->findCamera(-1)->pointAt(mCameraPos, mCameraTarget, 0.0f);
 }
 
 // Moves the camera away, to its limit.
-void CModelDispEquip::ScaleDepthUp() {
-    scale1.z += 0.1f;
-    if (scale1.z > 8.0f)
-        scale1.z = 8.0f;
-    mScene->findCamera(-1)->pointAt(scale1, scale2, 0.0f);
+void CModelDispEquip::MoveCameraFar() {
+    mCameraPos.z += 0.1f;
+    if (mCameraPos.z > 8.0f)
+        mCameraPos.z = 8.0f;
+    mScene->findCamera(-1)->pointAt(mCameraPos, mCameraTarget, 0.0f);
 }
 
 // Puts the model and the camera back; the model stands at x 0.2.
-void CModelDispEquip::ResetColorStep() {
+void CModelDispEquip::ResetViewShifted() {
     if (actParamHolder.mModel != 0) {
-        color = ml::CVec3(0.2f, 0.0f, 0.0f);
-        colorA = 0.0f;
+        mModelPos = ml::CVec3(0.2f, 0.0f, 0.0f);
+        mModelRotY = 0.0f;
         actParamHolder.actParam.mFlags.reset(0x20);
-        actParamHolder.actParam.setTurnScale(colorA);
+        actParamHolder.actParam.snapRotY(mModelRotY);
         actParamHolder.actParam.mFlags.set(0x20);
         actParamHolder.actParam.mFlags.reset(0x100);
-        actParamHolder.actParam.setAnimSubPos(color);
+        actParamHolder.actParam.setAnimSubPos(mModelPos);
         actParamHolder.actParam.mFlags.set(0x100);
     }
-    scale1 = equipScaleBaseA;
-    scale2 = equipScaleBaseB;
-    mScene->findCamera(-1)->pointAt(scale1, scale2, 0.0f);
+    mCameraPos = equipCameraPos;
+    mCameraTarget = equipCameraTarget;
+    mScene->findCamera(-1)->pointAt(mCameraPos, mCameraTarget, 0.0f);
 }
 
 // Puts the model and the camera back; the model stands at x 0.
-void CModelDispEquip::ResetColorWhite() {
+void CModelDispEquip::ResetView() {
     if (actParamHolder.mModel != 0) {
-        color = ml::CVec3(0.0f, 0.0f, 0.0f);
-        colorA = 0.0f;
+        mModelPos = ml::CVec3(0.0f, 0.0f, 0.0f);
+        mModelRotY = 0.0f;
         actParamHolder.actParam.mFlags.reset(0x20);
-        actParamHolder.actParam.setTurnScale(colorA);
+        actParamHolder.actParam.snapRotY(mModelRotY);
         actParamHolder.actParam.mFlags.set(0x20);
         actParamHolder.actParam.mFlags.reset(0x100);
-        actParamHolder.actParam.setAnimSubPos(color);
+        actParamHolder.actParam.setAnimSubPos(mModelPos);
         actParamHolder.actParam.mFlags.set(0x100);
     }
-    scale1 = equipScaleBaseA;
-    scale2 = equipScaleBaseB;
-    mScene->findCamera(-1)->pointAt(scale1, scale2, 0.0f);
+    mCameraPos = equipCameraPos;
+    mCameraTarget = equipCameraTarget;
+    mScene->findCamera(-1)->pointAt(mCameraPos, mCameraTarget, 0.0f);
 }

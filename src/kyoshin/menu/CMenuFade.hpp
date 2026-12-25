@@ -24,7 +24,7 @@ public:
 
     static CMenuFade* getInstance();
     BOOL isActive();
-    void trigger();
+    void requestClose();
 
     CScn* mScn;                                 // 0x60
     CLayoutRegion mLayoutMem;               // 0x64

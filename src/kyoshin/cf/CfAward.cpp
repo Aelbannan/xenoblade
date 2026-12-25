@@ -149,7 +149,7 @@ s32 countNamedDefeated() {
     return count;
 }
 
-// Collepedia ids are 0 to 299 minus sixteen unused slots.
+// Ids of named enemies are 0 to 299 minus sixteen unused slots.
 int isNamedId(int v) {
     switch (v) {
     default:

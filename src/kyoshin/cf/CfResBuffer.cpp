@@ -157,7 +157,7 @@ int CfResBuffer::reloadMapSection(u16 mapId, u32 areaId, u32*, u32) {
     entry->mInfo->cancelPendingRead(entry);
     cf::CfGameManager::waitFrames(1);
     mManager->requestMap(mapId, (u16)areaId);
-    mManager->clearPartyMaskFlag();
+    mManager->queuePartyRebuild();
     cf::CfGameManager::enablePadFlags(cf::PAD_MASK_BUTTONS, true);
     if (MenuSndManager::isSlotLive(1) != 0) {
         cf::CfGameManager::resetGameFlags(1);
@@ -260,11 +260,11 @@ int CfResBuffer::loadFileEventTable(u16 arg1, u32 token, u32*, u32) {
     return 0;
 }
 
-// loadPlayerOrEvent2 - PC resource load: when the manager's unk90 is live
+// loadMapTables - PC resource load: when the manager's unk90 is live
 // (vtable slot +0x74 returns 0), runs the 0x2 event with four caller args
 // and reports success; otherwise falls back to loadMapTables with
 // (mapId, areaId).
-int CfResBuffer::loadPlayerOrEvent2(u16 mapId, u32 areaId, u32* args, u32 count) {
+int CfResBuffer::loadMapTables(u16 mapId, u32 areaId, u32* args, u32 count) {
     int result = 0;
     cf::CfGameManager* manager = mManager;
     cf::CfObjectMap* obj = manager->mMap;
@@ -284,7 +284,7 @@ int CfResBuffer::loadPlayerOrEvent2(u16 mapId, u32 areaId, u32* args, u32 count)
 // against the static table and finally copies the file pair and syncs the
 // area ids.
 void CfResBuffer::refreshMapAreaEvents() {
-    CfCamEventManager::searchState(0);
+    CfCamEventManager::resetShake(0);
     loadMapDispRange();
     if (gmGameFlags & GAME_FLAG_GIMMICK_JUMP) {
 cf::CfRes::tryLoadSe(((u32)gmAreaId << 10) | (((u32)gmMapId << 20) | 0x98000000), 4);
@@ -332,14 +332,14 @@ cf::CfRes::tryLoadSe(((u32)gmAreaId << 10) | (((u32)gmMapId << 20) | 0x98000000)
     }
 }
 
-int CfResBuffer::gate8000Fwd(u16 p1, u32 p2, u32* p3, u32 p4) {
+int CfResBuffer::waitEventScript(u16 p1, u32 p2, u32* p3, u32 p4) {
     if (gmGameFlags & GAME_FLAG_EVENT_SCRIPT) {
         pushBackwards(0x23, p1, p2, p3, p4);
     }
     return 1;
 }
 
-int CfResBuffer::recoverFwd24(u16 p1, u32 p2, u32* p3, u32 p4) {
+int CfResBuffer::waitNearPop(u16 p1, u32 p2, u32* p3, u32 p4) {
     if (isNearPopReady() != 0) {
         gmPauseFlags &= ~PAUSE_FLAG_WAIT_NEAR_POP;
         cf::CfGameManager::requestPartyResources(true);
@@ -349,10 +349,10 @@ int CfResBuffer::recoverFwd24(u16 p1, u32 p2, u32* p3, u32 p4) {
     return 1;
 }
 
-int CfResBuffer::clearOrFwd25(u16 p1, u32 p2, u32* p3, u32 p4) {
+int CfResBuffer::enablePcCtrl(u16 p1, u32 p2, u32* p3, u32 p4) {
     // Clear the event-pending flag when an event is already active/disabled
     // (busy manager, bit9 latching, or bit7 set); otherwise forward the request.
-    if (cf::CfGameManager::isSceneReadyForInput() != 0 ||
+    if (cf::CfGameManager::isFadeInDone() != 0 ||
         (gmGameFlags & GAME_FLAG_EVENT) ||
         (gmPauseFlags & PAUSE_FLAG_PAUSE_MODE)) {
         gmGameFlags &= ~GAME_FLAG_PC_CTRL_OFF;
@@ -424,7 +424,7 @@ int CfResBuffer::partyRebuild(u16 p1, u32 p2, u32* p3, u32 p4) {
     return 0;
 }
 
-int CfResBuffer::lookupResKeys(u16, u32 p2, u32* p3, u32) {
+int CfResBuffer::createObject(u16, u32 p2, u32* p3, u32) {
     cf::CfGameManager::createObjectFromRes(p2, *p3, 0);
     return 0;
 }
@@ -481,7 +481,7 @@ int CfResBuffer::partyMove(u16 a, u32 b, u32* c, u32 d) {
     return 0;
 }
 
-int CfResBuffer::call82C48(u16, u32, u32*, u32) {
+int CfResBuffer::setFieldLeader(u16, u32, u32*, u32) {
     cf::CfGameManager::setFieldLeader(mManager->mPlayers[0]);
     return 0;
 }
@@ -490,7 +490,7 @@ int CfResBuffer::stub0060(u16, u32, u32*, u32) { return 0; }
 
 int CfResBuffer::stub0068(u16, u32, u32*, u32) { return 0; }
 
-int CfResBuffer::fwdCmd6(u16 p1, u32 p2, u32* p3, u32 p4) {
+int CfResBuffer::waitFrames(u16 p1, u32 p2, u32* p3, u32 p4) {
     int r = 0;
     if (p1 != 0) {
         pushBackwards(6, (u16)(p1 - 1), p2, p3, p4);
@@ -510,7 +510,7 @@ int CfResBuffer::refreshUI(u16 a, u32 b, u32*, u32) {
     return 0;
 }
 
-int CfResBuffer::fwd1FOrFlush(u16 p1, u32 p2, u32* p3, u32 p4) {
+int CfResBuffer::releaseBattleUi(u16 p1, u32 p2, u32* p3, u32 p4) {
     int r = 0;
     if (CUIBattleManager::isReady() != 0) {
         CUIBattleManager::releaseAll();
@@ -521,7 +521,7 @@ int CfResBuffer::fwd1FOrFlush(u16 p1, u32 p2, u32* p3, u32 p4) {
     return r;
 }
 
-int CfResBuffer::call86778(u16, u32, u32*, u32) {
+int CfResBuffer::spawnLandmarks(u16, u32, u32*, u32) {
     mManager->spawnLandmarkColliders();
     return 0;
 }
@@ -545,11 +545,11 @@ int CfResBuffer::fadeColor(u16 p1, u32 color, u32*, u32) {
     return 0;
 }
 
-int CfResBuffer::callC0094(u16 b, u32, u32*, u32) { cf::CfSoundMan::stopAllModes(b); return 0; }
+int CfResBuffer::stopSounds(u16 b, u32, u32*, u32) { cf::CfSoundMan::stopAllModes(b); return 0; }
 
 int CfResBuffer::stub027C(u16, u32, u32*, u32) { return 0; }
 
-int CfResBuffer::setFlag8(u16, u32, u32*, u32) {
+int CfResBuffer::restartBgm(u16, u32, u32*, u32) {
     gmGameFlags |= GAME_FLAG_RESTART_BGM;
     return 0;
 }
@@ -558,7 +558,7 @@ int CfResBuffer::setFlag8(u16, u32, u32*, u32) {
 // manager is locked (event id -1, or busy per isFadeIdle), in
 // which case abort: clear the pending-event bit, reset the scene state and
 // disable the menu input path.
-int CfResBuffer::openMenu12(u16 p1, u32 p2, u32* p3, u32 p4) {
+int CfResBuffer::endEvent(u16 p1, u32 p2, u32* p3, u32 p4) {
     cf::CfGameManager* mgr = mManager;
     if (mgr->mEventId != -1 && cf::CfGameManager::isFadeIdle() == 0) {
         pushBackwards(0x12, p1, p2, p3, p4);
@@ -571,7 +571,7 @@ int CfResBuffer::openMenu12(u16 p1, u32 p2, u32* p3, u32 p4) {
     return 0;
 }
 
-int CfResBuffer::fwd13OrClear(u16 p1, u32 p2, u32* p3, u32 p4) {
+int CfResBuffer::endEventStarting(u16 p1, u32 p2, u32* p3, u32 p4) {
     int r = 0;
     if (p1 != 0) {
         pushBackwards(0x13, (u16)(p1 - 1), p2, p3, p4);
@@ -582,7 +582,7 @@ int CfResBuffer::fwd13OrClear(u16 p1, u32 p2, u32* p3, u32 p4) {
     return r;
 }
 
-int CfResBuffer::fwd16IfItem(u16 p1, u32 p2, u32* p3, u32 p4) {
+int CfResBuffer::waitVoice(u16 p1, u32 p2, u32* p3, u32 p4) {
     int r = 0;
     if ((u32)(u16)p2 + 0x10000 != 0xffff && cf::CCharVoiceMan::isNodeActive((u16)p2)) {
         pushBackwards(0x16, p1, p2, p3, p4);
@@ -591,7 +591,7 @@ int CfResBuffer::fwd16IfItem(u16 p1, u32 p2, u32* p3, u32 p4) {
     return r;
 }
 
-int CfResBuffer::setPAnimMode(u16 p1, u32, u32*, u32) {
+int CfResBuffer::startLeaderAct(u16 p1, u32, u32*, u32) {
     cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
     if (player != 0) {
         player->startAct((int)p1, 0, 0, 1);
@@ -599,7 +599,7 @@ int CfResBuffer::setPAnimMode(u16 p1, u32, u32*, u32) {
     return 0;
 }
 
-int CfResBuffer::fwd18IfCam(u16 p1, u32 p2, u32* p3, u32 p4) {
+int CfResBuffer::waitFade(u16 p1, u32 p2, u32* p3, u32 p4) {
     if (cf::CfGameManager::isFadeIdle() == 0) {
         pushBackwards(0x18, p1, p2, p3, p4);
         return 1;
@@ -626,14 +626,14 @@ int CfResBuffer::fadeSetup(u16, u32, u32*, u32) {
     } else {
         gmPauseFlags &= ~PAUSE_FLAG_KEEP_FADE;
     }
-    cf::CfGameManager::cleanupMapEffects();
+    cf::CfGameManager::markMapDirty();
     return 0;
 }
 
 // Party-menu event dispatcher: cmd 0 resets every player's tint flag and
 // closes the party gauges; cmd 0x19 re-triggers the first-player colour flash
 // via playJumpInEffects; any other cmd forwards (cmd-1) to the task queue.
-int CfResBuffer::partyMenuDisp(u16 cmd, u32 a2, u32* a3, u32 a4) {
+int CfResBuffer::finishGimmickJump(u16 cmd, u32 a2, u32* a3, u32 a4) {
     int result = 0;
     if (cmd != 0) {
         if (cmd == 0x19) {
@@ -660,7 +660,7 @@ int CfResBuffer::partyMenuDisp(u16 cmd, u32 a2, u32* a3, u32 a4) {
     return result;
 }
 
-int CfResBuffer::fwd1EIfBusy(u16 p1, u32 p2, u32* p3, u32 p4) {
+int CfResBuffer::waitNand(u16 p1, u32 p2, u32* p3, u32 p4) {
     int r = 0;
     if (cf::CfNandManager::isQueueBusy() != 0) {
         pushBackwards(0x1e, p1, p2, p3, p4);
@@ -669,7 +669,7 @@ int CfResBuffer::fwd1EIfBusy(u16 p1, u32 p2, u32* p3, u32 p4) {
     return r;
 }
 
-int CfResBuffer::clear80000(u16, u32, u32*, u32) {
+int CfResBuffer::clearGimmickJump(u16, u32, u32*, u32) {
     gmGameFlags &= ~GAME_FLAG_GIMMICK_JUMP;
     return 0;
 }
@@ -681,14 +681,14 @@ int CfResBuffer::flushUI(u16, u32, u32*, u32) {
     return 0;
 }
 
-int CfResBuffer::cond338C8(u16, u32, u32*, u32) {
+int CfResBuffer::openMiniMap(u16, u32, u32*, u32) {
     if (CMenuMiniMap2::isCreated() == 0) {
         CUICfManager::queueMiniMap();
     }
     return 0;
 }
 
-int CfResBuffer::fwd1BIfLocal(u16 p1, u32 p2, u32* p3, u32 p4) {
+int CfResBuffer::waitResource(u16 p1, u32 p2, u32* p3, u32 p4) {
     int r = 0;
     if (p2 != 0 && cf::CfRes::lookupLocalIndex(p2) == 0) {
         pushBackwards(0x1b, p1, p2, p3, p4);
@@ -706,7 +706,7 @@ int CfResBuffer::fadeClear(u16, u32, u32*, u32) {
         v.b = f;
         v.a = f;
         cf::CfGameManager::startFade(0x1e, v, 0);
-        cf::CfGameManager::cleanupMapEffects();
+        cf::CfGameManager::markMapDirty();
     }
     CtrlWork::setDisabled(0);
     return 0;
@@ -721,7 +721,7 @@ int CfResBuffer::loadMapBdat(u16 arg1, u32 token, u32*, u32) {
     return 0;
 }
 
-int CfResBuffer::fwd28IfClear(u16 p1, u32 p2, u32* p3, u32 p4) {
+int CfResBuffer::waitMapBdat(u16 p1, u32 p2, u32* p3, u32 p4) {
     int r = 0;
     if (!(gmPauseFlags & PAUSE_FLAG_MAP_BDAT_LOADED)) {
         pushBackwards(0x28, p1, p2, p3, p4);
@@ -739,11 +739,11 @@ int CfResBuffer::pumpCommands(u32* outFlag) {
     static MenuCmdHandler table[0x29] = {
         &CfResBuffer::isLoadReady,
         &CfResBuffer::loadFileEventTable,
-        &CfResBuffer::loadPlayerOrEvent2,
-        &CfResBuffer::lookupResKeys,
+        &CfResBuffer::loadMapTables,
+        &CfResBuffer::createObject,
         &CfResBuffer::partyMove,
-        &CfResBuffer::call82C48,
-        &CfResBuffer::fwdCmd6,
+        &CfResBuffer::setFieldLeader,
+        &CfResBuffer::waitFrames,
         &CfResBuffer::stub0068,
         &CfResBuffer::loadFileEventArchive,
         &CfResBuffer::handleFileEventLoad,
@@ -752,35 +752,35 @@ int CfResBuffer::pumpCommands(u32* outFlag) {
         &CfResBuffer::partyRebuild,
         &CfResBuffer::stub0060,
         &CfResBuffer::refreshUI,
-        &CfResBuffer::call86778,
+        &CfResBuffer::spawnLandmarks,
         &CfResBuffer::fadeColor,
         &CfResBuffer::stub027C,
-        &CfResBuffer::openMenu12,
-        &CfResBuffer::fwd13OrClear,
-        &CfResBuffer::setFlag8,
+        &CfResBuffer::endEvent,
+        &CfResBuffer::endEventStarting,
+        &CfResBuffer::restartBgm,
         &CfResBuffer::handleMapChangeEvent,
-        &CfResBuffer::fwd16IfItem,
-        &CfResBuffer::setPAnimMode,
-        &CfResBuffer::fwd18IfCam,
+        &CfResBuffer::waitVoice,
+        &CfResBuffer::startLeaderAct,
+        &CfResBuffer::waitFade,
         &CfResBuffer::fadeSetup,
         &CfResBuffer::flushUI,
-        &CfResBuffer::fwd1BIfLocal,
-        &CfResBuffer::partyMenuDisp,
-        &CfResBuffer::clear80000,
-        &CfResBuffer::fwd1EIfBusy,
-        &CfResBuffer::fwd1FOrFlush,
-        &CfResBuffer::cond338C8,
-        &CfResBuffer::callC0094,
+        &CfResBuffer::waitResource,
+        &CfResBuffer::finishGimmickJump,
+        &CfResBuffer::clearGimmickJump,
+        &CfResBuffer::waitNand,
+        &CfResBuffer::releaseBattleUi,
+        &CfResBuffer::openMiniMap,
+        &CfResBuffer::stopSounds,
         &CfResBuffer::fadeClear,
-        &CfResBuffer::gate8000Fwd,
-        &CfResBuffer::recoverFwd24,
-        &CfResBuffer::clearOrFwd25,
+        &CfResBuffer::waitEventScript,
+        &CfResBuffer::waitNearPop,
+        &CfResBuffer::enablePcCtrl,
         &CfResBuffer::requestResourceLoad,
         &CfResBuffer::loadMapBdat,
-        &CfResBuffer::fwd28IfClear,
+        &CfResBuffer::waitMapBdat,
     };
     *outFlag = 0;
-    if (!(gmPauseFlags & PAUSE_FLAG_FORCED_PRELOAD) && cf::CfGameManager::isSceneLoading()) {
+    if (!(gmPauseFlags & PAUSE_FLAG_FORCED_PRELOAD) && cf::CfGameManager::isSceneStopped()) {
         return mCount == 0;
     }
     u32 rec[2];

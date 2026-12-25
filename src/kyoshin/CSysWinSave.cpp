@@ -18,7 +18,7 @@ CSysWinSave* CSysWinSave::sInstance = nullptr;
 CSysWinSave::~CSysWinSave() {}
 
 void CSysWinSave::Init() {
-    cf::CfGameManager::setPresentationFlag(true);
+    cf::CfGameManager::setTimeStop(true);
 
     mScene->addRenderCB(this, 0xd, 0);
 
@@ -46,7 +46,7 @@ void CSysWinSave::Term() {
     mScene->removeRenderCB(this);
 
     if (mCursor != 0)
-        cf::CfGameManager::setPresentationFlag(false);
+        cf::CfGameManager::setTimeStop(false);
 }
 
 void CSysWinSave::Move() {
@@ -68,7 +68,7 @@ void CSysWinSave::Move() {
             mSysWin.setKindContent(s1, 0);
             mSysWin.setTwoTextValues(s2, s3);
             mSysWin.applyKind(0);
-            mSysWin.openPhase1();
+            mSysWin.open();
         }
         break;
     }
@@ -145,12 +145,12 @@ void CSysWinSave::HandleInput() {
 
     if (cancel) {
         mState = SYS_WIN_SAVE_STATE_CLOSING;
-        mSysWin.advancePhase3();
+        mSysWin.close();
         mCur18.SetVisible(0);
         playUISound(3);
     } else if (select) {
         mState = SYS_WIN_SAVE_STATE_CLOSING;
-        mSysWin.advancePhase3();
+        mSysWin.close();
         mCur18.SetVisible(0);
         mCursor = 1;
         playUISound(6);

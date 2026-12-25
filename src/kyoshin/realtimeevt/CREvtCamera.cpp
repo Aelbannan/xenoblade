@@ -146,7 +146,7 @@ void cf::CREvtCamera::updateFrame() {
         (cf::CfGameManager::getCamera())->setFlag(0x04000000, 1);
     }
     if (!mModel) return;
-    if (cf::CfGameManager::isSceneLoading()) return;
+    if (cf::CfGameManager::isSceneStopped()) return;
 
     CScnItemModel* sceneObj = mModel;
     nw4r::g3d::ChrAnmResult* result =

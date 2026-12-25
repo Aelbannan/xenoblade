@@ -82,7 +82,7 @@ public:
 private:
     // mFlags
     enum Flags{
-        FLAG_SCN_COUNTER = 0x20,  // updateScnCounter(1) was called
+        FLAG_HOLDS_TEX_WORK = 0x20,  // holdTexWork(1) was called
         FLAG_LOAD_FAILED = 0x40,
         FLAG_CREATED = 0x80
     };

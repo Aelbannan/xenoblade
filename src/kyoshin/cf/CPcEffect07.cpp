@@ -279,7 +279,7 @@ void CPcEffect07::releaseEffect(CfObjectEff* pEffect) {
 void CPcEffect07::tick() {
     if (gpPcEffectData == NULL)
         return;
-    if (cf::CfGameManager::isSceneLoading())
+    if (cf::CfGameManager::isSceneStopped())
         return;
 
     for (int i = 0; i < 3; i++) {

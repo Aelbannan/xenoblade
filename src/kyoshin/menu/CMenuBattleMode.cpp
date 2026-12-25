@@ -69,7 +69,7 @@ void CMenuBattleMode::Move() {
     if (isMenuEnabled() == 0) {
         return;
     }
-    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_MASK_BUSY)) {
+    if (cf::CfGameManager::getInstance()->testGameFlags(GAME_MASK_BUSY)) {
         return;
     }
 
@@ -136,7 +136,7 @@ void CMenuBattleMode::cbRenderBefore(CScn*) {
     if (isMenuEnabled() == 0) {
         return;
     }
-    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_MASK_BUSY)) {
+    if (cf::CfGameManager::getInstance()->testGameFlags(GAME_MASK_BUSY)) {
         return;
     }
     if (mState == BATTLE_MODE_STATE_IDLE) {

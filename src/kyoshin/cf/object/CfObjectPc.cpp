@@ -9,7 +9,7 @@
 #include "kyoshin/cf/CfSoundMan.hpp"
 #include "monolib/scn/CScn.hpp"
 #include "kyoshin/cf/object/CActorParam.hpp"
-#include "kyoshin/cf/CfGameManager.hpp"  // cf::CfGameManager::isGlobalCamFlagSet (static member)
+#include "kyoshin/cf/CfGameManager.hpp"  // cf::CfGameManager::testGameFlags (static member)
 #include "kyoshin/cf/CfGameManagerData.hpp"
 #include "monolib/util/MemManager.hpp"
 #include "kyoshin/cf/CSuddenCommu.hpp"
@@ -33,23 +33,23 @@ cf::CfObjectPc::~CfObjectPc() {
 }
 
 // Loads what belongs to the character: resources, arts, attacks and actions. Character 4 takes its TP values from row 4
-// or 12 of the table, as set by getCurrentRowKey. All callers pass 0 or the second argument of setupPcFrame.
+// or 12 of the table, as set by getWeaponType. All callers pass 0 or the second argument of setupPcFrame.
 void cf::CfObjectPc::setupFrame(u32 arg) {
     static_cast<cf::CfResPcImpl*>(this->mRes)->loadPcState(arg);
-    this->resetArtsState();
+    this->learnArtsSlots();
     this->loadAttackSet();
-    this->dispatchPlayerBranch();
+    this->refreshActionTable();
     if (this == cf::CfGameManager::getPlayer(0)) {
         CUIBattleManager::releaseAll();
     }
-    if (this->mDataIndex == 4) {
+    if (this->mDataIndex == cf::CHARA_DUNBAN) {
         // Declared in front: at their first use they change the code.
         BdatHeader* file;
         cf::CtrlObjectParamEntry* data = CtrlObjectParamWork::getCharEntry(this->mDataIndex);
         file = static_cast<BdatHeader*>(::cf::CfBdat::spBtlPcListFileData);
         int col = 4;
         // Compared as int, the unsigned comparison changes the code.
-        if ((int)data->getCurrentRowKey() == 1) {
+        if ((int)data->getWeaponType() == 1) {
             col = 0xC;
         }
         this->mTpAtk = getBdatStringColumnValue(file, "tp_atk", col).b;
@@ -68,8 +68,8 @@ int cf::CfObjectPc::initialize(CfObjectImpl* impl) {
     this->setVisible(1);
     (*(&static_cast<cf::CfObjectMove&>(*this))).setShadowVisible(1);
     this->setWeaponVisible(1);
-    dispatchItemLoad(0x8000000);
-    dispatchItemLoad(0x10000000);
+    setActorStatus(0x8000000);
+    setActorStatus(0x10000000);
     setColiEnabled(1);
     CColiNode* coli = &mColi;
     coli->setBodyColumn(0, 0.6f, 1.8f);
@@ -89,7 +89,7 @@ void cf::CfObjectPc::release() {
 
 void cf::CfObjectPc::resetState() {
     mShadowMono = 1;
-    dispatchItemLoad(0x00100000);
+    setActorStatus(0x00100000);
     mDamageTimer = 0.0f;
 }
 
@@ -101,7 +101,7 @@ void cf::CfObjectPc::loadRow() {
         mDataIndex);
     mStatusTable = &statusEntry->mStatusTable;
     data->refreshCharEntry(0);
-    this->dispatchPlayerBranch();
+    this->refreshActionTable();
     this->setRunSpeed(gCharacterGravity);
     this->setMoveSpeedRate(5.0f / gCharacterGravity);
     this->setWalkSpeed(0.5f * gCharacterGravity);
@@ -138,7 +138,7 @@ void cf::CfObjectPc::loadAttackSet() {
     (CtrlObjectParamWork::getCharEntry(mDataIndex))->initArtsSlotSet();
 }
 
-int cf::CfObjectPc::resetArtsState() {
+int cf::CfObjectPc::learnArtsSlots() {
     return (CtrlObjectParamWork::getCharEntry(mDataIndex))->learnArtsSlots();
 }
 
@@ -147,7 +147,7 @@ void cf::CfObjectPc::applyArtsParam(int param) {
     (CtrlObjectParamWork::getCharEntry(mDataIndex))->claimArtsSlotRow(param);
 }
 
-void cf::CfObjectPc::dispatchPlayerBranch() {
+void cf::CfObjectPc::refreshActionTable() {
     if (this == cf::CfGameManager::getPlayer(0)) {
         this->resetActionTable();
     } else {
@@ -168,7 +168,7 @@ void cf::CfObjectPc::resetActionTable() {
 
 void cf::CfObjectPc::setupActionTable() {
     resetEntries();
-    if (mDataIndex == 4) {
+    if (mDataIndex == cf::CHARA_DUNBAN) {
         // Arts-count bdat row: enable the art column when the string value's
         // first byte is '1' (the value is returned packed; read its low byte).
         cf::CtrlObjectParamEntry* artsData = CtrlObjectParamWork::getCharEntry(
@@ -182,9 +182,9 @@ void cf::CfObjectPc::setupActionTable() {
     installArts(0, 0);
 }
 
-void cf::CfObjectPc::triggerActionRefreshA() { this->dispatchPlayerBranch(); }
+void cf::CfObjectPc::onBecomeLeader() { this->refreshActionTable(); }
 
-void cf::CfObjectPc::triggerActionRefreshB() { this->dispatchPlayerBranch(); }
+void cf::CfObjectPc::onLeaveLeader() { this->refreshActionTable(); }
 
 
 void cf::CfObjectPc::update() {
@@ -193,26 +193,26 @@ void cf::CfObjectPc::update() {
     busy |= applyDamageFloor(busy);
     if (!busy) {
         if (cf::CBattleManager::getInstance()->mActorList3.size() == 0 &&
-            !this->isStatusActive(0x65) &&
-            !this->isStatusActive(0x66) &&
-            !this->isStatusActive(0x67) &&
-            !this->isStatusActive(0x67) &&
-            !this->isStatusActive(0x69) &&
-            !this->isStatusActive(0x6a) &&
-            !this->isStatusActive(0x6b) &&
-            !this->isStatusActive(0x6c) &&
-            !this->isStatusActive(0x6d)) {
-            if (!this->isStatusActive(0x35)) {
-                this->enterStatusId(0x35);
+            !this->isStatusActive(cf::BATTLE_STATUS_DOT) &&
+            !this->isStatusActive(cf::BATTLE_STATUS_DOT_A) &&
+            !this->isStatusActive(cf::BATTLE_STATUS_DOT_B) &&
+            !this->isStatusActive(cf::BATTLE_STATUS_DOT_B) &&
+            !this->isStatusActive(cf::BATTLE_STATUS_DOT_D) &&
+            !this->isStatusActive(cf::BATTLE_STATUS_AURA_DAMAGE_A) &&
+            !this->isStatusActive(cf::BATTLE_STATUS_AURA_DAMAGE_B) &&
+            !this->isStatusActive(cf::BATTLE_STATUS_AURA_DAMAGE_C) &&
+            !this->isStatusActive(cf::BATTLE_STATUS_AURA_DAMAGE_D)) {
+            if (!this->isStatusActive(cf::BATTLE_STATUS_NATURAL_RECOVERY)) {
+                this->enterStatusId(cf::BATTLE_STATUS_NATURAL_RECOVERY);
             }
         } else {
-            if (this->isStatusActive(0x35)) {
-                this->clearStatusId(0x35);
+            if (this->isStatusActive(cf::BATTLE_STATUS_NATURAL_RECOVERY)) {
+                this->clearStatusId(cf::BATTLE_STATUS_NATURAL_RECOVERY);
             }
         }
     } else {
-        if (this->isStatusActive(0x35)) {
-            this->clearStatusId(0x35);
+        if (this->isStatusActive(cf::BATTLE_STATUS_NATURAL_RECOVERY)) {
+            this->clearStatusId(cf::BATTLE_STATUS_NATURAL_RECOVERY);
         }
     }
 
@@ -224,7 +224,7 @@ void cf::CfObjectPc::update() {
     }
 
     if (this == cf::CfGameManager::getPlayer(0)) {
-        if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_TALK_EVENT)) {
+        if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_TALK_EVENT)) {
             if (active == 0 && this->checkObjFlags(1) == 0) {
                 if (mModel != NULL) {
                     mModel->mFlags.set(SCN_MODEL_STOP_ONE_FRAME);
@@ -235,7 +235,7 @@ void cf::CfObjectPc::update() {
             }
         } else {
             if (active != 0 && CUIWindowManager::isBlocking(1) == 0) {
-                dispatchItemLoad(3);
+                setActorStatus(3);
                 this->setTargetId(0);
                 this->lookAtNode(0, "JUhead");
             }
@@ -306,9 +306,9 @@ void cf::CfObjectPc::gainExpApSp(u32 exp, u32 ap, u32 sp) {
         CMenuLvUp::showSkillLearned(mObjectId);
     }
     if (acted != 0) {
-        CMenuLvUp::showLevelUp(mObjectId, this->resetArtsState());
+        CMenuLvUp::showLevelUp(mObjectId, this->learnArtsSlots());
         if (!cf::CBattleManager::getInstance()->isChainActive() &&
-            cf::CBattleManager::getInstance()->mChainState.mState == 0) {
+            cf::CBattleManager::getInstance()->mChainState.mState == cf::CChainState::STATE_IDLE) {
             if (hasActorStatus(6) ||
                 hasActorStatus(9)) {
                 startAct(0x1B, 0, 6, 1);
@@ -363,7 +363,7 @@ int cf::CfObjectPc::applyDamageFloor(int flag) {
             if (cf::CBattleManager::getInstance()->mSuddenCommu.isStateActive()) {
                 return 0;
             }
-            if (cf::CBattleManager::getInstance()->mChainState.mState != 0) {
+            if (cf::CBattleManager::getInstance()->mChainState.mState != cf::CChainState::STATE_IDLE) {
                 return 0;
             }
             s32 key = this->mTarget[0]->mDamageFloorAttr;

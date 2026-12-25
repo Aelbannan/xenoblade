@@ -40,7 +40,7 @@ CMenuKizunagram::CMenuKizunagram(CScn* pScene, int b)
     mHelpVisible = 1;
     mShowAll = (u8)b;
     CTaskGame::deleteLoad();
-    CMenuMiniMap2::setActiveFlag();
+    CMenuMiniMap2::requestClose();
 }
 
 CMenuKizunagram::~CMenuKizunagram() {}
@@ -49,7 +49,7 @@ void CMenuKizunagram::Init() {
     cf::CCharVoiceMan::flushAll();
     MenuSndManager::stopAll();
     CTaskGame::stopVoice();
-    cf::CfGameManager::setPresentationFlag(1);
+    cf::CfGameManager::setTimeStop(1);
     pushMenuDepth();
 
     mFade = CFade();
@@ -87,7 +87,7 @@ void CMenuKizunagram::Term() {
     sInstance = nullptr;
     popMenuDepth();
     if (getMenuDepth() == 0) {
-        cf::CfGameManager::setPresentationFlag(0);
+        cf::CfGameManager::setTimeStop(0);
     }
     CUICfManager::queueMiniMap();
 }

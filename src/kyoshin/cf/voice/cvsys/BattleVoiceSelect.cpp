@@ -40,7 +40,7 @@ static inline bool isRowOneMode(cf::CfObjectActor* actor) {
     if (getVoiceMemberId(actor) != 4) {
         return false;
     }
-    return cf::CtrlObjectParamWork::getCharEntry(4)->getCurrentRowKey() == 1;
+    return cf::CtrlObjectParamWork::getCharEntry(cf::CHARA_DUNBAN)->getWeaponType() == 1;
 }
 
 static inline cf::CfObjectMove* actorVoice(cf::CfObjectActor* actor) {
@@ -209,7 +209,7 @@ int SelectBattleVoice(cf::CfObjectActor* actor) {
         break;
     case 2:
         if (sub == 7) {
-            if (!actor->isStatusActive(0xED)) {
+            if (!actor->isStatusActive(cf::BATTLE_STATUS_HATE_AROUND)) {
                 return loud ? 0xDD1 : 0xDBD;
             }
             return loud ? 0xDD2 : 0xDBD;

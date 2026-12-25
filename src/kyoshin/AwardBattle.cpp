@@ -265,7 +265,7 @@ void pollAwardSequence(cf::CfObjectActor* owner, s32 value, cf::CActorMove* move
         if (value == 0x309) {
             raiseAward(0x60);
         }
-        if (move->mFlags[0].flags & 0x100) {
+        if (move->mFlags[0].flags & cf::CActorMove::RESULT_CRITICAL) {
             u32 count = addAwardProgress(0x26, 1);
             if (count >= 0x32) {
                 raiseAward(0x26);
@@ -280,7 +280,7 @@ void pollAwardSequence(cf::CfObjectActor* owner, s32 value, cf::CActorMove* move
 
         if (owner == cf::CfGameManager::getPlayer(0) ||
             (owner->trailer.entry.flags & 0x1000)) {
-            if (move->mFlags[1].flags & 0x2) {
+            if (move->mFlags[1].flags & cf::CActorMove::MOVE_FIRST_STRIKE) {
                 u32 count = addAwardProgress(0x38, 1);
                 if (count >= 1) {
                     raiseAward(0x38);
@@ -467,9 +467,10 @@ static inline cf::CfObjectActor* findDeviceOwner() {
         u16 id = owner->mDataIndex;
         int result;
         if (id == 1) {
-            result = (owner->mActorFlags & 0x4000) != 0 || (owner->mActorFlags & 0x8000) != 0;
+            result = (owner->mActorFlags & cf::CActorParam::ACTOR_FLAG_PIERCE_ARMOUR) != 0 ||
+                (owner->mActorFlags & cf::CActorParam::ACTOR_FLAG_PIERCE_ALL_ARMOUR) != 0;
         } else if (id == 4) {
-            result = cf::CtrlObjectParamWork::getCharEntry(cf::CHARA_DUNBAN)->getCurrentRowKey() == 1;
+            result = cf::CtrlObjectParamWork::getCharEntry(cf::CHARA_DUNBAN)->getWeaponType() == 1;
         } else {
             result = 0;
         }
@@ -493,7 +494,7 @@ void scanAwardDeviceOwners(cf::CActorParam* device) {
 // Counts an enemy of the battle.
 void gateAwardOwner(cf::CfObjectActor* owner) {
     if ((owner->mKindFlags & cf::CfObject::KIND_ENE) != 0) {
-        if (cf::CBattleManager::getInstance()->listHasValue(owner) != 0) {
+        if (cf::CBattleManager::getInstance()->isBattleMember(owner) != 0) {
             driveAwardCounters(owner->getActorParam(), 0);
         }
     }

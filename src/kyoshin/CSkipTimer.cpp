@@ -302,7 +302,7 @@ void CSkipTimer::confirm() {
         if (mSysWin.isIdle() == 0) return;
         mState = STATE_CLOSING_WINDOW;
         mIdle = 0;
-        mSysWin.advancePhase3();
+        mSysWin.close();
         cf::CfGameManager::setClock(static_cast<u16>(mHour),
                                          static_cast<u16>(mMinute), 1);
         CMainMenu* mainMenu = CMainMenu::getInstance();
@@ -316,7 +316,7 @@ void CSkipTimer::confirm() {
         char* msg = BdatTouchStringCell("MNU_main", "name", 0x3a);
         mSysWin.setKindContent(msg, 0);
         mSysWin.applyKind(1);
-        mSysWin.openPhase1();
+        mSysWin.open();
         playUISound(3);
     }
 }
@@ -327,7 +327,7 @@ void CSkipTimer::cancel() {
         if (mSysWin.isIdle() == 0) return;
         mState = STATE_CLOSING_WINDOW;
         mIdle = 0;
-        mSysWin.advancePhase3();
+        mSysWin.close();
         cf::CfGameManager::setClock(static_cast<u16>(mHour),
                                          static_cast<u16>(mMinute), 1);
         CMainMenu* mainMenu = CMainMenu::getInstance();

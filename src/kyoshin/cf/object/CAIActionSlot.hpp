@@ -29,6 +29,84 @@ struct CAIActionEntry {
     u8 mRate;          // 0x0A chance in percent
     u16 flags;         // 0x0C
 
+    // name-guess: values of mCond1 and mCond2, named after the tests in CAIAction::judgeAction and targetQuery.
+    // 7, 9, 15, 16 and 68 test states of unknown meaning.
+    enum ConditionType {
+        AI_ACTION_COND_ALLY_COUNT = 1, // mCondValue is the number; _MIN: at least, _MAX: at most; without: exactly
+        AI_ACTION_COND_ALLY_COUNT_MIN = 2,
+        AI_ACTION_COND_ALLY_COUNT_MAX = 3,
+        AI_ACTION_COND_OPPONENT_COUNT = 4, // living opponents
+        AI_ACTION_COND_OPPONENT_COUNT_MIN = 5,
+        AI_ACTION_COND_OPPONENT_COUNT_MAX = 6,
+        AI_ACTION_COND_DELAY_SECONDS = 10, // wait of the action
+        AI_ACTION_COND_DELAY_TENTHS = 11,
+        AI_ACTION_COND_DELAY_SECONDS_2 = 12, // the same as DELAY_SECONDS here
+        AI_ACTION_COND_DELAY_TENTHS_2 = 13,
+        AI_ACTION_COND_ATTACK_DELAY = 14, // the wait of the attack
+        AI_ACTION_COND_TARGET_IN_FRONT = 17, // within mCondValue and in front of the owner
+        AI_ACTION_COND_TARGET_AT_SIDE = 18,
+        AI_ACTION_COND_TARGET_BEHIND = 19,
+        AI_ACTION_COND_DISTANCE_MIN = 20,
+        AI_ACTION_COND_DISTANCE_MAX = 21,
+        AI_ACTION_COND_OWNER_IN_FRONT = 22, // the owner is in front of the target
+        AI_ACTION_COND_OWNER_AT_SIDE = 23,
+        AI_ACTION_COND_OWNER_BEHIND = 24,
+        AI_ACTION_COND_NOT_OPEN_FRONT = 25, // getElemTolDir() has no bit for the front
+        AI_ACTION_COND_NOT_OPEN_SIDE = 26,
+        AI_ACTION_COND_NOT_OPEN_BACK = 27,
+        AI_ACTION_COND_ARTS_0 = 28, // arts 0 can be used
+        AI_ACTION_COND_ARTS_1 = 29,
+        AI_ACTION_COND_ARTS_2 = 30,
+        AI_ACTION_COND_ARTS_3 = 31,
+        AI_ACTION_COND_ARTS_4 = 32,
+        AI_ACTION_COND_ARTS_5 = 33,
+        AI_ACTION_COND_ARTS_6 = 34,
+        AI_ACTION_COND_ARTS_7 = 35,
+        AI_ACTION_COND_ARTS_8 = 36,
+        AI_ACTION_COND_ARTS_9 = 37,
+        AI_ACTION_COND_ARTS_10 = 38,
+        AI_ACTION_COND_ARTS_11 = 39,
+        AI_ACTION_COND_ARTS_12 = 40,
+        AI_ACTION_COND_ARTS_13 = 41,
+        AI_ACTION_COND_ARTS_14 = 42,
+        AI_ACTION_COND_ARTS_15 = 43,
+        AI_ACTION_COND_ELEMENT_COUNT = 44, // elements that wait at CPcEffect07
+        AI_ACTION_COND_ELEMENT_COUNT_MIN = 45,
+        AI_ACTION_COND_ELEMENT_COUNT_MAX = 46,
+        AI_ACTION_COND_WEATHER_1 = 47, // getWeather() is 1
+        AI_ACTION_COND_WEATHER_2 = 48,
+        AI_ACTION_COND_WEATHER_3 = 49,
+        AI_ACTION_COND_WEATHER_4 = 50,
+        AI_ACTION_COND_WEATHER_5 = 51,
+        AI_ACTION_COND_WEATHER_6 = 52,
+        AI_ACTION_COND_WEATHER_7 = 53,
+        AI_ACTION_COND_WEATHER_8 = 54,
+        AI_ACTION_COND_WEATHER_9 = 55,
+        AI_ACTION_COND_WEATHER_10 = 56,
+        AI_ACTION_COND_WEATHER_11 = 57,
+        AI_ACTION_COND_WEATHER_12 = 58,
+        AI_ACTION_COND_WEATHER_13 = 59,
+        AI_ACTION_COND_TARGET_LEVEL_ABOVE_MIN = 60, // levels the target is above the owner
+        AI_ACTION_COND_TARGET_LEVEL_ABOVE_MAX = 61,
+        AI_ACTION_COND_WEAPON_TYPE = 62, // CtrlObjectParamEntry::getWeaponType()
+        AI_ACTION_COND_ARMOUR_TYPE = 63, // column arm_type
+        AI_ACTION_COND_PARTY_GAUGE_MIN = 64, // value times ten
+        AI_ACTION_COND_PARTY_GAUGE_MAX = 65,
+        AI_ACTION_COND_NO_ORDER = 66, // nobody gave a target
+        AI_ACTION_COND_HAS_ORDER = 67,
+        AI_ACTION_COND_GROUP_COUNT = 69, // members of the enemy group
+        AI_ACTION_COND_GROUP_COUNT_MIN = 70,
+        AI_ACTION_COND_GROUP_COUNT_MAX = 71,
+        AI_ACTION_COND_OWN_LEVEL_ABOVE_MIN = 72, // levels the owner is above the target
+        AI_ACTION_COND_OWN_LEVEL_ABOVE_MAX = 73,
+        AI_ACTION_COND_HEIGHT_MIN = 74, // difference of the heights
+        AI_ACTION_COND_HEIGHT_MAX = 75,
+        AI_ACTION_COND_TARGET_HAS_SPIKES = 76, // mActorFlags 0x40000
+        AI_ACTION_COND_TARGET_NO_SPIKES = 77,
+        AI_ACTION_COND_SPIKE_CUT_MIN = 78, // status SPIKE_CUT and skill effect together
+        AI_ACTION_COND_SPIKE_CUT_MAX = 79
+    };
+
     enum TargetType {
         AI_ACTION_TARGET_NONE = 0,
         AI_ACTION_TARGET_OWN_SIDE = 1,
@@ -484,6 +562,24 @@ struct CAIActionSlot {
     CAIActionSlot() {
         memset(this, 0, sizeof(CAIActionSlot));
     }
+
+    // name-guess: why tagDispatch turned the action down (mReason). 7: getValue08() is negative.
+    enum Reason {
+        REASON_NONE = 0,
+        REASON_DELAYED = 1, // mDelay is not over
+        REASON_CASTING = 2,
+        REASON_CANNOT_ACT = 3,
+        REASON_TOO_FAR = 4, // or CArtsParam::isUsable says no
+        REASON_NOT_IN_LINE = 5, // outside the attack angle, or something is in between
+        REASON_NO_TARGET = 6,
+        REASON_NO_TP = 8,
+        REASON_NO_ARTS = 9, // the slot is empty
+        REASON_STATUS = 10, // a status prevents it, or ACT_FAIL struck
+        REASON_RECAST = 11,
+        REASON_WRONG_STATE = 13,
+        REASON_ARTS_FORBIDDEN = 14, // status NO_ARTS
+        REASON_TALENT_ARTS_FORBIDDEN = 15
+    };
 
     u32 mTargetId;            // 0x00
     CAIActionEntry entry; // 0x04 .. 0x11

@@ -75,7 +75,7 @@ void cf::CActParamAnimGame::trackGroundAt() {
             if (ScnColi_GetHitNormal(0)->y < 0.0f) {
                 this->mMoveFlags.set(0x20000000);
             } else {
-                setGroundHeight(getGroundHeight() + this->mFloorMove.y);
+                setFallStartY(getFallStartY() + this->mFloorMove.y);
                 moveTo(this->mPos + this->mFloorMove);
                 if (this->mModel) static_cast<CScnItemModelNw4r*>(this->mModel)->moveDynamics(this->mFloorMove);
             }
@@ -94,9 +94,9 @@ void cf::CActParamAnimGame::trackGroundAt() {
                 if (ScnColi_GetHitNormal(0)->y < 0.0f) {
                     this->mMoveFlags.set(0x20000000);
                 } else {
-                    setGroundHeight(getGroundHeight() + this->mFloorMove.y);
+                    setFallStartY(getFallStartY() + this->mFloorMove.y);
                     moveTo(this->mPos + this->mFloorMove);
-                    if (turn) setTurnScale(turn + this->mRotY);
+                    if (turn) snapRotY(turn + this->mRotY);
                     if (this->mModel) static_cast<CScnItemModelNw4r*>(this->mModel)->moveDynamics(this->mFloorMove);
                 }
             }
@@ -105,7 +105,7 @@ void cf::CActParamAnimGame::trackGroundAt() {
                 if (ScnColi_GetHitNormal(0)->y < 0.0f) {
                     this->mMoveFlags.set(0x20000000);
                 } else {
-                    setGroundHeight(getGroundHeight() + this->mFloorMove.y);
+                    setFallStartY(getFallStartY() + this->mFloorMove.y);
                     moveTo(this->mPos + this->mFloorMove);
                     if (this->mModel) static_cast<CScnItemModelNw4r*>(this->mModel)->moveDynamics(this->mFloorMove);
                 }
@@ -437,8 +437,8 @@ void cf::CActParamAnimGame::updateClimb() {
                 this->mClimbFlags.clear(0xE);
             } else {
                 if (this->getAttachedAnimTime() +
-                        this->getAttachedAnimScale() * (CDeviceVI::isTvFormatPal() ? 1.2f : 1.0f) >=
-                    this->getAttachedAnimRate() - getFrameStep()) {
+                        this->getAttachedAnimSpeed() * (CDeviceVI::isTvFormatPal() ? 1.2f : 1.0f) >=
+                    this->getAttachedAnimLength() - getFrameStep()) {
                     this->mClimbFlags.set(2);
                 }
                 moved = false;
@@ -459,7 +459,7 @@ void cf::CActParamAnimGame::updateClimb() {
                     ml::CVec3 normal;
                     ScnColi_CopyHitNormal(&normal, 0);
                     if (normal.y <= ScnColi_slopeCos45) {
-                        setTurnScale(nw4r::math::Atan2Rad(-normal.x, -normal.z));
+                        snapRotY(nw4r::math::Atan2Rad(-normal.x, -normal.z));
                     }
                 }
                 if (this->mObj != 0) this->mObj->mColi.setPos(&pos);
@@ -476,7 +476,7 @@ void cf::CActParamAnimGame::updateClimb() {
                 ml::CVec3 normal;
                 ScnColi_CopyHitNormal(&normal, 0);
                 if (normal.y <= ScnColi_slopeCos45) {
-                    setTurnScale(nw4r::math::Atan2Rad(-normal.x, -normal.z));
+                    snapRotY(nw4r::math::Atan2Rad(-normal.x, -normal.z));
                 }
             }
             if (this->mClimbFlags.test(0x20)) {
@@ -588,7 +588,7 @@ void cf::CActParamAnimGame::updateClimb() {
                         }
                     }
                     f32 yaw = nw4r::math::Atan2Rad(nx, nz);
-                    setTurnScale(yaw);
+                    snapRotY(yaw);
                     ahead.x = nw4r::math::SinRad(yaw);
                     ahead.z = nw4r::math::CosRad(yaw);
                     if (move.x || move.y || move.z) {
@@ -664,7 +664,7 @@ void cf::CActParamAnimGame::updateClimb() {
                 this->mMoveFlags.set(0x40000);
                 this->mClimbFlags.clear(0x800);
                 startAnimSlot(6, 0, -1, 0);
-                setTurnScale(this->mRotY);
+                snapRotY(this->mRotY);
                 setAnimVelocity(&ml::CVec3(0.0f, 0.0f, 0.0f));
                 ahead.x = 0.2f * nw4r::math::SinRad(this->mRotY);
                 ahead.z = 0.2f * nw4r::math::CosRad(this->mRotY);
@@ -1029,7 +1029,7 @@ bool cf::CActParamAnimGame::probeClimbOnBelow() {
                         pos.x = norm.x * sStepContactRadius + hit.x;
                         pos.z = norm.z * sStepContactRadius + hit.z;
                         pos.y = this->mPos.y + 0.5f;
-                        setTurnScale(nw4r::math::Atan2Rad(-norm.x, -norm.z));
+                        snapRotY(nw4r::math::Atan2Rad(-norm.x, -norm.z));
                         if (ScnColi_QueryVertical(&pos, -2.0f, ScnColi_slopeCos45, this->mCollisionMask, 0, 0) != 0) {
                             ScnColi_CopyHitPos(&this->mClimbPos, 0);
                         } else {
@@ -1066,7 +1066,7 @@ bool cf::CActParamAnimGame::probeClimbOnAbove() {
                     ml::CVec3 norm;
                     ScnColi_CopyHitNormal(&norm, 0);
                     // Stand off the ledge along its normal and turn to face it.
-                    setTurnScale(nw4r::math::Atan2Rad(-norm.x, -norm.z));
+                    snapRotY(nw4r::math::Atan2Rad(-norm.x, -norm.z));
                     pos.x = -norm.x * sRefineHitNormScale + land.x;
                     pos.z = -norm.z * sRefineHitNormScale + land.z;
                     pos.y = this->mPos.y + 1.0f;
@@ -1180,7 +1180,7 @@ bool cf::CActParamAnimGame::probeClimbWall() {
                             hit2 -= hit;
                             if (hit2.lenSq() <= 0.010000001f) {
                                 // Stand off the wall along its normal and turn to face it.
-                                setTurnScale(nw4r::math::Atan2Rad(-norm.x, -norm.z));
+                                snapRotY(nw4r::math::Atan2Rad(-norm.x, -norm.z));
                                 this->mClimbPos.x = 0.08f * norm.x + hit.x;
                                 this->mClimbPos.z = 0.08f * norm.z + hit.z;
                                 this->mClimbPos.y = this->mPos.y;
@@ -1495,7 +1495,7 @@ int cf::CActParamAnimGame::moveOnGround(ml::CVec3* pos, ml::CVec3* move) {
             }
             this->mMoveFlags.clear(0x40000);
         } else if (this->mMoveFlags.test(0x80000)) {
-            if (this->getAttachedAnimScale() > 0.0f && this->mLandFrames++ > 6) {
+            if (this->getAttachedAnimSpeed() > 0.0f && this->mLandFrames++ > 6) {
                 this->mMoveFlags.clear(0x80000);
             }
         }
@@ -1543,6 +1543,6 @@ void cf::CActParamAnimGame::syncYawToLink() {
     region->setRotY(value);
 }
 
-bool cf::CActParamAnimGame::pushYawToLink() {
+bool cf::CActParamAnimGame::isBlending() {
     return mData.mMain.mFlags.test(ACT_FLAG_BLENDING) || mData.mOverlay.mFlags.test(ACT_FLAG_BLENDING);
 }

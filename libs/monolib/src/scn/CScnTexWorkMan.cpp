@@ -25,11 +25,11 @@ int sTexWorkSavedCursor = 0;     // cursor kept by snapCursor
 u32 sScnTexWorkBusyCount = 0;          // busy/reference counter
 ExtendedTexObj* sTexWorkLastObject = 0; // last allocated texture-work object
 
-mtl::ALLOC_HANDLE getScnCounter() {
+mtl::ALLOC_HANDLE getTexWorkMemHandle() {
     return sScnTexWorkMemHandle;
 }
 
-void updateScnCounter(u32 busy) {
+void holdTexWork(u32 busy) {
     if (busy) {
         sScnTexWorkBusyCount++;
     } else {

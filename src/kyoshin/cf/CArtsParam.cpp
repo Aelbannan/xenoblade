@@ -262,17 +262,17 @@ int cf::CAttackParam::checkUse(cf::CfObjectActor* actor, int flags) {
 
     // Gate 0x40: status effects that seal arts.
     if (!(flags & 0x40) && (mFlags & 0x40000000)) {
-        if (!(mFlags & 0x80004000) && actor->isStatusActive(0xc)) {
+        if (!(mFlags & 0x80004000) && actor->isStatusActive(cf::BATTLE_STATUS_ARTS_SEAL)) {
             result |= 0x40;
-        } else if (actor->isStatusActive(9) || actor->isStatusActive(0xb)) {
+        } else if (actor->isStatusActive(cf::BATTLE_STATUS_SLEEP) || actor->isStatusActive(cf::BATTLE_STATUS_SWAY)) {
             result |= 0x40;
         }
     }
 
     // 0x80: status effects and locks that stop the actor from acting.
     if (!(flags & 0x80) && (mFlags & 0x40000000)) {
-        if (actor->isStatusActive(0xcb) || actor->isStatusActive(0xf8) ||
-            actor->isStatusActive(0xf) || actor->isStatusActive(0x10) ||
+        if (actor->isStatusActive(cf::BATTLE_STATUS_NO_ARTS) || actor->isStatusActive(cf::BATTLE_STATUS_PLAY_DEAD) ||
+            actor->isStatusActive(cf::BATTLE_STATUS_FAINT) || actor->isStatusActive(cf::BATTLE_STATUS_DOWN) ||
             actor->hasActorStatus(0x18) || actor->isDead()) {
             result |= 0x80;
         }
@@ -281,7 +281,7 @@ int cf::CAttackParam::checkUse(cf::CfObjectActor* actor, int flags) {
     // Gate 0x20: is there a valid target in range?
     if (!(flags & 0x20)) {
         bool isParty = owner->mKindFlags & cf::CfObject::KIND_PC;
-        if (isParty && owner->mDataIndex == 7 && (mFlags & 0x80000000) && (int)mIdx == 0x10) {
+        if (isParty && owner->mDataIndex == cf::CHARA_MELIA && (mFlags & 0x80000000) && (int)mIdx == 0x10) {
             if (!CPcEffect07::hasEffect()) {
                 result |= 0x80;
             } else {
@@ -456,15 +456,15 @@ int cf::CAttackParam::checkUse(cf::CfObjectActor* actor, int flags) {
     }
 
     // Gate 0x10: tp cost.
-    if (!(flags & 0x10) && !actor->isStatusActive(0x31)) {
+    if (!(flags & 0x10) && !actor->isStatusActive(cf::BATTLE_STATUS_NO_TP_COST)) {
         int cost = mTp;
         if (cost > 0 && cost > actor->getTp()) result |= 0x10;
         if ((mFlags & 0x40) && actor->getTp() < 10.0f) result |= 0x10;
     }
 
     // 0x100: the arts' own animation is already playing.
-    if (owner->mTarget[0] != 0 && owner->mTarget[0]->getAnimEff() != 0) {
-        int anim = owner->mTarget[0]->getAnimEff();
+    if (owner->mTarget[0] != 0 && owner->mTarget[0]->getLatchedActionNo() != 0) {
+        int anim = owner->mTarget[0]->getLatchedActionNo();
         if ((mFlags & 0x40000000) && 0x10 <= anim && anim <= 0x1f) {
             if (anim - 0x10 == mActIdx) result |= 0x100;
         } else if ((mFlags & 0x80000000) && 7 <= anim && anim <= 0xe) {
@@ -474,7 +474,7 @@ int cf::CAttackParam::checkUse(cf::CfObjectActor* actor, int flags) {
 
     // Gate 0x200: rules of single arts, by party character (mDataIndex).
     if (!(flags & 0x200) && (owner->mKindFlags & cf::CfObject::KIND_PC)) {
-        if (owner->mDataIndex == 1) {
+        if (owner->mDataIndex == cf::CHARA_SHULK) {
             if (mFlags & 0x80000000) {
                 if ((int)mStType == 0xea) {
                     if (owner->getTp() < 100.0f) result |= 0x80;
@@ -489,31 +489,31 @@ int cf::CAttackParam::checkUse(cf::CfObjectActor* actor, int flags) {
                     if (0x108 < scenario && scenario < 0x116 && ((1 << (gmMapId - 1)) & 0xFE000)) {
                         result |= 0x80;
                     }
-                } else if ((int)mStType == 0x10d && owner->getHp() < 2.0f) {
+                } else if ((int)mStType == cf::BATTLE_STATUS_HP_TO_TP && owner->getHp() < 2.0f) {
                     result |= 0x80;
                 }
             }
         }
-        if (owner->mDataIndex == 2 && (mFlags & 0x40000000)) {
+        if (owner->mDataIndex == cf::CHARA_REYN && (mFlags & 0x40000000)) {
             if ((int)mStType == 0xff && owner->mHeldStatusId == 0) result |= 0x80;
-            if (owner->isStatusActive(0xeb) && (int)mStType != 0xeb) result |= 0x80;
+            if (owner->isStatusActive(cf::BATTLE_STATUS_GUARD_STANCE) && (int)mStType != cf::BATTLE_STATUS_GUARD_STANCE) result |= 0x80;
         }
-        if (owner->mDataIndex == 5) {
+        if (owner->mDataIndex == cf::CHARA_SHARLA) {
             if (mFlags & 0x40000000) {
                 if ((owner->mTarget[0] ? owner->mTarget[0]->mMoveState : 0) == 0xe) result |= 0x80;
                 if ((owner->mTarget[0] ? owner->mTarget[0]->mMoveState : 0) == 0xd) result |= 0x80;
             }
             if (owner->getTp() >= 100.0f) result |= 0x80;
         }
-        if (owner->mDataIndex == 6 && (mFlags & 0x40000000)) {
-            if ((int)mStType == 0xf8) {
+        if (owner->mDataIndex == cf::CHARA_RIKI && (mFlags & 0x40000000)) {
+            if ((int)mStType == cf::BATTLE_STATUS_PLAY_DEAD) {
                 CfEnumListHolder summons;
                 summons.get()->startEnumObjects(cf::CfObjEnumList::ENUM_PC, cf::CfObjEnumList::ENUM_OPT_ALIVE);
                 if (summons.get()->mObjList.mCount <= 1) result |= 0x80;
             }
-            if ((int)mStType == 0x119 && owner->getTensionLevel() < 3) result |= 0x80;
+            if ((int)mStType == cf::BATTLE_STATUS_ADD_PARTY_GAUGE && owner->getTensionLevel() < 3) result |= 0x80;
         }
-        if (owner->mDataIndex == 7) {
+        if (owner->mDataIndex == cf::CHARA_MELIA) {
             if (mFlags & 0x80000000) {
                 if (owner->hasActorStatus(0xb)) result |= 0x80;
                 if (!CPcEffect07::hasEffect()) result |= 0x80;
@@ -523,7 +523,7 @@ int cf::CAttackParam::checkUse(cf::CfObjectActor* actor, int flags) {
                 } else if ((int)mIdx == 0xb) {
                     if (owner->getHpRatio() <= 0.2f) result |= 0x80;
                 } else if ((int)mIdx == 0xe || (int)mIdx == 0xf) {
-                    if (!owner->isStatusActive(0x10a)) result |= 0x80;
+                    if (!owner->isStatusActive(cf::BATTLE_STATUS_FULL_TP)) result |= 0x80;
                 } else if ((int)mIdx == 6) {
                     if (CPcEffect07::getLastType() == 0 || CPcEffect07::findFreeSlot() == -1) {
                         result |= 0x80;
@@ -541,7 +541,7 @@ int cf::CAttackParam::checkUse(cf::CfObjectActor* actor, int flags) {
                 }
             }
         }
-        if (owner->mDataIndex == 8 && (mFlags & 0x40000000)) {
+        if (owner->mDataIndex == cf::CHARA_FIORA_MECHON && (mFlags & 0x40000000)) {
             if ((int)mIdx == 0xf && owner->getTensionLevel() != 4) result |= 0x80;
         }
     }

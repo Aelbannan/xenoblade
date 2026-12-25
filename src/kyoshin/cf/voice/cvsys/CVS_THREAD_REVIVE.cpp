@@ -51,12 +51,12 @@ void CVS_THREAD_REVIVE::playSlot1() {
         ml::math::mtRand(2) != 0) {
         // Valid state -- play the state-specific voice (iter + 0x204)
         if (tryRequestVoice(mActor, iter + 0x204) == 0) {
-            PlayThreadVoice();
+            EndThread();
         }
     } else {
         // Fallback voice 0x21E
         if (tryRequestVoice(mActor, 0x21E) == 0) {
-            PlayThreadVoice();
+            EndThread();
         }
     }
 }
@@ -74,22 +74,22 @@ void CVS_THREAD_REVIVE::playSlot2() {
         if (mTarget->getTensionLevel() >= 3) {
             // High state -- play 0x711
             if (tryRequestVoice(mTarget, 0x711) == 0) {
-                PlayThreadVoice();
+                EndThread();
             }
         } else {
             // Low state -- play weighted random voice
             int voiceId = ml::math::mtRand(2) != 0 ? 0x710 : 0x714;
             if (tryRequestVoice(mTarget, voiceId) == 0) {
-                PlayThreadVoice();
+                EndThread();
             }
         }
     }
 }
 
-// Completion callback: if no active voice, call the playback-start virtual.
+// Completion callback: if no active voice, end the thread.
 void CVS_THREAD_REVIVE::onComplete() {
     if (isThreadVoiceActive() == 0) {
-        PlayThreadVoice();
+        EndThread();
     }
 }
 

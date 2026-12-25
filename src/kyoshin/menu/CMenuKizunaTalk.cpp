@@ -175,7 +175,7 @@ void CMenuKizunaTalk::updateWindow() {
         }
         mSysWin.setKindContent(BdatTouchStringCell("MNU_sysmes", "name", 0x24), 0);
         mSysWin.applyKind(1);
-        mSysWin.openPhase1();
+        mSysWin.open();
         break;
     case KIZUNA_TALK_WINDOW_STATE_LOAD:
         if (mLayout == 0) {
@@ -194,7 +194,7 @@ void CMenuKizunaTalk::updateWindow() {
         mSysWin.setKindContent(s1, s2);
         mSysWin.setTwoTextValues(s3, s4);
         mSysWin.applyKind(0);
-        mSysWin.openPhase1();
+        mSysWin.open();
         break;
     }
     mMoveState = MOVE_STATE_OPENING;
@@ -250,12 +250,12 @@ void CMenuKizunaTalk::drivePad() {
             mSelectNum = 2;
             playUISound(3);
             mMoveState = MOVE_STATE_CLOSING;
-            mSysWin.advancePhase3();
+            mSysWin.close();
         } else if (right != 0) {
             mSelectNum = 2;
             mMoveState = MOVE_STATE_CLOSING;
             playUISound(6);
-            mSysWin.advancePhase3();
+            mSysWin.close();
         }
         break;
     case KIZUNA_TALK_WINDOW_STATE_LOAD:
@@ -293,13 +293,13 @@ void CMenuKizunaTalk::drivePad() {
                 playUISound(3);
             }
             mMoveState = MOVE_STATE_CLOSING;
-            mSysWin.advancePhase3();
+            mSysWin.close();
             mCur.SetVisible(0);
         } else if (right != 0) {
             mSelectNum = 2;
             mMoveState = MOVE_STATE_CLOSING;
             playUISound(6);
-            mSysWin.advancePhase3();
+            mSysWin.close();
             mCur.SetVisible(0);
         }
         break;

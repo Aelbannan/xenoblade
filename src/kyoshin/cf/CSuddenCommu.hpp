@@ -12,13 +12,51 @@ namespace cf{
     // name-guess: members named by use.
     class CSuddenCommu : public IObjectInfo {
     public:
+        // name-guess: values of mState, rows of sStateFuncs. WAIT_: until the voice is over, WAIT_INPUT: until the button was pressed or missed.
+        enum State {
+            STATE_IDLE = 0,
+            STATE_ENTER_BATTLE = 1,
+            STATE_WAIT_START = 2,
+            STATE_SHOW_CUE = 3,
+            STATE_WAIT_INPUT = 4,
+            STATE_PARTNER1_VOICE = 5,
+            STATE_WAIT_PARTNER1 = 6,
+            STATE_PARTNER2_VOICE = 7,
+            STATE_WAIT_PARTNER2 = 8,
+            STATE_CLOSING_VOICE = 9,
+            STATE_WAIT_CLOSING = 10,
+            STATE_FAILURE_VOICE = 11,
+            STATE_WAIT_FAILURE = 12,
+            STATE_RESET = 13
+        };
+
+        // name-guess: values of mType, what the encouragement is for: an attack that missed or that the
+        // armour took, a critical hit, an evaded attack, a defeated enemy, all others have object state 0x1C.
+        enum Type {
+            TYPE_MISS = 0,
+            TYPE_CRITICAL = 1,
+            TYPE_EVADE = 2,
+            TYPE_DEFEAT = 3,
+            TYPE_OTHERS_DOWN = 4
+        };
+
+        // name-guess: second argument of playCue.
+        enum Cue {
+            CUE_CALL = 0,
+            CUE_PARTNER1 = 1,
+            CUE_FAILURE = 2,
+            CUE_PARTNER2 = 3,
+            CUE_ANSWER = 4,
+            CUE_CLOSING = 5
+        };
+
         CSuddenCommu();
         virtual void releaseEffect(CfObjectEff* eff);
 
         /* 0x04 */ s16 mInitiator;    // party slot of the member that begins
         /* 0x06 */ union { struct { s16 mPartner1; s16 mPartner2; }; s16 mPartners[2]; }; // party slots of those that answer
         /* 0x0A */ s16 mPartnerCount;
-        /* 0x0C */ s16 mType;         // 0 and 1 hit with move flag 0x40 or 0x100, 2 member hit, 3 enemy defeated, 4 others down
+        /* 0x0C */ s16 mType;         // Type
         /* 0x0E */ s16 mVoiceType;    // table of the first voice
         /* 0x10 */ u32 mVoiceId;      // running voice
         /* 0x14 */ u32 mState;        // index into sStateFuncs

@@ -759,8 +759,8 @@ void CEquipItemGrid::sortEIBByProg() {
             CEquipItemData* b = &mItems[j + 1];
             CItemData* objA = CItemBlock::getKindItem(cat, a->id);
             CItemData* objB = CItemBlock::getKindItem(cat, b->id);
-            double keyA = getEIBProgress(objA);
-            double keyB = getEIBProgress(objB);
+            double keyA = getEIBMaxDamage(objA);
+            double keyB = getEIBMaxDamage(objB);
             if (keyA < keyB) {
                 swapEIBCells(*a, *b);
                 swapped = 1;
@@ -830,7 +830,7 @@ void CEquipItemGrid::sortEIBFlagDesc() {
     }
 }
 
-// Dual-mode bubble sort over the entries keyed by getEIBNameKey's
+// Dual-mode bubble sort over the entries keyed by getEIBEquipChara's
 // name-table key. mode 0: ascending u8-key sort; other: move entries whose
 // key equals mPcId byte toward the front (one swap per pass).
 void CEquipItemGrid::sortEIBByNameMode(u32 mode) {
@@ -841,8 +841,8 @@ void CEquipItemGrid::sortEIBByNameMode(u32 mode) {
             CEquipItemData* b = &mItems[j + 1];
             CItemData* objA = CItemBlock::getKindItem(cat, a->id);
             CItemData* objB = CItemBlock::getKindItem(cat, b->id);
-            u8 keyA = getEIBNameKey(objA);
-            u8 keyB = getEIBNameKey(objB);
+            u8 keyA = getEIBEquipChara(objA);
+            u8 keyB = getEIBEquipChara(objB);
             if (mode != 0) {
                 if ((keyA == mPcId) < (keyB == mPcId)) {
                     swapEIBCells(*a, *b);
@@ -1015,7 +1015,7 @@ void CEquipItemGrid::sortEIBBySkillValue() {
 }
 
 // Highest damage of the weapon. With flag 4 it grows with the level of character 1, up to 999.
-double CEquipItemGrid::getEIBProgress(CItemData* item) {
+double CEquipItemGrid::getEIBMaxDamage(CItemData* item) {
     BdatHeader* g = ::cf::CfBdat::spItmWpnListFileData;
     u16 kind = BdatGetItemId(item->mBits >> 20);
     u16 result = BdatGetU16Direct(g, "dmg_hi", kind);
@@ -1043,7 +1043,7 @@ u32 CEquipItemGrid::hasEIBSlotFlag(CItemData* item) {
 }
 
 // Character that can use the item, from the columns "equip_pc1" to "equip_pc10".
-u8 CEquipItemGrid::getEIBNameKey(CItemData* item) {
+u8 CEquipItemGrid::getEIBEquipChara(CItemData* item) {
     BdatHeader* weaponTable = ::cf::CfBdat::spItmWpnListFileData;
     u16 kind = BdatGetItemId(item->mBits >> 20);
     for (u8 i = 1; i <= 10; i++) {
@@ -1605,7 +1605,7 @@ void CEquipItemBox::eibHandleSubPage(int isSilent) {
     if (mSysWin1.isOpened() != 0) {
         if (mSysWin1.isIdle() != 0) {
             mState = EIB_STATE_WAIT_SYSWIN1;
-            mSysWin1.advancePhase3();
+            mSysWin1.close();
             mSelectCur.SetVisible(0);
             mCellCur.mActive = 1;
             mSysWinChoice = 0;
@@ -1614,7 +1614,7 @@ void CEquipItemBox::eibHandleSubPage(int isSilent) {
     }
     if (mSysWin2.isOpened() != 0) {
         if (mSysWin2.isIdle() != 0) {
-            mSysWin2.advancePhase3();
+            mSysWin2.close();
         }
         return;
     }
@@ -1647,7 +1647,7 @@ void CEquipItemBox::handleEIBConfirm() {
     if (mSysWin1.isOpened() != 0) {
         if (mSysWin1.isIdle() == 0) return;
         mState = EIB_STATE_WAIT_SYSWIN1;
-        mSysWin1.advancePhase3();
+        mSysWin1.close();
         mSelectCur.SetVisible(0);
         mCellCur.mActive = 1;
         if (mSysWinChoice == 0) {
@@ -1699,7 +1699,7 @@ void CEquipItemBox::handleEIBConfirm() {
             mSysWin1.setKindContent(text0, 0);
             mSysWin1.setTwoTextValues(text1, text2);
             mSysWin1.applyKind(0);
-            mSysWin1.openPhase1();
+            mSysWin1.open();
             mCellCur.mActive = 0;
             mSysWinChoice = 0;
             return;
@@ -1714,7 +1714,7 @@ void CEquipItemBox::handleEIBConfirm() {
             mSysWin1.setKindContent(text0, 0);
             mSysWin1.setTwoTextValues(text1, text2);
             mSysWin1.applyKind(0);
-            mSysWin1.openPhase1();
+            mSysWin1.open();
             mCellCur.mActive = 0;
             mSysWinChoice = 0;
             return;
@@ -1924,7 +1924,7 @@ void CEquipItemBox::handleEIBConfirm() {
 void CEquipItemBox::stepEIBSysWin2() {
     if (mInSlotSelect != 0 && mSysWin2.isOpened() != 0
         && mSysWin2.isIdle() != 0) {
-        mSysWin2.advancePhase3();
+        mSysWin2.close();
     }
 }
 
@@ -2005,7 +2005,7 @@ void CEquipItemBox::handleEIBNamePane() {
             // Name pane up: close the sub-window or commit its selection.
             if (mSysWin2.isOpened() != 0) {
                 if (mSysWin2.isIdle() != 0) {
-                    mSysWin2.advancePhase3();
+                    mSysWin2.close();
                 }
                 return;
             }
@@ -2023,7 +2023,7 @@ void CEquipItemBox::handleEIBNamePane() {
             mSysWin2.switchKindPane(CSysWin::SYS_WIN_KIND_CLOSE_SINGLE);
             mSysWin2.setKindContent(text, 0);
             mSysWin2.applyKind(1);
-            mSysWin2.openPhase1();
+            mSysWin2.open();
             mCellCur.mActive = 0;
             return;
         }

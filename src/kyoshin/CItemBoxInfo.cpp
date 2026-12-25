@@ -661,7 +661,7 @@ CItemBoxSelRec CItemBoxInfo::BuildSelRec(u16 item) {
     u8 key = BdatGetU8Direct(global, "get_arts", v2);
     u8 val = BdatGetU8ByTableKey("pc_arts", "idx", (u8)key);
     cf::CtrlObjectParamEntry* lookup = cf::CtrlObjectParamWork::getCharEntry((u8)count);
-    u8 cat = (u8)lookup->getCurrentRowKey();
+    u8 cat = (u8)lookup->getWeaponType();
     rec.learned = 0;
     cf::CtrlObjectParamArtsState* entry = &lookup->artsTable.rows[cat].arts[val];
     switch (rec.category) {
@@ -3723,7 +3723,7 @@ CItemBoxSelRec CItemBoxInfo2::BuildSelRec(u16 item) {
     u8 key = BdatGetU8Direct(global, "get_arts", v2);
     u8 val = BdatGetU8ByTableKey("pc_arts", "idx", (u8)key);
     cf::CtrlObjectParamEntry* lookup = cf::CtrlObjectParamWork::getCharEntry((u8)count);
-    u8 cat = (u8)lookup->getCurrentRowKey();
+    u8 cat = (u8)lookup->getWeaponType();
     rec.learned = 0;
     cf::CtrlObjectParamArtsState* entry = &lookup->artsTable.rows[cat].arts[val];
     switch (rec.category) {

@@ -81,25 +81,25 @@ void MpfMapPart::allocMpfBuffer(u32 sizeA, u32 sizeB) {
     }
 }
 
-void MpfMapPart::setMpfFloatParam(float value) {
+void MpfMapPart::setTimeScale(float value) {
     mSub.mTimeScale = value;
 }
 
-void MpfMapPart::forwardMpfCallA(int mode) {
+void MpfMapPart::setColorMode(int mode) {
     mSub.setColorMode(mode);
 }
 
-void MpfMapPart::forwardMpfCallB(int index) {
+void MpfMapPart::showPart(int index) {
     mSub.clearFlag(index);
 }
 
-void MpfMapPart::forwardMpfCallC(int index) {
+void MpfMapPart::hidePart(int index) {
     mSub.setFlag(index);
 }
 
 void MpfMapPart::resetMpfInstance(void) { clear(); }
 
-void MpfMapPart::flushMpfBuffer() {
+void MpfMapPart::markDirty() {
     mSub.markDirty();
 }
 

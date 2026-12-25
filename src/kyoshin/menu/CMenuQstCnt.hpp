@@ -57,7 +57,7 @@ public:
     void AdvanceToOpen();
     void TickToOpened();
 
-    static void invalidate();
+    static void requestClose();
 
     CScn* mScene;                        // 0x74 owning scene
     CLayoutRegion mMemRegion;        // 0x78

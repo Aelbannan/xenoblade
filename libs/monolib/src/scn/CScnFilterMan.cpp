@@ -30,7 +30,7 @@ void CScnFilterMan::appendFilter(CScnFilter* filter) {
 
 // Remove `filter`. While update() walks the list (mFlags bit 0) the removal
 // is queued on mRemoveList instead.
-void CScnFilterMan::toggleFilter(CScnFilter* filter) {
+void CScnFilterMan::removeFilter(CScnFilter* filter) {
     reslist<CScnFilter*>::iterator it = std::find(mFilterList.begin(), mFilterList.end(), filter);
     if (it != mFilterList.end()) {
         if (!mFlags.test(1)) {

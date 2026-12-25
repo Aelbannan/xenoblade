@@ -594,7 +594,7 @@ void CSaveLoad::confirm() {
                 playUISound(6);
                 mDeleteMode = 0;
             }
-            mConfirmWin.advancePhase3();
+            mConfirmWin.close();
             mCursor.SetVisible(0);
             mState = SAVE_LOAD_STATE_ANSWERED;
         }
@@ -603,7 +603,7 @@ void CSaveLoad::confirm() {
 
     if (mResultWin.isOpened() != 0) {
         if (mResultWin.isIdle() != 0) {
-            mResultWin.advancePhase3();
+            mResultWin.close();
             mState = SAVE_LOAD_STATE_CLOSING_RESULT;
             if (mDeleteMode != 0) {
                 mDeleteMode = 0;
@@ -638,7 +638,7 @@ void CSaveLoad::confirm() {
     mConfirmWin.setKindContent(s1, 0);
     mConfirmWin.setTwoTextValues(s2, s3);
     mConfirmWin.applyKind(0);
-    mConfirmWin.openPhase1();
+    mConfirmWin.open();
     mConfirmCursor = 1;
     mState = SAVE_LOAD_STATE_OPENING_CONFIRM;
     playUISound(3);
@@ -649,7 +649,7 @@ void CSaveLoad::cancel() {
     if (mConfirmWin.isOpened() == 0) return;
     if (mConfirmWin.isIdle() == 0) return;
 
-    mConfirmWin.advancePhase3();
+    mConfirmWin.close();
     mCursor.SetVisible(0);
 
     mState = SAVE_LOAD_STATE_ANSWERED;
@@ -673,7 +673,7 @@ void CSaveLoad::openDel() {
     mConfirmWin.setKindContent(s1, 0);
     mConfirmWin.setTwoTextValues(s2, s3);
     mConfirmWin.applyKind(0);
-    mConfirmWin.openPhase1();
+    mConfirmWin.open();
     mConfirmCursor = 1;
     mDeleteMode = 1;
     mState = SAVE_LOAD_STATE_OPENING_CONFIRM;
@@ -802,10 +802,10 @@ void CSaveLoad::finish() {
 
     if (mLoadMode != 0 && mLoadConfirmed != 0) {
         mDone = 1;
-        CMenuLandTelop::request();
+        CMenuLandTelop::requestClose();
         CMenuUpdate::requestRemove();
         CMenuGetItem::requestRemove();
-        CMenuQstCnt::invalidate();
+        CMenuQstCnt::requestClose();
 
         if ((gmPauseFlags & PAUSE_FLAG_PAUSE_MODE) != 0) {
             CTaskGame::getInstance();
@@ -837,13 +837,13 @@ void CSaveLoad::tickWindow() {
             s1 = BdatTouchStringCell("MNU_sysmes", "name", 0x54);
             mResultWin.setKindContent(s1, 0);
             mResultWin.applyKind(1);
-            mResultWin.openPhase1();
+            mResultWin.open();
             break;
         case 2:
             s1 = BdatTouchStringCell("MNU_sysmes", "name", 0x55);
             mResultWin.setKindContent(s1, 0);
             mResultWin.applyKind(1);
-            mResultWin.openPhase1();
+            mResultWin.open();
             break;
         case 3:
         case 4:
@@ -855,7 +855,7 @@ void CSaveLoad::tickWindow() {
             mConfirmWin.setKindContent(s1, 0);
             mConfirmWin.setTwoTextValues(s2, s3);
             mConfirmWin.applyKind(0);
-            mConfirmWin.openPhase1();
+            mConfirmWin.open();
             mConfirmCursor = 1;
             mDeleteMode = 1;
             mState = SAVE_LOAD_STATE_OPENING_CONFIRM;
@@ -872,7 +872,7 @@ void CSaveLoad::tickWindow() {
         s1 = BdatTouchStringCell("MNU_sysmes", "name", 0x3E);
         mResultWin.setKindContent(s1, 0);
         mResultWin.applyKind(1);
-        mResultWin.openPhase1();
+        mResultWin.open();
         playUISound(0x7A);
         return;
     }
@@ -881,7 +881,7 @@ void CSaveLoad::tickWindow() {
         s1 = BdatTouchStringCell("MNU_sysmes", "name", 0x47);
         mResultWin.setKindContent(s1, 0);
         mResultWin.applyKind(1);
-        mResultWin.openPhase1();
+        mResultWin.open();
         gSelectedSaveSlot = (s8)mCursorRow;
         mLoadConfirmed = 1;
         playUISound(0x28);
@@ -898,7 +898,7 @@ void CSaveLoad::tickWindow() {
     s1 = BdatTouchStringCell("MNU_sysmes", "name", 0x37);
     mResultWin.setKindContent(s1, 0);
     mResultWin.applyKind(1);
-    mResultWin.openPhase1();
+    mResultWin.open();
     gSelectedSaveSlot = (s8)mCursorRow;
     playUISound(0x28);
 }

@@ -156,7 +156,7 @@ void CMenuGetItemMulti::Init() {
     char initialItemPaneName[32];
 
     if (mItems.mCount != 0 || mHasItemData != 0) {
-        cf::CfGameManager::setPresentationFlag(1);
+        cf::CfGameManager::setTimeStop(1);
         pushMenuDepth();
     }
 
@@ -610,7 +610,7 @@ void CMenuGetItemMulti::Term() {
     if (mItems.mCount != 0 || mHasItemData != 0) {
         popMenuDepth();
         if (getMenuDepth() == 0) {
-            cf::CfGameManager::setPresentationFlag(0);
+            cf::CfGameManager::setTimeStop(0);
         }
         if (mItems.mCount != 0) {
             gmGameFlags &= ~GAME_FLAG_TBOX_OPENING;
@@ -1693,7 +1693,7 @@ void CMenuGetItemMulti::ShowCat13(u16 itemId) {
     u8 getArts = BdatGetU8Direct(tbl, "get_arts", tableId);
     u8 artIdx = BdatGetU8ByTableKey("pc_arts", "idx", getArts);
     cf::CtrlObjectParamEntry* lookup = cf::CtrlObjectParamWork::getCharEntry(pcType);
-    u8 row = (u8)lookup->getCurrentRowKey();
+    u8 row = (u8)lookup->getWeaponType();
     cf::CtrlObjectParamArtsState* art = &lookup->artsTable.rows[row].arts[artIdx];
     char* rankName = BdatTouchStringCell("MNU_item", "name", 0x2c);
 
@@ -1968,7 +1968,7 @@ void CMenuGetItemMulti::HandlePad() {
             if (mSystemWindow.isIdle() == 0) {
                 return;
             }
-            mSystemWindow.advancePhase3();
+            mSystemWindow.close();
             mCursor.SetVisible(1);
             return;
         }
@@ -1985,7 +1985,7 @@ void CMenuGetItemMulti::HandlePad() {
                 mSystemWindow.setKindContent(n1, 0);
                 mSystemWindow.setTwoTextValues(n2, n3);
                 mSystemWindow.applyKind(0);
-                mSystemWindow.openPhase1();
+                mSystemWindow.open();
                 mCursor.SetVisible(0);
                 mWindowPaneIndex = 1;
             } else {
@@ -2007,7 +2007,7 @@ void CMenuGetItemMulti::HandlePad() {
             if (mSystemWindow.isIdle() == 0) {
                 return;
             }
-            mSystemWindow.advancePhase3();
+            mSystemWindow.close();
             mCursor.SetVisible(1);
             return;
         }
@@ -2124,7 +2124,7 @@ void CMenuGetItemMulti::HandlePad() {
                     if (mSystemWindow.isIdle() == 0) {
                         return;
                     }
-                    mSystemWindow.advancePhase3();
+                    mSystemWindow.close();
                     mCursor.SetVisible(1);
                     return;
                 }
@@ -2144,7 +2144,7 @@ void CMenuGetItemMulti::HandlePad() {
                 mSystemWindow.switchKindPane(0);
                 mSystemWindow.setKindContent(text, 0);
                 mSystemWindow.applyKind(1);
-                mSystemWindow.openPhase1();
+                mSystemWindow.open();
                 mCursor.SetVisible(0);
                 return;
             }
@@ -2249,7 +2249,7 @@ void CMenuGetItemMulti::PruneEntries() {
                 mSystemWindow.switchKindPane(0);
                 mSystemWindow.setKindContent(name, 0);
                 mSystemWindow.applyKind(1);
-                mSystemWindow.openPhase1();
+                mSystemWindow.open();
                 mCursor.SetVisible(0);
             } else {
                 mMoveState = MOVE_STATE_OPENING_FULL;
@@ -2263,7 +2263,7 @@ void CMenuGetItemMulti::PruneEntries() {
                 mSystemWindow.setKindContent(n2, 0);
                 mSystemWindow.setTwoTextValues(n4, n5);
                 mSystemWindow.applyKind(0);
-                mSystemWindow.openPhase1();
+                mSystemWindow.open();
                 mCursor.SetVisible(0);
                 mWindowPaneIndex = 1;
             }
@@ -2279,7 +2279,7 @@ void CMenuGetItemMulti::PruneEntries() {
             mSystemWindow.setKindContent(n2, 0);
             mSystemWindow.setTwoTextValues(n4, n5);
             mSystemWindow.applyKind(0);
-            mSystemWindow.openPhase1();
+            mSystemWindow.open();
             mCursor.SetVisible(0);
             mWindowPaneIndex = 1;
         }
@@ -2314,7 +2314,7 @@ void CMenuGetItemMulti::PruneEntries() {
             mSystemWindow.switchKindPane(0);
             mSystemWindow.setKindContent(name, 0);
             mSystemWindow.applyKind(1);
-            mSystemWindow.openPhase1();
+            mSystemWindow.open();
             mCursor.SetVisible(0);
         } else {
             mMoveState = MOVE_STATE_OPENING_FULL;
@@ -2328,7 +2328,7 @@ void CMenuGetItemMulti::PruneEntries() {
             mSystemWindow.setKindContent(n2, 0);
             mSystemWindow.setTwoTextValues(n4, n5);
             mSystemWindow.applyKind(0);
-            mSystemWindow.openPhase1();
+            mSystemWindow.open();
             mCursor.SetVisible(0);
             mWindowPaneIndex = 1;
         }
@@ -2344,7 +2344,7 @@ void CMenuGetItemMulti::PruneEntries() {
         mSystemWindow.setKindContent(n2, 0);
         mSystemWindow.setTwoTextValues(n4, n5);
         mSystemWindow.applyKind(0);
-        mSystemWindow.openPhase1();
+        mSystemWindow.open();
         mCursor.SetVisible(0);
         mWindowPaneIndex = 1;
     }
@@ -2374,13 +2374,13 @@ void CMenuGetItemMulti::HandleWindowPadOnce() {
             mConfirmPending = 1;
         }
         mMoveState = MOVE_STATE_CLOSING_FULL;
-        mSystemWindow.advancePhase3();
+        mSystemWindow.close();
         mCursor.SetVisible(0);
         SetCursorToSelection();
         playUISound(3);
     } else if (down) {
         mMoveState = MOVE_STATE_CLOSING_FULL;
-        mSystemWindow.advancePhase3();
+        mSystemWindow.close();
         mCursor.SetVisible(0);
         SetCursorToSelection();
         playUISound(6);
@@ -2422,13 +2422,13 @@ void CMenuGetItemMulti::HandleWindowPadAuto() {
 
     if (up) {
         mMoveState = MOVE_STATE_CLOSING_LEAVE;
-        mSystemWindow.advancePhase3();
+        mSystemWindow.close();
         mCursor.SetVisible(0);
         SetCursorToSelection();
         playUISound(3);
     } else if (down) {
         mMoveState = MOVE_STATE_CLOSING_LEAVE;
-        mSystemWindow.advancePhase3();
+        mSystemWindow.close();
         mCursor.SetVisible(0);
         SetCursorToSelection();
         mWindowPaneIndex = 1;

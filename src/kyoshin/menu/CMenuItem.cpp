@@ -33,7 +33,7 @@ CMenuItem::~CMenuItem() {}
 
 void CMenuItem::Init() {
     if (mItemCategory == 0) {
-        cf::CfGameManager::setPresentationFlag(1);
+        cf::CfGameManager::setTimeStop(1);
     }
 
     mBgTex = CBgTex(0);
@@ -83,7 +83,7 @@ void CMenuItem::Term() {
 
     sInstance = nullptr;
     if (mItemCategory == 0) {
-        cf::CfGameManager::setPresentationFlag(0);
+        cf::CfGameManager::setTimeStop(0);
     }
 }
 

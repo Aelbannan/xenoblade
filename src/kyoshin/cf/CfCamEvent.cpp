@@ -247,7 +247,7 @@ inline CfCamEvent::CfCamEvent(CfObject* target, CScnItemCamera* camera)
     mState.dir = ml::CVec3::zero;
     copyCamState(CfGameManager::getActiveCameraObject());
     resetCamConsts();
-    CfGameManager::cleanupMapEffects();
+    CfGameManager::markMapDirty();
 }
 
 CfCamEvent* CfCamEvent::create(CfObject* target, CScnItemCamera* camera) {

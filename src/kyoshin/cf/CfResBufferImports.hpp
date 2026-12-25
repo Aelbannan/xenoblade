@@ -11,7 +11,7 @@
 
 // --- imports used by the Move / dispatcher functions ---------------------
 
-// Effects and sounds of the leader's jump in and out; CfResBuffer::partyMenuDisp uses the second pair.
+// Effects and sounds of the leader's jump in and out; CfResBuffer::finishGimmickJump uses the second pair.
 extern u16 gmJumpEffects[2];
 extern u16 gmJumpSounds[2];
 

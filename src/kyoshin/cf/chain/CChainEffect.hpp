@@ -30,8 +30,8 @@ namespace cf {
     };
 }
 
-cf::CfObjectEff* chainResolveMemberPtr(u32 cls, cf::CfObjectActor* actor);
-cf::CfObjectEff* chainResolveMemberFromSrc(u32 cls, cf::CChainActor* src);
+cf::CfObjectEff* chainStartEffect(u32 cls, cf::CfObjectActor* actor);
+cf::CfObjectEff* chainStartActorEffect(u32 cls, cf::CChainActor* src);
 int chainUnbindMatchingObjects(s32 id, u32 p2);
 
 

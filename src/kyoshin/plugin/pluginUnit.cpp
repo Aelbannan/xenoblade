@@ -212,7 +212,7 @@ int onPcArtsAttack(VMThread* pThread) {
 
     VMArg result;
     result.type = VM_TYPE_FALSE;
-    if (!cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_VISION_EVENT) && actor != nullptr) {
+    if (!cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT) && actor != nullptr) {
         if (hasEnteredState(actor, 10)) {
             cf::CAttackParam* attack = actor->getMove()->mArts;
             if (attack != nullptr && artsType == attack->mIdx) {
@@ -239,7 +239,7 @@ int onEneArtsAttack(VMThread* pThread) {
 
     VMArg result;
     result.type = VM_TYPE_FALSE;
-    if (!cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_VISION_EVENT) && actor != nullptr) {
+    if (!cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT) && actor != nullptr) {
         if (hasEnteredState(actor, 10)) {
             attack = actor->getMove()->mArts;
             if (attack != nullptr && artsType == attack->mIdx) {

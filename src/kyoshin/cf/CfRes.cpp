@@ -973,8 +973,8 @@ int cf::CfGameManager::isEventStarted() {
     return (gmGameFlags >> 18) & 1;
 }
 
-int ResInfoEntry::isInUse() {
-    return mInfo->isInUse(this);
+int ResInfoEntry::isLoaded() {
+    return mInfo->isLoaded(this);
 }
 void* ResInfoEntry::getResourceBase(int arg) {
     return mInfo->getResourceBase(this, arg);
@@ -1085,7 +1085,7 @@ int isPackedMarker(u32 packed) {
     u32 bits = getTagKind(packed);
     int mid = (int)getTagId2(packed);
     int low = (int)getTagId3(packed);
-    return (bits == 8 && mid == 0 && low == 0) ? 1 : 0;
+    return (bits == RES_KIND_MOTION_NPC && mid == 0 && low == 0) ? 1 : 0;
 }
 
 u32 getTagId3(u32 packed) { return packed & 0x3FF; }
@@ -1103,18 +1103,18 @@ void* cf::CfRes::resolveTokenEntry(u32 packed, int* out) {
     // These kinds are parts of a character: look for the character itself.
     int special = 1;
     switch (bits) {
-    case 4:
-    case 9:
-    case 16:
-    case 21:
-        packed = packShift27(packed, 4);
+    case RES_KIND_MODEL_ENE:
+    case RES_KIND_MOTION_ENE:
+    case RES_KIND_EFFECT_ENE:
+    case RES_KIND_SOUND_ENE:
+        packed = packShift27(packed, RES_KIND_MODEL_ENE);
         break;
-    case 3:
-    case 8:
-    case 17:
-    case 22:
+    case RES_KIND_MODEL_NPC:
+    case RES_KIND_MOTION_NPC:
+    case RES_KIND_EFFECT_NPC:
+    case RES_KIND_SOUND_NPC:
         if (vcflag == 0) {
-            packed = packShift27(packed, 3);
+            packed = packShift27(packed, RES_KIND_MODEL_NPC);
         }
         break;
     default:
@@ -1128,24 +1128,24 @@ void* cf::CfRes::resolveTokenEntry(u32 packed, int* out) {
         *out = done;
         if (special != 0 && done == 1) {
             switch (bits) {
-            case 3:
-            case 4:
+            case RES_KIND_MODEL_NPC:
+            case RES_KIND_MODEL_ENE:
                 result = entry->getModelData();
                 break;
-            case 8:
-            case 9:
+            case RES_KIND_MOTION_NPC:
+            case RES_KIND_MOTION_ENE:
                 if (vcflag != 0) {
                     result = entry->getResourceBase(0);
                 } else {
                     result = entry->getMotionData();
                 }
                 break;
-            case 16:
-            case 17:
+            case RES_KIND_EFFECT_ENE:
+            case RES_KIND_EFFECT_NPC:
                 result = entry->getEffectData();
                 break;
-            case 21:
-            case 22:
+            case RES_KIND_SOUND_ENE:
+            case RES_KIND_SOUND_NPC:
                 result = entry->getSoundData();
                 break;
             }
@@ -1166,10 +1166,10 @@ int cf::CfRes::dispatchLoad(u32 packed, int flag, int kind) {
     if (packed == 0) {
         return 0;
     }
-    if (cf::CfGameManager::isSceneLoading()) {
+    if (cf::CfGameManager::isSceneStopped()) {
         return 0;
     }
-    CfRes_clearE28Mask(PAUSE_FLAG_LOW_MEMORY);
+    CfRes_clearPauseFlags(PAUSE_FLAG_LOW_MEMORY);
     ResInfoTable* inst = getTable();
     u32 bits = getTagKind(packed);
     getTagId2(packed);
@@ -1179,7 +1179,7 @@ int cf::CfRes::dispatchLoad(u32 packed, int flag, int kind) {
     int e24bit = cf::CfGameManager::isEventStarted();
 
     switch (bits) {
-    case 2: {
+    case RES_KIND_MODEL_PC: {
         int slot = -1;
         if (low != 9) {
             slot = acquireSlot(getTagId1(packed), 1, flag);
@@ -1192,7 +1192,7 @@ int cf::CfRes::dispatchLoad(u32 packed, int flag, int kind) {
         }
         break;
     }
-    case 5: {
+    case RES_KIND_MODEL_WEAPON: {
         int pending;
         tryResolveToken(packed, &pending);
         if (pending != -1) {
@@ -1201,26 +1201,26 @@ int cf::CfRes::dispatchLoad(u32 packed, int flag, int kind) {
         queued = 1;
         break;
     }
-    case 6:
+    case RES_KIND_MODEL_OBJ:
         queued = 1;
         break;
-    case 4:
-    case 9:
-    case 16:
-    case 21:
-        packed = packShift27(packed, 4);
+    case RES_KIND_MODEL_ENE:
+    case RES_KIND_MOTION_ENE:
+    case RES_KIND_EFFECT_ENE:
+    case RES_KIND_SOUND_ENE:
+        packed = packShift27(packed, RES_KIND_MODEL_ENE);
         queued = 1;
         break;
-    case 3:
-    case 8:
-    case 17:
-    case 22:
+    case RES_KIND_MODEL_NPC:
+    case RES_KIND_MOTION_NPC:
+    case RES_KIND_EFFECT_NPC:
+    case RES_KIND_SOUND_NPC:
         if (check == 0) {
-            packed = packShift27(packed, 3);
+            packed = packShift27(packed, RES_KIND_MODEL_NPC);
             queued = 1;
         }
         break;
-    case 11:
+    case RES_KIND_MOTION_WEAPON:
         if (flag != 0) {
             check = 1;
         }
@@ -1242,7 +1242,7 @@ int cf::CfRes::dispatchLoad(u32 packed, int flag, int kind) {
             if (!inst->findHighEntryById(packed, &out10, &outC)) {
                 // Kinds 3, 4 and 0x16 need room for a header.
                 int need = size;
-                if (bits == 4 || bits == 3 || bits == 0x16) {
+                if (bits == RES_KIND_MODEL_ENE || bits == RES_KIND_MODEL_NPC || bits == RES_KIND_SOUND_NPC) {
                     need += 0x3800;
                 }
                 check = KyoshinHeap::allocPreload(-((need + 0x7ff) & ~0x7FF), 1) == NULL;
@@ -1260,7 +1260,7 @@ int cf::CfRes::dispatchLoad(u32 packed, int flag, int kind) {
                     u32 rounded;
                     void* buf;
                     if (flag != 0) {
-                        if (bits == 4 || bits == 3 || bits == 0x16) {
+                        if (bits == RES_KIND_MODEL_ENE || bits == RES_KIND_MODEL_NPC || bits == RES_KIND_SOUND_NPC) {
                             size += 0x3800;
                         }
                         rounded = (size + 0x7ff) & ~0x7FF;
@@ -1305,7 +1305,7 @@ int cf::CfRes::dispatchLoad(u32 packed, int flag, int kind) {
                                 } else {
                                     entry->orFlags(0x200);
                                 }
-                                entry->mEventId = CfRes_getE30();
+                                entry->mEventId = CfRes_getPreloadedEvent();
                             }
                         } else {
                             buf = KyoshinHeap::allocPreload(-(int)rounded, 0);
@@ -1320,7 +1320,7 @@ int cf::CfRes::dispatchLoad(u32 packed, int flag, int kind) {
                         rounded = gran * 0xBD000;
                         buf = KyoshinHeap::allocRes(rounded);
                         if (buf == NULL) {
-                            CfRes_setE28Mask(PAUSE_FLAG_LOW_MEMORY);
+                            CfRes_setPauseFlags(PAUSE_FLAG_LOW_MEMORY);
                         }
                     }
                     if (buf != NULL) {
@@ -1338,14 +1338,14 @@ int cf::CfRes::dispatchLoad(u32 packed, int flag, int kind) {
             } else {
                 // Loaded already.
                 if (flag != 0) {
-                    entry->mEventId = CfRes_getE30();
+                    entry->mEventId = CfRes_getPreloadedEvent();
                 } else if (entry->getInfoFlags() == 4 && !entry->checkMask(0x800)) {
-                    entry->isInUse();
+                    entry->isLoaded();
                 }
                 result = 1;
             }
         } else if (flag == 0) {
-            CfRes_setE28Mask(PAUSE_FLAG_LOW_MEMORY);
+            CfRes_setPauseFlags(PAUSE_FLAG_LOW_MEMORY);
         }
     }
     return result;
@@ -1367,31 +1367,31 @@ int cf::CfRes::resolveTokenByBits(int pc, int packed, int priority) {
     u32 bits = getTagKind(packed);
     u32 low = getTagId3(packed);
     int type;
-    if (bits == 2) {
-        type = (int)CfRes_getAddrLow10_64B70(packed);
-    } else if (bits == 7) {
+    if (bits == RES_KIND_MODEL_PC) {
+        type = (int)CfRes_getTagId3(packed);
+    } else if (bits == RES_KIND_MOTION_PC) {
         if (low == 0xa) {
-            type = 8;
+            type = ResInfoTable::PC_FILE_BATTLE_MOTION;
         } else {
-            type = 0;
+            type = ResInfoTable::PC_FILE_MOTION;
         }
-    } else if (bits == 8) {
+    } else if (bits == RES_KIND_MOTION_NPC) {
         return 0;
-    } else if (bits == 5) {
-        type = 6;
-    } else if (bits == 0xb) {
-        type = 7;
-    } else if (bits == 0xf) {
-        type = 0xa;
-    } else if (bits == 0x14) {
-        type = 9;
+    } else if (bits == RES_KIND_MODEL_WEAPON) {
+        type = ResInfoTable::PC_FILE_WEAPON;
+    } else if (bits == RES_KIND_MOTION_WEAPON) {
+        type = ResInfoTable::PC_FILE_WEAPON_MOTION;
+    } else if (bits == RES_KIND_EFFECT_PC) {
+        type = ResInfoTable::PC_FILE_EFFECT;
+    } else if (bits == RES_KIND_SOUND_PC) {
+        type = ResInfoTable::PC_FILE_SOUND;
     } else {
         return 0;
     }
     return resolveGridToken(pc, packed, type, priority);
 }
 
-inline u32 CfRes_getAddrLow10_64B70(u32 packed) { return packed & 0x3FF; }
+inline u32 CfRes_getTagId3(u32 packed) { return packed & 0x3FF; }
 
 // Makes entry (pc, type) hold packed id `packed`: nothing to do when it does already, else drops
 // the old file and starts to read the new one. Returns the id, 0 on failure.
@@ -1404,8 +1404,8 @@ int cf::CfRes::resolveGridToken(int pc, int packed, int type, int priority) {
     }
     ResInfoEntry* entry = mTable.getPcEntry(pc, type);
     if (entry->isResource(packed) != 0) {
-        if (entry->isInUse() != 0) {
-            if ((u32)(type - 9) <= 1) {
+        if (entry->isLoaded() != 0) {
+            if ((u32)(type - ResInfoTable::PC_FILE_SOUND) <= 1) {
                 entry->onLoaded();
             }
         }
@@ -1422,7 +1422,7 @@ int cf::CfRes::resolveGridToken(int pc, int packed, int type, int priority) {
         return 0;
     }
     int result = buildPathAndRead(vc, packed, entry, priority);
-    if (type == 7 && result == 0) {
+    if (type == ResInfoTable::PC_FILE_WEAPON_MOTION && result == 0) {
         return 0;
     }
     if (result == 0) {
@@ -1441,15 +1441,15 @@ int cf::CfRes::resolveTokenType0(int index, int packed, int priority) {
     }
     u32 bits = getTagKind(packed);
     int type;
-    if (bits == 3 || bits == 4) {
+    if (bits == RES_KIND_MODEL_NPC || bits == RES_KIND_MODEL_ENE) {
         type = 0;
-    } else if (bits == 7 || bits == 8) {
+    } else if (bits == RES_KIND_MOTION_PC || bits == RES_KIND_MOTION_NPC) {
         type = 0;
-    } else if (bits == 5 || bits == 6) {
+    } else if (bits == RES_KIND_MODEL_WEAPON || bits == RES_KIND_MODEL_OBJ) {
         type = 0;
-    } else if (bits == 2) {
+    } else if (bits == RES_KIND_MODEL_PC) {
         type = 0;
-    } else if (bits == 0xb) {
+    } else if (bits == RES_KIND_MOTION_WEAPON) {
         type = 0;
     } else {
         return 0;
@@ -1485,7 +1485,7 @@ int cf::CfRes::resolveTableToken(int index, int packed, int type, int priority) 
     }
     ResInfoEntry* entry = mTable.getEneNpcEntry(index, type);
     if (entry->isResource(packed) != 0) {
-        if (entry->isInUse() != 0) {
+        if (entry->isLoaded() != 0) {
             entry->onLoaded();
         }
         return packed;
@@ -1610,7 +1610,7 @@ int cf::CfRes::loadMapObj(int packed, int priority) {
         return packed;
     }
     if (slot->isResource((u32)packed) != 0) {
-        if (slot->isInUse() != 0) {
+        if (slot->isLoaded() != 0) {
             slot->onLoaded();
         }
         return packed;
@@ -1628,7 +1628,7 @@ int cf::CfRes::loadMapBdat(int mapId, int areaId, int priority) {
     int result = (int)packToken08(mapId, areaId);
     ResInfoEntry* slot = mTable.getMapBdatEntry();
     if (slot->isResource(result) != 0) {
-        CfRes_setE28Mask(PAUSE_FLAG_MAP_BDAT_LOADED);
+        CfRes_setPauseFlags(PAUSE_FLAG_MAP_BDAT_LOADED);
         return result;
     }
     slot->cancelPendingRead();
@@ -1650,7 +1650,7 @@ int cf::CfRes::loadEffect(int packed, int priority) {
         return packed;
     }
     if (slot->isResource((u32)packed) != 0) {
-        if (slot->isInUse() != 0) {
+        if (slot->isLoaded() != 0) {
             slot->onLoaded();
         }
         return packed;
@@ -1668,16 +1668,16 @@ int cf::CfRes::loadEffect(int packed, int priority) {
 int cf::CfRes::loadSe(int packed, int priority) {
     u32 bits = getTagKind(packed);
     ResInfoEntry* slot = 0;
-    if (bits == 0x12) {
+    if (bits == RES_KIND_SE_COMMON) {
         slot = mTable.getCommonSeEntry();
-    } else if (bits == 0x13) {
+    } else if (bits == RES_KIND_SE_MAP) {
         slot = mTable.getMapSeEntry();
     }
     if (slot == 0 || packed == 0) {
         return packed;
     }
     if (slot->isResource((u32)packed) != 0) {
-        if (slot->isInUse() != 0) {
+        if (slot->isLoaded() != 0) {
             slot->onLoaded();
         }
         return packed;
@@ -1698,7 +1698,7 @@ int cf::CfRes::loadTbox(int packed, int priority) {
         return packed;
     }
     if (slot->isResource((u32)packed) != 0) {
-        if (slot->isInUse() != 0) {
+        if (slot->isLoaded() != 0) {
             slot->onLoaded();
         }
         return packed;

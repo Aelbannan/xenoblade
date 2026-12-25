@@ -1091,13 +1091,13 @@ f32 calcDamageRate(u32 low, u32 high, u32 bonus, f32 interval) {
 static inline void showCol6Part(cf::CfObjectMap* map, int id) {
     CTaskLOD::showLOD(id);
     getScnHandle()->enableVolume(id);
-    map->mMpf.forwardMpfCallB(id);
+    map->mMpf.showPart(id);
 }
 
 static inline void hideCol6Part(cf::CfObjectMap* map, int id) {
     CTaskLOD::hideLOD(id);
     getScnHandle()->disableVolume(id);
-    map->mMpf.forwardMpfCallC(id);
+    map->mMpf.hidePart(id);
 }
 
 void InitCol6LodTables() {

@@ -67,7 +67,7 @@ cf::CfGimmickItem::CfGimmickItem(int rowId) {
 
     updateColliderMatrix();
 
-    this->mState = 0;
+    this->mState = STATE_WAIT_USE;
     this->mTimer = 0;
     if (this->mLod[0] != 0) {
         CTaskLOD::setLODPlaying(this->mLod[0], 0);
@@ -75,7 +75,7 @@ cf::CfGimmickItem::CfGimmickItem(int rowId) {
     }
 
     if (CfGimmick::isFlagSet(this->mRowId) != 0 && this->mCt == 3) {
-        this->mState = 5;
+        this->mState = STATE_DONE;
     }
 }
 
@@ -136,9 +136,9 @@ void cf::CfGimmickItem::waitUse() {
     }
 
     if (ok) {
-        mState = 2;
+        mState = STATE_RUN_EFFECT;
     } else {
-        mState = 1;
+        mState = STATE_SHOW_FAIL_MESSAGE;
     }
 }
 
@@ -160,7 +160,7 @@ inline bool cf::CfGimmickItem::showMessage(u16 id) {
 void cf::CfGimmickItem::showFailMessage() {
     CfGimmick::freezeActors();
     if (mMsgId == 0 || !showMessage(mMsgId)) {
-        mState = 4;
+        mState = STATE_WAIT_LEAVE_AREA;
     }
 }
 
@@ -220,7 +220,7 @@ void cf::CfGimmickItem::runEffect() {
     } else if (mMsgId2 == 0 || !showMessage(mMsgId2)) {
         mStateFlags &= ~8;
         mTimer = 0;
-        mState = 3;
+        mState = STATE_FINISH_USE;
     }
 }
 
@@ -236,11 +236,11 @@ void cf::CfGimmickItem::finishUse() {
     }
 
     if (mCt == 3) {
-        mState = 5;
+        mState = STATE_DONE;
     } else if (mCt == 2) {
-        mState = 5;
+        mState = STATE_DONE;
     } else {
-        mState = 4;
+        mState = STATE_WAIT_LEAVE_AREA;
     }
 
     if (mRowId != 0) {
@@ -252,7 +252,7 @@ void cf::CfGimmickItem::waitLeaveArea() {
     if ((mRectype & 1) != 0 ||
         gGimmickCheckers[mCollider.kind](
             &mCollider, &gGimmickPlayerPos, &mPos) == 0) {
-        mState = 0;
+        mState = STATE_WAIT_USE;
     }
 }
 

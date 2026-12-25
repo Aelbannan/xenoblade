@@ -31,7 +31,7 @@ public:
     void open();
     void gateList();
     void handleInput();
-    void flagReady();
+    void markClosing();
     void selectEntry();
     void startInfo();
     void finishInfo();

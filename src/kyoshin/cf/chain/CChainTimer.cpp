@@ -15,7 +15,7 @@
 #include "kyoshin/menu/CMenuArtsSelect.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/cf/CActParamAnimGame.hpp"
-#include "kyoshin/cf/CfGameManager.hpp" // cf::CfGameManager::isSceneLoading
+#include "kyoshin/cf/CfGameManager.hpp" // cf::CfGameManager::isSceneStopped
 #include "kyoshin/cf/chain/CChainActorList.hpp"
 #include <math.h>
 #include "kyoshin/cf/chain/CChainImports.hpp"
@@ -29,18 +29,18 @@
 
 
 cf::CChainState::CChainState() {
-    mState = 0;
+    mState = STATE_IDLE;
     reset();
 }
 
 // Ends the turn at once.
 void cf::CChainState::reset() {
-    if (mState != 0) {
+    if (mState != STATE_IDLE) {
         visionSharedStateFlags &= 0xFE;
         mChainTime.reset();
         mWave.clear();
     }
-    mState = 0;
+    mState = STATE_IDLE;
     mCaller = 0;
     mActor = 0;
     mTargetId = 0;
@@ -48,8 +48,8 @@ void cf::CChainState::reset() {
 
 // Per-frame update. The turn ends when the caller, the called member or their target is gone.
 void cf::CChainState::update() {
-    if (cf::CfGameManager::isSceneLoading() != 0) return;
-    if (mState == 0) return;
+    if (cf::CfGameManager::isSceneStopped() != 0) return;
+    if (mState == STATE_IDLE) return;
 
     int changed = 0;
     if (isLiveObject(static_cast<cf::CfObjectMove*>(mCaller)) == 0) {
@@ -68,12 +68,12 @@ void cf::CChainState::update() {
 
     if (changed) {
         setActive(0);
-        if (mState != 0) {
+        if (mState != STATE_IDLE) {
             visionSharedStateFlags &= 0xFE;
             mChainTime.reset();
             mWave.clear();
         }
-        mState = 0;
+        mState = STATE_IDLE;
         mCaller = 0;
         mActor = 0;
         mTargetId = 0;
@@ -100,7 +100,7 @@ void cf::CChainState::raiseDamage(cf::CfObjectActor* obj) {
         int count;
         if (sum < 0.0f) {
             count = 0;
-        } else if ((action->mFlags[0].flags & 0x80) != 0) {
+        } else if ((action->mFlags[0].flags & cf::CActorMove::RESULT_REFLECTED) != 0) {
             count = 0;
         } else {
             f64 bias = (sum > 0.0f) ? 0.5 : -0.5;
@@ -128,7 +128,7 @@ void cf::CChainState::raiseDamage(cf::CfObjectActor* obj) {
             int count2;
             if (sum2 < 0.0f) {
                 count2 = 0;
-            } else if ((action->mFlags[0].flags & 0x80) != 0) {
+            } else if ((action->mFlags[0].flags & cf::CActorMove::RESULT_REFLECTED) != 0) {
                 count2 = 0;
             } else {
                 f64 bias2 = (sum2 > 0.0f) ? 0.5 : -0.5;
@@ -156,7 +156,7 @@ void cf::CChainState::raiseDamage(cf::CfObjectActor* obj) {
         int count3;
         if (sum3 < 0.0f) {
             count3 = 0;
-        } else if ((action->mFlags[0].flags & 0x80) != 0) {
+        } else if ((action->mFlags[0].flags & cf::CActorMove::RESULT_REFLECTED) != 0) {
             count3 = 0;
         } else {
             f64 bias3 = (sum3 > 0.0f) ? 0.5 : -0.5;
@@ -195,16 +195,16 @@ void cf::CChainState::advance() {
     else if (this->mActor->isDead() != 0) st = 1;
     else if (this->isUsable(this->mActor) == 0) st = 1;
     else st = (this->hasUsableArts(this->mActor, 0) == 0);
-    if (st != 0) this->mState = 3;
+    if (st != 0) this->mState = STATE_END;
 
     cf::CfGameManager::resetCameraTarget();
 
     cf::CfObjectActor* o1 = this->mCaller;
     if (o1->hasActorStatus(0x4000) == 0)
-        this->mCaller->dispatchItemLoad(0x4000);
+        this->mCaller->setActorStatus(0x4000);
     cf::CfObjectActor* o2 = this->mActor;
     if (o2->hasActorStatus(0x4000) == 0)
-        this->mActor->dispatchItemLoad(0x4000);
+        this->mActor->setActorStatus(0x4000);
 
     if (this->mCaller->mTarget[0] != 0)
         this->mCaller->mTarget[0]->mMoveFlags |= 0x1000;
@@ -212,21 +212,21 @@ void cf::CChainState::advance() {
         this->mActor->mTarget[0]->mMoveFlags |= 0x1000;
 
     switch (this->mState) {
-    case 1:
+    case STATE_START:
         this->mState++;
         break;
-    case 2: {
+    case STATE_CHOOSE_ARTS: {
         CArtsSelectState* state = CMenuArtsSelect::getSelectState();
         if (state == 0) break;
         if (state->mIndex == -1) break;
         chainUnbindMatchingObjects(0x7a, (int)(u32)this->mActor);
         if (state->mKind == 0 && state->mIndex == 5) {
             int chk;
-            if (this->mActor->mDataIndex != 1) {
+            if (this->mActor->mDataIndex != cf::CHARA_SHULK) {
                 chk = 0;
             } else {
-                if ((this->mActor->mActorFlags & 0x4000) == 0 &&
-                    (this->mActor->mActorFlags & 0x8000) == 0) {
+                if ((this->mActor->mActorFlags & cf::CActorParam::ACTOR_FLAG_PIERCE_ARMOUR) == 0 &&
+                    (this->mActor->mActorFlags & cf::CActorParam::ACTOR_FLAG_PIERCE_ALL_ARMOUR) == 0) {
                     chk = 0;
                 } else {
                     chk = 1;
@@ -237,13 +237,13 @@ void cf::CChainState::advance() {
         this->mState++;
         break;
     }
-    case 3:
+    case STATE_END:
         this->setActive(0);
         visionSharedStateFlags &= 0xFE;
         this->mChainTime.mTimeScale = 1.0f;
         this->mChainTime.mShowEffect = 0;
         this->mChainTime.mIsChanged = 1;
-        this->mState = 0;
+        this->mState = STATE_IDLE;
         break;
     }
 }
@@ -252,7 +252,7 @@ void cf::CChainState::advance() {
 void cf::CChainState::setActive(int val) {
     if (this->mCaller != 0) {
         if (val != 0) {
-            this->mCaller->dispatchItemLoad(0x4000);
+            this->mCaller->setActorStatus(0x4000);
             this->mCaller->rebootAction();
             if (this->mCaller->mTarget[0] != 0)
                 this->mCaller->mTarget[0]->mMoveFlags |= 0x1000;
@@ -266,9 +266,9 @@ void cf::CChainState::setActive(int val) {
             this->mChainTemp.saveRecasts(this->mActor);
             mWave.set(this->mActor);
             this->mActor->clearRecasts();
-            this->mActor->requestItemLoad(0x40);
-            this->mActor->dispatchItemLoad(0x4000);
-            this->mActor->clearStatusId(0xeb);
+            this->mActor->setActorSubStatus(0x40);
+            this->mActor->setActorStatus(0x4000);
+            this->mActor->clearStatusId(cf::BATTLE_STATUS_GUARD_STANCE);
             this->mActor->rebootAction();
 
             // Only when the actor that started the chain is within 50 of it.
@@ -284,7 +284,7 @@ void cf::CChainState::setActive(int val) {
             }
             if (distSq < 2500.0f)
                 this->mActor->setTargetId(this->mTargetId);
-            if (this->mActor->mDataIndex != 5)
+            if (this->mActor->mDataIndex != cf::CHARA_SHARLA)
                 this->mActor->fillTp();
             else
                 this->mActor->setTp(0.0f);
@@ -312,7 +312,7 @@ void cf::CChainState::setActive(int val) {
 // Gives the order of `caller` to `actor`, who may use one art against object `targetId`.
 int cf::CChainState::start(cf::CfObjectActor* caller, cf::CfObjectActor* actor, u32 targetId) {
     int ok;
-    if (mState != 0) {
+    if (mState != STATE_IDLE) {
         ok = 0;
     } else {
         // Not during a chain. Written `1 <= v`: with `v >= 1` the two tests become one range test.
@@ -332,7 +332,7 @@ int cf::CChainState::start(cf::CfObjectActor* caller, cf::CfObjectActor* actor, 
     }
     if (ok == 0) return 0;
 
-    mState = 1;
+    mState = STATE_START;
     mCaller = caller;
     mActor = actor;
     mTargetId = targetId;
@@ -356,7 +356,7 @@ static inline int isConeReverseArts(cf::CfObjectActor* obj, int slot) {
 
 // Sharla has no talent art here (slot 8).
 static inline int isMissingSlot(cf::CfObjectActor* obj, int slot) {
-    return obj->mDataIndex == 5 && slot == 8;
+    return obj->mDataIndex == cf::CHARA_SHARLA && slot == 8;
 }
 
 // Usage check of an arts slot; slot 8 is the talent arts.
@@ -373,11 +373,11 @@ static inline int checkSlotArts(cf::CfObjectActor* obj, int slot, int flags) {
 // Whether the turn blocks the art in slot `cnt`: every art until the menu is open (state 2), and without `flag`
 // those that have to be used from behind.
 int cf::CChainState::isArtsBlocked(cf::CfObjectActor* obj, int flag, int cnt) const {
-    if (mState != 0) {
+    if (mState != STATE_IDLE) {
         if (flag == 0) {
             if (isConeReverseArts(obj, cnt)) return 1;
         }
-        if (mState != 2) return 1;
+        if (mState != STATE_CHOOSE_ARTS) return 1;
     }
     return 0;
 }
@@ -391,7 +391,7 @@ int cf::CChainState::isUsable(cf::CfObjectActor* obj) {
     if (obj->isDead() != 0) return 0;
     if (obj->hasActorStatus(0x803) == 0) return 0;
     if (obj->hasActorStatus(0x1a) != 0) return 0;
-    if (obj->mDataIndex == 5) {
+    if (obj->mDataIndex == cf::CHARA_SHARLA) {
         if (obj->isStatusActive(0xf0) != 0) return 0;
         if (obj->isStatusActive(0xf1) != 0) return 0;
         if (obj->hasActorStatus(0xb) != 0) return 0;
@@ -406,7 +406,7 @@ int cf::CChainState::hasUsableArts(cf::CfObjectActor* obj, int flag) {
     int flags = 0x22;
     if (flag) flags |= 0x10;
 
-    if (this->mState == 2) {
+    if (this->mState == STATE_CHOOSE_ARTS) {
         CMenuArtsSelect* menu = CMenuArtsSelect::getInstance();
         if (menu == 0) return 1;
         for (int i = 0; i <= 8; i++) {

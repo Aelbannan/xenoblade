@@ -43,7 +43,7 @@ int isVoiceMemberId(int iter) {
 
 // Collects the members that can speak, except `exclude`, and returns their number.
 // `capacity` is not used.
-int collectIdleVoices(cf::CfObjectActor** out, int capacity, cf::CfObjectActor* exclude) {
+int collectLivingMembers(cf::CfObjectActor** out, int capacity, cf::CfObjectActor* exclude) {
     reslist<cf::CfObject*>* list = getPcObjList();
     int count = 0;
     for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
@@ -68,14 +68,14 @@ static inline int countIdle(cf::CfObjectActor* exclude) {
     return count;
 }
 
-int countIdleVoices(cf::CfObjectActor* exclude) {
+int countLivingMembers(cf::CfObjectActor* exclude) {
     return countIdle(exclude);
 }
 
 // A random member that can speak, other than `exclude`; NULL when there is none.
-cf::CfObjectActor* pickIdleVoice(cf::CfObjectActor* exclude) {
+cf::CfObjectActor* pickLivingMember(cf::CfObjectActor* exclude) {
     cf::CfObjectActor* out[3];  // one slot per active party member
-    int count = collectIdleVoices(out, 3, exclude);
+    int count = collectLivingMembers(out, 3, exclude);
     if (count != 0) {
         return out[ml::math::mtRand(count)];
     }
@@ -83,9 +83,9 @@ cf::CfObjectActor* pickIdleVoice(cf::CfObjectActor* exclude) {
 }
 
 // Party member `match` if it can speak, else NULL.
-cf::CfObjectActor* findIdleVoiceById(int match) {
+cf::CfObjectActor* findLivingMember(int match) {
     cf::CfObjectActor* members[3];
-    int count = collectIdleVoices(members, 3, NULL);
+    int count = collectLivingMembers(members, 3, NULL);
     for (int i = 0; i < count; i++) {
         if (getVoiceMemberId(members[i]) == match) {
             return members[i];
@@ -148,7 +148,7 @@ int checkVoiceIdleGate(cf::CfObjectActor* handle) {
         return 0;
     }
     int member = getVoiceMemberId(handle);
-    return (member == 1 || member == 3 || member == 7) && countIdleVoices(NULL) <= 1;
+    return (member == 1 || member == 3 || member == 7) && countLivingMembers(NULL) <= 1;
 }
 
 // Whether the story is before point 0x94.

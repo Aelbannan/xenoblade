@@ -145,7 +145,7 @@ void cf::CfObjectMap::updateEvents() {
 
     if ((resB->mFlags & 0x10) != 0) {
         // Unpack the files of the map archive, once it has been read.
-        if (resA->mInfo->isInUse(resA) != 0) {
+        if (resA->mInfo->isLoaded(resA) != 0) {
             CfResNameRec* archive = static_cast<CfResNameRec*>(resA->mInfo->getResourceBase(resA, 0));
             int count = getNameRecCount(archive);
             for (s32 i = 0; i < count; i++) {
@@ -192,16 +192,16 @@ void cf::CfObjectMap::updateEvents() {
     }
 
     // Wait until the map and its files have been read, then build the map.
-    if (resB->mInfo->isInUse(resB) == 0) {
+    if (resB->mInfo->isLoaded(resB) == 0) {
         return;
     }
-    if (this->mIdData == 0 && resC->mInfo->isInUse(resC) == 0) {
+    if (this->mIdData == 0 && resC->mInfo->isLoaded(resC) == 0) {
         return;
     }
     int loadedFlag;
     if (this->mHasLod != 0) {
         ResInfoEntry* res = CfRes::tryGetMapLodEntry();
-        loadedFlag = res->mInfo->isInUse(res);
+        loadedFlag = res->mInfo->isLoaded(res);
     } else {
         loadedFlag = 1;
     }
@@ -277,7 +277,7 @@ void cf::CfObjectMap::updateFrame() {
         value = 0.0f;
     }
     if (&this->mMpf != 0) {
-        this->mMpf.setMpfFloatParam(value);
+        this->mMpf.setTimeScale(value);
     }
     CTaskLOD::setLODPlaySpeed(value);
     u32 v = getWeatherArea();
@@ -300,7 +300,7 @@ void cf::CfObjectMap::updateFrame() {
     }
     CTaskLOD::setLODVariation(v);
     if (&this->mMpf != 0) {
-        this->mMpf.forwardMpfCallA(v);
+        this->mMpf.setColorMode(v);
     }
     IScnEnvCtl* fx = this->mEnvLgtCtrl;
     if (fx != 0) {

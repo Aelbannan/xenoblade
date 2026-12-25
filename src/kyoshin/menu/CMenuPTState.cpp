@@ -26,7 +26,7 @@
 CMenuPTState::~CMenuPTState() {}
 
 void CMenuPTState::Init() {
-    cf::CfGameManager::setPresentationFlag(true);
+    cf::CfGameManager::setTimeStop(true);
     cf::CfGameManager::suspendNpcs();
     mBgTex = CBgTex(0);
     mBgTex.load();
@@ -44,7 +44,7 @@ void CMenuPTState::Term() {
     mPartyStateWin.TeardownWindow();
     sInstance = nullptr;
     cf::CfGameManager::resumeNpcs();
-    cf::CfGameManager::setPresentationFlag(false);
+    cf::CfGameManager::setTimeStop(false);
     CUICfManager::startMapSelectWait();
 }
 

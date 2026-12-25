@@ -26,7 +26,7 @@ CMenuMapSelectSC::CMenuMapSelectSC(CScn* scene)
 CMenuMapSelectSC::~CMenuMapSelectSC() {}
 
 void CMenuMapSelectSC::Init() {
-    cf::CfGameManager::setPresentationFlag(1);
+    cf::CfGameManager::setTimeStop(1);
 
     char* name = BdatTouchStringCell("MNU_map", "name", 1);
 
@@ -54,7 +54,7 @@ void CMenuMapSelectSC::Term() {
     mFloorMap.Teardown();
 
     sInstance = nullptr;
-    cf::CfGameManager::setPresentationFlag(0);
+    cf::CfGameManager::setTimeStop(0);
 }
 
 void CMenuMapSelectSC::Move() {

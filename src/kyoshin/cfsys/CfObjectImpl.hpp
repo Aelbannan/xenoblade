@@ -51,26 +51,26 @@ public:
     virtual void driveTransition(CActParamAnim* src, u32 kind, const CActParamRec* rec, u32 chainId, u32 extra);
     // CfObjectImpl overrides.
     virtual void bindDriver(CfObject* obj);
-    virtual void rebindHandler(u32 id);
+    virtual void changeTarget(u32 id);
     virtual void startDispatch();
     virtual void sweepReposition();
     virtual void resetStateDriver();
-    virtual void resolveActorRef();
+    virtual void findTarget();
     virtual void syncBattleRoster(u32 id);
     virtual void dispatchStart(const CBattleStateEntry* param);
     virtual void dispatchEvent(const CBattleStateEntry* param);
-    virtual void dispatch204(u32 id);
-    virtual void gateEventCmd(u32 id);
-    virtual void gatePresent(u32 id);
+    virtual void startStatusEffect(u32 id);
+    virtual void stopStatusEffect(u32 id);
+    virtual void stopEndedStatusEffect(u32 id);
     virtual void initFields();
     virtual void updateState();
     virtual void noopA8(const ml::CVec3* vec) {}
     virtual void resetFull();
-    virtual void pushEventId();
+    virtual void addModelCallback();
 
     virtual void onBattleChange();                  // +0xD4
     virtual void sweepMoveEffects();                // +0xD8
-    virtual void noopDC();                          // +0xDC
+    virtual void updateTalkWindow();                          // +0xDC
     virtual void repositionEffect();                // +0xE0
     virtual CCharEffect* getCharEffect() = 0;       // +0xE4
     virtual void execCallback(CScnItemModelNw4r* model);        // +0xE8
@@ -132,15 +132,15 @@ public:
     virtual void resetStateDriver();                 // +0x7C
     virtual void dispatchStart(const CBattleStateEntry* param); // +0x88
     virtual void dispatchEvent(const CBattleStateEntry* param); // +0x8C
-    virtual void gatePresent(u32 id);                // +0x98
-    virtual void gateEventCmd(u32 id);               // +0x94
+    virtual void stopEndedStatusEffect(u32 id);                // +0x98
+    virtual void stopStatusEffect(u32 id);               // +0x94
     virtual void syncBattleRoster(u32 id);    // +0x84
     virtual void startDispatch();                    // +0x74
     virtual CCharEffect* getCharEffect();            // +0xE4
 
     // New virtuals (name-guess).
-    virtual void nopF0(u32 arg);                     // +0xF0
-    virtual void nopF4();                            // +0xF4
+    virtual void onZealSuccess(u32 arg);                     // +0xF0
+    virtual void onZealFail();                            // +0xF4
     virtual void setActTargetId(u32 value);             // +0xF8
     virtual u32 getActTargetId() { return mActTargetId; }  // +0xFC
 
@@ -164,7 +164,7 @@ public:
     virtual void updateState();                      // +0xA4
     virtual void onBattleChange();                   // +0xD4
     virtual void sweepMoveEffects();                 // +0xD8
-    virtual void noopDC();                           // +0xDC
+    virtual void updateTalkWindow();                           // +0xDC
     virtual void onBattleEntry(CActParamAnim* src);           // +0x10
     virtual void driveTransition(CActParamAnim* src, u32 kind, const CActParamRec* rec, u32 chainId, u32 extra); // +0x28
     virtual void sweepReposition();                  // +0x78
@@ -172,10 +172,10 @@ public:
     virtual void onTalkRequested();             // +0x9C
     // New slots (name-guess), in declaration order.
     virtual void tryStartBattle();                   // +0x100
-    virtual void rebindHandler(u32 id);       // +0x70
+    virtual void changeTarget(u32 id);       // +0x70
     virtual void startTboxOpening();                    // +0x104
-    virtual void nopF0(u32 arg);                     // +0xF0
-    virtual void nopF4();                            // +0xF4
+    virtual void onZealSuccess(u32 arg);                     // +0xF0
+    virtual void onZealFail();                            // +0xF4
     virtual ~CfObjectImplWalker();
 
     // name-guess: non-virtual helpers.
@@ -214,8 +214,8 @@ public:
     virtual void updateState();             // +0xA4
     virtual void noopA8(const ml::CVec3* vec); // +0xA8
     virtual void resetFull();               // +0xAC
-    virtual void pushEventId();             // +0xB0
-    virtual void noopDC();                  // +0xDC
+    virtual void addModelCallback();             // +0xB0
+    virtual void updateTalkWindow();                  // +0xDC
     virtual CCharEffect* getCharEffect();   // +0xE4
 
     CCharEffectNpc mEffect; // 0x68
@@ -229,7 +229,7 @@ public:
 
     virtual void dispatchRequest(CActParamAnim* src, const CfMoveReqParam* param); // +0x18
     virtual void initFields();                                      // +0xA0
-    virtual void pushEventId();                                     // +0xB0
+    virtual void addModelCallback();                                     // +0xB0
     virtual void onBattleChange();                                  // +0xD4
     virtual CCharEffect* getCharEffect();                           // +0xE4
 

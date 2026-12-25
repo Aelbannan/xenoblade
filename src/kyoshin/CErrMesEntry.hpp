@@ -8,27 +8,27 @@ class CfObjectActor;
 class CScnItemCamera;
 
 // Hides the bodies that stand between the camera and the target.
-struct CErrMesSub {
+struct CViewBlockers {
     u8 isActive;  // +0x00 some bodies are marked
     void update(int flag);
-    void clearAllLists();
-    void clearSubIfActive();
-    void playVoice(cf::CfObjectActor* player, cf::CfObjectActor* candidate, CScnItemCamera* camera);
+    void clearMarks();
+    void release();
+    void markBlockers(cf::CfObjectActor* player, cf::CfObjectActor* candidate, CScnItemCamera* camera);
 };
 
 // The camera a chain step has asked for (embedded in cf::CChain).
-struct CErrMesEntry {
+struct CChainCamera {
     /* 0x00 */ u32 mOwnerId; // name-guess
-    /* 0x04 */ s32 mState; // the regEntrySN that ran last; 0 none
+    /* 0x04 */ s32 mState; // 1 wait, 2 select or 3 action camera, the one started last; 0 none
     /* 0x08 */ u8 mIsPc; // the owner is a playable character. name-guess
-    /* 0x09 */ CErrMesSub sub;
+    /* 0x09 */ CViewBlockers sub;
 
     void clear();
-    void refreshSub();
-    void resetRecord();
-    void regEntryS1(cf::CfObjectActor* owner);
-    void regEntryS2(cf::CfObjectActor* owner);
-    void regEntryS3(cf::CfObjectActor* owner);
+    void updateBlockers();
+    void restoreFollowCamera();
+    void startWaitCamera(cf::CfObjectActor* owner);
+    void startSelectCamera(cf::CfObjectActor* owner);
+    void startActionCamera(cf::CfObjectActor* owner);
 };
 
 // CErrMesSub.cpp

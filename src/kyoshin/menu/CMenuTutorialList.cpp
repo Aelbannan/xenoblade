@@ -30,7 +30,7 @@ CMenuTutorialList::CMenuTutorialList(CScn* scene, u16 choice)
 CMenuTutorialList::~CMenuTutorialList() {}
 
 void CMenuTutorialList::Init() {
-    cf::CfGameManager::setPresentationFlag(1);
+    cf::CfGameManager::setTimeStop(1);
     pushMenuDepth();
 
     mBgTex = CBgTex(0);
@@ -60,7 +60,7 @@ void CMenuTutorialList::Term() {
 
     popMenuDepth();
     if (getMenuDepth() == 0) {
-        cf::CfGameManager::setPresentationFlag(0);
+        cf::CfGameManager::setTimeStop(0);
     }
 }
 

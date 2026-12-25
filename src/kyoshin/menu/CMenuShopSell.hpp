@@ -28,7 +28,7 @@ public:
     void HandlePhase0();
     void HandlePhase1();
     void HandlePhase2();
-    void HandlePhase3();
+    void markClosing();
 
     CScn* mScene;                    // 0x5C
     CBgTex mBgTex;                   // 0x60

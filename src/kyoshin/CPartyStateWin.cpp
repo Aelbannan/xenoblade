@@ -335,7 +335,7 @@ void CPartyStateWin::StateEquipInput() {
                 (u8)mEquipChange.MapCursorToCat() == 3) {
                 mSysWin.setKindContent(BdatTouchStringCell("MNU_item", "name", 0x85), 0);
                 mSysWin.applyKind(1);
-                mSysWin.openPhase1();
+                mSysWin.open();
                 mState = PARTY_STATE_WAIT_SYSWIN;
             } else {
                 mModelDispEquip.StartFadeIn();
@@ -350,7 +350,7 @@ void CPartyStateWin::StateEquipInput() {
                 (u8)mEquipChange.MapCursorToCat() == 3) {
                 mSysWin.setKindContent(BdatTouchStringCell("MNU_item", "name", 0x85), 0);
                 mSysWin.applyKind(1);
-                mSysWin.openPhase1();
+                mSysWin.open();
                 mState = PARTY_STATE_WAIT_SYSWIN;
             } else {
                 mModelDispEquip.StartFadeIn();
@@ -366,14 +366,14 @@ void CPartyStateWin::StateEquipInput() {
                 playUISound(0x5);
                 mSysWin.setKindContent(BdatTouchStringCell("MNU_item", "name", 0x84), 0);
                 mSysWin.applyKind(1);
-                mSysWin.openPhase1();
+                mSysWin.open();
                 mState = PARTY_STATE_WAIT_SYSWIN;
             } else if (mEquipChange.IsEquipKept() != 0) {
                 u16 v = mEquipChange.GetEquippedResId(1);
                 if (v == 0x296 || v == 0x2A0) {
                     mSysWin.setKindContent(BdatTouchStringCell("MNU_item", "name", 0x8A), 0);
                     mSysWin.applyKind(1);
-                    mSysWin.openPhase1();
+                    mSysWin.open();
                     mState = PARTY_STATE_WAIT_SYSWIN;
                 }
             }
@@ -410,7 +410,7 @@ void CPartyStateWin::StateEquipInput() {
                 } else if (v == 2) {
                     mSysWin.setKindContent(BdatTouchStringCell("MNU_item", "name", 0x84), 0);
                     mSysWin.applyKind(1);
-                    mSysWin.openPhase1();
+                    mSysWin.open();
                     mState = PARTY_STATE_WAIT_SYSWIN;
                 } else if (v != 3) {
                     playUISound(0x5);
@@ -418,7 +418,7 @@ void CPartyStateWin::StateEquipInput() {
                     if (w == 0x296 || w == 0x2A0) {
                         mSysWin.setKindContent(BdatTouchStringCell("MNU_item", "name", 0x8A), 0);
                         mSysWin.applyKind(1);
-                        mSysWin.openPhase1();
+                        mSysWin.open();
                         mState = PARTY_STATE_WAIT_SYSWIN;
                     }
                 }
@@ -456,7 +456,7 @@ void CPartyStateWin::StateEquipInput() {
                     (u8)mEquipChange.MapCursorToCat() == 3) {
                     mSysWin.setKindContent(BdatTouchStringCell("MNU_item", "name", 0x85), 0);
                     mSysWin.applyKind(1);
-                    mSysWin.openPhase1();
+                    mSysWin.open();
                     mState = PARTY_STATE_WAIT_SYSWIN;
                 } else {
                     mModelDispEquip.StartFadeIn();
@@ -468,7 +468,7 @@ void CPartyStateWin::StateEquipInput() {
                     (u8)mEquipChange.MapCursorToCat() == 3) {
                     mSysWin.setKindContent(BdatTouchStringCell("MNU_item", "name", 0x85), 0);
                     mSysWin.applyKind(1);
-                    mSysWin.openPhase1();
+                    mSysWin.open();
                     mState = PARTY_STATE_WAIT_SYSWIN;
                 } else {
                     mModelDispEquip.StartFadeIn();
@@ -485,14 +485,14 @@ void CPartyStateWin::StateEquipInput() {
                 playUISound(0x5);
                 mSysWin.setKindContent(BdatTouchStringCell("MNU_item", "name", 0x84), 0);
                 mSysWin.applyKind(1);
-                mSysWin.openPhase1();
+                mSysWin.open();
                 mState = PARTY_STATE_WAIT_SYSWIN;
             } else if (mEquipChange.IsEquipKept() != 0) {
                 u16 v = mEquipChange.GetEquippedResId(1);
                 if (v == 0x296 || v == 0x2A0) {
                     mSysWin.setKindContent(BdatTouchStringCell("MNU_item", "name", 0x8A), 0);
                     mSysWin.applyKind(1);
-                    mSysWin.openPhase1();
+                    mSysWin.open();
                     mState = PARTY_STATE_WAIT_SYSWIN;
                 }
             }
@@ -529,7 +529,7 @@ void CPartyStateWin::StateEquipInput() {
                 } else if (v == 2) {
                     mSysWin.setKindContent(BdatTouchStringCell("MNU_item", "name", 0x84), 0);
                     mSysWin.applyKind(1);
-                    mSysWin.openPhase1();
+                    mSysWin.open();
                     mState = PARTY_STATE_WAIT_SYSWIN;
                 } else if (v != 3) {
                     playUISound(0x5);
@@ -537,7 +537,7 @@ void CPartyStateWin::StateEquipInput() {
                     if (w == 0x296 || w == 0x2A0) {
                         mSysWin.setKindContent(BdatTouchStringCell("MNU_item", "name", 0x8A), 0);
                         mSysWin.applyKind(1);
-                        mSysWin.openPhase1();
+                        mSysWin.open();
                         mState = PARTY_STATE_WAIT_SYSWIN;
                     }
                 }
@@ -641,7 +641,7 @@ void CPartyStateWin::StateShortcutOpen() {
     }
     if (cond != 0) {
         mState = PARTY_STATE_WAIT_SHORTCUT;
-        mSysWin.advancePhase3();
+        mSysWin.close();
     }
 }
 
@@ -650,7 +650,7 @@ void CPartyStateWin::StateEquipExit() {
     if (mModelDispEquip.IsFadeDone()) {
         mState = PARTY_STATE_EQUIP_DISPLAY_WAIT;
         mModelDispEquip.StartFadeOut();
-        mModelDispEquip.ResetColorWhite();
+        mModelDispEquip.ResetView();
     }
 }
 
@@ -685,19 +685,19 @@ void CPartyStateWin::StateEquipDisplay() {
 
     if (cf::CfGameManager::isClassicController(-1) != 0) {
         if (reset) {
-            mModelDispEquip.ResetColorWhite();
+            mModelDispEquip.ResetView();
         } else if (depthDown) {
-            mModelDispEquip.ScaleDepthDown();
+            mModelDispEquip.MoveCameraNear();
         } else if (depthUp) {
-            mModelDispEquip.ScaleDepthUp();
+            mModelDispEquip.MoveCameraFar();
         } else if (alphaDown) {
-            mModelDispEquip.FadeAlphaDown();
+            mModelDispEquip.TurnModelMinus();
         } else if (alphaUp) {
-            mModelDispEquip.FadeAlphaUp();
+            mModelDispEquip.TurnModelPlus();
         } else if (heightA) {
-            mModelDispEquip.ScaleHeightUp();
+            mModelDispEquip.MoveCameraUp();
         } else if (heightB) {
-            mModelDispEquip.ScaleHeightDown();
+            mModelDispEquip.MoveCameraDown();
         } else if (help) {
             mTitleHelp.setActive(mTitleHelp.isActive() ? 0 : 1);
             if (mTitleHelp.isActive() != 0) {
@@ -714,21 +714,21 @@ void CPartyStateWin::StateEquipDisplay() {
     } else if (shift) {
         mTitleHelp.layoutHelpRow(0x2d);
         if (reset) {
-            mModelDispEquip.ResetColorWhite();
+            mModelDispEquip.ResetView();
         } else if (depthDown) {
-            mModelDispEquip.ScaleDepthDown();
+            mModelDispEquip.MoveCameraNear();
         } else if (depthUp) {
-            mModelDispEquip.ScaleDepthUp();
+            mModelDispEquip.MoveCameraFar();
         } else if (alphaDown) {
-            mModelDispEquip.FadeAlphaDown();
+            mModelDispEquip.TurnModelMinus();
         } else if (alphaUp) {
-            mModelDispEquip.FadeAlphaUp();
+            mModelDispEquip.TurnModelPlus();
         }
     } else {
         if (heightA) {
-            mModelDispEquip.ScaleHeightDown();
+            mModelDispEquip.MoveCameraDown();
         } else if (heightB) {
-            mModelDispEquip.ScaleHeightUp();
+            mModelDispEquip.MoveCameraUp();
         } else if (help) {
             mTitleHelp.setActive(mTitleHelp.isActive() ? 0 : 1);
             if (mTitleHelp.isActive() != 0) {
@@ -749,7 +749,7 @@ void CPartyStateWin::StateEquipMenuOpen() {
     if (mModelDispEquip.IsFadeDone()) {
         mState = PARTY_STATE_MARK_EQUIP_ACTIVE;
         mModelDispEquip.StartFadeOut();
-        mModelDispEquip.ResetColorStep();
+        mModelDispEquip.ResetViewShifted();
     }
 }
 

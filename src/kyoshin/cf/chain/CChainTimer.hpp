@@ -27,6 +27,14 @@ namespace cf {
     // name-guess: the members are named by use. Size 0xA4.
     class CChainState {
     public:
+        // name-guess: values of mState.
+        enum State {
+            STATE_IDLE = 0,
+            STATE_START = 1,
+            STATE_CHOOSE_ARTS = 2,
+            STATE_END = 3
+        };
+
         CChainState();
 
         void reset();

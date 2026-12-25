@@ -14,6 +14,14 @@ class CfObjectMove;      // kyoshin/cf/object/CfObjectMove.hpp
 // Resource driver of a plain object.
 class CfResObjImpl : public CfResImpl {
 public:
+    // name-guess: values of mState, rows of the table that update() runs.
+    enum State {
+        STATE_NONE = 0, // no function
+        STATE_LOAD = 1,
+        STATE_READY = 2,
+        STATE_COUNT = 3
+    };
+
     CfResObjImpl(CfObjectMove* parent);
     virtual ~CfResObjImpl() {}                                                  // 0x08
     virtual void update();                                                      // 0x0C

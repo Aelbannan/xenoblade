@@ -9,11 +9,11 @@
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 
 // Starts effect `cls` on the actor.
-cf::CfObjectEff* chainResolveMemberPtr(u32 cls, cf::CfObjectActor* actor) {
+cf::CfObjectEff* chainStartEffect(u32 cls, cf::CfObjectActor* actor) {
     return CTaskGameEff::bindIndexedEffect(cls, static_cast<cf::CfObjectMove*>(actor));
 }
 
-cf::CfObjectEff* chainResolveMemberFromSrc(u32 cls, cf::CChainActor* src) {
+cf::CfObjectEff* chainStartActorEffect(u32 cls, cf::CChainActor* src) {
     return CTaskGameEff::bindIndexedEffect(cls, static_cast<cf::CfObjectMove*>(src->mObj));
 }
 

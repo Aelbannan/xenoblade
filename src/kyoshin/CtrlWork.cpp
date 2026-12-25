@@ -322,7 +322,7 @@ void CtrlWork::tick() {
             gate = false;
         }
     }
-    if (cf::CfGameManager::isSceneActive()) {
+    if (cf::CfGameManager::isFadeOutDone()) {
         gate = true;
     }
     if (gate != mGate) {

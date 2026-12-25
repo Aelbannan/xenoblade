@@ -123,7 +123,7 @@ static inline void restartSleepTimers() {
 static inline void flushMapMpfBuffer() {
     if (cf::CfGameManager::getMap() != 0) {
         if (&cf::CfGameManager::getMap()->mMpf != 0) {
-            cf::CfGameManager::getMap()->mMpf.flushMpfBuffer();
+            cf::CfGameManager::getMap()->mMpf.markDirty();
         }
     }
 }
@@ -559,7 +559,7 @@ void cf::CTaskREvent::Move() {
         mMovie = -1;
     }
     if ((u32)mMovie != 0xFFFFFFFF) {
-        CLibCri::setMoviePause(mMovie, cf::CfGameManager::isSceneLoading());
+        CLibCri::setMoviePause(mMovie, cf::CfGameManager::isSceneStopped());
     }
 
     if (mListIndex >= 0) {
@@ -590,7 +590,7 @@ void cf::CTaskREvent::Move() {
             }
         } else if ((gmPauseFlags & PAUSE_FLAG_PAUSE_MODE) != 0 && mSequence != 0 &&
                    CTaskREvtSequence::isStarted() != 0) {
-            if (!cf::CfGameManager::isSceneLoading()) {
+            if (!cf::CfGameManager::isSceneStopped()) {
                 mClock += mClockSpeed;
             }
             updateClockSpeed();
@@ -658,7 +658,7 @@ void cf::CTaskREvent::Move() {
     s32 cur = CTaskGame::getStreamPos();
     CTaskREvtSequence::setWaitForStream(false);
     if (cur >= 0 && CTaskGame::isStreamPaused() == 0 && (mEventFlags & FLAG_CATCHING_UP) == 0 &&
-        (gmPauseFlags & PAUSE_FLAG_PAUSE_MODE) == 0 && !cf::CfGameManager::isSceneLoading()) {
+        (gmPauseFlags & PAUSE_FLAG_PAUSE_MODE) == 0 && !cf::CfGameManager::isSceneStopped()) {
         if (cur == mStreamPos) {
             mStallFrames++;
         } else {
@@ -827,7 +827,7 @@ void cf::CTaskREvent::updateBusyDimming(int force) {
 // Takes over whether a scene is loading. When that changes, the countdowns to dimming
 // and auto-sleep start again.
 void cf::CTaskREvent::syncBusyDimming(int force) {
-    bool flag = cf::CfGameManager::isSceneLoading();
+    bool flag = cf::CfGameManager::isSceneStopped();
     if ((flag ^ ((mEventFlags >> 7) & 1)) != 0 || force != 0) {
         if (flag != 0) {
             mEventFlags |= FLAG_SCENE_LOADING;
@@ -890,7 +890,7 @@ void cf::CTaskREvent::viBeginFrame() {
     CGame::setTaskManagerUpdateCount(1);
     if (CTaskGame::isStreamOpen() == 0) return;
     if (mSequence == 0) return;
-    if (cf::CfGameManager::isSceneLoading() != 0 || (gmPauseFlags & PAUSE_FLAG_PAUSE_MODE) != 0) return;
+    if (cf::CfGameManager::isSceneStopped() != 0 || (gmPauseFlags & PAUSE_FLAG_PAUSE_MODE) != 0) return;
     int v = CTaskGame::getStreamPos();
     if (CDeviceVI::isTvFormatPal()) v += 2;
     if (CTaskREvtSequence::getFrame() < v) {

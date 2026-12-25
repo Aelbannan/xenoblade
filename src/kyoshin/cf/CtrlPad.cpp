@@ -58,7 +58,7 @@ void cf::CtrlPad::updateAim() {
     int unlock = 0;
     int aimOn = 0;
     int aimOff = 0;
-    player()->mImpl->toggleObjectMask8(0x400, 1);
+    player()->mImpl->setObjectFlags(0x400, 1);
     if (isHeld(getPadConfigEntry(0x12))) {
         if (target != 0 && !isHeld(3)) {
             if (isLongHeld(getPadConfigEntry(0x12))) {
@@ -75,7 +75,7 @@ void cf::CtrlPad::updateAim() {
         player()->mImpl->clearObjectFlags(0x2000);
     }
     if (unlock != 0) {
-        player()->mImpl->toggleObjectMask8(0x2000, 1);
+        player()->mImpl->setObjectFlags(0x2000, 1);
         if ((cam->mFlags.mBits & 0x10) != 0) {
             cam->clearFlag(0x10);
             if (player()->mImpl->hasAnyFlags(0x400) == 0) {
@@ -124,7 +124,7 @@ void cf::CtrlPad::updateAim() {
     }
     if (aimOn != 0) {
         if (player()->mImpl->hasAnyFlags(0x1000) == 0) {
-            player()->mImpl->toggleObjectMask8(0x1000, 1);
+            player()->mImpl->setObjectFlags(0x1000, 1);
         }
     }
     if (aimOff != 0) {

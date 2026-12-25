@@ -32,6 +32,16 @@ public:
     void draw(bool opa);
 
     // Trigger modes and phase states (dispatched through sStateFuncs by mMode).
+    // name-guess: values of mMode, rows of sStateFuncs.
+    enum Mode {
+        MODE_WAIT_ARTS = 0,
+        MODE_WAIT_HP = 1,
+        MODE_WAIT_DELAY = 2,
+        MODE_RUN_PHASES = 3,
+        MODE_FINISH = 4,
+        MODE_IDLE = 5
+    };
+
     void waitArts();
     void waitHp();
     void waitDelay();

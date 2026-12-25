@@ -47,16 +47,16 @@ public:
     virtual ~CActParamAnim();
     static void clrAnimGate();
     ml::CVec3* getFloorNormal() { return &mFloorNormal; }
-    // name-guess: inline twin of getAnimChild. Evidence: updateBattleAction takes the address for two calls at once.
+    // name-guess: inline twin of getActData. Evidence: updateBattleAction takes the address for two calls at once.
     CActParamData* getActParam() { return &mData; }
     int hasFallenOff() { return (mFlags.mFlags >> 19) & 1; }
     int checkAnimDist(int sel) const;
-    u32 getAnimTick() const;
+    u32 getStartedActionNo() const;
     static int getAnimGate();
     static void setAnimGate();
     virtual float getAttachedAnimTime();
-    virtual float getAttachedAnimScale();
-    virtual float getAttachedAnimRate();
+    virtual float getAttachedAnimSpeed();
+    virtual float getAttachedAnimLength();
     // name-guess: the slots up to setJumpVelocity are named by what the bodies test and
     // start. startIfXxx starts action `param` when Xxx holds and returns whether it did.
     // cf::CActParamAnimGame overrides the slots that are stubs here.
@@ -143,7 +143,7 @@ public:
     void releaseAnimObj(CScnItemAnim* anim);
     void pushAnimNode(CScnItemAnim* anim, ActParamStream* mca);
     void tickAnimFrame();
-    void setAnimOwner(CActInput* val);
+    void setInput(CActInput* val);
     // name-guess: adds one frame of movement along `dir` to mVelocity.
     void addMove(const ml::CVec3& dir);
     ml::CVec3 getVelocity();
@@ -155,7 +155,7 @@ public:
     void setEneCollision();
     int checkRenderFlag();
     // Attached-model fade query (sel picks the second fade distance).
-    int callAttachFn(u32 sel);
+    int isAttachedAnimAtEnd(u32 sel);
     u32 getActionNo();
     void startAnimSlot(u32 anim, u32 noBlend, s32 tag, int seed);
     bool setTurnAngle(f32 value);
@@ -164,8 +164,8 @@ public:
     void startAnimDual(u32 action);
     void setMoveState(u32 value);
     // The action that waits for its start (mLatchedActionNo).
-    void clrAnimEff();
-    u32 getAnimEff();
+    void clearLatchedAction();
+    u32 getLatchedActionNo();
 public:
     // name-guess: all of these are named by use, except mData, mModel and mAnim.
 
@@ -280,7 +280,7 @@ public:
     void addVelocityY(f32 amount);
     u32 testAnimMoveBit() const;
     void setAnimVelocity(const ml::CVec3* pos);
-    bool setTurnScale(f32 value);
+    bool snapRotY(f32 value);
     void switchSubAnim(u32 animIndex, u32 sel, CScnItemAnim* anim, u32 useDefaultScale);
     void updateHover();
     void bendMoveToSlope(ml::CVec3* v);
@@ -289,17 +289,17 @@ public:
     f32 getTurnStep() { return mTurnStep; }
     int updateSlopeRot(const ml::CVec3* dirParam);
     void setKnockedAway(s32 enable);
-    void setAttachRate(f32 value);
-    CActParamData* getAnimChild();
-    CActInput* getAnimOwner() { return mInput; }
+    void setAttachedAnimFrame(f32 value);
+    CActParamData* getActData();
+    CActInput* getInput() { return mInput; }
     f32 getTurnTarget() { return mRotY; }
     f32 getAnimPlayRate();
     bool setAnimSubPos(const ml::CVec3& value);
     bool setAnimLastPos(const ml::CVec3& value);
     // name-guess inline accessors: trackGroundAt's three ground steps need the
     // read, the write and the position call as separate inlined functions.
-    f32 getGroundHeight() const { return mFallStartY; }
-    void setGroundHeight(f32 height) { mFallStartY = height; }
+    f32 getFallStartY() const { return mFallStartY; }
+    void setFallStartY(f32 height) { mFallStartY = height; }
     void moveTo(const ml::CVec3& pos) { setAnimSubPos(pos); }
     // name-guess: the height the current jump or fall left the ground, and the collision sphere's radius, start height
     // and lift for ScnColi_MoveOnGround. getMoveSpeedScale: factor of the stick speed on a wall (updateClimb).

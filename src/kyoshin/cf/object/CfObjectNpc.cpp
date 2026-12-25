@@ -61,7 +61,7 @@ void CfObjectNpc::update() {
         this->checkObjState(1) == 0) {
         // fall through to timer reset (resetTimer stays true)
     } else {
-        if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_EVENT_STARTED) == 0 &&
+        if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_EVENT_STARTED) == 0 &&
             this->checkObjState(1) == 0 &&
             this->checkObjFlags(1) == 0 &&
             this->checkObjFlags(0x10) == 0) {

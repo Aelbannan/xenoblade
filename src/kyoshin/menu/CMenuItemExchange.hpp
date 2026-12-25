@@ -35,7 +35,7 @@ public:
     void Phase0Load();
     void GateFrom1();
     void Phase2Idle();
-    void GateFrom3();
+    void markClosing();
     void Phase4Fade();
     void GateFrom5();
     void Phase6Input();

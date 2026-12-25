@@ -127,9 +127,9 @@ void CLibHbm::destroy(){
 
     mHandle = mtl::INVALID_HANDLE;
 
-    if(mFlags & FLAG_SCN_COUNTER){
-        updateScnCounter(0);
-        mFlags &= ~FLAG_SCN_COUNTER;
+    if(mFlags & FLAG_HOLDS_TEX_WORK){
+        holdTexWork(0);
+        mFlags &= ~FLAG_HOLDS_TEX_WORK;
     }
 
     mFlags &= ~(FLAG_LOAD_FAILED | FLAG_CREATED);
@@ -147,9 +147,9 @@ void CLibHbm::loadHbmArcFile(){
     spInstance->mFlags &= ~FLAG_LOAD_FAILED;
 
     CDeviceVI::waitForDrawDone();
-    updateScnCounter(1);
-    spInstance->mFlags |= FLAG_SCN_COUNTER;
-    spInstance->mHandle = getScnCounter();
+    holdTexWork(1);
+    spInstance->mFlags |= FLAG_HOLDS_TEX_WORK;
+    spInstance->mHandle = getTexWorkMemHandle();
 
     if(spInstance->mHandle == mtl::INVALID_HANDLE){
         spInstance->mHandle = mtl::MemManager::getHandleMEM2();

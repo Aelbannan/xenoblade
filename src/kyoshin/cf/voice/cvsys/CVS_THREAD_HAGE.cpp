@@ -74,7 +74,7 @@ void CVS_THREAD_HAGE::advanceSlot1() {
     cf::CfObjectActor* playHandle = this->slot1;
     if (tryRequestVoice(playHandle, voiceId) == 0) {
         // Playback failed -- call completion callback
-        this->PlayThreadVoice();
+        this->EndThread();
     }
 }
 
@@ -96,17 +96,17 @@ void CVS_THREAD_HAGE::advanceSlot2() {
                 voiceId += 0xC27;
                 if (tryRequestVoice(voicePtr, voiceId) == 0) {
                     // Playback failed -- call completion callback
-                    this->PlayThreadVoice();
+                    this->EndThread();
                 }
             }
         }
     }
 }
 
-// Completion callback: if no active voice, call the playback-start virtual.
+// Completion callback: if no active voice, end the thread.
 void CVS_THREAD_HAGE::onComplete() {
     if (isThreadVoiceActive() == 0) {
-        PlayThreadVoice();
+        EndThread();
     }
 }
 

@@ -225,9 +225,9 @@ int cf::CChainActorList::CheckActivatable(cf::CfObjectActor* key) {
             key->getTargetId()) == 0)
         return 0;
     if (actor->isLocked() != 0) return 0;
-    if (key->isStatusActive(0xeb) != 0) return 0;
-    if (key->isStatusActive(0xcb) != 0) return 0;
-    if (key->isStatusActive(0xf8) != 0) return 0;
+    if (key->isStatusActive(cf::BATTLE_STATUS_GUARD_STANCE) != 0) return 0;
+    if (key->isStatusActive(cf::BATTLE_STATUS_NO_ARTS) != 0) return 0;
+    if (key->isStatusActive(cf::BATTLE_STATUS_PLAY_DEAD) != 0) return 0;
     if (key->hasActorStatus(0x1f) != 0) return 0;
     if (key->mTarget[0]->getCurrentActionId() == 0x31)
         return 0;
@@ -249,7 +249,7 @@ int cf::CChainActorList::CheckActivatable(cf::CfObjectActor* key) {
 // Whether one of the listed actors is still fit for a chain.
 int cf::CChainActorList::HasValidTarget() {
     for (reslist<cf::CChainActor*>::iterator it = mChainActorList.begin(); it != mChainActorList.end(); ++it) {
-        if ((*it)->mObj->isStatusActive(0x10c) == 0 && (*it)->mObj->isStatusActive(0xf8) == 0) {
+        if ((*it)->mObj->isStatusActive(0x10c) == 0 && (*it)->mObj->isStatusActive(cf::BATTLE_STATUS_PLAY_DEAD) == 0) {
             if ((*it)->mObj->hasActorStatus(0x801) != 0) return 1;
         }
     }

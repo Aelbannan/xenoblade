@@ -85,9 +85,9 @@ void CScnEnvLgtCtrlResList::enableFilters(int enable) {
         }
     } else {
         if (mFlags.test(FLAG_FILTERS)) {
-            mOwner->mFilterMan->toggleFilter(mBlend);
+            mOwner->mFilterMan->removeFilter(mBlend);
             CScnFilter* filter = mBloom;
-            mOwner->mFilterMan->toggleFilter(filter);
+            mOwner->mFilterMan->removeFilter(filter);
             if (mBlend != 0) {
                 delete mBlend;
                 mBlend = 0;

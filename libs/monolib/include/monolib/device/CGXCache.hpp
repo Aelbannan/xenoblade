@@ -123,7 +123,7 @@ public:
     void makePerspProj(Mtx44 projOut, f32 fovy, f32 nearZ, f32 farZ);
     int scaleDepth(int depth);
     CGXCacheViewportRect* getViewRectGX();
-    static u32 getWhiteColor();
+    static u32 getMaxDepth();
     void disableTexGen();
     void resetMtxState();
     void resetTevState();

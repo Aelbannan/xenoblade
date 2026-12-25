@@ -7,15 +7,16 @@
 #include "kyoshin/cf/chain/CChainApi.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/OrderConfigVoice.hpp"  // findObjectById imports
-#include "kyoshin/cf/CfGameManager.hpp"  // cf::CfGameManager::isGlobalCamFlagSet (static member)
+#include "kyoshin/cf/CfGameManager.hpp"  // cf::CfGameManager::testGameFlags (static member)
 #include "kyoshin/cf/CfGameManagerData.hpp"
 
-#include "kyoshin/cf/CfMapItemManager.hpp"  // dispatchItemLoad / testActorStatus
+#include "kyoshin/cf/CfMapItemManager.hpp"  // setActorStatus / testActorStatus
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/cfsys/CfObjectImpl.hpp"
 #include "kyoshin/action/CActParamData.hpp"
 #include "kyoshin/cf/CActParamAnimGame.hpp"
 #include "kyoshin/menu/CMenuBattleDamage.hpp"
+#include "kyoshin/cf/CtrlObjectParam.hpp"
 
 // name-guess. Dead-stripped from retail. Evidence: a 0.0f stands in the pool in front of the first literal of
 // notifyEntryUpdated.
@@ -26,7 +27,7 @@ f32 CfObjectActor_PoolAnchor(f32 value) {
 namespace cf {
 
 CfObjectActor::CfObjectActor() : CActorParam(static_cast<CfObjectMove*>(this), NULL) {
-    dispatchItemLoad(3);
+    setActorStatus(3);
     setOwner(this);
     mPartnerId = 0;
     mActBranch = -1;
@@ -93,7 +94,7 @@ void cf::CfObjectActor::restoreFromVision(cf::CVisionSlot* src) {
     for (int i = 0; i < 0x68; i++) {
         cf::CBattleStateEntry* entry = &mStatus.entries[i];
         if (entry->mId != 0) {
-            mImpl->dispatch204(entry->mId);
+            mImpl->startStatusEffect(entry->mId);
         }
     }
     setAttackTimer(src->mAttackTimer);
@@ -122,18 +123,18 @@ void cf::CfObjectActor::restoreFromVision(cf::CVisionSlot* src) {
     setPos(&src->mPos);
     mTarget[0]->mFallStartY = src->mFallStartY;
     if (mTarget[0]->mLatchedActionNo != 0) {
-        mTarget[0]->clrAnimEff();
+        mTarget[0]->clearLatchedAction();
         *getSelectedMove() = src->mMoveSnapshot;
     }
     if (src->mActionId == 0x1B) {
         startAct(1, 1, -1, 1);
     } else if (src->mActionId == 2) {
         if (mKindFlags & cf::CfObject::KIND_PC) {
-            if (mDataIndex == 2) {
+            if (mDataIndex == cf::CHARA_REYN) {
                 if (mTarget[0]->mMoveState == 12) {
                     mTarget[0]->setMoveState(11);
                 }
-            } else if (mDataIndex == 5) {
+            } else if (mDataIndex == cf::CHARA_SHARLA) {
                 if (12 <= mTarget[0]->mMoveState && mTarget[0]->mMoveState <= 14) {
                     mTarget[0]->setMoveState(11);
                 }
@@ -143,7 +144,7 @@ void cf::CfObjectActor::restoreFromVision(cf::CVisionSlot* src) {
     } else {
         startAct(src->mActionId, 1, -1, 1);
     }
-    mTarget[0]->setAttachRate(src->mAnimTime);
+    mTarget[0]->setAttachedAnimFrame(src->mAnimTime);
     mTarget[0]->setAnimVelocity(&src->mAnimPos);
     if (src->mActionId == 6) {
         if (src->mWallDir.x || src->mWallDir.y || src->mWallDir.z) {
@@ -154,7 +155,7 @@ void cf::CfObjectActor::restoreFromVision(cf::CVisionSlot* src) {
     for (int i = 0; i < 2; i++) {
         cf::CActParamAnimGame* anim = getSubAnimTarget(i);
         if (anim != NULL) {
-            anim->setAttachRate(src->mPartAnimTimes[i]);
+            anim->setAttachedAnimFrame(src->mPartAnimTimes[i]);
         }
     }
     if (src->mMoveState == 0) {
@@ -182,7 +183,7 @@ void CfObjectActor::notifyEntryUpdated(CBattleStateEntry* arg) {
         setTransparency(0.5f);
         break;
     case 0x10: {
-        if ((mActorFlags & 0x40000) != 0 && mSpikeElem != 0) {
+        if ((mActorFlags & cf::CActorParam::ACTOR_FLAG_SPIKES) != 0 && mSpikeElem != 0) {
             cf::CBattleStateEntry buf;
             std::memset(&buf, 0, 0x34);
             buf.mGiverId = mObjectId;
@@ -193,7 +194,7 @@ void CfObjectActor::notifyEntryUpdated(CBattleStateEntry* arg) {
             buf.mValue3 = (u16)mSpikeState;
             buf.mMaxValue = (u16)mSpikeStateVal;
             buf.mTimeLeft = 0.0f;
-            buf.mFlags = 0x10001;
+            buf.mFlags = cf::CBattleStateEntry::FLAG_NO_TIME_LIMIT | cf::CBattleStateEntry::FLAG_SHORT_INTERVAL;
             enterStatusEntry(&buf);
         }
         break;
@@ -211,8 +212,8 @@ void CfObjectActor::notifyEntryRemoved(CBattleStateEntry* arg) {
     case 0xE5:
         setTransparency(0.0f);
         break;
-    case 0x10: {
-        if ((mActorFlags & 0x40000) != 0 && mSpikeElem != 0) {
+    case cf::BATTLE_STATUS_DOWN: {
+        if ((mActorFlags & cf::CActorParam::ACTOR_FLAG_SPIKES) != 0 && mSpikeElem != 0) {
             clearStatusId((int)mSpikeElem);
         }
         break;
@@ -224,13 +225,13 @@ void CfObjectActor::notifyEntryRemoved(CBattleStateEntry* arg) {
 }
 
 void CfObjectActor::clearStatusPair() {
-    this->clearStatusId(0xf);
-    this->clearStatusId(0x10);
+    this->clearStatusId(cf::BATTLE_STATUS_FAINT);
+    this->clearStatusId(cf::BATTLE_STATUS_DOWN);
 }
 
 void CfObjectActor::flushStatusPair() {
-    this->clearStatusId(0xf);
-    this->clearStatusId(0x10);
+    this->clearStatusId(cf::BATTLE_STATUS_FAINT);
+    this->clearStatusId(cf::BATTLE_STATUS_DOWN);
 }
 
 void CfObjectActor::setHp(float val) {
@@ -250,7 +251,7 @@ void CfObjectActor::applyDamage(float value, DamageType type, int dir, int flags
     float f = (float)(int)value;
     if ((gmGameFlags & GAME_FLAG_VOICE_EVENT) != 0) return;
     if ((gmPauseFlags & PAUSE_FLAG_GAME_OVER) != 0) return;
-    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(GAME_FLAG_VISION_EVENT) != 0 &&
+    if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT) != 0 &&
         cf::CBattleManager::isVisionState(&cf::CVision::openPairEngage)) {
         return;
     }
@@ -271,14 +272,14 @@ void CfObjectActor::applyDamage(float value, DamageType type, int dir, int flags
             CMenuBattleDamage::setAsteriskNum(0);
         }
     }
-    if (f < 0.0f && this->isStatusActive(1) != 0) {
+    if (f < 0.0f && this->isStatusActive(cf::BATTLE_STATUS_NO_DAMAGE) != 0) {
         f = 0.0f;
     }
     // Status 0x33. One pointer serves all statuses below.
     cf::CBattleStateEntry* ep = 0;
-    if (this->isStatusActive(0x33) != 0) {
+    if (this->isStatusActive(cf::BATTLE_STATUS_BARRIER) != 0) {
         if ((flags & 0x90000000) == 0) {
-            ep = this->findStatusEntry(0x33);
+            ep = this->findStatusEntry(cf::BATTLE_STATUS_BARRIER);
             if (ep != 0) {
                 if ((flags & (0x80000000 | 0x8000)) != 0) {
                     CMenuBattleDamage::filterNotifyDamage(mObjectId, 3, 0x10);
@@ -306,7 +307,7 @@ void CfObjectActor::applyDamage(float value, DamageType type, int dir, int flags
             }
         }
     }
-    if (f > 0.0f && this->isStatusActive(0x120) != 0) return;
+    if (f > 0.0f && this->isStatusActive(cf::BATTLE_STATUS_NO_HEAL) != 0) return;
     // Round the gauge to the nearest int (half away from zero), then clamp.
     mCurrentStats.hp += f;
     mCurrentStats.hp = ml::math::round(mCurrentStats.hp);
@@ -343,17 +344,17 @@ void CfObjectActor::applyDamage(float value, DamageType type, int dir, int flags
             }
         }
         // Status 0x92: party-list length gated proc.
-        if (this->isStatusActive(0x92) != 0) {
+        if (this->isStatusActive(cf::BATTLE_STATUS_SURVIVE_CHANCE) != 0) {
             if (cf::CBattleManager::getInstance()->mActorList1.size() != 0) {
                 int statusValue = 0;
-                if (this->isStatusActive(0xA1) != 0) {
-                    statusValue = this->findStatusEntry(0xA1)->mValue;
+                if (this->isStatusActive(cf::BATTLE_STATUS_GEM_CHANCE_UP) != 0) {
+                    statusValue = this->findStatusEntry(cf::BATTLE_STATUS_GEM_CHANCE_UP)->mValue;
                 }
-                ep = this->findStatusEntry(0x92);
+                ep = this->findStatusEntry(cf::BATTLE_STATUS_SURVIVE_CHANCE);
                 if (ep != 0) {
                     if (this->getHp() < 1.0f) {
                         s32 val = ep->mValue;
-                        if (ep->mSource == 0x2000) val += statusValue;
+                        if (ep->mSource == cf::CBattleStateEntry::SOURCE_GEM) val += statusValue;
                         if ((flags & 0xA0000000) != 0) {
                             this->setHp(1.0f);
                         } else if (rand() % 100 < val) {
@@ -364,29 +365,29 @@ void CfObjectActor::applyDamage(float value, DamageType type, int dir, int flags
             }
         }
         // Status 0xFC: gauge drain block.
-        if (this->isStatusActive(0xFC) != 0) {
-            ep = this->findStatusEntry(0xFC);
+        if (this->isStatusActive(cf::BATTLE_STATUS_SURVIVE) != 0) {
+            ep = this->findStatusEntry(cf::BATTLE_STATUS_SURVIVE);
             if (ep != 0) {
                 if (this->getHp() < 1.0f) {
                     float g = this->getMaxHp();
                     f = 0.01f * ((float)ep->mValue * g);
                     f *= cf::CBattleManager::getInstance()->calcBattleDamage(0, this, 0);
                     this->addHp(f);
-                    clearStatusId(0xFC);
+                    clearStatusId(cf::BATTLE_STATUS_SURVIVE);
                     cf::CBattleManager::getInstance()->mPartyGauge.addClamped(0x32);
                 }
             }
         }
         // Status 0x100: same drain block plus a decay add and flag.
-        if (this->isStatusActive(0x100) != 0) {
-            ep = this->findStatusEntry(0x100);
+        if (this->isStatusActive(cf::BATTLE_STATUS_SURVIVE_2) != 0) {
+            ep = this->findStatusEntry(cf::BATTLE_STATUS_SURVIVE_2);
             if (ep != 0) {
                 if (this->getHp() < 1.0f) {
                     float g = this->getMaxHp();
                     f = 0.01f * ((float)ep->mValue * g);
                     f *= cf::CBattleManager::getInstance()->calcBattleDamage(0, this, 0);
                     this->addHp(f);
-                    clearStatusId(0x100);
+                    clearStatusId(cf::BATTLE_STATUS_SURVIVE_2);
                     this->addTp(50.0f);
                     cf::CBattleManager::getInstance()->clearEventNotify(this, (u16)0x93);
                 }

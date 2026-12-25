@@ -274,7 +274,7 @@ int setGround(VMThread* pThread, int handle) {
     }
     if (obj != 0 && obj == cf::CfGameManager::getPlayer(0) &&
         (gmGameFlags & GAME_FLAG_EVENT)) {
-        cf::CfGameManager::cleanupMapEffects();
+        cf::CfGameManager::markMapDirty();
     }
     return 0;
 }

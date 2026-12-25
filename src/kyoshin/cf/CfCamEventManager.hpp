@@ -29,10 +29,18 @@ struct CamEventActor {
 };
 
 // Key of a track.
+// name-guess: kind of a camera key, how the way to the next key is spread over the time. Others: evenly.
+enum CamKeyWave {
+    WAVE_EASE_IN = 1,
+    WAVE_EASE_IN_OUT = 2,
+    WAVE_EASE_OUT_IN = 3,
+    WAVE_EASE_OUT = 4
+};
+
 struct CfCamEventElem {
     ml::CVec3 pos; // +0x00 - key value (pos.y is the angle unwrapped by unwrapYaw)
     u16 time;        // +0x0C - time point
-    u16 kind;         // +0x0E - waveform kind (1=bell, 2=bump, 4=sine, 3=clamp-sine)
+    u16 kind;         // +0x0E - CamKeyWave
     u16 mark;         // +0x10 - marker word
 };
 
@@ -132,8 +140,8 @@ public:
     static cf::CfCam* createSlotCam(u32 first, cf::CfObject* second, int third, int fourth, u32 fifth,
                                     CfCamDataTable* sixth, int seventh);
     static int forwardShake(CamShakeParams* params, bool flag);
-    static void lookupState(int val);
-    static void searchState(int val);
+    static void clearShakeClamp(int val);
+    static void resetShake(int val);
     static void programEventCam(int idx);
     static bool isResetPending();
 

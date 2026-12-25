@@ -35,7 +35,7 @@ CSystemWindow::~CSystemWindow() {}
 void CSystemWindow::Init() {
     mWasPresentation = (gmGameFlags >> 30) & 1;
     if (mWasPresentation == 0)
-        cf::CfGameManager::setPresentationFlag(true);
+        cf::CfGameManager::setTimeStop(true);
 
     mScene->addRenderCB(this, 0xd, 0);
 
@@ -53,7 +53,7 @@ void CSystemWindow::Term() {
     mScene->removeRenderCB(this);
 
     if (mWasPresentation == 0)
-        cf::CfGameManager::setPresentationFlag(false);
+        cf::CfGameManager::setTimeStop(false);
 }
 
 void CSystemWindow::Move() {
@@ -68,7 +68,7 @@ void CSystemWindow::Move() {
             mState = SYS_WIN_STATE_WAIT_ACTIVE;
             mSysWin.setKindContent(&mStr1[0], &mStr2[0]);
             mSysWin.applyKind(1);
-            mSysWin.openPhase1();
+            mSysWin.open();
         }
         break;
     }
@@ -88,7 +88,7 @@ void CSystemWindow::Move() {
             confirmBtn = (pad->mPressedButtonFlags >> 4) & 1;
         if (confirmBtn != 0) {
             mState = SYS_WIN_STATE_CLOSING;
-            mSysWin.advancePhase3();
+            mSysWin.close();
             playUISound(3);
         }
         break;
@@ -192,7 +192,7 @@ void CSysWinSelect::Move() {
             mSysWin.setKindContent(mStrA, NULL);
             mSysWin.setTwoTextValues(mStrB, mStrC);
             mSysWin.applyKind(0);
-            mSysWin.openPhase1();
+            mSysWin.open();
         }
         break;
     case SYS_WIN_SELECT_STATE_WAIT_ACTIVE:
@@ -264,7 +264,7 @@ void CSysWinSelect::handleInput() {
     if (confirm != 0) {
         // Confirm: close the window and record the chosen row index.
         mState = CSysWinSelect::SYS_WIN_SELECT_STATE_CLOSING;
-        mSysWin.advancePhase3();
+        mSysWin.close();
         mSelectNum = (s8)mCursorSel + 1;
         mCur18.SetVisible(0);
         playUISound(3);

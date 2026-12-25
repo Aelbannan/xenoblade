@@ -68,11 +68,11 @@ CVS_THREAD_BATTLE_BEGIN* CVS_THREAD_BATTLE_BEGIN::create(cf::CfObjectActor* hand
 void CVS_THREAD_BATTLE_BEGIN::initSlots() {
     mState = static_cast<State>(&CVS_THREAD_BATTLE_BEGIN::reinitSlots);
 
-    int cnt = collectIdleVoices(&mVoiceHandleSlots[0], 3, 0);
+    int cnt = collectLivingMembers(&mVoiceHandleSlots[0], 3, 0);
     s16 scnt = (s16)cnt;
     mSlotCount = scnt;
     if (scnt > 0) return;
-    PlayThreadVoice();
+    EndThread();
 }
 
 // Relation of the voice class @p col to the character row @p row; 0 when either
@@ -139,7 +139,7 @@ void CVS_THREAD_BATTLE_BEGIN::reinitSlots() {
         voiceId = selectFirstVoiceId(mVoiceHandleSlots[mActiveSlotIndex]);
         cf::CfObjectActor* slot = mVoiceHandleSlots[mActiveSlotIndex];
         if (tryRequestVoice(slot, voiceId) == 0) {
-            PlayThreadVoice();
+            EndThread();
         }
     } else {
         if (ml::math::mtRand(100) < 50 && mPhase >= 2) {
@@ -163,7 +163,7 @@ void CVS_THREAD_BATTLE_BEGIN::reinitSlots() {
         }
         cf::CfObjectActor* slot = mVoiceHandleSlots[mActiveSlotIndex];
         if (tryRequestVoice(slot, voiceId) == 0) {
-            PlayThreadVoice();
+            EndThread();
         }
     }
 }
@@ -185,7 +185,7 @@ void CVS_THREAD_BATTLE_BEGIN::advanceSlot() {
     }
 
     if (mActiveSlotIndex != 0) return;
-    PlayThreadVoice();
+    EndThread();
 }
 
 // Removes a voice that goes away from the slots.

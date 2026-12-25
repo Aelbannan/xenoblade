@@ -12,7 +12,7 @@ CDrawGX::CDrawGX() :
 mFlags(0),
 mOpacity(1.0f),
 mDrawPrim(PRIM_INVALID),
-mGXCacheId(0),
+mDepth(0),
 mVerts(0),
 mVertCount(0),
 mLineWidth(LINE_WIDTH),
@@ -30,7 +30,7 @@ void CDrawGX::clear(){
     mOpacity = 1.0f;
     mVertCount = 0;
     mPrimitive = 0;
-    mGXCacheId = 0;
+    mDepth = 0;
     mDrawPrim = PRIM_INVALID;
     mVerts = 0;
     mZPos = 0;
@@ -253,7 +253,7 @@ void CDrawGX::begin(u32 primType, u32 vertCount){
 
     GXBegin((GXPrimitive)mPrimitive, GX_VTXFMT0, mVerts);
 
-    mZPos = (s16)CDeviceGX::getCacheInstance()->scaleDepth(mGXCacheId);
+    mZPos = (s16)CDeviceGX::getCacheInstance()->scaleDepth(mDepth);
     mVertCount = 0;
 
     setFlag(FLAG_INITIALIZED, true);

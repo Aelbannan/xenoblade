@@ -37,31 +37,50 @@ cf::CBattleState::CBattleState() : mAntiState(0), mResiState(0) {
 
 // Kind of a status id: 0, 1 and 3 are the listed groups, 2 is everything else.
 // The entry array has one 32-slot window each for kinds 0, 1 and the rest.
+// name-guess
+enum StatusKind {
+    STATUS_KIND_BUFF = 0,
+    STATUS_KIND_DEBUFF = 1,
+    STATUS_KIND_OTHER = 2,
+    STATUS_KIND_HELD = 3 // one at a time: mHeldStatusId
+};
+
 static inline int getEnterStatusKind(int value) {
     int kind;
 
     switch (value) {
-    case 2: case 3: case 0x27: case 0x33: case 0x34: case 0x36: case 0x44: case 0x45:
-    case 0x58: case 0x59: case 0x5a: case 0x5b: case 0x5c: case 0x5f: case 0x93:
-    case 0xce: case 0xcf: case 0xd0: case 0xd1: case 0xd2: case 0xd3: case 0xec:
-    case 0xf7: case 0x11e: case 0x12d:
-        kind = 0;
+    case cf::BATTLE_STATUS_ATTACK_SPEED_UP: case cf::BATTLE_STATUS_MOVE_SPEED_UP: case cf::BATTLE_STATUS_DEBUFF_GUARD:
+    case cf::BATTLE_STATUS_BARRIER: case cf::BATTLE_STATUS_REGENERATION: case cf::BATTLE_STATUS_HEAL_ON_HIT:
+    case cf::BATTLE_STATUS_PHYS_RESIST_UP: case cf::BATTLE_STATUS_ETHER_RESIST_UP:
+    case cf::BATTLE_STATUS_STR_UP: case cf::BATTLE_STATUS_AGI_UP: case cf::BATTLE_STATUS_ETH_UP: case cf::BATTLE_STATUS_ARM_PHY_UP:
+    case cf::BATTLE_STATUS_ARM_ETH_UP: case cf::BATTLE_STATUS_MAX_HP_UP: case cf::BATTLE_STATUS_PHYS_ARTS_UP:
+    case cf::BATTLE_STATUS_ARTS_GUARD: case cf::BATTLE_STATUS_PIERCE_ARMOUR: case cf::BATTLE_STATUS_PIERCE_ALL_ARMOUR:
+    case cf::BATTLE_STATUS_EVADE: case 0xd2: case 0xd3: case 0xec:
+    case cf::BATTLE_STATUS_REFLECT: case cf::BATTLE_STATUS_HEAL_ON_HIT_RATE: case 0x12d:
+        kind = STATUS_KIND_BUFF;
         break;
-    case 4: case 5: case 6: case 7: case 8: case 9: case 10: case 11: case 12: case 13:
-    case 14: case 15: case 16: case 17: case 18: case 19: case 0x2a: case 0x2b:
-    case 0x3c: case 0x3d: case 0x52: case 0x53: case 0x54: case 0x55: case 0x56: case 0x57:
-    case 0x65: case 0x66: case 0x67: case 0x68: case 0x69: case 0xdc: case 0xdf:
-    case 0xe0: case 0xe1: case 0xe2: case 0x117:
-        kind = 1;
+    case cf::BATTLE_STATUS_ATTACK_SPEED_DOWN: case cf::BATTLE_STATUS_MOVE_SPEED_DOWN: case cf::BATTLE_STATUS_BIND:
+    case cf::BATTLE_STATUS_ACT_FAIL: case 8: case cf::BATTLE_STATUS_SLEEP: case 10: case cf::BATTLE_STATUS_SWAY:
+    case cf::BATTLE_STATUS_ARTS_SEAL: case 13:
+    case 14: case cf::BATTLE_STATUS_FAINT: case cf::BATTLE_STATUS_DOWN: case cf::BATTLE_STATUS_TARGET_LOCK:
+    case cf::BATTLE_STATUS_BREAK: case cf::BATTLE_STATUS_NO_DEFENCE: case cf::BATTLE_STATUS_CAST_SLOW: case cf::BATTLE_STATUS_RECAST_SLOW:
+    case cf::BATTLE_STATUS_PHYS_RESIST_DOWN: case cf::BATTLE_STATUS_ETHER_RESIST_DOWN: case cf::BATTLE_STATUS_STR_DOWN:
+    case cf::BATTLE_STATUS_AGI_DOWN: case cf::BATTLE_STATUS_ETH_DOWN: case cf::BATTLE_STATUS_ARM_PHY_DOWN:
+    case cf::BATTLE_STATUS_ARM_ETH_DOWN: case cf::BATTLE_STATUS_MAX_HP_DOWN:
+    case cf::BATTLE_STATUS_DOT: case cf::BATTLE_STATUS_DOT_A: case cf::BATTLE_STATUS_DOT_B: case cf::BATTLE_STATUS_DOT_C:
+    case cf::BATTLE_STATUS_DOT_D: case cf::BATTLE_STATUS_INSTANT_DEATH: case cf::BATTLE_STATUS_DRAIN_HP:
+    case cf::BATTLE_STATUS_DRAIN_HP_RATE: case cf::BATTLE_STATUS_DRAIN_DAMAGE: case cf::BATTLE_STATUS_DRAIN_TP: case cf::BATTLE_STATUS_AURA_SEAL:
+        kind = STATUS_KIND_DEBUFF;
         break;
-    case 0xea: case 0xed: case 0xee: case 0xef: case 0xf0: case 0xf1: case 0xf2: case 0xf3:
-    case 0xf4: case 0xf5: case 0xf6: case 0xf8: case 0xf9: case 0xfa: case 0xfb: case 0xfc:
-    case 0xfd: case 0xfe: case 0x100: case 0x101: case 0x102: case 0x106: case 0x109: case 0x10a:
-    case 0x10b: case 0x10c: case 0x111: case 0x112: case 0x113: case 0x114: case 0x115: case 0x116:
-        kind = 3;
+    case 0xea: case cf::BATTLE_STATUS_HATE_AROUND: case 0xee: case cf::BATTLE_STATUS_RECAST_STANCE: case 0xf0: case 0xf1: case 0xf2: case 0xf3:
+    case 0xf4: case 0xf5: case 0xf6: case cf::BATTLE_STATUS_PLAY_DEAD: case 0xf9: case 0xfa: case 0xfb: case cf::BATTLE_STATUS_SURVIVE:
+    case 0xfd: case 0xfe: case cf::BATTLE_STATUS_SURVIVE_2: case cf::BATTLE_STATUS_MIN_HATE: case 0x102:
+    case cf::BATTLE_STATUS_COUNTER_DAMAGE: case cf::BATTLE_STATUS_ELEMENT_AURA_WIDE: case cf::BATTLE_STATUS_FULL_TP:
+    case 0x10b: case 0x10c: case cf::BATTLE_STATUS_LEVEL_UP: case cf::BATTLE_STATUS_AIM_AT_ONE: case 0x113: case 0x114: case 0x115: case 0x116:
+        kind = STATUS_KIND_HELD;
         break;
     default:
-        kind = 2;
+        kind = STATUS_KIND_OTHER;
         break;
     }
     return kind;
@@ -69,7 +88,7 @@ static inline int getEnterStatusKind(int value) {
 
 // Whether any status slot still holds the id.
 inline int cf::CBattleState::hasStatusEntry(u32 id) {
-    if (id >= 0x12f) {
+    if (id >= cf::BATTLE_STATUS_COUNT) {
         return 0;
     }
     for (int i = 0; i < 0x68; i++) {
@@ -81,24 +100,24 @@ inline int cf::CBattleState::hasStatusEntry(u32 id) {
 }
 
 // Element column ("elem") of a status row.
-cf::Element classifyBattleCommand(int index) {
+cf::Element getBuffElement(int index) {
     return (cf::Element)getBdatStringColumnValue(::cf::CfBdat::spBtlBuffListFileData, "elem", index).b;
 }
 
-bool isBattleEventKind3(int value) {
-    return getEnterStatusKind(value) == 3;
+bool isBattleStatusKind3(int value) {
+    return getEnterStatusKind(value) == STATUS_KIND_HELD;
 }
 
-bool isBattleStatusKind1(int value) { return getEnterStatusKind(value) == 1; }
+bool isBattleStatusKind1(int value) { return getEnterStatusKind(value) == STATUS_KIND_DEBUFF; }
 
 bool isBattleEventKind1(int value) {
-    if (value - 0xf <= 1u) {
+    if (value - cf::BATTLE_STATUS_FAINT <= 1u) {
         return 0;
     }
-    return getEnterStatusKind(value) == 1;
+    return getEnterStatusKind(value) == STATUS_KIND_DEBUFF;
 }
 
-bool isBattleStatusKind0(int value) { return getEnterStatusKind(value) == 0; }
+bool isBattleStatusKind0(int value) { return getEnterStatusKind(value) == STATUS_KIND_BUFF; }
 
 // With the flag set only three ids pass; without it, a 64-bit mask over
 // 0xD5..0x107 picks them.
@@ -106,7 +125,7 @@ int isArtsUsable(u32 id, u32 flag) {
     if (flag != 0) {
         int r = 0;
 
-        if (id == 0xd5 || id == 0x107 || id == 0xdd) {
+        if (id == cf::BATTLE_STATUS_HEAL || id == cf::BATTLE_STATUS_HEAL_BY_DEBUFFS || id == cf::BATTLE_STATUS_GIVE_HP) {
             r = 1;
         }
         return r;
@@ -122,7 +141,7 @@ int isArtsUsable(u32 id, u32 flag) {
     }
 }
 
-bool isBattleStatusValid(unsigned int value) { return value - 0x125u <= 5u; }
+bool isBattleStatusValid(unsigned int value) { return value - cf::BATTLE_STATUS_ELEMENT_AURA_ELECTRIC <= 5u; }
 
 void cf::CBattleState::UnkVirtualFunc19() {}
 
@@ -135,24 +154,25 @@ void cf::CBattleState::enterStatusEntry(cf::CBattleStateEntry* arg) {
         u32 id = arg->mId;
 
         switch (id) {
-        case 0x2c: case 0x2d:
+        case cf::BATTLE_STATUS_CAST_FAST: case cf::BATTLE_STATUS_RECAST_FAST:
             if (arg->mValue == 0) {
                 arg->mValue = 0x64;
             }
             break;
-        case 0x35:
+        case cf::BATTLE_STATUS_NATURAL_RECOVERY:
             arg->mInterval = 1.0f;
             break;
-        case 6: case 9: case 0xb: case 0xc: case 0xf:
+        case cf::BATTLE_STATUS_BIND: case cf::BATTLE_STATUS_SLEEP: case cf::BATTLE_STATUS_SWAY: case cf::BATTLE_STATUS_ARTS_SEAL:
+        case cf::BATTLE_STATUS_FAINT:
             arg->mSourceKey = 0;
             arg->mGiverId = 0;
             break;
-        case 0x10:
+        case cf::BATTLE_STATUS_DOWN:
             arg->mSourceKey = 0;
             arg->mGiverId = 0;
-            if (this->getOwner()->mActorFlags & 0x20) {
+            if (this->getOwner()->mActorFlags & cf::CActorParam::ACTOR_FLAG_DOWN_SHORTER) {
                 arg->mTimeLeft *= 0.5f;
-            } else if (this->getOwner()->mActorFlags & 0x40) {
+            } else if (this->getOwner()->mActorFlags & cf::CActorParam::ACTOR_FLAG_DOWN_LONGER) {
                 arg->mTimeLeft *= 1.5;
             }
             break;
@@ -163,12 +183,12 @@ void cf::CBattleState::enterStatusEntry(cf::CBattleStateEntry* arg) {
 
     // Bit 0: the status has no duration.
     if (0.0f == arg->mTimeLeft) {
-        arg->mFlags |= 1;
+        arg->mFlags |= cf::CBattleStateEntry::FLAG_NO_TIME_LIMIT;
     } else {
-        arg->mFlags &= ~1u;
+        arg->mFlags &= ~cf::CBattleStateEntry::FLAG_NO_TIME_LIMIT;
     }
 
-    if (isBattleEventKind3(arg->mId)) {
+    if (isBattleStatusKind3(arg->mId)) {
         this->mHeldStatusId = arg->mId;
     }
 
@@ -180,7 +200,8 @@ void cf::CBattleState::enterStatusEntry(cf::CBattleStateEntry* arg) {
     int kind = getEnterStatusKind(arg->mId);
 
     // Damage notification by source (mSource) and kind.
-    if ((arg->mSource == 0x2000 || arg->mSource == 0x4000 || arg->mSource == 0x8000) && !(arg->mFlags & 0x800)) {
+    if ((arg->mSource == cf::CBattleStateEntry::SOURCE_GEM || arg->mSource == cf::CBattleStateEntry::SOURCE_GEM_ATTACK ||
+        arg->mSource == cf::CBattleStateEntry::SOURCE_STATUS) && !(arg->mFlags & cf::CBattleStateEntry::FLAG_SILENT)) {
         if (isBattleStatusKind0(arg->mId)) {
             CfObjectActor* owner = this->getOwner();
             CMenuBattleDamage::filterNotifyDamage(owner->mObjectId, arg->mId, 5);
@@ -193,17 +214,17 @@ void cf::CBattleState::enterStatusEntry(cf::CBattleStateEntry* arg) {
         }
         CUIWindowManager::createMenuUpdate(6, arg->mId, 0, 0);
     } else {
-        if (isBattleStatusKind0(arg->mId) && !(arg->mFlags & 0x800)) {
+        if (isBattleStatusKind0(arg->mId) && !(arg->mFlags & cf::CBattleStateEntry::FLAG_SILENT)) {
             u32 flags = arg->mFlags;
-            if (arg->mGroup == 0 || (flags & 2) || (flags & 0x400)) {
+            if (arg->mGroup == 0 || (flags & cf::CBattleStateEntry::FLAG_GROUP_MAIN) || (flags & cf::CBattleStateEntry::FLAG_SHOW_IN_GROUP)) {
                 CfObjectActor* owner = this->getOwner();
                 CMenuBattleDamage::filterNotifyDamage(owner->mObjectId, arg->mId, 1);
                 CUIWindowManager::createMenuUpdate(6, arg->mId, 0, 0);
             }
-        } else if (isBattleStatusKind1(arg->mId) && !(arg->mFlags & 0x800)) {
+        } else if (isBattleStatusKind1(arg->mId) && !(arg->mFlags & cf::CBattleStateEntry::FLAG_SILENT)) {
             u32 flags = arg->mFlags;
-            if (arg->mGroup == 0 || (flags & 2) || (flags & 0x400)) {
-                if (flags & 0x20000) {
+            if (arg->mGroup == 0 || (flags & cf::CBattleStateEntry::FLAG_GROUP_MAIN) || (flags & cf::CBattleStateEntry::FLAG_SHOW_IN_GROUP)) {
+                if (flags & cf::CBattleStateEntry::FLAG_FROM_SPIKE) {
                     CfObjectActor* owner = this->getOwner();
                     CMenuBattleDamage::filterNotifyDamage(owner->mObjectId, arg->mId, 0x20);
                 } else {
@@ -212,8 +233,8 @@ void cf::CBattleState::enterStatusEntry(cf::CBattleStateEntry* arg) {
                 }
                 CUIWindowManager::createMenuUpdate(6, arg->mId, 0, 0);
             }
-        } else if (isBattleEventKind3(arg->mId)) {
-            if (!(arg->mFlags & 0x800)) {
+        } else if (isBattleStatusKind3(arg->mId)) {
+            if (!(arg->mFlags & cf::CBattleStateEntry::FLAG_SILENT)) {
                 CfObjectActor* owner = this->getOwner();
                 CMenuBattleDamage::filterNotifyDamage(owner->mObjectId, arg->mId, 1);
                 CUIWindowManager::createMenuUpdate(6, arg->mId, 0, 0);
@@ -239,7 +260,7 @@ void cf::CBattleState::enterStatusEntry(cf::CBattleStateEntry* arg) {
                 if (slot->mSource != arg->mSource)
                     continue;
 
-                if (entryId - 0xf <= 1u) {
+                if (entryId - cf::BATTLE_STATUS_FAINT <= 1u) {
                     f32 old28 = slot->mIntervalLeft;
                     f32 old20 = slot->mTimeLeft;
                     f32 old1C = slot->mTime;
@@ -247,12 +268,12 @@ void cf::CBattleState::enterStatusEntry(cf::CBattleStateEntry* arg) {
                     slot->mIntervalLeft += old28;
                     slot->mTimeLeft += old20;
                     slot->mTime += old1C;
-                    slot->mFlags |= 8;
+                    slot->mFlags |= cf::CBattleStateEntry::FLAG_UPDATED;
                     this->notifyEntryUpdated(slot);
                     return;
                 }
 
-                if ((slot->mFlags & 4) && (arg->mFlags & 4)) {
+                if ((slot->mFlags & cf::CBattleStateEntry::FLAG_ADD_UP) && (arg->mFlags & cf::CBattleStateEntry::FLAG_ADD_UP)) {
                     f32 old28 = slot->mIntervalLeft;
                     s32 old10 = slot->mValue;
                     *slot = *arg;
@@ -262,7 +283,7 @@ void cf::CBattleState::enterStatusEntry(cf::CBattleStateEntry* arg) {
                     }
                     slot->mTime = slot->mTimeLeft;
                     slot->mIntervalLeft = old28;
-                    slot->mFlags |= 8;
+                    slot->mFlags |= cf::CBattleStateEntry::FLAG_UPDATED;
                     this->notifyEntryUpdated(slot);
                     return;
                 }
@@ -276,7 +297,7 @@ void cf::CBattleState::enterStatusEntry(cf::CBattleStateEntry* arg) {
                     *slot = *arg;
                     slot->mTime = slot->mTimeLeft;
                     slot->mIntervalLeft = old28;
-                    slot->mFlags |= 8;
+                    slot->mFlags |= cf::CBattleStateEntry::FLAG_UPDATED;
                     this->notifyEntryUpdated(slot);
                     return;
                 }
@@ -286,9 +307,9 @@ void cf::CBattleState::enterStatusEntry(cf::CBattleStateEntry* arg) {
         {
             for (int i = 0; i < 0x20; i++) {
                 cf::CBattleStateEntry* dst;
-                if (kind == 0) {
+                if (kind == STATUS_KIND_BUFF) {
                     dst = &this->mStatus.entries[i];
-                } else if (kind == 1) {
+                } else if (kind == STATUS_KIND_DEBUFF) {
                     dst = &(&this->mStatus.entries[0x20])[i];
                 } else {
                     dst = &(&this->mStatus.entries[0x40])[i];
@@ -305,10 +326,15 @@ void cf::CBattleState::enterStatusEntry(cf::CBattleStateEntry* arg) {
             }
         }
             break;
-        case 0x99: case 0xd4: case 0xd5: case 0xd6: case 0xd8: case 0xd9: case 0xda:
-        case 0xdb: case 0xdc: case 0xdd: case 0xde: case 0xdf: case 0xe0: case 0xe1:
-        case 0xe2: case 0xe3: case 0x107: case 0x108: case 0x10d: case 0x118:
-        case 0x119: case 0x11b: case 0x11c: case 0x11d: case 0x11f: case 0x124:
+        case 0x99: case cf::BATTLE_STATUS_HATE_CUT: case cf::BATTLE_STATUS_HEAL: case cf::BATTLE_STATUS_REVIVE:
+        case cf::BATTLE_STATUS_REMOVE_BUFFS: case 0xd9: case cf::BATTLE_STATUS_ADD_HATE:
+        case cf::BATTLE_STATUS_TP_TO_HATE: case cf::BATTLE_STATUS_INSTANT_DEATH: case cf::BATTLE_STATUS_GIVE_HP:
+        case cf::BATTLE_STATUS_MAX_HP_TO_TP: case cf::BATTLE_STATUS_DRAIN_HP: case cf::BATTLE_STATUS_DRAIN_HP_RATE:
+        case cf::BATTLE_STATUS_DRAIN_DAMAGE:
+        case cf::BATTLE_STATUS_DRAIN_TP: case cf::BATTLE_STATUS_DOWN_OR_BIND: case cf::BATTLE_STATUS_HEAL_BY_DEBUFFS:
+        case cf::BATTLE_STATUS_DAMAGE_BY_DEBUFFS: case cf::BATTLE_STATUS_HP_TO_TP: case cf::BATTLE_STATUS_SPAWN_CHILDREN:
+        case cf::BATTLE_STATUS_ADD_PARTY_GAUGE: case cf::BATTLE_STATUS_TAKE_HATE: case cf::BATTLE_STATUS_HELD_LONGER:
+        case cf::BATTLE_STATUS_ADD_TENSION: case cf::BATTLE_STATUS_SPAWN_ELEMENT: case cf::BATTLE_STATUS_REMOVE_ALL:
             break;
         }
     }
@@ -319,7 +345,7 @@ cf::CfObjectActor* cf::CBattleState::getOwner() { return 0; }
 void cf::CBattleState::notifyEntryUpdated(CBattleStateEntry* entry) {}
 
 void cf::CBattleState::enterStatusId(int id) {
-    if ((u32)id >= 0x12f) {
+    if ((u32)id >= cf::BATTLE_STATUS_COUNT) {
         return;
     }
     if (id == 0) {
@@ -329,7 +355,7 @@ void cf::CBattleState::enterStatusId(int id) {
     cf::CBattleStateEntry entry;
     memset(&entry, 0, sizeof(entry));
     entry.mId = (u16)id;
-    entry.mFlags |= 1;
+    entry.mFlags |= cf::CBattleStateEntry::FLAG_NO_TIME_LIMIT;
     this->enterStatusEntry(&entry);
 }
 
@@ -381,14 +407,14 @@ void cf::CBattleState::setGemTable(const cf::CBattleStateGemTable* table) {
             cf::CBattleStateEntry entry;
             memset(&entry, 0, sizeof(entry));
             entry.mId = table->entries[i].mStatusId;
-            entry.mSource = 0x2000;
+            entry.mSource = cf::CBattleStateEntry::SOURCE_GEM;
             entry.mValue = table->entries[i].mValue;
             entry.mValue2 = table->entries[i].mValue2;
             entry.mMaxValue = table->entries[i].mMax;
             entry.mRate = table->entries[i].mRate;
-            entry.mFlags |= 1;
+            entry.mFlags |= cf::CBattleStateEntry::FLAG_NO_TIME_LIMIT;
             if (table->entries[i].flag) {
-                entry.mSource = 0x4000;
+                entry.mSource = cf::CBattleStateEntry::SOURCE_GEM_ATTACK;
             }
             this->addGemEntry(&entry);
         }
@@ -413,7 +439,7 @@ void cf::CBattleState::clearGemEntries() {
 // Ends a status: removes the slots tied to its key, then the slots with its id
 // (and the same owner words, unless bit 0x200 is set).
 void cf::CBattleState::removeStatusEntry(cf::CBattleStateEntry* entry) {
-    if (isBattleEventKind3(entry->mId)) {
+    if (isBattleStatusKind3(entry->mId)) {
         this->mHeldStatusId = 0;
     }
 
@@ -425,7 +451,7 @@ void cf::CBattleState::removeStatusEntry(cf::CBattleStateEntry* entry) {
             continue;
         }
 
-        if ((entry->mFlags & 0x200) == 0) {
+        if ((entry->mFlags & cf::CBattleStateEntry::FLAG_ANY_GIVER) == 0) {
             if (slot->mGiverId != entry->mGiverId) {
                 continue;
             }
@@ -482,7 +508,7 @@ void cf::CBattleState::removeKeyedEntries(cf::CBattleStateEntry* arg) {
             }
         }
 
-        if (isBattleEventKind3(slot->mId)) {
+        if (isBattleStatusKind3(slot->mId)) {
             this->mHeldStatusId = 0;
         }
 
@@ -504,7 +530,7 @@ void cf::CBattleState::removeStatusAt(int id) {
 void cf::CBattleState::clearStatusId(u32 id) {
     cf::CBattleStateEntry entry;
 
-    if (id >= 0x12f) {
+    if (id >= cf::BATTLE_STATUS_COUNT) {
         return;
     }
     if (id == 0) {
@@ -516,13 +542,13 @@ void cf::CBattleState::clearStatusId(u32 id) {
 
     memset(&entry, 0, sizeof(entry));
     entry.mId = id;
-    entry.mFlags |= 0x200;
+    entry.mFlags |= cf::CBattleStateEntry::FLAG_ANY_GIVER;
     entry.mGroup = id;
     this->removeStatusEntry(&entry);
 }
 
 void cf::CBattleState::clearGemEntry(u32 id) {
-    if (id >= 0x12f) {
+    if (id >= cf::BATTLE_STATUS_COUNT) {
         return;
     }
     if (id == 0) {
@@ -577,60 +603,60 @@ cf::CBattleStateEntry* cf::CBattleState::getOtherSlot(int index) {
 int cf::CBattleState::isStatusActive(u32 id) {
     int i;
 
-    if (id >= 0x12f) {
+    if (id >= cf::BATTLE_STATUS_COUNT) {
         switch (id) {
-        case 0x131:
-            for (i = 1; i < 0x12f; i++) {
+        case cf::BATTLE_STATUS_ANY_BUFF:
+            for (i = 1; i < cf::BATTLE_STATUS_COUNT; i++) {
                 if (isBattleStatusKind0(i) && ((1u << (i & 0x1F)) & this->mStatusBits[(u32)i >> 5])) {
                     return 1;
                 }
             }
             break;
-        case 0x132:
-            for (i = 1; i < 0x12f; i++) {
+        case cf::BATTLE_STATUS_ANY_DEBUFF:
+            for (i = 1; i < cf::BATTLE_STATUS_COUNT; i++) {
                 if (isBattleStatusKind1(i) && ((1u << (i & 0x1F)) & this->mStatusBits[(u32)i >> 5])) {
                     return 1;
                 }
             }
             break;
-        case 0x133:
-        case 0x134:
-        case 0x135:
-        case 0x136:
-        case 0x137:
-        case 0x138:
-            for (i = 1; i < 0x12f; i++) {
-                cf::Element elem = classifyBattleCommand(i);
-                if (id - 0x139 == elem - cf::ELEMENT_FIRE && ((1u << (i & 0x1F)) & this->mStatusBits[(u32)i >> 5])) {
+        case cf::BATTLE_STATUS_ANY_FIRE:
+        case cf::BATTLE_STATUS_ANY_WATER:
+        case cf::BATTLE_STATUS_ANY_ELECTRIC:
+        case cf::BATTLE_STATUS_ANY_ICE:
+        case cf::BATTLE_STATUS_ANY_WIND:
+        case cf::BATTLE_STATUS_ANY_EARTH:
+            for (i = 1; i < cf::BATTLE_STATUS_COUNT; i++) {
+                cf::Element elem = getBuffElement(i);
+                if (id - cf::BATTLE_STATUS_ANY_BUFF_FIRE == elem - cf::ELEMENT_FIRE && ((1u << (i & 0x1F)) & this->mStatusBits[(u32)i >> 5])) {
                     return 1;
                 }
             }
             break;
-        case 0x139:
-        case 0x13a:
-        case 0x13b:
-        case 0x13c:
-        case 0x13d:
-        case 0x13e:
-            for (i = 1; i < 0x12f; i++) {
+        case cf::BATTLE_STATUS_ANY_BUFF_FIRE:
+        case cf::BATTLE_STATUS_ANY_BUFF_WATER:
+        case cf::BATTLE_STATUS_ANY_BUFF_ELECTRIC:
+        case cf::BATTLE_STATUS_ANY_BUFF_ICE:
+        case cf::BATTLE_STATUS_ANY_BUFF_WIND:
+        case cf::BATTLE_STATUS_ANY_BUFF_EARTH:
+            for (i = 1; i < cf::BATTLE_STATUS_COUNT; i++) {
                 if (isBattleStatusKind0(i)) {
-                    cf::Element elem = classifyBattleCommand(i);
-                    if (id - 0x139 == elem - cf::ELEMENT_FIRE && ((1u << (i & 0x1F)) & this->mStatusBits[(u32)i >> 5])) {
+                    cf::Element elem = getBuffElement(i);
+                    if (id - cf::BATTLE_STATUS_ANY_BUFF_FIRE == elem - cf::ELEMENT_FIRE && ((1u << (i & 0x1F)) & this->mStatusBits[(u32)i >> 5])) {
                         return 1;
                     }
                 }
             }
             break;
-        case 0x13f:
-        case 0x140:
-        case 0x141:
-        case 0x142:
-        case 0x143:
-        case 0x144:
-            for (i = 1; i < 0x12f; i++) {
+        case cf::BATTLE_STATUS_ANY_DEBUFF_FIRE:
+        case cf::BATTLE_STATUS_ANY_DEBUFF_WATER:
+        case cf::BATTLE_STATUS_ANY_DEBUFF_ELECTRIC:
+        case cf::BATTLE_STATUS_ANY_DEBUFF_ICE:
+        case cf::BATTLE_STATUS_ANY_DEBUFF_WIND:
+        case cf::BATTLE_STATUS_ANY_DEBUFF_EARTH:
+            for (i = 1; i < cf::BATTLE_STATUS_COUNT; i++) {
                 if (isBattleStatusKind1(i)) {
-                    cf::Element elem = classifyBattleCommand(i);
-                    if (id - 0x13f == elem - cf::ELEMENT_FIRE && ((1u << (i & 0x1F)) & this->mStatusBits[(u32)i >> 5])) {
+                    cf::Element elem = getBuffElement(i);
+                    if (id - cf::BATTLE_STATUS_ANY_DEBUFF_FIRE == elem - cf::ELEMENT_FIRE && ((1u << (i & 0x1F)) & this->mStatusBits[(u32)i >> 5])) {
                         return 1;
                     }
                 }
@@ -643,7 +669,7 @@ int cf::CBattleState::isStatusActive(u32 id) {
 }
 
 int cf::CBattleState::countStatusEntries(u32 id) {
-    if (id >= 0x12f) {
+    if (id >= cf::BATTLE_STATUS_COUNT) {
         return 0;
     }
     int count = 0;
@@ -656,7 +682,7 @@ int cf::CBattleState::countStatusEntries(u32 id) {
 }
 
 cf::CBattleStateEntry* cf::CBattleState::findStatusEntry(u32 id) {
-    if (id >= 0x12f) {
+    if (id >= cf::BATTLE_STATUS_COUNT) {
         return 0;
     }
 
@@ -669,7 +695,7 @@ cf::CBattleStateEntry* cf::CBattleState::findStatusEntry(u32 id) {
 }
 
 cf::CBattleStateEntry* cf::CBattleState::lookupStatusEntry(u32 id) {
-    if (id >= 0x12f) {
+    if (id >= cf::BATTLE_STATUS_COUNT) {
         return 0;
     }
 
@@ -684,7 +710,7 @@ cf::CBattleStateEntry* cf::CBattleState::lookupStatusEntry(u32 id) {
 // The slot with this id and the highest value.
 cf::CBattleStateEntry* cf::CBattleState::findTopStatusEntry(u32 id) {
 
-    if (id >= 0x12f) {
+    if (id >= cf::BATTLE_STATUS_COUNT) {
         return 0;
     }
 
@@ -710,7 +736,7 @@ cf::CBattleStateEntry* cf::CBattleState::findTopStatusEntry(u32 id) {
 // The slot with this id and owner words; c == 0 matches any source.
 cf::CBattleStateEntry* cf::CBattleState::matchStatusEntry(u32 id, u32 a, u32 b, u32 c) {
 
-    if (id >= 0x12f) {
+    if (id >= cf::BATTLE_STATUS_COUNT) {
         return 0;
     }
 
@@ -728,59 +754,59 @@ void cf::CBattleState::addAntiState(u32 flags) {
 
 int cf::CBattleState::hasAntiState(u32 id) {
 
-    if (id >= 0x12f) {
+    if (id >= cf::BATTLE_STATUS_COUNT) {
         return 0;
     }
 
     u16 mask = 0;
 
     switch (id) {
-    case 0x4:
+    case cf::BATTLE_STATUS_ATTACK_SPEED_DOWN:
         mask = 0x1;
         break;
-    case 0x7:
+    case cf::BATTLE_STATUS_ACT_FAIL:
         mask = 0x2;
         break;
-    case 0x6:
+    case cf::BATTLE_STATUS_BIND:
         mask = 0x4;
         break;
-    case 0x11:
+    case cf::BATTLE_STATUS_TARGET_LOCK:
         mask = 0x8;
         break;
-    case 0x9:
+    case cf::BATTLE_STATUS_SLEEP:
         mask = 0x10;
         break;
-    case 0x13:
+    case cf::BATTLE_STATUS_NO_DEFENCE:
         mask = 0x20;
         break;
-    case 0xb:
+    case cf::BATTLE_STATUS_SWAY:
         mask = 0x40;
         break;
-    case 0xc:
+    case cf::BATTLE_STATUS_ARTS_SEAL:
         mask = 0x80;
         break;
-    case 0xdc:
+    case cf::BATTLE_STATUS_INSTANT_DEATH:
         mask = 0x100;
         break;
-    case 0x12:
+    case cf::BATTLE_STATUS_BREAK:
         mask = 0x200;
         break;
-    case 0x3c:
+    case cf::BATTLE_STATUS_PHYS_RESIST_DOWN:
         mask = 0x400;
         break;
-    case 0x3d:
+    case cf::BATTLE_STATUS_ETHER_RESIST_DOWN:
         mask = 0x800;
         break;
-    case 0x52:
+    case cf::BATTLE_STATUS_STR_DOWN:
         mask = 0x1000;
         break;
-    case 0x53:
+    case cf::BATTLE_STATUS_AGI_DOWN:
         mask = 0x2000;
         break;
-    case 0x54:
+    case cf::BATTLE_STATUS_ETH_DOWN:
         mask = 0x4000;
         break;
-    case 0x117:
+    case cf::BATTLE_STATUS_AURA_SEAL:
         mask = 0x8000;
         break;
     }
@@ -794,59 +820,59 @@ void cf::CBattleState::addResiState(u32 flags) {
 
 int cf::CBattleState::hasResiState(u32 id) {
 
-    if (id >= 0x12f) {
+    if (id >= cf::BATTLE_STATUS_COUNT) {
         return 0;
     }
 
     u16 mask = 0;
 
     switch (id) {
-    case 0x4:
+    case cf::BATTLE_STATUS_ATTACK_SPEED_DOWN:
         mask = 0x1;
         break;
-    case 0x7:
+    case cf::BATTLE_STATUS_ACT_FAIL:
         mask = 0x2;
         break;
-    case 0x6:
+    case cf::BATTLE_STATUS_BIND:
         mask = 0x4;
         break;
-    case 0x11:
+    case cf::BATTLE_STATUS_TARGET_LOCK:
         mask = 0x8;
         break;
-    case 0x9:
+    case cf::BATTLE_STATUS_SLEEP:
         mask = 0x10;
         break;
-    case 0x13:
+    case cf::BATTLE_STATUS_NO_DEFENCE:
         mask = 0x20;
         break;
-    case 0xb:
+    case cf::BATTLE_STATUS_SWAY:
         mask = 0x40;
         break;
-    case 0xc:
+    case cf::BATTLE_STATUS_ARTS_SEAL:
         mask = 0x80;
         break;
-    case 0xdc:
+    case cf::BATTLE_STATUS_INSTANT_DEATH:
         mask = 0x100;
         break;
-    case 0x12:
+    case cf::BATTLE_STATUS_BREAK:
         mask = 0x200;
         break;
-    case 0x3c:
+    case cf::BATTLE_STATUS_PHYS_RESIST_DOWN:
         mask = 0x400;
         break;
-    case 0x3d:
+    case cf::BATTLE_STATUS_ETHER_RESIST_DOWN:
         mask = 0x800;
         break;
-    case 0x52:
+    case cf::BATTLE_STATUS_STR_DOWN:
         mask = 0x1000;
         break;
-    case 0x53:
+    case cf::BATTLE_STATUS_AGI_DOWN:
         mask = 0x2000;
         break;
-    case 0x54:
+    case cf::BATTLE_STATUS_ETH_DOWN:
         mask = 0x4000;
         break;
-    case 0x117:
+    case cf::BATTLE_STATUS_AURA_SEAL:
         mask = 0x8000;
         break;
     }

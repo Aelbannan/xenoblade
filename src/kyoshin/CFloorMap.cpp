@@ -2478,7 +2478,7 @@ void CFloorMap::OpenRowWindow() {
 
     if (mMessageWin.isOpened()) {
         if (!mMessageWin.isIdle()) return;
-        mMessageWin.advancePhase3();
+        mMessageWin.close();
         return;
     }
 
@@ -2490,7 +2490,7 @@ void CFloorMap::OpenRowWindow() {
             playUISound(6);
         }
         mAskCur.SetVisible(0);
-        mAskWin.advancePhase3();
+        mAskWin.close();
         mAskActive = 0;
         return;
     }
@@ -2516,7 +2516,7 @@ void CFloorMap::OpenRowWindow() {
         char* name = BdatTouchStringCell("MNU_sysmes", "name", nameIdx);
         mMessageWin.setKindContent(name, 0);
         mMessageWin.applyKind(1);
-        mMessageWin.openPhase1();
+        mMessageWin.open();
         playUISound(5);
         return;
     }
@@ -2525,7 +2525,7 @@ void CFloorMap::OpenRowWindow() {
         char* name = BdatTouchStringCell("MNU_sysmes", "name", 0x15);
         mMessageWin.setKindContent(name, 0);
         mMessageWin.applyKind(1);
-        mMessageWin.openPhase1();
+        mMessageWin.open();
         playUISound(5);
         return;
     }
@@ -2537,7 +2537,7 @@ void CFloorMap::OpenRowWindow() {
     mAskWin.setKindContent(nCap1, nRow);
     mAskWin.setTwoTextValues(nCap2, nCap3);
     mAskWin.applyKind(0);
-    mAskWin.openPhase1();
+    mAskWin.open();
     mAskCursor = 0;
     nw4r::math::VEC3 pos = CSysWin::getPaneScreenPos(&mAskWin, 0);
     mAskCur.setRootPaneTranslate(&pos);
@@ -2600,7 +2600,7 @@ int CFloorMap::IsAskActive() { return mAskActive; }
 void CFloorMap::CancelAsk() {
     if (mAskActive && mAskWin.isIdle()) {
         mAskCur.SetVisible(0);
-        mAskWin.advancePhase3();
+        mAskWin.close();
         mAskActive = 0;
         playUISound(6);
     }

@@ -71,7 +71,7 @@ public:
 
     static bool isSlotAnimating(u32 flags);
     static bool isAnimating();
-    static void activate();
+    static void requestClose();
     static void restartSlots(int flags);
     static void driveUpdate(int flags);
     static void resetSlots(int sel);

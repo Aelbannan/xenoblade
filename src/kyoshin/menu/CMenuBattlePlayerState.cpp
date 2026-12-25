@@ -462,7 +462,7 @@ void CMenuBattlePlayerState::Move() {
     if (gmGameFlags & (GAME_MASK_BUSY | GAME_FLAG_EVENT)) {
         return;
     }
-    if (cf::CfGameManager::isSceneLoading()) {
+    if (cf::CfGameManager::isSceneStopped()) {
         return;
     }
 
@@ -870,8 +870,8 @@ void CMenuBattlePlayerState::BpsStateUpdateSlotArts(cf::CfObjectActor* actor, CM
             cf::CBattleStateEntry* rec =
                 actor->getDebuffEntry(
                     static_cast<int>(cursor & 0xFF));
-            if (rec->mFlags != 0x800 && rec->mId != 0 && rec->mId != 0xF &&
-                rec->mId != 0x10 && rec->mId != 0x12) {
+            if (rec->mFlags != cf::CBattleStateEntry::FLAG_SILENT && rec->mId != 0 && rec->mId != cf::BATTLE_STATUS_FAINT &&
+                rec->mId != cf::BATTLE_STATUS_DOWN && rec->mId != cf::BATTLE_STATUS_BREAK) {
                 u16 nameId = static_cast<u16>(
                     BdatGetU16Direct(::cf::CfBdat::spBtlBuffListFileData, "icon", rec->mId));
                 if (nameId != 0) {
@@ -901,7 +901,7 @@ void CMenuBattlePlayerState::BpsStateUpdateSlotArts(cf::CfObjectActor* actor, CM
         for (u8 j = 0; j < 32; j++) {
             cf::CBattleStateEntry* entry =
                 actor->getBuffEntry(j);
-            ids[j] = (entry->mFlags == 0x800u) ? 0 : entry->mId;
+            ids[j] = (entry->mFlags == cf::CBattleStateEntry::FLAG_SILENT) ? 0 : entry->mId;
         }
         ids[32] = actor->mHeldStatusId;
 

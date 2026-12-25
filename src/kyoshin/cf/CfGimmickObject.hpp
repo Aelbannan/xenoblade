@@ -63,6 +63,17 @@ public:
     static CfGimmickObjectPMF sWaitFuncs[6];
     static CfGimmickObjectPMF sRunFuncs[6];
 
+    // Values of mStep, rows of sWaitFuncs and sRunFuncs.
+    enum Step {
+        STEP_1 = 0,
+        STEP_2 = 1,
+        STEP_3 = 2,
+        STEP_4 = 3,
+        STEP_5 = 4,
+        STEP_NEXT = 5,
+        STEP_FINISHED = 6
+    };
+
     int waitStep1();
     int waitStep2();
     int waitStep3();

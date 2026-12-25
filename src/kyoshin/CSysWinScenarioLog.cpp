@@ -39,7 +39,7 @@ BdatHeader* sSysWinScenarioLogBdat;
 CSysWinScenarioLog::CSysWinScenarioLog(CScn* scene)
     : mArchiveHandle(NULL), mCommonBdatHandle(NULL), mMemRegion(), mScene(scene), mState(STATE_LOADING),
       mpTagProcessor(NULL), mpAccessor(NULL), mpLayout(NULL), mpAnim(NULL) {
-    cf::CfGameManager::setPresentationFlag(true);
+    cf::CfGameManager::setTimeStop(true);
     pushMenuDepth();
 }
 
@@ -79,7 +79,7 @@ void CSysWinScenarioLog::Term() {
 
     popMenuDepth();
     if (getMenuDepth() == 0) {
-        cf::CfGameManager::setPresentationFlag(false);
+        cf::CfGameManager::setTimeStop(false);
     }
 }
 

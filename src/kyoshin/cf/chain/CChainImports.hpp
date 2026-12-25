@@ -12,7 +12,7 @@
 // CMenuBattleChain.hpp / CUIErrMesWin.hpp; reset only passes their
 // addresses through to the reset helpers).
 struct CBattleChainMenuState;
-struct CErrMesEntry;
+struct CChainCamera;
 namespace cf { class CfObjectMove; }
 
 extern u8 visionSharedStateFlags;

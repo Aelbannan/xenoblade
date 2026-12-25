@@ -74,14 +74,14 @@ public:
     void SetEquipSlot(s32 val);
     void NextEquipSlot();
     void PrevEquipSlot();
-    void FadeAlphaUp();
-    void FadeAlphaDown();
-    void ScaleHeightUp();
-    void ScaleHeightDown();
-    void ScaleDepthDown();
-    void ScaleDepthUp();
-    void ResetColorStep();
-    void ResetColorWhite();
+    void TurnModelPlus();
+    void TurnModelMinus();
+    void MoveCameraUp();
+    void MoveCameraDown();
+    void MoveCameraNear();
+    void MoveCameraFar();
+    void ResetViewShifted();
+    void ResetView();
     void BuildPartyModel();
     void BuildEquipModel();
     void TickAnim();
@@ -102,10 +102,10 @@ public:
     FileSlot fileSlots[9]; // 0x1024-0x108F
     CFileHandle* modelFileHandle; // 0x1090
     SchedResData* effectData; // 0x1094 effect file of the weapons
-    ml::CVec3 color;    // 0x1098 r, g, b
-    f32 colorA;     // 0x10A4
-    ml::CVec3 scale1;  // 0x10A8
-    ml::CVec3 scale2;  // 0x10B4
+    ml::CVec3 mModelPos; // 0x1098
+    f32 mModelRotY;     // 0x10A4
+    ml::CVec3 mCameraPos;  // 0x10A8
+    ml::CVec3 mCameraTarget;  // 0x10B4
     int LoadModelArc(u32 param);
 
     enum State {

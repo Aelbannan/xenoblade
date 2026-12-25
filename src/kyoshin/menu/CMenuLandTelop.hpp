@@ -52,7 +52,7 @@ public:
     int consumeEntry();
 
     static int isIdle();
-    static void request();
+    static void requestClose();
     static int isQstCntActive();
 
     CScn* mScene;                        // 0x74 owning scene

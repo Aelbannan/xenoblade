@@ -39,7 +39,7 @@ void CVS_THREAD_DOWN::advanceSlot1() {
             // Voice is not active -- try to play a random voice
             handle20 = this->slot1;
             if (tryRequestVoice(handle20, ml::math::mtRand(2) + 0x70C) == 0) {
-                this->PlayThreadVoice();
+                this->EndThread();
             }
         }
     }
@@ -62,16 +62,16 @@ void CVS_THREAD_DOWN::advanceSlot2() {
             int voiceId = (ml::math::mtRand(2) != 0) ? 0x70E : 0x713;
             handle24 = this->slot2;
             if (tryRequestVoice(handle24, voiceId) == 0) {
-                this->PlayThreadVoice();
+                this->EndThread();
             }
         }
     }
 }
 
-// Completion callback: if no active voice, call the playback-start virtual.
+// Completion callback: if no active voice, end the thread.
 void CVS_THREAD_DOWN::onComplete() {
     if (isThreadVoiceActive() == 0) {
-        PlayThreadVoice();
+        EndThread();
     }
 }
 

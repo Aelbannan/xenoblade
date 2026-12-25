@@ -84,7 +84,7 @@ void CMenuLvUp::Move() {
         return;
     if (!isMenuEnabled()) return;
     if (gmGameFlags & (GAME_MASK_BUSY | GAME_FLAG_EVENT | GAME_FLAG_VOICE_EVENT)) return;
-    if (cf::CfGameManager::isSceneLoading()) return;
+    if (cf::CfGameManager::isSceneStopped()) return;
 
     if (mMenuActive != 0) {
         f32 resetFrame = 0.0f;
@@ -131,7 +131,7 @@ void CMenuLvUp::cbRenderBefore(CScn*) {
         return;
     if (!isMenuEnabled()) return;
     if (gmGameFlags & (GAME_MASK_BUSY | GAME_FLAG_EVENT | GAME_FLAG_VOICE_EVENT)) return;
-    if (cf::CfGameManager::isSceneLoading()) return;
+    if (cf::CfGameManager::isSceneStopped()) return;
     if (mMenuActive == 0) return;
 
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);

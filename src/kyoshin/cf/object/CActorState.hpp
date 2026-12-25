@@ -6,7 +6,7 @@
 namespace cf {
     class CActorState {
     public:
-        virtual void setObjStateBit3() { //0x8
+        virtual void saveActorStatus() { //0x8
             mObjectState->savePrevObjState();
         }
 
@@ -15,10 +15,10 @@ namespace cf {
             mObjectState = state;
         }
 
-        // Open the 0x7c0 item range on the object state and load `id` (CActorParam.cpp).
-        void requestItemLoad(u32 id);
-        // Item-status dispatch: open the 0x3f / 0x7c0 ranges as needed, then load `id`.
-        void dispatchItemLoad(u32 id);
+        // Set the middle field (0x7c0) of the state to `id` (CActorParam.cpp).
+        void setActorSubStatus(u32 id);
+        // Set the state `id`; clears the 0x3f / 0x7c0 fields as needed.
+        void setActorStatus(u32 id);
 
         CObjectState* mObjectState;   // owning actor's CfObjectMove state sub-object
     };

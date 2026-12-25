@@ -315,7 +315,7 @@ void COption::handleLeft() {
             if (mSysWin.isIdle()) {
                 mState = mState == OPTION_STATE_ACTIVE ? OPTION_STATE_SYNC_CONFIG : OPTION_STATE_APPLY_CONFIG;
                 mLiveFlag = 0;
-                mSysWin.advancePhase3();
+                mSysWin.close();
                 mCur78.SetVisible(1);
                 mCurE4.SetVisible(0);
                 mDialogAccepted = 0;
@@ -347,7 +347,7 @@ void COption::handleRightAccept(int accept) {
                 mState = mState == OPTION_STATE_ACTIVE ? OPTION_STATE_SYNC_CONFIG : OPTION_STATE_APPLY_CONFIG;
                 mLiveFlag = 0;
                 mDialogChoice = 1;
-                mSysWin.advancePhase3();
+                mSysWin.close();
                 mCur78.SetVisible(1);
                 mCurE4.SetVisible(0);
                 mDialogAccepted = 1;
@@ -370,7 +370,7 @@ void COption::handleRightAccept(int accept) {
                     mSysWin.setKindContent(title, 0);
                     mSysWin.setTwoTextValues(textA, textB);
                     mSysWin.applyKind(0);
-                    mSysWin.openPhase1();
+                    mSysWin.open();
                 } else {
                     mConfirmGate = 1;
                 }
@@ -394,7 +394,7 @@ void COption::openConfigDialog() {
         mSysWin.setKindContent(title, 0);
         mSysWin.setTwoTextValues(textA, textB);
         mSysWin.applyKind(0);
-        mSysWin.openPhase1();
+        mSysWin.open();
         playUISound(3);
     }
 }

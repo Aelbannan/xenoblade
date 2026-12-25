@@ -126,7 +126,7 @@ static inline void rejectBattleActor(bool& rejected, cf::CfObject* object, cf::C
         if (actor->isDead()) {
             rejected = true;
         }
-        if (actor->isStatusActive(0xF8)) {
+        if (actor->isStatusActive(cf::BATTLE_STATUS_PLAY_DEAD)) {
             rejected = true;
         }
     }
@@ -135,7 +135,7 @@ static inline void rejectBattleActor(bool& rejected, cf::CfObject* object, cf::C
         rejected = true;
     }
     if (!rejected && (options & cf::CfObjEnumList::ENUM_OPT_IN_BATTLE) &&
-        !cf::CBattleManager::getInstance()->listHasValue(actor)) {
+        !cf::CBattleManager::getInstance()->isBattleMember(actor)) {
         rejected = true;
     }
 }
@@ -221,7 +221,7 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
                 if (actor->isDead()) {
                     rejected = true;
                 }
-                if (actor->isStatusActive(0xF8)) {
+                if (actor->isStatusActive(cf::BATTLE_STATUS_PLAY_DEAD)) {
                     rejected = true;
                 }
             }
@@ -278,12 +278,12 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
             if (!(object->mKindFlags & cf::CfObject::KIND_ENE)) {
                 rejected = true;
             }
-            if (!rejected && (actor->mActorFlags & 0x2000)) {
+            if (!rejected && (actor->mActorFlags & cf::CActorParam::ACTOR_FLAG_NOT_LISTED)) {
                 rejected = true;
             }
             if (!rejected && !(options & ENUM_OPT_NOT_READY) &&
                 (!object->isReady() ||
-                 (actor->mActorFlags & 0x08000000))) {
+                 (actor->mActorFlags & cf::CActorParam::ACTOR_FLAG_OUT_OF_BATTLE))) {
                 rejected = true;
             }
             if (!rejected && (options & ENUM_OPT_VISIBLE) &&
@@ -308,7 +308,7 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
                 if (actor->isDead()) {
                     rejected = true;
                 }
-                if (actor->isStatusActive(0xF8)) {
+                if (actor->isStatusActive(cf::BATTLE_STATUS_PLAY_DEAD)) {
                     rejected = true;
                 }
             }
@@ -317,7 +317,7 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
                 rejected = true;
             }
             if (!rejected && (options & ENUM_OPT_IN_BATTLE) &&
-                !cf::CBattleManager::getInstance()->listHasValue(actor)) {
+                !cf::CBattleManager::getInstance()->isBattleMember(actor)) {
                 rejected = true;
             }
             if (rejected) {
@@ -339,12 +339,12 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
             if (!(object->mKindFlags & cf::CfObject::KIND_ENE)) {
                 rejected = true;
             }
-            if (!rejected && !(actor->mActorFlags & 0x2000)) {
+            if (!rejected && !(actor->mActorFlags & cf::CActorParam::ACTOR_FLAG_NOT_LISTED)) {
                 rejected = true;
             }
             if (!rejected && !(options & ENUM_OPT_NOT_READY) &&
                 (!object->isReady() ||
-                 (actor->mActorFlags & 0x08000000))) {
+                 (actor->mActorFlags & cf::CActorParam::ACTOR_FLAG_OUT_OF_BATTLE))) {
                 rejected = true;
             }
             if (!rejected && (options & ENUM_OPT_VISIBLE) &&
@@ -354,7 +354,7 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
                 rejected = true;
             }
             if (!rejected && (options & ENUM_OPT_IN_BATTLE) &&
-                !cf::CBattleManager::getInstance()->listHasValue(actor)) {
+                !cf::CBattleManager::getInstance()->isBattleMember(actor)) {
                 rejected = true;
             }
             if (rejected) {
@@ -422,7 +422,7 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
             if (!(object->mKindFlags & cf::CfObject::KIND_ENE)) {
                 rejected = true;
             }
-            if (!rejected && !(actor->mActorFlags & 0x2000)) {
+            if (!rejected && !(actor->mActorFlags & cf::CActorParam::ACTOR_FLAG_NOT_LISTED)) {
                 rejected = true;
             }
             if (!rejected && !(options & ENUM_OPT_NOT_READY) && !object->isReady()) {
@@ -1369,7 +1369,7 @@ void cf::CfObjEnumList::filterNotTargeting(u32 spotId, u32 options) {
         bool rejected = false;
         u32 subId = actor->getTargetId();
         if (subId != spotId ||
-            cf::CBattleManager::getInstance()->listHasValue(actor) == 0) {
+            cf::CBattleManager::getInstance()->isBattleMember(actor) == 0) {
             rejected = true;
         }
         if (options & 2) {
@@ -1458,7 +1458,7 @@ void cf::CfObjEnumList::filterHasRival(u32 actorId, u32 options) {
             } else {
                 ownId = actor->mObjectId;
                 if (ownId == cand->getTargetId() &&
-                    cf::CBattleManager::getInstance()->listHasValue(cand) != 0) {
+                    cf::CBattleManager::getInstance()->isBattleMember(cand) != 0) {
                     found = true;
                     break;
                 }

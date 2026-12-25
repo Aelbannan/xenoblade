@@ -77,8 +77,8 @@ namespace cf{
         static CView* getMainView() { return gmCurrentView; }
         // Presentation/event flag probe on gmGameFlags. Retail callers evaluate
         // getInstance() first, then pass only the mask.
-        static bool isGlobalCamFlagSet(int mask) { return (gmGameFlags.mBits & mask) != 0; }
-        // gmGameFlags probes (defined in CfRes.cpp); like isGlobalCamFlagSet,
+        static bool testGameFlags(int mask) { return (gmGameFlags.mBits & mask) != 0; }
+        // gmGameFlags probes (defined in CfRes.cpp); like testGameFlags,
         // retail callers often evaluate getInstance() first.
         static int isEventBusy(); // name-guess: an event is loading (0x8000) or running (0x40000)
         static u32 isEventRunning(); // see setEventRunning
@@ -97,7 +97,7 @@ namespace cf{
         static void enterMap(int mapId, int areaId, const char* name, int nameIndex, int restore);
     static void setPauseMode(bool enabled);
         static u32 getStoryProgress();
-        static bool isSceneLoading();
+        static bool isSceneStopped();
         static u32 getCurrentPadChannel();
         static cf::CfObjectMap* getMap();
         static CfObjectMove* getPlayer(int playerIndex);
@@ -180,14 +180,14 @@ public:
     static void restartFieldBgm();
     void syncMapObjects();
     void leaveScene();
-    static EffectRoot* getResetDataPtr();
+    static EffectRoot* getEffectSystem();
     bool createMap(u32 mapId, u32 areaId);
     static void initDefaultEquipment();
     static u32 getCharSlotRes(u32 charId, u32 slot);
     static bool loadCharResources(s32 charId, s32* current, u32 priority);
     static u32 requestCharResources(u32 charId, bool onlyIfInParty);
     static void requestPartyResources(bool reserveOnly);
-    static void fadeOutGameEffects();
+    static void resetSoundVolumes();
     static void loadMapTables(u32 mapId, u32 areaId);
     static bool isActiveMember(u32 charId);
     static void clearGameFlagMask(u32 mask);
@@ -341,16 +341,16 @@ public:
     static void stopAreaScript();
     static void requestEventFile(u32 mapId, u32 areaId, u32 eventId, bool isEvent);
     static void resetBattlePresentation();
-    static void setPresentationFlag(bool enable);
+    static void setTimeStop(bool enable);
 
-    void clearPartyMaskFlag();
+    void queuePartyRebuild();
     static void waitFrames(u32 frames);
     static void quitScene();
     static void startFade(u32 frames, const ml::CCol4& color, u32 cover);
     static u32 isFadeIdle();
-    static int isSceneReadyForInput();
-    static bool isSceneActive();
-    static void cleanupMapEffects();
+    static int isFadeInDone();
+    static bool isFadeOutDone();
+    static void markMapDirty();
     static void setPartyPointsEnabled(u32 enable);
     static void setEventRunning(int running);
     static void startEvent(u32 eventId, u32 second);
@@ -389,7 +389,7 @@ public:
     static u32 getEventFrameCount();
     static u32 getTimeOfDay();
     static void disableButtons(float time);
-    static bool isLeavingMap();
+    static bool isEventSkipOn();
     static bool isNewGamePlus();
     void restoreBattleUi();
     }; //size = 0xB8

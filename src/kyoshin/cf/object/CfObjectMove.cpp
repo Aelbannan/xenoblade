@@ -90,7 +90,7 @@ namespace cf {
 void cf::CfObjectMove::update() {
     updateResource();
     updateFade();
-    if (cf::CfGameManager::isSceneLoading() == 0) {
+    if (cf::CfGameManager::isSceneStopped() == 0) {
         updatePosition();
         tickSubAnims();
     }
@@ -604,7 +604,7 @@ void cf::CfObjectMove::setupModel() {
     if (mTarget[0] != 0) {
         if (wasC4Null) {
             if (mController != 0) {
-                mTarget[0]->setAnimOwner(mController);
+                mTarget[0]->setInput(mController);
             }
             mTarget[0]->setMoveRate(*getRunSpeed());
             mTarget[0]->mRunSpeed = 0.5f * *getRunSpeed();
@@ -724,7 +724,7 @@ void cf::CfObjectMove::setController(CActInput* arg) {
         }
     }
     if (mTarget[0] != 0) {
-        mTarget[0]->setAnimOwner(arg);
+        mTarget[0]->setInput(arg);
         mController = arg;
         float x = *getRunSpeed();
         ::CActParamAnim* c4 = (::CActParamAnim*)mTarget[0];
@@ -974,7 +974,7 @@ void cf::CfObjectMove::snapRotY(float value) {
     CfObjectModel::setRotY(value);
     ::CActParamAnim* target = (::CActParamAnim*)mTarget[0];
     if (target != 0 && (mObjectFlags & OBJ_ANIM_READY) != 0) {
-        target->setTurnScale(value);
+        target->snapRotY(value);
         ((::CActParamAnim*)mTarget[0])->mFlags.set(0x400);
     }
     cf::CtrlNpc* moveTarget = static_cast<cf::CtrlNpc*>(mController);

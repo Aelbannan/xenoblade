@@ -108,7 +108,7 @@ bool CFade::OnFileEvent(CEventFile* pEventFile) {
         CLayoutRegionScope sp8(&mMemRegion);
 
         // Detach the loaded file buffer for the layout archive.
-        u8* data = static_cast<u8*>(mFileHandle->getData());
+        u8* data = mFileHandle->getData();
         mtl::MemManager::setMemInitFlag(false);
 
         // Build the arc resource accessor and attach the archive buffer.

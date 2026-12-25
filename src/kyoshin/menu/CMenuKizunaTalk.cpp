@@ -371,7 +371,7 @@ bool CMenuKizunaTalk::OnFileEvent(CEventFile* evt) {
         mMemRegion.createRegion(
             mem2, 0x2000, "CMenuKizunaTalk", 0);
         CLayoutRegionScope regionHandle(&mMemRegion);
-        void* data = mFile1->getData();
+        u8* data = mFile1->getData();
         mtl::MemManager::setMemInitFlag(false);
         mArcAccessor = CLibLayout::createArcResourceAccessor();
         mArcAccessor->Attach(data, "arc");
@@ -463,7 +463,7 @@ bool CMenuKizunaTalk::OnFileEvent(CEventFile* evt) {
         return true;
     }
     if (mFile2 == handle) {
-        void* data2 = mFile2->getData();
+        u8* data2 = mFile2->getData();
         CBdat::setBdatEntry(2, data2);
         sKizunaBdatTable = CBdat::getInstance()->getFP("JNL_kizunalist");
         mFile2 = 0;

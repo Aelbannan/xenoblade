@@ -1006,7 +1006,7 @@ bool COption::OnFileEvent(CEventFile* pEventFile) {
     if (mFileHandle == pEventFile->mFileHandle) {
         mMemRegion.createRegion(mtl::MemManager::getHandleMEM2(), 0x10000, "COption", 0);
         CLayoutRegionScope memHost(&mMemRegion);
-        void* fileData = mFileHandle->getData();
+        u8* fileData = mFileHandle->getData();
         mtl::MemManager::setMemInitFlag(false);
         mArcAccessor = CLibLayout::createArcResourceAccessor();
         mArcAccessor->Attach(fileData, "arc");

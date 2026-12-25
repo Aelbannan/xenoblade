@@ -924,7 +924,7 @@ bool CMCGetItemBox::OnFileEvent(CEventFile* pEventFile) {
                                       "CMCGetItemBox", 0);
         CLayoutRegionScope regionGuard1(&mMemRegion);
 
-        void* fileData = mLayoutFile->getData();
+        u8* fileData = mLayoutFile->getData();
         mtl::MemManager::setMemInitFlag(false);
 
         mTagProc = new (CLibLayout::getAllocHandle()) CTagProcessor();
@@ -991,7 +991,7 @@ bool CMCGetItemBox::OnFileEvent(CEventFile* pEventFile) {
                                       "CMCGetItemBoxTex", 0);
         CLayoutRegionScope regionGuard2(&mIconMemRegion);
 
-        void* fileData = mIconFile->getData();
+        u8* fileData = mIconFile->getData();
         mtl::MemManager::setMemInitFlag(false);
 
         mIconArcAccessor = CLibLayout::createArcResourceAccessor();
@@ -1001,7 +1001,7 @@ bool CMCGetItemBox::OnFileEvent(CEventFile* pEventFile) {
         mIconMemRegion.validateHeap();
         return true;
     } else if (mItemBdatFile == pEventFile->mFileHandle) {
-        void* fileData = mItemBdatFile->getData();
+        u8* fileData = mItemBdatFile->getData();
         if (CBdat::getInstance()->getFP("MNU_item_mes_a") == 0) {
             CBdat::setBdatEntry(2, fileData);
         }
@@ -1011,7 +1011,7 @@ bool CMCGetItemBox::OnFileEvent(CEventFile* pEventFile) {
         mItemBdatFile = 0;
         return true;
     } else if (mMesBdatFile == pEventFile->mFileHandle) {
-        mMesBdatData = static_cast<u8*>(mMesBdatFile->getData());
+        mMesBdatData = mMesBdatFile->getData();
         if (CBdat::getInstance()->getFP("MNU_skill") == 0) {
             CBdat::setBdatEntry(5, mMesBdatData);
         }

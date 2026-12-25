@@ -2058,7 +2058,7 @@ void CModelDispMakeCrystal::RebuildSubStruct(CMCrystalDispSub* sub) {
 bool CModelDispMakeCrystal::OnFileEvent(CEventFile* ev)
 {
     if (mModelFile == ev->mFileHandle) {
-        mModelData = static_cast<nw4r::g3d::ResFileData*>(mModelFile->getData());
+        mModelData = reinterpret_cast<nw4r::g3d::ResFileData*>(mModelFile->getData());
         mModelFile = 0;
         return 1;
     }
@@ -2072,7 +2072,7 @@ bool CModelDispMakeCrystal::OnFileEvent(CEventFile* ev)
         mMemRegion.createRegion((int)mtl::MemManager::getHandleMEM2(), 0x2f000,
             "CModelDispMakeCrystal", 0);
         CLayoutRegionScope guard(&mMemRegion);
-        void* fileData = mArcFile->getData();
+        u8* fileData = mArcFile->getData();
         mtl::MemManager::setMemInitFlag(false);
         mArcResAcc = CLibLayout::createArcResourceAccessor();
         mArcResAcc->Attach(

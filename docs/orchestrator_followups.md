@@ -8632,3 +8632,10 @@ anchors CfObjectActor_PoolAnchor and CfObjectImplMove_PoolFour.
 ## Batch 141 (2026-12-25, lane w2)
 
 - MpfDrawState::buildDisplayList matches and MpfDrawState is finished. entries and capacity are written twice: first for the whole area behind the header, then for what the lists leave. Evidence: the constant of the division is made before node->itemCount is read, so an earlier division by the same constant stood there, and its stores were removed as overwritten. The helper setEntryArea and the exact value of the first capacity are guesses (a first division by another constant leaves 8 rows, no first entries store leaves 2).
+## Batch 142 (2026-12-25, lane w10, round 22, no change of the compiled code)
+
+- CFileHandle::getData returns the u8* it holds; about 55 void* locals and members are u8* now. Eight callers know the record (TPLPalette, ResFileData, EvtSeqData) and convert with reinterpret_cast.
+- EffectRoot::startup takes the pool memory as a pointer (CTaskGameEff::mMemAlloc too).
+- Elements with a variable index given to nw4r VEC3 functions are written (VEC3*)&arr[i] everywhere. Retail shows this form wherever the two forms differ (10 functions of 18 measured); in the others it is uniformity.
+- 23 FmtRow functions of CArtsInfo, six sort functions and CfObjectImplPc::createPcEffect are named after the column, stat or getter in their bodies (guesses). Rows with equal bodies or constants keep their numbers.
+- Left on evidence: MpfDrawWalkConfig as u8* (typed, paintDrawNode differs in 20 forms), Coli_GetWorkArea as u32*, getResourceBase as void*.

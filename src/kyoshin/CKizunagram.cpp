@@ -1740,7 +1740,7 @@ bool CKizunagram::OnFileEvent(CEventFile* pEventFile) {
         mMemRegion.createRegion(mtl::MemManager::getHandleMEM2(), 0x40000,
                                  "CKizunagram", 0);
         CLayoutRegionScope host(&mMemRegion);
-        void* fileData = mArcFile->getData();
+        u8* fileData = mArcFile->getData();
         mtl::MemManager::setMemInitFlag(false);
         mArcResAcc = CLibLayout::createArcResourceAccessor();
         mArcResAcc->Attach(fileData, "arc");
@@ -1766,7 +1766,7 @@ bool CKizunagram::OnFileEvent(CEventFile* pEventFile) {
                                  "CKizunagram_tex", 0);
         // The original uses the region of the first archive here too.
         CLayoutRegionScope host(&mMemRegion);
-        void* fileData = mFaceFile->getData();
+        u8* fileData = mFaceFile->getData();
         mtl::MemManager::setMemInitFlag(false);
         mFaceArcResAcc = CLibLayout::createArcResourceAccessor();
         mFaceArcResAcc->Attach(fileData, "arc");

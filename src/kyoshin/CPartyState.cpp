@@ -591,7 +591,7 @@ bool CPartyState::OnFileEvent(CEventFile* pEventFile) {
             mMemRegion.createRegion(mem2, 0x18000, "CPartyState", 1);
         CLayoutRegionScope memHost(&mMemRegion);
 
-        u8* fileData = (u8*)mFileHandle->getData();
+        u8* fileData = mFileHandle->getData();
         mtl::MemManager::setMemInitFlag(false);
         mArcResAcc = CLibLayout::createArcResourceAccessor();
         mArcResAcc->Attach(fileData, "arc");

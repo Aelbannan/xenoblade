@@ -415,7 +415,7 @@ bool CTitleAHelp::OnFileEvent(CEventFile* pEventFile) {
         mMemRegion.createRegion(allocHandle, 0x3200, "CTitleAHelp", 1);
 
         CLayoutRegionScope memRegion(&mMemRegion);
-        u8* data = static_cast<u8*>(mFileHandle->getData());
+        u8* data = mFileHandle->getData();
         mtl::MemManager::setMemInitFlag(false);
 
         mArcResourceAccessor = CLibLayout::createArcResourceAccessor();

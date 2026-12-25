@@ -149,7 +149,7 @@ void CBgTex::markLoaded() {
 
 bool CBgTex::OnFileEvent(CEventFile* pEventFile) {
     if (mFileHandle == pEventFile->mFileHandle) {
-        u8* pArchive = static_cast<u8*>(mFileHandle->getData());
+        u8* pArchive = mFileHandle->getData();
         nw4r::lyt::ArcResourceAccessor* accessor =
             CLibLayout::createArcResourceAccessor();
         sCbgTexArcAccessor = accessor;

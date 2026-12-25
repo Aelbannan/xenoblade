@@ -85,9 +85,7 @@
   },
   "libs/monolib/include/monolib/coli/coli_types.hpp": {},
   "libs/monolib/include/monolib/core.hpp": {},
-  "libs/monolib/include/monolib/core/CArcItem.hpp": {
-   "void_ptr": 1
-  },
+  "libs/monolib/include/monolib/core/CArcItem.hpp": {},
   "libs/monolib/include/monolib/core/CDesktop.hpp": {
    "void_ptr": 1
   },
@@ -170,8 +168,7 @@
   },
   "libs/monolib/include/monolib/device/CDeviceVICb.hpp": {},
   "libs/monolib/include/monolib/device/CFileHandle.hpp": {
-   "reg_local": 1,
-   "void_ptr": 5
+   "void_ptr": 3
   },
   "libs/monolib/include/monolib/device/CGXCache.hpp": {
    "void_ptr": 2
@@ -184,7 +181,7 @@
   "libs/monolib/include/monolib/effect/EffResType.hpp": {},
   "libs/monolib/include/monolib/effect/EffectNode.hpp": {},
   "libs/monolib/include/monolib/effect/EffectRoot.hpp": {
-   "void_ptr": 3
+   "void_ptr": 4
   },
   "libs/monolib/include/monolib/effect/EffectScene.hpp": {},
   "libs/monolib/include/monolib/effect/Unknown1.hpp": {},
@@ -617,7 +614,8 @@
   "libs/monolib/src/effect/EffectNode.cpp": {},
   "libs/monolib/src/effect/EffectRoot.cpp": {
    "c_style_prim_ptr_cast": 1,
-   "void_ptr": 3
+   "ptr_to_int_cast": 1,
+   "void_ptr": 4
   },
   "libs/monolib/src/effect/EffectScene.cpp": {
    "c_style_ptr_cast": 2,
@@ -747,7 +745,7 @@
    "extern_cpp_decl": 2
   },
   "libs/monolib/src/mpfsys/MpfMapPart.cpp": {
-   "c_style_prim_ptr_cast": 4,
+   "c_style_prim_ptr_cast": 3,
    "c_style_ptr_cast": 2
   },
   "libs/monolib/src/mpfsys/code_804774D0.cpp": {
@@ -1385,22 +1383,17 @@
   "src/kyoshin/CBgTexApi.hpp": {},
   "src/kyoshin/CCol6CheckBat.hpp": {},
   "src/kyoshin/CCol6Invite.hpp": {},
-  "src/kyoshin/CCol6System.cpp": {
-   "void_ptr": 2
-  },
+  "src/kyoshin/CCol6System.cpp": {},
   "src/kyoshin/CCol6System.hpp": {},
   "src/kyoshin/CCollepedia.cpp": {
-   "c_style_ptr_cast": 1,
-   "void_ptr": 2
+   "c_style_ptr_cast": 1
   },
   "src/kyoshin/CCollepedia.hpp": {},
   "src/kyoshin/CCur.cpp": {},
-  "src/kyoshin/CEquipChange.cpp": {
-   "void_ptr": 2
-  },
+  "src/kyoshin/CEquipChange.cpp": {},
   "src/kyoshin/CEquipChange.hpp": {},
   "src/kyoshin/CEquipItemBox.cpp": {
-   "void_ptr": 8
+   "void_ptr": 5
   },
   "src/kyoshin/CEquipItemBox.hpp": {},
   "src/kyoshin/CErrMes.cpp": {},
@@ -1421,38 +1414,28 @@
   "src/kyoshin/CFloorMap.cpp": {
    "goto_count": 2,
    "manual_dtor_call": 2,
-   "void_ptr": 2
+   "reinterpret_cast": 1
   },
   "src/kyoshin/CFloorMap.hpp": {},
   "src/kyoshin/CGame.cpp": {},
   "src/kyoshin/CGame.hpp": {},
-  "src/kyoshin/CItemBoxGrid.cpp": {
-   "void_ptr": 4
-  },
-  "src/kyoshin/CItemBoxGrid.hpp": {
-   "void_ptr": 1
-  },
+  "src/kyoshin/CItemBoxGrid.cpp": {},
+  "src/kyoshin/CItemBoxGrid.hpp": {},
   "src/kyoshin/CItemBoxGridApi.hpp": {},
   "src/kyoshin/CItemBoxGridSubMenu.cpp": {},
   "src/kyoshin/CItemBoxGridSubMenu.hpp": {},
   "src/kyoshin/CItemBoxGrid_Color.hpp": {},
-  "src/kyoshin/CItemBoxInfo.cpp": {
-   "c_style_prim_ptr_cast": 4
-  },
+  "src/kyoshin/CItemBoxInfo.cpp": {},
   "src/kyoshin/CItemBoxInfo.hpp": {},
   "src/kyoshin/CItemBoxLine.cpp": {
-   "c_style_prim_ptr_cast": 3,
-   "extern_cpp_decl": 17,
-   "void_ptr": 1
+   "extern_cpp_decl": 17
   },
   "src/kyoshin/CItemBoxLine.hpp": {},
-  "src/kyoshin/CKizunaTalkList.cpp": {
-   "void_ptr": 2
-  },
+  "src/kyoshin/CKizunaTalkList.cpp": {},
   "src/kyoshin/CKizunaTalkList.hpp": {},
   "src/kyoshin/CKizunagram.cpp": {
    "c_style_prim_ptr_cast": 8,
-   "void_ptr": 4
+   "void_ptr": 2
   },
   "src/kyoshin/CKizunagram.hpp": {},
   "src/kyoshin/CLoad.cpp": {},
@@ -1460,13 +1443,12 @@
   "src/kyoshin/CMainMenu.cpp": {},
   "src/kyoshin/CMainMenu.hpp": {},
   "src/kyoshin/CMapSel.cpp": {
-   "void_ptr": 1
+   "reinterpret_cast": 1
   },
   "src/kyoshin/CMapSel.hpp": {},
   "src/kyoshin/CMiniMap.cpp": {
-   "c_style_prim_ptr_cast": 1,
    "manual_dtor_call": 1,
-   "void_ptr": 1
+   "reinterpret_cast": 1
   },
   "src/kyoshin/CMiniMap.hpp": {},
   "src/kyoshin/CModelDisp.cpp": {
@@ -1476,22 +1458,17 @@
   "src/kyoshin/CNandData.cpp": {},
   "src/kyoshin/CNandData.hpp": {},
   "src/kyoshin/CNumSelect.cpp": {
-   "c_style_ptr_cast": 1,
-   "void_ptr": 1
+   "c_style_ptr_cast": 1
   },
   "src/kyoshin/CNumSelect.hpp": {},
   "src/kyoshin/COccCulling.cpp": {
    "c_style_ptr_cast": 1
   },
   "src/kyoshin/COccCulling.hpp": {},
-  "src/kyoshin/COption.cpp": {
-   "void_ptr": 1
-  },
+  "src/kyoshin/COption.cpp": {},
   "src/kyoshin/COption.hpp": {},
   "src/kyoshin/CPartyMemBudget.hpp": {},
-  "src/kyoshin/CPartyState.cpp": {
-   "c_style_prim_ptr_cast": 1
-  },
+  "src/kyoshin/CPartyState.cpp": {},
   "src/kyoshin/CPartyState.hpp": {},
   "src/kyoshin/CPartyStateWin.cpp": {},
   "src/kyoshin/CPartyStateWin.hpp": {},
@@ -1500,42 +1477,31 @@
   },
   "src/kyoshin/CPassiveSkill.hpp": {},
   "src/kyoshin/CPcKizunaChart.cpp": {},
-  "src/kyoshin/CPcKizunagram.cpp": {
-   "void_ptr": 1
-  },
+  "src/kyoshin/CPcKizunagram.cpp": {},
   "src/kyoshin/CPcKizunagram.hpp": {},
-  "src/kyoshin/CPlayAwardList.cpp": {
-   "c_style_prim_ptr_cast": 2
-  },
+  "src/kyoshin/CPlayAwardList.cpp": {},
   "src/kyoshin/CPlayAwardList.hpp": {},
   "src/kyoshin/CPresentWin.cpp": {
    "c_style_ptr_cast": 16
   },
   "src/kyoshin/CPresentWin.hpp": {},
   "src/kyoshin/CPresentWinClass.hpp": {},
-  "src/kyoshin/CQstLogInfo.cpp": {
-   "c_style_prim_ptr_cast": 1
-  },
+  "src/kyoshin/CQstLogInfo.cpp": {},
   "src/kyoshin/CQstLogInfo.hpp": {},
-  "src/kyoshin/CQstLogList.cpp": {
-   "void_ptr": 1
-  },
+  "src/kyoshin/CQstLogList.cpp": {},
   "src/kyoshin/CQstLogList.hpp": {},
   "src/kyoshin/CQuestWindow.cpp": {
-   "c_style_prim_ptr_cast": 2,
    "extern_cpp_decl": 1
   },
   "src/kyoshin/CQuestWindow.hpp": {},
   "src/kyoshin/CQuestWindowApi.hpp": {},
   "src/kyoshin/CSaveLoad.cpp": {
-   "void_ptr": 3
+   "void_ptr": 2
   },
   "src/kyoshin/CSaveLoad.hpp": {
    "void_ptr": 2
   },
-  "src/kyoshin/CScrollBar.cpp": {
-   "void_ptr": 1
-  },
+  "src/kyoshin/CScrollBar.cpp": {},
   "src/kyoshin/CScrollBar.hpp": {},
   "src/kyoshin/CSelShopWin.cpp": {},
   "src/kyoshin/CSelShopWin.hpp": {},
@@ -1544,25 +1510,18 @@
   },
   "src/kyoshin/CSimpleEveTalkWin.hpp": {},
   "src/kyoshin/CSkipTimer.cpp": {
-   "reinterpret_cast": 2,
-   "void_ptr": 1
+   "reinterpret_cast": 2
   },
   "src/kyoshin/CSkipTimer.hpp": {},
-  "src/kyoshin/CSortMenu.cpp": {
-   "void_ptr": 1
-  },
+  "src/kyoshin/CSortMenu.cpp": {},
   "src/kyoshin/CSortMenu.hpp": {},
-  "src/kyoshin/CSysWin.cpp": {
-   "void_ptr": 1
-  },
+  "src/kyoshin/CSysWin.cpp": {},
   "src/kyoshin/CSysWin.hpp": {},
   "src/kyoshin/CSysWinBuff.cpp": {},
   "src/kyoshin/CSysWinBuff.hpp": {},
   "src/kyoshin/CSysWinSave.cpp": {},
   "src/kyoshin/CSysWinSave.hpp": {},
-  "src/kyoshin/CSysWinScenarioLog.cpp": {
-   "c_style_prim_ptr_cast": 1
-  },
+  "src/kyoshin/CSysWinScenarioLog.cpp": {},
   "src/kyoshin/CSysWinScenarioLog.hpp": {},
   "src/kyoshin/CSysWinSelect.hpp": {},
   "src/kyoshin/CSystemWindow.cpp": {},
@@ -1584,18 +1543,19 @@
    "void_ptr": 1
   },
   "src/kyoshin/CTaskGameEff.cpp": {},
-  "src/kyoshin/CTaskGameEff.hpp": {},
+  "src/kyoshin/CTaskGameEff.hpp": {
+   "void_ptr": 1
+  },
   "src/kyoshin/CTaskGameEvt.cpp": {},
   "src/kyoshin/CTaskGameEvt.hpp": {},
   "src/kyoshin/CTaskGameImports.hpp": {},
   "src/kyoshin/CTaskGamePic.cpp": {
-   "c_style_ptr_cast": 2,
    "reinterpret_cast": 1
   },
   "src/kyoshin/CTaskGamePic.hpp": {},
   "src/kyoshin/CTimeLightGrp.cpp": {},
   "src/kyoshin/CTitle.cpp": {
-   "void_ptr": 2
+   "void_ptr": 1
   },
   "src/kyoshin/CTitle.hpp": {
    "void_ptr": 1
@@ -1605,14 +1565,12 @@
   },
   "src/kyoshin/CTitleAHelp.hpp": {},
   "src/kyoshin/CTitleAHelpImports.hpp": {},
-  "src/kyoshin/CTutorial.cpp": {
-   "void_ptr": 2
-  },
+  "src/kyoshin/CTutorial.cpp": {},
   "src/kyoshin/CTutorial.hpp": {},
   "src/kyoshin/CTutorialList.cpp": {},
   "src/kyoshin/CTutorialList.hpp": {},
   "src/kyoshin/CUIBattleManager.cpp": {
-   "void_ptr": 6
+   "void_ptr": 2
   },
   "src/kyoshin/CUIBattleManager.hpp": {},
   "src/kyoshin/CUICfManager.cpp": {},
@@ -1716,7 +1674,7 @@
   "src/kyoshin/cf/CTaskREvent.cpp": {},
   "src/kyoshin/cf/CTaskREvent.hpp": {},
   "src/kyoshin/cf/CTaskREvtSequence.cpp": {
-   "reinterpret_cast": 1,
+   "reinterpret_cast": 2,
    "void_ptr": 2
   },
   "src/kyoshin/cf/CTaskREvtSequence.hpp": {
@@ -2249,9 +2207,7 @@
   "src/kyoshin/main.cpp": {
    "void_ptr": 6
   },
-  "src/kyoshin/makecrystal/CMCCrystalBox.cpp": {
-   "void_ptr": 3
-  },
+  "src/kyoshin/makecrystal/CMCCrystalBox.cpp": {},
   "src/kyoshin/makecrystal/CMCCrystalBox.hpp": {},
   "src/kyoshin/makecrystal/CMCCrystalData.hpp": {},
   "src/kyoshin/makecrystal/CMCCrystalInfo.cpp": {
@@ -2275,7 +2231,7 @@
   "src/kyoshin/makecrystal/CMCEffStart.hpp": {},
   "src/kyoshin/makecrystal/CMCGetItemBox.cpp": {
    "c_style_ptr_cast": 19,
-   "void_ptr": 4
+   "void_ptr": 1
   },
   "src/kyoshin/makecrystal/CMCGetItemBox.hpp": {},
   "src/kyoshin/makecrystal/CMakeCrystalWin.cpp": {},
@@ -2284,11 +2240,10 @@
   "src/kyoshin/makecrystal/CMenuMakeCrystal.cpp": {},
   "src/kyoshin/makecrystal/CMenuMakeCrystal.hpp": {},
   "src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp": {
-   "reinterpret_cast": 1,
-   "void_ptr": 1
+   "reinterpret_cast": 2
   },
   "src/kyoshin/makecrystal/CModelDispMakeCrystal.hpp": {
-   "void_ptr": 2
+   "void_ptr": 1
   },
   "src/kyoshin/menu/CBattleChainMenuState.hpp": {},
   "src/kyoshin/menu/CMenuArtsSelect.cpp": {},
@@ -2333,9 +2288,7 @@
   "src/kyoshin/menu/CMenuItemExchange.hpp": {},
   "src/kyoshin/menu/CMenuKeyAssign.cpp": {},
   "src/kyoshin/menu/CMenuKeyAssign.hpp": {},
-  "src/kyoshin/menu/CMenuKizunaTalk.cpp": {
-   "void_ptr": 2
-  },
+  "src/kyoshin/menu/CMenuKizunaTalk.cpp": {},
   "src/kyoshin/menu/CMenuKizunaTalk.hpp": {},
   "src/kyoshin/menu/CMenuKizunaTalkList.cpp": {},
   "src/kyoshin/menu/CMenuKizunaTalkList.hpp": {},
@@ -2500,20 +2453,19 @@
   "src/kyoshin/realtimeevt/CREvtModel.hpp": {},
   "src/kyoshin/realtimeevt/CREvtModelMap.cpp": {
    "c_style_ptr_cast": 8,
-   "void_ptr": 2
+   "reinterpret_cast": 1
   },
-  "src/kyoshin/realtimeevt/CREvtModelMap.hpp": {
-   "void_ptr": 2
-  },
+  "src/kyoshin/realtimeevt/CREvtModelMap.hpp": {},
   "src/kyoshin/realtimeevt/CREvtModelObj.cpp": {
    "ptr_to_int_cast": 2,
-   "reinterpret_cast": 6,
-   "void_ptr": 2
+   "reinterpret_cast": 7,
+   "void_ptr": 1
   },
   "src/kyoshin/realtimeevt/CREvtModelObj.hpp": {
    "void_ptr": 1
   },
   "src/kyoshin/realtimeevt/CREvtModelPc.cpp": {
+   "reinterpret_cast": 1,
    "void_ptr": 3
   },
   "src/kyoshin/realtimeevt/CREvtModelPc.hpp": {},
@@ -6716,6 +6668,102 @@
    "to": 6,
    "date": "2026-12-25",
    "reason": "the lists take the front of the entry area, so their byte pointer is read back from entries after the first setEntryArea"
+  },
+  {
+   "tu": "src/kyoshin/CFloorMap.cpp",
+   "metric": "reinterpret_cast",
+   "from": 0,
+   "to": 1,
+   "date": "2026-12-25",
+   "reason": "getData now returns the u8* it holds, so a caller that knows the record converts with reinterpret_cast where static_cast from void* stood"
+  },
+  {
+   "tu": "src/kyoshin/CMapSel.cpp",
+   "metric": "reinterpret_cast",
+   "from": 0,
+   "to": 1,
+   "date": "2026-12-25",
+   "reason": "getData now returns the u8* it holds, so a caller that knows the record converts with reinterpret_cast where static_cast from void* stood"
+  },
+  {
+   "tu": "src/kyoshin/CMiniMap.cpp",
+   "metric": "reinterpret_cast",
+   "from": 0,
+   "to": 1,
+   "date": "2026-12-25",
+   "reason": "getData now returns the u8* it holds, so a caller that knows the record converts with reinterpret_cast where static_cast from void* stood"
+  },
+  {
+   "tu": "src/kyoshin/cf/CTaskREvtSequence.cpp",
+   "metric": "reinterpret_cast",
+   "from": 1,
+   "to": 2,
+   "date": "2026-12-25",
+   "reason": "getData now returns the u8* it holds, so a caller that knows the record converts with reinterpret_cast where static_cast from void* stood"
+  },
+  {
+   "tu": "src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp",
+   "metric": "reinterpret_cast",
+   "from": 1,
+   "to": 2,
+   "date": "2026-12-25",
+   "reason": "getData now returns the u8* it holds, so a caller that knows the record converts with reinterpret_cast where static_cast from void* stood"
+  },
+  {
+   "tu": "src/kyoshin/realtimeevt/CREvtModelMap.cpp",
+   "metric": "reinterpret_cast",
+   "from": 0,
+   "to": 1,
+   "date": "2026-12-25",
+   "reason": "getData now returns the u8* it holds, so a caller that knows the record converts with reinterpret_cast where static_cast from void* stood"
+  },
+  {
+   "tu": "src/kyoshin/realtimeevt/CREvtModelObj.cpp",
+   "metric": "reinterpret_cast",
+   "from": 6,
+   "to": 7,
+   "date": "2026-12-25",
+   "reason": "getData now returns the u8* it holds, so a caller that knows the record converts with reinterpret_cast where static_cast from void* stood"
+  },
+  {
+   "tu": "src/kyoshin/realtimeevt/CREvtModelPc.cpp",
+   "metric": "reinterpret_cast",
+   "from": 0,
+   "to": 1,
+   "date": "2026-12-25",
+   "reason": "getData now returns the u8* it holds, so a caller that knows the record converts with reinterpret_cast where static_cast from void* stood"
+  },
+  {
+   "tu": "libs/monolib/include/monolib/effect/EffectRoot.hpp",
+   "metric": "void_ptr",
+   "from": 3,
+   "to": 4,
+   "date": "2026-12-25",
+   "reason": "startup takes the memory of the effect pools as a pointer and not as a number"
+  },
+  {
+   "tu": "libs/monolib/src/effect/EffectRoot.cpp",
+   "metric": "void_ptr",
+   "from": 3,
+   "to": 4,
+   "date": "2026-12-25",
+   "reason": "startup takes the memory of the effect pools as a pointer and not as a number"
+  },
+  {
+   "tu": "src/kyoshin/CTaskGameEff.hpp",
+   "metric": "void_ptr",
+   "from": 0,
+   "to": 1,
+   "date": "2026-12-25",
+   "reason": "startup takes the memory of the effect pools as a pointer and not as a number"
+  },
+  {
+   "tu": "libs/monolib/src/effect/EffectRoot.cpp",
+   "metric": "ptr_to_int_cast",
+   "from": 0,
+   "to": 1,
+   "date": "2026-12-25",
+   "reason": "the one conversion to an address, moved here from CTaskGameEff::Init"
   }
  ]
 }

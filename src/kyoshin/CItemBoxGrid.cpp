@@ -834,33 +834,33 @@ void CItemBoxGridFull::ResortGridEntries() {
         switch (v) {
         case 1:
             SortByEquipAsc();
-            SortByItemVf30();
+            SortBySlotNumDesc();
             SortGridByValue();
             SortGridBySlotStatus();
             break;
         case 2:
             SortByEquipAsc();
-            SortByItemVf30();
+            SortBySlotNumDesc();
             SortGridByValue();
             SortGridByAttLev();
             SortGridBySlotStatus();
             break;
         case 3:
             SortByEquipAsc();
-            SortByItemVf30();
+            SortBySlotNumDesc();
             SortGridByValue();
             SortGridByGrdRate();
             SortGridBySlotStatus();
             break;
         case 4:
             SortGridByValue();
-            SortByItemVf30();
+            SortBySlotNumDesc();
             SortByEquipDesc();
             SortGridBySlotStatus();
             break;
         case 5:
             SortGridByValue();
-            SortByItemVf30();
+            SortBySlotNumDesc();
             SortByEquipAsc();
             SortGridBySlotStatus();
             break;
@@ -881,7 +881,7 @@ void CItemBoxGridFull::ResortGridEntries() {
             GroupByCapKey(2);
             GroupByCapKey(3);
             SortByEquipAsc();
-            SortByItemVf30();
+            SortBySlotNumDesc();
             SortByCapKeyAsc();
             break;
         case 2:
@@ -889,12 +889,12 @@ void CItemBoxGridFull::ResortGridEntries() {
             GroupByCapKey(2);
             GroupByCapKey(3);
             SortByEquipAsc();
-            SortByItemVf30();
+            SortBySlotNumDesc();
             SortByCapKey2Asc();
             break;
         case 3:
             SortByEquipAsc();
-            SortByItemVf30();
+            SortBySlotNumDesc();
             SortByCapKeyAsc();
             GroupByCapKey(3);
             GroupByCapKey(2);
@@ -902,7 +902,7 @@ void CItemBoxGridFull::ResortGridEntries() {
             break;
         case 4:
             SortByEquipAsc();
-            SortByItemVf30();
+            SortBySlotNumDesc();
             SortByCapKeyAsc();
             GroupByCapKey(3);
             GroupByCapKey(1);
@@ -910,7 +910,7 @@ void CItemBoxGridFull::ResortGridEntries() {
             break;
         case 5:
             SortByEquipAsc();
-            SortByItemVf30();
+            SortBySlotNumDesc();
             SortByCapKeyAsc();
             GroupByCapKey(2);
             GroupByCapKey(1);
@@ -922,7 +922,7 @@ void CItemBoxGridFull::ResortGridEntries() {
             GroupByCapKey(3);
             SortByCapKeyAsc();
             SortByEquipAsc();
-            SortByItemVf30();
+            SortBySlotNumDesc();
             SortByCapKeyDesc();
             break;
         case 7:
@@ -930,7 +930,7 @@ void CItemBoxGridFull::ResortGridEntries() {
             GroupByCapKey(2);
             GroupByCapKey(3);
             SortByCapKeyAsc();
-            SortByItemVf30();
+            SortBySlotNumDesc();
             SortByEquipDesc();
             break;
         case 8:
@@ -938,7 +938,7 @@ void CItemBoxGridFull::ResortGridEntries() {
             GroupByCapKey(2);
             GroupByCapKey(3);
             SortByCapKeyAsc();
-            SortByItemVf30();
+            SortBySlotNumDesc();
             SortByEquipAsc();
             break;
         case 9:
@@ -952,30 +952,30 @@ void CItemBoxGridFull::ResortGridEntries() {
             SortByItemU16();
             break;
         case 1:
-            SortByItemVf90();
+            SortBySkillValueDesc();
             SortGridEntries(mCategory);
-            SortByItemVf08();
+            SortByRankDesc();
             break;
         case 2:
             SortGridEntries(mCategory);
-            SortByItemVf90();
-            SortByItemVf08();
+            SortBySkillValueDesc();
+            SortByRankDesc();
             GroupBySlotAlt(2);
             GroupBySlotAlt(0);
             GroupBySlotAlt(1);
             break;
         case 3:
             SortGridEntries(mCategory);
-            SortByItemVf90();
-            SortByItemVf08();
+            SortBySkillValueDesc();
+            SortByRankDesc();
             GroupBySlotAlt(1);
             GroupBySlotAlt(0);
             GroupBySlotAlt(2);
             break;
         case 4:
             SortGridEntries(mCategory);
-            SortByItemVf90();
-            SortByItemVf08();
+            SortBySkillValueDesc();
+            SortByRankDesc();
             GroupBySlotAlt(2);
             GroupBySlotAlt(1);
             GroupBySlotAlt(0);
@@ -984,8 +984,8 @@ void CItemBoxGridFull::ResortGridEntries() {
             GroupBySlotAlt(2);
             GroupBySlotAlt(1);
             GroupBySlotAlt(0);
-            SortByItemVf90();
-            SortByItemVf08();
+            SortBySkillValueDesc();
+            SortByRankDesc();
             SortGridEntries(mCategory);
             GroupBySlotStat(1);
             break;
@@ -993,8 +993,8 @@ void CItemBoxGridFull::ResortGridEntries() {
             GroupBySlotAlt(2);
             GroupBySlotAlt(1);
             GroupBySlotAlt(0);
-            SortByItemVf90();
-            SortByItemVf08();
+            SortBySkillValueDesc();
+            SortByRankDesc();
             SortGridEntries(mCategory);
             GroupBySlotStat(2);
             break;
@@ -1002,8 +1002,8 @@ void CItemBoxGridFull::ResortGridEntries() {
             GroupBySlotAlt(2);
             GroupBySlotAlt(1);
             GroupBySlotAlt(0);
-            SortByItemVf90();
-            SortByItemVf08();
+            SortBySkillValueDesc();
+            SortByRankDesc();
             SortGridEntries(mCategory);
             GroupBySlotStat(3);
             break;
@@ -1011,8 +1011,8 @@ void CItemBoxGridFull::ResortGridEntries() {
             GroupBySlotAlt(2);
             GroupBySlotAlt(1);
             GroupBySlotAlt(0);
-            SortByItemVf90();
-            SortByItemVf08();
+            SortBySkillValueDesc();
+            SortByRankDesc();
             SortGridEntries(mCategory);
             GroupBySlotStat(4);
             break;
@@ -1020,8 +1020,8 @@ void CItemBoxGridFull::ResortGridEntries() {
             GroupBySlotAlt(2);
             GroupBySlotAlt(1);
             GroupBySlotAlt(0);
-            SortByItemVf90();
-            SortByItemVf08();
+            SortBySkillValueDesc();
+            SortByRankDesc();
             SortGridEntries(mCategory);
             GroupBySlotStat(5);
             break;
@@ -1029,8 +1029,8 @@ void CItemBoxGridFull::ResortGridEntries() {
             GroupBySlotAlt(2);
             GroupBySlotAlt(1);
             GroupBySlotAlt(0);
-            SortByItemVf90();
-            SortByItemVf08();
+            SortBySkillValueDesc();
+            SortByRankDesc();
             SortGridEntries(mCategory);
             GroupBySlotStat(6);
             break;
@@ -1045,10 +1045,10 @@ void CItemBoxGridFull::ResortGridEntries() {
             SortByItemU16();
             break;
         case 1:
-            SortByItemVf08();
+            SortByRankDesc();
             break;
         case 2:
-            SortByItemVf08();
+            SortByRankDesc();
             SortGridEntries(mCategory);
             break;
         case 3:
@@ -1424,7 +1424,7 @@ void CItemBoxGridFull::SortByArtsBookAsc() {
 }
 
 // Highest rank first.
-void CItemBoxGridFull::SortByItemVf08() {
+void CItemBoxGridFull::SortByRankDesc() {
     for (u16 i = 0; i < mCount - 1; i++) {
         int swapped = 0;
         for (u16 j = 0; j < mCount - 1 - i; j++) {
@@ -1514,7 +1514,7 @@ void CItemBoxGridFull::SortGridByValue() {
 }
 
 // Most crystal slots first.
-void CItemBoxGridFull::SortByItemVf30() {
+void CItemBoxGridFull::SortBySlotNumDesc() {
     for (u16 i = 0; i < mCount - 1; i++) {
         int swapped = 0;
         for (u16 j = 0; j < mCount - 1 - i; j++) {
@@ -1732,7 +1732,7 @@ void CItemBoxGridFull::SortByCapKeyDesc() {
 }
 
 // Highest skill value first.
-void CItemBoxGridFull::SortByItemVf90() {
+void CItemBoxGridFull::SortBySkillValueDesc() {
     for (u16 i = 0; i < mCount - 1; i++) {
         int swapped = 0;
         for (u16 j = 0; j < mCount - 1 - i; j++) {
@@ -4246,7 +4246,7 @@ bool CItemBoxGrid::OnFileEvent(CEventFile* pEventFile) {
     if (mArcFile == pEventFile->mFileHandle) {
         mMemRegion.createRegion(mtl::MemManager::getHandleMEM2(), 0x28000, "CItemBoxGrid", 0);
         CLayoutRegionScope guard(&mMemRegion);
-        void* fileBuf = mArcFile->getData();
+        u8* fileBuf = mArcFile->getData();
         mtl::MemManager::setMemInitFlag(false);
         mTagProcessor = new (CLibLayout::getAllocHandle()) CTagProcessor();
         mArcResAcc = CLibLayout::createArcResourceAccessor();
@@ -4374,7 +4374,7 @@ bool CItemBoxGrid::OnFileEvent(CEventFile* pEventFile) {
     if (mIconFile == pEventFile->mFileHandle) {
         mIconMemRegion.createRegion(mtl::MemManager::getHandleMEM2(), 0x100, "CItemBoxGridTex", 0);
         CLayoutRegionScope guard(&mIconMemRegion);
-        void* fileBuf = mIconFile->getData();
+        u8* fileBuf = mIconFile->getData();
         mtl::MemManager::setMemInitFlag(false);
         mIconArcResAcc = CLibLayout::createArcResourceAccessor();
         mIconArcResAcc->Attach(fileBuf, "arc");
@@ -4385,7 +4385,7 @@ bool CItemBoxGrid::OnFileEvent(CEventFile* pEventFile) {
     }
     // Menu tables.
     if (mItemBdatFile == pEventFile->mFileHandle) {
-        void* data = mItemBdatFile->getData();
+        u8* data = mItemBdatFile->getData();
         if (CBdat::getInstance()->getFP("MNU_item_mes_a") == NULL)
             CBdat::setBdatEntry(2, data);
         itemBoxGrid_shopItemTypeTable = CBdat::getFP("MNU_item_mes_a");
@@ -4395,7 +4395,7 @@ bool CItemBoxGrid::OnFileEvent(CEventFile* pEventFile) {
         return 1;
     }
     if (mMesBdatFile == pEventFile->mFileHandle) {
-        void* data = mMesBdatFile->getData();
+        u8* data = mMesBdatFile->getData();
         mMesBdat = data;
         if (CBdat::getInstance()->getFP("MNU_skill") == NULL)
             CBdat::setBdatEntry(5, mMesBdat);

@@ -516,7 +516,7 @@ bool CREvtModelPc::OnFileEvent(CEventFile* ev) {
     for (int i = 0; i < 6; i++) {
         if (mFileReq[i] == ev->mFileHandle) {
             if (ev->mResult == CBM_DONE) {
-                mFileData[i] = static_cast<nw4r::g3d::ResFileData*>(ev->mFileHandle->getData());
+                mFileData[i] = reinterpret_cast<nw4r::g3d::ResFileData*>(ev->mFileHandle->getData());
             } else {
                 mResIds[i] = 0;
             }

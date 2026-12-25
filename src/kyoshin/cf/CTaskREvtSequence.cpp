@@ -1009,7 +1009,7 @@ bool cf::CTaskREvtSequence::OnFileEvent(CEventFile* ev) {
     if (ev->mFileHandle == mHeaderFile) {
         if (ev->mResult == CBM_DONE) {
             mSeqFlags |= FLAG_HEADER_READ;
-            mHeader = static_cast<EvtSeqData*>(mHeaderFile->getData());
+            mHeader = reinterpret_cast<EvtSeqData*>(mHeaderFile->getData());
             EvtSeqDecode(ev->mName,
                 static_cast<EvtSeqData*>(ev->mData), 0x800);
         }

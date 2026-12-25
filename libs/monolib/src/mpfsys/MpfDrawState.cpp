@@ -258,7 +258,7 @@ void mpfsys::MpfDrawState::simulateLayer(MpfsysLayerRec* rec, f32 rate) {
         nw4r::math::VEC3Sub(diff, (const nw4r::math::VEC3*)&rec->mPos[i], (const nw4r::math::VEC3*)&rec->mPos[i + 1]);
         f32 len = PSVECMag(diff);
         f32 stretch = 0.4f * (len - 1.0f);
-        nw4r::math::VEC3Sub(velDiff, rec->mVel[i], rec->mVel[i + 1]);
+        nw4r::math::VEC3Sub(velDiff, (const nw4r::math::VEC3*)&rec->mVel[i], (const nw4r::math::VEC3*)&rec->mVel[i + 1]);
         f32 dot = ml::CVec3::dot(velDiff, diff);
         f32 inv;
         if (len >= 0.0001f) {
@@ -269,8 +269,8 @@ void mpfsys::MpfDrawState::simulateLayer(MpfsysLayerRec* rec, f32 rate) {
         f32 drag = inv * (0.5f * dot);
         nw4r::math::VEC3Scale(force, diff, inv);
         nw4r::math::VEC3Scale(force, force, -(stretch + drag) * strength);
-        nw4r::math::VEC3Add(rec->mVel[i], rec->mVel[i], force);
-        nw4r::math::VEC3Sub(rec->mVel[i + 1], rec->mVel[i + 1], force);
+        nw4r::math::VEC3Add((nw4r::math::VEC3*)&rec->mVel[i], (const nw4r::math::VEC3*)&rec->mVel[i], force);
+        nw4r::math::VEC3Sub((nw4r::math::VEC3*)&rec->mVel[i + 1], (const nw4r::math::VEC3*)&rec->mVel[i + 1], force);
     }
 
     // Pull the two moving points back to their rest positions.
@@ -281,7 +281,7 @@ void mpfsys::MpfDrawState::simulateLayer(MpfsysLayerRec* rec, f32 rate) {
             f32 pull = 0.13f * len;
             nw4r::math::VEC3Scale(force, diff, 1.0f / len);
             nw4r::math::VEC3Scale(force, force, pull * strength);
-            nw4r::math::VEC3Add(rec->mVel[i], rec->mVel[i], force);
+            nw4r::math::VEC3Add((nw4r::math::VEC3*)&rec->mVel[i], (const nw4r::math::VEC3*)&rec->mVel[i], force);
         }
     }
 
@@ -295,13 +295,13 @@ void mpfsys::MpfDrawState::simulateLayer(MpfsysLayerRec* rec, f32 rate) {
 
     f32 damp = 1.0f - 0.02f * step;
     for (int i = 1; i < 3; i++) {
-        nw4r::math::VEC3Scale(rec->mVel[i], rec->mVel[i], damp);
+        nw4r::math::VEC3Scale((nw4r::math::VEC3*)&rec->mVel[i], (const nw4r::math::VEC3*)&rec->mVel[i], damp);
         rec->mVel[i].clamp(0.3f);
     }
 
     for (int i = 1; i < 3; i++) {
-        nw4r::math::VEC3Scale(dir, rec->mVel[i], step);
-        nw4r::math::VEC3Add(rec->mPos[i], rec->mPos[i], dir);
+        nw4r::math::VEC3Scale(dir, (const nw4r::math::VEC3*)&rec->mVel[i], step);
+        nw4r::math::VEC3Add((nw4r::math::VEC3*)&rec->mPos[i], (const nw4r::math::VEC3*)&rec->mPos[i], dir);
     }
 
     // Orient both matrices along the lines from the fixed point.

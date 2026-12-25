@@ -2747,7 +2747,7 @@ bool CFloorMap::OnFileEvent(CEventFile* event) {
             ->createRegion(mem2, 0x80000, "CFloorMapLyt", 0);
         CLayoutRegionScope guard(&mMemRegion);
 
-        void* data = mArcFile->getData();
+        u8* data = mArcFile->getData();
         mtl::MemManager::setMemInitFlag(false);
 
         mArcResAcc = CLibLayout::createArcResourceAccessor();
@@ -2787,7 +2787,7 @@ bool CFloorMap::OnFileEvent(CEventFile* event) {
         // The original guards the wrong region here: it should be mMapMemRegion.
         CLayoutRegionScope guard(&mMemRegion);
 
-        void* data = mMapArcFile->getData();
+        u8* data = mMapArcFile->getData();
         mtl::MemManager::setMemInitFlag(false);
 
         mMapArcResAcc = CLibLayout::createArcResourceAccessor();
@@ -2810,7 +2810,7 @@ bool CFloorMap::OnFileEvent(CEventFile* event) {
     // The picture of the floor: the old one is freed a frame later.
     if (mMapImageFile == handle) {
         mBufTimer = CFloorMapBufTimer(mMapImage, 1.0f);
-        mMapImage = static_cast<TPLPalette*>(mMapImageFile->getData());
+        mMapImage = reinterpret_cast<TPLPalette*>(mMapImageFile->getData());
 
         mMarkerLayout.ReloadMarkerPanes(mCursor.GetCurFloorId());
 

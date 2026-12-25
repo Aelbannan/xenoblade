@@ -220,7 +220,7 @@ bool CCol6Hint::OnFileEvent(CEventFile* event) {
         mMemRegion.createRegion(mtl::MemManager::getHandleMEM2(), 0x20000, "CCol6Hint", 0);
         CLayoutRegionScope host(&mMemRegion);
 
-        void* data = mFileHandle->getData();
+        u8* data = mFileHandle->getData();
         mtl::MemManager::setMemInitFlag(false);
 
         mArcAccessor = CLibLayout::createArcResourceAccessor();
@@ -867,7 +867,7 @@ bool CCol6System::OnFileEvent(CEventFile* event) {
         mMemRegion.createRegion(mtl::MemManager::getHandleMEM2(), 0x20000, "CCol6System", 0);
         CLayoutRegionScope host(&mMemRegion);
 
-        void* data = mFileHandle->getData();
+        u8* data = mFileHandle->getData();
         mtl::MemManager::setMemInitFlag(false);
 
         mArcAccessor = CLibLayout::createArcResourceAccessor();

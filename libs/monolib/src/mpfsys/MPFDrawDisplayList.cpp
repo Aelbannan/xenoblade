@@ -247,7 +247,7 @@ bool MPFDrawDisplayList::testDrawEntry(const MPFDrawEntry* entry) {
             f32 scale = 1.0f / (dist0 + dist1);
             nw4r::math::VEC3Scale((nw4r::math::VEC3*)&crossColor[crossings], color0, 1.0f - dist0 * scale);
             nw4r::math::VEC3Scale(part, color1, 1.0f - dist1 * scale);
-            nw4r::math::VEC3Add(crossColor[crossings], crossColor[crossings], part);
+            nw4r::math::VEC3Add((nw4r::math::VEC3*)&crossColor[crossings], (const nw4r::math::VEC3*)&crossColor[crossings], part);
             crossZ[crossings] = dist0 * scale * (v1->z - v0->z) + v0->z;
             crossings++;
         }
@@ -273,7 +273,7 @@ bool MPFDrawDisplayList::testDrawEntry(const MPFDrawEntry* entry) {
             f32 scale = 1.0f / (dist1 + dist2);
             nw4r::math::VEC3Scale((nw4r::math::VEC3*)&crossColor[crossings], color1, 1.0f - dist1 * scale);
             nw4r::math::VEC3Scale(part, color2, 1.0f - dist2 * scale);
-            nw4r::math::VEC3Add(crossColor[crossings], crossColor[crossings], part);
+            nw4r::math::VEC3Add((nw4r::math::VEC3*)&crossColor[crossings], (const nw4r::math::VEC3*)&crossColor[crossings], part);
             crossZ[crossings] = dist1 * scale * (v2->z - v1->z) + v1->z;
             crossings++;
         }
@@ -299,7 +299,7 @@ bool MPFDrawDisplayList::testDrawEntry(const MPFDrawEntry* entry) {
             f32 scale = 1.0f / (dist2 + dist0);
             nw4r::math::VEC3Scale((nw4r::math::VEC3*)&crossColor[crossings], color2, 1.0f - dist2 * scale);
             nw4r::math::VEC3Scale(part, color0, 1.0f - dist0 * scale);
-            nw4r::math::VEC3Add(crossColor[crossings], crossColor[crossings], part);
+            nw4r::math::VEC3Add((nw4r::math::VEC3*)&crossColor[crossings], (const nw4r::math::VEC3*)&crossColor[crossings], part);
             crossZ[crossings] = dist2 * scale * (v0->z - v2->z) + v2->z;
             crossings++;
         }
@@ -1306,13 +1306,13 @@ void MPFDrawDisplayList::writeDispList(MPFDispEntry* entries, s32* counter, s32 
                 if (seed & 1) {
                     nw4r::math::VEC3Add(entry->nextPosition[3], probe->pos, corners[0]);
                     nw4r::math::VEC3Add(entry->nextPosition[0], probe->pos, corners[1]);
-                    nw4r::math::VEC3Add(entry->nextPosition[2], probe->pos, corners[variant]);
-                    nw4r::math::VEC3Add(entry->nextPosition[1], probe->pos, corners[variant + 1]);
+                    nw4r::math::VEC3Add(entry->nextPosition[2], probe->pos, (const nw4r::math::VEC3*)&corners[variant]);
+                    nw4r::math::VEC3Add(entry->nextPosition[1], probe->pos, (const nw4r::math::VEC3*)&corners[variant + 1]);
                 } else {
                     nw4r::math::VEC3Add(entry->nextPosition[0], probe->pos, corners[0]);
                     nw4r::math::VEC3Add(entry->nextPosition[3], probe->pos, corners[1]);
-                    nw4r::math::VEC3Add(entry->nextPosition[1], probe->pos, corners[variant]);
-                    nw4r::math::VEC3Add(entry->nextPosition[2], probe->pos, corners[variant + 1]);
+                    nw4r::math::VEC3Add(entry->nextPosition[1], probe->pos, (const nw4r::math::VEC3*)&corners[variant]);
+                    nw4r::math::VEC3Add(entry->nextPosition[2], probe->pos, (const nw4r::math::VEC3*)&corners[variant + 1]);
                 }
                 entry->nextPosition += 4;
                 entry->nextColor->r = color.r;

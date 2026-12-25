@@ -483,7 +483,7 @@ bool CPlayAwardList::OnFileEvent(CEventFile* event) {
         CLayoutRegionScope regionGuard(&mMemRegion);
 
         // Detach the loaded file buffer and hand it to the layout accessor.
-        u8* fileData = (u8*)mArcFile->getData();
+        u8* fileData = mArcFile->getData();
         mtl::MemManager::setMemInitFlag(false);
 
         mTagProcessor = new (CLibLayout::getAllocHandle()) CTagProcessor();
@@ -534,7 +534,7 @@ bool CPlayAwardList::OnFileEvent(CEventFile* event) {
     }
     if (mBdatFile == event->mFileHandle) {
         // Common archive finished: detach its buffer into the BDAT tables.
-        u8* fileData2 = (u8*)mBdatFile->getData();
+        u8* fileData2 = mBdatFile->getData();
         CBdat::setBdatEntry(2, fileData2);
         sPlayAwardBdat = CBdat::getInstance()->getFP("MNU_playaward");
         mBdatFile = 0;

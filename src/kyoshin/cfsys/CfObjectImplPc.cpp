@@ -1485,7 +1485,7 @@ int cf::CfObjectImplPc::battleActorRecount()
     return 0;
 }
 
-void cf::CfObjectImplPc::forwardVf0C(int a, u32 b, int c, u16 d, u8 e)
+void cf::CfObjectImplPc::createPcEffect(int a, u32 b, int c, u16 d, u8 e)
 {
     if (mPcEffect != 0) {
         mPcEffect->createEffect(a, c, d, e);

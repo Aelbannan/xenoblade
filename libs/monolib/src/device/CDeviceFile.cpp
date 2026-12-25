@@ -405,7 +405,7 @@ CEventFile::CEventFile(CBM cbm, CFileHandle* handle) {
 }
 
 u8* CEventFile::getFileDataPtr() {
-    return static_cast<u8*>(mFileHandle->getData());
+    return mFileHandle->getData();
 }
 
 // Not used.

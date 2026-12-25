@@ -542,7 +542,7 @@ bool CMMClock::OnFileEvent(CEventFile* pEventFile) {
         mScratchHeap.createRegion(mtl::MemManager::getHandleMEM2(), 0x4000,
                             "CMMClock", 0);
         CLayoutRegionScope guard(&mScratchHeap);
-        u8* data = (u8*)mFileHandle->getData();
+        u8* data = mFileHandle->getData();
         mAccessor = CLibLayout::createArcResourceAccessor();
         mAccessor->Attach(data, "arc");
         buildLayout(&mLayout, mAccessor, "mf70_cf30_clock00.brlyt");
@@ -697,7 +697,7 @@ void CMMTex::RequestMapImage() {
 
 bool CMMTex::OnFileEvent(CEventFile* pEventFile) {
     if (mFileHandle == pEventFile->mFileHandle) {
-        mData = static_cast<TPLPalette*>(mFileHandle->getData());
+        mData = reinterpret_cast<TPLPalette*>(mFileHandle->getData());
         mReady = 1;
         mFileHandle = 0;
         return true;
@@ -859,7 +859,7 @@ bool CMiniMap::OnFileEvent(CEventFile* pEventFile) {
     if (mFileHandle == pEventFile->mFileHandle) {
         if (pEventFile->mResult == CBM_DONE) {
         CLayoutRegionScope guard(&m824);
-        void* data = mFileHandle->getData();
+        u8* data = mFileHandle->getData();
         mAccessor = CLibLayout::createArcResourceAccessor();
         mAccessor->Attach(data, "arc");
 

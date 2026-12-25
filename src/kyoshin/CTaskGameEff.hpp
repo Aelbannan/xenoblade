@@ -50,7 +50,7 @@ public:
 
     /* 0x54 IScnRenderPair, 0x58 IScnRender */
     /* 0x5C */ CScn* mScene;
-    /* 0x60 */ u32 mMemAlloc;
+    /* 0x60 */ void* mMemAlloc; // pools of the effect system
     /* 0x64 */ u8 mActive;
     /* 0x68 */ u32 mFlags; // 2 = effects stand still (setEnabled)
     /* 0x6C */ f32 mSpeed; // 1 = normal

@@ -1274,7 +1274,7 @@ bool CCollepedia::OnFileEvent(CEventFile* pEventFile) {
         mMemRegion.createRegion(mtl::MemManager::getHandleMEM2(), 0x18000, "CCollepedia", 0);
         CLayoutRegionScope regionGuard(&mMemRegion);
 
-        void* fileData = mArcFile->getData();
+        u8* fileData = mArcFile->getData();
         mtl::MemManager::setMemInitFlag(false);
 
         mTagProcessor = new (CLibLayout::getAllocHandle()) CTagProcessor();
@@ -1333,7 +1333,7 @@ bool CCollepedia::OnFileEvent(CEventFile* pEventFile) {
         mIconMemRegion.createRegion(mtl::MemManager::getHandleMEM2(), 0x100, "CCollepediaTex", 0);
         CLayoutRegionScope regionGuard(&mIconMemRegion);
 
-        void* fileData = mIconArcFile->getData();
+        u8* fileData = mIconArcFile->getData();
         mtl::MemManager::setMemInitFlag(false);
 
         mIconArcResAcc = CLibLayout::createArcResourceAccessor();

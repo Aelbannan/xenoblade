@@ -317,7 +317,7 @@ bool CSortMenu::OnFileEvent(CEventFile* pEventFile) {
         mMemRegion.createRegion(mtl::MemManager::getHandleMEM2(), 0x2000, "CSortMenu", 1);
         CLayoutRegionScope region = CLayoutRegionScope(&mMemRegion);
 
-        void* fileData = mFileHandle->getData();
+        u8* fileData = mFileHandle->getData();
 
         mtl::MemManager::setMemInitFlag(false);
         mArcResAcc = CLibLayout::createArcResourceAccessor();

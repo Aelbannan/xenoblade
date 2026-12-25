@@ -122,14 +122,14 @@ int CREvtModelMap::reset()
             mFileData1 = 0;
         }
     }
-    void* p2 = mFileData2;
+    u8* p2 = mFileData2;
     if (p2) {
         if (p2) {
             mtl::MemManager::deallocate(p2);
             mFileData2 = 0;
         }
     }
-    void* p3 = mFileData3;
+    u8* p3 = mFileData3;
     if (p3) {
         if (p3) {
             mtl::MemManager::deallocate(p3);
@@ -421,7 +421,7 @@ bool CREvtModelMap::OnFileEvent(CEventFile* pEvent)
 {
     if (pEvent->mFileHandle == mFileHandle1) {
         if (pEvent->mResult == CBM_DONE) {
-            mFileData1 = static_cast<nw4r::g3d::ResFileData*>(mFileHandle1->getData());
+            mFileData1 = reinterpret_cast<nw4r::g3d::ResFileData*>(mFileHandle1->getData());
         } else {
             mFlags |= 4;
         }

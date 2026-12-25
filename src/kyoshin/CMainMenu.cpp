@@ -256,7 +256,7 @@ bool CMainMenu::OnFileEvent(CEventFile* pEventFile) {
             mtl::MemManager::getHandleMEM2(), 0xCC00, "CMainMenu", 0);
         CLayoutRegionScope memHost(&mMemRegion);
 
-        u8* fileData = static_cast<u8*>(mArcFile->getData());
+        u8* fileData = mArcFile->getData();
         mtl::MemManager::setMemInitFlag(false);
 
             mArcResAcc = CLibLayout::createArcResourceAccessor();

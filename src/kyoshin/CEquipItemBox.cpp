@@ -410,23 +410,23 @@ void CEquipItemGrid::sortEIBGridByPage() {
             sortEIBByNameMode(1);
             break;
         case 1:
-            sortEIBFlagAsc(); sortEIBByVf30(); sortEIBByProg();
+            sortEIBFlagAsc(); sortEIBBySlotNum(); sortEIBByProg();
             sortEIBByNameMode(1);
             break;
         case 2:
-            sortEIBFlagAsc(); sortEIBByVf30(); sortEIBByProg();
+            sortEIBFlagAsc(); sortEIBBySlotNum(); sortEIBByProg();
             sortEIBByAttLev(); sortEIBByNameMode(1);
             break;
         case 3:
-            sortEIBFlagAsc(); sortEIBByVf30(); sortEIBByProg();
+            sortEIBFlagAsc(); sortEIBBySlotNum(); sortEIBByProg();
             sortEIBByGrdRate(); sortEIBByNameMode(1);
             break;
         case 4:
-            sortEIBByProg(); sortEIBByVf30(); sortEIBFlagDesc();
+            sortEIBByProg(); sortEIBBySlotNum(); sortEIBFlagDesc();
             sortEIBByNameMode(1);
             break;
         case 5:
-            sortEIBByProg(); sortEIBByVf30(); sortEIBFlagAsc();
+            sortEIBByProg(); sortEIBBySlotNum(); sortEIBFlagAsc();
             sortEIBByNameMode(1);
             break;
         case 6:
@@ -443,36 +443,36 @@ void CEquipItemGrid::sortEIBGridByPage() {
         switch (page) {
         case 1:
             sortEIBByArmType(1); sortEIBByArmType(2); sortEIBByArmType(3);
-            sortEIBFlagAsc(); sortEIBByVf30(); sortEIBByArmPhy();
+            sortEIBFlagAsc(); sortEIBBySlotNum(); sortEIBByArmPhy();
             break;
         case 2:
             sortEIBByArmType(1); sortEIBByArmType(2); sortEIBByArmType(3);
-            sortEIBFlagAsc(); sortEIBByVf30(); sortEIBByArmEth();
+            sortEIBFlagAsc(); sortEIBBySlotNum(); sortEIBByArmEth();
             break;
         case 3:
-            sortEIBFlagAsc(); sortEIBByVf30(); sortEIBByArmPhy();
+            sortEIBFlagAsc(); sortEIBBySlotNum(); sortEIBByArmPhy();
             sortEIBByArmType(3); sortEIBByArmType(2); sortEIBByArmType(1);
             break;
         case 4:
-            sortEIBFlagAsc(); sortEIBByVf30(); sortEIBByArmPhy();
+            sortEIBFlagAsc(); sortEIBBySlotNum(); sortEIBByArmPhy();
             sortEIBByArmType(3); sortEIBByArmType(1); sortEIBByArmType(2);
             break;
         case 5:
-            sortEIBFlagAsc(); sortEIBByVf30(); sortEIBByArmPhy();
+            sortEIBFlagAsc(); sortEIBBySlotNum(); sortEIBByArmPhy();
             sortEIBByArmType(2); sortEIBByArmType(1); sortEIBByArmType(3);
             break;
         case 6:
             sortEIBByArmType(1); sortEIBByArmType(2); sortEIBByArmType(3);
-            sortEIBByArmPhy(); sortEIBFlagAsc(); sortEIBByVf30();
+            sortEIBByArmPhy(); sortEIBFlagAsc(); sortEIBBySlotNum();
             sortEIBByEvaRate();
             break;
         case 7:
             sortEIBByArmType(1); sortEIBByArmType(2); sortEIBByArmType(3);
-            sortEIBByArmPhy(); sortEIBByVf30(); sortEIBFlagDesc();
+            sortEIBByArmPhy(); sortEIBBySlotNum(); sortEIBFlagDesc();
             break;
         case 8:
             sortEIBByArmType(1); sortEIBByArmType(2); sortEIBByArmType(3);
-            sortEIBByArmPhy(); sortEIBByVf30(); sortEIBFlagAsc();
+            sortEIBByArmPhy(); sortEIBBySlotNum(); sortEIBFlagAsc();
             break;
         case 9:
             sortEIBByCount();
@@ -485,48 +485,48 @@ void CEquipItemGrid::sortEIBGridByPage() {
             sortEIBByFlags();
             break;
         case 1:
-            sortEIBByVf90(); sortEIBGridByCat(cat); sortEIBByVf08();
+            sortEIBBySkillValue(); sortEIBGridByCat(cat); sortEIBByRank();
             break;
         case 2:
-            sortEIBGridByCat(cat); sortEIBByVf90(); sortEIBByVf08();
+            sortEIBGridByCat(cat); sortEIBBySkillValue(); sortEIBByRank();
             sortEIBBySkillAttach(2); sortEIBBySkillAttach(0); sortEIBBySkillAttach(1);
             break;
         case 3:
-            sortEIBGridByCat(cat); sortEIBByVf90(); sortEIBByVf08();
+            sortEIBGridByCat(cat); sortEIBBySkillValue(); sortEIBByRank();
             sortEIBBySkillAttach(1); sortEIBBySkillAttach(0); sortEIBBySkillAttach(2);
             break;
         case 4:
-            sortEIBGridByCat(cat); sortEIBByVf90(); sortEIBByVf08();
+            sortEIBGridByCat(cat); sortEIBBySkillValue(); sortEIBByRank();
             sortEIBBySkillAttach(2); sortEIBBySkillAttach(1); sortEIBBySkillAttach(0);
             break;
         case 5:
             sortEIBBySkillAttach(2); sortEIBBySkillAttach(1); sortEIBBySkillAttach(0);
-            sortEIBByVf90(); sortEIBByVf08(); sortEIBGridByCat(cat);
+            sortEIBBySkillValue(); sortEIBByRank(); sortEIBGridByCat(cat);
             sortEIBBySkillCategory(1);
             break;
         case 6:
             sortEIBBySkillAttach(2); sortEIBBySkillAttach(1); sortEIBBySkillAttach(0);
-            sortEIBByVf90(); sortEIBByVf08(); sortEIBGridByCat(cat);
+            sortEIBBySkillValue(); sortEIBByRank(); sortEIBGridByCat(cat);
             sortEIBBySkillCategory(2);
             break;
         case 7:
             sortEIBBySkillAttach(2); sortEIBBySkillAttach(1); sortEIBBySkillAttach(0);
-            sortEIBByVf90(); sortEIBByVf08(); sortEIBGridByCat(cat);
+            sortEIBBySkillValue(); sortEIBByRank(); sortEIBGridByCat(cat);
             sortEIBBySkillCategory(3);
             break;
         case 8:
             sortEIBBySkillAttach(2); sortEIBBySkillAttach(1); sortEIBBySkillAttach(0);
-            sortEIBByVf90(); sortEIBByVf08(); sortEIBGridByCat(cat);
+            sortEIBBySkillValue(); sortEIBByRank(); sortEIBGridByCat(cat);
             sortEIBBySkillCategory(4);
             break;
         case 9:
             sortEIBBySkillAttach(2); sortEIBBySkillAttach(1); sortEIBBySkillAttach(0);
-            sortEIBByVf90(); sortEIBByVf08(); sortEIBGridByCat(cat);
+            sortEIBBySkillValue(); sortEIBByRank(); sortEIBGridByCat(cat);
             sortEIBBySkillCategory(5);
             break;
         case 10:
             sortEIBBySkillAttach(2); sortEIBBySkillAttach(1); sortEIBBySkillAttach(0);
-            sortEIBByVf90(); sortEIBByVf08(); sortEIBGridByCat(cat);
+            sortEIBBySkillValue(); sortEIBByRank(); sortEIBGridByCat(cat);
             sortEIBBySkillCategory(6);
             break;
         case 11:
@@ -684,7 +684,7 @@ void CEquipItemGrid::sortEIBByCount() {
 }
 
 // Highest rank first.
-void CEquipItemGrid::sortEIBByVf08() {
+void CEquipItemGrid::sortEIBByRank() {
     for (u16 i = 0; i < count - 1; i++) {
         int swapped = 0;
         for (u16 j = 0; j < count - 1 - i; j++) {
@@ -771,7 +771,7 @@ void CEquipItemGrid::sortEIBByProg() {
 }
 
 // Most crystal slots first.
-void CEquipItemGrid::sortEIBByVf30() {
+void CEquipItemGrid::sortEIBBySlotNum() {
     for (u16 i = 0; i < count - 1; i++) {
         int swapped = 0;
         for (u16 j = 0; j < count - 1 - i; j++) {
@@ -995,7 +995,7 @@ void CEquipItemGrid::sortEIBByEvaRate() {
 }
 
 // Highest skill value first.
-void CEquipItemGrid::sortEIBByVf90() {
+void CEquipItemGrid::sortEIBBySkillValue() {
     for (u16 i = 0; i < count - 1; i++) {
         int swapped = 0;
         for (u16 j = 0; j < count - 1 - i; j++) {
@@ -3382,7 +3382,7 @@ bool CEquipItemBox::OnFileEvent(CEventFile* ev) {
     if (mArcFile == h) {
         mMemRegion.createRegion(mtl::MemManager::getHandleMEM2(), 0x20000, "CEquipItemBox", 1);
         CLayoutRegionScope host(&mMemRegion);
-        void* buf = mArcFile->getData();
+        u8* buf = mArcFile->getData();
         mtl::MemManager::setMemInitFlag(false);
         mArcResAcc = CLibLayout::createArcResourceAccessor();
         mArcResAcc->Attach(buf, "arc");
@@ -3485,7 +3485,7 @@ bool CEquipItemBox::OnFileEvent(CEventFile* ev) {
     if (mIconFile == h) {
         mIconMemRegion.createRegion(mtl::MemManager::getHandleMEM2(), 0x100, "CEquipItemBoxTex", 1);
         CLayoutRegionScope host(&mIconMemRegion);
-        void* buf2 = mIconFile->getData();
+        u8* buf2 = mIconFile->getData();
         mtl::MemManager::setMemInitFlag(false);
         mIconArcResAcc = CLibLayout::createArcResourceAccessor();
         mIconArcResAcc->Attach(buf2, "arc");
@@ -3495,7 +3495,7 @@ bool CEquipItemBox::OnFileEvent(CEventFile* ev) {
         return 1;
     }
     if (mMesBdatFile == h) {
-        void* buf3 = mMesBdatFile->getData();
+        u8* buf3 = mMesBdatFile->getData();
         CBdat::getInstance();  // result not used
         if (CBdat::getFP("MNU_skill") == 0) {
             CBdat::setBdatEntry(5, buf3);

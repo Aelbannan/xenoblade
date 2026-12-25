@@ -43,8 +43,8 @@ u32 EffSys_GetConstBase() { return 0x2FDA00; }
 
 // Starts the effect system: the pools at `memAlloc`, the fast casts, the sine table, the random
 // numbers and the effect heap.
-void EffectRoot::startup(u32 memAlloc, u32 size) {
-    u32 p = memAlloc;
+void EffectRoot::startup(void* memAlloc, u32 size) {
+    u32 p = (u32)memAlloc;
     p = SchedRes_AllocEntries(p, 0x80);
     p = SchedItem_AllocPool(p, 0x200);
     p = SchedFx_AllocPool(p, 0x200);

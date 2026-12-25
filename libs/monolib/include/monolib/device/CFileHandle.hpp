@@ -54,10 +54,11 @@ public:
     bool checkExistRsrc(CBM cbm);
     void* getRsrc() const;
 
-    inline void* getData(){
-        void* r31 = mData;
+    // Hands out the file buffer; from here on it belongs to the caller.
+    inline u8* getData(){
+        u8* data = mData;
         mData = nullptr;
-        return r31;
+        return data;
     }
 
     // Names the pack archive that holds the file, if there is one.

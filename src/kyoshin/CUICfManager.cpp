@@ -603,7 +603,7 @@ void CUICfManager::MoveIdle() {}
 // The layout archive has arrived: attaches it and builds the three fonts.
 bool CUICfManager::OnFileEvent(CEventFile* evt) {
     if (mFileHandle == evt->mFileHandle) {
-        u8* fileData = static_cast<u8*>(mFileHandle->getData());
+        u8* fileData = mFileHandle->getData();
         mArcResourceAccessor = CLibLayout::createArcResourceAccessor();
         mArcResourceAccessor->Attach(fileData, "arc");
         u32 size1;

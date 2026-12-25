@@ -105,11 +105,11 @@ public:
     void sortEIBGridByCat(u32 cat);
     void sortEIBByFlags();
     void sortEIBByCount();
-    void sortEIBByVf08();
+    void sortEIBByRank();
     void sortEIBBySkillCategory(int param);
     void sortEIBBySkillAttach(int param);
     void sortEIBByProg();
-    void sortEIBByVf30();
+    void sortEIBBySlotNum();
     void sortEIBFlagAsc();
     void sortEIBFlagDesc();
     void sortEIBByNameMode(u32 mode);
@@ -119,7 +119,7 @@ public:
     void sortEIBByArmEth();
     void sortEIBByArmType(int key);
     void sortEIBByEvaRate();
-    void sortEIBByVf90();
+    void sortEIBBySkillValue();
     void rebuildEIBGridPage(u8 v, u8 b, u8 hi);
     u8 countEIBPages();
 

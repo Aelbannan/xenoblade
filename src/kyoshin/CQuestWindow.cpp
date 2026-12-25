@@ -239,7 +239,7 @@ bool CQuestWindow::OnFileEvent(CEventFile* event) {
         mMemRegion.createRegion(mem2, 0x10000, "CQuestWindow", 0);
         CLayoutRegionScope guard(&mMemRegion);
 
-        u8* fileData = (u8*)mpWindowArcFile->getData();
+        u8* fileData = mpWindowArcFile->getData();
         mtl::MemManager::setMemInitFlag(false);
         mpTagProcessor = new (CLibLayout::getAllocHandle()) CTagProcessor();
         mpArcAccessor = CLibLayout::createArcResourceAccessor();
@@ -287,7 +287,7 @@ bool CQuestWindow::OnFileEvent(CEventFile* event) {
         return true;
     }
     if (mpCommonArcFile == evt) {
-        u8* fileData = (u8*)mpCommonArcFile->getData();
+        u8* fileData = mpCommonArcFile->getData();
         CBdat::setBdatEntry(2, fileData);
         mQuestFileDataPtr =
             CBdat::getInstance()->getFP(gQuestBdatTableNames[getQuestMapId(mQuestId)]);

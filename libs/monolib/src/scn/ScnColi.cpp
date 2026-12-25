@@ -48,18 +48,18 @@ s32 ScnColi_MoveOnGround(ml::CVec3* pos, const ml::CVec3* move, u32 exclude, u32
         // Faces: along their normal.
         for (s32 i = 0; i < sColiHitCount; i++) {
             if ((1 << i) & sColiEdgeHitMask) continue;
-            nw4r::math::VEC3Sub(diff, center, sColiHitList[i].pos);
+            nw4r::math::VEC3Sub(diff, center, (const nw4r::math::VEC3*)&sColiHitList[i].pos);
             f32 distSq = ml::CVec3::dot(diff, diff);
             if (distSq <= radiusSq) {
                 f32 dist = nw4r::math::FSqrt(distSq);
                 if (alongNormal) {
-                    nw4r::math::VEC3Scale(diff, sColiHitList[i].normal, radius - dist);
+                    nw4r::math::VEC3Scale(diff, (const nw4r::math::VEC3*)&sColiHitList[i].normal, radius - dist);
                     center += diff;
                 } else if (walkableY < sColiHitList[i].normal.y) {
                     center.y += diff.y * (1.0f / dist) * (radius - dist);
                 } else {
                     sScnColiWasPushed = 1;
-                    nw4r::math::VEC3Scale(diff, sColiHitList[i].normal, radius - dist);
+                    nw4r::math::VEC3Scale(diff, (const nw4r::math::VEC3*)&sColiHitList[i].normal, radius - dist);
                     center += diff;
                     if (sColiHitList[i].normal.y < 0.0f) alongNormal = 1;
                 }
@@ -73,7 +73,7 @@ s32 ScnColi_MoveOnGround(ml::CVec3* pos, const ml::CVec3* move, u32 exclude, u32
             for (s32 i = 0; i < sColiHitCount; i++) {
                 if (!((1 << i) & sColiEdgeHitMask)) continue;
                 if (center.y > sColiHitList[i].pos.y) {
-                    nw4r::math::VEC3Sub(diff, center, sColiHitList[i].pos);
+                    nw4r::math::VEC3Sub(diff, center, (const nw4r::math::VEC3*)&sColiHitList[i].pos);
                     f32 distSq = ml::CVec3::dot(diff, diff);
                     if (distSq <= radiusSq) {
                         f32 dist = nw4r::math::FSqrt(distSq);

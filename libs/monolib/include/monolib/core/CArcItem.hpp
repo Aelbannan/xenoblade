@@ -19,6 +19,6 @@ public:
     int mLoadState; // 0 loading, 2 loaded or failed
     u8 mFileReadFailed;
     const char* mFilePath;
-    void* mFileBuffer; //loaded file buffer (written from CFileHandle::getData() void*)
+    u8* mFileBuffer; //loaded file buffer
     ARCHandle mArcHandle; //0x3C
 };

@@ -48,7 +48,7 @@ public:
         //0x0: vtable
         StaticArcFileData* mFileData; //0x4
         CFileHandle* mFileHandle; //0x8
-        void* mData; //0xC (written from CFileHandle::getData() void*)
+        void* mData; //0xC (from CFileHandle::getData() or a pack file)
         u32 mLength; //0x10
         bool mIsPackData; // 0x14 mData belongs to a pack file
     };

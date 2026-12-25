@@ -481,7 +481,7 @@ LodCommand* LOD::LODObjectDraw::drawLodBillNorm(LodCommand* cmd) {
         pos.set(r->mPos.x, r->mPos.y, r->mPos.z);
         if (r->mViewOffset) {
             // Move the quad towards the viewer.
-            nw4r::math::VEC3Sub(offset, viewPos[r->mMtxIndex], pos);
+            nw4r::math::VEC3Sub(offset, (const nw4r::math::VEC3*)&viewPos[r->mMtxIndex], pos);
             offset.normalizeSub();
             nw4r::math::VEC3Scale(offset, offset, r->mViewOffset);
             nw4r::math::VEC3Add(pos, pos, offset);
@@ -564,7 +564,7 @@ LodCommand* LOD::LODObjectDraw::drawLodBillView48(LodCommand* cmd) {
         pos.set(r->mPos.x, r->mPos.y, r->mPos.z);
         if (r->mViewOffset) {
             // Move the quad towards the viewer.
-            nw4r::math::VEC3Sub(offset, viewPos[r->mMtxIndex], pos);
+            nw4r::math::VEC3Sub(offset, (const nw4r::math::VEC3*)&viewPos[r->mMtxIndex], pos);
             offset.normalizeSub();
             nw4r::math::VEC3Scale(offset, offset, r->mViewOffset);
             nw4r::math::VEC3Add(pos, pos, offset);

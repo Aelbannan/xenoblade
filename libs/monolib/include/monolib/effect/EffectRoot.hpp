@@ -39,7 +39,7 @@ struct EffectRoot {
     // Effect-system lifecycle on the singleton (CEffectObj.cpp), driven by
     // CTaskGameEff: startup/scene bind/teardown, the per-frame update and the
     // render passes.
-    void startup(u32 memAlloc, u32 size);
+    void startup(void* memAlloc, u32 size);
     void initScene(CScn* scene, u32 noScene);
     void driveRandom(f32 time);
     void stepSchedules();

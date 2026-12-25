@@ -1204,7 +1204,7 @@ bool CEquipChange::OnFileEvent(CEventFile* file) {
         mMemRegion.createRegion(memHandle,
                                                  0xE000, "CEquipChange", 1);
         CLayoutRegionScope host(&mMemRegion);
-        void* data = mArcFile->getData();
+        u8* data = mArcFile->getData();
         mtl::MemManager::setMemInitFlag(false);
         mArcResAcc = CLibLayout::createArcResourceAccessor();
         mArcResAcc->Attach(data, "arc");
@@ -1263,7 +1263,7 @@ bool CEquipChange::OnFileEvent(CEventFile* file) {
         mIconMemRegion.createRegion(memHandle,
                                                  0x100, "CEquipChangeTex", 1);
         CLayoutRegionScope host(&mIconMemRegion);
-        void* data = mIconFile->getData();
+        u8* data = mIconFile->getData();
         mtl::MemManager::setMemInitFlag(false);
         nw4r::lyt::ArcResourceAccessor* acc = CLibLayout::createArcResourceAccessor();
         mIconArcResAcc = acc;

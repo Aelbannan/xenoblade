@@ -160,14 +160,14 @@ public:
     void SortByCellFlags();
     void SortByArtsBookDesc();
     void SortByArtsBookAsc();
-    void SortByItemVf08();
-    void SortByItemVf30();
+    void SortByRankDesc();
+    void SortBySlotNumDesc();
     void SortByEquipAsc();
     void SortByEquipDesc();
     void SortByCapKeyAsc();
     void SortByCapKey2Asc();
     void SortByCapKeyDesc();
-    void SortByItemVf90();
+    void SortBySkillValueDesc();
 
     CItemBoxGridEntry entries[0x400]; // +0x0000
     u16 mCount;                                         // +0x2800 entries in use
@@ -277,7 +277,7 @@ public:
     CFileHandle* mIconFile;                             // +0x2C menu/jp/tpl/ItemIcon.arc
     CFileHandle* mItemBdatFile;                         // +0x30 common/jp/bdat_menu_item.bin
     CFileHandle* mMesBdatFile;                          // +0x34 common/jp/bdat_menu_mes.bin
-    void* mMesBdat;                                     // +0x38 contents of mMesBdatFile, owned
+    u8* mMesBdat;                                       // +0x38 contents of mMesBdatFile, owned
     nw4r::lyt::ArcResourceAccessor* mArcResAcc; // +0x3C
     nw4r::lyt::ArcResourceAccessor* mIconArcResAcc; // +0x40
     nw4r::lyt::Layout* mpLayout;          // +0x44

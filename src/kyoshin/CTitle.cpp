@@ -529,7 +529,7 @@ bool CTitle::OnFileEvent(CEventFile* pEventFile) {
         mMemRegion.createRegion(mtl::MemManager::getHandleMEM2(), 0x10000,
                                 "CTitle", 1);
         CLayoutRegionScope regionGuard(&mMemRegion);
-        void* fileData = mArcFile->getData();
+        u8* fileData = mArcFile->getData();
         mtl::MemManager::setMemInitFlag(false);
         mArcResAcc = CLibLayout::createArcResourceAccessor();
         mArcResAcc->Attach(fileData, "arc");

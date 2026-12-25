@@ -444,7 +444,7 @@ bool CSkipTimer::OnFileEvent(CEventFile* pEventFile) {
     if (mFileHandle == pEventFile->mFileHandle) {
         mMemRegion.createRegion(mtl::MemManager::getHandleMEM2(), 0x10000, "CSkipTimer", 0);
         CLayoutRegionScope memHost(&mMemRegion);
-        void* fileData = mFileHandle->getData();
+        u8* fileData = mFileHandle->getData();
         mtl::MemManager::setMemInitFlag(false);
         mAccessor = CLibLayout::createArcResourceAccessor();
         mAccessor->Attach(fileData, "arc");

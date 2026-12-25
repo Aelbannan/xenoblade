@@ -170,7 +170,7 @@ bool CScrollBar::OnFileEvent(CEventFile* pEventFile) {
         u32 mem2 = mtl::MemManager::getHandleMEM2();
         mMemRegion.createRegion(mem2, 0x3000, "CScrollBar", 1);
         CLayoutRegionScope sp8 = CLayoutRegionScope(&mMemRegion);
-        void* data = mFileHandle->getData();
+        u8* data = mFileHandle->getData();
         mtl::MemManager::setMemInitFlag(0);
         mAccessor = CLibLayout::createArcResourceAccessor();
         mAccessor->Attach(data, "arc");

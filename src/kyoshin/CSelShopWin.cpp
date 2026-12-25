@@ -123,7 +123,7 @@ bool CSelShopWin::OnFileEvent(CEventFile* pEventFile) {
         mtl::ALLOC_HANDLE handle = mtl::MemManager::getHandleMEM2();
         mMemRegion.createRegion(handle, 0x8000, "CSelShopWin", 0);
         CLayoutRegionScope sp8(&mMemRegion);
-        u8* archive = static_cast<u8*>(mFileHandle->getData());
+        u8* archive = mFileHandle->getData();
         mtl::MemManager::setMemInitFlag(false);
         mAccessor = CLibLayout::createArcResourceAccessor();
         mAccessor->Attach(archive, "arc");

@@ -415,7 +415,7 @@ void cf::CfObjectPc::startEffect(int a, u32 b, int c, u16 d, u8 e) {
     } else {
         cf::CfObjectImplPc* impl = static_cast<cf::CfObjectImplPc*>(mImpl);
         if (impl != NULL) {
-            impl->forwardVf0C(a, b, c, d, e);
+            impl->createPcEffect(a, b, c, d, e);
         }
     }
 }

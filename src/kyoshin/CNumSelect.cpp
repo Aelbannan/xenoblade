@@ -201,7 +201,7 @@ bool CNumSelect::OnFileEvent(CEventFile* evt) {
     if (mFileHandle == evt->mFileHandle) {
         mMemRegion.createRegion(mtl::MemManager::getHandleMEM2(), 0x8000, "CNumSelect", 0);
         CLayoutRegionScope host(&mMemRegion);
-        void* data = mFileHandle->getData();
+        u8* data = mFileHandle->getData();
         mtl::MemManager::setMemInitFlag(false);
 
         mArcResAcc = CLibLayout::createArcResourceAccessor();

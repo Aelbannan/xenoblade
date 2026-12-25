@@ -2184,7 +2184,7 @@ bool CMCCrystalBox::OnFileEvent(CEventFile* event) {
             mtl::MemManager::getHandleMEM2(), 0x40000,
             "CMCCrystalBox", 0);
         CLayoutRegionScope host(&mMemRegion1);
-        void* data = mFileHandle0->getData();
+        u8* data = mFileHandle0->getData();
         mtl::MemManager::setMemInitFlag(0);
         mArcAcc0 = CLibLayout::createArcResourceAccessor();
         mArcAcc0->Attach(data, "arc");
@@ -2340,7 +2340,7 @@ bool CMCCrystalBox::OnFileEvent(CEventFile* event) {
             mtl::MemManager::getHandleMEM2(), 0x100,
             "CMCCrystalBoxTex", 0);
         CLayoutRegionScope host2(&mMemRegion2);
-        void* data2 = mFileHandle1->getData();
+        u8* data2 = mFileHandle1->getData();
         mtl::MemManager::setMemInitFlag(0);
         mArcAcc1 = CLibLayout::createArcResourceAccessor();
         mArcAcc1->Attach(data2, "arc");
@@ -2350,7 +2350,7 @@ bool CMCCrystalBox::OnFileEvent(CEventFile* event) {
         return true;
     }
     if (mFileHandle2 == evt) {
-        void* data3 = mFileHandle2->getData();
+        u8* data3 = mFileHandle2->getData();
         if (CBdat::getInstance()->getFP("MNU_item_mes_a") == 0) {
             CBdat::setBdatEntry(2, data3);
         }

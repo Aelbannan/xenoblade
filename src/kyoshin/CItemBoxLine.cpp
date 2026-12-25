@@ -2154,7 +2154,7 @@ bool CItemBoxLine::OnFileEvent(CEventFile* evt) {
         mMemRegion.createRegion(
             mtl::MemManager::getHandleMEM2(), 0x18000, "CItemBoxLine", 0);
         CLayoutRegionScope host(&mMemRegion);
-        void* data = mArcFile->getData();
+        u8* data = mArcFile->getData();
         mtl::MemManager::setMemInitFlag(false);
         mTagProcessor = new (CLibLayout::getAllocHandle()) CTagProcessor();
         nw4r::lyt::ArcResourceAccessor* acc =
@@ -2298,7 +2298,7 @@ bool CItemBoxLine::OnFileEvent(CEventFile* evt) {
         mIconMemRegion.createRegion(
             mtl::MemManager::getHandleMEM2(), 0x100, "CItemBoxLineTex", 0);
         CLayoutRegionScope host2(&mIconMemRegion);
-        u8* data28 = (u8*)mIconFile->getData();
+        u8* data28 = mIconFile->getData();
         mtl::MemManager::setMemInitFlag(false);
         nw4r::lyt::ArcResourceAccessor* acc2 =
             CLibLayout::createArcResourceAccessor();
@@ -2310,7 +2310,7 @@ bool CItemBoxLine::OnFileEvent(CEventFile* evt) {
         return true;
     }
     if (mItemBdatFile == evt->mFileHandle) {
-        u8* data2C = (u8*)mItemBdatFile->getData();
+        u8* data2C = mItemBdatFile->getData();
         BdatHeader* fpA = CBdat::getInstance()->getFP("MNU_item_mes_a");
         if (fpA == 0) {
             CBdat::setBdatEntry(2, data2C);
@@ -2322,7 +2322,7 @@ bool CItemBoxLine::OnFileEvent(CEventFile* evt) {
         return true;
     }
     if (mMesBdatFile == evt->mFileHandle) {
-        u8* data30 = (u8*)mMesBdatFile->getData();
+        u8* data30 = mMesBdatFile->getData();
         mMesBdat = data30;
         BdatHeader* fpB = CBdat::getInstance()->getFP("MNU_skill");
         if (fpB == 0) {

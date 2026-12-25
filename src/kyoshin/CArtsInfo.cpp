@@ -652,7 +652,8 @@ char* CArtsInfo::GetSkillStr(u32 arg2) {
 }
 
 // Shows one tag of the art, on the second window as well while the art can still rise. Column tagCALC selects how the
-// value is worked out; row 5 also serves 0x29-0x2B with the arts that follow.
+// value is worked out; FmtRowStrDamage also serves 0x29-0x2B with the arts that follow. The rows are named after the
+// column or stat they show (guesses); a row with a number does the same as another one or shows a constant.
 
 void CArtsInfo::UpdateArtsRow(u8 arg2, u8 arg3) {
     char* s = BdatGetPtrDirect(mTagBdat, "tagStr", arg2);
@@ -663,30 +664,30 @@ void CArtsInfo::UpdateArtsRow(u8 arg2, u8 arg3) {
         LayoutSetTextBoxFmtValue(mpNextLayout, buf, s, 0);
     }
     switch (BdatGetU8Direct(mTagBdat, "tagCALC", arg2)) {
-    case 0x01: FmtRow01(arg2, arg3); break;
-    case 0x02: FmtRow02(arg2, arg3); break;
-    case 0x03: FmtRow03(arg2, arg3); break;
-    case 0x04: FmtRow04(arg2, arg3); break;
-    case 0x05: FmtRow05(arg2, arg3, 0); break;
-    case 0x06: FmtRow06(arg2, arg3); break;
-    case 0x07: FmtRow07(arg2, arg3); break;
-    case 0x08: FmtRow08(arg2, arg3); break;
+    case 0x01: FmtRowCast(arg2, arg3); break;
+    case 0x02: FmtRowRecast(arg2, arg3); break;
+    case 0x03: FmtRowTp(arg2, arg3); break;
+    case 0x04: FmtRowStTime(arg2, arg3); break;
+    case 0x05: FmtRowStrDamage(arg2, arg3, 0); break;
+    case 0x06: FmtRowEthDamage(arg2, arg3); break;
+    case 0x07: FmtRowStrDamageOverTime(arg2, arg3); break;
+    case 0x08: FmtRowEthDamageOverTime(arg2, arg3); break;
     case 0x09: FmtRow09(arg2, arg3); break;
-    case 0x0A: FmtRow0A(arg2, arg3); break;
-    case 0x0B: FmtRow0B(arg2, arg3); break;
-    case 0x0C: FmtRow0C(arg2, arg3); break;
-    case 0x0D: FmtRow0D(arg2, arg3); break;
+    case 0x0A: FmtRowEthRates(arg2, arg3); break;
+    case 0x0B: FmtRowMaxHpStVal(arg2, arg3); break;
+    case 0x0C: FmtRowMaxHpRates(arg2, arg3); break;
+    case 0x0D: FmtRowRates(arg2, arg3); break;
     case 0x0E: FmtRow0E(arg2, arg3); break;
     case 0x0F: FmtRow0F(arg2, arg3); break;
-    case 0x10: FmtRow10(arg2, arg3); break;
-    case 0x11: FmtRow11(arg2, arg3); break;
+    case 0x10: FmtRowStValTimes10(arg2, arg3); break;
+    case 0x11: FmtRowStValTenths(arg2, arg3); break;
     case 0x12: FmtRow12(arg2, arg3); break;
-    case 0x13: FmtRow13(arg2, arg3); break;
+    case 0x13: FmtRowStVal2PlusHalfLevel(arg2, arg3); break;
     case 0x14: FmtRow14(arg2, arg3); break;
     case 0x15: FmtRow15(arg2, arg3); break;
-    case 0x16: FmtRow16(arg2, arg3); break;
+    case 0x16: FmtRowEthTimes2(arg2, arg3); break;
     case 0x17: FmtRow17(arg2, arg3); break;
-    case 0x18: FmtRow18(arg2, arg3); break;
+    case 0x18: FmtRowSpVal1Tenths(arg2, arg3); break;
     case 0x19: FmtRow19(arg2, arg3); break;
     case 0x1A: FmtRow1A(arg2, arg3); break;
     case 0x1B: FmtRow1B(arg2, arg3); break;
@@ -696,23 +697,23 @@ void CArtsInfo::UpdateArtsRow(u8 arg2, u8 arg3) {
     case 0x1F: FmtRow1F(arg2, arg3); break;
     case 0x20: FmtRow20(arg2, arg3); break;
     case 0x21: FmtRow21(arg2, arg3); break;
-    case 0x22: FmtRow22(arg2, arg3); break;
-    case 0x23: FmtRow23(arg2, arg3); break;
+    case 0x22: FmtRowOnePlusStVal(arg2, arg3); break;
+    case 0x23: FmtRowStVal2(arg2, arg3); break;
     case 0x24: FmtRow24(arg2, arg3); break;
-    case 0x25: FmtRow25(arg2, arg3); break;
+    case 0x25: FmtRowLevel(arg2, arg3); break;
     case 0x26: FmtRow26(arg2, arg3); break;
-    case 0x27: FmtRow27(arg2, arg3); break;
-    case 0x28: FmtRow28(arg2, arg3); break;
-    case 0x29: FmtRow05(arg2, arg3, mArtsId + 1); break;
-    case 0x2A: FmtRow05(arg2, arg3, mArtsId + 2); break;
-    case 0x2B: FmtRow05(arg2, arg3, mArtsId + 3); break;
-    case 0x2C: FmtRow2C(arg2, arg3); break;
+    case 0x27: FmtRowStValFrom5(arg2, arg3); break;
+    case 0x28: FmtRowSpVal1Decimal(arg2, arg3); break;
+    case 0x29: FmtRowStrDamage(arg2, arg3, mArtsId + 1); break;
+    case 0x2A: FmtRowStrDamage(arg2, arg3, mArtsId + 2); break;
+    case 0x2B: FmtRowStrDamage(arg2, arg3, mArtsId + 3); break;
+    case 0x2C: FmtRowSpVal2(arg2, arg3); break;
     default: break;
     }
 }
 
 // Cast time, shortened by the gem skill 0x2D and skill 0x5C.
-void CArtsInfo::FmtRow01(u8 arg2, int arg3) {
+void CArtsInfo::FmtRowCast(u8 arg2, int arg3) {
     char* s1 = GetSkill20C(arg2);
     char* s2 = GetSkillStr(arg2);
     u8 r = BdatGetU8ByTableKey("pc_arts", "cast", mArtsId);
@@ -735,7 +736,7 @@ void CArtsInfo::FmtRow01(u8 arg2, int arg3) {
 }
 
 // Recast time, which falls with the level.
-void CArtsInfo::FmtRow02(u8 arg2, int arg3) {
+void CArtsInfo::FmtRowRecast(u8 arg2, int arg3) {
     char* s1 = GetSkill20C(arg2);
     char* s2 = GetSkillStr(arg2);
     cf::CtrlObjectParamWork::getCharEntry(mCharId)->getCurrentRowKey();
@@ -765,8 +766,8 @@ void CArtsInfo::FmtRow02(u8 arg2, int arg3) {
     }
 }
 
-// Change of the talent gauge, without its sign.
-void CArtsInfo::FmtRow03(u8 arg2, int arg3) {
+// Column tp, the change of the talent gauge, without its sign.
+void CArtsInfo::FmtRowTp(u8 arg2, int arg3) {
     char* s1 = GetSkill20C(arg2);
     char* s2 = GetSkillStr(arg2);
     s8 r = BdatGetS8ByTableKey("pc_arts", "tp", mArtsId);
@@ -780,8 +781,8 @@ void CArtsInfo::FmtRow03(u8 arg2, int arg3) {
     }
 }
 
-// Duration of the effect; three arts have a fixed one.
-void CArtsInfo::FmtRow04(u8 arg2, int arg3) {
+// Column st_time, the duration of the effect; three arts have a fixed one.
+void CArtsInfo::FmtRowStTime(u8 arg2, int arg3) {
     char* s1 = GetSkill20C(arg2);
     char* s2 = GetSkillStr(arg2);
     float baseTime = BdatGetU16ByTableKey("pc_arts", "st_time", mArtsId);
@@ -825,8 +826,8 @@ void CArtsInfo::FmtRow04(u8 arg2, int arg3) {
     }
 }
 
-// Damage range with the stat at 0x1C; arg4 is the art that gives the rates, 0 this one.
-void CArtsInfo::FmtRow05(u8 arg2, int arg3, u8 arg4) {
+// Damage range with the strength; arg4 is the art that gives the rates, 0 this one.
+void CArtsInfo::FmtRowStrDamage(u8 arg2, int arg3, u8 arg4) {
     int level;
     int v1n;
     int v2n;
@@ -860,8 +861,8 @@ void CArtsInfo::FmtRow05(u8 arg2, int arg3, u8 arg4) {
     }
 }
 
-// Damage range with the stat at 0x20.
-void CArtsInfo::FmtRow06(u8 arg2, int arg3) {
+// Damage range with the ether.
+void CArtsInfo::FmtRowEthDamage(u8 arg2, int arg3) {
     int level;
     GetSkill20C(arg2);
     GetSkillStr(arg2);
@@ -893,8 +894,8 @@ void CArtsInfo::FmtRow06(u8 arg2, int arg3) {
     }
 }
 
-// Damage range of a lasting effect with the stat at 0x1C, with the gem skill 0x49.
-void CArtsInfo::FmtRow07(u8 arg2, int arg3) {
+// Damage range of a lasting effect with the strength, with the gem skill 0x49.
+void CArtsInfo::FmtRowStrDamageOverTime(u8 arg2, int arg3) {
     GetSkill20C(arg2);
     GetSkillStr(arg2);
     int stat = GetStatId1C();
@@ -942,8 +943,8 @@ void CArtsInfo::FmtRow07(u8 arg2, int arg3) {
     }
 }
 
-// Damage range of a lasting effect with the stat at 0x20, with the gem skill of the effect.
-void CArtsInfo::FmtRow08(u8 arg2, int arg3) {
+// Damage range of a lasting effect with the ether, with the gem skill of the effect.
+void CArtsInfo::FmtRowEthDamageOverTime(u8 arg2, int arg3) {
     int level;
     int v2n;
     GetSkill20C(arg2);
@@ -1042,8 +1043,8 @@ void CArtsInfo::FmtRow09(u8 arg2, int arg3) {
     }
 }
 
-// The stat at 0x20 times the two rates.
-void CArtsInfo::FmtRow0A(u8 arg2, int arg3) {
+// The ether times the two rates.
+void CArtsInfo::FmtRowEthRates(u8 arg2, int arg3) {
     int level;
     GetSkill20C(arg2);
     GetSkillStr(arg2);
@@ -1072,8 +1073,8 @@ void CArtsInfo::FmtRow0A(u8 arg2, int arg3) {
     }
 }
 
-// Effect value as a share of the float at 0x10.
-void CArtsInfo::FmtRow0B(u8 arg2, int arg3) {
+// Effect value as a share of the maximum HP.
+void CArtsInfo::FmtRowMaxHpStVal(u8 arg2, int arg3) {
     char* s1 = GetSkill20C(arg2);
     char* s2 = GetSkillStr(arg2);
     int stat = GetStatF10();
@@ -1098,8 +1099,8 @@ void CArtsInfo::FmtRow0B(u8 arg2, int arg3) {
     }
 }
 
-// The float at 0x10 times the two rates.
-void CArtsInfo::FmtRow0C(u8 arg2, int arg3) {
+// The maximum HP times the two rates.
+void CArtsInfo::FmtRowMaxHpRates(u8 arg2, int arg3) {
     int level;
 
     // The two texts are fetched and not used.
@@ -1132,7 +1133,7 @@ void CArtsInfo::FmtRow0C(u8 arg2, int arg3) {
 }
 
 // The two rates themselves.
-void CArtsInfo::FmtRow0D(u8 arg2, int arg3) {
+void CArtsInfo::FmtRowRates(u8 arg2, int arg3) {
     int level;
     u32 g1n;
     u32 g2n;
@@ -1203,7 +1204,7 @@ void CArtsInfo::FmtRow0F(u8 arg2, int arg3) {
 }
 
 // Effect value times ten.
-void CArtsInfo::FmtRow10(u8 arg2, int arg3) {
+void CArtsInfo::FmtRowStValTimes10(u8 arg2, int arg3) {
     char* s1 = GetSkill20C(arg2);
     char* s2 = GetSkillStr(arg2);
     u8 v1 = BdatGetU8ByTableKey("pc_arts", "st_val", mArtsId);
@@ -1225,7 +1226,7 @@ void CArtsInfo::FmtRow10(u8 arg2, int arg3) {
 }
 
 // Effect value in tenths. `fb` stands before `fa`: the other order swaps their registers.
-void CArtsInfo::FmtRow11(u8 arg2, int arg3) {
+void CArtsInfo::FmtRowStValTenths(u8 arg2, int arg3) {
     char* s1 = GetSkill20C(arg2);
     char* s2 = GetSkillStr(arg2);
     float fb;
@@ -1269,7 +1270,7 @@ void CArtsInfo::FmtRow12(u8 arg2, int arg3) {
 }
 
 // Second effect value plus half the level.
-void CArtsInfo::FmtRow13(u8 arg2, int arg3) {
+void CArtsInfo::FmtRowStVal2PlusHalfLevel(u8 arg2, int arg3) {
     char* s1 = GetSkill20C(arg2);
     char* s2 = GetSkillStr(arg2);
     u8 r = BdatGetU8ByTableKey("pc_arts", "st_val2", mArtsId);
@@ -1319,8 +1320,8 @@ void CArtsInfo::FmtRow15(u8 arg2, int arg3) {
     }
 }
 
-// Twice the stat at 0x20.
-void CArtsInfo::FmtRow16(u8 arg2, int arg3) {
+// Twice the ether.
+void CArtsInfo::FmtRowEthTimes2(u8 arg2, int arg3) {
     char* s1 = GetSkill20C(arg2);
     char* s2 = GetSkillStr(arg2);
     int id = GetStatId20();
@@ -1350,7 +1351,7 @@ void CArtsInfo::FmtRow17(u8 arg2, int arg3) {
 }
 
 // First special value in tenths.
-void CArtsInfo::FmtRow18(u8 arg2, int arg3) {
+void CArtsInfo::FmtRowSpVal1Tenths(u8 arg2, int arg3) {
     char* s1 = GetSkill20C(arg2);
     char* s2 = GetSkillStr(arg2);
     s16 r = BdatGetS16ByTableKey("pc_arts", "sp_val1", mArtsId);
@@ -1492,7 +1493,7 @@ void CArtsInfo::FmtRow21(u8 arg2, int arg3) {
 }
 
 // One plus the effect value in tenths, which grows by one a level.
-void CArtsInfo::FmtRow22(u8 arg2, int arg3) {
+void CArtsInfo::FmtRowOnePlusStVal(u8 arg2, int arg3) {
     char* s1 = GetSkill20C(arg2);
     char* s2 = GetSkillStr(arg2);
     float fa = BdatGetU8ByTableKey("pc_arts", "st_val", mArtsId);
@@ -1518,7 +1519,7 @@ void CArtsInfo::FmtRow22(u8 arg2, int arg3) {
 }
 
 // Second effect value.
-void CArtsInfo::FmtRow23(u8 arg2, int arg3) {
+void CArtsInfo::FmtRowStVal2(u8 arg2, int arg3) {
     char* s1 = GetSkill20C(arg2);
     char* s2 = GetSkillStr(arg2);
     u8 r = BdatGetU8ByTableKey("pc_arts", "st_val2", mArtsId);
@@ -1555,7 +1556,7 @@ void CArtsInfo::FmtRow24(u8 arg2, int arg3) {
 }
 
 // The level of the art. Two effect values are fetched and not used.
-void CArtsInfo::FmtRow25(u8 arg2, int arg3) {
+void CArtsInfo::FmtRowLevel(u8 arg2, int arg3) {
     char* s1 = GetSkill20C(arg2);
     char* s2 = GetSkillStr(arg2);
     BdatGetU8ByTableKey("pc_arts", "st_val", mArtsId);
@@ -1594,7 +1595,7 @@ void CArtsInfo::FmtRow26(u8 arg2, int arg3) {
 }
 
 // The fixed value 5 and the effect value.
-void CArtsInfo::FmtRow27(u8 arg2, int arg3) {
+void CArtsInfo::FmtRowStValFrom5(u8 arg2, int arg3) {
     GetSkill20C(arg2);
     GetSkillStr(arg2);
     u8 v1 = BdatGetU8ByTableKey("pc_arts", "st_val", mArtsId);
@@ -1618,7 +1619,7 @@ void CArtsInfo::FmtRow27(u8 arg2, int arg3) {
 }
 
 // First special value with one decimal.
-void CArtsInfo::FmtRow28(u8 arg2, int arg3) {
+void CArtsInfo::FmtRowSpVal1Decimal(u8 arg2, int arg3) {
     char* s1 = GetSkill20C(arg2);
     char* s2 = GetSkillStr(arg2);
     s16 r = BdatGetS16ByTableKey("pc_arts", "sp_val1", mArtsId);
@@ -1636,7 +1637,7 @@ void CArtsInfo::FmtRow28(u8 arg2, int arg3) {
 }
 
 // Second special value.
-void CArtsInfo::FmtRow2C(u8 arg2, int arg3) {
+void CArtsInfo::FmtRowSpVal2(u8 arg2, int arg3) {
     char* s1 = GetSkill20C(arg2);
     char* s2 = GetSkillStr(arg2);
     s16 r = BdatGetS16ByTableKey("pc_arts", "sp_val2", mArtsId);
@@ -1680,7 +1681,7 @@ bool CArtsInfo::OnFileEvent(CEventFile* event) {
         mMemRegion.createRegion(mtl::MemManager::getHandleMEM2(),
                                 0x18000, "CArtsInfo", 0);
         CLayoutRegionScope host(&mMemRegion);
-        u8* arcData = static_cast<u8*>(mArcFile->getData());
+        u8* arcData = mArcFile->getData();
         mtl::MemManager::setMemInitFlag(false);
         mArcResAcc = CLibLayout::createArcResourceAccessor();
         mArcResAcc->Attach(arcData, "arc");
@@ -1795,7 +1796,7 @@ bool CArtsInfo::OnFileEvent(CEventFile* event) {
     }
 
     if (mBdatFile == event->mFileHandle) {
-        u8* data = static_cast<u8*>(mBdatFile->getData());
+        u8* data = mBdatFile->getData();
         CBdat::setBdatEntry(2, data);
         mArtsBdat = CBdat::getInstance()->getFP("MNU_arts");
         mTagBdat = CBdat::getInstance()->getFP("MNU_arts_tag");

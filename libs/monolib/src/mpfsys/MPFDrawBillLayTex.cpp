@@ -156,8 +156,8 @@ void drawBillIndexed(MPFDrawBillData* billboard, ml::CVec3* positions, MPFDrawBi
         nw4r::math::VEC3 vertex0;
         nw4r::math::VEC3Add(&vertex0, *corner, positions[0]);
         nw4r::math::VEC3Add(&vertex1, *corner, positions[1]);
-        nw4r::math::VEC3Add(&vertex2, *corner, positions[first]);
-        nw4r::math::VEC3Add(&vertex3, *corner, positions[first + 1]);
+        nw4r::math::VEC3Add(&vertex2, *corner, (const nw4r::math::VEC3*)&positions[first]);
+        nw4r::math::VEC3Add(&vertex3, *corner, (const nw4r::math::VEC3*)&positions[first + 1]);
 
         const u32* order = value & 1 ? sBillBlendOrderDesc : sBillBlendOrderAsc; // corner colour order
         GXPosition3f32(vertex0.x, vertex0.y, vertex0.z);
@@ -200,8 +200,8 @@ void drawBillPaired(MPFDrawBillData* billboard, ml::CVec3* positions, MPFDrawBil
         nw4r::math::VEC3 vertex0;
         nw4r::math::VEC3Add(&vertex0, *corner, positions[0]);
         nw4r::math::VEC3Add(&vertex1, *corner, positions[1]);
-        nw4r::math::VEC3Add(&vertex2, *corner, positions[first]);
-        nw4r::math::VEC3Add(&vertex3, *corner, positions[first + 1]);
+        nw4r::math::VEC3Add(&vertex2, *corner, (const nw4r::math::VEC3*)&positions[first]);
+        nw4r::math::VEC3Add(&vertex3, *corner, (const nw4r::math::VEC3*)&positions[first + 1]);
 
         GXBegin(GX_QUADS, GX_VTXFMT0, 4);
         GXPosition3f32(vertex0.x, vertex0.y, vertex0.z);
@@ -460,10 +460,10 @@ void mpfsys::MPFDrawCross::drawPaired(void* billboardRaw, void* listRaw) {
         nw4r::math::VEC3 vertex2;
         nw4r::math::VEC3 vertex1;
         nw4r::math::VEC3 vertex0;
-        nw4r::math::VEC3Add(&vertex0, *corner, positions[first]);
-        nw4r::math::VEC3Add(&vertex1, *corner, positions[first + 1]);
-        nw4r::math::VEC3Add(&vertex2, *corner, positions[first + 2]);
-        nw4r::math::VEC3Add(&vertex3, *corner, positions[first + 3]);
+        nw4r::math::VEC3Add(&vertex0, *corner, (const nw4r::math::VEC3*)&positions[first]);
+        nw4r::math::VEC3Add(&vertex1, *corner, (const nw4r::math::VEC3*)&positions[first + 1]);
+        nw4r::math::VEC3Add(&vertex2, *corner, (const nw4r::math::VEC3*)&positions[first + 2]);
+        nw4r::math::VEC3Add(&vertex3, *corner, (const nw4r::math::VEC3*)&positions[first + 3]);
 
         GXBegin(GX_QUADS, GX_VTXFMT0, 8);
         GXPosition3f32(corner->x - billboard->halfWidth, corner->y, corner->z);

@@ -3068,7 +3068,7 @@ bool CItemBoxInfo::OnFileEvent(CEventFile* file) {
         mRegion1.createRegion(mtl::MemManager::getHandleMEM2(), 0x14000,
                                       "CItemBoxInfo", 1);
         CLayoutRegionScope host(&mRegion1);
-        u8* data = (u8*)mFileHandle1->getData();
+        u8* data = mFileHandle1->getData();
         mtl::MemManager::setMemInitFlag(false);
         mArcResAcc = CLibLayout::createArcResourceAccessor();
         mArcResAcc->Attach(data, "arc");
@@ -3301,7 +3301,7 @@ bool CItemBoxInfo::OnFileEvent(CEventFile* file) {
         mRegion2.createRegion(mtl::MemManager::getHandleMEM2(), 0x100,
                                       "CItemBoxInfoTex", 1);
         CLayoutRegionScope host(&mRegion2);
-        u8* texData = (u8*)mFileHandle2->getData();
+        u8* texData = mFileHandle2->getData();
         mtl::MemManager::setMemInitFlag(false);
         nw4r::lyt::ArcResourceAccessor* acc2 = CLibLayout::createArcResourceAccessor();
         mTexArcResAcc = acc2;
@@ -5399,7 +5399,7 @@ bool CItemBoxInfo2::OnFileEvent(CEventFile* file) {
         mRegion1.createRegion(mtl::MemManager::getHandleMEM2(), 0x18000,
                                       "CItemBoxInfo2", 1);
         CLayoutRegionScope host(&mRegion1);
-        u8* data = (u8*)mFileHandle1->getData();
+        u8* data = mFileHandle1->getData();
         mtl::MemManager::setMemInitFlag(false);
         mArcResAcc = CLibLayout::createArcResourceAccessor();
         mArcResAcc->Attach(data, "arc");
@@ -5611,7 +5611,7 @@ bool CItemBoxInfo2::OnFileEvent(CEventFile* file) {
         mRegion2.createRegion(mtl::MemManager::getHandleMEM2(), 0x100,
                                       "CItemBoxInfo2Tex", 1);
         CLayoutRegionScope host(&mRegion2);
-        u8* texData = (u8*)mFileHandle2->getData();
+        u8* texData = mFileHandle2->getData();
         mtl::MemManager::setMemInitFlag(false);
         nw4r::lyt::ArcResourceAccessor* acc2 = CLibLayout::createArcResourceAccessor();
         mTexArcResAcc = acc2;

@@ -47,7 +47,7 @@ static const char* sModelExts[] = {"en", "np", "oj", nullptr};
 static const char* sWeaponNames[] = {"wp42", "wp82", "wp83", "wp84", "np62"};
 
 // Weapon effect file shared by all object models.
-static void* sWeaponEffectData;
+static u8* sWeaponEffectData;
 static CFileHandle* sWeaponEffectFile;
 static s32 sWeaponEffectUsers;
 
@@ -735,7 +735,7 @@ void CREvtModelObj::load() {
 bool CREvtModelObj::OnFileEvent(CEventFile* pEvent) {
     if (pEvent->mFileHandle == mFileHandle) {
         if (pEvent->mResult == CBM_DONE) {
-            mAllocData = static_cast<u8*>(mFileHandle->getData());
+            mAllocData = mFileHandle->getData();
             mFileId = pEvent->mLength;
         } else {
             setFlag(4);
@@ -746,7 +746,7 @@ bool CREvtModelObj::OnFileEvent(CEventFile* pEvent) {
 
     if (pEvent->mFileHandle == mFileHandle2) {
         if (pEvent->mResult == CBM_DONE) {
-            mAllocData2 = static_cast<nw4r::g3d::ResFileData*>(mFileHandle2->getData());
+            mAllocData2 = reinterpret_cast<nw4r::g3d::ResFileData*>(mFileHandle2->getData());
         } else {
             setFlag(4);
         }

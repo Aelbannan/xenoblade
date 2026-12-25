@@ -192,7 +192,8 @@ struct MPFDrawCfg {
 
 // Per-view draw walk state, published by MpfDrawState's draw setup.
 extern MPFDrawSlot* MpfSlotChainHead;  // global slot-chain head (.sbss)
-// Display-list buffer; starts with an MPFDrawCfg (type inferred: readers convert it). (.sbss)
+// Display-list memory of the map part being drawn; starts with an MPFDrawCfg. Raw bytes in retail, too: with the
+// struct type a local copy of it gets other registers in all three readers. (.sbss)
 extern u8* MpfDrawWalkConfig;
 
 namespace mpfsys {

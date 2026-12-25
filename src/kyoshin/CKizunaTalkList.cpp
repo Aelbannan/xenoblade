@@ -622,7 +622,7 @@ bool CKizunaTalkList::OnFileEvent(CEventFile* pEventFile) {
         mMemRegion.createRegion(handle, 0x10000, "CKizunaTalkList", 0);
         CLayoutRegionScope regionScope(&mMemRegion);
 
-        void* fileData = mFileHandle->getData();
+        u8* fileData = mFileHandle->getData();
         mtl::MemManager::setMemInitFlag(false);
 
         mAccessor = CLibLayout::createArcResourceAccessor();
@@ -651,7 +651,7 @@ bool CKizunaTalkList::OnFileEvent(CEventFile* pEventFile) {
     }
 
     if (mBdatHandle == pEventFile->mFileHandle) {
-        void* data2 = mBdatHandle->getData();
+        u8* data2 = mBdatHandle->getData();
         CBdat::setBdatEntry(2, data2);
         sKizunaTalkBdatData = CBdat::getInstance()->getFP("JNL_kizunalist");
         rebuildTalkList();

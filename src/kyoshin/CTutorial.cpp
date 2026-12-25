@@ -248,7 +248,7 @@ bool CTutorial::OnFileEvent(CEventFile* pEventFile) {
                               "CTutorial", 0);
         CLayoutRegionScope regionHost(&mMemRegion);
 
-        void* arcData = mArcFile->getData();
+        u8* arcData = mArcFile->getData();
         mtl::MemManager::setMemInitFlag(false);
 
         mArcResAcc = CLibLayout::createArcResourceAccessor();
@@ -292,7 +292,7 @@ bool CTutorial::OnFileEvent(CEventFile* pEventFile) {
                               "CTutorialTex", 0);
         CLayoutRegionScope regionHost(&mTexMemRegion);
 
-        void* arcData = mTexArcFile->getData();
+        u8* arcData = mTexArcFile->getData();
         mtl::MemManager::setMemInitFlag(false);
 
         mTexArcResAcc = CLibLayout::createArcResourceAccessor();

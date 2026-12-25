@@ -228,7 +228,7 @@ bool CSysWinScenarioLog::OnFileEvent(CEventFile* pEventFile) {
         mMemRegion.createRegion(mtl::MemManager::getHandleMEM2(), 0x8000,
                                       "CSysWinScenarioLog", 0);
         CLayoutRegionScope memHost(&mMemRegion);
-        u8* fileData = (u8*)mArchiveHandle->getData();
+        u8* fileData = mArchiveHandle->getData();
         mtl::MemManager::setMemInitFlag(false);
         mpTagProcessor = new (CLibLayout::getAllocHandle()) CTagProcessor();
         mpAccessor = CLibLayout::createArcResourceAccessor();

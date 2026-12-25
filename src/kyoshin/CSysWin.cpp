@@ -378,7 +378,7 @@ bool CSysWin::OnFileEvent(CEventFile* pEventFile) {
         u32 handle = mtl::MemManager::getHandleMEM2();
         mMemRegion.createRegion(handle, 0x3000, "CSysWin", 1);
         CLayoutRegionScope regionGuard(&mMemRegion);
-        void* archive = mFileHandle->getData();
+        u8* archive = mFileHandle->getData();
         mtl::MemManager::setMemInitFlag(false);
         mTagProcessor = new (CLibLayout::getAllocHandle()) CTagProcessor();
         mArcAccessor = CLibLayout::createArcResourceAccessor();

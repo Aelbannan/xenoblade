@@ -343,7 +343,7 @@ bool CUIBattleManager::OnFileEvent(CEventFile* evt) {
     nw4r::lyt::ArcResourceAccessor* acc;
 
     if (mFileArtsElem == evt->mFileHandle) {
-        void* buf = mFileArtsElem->getData();
+        u8* buf = mFileArtsElem->getData();
         acc = CLibLayout::createArcResourceAccessor();
         mArtsElemArcResAcc = acc;
         acc->Attach(buf, "arc");
@@ -351,7 +351,7 @@ bool CUIBattleManager::OnFileEvent(CEventFile* evt) {
         return true;
     }
     if (mFileArtsSys == evt->mFileHandle) {
-        void* buf = mFileArtsSys->getData();
+        u8* buf = mFileArtsSys->getData();
         acc = CLibLayout::createArcResourceAccessor();
         mArtsSysArcResAcc = acc;
         acc->Attach(buf, "arc");
@@ -361,7 +361,7 @@ bool CUIBattleManager::OnFileEvent(CEventFile* evt) {
     for (int i = 0; i < 3; i++) {
         if (mFileArtsPc[i] == evt->mFileHandle) {
             if (evt->mResult == CBM_DONE) {
-                void* buf = mFileArtsPc[i]->getData();
+                u8* buf = mFileArtsPc[i]->getData();
                 mArtsPcArcResAcc[i] = CLibLayout::createArcResourceAccessor();
                 mArtsPcArcResAcc[i]->Attach(buf, "arc");
             }
@@ -369,7 +369,7 @@ bool CUIBattleManager::OnFileEvent(CEventFile* evt) {
             return true;
         }
         if (mFileFacePc[i] == evt->mFileHandle) {
-            void* buf = mFileFacePc[i]->getData();
+            u8* buf = mFileFacePc[i]->getData();
             mFileFacePc[i] = NULL;
             mFaceArcResAcc[i] = CLibLayout::createArcResourceAccessor();
             mFaceArcResAcc[i]->Attach(buf, "arc");

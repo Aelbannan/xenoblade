@@ -408,7 +408,7 @@ bool CMCCrystalInfo::OnFileEvent(CEventFile* pEventFile)
             "CMCCrystalInfo", 0);
         CLayoutRegionScope regionGuard1(&mMemRegion1);
 
-        u8* fileData = static_cast<u8*>(mFileHandle1->getData());
+        u8* fileData = mFileHandle1->getData();
         mtl::MemManager::setMemInitFlag(false);
 
         mArcResAccessor = CLibLayout::createArcResourceAccessor();
@@ -484,7 +484,7 @@ bool CMCCrystalInfo::OnFileEvent(CEventFile* pEventFile)
             mtl::MemManager::getHandleMEM2(), 0x100, "CItemBoxInfoTex", 0);
         CLayoutRegionScope regionGuard2(&mMemRegion2);
 
-        u8* fileData = static_cast<u8*>(mFileHandle2->getData());
+        u8* fileData = mFileHandle2->getData();
         mtl::MemManager::setMemInitFlag(false);
 
         mIconArcResAccessor = CLibLayout::createArcResourceAccessor();

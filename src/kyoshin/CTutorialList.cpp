@@ -503,7 +503,7 @@ bool CTutorialList::OnFileEvent(CEventFile* event) {
                              "CTutorialList", 0);
         CLayoutRegionScope regionHost(&mMemRegion);
 
-        u8* fileData = static_cast<u8*>(mArcFile->getData());
+        u8* fileData = mArcFile->getData();
         mtl::MemManager::setMemInitFlag(false);
 
         mArcResAcc = CLibLayout::createArcResourceAccessor();
@@ -555,7 +555,7 @@ bool CTutorialList::OnFileEvent(CEventFile* event) {
         return true;
     }
     if (mBdatFile == event->mFileHandle) {
-        u8* data2 = static_cast<u8*>(mBdatFile->getData());
+        u8* data2 = mBdatFile->getData();
         CBdat::setBdatEntry(4, data2);
         sTutorialListBdatData = CBdat::getInstance()->getFP("MNU_ttrl");
         mBdatFile = 0;

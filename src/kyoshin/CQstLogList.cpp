@@ -680,7 +680,7 @@ bool CQstLogList::OnFileEvent(CEventFile* event) {
         mMemRegion.createRegion(mtl::MemManager::getHandleMEM2(), 0x10000, "CQstLogList", 0);
         CLayoutRegionScope regionGuard(&mMemRegion);
 
-        void* fileData = mArcFile->getData();
+        u8* fileData = mArcFile->getData();
         mtl::MemManager::setMemInitFlag(false);
         mArcResAcc = CLibLayout::createArcResourceAccessor();
         mArcResAcc->Attach(fileData, "arc");

@@ -175,16 +175,17 @@ void CScnColiHandle::render(const ml::CMat34& viewMtx, const ml::CMat44& projMtx
 
         CColiFace* tris = ((ColiFaceChunk*)((u8*)file + entry->offset))->faces;
         for (int j = 0; j < entry->count; j++) {
-            nw4r::math::VEC3Add(center, verts[tris[j].vertIdx[1]], verts[tris[j].vertIdx[0]]);
-            nw4r::math::VEC3Add(center, center, verts[tris[j].vertIdx[2]]);
+            nw4r::math::VEC3Add(center, (const nw4r::math::VEC3*)&verts[tris[j].vertIdx[1]],
+                                (const nw4r::math::VEC3*)&verts[tris[j].vertIdx[0]]);
+            nw4r::math::VEC3Add(center, center, (const nw4r::math::VEC3*)&verts[tris[j].vertIdx[2]]);
             nw4r::math::VEC3Scale(center, center, 0.33333334f);
 
-            f32 radiusSq = nw4r::math::VEC3LenSq(nw4r::math::VEC3Sub(delta, center, verts[tris[j].vertIdx[0]]));
-            f32 lenSq = nw4r::math::VEC3LenSq(nw4r::math::VEC3Sub(delta, center, verts[tris[j].vertIdx[1]]));
+            f32 radiusSq = nw4r::math::VEC3LenSq(nw4r::math::VEC3Sub(delta, center, (const nw4r::math::VEC3*)&verts[tris[j].vertIdx[0]]));
+            f32 lenSq = nw4r::math::VEC3LenSq(nw4r::math::VEC3Sub(delta, center, (const nw4r::math::VEC3*)&verts[tris[j].vertIdx[1]]));
             if (radiusSq < lenSq) {
                 radiusSq = lenSq;
             }
-            lenSq = nw4r::math::VEC3LenSq(nw4r::math::VEC3Sub(delta, center, verts[tris[j].vertIdx[2]]));
+            lenSq = nw4r::math::VEC3LenSq(nw4r::math::VEC3Sub(delta, center, (const nw4r::math::VEC3*)&verts[tris[j].vertIdx[2]]));
             if (radiusSq < lenSq) {
                 radiusSq = lenSq;
             }

@@ -78,7 +78,7 @@ void MpfMapPart::allocMpfBuffer(u32 sizeA, u32 sizeB) {
         mMarks = (u32*)((u8*)mSlots + (sizeA - markSize));
         mMarks[0] = 0x80;
         mDrawCfg = (u8*)mSlots + sizeA;
-        mSub.buildDisplayList(mDesc, (MPFDrawCfg*)((u8*)mSlots + sizeA), sizeB);
+        mSub.buildDisplayList(mDesc, (MPFDrawCfg*)mDrawCfg, sizeB);
     }
 }
 

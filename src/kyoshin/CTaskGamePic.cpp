@@ -147,11 +147,11 @@ s16 GamePicRectBottom(const ml::CRect16* r) {
 bool CTaskGamePic::OnFileEvent(CEventFile* pEvent) {
     if (pEvent->mFileHandle == mFileHandle) {
         if (pEvent->mResult == CBM_DONE) {
-            u8* data = static_cast<u8*>(mFileHandle->getData());
+            u8* data = mFileHandle->getData();
             mFileData = data;
             mTexData = reinterpret_cast<CTaskGamePicTexData*>(data);
-            TPLBind((TPLPalette*)data);
-            TPLGetGXTexObjFromPalette((TPLPalette*)mTexData, &mTexObj, 0);
+            TPLBind(&mTexData->mPalette);
+            TPLGetGXTexObjFromPalette(&mTexData->mPalette, &mTexObj, 0);
             GXInitTexObjLOD(&mTexObj, GX_LINEAR, GX_LINEAR, 0.0f, 0.0f, 0.0f, GX_FALSE, GX_FALSE, GX_ANISO_1);
         }
         mFileHandle = nullptr;

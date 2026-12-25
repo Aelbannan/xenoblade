@@ -496,7 +496,7 @@ bool CPcKizunagram::OnFileEvent(CEventFile* event) {
         mMemRegion.createRegion(mtl::MemManager::getHandleMEM2(), 0x12000,
                                 "CPcKizunagram", 0);
         CLayoutRegionScope regionGuard(&mMemRegion);
-        void* fileData = mFileHandle->getData();
+        u8* fileData = mFileHandle->getData();
         mtl::MemManager::setMemInitFlag(false);
         mArcRes = CLibLayout::createArcResourceAccessor();
         mArcRes->Attach(fileData, "arc");

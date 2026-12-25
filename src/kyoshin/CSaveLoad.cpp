@@ -1223,7 +1223,7 @@ bool CSaveLoad::OnFileEvent(CEventFile* pEventFile) {
     mMemRegion.createRegion(handle, 0x10000, "CSaveLoad", 0);
     CLayoutRegionScope regionGuard(&mMemRegion);
 
-    void* fileData = mFileHandle->getData();
+    u8* fileData = mFileHandle->getData();
     mtl::MemManager::setMemInitFlag(false);
 
     nw4r::lyt::ArcResourceAccessor* accessor = CLibLayout::createArcResourceAccessor();

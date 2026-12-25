@@ -18,7 +18,7 @@
 CTaskGameEff* spGameEffTask;
 
 CTaskGameEff::CTaskGameEff(CScn* scene)
-    : mScene(scene), mMemAlloc(0), mActive(1), mFlags(0), mSpeed(1.0f) {}
+    : mScene(scene), mMemAlloc(nullptr), mActive(1), mFlags(0), mSpeed(1.0f) {}
 
 CTaskGameEff::~CTaskGameEff() {}
 
@@ -27,8 +27,8 @@ CTaskGameEff* CTaskGameEff::getInstance() { return spGameEffTask; }
 void CTaskGameEff::Init() {
     spGameEffTask = this;
 
-    mMemAlloc = (u32)mtl::MemManager::allocate_head(mtl::MemManager::getHandleMEM1(),
-                                                     EffSys_GetConstBase(), 0x20);
+    mMemAlloc = mtl::MemManager::allocate_head(mtl::MemManager::getHandleMEM1(),
+                                               EffSys_GetConstBase(), 0x20);
     gEffectSystem.startup(mMemAlloc, EffSys_GetConstBase());
     gEffectSystem.initScene(mScene, 1);
 
@@ -45,9 +45,9 @@ void CTaskGameEff::Term() {
     mScene->removeRenderCB(&mHighPrio);
     gEffectSystem.teardown();
 
-    if (mMemAlloc != 0) {
-        mtl::MemManager::deallocate((void*)mMemAlloc);
-        mMemAlloc = 0;
+    if (mMemAlloc != nullptr) {
+        mtl::MemManager::deallocate(mMemAlloc);
+        mMemAlloc = nullptr;
     }
     spGameEffTask = nullptr;
 }

@@ -85,7 +85,7 @@ CfGimmickWarp::CfGimmickWarp(int row) {
         mStateFlags |= 0x80;
     }
 
-    CfGimmick_UpdateColliderMatrix();
+    updateColliderMatrix();
 
     mState = 0;
     mSide = 0;
@@ -102,7 +102,7 @@ CfGimmickWarp::~CfGimmickWarp() {
     mMarkerB.UnregisterSpawnedObject();
 }
 
-void CfGimmickWarp::CfGimmick_Update() {
+void CfGimmickWarp::update() {
     (this->*sStateFuncs[mState])();
     if ((mStateFlags & 0x10) != 0) {
         if ((mRectype & 1) != 0) {
@@ -126,7 +126,7 @@ void CfGimmickWarp::releaseEffect(CfObjectEff* eff) {
     mStateFlags &= ~1;
 }
 
-void CfGimmickWarp::CfGimmick_UpdateColliderMatrix() {
+void CfGimmickWarp::updateColliderMatrix() {
     mCollider.BuildColliderMtx(&mPos.x, &mRot);
     mColliderB.BuildColliderMtx(&mPosB.x, &mRotB);
 }
@@ -231,7 +231,7 @@ void CfGimmickWarp::tryFire() {
             busy = (busy | isTouched(mMarkerB.mObject)) != 0;
         }
         if (busy != 0) {
-            CfGimmick::postGimmickName(mMsgId);
+            CfGimmick::postName(mMsgId);
             mStateFlags |= 0x20;
             return;
         }

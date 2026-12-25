@@ -23,7 +23,7 @@
 CView* textStateFontLayer;
 const u8* textStateEnabled;       // message table (0 = no messages)
 const u8* textStateMessageCursor; // scan position in the message table
-nw4r::ut::TagProcessorBase<wchar_t>* textStateTagProcessor;
+CTagProcessorBase* textStateTagProcessor;
 wchar_t* textStateTextBuffer;
 int textStateMessageIndex = -1;
 wchar_t* textStateMessageText; // processed text of the current message
@@ -56,8 +56,7 @@ static inline void setMessage(const char* text) {
         return;
     }
     Utf8ToWcsCopyFix(text, textStateTextBuffer, 0x200);
-    textStateMessageText = ((CTagProcessorBase*)textStateTagProcessor)
-                          ->Proc(textStateTextBuffer, 0, 38.0f, 38.0f);
+    textStateMessageText = textStateTagProcessor->Proc(textStateTextBuffer, 0, 38.0f, 38.0f);
 }
 
 // us-80263bf0 - scan the packed message table for the entry covering

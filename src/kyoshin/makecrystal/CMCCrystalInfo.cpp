@@ -221,7 +221,7 @@ void CMCCrystalInfo::FillSlot(u8 idxBase, u16 skillId, u16 value, u8 dimmed) {
 
     if (res != 0) {
         sprintf(buf, "pic_ethcol%02d", idx);
-        PaneSetTexPaletteByName(mLayout, (const char*)buf, res);
+        PaneSetTexPaletteByName(mLayout, buf, res);
     }
 }
 
@@ -240,7 +240,7 @@ void CMCCrystalInfo::ClearSlots() {
                                       "mf00_com00_dmy.tpl", NULL);
         if (res != 0) {
             sprintf(buf, "pic_ethcol%02d", i);
-            PaneSetTexPaletteByName(mLayout, (const char*)buf, res);
+            PaneSetTexPaletteByName(mLayout, buf, res);
         }
     }
 }

@@ -340,8 +340,8 @@ void driveAwardCounters(cf::CActorParam* device, cf::CActorParam* other);
 
 void driveAwardPair(cf::CfObjectActor* first, cf::CfObjectActor* second) {
     if ((first->mKindFlags & cf::CfObject::KIND_ENE) != 0 && (second->mKindFlags & cf::CfObject::KIND_PC) != 0) {
-        cf::CActorParam* devOther = (cf::CActorParam*)second->getActorParam();
-        driveAwardCounters((cf::CActorParam*)first->getActorParam(), devOther);
+        cf::CActorParam* devOther = second->getActorParam();
+        driveAwardCounters(first->getActorParam(), devOther);
     }
 }
 
@@ -462,7 +462,7 @@ void driveAwardCounters(cf::CActorParam* device, cf::CActorParam* other) {
     }
 
     if (other != 0) {
-        cf::CfObjectActor* p = static_cast<cf::CfObjectActor*>(other->getOwner());
+        cf::CfObjectActor* p = other->getOwner();
         if (p == cf::CfGameManager::getPlayer(0)) {
             u32 a0 = device->getCurrentStats()->level;
             u32 b0 = other->getCurrentStats()->level;
@@ -572,7 +572,7 @@ void scanAwardDeviceOwners(cf::CActorParam* device) {
 void gateAwardOwner(cf::CfObjectActor* owner) {
     if ((owner->mKindFlags & cf::CfObject::KIND_ENE) != 0) {
         if (cf::CBattleManager::getInstance()->listHasValue(owner) != 0) {
-            driveAwardCounters((cf::CActorParam*)owner->getActorParam(), 0);
+            driveAwardCounters(owner->getActorParam(), 0);
         }
     }
 }

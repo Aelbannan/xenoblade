@@ -400,7 +400,7 @@ void CMenuBattlePlayerState::Init() {
             }
         }
 
-        mScn->addRenderCB(static_cast<IScnRender*>(this), 0xA, 0);
+        mScn->addRenderCB(this, 0xA, 0);
 
         mMemRegion.validateHeap();
     }
@@ -559,7 +559,7 @@ void CMenuBattlePlayerState::Move() {
                     cf::CfObjectMove* player =
                         cf::CfGameManager::getPlayer(0);
                     if (player != NULL) {
-                        int id = player->CObjectParam_getTargetId();
+                        int id = player->getTargetId();
                         if (id != 0) {
                             cf::CfObject* handle = findObjectById(id);
                             if (handle != NULL) {

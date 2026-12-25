@@ -578,7 +578,7 @@ void CQstLogList::DrawRow(BdatHeader* name, int questId, int index,
     char buf[0x20];
     const char* str = BdatGetPtrDirect(name, "title", questId);
     sprintf(buf, "txt_tit%02d", index);
-    LayoutSetTextBoxFmtValue(mpLayout, buf, (char*)str, 0);
+    LayoutSetTextBoxFmtValue(mpLayout, buf, str, 0);
     PaneSetVtxColorByName(mpLayout, buf,
                   show != 0 ? 0xC81E1EFFu : sQuestLogPaneColor);
 
@@ -588,50 +588,50 @@ void CQstLogList::DrawRow(BdatHeader* name, int questId, int index,
     u8 c = BdatGetU8ByTableKey("landmarklist", "mapID", b);
     const char* str2 = BdatGetPtrDirect(::cf::CfBdat::spFldMapListFileData, "name", c);
     sprintf(buf, "txt_map%02d", index);
-    LayoutSetTextBoxFmtValue(mpLayout, buf, (char*)str2, 0);
+    LayoutSetTextBoxFmtValue(mpLayout, buf, str2, 0);
     PaneSetVtxColorByName(mpLayout, buf,
                   show != 0 ? 0xC81E1EFFu : sQuestLogPaneColor);
 
     sprintf(buf, "pic_icon%02d", index);
     nw4r::lyt::Pane* pane1 = mpLayout->GetRootPane()->FindPaneByName(buf, true);
-    const char* str3 = 0;
+    TPLPalette* str3 = 0;
     switch (flag) {
     case 1:
-        str3 = (const char*)mArcResAcc->GetResource(
-            nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_new.tpl", 0);
+        str3 = static_cast<TPLPalette*>(mArcResAcc->GetResource(
+            nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_new.tpl", 0));
         break;
     case 0xFE:
     case 0xFF:
-        str3 = (const char*)mArcResAcc->GetResource(
-            nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_cmp.tpl", 0);
+        str3 = static_cast<TPLPalette*>(mArcResAcc->GetResource(
+            nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_cmp.tpl", 0));
         break;
     }
     if (str3 != 0) {
-        PaneSetTexPalette(pane1, (TPLPalette*)str3);
+        PaneSetTexPalette(pane1, str3);
         pane1->SetVisible(true);
     }
 
     sprintf(buf, "pic_icon%02d_00", index);
     nw4r::lyt::Pane* pane2 = mpLayout->GetRootPane()->FindPaneByName(buf, true);
-    const char* str4 = 0;
+    TPLPalette* str4 = 0;
     switch (state) {
     case 0:
-        str4 = (const char*)mArcResAcc->GetResource(
-            nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_qt01.tpl", 0);
+        str4 = static_cast<TPLPalette*>(mArcResAcc->GetResource(
+            nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_qt01.tpl", 0));
         break;
     case 1:
-        str4 = (const char*)mArcResAcc->GetResource(
-            nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_qt02.tpl", 0);
+        str4 = static_cast<TPLPalette*>(mArcResAcc->GetResource(
+            nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_qt02.tpl", 0));
         break;
     case 3:
-        str4 = (const char*)mArcResAcc->GetResource(
-            nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_qt03.tpl", 0);
+        str4 = static_cast<TPLPalette*>(mArcResAcc->GetResource(
+            nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_qt03.tpl", 0));
         break;
     default:
         break;
     }
     if (str4 != 0) {
-        PaneSetTexPalette(pane2, (TPLPalette*)str4);
+        PaneSetTexPalette(pane2, str4);
         pane2->SetVisible(true);
     }
 }

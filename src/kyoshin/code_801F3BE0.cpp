@@ -317,7 +317,7 @@ inline void CGimmickGlobal::pushRefreshValue(f32 value) {
 // Per-frame update of every gimmick.
 inline void CGimmickGlobal::updateGimmicks() {
     for (s32 i = 0; i < mGimmickCount; i++) {
-        mGimmicks[i]->CfGimmick_Update();
+        mGimmicks[i]->update();
     }
 }
 
@@ -369,7 +369,7 @@ void CGimmickGlobal::updateGlobal() {
         }
         for (s32 i = 0; i < mGimmickCount; i++) {
             if (mGimmicks[i]->mRectype & 0x8000) {
-                mGimmicks[i]->CfGimmick_Update();
+                mGimmicks[i]->update();
             }
         }
         setVisionResumeDist(1.0f);
@@ -418,7 +418,7 @@ void CGimmickGlobal::updateGlobal() {
     }
 }
 
-void cf::CfGimmick::CfGimmick_Update() {}
+void cf::CfGimmick::update() {}
 
 // enable/disable the vision-fusion resume distance. Passing
 // 0.0f sets the 0x20 flag; any other value clears it (and is a no-op when the

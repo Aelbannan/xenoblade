@@ -264,12 +264,12 @@ int onEneArtsAttack(VMThread* pThread) {
             attack = actor->getMove()->mArts;
             if (attack != nullptr && artsType == attack->mIdx) {
                 if (mode == 1) {
-                    cf::CVisionSub* vision = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
+                    cf::CVisionSub* vision = cf::CBattleManager::getInstance()->getActiveVision();
                     if (vision != nullptr && vision->getArts() == attack) {
                         result.type = VM_TYPE_TRUE;
                     }
                 } else if (mode == 2) {
-                    cf::CVisionSub* vision = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
+                    cf::CVisionSub* vision = cf::CBattleManager::getInstance()->getActiveVision();
                     if (vision != nullptr && vision->getArts() == attack && (vision->mFlags & 0x4000)) {
                         result.type = VM_TYPE_TRUE;
                     }

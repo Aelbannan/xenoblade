@@ -19,8 +19,8 @@ class CfGimmickElv : public CfGimmick {
 public:
     CfGimmickElv(int row);
     virtual ~CfGimmickElv();
-    virtual void CfGimmick_Update();                // +0x10
-    virtual void CfGimmick_UpdateColliderMatrix();  // +0x20
+    virtual void update();                // +0x10
+    virtual void updateColliderMatrix();  // +0x20
 
     void setLiftAtB(int atB); // name-guess: script setElvGim
     void updateMarkers();

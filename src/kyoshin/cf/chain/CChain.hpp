@@ -50,7 +50,7 @@ namespace cf {
         CChain();
         void addDamage(cf::CfObjectActor* target, float damage); // name-guess
         void StartArtsCombo(cf::CfObjectActor* target);
-        void TickChain();
+        void tick();
         // Whether a chain is running and its members are not leaving yet. The constant stands first so that
         // the two compares stay apart. name-guess
         bool isRunning() const {
@@ -63,7 +63,7 @@ namespace cf {
             if (isRunning() && mHead.mState == CHAIN_STATE_TRY_EXTEND) return true;
             return false;
         }
-        // name-guess: the inline helpers of TickChain.
+        // name-guess: the inline helpers of tick.
         CChainActor* getCurrentActor() { return mChainMember.getActor(mHead.mMemberIndex); }
         CfObjectActor* getMemberObject(int index) {
             CChainActor* actor = mChainMember.getActor(index);
@@ -75,13 +75,13 @@ namespace cf {
         void setTargetIds(CChainActor* actor) { mChainMember.setTargetIds(actor->getTargetId()); }
         inline int isChainBroken();
         inline void endChain();
-        void AdvanceChainLink();
+        void advanceLink();
         void discardVoice();
         void TryExtend();
-        void DriveChainExtend();
-        int TryActivateChain(cf::CfObjectActor* param);
+        void driveExtend();
+        int tryActivate(cf::CfObjectActor* param);
         int CheckActivateReady(cf::CfObjectActor* param);
-        bool isValidChain(CfObjectActor* actor, int a3);
+        bool isValid(CfObjectActor* actor, int a3);
         int ScanGimmickArts();
         int ProbeActorReady(CfObjectActor* target);
 
@@ -114,7 +114,7 @@ namespace cf {
             u8 field_11[3];      //0x11
             f32 mHeading;        //0x14 of the member, to see that it has settled
         };
-        void CChain_ResetChainState();
+        void reset();
         void addActor(CfObjectActor* actor);
         void RegisterCombo(CfObjectActor* target);
         void NotifyStateChange(u32 param);

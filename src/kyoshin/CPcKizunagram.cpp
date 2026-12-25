@@ -101,7 +101,7 @@ CPcKizunagram::~CPcKizunagram() {}
 // mark the file job for flag-2 handling.
 void CPcKizunagram::beginFileRead() {
     mFileHandle = CDeviceFile::readFile(
-        mtl::MemManager::getHandleMEM2(), "menu/jp/PcKizunagram.arc", (IWorkEvent*)this, 0, 0);
+        mtl::MemManager::getHandleMEM2(), "menu/jp/PcKizunagram.arc", this, 0, 0);
     CDeviceFile::setHandleOptimalAlloc(mFileHandle);
 }
 
@@ -244,7 +244,7 @@ void CPcKizunagram::refreshRows() {
             }
             for (u32 k = 1; k <= 6; k++) {
                 sprintf(buf, "on_pain%d", (u8)k);
-                u8 e8 = BdatGetU8Direct(table, (const char*)buf, (u8)n);
+                u8 e8 = BdatGetU8Direct(table, buf, (u8)n);
                 getGameFlag(e8 + (FLAG_PC_RELATE + 1));
                 bool visible = false;
                 u8 lb9 = 0;
@@ -257,8 +257,9 @@ void CPcKizunagram::refreshRows() {
                 nw4r::lyt::Pane* p = mLayout->GetRootPane()->FindPaneByName(str, true);
                 if (p != 0) p->SetVisible(visible);
                 if (visible != 0) {
-                    u32 tex = (u32)mArcRes->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf40_kiz_pclin_n.tpl", 0);
-                    if (tex != 0) PaneSetTexPalette(p, (TPLPalette*)tex);
+                    TPLPalette* tex = static_cast<TPLPalette*>(mArcRes->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
+                        "mf40_kiz_pclin_n.tpl", 0));
+                    if (tex != 0) PaneSetTexPalette(p, tex);
                 }
                 char* str2 = BdatTouchStringCell("JNL_PClinelist", "icon_pain", e8 + 1);
                 nw4r::lyt::Pane* p2 = mLayout->GetRootPane()->FindPaneByName(str2, true);
@@ -278,7 +279,7 @@ void CPcKizunagram::refreshRows() {
             }
             for (u32 k = 1; k <= 6; k++) {
                 sprintf(buf, "on_pain%d", (u8)k);
-                u8 e8 = BdatGetU8Direct(table, (const char*)buf, (u8)n);
+                u8 e8 = BdatGetU8Direct(table, buf, (u8)n);
                 char* str = BdatTouchStringCell("JNL_PClinelist", "pain2", e8 + 1);
                 nw4r::lyt::Pane* p = mLayout->GetRootPane()->FindPaneByName(str, true);
                 if (p != 0) p->SetVisible(false);
@@ -312,7 +313,7 @@ void CPcKizunagram::buildRowLookup() {
     for (k = 1; k <= 6; k++) {
         char buf[0x20];
         sprintf(buf, "on_pain%d", (u8)k);
-        u8 e8 = BdatGetU8Direct(table, (const char*)buf, (s8)mField28 + 1);
+        u8 e8 = BdatGetU8Direct(table, buf, (s8)mField28 + 1);
         int id;
         u16 val = (u16)getGameFlag(e8 + (FLAG_PC_RELATE + 1));
         id = e8 + 1;
@@ -337,8 +338,8 @@ void CPcKizunagram::buildRowLookup() {
                     s1 = "mf40_kiz_pclin_a.tpl";
             }
         }
-        u32 tex1 = (u32)mArcRes->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, s1, 0);
-        if (tex1 != 0) PaneSetTexPalette(pane, (TPLPalette*)tex1);
+        TPLPalette* tex1 = static_cast<TPLPalette*>(mArcRes->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, s1, 0));
+        if (tex1 != 0) PaneSetTexPalette(pane, tex1);
 
         char* str2 = BdatTouchStringCell("JNL_PClinelist", "icon_pain", id);
         const char* s2 = 0;
@@ -355,10 +356,10 @@ void CPcKizunagram::buildRowLookup() {
                     s2 = "mf40_kiz_pcicon_a00.tpl";
             }
         }
-        u32 tex2 = (u32)mArcRes->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, s2, 0);
+        TPLPalette* tex2 = static_cast<TPLPalette*>(mArcRes->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, s2, 0));
         if (tex2 != 0) {
             nw4r::lyt::Pane* pane2 = mLayout->GetRootPane()->FindPaneByName(str2, true);
-            PaneSetTexPalette(pane2, (TPLPalette*)tex2);
+            PaneSetTexPalette(pane2, tex2);
             if (pane2 != 0) pane2->SetVisible(true);
         }
 
@@ -449,7 +450,7 @@ void CPcKizunagram::updateMoodIcons(u32 value) {
     for (k = 1; k <= 6; k++) {
         char buf1[0x20];
         sprintf(buf1, "on_pain%d", (u8)k);
-        u8 e8 = BdatGetU8Direct(table, (const char*)buf1, (s8)mField28 + 1);
+        u8 e8 = BdatGetU8Direct(table, buf1, (s8)mField28 + 1);
         // Declare both before the call; the rand column is evaluated first
         // (keeping raw e8 live across it), then the row id is derived.
         int id;
@@ -478,8 +479,8 @@ void CPcKizunagram::updateMoodIcons(u32 value) {
                     s1 = "mf40_kiz_pclin_a.tpl";
             }
         }
-        u32 tex1 = (u32)mArcRes->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, s1, 0);
-        if (tex1 != 0) PaneSetTexPalette(pane, (TPLPalette*)tex1);
+        TPLPalette* tex1 = static_cast<TPLPalette*>(mArcRes->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, s1, 0));
+        if (tex1 != 0) PaneSetTexPalette(pane, tex1);
 
         // Second panel: build its resource name from a value-dependent format.
         // Each range chooses a distinct format string; the val>=0x2711 range
@@ -501,10 +502,10 @@ void CPcKizunagram::updateMoodIcons(u32 value) {
             else
                 sprintf(buf2, "mf40_kiz_pcicon_a%02d.tpl", value);
         }
-        u32 tex2 = (u32)mArcRes->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, buf2, 0);
+        TPLPalette* tex2 = static_cast<TPLPalette*>(mArcRes->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, buf2, 0));
         if (tex2 != 0) {
             nw4r::lyt::Pane* pane2 = mLayout->GetRootPane()->FindPaneByName(str2, true);
-            PaneSetTexPalette(pane2, (TPLPalette*)tex2);
+            PaneSetTexPalette(pane2, tex2);
             if (pane2 != 0) pane2->SetVisible(true);
         }
 
@@ -564,8 +565,8 @@ bool CPcKizunagram::OnFileEvent(CEventFile* event) {
         // Bind the font handle into the layout's root pane.
         nw4r::lyt::Pane* rootPane = mLayout->GetRootPane();
         IDeviceFontInfo* font = CDeviceFont::getFontInfo(1);
-        u32 fontResult = (u32)font->getFont();
-        ApplyFontToTxtPanes(rootPane, (const nw4r::ut::Font*)fontResult);
+        nw4r::ut::Font* fontResult = font->getFont();
+        ApplyFontToTxtPanes(rootPane, fontResult);
         CUICfManager::getBattleFont02();
 
         mLayout->SetAnimationEnable(mAnimTransform, true);

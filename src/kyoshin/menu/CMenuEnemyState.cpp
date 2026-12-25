@@ -238,7 +238,7 @@ void CPcSelectCursor::updatePosition() {
     cf::CfObjectMove* target =
         findPcByDataId(cf::CtrlObjectParamWork::getSlots()->ids.arr1[mTarget]);
     if (target != NULL) {
-        cf::CVisionSub* bt = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
+        cf::CVisionSub* bt = cf::CBattleManager::getInstance()->getActiveVision();
         if (bt != NULL && bt->mTargetId != 0 &&
             target->mObjectId == bt->mTargetId) {
             arrow = mCursorFPane;
@@ -1035,11 +1035,11 @@ void CMenuEnemyState::updatePanelHighlight(MenuEnemyPanel* panel) {
             LayoutSetTextBoxFmtValue(mInfoLayout, "txt_name_npc", npcName, 0);
         } else if (panel->isPoint != 0) {
             LayoutSetTextBoxFmtValue(mInfoLayout, "txt_name_npc",
-                          obj->CObjectParam_getObjectName(),
+                          obj->getObjectName(),
                           0);
         } else {
             LayoutSetTextBoxFmtValue(mInfoLayout, "txt_name_npc",
-                          GetBdatNameByNumId(obj->CObjectParam_getObjectName()),
+                          GetBdatNameByNumId(obj->getObjectName()),
                           0);
         }
     } else if (panel->isEnemy != 0) {
@@ -1072,7 +1072,7 @@ void CMenuEnemyState::updatePanelHighlight(MenuEnemyPanel* panel) {
             refreshNameColor(panel);
         }
         LayoutSetTextBoxFmtValue(mInfoLayout, "txt_name_enemmy",
-                      actor2->CObjectParam_getObjectName(),
+                      actor2->getObjectName(),
                       0);
         PaneSetVtxColorByName(mInfoLayout, "txt_name_enemmy", 0xEDE7DAFF);
         scanStatusIcons(actor2);
@@ -1203,7 +1203,7 @@ void CMenuEnemyState::updateIndicator(MenuEnemyPanel* panel, f32 v128, f32 v12c)
     }
     panel->panicPic->SetVisible(false);
 
-    cf::CVisionSub* bmRes = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
+    cf::CVisionSub* bmRes = cf::CBattleManager::getInstance()->getActiveVision();
     if (bmRes == NULL) {
         return;
     }

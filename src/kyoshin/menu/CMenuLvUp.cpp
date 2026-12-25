@@ -25,99 +25,6 @@ public:
     virtual ~CMenuLvUpEntryObj();
 };
 
-struct MenuLvUpObjPos;
-
-// The two virtual functions of an actor that this file calls.
-class MenuLvUpActor {
-public:
-    virtual void vfn00() = 0;
-    virtual void vfn01() = 0;
-    virtual void vfn02() = 0;
-    virtual void vfn03() = 0;
-    virtual void vfn04() = 0;
-    virtual void vfn05() = 0;
-    virtual void vfn06() = 0;
-    virtual void vfn07() = 0;
-    virtual void vfn08() = 0;
-    virtual void vfn09() = 0;
-    virtual void vfn0A() = 0;
-    virtual void vfn0B() = 0;
-    virtual void vfn0C() = 0;
-    virtual void vfn0D() = 0;
-    virtual void vfn0E() = 0;
-    virtual void vfn0F() = 0;
-    virtual void vfn10() = 0;
-    virtual void vfn11() = 0;
-    virtual void vfn12() = 0;
-    virtual void vfn13() = 0;
-    virtual void vfn14() = 0;
-    virtual void vfn15() = 0;
-    virtual void vfn16() = 0;
-    virtual void vfn17() = 0;
-    virtual void vfn18() = 0;
-    virtual void vfn19() = 0;
-    virtual void vfn1A() = 0;
-    virtual void vfn1B() = 0;
-    virtual void vfn1C() = 0;
-    virtual void vfn1D() = 0;
-    virtual void vfn1E() = 0;
-    virtual void vfn1F() = 0;
-    virtual void vfn20() = 0;
-    virtual void vfn21() = 0;
-    virtual void vfn22() = 0;
-    virtual void vfn23() = 0;
-    virtual void vfn24() = 0;
-    virtual void vfn25() = 0;
-    virtual void vfn26() = 0;
-    virtual void vfn27() = 0;
-    virtual void vfn28() = 0;
-    virtual nw4r::math::VEC3* vfnAC() = 0;
-    virtual void vfn44() = 0;
-    virtual void vfn45() = 0;
-    virtual void vfn46() = 0;
-    virtual void vfn47() = 0;
-    virtual void vfn48() = 0;
-    virtual void vfn49() = 0;
-    virtual void vfn4A() = 0;
-    virtual void vfn4B() = 0;
-    virtual void vfn4C() = 0;
-    virtual void vfn4D() = 0;
-    virtual void vfn4E() = 0;
-    virtual void vfn4F() = 0;
-    virtual void vfn50() = 0;
-    virtual void vfn51() = 0;
-    virtual void vfn52() = 0;
-    virtual void vfn53() = 0;
-    virtual void vfn54() = 0;
-    virtual void vfn55() = 0;
-    virtual void vfn56() = 0;
-    virtual void vfn57() = 0;
-    virtual void vfn58() = 0;
-    virtual void vfn59() = 0;
-    virtual void vfn5A() = 0;
-    virtual void vfn5B() = 0;
-    virtual void vfn5C() = 0;
-    virtual void vfn5D() = 0;
-    virtual void vfn5E() = 0;
-    virtual void vfn5F() = 0;
-    virtual void vfn60() = 0;
-    virtual void vfn61() = 0;
-    virtual void vfn62() = 0;
-    virtual MenuLvUpObjPos* vfn12C(int index) = 0;
-    u8 _04[0x64 - 0x04];                            // +0x04..0x63
-    u32 field_0x64;                                 // +0x64
-};
-
-// The three position components of a matrix.
-struct MenuLvUpObjPos {
-    u8 _00[0x0c];
-    f32 field_0x0c; // +0x0c
-    u8 _10[0x1c - 0x10];
-    f32 field_0x1c; // +0x1c
-    u8 _20[0x2c - 0x20];
-    f32 field_0x2c; // +0x2c
-};
-
 CMenuLvUp::~CMenuLvUp() {}
 
 void CMenuLvUp::Init() {
@@ -401,11 +308,6 @@ void CMenuLvUp::placeEntry(CMenuLvUpEntry* entry) {
     if (entry->mActorId == 0) return;
 
     ml::CVec3 screen;
-    nw4r::math::VEC3 world;
-    ml::CVec3 a;
-    ml::CVec3 b;
-    ml::CVec3 c;
-    nw4r::math::VEC3 anchorPos;
 
     nw4r::lyt::Layout* l1 = entry->mGrowLayout;
     f32 v = 0.0f;
@@ -416,43 +318,21 @@ void CMenuLvUp::placeEntry(CMenuLvUpEntry* entry) {
     screen.y = v;
     screen.z = v;
 
-    MenuLvUpActor* actor = (MenuLvUpActor*)findObjectById((int)entry->mActorId);
+    cf::CfObject* actor = findObjectById((int)entry->mActorId);
     if (actor != 0) {
-        const nw4r::math::VEC3* src;
-        MenuLvUpObjPos* anchor = actor->vfn12C(0x64);
-        if (anchor != 0) {
-            f32 az = anchor->field_0x2c;
-            f32 ay = anchor->field_0x1c;
-            f32 ax = anchor->field_0x0c;
-            anchorPos.x = ax;
-            anchorPos.y = ay;
-            anchorPos.z = az;
-            src = &anchorPos;
-        } else {
-            src = actor->vfnAC();
-        }
-        world.x = src->x;
-        world.y = src->y;
-        world.z = src->z;
-
-        CScnItemCamera* pose = mScene->findCamera(-1);
-        CamMan_ProjectToScreen(&screen, pose, &world);
+        ml::CMat34* anchor = actor->getEffectPointMatrix(100);
+        ml::CVec3 world = anchor != nullptr ? anchor->getTranslation() : *actor->getPosVector();
+        CScnItemCamera* camera = mScene->findCamera(-1);
+        CamMan_ProjectToScreen(&screen, camera, world);
         screen.x -= 320.0f;
         screen.y -= 224.0f;
         screen.y *= -1.0f;
         screen.z = 0.0f;
 
-        a.x = pose->mTransform.mPrevPos.x;
-        a.y = pose->mTransform.mPrevPos.y;
-        a.z = pose->mTransform.mPrevPos.z;
-        b.x = pose->mTarget.x;
-        b.y = pose->mTarget.y;
-        b.z = pose->mTarget.z;
-        const nw4r::math::VEC3* pos = actor->vfnAC();
-        c.x = pos->x;
-        c.y = pos->y;
-        c.z = pos->z;
-        if (CheckViewAngle60(a, b, c) == 0) {
+        ml::CVec3 eye = camera->mTransform.mPrevPos;
+        ml::CVec3 target = camera->mTarget;
+        ml::CVec3 pos = *actor->getPosVector();
+        if (CheckViewAngle60(eye, target, pos) == 0) {
             entry->mGrowLayout->GetRootPane()->SetVisible(false);
             entry->mShrinkLayout->GetRootPane()->SetVisible(false);
         }
@@ -465,8 +345,8 @@ void CMenuLvUp::placeEntry(CMenuLvUpEntry* entry) {
 // Frees the entry when its actor is gone.
 void CMenuLvUp::teardownEntry(CMenuLvUpEntry* entry) {
     if (entry->mActorId != 0) {
-        MenuLvUpActor* src = (MenuLvUpActor*)findObjectById((int)entry->mActorId);
-        if (src != 0 && (src->field_0x64 & 2)) {
+        cf::CfObject* src = findObjectById((int)entry->mActorId);
+        if (src != 0 && (src->mKindFlags & cf::CfObject::KIND_PC)) {
             return;
         }
 

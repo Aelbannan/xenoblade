@@ -97,7 +97,7 @@ public:
     static void clearEntry(u32 idx);
 
     // Raw-table queries; `bdat` is a loaded table image (BdatHeader at +0).
-    static void decodeEntries(void* tbl);
+    static void decodeEntries(BdatNameIndexHdr* file);
     static u32 decodeValue(const BdatHeader* bdat, const void* data, u32 type);
     static const BdatColEntry* findColumnEntry(const BdatHeader* bdat, const char* col);
     static u32 queryCell(const BdatHeader* bdat, const char* col, s32 row, s32 index);

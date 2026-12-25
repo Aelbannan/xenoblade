@@ -1402,7 +1402,7 @@ void cf::CfObjEnumList::filterNotTargeting(u32 spotId, u32 options) {
             continue;
         }
         bool rejected = false;
-        u32 subId = actor->CObjectParam_getTargetId();
+        u32 subId = actor->getTargetId();
         if (subId != spotId ||
             cf::CBattleManager::getInstance()->listHasValue(actor) == 0) {
             rejected = true;
@@ -1449,7 +1449,7 @@ void cf::CfObjEnumList::filterNotEngaged(u32 spotId, u32 options) {
         } else if (flagBit2 && (actor->mKindFlags & cf::CfObject::KIND_ENE)) {
             rejected = true;
         }
-        u32 subId = actor->CObjectParam_getTargetId();
+        u32 subId = actor->getTargetId();
         if (subId == spotId) {
             rejected = true;
         }
@@ -1500,7 +1500,7 @@ void cf::CfObjEnumList::filterHasRival(u32 actorId, u32 options) {
                 cur = cf::CBattleManager::getInstance()->getNextActor(cur);
             } else {
                 ownId = actor->mObjectId;
-                if (ownId == cand->CObjectParam_getTargetId() &&
+                if (ownId == cand->getTargetId() &&
                     cf::CBattleManager::getInstance()->listHasValue(cand) != 0) {
                     found = true;
                     break;

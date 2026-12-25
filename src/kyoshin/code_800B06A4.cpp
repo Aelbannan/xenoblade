@@ -805,7 +805,7 @@ void UnkClass_805764CC::removeObject(cf::CfObject* obj) {
     } else if (obj->testKindBit31()) {
         cf::CfRes::decResRefByHandle(obj->getDataIndex());
     } else if (obj->isEneKind()) {
-        cf::CfObjectEne* container = static_cast<cf::CfObjectEne*>(static_cast<cf::CfObjectMove*>(obj));
+        cf::CfObjectEne* container = static_cast<cf::CfObjectEne*>(obj);
         bool busy = container->isDead() != 0 || container->testLoadBit27() != 0;
         if (!busy) {
             cf::CfPopManager::removeEnemy(container, 1);
@@ -1730,7 +1730,7 @@ void createAreaTboxes() {
         obj->setPos(&(*it).mPos);
         obj->setRotY((*it).mRotY);
         obj->setObjScale(1.5f);
-        obj->maskField_6C(0x20000000, 1);
+        obj->setLoadFlags(0x20000000, 1);
         obj->fadeIn(20.0f);
         (*it).mObjectId = obj->getObjectId();
     }

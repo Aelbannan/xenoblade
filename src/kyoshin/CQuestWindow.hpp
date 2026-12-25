@@ -86,7 +86,7 @@ public:
     void completeWindowOpen();
     void enableAnimA();
     void handleQuestInput();
-    void closeQuestWindow();
+    void close();
     void placeQuestCursor();
     void refreshQuestContent();
     void installMoveHook();

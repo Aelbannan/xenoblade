@@ -15,7 +15,7 @@ cf::CChainTime::CChainTime() {
     mIsChanged = 1;
 }
 
-void cf::CChainTime::resetChainTime() {
+void cf::CChainTime::reset() {
     cf::CBattleManager* bm = cf::CBattleManager::getInstance();
     bm->refreshBattleActors(1.0f, 0x13);
 

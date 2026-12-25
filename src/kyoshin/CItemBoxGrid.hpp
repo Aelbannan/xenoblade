@@ -211,7 +211,7 @@ public:
     void PushToList(unsigned char val);
     void LoadItemBoxFiles();
     void UpdateItemBox();
-    void DrawItemBoxGrid(nw4r::lyt::DrawInfo* drawInfo);
+    void draw(nw4r::lyt::DrawInfo* drawInfo);
     void UnloadItemBox();
     u32 IsItemBoxReady();
     u32 IsItemBoxActive();
@@ -233,12 +233,12 @@ public:
     void HandleConfirmBtn(); // name-guess
     void SetExchangeItem(u16 val); // name-guess
     int IsExchanged(); // name-guess
-    void TickItemBoxGrid();
+    void tick();
     void SelectCatRow();
     u8 GetPromptState();
     void AdvanceOpenAnim();
     void FinishOpenAnim();
-    void CheckState4_Animate();
+    void animateGameClear();
     void AdvanceCloseAnim();
     void FinishCloseAnim();
     void FinishNumSelect();

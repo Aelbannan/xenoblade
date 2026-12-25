@@ -1181,7 +1181,7 @@ void CTagProcessor::renderPage(nw4r::lyt::TextBox* a, nw4r::lyt::TextBox* b,
         wchar_t str[0x80];
         memset(str, 0, sizeof(str));
         wcscpy(str, c->GetStringBuffer());
-        name = TagMeasureTextWidth(this, c, str);
+        name = measureText(c, str);
         if (box.width < 44.0f + name.width) {
             box.width = 44.0f + name.width;
         }
@@ -1250,7 +1250,7 @@ void CTagProcessor::calcPageLayout(nw4r::lyt::TextBox* msg, nw4r::lyt::Pane* out
 }
 
 // Width of a string in one line and the height of the font.
-nw4r::lyt::Size TagMeasureTextWidth(void* unused, nw4r::lyt::TextBox* textbox, const wchar_t* str) {
+nw4r::lyt::Size CTagProcessor::measureText(nw4r::lyt::TextBox* textbox, const wchar_t* str) {
     wchar_t buf[0x400];
     memset(buf, 0, sizeof(buf));
     wcscpy(buf, str);
@@ -1565,7 +1565,7 @@ void CTagProcessorBase::buildOpenText(nw4r::lyt::Pane* pane,
         wcscpy(buf2, str);
     }
     nw4r::lyt::TextBox* pv = (nw4r::lyt::TextBox*)pane;
-    pv->SetString((const wchar_t*)buf2, 0);
+    pv->SetString(buf2, 0);
     if (newline)
         pv->SetLineSpace(15.0f);
     else

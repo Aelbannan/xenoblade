@@ -401,7 +401,7 @@ void CfObjectEff::createEffect() {
             this->setCaster(this->mCaster, this->mCasterAct);
             this->setTargetObject(this->mTargetObject);
             const char* name = this->mSchedule->FindName();
-            this->CObjectParam_setObjectName(name);
+            this->setObjectName(name);
             this->mIsCreated = 1;
             this->mSchedule->AttachChild(static_cast<CScheduleChild*>(this));
         } else {

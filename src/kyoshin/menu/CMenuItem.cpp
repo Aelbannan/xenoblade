@@ -154,7 +154,7 @@ void CMenuItem::cbRenderBefore(CScn*) {
     nw4r::lyt::DrawInfo drawInfo;
     SetWideLocAdjust(&drawInfo);
     mBgTex.draw(&drawInfo);
-    mItemBoxGrid.DrawItemBoxGrid(&drawInfo);
+    mItemBoxGrid.draw(&drawInfo);
     mTitleAHelp.drawHelp(&drawInfo);
 }
 
@@ -231,7 +231,7 @@ void CMenuItem::HandleInput() {
     } else if (leftTrigger != 0) {
         mItemBoxGrid.OpenSortMenu();
     } else if (xHeld != 0) {
-        mItemBoxGrid.TickItemBoxGrid();
+        mItemBoxGrid.tick();
     } else if (yHeld != 0) {
         mItemBoxGrid.SelectCatRow();
     }

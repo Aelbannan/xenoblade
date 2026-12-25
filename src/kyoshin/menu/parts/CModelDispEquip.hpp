@@ -34,17 +34,6 @@ namespace nw4r { namespace g3d { struct ResFileData; } }
 
 namespace cf { class CActParamAnimGame; class CfObjectMove; }
 
-// Equipment of a party member, as item numbers.
-struct CModelDispCharRecord {
-    u8 _00[0x0E];
-    u16 equipSlot1Id; // equip slot 1 id
-    u16 equipSlot2Id; // equip slot 2 id
-    u16 equipSlot3Id; // equip slot 3 id
-    u16 equipSlot4Id; // equip slot 4 id
-    u16 equipSlot5Id; // equip slot 5 id
-    u16 weaponId;   // +0x18
-};
-
 // The shown model with its animations, weapon models and effects.
 
 #include "monolib/effect/EffectRoot.hpp"

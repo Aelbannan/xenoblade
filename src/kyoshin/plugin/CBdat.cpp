@@ -24,8 +24,9 @@ void* CBdat::clearEntries() {
 }
 
 void CBdat::setBdatEntry(u32 idx, void* p) {
-    sBdatTables[idx] = static_cast<BdatNameIndexHdr*>(p);
-    CBdat::decodeEntries(p);
+    BdatNameIndexHdr* file = static_cast<BdatNameIndexHdr*>(p);
+    sBdatTables[idx] = file;
+    decodeEntries(file);
 }
 
 // Forget a loaded table file.
@@ -335,9 +336,8 @@ static inline void unscramble(u8* data, int start, int end, u8 keyLo, u8 keyHi) 
 // Unscramble every table of a loaded bdat file that still has
 // the scrambled flag. The string block is unscrambled first, then the name/hash
 // block, each starting from the complemented scramble key.
-void CBdat::decodeEntries(void* tblVoid) {
-    BdatNameIndexHdr* file = static_cast<BdatNameIndexHdr*>(tblVoid);
-    u8* base = static_cast<u8*>(tblVoid);
+void CBdat::decodeEntries(BdatNameIndexHdr* file) {
+    u8* base = reinterpret_cast<u8*>(file);
     u32 count = file->count;
     BdatHeader* table;
     u8* data;

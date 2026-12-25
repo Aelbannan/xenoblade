@@ -41,7 +41,7 @@ inline bool gmIsPauseMode() {
 // Aim-point vector owned by this module (.bss).
 extern ml::CVec3 gmLeaderPos;
 
-// Layered CProcess hooks removed by teardownGameManager (.sbss).
+// Layered CProcess hooks removed by teardown (.sbss).
 class CProcess;
 extern CProcess* gmResManager;
 extern CProcess* gmTaskMain;

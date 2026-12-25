@@ -110,7 +110,7 @@ void CMenuItemExchange::cbRenderBefore(CScn*) {
         SetWideLocAdjust(&drawInfo);
         mBgTex.draw(&drawInfo);
         mItemBoxLine.DrawLayout(&drawInfo);
-        mItemBoxGrid.DrawItemBoxGrid(&drawInfo);
+        mItemBoxGrid.draw(&drawInfo);
         mTitleAHelp.drawHelp(&drawInfo);
     }
 }

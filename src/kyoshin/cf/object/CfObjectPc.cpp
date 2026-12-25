@@ -89,8 +89,7 @@ void cf::CfObjectPc::release() {
     // per-entry value at +0x17C from the CActorParam virtual 0x28C result.
     cf::CtrlObjectParamEntry* artsData = CtrlObjectParamWork::getCharEntry(
         mDataIndex);
-    CActorParam_copyAll(&artsData->mParam,
-getActorParam());
+    artsData->mParam = *getActorParam();
 }
 
 void cf::CfObjectPc::resetState() {
@@ -101,7 +100,7 @@ void cf::CfObjectPc::resetState() {
 
 // vf0x5E4: refresh the arts data for this PC's row and reset the sub-object
 // pointer word at +0x15E0.
-void cf::CfObjectPc::CObjectParam_loadRow() {
+void cf::CfObjectPc::loadRow() {
     cf::CtrlObjectParamEntry* data = CtrlObjectParamWork::getCharEntry(
         mDataIndex);
     // The entry is looked up twice.
@@ -129,7 +128,7 @@ void cf::CfObjectPc::scanArtsEntries() {
 // Applies arts entry itemId when it matches the row index at +0x3F28:
 // constructs the payload (dest), fills the entry object embedded at
 // artsData+0x17C through its vtable slot 0x20C, feeds the result to this
-// object's slot 0x21C, then runs slot 0x28C and stores via CActorParam_copyAll.
+// object's slot 0x21C, then runs slot 0x28C and stores via CActorParam's operator=.
 void cf::CfObjectPc::applyArtsEntry(u32 destRow, s32 itemId) {
     if ((u32)itemId == (u32)mDataIndex) {
         CtrlObjectParamWork::copyCharRow(destRow, itemId);
@@ -139,8 +138,7 @@ void cf::CfObjectPc::applyArtsEntry(u32 destRow, s32 itemId) {
             data->mParam.getTableStats());
         // Copies the arts entry INTO this object's CActorParam (opposite
         // direction of syncArtsEntry).
-        CActorParam_copyAll(this->getActorParam(),
-            &data->mParam);
+        *this->getActorParam() = data->mParam;
     }
 }
 
@@ -260,7 +258,7 @@ void cf::CfObjectPc::update() {
         } else {
             if (active != 0 && CUIWindowManager::isBlocking(1) == 0) {
                 dispatchItemLoad(3);
-                this->CObjectParam_setTargetId(0);
+                this->setTargetId(0);
                 this->lookAtNode(0, "JUhead");
             }
         }

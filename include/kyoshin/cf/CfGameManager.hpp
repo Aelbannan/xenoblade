@@ -89,7 +89,7 @@ namespace cf{
         static void setClock(int hour, int minute, int settle);
         static void enablePadFlags(u32 enableFlags, bool enable);
         static bool isManagerInitialized();
-        static void teardownGameManager();
+        static void teardown();
         static void enterMap(int mapId, int areaId, const char* name, int nameIndex, int restore);
     static void setPauseMode(bool enabled);
         static u32 getStoryProgress();
@@ -116,7 +116,7 @@ namespace cf{
         }
 
         // Per-player file streams (createSubsystems allocates three CfTFile;
-        // teardownGameManager cancels and deletes them).
+        // teardown cancels and deletes them).
         CfTFile* mFiles[3];
         // Party warp target (startMapJump stores it; CfResBuffer::partyRebuild
         // hands it to spawnParty with mWarpYaw).
@@ -299,7 +299,7 @@ public:
     u32 isStateFlag20Set();
     s32 getStateTimer532();
     static void getMapAndArea(u16* mapId, u16* areaId);
-    static void tickGameManager();
+    static void tick();
     void requestMap(u32 mapId, u32 areaId);
     static u32 getPrevMapRow();
     static u32 getMapRow();

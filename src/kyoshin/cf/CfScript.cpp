@@ -51,61 +51,61 @@ void CfScript_ResetMgr() {
 // Get singleton and load slot 0
 bool CfScript_LoadSlot0(const char* name) {
     CfScriptManager* mgr = CfScriptManager::getInstance();
-    return mgr->loadSlotZero(name);
+    return mgr->loadSlot0(name);
 }
 
 // Loads slot 1; the other slots have a member for that.
 bool CfScript_LoadSlot1(const char* name) {
     CfScriptManager* mgr = CfScriptManager::getInstance();
-    return mgr->CfScript_PutSlot1(name);
+    return mgr->loadSlot1(name);
 }
 
-// Get singleton and call CfScript_PutSlot2
+// Get singleton and call loadSlot2
 bool CfScript_LoadSlot2(const char* name) {
     CfScriptManager* mgr = CfScriptManager::getInstance();
-    return mgr->CfScript_PutSlot2(name);
+    return mgr->loadSlot2(name);
 }
 
-// Get singleton and call CfScript_SetFlag0
+// Get singleton and call setFlag0
 void CfScript_FlagSlot0() {
     CfScriptManager* mgr = CfScriptManager::getInstance();
-    mgr->CfScript_SetFlag0();
+    mgr->setFlag0();
 }
 
-// Get singleton and call CfScript_SetFlag1
+// Get singleton and call setFlag1
 void CfScript_FlagSlot1() {
     CfScriptManager* mgr = CfScriptManager::getInstance();
-    mgr->CfScript_SetFlag1();
+    mgr->setFlag1();
 }
 
-// Get singleton and call CfScript_SetFlag2
+// Get singleton and call setFlag2
 void CfScript_FlagSlot2() {
     CfScriptManager* mgr = CfScriptManager::getInstance();
-    mgr->CfScript_SetFlag2();
+    mgr->setFlag2();
 }
 
-// Get singleton and call CfScript_SleepSlot2
+// Get singleton and call sleepSlot2
 void CfScript_SleepReq2() {
     CfScriptManager* mgr = CfScriptManager::getInstance();
-    mgr->CfScript_SleepSlot2();
+    mgr->sleepSlot2();
 }
 
-// Get singleton and call CfScript_ClearSlot0
+// Get singleton and call clearSlot0
 void CfScript_ClearReq0() {
     CfScriptManager* mgr = CfScriptManager::getInstance();
-    mgr->CfScript_ClearSlot0();
+    mgr->clearSlot0();
 }
 
-// Get singleton and call CfScript_ClearSlot1
+// Get singleton and call clearSlot1
 void CfScript_ClearReq1() {
     CfScriptManager* mgr = CfScriptManager::getInstance();
-    mgr->CfScript_ClearSlot1();
+    mgr->clearSlot1();
 }
 
-// Get singleton and call CfScript_ClearSlot2
+// Get singleton and call clearSlot2
 void CfScript_ClearReq2() {
     CfScriptManager* mgr = CfScriptManager::getInstance();
-    mgr->CfScript_ClearSlot2();
+    mgr->clearSlot2();
 }
 
 // Get singleton and call CfScriptManager::TestFlags
@@ -125,7 +125,7 @@ void CfScript_MakeName(ml::FixStr<64>* dest, int first, int second, const char* 
 #pragma dont_inline reset  // noinline-ok: closes the block above
 
 // Main script loading function
-bool CfScript::LoadScript(const char* name) {
+bool CfScript::load(const char* name) {
     ml::FixStr<128> path(false);
 
     path.clear();
@@ -300,8 +300,8 @@ void CfScriptManager::updateScript() {
 
 // CfScriptManager::func_8006953C - cleanup: reset slots 0 and 1, then re-init VM.
 void CfScriptManager::resetScripts() {
-    CfScript_ClearSlot0();
-    CfScript_ClearSlot1();
+    clearSlot0();
+    clearSlot1();
 
     vmInit();
 }

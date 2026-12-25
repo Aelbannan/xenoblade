@@ -118,7 +118,7 @@ void CREvtModelObj::setEventData(nw4r::g3d::ResFileData* pData, const EvtSeqMode
             mSchedule = static_cast<CSchedule*>(
             gEffectSystem.EffRoot_AddSchedReq(sWeaponEffectData, gmScene, mWeaponEffectNo - 1, 1, 0));
             if (mSchedule != nullptr) {
-                mSchedule->AttachChild(static_cast<CScheduleChild*>(this));
+                mSchedule->AttachChild(this);
                 mSchedule->mAct = mModel->getEffectAct();
                 mSchedule->setSkip(40.0f, 1.0f);
             }
@@ -687,7 +687,7 @@ void CREvtModelObj::updateWeaponEffect() {
             gEffectSystem.EffRoot_AddSchedReq(sWeaponEffectData, gmScene, mWeaponEffectNo - 1, 1, 0));
         if (mSchedule == nullptr) return;
 
-        mSchedule->AttachChild(static_cast<CScheduleChild*>(this));
+        mSchedule->AttachChild(this);
         if ((float)peer > 1.0f) {
             mSchedule->setSkip((float)peer, 1.0f);
         }

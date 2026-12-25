@@ -241,8 +241,8 @@ s16 CEquipItemGrid::getEIBItemId(u16 index) {
     u16 offset = idx * 0x1e + index;
     if (offset < count) {
         CEquipItemData* item = &mItems[offset];
-        u32* obj = (u32*)CItemBlock::getKindItem(cat, item->id);
-        if (obj && *obj) {
+        CItemData* obj = CItemBlock::getKindItem(cat, item->id);
+        if (obj && obj->mBits) {
             return item->id;
         }
     }
@@ -253,9 +253,9 @@ s16 CEquipItemGrid::getEIBItemId(u16 index) {
 u16 CEquipItemGrid::getEIBItemKind(u16 index) {
     u16 offset = idx * 0x1e + index;
     if (offset < count) {
-        u32* obj = (u32*)CItemBlock::getKindItem(cat, mItems[offset].id);
-        if (obj && *obj) {
-            return *obj >> 20;
+        CItemData* obj = CItemBlock::getKindItem(cat, mItems[offset].id);
+        if (obj && obj->mBits) {
+            return obj->mBits >> 20;
         }
     }
     return 0;
@@ -315,8 +315,8 @@ u8 CEquipItemGrid::getEIBEquipped(u16 index) {
     u16 offset = idx * 0x1e + index;
     if (offset < count) {
         CEquipItemData* item = &mItems[offset];
-        u32* obj = (u32*)CItemBlock::getKindItem(cat, item->id);
-        if (obj && *obj) {
+        CItemData* obj = CItemBlock::getKindItem(cat, item->id);
+        if (obj && obj->mBits) {
             return item->mEquipped;
         }
     }
@@ -328,8 +328,8 @@ u8 CEquipItemGrid::getEIBGemSlot(u16 index) {
     u16 offset = idx * 0x1e + index;
     if (offset < count) {
         CEquipItemData* item = &mItems[offset];
-        u32* obj = (u32*)CItemBlock::getKindItem(cat, item->id);
-        if (obj && *obj) {
+        CItemData* obj = CItemBlock::getKindItem(cat, item->id);
+        if (obj && obj->mBits) {
             return item->mGemSlot;
         }
     }
@@ -341,8 +341,8 @@ u32 CEquipItemGrid::getEIBEquipable(u16 index) {
     u16 offset = idx * 0x1e + index;
     if (offset < count) {
         CEquipItemData* item = &mItems[offset];
-        u32* obj = (u32*)CItemBlock::getKindItem(cat, item->id);
-        if (obj && *obj) {
+        CItemData* obj = CItemBlock::getKindItem(cat, item->id);
+        if (obj && obj->mBits) {
             return item->mEquipable;
         }
     }
@@ -370,8 +370,8 @@ u8 CEquipItemGrid::getEIBOwner(u16 index) {
     u16 offset = idx * 0x1e + index;
     if (offset < count) {
         CEquipItemData* item = &mItems[offset];
-        u32* obj = (u32*)CItemBlock::getKindItem(cat, item->id);
-        if (obj && *obj) {
+        CItemData* obj = CItemBlock::getKindItem(cat, item->id);
+        if (obj && obj->mBits) {
             return item->mOwnerPc;
         }
     }
@@ -1056,7 +1056,7 @@ u8 CEquipItemGrid::getEIBNameKey(CItemData* item) {
     for (u8 i = 1; i <= 10; i++) {
         char buf[0x28];
         sprintf(buf, "equip_pc%d", i);
-        if (BdatGetU8Direct(v, (const char*)buf, kind)) {
+        if (BdatGetU8Direct(v, buf, kind)) {
             return i;
         }
     }
@@ -1081,7 +1081,7 @@ void CEIBCur::initLayout() {
                   &mpAnimTrans1,
                   mArcResAcc,
                   "mf00_reg00_curs07_on.brlan");
-    (mpLayout)->UnbindAllAnimation();
+    mpLayout->UnbindAllAnimation();
     Idle();
 }
 
@@ -1097,7 +1097,7 @@ void CEIBCur::Update() {
         StepAnim();
         break;
     }
-    (mpLayout)->Animate(0);
+    mpLayout->Animate(0);
 }
 
 void CEIBCur::Draw(nw4r::lyt::DrawInfo* drawInfo) {
@@ -1131,11 +1131,11 @@ void CEIBCur::StepAnim() {
 // the entry transform with playback enabled, reset its frame to 0 and step
 // the layout animation.
 void CEIBCur::Idle() {
-    (mpLayout)->UnbindAnimation(mpAnimTrans1);
-    (mpLayout)->BindAnimation(mpAnimTrans0);
-    (mpLayout)->SetAnimationEnable(mpAnimTrans0, true);
-    (mpAnimTrans0)->SetFrame(0.0f);
-    (mpLayout)->Animate(0);
+    mpLayout->UnbindAnimation(mpAnimTrans1);
+    mpLayout->BindAnimation(mpAnimTrans0);
+    mpLayout->SetAnimationEnable(mpAnimTrans0, true);
+    mpAnimTrans0->SetFrame(0.0f);
+    mpLayout->Animate(0);
 }
 
 CEIBPageCur::CEIBPageCur(nw4r::lyt::ArcResourceAccessor* arcResAcc) : CEIBCur(arcResAcc) {}
@@ -1148,16 +1148,14 @@ void CEIBPageCur::initLayout() {
     bindLayoutAnimTransform(mpLayout, &mpAnimTrans0, mArcResAcc, "mf00_reg00_curs09_roop.brlan");
 
     nw4r::math::VEC3 vec1(368.0f, -17.0f, 0.0f);
-    nw4r::lyt::Pane* pane1 =
-        (mpLayout)->GetRootPane()->FindPaneByName("pic_pgarw_r", true);
+    nw4r::lyt::Pane* pane1 = mpLayout->GetRootPane()->FindPaneByName("pic_pgarw_r", true);
     pane1->SetTranslate(vec1);
 
     nw4r::math::VEC3 vec2(129.0f, -17.0f, 0.0f);
-    nw4r::lyt::Pane* pane2 =
-        (mpLayout)->GetRootPane()->FindPaneByName("pic_pgarw_l", true);
+    nw4r::lyt::Pane* pane2 = mpLayout->GetRootPane()->FindPaneByName("pic_pgarw_l", true);
     pane2->SetTranslate(vec2);
 
-    (mpLayout)->UnbindAllAnimation();
+    mpLayout->UnbindAllAnimation();
     Idle();
 }
 
@@ -1795,8 +1793,7 @@ void CEquipItemBox::handleEIBConfirm() {
         CfEnumListHolder holder;
         holder.get()->startEnumObjects(searchTypes[member], 0);
         if (holder.get()->mObjList.mCount >= 1) {
-            cf::CfObjEnumList::sObjInfo* info =
-                static_cast<cf::CfObjEnumList::sObjInfo*>(holder.get()->getEntryAt(0));
+            cf::CfObjEnumList::sObjInfo* info = holder.get()->getEntryAt(0);
             if (info->object != 0) {
                 getCfObjectPc(static_cast<cf::CfObjectMove*>(info->object));
                 if (type != 3) {
@@ -2300,7 +2297,7 @@ void CEquipItemBox::bindEIBCellTexture(u16 kind, CItemData* itemPtr,
     char buf[0x20];
     CItemData* obj = itemPtr != 0 ? itemPtr : 0;
     void* res = 0;
-    if (obj != 0 && (((obj)->mBits >> 16) & 0xF) == 3) {
+    if (obj != 0 && ((obj->mBits >> 16) & 0xF) == 3) {
         // Gem items: the attribute type picks a fixed gem texture.
         char* name = 0;
         u16 id = obj->getImpl()->getSkillId(obj);
@@ -2348,7 +2345,7 @@ void CEquipItemBox::bindEIBCellTexture(u16 kind, CItemData* itemPtr,
     }
     if (res != 0) {
         sprintf(buf, "pic_btnbs%02d", i + 1);
-        PaneSetTexPaletteByName(mpLayout, (const char*)buf, static_cast<TPLPalette*>(res));
+        PaneSetTexPaletteByName(mpLayout, buf, static_cast<TPLPalette*>(res));
     }
 }
 
@@ -2357,7 +2354,7 @@ void CEquipItemBox::bindEIBCellIcon(u16 kind, CItemData* item, u8 i) {
     CItemData* obj = item != 0 ? item : 0;
     void* res = 0;
     if (obj != 0) {
-        if ((((obj)->mBits >> 16) & 0xF) == 3) {
+        if (((obj->mBits >> 16) & 0xF) == 3) {
             char* name = 0;
             u16 id =
                 obj->getRank();
@@ -2419,7 +2416,7 @@ void CEquipItemBox::bindEIBCellIcon(u16 kind, CItemData* item, u8 i) {
     if (res != 0) {
         char buf[0x20];
         sprintf(buf, "pic_icon%02d", i + 1);
-        PaneSetTexPaletteByName(mpLayout, (const char*)buf, static_cast<TPLPalette*>(res));
+        PaneSetTexPaletteByName(mpLayout, buf, static_cast<TPLPalette*>(res));
     }
 }
 
@@ -2472,7 +2469,7 @@ void CEquipItemBox::bindEIBCellMark(u8 mode, int num, int flag, u32 show) {
         res = mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_eq03.tpl", 0);
     }
     if (res != 0) {
-        PaneSetTexPaletteByName(mpLayout, (const char*)buf, static_cast<TPLPalette*>(res));
+        PaneSetTexPaletteByName(mpLayout, buf, static_cast<TPLPalette*>(res));
     }
     sprintf(buf, "pic_off%02d", n);
     nw4r::lyt::Pane* pane = mpLayout->GetRootPane()->FindPaneByName(buf, true);
@@ -2790,7 +2787,7 @@ void CEquipItemBox::bindEIBPageTexture(u8 v, u8 i) {
     }
     if (tex != 0) {
         sprintf(paneName, "pic_cat%02d", i + 1);
-        PaneSetTexPaletteByName(mpLayout, (const char*)paneName, static_cast<TPLPalette*>(tex));
+        PaneSetTexPaletteByName(mpLayout, paneName, static_cast<TPLPalette*>(tex));
     }
 }
 
@@ -2969,7 +2966,7 @@ void CEquipItemBox::rebuildEIBEquipPage(u16 a, CItemData* b) {
     }
     for (u8 i = 1; i <= 10; i++) {
         sprintf(nb, "equip_pc%d", i);
-        if (BdatGetU8Direct(g, (const char*)nb, kind2)) {
+        if (BdatGetU8Direct(g, nb, kind2)) {
             f += getAttackInterval(i);
             break;
         }
@@ -3287,8 +3284,7 @@ int CEquipItemBox::useEIBSelectedItem() {
             CfEnumListHolder holder;
             holder.get()->startEnumObjects(searchTypes[member], 0);
             if (holder.get()->mObjList.mCount >= 1) {
-                cf::CfObjEnumList::sObjInfo* info =
-                    static_cast<cf::CfObjEnumList::sObjInfo*>(holder.get()->getEntryAt(0));
+                cf::CfObjEnumList::sObjInfo* info = holder.get()->getEntryAt(0);
                 if (info->object != 0) {
                     cf::CfObjectPc* pc =
                         getCfObjectPc(static_cast<cf::CfObjectMove*>(info->object));

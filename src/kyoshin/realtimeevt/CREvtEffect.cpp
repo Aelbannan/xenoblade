@@ -194,7 +194,7 @@ bool cf::CREvtEffect::spawnEffect() {
 
     mEffects[mEffectCount++] = effect;
 
-    effect->AttachChild(static_cast<CScheduleChild*>(this));
+    effect->AttachChild(this);
 
     // Scale: mAtrScale.y clamped below 0.5 to 1.0
     f32 scale = mAtrScale.y;
@@ -364,7 +364,7 @@ void cf::CREvtEffect::initModel(nw4r::g3d::ResFileData* src, const EvtSeqEffectB
 void cf::CREvtEffect::OnScheduleDelete(CSchedule* effect) {
     for (int i = 0; i < mEffectCount; i++) {
         if (mEffects[i] == effect) {
-            effect->DetachChild(static_cast<CScheduleChild*>(this));
+            effect->DetachChild(this);
 
             // Shift the remaining effects down and drop the count
             for (; i < mEffectCount - 1; i++) {

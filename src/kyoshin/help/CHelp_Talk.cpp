@@ -48,7 +48,7 @@ int CHelp_Talk::isTriggered() {
             // The player's talk target, compared by its object id.
             CfObjectNpc* targetObj = targetResult != nullptr
                 ? static_cast<CfObjectNpc*>(static_cast<CfObjectMove*>(findObjectById(
-                    targetResult->CObjectParam_getTargetId()))->getNpc())
+                    targetResult->getTargetId()))->getNpc())
                 : nullptr;
 
             mConditionMet = targetObj != nullptr && mTalkTargetId == targetObj->mDataIndex;
@@ -65,7 +65,7 @@ int CHelp_Talk::isTriggered() {
                 getObjectActor(CfGameManager::getPlayer(0)));
             CfObjectNpc* stateObj = actorResult != nullptr
                 ? static_cast<CfObjectNpc*>(static_cast<CfObjectMove*>(findObjectById(
-                    actorResult->CObjectParam_getTargetId()))->getNpc())
+                    actorResult->getTargetId()))->getNpc())
                 : nullptr;
             bool stateOk = false;
             if (stateObj != nullptr && stateObj->getIconType() == 3) {

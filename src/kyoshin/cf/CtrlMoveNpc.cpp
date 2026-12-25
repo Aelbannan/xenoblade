@@ -36,19 +36,18 @@ CtrlMoveNpc::CtrlMoveNpc(CtrlNpc* owner) : CtrlMoveBase(owner) {
 // set the state fn. Approached-fraction is clamped into [0, max].
 namespace cf {
 
-void beginNpcMove(CtrlMoveNpc* ths, const ml::CVec3* vec, f32 scale, f32 paramB) {
-    ths->mField64 = 4;
-    ths->mTargetPos = *vec;
-    ths->mMoveScale = scale;
-    ths->mHeadAngleDeg = paramB;
+void CtrlMoveNpc::beginMove(const ml::CVec3* vec, f32 scale, f32 paramB) {
+    mField64 = 4;
+    mTargetPos = *vec;
+    mMoveScale = scale;
+    mHeadAngleDeg = paramB;
 
-    ths->mMoveRateScale =
-        *ths->mCtrl->mMoveObj->getRunSpeed();
-    ths->mStartFrame = gCfTEventFrameCounter;
-    ths->mApproachSpeed = 0.1f;
-    ths->mCtrl->mMoveRate = 0.0f;
+    mMoveRateScale = *mCtrl->mMoveObj->getRunSpeed();
+    mStartFrame = gCfTEventFrameCounter;
+    mApproachSpeed = 0.1f;
+    mCtrl->mMoveRate = 0.0f;
 
-    ml::CVec3* pos = ths->mCtrl->mMoveObj->getPosVector();
+    ml::CVec3* pos = mCtrl->mMoveObj->getPosVector();
     ml::CVec3 diff = *vec - *pos;
     float len2 = diff.x * diff.x + diff.z * diff.z;
 
@@ -57,14 +56,14 @@ void beginNpcMove(CtrlMoveNpc* ths, const ml::CVec3* vec, f32 scale, f32 paramB)
 
     float t = 0.2f + 3.6f * sq / scale;
     if (t > ml::epsilon) {
-        float v = t / ths->mMoveRateScale;
-        ths->mApproachSpeed = v;
-        ths->mApproachSpeed = (v < 0.1f) ? 0.1f : (v > 1.0f) ? 1.0f : v;
+        float v = t / mMoveRateScale;
+        mApproachSpeed = v;
+        mApproachSpeed = (v < 0.1f) ? 0.1f : (v > 1.0f) ? 1.0f : v;
     }
 
-    ths->clearNodeFlags();
-    ths->mVelocity = ml::CVec3::zero;
-    ths->mStateFunc = &CtrlMoveNpc::tickNpcMove;
+    clearNodeFlags();
+    mVelocity = ml::CVec3::zero;
+    mStateFunc = &CtrlMoveNpc::tick;
 }
 
 }
@@ -72,11 +71,11 @@ void beginNpcMove(CtrlMoveNpc* ths, const ml::CVec3* vec, f32 scale, f32 paramB)
 // Run the state function. 1 while the move goes on.
 namespace cf {
 
-int NpcMove_DispatchState(CtrlMoveNpc* ths) {
-    if (ths->mStateFunc) {
-        (ths->*ths->mStateFunc)();
+int CtrlMoveNpc::dispatchState() {
+    if (mStateFunc) {
+        (this->*mStateFunc)();
     }
-    return ths->mStateFunc != 0 ? 1 : 0;
+    return mStateFunc != 0 ? 1 : 0;
 }
 
 }
@@ -84,7 +83,7 @@ int NpcMove_DispatchState(CtrlMoveNpc* ths) {
 
 // State function: one step toward the target.
 namespace cf {
-void CtrlMoveNpc::tickNpcMove() {
+void CtrlMoveNpc::tick() {
     const ml::CVec3* pos =
         mCtrl->mMoveObj->getPosVector();
 

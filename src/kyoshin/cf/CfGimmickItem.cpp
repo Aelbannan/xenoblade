@@ -65,7 +65,7 @@ cf::CfGimmickItem::CfGimmickItem(int rowId) {
     this->mQuestMax = getBdatStringColumnValue(bdat, "quest_Max", rowId).b;
     this->mQuestMin = getBdatStringColumnValue(bdat, "quest_Min", rowId).b;
 
-    CfGimmick_UpdateColliderMatrix();
+    updateColliderMatrix();
 
     this->mState = 0;
     this->mTimer = 0;
@@ -84,7 +84,7 @@ cf::CfGimmickItem::~CfGimmickItem() {
     this->mMarker.UnregisterSpawnedObject();
 }
 
-void cf::CfGimmickItem::CfGimmick_Update() {
+void cf::CfGimmickItem::update() {
     // Dispatch the current state through the 12-byte PTMF table.
     (this->*sStateFuncs[mState])();
 
@@ -149,7 +149,7 @@ inline bool cf::CfGimmickItem::showMessage(u16 id) {
         }
         mStateFlags &= ~kItemFlagBusy;
     } else {
-        CfGimmick::postGimmickName(id);
+        CfGimmick::postName(id);
         mStateFlags |= kItemFlagBusy;
         return true;
     }
@@ -244,7 +244,7 @@ void cf::CfGimmickItem::finishUse() {
     }
 
     if (mRowId != 0) {
-        CfGimmick::setGimmickFlag(mRowId, 1);
+        CfGimmick::setFlag(mRowId, 1);
     }
 }
 

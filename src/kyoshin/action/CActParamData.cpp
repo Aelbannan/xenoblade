@@ -18,7 +18,7 @@ ActParamRecFn sActParamRecFns[ACT_REC_TYPE_COUNT];
 
 CActParamData::CActParamData() {
     this->_pad215 = 0;
-    initActParamData(0, 0, 0, 0);
+    init(0, 0, 0, 0);
 }
 
 CActParamData::~CActParamData() {}
@@ -31,7 +31,7 @@ void CActParamData::clearRecordLog() {
 }
 
 // Resets everything and takes the first stream, when one is given.
-void CActParamData::initActParamData(CActParamAnim* owner, CActParamAnim* callbackAnim,
+void CActParamData::init(CActParamAnim* owner, CActParamAnim* callbackAnim,
                                      CScnItemAnim* anim, ActParamStream* stream) {
     this->mOwner = owner;
     unregisterActions(anim, stream);

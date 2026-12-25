@@ -37,7 +37,7 @@ void cf::CfObjectImplPc::initFields()
 {
     CfObjectImplMove::initFields();
     getCharEffect()->init(mDriver, mActor);
-    mVoice.attachOwner(static_cast<cf::CfObjectMove*>(mActor));
+    mVoice.attachOwner(mActor);
     u32 out14;
     u32 out10;
     u32 outC;
@@ -218,7 +218,7 @@ void cf::CfObjectImplPc::onBattleChange()
             mActor->startAct(5, 0, -1, 1);
             // The two actors of a running vision keep their gauges and stay
             // registered with the battle.
-            cf::CVisionSub* vision = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
+            cf::CVisionSub* vision = cf::CBattleManager::getInstance()->getActiveVision();
             if (!cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000) || vision == 0 ||
                 (vision->mTargetId != mActor->mObjectId && vision->mActorId != mActor->mObjectId)) {
                 mActor->resetBattleValues();
@@ -306,20 +306,20 @@ void cf::CfObjectImplPc::sweepMoveEffects()
         return;
     }
     // mActor is read again at every use, a local changes the code.
-    if (mActor->CObjectParam_getTargetId() != 0) {
+    if (mActor->getTargetId() != 0) {
         // Current target invalid: fall back to the actor behind its id.
         // Sync proceeds silently only when the actor exists, its validity
         // word (slot 0x160) is set, and either its state machine is idle
         // (v2BC == 0) or its +0x3F00 bit 30 is set; otherwise re-arm the
         // 0x800000 flag via the fallback path below.
-        cf::CfObjectActor* obj = getObjectActor(findObjectById(mActor->CObjectParam_getTargetId()));
+        cf::CfObjectActor* obj = getObjectActor(findObjectById(mActor->getTargetId()));
         if (obj == 0 || obj->isVisible() == 0 ||
             (obj->isDead() != 0 && (obj->mKindFlags & cf::CfObject::KIND_PC) == 0)) {
             // vtable offset 0x70 (declared index 26).
             rebindHandler(0);
             mActor->dispatchItemLoad(0x800000);
         }
-    } else if (mActor->CObjectParam_getTargetId() == 0) {
+    } else if (mActor->getTargetId() == 0) {
         mActor->dispatchItemLoad(0x800000);
     }
 
@@ -349,10 +349,10 @@ void cf::CfObjectImplPc::sweepMoveEffects()
     } else {
         // Empty list: chase the player's current target instead.
         cf::CfObjectPc* player = getCfObjectPc(cf::CfGameManager::getPlayer(0));
-        cf::CfObjectActor* tgt = getObjectActor(findObjectById(player->CObjectParam_getTargetId()));
+        cf::CfObjectActor* tgt = getObjectActor(findObjectById(player->getTargetId()));
         if (tgt != 0 && tgt->isDead() == 0 &&
             tgt->hasActorStatus(0x100000) != 0) {
-            rebindHandler(player->CObjectParam_getTargetId());
+            rebindHandler(player->getTargetId());
             if (mActor->hasActorStatus(0x806) == 0) {
                 mActor->clearTrailer();
             }
@@ -747,7 +747,7 @@ void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqPara
                 // gauge display, then pick a handler from the copied entry table
                 // indexed by the current battle id.
                 cf::CfObjectImplPc* dc = dynamic_cast<cf::CfObjectImplPc*>(
-                    (cf::CfObjectImpl*)mActor->mImpl);
+                    mActor->mImpl);
                 if (dc == 0) {
                     return;
                 }
@@ -759,7 +759,7 @@ void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqPara
                     obj->addHp(-1.0f);
                 }
                 if (mActor->mObjectId == 0) {
-                    obj->CObjectParam_setTargetId(mActor->mObjectId);
+                    obj->setTargetId(mActor->mObjectId);
                     obj->addHate(mActor, 10.0f,
                                0.0f, 0.0f);
                 }
@@ -947,15 +947,15 @@ void cf::CfObjectImplPc::sweepReposition()
         }
         listId = holder.get()->findFirstCleanObjectId();
     }
-    if (mActor->CObjectParam_getTargetId() == 0) {
-        mActor->CObjectParam_setTargetId(listId);
-        if (mActor->CObjectParam_getTargetId() == 0) {
+    if (mActor->getTargetId() == 0) {
+        mActor->setTargetId(listId);
+        if (mActor->getTargetId() == 0) {
             cf::CfObjectActor* pobj = getObjectActor(
-                findObjectById(getCfObjectPc(cf::CfGameManager::getPlayer(0))->CObjectParam_getTargetId()));
+                findObjectById(getCfObjectPc(cf::CfGameManager::getPlayer(0))->getTargetId()));
             if (pobj == 0 || pobj->hasActorStatus(0x100000) == 0) {
                 return;
             }
-            mActor->CObjectParam_setTargetId(pobj->mObjectId);
+            mActor->setTargetId(pobj->mObjectId);
             mActor->addHate(pobj, 0.0f, 0.0f, 0.0f);
         }
     }
@@ -975,7 +975,7 @@ void cf::CfObjectImplPc::battleStartEffects()
     mActor->dispatchItemLoad(0x80000000);
 
     // The current target, or else the selector's pick.
-    cf::CfObjectActor* target = getObjectActor(findObjectById(mActor->CObjectParam_getTargetId()));
+    cf::CfObjectActor* target = getObjectActor(findObjectById(mActor->getTargetId()));
     if (target == 0) {
         target = getObjectActor(findObjectById(CfObjectSelectorData::getInstance()->mPrimary.mResult));
     }
@@ -1247,7 +1247,7 @@ void cf::CfObjectImplPc::resetStateDriver()
     mActor->clearEntriesByMask(0x100);
     mActor->mObjectState->clearStateFlags8(0x400000);
     mActor->mObjectState->clearStateFlags8(0x800000);
-    mActor->CObjectParam_setTargetId(0);
+    mActor->setTargetId(0);
 
     s32 enable = 1;
     mActor->mOrderTargetId = 0;
@@ -1513,7 +1513,7 @@ int cf::CfObjectImplPc::battleActorRecount()
         cf::CfObjectActor* obj = getObjectActor(
             holder.get()->getObjectAt(i));
         targetId = mActor->mObjectId;
-        u32 res = obj->CObjectParam_getTargetId();
+        u32 res = obj->getTargetId();
         if (res == targetId) {
             mField37C++;
         }

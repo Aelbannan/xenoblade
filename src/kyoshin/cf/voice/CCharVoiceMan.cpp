@@ -342,7 +342,7 @@ void cf::CCharVoiceMan::checkAutoTalk(cf::CfObjectActor* actor) {
 // matches b's voice id, copy a's pending id into mPendingActorId.
 void cf::CCharVoiceMan::hookBattleSlotVoice(cf::CfObjectActor* a, cf::CfObjectActor* b) {
     cf::CCharVoiceMan* m = spCharVoiceMan;
-    cf::CVisionSub* bs = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
+    cf::CVisionSub* bs = cf::CBattleManager::getInstance()->getActiveVision();
     if (bs != 0) {
         if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000) == 0) {
             if (a != 0 && b != 0) {
@@ -375,7 +375,7 @@ void cf::CCharVoiceMan::releaseVoices(u8 flag) {
 bool cf::CVS_THREAD::IsReleasable() { return true; }
 // If the actor is in battle and its state checks pass, find the voice action of its
 // target and play a battle or level voice.
-int cf::CfObjectActor::CharVoiceMan_TryPlayCharVoice() {
+int cf::CfObjectActor::tryPlayCharVoice() {
     if (!(this->mKindFlags & cf::CfObject::KIND_PC))
         return 0;
     if (this->isDead() != 0)
@@ -385,7 +385,7 @@ int cf::CfObjectActor::CharVoiceMan_TryPlayCharVoice() {
     // State already registers either slot 0xCF or 0xD0; otherwise bail.
     if (this->isStatusActive(0xcf) == 0 && this->isStatusActive(0xd0) == 0)
         return 0;
-    u32 moveRes = this->CObjectParam_getTargetId();
+    u32 moveRes = this->getTargetId();
     cf::CfObjectActor* target = getObjectActor(findObjectById((BOOL)moveRes));
     if (target == 0)
         return 0;
@@ -433,7 +433,7 @@ void cf::CCharVoiceMan::enqueuePendingActionVoice(int voiceId, cf::CfObjectActor
 void cf::CCharVoiceMan::enqueueBattleBeginVoice(cf::CfObjectActor* actor) {
     if (gmGameFlags & 0x00400000)
         return;
-    u32 moveRes = actor->CObjectParam_getTargetId();
+    u32 moveRes = actor->getTargetId();
     cf::CfObjectActor* target = static_cast<cf::CfObjectActor*>(findObjectById((BOOL)moveRes));
     if (target == 0)
         return;
@@ -492,7 +492,7 @@ void cf::CCharVoiceMan::hookPendingBattleVoice(cf::CfObjectActor* actor) {
     if (gmGameFlags & 0x00400000)
         return;
     if (spCharVoiceMan->mBattleVoiceLatched == 0) {
-        if (actor->CharVoiceMan_TryPlayCharVoice() != 0) {
+        if (actor->tryPlayCharVoice() != 0) {
             spCharVoiceMan->mBattleVoiceLatched = 1;
             return;
         }
@@ -880,7 +880,7 @@ int cf::CCharVoiceMan::checkBattleGauge() {
     if (actor == 0)
         return 0;
 
-    cf::CfObjectActor* other = static_cast<cf::CfObjectActor*>(findObjectById(actor->CObjectParam_getTargetId()));
+    cf::CfObjectActor* other = static_cast<cf::CfObjectActor*>(findObjectById(actor->getTargetId()));
     if (other == 0)
         return 0;
     if (!(other->mKindFlags & cf::CfObject::KIND_ENE))

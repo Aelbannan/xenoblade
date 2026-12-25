@@ -67,12 +67,12 @@ void cf::CtrlAct::approachActionTarget() {
             src = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
             srcFlag = 0;
         } else {
-            src = getObjectActor(findObjectById(this->mPlayer->CObjectParam_getTargetId()));
+            src = getObjectActor(findObjectById(this->mPlayer->getTargetId()));
             this->mStateFlags &= ~0x10;
             this->mFollowFrames = 0;
         }
     } else {
-        src = getObjectActor(findObjectById(this->mPlayer->CObjectParam_getTargetId()));
+        src = getObjectActor(findObjectById(this->mPlayer->getTargetId()));
     }
     if (src == 0) {
         return;
@@ -254,7 +254,7 @@ void cf::CtrlAct::aimVoiceOwner() {
     if (this->mPlayer->hasActorStatus(0x1000)) {
         return;
     }
-    cf::CfObjectMove* target = static_cast<cf::CfObjectMove*>(findObjectById(this->mPlayer->CObjectParam_getTargetId()));
+    cf::CfObjectMove* target = static_cast<cf::CfObjectMove*>(findObjectById(this->mPlayer->getTargetId()));
     if (target != 0) {
         this->mPlayer->lookAtNode(static_cast<cf::CfObjectActor*>(target), "JUhead");
         if (this->mPlayer->mTarget[0] != 0) {
@@ -329,7 +329,7 @@ void cf::CtrlAct::parseActEntry() {
             if (mPlayer->hasActorStatus(0x806) == 0) {
                 mPlayer->startAct(0x11, 0, -1, 1);
                 entry.mArts->mCastLeft = entry.mArts->mCast;
-                cf::CBattleManager::getInstance()->CBattleMan_TickVision(mPlayer, move);
+                cf::CBattleManager::getInstance()->tryEngageVision(mPlayer, move);
             }
             return;
         }
@@ -502,7 +502,7 @@ void cf::CtrlAct::parseActEntry() {
         case cf::CAIActionEntry::AI_ACTION_TYPE_82:
             if (mPlayer->mKindFlags & cf::CfObject::KIND_ENE) {
                 cf::CBattleManager* manager = cf::CBattleManager::getInstance();
-                manager->mChain.TryActivateChain(mPlayer);
+                manager->mChain.tryActivate(mPlayer);
             }
             break;
         }
@@ -526,7 +526,7 @@ void cf::CtrlAct::parseActEntry() {
         }
     } else {
         u32 id = entry.mTargetId;
-        u32 self = mPlayer->CObjectParam_getTargetId();
+        u32 self = mPlayer->getTargetId();
         if (self != id && (entry.entry.flags & 0x400)) {
             mPlayer->mImpl->rebindHandler(id);
         }
@@ -578,7 +578,7 @@ int cf::CtrlAct::dispatchEntry(cf::CAIActionSlot* entry) {
         return 0;
     }
     if (src == this->mPlayer) {
-        this->mPlayer->CObjectParam_setTargetId(0);
+        this->mPlayer->setTargetId(0);
         return 0;
     }
     if (atkIndex >= 0) {
@@ -621,14 +621,14 @@ int cf::CtrlAct::runArtsAttack(cf::CAIActionSlot* entry) {
     if (!src->hasActorStatus(0x100000)) {
         return 0;
     }
-    if (cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj() != 0) {
-        if ((cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj()->mFlags & 0x100000) == 0
-            && cf::CBattleManager::getInstance()->mVision.installVisionStateCallback(this->mPlayer) != 0) {
+    if (cf::CBattleManager::getInstance()->getActiveVision() != 0) {
+        if ((cf::CBattleManager::getInstance()->getActiveVision()->mFlags & 0x100000) == 0
+            && cf::CBattleManager::getInstance()->mVision.installStateCallback(this->mPlayer) != 0) {
             return 0;
         }
     }
     cf::CActorMove* sub = this->mPlayer->getSelectedMove();
-    cf::CVisionSub* vs = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
+    cf::CVisionSub* vs = cf::CBattleManager::getInstance()->getActiveVision();
     if (vs != 0 && vs->mActorId == this->mPlayer->mObjectId) {
         // The actor of the vision keeps its move.
     } else if ((sub->mFlags[1].flags & 0x08000000) == 0) {
@@ -838,7 +838,7 @@ inline bool cf::CtrlAct::isNearHeading(f32 offset, f32 half) {
 }
 // name-guess: the actor this one is aimed at.
 inline cf::CfObjectActor* cf::CtrlAct::getActionSource() {
-    cf::CfObjectActor* owner = getObjectActor(findObjectById(this->mPlayer->CObjectParam_getTargetId()));
+    cf::CfObjectActor* owner = getObjectActor(findObjectById(this->mPlayer->getTargetId()));
     if (owner != 0) {
         return owner;
     }
@@ -1084,7 +1084,7 @@ void cf::CtrlAct::pursueTarget() {
             return;
         }
     }
-    cf::CfObjectActor* t = getObjectActor(findObjectById(((cf::CfObjectActor*)this->mPlayer)->CObjectParam_getTargetId()));
+    cf::CfObjectActor* t = getObjectActor(findObjectById(((cf::CfObjectActor*)this->mPlayer)->getTargetId()));
     cf::CfObjectActor* other;
     if (t != 0) {
         other = t;

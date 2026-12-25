@@ -1080,7 +1080,7 @@ cf::CREvtModelObj* cf::CREvtModelObj::findSameName() {
     for (; i < end; i++) {
         entry = static_cast<cf::CREvtModel*>(spEvtSeqState->mObjects[i]);
         if (entry->mModelKind == 3 && entry != this) {
-            if (strcmp((const char*)getName(), (const char*)entry->getName()) == 0) {
+            if (strcmp(getName(), entry->getName()) == 0) {
                 return static_cast<cf::CREvtModelObj*>(entry);
             }
         }
@@ -1104,7 +1104,7 @@ int cf::CREvtModelObj::isSameNameBusy() {
     for (; i < end; i++) {
         entry = static_cast<cf::CREvtModelObj*>(spEvtSeqState->mObjects[i]);
         if (entry->mModelKind == 3 && entry != this) {
-            if (strcmp((const char*)getName(), (const char*)entry->getName()) == 0) {
+            if (strcmp(getName(), entry->getName()) == 0) {
                 int busy =
                     entry->mAllocData != 0 || entry->mFileHandle != 0;
                 if (busy) {
@@ -1302,7 +1302,7 @@ void cf::CTaskREvtSequence::HideLodParts() {
             }
             for (u32 j = 0; j < mData->mLodPartCount; j++) {
                 EvtSeqLodPart* e = static_cast<EvtSeqLodPart*>(mLodParts->At(j));
-                if (strcmp(e->mName, (const char*)entry->getName()) == 0) {
+                if (strcmp(e->mName, entry->getName()) == 0) {
                     if (e->mWasVisible == 0xFF) {
                         e->mWasVisible = (u8)CTaskLOD::isLODVisible(e->mLod);
                     }

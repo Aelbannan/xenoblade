@@ -45,7 +45,7 @@ struct CMenuBattleDamageEntry {
     nw4r::lyt::Layout* mBuffLayout; // 0x14 the name of a buff
     nw4r::lyt::AnimTransform* mBuffAnimIn; // 0x18 "_in"
     u8 mActive; // 0x1C
-    u32 mDamageValue;                 // 0x20 damage value (BtlDmg_SpawnPopup arg)
+    u32 mDamageValue;                 // 0x20 damage value (spawnPopup arg)
     u32 mActorId;                     // 0x24 actor/target id
     f32 mScreenX;                     // 0x28 x position
     f32 mScreenY;                     // 0x2C y position
@@ -76,10 +76,10 @@ public:
     u8 mByte777;                  // 0x777 (CMenuBattleDamage::setByte777 setter)
     u8 mByte778;                  // 0x778 (CMenuBattleDamage::setByte778 setter)
     // 0x779 (CMenuBattleDamage::setSelectAnim2Flag setter) // name-guess: selects mAnimCritical in
-    // BtlDmg_SpawnPopup
+    // spawnPopup
     u8 mSelectAnim2Flag;
 
-    void BtlDmg_SpawnPopup(int actorId, int value, u32 flags);
+    void spawnPopup(int actorId, int value, u32 flags);
 
     static void notifyDamage(int actorId, int value);
     static void setDamageType(u8 val);

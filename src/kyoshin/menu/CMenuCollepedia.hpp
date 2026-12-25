@@ -26,12 +26,12 @@ public:
     static int isCreated();
     static CMenuCollepedia* sInstance;
 
-    void Colle_NavigateBack();
-    void Colle_CloseMenu();
-    void Colle_OpenMenu();
-    void Colle_HandleInput();
-    void Colle_BeginOpen();
-    void Colle_MarkClosing();
+    void navigateBack();
+    void closeMenu();
+    void openMenu();
+    void handleInput();
+    void beginOpen();
+    void markClosing();
 
     CScn* mScene;                 // 0x5C: owning scene
     CBgTex mBgTex;                // 0x60

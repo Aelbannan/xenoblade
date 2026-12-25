@@ -357,7 +357,7 @@ void cf::CtrlRemote::decideAction()
          player()->hasActorStatus(9) != 0 ||
          player()->hasActorStatus(0x806) != 0) &&
         player()->checkStateFlags(4) != 0) {
-        cf::CfObjectActor* other = getObjectActor(findObjectById((s32)player()->CObjectParam_getTargetId()));
+        cf::CfObjectActor* other = getObjectActor(findObjectById((s32)player()->getTargetId()));
         if (other != 0) {
             const ml::CVec3* pSelf = player()->getPosVector();
             const ml::CVec3* pOther = other->getPosVector();
@@ -1032,8 +1032,7 @@ void cf::CtrlRemote::artsWindowDispatch()
         }
 
         if (sel == 5) {
-            ea =
-                cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
+            ea = cf::CBattleManager::getInstance()->getActiveVision();
             if (ea != NULL) {
                 page = fd->getZealResult();
                 if ((u32)(page - 1) <= 1) {
@@ -1123,8 +1122,8 @@ void cf::CtrlRemote::artsWindowDispatch()
         }
         {
             vision = &cf::CBattleManager::getInstance()->mVision;
-            chainId = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj()->mActorId;
-            if (cf::CBattleManager::getInstance()->mChainState.Tmr_Start(
+            chainId = cf::CBattleManager::getInstance()->getActiveVision()->mActorId;
+            if (cf::CBattleManager::getInstance()->mChainState.start(
                     player(), obj374, chainId) != 0) {
                 CCharVoiceMan::pushChainVoiceNode(player(), obj374);
                 vision->field_261A4 = 1;

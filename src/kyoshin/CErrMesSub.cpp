@@ -20,11 +20,11 @@
 
 // ErrWin_ClearSubIfActive (us-802b7bb8) - if the sub-object's active flag is set, run its
 // update (ErrWin_ClearAllLists_58A4); otherwise do nothing.
-// name-guess: named for the Win_ClearAllLists() call gated on isActive.
+// name-guess: named for the clearAllLists() call gated on isActive.
 void CErrMesSub::clearSubIfActive() {
     CErrMesSub* sub = this;
     if (sub->isActive != 0) {
-        sub->Win_ClearAllLists();
+        sub->clearAllLists();
     }
 }
 
@@ -33,7 +33,7 @@ void CErrMesSub::clearSubIfActive() {
 // a valid candidate is found, play its voice (ErrWin_PlayVoice_5254); otherwise reset
 // the active records (ErrWin_ClearAllLists_58A4). With flag == 0, reset when the
 // sub-object is active.
-void CErrMesSub::Win_UpdateSub(int flag) {
+void CErrMesSub::update(int flag) {
     if (flag != 0) {
         CScnItemCamera* camera = cf::CfRes::getScene()->findCamera(-1);
         cf::CfObjectActor* p1 = getObjectActor(cf::CfGameManager::getPlayer(0));
@@ -42,7 +42,7 @@ void CErrMesSub::Win_UpdateSub(int flag) {
         if (p2 == 0) {
             candidate = 0;
         } else {
-            BOOL id = p2->CObjectParam_getTargetId();
+            BOOL id = p2->getTargetId();
             if (id == 0) {
                 candidate = 0;
             } else {
@@ -57,11 +57,11 @@ void CErrMesSub::Win_UpdateSub(int flag) {
         if (p1 != 0 && candidate != 0) {
             playVoice(p1, candidate, camera);
         } else {
-            Win_ClearAllLists();
+            clearAllLists();
         }
     } else {
         if (isActive != 0) {
-            Win_ClearAllLists();
+            clearAllLists();
         }
     }
 }
@@ -129,7 +129,7 @@ void CErrMesSub::playVoice(cf::CfObjectActor* player, cf::CfObjectActor* candida
 // the voice/actor list, the gimmick list and the enemy list, then clear this
 // sub-object's own active flag. The actor-list items point at the embedded
 // +0x3E9C sub-object, so the record base is recovered by subtracting 0x3E9C.
-void CErrMesSub::Win_ClearAllLists() {
+void CErrMesSub::clearAllLists() {
     reslist<cf::CfObject*>* list = getPcObjList();
     for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
         static_cast<cf::CfObjectActor*>(*it)->mBlocksView = 0;
@@ -166,7 +166,7 @@ cf::CVS_THREAD* playErrMesBattleVoice(cf::CfObjectActor* owner, u32 actorA, u32 
     if (hA->hasActorStatus(0x803) == 0) return 0;
     if (cf::CCharVoiceMan::dispatchById(0xa0, 1) == 0) return 0;
 
-    RequestVoicePlayback(static_cast<cf::CfObjectMove*>(hA), voiceId, 0xa0);
+    RequestVoicePlayback(hA, voiceId, 0xa0);
     return 0;
 }
 

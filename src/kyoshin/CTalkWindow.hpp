@@ -34,7 +34,7 @@ public:
     virtual void Draw();
     virtual void cbRenderBefore(CScn* scene);
 
-    void updateTalkWindow();
+    void update();
     void layoutTalkPanes();
     void driveTalkIntro();
     void driveTalkMessage();

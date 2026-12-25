@@ -117,8 +117,8 @@ void CLPPageInfo::setupDetPg() {
 
     nw4r::lyt::Pane* rootPane = mpLayout->GetRootPane();
     IDeviceFontInfo* fontObj = CDeviceFont::getFontInfo(1);
-    u32 fontHandle = (u32)fontObj->getFont();
-    ApplyFontToTxtPanes(rootPane, (const nw4r::ut::Font*)fontHandle);
+    nw4r::ut::Font* fontHandle = fontObj->getFont();
+    ApplyFontToTxtPanes(rootPane, fontHandle);
 
     nw4r::ut::PackedFont* font9C = CUICfManager::getBattleFont02();
     setLayoutTextBoxFont(mpLayout, "txt_sysmes03_00", font9C);
@@ -217,12 +217,12 @@ void CLPPageInfo::setSysMessage01Pane() {
     setLayoutTextBoxNumber(mpLayout, "txt_sysmes01", 0);
 }
 
-void CLPPageInfo::setPageTex(char* arg2, char* arg3) {
-    if (arg2 != NULL) {
-        PaneSetTexPaletteByName(mpLayout, "pic_btnbs01", (TPLPalette*)arg2);
+void CLPPageInfo::setPageTex(TPLPalette* buttonTex, TPLPalette* iconTex) {
+    if (buttonTex != NULL) {
+        PaneSetTexPaletteByName(mpLayout, "pic_btnbs01", buttonTex);
     }
-    if (arg3 != NULL) {
-        PaneSetTexPaletteByName(mpLayout, "pic_icon01", (TPLPalette*)arg3);
+    if (iconTex != NULL) {
+        PaneSetTexPaletteByName(mpLayout, "pic_icon01", iconTex);
     }
 }
 
@@ -1018,12 +1018,12 @@ void CCollepedia::onConfirm() {
     mPageInfo.setPageNum(mCatalog.getCellCnt(mCursorRow, mCursorCol));
 
     char* name1 = MakeTplNameSysFile(mCatalog.getCelIcon(mCursorRow, mCursorCol));
-    void* tex1 = mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name1, NULL);
+    TPLPalette* tex1 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name1, NULL));
 
     char* name2 = MakeTplNameSysFile(mCatalog.getCelSortKey(mCursorRow, mCursorCol));
-    void* tex2 = mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name2, NULL);
+    TPLPalette* tex2 = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name2, NULL));
 
-    mPageInfo.setPageTex((char*)tex1, (char*)tex2);
+    mPageInfo.setPageTex(tex1, tex2);
     mPageInfo.openDetail();
 
     mAskCursor = 0;

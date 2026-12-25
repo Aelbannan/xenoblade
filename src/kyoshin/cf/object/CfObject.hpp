@@ -267,7 +267,7 @@ namespace cf {
         // name-guess: writes the whole mKindFlags word.
         void setObj64(u32 value) { mKindFlags = value; }
         // name-guess: the bdat name and row the object was made from.
-        void setObjectName(const char* text, u32 row) {
+        void setDataName(const char* text, u32 row) {
             mObjectNameLen = strlen(text);
             strcpy(mObjectName, text);
             mDataIndex = row;
@@ -309,7 +309,7 @@ namespace cf {
                                     // menus refer to objects by it (findObjectById)
         u32 getObjectId() const { return mObjectId; }
         u32 getResToken() { return mResToken; }
-        void maskField_6C(u32 mask, int enable) {
+        void setLoadFlags(u32 mask, int enable) {
             if (enable) {
                 mLoadFlags |= mask;
             } else {

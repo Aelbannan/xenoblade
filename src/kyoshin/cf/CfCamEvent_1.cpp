@@ -700,7 +700,7 @@ static inline void CamEvtReadPose(CamEventPose* pose, cf::CfCam* cam) {
 static inline cf::CfObject* CamEvtFindTarget(cf::CfObject* obj) {
     if (obj == 0) return 0;
     cf::CfObject* target = 0;
-    int id = obj->CObjectParam_getTargetId();
+    int id = obj->getTargetId();
     if (id != 0) target = findObjectById(id);
     if (target == 0) target = cf::CfGameManager::getPlayer(1);
     return target;
@@ -758,7 +758,7 @@ int CfCamEventManager::setupFollowCam(int camType, cf::CfObject* srcArg, CfCamDa
         cam->mEndLookType == 2 || cam->mEndLookType == 3) {
         // One of the points hangs on the second actor.
         if (mainTarget == 0) {
-            followObj = getMoveObject(findObjectById(src->CObjectParam_getTargetId()));
+            followObj = getMoveObject(findObjectById(src->getTargetId()));
             if (camType == 0x2B) {
                 followObj = CamEvtFindTarget(cf::CfGameManager::getPlayer(0));
                 mFollowTarget = followObj;

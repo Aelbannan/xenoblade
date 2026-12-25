@@ -172,14 +172,14 @@ int onTalk(VMThread* pThread) {
     // object is currently talking. Query via setStateBitMask0(mask)
     // (same (1|2, 1) shape as ocUnit::onEvent); packed void* 0x1000x was wrong.
     cf::CfObjectActor* actor = dynamic_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
-    u8 ret;
+    VMArg ret;
     if (actor->setStateBitMask0(1, 1) != 0 ||
         actor->setStateBitMask0(2, 1) != 0) {
-        ret = 1;
+        ret.type = VM_TYPE_TRUE;
     } else {
-        ret = 2;
+        ret.type = VM_TYPE_FALSE;
     }
-    vmRetValSet(pThread, (VMArg*)&ret);
+    vmRetValSet(pThread, &ret);
     return 1;
 }
 
@@ -187,14 +187,14 @@ int onTalkEnd(VMThread* pThread) {
     // Same talk-mode query
     // (arg2 = 0 in both dispatch calls).
     cf::CfObjectActor* actor = dynamic_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
-    u8 ret;
+    VMArg ret;
     if (actor->setStateBitMask0(1, 0) != 0 ||
         actor->setStateBitMask0(2, 0) != 0) {
-        ret = 1;
+        ret.type = VM_TYPE_TRUE;
     } else {
-        ret = 2;
+        ret.type = VM_TYPE_FALSE;
     }
-    vmRetValSet(pThread, (VMArg*)&ret);
+    vmRetValSet(pThread, &ret);
     return 1;
 }
 
@@ -288,8 +288,9 @@ int clearEventSkip() {
 
 // Pushes a VM boolean (TRUE/FALSE) reflecting the requested event flag bit.
 static int eventFlagBool(VMThread* pThread, int shift) {
-    u8 ret = (u8)((((gmGameFlags >> shift) & 1) ^ 1) + 1);
-    vmRetValSet(pThread, (VMArg*)&ret);
+    VMArg ret;
+    ret.type = (((gmGameFlags >> shift) & 1) ^ 1) + VM_TYPE_TRUE;
+    vmRetValSet(pThread, &ret);
     return 1;
 }
 

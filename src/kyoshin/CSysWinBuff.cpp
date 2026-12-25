@@ -50,7 +50,7 @@ void CSysWinBuff::Init() {
     mScene->addRenderCB(render, 0xd, 0);
 
     IWorkEvent* workEvent = this;
-    mFileHandle = (CFileHandle*)CDeviceFile::readCommonArchiveFile(
+    mFileHandle = CDeviceFile::readCommonArchiveFile(
         KyoshinHeap::getMenuBdatBuffer(), "/common/jp/bdat_menu_mes.bin", workEvent, 0, 0);
 
     mSysWin = CSysWin(CSysWin::SYS_WIN_KIND_CLOSE_SINGLE);
@@ -166,7 +166,7 @@ CSysWinBuff* CSysWinBuff::create(CProcess* registerParent, CScn* scene, u16 arg)
     CSysWinBuff* obj = new (CWorkThreadSystem::getWorkMem())
         CSysWinBuff(scene, arg);
     sInstance = obj;
-    ((CProcess*)obj)->Regist(registerParent, false);
+    obj->Regist(registerParent, false);
     return sInstance;
 }
 

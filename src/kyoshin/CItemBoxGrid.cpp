@@ -2026,7 +2026,7 @@ void CItemBoxGrid::LoadItemBoxFiles() {
     mNumSelect.LoadFiles();
 
     if (mMode == ITEM_GRID_EXCHANGE) {
-        mExchangeWin.ExWin_LoadFile();
+        mExchangeWin.loadFile();
     }
 
     mConfirmWin.loadSystemArc();
@@ -2046,7 +2046,7 @@ void CItemBoxGrid::UpdateItemBox() {
             FinishOpenAnim();
             break;
         case ITEM_GRID_STATE_OPEN:
-            CheckState4_Animate();
+            animateGameClear();
             break;
         case ITEM_GRID_STATE_CLOSING_INFO:
             AdvanceCloseAnim();
@@ -2117,15 +2117,15 @@ void CItemBoxGrid::UpdateItemBox() {
     mSortMenu.Move();
     mInfo.UpdateAnims();
     mNumSelect.UpdateStates();
-    mSubMenu.GridSubMenu_Move();
-    mExchangeWin.ExWin_TickUpdate();
+    mSubMenu.move();
+    mExchangeWin.update();
     mPresentWin.update();
     mConfirmWin.dispatchPhase();
     mMessageWin.dispatchPhase();
 }
 
 // Draws the grid, then the windows over it.
-void CItemBoxGrid::DrawItemBoxGrid(nw4r::lyt::DrawInfo* drawInfo) {
+void CItemBoxGrid::draw(nw4r::lyt::DrawInfo* drawInfo) {
     if (!mLoaded) return;
     if (!mState) return;
 
@@ -2139,8 +2139,8 @@ void CItemBoxGrid::DrawItemBoxGrid(nw4r::lyt::DrawInfo* drawInfo) {
     }
 
     mSortMenu.Draw(drawInfo);
-    mSubMenu.GridSubMenu_DrawLayoutGated(drawInfo);
-    mExchangeWin.ExWin_DrawLayout(drawInfo);
+    mSubMenu.draw(drawInfo);
+    mExchangeWin.draw(drawInfo);
     mConfirmWin.drawLayout(drawInfo);
     mMessageWin.drawLayout(drawInfo);
     mPresentWin.draw(drawInfo);
@@ -2198,8 +2198,8 @@ void CItemBoxGrid::UnloadItemBox() {
     mSortMenu.Term();
     mInfo.UnloadFiles();
     mNumSelect.UnloadFiles();
-    mSubMenu.GridSubMenu_TermLayout();
-    mExchangeWin.ExWin_Teardown();
+    mSubMenu.termLayout();
+    mExchangeWin.term();
     mPresentWin.term();
     mConfirmWin.termLayout();
     mMessageWin.termLayout();
@@ -2240,7 +2240,7 @@ int CItemBoxGrid::IsConfirmed() { return mConfirmed; }
 // Check if any sub-system is active.
 u32 CItemBoxGrid::IsSubWinActive() {
     if (mNumSelect.IsOpen()) return 1;
-    if (mSubMenu.GridSubMenu_IsVisibleFlag()) return 1;
+    if (mSubMenu.isVisible()) return 1;
     if (mExchangeWin.isOpen()) return 1;
     if (mPresentWin.isActive()) return 1;
     if (mConfirmWin.isOpened()) return 1;
@@ -2337,9 +2337,9 @@ void CItemBoxGrid::GridMoveCursorLeft() {
         return;
     }
     if (mMessageWin.isOpened()) return;
-    if (mSubMenu.GridSubMenu_IsVisibleFlag()) {
-        if (mSubMenu.GridSubMenu_IsOpenedFlag()) {
-            mSubMenu.GridSubMenu_MoveSelectionPrev();
+    if (mSubMenu.isVisible()) {
+        if (mSubMenu.isOpened()) {
+            mSubMenu.selectPrev();
             nw4r::math::VEC3 pos = mSubMenu.getCursorPos();
             mCur18.setRootPaneTranslate(&pos);
             playUISound(1);
@@ -2425,9 +2425,9 @@ void CItemBoxGrid::GridMoveCursorRight() {
         return;
     }
     if (mMessageWin.isOpened()) return;
-    if (mSubMenu.GridSubMenu_IsVisibleFlag()) {
-        if (mSubMenu.GridSubMenu_IsOpenedFlag()) {
-            mSubMenu.GridSubMenu_MoveSelectionNext();
+    if (mSubMenu.isVisible()) {
+        if (mSubMenu.isOpened()) {
+            mSubMenu.selectNext();
             nw4r::math::VEC3 pos = mSubMenu.getCursorPos();
             mCur18.setRootPaneTranslate(&pos);
             playUISound(1);
@@ -2503,7 +2503,7 @@ void CItemBoxGrid::GridMoveCursorDown() {
     if (mNothingToExchange) return;
     if (mConfirmWin.isOpened()) return;
     if (mMessageWin.isOpened()) return;
-    if (mSubMenu.GridSubMenu_IsVisibleFlag()) return;
+    if (mSubMenu.isVisible()) return;
     if (mPresentWin.isActive()) {
         if (!mPresentWin.isSettled()) return;
         if (mPresentWin.isGiven()) return;
@@ -2579,7 +2579,7 @@ void CItemBoxGrid::GridMoveCursorUp() {
     if (mNothingToExchange) return;
     if (mConfirmWin.isOpened()) return;
     if (mMessageWin.isOpened()) return;
-    if (mSubMenu.GridSubMenu_IsVisibleFlag()) return;
+    if (mSubMenu.isVisible()) return;
     if (mPresentWin.isActive()) {
         if (!mPresentWin.isSettled()) return;
         if (mPresentWin.isGiven()) return;
@@ -2655,7 +2655,7 @@ void CItemBoxGrid::NextGridPage() {
     if (mPopupOpen) return;
     if (mConfirmWin.isOpened()) return;
     if (mMessageWin.isOpened()) return;
-    if (mSubMenu.GridSubMenu_IsVisibleFlag()) return;
+    if (mSubMenu.isVisible()) return;
     if (mPresentWin.isActive()) return;
     sub = &mGrid;
     sub->IncGridPageIndex();
@@ -2675,7 +2675,7 @@ void CItemBoxGrid::PrevGridPage() {
     if (mPopupOpen) return;
     if (mConfirmWin.isOpened()) return;
     if (mMessageWin.isOpened()) return;
-    if (mSubMenu.GridSubMenu_IsVisibleFlag()) return;
+    if (mSubMenu.isVisible()) return;
     if (mPresentWin.isActive()) return;
     sub = &mGrid;
     sub->DecGridPageIndex();
@@ -2691,7 +2691,7 @@ void CItemBoxGrid::PrevGridPage() {
 // Opens or closes the sort menu.
 void CItemBoxGrid::OpenSortMenu() {
     if (!mNothingToExchange && !mPopupOpen && !mConfirmWin.isOpened() &&
-        !mMessageWin.isOpened() && !mSubMenu.GridSubMenu_IsVisibleFlag() &&
+        !mMessageWin.isOpened() && !mSubMenu.isVisible() &&
         !mPresentWin.isActive() && !mInSlotSelect) {
         if (mSortMenu.IsOpen()) {
             if (!mSortMenu.IsIdle()) return;
@@ -2737,13 +2737,13 @@ void CItemBoxGrid::HandleCancelBtn(int confirmed) {
         mState = ITEM_GRID_STATE_MESSAGE_CLOSING;
         return;
     }
-    if (mSubMenu.GridSubMenu_IsVisibleFlag()) {
-        if (!mSubMenu.GridSubMenu_IsOpenedFlag()) return;
+    if (mSubMenu.isVisible()) {
+        if (!mSubMenu.isOpened()) return;
         UpdateCursors();
         mCur07.SetVisible(1);
         mCur18.SetVisible(0);
-        mSubMenu.GridSubMenu_ClearSelection();
-        mSubMenu.GridSubMenu_AdvanceState2To3();
+        mSubMenu.clearSelection();
+        mSubMenu.beginClose();
         mState = ITEM_GRID_STATE_SUBMENU_CLOSING;
         mPopupOpen = 0;
         if (!confirmed) playUISound(6);
@@ -2779,7 +2779,7 @@ void CItemBoxGrid::HandleCancelBtn(int confirmed) {
             mState = ITEM_GRID_STATE_SELL_CLOSING;
         } else if (mMode == ITEM_GRID_EXCHANGE) {
             if (!mExchangeWin.isIdle()) return;
-            mExchangeWin.ExWin_RequestClose();
+            mExchangeWin.requestClose();
             mState = ITEM_GRID_STATE_EXCHANGE_CLOSING;
             mCur07.SetVisible(1);
             mCur18.SetVisible(0);
@@ -2819,8 +2819,8 @@ void CItemBoxGrid::HandleConfirmBtn() {
         }
         return;
     }
-    if (mSubMenu.GridSubMenu_IsVisibleFlag()) {
-        if (!mSubMenu.GridSubMenu_IsOpenedFlag()) return;
+    if (mSubMenu.isVisible()) {
+        if (!mSubMenu.isOpened()) return;
         if (mSubMenu.getOptionCount() == 1) {
             u8 entry = mCursorCol + mCursorRow * 10;
             CItemBoxGridFull* sub = &mGrid;
@@ -2865,7 +2865,7 @@ void CItemBoxGrid::HandleConfirmBtn() {
             playUISound(3);
         }
         mCur18.SetVisible(0);
-        mSubMenu.GridSubMenu_AdvanceState2To3();
+        mSubMenu.beginClose();
         mState = ITEM_GRID_STATE_SUBMENU_CLOSING;
         return;
     }
@@ -3125,7 +3125,7 @@ void CItemBoxGrid::HandleConfirmBtn() {
                 case 2102: countPlayAward(194); break;
                 }
             }
-            mExchangeWin.ExWin_RequestClose();
+            mExchangeWin.requestClose();
             mState = ITEM_GRID_STATE_EXCHANGE_CLOSING;
             mCur07.SetVisible(1);
             mCur18.SetVisible(0);
@@ -3141,8 +3141,8 @@ void CItemBoxGrid::HandleConfirmBtn() {
             if (!kind) return;
             char fmtBuf[0x28];
             sprintf(fmtBuf, "%s", BuildItemNameStr(mExchangeItemId));
-            mExchangeWin.ExWin_SetTwoTexts(fmtBuf, BuildItemNameStr(kind & 0xFFFF));
-            mExchangeWin.ExWin_RequestOpen();
+            mExchangeWin.setTexts(fmtBuf, BuildItemNameStr(kind & 0xFFFF));
+            mExchangeWin.requestOpen();
             mPopupOpen = 1;
             mState = ITEM_GRID_STATE_EXCHANGE_OPENING;
             mSelectCount = 1;
@@ -3152,7 +3152,7 @@ void CItemBoxGrid::HandleConfirmBtn() {
         }
     }
     if (mPopupOpen) return;
-    if (!mSubMenu.GridSubMenu_IsOpenedFlag()) return;
+    if (!mSubMenu.isOpened()) return;
     if (!mPresentWin.isSettled()) return;
     {
         u32 entry = (mCursorCol + mCursorRow * 10) & 0xFF;
@@ -3174,9 +3174,9 @@ void CItemBoxGrid::HandleConfirmBtn() {
             playUISound(5);
             return;
         }
-        mSubMenu.GridSubMenu_SetupOptions((u8)(mMode != ITEM_GRID_MULTI ? category : 0xFF));
+        mSubMenu.setupOptions((u8)(mMode != ITEM_GRID_MULTI ? category : 0xFF));
         mCur07.SetVisible(0);
-        mSubMenu.GridSubMenu_BeginOpenAnim();
+        mSubMenu.beginOpen();
         mState = ITEM_GRID_STATE_SUBMENU_OPENING;
         mPopupOpen = 1;
         playUISound(3);
@@ -3200,10 +3200,10 @@ int CItemBoxGrid::IsExchanged() {
 int CItemBoxGrid::GetsPresent() { return mGetsPresent; }
 
 // Opens the description of the crystal under the cursor, or first moves the cursor to the crystal slots of the item.
-void CItemBoxGrid::TickItemBoxGrid() {
+void CItemBoxGrid::tick() {
     if (mPopupOpen) return;
     if (mConfirmWin.isOpened()) return;
-    if (mSubMenu.GridSubMenu_IsVisibleFlag()) return;
+    if (mSubMenu.isVisible()) return;
     if (mPresentWin.isActive()) return;
     if (mSortMenu.IsOpen()) return;
     if (mInSlotSelect) {
@@ -3259,7 +3259,7 @@ void CItemBoxGrid::SelectCatRow() {
     if (mCursorRow == -1) return;
     if (mConfirmWin.isOpened()) return;
     if (mMessageWin.isOpened()) return;
-    if (mSubMenu.GridSubMenu_IsVisibleFlag()) return;
+    if (mSubMenu.isVisible()) return;
     if (mPresentWin.isActive()) return;
     if (mSortMenu.IsOpen()) return;
     if (mInSlotSelect) return;
@@ -3273,7 +3273,7 @@ void CItemBoxGrid::SelectCatRow() {
 u8 CItemBoxGrid::GetPromptState() {
     if ((s32)mState != ITEM_GRID_STATE_OPEN) return 0;
     if (mNumSelect.IsOpen()) return 0;
-    if (mSubMenu.GridSubMenu_IsVisibleFlag()) return 0;
+    if (mSubMenu.isVisible()) return 0;
     if (mExchangeWin.isOpen()) return 0;
     if (mPresentWin.isActive()) return 0;
     if (mConfirmWin.isOpened()) return 0;
@@ -3328,7 +3328,7 @@ void CItemBoxGrid::FinishOpenAnim() {
 
 namespace nw4r { namespace lyt { class AnimTransform; } }
 
-void CItemBoxGrid::CheckState4_Animate() {
+void CItemBoxGrid::animateGameClear() {
     if (mMode != ITEM_GRID_GAME_CLEAR) {
         return;
     }
@@ -3374,14 +3374,14 @@ void CItemBoxGrid::FinishNumSelect() {
     }
 }
 void CItemBoxGrid::ShowSubMenuCur() {
-    if (!mSubMenu.GridSubMenu_IsOpenedFlag()) return;
+    if (!mSubMenu.isOpened()) return;
     mState = ITEM_GRID_STATE_SUBMENU;
     mCur18.setRootPaneTranslate(&mSubMenu.getCursorPos());
     mCur18.SetVisible(1);
 }
 
 void CItemBoxGrid::DispatchSubmenuConfirm() {
-    if (!mSubMenu.GridSubMenu_IsOpenedFlag()) return;
+    if (!mSubMenu.isOpened()) return;
     mState = ITEM_GRID_STATE_OPEN;
     if (mSubMenu.getOptionCount() == 2) {
         s32 val = mTabIndex;
@@ -4463,7 +4463,7 @@ bool CItemBoxGrid::OnFileEvent(CEventFile* pEventFile) {
         mCur11 = CCur11(mArcResAcc);
         mCur11.initLayout();
         mPresentWin.init(mArcResAcc);
-        mSubMenu.GridSubMenu_InitLayout(mArcResAcc);
+        mSubMenu.initLayout(mArcResAcc);
         // Group colour snapshot for the grid cells.
         nw4r::lyt::Pane* grpPane = mpLayout->GetRootPane()->FindPaneByName("txt_num01", 1);
         itemBoxGrid_shopLabelNeutralTop = PaneMatGetS16Quad(grpPane, 0);

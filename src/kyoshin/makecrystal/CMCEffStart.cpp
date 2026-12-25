@@ -135,7 +135,7 @@ void CMCEffUpPrm::init() {
         buildLayout(&unkStructure->layout, mArcResourceAccessor, "mf10_cry02_prt03.brlyt");
         bindLayoutAnimTransform(unkStructure->layout, &unkStructure->animTrans, mArcResourceAccessor, "mf10_cry02_prt03_in.brlan");
         nw4r::lyt::Pane* rootPane = unkStructure->layout->GetRootPane();
-        ApplyFontToTxtPanes(rootPane, (const nw4r::ut::Font*)((u32)CUICfManager::getBattleFont02()));
+        ApplyFontToTxtPanes(rootPane, CUICfManager::getBattleFont02());
         unkStructure->layout->SetAnimationEnable(unkStructure->animTrans, true);
         unkStructure->layout->Animate(0);
     }

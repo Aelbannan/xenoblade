@@ -30,14 +30,14 @@
 
 cf::CChainState::CChainState() {
     mState = 0;
-    Tmr_Reset();
+    reset();
 }
 
 // Ends the turn at once.
-void cf::CChainState::Tmr_Reset() {
+void cf::CChainState::reset() {
     if (mState != 0) {
         visionSharedStateFlags &= 0xFE;
-        mChainTime.resetChainTime();
+        mChainTime.reset();
         mWave.clear();
     }
     mState = 0;
@@ -47,7 +47,7 @@ void cf::CChainState::Tmr_Reset() {
 }
 
 // Per-frame update. The turn ends when the caller, the called member or their target is gone.
-void cf::CChainState::Tmr_Update() {
+void cf::CChainState::update() {
     if (cf::CfGameManager::isSceneLoading() != 0) return;
     if (mState == 0) return;
 
@@ -67,10 +67,10 @@ void cf::CChainState::Tmr_Update() {
     }
 
     if (changed) {
-        Tmr_SetActive(0);
+        setActive(0);
         if (mState != 0) {
             visionSharedStateFlags &= 0xFE;
-            mChainTime.resetChainTime();
+            mChainTime.reset();
             mWave.clear();
         }
         mState = 0;
@@ -80,7 +80,7 @@ void cf::CChainState::Tmr_Update() {
     }
     if (!changed) {
         if (mChainTimer.mFrames > 0) mChainTimer.mFrames--;
-        Tmr_Advance();
+        advance();
 
         mWave.update();
         mChainTime.tick();
@@ -90,7 +90,7 @@ void cf::CChainState::Tmr_Update() {
 }
 
 // Raises the damage of an action started during a chain by the status rates that count for it.
-void cf::CChainState::Tmr_CheckArts(cf::CfObjectActor* obj) {
+void cf::CChainState::raiseDamage(cf::CfObjectActor* obj) {
     if ((obj->trailer.entry.flags & 0x1000) == 0) return;
 
     cf::CActorMove* action = obj->getMove();
@@ -185,7 +185,7 @@ static inline cf::CfObjectActor* getActor(u32 id) {
     return getObjectActor(findObjectById((int)id));
 }
 
-void cf::CChainState::Tmr_Advance() {
+void cf::CChainState::advance() {
     int st = 0;
     cf::CfObjectActor* voice =
         getActor(this->mTargetId);
@@ -193,8 +193,8 @@ void cf::CChainState::Tmr_Advance() {
     else if (voice->isDead() != 0) st = 1;
     else if (this->mCaller->isDead() != 0) st = 1;
     else if (this->mActor->isDead() != 0) st = 1;
-    else if (this->Tmr_IsUsable(this->mActor) == 0) st = 1;
-    else st = (this->Tmr_ScanUsable(this->mActor, 0) == 0);
+    else if (this->isUsable(this->mActor) == 0) st = 1;
+    else st = (this->hasUsableArts(this->mActor, 0) == 0);
     if (st != 0) this->mState = 3;
 
     cf::CfGameManager::resetCameraTarget();
@@ -238,7 +238,7 @@ void cf::CChainState::Tmr_Advance() {
         break;
     }
     case 3:
-        this->Tmr_SetActive(0);
+        this->setActive(0);
         visionSharedStateFlags &= 0xFE;
         this->mChainTime.mTimeScale = 1.0f;
         this->mChainTime.mShowEffect = 0;
@@ -249,7 +249,7 @@ void cf::CChainState::Tmr_Advance() {
 }
 
 // Holds the caller and the called member, or lets them go, and opens or closes the arts menu of the turn.
-void cf::CChainState::Tmr_SetActive(int val) {
+void cf::CChainState::setActive(int val) {
     if (this->mCaller != 0) {
         if (val != 0) {
             this->mCaller->dispatchItemLoad(0x4000);
@@ -283,7 +283,7 @@ void cf::CChainState::Tmr_SetActive(int val) {
                 distSq = diff.lenSq();
             }
             if (distSq < 2500.0f)
-                this->mActor->CObjectParam_setTargetId(this->mTargetId);
+                this->mActor->setTargetId(this->mTargetId);
             if (this->mActor->mDataIndex != 5)
                 this->mActor->fillTp();
             else
@@ -310,7 +310,7 @@ void cf::CChainState::Tmr_SetActive(int val) {
 }
 
 // Gives p1's order to p2: p2 may use one art against object `p3`.
-int cf::CChainState::Tmr_Start(cf::CfObjectActor* p1, cf::CfObjectActor* p2, u32 p3) {
+int cf::CChainState::start(cf::CfObjectActor* p1, cf::CfObjectActor* p2, u32 p3) {
     int ok;
     if (mState != 0) {
         ok = 0;
@@ -341,7 +341,7 @@ int cf::CChainState::Tmr_Start(cf::CfObjectActor* p1, cf::CfObjectActor* p2, u32
     mChainTime.mTimeScale = 0.0f;
     mChainTime.mShowEffect = 1;
     mChainTime.mIsChanged = 1;
-    Tmr_SetActive(1);
+    setActive(1);
     return 1;
 }
 
@@ -372,7 +372,7 @@ static inline int checkSlotArts(cf::CfObjectActor* obj, int slot, int flags) {
 
 // Whether the turn blocks the art in slot `cnt`: every art until the menu is open (state 2), and without `flag`
 // those that have to be used from behind.
-int cf::CChainState::Tmr_GateArts(cf::CfObjectActor* obj, int flag, int cnt) const {
+int cf::CChainState::isArtsBlocked(cf::CfObjectActor* obj, int flag, int cnt) const {
     if (mState != 0) {
         if (flag == 0) {
             if (isConeReverseArts(obj, cnt)) return 1;
@@ -382,12 +382,12 @@ int cf::CChainState::Tmr_GateArts(cf::CfObjectActor* obj, int flag, int cnt) con
     return 0;
 }
 
-int cf::CChainState::Tmr_StartUsable(cf::CfObjectActor* obj) {
-    if (Tmr_IsUsable(obj) == 0) return 0;
-    return Tmr_ScanUsable(obj, 1);
+int cf::CChainState::canStart(cf::CfObjectActor* obj) {
+    if (isUsable(obj) == 0) return 0;
+    return hasUsableArts(obj, 1);
 }
 
-int cf::CChainState::Tmr_IsUsable(cf::CfObjectActor* obj) {
+int cf::CChainState::isUsable(cf::CfObjectActor* obj) {
     if (obj->isDead() != 0) return 0;
     if (obj->hasActorStatus(0x803) == 0) return 0;
     if (obj->hasActorStatus(0x1a) != 0) return 0;
@@ -403,7 +403,7 @@ int cf::CChainState::Tmr_IsUsable(cf::CfObjectActor* obj) {
 }
 
 // Whether one of the arts can be used. Arts that have to be used from behind do not count.
-int cf::CChainState::Tmr_ScanUsable(cf::CfObjectActor* obj, int flag) {
+int cf::CChainState::hasUsableArts(cf::CfObjectActor* obj, int flag) {
     int flags = 0x22;
     if (flag) flags |= 0x10;
 

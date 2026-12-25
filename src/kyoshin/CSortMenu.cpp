@@ -315,9 +315,9 @@ void CSortMenu::Refresh() {
     for (u8 i = 0; i < 5; i++) {
         int idx = i + mTop;
         if (idx >= (int)mCount) {
-            LayoutSetTextBoxFmtValue(mpLayout, (char*)sRowPaneNames[i], "", 0);
+            LayoutSetTextBoxFmtValue(mpLayout, sRowPaneNames[i], "", 0);
         } else {
-            LayoutSetTextBoxFmtValue(mpLayout, (char*)sRowPaneNames[i], (char*)mEntries[idx], 0);
+            LayoutSetTextBoxFmtValue(mpLayout, sRowPaneNames[i], mEntries[idx], 0);
         }
     }
     mScrollBar.PlaceThumb(mTop);

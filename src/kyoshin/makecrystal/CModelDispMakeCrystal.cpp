@@ -472,7 +472,7 @@ void CModelDispMakeCrystal::StepAddPower() {
             CSchedule* e = arc->EffRoot_AddSchedReq(mEffRes, mScene, 1, 1, 1);
             mFeverSchedule = e;
             if (e != nullptr) {
-                e->AttachChild(static_cast<CScheduleChild*>(this));
+                e->AttachChild(this);
                 CScnItemModel* model = mpFurnaceModel;
                 if (model != nullptr) {
                     mFeverSchedule->mAct = model->getEffectAct();
@@ -1417,9 +1417,9 @@ void CModelDispMakeCrystal::StepGemBoxMenu() {
 void CModelDispMakeCrystal::StepAgainOpen() {
     mStep = MC_STEP_AGAIN_IN;
     mResultSel = 0x0;
-    char* a = (char*)BdatTouchStringCell("MNU_crystal", "info", 0x3d);
-    char* b = (char*)BdatTouchStringCell("MNU_crystal", "info", 0x3e);
-    char* c = (char*)BdatTouchStringCell("MNU_crystal", "info", 0x3f);
+    char* a = BdatTouchStringCell("MNU_crystal", "info", 0x3d);
+    char* b = BdatTouchStringCell("MNU_crystal", "info", 0x3e);
+    char* c = BdatTouchStringCell("MNU_crystal", "info", 0x3f);
     mSysWin.switchKindPane(CSysWin::SYS_WIN_KIND_SELECT_SINGLE);
     mSysWin.setKindContent(a, 0);
     mSysWin.setTwoTextValues(b, c);
@@ -2185,10 +2185,10 @@ int CModelDispMakeCrystal::GetKeyHelpId() {
 
 void CModelDispMakeCrystal::OnScheduleDelete(CSchedule* pSchedule) {
     if (pSchedule == mFireSchedule) {
-        mFireSchedule->DetachChild(static_cast<CScheduleChild*>(this));
+        mFireSchedule->DetachChild(this);
         mFireSchedule = 0;
     } else if (pSchedule == mFeverSchedule) {
-        mFeverSchedule->DetachChild(static_cast<CScheduleChild*>(this));
+        mFeverSchedule->DetachChild(this);
         mFeverSchedule = 0;
     }
 }

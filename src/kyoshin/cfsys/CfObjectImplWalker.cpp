@@ -101,8 +101,7 @@ void cf::CfObjectImplWalker::updateState() {
             onBattleChange();
             dispatchBattleSub();
             sweepMoveEffects();
-            cf::CtrlBase* cast =
-                dynamic_cast<cf::CtrlBase*>((CActInput*)mActor->getController());
+            cf::CtrlBase* cast = dynamic_cast<cf::CtrlBase*>(mActor->getController());
             if (cast != 0) {
                 if (cast->isTalkRequested() != 0) dispatchObjectFunc52();
                 if (cast->vfunc50() != 0) tryStartBattle();
@@ -155,7 +154,7 @@ void cf::CfObjectImplWalker::onBattleChange() {
             }
         }
         // Nothing happens to the two actors of a running vision.
-        cf::CVisionSub* rec = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
+        cf::CVisionSub* rec = cf::CBattleManager::getInstance()->getActiveVision();
         if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000) == 0 || rec == 0 ||
             (rec->mTargetId != mActor->mObjectId && rec->mActorId != mActor->mObjectId)) {
             f32 dist = *mActor->getAttackTimer();
@@ -253,7 +252,7 @@ void cf::CfObjectImplWalker::sweepMoveEffects() {
     // sub-object's current target, bounce the notification to the selector
     // or the move sub-object depending on the battle-manager state.
     if (CfObjectSelectorData::getInstance()->getTargetId() != 0) {
-        if (CfObjectSelectorData::getInstance()->getTargetId() != mActor->CObjectParam_getTargetId() &&
+        if (CfObjectSelectorData::getInstance()->getTargetId() != mActor->getTargetId() &&
             mActor->isStatusActive(0x11) == 0) {
             // During a chain attack the walker needs a move target first.
             if (mActor->mImpl->hasAnyFlags(0x800) == 0 ||
@@ -264,8 +263,8 @@ void cf::CfObjectImplWalker::sweepMoveEffects() {
                 rebindHandler(CfObjectSelectorData::getInstance()->getTargetId());
             }
         }
-    } else if (mActor->CObjectParam_getTargetId() != 0 && !(gmGameFlags & 0x1000000)) {
-        if (CfObjectSelectorData::getInstance()->issueRequest(0x80000003, 0, mActor->CObjectParam_getTargetId()) != 0) {
+    } else if (mActor->getTargetId() != 0 && !(gmGameFlags & 0x1000000)) {
+        if (CfObjectSelectorData::getInstance()->issueRequest(0x80000003, 0, mActor->getTargetId()) != 0) {
             if (cf::CBattleManager::getInstance()->CheckUnk84Flag(1) != 0) {
                 resolveActorRef();
             }
@@ -281,7 +280,7 @@ void cf::CfObjectImplWalker::sweepMoveEffects() {
 // to the selector global, plus the walker's own state hook.
 void cf::CfObjectImplWalker::dispatchBattleSub() {
     cf::CfObjectActor* battleObj = mActor;
-    cf::CtrlBase* cast = dynamic_cast<cf::CtrlBase*>((CActInput*)battleObj->getController());
+    cf::CtrlBase* cast = dynamic_cast<cf::CtrlBase*>(battleObj->getController());
     if (gmScene->getFrameDelta() != 0.0f && cast != 0) {
         cf::CtrlBase* sub = cast;
         if (sub->vfunc44() != 0) {
@@ -361,7 +360,7 @@ void cf::CfObjectImplWalker::noopDC() {
         if (actor != 0) {
             actor->setStateBitFlag(1);
             actor->applyStateFlags(3);
-            actor->CObjectParam_setTargetId(0);
+            actor->setTargetId(0);
             if (actor->mKindFlags & cf::CfObject::KIND_NPC) {
                 static_cast<cf::CfObjectModel*>(actor)->lookAtNode(0, "JUhead");
             }
@@ -398,7 +397,7 @@ void cf::CfObjectImplWalker::noopDC() {
                 src->fadeIn(20.0f);
             }
         }
-        cf::CfObject* actor = findObjectById((int)mActor->CObjectParam_getTargetId());
+        cf::CfObject* actor = findObjectById((int)mActor->getTargetId());
         if (actor != 0) {
             if (hasAnyFlags(0x10000) == 0 && !(gmGameFlags & 0x08000000)) {
                 CFlagBuffer* buf = CFlagBuffer::buildBySlot(actor->mDataIndex);
@@ -551,7 +550,7 @@ void cf::CfObjectImplWalker::resetStateDriver() {
 void cf::CfObjectImplWalker::toggleTargetSel() {
     cf::CfObject* v = findObjectById((int)CfObjectSelectorData::getInstance()->getTargetId());
     if (v == 0) {
-        v = findObjectById((int)mActor->CObjectParam_getTargetId());
+        v = findObjectById((int)mActor->getTargetId());
     }
     if (v == 0) return;
     cf::CfObjectMove* mgr = static_cast<cf::CfObjectMove*>(v)->getNpc();
@@ -593,7 +592,7 @@ void cf::CfObjectImplWalker::dispatchObjectFunc52() {
     if (getGimmickGlobal()->mFlags & 0x4000000) return;
     cf::CfObject* actor = findObjectById((int)CfObjectSelectorData::getInstance()->getTargetId());
     if (actor == 0) {
-        actor = findObjectById((int)mActor->CObjectParam_getTargetId());
+        actor = findObjectById((int)mActor->getTargetId());
     }
     if (actor == 0) return;
     if (CMenuQstCnt::isCreated() != 0) return;
@@ -636,7 +635,7 @@ void cf::CfObjectImplWalker::dispatchObjectFunc52() {
         }
         CMenuUpdate::signalField64();
         mgr->setStateBitMask(1);
-        mgr->CObjectParam_setTargetId(mActor->mObjectId);
+        mgr->setTargetId(mActor->mObjectId);
         cf::CActParamAnimGame* sub = mgr->mTarget[0];
         if (sub != 0) {
             if (!sub->mData.mMain.mFlags.test(ACT_FLAG_NO_TALK_VOICE)) {
@@ -883,7 +882,7 @@ void cf::CfObjectImplWalker::tryStartBattle() {
             CSysWinBuff::getInstance() != 0) return;
         CMenuUpdate::signalField64();
         mgr->setStateBitMask(1);
-        mgr->CObjectParam_setTargetId(mActor->mObjectId);
+        mgr->setTargetId(mActor->mObjectId);
         toggleObjectMask8(0x00080000, true);
         gmGameFlags |= 0x09000000;
         mActor->lookAtNode(actor, "JUhead");
@@ -1039,16 +1038,16 @@ int cf::CfObjectImplWalker::advanceBattleStep(int a, int b) {
 // the walker's own vtable hook.
 
 void cf::CfObjectImplWalker::rebindHandler(u32 id) {
-    u32 bound = mActor->CObjectParam_getTargetId();
+    u32 bound = mActor->getTargetId();
     if (bound != id) {
-        mActor->CObjectParam_setTargetId(id);
+        mActor->setTargetId(id);
         u32 g = CfObjectSelectorData::getInstance()->getTargetId();
-        bound = mActor->CObjectParam_getTargetId();
+        bound = mActor->getTargetId();
         if (bound != g) {
             // Re-read the move sub-object's own battle id after the global gate.
             cf::CfObjectMove& sub = *mActor;
             u32 own = sub.mObjectId;
-            bound = sub.CObjectParam_getTargetId();
+            bound = sub.getTargetId();
             if (bound != own) {
                 mActor->setStateBitMask(4);
             }

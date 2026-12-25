@@ -32,10 +32,10 @@ public:
     virtual void Move();
     virtual void cbRenderBefore(CScn* scene);
 
-    void PlayAward_Phase0_ShowHelp();
-    void PlayAward_Phase1_Advance();
-    void PlayAward_Phase2_HandleInput();
-    void PlayAward_Phase3_RequestClose();
+    void showHelp();
+    void advancePhase();
+    void handleInput();
+    void markClosing();
 
     static CMenuPlayAward* create(CProcess* parent, CScn* scene);
     static u32 isCreated();

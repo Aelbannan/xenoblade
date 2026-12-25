@@ -104,7 +104,7 @@ int cf::CVisionSub::isDistinctFrom(cf::CfObjectActor* actor) {
     void* target = (void*)mTargetId;
     int result = 0;
     // Compared as pointers, a comparison as u32 changes the code.
-    if ((void*)actor->CObjectParam_getTargetId() != target && (void*)actor->mObjectId != target)
+    if ((void*)actor->getTargetId() != target && (void*)actor->mObjectId != target)
         result = 1;
     return result;
 }

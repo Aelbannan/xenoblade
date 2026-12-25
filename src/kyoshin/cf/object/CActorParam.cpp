@@ -316,63 +316,64 @@ namespace cf {
     }
 }
 
-cf::CActorParam* CActorParam_copyAll(cf::CActorParam* dst, cf::CActorParam* src) {
-    const char* arg = src->CObjectParam_getObjectName();
-    dst->mObjectParam->CObjectParam_setObjectName(arg);
-    dst->mSize = src->mSize;
-    dst->mScale = src->mScale;
-    dst->mFamily = src->mFamily;
-    dst->mIconType = src->mIconType;
-    dst->mChestHeight = src->mChestHeight;
-    dst->mAttackTimer = src->mAttackTimer;
-    dst->mUsedExp = src->mUsedExp;
-    dst->mExp = src->mExp;
-    dst->mAp = src->mAp;
-    dst->mDownGauge = src->mDownGauge;
-    dst->mDownGaugeMax = src->mDownGaugeMax;
-    dst->mDownTime = src->mDownTime;
-    dst->mFaintGauge = src->mFaintGauge;
-    dst->mFaintGaugeMax = src->mFaintGaugeMax;
-    dst->mFaintTime = src->mFaintTime;
-    dst->mDetects = src->mDetects;
-    dst->mSearchRange = src->mSearchRange;
-    dst->mSearchAngle = src->mSearchAngle;
-    dst->mAssist = src->mAssist;
-    dst->mTpAtk = src->mTpAtk;
-    dst->mTpArts = src->mTpArts;
-    dst->mTpAtkDmg = src->mTpAtkDmg;
-    dst->mTpArtsDmg = src->mTpArtsDmg;
-    dst->mFaintGuard = src->mFaintGuard;
-    dst->mDownGuard = src->mDownGuard;
-    dst->mElemTolDir = src->mElemTolDir;
-    dst->mTableStats = src->mTableStats;
-    const cf::CActorStats& block = src->mCurrentStats;
-    dst->mCurrentStats = block;
-    dst->mHateTable = src->mHateTable;
-    dst->mArtsSet = src->mArtsSet;
-    dst->mAttackSet = src->mAttackSet;
-    dst->mLastTargetId = src->mLastTargetId;
-    dst->mSelectedMove = src->mSelectedMove;
-    std::memcpy(dst->mMoves, src->mMoves, sizeof(dst->mMoves));
-    dst->mMoveSnapshot = src->mMoveSnapshot;
-    dst->mMoveIndex = src->mMoveIndex;
-    dst->mTension = src->mTension;
-    dst->unk336C = src->unk336C;
-    dst->mActorFlags = src->mActorFlags;
+// name-guess: the assignment operator. src is not const because getObjectName is not.
+cf::CActorParam& cf::CActorParam::operator=(cf::CActorParam& src) {
+    const char* arg = src.getObjectName();
+    mObjectParam->setObjectName(arg);
+    mSize = src.mSize;
+    mScale = src.mScale;
+    mFamily = src.mFamily;
+    mIconType = src.mIconType;
+    mChestHeight = src.mChestHeight;
+    mAttackTimer = src.mAttackTimer;
+    mUsedExp = src.mUsedExp;
+    mExp = src.mExp;
+    mAp = src.mAp;
+    mDownGauge = src.mDownGauge;
+    mDownGaugeMax = src.mDownGaugeMax;
+    mDownTime = src.mDownTime;
+    mFaintGauge = src.mFaintGauge;
+    mFaintGaugeMax = src.mFaintGaugeMax;
+    mFaintTime = src.mFaintTime;
+    mDetects = src.mDetects;
+    mSearchRange = src.mSearchRange;
+    mSearchAngle = src.mSearchAngle;
+    mAssist = src.mAssist;
+    mTpAtk = src.mTpAtk;
+    mTpArts = src.mTpArts;
+    mTpAtkDmg = src.mTpAtkDmg;
+    mTpArtsDmg = src.mTpArtsDmg;
+    mFaintGuard = src.mFaintGuard;
+    mDownGuard = src.mDownGuard;
+    mElemTolDir = src.mElemTolDir;
+    mTableStats = src.mTableStats;
+    const cf::CActorStats& block = src.mCurrentStats;
+    mCurrentStats = block;
+    mHateTable = src.mHateTable;
+    mArtsSet = src.mArtsSet;
+    mAttackSet = src.mAttackSet;
+    mLastTargetId = src.mLastTargetId;
+    mSelectedMove = src.mSelectedMove;
+    std::memcpy(mMoves, src.mMoves, sizeof(mMoves));
+    mMoveSnapshot = src.mMoveSnapshot;
+    mMoveIndex = src.mMoveIndex;
+    mTension = src.mTension;
+    unk336C = src.unk336C;
+    mActorFlags = src.mActorFlags;
     // The CBattleState base is copied by its implicit operator=.
-    static_cast<cf::CBattleState&>(*dst) = static_cast<const cf::CBattleState&>(*src);
-    return dst;
+    static_cast<cf::CBattleState&>(*this) = static_cast<const cf::CBattleState&>(src);
+    return *this;
 }
 
-const char* cf::CActorParam::CObjectParam_getObjectName() {
-    return mObjectParam->CObjectParam_getObjectName();
+const char* cf::CActorParam::getObjectName() {
+    return mObjectParam->getObjectName();
 }
 void cf::CActorParam::updateTick(int arg, float frames) {
     float seconds = frames / 30.0f;
     this->mAttackTimer += seconds;
-    u32 targetId = this->mObjectParam->CObjectParam_getTargetId();
+    u32 targetId = this->mObjectParam->getTargetId();
     if (targetId != this->mLastTargetId) {
-        this->mLastTargetId = this->mObjectParam->CObjectParam_getTargetId();
+        this->mLastTargetId = this->mObjectParam->getTargetId();
     }
     if (testActorStatus(this, this->mObjectState->getStateData(), 0x802) &&
         !testActorStatus(this, this->mObjectState->getStateData(), 8)) {
@@ -641,7 +642,7 @@ void cf::CActorParam::updateStatusEntries(float dt) {
             }
             case 0xC5: {
                 if (!this->getOwner()) break;
-                cf::CfObjectActor* actor = getObjectActor(findObjectById(this->getOwner()->CObjectParam_getTargetId()));
+                cf::CfObjectActor* actor = getObjectActor(findObjectById(this->getOwner()->getTargetId()));
                 if (actor != NULL && !actor->isDead()) {
                     actor->addHate(this->getOwner(), (float)e->mValue, (float)e->mValue2, (float)e->mValue3);
                 }

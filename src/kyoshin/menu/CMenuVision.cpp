@@ -81,7 +81,8 @@ enum MenuVisionActorMode3C {
 };
 
 static inline TPLPalette* menuVisionResource(const char* name) {
-    return static_cast<TPLPalette*>(static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, 0)));
+    return static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
+        name, 0));
 }
 
 static inline u32 menuVisionActorKind(cf::CfObjectActor* actor) {
@@ -89,7 +90,7 @@ static inline u32 menuVisionActorKind(cf::CfObjectActor* actor) {
 }
 
 static inline cf::CfObjectActor* menuVisionActor(cf::CfObject* obj) {
-    return static_cast<cf::CfObjectActor*>(static_cast<cf::CfObjectMove*>(obj));
+    return static_cast<cf::CfObjectActor*>(obj);
 }
 
 static inline cf::CAttackParam* menuVisionActorInfo(cf::CfObjectActor* actor) {
@@ -338,7 +339,7 @@ void CMenuVision::Move() {
             break;
 
         case 2: {
-            bmObj = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
+            bmObj = cf::CBattleManager::getInstance()->getActiveVision();
             if (bmObj != NULL) {
                 // The gauge follows the target.
                 nw4r::lyt::Pane* pane1 = e->mLayout->GetRootPane()->FindPaneByName("nul_timegage", true);
@@ -569,7 +570,7 @@ void CMenuVision::driveUpdate(int flags) {
         return;
     }
 
-    cf::CVisionSub* battle = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
+    cf::CVisionSub* battle = cf::CBattleManager::getInstance()->getActiveVision();
     if (battle == 0) {
         return;
     }
@@ -967,7 +968,7 @@ void CMenuVision::driveUpdate(int flags) {
                 break;
             }
             PaneSetColorFieldPair(entry.mLayout, "txt_damage_g", color1, color2);
-            PaneMatSetTevColorsByName(entry.mLayout, "txt_damage_g", (const GXColorS10*)&first, (const GXColorS10*)&second);
+            PaneMatSetTevColorsByName(entry.mLayout, "txt_damage_g", &first, &second);
 
             u32 buffIds[2] = {battle->mStatusIds[0], battle->mStatusIds[1]};
             if (buffIds[0] == buffIds[1]) {
@@ -1080,7 +1081,7 @@ void CMenuVision::resetSlots(int sel) {
     if (CMenuVision::sInstance == 0) {
         return;
     }
-    if (cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj() == 0) {
+    if (cf::CBattleManager::getInstance()->getActiveVision() == 0) {
         return;
     }
 

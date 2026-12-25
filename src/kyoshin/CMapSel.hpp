@@ -50,7 +50,7 @@ public:
     CFileHandle* mFileHandle;                      // 0x14 - layout archive
     CFileHandle* mFileHandle2;                     // 0x18 - map image
     nw4r::lyt::ArcResourceAccessor* mArcAccessor;  // 0x1C
-    void* mAllocatedMem;                           // 0x20 - loaded map image
+    TPLPalette* mAllocatedMem;                      // 0x20 - loaded map image
     nw4r::lyt::Layout* mLayout;                    // 0x24
     nw4r::lyt::AnimTransform* mAnimTransform1;     // 0x28
     nw4r::lyt::AnimTransform* mAnimTransform2;     // 0x2C

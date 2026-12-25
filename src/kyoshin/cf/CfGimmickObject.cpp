@@ -68,7 +68,7 @@ cf::CfGimmickObject::CfGimmickObject(s32 row, CfGimmickObject** tail, int count,
     LoadBdatAreaExtents(&mCollider, mgr, &holder);
     LoadBdatClAreaExtents(&mClCollider, mgr, &holder);
     LoadBdatAreaRotation(&mRot.x, mgr, &holder);
-    CfGimmick_UpdateColliderMatrix();
+    updateColliderMatrix();
 
     mCt = ctorCol8(holder, "ct", row);
     mVisible = ctorCol8(holder, "visible", row);
@@ -260,7 +260,7 @@ cf::CfGimmickObject::~CfGimmickObject() {
 }
 
 // Runs the steps: waits for the current one, runs it, and goes on until one has to wait.
-void cf::CfGimmickObject::CfGimmick_Update() {
+void cf::CfGimmickObject::update() {
     while (mStep < 6) {
         if (isFlag(0x80000))
             setFlag(0x40000);
@@ -1142,14 +1142,14 @@ inline bool cf::CfGimmickObject::pollNamePost(u16 id) {
             return true;
         clrFlag(0x20000);
     } else if (isTouched(mMarker.mObject) != 0) {
-        CfGimmick::postGimmickName(id);
+        CfGimmick::postName(id);
         setFlag(0x20000);
         return true;
     }
     return false;
 }
 
-void cf::CfGimmickObject::CfGimmick_UpdateColliderMatrix() {
+void cf::CfGimmickObject::updateColliderMatrix() {
     mCollider.BuildColliderMtx(&mPos.x, &mRot);
     mClCollider.BuildColliderMtx(&mPos.x, &mRot);
 }
@@ -1213,7 +1213,7 @@ int cf::CfGimmickObject::waitStep2() {
         if (isFlag(0x10000) && !(gGimmickPartyFlags & 0x4)) {
             applyStepResults(0, 5);
             clrFlag(0x18000);
-            CfGimmick::setGimmickFlag(mRowId, 1);
+            CfGimmick::setFlag(mRowId, 1);
         }
         return 0;
     }
@@ -1255,7 +1255,7 @@ int cf::CfGimmickObject::waitStep3() {
         if (mVisible & 0x8)
             clrFlag(0xC0000);
         if (mRectype & 0x20)
-            CfGimmick::setGimmickFlag(mRowId, 1);
+            CfGimmick::setFlag(mRowId, 1);
         return 1;
     }
     if (mRectype & 0x4) {
@@ -1275,7 +1275,7 @@ int cf::CfGimmickObject::waitStep4() {
         if (CfGimmick::queryTrigger(mode, &mCollider, &mPos, &mRot.x,
                                    mMarker.mObject) != 0) {
             result = 1;
-            CfGimmick::setGimmickFlag(mRowId, 0);
+            CfGimmick::setFlag(mRowId, 0);
         } else {
             result = 0;
         }
@@ -1574,7 +1574,7 @@ int cf::CfGimmickObject::runStep5() {
         CItemFour::createBoxContents(mRowId);
     }
     if (mRowId != 0 && !(mRectype & 0x20))
-        CfGimmick::setGimmickFlag(mRowId, 1);
+        CfGimmick::setFlag(mRowId, 1);
     applyStep();
     int result = 0;
     if (isFlag(0x1000)) {

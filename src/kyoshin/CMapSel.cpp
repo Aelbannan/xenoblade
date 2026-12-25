@@ -431,14 +431,14 @@ void CMapSel::refreshGridText() {
 void CMapSel::refreshImage() {
     if (mFileHandle2 != 0 || mAllocatedMem == 0 ||
         mImagePending != 0) {
-        const void* res = mArcAccessor->GetResource(
-            nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0);
+        TPLPalette* res = static_cast<TPLPalette*>(mArcAccessor->GetResource(
+            nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0));
         if (res != 0) {
-            PaneSetTexPaletteByName(mLayout, "pic_map", (TPLPalette*)res);
+            PaneSetTexPaletteByName(mLayout, "pic_map", res);
         }
         return;
     }
-    PaneSetTexPaletteByName(mLayout, "pic_map", (TPLPalette*)mAllocatedMem);
+    PaneSetTexPaletteByName(mLayout, "pic_map", mAllocatedMem);
     nw4r::lyt::Pane* pane =
         mLayout->GetRootPane()->FindPaneByName("pic_map", true);
     pane->SetVisible(true);
@@ -530,7 +530,7 @@ bool CMapSel::OnFileEvent(CEventFile* event) {
     }
 
     if (mFileHandle2 == event->mFileHandle) {
-        u8* data = mFileHandle2->mData;
+        TPLPalette* data = (TPLPalette*)mFileHandle2->mData;
         mFileHandle2->mData = 0;
         mAllocatedMem = data;
         mFileHandle2 = 0;

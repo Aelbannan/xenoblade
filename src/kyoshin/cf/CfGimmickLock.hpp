@@ -16,8 +16,8 @@ class CfGimmickLock : public CfGimmick {
 public:
     CfGimmickLock(int row);
     virtual ~CfGimmickLock();
-    virtual void CfGimmick_Update();                // +0x10
-    virtual void CfGimmick_UpdateColliderMatrix();  // +0x20 (geometry rebuild)
+    virtual void update();                // +0x10
+    virtual void updateColliderMatrix();  // +0x20 (geometry rebuild)
     void Refresh();
     void Activate();
     void MarkSlots(int flag);

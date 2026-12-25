@@ -20,7 +20,7 @@ namespace cf {
         //0x0-71C: CfObjectMove (mShownTransparency is the base's last field)
 
         // Slot 0x48, empty.
-        virtual void CObjectParam_loadRow();
+        virtual void loadRow();
         int initialize(CfObjectImpl* impl);
         // name-guess (slot 0x60): update. Runs the move update, then flushes a
         // pending helper id.

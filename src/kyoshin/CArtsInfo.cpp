@@ -488,7 +488,7 @@ void CArtsInfo::RefreshLayout() {
     unsigned int i = 1;
     do {
         sprintf(buf, "tag%d", (u8)i);
-        u8 f = BdatGetU8Direct(mArtsBdat, (const char*)buf, mArtsId);
+        u8 f = BdatGetU8Direct(mArtsBdat, buf, mArtsId);
         if (f != 0) {
             UpdateArtsRow(f, (u8)n++);
         }
@@ -512,22 +512,22 @@ void CArtsInfo::UpdateCursor() {
 // The stat at 0x1C of the current stats.
 int CArtsInfo::GetStatId1C() {
     cf::CtrlObjectParamEntry* obj = cf::CtrlObjectParamWork::getCharEntry(mCharId);
-    CArtsStatBlock* st = (CArtsStatBlock*)obj->mParam.getCurrentStats();
-    return st->field_0x1C;
+    cf::CActorStats* st = obj->mParam.getCurrentStats();
+    return st->str;
 }
 
 // The stat at 0x20 of the current stats.
 int CArtsInfo::GetStatId20() {
     cf::CtrlObjectParamEntry* obj = cf::CtrlObjectParamWork::getCharEntry(mCharId);
-    CArtsStatBlock* st = (CArtsStatBlock*)obj->mParam.getCurrentStats();
-    return st->field_0x20;
+    cf::CActorStats* st = obj->mParam.getCurrentStats();
+    return st->eth;
 }
 
 // The float at 0x10 of the current stats, as an int.
 int CArtsInfo::GetStatF10() {
     cf::CtrlObjectParamEntry* obj = cf::CtrlObjectParamWork::getCharEntry(mCharId);
-    CArtsStatBlock* st = (CArtsStatBlock*)obj->mParam.getCurrentStats();
-    return (int)st->field_0x10;
+    cf::CActorStats* st = obj->mParam.getCurrentStats();
+    return (int)st->maxHp;
 }
 
 // Sum of a gem skill over the weapon and the five pieces of armour, at most the limit of the skill.
@@ -1729,7 +1729,7 @@ bool CArtsInfo::OnFileEvent(CEventFile* event) {
 
         nw4r::lyt::Pane* root1 = mpLayout->GetRootPane();
         IDeviceFontInfo* fontObj1 = CDeviceFont::getFontInfo(1);
-        ApplyFontToTxtPanes(root1, (const nw4r::ut::Font*)((u32)fontObj1->getFont()));
+        ApplyFontToTxtPanes(root1, fontObj1->getFont());
 
         nw4r::ut::PackedFont* font9C = CUICfManager::getBattleFont02();
         if (font9C != 0) {

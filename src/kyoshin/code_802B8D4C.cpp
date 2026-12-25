@@ -38,7 +38,7 @@ static OrderConfigEntry* resolveFromPlayer() {
     if (handle == NULL) {
         return NULL;
     }
-    int sel = handle->CObjectParam_getTargetId();
+    int sel = handle->getTargetId();
     cf::CfObjectActor* src = getObjectActor(findObjectById(sel));
     if (src == NULL) {
         return NULL;

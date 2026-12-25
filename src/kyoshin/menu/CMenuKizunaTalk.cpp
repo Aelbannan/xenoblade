@@ -48,8 +48,8 @@ void CMenuKizunaTalk::Init() {
 void CMenuKizunaTalk::Term() {
     CDeviceVI::waitForDrawDone();
     CBdat::clearEntry(2);
-    closeFileHandle((CFileHandle**)&mFile1);
-    closeFileHandle((CFileHandle**)&mFile2);
+    closeFileHandle(&mFile1);
+    closeFileHandle(&mFile2);
 
     IScnRender* render = this;
     mScene->removeRenderCB(render);

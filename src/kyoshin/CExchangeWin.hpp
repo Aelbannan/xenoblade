@@ -24,15 +24,15 @@ public:
     int isLoaded();
     int isIdle();
 
-    void ExWin_LoadFile();
-    void ExWin_TickUpdate();
-    void ExWin_DrawLayout(nw4r::lyt::DrawInfo* drawInfo);
-    void ExWin_Teardown();
-    void ExWin_RequestOpen();
-    void ExWin_RequestClose();
-    void ExWin_SetTwoTexts(char* text1, char* text2);
-    void ExWin_AdvanceEnter();
-    void ExWin_AdvanceExit();
+    void loadFile();
+    void update();
+    void draw(nw4r::lyt::DrawInfo* drawInfo);
+    void term();
+    void requestOpen();
+    void requestClose();
+    void setTexts(char* text1, char* text2);
+    void advanceEnter();
+    void advanceExit();
 
     nw4r::math::VEC3 getPanePos(u8 val);
 

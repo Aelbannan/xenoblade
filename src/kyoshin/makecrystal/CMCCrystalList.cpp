@@ -202,7 +202,7 @@ void CMCCrystalList::crystalListSetSlot(u32 idx, u32 id, u16 countArg) {
     }
     if (tex != NULL) {
         sprintf(buf, "pic_ethcol%02d", slot);
-        PaneSetTexPaletteByName(mLayout, (const char*)buf, tex);
+        PaneSetTexPaletteByName(mLayout, buf, tex);
     }
 }
 
@@ -226,7 +226,7 @@ void CMCCrystalList::crystalListClearSlots(u32 arg) {
             "mf00_com00_dmy.tpl", NULL);
         if (tex != NULL) {
             sprintf(buf, "pic_ethcol%02d", i);
-            PaneSetTexPaletteByName(mLayout, (const char*)buf, tex);
+            PaneSetTexPaletteByName(mLayout, buf, tex);
         }
 
         if (arg == 0 && mState >= CMCCrystalList::CRYSTAL_LIST_STATE_OPEN) {

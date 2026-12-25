@@ -22,7 +22,4 @@ struct CTagProcessorSE;
 
 // Text measurement: (width, lines) of buf in the text box's font.
 nw4r::lyt::Size TagProcMeasureText(nw4r::lyt::TextBox* textBox, wchar_t* buf);
-// Max line width + font height of a string.
-nw4r::lyt::Size TagMeasureTextWidth(void* unused, nw4r::lyt::TextBox* textBox,
-                                    const wchar_t* str);
 

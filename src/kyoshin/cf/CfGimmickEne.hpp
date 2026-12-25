@@ -23,8 +23,8 @@ class CfGimmickEne : public CfGimmick {
 public:
     CfGimmickEne(int row);
     virtual ~CfGimmickEne();
-    virtual void CfGimmick_Update();                // +0x10
-    virtual void CfGimmick_UpdateColliderMatrix();  // +0x20
+    virtual void update();                // +0x10
+    virtual void updateColliderMatrix();  // +0x20
 
     void bindActor(CfObjectEne* actor);
     void unbindActor(CfObjectEne* actor);

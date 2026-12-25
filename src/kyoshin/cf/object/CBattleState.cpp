@@ -857,6 +857,6 @@ int cf::CBattleState::hasResiState(u32 id) {
     return (mResiState & mask) != 0;
 }
 
-const char* cf::CBattleState::CObjectParam_getObjectName() { return sEmptyName; }
+const char* cf::CBattleState::getObjectName() { return sEmptyName; }
 
 const cf::CfObjectActor* cf::CBattleState::getOwner() const { return 0; }

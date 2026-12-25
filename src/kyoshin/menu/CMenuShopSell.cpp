@@ -108,7 +108,7 @@ void CMenuShopSell::cbRenderBefore(CScn*) {
     nw4r::lyt::DrawInfo drawInfo;
     SetWideLocAdjust(&drawInfo);
     mBgTex.draw(&drawInfo);
-    mItemBoxGrid.DrawItemBoxGrid(&drawInfo);
+    mItemBoxGrid.draw(&drawInfo);
     mTitleAHelp.drawHelp(&drawInfo);
 }
 
@@ -208,7 +208,7 @@ void CMenuShopSell::HandlePhase2() {
     } else if (sort) {
         mItemBoxGrid.OpenSortMenu();
     } else if (detail) {
-        mItemBoxGrid.TickItemBoxGrid();
+        mItemBoxGrid.tick();
     } else if (category) {
         mItemBoxGrid.SelectCatRow();
     }

@@ -37,7 +37,7 @@ void CMenuBattleChain::Init() {
     bindLayoutAnimTransform(mLayout, &mAnimBreak, CUICfManager::getArcResourceAccessor(), "mf70_cf54_sideinfo_break.brlan");
 
     nw4r::lyt::Pane* rootPane = mLayout->GetRootPane();
-    ApplyFontToTxtPanes(rootPane, (const nw4r::ut::Font*)CUICfManager::getBattleFont01());
+    ApplyFontToTxtPanes(rootPane, CUICfManager::getBattleFont01());
 
     mLayout->UnbindAllAnimation();
     mLayout->UnbindAllAnimation();
@@ -158,7 +158,7 @@ if (sInstance != NULL) {
     CMenuBattleChain* obj = new (heap)
         CMenuBattleChain(scene, chainType);
 CMenuBattleChain::sInstance = obj;
-    ((CProcess*)obj)->Regist(parent, false);
+    obj->Regist(parent, false);
 return CMenuBattleChain::sInstance;
 }
 

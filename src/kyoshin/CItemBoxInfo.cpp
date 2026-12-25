@@ -1193,9 +1193,9 @@ void CItemBoxInfo::RenderKind3(u16 arg2, CItemData* arg3, u32 arg4) {
     }
 
     CItemData* item = arg3 != NULL ? arg3 : NULL;
-    char* txt;
+    const char* txt;
     if (arg3 != NULL) {
-        txt = (char*)item->getImpl()->getName(item);
+        txt = item->getImpl()->getName(item);
     } else {
         txt = BuildItemNameStr(arg2);
     }
@@ -3992,9 +3992,9 @@ void CItemBoxInfo2::RenderKind3(u16 arg2, CItemData* arg3, u8 arg4) {
     }
 
     CItemData* item = arg3 != NULL ? arg3 : NULL;
-    char* txt;
+    const char* txt;
     if (arg3 != NULL) {
-        txt = (char*)item->getImpl()->getName(item);
+        txt = item->getImpl()->getName(item);
     } else {
         txt = BuildItemNameStr(arg2);
     }

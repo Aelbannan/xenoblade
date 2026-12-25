@@ -70,12 +70,4 @@ public:
     // TODO: add fields
 };
 
-// The pad data this file reads.
-struct CQuestLogPadData {
-    u8 _00[0x4];
-    u32 mPressedButtonFlags;    // +0x04 CPad::mPressedButtonFlags
-    u8 _08[0x104 - 0x8];
-    u32 mTurboPressButtonFlags; // +0x104
-};
-
 #include "kyoshin/cf/CfGameManagerData.hpp"

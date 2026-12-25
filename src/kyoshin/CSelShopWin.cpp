@@ -22,18 +22,6 @@
 // (memberized: markShopWinBuilt -> CSelShopWin::markShopWinBuilt; declaration already in class CSelShopWin)
 
 // Opaque resource-object layout used by OnFileEvent.
-struct UnkCoords {
-    u16 c0;  // 0x0
-    u16 c2;  // 0x2
-};
-struct UnkMsgObjChain {
-    UnkCoords* pCoords;  // 0x0
-};
-struct UnkMsgObj {
-    u8 gap[0x8];
-    UnkMsgObjChain* chain;  // 0x8
-};
-
 CSelShopWin::CSelShopWin() : mMemRegion() {
     mFileHandle = nullptr;
     mAccessor = nullptr;
@@ -179,12 +167,12 @@ bool CSelShopWin::OnFileEvent(CEventFile* pEventFile) {
         char* text = NULL;
         cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
         if (player != NULL) {
-            int actorId = player->CObjectParam_getTargetId();
+            int actorId = player->getTargetId();
             if (actorId != 0) {
                 cf::CfObjectMove* srcActor =
                     static_cast<cf::CfObjectMove*>(findObjectById(actorId));
                 if (srcActor != NULL) {
-                    text = GetBdatNameByNumId(srcActor->CObjectParam_getObjectName());
+                    text = GetBdatNameByNumId(srcActor->getObjectName());
                 }
             }
         }
@@ -215,26 +203,25 @@ bool CSelShopWin::OnFileEvent(CEventFile* pEventFile) {
             0x2b);
         char* mssg = MakeTplNameSysFile(val);
 
-        // Look up the persistent shop message object by its 'timg' key.
+        // The texture of the button.
         nw4r::lyt::ArcResourceAccessor* mgr = CUICfManager::getArcResourceAccessor();
-        UnkMsgObj* obj = static_cast<UnkMsgObj*>(mgr->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, mssg, 0));
+        TPLPalette* obj = static_cast<TPLPalette*>(mgr->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, mssg, 0));
         if (obj != NULL) {
-            PaneSetTexPaletteByName(mLayout, "pic_btn00", (TPLPalette*)obj);
-            PaneSetTexPaletteByName(mLayout, "pic_btn01", (TPLPalette*)obj);
+            PaneSetTexPaletteByName(mLayout, "pic_btn00", obj);
+            PaneSetTexPaletteByName(mLayout, "pic_btn01", obj);
 
-            // Two u16 counts ([+2] row, [+0] column) offsetting the two
-            // panes; the int-to-float conversions emit the 2^52 magic.
-            UnkCoords* coords = obj->chain->pCoords;
-            u16 row = coords->c2;
-            u16 col = coords->c0;
+            // Both panes take the size of the texture.
+            TPLHeader* header = obj->descriptorArray->textureHeader;
+            u16 width = header->width;
+            u16 height = header->height;
             nw4r::lyt::Pane* p1 = mLayout->GetRootPane()->FindPaneByName("pic_btn00", true);
             if (p1 != NULL) {
-                nw4r::lyt::Size src(row, col);
+                nw4r::lyt::Size src(width, height);
                 p1->SetSize(src);
             }
             nw4r::lyt::Pane* p2 = mLayout->GetRootPane()->FindPaneByName("pic_btn01", true);
             if (p2 != NULL) {
-                nw4r::lyt::Size src(row, col);
+                nw4r::lyt::Size src(width, height);
                 p2->SetSize(src);
             }
         }

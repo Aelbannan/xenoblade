@@ -785,7 +785,7 @@ void CFloorMapMarkerLayout::ReloadMarkerPanes(u8 floorId) {
         char buf[0x20];
         sprintf(buf, "pic_mask%02d", (u16)idx);
         nw4r::lyt::Pane* pane =
-            ((nw4r::lyt::Layout*)mpLayout)->GetRootPane()->FindPaneByName(buf, 1);
+            mpLayout->GetRootPane()->FindPaneByName(buf, 1);
         pane->SetVisible(found == 0);
     }
 
@@ -2041,9 +2041,9 @@ void CFloorMap::UpdateFrame() {
     p->mAskWin.dispatchPhase();
     p->mMessageWin.dispatchPhase();
 
-    if (p->mBgLayout.mpLayout != 0) (p->mBgLayout.mpLayout)->Animate(0);
-    if (p->mRowLayout.mpLayout != 0) (p->mRowLayout.mpLayout)->Animate(0);
-    if (p->mMarkerLayout.mpLayout != 0) (p->mMarkerLayout.mpLayout)->Animate(0);
+    if (p->mBgLayout.mpLayout != 0) p->mBgLayout.mpLayout->Animate(0);
+    if (p->mRowLayout.mpLayout != 0) p->mRowLayout.mpLayout->Animate(0);
+    if (p->mMarkerLayout.mpLayout != 0) p->mMarkerLayout.mpLayout->Animate(0);
 
     // Only the area names of the floor shown.
     if (p->mLayoutBlock.slots[0].layout != 0) {
@@ -2061,7 +2061,7 @@ void CFloorMap::UpdateFrame() {
             }
 
             p->mLayoutBlock.slots[i].layout->GetRootPane()->SetVisible(found);
-            ((nw4r::lyt::Layout*)p->mLayoutBlock.slots[i].layout)->Animate(0);
+            p->mLayoutBlock.slots[i].layout->Animate(0);
         }
     }
 
@@ -2139,7 +2139,7 @@ void CFloorMap::UpdateFrame() {
     }
 
     if (p->mLegendVisible != 0 && p->mBaseLayout.mpLayout != 0) {
-        (p->mBaseLayout.mpLayout)->Animate(0);
+        p->mBaseLayout.mpLayout->Animate(0);
     }
 }
 

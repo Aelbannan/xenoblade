@@ -25,10 +25,10 @@ public:
     virtual void Move();
     virtual void cbRenderBefore(CScn* scene);
 
-    void ShopBuy_OpenPhase();
-    void ShopBuy_AdvancePhase();
-    void ShopBuy_HandleInput();
-    void ShopBuy_MarkClosing();
+    void beginOpen();
+    void advancePhase();
+    void handleInput();
+    void markClosing();
 
     static CMenuShopBuy* create(CProcess* parent, CScn* scene, u32 arg);
     static bool isCreated();

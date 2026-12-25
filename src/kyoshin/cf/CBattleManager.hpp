@@ -72,16 +72,16 @@ namespace cf{
         virtual ~CBattleManager(); //0x8
         virtual void FactoryEvent2(CfObject* obj); //0x10
         virtual void setPartyMaskFlag(u32 mask, u32 enable); //0x1C
-        virtual void CBattleMan_ClearStateMask(u32 mask); //0x20
-        virtual void CBattleMan_ZeroStateMask(); //0x24
+        virtual void clearStateMask(u32 mask); //0x20
+        virtual void resetStateMask(); //0x24
         virtual s32 CheckUnk84Flag(u32 mask); //0x28
-        virtual int CBattleMan_TickVision(CfObjectActor* obj, CActorMove* move); //0x2C
-        virtual int CBattleMan_QueryVision(CfObjectActor* obj, CfObjectActor* obj2); //0x30
-        virtual void CBattleMan_SetTimers(float a, float b, unsigned long c); //0x34
-        virtual void CBattleMan_ResetTimer(); //0x38
-        virtual void CBattleMan_EmitVisionEvent(CfObjectEff* effect); //0x3C
+        virtual int tryEngageVision(CfObjectActor* obj, CActorMove* move); //0x2C
+        virtual int setupVision(CfObjectActor* obj, CfObjectActor* obj2); //0x30
+        virtual void setTimers(float a, float b, unsigned long c); //0x34
+        virtual void resetTimer(); //0x38
+        virtual void detachVisionEffect(CfObjectEff* effect); //0x3C
 
-        CVisionSub* CBattleMan_FetchVisionObj();
+        CVisionSub* getActiveVision();
 
         static CBattleManager* getInstance();
         CChain* getChain() { return &mChain; }
@@ -117,7 +117,7 @@ namespace cf{
         CfObjectActor* getNextActor(CfObject* obj);
         void markList3ActorsFlag40();
         s32 emitBattleMoveEvents(cf::CfObjectActor* actorA, cf::CfObjectActor* actorB, cf::CBattleStateEntry* evt, cf::CActorMove* stat);
-        void updateBattleManager();
+        void update();
         void registerBattleActor(cf::CfObjectActor* actor);
         void unregisterBattleActor(cf::CfObjectActor* target);
         void initBattleActorState(cf::CfObjectActor* actor, u32 param);

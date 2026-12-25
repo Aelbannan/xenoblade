@@ -17,9 +17,9 @@ namespace cf {
         //0x14: vtable
 
         CChainTime();
-        virtual ~CChainTime() { resetChainTime(); }
+        virtual ~CChainTime() { reset(); }
         
-        void resetChainTime();
+        void reset();
         // name-guess: time scale for the coming ticks; CChainTime::tick applies it.
         void setTime(f32 timer, u8 enabled) {
             mTimeScale = timer;

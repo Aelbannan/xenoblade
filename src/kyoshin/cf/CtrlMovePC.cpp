@@ -587,9 +587,9 @@ void cf::CtrlMovePC::func_8019A9C4() {
             ml::CVec3 diff;
             diff.sub(*mPlayer->getPosVector(), *mObject->getPosVector());
             if (400.0f <= diff.lenSq() || 8.0f <= ml::math::abs(diff.y)) {
-                if (mPlayer->CObjectParam_getTargetId() != 0) {
+                if (mPlayer->getTargetId() != 0) {
                     cf::CfObjectActor* tied = getObjectActor(
-                        findObjectById(mPlayer->CObjectParam_getTargetId()));
+                        findObjectById(mPlayer->getTargetId()));
                     if (tied != 0) {
                         diff.sub(*tied->getPosVector(), *mObject->getPosVector());
                         if (400.0f <= diff.lenSq() || 8.0f <= ml::math::abs(diff.y)) {

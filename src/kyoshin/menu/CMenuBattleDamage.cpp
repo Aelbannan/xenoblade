@@ -61,8 +61,8 @@ void CMenuBattleDamage::Init() {
 
         {
             nw4r::lyt::Pane* root = e.mDamageLayout->GetRootPane();
-            u32 font = (u32)CUICfManager::getBattleFont01();
-            ApplyFontToTxtPanes(root, (const nw4r::ut::Font*)font);
+            nw4r::ut::PackedFont* font = CUICfManager::getBattleFont01();
+            ApplyFontToTxtPanes(root, font);
         }
         e.mDamageLayout->UnbindAllAnimation();
 
@@ -241,7 +241,7 @@ CMenuBattleDamage* CMenuBattleDamage::create(CProcess* parent, CScn* scene) {
 void CMenuBattleDamage::notifyDamage(int actorId, int value) {
     CMenuBattleDamage* g = spBattleDamageMenu;
     if (g) {
-        g->BtlDmg_SpawnPopup(actorId, value, 0);
+        g->spawnPopup(actorId, value, 0);
     }
 }
 void CMenuBattleDamage::setDamageType(u8 val) { CMenuBattleDamage* g = spBattleDamageMenu; if (g) g->mDamageType = val; }
@@ -269,7 +269,7 @@ void CMenuBattleDamage::filterNotifyDamage(int actorId, int value, u32 flags) {
             return;
         }
     }
-    spBattleDamageMenu->BtlDmg_SpawnPopup(actorId, value, flags);
+    spBattleDamageMenu->spawnPopup(actorId, value, flags);
 }
 
 void CMenuBattleDamage::setByte777(u8 val) { CMenuBattleDamage* g = spBattleDamageMenu; if (g) g->mByte777 = val; }
@@ -277,7 +277,7 @@ void CMenuBattleDamage::setByte778(u8 val) { CMenuBattleDamage* g = spBattleDama
 void CMenuBattleDamage::setSelectAnim2Flag(u8 val) { CMenuBattleDamage* g = spBattleDamageMenu; if (g) g->mSelectAnim2Flag = val; }
 
 // Shows a number, or a label when flags is set, over an actor. Several for one actor start staggered.
-void CMenuBattleDamage::BtlDmg_SpawnPopup(int actorId, int value, u32 flags) {
+void CMenuBattleDamage::spawnPopup(int actorId, int value, u32 flags) {
     s8 found = -1;
     for (u8 i = 0; i < 0x20; i++) {
         if (mEntries[i].mActive == 0) {

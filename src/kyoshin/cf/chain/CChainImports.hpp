@@ -10,7 +10,7 @@
 #include "kyoshin/cf/chain/CChainCombo.hpp"
 
 // Forward decls for the CChain tail overlays (full defs live in
-// CMenuBattleChain.hpp / CUIErrMesWin.hpp; CChain_ResetChainState only passes their
+// CMenuBattleChain.hpp / CUIErrMesWin.hpp; reset only passes their
 // addresses through to the reset helpers).
 struct CBattleChainMenuState;
 struct CErrMesEntry;

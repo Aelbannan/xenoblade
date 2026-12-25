@@ -64,7 +64,7 @@ void CMenuGameClear::Init() {
     int itemCount = CItemBlock::countKindSlots(12);
     for (u16 j = 0; j < itemCount; j++) {
         CItemData* item = CItemBlock::getKindItem(12, j);
-        if (item != NULL && *(u32*)item != 0) {
+        if (item != NULL && item->mBits != 0) {
             item->getImpl()->clear(item);
         }
     }

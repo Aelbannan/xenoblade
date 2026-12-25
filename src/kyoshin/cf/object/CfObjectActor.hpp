@@ -52,10 +52,10 @@ namespace cf {
         s32 getActionNo() { return getMove()->mActionNo; }
 
         // Character-voice play gate (defined in CCharVoiceMan.cpp).
-        int CharVoiceMan_TryPlayCharVoice();
+        int tryPlayCharVoice();
 
         // Overrides that reuse an existing offset-0 slot (CActorParam tail).
-        virtual const char* CObjectParam_getObjectName();       //0x98 (also CBattleState 0x10, CObjectParam 0x40)
+        virtual const char* getObjectName();       //0x98 (also CBattleState 0x10, CObjectParam 0x40)
         virtual CfObjectActor* getOwner() { return this; } //0x9C
         virtual const CfObjectActor* getOwner() const { return this; } //0xA0
         virtual void revive(int val);   //0xAC (resetActorState)

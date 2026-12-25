@@ -122,7 +122,7 @@ void CMenuGCItem::cbRenderBefore(CScn*) {
     SetWideLocAdjust(&drawInfo);
     mBgTex.draw(&drawInfo);
     mTitleAHelp.drawHelp(&drawInfo);
-    mItemBoxGrid.DrawItemBoxGrid(&drawInfo);
+    mItemBoxGrid.draw(&drawInfo);
 }
 
 CMenuGCItem* CMenuGCItem::create(CProcess* registParent, CScn* scene, u32 arg) {
@@ -183,7 +183,7 @@ void CMenuGCItem::HandlePhase2() {
     } else if (sort != 0) {
         mItemBoxGrid.OpenSortMenu();
     } else if (tick != 0) {
-        mItemBoxGrid.TickItemBoxGrid();
+        mItemBoxGrid.tick();
     }
 
     mTitleAHelp.layoutHelpRow(mItemBoxGrid.GetPromptState());

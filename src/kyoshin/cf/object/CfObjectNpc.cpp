@@ -99,7 +99,7 @@ void CfObjectNpc::update() {
             CUIWindowManager::isBlocking(1) == 0) {
             if (this->mTimer > 0.1f) {
                 this->applyStateFlags(3);
-                static_cast<cf::CObjectParam*>(this)->CObjectParam_setTargetId(0);
+                static_cast<cf::CObjectParam*>(this)->setTargetId(0);
                 static_cast<cf::CfObjectModel*>(this)->lookAtNode(nullptr, "JUhead");
                 this->mTimer = 0.0f;
             } else {
@@ -122,16 +122,16 @@ void CfObjectNpc::update() {
 // the model through a series of virtual setters. Columns come from the shared
 // BDAT column-name table; numeric columns are converted with the classic
 // 0x4330 integer-to-double bias constant.
-void CfObjectNpc::CObjectParam_loadRow() {
+void CfObjectNpc::loadRow() {
     BdatHeader* fp = CBdat::getInstance()->getFP(mObjectName);
 
     // Length-probe the name column: if it exceeds 0x1F chars, fall back to
     // the fixed string baked into the column-name table at +0xC.
     if (strlen(getBdatStringColumnValue(
             fp, "name", mDataIndex).str) > 0x1F) {
-        static_cast<cf::CObjectParam*>(this)->CObjectParam_setObjectName("OVER");
+        static_cast<cf::CObjectParam*>(this)->setObjectName("OVER");
     } else {
-        static_cast<cf::CObjectParam*>(this)->CObjectParam_setObjectName(getBdatStringColumnValue(fp, "name", mDataIndex).str);
+        static_cast<cf::CObjectParam*>(this)->setObjectName(getBdatStringColumnValue(fp, "name", mDataIndex).str);
     }
 
     static_cast<cf::CfObject*>(this)->setRunSpeed(25.0f);

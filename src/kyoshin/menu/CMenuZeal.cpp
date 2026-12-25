@@ -98,7 +98,7 @@ void CMenuZeal::Init() {
         }
     }
 
-    mScn->addRenderCB(static_cast<IScnRender*>(this), 0xA, 0);
+    mScn->addRenderCB(this, 0xA, 0);
     playUISound(0xa8);
     mFrame = 0.0f;
 }
@@ -344,17 +344,17 @@ int CMenuZeal::getZealResult() {
     mDrawHit = 1;
 
     // White.
-    s16 quadP[4];  // {ff,ff,ff,0}  (src1, passed third)
-    s16 quadQ[4];  // {ff,ff,ff,ff} (src2, passed fourth)
-    quadQ[3] = 0xff;
-    quadQ[2] = 0xff;
-    quadQ[1] = 0xff;
-    quadQ[0] = 0xff;
-    quadP[3] = 0;
-    quadP[2] = 0xff;
-    quadP[1] = 0xff;
-    quadP[0] = 0xff;
-    PaneMatSetTevColorsByName(mPointerLayout, "pic_pointer_def", (const GXColorS10*)quadP, (const GXColorS10*)quadQ);
+    GXColorS10 quadP;  // {ff,ff,ff,0}  (src1, passed third)
+    GXColorS10 quadQ;  // {ff,ff,ff,ff} (src2, passed fourth)
+    quadQ.a = 0xff;
+    quadQ.b = 0xff;
+    quadQ.g = 0xff;
+    quadQ.r = 0xff;
+    quadP.a = 0;
+    quadP.b = 0xff;
+    quadP.g = 0xff;
+    quadP.r = 0xff;
+    PaneMatSetTevColorsByName(mPointerLayout, "pic_pointer_def", &quadP, &quadQ);
 
     if (mButtonTimer >= 100.0f) {
         // Texture name depends on the detected pad type.

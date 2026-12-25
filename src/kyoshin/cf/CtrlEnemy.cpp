@@ -64,7 +64,7 @@ void cf::CtrlEnemy::decideAction() {
             if (this->mEnemy->mActorFlags & 0x08000000) {
                 cf::CBattleManager::getInstance()->unregisterBattleActor(this->mEnemy);
             }
-            this->mEnemy->CObjectParam_setTargetId(0);
+            this->mEnemy->setTargetId(0);
             this->mEnemy->setStateBitFlag(0x200);
             this->mEnemy->mActorFlags &= ~0x08000000;
             if (this->mEnemy->isDead() == 0) {
@@ -96,7 +96,7 @@ void cf::CtrlEnemy::decideAction() {
             enemy = this->mMove.mCallTargetId;
             kept = 1;
         } else if (!(this->mMove.mStateFlags & 0x9000)) {
-            enemy = this->mEnemy->CObjectParam_getTargetId();
+            enemy = this->mEnemy->getTargetId();
             if (enemy == 0) {
                 enemy = this->pickNearestEnemy();
                 if (enemy == 0) {
@@ -116,7 +116,7 @@ void cf::CtrlEnemy::decideAction() {
             }
         }
         if (kept != 0) {
-            this->mEnemy->CObjectParam_setTargetId(enemy);
+            this->mEnemy->setTargetId(enemy);
             if (this->mEnemy->checkStateFlags(0x100) == 0) {
                 this->mEnemy->setStateBitMask(0x100);
                 cf::CfObjectActor* obj = getObjectActor(findObjectById(enemy));

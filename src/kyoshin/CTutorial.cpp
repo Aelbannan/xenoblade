@@ -227,8 +227,7 @@ void CTutorial::setReady() {
     mReady = 1;
     mLoaded = 1;
     mPage = 0;
-    mPageCount =
-        (s8)BdatGetU8Direct(gTutorialBdatTable, (const char*)("page"), mTutorialId);
+    mPageCount = (s8)BdatGetU8Direct(gTutorialBdatTable, "page", mTutorialId);
     refreshPage();
 }
 
@@ -241,9 +240,9 @@ void CTutorial::refreshPage() {
     } else {
         sprintf(buf, "rttrl_i%03d_%02d.tpl", mTutorialId, mPage + 1);
     }
-    void* tex = mTexArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, buf, 0);
+    TPLPalette* tex = static_cast<TPLPalette*>(mTexArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, buf, 0));
     if (tex != NULL) {
-        PaneSetTexPaletteByName(mpLayout, (const char*)("pic_cap"), (TPLPalette*)tex);
+        PaneSetTexPaletteByName(mpLayout, "pic_cap", tex);
     }
 }
 

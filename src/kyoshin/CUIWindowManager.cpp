@@ -230,7 +230,7 @@ void CUIWindowManager::FlagEvent1(int id, int arg2, int arg3) {
         if ((gmGameFlags & 0x01000000) != 0) {
             cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
             if (player != NULL) {
-                int sel = player->CObjectParam_getTargetId();
+                int sel = player->getTargetId();
                 if (sel != 0) {
                     cf::CfObject* target = findObjectById(sel);
                     if (target != NULL && (target->mKindFlags & cf::CfObject::KIND_NPC) != 0) {
@@ -613,7 +613,7 @@ IUIWindow* CUIWindowManager::createSelectShop(u32 shopId) {
     }
     reslist<IUIWindow*>& list = CUIWindowManager::spInstance->mWindowList;
     list.insert(list.end(), win);
-    return (IUIWindow*)(void*)win;
+    return win;
 }
 
 // Item exchange window.

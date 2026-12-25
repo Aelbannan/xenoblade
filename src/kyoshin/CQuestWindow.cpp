@@ -229,7 +229,7 @@ void CQuestWindow::updateWindow() {
         handleQuestInput();
         break;
     case QUEST_WINDOW_STATE_CLOSING:
-        closeQuestWindow();
+        close();
         break;
     }
     mLayout->Animate(0);
@@ -449,7 +449,7 @@ void CQuestWindow::handleQuestInput() {
 // Close transition: once the open animation has run back, the window asks to be
 // removed. A report also gives the experience, money and items, counts the quest
 // for the awards and passes Colony 6 progress on.
-void CQuestWindow::closeQuestWindow() {
+void CQuestWindow::close() {
     if (AnimRewindFrame(mAnimA, 1.0f) == 0) return;
     if ((s32)mCloseEffectIndex > 0) {
         CTaskGameEff::bindIndexedEffect(mCloseEffectIndex, cf::CfGameManager::getPlayer(0));

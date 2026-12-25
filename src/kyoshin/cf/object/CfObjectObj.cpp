@@ -26,7 +26,7 @@ int cf::CfObjectObj::initialize(CfObjectImpl* impl) {
     return 1;
 }
 
-void cf::CfObjectObj::CObjectParam_loadRow() {}
+void cf::CfObjectObj::loadRow() {}
 
 int cf::CfObjectObj::setup(u32 arg4, u32 arg5) {
     // 0x17c then 0x178 virtual init calls on the model.

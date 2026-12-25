@@ -68,7 +68,7 @@ int cf::CfObjectEne::initialize(CfObjectImpl* impl) {
     return 1;
 }
 
-// Level-table column names; CObjectParam_loadRow patches the digit at
+// Level-table column names; loadRow patches the digit at
 // [3] of both with the enemy's level-set letter before the lookups.
 
 // CfObjectEne::updateEnemyBattleState. Probes
@@ -113,13 +113,13 @@ void cf::CfObjectEne::update() {
 
 
 // Loads the values of the enemy from its tables. mDataIndex is read again for every column.
-void cf::CfObjectEne::CObjectParam_loadRow() {
+void cf::CfObjectEne::loadRow() {
     static char* sLvCol = "ene1Lv";
     static char* sScaleCol = "ene1Scale";
     BdatHeader* bdatArts = ::cf::CfBdat::getBtlEneList();
     BdatHeader* bdat = CBdat::getFP(this->mObjectName);
-    // +0x3E9C CfObjectMove: slot +0x3C = CObjectParam_setObjectName.
-    CObjectParam_setObjectName(
+    // +0x3E9C CfObjectMove: slot +0x3C = setObjectName.
+    setObjectName(
         getBdatStringColumnValue(bdatArts, "name", this->mDataIndex).str);
     this->setSize(getBdatStringColumnValue(bdat, "size", this->mDataIndex).b);
     this->setScale(getBdatStringColumnValue(bdat, "scale", this->mDataIndex).b / 10.0f);

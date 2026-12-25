@@ -1899,21 +1899,21 @@ void CMenuArtsSelect::refreshPaneTextures() {
     }
 
     if (iconBaseId != 0) {
-        void* tex = CUIBattleManager::findElemTimg(MakeTplNameSysFile(iconBaseId));
+        TPLPalette* tex = CUIBattleManager::findElemTimg(MakeTplNameSysFile(iconBaseId));
         if (tex != NULL) {
-            PaneSetTexPaletteByName(mBaseLayout, "pic_arts00", (TPLPalette*)tex);
+            PaneSetTexPaletteByName(mBaseLayout, "pic_arts00", tex);
         }
     }
     if (iconId != 0) {
         char* name = MakeTplNameSysFile(iconId);
-        void* tex;
+        TPLPalette* tex;
         if (mTalentMode == 4) {
             tex = CUIBattleManager::findPartyTimg(name);
         } else {
             tex = CUIBattleManager::findSysTimg(name);
         }
         if (tex != NULL) {
-            PaneSetTexPaletteByName(mBaseLayout, "pic_icon00", (TPLPalette*)tex);
+            PaneSetTexPaletteByName(mBaseLayout, "pic_icon00", tex);
         }
     }
 }
@@ -1929,7 +1929,7 @@ int CMenuArtsSelect::shouldClose() {
         if (actor->hasActorStatus(0x803) == 0) {
             cf::CActParamAnimGame* subObj = actor->mTarget[0];
             if (subObj != NULL && (subObj->mClimbFlags & 1)) return 1;
-            int ret = actor->CObjectParam_getTargetId();
+            int ret = actor->getTargetId();
             if (ret == 0) return 1;
             cf::CfObject* src = findObjectById((int)ret);
             if (src == NULL) return 1;
@@ -1949,14 +1949,14 @@ int CMenuArtsSelect::isSlotAvailable(s32 index) {
     if (cf::CBattleManager::getInstance()->mSuddenCommu.isStateActive() && (actor->ring.mFlags & 0x2)) return 1;
 
     if (index < 8) {
-        if (actor->CObjectParam_getTargetId() == 0) {
+        if (actor->getTargetId() == 0) {
             return actor->hasActorStatus(0x803);
         }
         cf::CArtsParam* param = actor->getArtsSet2()->getParamAt(index);
         if (param->mIconBase == 0) return 0;
         if (param->checkUse(actor, 0) & 0x20) return 1;
     } else if (mTalentMode == 2) {
-        int targetId = actor->CObjectParam_getTargetId();
+        int targetId = actor->getTargetId();
         if (targetId != 0) {
             cf::CfObject* target = findObjectById(targetId);
             if (target != NULL) {
@@ -1970,7 +1970,7 @@ int CMenuArtsSelect::isSlotAvailable(s32 index) {
             }
         }
     } else if (mTalentMode == 4) {
-        if (actor->CObjectParam_getTargetId() == 0) return 0;
+        if (actor->getTargetId() == 0) return 0;
         cf::CArtsParam* param = actor->getArtsSet2()->getArtsParamRC(2, 0);
         if (param->mIconBase == 0) return 0;
         if (param->checkUse(actor, 0) & 0x20) return 1;
@@ -1994,10 +1994,10 @@ int CMenuArtsSelect::checkSlotUsable(s32 index) {
                 if ((flags & 0x2) || (flags & 0x100000)) return 1;
             }
             if (mPartyCount == 1 && param->hasGauge()) return 1;
-            if (cf::CBattleManager::getInstance()->mChain.isValidChain(actor, 0)) return 1;
-            if (cf::CBattleManager::getInstance()->mChainState.Tmr_GateArts(actor, 0, index)) return 1;
+            if (cf::CBattleManager::getInstance()->mChain.isValid(actor, 0)) return 1;
+            if (cf::CBattleManager::getInstance()->mChainState.isArtsBlocked(actor, 0, index)) return 1;
 
-            int targetId = actor->CObjectParam_getTargetId();
+            int targetId = actor->getTargetId();
             if (targetId != 0) {
                 cf::CfObject* object = findObjectById(targetId);
                 if (object != NULL) {
@@ -2019,12 +2019,12 @@ int CMenuArtsSelect::checkSlotUsable(s32 index) {
                 u32 flags = actor->mTarget[0]->mMoveFlags;
                 if ((flags & 0x2) || (flags & 0x100000)) return 1;
             }
-            if (cf::CBattleManager::getInstance()->mChain.isValidChain(actor, 1)) return 1;
+            if (cf::CBattleManager::getInstance()->mChain.isValid(actor, 1)) return 1;
             cf::CChainState& chainState = cf::CBattleManager::getInstance()->mChainState;
-            if (chainState.Tmr_GateArts(actor, 1, 0)) return 1;
+            if (chainState.isArtsBlocked(actor, 1, 0)) return 1;
 
             if (mTalentMode != 1) {
-                int targetId = actor->CObjectParam_getTargetId();
+                int targetId = actor->getTargetId();
                 if (targetId != 0) {
                     cf::CfObject* object = findObjectById(targetId);
                     if (object != NULL) {
@@ -2139,12 +2139,12 @@ void CMenuArtsSelect::updateSlotStates() {
                 mDrawFlags |= 0x20;
             }
             char* tex = MakeTplNameSysFile(param->mIconBase);
-            TPLPalette* res = static_cast<TPLPalette*>(CUIBattleManager::findElemTimg(tex));
+            TPLPalette* res = CUIBattleManager::findElemTimg(tex);
             if (res != NULL) {
                 PaneSetTexPalette(mArtsPanes[i + 1], res);
             }
             tex = MakeTplNameSysFile(param->mIcon);
-            res = static_cast<TPLPalette*>(CUIBattleManager::findPartyTimg(tex));
+            res = CUIBattleManager::findPartyTimg(tex);
             if (res != NULL) {
                 PaneSetTexPalette(mIconPanes[i + 1], res);
             }

@@ -247,8 +247,7 @@ void cf::CtrlMoveEne::UpdateBattleAI() {
                     } else {
                         // Pick the height to fly at from the target and the ground below.
                         obj->setGravityOff(1);
-                        cf::CfObjectActor* target =
-                            getObjectActor(findObjectById(obj->CObjectParam_getTargetId()));
+                        cf::CfObjectActor* target = getObjectActor(findObjectById(obj->getTargetId()));
                         if (target != 0) {
                             f32 height = 1.5f + target->getPosVector()->y;
                             int keepHeight = 0;
@@ -1171,7 +1170,7 @@ inline void cf::CtrlMoveEne::finishReturn(cf::CfObjectEne* obj) {
     mCtrl->setMoveRate(0.0f);
     mStateFlags |= 0x20000000;
     clearHate(obj);
-    obj->CObjectParam_setTargetId(0);
+    obj->setTargetId(0);
     if (obj->isDead() == 0) {
         obj->dispatchItemLoad(3);
     }
@@ -1219,7 +1218,7 @@ int cf::CtrlMoveEne::updateReturn() {
                 mStateFlags &= ~0x22003800u;
                 obj->mActorFlags &= ~0x08000000u;
                 clearHate(obj);
-                obj->CObjectParam_setTargetId(0);
+                obj->setTargetId(0);
                 if (obj->isDead() == 0) {
                     obj->dispatchItemLoad(3);
                 }
@@ -1271,7 +1270,7 @@ int cf::CtrlMoveEne::updateReturn() {
                 obj->setPos(&mReturnPos);
                 finishReturn(obj);
             }
-            obj->CObjectParam_setTargetId(0);
+            obj->setTargetId(0);
         }
         keepMoving = 0;
     } else {

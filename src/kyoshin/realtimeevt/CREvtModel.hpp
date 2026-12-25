@@ -64,7 +64,7 @@ public:
     virtual int reset();            // unload() once (flag 0x80)
     virtual void unload();
 
-    void* getName();
+    const char* getName();
     int isParamFlag10();
     void setupShadow(CScnItemModel* pModel);
     void applyHideParts(CScnItemAnim* anim, CScnItemModel* pModel, int flag);
@@ -93,13 +93,3 @@ public:
 } // namespace cf
 
 using cf::CREvtModel;
-
-// Pose block returned by getTransform and filled by start:
-// translation at 0x00, rotation at 0x0C.
-struct Vec3 {
-    float a[3];
-};
-struct CREvtModelPose {
-    /* 0x00 */ Vec3 translate;
-    /* 0x0C */ Vec3 rotate;
-};

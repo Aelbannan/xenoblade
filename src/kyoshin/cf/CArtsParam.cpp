@@ -391,7 +391,7 @@ int cf::CAttackParam::checkUse(cf::CfObjectActor* actor, int flags) {
                         if ((int)mTargetType == 3 || (int)mTargetType == 11) {
                             holder.get()->startEnumObjects(kinds, 0x1000);
                         } else {
-                            int id = owner->CObjectParam_getTargetId();
+                            int id = owner->getTargetId();
                             holder.get()->appendObjectById(id);
                         }
                         holder.get()->filterInRange(&pos, options, radius);
@@ -401,7 +401,7 @@ int cf::CAttackParam::checkUse(cf::CfObjectActor* actor, int flags) {
                         if ((int)mTargetType == 3 || (int)mTargetType == 11) {
                             holder.get()->startEnumObjects(kinds, 0x1000);
                         } else {
-                            int id = owner->CObjectParam_getTargetId();
+                            int id = owner->getTargetId();
                             holder.get()->appendObjectById(id);
                         }
                         holder.get()->filterInRange(&pos, options, radius);
@@ -427,7 +427,7 @@ int cf::CAttackParam::checkUse(cf::CfObjectActor* actor, int flags) {
                                 if (angle >= *owner->getAttackAngle() / 2.0f) continue;
                             }
                         }
-                        owner->CObjectParam_getTargetId();
+                        owner->getTargetId();
                         if ((int)mTargetType == 11) {
                             if (owner != target && !target->isDead()) targetCount++;
                         } else if ((int)mTargetType == 3) {
@@ -436,7 +436,7 @@ int cf::CAttackParam::checkUse(cf::CfObjectActor* actor, int flags) {
                                 targetCount++;
                             }
                         } else {
-                            if (target->getObjectId() == owner->CObjectParam_getTargetId()) hasOwnTarget = 1;
+                            if (target->getObjectId() == owner->getTargetId()) hasOwnTarget = 1;
                             targetCount++;
                         }
                     }

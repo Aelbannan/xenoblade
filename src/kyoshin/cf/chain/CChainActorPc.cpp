@@ -220,7 +220,7 @@ int CChainActorPc::isLocked() {
 
 // The leader also moves the target cursor.
 void CChainActorPc::setTargetId(int key) {
-    mObj->CObjectParam_setTargetId(key);
+    mObj->setTargetId(key);
     if (isPrimary() && key != 0) {
         CfObjectSelectorData::getInstance()->issueRequest(0x80000003, 0, key);
     }

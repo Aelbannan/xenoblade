@@ -15,7 +15,7 @@ class CfGimmickItem : public CfGimmick {
 public:
     CfGimmickItem(int rowId);
     virtual ~CfGimmickItem();
-    virtual void CfGimmick_Update();   // runs the current state, then spawns or cleans up
+    virtual void update();   // runs the current state, then spawns or cleans up
 
     // One per state; name-guess.
     void waitUse();

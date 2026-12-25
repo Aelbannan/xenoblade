@@ -26,21 +26,6 @@
 // The MNU_ttrl table. name-guess
 BdatHeader* sTutorialListBdatData;
 
-// Overlay structs for OnFileEvent's 'timg' message resource: the resource
-// object holds a chain whose first field points at the u16 row/column pair
-// used to size the message panes.
-struct CTutorialCoords {
-    u16 c0;  // 0x0 column
-    u16 c2;  // 0x2 row
-};
-struct CTutorialMsgChain {
-    CTutorialCoords* pCoords;  // 0x0
-};
-struct CTutorialMsgObj {
-    u8 gap[0x8];
-    CTutorialMsgChain* chain;  // 0x8
-};
-
 CTutorialIdTable::CTutorialIdTable() {
     mCount = 0;
     mSelRow = 0;
@@ -477,7 +462,7 @@ void CTutorialList::updateRowTexts() {
         } else {
             char* txt = BdatGetPtrDirect(sTutorialListBdatData, "title", sel);
             LayoutSetTextBoxFmtValue(mpLayout, buf, txt, 0);
-            if (BdatGetU8Direct(sTutorialListBdatData, (const char*)("type"), sel) == 0) {
+            if (BdatGetU8Direct(sTutorialListBdatData, "type", sel) == 0) {
                 if (getGameFlag(sel + FLAG_TUTORIAL_READ) == 0) {
                     text->SetVisible(true);
                 }
@@ -557,19 +542,20 @@ bool CTutorialList::OnFileEvent(CEventFile* event) {
                               : "fileID_1";
         u16 msgId = BdatGetU16ByTableKey("MNU_kyeassign", sel, 0x61);
         char* texName = MakeTplNameSysFile((u32)msgId);
-        CTutorialMsgObj* obj =
-            (CTutorialMsgObj*)CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, 0);
+        TPLPalette* obj =
+            static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
+                texName, 0));
         if (obj != 0) {
-            PaneSetTexPaletteByName(mpLayout, "pic_soatbtn", (TPLPalette*)obj);
-            // Row/col counts are lhz-loaded before the pane lookup; the
+            PaneSetTexPaletteByName(mpLayout, "pic_soatbtn", obj);
+            // The pane takes the size of the texture. Both are lhz-loaded before the pane lookup; the
             // u16->f32 stores expand to MWCC's 0x4330-magic int-to-double
             // sequence against the .sdata2 pool constant.
-            u16 row = obj->chain->pCoords->c2;
-            u16 col = obj->chain->pCoords->c0;
+            u16 width = obj->descriptorArray->textureHeader->width;
+            u16 height = obj->descriptorArray->textureHeader->height;
             nw4r::lyt::Pane* pane = mpLayout->GetRootPane();
             pane = pane->FindPaneByName("pic_soatbtn", true);
             if (pane != 0) {
-                pane->SetSize(nw4r::lyt::Size(row, col));
+                pane->SetSize(nw4r::lyt::Size(width, height));
             }
         }
 

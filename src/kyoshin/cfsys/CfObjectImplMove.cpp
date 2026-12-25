@@ -242,7 +242,7 @@ void cf::CfObjectImplMove::dispatch204(u32 id) {
 // name-guess: when this actor holds the vision, its arts goes to the front of the
 // action queue again; a plain attack without one.
 inline void cf::CfObjectImplMove::resumeVisionMove() {
-    cf::CVisionSub* vision = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
+    cf::CVisionSub* vision = cf::CBattleManager::getInstance()->getActiveVision();
     if (vision == nullptr || mActor->mObjectId != vision->mActorId) {
         return;
     }
@@ -402,15 +402,15 @@ void cf::CfObjectImplMove::sweepMoveEffects() {
     if (0.0f == gmScene->getFrameDelta()) {
         return;
     }
-    if (mActor->CObjectParam_getTargetId() != 0) {
+    if (mActor->getTargetId() != 0) {
         cf::CfObjectActor* found = getObjectActor(
-            findObjectById(mActor->CObjectParam_getTargetId()));
+            findObjectById(mActor->getTargetId()));
         if (found == nullptr || found->isDead() != 0 ||
             found->isStatusActive(0xf8) != 0) {
             rebindHandler(0);
             mActor->dispatchItemLoad(0x800000);
         }
-    } else if (mActor->CObjectParam_getTargetId() == 0) {
+    } else if (mActor->getTargetId() == 0) {
         mActor->dispatchItemLoad(0x800000);
     }
     if ((mActor->hasActorStatus(6) != 0 || mActor->hasActorStatus(0x806) != 0) &&
@@ -964,8 +964,8 @@ void cf::CfObjectImplMove::driveTransition(CActParamAnim* src, u32 kind, const C
     }
     if (kind == 0x31) {
         if (!cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000)) {
-            if (cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj() == nullptr ||
-                (cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj()->mFlags & 0x100000) == 0) {
+            if (cf::CBattleManager::getInstance()->getActiveVision() == nullptr ||
+                (cf::CBattleManager::getInstance()->getActiveVision()->mFlags & 0x100000) == 0) {
                 mActor->clearAllMoves();
             }
         }
@@ -974,15 +974,15 @@ void cf::CfObjectImplMove::driveTransition(CActParamAnim* src, u32 kind, const C
     case 0x31:
         // Leaving the move: end the vision this actor holds, then settle as for 1.
         mActor->killEffect(0);
-        if (cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj() != nullptr) {
-            cf::CVisionSub* vision = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
+        if (cf::CBattleManager::getInstance()->getActiveVision() != nullptr) {
+            cf::CVisionSub* vision = cf::CBattleManager::getInstance()->getActiveVision();
             if (vision->isOwner(mActor->mObjectId) &&
                 mActor->isStatusActive(0xf) == 0 &&
                 mActor->isStatusActive(9) == 0 &&
                 mActor->isStatusActive(0xc) == 0 &&
                 mActor->isStatusActive(0xb) == 0 &&
-                (cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj()->mFlags & 0x100000) == 0) {
-                cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj()->reset();
+                (cf::CBattleManager::getInstance()->getActiveVision()->mFlags & 0x100000) == 0) {
+                cf::CBattleManager::getInstance()->getActiveVision()->reset();
             }
         }
         // fall through
@@ -1194,7 +1194,7 @@ void cf::CfObjectImplMove::resetStateDriver() {
     mActor->clearEntriesByMask(0x100);
     mActor->mObjectState->clearStateFlags8(0x00400000);
     mActor->mObjectState->clearStateFlags8(0x00800000);
-    mActor->CObjectParam_setTargetId(0);
+    mActor->setTargetId(0);
     mActor->dispatchItemLoad(0x08000000);
     mActor->dispatchItemLoad(0x10000000);
     mActor->mOrderTargetId = 0;
@@ -1209,7 +1209,7 @@ void cf::CfObjectImplMove::resetStateDriver() {
 
 void cf::CfObjectImplMove::resolveActorRef() {
     getObjectActor(findObjectById(
-        mActor->CObjectParam_getTargetId()));
+        mActor->getTargetId()));
 }
 
 // Changes the battle target to object `id`; 0 for none.
@@ -1225,12 +1225,12 @@ void cf::CfObjectImplMove::rebindHandler(u32 id) {
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000)) {
         return;
     }
-    u32 bound = mActor->CObjectParam_getTargetId();
+    u32 bound = mActor->getTargetId();
     if (bound == id) {
         return;
     }
-    CCharVoiceMan::enqueueRebindVoice(mActor, mActor->CObjectParam_getTargetId(), id);
-    mActor->CObjectParam_setTargetId(id);
+    CCharVoiceMan::enqueueRebindVoice(mActor, mActor->getTargetId(), id);
+    mActor->setTargetId(id);
     if (id != 0) {
         mActor->setStateBitMask(4);
     }
@@ -1241,10 +1241,10 @@ void cf::CfObjectImplMove::rebindHandler(u32 id) {
 void cf::CfObjectImplMove::syncBattleRoster(u32) {
     mActor->mObjectState->clearStateFlags8(0x400000);
     mActor->mObjectState->clearStateFlags8(0x800000);
-    if (findObjectById(mActor->CObjectParam_getTargetId()) == 0) {
+    if (findObjectById(mActor->getTargetId()) == 0) {
         return;
     }
-    cf::CVisionSub* bmRes = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
+    cf::CVisionSub* bmRes = cf::CBattleManager::getInstance()->getActiveVision();
     if (bmRes == nullptr) {
         return;
     }
@@ -1266,7 +1266,7 @@ void cf::CfObjectImplMove::syncBattleRoster(u32) {
     }
     for (int i = 0; i < count; i++) {
         cf::CActorMove* item = found->getMoveAt(i);
-        item->mTargetId = mActor->CObjectParam_getTargetId();
+        item->mTargetId = mActor->getTargetId();
     }
 }
 

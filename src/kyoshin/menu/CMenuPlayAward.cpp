@@ -83,16 +83,16 @@ void CMenuPlayAward::Move() {
 
     switch (mPhaseState) {
     case 0:
-        PlayAward_Phase0_ShowHelp();
+        showHelp();
         break;
     case 1:
-        PlayAward_Phase1_Advance();
+        advancePhase();
         break;
     case 2:
-        PlayAward_Phase2_HandleInput();
+        handleInput();
         break;
     case 3:
-        PlayAward_Phase3_RequestClose();
+        markClosing();
         break;
     }
 
@@ -131,7 +131,7 @@ u32 CMenuPlayAward::isCreated() { return sInstance != nullptr; }
 
 // Help-bar show: when the background, title/help bar and award list are all
 // ready, display the help bar, play its sound, and flag the menu (mPhaseState = 1).
-void CMenuPlayAward::PlayAward_Phase0_ShowHelp() {
+void CMenuPlayAward::showHelp() {
     if (mBgTex.isLoaded() != 0
         && mTitleAHelp.isInitialized() != 0
         && mPlayAwardList.IsListReady() != 0) {
@@ -144,13 +144,13 @@ void CMenuPlayAward::PlayAward_Phase0_ShowHelp() {
 
 // Help-bar show: when the title/help bar is idle and the award list is in its
 // "ready" state, display the help bar (mPhaseState = 2).
-void CMenuPlayAward::PlayAward_Phase1_Advance() {
+void CMenuPlayAward::advancePhase() {
     if (mTitleAHelp.isIdle() != 0 && mPlayAwardList.IsIdle() != 0) {
         mPhaseState = 2;
     }
 }
 
-void CMenuPlayAward::PlayAward_Phase2_HandleInput() {
+void CMenuPlayAward::handleInput() {
     mPhaseTimer += 1.0f;
     if (mPhaseTimer > 10.0f) {
         mPhaseTimer = 10.0f;
@@ -205,7 +205,7 @@ void CMenuPlayAward::PlayAward_Phase2_HandleInput() {
     mTitleAHelp.layoutHelpRow((u8)page);
 }
 
-void CMenuPlayAward::PlayAward_Phase3_RequestClose() {
+void CMenuPlayAward::markClosing() {
     if (mTitleAHelp.isIdle() != 0 && mPlayAwardList.IsIdle() != 0) {
         mRemoveRequest = 1;
     }

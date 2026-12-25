@@ -183,7 +183,7 @@ void CMenuKeyAssign::Move() {
             }
         } else if (player != 0 && player->mImpl->hasAnyFlags(0x40000)) {
             if (cf::CBattleManager::getInstance()->mActorList1.size() == 0) {
-                int id = player->CObjectParam_getTargetId();
+                int id = player->getTargetId();
                 if (id != 0) {
                     cf::CfObject* target = findObjectById(id);
                     if (target != 0) {
@@ -238,8 +238,8 @@ void CMenuKeyAssign::Move() {
             } else {
                 openKeyAssignButtons(0xe, 0, 0, 0, 0, 0);
             }
-        } else if (player != 0 && player->CObjectParam_getTargetId() != 0) {
-            int id = player->CObjectParam_getTargetId();
+        } else if (player != 0 && player->getTargetId() != 0) {
+            int id = player->getTargetId();
             if (id != 0) {
                 if (findObjectById(id) != 0) {
                     openKeyAssignButtons(1, 2, 9, 0, 0, 1);
@@ -276,7 +276,7 @@ void CMenuKeyAssign::Move() {
                 } else {
                     openKeyAssignColumns(3, 1, 0);
                 }
-            } else if (player != 0 && player->CObjectParam_getTargetId() != 0) {
+            } else if (player != 0 && player->getTargetId() != 0) {
                 if (arts->getHp() <= 0.0f) {
                     openKeyAssignColumns(1, 1, 0);
                 } else {
@@ -334,7 +334,7 @@ void CMenuKeyAssign::Move() {
             }
         } else if (player != 0 && player->mImpl->hasAnyFlags(0x40000)) {
             if (cf::CBattleManager::getInstance()->mActorList1.size() == 0) {
-                int id = player->CObjectParam_getTargetId();
+                int id = player->getTargetId();
                 if (id != 0) {
                     cf::CfObject* target = findObjectById(id);
                     if (target != 0) {

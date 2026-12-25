@@ -483,7 +483,7 @@ int CIBLTab::probeNameSlot(u32 index) {
                     char buf[0x20];
                     for (u8 i = 0; i < n; i++) {
                         sprintf(buf, "jwl_skill%d", (u8)i + 1);
-                        if ((u16)BdatGetU16Direct(obj, (const char*)buf, (u16)v) != 0) return 0xfd;
+                        if ((u16)BdatGetU16Direct(obj, buf, (u16)v) != 0) return 0xfd;
                     }
                     return 0xfe;
                 }
@@ -1606,38 +1606,44 @@ void CItemBoxLine::CompactTabList() {
 // name from arg3 and bind the resource to the active layout.
 // ============================================================================
 void CItemBoxLine::DrawTabRowText(u32 arg2, u32 arg3) {
-    u32 result;
+    TPLPalette* result;
     if (arg2 != 0) {
         u32 v = BdatGetU16Direct(::cf::CfBdat::getItmItemList(), "icon_base", arg2);
-        result = (u32)mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, MakeTplNameSysFile(v), 0);
+        result = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
+            MakeTplNameSysFile(v), 0));
         if (result == 0) {
-            result = (u32)mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0);
+            result = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
+                "mf00_com00_dmy.tpl", 0));
         }
     } else {
-        result = (u32)mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0);
+        result = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl",
+            0));
     }
     if (result != 0) {
         char buf[0x20];
         sprintf(buf, "pic_btnbs%02d", arg3 + 1);
-        PaneSetTexPaletteByName(mpLayout, (const char*)buf, (TPLPalette*)result);
+        PaneSetTexPaletteByName(mpLayout, buf, result);
     }
 }
 
 void CItemBoxLine::DrawTabRowIcon(u32 arg2, u32 arg3) {
-    u32 result;
+    TPLPalette* result;
     if (arg2 != 0) {
         u32 v = BdatGetU16Direct(::cf::CfBdat::getItmItemList(), "icon", arg2);
-        result = (u32)mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, MakeTplNameSysFile(v), 0);
+        result = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
+            MakeTplNameSysFile(v), 0));
         if (result == 0) {
-            result = (u32)mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0);
+            result = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
+                "mf00_com00_dmy.tpl", 0));
         }
     } else {
-        result = (u32)mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0);
+        result = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl",
+            0));
     }
     if (result != 0) {
         char buf[0x20];
         sprintf(buf, "pic_icon%02d", arg3 + 1);
-        PaneSetTexPaletteByName(mpLayout, (const char*)buf, (TPLPalette*)result);
+        PaneSetTexPaletteByName(mpLayout, buf, result);
     }
 }
 
@@ -1687,7 +1693,7 @@ void CItemBoxLine::FormatName(u16 arg4, s8 arg5, u32 arg6) {
 // ============================================================================
 void CItemBoxLine::BindSlotTexture(u8 kind, u32 index) {
     char buf[0x20];
-    u32 tex;
+    TPLPalette* tex;
     if (kind != 0) {
         switch (kind) {
         case 2:  sprintf(buf, "mf00_reg20_cat00.tpl"); break;
@@ -1703,17 +1709,18 @@ void CItemBoxLine::BindSlotTexture(u8 kind, u32 index) {
         case 12: sprintf(buf, "mf00_reg20_cat11.tpl"); break;
         case 13: sprintf(buf, "mf00_reg20_cat08.tpl"); break;
         }
-        tex = (u32)mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, buf, 0);
+        tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, buf, 0));
         if (tex == 0) {
-            tex = (u32)mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0);
+            tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl",
+                0));
         }
     } else {
-        tex = (u32)mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0);
+        tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0));
     }
     if (tex != 0) {
         char nameB[0x20];
         sprintf(nameB, "pic_cat%02d", index + 1);
-        PaneSetTexPaletteByName(mpLayout, (const char*)nameB, (TPLPalette*)tex);
+        PaneSetTexPaletteByName(mpLayout, nameB, tex);
         if (mTabFilled[index] == 0) {
             GXColorS10 col;
             col.b = 0x14;
@@ -1770,9 +1777,10 @@ void CItemBoxLine::RebuildTabList() {
         mpLayout->GetRootPane()->FindPaneByName(nameA, true)->SetVisible(visA);
         mpLayout->GetRootPane()->FindPaneByName(nameB, true)->SetVisible(visB);
         if (mTabFilled[i] == 0) {
-            u32 tex = (u32)mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf02_box00_tabemp.tpl", 0);
+            TPLPalette* tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
+                "mf02_box00_tabemp.tpl", 0));
             if (tex != 0) {
-                PaneSetTexPaletteByName(mpLayout, (const char*)nameB, (TPLPalette*)tex);
+                PaneSetTexPaletteByName(mpLayout, nameB, tex);
             }
         }
         BindSlotTexture(entry, i);
@@ -2088,7 +2096,7 @@ void CItemBoxLine::ShowSlotCounts(u16 itemData) {
     char buf[0x20];
     for (u8 i = 1; i <= 10; i++) {
         sprintf(buf, "equip_pc%d", i);
-        if (BdatGetU8Direct(table, (const char*)buf, kind) != 0) {
+        if (BdatGetU8Direct(table, buf, kind) != 0) {
             speed += getAttackInterval(i);
             break;
         }
@@ -2355,7 +2363,7 @@ void CItemBoxLine::BuildPageData(u16 itemData) {
         u8 a = 0;
         if (i < n) {
             pane->SetVisible(true);
-            u32 tex = 0;
+            TPLPalette* tex = 0;
             buf.format("jwl_skill%d", i + 1);
             u16 v = BdatGetU16Direct(table, buf.mString, kind);
             if (v != 0) {
@@ -2365,38 +2373,46 @@ void CItemBoxLine::BuildPageData(u16 itemData) {
                 u8 sel = BdatGetU8Direct(skills, "atr_type", BdatGetItemId(v));
                 switch (sel) {
                 case 0:
-                    tex = (u32)mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys00.tpl", 0);
+                    tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
+                        "mf00_reg30_crys00.tpl", 0));
                     break;
                 case 4:
-                    tex = (u32)mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys01.tpl", 0);
+                    tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
+                        "mf00_reg30_crys01.tpl", 0));
                     break;
                 case 5:
-                    tex = (u32)mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys02.tpl", 0);
+                    tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
+                        "mf00_reg30_crys02.tpl", 0));
                     break;
                 case 6:
-                    tex = (u32)mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys03.tpl", 0);
+                    tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
+                        "mf00_reg30_crys03.tpl", 0));
                     break;
                 case 7:
-                    tex = (u32)mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys04.tpl", 0);
+                    tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
+                        "mf00_reg30_crys04.tpl", 0));
                     break;
                 case 8:
-                    tex = (u32)mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys05.tpl", 0);
+                    tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
+                        "mf00_reg30_crys05.tpl", 0));
                     break;
                 case 9:
-                    tex = (u32)mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys06.tpl", 0);
+                    tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
+                        "mf00_reg30_crys06.tpl", 0));
                     break;
                 }
                 buf.format("%s", BuildItemNameStr(v));
                 kindV = BdatGetItemId(v);
             } else {
-                tex = (u32)mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys00.tpl", 0);
+                tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
+                    "mf00_reg30_crys00.tpl", 0));
                 buf.format("%s",
                            BdatTouchStringCell("MNU_item", "name", 0x2a));
             }
             sprintf(nameBuf, "txt_eth%02d", i + 1);
             LayoutSetTextBoxFmtValue(mpLayout, nameBuf, buf.mString, 0);
             if (tex != 0) {
-                PaneSetTexPalette(pane, (TPLPalette*)tex);
+                PaneSetTexPalette(pane, tex);
             }
         } else {
             sprintf(nameBuf, "txt_eth%02d", i + 1);
@@ -2490,7 +2506,7 @@ bool CItemBoxLine::OnFileEvent(CEventFile* evt) {
                       "mf02_box01_boxsh_info_in.brlan");
         nw4r::lyt::Pane* root = mpLayout->GetRootPane();
         IDeviceFontInfo* fontObj = CDeviceFont::getFontInfo(1);
-        ApplyFontToTxtPanes(root, (const nw4r::ut::Font*)(fontObj->getFont()));
+        ApplyFontToTxtPanes(root, fontObj->getFont());
 
         // Seed the seven slot-name textboxes with the line text.
         nw4r::ut::PackedFont* font9C = CUICfManager::getBattleFont02();

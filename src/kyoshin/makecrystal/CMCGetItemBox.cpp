@@ -152,7 +152,7 @@ char* CMCGetItemList::getComment(u16 index) {
         u32 v = p->getImpl()->getDropRow(p);
         char* s = BdatGetPtrDirect(::cf::CfBdat::spItmDropCrystalListFileData, "comment", (u16)v);
         mComment.format("%s", s);
-    } else if ((p)->IsKind9State3()) {
+    } else if (p->IsKind9State3()) {
         char* s = BdatTouchStringCell("MNU_item", "name", 0x9c);
         mComment.format("%s", s);
     } else {
@@ -695,7 +695,8 @@ void CMCGetItemBox::setIconBase(u32 idx, CItemData* entry, u8 n) {
             u32 cnt = inst->isCylinder(e);
             if ((u16)cnt == 0) {
                 if (e->IsKind9State2() != 0) {
-                    h = (TPLPalette*)mIconArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, (const char*)MakeTplNameSysFile(0x155), 0);
+                    h = (TPLPalette*)mIconArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
+                        MakeTplNameSysFile(0x155), 0);
                 } else {
                     char* s = 0;
                     switch ((e->mAttrBits >> 2) & 0x3F) {
@@ -741,7 +742,7 @@ void CMCGetItemBox::setIconBase(u32 idx, CItemData* entry, u8 n) {
     if (h != 0) {
         char buf[0x20];
         sprintf(buf, "pic_btnbs%02d", (int)(n + 1));
-        PaneSetTexPaletteByName(mLayout, (const char*)buf, h);
+        PaneSetTexPaletteByName(mLayout, buf, h);
     }
 }
 
@@ -820,7 +821,7 @@ void CMCGetItemBox::setIcon(u32 idx, CItemData* entry, u8 n) {
     if (h != 0) {
         char buf[0x20];
         sprintf(buf, "pic_icon%02d", (int)(n + 1));
-        PaneSetTexPaletteByName(mLayout, (const char*)buf, h);
+        PaneSetTexPaletteByName(mLayout, buf, h);
     }
 }
 void CMCGetItemBox::setRankText(int rank, u32 idx) {

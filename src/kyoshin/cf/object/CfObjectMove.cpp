@@ -1110,8 +1110,8 @@ void cf::CfObjectMove::setWalkSpeed(float value) {
 namespace cf {
 
 // Override of CObjectParam slot +0x40: forwards to the CfObjectModel body.
-const char* cf::CfObjectMove::CObjectParam_getObjectName() {
-    return this->CfObjectModel::CObjectParam_getObjectName();
+const char* cf::CfObjectMove::getObjectName() {
+    return this->CfObjectModel::getObjectName();
 }
 } // namespace cf
 

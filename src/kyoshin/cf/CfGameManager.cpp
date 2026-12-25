@@ -531,7 +531,7 @@ void* cf::CfGameManager::runFrame() {
     if (gmSubManager60 != 0) {
         gmSubManager60->update();
     }
-    cf::CBattleManager::getInstance()->updateBattleManager();
+    cf::CBattleManager::getInstance()->update();
     if (gmGameFlags & 0x80) {
         cf::CHelpManager::sInstance->update();
     }
@@ -1134,7 +1134,7 @@ cf::CfGameManager* cf::CfGameManager::init(CScnNw4r* scene, CView* view, bool ha
     cf::CfScript_InitMgr();
     mgr->createSubsystems(scene);
     initTextCallbacks();
-    registerTextCallback(&cf::CfGameManager::tickGameManager, 0);
+    registerTextCallback(&cf::CfGameManager::tick, 0);
     gmLeaderId = hasLeader;
     cf::CfGameManager::initDefaultEquipment();
     CtrlObjectParamWork::getSlots()->moveToHead(gmLeaderId);
@@ -1282,7 +1282,7 @@ bool cf::CfGameManager::isManagerInitialized() {
 }
 
 // Destroys the game manager's subsystems, resets the global state and removes its processes.
-void cf::CfGameManager::teardownGameManager() {
+void cf::CfGameManager::teardown() {
     gmPauseFlags |= 0x200000;
     CUIBattleManager::removeAll(0);
     CUICfManager::closeAll(0);
@@ -1972,7 +1972,7 @@ cf::CfObjectMove* cf::CfGameManager::spawnParty(u16 leaderId, const ml::CVec3* p
         result->snapRotYDeg(yaw);
         result->setImpl(new (CfRes::getHeapHandle()) cf::CfObjectImplWalker);
         result->createController(0);
-        result->CObjectParam_loadRow();
+        result->loadRow();
         result->snapRotYDeg(yaw);
     }
     cf::CfGameManager::setFieldLeader(static_cast<cf::CfObjectMove*>(result));
@@ -2163,7 +2163,7 @@ cf::CfObject* cf::CfGameManager::createObjectByName(const char* name, u32 row) {
     CBdat::getMaxRow(file);
     CBdat::getRowBase(file);
     cf::CfObject* obj = cf::CfGameManager::createObjectFromTokens(resource, 0, 0);
-    obj->setObjectName(name, row);
+    obj->setDataName(name, row);
     return obj;
 }
 
@@ -2241,7 +2241,7 @@ cf::CfObject* cf::CfGameManager::createPc(const char* name, u16 charId, u32 npc,
     cf::CfObject* result =
         createObjectFromRecord(&record, 0);
     if (result != nullptr) {
-        result->setObjectName(name, charId);
+        result->setDataName(name, charId);
         if (npc != 0) {
             result->setImpl(new (CfRes::getHeapHandle()) cf::CfObjectImplNpc);
             result->createController(9);
@@ -2249,7 +2249,7 @@ cf::CfObject* cf::CfGameManager::createPc(const char* name, u16 charId, u32 npc,
             result->setImpl(new (CfRes::getHeapHandle()) cf::CfObjectImplPc);
             result->createController(10);
         }
-        result->CObjectParam_loadRow();
+        result->loadRow();
     }
     return result;
 }
@@ -2260,7 +2260,7 @@ cf::CfObject* cf::CfGameManager::createPc(const char* name, u16 charId, u32 npc,
 cf::CfObject* cf::CfGameManager::createObjByName(const char* name, u16 row) {
     cf::CfObject* obj = cf::CfGameManager::createObjectByName(name, row);
     obj->setImpl(new (CfRes::getHeapHandle()) cf::CfObjectImplObj);
-    obj->CObjectParam_loadRow();
+    obj->loadRow();
     return obj;
 }
 
@@ -2277,7 +2277,7 @@ cf::CfObject* cf::CfGameManager::createObjByKey(u32 modelKey, u32 motionKey) {
                 result->setImpl(new (CfRes::getHeapHandle()) cf::CfObjectImplObj);
             }
             if (result != nullptr) {
-                result->CObjectParam_loadRow();
+                result->loadRow();
             }
         }
     }
@@ -2333,7 +2333,7 @@ cf::CfObject* cf::CfGameManager::createNpcByName(const char* name, u16 row) {
     cf::CfObject* obj = cf::CfGameManager::createObjectByName(name, row);
     obj->setImpl(new (CfRes::getHeapHandle()) cf::CfObjectImplNpc);
     obj->createController(9);
-    obj->CObjectParam_loadRow();
+    obj->loadRow();
     return obj;
 }
 
@@ -2351,7 +2351,7 @@ cf::CfObject* cf::CfGameManager::createEnemyByName(const char* name, u32 index, 
         text.format(
             "%s%02d%02d", name,
             gmMapId, gmAreaId);
-        result->setObjectName(text, row);
+        result->setDataName(text, row);
         result->setImpl(new (CfRes::getAllocHandle()) cf::CfObjectImplEne);
         result->createController(8);
         static_cast<cf::CfObjectMove*>(result)->setGroupId(group, slot);
@@ -2363,7 +2363,7 @@ cf::CfObject* cf::CfGameManager::createEnemyByName(const char* name, u32 index, 
             row >= end) {
             result->setDataIndex(1);
         }
-        result->CObjectParam_loadRow();
+        result->loadRow();
     }
     return result;
 }
@@ -2374,8 +2374,8 @@ cf::CfObject* cf::CfGameManager::createCollisionArea() { return gmCreateAttrArea
 cf::CfObject* cf::CfGameManager::createPointByName(const char* name, u16 index) {
     cf::CfObject* obj = gmCreateAttrArea();
     if (obj != nullptr) {
-        obj->setObjectName(name, index);
-        obj->CObjectParam_loadRow();
+        obj->setDataName(name, index);
+        obj->loadRow();
     }
     return obj;
 }
@@ -2920,7 +2920,7 @@ void cf::CfGameManager::getMapAndArea(u16* mapId, u16* areaId) {
 }
 
 
-void cf::CfGameManager::tickGameManager() {
+void cf::CfGameManager::tick() {
     getInstance()->runFrame();
 }
 
@@ -3077,8 +3077,8 @@ void cf::CfGameManager::startMapJump(u32 mode, u32 mapId, u32 areaId,
         return;
     }
     requestEventFile(mapId, areaId, 1, false);
-    if (cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj() != nullptr) {
-        cf::CBattleManager::getInstance()->getVision()->teardownVisionFx(1);
+    if (cf::CBattleManager::getInstance()->getActiveVision() != nullptr) {
+        cf::CBattleManager::getInstance()->getVision()->teardownFx(1);
         CfRes_getGameScene()->setTimeScale(1.0f);
     }
     cf::CfGameManager::enablePadFlags(0x1FE01EFF, false);
@@ -3366,8 +3366,8 @@ void cf::CfGameManager::beginGameOver(u32 faint) {
             cf::CfGameManager::pushSceneCommand(6, 0x3C, 0, nullptr, 0);
         }
 
-        if (cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj() != nullptr) {
-            cf::CBattleManager::getInstance()->mVision.teardownVisionFx(1);
+        if (cf::CBattleManager::getInstance()->getActiveVision() != nullptr) {
+            cf::CBattleManager::getInstance()->mVision.teardownFx(1);
             gmScene->setTimeScale(1.0f);
         }
         ml::CCol4 black(0.0f, 0.0f, 0.0f, 1.0f);

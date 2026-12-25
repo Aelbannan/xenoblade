@@ -94,6 +94,8 @@ struct CTagProcessor : public CTagProcessorBase {
     void renderPage(nw4r::lyt::TextBox* a, nw4r::lyt::TextBox* b, nw4r::lyt::TextBox* c, const wchar_t* text);
     // Window position clamp: measure the text box string, snap the height to the
     // fixed step table and write the resulting VEC2 to out.
+    // Max line width and font height of a string.
+    nw4r::lyt::Size measureText(nw4r::lyt::TextBox* textBox, const wchar_t* str);
     void calcPageLayout(nw4r::lyt::TextBox* msg, nw4r::lyt::Pane* out);
     void resetPage(nw4r::lyt::Pane* a, nw4r::lyt::Pane* b, nw4r::lyt::Pane* c);
 

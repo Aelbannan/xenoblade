@@ -12,9 +12,9 @@ class CScnItemCamera;
 // ErrWin_ClearAllLists_58A4 family. Its first byte is an active flag;
 // the rest of the layout is opaque to this TU.
 struct CErrMesSub {
-    u8 isActive;  // +0x00 - active flag (cleared by Win_ClearAllLists)
-    void Win_UpdateSub(int flag);
-    void Win_ClearAllLists();
+    u8 isActive;  // +0x00 - active flag (cleared by clearAllLists)
+    void update(int flag);
+    void clearAllLists();
     void clearSubIfActive();
     void playVoice(cf::CfObjectActor* player, cf::CfObjectActor* candidate, CScnItemCamera* camera);
 };

@@ -252,7 +252,7 @@ void CSysWinScenarioLog::openContent() {
     }
     mState = 1;
     playUISound(0xd);
-    void* tex;
+    char* tex;
     u16 maxId = (u16)getGameFlag(FLAG_SCENARIO);
     int chosen = 1;
     u16 count = (u16)CBdat::getMaxRow(sSysWinScenarioLogBdat);
@@ -278,12 +278,12 @@ void CSysWinScenarioLog::openContent() {
     u16 msgId = BdatGetU16ByTableKey("MNU_kyeassign", sel, 0x2c);
     tex = MakeTplNameSysFile(msgId);
     nw4r::lyt::ArcResourceAccessor* mgr = CUICfManager::getArcResourceAccessor();
-    void* mat = mgr->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, (const char*)tex, 0);
+    TPLPalette* mat = static_cast<TPLPalette*>(mgr->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, tex, 0));
     if (mat == 0) {
         return;
     }
-    PaneSetTexPaletteByName(mpLayout, "pic_btn00", (TPLPalette*)mat);
-    TPLPalette* pal = (TPLPalette*)mat;
+    PaneSetTexPaletteByName(mpLayout, "pic_btn00", mat);
+    TPLPalette* pal = mat;
     u16 w = pal->descriptorArray->textureHeader->width;
     u16 h = pal->descriptorArray->textureHeader->height;
     nw4r::lyt::Pane* pane =

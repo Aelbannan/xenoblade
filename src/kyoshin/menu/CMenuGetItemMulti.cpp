@@ -247,7 +247,7 @@ void CMenuGetItemMulti::Init() {
     nw4r::ut::Color closeColor = closePane->GetVtxColor(0);
     gItemMultiClosePaneWord = closeColor;
 
-    char* itemNameText = BdatTouchStringCell("MNU_sysmes", "name", 6);
+    const char* itemNameText = BdatTouchStringCell("MNU_sysmes", "name", 6);
     LayoutSetTextBoxFmtValue(mLayout, "txt_item05", itemNameText, 0);
     LayoutSetTextBoxFmtValue(mLayout, "txt_close00",
                    BdatTouchStringCell("MNU_kyeassign", "help", 79), 0);
@@ -319,20 +319,20 @@ void CMenuGetItemMulti::Init() {
         while (entry != &mItems.mItems[0] + mItems.mCount) {
             if (entry != NULL) {
                 sprintf(itemPaneName, "txt_item%02d", mVisibleItemCount + 1);
-                char* itemName;
+                const char* itemName;
                 if (((entry->mBits >> 16) & 0xf) == 3) {
                     ml::FixStr<32> rankText(false);
                     rankText.mString[0] = 0;
                     rankText.mLength = 0;
                     u16 rankCount = (u16)entry->getImpl()->getRank(entry);
-                    itemName = (char*)entry->getImpl()->getName(entry);
+                    itemName = entry->getImpl()->getName(entry);
                     char* rankName = BdatTouchStringCell("MNU_item",
                                                    "name",
                                                    30 - (rankCount - 1));
                     rankText.format("%s%s", itemName, rankName);
                     LayoutSetTextBoxFmtValue(mLayout, itemPaneName, rankText.mString, 0);
                 } else {
-                    itemName = (char*)entry->getImpl()->getName(entry);
+                    itemName = entry->getImpl()->getName(entry);
                     LayoutSetTextBoxFmtValue(mLayout, itemPaneName, itemName, 0);
                 }
 
@@ -374,7 +374,7 @@ void CMenuGetItemMulti::Init() {
                         "mf00_com00_dmy.tpl", NULL);
                 }
                 if (itemTexture != NULL) {
-                    PaneSetTexPaletteByName(mLayout, (const char*)itemPaneName, static_cast<TPLPalette*>(itemTexture));
+                    PaneSetTexPaletteByName(mLayout, itemPaneName, static_cast<TPLPalette*>(itemTexture));
                 }
 
                 sprintf(itemPaneName, "txt_num%02d", mVisibleItemCount + 1);
@@ -509,7 +509,7 @@ void CMenuGetItemMulti::Init() {
                     "mf00_com00_dmy.tpl", NULL);
             }
             if (itemTexture != NULL) {
-                PaneSetTexPaletteByName(mLayout, (const char*)initialItemPaneName, static_cast<TPLPalette*>(itemTexture));
+                PaneSetTexPaletteByName(mLayout, initialItemPaneName, static_cast<TPLPalette*>(itemTexture));
             }
 
             sprintf(initialItemPaneName, "txt_num%02d", sourceIndex + 1);
@@ -591,7 +591,7 @@ void CMenuGetItemMulti::Init() {
 
 void CMenuGetItemMulti::Term() {
     CDeviceVI::waitForDrawDone();
-    IScnRender* render = static_cast<IScnRender*>(this);
+    IScnRender* render = this;
     mScn->removeRenderCB(render);
     CBdat::clearEntry(5);
     closeFileHandle(&mFileHandle);
@@ -834,20 +834,20 @@ void CMenuGetItemMulti::RefreshList() {
             char paneName[32];
             if (entry != 0) {
                 sprintf(nameBuf, "txt_item%02d", i + 1);
-                char* itemName;
+                const char* itemName;
                 if (((entry->mBits >> 16) & 0xF) == 3) {
                     ml::FixStr<32> rankText(false);
                     rankText.mString[0] = 0;
                     rankText.mLength = 0;
                     u16 rankCount = (u16)entry->getImpl()->getRank(entry);
-                    itemName = (char*)entry->getImpl()->getName(entry);
+                    itemName = entry->getImpl()->getName(entry);
                     char* rankName = BdatTouchStringCell("MNU_item",
                                                    "name",
                                                    30 - (rankCount - 1));
                     rankText.format("%s%s", itemName, rankName);
                     LayoutSetTextBoxFmtValue(mLayout, nameBuf, rankText.mString, 0);
                 } else {
-                    itemName = (char*)entry->getImpl()->getName(entry);
+                    itemName = entry->getImpl()->getName(entry);
                     LayoutSetTextBoxFmtValue(mLayout, nameBuf, itemName, 0);
                 }
 
@@ -909,7 +909,7 @@ void CMenuGetItemMulti::RefreshList() {
                     "mf00_com00_dmy.tpl", NULL);
             }
             if (itemTexture != NULL) {
-                PaneSetTexPaletteByName(mLayout, (const char*)paneName, static_cast<TPLPalette*>(itemTexture));
+                PaneSetTexPaletteByName(mLayout, paneName, static_cast<TPLPalette*>(itemTexture));
             }
 
             sprintf(paneName, "txt_num%02d", i + 1);
@@ -1031,7 +1031,7 @@ void CMenuGetItemMulti::RefreshList() {
                     "mf00_com00_dmy.tpl", NULL);
             }
             if (itemTexture != NULL) {
-                PaneSetTexPaletteByName(mLayout, (const char*)paneName, static_cast<TPLPalette*>(itemTexture));
+                PaneSetTexPaletteByName(mLayout, paneName, static_cast<TPLPalette*>(itemTexture));
             }
 
             sprintf(paneName, "txt_num%02d", i + 1);
@@ -1362,7 +1362,7 @@ void CMenuGetItemMulti::ShowEquipped(u16 arg2,
     for (u32 i = 1; i <= 10; ++i) {
         char buf[0x20];
         sprintf(buf, "equip_pc%d", (u8)i);
-        if (BdatGetU8Direct(font, (const char*)buf, (u16)tableId) != 0) {
+        if (BdatGetU8Direct(font, buf, (u16)tableId) != 0) {
             total += getAttackInterval((u8)i);
             break;
         }
@@ -1583,7 +1583,7 @@ void CMenuGetItemMulti::ShowItemRank(u16 arg2, CItemData* arg3) {
                       (v == 1) ? "" : rankText, 0);
     }
 
-    char* itemName = BdatGetPtrDirect(::cf::CfBdat::spBtlSkillListFileData, "name", itemId2);
+    const char* itemName = BdatGetPtrDirect(::cf::CfBdat::spBtlSkillListFileData, "name", itemId2);
     LayoutSetTextBoxFmtValue(mLayout, "txt_para51", itemName, 0);
 
     u8 attach = BdatGetU8Direct(::cf::CfBdat::spBtlSkillListFileData, "attach", itemId2);
@@ -1625,7 +1625,7 @@ void CMenuGetItemMulti::FillEntryRankPane(CItemData* arg3) {
         }
         char paneName[32];
         sprintf(paneName, "txt_para%02d", paneNo * 2 + 0x1f);
-        char* itemName = BdatGetPtrDirect(::cf::CfBdat::spBtlSkillListFileData, "name", itemId);
+        const char* itemName = BdatGetPtrDirect(::cf::CfBdat::spBtlSkillListFileData, "name", itemId);
         LayoutSetTextBoxFmtValue(mLayout, paneName, itemName, 0);
 
         nw4r::lyt::Pane* slotPane =
@@ -2236,7 +2236,7 @@ void CMenuGetItemMulti::PruneEntries() {
             return;
         }
         if (mPaneVisible[mMaxVisibleItems] == 0) {
-            (entry)->lookupOrAlloc(0);
+            entry->lookupOrAlloc(0);
             mVisibleEntries[mMaxVisibleItems] = 0;
             CFlagBuffer::updateRecord(2, entry->mBits >> 20, 0);
             RefreshList();

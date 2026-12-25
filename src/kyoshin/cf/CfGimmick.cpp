@@ -66,7 +66,7 @@ void CfGimmick::releaseEffect(CfObjectEff* eff) {
     mEffectObj = 0;
 }
 
-void CfGimmick::CfGimmick_UpdateColliderMatrix() {
+void CfGimmick::updateColliderMatrix() {
     mCollider.BuildColliderMtx(&mPos.x, &mRot);
 }
 
@@ -309,7 +309,7 @@ int cf::CfGimmick::isFlagSet(u16 flag) {
 
 
 // Save flag of the gimmick in row `id`.
-void cf::CfGimmick::setGimmickFlag(u32 id, u32 value) { setGameFlag(id + FLAG_GIMMICK, value); }
+void cf::CfGimmick::setFlag(u32 id, u32 value) { setGameFlag(id + FLAG_GIMMICK, value); }
 
 // Whether the leading player triggers the gimmick. Mask bits (rectype): 0x21 the player must touch the marker `obj`
 // outside of battle, 0x4 the player must face it; then the checker of the placement kind decides.
@@ -617,7 +617,7 @@ static int postMessage(const char* name) {
 // Look up a gimmick name from the bdat table and post it: column 0x11 (name1)
 // with its digit patched to '3'.  When the row is out of range (or the bdat
 // file isn't loaded), the fallback name gGimmickFallbackName is used.
-int cf::CfGimmick::postGimmickName(int index) {
+int cf::CfGimmick::postName(int index) {
     if (index != 0) {
         BdatHeader* bdat = cf::CfBdat::spCurGimMessFileData;
         if (bdat != 0) {
@@ -640,7 +640,7 @@ unsigned int cf::CfGimmick::isMessageSystemBusy() {
     return CSystemWindow::getInstance() != NULL;
 }
 
-const char* cf::CfGimmick::lookupGimmickName(int index, int mod) {
+const char* cf::CfGimmick::lookupName(int index, int mod) {
     if (index != 0) {
         BdatHeader* bdat = cf::CfBdat::spCurGimMessFileData;
         if (bdat != 0) {
@@ -682,7 +682,7 @@ void CfGimmickReg::UpdateProximity(const ml::CVec3* point, s32 index, f32 radius
 
     // No object yet: create one when the target is near enough.
     if (diff.lenSq() <= radiusSq) {
-        const char* name = cf::CfGimmick::lookupGimmickName(index, mod);
+        const char* name = cf::CfGimmick::lookupName(index, mod);
 
 mObject = cf::CfGimmick::spawnNamedObject(name, arg7, point);
     }

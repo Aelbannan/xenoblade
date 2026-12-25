@@ -67,12 +67,12 @@ public:
     /* 0x1C */ CScnItemModel* mModel;
     /* 0x20 */ CScnItemAnim* mAnim;           // animation of the step
     /* 0x24 */ CScnItemAnim* mPrevAnim;       // the one of the step before, kept until releasePrevAnim
-    /* 0x28 */ f32 mCamAttr[3][4];
-    /* 0x58 */ f32 mCamMtx[3][4];
+    /* 0x28 */ ml::CMat34 mCamAttr;
+    /* 0x58 */ ml::CMat34 mCamMtx;
     /* 0x88 */ const EvtSeqCamBind* mBind;    // the step's bind entry
     /* 0x8C */ f32 mFov;
-    /* 0x90 */ u32 mCamAttrNode;
-    /* 0x94 */ u32 mCamNode;
+    /* 0x90 */ nw4r::math::MTX34* mCamAttrNode;
+    /* 0x94 */ nw4r::math::MTX34* mCamNode;
     /* 0x98 */ s32 mMonochrome;
     /* 0x9C */ s32 mMonoRgb;
     /* 0xA0 */ s32 mEnvLight;

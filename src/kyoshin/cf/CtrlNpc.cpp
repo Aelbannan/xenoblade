@@ -59,7 +59,7 @@ cf::CtrlNpc::CtrlNpc(CfObject* owner) : CtrlBase(owner), mMove(this) {
 // Sets the action. Leaving a walk action (4 or 5) within reach of the saved position counts as an
 // arrival; otherwise the walk is broken off with the idle animation.
 void cf::CtrlNpc::setMoveMode(u32 param) {
-    mMoveObj->CObjectParam_getObjectName();
+    mMoveObj->getObjectName();
     mArrivedFlag = 0;
     if (param != mMoveMode && (mMoveMode == 4 || mMoveMode == 5)) {
         ml::CVec3 diff = mSavedPos - *mMoveObj->getPosVector();
@@ -215,8 +215,7 @@ void cf::CtrlNpc::updateTalk() {
 
         if (mMoveObj->checkStateFlags(1) != 0 &&
             mMoveObj->checkStateFlags8(0x1000) == 0) {
-            cf::CfObject* target =
-                findObjectById(mMoveObj->CObjectParam_getTargetId());
+            cf::CfObject* target = findObjectById(mMoveObj->getTargetId());
             if (target != 0 && mMoveObj->mTarget[0] != 0) {
                 int animId = mMoveObj->mTarget[0]->getCurrentActionId();
                 u16 npcId = mMoveObj->mDataIndex;
@@ -451,7 +450,7 @@ void cf::CtrlNpc::moveTo(const ml::CVec3* vec, f32 scale, f32 paramB, bool run) 
     if (run)
         this->setupMoveAction(vec, scale, paramB);
     else
-        beginNpcMove(&this->mMove, vec, scale, paramB);
+        mMove.beginMove(vec, scale, paramB);
 }
 
 // Whether the current action is over.
@@ -711,7 +710,7 @@ void cf::CtrlNpc::restartMoveTimer() {
     if (!skip && (tick & 3) != (mMoveObj->mObjectId & 3)) {
         return;
     }
-    const char* name = mMoveObj->CObjectParam_getObjectName();
+    const char* name = mMoveObj->getObjectName();
     if (name == NULL) {
         name = "no name";
     }
@@ -992,7 +991,7 @@ void cf::CtrlNpc::advanceBehavior() {
         if (this->mActC6.mAction != 0)
             armed = this->approachTarget();
         else
-            armed = NpcMove_DispatchState(&this->mMove);
+            armed = mMove.dispatchState();
         if (armed != 0) {
             this->mBusyState = 1;
         } else if (this->mEndHeading < 360.0f) {

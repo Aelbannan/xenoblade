@@ -165,10 +165,10 @@ int pickChainTarget(CfChainPickResult* result, cf::CfObjectActor* actor, int mod
         // Mode 0/4: vision pick, gated on a free vision object, a full
         // party gauge and the vision state machine polling its slots.
         cf::CVision* vision = cf::CBattleManager::getInstance()->getVision();
-        cf::CVisionSub* sub = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
+        cf::CVisionSub* sub = cf::CBattleManager::getInstance()->getActiveVision();
         bool ready = isVisionFree(sub, vision) &&
                      cf::CBattleManager::getInstance()->mPartyGauge.gaugeValue >= 100 &&
-                     cf::CBattleManager::isVisionState(&cf::CVision::pollVisionSlots);
+                     cf::CBattleManager::isVisionState(&cf::CVision::pollSlots);
         if (ready) {
             if (count == 0) {
                 result->mResult = 0;
@@ -180,7 +180,7 @@ int pickChainTarget(CfChainPickResult* result, cf::CfObjectActor* actor, int mod
                 if (cand->isDead() == 0 &&
                     !(dists[k] > getChainThreshold()) &&
                     !cand->ring.testFlag(0x8) &&
-                    cf::CBattleManager::getInstance()->mChainState.Tmr_StartUsable(cand) != 0) {
+                    cf::CBattleManager::getInstance()->mChainState.canStart(cand) != 0) {
                     result->mTarget = cand;
                     result->mVisionPick = 1;
                     result->mResult = 4;

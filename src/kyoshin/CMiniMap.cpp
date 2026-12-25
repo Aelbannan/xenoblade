@@ -894,7 +894,7 @@ void CMiniMap::createClockPanes() {
         "pic_map", true);
     if (parent != 0) {
         for (u8 i = 0; sMiniMapClockPaneNames[i] != 0; i++) {
-            nw4r::lyt::Pane* tb = (nw4r::lyt::Pane*)CLibLayout::createTextbox();
+            nw4r::lyt::Pane* tb = CLibLayout::createTextbox();
             tb->SetName(sMiniMapClockPaneNames[i]);
             tb->SetVisible(true);
             parent->AppendChild(tb);

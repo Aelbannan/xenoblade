@@ -38,7 +38,7 @@ namespace cf {
         mHead.mState = cf::CHAIN_STATE_IDLE;
         mHead.mMemberIndex = 0;
         mHead.mLastMemberIndex = -1;
-        mChainTime.resetChainTime();
+        mChainTime.reset();
         mChainActorList.ClearAll();
         mChainMember.Clear();
         mChainCombo.reset();
@@ -71,7 +71,7 @@ static inline int chainIsComboType(cf::CChain* chain) {
     return flag;
 }
 // Ends any chain at once: normal time, no members, no menu, no messages, no voice.
-void cf::CChain::CChain_ResetChainState() {
+void cf::CChain::reset() {
     if (mHead.mState != cf::CHAIN_STATE_IDLE) {
         mChainTime.setTime(1.0f, 0);
         visionSharedStateFlags &= 0xFE;
@@ -79,7 +79,7 @@ void cf::CChain::CChain_ResetChainState() {
     mHead.mState = cf::CHAIN_STATE_IDLE;
     mHead.mMemberIndex = 0;
     mHead.mLastMemberIndex = -1;
-    mChainTime.resetChainTime();
+    mChainTime.reset();
     mChainActorList.ClearAll();
     mChainMember.Clear();
     mChainCombo.reset();
@@ -99,7 +99,7 @@ void cf::CChain::UpdatePerFrame() {
         if (this->mChainTimer1.mFrames > 0) this->mChainTimer1.mFrames--;
         if (this->mChainTimer2.mFrames > 0) this->mChainTimer2.mFrames--;
         this->mChainChance.tickCount();
-        this->TickChain();
+        this->tick();
         this->mChainTime.tick();
         mChainMenu.consumeChainToggles();
         retireChainVoice();
@@ -214,7 +214,7 @@ inline void cf::CChain::endChain() {
     mChainMenu.updateChainPlayer();
 }
 
-void cf::CChain::TickChain() {
+void cf::CChain::tick() {
     if (isChainBroken() != 0) {
         if (mHead.mState < cf::CHAIN_STATE_LINK_CHECK && mHead.mIsPcChain != 0) fillChainStock();
         endChain();
@@ -264,7 +264,7 @@ void cf::CChain::TickChain() {
         }
         break;
     case cf::CHAIN_STATE_ADVANCE_LINK:
-        AdvanceChainLink();
+        advanceLink();
         break;
     case cf::CHAIN_STATE_TRY_EXTEND:
         TryExtend();
@@ -322,7 +322,7 @@ void cf::CChain::TickChain() {
         mHead.mState++;
         break;
     case cf::CHAIN_STATE_DRIVE_EXTEND:
-        DriveChainExtend();
+        driveExtend();
         break;
     case cf::CHAIN_STATE_WAIT_VOICE:
         if (mChainTimer1.mFrames > 0) break;
@@ -406,12 +406,12 @@ void cf::CChain::TickChain() {
     case cf::CHAIN_STATE_ACTION_CHECK: {
         s8 index = mHead.mMemberIndex;
         mChainTimer1.mFrames = 0x1e;
-        mHead.mTargetId = getMemberObject(index)->CObjectParam_getTargetId();
+        mHead.mTargetId = getMemberObject(index)->getTargetId();
         mHead.mState++;
         break;
     }
     case cf::CHAIN_STATE_ARTS_CHECK:
-        if (mHead.mTargetId == getCurrentObject()->CObjectParam_getTargetId()) {
+        if (mHead.mTargetId == getCurrentObject()->getTargetId()) {
             if (mChainTimer1.mFrames > 0 || !getCurrentActor()->mObj->hasActorStatus(6)) break;
         } else {
             getCurrentObject()->rebootAction();
@@ -474,7 +474,7 @@ void cf::CChain::TickChain() {
 }
 // Hands the turn to the current member: clears the state of the last turn, gives every member its target, makes it
 // the leader and, from the second turn on, shows its menu and reports the link.
-void cf::CChain::AdvanceChainLink() {
+void cf::CChain::advanceLink() {
     cf::CChainActor* actor = getCurrentActor();
     mHead.mHasHit = 0;
     mHead.mIsLastHit = 0;
@@ -495,12 +495,12 @@ void cf::CChain::AdvanceChainLink() {
 }
 
 void cf::CChainActor::setTargetId(int key) {
-    mObj->CObjectParam_setTargetId(key);
+    mObj->setTargetId(key);
 }
 
 // Object id of the battle object's target.
 int cf::CChainActor::getTargetId() {
-    return mObj->CObjectParam_getTargetId();
+    return mObj->getTargetId();
 }
 
 // Waits for the current member to settle, then moves on to its command selection.
@@ -561,7 +561,7 @@ void cf::CChain::TryExtend() {
     mHead.mState = cf::CHAIN_STATE_SET_TIMERS;
 }
 // Waits for the art to end: the action queue has to run empty and the last hit has to land, or the timers run out.
-void cf::CChain::DriveChainExtend() {
+void cf::CChain::driveExtend() {
     cf::CfObjectActor* obj = getCurrentObject();
     if (obj->ring.queue.size() != 0 && (int)obj->ring.queue[0].entry.mType != cf::CAIActionEntry::AI_ACTION_TYPE_1) {
         if (mChainTimer2.mFrames > 0) return;
@@ -575,10 +575,10 @@ void cf::CChain::DriveChainExtend() {
     mHead.mState++;
 }
 // Starts a chain of `param`, the leader when 0. Returns whether it could.
-int cf::CChain::TryActivateChain(cf::CfObjectActor* param) {
+int cf::CChain::tryActivate(cf::CfObjectActor* param) {
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000)) return 0;
     if (param != 0 && (param->cf::CfObject::mKindFlags & cf::CfObject::KIND_ENE) != 0) {
-        if (cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj() != 0) return 0;
+        if (cf::CBattleManager::getInstance()->getActiveVision() != 0) return 0;
     }
     if (param == 0) {
         param = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
@@ -586,7 +586,7 @@ int cf::CChain::TryActivateChain(cf::CfObjectActor* param) {
     if (param == 0) return 0;
     if (CheckActivateReady(param) == 0) return 0;
     mChainActorList.CollectChainable(&mChainMember, param);
-    mChainMember.setTargetIds(param->CObjectParam_getTargetId());
+    mChainMember.setTargetIds(param->getTargetId());
     mChainMember.setChainModes(1);
     mChainActorList.setMoveLocks(1);
     mChainTime.start((u8)((param->cf::CfObject::mKindFlags >> 1) & 1));
@@ -667,7 +667,7 @@ int cf::CChain::ValidateTarget(cf::CfObjectActor* target) {
     return ret;
 }
 
-bool cf::CChain::isValidChain(cf::CfObjectActor* actor, int a3) {
+bool cf::CChain::isValid(cf::CfObjectActor* actor, int a3) {
     if (isRunning()) {
         if (mHead.mState != cf::CHAIN_STATE_TRY_EXTEND) return true;
         if (actor->mDataIndex == 5 && a3 != 0) return true;

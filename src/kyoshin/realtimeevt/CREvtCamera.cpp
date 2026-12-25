@@ -54,9 +54,9 @@ cf::CREvtCamera::~CREvtCamera() {
             (cf::CfGameManager::getCamera())->setFlag(0x04000000, 0);
 
             if (mHasMatrix) {
-                z = mCamMtx[2][3];
-                y = mCamMtx[1][3];
-                x = mCamMtx[0][3];
+                z = mCamMtx.m[2][3];
+                y = mCamMtx.m[1][3];
+                x = mCamMtx.m[0][3];
                 ml::CVec3 pos(x, y, z);
                 cf::CfGameManager::getCamera()->setPos(&pos);
             }
@@ -139,8 +139,8 @@ void cf::CREvtCamera::start() {
         obj->setWholeFrames(1);
         mModel->setAnimSpeed(0.0f);
         mModel->mFlags2.set(SCN_MODEL2_PARTS_FULL_SPEED);
-        mCamAttrNode = (u32)mModel->getNodeMtx(sCamAtrAnimName);
-        mCamNode = (u32)mModel->getNodeMtx(sCamAnimName);
+        mCamAttrNode = mModel->getNodeMtx(sCamAtrAnimName);
+        mCamNode = mModel->getNodeMtx(sCamAnimName);
     }
 }
 
@@ -157,20 +157,20 @@ void cf::CREvtCamera::updateFrame() {
     CScnItemModel* sceneObj = mModel;
     nw4r::g3d::ChrAnmResult* result =
         evalModelNodeAnim(sceneObj, sCamAnimName, (f32)(s32)CTaskREvtSequence::getStepFrame());
-    result->GetRotTrans((nw4r::math::MTX34*)mCamMtx);
+    result->GetRotTrans(mCamMtx);
     mHasMatrix = 1;
     result = evalModelNodeAnim(sceneObj, sCamAtrAnimName, (f32)(s32)CTaskREvtSequence::getStepFrame());
-    result->GetRotTrans((nw4r::math::MTX34*)mCamAttr);
+    result->GetRotTrans(mCamAttr);
 
     CScnItemCamera* camera = gmScene->findCamera(-1);
     if (!camera) return;
 
     if (cf::CfGameManager::getCamera()) {
-        cf::CfGameManager::getCamera()->setFov(mCamAttr[2][3]);
+        cf::CfGameManager::getCamera()->setFov(mCamAttr.m[2][3]);
     }
-    camera->setFovY(mCamAttr[2][3]);
-    camera->setNearFar(mCamAttr[0][3], mCamAttr[1][3]);
-    camera->loadMtx((const ml::CMat34*)mCamMtx);
+    camera->setFovY(mCamAttr.m[2][3]);
+    camera->setNearFar(mCamAttr.m[0][3], mCamAttr.m[1][3]);
+    camera->loadMtx(&mCamMtx);
     mHasMatrix = 1;
 }
 

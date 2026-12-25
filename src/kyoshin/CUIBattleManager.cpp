@@ -282,7 +282,7 @@ void CUIBattleManager::Move() {
                 if (!testActorStatus(actor, &state, 0x803)) {
                     cf::CActParamAnimGame* anim = actor->mTarget[0];
                     if (anim != NULL && (anim->mClimbFlags & 1) == 0) {
-                        u32 handle = getCfObjectPc(player)->CObjectParam_getTargetId();
+                        u32 handle = getCfObjectPc(player)->getTargetId();
                         if (handle != 0) {
                             cf::CfObject* obj = findObjectById(handle);
                             if (obj != NULL && (obj->mKindFlags & cf::CfObject::KIND_ENE) != 0) {
@@ -308,7 +308,7 @@ void CUIBattleManager::Move() {
                     }
                 } else {
                     if (CMenuArtsSelect::isCreated() == 0) {
-                        UIBattleArtsSelectHandle = actor->CObjectParam_getTargetId();
+                        UIBattleArtsSelectHandle = actor->getTargetId();
                         if (CUIBattleManager::spInstance != NULL) {
                             CMenuArtsSelect* menu = CMenuArtsSelect::create(CUIBattleManager::spInstance->mUiParent,
                                                      CUIBattleManager::spInstance->mScene);
@@ -579,12 +579,12 @@ void CUIBattleManager::releaseAll() {
     createPlayerState();
 }
 
-void* CUIBattleManager::findPartyTimg(const char* name) {
+TPLPalette* CUIBattleManager::findPartyTimg(const char* name) {
     u8 i;
     for (i = 0; i < 3; i++) {
         nw4r::lyt::ArcResourceAccessor* acc = CUIBattleManager::spInstance->mArtsPcArcResAcc[i];
         if (acc != NULL) {
-            void* result = acc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE /* 'timg' */, name, 0);
+            TPLPalette* result = static_cast<TPLPalette*>(acc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, 0));
             if (result != NULL) {
                 return result;
             }
@@ -593,10 +593,10 @@ void* CUIBattleManager::findPartyTimg(const char* name) {
     return NULL;
 }
 
-void* CUIBattleManager::findSysTimg(const char* name) {
+TPLPalette* CUIBattleManager::findSysTimg(const char* name) {
     nw4r::lyt::ArcResourceAccessor* acc = CUIBattleManager::spInstance->mArtsSysArcResAcc;
     if (acc != NULL) {
-        void* result = acc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE /* 'timg' */, name, 0);
+        TPLPalette* result = static_cast<TPLPalette*>(acc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, 0));
         if (result != NULL) {
             return result;
         }
@@ -604,10 +604,10 @@ void* CUIBattleManager::findSysTimg(const char* name) {
     return NULL;
 }
 
-void* CUIBattleManager::findElemTimg(const char* name) {
+TPLPalette* CUIBattleManager::findElemTimg(const char* name) {
     nw4r::lyt::ArcResourceAccessor* acc = CUIBattleManager::spInstance->mArtsElemArcResAcc;
     if (acc != NULL) {
-        void* result = acc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE /* 'timg' */, name, 0);
+        TPLPalette* result = static_cast<TPLPalette*>(acc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, 0));
         if (result != NULL) {
             return result;
         }

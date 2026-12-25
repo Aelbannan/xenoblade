@@ -74,16 +74,16 @@ void CMenuShopBuy::Move() {
 
     switch (mState) {
     case SHOP_BUY_STATE_OPEN_PHASE:
-        ShopBuy_OpenPhase();
+        beginOpen();
         break;
     case SHOP_BUY_STATE_ADVANCE_PHASE:
-        ShopBuy_AdvancePhase();
+        advancePhase();
         break;
     case SHOP_BUY_STATE_HANDLE_INPUT:
-        ShopBuy_HandleInput();
+        handleInput();
         break;
     case SHOP_BUY_STATE_MARK_CLOSING:
-        ShopBuy_MarkClosing();
+        markClosing();
         break;
     default:
         break;
@@ -121,7 +121,7 @@ CMenuShopBuy* CMenuShopBuy::create(CProcess* parent, CScn* scene, u32 arg) {
 // (CMenuShopBuy::sInstance != 0)
 bool CMenuShopBuy::isCreated() { return sInstance != nullptr; }
 
-void CMenuShopBuy::ShopBuy_OpenPhase() {
+void CMenuShopBuy::beginOpen() {
     if (mBgTex.isLoaded() != 0) {
         if (mTitleAHelp.isInitialized() != 0) {
             if (mItemBoxLine.IsReady() != 0) {
@@ -136,7 +136,7 @@ void CMenuShopBuy::ShopBuy_OpenPhase() {
 
 // Phase 1 -> 2 (advance): once the title bar is idle and the item box line
 // is ready, move to the next phase.
-void CMenuShopBuy::ShopBuy_AdvancePhase() {
+void CMenuShopBuy::advancePhase() {
     if (mTitleAHelp.isIdle() != 0) {
         if (mItemBoxLine.IsIdle() != 0) {
             mState = SHOP_BUY_STATE_HANDLE_INPUT;
@@ -147,7 +147,7 @@ void CMenuShopBuy::ShopBuy_AdvancePhase() {
 // Phase 2 (interaction): poll the pad and drive the item-box line. The two
 // branches differ only in the flag layout (input-enabled vs pointer-input
 // controller); each handler ends by jumping to the shared focus-refresh.
-void CMenuShopBuy::ShopBuy_HandleInput() {
+void CMenuShopBuy::handleInput() {
     if (CMenuTutorial::isCreated() != 0) return;
 
     // Timer clamped to 10.0f, reset to 0.0f on confirm.
@@ -230,7 +230,7 @@ void CMenuShopBuy::ShopBuy_HandleInput() {
     mTitleAHelp.layoutHelpRow(mItemBoxLine.ResolveFocusId());
 }
 
-void CMenuShopBuy::ShopBuy_MarkClosing() {
+void CMenuShopBuy::markClosing() {
     if (mTitleAHelp.isIdle() != 0) {
         if (mItemBoxLine.IsIdle() != 0) {
             mRemoveRequest = 1;

@@ -55,16 +55,16 @@ public:
 
     static CMenuSymbolMark* sInstance;
 
-    void SymMark_RebuildEntryBuf();
-    void SymMark_RebuildIdsA();
-    void SymMark_RebuildIdsB();
-    void SymMark_AddTouchMark();
-    void SymMark_Refresh();
-    void SymMark_AddKindMarks();
-    void SymMark_SyncBufMarks();
-    void SymMark_AddRangeMarks();
-    void SymMark_Store(u32 id, const ml::CVec3& pos, ml::CMat34* posSample, bool trackObject, bool raised);
-    void SymMark_Place(SymbolMarkEntry* entry, const ml::CVec3& worldIn, ml::CMat34* posSrc, bool raised);
+    void rebuildMarkerRows();
+    void rebuildIdsA();
+    void rebuildIdsB();
+    void addTouchMark();
+    void refresh();
+    void addPointMarks();
+    void addMarkerRowMarks();
+    void addQuestGiverMarks();
+    void store(u32 id, const ml::CVec3& pos, ml::CMat34* posSample, bool trackObject, bool raised);
+    void place(SymbolMarkEntry* entry, const ml::CVec3& worldIn, ml::CMat34* posSrc, bool raised);
 
 private:
     // False when a mark already stands for this id.

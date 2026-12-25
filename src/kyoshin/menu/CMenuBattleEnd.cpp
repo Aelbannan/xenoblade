@@ -45,8 +45,8 @@ void CMenuBattleEnd::Init() {
                             "mf70_cf53_sideinfo_renkei.brlan");
 
     nw4r::lyt::Pane* rootPane = mLayout->GetRootPane();
-    u32 fontResult = (u32)CUICfManager::getBattleFont01();
-    ApplyFontToTxtPanes(rootPane, (const nw4r::ut::Font*)fontResult);
+    nw4r::ut::PackedFont* fontResult = CUICfManager::getBattleFont01();
+    ApplyFontToTxtPanes(rootPane, fontResult);
 
     mLayout->UnbindAllAnimation();
 

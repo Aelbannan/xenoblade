@@ -62,16 +62,16 @@ void CMenuCollepedia::Term() {
 void CMenuCollepedia::Move() {
     switch (mState) {
     case COLLEPEDIA_STATE_BEGIN_OPEN:
-        Colle_BeginOpen();
+        beginOpen();
         break;
     case COLLEPEDIA_STATE_OPEN_MENU:
-        Colle_OpenMenu();
+        openMenu();
         break;
     case COLLEPEDIA_STATE_HANDLE_INPUT:
-        Colle_HandleInput();
+        handleInput();
         break;
     case COLLEPEDIA_STATE_MARK_CLOSING:
-        Colle_MarkClosing();
+        markClosing();
         break;
     default:
         break;
@@ -108,7 +108,7 @@ CMenuCollepedia* CMenuCollepedia::create(CProcess* registParent, CScn* scene) {
 int CMenuCollepedia::isCreated() { return sInstance != nullptr; }
 
 // Everything has loaded: open.
-void CMenuCollepedia::Colle_BeginOpen() {
+void CMenuCollepedia::beginOpen() {
     if (mBgTex.isLoaded() != 0 && mTitleAHelp.isInitialized() != 0 &&
         (&mCollepedia)->winIsReady() != 0) {
         if ((&mCollepedia)->canClaim() != 0) {
@@ -125,7 +125,7 @@ void CMenuCollepedia::Colle_BeginOpen() {
 
 // Advance the collepedia menu: once the title bar is idle and the collepedia
 // core is ready, open the menu (state 2).
-void CMenuCollepedia::Colle_OpenMenu() {
+void CMenuCollepedia::openMenu() {
     if (mTitleAHelp.isIdle() != 0) {
         if ((&mCollepedia)->getInputOk() != 0) {
             mState = COLLEPEDIA_STATE_HANDLE_INPUT;
@@ -134,7 +134,7 @@ void CMenuCollepedia::Colle_OpenMenu() {
 }
 
 // Input while the menu is open.
-void CMenuCollepedia::Colle_HandleInput() {
+void CMenuCollepedia::handleInput() {
     if (CMenuGetItemMulti::isActive() != 0) {
         return;
     }
@@ -158,7 +158,7 @@ void CMenuCollepedia::Colle_HandleInput() {
         } else if ((pad->mPad.mPressedButtonFlags & 0x00200000) != 0) {
             (&mCollepedia)->onConfirm();
         } else if ((pad->mPad.mPressedButtonFlags & 0x00400000) != 0) {
-            Colle_NavigateBack();
+            navigateBack();
         } else if ((pad->mTurboPressButtonFlags & 0x8004) != 0) {
             (&mCollepedia)->cursorLeft();
         } else if ((pad->mTurboPressButtonFlags & 0x10008) != 0) {
@@ -168,7 +168,7 @@ void CMenuCollepedia::Colle_HandleInput() {
         } else if ((pad->mTurboPressButtonFlags & 0x4002) != 0) {
             (&mCollepedia)->cursorDown();
         } else if ((pad->mPad.mPressedButtonFlags & 0x00800000) != 0) {
-            Colle_CloseMenu();
+            closeMenu();
         }
     } else {
         // Wiimote/Nunchuk layout.
@@ -192,7 +192,7 @@ void CMenuCollepedia::Colle_HandleInput() {
         } else if ((pad->mPad.mPressedButtonFlags & 0x10) != 0) {
             (&mCollepedia)->onConfirm();
         } else if ((pad->mPad.mPressedButtonFlags & 0x20) != 0) {
-            Colle_NavigateBack();
+            navigateBack();
         } else if ((pad->mTurboPressButtonFlags & 0x8004) != 0) {
             (&mCollepedia)->cursorLeft();
         } else if ((pad->mTurboPressButtonFlags & 0x10008) != 0) {
@@ -202,14 +202,14 @@ void CMenuCollepedia::Colle_HandleInput() {
         } else if ((pad->mTurboPressButtonFlags & 0x4002) != 0) {
             (&mCollepedia)->cursorDown();
         } else if ((pad->mPad.mPressedButtonFlags & 0x400) != 0) {
-            Colle_CloseMenu();
+            closeMenu();
         }
     }
 }
 
-// Same idle+advance check as Colle_OpenMenu, but marks the menu as closing
+// Same idle+advance check as openMenu, but marks the menu as closing
 // (mRemoveRequest = 1) instead of opening.
-void CMenuCollepedia::Colle_MarkClosing() {
+void CMenuCollepedia::markClosing() {
     if (mTitleAHelp.isIdle() != 0) {
         if ((&mCollepedia)->getInputOk() != 0) {
             mRemoveRequest = 1;
@@ -219,7 +219,7 @@ void CMenuCollepedia::Colle_MarkClosing() {
 
 // Navigate the collepedia menu: forward input to the core, or close the
 // detail view and return to the list (state 3).
-void CMenuCollepedia::Colle_NavigateBack() {
+void CMenuCollepedia::navigateBack() {
     if ((&mCollepedia)->isOverlay() != 0) {
         (&mCollepedia)->onCancel();
     } else {
@@ -233,7 +233,7 @@ void CMenuCollepedia::Colle_NavigateBack() {
 
 // Close the collepedia menu: when the core is not blocking, run the close
 // sequence (save prompt + close sound) and set state 4.
-void CMenuCollepedia::Colle_CloseMenu() {
+void CMenuCollepedia::closeMenu() {
     if ((&mCollepedia)->isBusy() == 0) {
         CMainMenu* mainMenu = CMainMenu::getInstance();
         if (mainMenu != 0) {

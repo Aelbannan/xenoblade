@@ -40,7 +40,7 @@
 #include "kyoshin/plugin/ocBdat.hpp"
 
 // The vision's default state, which initBattleActorState compares against.
-cf::CVision::StateFunc lbl_eu_8052B110 = &cf::CVision::runVisionResetWindows;
+cf::CVision::StateFunc lbl_eu_8052B110 = &cf::CVision::runResetWindows;
 
 // Tension and score changes: the selector picks the actors, the value 999 means "back to
 // state 4" and the last byte is a percentage.
@@ -574,8 +574,8 @@ namespace cf {
         mActorList3.clear();
         mVision.reset();
         unk19C.reset();
-        mChain.CChain_ResetChainState();
-        mChainState.Tmr_Reset();
+        mChain.reset();
+        mChainState.reset();
         mSuddenCommu.resetPairingState();
         mSuddenCommu.resetPairTimer();
         unk88 = 0.0f;
@@ -589,20 +589,20 @@ namespace cf {
 
 // Per-frame update: counts the art timer down, updates the parts and once a second
 // removes the actors that have left the field or died.
-void cf::CBattleManager::updateBattleManager() {
+void cf::CBattleManager::update() {
     // The frame time in seconds.
     f32 delta = gmScene->getFrameDelta() * (1.0f / 30.0f);
 
     if (CheckUnk84Flag(0x10)) {
-        CBattleMan_ClearStateMask(0x10);
+        clearStateMask(0x10);
         gmGameFlags |= 0x10000000;
     }
 
-    mVision.driveVisionRingFx();
+    mVision.driveRingFx();
     mPartyGauge.tickDecay();
     unk19C.updateTimer();
     mChain.UpdatePerFrame();
-    mChainState.Tmr_Update();
+    mChainState.update();
     mSuddenCommu.driveFrame();
     emptyStubB20(&mSuddenCommu.unk28);
     pollAwardBattleEnd();
@@ -610,7 +610,7 @@ void cf::CBattleManager::updateBattleManager() {
     if (unk88 > 0.0f) {
         unk88 -= delta;
         if (unk88 < 0.0f) {
-            CBattleMan_ResetTimer();
+            resetTimer();
         } else {
             refreshBattleActors(unk90, unk8C);
         }
@@ -659,7 +659,7 @@ namespace cf {
     void CBattleManager::FactoryEvent2(CfObject* obj){
         // An object has been removed.
         if(obj->mKindFlags & cf::CfObject::KIND_EFFECT){
-            this->CBattleMan_EmitVisionEvent(dynamic_cast<cf::CfObjectEff*>(obj));
+            this->detachVisionEffect(dynamic_cast<cf::CfObjectEff*>(obj));
             return;
         }
 
@@ -767,7 +767,7 @@ void cf::CBattleManager::unregisterBattleActor(cf::CfObjectActor* target) {
     if(target->mKindFlags & cf::CfObject::KIND_ENE){
         target->clearRecasts();
         target->clearTimedStatuses();
-        target->CObjectParam_setTargetId(0);
+        target->setTargetId(0);
     }
 
     // Tells every battle event.
@@ -836,14 +836,14 @@ void cf::CBattleManager::initBattleActorState(cf::CfObjectActor* actor, u32 para
     u32 targetId;
     if (actor->mKindFlags & cf::CfObject::KIND_PC) {
         cf::CfObjectPc* pc = getCfObjectPc(static_cast<cf::CfObjectMove*>(actor));
-        targetId = sub->mTargetId == 0 ? pc->CObjectParam_getTargetId() : sub->mTargetId;
+        targetId = sub->mTargetId == 0 ? pc->getTargetId() : sub->mTargetId;
         if (targetId == 0) return;
         cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
         if (static_cast<cf::CfObjectMove*>(pc) == player) {
             CheckUnk84Flag(1);
         }
     } else {
-        targetId = actor->CObjectParam_getTargetId();
+        targetId = actor->getTargetId();
     }
 
     // The target must be a party member or an enemy.
@@ -2446,7 +2446,7 @@ void cf::CBattleManager::emitBattleEvents(cf::CfObjectActor* attacker, cf::CfObj
             case cf::CAttackParam::ARTS_COND_SELF_TARGET:
             {
                 u32 selfId = attacker->mObjectId;
-                u32 id = target->CObjectParam_getTargetId();
+                u32 id = target->getTargetId();
                 if (id == selfId) hit = 1;
                 break;
             }
@@ -2776,7 +2776,7 @@ void cf::CBattleManager::evalBattleTarget(cf::CfObjectActor* actor) {
             }
             if (ok) {
                 mChain.RegisterCombo(actor);
-                mChainState.Tmr_CheckArts(actor);
+                mChainState.raiseDamage(actor);
             }
             emptyStubB24(&mSuddenCommu.unk28, actor);
             CCharVoiceMan::hookBattleSlotVoice(actor, action);
@@ -2853,7 +2853,7 @@ void cf::CBattleManager::evalBattleTarget(cf::CfObjectActor* actor) {
 
     if (actor->mKindFlags & cf::CfObject::KIND_PC) {
         if (CheckUnk84Flag(1)) {
-            CBattleMan_ClearStateMask(1);
+            clearStateMask(1);
         }
     }
 
@@ -2863,7 +2863,7 @@ void cf::CBattleManager::evalBattleTarget(cf::CfObjectActor* actor) {
     }
 
     if ((cf::CBattleManager::spInstance ? mVision.getActiveSub() : 0) != nullptr) {
-        mVision.matchVisionModelCallback(actor, action);
+        mVision.matchModelCallback(actor, action);
     }
 
     // Runs again when the selected art's level is above the actor's.
@@ -2883,7 +2883,7 @@ void cf::CBattleManager::evalBattleTarget(cf::CfObjectActor* actor) {
     }
 }
 
-void cf::CBattleManager::CBattleMan_ClearStateMask(u32 mask) {
+void cf::CBattleManager::clearStateMask(u32 mask) {
     unk84 &= ~mask;
 }
 
@@ -3259,7 +3259,7 @@ void cf::CBattleManager::updateBattleAction(cf::CfObjectActor* attacker, cf::CfO
             bool isSelfTarget = true;
             if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000) == 0) {
                 u32 attackerId = attacker->mObjectId;
-                if (attackerId != target->CObjectParam_getTargetId()) {
+                if (attackerId != target->getTargetId()) {
                     isSelfTarget = false;
                 }
                 if (hasStatus(target, 0x802)) isSelfTarget = false;
@@ -3568,7 +3568,7 @@ void cf::CBattleManager::updateBattleAction(cf::CfObjectActor* attacker, cf::CfO
 
             u32 attackerId = attacker->mObjectId;
             bool idMatch = true;
-            if (attackerId != target->CObjectParam_getTargetId()) {
+            if (attackerId != target->getTargetId()) {
                 idMatch = false;
             }
             if (hasStatus(target, 0x801) ||
@@ -3670,8 +3670,8 @@ void cf::CBattleManager::updateBattleAction(cf::CfObjectActor* attacker, cf::CfO
         attacker->addHate(target, rateMul * (-hateBase * statusRate), 0.0f, 0.0f);
     }
 
-    if (target->CObjectParam_getTargetId() == 0) {
-        target->CObjectParam_setTargetId(attacker->mObjectId);
+    if (target->getTargetId() == 0) {
+        target->setTargetId(attacker->mObjectId);
     }
 
     if (hasStatus(target, 0x10000000)) {
@@ -3868,7 +3868,7 @@ void cf::CBattleManager::processBattleMove(cf::CfObjectActor* actor, cf::CfObjec
         case cf::CAttackParam::ARTS_COND_SELF_TARGET:
         {
             u32 selfId = actor->mObjectId;
-            u32 id = target->CObjectParam_getTargetId();
+            u32 id = target->getTargetId();
             if (id == selfId) hit = 1;
             break;
         }
@@ -4384,7 +4384,7 @@ void cf::CBattleManager::spreadChainArtsHits(cf::CfObjectActor* target, cf::CfOb
     }
 
     if (attacker == nullptr) {
-        s32 subId = target->CObjectParam_getTargetId();
+        s32 subId = target->getTargetId();
         attacker = getObjectActor(findObjectById(subId));
     }
 
@@ -4490,7 +4490,7 @@ void cf::CBattleManager::broadcastBattleDamage(cf::CfObjectActor* target, s32 ar
             cf::CfObjectActor* obj = *it;
             if (obj != target && obj->isDead() == 0) {
                 if (checkId == 1) {
-                    u32 targetId = obj->CObjectParam_getTargetId();
+                    u32 targetId = obj->getTargetId();
                     if (targetId == id) {
                         obj->addHate(target, (f32)arg2, (f32)arg3, (f32)arg4);
                     }
@@ -4505,7 +4505,7 @@ void cf::CBattleManager::broadcastBattleDamage(cf::CfObjectActor* target, s32 ar
             cf::CfObjectActor* obj = *it;
             if (obj != target && obj->isDead() == 0) {
                 if (checkId == 1) {
-                    u32 targetId = obj->CObjectParam_getTargetId();
+                    u32 targetId = obj->getTargetId();
                     if (targetId == id) {
                         obj->addHate(target, (f32)arg2, (f32)arg3, (f32)arg4);
                     }
@@ -4561,29 +4561,29 @@ cf::CfObjectActor* cf::CBattleManager::getNextActor(CfObject* obj) {
     return nullptr;
 }
 
-int cf::CBattleManager::CBattleMan_TickVision(cf::CfObjectActor* obj, cf::CActorMove* move) {
-    return mVision.tryEngageVisionCutscene(obj, move);
+int cf::CBattleManager::tryEngageVision(cf::CfObjectActor* obj, cf::CActorMove* move) {
+    return mVision.tryEngageCutscene(obj, move);
 }
 
-int cf::CBattleManager::CBattleMan_QueryVision(cf::CfObjectActor* obj, cf::CfObjectActor* obj2) {
+int cf::CBattleManager::setupVision(cf::CfObjectActor* obj, cf::CfObjectActor* obj2) {
     if (cf::CBattleManager::spInstance != nullptr) {
-        return mVision.setupVisionEngagement(obj, obj2);
+        return mVision.setupEngagement(obj, obj2);
     }
     return 0;
 }
 
-cf::CVisionSub* cf::CBattleManager::CBattleMan_FetchVisionObj() {
+cf::CVisionSub* cf::CBattleManager::getActiveVision() {
     return cf::CBattleManager::spInstance ? mVision.getActiveSub() : 0;
 }
 
-void cf::CBattleManager::CBattleMan_SetTimers(float a, float b, unsigned long c) {
+void cf::CBattleManager::setTimers(float a, float b, unsigned long c) {
     unk88 = b;
     unk8C = c;
     unk90 = a;
     refreshBattleActors(a, c);
 }
 
-void cf::CBattleManager::CBattleMan_ResetTimer() {
+void cf::CBattleManager::resetTimer() {
     unk88 = 0.0f;
     refreshBattleActors(1.0f, unk8C);
 }
@@ -4703,8 +4703,8 @@ void cf::CBattleManager::refreshBattleActors(f32 value, int flags) {
     }
 }
 
-void cf::CBattleManager::CBattleMan_EmitVisionEvent(cf::CfObjectEff* effect) {
-    mVision.detachVisionEffect(effect);
+void cf::CBattleManager::detachVisionEffect(cf::CfObjectEff* effect) {
+    mVision.detachEffect(effect);
 }
 
 void cf::CBattleManager::fireActorEvent918(cf::CfObjectActor* actor, cf::CBattleStateEntry* event, u32 id, u32 arg) {
@@ -5273,8 +5273,8 @@ s32 cf::CBattleManager::func_800EC918(cf::CfObjectActor* pc, cf::CfObjectActor* 
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000)) {
         bool rejectsConfirmation = false;
 
-        if (!mVision.isState(&cf::CVision::runVisionTierWindows)) {
-            if (!mVision.isState(&cf::CVision::gateVisionByFusionParam)) {
+        if (!mVision.isState(&cf::CVision::runTierWindows)) {
+            if (!mVision.isState(&cf::CVision::gateByFusionParam)) {
                 rejectsConfirmation = true;
             }
         }
@@ -6191,7 +6191,7 @@ s32 cf::CBattleManager::func_800EC918(cf::CfObjectActor* pc, cf::CfObjectActor* 
                 // Skill 0x68 counts only while the target aims at someone else.
                 if (pc->getStatusTable()->GetSum(0x68, &sv)) {
                     objId = pc->mObjectId;
-                    u32 targetId = acc->CObjectParam_getTargetId();
+                    u32 targetId = acc->getTargetId();
                     if (targetId != objId) {
                         power += (f32)sv / 100.0f;
                     }
@@ -6528,7 +6528,7 @@ s32 cf::CBattleManager::func_800EC918(cf::CfObjectActor* pc, cf::CfObjectActor* 
                     // Not those that already aim at the user.
                     {
                         objId = pc->mObjectId;
-                        u32 targetId = actorAcc->CObjectParam_getTargetId();
+                        u32 targetId = actorAcc->getTargetId();
                         if (targetId == objId) continue;
 
                         s32 product = artsId * (pc->getLevel() + 14);
@@ -6754,7 +6754,7 @@ s32 cf::CBattleManager::func_800EC918(cf::CfObjectActor* pc, cf::CfObjectActor* 
 
         // The actor that gave the status, or else someone of the party at random.
         {
-            cf::CfObject* obj = findObjectById(acc->CObjectParam_getTargetId());
+            cf::CfObject* obj = findObjectById(acc->getTargetId());
             cf::CfObjectActor* acc = getObjectActor(obj);
             if (acc != nullptr) {
                 if (acc->isDead() == 0) {
@@ -7621,7 +7621,7 @@ s32 cf::CBattleManager::findActorByKind(s32 arg1) {
         cur = mActorList1.mStartNodePtr->mNext;
         while (cur != mActorList1.mStartNodePtr) {
             cf::CfObjectActor* actor = cur->mItem;
-            s32 vresult = actor->CObjectParam_getTargetId();
+            s32 vresult = actor->getTargetId();
             if (vresult != 0) {
                 cf::CfObjectActor* found =
                     getObjectActor(findObjectById(vresult));
@@ -7638,12 +7638,12 @@ s32 cf::CBattleManager::findActorByKind(s32 arg1) {
 }
 
 void cf::CBattleManager::raiseBattleFlag10() {
-    CBattleMan_ClearStateMask(0x10);
+    clearStateMask(0x10);
     gmGameFlags |= 0x10000000;
 }
 
 void cf::CBattleManager::dropBattleFlag10() {
-    CBattleMan_ClearStateMask(0x10);
+    clearStateMask(0x10);
     gmGameFlags &= ~0x10000000;
 }
 
@@ -7724,6 +7724,6 @@ void cf::CBattleManager::onActorsEmpty() {
     CItemFour::clearSharedBox();
 }
 
-void cf::CBattleManager::CBattleMan_ZeroStateMask() {
+void cf::CBattleManager::resetStateMask() {
     unk84 = 0;
 }

@@ -85,8 +85,8 @@ void cf::CREvtLight::start() {}
 
 // Distance to the other object.
 f32 cf::CfObject::getDistTo(cf::CfObject* target) {
-    nw4r::math::VEC3* pos = reinterpret_cast<nw4r::math::VEC3*>(target->getPosVector());
-    nw4r::math::VEC3 diff = *pos - *reinterpret_cast<nw4r::math::VEC3*>(&mPos);
+    nw4r::math::VEC3* pos = *target->getPosVector();
+    nw4r::math::VEC3 diff = *pos - *static_cast<nw4r::math::VEC3*>(mPos);
     nw4r::math::VEC3 mag;
     Vec* pMag = mag;
     pMag->x = diff.x;
@@ -99,11 +99,11 @@ f32 cf::CfObject::getDistTo(cf::CfObject* target) {
 int cf::CfObject::getAngleState(cf::CfObject* target) {
     // Get target position via CfObject vtable slot 0xAC (getPosVector)
     ml::CVec3* rawPos = target->getPosVector();
-    nw4r::math::VEC3* pos = reinterpret_cast<nw4r::math::VEC3*>(rawPos);
+    nw4r::math::VEC3* pos = *rawPos;
 
     // diff = targetPos - thisPos via VEC3::operator- (paired-single block),
     // then element-copied to a Vec for the angle computation below.
-    nw4r::math::VEC3 tmp = *pos - *reinterpret_cast<nw4r::math::VEC3*>(&mPos);
+    nw4r::math::VEC3 tmp = *pos - *static_cast<nw4r::math::VEC3*>(mPos);
     Vec diff;
     diff.x = tmp.x;
     diff.y = tmp.y;

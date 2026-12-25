@@ -52,11 +52,11 @@ class CfGimmickObject : public CfGimmick {
 public:
     CfGimmickObject(s32 row, CfGimmickObject** tail, int count, u32* flagWords);
     virtual ~CfGimmickObject();
-    virtual void CfGimmick_Update();                // +0x10 step-machine driver
+    virtual void update();                // +0x10 step-machine driver
     virtual void scriptStart();                      // +0x14
     virtual void scriptStop();                   // +0x18
     virtual void scriptFinish();                      // +0x1C
-    virtual void CfGimmick_UpdateColliderMatrix();  // +0x20 rebuild both colliders
+    virtual void updateColliderMatrix();  // +0x20 rebuild both colliders
 
     // Functions by mStep: sWaitFuncs until the step may run (state flag 0x400 clear), then sRunFuncs.
     // All names of this block are name-guesses.

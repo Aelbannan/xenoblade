@@ -208,7 +208,7 @@ void cf::CChainActorList::CollectChainable(cf::CChainMember* other,
     if (found != 0) found->clearStock();
     other->Clear();
     for (reslist<cf::CChainActor*>::iterator it = mChainActorList.begin(); it != mChainActorList.end(); ++it) {
-        if ((*it)->isChainableWith(target) && (*it)->checkReady(target->CObjectParam_getTargetId())) {
+        if ((*it)->isChainableWith(target) && (*it)->checkReady(target->getTargetId())) {
             other->PushBack(*it);
             mChainActorList.remove(*it);
             --it;
@@ -238,7 +238,7 @@ int cf::CChainActorList::CheckActivatable(cf::CfObjectActor* key) {
     int gate = (actor != 0) ? actor->hasStock() : 0;
     if (gate == 0) return 0;
     if (actor->checkReady(
-            obj->CObjectParam_getTargetId()) == 0)
+            obj->getTargetId()) == 0)
         return 0;
     if (actor->isLocked() != 0) return 0;
     if (obj->isStatusActive(0xeb) != 0) return 0;
@@ -254,7 +254,7 @@ int cf::CChainActorList::CheckActivatable(cf::CfObjectActor* key) {
          it != mChainActorList.end(); ++it) {
         if ((*it)->isChainableWith(obj) != 0) {
             if ((*it)->checkReady(
-                    obj->CObjectParam_getTargetId()) != 0) {
+                    obj->getTargetId()) != 0) {
                 count++;
             }
         }

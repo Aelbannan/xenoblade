@@ -53,11 +53,11 @@ public:
     CfGimmick();
     virtual ~CfGimmick();                                        // +0x08
     virtual void releaseEffect(CfObjectEff* eff);                // +0x0C
-    virtual void CfGimmick_Update();                             // +0x10 (per-frame update; base no-op)
+    virtual void update();                             // +0x10 (per-frame update; base no-op)
     virtual void scriptStart();                                  // +0x14, script setGimmick(id, 0)
     virtual void scriptStop();                                   // +0x18, script setGimmick(id, 1)
     virtual void scriptFinish();                                 // +0x1C, script setGimmick(id, 2)
-    virtual void CfGimmick_UpdateColliderMatrix();               // +0x20
+    virtual void updateColliderMatrix();               // +0x20
 
     // vptr at 0x00 (compiler-managed)
     /* 0x04 */ ml::CVec3 mPos;  // bdat area position (CfGimmick_LoadBdatAreaPos)
@@ -106,7 +106,7 @@ public:
     static void setRowOffset(u32 value);
     static int isNamedDefeated(u16 flag);
     static int isFlagSet(u16 flag);
-    static void setGimmickFlag(u32 id, u32 value);
+    static void setFlag(u32 id, u32 value);
     static int checkTriggerGated(u32 mask, CfGimmickCollider* gimmick, const ml::CVec3* point,
                                  const f32* ang, const CfObjectPoint* partyId);
     static int queryTrigger(u32 mask, CfGimmickCollider* gimmick, const ml::CVec3* point, const f32* ang,
@@ -126,9 +126,9 @@ public:
     // Whether every enemy of the group is dead (or absent). name-guess, as is CfGimmick_UpdatePartyState.
     static int isEnemyGroupDead(u32 groupId);
     static CfObjectPoint* spawnNamedObject(const char* name, int other, const ml::CVec3* point);
-    static int postGimmickName(int index);
+    static int postName(int index);
     static unsigned int isMessageSystemBusy();
-    static const char* lookupGimmickName(int index, int mod);
+    static const char* lookupName(int index, int mod);
     static int checkAlways(CfGimmickCollider* collider, const ml::CVec3* point, const ml::CVec3* center);
     static int checkCylinderXZ(CfGimmickCollider* collider, const ml::CVec3* point, const ml::CVec3* center);
     static int checkCylinderLocal(CfGimmickCollider* collider, const ml::CVec3* point,
@@ -170,9 +170,9 @@ extern ml::CVec3 gGimmickPlayerPos;
 // How far the screen is faded in (1 minus the alpha of the fade colour).
 extern f32 gGimmickFadeRate;
 
-// Bdat table data used by CfGimmick::lookupGimmickName / CfGimmick_LoadBdatAreaPos columns.
+// Bdat table data used by CfGimmick::lookupName / CfGimmick_LoadBdatAreaPos columns.
 extern const char* gGimmickBdatColumns[];
-// Returned when CfGimmick::lookupGimmickName cannot fetch a column row.
+// Returned when CfGimmick::lookupName cannot fetch a column row.
 extern const void* gGimmickFallbackName[2];
 
 // Column-capacity helpers (CBdat row begin/count).

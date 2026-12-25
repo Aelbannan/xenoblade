@@ -41,9 +41,9 @@ void CfObjectPoint::resetState() {
     mFlag90 = 0;
 }
 
-void CfObjectPoint::CObjectParam_loadRow() {
+void CfObjectPoint::loadRow() {
     BdatHeader* fp = CBdat::getInstance()->getFP(mObjectName);
-    CObjectParam_setObjectName(getBdatStringColumnValue(fp, "name", mDataIndex).str);
+    setObjectName(getBdatStringColumnValue(fp, "name", mDataIndex).str);
     mFlag91 = getBdatStringColumnValue(fp, "icon_type", mDataIndex).b;
 }
 
@@ -51,7 +51,7 @@ void CfObjectPoint::CObjectParam_loadRow() {
 
 // Gives the point a name.
 void cf::CfObjectPoint::setName(const char* name, int val) {
-    CObjectParam_setObjectName(name);
+    setObjectName(name);
     mFlag91 = val;
 }
 

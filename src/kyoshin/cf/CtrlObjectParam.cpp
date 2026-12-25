@@ -620,7 +620,7 @@ void cf::CtrlObjectParamWork::copyCharRow(u32 rowA, u32 rowB) {
         &spCtrlObjectParamWork->entries[(u16)rowB];
     // Keep entryB's battle state across the param copy.
     cf::CBattleState state = entryB->mParam;
-    CActorParam_copyAll(&entryB->mParam, &entryA->mParam);
+    entryB->mParam = entryA->mParam;
     static_cast<cf::CBattleState&>(entryB->mParam) = state;
 }
 
@@ -633,7 +633,7 @@ void cf::CtrlObjectParamEntry::refreshCharEntry(u32 arg2) {
         BdatHeader* bdat = ::cf::CfBdat::spBtlPcListFileData;
         int result = mParam.getLevel();
         if (result > 0) {
-            mObjParam.CObjectParam_setObjectName(getBdatStringColumnValue(bdat, "name", mCharaId).str);
+            mObjParam.setObjectName(getBdatStringColumnValue(bdat, "name", mCharaId).str);
             mParam.setChestHeight(
                 (f32)(u32)getBdatStringColumnValue(bdat, "chest_height", mCharaId).b / 100.0f);
             mParam.setDownGaugeMax(1);
@@ -659,7 +659,7 @@ void cf::CtrlObjectParamEntry::refreshCharEntry(u32 arg2) {
             if (getBdatStringColumnValue(bdat, "guest", mCharaId).b != 0) view->mNamed = 1;
             mParam.dispatchItemLoad(3);
         } else {
-            mObjParam.CObjectParam_setObjectName(getBdatStringColumnValue(bdat, "name", mCharaId).str);
+            mObjParam.setObjectName(getBdatStringColumnValue(bdat, "name", mCharaId).str);
             mParam.setChestHeight(
                 (f32)(u32)getBdatStringColumnValue(bdat, "chest_height", mCharaId).b / 100.0f);
             mParam.setSearchRange(sCurEneDispR);
@@ -1087,7 +1087,7 @@ void cf::CtrlObjectParamEntry::syncParamFromActor() {
     cf::CActorParam* obj = findPcByDataId(mCharaId);
     if (obj != 0) {
         cf::CActorParam* value = obj->getActorParam();
-        CActorParam_copyAll(value, &mParam);
+        *value = mParam;
     }
 }
 
@@ -1100,7 +1100,7 @@ void cf::CtrlObjectParamEntry::syncParamFromActorEx(u32 arg2) {
     if (actor != 0) {
         actor->updateTick(arg2, 0.0f);
         cf::CActorParam* value = actor->getActorParam();
-        CActorParam_copyAll(&mParam, value);
+        mParam = *value;
     } else {
         mParam.updateStats(this);
     }

@@ -8400,3 +8400,12 @@ Open:
 - 25 structs that nothing used are dropped from CItemBoxGrid, CMenuShopBuy, CMenuCollepedia and CMenuGetItemMulti.hpp. Six declarations stand at first use.
 - 1467 needless this-> are gone and the texture resource type is written with its name in 460 places.
 - Doubt: isEIBSelectBlocked returns 0 when blocked, its name looks reversed.
+
+## Batch 118 (2026-12-25, lane w10): members without the class prefix, real types for views
+
+- 136 members drop the name of their class. About 30 new names say something the old one did not (tryEngageVision, raiseDamage), they are guesses from the bodies.
+- CActorParam_copyAll is written as operator= (name-guess): same code, the callers read as assignments.
+- Six structs that were views of a real class are gone (CfObject, CfPadData, CActorStats, TPL descriptors, CtrlObjectParamEntry). Textures are TPLPalette*, fonts are font pointers.
+- CMenuLvUp::placeEntry is written with the real calls.
+- Tool: sweep.py also starts when nice is already set.
+- Refused: a class CQuestTable that makes CFlagBuffer::updateRecord match. Only one of the four functions with the same lookups would use it, the other three match only without it, and it works because it stores the address of a file constant.

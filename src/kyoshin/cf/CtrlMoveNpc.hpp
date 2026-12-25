@@ -8,12 +8,15 @@ namespace cf {
 class CtrlNpc;
 
 // NPC movement controller: walks its owner to a position (member names are
-// guesses). beginNpcMove sets the state function, which clears itself on arrival.
+// guesses). beginMove sets the state function, which clears itself on arrival.
 class CtrlMoveNpc : public CtrlMoveBase {
 public:
     CtrlMoveNpc(CtrlNpc* owner);
 
-    void tickNpcMove();
+    void tick();
+    // Starts a move toward vec; paramB is the head angle in degrees.
+    void beginMove(const ml::CVec3* vec, f32 scale, f32 paramB);
+    int dispatchState();
 
     void (CtrlMoveNpc::*mStateFunc)(); // 0x4C null while idle
     ml::CVec3 mTargetPos;   // 0x58
@@ -24,9 +27,5 @@ public:
     f32 mMoveRateScale;     // 0x74
     u32 mStartFrame;        // 0x78 gCfTEventFrameCounter at the start
 };
-
-// Start a move toward vec; paramB is the head angle in degrees.
-void beginNpcMove(CtrlMoveNpc* ths, const ml::CVec3* vec, f32 scale, f32 paramB);
-int NpcMove_DispatchState(CtrlMoveNpc* ths);
 
 } // namespace cf

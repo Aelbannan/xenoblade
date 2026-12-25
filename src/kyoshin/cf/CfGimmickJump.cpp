@@ -123,7 +123,7 @@ CfGimmickJump::CfGimmickJump(int row) {
 
     mTimer = 0.0f;
     mState = 0;
-    CfGimmick_UpdateColliderMatrix();
+    updateColliderMatrix();
 }
 
 CfGimmickJump::~CfGimmickJump() {
@@ -131,7 +131,7 @@ CfGimmickJump::~CfGimmickJump() {
     mMarker.UnregisterSpawnedObject();
 }
 
-void CfGimmickJump::CfGimmick_UpdateColliderMatrix() {
+void CfGimmickJump::updateColliderMatrix() {
     mLiftCollider = mCollider;
     mCollider.BuildColliderMtx(&mPos.x, &mRot);
     // The lift collider spans the whole rise.
@@ -140,7 +140,7 @@ void CfGimmickJump::CfGimmick_UpdateColliderMatrix() {
     mClCollider.BuildColliderMtx(&mPos.x, &mRot);
 }
 
-void CfGimmickJump::CfGimmick_Update() {
+void CfGimmickJump::update() {
     if ((gmGameFlags & 0x4000000) == 0) {
         mTimer += gmScene->getFrameDelta();
         (this->*sStateFuncs[mState])();
@@ -215,7 +215,7 @@ void CfGimmickJump::tryFire() {
             }
             mStateFlags &= ~0x800;
         } else if (isTouched(mMarker.mObject) != 0) {
-            CfGimmick::postGimmickName(mMsgId);
+            CfGimmick::postName(mMsgId);
             mStateFlags |= 0x800;
             return;
         }

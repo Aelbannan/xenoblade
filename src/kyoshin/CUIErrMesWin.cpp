@@ -25,7 +25,7 @@ void CErrMesEntry::refreshSub() {
     if (mIsPc != 0 && mState == 2) {
         flag = 1;
     }
-    sub.Win_UpdateSub(flag);
+    sub.update(flag);
 }
 
 // A new owner gets camera 0x29, or 0x24 if it is no playable character.
@@ -63,8 +63,7 @@ void CErrMesEntry::regEntryS2(cf::CfObjectActor* owner) {
     }
     if (flag != 0) {
         if (owner->mKindFlags & cf::CfObject::KIND_PC) {
-            cf::CfObjectActor* src =
-                getObjectActor(findObjectById(owner->CObjectParam_getTargetId()));
+            cf::CfObjectActor* src = getObjectActor(findObjectById(owner->getTargetId()));
             int isBig;
             if (src != 0) {
                 isBig = src->mSize >= 4;
@@ -94,8 +93,7 @@ void CErrMesEntry::regEntryS3(cf::CfObjectActor* owner) {
     }
     if (flag != 0) {
         if (owner->mKindFlags & cf::CfObject::KIND_PC) {
-            cf::CfObjectActor* src =
-                getObjectActor(findObjectById(owner->CObjectParam_getTargetId()));
+            cf::CfObjectActor* src = getObjectActor(findObjectById(owner->getTargetId()));
             int isBig;
             if (src != 0) {
                 isBig = src->mSize >= 4;

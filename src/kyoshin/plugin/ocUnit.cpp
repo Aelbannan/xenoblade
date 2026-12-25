@@ -182,8 +182,8 @@ int name(VMThread* pThread, int handle) {
     cf::CfObject* obj = getOCObject(handle);
     VMArg retVal;
     retVal.type = VM_TYPE_STRING;
-    retVal.unk2 = strlen(obj->CObjectParam_getObjectName());
-    retVal.value.pointerVal = (void*)obj->CObjectParam_getObjectName();
+    retVal.unk2 = strlen(obj->getObjectName());
+    retVal.value.pointerVal = (void*)obj->getObjectName();
     vmRetValSet(pThread, &retVal);
     return 1;
 }
@@ -266,7 +266,7 @@ int setObjYaw(VMThread* pThread, int handle) {
 int setObjName(VMThread* pThread, int handle) {
     cf::CfObject* obj = getOCObject(handle);
     VMArg* prop = static_cast<VMArg*>(vmOCPropertyGet(pThread));
-    obj->CObjectParam_setObjectName((const char*)prop->value.pointerVal);
+    obj->setObjectName((const char*)prop->value.pointerVal);
     return 0;
 }
 
@@ -566,7 +566,7 @@ static int winTalk(VMThread* pThread, int handle) {
         if (!isSimpleEvent()) {
             if (player->hasActorStatus(1) == 0) {
                 player->setStateBitMask(1);
-                player->CObjectParam_setTargetId(obj->mObjectId);
+                player->setTargetId(obj->mObjectId);
             }
         }
     } else if ((flags & cf::CfObject::KIND_POINT) || (flags & cf::CfObject::KIND_ATTR)) {
@@ -575,7 +575,7 @@ static int winTalk(VMThread* pThread, int handle) {
         }
         if (player->hasActorStatus(1) == 0) {
             player->setStateBitMask(1);
-            player->CObjectParam_setTargetId(obj->mObjectId);
+            player->setTargetId(obj->mObjectId);
         }
     }
     return 0;
@@ -744,7 +744,7 @@ int setPcNpcWeapon2(VMThread* pThread, int handle) {
 // object that is selected.
 int getTargetOC(VMThread* pThread, int handle) {
     cf::CfObject* obj = getOCObject(handle);
-    u32 ocHandle = obj->CObjectParam_getTargetId();
+    u32 ocHandle = obj->getTargetId();
     if (!ocHandle && obj == cf::CfGameManager::getPlayer(0)) {
         ocHandle = cf::CfObjectSelectorData::getInstance()->mPrimary.mResult;
     }
@@ -778,8 +778,8 @@ int getTargetOC(VMThread* pThread, int handle) {
 int getTargetID(VMThread* pThread, int handle) {
     cf::CfObject* obj = getOCObject(handle);
     VMArg retVal;
-    if (obj->CObjectParam_getTargetId()) {
-        u32 id = obj->CObjectParam_getTargetId();
+    if (obj->getTargetId()) {
+        u32 id = obj->getTargetId();
         cf::CfObject* target = getOCObject(id);
         retVal.type = VM_TYPE_INT;
         retVal.value.uintVal = target->mDataIndex;

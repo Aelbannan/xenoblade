@@ -693,7 +693,7 @@ void cf::CTaskREvent::Move() {
     // Fade every other actor while a party member's battle vision asks for it.
     u32 battleFade = 0;
     if ((gmGameFlags & 0x04000000) != 0) {
-        cf::CVisionSub* vision = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
+        cf::CVisionSub* vision = cf::CBattleManager::getInstance()->getActiveVision();
         if (vision != 0 && (vision->mFlags & 0x00020000) != 0) {
             for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::getPcList()->begin();
                  it != cf::CfGameManager::getPcList()->end(); it++) {

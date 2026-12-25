@@ -34,7 +34,7 @@ CItemBoxGridSubMenu::~CItemBoxGridSubMenu() {
 }
 
 // Initialization function: loads layout, resources, finds panes
-void CItemBoxGridSubMenu::GridSubMenu_InitLayout(nw4r::lyt::ArcResourceAccessor* accessor) {
+void CItemBoxGridSubMenu::initLayout(nw4r::lyt::ArcResourceAccessor* accessor) {
     mAccessor = accessor;
 
     buildLayout(&mLayout, accessor, "mf70_cf60_syswin07.brlyt");
@@ -80,26 +80,26 @@ void CItemBoxGridSubMenu::GridSubMenu_InitLayout(nw4r::lyt::ArcResourceAccessor*
 }
 
 // retail: if (field_20) tail drawLayout(mLayout, drawInfo passthrough, 0, 1)
-void CItemBoxGridSubMenu::GridSubMenu_Move() {
+void CItemBoxGridSubMenu::move() {
     if (mIsVisible) {
         switch (mAnimState) {
         case ANIM_STATE_OPENING:
-            GridSubMenu_FinishOpenAnim();
+            advanceOpen();
             break;
         case ANIM_STATE_CLOSING:
-            GridSubMenu_RewindSelection();
+            advanceClose();
             break;
         }
         mLayout->Animate(0);
     }
 }
 
-void CItemBoxGridSubMenu::GridSubMenu_DrawLayoutGated(nw4r::lyt::DrawInfo* drawInfo) {
+void CItemBoxGridSubMenu::draw(nw4r::lyt::DrawInfo* drawInfo) {
     if (mIsVisible == 0) return;
     drawLayout(mLayout, drawInfo, 0, 1);
 }
 
-void CItemBoxGridSubMenu::GridSubMenu_TermLayout() {
+void CItemBoxGridSubMenu::termLayout() {
     mIsVisible = 0;
     if (mLayout != NULL) {
         delete mLayout;
@@ -108,15 +108,15 @@ void CItemBoxGridSubMenu::GridSubMenu_TermLayout() {
     mAccessor = NULL;
 }
 
-int CItemBoxGridSubMenu::GridSubMenu_IsVisibleFlag() {
+int CItemBoxGridSubMenu::isVisible() {
     return mIsVisible;
 }
 
-int CItemBoxGridSubMenu::GridSubMenu_IsOpenedFlag() {
+int CItemBoxGridSubMenu::isOpened() {
     return mIsOpened;
 }
 
-void CItemBoxGridSubMenu::GridSubMenu_BeginOpenAnim() {
+void CItemBoxGridSubMenu::beginOpen() {
     if (mAnimState != ANIM_STATE_CLOSED)
         return;
     if (mSubState == 0)
@@ -130,7 +130,7 @@ void CItemBoxGridSubMenu::GridSubMenu_BeginOpenAnim() {
 }
 
 // retail: if (field_22 == 2) { field_22 = 3; field_21 = 0; tail playUISound(0xE) }
-void CItemBoxGridSubMenu::GridSubMenu_AdvanceState2To3() {
+void CItemBoxGridSubMenu::beginClose() {
     if (mAnimState == ANIM_STATE_OPEN) {
         mAnimState = ANIM_STATE_CLOSING;
         mIsOpened = 0;
@@ -138,7 +138,7 @@ void CItemBoxGridSubMenu::GridSubMenu_AdvanceState2To3() {
     }
 }
 
-void CItemBoxGridSubMenu::GridSubMenu_MoveSelectionPrev() {
+void CItemBoxGridSubMenu::selectPrev() {
     if (mAnimState != ANIM_STATE_OPEN)
         return;
 
@@ -159,7 +159,7 @@ void CItemBoxGridSubMenu::GridSubMenu_MoveSelectionPrev() {
     }
 }
 
-void CItemBoxGridSubMenu::GridSubMenu_MoveSelectionNext() {
+void CItemBoxGridSubMenu::selectNext() {
     if (mAnimState != ANIM_STATE_OPEN)
         return;
 
@@ -180,7 +180,7 @@ void CItemBoxGridSubMenu::GridSubMenu_MoveSelectionNext() {
     }
 }
 
-void CItemBoxGridSubMenu::GridSubMenu_SetupOptions(int arg) {
+void CItemBoxGridSubMenu::setupOptions(int arg) {
     mSubState = 0;
     if (mAnimState != ANIM_STATE_CLOSED) {
         return;
@@ -280,11 +280,11 @@ u8 CItemBoxGridSubMenu::getOptionCount() {
     return count;
 }
 
-void CItemBoxGridSubMenu::GridSubMenu_ClearSelection() {
+void CItemBoxGridSubMenu::clearSelection() {
     mSelectedIdx = -1;
 }
 
-void CItemBoxGridSubMenu::GridSubMenu_FinishOpenAnim() {
+void CItemBoxGridSubMenu::advanceOpen() {
     if (advanceAnimTransform(mAnimDefault, 1.0f) != 0) {
         mAnimState = ANIM_STATE_OPEN;
         mIsOpened = 1;
@@ -293,7 +293,7 @@ void CItemBoxGridSubMenu::GridSubMenu_FinishOpenAnim() {
 
 // When the +0xC sub-object is visible (AnimRewindFrame with the constant),
 // reset the selection bytes (descending store order matches the retail).
-void CItemBoxGridSubMenu::GridSubMenu_RewindSelection() {
+void CItemBoxGridSubMenu::advanceClose() {
     if (AnimRewindFrame(mAnimDefault, 1.0f)) {
         mAnimState = ANIM_STATE_CLOSED;
         mIsOpened = 1;

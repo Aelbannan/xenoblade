@@ -15,16 +15,16 @@ namespace cf {
             mTargetId = 0;
         }
 
-        virtual void CObjectParam_setObjectName(const char* name) {
+        virtual void setObjectName(const char* name) {
             mNameLength = strlen(name);
             strcpy(mObjName, name);
         } //0x3C
-        virtual const char* CObjectParam_getObjectName() { return mObjName; } //0x40
-        virtual int CObjectParam_hasObjectName() { return mNameLength != 0 ? 1 : 0; } //0x44
+        virtual const char* getObjectName() { return mObjName; } //0x40
+        virtual int hasObjectName() { return mNameLength != 0 ? 1 : 0; } //0x44
         // CfObjectPoint and the actors load their BDAT row here.
-        virtual void CObjectParam_loadRow() { mTargetId = 0; } //0x48
-        virtual int CObjectParam_getTargetId() { return mTargetId; } //0x4C
-        virtual void CObjectParam_setTargetId(int id) { mTargetId = id; } //0x50
+        virtual void loadRow() { mTargetId = 0; } //0x48
+        virtual int getTargetId() { return mTargetId; } //0x4C
+        virtual void setTargetId(int id) { mTargetId = id; } //0x50
 
         //0x0: vtable
         //0x0-10: CObjectState

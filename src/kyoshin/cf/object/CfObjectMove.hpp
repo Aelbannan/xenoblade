@@ -145,7 +145,7 @@ namespace cf {
         virtual f32* getWalkSpeed();  //0x1D8 (&mWalkSpeed)
         virtual void setActBranch(u32 arg);  //0x1DC
         // Overrides CObjectParam. Declared among the class's own virtuals, that is its place in the vtable.
-        virtual const char* CObjectParam_getObjectName();
+        virtual const char* getObjectName();
         virtual void movePoints(u32 begin, u32 end, int count, const ml::CVec3* points, float angle);  //0x1E0
         // The npc controller does these.
         virtual void moveTo(const ml::CVec3* vec, float step, float angle, bool run);  //0x1E4

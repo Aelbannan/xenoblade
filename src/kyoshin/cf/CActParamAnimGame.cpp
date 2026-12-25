@@ -1537,8 +1537,8 @@ int cf::CActParamAnimGame::moveOnGround(ml::CVec3* pos, ml::CVec3* move) {
 void cf::CActParamAnimGame::aimAtActorPos() {
     // The link is read again for every call.
     if (this->mObj == 0) return;
-    if (this->mObj->CObjectParam_getTargetId() == 0) return;
-    void* src = findObjectById((int)this->mObj->CObjectParam_getTargetId());
+    if (this->mObj->getTargetId() == 0) return;
+    void* src = findObjectById((int)this->mObj->getTargetId());
     if (src == 0) return;
     ml::CVec3 d = *((cf::CfObject*)src)->getPosVector() - this->mPos;
     if (d.isZero()) return;

@@ -851,7 +851,8 @@ def own_group() -> None:
             shutil.rmtree(d, ignore_errors=True)
         os._exit(1)
     signal.signal(signal.SIGTERM, end)
-    os.nice(max(0, 15 - os.nice(0)))
+    if os.getpriority(os.PRIO_PROCESS, 0) < 15:
+        os.setpriority(os.PRIO_PROCESS, 0, 15)
 
 
 def follow_parent(pid: int) -> None:

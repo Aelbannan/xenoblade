@@ -42,7 +42,7 @@ namespace cf {
         virtual void resetState();      //0x5D8 (CfObject slot 0x5C: enable hook)
         virtual void update();      //0x5DC (CfObject slot 0x60: per-frame update)
         virtual void release();   //0x5E0 (CfObject slot 0x68)
-        virtual void CObjectParam_loadRow();  //0x5E4 (CObjectParam slot 0x48: refresh arts data)
+        virtual void loadRow();  //0x5E4 (CObjectParam slot 0x48: refresh arts data)
         virtual void scanArtsEntries();               //0x5E8
         virtual int resetArtsState();                 //0x5EC
         virtual void applyArtsParam(int param);       //0x5F0
@@ -69,13 +69,13 @@ namespace cf {
         int refreshGauge(int flag);
 
         inline UNKTYPE* unkInline1(){
-            BOOL thing = CObjectParam_getTargetId();
+            BOOL thing = getTargetId();
             UNKTYPE* idk = findObjectById(thing);
             return getObjectEne(static_cast<CfObject*>(idk));
         }
 
         inline UNKTYPE* unkInline2(){
-            BOOL thing2 = CObjectParam_getTargetId();
+            BOOL thing2 = getTargetId();
             CfObject* idk2 = findObjectById(thing2);
             return getObjectPoint(idk2);
         }

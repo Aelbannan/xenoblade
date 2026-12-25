@@ -65,9 +65,9 @@ public:
     static void removeAll(u32 arg);
     static int isReady();
     static void releaseAll();
-    static void* findPartyTimg(const char* name);
-    static void* findSysTimg(const char* name);
-    static void* findElemTimg(const char* name);
+    static TPLPalette* findPartyTimg(const char* name);
+    static TPLPalette* findSysTimg(const char* name);
+    static TPLPalette* findElemTimg(const char* name);
     static mtl::ALLOC_HANDLE getHeap();
 
 private:

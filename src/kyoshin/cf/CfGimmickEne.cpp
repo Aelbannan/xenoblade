@@ -122,11 +122,11 @@ CfGimmickEne::~CfGimmickEne() {
     releaseProc();
 }
 
-void CfGimmickEne::CfGimmick_Update() {
+void CfGimmickEne::update() {
     (this->*sStateFuncs[mMode])();
 }
 
-void CfGimmickEne::CfGimmick_UpdateColliderMatrix() {}
+void CfGimmickEne::updateColliderMatrix() {}
 
 void CfGimmickEne::bindActor(CfObjectEne* actor) {
     if (mEneId == actor->mDataIndex) {

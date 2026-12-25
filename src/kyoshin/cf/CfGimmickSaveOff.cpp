@@ -23,12 +23,12 @@ cf::CfGimmickSaveOff::CfGimmickSaveOff(s32 row) {
     mStoryMax = getBdatStringColumnValue(holder, gGimmickBdatColumns[14], row).h;
     mNaviOff = getBdatStringColumnValue(holder, "naviOff", row).b;
 
-    CfGimmick_UpdateColliderMatrix();
+    updateColliderMatrix();
 }
 
 cf::CfGimmickSaveOff::~CfGimmickSaveOff() {}
 
-void cf::CfGimmickSaveOff::CfGimmick_Update() {
+void cf::CfGimmickSaveOff::update() {
     if (mStoryMax != 0) {
         u32 count = cf::CfGameManager::getStoryProgress();
         if (mStoryMin > count || count > mStoryMax) {

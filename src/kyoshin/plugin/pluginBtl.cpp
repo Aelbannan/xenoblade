@@ -167,7 +167,7 @@ int vision(VMThread* pThread) {
     }
     if (enable) {
         cf::CBattleManager* bm = cf::CBattleManager::getInstance();
-        bm->CBattleMan_ClearStateMask(0x200);
+        bm->clearStateMask(0x200);
     } else {
         cf::CBattleManager* bm = cf::CBattleManager::getInstance();
         bm->setPartyMaskFlag(0x200, 1);
@@ -219,7 +219,7 @@ int setTensionLv(VMThread* pThread) {
     }
     for (int i = 0; i < 3; i++) {
         cf::CfObjectMove* player = cf::CfGameManager::getPlayer(i);
-        cf::CActorParam* action = (cf::CActorParam*)getObjectActor(player);
+        cf::CActorParam* action = getObjectActor(player);
         if (action != 0) {
             action->setTensionLevel(level - 1);
         }
@@ -260,13 +260,13 @@ int breakVision(VMThread* pThread) {
         vmArgIntGet(2, vmArgPtrGet(pThread, 1));
     }
     cf::CBattleManager* bm = cf::CBattleManager::getInstance();
-    cf::CVisionSub* visionList = bm->CBattleMan_FetchVisionObj();
+    cf::CVisionSub* visionList = bm->getActiveVision();
     if (visionList != 0) {
         cf::CfObject* actor = findObjectById(visionList->mActorId);
         cf::CfObjectActor* voiceAction = getObjectActor(actor);
         // The manager is fetched again here.
         bm = cf::CBattleManager::getInstance();
-        bm->mVision.routeVisionSlotFx(visionList, 5, 1, 0);
+        bm->mVision.routeSlotFx(visionList, 5, 1, 0);
         if (voiceAction != 0) {
             voiceAction->rebootAction();
             voiceAction->clearHoldFlags();

@@ -66,7 +66,7 @@ CfGimmickElv::CfGimmickElv(int row) {
     LoadBdatAreaRotationIndexed(&mRotD.x, bdat, &holder, 3);
     LoadBdatAreaExtentsIndexed(&mColliderD, bdat, &holder, 3);
 
-    CfGimmick_UpdateColliderMatrix();
+    updateColliderMatrix();
 
     BdatValue mapObj = getBdatStringColumnValue(holder, "mapObj", row);
     mMapObjId = mapObj.h;
@@ -173,7 +173,7 @@ CfGimmickElv::~CfGimmickElv() {
     mMarkerD.UnregisterSpawnedObject();
 }
 
-void CfGimmickElv::CfGimmick_Update() {
+void CfGimmickElv::update() {
     if (gGimmickPartyFlags & 2) {
         (this->*sStateFuncs[mState])();
         updateMarkers();
@@ -196,7 +196,7 @@ void CfGimmickElv::setLiftAtB(int atB) {
     }
 }
 
-void CfGimmickElv::CfGimmick_UpdateColliderMatrix() {
+void CfGimmickElv::updateColliderMatrix() {
     mCollider.BuildColliderMtx(&mPos.x, &mRot);
     mColliderB.BuildColliderMtx(&mPosB.x, &mRotB);
     mColliderC.BuildColliderMtx(&mPosC.x, &mRotC);
@@ -207,10 +207,10 @@ void CfGimmickElv::CfGimmick_UpdateColliderMatrix() {
 // lift is waiting for a call.
 void CfGimmickElv::updateMarkers() {
     if ((mRectype & 1) && mMarker.mObject == 0) {
-        mMarker.mObject = CfGimmick::spawnNamedObject(CfGimmick::lookupGimmickName(mMsgId, 0), 0xF, &mPos);
+        mMarker.mObject = CfGimmick::spawnNamedObject(CfGimmick::lookupName(mMsgId, 0), 0xF, &mPos);
     }
     if ((mRectypeB & 1) && mMarkerB.mObject == 0) {
-        mMarkerB.mObject = CfGimmick::spawnNamedObject(CfGimmick::lookupGimmickName(mMsgId, 0), 0xF, &mPosB);
+        mMarkerB.mObject = CfGimmick::spawnNamedObject(CfGimmick::lookupName(mMsgId, 0), 0xF, &mPosB);
     }
     if (mStateFlags & 0x100) {
         if ((mRectypeC & 1) && (mStateFlags & 0x800000)) {
@@ -250,7 +250,7 @@ void CfGimmickElv::waitArmed() {
                 busy = (busy | isTouched(mMarkerD.mObject)) != 0;
             }
             if (busy != 0) {
-                CfGimmick::postGimmickName(mMsgId);
+                CfGimmick::postName(mMsgId);
                 mStateFlags |= 0x200;
                 return;
             }

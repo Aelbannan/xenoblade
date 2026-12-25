@@ -393,8 +393,8 @@ ml::CMat34* cf::CfObjectModel::getEffectPointMatrix(int arg) const {
 }
 
 // The object's own name when it has one, else the name of its model.
-const char* cf::CfObjectModel::CObjectParam_getObjectName() {
-    if (this->CObjectParam_hasObjectName() != 0) {
+const char* cf::CfObjectModel::getObjectName() {
+    if (this->hasObjectName() != 0) {
         return this->mObjName;
     }
     return this->getModelName();

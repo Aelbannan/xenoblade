@@ -37,7 +37,7 @@ namespace cf{
 
 
 
-    // 5-float argument block; f[4] is also the scale in routeVisionSlotFx's
+    // 5-float argument block; f[4] is also the scale in routeSlotFx's
     // player loop.
     struct CVisionArg5 {
         f32 f[5];
@@ -149,26 +149,26 @@ namespace cf{
     class CVision : public IObjectInfo {
     public:
         // Vision state handler, installed with setState and run every frame
-        // by driveVisionRingFx.
+        // by driveRingFx.
         typedef void (CVision::*StateFunc)();
 
         CVision();
         virtual ~CVision();
         virtual void releaseEffect(CfObjectEff* eff);                               //0x0C
-        virtual int tryEngageVisionCutscene(CfObjectActor* obj, CActorMove* move); //0x10
-        virtual int setupVisionEngagement(CfObjectActor* obj, CfObjectActor* obj2);  //0x14
-        virtual void driveVisionFxUpdates();                                        //0x18
-        virtual void checkVisionCallbackState();                                    //0x1C
-        virtual void teardownVisionFx(int releaseFx);                               //0x20
-        virtual void detachVisionEffect(CfObjectEff* eff);                        //0x24
-        virtual void matchVisionModelCallback(CfObjectActor* obj, CfObjectActor* other);     //0x28
-        virtual void createVisionEffect(int index);                                 //0x2C
-        virtual void clearVisionEffect(int index);                                  //0x30
-        virtual void clearAllVisionEffects();                                       //0x34
+        virtual int tryEngageCutscene(CfObjectActor* obj, CActorMove* move); //0x10
+        virtual int setupEngagement(CfObjectActor* obj, CfObjectActor* obj2);  //0x14
+        virtual void driveFxUpdates();                                        //0x18
+        virtual void checkCallbackState();                                    //0x1C
+        virtual void teardownFx(int releaseFx);                               //0x20
+        virtual void detachEffect(CfObjectEff* eff);                        //0x24
+        virtual void matchModelCallback(CfObjectActor* obj, CfObjectActor* other);     //0x28
+        virtual void createEffect(int index);                                 //0x2C
+        virtual void clearEffect(int index);                                  //0x30
+        virtual void clearAllEffects();                                       //0x34
         void setEffectScale(u32 active);
-        int installVisionStateCallback(CfObjectActor* obj);
-        void routeVisionSlotFx(CVisionSub* slot, int mode, int voiceEnabled, cf::CfObjectActor* voiceActor);
-        void driveVisionRingFx();
+        int installStateCallback(CfObjectActor* obj);
+        void routeSlotFx(CVisionSub* slot, int mode, int voiceEnabled, cf::CfObjectActor* voiceActor);
+        void driveRingFx();
         // The engaged pair record, or NULL when no vision is active.
         CVisionSub* getActiveSub();
         CVisionSub* findSub(u32 id) {
@@ -181,20 +181,20 @@ namespace cf{
         }
 
         // State handlers (installed through setState).
-        void openVisionPairEngage();
-        void manageVisionPlayerCallbacks();
-        void openVisionForPairs();
-        void runVisionIdleWindows();
-        void resumeVisionFromFader();
-        void checkSecondFusionVision();
-        void showSecondFusionVision();
-        void runVisionTierWindows();
-        void gateVisionByFusionParam();
-        void forwardVisionShowRequests();
-        void runVisionResetWindows();
-        void evalVisionTrigger();
-        void pollVisionSlots();
-        void manageVisionSlotFx(cf::CfObjectActor* actor, const cf::CBattleStateEntry* entry);
+        void openPairEngage();
+        void managePlayerCallbacks();
+        void openForPairs();
+        void runIdleWindows();
+        void resumeFromFader();
+        void checkSecondFusion();
+        void showSecondFusion();
+        void runTierWindows();
+        void gateByFusionParam();
+        void forwardShowRequests();
+        void runResetWindows();
+        void evalTrigger();
+        void pollSlots();
+        void manageSlotFx(cf::CfObjectActor* actor, const cf::CBattleStateEntry* entry);
         void driveSubVisionFx();
 
         // name-guess: setState. Switches the state handler and restarts the

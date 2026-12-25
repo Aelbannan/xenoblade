@@ -13,7 +13,7 @@ class CfGimmickSaveOff : public CfGimmick {
 public:
     CfGimmickSaveOff(s32 row);
     virtual ~CfGimmickSaveOff();
-    virtual void CfGimmick_Update();
+    virtual void update();
 
     /* 0x84 */ u32 mNaviOff;       // naviOff: 0 no saving, 1 no navigation, 2 requestLeaveBattle for every enemy
 };

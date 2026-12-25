@@ -19,8 +19,8 @@ public:
     CfGimmickWarp(int row);
     virtual ~CfGimmickWarp();
     virtual void releaseEffect(CfObjectEff* eff);                // +0x0C
-    virtual void CfGimmick_Update();                             // +0x10
-    virtual void CfGimmick_UpdateColliderMatrix();               // +0x20
+    virtual void update();                             // +0x10
+    virtual void updateColliderMatrix();               // +0x20
 
     // Motion states (dispatched through sStateFuncs by mState).
     void tryFire();

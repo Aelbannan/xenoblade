@@ -276,7 +276,7 @@ void CTitleAHelp::layoutHelpRow(u8 arg) {
                 nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, NULL);
 
             if (resource != nullptr) {
-                PaneSetTexPaletteByName(mLayout, (const char*)buf1, resource);
+                PaneSetTexPaletteByName(mLayout, buf1, resource);
 
                 nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName(buf1, true);
                 if (pane != nullptr) {
@@ -378,11 +378,11 @@ CColorS10 sCTitleAHelpColorScratch(0xa8, 0x52, 0x08, 0xff);
 CColorS10 sTitleAPaneTevColorB(0x05, 0x80, 0xa6, 0x00);
 CColorS10 sTitleHelpTevColorAltB(0x05, 0x80, 0xa6, 0xff);
 void CTitleAHelp::applyPaneTevColors() {
-    PaneMatSetTevColorsByName(mLayout, "txt_tit", (const GXColorS10*)&sTitleAHelpTevColorA, (const GXColorS10*)&sCTitleAHelpColorScratch);
+    PaneMatSetTevColorsByName(mLayout, "txt_tit", &sTitleAHelpTevColorA, &sCTitleAHelpColorScratch);
 }
 
 void CTitleAHelp::applyPaneTevColorsAlt() {
-    PaneMatSetTevColorsByName(mLayout, "txt_tit", (const GXColorS10*)&sTitleAPaneTevColorB, (const GXColorS10*)&sTitleHelpTevColorAltB);
+    PaneMatSetTevColorsByName(mLayout, "txt_tit", &sTitleAPaneTevColorB, &sTitleHelpTevColorAltB);
 }
 
 void CTitleAHelp::stepOpenAnim() {

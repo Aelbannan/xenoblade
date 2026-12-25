@@ -390,13 +390,13 @@ void CModelDispEquip::BuildEquipModel() {
     u8 charId = (u8)getPartyPcId((u8)equipSlot);
     if (charId == 0) return;
 
-    CModelDispCharRecord* rec = (CModelDispCharRecord*)cf::CtrlObjectParamWork::getCharEntry(charId);
-    weaponId = rec->weaponId;
-    holder->equipPtrs[1] = cf::CfBdat::getPcPartsRes(charId, (s16)(u16)rec->equipSlot1Id, 1, 0);
-    holder->equipPtrs[2] = cf::CfBdat::getPcPartsRes(charId, (s16)(u16)rec->equipSlot2Id, 2, 0);
-    holder->equipPtrs[3] = cf::CfBdat::getPcPartsRes(charId, (s16)(u16)rec->equipSlot3Id, 3, 0);
-    holder->equipPtrs[4] = cf::CfBdat::getPcPartsRes(charId, (s16)(u16)rec->equipSlot4Id, 4, 0);
-    holder->equipPtrs[5] = cf::CfBdat::getPcPartsRes(charId, (s16)(u16)rec->equipSlot5Id, 5, 0);
+    cf::CtrlObjectParamEntry* rec = cf::CtrlObjectParamWork::getCharEntry(charId);
+    weaponId = rec->mItemRows[5];
+    holder->equipPtrs[1] = cf::CfBdat::getPcPartsRes(charId, (s16)(u16)rec->mItemRows[0], 1, 0);
+    holder->equipPtrs[2] = cf::CfBdat::getPcPartsRes(charId, (s16)(u16)rec->mItemRows[1], 2, 0);
+    holder->equipPtrs[3] = cf::CfBdat::getPcPartsRes(charId, (s16)(u16)rec->mItemRows[2], 3, 0);
+    holder->equipPtrs[4] = cf::CfBdat::getPcPartsRes(charId, (s16)(u16)rec->mItemRows[3], 4, 0);
+    holder->equipPtrs[5] = cf::CfBdat::getPcPartsRes(charId, (s16)(u16)rec->mItemRows[4], 5, 0);
 
     u32 v6 = cf::CfBdat::getResByIndex(weaponId & 0xFFFF);
     holder->equipPtrs[6] = v6;
@@ -436,7 +436,7 @@ void CModelDispEquip::BuildEquipModel() {
     }
     if (fileSlots[8].data == 0) {
         if (fileSlots[8].handle == 0) {
-            char* name = BdatTouchStringCell("ITM_wpnlist", "resource", rec->weaponId);
+            char* name = BdatTouchStringCell("ITM_wpnlist", "resource", rec->mItemRows[5]);
             sprintf(buf3, "/chr/jp/wp/mw%s.mca", name + 2);
             if (strlen(buf3) >= 0x15) {
                 if (buf3[0xE] != '9') buf3[0xE] = '1';
@@ -502,12 +502,12 @@ void CModelDispEquip::BuildEquipModel() {
 
     // Where the weapon sits: 2 off hand, 3 and 8 both hands, all others main hand.
     nw4r::g3d::ResFileData* f5 = reinterpret_cast<nw4r::g3d::ResFileData*>(fileSlots[5].data);
-    u8 wtype = (u8)BdatGetU8ByTableKey("ITM_wpnlist", "def_mount", rec->weaponId);
+    u8 wtype = (u8)BdatGetU8ByTableKey("ITM_wpnlist", "def_mount", rec->mItemRows[5]);
     if (wtype == 8) {
         holder->animModelPtrs[0] = mScene->loadModel(f5);
         holder->animModelPtrs[1] = mScene->loadModel(f5);
     } else {
-        wtype = (u8)BdatGetU8ByTableKey("ITM_wpnlist", "bat_mount", rec->weaponId);
+        wtype = (u8)BdatGetU8ByTableKey("ITM_wpnlist", "bat_mount", rec->mItemRows[5]);
         if (wtype == 3) {
             holder->animModelPtrs[0] = mScene->loadModel(f5);
             holder->animModelPtrs[1] = mScene->loadModel(f5);
@@ -520,7 +520,7 @@ void CModelDispEquip::BuildEquipModel() {
 
     // Name the anim models and attach them to the display model.
     if (holder->animModelPtrs[0] != 0) {
-        u8 sub = (u8)bdatBitFromCol(rec->weaponId, "def_mount", 0);
+        u8 sub = (u8)bdatBitFromCol(rec->mItemRows[5], "def_mount", 0);
         if (sub != 0) {
             holder->mModel->linkToNamedNode(
                 holder->animModelPtrs[0],
@@ -528,7 +528,7 @@ void CModelDispEquip::BuildEquipModel() {
         }
     }
     if (holder->animModelPtrs[1] != 0) {
-        u8 sub = (u8)bdatBitFromCol(rec->weaponId, "def_mount", 1);
+        u8 sub = (u8)bdatBitFromCol(rec->mItemRows[5], "def_mount", 1);
         if (sub != 0) {
             holder->mModel->linkToNamedNode(
                 holder->animModelPtrs[1],
@@ -808,7 +808,7 @@ void CModelDispEquip::dispatchRequest(CActParamAnim* src, const CfMoveReqParam* 
         }
     } else if (cmd->mMode == CfMoveReqParam::CF_MOVE_REQUEST_MODE_TRANSFER_SLOTS_A) {
         for (u8 i = 0; i < 2; i++) {
-            CSchedule* effect = (CSchedule*)holder->animPtrs[i];
+            CSchedule* effect = holder->animPtrs[i];
             if (effect != 0)
                 effect->mChannel = 1;
         }

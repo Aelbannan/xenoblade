@@ -33,21 +33,21 @@ public:
     CItemBoxGridSubMenu();
     virtual ~CItemBoxGridSubMenu();
 
-    void GridSubMenu_InitLayout(nw4r::lyt::ArcResourceAccessor* accessor);
-    void GridSubMenu_Move();
-    void GridSubMenu_DrawLayoutGated(nw4r::lyt::DrawInfo* drawInfo);
-    void GridSubMenu_TermLayout();
-    void GridSubMenu_AdvanceState2To3();
-    void GridSubMenu_ClearSelection();
-    void GridSubMenu_FinishOpenAnim();
-    void GridSubMenu_RewindSelection();
+    void initLayout(nw4r::lyt::ArcResourceAccessor* accessor);
+    void move();
+    void draw(nw4r::lyt::DrawInfo* drawInfo);
+    void termLayout();
+    void beginClose();
+    void clearSelection();
+    void advanceOpen();
+    void advanceClose();
 
-    int GridSubMenu_IsVisibleFlag();
-    int GridSubMenu_IsOpenedFlag();
-    void GridSubMenu_MoveSelectionPrev();
-    void GridSubMenu_BeginOpenAnim();
-    void GridSubMenu_MoveSelectionNext();
-    void GridSubMenu_SetupOptions(int arg);
+    int isVisible();
+    int isOpened();
+    void selectPrev();
+    void beginOpen();
+    void selectNext();
+    void setupOptions(int arg);
 
     enum AnimState {
         ANIM_STATE_CLOSED = 0,

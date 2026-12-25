@@ -56,7 +56,7 @@ void cf::CChainCombo::update(CfObjectActor* actor) {
 void cf::CChainCombo::payout(CfObjectActor* actor) {
     if (mPending) {
         cf::CfObjectActor* vobj = getObjectActor(findObjectById(
-            actor->CObjectParam_getTargetId()));
+            actor->getTargetId()));
         if (vobj == nullptr) {
             return;
         }

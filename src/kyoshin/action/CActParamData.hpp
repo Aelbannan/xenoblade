@@ -272,7 +272,7 @@ public:
         return result;
     }
     bool isLeanAllowed() { return mMain.mFlags.test(ACT_FLAG_LEAN); }
-    void initActParamData(CActParamAnim* owner, CActParamAnim* callbackAnim, CScnItemAnim* anim, ActParamStream* stream);
+    void init(CActParamAnim* owner, CActParamAnim* callbackAnim, CScnItemAnim* anim, ActParamStream* stream);
     // 1 when an ACT_REC_START_CONDITION record started another action.
     int checkConditions(const CActParamRec* rec, int isOverlay, u32 gate);
     void advanceFrames(float mainFrame, float overlayFrame);

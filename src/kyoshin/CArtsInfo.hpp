@@ -166,16 +166,6 @@ public:
     };
 };
 
-// The part of the current stats that is read here.
-struct CArtsStatBlock {
-    u8 _00[0x10];
-    float field_0x10;                   // +0x10
-    u8 _14[0x08];                       // 0x14..0x1B
-    s16 field_0x1C;                     // +0x1C
-    s16 field_0x1E;                     // +0x1E
-    s16 field_0x20;                     // +0x20
-};
-
 #include "kyoshin/KyoshinHeap.hpp"
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 #include <stdio.h>

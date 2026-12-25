@@ -122,10 +122,10 @@ void cf::CtrlPc::decideAction() {
                player()->isDead() == 0) {
         mInputFlags |= 4;
     }
-    if (player()->CObjectParam_getTargetId() == 0) {
+    if (player()->getTargetId() == 0) {
         u32 src = findSyncSource();
         if (src != 0) {
-            player()->CObjectParam_setTargetId(src);
+            player()->setTargetId(src);
         }
     }
     if (updateMoveAct() != 0) {
@@ -326,9 +326,9 @@ void cf::CtrlPc::installArtsAction(char arg1, char arg2) {
         }
     }
 
-    cf::CfObjectActor* src = getObjectActor(findObjectById((int)this->player()->CObjectParam_getTargetId()));
+    cf::CfObjectActor* src = getObjectActor(findObjectById((int)this->player()->getTargetId()));
     if (src == this->player() || this->player()->isSameSide(src) != 0) {
-        this->player()->CObjectParam_setTargetId(0);
+        this->player()->setTargetId(0);
     }
     this->player()->ringPrepend(&slot);
 }
@@ -393,11 +393,11 @@ void cf::CtrlPc::dispatchPadAction(s8 arg) {
             this->player()->ringPrepend(&slot);
         }
     } else if (arg == 6) {
-        cf::CBattleManager::getInstance()->mChain.TryActivateChain(0);
+        cf::CBattleManager::getInstance()->mChain.tryActivate(0);
     } else if (arg == 1) {
         cf::CfObjectImplPc* pc = dynamic_cast<cf::CfObjectImplPc*>(this->player()->mImpl);
         if (pc != 0) {
-            pc->setField380(this->player()->CObjectParam_getTargetId());
+            pc->setField380(this->player()->getTargetId());
             this->player()->startAct(0x1B, 0, 0x63, 1);
         }
     }

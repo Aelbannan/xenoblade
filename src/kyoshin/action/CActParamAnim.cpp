@@ -37,7 +37,7 @@ void CActParamAnim::initAnimState() {
     mEventReceiver = 0;
     mInput = 0;
     mFlags.clear();
-    mData.initActParamData(0, 0, 0, 0);
+    mData.init(0, 0, 0, 0);
     mAnimIndex = -1;
     mMoveState = 0;
     mSubIndex = 0;
@@ -210,7 +210,7 @@ void CActParamAnim::attachAnimObj(CScnItemModel* model, CScnItemAnim* anim, u8* 
     this->mModel = model;
     this->mAnim = anim;
     this->mFlags.set(8, 1);
-    this->mData.initActParamData(this, this, anim, reinterpret_cast<ActParamStream*>(mca));
+    this->mData.init(this, this, anim, reinterpret_cast<ActParamStream*>(mca));
     startAnimSlot(this, 1, 0, -1, 0);
 }
 

@@ -79,7 +79,7 @@ namespace cf {
         // CfObjectActor override serves both bases.
         virtual CfObjectActor* getOwner();  //0x8 (base: null; actors return the container)
         virtual const CfObjectActor* getOwner() const;  //0xC
-        virtual const char* CObjectParam_getObjectName();  //0x10 (owner name pointer)
+        virtual const char* getObjectName();  //0x10 (owner name pointer)
         virtual void enterStatusId(int val);  //0x14: status with default values and no time limit
         virtual void enterStatusEntry(CBattleStateEntry* entry);  //0x18: full enter-status pipeline (state machine + slot scan + copy)
         virtual void addGemEntry(CBattleStateEntry* entry);  //0x1C: one status of a gem, entries 96..103

@@ -57,7 +57,7 @@ void CREvtModel::unload() {
     }
 }
 
-void* CREvtModel::getName() {
+const char* CREvtModel::getName() {
     return mParam->mName;
 }
 
@@ -87,16 +87,8 @@ void CREvtModel::updateFrame() {
 
 void CREvtModel::start() {
     if (mModel != nullptr) {
-        Vec3 pos;
-        pos.a[0] = 0.0f;
-        pos.a[1] = 0.0f;
-        pos.a[2] = 0.0f;
-        ((CREvtModelPose*)mModel->getTransform())->translate = pos;
-        Vec3 rot;
-        rot.a[0] = 0.0f;
-        rot.a[1] = 0.0f;
-        rot.a[2] = 0.0f;
-        ((CREvtModelPose*)mModel->getTransform())->rotate = rot;
+        mModel->getTransform()->mPos = ml::CVec3(0.0f, 0.0f, 0.0f);
+        mModel->getTransform()->mRot = ml::CVec3(0.0f, 0.0f, 0.0f);
     }
 }
 

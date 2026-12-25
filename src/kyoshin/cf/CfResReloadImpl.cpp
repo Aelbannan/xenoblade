@@ -462,8 +462,8 @@ void cf::CfResReloadImpl::tickReloadState() {
 }
 
 void cf::CfResReloadImpl::setupModel() {
-    if (!mObject->CObjectParam_hasObjectName()) {
-        mObject->CObjectParam_setObjectName(mObject->getModelName());
+    if (!mObject->hasObjectName()) {
+        mObject->setObjectName(mObject->getModelName());
     }
     if (mObject->mImpl) {
         mObject->mImpl->pushEventId();

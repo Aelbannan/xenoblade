@@ -18,7 +18,7 @@ namespace cf {
 
         virtual int initialize(CfObjectImpl* impl);       //0x58 (initialise NPC flags)
         virtual void update();      //0x60 (per-frame dialogue update)
-        virtual void CObjectParam_loadRow();  //0x48 (load NPC BDAT params)
+        virtual void loadRow();  //0x48 (load NPC BDAT params)
 
         virtual void loadIconType();                  //0x224
         virtual int getIconType();  // 0x228

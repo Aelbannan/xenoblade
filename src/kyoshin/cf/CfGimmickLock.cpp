@@ -81,7 +81,7 @@ cf::CfGimmickLock::CfGimmickLock(int row) {
     BdatValue vCfg = getBdatStringColumnValue(holder, "rockTYPE", row);
     mRectype = vCfg.b;
 
-    CfGimmick_UpdateColliderMatrix();
+    updateColliderMatrix();
 
     // Without story bounds the area is closed from the start.
     if (mCollider.kind != 0 && mStoryMax == 0 && mStoryMin == 0) {
@@ -106,7 +106,7 @@ cf::CfGimmickLock::~CfGimmickLock() {
     releaseOuterRegion();
 }
 
-void cf::CfGimmickLock::CfGimmick_Update() {
+void cf::CfGimmickLock::update() {
     int flag = 1;
     if ((gGimmickPartyFlags & 0x4) != 0 && (gmGameFlags & 0x10000000) == 0) {
         flag = 0;
@@ -186,7 +186,7 @@ void cf::CfGimmickLock::CfGimmick_Update() {
                         ml::CVec3* target = player->getPosVector();
                         if (subA.hitSphere(*target, 0.01f + radius, 1, 0) != 0) {
                             if ((mStateFlags & 0x8) == 0) {
-                                CfGimmick::postGimmickName(mMsgId);
+                                CfGimmick::postName(mMsgId);
                                 mStateFlags |= 0xc;
                                 mMsgTimer = 0x3c;
                             }
@@ -233,7 +233,7 @@ inline void cf::CfGimmickLock::placeRegion(CColiNode* node) {
 // (Re)build the lock geometry: recompute the placement matrix, then place the
 // inner region according to the placement kind (1/2 = door, 3/4 = lift shape)
 // and reset its filter.
-void cf::CfGimmickLock::CfGimmick_UpdateColliderMatrix() {
+void cf::CfGimmickLock::updateColliderMatrix() {
     mCollider.BuildColliderMtx(&mPos.x, &mRot);
 
     // Written as a branch: `(mRectype & 4) != 0` changes the code.

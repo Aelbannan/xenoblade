@@ -357,7 +357,7 @@ namespace cf {
         u32 mActorId;
     };
 
-    // Hate for up to eight actors. A struct of its own: CActorParam_copyAll copies it in one piece.
+    // Hate for up to eight actors. A struct of its own: CActorParam's operator= copies it in one piece.
     struct CActorHateTable {
         CActorHate mEntries[8];
     };
@@ -366,12 +366,13 @@ namespace cf {
     class CActorParam : public CActorState, public CBattleState, public CDebugState {
     public:
         CActorParam(CObjectParam* objParam, CActorParamStatusTable* statusTable);
+        CActorParam& operator=(CActorParam& src); // name-guess
     #pragma region vtable
         // Slots that set or read a value are named after its BDAT column (CfObjectEne loads the enemy table), the
         // others after what they do. A getter ending in 2 returns the same member as its neighbour, there may have been
         // a const overload. setValueNN and getValueNN are for members whose meaning is not known. 0x98/0x9C/0xA0 and
         // 0x360/0x364 are declared again here, they override those of CBattleState.
-        virtual const char* CObjectParam_getObjectName();   //0x98 (actor name; also overrides CObjectParam +0x40 in CfObjectActor)
+        virtual const char* getObjectName();   //0x98 (actor name; also overrides CObjectParam +0x40 in CfObjectActor)
         virtual CfObjectActor* getOwner();   //0x9C (base returns NULL; actors return self)
         virtual const CfObjectActor* getOwner() const;   //0xA0
         virtual void updateStats(CtrlObjectParamEntry* arts);   //0xA4: current stats = table stats + equipment + skills + statuses
@@ -693,7 +694,6 @@ inline cf::CArtsSet* cf::CActorParam::getArtsSet() { return &mArtsSet; }
 
 // Copies the persistent battle parameters of src into dst (member by
 // member, base CBattleState by its implicit operator=); returns dst.
-cf::CActorParam* CActorParam_copyAll(cf::CActorParam* dst, cf::CActorParam* src);
 
 // Inline, as they are emitted with the vtable in the first file that has it (CfObjectEne).
 inline void cf::CActorParam::setLastTargetId(u32 val) { this->mLastTargetId = val; }

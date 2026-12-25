@@ -14,6 +14,7 @@
 #include <revolution/GX.h>
 #include <nw4r/lyt/lyt_drawInfo.h>
 #include "kyoshin/CTitleAHelp.hpp"
+#include "kyoshin/cf/CfPadData.hpp"
 #include "kyoshin/CTitleAHelpImports.hpp"
 #include "kyoshin/CUICfManager.hpp"
 
@@ -172,12 +173,12 @@ void CMenuQuestLog::gateList() {
 
 // Input while the list is open.
 void CMenuQuestLog::handleInput() {
-    CQuestLogPadData* pad = (CQuestLogPadData*)cf::CfGameManager::getCfPadData();
+    cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
     int cancel, trigger3, trigger1, trigger2, confirm, menu, dir;
     // The bit positions differ between Classic Controller and Wiimote.
     if (cf::CfGameManager::isClassicController(-1) != 0) {
         u32 f = pad->mTurboPressButtonFlags;
-        u32 p = pad->mPressedButtonFlags;
+        u32 p = pad->mPad.mPressedButtonFlags;
         cancel = (f & 0x8004) != 0;
         dir = ((f & 0x10000) | (f & 0x8)) != 0;
         confirm = (f & 0x2001) != 0;
@@ -187,7 +188,7 @@ void CMenuQuestLog::handleInput() {
         trigger3 = (p >> 24) & 1;
     } else {
         u32 f = pad->mTurboPressButtonFlags;
-        u32 p = pad->mPressedButtonFlags;
+        u32 p = pad->mPad.mPressedButtonFlags;
         cancel = (f & 0x8004) != 0;
         dir = ((f & 0x10000) | (f & 0x8)) != 0;
         confirm = (f & 0x2001) != 0;

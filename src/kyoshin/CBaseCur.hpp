@@ -51,11 +51,6 @@ public:
     u8 mActive;                                   // +0x14
     u8 mVisible;                                  // +0x15
 
-    // Legacy overlay on the implicit vptr at +0x00. The CCur classes let the
-    // compiler install their own vtable; the look-alike cursors declared in
-    // other TUs (CCLPCur, ...) still build their table by hand and store the
-    // retail label through this accessor.
-    void*& vtbl() { return *reinterpret_cast<void**>(this); }
 };
 
 class CCur07 : public CBaseCur {

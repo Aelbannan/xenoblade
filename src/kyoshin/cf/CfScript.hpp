@@ -61,7 +61,7 @@ public:
     // State function while the slot is loading (mWaitCount 0 or 1).
     void waitLoad();
     void update();
-    bool LoadScript(const char* name);
+    bool load(const char* name);
 };
 
 typedef void (cf::CfScript::*CfScriptPMF)();
@@ -77,31 +77,31 @@ public:
     CfScript mScripts[3]; // 0x00, 0x58, 0xB0 (total 0x108)
 
     // Script loading thunks for each slot.
-    bool loadSlotZero(const char* name) {
-        return mScripts[0].LoadScript(name);
+    bool loadSlot0(const char* name) {
+        return mScripts[0].load(name);
     }
-    bool CfScript_PutSlot1(const char* name) {
+    bool loadSlot1(const char* name) {
         CfScript* script = &mScripts[1];
-        return script->LoadScript(name);
+        return script->load(name);
     }
-    bool CfScript_PutSlot2(const char* name) {
+    bool loadSlot2(const char* name) {
         CfScript* script = &mScripts[2];
-        return script->LoadScript(name);
+        return script->load(name);
     }
 
     // Set "ready" flag on each slot
-    void CfScript_SetFlag0() {
+    void setFlag0() {
         mScripts[0].mFlags |= 0x4;
     }
-    void CfScript_SetFlag1() {
+    void setFlag1() {
         mScripts[1].mFlags |= 0x4;
     }
-    void CfScript_SetFlag2() {
+    void setFlag2() {
         mScripts[2].mFlags |= 0x4;
     }
 
     // Sleep VM thread for slot 2 if flag set
-    void CfScript_SleepSlot2() {
+    void sleepSlot2() {
         CfScript& script = mScripts[2];
         if (script.mFlags & 0x20) {
             if (script.mVmContext != nullptr) {
@@ -111,7 +111,7 @@ public:
     }
 
     // Reset/cleanup functions for each slot
-    void CfScript_ClearSlot0() {
+    void clearSlot0() {
         CfScript& script = mScripts[0];
 
         if (script.mFileHandle != nullptr) {
@@ -130,7 +130,7 @@ public:
         script.mName[0] = '\0';
         script.mNameLen = 0;
     }
-    void CfScript_ClearSlot1() {
+    void clearSlot1() {
         CfScript& script = mScripts[1];
 
         if (script.mFileHandle != nullptr) {
@@ -149,7 +149,7 @@ public:
         script.mName[0] = '\0';
         script.mNameLen = 0;
     }
-    void CfScript_ClearSlot2() {
+    void clearSlot2() {
         CfScript& script = mScripts[2];
 
         if (script.mFileHandle != nullptr) {

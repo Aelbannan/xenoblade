@@ -237,7 +237,7 @@ int cf::CAIAction::fetchAction(cf::CAIActionSlot* out) {
             return 1;
         }
         u32 id = cur->mTargetId;
-        if (id != 0 && id != mOwner->CObjectParam_getTargetId() &&
+        if (id != 0 && id != mOwner->getTargetId() &&
             id != mOwner->getObjectId() && (cur->entry.flags & 0x400)) {
             mOwner->mImpl->rebindHandler(id);
         }
@@ -262,7 +262,7 @@ int cf::CAIAction::fetchAction(cf::CAIActionSlot* out) {
         return 0;
 
     int pending = 0;
-    CVisionSub* vision = CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
+    CVisionSub* vision = CBattleManager::getInstance()->getActiveVision();
     if (ring.queue.mSize != 0) {
         bool rebound = false;
         for (int i = 0; i < (int)ring.queue.mSize; i++) {
@@ -278,7 +278,7 @@ int cf::CAIAction::fetchAction(cf::CAIActionSlot* out) {
             int hit = tagDispatch(s);
             if (s->mDelay <= limit && hit) {
                 u32 id = s->mTargetId;
-                if (id != 0 && id != mOwner->CObjectParam_getTargetId() &&
+                if (id != 0 && id != mOwner->getTargetId() &&
                     id != mOwner->getObjectId() && (s->entry.flags & 0x400)) {
                     s->entry.flags &= ~0x20;
                     if (!rebound)
@@ -313,7 +313,7 @@ int cf::CAIAction::fetchAction(cf::CAIActionSlot* out) {
 
             if (s->mReason != 3) {
                 u32 id = s->mTargetId;
-                if (id != 0 && id != mOwner->CObjectParam_getTargetId() &&
+                if (id != 0 && id != mOwner->getTargetId() &&
                     id != mOwner->getObjectId() && (s->entry.flags & 0x400) &&
                     !mOwner->checkStateFlags(4)) {
                     mOwner->mImpl->rebindHandler(s->mTargetId);
@@ -323,8 +323,7 @@ int cf::CAIAction::fetchAction(cf::CAIActionSlot* out) {
         if (pending > 0)
             return 0;
     } else {
-        cf::CfObjectActor* owner =
-            getObjectActor(findObjectById(mOwner->CObjectParam_getTargetId()));
+        cf::CfObjectActor* owner = getObjectActor(findObjectById(mOwner->getTargetId()));
         if (owner != 0 && owner->isSameSide(mOwner) &&
             !mOwner->checkStateFlags(4) && !mOwner->hasActorStatus(0x1F) &&
             !mOwner->checkStateFlags(0x800)) {
@@ -354,7 +353,7 @@ int cf::CAIAction::fetchAction(cf::CAIActionSlot* out) {
         cf::CAIActionEntry* e = &ring.entries[i];
         if (e->mSet == (int)ring.mSet && judgeAction(e, &slot)) {
             if (pending <= 0 || (slot.entry.flags & 1)) {
-                if (slot.mReason != 3 && slot.mTargetId != 0 && slot.mTargetId != mOwner->CObjectParam_getTargetId() &&
+                if (slot.mReason != 3 && slot.mTargetId != 0 && slot.mTargetId != mOwner->getTargetId() &&
                     (slot.entry.flags & 0x400)) {
                     mOwner->mImpl->rebindHandler(slot.mTargetId);
                 }
@@ -703,7 +702,7 @@ int cf::CAIAction::judgeAction(const cf::CAIActionEntry* e, cf::CAIActionSlot* o
         }
     } else if (out->entry.mType == cf::CAIActionEntry::AI_ACTION_RANDOM_ARTS) {
         // Vision exclusion sweep + arts-slot lottery with power gates.
-        cf::CVisionSub* vision = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
+        cf::CVisionSub* vision = cf::CBattleManager::getInstance()->getActiveVision();
         if (vision != 0 && !(mOwner->mKindFlags & cf::CfObject::KIND_PC)
             && vision->mActorId != mOwner->getObjectId() && !(vision->mFlags & 0x20000))
             return 0;
@@ -799,7 +798,7 @@ int cf::CAIAction::judgeAction(const cf::CAIActionEntry* e, cf::CAIActionSlot* o
             }
 
             // Vision exclusion, relaxed when either flag bit is set.
-            cf::CVisionSub* vision = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
+            cf::CVisionSub* vision = cf::CBattleManager::getInstance()->getActiveVision();
             if (vision != 0 && !(mOwner->mKindFlags & cf::CfObject::KIND_PC)
                 && !(param->mFlags & 0x8000)
                 && vision->mActorId != mOwner->getObjectId() && !(vision->mFlags & 0x20000))
@@ -1523,7 +1522,7 @@ u32 cf::CAIAction::targetQuery(cf::CAIActionSlot* in) {
                     break;
                 if ((mf & 4) && (obj->mKindFlags & cf::CfObject::KIND_PC))
                     break;
-                result = self.CObjectParam_getTargetId();
+                result = self.getTargetId();
             }
             break;
         case 2: {
@@ -1613,7 +1612,7 @@ u32 cf::CAIAction::queryHandle(cf::CAIActionSlot* q) {
             node = nextPcObject(node);
         }
     } else if (target == cf::CAIActionEntry::AI_ACTION_TARGET_VISION_B) {
-        cf::CVisionSub* vision = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
+        cf::CVisionSub* vision = cf::CBattleManager::getInstance()->getActiveVision();
         if (vision != 0 && vision->mTargetId != 0) {
             it.get()->appendObjectById(vision->mTargetId);
         }
@@ -1635,16 +1634,16 @@ u32 cf::CAIAction::queryHandle(cf::CAIActionSlot* q) {
                 break;
             }
             {
-                cf::CfObjectActor* obj = getObjectActor(findObjectById((int)mOwner->CObjectParam_getTargetId()));
+                cf::CfObjectActor* obj = getObjectActor(findObjectById((int)mOwner->getTargetId()));
                 if (obj != 0) {
                     if (!obj->isDead()) {
                         cf::CfObject& self = *mOwner;
                         if (self.mKindFlags & cf::CfObject::KIND_PC) {
                             if (!(obj->mKindFlags & cf::CfObject::KIND_PC))
-                                it.get()->appendObjectById(self.CObjectParam_getTargetId());
+                                it.get()->appendObjectById(self.getTargetId());
                         } else {
                             if (!(obj->mKindFlags & cf::CfObject::KIND_ENE))
-                                it.get()->appendObjectById(self.CObjectParam_getTargetId());
+                                it.get()->appendObjectById(self.getTargetId());
                         }
                     } else {
                         u32 filter = 0x80000000;
@@ -1681,7 +1680,7 @@ u32 cf::CAIAction::queryHandle(cf::CAIActionSlot* q) {
                     filter = 0x20;
                 it.get()->startEnumObjects(filter, 0x800);
                 if (it.get()->mObjList.mCount == 0)
-                    it.get()->appendObjectById(mOwner->CObjectParam_getTargetId());
+                    it.get()->appendObjectById(mOwner->getTargetId());
             }
             break;
 
@@ -1695,7 +1694,7 @@ u32 cf::CAIAction::queryHandle(cf::CAIActionSlot* q) {
             it2.get()->startEnumObjects(16, 0);
             if (it2.get()->mObjList.mCount != 0) {
                 cf::CfObjectActor* obj = static_cast<cf::CfObjectActor*>(it2.get()->getObjectAt(0));
-                it.get()->appendObjectById(obj->CObjectParam_getTargetId());
+                it.get()->appendObjectById(obj->getTargetId());
             }
             break;
         }
@@ -1707,17 +1706,17 @@ u32 cf::CAIAction::queryHandle(cf::CAIActionSlot* q) {
             if (mOwner->mKindFlags & cf::CfObject::KIND_ENE)
                 filter = 0x80000000;
             it3.get()->startEnumObjects(filter, 0);
-            it.get()->appendObjectById(mOwner->CObjectParam_getTargetId());
+            it.get()->appendObjectById(mOwner->getTargetId());
             for (u32 i = 0; i < it3.get()->mObjList.mCount; i++) {
                 cf::CfObjectActor* obj = static_cast<cf::CfObjectActor*>(it3.get()->getObjectAt(i));
                 if (obj != mOwner)
-                    it.get()->appendObjectById(obj->CObjectParam_getTargetId());
+                    it.get()->appendObjectById(obj->getTargetId());
             }
             break;
         }
 
         case cf::CAIActionEntry::AI_ACTION_TARGET_VISION_A: {
-            cf::CVisionSub* vision = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
+            cf::CVisionSub* vision = cf::CBattleManager::getInstance()->getActiveVision();
             if (vision != 0 && vision->mActorId != 0) {
                 it.get()->appendObjectById(vision->mActorId);
             }
@@ -1756,11 +1755,11 @@ u32 cf::CAIAction::queryHandle(cf::CAIActionSlot* q) {
             list->mObjInfo.mCount = 0;
             u32 id = mOwner->findMostHated();
             if (id == 0) {
-                id = mOwner->CObjectParam_getTargetId();
+                id = mOwner->getTargetId();
                 cf::CfObjectActor* obj = getObjectActor(findObjectById(id));
                 if ((obj != 0 && obj->isDead()) || obj == 0) {
                     if (mOwner->mKindFlags & cf::CfObject::KIND_PC) {
-                        id = ((cf::CObjectParam*)cf::CfGameManager::getPlayer(0))->CObjectParam_getTargetId();
+                        id = ((cf::CObjectParam*)cf::CfGameManager::getPlayer(0))->getTargetId();
                     }
                 }
             }
@@ -1777,11 +1776,11 @@ u32 cf::CAIAction::queryHandle(cf::CAIActionSlot* q) {
             list->mObjInfo.mCount = 0;
             u32 id = mOwner->findLeastHated();
             if (id == 0) {
-                id = mOwner->CObjectParam_getTargetId();
+                id = mOwner->getTargetId();
                 cf::CfObjectActor* obj = getObjectActor(findObjectById(id));
                 if ((obj != 0 && obj->isDead()) || obj == 0) {
                     if (mOwner->mKindFlags & cf::CfObject::KIND_PC) {
-                        id = ((cf::CObjectParam*)cf::CfGameManager::getPlayer(0))->CObjectParam_getTargetId();
+                        id = ((cf::CObjectParam*)cf::CfGameManager::getPlayer(0))->getTargetId();
                     }
                 }
             }
@@ -2028,7 +2027,7 @@ u32 cf::CAIAction::queryHandle(cf::CAIActionSlot* q) {
 
     // ---- common tail (+0x7470) --------------------------------------------
     {
-        cf::CVisionSub* vision = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
+        cf::CVisionSub* vision = cf::CBattleManager::getInstance()->getActiveVision();
         if (vision == 0 || vision->mActorId != mOwner->getObjectId()) {
             // Two (condition, threshold) pairs.
             int cond[2];
@@ -2159,14 +2158,14 @@ u32 cf::CAIAction::dispatchAct(const cf::CAIActionSlot* cmd) {
             else
                 mOrderTargetId = 0;
         } else {
-            cf::CfObjectActor* v = getObjectActor(findObjectById(mOwner->CObjectParam_getTargetId()));
+            cf::CfObjectActor* v = getObjectActor(findObjectById(mOwner->getTargetId()));
             if (v) {
                 cf::CfObjectMove& move = *mOwner;
                 if (move.mKindFlags & cf::CfObject::KIND_PC) {
                     if (!(v->mKindFlags & cf::CfObject::KIND_PC))
-                        holder.get()->appendObjectById(move.CObjectParam_getTargetId());
+                        holder.get()->appendObjectById(move.getTargetId());
                 } else if (!(v->mKindFlags & cf::CfObject::KIND_ENE)) {
-                    holder.get()->appendObjectById(move.CObjectParam_getTargetId());
+                    holder.get()->appendObjectById(move.getTargetId());
                 }
             }
         }
@@ -2180,7 +2179,7 @@ u32 cf::CAIAction::dispatchAct(const cf::CAIActionSlot* cmd) {
     case cf::CAIActionEntry::AI_ACTION_CANDIDATE_36: {
         cf::CfObjectActor* v = getObjectActor(findObjectById(cmd->mTargetId));
         if (v)
-            holder.get()->appendObjectById(v->CObjectParam_getTargetId());
+            holder.get()->appendObjectById(v->getTargetId());
         break;
     }
 
@@ -2200,7 +2199,7 @@ u32 cf::CAIAction::dispatchAct(const cf::CAIActionSlot* cmd) {
                 filter = 0x20;
             holder.get()->startEnumObjects(filter, 0x800);
             if (holder.get()->mObjList.mCount == 0)
-                holder.get()->appendObjectById(mOwner->CObjectParam_getTargetId());
+                holder.get()->appendObjectById(mOwner->getTargetId());
         }
         break;
     }
@@ -2220,7 +2219,7 @@ u32 cf::CAIAction::dispatchAct(const cf::CAIActionSlot* cmd) {
             h2.get()->startEnumObjects(0x10, 0);
             if (h2.get()->mObjList.mCount != 0) {
                 obj = static_cast<cf::CfObjectActor*>(h2.get()->getObjectAt(0));
-                holder.get()->appendObjectById(obj->CObjectParam_getTargetId());
+                holder.get()->appendObjectById(obj->getTargetId());
             }
         }
         break;
@@ -2263,18 +2262,18 @@ u32 cf::CAIAction::dispatchAct(const cf::CAIActionSlot* cmd) {
                     filter = 0x80000000;
                 h2.get()->startEnumObjects(filter, 0);
             }
-            holder.get()->appendObjectById(mOwner->CObjectParam_getTargetId());
+            holder.get()->appendObjectById(mOwner->getTargetId());
             for (i = 0; i < h2.get()->mObjList.mCount; i++) {
                 cf::CfObjectActor* base = static_cast<cf::CfObjectActor*>(h2.get()->getObjectAt(i));
                 if (base != mOwner)
-                    holder.get()->appendObjectById(base->CObjectParam_getTargetId());
+                    holder.get()->appendObjectById(base->getTargetId());
             }
         }
         break;
     }
 
     case cf::CAIActionEntry::AI_ACTION_CANDIDATE_12: {
-        cf::CVisionSub* b = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
+        cf::CVisionSub* b = cf::CBattleManager::getInstance()->getActiveVision();
         if (b != 0) {
             u32 val = b->mActorId;
             if (val != 0)
@@ -2284,7 +2283,7 @@ u32 cf::CAIAction::dispatchAct(const cf::CAIActionSlot* cmd) {
     }
 
     case cf::CAIActionEntry::AI_ACTION_CANDIDATE_13: {
-        cf::CVisionSub* b = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
+        cf::CVisionSub* b = cf::CBattleManager::getInstance()->getActiveVision();
         if (b != 0) {
             u32 val = b->mTargetId;
             if (val != 0)
@@ -2384,11 +2383,11 @@ u32 cf::CAIAction::dispatchAct(const cf::CAIActionSlot* cmd) {
             aiListClear(holder.get());
             u32 id = mOwner->findMostHated();
             if (id == 0) {
-                id = mOwner->CObjectParam_getTargetId();
+                id = mOwner->getTargetId();
                 cf::CfObjectActor* obj = getObjectActor(findObjectById(id));
                 if ((obj != 0 && obj->isDead()) || obj == 0) {
                     if (mOwner->mKindFlags & cf::CfObject::KIND_PC)
-                        id = ((cf::CObjectParam*)cf::CfGameManager::getPlayer(0))->CObjectParam_getTargetId();
+                        id = ((cf::CObjectParam*)cf::CfGameManager::getPlayer(0))->getTargetId();
                 }
             }
             holder.get()->appendObjectById(id);
@@ -2400,11 +2399,11 @@ u32 cf::CAIAction::dispatchAct(const cf::CAIActionSlot* cmd) {
             aiListClear(holder.get());
             u32 id = mOwner->findLeastHated();
             if (id == 0) {
-                id = mOwner->CObjectParam_getTargetId();
+                id = mOwner->getTargetId();
                 cf::CfObjectActor* obj = getObjectActor(findObjectById(id));
                 if ((obj != 0 && obj->isDead()) || obj == 0) {
                     if (mOwner->mKindFlags & cf::CfObject::KIND_PC)
-                        id = ((cf::CObjectParam*)cf::CfGameManager::getPlayer(0))->CObjectParam_getTargetId();
+                        id = ((cf::CObjectParam*)cf::CfGameManager::getPlayer(0))->getTargetId();
                 }
             }
             holder.get()->appendObjectById(id);
@@ -2841,10 +2840,9 @@ void cf::CAIAction::rebootAction() {
     std::memset(&trailer, 0, 0x20);
     if (!mOwner->hasActorStatus(3) && !mOwner->hasActorStatus(0x1C) && !mOwner->hasActorStatus(0x805))
         mOwner->startAct(0x31, 0, -1, 1);
-    cf::CfObjectActor* obj =
-        getObjectActor(findObjectById(mOwner->CObjectParam_getTargetId()));
+    cf::CfObjectActor* obj = getObjectActor(findObjectById(mOwner->getTargetId()));
     if (obj == mOwner || mOwner->isSameSide(obj))
-        mOwner->CObjectParam_setTargetId(0);
+        mOwner->setTargetId(0);
 }
 
 // Copies the entry's art name and its action sub-entries into the action table (name-guess).

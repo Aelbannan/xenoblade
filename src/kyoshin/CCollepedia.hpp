@@ -167,7 +167,7 @@ struct CLPPageInfo {
     void closeDetPg();
     void setPageNum(unsigned char arg);
     void setSysMessage01Pane();
-    void setPageTex(char* arg2, char* arg3);
+    void setPageTex(TPLPalette* buttonTex, TPLPalette* iconTex);
     nw4r::math::VEC3 calcCurPos(u8 arg3);
 };
 

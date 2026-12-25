@@ -82,7 +82,7 @@ void cf::CfObjectImplEne::updateState() {
     }
     if (stateOk != 0) {
         cf::CfObjectActor* battleObj = mActor;
-        if (battleObj->CObjectParam_getTargetId() == 0) subOk = 1;
+        if (battleObj->getTargetId() == 0) subOk = 1;
     }
     if (subOk != 0) {
         cf::CfObjectActor* battleObj = mActor;
@@ -182,7 +182,7 @@ void cf::CfObjectImplEne::onBattleChange() {
             if (mActor->mTarget[0] == 0) mActor->dispatchItemLoad(0x1c);
 
             // An enemy shown in a vision stays registered.
-            cf::CVisionSub* vision = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
+            cf::CVisionSub* vision = cf::CBattleManager::getInstance()->getActiveVision();
             if (!(cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000) != 0 && vision != 0 &&
                   (vision->mTargetId == mActor->mObjectId || vision->mActorId == mActor->mObjectId))) {
                 mActor->setColiEnabled(0);
@@ -239,10 +239,10 @@ void cf::CfObjectImplEne::syncBattleRoster(u32 id) { CfObjectImplMove::syncBattl
 int cf::CfObjectImplEne::scanTimelineCount() {
     cf::CfObjectEne* obj = getObjectEne(mActor);
 
-    cf::CfPartyInfo* actor = (cf::CfPartyInfo*)findPartyInfoOf(obj);
+    cf::CfPartyInfo* actor = findPartyInfoOf(obj);
     int count = 0;
     if (actor != 0 && (actor->mFlags & cf::CfPartyInfo::FLAG_USED) != 0) {
-        BOOL v = mActor->CObjectParam_getTargetId();
+        BOOL v = mActor->getTargetId();
         cf::CfObjectActor* src = getObjectActor(findObjectById((int)v));
         for (int i = 0; i < 0x10; i++) {
             cf::CfObjectActor* p = getObjectEne(findObjectById((int)actor->getMemberId(i)));
@@ -269,7 +269,7 @@ int cf::CfObjectImplEne::syncTargetArrow(int flag) {
     if (mActor->isDead() == 0 && !(mActor->mActorFlags & 0x800) &&
         cf::CBattleManager::getInstance()->listHasValue(mActor) != 0) {
         cf::CfObjectActor* enemy = getObjectActor(
-            findObjectById((int)mActor->CObjectParam_getTargetId()));
+            findObjectById((int)mActor->getTargetId()));
         if (enemy != 0) {
             CScnItemModel* targetModel = enemy->mModel;
             CScnItemModel* ownModel = mDriver->mModel;
@@ -296,7 +296,7 @@ int cf::CfObjectImplEne::syncTargetArrow(int flag) {
                         mArrowEffect = gEffectSystem.EffRoot_AddSchedReq(CfRes::tryGetEffectEntry()->findEntryById(0x70100000), gmScene,
                             0xa5, 0, 0);
                         if (mArrowEffect != 0) {
-                            mArrowEffect->AttachChild(static_cast<CScheduleChild*>(this));
+                            mArrowEffect->AttachChild(this);
                         }
                     }
 
@@ -324,7 +324,7 @@ int cf::CfObjectImplEne::syncTargetArrow(int flag) {
 
 void cf::CfObjectImplEne::OnScheduleDelete(CSchedule* pSchedule) {
     if (mArrowEffect == pSchedule) {
-        mArrowEffect->DetachChild(static_cast<CScheduleChild*>(this));
+        mArrowEffect->DetachChild(this);
         mArrowEffect = 0;
     }
 }

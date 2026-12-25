@@ -30,16 +30,16 @@ namespace cf {
     public:
         CChainState();
 
-        void Tmr_Reset();
-        void Tmr_Update();
-        void Tmr_CheckArts(CfObjectActor* obj);
-        void Tmr_Advance();
-        void Tmr_SetActive(int val);
-        int Tmr_Start(CfObjectActor* p1, CfObjectActor* p2, u32 actorId);
-        int Tmr_GateArts(CfObjectActor* obj, int flag, int cnt) const;
-        int Tmr_StartUsable(CfObjectActor* obj);
-        int Tmr_IsUsable(CfObjectActor* obj);
-        int Tmr_ScanUsable(CfObjectActor* obj, int flag);
+        void reset();
+        void update();
+        void raiseDamage(CfObjectActor* obj);
+        void advance();
+        void setActive(int val);
+        int start(CfObjectActor* p1, CfObjectActor* p2, u32 actorId);
+        int isArtsBlocked(CfObjectActor* obj, int flag, int cnt) const;
+        int canStart(CfObjectActor* obj);
+        int isUsable(CfObjectActor* obj);
+        int hasUsableArts(CfObjectActor* obj, int flag);
 
         // name-guess: whether such a turn is running.
         bool isRunning() const { return mState != 0; }

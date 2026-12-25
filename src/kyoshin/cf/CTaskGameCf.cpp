@@ -240,7 +240,7 @@ void CTaskGameCf::beginExit() {
         mExitWaitCount--;
         if(mExitWaitCount <= 0){
             if(!chkFlagBit(2)){
-                CfGameManager::teardownGameManager();
+                CfGameManager::teardown();
             }
             cf::CfObjectSelectorObj::destroy();
             mMoveFunc = &CTaskGameCf::finishExit;

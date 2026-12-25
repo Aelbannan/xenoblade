@@ -94,7 +94,7 @@ void CVS_THREAD_ORDER::dispatchOrderThreadPlayback() {
         &CVS_THREAD_ORDER::completeOrderThreadVoice);
 
     handle = getObjectActor(cf::CfGameManager::getPlayer(0));
-    count = collectIdleVoices((cf::CfObjectActor**)arr, 3, handle);
+    count = collectIdleVoices(arr, 3, handle);
 
     // Counter/walker loop matching retail's register layout: reusing
     // `handle` as the entry variable (instead of a separate loop local)

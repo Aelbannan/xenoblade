@@ -19,7 +19,7 @@ public:
     }
 
     virtual ~CfObjectPoint();
-    virtual void CObjectParam_loadRow();                 //0x48 load name/icon from bdat
+    virtual void loadRow();                 //0x48 load name/icon from bdat
     virtual int initialize(CfObjectImpl* impl);         //0x58
     virtual void resetState();                     //0x5C
     virtual void update();                     //0x60

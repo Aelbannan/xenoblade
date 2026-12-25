@@ -33,8 +33,8 @@ CfObjectActor::CfObjectActor() : CActorParam(static_cast<CfObjectMove*>(this), N
 
 // Both bases carry a name slot (CBattleState via CActorParam, and
 // CObjectParam via CfObjectMove); the override picks the object's name.
-const char* CfObjectActor::CObjectParam_getObjectName() {
-    return CfObjectMove::CObjectParam_getObjectName();
+const char* CfObjectActor::getObjectName() {
+    return CfObjectMove::getObjectName();
 }
 
 } // namespace cf
@@ -52,7 +52,7 @@ void cf::CfObjectActor::saveToVision(cf::CVisionSlot* dst) {
     dst->mCurrentStats = *getCurrentStats();
     dst->mStatusEntries = *getEntryArray();
     dst->mHateTable = *getHateTable();
-    dst->mTargetId = CObjectParam_getTargetId();
+    dst->mTargetId = getTargetId();
     dst->mLastTargetId = getLastTargetId();
     dst->mArtsSet = *getArtsSet2();
     dst->mAttackSet = *getAttackSet2();
@@ -102,7 +102,7 @@ void cf::CfObjectActor::restoreFromVision(cf::CVisionSlot* src) {
     mCurrentStats = src->mCurrentStats;
     copyStatusEntries(&src->mStatusEntries);
     setHateTable(&src->mHateTable);
-    CObjectParam_setTargetId(src->mTargetId);
+    setTargetId(src->mTargetId);
     setLastTargetId(src->mLastTargetId);
     setArtsSet(&src->mArtsSet);
     setAttackSet(&src->mAttackSet);
@@ -252,7 +252,7 @@ void CfObjectActor::applyDamage(float value, DamageType type, int dir, int flags
     if ((gmPauseFlags & 0x800) != 0) return;
     int v27 = 0;
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000) != 0) {
-        if (cf::CBattleManager::isVisionState(&cf::CVision::openVisionPairEngage)) {
+        if (cf::CBattleManager::isVisionState(&cf::CVision::openPairEngage)) {
             v27 = 1;
         }
     }

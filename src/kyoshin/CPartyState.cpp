@@ -447,7 +447,7 @@ void CPartyState::rebuildSelect() {
         s32 v2 = (int)s->getMaxHp();
         s32 v3 = s->getExp();
         s32 v4 = s->getLevelExp();
-        const char* v5 = s->CObjectParam_getObjectName();
+        const char* v5 = s->getObjectName();
 
         sprintf(buf58, "%02d", v0);
         if (v0 >= 0x63) {

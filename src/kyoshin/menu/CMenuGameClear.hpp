@@ -30,6 +30,9 @@ public:
     // Cursor input handlers for the two confirm windows (states 3 and 7).
     void confirmInput();
     void cancelInput();
+    void placeCursor();
+    void closeQuestion();
+    void openMessage(int row);
     static CMenuGameClear* sInstance;
 
     /* 0x5C */ CScn* mScene;

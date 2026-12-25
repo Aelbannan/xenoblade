@@ -321,27 +321,10 @@ int cf::CfGimmick::checkTriggerGated(u32 mask, CfGimmickCollider* gimmick, const
     }
 
     if (mask & RECT_FACING) {
-        // The angle is read in a statement of its own, before the scale; one expression changes the code.
-        f32 sa;
-        f32 ca;
-        f32 sb;
-        f32 cb;
-        {
-            f32 a = ang[1];
-            sa = nw4r::math::SinFIdx(40.743664f * a);
-        }
-        {
-            f32 a = ang[1];
-            ca = nw4r::math::CosFIdx(40.743664f * a);
-        }
-        {
-            f32 b = gGimmickPlayerRotY;
-            sb = nw4r::math::SinFIdx(40.743664f * b);
-        }
-        {
-            f32 b = gGimmickPlayerRotY;
-            cb = nw4r::math::CosFIdx(40.743664f * b);
-        }
+        f32 sa = nw4r::math::SinRad(ang[1]);
+        f32 ca = nw4r::math::CosRad(ang[1]);
+        f32 sb = nw4r::math::SinRad(gGimmickPlayerRotY);
+        f32 cb = nw4r::math::CosRad(gGimmickPlayerRotY);
         if (sa * sb + ca * cb <= 0.0f)
             return 0;
         if (sa * (gGimmickPlayerPos.x - point->x) +
@@ -388,28 +371,10 @@ int cf::CfGimmick::queryTrigger(u32 mask, CfGimmickCollider* gimmick, const ml::
     }
 
     if (mask & RECT_FACING) {
-        // Second variant: direction to the target and side test. The scaled angle is computed again for each call, with
-        // a statement of its own to read it.
-        f32 sa;
-        f32 ca;
-        f32 sb;
-        f32 cb;
-        {
-            f32 a = ang[1];
-            sa = nw4r::math::SinFIdx(40.743664f * a);
-        }
-        {
-            f32 a = ang[1];
-            ca = nw4r::math::CosFIdx(40.743664f * a);
-        }
-        {
-            f32 b = gGimmickPlayerRotY;
-            sb = nw4r::math::SinFIdx(40.743664f * b);
-        }
-        {
-            f32 b = gGimmickPlayerRotY;
-            cb = nw4r::math::CosFIdx(40.743664f * b);
-        }
+        f32 sa = nw4r::math::SinRad(ang[1]);
+        f32 ca = nw4r::math::CosRad(ang[1]);
+        f32 sb = nw4r::math::SinRad(gGimmickPlayerRotY);
+        f32 cb = nw4r::math::CosRad(gGimmickPlayerRotY);
         if (sa * sb + ca * cb <= 0.0f)
             return 0;
         if (sa * (gGimmickPlayerPos.x - point->x) +

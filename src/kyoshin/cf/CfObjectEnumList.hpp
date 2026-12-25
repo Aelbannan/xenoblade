@@ -116,6 +116,7 @@ public:
     void startEnumObjects(u32 type, u32 filter);
     void runEnumObjects(int flags, u32 options);
     void sortEntriesByDistance(ml::CVec3* spot);
+    void keepOrMark(sObjInfo* p, bool rejected, u32 mark, u32 flags);
     void rebuildByDistanceCone(ml::CVec3* spot, u32 flags, float range, float cone,
                                float angleOffset);
     void rebuildByDualCone(ml::CVec3* spot, u32 flags, float range, float cone,

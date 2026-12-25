@@ -41,7 +41,7 @@
  ],
  "tus": {
   "(whole tree)": {
-   "dup_tree": 8264
+   "dup_tree": 7311
   },
   "include/build_settings.h": {},
   "include/compat.h": {
@@ -530,9 +530,7 @@
   },
   "libs/monolib/src/coli/CColiProcBase.cpp": {},
   "libs/monolib/src/coli/CColiTriTree.cpp": {},
-  "libs/monolib/src/coli/CTaskColiManager.cpp": {
-   "dup_block": 24
-  },
+  "libs/monolib/src/coli/CTaskColiManager.cpp": {},
   "libs/monolib/src/coli/ColiLodXform.cpp": {
    "c_style_ptr_cast": 1
   },
@@ -1596,7 +1594,7 @@
   "src/kyoshin/CLoad.cpp": {},
   "src/kyoshin/CLoad.hpp": {},
   "src/kyoshin/CMainMenu.cpp": {
-   "dup_block": 28
+   "dup_block": 26
   },
   "src/kyoshin/CMainMenu.hpp": {},
   "src/kyoshin/CMapSel.cpp": {
@@ -1694,8 +1692,7 @@
   "src/kyoshin/CSelShopWin.cpp": {},
   "src/kyoshin/CSelShopWin.hpp": {},
   "src/kyoshin/CSimpleEveTalkWin.cpp": {
-   "c_style_ptr_cast": 2,
-   "dup_block": 30
+   "c_style_ptr_cast": 1
   },
   "src/kyoshin/CSimpleEveTalkWin.hpp": {},
   "src/kyoshin/CSkipTimer.cpp": {
@@ -1936,7 +1933,7 @@
   "src/kyoshin/cf/CVision.cpp": {
    "bare_case": 5,
    "c_style_ptr_cast": 1,
-   "dup_block": 42
+   "dup_block": 28
   },
   "src/kyoshin/cf/CVision.hpp": {
    "offset_name": 1
@@ -1986,12 +1983,11 @@
   },
   "src/kyoshin/cf/CfGameFlag.hpp": {},
   "src/kyoshin/cf/CfGameManager.cpp": {
-   "bare_case": 39,
-   "dup_block": 24
+   "bare_case": 39
   },
   "src/kyoshin/cf/CfGameManagerData.hpp": {},
   "src/kyoshin/cf/CfGimmick.cpp": {
-   "dup_block": 60
+   "dup_block": 24
   },
   "src/kyoshin/cf/CfGimmick.hpp": {},
   "src/kyoshin/cf/CfGimmickElv.cpp": {},
@@ -2005,7 +2001,6 @@
   "src/kyoshin/cf/CfGimmickLock.cpp": {},
   "src/kyoshin/cf/CfGimmickLock.hpp": {},
   "src/kyoshin/cf/CfGimmickObject.cpp": {
-   "dup_block": 50,
    "raw_mask": 1
   },
   "src/kyoshin/cf/CfGimmickObject.hpp": {},
@@ -2044,7 +2039,7 @@
    "void_ptr": 3
   },
   "src/kyoshin/cf/CfObjectEnumList.cpp": {
-   "dup_block": 56
+   "dup_block": 26
   },
   "src/kyoshin/cf/CfObjectEnumList.hpp": {},
   "src/kyoshin/cf/CfObjectManager.cpp": {
@@ -2139,7 +2134,6 @@
   "src/kyoshin/cf/CtrlMoveBase.cpp": {},
   "src/kyoshin/cf/CtrlMoveBase.hpp": {},
   "src/kyoshin/cf/CtrlMoveEne.cpp": {
-   "dup_block": 24,
    "raw_mask": 2
   },
   "src/kyoshin/cf/CtrlMoveEne.hpp": {},
@@ -2147,9 +2141,7 @@
   "src/kyoshin/cf/CtrlMoveNpc.hpp": {
    "offset_name": 1
   },
-  "src/kyoshin/cf/CtrlMovePC.cpp": {
-   "dup_block": 24
-  },
+  "src/kyoshin/cf/CtrlMovePC.cpp": {},
   "src/kyoshin/cf/CtrlMovePC.hpp": {},
   "src/kyoshin/cf/CtrlNpc.cpp": {},
   "src/kyoshin/cf/CtrlNpc.hpp": {},
@@ -2163,7 +2155,6 @@
   "src/kyoshin/cf/CtrlObjectParamSymbols.hpp": {},
   "src/kyoshin/cf/CtrlPad.cpp": {},
   "src/kyoshin/cf/CtrlPc.cpp": {
-   "dup_block": 36,
    "reinterpret_cast": 1
   },
   "src/kyoshin/cf/CtrlPc.hpp": {
@@ -2204,9 +2195,7 @@
    "void_ptr": 20
   },
   "src/kyoshin/cf/ResourceIndexTable.hpp": {},
-  "src/kyoshin/cf/chain/CChain.cpp": {
-   "dup_block": 26
-  },
+  "src/kyoshin/cf/chain/CChain.cpp": {},
   "src/kyoshin/cf/chain/CChain.hpp": {},
   "src/kyoshin/cf/chain/CChainActor.cpp": {},
   "src/kyoshin/cf/chain/CChainActor.hpp": {},
@@ -2278,9 +2267,7 @@
   "src/kyoshin/cf/object/CfObject.hpp": {},
   "src/kyoshin/cf/object/CfObjectActor.cpp": {},
   "src/kyoshin/cf/object/CfObjectActor.hpp": {},
-  "src/kyoshin/cf/object/CfObjectColl.cpp": {
-   "dup_block": 50
-  },
+  "src/kyoshin/cf/object/CfObjectColl.cpp": {},
   "src/kyoshin/cf/object/CfObjectColl.hpp": {},
   "src/kyoshin/cf/object/CfObjectEff.cpp": {},
   "src/kyoshin/cf/object/CfObjectEff.hpp": {},
@@ -2315,9 +2302,7 @@
   "src/kyoshin/cf/object/IObjectInfo.hpp": {},
   "src/kyoshin/cf/object/TBoxInfo.hpp": {},
   "src/kyoshin/cf/util/Flusher.hpp": {},
-  "src/kyoshin/cf/voice/CCharVoice.cpp": {
-   "dup_block": 41
-  },
+  "src/kyoshin/cf/voice/CCharVoice.cpp": {},
   "src/kyoshin/cf/voice/CCharVoice.hpp": {},
   "src/kyoshin/cf/voice/CCharVoiceMan.cpp": {
    "c_style_prim_ptr_cast": 4,
@@ -2380,7 +2365,7 @@
   "src/kyoshin/cfsys/CfObjectImplEne.hpp": {},
   "src/kyoshin/cfsys/CfObjectImplMove.cpp": {
    "bare_case": 7,
-   "dup_block": 64
+   "dup_block": 56
   },
   "src/kyoshin/cfsys/CfObjectImplMove.hpp": {},
   "src/kyoshin/cfsys/CfObjectImplNpc.cpp": {},
@@ -2397,7 +2382,6 @@
   "src/kyoshin/cfsys/CfObjectImplWalker.cpp": {},
   "src/kyoshin/cfsys/CfObjectImplWalker.hpp": {},
   "src/kyoshin/code_800A3B24.cpp": {
-   "dup_block": 26,
    "temp_name": 10
   },
   "src/kyoshin/code_800A3B24.hpp": {
@@ -2527,16 +2511,13 @@
   "src/kyoshin/menu/CBattleChainMenuState.cpp": {},
   "src/kyoshin/menu/CBattleChainMenuState.hpp": {},
   "src/kyoshin/menu/CMenuArtsSelect.cpp": {
-   "bare_case": 9,
-   "dup_block": 26
+   "bare_case": 9
   },
   "src/kyoshin/menu/CMenuArtsSelect.hpp": {
    "offset_name": 2
   },
   "src/kyoshin/menu/CMenuArtsSelectApi.hpp": {},
-  "src/kyoshin/menu/CMenuArtsSet.cpp": {
-   "dup_block": 32
-  },
+  "src/kyoshin/menu/CMenuArtsSet.cpp": {},
   "src/kyoshin/menu/CMenuArtsSet.hpp": {},
   "src/kyoshin/menu/CMenuBattleChain.cpp": {},
   "src/kyoshin/menu/CMenuBattleChain.hpp": {},
@@ -2545,8 +2526,7 @@
   },
   "src/kyoshin/menu/CMenuBattleCommu.hpp": {},
   "src/kyoshin/menu/CMenuBattleDamage.cpp": {
-   "bare_case": 9,
-   "dup_block": 24
+   "bare_case": 9
   },
   "src/kyoshin/menu/CMenuBattleDamage.hpp": {},
   "src/kyoshin/menu/CMenuBattleEnd.cpp": {},
@@ -2572,9 +2552,7 @@
   "src/kyoshin/menu/CMenuFade.hpp": {},
   "src/kyoshin/menu/CMenuGCItem.cpp": {},
   "src/kyoshin/menu/CMenuGCItem.hpp": {},
-  "src/kyoshin/menu/CMenuGameClear.cpp": {
-   "dup_block": 62
-  },
+  "src/kyoshin/menu/CMenuGameClear.cpp": {},
   "src/kyoshin/menu/CMenuGameClear.hpp": {},
   "src/kyoshin/menu/CMenuGetItem.cpp": {
    "dup_block": 56
@@ -2656,7 +2634,6 @@
   "src/kyoshin/menu/CMenuSkipTimer.cpp": {},
   "src/kyoshin/menu/CMenuSkipTimer.hpp": {},
   "src/kyoshin/menu/CMenuSymbolMark.cpp": {
-   "dup_block": 28,
    "reinterpret_cast": 1,
    "void_ptr": 2
   },
@@ -2744,7 +2721,6 @@
   "src/kyoshin/plugin/pluginPad.cpp": {},
   "src/kyoshin/plugin/pluginPad.hpp": {},
   "src/kyoshin/plugin/pluginSnd.cpp": {
-   "dup_block": 88,
    "raw_mask": 2
   },
   "src/kyoshin/plugin/pluginTime.cpp": {},
@@ -2793,7 +2769,6 @@
   },
   "src/kyoshin/realtimeevt/CREvtModelMap.hpp": {},
   "src/kyoshin/realtimeevt/CREvtModelObj.cpp": {
-   "dup_block": 70,
    "ptr_to_int_cast": 2,
    "raw_mask": 1,
    "reinterpret_cast": 8,
@@ -2807,9 +2782,7 @@
    "void_ptr": 3
   },
   "src/kyoshin/realtimeevt/CREvtModelPc.hpp": {},
-  "src/kyoshin/realtimeevt/CREvtMovie.cpp": {
-   "dup_block": 45
-  },
+  "src/kyoshin/realtimeevt/CREvtMovie.cpp": {},
   "src/kyoshin/realtimeevt/CREvtMovie.hpp": {},
   "src/kyoshin/realtimeevt/CREvtObj.cpp": {
    "void_ptr": 2

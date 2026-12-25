@@ -125,6 +125,8 @@ public:
     void setupEvent(const ml::CVec3* a, const ml::CVec3* b, f32 radius);
     void setupTown(const ml::CVec3* a, const ml::CVec3* b, f32 radius);
     void setupAttr(const ml::CVec3* a, const ml::CVec3* b, f32 radius);
+    void setCylinder(const ml::CVec3* a, const ml::CVec3* b, float radius); // name-guess
+    void setBoxSize(ml::CVec3 size); // name-guess
     void setupWarp(const ml::CVec3* a, const ml::CVec3* b,
                          u32 effectOut, u32 soundOut, u32 effectIn, u32 soundIn, f32 radius);
     void setJumpPos(const ml::CVec3* a, const ml::CVec3* b, f32 radius, f32 yaw);

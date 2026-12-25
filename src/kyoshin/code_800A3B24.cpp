@@ -299,6 +299,15 @@ static inline bool sphereOverlap(const ml::CVec3* a, const ml::CVec3* b, float r
     return nw4r::math::VEC3Dot(d, d) <= r * r;
 }
 
+// name-guess: offset from point to the edge of the circle in this direction, at the height of the object.
+static inline void setPushOffset(cf::CfObject* obj, const ml::CVec3& point, ml::CVec3& dir, float radius, ml::CVec3& d) {
+    dir.normalizeSub();
+    float dist = 0.25f + radius;
+    d.x = dir.x * dist;
+    d.z = dir.z * dist;
+    d.y = obj->getPosVector()->y - point.y;
+}
+
 int pushOutCircleXZ(cf::CfObject* obj, const ml::CVec3& point, float radius, ml::CVec3* out) {
     // Whether point is within the object's radius (centre raised by 1), on the XZ plane. When
     // it is and out is given, out is the point pushed out to the boundary.
@@ -316,11 +325,7 @@ int pushOutCircleXZ(cf::CfObject* obj, const ml::CVec3& point, float radius, ml:
             dir.y = 0.0f;
             if (dir.isZero()) return 1;
         }
-        dir.normalizeSub();
-        float dist = 0.25f + radius;
-        d.x = dir.x * dist;
-        d.z = dir.z * dist;
-        d.y = obj->getPosVector()->y - point.y;
+        setPushOffset(obj, point, dir, radius, d);
         *out = d + point;
     }
     return cond;
@@ -366,11 +371,7 @@ int pushOutSphere(cf::CfObject* obj, const ml::CVec3& point, float radius, ml::C
             dir = back - point;
             if (dir.isZero()) return 1;
         }
-        dir.normalizeSub();
-        float dist = 0.25f + radius;
-        d.x = dir.x * dist;
-        d.z = dir.z * dist;
-        d.y = obj->getPosVector()->y - point.y;
+        setPushOffset(obj, point, dir, radius, d);
         *out = d + point;
     }
     return cond;
@@ -398,11 +399,7 @@ int pushOutCylinder(cf::CfObject* obj, const ml::CVec3& point, ml::CVec3* out, f
                 dir.y = 0.0f;
                 if (dir.isZero()) return 1;
             }
-            dir.normalizeSub();
-            float dist = 0.25f + radius;
-            d.x = dir.x * dist;
-            d.z = dir.z * dist;
-            d.y = obj->getPosVector()->y - point.y;
+            setPushOffset(obj, point, dir, radius, d);
         }
         *out = d + point;
     }

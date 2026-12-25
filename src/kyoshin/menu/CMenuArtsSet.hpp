@@ -24,6 +24,10 @@ public:
     static u32 isCreated();
 
     void handleInput();
+    void switchToPrevPc();
+    void switchToNextPc();
+    void cancel();
+    void leaveMainMenu();
     static CMenuArtsSet* sInstance;
 
     CScn* mScene;           // 0x5C

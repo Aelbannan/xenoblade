@@ -28,6 +28,16 @@ static inline const char* getOptString(VMThread* pThread, int& idx, const char* 
     return value;
 }
 
+// name-guess: a number with 12 bits of fraction, still to be divided by 4096.
+static inline float getOptFixed(VMThread* pThread, int& idx, float def) {
+    if (vmArgOmitChk(pThread, idx)) {
+        idx++;
+        return def;
+    }
+    VMArg* arg = vmArgPtrGet(pThread, idx++);
+    return (float)vmArgFixedGet(idx, arg);
+}
+
 // name-guess: argument `n`, or the default when the script leaves it out.
 static inline int getIntArg(VMThread* pThread, int n, int def) {
     int value;

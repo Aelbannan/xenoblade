@@ -163,6 +163,9 @@ public:
     int waitNext();
     int runStep1And2();
     int runStep3();
+    void changeStep();
+    void forbidSaveInStep();
+    int isInsideClose(const ml::CVec3* pos);
     int runStep4();
     int runStep5();
     int runNext();

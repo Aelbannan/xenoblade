@@ -64,22 +64,8 @@ int CfCollSphereImpl::pushOut(CfObjectColl* coll, CfObject* obj, ml::CVec3* out,
 // Debug box: turned by mBoxYaw, at the object's position, coloured by the area type.
 void CfCollAABBImpl::drawDebug(CfObjectColl* coll) {
     float angle = coll->mBoxYaw;
-    float sinVal = nw4r::math::SinRad(angle);
-    float cosVal = nw4r::math::CosRad(angle);
-
     ml::CMat34 mat;
-    mat.m[0][0] = cosVal;
-    mat.m[0][1] = 0.0f;
-    mat.m[0][2] = sinVal;
-    mat.m[0][3] = 0.0f;
-    mat.m[1][0] = 0.0f;
-    mat.m[1][1] = 1.0f;
-    mat.m[1][2] = 0.0f;
-    mat.m[1][3] = 0.0f;
-    mat.m[2][0] = -sinVal;
-    mat.m[2][1] = 0.0f;
-    mat.m[2][2] = cosVal;
-    mat.m[2][3] = 0.0f;
+    mat.setRotY(angle);
 
     mat.replaceTranslation(*coll->getPosVector());
 
@@ -336,14 +322,29 @@ void CfObjectColl::warpToGround(const ml::CVec3* vec, float amount) {
 
 } // namespace cf
 
+// Upright cylinder from `a` to `b`.
+inline void cf::CfObjectColl::setCylinder(const ml::CVec3* a, const ml::CVec3* b, float radius) { // name-guess
+    setPos(a);
+    mSegStart = *a;
+    mSegEnd = *b;
+    mRadius = radius;
+    mShape = SHAPE_CYLINDER;
+}
+
+// Box of the size `size` that stands on the ground.
+inline void cf::CfObjectColl::setBoxSize(ml::CVec3 size) { // name-guess
+    mBoxMin.x = -size.x;
+    mBoxMin.y = 0.0f;
+    mBoxMin.z = -size.z;
+    mBoxMax.x = size.x;
+    mBoxMax.y = size.y;
+    mBoxMax.z = size.z;
+}
+
 // Warp point (script command) with the sounds and effects of leaving and arriving.
 void cf::CfObjectColl::setupWarp(const ml::CVec3* a, const ml::CVec3* b,
                    u32 effectOut, u32 soundOut, u32 effectIn, u32 soundIn, float radius) {
-    this->setPos(a);
-    this->mSegStart = *a;
-    this->mSegEnd = *b;
-    this->mRadius = radius;
-    this->mShape = SHAPE_CYLINDER;
+    setCylinder(a, b, radius);
     this->mAreaType = AREA_WARP;
     this->mSoundOut = soundOut;
     this->mEffectOut = effectOut;
@@ -389,23 +390,8 @@ void cf::CfObjectColl::setupMapJumpBox(ml::CVec3* a, const ml::CVec3* ext,
     this->mBoxMax.y = ext->y;
     this->mBoxMax.z = ext->z;
     this->mBoxYaw = 0.0f;
-    f32 s = nw4r::math::SinRad(angle);
-    f32 c = nw4r::math::CosRad(angle);
-    mat.m[0][0] = c;
-    mat.m[0][1] = 0.0f;
-    mat.m[0][2] = s;
-    mat.m[0][3] = 0.0f;
-    mat.m[1][0] = 0.0f;
-    mat.m[1][1] = 1.0f;
-    mat.m[1][2] = 0.0f;
-    mat.m[1][3] = 0.0f;
-    mat.m[2][0] = -s;
-    mat.m[2][1] = 0.0f;
-    mat.m[2][2] = c;
-    mat.m[2][3] = 0.0f;
-    mat.m[0][3] = a->x;
-    mat.m[1][3] = a->y;
-    mat.m[2][3] = a->z;
+    mat.setRotY(angle);
+    mat.replaceTranslation(*a);
     PSMTXInverse(mat.mtx, mat.mtx);
     this->mShape = SHAPE_BOX;
     this->mAreaType = AREA_MAP_JUMP;
@@ -432,41 +418,25 @@ ml::CVec3 cf::CfObjectColl::getCenterPos() {
 
 // Area that loads another map ahead of time.
 void cf::CfObjectColl::setupMapPreload(const ml::CVec3* a, const ml::CVec3* b, float val) {
-    this->setPos(a);
-    this->mSegStart = *a;
-    this->mSegEnd = *b;
-    this->mRadius = val;
-    this->mShape = SHAPE_CYLINDER;
+    setCylinder(a, b, val);
     this->mAreaType = AREA_MAP_PRELOAD;
 }
 
 // Area that starts an event.
 void cf::CfObjectColl::setupEvent(const ml::CVec3* a, const ml::CVec3* b, float val) {
-    this->setPos(a);
-    this->mSegStart = *a;
-    this->mSegEnd = *b;
-    this->mRadius = val;
-    this->mShape = SHAPE_CYLINDER;
+    setCylinder(a, b, val);
     this->mAreaType = AREA_EVENT;
 }
 
 // Area of a town.
 void cf::CfObjectColl::setupTown(const ml::CVec3* a, const ml::CVec3* b, float val) {
-    this->setPos(a);
-    this->mSegStart = *a;
-    this->mSegEnd = *b;
-    this->mRadius = val;
-    this->mShape = SHAPE_CYLINDER;
+    setCylinder(a, b, val);
     this->mAreaType = AREA_TOWN;
 }
 
 // Area with an attribute (see setAttrId).
 void cf::CfObjectColl::setupAttr(const ml::CVec3* a, const ml::CVec3* b, float val) {
-    this->setPos(a);
-    this->mSegStart = *a;
-    this->mSegEnd = *b;
-    this->mRadius = val;
-    this->mShape = SHAPE_CYLINDER;
+    setCylinder(a, b, val);
     this->mAreaType = AREA_ATTR;
 }
 
@@ -474,34 +444,10 @@ void cf::CfObjectColl::setupAttr(const ml::CVec3* a, const ml::CVec3* b, float v
 void cf::CfObjectColl::setupAttrBox(ml::CVec3* pos, const ml::CVec3* ext, float angle) {
     this->setPos(pos);
     ml::CMat34& mat = this->mBoxMtx;
-    ml::CVec3 e;
-    e.x = ext->x;
-    e.y = ext->y;
-    e.z = ext->z;
-    this->mBoxMin.x = -e.x;
-    this->mBoxMin.y = 0.0f;
-    this->mBoxMin.z = -e.z;
-    this->mBoxMax.x = e.x;
-    this->mBoxMax.y = e.y;
-    this->mBoxMax.z = e.z;
+    setBoxSize(*ext);
     this->mBoxYaw = angle;
-    f32 s = nw4r::math::SinRad(angle);
-    f32 c = nw4r::math::CosRad(angle);
-    mat.m[0][0] = c;
-    mat.m[0][1] = 0.0f;
-    mat.m[0][2] = s;
-    mat.m[0][3] = 0.0f;
-    mat.m[1][0] = 0.0f;
-    mat.m[1][1] = 1.0f;
-    mat.m[1][2] = 0.0f;
-    mat.m[1][3] = 0.0f;
-    mat.m[2][0] = -s;
-    mat.m[2][1] = 0.0f;
-    mat.m[2][2] = c;
-    mat.m[2][3] = 0.0f;
-    mat.m[0][3] = pos->x;
-    mat.m[1][3] = pos->y;
-    mat.m[2][3] = pos->z;
+    mat.setRotY(angle);
+    mat.replaceTranslation(*pos);
     PSMTXInverse(mat.mtx, mat.mtx);
     this->mShape = SHAPE_BOX;
     this->mAreaType = AREA_ATTR;
@@ -510,11 +456,7 @@ void cf::CfObjectColl::setupAttrBox(ml::CVec3* pos, const ml::CVec3* ext, float 
 // Area of a landmark or a location.
 void cf::CfObjectColl::setupLandmark(const ml::CVec3* a, const ml::CVec3* b, float val) {
     mHitTimer = 0.0f;
-    setPos(a);
-    mSegStart = *a;
-    mSegEnd = *b;
-    mRadius = val;
-    mShape = SHAPE_CYLINDER;
+    setCylinder(a, b, val);
     mAreaType = AREA_LANDMARK;
 }
 
@@ -522,35 +464,11 @@ void cf::CfObjectColl::setupLandmark(const ml::CVec3* a, const ml::CVec3* b, flo
 void cf::CfObjectColl::setupLandmarkBox(ml::CVec3* pos, const ml::CVec3* ext, float angle) {
     setPos(pos);
     ml::CMat34& mat = mBoxMtx;
-    ml::CVec3 e;
-    e.x = ext->x;
-    e.y = ext->y;
-    e.z = ext->z;
-    mBoxMin.x = -e.x;
-    mBoxMin.y = 0.0f;
-    mBoxMin.z = -e.z;
-    mBoxMax.x = e.x;
-    mBoxMax.y = e.y;
-    mBoxMax.z = e.z;
+    setBoxSize(*ext);
     mBoxYaw = angle;
     mHitTimer = 0.0f;
-    f32 s = nw4r::math::SinRad(angle);
-    f32 c = nw4r::math::CosRad(angle);
-    mat.m[0][0] = c;
-    mat.m[0][1] = 0.0f;
-    mat.m[0][2] = s;
-    mat.m[0][3] = 0.0f;
-    mat.m[1][0] = 0.0f;
-    mat.m[1][1] = 1.0f;
-    mat.m[1][2] = 0.0f;
-    mat.m[1][3] = 0.0f;
-    mat.m[2][0] = -s;
-    mat.m[2][1] = 0.0f;
-    mat.m[2][2] = c;
-    mat.m[2][3] = 0.0f;
-    mat.m[0][3] = pos->x;
-    mat.m[1][3] = pos->y;
-    mat.m[2][3] = pos->z;
+    mat.setRotY(angle);
+    mat.replaceTranslation(*pos);
     PSMTXInverse(mat.mtx, mat.mtx);
     mShape = SHAPE_BOX;
     mAreaType = AREA_LANDMARK;

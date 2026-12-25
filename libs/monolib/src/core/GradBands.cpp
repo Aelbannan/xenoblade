@@ -146,32 +146,20 @@ void emitGradQuad(int texMap, CDrawCtx* drawCtx, const ml::CVec3* pos, const ml:
     uvMax.x = repeat->x;
     uvMax.y = repeat->y;
 
-    Mtx mtxId;
-    PSMTXIdentity(mtxId);
-    GXLoadPosMtxImm(mtxId, GX_PNMTX0);
-    GXSetCurrentMtx(GX_PNMTX0);
+    loadIdentityMtx();
     GXInitTexObjFilter(&drawCtx->mTexBuf->mTexObj, GX_LINEAR, GX_LINEAR);
     GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_CLEAR);
     GXLoadTexObj(&drawCtx->mTexBuf->mTexObj, (GXTexMapID)texMap);
 
     if (!isTexMapSet(boundFlag)) {
-        GXSetNumTexGens(1);
-        GXSetNumTevStages(1);
-        GXLoadTexMtxImm(getTexMtx(mode, repeat)->mtx, GX_TEXMTX0, GX_MTX_2x4);
-        GXSetTexCoordGen(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, GX_TEXMTX0);
+        setTexGen1(mode, repeat);
         GXSetNumChans(1);
         GXSetChanCtrl(GX_COLOR0A0, GX_DISABLE, GX_SRC_VTX, GX_SRC_REG, GX_LIGHT_NULL, GX_DF_NONE, GX_AF_NONE);
         GXSetChanMatColor(GX_COLOR0A0, col);
         GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, (GXTexMapID)texMap, GX_COLOR0A0);
         GXSetTevOp(GX_TEVSTAGE0, GX_MODULATE);
 
-        GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_POS, GX_POS_XYZ, GX_F32, 0);
-        GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_CLR0, GX_CLR_RGBA, GX_RGBA8, 0);
-        GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_TEX0, GX_TEX_ST, GX_F32, 0);
-        GXSetVtxDesc(GX_VA_POS, GX_DIRECT);
-        GXSetVtxDesc(GX_VA_CLR0, GX_NONE);
-        GXSetVtxDesc(GX_VA_TEX0, GX_DIRECT);
-        GXSetVtxDesc(GX_VA_TEX1, GX_NONE);
+        setVertexFormat1(GX_NONE);
 
         GXBegin(GX_TRIANGLEFAN, GX_VTXFMT0, 4);
         GXPosition3f32(left, top, z);
@@ -191,14 +179,7 @@ void emitGradQuad(int texMap, CDrawCtx* drawCtx, const ml::CVec3* pos, const ml:
         GXSetTevOp(GX_TEVSTAGE0, GX_MODULATE);
         setTevStage2(boundFlag);
 
-        GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_POS, GX_POS_XYZ, GX_F32, 0);
-        GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_CLR0, GX_CLR_RGBA, GX_RGBA8, 0);
-        GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_TEX0, GX_TEX_ST, GX_F32, 0);
-        GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_TEX1, GX_TEX_ST, GX_F32, 0);
-        GXSetVtxDesc(GX_VA_POS, GX_DIRECT);
-        GXSetVtxDesc(GX_VA_CLR0, GX_NONE);
-        GXSetVtxDesc(GX_VA_TEX0, GX_DIRECT);
-        GXSetVtxDesc(GX_VA_TEX1, GX_DIRECT);
+        setVertexFormat2(GX_NONE);
 
         GXBegin(GX_TRIANGLEFAN, GX_VTXFMT0, 4);
         GXPosition3f32(left, top, z);

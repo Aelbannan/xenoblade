@@ -1262,6 +1262,11 @@ int cf::CfGimmickObject::waitStep3() {
     }
     return 0;
 }
+
+// Whether the point is inside the area that closes the gimmick.
+inline int cf::CfGimmickObject::isInsideClose(const ml::CVec3* pos) { // name-guess
+    return gGimmickCheckers[mClCollider.kind](&mClCollider, pos, &mPos);
+}
 // Step 4: until nobody is in the collider any more, or the enemies of s3gimENID are dealt with.
 int cf::CfGimmickObject::waitStep4() {
     if (isPcLocked() != 0)
@@ -1279,14 +1284,12 @@ int cf::CfGimmickObject::waitStep4() {
         }
     } else if (mode != 0 && mClCollider.kind != 0) {
         if (mode & RECT_TOUCH) {
-            if (gGimmickCheckers[mClCollider.kind](&mClCollider, &gGimmickPlayerPos,
-                                                     &mPos) != 0)
+            if (isInsideClose(&gGimmickPlayerPos))
                 result = 0;
         } else if (mode & (RECT_ENEMIES | RECT_ENEMIES_AND_PARTY)) {
             reslist<cf::CfObject*>* list = getEneObjList();
             for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
-                if (gGimmickCheckers[mClCollider.kind](&mClCollider, (*it)->getPosVector(),
-                                                         &mPos) != 0) {
+                if (isInsideClose((*it)->getPosVector())) {
                     result = 0;
                     break;
                 }
@@ -1295,15 +1298,13 @@ int cf::CfGimmickObject::waitStep4() {
                 if (mRectype & RECT_LEADER) {
                     cf::CfObjectMove* pc = cf::CfGameManager::getPlayer(0);
                     if (pc != nullptr &&
-                        gGimmickCheckers[mClCollider.kind](&mClCollider, pc->getPosVector(),
-                                                             &mPos) != 0)
+                        isInsideClose(pc->getPosVector()))
                         result = 0;
                 } else {
                     for (int i = 0; i < 3; i++) {
                         cf::CfObjectMove* pc = cf::CfGameManager::getPlayer(i);
                         if (pc != nullptr &&
-                            gGimmickCheckers[mClCollider.kind](&mClCollider, pc->getPosVector(),
-                                                                 &mPos) != 0) {
+                            isInsideClose(pc->getPosVector())) {
                             result = 0;
                             break;
                         }
@@ -1313,8 +1314,7 @@ int cf::CfGimmickObject::waitStep4() {
         } else if (gGimmickPartyFlags & GIMMICK_PARTY_EVENT) {
             reslist<cf::CfObject*>* list = getNpcObjList();
             for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
-                if (gGimmickCheckers[mClCollider.kind](&mClCollider, (*it)->getPosVector(),
-                                                         &mPos) != 0) {
+                if (isInsideClose((*it)->getPosVector())) {
                     result = 0;
                     break;
                 }
@@ -1322,15 +1322,13 @@ int cf::CfGimmickObject::waitStep4() {
         } else if (mode & RECT_LEADER) {
             cf::CfObjectMove* pc = cf::CfGameManager::getPlayer(0);
             if (pc != nullptr &&
-                gGimmickCheckers[mClCollider.kind](&mClCollider, pc->getPosVector(),
-                                                     &mPos) != 0)
+                isInsideClose(pc->getPosVector()))
                 result = 0;
         } else {
             for (int i = 0; i < 3; i++) {
                 cf::CfObjectMove* pc = cf::CfGameManager::getPlayer(i);
                 if (pc != nullptr &&
-                    gGimmickCheckers[mClCollider.kind](&mClCollider, pc->getPosVector(),
-                                                         &mPos) != 0) {
+                    isInsideClose(pc->getPosVector())) {
                     result = 0;
                     break;
                 }
@@ -1443,9 +1441,8 @@ int cf::CfGimmickObject::waitNext() {
     return 1;
 }
 
-// Runs step 1 or 2. State flag 0x08000000 sends the gimmick one step back.
-int cf::CfGimmickObject::runStep1And2() {
-    applyStep();
+// Goes on to the next step, or back when FLAG_STEP_BACK asks for it.
+inline void cf::CfGimmickObject::changeStep() { // name-guess
     if (isFlag(FLAG_STEP_BACK)) {
         clrFlag(FLAG_STEP_BACK);
         mStep--;
@@ -1456,6 +1453,19 @@ int cf::CfGimmickObject::runStep1And2() {
         if (mStep > STEP_FINISHED)
             mStep = STEP_FINISHED;
     }
+}
+
+// No saving while a step waits.
+inline void cf::CfGimmickObject::forbidSaveInStep() { // name-guess
+    u32 flags = mStateFlags;
+    if ((flags & FLAG_FORBIDS_SAVE) && !(flags & FLAG_STEP_BACK) && (flags & FLAG_TIMER_ALL) != 0)
+        CfGimmick::forbidSave();
+}
+
+// Runs step 1 or 2. State flag 0x08000000 sends the gimmick one step back.
+int cf::CfGimmickObject::runStep1And2() {
+    applyStep();
+    changeStep();
     clrFlag(FLAG_STEP_READY);
     return 1;
 }
@@ -1477,19 +1487,8 @@ int cf::CfGimmickObject::runStep3() {
         setWeatherArea(1, 1);
         setFlag(FLAG_SE_WAITING | FLAG_ENV_SE_WAITING);
     }
-    u32 flags = mStateFlags;
-    if ((flags & FLAG_FORBIDS_SAVE) && !(flags & FLAG_STEP_BACK) && (flags & FLAG_TIMER_ALL) != 0)
-        CfGimmick::forbidSave();
-    if (isFlag(FLAG_STEP_BACK)) {
-        clrFlag(FLAG_STEP_BACK);
-        mStep--;
-        if (mStep < 0)
-            mStep = STEP_1;
-    } else {
-        mStep++;
-        if (mStep > STEP_FINISHED)
-            mStep = STEP_FINISHED;
-    }
+    forbidSaveInStep();
+    changeStep();
     clrFlag(FLAG_STEP_READY);
     return 1;
 }
@@ -1530,19 +1529,8 @@ int cf::CfGimmickObject::runStep4() {
             gGimmickEnvSound = 0;
         }
     }
-    u32 flags = mStateFlags;
-    if ((flags & FLAG_FORBIDS_SAVE) && !(flags & FLAG_STEP_BACK) && (flags & FLAG_TIMER_ALL) != 0)
-        CfGimmick::forbidSave();
-    if (isFlag(FLAG_STEP_BACK)) {
-        clrFlag(FLAG_STEP_BACK);
-        mStep--;
-        if (mStep < 0)
-            mStep = STEP_1;
-    } else {
-        mStep++;
-        if (mStep > STEP_FINISHED)
-            mStep = STEP_FINISHED;
-    }
+    forbidSaveInStep();
+    changeStep();
     clrFlag(FLAG_STEP4_WAITS | FLAG_STEP_READY | FLAG_ENEMIES_CALLED);
     return 1;
 }

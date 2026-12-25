@@ -598,6 +598,30 @@ struct CAIActionSlot {
         REASON_TALENT_ARTS_FORBIDDEN = 15
     };
 
+    // name-guess. Asks for the action `type`, with its usual target unless the flags say that it has one.
+    void setAction(u8 type, s16 artsSlot, u16 flags) {
+        entry.mType = type;
+        mArtsSlot = artsSlot;
+        mDelay = 0.0f;
+        entry.flags = flags;
+        if (!(flags & CAIActionEntry::AI_ACTION_FLAG_HAS_TARGET)) {
+            entry.mTarget = CAIActionEntry::AI_ACTION_TARGET_DEFAULT;
+        } else {
+            entry.mTarget = CAIActionEntry::AI_ACTION_TARGET_PASSTHROUGH;
+        }
+    }
+
+    // name-guess. Asks for the action `type` on the object `targetId`.
+    void setActionOn(u32 targetId, u8 type, s16 artsSlot, u16 flags, f32 delay) {
+        mTargetId = targetId;
+        entry.mType = type;
+        entry.mRate = 100;
+        mArtsSlot = artsSlot;
+        mDelay = delay;
+        entry.flags = flags;
+        entry.mTarget = CAIActionEntry::AI_ACTION_TARGET_PASSTHROUGH;
+    }
+
     u32 mTargetId;            // 0x00
     CAIActionEntry entry; // 0x04 .. 0x11
     s16 mArtsSlot;            // 0x12

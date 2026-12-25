@@ -62,6 +62,8 @@ public:
     void rebuildIdsA();
     void rebuildIdsB();
     void addTouchMark();
+    void addStoryNpcMark(u16 marker);
+    void addStoryMark(cf::CfObject* object, bool raised);
     void refresh();
     void addPointMarks();
     void addMarkerRowMarks();

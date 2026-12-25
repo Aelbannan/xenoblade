@@ -2,6 +2,7 @@
 
 #include <types.h>
 #include <cstring>
+#include "monolib/util/FixStr.hpp"
 #include "kyoshin/realtimeevt/CREvtMovie.hpp"
 #include "kyoshin/cf/EvtSeqApi.hpp"
 #include "kyoshin/cf/CTaskREvent.hpp"
@@ -14,7 +15,7 @@ namespace cf {
 CREvtMovie::CREvtMovie(CREvtMovieScript* scriptData) : CREvtObj(4) {
     mScriptData = scriptData;
     mFlag18 = 0;
-    mStartedPaused = 0;
+    mPlaying = 0;
 }
 
 CREvtMovie::~CREvtMovie() {
@@ -30,6 +31,14 @@ void CREvtMovie::releasePrevAnim() {
 
 } // namespace cf
 
+// Starts "/ev/realtime/<name>.sfd", or only loads it when it begins paused.
+void cf::CREvtMovie::playMovie(bool paused) {
+    ml::FixStr<32> path = "/ev/realtime/";
+    path += mScriptData->mScriptName;
+    path += ".sfd";
+    CTaskREvent::startMovie(path, paused, CTaskREvtSequence::moviesUseMem2());
+}
+
 // CREvtMovie::startPlayback: Build SFD path and start playback
 // If scriptData->counter == currentTick and not already playing,
 // builds "/ev/realtime/" + scriptName + ".sfd" and starts playback
@@ -39,25 +48,8 @@ void cf::CREvtMovie::startPlayback() {
     // Check if already playing or finished
     if (CTaskREvent::hasMoviePlayer() != 0) return;
 
-    // Build file path on stack: "/ev/realtime/" + scriptName + ".sfd". Built with ml::FixStr the code changes.
-    const char* name;
-    const char* dir = "/ev/realtime/";
-    CREvtMoviePathBuf buf;
-    buf.mLength = std::strlen(dir);
-    std::strcpy(buf.mPath, dir);
-
-    name = this->mScriptData->mScriptName;
-    u32 sLen = std::strlen(name);
-    std::strcat(buf.mPath, name);
-    buf.mLength += sLen;
-
-    name = ".sfd";
-    u32 eLen = std::strlen(name);
-    std::strcat(buf.mPath, name);
-    buf.mLength += eLen;
-
-    CTaskREvent::startMovie(buf.mPath, 1, CTaskREvtSequence::moviesUseMem2());
-    this->mStartedPaused = 0;
+    playMovie(true);
+    this->mPlaying = 0;
 }
 
 // CREvtMovie::updateFrame: Build SFD path and start playback (with timing checks)
@@ -80,25 +72,8 @@ void cf::CREvtMovie::updateFrame() {
     // Double-check not playing
     if (CTaskREvent::hasMoviePlayer() != 0) return;
 
-    // Build file path on stack: "/ev/realtime/" + scriptName + ".sfd"
-    const char* name;
-    const char* dir = "/ev/realtime/";
-    CREvtMoviePathBuf buf;
-    buf.mLength = std::strlen(dir);
-    std::strcpy(buf.mPath, dir);
-
-    name = this->mScriptData->mScriptName;
-    u32 sLen = std::strlen(name);
-    std::strcat(buf.mPath, name);
-    buf.mLength += sLen;
-
-    name = ".sfd";
-    u32 eLen = std::strlen(name);
-    std::strcat(buf.mPath, name);
-    buf.mLength += eLen;
-
-    CTaskREvent::startMovie(buf.mPath, 1, CTaskREvtSequence::moviesUseMem2());
-    this->mStartedPaused = 0;
+    playMovie(true);
+    this->mPlaying = 0;
 }
 
 // CREvtMovie::togglePlayback: Build SFD path and start/stop playback
@@ -112,27 +87,10 @@ void cf::CREvtMovie::togglePlayback() {
     }
     // Otherwise if not finished, start playback
     else if (CTaskREvent::hasMoviePlayer() == 0) {
-        // Build file path on stack: "/ev/realtime/" + scriptName + ".sfd"
-        const char* name;
-        const char* dir = "/ev/realtime/";
-        CREvtMoviePathBuf buf;
-        buf.mLength = std::strlen(dir);
-        std::strcpy(buf.mPath, dir);
-
-        name = this->mScriptData->mScriptName;
-        u32 sLen = std::strlen(name);
-        std::strcat(buf.mPath, name);
-        buf.mLength += sLen;
-
-        name = ".sfd";
-        u32 eLen = std::strlen(name);
-        std::strcat(buf.mPath, name);
-        buf.mLength += eLen;
-
-        CTaskREvent::startMovie(buf.mPath, 0, CTaskREvtSequence::moviesUseMem2());
-        this->mStartedPaused = 1;
+        playMovie(false);
+        this->mPlaying = 1;
     }
-    this->mStartedPaused = 1;
+    this->mPlaying = 1;
 }
 
 void cf::CREvtMovie::start() {}

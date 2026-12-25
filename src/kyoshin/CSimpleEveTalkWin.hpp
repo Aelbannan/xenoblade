@@ -31,6 +31,13 @@ public:
     static CSimpleEveTalkWin* create(CProcess* parent, CScn* scene, u32 text, const char* msgSrc, u8 flag);
     void setReuseText(u32 textId, wchar_t* msgBuf);
     void advancePage();
+    void createWindow();
+    void setButtonPicture();
+    void openText();
+    void destroyWindow();
+    void startCursorIn();
+    void showName(const char* name);
+    void clearName();
 
     CLayoutRegion mMemRegion;       // 0x74 layout-build region
     CScn* mScene;                       // 0x84 owning scene

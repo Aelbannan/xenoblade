@@ -403,10 +403,7 @@ void CTalkWindow::update() {
 
     ml::CVec3 windowPos;
     CamMan_ProjectToScreen(&windowPos, mScene->findCamera(-1), speakerPos);
-    windowPos.x -= 320.0f;
-    windowPos.y -= 224.0f;
-    windowPos.y *= -1.0f;
-    windowPos.z = 0.0f;
+    screenToLayoutPos(windowPos);
     speakerPos = windowPos;
 
     nw4r::lyt::Pane* page = mLayout->GetRootPane()->FindPaneByName(TalkWinPagePaneName[mPageIndex], 1);

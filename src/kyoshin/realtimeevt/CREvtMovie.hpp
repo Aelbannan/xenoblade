@@ -14,14 +14,6 @@ struct CREvtMovieScript : CREvtRecord {
     /* 0x0C */ char mScriptName[1];        // script name (flexible array)
 };
 
-// Path-building buffer used by CREvtMovie playback functions.
-// Holds the concatenated SFD path in mPath and tracks its length in mLength;
-// the struct is passed to opaque playback routines, so mLength stores are kept.
-struct CREvtMoviePathBuf {
-    /* 0x00 */ char mPath[0x20];
-    /* 0x20 */ u32 mLength;
-};
-
 namespace cf {
 
 // A movie in a realtime event.
@@ -33,12 +25,13 @@ public:
     virtual void releasePrevAnim();  // stop playback one tick before the trigger
     virtual void updateFrame();  // preload the SFD ahead of its trigger tick
 
+    void playMovie(bool paused);  // name-guess
     void startPlayback();   // start the SFD on its trigger tick
     void togglePlayback();  // resume a paused SFD, else start it
 
     /* 0x14 */ CREvtMovieScript* mScriptData;
     /* 0x18 */ u8 mFlag18;         // only cleared
-    /* 0x19 */ u8 mStartedPaused;  // name-guess
+    /* 0x19 */ u8 mPlaying;  // name-guess: runs, not only loaded and paused
 };
 
 } // namespace cf

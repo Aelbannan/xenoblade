@@ -2658,28 +2658,12 @@ void cf::CtrlMoveEne::rateRun50Wait900(s32* out1, f32* out2) {
 // Walks; in 20 percent of the cases waits shorter and plays an idle animation.
 void cf::CtrlMoveEne::rateWalkPlayAnim20(s32* out1, f32* out2) {
     if (ml::math::mtRand(100) >= 0x50) {
-        f32 div = *this->mCtrl->mMoveObj->getRunSpeed();
-        f32 result;
-        if (div) {
-            cf::CfObjectMove* sub = this->mCtrl->mMoveObj;
-            f32 denom = *sub->getRunSpeed();
-            result = *sub->getWalkSpeed() / denom;
-        } else {
-            result = 0.0f;
-        }
+        f32 result = getMoveRate();
         *out2 = result;
         *out1 = 0x3C;
         this->mStateFlags |= STATE_IDLE_WANTED;
     } else {
-        f32 div = *this->mCtrl->mMoveObj->getRunSpeed();
-        f32 result;
-        if (div) {
-            cf::CfObjectMove* sub = this->mCtrl->mMoveObj;
-            f32 denom = *sub->getRunSpeed();
-            result = *sub->getWalkSpeed() / denom;
-        } else {
-            result = 0.0f;
-        }
+        f32 result = getMoveRate();
         *out2 = result;
         *out1 = 0x12C;
     }
@@ -2689,15 +2673,7 @@ void cf::CtrlMoveEne::rateWalkPlayAnim20(s32* out1, f32* out2) {
 void cf::CtrlMoveEne::rateRun30PlayAnim10(s32* out1, f32* out2) {
     int r = ml::math::mtRand(100);
     if (r >= 0x5A) {
-        f32 div = *this->mCtrl->mMoveObj->getRunSpeed();
-        f32 result;
-        if (div) {
-            cf::CfObjectMove* sub = this->mCtrl->mMoveObj;
-            f32 denom = *sub->getRunSpeed();
-            result = *sub->getWalkSpeed() / denom;
-        } else {
-            result = 0.0f;
-        }
+        f32 result = getMoveRate();
         *out2 = result;
         *out1 = 0x3C;
         this->mStateFlags |= STATE_IDLE_WANTED;
@@ -2705,15 +2681,7 @@ void cf::CtrlMoveEne::rateRun30PlayAnim10(s32* out1, f32* out2) {
         if (r >= 0x3C) {
             *out2 = 1.0f;
         } else {
-            f32 div = *this->mCtrl->mMoveObj->getRunSpeed();
-            f32 result;
-            if (div) {
-                cf::CfObjectMove* sub = this->mCtrl->mMoveObj;
-                f32 denom = *sub->getRunSpeed();
-                result = *sub->getWalkSpeed() / denom;
-            } else {
-                result = 0.0f;
-            }
+            f32 result = getMoveRate();
             *out2 = result;
         }
         *out1 = 0x12C;

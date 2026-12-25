@@ -1370,6 +1370,14 @@ inline void cf::CfObjectImplMove::playContactSound(int sndId) {
     CfSoundMan::playActorParam(0, sndId, handle, 0.3f * (1.0f - gmScene->getFadeColor()->a), 30.0f);
 }
 
+// Matrix of the node that the request names, or of the model itself.
+static inline ml::CMat34* getContactMatrix(cf::CfObjectMove* driver, const CfMoveReqParam* param) { // name-guess
+    if (param->mName[0] == '\0') {
+        return &driver->mModel->getTransform()->mLocalMat;
+    }
+    return driver->findNodeMatrix(param->mName);
+}
+
 // Footstep contact: finds the ground under the contact point, then plays the
 // effect and sound that go with the ground attribute (mFloorAttr of the driver's
 // anim params). Above water the splash takes over.
@@ -1386,12 +1394,7 @@ void cf::CfObjectImplMove::groundProbeA(const CfMoveReqParam* param) {
     }
 
     // The contact point is local to the named node, or to the model itself.
-    ml::CMat34* mtx;
-    if (param->mName[0] == '\0') {
-        mtx = &driver->mModel->getTransform()->mLocalMat;
-    } else {
-        mtx = driver->findNodeMatrix(param->mName);
-    }
+    ml::CMat34* mtx = getContactMatrix(driver, param);
     if (mtx == nullptr) {
         return;
     }
@@ -1512,12 +1515,7 @@ void cf::CfObjectImplMove::groundProbeB(const CfMoveReqParam* param) {
         return;
     }
 
-    ml::CMat34* mtx;
-    if (param->mName[0] == '\0') {
-        mtx = &driver->mModel->getTransform()->mLocalMat;
-    } else {
-        mtx = driver->findNodeMatrix(param->mName);
-    }
+    ml::CMat34* mtx = getContactMatrix(driver, param);
     if (mtx == nullptr) {
         return;
     }

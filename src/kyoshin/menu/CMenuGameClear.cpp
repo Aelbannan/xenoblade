@@ -128,6 +128,21 @@ static inline u32 isConfirmPressed() {
                                                       : (pad->mPressedButtonFlags >> 4) & 1;
 }
 
+// name-guess: shows a row of "MNU_sysmes".
+void CMenuGameClear::openMessage(int row) {
+    mSysWin.switchKindPane(CSysWin::SYS_WIN_KIND_CLOSE_SINGLE);
+    char* text = BdatTouchStringCell("MNU_sysmes", "name", row);
+    mSysWin.setKindContent(text, nullptr);
+    mSysWin.applyKind(1);
+    mSysWin.open();
+}
+
+// name-guess: puts the cursor on the chosen answer.
+inline void CMenuGameClear::placeCursor() {
+    nw4r::math::VEC3 pos = CSysWin::getPaneScreenPos(&mSysWin, mAnswer);
+    mCursor.setRootPaneTranslate(&pos);
+}
+
 // Asks whether to keep the cleared data, hands items over kind by kind, then saves.
 void CMenuGameClear::Move() {
     CTaskGame::getInstance();
@@ -157,8 +172,7 @@ void CMenuGameClear::Move() {
         if (mSysWin.isIdle()) {
             mState = CMenuGameClear::GAME_CLEAR_START_ASK;
             mCursor.SetVisible(1);
-            nw4r::math::VEC3 pos = CSysWin::getPaneScreenPos(&mSysWin, mAnswer);
-            mCursor.setRootPaneTranslate(&pos);
+            placeCursor();
         }
         break;
     case CMenuGameClear::GAME_CLEAR_START_ASK:
@@ -199,11 +213,7 @@ void CMenuGameClear::Move() {
             mAnswer = 1;
             mState = CMenuGameClear::GAME_CLEAR_END_ASK_OPENING;
         } else {
-            mSysWin.switchKindPane(CSysWin::SYS_WIN_KIND_CLOSE_SINGLE);
-            char* text = BdatTouchStringCell("MNU_sysmes", "name", 107);
-            mSysWin.setKindContent(text, nullptr);
-            mSysWin.applyKind(1);
-            mSysWin.open();
+            openMessage(107);
             mState = CMenuGameClear::GAME_CLEAR_ITEM2_MESSAGE_OPENING;
         }
         break;
@@ -211,8 +221,7 @@ void CMenuGameClear::Move() {
         if (mSysWin.isIdle()) {
             mState = CMenuGameClear::GAME_CLEAR_END_ASK;
             mCursor.SetVisible(1);
-            nw4r::math::VEC3 pos = CSysWin::getPaneScreenPos(&mSysWin, mAnswer);
-            mCursor.setRootPaneTranslate(&pos);
+            placeCursor();
         }
         break;
     case CMenuGameClear::GAME_CLEAR_END_ASK:
@@ -263,11 +272,7 @@ void CMenuGameClear::Move() {
         break;
     case CMenuGameClear::GAME_CLEAR_ITEM2_MENU:
         if (!CMenuGCItem::isCreated()) {
-            mSysWin.switchKindPane(CSysWin::SYS_WIN_KIND_CLOSE_SINGLE);
-            char* text = BdatTouchStringCell("MNU_sysmes", "name", 108);
-            mSysWin.setKindContent(text, nullptr);
-            mSysWin.applyKind(1);
-            mSysWin.open();
+            openMessage(108);
             mState = CMenuGameClear::GAME_CLEAR_ITEM4_MESSAGE_OPENING;
         }
         break;
@@ -291,11 +296,7 @@ void CMenuGameClear::Move() {
         break;
     case CMenuGameClear::GAME_CLEAR_ITEM4_MENU:
         if (!CMenuGCItem::isCreated()) {
-            mSysWin.switchKindPane(CSysWin::SYS_WIN_KIND_CLOSE_SINGLE);
-            char* text = BdatTouchStringCell("MNU_sysmes", "name", 109);
-            mSysWin.setKindContent(text, nullptr);
-            mSysWin.applyKind(1);
-            mSysWin.open();
+            openMessage(109);
             mState = CMenuGameClear::GAME_CLEAR_ITEM5_MESSAGE_OPENING;
         }
         break;
@@ -319,11 +320,7 @@ void CMenuGameClear::Move() {
         break;
     case CMenuGameClear::GAME_CLEAR_ITEM5_MENU:
         if (!CMenuGCItem::isCreated()) {
-            mSysWin.switchKindPane(CSysWin::SYS_WIN_KIND_CLOSE_SINGLE);
-            char* text = BdatTouchStringCell("MNU_sysmes", "name", 110);
-            mSysWin.setKindContent(text, nullptr);
-            mSysWin.applyKind(1);
-            mSysWin.open();
+            openMessage(110);
             mState = CMenuGameClear::GAME_CLEAR_ITEM6_MESSAGE_OPENING;
         }
         break;
@@ -347,11 +344,7 @@ void CMenuGameClear::Move() {
         break;
     case CMenuGameClear::GAME_CLEAR_ITEM6_MENU:
         if (!CMenuGCItem::isCreated()) {
-            mSysWin.switchKindPane(CSysWin::SYS_WIN_KIND_CLOSE_SINGLE);
-            char* text = BdatTouchStringCell("MNU_sysmes", "name", 111);
-            mSysWin.setKindContent(text, nullptr);
-            mSysWin.applyKind(1);
-            mSysWin.open();
+            openMessage(111);
             mState = CMenuGameClear::GAME_CLEAR_ITEM7_MESSAGE_OPENING;
         }
         break;
@@ -375,11 +368,7 @@ void CMenuGameClear::Move() {
         break;
     case CMenuGameClear::GAME_CLEAR_ITEM7_MENU:
         if (!CMenuGCItem::isCreated()) {
-            mSysWin.switchKindPane(CSysWin::SYS_WIN_KIND_CLOSE_SINGLE);
-            char* text = BdatTouchStringCell("MNU_sysmes", "name", 112);
-            mSysWin.setKindContent(text, nullptr);
-            mSysWin.applyKind(1);
-            mSysWin.open();
+            openMessage(112);
             mState = CMenuGameClear::GAME_CLEAR_ITEM8_MESSAGE_OPENING;
         }
         break;
@@ -403,11 +392,7 @@ void CMenuGameClear::Move() {
         break;
     case CMenuGameClear::GAME_CLEAR_ITEM8_MENU:
         if (!CMenuGCItem::isCreated()) {
-            mSysWin.switchKindPane(CSysWin::SYS_WIN_KIND_CLOSE_SINGLE);
-            char* text = BdatTouchStringCell("MNU_sysmes", "name", 113);
-            mSysWin.setKindContent(text, nullptr);
-            mSysWin.applyKind(1);
-            mSysWin.open();
+            openMessage(113);
             mState = CMenuGameClear::GAME_CLEAR_ITEM11_MESSAGE_OPENING;
         }
         break;
@@ -431,11 +416,7 @@ void CMenuGameClear::Move() {
         break;
     case CMenuGameClear::GAME_CLEAR_ITEM11_MENU:
         if (!CMenuGCItem::isCreated()) {
-            mSysWin.switchKindPane(CSysWin::SYS_WIN_KIND_CLOSE_SINGLE);
-            char* text = BdatTouchStringCell("MNU_sysmes", "name", 114);
-            mSysWin.setKindContent(text, nullptr);
-            mSysWin.applyKind(1);
-            mSysWin.open();
+            openMessage(114);
             mState = CMenuGameClear::GAME_CLEAR_SAVE_MESSAGE_OPENING;
             CItemBlock::rebuildTables();
             CItemBlock::clearSlotCount();
@@ -517,83 +498,75 @@ u32 CMenuGameClear::isCreated() {
     return sInstance != nullptr;
 }
 
-// Answers of the two questions: confirm, or move the cursor up and down.
-void CMenuGameClear::confirmInput() {
-    cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
-    u32 buttons;
-    int dirBit;
-    int up;
-    int down;
+// name-guess: A, up and down of the controller in use.
+static inline void readAnswerButtons(cf::CfPadData* pad, int& confirm, int& up, int& down) {
     if (cf::CfGameManager::isClassicController(-1) != 0) {
-        buttons = pad->mTurboPressButtonFlags;
-        dirBit = (pad->mPad.mPressedButtonFlags >> 21) & 1;
+        u32 buttons = pad->mTurboPressButtonFlags;
+        confirm = (pad->mPad.mPressedButtonFlags >> 21) & 1;
         up = (buttons & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
         down = ((buttons & PAD_INPUT_FLAG_LSTICK_DOWN) | (buttons & PAD_INPUT_FLAG_DOWN)) != 0;
     } else {
-        buttons = pad->mTurboPressButtonFlags;
-        dirBit = (pad->mPad.mPressedButtonFlags >> 4) & 1;
+        u32 buttons = pad->mTurboPressButtonFlags;
+        confirm = (pad->mPad.mPressedButtonFlags >> 4) & 1;
         up = (buttons & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
         down = ((buttons & PAD_INPUT_FLAG_LSTICK_DOWN) | (buttons & PAD_INPUT_FLAG_DOWN)) != 0;
     }
+}
 
-    if (dirBit != 0) {
+// name-guess: a button was pressed that ends the question.
+inline void CMenuGameClear::closeQuestion() {
+    mSysWin.close();
+    mCursor.SetVisible(0);
+    playUISound(3);
+}
+
+// Answers of the two questions: confirm, or move the cursor up and down.
+void CMenuGameClear::confirmInput() {
+    cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
+    int confirm;
+    int up;
+    int down;
+    readAnswerButtons(pad, confirm, up, down);
+
+    if (confirm != 0) {
         mState = GAME_CLEAR_START_ASK_CLOSING;
-        mSysWin.close();
-        mCursor.SetVisible(0);
-        playUISound(3);
+        closeQuestion();
     } else if (up != 0) {
         if ((s8)(u8)(mAnswer = mAnswer - 1) < 0) {
             mAnswer = 1;
         }
-        nw4r::math::VEC3 pos = CSysWin::getPaneScreenPos(&mSysWin, mAnswer);
-        mCursor.setRootPaneTranslate(&pos);
+        placeCursor();
         playUISound(1);
     } else if (down != 0) {
         if ((s8)(u8)(mAnswer = mAnswer + 1) > 1) {
             mAnswer = 0;
         }
-        nw4r::math::VEC3 pos = CSysWin::getPaneScreenPos(&mSysWin, mAnswer);
-        mCursor.setRootPaneTranslate(&pos);
+        placeCursor();
         playUISound(1);
     }
 }
 
 void CMenuGameClear::cancelInput() {
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
-    u32 buttons;
-    int dirBit;
+    int confirm;
     int up;
     int down;
-    if (cf::CfGameManager::isClassicController(-1) != 0) {
-        buttons = pad->mTurboPressButtonFlags;
-        dirBit = (pad->mPad.mPressedButtonFlags >> 21) & 1;
-        up = (buttons & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
-        down = ((buttons & PAD_INPUT_FLAG_LSTICK_DOWN) | (buttons & PAD_INPUT_FLAG_DOWN)) != 0;
-    } else {
-        buttons = pad->mTurboPressButtonFlags;
-        dirBit = (pad->mPad.mPressedButtonFlags >> 4) & 1;
-        up = (buttons & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
-        down = ((buttons & PAD_INPUT_FLAG_LSTICK_DOWN) | (buttons & PAD_INPUT_FLAG_DOWN)) != 0;
-    }
+    readAnswerButtons(pad, confirm, up, down);
 
-    if (dirBit != 0) {
+    if (confirm != 0) {
         mState = GAME_CLEAR_END_ASK_CLOSING;
-        mSysWin.close();
-        mCursor.SetVisible(0);
-        playUISound(3);
+        closeQuestion();
     } else if (up != 0) {
         if ((s8)(u8)(mAnswer = mAnswer - 1) < 0) {
             mAnswer = 1;
         }
-        nw4r::math::VEC3 pos = CSysWin::getPaneScreenPos(&mSysWin, mAnswer);
-        mCursor.setRootPaneTranslate(&pos);
+        placeCursor();
         playUISound(1);
     } else if (down != 0) {
         if ((s8)(u8)(mAnswer = mAnswer + 1) > 1) {
             mAnswer = 0;
         }
-        nw4r::math::VEC3 pos = CSysWin::getPaneScreenPos(&mSysWin, mAnswer);
-        mCursor.setRootPaneTranslate(&pos);
+        placeCursor();
         playUISound(1);
     }
 }

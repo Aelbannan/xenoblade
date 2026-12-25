@@ -49,68 +49,19 @@ void CSimpleEveTalkWin::Init() {
         return;
     }
 
-    buildLayout(&mLayout, CUICfManager::getArcResourceAccessor(), "mf70_cf01_esywin00.brlyt");
-    bindLayoutAnimTransform(mLayout, &mIntroAnim, CUICfManager::getArcResourceAccessor(),
-                  "mf70_cf01_esywin00_in.brlan");
-    bindLayoutAnimTransform(mLayout, &mCursorInAnim, CUICfManager::getArcResourceAccessor(),
-                  "mf70_cf01_esywin00_cursor_in.brlan");
-    bindLayoutAnimTransform(mLayout, &mCursorDefAnim, CUICfManager::getArcResourceAccessor(),
-                  "mf70_cf01_esywin00_cursor_def.brlan");
-
-    nw4r::lyt::Pane* rootPane = mLayout->GetRootPane();
-    IDeviceFontInfo* fontObj =
-        CDeviceFont::getFontInfo(1);
-    ApplyFontToTxtPanes(rootPane, fontObj->getFont());
-
-    // Co-op mode uses the 2P button texture.
-    const char* texName;
-    if (cf::CfGameManager::isClassicController(-1) != 0)
-        texName = "mf00_com00_btn30_anim00.tpl";
-    else
-        texName = "mf00_com00_btn00_anim00.tpl";
-    TPLPalette* tex = (TPLPalette*)CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, nullptr);
-    if (tex != nullptr) {
-        PaneSetTexPaletteByName(mLayout, "pic_cursor00", tex);
-    }
+    createWindow();
+    setButtonPicture();
 
     if (mObjectId != 0) {
         // Real message: fill the five name fields from the talk source.
         const char* msgText = findObjectById(mObjectId)->getObjectName();
-        LayoutSetTextBoxFmtValue(mLayout, "txt_name", msgText, nullptr);
-        LayoutSetTextBoxFmtValue(mLayout, "txt_name_r", msgText, nullptr);
-        LayoutSetTextBoxFmtValue(mLayout, "txt_name_l", msgText, nullptr);
-        LayoutSetTextBoxFmtValue(mLayout, "txt_name_o", msgText, nullptr);
-        LayoutSetTextBoxFmtValue(mLayout, "txt_name_u", msgText, nullptr);
+        showName(msgText);
     } else {
         // No talk source: leave the name fields empty.
-        LayoutSetTextBoxFmtValue(mLayout, "txt_name",
-                      "", nullptr);
-        LayoutSetTextBoxFmtValue(mLayout, "txt_name_r",
-                      "", nullptr);
-        LayoutSetTextBoxFmtValue(mLayout, "txt_name_l",
-                      "", nullptr);
-        LayoutSetTextBoxFmtValue(mLayout, "txt_name_o",
-                      "", nullptr);
-        LayoutSetTextBoxFmtValue(mLayout, "txt_name_u",
-                      "", nullptr);
+        clearName();
     }
 
-    // Attach the tag processor to the message text box and show it.
-    LayoutSetTextBoxFmtValue(mLayout, "txt_mes", "",
-                  nullptr);
-    nw4r::lyt::Pane* textPane =
-        mLayout->GetRootPane()->FindPaneByName("txt_mes", 1);
-    textPane->SetVisible(true);
-    static_cast<nw4r::lyt::TextBox*>(textPane)->SetTagProcessor(
-        mTagProcessor);
-    mTagProcessor->buildOpenText(textPane, nullptr);
-
-    // Without a talk source the window is a bare frame: pin it to its default
-    // position.
-    if (mObjectId == 0) {
-        mLayout->GetRootPane()->SetTranslate(nw4r::math::VEC3(
-            0.0f, 193.0f, 0.0f));
-    }
+    openText();
 
     // No ctor-flag: start with the cursor animation disabled and the intro
     // animation at frame 1.
@@ -135,15 +86,7 @@ void CSimpleEveTalkWin::Term() {
         sEveTalkWinTerminated = 0;
     }
 
-    if (mLayout != nullptr) {
-        delete mLayout;
-        mLayout = nullptr;
-    }
-    if (mTagProcessor != nullptr) {
-        delete mTagProcessor;
-        mTagProcessor = nullptr;
-    }
-    mMemRegion.deleteRegion();
+    destroyWindow();
 }
 
 void CSimpleEveTalkWin::Move() {
@@ -222,15 +165,7 @@ void CSimpleEveTalkWin::setReuseText(u32 textId, wchar_t* msgBuf) {
     mObjectId = textId;
     mMsgBuf = msgBuf;
 
-    if (mLayout != nullptr) {
-        delete mLayout;
-        mLayout = nullptr;
-    }
-    if (mTagProcessor != nullptr) {
-        delete mTagProcessor;
-        mTagProcessor = nullptr;
-    }
-    mMemRegion.deleteRegion();
+    destroyWindow();
 
     // --- rebuild: identical to Init() below this line ---
     mtl::ALLOC_HANDLE mem = mtl::MemManager::getHandleMEM2();
@@ -255,6 +190,36 @@ void CSimpleEveTalkWin::setReuseText(u32 textId, wchar_t* msgBuf) {
     mCursorInAnim = nullptr;
     mCursorDefAnim = nullptr;
 
+    createWindow();
+
+    // Start with the cursor animation disabled and the cursor at frame 1.
+    startCursorIn();
+    mPageAnimState = EVE_TALK_PAGE_ANIM_START;
+
+    setButtonPicture();
+
+    if (mObjectId != 0) {
+        // Real message: fill the five name fields from the talk source, then
+        // start the voice line.
+        const char* msgText = findObjectById(mObjectId)->getObjectName();
+        showName(msgText);
+        cf::CfObjectModel* src = static_cast<cf::CfObjectModel*>(
+                findObjectById(mObjectId));
+        if (src != nullptr) {
+            src->mModel->setTalking(1, 0);
+        }
+    } else {
+        // No talk source: leave the name fields empty.
+        clearName();
+    }
+
+    openText();
+
+    mMemRegion.validateHeap();
+}
+
+// name-guess: the layout, its animations and its fonts.
+void CSimpleEveTalkWin::createWindow() {
     buildLayout(&mLayout, CUICfManager::getArcResourceAccessor(), "mf70_cf01_esywin00.brlyt");
     bindLayoutAnimTransform(mLayout, &mIntroAnim, CUICfManager::getArcResourceAccessor(),
                   "mf70_cf01_esywin00_in.brlan");
@@ -266,15 +231,10 @@ void CSimpleEveTalkWin::setReuseText(u32 textId, wchar_t* msgBuf) {
     nw4r::lyt::Pane* rootPane = mLayout->GetRootPane();
     IDeviceFontInfo* fontObj = CDeviceFont::getFontInfo(1);
     ApplyFontToTxtPanes(rootPane, fontObj->getFont());
+}
 
-    // Start with the cursor animation disabled and the cursor at frame 1.
-    mLayout->SetAnimationEnable(mIntroAnim, 0);
-    mLayout->SetAnimationEnable(mCursorDefAnim, 0);
-    mLayout->SetAnimationEnable(mCursorInAnim, 1);
-    mCursorInAnim->SetFrame(0.0f);
-    mPageAnimState = EVE_TALK_PAGE_ANIM_START;
-
-    // Co-op mode uses the 2P button texture.
+// name-guess: the button of the controller in use.
+void CSimpleEveTalkWin::setButtonPicture() {
     const char* texName;
     if (cf::CfGameManager::isClassicController(-1) != 0)
         texName = "mf00_com00_btn30_anim00.tpl";
@@ -284,54 +244,61 @@ void CSimpleEveTalkWin::setReuseText(u32 textId, wchar_t* msgBuf) {
     if (tex != nullptr) {
         PaneSetTexPaletteByName(mLayout, "pic_cursor00", tex);
     }
+}
 
-    if (mObjectId != 0) {
-        // Real message: fill the five name fields from the talk source, then
-        // start the voice line.
-        const char* msgText = findObjectById(mObjectId)->getObjectName();
-        LayoutSetTextBoxFmtValue(mLayout, "txt_name", msgText, nullptr);
-        LayoutSetTextBoxFmtValue(mLayout, "txt_name_r", msgText, nullptr);
-        LayoutSetTextBoxFmtValue(mLayout, "txt_name_l", msgText, nullptr);
-        LayoutSetTextBoxFmtValue(mLayout, "txt_name_o", msgText, nullptr);
-        LayoutSetTextBoxFmtValue(mLayout, "txt_name_u", msgText, nullptr);
-        cf::CfObjectModel* src = static_cast<cf::CfObjectModel*>(
-                findObjectById(mObjectId));
-        if (src != nullptr) {
-            src->mModel->setTalking(1, 0);
-        }
-    } else {
-        // No talk source: leave the name fields empty.
-        LayoutSetTextBoxFmtValue(mLayout, "txt_name",
-                      "", nullptr);
-        LayoutSetTextBoxFmtValue(mLayout, "txt_name_r",
-                      "", nullptr);
-        LayoutSetTextBoxFmtValue(mLayout, "txt_name_l",
-                      "", nullptr);
-        LayoutSetTextBoxFmtValue(mLayout, "txt_name_o",
-                      "", nullptr);
-        LayoutSetTextBoxFmtValue(mLayout, "txt_name_u",
-                      "", nullptr);
-    }
-
+// name-guess: shows the message. Without a speaker the window goes to its default place.
+void CSimpleEveTalkWin::openText() {
     // Attach the tag processor to the message text box and show it.
-    LayoutSetTextBoxFmtValue(mLayout, "txt_mes",
-                  "", nullptr);
-    nw4r::lyt::Pane* textPane = mLayout->GetRootPane()
-                                    ->FindPaneByName("txt_mes",
-                                                     1);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_mes", "", nullptr);
+    nw4r::lyt::Pane* textPane = mLayout->GetRootPane()->FindPaneByName("txt_mes", 1);
     textPane->SetVisible(true);
-    static_cast<nw4r::lyt::TextBox*>(textPane)->SetTagProcessor(
-        mTagProcessor);
+    static_cast<nw4r::lyt::TextBox*>(textPane)->SetTagProcessor(mTagProcessor);
     mTagProcessor->buildOpenText(textPane, nullptr);
 
     // Without a talk source the window is a bare frame: pin it to its default
     // position.
     if (mObjectId == 0) {
-        mLayout->GetRootPane()->SetTranslate(nw4r::math::VEC3(
-            0.0f, 193.0f, 0.0f));
+        mLayout->GetRootPane()->SetTranslate(nw4r::math::VEC3(0.0f, 193.0f, 0.0f));
     }
+}
 
-    mMemRegion.validateHeap();
+// name-guess: frees everything the message uses.
+void CSimpleEveTalkWin::destroyWindow() {
+    if (mLayout != nullptr) {
+        delete mLayout;
+        mLayout = nullptr;
+    }
+    if (mTagProcessor != nullptr) {
+        delete mTagProcessor;
+        mTagProcessor = nullptr;
+    }
+    mMemRegion.deleteRegion();
+}
+
+// name-guess: the cursor appears.
+void CSimpleEveTalkWin::startCursorIn() {
+    mLayout->SetAnimationEnable(mIntroAnim, 0);
+    mLayout->SetAnimationEnable(mCursorDefAnim, 0);
+    mLayout->SetAnimationEnable(mCursorInAnim, 1);
+    mCursorInAnim->SetFrame(0.0f);
+}
+
+// name-guess: the name of the speaker, with the four copies that make its outline.
+void CSimpleEveTalkWin::showName(const char* name) {
+    LayoutSetTextBoxFmtValue(mLayout, "txt_name", name, nullptr);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_name_r", name, nullptr);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_name_l", name, nullptr);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_name_o", name, nullptr);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_name_u", name, nullptr);
+}
+
+// name-guess: leaves the name empty.
+void CSimpleEveTalkWin::clearName() {
+    LayoutSetTextBoxFmtValue(mLayout, "txt_name", "", nullptr);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_name_r", "", nullptr);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_name_l", "", nullptr);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_name_o", "", nullptr);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_name_u", "", nullptr);
 }
 
 // The window is open: the tag processor says what the button does.
@@ -365,10 +332,7 @@ void CSimpleEveTalkWin::advancePage() {
         // Page transition animations (4 -> 5 -> 6 -> 7 -> 4 loop).
         switch (mPageAnimState) {
         case EVE_TALK_PAGE_ANIM_START:
-            mLayout->SetAnimationEnable(mIntroAnim, 0);
-            mLayout->SetAnimationEnable(mCursorDefAnim, 0);
-            mLayout->SetAnimationEnable(mCursorInAnim, 1);
-            mCursorInAnim->SetFrame(0.0f);
+            startCursorIn();
             mPageAnimState = EVE_TALK_PAGE_ANIM_CURSOR_IN;
             break;
         case EVE_TALK_PAGE_ANIM_CURSOR_IN:

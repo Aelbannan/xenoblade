@@ -59,6 +59,8 @@ public:
     }
 
     // The same against every node.
+    int takeNearestHit(int found);
+    CColiProc* startNearestHit(const ml::CVec3& start);
     int querySegment(const ml::CVec3* start, const ml::CVec3* end, u32 mask, CColiProc* proc);
     // name-guess: only nodes a shadow can fall on.
     int findShadowGround(ml::CVec3* pos, ml::CVec3* normal, const ml::CVec3* start, const ml::CVec3* end);

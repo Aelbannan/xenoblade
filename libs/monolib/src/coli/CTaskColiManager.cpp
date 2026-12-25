@@ -143,6 +143,25 @@ void CTaskColiManager::Move() {
 void CTaskColiManager::Draw() {
 }
 
+// Keeps the hit nearest to the start of the query, for getHitPos and getHitNormal.
+inline int CTaskColiManager::takeNearestHit(int found) { // name-guess
+    if (found == 0) return 0;
+    if (sColiWalkState.mHit != 0) {
+        mHitPos = sColiWalkState.mPos;
+        mHitNormal = sColiWalkState.mNormal;
+        return 1;
+    }
+    return 0;
+}
+
+// Without a proc of the caller the query looks for the nearest hit.
+inline CColiProc* CTaskColiManager::startNearestHit(const ml::CVec3& start) { // name-guess
+    sColiWalkState.Start(start);
+    mHitPos.set(0.0f, 0.0f, 0.0f);
+    mHitNormal.set(0.0f, 0.0f, 0.0f);
+    return &sColiWalkState;
+}
+
 int CTaskColiManager::hitSphere(CColiNode* owner, const ml::CVec3* centre, u32 mask, int useBody, CColiProc* proc, f32 radius) {
     u32 oflags = owner->mFlags;
     if (!(oflags & COLI_NODE_PLACED) || !(oflags & COLI_NODE_ACTIVE)) return 0;
@@ -150,11 +169,8 @@ int CTaskColiManager::hitSphere(CColiNode* owner, const ml::CVec3* centre, u32 m
     CColiProc* target = proc;
     int useDefault = 0;
     if (proc == nullptr) {
-        sColiWalkState.Start(*centre);
-        target = &sColiWalkState;
+        target = startNearestHit(*centre);
         useDefault = 1;
-        mHitPos.set(0.0f, 0.0f, 0.0f);
-        mHitNormal.set(0.0f, 0.0f, 0.0f);
     }
 
     CColiObject sphere(*centre, radius, target);
@@ -193,13 +209,7 @@ int CTaskColiManager::hitSphere(CColiNode* owner, const ml::CVec3* centre, u32 m
     }
 
     if (useDefault != 0) {
-        if (found == 0) return 0;
-        if (sColiWalkState.mHit != 0) {
-            mHitPos = sColiWalkState.mPos;
-            mHitNormal = sColiWalkState.mNormal;
-            return 1;
-        }
-        return 0;
+        return takeNearestHit(found);
     }
     return found;
 }
@@ -211,11 +221,8 @@ int CTaskColiManager::querySegment(const ml::CVec3* start, const ml::CVec3* end,
     CColiProc* target = proc;
     int useDefault = 0;
     if (proc == nullptr) {
-        sColiWalkState.Start(*start);
-        target = &sColiWalkState;
+        target = startNearestHit(*start);
         useDefault = 1;
-        mHitPos.set(0.0f, 0.0f, 0.0f);
-        mHitNormal.set(0.0f, 0.0f, 0.0f);
     }
 
     CColiObject segment(*start, *end, target);
@@ -234,13 +241,7 @@ int CTaskColiManager::querySegment(const ml::CVec3* start, const ml::CVec3* end,
     }
 
     if (useDefault != 0) {
-        if (found == 0) return 0;
-        if (sColiWalkState.mHit != 0) {
-            mHitPos = sColiWalkState.mPos;
-            mHitNormal = sColiWalkState.mNormal;
-            return 1;
-        }
-        return 0;
+        return takeNearestHit(found);
     }
     return found;
 }
@@ -252,11 +253,8 @@ int CTaskColiManager::hitSegment(CColiNode* owner, const ml::CVec3* start, const
     CColiProc* target = proc;
     int useDefault = 0;
     if (proc == nullptr) {
-        sColiWalkState.Start(*start);
-        target = &sColiWalkState;
+        target = startNearestHit(*start);
         useDefault = 1;
-        mHitPos.set(0.0f, 0.0f, 0.0f);
-        mHitNormal.set(0.0f, 0.0f, 0.0f);
     }
 
     CColiObject segment(*start, *end, target);
@@ -295,13 +293,7 @@ int CTaskColiManager::hitSegment(CColiNode* owner, const ml::CVec3* start, const
     }
 
     if (useDefault != 0) {
-        if (found == 0) return 0;
-        if (sColiWalkState.mHit != 0) {
-            mHitPos = sColiWalkState.mPos;
-            mHitNormal = sColiWalkState.mNormal;
-            return 1;
-        }
-        return 0;
+        return takeNearestHit(found);
     }
     return found;
 }

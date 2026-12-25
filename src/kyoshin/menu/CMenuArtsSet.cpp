@@ -113,6 +113,52 @@ u32 CMenuArtsSet::isCreated() {
     return sInstance != nullptr;
 }
 
+// name-guess: shows the arts of the previous party member. With no art in any slot, says so and stays.
+inline void CMenuArtsSet::switchToPrevPc() {
+    if (mList.isSlotsEmpty() != 0) {
+        mList.openNoArtsMessage();
+    } else {
+        mList.selectPrevPc();
+    }
+}
+
+// name-guess: the same with the next one.
+inline void CMenuArtsSet::switchToNextPc() {
+    if (mList.isSlotsEmpty() != 0) {
+        mList.openNoArtsMessage();
+    } else {
+        mList.selectNextPc();
+    }
+}
+
+// name-guess: closes the open window, else the menu.
+inline void CMenuArtsSet::cancel() {
+    if (mList.isBusy() != 0) {
+        mList.cancel();
+    } else if (mList.isSlotsEmpty() != 0) {
+        mList.openNoArtsMessage();
+    } else {
+        mTitleAHelp.beginClose();
+        mList.beginClose();
+        mState = STATE_CLOSING;
+    }
+}
+
+// name-guess: closes this menu and the main menu behind it.
+inline void CMenuArtsSet::leaveMainMenu() {
+    if (mList.isSlotsEmpty() != 0) {
+        mList.openNoArtsMessage();
+    } else if (mList.isWindowOpen() == 0) {
+        CMainMenu* mainMenu = CMainMenu::getInstance();
+        if (mainMenu != nullptr) {
+            mainMenu->requestClose();
+            playUISound(6);
+        }
+        mState = STATE_CLOSED;
+        mRemoveRequest = 1;
+    }
+}
+
 // The same actions for the classic controller and for the Wii Remote with Nunchuk.
 void CMenuArtsSet::handleInput() {
     if (CMenuTutorial::isCreated() != 0) {
@@ -137,29 +183,13 @@ void CMenuArtsSet::handleInput() {
         }
         mList.setPcCursorVisible(0);
         if ((pad->mTurboPressButtonFlags & PAD_INPUT_FLAG_CLASSIC_L) != 0 && switchChar != 0) {
-            if (mList.isSlotsEmpty() != 0) {
-                mList.openNoArtsMessage();
-            } else {
-                mList.selectPrevPc();
-            }
+            switchToPrevPc();
         } else if ((pad->mTurboPressButtonFlags & PAD_INPUT_FLAG_CLASSIC_R) != 0 && switchChar != 0) {
-            if (mList.isSlotsEmpty() != 0) {
-                mList.openNoArtsMessage();
-            } else {
-                mList.selectNextPc();
-            }
+            switchToNextPc();
         } else if ((pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_CLASSIC_A) != 0) {
             mList.confirm();
         } else if ((pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_CLASSIC_B) != 0) {
-            if (mList.isBusy() != 0) {
-                mList.cancel();
-            } else if (mList.isSlotsEmpty() != 0) {
-                mList.openNoArtsMessage();
-            } else {
-                mTitleAHelp.beginClose();
-                mList.beginClose();
-                mState = STATE_CLOSING;
-            }
+            cancel();
         } else if ((pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0) {
             mList.cursorUp();
         } else if ((pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0) {
@@ -179,17 +209,7 @@ void CMenuArtsSet::handleInput() {
         } else if ((pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_CLASSIC_X) != 0 &&
                    mList.isLevelUpOpen() == 0) {
             // Leave the whole main menu.
-            if (mList.isSlotsEmpty() != 0) {
-                mList.openNoArtsMessage();
-            } else if (mList.isWindowOpen() == 0) {
-                CMainMenu* mainMenu = CMainMenu::getInstance();
-                if (mainMenu != nullptr) {
-                    mainMenu->requestClose();
-                    playUISound(6);
-                }
-                mState = STATE_CLOSED;
-                mRemoveRequest = 1;
-            }
+            leaveMainMenu();
         }
     } else {
         // Wii Remote: holding the trigger switches character with the d-pad.
@@ -203,30 +223,14 @@ void CMenuArtsSet::handleInput() {
             mTimer = 0.0f;
             mList.setPcCursorVisible(1);
             if ((pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0) {
-                if (mList.isSlotsEmpty() != 0) {
-                    mList.openNoArtsMessage();
-                } else {
-                    mList.selectPrevPc();
-                }
+                switchToPrevPc();
             } else if ((pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0) {
-                if (mList.isSlotsEmpty() != 0) {
-                    mList.openNoArtsMessage();
-                } else {
-                    mList.selectNextPc();
-                }
+                switchToNextPc();
             }
         } else if ((pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_CORE_A) != 0) {
             mList.confirm();
         } else if ((pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_CORE_B) != 0) {
-            if (mList.isBusy() != 0) {
-                mList.cancel();
-            } else if (mList.isSlotsEmpty() != 0) {
-                mList.openNoArtsMessage();
-            } else {
-                mTitleAHelp.beginClose();
-                mList.beginClose();
-                mState = STATE_CLOSING;
-            }
+            cancel();
         } else if ((pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0) {
             mList.cursorUp();
         } else if ((pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0) {
@@ -245,17 +249,7 @@ void CMenuArtsSet::handleInput() {
             }
         } else if ((pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_MINUS) != 0 &&
                    mList.isLevelUpOpen() == 0) {
-            if (mList.isSlotsEmpty() != 0) {
-                mList.openNoArtsMessage();
-            } else if (mList.isWindowOpen() == 0) {
-                CMainMenu* mainMenu = CMainMenu::getInstance();
-                if (mainMenu != nullptr) {
-                    mainMenu->requestClose();
-                    playUISound(6);
-                }
-                mState = STATE_CLOSED;
-                mRemoveRequest = 1;
-            }
+            leaveMainMenu();
         }
     }
     u32 helpMode = mList.getKeyHelpId();

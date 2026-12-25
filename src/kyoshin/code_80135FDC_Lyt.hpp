@@ -3,6 +3,7 @@
 #include <types.h>
 #include <revolution/tpl/TPL.h>
 #include <revolution/gx/GXTypes.h>
+#include "monolib/math/CVec3.hpp"
 
 namespace nw4r {
 namespace ut {
@@ -87,6 +88,13 @@ void bindLayoutAnimTransform(nw4r::lyt::Layout* layout, nw4r::lyt::AnimTransform
 void drawLayout(nw4r::lyt::Layout* layout, nw4r::lyt::DrawInfo* drawInfo, int useProjection,
                 int calcMtx);
 void SetWideLocAdjust(nw4r::lyt::DrawInfo* drawInfo);
+// name-guess: turns a place in screen pixels into one of a layout, whose origin is the middle, with y upwards.
+static inline void screenToLayoutPos(ml::CVec3& pos) {
+    pos.x -= 320.0f;
+    pos.y -= 224.0f;
+    pos.y *= -1.0f;
+    pos.z = 0.0f;
+}
 // Advances the frame by `delta`; returns 1 once the last frame is reached.
 u32 advanceAnimTransform(nw4r::lyt::AnimTransform* anim, f32 delta);
 void releaseArcResourceAccessor(nw4r::lyt::ArcResourceAccessor* accessor);

@@ -13,6 +13,7 @@ struct CTagProcessor;
 #include "kyoshin/CBaseCur.hpp"
 #include "kyoshin/CSortMenu.hpp"
 #include "kyoshin/CItemBoxInfo.hpp"
+#include "kyoshin/cf/CItem.hpp"
 #include "kyoshin/CNumSelect.hpp"
 #include "kyoshin/CItemBoxGridSubMenu.hpp"
 #include "kyoshin/CExchangeWin.hpp"
@@ -193,6 +194,21 @@ public:
     int IsConfirmed(); // name-guess
     int GetsPresent();
     void PushToList(unsigned char val);
+    // name-guess: lists the items of every category.
+    void PushAllToList() {
+        PushToList(ITEM_KIND_WEAPON);
+        PushToList(ITEM_KIND_HEAD);
+        PushToList(ITEM_KIND_BODY);
+        PushToList(ITEM_KIND_ARM);
+        PushToList(ITEM_KIND_WAIST);
+        PushToList(ITEM_KIND_LEGG);
+        PushToList(ITEM_KIND_MATERIAL);
+        PushToList(ITEM_KIND_ARTS);
+        PushToList(ITEM_KIND_VALUABLE);
+        PushToList(ITEM_KIND_GEM);
+        PushToList(ITEM_KIND_CRYSTAL);
+        PushToList(ITEM_KIND_COLLECT);
+    }
     void LoadItemBoxFiles();
     void UpdateItemBox();
     void draw(nw4r::lyt::DrawInfo* drawInfo);

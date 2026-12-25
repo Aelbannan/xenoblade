@@ -84,6 +84,17 @@ bool formatVoiceFilePath(ml::FixStr<32>& path, int index, int value)
     return true;
 }
 
+// Where the voice comes from: the movement node of the owner, or the owner itself.
+inline ml::CVec3 cf::CCharVoice::getSoundPos() { // name-guess
+    ml::CVec3 pos;
+    if (mOwner->getMoveNodeMatrix() != nullptr) {
+        mOwner->getMoveNodeMatrix()->getTranslation(pos);
+    } else {
+        pos = *mOwner->getPosVector();
+    }
+    return pos;
+}
+
 void cf::CCharVoice::updatePosition()
 {
     if (mOwner == nullptr) return;
@@ -101,13 +112,7 @@ void cf::CCharVoice::updatePosition()
 
         CScnItemCamera* camera = gmScene->findCamera(-1);
 
-        ml::CVec3 pos;
-        if (mOwner->getMoveNodeMatrix() != nullptr) {
-            ml::CMat34* mp = mOwner->getMoveNodeMatrix();
-            pos.set(mp->m[0][3], mp->m[1][3], mp->m[2][3]);
-        } else {
-            pos = *mOwner->getPosVector();
-        }
+        ml::CVec3 pos = getSoundPos();
 
         MenuSndManager::setSlotPan(mSoundHandle, &pos, camera,
                       10.0f, 40.0f, 0.5f);
@@ -121,31 +126,24 @@ void cf::CCharVoice::updatePosition()
             return;
         }
 
-        ml::CVec3 pos;
-        if (mOwner->getMoveNodeMatrix() != nullptr) {
-            ml::CMat34* mp = mOwner->getMoveNodeMatrix();
-            pos.set(mp->m[0][3], mp->m[1][3], mp->m[2][3]);
-        } else {
-            pos = *mOwner->getPosVector();
-        }
+        ml::CVec3 pos = getSoundPos();
 
         CfSoundMan::writeSlotParam(mBattleSndHandle, &pos);
     }
 }
 
-void cf::CCharVoice::stopVoiceA()
+// Ends the voice line or battle sound that is playing.
+inline void cf::CCharVoice::stopCurrent()  // name-guess
 {
     if (mOwner == nullptr) return;
 
-    u32 flags = mOwner->mKindFlags;
-
-    if ((flags & cf::CfObject::KIND_PC) || (flags & cf::CfObject::KIND_HUMAN_NPC)) {
+    if ((mOwner->mKindFlags & cf::CfObject::KIND_PC) || (mOwner->mKindFlags & cf::CfObject::KIND_HUMAN_NPC)) {
         if (mSoundHandle != -1) {
             MenuSndManager::stopSe(mFileName.c_str(), 0.0f);
             mVoiceId     = -1;
             mSoundHandle = -1;
         }
-    } else if (flags & cf::CfObject::KIND_ENE) {
+    } else if (mOwner->mKindFlags & cf::CfObject::KIND_ENE) {
         u16 bh = mBattleSndHandle;
         if (bh != 0xFFFF) {
             int slot = static_cast<cf::CfObjectMove*>(mOwner)->getSoundRecord();
@@ -154,6 +152,11 @@ void cf::CCharVoice::stopVoiceA()
             mBattleSndHandle  = 0xFFFF;
         }
     }
+}
+
+void cf::CCharVoice::stopVoiceA()
+{
+    stopCurrent();
 }
 
 // One character of the file name, for writing a digit.
@@ -173,25 +176,7 @@ bool cf::CCharVoice::playGated(float volume,
 
     mPriorityCheck = priority;
 
-    if (mOwner != nullptr) {
-        u32 flags = mOwner->mKindFlags;
-
-        if ((flags & cf::CfObject::KIND_PC) || (flags & cf::CfObject::KIND_HUMAN_NPC)) {
-            if (mSoundHandle != -1) {
-                MenuSndManager::stopSe(mFileName.c_str(), 0.0f);
-                mVoiceId     = -1;
-                mSoundHandle = -1;
-            }
-        } else if (flags & cf::CfObject::KIND_ENE) {
-            u16 bh = mBattleSndHandle;
-            if (bh != 0xFFFF) {
-                int slot = static_cast<cf::CfObjectMove*>(mOwner)->getSoundRecord();
-                CfSoundMan::applySlotStop(slot, bh, 0);
-                mVoiceId          = -1;
-                mBattleSndHandle  = 0xFFFF;
-            }
-        }
-    }
+    stopCurrent();
 
     u32 flags2 = mOwner->mKindFlags;
 
@@ -240,25 +225,7 @@ bool cf::CCharVoice::playGated(float volume,
 
 void cf::CCharVoice::stopVoiceB()
 {
-    if (mOwner == nullptr) return;
-
-    u32 flags = mOwner->mKindFlags;
-
-    if ((flags & cf::CfObject::KIND_PC) || (flags & cf::CfObject::KIND_HUMAN_NPC)) {
-        if (mSoundHandle != -1) {
-            MenuSndManager::stopSe(mFileName.c_str(), 0.0f);
-            mVoiceId     = -1;
-            mSoundHandle = -1;
-        }
-    } else if (flags & cf::CfObject::KIND_ENE) {
-        u16 bh = mBattleSndHandle;
-        if (bh != 0xFFFF) {
-            int slot = static_cast<cf::CfObjectMove*>(mOwner)->getSoundRecord();
-            CfSoundMan::applySlotStop(slot, bh, 0);
-            mVoiceId          = -1;
-            mBattleSndHandle  = 0xFFFF;
-        }
-    }
+    stopCurrent();
 }
 
 // The voice threads' idle state handler

@@ -41,18 +41,7 @@ void CMenuGCItem::Init() {
     mItemBoxGrid = CItemBoxGrid(CItemBoxGrid::ITEM_GRID_GAME_CLEAR, 0, mScene, 1);
     mItemBoxGrid.ClearListSlots();
     if (mCategory == 0) {
-        mItemBoxGrid.PushToList(ITEM_KIND_WEAPON);
-        mItemBoxGrid.PushToList(ITEM_KIND_HEAD);
-        mItemBoxGrid.PushToList(ITEM_KIND_BODY);
-        mItemBoxGrid.PushToList(ITEM_KIND_ARM);
-        mItemBoxGrid.PushToList(ITEM_KIND_WAIST);
-        mItemBoxGrid.PushToList(ITEM_KIND_LEGG);
-        mItemBoxGrid.PushToList(ITEM_KIND_MATERIAL);
-        mItemBoxGrid.PushToList(ITEM_KIND_ARTS);
-        mItemBoxGrid.PushToList(ITEM_KIND_VALUABLE);
-        mItemBoxGrid.PushToList(ITEM_KIND_GEM);
-        mItemBoxGrid.PushToList(ITEM_KIND_CRYSTAL);
-        mItemBoxGrid.PushToList(ITEM_KIND_COLLECT);
+        mItemBoxGrid.PushAllToList();
     } else {
         mItemBoxGrid.PushToList(mCategory);
     }

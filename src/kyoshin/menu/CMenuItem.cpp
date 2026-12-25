@@ -52,18 +52,7 @@ void CMenuItem::Init() {
 
     if (mItemCategory == 0) {
         // The order of the item categories.
-        mItemBoxGrid.PushToList(ITEM_KIND_WEAPON);
-        mItemBoxGrid.PushToList(ITEM_KIND_HEAD);
-        mItemBoxGrid.PushToList(ITEM_KIND_BODY);
-        mItemBoxGrid.PushToList(ITEM_KIND_ARM);
-        mItemBoxGrid.PushToList(ITEM_KIND_WAIST);
-        mItemBoxGrid.PushToList(ITEM_KIND_LEGG);
-        mItemBoxGrid.PushToList(ITEM_KIND_MATERIAL);
-        mItemBoxGrid.PushToList(ITEM_KIND_ARTS);
-        mItemBoxGrid.PushToList(ITEM_KIND_VALUABLE);
-        mItemBoxGrid.PushToList(ITEM_KIND_GEM);
-        mItemBoxGrid.PushToList(ITEM_KIND_CRYSTAL);
-        mItemBoxGrid.PushToList(ITEM_KIND_COLLECT);
+        mItemBoxGrid.PushAllToList();
     } else {
         mItemBoxGrid.PushToList(mItemCategory);
     }

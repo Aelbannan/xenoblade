@@ -67,6 +67,14 @@ void drawGradQuad(CScn* desktop, const ml::CCol4* color, s32 mode, s32 halfRes, 
 void drawScreenMarker(CScn* desktop, const ml::CVec3* pos, const ml::CCol4* color, const ml::CVec3* size,
                       s32 clamp, s32 halfRes, TexMtxSrc* mtxSrc, f32 angleDeg, f32 alpha, f32 vertRot);
 
+// Sets the four TEV swap tables to the same choice of colour channels.
+static inline void setTevSwapTables(GXTevColorChan red, GXTevColorChan green, GXTevColorChan blue) { // name-guess
+    GXSetTevSwapModeTable(GX_TEV_SWAP0, red, green, blue, GX_CH_ALPHA);
+    GXSetTevSwapModeTable(GX_TEV_SWAP1, red, green, blue, GX_CH_ALPHA);
+    GXSetTevSwapModeTable(GX_TEV_SWAP2, red, green, blue, GX_CH_ALPHA);
+    GXSetTevSwapModeTable(GX_TEV_SWAP3, red, green, blue, GX_CH_ALPHA);
+}
+
 // GX projection / texture-matrix state helpers (DbgProj.cpp).
 void DbgSetTevSwapMode(s32 mode);
 void DbgCopyCamProj(ml::CMat44& mtx, CScn* scene);
@@ -80,6 +88,45 @@ void DbgPushOrtho(Mtx mtx);
 // Second texture of the draw workers: a GX texture map, negative for none.
 static inline bool isTexMapSet(s16 texMap) {
     return texMap >= 0;
+}
+
+// Vertices are given in screen coordinates.
+static inline void loadIdentityMtx() { // name-guess
+    Mtx mtx;
+    PSMTXIdentity(mtx);
+    GXLoadPosMtxImm(mtx, GX_PNMTX0);
+    GXSetCurrentMtx(GX_PNMTX0);
+}
+
+// Vertices have a position, a colour if `color` is GX_DIRECT, and one texture coordinate.
+static inline void setVertexFormat1(GXAttrType color) { // name-guess
+    GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_POS, GX_POS_XYZ, GX_F32, 0);
+    GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_CLR0, GX_CLR_RGBA, GX_RGBA8, 0);
+    GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_TEX0, GX_TEX_ST, GX_F32, 0);
+    GXSetVtxDesc(GX_VA_POS, GX_DIRECT);
+    GXSetVtxDesc(GX_VA_CLR0, color);
+    GXSetVtxDesc(GX_VA_TEX0, GX_DIRECT);
+    GXSetVtxDesc(GX_VA_TEX1, GX_NONE);
+}
+
+// The same with two texture coordinates.
+static inline void setVertexFormat2(GXAttrType color) { // name-guess
+    GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_POS, GX_POS_XYZ, GX_F32, 0);
+    GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_CLR0, GX_CLR_RGBA, GX_RGBA8, 0);
+    GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_TEX0, GX_TEX_ST, GX_F32, 0);
+    GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_TEX1, GX_TEX_ST, GX_F32, 0);
+    GXSetVtxDesc(GX_VA_POS, GX_DIRECT);
+    GXSetVtxDesc(GX_VA_CLR0, color);
+    GXSetVtxDesc(GX_VA_TEX0, GX_DIRECT);
+    GXSetVtxDesc(GX_VA_TEX1, GX_DIRECT);
+}
+
+// One texture coordinate generator: the view, repeated `repeat` times.
+static inline void setTexGen1(s32 update, const ml::CVec3* repeat) { // name-guess
+    GXSetNumTexGens(1);
+    GXSetNumTevStages(1);
+    GXLoadTexMtxImm(getTexMtx(update, repeat)->mtx, GX_TEXMTX0, GX_MTX_2x4);
+    GXSetTexCoordGen(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, GX_TEXMTX0);
 }
 
 // Two texture coordinate generators: the view through texgen 0, repeated `repeat`

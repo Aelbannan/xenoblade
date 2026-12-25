@@ -49,6 +49,22 @@ void cf::CfObjEnumList::appendEnumEntries(cf::CfObjEnumList* src) {
     }
 }
 
+// name-guess. Puts an entry back into the list, unless a filter rejects it. flags: 1 keeps the rejected ones too, with
+// `mark` set, 2 turns the choice round.
+inline void cf::CfObjEnumList::keepOrMark(sObjInfo* p, bool rejected, u32 mark, u32 flags) {
+    if (flags & 2) {
+        rejected = !rejected;
+    }
+    if (rejected) {
+        p->mMarks |= mark;
+        if (flags & 1) {
+            mObjList.push_back(p);
+        }
+    } else {
+        mObjList.push_back(p);
+    }
+}
+
 // Collects the objects that `kind` asks for. 0 empties the list; the values from 0x80000000 on are presets.
 void cf::CfObjEnumList::startEnumObjects(u32 kind, u32 options) {
     mObjList.mCount = 0;
@@ -109,9 +125,9 @@ static inline void rejectHiddenActor(bool& rejected, cf::CfObject* object, cf::C
     }
 }
 
-// name-guess: the tests for the actors of a battle.
-static inline void rejectBattleActor(bool& rejected, cf::CfObject* object, cf::CfObjectActor* actor, u32 options) {
-    rejectHiddenActor(rejected, object, actor, options);
+// name-guess: the tests on the state of an actor. SKIP_E5, SKIP_E6: status 0xE5 or 0xE6, ALIVE: neither dead nor
+// playing dead.
+static inline void rejectByStatus(bool& rejected, cf::CfObjectActor* actor, u32 options) {
     if (!rejected && (options & cf::CfObjEnumList::ENUM_OPT_SKIP_E5) && actor->isStatusActive(0xE5)) {
         rejected = true;
     }
@@ -130,6 +146,12 @@ static inline void rejectBattleActor(bool& rejected, cf::CfObject* object, cf::C
             rejected = true;
         }
     }
+}
+
+// name-guess: the tests for the actors of a battle.
+static inline void rejectBattleActor(bool& rejected, cf::CfObject* object, cf::CfObjectActor* actor, u32 options) {
+    rejectHiddenActor(rejected, object, actor, options);
+    rejectByStatus(rejected, actor, options);
     if (!rejected && (options & cf::CfObjEnumList::ENUM_OPT_NOT_FALLEN) && actor->isDead() &&
         actor->mTarget[0]->hasReachedEnd(0)) {
         rejected = true;
@@ -205,26 +227,7 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
                 rejected = true;
             }
             rejectHiddenActor(rejected, object, actor, options);
-            if (!rejected && (options & ENUM_OPT_SKIP_E5) &&
-                actor->isStatusActive(0xE5)) {
-                rejected = true;
-            }
-            if (!rejected && (options & ENUM_OPT_SKIP_E6)) {
-                if (actor->isStatusActive(0xE6)) {
-                    rejected = true;
-                } else if (actor->mTarget[0] == nullptr ||
-                           !actor->mTarget[0]->isSpeedAbove()) {
-                    rejected = true;
-                }
-            }
-            if (!rejected && (options & ENUM_OPT_ALIVE)) {
-                if (actor->isDead()) {
-                    rejected = true;
-                }
-                if (actor->isStatusActive(cf::BATTLE_STATUS_PLAY_DEAD)) {
-                    rejected = true;
-                }
-            }
+            rejectByStatus(rejected, actor, options);
             if (!rejected && (options & ENUM_OPT_NOT_FALLEN) &&
                 actor->isDead()) {
                 rejected = true;
@@ -292,26 +295,7 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
                  !actor->isModelShown())) {
                 rejected = true;
             }
-            if (!rejected && (options & ENUM_OPT_SKIP_E5) &&
-                actor->isStatusActive(0xE5)) {
-                rejected = true;
-            }
-            if (!rejected && (options & ENUM_OPT_SKIP_E6)) {
-                if (actor->isStatusActive(0xE6)) {
-                    rejected = true;
-                } else if (actor->mTarget[0] == nullptr ||
-                           !actor->mTarget[0]->isSpeedAbove()) {
-                    rejected = true;
-                }
-            }
-            if (!rejected && (options & ENUM_OPT_ALIVE)) {
-                if (actor->isDead()) {
-                    rejected = true;
-                }
-                if (actor->isStatusActive(cf::BATTLE_STATUS_PLAY_DEAD)) {
-                    rejected = true;
-                }
-            }
+            rejectByStatus(rejected, actor, options);
             if (!rejected && (options & ENUM_OPT_NOT_FALLEN) &&
                 actor->isDead() && actor->mTarget[0]->hasReachedEnd(0)) {
                 rejected = true;
@@ -814,17 +798,7 @@ void cf::CfObjEnumList::filterOnScreen(CScn* scene, u32 options) {
             }
         }
         bool rejected = !visible;
-        if (options & ENUM_OPT_VISIBLE) {
-            rejected = !rejected;
-        }
-        if (rejected) {
-            p->mMarks |= MARK_HIDDEN;
-            if (options & ENUM_OPT_NOT_READY) {
-                mObjList.push_back(p);
-            }
-        } else {
-            mObjList.push_back(p);
-        }
+        keepOrMark(p, rejected, MARK_HIDDEN, options);
     }
 }
 
@@ -854,17 +828,7 @@ void cf::CfObjEnumList::filterLineOfSight(ml::CVec3* eye, u32 options) {
         if (!flag) {
             flag |= sColiManager->querySegment(&pos, eye, 1, nullptr);
         }
-        if (options & ENUM_OPT_VISIBLE) {
-            flag = !flag;
-        }
-        if (flag) {
-            p->mMarks |= MARK_HIDDEN;
-            if (options & ENUM_OPT_NOT_READY) {
-                mObjList.push_back(p);
-            }
-        } else {
-            mObjList.push_back(p);
-        }
+        keepOrMark(p, flag, MARK_HIDDEN, options);
     }
 }
 
@@ -900,17 +864,7 @@ void cf::CfObjEnumList::filterInRange(ml::CVec3* spot, u32 options,
         if (!rejected && (options & 8)) {
             rejected = probePartnerSegment(aux, spot) == 0;
         }
-        if (options & ENUM_OPT_VISIBLE) {
-            rejected = !rejected;
-        }
-        if (rejected) {
-            p->mMarks |= MARK_OUT_OF_RANGE;
-            if (options & ENUM_OPT_NOT_READY) {
-                mObjList.push_back(p);
-            }
-        } else {
-            mObjList.push_back(p);
-        }
+        keepOrMark(p, rejected, MARK_OUT_OF_RANGE, options);
     }
 }
 
@@ -945,17 +899,7 @@ void cf::CfObjEnumList::rebuildByDistanceCone(ml::CVec3* spot, u32 flags,
         if (!rejected && (flags & 8)) {
             rejected = probePartnerSegment(aux, spot) == 0;
         }
-        if (flags & 2) {
-            rejected = !rejected;
-        }
-        if (rejected) {
-            p->mMarks |= MARK_OUT_OF_CONE;
-            if (flags & 1) {
-                mObjList.push_back(p);
-            }
-        } else {
-            mObjList.push_back(p);
-        }
+        keepOrMark(p, rejected, MARK_OUT_OF_CONE, flags);
     }
 }
 
@@ -992,17 +936,7 @@ void cf::CfObjEnumList::rebuildByDualCone(ml::CVec3* spot, u32 flags,
         if (!rejected && (flags & 8)) {
             rejected = probePartnerSegment(aux, spot) == 0;
         }
-        if (flags & 2) {
-            rejected = !rejected;
-        }
-        if (rejected) {
-            p->mMarks |= MARK_OUT_OF_CONE;
-            if (flags & 1) {
-                mObjList.push_back(p);
-            }
-        } else {
-            mObjList.push_back(p);
-        }
+        keepOrMark(p, rejected, MARK_OUT_OF_CONE, flags);
     }
 }
 
@@ -1059,17 +993,7 @@ void cf::CfObjEnumList::filterInSweep(ml::CVec3* spot, float range,
         if (!rejected && (options & 8)) {
             rejected = probePartnerSegment(aux, spot) == 0;
         }
-        if (options & ENUM_OPT_VISIBLE) {
-            rejected = !rejected;
-        }
-        if (rejected) {
-            p->mMarks |= MARK_REJECTED;
-            if (options & ENUM_OPT_NOT_READY) {
-                mObjList.push_back(p);
-            }
-        } else {
-            mObjList.push_back(p);
-        }
+        keepOrMark(p, rejected, MARK_REJECTED, options);
     }
 }
 
@@ -1134,17 +1058,7 @@ void cf::CfObjEnumList::filterBattleStatus(u32 tag1, u32 tag2, u32 options) {
             actor->isStatusActive(tag2) == 0) {
             rejected = true;
         }
-        if (options & ENUM_OPT_VISIBLE) {
-            rejected = !rejected;
-        }
-        if (rejected) {
-            p->mMarks |= MARK_REJECTED;
-            if (options & ENUM_OPT_NOT_READY) {
-                mObjList.push_back(p);
-            }
-        } else {
-            mObjList.push_back(p);
-        }
+        keepOrMark(p, rejected, MARK_REJECTED, options);
     }
 }
 
@@ -1168,17 +1082,7 @@ void cf::CfObjEnumList::filterActorStatus(u32 kind, u32 options) {
         if (kind == 0x1c && !rejected && actor->isActEnd() == 0) {
             rejected = !rejected;   // rejected is provably 0 here -> becomes 1
         }
-        if (options & ENUM_OPT_VISIBLE) {
-            rejected = !rejected;
-        }
-        if (rejected) {
-            p->mMarks |= MARK_REJECTED;
-            if (options & ENUM_OPT_NOT_READY) {
-                mObjList.push_back(p);
-            }
-        } else {
-            mObjList.push_back(p);
-        }
+        keepOrMark(p, rejected, MARK_REJECTED, options);
     }
 }
 
@@ -1206,22 +1110,11 @@ void cf::CfObjEnumList::filterActorStatus(u32 kind1, u32 kind2, u32 options) {
         if (kind1 == 0x1c && !rejected && actor->isActEnd() == 0) {
             rejected = !rejected;
         }
-        if (options & ENUM_OPT_VISIBLE) {
-            rejected = !rejected;
-        }
-        if (rejected) {
-            p->mMarks |= MARK_REJECTED;
-            if (options & ENUM_OPT_NOT_READY) {
-                mObjList.push_back(p);
-            }
-        } else {
-            mObjList.push_back(p);
-        }
+        keepOrMark(p, rejected, MARK_REJECTED, options);
     }
 }
 
-// filterValueBelow: like filterValueAtLeast but keeps entries whose value() is
-// greater-or-equal to the threshold (inverse comparison).
+// Keeps the actors whose HP ratio is below `threshold`. The flags are those of keepOrMark.
 void cf::CfObjEnumList::filterValueBelow(u32 flags, float threshold) {
     if (mObjList.mCount == 0) {
         return;
@@ -1237,27 +1130,12 @@ void cf::CfObjEnumList::filterValueBelow(u32 flags, float threshold) {
             continue;
         }
         float value = actor->getHpRatio();
-        bool keep = value >= threshold;
-        if (flags & 2) {
-            keep = !keep;
-        }
-        if (keep) {
-            p->mMarks |= MARK_REJECTED;
-            if (flags & 1) {
-                mObjList.push_back(p);
-            }
-        } else {
-            mObjList.push_back(p);
-        }
+        bool rejected = value >= threshold;
+        keepOrMark(p, rejected, MARK_REJECTED, flags);
     }
 }
 
-// filterValueAtLeast: rebuild the object list, keeping only entries whose actor's
-// value() compares favourably against a float threshold.  flags bit 1 inverts
-// the keep condition; entries that fail get mMarks |= MARK_REJECTED, and are only
-// re-appended when flags bit 0 is set.  The current mObjList.mItems is snapshotted
-// to a stack copy first (the count is reloaded from the saved descriptor
-// inside the search loop).
+// Keeps the actors whose HP ratio is at least `threshold`. The flags are those of keepOrMark.
 void cf::CfObjEnumList::filterValueAtLeast(u32 flags, float threshold) {
     if (mObjList.mCount == 0) {
         return;
@@ -1273,23 +1151,12 @@ void cf::CfObjEnumList::filterValueAtLeast(u32 flags, float threshold) {
             continue;
         }
         float value = actor->getHpRatio();
-        bool keep = value < threshold;
-        if (flags & 2) {
-            keep = !keep;
-        }
-        if (keep) {
-            p->mMarks |= MARK_REJECTED;
-            if (flags & 1) {
-                mObjList.push_back(p);
-            }
-        } else {
-            mObjList.push_back(p);
-        }
+        bool rejected = value < threshold;
+        keepOrMark(p, rejected, MARK_REJECTED, flags);
     }
 }
 
-// filterValue2Below: like filterValue2AtLeast but keeps entries whose value2() is
-// greater-or-equal to the threshold (inverse comparison).
+// Keeps the actors whose TP ratio is below `threshold`. The flags are those of keepOrMark.
 void cf::CfObjEnumList::filterValue2Below(u32 flags, float threshold) {
     if (mObjList.mCount == 0) {
         return;
@@ -1305,22 +1172,12 @@ void cf::CfObjEnumList::filterValue2Below(u32 flags, float threshold) {
             continue;
         }
         float value = actor->getTpRatio();
-        bool keep = value >= threshold;
-        if (flags & 2) {
-            keep = !keep;
-        }
-        if (keep) {
-            p->mMarks |= MARK_REJECTED;
-            if (flags & 1) {
-                mObjList.push_back(p);
-            }
-        } else {
-            mObjList.push_back(p);
-        }
+        bool rejected = value >= threshold;
+        keepOrMark(p, rejected, MARK_REJECTED, flags);
     }
 }
 
-// Marks and drops the actors whose TP share is below `threshold`.
+// Keeps the actors whose TP ratio is at least `threshold`. The flags are those of keepOrMark.
 void cf::CfObjEnumList::filterValue2AtLeast(u32 flags, float threshold) {
     if (mObjList.mCount == 0) {
         return;
@@ -1336,18 +1193,8 @@ void cf::CfObjEnumList::filterValue2AtLeast(u32 flags, float threshold) {
             continue;
         }
         float value = actor->getTpRatio();
-        bool keep = value < threshold;
-        if (flags & 2) {
-            keep = !keep;
-        }
-        if (keep) {
-            p->mMarks |= MARK_REJECTED;
-            if (flags & 1) {
-                mObjList.push_back(p);
-            }
-        } else {
-            mObjList.push_back(p);
-        }
+        bool rejected = value < threshold;
+        keepOrMark(p, rejected, MARK_REJECTED, flags);
     }
 }
 
@@ -1372,17 +1219,7 @@ void cf::CfObjEnumList::filterNotTargeting(u32 spotId, u32 options) {
             cf::CBattleManager::getInstance()->isBattleMember(actor) == 0) {
             rejected = true;
         }
-        if (options & ENUM_OPT_VISIBLE) {
-            rejected = !rejected;
-        }
-        if (rejected) {
-            p->mMarks |= MARK_REJECTED;
-            if (options & ENUM_OPT_NOT_READY) {
-                mObjList.push_back(p);
-            }
-        } else {
-            mObjList.push_back(p);
-        }
+        keepOrMark(p, rejected, MARK_REJECTED, options);
     }
 }
 
@@ -1415,17 +1252,7 @@ void cf::CfObjEnumList::filterNotEngaged(u32 spotId, u32 options) {
         if (subId == spotId) {
             rejected = true;
         }
-        if (options & ENUM_OPT_VISIBLE) {
-            rejected = !rejected;
-        }
-        if (rejected) {
-            p->mMarks |= MARK_REJECTED;
-            if (options & ENUM_OPT_NOT_READY) {
-                mObjList.push_back(p);
-            }
-        } else {
-            mObjList.push_back(p);
-        }
+        keepOrMark(p, rejected, MARK_REJECTED, options);
     }
 }
 
@@ -1465,17 +1292,7 @@ void cf::CfObjEnumList::filterHasRival(u32 actorId, u32 options) {
                 cur = cf::CBattleManager::getInstance()->getNextActor(cur);
             }
         }
-        if (options & ENUM_OPT_VISIBLE) {
-            found = !found;
-        }
-        if (found) {
-            p->mMarks |= MARK_REJECTED;
-            if (options & ENUM_OPT_NOT_READY) {
-                mObjList.push_back(p);
-            }
-        } else {
-            mObjList.push_back(p);
-        }
+        keepOrMark(p, found, MARK_REJECTED, options);
     }
 }
 
@@ -1506,17 +1323,7 @@ void cf::CfObjEnumList::filterArtsGroup(int group, u32 options) {
                 rejected = true;
             }
         }
-        if (options & ENUM_OPT_VISIBLE) {
-            rejected = !rejected;
-        }
-        if (rejected) {
-            p->mMarks |= MARK_REJECTED;
-            if (options & ENUM_OPT_NOT_READY) {
-                mObjList.push_back(p);
-            }
-        } else {
-            mObjList.push_back(p);
-        }
+        keepOrMark(p, rejected, MARK_REJECTED, options);
     }
 }
 
@@ -1545,17 +1352,7 @@ void cf::CfObjEnumList::filterArtsKind(u32 options) {
                 }
             }
         }
-        if (options & ENUM_OPT_VISIBLE) {
-            rejected = !rejected;
-        }
-        if (rejected) {
-            p->mMarks |= MARK_REJECTED;
-            if (options & ENUM_OPT_NOT_READY) {
-                mObjList.push_back(p);
-            }
-        } else {
-            mObjList.push_back(p);
-        }
+        keepOrMark(p, rejected, MARK_REJECTED, options);
     }
 }
 

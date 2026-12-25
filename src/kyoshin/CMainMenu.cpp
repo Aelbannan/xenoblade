@@ -389,6 +389,27 @@ void CMainMenu::updateSubCursorPos() {
 
 static void showSubBasePanes(CMainMenu* menu, bool showBase2, bool showBase3, bool showBase5, bool showBase6, bool showBase7);
 
+// name-guess: the buttons of the controller in use.
+static inline void readButtons(CPad* pad, bool& left, bool& right, bool& decide, bool& cancel, bool& openLog) {
+    if (cf::CfGameManager::isClassicController(-1) != 0) {
+        u32 pressed = pad->mPressedButtonFlags;
+        u32 turboPressed = pad->mTurboPressButtonFlags;
+        decide = (pressed & PAD_INPUT_FLAG_CLASSIC_A) != 0;
+        left = (turboPressed & PAD_INPUT_FLAG_LEFT) != 0;
+        cancel = (pressed & (PAD_INPUT_FLAG_CLASSIC_B | PAD_INPUT_FLAG_MINUS)) != 0;
+        right = (turboPressed & PAD_INPUT_FLAG_RIGHT) != 0;
+        openLog = (pressed & PAD_INPUT_FLAG_CLASSIC_R) != 0;
+    } else {
+        u32 pressed = pad->mPressedButtonFlags;
+        u32 turboPressed = pad->mTurboPressButtonFlags;
+        decide = (pressed & PAD_INPUT_FLAG_CORE_A) != 0;
+        left = (turboPressed & PAD_INPUT_FLAG_LEFT) != 0;
+        cancel = (pressed & (PAD_INPUT_FLAG_CORE_B | PAD_INPUT_FLAG_MINUS)) != 0;
+        right = (turboPressed & PAD_INPUT_FLAG_RIGHT) != 0;
+        openLog = (pressed & PAD_INPUT_FLAG_FS_Z) != 0;
+    }
+}
+
 void CMainMenu::handleInput() {
     if (isInputBlocked() != 0) {
         // Closes the menu.
@@ -407,7 +428,7 @@ void CMainMenu::handleInput() {
         return;
     }
     CPad* pad = cf::CfGameManager::getCurrentPad();
-    // Held-button early-outs per input style.
+    // The other set of buttons is in use while this one is held.
     if (cf::CfGameManager::isClassicController(-1) != 0) {
         if (pad->mHeldButtonFlags & PAD_INPUT_FLAG_CLASSIC_ZL) {
             return;
@@ -418,27 +439,11 @@ void CMainMenu::handleInput() {
         }
     }
 
-    u32 bPressed, t, p, down, up, aPressed, confirm;
-    if (cf::CfGameManager::isClassicController(-1) != 0) {
-        p = pad->mPressedButtonFlags;
-        t = pad->mTurboPressButtonFlags;
-        aPressed = (p >> 21) & 1;
-        down = t & PAD_INPUT_FLAG_LEFT;
-        confirm = (p & (PAD_INPUT_FLAG_MINUS | PAD_INPUT_FLAG_CLASSIC_B)) != 0;
-        up = (t >> 1) & 1;
-        bPressed = (p >> 26) & 1;
-    } else {
-        u32 turboPressed = pad->mTurboPressButtonFlags;
-        u32 pressed = pad->mPressedButtonFlags;
-        aPressed = (pressed >> 4) & 1;
-        down = turboPressed & PAD_INPUT_FLAG_LEFT;
-        confirm = (pressed & (PAD_INPUT_FLAG_CORE_B | PAD_INPUT_FLAG_MINUS)) != 0;
-        up = (turboPressed >> 1) & 1;
-        bPressed = (pressed >> 12) & 1;
-    }
+    bool left, right, decide, cancel, openLog;
+    readButtons(pad, left, right, decide, cancel, openLog);
 
-    if (down != 0) {
-        // Down: wrap the main cursor backward and reposition it.
+    if (left) {
+        // Wraps the cursor backward.
         if (--mCursor < 0) {
             mCursor = MAIN_MENU_ENTRY_SYSTEM;
         }
@@ -446,8 +451,8 @@ void CMainMenu::handleInput() {
         playUISound(0x6a);
         return;
     }
-    if (up != 0) {
-        // Up: wrap the main cursor forward and reposition it.
+    if (right) {
+        // Wraps the cursor forward.
         if (++mCursor > MAIN_MENU_ENTRY_SYSTEM) {
             mCursor = MAIN_MENU_ENTRY_MAP;
         }
@@ -455,7 +460,7 @@ void CMainMenu::handleInput() {
         playUISound(0x6a);
         return;
     }
-    if (aPressed != 0) {
+    if (decide) {
         // Confirm: reject unavailable entries, otherwise open the selected menu.
         s32 sel = mCursor;
         if (mItemLocked[sel] != 0) {
@@ -530,7 +535,7 @@ void CMainMenu::handleInput() {
             break;
         }
     } else {
-        if (confirm != 0) {
+        if (cancel) {
             // Cancel: same tail as the input-lock branch above.
             mpLayout->SetAnimationEnable(mAnimSubIn, false);
             mpLayout->SetAnimationEnable(mAnimSubOut, false);
@@ -543,7 +548,7 @@ void CMainMenu::handleInput() {
             mState = MAIN_MENU_STATE_OUT;
             return;
         }
-        if (bPressed != 0) {
+        if (openLog) {
             CUIWindowManager::createSysWinScenarioLog();
         }
     }
@@ -624,7 +629,7 @@ void CMainMenu::handleSubInput() {
     }
 
     CPad* pad = cf::CfGameManager::getCurrentPad();
-    // First mode query: held-button early-outs per input style.
+    // The other set of buttons is in use while this one is held.
     if (cf::CfGameManager::isClassicController(-1) != 0) {
         if (pad->mHeldButtonFlags & PAD_INPUT_FLAG_CLASSIC_ZL) {
             return;
@@ -634,31 +639,11 @@ void CMainMenu::handleSubInput() {
             return;
         }
     }
-    u32 bPressed, t, p, down, up, aPressed, confirm;
-    // Second mode query picks the button extraction.
-    if (cf::CfGameManager::isClassicController(-1) != 0) {
-        p = pad->mPressedButtonFlags;
-        t = pad->mTurboPressButtonFlags;
-        u32 cHi = p & PAD_INPUT_FLAG_CLASSIC_B;
-        aPressed = (p >> 21) & 1;
-        u32 cLo = p & PAD_INPUT_FLAG_MINUS;
-        down = t & PAD_INPUT_FLAG_LEFT;
-        confirm = (cHi | cLo) != 0;
-        up = (t >> 1) & 1;
-        bPressed = (p >> 26) & 1;
-    } else {
-        u32 turboPressed = pad->mTurboPressButtonFlags;
-        u32 pressed = pad->mPressedButtonFlags;
-        u32 c = pressed & (PAD_INPUT_FLAG_CORE_B | PAD_INPUT_FLAG_MINUS);
-        aPressed = (pressed >> 4) & 1;
-        down = turboPressed & PAD_INPUT_FLAG_LEFT;
-        confirm = c != 0;
-        up = (turboPressed >> 1) & 1;
-        bPressed = (pressed >> 12) & 1;
-    }
+    bool left, right, decide, cancel, openLog;
+    readButtons(pad, left, right, decide, cancel, openLog);
 
-    if (down != 0) {
-        // Down: wrap the sub-cursor backward, then move the cursor pane.
+    if (left) {
+        // Wraps the cursor backward.
         switch (mCursor) {
         case MAIN_MENU_ENTRY_ITEM:
             if (--mSubCursor < 0) mSubCursor = 2;
@@ -678,8 +663,8 @@ void CMainMenu::handleSubInput() {
         }
         updateSubCursorPos();
         playUISound(0x6a);
-    } else if (up != 0) {
-        // Up: wrap the sub-cursor forward, then move the cursor pane.
+    } else if (right) {
+        // Wraps the cursor forward.
         switch (mCursor) {
         case MAIN_MENU_ENTRY_ITEM:
             if (++mSubCursor > 2) mSubCursor = 0;
@@ -699,7 +684,7 @@ void CMainMenu::handleSubInput() {
         }
         updateSubCursorPos();
         playUISound(0x6a);
-    } else if (aPressed != 0) {
+    } else if (decide) {
         // A locked entry only buzzes.
         u8 idx = 0;
         switch (mCursor) {
@@ -724,7 +709,7 @@ void CMainMenu::handleSubInput() {
         playUISound(0x6b);
         mState = MAIN_MENU_STATE_OPEN_SUB_SCREEN;
         mSubCur.SetActive();
-    } else if (confirm != 0) {
+    } else if (cancel) {
         // Cancel: stop the animations and move to the exit state.
         mpLayout->SetAnimationEnable(mAnimIn, false);
         mpLayout->SetAnimationEnable(mAnimOut, false);
@@ -735,7 +720,7 @@ void CMainMenu::handleSubInput() {
         mSubCur.SetVisible(0);
         playUISound(6);
         mState = MAIN_MENU_STATE_SUB_OUT;
-    } else if (bPressed != 0) {
+    } else if (openLog) {
         CUIWindowManager::createSysWinScenarioLog();
     }
 

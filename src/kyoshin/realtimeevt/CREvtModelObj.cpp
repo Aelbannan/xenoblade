@@ -59,11 +59,65 @@ CREvtModelObj::CREvtModelObj(CREvtModelParam* pData)
     }
 }
 
-CREvtModelObj::~CREvtModelObj() {
+// name-guess: frees the file of the model where it was allocated.
+inline void CREvtModelObj::freeFile() {
+    if (mFileState == FILE_MEM_HEAP) {
+        if (mAllocData != nullptr) {
+            DELETE_OBJ(mAllocData);
+        }
+    } else if (mFileState == FILE_MEM_PRELOAD) {
+        if (mAllocData3 != nullptr) {
+            KyoshinHeap::freePreload(mAllocData3, 0);
+            mAllocData3 = nullptr;
+            mAllocData = nullptr;
+        }
+    } else {
+        mAllocData = nullptr;
+    }
+}
+
+// name-guess: frees the file of the model that is coupled to this one.
+inline void CREvtModelObj::freeCoupledFile() {
+    if (mAllocData2 != nullptr) {
+        DELETE_OBJ(mAllocData2);
+    }
+}
+
+// name-guess: ends the effect of the weapon.
+inline void CREvtModelObj::retireEffect() {
     if (mSchedule != nullptr) {
         mSchedule->Retire();
         mSchedule = nullptr;
     }
+}
+
+// name-guess: eyes, coupled model and visibility of a model that was just made.
+inline void CREvtModelObj::setupModel() {
+    if (mParam->mKind - 2 <= 1) {
+        if (mParam->mFlags & CREvtModelParam::FLAG_EYE_STATE_4) {
+            mModel->setEyeState(4);
+        } else {
+            mModel->setEyeState(0);
+        }
+    }
+    if (mModel->mFlags.test(SCN_MODEL_BIND_FAILED)) {
+        if (CfGameManager::getMap() != nullptr &&
+            CfGameManager::getMap()->mModel != nullptr) {
+            mModel->bindResource(CfGameManager::getMap()->mModel);
+        }
+    }
+    if (mAllocData2 != nullptr) {
+        mModel->coupleModel(mAllocData2);
+        mModel->setEyeState(4);
+    }
+    if (mWeaponEffectNo == 0 && !(mParam->mFlags & 8)) {
+        mModel->setHidden(1);
+    }
+    mModel->setVisible(0);
+}
+
+CREvtModelObj::~CREvtModelObj() {
+    retireEffect();
 
     if (sWeaponEffectFile != nullptr) {
         CDeviceFile::cancel(sWeaponEffectFile);
@@ -77,10 +131,7 @@ CREvtModelObj::~CREvtModelObj() {
             if (--sWeaponEffectUsers == 0) {
                 if (sWeaponEffectData != nullptr) {
                     gEffectSystem.releaseRes(sWeaponEffectData);
-                    if (sWeaponEffectData != nullptr) {
-                        mtl::MemManager::deallocate(sWeaponEffectData);
-                        sWeaponEffectData = nullptr;
-                    }
+                    DELETE_OBJ(sWeaponEffectData);
                 }
             }
         }
@@ -89,10 +140,7 @@ CREvtModelObj::~CREvtModelObj() {
 }
 
 void CREvtModelObj::setEventData(nw4r::g3d::ResFileData* pData, const EvtSeqModelBind* pBind) {
-    if (mSchedule != nullptr) {
-        mSchedule->Retire();
-        mSchedule = nullptr;
-    }
+    retireEffect();
 
     CREvtModel::setEventData(pData, pBind);
 
@@ -123,41 +171,18 @@ int CREvtModelObj::reset() {
         return 0;
     }
 
-    if (mSchedule != nullptr) {
-        mSchedule->Retire();
-        mSchedule = nullptr;
-    }
+    retireEffect();
 
     CREvtModel::reset();
 
-    if (mFileState == FILE_MEM_HEAP) {
-        if (mAllocData != nullptr) {
-            if (mAllocData != nullptr) {
-                mtl::MemManager::deallocate(mAllocData);
-                mAllocData = nullptr;
-            }
-        }
-    } else if (mFileState == FILE_MEM_PRELOAD) {
-        if (mAllocData3 != nullptr) {
-            KyoshinHeap::freePreload(mAllocData3, 0);
-            mAllocData3 = nullptr;
-            mAllocData = nullptr;
-        }
-    } else {
-        mAllocData = nullptr;
-    }
+    freeFile();
 
     if (mFileHandle != nullptr) {
         CDeviceFile::cancel(mFileHandle);
         mFileHandle = nullptr;
     }
 
-    if (mAllocData2 != nullptr) {
-        if (mAllocData2 != nullptr) {
-            mtl::MemManager::deallocate(mAllocData2);
-            mAllocData2 = nullptr;
-        }
-    }
+    freeCoupledFile();
 
     if (mFileHandle2 != nullptr) {
         CDeviceFile::cancel(mFileHandle2);
@@ -180,36 +205,13 @@ void CREvtModelObj::unload() {
     if (mRefCount > 0) return;
 
     setFlag(FLAG_UNLOADED);
-    if (mSchedule != nullptr) {
-        mSchedule->Retire();
-        mSchedule = nullptr;
-    }
+    retireEffect();
 
     CREvtModel::unload();
 
-    if (mFileState == FILE_MEM_HEAP) {
-        if (mAllocData != nullptr) {
-            if (mAllocData != nullptr) {
-                mtl::MemManager::deallocate(mAllocData);
-                mAllocData = nullptr;
-            }
-        }
-    } else if (mFileState == FILE_MEM_PRELOAD) {
-        if (mAllocData3 != nullptr) {
-            KyoshinHeap::freePreload(mAllocData3, 0);
-            mAllocData3 = nullptr;
-            mAllocData = nullptr;
-        }
-    } else {
-        mAllocData = nullptr;
-    }
+    freeFile();
 
-    if (mAllocData2 != nullptr) {
-        if (mAllocData2 != nullptr) {
-            mtl::MemManager::deallocate(mAllocData2);
-            mAllocData2 = nullptr;
-        }
-    }
+    freeCoupledFile();
 
     if (mRefOwner != nullptr) {
         if (mRefOwner->mAllocData != nullptr) {
@@ -502,27 +504,7 @@ void CREvtModelObj::stepSetup() {
                 } else {
                     model->mFlags2.reset(SCN_MODEL2_NO_CULLING);
                 }
-                if (mParam->mKind - 2 <= 1) {
-                    if (mParam->mFlags & CREvtModelParam::FLAG_EYE_STATE_4) {
-                        mModel->setEyeState(4);
-                    } else {
-                        mModel->setEyeState(0);
-                    }
-                }
-                if (mModel->mFlags.test(SCN_MODEL_BIND_FAILED)) {
-                    if (CfGameManager::getMap() != nullptr &&
-                        CfGameManager::getMap()->mModel != nullptr) {
-                        mModel->bindResource(CfGameManager::getMap()->mModel);
-                    }
-                }
-                if (mAllocData2 != nullptr) {
-                    mModel->coupleModel(mAllocData2);
-                    mModel->setEyeState(4);
-                }
-                if (mWeaponEffectNo == 0 && !(mParam->mFlags & 8)) {
-                    mModel->setHidden(1);
-                }
-                mModel->setVisible(0);
+                setupModel();
             }
 
             u32 kind, chara, sub, ext;
@@ -578,27 +560,7 @@ void CREvtModelObj::stepSetup() {
                 mModel->setAnimSpeed(0.0f);
                 mModel->mFlags.set(SCN_MODEL_ALWAYS_SCALED);
                 mModel->mFlags2.set(SCN_MODEL2_PARTS_FULL_SPEED);
-                if (mParam->mKind - 2 <= 1) {
-                    if (mParam->mFlags & CREvtModelParam::FLAG_EYE_STATE_4) {
-                        mModel->setEyeState(4);
-                    } else {
-                        mModel->setEyeState(0);
-                    }
-                }
-                if (mModel->mFlags.test(SCN_MODEL_BIND_FAILED)) {
-                    if (CfGameManager::getMap() != nullptr &&
-                        CfGameManager::getMap()->mModel != nullptr) {
-                        mModel->bindResource(CfGameManager::getMap()->mModel);
-                    }
-                }
-                if (mAllocData2 != nullptr) {
-                    mModel->coupleModel(mAllocData2);
-                    mModel->setEyeState(4);
-                }
-                if (mWeaponEffectNo == 0 && !(mParam->mFlags & 8)) {
-                    mModel->setHidden(1);
-                }
-                mModel->setVisible(0);
+                setupModel();
             }
 
             u32 kind, chara, sub, ext;

@@ -145,22 +145,27 @@ void cf::CtrlMovePC::releaseTaskReset() {
     this->releaseWalkNode();
 }
 
+// Back to the state after the construction: no path, no target, all counters 0.
+inline void cf::CtrlMovePC::startOver() { // name-guess
+    resetState();
+    mMoveFlags = MOVE_FIRST_TICK;
+    mWayFlags = 0;
+
+    mPos   = ml::CVec3::zero;
+    mPrevLeaderPos = ml::CVec3::zero;
+    mStillPos = ml::CVec3::zero;
+    mFarPos = ml::CVec3::zero;
+    mLeaderStillPos = ml::CVec3::zero;
+    mFacing = ml::CVec3::zero;
+    mLeaderRotY = 0.0f;
+    clearCounters();
+    releaseTask();
+}
+
 // condFullReset - conditional full reset + task release (0x198)
 void cf::CtrlMovePC::condFullReset(int flag) {
     if (flag != 0) {
-        this->resetState();
-        mMoveFlags = MOVE_FIRST_TICK;
-        mWayFlags = 0;
-
-        mPos   = ml::CVec3::zero;
-        mPrevLeaderPos = ml::CVec3::zero;
-        mStillPos = ml::CVec3::zero;
-        mFarPos = ml::CVec3::zero;
-        mLeaderStillPos = ml::CVec3::zero;
-        mFacing = ml::CVec3::zero;
-        mLeaderRotY = 0.0f;
-        clearCounters();
-        releaseTask();
+        startOver();
         mMoveFlags = MOVE_WARP_REQUEST | MOVE_FIRST_TICK;
     } else {
         mMoveFlags |= MOVE_WARP_REQUEST;
@@ -170,19 +175,7 @@ void cf::CtrlMovePC::condFullReset(int flag) {
 // resetAndSetPos - reset (gated on flag bit) then set position (0x1B0)
 void cf::CtrlMovePC::resetAndSetPos(const ml::CVec3* pos) {
     if (mMoveFlags & MOVE_INITIALIZED) {
-        this->resetState();
-        mMoveFlags = MOVE_FIRST_TICK;
-        mWayFlags = 0;
-
-        mPos   = ml::CVec3::zero;
-        mPrevLeaderPos = ml::CVec3::zero;
-        mStillPos = ml::CVec3::zero;
-        mFarPos = ml::CVec3::zero;
-        mLeaderStillPos = ml::CVec3::zero;
-        mFacing = ml::CVec3::zero;
-        mLeaderRotY = 0.0f;
-        clearCounters();
-        releaseTask();
+        startOver();
     }
     mPrevLeaderPos = *pos;
     mPos   = *pos;

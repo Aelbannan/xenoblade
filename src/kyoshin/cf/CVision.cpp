@@ -189,6 +189,19 @@ void CVision::driveRingFx() {
 
 
 
+// Shows the still picture of the vision: no colour, muffled sound, no voices.
+inline void CVision::showStill() { // name-guess
+    if (CTaskEnvironment::getInstance() != nullptr) {
+        CTaskEnvironment* env = CTaskEnvironment::getInstance();
+        env->mMonochrome = 1;
+    }
+    this->createEffect(1);
+    cf::CfSoundMan::applyFxSendAll(0, 0x2, 0.5f);
+    cf::CfSoundMan::applyFxSendAll(1, 0x0, 0.5f);
+    cf::CCharVoiceMan::releaseVoices(1);
+    setState(&CVision::resumeFromFader);
+}
+
 void CVision::openPairEngage() {
     CVisionSub* sub = getActiveSub();
     CActorParam* actor = static_cast<CActorParam*>(getObjectActor(findObjectById(sub->mActorId)));
@@ -234,15 +247,7 @@ void CVision::openPairEngage() {
                 i++;
             }
         }
-        if (CTaskEnvironment::getInstance() != nullptr) {
-            CTaskEnvironment* env = CTaskEnvironment::getInstance();
-            env->mMonochrome = 1;
-        }
-        this->createEffect(1);
-        cf::CfSoundMan::applyFxSendAll(0, 0x2, 0.5f);
-        cf::CfSoundMan::applyFxSendAll(1, 0x0, 0.5f);
-        cf::CCharVoiceMan::releaseVoices(1);
-        setState(&CVision::resumeFromFader);
+        showStill();
     }
     if (actor->isDead() != 0 ||
         target->isDead() != 0) {
@@ -331,15 +336,7 @@ void CVision::openForPairs() {
                 i++;
             }
         }
-        if (CTaskEnvironment::getInstance() != nullptr) {
-            CTaskEnvironment* env = CTaskEnvironment::getInstance();
-            env->mMonochrome = 1;
-        }
-        this->createEffect(1);
-        cf::CfSoundMan::applyFxSendAll(0, 0x2, 0.5f);
-        cf::CfSoundMan::applyFxSendAll(1, 0x0, 0.5f);
-        cf::CCharVoiceMan::releaseVoices(1);
-        setState(&CVision::resumeFromFader);
+        showStill();
     }
     if (actor->isDead() != 0 ||
         target->isDead() != 0) {
@@ -715,17 +712,9 @@ void CVision::driveSubVisionFx() {
         cf::CAttackParam* src = sub->mArts;
         if (src != nullptr) {
             u8 id = src->mIdx;
-            p.entry.mType = cf::CAIActionEntry::AI_ACTION_TYPE_90;
-            p.mArtsSlot = id;
-            p.mDelay = 0.0f;
-            p.entry.flags = 0;
-            p.entry.mTarget = cf::CAIActionEntry::AI_ACTION_TARGET_DEFAULT;
+            p.setAction(cf::CAIActionEntry::AI_ACTION_TYPE_90, id, 0);
         } else {
-            p.entry.mType = cf::CAIActionEntry::AI_ACTION_TYPE_13;
-            p.mArtsSlot = -1;
-            p.mDelay = 0.0f;
-            p.entry.flags = 0;
-            p.entry.mTarget = cf::CAIActionEntry::AI_ACTION_TARGET_DEFAULT;
+            p.setAction(cf::CAIActionEntry::AI_ACTION_TYPE_13, -1, 0);
         }
         fu->ringPrepend(&p);
         fu->startAct(cf::ACTION_IDLE, 0, -1, 1);

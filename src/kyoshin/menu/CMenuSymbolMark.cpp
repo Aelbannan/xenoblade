@@ -744,10 +744,7 @@ void CMenuSymbolMark::place(SymbolMarkEntry* entry, const ml::CVec3& worldIn, ml
             *static_cast<const nw4r::math::VEC3*>(camera->mTransform.mPrevRot * toDegrees));
         entry->layout->GetRootPane()->SetScale(nw4r::math::VEC2(scaleX, scaleY));
     } else {
-        screen.x -= 320.0f;
-        screen.y -= 224.0f;
-        screen.y *= -1.0f;
-        screen.z = 0.0f;
+        screenToLayoutPos(screen);
         if (screen.y + 32.0f > 224.0f) {
             screen.y -= screen.y + 32.0f - 224.0f;
         } else if (screen.y - 32.0f < -224.0f) {
@@ -862,6 +859,32 @@ void CMenuSymbolMark::rebuildIdsB() {
     }
 }
 
+// name-guess: marks the object the story leads to.
+inline void CMenuSymbolMark::addStoryMark(cf::CfObject* object, bool raised) {
+    if (!isNewMark(object->mObjectId)) {
+        return;
+    }
+    mEntries[mEntryCount].nameId = object->mObjectId;
+    store(7, *object->getPosVector(), object->getEffectPointMatrix(100), raised, false);
+    mRenderItem->setTarget(object->getPosVector());
+}
+
+// name-guess: marks the first character with this number.
+inline void CMenuSymbolMark::addStoryNpcMark(u16 marker) {
+    if (marker == 0) {
+        return;
+    }
+    reslist<cf::CfObject*>* list = getNpcObjList();
+    for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
+        cf::CfObject* object = *it;
+        if (marker != object->mDataIndex) {
+            continue;
+        }
+        addStoryMark(object, true);
+        return;
+    }
+}
+
 // The current touch-mark target of this map (scmarkerlist row = FLAG_SCENARIO).
 void CMenuSymbolMark::addTouchMark() {
     mRenderItem->clearTarget();
@@ -882,12 +905,7 @@ void CMenuSymbolMark::addTouchMark() {
         reslist<cf::CfObject*>* list = findAttrAreas(1);
         for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
             cf::CfObject* object = *it;
-            if (!isNewMark(object->mObjectId)) {
-                return;
-            }
-            mEntries[mEntryCount].nameId = object->mObjectId;
-            store(7, *object->getPosVector(), object->getEffectPointMatrix(100), false, false);
-            mRenderItem->setTarget(object->getPosVector());
+            addStoryMark(object, false);
             return;
         }
         return;
@@ -921,56 +939,17 @@ void CMenuSymbolMark::addTouchMark() {
             if ((!(object->mKindFlags & cf::CfObject::KIND_POINT) && !(object->mKindFlags & cf::CfObject::KIND_ATTR)) || marker != object->mDataIndex) {
                 continue;
             }
-            if (!isNewMark(object->mObjectId)) {
-                return;
-            }
-            mEntries[mEntryCount].nameId = object->mObjectId;
-            store(7, *object->getPosVector(), object->getEffectPointMatrix(100), false, false);
-            mRenderItem->setTarget(object->getPosVector());
+            addStoryMark(object, false);
             return;
         }
         return;
     }
-    case STORY_MARK_NPC: {
-        if (marker == 0) {
-            return;
-        }
-        reslist<cf::CfObject*>* list = getNpcObjList();
-        for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
-            cf::CfObject* object = *it;
-            if (marker != object->mDataIndex) {
-                continue;
-            }
-            if (!isNewMark(object->mObjectId)) {
-                return;
-            }
-            mEntries[mEntryCount].nameId = object->mObjectId;
-            store(7, *object->getPosVector(), object->getEffectPointMatrix(100), true, false);
-            mRenderItem->setTarget(object->getPosVector());
-            return;
-        }
+    case STORY_MARK_NPC:
+        addStoryNpcMark(marker);
         return;
-    }
-    case STORY_MARK_PC_NPC: {
-        if (marker == 0) {
-            return;
-        }
-        reslist<cf::CfObject*>* list = getNpcObjList();
-        for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
-            cf::CfObject* object = *it;
-            if (marker != object->mDataIndex) {
-                continue;
-            }
-            if (!isNewMark(object->mObjectId)) {
-                return;
-            }
-            mEntries[mEntryCount].nameId = object->mObjectId;
-            store(7, *object->getPosVector(), object->getEffectPointMatrix(100), true, false);
-            mRenderItem->setTarget(object->getPosVector());
-            return;
-        }
+    case STORY_MARK_PC_NPC:
+        addStoryNpcMark(marker);
         return;
-    }
     default:
         return;
     }

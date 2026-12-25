@@ -31,6 +31,8 @@ public:
     virtual void releaseEffect(cf::CfObjectEff* eff);
 
     void updateOpen();
+    void showTalentText();
+    void showSlotHelp();
     void updatePageMode();
     void placeCursor(nw4r::lyt::Pane* pane);
     bool isTalentGaugeReady();

@@ -96,34 +96,19 @@ void drawMarkerTrail(s32 texMap, f32 alpha, CDrawCtx* draw, const ml::CVec3* pos
     pushProjMtx(1, (f32)CDeviceVI::getRenderModeObj()->fbWidth,
                 (f32)CDeviceVI::getRenderModeObj()->efbHeight);
 
-    Mtx mtxId;
-    PSMTXIdentity(mtxId);
-    GXLoadPosMtxImm(mtxId, GX_PNMTX0);
-    GXSetCurrentMtx(GX_PNMTX0);
-    GXInitTexObjFilter(&draw->mTexBuf->mTexObj, GX_LINEAR, GX_LINEAR);
-    GXSetZMode(GX_FALSE, GX_ALWAYS, GX_FALSE);
-    GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_CLEAR);
-    GXLoadTexObj(&draw->mTexBuf->mTexObj, (GXTexMapID)texMap);
+    loadIdentityMtx();
+    loadViewTexture(draw, texMap);
 
     if (!isTexMapSet(boundFlag)) {
         GXColor amb = { 0xFF, 0xFF, 0xFF, 0xFF };
-        GXSetNumTexGens(1);
-        GXSetNumTevStages(1);
-        GXLoadTexMtxImm(getTexMtx(1, nullptr)->mtx, GX_TEXMTX0, GX_MTX_2x4);
-        GXSetTexCoordGen(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, GX_TEXMTX0);
+        setTexGen1(1, nullptr);
         GXSetNumChans(1);
         GXSetChanCtrl(GX_COLOR0A0, GX_DISABLE, GX_SRC_REG, GX_SRC_VTX, GX_LIGHT_NULL, GX_DF_NONE, GX_AF_NONE);
         GXSetChanAmbColor(GX_COLOR0A0, amb);
         GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, (GXTexMapID)texMap, GX_COLOR0A0);
         GXSetTevOp(GX_TEVSTAGE0, GX_MODULATE);
 
-        GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_POS, GX_POS_XYZ, GX_F32, 0);
-        GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_CLR0, GX_CLR_RGBA, GX_RGBA8, 0);
-        GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_TEX0, GX_TEX_ST, GX_F32, 0);
-        GXSetVtxDesc(GX_VA_POS, GX_DIRECT);
-        GXSetVtxDesc(GX_VA_CLR0, GX_DIRECT);
-        GXSetVtxDesc(GX_VA_TEX0, GX_DIRECT);
-        GXSetVtxDesc(GX_VA_TEX1, GX_NONE);
+        setVertexFormat1(GX_DIRECT);
     } else {
         GXColor amb = { 0xFF, 0xFF, 0xFF, 0xFF };
         setTexGen2(1, nullptr, mtxSrc);
@@ -134,14 +119,7 @@ void drawMarkerTrail(s32 texMap, f32 alpha, CDrawCtx* draw, const ml::CVec3* pos
         GXSetTevOp(GX_TEVSTAGE0, GX_MODULATE);
         setTevStage2(boundFlag);
 
-        GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_POS, GX_POS_XYZ, GX_F32, 0);
-        GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_CLR0, GX_CLR_RGBA, GX_RGBA8, 0);
-        GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_TEX0, GX_TEX_ST, GX_F32, 0);
-        GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_TEX1, GX_TEX_ST, GX_F32, 0);
-        GXSetVtxDesc(GX_VA_POS, GX_DIRECT);
-        GXSetVtxDesc(GX_VA_CLR0, GX_DIRECT);
-        GXSetVtxDesc(GX_VA_TEX0, GX_DIRECT);
-        GXSetVtxDesc(GX_VA_TEX1, GX_DIRECT);
+        setVertexFormat2(GX_DIRECT);
     }
 
     // Corners of the unit square, in strip order.

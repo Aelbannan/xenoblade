@@ -323,10 +323,7 @@ void CMenuLvUp::placeEntry(CMenuLvUpEntry* entry) {
         ml::CVec3 world = anchor != nullptr ? anchor->getTranslation() : *actor->getPosVector();
         CScnItemCamera* camera = mScene->findCamera(-1);
         CamMan_ProjectToScreen(&screen, camera, world);
-        screen.x -= 320.0f;
-        screen.y -= 224.0f;
-        screen.y *= -1.0f;
-        screen.z = 0.0f;
+        screenToLayoutPos(screen);
 
         ml::CVec3 eye = camera->mTransform.mPrevPos;
         ml::CVec3 target = camera->mTarget;

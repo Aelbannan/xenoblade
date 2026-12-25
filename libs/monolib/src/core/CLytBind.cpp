@@ -347,21 +347,12 @@ void drawScreenMarkerFan(s32 texMap, CDrawCtx* draw, const ml::CVec3* pos, const
     pushProjMtx(1, (float)CDeviceVI::getRenderModeObj()->fbWidth,
                 (float)CDeviceVI::getRenderModeObj()->efbHeight);
 
-    Mtx mtxId;
-    PSMTXIdentity(mtxId);
-    GXLoadPosMtxImm(mtxId, GX_PNMTX0);
-    GXSetCurrentMtx(GX_PNMTX0);
-    GXInitTexObjFilter(&draw->mTexBuf->mTexObj, GX_LINEAR, GX_LINEAR);
-    GXSetZMode(GX_FALSE, GX_ALWAYS, GX_FALSE);
-    GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_CLEAR);
-    GXLoadTexObj(&draw->mTexBuf->mTexObj, (GXTexMapID)texMap);
+    loadIdentityMtx();
+    loadViewTexture(draw, texMap);
 
     if (!isTexMapSet(boundFlag)) {
         GXColor amb = { 0xFF, 0xFF, 0xFF, 0xFF };
-        GXSetNumTexGens(1);
-        GXSetNumTevStages(1);
-        GXLoadTexMtxImm(getTexMtx(1, nullptr)->mtx, GX_TEXMTX0, GX_MTX_2x4);
-        GXSetTexCoordGen(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, GX_TEXMTX0);
+        setTexGen1(1, nullptr);
         GXSetNumChans(1);
         GXSetChanCtrl(GX_COLOR0A0, GX_DISABLE, GX_SRC_REG, GX_SRC_REG, GX_LIGHT_NULL, GX_DF_NONE, GX_AF_NONE);
         GXSetChanAmbColor(GX_COLOR0A0, amb);

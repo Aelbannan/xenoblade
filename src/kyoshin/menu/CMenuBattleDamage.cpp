@@ -103,6 +103,18 @@ void CMenuBattleDamage::Term() {
     spBattleDamageMenu = nullptr;
 }
 
+// name-guess: numbers can stand to the left or right of the actor.
+static inline void shiftSideways(ml::CVec3& screen, const CMenuBattleDamageEntry& e) {
+    switch (e.mDirection) {
+    case 1:
+        screen.x -= 25.0f;
+        break;
+    case 2:
+        screen.x += 25.0f;
+        break;
+    }
+}
+
 // Moves every number with its actor on the screen and advances its animation.
 void CMenuBattleDamage::Move() {
     if (CTaskGame::getInstance()->isExiting() ||
@@ -127,18 +139,8 @@ void CMenuBattleDamage::Move() {
             }
             CScnItemCamera* camera = mScn->findCamera(-1);
             CamMan_ProjectToScreen(&screen, camera, world);
-            screen.x -= 320.0f;
-            screen.y -= 224.0f;
-            screen.y *= -1.0f;
-            screen.z = 0.0f;
-            switch (e.mDirection) {
-            case 1:
-                screen.x -= 25.0f;
-                break;
-            case 2:
-                screen.x += 25.0f;
-                break;
-            }
+            screenToLayoutPos(screen);
+            shiftSideways(screen, e);
             e.mScreenX = screen.x;
             // Only the horizontal position follows the actor.
             screen.y = e.mScreenY;
@@ -320,10 +322,7 @@ void CMenuBattleDamage::spawnPopup(int actorId, int value, u32 flags) {
         }
         CScnItemCamera* camera = mScn->findCamera(-1);
         CamMan_ProjectToScreen(&screen, camera, world);
-        screen.x -= 320.0f;
-        screen.y -= 224.0f;
-        screen.y *= -1.0f;
-        screen.z = 0.0f;
+        screenToLayoutPos(screen);
         // Actors with bit 1 spread their popups left and right by the number already shown.
         fromParty = (actor->mKindFlags & cf::CfObject::KIND_PC) != 0;
         if (fromParty) {
@@ -339,14 +338,7 @@ void CMenuBattleDamage::spawnPopup(int actorId, int value, u32 flags) {
                 break;
             }
         }
-        switch (e.mDirection) {
-        case 1:
-            screen.x -= 25.0f;
-            break;
-        case 2:
-            screen.x += 25.0f;
-            break;
-        }
+        shiftSideways(screen, e);
     }
 
     e.mScreenX = screen.x;

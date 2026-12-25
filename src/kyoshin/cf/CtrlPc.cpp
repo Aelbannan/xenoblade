@@ -310,23 +310,9 @@ void cf::CtrlPc::installArtsAction(char index, char target) {
         } else if (target == 2) {
             holder.get()->startEnumObjects(cf::CfObjEnumList::ENUM_MEMBER_3, 0);
         }
-        slot.mTargetId = holder.get()->findFirstCleanObjectId();
-        slot.entry.mType = artsIdx;
-        slot.entry.mRate = 0x64;
-        slot.mArtsSlot = 0;
-        slot.mDelay = 0.0f;
-        slot.entry.flags = mask;
-        slot.entry.mTarget = 0x25;
+        slot.setActionOn(holder.get()->findFirstCleanObjectId(), artsIdx, 0, mask, 0.0f);
     } else {
-        slot.entry.mType = artsIdx;
-        slot.mArtsSlot = 0;
-        slot.mDelay = 0.0f;
-        slot.entry.flags = mask;
-        if (!(mask & cf::CAIActionEntry::AI_ACTION_FLAG_HAS_TARGET)) {
-            slot.entry.mTarget = 6;
-        } else {
-            slot.entry.mTarget = 0x25;
-        }
+        slot.setAction(artsIdx, 0, mask);
     }
 
     cf::CfObjectActor* src = getObjectActor(findObjectById((int)this->player()->getTargetId()));
@@ -349,51 +335,19 @@ void cf::CtrlPc::dispatchPadAction(s8 entry) {
                 if (this->player()->mTarget[0] != nullptr) {
                     this->player()->mTarget[0]->clearLatchedAction();
                 }
-                slot.entry.mType = actionNo - 1;
-                slot.mArtsSlot = 0;
-                slot.mDelay = 0.0f;
-                slot.entry.flags = mask;
-                if (!(mask & cf::CAIActionEntry::AI_ACTION_FLAG_HAS_TARGET)) {
-                    slot.entry.mTarget = 6;
-                } else {
-                    slot.entry.mTarget = 0x25;
-                }
+                slot.setAction(actionNo - 1, 0, mask);
                 this->player()->ringPrepend(&slot);
             } else {
-                slot.entry.mType = 5;
-                slot.mArtsSlot = 0;
-                slot.mDelay = 0.0f;
-                slot.entry.flags = mask;
-                if (!(mask & cf::CAIActionEntry::AI_ACTION_FLAG_HAS_TARGET)) {
-                    slot.entry.mTarget = 6;
-                } else {
-                    slot.entry.mTarget = 0x25;
-                }
+                slot.setAction(5, 0, mask);
                 this->player()->ringPrepend(&slot);
             }
         } else if (this->player()->mDataIndex == cf::CHARA_MELIA) {
             cf::CActorMove* stats = this->player()->getMove();
             stats->unk7C = 0;
-            slot.entry.mType = 5;
-            slot.mArtsSlot = 0;
-            slot.mDelay = 0.0f;
-            slot.entry.flags = mask;
-            if (!(mask & cf::CAIActionEntry::AI_ACTION_FLAG_HAS_TARGET)) {
-                slot.entry.mTarget = 6;
-            } else {
-                slot.entry.mTarget = 0x25;
-            }
+            slot.setAction(5, 0, mask);
             this->player()->ringPrepend(&slot);
         } else {
-            slot.entry.mType = 5;
-            slot.mArtsSlot = 0;
-            slot.mDelay = 0.0f;
-            slot.entry.flags = mask;
-            if (!(mask & cf::CAIActionEntry::AI_ACTION_FLAG_HAS_TARGET)) {
-                slot.entry.mTarget = 6;
-            } else {
-                slot.entry.mTarget = 0x25;
-            }
+            slot.setAction(5, 0, mask);
             this->player()->ringPrepend(&slot);
         }
     } else if (entry == 6) {

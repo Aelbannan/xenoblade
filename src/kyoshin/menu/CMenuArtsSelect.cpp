@@ -950,6 +950,29 @@ static inline void endKizunaAnim() {
     }
 }
 
+// name-guess: help for the talent art in its present mode.
+void CMenuArtsSelect::showTalentText() {
+    if (mTalentMode == TALENT_MODE_ARTS) {
+        refreshHelpText();
+    } else {
+        showModeText();
+    }
+}
+
+// name-guess: puts the cursor on the chosen slot, with its help and, on the talent art, the two arrows.
+void CMenuArtsSelect::showSlotHelp() {
+    placeCursor(mCursorLayout->GetRootPane()->FindPaneByName("nul_arts00", true));
+    if (mSlot == 4) {
+        showTalentText();
+        mCursorLayout->GetRootPane()->FindPaneByName("pic_arrow_o00", true)->SetVisible(true);
+        mCursorLayout->GetRootPane()->FindPaneByName("pic_arrow_u00", true)->SetVisible(true);
+    } else {
+        showArtText();
+        mCursorLayout->GetRootPane()->FindPaneByName("pic_arrow_o00", true)->SetVisible(false);
+        mCursorLayout->GetRootPane()->FindPaneByName("pic_arrow_u00", true)->SetVisible(false);
+    }
+}
+
 // Per-frame input of the open menu: cursor moves, talent modes and the confirm button.
 void CMenuArtsSelect::updateOpen() {
     mDrawFlags &= ~DRAW_BASE_ANIMATE;
@@ -1057,11 +1080,7 @@ void CMenuArtsSelect::updateOpen() {
                     break;
                 }
                 refreshPaneTextures();
-                if (mTalentMode == TALENT_MODE_ARTS) {
-                    refreshHelpText();
-                } else {
-                    showModeText();
-                }
+                showTalentText();
                 playUISound(85);
             } else {
                 playUISound(5);
@@ -1069,11 +1088,7 @@ void CMenuArtsSelect::updateOpen() {
         } else {
             mSlot = 4;
             placeCursor(mCursorLayout->GetRootPane()->FindPaneByName("nul_arts00", true));
-            if (mTalentMode == TALENT_MODE_ARTS) {
-                refreshHelpText();
-            } else {
-                showModeText();
-            }
+            showTalentText();
             mCursorLayout->GetRootPane()->FindPaneByName("pic_arrow_o00", true)->SetVisible(true);
             mCursorLayout->GetRootPane()->FindPaneByName("pic_arrow_u00", true)->SetVisible(true);
         }
@@ -1104,11 +1119,7 @@ void CMenuArtsSelect::updateOpen() {
                     break;
                 }
                 refreshPaneTextures();
-                if (mTalentMode == TALENT_MODE_ARTS) {
-                    refreshHelpText();
-                } else {
-                    showModeText();
-                }
+                showTalentText();
                 playUISound(85);
             } else {
                 playUISound(5);
@@ -1129,20 +1140,7 @@ void CMenuArtsSelect::updateOpen() {
             }
             slot--;
         }
-        placeCursor(mCursorLayout->GetRootPane()->FindPaneByName("nul_arts00", true));
-        if (mSlot == 4) {
-            if (mTalentMode == TALENT_MODE_ARTS) {
-                refreshHelpText();
-            } else {
-                showModeText();
-            }
-            mCursorLayout->GetRootPane()->FindPaneByName("pic_arrow_o00", true)->SetVisible(true);
-            mCursorLayout->GetRootPane()->FindPaneByName("pic_arrow_u00", true)->SetVisible(true);
-        } else {
-            showArtText();
-            mCursorLayout->GetRootPane()->FindPaneByName("pic_arrow_o00", true)->SetVisible(false);
-            mCursorLayout->GetRootPane()->FindPaneByName("pic_arrow_u00", true)->SetVisible(false);
-        }
+        showSlotHelp();
         playUISound(84);
     } else if (down) {
         cf::CArtsSet* arts = actor->getArtsSet2();
@@ -1159,20 +1157,7 @@ void CMenuArtsSelect::updateOpen() {
             }
             slot++;
         }
-        placeCursor(mCursorLayout->GetRootPane()->FindPaneByName("nul_arts00", true));
-        if (mSlot == 4) {
-            if (mTalentMode == TALENT_MODE_ARTS) {
-                refreshHelpText();
-            } else {
-                showModeText();
-            }
-            mCursorLayout->GetRootPane()->FindPaneByName("pic_arrow_o00", true)->SetVisible(true);
-            mCursorLayout->GetRootPane()->FindPaneByName("pic_arrow_u00", true)->SetVisible(true);
-        } else {
-            showArtText();
-            mCursorLayout->GetRootPane()->FindPaneByName("pic_arrow_o00", true)->SetVisible(false);
-            mCursorLayout->GetRootPane()->FindPaneByName("pic_arrow_u00", true)->SetVisible(false);
-        }
+        showSlotHelp();
         playUISound(84);
     } else if (confirm) {
         s32 slot = mSlot;
@@ -2072,11 +2057,7 @@ void CMenuArtsSelect::updateSlotStates() {
                 if (3 <= artId && artId <= 10) {
                     mMonadoArtsId = static_cast<u16>(artId);
                     if (mSlot == 4) {
-                        if (mTalentMode == TALENT_MODE_ARTS) {
-                            refreshHelpText();
-                        } else {
-                            showModeText();
-                        }
+                        showTalentText();
                     } else {
                         showArtText();
                     }
@@ -2108,11 +2089,7 @@ void CMenuArtsSelect::updateSlotStates() {
                 mMonadoArtsId = 0;
                 mSlot = 4;
                 placeCursor(mCursorLayout->GetRootPane()->FindPaneByName("nul_arts00", true));
-                if (mTalentMode == TALENT_MODE_ARTS) {
-                    refreshHelpText();
-                } else {
-                    showModeText();
-                }
+                showTalentText();
                 mCursorLayout->GetRootPane()->FindPaneByName("pic_arrow_o00", true)->SetVisible(true);
                 mCursorLayout->GetRootPane()->FindPaneByName("pic_arrow_u00", true)->SetVisible(true);
             }

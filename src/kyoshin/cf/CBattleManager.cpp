@@ -219,13 +219,7 @@ static inline s32 hasStatus(cf::CfObjectActor* o, int id) {
 
 static inline void installSlot(cf::CfObjectActor* obj, cf::CfObjectActor* src, u8 typeByte) {
     cf::CAIActionSlot slot;
-    slot.mTargetId = src->mObjectId;
-    slot.entry.mType = typeByte;
-    slot.entry.mRate = 0x64;
-    slot.mArtsSlot = -1;
-    slot.mDelay = 0.0f;
-    slot.entry.flags = 0;
-    slot.entry.mTarget = cf::CAIActionEntry::AI_ACTION_TARGET_PASSTHROUGH;
+    slot.setActionOn(src->mObjectId, typeByte, -1, 0, 0.0f);
     obj->ringPrepend(&slot);
 }
 
@@ -2837,13 +2831,7 @@ void cf::CBattleManager::evalBattleTarget(cf::CfObjectActor* actor) {
                     if ((targetPtr->mFlags & cf::CAttackParam::ARTS_FLAG_IS_ARTS) &&
                         (int)targetPtr->mStType == cf::BATTLE_STATUS_SLEEP) {
                         cf::CAIActionSlot slot;
-                        slot.mTargetId = actor->mObjectId;
-                        slot.entry.mType = cf::CAIActionEntry::AI_ACTION_TYPE_1;
-                        slot.entry.mRate = 0x64;
-                        slot.mArtsSlot = 0;
-                        slot.mDelay = 5.0f;
-                        slot.entry.flags = 0;
-                        slot.entry.mTarget = cf::CAIActionEntry::AI_ACTION_TARGET_PASSTHROUGH;
+                        slot.setActionOn(actor->mObjectId, cf::CAIActionEntry::AI_ACTION_TYPE_1, 0, 0, 5.0f);
                         actor->ringPrepend(&slot);
                     }
                 }

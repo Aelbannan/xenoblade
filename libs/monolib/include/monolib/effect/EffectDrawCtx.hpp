@@ -1,5 +1,6 @@
 #pragma once
 
+#include "monolib/scn/ExtendedTexObj.hpp"
 #include <types.h>
 #include <revolution/GX.h>
 
@@ -31,3 +32,11 @@ void releaseEffectDrawTex(CDrawCtx* draw);
 void initEffectDrawCtx(CDrawCtx* draw);
 int setupEffectDrawCtx(CDrawCtx* draw, CScn* desktop, s32 halfRes);
 void blitEffectViewRect(CDrawCtx* draw, GXTexMapID texMap, const ml::CVec2* scale);
+
+// Blends the picture of the view over the screen, without depth test.
+static inline void loadViewTexture(CDrawCtx* draw, s32 texMap) { // name-guess
+    GXInitTexObjFilter(&draw->mTexBuf->mTexObj, GX_LINEAR, GX_LINEAR);
+    GXSetZMode(GX_FALSE, GX_ALWAYS, GX_FALSE);
+    GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_CLEAR);
+    GXLoadTexObj(&draw->mTexBuf->mTexObj, (GXTexMapID)texMap);
+}

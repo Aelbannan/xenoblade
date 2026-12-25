@@ -673,6 +673,22 @@ void cf::CfGameManager::updateWeather() {
     }
 }
 
+// Starts the day or night theme of the entry; during a battle it is only noted for later.
+static inline void startDayBgm(const CfBgmEntry* entry, bool isDay, float volume) { // name-guess
+    if (gmBattleEnemyCount > 0) {
+        if (isDay != 0) {
+            MenuSndManager::stopBgmAndKeepName(entry->dayName.c_str());
+        } else {
+            MenuSndManager::stopBgmAndKeepName(entry->nightName.c_str());
+        }
+    } else if (isDay != 0) {
+        MenuSndManager::playBgm(entry->dayName.c_str(), entry->fadeTime, volume, entry->fadeOld);
+    } else {
+        MenuSndManager::playBgm(entry->nightName.c_str(), entry->fadeTime, volume, entry->fadeOld);
+    }
+    gmBgmTimer = 60.0f;
+}
+
 // Switches the field music between day and night: when the period of the day changes, or
 // GAME_FLAG_RESTART_BGM asks for it, the matching theme of the current entry is started.
 void cf::CfGameManager::updateFieldBgm() {
@@ -713,35 +729,13 @@ void cf::CfGameManager::updateFieldBgm() {
                 CfBgmEntry* entry = &gmTownBgmEntry;
                 if (!entry->dayName.empty()) {
                     updated = 1;
-                    if (gmBattleEnemyCount > 0) {
-                        if (isDay != 0) {
-                            MenuSndManager::stopBgmAndKeepName(entry->dayName.c_str());
-                        } else {
-                            MenuSndManager::stopBgmAndKeepName(entry->nightName.c_str());
-                        }
-                    } else if (isDay != 0) {
-                        MenuSndManager::playBgm(entry->dayName.c_str(), entry->fadeTime, volume, entry->fadeOld);
-                    } else {
-                        MenuSndManager::playBgm(entry->nightName.c_str(), entry->fadeTime, volume, entry->fadeOld);
-                    }
-                    gmBgmTimer = 60.0f;
+                    startDayBgm(entry, isDay, volume);
                 }
             } else {
                 CfBgmEntry* entry = &gmBgmEntries[0];
                 if (!entry->dayName.empty()) {
                     updated = 1;
-                    if (gmBattleEnemyCount > 0) {
-                        if (isDay != 0) {
-                            MenuSndManager::stopBgmAndKeepName(entry->dayName.c_str());
-                        } else {
-                            MenuSndManager::stopBgmAndKeepName(entry->nightName.c_str());
-                        }
-                    } else if (isDay != 0) {
-                        MenuSndManager::playBgm(entry->dayName.c_str(), entry->fadeTime, volume, entry->fadeOld);
-                    } else {
-                        MenuSndManager::playBgm(entry->nightName.c_str(), entry->fadeTime, volume, entry->fadeOld);
-                    }
-                    gmBgmTimer = 60.0f;
+                    startDayBgm(entry, isDay, volume);
                 }
             }
         }

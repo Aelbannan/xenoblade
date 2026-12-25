@@ -28,6 +28,7 @@ public:
 
     void releaseTaskReset();
     void resetState();
+    void startOver();
     void condFullReset(int flag);
     void resetAndSetPos(const ml::CVec3* pos);
     void topTickDispatch();

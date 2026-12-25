@@ -30,21 +30,7 @@ namespace cf {
         mChainMenu.trackChainPlayer();
         mCamera.sub.isActive = 0;
         mHead.mState = cf::CHAIN_STATE_IDLE;
-        // The condition never holds, but retail has the test.
-        if (mHead.mState != cf::CHAIN_STATE_IDLE) {
-            mChainTime.setTime(1.0f, 0);
-            gCfTPlayClockFlags &= (u8)~PLAY_CLOCK_PAUSED;
-        }
-        mHead.mState = cf::CHAIN_STATE_IDLE;
-        mHead.mMemberIndex = 0;
-        mHead.mLastMemberIndex = -1;
-        mChainTime.reset();
-        mChainActorList.ClearAll();
-        mChainMember.Clear();
-        mChainCombo.reset();
-        mChainMenu.trackChainPlayer();
-        mCamera.clear();
-        discardChainVoice();
+        reset();
     }
 
 

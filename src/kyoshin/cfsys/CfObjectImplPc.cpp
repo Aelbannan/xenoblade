@@ -88,11 +88,7 @@ void cf::CfObjectImplPc::onBattleChange()
         if (mActor->getTpRatio() >= 1.0f &&
             !mActor->isStatusActive(0xf1) && mActor->hasActorStatus(cf::ACTOR_STATE_BATTLE)) {
             cf::CAIActionSlot slot;
-            slot.entry.mType = cf::CAIActionEntry::AI_ACTION_TALENT_ARTS_1;
-            slot.mArtsSlot = 0;
-            slot.mDelay = 0.0f;
-            slot.entry.flags = 0;
-            slot.entry.mTarget = cf::CAIActionEntry::AI_ACTION_TARGET_DEFAULT;
+            slot.setAction(cf::CAIActionEntry::AI_ACTION_TALENT_ARTS_1, 0, 0);
             mActor->ringPrepend(&slot);
         }
         if ((int)cf::CBattleManager::getInstance()->mActorList2.size() == 1 &&

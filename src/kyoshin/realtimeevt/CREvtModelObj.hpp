@@ -33,6 +33,10 @@ public:
     void stepSetup();
     void stepUpdate();
     void updateWeaponEffect();
+    void freeFile();
+    void freeCoupledFile();
+    void retireEffect();
+    void setupModel();
     void findPackModel(u8* data, u8*& model);
     // Same-name lookups over the sequence's model list (CTaskREvtSequence.cpp).
     CREvtModelObj* findSameName();

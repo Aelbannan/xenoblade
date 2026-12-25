@@ -336,6 +336,11 @@ bool CView::hasCurrent() const {
     return result;
 }
 
+// The root process that the first process of the view belongs to.
+static inline CProc* getRootProc(CView* view) { // name-guess
+    return CProc::pssGetRoot(CProc::convertToProc(CWorkUtil::getWorkThread(view->getWorkIDList().front())));
+}
+
 // Views of this view's process come first, then by the priority of their process, then by
 // their own.
 void CView::sortChildViews() {
@@ -348,7 +353,7 @@ void CView::sortChildViews() {
         return;
     }
 
-    CProc* currentRoot = CProc::pssGetRoot(CProc::convertToProc(CWorkUtil::getWorkThread(current->getWorkIDList().front())));
+    CProc* currentRoot = getRootProc(current);
     bool swapped;
 
     // Views of the current root process go behind the others.
@@ -363,8 +368,8 @@ void CView::sortChildViews() {
             CView* view = convertToView(*it);
             CView* nextView = convertToView(*next);
             if (view->getWorkIDList().size() != 0 && nextView->getWorkIDList().size() != 0) {
-                CProc* root = CProc::pssGetRoot(CProc::convertToProc(CWorkUtil::getWorkThread(view->getWorkIDList().front())));
-                CProc* nextRoot = CProc::pssGetRoot(CProc::convertToProc(CWorkUtil::getWorkThread(nextView->getWorkIDList().front())));
+                CProc* root = getRootProc(view);
+                CProc* nextRoot = getRootProc(nextView);
                 if (root != nullptr && nextRoot != nullptr && root == currentRoot && nextRoot != currentRoot) {
                     *next = view;
                     *it = nextView;
@@ -386,8 +391,8 @@ void CView::sortChildViews() {
             CView* view = convertToView(*it);
             CView* nextView = convertToView(*next);
             if (view->getWorkIDList().size() != 0 && nextView->getWorkIDList().size() != 0) {
-                CProc* root = CProc::pssGetRoot(CProc::convertToProc(CWorkUtil::getWorkThread(view->getWorkIDList().front())));
-                CProc* nextRoot = CProc::pssGetRoot(CProc::convertToProc(CWorkUtil::getWorkThread(nextView->getWorkIDList().front())));
+                CProc* root = getRootProc(view);
+                CProc* nextRoot = getRootProc(nextView);
                 if (root != nullptr && nextRoot != nullptr && root == currentRoot && nextRoot == currentRoot &&
                     (s32)root->mViewOrder < (s32)nextRoot->mViewOrder) {
                     *next = view;

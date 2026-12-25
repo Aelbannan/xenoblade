@@ -4,7 +4,20 @@
 #include "kyoshin/cf/CfSoundMan.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 #include "kyoshin/menu/MenuSnd.hpp"
+#include "kyoshin/plugin/pluginArgs.hpp"
 
+
+// name-guess: file of a voice, in the folder named after the first 10 characters of its name.
+static inline void formatVoicePath(ml::FixStr<128>& path, const char* name) {
+    if (name != nullptr) {
+        char folder[128];
+        strncpy(folder, name, 10);
+        folder[10] = 0;
+        path.format("snd/ahx/ev/%s/%s.ahx", folder, name);
+    } else {
+        path.clear();
+    }
+}
 
 // Plays a BGM file: its name, a fade time in fixed point and optionally a flag (default off).
 int playBgm(VMThread* pThread) {
@@ -24,14 +37,9 @@ int playBgm(VMThread* pThread) {
 // Script command: stop the currently playing BGM.  Arg 1 is an optional
 // fixed-point fade time (default 0.0f).
 int stopBgm(VMThread* pThread) {
-    float fade;
-    if (vmArgOmitChk(pThread, 1) != 0) {
-        fade = 0.0f;
-    } else {
-        float converted = vmArgFixedGet(2, vmArgPtrGet(pThread, 1));
-        fade = converted;
-    }
-    MenuSndManager::stopBgm(1, (float)(int)fade / 4096.0f);
+    int idx = 1;
+    int fade = (int)getOptFixed(pThread, idx, 0.0f);
+    MenuSndManager::stopBgm(1, (float)fade / 4096.0f);
     return 0;
 }
 
@@ -39,35 +47,12 @@ int stopBgm(VMThread* pThread) {
 // (default 0), arg 3 a fixed-point fade time (default 0.0f),
 // arg 4 an enable flag (default 0).
 int setFieldBgm(VMThread* pThread) {
-    int first;
-    int second;
-    float fadeFixed;
     int idx = 1;
-
-    if (vmArgOmitChk(pThread, 1)) {
-        first = 0;
-        idx = 2;
-    } else {
-        VMArg* arg = vmArgPtrGet(pThread, idx++);
-        first = vmArgIntGet(idx, arg);
-    }
-    if (vmArgOmitChk(pThread, idx)) {
-        second = 0;
-        idx++;
-    } else {
-        VMArg* arg = vmArgPtrGet(pThread, idx++);
-        second = vmArgIntGet(idx, arg);
-    }
-    if (vmArgOmitChk(pThread, idx)) {
-        fadeFixed = 0.0f;
-        idx++;
-    } else {
-        VMArg* arg = vmArgPtrGet(pThread, idx++);
-        fadeFixed = (float)vmArgFixedGet(idx, arg);
-    }
-    int fadeInt = (int)fadeFixed;
+    int first = getOptInt(pThread, idx, 0);
+    int second = getOptInt(pThread, idx, 0);
+    int fade = (int)getOptFixed(pThread, idx, 0.0f);
     int enable = vmArgOmitChk(pThread, idx) ? 0 : vmArgBoolGet(idx, vmArgPtrGet(pThread, idx++));
-    float fadeTime = (float)fadeInt / 4096.0f;
+    float fadeTime = (float)fade / 4096.0f;
     cf::CfGameManager::setFieldBgm(first, second, enable != 0, fadeTime);
     return 0;
 }
@@ -75,51 +60,20 @@ int setFieldBgm(VMThread* pThread) {
 // Script command: set the town BGM.  Same argument layout as setFieldBgm,
 // routed to the town BGM state entry instead.
 int setTownBgm(VMThread* pThread) {
-    int first;
-    int second;
-    float fadeFixed;
     int idx = 1;
-
-    if (vmArgOmitChk(pThread, 1)) {
-        first = 0;
-        idx = 2;
-    } else {
-        VMArg* arg = vmArgPtrGet(pThread, idx++);
-        first = vmArgIntGet(idx, arg);
-    }
-    if (vmArgOmitChk(pThread, idx)) {
-        second = 0;
-        idx++;
-    } else {
-        VMArg* arg = vmArgPtrGet(pThread, idx++);
-        second = vmArgIntGet(idx, arg);
-    }
-    if (vmArgOmitChk(pThread, idx)) {
-        fadeFixed = 0.0f;
-        idx++;
-    } else {
-        VMArg* arg = vmArgPtrGet(pThread, idx++);
-        fadeFixed = (float)vmArgFixedGet(idx, arg);
-    }
-    int fadeInt = (int)fadeFixed;
+    int first = getOptInt(pThread, idx, 0);
+    int second = getOptInt(pThread, idx, 0);
+    int fade = (int)getOptFixed(pThread, idx, 0.0f);
     int enable = vmArgOmitChk(pThread, idx) ? 0 : vmArgBoolGet(idx, vmArgPtrGet(pThread, idx++));
-    cf::CfGameManager::setTownBgm(first, second,
-                                          (float)fadeInt / 4096.0f,
-                                          enable != 0);
+    cf::CfGameManager::setTownBgm(first, second, (float)fade / 4096.0f, enable != 0);
     return 0;
 }
 
 // Script command: stop the field BGM (clears the field BGM state entry and
 // stops the menu BGM slot).  Same optional fade argument as stopBgm.
 int stopFieldBgm(VMThread* pThread) {
-    float fadeFixed;
-    if (vmArgOmitChk(pThread, 1) != 0) {
-        fadeFixed = 0.0f;
-    } else {
-        float converted = vmArgFixedGet(2, vmArgPtrGet(pThread, 1));
-        fadeFixed = converted;
-    }
-    float fadeTime = (float)(int)fadeFixed / 4096.0f;
+    int idx = 1;
+    float fadeTime = (float)(int)getOptFixed(pThread, idx, 0.0f) / 4096.0f;
     cf::CfGameManager::setFieldBgm(0, 0, 1, fadeTime);
     MenuSndManager::stopBgm(1, fadeTime);
     return 0;
@@ -128,14 +82,8 @@ int stopFieldBgm(VMThread* pThread) {
 // Script command: stop the town BGM (clears the town BGM state entry and
 // stops the menu BGM slot).  Same optional fade argument as stopBgm.
 int stopTownBgm(VMThread* pThread) {
-    float fadeFixed;
-    if (vmArgOmitChk(pThread, 1) != 0) {
-        fadeFixed = 0.0f;
-    } else {
-        float converted = vmArgFixedGet(2, vmArgPtrGet(pThread, 1));
-        fadeFixed = converted;
-    }
-    float fadeTime = (float)(int)fadeFixed / 4096.0f;
+    int idx = 1;
+    float fadeTime = (float)(int)getOptFixed(pThread, idx, 0.0f) / 4096.0f;
     cf::CfGameManager::setTownBgm(0, 0, fadeTime, 1);
     MenuSndManager::stopBgm(1, fadeTime);
     return 0;
@@ -151,33 +99,19 @@ int forceFieldBgm(VMThread* pThread) {
 // (scaled by 4096.0f), arg 2 an optional fixed-point fade time that
 // defaults to 0.0f when omitted.
 int setVolBgm(VMThread* pThread) {
-    float fade;
     int vol = vmArgFixedGet(2, vmArgPtrGet(pThread, 1));
-    if (vmArgOmitChk(pThread, 2) != 0) {
-        fade = 0.0f;
-    } else {
-        float converted = vmArgFixedGet(3, vmArgPtrGet(pThread, 2));
-        fade = converted;
-    }
-    int fadeInt = fade;
-    MenuSndManager::setBgmVolume(0, (float)vol / 4096.0f,
-                  (float)fadeInt / 4096.0f);
+    int idx = 2;
+    int fade = (int)getOptFixed(pThread, idx, 0.0f);
+    MenuSndManager::setBgmVolume(0, (float)vol / 4096.0f, (float)fade / 4096.0f);
     return 0;
 }
 
 // Plays a voice. Of the name the first 10 characters are used.
 int playVoice(VMThread* pThread) {
-    const char* str = vmArgStringGet(2, vmArgPtrGet(pThread, 1));
-    ml::FixStr<128> buf;
-    if (str != nullptr) {
-        char name[128];
-        strncpy(name, str, 10);
-        name[10] = 0;
-        buf.format("snd/ahx/ev/%s/%s.ahx", name, str);
-    } else {
-        buf.clear();
-    }
-    MenuSndManager::playSe(buf.mString, 1, 0.0f);
+    const char* name = vmArgStringGet(2, vmArgPtrGet(pThread, 1));
+    ml::FixStr<128> path;
+    formatVoicePath(path, name);
+    MenuSndManager::playSe(path.mString, 1, 0.0f);
     return 0;
 }
 
@@ -190,16 +124,9 @@ int stopVoice(VMThread* pThread) {
         name = vmArgStringGet(2, vmArgPtrGet(pThread, 1));
     }
     if (name != nullptr) {
-        ml::FixStr<128> buf;
-        if (name != nullptr) {
-            char shortName[128];
-            strncpy(shortName, name, 10);
-            shortName[10] = 0;
-            buf.format("snd/ahx/ev/%s/%s.ahx", shortName, name);
-        } else {
-            buf.clear();
-        }
-        MenuSndManager::stopSe(buf.mString, 0.0f);
+        ml::FixStr<128> path;
+        formatVoicePath(path, name);
+        MenuSndManager::stopSe(path.mString, 0.0f);
     } else {
         MenuSndManager::stopSe(nullptr, 0.0f);
     }
@@ -221,23 +148,8 @@ int waitVoice(VMThread* pThread) {
 int playSeCommon(VMThread* pThread) {
     int argPos = 2;
     int id = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
-    float vol;
-    if (vmArgOmitChk(pThread, argPos) != 0) {
-        argPos++;
-        vol = 1.0f;
-    } else {
-        VMArg* arg = vmArgPtrGet(pThread, argPos++);
-        vol = (float)vmArgFixedGet(argPos, arg);
-    }
-    int volInt = (int)vol;
-    float fade;
-    if (vmArgOmitChk(pThread, argPos) != 0) {
-        fade = 0.0f;
-    } else {
-        VMArg* arg = vmArgPtrGet(pThread, argPos++);
-        fade = (float)vmArgFixedGet(argPos, arg);
-    }
-    int fadeInt = (int)fade;
+    int volInt = (int)getOptFixed(pThread, argPos, 1.0f);
+    int fadeInt = (int)getOptFixed(pThread, argPos, 0.0f);
     if ((gmGameFlags & GAME_FLAG_EVENT_QUIT) == 0) {
         float volume = (float)volInt / 4096.0f;
         int fadeFrames = (int)((float)fadeInt / 4096.0f);
@@ -258,23 +170,8 @@ int playSeCommon(VMThread* pThread) {
 int playSeMap(VMThread* pThread) {
     int argPos = 2;
     int id = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
-    float vol;
-    if (vmArgOmitChk(pThread, argPos) != 0) {
-        argPos++;
-        vol = 1.0f;
-    } else {
-        VMArg* arg = vmArgPtrGet(pThread, argPos++);
-        vol = (float)vmArgFixedGet(argPos, arg);
-    }
-    int volInt = (int)vol;
-    float fade;
-    if (vmArgOmitChk(pThread, argPos) != 0) {
-        fade = 0.0f;
-    } else {
-        VMArg* arg = vmArgPtrGet(pThread, argPos++);
-        fade = (float)vmArgFixedGet(argPos, arg);
-    }
-    int fadeInt = (int)fade;
+    int volInt = (int)getOptFixed(pThread, argPos, 1.0f);
+    int fadeInt = (int)getOptFixed(pThread, argPos, 0.0f);
     if ((gmGameFlags & GAME_FLAG_EVENT_QUIT) == 0) {
         float volume = (float)volInt / 4096.0f;
         int fadeFrames = (int)((float)fadeInt / 4096.0f);
@@ -293,15 +190,7 @@ int playSeMap(VMThread* pThread) {
 int volSeMap(VMThread* pThread) {
     int argPos = 2;
     int id = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
-    float vol;
-    if (vmArgOmitChk(pThread, argPos) != 0) {
-        argPos++;
-        vol = 1.0f;
-    } else {
-        VMArg* arg = vmArgPtrGet(pThread, argPos++);
-        vol = (float)vmArgFixedGet(argPos, arg);
-    }
-    int volInt = (int)vol;
+    int volInt = (int)getOptFixed(pThread, argPos, 1.0f);
     int fadeFrames = vmArgOmitChk(pThread, argPos) ? 0 : vmArgIntGet(argPos, vmArgPtrGet(pThread, argPos++));
     CtrlWork::applyVolumeStore(id, fadeFrames, (float)volInt / 4096.0f);
     return 0;

@@ -1046,65 +1046,35 @@ void cf::CtrlRemote::artsWindowDispatch()
 
     switch (mode) {
     case 1:
-        prm.mTargetId = target->getObjectId();
-        prm.entry.mType = cf::CAIActionEntry::AI_ACTION_TYPE_53;
-        prm.entry.mRate = 100;
-        prm.mArtsSlot = 0;
-        prm.mDelay = 0.0f;
-        prm.entry.flags = 0;
-        prm.entry.mTarget = cf::CAIActionEntry::AI_ACTION_TARGET_PASSTHROUGH;
+        prm.setActionOn(target->getObjectId(), cf::CAIActionEntry::AI_ACTION_TYPE_53, 0, 0, 0.0f);
         if (player()->mTarget[0] != nullptr) {
             player()->mTarget[0]->getCurrentActionId();
             player()->startAct(cf::ACTION_IDLE, 0, -1, 1);
         }
         break;
     case 2:
-        prm.mTargetId = target->getObjectId();
-        prm.entry.mType = cf::CAIActionEntry::AI_ACTION_TYPE_54;
-        prm.entry.mRate = 100;
-        prm.mArtsSlot = 0;
-        prm.mDelay = 0.0f;
-        prm.entry.flags = 0;
-        prm.entry.mTarget = cf::CAIActionEntry::AI_ACTION_TARGET_PASSTHROUGH;
+        prm.setActionOn(target->getObjectId(), cf::CAIActionEntry::AI_ACTION_TYPE_54, 0, 0, 0.0f);
         if (player()->mTarget[0] != nullptr) {
             player()->mTarget[0]->getCurrentActionId();
             player()->startAct(cf::ACTION_IDLE, 0, -1, 1);
         }
         break;
     case 3:
-        prm.mTargetId = target->getObjectId();
-        prm.entry.mType = cf::CAIActionEntry::AI_ACTION_TYPE_55;
-        prm.entry.mRate = 100;
-        prm.mArtsSlot = 0;
-        prm.mDelay = 0.0f;
-        prm.entry.flags = 0;
-        prm.entry.mTarget = cf::CAIActionEntry::AI_ACTION_TARGET_PASSTHROUGH;
+        prm.setActionOn(target->getObjectId(), cf::CAIActionEntry::AI_ACTION_TYPE_55, 0, 0, 0.0f);
         if (player()->mTarget[0] != nullptr) {
             player()->mTarget[0]->getCurrentActionId();
             player()->startAct(cf::ACTION_IDLE, 0, -1, 1);
         }
         break;
     case 7:
-        prm.mTargetId = target->getObjectId();
-        prm.entry.mType = cf::CAIActionEntry::AI_ACTION_TYPE_59;
-        prm.entry.mRate = 100;
-        prm.mArtsSlot = 0;
-        prm.mDelay = 0.0f;
-        prm.entry.flags = 0;
-        prm.entry.mTarget = cf::CAIActionEntry::AI_ACTION_TARGET_PASSTHROUGH;
+        prm.setActionOn(target->getObjectId(), cf::CAIActionEntry::AI_ACTION_TYPE_59, 0, 0, 0.0f);
         if (player()->mTarget[0] != nullptr) {
             player()->mTarget[0]->getCurrentActionId();
             player()->startAct(cf::ACTION_IDLE, 0, -1, 1);
         }
         break;
     case 8:
-        prm.mTargetId = target->getObjectId();
-        prm.entry.mType = cf::CAIActionEntry::AI_ACTION_TYPE_60;
-        prm.entry.mRate = 100;
-        prm.mArtsSlot = 0;
-        prm.mDelay = 0.0f;
-        prm.entry.flags = 0;
-        prm.entry.mTarget = cf::CAIActionEntry::AI_ACTION_TARGET_PASSTHROUGH;
+        prm.setActionOn(target->getObjectId(), cf::CAIActionEntry::AI_ACTION_TYPE_60, 0, 0, 0.0f);
         if (player()->mTarget[0] != nullptr) {
             player()->mTarget[0]->getCurrentActionId();
             player()->startAct(cf::ACTION_IDLE, 0, -1, 1);

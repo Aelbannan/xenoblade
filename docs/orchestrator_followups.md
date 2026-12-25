@@ -8832,3 +8832,11 @@ What stays, and why:
 - All enumerators and most names are guesses. No text in the game confirms them; the marks stay.
 
 Leads that are still open: the camera flags; the methods of `CChainCamera` in `CUIErrMesWin.cpp`; colour pairs in seven files (notes of batch 170); effect types 9 to 11; `CLayoutRegion::validateHeap`; the `getValue08` family. `clean_tier.py` cannot find the source of about 10,300 finished functions, so its "clean" number covers only a part.
+
+### Batch 172: copied blocks, second round for the units built for speed
+
+- About 800 lines of copied blocks went away in 40 `-O4,p` units; 23 of them have none left. Everything stays exact. Several copies were the hand-expanded body of a function that exists: `CChain::reset` in the constructor, `CMat34::setRotY`, `getMoveRate`, `SinRad`/`CosRad`, `getOptInt`. All names of new helpers are guesses.
+- `isInsideClose` returns int like the checker functions it calls; as bool the code changes. `setBoxSize` takes its size by value, retail makes the copy. `readButtons` of the main menu is exact for two orders of its locals out of five; the order is that of its parameters.
+- `CREvtMovie::mStartedPaused` was the wrong way round, it is `mPlaying`. The comments of the four value filters of `CfObjEnumList` said the opposite of the code.
+- Refused, every form changes the code: the operators of `yvm2.c`, the chain cases of `CAIAction`, `CDeviceFile::findInPack`, the cone tests of `LODManager`, closing the gaps in `CMenuGetItem`, the text functions of `code_80135FDC`, `CGimmickGlobal::teardownAll`, the story mark of `CMiniMap`, the vectors of `CActParamAnim`.
+- With this round the folding is finished: copies that are left were tried, stand in `-O4,s` units, or are declarations and file layouts. Not tried: the clear and release of `CEffectObj`, the skip of a proc in `CColiProc`, the start of the `LODBillboard` draw, the setters `CMat34` and `CMat44` share.

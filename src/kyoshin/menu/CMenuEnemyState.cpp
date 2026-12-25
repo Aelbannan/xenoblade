@@ -245,10 +245,7 @@ void CPcSelectCursor::updatePosition() {
             arrow->SetVisible(false);
         }
         // Keep the arrow on screen, but not above the target's own position.
-        screen.x -= 320.0f;
-        screen.y -= 224.0f;
-        screen.y *= -1.0f;
-        screen.z = 0.0f;
+        screenToLayoutPos(screen);
         pos = screen;
         if (screen.y > 160.0f) {
             screen.y = 160.0f;
@@ -904,10 +901,7 @@ void CMenuEnemyState::positionPanel(MenuEnemyPanel* panel, ml::CVec3& pos, ml::C
     }
 
     // Keep the marker on screen, but not above the target's own position.
-    screen.x -= 320.0f;
-    screen.y -= 224.0f;
-    screen.y *= -1.0f;
-    screen.z = 0.0f;
+    screenToLayoutPos(screen);
     ml::CVec3 markPos = screen;
     if (panel->isSelected != 0) {
         if (screen.y > 118.0f) {

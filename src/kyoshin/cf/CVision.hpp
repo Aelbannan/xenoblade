@@ -211,7 +211,8 @@ namespace cf{
         }
 
         // State handlers (installed through setState).
-        void openPairEngage();
+        void showStill();
+    void openPairEngage();
         void managePlayerCallbacks();
         void openForPairs();
         void runIdleWindows();

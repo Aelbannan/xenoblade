@@ -2,6 +2,7 @@
 
 #include <types.h>
 #include "monolib/util/FixStr.hpp"
+#include "monolib/math/CVec3.hpp"
 #include <nw4r/math/math_types.h>
 
 // Opaque sound-system / scene types referenced through pointers only.
@@ -28,6 +29,8 @@ public:
     virtual ~CCharVoice() {}  // vptr at 0x3C
     void attachOwner(CfObjectModel* owner);
     void updatePosition();
+    ml::CVec3 getSoundPos();
+    void stopCurrent();
     void stopVoiceA();
     bool playGated(float volume, int voiceId, int priority);
     void stopVoiceB();

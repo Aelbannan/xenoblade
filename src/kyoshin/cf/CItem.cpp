@@ -39,25 +39,25 @@ s32 rollBoxContents(u32 row, u32 flag) {
     BdatHeader* handle = ::cf::CfBdat::spCurBtlEneListFileData;
     s32 weights[4];
     u16 entries[4];
-    BdatValue t0;
-    BdatValue t1;
-    BdatValue t2;
-    BdatValue t3;
-    BdatValue t4;
-    BdatValue t5;
-    t0 = getBdatStringColumnValue(handle, "drop_nml", row);
-    entries[1] = (u16)t0.b;
-    t1 = getBdatStringColumnValue(handle, "drop_rar", row);
-    entries[2] = (u16)t1.b;
-    t2 = getBdatStringColumnValue(handle, "drop_spr", row);
-    entries[3] = (u16)t2.b;
+    BdatValue normal;
+    BdatValue rare;
+    BdatValue superRare;
+    BdatValue normalRate;
+    BdatValue rareRate;
+    BdatValue superRareRate;
+    normal = getBdatStringColumnValue(handle, "drop_nml", row);
+    entries[1] = (u16)normal.b;
+    rare = getBdatStringColumnValue(handle, "drop_rar", row);
+    entries[2] = (u16)rare.b;
+    superRare = getBdatStringColumnValue(handle, "drop_spr", row);
+    entries[3] = (u16)superRare.b;
     entries[0] = 0;
-    t3 = getBdatStringColumnValue(handle, "drop_nml_per", row);
-    weights[1] = t3.b;
-    t4 = getBdatStringColumnValue(handle, "drop_rar_per", row);
-    weights[2] = t4.b;
-    t5 = getBdatStringColumnValue(handle, "drop_spr_per", row);
-    weights[3] = t5.b;
+    normalRate = getBdatStringColumnValue(handle, "drop_nml_per", row);
+    weights[1] = normalRate.b;
+    rareRate = getBdatStringColumnValue(handle, "drop_rar_per", row);
+    weights[2] = rareRate.b;
+    superRareRate = getBdatStringColumnValue(handle, "drop_spr_per", row);
+    weights[3] = superRareRate.b;
     if (flag != 0) {
         weights[3] = weights[3] * 3;
         if (weights[2] != 0) weights[2] = 100;
@@ -77,17 +77,17 @@ s32 rollBoxContents(u32 row, u32 flag) {
     return 0;
 }
 
-int getItemRankValue(u16 param_1) {
+int getItemRankValue(u16 skillId) {
     int result = 0;
-    if (param_1 == 0) {
+    if (skillId == 0) {
         result = 0;
-    } else if (param_1 <= 100) {
+    } else if (skillId <= 100) {
         result = 1;
-    } else if (param_1 <= 200) {
+    } else if (skillId <= 200) {
         result = 2;
-    } else if (param_1 <= 300) {
+    } else if (skillId <= 300) {
         result = 3;
-    } else if (param_1 <= 400) {
+    } else if (skillId <= 400) {
         result = 4;
     }
     return result;
@@ -241,8 +241,8 @@ const char* cf::ItemConsImpl::getName(CItemData* rec) {
     const char* col = sItemNameColumnA;
     u16 a, b;
     BdatHeader* h = getItemFamilyBdat(v >> 20, &b, &a);
-    u32 v2 = rec->mBits;
-    const char* s = getBdatStringColumnValue(h, col, (v2 >> 5) & 0x7FF).str;
+    u32 bits = rec->mBits;
+    const char* s = getBdatStringColumnValue(h, col, (bits >> 5) & 0x7FF).str;
     const char* result = "";
     if (s) result = s;
     return result;
@@ -254,8 +254,8 @@ const char* cf::ItemConsImpl::getQuestName(CItemData* rec) {
     const char* col = sItemNameColumnB;
     u16 a, b;
     BdatHeader* h = getItemFamilyBdat(v >> 20, &b, &a);
-    u32 v2 = rec->mBits;
-    const char* s = getBdatStringColumnValue(h, col, (v2 >> 5) & 0x7FF).str;
+    u32 bits = rec->mBits;
+    const char* s = getBdatStringColumnValue(h, col, (bits >> 5) & 0x7FF).str;
     const char* result = "";
     if (s) result = s;
     return result;
@@ -267,8 +267,8 @@ const char* cf::ItemEquipImpl::getName(CItemData* rec) {
     const char* col = sItemNameColumnA;
     u16 a, b;
     BdatHeader* h = getItemFamilyBdat(v >> 20, &b, &a);
-    u32 v2 = rec->mBits;
-    const char* s = getBdatStringColumnValue(h, col, (v2 >> 5) & 0x7FF).str;
+    u32 bits = rec->mBits;
+    const char* s = getBdatStringColumnValue(h, col, (bits >> 5) & 0x7FF).str;
     const char* result = "";
     if (s) result = s;
     return result;
@@ -284,8 +284,8 @@ const char* cf::ItemEquipImpl::getQuestName(CItemData* rec) {
         const char* col = sItemNameColumnB;
         u16 kind, row;
         BdatHeader* h = getItemFamilyBdat(v >> 20, &row, &kind);
-        u32 v2 = rec->mBits;
-        const char* s = getBdatStringColumnValue(h, col, (v2 >> 5) & 0x7FF).str;
+        u32 bits = rec->mBits;
+        const char* s = getBdatStringColumnValue(h, col, (bits >> 5) & 0x7FF).str;
         result = "";
         if (s) result = s;
     } else {
@@ -351,8 +351,8 @@ const char* cf::ItemKessyouImpl::getName(CItemData* rec) {
     const char* col = sItemNameColumnA;
     u16 a, b;
     BdatHeader* h = getItemFamilyBdat(v >> 20, &b, &a);
-    u32 v2 = rec->mBits;
-    const char* s = getBdatStringColumnValue(h, col, (v2 >> 5) & 0x7FF).str;
+    u32 bits = rec->mBits;
+    const char* s = getBdatStringColumnValue(h, col, (bits >> 5) & 0x7FF).str;
     const char* result = "";
     if (s) result = s;
     return result;
@@ -364,8 +364,8 @@ const char* cf::ItemKessyouImpl::getQuestName(CItemData* rec) {
     const char* col = sItemNameColumnB;
     u16 a, b;
     BdatHeader* h = getItemFamilyBdat(v >> 20, &b, &a);
-    u32 v2 = rec->mBits;
-    const char* s = getBdatStringColumnValue(h, col, (v2 >> 5) & 0x7FF).str;
+    u32 bits = rec->mBits;
+    const char* s = getBdatStringColumnValue(h, col, (bits >> 5) & 0x7FF).str;
     const char* result = "";
     if (s) result = s;
     return result;
@@ -429,53 +429,53 @@ void cf::ItemEquipImpl::setup(CItemData* item) {
 // setSlotSkill/setSlotSkillValue with a per-entry random amount in [min, max).
 void cf::ItemCrystalImpl::setup(CItemData* rec) {
     u16 tbl[0x100];  // only the first 8 are used
-    BdatValue t1;  // 0x20
-    BdatValue t2;  // 0x1c
-    BdatValue t3;  // 0x18
-    BdatValue t4;  // 0x14
-    BdatValue t5;  // 0x10
-    BdatValue t6;  // 0x0c
+    BdatValue crystalType;  // 0x20
+    BdatValue element;  // 0x1c
+    BdatValue lowRank;  // 0x18
+    BdatValue highRank;  // 0x14
+    BdatValue elementValue;  // 0x10
+    BdatValue skillMax;  // 0x0c
     u16 kind;   // 0x0a
     u16 row;    // 0x08
     BdatHeader* handle = getItemFamilyBdat(rec->mBits >> 20, &kind, &row);
-    t1 = getBdatStringColumnValue(handle, "crs_type", row);
-    u32 byte1 = t1.b;
-    rec->mBody[0xE] = (u8)byte1;
-    t2 = getBdatStringColumnValue(handle, "atr_type", row);
-    rec->mAttr.mAtr = t2.b;
-    t3 = getBdatStringColumnValue(handle, "rank_type_low", row);
-    u32 byte3 = t3.b;
-    t4 = getBdatStringColumnValue(handle, "rank_type_up", row);
-    u32 byte4 = t4.b;
+    crystalType = getBdatStringColumnValue(handle, "crs_type", row);
+    u32 type = crystalType.b;
+    rec->mBody[0xE] = (u8)type;
+    element = getBdatStringColumnValue(handle, "atr_type", row);
+    rec->mAttr.mAtr = element.b;
+    lowRank = getBdatStringColumnValue(handle, "rank_type_low", row);
+    u32 low = lowRank.b;
+    highRank = getBdatStringColumnValue(handle, "rank_type_up", row);
+    u32 high = highRank.b;
     u32 rnd;
-    if (byte3 != byte4) {
-        rnd = (u16)ml::math::mtRand(byte3, byte4 + 1);
+    if (low != high) {
+        rnd = (u16)ml::math::mtRand(low, high + 1);
     } else {
-        rnd = byte3;
+        rnd = low;
     }
     rec->getImpl()->setRank(rec, (u16)rnd);
-    t5 = getBdatStringColumnValue(handle, "atr_type", row);
-    u32 byte5 = t5.b;
-    t6 = getBdatStringColumnValue(handle, "skill_max", row);
-    u32 rnd2 = (u16)ml::math::mtRand(1, t6.b + 1);
-    u32 idx = (byte1 == 2) ? 2 : 0;
+    elementValue = getBdatStringColumnValue(handle, "atr_type", row);
+    u32 elementId = elementValue.b;
+    skillMax = getBdatStringColumnValue(handle, "skill_max", row);
+    u32 rnd2 = (u16)ml::math::mtRand(1, skillMax.b + 1);
+    u32 idx = (type == 2) ? 2 : 0;
     if (ml::math::mtRand(100) < 25) idx++;
     u8 min = sItemSlotSizeRange[idx].min;
     u8 max = sItemSlotSizeRange[idx].max;
     s32 slot = 0;
     s32 total = 0;
     // A switch changes the code.
-    if (byte5 == cf::ELEMENT_FIRE) {
+    if (elementId == cf::ELEMENT_FIRE) {
         slot = 1; total = 8;
-    } else if (byte5 == cf::ELEMENT_WATER) {
+    } else if (elementId == cf::ELEMENT_WATER) {
         slot = 0x11; total = 0x18;
-    } else if (byte5 == cf::ELEMENT_ELECTRIC) {
+    } else if (elementId == cf::ELEMENT_ELECTRIC) {
         slot = 0x21; total = 0x28;
-    } else if (byte5 == cf::ELEMENT_ICE) {
+    } else if (elementId == cf::ELEMENT_ICE) {
         slot = 0x31; total = 0x38;
-    } else if (byte5 == cf::ELEMENT_WIND) {
+    } else if (elementId == cf::ELEMENT_WIND) {
         slot = 0x41; total = 0x48;
-    } else if (byte5 == cf::ELEMENT_EARTH) {
+    } else if (elementId == cf::ELEMENT_EARTH) {
         slot = 0x51; total = 0x58;
     }
     s32 count = total - slot;
@@ -485,9 +485,9 @@ void cf::ItemCrystalImpl::setup(CItemData* rec) {
     for (s32 i = 0; i <= count; i++) {
         u32 a = ml::math::mtRand(count + 1);
         u32 b = ml::math::mtRand(count + 1);
-        u16 tmp = tbl[a];
+        u16 swapped = tbl[a];
         tbl[a] = tbl[b];
-        tbl[b] = tmp;
+        tbl[b] = swapped;
     }
     for (s32 i = 0; i < 4; i++) {
         if (i < (s32)rnd2) {
@@ -522,22 +522,22 @@ void cf::ItemDropCrystalImpl::setup(CItemData* rec) {
     u32 row = (word >> 5) & 0x7FF;
     u32 n = rec->getImpl()->getEnemyId(rec);
     rec->mCrystal.mDropRow = 0;
-    BdatValue t1 = getBdatStringColumnValue(handle, "rank", row);
-    rec->getImpl()->setRank(rec, t1.b);
-    BdatValue t2 = getBdatStringColumnValue(handle, "cylinder", row);
-    rec->getImpl()->setCylinder(rec, t2.b);
+    BdatValue rankColumn = getBdatStringColumnValue(handle, "rank", row);
+    rec->getImpl()->setRank(rec, rankColumn.b);
+    BdatValue cylinder = getBdatStringColumnValue(handle, "cylinder", row);
+    rec->getImpl()->setCylinder(rec, cylinder.b);
     rec->mBody[0xE] = 1;
-    BdatValue t3 = getBdatStringColumnValue(handle, "atr_type", row);
-    rec->mAttr.mAtr = t3.b;
+    BdatValue element = getBdatStringColumnValue(handle, "atr_type", row);
+    rec->mAttr.mAtr = element.b;
     // Read again, the result is not used.
     getBdatStringColumnValue(handle, "atr_type", row);
-    BdatValue t4 = getBdatStringColumnValue(handle, "skill1", row);
-    halfs[0] = (u16)t4.b;
-    BdatValue t5 = getBdatStringColumnValue(handle, "skill2", row);
-    halfs[1] = (u16)t5.b;
-    BdatValue t6 = getBdatStringColumnValue(::cf::CfBdat::spCurBtlEneListFileData, "named", (u16)n);
+    BdatValue skill1 = getBdatStringColumnValue(handle, "skill1", row);
+    halfs[0] = (u16)skill1.b;
+    BdatValue skill2 = getBdatStringColumnValue(handle, "skill2", row);
+    halfs[1] = (u16)skill2.b;
+    BdatValue named = getBdatStringColumnValue(::cf::CfBdat::spCurBtlEneListFileData, "named", (u16)n);
     // Row of sItemSlotSizeRange: 2 or 3 for a named enemy, else 0 or 1. From there on n is the maximum.
-    n = t6.b != 0 ? 2 : 0;
+    n = named.b != 0 ? 2 : 0;
     if (ml::math::mtRand(100) < 25) n++;
     // halfs[i] in place of the pointer changes the code.
     u16* hp = halfs;
@@ -580,8 +580,8 @@ void cf::ItemPurifyCrystalImpl::setup(CItemData* rec) {
     rec->getImpl()->setRank(rec, 1);
     rec->getImpl()->setCylinder(rec, 1);
     rec->mBody[0xE] = 1;
-    BdatValue tmp = getBdatStringColumnValue(handle, "atr_type", (u16)v);
-    rec->mAttr.mAtr = tmp.b;
+    BdatValue element = getBdatStringColumnValue(handle, "atr_type", (u16)v);
+    rec->mAttr.mAtr = element.b;
     rec->mCylinder.mEnemyId = v;
     CItemSlotFlags* slots = rec->mCrystal.mSkills;
     for (int i = 0; i < 4; i++) {
@@ -602,8 +602,8 @@ void cf::ItemPurifyCrystalImpl::setSlotSkill(CItemData* obj, int index, u16 valu
 
         // Read the MSB of the BDAT result; the union keeps the call result
         // on the stack (big-endian b[0] is the high byte).
-        BdatValue tmp = getBdatStringColumnValue(::cf::CfBdat::spBtlSkillListFileData, "atr_type", value);
-        obj->mAttr.mAtr = tmp.b;
+        BdatValue element = getBdatStringColumnValue(::cf::CfBdat::spBtlSkillListFileData, "atr_type", value);
+        obj->mAttr.mAtr = element.b;
     }
 
     CItemSlotFlags* slot = &obj->mCrystal.mSkills[index];
@@ -1132,11 +1132,11 @@ CItemData* CItemBlock::findFreeItem(u32 kind, s16* pOut, u32 family) {
 // Kind and row of an item id, and the table that the row belongs to. `v` is u32: the callers do not cut it.
 BdatHeader* getItemFamilyBdat(u32 v, u16* outA, u16* outB) {
     BdatHeader* handle = ::cf::CfBdat::spItmItemListFileData;
-    BdatValue t1, t2;
-    t1 = getBdatStringColumnValue(handle, "itemType", v);
-    *outA = t1.h;
-    t2 = getBdatStringColumnValue(handle, "itemID", v);
-    *outB = t2.h;
+    BdatValue itemType, itemId;
+    itemType = getBdatStringColumnValue(handle, "itemType", v);
+    *outA = itemType.h;
+    itemId = getBdatStringColumnValue(handle, "itemID", v);
+    *outB = itemId.h;
     BdatHeader* result = 0;
     switch (*outA) {
     case ITEM_KIND_WEAPON: result = ::cf::CfBdat::spItmWpnListFileData; break;
@@ -1157,17 +1157,17 @@ BdatHeader* getItemFamilyBdat(u32 v, u16* outA, u16* outB) {
 
 // Kind of an item id.
 u16 getItemKindFromFamily(u16 family) {
-    BdatValue tmp = getBdatStringColumnValue(::cf::CfBdat::spItmItemListFileData, "itemType", family);
-    return tmp.h;
+    BdatValue itemType = getBdatStringColumnValue(::cf::CfBdat::spItmItemListFileData, "itemType", family);
+    return itemType.h;
 }
 
 // Row of an item id in the table of its kind, 0 for none.
 u16 getItemNameIdFromFamily(u16 value) {
     BdatHeader* handle = ::cf::CfBdat::spItmItemListFileData;
     if (value != 0) {
-        BdatValue tmp = getBdatStringColumnValue(handle, "itemID",
+        BdatValue itemId = getBdatStringColumnValue(handle, "itemID",
                                          value);
-        return tmp.h;
+        return itemId.h;
     }
     return 0;
 }
@@ -1178,8 +1178,8 @@ u32 CItemBlock::getFamilyCount(u16 family) {
     u32 result = 0;
     if (family != 0) {
         s32 count, stride;
-        BdatValue tmp = getBdatStringColumnValue(::cf::CfBdat::spItmItemListFileData, "itemType", family);
-        u8* list = getKindList(tmp.h, &count, &stride);
+        BdatValue itemType = getBdatStringColumnValue(::cf::CfBdat::spItmItemListFileData, "itemType", family);
+        u8* list = getKindList(itemType.h, &count, &stride);
         if (list != 0) {
             for (s32 i = 0; i < count; i++) {
                 CItemData* rec = (CItemData*)(list + i * stride);
@@ -1298,17 +1298,17 @@ CItemData* CItemBlock::findOrCreateItem(u16 family, s16* pOutIndex, u32 num, u32
     *pOutAdded = 0;
     if (family == 0) return 0;
     BdatValue t3;
-    BdatValue t1 = getBdatStringColumnValue(::cf::CfBdat::spItmItemListFileData, "itemType", family);
+    BdatValue itemType = getBdatStringColumnValue(::cf::CfBdat::spItmItemListFileData, "itemType", family);
     u32 flag = 0;
-    if ((u32)(t1.h - 10) <= 3) flag = 1;
+    if ((u32)(itemType.h - 10) <= 3) flag = 1;
     CItemData* result;
     if (flag) {
         result = findItemByFamily(family);
         if (result == 0) {
-            result = findFreeItem(t1.h, pOutIndex, family);
+            result = findFreeItem(itemType.h, pOutIndex, family);
         }
     } else {
-        result = findFreeItem(t1.h, pOutIndex, family);
+        result = findFreeItem(itemType.h, pOutIndex, family);
     }
     if (result != 0) {
         u32 count;
@@ -1384,9 +1384,9 @@ CItemData* CItemData::findFreeRec(s32* pStride, s16* pOut) {
 // matches the family id (or 0 when nothing matches).
 CItemData* CItemBlock::findItemByFamily(u32 family) {
     s32 count, stride;
-    BdatValue tmp = getBdatStringColumnValue(::cf::CfBdat::spItmItemListFileData, "itemType", family);
-    if (tmp.h == 0) return 0;
-    u8* list = getKindList(tmp.h, &count, &stride);
+    BdatValue itemType = getBdatStringColumnValue(::cf::CfBdat::spItmItemListFileData, "itemType", family);
+    if (itemType.h == 0) return 0;
+    u8* list = getKindList(itemType.h, &count, &stride);
     if (list != 0) {
         for (s32 i = 0; i < count; i++) {
             CItemData* rec = (CItemData*)(list + i * stride);
@@ -1576,22 +1576,22 @@ s32 CItemBlock::rebuildTables() {
     for (s32 id = 1; id <= 13; id++) {
         cf::CtrlObjectParamEntry* cd = cf::CtrlObjectParamWork::getCharEntry((u16)id);
         for (s32 i = 0; i <= 5; i++) {
-            s16 id2 = slots.mSlots[id][i];
-            if (id2 == -1) continue;
+            s16 slotItem = slots.mSlots[id][i];
+            if (slotItem == -1) continue;
             s16 slotVal = -1;
             // A switch changes the code.
             if (i == 0) {
-                slotVal = buf[0x384 / 2 + id2];
+                slotVal = buf[0x384 / 2 + slotItem];
             } else if (i == 1) {
-                slotVal = buf[0x4b0 / 2 + id2];
+                slotVal = buf[0x4b0 / 2 + slotItem];
             } else if (i == 2) {
-                slotVal = buf[0x5dc / 2 + id2];
+                slotVal = buf[0x5dc / 2 + slotItem];
             } else if (i == 3) {
-                slotVal = buf[0x708 / 2 + id2];
+                slotVal = buf[0x708 / 2 + slotItem];
             } else if (i == 4) {
-                slotVal = buf[0x834 / 2 + id2];
+                slotVal = buf[0x834 / 2 + slotItem];
             } else if (i == 5) {
-                slotVal = buf[0x258 / 2 + id2];
+                slotVal = buf[0x258 / 2 + slotItem];
             }
             cd->writeEquipSlot(i, slotVal);
             CItemData* rec = cd->getEquipItem(i);
@@ -1626,12 +1626,12 @@ CItemData* CItemData::lookupOrAlloc(s16* pOut) {
     }
     u32 out2;   // 0x1C
     s32 stride; // 0x18
-    BdatValue t;        // 0x14
+    BdatValue itemType;        // 0x14
     s32 count;  // 0x10
     s32 stride2;// 0x0C
     s16 out1;   // 0x08
-    t = getBdatStringColumnValue(::cf::CfBdat::spItmItemListFileData, "itemType", mBits >> 20);
-    bool flag = isStackedKind(t.h);
+    itemType = getBdatStringColumnValue(::cf::CfBdat::spItmItemListFileData, "itemType", mBits >> 20);
+    bool flag = isStackedKind(itemType.h);
     // Declaring any of these at its first use changes the code.
     s32 i;
     s32 n;
@@ -1691,19 +1691,19 @@ s32 CItemBlock::consumeFamily(u32 family, s32 count) {
     if (family == 0) {
         return count;
     }
-    BdatValue t;     // 0x14
-    t = getBdatStringColumnValue(::cf::CfBdat::spItmItemListFileData, "itemType", family);
-    bool flag = isStackedKind(t.h);
+    BdatValue itemType;     // 0x14
+    itemType = getBdatStringColumnValue(::cf::CfBdat::spItmItemListFileData, "itemType", family);
+    bool flag = isStackedKind(itemType.h);
     while (count > 0) {
         CItemData* rec = findItemByFamily(family);
         if (rec == 0) break;
         if (flag) {
-            u8 v6 = rec->mNum;
-            if (count >= v6) {
-                count -= v6;
+            u8 held = rec->mNum;
+            if (count >= held) {
+                count -= held;
                 rec->getImpl()->clear(rec);
             } else {
-                rec->mNum = (u8)(v6 - count);
+                rec->mNum = (u8)(held - count);
                 count = 0;
             }
         } else {
@@ -1760,20 +1760,20 @@ void buildCrystalName(ml::FixStr<64>& out, u32 kind, u32 rank, u32 enemyId, u32 
     default:
         out = rankName + baseName + typeName;
         break;
-    case 2:
+    case SC_LANG_DE:
         out = rankName + sep + baseName + typeName;
         break;
-    case 1:
-    case 6:
+    case SC_LANG_EN:
+    case SC_LANG_NL:
         out = rankName + sep + baseName + sep + typeName;
         break;
-    case 3:
+    case SC_LANG_FR:
         out = typeName + sep + baseName + sep + rankName;
         break;
-    case 5:
+    case SC_LANG_IT:
         out = rankName + typeName + sep + baseName;
         break;
-    case 4:
+    case SC_LANG_SP:
         out = typeName + sep + baseName + sep + rankName;
         break;
     }
@@ -2060,19 +2060,19 @@ static inline s32 CItemFour_pickWeighted(const u16* probs) {
 // dedupe the last two records when they share the same family id.
 void CItemFour::rollWeighted4(u32 item, u32 count, u32 row) {
     BdatHeader* handle = ::cf::CfBdat::spCurDropRarListFileData;
-    BdatValue t1;
-    BdatValue t2;
-    BdatValue t3;
-    BdatValue t4;
+    BdatValue equipRate;
+    BdatValue weaponRate;
+    BdatValue crystalRate;
+    BdatValue artsRate;
     u16 probs[4];
-    t1 = getBdatStringColumnValue(handle, "equip_per", item);
-    probs[0] = (u16)t1.b;
-    t2 = getBdatStringColumnValue(handle, "wpn_per", item);
-    probs[1] = (u16)t2.b;
-    t3 = getBdatStringColumnValue(handle, "crystal_per", item);
-    probs[2] = (u16)t3.b;
-    t4 = getBdatStringColumnValue(handle, "arts_per", item);
-    probs[3] = (u16)t4.b;
+    equipRate = getBdatStringColumnValue(handle, "equip_per", item);
+    probs[0] = (u16)equipRate.b;
+    weaponRate = getBdatStringColumnValue(handle, "wpn_per", item);
+    probs[1] = (u16)weaponRate.b;
+    crystalRate = getBdatStringColumnValue(handle, "crystal_per", item);
+    probs[2] = (u16)crystalRate.b;
+    artsRate = getBdatStringColumnValue(handle, "arts_per", item);
+    probs[3] = (u16)artsRate.b;
     s32 added = 0;
     while (added < (s32)count) {
         s32 pick = CItemFour_pickWeighted(probs);
@@ -2103,18 +2103,18 @@ void CItemFour::rollWeighted4(u32 item, u32 count, u32 row) {
 void CItemFour::rollWeighted4B(u32 item, u32 count) {
     BdatHeader* handle = ::cf::CfBdat::spCurDropSprListFileData;
     u16 probs[4];
-    BdatValue t1;
-    BdatValue t2;
-    BdatValue t3;
-    BdatValue t4;
-    t1 = getBdatStringColumnValue(handle, "arts_per", item);
-    probs[0] = (u16)t1.b;
-    t2 = getBdatStringColumnValue(handle, "wpn_per", item);
-    probs[1] = (u16)t2.b;
-    t3 = getBdatStringColumnValue(handle, "uni_wpn_per", item);
-    probs[2] = (u16)t3.b;
-    t4 = getBdatStringColumnValue(handle, "uni_equip_per", item);
-    probs[3] = (u16)t4.b;
+    BdatValue artsRate;
+    BdatValue weaponRate;
+    BdatValue uniqueWeaponRate;
+    BdatValue uniqueEquipRate;
+    artsRate = getBdatStringColumnValue(handle, "arts_per", item);
+    probs[0] = (u16)artsRate.b;
+    weaponRate = getBdatStringColumnValue(handle, "wpn_per", item);
+    probs[1] = (u16)weaponRate.b;
+    uniqueWeaponRate = getBdatStringColumnValue(handle, "uni_wpn_per", item);
+    probs[2] = (u16)uniqueWeaponRate.b;
+    uniqueEquipRate = getBdatStringColumnValue(handle, "uni_equip_per", item);
+    probs[3] = (u16)uniqueEquipRate.b;
     s32 added = 0;
     while (added < (s32)count) {
         s32 pick = CItemFour_pickWeighted(probs);
@@ -2222,7 +2222,7 @@ s32 CItemFour::rollBoxEntry(s32 type, u32 row) {
 // Returns 1 when any record was created.
 s32 CItemFour::createBoxContents(u32 id) {
     char buf[16];           // 0x10
-    BdatValue t;                    // 0x0C
+    BdatValue gimmickId;                    // 0x0C
     BdatValue t2;                   // 0x08
     CItemFour* block = &sItemFourBlock;
     block->mCount = 0;
@@ -2233,8 +2233,8 @@ s32 CItemFour::createBoxContents(u32 id) {
     s32 total = (s32)CBdat::getMaxRow(handle);
     for (s32 i = 0; i < total; i++) {
         s32 row = i + base;
-        t = getBdatStringColumnValue(handle, "gimID", row);
-        if (id == t.h) {
+        gimmickId = getBdatStringColumnValue(handle, "gimID", row);
+        if (id == gimmickId.h) {
             for (s32 j = 1; j <= 4; j++) {
                 sprintf(buf, "itm%dID", j);
                 t2 = getBdatStringColumnValue(handle, buf, row);

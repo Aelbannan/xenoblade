@@ -192,16 +192,16 @@ int findEquipBattleVoice(cf::CfObjectActor* owner) {
     return bmDrawVoice(p->weapon[equip->mIdx], 2);
 }
 
-// The voice for how much of the gauge is left after a change by `arg`: one per
+// The voice for how much of the gauge is left after it changed by `change`: one per
 // threshold that is crossed.
-int findRatioBattleVoice(cf::CfObjectActor* owner, int arg) {
+int findRatioBattleVoice(cf::CfObjectActor* owner, int change) {
     VoiceIdListEntry* p = bmFindEntry(owner);
     if (p == NULL)
         return -1;
 
     float num = owner->getMaxHp();
     float den = owner->getHp();
-    float ratio = ((float)arg + den) / num;
+    float ratio = ((float)change + den) / num;
     // The share before the change: only thresholds between the two count.
     float c = owner->getHpRatio();
 

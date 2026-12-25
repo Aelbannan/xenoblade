@@ -19,6 +19,16 @@ class CfScriptManager;
 class CfScript : public IWorkEvent {
     friend class CfScriptManager;
 public:
+    // name-guess: bits of mFlags.
+    enum Flag {
+        FLAG_REQUESTED = 0x1,
+        FLAG_READ = 0x2, // the file is in memory
+        FLAG_MAY_START = 0x4,
+        FLAG_RUNNING = 0x8,
+        FLAG_READ_FAILED = 0x10,
+        FLAG_UPDATED = 0x20
+    };
+
     CfScript() {
         mName[0] = '\0';
         mNameLen = 0;
@@ -44,8 +54,7 @@ public:
     // 0x48: file handle for pending load
     CFileHandle* mFileHandle; // 0x48
 
-    // 0x4C: flags
-    u32 mFlags;            // 0x4C
+    u32 mFlags;            // 0x4C Flag
 
     // 0x50: VM context/thread
     u8* mVmContext;        // 0x50 VM context/thread buffer
@@ -89,19 +98,19 @@ public:
 
     // Set "ready" flag on each slot
     void setFlag0() {
-        mScripts[0].mFlags |= 0x4;
+        mScripts[0].mFlags |= CfScript::FLAG_MAY_START;
     }
     void setFlag1() {
-        mScripts[1].mFlags |= 0x4;
+        mScripts[1].mFlags |= CfScript::FLAG_MAY_START;
     }
     void setFlag2() {
-        mScripts[2].mFlags |= 0x4;
+        mScripts[2].mFlags |= CfScript::FLAG_MAY_START;
     }
 
     // Sleep VM thread for slot 2 if flag set
     void sleepSlot2() {
         CfScript& script = mScripts[2];
-        if (script.mFlags & 0x20) {
+        if (script.mFlags & CfScript::FLAG_UPDATED) {
             if (script.mVmContext != nullptr) {
                 vmThreadSleepAll(script.mVmContext);
             }
@@ -117,7 +126,7 @@ public:
             script.mFileHandle = nullptr;
         }
 
-        if (script.mFlags & 0x8) {
+        if (script.mFlags & CfScript::FLAG_RUNNING) {
             if (script.mVmContext != nullptr) {
                 vmUnlink(script.mVmContext);
             }
@@ -136,7 +145,7 @@ public:
             script.mFileHandle = nullptr;
         }
 
-        if (script.mFlags & 0x8) {
+        if (script.mFlags & CfScript::FLAG_RUNNING) {
             if (script.mVmContext != nullptr) {
                 vmUnlink(script.mVmContext);
             }
@@ -155,7 +164,7 @@ public:
             script.mFileHandle = nullptr;
         }
 
-        if (script.mFlags & 0x8) {
+        if (script.mFlags & CfScript::FLAG_RUNNING) {
             if (script.mVmContext != nullptr) {
                 vmUnlink(script.mVmContext);
             }

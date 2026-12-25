@@ -15,12 +15,13 @@ struct CBattleChainMenuState;
 struct CChainCamera;
 namespace cf { class CfObjectMove; }
 
+#include "kyoshin/cf/CfTime.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"
 
 namespace cf { class CfObjectActor; }
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/cf/CfCamSymbols.hpp"
-int pickChainVoiceId(int mode, cf::CfObjectActor* p1, cf::CfObjectActor* p2);
+int pickChainVoiceId(int mode, cf::CfObjectActor* from, cf::CfObjectActor* to);
 void retireChainVoice();
 void resetChainVoice();
 void emitChainThresholdEvents(cf::CfObjectActor* actor);

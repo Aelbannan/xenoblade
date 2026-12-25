@@ -58,6 +58,15 @@ struct CAIActionTable {
 
 // The entries and the queue. In CAIAction itself they change the code of its constructor.
 struct CAIActionRing {
+    // name-guess: bits of mFlags, named after their use.
+    enum RingFlag {
+        RING_SET_SWITCHED = 0x1,
+        RING_STOPPED = 0x2, // the actor stands still for a vision, chain or sudden commu, no action is taken
+        RING_NO_NEW_ACTIONS = 0x4, // the entries are not judged
+        RING_MARKED = 0x8, // by AI_ACTION_TYPE_56
+        RING_ORDER_GIVEN = 0x10 // the player told the party whom to attack
+    };
+
     CAIActionRing() : mFlags(0) {}
     bool testFlag(u16 mask) const { return (mFlags & mask) != 0; }
     // name-guess
@@ -65,8 +74,7 @@ struct CAIActionRing {
 
     // name-guess: which of the sets 1..10 of actions is used (AI_ACTION_SET_*, CAIActionEntry::mSet).
     u32 mSet;                 // 0x0
-    // 1: the set was just switched; 2 and 4: hold the actions back (clearHoldFlags).
-    u16 mFlags;               // 0x4
+    u16 mFlags;               // 0x4 RingFlag
     CAIActionSlotQueue queue; // 0x8
     CAIActionEntry entries[160]; // 0x218 (CAIAction+0x21C) .. +0xAD8 (160 * 0xE)
 };

@@ -27,6 +27,10 @@ public:
         virtual void cbRenderBefore(CScn* scene);
     };
 
+    enum Flag {
+        FLAG_STOPPED = 0x2 // name-guess: the effects stand still
+    };
+
     CTaskGameEff(CScn* scene);
     virtual ~CTaskGameEff();
     virtual void Init();
@@ -52,7 +56,7 @@ public:
     /* 0x5C */ CScn* mScene;
     /* 0x60 */ void* mMemAlloc; // pools of the effect system
     /* 0x64 */ u8 mActive;
-    /* 0x68 */ u32 mFlags; // 2 = effects stand still (setEnabled)
+    /* 0x68 */ u32 mFlags; // a Flag
     /* 0x6C */ f32 mSpeed; // 1 = normal
     /* 0x70 */ CEffRenderHighPrio mHighPrio;
     /* 0x74 */ reslist<CScn*> mSceneList;

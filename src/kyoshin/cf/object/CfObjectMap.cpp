@@ -37,7 +37,7 @@ void cf::CfObjectMap::release() {
         this->mMpfData = 0;
         CDeviceVI::waitForDrawDone();
         this->mMpf.resetMpfInstance();
-        this->mLoadFlags &= ~0x8000;
+        this->mLoadFlags &= ~cf::CfObject::LOAD_MAP_PARTS;
     }
     if (this->mHasLod != 0) {
         CTaskLOD::resetActiveLOD(0);
@@ -55,7 +55,7 @@ void cf::CfObjectMap::release() {
 void cf::CfObjectMap::setVisible(int flag) {
     if (mModel) {
         mModel->setVisible(flag);
-        if (mLoadFlags & 0x8000) {
+        if (mLoadFlags & cf::CfObject::LOAD_MAP_PARTS) {
             if (flag) {
                 mMpf.mFlags |= MpfMapPart::FLAG_VISIBLE;
             } else {
@@ -70,7 +70,7 @@ void cf::CfObjectMap::setVisible(int flag) {
 
 // Hands the camera to the map parts, which decide by it what is drawn.
 void cf::CfObjectMap::refreshRegion() {
-    if (mLoadFlags & 0x8000) {
+    if (mLoadFlags & cf::CfObject::LOAD_MAP_PARTS) {
         CScnItemCamera* camera = gmScene->findViewCamera(gmCurrentView);
         mMpf.checkMpfFlags(&camera->mTransform.mLocalMat);
     }
@@ -143,7 +143,7 @@ void cf::CfObjectMap::updateEvents() {
     u32 mapId = Tok_GetParam1(packed);
     u32 areaId = Tok_GetParam2(packed);
 
-    if ((resB->mFlags & 0x10) != 0) {
+    if ((resB->mFlags & ResInfoEntry::RES_COPYING) != 0) {
         // Unpack the files of the map archive, once it has been read.
         if (resA->mInfo->isLoaded(resA) != 0) {
             CfResNameRec* archive = static_cast<CfResNameRec*>(resA->mInfo->getResourceBase(resA, 0));
@@ -183,7 +183,7 @@ void cf::CfObjectMap::updateEvents() {
                     }
                 }
             }
-            resB->mFlags &= ~0x10;
+            resB->mFlags &= ~ResInfoEntry::RES_COPYING;
             if (this->mIdData == 0) {
                 CfRes::tryLoadMapId(mapId, areaId, 3);
             }
@@ -225,7 +225,7 @@ void cf::CfObjectMap::updateEvents() {
         if (this->mMpfData != 0) {
             if (this->mMpf.initMpfSystem(static_cast<MpfFileHeader*>(this->mMpfData),
                                                gmScene, gmCurrentView) != 0) {
-                this->mLoadFlags |= 0x8000;
+                this->mLoadFlags |= cf::CfObject::LOAD_MAP_PARTS;
             }
         }
         if (this->mLodData != 0) {
@@ -361,8 +361,8 @@ void cf::CfObjectMap::setMono(u32 enable) {
     }
 }
 
-void cf::CfObjectModel::setWeaponVisible(int arg) {
-    if (arg != 0)
+void cf::CfObjectModel::setWeaponVisible(int visible) {
+    if (visible != 0)
         mObjectFlags |= OBJ_WEAPON_VISIBLE;
     else
         mObjectFlags &= ~OBJ_WEAPON_VISIBLE;

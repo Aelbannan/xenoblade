@@ -4,6 +4,7 @@
 #include "kyoshin/cf/object/CActorParamStatusTable.hpp"
 #include "kyoshin/cf/chain/CChainImports.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
+#include "kyoshin/cf/CtrlObjectParam.hpp" // CharaId
 #include "kyoshin/cf/chain/CChainActorInline.hpp"
 #include "monolib/math/Random.hpp"
 
@@ -45,49 +46,49 @@ void reloadChainVoice(int mode, cf::CfObjectActor* speaker, cf::CfObjectActor* o
     }
 }
 // Voice id by mode. Mode 1 is the call from one character to the next: some pairs have lines of their own.
-int pickChainVoiceId(int mode, cf::CfObjectActor* p1, cf::CfObjectActor* p2) {
+int pickChainVoiceId(int mode, cf::CfObjectActor* from, cf::CfObjectActor* to) {
     switch (mode) {
     case 0:
         return ml::math::mtRand(2) + 0x7d1;
     case 1: {
-        int m1;
-        int t2;
+        int fromVoice;
+        int toVoice;
         bool cont = ml::math::mtRand(2) != 0;
-        int v1 = p1->mDataIndex;
-        if (v1 == 8) m1 = 3;
-        else if (v1 == 9) m1 = 8;
-        else if (v1 == 0xa) m1 = 9;
-        else if (v1 == 0xb) m1 = 0xa;
-        else if (v1 == 0xc) m1 = 0xb;
-        else if (v1 == 0xd) m1 = 0xc;
-        else m1 = v1;
-        int v2 = p2->mDataIndex;
-        if (v2 == 8) t2 = 3;
-        else if (v2 == 9) t2 = 8;
-        else if (v2 == 0xa) t2 = 9;
-        else if (v2 == 0xb) t2 = 0xa;
-        else if (v2 == 0xc) t2 = 0xb;
-        else if (v2 == 0xd) t2 = 0xc;
-        else t2 = v2;
+        int fromChara = from->mDataIndex;
+        if (fromChara == 8) fromVoice = 3;
+        else if (fromChara == 9) fromVoice = 8;
+        else if (fromChara == 0xa) fromVoice = 9;
+        else if (fromChara == 0xb) fromVoice = 0xa;
+        else if (fromChara == 0xc) fromVoice = 0xb;
+        else if (fromChara == 0xd) fromVoice = 0xc;
+        else fromVoice = fromChara;
+        int toChara = to->mDataIndex;
+        if (toChara == 8) toVoice = 3;
+        else if (toChara == 9) toVoice = 8;
+        else if (toChara == 0xa) toVoice = 9;
+        else if (toChara == 0xb) toVoice = 0xa;
+        else if (toChara == 0xc) toVoice = 0xb;
+        else if (toChara == 0xd) toVoice = 0xc;
+        else toVoice = toChara;
         // `flag` is declared here: at its first use it changes the code.
         int flag;
         int result = -1;
-        if (m1 == 8 || m1 == 0xa) cont = 1;
-        switch (t2) {
-        case 1: result = cont != 0 ? 0x7d3 : 0x1f5; break;
-        case 2: result = cont != 0 ? 0x7d4 : 0x1f6; break;
-        case 3: result = cont != 0 ? 0x7d5 : 0x1f7; break;
-        case 4: result = cont != 0 ? 0x7d6 : 0x1f8; break;
-        case 5: result = cont != 0 ? 0x7d7 : 0x1f9; break;
-        case 6: result = cont != 0 ? 0x7d8 : 0x1fa; break;
-        case 7: result = cont != 0 ? 0x7d9 : 0x1fb; break;
+        if (fromVoice == 8 || fromVoice == 0xa) cont = 1;
+        switch (toVoice) {
+        case cf::CHARA_SHULK: result = cont != 0 ? 0x7d3 : 0x1f5; break;
+        case cf::CHARA_REYN: result = cont != 0 ? 0x7d4 : 0x1f6; break;
+        case cf::CHARA_FIORA: result = cont != 0 ? 0x7d5 : 0x1f7; break;
+        case cf::CHARA_DUNBAN: result = cont != 0 ? 0x7d6 : 0x1f8; break;
+        case cf::CHARA_SHARLA: result = cont != 0 ? 0x7d7 : 0x1f9; break;
+        case cf::CHARA_RIKI: result = cont != 0 ? 0x7d8 : 0x1fa; break;
+        case cf::CHARA_MELIA: result = cont != 0 ? 0x7d9 : 0x1fb; break;
         case 8: result = 0x7de; break;
         case 0xa: result = 0x7da; break;
         default: break;
         }
         if (result == 0x7d8) {
             flag = 0;
-            if (m1 == 2 && t2 == 6 &&
+            if (fromVoice == 2 && toVoice == 6 &&
                 cf::CfGameManager::getStoryProgress() < 0x91) {
                 flag = 1;
             }
@@ -97,7 +98,7 @@ int pickChainVoiceId(int mode, cf::CfObjectActor* p1, cf::CfObjectActor* p2) {
     }
     case 2: {
         int m;
-        int v = p1->mDataIndex;
+        int v = from->mDataIndex;
         if (v == 8) m = 3;
         else if (v == 9) m = 8;
         else if (v == 0xa) m = 9;
@@ -111,7 +112,7 @@ int pickChainVoiceId(int mode, cf::CfObjectActor* p1, cf::CfObjectActor* p2) {
     }
     case 3: {
         int m;
-        int v = p1->mDataIndex;
+        int v = from->mDataIndex;
         if (v == 8) m = 3;
         else if (v == 9) m = 8;
         else if (v == 0xa) m = 9;

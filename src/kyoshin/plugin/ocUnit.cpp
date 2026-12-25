@@ -68,17 +68,17 @@ int isTalkBlocked(cf::CfObject* obj) {
         talkable = cur->mActBits.mModeChange != 0;
         cur->setModeChange(0);
         if (!(gmGameFlags & GAME_FLAG_EVENT) && (cur->mKindFlags & cf::CfObject::KIND_NPC)) {
-            s32 v1 = cur->getMoveMode();
-            s32 v2 = cur->getPrevMoveMode();
+            s32 moveMode = cur->getMoveMode();
+            s32 prevMoveMode = cur->getPrevMoveMode();
             bool allowed = gmMapId == 4 && gmAreaId == 1;
             if (!allowed) {
                 talkable = 0;
             }
-            s32 is12 = v2 == 1 || v2 == 2;
-            if (is12 != 0 && (v1 == 4 || v1 == 5 || (talkable != 0 && v1 == 3))) {
+            s32 prevMode1Or2 = prevMoveMode == 1 || prevMoveMode == 2;
+            if (prevMode1Or2 != 0 && (moveMode == 4 || moveMode == 5 || (talkable != 0 && moveMode == 3))) {
                 return 1;
             }
-            if (is12 != 0 || (v2 == 3 && (v1 == 1 || v1 == 2))) {
+            if (prevMode1Or2 != 0 || (prevMoveMode == 3 && (moveMode == 1 || moveMode == 2))) {
                 result = 0;
             }
         }
@@ -310,9 +310,9 @@ int dispOff(VMThread* pThread, int handle) {
 }
 
 int forceDispOff(VMThread* pThread, int handle) {
-    int arg = getIntArg(pThread, 1, 0);
+    int useDisappear = getIntArg(pThread, 1, 0);
     cf::CfObject* obj = getOCObject(handle);
-    if (arg == 0) {
+    if (useDisappear == 0) {
         obj->setVisible(0);
     } else {
         static_cast<cf::CfObjectMove*>(obj)->disappear();
@@ -378,9 +378,9 @@ int walkR(VMThread* pThread, int handle) {
 }
 
 int walkIdleTime(VMThread* pThread, int handle) {
-    int arg = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
+    int seconds = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
     cf::CfObject* obj = getOCObject(handle);
-    static_cast<cf::CfObjectMove*>(obj)->setWalkIdleTime(arg * CDeviceVI::getTargetFramerate());
+    static_cast<cf::CfObjectMove*>(obj)->setWalkIdleTime(seconds * CDeviceVI::getTargetFramerate());
     return 0;
 }
 
@@ -457,9 +457,9 @@ int moveTo(VMThread* pThread, int handle) {
 }
 
 int loopMotion(VMThread* pThread, int handle) {
-    int arg = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
+    int motion = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
     cf::CfObject* obj = getOCObject(handle);
-    static_cast<cf::CfObjectMove*>(obj)->loopMotion(arg);
+    static_cast<cf::CfObjectMove*>(obj)->loopMotion(motion);
     return 0;
 }
 
@@ -1078,13 +1078,13 @@ OCData sObjData = { "obj", (OCCtorFunc)obj, sObjProperties, sObjSelectors };
 // Makes a point of the point table, or an empty one.
 int point(VMThread* pThread, int handle, int retType) {
     const char* name = vmArgStringGet(2, vmArgPtrGet(pThread, 1));
-    int param = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
+    int pointId = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
     int spawnFlag = getIntArg(pThread, 3, 0);
     cf::CfObject* result = NULL;
     int hadFlag = gmTestGameFlags(GAME_FLAG_EVENT_STARTED);
     setScriptSpawnFlag(spawnFlag);
     if (strcmp(name, "FLD_pointlist") == 0 || strcmp(name, "point") == 0) {
-        result = cf::CfGameManager::createPointByName("FLD_pointlist", param);
+        result = cf::CfGameManager::createPointByName("FLD_pointlist", pointId);
     } else if (strcmp(name, "pointDirect") == 0) {
         result = cf::CfGameManager::createCollisionArea();
     }
@@ -1264,11 +1264,11 @@ OCData sEffectData = { "effect", (OCCtorFunc)effect, sEffectProperties, sEffectS
 // Makes an area with a resource id.
 int attr(VMThread* pThread, int handle, int retType) {
     const char* name = vmArgStringGet(2, vmArgPtrGet(pThread, 1)); // not used
-    int param = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
+    int attrId = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
     cf::CfObjectColl* area = cf::CfGameManager::createCollisionArea();
     if (area) {
         area->mAreaType = cf::CfObjectColl::AREA_ATTR;
-        area->setAttrId((u16)param);
+        area->setAttrId((u16)attrId);
         area->setVisible(0);
     }
     if (!area) {

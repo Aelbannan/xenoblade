@@ -431,13 +431,13 @@ cf::CfObjectEne* cf::CfPopManager::spawnEnemy(u16 id, u16 row, u16 group, CfPopP
         if (!isScattered) {
             if ((point->mPopType & CfPopPoint::POP_APPEAR) && !(point->mFlags & CfPopPoint::FLAG_FORCED)) {
                 ene->startAct(0x1C, 0, -1, 1);
-                ene->mSpawnFlags |= 2;
+                ene->mSpawnFlags |= cf::CfObjectEne::SPAWN_APPEARS;
             } else if (point->mPopType & CfPopPoint::POP_ACT_1) {
-                ene->startAct(1, 1, 0, 1);
-                ene->mSpawnFlags |= 4;
+                ene->startAct(cf::ACTION_IDLE, 1, 0, 1);
+                ene->mSpawnFlags |= cf::CfObjectEne::SPAWN_ACT_1;
             } else if (point->mPopType & CfPopPoint::POP_ACT_1_LOOP) {
-                ene->startAct(1, 1, 1, 1);
-                ene->mSpawnFlags |= 8;
+                ene->startAct(cf::ACTION_IDLE, 1, 1, 1);
+                ene->mSpawnFlags |= cf::CfObjectEne::SPAWN_ACT_1_LOOP;
             }
             if (point->mPopType & CfPopPoint::POP_OWN_RANGE_DELAYED) {
                 ene->setLoadDelay(5.0f);
@@ -458,25 +458,24 @@ cf::CfObjectEne* cf::CfPopManager::spawnEnemy(u16 id, u16 row, u16 group, CfPopP
     return ene;
 }
 
-// The weather bits are 0x40 (normal), 0x10 and 0x20 (weather 1 and 2 of the map), the lower four are the times of day; none of
-// those means any time.
+// Without a time of day among the bits any time will do.
 int cf::CfPopManager::isPopTime(s32 timeOfDay, u32 popTime) {
     if (popTime == 0) return 1;
     u32 weather = getWeatherArea();
     int ok = 0;
-    if ((popTime & 0x40) != 0 && (u16)weather == 0) {
+    if ((popTime & POP_TIME_WEATHER_NORMAL) != 0 && (u16)weather == 0) {
         ok = 1;
-    } else if ((popTime & 0x10) != 0 && (u16)weather == 1) {
+    } else if ((popTime & POP_TIME_WEATHER_A) != 0 && (u16)weather == 1) {
         ok = 1;
-    } else if ((popTime & 0x20) != 0 && (u16)weather == 2) {
+    } else if ((popTime & POP_TIME_WEATHER_B) != 0 && (u16)weather == 2) {
         ok = 1;
     }
     if (!ok) return 0;
-    if ((popTime & 0xF) == 0) return 1;
-    if ((popTime & 1) != 0 && timeOfDay == 1) return 1;
-    if ((popTime & 2) != 0 && timeOfDay == 2) return 1;
-    if ((popTime & 4) != 0 && timeOfDay == 3) return 1;
-    if ((popTime & 8) != 0 && timeOfDay == 4) return 1;
+    if ((popTime & (POP_TIME_MORNING | POP_TIME_DAY | POP_TIME_EVENING | POP_TIME_NIGHT)) == 0) return 1;
+    if ((popTime & POP_TIME_MORNING) != 0 && timeOfDay == 1) return 1;
+    if ((popTime & POP_TIME_DAY) != 0 && timeOfDay == 2) return 1;
+    if ((popTime & POP_TIME_EVENING) != 0 && timeOfDay == 3) return 1;
+    if ((popTime & POP_TIME_NIGHT) != 0 && timeOfDay == 4) return 1;
     return 0;
 }
 
@@ -536,7 +535,7 @@ int cf::CfPopManager::removeInactiveEnemies() {
             obj->mObjectFlags |= cf::CfObject::OBJ_REMOVE;
         } else if ((obj->mObjectFlags & cf::CfObject::OBJ_FADE_REMOVE) == 0) {
             cf::CfObjectActor* owner = getObjectActor(obj);
-            if (!owner->hasActorStatus(0x803) && !owner->isDead()) {
+            if (!owner->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE) && !owner->isDead()) {
                 obj->mObjectFlags |= cf::CfObject::OBJ_FADE_REMOVE | cf::CfObject::OBJ_REMOVE;
             }
         }
@@ -1228,7 +1227,7 @@ CfPopPoint* cf::CfPopManager::findPointOf(CfObjectActor* obj) {
 
 // Whether the enemy is dead, or an event or the end of a battle counts it as such (load flag 0x8000000).
 static inline bool isActorDefeated(cf::CfObjectActor* actor) {
-    return actor->isDead() || (actor->mLoadFlags & 0x08000000) != 0;
+    return actor->isDead() || (actor->mLoadFlags & cf::CfObject::LOAD_DEFEATED) != 0;
 }
 
 // Takes one enemy out of the point. A beaten one stays away for some time, any other is spawned again.

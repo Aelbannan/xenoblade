@@ -1404,33 +1404,33 @@ int cf::CREvtModel::isLoadDue(s32* out) {
 // equipped one of the character slot, else the id itself. Ids belong together when their
 // second fields agree in the tens.
 u32 EvtSeqResolvePackedResId(u32 resId) {
-    u32 a0, a1, a2, a3;
-    unpackToken(resId, &a0, &a1, &a2, &a3);
-    u32 b0, b1, b2, b3;
+    u32 idType, idChara, idParam2, idParam3;
+    unpackToken(resId, &idType, &idChara, &idParam2, &idParam3);
+    u32 weaponType, weaponChara, weaponParam2, weaponParam3;
     for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::getPcList()->begin();
          it != cf::CfGameManager::getPcList()->end(); it++) {
         cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(*it);
         CScnItemModel* part = actor->mWeaponModels[0];
         if (part != 0) {
             u32 packed = parseTokenFile(part->getName());
-            unpackToken(packed, &b0, &b1, &b2, &b3);
-            if (b1 / 10 == a1 / 10) {
+            unpackToken(packed, &weaponType, &weaponChara, &weaponParam2, &weaponParam3);
+            if (weaponChara / 10 == idChara / 10) {
                 return packed;
             }
         }
         part = actor->mWeaponModels[1];
         if (part != 0) {
             u32 packed = parseTokenFile(part->getName());
-            unpackToken(packed, &b0, &b1, &b2, &b3);
-            if (b1 / 10 == a1 / 10) {
+            unpackToken(packed, &weaponType, &weaponChara, &weaponParam2, &weaponParam3);
+            if (weaponChara / 10 == idChara / 10) {
                 return packed;
             }
         }
     }
-    u32 fallback = cf::CfGameManager::getCharSlotRes(a1 / 10, 5);
-    unpackToken(fallback, &b0, &b1, &b2, &b3);
+    u32 fallback = cf::CfGameManager::getCharSlotRes(idChara / 10, 5);
+    unpackToken(fallback, &weaponType, &weaponChara, &weaponParam2, &weaponParam3);
     u32 result = resId;
-    if (b1 / 10 == a1 / 10) {
+    if (weaponChara / 10 == idChara / 10) {
         result = fallback;
     }
     return result;

@@ -42,6 +42,33 @@ public:
         MODE_IDLE = 5
     };
 
+    // name-guess: bits of mStateFlags, named after their use.
+    enum StateFlag {
+        FLAG_VEIL = 0x1, // mProc draws the veil
+        FLAG_A_STARTED = 0x2, // group a (mLod), group b is mLodB
+        FLAG_B_STARTED = 0x4,
+        FLAG_A_DONE = 0x8,
+        FLAG_B_DONE = 0x10,
+        FLAG_PHASES_ALL = 0x1E,
+        FLAG_LODS_SETTLED = 0x20, // the LOD models of this phase are fully in or out
+        FLAG_ARTS_RUNNING = 0x40
+    };
+
+    // name-guess: bits of mState.
+    enum StateAttr {
+        ATTR_VEIL = 0x1,
+        ATTR_AFTER_ARTS = 0x2, // starts when the arts have ended, not when they begin
+        ATTR_HP = 0x4 // mArtsId is the HP percentage that starts it
+    };
+
+    // name-guess: bits of mLodPhase.
+    enum LodPhaseFlag {
+        LODS_FADE = 0x1, // over the phase, else at once
+        LODS_SHOW = 0x2,
+        LODS_HIDE = 0x4,
+        LODS_IN_PHASE1 = 0x8 // the change comes in phase 1, the next two bits stand for phase 2 and 3
+    };
+
     void waitArts();
     void waitHp();
     void waitDelay();
@@ -65,16 +92,16 @@ public:
     void releaseProc();
 
     /* 0x84 */ u16 mEneId;            // eneID: enemy row that binds to this gimmick
-    /* 0x86 */ u16 mArtsId;           // artID: arts id (state bit 4: HP percent)
+    /* 0x86 */ u16 mArtsId;           // artID: arts id (with ATTR_HP a percentage)
     /* 0x88 */ u8 mLodB[4];           // bLOD1..4: LOD models of group b
-    /* 0x8C */ u8 mLodOp[2];          // aType / bType: LOD-object ops
-    /* 0x8E */ u8 mLodPhase[2];       // aCL / bCL: fade flags and phase mask
+    /* 0x8C */ u8 mLodOp[2];          // aType / bType: LodAttr
+    /* 0x8E */ u8 mLodPhase[2];       // aCL / bCL: LodPhaseFlag
     /* 0x90 */ u8 mRateTarget[2];     // aSpd / bSpd: move-rate target (tenths)
     /* 0x92 */ u16 mSe;               // SE: sound played on start
     /* 0x94 */ u16 mEnvSe;            // envSE: ambient sound started in the last phase
     /* 0x96 */ u8 mEffect;            // EFF: effect work object spawned on start
     /* 0x97 */ u8 mColor[3];          // cl1..cl3: veil colour
-    /* 0x9A */ u8 mState;             // state: 1 = veil, 2 = keep, 4 = HP trigger
+    /* 0x9A */ u8 mState;             // state: StateAttr
     /* 0x9B */ u8 mWeather;           // wet: weather set in the last phase (+1)
     /* 0x9C */ u8 mHour;              // hour
     /* 0x9E */ u16 mPhaseFrames[3];   // startF / watiF / endF

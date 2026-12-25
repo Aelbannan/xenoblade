@@ -8,10 +8,10 @@ namespace cf {
 // Voice thread for the lines when a vision is told to another member.
 class CVS_THREAD_VISION_TELL : public CVS_THREAD {
 public:
-    CVS_THREAD_VISION_TELL(cf::CfObjectActor* h1, cf::CfObjectActor* h2)
-        : slot1(h1), slot2(h2) {}
+    CVS_THREAD_VISION_TELL(cf::CfObjectActor* teller, cf::CfObjectActor* target)
+        : slot1(teller), slot2(target) {}
 
-    static CVS_THREAD_VISION_TELL* create(cf::CfObjectActor* h1, cf::CfObjectActor* h2);
+    static CVS_THREAD_VISION_TELL* create(cf::CfObjectActor* teller, cf::CfObjectActor* target);
 
     virtual void DetachThreadVoice(cf::CfObjectMove* voice);
     virtual int GetPriority();

@@ -297,14 +297,14 @@ u32 cf::CtrlObjectParamEntry::getSlotRes(u16 value) {
 // Locate the (type, index) pair for value a and for value b; when both are
 // present, swap them.
 int cf::CtrlObjectParamSlots::swapValues(u8 a, u8 b) {
-    int t1 = 0;
-    int i1 = 0;
-    int t2 = 0;
-    int i2 = 0;
-    int foundA = findTypeIndex(a, &t1, &i1);
-    int foundB = findTypeIndex(b, &t2, &i2);
+    int typeA = 0;
+    int indexA = 0;
+    int typeB = 0;
+    int indexB = 0;
+    int foundA = findTypeIndex(a, &typeA, &indexA);
+    int foundB = findTypeIndex(b, &typeB, &indexB);
     if (foundA != 0 && foundB != 0) {
-        return swapEntries(t1, i1, t2, i2);
+        return swapEntries(typeA, indexA, typeB, indexB);
     }
     return 0;
 }
@@ -366,20 +366,20 @@ int cf::CtrlObjectParamSlots::validate() {
 
 int cf::CtrlObjectParamSlots::moveToHead(unsigned int value) {
     // Swap with the first member, or just take its place when `value` is not in the party.
-    int t1 = 0, i1 = 0;
+    int type = 0, index = 0;
     u32 other = ids.arr1[0];
-    findTypeIndex(value, &t1, &i1);
+    findTypeIndex(value, &type, &index);
     if (other != 0) {
-        int i3, t3, i2;
-        int t2 = 0;
-        i2 = 0;
-        t3 = 0;
-        i3 = 0;
-        int foundA = findTypeIndex(value, &t2, &i2);
-        int foundB = findTypeIndex(other, &t3, &i3);
+        int indexB, typeB, indexA;
+        int typeA = 0;
+        indexA = 0;
+        typeB = 0;
+        indexB = 0;
+        int foundA = findTypeIndex(value, &typeA, &indexA);
+        int foundB = findTypeIndex(other, &typeB, &indexB);
         int result;
         if (foundA != 0 && foundB != 0) {
-            result = swapEntries(t2, i2, t3, i3);
+            result = swapEntries(typeA, indexA, typeB, indexB);
         } else {
             result = 0;
         }
@@ -635,7 +635,8 @@ void cf::CtrlObjectParamEntry::refreshCharEntry(u32 artsOnly) {
             mParam.setAttackAngle(
                 2.0f * (ml::pi / 3.0f));
             mParam.setIconType(getBdatStringColumnValue(bdat, "icon_type", mCharaId).b);
-            *mParam.getElemTolDir() |= 7;
+            *mParam.getElemTolDir() |= cf::CActorParam::TOL_DIR_FRONT | cf::CActorParam::TOL_DIR_BACK |
+                cf::CActorParam::TOL_DIR_SIDE;
             int rowType = mCharaId;
             if (rowType == 4) {
                 if (readWeaponType() == 1) rowType = 12;
@@ -649,7 +650,7 @@ void cf::CtrlObjectParamEntry::refreshCharEntry(u32 artsOnly) {
                 getBdatStringColumnValue(bdat, "ts_nrm", mCharaId).b, getBdatStringColumnValue(bdat, "ts_high", mCharaId).b);
             param->mTension.resetToMid();
             if (getBdatStringColumnValue(bdat, "guest", mCharaId).b != 0) param->mNamed = 1;
-            mParam.setActorStatus(3);
+            mParam.setActorStatus(cf::ACTOR_STATE_IDLE);
         } else {
             mObjParam.setObjectName(getBdatStringColumnValue(bdat, "name", mCharaId).str);
             mParam.setChestHeight(
@@ -677,7 +678,8 @@ void cf::CtrlObjectParamEntry::refreshCharEntry(u32 artsOnly) {
             record->hitRangeFar = 0.0f;
             record->doubleAttack = getBdatStringColumnValue(bdat, "dbl_atk", mCharaId).b;
             record->counter = getBdatStringColumnValue(bdat, "cnt_atk", mCharaId).b;
-            *mParam.getElemTolDir() |= 7;
+            *mParam.getElemTolDir() |= cf::CActorParam::TOL_DIR_FRONT | cf::CActorParam::TOL_DIR_BACK |
+                cf::CActorParam::TOL_DIR_SIDE;
             int rowType = mCharaId;
             if (rowType == 4) {
                 if (readWeaponType() == 1) rowType = 12;
@@ -871,9 +873,9 @@ void cf::CtrlObjectParamEntry::rebuildArtsSet() {
                 arts->mIconBase = getBdatStringColumnValue(artsList, "icon_base", id).h;
                 arts->mActIdx = getBdatStringColumnValue(artsList, "act_idx", id).b;
                 arts->mIdx = getBdatStringColumnValue(artsList, "idx", id).b;
-                arts->mFlags |= 0x40000000;
+                arts->mFlags |= cf::CAttackParam::ARTS_FLAG_IS_ARTS;
                 if (arts->mArtsType == 1) {
-                    arts->mFlags |= 0x80000000;
+                    arts->mFlags |= cf::CAttackParam::ARTS_FLAG_TALENT;
                 }
             }
         }
@@ -901,15 +903,15 @@ void cf::CtrlObjectParamEntry::initArtsSlotSet() {
     mParam.getAttackSet()->resetAttackSetArts();
     if (artsKey == 0) {
         BdatHeader* bdat = ::cf::CfBdat::spBtlPcListFileData;
-        BdatValue c1 = getBdatStringColumnValue(bdat, "atk1", mCharaId);
+        BdatValue attack1 = getBdatStringColumnValue(bdat, "atk1", mCharaId);
         cf::CAttackSet* data = mParam.getAttackSet();
-        data->setArtsId(0, c1.b);
-        BdatValue c2 = getBdatStringColumnValue(bdat, "atk2", mCharaId);
+        data->setArtsId(0, attack1.b);
+        BdatValue attack2 = getBdatStringColumnValue(bdat, "atk2", mCharaId);
         data = mParam.getAttackSet();
-        data->setArtsId(1, c2.b);
-        BdatValue c3 = getBdatStringColumnValue(bdat, "atk3", mCharaId);
+        data->setArtsId(1, attack2.b);
+        BdatValue attack3 = getBdatStringColumnValue(bdat, "atk3", mCharaId);
         data = mParam.getAttackSet();
-        data->setArtsId(2, c3.b);
+        data->setArtsId(2, attack3.b);
         data = mParam.getAttackSet();
         data->setArtsId(3, 0);
         data = mParam.getAttackSet();
@@ -949,7 +951,7 @@ void cf::CtrlObjectParamEntry::initArtsSlotSet() {
                 atk->mHate = 0;
                 atk->mKbType = 0;
                 atk->mKbLevel = 0;
-                atk->mTargetType = 1;
+                atk->mTargetType = cf::CAttackParam::ARTS_TARGET_ENEMY;
                 atk->mRangeType = 0;
                 f32 v = *mParam.getAttackAngle();
                 atk->mRangeVal = (s16)(v * ml::rad2deg);
@@ -1031,8 +1033,8 @@ const char* sCtrlObjParamStatNames[4] = {
 
 void cf::CtrlObjectParamEntry::growStatsTo(u16 valueArg) {
     const char* const* pCol;
-    cf::CActorStats* param = mParam.getTableStats();
-    if (param->level == valueArg) return;
+    cf::CActorStats* tableStats = mParam.getTableStats();
+    if (tableStats->level == valueArg) return;
     if (valueArg > 99) return;
     pCol = sCtrlObjParamStatNames;
     BdatHeader* statBdat = static_cast<BdatHeader*>(::cf::CfBdat::spBtlPcListFileData);
@@ -1041,23 +1043,23 @@ void cf::CtrlObjectParamEntry::growStatsTo(u16 valueArg) {
         BdatValue colRaw = getBdatStringColumnValue(statBdat, pCol[i], mCharaId);
         u32 colByte = colRaw.h;
         u32 current = 0;
-        if (i == 0) current = (u32)param->maxHp;
-        else if (i == 1) current = param->str;
-        else if (i == 2) current = param->agi;
-        else if (i == 3) current = param->eth;
+        if (i == 0) current = (u32)tableStats->maxHp;
+        else if (i == 1) current = tableStats->str;
+        else if (i == 2) current = tableStats->agi;
+        else if (i == 3) current = tableStats->eth;
         u32 diff = colByte - current;
         u32 newVal = (u32)((f32)current +
                            ((25.0f + 120.0f * (f32)diff / (120.0f - (f32)valueArg)) / 50.0f));
         u32 delta = newVal - current;
-        if (i == 0) param->maxHp += delta;
-        else if (i == 1) param->str += (s16)delta;
-        else if (i == 2) param->agi += (s16)delta;
-        else if (i == 3) param->eth += (s16)delta;
+        if (i == 0) tableStats->maxHp += delta;
+        else if (i == 1) tableStats->str += (s16)delta;
+        else if (i == 2) tableStats->agi += (s16)delta;
+        else if (i == 3) tableStats->eth += (s16)delta;
         ++i;
     } while ((u32)i < 4);
-    param->level = valueArg;
+    tableStats->level = valueArg;
     cf::CActorStats* other = mParam.getCurrentStats();
-    *other = *param;
+    *other = *tableStats;
 }
 
 void cf::CtrlObjectParamEntry::raiseLevelBy(int amount) {
@@ -1184,8 +1186,8 @@ void cf::CtrlObjectParamEntry::claimArtsSlotRow(int artsId) {
         ::cf::CfBdat::spItmWpnListFileData, "wpn_type", rowKey);
     int rowIdx = v.b;
     getBdatStringColumnValue(fp, "pc", artsId);
-    BdatValue v3 = getBdatStringColumnValue(fp, "idx", artsId);
-    int col = v3.b;
+    BdatValue artsIndex = getBdatStringColumnValue(fp, "idx", artsId);
+    int col = artsIndex.b;
     if (rows[rowIdx].arts[col].mLevel != 0) return;
 
     // Character 1 has a second palette for its arts from number 8 on.
@@ -1566,18 +1568,18 @@ void writeArtsSlotIn(cf::CBattleStateGemTable* table,
     if (type == 0) return;
     const BdatHeader* bdat = ::cf::CfBdat::spBtlSkillListFileData;
     u16 id = getBdatStringColumnValue(bdat, "rvs_status", type).h;
-    int v2 = getBdatStringColumnValue(bdat, "atr_type", type).b;
+    int element = getBdatStringColumnValue(bdat, "atr_type", type).b;
     u16 cap = getBdatStringColumnValue(bdat, "max", type).h;
-    int v4 = getBdatStringColumnValue(bdat, "val_type", type).b;
-    u8 v5 = getBdatStringColumnValue(bdat, "accum", type).b;
-    u8 v6 = getBdatStringColumnValue(bdat, "attach", type).b;
+    int valueType = getBdatStringColumnValue(bdat, "val_type", type).b;
+    u8 accumulates = getBdatStringColumnValue(bdat, "accum", type).b;
+    u8 attaches = getBdatStringColumnValue(bdat, "attach", type).b;
     getBdatStringColumnValue(bdat, "name", type);
-    if (v2 == 0) return;
+    if (element == 0) return;
 
     int i;
     for (i = 0; i < 8; i++) {
         cf::CBattleStateGem* s = &table->entries[i];
-        if (id == s->mStatusId && (v6 == 0 || (value == s->flag && v5 != 0))) {
+        if (id == s->mStatusId && (attaches == 0 || (value == s->flag && accumulates != 0))) {
             break;
         }
     }
@@ -1589,13 +1591,13 @@ void writeArtsSlotIn(cf::CBattleStateGemTable* table,
 
     cf::CBattleStateGem* slot = &table->entries[i];
     slot->mSkill = (u16)type;
-    slot->mAttrType = v2;
+    slot->mAttrType = element;
     slot->mStatusId = id;
     slot->flag = value;
     slot->srcFlag = srcRow->mSlot.mEnabled != 0;
     slot->mMax = cap;
     slot->mRate = (u16)(slot->mRate + srcRow->mWord.mRate);
-    if (v4 == 0) {
+    if (valueType == 0) {
         s32 sum = slot->mValue + (s16)srcRow->mWord.mValue;
         slot->mValue = (sum > cap) ? cap : sum;
     } else {

@@ -150,7 +150,7 @@ bool CfScript::load(const char* name) {
         int sameScript = strcmp(extBuffer.mString, this->mName) == 0;
         if (sameScript) {
             u32 flags = this->mFlags;
-            if (!(flags & 0x2) && (flags & 0x1)) {
+            if (!(flags & FLAG_READ) && (flags & FLAG_REQUESTED)) {
                 return true;
             }
         }
@@ -161,7 +161,7 @@ bool CfScript::load(const char* name) {
         CDeviceFile::cancel(this->mFileHandle);
         this->mFileHandle = nullptr;
     }
-    if (this->mFlags & 0x8) {
+    if (this->mFlags & FLAG_RUNNING) {
         if (this->mVmContext != nullptr) {
             vmUnlink(this->mVmContext);
         }
@@ -170,8 +170,8 @@ bool CfScript::load(const char* name) {
     this->mWaitCount = 0;
     this->mName[0] = '\0';
     this->mNameLen = 0;
-    this->mFlags = this->mFlags & ~0x3B;
-    this->mFlags = this->mFlags & ~0x09;
+    this->mFlags = this->mFlags & ~(FLAG_REQUESTED | FLAG_READ | FLAG_RUNNING | FLAG_READ_FAILED | FLAG_UPDATED);
+    this->mFlags = this->mFlags & ~(FLAG_REQUESTED | FLAG_RUNNING);
 
     CFileHandle* handle = readCommonArchive(this->mVmContext, path.mString, this);
     this->mFileHandle = handle;
@@ -180,19 +180,19 @@ bool CfScript::load(const char* name) {
     if (loaded) {
         this->mNameLen = strlen(extBuffer.mString);
         strcpy(this->mName, extBuffer.mString);
-        this->mFlags |= 0x1;
+        this->mFlags |= FLAG_REQUESTED;
     }
 
     return loaded;
 }
 
 void CfScript::waitLoad() {
-    if ((mFlags & 0x2) && (mFlags & 0x4)) {
+    if ((mFlags & FLAG_READ) && (mFlags & FLAG_MAY_START)) {
         // If the VM thread is not yet running, link + start it.
-        if (!(mFlags & 0x8)) {
+        if (!(mFlags & FLAG_RUNNING)) {
             if (vmLink(mVmContext) != 0) {
                 vmStart(mVmContext);
-                mFlags |= 0x8;
+                mFlags |= FLAG_RUNNING;
             }
         }
         mWaitCount++;
@@ -200,7 +200,7 @@ void CfScript::waitLoad() {
 }
 
 void CfScript::update() {
-    mFlags |= 0x20;
+    mFlags |= FLAG_UPDATED;
 }
 
 // The file has been read.
@@ -210,10 +210,10 @@ bool CfScript::OnFileEvent(::CEventFile* event) {
     if (mFileHandle == event->mFileHandle) {
         if (event->mResult == CBM_DONE && event->mLength != 0) {
             // Loaded: remember the extension-less name.
-            mFlags |= 0x2;
-            ml::FixStr<64> tmp = ml::CPathUtil::getNoPathExtName(event->mName);
-            mNameLen = strlen(tmp.mString);
-            strcpy(mName, tmp.mString);
+            mFlags |= FLAG_READ;
+            ml::FixStr<64> scriptName = ml::CPathUtil::getNoPathExtName(event->mName);
+            mNameLen = strlen(scriptName.mString);
+            strcpy(mName, scriptName.mString);
         } else {
             // Removes a voice that goes away from the slots.
             const char* path = event->mName;
@@ -221,7 +221,7 @@ bool CfScript::OnFileEvent(::CEventFile* event) {
                 strstr(path, "am.sb") == nullptr) {
                 strstr(path, "pm.sb");
             }
-            mFlags |= 0x10;
+            mFlags |= FLAG_READ_FAILED;
         }
         mFileHandle = nullptr;
         ret = true;

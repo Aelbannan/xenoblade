@@ -271,11 +271,11 @@ void UI::CPassiveSkillInfo::init() {
     if (isZero) {
         // flag stays 0
     } else {
-        u8 tmp = 0;
+        u8 hideTree = 0;
         if (getGameFlag(FLAG_GAME_CLEAR) != 0 && getGameFlag(FLAG_SCENARIO) < 0x38) {
-            tmp = 1;
+            hideTree = 1;
         }
-        if (tmp == 0) {
+        if (hideTree == 0) {
             flag = true;
         }
     }
@@ -398,19 +398,19 @@ void UI::CPassiveSkillInfo::startRewind() {
 }
 
 // Shows the faces of the previous and the next party member.
-void UI::CPassiveSkillInfo::setNameTex(u8 id1, u8 id2) {
-    if (id1 == 0 || id2 == 0) {
+void UI::CPassiveSkillInfo::setNameTex(u8 nextId, u8 prevId) {
+    if (nextId == 0 || prevId == 0) {
         return;
     }
     BdatHeader* table = ::cf::CfBdat::spBtlPcListFileData;
-    u16 v1 = BdatGetU16Direct(table, "tag_icon", id1);
-    u16 v2 = BdatGetU16Direct(table, "tag_icon", id2);
-    char* texName1 = MakeTplNameSysFile(v1);
+    u16 nextIcon = BdatGetU16Direct(table, "tag_icon", nextId);
+    u16 prevIcon = BdatGetU16Direct(table, "tag_icon", prevId);
+    char* texName1 = MakeTplNameSysFile(nextIcon);
     TPLPalette* res1 = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName1, 0));
     if (res1 != 0) {
         PaneSetTexPaletteByName(mpLayout, "pic_face02", res1);
     }
-    char* texName2 = MakeTplNameSysFile(v2);
+    char* texName2 = MakeTplNameSysFile(prevIcon);
     TPLPalette* res2 = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName2, 0));
     if (res2 != 0) {
         PaneSetTexPaletteByName(mpLayout, "pic_face01", res2);
@@ -431,25 +431,25 @@ void UI::CPassiveSkillInfo::refreshSkillCell(u8 state, u8 id, u8 row, u8 col, u8
         text = BdatTouchStringCell("MNU_passive", "name", PASSIVE_MSG_TYPE_1);
         LayoutSetTextBoxFmtValue(mpLayout, "txt_exp02", text, 0);
         LayoutSetTextBoxFmtValue(mpLayout, "txt_value03", "", 0);
-        u8 v1 = BdatGetU8Direct(gpPassiveSkillValueBdat, "skill", idx);
-        text = BdatGetPtrDirect(gpPassiveSkillEffectBdat, "name", v1);
+        u8 effectId = BdatGetU8Direct(gpPassiveSkillValueBdat, "skill", idx);
+        text = BdatGetPtrDirect(gpPassiveSkillEffectBdat, "name", effectId);
         LayoutSetTextBoxFmtValue(mpLayout, "txt_exp03", text, 0);
-        u8 v2 = BdatGetU8Direct(gpPassiveSkillEffectBdat, "val_type", v1);
+        u8 valueType = BdatGetU8Direct(gpPassiveSkillEffectBdat, "val_type", effectId);
         CPcKizunaSlot* rec = &cf::CtrlObjectParamWork::getCharEntry(id)->mStatusTable.linkSlots[row];
         u8 found = 1;
         for (u8 i = 1; i <= 5; i++) {
             if (rec->entries[i].word == 0) {
                 sprintf(buf, "val%d", i);
-                u8 v3 = BdatGetU8Direct(gpPassiveSkillValueBdat, buf, idx);
-                if (v3 != 0 && rec->entries[i].word != 0xe && rec->entries[i].word != 0x4b &&
+                u8 effectValue = BdatGetU8Direct(gpPassiveSkillValueBdat, buf, idx);
+                if (effectValue != 0 && rec->entries[i].word != 0xe && rec->entries[i].word != 0x4b &&
                     rec->entries[i].word != 0xa5 && rec->entries[i].word != 0xc8) {
                     char* valueLabel = BdatTouchStringCell("MNU_passive", "name", 0x12);
                     LayoutSetTextBoxFmtValue(mpLayout, "txt_exp04", valueLabel, 0);
                     char* valueUnit = BdatTouchStringCell("MNU_passive", "name", 0x6);
-                    if (v2 == 1) {
-                        sprintf(buf, "%d", v3);
+                    if (valueType == 1) {
+                        sprintf(buf, "%d", effectValue);
                     } else {
-                        sprintf(buf, "%d%s", v3, valueUnit);
+                        sprintf(buf, "%d%s", effectValue, valueUnit);
                     }
                     LayoutSetTextBoxText(mpLayout, "txt_value04", buf, 0);
                 } else {
@@ -461,15 +461,15 @@ void UI::CPassiveSkillInfo::refreshSkillCell(u8 state, u8 id, u8 row, u8 col, u8
             }
         }
         if (found != 0) {
-            u8 v3 = BdatGetU8Direct(gpPassiveSkillValueBdat, "val6", idx);
-            if (v3 != 0) {
+            u8 effectValue = BdatGetU8Direct(gpPassiveSkillValueBdat, "val6", idx);
+            if (effectValue != 0) {
                 char* valueLabel = BdatTouchStringCell("MNU_passive", "name", 0x12);
                 LayoutSetTextBoxFmtValue(mpLayout, "txt_exp04", valueLabel, 0);
                 char* valueUnit = BdatTouchStringCell("MNU_passive", "name", 0x6);
-                if (v2 == 1) {
-                    sprintf(buf, "%d", v3);
+                if (valueType == 1) {
+                    sprintf(buf, "%d", effectValue);
                 } else {
-                    sprintf(buf, "%d%s", v3, valueUnit);
+                    sprintf(buf, "%d%s", effectValue, valueUnit);
                 }
                 LayoutSetTextBoxText(mpLayout, "txt_value04", buf, 0);
             } else {
@@ -490,42 +490,42 @@ void UI::CPassiveSkillInfo::refreshSkillCell(u8 state, u8 id, u8 row, u8 col, u8
         LayoutSetTextBoxFmtValue(mpLayout, "txt_nm01", text, 0);
         text = BdatGetPtrDirect(gpPassiveSkillHelpBdat, "help", idx);
         LayoutSetTextBoxFmtValue(mpLayout, "txt_exp01", text, 0);
-        u8 v0 = BdatGetU8Direct(gpPassiveSkillHelpBdat, "type", idx);
-        char* tSel = BdatTouchStringCell("MNU_passive", "name", v0 == 1 ? PASSIVE_MSG_TYPE_1 : PASSIVE_MSG_TYPE_OTHER);
+        u8 skillType = BdatGetU8Direct(gpPassiveSkillHelpBdat, "type", idx);
+        char* tSel = BdatTouchStringCell("MNU_passive", "name", skillType == 1 ? PASSIVE_MSG_TYPE_1 : PASSIVE_MSG_TYPE_OTHER);
         LayoutSetTextBoxFmtValue(mpLayout, "txt_exp02", tSel, 0);
-        u8 v1 = BdatGetU8Direct(gpPassiveSkillBdat, "val2", idx);
+        u8 chance = BdatGetU8Direct(gpPassiveSkillBdat, "val2", idx);
         char* valueUnit = BdatTouchStringCell("MNU_passive", "name", 0x6);
-        if (v1 == 0) {
+        if (chance == 0) {
             LayoutSetTextBoxFmtValue(mpLayout, "txt_value03", "", 0);
         } else {
-            sprintf(buf, "%d%s", v1, valueUnit);
+            sprintf(buf, "%d%s", chance, valueUnit);
             LayoutSetTextBoxText(mpLayout, "txt_value03", buf, 0);
         }
-        u8 v2 = BdatGetU8Direct(gpPassiveSkillBdat, "skill", idx);
-        text = BdatGetPtrDirect(gpPassiveSkillEffectBdat, "name", v2);
+        u8 effectId = BdatGetU8Direct(gpPassiveSkillBdat, "skill", idx);
+        text = BdatGetPtrDirect(gpPassiveSkillEffectBdat, "name", effectId);
         LayoutSetTextBoxFmtValue(mpLayout, "txt_exp03", text, 0);
-        u8 v3 = BdatGetU8Direct(gpPassiveSkillEffectBdat, "val_type", v2);
-        u8 v4 = BdatGetU8Direct(gpPassiveSkillBdat, "val1", idx);
-        if (v4 != 0 && idx != 0xe && idx != 0x4b && idx != 0xa5 && idx != 0xc8) {
+        u8 valueType = BdatGetU8Direct(gpPassiveSkillEffectBdat, "val_type", effectId);
+        u8 effectValue = BdatGetU8Direct(gpPassiveSkillBdat, "val1", idx);
+        if (effectValue != 0 && idx != 0xe && idx != 0x4b && idx != 0xa5 && idx != 0xc8) {
             char* valueLabel = BdatTouchStringCell("MNU_passive", "name", 0x12);
             LayoutSetTextBoxFmtValue(mpLayout, "txt_exp04", valueLabel, 0);
             valueUnit = BdatTouchStringCell("MNU_passive", "name", 0x6);
-            if (v3 == 1) {
-                sprintf(buf, "%d", v4);
+            if (valueType == 1) {
+                sprintf(buf, "%d", effectValue);
             } else {
-                sprintf(buf, "%d%s", v4, valueUnit);
+                sprintf(buf, "%d%s", effectValue, valueUnit);
             }
             LayoutSetTextBoxText(mpLayout, "txt_value04", buf, 0);
         } else {
             LayoutSetTextBoxFmtValue(mpLayout, "txt_exp04", "", 0);
             LayoutSetTextBoxFmtValue(mpLayout, "txt_value04", "", 0);
         }
-        u8 v5 = BdatGetU8Direct(gpPassiveSkillBdat, "time", idx);
-        if (v5 != 0) {
+        u8 duration = BdatGetU8Direct(gpPassiveSkillBdat, "time", idx);
+        if (duration != 0) {
             char* timeLabel = BdatTouchStringCell("MNU_passive", "name", 0x13);
             LayoutSetTextBoxFmtValue(mpLayout, "txt_exp05", timeLabel, 0);
             char* timeUnit = BdatTouchStringCell("MNU_passive", "name", 0x5);
-            sprintf(buf, "%d%s", v5, timeUnit);
+            sprintf(buf, "%d%s", duration, timeUnit);
             LayoutSetTextBoxText(mpLayout, "txt_value05", buf, 0);
         } else {
             LayoutSetTextBoxFmtValue(mpLayout, "txt_exp05", "", 0);
@@ -542,42 +542,42 @@ void UI::CPassiveSkillInfo::refreshSkillCell(u8 state, u8 id, u8 row, u8 col, u8
         LayoutSetTextBoxFmtValue(mpLayout, "txt_nm01", text, 0);
         text = BdatGetPtrDirect(gpPassiveSkillHelpBdat, "help", idx);
         LayoutSetTextBoxFmtValue(mpLayout, "txt_exp01", text, 0);
-        u8 v0 = BdatGetU8Direct(gpPassiveSkillHelpBdat, "type", idx);
-        char* tSel = BdatTouchStringCell("MNU_passive", "name", v0 == 1 ? PASSIVE_MSG_TYPE_1 : PASSIVE_MSG_TYPE_OTHER);
+        u8 skillType = BdatGetU8Direct(gpPassiveSkillHelpBdat, "type", idx);
+        char* tSel = BdatTouchStringCell("MNU_passive", "name", skillType == 1 ? PASSIVE_MSG_TYPE_1 : PASSIVE_MSG_TYPE_OTHER);
         LayoutSetTextBoxFmtValue(mpLayout, "txt_exp02", tSel, 0);
-        u8 v1 = BdatGetU8Direct(gpPassiveSkillBdat, "val2", idx);
+        u8 chance = BdatGetU8Direct(gpPassiveSkillBdat, "val2", idx);
         char* valueUnit = BdatTouchStringCell("MNU_passive", "name", 0x6);
-        if (v1 == 0) {
+        if (chance == 0) {
             LayoutSetTextBoxFmtValue(mpLayout, "txt_value03", "", 0);
         } else {
-            sprintf(buf, "%d%s", v1, valueUnit);
+            sprintf(buf, "%d%s", chance, valueUnit);
             LayoutSetTextBoxText(mpLayout, "txt_value03", buf, 0);
         }
-        u8 v2 = BdatGetU8Direct(gpPassiveSkillBdat, "skill", idx);
-        text = BdatGetPtrDirect(gpPassiveSkillEffectBdat, "name", v2);
+        u8 effectId = BdatGetU8Direct(gpPassiveSkillBdat, "skill", idx);
+        text = BdatGetPtrDirect(gpPassiveSkillEffectBdat, "name", effectId);
         LayoutSetTextBoxFmtValue(mpLayout, "txt_exp03", text, 0);
-        u8 v3 = BdatGetU8Direct(gpPassiveSkillEffectBdat, "val_type", v2);
-        u8 v4 = BdatGetU8Direct(gpPassiveSkillBdat, "val1", idx);
-        if (v4 != 0 && idx != 0xe && idx != 0x4b && idx != 0xa5 && idx != 0xc8) {
+        u8 valueType = BdatGetU8Direct(gpPassiveSkillEffectBdat, "val_type", effectId);
+        u8 effectValue = BdatGetU8Direct(gpPassiveSkillBdat, "val1", idx);
+        if (effectValue != 0 && idx != 0xe && idx != 0x4b && idx != 0xa5 && idx != 0xc8) {
             char* valueLabel = BdatTouchStringCell("MNU_passive", "name", 0x12);
             LayoutSetTextBoxFmtValue(mpLayout, "txt_exp04", valueLabel, 0);
             valueUnit = BdatTouchStringCell("MNU_passive", "name", 0x6);
-            if (v3 == 1) {
-                sprintf(buf, "%d", v4);
+            if (valueType == 1) {
+                sprintf(buf, "%d", effectValue);
             } else {
-                sprintf(buf, "%d%s", v4, valueUnit);
+                sprintf(buf, "%d%s", effectValue, valueUnit);
             }
             LayoutSetTextBoxText(mpLayout, "txt_value04", buf, 0);
         } else {
             LayoutSetTextBoxFmtValue(mpLayout, "txt_exp04", "", 0);
             LayoutSetTextBoxFmtValue(mpLayout, "txt_value04", "", 0);
         }
-        u8 v5 = BdatGetU8Direct(gpPassiveSkillBdat, "time", idx);
-        if (v5 != 0) {
+        u8 duration = BdatGetU8Direct(gpPassiveSkillBdat, "time", idx);
+        if (duration != 0) {
             char* timeLabel = BdatTouchStringCell("MNU_passive", "name", 0x13);
             LayoutSetTextBoxFmtValue(mpLayout, "txt_exp05", timeLabel, 0);
             char* timeUnit = BdatTouchStringCell("MNU_passive", "name", 0x5);
-            sprintf(buf, "%d%s", v5, timeUnit);
+            sprintf(buf, "%d%s", duration, timeUnit);
             LayoutSetTextBoxText(mpLayout, "txt_value05", buf, 0);
         } else {
             LayoutSetTextBoxFmtValue(mpLayout, "txt_exp05", "", 0);
@@ -621,42 +621,42 @@ void UI::CPassiveSkillInfo::refreshSkillCell(u8 state, u8 id, u8 row, u8 col, u8
                 LayoutSetTextBoxFmtValue(mpLayout, "txt_nm01", text, 0);
                 text = BdatGetPtrDirect(gpPassiveSkillHelpBdat, "help", row);
                 LayoutSetTextBoxFmtValue(mpLayout, "txt_exp01", text, 0);
-                u8 v0 = BdatGetU8Direct(gpPassiveSkillHelpBdat, "type", row);
-                char* tSel = BdatTouchStringCell("MNU_passive", "name", v0 == 1 ? PASSIVE_MSG_TYPE_1 : PASSIVE_MSG_TYPE_OTHER);
+                u8 skillType = BdatGetU8Direct(gpPassiveSkillHelpBdat, "type", row);
+                char* tSel = BdatTouchStringCell("MNU_passive", "name", skillType == 1 ? PASSIVE_MSG_TYPE_1 : PASSIVE_MSG_TYPE_OTHER);
                 LayoutSetTextBoxFmtValue(mpLayout, "txt_exp02", tSel, 0);
-                u8 v1 = BdatGetU8Direct(gpPassiveSkillBdat, "val2", row);
+                u8 chance = BdatGetU8Direct(gpPassiveSkillBdat, "val2", row);
                 char* valueUnit = BdatTouchStringCell("MNU_passive", "name", 0x6);
-                if (v1 == 0) {
+                if (chance == 0) {
                     LayoutSetTextBoxFmtValue(mpLayout, "txt_value03", "", 0);
                 } else {
-                    sprintf(buf, "%d%s", v1, valueUnit);
+                    sprintf(buf, "%d%s", chance, valueUnit);
                     LayoutSetTextBoxText(mpLayout, "txt_value03", buf, 0);
                 }
-                u8 v2 = BdatGetU8Direct(gpPassiveSkillBdat, "skill", row);
-                text = BdatGetPtrDirect(gpPassiveSkillEffectBdat, "name", v2);
+                u8 effectId = BdatGetU8Direct(gpPassiveSkillBdat, "skill", row);
+                text = BdatGetPtrDirect(gpPassiveSkillEffectBdat, "name", effectId);
                 LayoutSetTextBoxFmtValue(mpLayout, "txt_exp03", text, 0);
-                u8 v3 = BdatGetU8Direct(gpPassiveSkillEffectBdat, "val_type", v2);
-                u8 v4 = BdatGetU8Direct(gpPassiveSkillBdat, "val1", row);
-                if (v4 != 0 && row != 0xe && row != 0x4b && row != 0xa5 && row != 0xc8) {
+                u8 valueType = BdatGetU8Direct(gpPassiveSkillEffectBdat, "val_type", effectId);
+                u8 effectValue = BdatGetU8Direct(gpPassiveSkillBdat, "val1", row);
+                if (effectValue != 0 && row != 0xe && row != 0x4b && row != 0xa5 && row != 0xc8) {
                     char* valueLabel = BdatTouchStringCell("MNU_passive", "name", 0x12);
                     LayoutSetTextBoxFmtValue(mpLayout, "txt_exp04", valueLabel, 0);
                     valueUnit = BdatTouchStringCell("MNU_passive", "name", 0x6);
-                    if (v3 == 1) {
-                        sprintf(buf, "%d", v4);
+                    if (valueType == 1) {
+                        sprintf(buf, "%d", effectValue);
                     } else {
-                        sprintf(buf, "%d%s", v4, valueUnit);
+                        sprintf(buf, "%d%s", effectValue, valueUnit);
                     }
                     LayoutSetTextBoxText(mpLayout, "txt_value04", buf, 0);
                 } else {
                     LayoutSetTextBoxFmtValue(mpLayout, "txt_exp04", "", 0);
                     LayoutSetTextBoxFmtValue(mpLayout, "txt_value04", "", 0);
                 }
-                u8 v5 = BdatGetU8Direct(gpPassiveSkillBdat, "time", row);
-                if (v5 != 0) {
+                u8 duration = BdatGetU8Direct(gpPassiveSkillBdat, "time", row);
+                if (duration != 0) {
                     char* timeLabel = BdatTouchStringCell("MNU_passive", "name", 0x13);
                     LayoutSetTextBoxFmtValue(mpLayout, "txt_exp05", timeLabel, 0);
                     char* timeUnit = BdatTouchStringCell("MNU_passive", "name", 0x5);
-                    sprintf(buf, "%d%s", v5, timeUnit);
+                    sprintf(buf, "%d%s", duration, timeUnit);
                     LayoutSetTextBoxText(mpLayout, "txt_value05", buf, 0);
                 } else {
                     LayoutSetTextBoxFmtValue(mpLayout, "txt_exp05", "", 0);
@@ -1121,10 +1121,10 @@ void UI::CPassiveSkillLine::openRefresh() {
     LayoutSetTextBoxFmtValue(mInfo.mpLayout, "txt_exp02", text, 0);
     LayoutSetTextBoxFmtValue(mInfo.mpLayout, "txt_value03",
                   "", 0);
-    u8 v1 = BdatGetU8Direct(gpPassiveSkillValueBdat, "skill", idx);
-    text = BdatGetPtrDirect(gpPassiveSkillEffectBdat, "name", v1);
+    u8 effectId = BdatGetU8Direct(gpPassiveSkillValueBdat, "skill", idx);
+    text = BdatGetPtrDirect(gpPassiveSkillEffectBdat, "name", effectId);
     LayoutSetTextBoxFmtValue(mInfo.mpLayout, "txt_exp03", text, 0);
-    u8 v2 = BdatGetU8Direct(gpPassiveSkillEffectBdat, "val_type", v1);
+    u8 valueType = BdatGetU8Direct(gpPassiveSkillEffectBdat, "val_type", effectId);
 
     // Look for the first skill of the row that is not learned.
     CPcKizunaSlot* rec =
@@ -1133,16 +1133,16 @@ void UI::CPassiveSkillLine::openRefresh() {
     for (found = 1, i = 1; i <= 5; i++) {
         if (rec->entries[i].word == 0) {
             sprintf(buf, "val%d", i);
-            u8 v3 = BdatGetU8Direct(gpPassiveSkillValueBdat, buf, idx);
-            if (v3 != 0 && rec->entries[i].word != 0xe && rec->entries[i].word != 0x4b &&
+            u8 effectValue = BdatGetU8Direct(gpPassiveSkillValueBdat, buf, idx);
+            if (effectValue != 0 && rec->entries[i].word != 0xe && rec->entries[i].word != 0x4b &&
                 rec->entries[i].word != 0xa5 && rec->entries[i].word != 0xc8) {
                 char* valueLabel = BdatTouchStringCell("MNU_passive", "name", 0x12);
                 LayoutSetTextBoxFmtValue(mInfo.mpLayout, "txt_exp04", valueLabel, 0);
                 char* valueUnit = BdatTouchStringCell("MNU_passive", "name", 0x6);
-                if (v2 == 1) {
-                    sprintf(buf, "%d", v3);
+                if (valueType == 1) {
+                    sprintf(buf, "%d", effectValue);
                 } else {
-                    sprintf(buf, "%d%s", v3, valueUnit);
+                    sprintf(buf, "%d%s", effectValue, valueUnit);
                 }
                 LayoutSetTextBoxText(mInfo.mpLayout, "txt_value04", buf, 0);
             } else {
@@ -1157,15 +1157,15 @@ void UI::CPassiveSkillLine::openRefresh() {
     }
     if (found != 0) {
         // All five are learned: show the sixth value of the row, if it has one.
-        u8 v3 = BdatGetU8Direct(gpPassiveSkillValueBdat, "val6", idx);
-        if (v3 != 0) {
+        u8 effectValue = BdatGetU8Direct(gpPassiveSkillValueBdat, "val6", idx);
+        if (effectValue != 0) {
             char* valueLabel = BdatTouchStringCell("MNU_passive", "name", 0x12);
             LayoutSetTextBoxFmtValue(mInfo.mpLayout, "txt_exp04", valueLabel, 0);
             char* valueUnit = BdatTouchStringCell("MNU_passive", "name", 0x6);
-            if (v2 == 1) {
-                sprintf(buf, "%d", v3);
+            if (valueType == 1) {
+                sprintf(buf, "%d", effectValue);
             } else {
-                sprintf(buf, "%d%s", v3, valueUnit);
+                sprintf(buf, "%d%s", effectValue, valueUnit);
             }
             LayoutSetTextBoxText(mInfo.mpLayout, "txt_value04", buf, 0);
         } else {
@@ -2120,8 +2120,8 @@ void UI::CPassiveSkillLine::updateSkillTabs() {
             cells[3][i].mpLayout->GetRootPane()->SetVisible(false);
         }
     }
-    u8 v2 = BdatGetU8Direct(gpPassiveSkillValueBdat, "flag", idxB);
-    if (getGameFlag(v2 + FLAG_PASSIVE_SKILL) != 0) {
+    u8 treeFlag = BdatGetU8Direct(gpPassiveSkillValueBdat, "flag", idxB);
+    if (getGameFlag(treeFlag + FLAG_PASSIVE_SKILL) != 0) {
         mSelfLayout->GetRootPane()->FindPaneByName("nul_cat05", true)->SetVisible(true);
         TPLPalette* res = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl00_plbs03.tpl", 0));
         if (res != 0) {
@@ -2154,13 +2154,13 @@ void UI::CPassiveSkillLine::updateSkillTabs() {
     for (u8 row = 0; row < 5; row++) {
         for (u8 i = 1; i <= 5; i++) {
             u8 gridIdx = i + row * 5 + (id - 1) * 25;
-            u8 v1 = BdatGetU8Direct(gpPassiveSkillBdat, "shape", gridIdx);
+            u8 shape = BdatGetU8Direct(gpPassiveSkillBdat, "shape", gridIdx);
             u8 targetKind = BdatGetU8Direct(gpPassiveSkillBdat, "target", gridIdx);
             u16 value = BdatGetU8Direct(gpPassiveSkillBdat, "point_PP", gridIdx);
             value *= 100;
             TPLPalette* res2 = 0;
             if (charSkills->linkSlots[row].entries[i].word == 0) {
-                switch (v1) {
+                switch (shape) {
                 case 1: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_icnbs_c00.tpl", 0)); break;
                 case 2: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_icnbs_c01.tpl", 0)); break;
                 case 3: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_icnbs_c02.tpl", 0)); break;
@@ -2168,7 +2168,7 @@ void UI::CPassiveSkillLine::updateSkillTabs() {
                 case 5: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_icnbs_c04.tpl", 0)); break;
                 }
             } else if (targetKind == 1) {
-                switch (v1) {
+                switch (shape) {
                 case 1: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_icnbs_a00.tpl", 0)); break;
                 case 2: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_icnbs_a01.tpl", 0)); break;
                 case 3: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_icnbs_a02.tpl", 0)); break;
@@ -2176,7 +2176,7 @@ void UI::CPassiveSkillLine::updateSkillTabs() {
                 case 5: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_icnbs_a04.tpl", 0)); break;
                 }
             } else {
-                switch (v1) {
+                switch (shape) {
                 case 1: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_icnbs_b00.tpl", 0)); break;
                 case 2: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_icnbs_b01.tpl", 0)); break;
                 case 3: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_icnbs_b02.tpl", 0)); break;
@@ -2240,7 +2240,7 @@ void UI::CPassiveSkillLine::updateSkillTabs() {
             cellLayout->GetRootPane()->FindPaneByName("pic_lock02", true)->SetVisible(false);
             cellLayout->GetRootPane()->FindPaneByName("pic_lock03", true)->SetVisible(false);
             cellLayout->GetRootPane()->FindPaneByName("pic_lock04", true)->SetVisible(false);
-            switch (v1) {
+            switch (shape) {
             case 1: cellLayout->GetRootPane()->FindPaneByName("pic_lock00", true)->SetVisible(true); break;
             case 2: cellLayout->GetRootPane()->FindPaneByName("pic_lock01", true)->SetVisible(true); break;
             case 3: cellLayout->GetRootPane()->FindPaneByName("pic_lock02", true)->SetVisible(true); break;
@@ -2316,8 +2316,8 @@ void UI::CPassiveSkillLine::updateLearnGrid() {
             PaneSetTexPaletteByName(mSelfLayout, "pic_bis02", res3);
         }
     }
-    u8 vv2 = BdatGetU8Direct(gpPassiveSkillValueBdat, "flag", nextRow);
-    if (getGameFlag(vv2 + FLAG_PASSIVE_SKILL) != 0) {
+    u8 treeFlag = BdatGetU8Direct(gpPassiveSkillValueBdat, "flag", nextRow);
+    if (getGameFlag(treeFlag + FLAG_PASSIVE_SKILL) != 0) {
         mSelfLayout->GetRootPane()->FindPaneByName("nul_cat05", true)->SetVisible(true);
         TPLPalette* res3 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl00_plbs03.tpl", 0));
         if (res3 != 0) {
@@ -2343,20 +2343,20 @@ void UI::CPassiveSkillLine::updateLearnGrid() {
     for (u8 row = 0; row < 5; row++) {
         for (u8 i = 1; i <= 5; i++) {
             u8 gridIdx = i + row * 5 + (entry2 - 1) * 25;
-            u8 v1 = BdatGetU8Direct(gpPassiveSkillBdat, "shape", gridIdx);
-            u8 v2 = BdatGetU8Direct(gpPassiveSkillBdat, "target", gridIdx);
+            u8 shape = BdatGetU8Direct(gpPassiveSkillBdat, "shape", gridIdx);
+            u8 targetKind = BdatGetU8Direct(gpPassiveSkillBdat, "target", gridIdx);
             BdatGetU8Direct(gpPassiveSkillBdat, "point_PP", gridIdx);
             TPLPalette* res2 = 0;
             if (charSkills->linkSlots[row].entries[i].word == 0) {
-                switch (v1) {
+                switch (shape) {
                 case 1: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_icnbs_c00.tpl", 0)); break;
                 case 2: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_icnbs_c01.tpl", 0)); break;
                 case 3: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_icnbs_c02.tpl", 0)); break;
                 case 4: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_icnbs_c03.tpl", 0)); break;
                 case 5: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_icnbs_c04.tpl", 0)); break;
                 }
-            } else if (v2 == 1) {
-                switch (v1) {
+            } else if (targetKind == 1) {
+                switch (shape) {
                 case 1: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_icnbs_a00.tpl", 0)); break;
                 case 2: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_icnbs_a01.tpl", 0)); break;
                 case 3: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_icnbs_a02.tpl", 0)); break;
@@ -2364,7 +2364,7 @@ void UI::CPassiveSkillLine::updateLearnGrid() {
                 case 5: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_icnbs_a04.tpl", 0)); break;
                 }
             } else {
-                switch (v1) {
+                switch (shape) {
                 case 1: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_icnbs_b00.tpl", 0)); break;
                 case 2: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_icnbs_b01.tpl", 0)); break;
                 case 3: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_icnbs_b02.tpl", 0)); break;
@@ -2395,7 +2395,7 @@ void UI::CPassiveSkillLine::updateLearnGrid() {
             }
             sprintf(bufB, "pic_msk_sl%02d_%02d", row + 1, i);
             mSelfLayout->GetRootPane()->FindPaneByName(bufB, true)->SetVisible(charSkills->linkSlots[row].entries[i].word == 0);
-            switch (v1) {
+            switch (shape) {
             case 1: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_lck00.tpl", 0)); break;
             case 2: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_lck01.tpl", 0)); break;
             case 3: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_lck02.tpl", 0)); break;
@@ -2416,7 +2416,7 @@ void UI::CPassiveSkillLine::updateLearnGrid() {
             // Cursor frame: shown on the cells of the selected shape and on
             // the cells the current character has already linked.
             sprintf(bufB, "pic_curs_sl%02d_%02d", row + 1, i);
-            mSelfLayout->GetRootPane()->FindPaneByName(bufB, true)->SetVisible(v1 == v);
+            mSelfLayout->GetRootPane()->FindPaneByName(bufB, true)->SetVisible(shape == v);
             u8 ch = getPartyPcId(mPartyIndex);
             u8 tab = mFriendId;
             CPcKizunaSlot* linked =
@@ -2525,8 +2525,8 @@ void UI::CPassiveSkillLine::refreshLearnGrid() {
                 }
                 res3 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0));
             } else if (learnCell->word != 0) {
-                u8 v2 = BdatGetU8Direct(gpPassiveSkillBdat, "target", learnCell->word);
-                if (v2 == 1) {
+                u8 targetKind = BdatGetU8Direct(gpPassiveSkillBdat, "target", learnCell->word);
+                if (targetKind == 1) {
                     switch (v) {
                     case 1: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_icnbs_a00.tpl", 0)); break;
                     case 2: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_icnbs_a01.tpl", 0)); break;
@@ -2534,7 +2534,7 @@ void UI::CPassiveSkillLine::refreshLearnGrid() {
                     case 4: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_icnbs_a03.tpl", 0)); break;
                     case 5: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_icnbs_a04.tpl", 0)); break;
                     }
-                } else if (v2 == 2) {
+                } else if (targetKind == 2) {
                     switch (v) {
                     case 1: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_icnbs_b00.tpl", 0)); break;
                     case 2: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_icnbs_b01.tpl", 0)); break;
@@ -2625,25 +2625,25 @@ void UI::CPassiveSkillLine::updateStatePanes() {
             text = BdatTouchStringCell("MNU_passive", "name", PASSIVE_MSG_TYPE_1);
             LayoutSetTextBoxFmtValue(mInfo.mpLayout, "txt_exp02", text, 0);
             LayoutSetTextBoxFmtValue(mInfo.mpLayout, "txt_value03", "", 0);
-            u8 v1 = BdatGetU8Direct(gpPassiveSkillValueBdat, "skill", idx);
-            text = BdatGetPtrDirect(gpPassiveSkillEffectBdat, "name", v1);
+            u8 effectId = BdatGetU8Direct(gpPassiveSkillValueBdat, "skill", idx);
+            text = BdatGetPtrDirect(gpPassiveSkillEffectBdat, "name", effectId);
             LayoutSetTextBoxFmtValue(mInfo.mpLayout, "txt_exp03", text, 0);
-            u8 v2 = BdatGetU8Direct(gpPassiveSkillEffectBdat, "val_type", v1);
+            u8 valueType = BdatGetU8Direct(gpPassiveSkillEffectBdat, "val_type", effectId);
             rec = &cf::CtrlObjectParamWork::getCharEntry(id)->mStatusTable.linkSlots[row];
             u8 i, found;
             for (found = 1, i = 1; i <= 5; i++) {
                 if (rec->entries[i].word == 0) {
                     sprintf(valueBuf, "val%d", i);
-                    u8 v3 = BdatGetU8Direct(gpPassiveSkillValueBdat, valueBuf, idx);
-                    if (v3 != 0 && rec->entries[i].word != 0xe && rec->entries[i].word != 0x4b &&
+                    u8 effectValue = BdatGetU8Direct(gpPassiveSkillValueBdat, valueBuf, idx);
+                    if (effectValue != 0 && rec->entries[i].word != 0xe && rec->entries[i].word != 0x4b &&
                         rec->entries[i].word != 0xa5 && rec->entries[i].word != 0xc8) {
                         char* valueLabel = BdatTouchStringCell("MNU_passive", "name", 0x12);
                         LayoutSetTextBoxFmtValue(mInfo.mpLayout, "txt_exp04", valueLabel, 0);
                         char* valueUnit = BdatTouchStringCell("MNU_passive", "name", 0x6);
-                        if (v2 == 1) {
-                            sprintf(valueBuf, "%d", v3);
+                        if (valueType == 1) {
+                            sprintf(valueBuf, "%d", effectValue);
                         } else {
-                            sprintf(valueBuf, "%d%s", v3, valueUnit);
+                            sprintf(valueBuf, "%d%s", effectValue, valueUnit);
                         }
                         LayoutSetTextBoxText(mInfo.mpLayout, "txt_value04", valueBuf, 0);
                     } else {
@@ -2655,15 +2655,15 @@ void UI::CPassiveSkillLine::updateStatePanes() {
                 }
             }
             if (found != 0) {
-                u8 v3 = BdatGetU8Direct(gpPassiveSkillValueBdat, "val6", idx);
-                if (v3 != 0) {
+                u8 effectValue = BdatGetU8Direct(gpPassiveSkillValueBdat, "val6", idx);
+                if (effectValue != 0) {
                     char* valueLabel = BdatTouchStringCell("MNU_passive", "name", 0x12);
                     LayoutSetTextBoxFmtValue(mInfo.mpLayout, "txt_exp04", valueLabel, 0);
                     char* valueUnit = BdatTouchStringCell("MNU_passive", "name", 0x6);
-                    if (v2 == 1) {
-                        sprintf(valueBuf, "%d", v3);
+                    if (valueType == 1) {
+                        sprintf(valueBuf, "%d", effectValue);
                     } else {
-                        sprintf(valueBuf, "%d%s", v3, valueUnit);
+                        sprintf(valueBuf, "%d%s", effectValue, valueUnit);
                     }
                     LayoutSetTextBoxText(mInfo.mpLayout, "txt_value04", valueBuf, 0);
                 } else {
@@ -2966,18 +2966,18 @@ void UI::CPassiveSkill::loadSkillData() {
     mSysWin = CSysWin(CSysWin::SYS_WIN_KIND_SELECT_SINGLE);
     mSysWin.loadSystemArc();
     for (u8 i = 1; i <= 0x15; i++) {
-        u8 ch = i + 0x28;
-        u16 v = getGameFlag(ch);
-        u8 b1 = 0;
-        u8 b0 = 0;
-        FetchRelatePair(&b1, &b0, ch);
+        u8 relateFlag = i + 0x28;
+        u16 affinity = getGameFlag(relateFlag);
+        u8 pcId = 0;
+        u8 otherPcId = 0;
+        FetchRelatePair(&pcId, &otherPcId, relateFlag);
 
-        cf::CActorParamStatusTable* charSkills1 = &cf::CtrlObjectParamWork::getCharEntry(b1)->mStatusTable;
+        cf::CActorParamStatusTable* charSkills1 = &cf::CtrlObjectParamWork::getCharEntry(pcId)->mStatusTable;
         u8 cat1 = 0;
-        u8 row1 = sPassiveSkillCharRows[b1 - 1][b0 - 1];
-        if (v < 3000) {
-            if (v < 2000) {
-                if (v < 1000) {
+        u8 row1 = sPassiveSkillCharRows[pcId - 1][otherPcId - 1];
+        if (affinity < 3000) {
+            if (affinity < 2000) {
+                if (affinity < 1000) {
                     cat1 = 1;
                 } else {
                     cat1 = 2;
@@ -2985,8 +2985,8 @@ void UI::CPassiveSkill::loadSkillData() {
             } else {
                 cat1 = 3;
             }
-        } else if (v < 10001) {
-            if (v < 5000) {
+        } else if (affinity < 10001) {
+            if (affinity < 5000) {
                 cat1 = 4;
             } else {
                 cat1 = 5;
@@ -2999,12 +2999,12 @@ void UI::CPassiveSkill::loadSkillData() {
             }
         }
 
-        cf::CActorParamStatusTable* charSkills2 = &cf::CtrlObjectParamWork::getCharEntry(b0)->mStatusTable;
+        cf::CActorParamStatusTable* charSkills2 = &cf::CtrlObjectParamWork::getCharEntry(otherPcId)->mStatusTable;
         u8 cat2 = 0;
-        u8 row2 = sPassiveSkillCharRows[b0 - 1][b1 - 1];
-        if (v < 3000) {
-            if (v < 2000) {
-                if (v < 1000) {
+        u8 row2 = sPassiveSkillCharRows[otherPcId - 1][pcId - 1];
+        if (affinity < 3000) {
+            if (affinity < 2000) {
+                if (affinity < 1000) {
                     cat2 = 1;
                 } else {
                     cat2 = 2;
@@ -3012,8 +3012,8 @@ void UI::CPassiveSkill::loadSkillData() {
             } else {
                 cat2 = 3;
             }
-        } else if (v < 10001) {
-            if (v < 5000) {
+        } else if (affinity < 10001) {
+            if (affinity < 5000) {
                 cat2 = 4;
             } else {
                 cat2 = 5;
@@ -3211,19 +3211,19 @@ void UI::CPassiveSkill::learnAllSkills() {
     mReady = 1;
     mLoaded = 1;
     for (u8 i = 1; i <= 0x15; i++) {
-            u8 ch = i + 0x28;
-            getGameFlag(ch);
-            u8 b1 = 0;
-            u8 b0 = 0;
-            FetchRelatePair(&b1, &b0, ch);
-            cf::CtrlObjectParamEntry* data1 = cf::CtrlObjectParamWork::getCharEntry(b1);
-            u8 row1 = sPassiveSkillCharRows[b1 - 1][b0 - 1];
+            u8 relateFlag = i + 0x28;
+            getGameFlag(relateFlag);
+            u8 pcId = 0;
+            u8 otherPcId = 0;
+            FetchRelatePair(&pcId, &otherPcId, relateFlag);
+            cf::CtrlObjectParamEntry* data1 = cf::CtrlObjectParamWork::getCharEntry(pcId);
+            u8 row1 = sPassiveSkillCharRows[pcId - 1][otherPcId - 1];
             CPcKizunaSlotEntry* rec1 = &data1->mStatusTable.charSlots[row1].entries[1];
             if ((rec1->mFlag & 1) == 0) {
                 rec1->mFlag |= 1;
             }
-            cf::CtrlObjectParamEntry* entry2 = cf::CtrlObjectParamWork::getCharEntry(b0);
-            u8 row2 = sPassiveSkillCharRows[b0 - 1][b1 - 1];
+            cf::CtrlObjectParamEntry* entry2 = cf::CtrlObjectParamWork::getCharEntry(otherPcId);
+            u8 row2 = sPassiveSkillCharRows[otherPcId - 1][pcId - 1];
             CPcKizunaSlotEntry* rec2 = &entry2->mStatusTable.charSlots[row2].entries[1];
             if ((rec2->mFlag & 1) == 0) {
                 rec2->mFlag |= 1;

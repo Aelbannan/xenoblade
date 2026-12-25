@@ -129,9 +129,9 @@ bool COccCulling::update(CScnItemCamera* camera){
                 || (!mOccluders[i]->mIsCulled && !mOccluders[i + 1]->mIsCulled && mOccluders[i]->mDepth > mOccluders[i + 1]->mDepth)){
                     swappedEntry = true;
                     //Swap the entries
-                    CCullFrustum* temp = mOccluders[i + 1];
+                    CCullFrustum* next = mOccluders[i + 1];
                     mOccluders[i + 1] = mOccluders[i];
-                    mOccluders[i] = temp;
+                    mOccluders[i] = next;
                 }
             }
         }while(swappedEntry);

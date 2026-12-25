@@ -65,9 +65,9 @@ void cf::CfObjectImplEne::updateState() {
     int stateOk = 0;
     int actorOk = 0;
     cf::CfObjectEne* ene = getObjectEne(mDriver);
-    if ((ene->mSpawnFlags & 2) == 0) {
+    if ((ene->mSpawnFlags & cf::CfObjectEne::SPAWN_APPEARS) == 0) {
         battleObj = mActor;
-        if (battleObj->hasActorStatus(0x803) == 0) actorOk = 1;
+        if (battleObj->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE) == 0) actorOk = 1;
     }
     if (actorOk != 0) {
         if (mActor->isDead() == 0) stateOk = 1;
@@ -104,8 +104,8 @@ void cf::CfObjectImplEne::onBattleChange() {
     CfObjectImplMove::onBattleChange();
 
     bool killed = false;
-    bool hasTarget = !(mActor->mActorFlags & 0x100) && mActor->mTarget[0] != 0;
-    if (hasTarget && (mActor->mTarget[0]->mMoveFlags & 0x80)) {
+    bool hasTarget = !(mActor->mActorFlags & cf::CActorParam::ACTOR_FLAG_FLIES) && mActor->mTarget[0] != 0;
+    if (hasTarget && (mActor->mTarget[0]->mMoveFlags & cf::CActParamAnimGame::MOVE_FATAL)) {
         killed = true;
     }
     if (killed) {
@@ -113,7 +113,7 @@ void cf::CfObjectImplEne::onBattleChange() {
     }
     if (mActor->getMaxHp() == 0.0f) return;
 
-    if (mActor->hasActorStatus(0x1e)) {
+    if (mActor->hasActorStatus(cf::ACTOR_STATE_GONE)) {
         if (*mActor->getAttackTimer() > 0.0f) {
             mActor->fadeOut(20.0f);
         }
@@ -122,50 +122,50 @@ void cf::CfObjectImplEne::onBattleChange() {
             mActor->hasEffect(2) == 0) {
             mActor->mObjectFlags |= cf::CfObject::OBJ_REMOVE;
         }
-    } else if (mActor->hasActorStatus(0x1c)) {
+    } else if (mActor->hasActorStatus(cf::ACTOR_STATE_DEFEATED)) {
         if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT) != 0) return;
 
-        if (*mActor->getAttackTimer() > 1.0f && !mActor->hasActorStatus(0x20000000)) {
+        if (*mActor->getAttackTimer() > 1.0f && !mActor->hasActorStatus(cf::ACTOR_STATE_ITEM_GIVEN)) {
             if (mActor->getDropVlb() != 0) {
                 CUIWindowManager::createGetItemMulti(mActor->getDropVlb(), 0, 0, 0, 0, 1, 0, 1, 0);
             }
-            mActor->setActorStatus(0x20000000);
+            mActor->setActorStatus(cf::ACTOR_STATE_ITEM_GIVEN);
         }
-        if (*mActor->getAttackTimer() > 0.0f && !mActor->hasActorStatus(0x40000000)) {
+        if (*mActor->getAttackTimer() > 0.0f && !mActor->hasActorStatus(cf::ACTOR_STATE_DEFEAT_COUNTED)) {
             CFlagBuffer::updateRecord(1, mActor->mDataIndex, 0);
-            mActor->setActorStatus(0x40000000);
+            mActor->setActorStatus(cf::ACTOR_STATE_DEFEAT_COUNTED);
         }
 
         if (mActor->checkObjFlags(0x400) == 0) {
             if (mActor->mTarget[0] != 0 && mActor->mTarget[0]->hasReachedEnd(0) != 0) {
                 mActor->clearAttackTimer();
                 mActor->setObjFlags(0x400);
-                if (!mActor->hasActorStatus(0x20000000)) {
+                if (!mActor->hasActorStatus(cf::ACTOR_STATE_ITEM_GIVEN)) {
                     if (mActor->getDropVlb() != 0) {
                         CUIWindowManager::createGetItemMulti(mActor->getDropVlb(), 0, 0, 0, 0, 1, 0, 1, 0);
                     }
-                    mActor->setActorStatus(0x20000000);
+                    mActor->setActorStatus(cf::ACTOR_STATE_ITEM_GIVEN);
                 }
             }
         } else {
             // Waiting: interrupt the current command when the timer is up.
             f32 timer = *mActor->getAttackTimer();
             if ((int)mActor->getFamily() == 1 || (int)mActor->getFamily() == 2) {
-                if (timer > 0.0f) mActor->setActorStatus(0x1e);
+                if (timer > 0.0f) mActor->setActorStatus(cf::ACTOR_STATE_GONE);
             } else {
-                if (timer > 0.0f) mActor->setActorStatus(0x1e);
+                if (timer > 0.0f) mActor->setActorStatus(cf::ACTOR_STATE_GONE);
             }
         }
-    } else if (mActor->getHp() <= 0.0f && !mActor->hasActorStatus(0x1c) &&
-               !mActor->hasActorStatus(0x1a) && !mActor->hasActorStatus(0x19)) {
+    } else if (mActor->getHp() <= 0.0f && !mActor->hasActorStatus(cf::ACTOR_STATE_DEFEATED) &&
+               !mActor->hasActorStatus(cf::ACTOR_STATE_BLOWN_AWAY) && !mActor->hasActorStatus(cf::ACTOR_STATE_KNOCK_BACK)) {
         // Out of HP and not dying yet.
-        if (mActor->hasActorStatus(0x04000000)) {
-            mActor->startAct(5, 0, -1, 1);
-            if (mActor->mTarget[0] == 0) mActor->setActorStatus(0x1c);
+        if (mActor->hasActorStatus(cf::ACTOR_STATE_HP_GONE)) {
+            mActor->startAct(cf::ACTION_DEFEATED, 0, -1, 1);
+            if (mActor->mTarget[0] == 0) mActor->setActorStatus(cf::ACTOR_STATE_DEFEATED);
         } else {
-            mActor->setActorStatus(0x04000000);
-            mActor->startAct(5, 0, -1, 1);
-            if (mActor->mTarget[0] == 0) mActor->setActorStatus(0x1c);
+            mActor->setActorStatus(cf::ACTOR_STATE_HP_GONE);
+            mActor->startAct(cf::ACTION_DEFEATED, 0, -1, 1);
+            if (mActor->mTarget[0] == 0) mActor->setActorStatus(cf::ACTOR_STATE_DEFEATED);
 
             // An enemy shown in a vision stays registered.
             cf::CVisionSub* vision = cf::CBattleManager::getInstance()->getActiveVision();
@@ -202,14 +202,14 @@ void cf::CfObjectImplEne::driveTransition(CActParamAnim* src, u32 kind, const CA
     if (src != mActor->mTarget[0]) return;
     CfObjectImplMove::driveTransition(src, kind, rec, chainId, extra);
     switch (kind) {
-    case 7:
-    case 0xb:
-    case 5:
-    case 0x31:
-    case 2:
+    case cf::ACTION_BATTLE_END:
+    case cf::ACTION_FALL_DOWN:
+    case cf::ACTION_DEFEATED:
+    case cf::ACTION_BREAK_OFF:
+    case cf::ACTION_ATTACK:
         CfSoundMan::stopSlotByMode(0, 0x1bb, 0);
         break;
-    case 0x11:
+    case cf::ACTION_CAST:
         cf::CfSoundMan::playActorSound(0, 0x1bb, 0, 0, 1.0f);
         break;
     }
@@ -247,7 +247,7 @@ int cf::CfObjectImplEne::scanTimelineCount() {
 int cf::CfObjectImplEne::syncTargetArrow(int flag) {
     if (gmScene->getFrameDelta() == 0.0f) return 0;
 
-    if (mActor->isDead() == 0 && !(mActor->mActorFlags & 0x800) &&
+    if (mActor->isDead() == 0 && !(mActor->mActorFlags & cf::CActorParam::ACTOR_FLAG_FIXED) &&
         cf::CBattleManager::getInstance()->isBattleMember(mActor) != 0) {
         cf::CfObjectActor* enemy = getObjectActor(
             findObjectById((int)mActor->getTargetId()));

@@ -350,7 +350,7 @@ int CFlagBuffer::updateItemAvail(int type, int value, int count, int category) {
                         }
                         if (ok) {
                             cells[j]++;
-                            CUIWindowManager::createMenuUpdate(1, mQuestId, 0, 0);
+                            CUIWindowManager::createMenuUpdate(CUIWindowManager::NOTICE_QUEST, mQuestId, 0, 0);
                         }
                     }
                 } else if (type == QUEST_GOAL_QUEST) {
@@ -458,7 +458,7 @@ int CFlagBuffer::updateItemAvail(int type, int value, int count, int category) {
             return 0;
         }
         if (changed != 0) {
-            CUIWindowManager::createMenuUpdate(1, mQuestId, 0, 0);
+            CUIWindowManager::createMenuUpdate(CUIWindowManager::NOTICE_QUEST, mQuestId, 0, 0);
         }
         if (mFlagMemoryState != oldState) {
             return 1;

@@ -13,8 +13,9 @@ public:
     ~CfMapObjList();
     void freeSlots();
     void spawnRow(int row);
-    int checkAvail(s32 row, const char* c1, const char* c2, const char* c3,
-                   const char* c4, const char* c5, const char* c6, const char* c7);
+    int checkAvail(s32 row, const char* questCol, const char* questMinCol, const char* questMaxCol,
+                   const char* storyMin1Col, const char* storyMax1Col, const char* storyMin2Col,
+                       const char* storyMax2Col);
     void updateRow(int row);
     void syncRows();
     static CfObjectObj* getEntry(int id);

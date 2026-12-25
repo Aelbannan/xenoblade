@@ -33,7 +33,7 @@ namespace cf {
         // The condition never holds, but retail has the test.
         if (mHead.mState != cf::CHAIN_STATE_IDLE) {
             mChainTime.setTime(1.0f, 0);
-            visionSharedStateFlags &= 0xFE;
+            visionSharedStateFlags &= (u8)~PLAY_CLOCK_PAUSED;
         }
         mHead.mState = cf::CHAIN_STATE_IDLE;
         mHead.mMemberIndex = 0;
@@ -74,7 +74,7 @@ inline int cf::CChain::isActing() {
 void cf::CChain::reset() {
     if (mHead.mState != cf::CHAIN_STATE_IDLE) {
         mChainTime.setTime(1.0f, 0);
-        visionSharedStateFlags &= 0xFE;
+        visionSharedStateFlags &= (u8)~PLAY_CLOCK_PAUSED;
     }
     mHead.mState = cf::CHAIN_STATE_IDLE;
     mHead.mMemberIndex = 0;
@@ -202,7 +202,7 @@ inline int cf::CChain::isChainBroken() {
 inline void cf::CChain::endChain() {
     mChainMember.bindEffects(0, -1);
     mChainTime.setTime(1.0f, 0);
-    visionSharedStateFlags &= 0xFE;
+    visionSharedStateFlags &= (u8)~PLAY_CLOCK_PAUSED;
     mChainMember.setChainModes(0);
     mChainActorList.setMoveLocks(0);
     cf::CfGameManager::reorderPlayers();
@@ -231,9 +231,9 @@ void cf::CChain::tick() {
             mChainActorList.FindOrCreateActor(target);
         }
         mChainMember.setTargetIds(getCurrentActor()->getTargetId());
-        visionSharedStateFlags |= 1;
+        visionSharedStateFlags |= PLAY_CLOCK_PAUSED;
         mChainMenu.requestArtsRef();
-        getCurrentActor()->mObj->startAct(0x1b, 0, 3, 1);
+        getCurrentActor()->mObj->startAct(cf::ACTION_COMMAND, 0, 3, 1);
         cf::CBattleManager::getInstance()->applyTensionEvent(getCurrentActor()->mObj, 0, 0, 0);
         mChainChance.reset();
         resetChainVoice();
@@ -290,7 +290,7 @@ void cf::CChain::tick() {
     }
     case cf::CHAIN_STATE_LINK_ACCEPT: {
         cf::CChainActor* actor = getCurrentActor();
-        if (!actor->mObj->hasActorStatus(0xa)) {
+        if (!actor->mObj->hasActorStatus(cf::ACTOR_STATE_ARTS)) {
             if (mHead.mIsWaiting != 0) {
                 mCamera.startWaitCamera(actor->mObj);
                 mHead.mIsWaiting = 0;
@@ -399,7 +399,7 @@ void cf::CChain::tick() {
         break;
     case cf::CHAIN_STATE_TARGET_STATUS:
         if (mChainTimer1.mFrames > 0) break;
-        if (getCurrentActor()->mObj->hasActorStatus(6)) {
+        if (getCurrentActor()->mObj->hasActorStatus(cf::ACTOR_STATE_BATTLE)) {
             mHead.mState = cf::CHAIN_STATE_TRY_EXTEND;
         }
         break;
@@ -412,7 +412,7 @@ void cf::CChain::tick() {
     }
     case cf::CHAIN_STATE_ARTS_CHECK:
         if (mHead.mTargetId == getCurrentObject()->getTargetId()) {
-            if (mChainTimer1.mFrames > 0 || !getCurrentActor()->mObj->hasActorStatus(6)) break;
+            if (mChainTimer1.mFrames > 0 || !getCurrentActor()->mObj->hasActorStatus(cf::ACTOR_STATE_BATTLE)) break;
         } else {
             getCurrentObject()->rebootAction();
         }
@@ -429,7 +429,7 @@ void cf::CChain::tick() {
         if (mChainMember.checkStatus(6, 1) == 0) break;
         if (mHead.mIsPcChain != 0) {
             for (s8 i = 0; i < mChainMember.getCount(); i++) {
-                getMemberObject(i)->startAct(0x1b, 0, 5, 1);
+                getMemberObject(i)->startAct(cf::ACTION_COMMAND, 0, 5, 1);
             }
             bool backward = ml::math::mtRand(2) != 0;
             s8 index = mHead.mMemberIndex;
@@ -566,7 +566,7 @@ void cf::CChain::driveExtend() {
     cf::CfObjectActor* obj = getCurrentObject();
     if (obj->ring.queue.size() != 0 && (int)obj->ring.queue[0].entry.mType != cf::CAIActionEntry::AI_ACTION_TYPE_1) {
         if (mChainTimer2.mFrames > 0) return;
-    } else if (obj->hasActorStatus(0xA) || obj->hasActorStatus(0xB)) {
+    } else if (obj->hasActorStatus(cf::ACTOR_STATE_ARTS) || obj->hasActorStatus(cf::ACTOR_STATE_TALENT_ARTS)) {
         if (mChainTimer1.mFrames > 0) return;
         if (mHead.mIsLastHit == 0) return;
     } else {
@@ -665,10 +665,10 @@ int cf::CChain::ValidateTarget(cf::CfObjectActor* target) {
     return ret;
 }
 
-bool cf::CChain::isValid(cf::CfObjectActor* actor, int a3) {
+bool cf::CChain::isValid(cf::CfObjectActor* actor, int sharlaToo) {
     if (isRunning()) {
         if (mHead.mState != cf::CHAIN_STATE_TRY_EXTEND) return true;
-        if (actor->mDataIndex == cf::CHARA_SHARLA && a3 != 0) return true;
+        if (actor->mDataIndex == cf::CHARA_SHARLA && sharlaToo != 0) return true;
     }
     return false;
 }
@@ -713,7 +713,7 @@ int cf::CChain::ScanGimmickArts() {
         cf::CfObjectActor* obj = static_cast<cf::CfObjectActor*>(*it);
         if (obj->mDataIndex == 0x9C5) {
             u32 state = *obj->mObjectState->getObjState();
-            if (testActorStatus(obj, &state, 0xA) == 0) return 0;
+            if (testActorStatus(obj, &state, cf::ACTOR_STATE_ARTS) == 0) return 0;
             cf::CActorMove* holder = obj->getSelectedMove();
             if (holder->mArts == 0) return 0;
             return (holder->mArts->mIdx == 4)

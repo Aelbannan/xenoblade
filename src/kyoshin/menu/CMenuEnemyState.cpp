@@ -304,14 +304,14 @@ void CMenuEnemyState::Init() {
 
         // Re-seat the nul_pc and nul_enemmy panes vertically (x/z kept).
         {
-            nw4r::math::VEC3 tmp = (*pLayout1)->GetRootPane()
+            nw4r::math::VEC3 panePos = (*pLayout1)->GetRootPane()
                 ->FindPaneByName("nul_pc", true)->GetTranslate();
-            tmp.y = 0.0f;
-            (*pLayout1)->GetRootPane()->FindPaneByName("nul_pc", true)->SetTranslate(tmp);
-            tmp = (*pLayout1)->GetRootPane()
+            panePos.y = 0.0f;
+            (*pLayout1)->GetRootPane()->FindPaneByName("nul_pc", true)->SetTranslate(panePos);
+            panePos = (*pLayout1)->GetRootPane()
                 ->FindPaneByName("nul_enemmy", true)->GetTranslate();
-            tmp.y = 45.0f;
-            (*pLayout1)->GetRootPane()->FindPaneByName("nul_enemmy", true)->SetTranslate(tmp);
+            panePos.y = 45.0f;
+            (*pLayout1)->GetRootPane()->FindPaneByName("nul_enemmy", true)->SetTranslate(panePos);
         }
 
         // First pass: snapshot the indicator-pane widths for the scale math.
@@ -1071,9 +1071,9 @@ void CMenuEnemyState::updatePanelHighlight(MenuEnemyPanel* panel) {
         }
     }
     nw4r::lyt::Pane* v = panel->targetPane;
-    nw4r::math::VEC3 tmp = v->GetTranslate();
-    tmp.y = 36.0f;
-    v->SetTranslate(tmp);
+    nw4r::math::VEC3 panePos = v->GetTranslate();
+    panePos.y = 36.0f;
+    v->SetTranslate(panePos);
 }
 
 // The bars show hp of maxHp.
@@ -1137,14 +1137,14 @@ void CMenuEnemyState::highlightPane(MenuEnemyPanel* panel, int which) {
                       (panel->isPc != 0) ? 0x0CD8FDFF : 0xFAF01EFF);
         if (panel->isPc != 0) {
             nw4r::lyt::Pane* v = panel->targetPane;
-            nw4r::math::VEC3 tmp = v->GetTranslate();
-            tmp.y = 0.0f;
-            v->SetTranslate(tmp);
+            nw4r::math::VEC3 panePos = v->GetTranslate();
+            panePos.y = 0.0f;
+            v->SetTranslate(panePos);
         } else if (panel->isEnemy != 0 && panel->isSelected == 0) {
             nw4r::lyt::Pane* v = panel->targetPane;
-            nw4r::math::VEC3 tmp = v->GetTranslate();
-            tmp.y = 45.0f;
-            v->SetTranslate(tmp);
+            nw4r::math::VEC3 panePos = v->GetTranslate();
+            panePos.y = 45.0f;
+            v->SetTranslate(panePos);
         }
         break;
     }
@@ -1208,9 +1208,9 @@ void CMenuEnemyState::updateIndicator(MenuEnemyPanel* panel, f32 hp, f32 maxHp) 
         nw4r::lyt::Pane* pp = panel->gaugeLayout->GetRootPane()
                 ->FindPaneByName("pic_pic_death", true);
         pp->SetVisible(true);
-        nw4r::math::VEC3 tmp = pp->GetTranslate();
-        tmp.y = 2.0f;
-        pp->SetTranslate(tmp);
+        nw4r::math::VEC3 panePos = pp->GetTranslate();
+        panePos.y = 2.0f;
+        pp->SetTranslate(panePos);
     }
 
     // Pane 11d: always rescaled by the plain clamped ratio + fixed sound.
@@ -1689,36 +1689,36 @@ void CMenuEnemyState::searchHighlightTexture(MenuEnemyPanel* panel, cf::CfObject
 
     if (panicPane->IsVisible()) {
         // Re-derive the pane translate and scale from panel state.
-        nw4r::math::VEC3 v3 = panicPane->GetTranslate();
-        nw4r::math::VEC2 v2 = panicPane->GetScale();
-        v3.z = 0.0f;
+        nw4r::math::VEC3 panicPos = panicPane->GetTranslate();
+        nw4r::math::VEC2 panicScale = panicPane->GetScale();
+        panicPos.z = 0.0f;
         if (panel->isSelected != 0) {
-            v3.x = 94.0f;
-            v3.y = 96.0f;
-            v2.x = 1.0f;
-            v2.y = 1.0f;
+            panicPos.x = 94.0f;
+            panicPos.y = 96.0f;
+            panicScale.x = 1.0f;
+            panicScale.y = 1.0f;
         } else {
-            v2.x = 0.7f;
-            v2.y = 0.7f;
+            panicScale.x = 0.7f;
+            panicScale.y = 0.7f;
             if (panel->isPc != 0) {
                 if (panel->targetPane->IsVisible()) {
-                    v3.x = 46.0f;
-                    v3.y = 0.0f;
+                    panicPos.x = 46.0f;
+                    panicPos.y = 0.0f;
                 } else {
-                    v3.x = 37.0f;
-                    v3.y = 0.0f;
+                    panicPos.x = 37.0f;
+                    panicPos.y = 0.0f;
                 }
             } else if (panel->isEnemy != 0) {
                 if (panel->targetPane->IsVisible()) {
-                    v3.x = 46.0f;
-                    v3.y = 45.0f;
+                    panicPos.x = 46.0f;
+                    panicPos.y = 45.0f;
                 } else {
-                    v3.x = 31.0f;
-                    v3.y = 45.0f;
+                    panicPos.x = 31.0f;
+                    panicPos.y = 45.0f;
                 }
             }
         }
-        panicPane->SetTranslate(v3);
-        panicPane->SetScale(v2);
+        panicPane->SetTranslate(panicPos);
+        panicPane->SetScale(panicScale);
     }
 }

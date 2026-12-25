@@ -84,10 +84,10 @@ void CQuestItem::Rebuild() {
                 } while (0)
                 if (tp == 1) {
                     // Both lookups are issued before either result is tested.
-                    u8 c1 = BdatGetU8Direct(tbl, "type_succ_A1", id);
-                    u8 c2 = BdatGetU8Direct(tbl, "type_succ_B1", id);
-                    if (c1 == 2) XB_PUSH(tbl, "cnd_succ_A1");
-                    if (c2 == 2) XB_PUSH(tbl, "cnd_succ_B1");
+                    u8 typeA = BdatGetU8Direct(tbl, "type_succ_A1", id);
+                    u8 typeB = BdatGetU8Direct(tbl, "type_succ_B1", id);
+                    if (typeA == 2) XB_PUSH(tbl, "cnd_succ_A1");
+                    if (typeB == 2) XB_PUSH(tbl, "cnd_succ_B1");
                 } else if (tp == 0x6f) {
                     if (BdatGetU8Direct(tbl, "type_succ_A2", id) == 2) XB_PUSH(tbl, "cnd_succ_A2");
                 } else if (tp == 0x79) {
@@ -200,17 +200,17 @@ void CArtsBookItem::Rebuild() {
         cf::CtrlObjectParamArtsState* cell =
             &charData->artsTable.rows[(u8)charData->getWeaponType()].arts[slot];
         switch (memoryType) {
-        case 1:
+        case CItemBoxSelRec::BOOK_LEARN:
             if (cell->mLevel != 0) {
                 PushUniqueItemId(i);
             }
             break;
-        case 2:
+        case CItemBoxSelRec::BOOK_LEVEL_LIMIT:
             if ((cell->mFlags >> 7) & 1) {
                 PushUniqueItemId(i);
             }
             break;
-        case 3:
+        case CItemBoxSelRec::BOOK_LEVEL_LIMIT_HIGH:
             if ((cell->mFlags >> 6) & 1) {
                 PushUniqueItemId(i);
             }
@@ -631,8 +631,8 @@ int CItemBoxGridFull::GetCellKeep(u16 idx) {
 }
 
 int CItemBoxGridFull::GetCellOverLimit(u16 idx) {
-    s32 tmp = mPageIndex * 0x1e + idx;
-    u32 offset = (u32)(u16)tmp;
+    s32 cellIndex = mPageIndex * 0x1e + idx;
+    u32 offset = (u32)(u16)cellIndex;
     if (offset < 0x400) {
         return entries[offset].mOverLimit;
     }
@@ -640,8 +640,8 @@ int CItemBoxGridFull::GetCellOverLimit(u16 idx) {
 }
 
 bool CItemBoxGridFull::IsCellMarked(u16 idx) {
-    s32 tmp = mPageIndex * 0x1e + idx;
-    u32 offset = (u32)(u16)tmp;
+    s32 cellIndex = mPageIndex * 0x1e + idx;
+    u32 offset = (u32)(u16)cellIndex;
     if (offset < 0x400) {
         return entries[offset].mMarked;
     }
@@ -765,21 +765,21 @@ char* CItemBoxGridFull::FormatCellItemName(u16 idx) {
                 char* scan = mCellComment;
                 while (*scan) {
                     if (*scan == '$') {
-                        char tmp[0x20];
-                        memset(tmp, 0, sizeof(tmp));
+                        char coloredText[0x20];
+                        memset(coloredText, 0, sizeof(coloredText));
                         switch (*++scan) {
                         case '1':
                             scan++;
                             switch (fmt) {
-                                case 1: sprintf(tmp, "<col=red>%s<col=def2>", buf); break;
-                                case 2: sprintf(tmp, "<col=red>%s<col=def2>", buf); break;
-                                case 3:
-                                    if (spaced) sprintf(tmp, "<col=red>%s %%<col=def2>", buf);
-                                    else sprintf(tmp, "<col=red>%s%%<col=def2>", buf);
+                                case CItemBoxNameRecord::VALUE_NUMBER: sprintf(coloredText, "<col=red>%s<col=def2>", buf); break;
+                                case CItemBoxNameRecord::VALUE_NUMBER_2: sprintf(coloredText, "<col=red>%s<col=def2>", buf); break;
+                                case CItemBoxNameRecord::VALUE_PERCENT:
+                                    if (spaced) sprintf(coloredText, "<col=red>%s %%<col=def2>", buf);
+                                    else sprintf(coloredText, "<col=red>%s%%<col=def2>", buf);
                                     break;
-                                case 4:
-                                    if (spaced) sprintf(tmp, "<col=red>%s %%<col=def2>", buf);
-                                    else sprintf(tmp, "<col=red>%s%%<col=def2>", buf);
+                                case CItemBoxNameRecord::VALUE_PERCENT_2:
+                                    if (spaced) sprintf(coloredText, "<col=red>%s %%<col=def2>", buf);
+                                    else sprintf(coloredText, "<col=red>%s%%<col=def2>", buf);
                                     break;
                             }
                             break;
@@ -789,18 +789,18 @@ char* CItemBoxGridFull::FormatCellItemName(u16 idx) {
                             const char* columns[7] = { "", "percent_E", "percent_D", "percent_C",
                                                        "percent_B", "percent_A", "percent_S" };
                             u8 r = BdatGetU8Direct(skills, columns[rank], (u16)skill);
-                            if (spaced) sprintf(tmp, "<col=red>%d %%<col=def2>", r);
-                            else sprintf(tmp, "<col=red>%d%%<col=def2>", r);
+                            if (spaced) sprintf(coloredText, "<col=red>%d %%<col=def2>", r);
+                            else sprintf(coloredText, "<col=red>%d%%<col=def2>", r);
                             break;
                         }
                         }
                         // Replaces the tag by the text.
                         u32 len = 0;
-                        while (tmp[len++] != '\0') {}
+                        while (coloredText[len++] != '\0') {}
                         char tailBuf[0x80];
                         sprintf(tailBuf, "%s", scan);
                         scan -= 2;
-                        sprintf(scan, "%s", tmp);
+                        sprintf(scan, "%s", coloredText);
                         scan += len - 1;
                         sprintf(scan, "%s", tailBuf);
                     } else if ((0x81 <= *scan && *scan <= 0x9F) || (0xE0 <= *scan && *scan <= 0xEF)) {
@@ -1134,11 +1134,11 @@ void CItemBoxGridFull::CompactGridEntries() {
     for (u16 pass = 0; pass < 0x3FF; pass++) {
         u32 swapped = 0;
         for (u16 j = 0; j < 0x3FF - pass; j++) {
-            CItemBoxGridEntry* e1 = &entries[j];
-            CItemBoxGridEntry* e2 = &entries[j + 1];
+            CItemBoxGridEntry* entry = &entries[j];
+            CItemBoxGridEntry* nextEntry = &entries[j + 1];
             // Empty cells go to the end.
-            if ((e1->id != -1) >= (e2->id != -1)) continue;
-            CItemBoxGridEntry::Swap(*e1, *e2);
+            if ((entry->id != -1) >= (nextEntry->id != -1)) continue;
+            CItemBoxGridEntry::Swap(*entry, *nextEntry);
             swapped = 1;
         }
         if (swapped == 0) break;
@@ -1240,40 +1240,40 @@ void CItemBoxGridFull::SortGridEntries(u32 mode) {
     for (u32 i = 0; (u16)i < mCount - 1; i++) {
         int swapped = 0;
         for (u16 j = 0; (u16)j < mCount - 1 - (u16)i; j++) {
-            CItemBoxGridEntry* e1 = &entries[j];
-            CItemBoxGridEntry* e2 = &entries[j + 1];
+            CItemBoxGridEntry* entry = &entries[j];
+            CItemBoxGridEntry* nextEntry = &entries[j + 1];
             u16 kind2;
-            CItemData* obj1 = CItemBlock::getKindItem(mCategory, e1->id);
-            CItemData* obj2 = CItemBlock::getKindItem(mCategory, e2->id);
+            CItemData* item = CItemBlock::getKindItem(mCategory, entry->id);
+            CItemData* nextItem = CItemBlock::getKindItem(mCategory, nextEntry->id);
             if (mode == 3) {
-                u16 key2 = obj2->getImpl()->getSkillId(obj2);
-                u16 key1 = obj1->getImpl()->getSkillId(obj1);
+                u16 key2 = nextItem->getImpl()->getSkillId(nextItem);
+                u16 key1 = item->getImpl()->getSkillId(item);
                 if ((u16)key1 > (u16)key2) {
-                    CItemBoxGridEntry::Swap(*e1, *e2);
+                    CItemBoxGridEntry::Swap(*entry, *nextEntry);
                     swapped = 1;
                 }
             } else if (mode == 9) {
-                u32 a = obj1->IsKind9State2();
-                u32 b = obj2->IsKind9State2();
-                if ((u16)obj1->getImpl()->isCylinder(obj1) != 0) a = 0;
-                if ((u16)obj2->getImpl()->isCylinder(obj2) != 0) b = 0;
+                u32 a = item->IsKind9State2();
+                u32 b = nextItem->IsKind9State2();
+                if ((u16)item->getImpl()->isCylinder(item) != 0) a = 0;
+                if ((u16)nextItem->getImpl()->isCylinder(nextItem) != 0) b = 0;
                 if (a != 0 || b != 0) {
                     if (a > b) {
-                        CItemBoxGridEntry::Swap(*e1, *e2);
+                        CItemBoxGridEntry::Swap(*entry, *nextEntry);
                         swapped = 1;
                     }
                 } else {
                     // Neither is one: by bits 2 to 7 of mAttrBits.
-                    if ((u32)(obj1->mAttrBits >> 2 & 0x3f) > (u32)(obj2->mAttrBits >> 2 & 0x3f)) {
-                        CItemBoxGridEntry::Swap(*e1, *e2);
+                    if ((u32)(item->mAttrBits >> 2 & 0x3f) > (u32)(nextItem->mAttrBits >> 2 & 0x3f)) {
+                        CItemBoxGridEntry::Swap(*entry, *nextEntry);
                         swapped = 1;
                     }
                 }
             } else {
-                kind2 = obj2->mBits >> 20;
-                int key1 = BdatGetItemId(obj1->mBits >> 20);
+                kind2 = nextItem->mBits >> 20;
+                int key1 = BdatGetItemId(item->mBits >> 20);
                 if (key1 > BdatGetItemId(kind2)) {
-                    CItemBoxGridEntry::Swap(*e1, *e2);
+                    CItemBoxGridEntry::Swap(*entry, *nextEntry);
                     swapped = 1;
                 }
             }
@@ -1287,12 +1287,12 @@ void CItemBoxGridFull::SortByItemU16() {
     for (u16 i = 0; i < mCount - 1; i++) {
         int swapped = 0;
         for (u16 j = 0; j < mCount - 1 - i; j++) {
-            CItemBoxGridEntry* e1 = &entries[j];
-            CItemBoxGridEntry* e2 = &entries[j + 1];
-            CItemData* obj1 = CItemBlock::getKindItem(mCategory, e1->id);
-            CItemData* obj2 = CItemBlock::getKindItem(mCategory, e2->id);
-            if (obj1->mAge <= obj2->mAge) continue;
-            CItemBoxGridEntry::Swap(*e1, *e2);
+            CItemBoxGridEntry* entry = &entries[j];
+            CItemBoxGridEntry* nextEntry = &entries[j + 1];
+            CItemData* item = CItemBlock::getKindItem(mCategory, entry->id);
+            CItemData* nextItem = CItemBlock::getKindItem(mCategory, nextEntry->id);
+            if (item->mAge <= nextItem->mAge) continue;
+            CItemBoxGridEntry::Swap(*entry, *nextEntry);
             swapped = 1;
         }
         if (!swapped) break;
@@ -1304,14 +1304,14 @@ void CItemBoxGridFull::SortByPriceDesc() {
     for (u16 i = 0; i < mCount - 1; i++) {
         int swapped = 0;
         for (u16 j = 0; j < mCount - 1 - i; j++) {
-            CItemBoxGridEntry* e1 = &entries[j];
-            CItemBoxGridEntry* e2 = &entries[j + 1];
-            CItemData* obj1 = CItemBlock::getKindItem(mCategory, e1->id);
-            CItemData* obj2 = CItemBlock::getKindItem(mCategory, e2->id);
-            u32 v2 = GetItemBasePrice(obj2);
-            u32 v1 = GetItemBasePrice(obj1);
-            if (v1 >= v2) continue;
-            CItemBoxGridEntry::Swap(*e1, *e2);
+            CItemBoxGridEntry* entry = &entries[j];
+            CItemBoxGridEntry* nextEntry = &entries[j + 1];
+            CItemData* item = CItemBlock::getKindItem(mCategory, entry->id);
+            CItemData* nextItem = CItemBlock::getKindItem(mCategory, nextEntry->id);
+            u32 nextPrice = GetItemBasePrice(nextItem);
+            u32 price = GetItemBasePrice(item);
+            if (price >= nextPrice) continue;
+            CItemBoxGridEntry::Swap(*entry, *nextEntry);
             swapped = 1;
         }
         if (!swapped) break;
@@ -1323,16 +1323,16 @@ void CItemBoxGridFull::SortByKindNameD() {
     for (u16 i = 0; i < mCount - 1; i++) {
         int swapped = 0;
         for (u16 j = 0; j < mCount - 1 - i; j++) {
-            CItemBoxGridEntry* e1 = &entries[j];
-            CItemBoxGridEntry* e2 = &entries[j + 1];
-            CItemData* obj1 = CItemBlock::getKindItem(mCategory, e1->id);
-            CItemData* obj2 = CItemBlock::getKindItem(mCategory, e2->id);
-            u16 k1 = BdatGetItemId(obj1->mBits >> 20);
-            u16 k2 = BdatGetItemId(obj2->mBits >> 20);
-            u8 c1 = BdatGetU8Direct(::cf::CfBdat::spItmCollectListFileData, "type", k1 & 0xFFFF);
-            u8 c2 = BdatGetU8Direct(::cf::CfBdat::spItmCollectListFileData, "type", k2 & 0xFFFF);
-            if ((u32)c1 <= (u32)c2) continue;
-            CItemBoxGridEntry::Swap(*e1, *e2);
+            CItemBoxGridEntry* entry = &entries[j];
+            CItemBoxGridEntry* nextEntry = &entries[j + 1];
+            CItemData* item = CItemBlock::getKindItem(mCategory, entry->id);
+            CItemData* nextItem = CItemBlock::getKindItem(mCategory, nextEntry->id);
+            u16 itemId = BdatGetItemId(item->mBits >> 20);
+            u16 nextItemId = BdatGetItemId(nextItem->mBits >> 20);
+            u8 type = BdatGetU8Direct(::cf::CfBdat::spItmCollectListFileData, "type", itemId & 0xFFFF);
+            u8 nextType = BdatGetU8Direct(::cf::CfBdat::spItmCollectListFileData, "type", nextItemId & 0xFFFF);
+            if ((u32)type <= (u32)nextType) continue;
+            CItemBoxGridEntry::Swap(*entry, *nextEntry);
             swapped = 1;
         }
         if (!swapped) break;
@@ -1344,12 +1344,12 @@ void CItemBoxGridFull::SortByItemByte6() {
     for (u16 i = 0; i < mCount - 1; i++) {
         int swapped = 0;
         for (u16 j = 0; j < mCount - 1 - i; j++) {
-            CItemBoxGridEntry* e1 = &entries[j];
-            CItemBoxGridEntry* e2 = &entries[j + 1];
-            CItemData* obj1 = CItemBlock::getKindItem(mCategory, e1->id);
-            CItemData* obj2 = CItemBlock::getKindItem(mCategory, e2->id);
-            if (obj1->mNum >= obj2->mNum) continue;
-            CItemBoxGridEntry::Swap(*e1, *e2);
+            CItemBoxGridEntry* entry = &entries[j];
+            CItemBoxGridEntry* nextEntry = &entries[j + 1];
+            CItemData* item = CItemBlock::getKindItem(mCategory, entry->id);
+            CItemData* nextItem = CItemBlock::getKindItem(mCategory, nextEntry->id);
+            if (item->mNum >= nextItem->mNum) continue;
+            CItemBoxGridEntry::Swap(*entry, *nextEntry);
             swapped = 1;
         }
         if (!swapped) break;
@@ -1363,10 +1363,10 @@ void CItemBoxGridFull::SortByCellFlags() {
         u32 i16 = (u16)i;
         int swapped = 0;
         for (u32 j = 0; (u16)j < mCount - 1 - (s32)i16; j++) {
-            CItemBoxGridEntry* e1 = &entries[(u16)j];
-            CItemBoxGridEntry* e2 = &entries[(u16)j + 1];
-            if ((u32)e1->mVision < (u32)e2->mVision) {
-                CItemBoxGridEntry::Swap(*e1, *e2);
+            CItemBoxGridEntry* entry = &entries[(u16)j];
+            CItemBoxGridEntry* nextEntry = &entries[(u16)j + 1];
+            if ((u32)entry->mVision < (u32)nextEntry->mVision) {
+                CItemBoxGridEntry::Swap(*entry, *nextEntry);
                 swapped = 1;
             }
         }
@@ -1376,10 +1376,10 @@ void CItemBoxGridFull::SortByCellFlags() {
         u32 i16 = (u16)i;
         int swapped = 0;
         for (u32 j = 0; (u16)j < mCount - 1 - (s32)i16; j++) {
-            CItemBoxGridEntry* e1 = &entries[(u16)j];
-            CItemBoxGridEntry* e2 = &entries[(u16)j + 1];
-            if ((u32)e1->mQuest < (u32)e2->mQuest) {
-                CItemBoxGridEntry::Swap(*e1, *e2);
+            CItemBoxGridEntry* entry = &entries[(u16)j];
+            CItemBoxGridEntry* nextEntry = &entries[(u16)j + 1];
+            if ((u32)entry->mQuest < (u32)nextEntry->mQuest) {
+                CItemBoxGridEntry::Swap(*entry, *nextEntry);
                 swapped = 1;
             }
         }
@@ -1394,10 +1394,10 @@ void CItemBoxGridFull::SortByArtsBookDesc() {
         int swapped = 0;
         for (u32 j = 0; (u16)j < mCount - 1 - (u16)i; j++) {
             u16 jj = (u16)j;
-            CItemBoxGridEntry* e1 = &entries[jj];
-            CItemBoxGridEntry* e2 = &entries[jj + 1];
-            if (e1->mArtsBook > e2->mArtsBook) {
-                CItemBoxGridEntry::Swap(*e1, *e2);
+            CItemBoxGridEntry* entry = &entries[jj];
+            CItemBoxGridEntry* nextEntry = &entries[jj + 1];
+            if (entry->mArtsBook > nextEntry->mArtsBook) {
+                CItemBoxGridEntry::Swap(*entry, *nextEntry);
                 swapped = 1;
             }
         }
@@ -1412,10 +1412,10 @@ void CItemBoxGridFull::SortByArtsBookAsc() {
         int swapped = 0;
         for (u32 j = 0; (u16)j < mCount - 1 - (u16)i; j++) {
             u16 jj = (u16)j;
-            CItemBoxGridEntry* e1 = &entries[jj];
-            CItemBoxGridEntry* e2 = &entries[jj + 1];
-            if (e1->mArtsBook < e2->mArtsBook) {
-                CItemBoxGridEntry::Swap(*e1, *e2);
+            CItemBoxGridEntry* entry = &entries[jj];
+            CItemBoxGridEntry* nextEntry = &entries[jj + 1];
+            if (entry->mArtsBook < nextEntry->mArtsBook) {
+                CItemBoxGridEntry::Swap(*entry, *nextEntry);
                 swapped = 1;
             }
         }
@@ -1428,14 +1428,14 @@ void CItemBoxGridFull::SortByRankDesc() {
     for (u16 i = 0; i < mCount - 1; i++) {
         int swapped = 0;
         for (u16 j = 0; j < mCount - 1 - i; j++) {
-            CItemBoxGridEntry* e1 = &entries[j];
-            CItemBoxGridEntry* e2 = &entries[j + 1];
-            CItemData* obj1 = CItemBlock::getKindItem(mCategory, e1->id);
-            CItemData* obj2 = CItemBlock::getKindItem(mCategory, e2->id);
-            u16 v2 = obj2->getRank();
-            u16 v1 = obj1->getRank();
-            if (v1 >= v2) continue;
-            CItemBoxGridEntry::Swap(*e1, *e2);
+            CItemBoxGridEntry* entry = &entries[j];
+            CItemBoxGridEntry* nextEntry = &entries[j + 1];
+            CItemData* item = CItemBlock::getKindItem(mCategory, entry->id);
+            CItemData* nextItem = CItemBlock::getKindItem(mCategory, nextEntry->id);
+            u16 nextRank = nextItem->getRank();
+            u16 rank = item->getRank();
+            if (rank >= nextRank) continue;
+            CItemBoxGridEntry::Swap(*entry, *nextEntry);
             swapped = 1;
         }
         if (!swapped) break;
@@ -1447,18 +1447,18 @@ void CItemBoxGridFull::GroupBySlotStat(u32 target) {
     for (u32 i = 0; (u16)i < mCount - 1; i++) {
         int swapped = 0;
         for (u32 j = 0; (u16)j < mCount - 1 - (u16)i; j++) {
-            CItemBoxGridEntry* e1 = &entries[(u16)j];
-            CItemBoxGridEntry* e2 = &entries[(u16)j + 1];
-            CItemData* obj1 = CItemBlock::getKindItem(mCategory, e1->id);
-            CItemData* obj2 = CItemBlock::getKindItem(mCategory, e2->id);
-            u16 v1 = obj1->getImpl()->getSkillId(obj1);
-            u16 v2 = obj2->getImpl()->getSkillId(obj2);
-            u8 c1 = BdatGetU8Direct(::cf::CfBdat::spBtlSkillListFileData, "category", (u16)v1);
-            u8 c2 = BdatGetU8Direct(::cf::CfBdat::spBtlSkillListFileData, "category", (u16)v2);
-            u32 m1 = c1 == target;
-            u32 m2 = c2 == target;
-            if (m1 < m2) {
-                CItemBoxGridEntry::Swap(*e1, *e2);
+            CItemBoxGridEntry* entry = &entries[(u16)j];
+            CItemBoxGridEntry* nextEntry = &entries[(u16)j + 1];
+            CItemData* item = CItemBlock::getKindItem(mCategory, entry->id);
+            CItemData* nextItem = CItemBlock::getKindItem(mCategory, nextEntry->id);
+            u16 skillId = item->getImpl()->getSkillId(item);
+            u16 nextSkillId = nextItem->getImpl()->getSkillId(nextItem);
+            u8 category = BdatGetU8Direct(::cf::CfBdat::spBtlSkillListFileData, "category", (u16)skillId);
+            u8 nextCategory = BdatGetU8Direct(::cf::CfBdat::spBtlSkillListFileData, "category", (u16)nextSkillId);
+            u32 matches = category == target;
+            u32 nextMatches = nextCategory == target;
+            if (matches < nextMatches) {
+                CItemBoxGridEntry::Swap(*entry, *nextEntry);
                 swapped = 1;
             }
         }
@@ -1471,18 +1471,18 @@ void CItemBoxGridFull::GroupBySlotAlt(u32 target) {
     for (u32 i = 0; (u16)i < mCount - 1; i++) {
         int swapped = 0;
         for (u32 j = 0; (u16)j < mCount - 1 - (u16)i; j++) {
-            CItemBoxGridEntry* e1 = &entries[(u16)j];
-            CItemBoxGridEntry* e2 = &entries[(u16)j + 1];
-            CItemData* obj1 = CItemBlock::getKindItem(mCategory, e1->id);
-            CItemData* obj2 = CItemBlock::getKindItem(mCategory, e2->id);
-            u16 v1 = obj1->getImpl()->getSkillId(obj1);
-            u16 v2 = obj2->getImpl()->getSkillId(obj2);
-            u8 c1 = BdatGetU8Direct(::cf::CfBdat::spBtlSkillListFileData, "attach", (u16)v1);
-            u8 c2 = BdatGetU8Direct(::cf::CfBdat::spBtlSkillListFileData, "attach", (u16)v2);
-            u32 m1 = c1 == target;
-            u32 m2 = c2 == target;
-            if (m1 < m2) {
-                CItemBoxGridEntry::Swap(*e1, *e2);
+            CItemBoxGridEntry* entry = &entries[(u16)j];
+            CItemBoxGridEntry* nextEntry = &entries[(u16)j + 1];
+            CItemData* item = CItemBlock::getKindItem(mCategory, entry->id);
+            CItemData* nextItem = CItemBlock::getKindItem(mCategory, nextEntry->id);
+            u16 skillId = item->getImpl()->getSkillId(item);
+            u16 nextSkillId = nextItem->getImpl()->getSkillId(nextItem);
+            u8 attachType = BdatGetU8Direct(::cf::CfBdat::spBtlSkillListFileData, "attach", (u16)skillId);
+            u8 nextAttachType = BdatGetU8Direct(::cf::CfBdat::spBtlSkillListFileData, "attach", (u16)nextSkillId);
+            u32 matches = attachType == target;
+            u32 nextMatches = nextAttachType == target;
+            if (matches < nextMatches) {
+                CItemBoxGridEntry::Swap(*entry, *nextEntry);
                 swapped = 1;
             }
         }
@@ -1495,14 +1495,14 @@ void CItemBoxGridFull::SortGridByValue() {
     for (u16 i = 0; i < mCount - 1; i++) {
         int swapped = 0;
         for (u16 j = 0; j < mCount - 1 - i; j++) {
-            CItemBoxGridEntry* e1 = &entries[j];
-            CItemBoxGridEntry* e2 = &entries[j + 1];
-            CItemData* obj1 = CItemBlock::getKindItem(mCategory, e1->id);
-            CItemData* obj2 = CItemBlock::getKindItem(mCategory, e2->id);
-            float v1 = GetItemValueFloat(obj1);
-            float v2 = GetItemValueFloat(obj2);
-            if (v1 < v2) {
-                CItemBoxGridEntry::Swap(*e1, *e2);
+            CItemBoxGridEntry* entry = &entries[j];
+            CItemBoxGridEntry* nextEntry = &entries[j + 1];
+            CItemData* item = CItemBlock::getKindItem(mCategory, entry->id);
+            CItemData* nextItem = CItemBlock::getKindItem(mCategory, nextEntry->id);
+            float value = GetItemValueFloat(item);
+            float nextValue = GetItemValueFloat(nextItem);
+            if (value < nextValue) {
+                CItemBoxGridEntry::Swap(*entry, *nextEntry);
                 swapped = 1;
             }
         }
@@ -1515,14 +1515,14 @@ void CItemBoxGridFull::SortBySlotNumDesc() {
     for (u16 i = 0; i < mCount - 1; i++) {
         int swapped = 0;
         for (u16 j = 0; j < mCount - 1 - i; j++) {
-            CItemBoxGridEntry* e1 = &entries[j];
-            CItemBoxGridEntry* e2 = &entries[j + 1];
-            CItemData* obj1 = CItemBlock::getKindItem(mCategory, e1->id);
-            CItemData* obj2 = CItemBlock::getKindItem(mCategory, e2->id);
-            u16 v2 = obj2->getImpl()->getSlotNum(obj2);
-            u16 v1 = obj1->getImpl()->getSlotNum(obj1);
-            if (v1 >= v2) continue;
-            CItemBoxGridEntry::Swap(*e1, *e2);
+            CItemBoxGridEntry* entry = &entries[j];
+            CItemBoxGridEntry* nextEntry = &entries[j + 1];
+            CItemData* item = CItemBlock::getKindItem(mCategory, entry->id);
+            CItemData* nextItem = CItemBlock::getKindItem(mCategory, nextEntry->id);
+            u16 nextSlotNum = nextItem->getImpl()->getSlotNum(nextItem);
+            u16 slotNum = item->getImpl()->getSlotNum(item);
+            if (slotNum >= nextSlotNum) continue;
+            CItemBoxGridEntry::Swap(*entry, *nextEntry);
             swapped = 1;
         }
         if (!swapped) break;
@@ -1534,14 +1534,14 @@ void CItemBoxGridFull::SortByEquipAsc() {
     for (u16 i = 0; i < mCount - 1; i++) {
         int swapped = 0;
         for (u16 j = 0; j < mCount - 1 - i; j++) {
-            CItemBoxGridEntry* e1 = &entries[j];
-            CItemBoxGridEntry* e2 = &entries[j + 1];
-            CItemData* obj1 = CItemBlock::getKindItem(mCategory, e1->id);
-            CItemData* obj2 = CItemBlock::getKindItem(mCategory, e2->id);
-            u32 v1 = HasEquippedSlot(obj1);
-            u32 v2 = HasEquippedSlot(obj2);
-            if (v1 >= v2) continue;
-            CItemBoxGridEntry::Swap(*e1, *e2);
+            CItemBoxGridEntry* entry = &entries[j];
+            CItemBoxGridEntry* nextEntry = &entries[j + 1];
+            CItemData* item = CItemBlock::getKindItem(mCategory, entry->id);
+            CItemData* nextItem = CItemBlock::getKindItem(mCategory, nextEntry->id);
+            u32 equipped = HasEquippedSlot(item);
+            u32 nextEquipped = HasEquippedSlot(nextItem);
+            if (equipped >= nextEquipped) continue;
+            CItemBoxGridEntry::Swap(*entry, *nextEntry);
             swapped = 1;
         }
         if (!swapped) break;
@@ -1553,14 +1553,14 @@ void CItemBoxGridFull::SortByEquipDesc() {
     for (u16 i = 0; i < mCount - 1; i++) {
         int swapped = 0;
         for (u16 j = 0; j < mCount - 1 - i; j++) {
-            CItemBoxGridEntry* e1 = &entries[j];
-            CItemBoxGridEntry* e2 = &entries[j + 1];
-            CItemData* obj1 = CItemBlock::getKindItem(mCategory, e1->id);
-            CItemData* obj2 = CItemBlock::getKindItem(mCategory, e2->id);
-            u32 v1 = HasEquippedSlot(obj1);
-            u32 v2 = HasEquippedSlot(obj2);
-            if (v1 <= v2) continue;
-            CItemBoxGridEntry::Swap(*e1, *e2);
+            CItemBoxGridEntry* entry = &entries[j];
+            CItemBoxGridEntry* nextEntry = &entries[j + 1];
+            CItemData* item = CItemBlock::getKindItem(mCategory, entry->id);
+            CItemData* nextItem = CItemBlock::getKindItem(mCategory, nextEntry->id);
+            u32 equipped = HasEquippedSlot(item);
+            u32 nextEquipped = HasEquippedSlot(nextItem);
+            if (equipped <= nextEquipped) continue;
+            CItemBoxGridEntry::Swap(*entry, *nextEntry);
             swapped = 1;
         }
         if (!swapped) break;
@@ -1572,14 +1572,14 @@ void CItemBoxGridFull::SortGridBySlotStatus() {
     for (u16 i = 0; i < mCount - 1; i++) {
         int swapped = 0;
         for (u16 j = 0; j < mCount - 1 - i; j++) {
-            CItemBoxGridEntry* e1 = &entries[j];
-            CItemBoxGridEntry* e2 = &entries[j + 1];
-            CItemData* obj1 = CItemBlock::getKindItem(mCategory, e1->id);
-            CItemData* obj2 = CItemBlock::getKindItem(mCategory, e2->id);
-            u8 v1 = FindKindPoolIdx(obj1);
-            u8 v2 = FindKindPoolIdx(obj2);
-            if (v1 > v2) {
-                CItemBoxGridEntry::Swap(*e1, *e2);
+            CItemBoxGridEntry* entry = &entries[j];
+            CItemBoxGridEntry* nextEntry = &entries[j + 1];
+            CItemData* item = CItemBlock::getKindItem(mCategory, entry->id);
+            CItemData* nextItem = CItemBlock::getKindItem(mCategory, nextEntry->id);
+            u8 kindIndex = FindKindPoolIdx(item);
+            u8 nextKindIndex = FindKindPoolIdx(nextItem);
+            if (kindIndex > nextKindIndex) {
+                CItemBoxGridEntry::Swap(*entry, *nextEntry);
                 swapped = 1;
             }
         }
@@ -1637,16 +1637,16 @@ void CItemBoxGridFull::SortByCapKeyAsc() {
     for (u16 i = 0; i < mCount - 1; i++) {
         int swapped = 0;
         for (u16 j = 0; j < mCount - 1 - i; j++) {
-            CItemBoxGridEntry* e1 = &entries[j];
-            CItemBoxGridEntry* e2 = &entries[j + 1];
-            CItemData* obj1 = CItemBlock::getKindItem(mCategory, e1->id);
-            CItemData* obj2 = CItemBlock::getKindItem(mCategory, e2->id);
-            u16 k1 = BdatGetItemId(obj1->mBits >> 20);
-            u16 k2 = BdatGetItemId(obj2->mBits >> 20);
-            u8 c1 = BdatGetU8Direct(::cf::CfBdat::spItmEquipListFileData, "arm_phy", k1 & 0xFFFF);
-            u8 c2 = BdatGetU8Direct(::cf::CfBdat::spItmEquipListFileData, "arm_phy", k2 & 0xFFFF);
-            if ((u32)c1 >= (u32)c2) continue;
-            CItemBoxGridEntry::Swap(*e1, *e2);
+            CItemBoxGridEntry* entry = &entries[j];
+            CItemBoxGridEntry* nextEntry = &entries[j + 1];
+            CItemData* item = CItemBlock::getKindItem(mCategory, entry->id);
+            CItemData* nextItem = CItemBlock::getKindItem(mCategory, nextEntry->id);
+            u16 itemId = BdatGetItemId(item->mBits >> 20);
+            u16 nextItemId = BdatGetItemId(nextItem->mBits >> 20);
+            u8 defense = BdatGetU8Direct(::cf::CfBdat::spItmEquipListFileData, "arm_phy", itemId & 0xFFFF);
+            u8 nextDefense = BdatGetU8Direct(::cf::CfBdat::spItmEquipListFileData, "arm_phy", nextItemId & 0xFFFF);
+            if ((u32)defense >= (u32)nextDefense) continue;
+            CItemBoxGridEntry::Swap(*entry, *nextEntry);
             swapped = 1;
         }
         if (!swapped) break;
@@ -1658,16 +1658,16 @@ void CItemBoxGridFull::SortByCapKey2Asc() {
     for (u16 i = 0; i < mCount - 1; i++) {
         int swapped = 0;
         for (u16 j = 0; j < mCount - 1 - i; j++) {
-            CItemBoxGridEntry* e1 = &entries[j];
-            CItemBoxGridEntry* e2 = &entries[j + 1];
-            CItemData* obj1 = CItemBlock::getKindItem(mCategory, e1->id);
-            CItemData* obj2 = CItemBlock::getKindItem(mCategory, e2->id);
-            u16 k1 = BdatGetItemId(obj1->mBits >> 20);
-            u16 k2 = BdatGetItemId(obj2->mBits >> 20);
-            u8 c1 = BdatGetU8Direct(::cf::CfBdat::spItmEquipListFileData, "arm_eth", k1 & 0xFFFF);
-            u8 c2 = BdatGetU8Direct(::cf::CfBdat::spItmEquipListFileData, "arm_eth", k2 & 0xFFFF);
-            if ((u32)c1 >= (u32)c2) continue;
-            CItemBoxGridEntry::Swap(*e1, *e2);
+            CItemBoxGridEntry* entry = &entries[j];
+            CItemBoxGridEntry* nextEntry = &entries[j + 1];
+            CItemData* item = CItemBlock::getKindItem(mCategory, entry->id);
+            CItemData* nextItem = CItemBlock::getKindItem(mCategory, nextEntry->id);
+            u16 itemId = BdatGetItemId(item->mBits >> 20);
+            u16 nextItemId = BdatGetItemId(nextItem->mBits >> 20);
+            u8 etherDefense = BdatGetU8Direct(::cf::CfBdat::spItmEquipListFileData, "arm_eth", itemId & 0xFFFF);
+            u8 nextEtherDefense = BdatGetU8Direct(::cf::CfBdat::spItmEquipListFileData, "arm_eth", nextItemId & 0xFFFF);
+            if ((u32)etherDefense >= (u32)nextEtherDefense) continue;
+            CItemBoxGridEntry::Swap(*entry, *nextEntry);
             swapped = 1;
         }
         if (!swapped) break;
@@ -1679,18 +1679,18 @@ void CItemBoxGridFull::GroupByCapKey(u32 target) {
     for (u32 i = 0; (u16)i < mCount - 1; i++) {
         u32 swapped = 0;
         for (u32 j = 0; (u16)j < mCount - 1 - (s32)(u16)i; j++) {
-            CItemBoxGridEntry* e1 = &entries[(u16)j];
-            CItemBoxGridEntry* e2 = &entries[(u16)j + 1];
-            CItemData* obj1 = CItemBlock::getKindItem(mCategory, e1->id);
-            CItemData* obj2 = CItemBlock::getKindItem(mCategory, e2->id);
-            u16 k1 = BdatGetItemId(obj1->mBits >> 20);
-            u16 k2 = BdatGetItemId(obj2->mBits >> 20);
-            u8 c1 = BdatGetU8Direct(::cf::CfBdat::spItmEquipListFileData, "arm_type", k1 & 0xFFFF);
-            u8 c2 = BdatGetU8Direct(::cf::CfBdat::spItmEquipListFileData, "arm_type", k2 & 0xFFFF);
-            u32 m2 = (c2 == target);
-            u32 m1 = (c1 == target);
-            if (m1 < m2) {
-                CItemBoxGridEntry::Swap(*e1, *e2);
+            CItemBoxGridEntry* entry = &entries[(u16)j];
+            CItemBoxGridEntry* nextEntry = &entries[(u16)j + 1];
+            CItemData* item = CItemBlock::getKindItem(mCategory, entry->id);
+            CItemData* nextItem = CItemBlock::getKindItem(mCategory, nextEntry->id);
+            u16 itemId = BdatGetItemId(item->mBits >> 20);
+            u16 nextItemId = BdatGetItemId(nextItem->mBits >> 20);
+            u8 armorType = BdatGetU8Direct(::cf::CfBdat::spItmEquipListFileData, "arm_type", itemId & 0xFFFF);
+            u8 nextArmorType = BdatGetU8Direct(::cf::CfBdat::spItmEquipListFileData, "arm_type", nextItemId & 0xFFFF);
+            u32 nextMatches = (nextArmorType == target);
+            u32 matches = (armorType == target);
+            if (matches < nextMatches) {
+                CItemBoxGridEntry::Swap(*entry, *nextEntry);
                 swapped = 1;
             }
         }
@@ -1703,16 +1703,16 @@ void CItemBoxGridFull::SortByCapKeyDesc() {
     for (u16 i = 0; i < mCount - 1; i++) {
         int swapped = 0;
         for (u16 j = 0; j < mCount - 1 - i; j++) {
-            CItemBoxGridEntry* e1 = &entries[j];
-            CItemBoxGridEntry* e2 = &entries[j + 1];
-            CItemData* obj1 = CItemBlock::getKindItem(mCategory, e1->id);
-            CItemData* obj2 = CItemBlock::getKindItem(mCategory, e2->id);
-            u16 k1 = BdatGetItemId(obj1->mBits >> 20);
-            u16 k2 = BdatGetItemId(obj2->mBits >> 20);
-            u8 c1 = BdatGetU8Direct(::cf::CfBdat::spItmEquipListFileData, "eva_rate", k1 & 0xFFFF);
-            u8 c2 = BdatGetU8Direct(::cf::CfBdat::spItmEquipListFileData, "eva_rate", k2 & 0xFFFF);
-            if ((u32)c1 <= (u32)c2) continue;
-            CItemBoxGridEntry::Swap(*e1, *e2);
+            CItemBoxGridEntry* entry = &entries[j];
+            CItemBoxGridEntry* nextEntry = &entries[j + 1];
+            CItemData* item = CItemBlock::getKindItem(mCategory, entry->id);
+            CItemData* nextItem = CItemBlock::getKindItem(mCategory, nextEntry->id);
+            u16 itemId = BdatGetItemId(item->mBits >> 20);
+            u16 nextItemId = BdatGetItemId(nextItem->mBits >> 20);
+            u8 weight = BdatGetU8Direct(::cf::CfBdat::spItmEquipListFileData, "eva_rate", itemId & 0xFFFF);
+            u8 nextWeight = BdatGetU8Direct(::cf::CfBdat::spItmEquipListFileData, "eva_rate", nextItemId & 0xFFFF);
+            if ((u32)weight <= (u32)nextWeight) continue;
+            CItemBoxGridEntry::Swap(*entry, *nextEntry);
             swapped = 1;
         }
         if (!swapped) break;
@@ -1724,14 +1724,14 @@ void CItemBoxGridFull::SortBySkillValueDesc() {
     for (u16 i = 0; i < mCount - 1; i++) {
         int swapped = 0;
         for (u16 j = 0; j < mCount - 1 - i; j++) {
-            CItemBoxGridEntry* e1 = &entries[j];
-            CItemBoxGridEntry* e2 = &entries[j + 1];
-            CItemData* obj1 = CItemBlock::getKindItem(mCategory, e1->id);
-            CItemData* obj2 = CItemBlock::getKindItem(mCategory, e2->id);
-            u32 v1 = (u32)obj1->getImpl()->getSkillValue(obj1);
-            u32 v2 = (u32)obj2->getImpl()->getSkillValue(obj2);
-            if ((u8)v1 >= (u8)v2) continue;
-            CItemBoxGridEntry::Swap(*e1, *e2);
+            CItemBoxGridEntry* entry = &entries[j];
+            CItemBoxGridEntry* nextEntry = &entries[j + 1];
+            CItemData* item = CItemBlock::getKindItem(mCategory, entry->id);
+            CItemData* nextItem = CItemBlock::getKindItem(mCategory, nextEntry->id);
+            u32 skillValue = (u32)item->getImpl()->getSkillValue(item);
+            u32 nextSkillValue = (u32)nextItem->getImpl()->getSkillValue(nextItem);
+            if ((u8)skillValue >= (u8)nextSkillValue) continue;
+            CItemBoxGridEntry::Swap(*entry, *nextEntry);
             swapped = 1;
         }
         if (!swapped) break;
@@ -1744,16 +1744,16 @@ void CItemBoxGridFull::SortGridByMsgKeyDesc() {
         int swapped = 0;
         for (u32 j = 0; (u16)j < mCount - 1 - (u16)i; j++) {
             BdatHeader* tbl;
-            CItemBoxGridEntry* e1 = &entries[(u16)j];
-            CItemBoxGridEntry* e2 = &entries[(u16)j + 1];
-            CItemData* obj1 = CItemBlock::getKindItem(mCategory, e1->id);
-            CItemData* obj2 = CItemBlock::getKindItem(mCategory, e2->id);
+            CItemBoxGridEntry* entry = &entries[(u16)j];
+            CItemBoxGridEntry* nextEntry = &entries[(u16)j + 1];
+            CItemData* item = CItemBlock::getKindItem(mCategory, entry->id);
+            CItemData* nextItem = CItemBlock::getKindItem(mCategory, nextEntry->id);
             tbl = ::cf::CfBdat::spItmArtsListFileData;
-            u8 c1 = BdatGetU8Direct(tbl, "pc_type", BdatGetItemId(obj1->mBits >> 20));
-            BdatHeader* tbl2 = ::cf::CfBdat::spItmArtsListFileData;
-            u8 c2 = BdatGetU8Direct(tbl2, "pc_type", BdatGetItemId(obj2->mBits >> 20));
-            if (c1 <= c2) continue;
-            CItemBoxGridEntry::Swap(*e1, *e2);
+            u8 pcType = BdatGetU8Direct(tbl, "pc_type", BdatGetItemId(item->mBits >> 20));
+            BdatHeader* nextTbl = ::cf::CfBdat::spItmArtsListFileData;
+            u8 nextPcType = BdatGetU8Direct(nextTbl, "pc_type", BdatGetItemId(nextItem->mBits >> 20));
+            if (pcType <= nextPcType) continue;
+            CItemBoxGridEntry::Swap(*entry, *nextEntry);
             swapped = 1;
         }
         if (!swapped) break;
@@ -1765,18 +1765,18 @@ void CItemBoxGridFull::GroupByKindName(u32 target) {
     for (u32 i = 0; (u16)i < mCount - 1; i++) {
         int swapped = 0;
         for (u32 j = 0; (u16)j < mCount - 1 - (u16)i; j++) {
-            CItemBoxGridEntry* e1 = &entries[(u16)j];
-            CItemBoxGridEntry* e2 = &entries[(u16)j + 1];
-            CItemData* obj1 = CItemBlock::getKindItem(mCategory, e1->id);
-            CItemData* obj2 = CItemBlock::getKindItem(mCategory, e2->id);
+            CItemBoxGridEntry* entry = &entries[(u16)j];
+            CItemBoxGridEntry* nextEntry = &entries[(u16)j + 1];
+            CItemData* item = CItemBlock::getKindItem(mCategory, entry->id);
+            CItemData* nextItem = CItemBlock::getKindItem(mCategory, nextEntry->id);
             BdatHeader* tbl = ::cf::CfBdat::spItmArtsListFileData;
-            u8 c1 = BdatGetU8Direct(tbl, "memory_type", BdatGetItemId(obj1->mBits >> 20));
-            BdatHeader* tbl2 = ::cf::CfBdat::spItmArtsListFileData;
-            u8 c2 = BdatGetU8Direct(tbl2, "memory_type", BdatGetItemId(obj2->mBits >> 20));
-            u32 m1 = c1 == target;
-            u32 m2 = c2 == target;
-            if (m1 < m2) {
-                CItemBoxGridEntry::Swap(*e1, *e2);
+            u8 memoryType = BdatGetU8Direct(tbl, "memory_type", BdatGetItemId(item->mBits >> 20));
+            BdatHeader* nextTbl = ::cf::CfBdat::spItmArtsListFileData;
+            u8 nextMemoryType = BdatGetU8Direct(nextTbl, "memory_type", BdatGetItemId(nextItem->mBits >> 20));
+            u32 matches = memoryType == target;
+            u32 nextMatches = nextMemoryType == target;
+            if (matches < nextMatches) {
+                CItemBoxGridEntry::Swap(*entry, *nextEntry);
                 swapped = 1;
             }
         }
@@ -2241,8 +2241,8 @@ void CItemBoxGrid::GridMoveCursorLeft() {
                 break;
             }
         }
-        nw4r::math::VEC3 tmp = page->GetPos((u8)(mSlotRow * 4 + (u8)mSlotCol));
-        mCur18.setRootPaneTranslate(&tmp);
+        nw4r::math::VEC3 cursorPos = page->GetPos((u8)(mSlotRow * 4 + (u8)mSlotCol));
+        mCur18.setRootPaneTranslate(&cursorPos);
     } else if (mPopupOpen) {
         if (mMode == ITEM_GRID_SELL) {
             if (!mNumSelect.IsIdle()) return;
@@ -2975,12 +2975,12 @@ void CItemBoxGrid::HandleConfirmBtn() {
                 u16 kind = sub->GetCellKind(entry);
                 s8 count = sub->CheckCellState(entry);
                 if (!kind) return;
-                u32 v1 = sub->GetScaledItemValue(mExchangeItemId, 0, mNpcId);
-                u32 v2 = sub->GetScaledItemValue(kind, item, mNpcId);
-                if (v1 > v2) return;
+                u32 wantedValue = sub->GetScaledItemValue(mExchangeItemId, 0, mNpcId);
+                u32 offeredValue = sub->GetScaledItemValue(kind, item, mNpcId);
+                if (wantedValue > offeredValue) return;
                 u16 nVal = BdatGetU16Direct(::cf::CfBdat::spFldNpcListFileData, "present", mNpcId);
                 u32 test = sub->GetScaledItemValue(nVal, 0, 0);
-                mGetsPresent = v2 - v1 >= test;
+                mGetsPresent = offeredValue - wantedValue >= test;
                 mExchanged = 1;
                 DispatchItemEvt(item, count - 1);
                 LookupItemTypeTable(mExchangeItemId);
@@ -3292,7 +3292,7 @@ void CItemBoxGrid::DispatchSubmenuConfirm() {
             BOOL seenNew = 0;
 
             switch (catVal) {
-            case 1:
+            case CItemBoxSelRec::BOOK_LEARN:
                 if (rec->mLevel) {
                     msg = BdatTouchStringCell("MNU_battle", "name", 0x40);
                 } else {
@@ -3302,7 +3302,7 @@ void CItemBoxGrid::DispatchSubmenuConfirm() {
                     save->claimArtsSlotRow(paramVal);
                 }
                 break;
-            case 2:
+            case CItemBoxSelRec::BOOK_LEVEL_LIMIT:
                 if (rec->mLevel == 0) {
                     msg = BdatTouchStringCell("MNU_battle", "name", 0x41);
                 } else if ((rec->mFlags >> 7) & 1) {
@@ -3315,7 +3315,7 @@ void CItemBoxGrid::DispatchSubmenuConfirm() {
                     countPlayAward(0x46);
                 }
                 break;
-            case 3:
+            case CItemBoxSelRec::BOOK_LEVEL_LIMIT_HIGH:
                 if (rec->mLevel == 0) {
                     msg = BdatTouchStringCell("MNU_battle", "name", 0x41);
                 } else if ((rec->mFlags >> 6) & 1) {
@@ -3648,7 +3648,7 @@ void CItemBoxGrid::SetCellCaption(s8 kind, CItemData* item, u16 idx) {
     }
 
     char msgBuf[0x20];
-    if ((u8)sel == 3 || (u8)sel == 9) {
+    if ((u8)sel == ITEM_KIND_GEM || (u8)sel == ITEM_KIND_CRYSTAL) {
         CItemImpl* inst = it->getImpl();
         u32 cnt = (u32)inst->getRank(it);
         char* msg = BdatTouchStringCell("MNU_item", "name",
@@ -3724,9 +3724,9 @@ void CItemBoxGrid::SetTabHeader(int cat, int idx) {
         tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0));
     }
     if (tex) {
-        char tmp[32];
-        sprintf(tmp, "pic_cat%02d", idx + 1);
-        PaneSetTexPaletteByName(mpLayout, tmp, tex);
+        char paneName[32];
+        sprintf(paneName, "pic_cat%02d", idx + 1);
+        PaneSetTexPaletteByName(mpLayout, paneName, tex);
     }
 }
 
@@ -3768,11 +3768,11 @@ void CItemBoxGrid::RefreshCategoryTabs() {
             }
         }
         nw4r::lyt::Pane* pane = mpLayout->GetRootPane();
-        nw4r::lyt::Pane* t1 = pane->FindPaneByName(buf1, 1);
-        t1->SetVisible(isCurTab);
+        nw4r::lyt::Pane* currentTab = pane->FindPaneByName(buf1, 1);
+        currentTab->SetVisible(isCurTab);
         pane = mpLayout->GetRootPane();
-        nw4r::lyt::Pane* t2 = pane->FindPaneByName(buf2, 1);
-        t2->SetVisible(isOtherTab);
+        nw4r::lyt::Pane* otherTab = pane->FindPaneByName(buf2, 1);
+        otherTab->SetVisible(isOtherTab);
         SetTabHeader(cat, (u8)i);
     }
     MoveTabPage(0);
@@ -3950,11 +3950,11 @@ void CItemBoxGrid::UpdateCursors() {
         return;
     }
     if (mCursorRow == -2) {
-        nw4r::lyt::Pane* t1 = mpLayout->GetRootPane()->FindPaneByName("nul_button", 1);
-        nw4r::math::VEC3 posT2 = AccumPaneWorldPos(t1);
-        nw4r::lyt::Pane* t2 = mpLayout->GetRootPane()->FindPaneByName("nul_proportion", 1);
-        posT2.x = posT2.x * t2->GetScale().x;
-        mCur16.setRootPaneTranslate(&posT2);
+        nw4r::lyt::Pane* buttonPane = mpLayout->GetRootPane()->FindPaneByName("nul_button", 1);
+        nw4r::math::VEC3 cursorPos = AccumPaneWorldPos(buttonPane);
+        nw4r::lyt::Pane* proportionPane = mpLayout->GetRootPane()->FindPaneByName("nul_proportion", 1);
+        cursorPos.x = cursorPos.x * proportionPane->GetScale().x;
+        mCur16.setRootPaneTranslate(&cursorPos);
         mCur07.SetVisible(0);
         mCur16.SetVisible(1);
         return;
@@ -3962,11 +3962,11 @@ void CItemBoxGrid::UpdateCursors() {
     if (mCursorRow == -1) {
         char str[32];
         sprintf(str, "pic_cat%02d", mTabIndex + 1);
-        nw4r::lyt::Pane* t1 = mpLayout->GetRootPane()->FindPaneByName(str, 1);
-        nw4r::math::VEC3 posT1 = AccumPaneWorldPos(t1);
-        nw4r::lyt::Pane* t2 = mpLayout->GetRootPane()->FindPaneByName("nul_proportion", 1);
-        posT1.x = posT1.x * t2->GetScale().x;
-        mCur07.setRootPaneTranslate(&posT1);
+        nw4r::lyt::Pane* tabPane = mpLayout->GetRootPane()->FindPaneByName(str, 1);
+        nw4r::math::VEC3 cursorPos = AccumPaneWorldPos(tabPane);
+        nw4r::lyt::Pane* proportionPane = mpLayout->GetRootPane()->FindPaneByName("nul_proportion", 1);
+        cursorPos.x = cursorPos.x * proportionPane->GetScale().x;
+        mCur07.setRootPaneTranslate(&cursorPos);
         mCur07.SetVisible(1);
         mCur16.SetVisible(0);
         return;
@@ -3974,11 +3974,11 @@ void CItemBoxGrid::UpdateCursors() {
     {
         char str[32];
         sprintf(str, "pic_icon%02d", mCursorCol + mCursorRow * 10 + 1);
-        nw4r::lyt::Pane* t1 = mpLayout->GetRootPane()->FindPaneByName(str, 1);
-        nw4r::math::VEC3 posDef = AccumPaneWorldPos(t1);
-        nw4r::lyt::Pane* t2 = mpLayout->GetRootPane()->FindPaneByName("nul_proportion", 1);
-        posDef.x = posDef.x * t2->GetScale().x;
-        mCur07.setRootPaneTranslate(&posDef);
+        nw4r::lyt::Pane* iconPane = mpLayout->GetRootPane()->FindPaneByName(str, 1);
+        nw4r::math::VEC3 cursorPos = AccumPaneWorldPos(iconPane);
+        nw4r::lyt::Pane* proportionPane = mpLayout->GetRootPane()->FindPaneByName("nul_proportion", 1);
+        cursorPos.x = cursorPos.x * proportionPane->GetScale().x;
+        mCur07.setRootPaneTranslate(&cursorPos);
         mCur07.SetVisible(1);
         mCur16.SetVisible(0);
     }
@@ -4216,13 +4216,13 @@ u32 CItemBoxGrid::IsItemTeachable(u16 kind) {
     u8 row = (u8)lookup->getWeaponType();
     cf::CtrlObjectParamArtsState* entry = &lookup->artsTable.rows[row].arts[v];
     switch (flag) {
-    case 1:
+    case CItemBoxSelRec::BOOK_LEARN:
         if (entry->mLevel != 0) return 0;
         break;
-    case 2:
+    case CItemBoxSelRec::BOOK_LEVEL_LIMIT:
         if ((entry->mFlags >> 7) & 1) return 0;
         break;
-    case 3:
+    case CItemBoxSelRec::BOOK_LEVEL_LIMIT_HIGH:
         if ((entry->mFlags >> 6) & 1) return 0;
         break;
     }

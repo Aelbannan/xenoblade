@@ -53,8 +53,8 @@ void CChainActorPc::update() {
                     mObj->clearStatusId(0xf1);
                 }
             }
-            if (mObj->hasActorStatus(0xb)) {
-                if (mObj->hasActorStatus(0xb)) {
+            if (mObj->hasActorStatus(cf::ACTOR_STATE_TALENT_ARTS)) {
+                if (mObj->hasActorStatus(cf::ACTOR_STATE_TALENT_ARTS)) {
                     mObj->mObjectState->clearObjState(0xb);
                 }
             }
@@ -72,7 +72,7 @@ void CChainActorPc::update() {
                 }
             }
         }
-        if (mObj->hasActorStatus(6)) {
+        if (mObj->hasActorStatus(cf::ACTOR_STATE_BATTLE)) {
             mObj->mColi.mLevel = 0xec;
         } else {
             mObj->mColi.mLevel = 0x64;
@@ -148,8 +148,8 @@ int CChainActorPc::checkReady(int target) {
     return CChainActor::checkReady(target);
 }
 
-void CChainActorPc::bindEffect(int link, CChainActor* next, int arg) {
-    mEffect.bindLink(link, 0xAA, this, next, (arg != 0) ? 0x5F : 0);
+void CChainActorPc::bindEffect(int link, CChainActor* next, int withSound) {
+    mEffect.bindLink(link, 0xAA, this, next, (withSound != 0) ? 0x5F : 0);
 }
 
 void CChainActorPc::makeEffect() {
@@ -206,7 +206,7 @@ int CChainActorPc::isLocked() {
             return 1;
         }
         CfObjectActor* obj = mObj;
-        if (obj->hasActorStatus(0xb)) {
+        if (obj->hasActorStatus(cf::ACTOR_STATE_TALENT_ARTS)) {
             return 1;
         }
         obj = mObj;

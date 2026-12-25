@@ -17,7 +17,7 @@ class CScn;
 // The menu for buying in a shop.
 class CMenuShopBuy : public IUICf, public IScnRender {
 public:
-    CMenuShopBuy(CScn* scene, u32 arg);
+    CMenuShopBuy(CScn* scene, u32 pageId);
     virtual ~CMenuShopBuy();
 
     virtual void Init();
@@ -30,7 +30,7 @@ public:
     void handleInput();
     void markClosing();
 
-    static CMenuShopBuy* create(CProcess* parent, CScn* scene, u32 arg);
+    static CMenuShopBuy* create(CProcess* parent, CScn* scene, u32 pageId);
     static bool isCreated();
     static CMenuShopBuy* sInstance;
 

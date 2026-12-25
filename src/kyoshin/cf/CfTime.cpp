@@ -30,13 +30,13 @@ void setPlayClockPal(int isPal) {
     if (isPal != 0) {
         unsigned char val = visionSharedStateFlags;
         float rate = 1.2f;
-        val |= 0x02;
+        val |= PLAY_CLOCK_PAL;
         visionSharedStateFlags = val;
         gCfTPlayRate = rate;
     } else {
         unsigned char val = visionSharedStateFlags;
         float rate = 1.0f;
-        val &= 0x02;
+        val &= PLAY_CLOCK_PAL;
         visionSharedStateFlags = val;
         gCfTPlayRate = rate;
     }
@@ -60,7 +60,7 @@ void updatePlayClock() {
     if (cf::CfRes::getScene()) {
         gCfTPlayRate = cf::CfRes::getScene()->getFrameDelta();
     }
-    int paused = visionSharedStateFlags & 1;
+    int paused = visionSharedStateFlags & PLAY_CLOCK_PAUSED;
     float oldClock = gCfTPlayClockSeconds;
     gCfTPlayClockPrevSeconds = oldClock;
     if (!paused) {

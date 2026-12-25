@@ -563,11 +563,11 @@ static inline ml::CVec3 GetLandmarkWorldPos(u16 row) {
 
 // Landmark row position (x, y, z columns) copied into a map vector.
 static inline void getLandmarkPos(nw4r::math::VEC3& out, u16 row) {
-    ml::CVec3 tmp;
-    cf::CfBdat::getPosXYZ(tmp, row);
-    out.x = tmp.x;
-    out.y = tmp.y;
-    out.z = tmp.z;
+    ml::CVec3 landmarkPos;
+    cf::CfBdat::getPosXYZ(landmarkPos, row);
+    out.x = landmarkPos.x;
+    out.y = landmarkPos.y;
+    out.z = landmarkPos.z;
 }
 
 // name-guess: ProjectToMapPane. Position on the map picture of a position in the world; returned by value.
@@ -783,9 +783,9 @@ void CFloorMapMarkerLayout::PlaceFloorMarker(u32 idx, u8 /* type */, const nw4r:
     if (mapId != sCurrentMapId) return;
     if (getGameFlag(idx + FLAG_LANDMARK) == 0) return;
 
-    ml::CVec3 tmp;
-    cf::CfBdat::getPosXYZ(tmp, idx);
-    pos = tmp;
+    ml::CVec3 landmarkPos;
+    cf::CfBdat::getPosXYZ(landmarkPos, idx);
+    pos = landmarkPos;
     f32 py = pos.y;
 
     u8 i;
@@ -956,13 +956,13 @@ void CFloorMapMarkerLayout::PlaceMarkersB() {
         u16 right = BdatGetU16Direct(fp, "eflg1", i);
         if (rnd < left || right < rnd) continue;
 
-        u8 c1 = BdatGetU8Direct(fp, "COL6_FLG1_NO1", i);
-        u8 c2 = BdatGetU8Direct(fp, "COL6_FLG1", i);
-        if (getGameFlag(c1 + FLAG_COL6_POINTS) < c2) continue;
+        u8 pointFlag1 = BdatGetU8Direct(fp, "COL6_FLG1_NO1", i);
+        u8 needed1 = BdatGetU8Direct(fp, "COL6_FLG1", i);
+        if (getGameFlag(pointFlag1 + FLAG_COL6_POINTS) < needed1) continue;
 
-        u8 c3 = BdatGetU8Direct(fp, "COL6_FLG1_NO2", i);
-        u8 c4 = BdatGetU8Direct(fp, "COL6_FLG2", i);
-        if (getGameFlag(c3 + FLAG_COL6_POINTS) < c4) continue;
+        u8 pointFlag2 = BdatGetU8Direct(fp, "COL6_FLG1_NO2", i);
+        u8 needed2 = BdatGetU8Direct(fp, "COL6_FLG2", i);
+        if (getGameFlag(pointFlag2 + FLAG_COL6_POINTS) < needed2) continue;
 
         u8 col6Flag = BdatGetU8Direct(fp, "COL6_FLG1_NO3", i);
         if (col6Flag != 0 && getGameFlag(col6Flag + FLAG_COL6_K) == 0) continue;
@@ -1030,13 +1030,13 @@ void CFloorMapMarkerLayout::PlaceMarkersC() {
         u16 right = BdatGetU16Direct(fp, "eflg1", i);
         if (rnd < left || right < rnd) continue;
 
-        u8 c1 = BdatGetU8Direct(fp, "COL6_FLG1_NO1", i);
-        u8 c2 = BdatGetU8Direct(fp, "COL6_FLG1", i);
-        if (getGameFlag(c1 + FLAG_COL6_POINTS) < c2) continue;
+        u8 pointFlag1 = BdatGetU8Direct(fp, "COL6_FLG1_NO1", i);
+        u8 needed1 = BdatGetU8Direct(fp, "COL6_FLG1", i);
+        if (getGameFlag(pointFlag1 + FLAG_COL6_POINTS) < needed1) continue;
 
-        u8 c3 = BdatGetU8Direct(fp, "COL6_FLG1_NO2", i);
-        u8 c4 = BdatGetU8Direct(fp, "COL6_FLG2", i);
-        if (getGameFlag(c3 + FLAG_COL6_POINTS) < c4) continue;
+        u8 pointFlag2 = BdatGetU8Direct(fp, "COL6_FLG1_NO2", i);
+        u8 needed2 = BdatGetU8Direct(fp, "COL6_FLG2", i);
+        if (getGameFlag(pointFlag2 + FLAG_COL6_POINTS) < needed2) continue;
 
         u8 col6Flag = BdatGetU8Direct(fp, "COL6_FLG1_NO3", i);
         if (col6Flag != 0 && getGameFlag(col6Flag + FLAG_COL6_K) == 0) continue;
@@ -1104,13 +1104,13 @@ void CFloorMapMarkerLayout::PlaceMarkersD() {
         u16 right = BdatGetU16Direct(fp, "eflg1", i);
         if (rnd < left || right < rnd) continue;
 
-        u8 c1 = BdatGetU8Direct(fp, "COL6_FLG1_NO1", i);
-        u8 c2 = BdatGetU8Direct(fp, "COL6_FLG1", i);
-        if (getGameFlag(c1 + FLAG_COL6_POINTS) < c2) continue;
+        u8 pointFlag1 = BdatGetU8Direct(fp, "COL6_FLG1_NO1", i);
+        u8 needed1 = BdatGetU8Direct(fp, "COL6_FLG1", i);
+        if (getGameFlag(pointFlag1 + FLAG_COL6_POINTS) < needed1) continue;
 
-        u8 c3 = BdatGetU8Direct(fp, "COL6_FLG1_NO2", i);
-        u8 c4 = BdatGetU8Direct(fp, "COL6_FLG2", i);
-        if (getGameFlag(c3 + FLAG_COL6_POINTS) < c4) continue;
+        u8 pointFlag2 = BdatGetU8Direct(fp, "COL6_FLG1_NO2", i);
+        u8 needed2 = BdatGetU8Direct(fp, "COL6_FLG2", i);
+        if (getGameFlag(pointFlag2 + FLAG_COL6_POINTS) < needed2) continue;
 
         u8 col6Flag = BdatGetU8Direct(fp, "COL6_FLG1_NO3", i);
         if (col6Flag != 0 && getGameFlag(col6Flag + FLAG_COL6_K) == 0) continue;
@@ -1178,13 +1178,13 @@ void CFloorMapMarkerLayout::PlaceMarkers() {
         u16 right = BdatGetU16Direct(fp, "eflg1", i);
         if (rnd < left || right < rnd) continue;
 
-        u8 c1 = BdatGetU8Direct(fp, "COL6_FLG1_NO1", i);
-        u8 c2 = BdatGetU8Direct(fp, "COL6_FLG1", i);
-        if (getGameFlag(c1 + FLAG_COL6_POINTS) < c2) continue;
+        u8 pointFlag1 = BdatGetU8Direct(fp, "COL6_FLG1_NO1", i);
+        u8 needed1 = BdatGetU8Direct(fp, "COL6_FLG1", i);
+        if (getGameFlag(pointFlag1 + FLAG_COL6_POINTS) < needed1) continue;
 
-        u8 c3 = BdatGetU8Direct(fp, "COL6_FLG1_NO2", i);
-        u8 c4 = BdatGetU8Direct(fp, "COL6_FLG2", i);
-        if (getGameFlag(c3 + FLAG_COL6_POINTS) < c4) continue;
+        u8 pointFlag2 = BdatGetU8Direct(fp, "COL6_FLG1_NO2", i);
+        u8 needed2 = BdatGetU8Direct(fp, "COL6_FLG2", i);
+        if (getGameFlag(pointFlag2 + FLAG_COL6_POINTS) < needed2) continue;
 
         u8 col6Flag = BdatGetU8Direct(fp, "COL6_FLG1_NO3", i);
         if (col6Flag != 0 && getGameFlag(col6Flag + FLAG_COL6_K) == 0) continue;
@@ -1316,7 +1316,7 @@ void CFloorMapMarkerLayout::PlaceTypedMarkers() {
 
         char buf[0x20];
         switch (type) {
-        case 1: {
+        case QUEST_MARK_NPC: {
             // The person may stand somewhere else now: take the position of its object.
             bool found = false;
             reslist<cf::CfObject*>* glist = getNpcObjList();
@@ -1333,20 +1333,20 @@ void CFloorMapMarkerLayout::PlaceTypedMarkers() {
 
             // No live object: fall back to the save-point table. The marker
             // shows only when the save point's own visibility checks pass.
-            BdatHeader* fp2 = CBdat::getFP("landmarklist");
-            u16 id2 = BdatGetU16ByTableKey("FLD_npclist", "rlt_lnd", rowId);
-            u8 mapId = BdatGetU8Direct(fp2, "mapID", id2);
+            BdatHeader* landmarkList = CBdat::getFP("landmarklist");
+            u16 landmarkId = BdatGetU16ByTableKey("FLD_npclist", "rlt_lnd", rowId);
+            u8 mapId = BdatGetU8Direct(landmarkList, "mapID", landmarkId);
             if (mapId != world) break;
-            if (getGameFlag(id2 + FLAG_LANDMARK) == 0) break;
+            if (getGameFlag(landmarkId + FLAG_LANDMARK) == 0) break;
 
-            if (IsLandmarkInScenario(fp2, id2)) break;
+            if (IsLandmarkInScenario(landmarkList, landmarkId)) break;
 
-            getLandmarkPos(foundPos, id2);
+            getLandmarkPos(foundPos, landmarkId);
             placed = 1;
             sprintf(buf, "pic_npc%d", rowId);
             break;
         }
-        case 2: {
+        case QUEST_MARK_POINT: {
             reslist<cf::CfObject*>* glist = getAreaObjList();
             for (reslist<cf::CfObject*>::iterator it = glist->begin(); it != glist->end(); ++it) {
                 cf::CfObject* obj = *it;
@@ -1359,7 +1359,7 @@ void CFloorMapMarkerLayout::PlaceTypedMarkers() {
             }
             break;
         }
-        case 3: {
+        case QUEST_MARK_ENEMY: {
             cf::CfPopManager* popManager = cf::CfPopManager::getInstanceForMap();
             s32 cnt = popManager->mPoints.size();
             CfPopPoint* end = popManager->mPoints.begin() + cnt;
@@ -1374,22 +1374,22 @@ void CFloorMapMarkerLayout::PlaceTypedMarkers() {
             }
             break;
         }
-        case 4: {
+        case QUEST_MARK_LANDMARK: {
             // Current player position.
             getLandmarkPos(foundPos, rowId);
             sprintf(buf, "pic_land%d", i + 1);
             break;
         }
-        case 5: {
-            BdatHeader* fp2 = CBdat::getFP("FLD_valpoplist");
-            BdatGetU16Direct(fp2, "itm1ID", rowId);
+        case QUEST_MARK_VALUABLE: {
+            BdatHeader* valPopList = CBdat::getFP("FLD_valpoplist");
+            BdatGetU16Direct(valPopList, "itm1ID", rowId);
             if (getGameFlag(rowId + FLAG_VAL_POP) != 0) break;
-            getValPopPos(foundPos, fp2, rowId);
+            getValPopPos(foundPos, valPopList, rowId);
             placed = 1;
             sprintf(buf, "pic_val%d", i + 1);
             break;
         }
-        case 6: {
+        case QUEST_MARK_GIMMICK: {
             if (isGimmickMarkDone(rowId)) continue;
             foundPos = *static_cast<const nw4r::math::VEC3*>(getGimmickGlobal()->findPosByRow(rowId));
             placed = 1;
@@ -1438,8 +1438,8 @@ void CFloorMapMarkerLayout::PlaceTypedMarkers() {
         nw4r::lyt::Pane* rowPane = pane->FindPaneByName("ico_qst1", true);
         rowPane->AppendChild(pic);
 
-        nw4r::lyt::Pane* hl2 = pane->FindPaneByName("ico_scene", true);
-        hl2->SetVisible(false);
+        nw4r::lyt::Pane* sceneIcon = pane->FindPaneByName("ico_scene", true);
+        sceneIcon->SetVisible(false);
     }
 }
 
@@ -1575,14 +1575,14 @@ void CFloorMapMarkerLayout::PlaceWorldMarker() {
                 // Fallback: resolve the landmark file entry and check whether
                 // it is flagged for display on the current world.
                 BdatHeader* fp = CBdat::getFP("landmarklist");
-                u16 id2 = BdatGetU16ByTableKey("FLD_npclist", "rlt_lnd", type);
-                u8 w = BdatGetU8Direct(fp, "mapID", id2);
+                u16 landmarkId = BdatGetU16ByTableKey("FLD_npclist", "rlt_lnd", type);
+                u8 w = BdatGetU8Direct(fp, "mapID", landmarkId);
                 if (w != gCurFldMapRow) break;
-                if (getGameFlag(id2 + FLAG_LANDMARK) == 0) break;
+                if (getGameFlag(landmarkId + FLAG_LANDMARK) == 0) break;
 
-                if (IsLandmarkInScenario(fp, id2)) break;
+                if (IsLandmarkInScenario(fp, landmarkId)) break;
 
-                getLandmarkPos(vec, id2);
+                getLandmarkPos(vec, landmarkId);
                 sprintf(buf, "pic_npc%d", type);
             }
             break;
@@ -1601,14 +1601,14 @@ void CFloorMapMarkerLayout::PlaceWorldMarker() {
             }
             if (!found) {
                 BdatHeader* fp = CBdat::getFP("landmarklist");
-                u16 id2 = BdatGetU16ByTableKey("FLD_npclist", "rlt_lnd", type);
-                u8 w = BdatGetU8Direct(fp, "mapID", id2);
+                u16 landmarkId = BdatGetU16ByTableKey("FLD_npclist", "rlt_lnd", type);
+                u8 w = BdatGetU8Direct(fp, "mapID", landmarkId);
                 if (w != gCurFldMapRow) break;
-                if (getGameFlag(id2 + FLAG_LANDMARK) == 0) break;
+                if (getGameFlag(landmarkId + FLAG_LANDMARK) == 0) break;
 
-                if (IsLandmarkInScenario(fp, id2)) break;
+                if (IsLandmarkInScenario(fp, landmarkId)) break;
 
-                getLandmarkPos(vec, id2);
+                getLandmarkPos(vec, landmarkId);
                 sprintf(buf, "pic_npc%d", type);
             }
             break;
@@ -2697,9 +2697,9 @@ u8 CFloorMap::FindFloorRow() {
             u16 rowId = sMapIdToBdatRow[sCurrentMapId];
             if (rowId != 0) {
                 ml::CVec3 pos;
-                ml::CVec3 tmp;
-                cf::CfBdat::getPosXYZ(tmp, rowId);
-                pos = tmp;
+                ml::CVec3 rowPos;
+                cf::CfBdat::getPosXYZ(rowPos, rowId);
+                pos = rowPos;
                 int count = CBdat::getMaxRow(spFloorDataTable);
                 for (u8 i = 1; i <= count; i++) {
                     s16 val = BdatGetS16Direct(spFloorDataTable, "height", i);

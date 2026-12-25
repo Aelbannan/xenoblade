@@ -445,7 +445,7 @@ cf::CfObjectActor* getObjectActor(cf::CfObject* obj) {
     cf::CfObjectMove* move = static_cast<cf::CfObjectMove*>(obj);
     if (move != 0) {
         u32 flags = move->mKindFlags;
-        if ((flags & 0x2) != 0 || (flags & 0x4) != 0) {
+        if ((flags & cf::CfObject::KIND_PC) != 0 || (flags & cf::CfObject::KIND_ENE) != 0) {
             return static_cast<cf::CfObjectActor*>(move);
         }
     }

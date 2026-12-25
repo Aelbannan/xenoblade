@@ -23,14 +23,27 @@ inline f32 hikariDistSq(const nw4r::math::VEC3* a, const nw4r::math::VEC3* b) {
 
 // One item's glint: two pulsing quads and two rising sparkles.
 struct CfHikariItemRecord {
+    // name-guess: bits of mFlags.
+    enum GlintFlag {
+        GLINT_DRAW_QUAD_0 = 0x1, // the first four: drawn in this frame
+        GLINT_DRAW_QUAD_1 = 0x2,
+        GLINT_DRAW_SPARKLE_0 = 0x4,
+        GLINT_DRAW_SPARKLE_1 = 0x8,
+        GLINT_SPARKLE_0 = 0x10, // rises
+        GLINT_SPARKLE_1 = 0x20,
+        GLINT_FADING = 0x40,
+        GLINT_HIDDEN = 0x80,
+        GLINT_HAS_COLORS = 0x100
+    };
+
     CfHikariItemRecord(u32 type);
     ~CfHikariItemRecord();
 
     // Clear the drawn bits for a new frame; TRUE unless the record is hidden.
     BOOL beginFrame() {
         u16 flags = mFlags;
-        mFlags = flags & ~0xF;
-        return !(flags & 0x80);
+        mFlags = flags & ~(GLINT_DRAW_QUAD_0 | GLINT_DRAW_QUAD_1 | GLINT_DRAW_SPARKLE_0 | GLINT_DRAW_SPARKLE_1);
+        return !(flags & GLINT_HIDDEN);
     }
 
     void startFade();
@@ -46,15 +59,14 @@ struct CfHikariItemRecord {
     /* 0x10 */ f32 mQuadProgress1;    // colour progress of quad 1
     /* 0x14 */ f32 mSpawnTimer;       // time to the next particle
     /* 0x18 */ f32 mSparkleTimer;     // sparkle cycle timer
-    /* 0x1C */ f32 mFadeTimer;        // fade-out timer (flag 0x40)
+    /* 0x1C */ f32 mFadeTimer;        // fade-out timer
     /* 0x20 */ f32 mSparkleProgress[2];
     /* 0x28 */ f32 mSparkleOffset[2];
     /* 0x30 */ u32 mQuadColor0;
     /* 0x34 */ u32 mQuadColor1;
     /* 0x38 */ u32 mSparkleColor[2];
     /* 0x40 */ s16 mType;             // colour row
-    /* 0x42 */ u16 mFlags;            // bits 0-3: drawn this frame; 0x10/0x20: sparkle live;
-                                      // 0x40: fading out; 0x80: hidden; 0x100: colours set
+    /* 0x42 */ u16 mFlags;            // GlintFlag
 };
 
 // Drifting particle; the manager holds a ring of 0x80.

@@ -5,11 +5,24 @@
 
 #include "monolib/util/CPathUtil.hpp"
 
+// The numbers in a file name: how many digits each has. name-guess
+enum TokenDigits {
+    DIGITS_3 = 0,
+    DIGITS_3_3 = 1,
+    DIGITS_2_2_2 = 2,
+    DIGITS_2_3 = 3,
+    DIGITS_2_2 = 4,
+    DIGITS_LAST_3_3 = 5, // the second and the third number
+    DIGITS_2_3_3 = 6,
+    DIGITS_2_2_OR_2_2_2 = 7, // the third number only when it is not 0
+    DIGITS_2 = 8
+};
+
 // One resource name format: two-letter prefix, directory, extension and how the
 // packed parameters are printed (the cases of appendTokenText).
 struct FormatEntry {
     u16 id;
-    u8 formatType;
+    u8 formatType; // TokenDigits
     u8 kind;    // never read here; 1 = models, maps and sounds, 2 = effects, 4 = music
     const char* name;
     const char* directory;
@@ -18,80 +31,80 @@ struct FormatEntry {
 
 // Indexed by the top five bits of a packed token.
 FormatEntry sTokFormatTable[0x1F] = {
-    {0x00, 0, 0, "", "", ""},
-    {0x01, 4, 1, "ma", "map/", ".dap"},
-    {0x02, 2, 1, "pc", "chr/jp/pc/", ".chr"},
-    {0x03, 2, 1, "np", "chr/jp/np/", ".kp"},
-    {0x04, 2, 1, "en", "chr/jp/en/", ".kp"},
-    {0x05, 4, 1, "wp", "chr/jp/wp/", ".chr"},
-    {0x06, 2, 1, "oj", "chr/jp/oj/", ".kp"},
-    {0x07, 2, 1, "mp", "chr/jp/pc/", ".mca"},
-    {0x08, 2, 1, "mn", "chr/jp/pc/", ".mca"},
-    {0x09, 2, 1, "me", "chr/jp/en/", ".mca"},
-    {0x0A, 2, 1, "mo", "chr/jp/mo/", ".mca"},
-    {0x0B, 4, 1, "mw", "chr/jp/wp/", ".mca"},
-    {0x0C, 7, 1, "em", "eff/em/", ".rec"},
-    {0x0D, 1, 2, "eg", "eff/eg/", ".rec"},
-    {0x0E, 8, 2, "er", "eff/rec/er/", ".rec"},
-    {0x0F, 4, 2, "ep", "eff/rec/ep/", ".rec"},
-    {0x10, 2, 2, "ee", "eff/rec/en/", ".rec"},
-    {0x11, 2, 2, "el", "eff/rec/el/", ".rec"},
-    {0x12, 8, 1, "ss", "snd/se/", ".se"},
-    {0x13, 4, 1, "sm", "snd/se/", ".se"},
-    {0x14, 4, 1, "sp", "snd/se/pc/", ".se"},
-    {0x15, 2, 1, "se", "snd/se/", ".kp"},
-    {0x16, 2, 1, "sn", "snd/se/", ".kp"},
-    {0x17, 0, 4, "fl", "snd/bgm/fl/", ".bgm"},
-    {0x18, 0, 4, "ve", "snd/bgm/ve/", ".bgm"},
-    {0x19, 0, 4, "bt", "snd/bgm/bt/", ".bgm"},
-    {0x1A, 0, 4, "dn", "snd/bgm/dn/", ".bgm"},
-    {0x1B, 0, 4, "tw", "snd/bgm/tw/", ".bgm"},
-    {0x1C, 6, 1, "vs", "script/vs/", ".t"},
-    {0x1D, 4, 1, "md", "map/md/", ".kp"},
-    {0x1E, 2, 1, "cc", "", ".kp"},
+    {0x00, DIGITS_3, 0, "", "", ""},
+    {0x01, DIGITS_2_2, 1, "ma", "map/", ".dap"},
+    {0x02, DIGITS_2_2_2, 1, "pc", "chr/jp/pc/", ".chr"},
+    {0x03, DIGITS_2_2_2, 1, "np", "chr/jp/np/", ".kp"},
+    {0x04, DIGITS_2_2_2, 1, "en", "chr/jp/en/", ".kp"},
+    {0x05, DIGITS_2_2, 1, "wp", "chr/jp/wp/", ".chr"},
+    {0x06, DIGITS_2_2_2, 1, "oj", "chr/jp/oj/", ".kp"},
+    {0x07, DIGITS_2_2_2, 1, "mp", "chr/jp/pc/", ".mca"},
+    {0x08, DIGITS_2_2_2, 1, "mn", "chr/jp/pc/", ".mca"},
+    {0x09, DIGITS_2_2_2, 1, "me", "chr/jp/en/", ".mca"},
+    {0x0A, DIGITS_2_2_2, 1, "mo", "chr/jp/mo/", ".mca"},
+    {0x0B, DIGITS_2_2, 1, "mw", "chr/jp/wp/", ".mca"},
+    {0x0C, DIGITS_2_2_OR_2_2_2, 1, "em", "eff/em/", ".rec"},
+    {0x0D, DIGITS_3_3, 2, "eg", "eff/eg/", ".rec"},
+    {0x0E, DIGITS_2, 2, "er", "eff/rec/er/", ".rec"},
+    {0x0F, DIGITS_2_2, 2, "ep", "eff/rec/ep/", ".rec"},
+    {0x10, DIGITS_2_2_2, 2, "ee", "eff/rec/en/", ".rec"},
+    {0x11, DIGITS_2_2_2, 2, "el", "eff/rec/el/", ".rec"},
+    {0x12, DIGITS_2, 1, "ss", "snd/se/", ".se"},
+    {0x13, DIGITS_2_2, 1, "sm", "snd/se/", ".se"},
+    {0x14, DIGITS_2_2, 1, "sp", "snd/se/pc/", ".se"},
+    {0x15, DIGITS_2_2_2, 1, "se", "snd/se/", ".kp"},
+    {0x16, DIGITS_2_2_2, 1, "sn", "snd/se/", ".kp"},
+    {0x17, DIGITS_3, 4, "fl", "snd/bgm/fl/", ".bgm"},
+    {0x18, DIGITS_3, 4, "ve", "snd/bgm/ve/", ".bgm"},
+    {0x19, DIGITS_3, 4, "bt", "snd/bgm/bt/", ".bgm"},
+    {0x1A, DIGITS_3, 4, "dn", "snd/bgm/dn/", ".bgm"},
+    {0x1B, DIGITS_3, 4, "tw", "snd/bgm/tw/", ".bgm"},
+    {0x1C, DIGITS_2_3_3, 1, "vs", "script/vs/", ".t"},
+    {0x1D, DIGITS_2_2, 1, "md", "map/md/", ".kp"},
+    {0x1E, DIGITS_2_2_2, 1, "cc", "", ".kp"},
 };
 
 ml::FixStr<64> sTokFormatResBuf;
 
 
-void appendTokenText(ml::FixStr<64>& buf, int type, u32 arg1, u32 arg2, u32 arg3) {
-    char tmp[0x100] = "";
+void appendTokenText(ml::FixStr<64>& buf, int type, u32 number1, u32 number2, u32 number3) {
+    char digits[0x100] = "";
 
     switch (type) {
-    case 2:
-        sprintf(tmp, "%02d%02d%02d", arg1, arg2, arg3);
+    case DIGITS_2_2_2:
+        sprintf(digits, "%02d%02d%02d", number1, number2, number3);
         break;
-    case 0:
-        sprintf(tmp, "%03d", arg1);
+    case DIGITS_3:
+        sprintf(digits, "%03d", number1);
         break;
-    case 8:
-        sprintf(tmp, "%02d", arg1);
+    case DIGITS_2:
+        sprintf(digits, "%02d", number1);
         break;
-    case 1:
-        sprintf(tmp, "%03d%03d", arg1, arg2);
+    case DIGITS_3_3:
+        sprintf(digits, "%03d%03d", number1, number2);
         break;
-    case 5:
-        sprintf(tmp, "%03d%03d", arg2, arg3);
+    case DIGITS_LAST_3_3:
+        sprintf(digits, "%03d%03d", number2, number3);
         break;
-    case 6:
-        sprintf(tmp, "%02d%03d%03d", arg1, arg2, arg3);
+    case DIGITS_2_3_3:
+        sprintf(digits, "%02d%03d%03d", number1, number2, number3);
         break;
-    case 3:
-        sprintf(tmp, "%02d%03d", arg1, arg2);
+    case DIGITS_2_3:
+        sprintf(digits, "%02d%03d", number1, number2);
         break;
-    case 4:
-        sprintf(tmp, "%02d%02d", arg1, arg2);
+    case DIGITS_2_2:
+        sprintf(digits, "%02d%02d", number1, number2);
         break;
-    case 7:
-        if (arg3 == 0) {
-            sprintf(tmp, "%02d%02d", arg1, arg2);
+    case DIGITS_2_2_OR_2_2_2:
+        if (number3 == 0) {
+            sprintf(digits, "%02d%02d", number1, number2);
         } else {
-            sprintf(tmp, "%02d%02d%02d", arg1, arg2, arg3);
+            sprintf(digits, "%02d%02d%02d", number1, number2, number3);
         }
         break;
     }
 
-    buf += tmp;
+    buf += digits;
 }
 int ParseDigitStr(const char* str, int digitCount, int* out) {
     int result = 0;
@@ -151,9 +164,9 @@ int formatToken(ml::FixStr<64>& buf, u32 packed, int prefixFlag, int suffixFlag)
     if (packed == 0) return 0;
 
     u32 id = packed >> 27;
-    u32 param1 = Tok_GetParam1(packed);
-    u32 param2 = Tok_GetParam2(packed);
-    u32 param3 = Tok_GetParam3(packed);
+    u32 number1 = Tok_GetParam1(packed);
+    u32 number2 = Tok_GetParam2(packed);
+    u32 number3 = Tok_GetParam3(packed);
 
     const FormatEntry* entry = &sTokFormatTable[id];
     u32 idx = id;
@@ -166,7 +179,7 @@ int formatToken(ml::FixStr<64>& buf, u32 packed, int prefixFlag, int suffixFlag)
 
             buf += entry->name;
 
-            appendTokenText(buf, entry->formatType, param1, param2, param3);
+            appendTokenText(buf, entry->formatType, number1, number2, number3);
 
             if (suffixFlag != 0) {
                 if (id == 1 || id == 0x1D) {
@@ -228,93 +241,93 @@ u32 parseTokenFile(const char* path) {
             int remaining = name.size() - 2;
             const char* digits = &name.c_str()[2];
             switch (sTokFormatTable[i].formatType) {
-            case 0:
+            case DIGITS_3:
                 if (remaining >= 3) {
                     int v;
                     ParseDigitStr(digits, 3, &v);
                     result = (id << 27) | (v << 20);
                 }
                 break;
-            case 8:
+            case DIGITS_2:
                 if (remaining >= 2) {
                     int v;
                     ParseDigitStr(digits, 2, &v);
                     result = (id << 27) | (v << 20);
                 }
                 break;
-            case 1:
+            case DIGITS_3_3:
                 if (remaining >= 6) {
-                    int v1;
-                    ParseDigitStr(digits, 3, &v1);
-                    int v2;
-                    ParseDigitStr(digits + 3, 3, &v2);
-                    result = (id << 27) | (v1 << 20) | (v2 << 10);
+                    int number1;
+                    ParseDigitStr(digits, 3, &number1);
+                    int number2;
+                    ParseDigitStr(digits + 3, 3, &number2);
+                    result = (id << 27) | (number1 << 20) | (number2 << 10);
                 }
                 break;
-            case 5:
+            case DIGITS_LAST_3_3:
                 if (remaining >= 6) {
-                    int v1;
-                    ParseDigitStr(digits, 3, &v1);
-                    int v2;
-                    ParseDigitStr(digits + 3, 3, &v2);
-                    result = (id << 27) | (v1 << 10) | v2;
+                    int number1;
+                    ParseDigitStr(digits, 3, &number1);
+                    int number2;
+                    ParseDigitStr(digits + 3, 3, &number2);
+                    result = (id << 27) | (number1 << 10) | number2;
                 }
                 break;
-            case 6:
+            case DIGITS_2_3_3:
                 if (remaining >= 8) {
-                    int v1;
-                    ParseDigitStr(digits, 2, &v1);
-                    int v2;
-                    ParseDigitStr(digits + 2, 3, &v2);
-                    int v3;
-                    ParseDigitStr(digits + 5, 3, &v3);
-                    result = (id << 27) | (v1 << 20) | (v2 << 10) | v3;
+                    int number1;
+                    ParseDigitStr(digits, 2, &number1);
+                    int number2;
+                    ParseDigitStr(digits + 2, 3, &number2);
+                    int number3;
+                    ParseDigitStr(digits + 5, 3, &number3);
+                    result = (id << 27) | (number1 << 20) | (number2 << 10) | number3;
                 }
                 break;
-            case 2:
+            case DIGITS_2_2_2:
                 if (remaining >= 6) {
-                    int v1;
-                    ParseDigitStr(digits, 2, &v1);
-                    int v2;
-                    ParseDigitStr(digits + 2, 2, &v2);
-                    int v3;
-                    ParseDigitStr(digits + 4, 2, &v3);
-                    result = (id << 27) | (v1 << 20) | (v2 << 10) | v3;
+                    int number1;
+                    ParseDigitStr(digits, 2, &number1);
+                    int number2;
+                    ParseDigitStr(digits + 2, 2, &number2);
+                    int number3;
+                    ParseDigitStr(digits + 4, 2, &number3);
+                    result = (id << 27) | (number1 << 20) | (number2 << 10) | number3;
                 }
                 break;
-            case 3:
+            case DIGITS_2_3:
                 if (remaining >= 5) {
-                    int v1;
-                    ParseDigitStr(digits, 2, &v1);
-                    int v2;
-                    ParseDigitStr(digits + 2, 3, &v2);
-                    result = (id << 27) | (v1 << 20) | (v2 << 10);
+                    int number1;
+                    ParseDigitStr(digits, 2, &number1);
+                    int number2;
+                    ParseDigitStr(digits + 2, 3, &number2);
+                    result = (id << 27) | (number1 << 20) | (number2 << 10);
                 }
                 break;
-            case 4:
+            case DIGITS_2_2:
                 if (remaining >= 4) {
-                    int v1;
-                    ParseDigitStr(digits, 2, &v1);
-                    int v2;
-                    ParseDigitStr(digits + 2, 2, &v2);
-                    result = (id << 27) | (v1 << 20) | (v2 << 10);
+                    int number1;
+                    ParseDigitStr(digits, 2, &number1);
+                    int number2;
+                    ParseDigitStr(digits + 2, 2, &number2);
+                    result = (id << 27) | (number1 << 20) | (number2 << 10);
                 }
                 break;
-            case 7:
+            case DIGITS_2_2_OR_2_2_2:
                 if (remaining >= 6) {
-                    int v1;
-                    ParseDigitStr(digits, 2, &v1);
-                    int v2;
-                    ParseDigitStr(digits + 2, 2, &v2);
-                    int v3;
-                    ParseDigitStr(digits + 4, 2, &v3);
-                    result = (id << 27) | (v1 << 20) | (v2 << 10) | v3;
+                    int number1;
+                    ParseDigitStr(digits, 2, &number1);
+                    int number2;
+                    ParseDigitStr(digits + 2, 2, &number2);
+                    int number3;
+                    ParseDigitStr(digits + 4, 2, &number3);
+                    result = (id << 27) | (number1 << 20) | (number2 << 10) | number3;
                 } else if (remaining >= 4) {
-                    int v1;
-                    ParseDigitStr(digits, 2, &v1);
-                    int v2;
-                    ParseDigitStr(digits + 2, 2, &v2);
-                    result = (id << 27) | (v1 << 20) | (v2 << 10);
+                    int number1;
+                    ParseDigitStr(digits, 2, &number1);
+                    int number2;
+                    ParseDigitStr(digits + 2, 2, &number2);
+                    result = (id << 27) | (number1 << 20) | (number2 << 10);
                 }
                 break;
             }

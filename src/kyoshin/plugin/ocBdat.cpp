@@ -8,39 +8,39 @@ void writeBdatVmArg(VMArg* out, BdatValue* value, u32 type) {
     int valueType = type;
     u32 word = 0;
     switch (valueType) {
-    case 0:
+    case BDAT_CELL_NONE:
         break;
-    case 1:
+    case BDAT_CELL_U8:
         word = value->b;
         break;
-    case 2:
+    case BDAT_CELL_U16:
         word = value->h;
         break;
-    case 3:
+    case BDAT_CELL_U32:
         word = value->w;
         break;
-    case 4:
+    case BDAT_CELL_S8:
         word = value->sb;
         break;
-    case 5:
+    case BDAT_CELL_S16:
         word = value->s;
         break;
-    case 6:
+    case BDAT_CELL_S32:
         word = value->w;
         break;
-    case 7:
+    case BDAT_CELL_STRING:
         out->type = VM_TYPE_STRING;
         out->aux = strlen(value->str);
         out->value.pointerVal = value->str;
         break;
-    case 8:
+    case BDAT_CELL_FIXED:
         out->type = VM_TYPE_FIXED;
         out->value.uintVal = value->w;
         break;
     default:
         break;
     }
-    if (valueType != 7 && valueType != 8) {
+    if (valueType != BDAT_CELL_STRING && valueType != BDAT_CELL_FIXED) {
         out->type = VM_TYPE_INT;
         out->value.uintVal = word;
     }

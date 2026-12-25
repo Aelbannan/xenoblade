@@ -20,11 +20,19 @@ struct CGimmickGlobal {
     // name-guess: bits of mFlags, named after their use.
     enum Flag {
         FLAG_NO_CONTROL = 0x2,           // the pad does not move the player
+        FLAG_HAS_ENEMIES = 0x4,          // mEneBegin and mEneEnd are set
         FLAG_NO_SAVING = 0x8,
         FLAG_SOUNDS_STOPPED = 0x10,      // an event runs, the lifts, warps and jumps are silent
         FLAG_ACTORS_STOPPED = 0x20,      // set by setActorSpeed(0.0f)
         FLAG_STOP_ACTORS = 0x40,         // enemies and party stand still
         FLAG_AREA_WEATHER = 0x80,        // the map has the weather of mWeatherArea
+        FLAG_OBJECT_TABLE = 0x100,       // the map has a table of this kind of gimmick
+        FLAG_LOCK_TABLE = 0x200,
+        FLAG_ELEVATOR_TABLE = 0x400,
+        FLAG_WARP_TABLE = 0x800,
+        FLAG_JUMP_TABLE = 0x1000,
+        FLAG_ITEM_TABLE = 0x2000,
+        FLAG_ENEMY_TABLE = 0x4000,
         FLAG_LOCK_ACTIVE = 0x8000,       // a lock gimmick closes its area
         FLAG_NO_ARTS = 0x10000,          // enemies and the arts menu wait
         FLAG_NO_DETECTION = 0x20000,     // enemies do not notice anybody

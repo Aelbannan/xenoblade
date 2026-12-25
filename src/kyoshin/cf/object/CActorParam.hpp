@@ -20,6 +20,17 @@ namespace cf {
 
     //might be fake?
     struct CElemTolerance {
+        // name-guess: see resistBitPlain.
+        enum ToleranceFlag {
+            TOLERATES_FIRE = 0x1,
+            TOLERATES_WATER = 0x2,
+            TOLERATES_ELECTRIC = 0x4,
+            TOLERATES_ICE = 0x8,
+            TOLERATES_WIND = 0x10,
+            TOLERATES_EARTH = 0x20,
+            TOLERATES_PHYSICAL = 0x80 // kinds 1 to 3
+        };
+
         CElemTolerance(){
             mBits = 0;
         }
@@ -407,17 +418,35 @@ namespace cf {
     //size: 0x3384
     class CActorParam : public CActorState, public CBattleState, public CDebugState {
     public:
+        // name-guess: bits of getElemTolDir(), sides from which the resistance counts in full.
+        enum TolDirFlag {
+            TOL_DIR_FRONT = 0x1,
+            TOL_DIR_BACK = 0x2,
+            TOL_DIR_SIDE = 0x4
+        };
+
+        enum { GUARD_IMMUNE = 0x8 }; // name-guess: bit of getDownGuard() and getFaintGuard()
+
         // name-guess: bits of mActorFlags, only those with a known meaning.
         enum ActorFlag {
             ACTOR_FLAG_DOWN_SHORTER = 0x20,
             ACTOR_FLAG_DOWN_LONGER = 0x40,
             ACTOR_FLAG_ONLY_CHAIN_DOWN = 0x80, // DOWN and FAINT only while a chain runs
+            ACTOR_FLAG_FLIES = 0x100,
+            ACTOR_FLAG_FIXED = 0x800, // keeps its place, does not turn to its target
             ACTOR_FLAG_IMMOBILE = 0x1000, // its speeds in the table are 0, no knock back
             ACTOR_FLAG_NOT_LISTED = 0x2000, // left out of the enemy lists
             ACTOR_FLAG_PIERCE_ARMOUR = 0x4000,
             ACTOR_FLAG_PIERCE_ALL_ARMOUR = 0x8000,
+            ACTOR_FLAG_SWIMS = 0x10000,
             ACTOR_FLAG_HEIGHT_BONUS = 0x20000,
             ACTOR_FLAG_SPIKES = 0x40000, // mSpikeElem and the next are used
+            ACTOR_FLAG_DISTANCE_TO_BODY = 0x80000, // see CfObject::OBJ_DISTANCE_TO_BODY
+            ACTOR_FLAG_DAMAGE_FLOOR_SAFE = 0x100000, // ground that hurts does not hurt it
+            ACTOR_FLAG_UNARMOURED = 0x200000, // no armour is worn
+            ACTOR_FLAG_OF_LOCK = 0x800000, // one of the enemies of a gimmick lock (CfGimmickLock)
+            ACTOR_FLAG_KILLED_BY_GROUND = 0x2000000, // by a fall or a damage floor, cannot be revived in battle
+            ACTOR_FLAG_NO_REWARDS = 0x4000000, // killed itself, gives nothing
             ACTOR_FLAG_OUT_OF_BATTLE = 0x8000000
         };
 
@@ -541,6 +570,14 @@ namespace cf {
         virtual u32 getCounterRate(); //0x24C
         virtual int getActFailRate(); //0x250
         virtual void setDetects(u32 val); //0x254
+        // name-guess: how an enemy notices the party, see CtrlEnemy.
+        enum Detect {
+            DETECT_NONE = 0,
+            DETECT_SIGHT = 1, // in front of it
+            DETECT_SOUND = 2, // all around
+            DETECT_ARTS = 3, // who uses arts
+            DETECT_LOW_HP = 4
+        };
         virtual s32* getDetects(); //0x258
         virtual void setAssist(u8 val); //0x25C
         virtual bool isAssist(); //0x260
@@ -566,13 +603,13 @@ namespace cf {
         virtual void clearAllMoves(); //0x2B0: the selected move too
         virtual void clearMoves(); //0x2B4
         virtual void pushMove(); //0x2B8
-        virtual bool isDead(); //0x2BC: name-guess: no hp left, or object state 0x1C or 0x1E
+        virtual bool isDead(); //0x2BC: name-guess: no hp left, or DEFEATED or GONE
         virtual u32 getLastTargetId(); //0x2C0: the target of the last tick
         virtual void addHate(CfObjectActor* target, float x, float y, float z); //0x2C4
         virtual void clearHate(u32 id); //0x2C8: keeps the entry
         virtual void clearAllHate(); //0x2CC
         virtual void removeHateEntry(u32 id); //0x2D0
-        virtual CActorHate* findHateEntry(unsigned int arg); //0x2D4
+        virtual CActorHate* findHateEntry(unsigned int actorId); //0x2D4
         virtual CActorHate* getHateTable(unsigned long idx);  // one entry
         virtual void setHateTable(const CActorHateTable* table); //0x2DC: copies the whole table into mHateTable
         virtual CActorHateTable* getHateTable(); //0x2E0
@@ -581,13 +618,13 @@ namespace cf {
         virtual u32 findLeastHated(); //0x2EC: actor id with the lowest hate
         virtual const CTensionGauge* getTensionGauge() const; //0x2F0
         virtual CTensionGauge* getTensionGauge(); //0x2F4
-        virtual void addTension(int arg); //0x2F8
-        virtual void setTensionValue(int arg); //0x2FC
+        virtual void addTension(int amount); //0x2F8
+        virtual void setTensionValue(int value); //0x2FC
         virtual s16 getTensionValue(); //0x300
-        virtual void setTensionLevel(int arg); //0x304
+        virtual void setTensionLevel(int level); //0x304
         virtual int getTensionLevel(); //0x308
         virtual void addTensionLevel(int delta); //0x30C
-        virtual void subTensionLevel(int arg); //0x310
+        virtual void subTensionLevel(int levels); //0x310
         virtual void initTension(); //0x314
         virtual void setValue336C(u32 val); //0x318
         virtual u32 getValue336C(); //0x31C
@@ -649,7 +686,7 @@ namespace cf {
         s16 mFaintGauge; // full = status 0xF (column faint_grd guards against it)
         s16 mFaintGaugeMax;
         float mFaintTime;
-        s32 mDetects;          // 0x161C way of noticing (1 = cone of view, 2 = 0xA00 list in range, 3 = arts use, 4 = low health)
+        s32 mDetects;          // 0x161C way of noticing, Detect
         float mSearchRange;
         float mSearchAngle;
         u8 mAssist;
@@ -707,13 +744,13 @@ inline s16 value16(const cf::CActorStats* bs, int cat) {
 // counter-status loop tests the bits without the u8 narrowing).
 inline bool resistBitPlain(const cf::CActorStats* bs, int idx, int cat) {
     switch (cat) {
-    case 1: case 2: case 3: return (bs->elemTol.mEntries[idx].mBits & 0x80) != 0;
-    case cf::ELEMENT_FIRE: return (bs->elemTol.mEntries[idx].mBits & 0x01) != 0;
-    case cf::ELEMENT_WATER: return (bs->elemTol.mEntries[idx].mBits & 0x02) != 0;
-    case cf::ELEMENT_ELECTRIC: return (bs->elemTol.mEntries[idx].mBits & 0x04) != 0;
-    case cf::ELEMENT_ICE: return (bs->elemTol.mEntries[idx].mBits & 0x08) != 0;
-    case cf::ELEMENT_WIND: return (bs->elemTol.mEntries[idx].mBits & 0x10) != 0;
-    case cf::ELEMENT_EARTH: return (bs->elemTol.mEntries[idx].mBits & 0x20) != 0;
+    case 1: case 2: case 3: return (bs->elemTol.mEntries[idx].mBits & cf::CElemTolerance::TOLERATES_PHYSICAL) != 0;
+    case cf::ELEMENT_FIRE: return (bs->elemTol.mEntries[idx].mBits & cf::CElemTolerance::TOLERATES_FIRE) != 0;
+    case cf::ELEMENT_WATER: return (bs->elemTol.mEntries[idx].mBits & cf::CElemTolerance::TOLERATES_WATER) != 0;
+    case cf::ELEMENT_ELECTRIC: return (bs->elemTol.mEntries[idx].mBits & cf::CElemTolerance::TOLERATES_ELECTRIC) != 0;
+    case cf::ELEMENT_ICE: return (bs->elemTol.mEntries[idx].mBits & cf::CElemTolerance::TOLERATES_ICE) != 0;
+    case cf::ELEMENT_WIND: return (bs->elemTol.mEntries[idx].mBits & cf::CElemTolerance::TOLERATES_WIND) != 0;
+    case cf::ELEMENT_EARTH: return (bs->elemTol.mEntries[idx].mBits & cf::CElemTolerance::TOLERATES_EARTH) != 0;
     default: return false;
     }
 }

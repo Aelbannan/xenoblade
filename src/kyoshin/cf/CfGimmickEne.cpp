@@ -95,7 +95,7 @@ CfGimmickEne::CfGimmickEne(int row) {
     BdatValue endFrames = getBdatStringColumnValue(holder, "endF", row);
     mPhaseFrames[2] = endFrames.h;
 
-    if (mState & 4) {
+    if (mState & ATTR_HP) {
         mMode = MODE_WAIT_HP;
     } else {
         mMode = MODE_WAIT_ARTS;
@@ -113,7 +113,7 @@ inline void CfGimmickEne::releaseProc() {
             mProc->Destroy();
         }
         mProc = 0;
-        mStateFlags &= ~1;
+        mStateFlags &= ~FLAG_VEIL;
     }
 }
 
@@ -132,7 +132,7 @@ void CfGimmickEne::bindActor(CfObjectEne* actor) {
     if (mEneId == actor->mDataIndex) {
         mActor = actor;
         mArts = 0;
-        if (!(mState & 4)) {
+        if (!(mState & ATTR_HP)) {
             for (int i = 0; i < 8; i++) {
                 int arts = mActor->getArtsSet()->getSlotByFlatIdx((s16)i);
                 if (arts != 0 && arts == mArtsId) {
@@ -146,7 +146,7 @@ void CfGimmickEne::bindActor(CfObjectEne* actor) {
 void CfGimmickEne::unbindActor(CfObjectEne* actor) {
     if (actor == mActor) {
         mActor = 0;
-        mStateFlags &= ~0x40;
+        mStateFlags &= ~FLAG_ARTS_RUNNING;
         if (mEnvSe != 0 && gGimmickEnvSound != 0) {
             CfSoundMan::applySlotStop(1, gGimmickEnvSound, 10);
             gGimmickEnvSound = 0;
@@ -155,8 +155,8 @@ void CfGimmickEne::unbindActor(CfObjectEne* actor) {
 }
 
 void CfGimmickEne::start() {
-    if (mState & 1) {
-        mStateFlags |= 1;
+    if (mState & ATTR_VEIL) {
+        mStateFlags |= FLAG_VEIL;
         if (mProc == 0) {
             CScn* scn = gmScene;
             u32 size;
@@ -227,24 +227,24 @@ void CfGimmickEne::waitArts() {
     if (CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT)) {
         return;
     }
-    if (testFlag(0x40)) {
+    if (testFlag(FLAG_ARTS_RUNNING)) {
         actor = mActor;
-        if (actor->hasActorStatus(10)) {
+        if (actor->hasActorStatus(cf::ACTOR_STATE_ARTS)) {
             return;
         }
-        mStateFlags &= ~0x40;
-        if (mState & 2) {
+        mStateFlags &= ~FLAG_ARTS_RUNNING;
+        if (mState & ATTR_AFTER_ARTS) {
             waiting = false;
         } else {
             return;
         }
     } else {
         actor = mActor;
-        if (actor->hasActorStatus(10)) {
+        if (actor->hasActorStatus(cf::ACTOR_STATE_ARTS)) {
             CAttackParam* arts = mActor->getMove()->mArts;
-            if (arts != 0 && (arts->mFlags & 0x40000000) && mArts == arts) {
-                mStateFlags |= 0x40;
-                if (mState & 2) {
+            if (arts != 0 && (arts->mFlags & cf::CAttackParam::ARTS_FLAG_IS_ARTS) && mArts == arts) {
+                mStateFlags |= FLAG_ARTS_RUNNING;
+                if (mState & ATTR_AFTER_ARTS) {
                     return;
                 }
                 waiting = false;
@@ -260,7 +260,7 @@ void CfGimmickEne::waitHp() {
     if (mActor == 0) {
         return;
     }
-    mStateFlags &= ~0x40;
+    mStateFlags &= ~FLAG_ARTS_RUNNING;
     f32 threshold = 0.01f * mArtsId * mActor->getMaxHp();
     if (mActor->getHp() > threshold) {
         return;
@@ -288,7 +288,7 @@ void CfGimmickEne::runPhases() {
         done = true;
     }
 
-    if (testFlag(1)) {
+    if (testFlag(FLAG_VEIL)) {
         if (mPhase == 1) {
             mAlpha = 0xFF;
         } else {
@@ -309,11 +309,11 @@ void CfGimmickEne::runPhases() {
     }
 
     for (int i = 0; i < 2; i++) {
-        if (mStateFlags & (8 << i)) {
+        if (mStateFlags & (FLAG_A_DONE << i)) {
             continue;
         }
         u8 fade = mLodPhase[i];
-        if (!(fade & (8 << phase))) {
+        if (!(fade & (LODS_IN_PHASE1 << phase))) {
             continue;
         }
         u8* lods;
@@ -322,11 +322,11 @@ void CfGimmickEne::runPhases() {
         } else {
             lods = mLodB;
         }
-        if (!(mStateFlags & 0x20)) {
+        if (!(mStateFlags & FLAG_LODS_SETTLED)) {
             bool settle = true;
-            if ((fade & 1) && mTimer < duration) {
+            if ((fade & LODS_FADE) && mTimer < duration) {
                 settle = false;
-                if (!(mStateFlags & (2 << i)) && (fade & 2)) {
+                if (!(mStateFlags & (FLAG_A_STARTED << i)) && (fade & LODS_SHOW)) {
                     for (int j = 0; j < 4; j++) {
                         if (lods[j] != 0) {
                             CTaskLOD::setLODVisible(lods[j], 1);
@@ -335,7 +335,7 @@ void CfGimmickEne::runPhases() {
                     }
                 }
                 f32 t = mTimer / duration;
-                if (fade & 4) {
+                if (fade & LODS_HIDE) {
                     t = 1.0f - t;
                 }
                 for (int j = 0; j < 4; j++) {
@@ -346,7 +346,7 @@ void CfGimmickEne::runPhases() {
                 }
             }
             if (settle) {
-                if (fade & 2) {
+                if (fade & LODS_SHOW) {
                     for (int j = 0; j < 4; j++) {
                         if (lods[j] != 0) {
                             CTaskLOD::setLODVisible(lods[j], 1);
@@ -354,7 +354,7 @@ void CfGimmickEne::runPhases() {
                             getScnHandle()->enableVolume(lods[j]);
                         }
                     }
-                } else if (fade & 4) {
+                } else if (fade & LODS_HIDE) {
                     for (int j = 0; j < 4; j++) {
                         if (lods[j] != 0) {
                             CTaskLOD::setLODVisible(lods[j], 0);
@@ -363,44 +363,44 @@ void CfGimmickEne::runPhases() {
                         }
                     }
                 }
-                mStateFlags |= 0x20;
+                mStateFlags |= FLAG_LODS_SETTLED;
             }
         }
 
         if (mRateTarget[i] != 0) {
-            if (!(mStateFlags & (2 << i))) {
+            if (!(mStateFlags & (FLAG_A_STARTED << i))) {
                 mRate = gGimmickMoveRateScale;
             }
             f32 t = mTimer / duration;
             gGimmickMoveRateScale = t * (0.1f * mRateTarget[i]) + mRate * (1.0f - t);
         }
 
-        if (!(mStateFlags & (2 << i)) && mLodOp[i] != 0) {
+        if (!(mStateFlags & (FLAG_A_STARTED << i)) && mLodOp[i] != 0) {
             u8 op = mLodOp[i];
             for (int j = 0; j < 4; j++) {
                 u8 lod = lods[j];
-                if (op & 4) {
-                    if (op & 2) {
+                if (op & LOD_JUMP) {
+                    if (op & LOD_PLAY_BACK) {
                         CTaskLOD::setLODFrame(lod, 0.0f);
                     } else {
                         CTaskLOD::setLODLastFrame(lod);
                     }
                     CTaskLOD::setLODPlaying(lod, 0);
-                } else if (op & 1) {
+                } else if (op & LOD_PLAY) {
                     CTaskLOD::setLODReverse(lod, 0);
                     CTaskLOD::setLODPlaying(lod, 1);
-                } else if (op & 2) {
+                } else if (op & LOD_PLAY_BACK) {
                     CTaskLOD::setLODReverse(lod, 1);
                     CTaskLOD::setLODPlaying(lod, 1);
                 }
-                if (op & 8) {
+                if (op & LOD_NO_LOOP) {
                     CTaskLOD::setLODLoop(lod, 0);
                 } else {
                     CTaskLOD::setLODLoop(lod, 1);
                 }
             }
         }
-        mStateFlags |= 2 << i;
+        mStateFlags |= FLAG_A_STARTED << i;
     }
 
     if (done) {
@@ -409,14 +409,14 @@ void CfGimmickEne::runPhases() {
             mMode = MODE_FINISH;
             phase = 0;
         } else {
-            if (testFlag(2)) {
-                mStateFlags |= 8;
+            if (testFlag(FLAG_A_STARTED)) {
+                mStateFlags |= FLAG_A_DONE;
             }
-            if (testFlag(4)) {
-                mStateFlags |= 0x10;
+            if (testFlag(FLAG_B_STARTED)) {
+                mStateFlags |= FLAG_B_DONE;
             }
         }
-        mStateFlags &= ~0x20;
+        mStateFlags &= ~FLAG_LODS_SETTLED;
         if (phase == 2) {
             if (mWeather != 0) {
                 setWeatherArea(1, mWeather - 1);
@@ -439,12 +439,12 @@ void CfGimmickEne::finish() {
     if (mGimId != 0) {
         getGimmickGlobal()->stopGimmick(mGimId);
     }
-    if (mState & 4) {
+    if (mState & ATTR_HP) {
         mMode = MODE_IDLE;
     } else {
         mMode = MODE_WAIT_ARTS;
     }
-    mStateFlags &= ~0x1E;
+    mStateFlags &= ~FLAG_PHASES_ALL;
 }
 
 void CfGimmickEne::idle() {}

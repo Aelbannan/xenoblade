@@ -34,8 +34,8 @@ cf::CfObjectPc::~CfObjectPc() {
 
 // Loads what belongs to the character: resources, arts, attacks and actions. Character 4 takes its TP values from row 4
 // or 12 of the table, as set by getWeaponType. All callers pass 0 or the second argument of setupPcFrame.
-void cf::CfObjectPc::setupFrame(u32 arg) {
-    static_cast<cf::CfResPcImpl*>(this->mRes)->loadPcState(arg);
+void cf::CfObjectPc::setupFrame(u32 keepPartIds) {
+    static_cast<cf::CfResPcImpl*>(this->mRes)->loadPcState(keepPartIds);
     this->learnArtsSlots();
     this->loadAttackSet();
     this->refreshActionTable();
@@ -68,8 +68,8 @@ int cf::CfObjectPc::initialize(CfObjectImpl* impl) {
     this->setVisible(1);
     (*(&static_cast<cf::CfObjectMove&>(*this))).setShadowVisible(1);
     this->setWeaponVisible(1);
-    setActorStatus(0x8000000);
-    setActorStatus(0x10000000);
+    setActorStatus(cf::ACTOR_STATE_NOT_ATTACKED_YET);
+    setActorStatus(cf::ACTOR_STATE_NOT_HIT_YET);
     setColiEnabled(1);
     CColiNode* coli = &mColi;
     coli->setBodyColumn(0, 0.6f, 1.8f);
@@ -89,7 +89,7 @@ void cf::CfObjectPc::release() {
 
 void cf::CfObjectPc::resetState() {
     mShadowMono = 1;
-    setActorStatus(0x00100000);
+    setActorStatus(cf::ACTOR_STATE_FIGHTS);
     mDamageTimer = 0.0f;
 }
 
@@ -142,9 +142,9 @@ int cf::CfObjectPc::learnArtsSlots() {
     return (CtrlObjectParamWork::getCharEntry(mDataIndex))->learnArtsSlots();
 }
 
-void cf::CfObjectPc::applyArtsParam(int param) {
-    if (param == 0) return;
-    (CtrlObjectParamWork::getCharEntry(mDataIndex))->claimArtsSlotRow(param);
+void cf::CfObjectPc::applyArtsParam(int artsId) {
+    if (artsId == 0) return;
+    (CtrlObjectParamWork::getCharEntry(mDataIndex))->claimArtsSlotRow(artsId);
 }
 
 void cf::CfObjectPc::refreshActionTable() {
@@ -189,7 +189,7 @@ void cf::CfObjectPc::onLeaveLeader() { this->refreshActionTable(); }
 
 void cf::CfObjectPc::update() {
     // Status 0x35 is on while the player is idle outside of battle.
-    bool busy = hasActorStatus(0x803) | hasActorStatus(0xE);
+    bool busy = hasActorStatus(cf::ACTOR_STATE_IN_BATTLE) | hasActorStatus(0xE);
     busy |= applyDamageFloor(busy);
     if (!busy) {
         if (cf::CBattleManager::getInstance()->mActorList3.size() == 0 &&
@@ -218,9 +218,9 @@ void cf::CfObjectPc::update() {
 
     updateTick(1, getFrameStep());
 
-    int active = hasActorStatus(1);
+    int active = hasActorStatus(cf::ACTOR_STATE_TALK);
     if (active != 0 && mTarget[0] != NULL) {
-        mTarget[0]->mMoveFlags |= 0x1000;
+        mTarget[0]->mMoveFlags |= cf::CActParamAnimGame::MOVE_SET_DOWN;
     }
 
     if (this == cf::CfGameManager::getPlayer(0)) {
@@ -235,7 +235,7 @@ void cf::CfObjectPc::update() {
             }
         } else {
             if (active != 0 && CUIWindowManager::isBlocking(1) == 0) {
-                setActorStatus(3);
+                setActorStatus(cf::ACTOR_STATE_IDLE);
                 this->setTargetId(0);
                 this->lookAtNode(0, "JUhead");
             }
@@ -309,9 +309,9 @@ void cf::CfObjectPc::gainExpApSp(u32 exp, u32 ap, u32 sp) {
         CMenuLvUp::showLevelUp(mObjectId, this->learnArtsSlots());
         if (!cf::CBattleManager::getInstance()->isChainActive() &&
             cf::CBattleManager::getInstance()->mChainState.mState == cf::CChainState::STATE_IDLE) {
-            if (hasActorStatus(6) ||
-                hasActorStatus(9)) {
-                startAct(0x1B, 0, 6, 1);
+            if (hasActorStatus(cf::ACTOR_STATE_BATTLE) ||
+                hasActorStatus(cf::ACTOR_STATE_ATTACK)) {
+                startAct(cf::ACTION_COMMAND, 0, 6, 1);
             }
         }
     }
@@ -346,7 +346,7 @@ int cf::CfObjectPc::applyDamageFloor(int flag) {
         return 0;
     }
     if (this->mTarget[0] != NULL) {
-        if (this->mTarget[0]->mMoveFlags & 0x100000) {
+        if (this->mTarget[0]->mMoveFlags & cf::CActParamAnimGame::MOVE_FALLING_DEEP) {
             if (!this->hasEffect(0x25)) {
                 this->startEffect(0x25, 0, -1, 0, 0);
             }
@@ -355,7 +355,7 @@ int cf::CfObjectPc::applyDamageFloor(int flag) {
                 this->stopEffect(0x25);
             }
         }
-        if ((this->mTarget[0]->mMoveFlags & 0x100) != 0 &&
+        if ((this->mTarget[0]->mMoveFlags & cf::CActParamAnimGame::MOVE_DAMAGE_FLOOR) != 0 &&
             this->isDead() == 0) {
             if (cf::CBattleManager::getInstance()->mChain.isBattleType()) {
                 return 0;

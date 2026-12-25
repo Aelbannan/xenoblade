@@ -7,8 +7,8 @@
 #include <nw4r/ut/ut_PackedFont.h>
 #include "kyoshin/CUICfManager.hpp"
 
-CMCCylinderGauge::CMCCylinderGauge(nw4r::lyt::ArcResourceAccessor* arg) {
-    mArcResourceAccessor = arg;
+CMCCylinderGauge::CMCCylinderGauge(nw4r::lyt::ArcResourceAccessor* accessor) {
+    mArcResourceAccessor = accessor;
     mLayout = nullptr;
     mAnimIn = nullptr;
     mAnimUp = nullptr;
@@ -99,10 +99,10 @@ void CMCCylinderGauge::startOut() {
     bindOutAnim();
 }
 
-void CMCCylinderGauge::addFillValue(float arg) {
+void CMCCylinderGauge::addFillValue(float amount) {
     f32 value = (s32)ml::MTRand::getInstance()->rand31() % 41;
     value += 30.0f;
-    value += arg;
+    value += amount;
     value *= 0.01f;
     mFill += value;
 }
@@ -120,8 +120,8 @@ u8 CMCCylinderGauge::getLevel() {
     return result;
 }
 
-void CMCCylinderGauge::setLevel(u8 arg) {
-    mLevel = arg;
+void CMCCylinderGauge::setLevel(u8 level) {
+    mLevel = level;
     setLayoutTextBoxNumber(mLayout, "txt_sylinder", mLevel);
 }
 

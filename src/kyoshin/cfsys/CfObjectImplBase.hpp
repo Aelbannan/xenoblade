@@ -36,7 +36,7 @@ public:
     virtual ml::CVec3* getMoveDelta() { return &mObject->mMoveDelta; } // +0x54
     virtual void getRunSpeed() { mObject->getRunSpeed(); } // +0x58
     virtual void getHeight() { mObject->getHeight(); } // +0x5C
-    virtual void setController(CActInput* arg) { mObject->setController(arg); } // +0x60
+    virtual void setController(CActInput* controller) { mObject->setController(controller); } // +0x60
     virtual void getController() { mObject->getController(); } // +0x64
     // name-guess: two sets of overloads, this one and clearObjectFlags. Their members are emitted in the order of
     // declaration, all other virtuals of the class in reverse.
@@ -48,8 +48,8 @@ public:
     virtual void resetStateDriver() = 0; // +0x7C
     virtual void findTarget() = 0; // +0x80
     virtual void syncBattleRoster(u32 id) = 0; // +0x84
-    virtual void dispatchStart(const CBattleStateEntry* param) = 0; // +0x88
-    virtual void dispatchEvent(const CBattleStateEntry* param) = 0; // +0x8C
+    virtual void dispatchStart(const CBattleStateEntry* entry) = 0; // +0x88
+    virtual void dispatchEvent(const CBattleStateEntry* entry) = 0; // +0x8C
     virtual void startStatusEffect(u32 id) = 0; // +0x90
     virtual void stopStatusEffect(u32 id) = 0; // +0x94
     virtual void stopEndedStatusEffect(u32 id) = 0; // +0x98

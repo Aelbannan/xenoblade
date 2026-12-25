@@ -93,7 +93,7 @@ public:
 
 class CSaveLoad : public IWorkEvent {
 public:
-    CSaveLoad(u8 load, u8 arg);
+    CSaveLoad(u8 loadMode, u8 cantCancel);
     virtual ~CSaveLoad();
     virtual bool OnFileEvent(CEventFile* pEventFile);
 

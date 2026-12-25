@@ -132,6 +132,11 @@ namespace cf {
     // Learn state of one art: level byte (non-zero once learned) and a flag
     // byte whose top bits gate the arts-book sources.
     struct CtrlObjectParamArtsState {
+        // name-guess: bits of mFlags, a book was read that lets the art go up to this level.
+        enum UnlockFlag {
+            UNLOCK_LEVEL_10 = 0x40,
+            UNLOCK_LEVEL_7 = 0x80
+        };
         union {
             struct {
                 u8 mLevel;  // +0x00 // name-guess

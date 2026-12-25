@@ -71,7 +71,7 @@ CfObjectMove::CfObjectMove() : mAnimTarget(0) {
     memset(mWeaponMounts, 0, sizeof(mWeaponMounts));
     memset(mWeaponIds, 0, sizeof(mWeaponIds));
     memset(mWeaponModels, 0, sizeof(mWeaponModels));
-    setObjState(3);
+    setObjState(cf::ACTOR_STATE_IDLE);
 }
 } // namespace cf
 
@@ -311,9 +311,9 @@ int cf::CfObjectMove::isNearCamera() {
     if (res != 0) {
         if (isKind(KIND_ENE)) {
             u32 w = this->mColi.mFlags;
-            this->mColi.mFlags = w | 0x1000;
+            this->mColi.mFlags = w | COLI_NODE_IGNORE_NO_QUERY;
             result = this->mColi.hitSphere(res->mTransform.mPrevPos, 1.0f, 0, 0);
-            this->mColi.mFlags &= ~0x1000;
+            this->mColi.mFlags &= ~COLI_NODE_IGNORE_NO_QUERY;
         } else {
             if (isKind(KIND_TBOX)) {
                 ml::CVec3 diff = res->mTransform.mPrevPos - *this->getPosVector();
@@ -337,17 +337,17 @@ int cf::CfObjectMove::isNearCamera() {
 }
 
 
-// Fade mCameraAlpha: to 0 while `arg` says the object blocks the view, to 0.7
-// under bit 0x800000 of mObjectFlags, else back to 1.
-void cf::CfObjectMove::updateCameraAlpha(u32 arg) {
-    if (arg != 0) {
+// Fade mCameraAlpha: to 0 while `blocksView` says the object blocks the view, to 0.7
+// with OBJ_CAMERA_CLOSE, else back to 1.
+void cf::CfObjectMove::updateCameraAlpha(u32 blocksView) {
+    if (blocksView != 0) {
         mCameraAlpha -= 0.1f;
         if (mCameraAlpha < 0.0f) {
             mCameraAlpha = 0.0f;
         }
         return;
     }
-    if ((mObjectFlags & 0x00800000) != 0) {
+    if ((mObjectFlags & cf::CfObject::OBJ_CAMERA_CLOSE) != 0) {
         if (ml::math::abs(mCameraAlpha - 0.7f) <= ml::epsilon) {
             mCameraAlpha = 0.7f;
         }
@@ -433,8 +433,9 @@ void cf::CfObjectMove::updateTransparency() {
     }
     if ((gmGameFlags & (GAME_FLAG_EVENT_STARTED | GAME_FLAG_REALTIME_EVENT)) == 0) {
         u32 flags = this->mKindFlags;
-        if ((flags & 0x2) != 0 || (flags & 0x4) != 0 || (flags & 0x8) != 0 ||
-            (flags & 0x80000000u) != 0 || (flags & 0x100) != 0) {
+        if ((flags & cf::CfObject::KIND_PC) != 0 || (flags & cf::CfObject::KIND_ENE) != 0 ||
+            (flags & cf::CfObject::KIND_NPC) != 0 ||
+            (flags & cf::CfObject::KIND_HUMAN_NPC) != 0 || (flags & cf::CfObject::KIND_TBOX) != 0) {
             int r = 0;
             if (this->mBlocksView != 0 || this->isNearCamera() != 0) {
                 r = 1;
@@ -479,7 +480,7 @@ void cf::CfObjectMove::moveByController() {
     }
     int force = 0;
     cf::CfObjectEne* enemy = getObjectEne(this);
-    if (enemy != 0 && (enemy->mSpawnFlags & 1)) {
+    if (enemy != 0 && (enemy->mSpawnFlags & cf::CfObjectEne::SPAWN_HELD)) {
         force = 1;
     } else if (isKind(KIND_NPC) && mMoveMode == 3) {
         force = 1;
@@ -519,7 +520,7 @@ void cf::CfObjectMove::updatePosition() {
         ml::CVec3 oldPos = anim->mPos;
         if (isKind(KIND_NPC) && mModel->mFlags.test(SCN_MODEL_CULLED) &&
             (gmGameFlags & (GAME_FLAG_EVENT_STARTED | GAME_FLAG_TALK_EVENT)) == 0 &&
-            checkObjState(0x1000) == 0) {
+            checkObjState(cf::ACTOR_STATE_TURNS) == 0) {
             moveByController();
             mTarget[0]->setAnimLastPos(mPos);
         } else if (isVisible() != 0) {
@@ -531,9 +532,9 @@ void cf::CfObjectMove::updatePosition() {
             moveByController();
             mTarget[0]->setAnimLastPos(mPos);
         }
-        if (isFlagSet(0x80000000)) {
+        if (isFlagSet(OBJ_NO_GRAVITY_ONCE)) {
             mTarget[0]->setNoGravity(1);
-            mObjectFlags &= ~0x80000000;
+            mObjectFlags &= ~cf::CfObject::OBJ_NO_GRAVITY_ONCE;
         } else {
             mTarget[0]->setNoGravity(isFlagSet(OBJ_GRAVITY_OFF));
         }
@@ -560,20 +561,21 @@ void cf::CfObjectMove::setupModel() {
         mTarget[0]->initAnimState();
         mTarget[0]->mObj = this;
         u32 flags = mKindFlags;
-        if ((flags & 0x2) != 0) {
+        if ((flags & cf::CfObject::KIND_PC) != 0) {
             if (cf::CfGameManager::getPlayer(0) == this) {
                 mTarget[0]->setPcCollision();
-                mTarget[0]->mClimbFlags |= 0x400;
+                mTarget[0]->mClimbFlags |= cf::CActParamAnimGame::CLIMB_PLAYER;
             } else {
                 mTarget[0]->setPcCollisionRaised();
             }
-            mTarget[0]->mMoveFlags |= 0x4000;
-            mTarget[0]->mMoveFlags = (mTarget[0]->mMoveFlags & 0xFFF5FFFF) | 0x00040000;
-        } else if ((flags & 0x4) != 0) {
+            mTarget[0]->mMoveFlags |= cf::CActParamAnimGame::MOVE_SHADOW_RAY;
+            mTarget[0]->mMoveFlags = (mTarget[0]->mMoveFlags & ~(cf::CActParamAnimGame::MOVE_GROUNDED |
+                cf::CActParamAnimGame::MOVE_LANDED)) | cf::CActParamAnimGame::MOVE_FALLING;
+        } else if ((flags & cf::CfObject::KIND_ENE) != 0) {
             mTarget[0]->setEneCollision();
-        } else if ((flags & 0x8) != 0 || (flags & 0x80000000) != 0) {
+        } else if ((flags & cf::CfObject::KIND_NPC) != 0 || (flags & cf::CfObject::KIND_HUMAN_NPC) != 0) {
             mTarget[0]->setNpcCollision();
-        } else if ((flags & 0x100) != 0) {
+        } else if ((flags & cf::CfObject::KIND_TBOX) != 0) {
             mTarget[0]->setPcCollision();
         }
     }
@@ -713,9 +715,9 @@ namespace cf {
 
 // Replaces the controller, deletes the old one and passes the running speed on to the motion. The nested
 // tests of mController are redundant.
-void cf::CfObjectMove::setController(CActInput* arg) {
+void cf::CfObjectMove::setController(CActInput* controller) {
     if (mController != 0) {
-        if (arg != mController) {
+        if (controller != mController) {
             if (mController != 0) {
                 delete mController;
                 mController = 0;
@@ -724,8 +726,8 @@ void cf::CfObjectMove::setController(CActInput* arg) {
         }
     }
     if (mTarget[0] != 0) {
-        mTarget[0]->setInput(arg);
-        mController = arg;
+        mTarget[0]->setInput(controller);
+        mController = controller;
         float x = *getRunSpeed();
         ::CActParamAnim* c4 = (::CActParamAnim*)mTarget[0];
         c4->mMaxSpeed = x;
@@ -734,7 +736,7 @@ void cf::CfObjectMove::setController(CActInput* arg) {
         ::CActParamAnim* c4b = (::CActParamAnim*)mTarget[0];
         c4b->mRunSpeed = 0.5f * y;
     } else {
-        mController = arg;
+        mController = controller;
     }
 }
 } // namespace cf
@@ -743,29 +745,29 @@ namespace cf {
 
 // Gives the object the controller of a kind: 0 to 3 the player, 4 to 7 the player with a gamepad, 8 an enemy, 9 an NPC,
 // 10 a party member.
-void cf::CfObjectMove::createController(int arg) {
+void cf::CfObjectMove::createController(int kind) {
     // Two conditions: one with `||` changes the code.
-    if (this->mControllerKind == arg) {
+    if (this->mControllerKind == kind) {
         return;
     }
-    if (arg == -1) {
+    if (kind == -1) {
         return;
     }
-    this->mControllerKind = (s16)arg;
+    this->mControllerKind = (s16)kind;
     cf::CtrlBase* obj = 0;
     u32 heap = CfRes::getHeapHandle();
-    if (arg == 8) {
+    if (kind == 8) {
         obj = new (CfRes::getAllocHandle()) cf::CtrlEnemy(this);
-    } else if (arg == 9) {
+    } else if (kind == 9) {
         obj = new (CfRes::getAllocHandle()) cf::CtrlNpc(this);
-    } else if (arg == 10) {
+    } else if (kind == 10) {
         obj = new (CfRes::getHeapHandle()) cf::CtrlPc(this, 0);
     } else {
         float f = this->getRotY();
-        if (0 <= arg && arg <= 3) {
-            obj = new (heap) cf::CtrlRemote(this, arg);
-        } else if (4 <= arg && arg <= 7) {
-            obj = new (heap) cf::CtrlPad(this, arg);
+        if (0 <= kind && kind <= 3) {
+            obj = new (heap) cf::CtrlRemote(this, kind);
+        } else if (4 <= kind && kind <= 7) {
+            obj = new (heap) cf::CtrlPad(this, kind);
         }
         if (this->mController != 0) {
             this->mController->mMoveAngle = f;
@@ -778,20 +780,20 @@ void cf::CfObjectMove::createController(int arg) {
 namespace cf {
 
 // How an NPC moves.
-void cf::CfObjectMove::setMoveMode(int arg) {
+void cf::CfObjectMove::setMoveMode(int mode) {
     cf::CtrlNpc* target = static_cast<cf::CtrlNpc*>(this->mController);
     if (target != 0) {
         this->mPrevMoveMode = (u8)target->mMoveMode;
-        this->mMoveMode = (u8)arg;
-        if (arg == 1) {
+        this->mMoveMode = (u8)mode;
+        if (mode == 1) {
             target->setMoveMode(1);
-        } else if (arg == 2) {
+        } else if (mode == 2) {
             target->setMoveMode(2);
-        } else if (arg == 3) {
+        } else if (mode == 3) {
             target->setMoveMode(3);
-        } else if (arg == 5) {
+        } else if (mode == 5) {
             target->setMoveMode(5);
-        } else if (arg == 4) {
+        } else if (mode == 4) {
             target->setMoveMode(4);
         } else {
             target->setMoveMode(0);
@@ -877,8 +879,8 @@ void cf::CfObjectMove::setPosOnGround(const ml::CVec3* vec, float amount) {
             isKind(KIND_NPC) &&
             amount > 4.0f && gmMapId == 4u &&
             gmAreaId == 1u) {
-            ml::CVec3 arg = *vec + ml::CVec3(0.0f, 2.4f, 0.0f);
-            CfObject::setPosOnGround(&arg, amount);
+            ml::CVec3 start = *vec + ml::CVec3(0.0f, 2.4f, 0.0f);
+            CfObject::setPosOnGround(&start, amount);
         } else {
             CfObject::setPosOnGround(vec, amount);
         }
@@ -903,8 +905,8 @@ void cf::CfObjectMove::warpToGround(const ml::CVec3* vec, float amount) {
             isKind(KIND_NPC) &&
             amount > 4.0f && gmMapId == 4u &&
             gmAreaId == 1u) {
-            ml::CVec3 arg = *vec + ml::CVec3(0.0f, 2.4f, 0.0f);
-            CfObject::setPosOnGround(&arg, amount);
+            ml::CVec3 start = *vec + ml::CVec3(0.0f, 2.4f, 0.0f);
+            CfObject::setPosOnGround(&start, amount);
         } else {
             CfObject::setPosOnGround(vec, amount);
         }
@@ -1195,10 +1197,10 @@ void cf::CfObjectMove::initWalk(const ml::CVec3* vec) {
 
 namespace cf {
 
-void cf::CfObjectMove::loopMotion(int arg) {
+void cf::CfObjectMove::loopMotion(int motionId) {
     cf::CtrlNpc* target = static_cast<cf::CtrlNpc*>(this->mController);
     if (target != 0) {
-        target->loopMotion(arg);
+        target->loopMotion(motionId);
     }
 }
 } // namespace cf
@@ -1268,12 +1270,12 @@ void cf::CfObjectMove::startEffect(int a, CfObjectModel* b, int c, u16 d, u8 e) 
 namespace cf {
 
 // Slots 0x208/0x20C/0x214. getCharEffect is called twice in all of these functions.
-void cf::CfObjectMove::killEffect(u32 arg) {
+void cf::CfObjectMove::killEffect(u32 slot) {
     cf::CfObjectImplMove* sub = static_cast<cf::CfObjectImplMove*>(mImpl);
     if (sub != 0) {
         if (sub->getCharEffect() != 0) {
             cf::CCharEffect* r = static_cast<cf::CfObjectImplMove*>(mImpl)->getCharEffect();
-            r->setSlotBit(arg);
+            r->setSlotBit(slot);
         }
     }
 }
@@ -1281,12 +1283,12 @@ void cf::CfObjectMove::killEffect(u32 arg) {
 
 namespace cf {
 
-void cf::CfObjectMove::stopEffect(u32 arg) {
+void cf::CfObjectMove::stopEffect(u32 slot) {
     cf::CfObjectImplMove* sub = static_cast<cf::CfObjectImplMove*>(mImpl);
     if (sub != 0) {
         if (sub->getCharEffect() != 0) {
             cf::CCharEffect* r = static_cast<cf::CfObjectImplMove*>(mImpl)->getCharEffect();
-            r->moveBit(arg);
+            r->moveBit(slot);
         }
     }
 }
@@ -1315,12 +1317,12 @@ void cf::CfObjectMove::killAllEffects() {
 
 namespace cf {
 
-int cf::CfObjectMove::hasEffect(u32 arg) {
+int cf::CfObjectMove::hasEffect(u32 slot) {
     cf::CfObjectImplMove* sub = static_cast<cf::CfObjectImplMove*>(mImpl);
     if (sub != 0) {
         if (sub->getCharEffect() != 0) {
             cf::CCharEffect* r = static_cast<cf::CfObjectImplMove*>(mImpl)->getCharEffect();
-            return r->isSlotOccupied(arg);
+            return r->isSlotOccupied(slot);
         }
     }
     return 0;
@@ -1329,12 +1331,12 @@ int cf::CfObjectMove::hasEffect(u32 arg) {
 
 namespace cf {
 
-void cf::CfObjectMove::setEffectsVisible(u32 arg) {
+void cf::CfObjectMove::setEffectsVisible(u32 visible) {
     cf::CfObjectImplMove* sub = static_cast<cf::CfObjectImplMove*>(mImpl);
     if (sub != 0) {
         if (sub->getCharEffect() != 0) {
             cf::CCharEffect* r = static_cast<cf::CfObjectImplMove*>(mImpl)->getCharEffect();
-            r->setVisible(arg);
+            r->setVisible(visible);
         }
     }
 }
@@ -1368,10 +1370,10 @@ namespace cf {
 
 
 // The CfGameManager loader result, or 0.
-cf::CfObjectEff* cf::CfObjectMove::createEffect(u32 param) {
+cf::CfObjectEff* cf::CfObjectMove::createEffect(u32 effectId) {
     bool cond = (this->mEffectResEntry != 0 && this->mEffectResToken != 0);
     if (cond) {
-        return cf::CfGameManager::createEffectFromRes(param, this->mEffectResEntry, this->mEffectResToken);
+        return cf::CfGameManager::createEffectFromRes(effectId, this->mEffectResEntry, this->mEffectResToken);
     }
     return 0;
 }
@@ -1574,10 +1576,10 @@ int cf::CfObjectMove::loadModel(u32 id) {
 
 namespace cf {
 
-int cf::CfObjectMove::loadMotion(u32 arg) {
+int cf::CfObjectMove::loadMotion(u32 motionId) {
     releaseMotion();
     mMotionData = 0;
-    return mRes->requestMotion(arg);
+    return mRes->requestMotion(motionId);
 }
 } // namespace cf
 

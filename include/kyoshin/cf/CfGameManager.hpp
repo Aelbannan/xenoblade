@@ -207,7 +207,7 @@ public:
     void trackPlayerMove();
     static void refreshCameraIfCurrentView();
     static void resetCameraIfCurrentView();
-    static u32 pushSceneCommand(u8 command, u32 arg, u32 data, u32* args, int count);
+    static u32 pushSceneCommand(u8 command, u32 option, u32 data, u32* args, int count);
     static bool cancelSceneCommand(u32 command);
     static bool hasSceneCommand(u32 command);
     static void stubEmptyC(int flag);

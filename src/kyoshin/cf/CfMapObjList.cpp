@@ -89,37 +89,38 @@ void cf::CfMapObjList::spawnRow(int row) {
     u8 disp = getBdatStringColumnValue(bdat, "disp", row).b;
     cf::CfObject* obj = mObjects[row];
     if (disp != 0) {
-        obj->mLoadFlags |= 0x10000000;
+        obj->mLoadFlags |= cf::CfObject::LOAD_HIDE_CULLED;
     } else {
-        obj->mLoadFlags &= ~0x10000000;
+        obj->mLoadFlags &= ~cf::CfObject::LOAD_HIDE_CULLED;
     }
 }
 
-// Whether the object of `row` is there at this point of the game: the progress of the quest c1, if there is one, must
-// be in c2..c3, and the story progress in c4..c5 or c6..c7. An upper limit of 0 switches a range off.
-int cf::CfMapObjList::checkAvail(s32 row, const char* c1, const char* c2,
-                  const char* c3, const char* c4, const char* c5,
-                  const char* c6, const char* c7) {
+// Whether the object of `row` is there at this point of the game: the progress of the quest in questCol, if there is
+// one, must be in its range, and the story progress in one of the two story ranges. An upper limit of 0 switches a
+// story range off.
+int cf::CfMapObjList::checkAvail(s32 row, const char* questCol, const char* questMinCol,
+                  const char* questMaxCol, const char* storyMin1Col, const char* storyMax1Col,
+                  const char* storyMin2Col, const char* storyMax2Col) {
     u16 cur;
     BdatHeader* bdat = ::cf::CfBdat::spCurMapObjListFileData;
-    BdatValue v1 = getBdatStringColumnValue(bdat, c1, row);
-    if (v1.h != 0) {
-        cur = cf::CfGameManager::getQuestProgress(v1.h);
-        BdatValue v2 = getBdatStringColumnValue(bdat, c2, row);
-        BdatValue v3 = getBdatStringColumnValue(bdat, c3, row);
-        u32 lo = v2.b;
-        u32 hi = v3.b;
+    BdatValue quest = getBdatStringColumnValue(bdat, questCol, row);
+    if (quest.h != 0) {
+        cur = cf::CfGameManager::getQuestProgress(quest.h);
+        BdatValue questMin = getBdatStringColumnValue(bdat, questMinCol, row);
+        BdatValue questMax = getBdatStringColumnValue(bdat, questMaxCol, row);
+        u32 lo = questMin.b;
+        u32 hi = questMax.b;
         if (cur < lo || cur > hi) {
             return 0;
         }
     }
     cur = cf::CfGameManager::getStoryProgress();
-    BdatValue v4 = getBdatStringColumnValue(bdat, c4, row);
-    BdatValue v5 = getBdatStringColumnValue(bdat, c5, row);
-    BdatValue v6 = getBdatStringColumnValue(bdat, c6, row);
-    BdatValue v7 = getBdatStringColumnValue(bdat, c7, row);
-    if ((cur >= v4.h && cur <= v5.h && v5.h != 0) ||
-        (cur >= v6.h && cur <= v7.h && v7.h != 0)) {
+    BdatValue storyMin1 = getBdatStringColumnValue(bdat, storyMin1Col, row);
+    BdatValue storyMax1 = getBdatStringColumnValue(bdat, storyMax1Col, row);
+    BdatValue storyMin2 = getBdatStringColumnValue(bdat, storyMin2Col, row);
+    BdatValue storyMax2 = getBdatStringColumnValue(bdat, storyMax2Col, row);
+    if ((cur >= storyMin1.h && cur <= storyMax1.h && storyMax1.h != 0) ||
+        (cur >= storyMin2.h && cur <= storyMax2.h && storyMax2.h != 0)) {
         return 1;
     }
     return 0;
@@ -157,7 +158,7 @@ void cf::CfMapObjList::notifyAll(int enable) {
             }
             int armed = 0;
             u32 loadFlags = object->mLoadFlags;
-            if ((loadFlags & 0x10000000) != 0 && enable != 0) {
+            if ((loadFlags & cf::CfObject::LOAD_HIDE_CULLED) != 0 && enable != 0) {
                 armed = 1;
             }
             model->setHideWhenCulled(armed);

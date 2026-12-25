@@ -62,8 +62,8 @@ public:
 
 // A cell of the grid.
 struct CEquipItemData {
-    CEquipItemData(s16 a0 = -1, u8 a2 = 0, u8 a3 = 0, u8 a4 = 0, u8 a5 = 0, u8 a6 = 0, u8 a7 = 0)
-        : id(a0), mOwnerPc(a2), mEquipped(a3), mGemSlot(a4), mKeep(a5), mEquipable(a6), mOverLimit(a7) {}
+    CEquipItemData(s16 entryId = -1, u8 ownerPc = 0, u8 equipped = 0, u8 gemSlot = 0, u8 keep = 0, u8 equipable = 0, u8 overLimit = 0)
+        : id(entryId), mOwnerPc(ownerPc), mEquipped(equipped), mGemSlot(gemSlot), mKeep(keep), mEquipable(equipable), mOverLimit(overLimit) {}
     CEquipItemData(const CEquipItemData& other)
         : id(other.id), mOwnerPc(other.mOwnerPc), mEquipped(other.mEquipped), mGemSlot(other.mGemSlot), mKeep(other.mKeep),
           mEquipable(other.mEquipable), mOverLimit(other.mOverLimit) {}
@@ -182,7 +182,7 @@ public:
     void eibSysWin1Done();
     void closeEIBSortMenu();
     void bindEIBCellTexture(u16 kind, CItemData* itemPtr,
-                                                   u8 i, u32 b7);
+                                                   u8 i, u32 useFixedPicture);
     void refreshEIBCellText(s8 v,
                                                    CItemData* item, u8 i);
     void bindEIBCellIcon(u16 kind, CItemData* item, u8 i);

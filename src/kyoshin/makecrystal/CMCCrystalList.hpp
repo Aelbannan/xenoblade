@@ -36,7 +36,7 @@ public:
     void crystalListPlayDrop();
     void crystalListClose();
     void crystalListSetSlot(u32 idx, u32 id, u16 countArg); // name-guess: shows one skill
-    void crystalListClearSlots(u32 arg);
+    void crystalListClearSlots(u32 keepRows);
     nw4r::math::VEC3 crystalListAlignSlot(u8 idx);
     void crystalListUpdateSlot(u32 idx, u32 val, u8 kind);
     void crystalListRewindDrop();

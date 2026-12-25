@@ -1269,7 +1269,7 @@ int CheckViewAngle60(const ml::CVec3& eye, const ml::CVec3& target, const ml::CV
 
 // The affinity of two characters is the flag of the row of JNL_PClinelist with both of them. The
 // face numbers in it are 111 above the ids of the characters.
-u16 LookupRelateValue(int pc1, int pc2) {
+u16 LookupRelateValue(int pcId1, int pcId2) {
     int face = 0;
     if (getGameFlag(FLAG_SCENARIO) >= BdatGetU16ByTableKey("JNL_PCrelatelist", "flg_s1", 5)) face = 1;
 
@@ -1278,11 +1278,11 @@ u16 LookupRelateValue(int pc1, int pc2) {
     BdatHeader* lines = CBdat::getFP("JNL_PClinelist");
     s16 result = -1;
     for (u8 i = 1; i <= 0x15; i++) {
-        u16 id1 = BdatGetU16Direct(lines, columns1[face], i);
-        u16 id2 = BdatGetU16Direct(lines, columns2[face], i);
-        id1 += -0x6F;
-        id2 += -0x6F;
-        if ((id1 == pc1 && id2 == pc2) || (id1 == pc2 && id2 == pc1)) {
+        u16 rowPcId1 = BdatGetU16Direct(lines, columns1[face], i);
+        u16 rowPcId2 = BdatGetU16Direct(lines, columns2[face], i);
+        rowPcId1 += -0x6F;
+        rowPcId2 += -0x6F;
+        if ((rowPcId1 == pcId1 && rowPcId2 == pcId2) || (rowPcId1 == pcId2 && rowPcId2 == pcId1)) {
             result = getGameFlag(i + FLAG_PC_RELATE);
             break;
         }
@@ -1291,7 +1291,7 @@ u16 LookupRelateValue(int pc1, int pc2) {
     return result;
 }
 
-void AdjustRelateValue(int pc1, int pc2, s8 delta) {
+void AdjustRelateValue(int pcId1, int pcId2, s8 delta) {
     int face = 0;
     if (getGameFlag(FLAG_SCENARIO) >= BdatGetU16ByTableKey("JNL_PCrelatelist", "flg_s1", 5)) face = 1;
 
@@ -1299,11 +1299,11 @@ void AdjustRelateValue(int pc1, int pc2, s8 delta) {
     const char* columns2[2] = { "face_n02", "face_m02" };
     BdatHeader* lines = CBdat::getFP("JNL_PClinelist");
     for (u8 i = 1; i <= 0x15; i++) {
-        u16 id1 = BdatGetU16Direct(lines, columns1[face], i);
-        u16 id2 = BdatGetU16Direct(lines, columns2[face], i);
-        id1 += -0x6F;
-        id2 += -0x6F;
-        if ((id1 == pc1 && id2 == pc2) || (id1 == pc2 && id2 == pc1)) {
+        u16 rowPcId1 = BdatGetU16Direct(lines, columns1[face], i);
+        u16 rowPcId2 = BdatGetU16Direct(lines, columns2[face], i);
+        rowPcId1 += -0x6F;
+        rowPcId2 += -0x6F;
+        if ((rowPcId1 == pcId1 && rowPcId2 == pcId2) || (rowPcId1 == pcId2 && rowPcId2 == pcId1)) {
             s16 v = getGameFlag(i + FLAG_PC_RELATE);
             v += delta;
             if (v < 0) v = 0;
@@ -1322,12 +1322,12 @@ void FetchRelatePair(u8* out1, u8* out2, int idx) {
     const char* columns1[2] = { "face_n01", "face_m01" };
     const char* columns2[2] = { "face_n02", "face_m02" };
     BdatHeader* lines = CBdat::getFP("JNL_PClinelist");
-    u8 id1 = BdatGetU16Direct(lines, columns1[face], row);
-    u8 id2 = BdatGetU16Direct(lines, columns2[face], row);
-    id1 += -0x6F;
-    id2 += -0x6F;
-    *out1 = id1;
-    *out2 = id2;
+    u8 pcId1 = BdatGetU16Direct(lines, columns1[face], row);
+    u8 pcId2 = BdatGetU16Direct(lines, columns2[face], row);
+    pcId1 += -0x6F;
+    pcId2 += -0x6F;
+    *out1 = pcId1;
+    *out2 = pcId2;
 }
 
 // The cells of one minimap sheet.

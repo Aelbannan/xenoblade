@@ -6,6 +6,7 @@
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/voice/CCharVoiceMan.hpp"
+#include "kyoshin/cf/CtrlObjectParam.hpp" // CharaId
 
 
 namespace cf {
@@ -79,25 +80,25 @@ void CVS_THREAD_TENSION_UP::selectAndPlay() {
     if (handle != NULL) {
         int voiceId;
         switch (getVoiceMemberId(this->voiceHandle)) {
-        case 1:
+        case cf::CHARA_SHULK:
             voiceId = (this->reversedFlag != 0) ? 0x5DF : 0x5E6;
             break;
-        case 2:
+        case cf::CHARA_REYN:
             voiceId = (this->reversedFlag != 0) ? 0x5E0 : 0x5E7;
             break;
-        case 3:
+        case cf::CHARA_FIORA:
             voiceId = (this->reversedFlag != 0) ? 0x5E1 : 0x5E8;
             break;
-        case 4:
+        case cf::CHARA_DUNBAN:
             voiceId = (this->reversedFlag != 0) ? 0x5E2 : 0x5E9;
             break;
-        case 5:
+        case cf::CHARA_SHARLA:
             voiceId = (this->reversedFlag != 0) ? 0x5E3 : 0x5EA;
             break;
-        case 6:
+        case cf::CHARA_RIKI:
             voiceId = (this->reversedFlag != 0) ? 0x5E4 : 0x5EB;
             break;
-        case 7:
+        case cf::CHARA_MELIA:
             voiceId = (this->reversedFlag != 0) ? 0x5E5 : 0x5EC;
             break;
         default:

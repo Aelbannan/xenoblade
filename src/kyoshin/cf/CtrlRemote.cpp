@@ -63,7 +63,7 @@ void setPadConfigEntry(int index, u32 value) {
     sPadMasks[index] = value;
 }
 
-cf::CtrlRemote::CtrlRemote(CfObjectMove* owner, int arg) : CtrlPc(owner, arg) {
+cf::CtrlRemote::CtrlRemote(CfObjectMove* owner, int padIndex) : CtrlPc(owner, padIndex) {
     mMoveAngleLogPos = 0;
     mField260 = 0;
     for (int i = 0; i < 32; i++) {
@@ -139,7 +139,7 @@ void cf::CtrlRemote::updateInput()
     }
 
     // Remember the move angle.
-    if ((mInputFlags & 0x200) == 0) {
+    if ((mInputFlags & INPUT_STICK) == 0) {
         u32 i = mMoveAngleLogPos;
         mMoveAngleLogPos = i + 1;
         mMoveAngleLog[i] = 100.0f;
@@ -158,19 +158,19 @@ void cf::CtrlRemote::updateInput()
 void cf::CtrlRemote::decideAction()
 {
     cf::CfGameManager::getInstance();
-    cf::CfCam* gm8 = cf::CfGameManager::getCamera();
+    cf::CfCam* camera = cf::CfGameManager::getCamera();
     cf::CfObjectMove* actionSrc = (cf::CfObjectMove*)findObjectById(CfObjectSelectorData::getInstance()->mPrimary.mResult);
     u32 vf14res = player()->mImpl->hasAnyFlags(0x800);
     int inBattle = cf::CBattleManager::getInstance()->mChain.isBattleType();
     int timerNZ = cf::CBattleManager::getInstance()->mChainState.isRunning();
-    int probe1a = player()->hasActorStatus(0x1a);
+    int probe1a = player()->hasActorStatus(cf::ACTOR_STATE_BLOWN_AWAY);
 
     {
         cf::CActParamAnimGame* sub3f60 = player()->mTarget[0];
         if (sub3f60 != NULL) {
             if (probe1a != 0) {
-                if (!sub3f60->mMoveFlags.test(0x10)) {
-                    sub3f60->mMoveFlags.set(0x10);
+                if (!sub3f60->mMoveFlags.test(cf::CActParamAnimGame::MOVE_FIXED_LEVEL)) {
+                    sub3f60->mMoveFlags.set(cf::CActParamAnimGame::MOVE_FIXED_LEVEL);
                     ml::CVec3* pos = player()->getPosVector();
                     player()->mTarget[0]->mFixedLevelY = pos->y;
                 }
@@ -196,11 +196,11 @@ void cf::CtrlRemote::decideAction()
     }
 
     // The player can't steer.
-    if (player()->hasActorStatus(1) != 0 ||
+    if (player()->hasActorStatus(cf::ACTOR_STATE_TALK) != 0 ||
         player()->hasActorStatus(2) != 0 ||
-        player()->hasActorStatus(8) != 0 ||
-        player()->hasActorStatus(0x1000) != 0 ||
-        player()->hasActorStatus(0x4000) != 0 ||
+        player()->hasActorStatus(cf::ACTOR_STATE_BATTLE_END) != 0 ||
+        player()->hasActorStatus(cf::ACTOR_STATE_TURNS) != 0 ||
+        player()->hasActorStatus(cf::ACTOR_STATE_HELD) != 0 ||
         player()->isStatusActive(cf::BATTLE_STATUS_FAINT) != 0 ||
         player()->isStatusActive(cf::BATTLE_STATUS_SLEEP) != 0 ||
         player()->isStatusActive(0xa) != 0 ||
@@ -219,7 +219,7 @@ void cf::CtrlRemote::decideAction()
             if (player()->isStatusActive(cf::BATTLE_STATUS_SWAY) == 0) {
                 mMoveRate = 0.0f;
             }
-            if (player()->hasActorStatus(8) != 0 ||
+            if (player()->hasActorStatus(cf::ACTOR_STATE_BATTLE_END) != 0 ||
                 player()->isStatusActive(cf::BATTLE_STATUS_FAINT) != 0 ||
                 cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT) != 0) {
                 mStickAngle = 0.0f;
@@ -235,9 +235,9 @@ void cf::CtrlRemote::decideAction()
         }
     } else {
         if (vf14res != 0 && player()->checkObjFlags(4) == 0) {
-            if (player()->hasActorStatus(3) != 0 ||
-                player()->hasActorStatus(6) != 0 ||
-                player()->hasActorStatus(0x801) != 0) {
+            if (player()->hasActorStatus(cf::ACTOR_STATE_IDLE) != 0 ||
+                player()->hasActorStatus(cf::ACTOR_STATE_BATTLE) != 0 ||
+                player()->hasActorStatus(cf::ACTOR_STATE_ANY_ACTION) != 0) {
                 player()->mImpl->setObjectFlags(0x800, 0);
             }
         }
@@ -248,11 +248,11 @@ void cf::CtrlRemote::decideAction()
             ml::math::abs(getActivePad()->mRStickX) > 10 ||
             ml::math::abs(getActivePad()->mRStickY) > 10 ||
             isPressed(getPadConfigEntry(2))) {
-            mInputFlags.set(0x200);
+            mInputFlags.set(INPUT_STICK);
         }
 
         // In battle within 15 metres of the target: face it.
-        if (player()->hasActorStatus(0x803) != 0) {
+        if (player()->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE) != 0) {
             if (actionSrc != 0 &&
                 (actionSrc->getPos() - player()->getPos()).lenSq() < 225.0f) {
                 if (player()->mImpl->hasAnyFlags(0x1000) == 0) {
@@ -270,18 +270,18 @@ void cf::CtrlRemote::decideAction()
         }
 
         // Direction bits relative to the target.
-        if (player()->hasActorStatus(0xa) == 0) {
+        if (player()->hasActorStatus(cf::ACTOR_STATE_ARTS) == 0) {
             if (actionSrc == 0 || player()->mImpl->hasAnyFlags(0x1000) == 0) {
-                if (mInputFlags.test(0x200)) {
-                    mInputFlags.set(0x2000);
+                if (mInputFlags.test(INPUT_STICK)) {
+                    mInputFlags.set(INPUT_FORWARD);
                 }
             } else {
                 const ml::CVec3* pSelf = player()->getPosVector();
                 const ml::CVec3* pSrc = actionSrc->getPosVector();
                 ml::CVec3 d = *pSrc - *pSelf;
-                if (mInputFlags.test(0x200)) {
+                if (mInputFlags.test(INPUT_STICK)) {
                     f32 camYaw = -mMoveAngle;
-                    f32 opposite = ml::pi + gm8->getDir()->y;
+                    f32 opposite = ml::pi + camera->getDir()->y;
                     camYaw = opposite + camYaw;
                     f32 delta = camYaw - ml::math::atan2Rad(d.x, d.z);
                     while (ml::pi <= delta) {
@@ -291,10 +291,10 @@ void cf::CtrlRemote::decideAction()
                         delta += ml::tau;
                     }
                     f32 ang = delta * ml::rad2deg;
-                    mInputFlags.set(0x800, ang > 35.0f && ang < 140.0f);
-                    mInputFlags.set(0x400, ang < -35.0f && ang > -140.0f);
-                    mInputFlags.set(0x2000, ang >= -35.0f && ang <= 35.0f);
-                    mInputFlags.set(0x1000, ang >= 140.0f || ang <= -140.0f);
+                    mInputFlags.set(INPUT_LEFT, ang > 35.0f && ang < 140.0f);
+                    mInputFlags.set(INPUT_RIGHT, ang < -35.0f && ang > -140.0f);
+                    mInputFlags.set(INPUT_FORWARD, ang >= -35.0f && ang <= 35.0f);
+                    mInputFlags.set(INPUT_BACK, ang >= 140.0f || ang <= -140.0f);
                 }
                 mFaceAngle = ml::math::atan2Rad(d.x, d.z);
             }
@@ -303,11 +303,11 @@ void cf::CtrlRemote::decideAction()
         f32 stickX = getStickX();
         f32 stickY = getStickY();
 
-        if (player()->hasActorStatus(0x1c) == 0 &&
-            player()->hasActorStatus(0x1d) == 0 &&
-            player()->hasActorStatus(0x12) == 0 &&
-            player()->hasActorStatus(0x13) == 0 &&
-            player()->hasActorStatus(0x805) == 0) {
+        if (player()->hasActorStatus(cf::ACTOR_STATE_DEFEATED) == 0 &&
+            player()->hasActorStatus(cf::ACTOR_STATE_REVIVE) == 0 &&
+            player()->hasActorStatus(cf::ACTOR_STATE_FLINCH) == 0 &&
+            player()->hasActorStatus(cf::ACTOR_STATE_GUARD) == 0 &&
+            player()->hasActorStatus(cf::ACTOR_STATE_ANY_DOWN) == 0) {
             if (stickX != 0.0f || stickY != 0.0f) {
                 mMoveAngle = ml::math::atan2Rad(stickX, stickY);
             }
@@ -323,11 +323,11 @@ void cf::CtrlRemote::decideAction()
 
         if (player()->isStatusActive(cf::BATTLE_STATUS_NO_MOVE) != 0 ||
             player()->isStatusActive(cf::BATTLE_STATUS_BIND) != 0 ||
-            player()->hasActorStatus(0x4000) != 0) {
+            player()->hasActorStatus(cf::ACTOR_STATE_HELD) != 0) {
             mMoveRate = 0.0f;
             if (player()->mImpl->hasAnyFlags(0x1000) == 0) {
                 if (player()->getAnimTarget() != NULL) {
-                    if ((player()->getAnimTarget()->mClimbFlags & 1) == 0) {
+                    if ((player()->getAnimTarget()->mClimbFlags & cf::CActParamAnimGame::CLIMB_ACTIVE) == 0) {
                         player()->setRotY(mMoveAngle);
                     }
                 } else {
@@ -336,8 +336,8 @@ void cf::CtrlRemote::decideAction()
             }
         }
 
-        if (player()->hasActorStatus(0x803) != 0) {
-            if (player()->hasActorStatus(0x19) == 0 &&
+        if (player()->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE) != 0) {
+            if (player()->hasActorStatus(cf::ACTOR_STATE_KNOCK_BACK) == 0 &&
                 probe1a == 0) {
                 mMoveRate = getInputRate() * 0.81f;
             }
@@ -346,10 +346,10 @@ void cf::CtrlRemote::decideAction()
         mMoveRate = getInputRate() * player()->getSpeedRate();
     }
 
-    if ((player()->hasActorStatus(3) != 0 ||
-         player()->hasActorStatus(6) != 0 ||
-         player()->hasActorStatus(9) != 0 ||
-         player()->hasActorStatus(0x806) != 0) &&
+    if ((player()->hasActorStatus(cf::ACTOR_STATE_IDLE) != 0 ||
+         player()->hasActorStatus(cf::ACTOR_STATE_BATTLE) != 0 ||
+         player()->hasActorStatus(cf::ACTOR_STATE_ATTACK) != 0 ||
+         player()->hasActorStatus(cf::ACTOR_STATE_ANY_CAST) != 0) &&
         player()->checkObjFlags(4) != 0) {
         cf::CfObjectActor* other = getObjectActor(findObjectById((s32)player()->getTargetId()));
         if (other != 0) {
@@ -365,7 +365,7 @@ void cf::CtrlRemote::decideAction()
     }
 
     if (cf::CBattleManager::getInstance()->mChain.HasMemberEntry(mPlayer) != 0 &&
-        player()->hasActorStatus(0x801) != 0) {
+        player()->hasActorStatus(cf::ACTOR_STATE_ANY_ACTION) != 0) {
         cf::CActorMove* stats = player()->getMove();
         cf::CfObjectActor* t = getObjectActor(findObjectById((s32)stats->mTargetId));
         if (t != 0 && player() != t) {
@@ -391,7 +391,7 @@ void cf::CtrlRemote::pollPadLatchBit()
         player()->isStatusActive(cf::BATTLE_STATUS_BIND) != 0) {
         flag = false;
     }
-    if (player()->hasActorStatus(1) != 0 ||
+    if (player()->hasActorStatus(cf::ACTOR_STATE_TALK) != 0 ||
         player()->hasActorStatus(2) != 0) {
         flag = false;
     }
@@ -404,181 +404,181 @@ void cf::CtrlRemote::pollPadLatchBit()
     if (player()->mImpl->hasAnyFlags(0x400) != 0) {
         flag = false;
     }
-    if (player()->hasActorStatus(3) == 0 &&
-        player()->hasActorStatus(4) == 0) {
+    if (player()->hasActorStatus(cf::ACTOR_STATE_IDLE) == 0 &&
+        player()->hasActorStatus(cf::ACTOR_STATE_JUMP) == 0) {
         flag = false;
     }
     if (CfObjectSelectorData::getInstance()->mPrimary.mResult != 0) {
         flag = false;
     }
     if (flag) {
-        u32 mask = getPadConfigEntry(2);
-        u32 mf4 = getActivePad()->mPressedButtonFlags;
-        if ((mf4 & mask) != 0) {
+        u32 jumpButton = getPadConfigEntry(2);
+        u32 pressed = getActivePad()->mPressedButtonFlags;
+        if ((pressed & jumpButton) != 0) {
             if (cf::CfGameManager::isClassicController(-1) != 0 &&
                 (getActivePad()->mHeldButtonFlags & PAD_INPUT_FLAG_CLASSIC_L)) {
                 return;
             }
-            u32 mask2 = getPadConfigEntry(2);
-            u32 mf4b = getActivePad()->mPressedButtonFlags;
-            if ((mf4b & mask2) != 0) {
-                mInputFlags |= 1;
+            u32 jumpButton = getPadConfigEntry(2);
+            u32 pressed = getActivePad()->mPressedButtonFlags;
+            if ((pressed & jumpButton) != 0) {
+                mInputFlags |= INPUT_JUMP;
             } else {
-                mInputFlags &= ~1;
+                mInputFlags &= ~INPUT_JUMP;
             }
         }
     }
 }
 
-// Camera: holding or tapping the camera button switches between following the target (camera
-// flag 0x10) and looking ahead (0x100).
+// Camera: holding or tapping the camera button switches between following the target (CAM_AIM)
+// and looking ahead (CAM_KEEP_DIRECTION).
 void cf::CtrlRemote::updateAim()
 {
     cf::CfGameManager::getInstance();
-    cf::CfCam* gm8 = cf::CfGameManager::getCamera();
-    cf::CfObjectMove* actionSrc =
+    cf::CfCam* camera = cf::CfGameManager::getCamera();
+    cf::CfObjectMove* target =
         (cf::CfObjectMove*)findObjectById(CfObjectSelectorData::getInstance()->mPrimary.mResult);
 
-    if (player()->hasActorStatus(1) != 0 ||
+    if (player()->hasActorStatus(cf::ACTOR_STATE_TALK) != 0 ||
         player()->hasActorStatus(2) != 0) {
         return;
     }
-    int flagA = 0;
-    int flagB = 0;
+    int lookAtTarget = 0;
+    int lookFree = 0;
 
-    u32 mask = getPadConfigEntry(16);
-    CPad* sub = getPad();
-    player()->mImpl->setObjectFlags(0x400, (sub->mHeldButtonFlags & mask) != 0);
+    u32 turnButton = getPadConfigEntry(16);
+    CPad* pad = getPad();
+    player()->mImpl->setObjectFlags(0x400, (pad->mHeldButtonFlags & turnButton) != 0);
 
-    if (player()->hasActorStatus(0x803) != 0) {
+    if (player()->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE) != 0) {
         if (cf::CfGameManager::isClassicController(-1) != 0) {
-            u32 mask2 = getPadConfigEntry(18);
-            CPad* s2 = getPad();
-            if ((s2->mShortPressButtonFlags & mask2) != 0) {
-                if ((gm8->mFlags.mBits & 0x8000) != 0) {
-                    flagA = 1;
-                    gm8->clearFlag(0x100);
-                    gm8->clearFlag(0x8000);
+            u32 button = getPadConfigEntry(18);
+            CPad* pad = getPad();
+            if ((pad->mShortPressButtonFlags & button) != 0) {
+                if ((camera->mFlags.mBits & cf::CfCam::CAM_TURN_BY_BUTTON) != 0) {
+                    lookAtTarget = 1;
+                    camera->clearFlag(cf::CfCam::CAM_KEEP_DIRECTION);
+                    camera->clearFlag(cf::CfCam::CAM_TURN_BY_BUTTON);
                 } else {
                     if (player()->mImpl->hasAnyFlags(0x2000) == 0) {
-                        flagA = 1;
-                        gm8->clearFlag(0x100);
+                        lookAtTarget = 1;
+                        camera->clearFlag(cf::CfCam::CAM_KEEP_DIRECTION);
                     } else {
-                        flagB = 1;
-                        gm8->setFlag(0x100, 1);
+                        lookFree = 1;
+                        camera->setFlag(cf::CfCam::CAM_KEEP_DIRECTION, 1);
                         player()->mImpl->clearObjectFlags(0x2000);
                     }
                 }
             } else {
-                u32 mask3 = getPadConfigEntry(18);
-                CPad* s3 = getPad();
-                if ((s3->mReleasedButtonFlags & mask3) != 0) {
-                    if ((gm8->mFlags.mBits & 0x8000) != 0) {
-                        flagA = 1;
-                        gm8->clearFlag(0x100);
-                        gm8->clearFlag(0x8000);
+                u32 button = getPadConfigEntry(18);
+                CPad* pad = getPad();
+                if ((pad->mReleasedButtonFlags & button) != 0) {
+                    if ((camera->mFlags.mBits & cf::CfCam::CAM_TURN_BY_BUTTON) != 0) {
+                        lookAtTarget = 1;
+                        camera->clearFlag(cf::CfCam::CAM_KEEP_DIRECTION);
+                        camera->clearFlag(cf::CfCam::CAM_TURN_BY_BUTTON);
                     } else {
                         if (player()->mImpl->hasAnyFlags(0x2000) == 0) {
-                            flagB = 1;
-                            gm8->setFlag(0x100, 1);
+                            lookFree = 1;
+                            camera->setFlag(cf::CfCam::CAM_KEEP_DIRECTION, 1);
                             player()->mImpl->clearObjectFlags(0x2000);
                         } else {
-                            flagA = 1;
-                            gm8->clearFlag(0x100);
+                            lookAtTarget = 1;
+                            camera->clearFlag(cf::CfCam::CAM_KEEP_DIRECTION);
                         }
                     }
                 } else {
-                    u32 mask4 = getPadConfigEntry(29);
-                    CPad* s4 = getPad();
-                    if ((s4->mReleasedButtonFlags & mask4) != 0) {
-                        gm8->setFlag(0x100, 1);
-                        u32 mask5 = getPadConfigEntry(18);
-                        CPad* s5 = getPad();
-                        if ((s5->mHeldButtonFlags & mask5) == 0) {
+                    u32 button = getPadConfigEntry(29);
+                    CPad* pad = getPad();
+                    if ((pad->mReleasedButtonFlags & button) != 0) {
+                        camera->setFlag(cf::CfCam::CAM_KEEP_DIRECTION, 1);
+                        u32 button = getPadConfigEntry(18);
+                        CPad* pad = getPad();
+                        if ((pad->mHeldButtonFlags & button) == 0) {
                             player()->mImpl->clearObjectFlags(0x2000);
                         }
                     } else {
-                        u32 mask6 = getPadConfigEntry(18);
-                        CPad* s6 = getPad();
-                        if ((s6->mHeldButtonFlags & mask6) != 0 ||
+                        u32 button = getPadConfigEntry(18);
+                        CPad* pad = getPad();
+                        if ((pad->mHeldButtonFlags & button) != 0 ||
                             (getPad()->mHeldButtonFlags & getPadConfigEntry(29)) != 0) {
-                            u32 mf4 = gm8->mFlags.mBits;
-                            if ((mf4 & 0x8000) == 0) {
-                                if ((mf4 & 0x10) != 0) {
+                            u32 cameraFlags = camera->mFlags.mBits;
+                            if ((cameraFlags & cf::CfCam::CAM_TURN_BY_BUTTON) == 0) {
+                                if ((cameraFlags & cf::CfCam::CAM_AIM) != 0) {
                                     player()->mImpl->setObjectFlags(0x2000, 1);
                                 }
-                                flagB = 1;
-                                gm8->clearFlag(0x100);
+                                lookFree = 1;
+                                camera->clearFlag(cf::CfCam::CAM_KEEP_DIRECTION);
                             }
                         } else {
-                            if ((gm8->mFlags.mBits & 0x10) != 0) {
-                                flagA = 1;
+                            if ((camera->mFlags.mBits & cf::CfCam::CAM_AIM) != 0) {
+                                lookAtTarget = 1;
                             } else {
-                                flagB = 1;
+                                lookFree = 1;
                             }
                         }
                     }
                 }
             }
         } else {
-            u32 mask7 = getPadConfigEntry(18);
-            CPad* s7 = getPad();
-            if ((s7->mShortPressButtonFlags & mask7) != 0) {
+            u32 button = getPadConfigEntry(18);
+            CPad* pad = getPad();
+            if ((pad->mShortPressButtonFlags & button) != 0) {
                 if (player()->mImpl->hasAnyFlags(0x2000) == 0) {
-                    if ((gm8->mFlags.mBits & 0x10) != 0) {
-                        flagB = 1;
+                    if ((camera->mFlags.mBits & cf::CfCam::CAM_AIM) != 0) {
+                        lookFree = 1;
                     } else {
-                        flagA = 1;
+                        lookAtTarget = 1;
                     }
                 } else {
                     player()->mImpl->clearObjectFlags(0x2000);
-                    gm8->setFlag(0x100, 1);
+                    camera->setFlag(cf::CfCam::CAM_KEEP_DIRECTION, 1);
                 }
-                gm8->clearFlag(0x8000);
+                camera->clearFlag(cf::CfCam::CAM_TURN_BY_BUTTON);
             } else {
-                u32 mask8 = getPadConfigEntry(18);
-                CPad* s8 = getPad();
-                if ((s8->mReleasedButtonFlags & mask8) != 0) {
-                    if ((gm8->mFlags.mBits & 0x8000) == 0) {
+                u32 button = getPadConfigEntry(18);
+                CPad* pad = getPad();
+                if ((pad->mReleasedButtonFlags & button) != 0) {
+                    if ((camera->mFlags.mBits & cf::CfCam::CAM_TURN_BY_BUTTON) == 0) {
                         player()->mImpl->clearObjectFlags(0x2000);
-                        gm8->setFlag(0x100, 1);
+                        camera->setFlag(cf::CfCam::CAM_KEEP_DIRECTION, 1);
                     }
-                    gm8->clearFlag(0x8000);
+                    camera->clearFlag(cf::CfCam::CAM_TURN_BY_BUTTON);
                 } else {
-                    u32 mf4 = gm8->mFlags.mBits;
-                    if ((mf4 & 0x10) != 0) {
-                        u32 mask9 = getPadConfigEntry(18);
-                        CPad* s9 = getPad();
-                        if ((s9->mHeldButtonFlags & mask9) != 0) {
-                            if ((gm8->mFlags.mBits & 0x8000) == 0) {
-                                flagB = 1;
+                    u32 cameraFlags = camera->mFlags.mBits;
+                    if ((cameraFlags & cf::CfCam::CAM_AIM) != 0) {
+                        u32 button = getPadConfigEntry(18);
+                        CPad* pad = getPad();
+                        if ((pad->mHeldButtonFlags & button) != 0) {
+                            if ((camera->mFlags.mBits & cf::CfCam::CAM_TURN_BY_BUTTON) == 0) {
+                                lookFree = 1;
                                 player()->mImpl->setObjectFlags(0x2000, 1);
                             } else {
-                                u32 maskA = getPadConfigEntry(28);
-                                CPad* sA = getPad();
-                                if ((sA->mHeldButtonFlags & maskA) != 0) {
-                                    flagB = 1;
+                                u32 button = getPadConfigEntry(28);
+                                CPad* pad = getPad();
+                                if ((pad->mHeldButtonFlags & button) != 0) {
+                                    lookFree = 1;
                                     player()->mImpl->setObjectFlags(0x2000, 1);
-                                    gm8->clearFlag(0x8000);
+                                    camera->clearFlag(cf::CfCam::CAM_TURN_BY_BUTTON);
                                 }
                             }
                         } else {
-                            flagA = 1;
+                            lookAtTarget = 1;
                         }
                     } else {
-                        if ((mf4 & 0x8000) == 0) {
-                            flagB = 1;
+                        if ((cameraFlags & cf::CfCam::CAM_TURN_BY_BUTTON) == 0) {
+                            lookFree = 1;
                         } else {
-                            flagA = 1;
+                            lookAtTarget = 1;
                         }
-                        u32 maskB = getPadConfigEntry(18);
-                        CPad* sB = getPad();
-                        if ((sB->mHeldButtonFlags & maskB) != 0) {
-                            u32 mf4b = gm8->mFlags.mBits;
-                            if ((mf4b & 0x8000) == 0) {
-                                flagB = 1;
-                                if ((mf4b & 0x100) != 0) {
-                                    gm8->clearFlag(0x100);
+                        u32 button = getPadConfigEntry(18);
+                        CPad* pad = getPad();
+                        if ((pad->mHeldButtonFlags & button) != 0) {
+                            u32 cameraFlags = camera->mFlags.mBits;
+                            if ((cameraFlags & cf::CfCam::CAM_TURN_BY_BUTTON) == 0) {
+                                lookFree = 1;
+                                if ((cameraFlags & cf::CfCam::CAM_KEEP_DIRECTION) != 0) {
+                                    camera->clearFlag(cf::CfCam::CAM_KEEP_DIRECTION);
                                 }
                             }
                         }
@@ -588,40 +588,41 @@ void cf::CtrlRemote::updateAim()
         }
     } else {
         if (player()->checkObjFlags(0x100) == 0) {
-            flagB = 1;
+            lookFree = 1;
         }
-        if ((gm8->mFlags.mBits & 0x100) != 0) {
-            gm8->clearFlag(0x100);
-        }
-    }
-
-    if (actionSrc == 0) {
-        flagB = 1;
-    }
-    if (flagB != 0 && (gm8->mFlags.mBits & 0x10) != 0) {
-        gm8->clearFlag(0x10);
-    }
-    if (flagA != 0) {
-        if ((gm8->mFlags.mBits & 0x100) != 0) {
-            gm8->clearFlag(0x100);
-        }
-        if ((gm8->mFlags.mBits & 0x10) == 0 && actionSrc != 0) {
-            gm8->setFlag(0x10, 1);
-        }
-    }
-    if ((gm8->mFlags.mBits & 0x10) != 0 && actionSrc != 0) {
-        gm8->setLookatSrc(actionSrc->getPosVector());
-    }
-
-    if (player()->hasActorStatus(0x802) != 0) {
-        u32 maskC = getPadConfigEntry(19);
-        CPad* sC = getPad();
-        if ((sC->mShortPressButtonFlags & maskC) != 0 && (gm8->mFlags.mBits & 0x220) == 0) {
-            gm8->setFlag(0x20, 1);
+        if ((camera->mFlags.mBits & cf::CfCam::CAM_KEEP_DIRECTION) != 0) {
+            camera->clearFlag(cf::CfCam::CAM_KEEP_DIRECTION);
         }
     }
 
-    gm8->setFlag(0x3, player()->mImpl->hasAnyFlags(0x400) == 0);
+    if (target == 0) {
+        lookFree = 1;
+    }
+    if (lookFree != 0 && (camera->mFlags.mBits & cf::CfCam::CAM_AIM) != 0) {
+        camera->clearFlag(cf::CfCam::CAM_AIM);
+    }
+    if (lookAtTarget != 0) {
+        if ((camera->mFlags.mBits & cf::CfCam::CAM_KEEP_DIRECTION) != 0) {
+            camera->clearFlag(cf::CfCam::CAM_KEEP_DIRECTION);
+        }
+        if ((camera->mFlags.mBits & cf::CfCam::CAM_AIM) == 0 && target != 0) {
+            camera->setFlag(cf::CfCam::CAM_AIM, 1);
+        }
+    }
+    if ((camera->mFlags.mBits & cf::CfCam::CAM_AIM) != 0 && target != 0) {
+        camera->setLookatSrc(target->getPosVector());
+    }
+
+    if (player()->hasActorStatus(cf::ACTOR_STATE_OUT_OF_BATTLE) != 0) {
+        u32 button = getPadConfigEntry(19);
+        CPad* pad = getPad();
+        if ((pad->mShortPressButtonFlags & button) != 0 &&
+            (camera->mFlags.mBits & (cf::CfCam::CAM_TURN_BEHIND | cf::CfCam::CAM_TURNING)) == 0) {
+            camera->setFlag(cf::CfCam::CAM_TURN_BEHIND, 1);
+        }
+    }
+
+    camera->setFlag(cf::CfCam::CAM_NO_PAD_X | cf::CfCam::CAM_NO_PAD_Y, player()->mImpl->hasAnyFlags(0x400) == 0);
 }
 
 // Target selection: button entry 7 asks for a target (control flag 0x200), entry 1 cancels it
@@ -637,7 +638,7 @@ void cf::CtrlRemote::menuBattleSweep()
         return;
     }
 
-    if (mPlayer->hasActorStatus(1) != 0 ||
+    if (mPlayer->hasActorStatus(cf::ACTOR_STATE_TALK) != 0 ||
         mPlayer->hasActorStatus(2) != 0) {
         return;
     }
@@ -683,14 +684,14 @@ void cf::CtrlRemote::menuBattleSweep()
              (getActivePad()->mHeldButtonFlags & getPadConfigEntry(7)) != 0) ||
             mPlayer->mImpl->hasAnyFlags(0x4000) != 0) {
             if (mPlayer->isStatusActive(cf::BATTLE_STATUS_TARGET_LOCK) == 0) {
-                if (mPlayer->hasActorStatus(3) != 0) {
+                if (mPlayer->hasActorStatus(cf::ACTOR_STATE_IDLE) != 0) {
                     wantLockOn = 1;
                 } else {
                     mPlayer->mImpl->clearObjectFlags(0x4000);
                 }
             }
         } else if ((getActivePad()->mPressedButtonFlags & getPadConfigEntry(1)) != 0) {
-            if (mPlayer->hasActorStatus(3) != 0 &&
+            if (mPlayer->hasActorStatus(cf::ACTOR_STATE_IDLE) != 0 &&
                 mPlayer->isStatusActive(cf::BATTLE_STATUS_TARGET_LOCK) == 0) {
                 if ((getActivePad()->mHeldButtonFlags & getPadConfigEntry(16)) == 0) {
                     wantLockOn = 1;
@@ -702,7 +703,7 @@ void cf::CtrlRemote::menuBattleSweep()
     if (wantLockOn != 0) {
         if (mPlayer->checkObjFlags(0x100) == 0) {
             mPlayer->mImpl->setObjectFlags(0x4000, 1);
-            mCtrlFlags |= 0x400;
+            mCtrlFlags |= CTRL_TARGET_CANCEL;
             if ((getActivePad()->mHeldButtonFlags & getPadConfigEntry(7)) == 0) {
                 mPlayer->mImpl->clearObjectFlags(0x4000);
             }
@@ -711,8 +712,8 @@ void cf::CtrlRemote::menuBattleSweep()
     if (wantTarget != 0) {
         // Ask the selector for a target.
         mPlayer->mImpl->clearObjectFlags(0x4000);
-        mCtrlFlags = (mCtrlFlags & ~0x400) | 0x200;
-        if (mPlayer->hasActorStatus(0x803) == 0) {
+        mCtrlFlags = (mCtrlFlags & ~CTRL_TARGET_CANCEL) | CTRL_RETARGET;
+        if (mPlayer->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE) == 0) {
             CfObjectSelectorData::getInstance()->setRequestParams(cf::CfObjEnumList::ENUM_TARGET_ANY,
                     cf::CfObjEnumList::ENUM_OPT_VISIBLE | cf::CfObjEnumList::ENUM_OPT_ALIVE |
                             cf::CfObjEnumList::ENUM_OPT_IN_CONE, 0);
@@ -732,7 +733,7 @@ void cf::CtrlRemote::menuBattleSweep()
     if ((getActivePad()->mHeldButtonFlags & getPadConfigEntry(7)) == 0) {
         return;
     }
-    if (mPlayer->hasActorStatus(0x805) != 0 ||
+    if (mPlayer->hasActorStatus(cf::ACTOR_STATE_ANY_DOWN) != 0 ||
         mPlayer->isStatusActive(cf::BATTLE_STATUS_FAINT) != 0 ||
         mPlayer->isStatusActive(cf::BATTLE_STATUS_TARGET_LOCK) != 0) {
         CfObjectSelectorData::getInstance()->setActive(1);
@@ -748,11 +749,11 @@ void cf::CtrlRemote::menuBattleSweep()
         return;
     }
     if ((getActivePad()->mTurboPressButtonFlags & getPadConfigEntry(9)) != 0) {
-        mCtrlFlags |= 0x80000;
+        mCtrlFlags |= CTRL_NEXT_TARGET;
         return;
     }
     if ((getActivePad()->mTurboPressButtonFlags & getPadConfigEntry(8)) != 0) {
-        mCtrlFlags |= 0x100000;
+        mCtrlFlags |= CTRL_PREV_TARGET;
     }
 }
 
@@ -766,7 +767,7 @@ void cf::CtrlRemote::pollActionLatchBit8()
         return;
     }
 
-    if (player()->hasActorStatus(1) != 0 ||
+    if (player()->hasActorStatus(cf::ACTOR_STATE_TALK) != 0 ||
         player()->hasActorStatus(2) != 0) {
         return;
     }
@@ -776,7 +777,7 @@ void cf::CtrlRemote::pollActionLatchBit8()
     }
     if (player()->mImpl->hasAnyFlags(0x800) != 0) {
         if (player()->checkObjFlags(0x200) != 0) {
-            mInputFlags |= 0x8;
+            mInputFlags |= INPUT_BATTLE_END;
         }
         return;
     }
@@ -787,14 +788,14 @@ void cf::CtrlRemote::pollActionLatchBit8()
     }
 
     if (player()->checkObjFlags(0x100) != 0) {
-        if (player()->hasActorStatus(0x803) == 0 ||
-            player()->hasActorStatus(0x1f) != 0) {
+        if (player()->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE) == 0 ||
+            player()->hasActorStatus(cf::ACTOR_STATE_COMMAND) != 0) {
             cf::CActParamAnimGame* sub3f60 = player()->mTarget[0];
-            if (sub3f60 != NULL && (sub3f60->mMoveFlags & 0x2) == 0) {
+            if (sub3f60 != NULL && (sub3f60->mMoveFlags & cf::CActParamAnimGame::MOVE_IN_WATER) == 0) {
                 if (getObjectActor(handle) != 0) {
                     CfEnumListHolder holder;
                     holder.get()->startEnumObjects(cf::CfObjEnumList::ENUM_PC, cf::CfObjEnumList::ENUM_OPT_NOT_READY);
-                    mInputFlags |= 0x4;
+                    mInputFlags |= INPUT_BATTLE_START;
                 }
                 return;
             }
@@ -803,10 +804,10 @@ void cf::CtrlRemote::pollActionLatchBit8()
         return;
     }
 
-    if (player()->hasActorStatus(3) != 0 ||
+    if (player()->hasActorStatus(cf::ACTOR_STATE_IDLE) != 0 ||
         player()->hasActorStatus(0xe) != 0 ||
-        player()->hasActorStatus(8) != 0 ||
-        player()->hasActorStatus(0x1f) != 0) {
+        player()->hasActorStatus(cf::ACTOR_STATE_BATTLE_END) != 0 ||
+        player()->hasActorStatus(cf::ACTOR_STATE_COMMAND) != 0) {
         if (player()->mImpl->hasAnyFlags(0x400) != 0) {
             return;
         }
@@ -814,7 +815,7 @@ void cf::CtrlRemote::pollActionLatchBit8()
         if (sub3f60 == NULL) {
             return;
         }
-        if (sub3f60->mMoveFlags & 0x2) {
+        if (sub3f60->mMoveFlags & cf::CActParamAnimGame::MOVE_IN_WATER) {
             return;
         }
         if (player()->mImpl->hasAnyFlags(0x4000) != 0) {
@@ -841,14 +842,14 @@ void cf::CtrlRemote::pollActionLatchBit8()
     }
 
     if (player()->checkObjFlags(0x200) != 0) {
-        mInputFlags |= 0x8;
+        mInputFlags |= INPUT_BATTLE_END;
         return;
     }
-    if (player()->hasActorStatus(6) != 0 ||
-        player()->hasActorStatus(9) != 0 ||
-        player()->hasActorStatus(0x12) != 0 ||
-        player()->hasActorStatus(0x13) != 0 ||
-        player()->hasActorStatus(0x14) != 0) {
+    if (player()->hasActorStatus(cf::ACTOR_STATE_BATTLE) != 0 ||
+        player()->hasActorStatus(cf::ACTOR_STATE_ATTACK) != 0 ||
+        player()->hasActorStatus(cf::ACTOR_STATE_FLINCH) != 0 ||
+        player()->hasActorStatus(cf::ACTOR_STATE_GUARD) != 0 ||
+        player()->hasActorStatus(cf::ACTOR_STATE_REPELLED) != 0) {
         CArtsSelectState* sel = CMenuArtsSelect::getSelectState();
         if (sel == NULL) {
             return;
@@ -859,7 +860,7 @@ void cf::CtrlRemote::pollActionLatchBit8()
         if (sel->mIndex) {
             return;
         }
-        mInputFlags |= 0x8;
+        mInputFlags |= INPUT_BATTLE_END;
         CCharVoiceMan::flagPendingVoice();
     }
 }
@@ -871,7 +872,7 @@ void cf::CtrlRemote::menuComboSweep()
         return;
     }
     cf::CfObjectActor* pl = player();
-    if (pl->hasActorStatus(0x803) == 0) {
+    if (pl->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE) == 0) {
         return;
     }
     if (cf::CBattleManager::getInstance()->mChain.isBattleType() != 0) {
@@ -883,9 +884,9 @@ void cf::CtrlRemote::menuComboSweep()
     if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT) != 0) {
         return;
     }
-    u32 mask = getPadConfigEntry(24);
-    u32 mf0 = getPad()->mHeldButtonFlags;
-    if ((mf0 & mask) != 0) {
+    u32 orderButton = getPadConfigEntry(24);
+    u32 held = getPad()->mHeldButtonFlags;
+    if ((held & orderButton) != 0) {
         // Nobody to give orders to.
         cf::CBattleManager* bm = cf::CBattleManager::getInstance();
         if ((s32)bm->mActorList2.size() <= 1) {
@@ -900,9 +901,9 @@ void cf::CtrlRemote::menuComboSweep()
         if (CMenuZeal::getInstance() != 0) {
             return;
         }
-        u32 mask1 = getPadConfigEntry(26);
-        u32 mf1 = getPad()->mPressedButtonFlags;
-        if ((mf1 & mask1) != 0) {
+        u32 cancelButton = getPadConfigEntry(26);
+        u32 pressed = getPad()->mPressedButtonFlags;
+        if ((pressed & cancelButton) != 0) {
             // Cancel every order.
             bool flag = false;
             CfEnumListHolder holder1;
@@ -913,19 +914,19 @@ void cf::CtrlRemote::menuComboSweep()
                  i < holder1.get()->mObjList.mCount;
                  i++) {
                 cf::CfObjectActor* acc = getObjectActor(holder1.get()->getObjectAt(i));
-                if (acc->mOrderTargetId != 0 || (acc->ring.mFlags & 0x10) != 0) {
+                if (acc->mOrderTargetId != 0 || (acc->ring.mFlags & cf::CAIActionRing::RING_ORDER_GIVEN) != 0) {
                     flag = true;
                 }
                 acc->mOrderTargetId = 0;
-                acc->ring.mFlags &= ~0x10;
+                acc->ring.mFlags &= ~cf::CAIActionRing::RING_ORDER_GIVEN;
             }
             if (flag) {
                 CCharVoiceMan::enqueueOrderVoice1();
             }
         } else {
-            u32 mask2 = getPadConfigEntry(25);
-            u32 mf2 = getPad()->mPressedButtonFlags;
-            if ((mf2 & mask2) != 0) {
+            u32 attackButton = getPadConfigEntry(25);
+            u32 pressed = getPad()->mPressedButtonFlags;
+            if ((pressed & attackButton) != 0) {
                 // Have everyone attack the selected target.
                 bool flag2 = false;
                 CfEnumListHolder holder2;
@@ -936,12 +937,13 @@ void cf::CtrlRemote::menuComboSweep()
                      i < holder2.get()->mObjList.mCount;
                      i++) {
                     cf::CfObjectActor* acc = getObjectActor(holder2.get()->getObjectAt(i));
-                    u32 hv = handle->getObjectId();
-                    if (acc->mOrderTargetId != hv || (acc->ring.mFlags & 0x10) != 0) {
+                    u32 targetId = handle->getObjectId();
+                    if (acc->mOrderTargetId != targetId ||
+                        (acc->ring.mFlags & cf::CAIActionRing::RING_ORDER_GIVEN) != 0) {
                         flag2 = true;
                     }
-                    acc->mOrderTargetId = hv;
-                    acc->ring.mFlags &= ~0x10;
+                    acc->mOrderTargetId = targetId;
+                    acc->ring.mFlags &= ~cf::CAIActionRing::RING_ORDER_GIVEN;
                 }
                 if (flag2) {
                     CCharVoiceMan::enqueueOrderVoice0();
@@ -949,9 +951,9 @@ void cf::CtrlRemote::menuComboSweep()
                         static_cast<cf::CfObjectMove*>(getObjectActor(handle)));
                 }
             } else {
-                u32 mask3 = getPadConfigEntry(27);
-                u32 mf3 = getPad()->mPressedButtonFlags;
-                if ((mf3 & mask3) != 0) {
+                u32 returnButton = getPadConfigEntry(27);
+                u32 pressed = getPad()->mPressedButtonFlags;
+                if ((pressed & returnButton) != 0) {
                     // Have everyone come back to the leader.
                     bool flag3 = false;
                     CfEnumListHolder holder3;
@@ -964,7 +966,7 @@ void cf::CtrlRemote::menuComboSweep()
                         cf::CfObjectActor* acc = getObjectActor(holder3.get()->getObjectAt(i));
                         acc->mOrderTargetId = 0;
                         flag3 = true;
-                        acc->ring.mFlags |= 0x10;
+                        acc->ring.mFlags |= cf::CAIActionRing::RING_ORDER_GIVEN;
                     }
                     if (flag3) {
                         CCharVoiceMan::enqueueOrderVoice2();
@@ -1027,14 +1029,14 @@ void cf::CtrlRemote::artsWindowDispatch()
             if (ea != NULL) {
                 s32 page = fd->getZealResult();
                 if ((u32)(page - 1) <= 1) {
-                    ea->mFlags |= 0x00080000;
+                    ea->mFlags |= cf::CVisionSub::VISION_ZEAL_DONE;
                 }
             }
         }
     }
 
     cf::CfObjectActor* pl = player();
-    if (pl->hasActorStatus(0xA) != 0) {
+    if (pl->hasActorStatus(cf::ACTOR_STATE_ARTS) != 0) {
         return;
     }
 
@@ -1052,7 +1054,7 @@ void cf::CtrlRemote::artsWindowDispatch()
         prm.entry.mTarget = cf::CAIActionEntry::AI_ACTION_TARGET_PASSTHROUGH;
         if (player()->mTarget[0] != NULL) {
             player()->mTarget[0]->getCurrentActionId();
-            player()->startAct(1, 0, -1, 1);
+            player()->startAct(cf::ACTION_IDLE, 0, -1, 1);
         }
         break;
     case 2:
@@ -1065,7 +1067,7 @@ void cf::CtrlRemote::artsWindowDispatch()
         prm.entry.mTarget = cf::CAIActionEntry::AI_ACTION_TARGET_PASSTHROUGH;
         if (player()->mTarget[0] != NULL) {
             player()->mTarget[0]->getCurrentActionId();
-            player()->startAct(1, 0, -1, 1);
+            player()->startAct(cf::ACTION_IDLE, 0, -1, 1);
         }
         break;
     case 3:
@@ -1078,7 +1080,7 @@ void cf::CtrlRemote::artsWindowDispatch()
         prm.entry.mTarget = cf::CAIActionEntry::AI_ACTION_TARGET_PASSTHROUGH;
         if (player()->mTarget[0] != NULL) {
             player()->mTarget[0]->getCurrentActionId();
-            player()->startAct(1, 0, -1, 1);
+            player()->startAct(cf::ACTION_IDLE, 0, -1, 1);
         }
         break;
     case 7:
@@ -1091,7 +1093,7 @@ void cf::CtrlRemote::artsWindowDispatch()
         prm.entry.mTarget = cf::CAIActionEntry::AI_ACTION_TARGET_PASSTHROUGH;
         if (player()->mTarget[0] != NULL) {
             player()->mTarget[0]->getCurrentActionId();
-            player()->startAct(1, 0, -1, 1);
+            player()->startAct(cf::ACTION_IDLE, 0, -1, 1);
         }
         break;
     case 8:
@@ -1104,7 +1106,7 @@ void cf::CtrlRemote::artsWindowDispatch()
         prm.entry.mTarget = cf::CAIActionEntry::AI_ACTION_TARGET_PASSTHROUGH;
         if (player()->mTarget[0] != NULL) {
             player()->mTarget[0]->getCurrentActionId();
-            player()->startAct(1, 0, -1, 1);
+            player()->startAct(cf::ACTION_IDLE, 0, -1, 1);
         }
         break;
     case 4:
@@ -1137,7 +1139,7 @@ void cf::CtrlRemote::artsWindowDispatch()
 // These belong to CfObjectImplPc but stand here.
 void cf::CfObjectImplPc::onZealFail() {}
 
-void cf::CfObjectImplPc::onZealSuccess(u32 arg) {}
+void cf::CfObjectImplPc::onZealSuccess(u32 result) {}
 
 // Requests to look at the target, talk or open a treasure box (control flags 0x200000 to 0x800000).
 void cf::CtrlRemote::interactTarget()
@@ -1154,22 +1156,22 @@ void cf::CtrlRemote::interactTarget()
         return;
     }
     if (player()->checkObjFlags(1) != 0) {
-        mCtrlFlags |= 0x200000;
+        mCtrlFlags |= CTRL_TALK;
         return;
     }
     if (player()->mImpl->hasAnyFlags(0x40000) == 0) {
         return;
     }
-    u32 mask2 = getPadConfigEntry(4);
-    u32 mf4 = getActivePad()->mPressedButtonFlags;
-    if ((mf4 & mask2) != 0) {
-        mCtrlFlags |= 0xA00000;
+    u32 boxButton = getPadConfigEntry(4);
+    u32 boxPressed = getActivePad()->mPressedButtonFlags;
+    if ((boxPressed & boxButton) != 0) {
+        mCtrlFlags |= CTRL_TALK | CTRL_TBOX;
         return;
     }
-    u32 mask3 = getPadConfigEntry(23);
-    u32 mf4b = getActivePad()->mPressedButtonFlags;
-    if ((mf4b & mask3) != 0) {
-        mCtrlFlags |= 0x400000;
+    u32 battleButton = getPadConfigEntry(23);
+    u32 battlePressed = getActivePad()->mPressedButtonFlags;
+    if ((battlePressed & battleButton) != 0) {
+        mCtrlFlags |= CTRL_BATTLE;
     }
 }
 

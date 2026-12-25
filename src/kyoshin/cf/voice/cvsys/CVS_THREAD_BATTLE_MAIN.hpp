@@ -7,9 +7,9 @@ namespace cf {
 // Voice thread for the lines during a battle.
 class CVS_THREAD_BATTLE_MAIN : public CVS_THREAD {
 public:
-    CVS_THREAD_BATTLE_MAIN(int arg) : mIsGaugeReady(arg) {}
+    CVS_THREAD_BATTLE_MAIN(int isGaugeReady) : mIsGaugeReady(isGaugeReady) {}
 
-    static CVS_THREAD_BATTLE_MAIN* create(int arg);
+    static CVS_THREAD_BATTLE_MAIN* create(int isGaugeReady);
 
     virtual int GetPriority();
 
@@ -27,6 +27,6 @@ public:
 cf::CVS_THREAD* playBattleVoiceA0(cf::CfObjectActor* owner);
 cf::CVS_THREAD* playBattleVoice12C(cf::CfObjectActor* owner, cf::CfObjectActor* handle, int id);
 cf::CVS_THREAD* playBattleVoice0A(cf::CfObjectActor* owner);
-cf::CVS_THREAD* playBattleVoiceB4(cf::CfObjectActor* owner, int param);
+cf::CVS_THREAD* playBattleVoiceB4(cf::CfObjectActor* owner, int change);
 cf::CVS_THREAD* playBattleVoice32(cf::CfObjectActor* owner);
-cf::CVS_THREAD* playGatedBattleVoice(cf::CfObjectActor* owner, int param, int size);
+cf::CVS_THREAD* playGatedBattleVoice(cf::CfObjectActor* owner, int voiceId, int size);

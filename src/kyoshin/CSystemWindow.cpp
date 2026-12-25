@@ -137,20 +137,20 @@ CSystemWindow* CSystemWindow::getInstance() {
 // name-guess
 CSysWinSelect* spSysWinSelect = nullptr;
 
-CSysWinSelect::CSysWinSelect(CScn* scene, const char* a3, const char* a4, const char* a5)
+CSysWinSelect::CSysWinSelect(CScn* scene, const char* textA, const char* textB, const char* textC)
     : mScene(scene), mSysWin(0), mCur18(NULL), mState(SYS_WIN_SELECT_STATE_WAIT_READY), mCursorSel(1), field_24E(0) {
-    if (a3 != 0) {
-        strcpy(mStrA, a3);
+    if (textA != 0) {
+        strcpy(mStrA, textA);
     } else {
         mStrA[0] = 0;
     }
-    if (a4 != 0) {
-        strcpy(mStrB, a4);
+    if (textB != 0) {
+        strcpy(mStrB, textB);
     } else {
         mStrB[0] = 0;
     }
-    if (a5 != 0) {
-        strcpy(mStrC, a5);
+    if (textC != 0) {
+        strcpy(mStrC, textC);
     } else {
         mStrC[0] = 0;
     }
@@ -272,15 +272,15 @@ void CSysWinSelect::handleInput() {
         // Up: move the cursor up one row, wrapping below 0 to 1.
         mCursorSel = (u8)(mCursorSel - 1);
         if ((s8)mCursorSel < 0) mCursorSel = 1;
-        nw4r::math::VEC3 tmp = CSysWin::getPaneScreenPos(&mSysWin, mCursorSel);
-        mCur18.setRootPaneTranslate(&tmp);
+        nw4r::math::VEC3 cursorPos = CSysWin::getPaneScreenPos(&mSysWin, mCursorSel);
+        mCur18.setRootPaneTranslate(&cursorPos);
         playUISound(1);
     } else if (down != 0) {
         // Down: move the cursor down one row, wrapping over 1 to 0.
         mCursorSel = (u8)(mCursorSel + 1);
         if ((s8)mCursorSel > 1) mCursorSel = 0;
-        nw4r::math::VEC3 tmp = CSysWin::getPaneScreenPos(&mSysWin, mCursorSel);
-        mCur18.setRootPaneTranslate(&tmp);
+        nw4r::math::VEC3 cursorPos = CSysWin::getPaneScreenPos(&mSysWin, mCursorSel);
+        mCur18.setRootPaneTranslate(&cursorPos);
         playUISound(1);
     }
 }

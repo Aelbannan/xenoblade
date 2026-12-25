@@ -27,7 +27,20 @@ struct CAIActionEntry {
     u8 mCondValue2;    // 0x08
     u8 mType;          // 0x09 ActionType
     u8 mRate;          // 0x0A chance in percent
-    u16 flags;         // 0x0C
+    u16 flags;         // 0x0C EntryFlag
+
+    // name-guess: bits of flags, named after their use.
+    enum EntryFlag {
+        AI_ACTION_FLAG_TIMED = 0x1, // its condition is a delay, it may be queued beside others
+        AI_ACTION_FLAG_RETRIES = 0x2, // stays queued when it cannot be done yet
+        AI_ACTION_FLAG_ONE_TRY = 0x4, // dropped when it cannot be done
+        AI_ACTION_FLAG_PUT_IN_FRONT = 0x8, // by ringPrepend
+        AI_ACTION_FLAG_CASTING = 0x20,
+        AI_ACTION_FLAG_HAS_TARGET = 0x200,
+        AI_ACTION_FLAG_TAKES_TARGET = 0x400, // the target of the action becomes the target of the actor
+        AI_ACTION_FLAG_SLOT_GIVEN = 0x800, // mType counts the slots of the actor, not mIdx of the arts
+        AI_ACTION_FLAG_BY_CHAIN = 0x1000 // chosen in a chain attack: no recast time
+    };
 
     // name-guess: values of mCond1 and mCond2, named after the tests in CAIAction::judgeAction and targetQuery.
     // 7, 9, 15, 16 and 68 test states of unknown meaning.

@@ -48,8 +48,18 @@ public:
     static IUIWindow* createSysWinScenarioLog();
     static IUIWindow* createSysWinSelect(const char* str1, const char* str2, const char* str3);
     static IUIWindow* createQuestWin(u32 questId, u32 state, u32 force);
-    static IUIWindow* createMenuUpdate(int mode, u32 id, s32 arg2, s32 arg3);
-    static IUIWindow* createLandTelop(u32 landmark, u32 arg);
+    // What a notice is about. name-guess
+    enum NoticeType {
+        NOTICE_NONE = 0,
+        NOTICE_QUEST = 1,
+        NOTICE_KIZUNAGRAM = 2,
+        NOTICE_TUTORIAL = 3,
+        NOTICE_TOWN_AFFINITY = 4, // of a member with the people of a town
+        NOTICE_PARTY_AFFINITY = 5, // between two members
+        NOTICE_BUFF = 6
+    };
+    static IUIWindow* createMenuUpdate(int mode, u32 id, s32 target, s32 delta);
+    static IUIWindow* createLandTelop(u32 landmark, u32 mode);
     static IUIWindow* createCol6System();
     static IUIWindow* createCol6Hint();
     static IUIWindow* createCol6Invite(u32 npcId, u32 points, u32 people);
@@ -57,7 +67,7 @@ public:
     static IUIWindow* createSelectShop(u32 shopId);
     static IUIWindow* createItemExchange(u32 id);
     static IUIWindow* createGetItemMulti(u32 itemId1, u32 itemId2, u32 itemId3, u32 itemId4, u32 itemId5,
-                                         bool a6, bool force, bool a8, bool a9);
+                                         bool hasItemData, bool force, bool pauseItemMenu, bool hasSpecialItem);
     static IUIWindow* createGetItemMulti(CItemFour* box, u32 force);
     static IUIWindow* createKizunaTalk(u32 charId);
     // The two differ in the kind of the target.

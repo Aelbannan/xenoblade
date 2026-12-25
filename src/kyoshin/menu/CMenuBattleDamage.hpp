@@ -79,6 +79,16 @@ public:
     // spawnPopup
     u8 mSelectAnim2Flag;
 
+    // name-guess: what a label is about. Without a bit it is a damage number.
+    enum LabelFlag {
+        LABEL_BUFF = 0x1, // value is a row of the buff list
+        LABEL_DEBUFF = 0x2,
+        LABEL_GEM = 0x4, // a status from a gem or a skill
+        LABEL_SKILL = 0x8, // value is a row of the skill list
+        LABEL_MESSAGE = 0x10, // value 1 to 3 is one of the error messages
+        LABEL_SPIKE = 0x20 // a debuff from a spike
+    };
+
     void spawnPopup(int actorId, int value, u32 flags);
 
     static void notifyDamage(int actorId, int value);

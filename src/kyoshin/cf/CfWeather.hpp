@@ -30,6 +30,22 @@ enum {
     WEATHER_AREA_B
 };
 
+// name-guess: bits of the columns "wa_time" and "wb_time". Every time of day has a bit for 5 percent more chance and
+// one for 10; SPECIAL are the rare spells of so many seconds.
+enum WeatherTime {
+    WEATHER_TIME_ALWAYS = 0x1,
+    WEATHER_TIME_MORNING = 0x2,
+    WEATHER_TIME_MORNING_10 = 0x4,
+    WEATHER_TIME_DAY = 0x8,
+    WEATHER_TIME_DAY_10 = 0x10,
+    WEATHER_TIME_EVENING = 0x20,
+    WEATHER_TIME_EVENING_10 = 0x40,
+    WEATHER_TIME_NIGHT = 0x80,
+    WEATHER_TIME_NIGHT_10 = 0x100,
+    WEATHER_TIME_SPECIAL_360 = 0x200,
+    WEATHER_TIME_SPECIAL_720 = 0x400
+};
+
 u16 getWeather();
 void setCurWeather(int weather);
 void setCurWeatherArea(u32 area);

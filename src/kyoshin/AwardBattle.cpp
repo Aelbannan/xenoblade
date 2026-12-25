@@ -207,39 +207,39 @@ void advanceAwardOwnerLadder(cf::CfObjectActor* owner) {
     }
     if (owner == cf::CfGameManager::getPlayer(0) ||
         (owner->trailer.entry.flags & 0x1000)) {
-        u16 h3 = owner->mDataIndex;
-        int base3 = (h3 == 0x8) ? 3 : h3;
-        if (base3 == 1) {
+        u16 pcId = owner->mDataIndex;
+        int basePcId = (pcId == 0x8) ? 3 : pcId;
+        if (basePcId == 1) {
             if (addAwardProgress(0x3F, 1) >= 0x64) {
                 raiseAward(0x3F);
             }
         }
-        if (base3 == 2) {
+        if (basePcId == 2) {
             if (addAwardProgress(0x40, 1) >= 0x64) {
                 raiseAward(0x40);
             }
         }
-        if (base3 == 3) {
+        if (basePcId == 3) {
             if (addAwardProgress(0x41, 1) >= 0x64) {
                 raiseAward(0x41);
             }
         }
-        if (base3 == 4) {
+        if (basePcId == 4) {
             if (addAwardProgress(0x42, 1) >= 0x64) {
                 raiseAward(0x42);
             }
         }
-        if (base3 == 5) {
+        if (basePcId == 5) {
             if (addAwardProgress(0x43, 1) >= 0x64) {
                 raiseAward(0x43);
             }
         }
-        if (base3 == 6) {
+        if (basePcId == 6) {
             if (addAwardProgress(0x44, 1) >= 0x64) {
                 raiseAward(0x44);
             }
         }
-        if (base3 == 7) {
+        if (basePcId == 7) {
             if (addAwardProgress(0x45, 1) >= 0x64) {
                 raiseAward(0x45);
             }
@@ -319,17 +319,17 @@ void driveAwardCounters(cf::CActorParam* device, cf::CActorParam* other) {
     u32 dev = device->getFamily();
     u32 guard = 0;
 
-    u32 v4 = addAwardProgress(0x4, 1);
-    if (v4 >= 0x32) {
+    u32 progress = addAwardProgress(0x4, 1);
+    if (progress >= 0x32) {
         raiseAward(0x4);
     }
-    if (v4 >= 0xC8) {
+    if (progress >= 0xC8) {
         raiseAward(0x5);
     }
-    if (v4 >= 0x3E8) {
+    if (progress >= 0x3E8) {
         raiseAward(0x6);
     }
-    if (v4 >= 0x1388) {
+    if (progress >= 0x1388) {
         raiseAward(0x7);
     }
 
@@ -416,14 +416,14 @@ void driveAwardCounters(cf::CActorParam* device, cf::CActorParam* other) {
     if (other != 0) {
         cf::CfObjectActor* p = other->getOwner();
         if (p == cf::CfGameManager::getPlayer(0)) {
-            u32 a0 = device->getCurrentStats()->level;
-            u32 b0 = other->getCurrentStats()->level;
-            if (b0 + 5 <= a0) {
+            u32 level = device->getCurrentStats()->level;
+            u32 otherLevel = other->getCurrentStats()->level;
+            if (otherLevel + 5 <= level) {
                 raiseAward(0x5D);
             }
-            a0 = device->getCurrentStats()->level;
-            b0 = other->getCurrentStats()->level;
-            if (b0 + 10 <= a0) {
+            level = device->getCurrentStats()->level;
+            otherLevel = other->getCurrentStats()->level;
+            if (otherLevel + 10 <= level) {
                 raiseAward(0x5E);
             }
         }

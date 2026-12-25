@@ -30,5 +30,5 @@ public:
 } // namespace cf
 
 // Plays a line without creating a thread, so it always returns NULL.
-cf::CVS_THREAD* ReviveVxInitVoice6E(cf::CfObjectActor* handle, int arg);
+cf::CVS_THREAD* ReviveVxInitVoice6E(cf::CfObjectActor* handle, int line);
 cf::CVS_THREAD* ReviveVxInitVoice3C(cf::CfObjectActor* handle);

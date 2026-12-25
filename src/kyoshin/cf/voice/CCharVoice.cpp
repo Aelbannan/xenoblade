@@ -19,7 +19,7 @@ void cf::CCharVoice::attachOwner(cf::CfObjectModel* owner)
     u32 flags = owner->mKindFlags;
 
     // Characters have voice files, enemies battle sounds.
-    if ((flags & 2) || (flags & 0x80000000)) {
+    if ((flags & cf::CfObject::KIND_PC) || (flags & cf::CfObject::KIND_HUMAN_NPC)) {
         mOwner = owner;
 
         u32 py;
@@ -42,7 +42,7 @@ void cf::CCharVoice::attachOwner(cf::CfObjectModel* owner)
         mVoiceNoPos     = 0x12;
         mSoundHandle = -1;
 
-    } else if (flags & 4) {
+    } else if (flags & cf::CfObject::KIND_ENE) {
         mOwner           = owner;
         mBattleSndHandle = 0xFFFF;
     }
@@ -90,7 +90,7 @@ void cf::CCharVoice::updatePosition()
 
     u32 flags = mOwner->mKindFlags;
 
-    if ((flags & 2) || (flags & 0x80000000)) {
+    if ((flags & cf::CfObject::KIND_PC) || (flags & cf::CfObject::KIND_HUMAN_NPC)) {
         if (mSoundHandle == -1) return;
 
         if (MenuSndManager::isSeStopped(mFileName.c_str()) != 0) {
@@ -112,7 +112,7 @@ void cf::CCharVoice::updatePosition()
         MenuSndManager::setSlotPan(mSoundHandle, &pos, camera,
                       10.0f, 40.0f, 0.5f);
 
-    } else if (flags & 4) {
+    } else if (flags & cf::CfObject::KIND_ENE) {
         if (mBattleSndHandle == 0xFFFF) return;
 
         if (CfSoundMan::touchSlotById(mBattleSndHandle) == 0) {
@@ -139,13 +139,13 @@ void cf::CCharVoice::stopVoiceA()
 
     u32 flags = mOwner->mKindFlags;
 
-    if ((flags & 2) || (flags & 0x80000000)) {
+    if ((flags & cf::CfObject::KIND_PC) || (flags & cf::CfObject::KIND_HUMAN_NPC)) {
         if (mSoundHandle != -1) {
             MenuSndManager::stopSe(mFileName.c_str(), 0.0f);
             mVoiceId     = -1;
             mSoundHandle = -1;
         }
-    } else if (flags & 4) {
+    } else if (flags & cf::CfObject::KIND_ENE) {
         u16 bh = mBattleSndHandle;
         if (bh != 0xFFFF) {
             int slot = static_cast<cf::CfObjectMove*>(mOwner)->getSoundRecord();
@@ -176,13 +176,13 @@ bool cf::CCharVoice::playGated(float volume,
     if (mOwner != 0) {
         u32 flags = mOwner->mKindFlags;
 
-        if ((flags & 2) || (flags & 0x80000000)) {
+        if ((flags & cf::CfObject::KIND_PC) || (flags & cf::CfObject::KIND_HUMAN_NPC)) {
             if (mSoundHandle != -1) {
                 MenuSndManager::stopSe(mFileName.c_str(), 0.0f);
                 mVoiceId     = -1;
                 mSoundHandle = -1;
             }
-        } else if (flags & 4) {
+        } else if (flags & cf::CfObject::KIND_ENE) {
             u16 bh = mBattleSndHandle;
             if (bh != 0xFFFF) {
                 int slot = static_cast<cf::CfObjectMove*>(mOwner)->getSoundRecord();
@@ -195,7 +195,7 @@ bool cf::CCharVoice::playGated(float volume,
 
     u32 flags2 = mOwner->mKindFlags;
 
-    if ((flags2 & 2) || (flags2 & 0x80000000)) {
+    if ((flags2 & cf::CfObject::KIND_PC) || (flags2 & cf::CfObject::KIND_HUMAN_NPC)) {
         // Write the voice id (0..9999) as four digits into the file name, around the
         // separator at index 2.
         float fadeTime = 0.0f;
@@ -220,7 +220,7 @@ bool cf::CCharVoice::playGated(float volume,
         mVoiceId = -1;
         return false;
     }
-    else if (flags2 & 4) {
+    else if (flags2 & cf::CfObject::KIND_ENE) {
         int slot = static_cast<cf::CfObjectMove*>(mOwner)->getSoundRecord();
         if (slot < 0) return false;
 
@@ -244,13 +244,13 @@ void cf::CCharVoice::stopVoiceB()
 
     u32 flags = mOwner->mKindFlags;
 
-    if ((flags & 2) || (flags & 0x80000000)) {
+    if ((flags & cf::CfObject::KIND_PC) || (flags & cf::CfObject::KIND_HUMAN_NPC)) {
         if (mSoundHandle != -1) {
             MenuSndManager::stopSe(mFileName.c_str(), 0.0f);
             mVoiceId     = -1;
             mSoundHandle = -1;
         }
-    } else if (flags & 4) {
+    } else if (flags & cf::CfObject::KIND_ENE) {
         u16 bh = mBattleSndHandle;
         if (bh != 0xFFFF) {
             int slot = static_cast<cf::CfObjectMove*>(mOwner)->getSoundRecord();

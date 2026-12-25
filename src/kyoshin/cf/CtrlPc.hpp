@@ -69,7 +69,19 @@ public:
 // The controller of the player (kinds 0 to 3).
 class CtrlRemote : public CtrlPc {
 public:
-    CtrlRemote(CfObjectMove* owner, int arg);
+    // name-guess: bits of mCtrlFlags, what the buttons of this frame ask for.
+    enum CtrlFlag {
+        CTRL_TARGET = 0x100,
+        CTRL_RETARGET = 0x200,
+        CTRL_TARGET_CANCEL = 0x400,
+        CTRL_NEXT_TARGET = 0x80000,
+        CTRL_PREV_TARGET = 0x100000,
+        CTRL_TALK = 0x200000,
+        CTRL_BATTLE = 0x400000,
+        CTRL_TBOX = 0x800000
+    };
+
+    CtrlRemote(CfObjectMove* owner, int padIndex);
     virtual ~CtrlRemote() {}
     virtual void updateInput();                                            // 0x0C
     virtual int isMoveAngleAbsolute();                                                 // 0x10 pad flag 0x800
@@ -116,7 +128,7 @@ public:
 // The controller of the player with a gamepad (kinds 4 to 7).
 class CtrlPad : public CtrlRemote {
 public:
-    CtrlPad(CfObjectMove* owner, int arg);
+    CtrlPad(CfObjectMove* owner, int padIndex);
     virtual ~CtrlPad() {}
     virtual void updateAim();                                              // 0xA8 lock-on aim
 };

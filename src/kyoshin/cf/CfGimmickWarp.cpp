@@ -79,11 +79,11 @@ CfGimmickWarp::CfGimmickWarp(int row) {
     BdatValue countMax = getBdatStringColumnValue(holder, columns[14], row);
     mStoryMax = countMax.h;
 
-    if ((mRectype & 8) == 0) {
-        mStateFlags |= 0x40;
+    if ((mRectype & RECT_NO_ENTRY) == 0) {
+        mStateFlags |= FLAG_FROM_A;
     }
-    if ((mRectypeB & 8) == 0) {
-        mStateFlags |= 0x80;
+    if ((mRectypeB & RECT_NO_ENTRY) == 0) {
+        mStateFlags |= FLAG_FROM_B;
     }
 
     updateColliderMatrix();
@@ -94,7 +94,7 @@ CfGimmickWarp::CfGimmickWarp(int row) {
     mMarkerB.mObject = 0;
     mEffect2 = 0;
     mEffect1 = 0;
-    mStateFlags |= 0x100;
+    mStateFlags |= FLAG_FIRST;
 }
 
 CfGimmickWarp::~CfGimmickWarp() {
@@ -105,14 +105,14 @@ CfGimmickWarp::~CfGimmickWarp() {
 
 void CfGimmickWarp::update() {
     (this->*sStateFuncs[mState])();
-    if ((mStateFlags & 0x10) != 0) {
-        if ((mRectype & 1) != 0) {
+    if ((mStateFlags & FLAG_SHOW_MARKERS) != 0) {
+        if ((mRectype & RECT_TOUCH) != 0) {
             mMarker.UpdateProximity(&mPos, mMsgId, 5.0f, 0, 0);
         }
-        if ((mRectypeB & 1) != 0) {
+        if ((mRectypeB & RECT_TOUCH) != 0) {
             mMarkerB.UpdateProximity(&mPosB, mMsgId, 5.0f, 0, 0);
         }
-        mStateFlags &= ~0x10;
+        mStateFlags &= ~FLAG_SHOW_MARKERS;
     } else {
         mMarker.UnregisterSpawnedObject();
         mMarkerB.UnregisterSpawnedObject();
@@ -124,7 +124,7 @@ void CfGimmickWarp::releaseEffect(CfObjectEff* eff) {
     mEffect2 = 0;
     mEffect1 = 0;
     mEffectObj = 0;
-    mStateFlags &= ~1;
+    mStateFlags &= ~FLAG_EFFECTS;
 }
 
 void CfGimmickWarp::updateColliderMatrix() {
@@ -158,7 +158,7 @@ inline void CfGimmickWarp::spawnEffects() {
             CfSoundMan::applySlotStop(1, mSoundHandle, 0xa);
             mSoundHandle = 0;
         }
-        mStateFlags &= ~1;
+        mStateFlags &= ~FLAG_EFFECTS;
 
         mEffectObj = static_cast<CfObjectEff*>(cf::CfGameManager::createMapEffect(mWarpEffect, 0));
         if (mEffectObj != 0) {
@@ -185,7 +185,7 @@ inline void CfGimmickWarp::spawnEffects() {
         if (mWarpSe != 0) {
             mSoundHandle = CfGimmick::playSoundAtPos(mWarpSe, &gGimmickPlayerPos);
         }
-        mStateFlags |= 1;
+        mStateFlags |= FLAG_EFFECTS;
     }
 }
 
@@ -196,7 +196,7 @@ inline void CfGimmickWarp::startWarp() {
     CfGimmick::forbidArtsAndMenu();
     CfObjectActor* actor = static_cast<CfObjectActor*>(CfGameManager::getPlayer(0));
     if (actor != 0) {
-        if (actor->hasActorStatus(0x803) != 0) {
+        if (actor->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE) != 0) {
             if (!actor->checkObjFlags(0x200)) {
                 actor->setObjFlags(0x200);
             }
@@ -212,33 +212,33 @@ inline void CfGimmickWarp::startWarp() {
 
 // State 0: wait for the warp to be armed (party flag, message, event counts).
 void CfGimmickWarp::tryFire() {
-    if ((gGimmickPartyFlags & 2) == 0) {
+    if ((gGimmickPartyFlags & GIMMICK_PARTY_PLAYER_READY) == 0) {
         return;
     }
 
-    bool first = testFlag(0x100);
-    mStateFlags &= ~0x100;
-    if ((mStateFlags & 0x20) != 0) {
+    bool first = testFlag(FLAG_FIRST);
+    mStateFlags &= ~FLAG_FIRST;
+    if ((mStateFlags & FLAG_MESSAGE) != 0) {
         if (CfGimmick::isMessageSystemBusy() != 0) {
             return;
         }
-        mStateFlags &= ~0x20;
+        mStateFlags &= ~FLAG_MESSAGE;
     } else {
         int busy = 0;
-        if ((mRectype & 1) != 0) {
+        if ((mRectype & RECT_TOUCH) != 0) {
             busy = (busy | isTouched(mMarker.mObject)) != 0;
         }
-        if ((mRectypeB & 1) != 0) {
+        if ((mRectypeB & RECT_TOUCH) != 0) {
             busy = (busy | isTouched(mMarkerB.mObject)) != 0;
         }
         if (busy != 0) {
             CfGimmick::postName(mMsgId);
-            mStateFlags |= 0x20;
+            mStateFlags |= FLAG_MESSAGE;
             return;
         }
     }
 
-    mStateFlags |= 0x10;
+    mStateFlags |= FLAG_SHOW_MARKERS;
     if (mStoryMax != 0) {
         u32 count = CfGameManager::getStoryProgress();
         if (mStoryMin > count || count > mStoryMax) {
@@ -260,20 +260,20 @@ void CfGimmickWarp::tryFire() {
 
 // State 1: wait for the party to step into either end.
 void CfGimmickWarp::checkTrigger() {
-    mStateFlags |= 0x10;
-    if ((mStateFlags & 0x40) != 0 &&
+    mStateFlags |= FLAG_SHOW_MARKERS;
+    if ((mStateFlags & FLAG_FROM_A) != 0 &&
         CfGimmick::checkTriggerGated(mRectype, &mCollider, &mPos, &mRot.x, mMarker.mObject) != 0) {
         mSide = 0;
-        if ((mRectype & 1) != 0) {
+        if ((mRectype & RECT_TOUCH) != 0) {
             startWarp();
         } else {
             mState = STATE_ARM_WARP;
             mTimer = 30.0f;
         }
-    } else if ((mStateFlags & 0x80) != 0 &&
+    } else if ((mStateFlags & FLAG_FROM_B) != 0 &&
                CfGimmick::checkTriggerGated(mRectypeB, &mColliderB, &mPosB, &mRotB.x, mMarkerB.mObject) != 0) {
         mSide = 1;
-        if ((mRectypeB & 1) != 0) {
+        if ((mRectypeB & RECT_TOUCH) != 0) {
             startWarp();
         } else {
             mState = STATE_ARM_WARP;
@@ -319,7 +319,7 @@ void CfGimmickWarp::checkLaunch() {
         inside = true;
     }
     if (inside) {
-        if ((mStateFlags & 1) == 0) {
+        if ((mStateFlags & FLAG_EFFECTS) == 0) {
             mState = STATE_DO_WARP;
         }
         return;
@@ -341,8 +341,8 @@ void CfGimmickWarp::gatherParty() {
     for (int i = 0; i < 3; i++) {
         CfObjectActor* actor = static_cast<CfObjectActor*>(CfGameManager::getPlayer(i));
         if (actor != 0) {
-            if (actor->hasActorStatus(8) != 0
-                || actor->hasActorStatus(7) != 0) {
+            if (actor->hasActorStatus(cf::ACTOR_STATE_BATTLE_END) != 0
+                || actor->hasActorStatus(cf::ACTOR_STATE_BATTLE_START) != 0) {
                 ready = false;
                 break;
             }
@@ -366,7 +366,7 @@ void CfGimmickWarp::gatherParty() {
 void CfGimmickWarp::waitEffects() {
     CfGimmick::forbidControl();
     CfGimmick::forbidArtsAndMenu();
-    if ((mStateFlags & 1) == 0) {
+    if ((mStateFlags & FLAG_EFFECTS) == 0) {
         mState = STATE_DO_WARP;
     }
 }
@@ -375,10 +375,10 @@ void CfGimmickWarp::waitEffects() {
 void CfGimmickWarp::doWarp() {
     CfGimmick::forbidControl();
     CfGimmick::forbidArtsAndMenu();
-    if (testFlag(2)) {
+    if (testFlag(FLAG_FADING)) {
         mTimer -= gmScene->getFrameDelta();
         if (mTimer <= 0.0f) {
-            mStateFlags &= ~2;
+            mStateFlags &= ~FLAG_FADING;
             CfCam::syncFollowDistance();
 
             CfObjectMove* leader = CfGameManager::getPlayer(0);
@@ -424,7 +424,7 @@ void CfGimmickWarp::doWarp() {
         }
     } else {
         mTimer = 20.0f;
-        mStateFlags |= 2;
+        mStateFlags |= FLAG_FADING;
         CfGameManager::startFade(0x14, ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f), 1);
     }
 }
@@ -433,16 +433,16 @@ void CfGimmickWarp::doWarp() {
 void CfGimmickWarp::finishWarp() {
     CfGimmick::forbidControl();
     CfGimmick::forbidArtsAndMenu();
-    if ((mStateFlags & 2) != 0) {
+    if ((mStateFlags & FLAG_FADING) != 0) {
         mTimer -= gmScene->getFrameDelta();
-        if (!testFlag(4)) {
+        if (!testFlag(FLAG_FADED_IN)) {
             if (mTimer <= 5.0f) {
-                mStateFlags |= 4;
+                mStateFlags |= FLAG_FADED_IN;
                 CfGimmick::fadeInParty(5.0f);
             } else {
-                if (mTimer <= 30.0f && !testFlag(8)) {
+                if (mTimer <= 30.0f && !testFlag(FLAG_ARRIVAL_EFFECTS)) {
                     spawnEffects();
-                    mStateFlags |= 8;
+                    mStateFlags |= FLAG_ARRIVAL_EFFECTS;
                 }
                 for (int i = 0; i < 3; i++) {
                     CfObjectMove* player = CfGameManager::getPlayer(i);
@@ -454,15 +454,15 @@ void CfGimmickWarp::finishWarp() {
         }
         if (mTimer <= 0.0f) {
             mTimer = 0.0f;
-            if (!testFlag(1)) {
+            if (!testFlag(FLAG_EFFECTS)) {
                 mState = STATE_CHECK_READY;
-                mStateFlags &= ~0xE;
+                mStateFlags &= ~(FLAG_FADING | FLAG_FADED_IN | FLAG_ARRIVAL_EFFECTS);
             }
         }
     } else {
         mTimer -= gmScene->getFrameDelta();
         if (mTimer <= 0.0f) {
-            mStateFlags |= 2;
+            mStateFlags |= FLAG_FADING;
             mTimer = 35.0f;
             ml::CCol4 fade(0.0f, 0.0f, 0.0f, 0.0f);
             CfGameManager::startFade(0x14, fade, 1);
@@ -474,12 +474,12 @@ void CfGimmickWarp::finishWarp() {
 void CfGimmickWarp::checkReady() {
     bool clear = false;
     if (mSide != 0) {
-        if ((mRectype & 1) != 0) {
+        if ((mRectype & RECT_TOUCH) != 0) {
             clear = true;
         } else if (gGimmickCheckers[mCollider.kind](&mCollider, &gGimmickPlayerPos, &mPos) == 0) {
             clear = true;
         }
-    } else if ((mRectypeB & 1) != 0) {
+    } else if ((mRectypeB & RECT_TOUCH) != 0) {
         clear = true;
     } else if (gGimmickCheckers[mColliderB.kind](&mColliderB, &gGimmickPlayerPos, &mPosB) == 0) {
         clear = true;
@@ -493,12 +493,12 @@ void CfGimmickWarp::checkReady() {
 void CfGimmickWarp::checkReadyBoth() {
     bool clearA = false;
     bool clearB = false;
-    if ((mRectype & 1) != 0) {
+    if ((mRectype & RECT_TOUCH) != 0) {
         clearA = true;
     } else if (gGimmickCheckers[mCollider.kind](&mCollider, &gGimmickPlayerPos, &mPos) == 0) {
         clearA = true;
     }
-    if ((mRectypeB & 1) != 0) {
+    if ((mRectypeB & RECT_TOUCH) != 0) {
         clearB = true;
     } else if (gGimmickCheckers[mColliderB.kind](&mColliderB, &gGimmickPlayerPos, &mPosB) == 0) {
         clearB = true;

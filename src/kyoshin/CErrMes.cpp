@@ -116,21 +116,21 @@ void setErrMesLanguage(s32 lang) {
     }
 
     // Pick the two-char language code ('en' or 'jp') from the argument.
-    char c0 = 'e';
-    char c1 = 'n';
-    if (lang != 0) { c0 = 'j'; c1 = 'p'; }
+    char firstLetter = 'e';
+    char secondLetter = 'n';
+    if (lang != 0) { firstLetter = 'j'; secondLetter = 'p'; }
     bool changed = false;
     for (i = 1; i < 7; i++) {
-        sErrMesLangTable0[i][4] = c0;
-        sErrMesLangTable0[i][5] = c1;
+        sErrMesLangTable0[i][4] = firstLetter;
+        sErrMesLangTable0[i][5] = secondLetter;
         // Only the middle table reports whether anything actually changed.
-        if (sErrMesLangTable1[i][4] != c0 || sErrMesLangTable1[i][5] != c1) {
+        if (sErrMesLangTable1[i][4] != firstLetter || sErrMesLangTable1[i][5] != secondLetter) {
             changed = true;
         }
-        sErrMesLangTable1[i][4] = c0;
-        sErrMesLangTable1[i][5] = c1;
-        sErrMesLangTable2[i][4] = c0;
-        sErrMesLangTable2[i][5] = c1;
+        sErrMesLangTable1[i][4] = firstLetter;
+        sErrMesLangTable1[i][5] = secondLetter;
+        sErrMesLangTable2[i][4] = firstLetter;
+        sErrMesLangTable2[i][5] = secondLetter;
     }
 
     if (changed) {

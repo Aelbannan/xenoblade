@@ -85,7 +85,7 @@ struct ActParamRecHead {
     u16 mField06;
 };
 
-// ACT_REC_ACTION. The head is a member and not a base: as a base it changes the code of checkConditions and openRecord.
+// ACT_REC_ACTION.
 struct CActParamRec {
     CActParamRec* next();
 

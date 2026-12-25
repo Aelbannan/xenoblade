@@ -117,8 +117,8 @@ int CVS_THREAD_REVIVE::GetPriority() {
 } // namespace cf
 
 // Voice-ID init helper: if the handle is active-gated, allocate a 0x6E-byte
-// handle buffer, then play voice (arg + 0x1005) via RequestVoicePlayback.
-cf::CVS_THREAD* ReviveVxInitVoice6E(cf::CfObjectActor* handle, int arg) {
+// handle buffer, then play voice (line + 0x1005) via RequestVoicePlayback.
+cf::CVS_THREAD* ReviveVxInitVoice6E(cf::CfObjectActor* handle, int line) {
     // Handle must have its 0x3F00 field's bit 1 set
     if (!(handle->mKindFlags & cf::CfObject::KIND_PC)) return NULL;
 
@@ -127,7 +127,7 @@ cf::CVS_THREAD* ReviveVxInitVoice6E(cf::CfObjectActor* handle, int arg) {
     // Allocate voice-handle buffer (0x6E bytes)
     if (cf::CCharVoiceMan::dispatchById(0x6E, 1) == NULL) return NULL;
 
-    RequestVoicePlayback(handle, arg + 0x1005, 0x6E);
+    RequestVoicePlayback(handle, line + 0x1005, 0x6E);
     return NULL;
 }
 

@@ -485,7 +485,7 @@ void cf::CBattleState::removeStatusEntry(cf::CBattleStateEntry* entry) {
 
 void cf::CBattleState::notifyEntryRemoved(CBattleStateEntry* entry) {}
 
-// Remove every status of arg's group (and, unless flag 0x200 is set, of the
+// Remove every status of arg's group (and, unless FLAG_ANY_GIVER is set, of the
 // same giver and source).
 void cf::CBattleState::removeKeyedEntries(cf::CBattleStateEntry* arg) {
     if (arg->mGroup == 0) {
@@ -495,7 +495,7 @@ void cf::CBattleState::removeKeyedEntries(cf::CBattleStateEntry* arg) {
     cf::CBattleStateEntry key = *arg;
     cf::CBattleStateEntry* slot = this->mStatus.entries;
     u16 keyId = key.mGroup;
-    u32 anyOwner = key.mFlags & 0x200;
+    u32 anyOwner = key.mFlags & cf::CBattleStateEntry::FLAG_ANY_GIVER;
     u32 key04 = key.mSourceKey;
     u32 key08 = key.mSource;
     for (int i = 0; i < 0x68; i++, slot++) {
@@ -748,16 +748,8 @@ cf::CBattleStateEntry* cf::CBattleState::matchStatusEntry(u32 id, u32 a, u32 b, 
     return 0;
 }
 
-void cf::CBattleState::addAntiState(u32 flags) {
-    mAntiState = (u16)(mAntiState | flags);
-}
-
-int cf::CBattleState::hasAntiState(u32 id) {
-
-    if (id >= cf::BATTLE_STATUS_COUNT) {
-        return 0;
-    }
-
+// The bit of a status in mAntiState and mResiState, 0 when it has none.
+static inline u16 getGuardStateBit(u32 id) { // name-guess
     u16 mask = 0;
 
     switch (id) {
@@ -811,7 +803,19 @@ int cf::CBattleState::hasAntiState(u32 id) {
         break;
     }
 
-    return (mAntiState & mask) != 0;
+    return mask;
+}
+
+void cf::CBattleState::addAntiState(u32 flags) {
+    mAntiState = (u16)(mAntiState | flags);
+}
+
+int cf::CBattleState::hasAntiState(u32 id) {
+    if (id >= cf::BATTLE_STATUS_COUNT) {
+        return 0;
+    }
+
+    return (mAntiState & getGuardStateBit(id)) != 0;
 }
 
 void cf::CBattleState::addResiState(u32 flags) {
@@ -819,65 +823,11 @@ void cf::CBattleState::addResiState(u32 flags) {
 }
 
 int cf::CBattleState::hasResiState(u32 id) {
-
     if (id >= cf::BATTLE_STATUS_COUNT) {
         return 0;
     }
 
-    u16 mask = 0;
-
-    switch (id) {
-    case cf::BATTLE_STATUS_ATTACK_SPEED_DOWN:
-        mask = 0x1;
-        break;
-    case cf::BATTLE_STATUS_ACT_FAIL:
-        mask = 0x2;
-        break;
-    case cf::BATTLE_STATUS_BIND:
-        mask = 0x4;
-        break;
-    case cf::BATTLE_STATUS_TARGET_LOCK:
-        mask = 0x8;
-        break;
-    case cf::BATTLE_STATUS_SLEEP:
-        mask = 0x10;
-        break;
-    case cf::BATTLE_STATUS_NO_DEFENCE:
-        mask = 0x20;
-        break;
-    case cf::BATTLE_STATUS_SWAY:
-        mask = 0x40;
-        break;
-    case cf::BATTLE_STATUS_ARTS_SEAL:
-        mask = 0x80;
-        break;
-    case cf::BATTLE_STATUS_INSTANT_DEATH:
-        mask = 0x100;
-        break;
-    case cf::BATTLE_STATUS_BREAK:
-        mask = 0x200;
-        break;
-    case cf::BATTLE_STATUS_PHYS_RESIST_DOWN:
-        mask = 0x400;
-        break;
-    case cf::BATTLE_STATUS_ETHER_RESIST_DOWN:
-        mask = 0x800;
-        break;
-    case cf::BATTLE_STATUS_STR_DOWN:
-        mask = 0x1000;
-        break;
-    case cf::BATTLE_STATUS_AGI_DOWN:
-        mask = 0x2000;
-        break;
-    case cf::BATTLE_STATUS_ETH_DOWN:
-        mask = 0x4000;
-        break;
-    case cf::BATTLE_STATUS_AURA_SEAL:
-        mask = 0x8000;
-        break;
-    }
-
-    return (mResiState & mask) != 0;
+    return (mResiState & getGuardStateBit(id)) != 0;
 }
 
 const char* cf::CBattleState::getObjectName() { return sEmptyName; }

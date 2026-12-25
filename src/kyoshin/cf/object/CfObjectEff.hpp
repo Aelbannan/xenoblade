@@ -24,11 +24,18 @@ namespace cf {
 // calls OnScheduleDelete.
 class CfObjectEff : public CfObject, CScheduleChild {
 public:
+    // name-guess: bits of mEffectFlags.
+    enum EffectFlag {
+        EFFECT_AUTO_DELETE = 0x1,
+        EFFECT_FROM_VISION = 0x2, // made during a vision
+        EFFECT_SCALE_LOCKED = 0x4
+    };
+
     CSchedule* mSchedule;    // 0x94 effect schedule (addSchedReq)
     SchedResData* mResData;  // 0x98 effect file the schedule came from
     CfObjectModel* mCaster; // 0x9C - object (setCaster)
     CfObjectModel* mTargetObject; // 0xA0 - target (setTargetObject)
-    u16 mEffectFlags;
+    u16 mEffectFlags; // EffectFlag
     u16 mCountDown;
     ResInfoEntry* mResEntry;  // 0xA8 - source object (createEffect_)
     IEffectAct* mCasterAct;    // 0xAC - partner effect act (setCaster)

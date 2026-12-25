@@ -11,7 +11,7 @@
 // GC item menu screen.
 class CMenuGCItem : public IUICf, public IScnRender {
 public:
-    CMenuGCItem(CScn* scene, u32 arg);
+    CMenuGCItem(CScn* scene, u32 category);
     virtual ~CMenuGCItem();
 
     virtual void Init();
@@ -19,7 +19,7 @@ public:
     virtual void Move();
     virtual void cbRenderBefore(CScn* scene);
 
-    static CMenuGCItem* create(CProcess* registParent, CScn* scene, u32 arg);
+    static CMenuGCItem* create(CProcess* registParent, CScn* scene, u32 category);
     void HandlePhase2();
 
     static int isCreated();
@@ -30,7 +30,7 @@ public:
     /* 0x80 */ CTitleAHelp mTitleAHelp;
     /* 0xB8 */ CItemBoxGrid mItemBoxGrid;
     /* 0x4AC4 */ u8 mState;                    // phase/state indicator (0..3)
-    /* 0x4AC5 */ u8 mArg;
+    /* 0x4AC5 */ u8 mCategory;
 
     enum State {
         MENU_GC_ITEM_STATE_INIT = 0,

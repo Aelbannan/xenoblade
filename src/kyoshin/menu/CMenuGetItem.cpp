@@ -29,9 +29,9 @@
 // name-guess: the open item window.
 CMenuGetItem* CMenuGetItem::sInstance;
 
-CMenuGetItem::CMenuGetItem(CScn* parent, u32 arg)
+CMenuGetItem::CMenuGetItem(CScn* parent, u32 itemId)
     : mScn(parent), mLayout(nullptr), mAnimIn(nullptr), mState(GET_ITEM_WAIT),
-      mTimer(0.0f), mWaitSideInfo(0), mItemId(arg), mText(nullptr), mRowId(0),
+      mTimer(0.0f), mWaitSideInfo(0), mItemId(itemId), mText(nullptr), mRowId(0),
       mItemCount(0), mType(kGetItemItem), mExp(0) {}
 
 CMenuGetItem::CMenuGetItem(CScn* parent, const char* text)
@@ -204,16 +204,16 @@ void CMenuGetItem::cbRenderBefore(CScn*) {
 }
 
 // Tells of a received item, in the open message if there is one.
-CMenuGetItem* CMenuGetItem::createSingle(CProcess* registParent, CScn* parent, u32 arg) {
+CMenuGetItem* CMenuGetItem::createSingle(CProcess* registParent, CScn* parent, u32 itemId) {
     if (sInstance != 0 && !sInstance->isRemove()) {
         if (sInstance->mRemoveRequest != 0) {
             sInstance->mRemoveRequest = 0;
         }
-        CMenuGetItem::sInstance->RefreshSingle(arg);
+        CMenuGetItem::sInstance->RefreshSingle(itemId);
         return 0;
     }
 
-    CMenuGetItem* obj = new (CWorkThreadSystem::getWorkMem()) CMenuGetItem(parent, arg);
+    CMenuGetItem* obj = new (CWorkThreadSystem::getWorkMem()) CMenuGetItem(parent, itemId);
     CMenuGetItem::sInstance = obj;
     obj->Regist(registParent, 0);
     return CMenuGetItem::sInstance;
@@ -267,7 +267,7 @@ void CMenuGetItem::requestRemove() {
     }
 }
 
-void CMenuGetItem::RefreshSingle(u32 arg) {
+void CMenuGetItem::RefreshSingle(u32 itemId) {
     // Compact the pending entries, then append an item entry (kind 1) named
     // after item row `arg`. Dropped when the queue is full.
     u8 count = 0;
@@ -294,7 +294,7 @@ void CMenuGetItem::RefreshSingle(u32 arg) {
 
         GetItemEntry* item = &mItems[mItemCount++];
         item->type = kGetItemItem;
-        sprintf(item->name, "%s", BuildItemNameStr(arg));
+        sprintf(item->name, "%s", BuildItemNameStr(itemId));
         item->bdatId = 0;
     }
 }

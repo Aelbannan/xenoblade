@@ -35,7 +35,7 @@ struct GetItemEntry {
 // The message that tells what was received.
 class CMenuGetItem : public IUICf, public IWorkEvent, public IScnRender {
 public:
-    CMenuGetItem(CScn* parent, u32 arg);                    // single: arg -> mItemId, mType = 1
+    CMenuGetItem(CScn* parent, u32 itemId);                    // single: one item, mType = 1
     CMenuGetItem(CScn* parent, const char* text);           // variant: text -> mText, mType = 1
     CMenuGetItem(CScn* parent, u32 rowId, u32 isAward);         // multi: args -> mRowId/9D, mType = 0
     virtual ~CMenuGetItem();
@@ -45,13 +45,13 @@ public:
     virtual void Move();
     virtual void cbRenderBefore(CScn* scene);
 
-    static CMenuGetItem* createSingle(CProcess* registParent, CScn* parent, u32 arg);
+    static CMenuGetItem* createSingle(CProcess* registParent, CScn* parent, u32 itemId);
     static CMenuGetItem* createText(CProcess* registParent, CScn* parent, const char* text);
     static CMenuGetItem* createMulti(CProcess* registParent, CScn* parent, u32 rowId, u32 isAward);
     static u32 isCreated();
     static CMenuGetItem* sInstance;
 
-    void RefreshSingle(u32 arg);
+    void RefreshSingle(u32 itemId);
     void RefreshVariant(const char* text);
     void AppendEntry(int rowId, int isAward);
     void TickDisplay();

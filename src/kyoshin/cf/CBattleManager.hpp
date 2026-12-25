@@ -67,6 +67,31 @@ namespace cf{
     //size: 0x283D8
     class CBattleManager : public IFactoryEvent {
     public:
+        // name-guess: bits of mFlags, named after their use.
+        enum BattleFlag {
+            BATTLE_FLAG_NO_ATTACK_YET = 0x1, // since the player joined
+            BATTLE_FLAG_COUNTS_DEFEATS = 0x2, // a script observes the battle
+            BATTLE_FLAG_VOICE_EVENT = 0x10,
+            BATTLE_FLAG_VISION_ALWAYS = 0x100,
+            BATTLE_FLAG_NO_VISION = 0x200, // script vision(false)
+            BATTLE_FLAG_VISION_TIME_4 = 0x400, // seconds before the foreseen attack
+            BATTLE_FLAG_VISION_TIME_300 = 0x800,
+            BATTLE_FLAG_NO_ENEMY_SEARCH = 0x1000,
+            BATTLE_FLAG_ROLLS_99 = 0x2000, // rolls 0 and 4 of a move
+            BATTLE_FLAG_ROLLS_0 = 0x4000
+        };
+
+        // name-guess: what applyTimeScale slows down.
+        enum TimeScaleTarget {
+            TIME_SCALE_MAP_OBJECTS = 0x1,
+            TIME_SCALE_ACTORS = 0x2, // with their effects
+            TIME_SCALE_VISION = 0x4, // only the two actors of the vision
+            TIME_SCALE_SCENE = 0x8,
+            TIME_SCALE_EFFECT_TASK = 0x10,
+            TIME_SCALE_VISION_EFFECTS = 0x20,
+            TIME_SCALE_OTHER_EFFECTS = 0x40
+        };
+
         CBattleManager();
         virtual ~CBattleManager(); //0x8
         virtual void FactoryEvent2(CfObject* obj); //0x10
@@ -177,9 +202,9 @@ namespace cf{
         reslist<CfObjectActor*> mActorList2; //0x24
         reslist<CfObjectActor*> mActorList3; //0x44
         reslist<IBattleEvent*> mBattleEventList; //0x64
-        u32 mFlags; // 0x84: 2 = a script observes the battle and beaten enemies are counted
+        u32 mFlags; // 0x84 BattleFlag
         float mTimeScaleLeft; // 0x88 seconds until resetTimeScale
-        u32 mTimeScaleTargets; // 0x8C what mTimeScale applies to, bits of applyTimeScale
+        u32 mTimeScaleTargets; // 0x8C what mTimeScale applies to, TimeScaleTarget
         float mTimeScale; // 0x90 speed set by setTimeScale, 1 = normal
         DefeatCounts mDefeats; // 0x94
         CPartyGauge mPartyGauge; //0x194 party gauge (script clearPartyGauge)

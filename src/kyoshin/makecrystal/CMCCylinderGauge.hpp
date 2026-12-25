@@ -10,7 +10,7 @@
 
 class CMCCylinderGauge {
 public:
-    CMCCylinderGauge(nw4r::lyt::ArcResourceAccessor* arg);
+    CMCCylinderGauge(nw4r::lyt::ArcResourceAccessor* accessor);
     virtual ~CMCCylinderGauge();
     void init();
     void update();

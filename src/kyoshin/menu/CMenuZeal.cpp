@@ -17,12 +17,12 @@
 #include <types.h>
 #include "kyoshin/CUICfManager.hpp"
 
-CMenuZeal::CMenuZeal(CScn* scene, int a3, float speed)
+CMenuZeal::CMenuZeal(CScn* scene, int kind, float speed)
     : mScn(scene), mGaugeLayout(nullptr), mGaugeAnimIn(nullptr), mGaugeAnimGo(nullptr),
       mGaugeAnimVeryGood(nullptr), mGaugeAnimOut(nullptr), mPointerLayout(nullptr), mPointerAnimIn(nullptr),
       mPointerAnimGo(nullptr), mPointerAnimVeryGood(nullptr), mPointerAnimOut(nullptr), mHitLayout(nullptr),
       mHitAnimGlowIn(nullptr), mButtonTimer(100.0f), mFrame(0.0f), mEffectTimer(0.0f),
-      mDrawHit(0), mPressed(0), mKind(a3), mPointerActive(1), mVisible(1),
+      mDrawHit(0), mPressed(0), mKind(kind), mPointerActive(1), mVisible(1),
       mWaitEffect(0), mReplaced(0), mResultTimer(0.0f), mState(ZEAL_IN) {
     mSpeed = 5.0f * speed;
 }
@@ -318,7 +318,7 @@ void CMenuZeal::cbRenderBefore(CScn*) {
 // Opens the prompt. An open one is replaced only while it is closing, its button was pressed or its effect still runs.
 CMenuZeal* CMenuZeal::sInstance;
 
-CMenuZeal* CMenuZeal::create(CProcess* parent, CScn* scene, int a3, float speed) {
+CMenuZeal* CMenuZeal::create(CProcess* parent, CScn* scene, int kind, float speed) {
     if (sInstance != 0) {
         u8 flags = sInstance->mWaitEffect | sInstance->mRemoveRequest | sInstance->mPressed;
         if (flags == 0) {
@@ -327,7 +327,7 @@ CMenuZeal* CMenuZeal::create(CProcess* parent, CScn* scene, int a3, float speed)
         sInstance->mReplaced = 1;
     }
 
-    CMenuZeal* menu = new (CWorkThreadSystem::getWorkMem()) CMenuZeal(scene, a3, speed);
+    CMenuZeal* menu = new (CWorkThreadSystem::getWorkMem()) CMenuZeal(scene, kind, speed);
     sInstance = menu;
     menu->Regist(parent, false);
     return sInstance;

@@ -82,7 +82,7 @@ namespace cf {
         void driveExtend();
         int tryActivate(cf::CfObjectActor* starter);
         int CheckActivateReady(cf::CfObjectActor* starter);
-        bool isValid(CfObjectActor* actor, int a3);
+        bool isValid(CfObjectActor* actor, int sharlaToo);
         int ScanGimmickArts();
         int ProbeActorReady(CfObjectActor* target);
 

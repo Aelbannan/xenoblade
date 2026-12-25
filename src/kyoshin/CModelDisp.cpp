@@ -249,10 +249,10 @@ void CModelDisp::updateSlots() {
             h->actParam.mFlags.set(0x160);
             h->actParam.mEventReceiver = (u32)this;
             h->actParam.mData.mEvent = this;
-            ResInfoEntry* e3 = cf::CfRes::tryGetPcWeaponEntry(idx2);
+            ResInfoEntry* weaponEntry = cf::CfRes::tryGetPcWeaponEntry(idx2);
             if (actor->mLoadFlags & cf::CfObject::LOAD_WEAPON0) {
                 h->animModelPtrs[0] =
-                    mScene->loadModel((nw4r::g3d::ResFileData*)e3->mInfo->getResourceBase(e3, 0));
+                    mScene->loadModel((nw4r::g3d::ResFileData*)weaponEntry->mInfo->getResourceBase(weaponEntry, 0));
                 if (h->animModelPtrs[0] != NULL) {
                     h->mModel->linkToNamedNode(
                         h->animModelPtrs[0],
@@ -261,7 +261,7 @@ void CModelDisp::updateSlots() {
             }
             if (actor->mLoadFlags & cf::CfObject::LOAD_WEAPON1) {
                 h->animModelPtrs[1] =
-                    mScene->loadModel((nw4r::g3d::ResFileData*)e3->mInfo->getResourceBase(e3, 0));
+                    mScene->loadModel((nw4r::g3d::ResFileData*)weaponEntry->mInfo->getResourceBase(weaponEntry, 0));
                 if (h->animModelPtrs[1] != NULL) {
                     h->mModel->linkToNamedNode(
                         h->animModelPtrs[1],
@@ -333,11 +333,11 @@ void CModelDisp::rebindSlot(cf::CfObjectPc* actor, s32 idx, const char* name, s3
 // Default of the virtual function (see CScnItemModel.hpp).
 int CScnItemModel::unlinkFromNode(CScnItemModel* other) { return 0; }
 
-// Hangs a weapon on its node: `enable` 0 the one for battle, 1 the one at rest; slotIdx is the hand.
-void CModelDisp::onItemMount(CActParamAnim* param, int enable, int slotIdx) {
+// Hangs a weapon on its node: `kind` 0 the one for battle, 1 the one at rest; index is the hand.
+void CModelDisp::onItemMount(CActParamAnim* parent, int kind, int index) {
     for (u8 i = 0; i < 3; i++) {
         CModelDispSub* sub = &mSubs[i];
-        if (sub->mModel == param->mModel) {
+        if (sub->mModel == parent->mModel) {
             u32 names[3] = {0x10, 0x100000, 0x200000};
             CfEnumListHolder holder;
             holder.get()->startEnumObjects(names[i], 0);
@@ -347,9 +347,9 @@ void CModelDisp::onItemMount(CActParamAnim* param, int enable, int slotIdx) {
                     cf::CfObjectPc* actor = getCfObjectPc(slot->object);
                     const char* res = NULL; // name param from the lookup
                     s32 flag = 0;                    // slot kind for the rebinder
-                    switch (enable) {
+                    switch (kind) {
                     case 0:
-                        switch (slotIdx) {
+                        switch (index) {
                         case 0:
                             flag = 0;
                             res = actor->getBatMountName(0);
@@ -364,7 +364,7 @@ void CModelDisp::onItemMount(CActParamAnim* param, int enable, int slotIdx) {
                         }
                         break;
                     case 1:
-                        switch (slotIdx) {
+                        switch (index) {
                         case 0:
                             flag = 0;
                             res = actor->getDefMountName(0);

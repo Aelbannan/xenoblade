@@ -49,6 +49,40 @@ public:
         GIMMICK_SAVE_OFF = 8,
     };
 
+    // name-guess: bits of mRectype (bdat "rectype"); the types add their own, named after their use.
+    enum RectypeFlag {
+        RECT_TOUCH = 0x1, // the player must touch the marker outside of battle
+        RECT_FACING = 0x4, // the player must face the gimmick
+        RECT_LEADER = 0x10, // of the party only the leader counts
+        RECT_TOGGLE = 0x20, // touched as well, works again and again
+        RECT_TRIGGER_TOUCH = 0x21,
+        RECT_ENEMIES = 0x40, // an enemy in the area triggers it
+        RECT_ENEMIES_AND_PARTY = 0x80, // an enemy or the party
+        RECT_SET = 0x8000 // set by the code, not in the table: the area counts though no other bit is there
+    };
+
+    // name-guess: what a gimmick does with its LOD models (bdat "LODtype", "ct", "aType").
+    enum LodAttr {
+        LOD_PLAY = 0x1,
+        LOD_PLAY_BACK = 0x2,
+        LOD_JUMP = 0x4, // to the last frame, with PLAY_BACK to the first
+        LOD_NO_LOOP = 0x8,
+        LOD_STOP = 0x10,
+        LOD_SCROLL = 0x20,
+        LOD_WEATHER = 0x40 // changes the weather area, says nothing about the animation
+    };
+
+    // name-guess: bits of the bdat column "EFATR".
+    enum EffectAttr {
+        EFFECT_SHOW_MARKER = 0x1,
+        EFFECT_HIDE_MARKER = 0x2,
+        EFFECT_RELEASE = 0x4,
+        EFFECT_AT_GIMMICK = 0x10, // placed at the gimmick
+        EFFECT_STAYS = 0x20, // still there when the map is entered again
+        EFFECT_FADE_OUT = 0x40,
+        EFFECT_RESET_PARTY_MOVES = 0x80
+    };
+
     CfGimmick();
     virtual ~CfGimmick();                                        // +0x08
     virtual void releaseEffect(CfObjectEff* eff);                // +0x0C
@@ -62,13 +96,13 @@ public:
     /* 0x10 */ ml::CVec3 mRot;  // bdat area rotation (CfGimmick_LoadBdatAreaRotation)
     /* 0x1C */ CfGimmickCollider mCollider;  // area collider (CfGimmick_BuildColliderMtx)
     /* 0x64 */ u16 mRowId;       // row in the bdat table; also the gimmick's save flag (FLAG_GIMMICK + id)
-    /* 0x66 */ u16 mRectype;     // rectype: trigger bits of CfGimmick::queryTrigger; 0x8000 is set by the code
+    /* 0x66 */ u16 mRectype;     // RectypeFlag
     /* 0x68 */ u16 mMapObjId;    // mapOBJ
     /* 0x6A */ u16 mMsgId;       // MSGID
     /* 0x6C */ u16 mStoryMin;    // S_FLG_MIN: story progress from which the gimmick works
     /* 0x6E */ u16 mStoryMax;    // S_FLG_MAX: and up to which it does
     /* 0x70 */ u8 mLod[4];       // LOD model ids (meaning per gimmick type)
-    /* 0x74 */ u32 mStateFlags;  // meaning per gimmick type
+    /* 0x74 */ u32 mStateFlags;  // StateFlag of the gimmick type
     /* 0x78 */ CfObjectEff* mEffectObj;  // name-guess: running effect; its mListener points back here
     /* 0x7C */ CfGimmickReg mMarker;     // name-guess
     /* 0x80 */ u16 mSoundHandle;
@@ -149,8 +183,16 @@ class CfObjectManager;
 // Small-data globals accessed by CfGimmick-region helpers (@sda21 loads/stores).
 // Marker object the player has touched this frame.
 extern const cf::CfObjectPoint* gGimmickTouchedObject;
-// Set every frame by CfGimmick::updatePartyState: 0x1 not in battle, 0x2 player ready, 0x4 event, 0x8 screen faded,
-// 0x20 / 0x40 party member 1 / 2 does not count for triggers.
+// name-guess: bits of gGimmickPartyFlags; GIMMICK_PARTY_SKIP_PC1 and _PC2 are the arguments of updatePartyState.
+enum GimmickPartyFlag {
+    GIMMICK_PARTY_NOT_IN_BATTLE = 0x1,
+    GIMMICK_PARTY_PLAYER_READY = 0x2,
+    GIMMICK_PARTY_EVENT = 0x4,
+    GIMMICK_PARTY_SCREEN_FADED = 0x8,
+    GIMMICK_PARTY_SKIP_PC1 = 0x20, // party member 1 does not count for triggers
+    GIMMICK_PARTY_SKIP_PC2 = 0x40
+};
+// Set every frame by CfGimmick::updatePartyState.
 extern u32 gGimmickPartyFlags;
 // First row of the object gimmick table minus 1; written only. name-guess
 extern u32 gGimmickRowOffset;

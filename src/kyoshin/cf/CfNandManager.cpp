@@ -587,49 +587,49 @@ int NandCheckSave(CfNandSaveImage* image) {
             result = 0;
         }
     } else {
-        CfNandSaveImageV1* v1 = (CfNandSaveImageV1*)image;
-        crc = mtl::MemManager::calculateCrc(v1->flagData, getGameFlagDataSize());
-        if (crc != v1->flagTag.crc) {
+        CfNandSaveImageV1* oldImage = (CfNandSaveImageV1*)image;
+        crc = mtl::MemManager::calculateCrc(oldImage->flagData, getGameFlagDataSize());
+        if (crc != oldImage->flagTag.crc) {
             result = 0;
         }
-        crc = mtl::MemManager::calculateCrc(v1->work.head, 0x6C28);
-        if (crc != v1->gameTag.crc) {
+        crc = mtl::MemManager::calculateCrc(oldImage->work.head, 0x6C28);
+        if (crc != oldImage->gameTag.crc) {
             result = 0;
         }
-        crc = mtl::MemManager::calculateCrc(&v1->progress, 0xC);
-        if (crc != v1->timeTag.crc) {
+        crc = mtl::MemManager::calculateCrc(&oldImage->progress, 0xC);
+        if (crc != oldImage->timeTag.crc) {
             result = 0;
         }
-        crc = mtl::MemManager::calculateCrc(&v1->snapshot, 0x34);
-        if (crc != v1->partyTag.crc) {
+        crc = mtl::MemManager::calculateCrc(&oldImage->snapshot, 0x34);
+        if (crc != oldImage->partyTag.crc) {
             result = 0;
         }
-        crc = mtl::MemManager::calculateCrc(&v1->camBlock, 0x10);
-        if (crc != v1->camTag.crc) {
+        crc = mtl::MemManager::calculateCrc(&oldImage->camBlock, 0x10);
+        if (crc != oldImage->camTag.crc) {
             result = 0;
         }
-        crc = mtl::MemManager::calculateCrc(&v1->itemBlob, 0x157D0);
-        if (crc != v1->itemTag.crc) {
+        crc = mtl::MemManager::calculateCrc(&oldImage->itemBlob, 0x157D0);
+        if (crc != oldImage->itemTag.crc) {
             result = 0;
         }
-        crc = mtl::MemManager::calculateCrc(&v1->wthrBlock, 0x10);
-        if (crc != v1->wthrTag.crc) {
+        crc = mtl::MemManager::calculateCrc(&oldImage->wthrBlock, 0x10);
+        if (crc != oldImage->wthrTag.crc) {
             result = 0;
         }
-        crc = mtl::MemManager::calculateCrc(&v1->sndArea, 0x10);
-        if (crc != v1->sndTag.crc) {
+        crc = mtl::MemManager::calculateCrc(&oldImage->sndArea, 0x10);
+        if (crc != oldImage->sndTag.crc) {
             result = 0;
         }
-        crc = mtl::MemManager::calculateCrc(v1->mineRegion, sizeof(v1->mineRegion));
-        if (crc != v1->mineTag.crc) {
+        crc = mtl::MemManager::calculateCrc(oldImage->mineRegion, sizeof(oldImage->mineRegion));
+        if (crc != oldImage->mineTag.crc) {
             result = 0;
         }
-        crc = mtl::MemManager::calculateCrc(&v1->names, 0x234);
-        if (crc != v1->tboxTag.crc) {
+        crc = mtl::MemManager::calculateCrc(&oldImage->names, 0x234);
+        if (crc != oldImage->tboxTag.crc) {
             result = 0;
         }
-        crc = mtl::MemManager::calculateCrc(v1->optdBlob, 0x40);
-        if (crc != v1->optdTag.crc) {
+        crc = mtl::MemManager::calculateCrc(oldImage->optdBlob, 0x40);
+        if (crc != oldImage->optdTag.crc) {
             result = 0;
         }
     }
@@ -706,76 +706,76 @@ int CfNandSaveImage::apply() {
             cf::CfGameManager::setLastLandmarkId(count);
         }
     } else {
-        CfNandSaveImageV1* v1 = (CfNandSaveImageV1*)this;
-        u16 crc = mtl::MemManager::calculateCrc(v1->flagData, getGameFlagDataSize());
-        if (crc != v1->flagTag.crc) {
+        CfNandSaveImageV1* oldImage = (CfNandSaveImageV1*)this;
+        u16 crc = mtl::MemManager::calculateCrc(oldImage->flagData, getGameFlagDataSize());
+        if (crc != oldImage->flagTag.crc) {
             ok = 0;
         }
-        crc = mtl::MemManager::calculateCrc(v1->work.head, 0x6C28);
-        if (crc != v1->gameTag.crc) {
+        crc = mtl::MemManager::calculateCrc(oldImage->work.head, 0x6C28);
+        if (crc != oldImage->gameTag.crc) {
             ok = 0;
-        } else if (v1->gameTag.length != 0x6C50) {
-            ok = 0;
-        }
-        crc = mtl::MemManager::calculateCrc(&v1->progress, 0xC);
-        if (crc != v1->timeTag.crc) {
-            ok = 0;
-        } else if (v1->timeTag.length != 0x30) {
+        } else if (oldImage->gameTag.length != 0x6C50) {
             ok = 0;
         }
-        crc = mtl::MemManager::calculateCrc(&v1->snapshot, 0x34);
-        if (crc != v1->partyTag.crc) {
+        crc = mtl::MemManager::calculateCrc(&oldImage->progress, 0xC);
+        if (crc != oldImage->timeTag.crc) {
             ok = 0;
-        } else if (v1->partyTag.length != 0x50) {
-            ok = 0;
-        }
-        crc = mtl::MemManager::calculateCrc(&v1->camBlock, 0x10);
-        if (crc != v1->camTag.crc) {
-            ok = 0;
-        } else if (v1->camTag.length != 0x30) {
+        } else if (oldImage->timeTag.length != 0x30) {
             ok = 0;
         }
-        crc = mtl::MemManager::calculateCrc(&v1->itemBlob, 0x157D0);
-        if (crc != v1->itemTag.crc) {
+        crc = mtl::MemManager::calculateCrc(&oldImage->snapshot, 0x34);
+        if (crc != oldImage->partyTag.crc) {
             ok = 0;
-        } else if (v1->itemTag.length != 0x157F0) {
-            ok = 0;
-        }
-        crc = mtl::MemManager::calculateCrc(&v1->wthrBlock, 0x10);
-        if (crc != v1->wthrTag.crc) {
-            ok = 0;
-        } else if (v1->wthrTag.length != 0x30) {
+        } else if (oldImage->partyTag.length != 0x50) {
             ok = 0;
         }
-        crc = mtl::MemManager::calculateCrc(&v1->sndArea, 0x10);
-        if (crc != v1->sndTag.crc) {
+        crc = mtl::MemManager::calculateCrc(&oldImage->camBlock, 0x10);
+        if (crc != oldImage->camTag.crc) {
             ok = 0;
-        } else if (v1->sndTag.length != 0x30) {
-            ok = 0;
-        }
-        crc = mtl::MemManager::calculateCrc(v1->mineRegion, sizeof(v1->mineRegion));
-        if (crc != v1->mineTag.crc) {
-            ok = 0;
-        } else if (v1->mineTag.length != 0x3B0) {
+        } else if (oldImage->camTag.length != 0x30) {
             ok = 0;
         }
-        crc = mtl::MemManager::calculateCrc(&v1->names, 0x234);
-        if (crc != v1->tboxTag.crc) {
+        crc = mtl::MemManager::calculateCrc(&oldImage->itemBlob, 0x157D0);
+        if (crc != oldImage->itemTag.crc) {
             ok = 0;
-        } else if (v1->tboxTag.length != 0x410) {
+        } else if (oldImage->itemTag.length != 0x157F0) {
             ok = 0;
         }
-        crc = mtl::MemManager::calculateCrc(v1->optdBlob, 0x40);
-        if (crc != v1->optdTag.crc) {
+        crc = mtl::MemManager::calculateCrc(&oldImage->wthrBlock, 0x10);
+        if (crc != oldImage->wthrTag.crc) {
             ok = 0;
-        } else if (v1->optdTag.length != 0x50) {
+        } else if (oldImage->wthrTag.length != 0x30) {
+            ok = 0;
+        }
+        crc = mtl::MemManager::calculateCrc(&oldImage->sndArea, 0x10);
+        if (crc != oldImage->sndTag.crc) {
+            ok = 0;
+        } else if (oldImage->sndTag.length != 0x30) {
+            ok = 0;
+        }
+        crc = mtl::MemManager::calculateCrc(oldImage->mineRegion, sizeof(oldImage->mineRegion));
+        if (crc != oldImage->mineTag.crc) {
+            ok = 0;
+        } else if (oldImage->mineTag.length != 0x3B0) {
+            ok = 0;
+        }
+        crc = mtl::MemManager::calculateCrc(&oldImage->names, 0x234);
+        if (crc != oldImage->tboxTag.crc) {
+            ok = 0;
+        } else if (oldImage->tboxTag.length != 0x410) {
+            ok = 0;
+        }
+        crc = mtl::MemManager::calculateCrc(oldImage->optdBlob, 0x40);
+        if (crc != oldImage->optdTag.crc) {
+            ok = 0;
+        } else if (oldImage->optdTag.length != 0x50) {
             ok = 0;
         }
 
         u32 flagLen = getGameFlagDataSize();
-        memcpy(getGameFlagData(), v1->flagData, flagLen);
+        memcpy(getGameFlagData(), oldImage->flagData, flagLen);
         live = cf::CtrlObjectParamWork::getInstance();
-        CfNandWorkBuf* work = &v1->work;
+        CfNandWorkBuf* work = &oldImage->work;
         memcpy(live, work->head, sizeof(work->head));
         for (u32 i = 1; i < 14; i++) {
             cf::CtrlObjectParamEntry* entry = &live->entries[i];
@@ -794,15 +794,15 @@ int CfNandSaveImage::apply() {
             gNandInWater = gmSavedInWater = saved->mInWater != 0;
             saved->kizuna.unpack(&entry->mStatusTable);
         }
-        CfNandProgressArea* progress = &v1->progress;
+        CfNandProgressArea* progress = &oldImage->progress;
         setFrameTimer(&progress->frameTimer);
         resetPlayClock(progress->playClock);
         gCfTCalendarDay = progress->calendarDay;
         gCfTCalendarYear = progress->calendarYear;
-        gCfNandPartySnapshot = v1->snapshot;
+        gCfNandPartySnapshot = oldImage->snapshot;
 
         CItemBlock* item = spItemBlock;
-        CItemBlockV1* blob = &v1->itemBlob;
+        CItemBlockV1* blob = &oldImage->itemBlob;
         memset(item, 0, sizeof(CItemBlock));
         memcpy(item->mKind4, blob->mKind4, sizeof(item->mKind4));
         memcpy(item->mKind5, blob->mKind5, sizeof(item->mKind5));
@@ -827,22 +827,22 @@ int CfNandSaveImage::apply() {
         item->mKind7Members = blob->mFamilyMembers;
         item->mKind8Members = blob->mFamilyMembers;
 
-        CfNandCamBlock* cam = &v1->camBlock;
+        CfNandCamBlock* cam = &oldImage->camBlock;
         cf::CfCam::storeFollowDistance(&cam->mRelativePos, cam->followDistance);
-        loadWeather(&v1->wthrBlock);
-        CfNandSndArea* snd = &v1->sndArea;
+        loadWeather(&oldImage->wthrBlock);
+        CfNandSndArea* snd = &oldImage->sndArea;
         cf::CfSoundMan::setMasterVolume(snd->masterVolume, 0.0f);
         MenuSndManager::setSeOptionVolume(snd->seVolume);
         MenuSndManager::setBgmOptionVolume(snd->bgmVolume);
-        cf::CfMapMineManager::loadFromSave(v1->mineRegion);
-        CfNandSaveNameTable* names = &v1->names;
+        cf::CfMapMineManager::loadFromSave(oldImage->mineRegion);
+        CfNandSaveNameTable* names = &oldImage->names;
         clearTboxInfoList();
         reslist<cf::TboxInfo>* list = getTboxInfoList();
         for (u32 i = 0; i < names->count; i++) {
             list->push_back(names->entries[i]);
         }
         if (ok != 0) {
-            updateConfig(v1->optdBlob, true);
+            updateConfig(oldImage->optdBlob, true);
         }
     }
     return ok;

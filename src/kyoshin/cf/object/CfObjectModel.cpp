@@ -116,14 +116,14 @@ u32 cf::CfObject::getKindFlags() {
         return result;
     }
     switch (kind) {
-    case 2:
-        return 2;
-    case 3:
-        return 8;
-    case 4:
-        return 4;
-    case 6:
-        return 0x80;
+    case RES_TOKEN_PC:
+        return KIND_PC;
+    case RES_TOKEN_NPC:
+        return KIND_NPC;
+    case RES_TOKEN_ENE:
+        return KIND_ENE;
+    case RES_TOKEN_OBJ:
+        return KIND_OBJ;
     }
     return result;
 }
@@ -143,17 +143,17 @@ u32 cf::CfObjectModel::getKindFlags() {
         u32 kind = word >> 27;
         if (kind - 2 <= 4) {
             switch (kind) {
-            case 2:
-                result = 2;
+            case RES_TOKEN_PC:
+                result = KIND_PC;
                 break;
-            case 3:
-                result = 8;
+            case RES_TOKEN_NPC:
+                result = KIND_NPC;
                 break;
-            case 4:
-                result = 4;
+            case RES_TOKEN_ENE:
+                result = KIND_ENE;
                 break;
-            case 6:
-                result = 0x80;
+            case RES_TOKEN_OBJ:
+                result = KIND_OBJ;
                 break;
             }
         }
@@ -362,13 +362,13 @@ ml::CMat34* cf::CfObjectModel::getMoveNodeMatrix() {
 }
 
 // Matrix of an effect point of the model.
-ml::CMat34* cf::CfObjectModel::getEffectPointMatrix(int arg) const {
+ml::CMat34* cf::CfObjectModel::getEffectPointMatrix(int pointId) const {
     CScnItemModelNw4r* sub = this->mModel;
     if (sub == 0) {
         return 0;
     }
     IEffectAct* acts = sub->getEffectAct();
-    return acts->getEffectPointMtx((u32)arg);
+    return acts->getEffectPointMtx((u32)pointId);
 }
 
 // The object's own name when it has one, else the name of its model.
@@ -562,12 +562,12 @@ void cf::CfObjectModel::setMono(u32 enable) {
     }
 }
 
-// Sets the model and puts the effects on it that detachEffects took off the old one. The second test of arg is
+// Sets the model and puts the effects on it that detachEffects took off the old one. The second test of model is
 // redundant.
-void cf::CfObjectModel::setModel(CScnItemModelNw4r* arg) {
-    mModel = arg;
-    if (arg != 0 && mSavedEffectActs != 0) {
-        IEffectAct* v = (arg != 0) ? arg->getEffectAct() : 0;
+void cf::CfObjectModel::setModel(CScnItemModelNw4r* model) {
+    mModel = model;
+    if (model != 0 && mSavedEffectActs != 0) {
+        IEffectAct* v = (model != 0) ? model->getEffectAct() : 0;
         cf::CfObjectEff::restoreEffectAct(mSavedEffectActs, v);
     }
     mSavedEffectActs = 0;
@@ -579,9 +579,9 @@ void cf::CfObjectModel::detachEffects() {
     IEffectAct* v = (mModel != 0) ? mModel->getEffectAct() : 0;
     if (v != 0) {
         if (mSavedEffectActs == 0 && mSavedEffectActs != v) {
-            IEffectAct* v2 = (mModel != 0) ? mModel->getEffectAct() : 0;
-            mSavedEffectActs = v2;
-            cf::CfObjectEff::parkEffectAct(v2);
+            IEffectAct* effectAct = (mModel != 0) ? mModel->getEffectAct() : 0;
+            mSavedEffectActs = effectAct;
+            cf::CfObjectEff::parkEffectAct(effectAct);
         }
     }
 }
@@ -606,8 +606,9 @@ const char* getWeaponMountName(u16 index) {
 cf::CfObjectMove* getMoveObject(cf::CfObject* object) {
     if (object != 0) {
         u32 flags = object->mKindFlags;
-        if ((flags & 0x2) != 0 || (flags & 0x4) != 0 || (flags & 0x8) != 0 ||
-            (flags & 0x80) != 0 || (flags & 0x100) != 0) {
+        if ((flags & cf::CfObject::KIND_PC) != 0 || (flags & cf::CfObject::KIND_ENE) != 0 ||
+            (flags & cf::CfObject::KIND_NPC) != 0 ||
+            (flags & cf::CfObject::KIND_OBJ) != 0 || (flags & cf::CfObject::KIND_TBOX) != 0) {
             return static_cast<cf::CfObjectMove*>(object);
         }
     }

@@ -9,7 +9,6 @@
 #include "kyoshin/cf/chain/CChainEffect.hpp"
 
 #include "kyoshin/cf/CfMapItemManager.hpp"
-#include "kyoshin/cf/CVision.hpp" // visionSharedStateFlags
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/CArtsSet.hpp"
 #include "kyoshin/menu/CMenuArtsSelect.hpp"
@@ -36,7 +35,7 @@ cf::CChainState::CChainState() {
 // Ends the turn at once.
 void cf::CChainState::reset() {
     if (mState != STATE_IDLE) {
-        visionSharedStateFlags &= 0xFE;
+        visionSharedStateFlags &= (u8)~PLAY_CLOCK_PAUSED;
         mChainTime.reset();
         mWave.clear();
     }
@@ -69,7 +68,7 @@ void cf::CChainState::update() {
     if (changed) {
         setActive(0);
         if (mState != STATE_IDLE) {
-            visionSharedStateFlags &= 0xFE;
+            visionSharedStateFlags &= (u8)~PLAY_CLOCK_PAUSED;
             mChainTime.reset();
             mWave.clear();
         }
@@ -91,7 +90,7 @@ void cf::CChainState::update() {
 
 // Raises the damage of an action started during a chain by the status rates that count for it.
 void cf::CChainState::raiseDamage(cf::CfObjectActor* obj) {
-    if ((obj->trailer.entry.flags & 0x1000) == 0) return;
+    if ((obj->trailer.entry.flags & cf::CAIActionEntry::AI_ACTION_FLAG_BY_CHAIN) == 0) return;
 
     cf::CActorMove* action = obj->getMove();
     bool artsUnusable = (isArtsUsable(action->mArts->mStType, 1) == 0);
@@ -199,17 +198,17 @@ void cf::CChainState::advance() {
 
     cf::CfGameManager::resetCameraTarget();
 
-    cf::CfObjectActor* o1 = this->mCaller;
-    if (o1->hasActorStatus(0x4000) == 0)
-        this->mCaller->setActorStatus(0x4000);
-    cf::CfObjectActor* o2 = this->mActor;
-    if (o2->hasActorStatus(0x4000) == 0)
-        this->mActor->setActorStatus(0x4000);
+    cf::CfObjectActor* caller = this->mCaller;
+    if (caller->hasActorStatus(cf::ACTOR_STATE_HELD) == 0)
+        this->mCaller->setActorStatus(cf::ACTOR_STATE_HELD);
+    cf::CfObjectActor* actor = this->mActor;
+    if (actor->hasActorStatus(cf::ACTOR_STATE_HELD) == 0)
+        this->mActor->setActorStatus(cf::ACTOR_STATE_HELD);
 
     if (this->mCaller->mTarget[0] != 0)
-        this->mCaller->mTarget[0]->mMoveFlags |= 0x1000;
+        this->mCaller->mTarget[0]->mMoveFlags |= cf::CActParamAnimGame::MOVE_SET_DOWN;
     if (this->mActor->mTarget[0] != 0)
-        this->mActor->mTarget[0]->mMoveFlags |= 0x1000;
+        this->mActor->mTarget[0]->mMoveFlags |= cf::CActParamAnimGame::MOVE_SET_DOWN;
 
     switch (this->mState) {
     case STATE_START:
@@ -239,7 +238,7 @@ void cf::CChainState::advance() {
     }
     case STATE_END:
         this->setActive(0);
-        visionSharedStateFlags &= 0xFE;
+        visionSharedStateFlags &= (u8)~PLAY_CLOCK_PAUSED;
         this->mChainTime.mTimeScale = 1.0f;
         this->mChainTime.mShowEffect = 0;
         this->mChainTime.mIsChanged = 1;
@@ -252,13 +251,13 @@ void cf::CChainState::advance() {
 void cf::CChainState::setActive(int val) {
     if (this->mCaller != 0) {
         if (val != 0) {
-            this->mCaller->setActorStatus(0x4000);
+            this->mCaller->setActorStatus(cf::ACTOR_STATE_HELD);
             this->mCaller->rebootAction();
             if (this->mCaller->mTarget[0] != 0)
-                this->mCaller->mTarget[0]->mMoveFlags |= 0x1000;
+                this->mCaller->mTarget[0]->mMoveFlags |= cf::CActParamAnimGame::MOVE_SET_DOWN;
         } else {
             this->mCaller->clearHoldFlags();
-            this->mCaller->mObjectState->clearObjState(0x4000);
+            this->mCaller->mObjectState->clearObjState(cf::ACTOR_STATE_HELD);
         }
     }
     if (this->mActor != 0) {
@@ -266,8 +265,8 @@ void cf::CChainState::setActive(int val) {
             this->mChainTemp.saveRecasts(this->mActor);
             mWave.set(this->mActor);
             this->mActor->clearRecasts();
-            this->mActor->setActorSubStatus(0x40);
-            this->mActor->setActorStatus(0x4000);
+            this->mActor->setActorSubStatus(cf::ACTOR_STATE_ORDER_NONE);
+            this->mActor->setActorStatus(cf::ACTOR_STATE_HELD);
             this->mActor->clearStatusId(cf::BATTLE_STATUS_GUARD_STANCE);
             this->mActor->rebootAction();
 
@@ -289,10 +288,10 @@ void cf::CChainState::setActive(int val) {
             else
                 this->mActor->setTp(0.0f);
             if (this->mActor->mTarget[0] != 0)
-                this->mActor->mTarget[0]->mMoveFlags |= 0x1000;
+                this->mActor->mTarget[0]->mMoveFlags |= cf::CActParamAnimGame::MOVE_SET_DOWN;
         } else {
             this->mActor->clearHoldFlags();
-            this->mActor->mObjectState->clearObjState(0x4000);
+            this->mActor->mObjectState->clearObjState(cf::ACTOR_STATE_HELD);
             if (mWave.mObject != 0)
                 mWave.mObject->setAmbientColor(&ml::CCol3::white.r);
             mWave.clear();
@@ -336,7 +335,7 @@ int cf::CChainState::start(cf::CfObjectActor* caller, cf::CfObjectActor* actor, 
     mCaller = caller;
     mActor = actor;
     mTargetId = targetId;
-    visionSharedStateFlags |= 1;
+    visionSharedStateFlags |= PLAY_CLOCK_PAUSED;
     mChainTime.start((caller->mKindFlags >> 1) & 1);
     mChainTime.mTimeScale = 0.0f;
     mChainTime.mShowEffect = 1;
@@ -350,7 +349,7 @@ int cf::CChainState::start(cf::CfObjectActor* caller, cf::CfObjectActor* actor, 
 static inline int isConeReverseArts(cf::CfObjectActor* obj, int slot) {
     if (0 > slot || slot >= 8) return 0;
     cf::CAttackParam* arts = obj->getArtsSet()->getParamAt(slot);
-    if (arts->checkUse(obj, -2) != 0) return 0;
+    if (arts->checkUse(obj, ~cf::CAttackParam::USE_NO_ARTS) != 0) return 0;
     return arts->mRangeType == cf::CAttackParam::ARTS_RANGE_TYPE_CONE_REVERSE;
 }
 
@@ -389,12 +388,12 @@ int cf::CChainState::canStart(cf::CfObjectActor* obj) {
 
 int cf::CChainState::isUsable(cf::CfObjectActor* obj) {
     if (obj->isDead() != 0) return 0;
-    if (obj->hasActorStatus(0x803) == 0) return 0;
-    if (obj->hasActorStatus(0x1a) != 0) return 0;
+    if (obj->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE) == 0) return 0;
+    if (obj->hasActorStatus(cf::ACTOR_STATE_BLOWN_AWAY) != 0) return 0;
     if (obj->mDataIndex == cf::CHARA_SHARLA) {
         if (obj->isStatusActive(0xf0) != 0) return 0;
         if (obj->isStatusActive(0xf1) != 0) return 0;
-        if (obj->hasActorStatus(0xb) != 0) return 0;
+        if (obj->hasActorStatus(cf::ACTOR_STATE_TALENT_ARTS) != 0) return 0;
         f32 a = obj->getTp();
         if (obj->getMaxTp() <= a) return 0;
     }
@@ -403,8 +402,8 @@ int cf::CChainState::isUsable(cf::CfObjectActor* obj) {
 
 // Whether one of the arts can be used. Arts that have to be used from behind do not count.
 int cf::CChainState::hasUsableArts(cf::CfObjectActor* obj, int flag) {
-    int flags = 0x22;
-    if (flag) flags |= 0x10;
+    int flags = cf::CAttackParam::USE_RECAST | cf::CAttackParam::USE_NO_TARGET;
+    if (flag) flags |= cf::CAttackParam::USE_NO_TP;
 
     if (this->mState == STATE_CHOOSE_ARTS) {
         CMenuArtsSelect* menu = CMenuArtsSelect::getInstance();

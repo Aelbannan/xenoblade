@@ -115,7 +115,7 @@ CfGimmickElv::CfGimmickElv(int row) {
     u8 shutterA = mLod[1];
     if (shutterA != 0) {
         int open = 0;
-        if (mRectypeC & 0x10) {
+        if (mRectypeC & RECT_SHUTTER_FADES) {
             open = 1;
             getScnHandle()->enableVolume(shutterA);
             CTaskLOD::setLODAlpha(mLod[1], 1.0f);
@@ -127,7 +127,7 @@ CfGimmickElv::CfGimmickElv(int row) {
     u8 shutterB = mLod[2];
     if (shutterB != 0) {
         int open = 0;
-        if (mRectypeD & 0x10) {
+        if (mRectypeD & RECT_SHUTTER_FADES) {
             open = 1;
             getScnHandle()->enableVolume(shutterB);
             CTaskLOD::setLODAlpha(mLod[2], 1.0f);
@@ -137,25 +137,25 @@ CfGimmickElv::CfGimmickElv(int row) {
         CTaskLOD::setLODLoop(mLod[2], open);
     }
 
-    if (mRectype & 8) {
+    if (mRectype & RECT_LIFT_STARTS_AT_B) {
         if (mLod[0] != 0) {
             CTaskLOD::setLODLastFrame(mLod[0]);
         }
-        mStateFlags |= 0x40;
+        mStateFlags |= FLAG_LIFT_AT_B;
     } else {
-        mStateFlags |= 0x20;
+        mStateFlags |= FLAG_LIFT_AT_A;
     }
-    if (mRectype & 0x80) {
-        mStateFlags |= 0x2000;
+    if (mRectype & RECT_LIFT_NO_MESSAGE) {
+        mStateFlags |= FLAG_NO_MESSAGE;
     }
-    if (mRectype & 0x40) {
-        mStateFlags |= 0x4000;
+    if (mRectype & RECT_LIFT_FAST) {
+        mStateFlags |= FLAG_FAST;
     }
     if (mLod[1] == 0) {
-        mStateFlags |= 2;
+        mStateFlags |= FLAG_SHUTTER_C_OPEN;
     }
     if (mLod[2] == 0) {
-        mStateFlags |= 4;
+        mStateFlags |= FLAG_SHUTTER_D_OPEN;
     }
 
     mState = STATE_WAIT_ARMED;
@@ -175,7 +175,7 @@ CfGimmickElv::~CfGimmickElv() {
 }
 
 void CfGimmickElv::update() {
-    if (gGimmickPartyFlags & 2) {
+    if (gGimmickPartyFlags & GIMMICK_PARTY_PLAYER_READY) {
         (this->*sStateFuncs[mState])();
         updateMarkers();
     }
@@ -185,12 +185,12 @@ void CfGimmickElv::update() {
 void CfGimmickElv::setLiftAtB(int atB) {
     u8 lod = mLod[0];
     if (lod != 0) {
-        mStateFlags &= ~0x1000E0;
+        mStateFlags &= ~(FLAG_LIFT_AT_A | FLAG_LIFT_AT_B | FLAG_LIFT_MOVES | FLAG_LOOP_SE_WAITING);
         if (atB != 0) {
-            mStateFlags |= 0x40;
+            mStateFlags |= FLAG_LIFT_AT_B;
             CTaskLOD::setLODLastFrame(lod);
         } else {
-            mStateFlags |= 0x20;
+            mStateFlags |= FLAG_LIFT_AT_A;
             CTaskLOD::setLODFrame(lod, 0.0f);
         }
         CTaskLOD::updateLOD(mLod[0]);
@@ -207,52 +207,52 @@ void CfGimmickElv::updateColliderMatrix() {
 // Keep the call-point markers spawned, and the shutter markers while the
 // lift is waiting for a call.
 void CfGimmickElv::updateMarkers() {
-    if ((mRectype & 1) && mMarker.mObject == 0) {
+    if ((mRectype & RECT_TOUCH) && mMarker.mObject == 0) {
         mMarker.mObject = CfGimmick::spawnNamedObject(CfGimmick::lookupName(mMsgId, 0), 0xF, &mPos);
     }
-    if ((mRectypeB & 1) && mMarkerB.mObject == 0) {
+    if ((mRectypeB & RECT_TOUCH) && mMarkerB.mObject == 0) {
         mMarkerB.mObject = CfGimmick::spawnNamedObject(CfGimmick::lookupName(mMsgId, 0), 0xF, &mPosB);
     }
-    if (mStateFlags & 0x100) {
-        if ((mRectypeC & 1) && (mStateFlags & 0x800000)) {
+    if (mStateFlags & FLAG_SHOW_MARKERS) {
+        if ((mRectypeC & RECT_TOUCH) && (mStateFlags & FLAG_MARKER_C)) {
             mMarkerC.UpdateProximity(&mPosC, mMsgId, 5.0f, 1, 0);
         }
-        if ((mRectypeD & 1) && (mStateFlags & 0x1000000)) {
+        if ((mRectypeD & RECT_TOUCH) && (mStateFlags & FLAG_MARKER_D)) {
             mMarkerD.UpdateProximity(&mPosD, mMsgId, 5.0f, 1, 0);
         }
     } else {
         mMarkerC.UnregisterSpawnedObject();
         mMarkerD.UnregisterSpawnedObject();
     }
-    mStateFlags &= ~0x1E00100;
+    mStateFlags &= ~FLAG_MARKERS_ALL;
 }
 
 // State 0: wait for the lift to be armed (message, markers, event flag).
 void CfGimmickElv::waitArmed() {
-    if (!testFlag(0x2000)) {
-        mStateFlags |= 0x1E00100;
-        if (mStateFlags & 0x200) {
+    if (!testFlag(FLAG_NO_MESSAGE)) {
+        mStateFlags |= FLAG_MARKERS_ALL;
+        if (mStateFlags & FLAG_MESSAGE) {
             if (CfGimmick::isMessageSystemBusy() != 0) {
                 return;
             }
-            mStateFlags &= ~0x200;
+            mStateFlags &= ~FLAG_MESSAGE;
         } else {
             int busy = 0;
-            if (mRectype & 1) {
+            if (mRectype & RECT_TOUCH) {
                 busy = (busy | isTouched(mMarker.mObject)) != 0;
             }
-            if (mRectypeB & 1) {
+            if (mRectypeB & RECT_TOUCH) {
                 busy = (busy | isTouched(mMarkerB.mObject)) != 0;
             }
-            if (mRectypeC & 1) {
+            if (mRectypeC & RECT_TOUCH) {
                 busy = (busy | isTouched(mMarkerC.mObject)) != 0;
             }
-            if (mRectypeD & 1) {
+            if (mRectypeD & RECT_TOUCH) {
                 busy = (busy | isTouched(mMarkerD.mObject)) != 0;
             }
             if (busy != 0) {
                 CfGimmick::postName(mMsgId);
-                mStateFlags |= 0x200;
+                mStateFlags |= FLAG_MESSAGE;
                 return;
             }
         }
@@ -276,23 +276,23 @@ inline void CfGimmickElv::spawnSwitchEffect(const ml::CVec3* pos, f32 angle) {
 
 // State 1: wait for someone to call the lift at a call point or a shutter.
 void CfGimmickElv::waitCall() {
-    mStateFlags |= 0x100;
-    if (mStateFlags & 2) {
-        if (mStateFlags & 0x20) {
-            mStateFlags |= 0x800000;
+    mStateFlags |= FLAG_SHOW_MARKERS;
+    if (mStateFlags & FLAG_SHUTTER_C_OPEN) {
+        if (mStateFlags & FLAG_LIFT_AT_A) {
+            mStateFlags |= FLAG_MARKER_C;
             if (CfGimmick::checkTriggerGated(mRectypeC, &mColliderC, &mPosC, &mRotC.x, mMarkerC.mObject) != 0) {
                 mState = STATE_SET_DEST_B;
-                mStateFlags &= ~0x1000;
+                mStateFlags &= ~FLAG_CALLED;
                 if (mSwitchSe != 0) {
                     CfGimmick::playSoundAtPos(mSwitchSe, &mPosC);
                 }
             }
         }
     } else {
-        mStateFlags |= 0x200000;
+        mStateFlags |= FLAG_MARKER_A;
         if (CfGimmick::checkTriggerGated(mRectype, &mCollider, &mPos, &mRot.x, mMarker.mObject) != 0) {
             mState = STATE_SET_DEST_A;
-            mStateFlags |= 0x1000;
+            mStateFlags |= FLAG_CALLED;
             if (mSwitchSe != 0) {
                 CfGimmick::playSoundAtPos(mSwitchSe, &mPos);
             }
@@ -300,22 +300,22 @@ void CfGimmickElv::waitCall() {
         }
     }
 
-    if (testFlag(4)) {
-        if (testFlag(0x40)) {
-            mStateFlags |= 0x1000000;
+    if (testFlag(FLAG_SHUTTER_D_OPEN)) {
+        if (testFlag(FLAG_LIFT_AT_B)) {
+            mStateFlags |= FLAG_MARKER_D;
             if (CfGimmick::checkTriggerGated(mRectypeD, &mColliderD, &mPosD, &mRotD.x, mMarkerD.mObject) != 0) {
                 mState = STATE_SET_DEST_A;
-                mStateFlags &= ~0x1000;
+                mStateFlags &= ~FLAG_CALLED;
                 if (mSwitchSe != 0) {
                     CfGimmick::playSoundAtPos(mSwitchSe, &mPosD);
                 }
             }
         }
     } else {
-        mStateFlags |= 0x400000;
+        mStateFlags |= FLAG_MARKER_B;
         if (CfGimmick::checkTriggerGated(mRectypeB, &mColliderB, &mPosB, &mRotB.x, mMarkerB.mObject) != 0) {
             mState = STATE_SET_DEST_B;
-            mStateFlags |= 0x1000;
+            mStateFlags |= FLAG_CALLED;
             if (mSwitchSe != 0) {
                 CfGimmick::playSoundAtPos(mSwitchSe, &mPosB);
             }
@@ -327,7 +327,7 @@ void CfGimmickElv::waitCall() {
 // State 2: send the lift to call point A.
 void CfGimmickElv::setDestA() {
     mDest = 0;
-    if (mStateFlags & 0x20) {
+    if (mStateFlags & FLAG_LIFT_AT_A) {
         mState = STATE_OPEN_SHUTTER;
     } else {
         mState = STATE_CLOSE_SHUTTERS;
@@ -337,7 +337,7 @@ void CfGimmickElv::setDestA() {
 // State 3: send the lift to call point B.
 void CfGimmickElv::setDestB() {
     mDest = 1;
-    if (mStateFlags & 0x40) {
+    if (mStateFlags & FLAG_LIFT_AT_B) {
         mState = STATE_OPEN_SHUTTER;
     } else {
         mState = STATE_CLOSE_SHUTTERS;
@@ -348,43 +348,43 @@ void CfGimmickElv::setDestB() {
 void CfGimmickElv::openShutter() {
     mTimer += gmScene->getFrameDelta();
     bool done = true;
-    u32 closed = 2 << mDest;
-    if (!testFlag(closed)) {
+    u32 open = FLAG_SHUTTER_C_OPEN << mDest;
+    if (!testFlag(open)) {
         u8 lod = mLod[mDest + 1];
         if (lod != 0) {
             done = false;
             u8 rectype = mDest != 0 ? mRectypeD : mRectypeC;
-            if (testFlag(8 << mDest)) {
-                if (rectype & 0x10) {
+            if (testFlag(FLAG_SHUTTER_C_MOVES << mDest)) {
+                if (rectype & RECT_SHUTTER_FADES) {
                     if (mTimer >= 30.0f) {
                         CTaskLOD::hideLOD(lod);
                         getScnHandle()->disableVolume(lod);
-                        mStateFlags &= ~(8 << mDest);
-                        mStateFlags |= 2 << mDest;
+                        mStateFlags &= ~(FLAG_SHUTTER_C_MOVES << mDest);
+                        mStateFlags |= FLAG_SHUTTER_C_OPEN << mDest;
                     } else {
                         CTaskLOD::setLODAlpha(lod, 1.0f - mTimer / 30.0f);
                     }
                 } else if (CTaskLOD::getLODFrame(lod) >= mLodEndFrame) {
                     CTaskLOD::setLODPlaying(lod, 0);
-                    mStateFlags &= ~(8 << mDest);
-                    mStateFlags |= 2 << mDest;
+                    mStateFlags &= ~(FLAG_SHUTTER_C_MOVES << mDest);
+                    mStateFlags |= FLAG_SHUTTER_C_OPEN << mDest;
                 }
             } else {
-                if (rectype & 0x10) {
+                if (rectype & RECT_SHUTTER_FADES) {
                     CTaskLOD::setLODAlpha(lod, 1.0f);
                 } else {
                     CTaskLOD::setLODPlaying(lod, 1);
                     CTaskLOD::setLODReverse(lod, 0);
                 }
                 mLodEndFrame = CTaskLOD::getLODEndFrame(lod);
-                mStateFlags |= 8 << mDest;
+                mStateFlags |= FLAG_SHUTTER_C_MOVES << mDest;
                 mTimer = 0.0f;
                 if (mShutterSe != 0) {
                     CfGimmick::playSoundAtPos(mShutterSe, mDest != 0 ? &mPosB : &mPos);
                 }
             }
         } else {
-            mStateFlags &= ~closed;
+            mStateFlags &= ~open;
         }
     }
     if (done) {
@@ -398,8 +398,8 @@ void CfGimmickElv::closeShutters() {
     bool done = true;
     for (int i = 0; i < 2; i++) {
         u32 fading;
-        u32 closed = 2 << i;
-        if (testFlag(closed)) {
+        u32 open = FLAG_SHUTTER_C_OPEN << i;
+        if (testFlag(open)) {
             done = false;
             u8 lod = mLod[i + 1];
             if (lod != 0) {
@@ -409,24 +409,24 @@ void CfGimmickElv::closeShutters() {
                 } else {
                     rectype = mRectypeC;
                 }
-                fading = 8 << i;
+                fading = FLAG_SHUTTER_C_MOVES << i;
                 if (testFlag(fading)) {
-                    if (rectype & 0x10) {
+                    if (rectype & RECT_SHUTTER_FADES) {
                         if (mTimer >= 30.0f) {
                             getScnHandle()->enableVolume(lod);
                             CTaskLOD::setLODAlpha(lod, 1.0f);
                             mStateFlags &= ~fading;
-                            mStateFlags &= ~closed;
+                            mStateFlags &= ~open;
                         } else {
                             CTaskLOD::setLODAlpha(lod, mTimer / 30.0f);
                         }
                     } else if (CTaskLOD::getLODFrame(lod) <= 0.0f) {
                         mStateFlags &= ~fading;
-                        mStateFlags &= ~closed;
+                        mStateFlags &= ~open;
                         CTaskLOD::setLODPlaying(lod, 0);
                     }
                 } else {
-                    if (rectype & 0x10) {
+                    if (rectype & RECT_SHUTTER_FADES) {
                         CTaskLOD::showLOD(lod);
                         CTaskLOD::setLODAlpha(lod, 0.0f);
                     } else {
@@ -440,16 +440,16 @@ void CfGimmickElv::closeShutters() {
                     mTimer = 0.0f;
                 }
             } else {
-                mStateFlags &= ~closed;
+                mStateFlags &= ~open;
             }
         }
     }
-    if (!testFlag(0x1000)) {
+    if (!testFlag(FLAG_CALLED)) {
         CfGimmick::forbidControl();
     }
     if (done) {
         mState = STATE_MOVE_LIFT;
-        if (!testFlag(0x1000)) {
+        if (!testFlag(FLAG_CALLED)) {
             mTimer = 30.0f;
         } else {
             mTimer = 0.0f;
@@ -460,7 +460,7 @@ void CfGimmickElv::closeShutters() {
 // State 6: move the lift to mDest, with its sounds and the switch model.
 void CfGimmickElv::moveLift() {
     bool done = true;
-    if (!testFlag(0x20 << mDest)) {
+    if (!testFlag(FLAG_LIFT_AT_A << mDest)) {
         mTimer -= gmScene->getFrameDelta();
         if (mTimer > 0.0f) {
             CfGimmick::forbidControl();
@@ -471,16 +471,16 @@ void CfGimmickElv::moveLift() {
         u8 lod = mLod[0];
         if (lod != 0) {
             done = false;
-            if (mStateFlags & 0x80) {
+            if (mStateFlags & FLAG_LIFT_MOVES) {
                 bool arrived = false;
                 f32 level = CTaskLOD::getLODFrame(lod);
                 if (mDest != 0) {
                     if (level >= mLodEndFrame) {
                         arrived = true;
                     }
-                    if (mStateFlags & 0x2000000) {
+                    if (mStateFlags & FLAG_EMPTY) {
                         f32 next;
-                        if (mStateFlags & 0x4000) {
+                        if (mStateFlags & FLAG_FAST) {
                             next = level + 4.0f * gmScene->getFrameDelta();
                         } else {
                             next = level + gmScene->getFrameDelta();
@@ -494,9 +494,9 @@ void CfGimmickElv::moveLift() {
                     if (level <= 0.0f) {
                         arrived = true;
                     }
-                    if (mStateFlags & 0x2000000) {
+                    if (mStateFlags & FLAG_EMPTY) {
                         f32 next;
-                        if (mStateFlags & 0x4000) {
+                        if (mStateFlags & FLAG_FAST) {
                             next = level - 4.0f * gmScene->getFrameDelta();
                         } else {
                             next = level - gmScene->getFrameDelta();
@@ -509,10 +509,12 @@ void CfGimmickElv::moveLift() {
                 }
 
                 if (arrived) {
-                    if (mStateFlags & 0x400) {
+                    if (mStateFlags & FLAG_SWITCH_BLINKS) {
                         CTaskLOD::setLODGroup(mLod[3], mSwitchLod);
                     }
-                    mStateFlags = (mStateFlags & ~0x2100CE0) | (0x20 << mDest);
+                    mStateFlags = (mStateFlags & ~(FLAG_LIFT_AT_A | FLAG_LIFT_AT_B | FLAG_LIFT_MOVES |
+                        FLAG_SWITCH_BLINKS | FLAG_SWITCH_BLINK_ON | FLAG_LOOP_SE_WAITING | FLAG_EMPTY)) |
+                        (FLAG_LIFT_AT_A << mDest);
                     CTaskLOD::setLODPlaying(lod, 0);
                     if (mLiftEndSe != 0) {
                         CfGimmick::playSoundAtPos(mLiftEndSe, mDest != 0 ? &mPosB : &mPos);
@@ -522,8 +524,8 @@ void CfGimmickElv::moveLift() {
                         mSoundHandle = 0;
                     }
                 } else {
-                    if ((mStateFlags & 0x100000) && CfSoundMan::isRecordActive(1) != 0) {
-                        mStateFlags &= ~0x100000;
+                    if ((mStateFlags & FLAG_LOOP_SE_WAITING) && CfSoundMan::isRecordActive(1) != 0) {
+                        mStateFlags &= ~FLAG_LOOP_SE_WAITING;
                         const CColiMtx* mtx = getScnHandle()->getMoverMatrix(mSoundSource);
                         if (mtx != 0) {
                             ml::CVec3 pos(mtx->m[0][3], mtx->m[1][3], mtx->m[2][3]);
@@ -543,13 +545,13 @@ void CfGimmickElv::moveLift() {
                             CfSoundMan::writeSlotParam(mSoundHandle, &pos);
                         }
                     }
-                    if (mStateFlags & 0x400) {
+                    if (mStateFlags & FLAG_SWITCH_BLINKS) {
                         mSwitchTimer += gmScene->getFrameDelta();
                         if (mSwitchTimer >= 30.0f) {
                             mSwitchTimer = 0.0f;
-                            if (mStateFlags & 0x800) {
+                            if (mStateFlags & FLAG_SWITCH_BLINK_ON) {
                                 CTaskLOD::setLODGroup(mLod[3], mSwitchLod);
-                                mStateFlags &= ~0x800;
+                                mStateFlags &= ~FLAG_SWITCH_BLINK_ON;
                                 if (mSwitchSe != 0) {
                                     f32 distA = (gGimmickPlayerPos - mPos).lenSq();
                                     f32 distB = (gGimmickPlayerPos - mPosB).lenSq();
@@ -563,7 +565,7 @@ void CfGimmickElv::moveLift() {
                                 }
                             } else {
                                 CTaskLOD::setLODGroup(mLod[3], 5);
-                                mStateFlags |= 0x800;
+                                mStateFlags |= FLAG_SWITCH_BLINK_ON;
                             }
                         }
                     }
@@ -576,7 +578,7 @@ void CfGimmickElv::moveLift() {
                 } else {
                     CTaskLOD::setLODReverse(lod, 1);
                 }
-                mStateFlags |= 0x80;
+                mStateFlags |= FLAG_LIFT_MOVES;
                 if (mLiftStartSe != 0) {
                     CfGimmick::playSoundAtPos(mLiftStartSe, mDest == 0 ? &mPosB : &mPos);
                 }
@@ -586,19 +588,19 @@ void CfGimmickElv::moveLift() {
                         mSoundHandle = 0;
                     }
                     mSoundSource = getScnHandle()->findMover(lod);
-                    mStateFlags |= 0x100000;
+                    mStateFlags |= FLAG_LOOP_SE_WAITING;
                 }
-                if (mStateFlags & 0x1000) {
+                if (mStateFlags & FLAG_CALLED) {
                     if (mLod[3] != 0) {
                         mSwitchLod = CTaskLOD::getLODGroup(mLod[3]);
                         mSwitchTimer = 30.0f;
-                        mStateFlags |= 0x400;
+                        mStateFlags |= FLAG_SWITCH_BLINKS;
                     }
-                    mStateFlags = (mStateFlags & ~0x1000) | 0x2000000;
+                    mStateFlags = (mStateFlags & ~FLAG_CALLED) | FLAG_EMPTY;
                 }
             }
         } else {
-            mStateFlags &= ~(0x20 << mDest);
+            mStateFlags &= ~(FLAG_LIFT_AT_A << mDest);
         }
     }
     if (done) {
@@ -609,11 +611,12 @@ void CfGimmickElv::moveLift() {
 
 // State 7: wait for the party to leave the arrival shutter area.
 void CfGimmickElv::waitLeave() {
-    if (mStateFlags & 0x20) {
-        if (!(mRectypeC & 5) && gGimmickCheckers[mColliderC.kind](&mColliderC, &gGimmickPlayerPos, &mPosC) != 0) {
+    if (mStateFlags & FLAG_LIFT_AT_A) {
+        if (!(mRectypeC & (RECT_TOUCH | RECT_FACING)) &&
+            gGimmickCheckers[mColliderC.kind](&mColliderC, &gGimmickPlayerPos, &mPosC) != 0) {
             return;
         }
-    } else if (!(mRectypeD & 5) &&
+    } else if (!(mRectypeD & (RECT_TOUCH | RECT_FACING)) &&
                gGimmickCheckers[mColliderD.kind](&mColliderD, &gGimmickPlayerPos, &mPosD) != 0) {
         return;
     }

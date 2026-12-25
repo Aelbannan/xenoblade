@@ -21,14 +21,14 @@ class IScnRender;
 // The screen for changing equipment and giving items away.
 class CMenuItemExchange : public IUIWindow, public IScnRender {
 public:
-    CMenuItemExchange(CScn* scene, u32 arg);
+    CMenuItemExchange(CScn* scene, u32 pageId);
     virtual ~CMenuItemExchange();
     virtual void Init();
     virtual void Term();
     virtual void Move();
     virtual void cbRenderBefore(CScn* scene);
 
-    static CMenuItemExchange* create(CProcess* registParent, CScn* scene, u32 arg);
+    static CMenuItemExchange* create(CProcess* registParent, CScn* scene, u32 pageId);
     static bool isCreated();
     static CMenuItemExchange* sInstance;
 

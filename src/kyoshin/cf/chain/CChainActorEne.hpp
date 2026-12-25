@@ -15,7 +15,7 @@ namespace cf {
         virtual void attach(CfObjectActor* obj);
         virtual void detach();
         virtual int checkReady(int target);
-        virtual void bindEffect(int link, CChainActor* next, int arg);
+        virtual void bindEffect(int link, CChainActor* next, int withSound);
         virtual void makeEffect();
         virtual int isPrimary() const;
         virtual int isChainableWith(CChainActor* other) { return isChainableWith(other->mObj); }

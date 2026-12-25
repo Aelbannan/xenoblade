@@ -42,22 +42,22 @@ void cf::CChainActor::update() {
             mObj->mOrderTargetId = 0;
     }
     if (mFlags & 2) {
-        if (!mObj->ring.testFlag(2)) {
-            mObj->ring.mFlags |= 2;
+        if (!mObj->ring.testFlag(cf::CAIActionRing::RING_STOPPED)) {
+            mObj->ring.mFlags |= cf::CAIActionRing::RING_STOPPED;
         }
-        if (mObj->hasActorStatus(0x4000) == 0) {
-            mObj->setActorStatus(0x4000);
+        if (mObj->hasActorStatus(cf::ACTOR_STATE_HELD) == 0) {
+            mObj->setActorStatus(cf::ACTOR_STATE_HELD);
         }
     }
     if (mFlags & 1) {
         cf::CAIAction& ai = *mObj;
-        if (!ai.ring.testFlag(4)) {
+        if (!ai.ring.testFlag(cf::CAIActionRing::RING_NO_NEW_ACTIONS)) {
             ai.rebootAction();
         }
     }
     if (mFlags & 2) {
-        if (!mObj->ring.testFlag(2))
-            mObj->ring.mFlags |= 2;
+        if (!mObj->ring.testFlag(cf::CAIActionRing::RING_STOPPED))
+            mObj->ring.mFlags |= cf::CAIActionRing::RING_STOPPED;
     }
 }
 // Leaves the chain and frees the actor.
@@ -99,11 +99,11 @@ void cf::CChainActor::setChainMode(u32 enable) {
 void cf::CChainActor::setMoveLock(u32 enable) {
     if (enable != ((mFlags >> 1) & 1)) {
         if (enable != 0) {
-            mObj->ring.mFlags |= 2;
-            mObj->setActorStatus(0x4000);
+            mObj->ring.mFlags |= cf::CAIActionRing::RING_STOPPED;
+            mObj->setActorStatus(cf::ACTOR_STATE_HELD);
         } else {
             mObj->clearHoldFlags();
-            mObj->mObjectState->clearObjState(0x4000);
+            mObj->mObjectState->clearObjState(cf::ACTOR_STATE_HELD);
         }
         if (enable != 0) {
             mFlags |= 2;
@@ -143,7 +143,7 @@ inline int cf::CChainActor::checkArts(int slot, int options) {
 inline int cf::CChainActor::isReverseArts(int slot) {
     if (0 > slot || 8 <= slot) return 0;
     cf::CArtsParam* arts = mObj->getArtsSet()->getParamAt(slot);
-    if (arts->checkUse(mObj, ~1) != 0) return 0;
+    if (arts->checkUse(mObj, ~cf::CAttackParam::USE_NO_ARTS) != 0) return 0;
     return arts->mRangeType == cf::CAttackParam::ARTS_RANGE_TYPE_CONE_REVERSE;
 }
 
@@ -159,7 +159,7 @@ int cf::CChainActor::checkReady(int target) {
     bool gated = !getGameFlag(FLAG_TUTORIAL_CHAIN);
     if (gated) return 0;
     if (isBusy() != 0) return 0;
-    if (mObj->hasActorStatus(0x1A)) return 0;
+    if (mObj->hasActorStatus(cf::ACTOR_STATE_BLOWN_AWAY)) return 0;
     if (mObj->isStatusActive(cf::BATTLE_STATUS_SLEEP) != 0) return 0;
     if (mObj->isStatusActive(0xA) != 0) return 0;
     if (mObj->isStatusActive(cf::BATTLE_STATUS_SWAY) != 0) return 0;
@@ -222,9 +222,9 @@ int cf::CChainActor::checkFacing() {
 // Whether the actor stands still and is free to act.
 int cf::CChainActor::checkVoice() const {
     if (0.0f < mObj->getController()->mMoveRate) return 0;
-    if (mObj->hasActorStatus(0x1000)) return 0;
+    if (mObj->hasActorStatus(cf::ACTOR_STATE_TURNS)) return 0;
     CfObjectActor* actor = mObj;
     if (actor->mTarget[0] != 0 && actor->mTarget[0]->getCurrentActionId() == 0x31) return 0;
-    if (!mObj->hasActorStatus(6)) return 0;
+    if (!mObj->hasActorStatus(cf::ACTOR_STATE_BATTLE)) return 0;
     return 1;
 }

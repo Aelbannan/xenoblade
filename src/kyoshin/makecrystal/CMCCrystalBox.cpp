@@ -175,18 +175,18 @@ void CMCCrystalData::sortIdOrder() {
         for (u16 j = 0; j < count - 1 - i; j++) {
             CMCCrystalDataEntry* pa = &entries[j];
             CMCCrystalDataEntry* pb = &entries[j + 1];
-            CItemData* o1 = CItemBlock::getKindItem(ITEM_KIND_CRYSTAL, pa->id);
-            CItemData* o2 = CItemBlock::getKindItem(ITEM_KIND_CRYSTAL, pb->id);
-            u32 a = o2->mWord.mId;
-            BdatGetItemId(o1->mWord.mId);
+            CItemData* item = CItemBlock::getKindItem(ITEM_KIND_CRYSTAL, pa->id);
+            CItemData* nextItem = CItemBlock::getKindItem(ITEM_KIND_CRYSTAL, pb->id);
+            u32 a = nextItem->mWord.mId;
+            BdatGetItemId(item->mWord.mId);
             BdatGetItemId(a);
-            a = o1->IsKind9State2();
-            u32 b = o2->IsKind9State2();
+            a = item->IsKind9State2();
+            u32 b = nextItem->IsKind9State2();
             // Cylinders come first.
-            if ((u16)o1->getImpl()->isCylinder(o1) != 0) {
+            if ((u16)item->getImpl()->isCylinder(item) != 0) {
                 a = 0;
             }
-            if ((u16)o2->getImpl()->isCylinder(o2) != 0) {
+            if ((u16)nextItem->getImpl()->isCylinder(nextItem) != 0) {
                 b = 0;
             }
             if (a != 0 || b != 0) {
@@ -196,7 +196,7 @@ void CMCCrystalData::sortIdOrder() {
                 }
             } else {
                 // Cylinders are ordered by element.
-                                if (o1->mAttr.mAtr > o2->mAttr.mAtr) {
+                                if (item->mAttr.mAtr > nextItem->mAttr.mAtr) {
                     swapEntry(pa, pb);
                     swapped = 1;
                 }
@@ -240,9 +240,9 @@ void CMCCrystalData::sortCategoryOrder(int skillCategory) {
             CItemData* obj2 = CItemBlock::getKindItem(ITEM_KIND_CRYSTAL, pb->id);
             u16 skill1 = obj1->getImpl()->getSkillId(obj1);
             u16 skill2 = obj2->getImpl()->getSkillId(obj2);
-            u8 c1 = BdatGetU8Direct(::cf::CfBdat::spBtlSkillListFileData, "category", skill1);
-            u8 c2 = BdatGetU8Direct(::cf::CfBdat::spBtlSkillListFileData, "category", skill2);
-            if ((c1 == skillCategory) < (c2 == skillCategory)) {
+            u8 category = BdatGetU8Direct(::cf::CfBdat::spBtlSkillListFileData, "category", skill1);
+            u8 nextCategory = BdatGetU8Direct(::cf::CfBdat::spBtlSkillListFileData, "category", skill2);
+            if ((category == skillCategory) < (nextCategory == skillCategory)) {
                 swapEntry(pa, pb);
                 swapped = 1;
             }
@@ -1804,9 +1804,9 @@ void CMCCrystalBox::rebuildCrystalSortMenu() {
     int arr[3] = { 0x44, 0x58, 0 };
     unsigned long id = CItemBlock::getSortType(ITEM_KIND_CRYSTAL);
     int idx = id & 0xFFFF;
-    char* s1 = BdatTouchStringCell("MNU_item", "name", arr[idx]);
+    char* sortName = BdatTouchStringCell("MNU_item", "name", arr[idx]);
     LayoutSetTextBoxFmtValue(mLayout,
-                  "txt_soat01", s1, 0);
+                  "txt_soat01", sortName, 0);
     if (sortMenu.IsReady() != 0) {
         sortMenu.Clear();
         u8 i = 0;
@@ -2069,25 +2069,25 @@ void CMCCrystalBox::showPairInfo() {
         if (res2 != 0) {
             PaneSetTexPaletteByName(mLayout, "pic_kizline", res2);
         }
-        const char* s2 = 0;
+        const char* iconTexture = 0;
         if (id < 0xBB8) {
             if (id < 0x7D0) {
                 if (id < 0x3E8) {
-                    s2 = "mf40_kiz_pcicon_e00.tpl";
+                    iconTexture = "mf40_kiz_pcicon_e00.tpl";
                 } else {
-                    s2 = "mf40_kiz_pcicon_d00.tpl";
+                    iconTexture = "mf40_kiz_pcicon_d00.tpl";
                 }
             } else {
-                s2 = "mf40_kiz_pcicon_c00.tpl";
+                iconTexture = "mf40_kiz_pcicon_c00.tpl";
             }
         } else if (id < 0x2711) {
             if (id < 0x1388) {
-                s2 = "mf40_kiz_pcicon_b00.tpl";
+                iconTexture = "mf40_kiz_pcicon_b00.tpl";
             } else {
-                s2 = "mf40_kiz_pcicon_a00.tpl";
+                iconTexture = "mf40_kiz_pcicon_a00.tpl";
             }
         }
-        TPLPalette* res3 = static_cast<TPLPalette*>(mArcAcc0->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, s2, 0));
+        TPLPalette* res3 = static_cast<TPLPalette*>(mArcAcc0->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, iconTexture, 0));
         if (res3 != 0) {
             PaneSetTexPaletteByName(mLayout, "pic_kizuna01", res3);
         }
@@ -2259,12 +2259,12 @@ bool CMCCrystalBox::OnFileEvent(CEventFile* event) {
             PaneSetTexPaletteByName(mLayout,
                           "pic_soatbtn", res);
             TPLHeader* d = res->descriptorArray->textureHeader;
-            u16 w2 = d->width;
-            u16 w0 = d->height;
+            u16 width = d->width;
+            u16 height = d->height;
             nw4r::lyt::Pane* pane =
                 mLayout->GetRootPane()->FindPaneByName("pic_soatbtn", 1);
             if (pane != 0) {
-                pane->SetSize(nw4r::lyt::Size(w2, w0));
+                pane->SetSize(nw4r::lyt::Size(width, height));
             }
         }
 

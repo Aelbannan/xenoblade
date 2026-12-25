@@ -101,7 +101,7 @@ void cf::CfResObjImpl::load() {
         this->mObject->mColi.setSpec(spec);
         this->mObject->setColiEnabled(1);
         this->mObject->mColi.mFilter = 2;
-        this->mObject->mColi.mFlags |= 0x800;
+        this->mObject->mColi.mFlags |= COLI_NODE_ALWAYS_UPDATE;
     }
     if (this->mObject->mImpl != 0) {
         this->mObject->mImpl->addModelCallback();

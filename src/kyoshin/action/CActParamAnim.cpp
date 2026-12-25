@@ -726,9 +726,9 @@ void CActParamAnim::tickAnimFrame() {
     if (this->mFlags.test(0x800)) return;
     if (this->mModel != 0) {
         // The frame loses its fraction here.
-        f32 v1 = (f32)(s32)this->mModel->getSubAnimFrame();
-        f32 v2 = (f32)(s32)this->mModel->getAnimFrame();
-        this->mData.advanceFrames(v2, v1);
+        f32 subFrame = (f32)(s32)this->mModel->getSubAnimFrame();
+        f32 frame = (f32)(s32)this->mModel->getAnimFrame();
+        this->mData.advanceFrames(frame, subFrame);
         f32 rate = this->mPlaySpeed;
         f32 t = this->mModel->mParent->getFrameDelta();
         this->mFrameStep = t * rate;
@@ -1136,8 +1136,8 @@ int CActParamAnim::startJump(u32 action) {
 
 void CActParamAnim::setJumpVelocity() {
     f32 rate = mJumpHeight;
-    ml::CVec3 v0;
-    v0.set(ml::CVec3::zero);
+    ml::CVec3 jumpVelocity;
+    jumpVelocity.set(ml::CVec3::zero);
     ml::CMat33 m;
     m.setRotY(mHeading);
 
@@ -1164,25 +1164,25 @@ void CActParamAnim::setJumpVelocity() {
     if (mFlags.test(0x8)) {
         f32 gravity = mGravity;
         f32 sq = rate * (2.0f * gravity);
-        v0.y = ml::math::sqrt(sq);
+        jumpVelocity.y = ml::math::sqrt(sq);
     } else {
         f32 gravity = mGravity;
-        v0.y = CDeviceVI::getSecPerFrame() * (gravity * getAttachedAnimLength()) / 2.0f;
+        jumpVelocity.y = CDeviceVI::getSecPerFrame() * (gravity * getAttachedAnimLength()) / 2.0f;
     }
 
     if (mFramesBeforeJump < 10.0f) {
         if (mFlags.test(0x2)) {
             if (isSpeedAbove()) {
-                v0.z = kmhToMps(mMoveKmh);
+                jumpVelocity.z = kmhToMps(mMoveKmh);
             } else {
                 f32 left = 10.0f - mFramesBeforeJump;
-                v0.z = left * kmhToMps(mMoveKmh) / 10.0f;
+                jumpVelocity.z = left * kmhToMps(mMoveKmh) / 10.0f;
             }
-            v0.z *= getMoveSpeedScale();
+            jumpVelocity.z *= getMoveSpeedScale();
         }
     }
 
-    mVelocity = m * v0;
+    mVelocity = m * jumpVelocity;
     mVelocity += mDrift;
     mDrift = ml::CVec3::zero;
     f32 minLen;

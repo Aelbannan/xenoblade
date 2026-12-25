@@ -64,25 +64,25 @@ void TalkListEntryArray::Build() {
         u16 a = BdatGetU16Direct(fp, "flag", id);
         if (a > getGameFlag(FLAG_SCENARIO)) continue;
 
-        u16 n4 = BdatGetU16Direct(fp, "friendly", id);
-        u8 m1 = BdatGetU8Direct(fp, "chara_01", id);
-        u8 m2 = BdatGetU8Direct(fp, "chara_02", id);
+        u16 neededAffinity = BdatGetU16Direct(fp, "friendly", id);
+        u8 pcId1 = BdatGetU8Direct(fp, "chara_01", id);
+        u8 pcId2 = BdatGetU8Direct(fp, "chara_02", id);
         u16 v = getGameFlag(FLAG_SCENARIO);
         if (0x2a <= v && v < 0x113) {
-            if (m1 == 3 || m2 == 3) continue;
+            if (pcId1 == 3 || pcId2 == 3) continue;
         } else if (v >= 0x113) {
-            if (m1 == 3) m1 = 8;
-            if (m2 == 3) m2 = 8;
+            if (pcId1 == 3) pcId1 = 8;
+            if (pcId2 == 3) pcId2 = 8;
         }
-        if (n4 > LookupRelateValue(m1, m2)) continue;
+        if (neededAffinity > LookupRelateValue(pcId1, pcId2)) continue;
 
-        TPLPalette* tex1 = FindIcon(m1);
-        TPLPalette* tex2 = FindIcon(m2);
+        TPLPalette* tex1 = FindIcon(pcId1);
+        TPLPalette* tex2 = FindIcon(pcId2);
         u8 x = BdatGetU8Direct(fp, "mapID", id);
         char* cond = BdatGetPtrDirect(::cf::CfBdat::spFldMapListFileData, "name", x);
         u8 y = BdatGetU8Direct(fp, "list", id);
 
-        mEntries[mCount++] = TalkListEntry(fmt12, cond, tex1, tex2, 1, n4, y);
+        mEntries[mCount++] = TalkListEntry(fmt12, cond, tex1, tex2, 1, neededAffinity, y);
         collect[k] = 0;
     }
 
@@ -96,24 +96,24 @@ void TalkListEntryArray::Build() {
         u16 a = BdatGetU16Direct(fp, "flag", id);
         if (a > getGameFlag(FLAG_SCENARIO)) continue;
 
-        u16 n4 = BdatGetU16Direct(fp, "friendly", id);
-        u8 m1 = BdatGetU8Direct(fp, "chara_01", id);
-        u8 m2 = BdatGetU8Direct(fp, "chara_02", id);
+        u16 neededAffinity = BdatGetU16Direct(fp, "friendly", id);
+        u8 pcId1 = BdatGetU8Direct(fp, "chara_01", id);
+        u8 pcId2 = BdatGetU8Direct(fp, "chara_02", id);
         u16 v = getGameFlag(FLAG_SCENARIO);
         if (0x2a <= v && v < 0x113) {
-            if (m1 == 3 || m2 == 3) continue;
+            if (pcId1 == 3 || pcId2 == 3) continue;
         } else if (v >= 0x113) {
-            if (m1 == 3) m1 = 8;
-            if (m2 == 3) m2 = 8;
+            if (pcId1 == 3) pcId1 = 8;
+            if (pcId2 == 3) pcId2 = 8;
         }
 
-        TPLPalette* tex1 = FindIcon(m1);
-        TPLPalette* tex2 = FindIcon(m2);
+        TPLPalette* tex1 = FindIcon(pcId1);
+        TPLPalette* tex2 = FindIcon(pcId2);
         u8 x = BdatGetU8Direct(fp, "mapID", id);
         char* cond = BdatGetPtrDirect(::cf::CfBdat::spFldMapListFileData, "name", x);
         u8 y = BdatGetU8Direct(fp, "list", id);
 
-        mEntries[mCount++] = TalkListEntry(fmt12, cond, tex1, tex2, 2, n4, y);
+        mEntries[mCount++] = TalkListEntry(fmt12, cond, tex1, tex2, 2, neededAffinity, y);
         collect[k] = 0;
     }
 
@@ -125,11 +125,11 @@ void TalkListEntryArray::Build() {
         if (id == 0) continue;
         if (getGameFlag(id + FLAG_KIZUNA_TALK_DONE) != 0) continue;
 
-        u8 m1 = BdatGetU8Direct(fp, "chara_01", id);
-        u8 m2 = BdatGetU8Direct(fp, "chara_02", id);
+        u8 pcId1 = BdatGetU8Direct(fp, "chara_01", id);
+        u8 pcId2 = BdatGetU8Direct(fp, "chara_02", id);
         u16 v = getGameFlag(FLAG_SCENARIO);
         if (0x2a <= v && v < 0x113) {
-            if (m1 == 3 || m2 == 3) continue;
+            if (pcId1 == 3 || pcId2 == 3) continue;
         }
 
         TPLPalette* tex1 = FindIcon(0);
@@ -150,22 +150,22 @@ void TalkListEntryArray::Build() {
         if (getGameFlag(id + FLAG_KIZUNA_TALK_DONE) == 0) continue;
 
         char* name0 = BdatGetPtrDirect(fp, "title", id);
-        u16 n4 = BdatGetU16Direct(fp, "friendly", id);
-        u8 m1 = BdatGetU8Direct(fp, "chara_01", id);
-        u8 m2 = BdatGetU8Direct(fp, "chara_02", id);
+        u16 neededAffinity = BdatGetU16Direct(fp, "friendly", id);
+        u8 pcId1 = BdatGetU8Direct(fp, "chara_01", id);
+        u8 pcId2 = BdatGetU8Direct(fp, "chara_02", id);
         u16 v = getGameFlag(FLAG_SCENARIO);
         if (v >= 0x113) {
-            if (m1 == 3) m1 = 8;
-            if (m2 == 3) m2 = 8;
+            if (pcId1 == 3) pcId1 = 8;
+            if (pcId2 == 3) pcId2 = 8;
         }
 
-        TPLPalette* tex1 = FindIcon(m1);
-        TPLPalette* tex2 = FindIcon(m2);
+        TPLPalette* tex1 = FindIcon(pcId1);
+        TPLPalette* tex2 = FindIcon(pcId2);
         u8 x = BdatGetU8Direct(fp, "mapID", id);
         char* cond = BdatGetPtrDirect(::cf::CfBdat::spFldMapListFileData, "name", x);
         u8 y = BdatGetU8Direct(fp, "list", id);
 
-        mEntries[mCount++] = TalkListEntry(name0, cond, tex1, tex2, 0, n4, y);
+        mEntries[mCount++] = TalkListEntry(name0, cond, tex1, tex2, 0, neededAffinity, y);
         collect[k] = 0;
     }
 
@@ -173,13 +173,13 @@ void TalkListEntryArray::Build() {
     for (u16 outer = 0; outer < (mCount - 1); outer++) {
         int swapped = 0;
         for (u16 inner = 0; inner < (mCount - 1 - outer); inner++) {
-            TalkListEntry* e1 = &mEntries[inner];
-            TalkListEntry* e2 = &mEntries[inner + 1];
-            if (e1->mSortOrder > e2->mSortOrder) {
-                TalkListEntry tmp;
-                tmp.Copy(*e1);
-                e1->Copy(*e2);
-                e2->Copy(tmp);
+            TalkListEntry* entry = &mEntries[inner];
+            TalkListEntry* nextEntry = &mEntries[inner + 1];
+            if (entry->mSortOrder > nextEntry->mSortOrder) {
+                TalkListEntry saved;
+                saved.Copy(*entry);
+                entry->Copy(*nextEntry);
+                nextEntry->Copy(saved);
                 swapped = 1;
             }
         }

@@ -404,7 +404,7 @@ int setTownArea(VMThread* pThread) {
         flag = vmArgIntGet(idx, arg);
     }
 
-    // Two trailing optional ints fetched and discarded.
+    // Two more optional numbers, not used.
     if (vmArgOmitChk(pThread, idx)) {
         idx++;
     } else {
@@ -648,25 +648,25 @@ int addParty(VMThread* pThread) {
 // around the leader (default on). The three on the field keep their positions and directions.
 int makeParty(VMThread* pThread) {
     int idx = 2;
-    int id0 = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
+    int pcId0 = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
 
-    int id1 = getOptInt(pThread, idx, 0);
-    int id2 = getOptInt(pThread, idx, 0);
-    int id3 = getOptInt(pThread, idx, 0);
-    int id4 = getOptInt(pThread, idx, 0);
-    int id5 = getOptInt(pThread, idx, 0);
-    int id6 = getOptInt(pThread, idx, 0);
+    int pcId1 = getOptInt(pThread, idx, 0);
+    int pcId2 = getOptInt(pThread, idx, 0);
+    int pcId3 = getOptInt(pThread, idx, 0);
+    int pcId4 = getOptInt(pThread, idx, 0);
+    int pcId5 = getOptInt(pThread, idx, 0);
+    int pcId6 = getOptInt(pThread, idx, 0);
     BOOL respawn = vmArgOmitChk(pThread, idx) ? TRUE : vmArgBoolGet(idx, vmArgPtrGet(pThread, idx++));
 
     s16 party[9];
     memset(party, 0, 0x12);
-    party[0] = id0;
-    party[1] = id1;
-    party[2] = id2;
-    party[3] = id3;
-    party[4] = id4;
-    party[5] = id5;
-    party[6] = id6;
+    party[0] = pcId0;
+    party[1] = pcId1;
+    party[2] = pcId2;
+    party[3] = pcId3;
+    party[4] = pcId4;
+    party[5] = pcId5;
+    party[6] = pcId6;
 
     ml::CVec3 pos[3];
     float yaw[3];
@@ -711,21 +711,21 @@ float cf::CfObject::getRotY() {
 
 // Ids of the three guests, 0 for those left out.
 int makeGuestParty(VMThread* pThread) {
-    int id0, id1;
+    int npcId0, npcId1;
     int argNo = 1;
     
-    if (vmArgOmitChk(pThread, 1)) { id0 = 0; argNo = 2; }
-    else { VMArg* arg = vmArgPtrGet(pThread, argNo++); id0 = vmArgIntGet(argNo, arg); }
+    if (vmArgOmitChk(pThread, 1)) { npcId0 = 0; argNo = 2; }
+    else { VMArg* arg = vmArgPtrGet(pThread, argNo++); npcId0 = vmArgIntGet(argNo, arg); }
     
-    if (vmArgOmitChk(pThread, argNo)) { id1 = 0; argNo++; }
-    else { VMArg* arg = vmArgPtrGet(pThread, argNo++); id1 = vmArgIntGet(argNo, arg); }
+    if (vmArgOmitChk(pThread, argNo)) { npcId1 = 0; argNo++; }
+    else { VMArg* arg = vmArgPtrGet(pThread, argNo++); npcId1 = vmArgIntGet(argNo, arg); }
     
     if (vmArgOmitChk(pThread, argNo)) { argNo = 0; }
     else { VMArg* arg = vmArgPtrGet(pThread, argNo++); argNo = vmArgIntGet(argNo, arg); }
     
     cf::CtrlObjectParamSlots* party = cf::CtrlObjectParamWork::getSlots();
-    party->ids.arr3[0] = id0 & 0xFFFF;
-    party->ids.arr3[1] = id1 & 0xFFFF;
+    party->ids.arr3[0] = npcId0 & 0xFFFF;
+    party->ids.arr3[1] = npcId1 & 0xFFFF;
     party->ids.arr3[2] = argNo & 0xFFFF;
     party->validate();
     return 0;
@@ -785,11 +785,11 @@ int equipItem(VMThread* vmThread) {
     int idx = 2;
     int charId = vmArgIntGet(2, vmArgPtrGet(vmThread, 1));
 
-    int id0 = getOptInt(vmThread, idx, -1);
-    int id1 = getOptInt(vmThread, idx, -1);
-    int id2 = getOptInt(vmThread, idx, -1);
-    int id3 = getOptInt(vmThread, idx, -1);
-    int id4 = vmArgOmitChk(vmThread, idx) ? -1 : vmArgIntGet(idx, vmArgPtrGet(vmThread, idx++));
+    int itemId0 = getOptInt(vmThread, idx, -1);
+    int itemId1 = getOptInt(vmThread, idx, -1);
+    int itemId2 = getOptInt(vmThread, idx, -1);
+    int itemId3 = getOptInt(vmThread, idx, -1);
+    int itemId4 = vmArgOmitChk(vmThread, idx) ? -1 : vmArgIntGet(idx, vmArgPtrGet(vmThread, idx++));
 
     if (getGameFlag(FLAG_GAME_CLEAR)) {
         return 0;
@@ -797,11 +797,11 @@ int equipItem(VMThread* vmThread) {
 
     int changed = 0;
     int slots[5];
-    slots[0] = id0;
-    slots[1] = id1;
-    slots[2] = id2;
-    slots[3] = id3;
-    slots[4] = id4;
+    slots[0] = itemId0;
+    slots[1] = itemId1;
+    slots[2] = itemId2;
+    slots[3] = itemId3;
+    slots[4] = itemId4;
 
     cf::CtrlObjectParamEntry* charData = cf::CtrlObjectParamWork::getCharEntry(charId & 0xFFFF);
     cf::CtrlObjectParamSlots* mgrData = cf::CtrlObjectParamWork::getSlots();
@@ -945,7 +945,6 @@ int getWeaponSlot(VMThread* vmThread) {
             if (1 > charId) break;
             if (charId > 11) break;
             CItemData* invSlot = CItemBlock::getKindSlot(ITEM_KIND_WEAPON, charId, 0);
-            // The type is read unsigned, a signed read changes the code.
             if ((invSlot->mBits >> 16 & 0xF) == 2) {
                 CItemImpl* inst = invSlot->getImpl();
                 itemId = inst->getSlotNum(invSlot) & 0xFFFF;

@@ -255,19 +255,21 @@ int cf::CtrlMovePC::updateTop() {
 
         cf::CActParamAnimGame* lead = mPlayer->getMainAnimTarget();
         cf::CActParamAnimGame* own = mObject->getMainAnimTarget();
-        own->mMoveFlags &= ~0x20u;
-        own->mMoveFlags &= ~0x200u;
-        own->mMoveFlags &= ~0x800u;
+        own->mMoveFlags &= ~cf::CActParamAnimGame::MOVE_STOP_AT_EDGE;
+        own->mMoveFlags &= ~cf::CActParamAnimGame::MOVE_HOLD_AT_EDGE;
+        own->mMoveFlags &= ~cf::CActParamAnimGame::MOVE_EDGE_GRACE;
 
         // --- where the leader started to climb or swim (mClimbPos) ---
-        if (lead->mClimbFlags.test(0xC) || lead->mClimbFlags.test(0x30)) {
+        if (lead->mClimbFlags.test(cf::CActParamAnimGame::CLIMB_ON) ||
+            lead->mClimbFlags.test(cf::CActParamAnimGame::CLIMB_OFF)) {
             if (!(mWayFlags & WAY_CLIMB_POS_SET)) {
-                if ((lead->mClimbFlags & 0x4) || (lead->mClimbFlags & 0x8)) {
+                if ((lead->mClimbFlags & cf::CActParamAnimGame::CLIMB_ON_BELOW) ||
+                    (lead->mClimbFlags & cf::CActParamAnimGame::CLIMB_ON_ABOVE)) {
                     mClimbPos = mPos;
-                } else if (lead->mClimbFlags & 0x10) {
+                } else if (lead->mClimbFlags & cf::CActParamAnimGame::CLIMB_OFF_TOP) {
                     mClimbPos = mPos;
                     mClimbPos.y += 1.0f;
-                } else if (lead->mClimbFlags & 0x20) {
+                } else if (lead->mClimbFlags & cf::CActParamAnimGame::CLIMB_OFF_BOTTOM) {
                     mClimbPos = mPos;
                     mClimbPos.y -= 1.0f;
                 }
@@ -275,10 +277,11 @@ int cf::CtrlMovePC::updateTop() {
             }
         }
 
-        if (lead->mClimbFlags & 1) {
-            if (own->mClimbFlags & 1) {
+        if (lead->mClimbFlags & cf::CActParamAnimGame::CLIMB_ACTIVE) {
+            if (own->mClimbFlags & cf::CActParamAnimGame::CLIMB_ACTIVE) {
                 mWayFlags |= WAY_CLIMBING;
-                if (!(lead->mClimbFlags & 0xC) && !(lead->mClimbFlags & 0x30)) {
+                if (!(lead->mClimbFlags & cf::CActParamAnimGame::CLIMB_ON) &&
+                    !(lead->mClimbFlags & cf::CActParamAnimGame::CLIMB_OFF)) {
                     mWayFlags &= ~(WAY_CLIMB_POS_SET | WAY_CLIMB_HEIGHT_SET);
                 }
             } else {
@@ -295,7 +298,7 @@ int cf::CtrlMovePC::updateTop() {
             }
             mWayFlags |= WAY_LEADER_CLIMBS | WAY_ONE_CLIMBS;
         } else {
-            if (own->mClimbFlags & 1) {
+            if (own->mClimbFlags & cf::CActParamAnimGame::CLIMB_ACTIVE) {
                 if (!(mWayFlags & WAY_CLIMB_POS_SET)) {
                     mClimbPos = mPos;
                     if (lead->mFlags.test(0x2)) {
@@ -324,8 +327,8 @@ int cf::CtrlMovePC::updateTop() {
                 }
             }
             if (!(mMoveFlags & MOVE_FIXED_GOAL)) {
-                if (lead->mMoveFlags.test(0x1000000u)) {
-                    if (own->mMoveFlags.test(0x1000000u)) {
+                if (lead->mMoveFlags.test(cf::CActParamAnimGame::MOVE_ON_VOLUME)) {
+                    if (own->mMoveFlags.test(cf::CActParamAnimGame::MOVE_ON_VOLUME)) {
                         mMoveFlags &= ~(MOVE_AT_FIXED_GOAL | MOVE_KEEP_FIXED_GOAL);
                     } else {
                         if (!(mMoveFlags & MOVE_KEEP_FIXED_GOAL)) {
@@ -333,7 +336,7 @@ int cf::CtrlMovePC::updateTop() {
                         }
                         mMoveFlags |= MOVE_FIXED_GOAL | MOVE_KEEP_FIXED_GOAL;
                     }
-                } else if (own->mMoveFlags.test(0x1000000u)) {
+                } else if (own->mMoveFlags.test(cf::CActParamAnimGame::MOVE_ON_VOLUME)) {
                     if (!(mMoveFlags & MOVE_KEEP_FIXED_GOAL)) {
                         mFixedGoal = mPos;
                     }
@@ -353,7 +356,7 @@ int cf::CtrlMovePC::updateTop() {
         }
 
         if (own->mFlags.test(0x200000)) {
-            mMoveFlags |= 0x600u;
+            mMoveFlags |= MOVE_BLOWN_ALONG | MOVE_DRIFTING;
         } else if (own->mDrift.x * own->mDrift.x + own->mDrift.z * own->mDrift.z >= 25.0f) {
             mMoveFlags |= MOVE_DRIFTING;
         }
@@ -371,10 +374,10 @@ int cf::CtrlMovePC::updateTop() {
 
         updatePairFollow();
 
-        if (mObject->hasActorStatus(4)) {
-            mMoveFlags |= 0x40000u;
+        if (mObject->hasActorStatus(cf::ACTOR_STATE_JUMP)) {
+            mMoveFlags |= MOVE_JUMPS;
         }
-        if (mPlayer->hasActorStatus(4)) {
+        if (mPlayer->hasActorStatus(cf::ACTOR_STATE_JUMP)) {
             if (++mCounters[11] > 60) {
                 mCounters[11] = 60;
             }
@@ -412,7 +415,7 @@ int cf::CtrlMovePC::updateTop() {
 
         // --- reasons to warp next to the leader ---
         if (!(mMoveFlags & MOVE_REPOSITION)) {
-            if ((own->mClimbFlags & 1) && mPlayer->checkObjFlags(0x100) != 0) {
+            if ((own->mClimbFlags & cf::CActParamAnimGame::CLIMB_ACTIVE) && mPlayer->checkObjFlags(0x100) != 0) {
                 requestReposition();
             } else if ((mMoveFlags & MOVE_WARP_REQUEST) || mLeaderDist >= 100.0f) {
                 requestReposition();
@@ -423,7 +426,7 @@ int cf::CtrlMovePC::updateTop() {
                 step.sub(mPos, mPrevLeaderPos);
                 if (step.lenSq() >= 16.0f) {
                     requestReposition();
-                } else if ((mMoveFlags & 0x40000u) && mLeaderDist >= 40.0f) {
+                } else if ((mMoveFlags & MOVE_JUMPS) && mLeaderDist >= 40.0f) {
                     requestReposition();
                 } else if (mLeaderDist >= ((mMoveFlags & MOVE_TO_PAIR_SPOT) ? 20.0f : 15.0f)) {
                     if (++mCounters[9] >= 1200) {
@@ -498,7 +501,7 @@ int cf::CtrlMovePC::updateTop() {
         if (!(gmPauseFlags & PAUSE_FLAG_TIME_SKIP)
             && cf::CBattleManager::getInstance()->mChainState.mState == cf::CChainState::STATE_IDLE
             && cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT) == 0
-            && !mObject->hasActorStatus(8)
+            && !mObject->hasActorStatus(cf::ACTOR_STATE_BATTLE_END)
             && mObject->getHp() > 0.0f) {
             return 1;
         }
@@ -513,7 +516,7 @@ int cf::CtrlMovePC::updateTop() {
 // updateTop and enterApproach.
 bool cf::CtrlMovePC::checkSlowStall() {
     if (mCounters[0] >= 10) {
-        if (!(mMoveFlags & 0x40000u) && !(mWayFlags & WAY_ONE_CLIMBS)) {
+        if (!(mMoveFlags & MOVE_JUMPS) && !(mWayFlags & WAY_ONE_CLIMBS)) {
             if (mCounters[1]++ >= 10) {
                 mCounters[1] = 0;
                 mStateFunc = &cf::CtrlMovePC::tickCounterWrap;
@@ -619,8 +622,8 @@ void cf::CtrlMovePC::tickBattle() {
     // --- status queries on our own object ---
     int condA = 1;
     int condB = 0;
-    bool condC = mObject->hasActorStatus(0xa) || mObject->hasActorStatus(0x9);
-    if (mObject->hasActorStatus(0x1a) || mObject->hasActorStatus(0x19)) {
+    bool condC = mObject->hasActorStatus(cf::ACTOR_STATE_ARTS) || mObject->hasActorStatus(cf::ACTOR_STATE_ATTACK);
+    if (mObject->hasActorStatus(cf::ACTOR_STATE_BLOWN_AWAY) || mObject->hasActorStatus(cf::ACTOR_STATE_KNOCK_BACK)) {
         condA = 0;
     } else if (condC != 0) {
         condB = 1;
@@ -629,21 +632,21 @@ void cf::CtrlMovePC::tickBattle() {
     // --- mirror the results into the animation controller's flag word ---
     cf::CActParamAnimGame* anim = mObject->getMainAnimTarget();
     if (condA != 0) {
-        anim->mMoveFlags |= 0x20u;
+        anim->mMoveFlags |= cf::CActParamAnimGame::MOVE_STOP_AT_EDGE;
     } else {
-        anim->mMoveFlags &= ~0x20u;
+        anim->mMoveFlags &= ~cf::CActParamAnimGame::MOVE_STOP_AT_EDGE;
     }
     anim = mObject->getMainAnimTarget();
     if (condB != 0) {
-        anim->mMoveFlags |= 0x200u;
+        anim->mMoveFlags |= cf::CActParamAnimGame::MOVE_HOLD_AT_EDGE;
     } else {
-        anim->mMoveFlags &= ~0x200u;
+        anim->mMoveFlags &= ~cf::CActParamAnimGame::MOVE_HOLD_AT_EDGE;
     }
     anim = mObject->getMainAnimTarget();
     if (condC == 0) {
-        anim->mMoveFlags |= 0x800u;
+        anim->mMoveFlags |= cf::CActParamAnimGame::MOVE_EDGE_GRACE;
     } else {
-        anim->mMoveFlags &= ~0x800u;
+        anim->mMoveFlags &= ~cf::CActParamAnimGame::MOVE_EDGE_GRACE;
     }
 
     // --- event camera or battle chain: hold the anchor on our own position ---
@@ -1007,7 +1010,7 @@ int cf::CtrlMovePC::updateApproach() {
     } else if (moveFlags & MOVE_DRIFTING) {
         radius = 1.0f;
         f32 limit;
-        if (moveFlags & 0x00000200u) {
+        if (moveFlags & MOVE_BLOWN_ALONG) {
             limit = 6.0f * 1.2f;
         } else {
             limit = 6.0f;
@@ -1185,7 +1188,7 @@ int cf::CtrlMovePC::updateApproach() {
 
 // facingSinCosUpdate - facing sin/cos update or ptmf transition (0xC4)
 int cf::CtrlMovePC::facingSinCosUpdate() {
-    if (mMoveFlags & 0x00040000u) {
+    if (mMoveFlags & MOVE_JUMPS) {
         mFacing.y = 0.0f;      // 0x94 = 0.0
         f32 s = mObject->getRotY();
         mFacing.x = ml::math::sin(s);
@@ -1469,7 +1472,7 @@ int cf::CtrlMovePC::updateReposition() {
     cf::CActParamAnimGame* sub = (mObject)->getMainAnimTarget();
     if (sub != 0) {
         u16 fl = sub->mClimbFlags;
-        if ((fl & 0xC) != 0 || (fl & 0x30) != 0) {
+        if ((fl & cf::CActParamAnimGame::CLIMB_ON) != 0 || (fl & cf::CActParamAnimGame::CLIMB_OFF) != 0) {
             return 0;
         }
     }
@@ -1507,9 +1510,9 @@ int cf::CtrlMovePC::updateReposition() {
         v *= radius;
         target += v;
 
-        f32 c3 = ml::math::cos(mLeaderRotY);
-        f32 s3 = ml::math::sin(mLeaderRotY);
-        ml::CVec3 facing(s3, 0.0f, c3);
+        f32 leaderCos = ml::math::cos(mLeaderRotY);
+        f32 leaderSin = ml::math::sin(mLeaderRotY);
+        ml::CVec3 facing(leaderSin, 0.0f, leaderCos);
         if (isSegmentBlocked(target - facing, target + facing, 0, 0x2000) != 0) {
 
         // Reject spots overlapping another party member's personal space.
@@ -1547,26 +1550,26 @@ int cf::CtrlMovePC::updateReposition() {
         // Normal mode: query the party-spot builder for a candidate.
         if (!(mMoveFlags & MOVE_REPOSITION_RETRY)) {
             mMoveFlags |= MOVE_REPOSITION_RETRY;
-            cf::CfSpawnPose p1(ml::CVec3(mPos), mLeaderRotY, 6, mLeaderSide, 2.0f, 0.0f);
+            cf::CfSpawnPose sidePose(ml::CVec3(mPos), mLeaderRotY, 6, mLeaderSide, 2.0f, 0.0f);
             mCounters[9] = 0;
-            p1.mCheckSlope = 1;
-            if (p1.place(&goal) == 0) {
+            sidePose.mCheckSlope = 1;
+            if (sidePose.place(&goal) == 0) {
                 return 0;
             }
-            if (p1.mOnWater != 0) {
-                height = p1.mFloorY;
+            if (sidePose.mOnWater != 0) {
+                height = sidePose.mFloorY;
                 flag = 1;
             }
         } else {
-            cf::CfSpawnPose p2(ml::CVec3(mPos), mLeaderRotY, 1, (u16)ml::math::mtRand(), 2.0f, 4.0f);
+            cf::CfSpawnPose nearPose(ml::CVec3(mPos), mLeaderRotY, 1, (u16)ml::math::mtRand(), 2.0f, 4.0f);
             s16 cnt = mCounters[9];
             mCounters[9] = (s16)(cnt + 1);
             if (cnt <= 3) {
-                p2.mCheckSlope = 1;
+                nearPose.mCheckSlope = 1;
             } else {
                 mCounters[9] = 5;
             }
-            if (p2.place(&goal) == 0) {
+            if (nearPose.place(&goal) == 0) {
                 // No candidate: probe straight down/up for walkable floor.
                 if (sColiManager->hitSegment(&mPlayer->mColi,
                         mPos + ml::CVec3(0.0f, 2.0f, 0.0f),
@@ -1576,8 +1579,8 @@ int cf::CtrlMovePC::updateReposition() {
                 } else {
                     return 0;
                 }
-            } else if (p2.mOnWater != 0) {
-                height = p2.mFloorY;
+            } else if (nearPose.mOnWater != 0) {
+                height = nearPose.mFloorY;
                 flag = 1;
             }
         }
@@ -1648,7 +1651,7 @@ int cf::CtrlMovePC::tickState() {
         }
     } else if (mMoveFlags & MOVE_DRIFTING) {
         f32 limit;
-        if (mMoveFlags & 0x200u) {
+        if (mMoveFlags & MOVE_BLOWN_ALONG) {
             // Being pushed by the animation while away from the leader: turn back at slopes.
             if (mLeaderDist >= 2.0f) {
                 cf::CActParamAnimGame* anim = mObject->getMainAnimTarget();
@@ -1756,7 +1759,7 @@ int cf::CtrlMovePC::tickCounterWrap() {
     mCounters[1] = (s16)(v + 1);
     if (v >= 8) {
         mCounters[1] = 0;
-        mCtrl->mInputFlags |= 1u;
+        mCtrl->mInputFlags |= CActInput::INPUT_JUMP;
         mStateFunc = &cf::CtrlMovePC::facingSinCosUpdate;
     }
     mCtrl->setMoveRate(0.0f);
@@ -1792,7 +1795,7 @@ int cf::CtrlMovePC::counterFacingUpdate() {
     if (old < 30) {
         cf::CActParamAnimGame* sub = mObject->getMainAnimTarget();
         u16 flag = sub->mClimbFlags;
-        if ((flag & 1u) == 0) {
+        if ((flag & cf::CActParamAnimGame::CLIMB_ACTIVE) == 0) {
             f32 a = mObject->getRotY();
             mFacing.x = ml::math::sin(a);
             f32 b = mObject->getRotY();

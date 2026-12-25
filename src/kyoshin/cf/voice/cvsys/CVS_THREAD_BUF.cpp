@@ -9,6 +9,7 @@
 #include "kyoshin/cf/voice/cvsys/HpVoiceApi.hpp"
 #include "monolib/math/Random.hpp"
 #include "kyoshin/cf/voice/CCharVoiceMan.hpp"
+#include "kyoshin/cf/CtrlObjectParam.hpp" // CharaId
 
 inline bool CVSPlayQueue::push(cf::CfObjectActor* handle, int voiceId) {
     if (handle == NULL) {
@@ -138,10 +139,10 @@ int CVSPlayQueue::fillSchedDesc(cf::CfObjectActor* owner1, cf::CfObjectActor* ow
         return 0;
     }
 
-    int s2 = getVoiceMemberId(owner2);
-    int s1 = getVoiceMemberId(owner1);
+    int member2 = getVoiceMemberId(owner2);
+    int member1 = getVoiceMemberId(owner1);
 
-    if (s2 == 5 && s1 == 2) {
+    if (member2 == cf::CHARA_SHARLA && member1 == cf::CHARA_REYN) {
         if (ml::math::mtRand(100) < 25) {
             if (push(owner1, 0x8ff)) {
                 if (ml::math::mtRand(100) < 50) {
@@ -151,13 +152,13 @@ int CVSPlayQueue::fillSchedDesc(cf::CfObjectActor* owner1, cf::CfObjectActor* ow
         }
     }
 
-    if (s2 == 1 && s1 == 2) {
+    if (member2 == cf::CHARA_SHULK && member1 == cf::CHARA_REYN) {
         if (ml::math::mtRand(100) < 25) {
             push(owner1, 0x900);
         }
     }
 
-    if (s2 == 4 && s1 == 2) {
+    if (member2 == cf::CHARA_DUNBAN && member1 == cf::CHARA_REYN) {
         if (ml::math::mtRand(100) < 25) {
             if (push(owner1, 0x902)) {
                 if (ml::math::mtRand(100) < 50) {
@@ -167,13 +168,13 @@ int CVSPlayQueue::fillSchedDesc(cf::CfObjectActor* owner1, cf::CfObjectActor* ow
         }
     }
 
-    if (s2 == 1 && s1 == 3) {
+    if (member2 == cf::CHARA_SHULK && member1 == cf::CHARA_FIORA) {
         if (ml::math::mtRand(100) < 25) {
             push(owner1, 0x900);
         }
     }
 
-    if (s2 == 4 && s1 == 3) {
+    if (member2 == cf::CHARA_DUNBAN && member1 == cf::CHARA_FIORA) {
         if (ml::math::mtRand(100) < 25) {
             push(owner1, 0x902);
         }
@@ -183,35 +184,35 @@ int CVSPlayQueue::fillSchedDesc(cf::CfObjectActor* owner1, cf::CfObjectActor* ow
         push(owner1, ml::math::mtRand(2) + 0x579);
     }
 
-    if (s2 != 1 && s1 == 3) {
+    if (member2 != cf::CHARA_SHULK && member1 == cf::CHARA_FIORA) {
         if (ml::math::mtRand(100) < 25) {
             cf::CfObjectActor* h = findLivingMember(1);
             push(h, 0x903);
         }
     }
 
-    if (s2 == 1 && s1 == 3) {
+    if (member2 == cf::CHARA_SHULK && member1 == cf::CHARA_FIORA) {
         if (ml::math::mtRand(100) < 25) {
             cf::CfObjectActor* h = findLivingMember(3);
             push(h, 0x8fd);
         }
     }
 
-    if (s2 == 5 && s1 == 2) {
+    if (member2 == cf::CHARA_SHARLA && member1 == cf::CHARA_REYN) {
         if (ml::math::mtRand(100) < 25) {
             cf::CfObjectActor* h = findLivingMember(3);
             push(h, 0x8fe);
         }
     }
 
-    if (s2 == 1 && s1 == 3) {
+    if (member2 == cf::CHARA_SHULK && member1 == cf::CHARA_FIORA) {
         if (ml::math::mtRand(100) < 25) {
             cf::CfObjectActor* h = findLivingMember(2);
             push(h, 0x8fd);
         }
     }
 
-    if (s2 == 5 && s1 != 2) {
+    if (member2 == cf::CHARA_SHARLA && member1 != cf::CHARA_REYN) {
         if (ml::math::mtRand(100) < 25) {
             if (hasNoState2Actor(move)) {
                 cf::CfObjectActor* h = findLivingMember(2);

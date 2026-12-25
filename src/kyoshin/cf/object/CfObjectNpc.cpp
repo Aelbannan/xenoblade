@@ -58,11 +58,11 @@ void CfObjectNpc::update() {
     // Nothing pending if the global mask is clear AND the NPC is not already
     // in its "meet" state: skip straight to the timer reset below.
     if ((gmGameFlags & (GAME_MASK_TALK | GAME_FLAG_EVENT_STARTED)) == 0 &&
-        this->checkObjState(1) == 0) {
+        this->checkObjState(cf::ACTOR_STATE_TALK) == 0) {
         // fall through to timer reset (resetTimer stays true)
     } else {
         if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_EVENT_STARTED) == 0 &&
-            this->checkObjState(1) == 0 &&
+            this->checkObjState(cf::ACTOR_STATE_TALK) == 0 &&
             this->checkObjFlags(1) == 0 &&
             this->checkObjFlags(0x10) == 0) {
             // Fast path: flag the model and reset the trigger timer.
@@ -78,12 +78,12 @@ void CfObjectNpc::update() {
 
         // Dialogue-decided path.
         if (gmScene->getFrameDelta() > 0.0f &&
-            this->checkObjState(1) != 0 &&
+            this->checkObjState(cf::ACTOR_STATE_TALK) != 0 &&
             this->checkObjFlags(1) == 0 &&
             this->checkObjFlags(0x10) == 0 &&
             CUIWindowManager::isBlocking(1) == 0) {
             if (this->mTimer > 0.1f) {
-                this->setObjState(3);
+                this->setObjState(cf::ACTOR_STATE_IDLE);
                 static_cast<cf::CObjectParam*>(this)->setTargetId(0);
                 static_cast<cf::CfObjectModel*>(this)->lookAtNode(nullptr, "JUhead");
                 this->mTimer = 0.0f;

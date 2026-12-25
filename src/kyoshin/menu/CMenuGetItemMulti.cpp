@@ -812,17 +812,17 @@ void CMenuGetItemMulti::RefreshList() {
 
     if (mItems.mCount != 0) {
         // Compact the non-null visible entries into the front of the list.
-        CItemData* tmp[4] = {0, 0, 0, 0};
+        CItemData* packed[4] = {0, 0, 0, 0};
         u8 n = 0;
         for (u8 i = 0; i < mVisibleItemCount; ++i) {
             if (mVisibleEntries[i] != 0) {
-                tmp[n++] = mVisibleEntries[i];
+                packed[n++] = mVisibleEntries[i];
             }
         }
-        mVisibleEntries[0] = tmp[0];
-        mVisibleEntries[1] = tmp[1];
-        mVisibleEntries[2] = tmp[2];
-        mVisibleEntries[3] = tmp[3];
+        mVisibleEntries[0] = packed[0];
+        mVisibleEntries[1] = packed[1];
+        mVisibleEntries[2] = packed[2];
+        mVisibleEntries[3] = packed[3];
         mVisibleItemCount = n;
 
         for (u8 i = 0; i < mVisibleItemCount; ++i) {
@@ -955,17 +955,17 @@ void CMenuGetItemMulti::RefreshList() {
         }
     } else {
         // Compact the non-null visible item ids into the front of the list.
-        u16 tmp[4] = {0, 0, 0, 0};
+        u16 packed[4] = {0, 0, 0, 0};
         u8 n = 0;
         for (u8 i = 0; i < mVisibleItemCount; ++i) {
             if (mVisibleItemIds[i] != 0) {
-                tmp[n++] = mVisibleItemIds[i];
+                packed[n++] = mVisibleItemIds[i];
             }
         }
-        mVisibleItemIds[0] = tmp[0];
-        mVisibleItemIds[1] = tmp[1];
-        mVisibleItemIds[2] = tmp[2];
-        mVisibleItemIds[3] = tmp[3];
+        mVisibleItemIds[0] = packed[0];
+        mVisibleItemIds[1] = packed[1];
+        mVisibleItemIds[2] = packed[2];
+        mVisibleItemIds[3] = packed[3];
         mVisibleItemCount = n;
 
         for (u8 i = 0; i < mVisibleItemCount; ++i) {
@@ -1322,8 +1322,8 @@ void CMenuGetItemMulti::ShowEquipped(u16 itemId,
     BdatGetItemType(itemId);
     u16 tableId = BdatGetItemId(itemId);
 
-    u16 w1 = BdatGetU16Direct(font, "dmg_low", (u16)tableId);
-    u16 w2 = BdatGetU16Direct(font, "dmg_hi", (u16)tableId);
+    u16 damageLow = BdatGetU16Direct(font, "dmg_low", (u16)tableId);
+    u16 damageHigh = BdatGetU16Direct(font, "dmg_hi", (u16)tableId);
     u8 armPhy = BdatGetU8Direct(font, "arm_phy", (u16)tableId);
     u8 armEth = BdatGetU8Direct(font, "arm_eth", (u16)tableId);
     u8 attLev = BdatGetU8Direct(font, "att_lev", (u16)tableId);
@@ -1334,13 +1334,13 @@ void CMenuGetItemMulti::ShowEquipped(u16 itemId,
 
     if ((flags & 4) != 0) {
         cf::CtrlObjectParamEntry* mgr = cf::CtrlObjectParamWork::getCharEntry(cf::CHARA_SHULK);
-        w1 = 1.4f * (f32)(int)(w1 * (u16)mgr->getTableLevel());
-        w2 = 1.5f * (f32)(int)(w2 * (u16)mgr->getTableLevel());
-        if (w1 >= 999) {
-            w1 = 999;
+        damageLow = 1.4f * (f32)(int)(damageLow * (u16)mgr->getTableLevel());
+        damageHigh = 1.5f * (f32)(int)(damageHigh * (u16)mgr->getTableLevel());
+        if (damageLow >= 999) {
+            damageLow = 999;
         }
-        if (w2 >= 999) {
-            w2 = 999;
+        if (damageHigh >= 999) {
+            damageHigh = 999;
         }
     }
 
@@ -1354,32 +1354,32 @@ void CMenuGetItemMulti::ShowEquipped(u16 itemId,
         }
     }
 
-    calcDamageRate((u16)w1, (u16)w2, 0, total);
+    calcDamageRate((u16)damageLow, (u16)damageHigh, 0, total);
 
     ml::FixStr<32> str;
     char* midText = BdatTouchStringCell("MNU_item", "name", 11);
-    str.format("%d%s%d", (u16)w1, midText, (u16)w2);
+    str.format("%d%s%d", (u16)damageLow, midText, (u16)damageHigh);
     LayoutSetTextBoxFmtValue(mLayout, "txt_value02", str.mString, 0);
     setLayoutTextBoxNumber(mLayout, "txt_value08", (u8)armPhy);
     setLayoutTextBoxNumber(mLayout, "txt_value09", (u8)armEth);
 
     // Two more formatted lines: when the lookup byte is set they show the
     // 127/128 rank strings, otherwise the raw byte value.
-    char* s7f = BdatTouchStringCell("MNU_item", "name", 0x7f);
-    char* s80 = BdatTouchStringCell("MNU_item", "name", 0x80);
+    char* critPrefix = BdatTouchStringCell("MNU_item", "name", 0x7f);
+    char* critSuffix = BdatTouchStringCell("MNU_item", "name", 0x80);
     if ((u8)attLev != 0) {
-        str.format("%s%d%s", s7f, attLev, s80);
+        str.format("%s%d%s", critPrefix, attLev, critSuffix);
     } else {
-        str.format("%d%s", (u8)attLev, s80);
+        str.format("%d%s", (u8)attLev, critSuffix);
     }
     LayoutSetTextBoxFmtValue(mLayout, "txt_value04", str.mString, 0);
 
-    char* t7f = BdatTouchStringCell("MNU_item", "name", 0x7f);
-    char* t80 = BdatTouchStringCell("MNU_item", "name", 0x80);
+    char* guardPrefix = BdatTouchStringCell("MNU_item", "name", 0x7f);
+    char* guardSuffix = BdatTouchStringCell("MNU_item", "name", 0x80);
     if ((u8)grdRate != 0) {
-        str.format("%s%d%s", t7f, grdRate, t80);
+        str.format("%s%d%s", guardPrefix, grdRate, guardSuffix);
     } else {
-        str.format("%d%s", (u8)grdRate, t80);
+        str.format("%d%s", (u8)grdRate, guardSuffix);
     }
     LayoutSetTextBoxFmtValue(mLayout, "txt_value07", str.mString, 0);
 
@@ -1443,12 +1443,12 @@ void CMenuGetItemMulti::ShowEntryDetailPanes(u16 itemId, CItemData* data) {
     BdatHeader* itemFont = ::cf::CfBdat::spItmEquipListFileData;
     BdatGetItemType(itemId);
     u16 tableId = BdatGetItemId(itemId);
-    u8 v1 = BdatGetU8Direct(itemFont, "arm_phy", (u16)tableId);
-    u8 v2 = BdatGetU8Direct(itemFont, "arm_eth", (u16)tableId);
-    u8 v3 = BdatGetU8Direct(itemFont, "eva_rate", (u16)tableId);
-    setLayoutTextBoxNumber(mLayout, "txt_value08", (u8)v1);
-    setLayoutTextBoxNumber(mLayout, "txt_value09", (u8)v2);
-    setLayoutTextBoxNumber(mLayout, "txt_value22", (u8)v3);
+    u8 defense = BdatGetU8Direct(itemFont, "arm_phy", (u16)tableId);
+    u8 etherDefense = BdatGetU8Direct(itemFont, "arm_eth", (u16)tableId);
+    u8 weight = BdatGetU8Direct(itemFont, "eva_rate", (u16)tableId);
+    setLayoutTextBoxNumber(mLayout, "txt_value08", (u8)defense);
+    setLayoutTextBoxNumber(mLayout, "txt_value09", (u8)etherDefense);
+    setLayoutTextBoxNumber(mLayout, "txt_value22", (u8)weight);
 
     // The kind of armour.
     BdatHeader* rankFont = ::cf::CfBdat::spItmEquipListFileData;
@@ -1457,13 +1457,13 @@ void CMenuGetItemMulti::ShowEntryDetailPanes(u16 itemId, CItemData* data) {
     s32 rank = rankVal & 0xff;
     char* rankName;
     switch (rank) {
-    case 3:
+    case ARM_TYPE_HEAVY:
         rankName = BdatTouchStringCell("MNU_item", "name", 0x32);
         break;
-    case 2:
+    case ARM_TYPE_MEDIUM:
         rankName = BdatTouchStringCell("MNU_item", "name", 0x31);
         break;
-    case 1:
+    case ARM_TYPE_LIGHT:
         rankName = BdatTouchStringCell("MNU_item", "name", 0x30);
         break;
     case 4:
@@ -1687,17 +1687,17 @@ void CMenuGetItemMulti::ShowCat13(u16 itemId) {
     char* rankName = BdatTouchStringCell("MNU_item", "name", 0x2c);
 
     switch (kind) {
-    case 1:
+    case CItemBoxSelRec::BOOK_LEARN:
         if (art->mLevel != 0) {
             rankName = BdatTouchStringCell("MNU_item", "name", 0x2b);
         }
         break;
-    case 2:
+    case CItemBoxSelRec::BOOK_LEVEL_LIMIT:
         if ((art->mFlags >> 7) & 1) {
             rankName = BdatTouchStringCell("MNU_item", "name", 0x2b);
         }
         break;
-    case 3:
+    case CItemBoxSelRec::BOOK_LEVEL_LIMIT_HIGH:
         if ((art->mFlags >> 6) & 1) {
             rankName = BdatTouchStringCell("MNU_item", "name", 0x2b);
         }
@@ -1955,12 +1955,12 @@ void CMenuGetItemMulti::HandlePad() {
         if (mMaxVisibleItems == 5) {
             if (mHasSpecialItem == 0) {
                 mMoveState = MOVE_STATE_OPENING_LEAVE;
-                char* n1 = BdatTouchStringCell("MNU_sysmes", "name", 0x1c);
-                char* n2 = BdatTouchStringCell("MNU_sysmes", "name", 0x1d);
-                char* n3 = BdatTouchStringCell("MNU_sysmes", "name", 0x1e);
+                char* question = BdatTouchStringCell("MNU_sysmes", "name", 0x1c);
+                char* choiceA = BdatTouchStringCell("MNU_sysmes", "name", 0x1d);
+                char* choiceB = BdatTouchStringCell("MNU_sysmes", "name", 0x1e);
                 mSystemWindow.switchKindPane(2);
-                mSystemWindow.setKindContent(n1, 0);
-                mSystemWindow.setTwoTextValues(n2, n3);
+                mSystemWindow.setKindContent(question, 0);
+                mSystemWindow.setTwoTextValues(choiceA, choiceB);
                 mSystemWindow.applyKind(0);
                 mSystemWindow.open();
                 mCursor.SetVisible(0);
@@ -2230,15 +2230,15 @@ void CMenuGetItemMulti::PruneEntries() {
                 mCursor.SetVisible(0);
             } else {
                 mMoveState = MOVE_STATE_OPENING_FULL;
-                char* n2 = BdatTouchStringCell("MNU_sysmes",
+                char* question = BdatTouchStringCell("MNU_sysmes",
                                          "name", 2);
-                char* n4 = BdatTouchStringCell("MNU_sysmes",
+                char* choiceA = BdatTouchStringCell("MNU_sysmes",
                                          "name", 4);
-                char* n5 = BdatTouchStringCell("MNU_sysmes",
+                char* choiceB = BdatTouchStringCell("MNU_sysmes",
                                          "name", 5);
                 mSystemWindow.switchKindPane(2);
-                mSystemWindow.setKindContent(n2, 0);
-                mSystemWindow.setTwoTextValues(n4, n5);
+                mSystemWindow.setKindContent(question, 0);
+                mSystemWindow.setTwoTextValues(choiceA, choiceB);
                 mSystemWindow.applyKind(0);
                 mSystemWindow.open();
                 mCursor.SetVisible(0);
@@ -2246,15 +2246,15 @@ void CMenuGetItemMulti::PruneEntries() {
             }
         } else {
             mMoveState = MOVE_STATE_OPENING_FULL;
-            char* n2 = BdatTouchStringCell("MNU_sysmes",
+            char* question = BdatTouchStringCell("MNU_sysmes",
                                      "name", 2);
-            char* n4 = BdatTouchStringCell("MNU_sysmes",
+            char* choiceA = BdatTouchStringCell("MNU_sysmes",
                                      "name", 4);
-            char* n5 = BdatTouchStringCell("MNU_sysmes",
+            char* choiceB = BdatTouchStringCell("MNU_sysmes",
                                      "name", 5);
             mSystemWindow.switchKindPane(2);
-            mSystemWindow.setKindContent(n2, 0);
-            mSystemWindow.setTwoTextValues(n4, n5);
+            mSystemWindow.setKindContent(question, 0);
+            mSystemWindow.setTwoTextValues(choiceA, choiceB);
             mSystemWindow.applyKind(0);
             mSystemWindow.open();
             mCursor.SetVisible(0);
@@ -2295,15 +2295,15 @@ void CMenuGetItemMulti::PruneEntries() {
             mCursor.SetVisible(0);
         } else {
             mMoveState = MOVE_STATE_OPENING_FULL;
-            char* n2 = BdatTouchStringCell("MNU_sysmes",
+            char* question = BdatTouchStringCell("MNU_sysmes",
                                      "name", 2);
-            char* n4 = BdatTouchStringCell("MNU_sysmes",
+            char* choiceA = BdatTouchStringCell("MNU_sysmes",
                                      "name", 4);
-            char* n5 = BdatTouchStringCell("MNU_sysmes",
+            char* choiceB = BdatTouchStringCell("MNU_sysmes",
                                      "name", 5);
             mSystemWindow.switchKindPane(2);
-            mSystemWindow.setKindContent(n2, 0);
-            mSystemWindow.setTwoTextValues(n4, n5);
+            mSystemWindow.setKindContent(question, 0);
+            mSystemWindow.setTwoTextValues(choiceA, choiceB);
             mSystemWindow.applyKind(0);
             mSystemWindow.open();
             mCursor.SetVisible(0);
@@ -2311,15 +2311,15 @@ void CMenuGetItemMulti::PruneEntries() {
         }
     } else {
         mMoveState = MOVE_STATE_OPENING_FULL;
-        char* n2 = BdatTouchStringCell("MNU_sysmes",
+        char* question = BdatTouchStringCell("MNU_sysmes",
                                  "name", 2);
-        char* n4 = BdatTouchStringCell("MNU_sysmes",
+        char* choiceA = BdatTouchStringCell("MNU_sysmes",
                                  "name", 4);
-        char* n5 = BdatTouchStringCell("MNU_sysmes",
+        char* choiceB = BdatTouchStringCell("MNU_sysmes",
                                  "name", 5);
         mSystemWindow.switchKindPane(2);
-        mSystemWindow.setKindContent(n2, 0);
-        mSystemWindow.setTwoTextValues(n4, n5);
+        mSystemWindow.setKindContent(question, 0);
+        mSystemWindow.setTwoTextValues(choiceA, choiceB);
         mSystemWindow.applyKind(0);
         mSystemWindow.open();
         mCursor.SetVisible(0);

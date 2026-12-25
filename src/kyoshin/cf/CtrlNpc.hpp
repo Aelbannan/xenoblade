@@ -22,6 +22,12 @@ namespace cf {
 // The controller of an NPC: moves it and lets it talk.
 class CtrlNpc : public CtrlBase {
 public:
+    // name-guess: bits of mCtrlFlags, set when a motion of the script (loopMotion, corpMotion) is left near its place.
+    enum CtrlFlag {
+        CTRL_CORP_MOTION_ENDS = 0x8, // then plays mAnimAlt2
+        CTRL_MOTION_ENDS = 0x10 // waits until it may walk again
+    };
+
     CtrlNpc(CfObject* owner);
     virtual ~CtrlNpc();
     virtual void updateInput();         // 0x0C

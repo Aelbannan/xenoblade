@@ -269,11 +269,11 @@ void CModelDispEquip::BuildPartyModel() {
                 holder->equipPtrs[1] =
 ((u32)actor->getResId(1) >> 10) & 0x3FF;
                 s16 be = actor->getResEntryIndex();
-                ResInfoEntry* param = cf::CfRes::tryGetPcEntry(be, 0);
+                ResInfoEntry* entries = cf::CfRes::tryGetPcEntry(be, 0);
                 for (u8 idx = 2; idx <= 5; idx++) {
 if (actor->getResId(idx) != 0) {
-                        cf::IResInfo* obj = param[idx].mInfo;
-                        holder->mModel->attachModel(static_cast<nw4r::g3d::ResFileData*>(obj->getResourceBase(&param[idx], actor->mDataIndex)));
+                        cf::IResInfo* obj = entries[idx].mInfo;
+                        holder->mModel->attachModel(static_cast<nw4r::g3d::ResFileData*>(obj->getResourceBase(&entries[idx], actor->mDataIndex)));
                         holder->equipPtrs[idx] =
 ((u32)actor->getResId(idx) >> 10) & 0x3FF;
                     }
@@ -367,16 +367,16 @@ void CModelDispEquip::BuildEquipModel() {
     holder->equipPtrs[4] = cf::CfBdat::getPcPartsRes(charId, (s16)(u16)rec->mItemRows[3], 4, 0);
     holder->equipPtrs[5] = cf::CfBdat::getPcPartsRes(charId, (s16)(u16)rec->mItemRows[4], 5, 0);
 
-    u32 v6 = cf::CfBdat::getResByIndex(weaponId & 0xFFFF);
-    holder->equipPtrs[6] = v6;
+    u32 weaponRes = cf::CfBdat::getResByIndex(weaponId & 0xFFFF);
+    holder->equipPtrs[6] = weaponRes;
     s32 allLoaded = 1;
     // Slots 6 to 8 are the animation files. Characters 4, 12 and 13 have an own one for the weapon group 0x2B.
     if (fileSlots[6].data == 0) {
         if (fileSlots[6].handle == 0) {
-            u32 ex = (v6 >> 20) & 0x7F;
+            u32 weaponGroup = (weaponRes >> 20) & 0x7F;
             char buf1[0x20];
-            if ((charId == cf::CHARA_DUNBAN || (u16)(charId + 0x10000 - 0xC) <= 1) && ex == 0x2B) {
-                sprintf(buf1, "/chr/jp/pc/mp%02d%02d%02d.mca", charId, ex, 0xa);
+            if ((charId == cf::CHARA_DUNBAN || (u16)(charId + 0x10000 - 0xC) <= 1) && weaponGroup == 0x2B) {
+                sprintf(buf1, "/chr/jp/pc/mp%02d%02d%02d.mca", charId, weaponGroup, 0xa);
             } else {
                 sprintf(buf1, "/chr/jp/pc/mp%02d%02d%02d.mca", charId, 0, 0xa);
             }
@@ -390,10 +390,10 @@ void CModelDispEquip::BuildEquipModel() {
     }
     if (fileSlots[7].data == 0) {
         if (fileSlots[7].handle == 0) {
-            u32 ex2 = (holder->equipPtrs[6] >> 20) & 0x7F;
+            u32 weaponGroup = (holder->equipPtrs[6] >> 20) & 0x7F;
             char buf2[0x20];
-            if ((charId == cf::CHARA_DUNBAN || (u16)(charId + 0x10000 - 0xC) <= 1) && ex2 == 0x2B) {
-                sprintf(buf2, "/chr/jp/pc/mp%02d%02d%02d.mca", charId, ex2, 0x14);
+            if ((charId == cf::CHARA_DUNBAN || (u16)(charId + 0x10000 - 0xC) <= 1) && weaponGroup == 0x2B) {
+                sprintf(buf2, "/chr/jp/pc/mp%02d%02d%02d.mca", charId, weaponGroup, 0x14);
             } else {
                 sprintf(buf2, "/chr/jp/pc/mp%02d%02d%02d.mca", charId, 0, 0x14);
             }
@@ -415,8 +415,8 @@ void CModelDispEquip::BuildEquipModel() {
                 buf3[0xF] = '0';
                 buf3[0x10] = '1';
             }
-            u32 ex3 = (holder->equipPtrs[6] >> 20) & 0x7F;
-            if ((charId == cf::CHARA_DUNBAN || (u16)(charId + 0x10000 - 0xC) <= 1) && ex3 == 0x2B) {
+            u32 weaponGroup = (holder->equipPtrs[6] >> 20) & 0x7F;
+            if ((charId == cf::CHARA_DUNBAN || (u16)(charId + 0x10000 - 0xC) <= 1) && weaponGroup == 0x2B) {
                 buf3[0xE] = '3';
             }
             int size = CDeviceFile::getFileSize(buf3, 1);
@@ -553,18 +553,18 @@ void CModelDispEquip::BuildEquipModel() {
 }
 
 // Loads the effect archive of a weapon.
-int CModelDispEquip::LoadModelArc(u32 param) {
+int CModelDispEquip::LoadModelArc(u32 pcId) {
     CPartyMemBudget budget;
     if (effectData != 0)
         return 1;
     if (modelFileHandle == 0) {
-        u32 h = cf::CfGameManager::getCharSlotRes(param, 5);
+        u32 h = cf::CfGameManager::getCharSlotRes(pcId, 5);
         // As above, constructed as unused and set to empty by hand.
         ml::FixStr<64> buf(false);
         buf.mString[0] = '\0';
         buf.mLength = 0;
         // Token 15: param1 = param, param2 = the column's 7-bit field at 20..26.
-        formatToken(buf, ((u32)param << 20) | 0x78000000 | (((h >> 20) & 0x7F) << 10), 1, 1);
+        formatToken(buf, ((u32)pcId << 20) | 0x78000000 | (((h >> 20) & 0x7F) << 10), 1, 1);
         int size = CDeviceFile::getFileSize(buf.mString, 1);
         if (size >= 0) {
             mtl::ALLOC_HANDLE alloc = budget.pickHandle(size);
@@ -706,36 +706,36 @@ void CModelDispEquip::SwapPartyEquip(CActParamAnim* parent,
 void CModelDispEquip::SwapWeaponEquip(CActParamAnim* unused,
                               int kind, int subKind) {
     cf::CfGameManager::getPlayer(0);
-    const char* arg = 0;
+    const char* mountName = 0;
     int index = 0;
     switch (kind) {
     case 0:
         switch (subKind) {
         case 0:
             index = 0;
-            arg = getWeaponMountName((u8)bdatBitFromCol(weaponId, "bat_mount", 0));
+            mountName = getWeaponMountName((u8)bdatBitFromCol(weaponId, "bat_mount", 0));
             break;
         case 1:
             index = 1;
-            arg = getWeaponMountName((u8)bdatBitFromCol(weaponId, "bat_mount", 1));
+            mountName = getWeaponMountName((u8)bdatBitFromCol(weaponId, "bat_mount", 1));
             break;
         }
-        if (arg != 0)
-            RearmAnimSlot(arg, index);
+        if (mountName != 0)
+            RearmAnimSlot(mountName, index);
         break;
     case 1:
         switch (subKind) {
         case 0:
             index = 0;
-            arg = getWeaponMountName((u8)bdatBitFromCol(weaponId, "def_mount", 0));
+            mountName = getWeaponMountName((u8)bdatBitFromCol(weaponId, "def_mount", 0));
             break;
         case 1:
             index = 1;
-            arg = getWeaponMountName((u8)bdatBitFromCol(weaponId, "def_mount", 1));
+            mountName = getWeaponMountName((u8)bdatBitFromCol(weaponId, "def_mount", 1));
             break;
         }
-        if (arg != 0)
-            RearmAnimSlot(arg, index);
+        if (mountName != 0)
+            RearmAnimSlot(mountName, index);
         break;
     }
 }

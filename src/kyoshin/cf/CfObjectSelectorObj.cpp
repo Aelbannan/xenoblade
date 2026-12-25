@@ -26,7 +26,7 @@ cf::CfObjectSelectorObj::~CfObjectSelectorObj() {}
 // resolves the requested object id via the projected rebuild + search
 // helpers.  Result lands in mResult; status bits land in mFlags.
 void cf::CfObjectSelectorObj::runRequest() {
-    if (!(mFlags & 1)) {
+    if (!(mFlags & SEL_PENDING)) {
         return;
     }
     mList.startEnumObjects(mEnumType, mEnumFilter);
@@ -67,9 +67,9 @@ void cf::CfObjectSelectorObj::runRequest() {
         mList.sortEntriesByDistance(spot);
         u32 got = mList.findFirstCleanObjectId();
         mResult = got;
-        mFlags &= ~0xCu;
+        mFlags &= ~(SEL_NEXT | SEL_PREV);
         if (got == 0) {
-            mFlags |= 0x10;
+            mFlags |= SEL_LOST;
         }
     } else {
         mList.sortEntriesByScreenX();
@@ -81,20 +81,20 @@ void cf::CfObjectSelectorObj::runRequest() {
             }
         }
         if (idx == mList.mObjList.mCount) {
-            mFlags |= 0x10;
+            mFlags |= SEL_LOST;
             mResult = 0;
             return;
         }
         // Navigation flags pick the neighbour-scan direction.
         u32 flags = mFlags;
-        if (!(flags & 0x20) && !(flags & 0x40)) {
-            if (flags & 4) {
+        if (!(flags & 0x20) && !(flags & SEL_STEP_LOCK)) {
+            if (flags & SEL_NEXT) {
                 mResult = mList.findNextCleanObjectId(idx);
-            } else if (flags & 8) {
+            } else if (flags & SEL_PREV) {
                 mResult = mList.findPrevCleanObjectId(idx);
             }
         }
-        mFlags &= ~0xCu;
+        mFlags &= ~(SEL_NEXT | SEL_PREV);
     }
 }
 
@@ -179,22 +179,23 @@ void cf::CfObjectSelectorData::frameUpdate() {
     mSecondary.runRequest();
 
     // The unit a request ran on gives up once it has lost its target.
-    if (mFlags & 4) {
-        if (mSecondary.mFlags & 0x10) {
+    if (mFlags & FLAG_SECONDARY) {
+        if (mSecondary.mFlags & cf::CfObjectSelectorObj::SEL_LOST) {
             mSecondary.takeResult();
-            mFlags = (mFlags & 0xFFFFFF00) | 2;
+            mFlags = (mFlags & 0xFFFFFF00) | FLAG_PRIMARY;
         }
     }
-    if (mFlags & 2) {
-        if (mPrimary.mFlags & 0x10) {
+    if (mFlags & FLAG_PRIMARY) {
+        if (mPrimary.mFlags & cf::CfObjectSelectorObj::SEL_LOST) {
             mPrimary.takeResult();
-            mFlags = ((mFlags & 0xFFFFFF00) | 1) & 0xFFFFF0FF;
+            mFlags = ((mFlags & 0xFFFFFF00) | FLAG_NO_UNIT) & 0xFFFFF0FF;
         }
     }
 
-    if (mOwner->hasActorStatus(3)) {
+    if (mOwner->hasActorStatus(cf::ACTOR_STATE_IDLE)) {
         cf::CfObject* target = findObjectById(spCfObjectSelectorDataInstance->mPrimary.mResult);
-        if (!(mFlags & 0x400) && !(mFlags & 0x100) && (target == NULL || !(target->mKindFlags & cf::CfObject::KIND_ENE))) {
+        if (!(mFlags & FLAG_NO_AUTO_TARGET) && !(mFlags & FLAG_STEP_LOCK) && (target == NULL ||
+            !(target->mKindFlags & cf::CfObject::KIND_ENE))) {
             mList1.startEnumObjects(cf::CfObjEnumList::ENUM_ENE | cf::CfObjEnumList::ENUM_NPC |
                     cf::CfObjEnumList::ENUM_POINT, cf::CfObjEnumList::ENUM_OPT_VISIBLE |
                             cf::CfObjEnumList::ENUM_OPT_ALIVE | cf::CfObjEnumList::ENUM_OPT_BIT_15);
@@ -210,7 +211,8 @@ void cf::CfObjectSelectorData::frameUpdate() {
                 if (!mOwner->mImpl->hasAnyFlags(0x20000) || mOwner->getController()->mMoveRate > 0.01f ||
                     mPrevCount != mList2.mObjList.mCount) {
                     u32 flags = findObjectById(mList1.getObjectIdAt(0))->mKindFlags;
-                    if ((flags & 8) || (flags & 0x100) || (flags & 0x4000) || (flags & 0x8000)) {
+                    if ((flags & cf::CfObject::KIND_NPC) || (flags & cf::CfObject::KIND_TBOX) ||
+                        (flags & cf::CfObject::KIND_POINT) || (flags & cf::CfObject::KIND_ATTR)) {
                         spCfObjectSelectorDataInstance->fetchResult();
                         spCfObjectSelectorDataInstance->issueRequest(cf::CfObjEnumList::ENUM_TARGET_ANY,
                                 cf::CfObjEnumList::ENUM_OPT_VISIBLE |
@@ -225,7 +227,8 @@ void cf::CfObjectSelectorData::frameUpdate() {
                         cf::CfObject* obj = findObjectById(mList1.getObjectIdAt(i));
                         if (obj == current) {
                             u32 flags = obj->mKindFlags;
-                            if ((flags & 8) || (flags & 0x100) || (flags & 0x4000) || (flags & 0x8000)) {
+                            if ((flags & cf::CfObject::KIND_NPC) || (flags & cf::CfObject::KIND_TBOX) ||
+                                (flags & cf::CfObject::KIND_POINT) || (flags & cf::CfObject::KIND_ATTR)) {
                                 found = true;
                                 break;
                             }
@@ -260,7 +263,7 @@ void cf::CfObjectSelectorData::setFloatPair(float val) {
 // Common selector-request sequence: make the primary unit active (mFlags low
 // byte = 2), arm it with the owner as range origin, run it, report a result.
 bool cf::CfObjectSelectorData::issueRequest(unsigned int type, unsigned int filter, unsigned int seed) {
-    mFlags = (mFlags & 0xFFFFFF00) | 2;
+    mFlags = (mFlags & 0xFFFFFF00) | FLAG_PRIMARY;
     mActive = &mPrimary;
     mPrimary.setRequest(mOwner, type, filter, seed);
     mPrimary.runRequest();
@@ -271,7 +274,7 @@ bool cf::CfObjectSelectorData::issueRequest(unsigned int type, unsigned int filt
 bool cf::CfObjectSelectorData::reissueRequest() {
     u32 sel = mFlags & 0xFFFFFF00;
     mActive = &mPrimary;
-    mFlags = sel | 2;
+    mFlags = sel | FLAG_PRIMARY;
     mPrimary.setRequest(mOwner, mReqType, mReqFilter, mReqSeed);
     mPrimary.runRequest();
     return mPrimary.mResult != 0;
@@ -280,13 +283,13 @@ bool cf::CfObjectSelectorData::reissueRequest() {
 u32 cf::CfObjectSelectorData::fetchResult() {
     if (mPrimary.mResult == 0) return 0;
 
-    mFlags = ((mFlags & 0xFFFFFF00) | 1) & ~0xF00;
+    mFlags = ((mFlags & 0xFFFFFF00) | FLAG_NO_UNIT) & ~0xF00;
     mActive = NULL;
     mSecondary.takeResult();
     return mPrimary.takeResult();
 }
 
-// Shows or hides both target marks and sets flag 0x100, unless that is the state already.
+// Shows or hides both target marks and sets FLAG_STEP_LOCK, unless that is the state already.
 void cf::CfObjectSelectorData::setActive(u32 active) {
     // Proceed only when the request direction differs from the active state.
     u32 flag = isStepLocked();
@@ -298,9 +301,9 @@ void cf::CfObjectSelectorData::setActive(u32 active) {
     mPrimary.setStepLock(active);
     mSecondary.setStepLock(active);
     if (active == 0) {
-        mFlags &= ~0x100;
+        mFlags &= ~FLAG_STEP_LOCK;
     } else {
-        mFlags |= 0x100;
+        mFlags |= FLAG_STEP_LOCK;
     }
 }
 

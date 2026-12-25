@@ -61,12 +61,12 @@ void CSysWinSave::Move() {
         // start the open animation.
         if (mSysWin.isReady()) {
             mState = SYS_WIN_SAVE_STATE_WAIT_ACTIVE;
-            char* s2;
-            char* s1 = BdatTouchStringCell("MNU_sysmes", "name", 0x4e);
-            s2 = BdatTouchStringCell("MNU_sysmes", "name", 0x4f);
-            char* s3 = BdatTouchStringCell("MNU_sysmes", "name", 0x50);
-            mSysWin.setKindContent(s1, 0);
-            mSysWin.setTwoTextValues(s2, s3);
+            char* choiceA;
+            char* question = BdatTouchStringCell("MNU_sysmes", "name", 0x4e);
+            choiceA = BdatTouchStringCell("MNU_sysmes", "name", 0x4f);
+            char* choiceB = BdatTouchStringCell("MNU_sysmes", "name", 0x50);
+            mSysWin.setKindContent(question, 0);
+            mSysWin.setTwoTextValues(choiceA, choiceB);
             mSysWin.applyKind(0);
             mSysWin.open();
         }

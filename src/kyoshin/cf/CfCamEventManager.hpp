@@ -90,14 +90,20 @@ class CfCamEventManager {
 public:
     enum Track { TRACK_POS, TRACK_ROT, TRACK_FOV };
 
+    // name-guess: index into slots, see classId.
+    enum CamSlot {
+        SLOT_FOLLOW = 0,
+        SLOT_EVENT = 1, // battle events
+        SLOT_LOOKAT = 2 // lookat, direction and target cameras
+    };
+
     CfCamEventManager();
     ~CfCamEventManager();
 
     static CfCamEventManager* getInstance() { return cfCamEventManagerPtr; }
     s16 getSlotIndex() { return mSlotIndex; }
     cf::CfCam* getSlot(u32 idx);
-    // Slot 0 holds the follow camera.
-    cf::CfCam* getActiveCam() { return getSlot(0); }
+    cf::CfCam* getActiveCam() { return getSlot(SLOT_FOLLOW); }
     void stopTracks();
     void releaseAllSlots();
     void resetTracks(int type, u16 method);
@@ -112,7 +118,7 @@ public:
     // Clear the flag of the current camera in every slot.
     void deselectSlots() {
         for (int i = 0; i < 3; i++) {
-            if (slots[i] != 0) slots[i]->clearFlag(0x80000000);
+            if (slots[i] != 0) slots[i]->clearFlag(cf::CfCam::CAM_ACTIVE_SLOT);
         }
     }
     bool testEvent(u32 flag) const { return (mCamAttr & flag) != 0; }
@@ -145,12 +151,12 @@ public:
     static void programEventCam(int idx);
     static bool isResetPending();
 
-    cf::CfCam* slots[3];  // 0x00 - camera slots (0: CfCamFollow, 1/2: event cams)
+    cf::CfCam* slots[3];  // 0x00 - by CamSlot
     CamEventActor mVoice;        // 0x0C - voice (source) object
     CamEventActor mFollow;       // 0x20 - follow object
     cf::CfObject* mFollowTarget; // 0x34 - offset anchor for the event cam
     CamShakeList* mShakeList; // 0x38 camera shake entries
-    s16 mSlotIndex; // 0x3C slot of the current camera
+    s16 mSlotIndex; // 0x3C CamSlot of the current camera
     s16 mCamType; // 0x3E type of the current camera
     u16 mKeyTimeOffset; // 0x40 added to the time of every new key
     u8  mEndCutChange; // 0x42 column endCutChange

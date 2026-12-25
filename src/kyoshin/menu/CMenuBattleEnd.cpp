@@ -12,15 +12,15 @@
 #include "monolib/device/CDeviceVI.hpp"
 #include "kyoshin/CUICfManager.hpp"
 
-CMenuBattleEnd::CMenuBattleEnd(CScn* scene, u8 mode, u32 param)
+CMenuBattleEnd::CMenuBattleEnd(CScn* scene, u8 mode, u32 number)
     : mScene(scene), mMemRegion(), mBattleAnim(0), mRenkeiAnim(0), mCurAnim(0) {
     mState = STATE_PLAYING;
     mMode = mode;
-    mParam = param;
+    mNumber = number;
 
     for (int i = 0; i < 4; i++) {
         mEntries[i].flag = 0;
-        mEntries[i].param = 0;
+        mEntries[i].number = 0;
     }
 }
 
@@ -52,13 +52,13 @@ void CMenuBattleEnd::Init() {
     switch (mMode) {
     case MODE_BATTLE:
         mCurAnim = mBattleAnim;
-        setLayoutTextBoxNumber(mLayout, "txt_num_b00", mParam);
-        setLayoutTextBoxNumber(mLayout, "txt_num_b01", mParam);
+        setLayoutTextBoxNumber(mLayout, "txt_num_b00", mNumber);
+        setLayoutTextBoxNumber(mLayout, "txt_num_b01", mNumber);
         break;
     case MODE_RENKEI:
         mCurAnim = mRenkeiAnim;
-        setLayoutTextBoxNumber(mLayout, "txt_num_r00", mParam);
-        setLayoutTextBoxNumber(mLayout, "txt_num_r01", mParam);
+        setLayoutTextBoxNumber(mLayout, "txt_num_r00", mNumber);
+        setLayoutTextBoxNumber(mLayout, "txt_num_r01", mNumber);
         break;
     default:
         break;
@@ -112,14 +112,14 @@ void CMenuBattleEnd::cbRenderBefore(CScn*) {
 
 // Opens the screen, or queues the request when it is already open.
 CMenuBattleEnd* CMenuBattleEnd::create(CProcess* parent, CScn* scene, u8 mode,
-                                         u32 param) {
+                                         u32 number) {
     if (sInstance != nullptr) {
-        sInstance->queueEntry(mode, param);
+        sInstance->queueEntry(mode, number);
         return 0;
     }
     CMenuBattleEnd* obj =
         new (CWorkThreadSystem::getWorkMem())
-            CMenuBattleEnd(scene, mode, param);
+            CMenuBattleEnd(scene, mode, number);
     CMenuBattleEnd::sInstance = obj;
     obj->Regist(parent, false);
     return CMenuBattleEnd::sInstance;
@@ -142,13 +142,13 @@ void CMenuBattleEnd::advanceQueue() {
         switch (e->flag) {
         case MODE_BATTLE:
             mCurAnim = mBattleAnim;
-            setLayoutTextBoxNumber(mLayout, "txt_num_b00", e->param);
-            setLayoutTextBoxNumber(mLayout, "txt_num_b01", e->param);
+            setLayoutTextBoxNumber(mLayout, "txt_num_b00", e->number);
+            setLayoutTextBoxNumber(mLayout, "txt_num_b01", e->number);
             break;
         case MODE_RENKEI:
             mCurAnim = mRenkeiAnim;
-            setLayoutTextBoxNumber(mLayout, "txt_num_r00", e->param);
-            setLayoutTextBoxNumber(mLayout, "txt_num_r01", e->param);
+            setLayoutTextBoxNumber(mLayout, "txt_num_r00", e->number);
+            setLayoutTextBoxNumber(mLayout, "txt_num_r01", e->number);
             break;
         default:
             break;
@@ -159,7 +159,7 @@ void CMenuBattleEnd::advanceQueue() {
             mLayout->SetAnimationEnable(mCurAnim, true);
             mLayout->Animate(0);
             e->flag = MODE_NONE;
-            e->param = 0;
+            e->number = 0;
             playUISound(0x2c);
             return;
         }
@@ -170,14 +170,14 @@ void CMenuBattleEnd::advanceQueue() {
 }
 
 // Queues a request; there is room for four.
-void CMenuBattleEnd::queueEntry(u8 flag, u32 param) {
+void CMenuBattleEnd::queueEntry(u8 mode, u32 number) {
     BattleEndEntry packed[4];
     u8 count = 0;
 
     for (int i = 0; i < 4; i++) {
         if (mEntries[i].flag != 0) {
             packed[count].flag = mEntries[i].flag;
-            packed[count].param = mEntries[i].param;
+            packed[count].number = mEntries[i].number;
             count++;
         }
     }
@@ -187,15 +187,15 @@ void CMenuBattleEnd::queueEntry(u8 flag, u32 param) {
         for (s16 i = 0; i < 4; i++) {
             if (i >= used) {
                 mEntries[i].flag = 0;
-                mEntries[i].param = 0;
+                mEntries[i].number = 0;
             } else {
                 mEntries[i].flag = packed[i].flag;
-                mEntries[i].param = packed[i].param;
+                mEntries[i].number = packed[i].number;
             }
         }
         BattleEndEntry& ap = mEntries[count];
-        ap.flag = flag;
-        ap.param = param;
+        ap.flag = mode;
+        ap.number = number;
     }
 }
 

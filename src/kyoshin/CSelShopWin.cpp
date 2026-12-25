@@ -122,7 +122,7 @@ bool CSelShopWin::OnFileEvent(CEventFile* pEventFile) {
         // Build the shop window layout from the freshly-loaded arc.
         mtl::ALLOC_HANDLE handle = mtl::MemManager::getHandleMEM2();
         mMemRegion.createRegion(handle, 0x8000, "CSelShopWin", 0);
-        CLayoutRegionScope sp8(&mMemRegion);
+        CLayoutRegionScope regionScope(&mMemRegion);
         u8* archive = mFileHandle->getData();
         mtl::MemManager::setMemInitFlag(false);
         mAccessor = CLibLayout::createArcResourceAccessor();
@@ -190,15 +190,15 @@ bool CSelShopWin::OnFileEvent(CEventFile* pEventFile) {
             TPLHeader* header = tex->descriptorArray->textureHeader;
             u16 width = header->width;
             u16 height = header->height;
-            nw4r::lyt::Pane* p1 = mLayout->GetRootPane()->FindPaneByName("pic_btn00", true);
-            if (p1 != NULL) {
+            nw4r::lyt::Pane* button0 = mLayout->GetRootPane()->FindPaneByName("pic_btn00", true);
+            if (button0 != NULL) {
                 nw4r::lyt::Size src(width, height);
-                p1->SetSize(src);
+                button0->SetSize(src);
             }
-            nw4r::lyt::Pane* p2 = mLayout->GetRootPane()->FindPaneByName("pic_btn01", true);
-            if (p2 != NULL) {
+            nw4r::lyt::Pane* button1 = mLayout->GetRootPane()->FindPaneByName("pic_btn01", true);
+            if (button1 != NULL) {
                 nw4r::lyt::Size src(width, height);
-                p2->SetSize(src);
+                button1->SetSize(src);
             }
         }
 

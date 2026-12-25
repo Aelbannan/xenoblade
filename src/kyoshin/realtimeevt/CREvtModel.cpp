@@ -29,7 +29,7 @@ CREvtModel::~CREvtModel() {
 }
 
 int CREvtModel::reset() {
-    if (mFlags & 0x80) {
+    if (mFlags & FLAG_RESET) {
         return 1;
     }
     releasePrevAnim();
@@ -41,7 +41,7 @@ int CREvtModel::reset() {
         CScn::releaseItem(mModel);
         mModel = nullptr;
     }
-    mFlags |= 0x80;
+    mFlags |= FLAG_RESET;
     return 1;
 }
 
@@ -66,10 +66,10 @@ void CREvtModel::updateFrame() {
     if (mToggleIndex < 4) {
         if (mParam->mToggleFrame[mToggleIndex] != 0 &&
             CTaskREvtSequence::getFrame() == mParam->mToggleFrame[mToggleIndex]) {
-            if (!isFlag(0x400)) {
-                setFlag(0x400);
+            if (!isFlag(FLAG_INDOOR)) {
+                setFlag(FLAG_INDOOR);
             } else {
-                clrFlag(0x400);
+                clrFlag(FLAG_INDOOR);
             }
             mToggleIndex++;
         }
@@ -213,7 +213,7 @@ void CREvtModel::applyHideParts(CScnItemAnim* anim, CScnItemModel* pModel, int f
         }
     }
     if (flag == 0) {
-        if (mParam->mFlags & 0x100) {
+        if (mParam->mFlags & CREvtModelParam::FLAG_HIDE_CORE) {
             pModel->setNodeVisible("core", 0);
         }
     }
@@ -235,7 +235,7 @@ CREvtModel* CREvtModel::create(CREvtModelParam* pData) {
 }
 
 int CREvtModel::isLoaded() {
-    return mFlags & 1;
+    return mFlags & FLAG_LOADED;
 }
 
 int CREvtModel::isReady() {

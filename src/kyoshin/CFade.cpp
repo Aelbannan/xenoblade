@@ -105,7 +105,7 @@ void CFade::MarkLoaded() {
 bool CFade::OnFileEvent(CEventFile* pEventFile) {
     if (mFileHandle == pEventFile->mFileHandle) {
         mMemRegion.createRegion(mtl::MemManager::getHandleMEM2(), 0x400, "CFade", 0);
-        CLayoutRegionScope sp8(&mMemRegion);
+        CLayoutRegionScope regionScope(&mMemRegion);
 
         // Detach the loaded file buffer for the layout archive.
         u8* data = mFileHandle->getData();

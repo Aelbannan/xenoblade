@@ -51,9 +51,30 @@ namespace cf{
         CAttackParam* mArts;   // 0x0C foreseen art
         CActorMove mMove;      // 0x10
         CActorMove mMoves[10];  // 0xCC
-        u32 mFlags;            // 0x824
+        u32 mFlags;            // 0x824 VisionFlag
         u32 mStatusIds[2];     // 0x828
         f32 mTimeMax;          // 0x830 cast time the countdown started from (getRatio divides by it)
+
+        // name-guess: bits of mFlags, named after their use.
+        enum VisionFlag {
+            VISION_ATTACKER_DEAD = 0x1, // VisionChange 5 to 1
+            VISION_ATTACKER_STOPPED = 0x2,
+            VISION_NEW_TARGET = 0x4,
+            VISION_NEW_DAMAGE = 0x8,
+            VISION_WENT_DOWN = 0x10,
+            VISION_TILE_1_TURNED = 0x20, // the tile of the degree has turned over
+            VISION_TILE_2_TURNED = 0x40,
+            VISION_TILE_3_TURNED = 0x80,
+            VISION_TILE_4_TURNED = 0x100,
+            VISION_TILE_5_TURNED = 0x200,
+            VISION_TARGET_DIES = 0x400,
+            VISION_CHANGED = 0x4000,
+            VISION_TIME_OVER = 0x10000,
+            VISION_FATAL = 0x20000, // art with ARTS_FLAG_FATAL_VISION
+            VISION_ZEAL = 0x40000, // of four single enemies, opens the zeal menu
+            VISION_ZEAL_DONE = 0x80000, // the zeal menu closed with result 1 or 2
+            VISION_CARRIED_OUT = 0x100000 // the foreseen attack has started
+        };
 
         CVisionSub() {
             mFlags = 0;
@@ -166,6 +187,16 @@ namespace cf{
         virtual void clearAllEffects();                                       //0x34
         void setEffectScale(u32 active);
         int installStateCallback(CfObjectActor* obj);
+        // name-guess: what changed a vision, see routeSlotFx.
+        enum VisionChange {
+            CHANGE_NONE = 0,
+            CHANGE_WENT_DOWN = 1, // the attacker or its target
+            CHANGE_DAMAGE = 2, // other damage or statuses
+            CHANGE_TARGET = 3,
+            CHANGE_STOPPED = 4, // the attacker
+            CHANGE_DEAD = 5 // the attacker
+        };
+
         void routeSlotFx(CVisionSub* slot, int mode, int voiceEnabled, cf::CfObjectActor* voiceActor);
         void driveRingFx();
         // The engaged pair record, or NULL when no vision is active.

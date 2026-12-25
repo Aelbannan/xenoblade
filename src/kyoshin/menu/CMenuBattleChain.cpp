@@ -18,9 +18,9 @@
 class IWorkEvent;
 class IScnRender;
 
-CMenuBattleChain::CMenuBattleChain(CScn* parent, u8 arg)
+CMenuBattleChain::CMenuBattleChain(CScn* parent, u8 chainType)
     : mScn(parent), mRegion(), mAnimIn(0), mAnimGlow(0), mAnimChangeOut(0), mAnimChangeIn(0),
-      mAnimBreak(0), mState(CMenuBattleChain::CHAIN_MENU_STATE_START), mChainType(arg), mCount(0) {}
+      mAnimBreak(0), mState(CMenuBattleChain::CHAIN_MENU_STATE_START), mChainType(chainType), mCount(0) {}
 
 CMenuBattleChain::~CMenuBattleChain() {}
 
@@ -173,8 +173,8 @@ CMenuBattleChain* menu = CMenuBattleChain::sInstance;
 }
 
 // Shows another chain type. The same type or type 8 plays the change animation from its start.
-void CMenuBattleChain::switchChainType(u8 arg) {
-    if (mChainType == arg) {
+void CMenuBattleChain::switchChainType(u8 chainType) {
+    if (mChainType == chainType) {
         mState = CMenuBattleChain::CHAIN_MENU_STATE_OLD_TYPE_OUT;
         mAnimChangeOut->SetFrame(0.0f);
         mLayout->UnbindAllAnimation();
@@ -182,7 +182,7 @@ void CMenuBattleChain::switchChainType(u8 arg) {
         mLayout->SetAnimationEnable(mAnimChangeOut, true);
         mLayout->Animate(0);
     } else if (mChainType == CMenuBattleChain::CHAIN_MENU_TYPE_8 ||
-               arg == CMenuBattleChain::CHAIN_MENU_TYPE_8) {
+               chainType == CMenuBattleChain::CHAIN_MENU_TYPE_8) {
         mState = CMenuBattleChain::CHAIN_MENU_STATE_OLD_TYPE_OUT;
         mAnimChangeOut->SetFrame(0.0f);
         mLayout->UnbindAllAnimation();
@@ -197,7 +197,7 @@ void CMenuBattleChain::switchChainType(u8 arg) {
         mLayout->SetAnimationEnable(mAnimBreak, true);
         mLayout->Animate(0);
     }
-    mChainType = arg;
+    mChainType = chainType;
 }
 
 // The colours and the gauge place of the chain type; type 0 has none. TN belongs to type N.

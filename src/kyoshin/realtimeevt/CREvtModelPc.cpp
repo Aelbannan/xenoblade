@@ -47,10 +47,10 @@ CREvtModelPc::CREvtModelPc(CREvtModelParam* pData) : CREvtModel(pData, 2) {
 
     u32 loadStep = mParam->mLoadStep;
     if (loadStep == 0xFFFFFFFF) {
-        mFlags |= 0x50;
+        mFlags |= FLAG_READY | FLAG_LOAD_STARTED;
         mCallback = static_cast<CREvtObjCallback>(&CREvtModelPc::stepUpdate);
     } else if (loadStep > 1) {
-        mFlags |= 0x30;
+        mFlags |= FLAG_READY | FLAG_WAITS;
     }
 }
 
@@ -77,7 +77,7 @@ bool CREvtModelPc::isBusy() {
 }
 
 int CREvtModelPc::reset() {
-    if (mFlags & 0x80) {
+    if (mFlags & FLAG_RESET) {
         return 0;
     }
 
@@ -108,7 +108,7 @@ int CREvtModelPc::reset() {
 
 void CREvtModelPc::unload() {
     if (mParam->mLoadStep == 0xFFFFFFFF) {
-        mFlags |= 0x50;
+        mFlags |= FLAG_READY | FLAG_LOAD_STARTED;
         mCallback = static_cast<CREvtObjCallback>(&CREvtModelPc::stepUpdate);
         return;
     }
@@ -119,10 +119,10 @@ void CREvtModelPc::unload() {
         }
     }
 
-    if (isFlag(0x100)) {
+    if (isFlag(FLAG_UNLOADED)) {
         return;
     }
-    setFlag(0x100);
+    setFlag(FLAG_UNLOADED);
 
     CREvtModel::unload();
 
@@ -142,7 +142,7 @@ void CREvtModelPc::unload() {
     }
 
     mCallback = static_cast<CREvtObjCallback>(&CREvtModelPc::stepProbe);
-    mFlags = (mFlags | 0x30) & ~0x41;
+    mFlags = (mFlags | FLAG_READY | FLAG_WAITS) & ~(FLAG_LOAD_STARTED | FLAG_LOADED);
 
     for (int i = 0; i < 6; i++) {
         mResIds[i] = 0;
@@ -157,8 +157,8 @@ void CREvtModelPc::stepProbe() {
     mLoadStep = -1;
 
     if (isLoadDue(&mLoadStep) != 0) {
-        if (isFlag(0x100)) {
-            clrFlag(0x100);
+        if (isFlag(FLAG_UNLOADED)) {
+            clrFlag(FLAG_UNLOADED);
         }
         mCallback = static_cast<CREvtObjCallback>(&CREvtModelPc::stepLoad);
     }
@@ -169,7 +169,7 @@ void CREvtModelPc::stepLoad() {
     u32 objA, objB, objC, objD;
     int typeOut;
 
-    mFlags |= 0x40;
+    mFlags |= FLAG_LOAD_STARTED;
     unpackToken(mParam->mResId, &decA, &decB, &decC, &decD);
 
     // Characters 3 and 8 share a model: force a fresh load when the other one
@@ -290,14 +290,14 @@ void CREvtModelPc::stepLoad() {
                     mFileReq[i] = CDeviceFile::readCommonArchiveFile(mem, path.c_str(), this, 0, 0);
                 } else {
                     mtl::ALLOC_HANDLE heap = mtl::MemManager::getHandleMEM2();
-                    mtl::ALLOC_HANDLE param = gmScene->getBaseHandle();
-                    if (mParam->mFlags & 2) {
+                    mtl::ALLOC_HANDLE fallback = gmScene->getBaseHandle();
+                    if (mParam->mFlags & CREvtModelParam::FLAG_ARCHIVE_READ) {
                         heap = gmScene->getBaseHandle();
-                        param = mtl::MemManager::getHandleMEM2();
+                        fallback = mtl::MemManager::getHandleMEM2();
                     }
                     mFileReq[i] = CDeviceFile::readFile(heap, path.c_str(), this, 0, 0);
-                    CDeviceFile::addHandleFallback(mFileReq[i], param);
-                    if (mParam->mFlags & 1) {
+                    CDeviceFile::addHandleFallback(mFileReq[i], fallback);
+                    if (mParam->mFlags & CREvtModelParam::FLAG_KEEP_HANDLE) {
                         CDeviceFile::setHandleTailAlloc(mFileReq[i]);
                     }
                     if (CTaskREvtSequence::usesOptimalAlloc()) {
@@ -329,14 +329,14 @@ void CREvtModelPc::stepLoad() {
             mFileReq[0] = CDeviceFile::readCommonArchiveFile(mem, path0.c_str(), this, 0, 0);
         } else {
             mtl::ALLOC_HANDLE heap = mtl::MemManager::getHandleMEM2();
-            mtl::ALLOC_HANDLE param = gmScene->getBaseHandle();
-            if (mParam->mFlags & 2) {
+            mtl::ALLOC_HANDLE fallback = gmScene->getBaseHandle();
+            if (mParam->mFlags & CREvtModelParam::FLAG_ARCHIVE_READ) {
                 heap = gmScene->getBaseHandle();
-                param = mtl::MemManager::getHandleMEM2();
+                fallback = mtl::MemManager::getHandleMEM2();
             }
             mFileReq[0] = CDeviceFile::readFile(heap, path0.c_str(), this, 0, 0);
-            CDeviceFile::addHandleFallback(mFileReq[0], param);
-            if (mParam->mFlags & 1) {
+            CDeviceFile::addHandleFallback(mFileReq[0], fallback);
+            if (mParam->mFlags & CREvtModelParam::FLAG_KEEP_HANDLE) {
                 CDeviceFile::setHandleTailAlloc(mFileReq[0]);
             }
             if (CTaskREvtSequence::usesOptimalAlloc()) {
@@ -366,14 +366,14 @@ void CREvtModelPc::stepLoad() {
             mFileReq[5] = CDeviceFile::readCommonArchiveFile(mem, path5.c_str(), this, 0, 0);
         } else {
             mtl::ALLOC_HANDLE heap = mtl::MemManager::getHandleMEM2();
-            mtl::ALLOC_HANDLE param = gmScene->getBaseHandle();
-            if (mParam->mFlags & 2) {
+            mtl::ALLOC_HANDLE fallback = gmScene->getBaseHandle();
+            if (mParam->mFlags & CREvtModelParam::FLAG_ARCHIVE_READ) {
                 heap = gmScene->getBaseHandle();
-                param = mtl::MemManager::getHandleMEM2();
+                fallback = mtl::MemManager::getHandleMEM2();
             }
             mFileReq[5] = CDeviceFile::readFile(heap, path5.c_str(), this, 0, 0);
-            CDeviceFile::addHandleFallback(mFileReq[5], param);
-            if (mParam->mFlags & 1) {
+            CDeviceFile::addHandleFallback(mFileReq[5], fallback);
+            if (mParam->mFlags & CREvtModelParam::FLAG_KEEP_HANDLE) {
                 CDeviceFile::setHandleTailAlloc(mFileReq[5]);
             }
             if (CTaskREvtSequence::usesOptimalAlloc()) {
@@ -411,7 +411,7 @@ void CREvtModelPc::stepSetup() {
         return;
     }
 
-    mFlags |= 0x11;
+    mFlags |= FLAG_LOADED | FLAG_READY;
     mCallback = static_cast<CREvtObjCallback>(&CREvtModelPc::stepUpdate);
 }
 
@@ -420,7 +420,7 @@ void CREvtModelPc::stepUpdate() {
         mModel->setAnimFrame(CTaskREvtSequence::getStepFrame());
     }
 
-    if (mFlags & 0x800) {
+    if (mFlags & FLAG_MODEL_MADE) {
         releaseAfterLastStep();
     }
 }
@@ -432,7 +432,7 @@ CScnItemModel* CREvtModelPc::getModel() {
 void CREvtModelPc::createModel() {
     int type;
 
-    if (!(mFlags & 0x10)) {
+    if (!(mFlags & FLAG_READY)) {
         return;
     }
 
@@ -470,7 +470,7 @@ void CREvtModelPc::createModel() {
         mModel->setEyeState(1);
         mModel->setFixedLight(0, 0);
         mLoaded = 1;
-        mFlags |= 0x800;
+        mFlags |= FLAG_MODEL_MADE;
     }
 }
 
@@ -489,20 +489,20 @@ void CREvtModelPc::setEventData(nw4r::g3d::ResFileData* pData, const EvtSeqModel
 }
 
 void CREvtModelPc::load() {
-    mFlags &= ~0x20;
+    mFlags &= ~FLAG_WAITS;
 }
 
 int CREvtModelPc::getLoadFileCount() {
-    u32 entryId, param1, param2, param3;
-    unpackToken(mParam->mResId, &entryId, &param1, &param2, &param3);
+    u32 entryId, number1, number2, number3;
+    unpackToken(mParam->mResId, &entryId, &number1, &number2, &number3);
 
     for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::getPcList()->begin();
          it != cf::CfGameManager::getPcList()->end(); it++) {
-        u32 objEntryId, objParam1, objParam2, objParam3;
-        unpackToken((*it)->mResToken, &objEntryId, &objParam1, &objParam2, &objParam3);
+        u32 objEntryId, objNumber1, objNumber2, objNumber3;
+        unpackToken((*it)->mResToken, &objEntryId, &objNumber1, &objNumber2, &objNumber3);
 
         // Already loaded if a live character object matches this request.
-        if (param1 == objParam1 && param2 == 1) {
+        if (number1 == objNumber1 && number2 == 1) {
             return 1;
         }
     }
@@ -529,8 +529,8 @@ bool CREvtModelPc::OnFileEvent(CEventFile* ev) {
 
 int CREvtModelPc::isLoaded() {
     int result = 0;
-    if (mFlags & 1) {
-        if (mFlags & 0x40) {
+    if (mFlags & FLAG_LOADED) {
+        if (mFlags & FLAG_LOAD_STARTED) {
             result = 1;
         }
     }

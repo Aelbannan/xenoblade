@@ -52,10 +52,10 @@ CREvtModelObj::CREvtModelObj(CREvtModelParam* pData)
 
     u32 mode = mParam->mLoadStep;
     if (mode == 0xFFFFFFFF) {
-        setFlag(0x50);
+        setFlag(FLAG_READY | FLAG_LOAD_STARTED);
         mCallback = static_cast<EvtStep>(&CREvtModelObj::stepUpdate);
     } else if (mode != 0) {
-        setFlag(0x30);
+        setFlag(FLAG_READY | FLAG_WAITS);
     }
 }
 
@@ -109,7 +109,7 @@ void CREvtModelObj::setEventData(nw4r::g3d::ResFileData* pData, const EvtSeqMode
         }
     }
 
-    if ((mParam->mFlags & 0x80) && mModel != nullptr) {
+    if ((mParam->mFlags & CREvtModelParam::FLAG_NOT_IN_NEW_GAME_PLUS) && mModel != nullptr) {
         if (cf::CfGameManager::isNewGamePlus()) {
             mModel->setVisible(0);
         }
@@ -117,7 +117,7 @@ void CREvtModelObj::setEventData(nw4r::g3d::ResFileData* pData, const EvtSeqMode
 }
 
 int CREvtModelObj::reset() {
-    if (isFlag(0x80)) {
+    if (isFlag(FLAG_RESET)) {
         return 0;
     } else if (mRefCount > 0) {
         return 0;
@@ -176,10 +176,10 @@ int CREvtModelObj::reset() {
 
 void CREvtModelObj::unload() {
     if (mFileState == 1) return;
-    if (isFlag(0x100)) return;
+    if (isFlag(FLAG_UNLOADED)) return;
     if (mRefCount > 0) return;
 
-    setFlag(0x100);
+    setFlag(FLAG_UNLOADED);
     if (mSchedule != nullptr) {
         mSchedule->Retire();
         mSchedule = nullptr;
@@ -220,15 +220,16 @@ void CREvtModelObj::unload() {
 
     mExtractData = nullptr;
     mCallback = static_cast<EvtStep>(&CREvtModelObj::stepProbe);
-    mFlags = (mFlags | 0x30) & ~0x243;
+    mFlags = (mFlags | FLAG_READY | FLAG_WAITS) &
+        ~(FLAG_WAITS_FOR_OTHER | FLAG_LOAD_STARTED | FLAG_FILES_ASKED | FLAG_LOADED);
 }
 
 void CREvtModelObj::stepProbe() {
     updateWeaponEffect();
     mLoadStep = -1;
     if (isLoadDue(&mLoadStep)) {
-        if (isFlag(0x100)) {
-            clrFlag(0x100);
+        if (isFlag(FLAG_UNLOADED)) {
+            clrFlag(FLAG_UNLOADED);
         }
         mCallback = static_cast<EvtStep>(&CREvtModelObj::stepLoad);
     }
@@ -236,7 +237,7 @@ void CREvtModelObj::stepProbe() {
 
 int CREvtModelObj::isReady() {
     int result = 0;
-    if (isFlag(0x10)) {
+    if (isFlag(FLAG_READY)) {
         if (mCallback == static_cast<EvtStep>(&CREvtModelObj::stepProbe) ||
             mCallback == static_cast<EvtStep>(&CREvtModelObj::stepUpdate)) {
             result = 1;
@@ -276,7 +277,7 @@ static inline int getFileSizeWithExt(const ml::FixStr<64>& path, const char* ext
 
 void CREvtModelObj::stepLoad() {
     updateWeaponEffect();
-    setFlag(0x40);
+    setFlag(FLAG_LOAD_STARTED);
     mCallback = static_cast<EvtStep>(&CREvtModelObj::stepSetup);
     mResId = mParam->mResId;
 
@@ -332,7 +333,7 @@ void CREvtModelObj::stepLoad() {
 
     if (delegated == 0) {
         ml::FixStr<32> resName(formatResToken(mResId)->c_str());
-        setFlag(2);
+        setFlag(FLAG_FILES_ASKED);
         ml::FixStr<32> base(true);
         base = resName;
         ml::CPathUtil::removeExt(base);
@@ -365,7 +366,7 @@ void CREvtModelObj::stepLoad() {
             }
 
             if (size < 0) {
-                setFlag(4);
+                setFlag(FLAG_FILE_MISSING);
             } else if (isSameNameBusy() == 0) {
                 void* buf = CREvtMem::alloc(size, 0x20, 0);
                 if (buf != nullptr) {
@@ -387,7 +388,7 @@ void CREvtModelObj::stepLoad() {
                         CDeviceFile::addHandleFallback(mFileHandle, getTexWorkMemHandle());
                     }
                     setFileHeaps(mFileHandle, mParam->mFlags, 0x40000);
-                    if (mParam->mFlags & 1) {
+                    if (mParam->mFlags & CREvtModelParam::FLAG_KEEP_HANDLE) {
                         CDeviceFile::setHandleTailAlloc(mFileHandle);
                     }
                     if (CTaskREvtSequence::usesOptimalAlloc()) {
@@ -397,13 +398,13 @@ void CREvtModelObj::stepLoad() {
                 }
 
                 if (mFileHandle == nullptr) {
-                    setFlag(4);
+                    setFlag(FLAG_FILE_MISSING);
                 }
             } else {
-                setFlag(0x200);
+                setFlag(FLAG_WAITS_FOR_OTHER);
             }
         } else {
-            setFlag(4);
+            setFlag(FLAG_FILE_MISSING);
         }
     }
 
@@ -414,7 +415,7 @@ void CREvtModelObj::stepLoad() {
         mtl::ALLOC_HANDLE heap = CLibLayout::getAllocHandle();
         mFileHandle2 = CDeviceFile::readFile(heap, path.c_str(), this, 0, 0);
         setFileHeaps(mFileHandle2, mParam->mFlags, 0x20000);
-        if (mParam->mFlags & 1) {
+        if (mParam->mFlags & CREvtModelParam::FLAG_KEEP_HANDLE) {
             CDeviceFile::setHandleTailAlloc(mFileHandle2);
         }
         if (CTaskREvtSequence::usesOptimalAlloc()) {
@@ -448,9 +449,9 @@ void CREvtModelObj::stepSetup() {
     updateWeaponEffect();
     if (mFileHandle2 != nullptr) return;
 
-    if (isFlag(2)) {
-        if (isFlag(0x200) && isSameNameBusy() == 0) {
-            clrFlag(0x200);
+    if (isFlag(FLAG_FILES_ASKED)) {
+        if (isFlag(FLAG_WAITS_FOR_OTHER) && isSameNameBusy() == 0) {
+            clrFlag(FLAG_WAITS_FOR_OTHER);
             mCallback = static_cast<EvtStep>(&CREvtModelObj::stepLoad);
             return;
         }
@@ -464,7 +465,7 @@ void CREvtModelObj::stepSetup() {
             if (mFileHandle2 != nullptr) return;
 
             u8* data = mAllocData;
-            setFlag(0x11);
+            setFlag(FLAG_LOADED | FLAG_READY);
             if (data == nullptr) {
                 CREvtModelObj* owner = findSameName();
                 mRefOwner = owner;
@@ -502,7 +503,7 @@ void CREvtModelObj::stepSetup() {
                     model->mFlags2.reset(SCN_MODEL2_NO_CULLING);
                 }
                 if (mParam->mKind - 2 <= 1) {
-                    if (mParam->mFlags & 0x400) {
+                    if (mParam->mFlags & CREvtModelParam::FLAG_EYE_STATE_4) {
                         mModel->setEyeState(4);
                     } else {
                         mModel->setEyeState(0);
@@ -534,8 +535,8 @@ void CREvtModelObj::stepSetup() {
                 mModelType = 3;
             }
         } else {
-            if (isFlag(4)) {
-                setFlag(0x11);
+            if (isFlag(FLAG_FILE_MISSING)) {
+                setFlag(FLAG_LOADED | FLAG_READY);
             } else {
                 return;
             }
@@ -544,10 +545,10 @@ void CREvtModelObj::stepSetup() {
         int resKind;
         u8* data = static_cast<u8*>(CfRes::tryResolveToken(mResId, &resKind));
         if (resKind == -1) {
-            setFlag(0x11);
+            setFlag(FLAG_LOADED | FLAG_READY);
         } else {
             if (resKind == 0) return;
-            setFlag(0x11);
+            setFlag(FLAG_LOADED | FLAG_READY);
 
             // Same search as findPackModel; here the section replaces the file pointer itself.
             u8* base = data;
@@ -578,7 +579,7 @@ void CREvtModelObj::stepSetup() {
                 mModel->mFlags.set(SCN_MODEL_ALWAYS_SCALED);
                 mModel->mFlags2.set(SCN_MODEL2_PARTS_FULL_SPEED);
                 if (mParam->mKind - 2 <= 1) {
-                    if (mParam->mFlags & 0x400) {
+                    if (mParam->mFlags & CREvtModelParam::FLAG_EYE_STATE_4) {
                         mModel->setEyeState(4);
                     } else {
                         mModel->setEyeState(0);
@@ -720,7 +721,7 @@ bool CREvtModelObj::isBusy() {
 int CREvtModelObj::getLoadFileCount() { return 1; }
 
 void CREvtModelObj::load() {
-    clrFlag(0x20);
+    clrFlag(FLAG_WAITS);
 }
 
 bool CREvtModelObj::OnFileEvent(CEventFile* pEvent) {
@@ -729,7 +730,7 @@ bool CREvtModelObj::OnFileEvent(CEventFile* pEvent) {
             mAllocData = mFileHandle->getData();
             mFileId = pEvent->mLength;
         } else {
-            setFlag(4);
+            setFlag(FLAG_FILE_MISSING);
         }
         mFileHandle = nullptr;
         return true;
@@ -739,7 +740,7 @@ bool CREvtModelObj::OnFileEvent(CEventFile* pEvent) {
         if (pEvent->mResult == CBM_DONE) {
             mAllocData2 = reinterpret_cast<nw4r::g3d::ResFileData*>(mFileHandle2->getData());
         } else {
-            setFlag(4);
+            setFlag(FLAG_FILE_MISSING);
         }
         mFileHandle2 = nullptr;
         return true;
@@ -764,8 +765,8 @@ void CREvtModelObj::OnScheduleDelete(CSchedule* pSchedule) {
 
 int CREvtModelObj::isLoaded() {
     int result = 0;
-    if (mFlags & 1) {
-        if (mFlags & 0x40) {
+    if (mFlags & FLAG_LOADED) {
+        if (mFlags & FLAG_LOAD_STARTED) {
             result = 1;
         }
     }

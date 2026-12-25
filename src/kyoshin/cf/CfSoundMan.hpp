@@ -119,6 +119,15 @@ namespace cf {
 
     // A playing sound: 64 of them in gCfSoundSlots.
     struct CfSoundSlot {
+        // name-guess: bits of mFlags.
+        enum SlotFlag {
+            SLOT_POSITIONED = 0x1, // volume and pan follow its position
+            SLOT_AT_OBJECT = 0x2,
+            SLOT_AT_POINT = 0x4, // at a point of its object
+            SLOT_FIXED = 0x8,
+            SLOT_LOOPS = 0x10 // starts again when it comes back into range
+        };
+
         CfSoundSlot();
 
         /* 0x00 */ nw4r::snd::SoundHandle mHandle;

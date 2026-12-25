@@ -82,7 +82,7 @@ CfSoundSlot::CfSoundSlot() {
 s32 CfSoundSlot::readSlotPosition(ml::CVec3* out) {
     s32 result = 1;
     if (mPointId != 0 && mSoundId != 0) {
-        mFlags |= 4;
+        mFlags |= SLOT_AT_POINT;
         CfObject* obj = findObjectById(mSoundId);
         if (obj != 0) {
             ml::CMat34* mtx = obj->getEffectPointMatrix(mPointId);
@@ -94,7 +94,7 @@ s32 CfSoundSlot::readSlotPosition(ml::CVec3* out) {
         }
         result = 0;
     } else if (mSoundId != 0) {
-        mFlags |= 2;
+        mFlags |= SLOT_AT_OBJECT;
         CfObjectModel* obj = static_cast<CfObjectModel*>(findObjectById(mSoundId));
         if (obj != 0) {
             if (obj != 0 && obj->mModel != 0) {
@@ -106,7 +106,7 @@ s32 CfSoundSlot::readSlotPosition(ml::CVec3* out) {
         }
         result = 0;
     } else {
-        mFlags |= 8;
+        mFlags |= SLOT_FIXED;
     }
     *out = mPos;
     return result;
@@ -115,7 +115,7 @@ s32 CfSoundSlot::readSlotPosition(ml::CVec3* out) {
 // Follow the object and set volume and pan by the distance from the camera.
 // Out of range the sound falls silent or ends.
 void CfSoundSlot::updateSlot() {
-    bool active = mFlags & 1;
+    bool active = mFlags & SLOT_POSITIONED;
     if (active) {
         cf::CfCam* mgr = cf::CfGameManager::getCamera();
         if (mgr != NULL) {
@@ -128,9 +128,9 @@ void CfSoundSlot::updateSlot() {
                 ml::math::abs(diff.y) >= mRange) {
                 // Out of range: a sound with an object only falls silent and a
                 // looping one keeps its slot.
-                if ((mFlags & 6) != 0) {
+                if ((mFlags & (CfSoundSlot::SLOT_AT_OBJECT | CfSoundSlot::SLOT_AT_POINT)) != 0) {
                     mHandle.SetVolume(0.0f, 0);
-                } else if ((mFlags & 0x10) != 0) {
+                } else if ((mFlags & SLOT_LOOPS) != 0) {
                     mHandle.Stop(0);
                 } else {
                     mHandle.Stop(0);
@@ -150,7 +150,7 @@ void CfSoundSlot::updateSlot() {
                                   5.0f,
                                   5.0f + mRange);
                     // A looping sound starts again when it comes back into range.
-                    if ((mFlags & 0x10) != 0 && !mHandle.IsAttachedSound()) {
+                    if ((mFlags & SLOT_LOOPS) != 0 && !mHandle.IsAttachedSound()) {
                         mRecord->startSlotSound(mSoundIndex, vol * mVolume, 0, this);
                     }
                     if (scn != NULL) {
@@ -191,7 +191,7 @@ CfSoundSlot* cf::CfSoundMan::findSlotById(u32 id) {
 void cf::CfSoundMan::sweepIdleSlots() {
     for (CfSoundSlot* p = gCfSoundSlots.mSlots; p != gCfSoundSlots.mSlots + 64; p++) {
         if (p->mHandle.IsAttachedSound() ||
-            (p->mId != 0xFFFF && (p->mFlags & 0x10) != 0)) {
+            (p->mId != 0xFFFF && (p->mFlags & CfSoundSlot::SLOT_LOOPS) != 0)) {
             p->updateSlot();
         } else {
             p->release();
@@ -305,8 +305,8 @@ int CfSoundRecord::lookupSoundByParam(s32 target) {
         lo = 0;
         while (lo <= hi) {
             int mid = (lo + hi) >> 1;
-            int param = (int)mArchive.GetSoundUserParam(mid);
-            int diff = target - param;
+            int userParam = (int)mArchive.GetSoundUserParam(mid);
+            int diff = target - userParam;
             if (diff == 0) {
                 return mid;
             }
@@ -409,7 +409,7 @@ u32 CfSoundRecord::startTableSound(u32 sound, const ml::CVec3* pos,
     u32 slotId = startSoundByParam(this, sound, 0.0f, 0);
     if ((u16)slotId != 0xFFFF) {
         CfSoundSlot* slot = findSlotById(slotId);
-        slot->mFlags |= 1;
+        slot->mFlags |= CfSoundSlot::SLOT_POSITIONED;
         slot->mPos = *pos;
         slot->mRange = range;
         slot->mVolume = volume;
@@ -427,7 +427,7 @@ u32 CfSoundRecord::playSoundSimple(s32 sound, u32 objectId,
     u32 slotId = startSoundByParam(this, sound, 0.0f, 0);
     if ((u16)slotId != 0xFFFF) {
         CfSoundSlot* slot = findSlotById(slotId);
-        slot->mFlags |= 1;
+        slot->mFlags |= CfSoundSlot::SLOT_POSITIONED;
         slot->mSoundId = objectId;
         slot->mPos = *src->getPosVector();
         slot->mRange = range;

@@ -688,9 +688,9 @@ void cf::CfObjEnumList::sortEntriesByScreenX() {
             continue;
         }
         ml::CMat34* blk = obj->findNodeMatrix("move");
-        ml::CVec3 tmp = blk != 0 ? blk->getTranslation()
+        ml::CVec3 center = blk != 0 ? blk->getTranslation()
                                  : *obj->getPosVector();
-        CamMan_ProjectToScreen(&p->mScreenPos, pose, tmp);
+        CamMan_ProjectToScreen(&p->mScreenPos, pose, center);
         p->mMarks |= MARK_DONE;
     }
 
@@ -894,7 +894,7 @@ void cf::CfObjEnumList::filterInRange(ml::CVec3* spot, u32 options,
             p->mSortValue -= radius;
         }
         bool rejected = p->mSortValue > threshold;
-        if ((obj->mObjectFlags & 0x20000000) && rejected && aux != 0) {
+        if ((obj->mObjectFlags & cf::CfObject::OBJ_DISTANCE_TO_BODY) && rejected && aux != 0) {
             rejected = aux->mColi.touchesSphere(*spot, threshold) == 0;
         }
         if (!rejected && (options & 8)) {
@@ -939,7 +939,7 @@ void cf::CfObjEnumList::rebuildByDistanceCone(ml::CVec3* spot, u32 flags,
         // Precise aux-side cone probe rescues coarse rejections (accept on
         // nonzero); the FD3FC fallback double-checks coarse acceptances
         // (reject on zero).
-        if ((obj->mObjectFlags & 0x20000000) && rejected && aux != 0) {
+        if ((obj->mObjectFlags & cf::CfObject::OBJ_DISTANCE_TO_BODY) && rejected && aux != 0) {
             rejected = aux->mColi.touchesCone(*spot, range, cone, angleOffset) == 0;
         }
         if (!rejected && (flags & 8)) {
@@ -984,7 +984,7 @@ void cf::CfObjEnumList::rebuildByDualCone(ml::CVec3* spot, u32 flags,
             rejected = !isInCone(*obj->getPosVector(), targetDist,
                                  cone2, angleMax, *spot);
         }
-        if ((obj->mObjectFlags & 0x20000000) && rejected && aux != 0) {
+        if ((obj->mObjectFlags & cf::CfObject::OBJ_DISTANCE_TO_BODY) && rejected && aux != 0) {
             // Both cone pairs must miss for the entry to stay rejected.
             rejected = aux->mColi.touchesCone(*spot, range, cone, angleOffset) == 0 &&
                        aux->mColi.touchesCone(*spot, range, cone2, angleMax) == 0;
@@ -1050,7 +1050,7 @@ void cf::CfObjEnumList::filterInSweep(ml::CVec3* spot, float range,
         }
         bool hit = dist <= threshold;
         bool rejected = !hit;
-        if ((obj->mObjectFlags & 0x20000000) && rejected) {
+        if ((obj->mObjectFlags & cf::CfObject::OBJ_DISTANCE_TO_BODY) && rejected) {
             cf::CfObjectMove* aux2 = getMoveObject(obj);
             if (aux2 != NULL) {
                 rejected = aux2->mColi.touchesPath(pa, pb, threshold) == 0;
@@ -1494,7 +1494,7 @@ void cf::CfObjEnumList::filterArtsGroup(int group, u32 options) {
         if (actor == 0) {
             continue;
         }
-        bool rejected = actor->hasActorStatus(0x806) == 0;
+        bool rejected = actor->hasActorStatus(cf::ACTOR_STATE_ANY_CAST) == 0;
         if (!rejected) {
             cf::CAttackParam* blk =
                 actor->getMove()->mArts;
@@ -1536,7 +1536,7 @@ void cf::CfObjEnumList::filterArtsKind(u32 options) {
             continue;
         }
         bool rejected = true;
-        if (actor->hasActorStatus(0xa) != 0) {
+        if (actor->hasActorStatus(cf::ACTOR_STATE_ARTS) != 0) {
             cf::CAttackParam* blk = actor->getMove()->mArts;
             if (blk != 0) {
                 int t = blk->mAtkType;

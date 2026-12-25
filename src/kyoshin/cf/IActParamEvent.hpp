@@ -71,7 +71,7 @@ public:
     virtual void driveRequest(CActParamAnim* src, const CfMoveParam* param);            // +0x14
     virtual void dispatchRequest(CActParamAnim* src, const CfMoveReqParam* param);      // +0x18
     virtual void driveMoveSounds(CActParamAnim* src, const CfMoveSndParam* param);      // +0x1C
-    virtual void triggerCamShake(CActParamAnim* src, CfMoveCd460Arg* param);      // +0x20
+    virtual void triggerCamShake(CActParamAnim* src, CfMoveCd460Arg* event);      // +0x20
     virtual void matchIdSetRegion(CActParamAnim* src, u32 region);                // +0x24
     // Another action starts.
     virtual void driveTransition(CActParamAnim* src, u32 actionId, const CActParamRec* rec, u32 prevActionId, u32 tick); // +0x28

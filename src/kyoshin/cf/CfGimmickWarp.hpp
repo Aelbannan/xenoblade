@@ -36,6 +36,21 @@ public:
         STATE_CHECK_READY_BOTH = 9
     };
 
+    // name-guess: bits of mStateFlags, named after their use.
+    enum StateFlag {
+        FLAG_EFFECTS = 0x1, // the warp effects play
+        FLAG_FADING = 0x2,
+        FLAG_FADED_IN = 0x4,
+        FLAG_ARRIVAL_EFFECTS = 0x8, // the effects at the far end have started
+        FLAG_SHOW_MARKERS = 0x10,
+        FLAG_MESSAGE = 0x20,
+        FLAG_FROM_A = 0x40, // can be entered at side A
+        FLAG_FROM_B = 0x80,
+        FLAG_FIRST = 0x100 // no update has run yet
+    };
+
+    enum { RECT_NO_ENTRY = 8 }; // name-guess: bit of mRectype and mRectypeB, the way out only
+
     // Motion states (dispatched through sStateFuncs by mState).
     void tryFire();
     void checkTrigger();

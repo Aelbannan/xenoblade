@@ -69,7 +69,7 @@ public:
     CfCamIntf* getCamIntf();
 
     virtual ~CfCamEvent() {}                                     // 0x08
-    virtual void resetCamEntry(int arg);                         // 0x0C
+    virtual void resetCamEntry(int flag);                         // 0x0C
     virtual void setPos(const ml::CVec3* pos);                   // 0x14
     virtual ml::CVec3* getDir();                                 // 0x1C
     virtual void frameDriver();                                  // 0x20

@@ -106,7 +106,7 @@ public:
     s32 mGaugeStates[8]; // 0x2A0 State, GAUGE_*
     s32 mLockStates[9]; // 0x2C0 State, LOCK_*
     s32 mRangeStates[9]; // 0x2E4 State, RANGE_*
-    u32 mDrawFlags; // 0x308 bits: 0x1 animate, 0x2 draw the talent gauge; 0x10, 0x20 the base layout has changed; 0x80 closing
+    u32 mDrawFlags; // 0x308 DrawFlag, and from bit 8 on a bit per slot that shows an art
     u16 mKizunaFlags; // 0x30C bit per slot: the glow is drawn (name-guess)
     u8 unk30E[0x310 - 0x30E];
     u32 mLockFlags; // 0x310 three bits per slot: draw (0-8), animate (9-17), drawn last frame (18-26)
@@ -137,6 +137,18 @@ public:
     u8 unk342[0x344 - 0x342];
     f32 mConfirmTimer; // 0x344 frames in ARTS_SELECT_CONFIRMED (name-guess)
     u8 mBattleStarted; // 0x348 battle state 0x803 has been seen (name-guess)
+    // name-guess: bits of mDrawFlags.
+    enum DrawFlag {
+        DRAW_GAUGE_ANIMATE = 0x1, // the talent gauge has changed
+        DRAW_GAUGE = 0x2, // the talent gauge is drawn
+        DRAW_GAUGE_FIRST = 0x4, // the gauge follows for the first time: a full one skips "_full_in"
+        DRAW_GAUGE_DRAWN = 0x8, // it was drawn before
+        DRAW_BASE_ANIMATE = 0x10,
+        DRAW_BASE_CHANGED = 0x20, // a slot got or lost its art
+        DRAW_BASE_DRAWN = 0x40, // the base layout was drawn before
+        DRAW_CLOSING = 0x80
+    };
+
     // One numbering for the menu, the gauges, the lock and the range marks. Names after the
     // animation that runs or the input that is read (name-guess).
     enum State {

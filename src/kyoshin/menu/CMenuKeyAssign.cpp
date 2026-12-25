@@ -479,8 +479,8 @@ void CMenuKeyAssign::openKeyAssignColumns(int state, int count, int mode) {
                 showPicture(mLayout->GetRootPane()->FindPaneByName(str.mString, true), tex);
             }
             if (i < 4) {
-                char* s2 = BdatTouchStringCell("MNU_kyeassign", "help", state + i);
-                setKeyAssignLabels(s2, i);
+                char* label = BdatTouchStringCell("MNU_kyeassign", "help", state + i);
+                setKeyAssignLabels(label, i);
             }
         }
     } else {
@@ -497,8 +497,8 @@ void CMenuKeyAssign::openKeyAssignColumns(int state, int count, int mode) {
                 pane = mLayout->GetRootPane()->FindPaneByName(str2.mString, true);
                 showPicture(pane, tex);
             }
-            char* s2 = BdatTouchStringCell("MNU_kyeassign", "help", 26);
-            setKeyAssignLabels(s2, 0);
+            char* label = BdatTouchStringCell("MNU_kyeassign", "help", 26);
+            setKeyAssignLabels(label, 0);
         }
         {
             u16 r = BdatGetU16ByTableKey("MNU_kyeassign", name, state);
@@ -513,8 +513,8 @@ void CMenuKeyAssign::openKeyAssignColumns(int state, int count, int mode) {
                 pane = mLayout->GetRootPane()->FindPaneByName(str3.mString, true);
                 showPicture(pane, tex);
             }
-            char* s2 = BdatTouchStringCell("MNU_kyeassign", "help", state);
-            setKeyAssignLabels(s2, 1);
+            char* label = BdatTouchStringCell("MNU_kyeassign", "help", state);
+            setKeyAssignLabels(label, 1);
         }
     }
 }
@@ -560,8 +560,8 @@ void CMenuKeyAssign::openKeyAssignButtons(int a, int b, int c, int d, int e, int
                 showPicture(mLayout->GetRootPane()->FindPaneByName(str.mString, true), tex);
             }
             if (i < 4) {
-                char* s2 = BdatTouchStringCell("MNU_kyeassign", "help", args[i]);
-                setKeyAssignLabels(s2, i);
+                char* label = BdatTouchStringCell("MNU_kyeassign", "help", args[i]);
+                setKeyAssignLabels(label, i);
             }
         }
     } else {
@@ -578,8 +578,8 @@ void CMenuKeyAssign::openKeyAssignButtons(int a, int b, int c, int d, int e, int
                 pane = mLayout->GetRootPane()->FindPaneByName(str2.mString, true);
                 showPicture(pane, tex);
             }
-            char* s2 = BdatTouchStringCell("MNU_kyeassign", "help", 26);
-            setKeyAssignLabels(s2, 0);
+            char* label = BdatTouchStringCell("MNU_kyeassign", "help", 26);
+            setKeyAssignLabels(label, 0);
         }
         {
             u16 r = BdatGetU16ByTableKey("MNU_kyeassign", name, state);
@@ -594,8 +594,8 @@ void CMenuKeyAssign::openKeyAssignButtons(int a, int b, int c, int d, int e, int
                 pane = mLayout->GetRootPane()->FindPaneByName(str3.mString, true);
                 showPicture(pane, tex);
             }
-            char* s2 = BdatTouchStringCell("MNU_kyeassign", "help", state);
-            setKeyAssignLabels(s2, 1);
+            char* label = BdatTouchStringCell("MNU_kyeassign", "help", state);
+            setKeyAssignLabels(label, 1);
         }
     }
 }
@@ -635,8 +635,8 @@ void CMenuKeyAssign::openKeyAssignPlayer() {
         if (mapped == 4) {
             mapped = 2;
         }
-        char* s2 = BdatTouchStringCell("MNU_kyeassign", "help", idx);
-        setKeyAssignLabels(s2, mapped);
+        char* label = BdatTouchStringCell("MNU_kyeassign", "help", idx);
+        setKeyAssignLabels(label, mapped);
     }
 }
 

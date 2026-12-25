@@ -220,16 +220,16 @@ void CPcKizunagram::refreshRows() {
             }
             for (u32 k = 1; k <= 6; k++) {
                 sprintf(buf, "on_pain%d", (u8)k);
-                u8 e8 = BdatGetU8Direct(table, buf, n);
-                getGameFlag(e8 + (FLAG_PC_RELATE + 1));
+                u8 relateId = BdatGetU8Direct(table, buf, n);
+                getGameFlag(relateId + (FLAG_PC_RELATE + 1));
                 bool visible = false;
-                u8 lb9 = 0;
-                u8 lb8 = 0;
-                FetchRelatePair(&lb9, &lb8, e8 + 0x29);
-                if (checkMappedRowValid(table, lb9) != 0 && checkMappedRowValid(table, lb8) != 0) {
+                u8 pcId = 0;
+                u8 otherPcId = 0;
+                FetchRelatePair(&pcId, &otherPcId, relateId + 0x29);
+                if (checkMappedRowValid(table, pcId) != 0 && checkMappedRowValid(table, otherPcId) != 0) {
                     visible = true;
                 }
-                char* str = BdatTouchStringCell("JNL_PClinelist", "pain2", e8 + 1);
+                char* str = BdatTouchStringCell("JNL_PClinelist", "pain2", relateId + 1);
                 nw4r::lyt::Pane* p = mLayout->GetRootPane()->FindPaneByName(str, true);
                 if (p != 0) p->SetVisible(visible);
                 if (visible != 0) {
@@ -237,10 +237,10 @@ void CPcKizunagram::refreshRows() {
                         "mf40_kiz_pclin_n.tpl", 0));
                     if (tex != 0) PaneSetTexPalette(p, tex);
                 }
-                char* iconName = BdatTouchStringCell("JNL_PClinelist", "icon_pain", e8 + 1);
+                char* iconName = BdatTouchStringCell("JNL_PClinelist", "icon_pain", relateId + 1);
                 nw4r::lyt::Pane* iconPane = mLayout->GetRootPane()->FindPaneByName(iconName, true);
                 if (iconPane != 0) iconPane->SetVisible(false);
-                char* textName = BdatTouchStringCell("JNL_PClinelist", "txt_pain", e8 + 1);
+                char* textName = BdatTouchStringCell("JNL_PClinelist", "txt_pain", relateId + 1);
                 nw4r::lyt::Pane* textPane = mLayout->GetRootPane()->FindPaneByName(textName, true);
                 if (textPane != 0) textPane->SetVisible(false);
             }
@@ -255,14 +255,14 @@ void CPcKizunagram::refreshRows() {
             }
             for (u32 k = 1; k <= 6; k++) {
                 sprintf(buf, "on_pain%d", (u8)k);
-                u8 e8 = BdatGetU8Direct(table, buf, n);
-                char* str = BdatTouchStringCell("JNL_PClinelist", "pain2", e8 + 1);
+                u8 relateId = BdatGetU8Direct(table, buf, n);
+                char* str = BdatTouchStringCell("JNL_PClinelist", "pain2", relateId + 1);
                 nw4r::lyt::Pane* p = mLayout->GetRootPane()->FindPaneByName(str, true);
                 if (p != 0) p->SetVisible(false);
-                char* iconName = BdatTouchStringCell("JNL_PClinelist", "icon_pain", e8 + 1);
+                char* iconName = BdatTouchStringCell("JNL_PClinelist", "icon_pain", relateId + 1);
                 nw4r::lyt::Pane* iconPane = mLayout->GetRootPane()->FindPaneByName(iconName, true);
                 if (iconPane != 0) iconPane->SetVisible(false);
-                char* textName = BdatTouchStringCell("JNL_PClinelist", "txt_pain", e8 + 1);
+                char* textName = BdatTouchStringCell("JNL_PClinelist", "txt_pain", relateId + 1);
                 nw4r::lyt::Pane* textPane = mLayout->GetRootPane()->FindPaneByName(textName, true);
                 if (textPane != 0) textPane->SetVisible(false);
             }
@@ -281,10 +281,10 @@ void CPcKizunagram::buildRowLookup() {
     for (u32 k = 1; k <= 6; k++) {
         char buf[0x20];
         sprintf(buf, "on_pain%d", (u8)k);
-        u8 e8 = BdatGetU8Direct(table, buf, (s8)mCursorRow + 1);
+        u8 relateId = BdatGetU8Direct(table, buf, (s8)mCursorRow + 1);
         int id;
-        u16 val = getGameFlag(e8 + (FLAG_PC_RELATE + 1));
-        id = e8 + 1;
+        u16 val = getGameFlag(relateId + (FLAG_PC_RELATE + 1));
+        id = relateId + 1;
 
         char* str1 = BdatTouchStringCell("JNL_PClinelist", "pain2", id);
         nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName(str1, true);
@@ -292,39 +292,39 @@ void CPcKizunagram::buildRowLookup() {
         if (pane->IsVisible() == 0) continue;
 
         // Select a resource name for the mood/face texture by affinity value.
-        const char* s1 = nullptr;
+        const char* lineTexture = nullptr;
         if (val < 0xbb8) {
             if (val < 0x7d0)
-                s1 = (val < 0x3e8) ? "mf40_kiz_pclin_e.tpl" : "mf40_kiz_pclin_d.tpl";
+                lineTexture = (val < 0x3e8) ? "mf40_kiz_pclin_e.tpl" : "mf40_kiz_pclin_d.tpl";
             else
-                s1 = "mf40_kiz_pclin_c.tpl";
+                lineTexture = "mf40_kiz_pclin_c.tpl";
         } else {
             if (val < 0x2711) {
                 if (val < 0x1388)
-                    s1 = "mf40_kiz_pclin_b.tpl";
+                    lineTexture = "mf40_kiz_pclin_b.tpl";
                 else
-                    s1 = "mf40_kiz_pclin_a.tpl";
+                    lineTexture = "mf40_kiz_pclin_a.tpl";
             }
         }
-        TPLPalette* tex1 = static_cast<TPLPalette*>(mArcRes->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, s1, 0));
+        TPLPalette* tex1 = static_cast<TPLPalette*>(mArcRes->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, lineTexture, 0));
         if (tex1 != 0) PaneSetTexPalette(pane, tex1);
 
         char* iconName = BdatTouchStringCell("JNL_PClinelist", "icon_pain", id);
-        const char* s2 = 0;
+        const char* iconTexture = 0;
         if (val < 0xbb8) {
             if (val < 0x7d0)
-                s2 = (val < 0x3e8) ? "mf40_kiz_pcicon_e00.tpl" : "mf40_kiz_pcicon_d00.tpl";
+                iconTexture = (val < 0x3e8) ? "mf40_kiz_pcicon_e00.tpl" : "mf40_kiz_pcicon_d00.tpl";
             else
-                s2 = "mf40_kiz_pcicon_c00.tpl";
+                iconTexture = "mf40_kiz_pcicon_c00.tpl";
         } else {
             if (val < 0x2711) {
                 if (val < 0x1388)
-                    s2 = "mf40_kiz_pcicon_b00.tpl";
+                    iconTexture = "mf40_kiz_pcicon_b00.tpl";
                 else
-                    s2 = "mf40_kiz_pcicon_a00.tpl";
+                    iconTexture = "mf40_kiz_pcicon_a00.tpl";
             }
         }
-        TPLPalette* tex2 = static_cast<TPLPalette*>(mArcRes->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, s2, 0));
+        TPLPalette* tex2 = static_cast<TPLPalette*>(mArcRes->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, iconTexture, 0));
         if (tex2 != 0) {
             nw4r::lyt::Pane* pane2 = mLayout->GetRootPane()->FindPaneByName(iconName, true);
             PaneSetTexPalette(pane2, tex2);
@@ -404,10 +404,10 @@ void CPcKizunagram::updateMoodIcons(u32 value) {
     for (u32 k = 1; k <= 6; k++) {
         char buf1[0x20];
         sprintf(buf1, "on_pain%d", (u8)k);
-        u8 e8 = BdatGetU8Direct(table, buf1, mCursorRow + 1);
+        u8 relateId = BdatGetU8Direct(table, buf1, mCursorRow + 1);
         int id;
-        u16 val = getGameFlag((e8 & 0xff) + (FLAG_PC_RELATE + 1));
-        id = e8 + 1;
+        u16 val = getGameFlag((relateId & 0xff) + (FLAG_PC_RELATE + 1));
+        id = relateId + 1;
 
         char* str1 = BdatTouchStringCell("JNL_PClinelist", "pain2", id);
         nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName(str1, true);
@@ -415,21 +415,21 @@ void CPcKizunagram::updateMoodIcons(u32 value) {
         if (pane->IsVisible() == 0) continue;
 
         // The picture depends on the affinity.
-        const char* s1 = 0;
+        const char* lineTexture = 0;
         if (val < 0xbb8) {
             if (val < 0x7d0)
-                s1 = (val < 0x3e8) ? "mf40_kiz_pclin_e.tpl" : "mf40_kiz_pclin_d.tpl";
+                lineTexture = (val < 0x3e8) ? "mf40_kiz_pclin_e.tpl" : "mf40_kiz_pclin_d.tpl";
             else
-                s1 = "mf40_kiz_pclin_c.tpl";
+                lineTexture = "mf40_kiz_pclin_c.tpl";
         } else {
             if (val < 0x2711) {
                 if (val < 0x1388)
-                    s1 = "mf40_kiz_pclin_b.tpl";
+                    lineTexture = "mf40_kiz_pclin_b.tpl";
                 else
-                    s1 = "mf40_kiz_pclin_a.tpl";
+                    lineTexture = "mf40_kiz_pclin_a.tpl";
             }
         }
-        TPLPalette* tex1 = static_cast<TPLPalette*>(mArcRes->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, s1, 0));
+        TPLPalette* tex1 = static_cast<TPLPalette*>(mArcRes->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, lineTexture, 0));
         if (tex1 != 0) PaneSetTexPalette(pane, tex1);
 
         // The line between the two as well.
@@ -466,28 +466,28 @@ void CPcKizunagram::updateMoodIcons(u32 value) {
 
 int CPcKizunagram::checkMappedRowValid(BdatHeader* table, int val) {
     // Whether the character at this place is in the story now.
-    u8 t1[8] = {0, 1, 4, 3, 6, 7, 2, 5};
-    u8 t2[8] = {0, 1, 7, 6, 3, 4, 2, 5};
-    u8 idx = t1[val - 1];
-    return checkRowAvailable(table, (u8)(t2[idx] + 1));
+    u8 placeOfPc[8] = {0, 1, 4, 3, 6, 7, 2, 5};
+    u8 rowOfPlace[8] = {0, 1, 7, 6, 3, 4, 2, 5};
+    u8 idx = placeOfPc[val - 1];
+    return checkRowAvailable(table, (u8)(rowOfPlace[idx] + 1));
 }
 
 // Whether the story is between the two values of the row.
 int CPcKizunagram::checkRowAvailable(BdatHeader* table, int id) {
-    u16 v1 = BdatGetU16Direct(table, "flg_s1", id);
-    u16 v2 = BdatGetU16Direct(table, "flg_e1", id);
-    u16 check = getGameFlag(FLAG_SCENARIO);
+    u16 flagStart = BdatGetU16Direct(table, "flg_s1", id);
+    u16 flagEnd = BdatGetU16Direct(table, "flg_e1", id);
+    u16 scenario = getGameFlag(FLAG_SCENARIO);
     int result = 0;
-    if (v1 <= check && check <= v2) result = 1;
+    if (flagStart <= scenario && scenario <= flagEnd) result = 1;
     return result;
 }
 
 int CPcKizunagram::checkRowHighlight(BdatHeader* table, int id) {
-    u16 v1 = BdatGetU16Direct(table, "flg_s2", id);
-    u16 v2 = BdatGetU16Direct(table, "flg_e2", id);
-    u16 check = getGameFlag(FLAG_SCENARIO);
+    u16 flagStart = BdatGetU16Direct(table, "flg_s2", id);
+    u16 flagEnd = BdatGetU16Direct(table, "flg_e2", id);
+    u16 scenario = getGameFlag(FLAG_SCENARIO);
     int result = 0;
-    if (v1 <= check && check <= v2) result = 1;
+    if (flagStart <= scenario && scenario <= flagEnd) result = 1;
     return result;
 }
 

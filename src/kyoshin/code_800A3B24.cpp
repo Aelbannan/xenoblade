@@ -108,11 +108,11 @@ void catmullRom(ml::CVec3* out, const ml::CVec3& p0, const ml::CVec3& p1,
     float b01 = -2.0f * t3 + 3.0f * t2;
     float b10 = t3 - 2.0f * t2 + t;
     float b11 = t3 - t2;
-    ml::CVec3 m1;
-    ml::CVec3 m2;
-    m1 = 0.5f * (p2 - p0);
-    m2 = 0.5f * (p3 - p1);
-    *out = b00 * p1 + b10 * m1 + b11 * m2 + b01 * p2;
+    ml::CVec3 tangent1;
+    ml::CVec3 tangent2;
+    tangent1 = 0.5f * (p2 - p0);
+    tangent2 = 0.5f * (p3 - p1);
+    *out = b00 * p1 + b10 * tangent1 + b11 * tangent2 + b01 * p2;
 }
 
 void buildFacingMatrix(ml::CMat34* out, const ml::CVec3* src, const ml::CVec3* trans) {
@@ -122,11 +122,11 @@ void buildFacingMatrix(ml::CMat34* out, const ml::CVec3* src, const ml::CVec3* t
     ml::CVec3 norm;
     norm.set(*src);
     bool result = false;
-    bool temp = false;
+    bool isXyZero = false;
     if (ml::math::abs(norm.x) <= ml::epsilon && ml::math::abs(norm.y) <= ml::epsilon) {
-        temp = true;
+        isXyZero = true;
     }
-    if (temp && ml::math::abs(norm.z) <= ml::epsilon) {
+    if (isXyZero && ml::math::abs(norm.z) <= ml::epsilon) {
         result = true;
     }
     if (!result) {
@@ -510,19 +510,19 @@ void cf::CfDebugDrawManager::renderSphere(const ml::CVec3* center, float radius)
     double twoPi = 2.0 * ml::pi;
     int seg = 8;
     for (int i = 0; i < 8; i++) {
-        float rs1 = radius * nw4r::math::SinFIdx(40.743664f * (float)(2.0 * ml::pi * i / seg));
-        float rc1 = radius * nw4r::math::CosFIdx(40.743664f * (float)(2.0 * ml::pi * i / seg));
-        float rs2 = radius * nw4r::math::SinFIdx(40.743664f * (float)(2.0 * ml::pi * (i + 1) / seg));
-        float rc2 = radius * nw4r::math::CosFIdx(40.743664f * (float)(2.0 * ml::pi * (i + 1) / seg));
+        float z1 = radius * nw4r::math::SinFIdx(40.743664f * (float)(2.0 * ml::pi * i / seg));
+        float ringRadius1 = radius * nw4r::math::CosFIdx(40.743664f * (float)(2.0 * ml::pi * i / seg));
+        float z2 = radius * nw4r::math::SinFIdx(40.743664f * (float)(2.0 * ml::pi * (i + 1) / seg));
+        float ringRadius2 = radius * nw4r::math::CosFIdx(40.743664f * (float)(2.0 * ml::pi * (i + 1) / seg));
         for (int j = 0; j <= 8; j++) {
-            float s3 = nw4r::math::SinFIdx(40.743664f * (float)(twoPi * (double)j / seg));
-            float c3 = nw4r::math::CosFIdx(40.743664f * (float)(twoPi * (double)j / seg));
-            float x1 = rc1 * c3;
-            float y1 = rc1 * s3;
-            float x2 = rc2 * c3;
-            float y2 = rc2 * s3;
-            draw.add(ml::CVec3(x1, y1, rs1));
-            draw.add(ml::CVec3(x2, y2, rs2));
+            float sinTurn = nw4r::math::SinFIdx(40.743664f * (float)(twoPi * (double)j / seg));
+            float cosTurn = nw4r::math::CosFIdx(40.743664f * (float)(twoPi * (double)j / seg));
+            float x1 = ringRadius1 * cosTurn;
+            float y1 = ringRadius1 * sinTurn;
+            float x2 = ringRadius2 * cosTurn;
+            float y2 = ringRadius2 * sinTurn;
+            draw.add(ml::CVec3(x1, y1, z1));
+            draw.add(ml::CVec3(x2, y2, z2));
         }
     }
     draw.end();

@@ -47,6 +47,25 @@ MPFDrawBillLayTex* MPFDrawBillLayTex::getInstance() {
 
 } // namespace mpfsys
 
+// Fog and ambient light of a billboard.
+static inline void setupBillLight(const MPFDrawBillData* billboard) { // name-guess
+    mpfsys::MpfDrawState::setFogIndex(billboard->texMap);
+    if (billboard->flags & 8) {
+        mpfsys::MpfDrawState::applyAmbient();
+    } else {
+        mpfsys::MpfDrawState::resetAmbient();
+    }
+}
+
+// The billboard is drawn a second time, with texture map 1 and added to the first.
+static inline void setupSecondPass() { // name-guess
+    GXSetBlendMode((GXBlendMode)1, (GXBlendFactor)4, (GXBlendFactor)1, (GXLogicOp)5);
+    GXSetTevOrder((GXTevStageID)0, (GXTexCoordID)0, (GXTexMapID)1, (GXChannelID)4);
+    GXSetTevColorIn((GXTevStageID)0, (GXTevColorArg)0xF, (GXTevColorArg)0xC, (GXTevColorArg)8, (GXTevColorArg)0xF);
+    GXSetTevColorOp((GXTevStageID)0, (GXTevOp)0, (GXTevBias)0, (GXTevScale)1, (GXBool)1, (GXTevRegID)0);
+    mpfsys::MpfDrawState::setFogIndex(0);
+}
+
 // Computes the 4 corner positions of a billboard (plus layered copies) by
 // transforming local-space offsets through the view matrix (and per-layer
 // matrices for depth-layered billboards).
@@ -235,12 +254,7 @@ void mpfsys::MPFDrawBillboard::draw(void* billboardRaw, void* listRaw) {
         mpfsys::MpfDrawState::disableAlphaBlend();
     }
     mpfsys::MpfDrawState::disableZMode();
-    mpfsys::MpfDrawState::setFogIndex(billboard->texMap);
-    if (billboard->flags & 8) {
-        mpfsys::MpfDrawState::applyAmbient();
-    } else {
-        mpfsys::MpfDrawState::resetAmbient();
-    }
+    setupBillLight(billboard);
     drawBillIndexed(billboard, positions, list);
 }
 
@@ -254,12 +268,7 @@ void mpfsys::MPFDrawBillboard::drawPaired(void* billboardRaw, void* listRaw) {
         calcBillCorners(billboard, positions);
         sLastBillDrawData = billboardRaw;
     }
-    mpfsys::MpfDrawState::setFogIndex(billboard->texMap);
-    if (billboard->flags & 8) {
-        mpfsys::MpfDrawState::applyAmbient();
-    } else {
-        mpfsys::MpfDrawState::resetAmbient();
-    }
+    setupBillLight(billboard);
     mpfsys::MpfDrawState::enableZMode();
     mpfsys::MpfDrawState::enableAlphaBlend();
     drawBillPaired(billboard, positions, list);
@@ -368,12 +377,7 @@ void mpfsys::MPFDrawCross::draw(void* billboardRaw, void* listRaw) {
             mask = 0;
         }
     }
-    mpfsys::MpfDrawState::setFogIndex(billboard->texMap);
-    if (billboard->flags & 8) {
-        mpfsys::MpfDrawState::applyAmbient();
-    } else {
-        mpfsys::MpfDrawState::resetAmbient();
-    }
+    setupBillLight(billboard);
     mpfsys::MpfDrawState::disableZMode();
     if (billboard->flags & 1) {
         mpfsys::MpfDrawState::enableAlphaBlend();
@@ -439,12 +443,7 @@ void mpfsys::MPFDrawCross::drawPaired(void* billboardRaw, void* listRaw) {
             mask = 0;
         }
     }
-    mpfsys::MpfDrawState::setFogIndex(billboard->texMap);
-    if (billboard->flags & 8) {
-        mpfsys::MpfDrawState::applyAmbient();
-    } else {
-        mpfsys::MpfDrawState::resetAmbient();
-    }
+    setupBillLight(billboard);
     mpfsys::MpfDrawState::enableZMode();
     mpfsys::MpfDrawState::enableAlphaBlend();
 
@@ -509,20 +508,11 @@ void mpfsys::MPFDrawBillLayTex::draw(void* billboardRaw, void* listRaw) {
         mpfsys::MpfDrawState::disableAlphaBlend();
     }
     mpfsys::MpfDrawState::disableZMode();
-    mpfsys::MpfDrawState::setFogIndex(billboard->texMap);
-    if (billboard->flags & 8) {
-        mpfsys::MpfDrawState::applyAmbient();
-    } else {
-        mpfsys::MpfDrawState::resetAmbient();
-    }
+    setupBillLight(billboard);
     drawBillIndexed(billboard, positions, list);
     mpfsys::MpfDrawState::enableZMode();
     mpfsys::MpfDrawState::enableAlphaBlend();
-    GXSetBlendMode((GXBlendMode)1, (GXBlendFactor)4, (GXBlendFactor)1, (GXLogicOp)5);
-    GXSetTevOrder((GXTevStageID)0, (GXTexCoordID)0, (GXTexMapID)1, (GXChannelID)4);
-    GXSetTevColorIn((GXTevStageID)0, (GXTevColorArg)0xF, (GXTevColorArg)0xC, (GXTevColorArg)8, (GXTevColorArg)0xF);
-    GXSetTevColorOp((GXTevStageID)0, (GXTevOp)0, (GXTevBias)0, (GXTevScale)1, (GXBool)1, (GXTevRegID)0);
-    mpfsys::MpfDrawState::setFogIndex(0);
+    setupSecondPass();
     drawBillIndexed(billboard, positions, list);
     mpfsys::MpfDrawState::disableAlphaBlend();
     GXSetTevColorIn((GXTevStageID)0, (GXTevColorArg)0xF, (GXTevColorArg)0xA, (GXTevColorArg)8, (GXTevColorArg)0xF);
@@ -539,20 +529,11 @@ void mpfsys::MPFDrawBillLayTex::drawPaired(void* billboardRaw, void* listRaw) {
         calcBillCorners(billboard, positions);
         sLastBillDrawData = billboardRaw;
     }
-    mpfsys::MpfDrawState::setFogIndex(billboard->texMap);
-    if (billboard->flags & 8) {
-        mpfsys::MpfDrawState::applyAmbient();
-    } else {
-        mpfsys::MpfDrawState::resetAmbient();
-    }
+    setupBillLight(billboard);
     mpfsys::MpfDrawState::enableZMode();
     mpfsys::MpfDrawState::enableAlphaBlend();
     drawBillPaired(billboard, positions, list);
-    GXSetBlendMode((GXBlendMode)1, (GXBlendFactor)4, (GXBlendFactor)1, (GXLogicOp)5);
-    GXSetTevOrder((GXTevStageID)0, (GXTexCoordID)0, (GXTexMapID)1, (GXChannelID)4);
-    GXSetTevColorIn((GXTevStageID)0, (GXTevColorArg)0xF, (GXTevColorArg)0xC, (GXTevColorArg)8, (GXTevColorArg)0xF);
-    GXSetTevColorOp((GXTevStageID)0, (GXTevOp)0, (GXTevBias)0, (GXTevScale)1, (GXBool)1, (GXTevRegID)0);
-    mpfsys::MpfDrawState::setFogIndex(0);
+    setupSecondPass();
     drawBillPaired(billboard, positions, list);
     GXSetBlendMode((GXBlendMode)1, (GXBlendFactor)4, (GXBlendFactor)5, (GXLogicOp)0);
     GXSetTevColorIn((GXTevStageID)0, (GXTevColorArg)0xF, (GXTevColorArg)0xA, (GXTevColorArg)8, (GXTevColorArg)0xF);

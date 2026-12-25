@@ -231,11 +231,11 @@ void CSLSub::bindPane() {
     mLayout->Animate(0);
 }
 
-CSaveLoad::CSaveLoad(u8 load, u8 arg)
+CSaveLoad::CSaveLoad(u8 loadMode, u8 cantCancel)
     : mFileHandle(nullptr), mArcAccessor(nullptr), mLayout(nullptr), mAnimTransA(nullptr),
       mAnimTransB(nullptr), mCur(nullptr), mCursor(nullptr), mScrollBar(0), mConfirmWin(0),
       mResultWin(0), mSub(nullptr), mIsOpen(0), mState(SAVE_LOAD_STATE_CLOSED), mReady(0), mIdle(1),
-      mCursorRow(0), mScrollTop(0), mConfirmCursor(1), mLoadMode(load), mDone(0), mCantCancel(arg),
+      mCursorRow(0), mScrollTop(0), mConfirmCursor(1), mLoadMode(loadMode), mDone(0), mCantCancel(cantCancel),
       mDeleteMode(0), mLoadConfirmed(0), mErrorPending(0), mMsgKind(0) {
     mSlotTex[0] = nullptr;
     mSlotTex[1] = nullptr;
@@ -615,28 +615,28 @@ void CSaveLoad::confirm() {
 
     if (mState != SAVE_LOAD_STATE_SELECT) return;
 
-    char* s1;
-    char* s2;
-    char* s3;
+    char* question;
+    char* choiceA;
+    char* choiceB;
     if (mData.getSlot(mCursorRow) != 0) {
         if (mLoadMode != 0) {
-            s1 = BdatTouchStringCell("MNU_sysmes", "name", 0x43);
-            s2 = BdatTouchStringCell("MNU_sysmes", "name", 0x44);
-            s3 = BdatTouchStringCell("MNU_sysmes", "name", 0x45);
+            question = BdatTouchStringCell("MNU_sysmes", "name", 0x43);
+            choiceA = BdatTouchStringCell("MNU_sysmes", "name", 0x44);
+            choiceB = BdatTouchStringCell("MNU_sysmes", "name", 0x45);
         } else {
-            s1 = BdatTouchStringCell("MNU_sysmes", "name", 0x33);
-            s2 = BdatTouchStringCell("MNU_sysmes", "name", 0x34);
-            s3 = BdatTouchStringCell("MNU_sysmes", "name", 0x35);
+            question = BdatTouchStringCell("MNU_sysmes", "name", 0x33);
+            choiceA = BdatTouchStringCell("MNU_sysmes", "name", 0x34);
+            choiceB = BdatTouchStringCell("MNU_sysmes", "name", 0x35);
         }
     } else {
         if (mLoadMode != 0) return;
-        s1 = BdatTouchStringCell("MNU_sysmes", "name", 0x38);
-        s2 = BdatTouchStringCell("MNU_sysmes", "name", 0x39);
-        s3 = BdatTouchStringCell("MNU_sysmes", "name", 0x3a);
+        question = BdatTouchStringCell("MNU_sysmes", "name", 0x38);
+        choiceA = BdatTouchStringCell("MNU_sysmes", "name", 0x39);
+        choiceB = BdatTouchStringCell("MNU_sysmes", "name", 0x3a);
     }
 
-    mConfirmWin.setKindContent(s1, 0);
-    mConfirmWin.setTwoTextValues(s2, s3);
+    mConfirmWin.setKindContent(question, 0);
+    mConfirmWin.setTwoTextValues(choiceA, choiceB);
     mConfirmWin.applyKind(0);
     mConfirmWin.open();
     mConfirmCursor = 1;
@@ -667,11 +667,11 @@ void CSaveLoad::openDel() {
     if (mSub.mShown != 0) return;
     if (mData.getSlot(mCursorRow) == 0) return;
 
-    char* s1 = BdatTouchStringCell("MNU_sysmes", "name", 0x3b);
-    char* s2 = BdatTouchStringCell("MNU_sysmes", "name", 0x3c);
-    char* s3 = BdatTouchStringCell("MNU_sysmes", "name", 0x3d);
-    mConfirmWin.setKindContent(s1, 0);
-    mConfirmWin.setTwoTextValues(s2, s3);
+    char* question = BdatTouchStringCell("MNU_sysmes", "name", 0x3b);
+    char* choiceA = BdatTouchStringCell("MNU_sysmes", "name", 0x3c);
+    char* choiceB = BdatTouchStringCell("MNU_sysmes", "name", 0x3d);
+    mConfirmWin.setKindContent(question, 0);
+    mConfirmWin.setTwoTextValues(choiceA, choiceB);
     mConfirmWin.applyKind(0);
     mConfirmWin.open();
     mConfirmCursor = 1;
@@ -830,30 +830,30 @@ void CSaveLoad::tickWindow() {
 
     mState = SAVE_LOAD_STATE_OPENING_RESULT;
 
-    char* s1;
+    char* message;
     if (mErrorPending != 0) {
         switch (mMsgKind) {
         case 1:
-            s1 = BdatTouchStringCell("MNU_sysmes", "name", 0x54);
-            mResultWin.setKindContent(s1, 0);
+            message = BdatTouchStringCell("MNU_sysmes", "name", 0x54);
+            mResultWin.setKindContent(message, 0);
             mResultWin.applyKind(1);
             mResultWin.open();
             break;
         case 2:
-            s1 = BdatTouchStringCell("MNU_sysmes", "name", 0x55);
-            mResultWin.setKindContent(s1, 0);
+            message = BdatTouchStringCell("MNU_sysmes", "name", 0x55);
+            mResultWin.setKindContent(message, 0);
             mResultWin.applyKind(1);
             mResultWin.open();
             break;
         case 3:
         case 4:
             // Confirm window with two choices.
-            s1 = BdatTouchStringCell("MNU_sysmes", "name", 0x56);
-            char* s2 = BdatTouchStringCell("MNU_sysmes", "name", 0x59);
-            char* s3 = BdatTouchStringCell("MNU_sysmes", "name",
+            message = BdatTouchStringCell("MNU_sysmes", "name", 0x56);
+            char* choiceA = BdatTouchStringCell("MNU_sysmes", "name", 0x59);
+            char* choiceB = BdatTouchStringCell("MNU_sysmes", "name",
                                      mLoadMode != 0 ? SYSMES_ROW_58 : SYSMES_ROW_57);
-            mConfirmWin.setKindContent(s1, 0);
-            mConfirmWin.setTwoTextValues(s2, s3);
+            mConfirmWin.setKindContent(message, 0);
+            mConfirmWin.setTwoTextValues(choiceA, choiceB);
             mConfirmWin.applyKind(0);
             mConfirmWin.open();
             mConfirmCursor = 1;
@@ -869,8 +869,8 @@ void CSaveLoad::tickWindow() {
         CWorkSystem::setSaveLoadInvalidReset(false);
         CDeviceFile::setDriveCheck(1);
         CLibHbm::setHbmStopFlag(false);
-        s1 = BdatTouchStringCell("MNU_sysmes", "name", 0x3E);
-        mResultWin.setKindContent(s1, 0);
+        message = BdatTouchStringCell("MNU_sysmes", "name", 0x3E);
+        mResultWin.setKindContent(message, 0);
         mResultWin.applyKind(1);
         mResultWin.open();
         playUISound(0x7A);
@@ -878,8 +878,8 @@ void CSaveLoad::tickWindow() {
     }
 
     if (mLoadMode != 0) {
-        s1 = BdatTouchStringCell("MNU_sysmes", "name", 0x47);
-        mResultWin.setKindContent(s1, 0);
+        message = BdatTouchStringCell("MNU_sysmes", "name", 0x47);
+        mResultWin.setKindContent(message, 0);
         mResultWin.applyKind(1);
         mResultWin.open();
         gSelectedSaveSlot = (s8)mCursorRow;
@@ -895,8 +895,8 @@ void CSaveLoad::tickWindow() {
     CWorkSystem::setSaveLoadInvalidReset(false);
     CDeviceFile::setDriveCheck(1);
     CLibHbm::setHbmStopFlag(false);
-    s1 = BdatTouchStringCell("MNU_sysmes", "name", 0x37);
-    mResultWin.setKindContent(s1, 0);
+    message = BdatTouchStringCell("MNU_sysmes", "name", 0x37);
+    mResultWin.setKindContent(message, 0);
     mResultWin.applyKind(1);
     mResultWin.open();
     gSelectedSaveSlot = (s8)mCursorRow;

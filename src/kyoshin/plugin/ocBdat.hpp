@@ -5,6 +5,19 @@
 
 struct BdatHeader;
 
+// Type of a cell in a bdat table. name-guess
+enum BdatCellType {
+    BDAT_CELL_NONE = 0,
+    BDAT_CELL_U8 = 1,
+    BDAT_CELL_U16 = 2,
+    BDAT_CELL_U32 = 3,
+    BDAT_CELL_S8 = 4,
+    BDAT_CELL_S16 = 5,
+    BDAT_CELL_S32 = 6,
+    BDAT_CELL_STRING = 7, // offset in the table
+    BDAT_CELL_FIXED = 8 // VM_TYPE_FIXED of the scripts
+};
+
 // A cell as getBdatStringColumnValue returns it, one word. Narrow columns are its first byte or halfword (b, h, s).
 union BdatValue {
     u32 w;

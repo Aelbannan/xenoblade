@@ -66,7 +66,7 @@ public:
         MOVE_NO_ROOM          = 0x40, // cannot step away from the leader
         MOVE_BATTLE_WARP      = 0x80, // tickBattle: warp to the leader
         MOVE_WARP_REQUEST     = 0x100, // warp to the leader
-        // 0x200: with 0x400, for flag 0x200000 of the animation
+        MOVE_BLOWN_ALONG      = 0x200, // set with MOVE_DRIFTING under flag 0x200000 of the animation, wider limits
         MOVE_DRIFTING         = 0x400, // the animation carries us along
         MOVE_TO_PAIR_SPOT     = 0x800, // the fixed goal is mPairSpot
         MOVE_FIXED_GOAL       = 0x1000, // walk to mFixedGoal
@@ -74,7 +74,7 @@ public:
         MOVE_KEEP_FIXED_GOAL  = 0x8000, // mFixedGoal is chosen already
         MOVE_GOAL_IS_LEADER   = 0x10000, // no free spot, the goal is the leader himself
         MOVE_REPOSITION_RETRY = 0x20000, // the first spot was tried
-        // 0x40000: we have actor status 4
+        MOVE_JUMPS            = 0x40000, // ACTOR_STATE_JUMP
         MOVE_LEADER_FAST      = 0x80000, // his speed is 0.6 or more
         MOVE_LEADER_SLOW      = 0x100000, // his speed is below 0.1
         MOVE_LEADER_STILL     = 0x200000, // the leader has not moved a unit

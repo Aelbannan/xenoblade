@@ -12,7 +12,7 @@ class CScn;
 // Zeal (collective) menu screen controller.
 class CMenuZeal : public IUICf, public IWorkEvent, public IScnRender {
 public:
-    CMenuZeal(CScn* scene, int a3, float speed);
+    CMenuZeal(CScn* scene, int kind, float speed);
     virtual ~CMenuZeal();
 
     virtual void Init();
@@ -20,7 +20,7 @@ public:
     virtual void Move();
     virtual void cbRenderBefore(CScn* scene);
 
-    static CMenuZeal* create(CProcess* parent, CScn* scene, int a3, float speed);
+    static CMenuZeal* create(CProcess* parent, CScn* scene, int kind, float speed);
 
     // Per-tick step for the gauge, the button blink and the go/verrygood/out
     // animations (5x the creation speed).

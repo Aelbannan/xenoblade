@@ -15,7 +15,7 @@ public:
     virtual void setChainMode(u32 enable);
     virtual void setMoveLock(u32 enable);
     virtual int checkReady(int target);
-    virtual void bindEffect(int link, CChainActor* next, int arg);
+    virtual void bindEffect(int link, CChainActor* next, int withSound);
     virtual void makeEffect();
     virtual void reloadVoice(int mode, CChainActor* other) {
         reloadChainVoice(mode, mObj, other ? other->mObj : 0);

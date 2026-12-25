@@ -67,17 +67,17 @@ int winTalkNoName(VMThread* pThread) {
 
 // fadeIn(frames, direction = 0).
 int fadeIn_1(VMThread* pThread) {
-    int v1 = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
-    int v2 = getIntArg(pThread, 2, 0);
-    CUICfManager::queueFadeMenu(2, v2, -1.0f, -1.0f, v1);
+    int time = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
+    int dir = getIntArg(pThread, 2, 0);
+    CUICfManager::queueFadeMenu(2, dir, -1.0f, -1.0f, time);
     return 0;
 }
 
 // fadeOut(frames, direction = 0).
 int fadeOut_1(VMThread* pThread) {
-    int v1 = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
-    int v2 = getIntArg(pThread, 2, 0);
-    CUICfManager::queueFadeMenu(0, v2, -1.0f, v1, -1.0f);
+    int time = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
+    int dir = getIntArg(pThread, 2, 0);
+    CUICfManager::queueFadeMenu(0, dir, -1.0f, time, -1.0f);
     return 0;
 }
 
@@ -231,7 +231,7 @@ int setTrust(VMThread* pThread) {
         }
 
         if (done >= 2) {
-            CUIWindowManager::createMenuUpdate(5, 0, pair, change);
+            CUIWindowManager::createMenuUpdate(CUIWindowManager::NOTICE_PARTY_AFFINITY, 0, pair, change);
         }
     }
     return 0;
@@ -243,13 +243,13 @@ int setItemMulti(VMThread* pThread) {
     int b;
     int idx = 1;
 
-    int v1 = getOptInt(pThread, idx, 0);
+    int itemId1 = getOptInt(pThread, idx, 0);
 
-    int v2 = getOptInt(pThread, idx, 0);
+    int itemId2 = getOptInt(pThread, idx, 0);
 
-    int v3 = getOptInt(pThread, idx, 0);
+    int itemId3 = getOptInt(pThread, idx, 0);
 
-    int v4 = getOptInt(pThread, idx, 0);
+    int itemId4 = getOptInt(pThread, idx, 0);
 
     if (vmArgOmitChk(pThread, idx)) {
         b = 0;
@@ -258,7 +258,7 @@ int setItemMulti(VMThread* pThread) {
         b = vmArgBoolGet(idx, arg);
     }
 
-    CUIWindowManager::createGetItemMulti(v1, v2, v3, v4, 0, 1, 0, 1, b != 0);
+    CUIWindowManager::createGetItemMulti(itemId1, itemId2, itemId3, itemId4, 0, 1, 0, 1, b != 0);
     return 0;
 }
 

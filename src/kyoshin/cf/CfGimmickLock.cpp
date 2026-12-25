@@ -19,29 +19,29 @@ char* sGimmickLockIdColumns[2] = { "popID1", nullptr };
 
 // Unregister the inner region (subA) from the collision manager.
 inline void cf::CfGimmickLock::releaseInnerRegion() {
-    if (testFlag(0x1)) {
+    if (testFlag(FLAG_INNER_ADDED)) {
         if (sColiManager != 0) {
             sColiManager->removeNode(&subA);
-            mStateFlags &= ~0x801;
+            mStateFlags &= ~(FLAG_INNER_ADDED | FLAG_CAMERA_INSIDE);
         }
     }
 }
 
 // Unregister the outer region (subB) and reset its radius scale.
 inline void cf::CfGimmickLock::releaseOuterRegion() {
-    if (testFlag(0x1000)) {
+    if (testFlag(FLAG_OUTER_ADDED)) {
         if (sColiManager != 0) {
             sColiManager->removeNode(&subB);
         }
-        mStateFlags &= ~0x1000;
+        mStateFlags &= ~FLAG_OUTER_ADDED;
         mOuterScale = 2.0f;
     }
 }
 
 // Release the effect and the outer region.
 inline void cf::CfGimmickLock::unbind() {
-    if (testFlag(0x2)) {
-        mStateFlags &= ~0x802;
+    if (testFlag(FLAG_ACTIVE)) {
+        mStateFlags &= ~(FLAG_ACTIVE | FLAG_CAMERA_INSIDE);
         releaseEffectObj();
         releaseOuterRegion();
     }
@@ -90,11 +90,11 @@ cf::CfGimmickLock::CfGimmickLock(int row) {
 
     // Closed only while an enemy group is alive.
     if (mPopIds[0] != 0 || mPopIds[1] != 0 || mPopIds[2] != 0 || mPopIds[3] != 0) {
-        mRectype |= 0x8000;
-        mStateFlags |= 0x10;
+        mRectype |= RECT_SET;
+        mStateFlags |= FLAG_HAS_GROUPS;
     }
 
-    mStateFlags |= 0x8;
+    mStateFlags |= FLAG_TOUCHES_BORDER;
     mMsgTimer = 0x3c;
     mOuterScale = 2.0f;
 }
@@ -108,7 +108,7 @@ cf::CfGimmickLock::~CfGimmickLock() {
 
 void cf::CfGimmickLock::update() {
     int flag = 1;
-    if ((gGimmickPartyFlags & 0x4) != 0 && (gmGameFlags & GAME_FLAG_VOICE_EVENT) == 0) {
+    if ((gGimmickPartyFlags & GIMMICK_PARTY_EVENT) != 0 && (gmGameFlags & GAME_FLAG_VOICE_EVENT) == 0) {
         flag = 0;
     } else if (mStoryMax != 0) {
         u32 count = cf::CfGameManager::getStoryProgress();
@@ -121,23 +121,23 @@ void cf::CfGimmickLock::update() {
 
     if (flag != 0) {
         // Is an enemy group alive?
-        if ((mStateFlags & 0x10) != 0) {
+        if ((mStateFlags & FLAG_HAS_GROUPS) != 0) {
             flag = 0;
-            if ((mRectype & 0x10) != 0) {
-                if ((mStateFlags & 0x200) != 0) {
+            if ((mRectype & RECT_TWO_WAVES) != 0) {
+                if ((mStateFlags & FLAG_WAVE1_SEEN) != 0) {
                     if (mPopIds[1] != 0) {
                         flag = 1;
-                        if ((mStateFlags & 0x400) != 0) {
+                        if ((mStateFlags & FLAG_WAVE2_SEEN) != 0) {
                             if (CfGimmick::isEnemyGroupDead(mPopIds[1]) != 0) {
-                                mStateFlags &= ~0x600;
+                                mStateFlags &= ~(FLAG_WAVE1_SEEN | FLAG_WAVE2_SEEN);
                                 flag = 0;
                             }
                         } else if (CfGimmick::isEnemyGroupDead(mPopIds[1]) == 0) {
-                            mStateFlags |= 0x400;
+                            mStateFlags |= FLAG_WAVE2_SEEN;
                         }
                     }
                 } else if (mPopIds[0] != 0 && CfGimmick::isEnemyGroupDead(mPopIds[0]) == 0) {
-                    mStateFlags = (mStateFlags & ~0x400) | 0x200;
+                    mStateFlags = (mStateFlags & ~FLAG_WAVE2_SEEN) | FLAG_WAVE1_SEEN;
                     flag = 1;
                 }
             } else {
@@ -152,32 +152,32 @@ void cf::CfGimmickLock::update() {
 
         if (flag != 0) {
             Refresh();
-            if ((mRectype & 1) != 0) {
+            if ((mRectype & RECT_ONCE_INSIDE) != 0) {
                 int hit = gGimmickCheckers[mCollider.kind](
                     &mCollider, &gGimmickPlayerPos, &mPos);
                 if (hit != 0) {
                     Activate();
-                    if ((mStateFlags & 0x1E0) != 0) {
+                    if ((mStateFlags & FLAG_GROUPS_ALL) != 0) {
                         MarkSlots(0);
-                        mStateFlags &= ~0x1E0;
+                        mStateFlags &= ~FLAG_GROUPS_ALL;
                     }
                 } else {
                     unbind();
-                    if ((mStateFlags & 0x10) != 0 &&
-                        ((mStateFlags & 0x20) == 0 || (mStateFlags & 0x40) == 0 ||
-                         (mStateFlags & 0x80) == 0 || (mStateFlags & 0x100) == 0)) {
+                    if ((mStateFlags & FLAG_HAS_GROUPS) != 0 &&
+                        ((mStateFlags & FLAG_GROUP1_MARKED) == 0 || (mStateFlags & FLAG_GROUP2_MARKED) == 0 ||
+                         (mStateFlags & FLAG_GROUP3_MARKED) == 0 || (mStateFlags & FLAG_GROUP4_MARKED) == 0)) {
                         MarkSlots(1);
                     }
                 }
             }
 
             // Post the message when the player runs into the border, at most once a second.
-            if ((mRectype & 0x4) == 0 && mMsgId != 0) {
+            if ((mRectype & RECT_KEEPS_IN) == 0 && mMsgId != 0) {
                 cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
                 if (player != 0) {
-                    if ((mStateFlags & 0x4) != 0) {
+                    if ((mStateFlags & FLAG_MESSAGE) != 0) {
                         if (CfGimmick::isMessageSystemBusy() == 0) {
-                            mStateFlags &= ~0x4;
+                            mStateFlags &= ~FLAG_MESSAGE;
                         }
                     } else if (mMsgTimer <= 0) {
                         mMsgTimer = 0;
@@ -185,13 +185,13 @@ void cf::CfGimmickLock::update() {
                         f32 radius = player->mColi.mBodySize.x;
                         ml::CVec3* target = player->getPosVector();
                         if (subA.hitSphere(*target, 0.01f + radius, 1, 0) != 0) {
-                            if ((mStateFlags & 0x8) == 0) {
+                            if ((mStateFlags & FLAG_TOUCHES_BORDER) == 0) {
                                 CfGimmick::postName(mMsgId);
-                                mStateFlags |= 0xc;
+                                mStateFlags |= FLAG_MESSAGE | FLAG_TOUCHES_BORDER;
                                 mMsgTimer = 0x3c;
                             }
                         } else {
-                            mStateFlags &= ~0x8;
+                            mStateFlags &= ~FLAG_TOUCHES_BORDER;
                         }
                     } else {
                         mMsgTimer -= 1;
@@ -206,9 +206,9 @@ void cf::CfGimmickLock::update() {
     releaseInnerRegion();
     releaseOuterRegion();
     unbind();
-    if ((mStateFlags & 0x1E0) != 0) {
+    if ((mStateFlags & FLAG_GROUPS_ALL) != 0) {
         MarkSlots(0);
-        mStateFlags &= ~0x1E0;
+        mStateFlags &= ~FLAG_GROUPS_ALL;
     }
 }
 
@@ -236,9 +236,9 @@ inline void cf::CfGimmickLock::placeRegion(CColiNode* node) {
 void cf::CfGimmickLock::updateColliderMatrix() {
     mCollider.BuildColliderMtx(&mPos, &mRot);
 
-    // Written as a branch: `(mRectype & 4) != 0` changes the code.
+    // Written as a branch: `(mRectype & RECT_KEEPS_IN) != 0` changes the code.
     int flag = 0;
-    if (mRectype & 0x4) {
+    if (mRectype & RECT_KEEPS_IN) {
         flag = 1;
     }
 
@@ -253,7 +253,7 @@ void cf::CfGimmickLock::updateColliderMatrix() {
     placeRegion(&subA);
 
     subA.mLevel = 0x2710;
-    if (mRectype & 1) {
+    if (mRectype & RECT_ONCE_INSIDE) {
         subA.mFilter = 6;
     } else {
         subA.mFilter = 1;
@@ -262,37 +262,37 @@ void cf::CfGimmickLock::updateColliderMatrix() {
 
 // The area is closed: registers the inner region and, with rectype 1, runs the outer one.
 void cf::CfGimmickLock::Refresh() {
-    if ((mStateFlags & 1) == 0) {
+    if ((mStateFlags & FLAG_INNER_ADDED) == 0) {
         if (sColiManager != 0) {
             sColiManager->addNode(&subA);
-            mStateFlags |= 1;
+            mStateFlags |= FLAG_INNER_ADDED;
             placeRegion(&subA);
         }
     }
 
-    if ((mRectype & 1) == 0) {
+    if ((mRectype & RECT_ONCE_INSIDE) == 0) {
         return;
     }
 
-    if ((mStateFlags & 0x800) != 0) {
+    if ((mStateFlags & FLAG_CAMERA_INSIDE) != 0) {
         // The camera has been inside.
         subA.mFilter = 2;
         subA.mLevel = 0x2710;
     } else {
         subA.mFilter = 6;
-        if ((mStateFlags & 2) != 0) {
+        if ((mStateFlags & FLAG_ACTIVE) != 0) {
             subA.mLevel = 0x2710;
 
             CView* view = gmCurrentView;
             CScnItemCamera* camera = gmScene->findViewCamera(view);
             if (gGimmickCheckers[mCollider.kind](&mCollider, &camera->mTransform.mPrevPos,
                                                      &mPos) != 0) {
-                mStateFlags |= 0x800;
-                if ((mStateFlags & 0x1000) != 0) {
+                mStateFlags |= FLAG_CAMERA_INSIDE;
+                if ((mStateFlags & FLAG_OUTER_ADDED) != 0) {
                     if (sColiManager != 0) {
                         sColiManager->removeNode(&subB);
                     }
-                    mStateFlags &= ~0x1000;
+                    mStateFlags &= ~FLAG_OUTER_ADDED;
                     mOuterScale = 2.0f;
                 }
             } else {
@@ -303,7 +303,7 @@ void cf::CfGimmickLock::Refresh() {
                 }
 
                 int flag = 0;
-                if (mRectype & 4) {
+                if (mRectype & RECT_KEEPS_IN) {
                     flag = 1;
                 }
                 if (mCollider.kind - 3 <= 1) {
@@ -328,8 +328,8 @@ void cf::CfGimmickLock::Refresh() {
 
                 subB.mLevel = 1;
                 subB.mFilter = 2;
-                if (!testFlag(0x1000)) {
-                    mStateFlags |= 0x1000;
+                if (!testFlag(FLAG_OUTER_ADDED)) {
+                    mStateFlags |= FLAG_OUTER_ADDED;
                     if (sColiManager != 0) {
                         sColiManager->addNode(&subB);
                     }
@@ -343,7 +343,7 @@ void cf::CfGimmickLock::Refresh() {
 
 // Shows the effect that marks the area (0x4d box, 0x4c cylinder) and keeps its size up to date.
 void cf::CfGimmickLock::Activate() {
-    if ((mStateFlags & 2) == 0) {
+    if ((mStateFlags & FLAG_ACTIVE) == 0) {
         if (mCollider.kind - 3 <= 1) {
             mEffectObj = static_cast<cf::CfObjectEff*>(cf::CfGameManager::createMapEffect(0x4d, 0));
         } else if (mCollider.kind - 1 <= 1) {
@@ -351,7 +351,7 @@ void cf::CfGimmickLock::Activate() {
         } else {
             return;
         }
-        mStateFlags |= 2;
+        mStateFlags |= FLAG_ACTIVE;
         // mEffectObj is read again for each call, a local changes the code.
         if (mEffectObj != 0) {
             mEffectObj->mListener = this;
@@ -393,18 +393,18 @@ void cf::CfGimmickLock::Activate() {
     CfGimmick::setLockActive();
 }
 
-// Sets (or clears) actor flag 0x800000 on the enemies of the groups in mPopIds; state bits 0x20 << i tell which groups
-// have been marked.
+// Sets (or clears) ACTOR_FLAG_OF_LOCK on the enemies of the groups in mPopIds; FLAG_GROUP1_MARKED << i tells which
+// groups have been marked.
 void cf::CfGimmickLock::MarkSlots(int flag) {
     u32 id;
     u16 slot;
-    u32 mask = 0x20;
+    u32 mask = FLAG_GROUP1_MARKED;
 
     // Unused slots count as marked.
     if (flag != 0) {
         for (int i = 0; i < 4; ++i) {
             if (mPopIds[i] == 0) {
-                mStateFlags |= 0x20 << i;
+                mStateFlags |= FLAG_GROUP1_MARKED << i;
             }
         }
     }
@@ -417,10 +417,10 @@ void cf::CfGimmickLock::MarkSlots(int flag) {
             slot = mPopIds[i];
             if (slot != 0 && id == slot) {
                 if (flag != 0) {
-                    base->mActorFlags |= 0x800000;
+                    base->mActorFlags |= cf::CActorParam::ACTOR_FLAG_OF_LOCK;
                     mStateFlags |= mask << i;
                 } else {
-                    base->mActorFlags &= ~0x800000;
+                    base->mActorFlags &= ~cf::CActorParam::ACTOR_FLAG_OF_LOCK;
                 }
                 break;
             }
@@ -430,7 +430,7 @@ void cf::CfGimmickLock::MarkSlots(int flag) {
 
 // Whether `target` is inside the area while its effect is shown.
 int cf::CfGimmickLock::dispatchState(const ml::CVec3* target) {
-    if (mStateFlags & 2) {
+    if (mStateFlags & FLAG_ACTIVE) {
         return gGimmickCheckers[mCollider.kind](&mCollider, target, &mPos);
     }
     return 0;

@@ -22,10 +22,10 @@
 // name-guess
 CMenuOption* CMenuOption::sInstance = nullptr;
 
-CMenuOption::CMenuOption(CScn* scene, u32 arg)
+CMenuOption::CMenuOption(CScn* scene, u32 kind)
     : mScene(scene), mBgTex(0), mTitleAHelp(0, 0), mOption(0) {
     mState = MENU_OPTION_STATE_ADVANCE_PHASE1;
-    mArg = arg;
+    mOptionKind = kind;
 }
 
 CMenuOption::~CMenuOption() {}
@@ -40,7 +40,7 @@ void CMenuOption::Init() {
     mTitleAHelp = CTitleAHelp(name, 0x6c);
     mTitleAHelp.load();
 
-    mOption = COption(mArg);
+    mOption = COption(mOptionKind);
     mOption.rebuildWidgets();
 
     mScene->addRenderCB(this, 0xd, 0);
@@ -90,11 +90,11 @@ void CMenuOption::cbRenderBefore(CScn*) {
     mTitleAHelp.drawHelp(&drawInfo);
 }
 
-CMenuOption* CMenuOption::create(CProcess* registParent, CScn* scene, u32 arg) {
+CMenuOption* CMenuOption::create(CProcess* registParent, CScn* scene, u32 kind) {
     if (sInstance != nullptr) {
         return NULL;
     }
-    CMenuOption* obj = new (CWorkThreadSystem::getWorkMem()) CMenuOption(scene, arg);
+    CMenuOption* obj = new (CWorkThreadSystem::getWorkMem()) CMenuOption(scene, kind);
     CMenuOption::sInstance = obj;
     obj->Regist(registParent, false);
     return CMenuOption::sInstance;

@@ -152,7 +152,7 @@ public:
         if (gmGameFlags & (GAME_MASK_BUSY | GAME_FLAG_GAME_OVER)) {
             return;
         }
-        if (getGimmickGlobal()->mFlags & 0x100000) {
+        if (getGimmickGlobal()->mFlags & CGimmickGlobal::FLAG_HUD_HIDDEN) {
             return;
         }
         if (cf::CBattleManager::getInstance()->mActorList1.size() != 0) {
@@ -648,7 +648,7 @@ void CMenuSymbolMark::cbRenderBefore(CScn*) {
     if (CTaskGame::getInstance()->isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING)) return;
     if (mMarkerFP == nullptr) return;
     if (isMenuEnabled() == 0) return;
-    if (getGimmickGlobal()->mFlags & 0x100000) return;
+    if (getGimmickGlobal()->mFlags & CGimmickGlobal::FLAG_HUD_HIDDEN) return;
     if (gmGameFlags & GAME_MASK_BUSY) return;
     if (mEntryCount == 0) return;
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
@@ -877,7 +877,7 @@ void CMenuSymbolMark::addTouchMark() {
     u8 type = BdatGetU8Direct(mScMarkerFP, "type", row);
     u16 marker = BdatGetU16Direct(mScMarkerFP, "marker", row);
     switch (type) {
-    case 1: {
+    case STORY_MARK_AREA: {
         reslist<cf::CfObject*>* list = findAttrAreas(1);
         for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
             cf::CfObject* object = *it;
@@ -891,7 +891,7 @@ void CMenuSymbolMark::addTouchMark() {
         }
         return;
     }
-    case 2: {
+    case STORY_MARK_ENEMY: {
         if (marker == 0) {
             return;
         }
@@ -910,7 +910,7 @@ void CMenuSymbolMark::addTouchMark() {
         }
         return;
     }
-    case 3: {
+    case STORY_MARK_POINT: {
         if (marker == 0) {
             return;
         }
@@ -930,7 +930,7 @@ void CMenuSymbolMark::addTouchMark() {
         }
         return;
     }
-    case 4: {
+    case STORY_MARK_NPC: {
         if (marker == 0) {
             return;
         }
@@ -950,7 +950,7 @@ void CMenuSymbolMark::addTouchMark() {
         }
         return;
     }
-    case 5: {
+    case STORY_MARK_PC_NPC: {
         if (marker == 0) {
             return;
         }
@@ -1022,7 +1022,7 @@ void CMenuSymbolMark::addMarkerRowMarks() {
             }
         }
         switch (type) {
-        case 1:
+        case QUEST_MARK_NPC:
             for (u32 j = 0; j < mIdsACount; j++) {
                 cf::CfObject* object = getCharacter(j);
                 if (object == nullptr || (!isStory && object->isVisible() == 0)) {
@@ -1049,7 +1049,7 @@ void CMenuSymbolMark::addMarkerRowMarks() {
                 }
             }
             break;
-        case 2:
+        case QUEST_MARK_POINT:
             for (u32 j = 0; j < mIdsBCount; j++) {
                 cf::CfObject* object = getPoint(j);
                 if (object == nullptr || (!isStory && object->isVisible() == 0)) {
@@ -1076,7 +1076,7 @@ void CMenuSymbolMark::addMarkerRowMarks() {
                 }
             }
             break;
-        case 3: {
+        case QUEST_MARK_ENEMY: {
             cf::CfPopManager* table = cf::CfPopManager::getInstanceForMap();
             for (CfPopPoint* elem = table->mPoints.begin(); elem != table->mPoints.end(); elem++) {
                 if (elem->mRow != marker) {
@@ -1098,7 +1098,7 @@ void CMenuSymbolMark::addMarkerRowMarks() {
             }
             break;
         }
-        case 4: {
+        case QUEST_MARK_LANDMARK: {
             ml::CVec3 pos;
             cf::CfBdat::getPosXYZ(pos, marker);
             if (isNewMark(row) && isInView(pos)) {
@@ -1115,7 +1115,7 @@ void CMenuSymbolMark::addMarkerRowMarks() {
             }
             break;
         }
-        case 5:
+        case QUEST_MARK_VALUABLE:
             if (isNewMark(row)) {
                 BdatHeader* popFP = CBdat::getFP("FLD_valpoplist");
                 BdatGetU16Direct(popFP, "itm1ID", marker);
@@ -1139,7 +1139,7 @@ void CMenuSymbolMark::addMarkerRowMarks() {
                 }
             }
             break;
-        case 6:
+        case QUEST_MARK_GIMMICK:
             if (isNewMark(row) && !isGimmickMarkDone(marker)) {
                 nw4r::math::VEC3 rec = *static_cast<const nw4r::math::VEC3*>(getGimmickGlobal()->findPosByRow(marker));
                 if (isInView(rec)) {

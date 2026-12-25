@@ -24,6 +24,14 @@ namespace cf {
     // (CtrlMovePC, CtrlMoveEne).
     class CtrlMoveBase {
     public:
+        // name-guess: bits of mBaseFlags, named after their use.
+        enum BaseFlag {
+            BASE_HOME_SET = 0x1, // mHomePos is set
+            BASE_NO_GROUND = 0x2, // no ground ahead
+            BASE_ROUTE_VALID = 0x4, // mRouteDir is valid
+            BASE_SWAY_LEFT = 0x8 // sways to the left instead of the right
+        };
+
         CtrlMoveBase(CtrlBase* dataPtr);
 
         int updateMove(ml::CVec3* out, const ml::CVec3* src, int lerp, int probeGround);
@@ -54,9 +62,7 @@ namespace cf {
         CtrlBase* mCtrl;       // 0x34 controller this one works for
         f32 mClearance;        // 0x38 name-guess: distance passed to the walk node
         f32 mTurnRate;         // 0x3C share of a course change taken per update
-        // 0x1 mHomePos is set, 0x2 no ground ahead, 0x4 mRouteDir is valid, 0x8 sways to the
-        // left instead of the right
-        u16 mBaseFlags;        // 0x40
+        u16 mBaseFlags;        // 0x40 BaseFlag
         u16 mDetourFrames;     // 0x42 updates left on a course the walk node chose as detour
         u8 mRouteCacheFrames;  // 0x44 updates mRouteDir has been used
         u8 mSwayFrames;        // 0x45 updates until the next side is drawn

@@ -26,8 +26,8 @@ CMenuItemExchange* CMenuItemExchange::sInstance = nullptr;
 // name-guess
 u8 sItemExTabMode = 0;
 
-CMenuItemExchange::CMenuItemExchange(CScn* scene, u32 arg)
-    : mScene(scene), mPageId(arg), mBgTex(0), mTitleAHelp(NULL, 0), mItemBoxLine(0, 0),
+CMenuItemExchange::CMenuItemExchange(CScn* scene, u32 pageId)
+    : mScene(scene), mPageId(pageId), mBgTex(0), mTitleAHelp(NULL, 0), mItemBoxLine(0, 0),
       mItemBoxGrid(0, 0, 0, 1) {
     mPartyCursorOffFrames = 0.0f;
     mFadeFrames = 0.0f;
@@ -115,12 +115,12 @@ void CMenuItemExchange::cbRenderBefore(CScn*) {
 }
 
 CMenuItemExchange* CMenuItemExchange::create(CProcess* registParent, CScn* scene,
-                                            u32 arg) {
+                                            u32 pageId) {
     if (sInstance != NULL) {
         return NULL;
     }
     CMenuItemExchange* obj = new (CWorkThreadSystem::getWorkMem())
-        CMenuItemExchange(scene, arg);
+        CMenuItemExchange(scene, pageId);
     CMenuItemExchange::sInstance = obj;
     CMenuItemExchange::sInstance->Regist(registParent, false);
     return CMenuItemExchange::sInstance;

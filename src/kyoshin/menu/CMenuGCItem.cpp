@@ -23,10 +23,10 @@
 
 CMenuGCItem* CMenuGCItem::sInstance;
 
-inline CMenuGCItem::CMenuGCItem(CScn* scene, u32 arg)
+inline CMenuGCItem::CMenuGCItem(CScn* scene, u32 category)
     : mScene(scene), mBgTex(0), mTitleAHelp(nullptr, 0), mItemBoxGrid(0, 0, 0, 1) {
     mState = MENU_GC_ITEM_STATE_INIT;
-    mArg = arg;
+    mCategory = category;
 }
 
 CMenuGCItem::~CMenuGCItem() {}
@@ -40,7 +40,7 @@ void CMenuGCItem::Init() {
 
     mItemBoxGrid = CItemBoxGrid(CItemBoxGrid::ITEM_GRID_GAME_CLEAR, 0, mScene, 1);
     mItemBoxGrid.ClearListSlots();
-    if (mArg == 0) {
+    if (mCategory == 0) {
         mItemBoxGrid.PushToList(ITEM_KIND_WEAPON);
         mItemBoxGrid.PushToList(ITEM_KIND_HEAD);
         mItemBoxGrid.PushToList(ITEM_KIND_BODY);
@@ -54,7 +54,7 @@ void CMenuGCItem::Init() {
         mItemBoxGrid.PushToList(ITEM_KIND_CRYSTAL);
         mItemBoxGrid.PushToList(ITEM_KIND_COLLECT);
     } else {
-        mItemBoxGrid.PushToList(mArg);
+        mItemBoxGrid.PushToList(mCategory);
     }
     mItemBoxGrid.LoadItemBoxFiles();
 
@@ -126,11 +126,11 @@ void CMenuGCItem::cbRenderBefore(CScn*) {
     mItemBoxGrid.draw(&drawInfo);
 }
 
-CMenuGCItem* CMenuGCItem::create(CProcess* registParent, CScn* scene, u32 arg) {
+CMenuGCItem* CMenuGCItem::create(CProcess* registParent, CScn* scene, u32 category) {
     if (sInstance != nullptr) {
         return nullptr;
     }
-    CMenuGCItem* obj = new (CWorkThreadSystem::getWorkMem()) CMenuGCItem(scene, arg);
+    CMenuGCItem* obj = new (CWorkThreadSystem::getWorkMem()) CMenuGCItem(scene, category);
     sInstance = obj;
     obj->Regist(registParent, false);
     return sInstance;

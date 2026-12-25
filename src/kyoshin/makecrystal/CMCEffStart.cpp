@@ -174,12 +174,12 @@ void CMCEffUpPrm::destroy() {
     }
 }
 
-void CMCEffUpPrm::activateSlots(u32 arg) {
+void CMCEffUpPrm::activateSlots(u32 count) {
     for(u8 i = 0; i < 8; ++i) {
         mSlots[i].mState = CMCEffUpPrmSlot::STATE_IDLE;
         mSlots[i].animTrans->SetFrame(0.0f);
         mSlots[i].layout->Animate(0);
-        if(i < arg) {
+        if(i < count) {
             mSlots[i].mState = CMCEffUpPrmSlot::STATE_PLAYING;
         }
     }
@@ -714,8 +714,8 @@ void CMCEffCylinder::startChange() {
     }
 }
 
-void CMCEffCylinder::setNumber(u8 arg) {
-    setLayoutTextBoxNumber(mLayout, "txt_num", arg);
+void CMCEffCylinder::setNumber(u8 number) {
+    setLayoutTextBoxNumber(mLayout, "txt_num", number);
 }
 
 void CMCEffCylinder::updateIn() {

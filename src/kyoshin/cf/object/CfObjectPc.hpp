@@ -34,7 +34,7 @@ namespace cf {
         virtual void loadRow();  //0x5E4 (CObjectParam slot 0x48: refresh arts data)
         virtual void scanArtsEntries();               //0x5E8
         virtual int learnArtsSlots();                 //0x5EC
-        virtual void applyArtsParam(int param);       //0x5F0
+        virtual void applyArtsParam(int artsId);       //0x5F0
         virtual void refreshActionTable();          //0x5F4
         virtual void resetActionTable();              //0x5F8
         virtual void setupActionTable();              //0x5FC
@@ -53,7 +53,7 @@ namespace cf {
         virtual int levelUp();                     //0x35C
 
         // Non-virtual helpers.
-        void setupFrame(u32 arg);
+        void setupFrame(u32 keepPartIds);
         void applyArtsEntry(u32 destRow, s32 itemId);
         int applyDamageFloor(int flag);
 

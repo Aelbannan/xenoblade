@@ -110,11 +110,11 @@ void CTaskGamePic::cbRenderBefore(CScn*) {
         dgx0.add(rectA.mPos.x, rectA.mPos.y, 0, 0);
         dgx0.add(rectA.mPos.x + rectA.mSize.x, rectA.mPos.y,
                  tex->mTextureHeader.width, 0);
-        s16 vx3 = rectA.mPos.x;
-        dgx0.add(vx3, GamePicRectBottom(&rectA), 0,
+        s16 left = rectA.mPos.x;
+        dgx0.add(left, GamePicRectBottom(&rectA), 0,
                  tex->mTextureHeader.height);
-        s16 vx4 = rectA.mPos.x + rectA.mSize.x;
-        dgx0.add(vx4, GamePicRectBottom(&rectA),
+        s16 right = rectA.mPos.x + rectA.mSize.x;
+        dgx0.add(right, GamePicRectBottom(&rectA),
                  tex->mTextureHeader.width, tex->mTextureHeader.height);
         dgx0.end();
     }

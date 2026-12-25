@@ -28,13 +28,21 @@ public:
     void setNamedFlag(u16 val) { mNamedFlag = val; }
     u16 getGroupSlot() const { return mGroupSlot; }
 
+    // name-guess: bits of mSpawnFlags.
+    enum SpawnFlag {
+        SPAWN_HELD = 0x1, // stands still until it is on the ground
+        SPAWN_APPEARS = 0x2, // CfPopPoint::POP_APPEAR
+        SPAWN_ACT_1 = 0x4,
+        SPAWN_ACT_1_LOOP = 0x8
+    };
+
     //0x0000-0x45C0: CfObjectActor
     u16 mPopSerial;
     u16 mRouteId;
     u16 mFormation;
     u16 mGroupSlot;
     u16 mNamedFlag;
-    u16 mSpawnFlags;
+    u16 mSpawnFlags; // SpawnFlag
     f32 mDamageTimer; // time on a damage floor since the last damage
 
     // A const function: the flags are read again when they are changed afterwards.

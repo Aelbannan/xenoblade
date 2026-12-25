@@ -8783,3 +8783,11 @@ anchors CfObjectActor_PoolAnchor and CfObjectImplMove_PoolFour.
 - No global is declared `extern` in two files any more.
 - Comments about registers, instructions and the order of the code are gone. The diff of this batch holds them; whoever breaks such a place sees it in the land gate.
 - Left: lead bytes of Shift-JIS, constants of algorithms, bits and effect types of unknown meaning, padding.
+
+### Batch 167: cleanup round 35, menus, battle code and copied blocks of the engine
+
+- Flags and states of the actors, moves, cameras, gimmicks and battle results are enumerations now, most local variables called `v1`, `tmp` or `r5` have a name. Bare masks in the battle code went from 1344 to 43, unnamed locals from 553 to 37. All these names are guesses and marked.
+- Blocks copied inside a unit became helpers where every function stays exact (`endBattleStance`, `haltAct`, `getGuardStateBit`, `setupBillLight` and others). In `-O4,p` units every inline function is expanded, so the match says that retail may have had them, not that it did.
+- Three foldings were exact but only with a tuned order of declarations or a reference for its own sake. They were left out: the sphere movers of `CColiMoverState`, `scaleRandomly` of `LODSwing`, the cylinder normal of `CColiObject`.
+- Odd code that retail has too: `!mListFlags & LIST_NO_WAIT` in `CtrlMoveEne::StepMoveList` (the `!` binds first), and `CVision::routeSlotFx` tests the bit of tile 2 for a change of target.
+- Not named, because their use shows no meaning: about 25 camera flags, the arts flag 0x8, the result flag 0x20, the `CfObjectImpl` flags, the status ids 0xEA to 0x10C.

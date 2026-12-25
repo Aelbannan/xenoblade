@@ -179,11 +179,11 @@ void cf::CChainActorList::InsertOrdered(cf::CChainActor* actor) {
         }
         pre = pre->mNext;
     }
-    _reslist_node<cf::CChainActor*>* temp = mChainActorList.allocNode(actor);
-    temp->mNext = pre;
-    temp->mPrev = pre->mPrev;
-    pre->mPrev->mNext = temp;
-    pre->mPrev = temp;
+    _reslist_node<cf::CChainActor*>* node = mChainActorList.allocNode(actor);
+    node->mNext = pre;
+    node->mPrev = pre->mPrev;
+    pre->mPrev->mNext = node;
+    pre->mPrev = node;
 }
 
 
@@ -228,7 +228,7 @@ int cf::CChainActorList::CheckActivatable(cf::CfObjectActor* key) {
     if (key->isStatusActive(cf::BATTLE_STATUS_GUARD_STANCE) != 0) return 0;
     if (key->isStatusActive(cf::BATTLE_STATUS_NO_ARTS) != 0) return 0;
     if (key->isStatusActive(cf::BATTLE_STATUS_PLAY_DEAD) != 0) return 0;
-    if (key->hasActorStatus(0x1f) != 0) return 0;
+    if (key->hasActorStatus(cf::ACTOR_STATE_COMMAND) != 0) return 0;
     if (key->mTarget[0]->getCurrentActionId() == 0x31)
         return 0;
     if (actor->checkArtsUsable(1) == 0) return 0;
@@ -250,7 +250,7 @@ int cf::CChainActorList::CheckActivatable(cf::CfObjectActor* key) {
 int cf::CChainActorList::HasValidTarget() {
     for (reslist<cf::CChainActor*>::iterator it = mChainActorList.begin(); it != mChainActorList.end(); ++it) {
         if ((*it)->mObj->isStatusActive(0x10c) == 0 && (*it)->mObj->isStatusActive(cf::BATTLE_STATUS_PLAY_DEAD) == 0) {
-            if ((*it)->mObj->hasActorStatus(0x801) != 0) return 1;
+            if ((*it)->mObj->hasActorStatus(cf::ACTOR_STATE_ANY_ACTION) != 0) return 1;
         }
     }
     return 0;

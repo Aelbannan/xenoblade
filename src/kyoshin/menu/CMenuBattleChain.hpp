@@ -34,7 +34,7 @@ class CScn;
 // The counter and the type of a running battle chain.
 class CMenuBattleChain : public IUIWindow, public IWorkEvent, public IScnRender {
 public:
-    CMenuBattleChain(CScn* parent, u8 arg);
+    CMenuBattleChain(CScn* parent, u8 chainType);
     virtual ~CMenuBattleChain();
 
     virtual void Init();
@@ -78,7 +78,7 @@ public:
         CHAIN_MENU_TYPE_8 = 8
     };
 
-    void switchChainType(u8 arg);
+    void switchChainType(u8 chainType);
 
     static CMenuBattleChain* create(CProcess* parent, CScn* scene, u8 chainType);
 

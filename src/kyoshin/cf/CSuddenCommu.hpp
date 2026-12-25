@@ -31,7 +31,7 @@ namespace cf{
         };
 
         // name-guess: values of mType, what the encouragement is for: an attack that missed or that the
-        // armour took, a critical hit, an evaded attack, a defeated enemy, all others have object state 0x1C.
+        // armour took, a critical hit, an evaded attack, a defeated enemy, all others are DEFEATED.
         enum Type {
             TYPE_MISS = 0,
             TYPE_CRITICAL = 1,
@@ -48,6 +48,18 @@ namespace cf{
             CUE_PARTNER2 = 3,
             CUE_ANSWER = 4,
             CUE_CLOSING = 5
+        };
+
+        // name-guess: bits of mFlags.
+        enum CommuFlag {
+            COMMU_READY = 0x1, // in battle, nobody is busy and two members are free
+            COMMU_PARTY_STOPPED = 0x2, // the others stand still (markCommuVoices)
+            COMMU_FOLLOW_UP = 0x4, // success with the follow-up move
+            COMMU_INPUT = 0x8, // the button is asked for
+            COMMU_CUE = 0x10, // the cue is shown before that
+            COMMU_BEST = 0x20, // result of the button
+            COMMU_GOOD = 0x40,
+            COMMU_MISSED = 0x80
         };
 
         CSuddenCommu();

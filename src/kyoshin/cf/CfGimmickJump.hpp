@@ -32,6 +32,27 @@ public:
         STATE_RUN_LIFT = 3
     };
 
+    // name-guess: bits of mStateFlags, named after their use.
+    enum StateFlag {
+        FLAG_LAUNCHING = 0x1,
+        FLAG_RIDER1_ON = 0x2,
+        FLAG_RIDER2_ON = 0x4,
+        FLAG_RIDER3_ON = 0x8,
+        FLAG_RIDER1_AT_TOP = 0x10,
+        FLAG_RIDER2_AT_TOP = 0x20,
+        FLAG_RIDER3_AT_TOP = 0x40,
+        FLAG_RIDER1_LANDS = 0x80, // is pulled to the landing point
+        FLAG_RIDER2_LANDS = 0x100,
+        FLAG_RIDER3_LANDS = 0x200,
+        FLAG_LANDS_ALL = 0x380,
+        FLAG_SHOW_MARKER = 0x400,
+        FLAG_MESSAGE = 0x800,
+        FLAG_HAS_LANDING = 0x1000,
+        FLAG_STOOD_LONG_ENOUGH = 0x2000 // mRiseWait has passed
+    };
+
+    enum { RECT_NO_TRIGGER = 8 }; // name-guess: bit of mRectype, launches without the trigger test
+
     // Motion states (dispatched through sStateFuncs by mState).
     void tryFire();
     void startLift();
@@ -44,7 +65,7 @@ public:
     /* 0x84 */ u16 mEventFlag;     // gimID column: event flag that arms the pad
     /* 0x86 */ u16 mJumpSe;        // jpSE: lift sound id
     /* 0x88 */ u8 mJumpEffect;     // jpEF: work object spawned at launch
-    /* 0x89 */ u8 mEffectAttr;     // EFATR: 0x10 = place the work object on the pad
+    /* 0x89 */ u8 mEffectAttr;     // EFATR: EffectAttr
     /* 0x8A */ u16 mJumpS;         // jumpS: extra frames waited before the rise
     /* 0x8C */ u16 mWait;          // wait: seconds of charge before launch
     /* 0x90 */ f32 mRiseWait;      // rkWait seconds, in frames

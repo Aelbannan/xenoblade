@@ -11,7 +11,7 @@ class CEventFile;
 // The loading screen.
 class CLoad : public IWorkEvent {
 public:
-    CLoad(u8 arg);
+    CLoad(u8 layoutNo);
     virtual ~CLoad();
     virtual bool OnFileEvent(CEventFile* pEventFile);
 

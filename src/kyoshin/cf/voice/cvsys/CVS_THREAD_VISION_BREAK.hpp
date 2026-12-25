@@ -12,10 +12,10 @@ namespace cf {
 // step.
 class CVS_THREAD_VISION_BREAK : public CVS_THREAD {
 public:
-    CVS_THREAD_VISION_BREAK(cf::CfObjectActor* handle, int param)
-        : mOwnerActor(handle), mPhase(param) {}
+    CVS_THREAD_VISION_BREAK(cf::CfObjectActor* handle, int phase)
+        : mOwnerActor(handle), mPhase(phase) {}
 
-    static CVS_THREAD_VISION_BREAK* create(cf::CfObjectActor* handle, int param);
+    static CVS_THREAD_VISION_BREAK* create(cf::CfObjectActor* handle, int phase);
 
     virtual void DetachThreadVoice(cf::CfObjectMove* voice);
     virtual int GetPriority();

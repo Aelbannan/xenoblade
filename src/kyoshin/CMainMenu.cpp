@@ -387,7 +387,7 @@ void CMainMenu::updateSubCursorPos() {
     mSubCur.setRootPaneTranslate(&vec);
 }
 
-static void showSubBasePanes(CMainMenu* menu, bool b2, bool b3, bool b5, bool b6, bool b7);
+static void showSubBasePanes(CMainMenu* menu, bool showBase2, bool showBase3, bool showBase5, bool showBase6, bool showBase7);
 
 void CMainMenu::handleInput() {
     if (isInputBlocked() != 0) {
@@ -428,13 +428,13 @@ void CMainMenu::handleInput() {
         up = (t >> 1) & 1;
         bPressed = (p >> 26) & 1;
     } else {
-        u32 t2 = pad->mTurboPressButtonFlags;
-        u32 p2 = pad->mPressedButtonFlags;
-        aPressed = (p2 >> 4) & 1;
-        down = t2 & PAD_INPUT_FLAG_LEFT;
-        confirm = (p2 & (PAD_INPUT_FLAG_CORE_B | PAD_INPUT_FLAG_MINUS)) != 0;
-        up = (t2 >> 1) & 1;
-        bPressed = (p2 >> 12) & 1;
+        u32 turboPressed = pad->mTurboPressButtonFlags;
+        u32 pressed = pad->mPressedButtonFlags;
+        aPressed = (pressed >> 4) & 1;
+        down = turboPressed & PAD_INPUT_FLAG_LEFT;
+        confirm = (pressed & (PAD_INPUT_FLAG_CORE_B | PAD_INPUT_FLAG_MINUS)) != 0;
+        up = (turboPressed >> 1) & 1;
+        bPressed = (pressed >> 12) & 1;
     }
 
     if (down != 0) {
@@ -585,21 +585,21 @@ void CMainMenu::stepSubIn() {
     mState = MAIN_MENU_STATE_SUB_SELECT;
 }
 
-static inline void showSubBasePanes(CMainMenu* menu, bool b2, bool b3, bool b5, bool b6, bool b7) {
-    menu->mpLayout->GetRootPane()->FindPaneByName("pic_base02_01", true)->SetVisible(b2);
-    menu->mpLayout->GetRootPane()->FindPaneByName("pic_base02_02", true)->SetVisible(b2);
-    menu->mpLayout->GetRootPane()->FindPaneByName("pic_base02_03", true)->SetVisible(b2);
-    menu->mpLayout->GetRootPane()->FindPaneByName("pic_base03_01", true)->SetVisible(b3);
-    menu->mpLayout->GetRootPane()->FindPaneByName("pic_base03_02", true)->SetVisible(b3);
-    menu->mpLayout->GetRootPane()->FindPaneByName("pic_base05_01", true)->SetVisible(b5);
-    menu->mpLayout->GetRootPane()->FindPaneByName("pic_base05_02", true)->SetVisible(b5);
-    menu->mpLayout->GetRootPane()->FindPaneByName("pic_base05_03", true)->SetVisible(b5);
-    menu->mpLayout->GetRootPane()->FindPaneByName("pic_base05_04", true)->SetVisible(b5);
-    menu->mpLayout->GetRootPane()->FindPaneByName("pic_base06_01", true)->SetVisible(b6);
-    menu->mpLayout->GetRootPane()->FindPaneByName("pic_base06_02", true)->SetVisible(b6);
-    menu->mpLayout->GetRootPane()->FindPaneByName("pic_base07_01", true)->SetVisible(b7);
-    menu->mpLayout->GetRootPane()->FindPaneByName("pic_base07_02", true)->SetVisible(b7);
-    menu->mpLayout->GetRootPane()->FindPaneByName("pic_base07_03", true)->SetVisible(b7);
+static inline void showSubBasePanes(CMainMenu* menu, bool showBase2, bool showBase3, bool showBase5, bool showBase6, bool showBase7) {
+    menu->mpLayout->GetRootPane()->FindPaneByName("pic_base02_01", true)->SetVisible(showBase2);
+    menu->mpLayout->GetRootPane()->FindPaneByName("pic_base02_02", true)->SetVisible(showBase2);
+    menu->mpLayout->GetRootPane()->FindPaneByName("pic_base02_03", true)->SetVisible(showBase2);
+    menu->mpLayout->GetRootPane()->FindPaneByName("pic_base03_01", true)->SetVisible(showBase3);
+    menu->mpLayout->GetRootPane()->FindPaneByName("pic_base03_02", true)->SetVisible(showBase3);
+    menu->mpLayout->GetRootPane()->FindPaneByName("pic_base05_01", true)->SetVisible(showBase5);
+    menu->mpLayout->GetRootPane()->FindPaneByName("pic_base05_02", true)->SetVisible(showBase5);
+    menu->mpLayout->GetRootPane()->FindPaneByName("pic_base05_03", true)->SetVisible(showBase5);
+    menu->mpLayout->GetRootPane()->FindPaneByName("pic_base05_04", true)->SetVisible(showBase5);
+    menu->mpLayout->GetRootPane()->FindPaneByName("pic_base06_01", true)->SetVisible(showBase6);
+    menu->mpLayout->GetRootPane()->FindPaneByName("pic_base06_02", true)->SetVisible(showBase6);
+    menu->mpLayout->GetRootPane()->FindPaneByName("pic_base07_01", true)->SetVisible(showBase7);
+    menu->mpLayout->GetRootPane()->FindPaneByName("pic_base07_02", true)->SetVisible(showBase7);
+    menu->mpLayout->GetRootPane()->FindPaneByName("pic_base07_03", true)->SetVisible(showBase7);
 }
 
 void CMainMenu::handleSubInput() {
@@ -645,14 +645,14 @@ void CMainMenu::handleSubInput() {
         up = (t >> 1) & 1;
         bPressed = (p >> 26) & 1;
     } else {
-        u32 t2 = pad->mTurboPressButtonFlags;
-        u32 p2 = pad->mPressedButtonFlags;
-        u32 c = p2 & (PAD_INPUT_FLAG_CORE_B | PAD_INPUT_FLAG_MINUS);
-        aPressed = (p2 >> 4) & 1;
-        down = t2 & PAD_INPUT_FLAG_LEFT;
+        u32 turboPressed = pad->mTurboPressButtonFlags;
+        u32 pressed = pad->mPressedButtonFlags;
+        u32 c = pressed & (PAD_INPUT_FLAG_CORE_B | PAD_INPUT_FLAG_MINUS);
+        aPressed = (pressed >> 4) & 1;
+        down = turboPressed & PAD_INPUT_FLAG_LEFT;
         confirm = c != 0;
-        up = (t2 >> 1) & 1;
-        bPressed = (p2 >> 12) & 1;
+        up = (turboPressed >> 1) & 1;
+        bPressed = (pressed >> 12) & 1;
     }
 
     if (down != 0) {

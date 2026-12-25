@@ -229,6 +229,7 @@ private:
     void nextItem();
     bool probeSquare(f32 x, f32 z, f32 size);
     void useBestSlot();
+    void finishSlot();
     void setProbeColor(const MPFDrawCol* color);
     void setProbeColor(const ml::CVec3& color);
 

@@ -6,6 +6,19 @@
 // system asks it. The names of the functions are guesses by use, vfuncXX gives the vtable offset.
 class CActInput {
 public:
+    // name-guess: bits of mInputFlags.
+    enum InputFlag {
+        INPUT_JUMP = 0x1,
+        INPUT_ACTION = 0x2, // start mActionNo
+        INPUT_BATTLE_START = 0x4,
+        INPUT_BATTLE_END = 0x8,
+        INPUT_STICK = 0x200, // the stick is moved
+        INPUT_RIGHT = 0x400, // moves to the right of the facing
+        INPUT_LEFT = 0x800,
+        INPUT_BACK = 0x1000,
+        INPUT_FORWARD = 0x2000
+    };
+
     CActInput()
         : mInputFlags(0), mStickAngle(0.0f), mMoveAngle(0.0f), mFaceAngle(0.0f), mMoveRate(0.0f),
           mActionNo(0), mDamageVariant(2), mActBranch(-1) {}
@@ -37,9 +50,7 @@ public:
     f32 getMoveAngle() const { return mMoveAngle; } // name-guess
 
     // name-guess: the members are named by use.
-    // 1 jump, 2 start mActionNo, 4 battle starts, 8 battle ends, 0x200 stick is moved,
-    // moving 0x400 to the right of the facing, 0x800 to the left, 0x1000 back, 0x2000 forward
-    ml::CFlags<u32> mInputFlags; // 0x04 cleared by every updateInput
+    ml::CFlags<u32> mInputFlags; // 0x04 InputFlag, cleared by every updateInput
     f32 mStickAngle;  // 0x08 direction of the stick, relative to the camera
     f32 mMoveAngle;   // 0x0C direction to move in
     f32 mFaceAngle;   // 0x10 direction to face

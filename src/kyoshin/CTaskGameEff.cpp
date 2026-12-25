@@ -52,9 +52,9 @@ void CTaskGameEff::Term() {
     spGameEffTask = nullptr;
 }
 
-// The clock of the effects stands still while bit 0x2 is set.
+// The clock of the effects stands still while FLAG_STOPPED is set.
 void CTaskGameEff::Move() {
-    if (mFlags & 0x2) {
+    if (mFlags & FLAG_STOPPED) {
         gEffectSystem.driveRandom(0.0f);
     } else {
         gEffectSystem.driveRandom(mSpeed);
@@ -69,9 +69,9 @@ void CTaskGameEff::setEnabled(u32 enable) {
     gEffectSystem.driveRandom(time);
     gTask = spGameEffTask;
     if (enable != 0) {
-        gTask->mFlags |= 0x2;
+        gTask->mFlags |= FLAG_STOPPED;
     } else {
-        gTask->mFlags &= ~0x2;
+        gTask->mFlags &= ~FLAG_STOPPED;
     }
 }
 

@@ -31,13 +31,13 @@ struct CfGimmickObjectStep {
     /* 0x00 */ u16 mPcWait;      // pcwait: frames the player is held (steps 2 to 4)
     /* 0x02 */ u16 mCamId;       // camID: camera event
     /* 0x04 */ u8 mAct;          // ACT: action of the map object
-    /* 0x05 */ u8 mLodType;      // LODtype: 1 play, 2 play backwards, 4 jump to an end, 8 not looped, 0x40 changes the weather area
+    /* 0x05 */ u8 mLodType;      // LODtype: CfGimmick::LodAttr
     /* 0x06 */ u8 mLodSub;       // LODsub
     /* 0x07 */ u8 mEffect;       // EF
-    /* 0x08 */ u16 mEffectAttr;  // EFATR: 0x4 release, 0x10 place at the gimmick, 0x20 stays, 0x40 fade out
+    /* 0x08 */ u16 mEffectAttr;  // EFATR: CfGimmick::EffectAttr
     /* 0x0A */ u16 mSe;          // SE
     /* 0x0C */ u16 mLodStop;     // LODSTOP
-    /* 0x0E */ u8 mSeAttr;       // SEATR: 0x1 not positioned, 0x2 loops, 0x1C stop, 0x20 / 0x40 audible from 240 / 120
+    /* 0x0E */ u8 mSeAttr;       // SEATR: CfGimmickObject::SeAttr
     /* 0x0F */ u8 gap_0F;
 };
 
@@ -58,7 +58,7 @@ public:
     virtual void scriptFinish();                      // +0x1C
     virtual void updateColliderMatrix();  // +0x20 rebuild both colliders
 
-    // Functions by mStep: sWaitFuncs until the step may run (state flag 0x400 clear), then sRunFuncs.
+    // Functions by mStep: sWaitFuncs until the step may run (FLAG_STEP_READY clear), then sRunFuncs.
     // All names of this block are name-guesses.
     static CfGimmickObjectPMF sWaitFuncs[6];
     static CfGimmickObjectPMF sRunFuncs[6];
@@ -73,6 +73,87 @@ public:
         STEP_NEXT = 5,
         STEP_FINISHED = 6
     };
+
+    // Bits of mStateFlags.
+    enum StateFlag {
+        FLAG_PC_HELD = 0x1,
+        FLAG_FADE_IN = 0x2,
+        FLAG_FADE_OUT = 0x4,
+        FLAG_LOD_SCROLLS = 0x8,
+        FLAG_LOD_PLAYS = 0x10,
+        FLAG_STEP3_WAITS = 0x20,
+        FLAG_TIMER_ALL = 0x3F, // the timers of updateTimers
+        FLAG_NEXT_WAITS = 0x40,
+        FLAG_STEP4_WAITS = 0x80,
+        FLAG_WEATHER = 0x100,
+        FLAG_FORBIDS_SAVE = 0x200,
+        FLAG_STEP_READY = 0x400, // the step may run
+        FLAG_HAS_STEP3_ENEMIES = 0x800,
+        FLAG_HAS_STEP5_ENEMIES = 0x1000,
+        FLAG_ENEMIES_SPAWNED = 0x2000,
+        FLAG_TOUCH_SE_WAITS = 0x4000,
+        FLAG_SCRIPT_ONLY = 0x8000,
+        FLAG_SCRIPT_STARTED = 0x10000,
+        FLAG_MESSAGE = 0x20000, // a message of this gimmick is on screen
+        FLAG_SHOW_MARKER = 0x40000, // this frame
+        FLAG_MARKER_ON = 0x80000,
+        FLAG_SE_WAITING = 0x100000, // mPendingSe starts as soon as sounds are allowed
+        FLAG_SE_LOOPS = 0x200000,
+        FLAG_ENV_SE_WAITING = 0x400000,
+        FLAG_SE_MUTED = 0x800000, // the screen is faded out
+        FLAG_SCRIPT_ACT = 0x1000000, // action 0x24 in place of the one from the table
+        FLAG_ENEMIES_CALLED = 0x2000000,
+        FLAG_ENEMY_MISSING = 0x4000000, // one left the field without dying
+        FLAG_STEP_BACK = 0x8000000, // the enemies went missing, the step before runs again
+        FLAG_FORCE_LOD_WAIT = 0x10000000,
+        FLAG_REWIND_WANTED = 0x20000000,
+        FLAG_REWIND = 0x40000000, // the LOD models go back to the first frame when the animation ends
+        FLAG_ENEMIES_BEATEN = 0x80000000
+    };
+
+    // Bits of mVisible.
+    enum VisibleFlag {
+        VISIBLE_HIDDEN = 0x2,
+        VISIBLE_NO_MARKER = 0x4,
+        VISIBLE_MARKER_OFF_AFTER_USE = 0x8,
+        VISIBLE_MARKER_AFTER_STEP1 = 0x10,
+        VISIBLE_HIDE_PARTY = 0x20, // during the camera event
+        VISIBLE_SKIP_IN_EVENT = 0x40,
+        VISIBLE_RESTART_AT_STEP3 = 0x80
+    };
+
+    // Bits of the bdat column "SEATR".
+    enum SeAttr {
+        SE_NOT_POSITIONED = 0x1,
+        SE_LOOP = 0x2,
+        SE_STOP_10 = 0x4, // fades out over 10 frames
+        SE_STOP_30 = 0x8,
+        SE_STOP_60 = 0x10,
+        SE_STOP_ALL = 0x1C,
+        SE_RANGE_240 = 0x20,
+        SE_RANGE_120 = 0x40
+    };
+
+    // Bits of mCt until the constructor has read them.
+    enum CtFlag {
+        CT_SCRIPT_ACT = 0x40,
+        CT_SCRIPT = 0x80 // only a script starts it
+    };
+
+    // name-guess: s3cleartype and s4cleartype, how the object comes or goes (frames of the fade).
+    enum ClearType {
+        CLEAR_FADE_IN_30 = 1,
+        CLEAR_FADE_IN_60 = 2,
+        CLEAR_FADE_IN_90 = 3,
+        CLEAR_FADE_OUT_30 = 4,
+        CLEAR_FADE_OUT_60 = 5,
+        CLEAR_FADE_OUT_90 = 6,
+        CLEAR_SHOW = 7,
+        CLEAR_HIDE = 8,
+        CLEAR_FADE_IN_30_B = 9
+    };
+
+    enum { LOCK_PC_ABSENT = 0x8000 }; // bit of mStep2LockPc
 
     int waitStep1();
     int waitStep2();
@@ -91,7 +172,7 @@ public:
     int updateTimers();
     void updateMarkerAndSound();
     void setMapVisible(int mode);
-    void applyClearType(u8 arg);
+    void applyClearType(u8 clearType);
     void applyStepResults(int first, int end);
     void applyStepLod(u8 lod, const CfGimmickObjectStep* step);
     int waitTouchSe();
@@ -104,8 +185,8 @@ public:
     void respawnStep3Enemies();
 
     bool isFlag(u32 mask) const { return (mStateFlags & mask) != 0; }
-    // Linked peer (mPeer) is absent or not fading in (flag 0x2).
-    bool isPeerIdle() const { if (mPeer != 0 && mPeer->isFlag(0x2)) return false; return true; }
+    // Linked peer (mPeer) is absent or not fading in.
+    bool isPeerIdle() const { if (mPeer != 0 && mPeer->isFlag(FLAG_FADE_IN)) return false; return true; }
     void setFlag(u32 mask) { mStateFlags |= mask; }
     void clrFlag(u32 mask) { mStateFlags &= ~mask; }
 
@@ -120,18 +201,18 @@ public:
     /* 0x144 */ u16 mStep3EneIds[3];   // s3gimENID1..3: enemy groups that appear in step 4
     /* 0x14A */ u16 mStep5EneIds[3];   // s5gimENID1..3: enemy groups to beat after step 5
     /* 0x150 */ u16 mNextWait;         // nextwait: frames before step 5
-    /* 0x152 */ u16 mStep2LockPc;      // s2lockPC: bit per character; with 0x8000 they must be absent, else present
+    /* 0x152 */ u16 mStep2LockPc;      // s2lockPC: bit per character; with LOCK_PC_ABSENT they must be absent, else present
     /* 0x154 */ u16 mNextQuestId;      // nextqFLG (not used)
     /* 0x156 */ u16 mStep2MsgId;       // s2MSGID
     /* 0x158 */ u16 mTouchSe;          // s3touchSE
     /* 0x15A */ u16 mStep3Wait;        // s3wait
     /* 0x15C */ u16 mStep4Wait;        // s4wait
-    /* 0x15E */ u8 mCt;                // ct: 1 starts over after the last step, 3 stays finished in the save data
+    /* 0x15E */ u8 mCt;                // ct: 1 starts over after the last step, 3 stays finished in the save data; CtFlag
     /* 0x15F */ u8 mPopStartHour;      // popSTIME
     /* 0x160 */ u8 mPopEndHour;        // popETIME
-    /* 0x161 */ u8 mVisible;           // visible (bits)
-    /* 0x162 */ u8 mStep3ClearType;    // s3cleartype, see applyClearType
-    /* 0x163 */ u8 mStep4ClearType;    // s4cleartype
+    /* 0x161 */ u8 mVisible;           // visible: VisibleFlag
+    /* 0x162 */ u8 mStep3ClearType;    // s3cleartype, ClearType
+    /* 0x163 */ u8 mStep4ClearType;    // s4cleartype, ClearType
     /* 0x164 */ u8 mStep3EneSkip;      // s3gimENskip: 1 wait until the enemies are beaten, 2 until the conditions end
     /* 0x165 */ u8 mNextQuestState;    // nextqstFLG (not used)
     /* 0x166 */ u8 gap_166[0x168 - 0x166];

@@ -320,11 +320,11 @@ void CModelDispMakeCrystal::Start() {
 }
 
 void CModelDispMakeCrystal::TickFadeOut() {
-    f32 v4 = (mFadeDelay += 1.0f);
-    if (v4 >= 5.0f) {
-        f32 v0 = mAlpha - 0.2f;
-        mAlpha = v0;
-        if (v0 < 0.0f) {
+    f32 delay = (mFadeDelay += 1.0f);
+    if (delay >= 5.0f) {
+        f32 alpha = mAlpha - 0.2f;
+        mAlpha = alpha;
+        if (alpha < 0.0f) {
             mAlpha = 0.0f;
             mState = MC_STATE_RUN;
             mIdle = 1;
@@ -409,13 +409,13 @@ void CModelDispMakeCrystal::StepDrawColor() {
     sCrystalProbState.draw();
     if (mFireSchedule) {
         switch (sCrystalProbState.mColor) {
-        case 0:
+        case CMCCrystalProb::COLOR_ONE:
             if ((int)mFireSchedule->mChannel != 1) mFireSchedule->mChannel = 1;
             break;
-        case 1:
+        case CMCCrystalProb::COLOR_ALL:
             if ((int)mFireSchedule->mChannel != 3) mFireSchedule->mChannel = 3;
             break;
-        case 2:
+        case CMCCrystalProb::COLOR_GAUGE:
             if ((int)mFireSchedule->mChannel != 2) mFireSchedule->mChannel = 2;
             break;
         }
@@ -1508,21 +1508,21 @@ void CModelDispMakeCrystal::ResetSlotList(u8 keepRows) {
     for (u8 i = 0; i < 8; i++) {
         int idx = (int)i + (s8)mPage;
         if (idx >= count) return;
-        u16 v4 = entries->mSlots[(u16)idx].m2;
-        u8 v8 = entries->mSlots[(u16)idx].m6;
-        u16 v2 = entries->mSlots[(u16)idx].m0;
-        mCrystalList.crystalListSetSlot(i, v2, v4);
+        u16 value = entries->mSlots[(u16)idx].m2;
+        u8 heat = entries->mSlots[(u16)idx].m6;
+        u16 skillId = entries->mSlots[(u16)idx].m0;
+        mCrystalList.crystalListSetSlot(i, skillId, value);
         if (keepRows == 0) {
-            mCrystalList.crystalListUpdateSlot(i, v4, v8);
+            mCrystalList.crystalListUpdateSlot(i, value, heat);
         }
-        switch (v8) {
+        switch (heat) {
         case 0:
-            if (v4 >= 0xc8) {
+            if (value >= 0xc8) {
                 entries->mSlots[(u16)((int)i + (s8)mPage)].m6 = 1;
             }
             break;
         case 1:
-            if (v4 >= 0x12c) {
+            if (value >= 0x12c) {
                 entries->mSlots[(u16)((int)i + (s8)mPage)].m6 = 2;
             }
             break;
@@ -1624,10 +1624,10 @@ void CModelDispMakeCrystal::AdvanceSlotEntries()
     mEffUpPrm.activateSlots(slot);
 }
 
-// Raises the powers after a draw: colour 0 one crystal, colour 1 all of them, colour 2 the gauge.
+// Raises the powers after a draw: of one crystal, of all of them, or the gauge.
 void CModelDispMakeCrystal::PlaceCrystals() {
     switch (sCrystalProbState.mColor) {
-    case 0: {
+    case CMCCrystalProb::COLOR_ONE: {
         // One crystal gains 3 to 10; character 2 adds 1 to 5, character 4 gives the streak and one instead.
         CMCCrystalParamTable* entries = mEntries;
         s8 slot = ml::MTRand::getInstance()->rand(entries->mCount);
@@ -1647,7 +1647,7 @@ void CModelDispMakeCrystal::PlaceCrystals() {
         playUISound(0x8d);
         break;
     }
-    case 1: {
+    case CMCCrystalProb::COLOR_ALL: {
         // All crystals gain 1 to 5; character 7 adds 1 to 5, character 4 gives the streak and one instead.
         CMCCrystalParamTable* entries = mEntries;
         u8 count = entries->mCount;
@@ -1670,7 +1670,7 @@ void CModelDispMakeCrystal::PlaceCrystals() {
         playUISound(0x8c);
         break;
     }
-    case 2: {
+    case CMCCrystalProb::COLOR_GAUGE: {
         // The gauge rises, further with character 5.
         int c = getPartyPcId(mSlots[0].mPartyIndex);
         if (c == 5) {

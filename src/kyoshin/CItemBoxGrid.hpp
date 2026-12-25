@@ -99,9 +99,9 @@ struct CItemBoxGridEntry {
 
     // Goes through three copies, as the original does in every sort.
     static void Swap(CItemBoxGridEntry& a, CItemBoxGridEntry& b) {
-        CItemBoxGridEntry tmp(a);
+        CItemBoxGridEntry saved(a);
         a = CItemBoxGridEntry(b);
-        b = CItemBoxGridEntry(tmp);
+        b = CItemBoxGridEntry(saved);
     }
 };
 

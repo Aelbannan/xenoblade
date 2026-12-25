@@ -91,14 +91,14 @@ namespace cf {
         virtual void snapRotY(float value);                  //0xC8
         virtual void setRotYDeg(float deg);                  //0xD0
         virtual void snapRotYDeg(float deg);                  //0xD4
-        virtual int loadModel(u32 arg);                   //0xE4
-        virtual int loadMotion(u32 arg);                   //0xE8
+        virtual int loadModel(u32 id);                   //0xE4
+        virtual int loadMotion(u32 motionId);                   //0xE8
         virtual int equipWeapon0(u32 id, const char* tag);          //0xEC
         virtual int equipWeapon0(u32 id, u32 nameIdx);         //0xF0
         virtual int equipWeapon1(u32 id, const char* tag);          //0xF8
         virtual int equipWeapon1(u32 id, u32 nameIdx);         //0xFC
         virtual void setWeaponMount(const char* name, u32 index);      //0x104
-        virtual void setController(CActInput* arg);              //0x108
+        virtual void setController(CActInput* controller);              //0x108
         virtual void createController(int kind);               //0x10C
         virtual CActInput* getController() {                     //0x110
             if (mTarget[0] != NULL) return mTarget[0]->mInput;
@@ -134,10 +134,10 @@ namespace cf {
         // New CfObjectMove virtuals (0x1C8..0x220).
         virtual void releaseEffectRes();  //0x1C8
         virtual void releaseWeaponMotion();  //0x1CC
-        virtual void releaseWeapon(int arg);  //0x1D0
+        virtual void releaseWeapon(int index);  //0x1D0
         virtual void setWalkSpeed(float value);  //0x1D4
         virtual f32* getWalkSpeed();  //0x1D8 (&mWalkSpeed)
-        virtual void setActBranch(u32 arg);  //0x1DC
+        virtual void setActBranch(u32 id);  //0x1DC
         // The order of these functions is that of the vtable.
         virtual const char* getObjectName();
         virtual void movePoints(u32 begin, u32 end, int count, const ml::CVec3* points, float angle);  //0x1E0
@@ -147,14 +147,14 @@ namespace cf {
         virtual void setWalkRadius(float value); //0x1EC
         virtual void setWalkIdleTime(int value); //0x1F0
         virtual void initWalk(const ml::CVec3* vec); //0x1F4
-        virtual void loopMotion(int arg); //0x1F8
+        virtual void loopMotion(int motionId); //0x1F8
         virtual void corpMotion(int a, int b, int c); //0x1FC
         virtual int isActor() { return 0; } //0x200 (tested != 0 in syncReloadObjectNameScale)
         virtual void startEffect(int a, CfObjectModel* b, int c, u16 d, u8 e); //0x204
-        virtual void killEffect(u32 arg); //0x208
+        virtual void killEffect(u32 slot); //0x208
         virtual void stopEffect(u32 flag); //0x20C
         virtual int hasEffect(u32 flag); //0x210
-        virtual void setEffectsVisible(u32 arg); //0x214
+        virtual void setEffectsVisible(u32 visible); //0x214
         virtual void clearStatusEffects(); //0x218
         virtual void killAllEffects(); //0x21C
         virtual CfObjectEff* createEffect(u32 id); //0x220 (loader result; 0 when mEffectResEntry/mEffectResToken NULL)
@@ -162,7 +162,7 @@ namespace cf {
         void disappear();
         void stopFade();
         void setLoadDelay(float seconds);
-        void updateCameraAlpha(u32 arg);
+        void updateCameraAlpha(u32 blocksView);
         void setupWeaponActs();
         ml::CVec3* getMoveDelta();
         // Play an act. noBlend: start at once; tag: kept in mActTag.
@@ -170,7 +170,7 @@ namespace cf {
         // name-guess: no animation, or its state bit 0x8000 is clear.
         int isAnimFlag8000Clear() const {
             int clear = 1;
-            if (mTarget[0] != 0 && (mTarget[0]->mMoveFlags & 0x8000) != 0) clear = 0;
+            if (mTarget[0] != 0 && (mTarget[0]->mMoveFlags & cf::CActParamAnimGame::MOVE_ON_GROUND) != 0) clear = 0;
             return clear;
         }
         // name-guess: radius of the collision volume.

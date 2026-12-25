@@ -976,8 +976,8 @@ int cf::CfGameManager::isEventStarted() {
 int ResInfoEntry::isLoaded() {
     return mInfo->isLoaded(this);
 }
-void* ResInfoEntry::getResourceBase(int arg) {
-    return mInfo->getResourceBase(this, arg);
+void* ResInfoEntry::getResourceBase(int pcNo) {
+    return mInfo->getResourceBase(this, pcNo);
 }
 
 u32 getTagKind(u32 packed) { return (packed >> 27) & 0x1F; }
@@ -1287,7 +1287,7 @@ int cf::CfRes::dispatchLoad(u32 packed, int flag, int kind) {
                                                 buf = mtl::MemManager::allocate_head(handle, rounded, 0x20);
                                             }
                                             if (buf != NULL) {
-                                                entry->orFlags(0x1000);
+                                                entry->orFlags(ResInfoEntry::RES_HEAP_BUFFER);
                                                 break;
                                             }
                                         }
@@ -1301,9 +1301,9 @@ int cf::CfRes::dispatchLoad(u32 packed, int flag, int kind) {
                             }
                             if (buf != NULL) {
                                 if (e24bit != 0) {
-                                    entry->orFlags(0x400);
+                                    entry->orFlags(ResInfoEntry::RES_EVENT_PRELOADED);
                                 } else {
-                                    entry->orFlags(0x200);
+                                    entry->orFlags(ResInfoEntry::RES_PRELOADED);
                                 }
                                 entry->mEventId = CfRes_getPreloadedEvent();
                             }
@@ -1339,7 +1339,7 @@ int cf::CfRes::dispatchLoad(u32 packed, int flag, int kind) {
                 // Loaded already.
                 if (flag != 0) {
                     entry->mEventId = CfRes_getPreloadedEvent();
-                } else if (entry->getInfoFlags() == 4 && !entry->checkMask(0x800)) {
+                } else if (entry->getInfoFlags() == 4 && !entry->checkMask(ResInfoEntry::RES_SOUND_BOUND)) {
                     entry->isLoaded();
                 }
                 result = 1;
@@ -1504,15 +1504,15 @@ int cf::CfRes::resolveTableToken(int index, int packed, int type, int priority) 
 // Read the preload archive of a map and link it into the record of the
 // resource table.
 int cf::CfRes::loadMap(int mapId, int areaId, int priority) {
-    ResInfoEntry* p2;
+    ResInfoEntry* preloadEntry;
     int v = loadPreloadMap(mapId, areaId, priority);
-    ResInfoEntry* p1 = mTable.getMapEntry();
-    p2 = mTable.getPreloadMapEntry();
-    if (v != 0 && p2->getSize() != 0) {
-        u32 size = p2->getSize();
-        void* vc = p1->getResourceBase(0);
-        p1->startRead(v, 0, vc, size);
-        p1->setCopying();
+    ResInfoEntry* mapEntry = mTable.getMapEntry();
+    preloadEntry = mTable.getPreloadMapEntry();
+    if (v != 0 && preloadEntry->getSize() != 0) {
+        u32 size = preloadEntry->getSize();
+        void* buffer = mapEntry->getResourceBase(0);
+        mapEntry->startRead(v, 0, buffer, size);
+        mapEntry->setCopying();
     }
     return v;
 }

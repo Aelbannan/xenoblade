@@ -683,7 +683,7 @@ void cf::CTaskREvent::Move() {
     u32 battleFade = 0;
     if ((gmGameFlags & GAME_FLAG_VISION_EVENT) != 0) {
         cf::CVisionSub* vision = cf::CBattleManager::getInstance()->getActiveVision();
-        if (vision != 0 && (vision->mFlags & 0x00020000) != 0) {
+        if (vision != 0 && (vision->mFlags & cf::CVisionSub::VISION_FATAL) != 0) {
             for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::getPcList()->begin();
                  it != cf::CfGameManager::getPcList()->end(); it++) {
                 cf::CfObjectPc* pc = getCfObjectPc(*it);
@@ -704,9 +704,9 @@ void cf::CTaskREvent::Move() {
                  it != cf::CfGameManager::getEnemyList()->end(); it++) {
                 cf::CfObjectEne* ene = getObjectEne(*it);
                 if (ene != 0) {
-                    u32 o0, o1, o2, o3;
-                    unpackToken(ene->mResToken, &o0, &o1, &o2, &o3);
-                    if (!(o1 == 1 && o2 == 0x3b)) {
+                    u32 type, param1, param2, param3;
+                    unpackToken(ene->mResToken, &type, &param1, &param2, &param3);
+                    if (!(param1 == 1 && param2 == 0x3b)) {
                         ene->setTransparency(0.99f);
                     }
                 }
@@ -720,9 +720,9 @@ void cf::CTaskREvent::Move() {
                  it != cf::CfGameManager::getEnemyList()->end(); it++) {
                 cf::CfObjectEne* ene = getObjectEne(*it);
                 if (ene != 0) {
-                    u32 o0, o1, o2, o3;
-                    unpackToken(ene->mResToken, &o0, &o1, &o2, &o3);
-                    if (!(o1 == 1 && o2 == 0x3b)) {
+                    u32 type, param1, param2, param3;
+                    unpackToken(ene->mResToken, &type, &param1, &param2, &param3);
+                    if (!(param1 == 1 && param2 == 0x3b)) {
                         ene->setTransparency(0.0f);
                     }
                 }
@@ -842,7 +842,7 @@ void cf::CTaskREvent::syncBusyDimming(int force) {
             updateBusyDimming(1);
         }
     } else {
-        if (flag != 0 || (mEventFlags & 0x40) != 0) {
+        if (flag != 0 || (mEventFlags & FLAG_AUTO_SLEEP) != 0) {
             updateBusyDimming(1);
         }
     }

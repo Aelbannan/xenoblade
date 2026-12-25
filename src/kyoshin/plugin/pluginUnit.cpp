@@ -153,12 +153,12 @@ int setPcBtlState(VMThread* pThread) {
 
 // Script command: end a status (argument 3) of the player character `id` (argument 2).
 int clearPcBtlState(VMThread* pThread) {
-    int id1 = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
-    int id2 = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
-    cf::CfObjectActor* actor = findPcByDataId(id1);
+    int pcId = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
+    int statusId = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
+    cf::CfObjectActor* actor = findPcByDataId(pcId);
     if (actor != nullptr) {
         cf::CBattleManager* bm = cf::CBattleManager::getInstance();
-        bm->clearActorStatus(actor, (u32)id2);
+        bm->clearActorStatus(actor, (u32)statusId);
     }
     return 0;
 }
@@ -194,12 +194,12 @@ int setEneBtlState(VMThread* pThread) {
 
 // Script command: end a status (argument 3) of the enemy `id` (argument 2).
 int clearEneBtlState(VMThread* pThread) {
-    int id1 = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
-    int id2 = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
-    cf::CfObjectActor* actor = findEneByDataId(id1);
+    int eneId = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
+    int statusId = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
+    cf::CfObjectActor* actor = findEneByDataId(eneId);
     if (actor != nullptr) {
         cf::CBattleManager* bm = cf::CBattleManager::getInstance();
-        bm->clearActorStatus(actor, (u32)id2);
+        bm->clearActorStatus(actor, (u32)statusId);
     }
     return 0;
 }
@@ -266,10 +266,10 @@ int onEneArtsAttack(VMThread* pThread) {
 // Script command: synchro(dest, src) makes the enemy `src` the partner of the
 // enemy `dest`. Nothing happens unless both ids resolve.
 int synchro(VMThread* pThread) {
-    int id1 = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
-    int id2 = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
-    cf::CfObjectActor* dest = findEneByDataId(id1);
-    cf::CfObjectActor* src = findEneByDataId(id2);
+    int destId = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
+    int srcId = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
+    cf::CfObjectActor* dest = findEneByDataId(destId);
+    cf::CfObjectActor* src = findEneByDataId(srcId);
     if (dest != nullptr && src != nullptr) {
         dest->mPartnerId = src->mObjectId;
     }

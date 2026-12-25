@@ -209,8 +209,8 @@ void CMCCrystalList::crystalListSetSlot(u32 idx, u32 id, u16 countArg) {
 
 // Empties all rows. In the original the loop clears mSlotStates[1] to [8]: the first state stays
 // and the byte behind the array is written.
-void CMCCrystalList::crystalListClearSlots(u32 arg) {
-    if (arg == 0 && mState >= CMCCrystalList::CRYSTAL_LIST_STATE_OPEN) {
+void CMCCrystalList::crystalListClearSlots(u32 keepRows) {
+    if (keepRows == 0 && mState >= CMCCrystalList::CRYSTAL_LIST_STATE_OPEN) {
         crystalListDisableAnims();
     }
     for (u8 i = 1; i <= 8; i++) {
@@ -230,7 +230,7 @@ void CMCCrystalList::crystalListClearSlots(u32 arg) {
             PaneSetTexPaletteByName(mLayout, buf, tex);
         }
 
-        if (arg == 0 && mState >= CMCCrystalList::CRYSTAL_LIST_STATE_OPEN) {
+        if (keepRows == 0 && mState >= CMCCrystalList::CRYSTAL_LIST_STATE_OPEN) {
             sprintf(buf, "pic_heat%02d", i);
             mLayout->GetRootPane()->FindPaneByName(buf, true)->SetVisible(false);
             AnimJumpToLast(

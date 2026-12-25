@@ -92,21 +92,21 @@ void CPlayAwardEntryArray::buildEntries() {
         u16 key3 = BdatGetU16Direct(bdat, "com1_terms2", val);
         bool flag = key2 <= mOwnedCount && key3 <= getGameFlag(FLAG_SCENARIO);
 
-        char* s1;
-        char* s2;
+        char* title;
+        char* comment;
         if (has != 0) {
-            s1 = BdatGetPtrDirect(fp, "title", val);
-            s2 = BdatGetPtrDirect(bdat, "comment2", val);
+            title = BdatGetPtrDirect(fp, "title", val);
+            comment = BdatGetPtrDirect(bdat, "comment2", val);
         } else {
-            s1 = def;
+            title = def;
             if (flag != 0) {
-                s2 = BdatGetPtrDirect(bdat, "comment1", val);
+                comment = BdatGetPtrDirect(bdat, "comment1", val);
             } else {
-                s2 = def;
+                comment = def;
             }
         }
 
-        mEntries[page][mEntryCounts[page]++] = CPlayAwardEntry(s1, s2);
+        mEntries[page][mEntryCounts[page]++] = CPlayAwardEntry(title, comment);
 
         // The list opens on the award that was received last.
         u8 cur = getLastPlayAward();
@@ -425,16 +425,16 @@ void CPlayAwardList::RefreshCursor() {
 }
 
 void CPlayAwardList::RefreshPageTitles() {
-    char* s1;
+    char* infoPage0;
     BdatHeader* fp = CBdat::getFP("MNU_update");
-    s1 = BdatGetPtrDirect(fp, "info", 0xa);
-    char* s2 = BdatGetPtrDirect(fp, "info", 0xb);
+    infoPage0 = BdatGetPtrDirect(fp, "info", 0xa);
+    char* infoPage1 = BdatGetPtrDirect(fp, "info", 0xb);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_cat00",
-                  mPage != 0 ? s2 : s1, 0);
+                  mPage != 0 ? infoPage1 : infoPage0, 0);
 
-    char* s5;
-    char* s4 = BdatTouchStringCell("MNU_kyeassign", "help", 0x8a);
-    s5 = BdatTouchStringCell("MNU_kyeassign", "help", 0x89);
+    char* helpPage0;
+    char* helpPage1 = BdatTouchStringCell("MNU_kyeassign", "help", 0x8a);
+    helpPage0 = BdatTouchStringCell("MNU_kyeassign", "help", 0x89);
     const char* sel = cf::CfGameManager::isClassicController(-1) != 0
                           ? "fileID_2"
                           : "fileID_1";
@@ -457,9 +457,9 @@ void CPlayAwardList::RefreshPageTitles() {
 
     // Bind the page title/help strings (help string differs by page).
     LayoutSetTextBoxFmtValue(mpLayout, "txt_btn",
-                  mPage == 0 ? s5 : s4, 0);
-    char* s6 = BdatTouchStringCell("MNU_battle", "name", 0x19);
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_btntit", s6, 0);
+                  mPage == 0 ? helpPage0 : helpPage1, 0);
+    char* buttonTitle = BdatTouchStringCell("MNU_battle", "name", 0x19);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_btntit", buttonTitle, 0);
 }
 
 // Runs once both files are loaded.

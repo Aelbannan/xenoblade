@@ -30,7 +30,7 @@ void CfCamEvent::resetCamConsts() {
 
 // Reset the camera event state: rerun the vector reset, then restore the
 // default factor and clear the flag word.
-void CfCamEvent::resetCamEntry(int arg) {
+void CfCamEvent::resetCamEntry(int flag) {
     resetCamConsts();
     mMoveTimer = 0.0f;
     clearFollowFlags();
@@ -92,7 +92,7 @@ void CfCamEvent::setRotY(f32 rot) {
 
 void CfCamEvent::setDir(const ml::CVec3* dir) {
     mState.unk2C = 0.0f;
-    this->clearFlag(0x1200);
+    this->clearFlag(cf::CfCam::CAM_TURNING | cf::CfCam::CAM_PITCH_FADING);
     mState.dir = *dir;
     getCamIntf()->setDir(this, dir);
 }

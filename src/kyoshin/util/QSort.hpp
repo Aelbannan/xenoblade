@@ -52,9 +52,9 @@ public:
             if (i > j) {
                 break;
             }
-            T tmp = *get(i);
+            T saved = *get(i);
             *get(i) = *get(j);
-            *get(j) = tmp;
+            *get(j) = saved;
             i++;
             j--;
         }

@@ -75,7 +75,7 @@ public:
     void setSelfHint();
     void init();
     void draw(nw4r::lyt::DrawInfo* drawInfo);
-    void setNameTex(u8 id1, u8 id2);
+    void setNameTex(u8 nextId, u8 prevId);
     void toggleNamePanes();
     void stepAdvance();
     void stepRewind();

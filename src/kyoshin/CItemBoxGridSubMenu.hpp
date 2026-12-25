@@ -39,7 +39,7 @@ public:
     void selectPrev();
     void beginOpen();
     void selectNext();
-    void setupOptions(int arg);
+    void setupOptions(int itemKind);
 
     enum AnimState {
         ANIM_STATE_CLOSED = 0,

@@ -132,10 +132,10 @@ void CTensionGauge::resetToMid() {
     mValue = (s16)((s32)v / 2);
 }
 
-void CTensionGauge::setThresholds(u8 lv1, u8 lv2, u8 lv3) {
-    mThresholds[1] = lv1;
-    mThresholds[2] = lv2;
-    mThresholds[3] = lv3;
+void CTensionGauge::setThresholds(u8 level1, u8 level2, u8 level3) {
+    mThresholds[1] = level1;
+    mThresholds[2] = level2;
+    mThresholds[3] = level3;
 }
 
 // Changes the scale and keeps the filled share. Dead-stripped from retail, only inlined into resetArtsStatus. Evidence:
@@ -148,15 +148,14 @@ void CTensionGauge::setScale(f32 scale) {
     }
 }
 
-// Sets the state `id`: ids below 0x3f first clear the 0x3f field (and, other
-// than ids 6/0x13/0xd, also put the 0x7c0 field back to 0x40); ids below
-// 0x7c0 clear the 0x7c0 field. Every id is then set.
+// Sets the state `id`. A state replaces the one before and, other than BATTLE, GUARD and 0xD, takes the order back;
+// an order replaces the order before; a flag is added.
 void cf::CActorState::setActorStatus(u32 id) {
     if (id < 0x3f) {
         mObjectState->clearObjState(0x3f);
-        if (id != 6 && id != 0x13 && id != 0xd) {
+        if (id != cf::ACTOR_STATE_BATTLE && id != cf::ACTOR_STATE_GUARD && id != 0xd) {
             mObjectState->clearObjState(0x7c0);
-            mObjectState->setObjState(0x40);
+            mObjectState->setObjState(cf::ACTOR_STATE_ORDER_NONE);
         }
     } else if (id < 0x7c0) {
         mObjectState->clearObjState(0x7c0);
@@ -164,7 +163,7 @@ void cf::CActorState::setActorStatus(u32 id) {
     mObjectState->setObjState(id);
 }
 
-// Sets only the 0x7c0 field of the actor's object state to `id`.
+// Sets only the order.
 void cf::CActorState::setActorSubStatus(u32 id) {
     // Two early returns: one combined condition changes the code.
     if (id <= 0x3f) return;
@@ -173,8 +172,7 @@ void cf::CActorState::setActorSubStatus(u32 id) {
     mObjectState->setObjState(id);
 }
 
-// Ids below 0x3f compare the flag word's low field, ids below 0x7c0 its middle
-// field; 0x800..0x807 name groups of ids and any other id is a bit mask.
+// Whether the state, the order, one state of a group (0x800 to 0x807) or a flag is `id`.
 bool testActorStatus(cf::CActorState* obj, u32* flags, u32 id) {
     if (id < 0x3f) {
         return id == (*flags & 0x3f);
@@ -186,56 +184,56 @@ bool testActorStatus(cf::CActorState* obj, u32* flags, u32 id) {
             return testActorStatus(obj, flags, 0xd)
                || testActorStatus(obj, flags, 0xe)
                || testActorStatus(obj, flags, 0xf);
-        case 0x801:
-            return testActorStatus(obj, flags, 0x9)
-               || testActorStatus(obj, flags, 0xa)
-               || testActorStatus(obj, flags, 0xb);
-        case 0x802:
-            return testActorStatus(obj, flags, 0x3)
-               || testActorStatus(obj, flags, 0x4)
-               || testActorStatus(obj, flags, 0x8)
+        case cf::ACTOR_STATE_ANY_ACTION:
+            return testActorStatus(obj, flags, cf::ACTOR_STATE_ATTACK)
+               || testActorStatus(obj, flags, cf::ACTOR_STATE_ARTS)
+               || testActorStatus(obj, flags, cf::ACTOR_STATE_TALENT_ARTS);
+        case cf::ACTOR_STATE_OUT_OF_BATTLE:
+            return testActorStatus(obj, flags, cf::ACTOR_STATE_IDLE)
+               || testActorStatus(obj, flags, cf::ACTOR_STATE_JUMP)
+               || testActorStatus(obj, flags, cf::ACTOR_STATE_BATTLE_END)
                || testActorStatus(obj, flags, 0xe)
-               || testActorStatus(obj, flags, 0x5);
-        case 0x803:
-            return testActorStatus(obj, flags, 0x6)
-               || testActorStatus(obj, flags, 0x7)
-               || testActorStatus(obj, flags, 0x1c0)
-               || testActorStatus(obj, flags, 0x801)
-               || testActorStatus(obj, flags, 0x13)
-               || testActorStatus(obj, flags, 0x12)
-               || testActorStatus(obj, flags, 0x14)
-               || testActorStatus(obj, flags, 0x805)
-               || testActorStatus(obj, flags, 0x15)
-               || testActorStatus(obj, flags, 0x18)
-               || testActorStatus(obj, flags, 0x19)
-               || testActorStatus(obj, flags, 0x1a)
+               || testActorStatus(obj, flags, cf::ACTOR_STATE_LOST_TARGET);
+        case cf::ACTOR_STATE_IN_BATTLE:
+            return testActorStatus(obj, flags, cf::ACTOR_STATE_BATTLE)
+               || testActorStatus(obj, flags, cf::ACTOR_STATE_BATTLE_START)
+               || testActorStatus(obj, flags, cf::ACTOR_STATE_ORDER_PURSUE)
+               || testActorStatus(obj, flags, cf::ACTOR_STATE_ANY_ACTION)
+               || testActorStatus(obj, flags, cf::ACTOR_STATE_GUARD)
+               || testActorStatus(obj, flags, cf::ACTOR_STATE_FLINCH)
+               || testActorStatus(obj, flags, cf::ACTOR_STATE_REPELLED)
+               || testActorStatus(obj, flags, cf::ACTOR_STATE_ANY_DOWN)
+               || testActorStatus(obj, flags, cf::ACTOR_STATE_FAINT)
+               || testActorStatus(obj, flags, cf::ACTOR_STATE_GET_UP)
+               || testActorStatus(obj, flags, cf::ACTOR_STATE_KNOCK_BACK)
+               || testActorStatus(obj, flags, cf::ACTOR_STATE_BLOWN_AWAY)
                || testActorStatus(obj, flags, 0x1b)
-               || testActorStatus(obj, flags, 0x10)
+               || testActorStatus(obj, flags, cf::ACTOR_STATE_CAST)
                || testActorStatus(obj, flags, 0xd)
                || testActorStatus(obj, flags, 0xf)
-               || testActorStatus(obj, flags, 0x1f);
-        case 0x806:
-            return testActorStatus(obj, flags, 0x10)
+               || testActorStatus(obj, flags, cf::ACTOR_STATE_COMMAND);
+        case cf::ACTOR_STATE_ANY_CAST:
+            return testActorStatus(obj, flags, cf::ACTOR_STATE_CAST)
                || testActorStatus(obj, flags, 0x11);
-        case 0x804:
-            return testActorStatus(obj, flags, 0x1)
+        case cf::ACTOR_STATE_ANY_TALK:
+            return testActorStatus(obj, flags, cf::ACTOR_STATE_TALK)
                || testActorStatus(obj, flags, 0x2);
-        case 0x805:
-            return testActorStatus(obj, flags, 0x16)
-               || testActorStatus(obj, flags, 0x17)
+        case cf::ACTOR_STATE_ANY_DOWN:
+            return testActorStatus(obj, flags, cf::ACTOR_STATE_FALL_DOWN)
+               || testActorStatus(obj, flags, cf::ACTOR_STATE_DOWN)
                || testActorStatus(obj, flags, 0xf);
-        case 0x807:
-            return testActorStatus(obj, flags, 0x80)
-               || testActorStatus(obj, flags, 0xc0)
-               || testActorStatus(obj, flags, 0x100)
-               || testActorStatus(obj, flags, 0x140)
-               || testActorStatus(obj, flags, 0x180)
-               || testActorStatus(obj, flags, 0x1c0)
-               || testActorStatus(obj, flags, 0x200)
-               || testActorStatus(obj, flags, 0x240)
-               || testActorStatus(obj, flags, 0x280)
-               || testActorStatus(obj, flags, 0x2c0)
-               || testActorStatus(obj, flags, 0x300);
+        case cf::ACTOR_STATE_ANY_ORDER:
+            return testActorStatus(obj, flags, cf::ACTOR_STATE_ORDER_CIRCLE)
+               || testActorStatus(obj, flags, cf::ACTOR_STATE_ORDER_BACK_OFF)
+               || testActorStatus(obj, flags, cf::ACTOR_STATE_ORDER_APPROACH_0)
+               || testActorStatus(obj, flags, cf::ACTOR_STATE_ORDER_APPROACH_5)
+               || testActorStatus(obj, flags, cf::ACTOR_STATE_ORDER_APPROACH_10)
+               || testActorStatus(obj, flags, cf::ACTOR_STATE_ORDER_PURSUE)
+               || testActorStatus(obj, flags, cf::ACTOR_STATE_ORDER_GO_BESIDE)
+               || testActorStatus(obj, flags, cf::ACTOR_STATE_ORDER_GO_BEHIND)
+               || testActorStatus(obj, flags, cf::ACTOR_STATE_ORDER_WARP_BEHIND)
+               || testActorStatus(obj, flags, cf::ACTOR_STATE_ORDER_STOP)
+               || testActorStatus(obj, flags, cf::ACTOR_STATE_ORDER_FOLLOW_LEADER);
         }
     }
     return (*flags & id) != 0;
@@ -301,8 +299,8 @@ namespace cf {
 
 // name-guess: the assignment operator. src is not const because getObjectName is not.
 cf::CActorParam& cf::CActorParam::operator=(cf::CActorParam& src) {
-    const char* arg = src.getObjectName();
-    mObjectParam->setObjectName(arg);
+    const char* name = src.getObjectName();
+    mObjectParam->setObjectName(name);
     mSize = src.mSize;
     mScale = src.mScale;
     mFamily = src.mFamily;
@@ -358,8 +356,8 @@ void cf::CActorParam::updateTick(int saveState, float frames) {
     if (targetId != this->mLastTargetId) {
         this->mLastTargetId = this->mObjectParam->getTargetId();
     }
-    if (testActorStatus(this, this->mObjectState->getObjState(), 0x802) &&
-        !testActorStatus(this, this->mObjectState->getObjState(), 8)) {
+    if (testActorStatus(this, this->mObjectState->getObjState(), cf::ACTOR_STATE_OUT_OF_BATTLE) &&
+        !testActorStatus(this, this->mObjectState->getObjState(), cf::ACTOR_STATE_BATTLE_END)) {
         this->mTension.advance(frames);
     }
     this->updateStatusEntries(seconds);
@@ -367,7 +365,7 @@ void cf::CActorParam::updateTick(int saveState, float frames) {
         this->mObjectState->savePrevObjState();
     }
     this->updateStats(0);
-    if (testActorStatus(this, this->mObjectState->getObjState(), 1) ||
+    if (testActorStatus(this, this->mObjectState->getObjState(), cf::ACTOR_STATE_TALK) ||
         testActorStatus(this, this->mObjectState->getObjState(), 2)) {
         return;
     }
@@ -393,9 +391,9 @@ void cf::CActorParam::updateTick(int saveState, float frames) {
         if (this->getFaintGaugeMax() != 0 &&
             this->getFaintTime() &&
             !this->isStatusActive(cf::BATTLE_STATUS_FAINT)) {
-            if (testActorStatus(this, this->mObjectState->getObjState(), 6) ||
-                testActorStatus(this, this->mObjectState->getObjState(), 0x12) ||
-                testActorStatus(this, this->mObjectState->getObjState(), 0x801)) {
+            if (testActorStatus(this, this->mObjectState->getObjState(), cf::ACTOR_STATE_BATTLE) ||
+                testActorStatus(this, this->mObjectState->getObjState(), cf::ACTOR_STATE_FLINCH) ||
+                testActorStatus(this, this->mObjectState->getObjState(), cf::ACTOR_STATE_ANY_ACTION)) {
                 if (this->getFaintGauge() == this->getFaintGaugeMax()) {
                     cf::CBattleStateEntry st;
                     std::memset(&st, 0, sizeof(st));
@@ -421,7 +419,7 @@ cf::CfObjectActor* cf::CActorParam::getOwner() { return 0; }
 
 void cf::CActorParam::updateStatusEntries(float dt) {
     if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT)) return;
-    if (cf::CBattleManager::getInstance()->checkFlag(0x10)) return;
+    if (cf::CBattleManager::getInstance()->checkFlag(cf::CBattleManager::BATTLE_FLAG_VOICE_EVENT)) return;
     if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VOICE_EVENT)) return;
 
     bool flag = true;
@@ -439,7 +437,7 @@ void cf::CActorParam::updateStatusEntries(float dt) {
             if (!flag) {
                 if (e->mTimeLeft > 0.0f) {
                     if (e->mId != cf::BATTLE_STATUS_DOWN ||
-                        (!testActorStatus(this, this->mObjectState->getObjState(), 0x16) &&
+                        (!testActorStatus(this, this->mObjectState->getObjState(), cf::ACTOR_STATE_FALL_DOWN) &&
                          !this->isStatusActive(cf::BATTLE_STATUS_FAINT) && !this->isStatusActive(cf::BATTLE_STATUS_SLEEP))) {
                         e->mTimeLeft -= dt;
                         if (e->mTimeLeft < 0.0f) e->mTimeLeft = 0.0f;
@@ -449,7 +447,7 @@ void cf::CActorParam::updateStatusEntries(float dt) {
         }
         if (e->mIntervalLeft > 0.0f) {
             if (e->mId != cf::BATTLE_STATUS_DOWN ||
-                (!testActorStatus(this, this->mObjectState->getObjState(), 0x16) &&
+                (!testActorStatus(this, this->mObjectState->getObjState(), cf::ACTOR_STATE_FALL_DOWN) &&
                  !this->isStatusActive(cf::BATTLE_STATUS_FAINT) && !this->isStatusActive(cf::BATTLE_STATUS_SLEEP))) {
                 e->mIntervalLeft -= dt;
             }
@@ -659,7 +657,7 @@ void cf::CActorParam::updateStatusEntries(float dt) {
             case cf::BATTLE_STATUS_DOWN: {
                 if (!this->getOwner()) break;
                 if (this->getOwner()->mTarget[0] == 0) break;
-                if (!(this->getOwner()->mTarget[0]->mMoveFlags & 2)) break;
+                if (!(this->getOwner()->mTarget[0]->mMoveFlags & cf::CActParamAnimGame::MOVE_IN_WATER)) break;
                 if (!(this->getOwner()->mKindFlags & cf::CfObject::KIND_PC)) break;
                 this->removeStatusEntry(e);
                 break;
@@ -669,7 +667,8 @@ void cf::CActorParam::updateStatusEntries(float dt) {
             case cf::BATTLE_STATUS_SPIKE_AURA_D: case cf::BATTLE_STATUS_SPIKE_AURA_STATUS: {
                 if (this->isStatusActive(cf::BATTLE_STATUS_AURA_SEAL)) break;
                 if (!this->getOwner()) break;
-                if ((this->mActorFlags & cf::CActorParam::ACTOR_FLAG_SPIKES) && testActorStatus(this, this->mObjectState->getObjState(), 0x16)) break;
+                if ((this->mActorFlags & cf::CActorParam::ACTOR_FLAG_SPIKES) &&
+                    testActorStatus(this, this->mObjectState->getObjState(), cf::ACTOR_STATE_FALL_DOWN)) break;
                 {
                     CfEnumListHolder holder;
                     if (this->getOwner()->mKindFlags & cf::CfObject::KIND_PC) {
@@ -845,7 +844,7 @@ void cf::CActorParam::updateStats(cf::CtrlObjectParamEntry* arts) {
         int slot = cf::CfGameManager::getTimeOfDay();
         bool lowHp = hpRate <= 0.5f;
         u32 state = *mObjectState->getObjState();
-        if (testActorStatus(this, &state, 0x803)) inBattle = 1.0f;
+        if (testActorStatus(this, &state, cf::ACTOR_STATE_IN_BATTLE)) inBattle = 1.0f;
         if (getStatusTable()->TestBit(37)) {
             int sum = getStatusTable()->SumValues(37);
             if (sum != 0) this->mRateBonus1.maxHp += (s16)sum;
@@ -1161,16 +1160,16 @@ void cf::CActorParam::updateStats(cf::CtrlObjectParamEntry* arts) {
     this->mMoveSpeedAdd = 0.0f;
 }
 // Adds the values of the six worn pieces to the current values. Without an entry it takes that of the character itself.
-void cf::CActorParam::addEquipStats(cf::CtrlObjectParamEntry* arg) {
-    if (arg == NULL) {
+void cf::CActorParam::addEquipStats(cf::CtrlObjectParamEntry* entry) {
+    if (entry == NULL) {
         if (this->getOwner() == NULL) return;
         if (!(this->getOwner()->mKindFlags & cf::CfObject::KIND_PC)) return;
-        arg = CtrlObjectParamWork::getCharEntry(this->getOwner()->mDataIndex);
+        entry = CtrlObjectParamWork::getCharEntry(this->getOwner()->mDataIndex);
     }
     this->mEquipEvasion = 0;
     bool unarmored = true;
     for (int i = 0; i <= 5; i++) {
-        cf::CtrlObjectParamArtsBlock* row = arg->equip.getStats(i);
+        cf::CtrlObjectParamArtsBlock* row = entry->equip.getStats(i);
         this->mCurrentStats.hitRangeNear += row->hitRangeNear;
         this->mCurrentStats.hitRangeFar += row->hitRangeFar;
         this->mCurrentStats.dmgLow += row->dmgLow;
@@ -1208,7 +1207,7 @@ void cf::CActorParam::addEquipStats(cf::CtrlObjectParamEntry* arg) {
             if (row->armType != 0) unarmored = false;
         }
     }
-    this->mActorFlags &= ~0x00200000;
+    this->mActorFlags &= ~cf::CActorParam::ACTOR_FLAG_UNARMOURED;
     if (this->getStatusTable() != NULL) {
         s32 sum;
         if (unarmored) {
@@ -1218,7 +1217,7 @@ void cf::CActorParam::addEquipStats(cf::CtrlObjectParamEntry* arg) {
             if (this->getStatusTable()->GetSum(0x99, &sum)) {
                 this->mRateBonus1.agi += (s16)sum;
             }
-            this->mActorFlags |= 0x00200000;
+            this->mActorFlags |= cf::CActorParam::ACTOR_FLAG_UNARMOURED;
         }
         if (this->getStatusTable()->GetSum(0x97, &sum)) {
             this->mEquipEvasion -= (s16)sum;
@@ -1230,7 +1229,7 @@ void cf::CActorParam::addEquipStats(cf::CtrlObjectParamEntry* arg) {
         }
         this->mCurrentStats.evasion += this->mEquipEvasion;
     }
-    cf::CtrlObjectParamArtsBlock* weapon = arg->equip.getStats(5);
+    cf::CtrlObjectParamArtsBlock* weapon = entry->equip.getStats(5);
     for (int i = 0; i < 6; i++) {
         if (this->getAttackSet()->getArtsId(i) == 0) continue;
         cf::CAttackParam* atk = this->getAttackSet()->getAtkParam(i);
@@ -1269,11 +1268,11 @@ void cf::CActorParam::updateHateEntries(float dt) {
                 e->mTimed1 = 30000.0f;
             }
         }
-        float v2 = e->mTimed2;
-        if (v2 > 0.0f) {
-            float nv2 = v2 - dt * e->mLoss2;
-            e->mTimed2 = nv2;
-            if (nv2 < 1.0f) {
+        float timed2 = e->mTimed2;
+        if (timed2 > 0.0f) {
+            float newTimed2 = timed2 - dt * e->mLoss2;
+            e->mTimed2 = newTimed2;
+            if (newTimed2 < 1.0f) {
                 e->mTimed2 = 1.0f;
             } else if (e->mTimed2 > 30000.0f) {
                 e->mTimed2 = 30000.0f;
@@ -1334,8 +1333,8 @@ void cf::CActorParam::updateRecasts(float step) {
             if (!arts->getArtsSlotRC(artsRow, artsCol)) continue;
             cf::CArtsSet* arts2 = this->getArtsSet();
             cf::CAttackParam* p = arts2->getArtsParamRC2(artsRow, artsCol);
-            if (!testActorStatus(this, this->mObjectState->getObjState(), 0x805)) {
-                if (!testActorStatus(this, this->mObjectState->getObjState(), 0x18) &&
+            if (!testActorStatus(this, this->mObjectState->getObjState(), cf::ACTOR_STATE_ANY_DOWN)) {
+                if (!testActorStatus(this, this->mObjectState->getObjState(), cf::ACTOR_STATE_GET_UP) &&
                     !this->isStatusActive(cf::BATTLE_STATUS_FAINT)) {
                     switch (p->mStType) {
                     case cf::BATTLE_STATUS_HEAL: case cf::BATTLE_STATUS_HEAL_ON_HIT_RATE: case cf::BATTLE_STATUS_HEAL_BY_DEBUFFS: case 0xFA:
@@ -1394,16 +1393,16 @@ void cf::CActorParam::addTpForAttack(const CActorMove* move) {
         rate = 1.0f + (float)this->findStatusEntry(cf::BATTLE_STATUS_TP_GAIN_UP)->mValue / 100.0f;
         bonus += (float)this->findStatusEntry(cf::BATTLE_STATUS_TP_GAIN_UP)->mValue2;
     }
-    if (arts->mFlags & 0x40000000) {
+    if (arts->mFlags & cf::CAttackParam::ARTS_FLAG_IS_ARTS) {
         if ((this->getOwner()->mKindFlags & cf::CfObject::KIND_PC) && this->getOwner()->mDataIndex == cf::CHARA_SHARLA) {
             if (this->isStatusActive(cf::BATTLE_STATUS_TP_GAIN_DOWN) != 0) {
                 rate *= (1.0f - (float)this->findStatusEntry(cf::BATTLE_STATUS_TP_GAIN_DOWN)->mValue / 100.0f);
             }
         }
-        if (!(arts->mFlags & 0x4000)) {
+        if (!(arts->mFlags & cf::CAttackParam::ARTS_FLAG_MONADO)) {
             this->addTp((float)this->mTpArts * rate + bonus);
         }
-        if (arts->mFlags & 0x20) {
+        if (arts->mFlags & cf::CAttackParam::ARTS_FLAG_GIVES_LEVEL_TP) {
             this->addTp((float)arts->getArtsLevel());
         }
     } else {
@@ -1432,8 +1431,8 @@ void cf::CActorParam::applyStatusHeal(const CActorMove* move) {
 // 0x46 (heals below 30% HP while character 1 is there).
 void cf::CActorParam::addTpForDamage(const CActorMove* move) {
     u32 flags = move->mArts->mFlags;
-    if (flags & 0x40000000) {
-        if (!(flags & 0x4000)) {
+    if (flags & cf::CAttackParam::ARTS_FLAG_IS_ARTS) {
+        if (!(flags & cf::CAttackParam::ARTS_FLAG_MONADO)) {
             this->addTp((float)this->mTpArtsDmg);
         }
     } else {
@@ -1496,17 +1495,17 @@ void cf::CActorParam::addTpForDamage(const CActorMove* move) {
             cf::CBattleStateEntry* ea = this->findStatusEntry(cf::BATTLE_STATUS_GEM_CHANCE_UP);
             dmgBonus = ea->mValue;
         }
-        cf::CBattleStateEntry* e37 = this->findStatusEntry(cf::BATTLE_STATUS_HEAL_ON_HIT_CHANCE);
-        if (e37 != NULL) {
+        cf::CBattleStateEntry* healOnHit = this->findStatusEntry(cf::BATTLE_STATUS_HEAL_ON_HIT_CHANCE);
+        if (healOnHit != NULL) {
             if (this->isDead() == 0) {
                 if (this->getHp() != this->getMaxHp()) {
-                    u32 source = e37->mSource;
-                    int rate = e37->mRate;
+                    u32 source = healOnHit->mSource;
+                    int rate = healOnHit->mRate;
                     if (source == cf::CBattleStateEntry::SOURCE_GEM) {
                         rate += dmgBonus;
                     }
                     if ((int)move->mRolls[9] % 100 < rate) {
-                        int v = e37->mValue;
+                        int v = healOnHit->mValue;
                         v *= cf::CBattleManager::getInstance()->calcBattleDamage(0, this->getOwner(), 0);
                         this->addHp(v);
                     }
@@ -1545,9 +1544,9 @@ void cf::CActorParam::addTpForDamage(const CActorMove* move) {
                 if (this->getStatusTable()->GetSum(0x38, &v)) {
                     this->addTp((float)v);
                 }
-                s32 v2;
-                if (this->getStatusTable()->GetSumMax(0x46, &v, &v2)) {
-                    if (ml::math::mtRand(100) < v2) {
+                s32 chance;
+                if (this->getStatusTable()->GetSumMax(0x46, &v, &chance)) {
+                    if (ml::math::mtRand(100) < chance) {
                         if (this->getHpRatio() < 0.3f) {
                             CfEnumListHolder holder;
                             holder.get()->startEnumObjects(cf::CfObjEnumList::ENUM_PC,
@@ -1661,7 +1660,7 @@ void cf::CActorParam::fillHpAndValue08(int flag) {
     }
 }
 void cf::CActorParam::revive(int val) {
-    this->mActorFlags &= ~0x02000000;
+    this->mActorFlags &= ~cf::CActorParam::ACTOR_FLAG_KILLED_BY_GROUND;
     if (val == 0) {
         this->fillHpAndValue08(1);
     } else {
@@ -1679,8 +1678,9 @@ void cf::CActorParam::clearTimedStatuses() {
     for (int i = 0; i < 0x20; i++) {
         cf::CBattleStateEntry* e = this->getDebuffEntry(i);
         if (e->mId != 0) {
-            cf::CBattleStateEntry* e2 = this->getDebuffEntry(i);
-            if (!(e2->mSource & (cf::CBattleStateEntry::SOURCE_SELF_EVENT | cf::CBattleStateEntry::SOURCE_GEM | cf::CBattleStateEntry::SOURCE_GEM_ATTACK)) || this->getDebuffEntry(i)->mTimeLeft) {
+            cf::CBattleStateEntry* status = this->getDebuffEntry(i);
+            if (!(status->mSource & (cf::CBattleStateEntry::SOURCE_SELF_EVENT | cf::CBattleStateEntry::SOURCE_GEM |
+                cf::CBattleStateEntry::SOURCE_GEM_ATTACK)) || this->getDebuffEntry(i)->mTimeLeft) {
                 this->removeStatusEntry(this->getDebuffEntry(i));
             }
         }
@@ -1688,8 +1688,9 @@ void cf::CActorParam::clearTimedStatuses() {
     for (int i = 0; i < 0x20; i++) {
         cf::CBattleStateEntry* e = this->getBuffEntry(i);
         if (e->mId != 0) {
-            cf::CBattleStateEntry* e2 = this->getBuffEntry(i);
-            if (!(e2->mSource & (cf::CBattleStateEntry::SOURCE_SELF_EVENT | cf::CBattleStateEntry::SOURCE_GEM | cf::CBattleStateEntry::SOURCE_GEM_ATTACK)) || this->getBuffEntry(i)->mTimeLeft) {
+            cf::CBattleStateEntry* status = this->getBuffEntry(i);
+            if (!(status->mSource & (cf::CBattleStateEntry::SOURCE_SELF_EVENT | cf::CBattleStateEntry::SOURCE_GEM |
+                cf::CBattleStateEntry::SOURCE_GEM_ATTACK)) || this->getBuffEntry(i)->mTimeLeft) {
                 this->removeStatusEntry(this->getBuffEntry(i));
             }
         }
@@ -1697,17 +1698,18 @@ void cf::CActorParam::clearTimedStatuses() {
     for (int i = 0; i < 0x20; i++) {
         cf::CBattleStateEntry* e = this->getOtherEntry(i);
         if (e->mId != 0) {
-            cf::CBattleStateEntry* e2 = this->getOtherEntry(i);
-            if (!(e2->mSource & (cf::CBattleStateEntry::SOURCE_SELF_EVENT | cf::CBattleStateEntry::SOURCE_GEM | cf::CBattleStateEntry::SOURCE_GEM_ATTACK)) || this->getOtherEntry(i)->mTimeLeft) {
+            cf::CBattleStateEntry* status = this->getOtherEntry(i);
+            if (!(status->mSource & (cf::CBattleStateEntry::SOURCE_SELF_EVENT | cf::CBattleStateEntry::SOURCE_GEM |
+                cf::CBattleStateEntry::SOURCE_GEM_ATTACK)) || this->getOtherEntry(i)->mTimeLeft) {
                 this->removeStatusEntry(this->getOtherEntry(i));
             }
         }
     }
     if (this->getOwner() != NULL) {
-        cf::CfObjectActor* o1 = this->getOwner();
-        if (o1->mKindFlags & cf::CfObject::KIND_PC) {
-            cf::CfObjectActor* o2 = this->getOwner();
-            if (o2->mDataIndex == cf::CHARA_SHARLA) {
+        cf::CfObjectActor* owner = this->getOwner();
+        if (owner->mKindFlags & cf::CfObject::KIND_PC) {
+            cf::CfObjectActor* owner = this->getOwner();
+            if (owner->mDataIndex == cf::CHARA_SHARLA) {
                 this->setTp(0.0f);
             }
         }
@@ -1797,22 +1799,22 @@ void cf::CActorParam::clearCasts() {
 bool cf::CActorParam::isDead() {
     // Written with an if: `return a || b || c` changes the code.
     if ((this->getHp() <= 0.0f)
-        || (testActorStatus(this, this->mObjectState->getObjState(), 0x1C))
-        || (testActorStatus(this, this->mObjectState->getObjState(), 0x1E))) {
+        || (testActorStatus(this, this->mObjectState->getObjState(), cf::ACTOR_STATE_DEFEATED))
+        || (testActorStatus(this, this->mObjectState->getObjState(), cf::ACTOR_STATE_GONE))) {
         return true;
     }
     return false;
 }
 // Adds to the hate for an actor: fixed part and the two timed parts, each clamped to [1, 30000]. An actor that is not
 // in the table gets a free entry, if there is one.
-void cf::CActorParam::addHate(cf::CfObjectActor* arg, float fixed, float timed1, float timed2) {
+void cf::CActorParam::addHate(cf::CfObjectActor* target, float fixed, float timed1, float timed2) {
     if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT)) return;
-    if (arg == NULL) return;
-    u32 actorId = arg->mObjectId;
+    if (target == NULL) return;
+    u32 actorId = target->mObjectId;
     int firstFree = -1;
     if (this->isStatusActive(cf::BATTLE_STATUS_FAINT)) return;
-    if (arg->isStatusActive(cf::BATTLE_STATUS_NO_HATE)) return;
-    if (arg->isStatusActive(cf::BATTLE_STATUS_MIN_HATE)) {
+    if (target->isStatusActive(cf::BATTLE_STATUS_NO_HATE)) return;
+    if (target->isStatusActive(cf::BATTLE_STATUS_MIN_HATE)) {
         if (fixed) fixed = 1.0f;
         if (timed1) timed1 = 1.0f;
         if (timed2) timed2 = 1.0f;
@@ -1966,8 +1968,8 @@ u32 cf::CActorParam::findLeastHated() {
     }
     return best;
 }
-void cf::CActorParam::addTension(int arg) {
-    if (arg < 0) {
+void cf::CActorParam::addTension(int amount) {
+    if (amount < 0) {
         if (this->getOwner() != NULL) {
             cf::CActorParam* obj2 = this->getOwner();
             if (obj2->isStatusActive(0xBF) != 0) {
@@ -1976,7 +1978,7 @@ void cf::CActorParam::addTension(int arg) {
         }
     }
     s16 orig = mTension.mLevel;
-    mTension.add(arg);
+    mTension.add(amount);
     if (mTension.mLevel <= 0) {
         if (this->getStatusTable() != NULL) {
             cf::CfObjectActor* obj = this->getOwner();
@@ -2016,9 +2018,9 @@ void cf::CActorParam::setTensionValue(int val) {
     this->mTension.mValue = (s16)val;
 }
 s16 cf::CActorParam::getTensionValue() { return (s16)this->mTension.mValue; }
-void cf::CActorParam::setTensionLevel(int arg) {
+void cf::CActorParam::setTensionLevel(int level) {
     s16 orig = this->mTension.mLevel;
-    if (arg < orig) {
+    if (level < orig) {
         if (this->getOwner() != NULL) {
             cf::CActorParam* obj2 = this->getOwner();
             if (obj2->isStatusActive(0xBF) != 0) {
@@ -2026,7 +2028,7 @@ void cf::CActorParam::setTensionLevel(int arg) {
             }
         }
     }
-    if (arg <= 0) {
+    if (level <= 0) {
         if (this->getStatusTable() != NULL) {
             cf::CfObjectActor* obj = this->getOwner();
             if (obj->mKindFlags & cf::CfObject::KIND_PC) {
@@ -2044,14 +2046,14 @@ void cf::CActorParam::setTensionLevel(int arg) {
             }
         }
     }
-    s16 s = (s16)arg;
-    this->mTension.mLevel = (u16)arg;
+    s16 s = (s16)level;
+    this->mTension.mLevel = (u16)level;
     if (s < 0) {
         this->mTension.mLevel = 0;
     } else if (s > 4) {
         this->mTension.mLevel = 4;
     }
-    tickAwardCounter2C(arg);
+    tickAwardCounter2C(level);
     this->mTension.mValue = 0;
     s16 clamped = this->mTension.mLevel;
     cf::CfObjectActor* obj = this->getOwner();
@@ -2080,7 +2082,7 @@ void cf::CActorParam::addTensionLevel(int delta) {
 }
 // Takes stages away; the value of the new stage starts at its threshold. Not with status 0xBF. With effect 0x73 a
 // character stays at stage 1 while character 1 is there.
-void cf::CActorParam::subTensionLevel(int arg) {
+void cf::CActorParam::subTensionLevel(int levels) {
     s16 clamped;
     if (this->getOwner() != NULL) {
         cf::CActorParam* obj2 = this->getOwner();
@@ -2090,7 +2092,7 @@ void cf::CActorParam::subTensionLevel(int arg) {
     }
     s16 cur = this->mTension.mLevel;
     s16 orig = this->mTension.getLevel();
-    int raw = cur - (s16)arg;
+    int raw = cur - (s16)levels;
     s16 sum = (s16)raw;
     this->mTension.mLevel = (u16)raw;
     if (sum < 0) {
@@ -2098,7 +2100,7 @@ void cf::CActorParam::subTensionLevel(int arg) {
     } else if (sum > 4) {
         this->mTension.mLevel = 4;
     }
-    tickAwardCounter2C(arg);
+    tickAwardCounter2C(levels);
     s16 idx = this->mTension.getLevel();
     this->mTension.mValue = (u16)(int)(this->mTension.mScale * (float)this->mTension.mThresholds[idx]);
     if (this->mTension.mLevel <= 0) {

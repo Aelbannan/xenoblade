@@ -72,9 +72,9 @@ namespace cf{
         static int dispatchById(int a, int b);
         static u8* allocVoiceArena(int size);
         static unsigned int makeVoiceEventId(unsigned int value);
-        static void playNodeById(u32 arg);
+        static void playNodeById(u32 id);
         static int forwardNodeCall(u32 nodeId, CfObjectMove* voice, int flag);
-        static int isNodeActive(u32 arg);
+        static int isNodeActive(u32 id);
         int checkBattleGauge();
         void updateAutoTalk();
         void appendNode(CVS_THREAD* node);
@@ -111,5 +111,6 @@ class CfObjectManager;
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"
+#include "kyoshin/cf/CfTime.hpp"
 
 extern cf::CCharVoiceMan* spCharVoiceMan;

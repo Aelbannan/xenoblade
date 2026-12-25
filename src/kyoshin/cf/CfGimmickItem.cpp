@@ -89,7 +89,7 @@ void cf::CfGimmickItem::update() {
     (this->*sStateFuncs[mState])();
 
     if (mStateFlags & kItemFlagWork) {
-        if (mRectype & 1) {
+        if (mRectype & RECT_TOUCH) {
             mMarker.UpdateProximity(&mPos, mMsgId,
                           5.0f, 0, 0);
         }
@@ -112,7 +112,7 @@ void cf::CfGimmickItem::waitUse() {
             return;
     }
 
-    mStateFlags |= 0x10;
+    mStateFlags |= kItemFlagWork;
     if (CfGimmick::checkTriggerGated((u32)mRectype, &mCollider, &mPos,
                       &mRot.x, mMarker.mObject) == 0)
         return;
@@ -129,7 +129,7 @@ void cf::CfGimmickItem::waitUse() {
         }
     }
 
-    if (mRectype & 1) {
+    if (mRectype & RECT_TOUCH) {
         if (mSwitchSe != 0) {
             CfGimmick::playSoundAtPos(mSwitchSe, &mPos);
         }
@@ -172,22 +172,21 @@ void cf::CfGimmickItem::runEffect() {
         u8 fc;
         u8 lod;
         if ((lod = mLod[0]) != 0 && (fc = mCt) != 0) {
-            // 1 play, 2 play backwards, 4 jump to an end, 8 not looped.
-            if ((fc & 4) != 0) {
-                if ((fc & 2) != 0) {
+            if ((fc & LOD_JUMP) != 0) {
+                if ((fc & LOD_PLAY_BACK) != 0) {
                     CTaskLOD::setLODFrame(lod, 0.0f);
                 } else {
                     CTaskLOD::setLODLastFrame(lod);
                 }
                 CTaskLOD::setLODPlaying(lod, 0);
-            } else if ((fc & 1) != 0) {
+            } else if ((fc & LOD_PLAY) != 0) {
                 CTaskLOD::setLODReverse(lod, 0);
                 CTaskLOD::setLODPlaying(lod, 1);
-            } else if ((fc & 2) != 0) {
+            } else if ((fc & LOD_PLAY_BACK) != 0) {
                 CTaskLOD::setLODReverse(lod, 1);
                 CTaskLOD::setLODPlaying(lod, 1);
             }
-            if ((fc & 8) != 0) {
+            if ((fc & LOD_NO_LOOP) != 0) {
                 CTaskLOD::setLODLoop(lod, 0);
             } else {
                 CTaskLOD::setLODLoop(lod, 1);
@@ -249,7 +248,7 @@ void cf::CfGimmickItem::finishUse() {
 }
 
 void cf::CfGimmickItem::waitLeaveArea() {
-    if ((mRectype & 1) != 0 ||
+    if ((mRectype & RECT_TOUCH) != 0 ||
         gGimmickCheckers[mCollider.kind](
             &mCollider, &gGimmickPlayerPos, &mPos) == 0) {
         mState = STATE_WAIT_USE;

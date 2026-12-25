@@ -89,7 +89,7 @@ bool CGimmickGlobal::spawnObjects() {
         cf::CfGimmick::setRowOffset(0);
         return true;
     }
-    mFlags |= 0x100;
+    mFlags |= FLAG_OBJECT_TABLE;
     CBdat::getInstance();
     u32 row = CBdat::getRowBase(bdat);
     s32 n = (s32)CBdat::getMaxRow(bdat);
@@ -117,7 +117,7 @@ bool CGimmickGlobal::spawnLocks() {
     BdatHeader* bdat = ::cf::CfBdat::spCurFieldLockFileData;
     if (bdat == NULL)
         return true;
-    mFlags |= 0x200;
+    mFlags |= FLAG_LOCK_TABLE;
     CBdat::getInstance();
     u32 row = CBdat::getRowBase(bdat);
     s32 n = (s32)CBdat::getMaxRow(bdat);
@@ -136,7 +136,7 @@ bool CGimmickGlobal::spawnElevators() {
     BdatHeader* bdat = ::cf::CfBdat::spCurElvGmFileData;
     if (bdat == NULL)
         return true;
-    mFlags |= 0x400;
+    mFlags |= FLAG_ELEVATOR_TABLE;
     CBdat::getInstance();
     u32 row = CBdat::getRowBase(bdat);
     s32 n = (s32)CBdat::getMaxRow(bdat);
@@ -155,7 +155,7 @@ bool CGimmickGlobal::spawnWarps() {
     BdatHeader* bdat = ::cf::CfBdat::spCurWarpGmFileData;
     if (bdat == NULL)
         return true;
-    mFlags |= 0x800;
+    mFlags |= FLAG_WARP_TABLE;
     CBdat::getInstance();
     u32 row = CBdat::getRowBase(bdat);
     s32 n = (s32)CBdat::getMaxRow(bdat);
@@ -174,7 +174,7 @@ bool CGimmickGlobal::spawnJumps() {
     BdatHeader* bdat = ::cf::CfBdat::spCurJumpGmFileData;
     if (bdat == NULL)
         return true;
-    mFlags |= 0x1000;
+    mFlags |= FLAG_JUMP_TABLE;
     CBdat::getInstance();
     u32 row = CBdat::getRowBase(bdat);
     s32 n = (s32)CBdat::getMaxRow(bdat);
@@ -193,7 +193,7 @@ bool CGimmickGlobal::spawnItems() {
     BdatHeader* bdat = ::cf::CfBdat::spCurItemGmFileData;  // item bdat table (CfGimmickItem.hpp)
     if (bdat == NULL)
         return true;
-    mFlags |= 0x2000;
+    mFlags |= FLAG_ITEM_TABLE;
     CBdat::getInstance();
     u32 row = CBdat::getRowBase(bdat);
     s32 n = (s32)CBdat::getMaxRow(bdat);
@@ -232,12 +232,12 @@ bool CGimmickGlobal::spawnEnemies() {
     BdatHeader* bdat = ::cf::CfBdat::spCurGimEneFileData;
     if (bdat == NULL)
         return true;
-    mFlags |= 0x4000;
+    mFlags |= FLAG_ENEMY_TABLE;
     CBdat::getInstance();
     u32 row = CBdat::getRowBase(bdat);
     s32 n = (s32)CBdat::getMaxRow(bdat);
     if (n != 0) {
-        mFlags |= 0x4;
+        mFlags |= FLAG_HAS_ENEMIES;
         mEneBegin = mGimmickCount;
         mEneEnd = mGimmickCount;
     }
@@ -462,7 +462,7 @@ void CGimmickGlobal::deactivateLocks() {
 
 // Hands an enemy to the enemy gimmicks.
 void CGimmickGlobal::bindEnemyActor(cf::CfObjectEne* actor) {
-    if (mFlags & 0x4) {
+    if (mFlags & FLAG_HAS_ENEMIES) {
         for (s32 i = mEneBegin; i < mEneEnd; i++) {
             cf::CfGimmick* g = mGimmicks[i];
             if (g->mGimmickType != cf::CfGimmick::GIMMICK_ENE)
@@ -474,7 +474,7 @@ void CGimmickGlobal::bindEnemyActor(cf::CfObjectEne* actor) {
 
 // Takes an enemy from the enemy gimmicks.
 void CGimmickGlobal::unbindEnemyActor(cf::CfObjectEne* actor) {
-    if (mFlags & 0x4) {
+    if (mFlags & FLAG_HAS_ENEMIES) {
         for (s32 i = mEneBegin; i < mGimmickCount; i++) {
             cf::CfGimmick* g = mGimmicks[i];
             if (g->mGimmickType != cf::CfGimmick::GIMMICK_ENE)
@@ -486,7 +486,7 @@ void CGimmickGlobal::unbindEnemyActor(cf::CfObjectEne* actor) {
 
 // Position of the gimmick of row `id`, or zero.
 const ml::CVec3& CGimmickGlobal::findPosByRow(s32 id) const {
-    if (mFlags & 0x100) {
+    if (mFlags & FLAG_OBJECT_TABLE) {
         for (s32 i = 0; i < mObjectCount; i++) {
             cf::CfGimmick* g = mGimmicks[i];
             if (id == g->mRowId)

@@ -778,7 +778,8 @@ void CQuestWindow::refreshQuestContent() {
                     if (total < 0) total = 0;
                     if (total > 10000) total = 10000;
                     setGameFlag(bit, total);
-                    CUIWindowManager::createMenuUpdate(4, cf::CfGameManager::getPlayer(0)->mDataIndex, (u8)town, fame);
+                    CUIWindowManager::createMenuUpdate(CUIWindowManager::NOTICE_TOWN_AFFINITY,
+                        cf::CfGameManager::getPlayer(0)->mDataIndex, (u8)town, fame);
                     if (fame != 0) {
                         mCloseEffectIndex = 0xc6;
                         playUISound(0x34);
@@ -826,25 +827,25 @@ void CQuestWindow::placeQuestCursor() {
     if (mReportOnly == 0) {
         if (mForce == 0) {
             const char* names[2] = {"nul_yes", "nul_no"};
-            nw4r::lyt::Pane* p1 = mLayout->GetRootPane()->FindPaneByName(names[mCursorIndex], true);
-            nw4r::lyt::Pane* p2 = mLayout->GetRootPane()->FindPaneByName(
+            nw4r::lyt::Pane* targetPane = mLayout->GetRootPane()->FindPaneByName(names[mCursorIndex], true);
+            nw4r::lyt::Pane* proportionPane = mLayout->GetRootPane()->FindPaneByName(
                 "nul_proportion", true);
-            nw4r::math::VEC3 pos = ScalePaneWorldPos(p1, p2, mLayout->GetRootPane());
+            nw4r::math::VEC3 pos = ScalePaneWorldPos(targetPane, proportionPane, mLayout->GetRootPane());
             mCursor.setRootPaneTranslate(&pos);
         } else {
-            nw4r::lyt::Pane* p1 = mLayout->GetRootPane()->FindPaneByName(
+            nw4r::lyt::Pane* targetPane = mLayout->GetRootPane()->FindPaneByName(
                 "nul_yes2", true);
-            nw4r::lyt::Pane* p2 = mLayout->GetRootPane()->FindPaneByName(
+            nw4r::lyt::Pane* proportionPane = mLayout->GetRootPane()->FindPaneByName(
                 "nul_proportion", true);
-            nw4r::math::VEC3 pos = ScalePaneWorldPos(p1, p2, mLayout->GetRootPane());
+            nw4r::math::VEC3 pos = ScalePaneWorldPos(targetPane, proportionPane, mLayout->GetRootPane());
             mCursor.setRootPaneTranslate(&pos);
         }
     } else {
-        nw4r::lyt::Pane* p1 = mLayout->GetRootPane()->FindPaneByName(
+        nw4r::lyt::Pane* targetPane = mLayout->GetRootPane()->FindPaneByName(
             "nul_yes2", true);
-        nw4r::lyt::Pane* p2 = mLayout->GetRootPane()->FindPaneByName(
+        nw4r::lyt::Pane* proportionPane = mLayout->GetRootPane()->FindPaneByName(
             "nul_proportion", true);
-        nw4r::math::VEC3 pos = ScalePaneWorldPos(p1, p2, mLayout->GetRootPane());
+        nw4r::math::VEC3 pos = ScalePaneWorldPos(targetPane, proportionPane, mLayout->GetRootPane());
         mCursor.setRootPaneTranslate(&pos);
     }
 }

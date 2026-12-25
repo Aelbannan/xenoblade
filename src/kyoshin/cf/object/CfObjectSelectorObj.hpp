@@ -15,6 +15,15 @@ namespace cf{
     // two of them.
     class CfObjectSelectorObj{
     public:
+        // name-guess: bits of mFlags. 0x20 keeps the result, too, nothing sets it.
+        enum Flag {
+            SEL_PENDING = 0x1, // a request waits for its result
+            SEL_NEXT = 0x4, // step to the next object
+            SEL_PREV = 0x8, // step to the previous one
+            SEL_LOST = 0x10, // found nothing, or the object is gone
+            SEL_STEP_LOCK = 0x40 // keeps the result, see setStepLock
+        };
+
         CfObjectSelectorObj() : mResult(0), mEnumType(0), mScene(NULL), mSource(NULL), mRange(0.0f), mFlags(0) {}
         virtual ~CfObjectSelectorObj();
 
@@ -35,7 +44,7 @@ namespace cf{
 
         // Arms a pending request: source object, enum options, result seed.
         void setRequest(CfObjectMove* src, u32 type, u32 filter, u32 seed) {
-            mFlags = (mFlags | 1) & 0xFFFFFFF3;
+            mFlags = (mFlags | SEL_PENDING) & ~(SEL_NEXT | SEL_PREV);
             mSource = src;
             mResult = seed;
             mEnumType = type;
@@ -44,7 +53,7 @@ namespace cf{
 
         // Ends the pending request: returns its result and empties the lists.
         u32 takeResult() {
-            if (!(mFlags & 1)) return 0;
+            if (!(mFlags & SEL_PENDING)) return 0;
             u32 result = mResult;
             mFlags = 0;
             mResult = 0;
@@ -56,9 +65,9 @@ namespace cf{
         // While set, a request keeps its result instead of stepping to a neighbour.
         void setStepLock(u32 lock) {
             if (lock != 0) {
-                mFlags |= 0x40;
+                mFlags |= SEL_STEP_LOCK;
             } else {
-                mFlags &= ~0x40;
+                mFlags &= ~SEL_STEP_LOCK;
             }
         }
 
@@ -72,13 +81,22 @@ namespace cf{
         f32 mConeRange;          // 0x305C
         f32 mConeAngle;          // 0x3060
         CfObjectActor* mOwner;   // 0x3064
-        u32 mFlags;              // 0x3068 bit0 pending, 2/3 step dir, 4 lost
+        u32 mFlags;              // 0x3068 Flag
     }; //size = 0x306C
 
     // Selector singleton (0xC188): candidate lists plus the primary and
     // secondary selector units. Owned by CfObjectSelectorObj::create/destroy.
     class CfObjectSelectorData{
     public:
+        // name-guess: bits of mFlags.
+        enum Flag {
+            FLAG_NO_UNIT = 0x1, // the low byte: the unit a request runs on
+            FLAG_PRIMARY = 0x2,
+            FLAG_SECONDARY = 0x4,
+            FLAG_STEP_LOCK = 0x100,
+            FLAG_NO_AUTO_TARGET = 0x400 // nothing is targeted by itself
+        };
+
         CfObjectSelectorData() : mFlags(0) {}
 
         void setFloatPair(float val);
@@ -94,7 +112,7 @@ namespace cf{
         bool reissueRequest();
         void resetState();
         void frameUpdate();
-        u32 isStepLocked() const { return mFlags & 0x100; }
+        u32 isStepLocked() const { return mFlags & FLAG_STEP_LOCK; }
         u32 getPrimaryResult() { return mPrimary.mResult; }
 
         CfObjEnumList mList1;        // 0x0000 candidates in range/cone
@@ -110,7 +128,7 @@ namespace cf{
         CfObjectSelectorObj mSecondary; // 0x910C
         CfObjectSelectorObj* mActive;   // 0xC178 unit the current request runs on
         CfObjectActor* mOwner;          // 0xC17C
-        u32 mFlags;                     // 0xC180 low byte = active unit, 0x100 active, 0x400 lock
+        u32 mFlags;                     // 0xC180 Flag
         CScn* mScene;                   // 0xC184
 
         // name-guess: id of the object the player has targeted (0 = none).

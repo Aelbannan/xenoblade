@@ -14,10 +14,10 @@
 namespace cf {
 
 // name-guess. Chooses the line for a change of HP; -1 when there is none.
-static int selectHpVoice(cf::CfObjectActor* handle, int arg) {
+static int selectHpVoice(cf::CfObjectActor* handle, int change) {
     if (handle->isDead() == 0) {
         f32 den = handle->getMaxHp();
-        f32 rem = (handle->getHp() - arg) / den;
+        f32 rem = (handle->getHp() - change) / den;
         den = handle->getMaxHp();
         f32 ratio = handle->getHp() / den;
         if (ratio <= 0.1f && 0.1f < rem) {
@@ -30,16 +30,16 @@ static int selectHpVoice(cf::CfObjectActor* handle, int arg) {
     return -1;
 }
 
-// Creates the thread when a loss of HP (`arg` < 0) crosses 50 or 10 percent.
-CVS_THREAD_HP* CVS_THREAD_HP::create(cf::CfObjectActor* handle, int arg) {
-    if (arg >= 0) {
+// Creates the thread when a loss of HP (`change` < 0) crosses 50 or 10 percent.
+CVS_THREAD_HP* CVS_THREAD_HP::create(cf::CfObjectActor* handle, int change) {
+    if (change >= 0) {
         return NULL;
     }
     if ((handle->mKindFlags & cf::CfObject::KIND_PC) == 0) {
         return NULL;
     }
 
-    int voiceId = selectHpVoice(handle, arg);
+    int voiceId = selectHpVoice(handle, change);
 
     if (voiceId <= 0) {
         return NULL;

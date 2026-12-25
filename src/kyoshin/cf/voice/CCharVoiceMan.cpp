@@ -152,7 +152,7 @@ inline void cf::CCharVoiceMan::updateAutoTalk() {
     cf::CfObjectActor* src = findLivingMember(1);
     cf::CfObjectActor* player = getPlayerActor(0);
     if (src != 0 && player != 0) {
-        if (src->hasActorStatus(6) == 0)
+        if (src->hasActorStatus(cf::ACTOR_STATE_BATTLE) == 0)
             return;
         if (!(gmGameFlags & GAME_FLAG_EVENT))
             playGatedBattleVoice(player, 0xbb9, 0x14);
@@ -216,8 +216,8 @@ void cf::CCharVoiceMan::tick(){
 
         // Interact/battle voice: probe the top gauges and enqueue on rising edge.
         u8 oldInteract = m->mInteractState;
-        cf::CBattleManager* bm2 = cf::CBattleManager::getInstance();
-        int icount = bm2->mActorList3.size();
+        cf::CBattleManager* battle = cf::CBattleManager::getInstance();
+        int icount = battle->mActorList3.size();
         int iresult;
         cf::CfObjectActor* arr2[3];
         if (icount <= 0) {
@@ -305,7 +305,7 @@ interactStore:
         }
 
         // Passive cell count: accumulate every tick unless the flag blocks it.
-        if (!(visionSharedStateFlags & 1) && !(gmGameFlags & GAME_FLAG_EVENT))
+        if (!(visionSharedStateFlags & PLAY_CLOCK_PAUSED) && !(gmGameFlags & GAME_FLAG_EVENT))
             m->mVoiceTimer += 1.0f;
     }
 }
@@ -815,10 +815,10 @@ static __inline cf::CVS_THREAD* FindVoiceNodeById(u32 id) {
 }
 
 // Runs the handler of the playing node with an id.
-void cf::CCharVoiceMan::playNodeById(u32 arg) {
+void cf::CCharVoiceMan::playNodeById(u32 id) {
     if (spCharVoiceMan == 0)
         return;
-    cf::CVS_THREAD* node = FindVoiceNodeById(arg);
+    cf::CVS_THREAD* node = FindVoiceNodeById(id);
     if (node != 0)
         node->EndThread();
 }
@@ -830,8 +830,8 @@ int cf::CCharVoiceMan::forwardNodeCall(u32 nodeId, cf::CfObjectMove* voice, int 
 }
 int cf::CVS_THREAD::PlayVoice(cf::CfObjectMove* voice, int voiceId) { return 0; }
 // Whether the node with an id is still playing.
-int cf::CCharVoiceMan::isNodeActive(u32 arg) {
-    cf::CVS_THREAD* node = FindVoiceNodeById(arg);
+int cf::CCharVoiceMan::isNodeActive(u32 id) {
+    cf::CVS_THREAD* node = FindVoiceNodeById(id);
     if (node == 0)
         return 0;
     return node->isThreadVoiceActive();
@@ -839,7 +839,7 @@ int cf::CCharVoiceMan::isNodeActive(u32 arg) {
 // Lets every voice forget the object.
 void cf::CCharVoiceMan::FactoryEvent2(cf::CfObject* actor) {
     u32 flags = actor->mKindFlags;
-    if (!(flags & 0x2) && !(flags & 0x8) && !(flags & 0x4))
+    if (!(flags & cf::CfObject::KIND_PC) && !(flags & cf::CfObject::KIND_NPC) && !(flags & cf::CfObject::KIND_ENE))
         return;
     cf::CVS_THREAD* node = spCharVoiceMan->mNodeHead;
     while (node != 0) {

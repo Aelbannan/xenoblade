@@ -36,14 +36,14 @@ public:
 
 // Voice that waits until the one before it has ended. name-guess
 struct CTaskGameVoiceReq{
-    void set(u8 a1, float a2, int a3, u32 a4, u32 a5, u32 a6, u32 a7) {
-        unk0 = a1;
-        mVolume = a2;
-        mHeap = a3;
-        mPriority = a4;
-        mKeepOnPause = a5;
-        mVoiceIndex = a6;
-        mVoiceNo = a7;
+    void set(u8 unk, float volume, int heap, u32 priority, u32 keepOnPause, u32 voiceIndex, u32 voiceNo) {
+        unk0 = unk;
+        mVolume = volume;
+        mHeap = heap;
+        mPriority = priority;
+        mKeepOnPause = keepOnPause;
+        mVoiceIndex = voiceIndex;
+        mVoiceNo = voiceNo;
     }
 
     u8 unk0;

@@ -19,8 +19,8 @@ namespace cf {
 // owner's factory-active flag (bit 1 of 0x3F00) set and its voice idle; the
 // priority slot is reserved first, then the object is placement-constructed
 // in the voice arena and the first voice-event handler is installed.
-CVS_THREAD_VISION_BREAK* CVS_THREAD_VISION_BREAK::create(cf::CfObjectActor* handle, int param) {
-    if (param <= 0) return NULL;
+CVS_THREAD_VISION_BREAK* CVS_THREAD_VISION_BREAK::create(cf::CfObjectActor* handle, int phase) {
+    if (phase <= 0) return NULL;
     if ((handle->mKindFlags & cf::CfObject::KIND_PC) == 0) return NULL;
 
     if (handle->isDead() != 0) return NULL;
@@ -30,7 +30,7 @@ CVS_THREAD_VISION_BREAK* CVS_THREAD_VISION_BREAK::create(cf::CfObjectActor* hand
     u8* mem = CCharVoiceMan::allocVoiceArena(sizeof(CVS_THREAD_VISION_BREAK));
     if (mem == NULL) return NULL;
 
-    CVS_THREAD_VISION_BREAK* obj = new (mem) CVS_THREAD_VISION_BREAK(handle, param);
+    CVS_THREAD_VISION_BREAK* obj = new (mem) CVS_THREAD_VISION_BREAK(handle, phase);
     obj->mState = static_cast<State>(
         &CVS_THREAD_VISION_BREAK::dispatchPlayback);
     return obj;

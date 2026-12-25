@@ -37,7 +37,7 @@ namespace cf {
         float mStInterval;  // 0x54 "st_itv"
         u16 mKbType;        // 0x58 "kb_type"
         u16 mKbLevel;       // 0x5A "kb_lv"
-        u16 mTargetType;    // 0x5C "tgt"
+        u16 mTargetType;    // 0x5C "tgt", ArtsTarget
         u16 mRangeType;     // 0x5E "range_type"
         float mRange;       // 0x60 "range"
         u16 mRangeVal;      // 0x64 "range_val"
@@ -50,7 +50,7 @@ namespace cf {
         u16 mIconBase;      // 0x74 "icon_base"
         u8 mActIdx;         // 0x76 "act_idx"
         u8 mIdx;            // 0x77 "idx"
-        u32 mFlags;         // 0x78
+        u32 mFlags;         // 0x78 ArtsFlag
         float mCastLeft;    // 0x7C seconds until the cast ends (CActorParam::updateRecasts)
         float mRecastLeft;  // 0x80 seconds until the art is ready again
 
@@ -120,6 +120,50 @@ namespace cf {
             ARTS_PROC_DOWN_FIXED = 13
         };
 
+        // name-guess: mTargetType, seen from the user.
+        enum ArtsTarget {
+            ARTS_TARGET_ENEMY = 1,
+            ARTS_TARGET_SELF = 2,
+            ARTS_TARGET_ALLY = 3,
+            ARTS_TARGET_FALLEN_ALLY = 4,
+            ARTS_TARGET_OTHER_ALLIES = 11 // all but the user
+        };
+
+        // name-guess: bits of mFlags (bdat "flag"), named after their use.
+        enum ArtsFlag {
+            ARTS_FLAG_ALWAYS_CRITICAL = 0x2,
+            ARTS_FLAG_CRITICAL_ON_FLYING = 0x4, // better chance on a target that flies
+            ARTS_FLAG_ALWAYS_HITS = 0x8,
+            ARTS_FLAG_CRITICAL_BY_TP = 0x10, // half of the TP is added to the chance
+            ARTS_FLAG_GIVES_LEVEL_TP = 0x20, // TP as high as the level of the art
+            ARTS_FLAG_NEEDS_TP = 0x40, // at least 10
+            ARTS_FLAG_USES_AGILITY = 0x80, // strength and agility count half each
+            ARTS_FLAG_HIT_EFFECT_2 = 0x100, // column of sElementEffectTable
+            ARTS_FLAG_HIT_EFFECT_3 = 0x200,
+            ARTS_FLAG_STATUS_ON_SELF = 0x400, // mStType goes to the user
+            ARTS_FLAG_PROC_ON_SELF = 0x800, // the effect of mSpProc goes to the user
+            ARTS_FLAG_ALWAYS_FORESEEN = 0x1000, // starts a vision without the damage test
+            ARTS_FLAG_LAST_HIT_ONLY = 0x2000, // effects only with hit number mDmgTime
+            ARTS_FLAG_MONADO = 0x4000, // art of the Monado: not sealed, gives no TP
+            ARTS_FLAG_FATAL_VISION = 0x8000, // the vision shows 99999 damage
+            ARTS_FLAG_NEEDS_SIGHT = 0x10000, // targets behind a wall are left out
+            ARTS_FLAG_IS_ARTS = 0x40000000, // set by the code: an art, not the auto attack
+            ARTS_FLAG_TALENT = 0x80000000 // set by the code: ArtsType 1
+        };
+
+        // name-guess: reasons against the use of an art: the result of checkUse; in its argument the tests to leave out.
+        enum UseFlag {
+            USE_NO_ARTS = 0x1,
+            USE_RECAST = 0x2,
+            USE_CASTING = 0x4, // as a result CANNOT_ACT stands for it
+            USE_NO_TP = 0x10,
+            USE_NO_TARGET = 0x20,
+            USE_SEALED = 0x40,
+            USE_CANNOT_ACT = 0x80,
+            USE_RUNS = 0x100, // the action of the art is running
+            USE_SPECIAL_RULES = 0x200 // rules of single arts; as a result CANNOT_ACT stands for them
+        };
+
         CAttackParam();
 
         // Help text of the art, or an empty string when it has none.
@@ -155,14 +199,14 @@ namespace cf {
         float getScaledSpeed() const;
         // table[clamp(idx,0,5)]
         float getGaugeRate() const;
-        // True for arts whose target type (mTargetType) is 11.
+        // True for arts with ARTS_TARGET_OTHER_ALLIES.
         int isSpecialKind() const;
         bool hasGauge() const;
         int canAIUse(CfObjectActor* actor, int flags);
-        // Arts usability: checkArtsFull returns the raw gate-flag word, canAIUseArts
-        // accepts the arts only when every set flag was allowed by the caller.
+        // The reasons against the use of the art (UseFlag), without the tests in `flags`. canAIUse is 1 when there is
+        // none.
         int checkUse(CfObjectActor* actor, int flags);
-        // Inverted gate: 1 only when no flag outside the allowed mask is set.
+        // 1 when none of the tests in `flags` finds a reason against the use.
         int isUsable(CfObjectActor* actor, int flags);
     };
 

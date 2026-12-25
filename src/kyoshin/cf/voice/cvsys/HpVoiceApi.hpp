@@ -27,7 +27,7 @@ int findBattleVoiceA(cf::CfObjectActor* owner);
 int findGatedBattleVoice(cf::CfObjectActor* thread, cf::CfObjectActor* handle, int id);
 int findBattleVoiceB(cf::CfObjectActor* owner);
 int findEquipBattleVoice(cf::CfObjectActor* owner);
-int findRatioBattleVoice(cf::CfObjectActor* owner, int arg);
+int findRatioBattleVoice(cf::CfObjectActor* owner, int change);
 int findBattleVoiceC(cf::CfObjectActor* owner);
 int hasBattleVoice(cf::CfObjectActor* owner);
 

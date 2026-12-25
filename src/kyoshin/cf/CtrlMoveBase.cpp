@@ -83,7 +83,7 @@ CtrlMoveBase::CtrlMoveBase(CtrlBase* dataPtr) {
 // `probeGround` keeps the old course when the ground ends or is too steep ahead (bit 2).
 // Returns nonzero when there is a way.
 int CtrlMoveBase::updateMove(ml::CVec3* out, const ml::CVec3* src, int lerp, int probeGround) {
-    mBaseFlags &= ~0x2;
+    mBaseFlags &= ~BASE_NO_GROUND;
 
     if (mWalker == 0) {
         cf::CfObjectMap* map = cf::CfGameManager::getMap();
@@ -131,7 +131,7 @@ int CtrlMoveBase::updateMove(ml::CVec3* out, const ml::CVec3* src, int lerp, int
                         dir.normalizeSub();
                         ml::CVec3 goal(dir.x + mCtrl->mMoveObj->getPosX(), 1.0f + mCtrl->mMoveObj->getPosY(), dir.z + mCtrl->mMoveObj->getPosZ());
                         if (ScnColi_QueryVertical(&goal, -2.0f, 0.0f, 0x44a05, 0, 0) == 0) {
-                            mBaseFlags |= 0x2;
+                            mBaseFlags |= BASE_NO_GROUND;
                             mVelocity = *out;
                             return 1;
                         }
@@ -142,7 +142,7 @@ int CtrlMoveBase::updateMove(ml::CVec3* out, const ml::CVec3* src, int lerp, int
                             ScnColi_CopyHitPos(&ground, 0);
                             if (ground.y < mCtrl->mMoveObj->getPosY()) {
                                 mVelocity = *out;
-                                mBaseFlags |= 0x2;
+                                mBaseFlags |= BASE_NO_GROUND;
                                 return 1;
                             }
                         }
@@ -268,7 +268,7 @@ void CtrlMoveBase::releaseWalkNode() {
 }
 
 void CtrlMoveBase::clearMoveFlags() {
-    this->mBaseFlags &= 1;
+    this->mBaseFlags &= BASE_HOME_SET;
 }
 
 // Tells the controller to move along `vec` at the given share of the run speed.
@@ -313,7 +313,7 @@ void CtrlMoveBase::setNodeSpeed(float speed) {
 // Direction of the route to `target`. A route found is used again for up to 30 updates.
 int CtrlMoveBase::requestCachedRoute(ml::CVec3* out, const ml::CVec3* target, f32 val) {
     if (ensureWalkNode()) {
-        if ((this->mBaseFlags & 0x4) != 0) {
+        if ((this->mBaseFlags & BASE_ROUTE_VALID) != 0) {
             u8 count = this->mRouteCacheFrames;
             this->mRouteCacheFrames = count + 1;
             if (count <= 0x1e) {
@@ -324,7 +324,7 @@ int CtrlMoveBase::requestCachedRoute(ml::CVec3* out, const ml::CVec3* target, f3
         if (this->mWalker->findWalkRoute(&this->mRouteDir, getPos(), target, val, 0.0f,
                                            0.0f) != 0) {
             *out = this->mRouteDir;
-            this->mBaseFlags |= 0x4;
+            this->mBaseFlags |= BASE_ROUTE_VALID;
             this->mRouteCacheFrames = 0;
             return 1;
         }
@@ -338,15 +338,15 @@ int CtrlMoveBase::swayMove(ml::CVec3* out) {
         int r = ml::math::mtRand(0x20);
         mSwayFrames = r + 0x10;
         if (r & 1) {
-            mBaseFlags &= ~0x8;
+            mBaseFlags &= ~BASE_SWAY_LEFT;
         } else {
-            mBaseFlags |= 0x8;
+            mBaseFlags |= BASE_SWAY_LEFT;
         }
     }
 
     // Head 40 degrees to one side of the current course.
     f32 yaw = mVelocity.getYaw();
-    if (mBaseFlags & 0x8) {
+    if (mBaseFlags & BASE_SWAY_LEFT) {
         f32 turn = 40.0f * ml::deg2rad;
         yaw += turn;
     } else {

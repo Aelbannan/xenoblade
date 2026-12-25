@@ -42,6 +42,21 @@ struct CMenuBattlePlayerStateSlot {
         STATE_MAX_L_OUT = 17
     };
 
+    // name-guess: bits of mDrawFlags. The layouts with a bit are drawn and animated.
+    enum DrawFlag {
+        DRAW_LEVEL_CHANGED = 0x1,
+        DRAW_HP_CHANGED = 0x2,
+        DRAW_EXP_CHANGED = 0x4,
+        DRAW_ACTIVATE = 0x40,
+        DRAW_MAIN = 0x80,
+        DRAW_TENSION = 0x100,
+        DRAW_PARTY_GAUGE = 0x200,
+        DRAW_FLASH = 0x400,
+        DRAW_ARTS_ICONS = 0x800, // the main layout, for the next icons
+        DRAW_HP_EMPTY = 0x1000, // the member has fallen, the main layout is drawn once for it
+        DRAW_FLASH_RUNS = 0x40000000
+    };
+
     CMenuBattlePlayerStateSlot() {}
     CMenuBattlePlayerStateSlot(u8 index) {
         mActivateLayout = NULL;
@@ -92,17 +107,17 @@ struct CMenuBattlePlayerStateSlot {
     ~CMenuBattlePlayerStateSlot() {}
     void switchPartyGaugeAnim(nw4r::lyt::AnimTransform* anim);
 
-    nw4r::lyt::Layout* mActivateLayout; // +0x00: activation-transition layout (flag 0x40)
+    nw4r::lyt::Layout* mActivateLayout; // +0x00: activation-transition layout (DRAW_ACTIVATE)
     nw4r::lyt::AnimTransform* mActivateAnim; // +0x04: activation-transition anim (with main anim)
-    nw4r::lyt::Layout* mTensionLayout; // +0x08: tension layout (flag 0x100)
+    nw4r::lyt::Layout* mTensionLayout; // +0x08: tension layout (DRAW_TENSION)
     nw4r::lyt::AnimTransform* mTensionAnimHigh; // +0x0C: tension anim for ratio > 50
     nw4r::lyt::AnimTransform* mTensionAnimMid; // +0x10: tension anim for ratio 15..50
     nw4r::lyt::AnimTransform* mTensionAnimLow; // +0x14: tension anim for ratio <= 15
-    nw4r::lyt::Layout* mMainLayout; // +0x18: main HUD layout holding panes below (flag 0x880)
+    nw4r::lyt::Layout* mMainLayout; // +0x18: main HUD layout holding panes below (DRAW_MAIN)
     nw4r::lyt::AnimTransform* mMainAnim; // +0x1C: main layout anim (activation/deactivation)
-    nw4r::lyt::Layout* mFlashLayout; // +0x20: mode-change flash layout (flag 0x400)
+    nw4r::lyt::Layout* mFlashLayout; // +0x20: mode-change flash layout (DRAW_FLASH)
     nw4r::lyt::AnimTransform* mFlashAnim; // +0x24: flash layout anim
-    nw4r::lyt::Layout* mPartyGaugeLayout; // +0x28: party-gauge layout (flag 0x200)
+    nw4r::lyt::Layout* mPartyGaugeLayout; // +0x28: party-gauge layout (DRAW_PARTY_GAUGE)
     nw4r::lyt::AnimTransform* mPartyGaugeAnim0; // +0x2C: party-gauge anim sequence A1
     nw4r::lyt::AnimTransform* mPartyGaugeAnim1; // +0x30: party-gauge anim sequence A2
     nw4r::lyt::AnimTransform* mPartyGaugeAnim2; // +0x34: party-gauge anim sequence A3
@@ -121,7 +136,7 @@ struct CMenuBattlePlayerStateSlot {
     nw4r::lyt::Pane* mTensionStarPane; // +0x68: "N_Tension_Star"
     nw4r::lyt::Pane* mLevelStarPane; // +0x6C: "N_Level_Star"
     nw4r::lyt::Pane* mAutoHealPane; // +0x70: "N_AutoHeal"
-    // +0x74 damage numbers
+    // +0x74 rewards
     CMenuBattleDamageQueue mQueue;
     u8 mActorByteSnapshot; // +0x204: low byte of actor+0x3F28, row in the table of the HP gauges
     cf::CActorParamStatusTable* mActorStatusTable; // +0x208: actor status table (getStatusTable)
@@ -145,7 +160,7 @@ struct CMenuBattlePlayerStateSlot {
     int mTensionAnimState; // +0x250: a State, CAUTION_*
     int mPartyGaugeState; // +0x254: a State, MAX_*
     u32 mSlotIndex; // +0x258: slot index
-    u32 mDrawFlags; // +0x25C: dirty/draw flag bits (per-layout draw bits + redraw bits)
+    u32 mDrawFlags; // +0x25C: a DrawFlag set
     u8 mJingleGate; // +0x260: mode-change jingle gate (from GAME_FLAG_VISION_EVENT)
     f32 mArtsIconTimer; // +0x264
     u32 mLastArtsIconCursor; // +0x268: last matched arts-icon slot cursor

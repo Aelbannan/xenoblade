@@ -97,117 +97,26 @@ bool cf::CActorParamStatusTable::GetSum(int index, s32* outSum) {
     return sum != 0;
 }
 
-static inline CPcKizunaSlotEntry* deepestOf(CPcKizunaSlotEntry* p) {
-    return lastOf(p);
-}
-
 // The sum and the highest value; the second is read only when the first is not 0.
 bool cf::CActorParamStatusTable::QuerySumFloat(int index, s32* outSum, f32* outFloat) {
-    s32 sum;
-    if (!(idBits[(u32)index >> 5] & (1 << (index & 0x1F)))) {
-        sum = 0;
-    } else {
-        CPcKizunaSlotEntry* rec;
-        if (index >= 0x9E) {
-            rec = NULL;
-        } else {
-            rec = findRecByIndex(this, index);
-        }
-        if (rec == NULL) {
-            sum = 0;
-        } else {
-            CPcKizunaSlotEntry* node = deepestOf(rec);
-            sum = 0;
-            do {
-                sum += node->mVal1;
-                node = node->mPrev;
-            } while (node != NULL);
-        }
-    }
+    s32 sum = SumValues(index);
     *outSum = sum;
     if (sum == 0) {
         return false;
     }
-
-    f32 best;
-    if (!(idBits[(u32)index >> 5] & (1 << (index & 0x1F)))) {
-        best = 0.0f;
-    } else {
-        CPcKizunaSlotEntry* rec;
-        if (index >= 0x9E) {
-            rec = NULL;
-        } else {
-            rec = findRecByIndex(this, index);
-        }
-        if (rec == NULL) {
-            best = 0.0f;
-        } else {
-            CPcKizunaSlotEntry* node = deepestOf(rec);
-            best = 0.0f;
-            do {
-                if (best < node->mTime) {
-                    best = node->mTime;
-                }
-                node = node->mPrev;
-            } while (node != NULL);
-        }
-    }
+    f32 best = MaxTime(index);
     *outFloat = best;
     return best;
 }
 
 // The sum and the highest value; the second is read only when the first is not 0.
 bool cf::CActorParamStatusTable::GetSumMax(int index, s32* outSum, s32* outMax) {
-    s32 sum;
-    if (!(idBits[(u32)index >> 5] & (1 << (index & 0x1F)))) {
-        sum = 0;
-    } else {
-        CPcKizunaSlotEntry* rec;
-        if (index >= 0x9E) {
-            rec = NULL;
-        } else {
-            rec = findRecByIndex(this, index);
-        }
-        if (rec == NULL) {
-            sum = 0;
-        } else {
-            CPcKizunaSlotEntry* node = deepestOf(rec);
-            sum = 0;
-            do {
-                sum += node->mVal1;
-                node = node->mPrev;
-            } while (node != NULL);
-        }
-    }
+    s32 sum = SumValues(index);
     *outSum = sum;
     if (sum == 0) {
         return false;
     }
-
-    s32 max;
-    if (!(idBits[(u32)index >> 5] & (1 << (index & 0x1F)))) {
-        max = 0;
-    } else {
-        CPcKizunaSlotEntry* rec;
-        if (index >= 0x9E) {
-            rec = NULL;
-        } else {
-            rec = findRecByIndex(this, index);
-        }
-        if (rec == NULL) {
-            max = 0;
-        } else {
-            CPcKizunaSlotEntry* node = deepestOf(rec);
-            max = 0;
-            do {
-                int v = node->mVal2;
-                if (max < v) {
-                    max = v;
-                }
-                node = node->mPrev;
-            } while (node != NULL);
-        }
-    }
+    s32 max = MaxVal2(index);
     *outMax = max;
     return max != 0;
 }
@@ -215,84 +124,17 @@ bool cf::CActorParamStatusTable::GetSumMax(int index, s32* outSum, s32* outMax) 
 // The three values; each is read only when the one before is not 0.
 bool cf::CActorParamStatusTable::QuerySumMaxFloat(int index, s32* outSum, s32* outMax,
                                                  f32* outFloat) {
-    s32 sum;
-    if (!(idBits[(u32)index >> 5] & (1 << (index & 0x1F)))) {
-        sum = 0;
-    } else {
-        CPcKizunaSlotEntry* rec;
-        if (index >= 0x9E) {
-            rec = NULL;
-        } else {
-            rec = findRecByIndex(this, index);
-        }
-        if (rec == NULL) {
-            sum = 0;
-        } else {
-            CPcKizunaSlotEntry* node = deepestOf(rec);
-            sum = 0;
-            do {
-                sum += node->mVal1;
-                node = node->mPrev;
-            } while (node != NULL);
-        }
-    }
+    s32 sum = SumValues(index);
     *outSum = sum;
     if (sum == 0) {
         return false;
     }
-
-    s32 max;
-    if (!(idBits[(u32)index >> 5] & (1 << (index & 0x1F)))) {
-        max = 0;
-    } else {
-        CPcKizunaSlotEntry* rec;
-        if (index >= 0x9E) {
-            rec = NULL;
-        } else {
-            rec = findRecByIndex(this, index);
-        }
-        if (rec == NULL) {
-            max = 0;
-        } else {
-            CPcKizunaSlotEntry* node = deepestOf(rec);
-            max = 0;
-            do {
-                int v = node->mVal2;
-                if (max < v) {
-                    max = v;
-                }
-                node = node->mPrev;
-            } while (node != NULL);
-        }
-    }
+    s32 max = MaxVal2(index);
     *outMax = max;
     if (max == 0) {
         return false;
     }
-
-    f32 best;
-    if (!(idBits[(u32)index >> 5] & (1 << (index & 0x1F)))) {
-        best = 0.0f;
-    } else {
-        CPcKizunaSlotEntry* rec;
-        if (index >= 0x9E) {
-            rec = NULL;
-        } else {
-            rec = findRecByIndex(this, index);
-        }
-        if (rec == NULL) {
-            best = 0.0f;
-        } else {
-            CPcKizunaSlotEntry* node = deepestOf(rec);
-            best = 0.0f;
-            do {
-                if (best < node->mTime) {
-                    best = node->mTime;
-                }
-                node = node->mPrev;
-            } while (node != NULL);
-        }
-    }
+    f32 best = MaxTime(index);
     *outFloat = best;
     return best;
 }

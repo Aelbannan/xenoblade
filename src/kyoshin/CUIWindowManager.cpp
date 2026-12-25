@@ -476,13 +476,13 @@ IUIWindow* CUIWindowManager::createQuestWin(u32 questId, u32 state, u32 force) {
 }
 
 // Update notice. Quests of genre 2 get none.
-IUIWindow* CUIWindowManager::createMenuUpdate(int mode, u32 id, s32 arg2,
-                                    s32 arg3) {
+IUIWindow* CUIWindowManager::createMenuUpdate(int mode, u32 id, s32 target,
+                                    s32 delta) {
     CUIWindowManager* inst = CUIWindowManager::spInstance;
     if (inst == NULL) {
         return NULL;
     }
-    if (mode == 1) {
+    if (mode == NOTICE_QUEST) {
         int idx = (int)getQuestMapId(id);
         if (BdatGetU8Direct(gQuestBdatTables[idx], "qst_genre",
                               id) == 2) {
@@ -491,7 +491,7 @@ IUIWindow* CUIWindowManager::createMenuUpdate(int mode, u32 id, s32 arg2,
     }
     CMenuUpdate* win = CMenuUpdate::create(
         CUIWindowManager::spInstance->mWindowParent, CUIWindowManager::spInstance->mScene,
-        mode, (int)id, (int)arg2, (int)arg3);
+        mode, (int)id, (int)target, (int)delta);
     if (win == NULL) {
         return NULL;
     }
@@ -501,12 +501,12 @@ IUIWindow* CUIWindowManager::createMenuUpdate(int mode, u32 id, s32 arg2,
 }
 
 // Name of a landmark.
-IUIWindow* CUIWindowManager::createLandTelop(u32 landmark, u32 arg) {
+IUIWindow* CUIWindowManager::createLandTelop(u32 landmark, u32 mode) {
     CUIWindowManager* inst = CUIWindowManager::spInstance;
     if (inst == NULL) {
         return NULL;
     }
-    CMenuLandTelop* win = CMenuLandTelop::create(inst->mWindowParent, inst->mScene, (u16)landmark, (u8)arg);
+    CMenuLandTelop* win = CMenuLandTelop::create(inst->mWindowParent, inst->mScene, (u16)landmark, (u8)mode);
     if (win == NULL) {
         return NULL;
     }
@@ -610,7 +610,7 @@ IUIWindow* CUIWindowManager::createItemExchange(u32 id) {
 
 // Window for up to four items by id.
 IUIWindow* CUIWindowManager::createGetItemMulti(u32 itemId1, u32 itemId2, u32 itemId3, u32 itemId4, u32 itemId5,
-                                    bool a6, bool force, bool a8, bool a9) {
+                                    bool hasItemData, bool force, bool pauseItemMenu, bool hasSpecialItem) {
     CUIWindowManager* inst = CUIWindowManager::spInstance;
     if (inst == NULL) {
         return NULL;
@@ -620,7 +620,7 @@ IUIWindow* CUIWindowManager::createGetItemMulti(u32 itemId1, u32 itemId2, u32 it
     }
     CMenuGetItemMulti* win = CMenuGetItemMulti::create(
         CUIWindowManager::spInstance->mWindowParent, CUIWindowManager::spInstance->mScene,
-        itemId1, itemId2, itemId3, itemId4, a6, a8, a9);
+        itemId1, itemId2, itemId3, itemId4, hasItemData, pauseItemMenu, hasSpecialItem);
     if (win == NULL) {
         return NULL;
     }

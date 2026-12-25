@@ -73,23 +73,23 @@ void CfObjectPoint::update() {
     savePrevObjState();
 
     if ((gmGameFlags & GAME_FLAG_TALK_EVENT) != 0) {
-        if (checkObjState(1) == 0 && checkObjFlags(1) == 0) {
+        if (checkObjState(cf::ACTOR_STATE_TALK) == 0 && checkObjFlags(1) == 0) {
             return;
         }
     }
 
     if (gmScene->getFrameDelta() > 0.0f) {
-        if (checkObjState(1) != 0) {
+        if (checkObjState(cf::ACTOR_STATE_TALK) != 0) {
             if (checkObjFlags(1) == 0) {
                 if (CUIWindowManager::isBlocking(1) == 0) {
-                    clearObjState(1);
+                    clearObjState(cf::ACTOR_STATE_TALK);
                 }
             }
         }
     }
 
     if (checkObjFlags(1) != 0) {
-        setObjState(1);
+        setObjState(cf::ACTOR_STATE_TALK);
         clearObjFlags(1);
     }
 

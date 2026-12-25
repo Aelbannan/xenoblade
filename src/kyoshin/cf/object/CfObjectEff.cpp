@@ -25,7 +25,7 @@ CfObjectEff::CfObjectEff() {
     mResData = nullptr;
     mCaster = nullptr;
     mTargetObject = nullptr;
-    mEffectFlags = 1;
+    mEffectFlags = EFFECT_AUTO_DELETE;
     mCountDown = 0;
     mResEntry = nullptr;
     mCasterAct = nullptr;
@@ -34,7 +34,7 @@ CfObjectEff::CfObjectEff() {
     mParkedAct = nullptr;
     mSceneOverride = nullptr;
     if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT)) {
-        mEffectFlags |= 0x2;
+        mEffectFlags |= EFFECT_FROM_VISION;
     }
 }
 } // namespace cf
@@ -143,9 +143,9 @@ void cf::CfObjectEff::setDestroyFlag(int flag) {
         mSchedule->mFlags.mAutoDelete = flag != 0;
     }
     if (flag)
-        mEffectFlags |= 0x1;
+        mEffectFlags |= EFFECT_AUTO_DELETE;
     else
-        mEffectFlags &= ~0x1;
+        mEffectFlags &= ~EFFECT_AUTO_DELETE;
 }
 } // namespace cf
 
@@ -255,7 +255,7 @@ float CfObjectEff::getRotYDeg() {
 } // namespace cf
 
 void cf::CfObjectEff::setObjScale(float value) {
-    if (!(this->mEffectFlags & 0x4)) {
+    if (!(this->mEffectFlags & EFFECT_SCALE_LOCKED)) {
         CSchedule* child = this->mSchedule;
         if (child != nullptr) {
             child->mScale = ml::CVec3(value, value, value);
@@ -265,7 +265,7 @@ void cf::CfObjectEff::setObjScale(float value) {
 }
 
 void cf::CfObjectEff::setScale(const ml::CVec3* scale) {
-    if (mEffectFlags & 0x4) return;
+    if (mEffectFlags & EFFECT_SCALE_LOCKED) return;
     if (mSchedule != nullptr) {
         mSchedule->mScale = *scale;
     }
@@ -282,9 +282,9 @@ float cf::CfObjectEff::getObjScale() {
 namespace cf {
 void cf::CfObjectEff::setScaleLocked(u32 flag) {
     if (flag)
-        mEffectFlags |= 0x4;
+        mEffectFlags |= EFFECT_SCALE_LOCKED;
     else
-        mEffectFlags &= ~0x4;
+        mEffectFlags &= ~EFFECT_SCALE_LOCKED;
 }
 } // namespace cf
 
@@ -365,7 +365,7 @@ void CfObjectEff::createEffect() {
             return;
         }
         CScn* scene = this->mSceneOverride;
-        u32 work = this->mEffectFlags & 1;
+        u32 work = this->mEffectFlags & EFFECT_AUTO_DELETE;
         if (scene == 0) scene = CfRes::getScene();
         if (this->mDataIndex != 0) {
             this->mSchedule =
@@ -443,21 +443,21 @@ void cf::CfObjectEff::detachFromAll(CfObjectModel* target) {
     }
 }
 
-void cf::CfObjectEff::parkEffectAct(IEffectAct* arg) {
-    if (arg == 0) return;
+void cf::CfObjectEff::parkEffectAct(IEffectAct* act) {
+    if (act == 0) return;
     // Static member called through the instance: getInstance() is still evaluated.
     reslist<cf::CfObject*>* list = cf::CfGameManager::getInstance()->getEffectList();
     for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
         cf::CfObjectEff* obj = static_cast<cf::CfObjectEff*>(*it);
         if (obj->mSchedule != nullptr) {
-            if (obj->mSchedule->mAct == arg) {
+            if (obj->mSchedule->mAct == act) {
                 obj->mSchedule->mAct = nullptr;
-                obj->mParkedAct = arg;
+                obj->mParkedAct = act;
             }
         } else {
-            if (obj->mCasterAct == arg) {
+            if (obj->mCasterAct == act) {
                 obj->mCasterAct = nullptr;
-                obj->mParkedAct = arg;
+                obj->mParkedAct = act;
             }
         }
     }
@@ -487,14 +487,14 @@ void cf::CfObjectEff::restoreEffectAct(IEffectAct* parkedAct, IEffectAct* newAct
 
 namespace cf {
 // The effect is gone: takes this object off those that hold it and marks it for removal.
-void cf::CfObjectEff::OnScheduleDelete(CSchedule* arg) {
+void cf::CfObjectEff::OnScheduleDelete(CSchedule* schedule) {
     this->mSchedule->DetachChild(static_cast<CScheduleChild*>(this));
     if (this->mListener != nullptr) {
         this->mListener->releaseEffect(this);
         this->mListener = nullptr;
     }
     if (this->mCaster != nullptr &&
-        arg->mAct != 0 &&
+        schedule->mAct != 0 &&
         isLiveObject(this->mCaster) != 0) {
         this->mCaster->removeEffect(this);
     }

@@ -35,35 +35,35 @@ public:
     virtual ~ITagCode();
     virtual Operation Process(u16 tag, nw4r::ut::PrintContext<wchar_t>* ctx);
     virtual Operation CalcRect(nw4r::ut::Rect* rect, u16 tag, nw4r::ut::PrintContext<wchar_t>* ctx);
-    virtual wchar_t* writeTag(wchar_t* buf, wchar_t* arg, TagParam* prm) = 0;
+    virtual wchar_t* writeTag(wchar_t* buf, wchar_t* argText, TagParam* prm) = 0;
 };
 
 class CTagCodeCL : public ITagCode {
 public:
     CTagCodeCL() {}
     virtual ~CTagCodeCL();
-    virtual wchar_t* writeTag(wchar_t* buf, wchar_t* arg, TagParam* prm);
+    virtual wchar_t* writeTag(wchar_t* buf, wchar_t* argText, TagParam* prm);
 };
 
 class CTagCodeCP : public ITagCode {
 public:
     CTagCodeCP() {}
     virtual ~CTagCodeCP();
-    virtual wchar_t* writeTag(wchar_t* buf, wchar_t* arg, TagParam* prm);
+    virtual wchar_t* writeTag(wchar_t* buf, wchar_t* argText, TagParam* prm);
 };
 
 class CTagCodeWait : public ITagCode {
 public:
     CTagCodeWait() {}
     virtual ~CTagCodeWait();
-    virtual wchar_t* writeTag(wchar_t* buf, wchar_t* arg, TagParam* prm);
+    virtual wchar_t* writeTag(wchar_t* buf, wchar_t* argText, TagParam* prm);
 };
 
 class CTagCodeDel : public ITagCode {
 public:
     CTagCodeDel() {}
     virtual ~CTagCodeDel();
-    virtual wchar_t* writeTag(wchar_t* buf, wchar_t* arg, TagParam* prm);
+    virtual wchar_t* writeTag(wchar_t* buf, wchar_t* argText, TagParam* prm);
 };
 
 class CTagCodeRuby : public ITagCode {
@@ -72,7 +72,7 @@ public:
     virtual ~CTagCodeRuby();
     virtual Operation Process(u16 tag, nw4r::ut::PrintContext<wchar_t>* ctx);
     virtual Operation CalcRect(nw4r::ut::Rect* rect, u16 tag, nw4r::ut::PrintContext<wchar_t>* ctx);
-    virtual wchar_t* writeTag(wchar_t* buf, wchar_t* arg, TagParam* prm);
+    virtual wchar_t* writeTag(wchar_t* buf, wchar_t* argText, TagParam* prm);
 };
 
 class CTagCodeCol : public ITagCode {
@@ -81,35 +81,35 @@ public:
     virtual ~CTagCodeCol();
     virtual Operation Process(u16 tag, nw4r::ut::PrintContext<wchar_t>* ctx);
     virtual Operation CalcRect(nw4r::ut::Rect* rect, u16 tag, nw4r::ut::PrintContext<wchar_t>* ctx);
-    virtual wchar_t* writeTag(wchar_t* buf, wchar_t* arg, TagParam* prm);
+    virtual wchar_t* writeTag(wchar_t* buf, wchar_t* argText, TagParam* prm);
 };
 
 class CTagCodeTrust : public ITagCode {
 public:
     CTagCodeTrust() {}
     virtual ~CTagCodeTrust();
-    virtual wchar_t* writeTag(wchar_t* buf, wchar_t* arg, TagParam* prm);
+    virtual wchar_t* writeTag(wchar_t* buf, wchar_t* argText, TagParam* prm);
 };
 
 class CTagCodeType : public ITagCode {
 public:
     CTagCodeType() {}
     virtual ~CTagCodeType();
-    virtual wchar_t* writeTag(wchar_t* buf, wchar_t* arg, TagParam* prm);
+    virtual wchar_t* writeTag(wchar_t* buf, wchar_t* argText, TagParam* prm);
 };
 
 class CTagCodePos : public ITagCode {
 public:
     CTagCodePos() {}
     virtual ~CTagCodePos();
-    virtual wchar_t* writeTag(wchar_t* buf, wchar_t* arg, TagParam* prm);
+    virtual wchar_t* writeTag(wchar_t* buf, wchar_t* argText, TagParam* prm);
 };
 
 class CTagCodeMouth : public ITagCode {
 public:
     CTagCodeMouth() {}
     virtual ~CTagCodeMouth();
-    virtual wchar_t* writeTag(wchar_t* buf, wchar_t* arg, TagParam* prm);
+    virtual wchar_t* writeTag(wchar_t* buf, wchar_t* argText, TagParam* prm);
 };
 
 class CTagCodeLine : public ITagCode {
@@ -118,91 +118,91 @@ public:
     virtual ~CTagCodeLine();
     virtual Operation Process(u16 tag, nw4r::ut::PrintContext<wchar_t>* ctx);
     virtual Operation CalcRect(nw4r::ut::Rect* rect, u16 tag, nw4r::ut::PrintContext<wchar_t>* ctx);
-    virtual wchar_t* writeTag(wchar_t* buf, wchar_t* arg, TagParam* prm);
+    virtual wchar_t* writeTag(wchar_t* buf, wchar_t* argText, TagParam* prm);
 };
 
 class CTagCodeSelect : public ITagCode {
 public:
     CTagCodeSelect() {}
     virtual ~CTagCodeSelect();
-    virtual wchar_t* writeTag(wchar_t* buf, wchar_t* arg, TagParam* prm);
+    virtual wchar_t* writeTag(wchar_t* buf, wchar_t* argText, TagParam* prm);
 };
 
 class CTagCodeSelect2 : public ITagCode {
 public:
     CTagCodeSelect2() {}
     virtual ~CTagCodeSelect2();
-    virtual wchar_t* writeTag(wchar_t* buf, wchar_t* arg, TagParam* prm);
+    virtual wchar_t* writeTag(wchar_t* buf, wchar_t* argText, TagParam* prm);
 };
 
 class CTagCodeAct : public ITagCode {
 public:
     CTagCodeAct() {}
     virtual ~CTagCodeAct();
-    virtual wchar_t* writeTag(wchar_t* buf, wchar_t* arg, TagParam* prm);
+    virtual wchar_t* writeTag(wchar_t* buf, wchar_t* argText, TagParam* prm);
 };
 
 class CTagCodeFade : public ITagCode {
 public:
     CTagCodeFade() {}
     virtual ~CTagCodeFade();
-    virtual wchar_t* writeTag(wchar_t* buf, wchar_t* arg, TagParam* prm);
+    virtual wchar_t* writeTag(wchar_t* buf, wchar_t* argText, TagParam* prm);
 };
 
 class CTagCodeQuest : public ITagCode {
 public:
     CTagCodeQuest() {}
     virtual ~CTagCodeQuest();
-    virtual wchar_t* writeTag(wchar_t* buf, wchar_t* arg, TagParam* prm);
+    virtual wchar_t* writeTag(wchar_t* buf, wchar_t* argText, TagParam* prm);
 };
 
 class CTagCodeInvisible : public ITagCode {
 public:
     CTagCodeInvisible() {}
     virtual ~CTagCodeInvisible();
-    virtual wchar_t* writeTag(wchar_t* buf, wchar_t* arg, TagParam* prm);
+    virtual wchar_t* writeTag(wchar_t* buf, wchar_t* argText, TagParam* prm);
 };
 
 class CTagCodeQstStart : public ITagCode {
 public:
     CTagCodeQstStart() {}
     virtual ~CTagCodeQstStart();
-    virtual wchar_t* writeTag(wchar_t* buf, wchar_t* arg, TagParam* prm);
+    virtual wchar_t* writeTag(wchar_t* buf, wchar_t* argText, TagParam* prm);
 };
 
 class CTagCodePresent : public ITagCode {
 public:
     CTagCodePresent() {}
     virtual ~CTagCodePresent();
-    virtual wchar_t* writeTag(wchar_t* buf, wchar_t* arg, TagParam* prm);
+    virtual wchar_t* writeTag(wchar_t* buf, wchar_t* argText, TagParam* prm);
 };
 
 class CTagCodeTailOff : public ITagCode {
 public:
     CTagCodeTailOff() {}
     virtual ~CTagCodeTailOff();
-    virtual wchar_t* writeTag(wchar_t* buf, wchar_t* arg, TagParam* prm);
+    virtual wchar_t* writeTag(wchar_t* buf, wchar_t* argText, TagParam* prm);
 };
 
 class CTagCodeExchange : public ITagCode {
 public:
     CTagCodeExchange() {}
     virtual ~CTagCodeExchange();
-    virtual wchar_t* writeTag(wchar_t* buf, wchar_t* arg, TagParam* prm);
+    virtual wchar_t* writeTag(wchar_t* buf, wchar_t* argText, TagParam* prm);
 };
 
 class CTagCodeShop : public ITagCode {
 public:
     CTagCodeShop() {}
     virtual ~CTagCodeShop();
-    virtual wchar_t* writeTag(wchar_t* buf, wchar_t* arg, TagParam* prm);
+    virtual wchar_t* writeTag(wchar_t* buf, wchar_t* argText, TagParam* prm);
 };
 
 class CTagCodeMakeCrystal : public ITagCode {
 public:
     CTagCodeMakeCrystal() {}
     virtual ~CTagCodeMakeCrystal();
-    virtual wchar_t* writeTag(wchar_t* buf, wchar_t* arg, TagParam* prm);
+    virtual wchar_t* writeTag(wchar_t* buf, wchar_t* argText, TagParam* prm);
 };
 
 ITagCode::~ITagCode() {}
@@ -255,9 +255,9 @@ CTagCodeShop s_Shop;
 CTagCodeMakeCrystal s_MakeCrystal;
 
 // <ACT=name:name:name>: up to three animations of the speaker, by name. 0xFF where a name is missing.
-inline wchar_t* CTagCodeAct::writeTag(wchar_t* buf, wchar_t* arg, TagParam* prm) {
+inline wchar_t* CTagCodeAct::writeTag(wchar_t* buf, wchar_t* argText, TagParam* prm) {
     wchar_t* tokens[16];
-    int count = SplitWStringTrim(arg, 0x3a, tokens);
+    int count = SplitWStringTrim(argText, 0x3a, tokens);
     int ids[55] = {
         1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11,
         12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22,
@@ -296,37 +296,53 @@ inline wchar_t* CTagCodeAct::writeTag(wchar_t* buf, wchar_t* arg, TagParam* prm)
     return buf + 3;
 }
 
+// The character that stands for a tag in the prepared message. name-guess
+enum TagCode {
+    TAG_NONE = 0, // the tag leaves nothing in the message
+    TAG_RUBY = 1,
+    TAG_COLOR = 2,
+    TAG_PAGE = 3,
+    TAG_DEL = 4,
+    TAG_WAIT = 5,
+    TAG_SELECT = 6,
+    TAG_SELECT2 = 7,
+    TAG_ACT = 8,
+    TAG_JAW = 9,
+    TAG_TRUST = 11,
+    TAG_LINE = 13
+};
+
 struct TagTableEntry {
-    u16 tag;              // +0x00 tag code
+    u16 tag;              // +0x00 TagCode
     const wchar_t* name;  // +0x04 tag name (<NAME=value>); null terminates
     ITagCode* obj;
 };
 
 TagTableEntry s_tagTable[] = {
-    { 0, L"N", &s_CL },
-    { 3, L"P", &s_CP },
-    { 5, L"WAIT", &s_Wait },
-    { 4, L"DEL", &s_Del },
-    { 1, L"RUBY", &s_Ruby },
-    { 2, L"COL", &s_Col },
-    { 2, L"C", &s_Col },
-    { 11, L"TRUST", &s_Trust },
-    { 0, L"TYPE", &s_Type },
-    { 0, L"POS", &s_Pos },
-    { 9, L"JAW", &s_Mouth },
-    { 13, L"LINE", &s_Line },
-    { 6, L"SEL", &s_Select },
-    { 7, L"SEL2", &s_Select2 },
-    { 8, L"ACT", &s_Act },
-    { 0, L"FADE", &s_Fade },
-    { 0, L"QST", &s_Quest },
-    { 0, L"INV", &s_Invisible },
-    { 0, L"QST_START", &s_QstStart },
-    { 0, L"PRESENT", &s_Present },
-    { 0, L"TAIL_OFF", &s_TailOff },
-    { 0, L"EX", &s_Exchange },
-    { 0, L"SHP", &s_Shop },
-    { 0, L"CRYSTAL", &s_MakeCrystal },
+    { TAG_NONE, L"N", &s_CL },
+    { TAG_PAGE, L"P", &s_CP },
+    { TAG_WAIT, L"WAIT", &s_Wait },
+    { TAG_DEL, L"DEL", &s_Del },
+    { TAG_RUBY, L"RUBY", &s_Ruby },
+    { TAG_COLOR, L"COL", &s_Col },
+    { TAG_COLOR, L"C", &s_Col },
+    { TAG_TRUST, L"TRUST", &s_Trust },
+    { TAG_NONE, L"TYPE", &s_Type },
+    { TAG_NONE, L"POS", &s_Pos },
+    { TAG_JAW, L"JAW", &s_Mouth },
+    { TAG_LINE, L"LINE", &s_Line },
+    { TAG_SELECT, L"SEL", &s_Select },
+    { TAG_SELECT2, L"SEL2", &s_Select2 },
+    { TAG_ACT, L"ACT", &s_Act },
+    { TAG_NONE, L"FADE", &s_Fade },
+    { TAG_NONE, L"QST", &s_Quest },
+    { TAG_NONE, L"INV", &s_Invisible },
+    { TAG_NONE, L"QST_START", &s_QstStart },
+    { TAG_NONE, L"PRESENT", &s_Present },
+    { TAG_NONE, L"TAIL_OFF", &s_TailOff },
+    { TAG_NONE, L"EX", &s_Exchange },
+    { TAG_NONE, L"SHP", &s_Shop },
+    { TAG_NONE, L"CRYSTAL", &s_MakeCrystal },
     { 0, 0, 0 }
 };
 }  // namespace
@@ -485,7 +501,7 @@ nw4r::lyt::Size TagProcMeasureText(nw4r::lyt::TextBox* msg, wchar_t* buf) {
         // The tags in their short form: ruby counts only its base text, the selections have one line for each answer, the
         // others are skipped.
         switch (ch) {
-        case 1: {
+        case TAG_RUBY: {
             // <1 skip,cnt>: advance past `skip` chars, then accumulate the
             // width of the following `cnt` chars.
             u16 v = buf[i + 1];
@@ -500,19 +516,19 @@ nw4r::lyt::Size TagProcMeasureText(nw4r::lyt::TextBox* msg, wchar_t* buf) {
             i--;
             break;
         }
-        case 2:
+        case TAG_COLOR:
             i += 2;
             break;
-        case 3:
+        case TAG_PAGE:
             break;
-        case 4:
+        case TAG_DEL:
             i += 1;
             break;
-        case 5:
+        case TAG_WAIT:
             i += 1;
             break;
-        case 6:
-        case 7: {
+        case TAG_SELECT:
+        case TAG_SELECT2: {
             // <6/7 cnt,...>: each following char carries a per-char count in
             // its high/low byte; for each of `cnt` rows accumulate the width
             // of that many chars and step the line between rows.
@@ -544,16 +560,16 @@ nw4r::lyt::Size TagProcMeasureText(nw4r::lyt::TextBox* msg, wchar_t* buf) {
             i--;
         }
             /* fallthrough */
-        case 8:
+        case TAG_ACT:
             i += 1;
             break;
-        case 9:
+        case TAG_JAW:
             i += 1;
             break;
-        case 0xB:
+        case TAG_TRUST:
             i += 5;
             break;
-        case 0xD: {
+        case TAG_LINE: {
             // A line counts as two characters 0x2500.
             width += 2.0f * (font->GetCharWidth(0x2500) + msg->GetCharSpace());
             break;
@@ -623,10 +639,10 @@ int CTagProcessor::stepMessage(nw4r::lyt::TextBox* textBox,
         }
         if (code == entry->tag) {
             switch (entry->tag) {
-            case 3:
+            case TAG_PAGE:
                 return 4;
 
-            case 5: {
+            case TAG_WAIT: {
                 // <5 frames>: wait. -1 waits for the confirm button.
                 s16 frames = GetText()[1];
                 if (frames == -1) {
@@ -663,7 +679,7 @@ int CTagProcessor::stepMessage(nw4r::lyt::TextBox* textBox,
                 return 2;
             }
 
-            case 4: {
+            case TAG_DEL: {
                 // <4 v>: end of page.
                 s16 v = GetText()[1];
                 mReadPos += 2;
@@ -671,7 +687,7 @@ int CTagProcessor::stepMessage(nw4r::lyt::TextBox* textBox,
                 return v == -1;
             }
 
-            case 1: {
+            case TAG_RUBY: {
                 // <1 ruby|base, characters...>: ruby text.
                 u16 out = 0;
                 text[out++] = code;
@@ -690,7 +706,7 @@ int CTagProcessor::stepMessage(nw4r::lyt::TextBox* textBox,
                 return -1;
             }
 
-            case 2: {
+            case TAG_COLOR: {
                 // <2 hi lo>: text colour.
                 u16 out = 0;
                 text[out++] = code;
@@ -703,18 +719,18 @@ int CTagProcessor::stepMessage(nw4r::lyt::TextBox* textBox,
                 return -1;
             }
 
-            case 0xB: {
+            case TAG_TRUST: {
                 // <TRUST kind|.., target, amount, flag, value>: affinity change.
                 // Kind 1 is the player's affinity, kind 2 an area's.
                 int total;
                 int id;
                 int gain;
-                s16 v1 = GetText()[1];
+                s16 kindWord = GetText()[1];
                 s16 target = GetText()[2];
                 s16 amount = GetText()[3];
                 s16 flag = GetText()[4];
                 s16 value = GetText()[5];
-                s8 kind = v1 >> 8;
+                s8 kind = kindWord >> 8;
                 s16 shown = 0;
                 if (isQuestAffinity() != 0) {
                     if (isQuestAffinityRefused() != 0) {
@@ -805,11 +821,11 @@ int CTagProcessor::stepMessage(nw4r::lyt::TextBox* textBox,
                     switch (kind) {
                     case 1:
                         if (player != NULL) {
-                            CUIWindowManager::createMenuUpdate(4, player->mDataIndex, target, amount);
+                            CUIWindowManager::createMenuUpdate(CUIWindowManager::NOTICE_TOWN_AFFINITY, player->mDataIndex, target, amount);
                         }
                         break;
                     case 2:
-                        CUIWindowManager::createMenuUpdate(5, 0, target + 1, amount);
+                        CUIWindowManager::createMenuUpdate(CUIWindowManager::NOTICE_PARTY_AFFINITY, 0, target + 1, amount);
                         break;
                     }
                 }
@@ -818,7 +834,7 @@ int CTagProcessor::stepMessage(nw4r::lyt::TextBox* textBox,
                 return -1;
             }
 
-            case 9: {
+            case TAG_JAW: {
                 // <9 v>: mouth animation, 0 starts it and -1 stops it.
                 s16 v = GetText()[1];
                 if (model != NULL) {
@@ -833,7 +849,7 @@ int CTagProcessor::stepMessage(nw4r::lyt::TextBox* textBox,
                 return -1;
             }
 
-            case 0xD: {
+            case TAG_LINE: {
                 u16 out = 0;
                 text[out++] = code;
                 text[out] = 0;
@@ -843,8 +859,8 @@ int CTagProcessor::stepMessage(nw4r::lyt::TextBox* textBox,
                 return -1;
             }
 
-            case 6:
-            case 7: {
+            case TAG_SELECT:
+            case TAG_SELECT2: {
                 // <6/7 count, lengths..., names...>: selection. The first step
                 // builds the lines, later ones read the pad.
                 if (mSelectActive == 0) {
@@ -1048,15 +1064,15 @@ int CTagProcessor::stepMessage(nw4r::lyt::TextBox* textBox,
                 return 2;
             }
 
-            case 8: {
+            case TAG_ACT: {
                 // <8 first|second, third|..>: up to three animations; 0xFF ends
                 // the list.
-                s16 v1 = GetText()[1];
-                s16 v2 = GetText()[2];
+                s16 firstPair = GetText()[1];
+                s16 lastWord = GetText()[2];
                 s16 args[3];
-                args[2] = (v2 >> 8) & 0xFF;
-                args[1] = v1 & 0xFF;
-                args[0] = (v1 >> 8) & 0xFF;
+                args[2] = (lastWord >> 8) & 0xFF;
+                args[1] = firstPair & 0xFF;
+                args[0] = (firstPair >> 8) & 0xFF;
                 u32 anims[54] = {
                     0x00, 0x01, 0x1F, 0x34, 0x35, 0x36, 0x37, 0x38, 0x39,
                     0x3A, 0x00, 0x3B, 0x3C, 0x3D, 0x3E, 0x3F, 0x40, 0x41,
@@ -1139,11 +1155,11 @@ void CTagProcessor::renderPage(nw4r::lyt::TextBox* textBox, nw4r::lyt::TextBox* 
         u16 out = 0;
         u16 pos = mReadPos;
         u16 code;
-        while ((code = mBuf[pos]) != 0 && code != 3 && code != 4) {
+        while ((code = mBuf[pos]) != 0 && code != TAG_PAGE && code != TAG_DEL) {
             if (pos - mReadPos >= 0x3ff) {
                 break;
             }
-            if (code == 6) {
+            if (code == TAG_SELECT) {
                 // <6> name list: the low byte of the next char is the entry
                 // count, then two entry lengths per char, then the entries.
                 u32 counts[0x10];
@@ -1169,9 +1185,9 @@ void CTagProcessor::renderPage(nw4r::lyt::TextBox* textBox, nw4r::lyt::TextBox* 
                         buf[out++] = mBuf[pos++];
                     }
                 }
-            } else if (code == 0xb) {
+            } else if (code == TAG_TRUST) {
                 pos += 6;
-            } else if (code == 9) {
+            } else if (code == TAG_JAW) {
                 pos += 2;
             } else {
                 buf[out++] = code;
@@ -1329,7 +1345,7 @@ int CTagProcessorSE::stepMessage(nw4r::lyt::TextBox* textBox) {
     text[0] = 0;
     u16 code = GetText()[0];
     switch (code) {
-    case 1: {
+    case TAG_RUBY: {
         // <1 ruby|base, characters...>: ruby text.
         u16 out = 0;
         text[out++] = code;
@@ -1348,7 +1364,7 @@ int CTagProcessorSE::stepMessage(nw4r::lyt::TextBox* textBox) {
         break;
     }
 
-    case 2: {
+    case TAG_COLOR: {
         // <2 hi lo>: text colour.
         u16 out = 0;
         text[out++] = code;
@@ -1361,10 +1377,10 @@ int CTagProcessorSE::stepMessage(nw4r::lyt::TextBox* textBox) {
         break;
     }
 
-    case 3:
+    case TAG_PAGE:
         return 4;
 
-    case 4: {
+    case TAG_DEL: {
         // <4 v>: end of page.
         s16 v = GetText()[1];
         mReadPos += 2;
@@ -1372,7 +1388,7 @@ int CTagProcessorSE::stepMessage(nw4r::lyt::TextBox* textBox) {
         return v == -1;
     }
 
-    case 5: {
+    case TAG_WAIT: {
         // <5 frames>: wait. -1 waits for the confirm button, -2 for the voice.
         s16 frames = GetText()[1];
         if (frames == -1) {
@@ -1426,14 +1442,14 @@ int CTagProcessorSE::stepMessage(nw4r::lyt::TextBox* textBox) {
         return 2;
     }
 
-    case 8: {
+    case TAG_ACT: {
         // <8 first|second, third|..>: up to three animations; 0xFF ends the list.
-        s16 v1 = GetText()[1];
-        s16 v2 = GetText()[2];
+        s16 firstPair = GetText()[1];
+        s16 lastWord = GetText()[2];
         s16 args[3];
-        args[2] = (v2 >> 8) & 0xFF;
-        args[1] = v1 & 0xFF;
-        args[0] = (v1 >> 8) & 0xFF;
+        args[2] = (lastWord >> 8) & 0xFF;
+        args[1] = firstPair & 0xFF;
+        args[0] = (firstPair >> 8) & 0xFF;
         if (mSpeakerId != 0 && speaker != NULL) {
             u32 anims[54] = {
                 0x00, 0x01, 0x1F, 0x34, 0x35, 0x36, 0x37, 0x38, 0x39,
@@ -1475,7 +1491,7 @@ int CTagProcessorSE::stepMessage(nw4r::lyt::TextBox* textBox) {
         break;
     }
 
-    case 9: {
+    case TAG_JAW: {
         // <9 v>: mouth animation, 0 starts it and -1 stops it.
         s16 v = GetText()[1];
         if (mSpeakerId != 0 && model != NULL) {
@@ -1559,12 +1575,12 @@ void CTagProcessorBase::buildOpenText(nw4r::lyt::Pane* pane,
     if (str == 0) {
         u16 j = 0;
         u16 i = mReadPos;
-        while ((ch = mBuf[i]) != 0 && ch != 3 && ch != 4) {
+        while ((ch = mBuf[i]) != 0 && ch != TAG_PAGE && ch != TAG_DEL) {
             if (i - mReadPos >= 0x3ff)
                 break;
             if (ch == 0xA)
                 nl++;
-            if (ch == 1 && nl > 0)
+            if (ch == TAG_RUBY && nl > 0)
                 newline = 1;
             buf2[j++] = ch;
             i++;
@@ -1585,19 +1601,19 @@ void CTagProcessorBase::buildOpenText(nw4r::lyt::Pane* pane,
     else
         size.height = 16.0f * size.height;
     nw4r::math::VEC3 out2 = AccumPaneWorldPos(pane);
-    nw4r::lyt::Size v3 = pv->GetSize();
-    f32 dx = v3.width - size.width;
-    f32 dy = v3.height - size.height;
-    v3.width = dx / 2.0f;
-    v3.height = dy / 2.0f;
-    out2.x = v3.width;
-    out2.y = -193.0f - v3.height;
+    nw4r::lyt::Size paneSize = pv->GetSize();
+    f32 dx = paneSize.width - size.width;
+    f32 dy = paneSize.height - size.height;
+    paneSize.width = dx / 2.0f;
+    paneSize.height = dy / 2.0f;
+    out2.x = paneSize.width;
+    out2.y = -193.0f - paneSize.height;
     pv->SetTranslate(out2);
     pv->FreeStringBuffer();
     pv->AllocStringBuffer(0x400);
 }
 
-inline wchar_t* CTagCodeMakeCrystal::writeTag(wchar_t* buf, wchar_t* arg, TagParam* prm) {
+inline wchar_t* CTagCodeMakeCrystal::writeTag(wchar_t* buf, wchar_t* argText, TagParam* prm) {
     *prm = TagParam(TagParam::TAG_PARAM_CODE_MAKE_CRYSTAL);
     return buf;
 }
@@ -1611,13 +1627,13 @@ inline wchar_t* CTagCodeShop::writeTag(wchar_t* buf, wchar_t* str, TagParam* prm
     return buf;
 }
 
-inline wchar_t* CTagCodeExchange::writeTag(wchar_t* buf, wchar_t* arg, TagParam* prm) {
+inline wchar_t* CTagCodeExchange::writeTag(wchar_t* buf, wchar_t* argText, TagParam* prm) {
     *prm = TagParam(TagParam::TAG_PARAM_CODE_EXCHANGE);
     return buf;
 }
 
 // <TAIL_OFF>: a window without its tail.
-inline wchar_t* CTagCodeTailOff::writeTag(wchar_t* buf, wchar_t* arg, TagParam* prm) {
+inline wchar_t* CTagCodeTailOff::writeTag(wchar_t* buf, wchar_t* argText, TagParam* prm) {
     TagParam* target = prm;
     *target = TagParam(TagParam::TAG_PARAM_CODE_SELECTOR);
     target->mFlags |= TagParam::TAG_PARAM_FLAG_TAIL_OFF;
@@ -1633,12 +1649,12 @@ inline wchar_t* CTagCodePresent::writeTag(wchar_t* buf, wchar_t* str, TagParam* 
     return buf;
 }
 
-inline wchar_t* CTagCodeQstStart::writeTag(wchar_t* buf, wchar_t* arg, TagParam* prm) {
+inline wchar_t* CTagCodeQstStart::writeTag(wchar_t* buf, wchar_t* argText, TagParam* prm) {
     startQuestAffinity();
     return buf;
 }
 
-inline wchar_t* CTagCodeInvisible::writeTag(wchar_t* buf, wchar_t* arg, TagParam* prm) {
+inline wchar_t* CTagCodeInvisible::writeTag(wchar_t* buf, wchar_t* argText, TagParam* prm) {
     *prm = TagParam(TagParam::TAG_PARAM_CODE_INVISIBLE);
     return buf;
 }
@@ -1718,32 +1734,31 @@ inline wchar_t* CTagCodeSelect::writeTag(wchar_t* dst, wchar_t* str, TagParam* p
 // Width of a ruby pair: the wider one of the base text and the ruby at 0.6 of its size.
 inline nw4r::ut::TagProcessorBase<wchar_t>::Operation CTagCodeRuby::CalcRect(nw4r::ut::Rect* rect, u16 tag, nw4r::ut::PrintContext<wchar_t>* ctx) {
     const wchar_t* buf = ctx->str;
-    nw4r::ut::TextWriterBase<wchar_t>* tw = ctx->writer;
-    u8 lenHi;
-    u32 h = buf[0];
-    const wchar_t* s2 = buf + 1;
-    lenHi = h >> 8;
-    u8 lenLo = h & 0xFF;
-    const wchar_t* s1 = s2 + lenHi;
-    nw4r::ut::TextWriterBase<wchar_t> local(*tw);
-    local.SetDrawFlag(0);
-    local.SetCharSpace(0.0f);
-    local.SetScale(0.6f * local.GetScaleH(), 0.6f * local.GetScaleV());
-    local.ResetWidthLimit();
-    f32 wlimit = tw->GetWidthLimit();
-    tw->ResetWidthLimit();
-    // before the widths: after them the code differs
+    nw4r::ut::TextWriterBase<wchar_t>* writer = ctx->writer;
+    u8 rubyLen;
+    u32 lengths = buf[0];
+    const wchar_t* rubyText = buf + 1;
+    rubyLen = lengths >> 8;
+    u8 textLen = lengths & 0xFF;
+    const wchar_t* baseText = rubyText + rubyLen;
+    nw4r::ut::TextWriterBase<wchar_t> rubyWriter(*writer);
+    rubyWriter.SetDrawFlag(0);
+    rubyWriter.SetCharSpace(0.0f);
+    rubyWriter.SetScale(0.6f * rubyWriter.GetScaleH(), 0.6f * rubyWriter.GetScaleV());
+    rubyWriter.ResetWidthLimit();
+    f32 wlimit = writer->GetWidthLimit();
+    writer->ResetWidthLimit();
     u32 noSpace = (ctx->flags & 1) ^ 1;
-    f32 w1 = tw->CalcStringWidth(s1, lenLo);
-    f32 w2 = local.CalcStringWidth(s2, lenHi);
-    if (w1 < w2)
-        w1 = w2;
-    w1 += noSpace ? tw->GetCharSpace() : 0.0f;
-    tw->SetWidthLimit(wlimit);
-    tw->MoveCursorX(w1);
-    rect->right = rect->left + w1;
-    rect->SetHeight(tw->GetFontHeight());
-    ctx->str = s1 + lenLo;
+    f32 width = writer->CalcStringWidth(baseText, textLen);
+    f32 rubyWidth = rubyWriter.CalcStringWidth(rubyText, rubyLen);
+    if (width < rubyWidth)
+        width = rubyWidth;
+    width += noSpace ? writer->GetCharSpace() : 0.0f;
+    writer->SetWidthLimit(wlimit);
+    writer->MoveCursorX(width);
+    rect->right = rect->left + width;
+    rect->SetHeight(writer->GetFontHeight());
+    ctx->str = baseText + textLen;
     return nw4r::ut::TagProcessorBase<wchar_t>::OPERATION_CHAR_SPACE;
 }
 
@@ -1761,11 +1776,11 @@ inline nw4r::ut::TagProcessorBase<wchar_t>::Operation CTagCodeRuby::Process(u16 
         msg->MoveCursorX(msg->GetCharSpace());
 
     const wchar_t* buf = ctx->str;
-    u32 h = buf[0];
-    const wchar_t* s1 = buf + 1;
-    rubyLen = h >> 8;
-    u8 lenLo = h & 0xFF;
-    const wchar_t* s2 = s1 + rubyLen;
+    u32 lengths = buf[0];
+    const wchar_t* rubyText = buf + 1;
+    rubyLen = lengths >> 8;
+    u8 textLen = lengths & 0xFF;
+    const wchar_t* baseText = rubyText + rubyLen;
 
     u32 savedFontSize = msg->GetDrawFlag();
     cursorX = msg->GetCursorX();
@@ -1773,38 +1788,38 @@ inline nw4r::ut::TagProcessorBase<wchar_t>::Operation CTagCodeRuby::Process(u16 
 #line 288
     NW4R_ASSERT(rubyLen > 0);
 
-    nw4r::ut::TextWriterBase<wchar_t> local(*msg);
-    local.SetDrawFlag(0x300);
-    local.SetCharSpace(0.0f);
-    local.SetLineSpace(0.0f);
-    local.SetScale(0.6f * local.GetScaleH(), 0.6f * local.GetScaleV());
+    nw4r::ut::TextWriterBase<wchar_t> rubyWriter(*msg);
+    rubyWriter.SetDrawFlag(0x300);
+    rubyWriter.SetCharSpace(0.0f);
+    rubyWriter.SetLineSpace(0.0f);
+    rubyWriter.SetScale(0.6f * rubyWriter.GetScaleH(), 0.6f * rubyWriter.GetScaleV());
 
-    f32 wMsg = msg->CalcStringWidth(s2, lenLo);
-    f32 wLocal = local.CalcStringWidth(s1, rubyLen);
-    f32 excess = wMsg - wLocal;
+    f32 textWidth = msg->CalcStringWidth(baseText, textLen);
+    f32 rubyWidth = rubyWriter.CalcStringWidth(rubyText, rubyLen);
+    f32 excess = textWidth - rubyWidth;
     if (excess > 0.0f) {
         f32 share = excess / (int)rubyLen;
         cursorX += share / 2.0f;
-        local.SetCharSpace(share);
+        rubyWriter.SetCharSpace(share);
     }
 
-    local.SetCursor(cursorX, cursorY - (msg->GetFontAscent() + local.GetFontDescent()));
-    local.Print(s1, rubyLen);
+    rubyWriter.SetCursor(cursorX, cursorY - (msg->GetFontAscent() + rubyWriter.GetFontDescent()));
+    rubyWriter.Print(rubyText, rubyLen);
     if (excess < 0.0f) {
         msg->MoveCursorX(-excess / 2.0f);
     }
     msg->SetDrawFlag(0x300);
-    msg->Print(s2, lenLo);
+    msg->Print(baseText, textLen);
     msg->SetDrawFlag(savedFontSize);
     if (excess < 0.0f) {
         msg->MoveCursorX(-excess / 2.0f);
     }
-    ctx->str = s2 + lenLo;
+    ctx->str = baseText + textLen;
     msg->SetWidthLimit(savedWidth);
     return nw4r::ut::TagProcessorBase<wchar_t>::OPERATION_CHAR_SPACE;
 }
 
-inline wchar_t* CTagCodeLine::writeTag(wchar_t* buf, wchar_t* arg, TagParam* prm) {
+inline wchar_t* CTagCodeLine::writeTag(wchar_t* buf, wchar_t* argText, TagParam* prm) {
     *buf++ = 0xD;
     return buf;
 }
@@ -1842,12 +1857,12 @@ inline nw4r::ut::TagProcessorBase<wchar_t>::Operation CTagCodeLine::Process(u16 
 }
 
 // <JAW=ON|OFF>: moves the mouth of the speaker or stops it.
-inline wchar_t* CTagCodeMouth::writeTag(wchar_t* buf, wchar_t* arg, TagParam* prm) {
-    WcsToUpperInPlace(arg);
+inline wchar_t* CTagCodeMouth::writeTag(wchar_t* buf, wchar_t* argText, TagParam* prm) {
+    WcsToUpperInPlace(argText);
     s16 v = 0xff;
-    if (wcscmp(arg, L"ON") == 0)
+    if (wcscmp(argText, L"ON") == 0)
         v = 0;
-    else if (wcscmp(arg, L"OFF") == 0)
+    else if (wcscmp(argText, L"OFF") == 0)
         v = -1;
     buf[0] = 9;
     buf[1] = v;
@@ -2099,28 +2114,28 @@ inline wchar_t* CTagCodeDel::writeTag(wchar_t* dst, wchar_t* str, TagParam* prm)
 }
 
 // <WAIT=KEY|VOICE|frames>: -1 and -2 stand for the button and the voice.
-inline wchar_t* CTagCodeWait::writeTag(wchar_t* buf, wchar_t* arg, TagParam* prm) {
-    WcsToUpperInPlace(arg);
+inline wchar_t* CTagCodeWait::writeTag(wchar_t* buf, wchar_t* argText, TagParam* prm) {
+    WcsToUpperInPlace(argText);
     s32 v;
-    if (wcscmp(arg, L"KEY") == 0)
+    if (wcscmp(argText, L"KEY") == 0)
         v = -1;
-    else if (wcscmp(arg, L"VOICE") == 0)
+    else if (wcscmp(argText, L"VOICE") == 0)
         v = -2;
     else {
         wchar_t* endptr = 0;
-        v = wcstol(arg, &endptr, 10);
+        v = wcstol(argText, &endptr, 10);
     }
     buf[0] = 5;
     buf[1] = v;
     return buf + 2;
 }
 
-inline wchar_t* CTagCodeCP::writeTag(wchar_t* buf, wchar_t* arg, TagParam* prm) {
+inline wchar_t* CTagCodeCP::writeTag(wchar_t* buf, wchar_t* argText, TagParam* prm) {
     *buf++ = 3;
     return buf;
 }
 
-inline wchar_t* CTagCodeCL::writeTag(wchar_t* buf, wchar_t* arg, TagParam* prm) {
+inline wchar_t* CTagCodeCL::writeTag(wchar_t* buf, wchar_t* argText, TagParam* prm) {
     *buf++ = 0xa;
     return buf;
 }

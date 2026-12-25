@@ -355,7 +355,7 @@ void CMiniMapGimmickData::RebuildGimmickPanes() {
         bool found = false;
         char name[0x20];
         switch (mRowTypes[i]) {
-        case 1: {
+        case QUEST_MARK_NPC: {
             reslist<cf::CfObject*>* list = getNpcObjList();
             for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
                 cf::CfObject* obj = *it;
@@ -378,7 +378,7 @@ void CMiniMapGimmickData::RebuildGimmickPanes() {
             }
             break;
         }
-        case 2: {
+        case QUEST_MARK_POINT: {
             reslist<cf::CfObject*>* list = getAreaObjList();
             for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
                 cf::CfObject* obj = *it;
@@ -402,7 +402,7 @@ void CMiniMapGimmickData::RebuildGimmickPanes() {
             }
             break;
         }
-        case 3: {
+        case QUEST_MARK_ENEMY: {
             cf::CfPopManager* parts = cf::CfPopManager::getInstanceForMap();
             CfPopPoint* end = parts->mPoints.end();
             for (CfPopPoint* pop = parts->mPoints.begin(); pop != end; pop++) {
@@ -424,7 +424,7 @@ void CMiniMapGimmickData::RebuildGimmickPanes() {
             }
             break;
         }
-        case 4: {
+        case QUEST_MARK_LANDMARK: {
             bool onFloor = false;
             for (u8 k = 1; k <= count; k++) {
                 s16 height = BdatGetS16Direct(bdat, "height", k);
@@ -445,7 +445,7 @@ void CMiniMapGimmickData::RebuildGimmickPanes() {
             }
             break;
         }
-        case 5: {
+        case QUEST_MARK_VALUABLE: {
             BdatHeader* valpop = CBdat::getFP("FLD_valpoplist");
             BdatGetU16Direct(valpop, "itm1ID", id);
             if (getGameFlag(id + FLAG_VAL_POP) != 0) break;
@@ -469,7 +469,7 @@ void CMiniMapGimmickData::RebuildGimmickPanes() {
             }
             break;
         }
-        case 6: {
+        case QUEST_MARK_GIMMICK: {
             if (isGimmickMarkDone(id)) break;
             bool onFloor = false;
             for (u8 k = 1; k <= count; k++) {
@@ -520,7 +520,7 @@ void CMiniMapGimmickData::RebuildGimmickPanes() {
 
 CMMClock::CMMClock()
     : mFileHandle(0), mAccessor(0), mLayout(0), mAnimTrans0(0),
-      mAnimTrans1(0), mState(0), mTransDone(1), mReady(0) {}
+      mAnimTrans1(0), mState(CLOCK_STATE_HIDDEN), mTransDone(1), mReady(0) {}
 
 CMMClock::~CMMClock() {}
 
@@ -557,7 +557,7 @@ bool CMMClock::OnFileEvent(CEventFile* pEventFile) {
 // Opening animation played backwards.
 void CMMClock::FadeOut() {
     if (AnimRewindFrame(mAnimTrans0, 1.0f) != 0) {
-        mState = 0;
+        mState = CLOCK_STATE_HIDDEN;
         mTransDone = 1;
     }
 }
@@ -566,9 +566,9 @@ void CMMClock::FadeOut() {
 inline void CMMClock::Move() {
     if (mLayout == NULL) return;
     switch (mState) {
-    case 1:
+    case CLOCK_STATE_FADE_IN:
         if (advanceAnimTransform(mAnimTrans0, 1.0f) != 0) {
-            mState = 2;
+            mState = CLOCK_STATE_VISIBLE;
             mTransDone = 1;
             mLayout->SetAnimationEnable(mAnimTrans0, false);
             mLayout->SetAnimationEnable(mAnimTrans1, true);
@@ -576,10 +576,10 @@ inline void CMMClock::Move() {
             SyncHand();
         }
         break;
-    case 2:
+    case CLOCK_STATE_VISIBLE:
         SyncHand();
         break;
-    case 3:
+    case CLOCK_STATE_FADE_OUT:
         FadeOut();
         break;
     }
@@ -972,7 +972,7 @@ void CMiniMap::UpdateMapIcons() {
                 name[0] = '\0';
                 ml::CVec3 diff(0.0f, 0.0f, 0.0f);
                 switch (type) {
-                case 2: {
+                case STORY_MARK_ENEMY: {
                     cf::CfPopManager* parts = cf::CfPopManager::getInstanceForMap();
                     for (CfPopPoint* pop = parts->mPoints.mItems; pop != parts->mPoints.mItems + parts->mPoints.mCount; pop++) {
                         if (pop->mRow != id) continue;
@@ -984,7 +984,7 @@ void CMiniMap::UpdateMapIcons() {
                     }
                     break;
                 }
-                case 3: {
+                case STORY_MARK_POINT: {
                     reslist<cf::CfObject*>* list = getAreaObjList();
                     for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
                         cf::CfObject* o = *it;
@@ -998,7 +998,7 @@ void CMiniMap::UpdateMapIcons() {
                     }
                     break;
                 }
-                case 4: {
+                case STORY_MARK_NPC: {
                     reslist<cf::CfObject*>* list = getNpcObjList();
                     for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
                         cf::CfObject* o = *it;
@@ -1011,7 +1011,7 @@ void CMiniMap::UpdateMapIcons() {
                     }
                     break;
                 }
-                case 5: {
+                case STORY_MARK_PC_NPC: {
                     reslist<cf::CfObject*>* list = getNpcObjList();
                     for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
                         cf::CfObject* o = *it;
@@ -1357,14 +1357,14 @@ void CMenuMiniMap2::Move() {
     if (CMenuMapSelect::isCreated() || CMenuMapSelectSC::isCreated()) return;
 
     switch (mDisplayState) {
-    case 0: {
+    case DISPLAY_STATE_HIDDEN: {
         // Fades in.
         if (gmGameFlags & (GAME_MASK_BUSY | GAME_FLAG_EVENT | GAME_FLAG_VOICE_EVENT)) break;
         if (mClock.mReady == 0) break;
         if ((mMiniMap.mSub.mReady != 0 ? mMiniMap.mReady : 0) == 0) break;
         TPLPalette* res = mMiniMap.mSub.mData;
-        mDisplayState = 1;
-        mClock.mState = 1;
+        mDisplayState = DISPLAY_STATE_FADE_IN;
+        mClock.mState = CMMClock::CLOCK_STATE_FADE_IN;
         mClock.mTransDone = 0;
         mMiniMap.mState = CMiniMap::MINIMAP_STATE_FADE_IN;
         mMiniMap.mTransDone = 0;
@@ -1377,17 +1377,17 @@ void CMenuMiniMap2::Move() {
         PaneSetTexPaletteByName(mMiniMap.mLayout, "pic_map", res);
         break;
     }
-    case 1:
+    case DISPLAY_STATE_FADE_IN:
         // Fade-in done once both sub-layouts report finished.
         if (mClock.mTransDone != 0 && mMiniMap.mTransDone != 0) {
-            mDisplayState = 2;
+            mDisplayState = DISPLAY_STATE_VISIBLE;
         }
         break;
-    case 2:
+    case DISPLAY_STATE_VISIBLE:
         // Fades out.
         if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VOICE_EVENT) != 0) {
-            mDisplayState = 3;
-            mClock.mState = 3;
+            mDisplayState = DISPLAY_STATE_FADE_OUT;
+            mClock.mState = CMMClock::CLOCK_STATE_FADE_OUT;
             mClock.mTransDone = 0;
             if (mClock.mLayout != 0) {
                 mClock.mLayout->SetAnimationEnable(mClock.mAnimTrans1, 0);
@@ -1403,11 +1403,11 @@ void CMenuMiniMap2::Move() {
             }
         }
         break;
-    case 3:
+    case DISPLAY_STATE_FADE_OUT:
         // Fade-out done -> back to idle.
         if (mClock.mReady != 0) {
             if ((mMiniMap.mSub.mReady != 0 ? mMiniMap.mReady : 0) != 0) {
-                mDisplayState = 0;
+                mDisplayState = DISPLAY_STATE_HIDDEN;
             }
         }
         break;
@@ -1418,7 +1418,7 @@ void CMenuMiniMap2::Move() {
     if (gmGameFlags & (GAME_MASK_BUSY | GAME_FLAG_EVENT | GAME_FLAG_VOICE_EVENT)) return;
     if (CMenuVision::isAnimating()) return;
     // Active state: Classic/Wiimote A dismisses the minimap.
-    if (mDisplayState == 2) {
+    if (mDisplayState == DISPLAY_STATE_VISIBLE) {
         CPad* pad = cf::CfGameManager::getCurrentPad();
         int btn;
         if (cf::CfGameManager::isClassicController(-1) != 0) {
@@ -1452,7 +1452,7 @@ void CMenuMiniMap2::cbRenderBefore(CScn*) {
     }
 }
 
-CMenuMiniMap2::CMenuMiniMap2(CScn* scn) : mScn(scn), mDisplayState(0) {}
+CMenuMiniMap2::CMenuMiniMap2(CScn* scn) : mScn(scn), mDisplayState(DISPLAY_STATE_HIDDEN) {}
 
 CMenuMiniMap2* CMenuMiniMap2::create(CProcess* parent, CScn* scene) {
     if (spMiniMap2 != 0) {
@@ -1471,8 +1471,8 @@ s32 CMenuMiniMap2::isCreated() {
 void CMenuMiniMap2::resetLayoutAnims(void) {
     CMenuMiniMap2* g = spMiniMap2;
     if (g != 0) {
-        g->mDisplayState = 3;
-        g->mClock.mState = 3;
+        g->mDisplayState = DISPLAY_STATE_FADE_OUT;
+        g->mClock.mState = CMMClock::CLOCK_STATE_FADE_OUT;
         g->mClock.mTransDone = 0;
         if (g->mClock.mLayout != 0) {
             g->mClock.mLayout->SetAnimationEnable(

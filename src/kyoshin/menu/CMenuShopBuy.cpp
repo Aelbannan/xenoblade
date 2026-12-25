@@ -19,8 +19,8 @@
 #include "kyoshin/menu/CMenuTutorial.hpp"
 #include "kyoshin/cf/CItem.hpp" // ItemKind
 
-CMenuShopBuy::CMenuShopBuy(CScn* scene, u32 arg)
-    : mScene(scene), mPageId(arg), mBgTex(0), mTitleAHelp(0, 0),
+CMenuShopBuy::CMenuShopBuy(CScn* scene, u32 pageId)
+    : mScene(scene), mPageId(pageId), mBgTex(0), mTitleAHelp(0, 0),
       mItemBoxLine(0, 0) {
     mState = SHOP_BUY_STATE_OPEN_PHASE;
     mPartySelectWait = 0.0f;
@@ -108,11 +108,11 @@ void CMenuShopBuy::cbRenderBefore(CScn*) {
     mTitleAHelp.drawHelp(&drawInfo);
 }
 
-CMenuShopBuy* CMenuShopBuy::create(CProcess* parent, CScn* scene, u32 arg) {
+CMenuShopBuy* CMenuShopBuy::create(CProcess* parent, CScn* scene, u32 pageId) {
     if (sInstance != nullptr)
         return 0;
 
-    CMenuShopBuy* obj = new (CWorkThreadSystem::getWorkMem()) CMenuShopBuy(scene, arg);
+    CMenuShopBuy* obj = new (CWorkThreadSystem::getWorkMem()) CMenuShopBuy(scene, pageId);
     sInstance = obj;
     obj->Regist(parent, 0);
     return sInstance;

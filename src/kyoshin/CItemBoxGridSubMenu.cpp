@@ -174,7 +174,7 @@ void CItemBoxGridSubMenu::selectNext() {
     }
 }
 
-void CItemBoxGridSubMenu::setupOptions(int arg) {
+void CItemBoxGridSubMenu::setupOptions(int itemKind) {
     mSubState = 0;
     if (mAnimState != ANIM_STATE_CLOSED) {
         return;
@@ -186,7 +186,7 @@ void CItemBoxGridSubMenu::setupOptions(int arg) {
     SetLayoutSelfText(mTxtBoxB, "", 0);
     SetLayoutSelfText(mTxtBoxC, "", 0);
 
-    switch (arg) {
+    switch (itemKind) {
     case ITEM_KIND_COLLECT:
         SetLayoutSelfText(mTxtBoxA, BdatTouchStringCell("MNU_item", "name", 'A'), 0);
         SetLayoutSelfText(mTxtBoxB, BdatTouchStringCell("MNU_item", "name", 'C'), 0);

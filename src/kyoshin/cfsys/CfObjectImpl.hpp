@@ -46,7 +46,7 @@ public:
     virtual void driveRequest(CActParamAnim* src, const CfMoveParam* param);
     virtual void dispatchRequest(CActParamAnim* src, const CfMoveReqParam* param);
     virtual void driveMoveSounds(CActParamAnim* src, const CfMoveSndParam* param);
-    virtual void triggerCamShake(CActParamAnim* src, CfMoveCd460Arg* param);
+    virtual void triggerCamShake(CActParamAnim* src, CfMoveCd460Arg* event);
     virtual void matchIdSetRegion(CActParamAnim* src, u32 region);
     virtual void driveTransition(CActParamAnim* src, u32 kind, const CActParamRec* rec, u32 chainId, u32 extra);
     // CfObjectImpl overrides.
@@ -57,8 +57,8 @@ public:
     virtual void resetStateDriver();
     virtual void findTarget();
     virtual void syncBattleRoster(u32 id);
-    virtual void dispatchStart(const CBattleStateEntry* param);
-    virtual void dispatchEvent(const CBattleStateEntry* param);
+    virtual void dispatchStart(const CBattleStateEntry* entry);
+    virtual void dispatchEvent(const CBattleStateEntry* entry);
     virtual void startStatusEffect(u32 id);
     virtual void stopStatusEffect(u32 id);
     virtual void stopEndedStatusEffect(u32 id);
@@ -130,8 +130,8 @@ public:
     virtual void driveTransition(CActParamAnim* src, u32 kind, const CActParamRec* rec, u32 chainId, u32 extra); // +0x28
     virtual void sweepReposition();                  // +0x78
     virtual void resetStateDriver();                 // +0x7C
-    virtual void dispatchStart(const CBattleStateEntry* param); // +0x88
-    virtual void dispatchEvent(const CBattleStateEntry* param); // +0x8C
+    virtual void dispatchStart(const CBattleStateEntry* entry); // +0x88
+    virtual void dispatchEvent(const CBattleStateEntry* entry); // +0x8C
     virtual void stopEndedStatusEffect(u32 id);                // +0x98
     virtual void stopStatusEffect(u32 id);               // +0x94
     virtual void syncBattleRoster(u32 id);    // +0x84
@@ -139,7 +139,7 @@ public:
     virtual CCharEffect* getCharEffect();            // +0xE4
 
     // New virtuals (name-guess).
-    virtual void onZealSuccess(u32 arg);                     // +0xF0
+    virtual void onZealSuccess(u32 result);                     // +0xF0
     virtual void onZealFail();                            // +0xF4
     virtual void setActTargetId(u32 value);             // +0xF8
     virtual u32 getActTargetId() { return mActTargetId; }  // +0xFC
@@ -174,7 +174,7 @@ public:
     virtual void tryStartBattle();                   // +0x100
     virtual void changeTarget(u32 id);       // +0x70
     virtual void startTboxOpening();                    // +0x104
-    virtual void onZealSuccess(u32 arg);                     // +0xF0
+    virtual void onZealSuccess(u32 result);                     // +0xF0
     virtual void onZealFail();                            // +0xF4
     virtual ~CfObjectImplWalker();
 

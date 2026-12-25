@@ -48,12 +48,12 @@ void CKizunaRadar::layoutKizLinePanes() {
             nw4r::math::VEC2 sc = mAllPane->GetScale();
             f32 sx = 2.0f - sc.x;
             f32 sy = 2.0f - sc.y;
-            nw4r::lyt::Size tmp = mWindowSize;
-            tmp.width *= sx;
-            tmp.height *= sy;
+            nw4r::lyt::Size windowSize = mWindowSize;
+            windowSize.width *= sx;
+            windowSize.height *= sy;
             nw4r::lyt::Pane* pane = mpLayout->GetRootPane()->FindPaneByName(
                 "win_rdr01", 1);
-            pane->SetSize(tmp);
+            pane->SetSize(windowSize);
         }
         if (mScrollPane != 0) {
             nw4r::lyt::Pane* c = mScrollPane;
@@ -66,11 +66,11 @@ void CKizunaRadar::layoutKizLinePanes() {
             nw4r::lyt::Pane* paneB = mpLayout->GetRootPane()->FindPaneByName(
                 "win_rdr00", 1);
             nw4r::lyt::Size sb = paneB->GetSize();
-            nw4r::lyt::Size sc2 = c->GetSize();
+            nw4r::lyt::Size scrollSize = c->GetSize();
             sb.width -= sa.width;
             sb.height -= sa.height;
-            f32 rx = sb.width / sc2.width;
-            f32 ry = sb.height / sc2.height;
+            f32 rx = sb.width / scrollSize.width;
+            f32 ry = sb.height / scrollSize.height;
             tr.x *= rx;
             tr.y *= ry;
             nw4r::lyt::Pane* paneC = mpLayout->GetRootPane()->FindPaneByName(
@@ -1409,30 +1409,30 @@ void CKizunaInfo::infoAnimToMode0() {
     }
 }
 
-CKizunagram::CKizunagram(int arg)
+CKizunagram::CKizunagram(int showAll)
     : mArcFile(0), mFaceFile(0), mArcResAcc(0), mFaceArcResAcc(0),
       mLoaded(0), mState(KIZUNAGRAM_STATE_CLOSED), mMoveState(KIZUNAGRAM_MOVE_FREE), mReady(0), mIdle(1),
       mMoveStepX(0.0f), mMoveStepY(0.0f), mMoveFrames(0.0f),
       mInfo(0), mLine(0, 0, 0), mCur(0), mRadar(0) {
     fieldDC = 0;
     mShowInfo = 1;
-    mShowAll = arg;
+    mShowAll = showAll;
 }
 
 CKizunagram::~CKizunagram() {}
 
 // Load both archives; OnFileEvent receives the completions.
 void CKizunagram::loadKizBindFiles() {
-    CFileHandle* h2 = CDeviceFile::readFile(mtl::MemManager::getHandleMEM2(),
+    CFileHandle* faceHandle = CDeviceFile::readFile(mtl::MemManager::getHandleMEM2(),
                                             "menu/jp/tpl/KizunaFaceData.arc",
                                             this, 0, 0);
-    mFaceFile = h2;
-    CDeviceFile::setHandleOptimalAlloc(h2);
-    CFileHandle* h1 = CDeviceFile::readFile(mtl::MemManager::getHandleMEM2(),
+    mFaceFile = faceHandle;
+    CDeviceFile::setHandleOptimalAlloc(faceHandle);
+    CFileHandle* arcHandle = CDeviceFile::readFile(mtl::MemManager::getHandleMEM2(),
                                             "menu/jp/Kizunagram.arc",
                                             this, 0, 0);
-    mArcFile = h1;
-    CDeviceFile::setHandleOptimalAlloc(h1);
+    mArcFile = arcHandle;
+    CDeviceFile::setHandleOptimalAlloc(arcHandle);
 }
 
 void CKizunagram::tickKizMain() {

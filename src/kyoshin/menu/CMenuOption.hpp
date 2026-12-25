@@ -12,7 +12,7 @@
 // The menu for the settings.
 class CMenuOption : public IUICf, public IScnRender {
 public:
-    CMenuOption(CScn* scene, u32 arg);
+    CMenuOption(CScn* scene, u32 kind);
     virtual ~CMenuOption();
 
     // CProcess overrides
@@ -22,7 +22,7 @@ public:
 
     virtual void cbRenderBefore(CScn* scene);
 
-    static CMenuOption* create(CProcess* registParent, CScn* scene, u32 arg);
+    static CMenuOption* create(CProcess* registParent, CScn* scene, u32 kind);
     static u32 isCreated();
     static CMenuOption* sInstance;
 
@@ -40,7 +40,7 @@ public:
     CTitleAHelp mTitleAHelp;      // 0x80
     COption mOption;              // 0xB8
     u8 mState;                    // 0x1BC
-    u8 mArg;                      // 0x1BD
+    u8 mOptionKind;                      // 0x1BD
 
     enum State {
         MENU_OPTION_STATE_ADVANCE_PHASE1 = 0,

@@ -21,9 +21,20 @@ namespace cf {
 
 // One point of the route of an enemy.
 struct CfMoveSubEntry {
+    // name-guess: bits of mFlags, named after their use.
+    enum PointFlag {
+        POINT_TURN_BACK = 0x4, // go backwards from here
+        POINT_ACTION = 0x8, // play action 0x66
+        POINT_IDLE = 0x10, // play an idle animation
+        POINT_WANDER = 0x20, // wander around it for mPatTime
+        POINT_STAY = 0x80, // stay here
+        POINT_CALL = 0x200, // call point, not part of the route
+        POINT_NO_DETOUR = 0x400,
+        POINT_WEAVE = 0x8000 // bdat "line_type": weave on the way
+    };
+
     ml::CVec3 mPos;             // 0x00 bdat "posX"/"posY"/"posZ" columns
-    u16 mFlags;                 // 0x0C bdat "p_type": 0x4 go backwards next, 0x8 play action 0x66, 0x10 idle animation,
-                                //      0x20 wander around it, 0x80 stay here, 0x200 call point, 0x400 no detours; 0x8000 "line_type"
+    u16 mFlags;                 // 0x0C PointFlag, bdat "p_type"
     u8 mWaitTime;               // 0x0E bdat "wait_time" column (x30 frames into mStepTimer)
     u8 mPatTime;                // 0x0F bdat "pat_time" column (x30 frames into mListTimer)
     f32 mPatR;                  // 0x10 bdat "patR" column
@@ -43,13 +54,102 @@ public:
     // Turn the owner to `angle` (radians) and start its move animation.
     void faceAngle(f32 angle);              // name-guess
 
+    // name-guess: bits of mStateFlags, named after their use.
+    enum StateFlag {
+        STATE_HOLD = 0x1, // stands still until the act it started is over (checkTalkHold)
+        STATE_HAS_CALL_POINT = 0x2, // mGoalPos is a call point
+        STATE_IN_GROUP = 0x4, // follows a group leader
+        STATE_PLAYS_ACTION = 0x8, // plays action 0x66
+        STATE_CALLED = 0x10, // came because another enemy called
+        STATE_HAS_GOAL = 0x20, // mPosition is the goal of the walk
+        STATE_FIXED = 0x40, // keeps its place and heading (ACTOR_FLAG_FIXED)
+        STATE_IDLE_WANTED = 0x80, // an idle animation is to be played
+        STATE_IDLE_DELAYED = 0x100, // and mAnimDelayTimer runs
+        STATE_PUT_IN_FORMATION = 0x200, // is put on its place in the formation
+        STATE_AT_EDGE = 0x400, // stands still for mEdgeHoldTimer
+        STATE_STAYS_NEAR = 0x800, // leaves the battle early
+        STATE_RETURNING = 0x1000, // on the way home
+        STATE_RESET_AT_HOME = 0x2000, // in battle again with RETURNING: end the return
+        STATE_CALL_WAITING = 0x4000, // mCallTargetId is the target of a call, not taken yet
+        STATE_CALLING = 0x8000, // runs to the call point
+        STATE_ON_PART = 0x10000, // on its part (mPartsMode)
+        STATE_SEEKS_DETOUR = 0x20000, // looks for a way around
+        STATE_ON_DETOUR = 0x40000, // walks to mDetourPos
+        STATE_DETOUR_ALL = 0x60000,
+        STATE_CHECKS_STUCK = 0x80000, // the next look ahead checks for being stuck
+        STATE_TURNS_FIRST = 0x100000, // turns on the spot before it walks
+        STATE_FLYER_GROUNDED = 0x800000, // a flyer on the ground
+        STATE_SIZE_READ = 0x1000000, // mSpeedScaleTarget is set
+        STATE_STUCK = 0x2000000, // gets its full target speed for a while
+        STATE_LEAVE_BATTLE = 0x4000000,
+        STATE_IN_BATTLE = 0x8000000,
+        STATE_MOVING = 0x10000000, // walks its route or calls
+        STATE_AT_HOME = 0x20000000, // back at home, waits
+        STATE_FELL = 0x40000000, // fell deep, mFallFrames runs
+        STATE_FIRST_PLACE = 0x80000000, // has no first place in the formation yet
+        STATE_ENDED_BY_BATTLE = 0x809EC180 // cleared by every update in battle
+    };
+
+    // name-guess: bits of mMoveFlags, set once from the enemy tables.
+    enum MoveFlag {
+        MOVE_NO_SNAP = 0x1, // bdat "snap" is 0
+        MOVE_NEVER_RETURNS = 0x2, // never returns home by itself (bdat "avoid" 0xFF)
+        MOVE_ANY_DISTANCE = 0x4, // fights at any distance from home ("avoid" 0xFE)
+        MOVE_FLIES = 0x8,
+        MOVE_ANIM_FLAG_2000 = 0x10, // sets flag 0x2000 of the animation
+        MOVE_ANIM_FLAG_4000 = 0x20, // sets flag 0x4000 of the animation
+        MOVE_SWIMS = 0x40,
+        MOVE_LEAVES_EARLY = 0x80, // "avoid" 0xFD
+        MOVE_AVOID_FC = 0x100, // "avoid" 0xFC: larger range of the party, no steep ground
+        MOVE_AVOIDS_STEPS = 0x200, // a step down counts as an edge (bdat "posATR" 5)
+        MOVE_AVOID_FB = 0x400, // "avoid" 0xFB: range of the party is mAvoidDistSq
+        MOVE_AT_PLACE = 0x800 // stands at its place
+    };
+
+    // name-guess: bits of mRateFlags.
+    enum WanderFlag {
+        WANDER_ON_CIRCLE = 0x1,
+        WANDER_LEFT = 0x2, // circles to the left
+        WANDER_CIRCLE_ALL = 0x3,
+        WANDER_STARTED = 0x4, // just started
+        WANDER_AHEAD = 0x8 // the first point is straight ahead
+    };
+
+    // name-guess: bits of mListFlags.
+    enum ListFlag {
+        LIST_BACKWARDS = 0x1, // walks the route backwards
+        LIST_WEAVES = 0x2, // turned to a side
+        LIST_AT_ENTRY = 0x4, // wanders around an entry
+        LIST_HAS_CALL_POINT = 0x8,
+        LIST_CALL_ACTION = 0x10, // action 0x66 at the call point
+        LIST_CALL_IDLE = 0x20, // idle animation at the call point
+        LIST_NO_DETOUR = 0x40, // goes straight to the entry
+        LIST_SLOW_TURN = 0x80, // while mSlowTurnTimer runs
+        LIST_NO_WAIT = 0x100 // does not wait at the entry
+    };
+
+    // name-guess: bits of mFormationFlags.
+    enum FormationFlag {
+        FORMATION_KEEPS_GOAL = 0x1, // for mGoalHoldFrames updates
+        FORMATION_SPOT_FREE = 0x2, // no other member is at the place of mSpotSeed
+        FORMATION_PUT_ON_PLACE = 0x4, // is put on its place at once
+        FORMATION_ARRIVED = 0x8,
+        FORMATION_REST_NOT_SET = 0x10, // mRestTimer is not set yet
+        FORMATION_HALTED = 0x20,
+        FORMATION_STUCK = 0x40, // halted because it was stuck
+        FORMATION_SLOW_TURN = 0x80, // while mTurnTimer runs
+        FORMATION_LEADER_RATE = 0x100, // keeps mLeaderRate for mLeaderRateTimer
+        FORMATION_HAS_PLACE = 0x200,
+        FORMATION_CATCHES_UP = 0x400
+    };
+
     // 0x4C-0x77: data of the current movement state.
     union {
         f32 mHeading;                  // 0x4C UpdateMoveHeading: heading to keep
 
         // UpdateWander and UpdateCircleWander
         struct {
-            u32 mRateFlags;            // 0x4C circling: 1 on the circle, 2 to the left; wandering: 4 just started, 8 first point is straight ahead
+            u32 mRateFlags;            // 0x4C WanderFlag
             u32 mRateSel;              // 0x50 "move_type": index into sRateSelectors
             s32 mRateTimer;            // 0x54 frames left at the current rate
             f32 mRate;                 // 0x58
@@ -67,10 +167,7 @@ public:
             f32 mWeaveTarget;          // 0x64 angle off the straight way to turn to
             f32 mWeaveAngle;           // 0x68 current angle off the straight way
             f32 mListRate;             // 0x6C
-            // 0x1 goes backwards, 0x2 weaves to a side, 0x4 stays at an entry, 0x8 has a call
-            // point, 0x10 plays action 0x66 or 0x20 an idle animation there, 0x40 no detours,
-            // 0x80 turns slowly, 0x100 does not wait
-            u16 mListFlags;            // 0x70
+            u16 mListFlags;            // 0x70 ListFlag
             u16 mListTimer;            // 0x72 frames left at an entry or to the next weave
             s16 mSlowTurnTimer;        // 0x74
         };
@@ -78,11 +175,7 @@ public:
         // UpdateFormation
         struct {
             ml::CVec3 mStallPos;       // 0x4C where mStallTimer started to count
-            // 0x1 keeps the goal, 0x2 the place of mSpotSeed is free, 0x4 is put on its place
-            // at once, 0x8 arrived, 0x10 mRestTimer not set yet, 0x20 halted, 0x40 because
-            // stuck, 0x80 turns slowly, 0x100 keeps mLeaderRate, 0x200 has a place, 0x400
-            // catches up
-            u16 mFormationFlags;       // 0x58
+            u16 mFormationFlags;       // 0x58 FormationFlag
             u16 mGoalHoldFrames;       // 0x5A updates the goal has been kept
             u32 mSpotSeed;             // 0x5C random place around the leader (free formation)
             f32 mOwnRate;              // 0x60 walk speed of this enemy
@@ -110,21 +203,8 @@ public:
     f32 mSpeedScaleTarget;             // 0x170 by the size of the enemy
     f32 mSpeedScaleSmoothed;           // 0x174
     f32 mFallFrames;                   // 0x178
-    // 0x1 held by a talk, 0x2 has a call point, 0x4 follows a group leader, 0x8 plays action
-    // 0x66, 0x10 was called, 0x20 has a goal, 0x40 placed by a script, 0x80 idle animation
-    // wanted and 0x100 delayed, 0x200 place in the formation, 0x400 stands at an edge,
-    // 0x800 leaves the battle early, 0x1000 returning home, 0x2000 reset at home, 0x4000 target
-    // of a call waiting, 0x8000 calling, 0x10000 on a part, 0x20000 looking for a detour,
-    // 0x40000 on it, 0x80000 checks for being stuck, 0x100000 turning first, 0x800000 flyer
-    // on the ground, 0x1000000 size is read, 0x2000000 stuck: full speed, 0x4000000 is to
-    // leave the battle, 0x8000000 in battle, 0x10000000 moving, 0x20000000 back at home,
-    // 0x40000000 fell, 0x80000000 first place in the formation. (name-guess in part)
-    u32 mStateFlags;                   // 0x17C
-    // 0x1 bdat "snap" is 0, 0x2 never returns home by itself, 0x4 fights at any distance from
-    // home, 0x8 flies, 0x10/0x20 animation flags 0x2000/0x4000, 0x40 swims, 0x80 leaves the
-    // battle early (bdat "avoid" 0xFD), 0x100 "avoid" 0xFC, 0x200 a step down is an edge
-    // (bdat "posATR" 5), 0x400 "avoid" 0xFB, 0x800 stands at its place
-    u32 mMoveFlags;                    // 0x180
+    u32 mStateFlags;                   // 0x17C StateFlag
+    u32 mMoveFlags;                    // 0x180 MoveFlag
     u16 mStuckFrames;                  // 0x184 updates spent near mLastPos (up to 60)
     u16 mWalkFrames;                   // 0x186 updates on the way to a goal (up to 600)
     s16 mAnimDelayTimer;               // 0x188 updates until the delayed idle animation

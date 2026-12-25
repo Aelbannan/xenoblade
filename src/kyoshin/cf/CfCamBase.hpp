@@ -32,7 +32,7 @@ class CfCam {
 public:
     CfCam(CScnItemCamera* camera) { mCamera = camera; }
     virtual ~CfCam() {}                                          // 0x08
-    virtual void resetCamEntry(int arg) = 0;                     // 0x0C
+    virtual void resetCamEntry(int flag) = 0;                     // 0x0C
     virtual ml::CVec3* getCamPos() = 0;                       // 0x10
     virtual void setPos(const ml::CVec3* pos) = 0;               // 0x14
     virtual void updateFollowPos(const ml::CVec3* angles, float f) = 0;        // 0x18
@@ -59,6 +59,29 @@ public:
     virtual void setPosOfs(CfObject* src, ml::CVec3* pos, int sel) {}    // 0x68
     virtual void setLookatOfs(CfObject* src, ml::CVec3* pos, int sel) {} // 0x6C
 
+    // name-guess: bits of mFlags, named by what CfCam.cpp does with them.
+    enum CamFlag {
+        CAM_NO_PAD_X = 0x1, // the pad does not turn it
+        CAM_NO_PAD_Y = 0x2, // the pad does not tilt it
+        CAM_INVERT_X = 0x4,
+        CAM_INVERT_Y = 0x8,
+        CAM_AIM = 0x10, // looks at mLookatSrc, the target of the player
+        CAM_TURN_BEHIND = 0x20, // asks for a turn to the back of the character
+        CAM_JUMP_TO_TARGET = 0x40, // takes the position of its target at once
+        CAM_KEEP_DIRECTION = 0x100, // does not follow the back of the character, pad not read
+        CAM_TURNING = 0x200,
+        CAM_BLEND_DISTANCE = 0x400, // the distance changes during a turn
+        CAM_TRANSITION = 0x800, // moves over from another view
+        CAM_PITCH_FADING = 0x1000,
+        CAM_CLIMB_STARTED = 0x2000,
+        CAM_TARGET_LOCK = 0x4000,
+        CAM_TURN_BY_BUTTON = 0x8000, // the camera button was used
+        CAM_SLOPE_PITCH = 0x10000,
+        CAM_SLOPE_OFF = 0x40000,
+        CAM_TALL_TARGET = 0x400000,
+        CAM_ACTIVE_SLOT = 0x80000000 // its view goes to the scene camera
+    };
+
     void setFlag(u32 mask, int on);
     void clearFlag(int mask);
     bool testFlag(int mask) { return (mFlags.mBits & mask) != 0; }
@@ -70,8 +93,8 @@ public:
     int isTurning() { return (mFlags.mBits >> 9) & 1; }
     int isPitchFading() { return (mFlags.mBits >> 12) & 1; }
     int isActiveSlot() { return (mFlags.mBits >> 31) & 1; } // its view goes to the scene camera
-    void setTurning() { mFlags.mBits |= 0x200; }
-    void endTurn() { mFlags.mBits &= ~0x1200; }
+    void setTurning() { mFlags.mBits |= CAM_TURNING; }
+    void endTurn() { mFlags.mBits &= ~(CAM_TURNING | CAM_PITCH_FADING); }
 
     static void reloadDefaults(int heightType, int resetAngles);
     static void loadTuneTable();
@@ -104,6 +127,32 @@ private:
 
 class CfCamFollow : public CfCam {
 public:
+    // name-guess: bits of mFollowFlags, named by where syncCamFlags and the others get them.
+    enum FollowFlag {
+        FOLLOW_JUMP_GIMMICK = 0x1,
+        FOLLOW_FALLING = 0x2,
+        FOLLOW_GROUNDED = 0x4,
+        FOLLOW_ON_VOLUME = 0x8,
+        FOLLOW_JUMPING = 0x10,
+        FOLLOW_IN_WATER = 0x40,
+        FOLLOW_STANDS_STILL = 0x100,
+        FOLLOW_HIT_WALL = 0x200,
+        FOLLOW_CLIMBING = 0x400,
+        FOLLOW_CLIMBING_ON = 0x800,
+        FOLLOW_CLIMBING_OFF = 0x1000,
+        FOLLOW_MOTION_POS = 0x2000, // mMotionPos is followed
+        FOLLOW_WATER_AT_EYE = 0x4000,
+        FOLLOW_SUBMERGED = 0x10000,
+        FOLLOW_LOOKAT_RAISED = 0x20000, // above the water
+        FOLLOW_NEAR_WATER = 0x40000,
+        FOLLOW_MOVED_LATELY = 0x80000,
+        FOLLOW_PUSHED = 0x100000,
+        FOLLOW_STATE_SAVED = 0x200000,
+        FOLLOW_FACES_CAMERA = 0x4000000,
+        FOLLOW_CROSSES_WATER = 0x8000000,
+        FOLLOW_LIFTED = 0x20000000 // mLiftOffset is in use for a tall target
+    };
+
     CfCamFollow(CfObject* target, CScnItemCamera* camera);
     static CfCamFollow* create(CfObject* target, CScnItemCamera* camera);
     // Test of the state flags of the followed object.
@@ -177,7 +226,7 @@ public:
     u8 unk25A[0x25C - 0x25A];
 
     virtual ~CfCamFollow();                                      // 0x08
-    virtual void resetCamEntry(int arg);                         // 0x0C
+    virtual void resetCamEntry(int flag);                         // 0x0C
     virtual ml::CVec3* getCamPos() { return &mCamPos; }       // 0x10
     virtual void setPos(const ml::CVec3* pos) { mEye = *pos; }   // 0x14
     virtual void updateFollowPos(const ml::CVec3* angles, float f);            // 0x18
@@ -194,7 +243,17 @@ public:
     virtual CfObject* getTarget() { return mTargetObj; }             // 0x60
     virtual void setPosOfs(CfObject* src, ml::CVec3* pos, int sel); // 0x68
     virtual CPad* getActivePad();                                // 0x70
-    virtual int runCamAction(int id);                            // 0x74
+    virtual int runCamAction(int button);                        // 0x74
+
+    // name-guess: buttons that move the camera, for runCamAction.
+    enum CamButton {
+        CAM_BUTTON_LEFT = 0,
+        CAM_BUTTON_RIGHT = 1,
+        CAM_BUTTON_UP = 2,
+        CAM_BUTTON_DOWN = 3,
+        CAM_BUTTON_ZOOM_A = 4,
+        CAM_BUTTON_ZOOM_B = 5
+    };
 
     bool trackSlope(ml::CVec3* target);
     int canAimFree();
@@ -202,7 +261,7 @@ public:
     void resetHistory(const ml::CVec3* src);
     int clampHeading(float* angle);
     int updateTargetLock(float val);
-    int readPadInput(ml::CVec3* arg, float* out1, float* out2);
+    int readPadInput(ml::CVec3* lookat, float* out1, float* out2);
     void runTurn(ml::CVec3* center);
     void clearFollowFlag(u32 mask) { mFollowFlags.mBits &= ~mask; }
     void blendCamHistory(float argF, ml::CVec3* outPos, ml::CVec3* target, int flag);
@@ -216,11 +275,11 @@ public:
         else
             mFollowFlags.mBits &= ~mask;
     }
-    void syncFollowSnapshot(ml::CVec3* arg, const ml::CVec3* srcPos);
+    void syncFollowSnapshot(ml::CVec3* lookat, const ml::CVec3* srcPos);
     void syncSelFlags();
     void updateZoom();
-    void updateCamYaw(const ml::CVec3* arg, float input);
-    void updateLiftOffset(ml::CVec3* arg);
+    void updateCamYaw(const ml::CVec3* lookat, float input);
+    void updateLiftOffset(ml::CVec3* lookat);
     void runTransition();
     void clearFollowFlags() { mFollowFlags.mBits = 0; }
     void clearFlags() { mFlags.mBits = 0; }

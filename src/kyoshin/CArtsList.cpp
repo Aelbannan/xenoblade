@@ -805,8 +805,8 @@ void CArtsTable::load() {
     mCursorLayout->Animate(0);
     mCursorLayout->GetRootPane()->FindPaneByName("pic_arrow_l00", 1)->SetVisible(false);
     mCursorLayout->GetRootPane()->FindPaneByName("pic_arrow_r00", 1)->SetVisible(false);
-    nw4r::math::VEC2 v1(0.6f, 0.6f);
-    mCursorLayout->GetRootPane()->SetScale(v1);
+    nw4r::math::VEC2 cursorScale(0.6f, 0.6f);
+    mCursorLayout->GetRootPane()->SetScale(cursorScale);
     buildLayout(&mPickLayout, mArcResAcc,
                   "mf00_reg00_curs02.brlyt");
     bindLayoutAnimTransform(mPickLayout, &mPickAnimLoop,
@@ -817,8 +817,8 @@ void CArtsTable::load() {
     mPickLayout->SetAnimationEnable(mPickAnimLoop, 1);
     mPickLayout->Animate(0);
     mPickLayout->GetRootPane()->SetVisible(false);
-    nw4r::math::VEC2 v2(0.6f, 0.6f);
-    mPickLayout->GetRootPane()->SetScale(v2);
+    nw4r::math::VEC2 pickScale(0.6f, 0.6f);
+    mPickLayout->GetRootPane()->SetScale(pickScale);
     refreshCursor();
 }
 

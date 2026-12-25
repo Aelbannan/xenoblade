@@ -9,10 +9,10 @@
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 
-CLoad::CLoad(u8 arg)
+CLoad::CLoad(u8 layoutNo)
     : mFileHandle(nullptr), mAccessor(nullptr), mLayout(nullptr), mAnimTrans0(nullptr),
       mAnimTrans1(nullptr), mIsLoaded(0), mDrawEnabled(1), mAnimStep(ANIM_STEP_IDLE), mIsReady(0), mAnimSettled(1),
-      mLayoutNo(arg) {}
+      mLayoutNo(layoutNo) {}
 
 CLoad::~CLoad() {
     // mMemRegion's destructor runs automatically after the body.

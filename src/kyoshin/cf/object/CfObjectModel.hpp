@@ -102,7 +102,7 @@ namespace cf {
     ml::CMat34* findNodeMatrix(const char* name) const;  //0x120
     ml::CMat34* getNodeMatrix(u32 idx) const;     //0x124
     ml::CMat34* getMoveNodeMatrix();     //0x128
-    ml::CMat34* getEffectPointMatrix(int arg) const;           //0x12C
+    ml::CMat34* getEffectPointMatrix(int pointId) const;           //0x12C
     float getHeight() const;                     //0x130
     void setDrawEnabled(int flag);           //0x15C
     u32 isModelShown();                    //0x164
@@ -111,7 +111,7 @@ namespace cf {
     float getAppearAlpha();                   //0x174
     void showModel(u32 flag);
     u32 isLookingAt();
-    void setModel(CScnItemModelNw4r* arg);
+    void setModel(CScnItemModelNw4r* model);
     void resetAmbientColor();
     void setAmbientColor(const f32* rgb);
     IEffectAct* getEffectAct();

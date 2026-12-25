@@ -64,7 +64,7 @@ public:
     virtual int isLoaded(ResInfoEntry* entry);                            // +0x40
     virtual int isResource(ResInfoEntry* entry, u32 val);               // +0x44
     virtual int isAvailable(ResInfoEntry* entry) { return 1; }      // +0x48
-    virtual bool isTooLarge(ResInfoEntry* entry, u32 value, u32 param) { return false; } // +0x4C
+    virtual bool isTooLarge(ResInfoEntry* entry, u32 value, u32 packed) { return false; } // +0x4C
 };
 
 class IResInfoMap : public IResInfo {
@@ -172,10 +172,21 @@ public:
 
 // One loaded or loading resource file.
 struct ResInfoEntry {
-    // 0x1 reading, 0x2 loaded, 0x4 not wanted, 0x10 copying, 0x40 cancelled, 0x80 has a buffer of
-    // its own, 0x200/0x400 event preload, 0x800 its sound is bound, 0x1000/0x2000 updated by
-    // updateHighGridFlagged. (name-guess in part)
-    u32 mFlags;             // 0x00
+    // name-guess: bits of mFlags. 0x2000 is tested beside HEAP_BUFFER, but nothing sets it.
+    enum EntryFlag {
+        RES_READING = 0x1,
+        RES_LOADED = 0x2,
+        RES_NOT_WANTED = 0x4,
+        RES_COPYING = 0x10,
+        RES_CANCELLED = 0x40,
+        RES_HAS_BUFFER = 0x80, // mData is a buffer of its own
+        RES_PRELOADED = 0x200, // read for the event mEventId before it starts
+        RES_EVENT_PRELOADED = 0x400, // read for it while it runs
+        RES_SOUND_BOUND = 0x800,
+        RES_HEAP_BUFFER = 0x1000 // the buffer is not from the resource heap
+    };
+
+    u32 mFlags;             // 0x00 EntryFlag
     u32 mResId;             // 0x04 packed file name (0 = free)
     u32* mData;             // 0x08 the file
     u32* mFadingData;       // 0x0C buffer to free when mFadeCount has run out
@@ -207,7 +218,7 @@ struct ResInfoEntry {
     }
     void setReading() {
         int val = mFlags;
-        mFlags = (val & ~2) | 1;
+        mFlags = (val & ~RES_LOADED) | RES_READING;
     }
     void onRelease() {
         cf::IResInfo* lookup = mInfo;
@@ -215,7 +226,7 @@ struct ResInfoEntry {
         lookup->onRelease(this);
     }
     void setLoaded() {
-        mFlags = (mFlags & ~0x51) | 2;
+        mFlags = (mFlags & ~(RES_READING | RES_COPYING | RES_CANCELLED)) | RES_LOADED;
         mFile = 0;
     }
     void onLoaded() {
@@ -224,7 +235,7 @@ struct ResInfoEntry {
         lookup->onLoaded(this);
     }
     int isLoaded();
-    void* getResourceBase(int arg);
+    void* getResourceBase(int pcNo);
     nw4r::g3d::ResFileData* getModelData() {
         cf::IResInfo* lookup = mInfo;
         return lookup->getModelData(this);
@@ -271,7 +282,7 @@ struct ResInfoEntry {
     u32 getSize() { return mDataSize; }
     void setCopying() {
         u32 val = mFlags;
-        mFlags = (val & ~0x42) | 0x11;
+        mFlags = (val & ~(RES_LOADED | RES_CANCELLED)) | RES_READING | RES_COPYING;
     }
     // Per-record state-machine tick (IResInfo.cpp).
     bool update(bool paramLoad, bool paramFade, bool paramCancel);
@@ -323,7 +334,7 @@ struct ResInfoTable : ResInfoEntryTable {
     ResInfoEntry* findLowEntryOrMark(u32 id, u32* outIdx, u32* outVal);
     ResInfoEntry* findMidEntry(u32 id, u32* outIdx);
     ResInfoEntry* findHighEntryById(u32 id, u32* outIdx, u32* outVal);
-    bool updateGrids(bool param);
+    bool updateGrids(bool unloadSoon);
     ResInfoEntry* findIdInRange(u32 id, int start, int end);
     ResInfoEntry* findHighEntry(u32 id, u32* outIdx, u32* outVal);
     void initHighGrid();

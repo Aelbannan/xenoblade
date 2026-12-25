@@ -58,7 +58,7 @@ cf::CREvtCamera::~CREvtCamera() {
 
             cf::CfGameManager::getCamera()->setFov(mFov);
 
-            // Gives the camera its clip planes back. Another order of these lines changes the code.
+            // Gives the camera its clip planes back.
             f32 nearZ, farZ;
             farZ = mFarZ;
             nearZ = mNearZ;

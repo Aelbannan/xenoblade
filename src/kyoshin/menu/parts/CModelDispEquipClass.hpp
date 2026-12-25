@@ -106,7 +106,7 @@ public:
     f32 mModelRotY;     // 0x10A4
     ml::CVec3 mCameraPos;  // 0x10A8
     ml::CVec3 mCameraTarget;  // 0x10B4
-    int LoadModelArc(u32 param);
+    int LoadModelArc(u32 pcId);
 
     enum State {
         MODEL_DISP_EQUIP_STATE_BUILD_DISPLAY = 0,

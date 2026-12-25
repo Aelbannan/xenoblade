@@ -14,6 +14,12 @@ namespace cf {
 // Draws the glints of items on the map. Registered as a render callback of gmScene.
 class CfHikariItemManager : public IScnRender {
 public:
+    // name-guess: bits of mFlags.
+    enum Flag {
+        FLAG_HIDDEN = 0x1,
+        FLAG_ADVANCE = 0x2 // the glints move on in the next frame
+    };
+
     CfHikariItemManager();
     virtual ~CfHikariItemManager();
     virtual void cbRenderBefore(CScn* scene);
@@ -32,7 +38,7 @@ public:
     /* 0x0104 */ CfHikariParticle mParticles[0x80]; // ring
     /* 0x1104 */ u32 mActiveSlotBits[4];            // live particles, one bit each
     /* 0x1114 */ GXTexObj mTexObjs[4];
-    /* 0x1194 */ u32 mFlags;                        // bit 0: hidden; bit 1: advance next frame
+    /* 0x1194 */ u32 mFlags;                        // Flag
     /* 0x1198 */ int mRecordCount;
     /* 0x119C */ int mParticleHead;                 // next ring slot to fill
     /* 0x11A0 */ int mParticleTail;                 // oldest live ring slot

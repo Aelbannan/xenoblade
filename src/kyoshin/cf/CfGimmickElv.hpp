@@ -37,6 +37,39 @@ public:
         STATE_WAIT_LEAVE = 7
     };
 
+    // name-guess: bits of mStateFlags, named after their use.
+    enum StateFlag {
+        FLAG_SHUTTER_C_OPEN = 0x2,
+        FLAG_SHUTTER_D_OPEN = 0x4,
+        FLAG_SHUTTER_C_MOVES = 0x8,
+        FLAG_SHUTTER_D_MOVES = 0x10,
+        FLAG_LIFT_AT_A = 0x20,
+        FLAG_LIFT_AT_B = 0x40,
+        FLAG_LIFT_MOVES = 0x80,
+        FLAG_SHOW_MARKERS = 0x100,
+        FLAG_MESSAGE = 0x200,
+        FLAG_SWITCH_BLINKS = 0x400,
+        FLAG_SWITCH_BLINK_ON = 0x800,
+        FLAG_CALLED = 0x1000, // from a call point outside the lift
+        FLAG_NO_MESSAGE = 0x2000,
+        FLAG_FAST = 0x4000,
+        FLAG_LOOP_SE_WAITING = 0x100000,
+        FLAG_MARKER_A = 0x200000,
+        FLAG_MARKER_B = 0x400000,
+        FLAG_MARKER_C = 0x800000,
+        FLAG_MARKER_D = 0x1000000,
+        FLAG_MARKERS_ALL = 0x1E00100,
+        FLAG_EMPTY = 0x2000000 // moves to where it was called, nobody rides
+    };
+
+    // name-guess: further bits of the rectype columns: A is the lift, C and D its shutters.
+    enum LiftRectypeFlag {
+        RECT_LIFT_STARTS_AT_B = 0x8,
+        RECT_SHUTTER_FADES = 0x10, // columns C and D, in place of playing its animation
+        RECT_LIFT_FAST = 0x40,
+        RECT_LIFT_NO_MESSAGE = 0x80
+    };
+
     // Motion states (dispatched through sStateFuncs by mState).
     void waitArmed();
     void waitCall();

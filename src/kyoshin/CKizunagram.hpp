@@ -154,7 +154,7 @@ public:
 
 class CKizunagram : public IWorkEvent {
 public:
-    CKizunagram(int arg);
+    CKizunagram(int showAll);
     virtual ~CKizunagram();
     virtual bool OnFileEvent(CEventFile* pEventFile);
     void tickKizMain();

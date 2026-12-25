@@ -10,16 +10,16 @@ class ArcResourceAccessor;
 }
 } // namespace nw4r
 
-// One waiting damage number.
+// The EXP, AP and PP of one reward.
 struct CMenuBattleDamageSlot {
-    CMenuBattleDamageSlot() : mVal0(0), mVal1(0), mVal2(0) {}
+    CMenuBattleDamageSlot() : mExp(0), mAp(0), mPp(0) {}
 
-    u32 mVal0; // 0x00
-    u32 mVal1; // 0x04
-    u32 mVal2; // 0x08
+    u32 mExp; // 0x00
+    u32 mAp; // 0x04
+    u32 mPp; // 0x08
 };
 
-// The damage numbers that wait to be shown for one party member.
+// The rewards that wait to be shown for one party member.
 struct CMenuBattleDamageQueue {
     CMenuBattleDamageQueue() : mAccessor(NULL), mLayout(NULL), mAnimIn(NULL), mFlag(0) {}
     CMenuBattleDamageQueue(nw4r::lyt::ArcResourceAccessor* accessor) : mAccessor(accessor), mLayout(NULL), mAnimIn(NULL), mFlag(0) {}
@@ -32,6 +32,6 @@ struct CMenuBattleDamageQueue {
     CMenuBattleDamageSlot mSlots[0x20];  // 0x10
 
     void build(u8 index); // name-guess
-    void enqueue(u32 v0, u32 v1, u32 v2);
+    void enqueue(u32 exp, u32 ap, u32 pp);
     void draw();
 };

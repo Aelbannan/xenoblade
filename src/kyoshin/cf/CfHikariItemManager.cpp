@@ -101,7 +101,7 @@ void cf::CfHikariItemManager::removeRecord(CfHikariItemRecord* target) {
 }
 
 void cf::CfHikariItemManager::setFlagBit1() {
-    mFlags |= 0x2;
+    mFlags |= FLAG_ADVANCE;
 }
 
 void cf::CfHikariItemManager::resetRecords() {
@@ -124,9 +124,9 @@ void cf::CfHikariItemManager::resetRecords() {
 
 void cf::CfHikariItemManager::SetEnableBit0(u32 enable) {
     if (enable != 0) {
-        mFlags &= ~0x1;
+        mFlags &= ~FLAG_HIDDEN;
     } else {
-        mFlags |= 0x1;
+        mFlags |= FLAG_HIDDEN;
     }
 }
 
@@ -140,7 +140,7 @@ void cf::CfHikariItemManager::cbRenderBefore(CScn* scene) {
     if (eventActive) {
         return;
     }
-    if (mFlags & 0x1) {
+    if (mFlags & FLAG_HIDDEN) {
         return;
     }
 
@@ -203,8 +203,8 @@ void cf::CfHikariItemManager::cbRenderBefore(CScn* scene) {
     if (cf::CfGameManager::isSceneStopped()) {
         delta = 0.0f;
     }
-    if (mFlags & 0x2) {
-        mFlags &= ~0x2;
+    if (mFlags & FLAG_ADVANCE) {
+        mFlags &= ~FLAG_ADVANCE;
     } else {
         delta = 0.0f;
     }

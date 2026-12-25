@@ -219,6 +219,16 @@ public:
     static CfPopManager* getInstanceForMap();
     static int pushOutOfEnemies(ml::CVec3* out, const ml::CVec3* pos, f32 range);
     static int pickSpawnPos(ml::CVec3* out, const ml::CVec3* base, bool onGround, f32 radius, f32 ownRadius);
+    // name-guess: bits of a "POP_TIME" value.
+    enum PopTime {
+        POP_TIME_MORNING = 0x1,
+        POP_TIME_DAY = 0x2,
+        POP_TIME_EVENING = 0x4,
+        POP_TIME_NIGHT = 0x8,
+        POP_TIME_WEATHER_A = 0x10,
+        POP_TIME_WEATHER_B = 0x20,
+        POP_TIME_WEATHER_NORMAL = 0x40
+    };
     // Whether the time of day (1-4) and the weather are among those of a "POP_TIME" value.
     static int isPopTime(s32 timeOfDay, u32 popTime);
     static int isNamedAlive(u32 flag);

@@ -32,7 +32,12 @@ extern u32 gCfTEventFrameCounter;
 extern float gCfTPlayClockSeconds;
 extern float gCfTPlayClockPrevSeconds;
 extern float gCfTPlayClockRemainder;
-extern u8 visionSharedStateFlags;
+// name-guess: bits of the flags of the play clock.
+enum PlayClockFlag {
+    PLAY_CLOCK_PAUSED = 0x1,
+    PLAY_CLOCK_PAL = 0x2
+};
+extern u8 visionSharedStateFlags; // PlayClockFlag
 extern u32 gCfTClockDisplayFrame;
 
 extern float gCfTPlayRate;

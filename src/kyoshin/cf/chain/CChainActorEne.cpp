@@ -26,19 +26,19 @@ void cf::CChainActorEne::detach() {
     CChainActor::detach();
 }
 
-// The target has to be in one of the states of 0x803.
+// The target has to be in the battle.
 int cf::CChainActorEne::checkReady(int targetId) {
     if (targetId == 0) return 0;
     cf::CfObjectActor* actor = getObjectActor(findObjectById(targetId));
     if (actor == 0) return 0;
-    if (actor->hasActorStatus(0x803) != 0) {
+    if (actor->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE) != 0) {
         return CChainActor::checkReady(targetId);
     }
     return 0;
 }
 
-void cf::CChainActorEne::bindEffect(int link, CChainActor* next, int arg) {
-    mEffect.bindLink(link, 0xb9, this, next, arg != 0 ? 0x5f : 0);
+void cf::CChainActorEne::bindEffect(int link, CChainActor* next, int withSound) {
+    mEffect.bindLink(link, 0xb9, this, next, withSound != 0 ? 0x5f : 0);
 }
 
 void cf::CChainActorEne::makeEffect() {
@@ -58,13 +58,13 @@ int cf::CChainActorEne::isPrimary() const {
 // Enemies of the same group chain, and so do enemies 0x96B and 0x96C.
 int cf::CChainActorEne::isChainableWith(CfObjectActor* actor) {
     if (actor->mKindFlags & cf::CfObject::KIND_ENE) {
-        cf::CfObjectEne* e1 = getObjectEne(mObj);
-        cf::CfObjectEne* e2 = getObjectEne(actor);
-        if (e1->mPopSerial == e2->mPopSerial) return 1;
-        int s1 = (e1->mDataIndex == 0x96b) || (e1->mDataIndex == 0x96c);
-        if (s1) {
-            int s2 = (e2->mDataIndex == 0x96b) || (e2->mDataIndex == 0x96c);
-            if (s2) return 1;
+        cf::CfObjectEne* enemy = getObjectEne(mObj);
+        cf::CfObjectEne* other = getObjectEne(actor);
+        if (enemy->mPopSerial == other->mPopSerial) return 1;
+        int isSpecial = (enemy->mDataIndex == 0x96b) || (enemy->mDataIndex == 0x96c);
+        if (isSpecial) {
+            int isOtherSpecial = (other->mDataIndex == 0x96b) || (other->mDataIndex == 0x96c);
+            if (isOtherSpecial) return 1;
         }
     }
     return 0;
@@ -102,9 +102,9 @@ int cf::CChainActorEne::hasStock() const {
         cf::CfPartyInfo* act = cf::CChainActorEne::findChainEneActor(cf::CChainActorEne::findChainEneTimeline());
         if (act != 0) return (act->mFlags >> 1) & 1;
     }
-    cf::CfObjectEne* o2 = getObjectEne(mObj);
-    if (o2 != 0) {
-        cf::CfPartyInfo* act = CfPopManager::getInstance()->findParty(o2->mPopSerial);
+    cf::CfObjectEne* enemy = getObjectEne(mObj);
+    if (enemy != 0) {
+        cf::CfPartyInfo* act = CfPopManager::getInstance()->findParty(enemy->mPopSerial);
         if (act != 0) return (act->mFlags >> 1) & 1;
     }
     return 0;

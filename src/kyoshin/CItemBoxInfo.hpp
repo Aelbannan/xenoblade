@@ -372,14 +372,14 @@ struct CItemBoxSlotFlags {
 
 // Weapon for the comparison rows.
 struct CItemBoxCompRecord {
-    f32 blendScore; // 0x00 damage per second (calcDamageRate)
-    s16 s2C;        // 0x04 lowest damage
-    s16 s2E;        // 0x06 highest damage
-    s16 s30;        // 0x08 defence
-    s16 s32;        // 0x0A ether defence
-    s16 s34;        // 0x0C "att_lev"
-    f32 f38;        // 0x10 attack interval
-    s16 s3C;        // 0x14 guard rate
+    f32 blendScore;   // 0x00 damage per second (calcDamageRate)
+    s16 damageLow;    // 0x04
+    s16 damageHigh;   // 0x06
+    s16 defense;      // 0x08
+    s16 etherDefense; // 0x0A
+    s16 critRate;     // 0x0C "att_lev"
+    f32 interval;     // 0x10 seconds between attacks
+    s16 guardRate;    // 0x14
     // Per member: can equip it, then better (1), worse (2) or equal (0) for damage,
     // defence and ether defence.
     u8 flags[4][7];
@@ -404,16 +404,38 @@ struct CItemBoxNameRecord {
     };
 };
 
+// The gem slots of a party member: three of the weapon and one of each piece of armour. name-guess
+enum GemSlot {
+    GEM_SLOT_NONE = 0,
+    GEM_SLOT_WEAPON_1 = 1,
+    GEM_SLOT_WEAPON_2 = 2,
+    GEM_SLOT_WEAPON_3 = 3,
+    GEM_SLOT_HEAD = 4,
+    GEM_SLOT_BODY = 5,
+    GEM_SLOT_ARM = 6,
+    GEM_SLOT_WAIST = 7,
+    GEM_SLOT_LEGG = 8
+};
+
+// Column "arm_type" of ITM_equiplist. Medium and heavy armour need a skill. The higher types are the units of
+// Fiora's leg slot, each with its own talent art. name-guess
+enum ArmType {
+    ARM_TYPE_LIGHT = 1,
+    ARM_TYPE_MEDIUM = 2,
+    ARM_TYPE_HEAVY = 3
+};
+
 // An art book: its kind, who can use it, and whether that member knows the art already.
 struct CItemBoxSelRec {
     u8 category;       // 0x00
     bool selected[7];  // 0x01 per member
     bool learned;      // 0x08
 
+    // Column "memory_type" of the arts books. name-guess
     enum Category {
-        ITEM_SEL_CATEGORY_1 = 1,
-        ITEM_SEL_CATEGORY_2 = 2,
-        ITEM_SEL_CATEGORY_3 = 3
+        BOOK_LEARN = 1, // teaches the art
+        BOOK_LEVEL_LIMIT = 2, // raises the limit of its level
+        BOOK_LEVEL_LIMIT_HIGH = 3 // raises it once more
     };
 };
 

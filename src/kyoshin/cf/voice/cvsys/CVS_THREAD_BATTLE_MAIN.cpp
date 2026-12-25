@@ -39,14 +39,14 @@ cf::CVS_THREAD* playBattleVoice0A(cf::CfObjectActor* owner) {
     return NULL;
 }
 
-// The voice for a loss of `param` HP; gains are silent.
-cf::CVS_THREAD* playBattleVoiceB4(cf::CfObjectActor* owner, int param) {
-    if (param >= 0)
+// The voice for a loss of `change` HP; gains are silent.
+cf::CVS_THREAD* playBattleVoiceB4(cf::CfObjectActor* owner, int change) {
+    if (change >= 0)
         return NULL;
     if (!(owner->mKindFlags & cf::CfObject::KIND_ENE))
         return NULL;
     cf::CfObjectMove* voicePtr = owner;
-    int voiceId = findRatioBattleVoice(owner, param);
+    int voiceId = findRatioBattleVoice(owner, change);
     RequestVoicePlayback(voicePtr, voiceId, 0xB4);
     return NULL;
 }
@@ -63,13 +63,13 @@ cf::CVS_THREAD* playBattleVoice32(cf::CfObjectActor* owner) {
 namespace cf {
 
 // Starts the thread if the player can act and no more important voice is playing.
-CVS_THREAD_BATTLE_MAIN* CVS_THREAD_BATTLE_MAIN::create(int arg) {
+CVS_THREAD_BATTLE_MAIN* CVS_THREAD_BATTLE_MAIN::create(int isGaugeReady) {
     cf::CfObjectMove* voice = cf::CfGameManager::getPlayer(0);
     cf::CfObjectActor* handle = static_cast<cf::CfObjectActor*>(voice);
     if (handle == NULL)
         return NULL;
 
-    if (handle->hasActorStatus(0x803) == 0)
+    if (handle->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE) == 0)
         return NULL;
 
     if (handle->isDead() != 0)
@@ -81,7 +81,7 @@ CVS_THREAD_BATTLE_MAIN* CVS_THREAD_BATTLE_MAIN::create(int arg) {
     if (mem == NULL)
         return NULL;
 
-    CVS_THREAD_BATTLE_MAIN* thread = new (mem) CVS_THREAD_BATTLE_MAIN(arg);
+    CVS_THREAD_BATTLE_MAIN* thread = new (mem) CVS_THREAD_BATTLE_MAIN(isGaugeReady);
     thread->mState = static_cast<State>(
         &CVS_THREAD_BATTLE_MAIN::refreshBase);
     return thread;
@@ -139,13 +139,13 @@ int CVS_THREAD_BATTLE_MAIN::GetPriority() { return 270; }
 } // namespace cf
 
 // Plays a voice of an actor who is alive. Always returns null.
-cf::CVS_THREAD* playGatedBattleVoice(cf::CfObjectActor* owner, int param, int size) {
+cf::CVS_THREAD* playGatedBattleVoice(cf::CfObjectActor* owner, int voiceId, int size) {
     if (!(owner->mKindFlags & cf::CfObject::KIND_PC))
         return NULL;
     if (owner->isDead() != 0)
         return NULL;
     if (cf::CCharVoiceMan::dispatchById(size, 1) == NULL)
         return NULL;
-    RequestVoicePlayback(owner, param, size);
+    RequestVoicePlayback(owner, voiceId, size);
     return NULL;
 }

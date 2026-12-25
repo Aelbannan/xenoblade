@@ -85,7 +85,7 @@ inline int cf::CfResReloadImpl::resolveReloadAttrId() const {
         return -1;
     } else {
         ResInfoEntry* e = CfRes::tryGetEneNpcEntry(mEntryIndex);
-        if (e->mFlags & 0x800) {
+        if (e->mFlags & ResInfoEntry::RES_SOUND_BOUND) {
             r = e->mSubtype + 5;
         }
     }
@@ -305,7 +305,7 @@ void cf::CfResReloadImpl::advanceReload() {
     if (ok == 0) {
         return;
     }
-    if (kindFlags & 0x4) {
+    if (kindFlags & cf::CfObject::KIND_ENE) {
         ok = 0;
         if (gmPauseFlags & PAUSE_FLAG_WAIT_POP) {
             if (isNamedEneObject(mObject) == 0) {
@@ -353,8 +353,8 @@ void cf::CfResReloadImpl::advanceReload() {
         }
     }
     mtl::MemManager::setMemInitFlag(true);
-    int ok2 = (mObject->mObjectFlags >> 20) & 1;
-    if (ok2 != 0) {
+    int isVisible = (mObject->mObjectFlags >> 20) & 1;
+    if (isVisible != 0) {
         mObject->showModel(0);
 mObject->setTransparency(1.0f);
     }
@@ -372,7 +372,7 @@ mObject->setTransparency(1.0f);
             mObject->mColi.setSpec(collision);
         }
     }
-    if (ok2 != 0) {
+    if (isVisible != 0) {
         mObject->mObjectFlags |= cf::CfObject::OBJ_VISIBLE;
     }
     if (mObject->mKindFlags & cf::CfObject::KIND_NPC) {
@@ -384,7 +384,7 @@ mObject->setTransparency(1.0f);
     }
     if (mObject->mKindFlags & cf::CfObject::KIND_ENE) {
         cf::CfObjectEne* ene = static_cast<cf::CfObjectEne*>(mObject);
-        if (ene->mSpawnFlags & 0x6) {
+        if (ene->mSpawnFlags & (cf::CfObjectEne::SPAWN_APPEARS | cf::CfObjectEne::SPAWN_ACT_1)) {
             // mModel is not tested for null.
             mObject->mModel->setHideWhenCulled(0);
             mObject->fadeIn(2.0f);
@@ -402,7 +402,7 @@ void cf::CfResReloadImpl::tickReloadState() {
         return;
     }
     cf::CfObjectEne* obj = getObjectEne(mObject);
-    if (obj != 0 && (obj->mSpawnFlags & 0x2)) {
+    if (obj != 0 && (obj->mSpawnFlags & cf::CfObjectEne::SPAWN_APPEARS)) {
         if (mObject->isMoveAllowed() != 0) {
             mReloadDelay = 0;
         } else {
@@ -419,32 +419,33 @@ void cf::CfResReloadImpl::tickReloadState() {
         if (mObject->mObjectFlags & cf::CfObject::OBJ_VISIBLE) {
             if (skipReload == 0) {
                 // A const function: the flags are read again for the change.
-                if (!obj->testSpawnFlags(0x6)) {
-                    obj->mSpawnFlags &= 0xFFFE;    // Set flag bit 0 unless the +0xC4 sub-object (+0x0C bit 1) or the object's
-                    // Not while flag 0x8000 of the character is set.
+                if (!obj->testSpawnFlags(cf::CfObjectEne::SPAWN_APPEARS | cf::CfObjectEne::SPAWN_ACT_1)) {
+                    obj->mSpawnFlags &= ~cf::CfObjectEne::SPAWN_HELD;
+                    // Held until it stands on the ground, unless it swims.
                     if (!(mObject->mTarget[0] != 0 &&
                           (mObject->mTarget[0]->mFlags.test(0x2)))) {
-                        if (!(obj->mActorFlags & 0x10000)) {
-                            obj->mSpawnFlags |= 0x1;
+                        if (!(obj->mActorFlags & cf::CActorParam::ACTOR_FLAG_SWIMS)) {
+                            obj->mSpawnFlags |= cf::CfObjectEne::SPAWN_HELD;
                         }
                     }
                     // Not in the water either.
-                    if (mObject->mTarget[0] != 0 && (mObject->mTarget[0]->mMoveFlags & 0x2)) {
-                        obj->mSpawnFlags &= 0xFFFE;
+                    if (mObject->mTarget[0] != 0 &&
+                        (mObject->mTarget[0]->mMoveFlags & cf::CActParamAnimGame::MOVE_IN_WATER)) {
+                        obj->mSpawnFlags &= ~cf::CfObjectEne::SPAWN_HELD;
                     }
-                    if ((obj->mSpawnFlags & 0x1) || (s8)mHoldTime-- > 0) {
+                    if ((obj->mSpawnFlags & cf::CfObjectEne::SPAWN_HELD) || (s8)mHoldTime-- > 0) {
                         mObject->stopFade();
                         mObject->setTransparency(0.999f);
                         return;
                     }
                     mHoldTime = 0;
-                    obj->mSpawnFlags &= 0xFFFE;
+                    obj->mSpawnFlags &= ~cf::CfObjectEne::SPAWN_HELD;
                 }
             }
         }
     }
     if (obj != 0) {
-        obj->mSpawnFlags &= 0xFFF9;
+        obj->mSpawnFlags &= ~(cf::CfObjectEne::SPAWN_APPEARS | cf::CfObjectEne::SPAWN_ACT_1);
     }
     mObject->fadeIn(20.0f);
     mState++;

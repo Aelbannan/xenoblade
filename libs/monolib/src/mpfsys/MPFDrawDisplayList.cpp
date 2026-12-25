@@ -505,6 +505,25 @@ inline void MPFDrawDisplayList::useBestSlot() {
     }
 }
 
+// The next update goes through all squares again.
+static inline void forgetViewPos(Vec* viewPos) { // name-guess
+    viewPos->x = -10000.0f;
+    viewPos->z = -10000.0f;
+}
+
+// Takes over what was placed in the current slot. An empty slot stays only as the first part,
+// in the smallest free block.
+inline void MPFDrawDisplayList::finishSlot() { // name-guess
+    if (mCurSlot->count == 0) {
+        if (mCurSlot->part % 10 == 0) {
+            useBestSlot();
+            createSlotFromPool(mCurSlot);
+        }
+    } else {
+        createSlotFromPool(mCurSlot);
+    }
+}
+
 // Places an item on the grid squares that came into range. Returns true when the viewpoint
 // is still on the same square, so that nothing has changed.
 bool MPFDrawDisplayList::trackGridStep(s32 index, s32 density, f32 range) {
@@ -601,8 +620,7 @@ bool MPFDrawDisplayList::trackGridStep(s32 index, s32 density, f32 range) {
                     createSlotFromPool(mCurSlot);
                     made++;
                     if (made > 20 && mInitialFade == 0) {
-                        viewPos->x = -10000.0f;
-                        viewPos->z = -10000.0f;
+                        forgetViewPos(viewPos);
                         return false;
                     }
                 } else {
@@ -634,30 +652,20 @@ bool MPFDrawDisplayList::trackGridStep(s32 index, s32 density, f32 range) {
                     }
 
                     if (mCurSlot != nullptr) {
-                        if (mCurSlot->count == 0) {
-                            if (mCurSlot->part % 10 == 0) {
-                                useBestSlot();
-                                createSlotFromPool(mCurSlot);
-                            }
-                        } else {
-                            createSlotFromPool(mCurSlot);
-                        }
+                        finishSlot();
                         made++;
                     } else {
-                        viewPos->x = -10000.0f;
-                        viewPos->z = -10000.0f;
+                        forgetViewPos(viewPos);
                         nextItem();
                         return false;
                     }
                     if (made > 20 && mInitialFade == 0) {
-                        viewPos->x = -10000.0f;
-                        viewPos->z = -10000.0f;
+                        forgetViewPos(viewPos);
                         return false;
                     }
                 }
             } else {
-                viewPos->x = -10000.0f;
-                viewPos->z = -10000.0f;
+                forgetViewPos(viewPos);
                 nextItem();
                 return false;
             }
@@ -813,8 +821,7 @@ bool MPFDrawDisplayList::buildDrawItem(s32 index, s32 density, f32 range) {
                         made++;
                         mCurSlot->flags |= MPFDrawSlot::FLAG_ALL_LEVELS;
                         if (made > 20 && mInitialFade == 0) {
-                            viewPos->x = -10000.0f;
-                            viewPos->z = -10000.0f;
+                            forgetViewPos(viewPos);
                             return false;
                         }
                         break;
@@ -853,26 +860,17 @@ bool MPFDrawDisplayList::buildDrawItem(s32 index, s32 density, f32 range) {
                     }
 
                     if (mCurSlot != nullptr) {
-                        if (mCurSlot->count == 0) {
-                            if (mCurSlot->part % 10 == 0) {
-                                useBestSlot();
-                                createSlotFromPool(mCurSlot);
-                            }
-                        } else {
-                            createSlotFromPool(mCurSlot);
-                        }
+                        finishSlot();
                         made++;
                     } else {
-                        viewPos->x = -10000.0f;
-                        viewPos->z = -10000.0f;
+                        forgetViewPos(viewPos);
                         nextItem();
                         return false;
                     }
                 }
             }
             if (made > 20 && mInitialFade == 0) {
-                viewPos->x = -10000.0f;
-                viewPos->z = -10000.0f;
+                forgetViewPos(viewPos);
                 return false;
             }
         }
@@ -1354,6 +1352,20 @@ void MPFDrawDisplayList::setColorDrawNode(MPFDrawNode* node) {
     }
 }
 
+// Sets up the material of an entry and draws it.
+static inline void drawEntry(MPFDrawItem* items, MPFDispEntry* entry, u8* entries, u32 positions, u32 colors) { // name-guess
+    MpfDrawState::bindTexture(items[entry->item].texIndex, items[entry->item].texScale);
+    MpfDrawState::setFogIndex(items[entry->item].texMap);
+    if (items[entry->item].flags & MPFDrawItem::FLAG_AMBIENT) {
+        MpfDrawState::applyAmbient();
+    } else {
+        MpfDrawState::resetAmbient();
+    }
+    GXSetArray(GX_VA_POS, entries + positions, sizeof(Vec));
+    GXSetArray(GX_VA_CLR0, entries + colors, sizeof(MPFDrawCol));
+    GXCallDisplayList(entry->displayList, entry->displayListSize);
+}
+
 // Draws the opaque entries of the current buffer.
 void MPFDrawDisplayList::drawPlainList() {
     MPFDrawCfg* cfg = (MPFDrawCfg*)MpfDrawWalkConfig;
@@ -1384,16 +1396,7 @@ void MPFDrawDisplayList::drawPlainList() {
         positions = offset + offsetof(MPFDispEntry, positions);
         colors = positions + ROUND_UP(sizeof(entry->positions), 32);
         if (!(entry->flags & MPFDispEntry::FLAG_TRANSLUCENT)) {
-            MpfDrawState::bindTexture(items[entry->item].texIndex, items[entry->item].texScale);
-            MpfDrawState::setFogIndex(items[entry->item].texMap);
-            if (items[entry->item].flags & MPFDrawItem::FLAG_AMBIENT) {
-                MpfDrawState::applyAmbient();
-            } else {
-                MpfDrawState::resetAmbient();
-            }
-            GXSetArray(GX_VA_POS, entries + positions, sizeof(Vec));
-            GXSetArray(GX_VA_CLR0, entries + colors, sizeof(MPFDrawCol));
-            GXCallDisplayList(entry->displayList, entry->displayListSize);
+            drawEntry(items, entry, entries, positions, colors);
         }
     }
 }
@@ -1429,16 +1432,7 @@ void MPFDrawDisplayList::drawColoredList() {
         positions = offset + offsetof(MPFDispEntry, positions);
         colors = positions + ROUND_UP(sizeof(entry->positions), 32);
         if (entry->flags & MPFDispEntry::FLAG_TRANSLUCENT) {
-            MpfDrawState::bindTexture(items[entry->item].texIndex, items[entry->item].texScale);
-            MpfDrawState::setFogIndex(items[entry->item].texMap);
-            if (items[entry->item].flags & MPFDrawItem::FLAG_AMBIENT) {
-                MpfDrawState::applyAmbient();
-            } else {
-                MpfDrawState::resetAmbient();
-            }
-            GXSetArray(GX_VA_POS, entries + positions, sizeof(Vec));
-            GXSetArray(GX_VA_CLR0, entries + colors, sizeof(MPFDrawCol));
-            GXCallDisplayList(entry->displayList, entry->displayListSize);
+            drawEntry(items, entry, entries, positions, colors);
         }
     }
 }

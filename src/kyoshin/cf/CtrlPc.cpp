@@ -52,39 +52,40 @@ void cf::CtrlPc::updateInput() {
         return;
     }
     int dispatched = 0;
-    if (player() != 0 && (player()->hasActorStatus(3) | player()->hasActorStatus(4)) &&
-        !player()->hasActorStatus(0x4000) &&
+    if (player() != 0 && (player()->hasActorStatus(cf::ACTOR_STATE_IDLE) | player()->hasActorStatus(cf::ACTOR_STATE_JUMP)) &&
+        !player()->hasActorStatus(cf::ACTOR_STATE_HELD) &&
         player()->isStatusActive(cf::BATTLE_STATUS_BIND) == 0 &&
         player()->isStatusActive(cf::BATTLE_STATUS_NO_MOVE) == 0 &&
-        obj->hasActorStatus(0x803) && !obj->hasActorStatus(0x800000) &&
+        obj->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE) && !obj->hasActorStatus(cf::ACTOR_STATE_NO_TARGET) &&
         cf::CBattleManager::getInstance()->isBattleMember(obj) != 0) {
         player()->setObjFlags(0x100);
     }
 
-    if (player()->checkObjFlags(0x100) != 0 && obj->hasActorStatus(0x803) &&
-        !obj->hasActorStatus(0x1F) && player()->isDead() == 0) {
-        mInputFlags |= 4;
+    if (player()->checkObjFlags(0x100) != 0 && obj->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE) &&
+        !obj->hasActorStatus(cf::ACTOR_STATE_COMMAND) && player()->isDead() == 0) {
+        mInputFlags |= INPUT_BATTLE_START;
     }
 
     if (player()->mTarget[0] != 0) {
-        if (player()->hasActorStatus(0x1A)) {
+        if (player()->hasActorStatus(cf::ACTOR_STATE_BLOWN_AWAY)) {
             // Lock-on target: snapshot its y position once the flag is set.
             cf::CActParamAnimGame* t = player()->mTarget[0];
-            if ((t->getMoveFlags() & 0x10) == 0) {
-                t->mMoveFlags |= 0x10;
+            if ((t->getMoveFlags() & cf::CActParamAnimGame::MOVE_FIXED_LEVEL) == 0) {
+                t->mMoveFlags |= cf::CActParamAnimGame::MOVE_FIXED_LEVEL;
                 f32 y = player()->getPosVector()->y;
                 player()->mTarget[0]->mFixedLevelY = y;
             }
         } else if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT) == 0) {
             // Let go of the fixed height again.
-            if (player()->mTarget[0]->mMoveFlags.test(0x10) &&
-                (player()->mTarget[0]->mFlags.test(2) || player()->mTarget[0]->mMoveFlags.test(2))) {
-                player()->mTarget[0]->mMoveFlags.clear(0x10);
+            if (player()->mTarget[0]->mMoveFlags.test(cf::CActParamAnimGame::MOVE_FIXED_LEVEL) &&
+                (player()->mTarget[0]->mFlags.test(2) ||
+                    player()->mTarget[0]->mMoveFlags.test(cf::CActParamAnimGame::MOVE_IN_WATER))) {
+                player()->mTarget[0]->mMoveFlags.clear(cf::CActParamAnimGame::MOVE_FIXED_LEVEL);
             }
         }
     }
 
-    if (player() != 0 && player()->hasActorStatus(0x803)) {
+    if (player() != 0 && player()->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE)) {
         decideAction();
         parseActEntry();
         handleMenuSelect();
@@ -108,8 +109,8 @@ void cf::CtrlPc::updateInput() {
 // Decides what to do in battle: runs the current movement action, or walks to the target.
 void cf::CtrlPc::decideAction() {
     if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_TALK_EVENT) != 0 ||
-        player()->hasActorStatus(1) || player()->hasActorStatus(8) ||
-        player()->hasActorStatus(0x4000) || player()->hasActorStatus(0x1D) ||
+        player()->hasActorStatus(cf::ACTOR_STATE_TALK) || player()->hasActorStatus(cf::ACTOR_STATE_BATTLE_END) ||
+        player()->hasActorStatus(cf::ACTOR_STATE_HELD) || player()->hasActorStatus(cf::ACTOR_STATE_REVIVE) ||
         player()->isStatusActive(cf::BATTLE_STATUS_FAINT) != 0 ||
         player()->isStatusActive(cf::BATTLE_STATUS_SLEEP) != 0) {
         mMoveRate = 0.0f;
@@ -118,10 +119,10 @@ void cf::CtrlPc::decideAction() {
 
     cf::CfObjectPc* obj = getCfObjectPc(cf::CfGameManager::getPlayer(0));
     if (player()->checkObjFlags(0x200) != 0) {
-        mInputFlags |= 8;
+        mInputFlags |= INPUT_BATTLE_END;
     } else if (player()->checkObjFlags(0x100) != 0 &&
                player()->isDead() == 0) {
-        mInputFlags |= 4;
+        mInputFlags |= INPUT_BATTLE_START;
     }
     if (player()->getTargetId() == 0) {
         u32 src = findSyncSource();
@@ -132,27 +133,27 @@ void cf::CtrlPc::decideAction() {
     if (updateMoveAct() != 0) {
         return;
     }
-    if (player()->hasActorStatus(5)) {
+    if (player()->hasActorStatus(cf::ACTOR_STATE_LOST_TARGET)) {
         mMoveRate = 0.0f;
     } else if (!player()->hasActorStatus(0x800)) {
-        if (obj->hasActorStatus(0x802)) {
+        if (obj->hasActorStatus(cf::ACTOR_STATE_OUT_OF_BATTLE)) {
             player()->setObjFlags(0x200);
             return;
         }
         approachActionTarget();
     }
-    if (player()->hasActorStatus(0x4000) ||
+    if (player()->hasActorStatus(cf::ACTOR_STATE_HELD) ||
         player()->isStatusActive(cf::BATTLE_STATUS_BIND) != 0 ||
         player()->isStatusActive(cf::BATTLE_STATUS_NO_MOVE) != 0) {
         mMoveRate = 0.0f;
     }
     // Any of the three status probes set routes into the voice sync.
-    if ((player()->hasActorStatus(3) || player()->hasActorStatus(6) ||
-         player()->hasActorStatus(0x806)) &&
+    if ((player()->hasActorStatus(cf::ACTOR_STATE_IDLE) || player()->hasActorStatus(cf::ACTOR_STATE_BATTLE) ||
+         player()->hasActorStatus(cf::ACTOR_STATE_ANY_CAST)) &&
         player()->checkObjFlags(4) != 0) {
         mMoveRate = 0.0f;
         player()->setRotY(mMoveAngle);
-        player()->startAct(3, 0, -1, 1);
+        player()->startAct(cf::ACTION_TURN, 0, -1, 1);
         player()->clearObjFlags(4);
     }
 }
@@ -197,12 +198,12 @@ void cf::CtrlPc::handleMenuSelect() {
     if (sel->mIndex == -1) {
         return;
     }
-    s8 b0 = sel->mKind;
-    if (b0 == 1) {
+    s8 selKind = sel->mKind;
+    if (selKind == 1) {
         installArtsAction(sel->mIndex, sel->mTarget);
         return;
     }
-    if (b0 != 0) {
+    if (selKind != 0) {
         return;
     }
     // Character 4 finishes the actions 7-10 first.
@@ -218,22 +219,22 @@ void cf::CtrlPc::handleMenuSelect() {
     dispatchPadAction(sel->mIndex);
 }
 
-// Movement flags of the model: 4 during a chain attack, 8 in battle, except in the action
-// states 0x19 and 0x1A.
+// Movement flags of the model: 4 during a chain attack, 8 in battle, except while it is
+// knocked back or blown away.
 void cf::CtrlPc::updateBattleState() {
     if (player()->mTarget[0] != 0) {
         if (cf::CBattleManager::getInstance()->mChain.isBattleType() ||
             cf::CBattleManager::getInstance()->mChainState.isRunning()) {
-            player()->mTarget[0]->mMoveFlags |= 4;
+            player()->mTarget[0]->mMoveFlags |= cf::CActParamAnimGame::MOVE_NO_DRIFT;
         } else {
-            player()->mTarget[0]->mMoveFlags &= ~4;
+            player()->mTarget[0]->mMoveFlags &= ~cf::CActParamAnimGame::MOVE_NO_DRIFT;
         }
 
-        if (player()->hasActorStatus(0x803) && player()->mTarget[0]->mFlags.test(2) &&
-            !player()->hasActorStatus(0x19) && !player()->hasActorStatus(0x1A)) {
-            player()->mTarget[0]->mMoveFlags |= 8;
+        if (player()->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE) && player()->mTarget[0]->mFlags.test(2) &&
+            !player()->hasActorStatus(cf::ACTOR_STATE_KNOCK_BACK) && !player()->hasActorStatus(cf::ACTOR_STATE_BLOWN_AWAY)) {
+            player()->mTarget[0]->mMoveFlags |= cf::CActParamAnimGame::MOVE_AVOID_DEEP_WATER;
         } else {
-            player()->mTarget[0]->mMoveFlags &= ~8;
+            player()->mTarget[0]->mMoveFlags &= ~cf::CActParamAnimGame::MOVE_AVOID_DEEP_WATER;
         }
     }
 }
@@ -270,16 +271,16 @@ int cf::CtrlPc::isPadIdle() {
         return 0;
     }
 
-    if (!player()->hasActorStatus(3) && !player()->hasActorStatus(0xA) &&
-        !player()->hasActorStatus(0xB) && !player()->hasActorStatus(9) &&
-        !player()->hasActorStatus(6) && !player()->hasActorStatus(0x14) &&
-        !player()->hasActorStatus(0x1F) && !player()->hasActorStatus(0x12)) {
+    if (!player()->hasActorStatus(cf::ACTOR_STATE_IDLE) && !player()->hasActorStatus(cf::ACTOR_STATE_ARTS) &&
+        !player()->hasActorStatus(cf::ACTOR_STATE_TALENT_ARTS) && !player()->hasActorStatus(cf::ACTOR_STATE_ATTACK) &&
+        !player()->hasActorStatus(cf::ACTOR_STATE_BATTLE) && !player()->hasActorStatus(cf::ACTOR_STATE_REPELLED) &&
+        !player()->hasActorStatus(cf::ACTOR_STATE_COMMAND) && !player()->hasActorStatus(cf::ACTOR_STATE_FLINCH)) {
         return 0;
     }
     if (player()->isStatusActive(cf::BATTLE_STATUS_FAINT) != 0) {
         return 0;
     }
-    if (player()->hasActorStatus(1)) {
+    if (player()->hasActorStatus(cf::ACTOR_STATE_TALK)) {
         return 0;
     }
     return !player()->hasActorStatus(2);
@@ -292,7 +293,10 @@ void cf::CtrlPc::installArtsAction(char index, char target) {
 
     u16 artsBase = this->player()->getArtsSet()->mActiveRow;
     int artsIdx = artsFlatIndex(artsBase, index) + 0x11;
-    u16 mask = cf::CBattleManager::getInstance()->mChainState.isRunning() ? 0x1800 : 0x804;
+    u16 mask = cf::CBattleManager::getInstance()->mChainState.isRunning() ?
+        cf::CAIActionEntry::AI_ACTION_FLAG_SLOT_GIVEN |
+        cf::CAIActionEntry::AI_ACTION_FLAG_BY_CHAIN : cf::CAIActionEntry::AI_ACTION_FLAG_ONE_TRY |
+        cf::CAIActionEntry::AI_ACTION_FLAG_SLOT_GIVEN;
 
     if (target != -1) {
         CfEnumListHolder holder;
@@ -318,7 +322,7 @@ void cf::CtrlPc::installArtsAction(char index, char target) {
         slot.mArtsSlot = 0;
         slot.mDelay = 0.0f;
         slot.entry.flags = mask;
-        if (!(mask & 0x200)) {
+        if (!(mask & cf::CAIActionEntry::AI_ACTION_FLAG_HAS_TARGET)) {
             slot.entry.mTarget = 6;
         } else {
             slot.entry.mTarget = 0x25;
@@ -336,7 +340,8 @@ void cf::CtrlPc::installArtsAction(char index, char target) {
 void cf::CtrlPc::dispatchPadAction(s8 entry) {
     if (entry == 5) {
         cf::CAIActionSlot slot;
-        u16 mask = cf::CBattleManager::getInstance()->mChainState.isRunning() ? 0x1000 : 4;
+        u16 mask = cf::CBattleManager::getInstance()->mChainState.isRunning() ?
+            cf::CAIActionEntry::AI_ACTION_FLAG_BY_CHAIN : cf::CAIActionEntry::AI_ACTION_FLAG_ONE_TRY;
         if (this->player()->mDataIndex == cf::CHARA_DUNBAN) {
             if (this->player()->getActionNo() >= 7 &&
                 this->player()->getActionNo() <= 9) {
@@ -348,7 +353,7 @@ void cf::CtrlPc::dispatchPadAction(s8 entry) {
                 slot.mArtsSlot = 0;
                 slot.mDelay = 0.0f;
                 slot.entry.flags = mask;
-                if (!(mask & 0x200)) {
+                if (!(mask & cf::CAIActionEntry::AI_ACTION_FLAG_HAS_TARGET)) {
                     slot.entry.mTarget = 6;
                 } else {
                     slot.entry.mTarget = 0x25;
@@ -359,7 +364,7 @@ void cf::CtrlPc::dispatchPadAction(s8 entry) {
                 slot.mArtsSlot = 0;
                 slot.mDelay = 0.0f;
                 slot.entry.flags = mask;
-                if (!(mask & 0x200)) {
+                if (!(mask & cf::CAIActionEntry::AI_ACTION_FLAG_HAS_TARGET)) {
                     slot.entry.mTarget = 6;
                 } else {
                     slot.entry.mTarget = 0x25;
@@ -373,7 +378,7 @@ void cf::CtrlPc::dispatchPadAction(s8 entry) {
             slot.mArtsSlot = 0;
             slot.mDelay = 0.0f;
             slot.entry.flags = mask;
-            if (!(mask & 0x200)) {
+            if (!(mask & cf::CAIActionEntry::AI_ACTION_FLAG_HAS_TARGET)) {
                 slot.entry.mTarget = 6;
             } else {
                 slot.entry.mTarget = 0x25;
@@ -384,7 +389,7 @@ void cf::CtrlPc::dispatchPadAction(s8 entry) {
             slot.mArtsSlot = 0;
             slot.mDelay = 0.0f;
             slot.entry.flags = mask;
-            if (!(mask & 0x200)) {
+            if (!(mask & cf::CAIActionEntry::AI_ACTION_FLAG_HAS_TARGET)) {
                 slot.entry.mTarget = 6;
             } else {
                 slot.entry.mTarget = 0x25;
@@ -397,7 +402,7 @@ void cf::CtrlPc::dispatchPadAction(s8 entry) {
         cf::CfObjectImplPc* pc = dynamic_cast<cf::CfObjectImplPc*>(this->player()->mImpl);
         if (pc != 0) {
             pc->setActTargetId(this->player()->getTargetId());
-            this->player()->startAct(0x1B, 0, 0x63, 1);
+            this->player()->startAct(cf::ACTION_COMMAND, 0, 0x63, 1);
         }
     }
 }
@@ -511,7 +516,7 @@ void cf::CtrlPc::setArtsBranch() {
         }
     } else if (player()->mDataIndex == cf::CHARA_SHARLA) {
         u32 flags = rec->mFlags[1].flags;
-        if (!(flags & 0x800) && (flags & 0x400)) {
+        if (!(flags & cf::CActorMove::MOVE_TALENT_ARTS) && (flags & cf::CActorMove::MOVE_ARTS)) {
             int type = arts->mIdx;
             if (type == 0 || type == 2 || type == 3) {
                 if (rec->mTargetId == player()->mObjectId) {

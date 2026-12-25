@@ -33,16 +33,16 @@
 // name-guess: the open window.
 CMenuUpdate* gpMenuUpdate;
 
-CMenuUpdate::CMenuUpdate(CScn* scene, u32 type, u32 arg1, u32 arg2, u32 arg3)
+CMenuUpdate::CMenuUpdate(CScn* scene, u32 type, u32 id, u32 target, u32 delta)
     : mScene(scene), mAnimIn(NULL), mAnimKizunaIn(NULL), mActiveAnim(NULL) {
-    mMode = 2;
+    mMode = MODE_IDLE;
     f32 zero = 0.0f;
     mFloat128 = zero;
     mTutorialWait = zero;
     memset(mEntries, 0, sizeof(mEntries));
     memset(&mCurrent, 0, sizeof(mCurrent));
 
-    UpsertEntry(type, arg1, arg2, arg3);
+    UpsertEntry(type, id, target, delta);
 }
 
 CMenuUpdate::~CMenuUpdate() {}
@@ -95,9 +95,9 @@ void CMenuUpdate::Move() {
     if (CheckBootGates()) return;
 
     switch ((int)mMode) {
-    case 0: EnterMode1Chime(); break;
-    case 1: MaintainActive(); break;
-    case 2: GuardFirstEntry(); break;
+    case MODE_START: EnterMode1Chime(); break;
+    case MODE_SHOW: MaintainActive(); break;
+    case MODE_IDLE: GuardFirstEntry(); break;
     }
 
     mLayout->Animate(0);
@@ -119,26 +119,26 @@ void CMenuUpdate::cbRenderBefore(CScn*) {
 
 // Opens the message or adds one to the open message. Mode 6 is the help for a buff,
 // which can be limited to the first time.
-CMenuUpdate* CMenuUpdate::create(CProcess* process, CScn* scene, int mode, int arg1, int arg2, int arg3) {
+CMenuUpdate* CMenuUpdate::create(CProcess* process, CScn* scene, int mode, int id, int target, int delta) {
     if (mode == 2) { cf::CHelpManager::getInstance()->setKizunaChanged(); }
     if (mode == 6) {
-        u16 result = BdatGetU16Direct(getBuffTable(), "help", arg1);
+        u16 result = BdatGetU16Direct(getBuffTable(), "help", id);
         if (!result) return 0;
-        if (getGameFlag(arg1 + FLAG_BUFF_HELP)) {
+        if (getGameFlag(id + FLAG_BUFF_HELP)) {
             if (isBuffHelpOnce()) {
                 return 0;
             }
         } else {
-            setGameFlag(arg1 + FLAG_BUFF_HELP, 1);
+            setGameFlag(id + FLAG_BUFF_HELP, 1);
         }
     }
     if (gpMenuUpdate != NULL) {
-        gpMenuUpdate->UpsertEntry(mode, arg1, arg2, arg3);
+        gpMenuUpdate->UpsertEntry(mode, id, target, delta);
         return 0;
     }
     mtl::ALLOC_HANDLE workMem = CWorkThreadSystem::getWorkMem();
     CMenuUpdate* obj = new (workMem)
-        CMenuUpdate(scene, mode, arg1, arg2, arg3);
+        CMenuUpdate(scene, mode, id, target, delta);
     gpMenuUpdate = obj;
     gpMenuUpdate->Regist(process, 0);
     return gpMenuUpdate;
@@ -220,13 +220,13 @@ void CMenuUpdate::RebindLayout() {
     paneD->SetVisible(false);
 
     switch (mCurrent.mType) {
-    case 1:
+    case CUIWindowManager::NOTICE_QUEST:
         paneB->SetVisible(true);
         mActiveAnim = mAnimIn;
         break;
 
     TPLPalette* res;
-    case 2: {
+    case CUIWindowManager::NOTICE_KIZUNAGRAM: {
         paneC->SetVisible(true);
         res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()
                   ->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf70_cf52_sideinfo03.tpl", NULL));
@@ -237,15 +237,15 @@ void CMenuUpdate::RebindLayout() {
         break;
     }
 
-    case 4: {
+    case CUIWindowManager::NOTICE_TOWN_AFFINITY: {
         const char* faceArea = "mf00_com12_face_area";
-        char* s = BdatTouchStringCell("SYS_filelist", "filename", mCurrent.mArg1 + 0x6f);
+        char* s = BdatTouchStringCell("SYS_filelist", "filename", mCurrent.mId + 0x6f);
         FormatNotifyText("pic_face00", faceArea);
         FormatNotifyText("pic_face01", s);
 
         // The picture depends on the kind of the message.
         res = NULL;
-        switch (mCurrent.mArg2) {
+        switch (mCurrent.mTarget) {
         case 1:
             res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()
                       ->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com12_face_area01.tpl", NULL));
@@ -273,15 +273,15 @@ void CMenuUpdate::RebindLayout() {
 
         // Counter sign selects the countdown vs count-up gauge group; the
         // magnitude picks the number-strip texture bound to the gauge pane.
-        if (mCurrent.mArg3 < 0) {
+        if (mCurrent.mDelta < 0) {
             mLayout->GetRootPane()->FindPaneByName("nul_anim_b", true)->SetVisible(true);
             mLayout->GetRootPane()->FindPaneByName("nul_anim_g", true)->SetVisible(false);
             mLayout->GetRootPane()->FindPaneByName("pic_kiz_b", true)->SetVisible(false);
             mLayout->GetRootPane()->FindPaneByName("pic_rp_b", true)->SetVisible(true);
-            if (mCurrent.mArg3 <= -200) {
+            if (mCurrent.mDelta <= -200) {
                 res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_rp03.tpl",
                     NULL));
-            } else if (mCurrent.mArg3 <= -100) {
+            } else if (mCurrent.mDelta <= -100) {
                 res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_rp02.tpl",
                     NULL));
             } else {
@@ -296,16 +296,16 @@ void CMenuUpdate::RebindLayout() {
             mLayout->GetRootPane()->FindPaneByName("nul_anim_g", true)->SetVisible(true);
             mLayout->GetRootPane()->FindPaneByName("pic_kiz_g", true)->SetVisible(false);
             mLayout->GetRootPane()->FindPaneByName("pic_rp_g", true)->SetVisible(true);
-            if (mCurrent.mArg3 >= 500) {
+            if (mCurrent.mDelta >= 500) {
                 res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_rp00.tpl",
                     NULL));
-            } else if (mCurrent.mArg3 >= 300) {
+            } else if (mCurrent.mDelta >= 300) {
                 res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_rp04.tpl",
                     NULL));
-            } else if (mCurrent.mArg3 >= 200) {
+            } else if (mCurrent.mDelta >= 200) {
                 res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_rp03.tpl",
                     NULL));
-            } else if (mCurrent.mArg3 >= 100) {
+            } else if (mCurrent.mDelta >= 100) {
                 res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_rp02.tpl",
                     NULL));
             } else {
@@ -321,7 +321,7 @@ void CMenuUpdate::RebindLayout() {
         break;
     }
 
-    case 5: {
+    case CUIWindowManager::NOTICE_PARTY_AFFINITY: {
         // Later in the story the faces are other ones.
         u32 wideFlag = 0;
         u32 len = BdatGetU16ByTableKey("JNL_PCrelatelist",
@@ -334,8 +334,8 @@ void CMenuUpdate::RebindLayout() {
         const char* face1Cols[2] = {"face_n01", "face_m01"};
         const char* face2Cols[2] = {"face_n02", "face_m02"};
         u16 faces[2];
-        faces[0] = BdatGetU16ByTableKey("JNL_PClinelist", face1Cols[wideFlag], mCurrent.mArg2);
-        faces[1] = BdatGetU16ByTableKey("JNL_PClinelist", face2Cols[wideFlag], mCurrent.mArg2);
+        faces[0] = BdatGetU16ByTableKey("JNL_PClinelist", face1Cols[wideFlag], mCurrent.mTarget);
+        faces[1] = BdatGetU16ByTableKey("JNL_PClinelist", face2Cols[wideFlag], mCurrent.mTarget);
         char* names[2];
         names[0] = BdatTouchStringCell("SYS_filelist", "filename", faces[0]);
         names[1] = BdatTouchStringCell("SYS_filelist", "filename", faces[1]);
@@ -343,15 +343,15 @@ void CMenuUpdate::RebindLayout() {
         FormatNotifyText("pic_face01", names[1]);
         PaneSetVtxColorByName(mLayout, "pic_face00", -1);
 
-        if (mCurrent.mArg3 < 0) {
+        if (mCurrent.mDelta < 0) {
             mLayout->GetRootPane()->FindPaneByName("nul_anim_b", true)->SetVisible(true);
             mLayout->GetRootPane()->FindPaneByName("nul_anim_g", true)->SetVisible(false);
             mLayout->GetRootPane()->FindPaneByName("pic_kiz_b", true)->SetVisible(true);
             mLayout->GetRootPane()->FindPaneByName("pic_rp_b", true)->SetVisible(false);
-            if (mCurrent.mArg3 <= -50) {
+            if (mCurrent.mDelta <= -50) {
                 res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_kizp04.tpl",
                     NULL));
-            } else if (mCurrent.mArg3 <= -16) {
+            } else if (mCurrent.mDelta <= -16) {
                 res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_kizp02.tpl",
                     NULL));
             } else {
@@ -366,16 +366,16 @@ void CMenuUpdate::RebindLayout() {
             mLayout->GetRootPane()->FindPaneByName("nul_anim_g", true)->SetVisible(true);
             mLayout->GetRootPane()->FindPaneByName("pic_kiz_g", true)->SetVisible(true);
             mLayout->GetRootPane()->FindPaneByName("pic_rp_g", true)->SetVisible(false);
-            if (mCurrent.mArg3 >= 300) {
+            if (mCurrent.mDelta >= 300) {
                 res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_kizp00.tpl",
                     NULL));
-            } else if (mCurrent.mArg3 >= 50) {
+            } else if (mCurrent.mDelta >= 50) {
                 res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_kizp04.tpl",
                     NULL));
-            } else if (mCurrent.mArg3 >= 21) {
+            } else if (mCurrent.mDelta >= 21) {
                 res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_kizp03.tpl",
                     NULL));
-            } else if (mCurrent.mArg3 >= 16) {
+            } else if (mCurrent.mDelta >= 16) {
                 res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_kizp02.tpl",
                     NULL));
             } else {
@@ -391,16 +391,16 @@ void CMenuUpdate::RebindLayout() {
         break;
     }
 
-    case 6:
+    case CUIWindowManager::NOTICE_BUFF:
         LayoutSetTextBoxFmtValue(mLayout, "txt_buf",
                       BdatGetPtrDirect(getBuffTable(),
-                                    "name", mCurrent.mArg1),
+                                    "name", mCurrent.mId),
                       0);
         paneD->SetVisible(true);
         mActiveAnim = mAnimIn;
         break;
 
-    case 3: {
+    case CUIWindowManager::NOTICE_TUTORIAL: {
         paneC->SetVisible(true);
         res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()
                   ->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_tut.tpl", NULL));
@@ -419,29 +419,29 @@ void CMenuUpdate::RebindLayout() {
 }
 
 // Queues a message. Types below 4 wait only once, type 6 once for each help.
-void CMenuUpdate::UpsertEntry(int type, u32 arg1, u32 arg2, u32 arg3) {
-    u32 sArg2 = arg2;
-    u32 sArg1 = arg1;
-    u32 sArg3 = arg3;
+void CMenuUpdate::UpsertEntry(int type, u32 id, u32 target, u32 delta) {
+    u32 targetCopy = target;
+    u32 idCopy = id;
+    u32 deltaCopy = delta;
 
     // The original does not look at the last of the eight entries here.
     int found = 0;
-    if (mEntries[0].mType == 0) found = 1;
-    else if (mEntries[1].mType == 0) found = 1;
-    else if (mEntries[2].mType == 0) found = 1;
-    else if (mEntries[3].mType == 0) found = 1;
-    else if (mEntries[4].mType == 0) found = 1;
-    else if (mEntries[5].mType == 0) found = 1;
-    else if (mEntries[6].mType == 0) found = 1;
+    if (mEntries[0].mType == CUIWindowManager::NOTICE_NONE) found = 1;
+    else if (mEntries[1].mType == CUIWindowManager::NOTICE_NONE) found = 1;
+    else if (mEntries[2].mType == CUIWindowManager::NOTICE_NONE) found = 1;
+    else if (mEntries[3].mType == CUIWindowManager::NOTICE_NONE) found = 1;
+    else if (mEntries[4].mType == CUIWindowManager::NOTICE_NONE) found = 1;
+    else if (mEntries[5].mType == CUIWindowManager::NOTICE_NONE) found = 1;
+    else if (mEntries[6].mType == CUIWindowManager::NOTICE_NONE) found = 1;
     if (!found) return;
 
-    if (type < 4) {
+    if (type < CUIWindowManager::NOTICE_TOWN_AFFINITY) {
         if (mCurrent.mType == type) return;
         for (u8 i = 0; i < 8; i++) {
             CMenuUpdateEntry* e = &mEntries[i];
             if (e->mType == type) return;
-            if (e->mType == 0) {
-                *e = CMenuUpdateEntry(type, sArg1, sArg2, sArg3);
+            if (e->mType == CUIWindowManager::NOTICE_NONE) {
+                *e = CMenuUpdateEntry(type, idCopy, targetCopy, deltaCopy);
                 if (!isRemoveRequested()) return;
                 setRemoveRequest(0);
                 return;
@@ -450,18 +450,18 @@ void CMenuUpdate::UpsertEntry(int type, u32 arg1, u32 arg2, u32 arg3) {
         return;
     }
 
-    if (type == 6) {
-        if (mCurrent.mArg1 == (int)sArg1) return;
+    if (type == CUIWindowManager::NOTICE_BUFF) {
+        if (mCurrent.mId == (int)idCopy) return;
         // The same message is waiting already.
         u8 i;
         for (i = 0; i < 8; i++) {
             CMenuUpdateEntry* e = &mEntries[i];
-            if (e->mType == 6 && e->mArg1 == (int)sArg1) return;
+            if (e->mType == CUIWindowManager::NOTICE_BUFF && e->mId == (int)idCopy) return;
         }
         for (i = 0; i < 8; i++) {
             CMenuUpdateEntry* e = &mEntries[i];
-            if (e->mType == 0) {
-                *e = CMenuUpdateEntry(type, sArg1, sArg2, sArg3);
+            if (e->mType == CUIWindowManager::NOTICE_NONE) {
+                *e = CMenuUpdateEntry(type, idCopy, targetCopy, deltaCopy);
                 if (!isRemoveRequested()) return;
                 setRemoveRequest(0);
                 return;
@@ -470,14 +470,14 @@ void CMenuUpdate::UpsertEntry(int type, u32 arg1, u32 arg2, u32 arg3) {
         return;
     }
 
-    // The new message goes behind those of type 4 and 5 and before the others.
+    // The new message goes behind those about affinity and before the others.
     CMenuUpdateEntry keepA[8];
 
     u8 i;
     u8 nA = 0;
     for (i = 0; i < 8; i++) {
         CMenuUpdateEntry* e = &mEntries[i];
-        if (e->mType != 4 && e->mType != 5) break;
+        if (e->mType != CUIWindowManager::NOTICE_TOWN_AFFINITY && e->mType != CUIWindowManager::NOTICE_PARTY_AFFINITY) break;
         keepA[nA++] = *e;
     }
 
@@ -486,7 +486,7 @@ void CMenuUpdate::UpsertEntry(int type, u32 arg1, u32 arg2, u32 arg3) {
     u8 idx = nA;
     u8 nB = 0;
     for (; idx < 8; idx++) {
-        if (mEntries[idx].mType == 0) break;
+        if (mEntries[idx].mType == CUIWindowManager::NOTICE_NONE) break;
         keepB[nB++] = mEntries[idx];
     }
 
@@ -500,7 +500,7 @@ void CMenuUpdate::UpsertEntry(int type, u32 arg1, u32 arg2, u32 arg3) {
         mEntries[w++] = keepA[j];
     }
 
-    mEntries[w++] = CMenuUpdateEntry(type, sArg1, sArg2, sArg3);
+    mEntries[w++] = CMenuUpdateEntry(type, idCopy, targetCopy, deltaCopy);
 
     for (u8 j = 0; j < nB; j++) {
         mEntries[w++] = keepB[j];
@@ -527,13 +527,14 @@ int CMenuUpdate::CheckBootGates() {
 
 void CMenuUpdate::EnterMode1Chime() {
     playUISound(0x1F);
-    mMode = 1;
+    mMode = MODE_SHOW;
 }
 
 void CMenuUpdate::MaintainActive() {
-    if (cf::CfGameManager::testGameFlags(GAME_FLAG_TALK_EVENT) && mCurrent.mType != 4 && mCurrent.mType != 5) {
-        // The message goes back into the table behind those of type 4 and 5.
-        mMode = 2;
+    if (cf::CfGameManager::testGameFlags(GAME_FLAG_TALK_EVENT) && mCurrent.mType != CUIWindowManager::NOTICE_TOWN_AFFINITY &&
+        mCurrent.mType != CUIWindowManager::NOTICE_PARTY_AFFINITY) {
+        // The message goes back into the table behind those about affinity.
+        mMode = MODE_IDLE;
         mActiveAnim->SetFrame(0.0f);
 
         u8 nAct, iA, nRest, iB, k, w, j, iRest;
@@ -542,7 +543,7 @@ void CMenuUpdate::MaintainActive() {
         iA = 0;
         for (; iA < 8; iA++) {
             s32 f = mEntries[iA].mType;
-            if (f != 4 && f != 5) break;
+            if (f != CUIWindowManager::NOTICE_TOWN_AFFINITY && f != CUIWindowManager::NOTICE_PARTY_AFFINITY) break;
             act[nAct++] = mEntries[iA];
         }
 
@@ -550,7 +551,7 @@ void CMenuUpdate::MaintainActive() {
         iB = nAct;
         nRest = 0;
         while (iB < 8) {
-            if (mEntries[iB].mType == 0) break;
+            if (mEntries[iB].mType == CUIWindowManager::NOTICE_NONE) break;
             rest[nRest++] = mEntries[iB];
             iB++;
         }
@@ -580,16 +581,16 @@ void CMenuUpdate::MaintainActive() {
                 if (!(v >= 1.0f) || !(mTutorialWait <= 0.0f)) {
                 } else {
                     switch (mCurrent.mType) {
-                    case 1: CUICfManager::queueQuestLogMenu(mCurrent.mArg1 & 0xFFFF); break;
-                    case 2: CUICfManager::queueKizunagramMenu(0); break;
-                    case 6: CUIWindowManager::createSysWinBuff(mCurrent.mArg1 & 0xFFFF); break;
-                    case 3: CUICfManager::queueTutorialListMenu(mCurrent.mArg1 & 0xFFFF); break;
+                    case CUIWindowManager::NOTICE_QUEST: CUICfManager::queueQuestLogMenu(mCurrent.mId & 0xFFFF); break;
+                    case CUIWindowManager::NOTICE_KIZUNAGRAM: CUICfManager::queueKizunagramMenu(0); break;
+                    case CUIWindowManager::NOTICE_BUFF: CUIWindowManager::createSysWinBuff(mCurrent.mId & 0xFFFF); break;
+                    case CUIWindowManager::NOTICE_TUTORIAL: CUICfManager::queueTutorialListMenu(mCurrent.mId & 0xFFFF); break;
                     }
                 }
             }
         }
         if (advanceAnimTransform(mActiveAnim, 1.0f))
-            mMode = 2;
+            mMode = MODE_IDLE;
     }
 }
 
@@ -599,22 +600,22 @@ f32 getSceneFadeRemain(CScn* scene) {
 }
 
 // GuardFirstEntry
-// GuardFirstEntry - idle-state handler (mode 2): closes the front window and
+// GuardFirstEntry - handler of MODE_IDLE: closes the front window and
 // compacts the remaining non-empty entries toward the front.
 void CMenuUpdate::GuardFirstEntry() {
-    if (cf::CfGameManager::testGameFlags(GAME_FLAG_TALK_EVENT) && mEntries[0].mType != 4 &&
-        mEntries[0].mType != 5)
+    if (cf::CfGameManager::testGameFlags(GAME_FLAG_TALK_EVENT) && mEntries[0].mType != CUIWindowManager::NOTICE_TOWN_AFFINITY &&
+        mEntries[0].mType != CUIWindowManager::NOTICE_PARTY_AFFINITY)
         return;
     if (CUICfManager::hasQuestRequest() || hasQuestWindow() || CMenuQstCnt::isCreated())
         return;
 
-    if (mEntries[0].mType == 0) {
+    if (mEntries[0].mType == CUIWindowManager::NOTICE_NONE) {
         setRemoveRequest(1);
         return;
     }
 
     mFloat128 = 0.0f;
-    mMode = 0;
+    mMode = MODE_START;
     // The first waiting message becomes the current one.
     mCurrent = mEntries[0];
     {
@@ -623,16 +624,16 @@ void CMenuUpdate::GuardFirstEntry() {
     RebindLayout();
 
     // The others move up.
-    CMenuUpdateEntry tmp[8];
+    CMenuUpdateEntry packed[8];
     u8 i;
     u8 n = 0;
     i = 1;
     for (; i < 8; i++) {
-        if (mEntries[i].mType == 0) break;
-        tmp[n++] = mEntries[i];
+        if (mEntries[i].mType == CUIWindowManager::NOTICE_NONE) break;
+        packed[n++] = mEntries[i];
     }
     CMenuUpdateEntry* dst = mEntries;
-    CMenuUpdateEntry* src = tmp;
+    CMenuUpdateEntry* src = packed;
     for (int k = 0; k < 8; k++) {
         *dst = *src;
         src++;

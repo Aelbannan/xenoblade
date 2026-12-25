@@ -38,9 +38,9 @@ void cf::CtrlEnemy::updateInput() {
 void cf::CtrlEnemy::decideAction() {
     // Early-exit gates: global camera flag, actor status, battle-cmd status.
     if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_TALK_EVENT) != 0
-            || this->mEnemy->hasActorStatus(0x1)
-            || this->mEnemy->hasActorStatus(0x8)
-            || this->mEnemy->hasActorStatus(0x18)
+            || this->mEnemy->hasActorStatus(cf::ACTOR_STATE_TALK)
+            || this->mEnemy->hasActorStatus(cf::ACTOR_STATE_BATTLE_END)
+            || this->mEnemy->hasActorStatus(cf::ACTOR_STATE_GET_UP)
             || this->mEnemy->isStatusActive(cf::BATTLE_STATUS_FAINT) != 0
             || this->mEnemy->isStatusActive(cf::BATTLE_STATUS_DOWN) != 0
             || this->mEnemy->isStatusActive(cf::BATTLE_STATUS_SLEEP) != 0
@@ -50,7 +50,8 @@ void cf::CtrlEnemy::decideAction() {
         return;
     }
 
-    if (static_cast<cf::CfObjectEne*>(this->mEnemy)->mSpawnFlags & 0x6) {
+    if (static_cast<cf::CfObjectEne*>(this->mEnemy)->mSpawnFlags & (cf::CfObjectEne::SPAWN_APPEARS |
+        cf::CfObjectEne::SPAWN_ACT_1)) {
         this->mMoveRate = 0.0f;
     }
     if (this->mEnemy->checkObjFlags(0x200) != 0) {
@@ -62,34 +63,34 @@ void cf::CtrlEnemy::decideAction() {
             this->mEnemy->clearObjFlags(0x200);
             this->mEnemy->mActorFlags &= ~cf::CActorParam::ACTOR_FLAG_OUT_OF_BATTLE;
             if (this->mEnemy->isDead() == 0) {
-                this->mEnemy->setActorStatus(0x3);
+                this->mEnemy->setActorStatus(cf::ACTOR_STATE_IDLE);
             }
         } else {
-            this->mInputFlags |= 0x8;
+            this->mInputFlags |= INPUT_BATTLE_END;
         }
     } else if (this->mEnemy->checkObjFlags(0x100) != 0) {
         if (this->mEnemy->mActorFlags & cf::CActorParam::ACTOR_FLAG_OUT_OF_BATTLE) {
             this->mEnemy->clearObjFlags(0x100);
         } else if (this->mEnemy->isDead() == 0) {
-            this->mInputFlags |= 0x4;
+            this->mInputFlags |= INPUT_BATTLE_START;
         }
     }
 
     if (this->updateMoveAct() != 0) {
-        if (!this->mEnemy->hasActorStatus(0x3)) {
+        if (!this->mEnemy->hasActorStatus(cf::ACTOR_STATE_IDLE)) {
             this->mMove.UpdateBattleAI();
         }
         return;
     }
 
-    if (this->mEnemy->hasActorStatus(0x3)) {
+    if (this->mEnemy->hasActorStatus(cf::ACTOR_STATE_IDLE)) {
         // Action re-selection: keep the current target while a new one resolves.
         int kept = 0;
         int enemy;
         if (this->mMove.takeCalledTarget() != 0) {
             enemy = this->mMove.mCallTargetId;
             kept = 1;
-        } else if (!(this->mMove.mStateFlags & 0x9000)) {
+        } else if (!(this->mMove.mStateFlags & (cf::CtrlMoveEne::STATE_RETURNING | cf::CtrlMoveEne::STATE_CALLING))) {
             enemy = this->mEnemy->getTargetId();
             if (enemy == 0) {
                 enemy = this->pickNearestEnemy();
@@ -120,9 +121,9 @@ void cf::CtrlEnemy::decideAction() {
             this->mMove.dispatchMoveHook();
         }
     } else {
-        if (this->mEnemy->hasActorStatus(0x5)) {
+        if (this->mEnemy->hasActorStatus(cf::ACTOR_STATE_LOST_TARGET)) {
             this->mMoveRate = 0.0f;
-        } else if (this->mEnemy->hasActorStatus(0x19)) {
+        } else if (this->mEnemy->hasActorStatus(cf::ACTOR_STATE_KNOCK_BACK)) {
             this->mMoveRate = 4.0f;
         } else if (!this->mEnemy->hasActorStatus(0x800)) {
             this->approachActionTarget();
@@ -130,22 +131,22 @@ void cf::CtrlEnemy::decideAction() {
         this->mMove.UpdateBattleAI();
     }
 
-    if (this->mEnemy->hasActorStatus(0x4000)
+    if (this->mEnemy->hasActorStatus(cf::ACTOR_STATE_HELD)
             || this->mEnemy->isStatusActive(cf::BATTLE_STATUS_BIND) != 0
             || this->mEnemy->isStatusActive(cf::BATTLE_STATUS_NO_MOVE) != 0) {
         this->mMoveRate = 0.0f;
     }
 
-    if (this->mEnemy->hasActorStatus(0x3)
-            || this->mEnemy->hasActorStatus(0x6)
-            || this->mEnemy->hasActorStatus(0x806)) {
+    if (this->mEnemy->hasActorStatus(cf::ACTOR_STATE_IDLE)
+            || this->mEnemy->hasActorStatus(cf::ACTOR_STATE_BATTLE)
+            || this->mEnemy->hasActorStatus(cf::ACTOR_STATE_ANY_CAST)) {
         if (this->mEnemy->checkObjFlags(0x4) != 0) {
             if (!this->mEnemy->getMoveSpeedRate()) {
                 this->mEnemy->clearObjFlags(0x4);
             } else {
                 this->mMoveRate = 0.0f;
                 this->mEnemy->setRotY(this->mMoveAngle);
-                this->mEnemy->startAct(0x3, 0, -0x1, 0x1);
+                this->mEnemy->startAct(cf::ACTION_TURN, 0, -0x1, 0x1);
                 this->mEnemy->clearObjFlags(0x4);
             }
         }
@@ -161,10 +162,11 @@ float cf::CfObjectMove::getMoveSpeedRate() {
 // of the first one that is alive, close enough in level and not hidden by a
 // range-reducing status.
 int cf::CtrlEnemy::pickNearestEnemy() {
-    if (*this->mEnemy->getDetects() == 0 || getGimmickGlobal()->mFlags & CGimmickGlobal::FLAG_NO_DETECTION) {
+    if (*this->mEnemy->getDetects() == cf::CActorParam::DETECT_NONE ||
+        getGimmickGlobal()->mFlags & CGimmickGlobal::FLAG_NO_DETECTION) {
         return 0;
     }
-    if (cf::CBattleManager::getInstance()->checkFlag(0x1000) != 0) {
+    if (cf::CBattleManager::getInstance()->checkFlag(cf::CBattleManager::BATTLE_FLAG_NO_ENEMY_SEARCH) != 0) {
         return 0;
     }
 
@@ -176,7 +178,7 @@ int cf::CtrlEnemy::pickNearestEnemy() {
 
     CfEnumListHolder holder;
     switch (*this->mEnemy->getDetects()) {
-    case 1: {
+    case cf::CActorParam::DETECT_SIGHT: {
         holder.get()->startEnumObjects(cf::CfObjEnumList::ENUM_PC, cf::CfObjEnumList::ENUM_OPT_SKIP_E5 |
                 cf::CfObjEnumList::ENUM_OPT_ALIVE);
         ml::CVec3* pos = this->mEnemy->getPosVector();
@@ -186,7 +188,7 @@ int cf::CtrlEnemy::pickNearestEnemy() {
         holder.get()->filterLineOfSight(&eye, 0);
         break;
     }
-    case 2: {
+    case cf::CActorParam::DETECT_SOUND: {
         holder.get()->startEnumObjects(cf::CfObjEnumList::ENUM_PC, cf::CfObjEnumList::ENUM_OPT_SKIP_E6 |
                 cf::CfObjEnumList::ENUM_OPT_ALIVE);
         ml::CVec3* pos = this->mEnemy->getPosVector();
@@ -194,7 +196,7 @@ int cf::CtrlEnemy::pickNearestEnemy() {
         holder.get()->filterLineOfSight(&eye, 0);
         break;
     }
-    case 3: {
+    case cf::CActorParam::DETECT_ARTS: {
         holder.get()->startEnumObjects(cf::CfObjEnumList::ENUM_PC, cf::CfObjEnumList::ENUM_OPT_ALIVE);
         ml::CVec3* pos = this->mEnemy->getPosVector();
         holder.filterInRange(pos, 0, *this->mEnemy->getSearchRange());
@@ -202,7 +204,7 @@ int cf::CtrlEnemy::pickNearestEnemy() {
         holder.get()->filterLineOfSight(&eye, 0);
         break;
     }
-    case 4: {
+    case cf::CActorParam::DETECT_LOW_HP: {
         holder.get()->startEnumObjects(cf::CfObjEnumList::ENUM_PC, cf::CfObjEnumList::ENUM_OPT_ALIVE);
         ml::CVec3* pos = this->mEnemy->getPosVector();
         holder.filterInRange(pos, 0, *this->mEnemy->getSearchRange());
@@ -215,10 +217,10 @@ int cf::CtrlEnemy::pickNearestEnemy() {
     for (int i = 0; i < holder.get()->mObjList.mCount; i++) {
         id = holder.get()->getObjectIdAt(i);
         cf::CfObjectActor* obj = getObjectActor(findObjectById(id));
-        if (obj->mTarget[0] != 0 && (obj->mTarget[0]->mClimbFlags & 1)) {
+        if (obj->mTarget[0] != 0 && (obj->mTarget[0]->mClimbFlags & cf::CActParamAnimGame::CLIMB_ACTIVE)) {
             continue;
         }
-        if (obj != cf::CfGameManager::getPlayer(0) && obj->hasActorStatus(0x802)) {
+        if (obj != cf::CfGameManager::getPlayer(0) && obj->hasActorStatus(cf::ACTOR_STATE_OUT_OF_BATTLE)) {
             continue;
         }
         // Enemies without a name ignore anyone six or more levels above them.
@@ -230,7 +232,7 @@ int cf::CtrlEnemy::pickNearestEnemy() {
 
         f32 distSq = (*obj->getPosVector() - *this->mEnemy->getPosVector()).lenSq();
         // The status against this enemy's way of noticing shortens its range.
-        if (this->mEnemy->mActorFlags & 0x10000) {
+        if (this->mEnemy->mActorFlags & cf::CActorParam::ACTOR_FLAG_SWIMS) {
             if (obj->isStatusActive(0xba)) {
                 cf::CBattleStateEntry* entry = obj->findStatusEntry(0xba);
                 f32 range = (100 - entry->mValue) * *this->mEnemy->getSearchRange() / 100.0f;
@@ -238,7 +240,7 @@ int cf::CtrlEnemy::pickNearestEnemy() {
                     continue;
                 }
             }
-        } else if (this->mEnemy->mActorFlags & 0x100) {
+        } else if (this->mEnemy->mActorFlags & cf::CActorParam::ACTOR_FLAG_FLIES) {
             if (obj->isStatusActive(0xbb)) {
                 cf::CBattleStateEntry* entry = obj->findStatusEntry(0xbb);
                 f32 range = (100 - entry->mValue) * *this->mEnemy->getSearchRange() / 100.0f;
@@ -265,7 +267,7 @@ int cf::CtrlEnemy::pickNearestEnemy() {
 // For an enemy that assists its kind: the most hated target of another enemy of the same family in reach, 0 for none.
 int cf::CtrlEnemy::pickSameTypeEnemy() {
     if (this->mEnemy->isAssist() == 0) return 0;
-    if (cf::CBattleManager::getInstance()->checkFlag(0x1000) !=
+    if (cf::CBattleManager::getInstance()->checkFlag(cf::CBattleManager::BATTLE_FLAG_NO_ENEMY_SEARCH) !=
         0) {
         return 0;
     }

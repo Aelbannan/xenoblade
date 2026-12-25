@@ -608,18 +608,18 @@ bool CUICfManager::OnFileEvent(CEventFile* evt) {
         mArcResourceAccessor = CLibLayout::createArcResourceAccessor();
         mArcResourceAccessor->Attach(fileData, "arc");
         u32 size1;
-        u8* fd1 = static_cast<u8*>(mArcResourceAccessor->GetResource('fnta', "battle_font01.brfna", NULL));
-        size1 = nw4r::ut::PackedFont::GetRequireBufferSize(fd1, sNoGlyphGroups, 1.0f);
+        u8* fontData1 = static_cast<u8*>(mArcResourceAccessor->GetResource('fnta', "battle_font01.brfna", NULL));
+        size1 = nw4r::ut::PackedFont::GetRequireBufferSize(fontData1, sNoGlyphGroups, 1.0f);
         mBattleFont01.Construct(
-            mtl::MemManager::allocate_head(CDevice::getDevSys2Handle(), size1, 0x20), size1, fd1, sNoGlyphGroups);
-        u8* fd2 = static_cast<u8*>(mArcResourceAccessor->GetResource('fnta', "battle_font02.brfna", NULL));
-        u32 size2 = nw4r::ut::PackedFont::GetRequireBufferSize(fd2, sNoGlyphGroups, 1.0f);
+            mtl::MemManager::allocate_head(CDevice::getDevSys2Handle(), size1, 0x20), size1, fontData1, sNoGlyphGroups);
+        u8* fontData2 = static_cast<u8*>(mArcResourceAccessor->GetResource('fnta', "battle_font02.brfna", NULL));
+        u32 size2 = nw4r::ut::PackedFont::GetRequireBufferSize(fontData2, sNoGlyphGroups, 1.0f);
         mBattleFont02.Construct(
-            mtl::MemManager::allocate_head(CDevice::getDevSys2Handle(), size2, 0x20), size2, fd2, sNoGlyphGroups);
-        u8* fd3 = static_cast<u8*>(mArcResourceAccessor->GetResource('fnta', "battle_font03.brfna", NULL));
-        u32 size3 = nw4r::ut::PackedFont::GetRequireBufferSize(fd3, sNoGlyphGroups, 1.0f);
+            mtl::MemManager::allocate_head(CDevice::getDevSys2Handle(), size2, 0x20), size2, fontData2, sNoGlyphGroups);
+        u8* fontData3 = static_cast<u8*>(mArcResourceAccessor->GetResource('fnta', "battle_font03.brfna", NULL));
+        u32 size3 = nw4r::ut::PackedFont::GetRequireBufferSize(fontData3, sNoGlyphGroups, 1.0f);
         mBattleFont03.Construct(
-            mtl::MemManager::allocate_head(CDevice::getDevSys2Handle(), size3, 0x20), size3, fd3, sNoGlyphGroups);
+            mtl::MemManager::allocate_head(CDevice::getDevSys2Handle(), size3, 0x20), size3, fontData3, sNoGlyphGroups);
 
         mFileHandle = NULL;
         cf::IFlagEvent* ev = this;
@@ -879,11 +879,11 @@ CMenuItem* CUICfManager::queueItemMenu(u32 category, CScn* scene, u32 loadBdatFi
 }
 
 // Zeal menu.
-CMenuZeal* CUICfManager::queueZealMenu(u32 param, f32 value) {
+CMenuZeal* CUICfManager::queueZealMenu(u32 kind, f32 speed) {
     if (spInstance == NULL) {
         return NULL;
     }
-    CMenuZeal* menu = CMenuZeal::create(spInstance->mMenuParent, spInstance->mScene, param, value);
+    CMenuZeal* menu = CMenuZeal::create(spInstance->mMenuParent, spInstance->mScene, kind, speed);
     if (menu == NULL) {
         return NULL;
     }
@@ -892,11 +892,11 @@ CMenuZeal* CUICfManager::queueZealMenu(u32 param, f32 value) {
 }
 
 // Buying side of the shop.
-CMenuShopBuy* CUICfManager::queueShopBuyMenu(u32 param) {
+CMenuShopBuy* CUICfManager::queueShopBuyMenu(u32 pageId) {
     if (spInstance == NULL) {
         return NULL;
     }
-    CMenuShopBuy* menu = CMenuShopBuy::create(spInstance->mMenuParent, spInstance->mScene, param);
+    CMenuShopBuy* menu = CMenuShopBuy::create(spInstance->mMenuParent, spInstance->mScene, pageId);
     if (menu == NULL) {
         return NULL;
     }
@@ -1015,11 +1015,11 @@ CMenuCollepedia* CUICfManager::queueCollepediaMenu() {
 }
 
 // Affinity chart.
-CMenuKizunagram* CUICfManager::queueKizunagramMenu(u32 arg) {
+CMenuKizunagram* CUICfManager::queueKizunagramMenu(u32 showAll) {
     if (spInstance == NULL) {
         return NULL;
     }
-    CMenuKizunagram* menu = CMenuKizunagram::create(spInstance->mMenuParent, spInstance->mScene, arg);
+    CMenuKizunagram* menu = CMenuKizunagram::create(spInstance->mMenuParent, spInstance->mScene, showAll);
     if (menu == NULL) {
         return NULL;
     }
@@ -1111,11 +1111,11 @@ CMenuTutorial* CUICfManager::queueTutorialMenu(u32 id, CScn* scene, u32 keepSlot
 }
 
 // Option menu.
-CMenuOption* CUICfManager::queueOptionMenu(u32 arg) {
+CMenuOption* CUICfManager::queueOptionMenu(u32 kind) {
     if (spInstance == NULL) {
         return NULL;
     }
-    CMenuOption* menu = CMenuOption::create(spInstance->mMenuParent, spInstance->mScene, arg);
+    CMenuOption* menu = CMenuOption::create(spInstance->mMenuParent, spInstance->mScene, kind);
     if (menu == NULL) {
         return NULL;
     }
@@ -1409,7 +1409,7 @@ int CUICfManager::isWorldMapBusy() {
         return 1;
     }
     CGimmickGlobal* g = getGimmickGlobal();
-    if ((g->mFlags & 0x40000) != 0) {
+    if ((g->mFlags & CGimmickGlobal::FLAG_NO_MAP_JUMP) != 0) {
         playUISound(5);
         return 1;
     }

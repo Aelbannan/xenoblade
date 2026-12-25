@@ -162,17 +162,17 @@ bool CExchangeWin::OnFileEvent(CEventFile* pEventFile) {
     mLayout->Animate(0);
 
     // Set text fields from message table
-    char* t1 = BdatTouchStringCell("MNU_shop", "name", 0x24);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes02", t1, 0);
+    char* question = BdatTouchStringCell("MNU_shop", "name", 0x24);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes02", question, 0);
 
-    char* t2 = BdatTouchStringCell("MNU_shop", "name", 0x25);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_slct01", t2, 0);
+    char* choiceA = BdatTouchStringCell("MNU_shop", "name", 0x25);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_slct01", choiceA, 0);
 
-    char* t3 = BdatTouchStringCell("MNU_shop", "name", 0x26);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_slct02", t3, 0);
+    char* choiceB = BdatTouchStringCell("MNU_shop", "name", 0x26);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_slct02", choiceB, 0);
 
-    char* t4 = BdatTouchStringCell("MNU_kyeassign", "help", 0x2b);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_close00", t4, 0);
+    char* closeText = BdatTouchStringCell("MNU_kyeassign", "help", 0x2b);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_close00", closeText, 0);
 
     // The picture of the button for the current controller.
     const char* fileID = cf::CfGameManager::isClassicController(-1) != 0

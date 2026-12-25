@@ -136,6 +136,13 @@ void LOD::LODSwing::advanceLodAnim(int flags, f32 scale) {
     }
 }
 
+// The push along a direction.
+static inline void setPush(ml::CVec3& out, const ml::CVec3& dir, f32 push) { // name-guess
+    out.y = dir.y * push;
+    out.x = dir.x * push;
+    out.z = dir.z * push;
+}
+
 // Each walker turns its direction at random, is pushed along it
 // with a damped velocity, and is pulled back when it strays from the origin.
 void LOD::LODSwing::updateLodWalk(LODWanderPoint* e) {
@@ -157,9 +164,7 @@ void LOD::LODSwing::updateLodWalk(LODWanderPoint* e) {
     e->mDir.normalizeSub();
 
     // Push along the direction.
-    t.y = e->mDir.y * push;
-    t.x = e->mDir.x * push;
-    t.z = e->mDir.z * push;
+    setPush(t, e->mDir, push);
     nw4r::math::VEC3Scale(delta, t, 0.033333335f * mStep);
     nw4r::math::VEC3Add(e->mVel, e->mVel, delta);
 
@@ -176,6 +181,15 @@ void LOD::LODSwing::updateLodWalk(LODWanderPoint* e) {
     nw4r::math::VEC3Scale(delta, e->mVel, mStep);
     nw4r::math::VEC3Add(e->mPos, e->mPos, delta);
     nw4r::math::VEC3Scale(e->mVel, e->mVel, 1.0f - 0.03f * mStep);
+}
+
+// Slows the two moving points down and limits their speed.
+static inline void dampChain(LODSwingChain* e, f32 step) { // name-guess
+    f32 damp = 1.0f - 0.02f * step;
+    for (int i = 1; i < 3; i++) {
+        nw4r::math::VEC3Scale((nw4r::math::VEC3*)&e->mVel[i], (const nw4r::math::VEC3*)&e->mVel[i], damp);
+        e->mVel[i].clamp(0.3f);
+    }
 }
 
 // Moves one three-point chain (elements 0-7) that stands on
@@ -198,9 +212,7 @@ void LOD::LODSwing::updateLodBatch0(LODSwingChain* e, f32 rate) {
             mStep * (0.4f * (0.002f * (rand() % 500) - 0.5f)));
     nw4r::math::VEC3Add(e->mDir, e->mDir, rnd);
     e->mDir.normalizeSub();
-    dir.y = e->mDir.y * push;
-    dir.x = e->mDir.x * push;
-    dir.z = e->mDir.z * push;
+    setPush(dir, e->mDir, push);
 
     // Springs of rest length 1 between neighbouring points, damped along the spring.
     for (int i = 0; i < 2; i++) {
@@ -243,11 +255,7 @@ void LOD::LODSwing::updateLodBatch0(LODSwingChain* e, f32 rate) {
     force.z *= velocityScale * (rand() % 100 + 100);
     nw4r::math::VEC3Add(e->mVel[1], e->mVel[1], force);
 
-    f32 damp = 1.0f - 0.02f * step;
-    for (int i = 1; i < 3; i++) {
-        nw4r::math::VEC3Scale((nw4r::math::VEC3*)&e->mVel[i], (const nw4r::math::VEC3*)&e->mVel[i], damp);
-        e->mVel[i].clamp(0.3f);
-    }
+    dampChain(e, step);
 
     for (int i = 1; i < 3; i++) {
         nw4r::math::VEC3Scale(dir, (const nw4r::math::VEC3*)&e->mVel[i], step);
@@ -287,9 +295,7 @@ void LOD::LODSwing::updateLodBatch1(LODSwingChain* e, f32 rate) {
             mStep * (0.4f * (0.002f * (rand() % 500) - 0.5f)));
     nw4r::math::VEC3Add(e->mDir, e->mDir, rnd);
     e->mDir.normalizeSub();
-    dir.y = e->mDir.y * push;
-    dir.x = e->mDir.x * push;
-    dir.z = e->mDir.z * push;
+    setPush(dir, e->mDir, push);
 
     // Springs of rest length 1 between neighbouring points, damped along the spring.
     for (int i = 0; i < 2; i++) {
@@ -332,11 +338,7 @@ void LOD::LODSwing::updateLodBatch1(LODSwingChain* e, f32 rate) {
     force.z *= velocityScale * (rand() % 100 + 100);
     nw4r::math::VEC3Add(e->mVel[1], e->mVel[1], force);
 
-    f32 damp = 1.0f - 0.02f * step;
-    for (int i = 1; i < 3; i++) {
-        nw4r::math::VEC3Scale((nw4r::math::VEC3*)&e->mVel[i], (const nw4r::math::VEC3*)&e->mVel[i], damp);
-        e->mVel[i].clamp(0.3f);
-    }
+    dampChain(e, step);
 
     for (int i = 1; i < 3; i++) {
         nw4r::math::VEC3Scale(dir, (const nw4r::math::VEC3*)&e->mVel[i], step);
@@ -375,9 +377,7 @@ void LOD::LODSwing::updateLodBatch2(LODSwingChain* e, f32 rate) {
             mStep * (0.4f * (0.002f * (rand() % 500) - 0.5f)));
     nw4r::math::VEC3Add(e->mDir, e->mDir, rnd);
     e->mDir.normalizeSub();
-    dir.y = e->mDir.y * push;
-    dir.x = e->mDir.x * push;
-    dir.z = e->mDir.z * push;
+    setPush(dir, e->mDir, push);
 
     // Springs of rest length 1 between neighbouring points, damped along the spring.
     for (int i = 0; i < 2; i++) {
@@ -420,11 +420,7 @@ void LOD::LODSwing::updateLodBatch2(LODSwingChain* e, f32 rate) {
     force.z *= velocityScale * (rand() % 100 + 100);
     nw4r::math::VEC3Add(e->mVel[1], e->mVel[1], force);
 
-    f32 damp = 1.0f - 0.02f * step;
-    for (int i = 1; i < 3; i++) {
-        nw4r::math::VEC3Scale((nw4r::math::VEC3*)&e->mVel[i], (const nw4r::math::VEC3*)&e->mVel[i], damp);
-        e->mVel[i].clamp(0.3f);
-    }
+    dampChain(e, step);
 
     for (int i = 1; i < 3; i++) {
         nw4r::math::VEC3Scale(dir, (const nw4r::math::VEC3*)&e->mVel[i], step);

@@ -10,19 +10,20 @@
 
 #include "kyoshin/cf/object/CActorParam.hpp"
 #include "kyoshin/cf/voice/CCharVoiceMan.hpp"
+#include "kyoshin/cf/CtrlObjectParam.hpp" // CharaId
 
 namespace cf {
 
 // Factory for CVS_THREAD_VISION_TELL. The priority slot is reserved first,
 // then the object is placement-constructed in the voice arena and the first
 // voice-event handler is installed.
-CVS_THREAD_VISION_TELL* CVS_THREAD_VISION_TELL::create(cf::CfObjectActor* h1, cf::CfObjectActor* h2) {
+CVS_THREAD_VISION_TELL* CVS_THREAD_VISION_TELL::create(cf::CfObjectActor* teller, cf::CfObjectActor* target) {
     if (CCharVoiceMan::dispatchById(0x32, 1) == NULL) return NULL;
 
     u8* mem = CCharVoiceMan::allocVoiceArena(sizeof(CVS_THREAD_VISION_TELL));
     if (mem == NULL) return NULL;
 
-    CVS_THREAD_VISION_TELL* thread = new (mem) CVS_THREAD_VISION_TELL(h1, h2);
+    CVS_THREAD_VISION_TELL* thread = new (mem) CVS_THREAD_VISION_TELL(teller, target);
     thread->mState = static_cast<State>(
         &CVS_THREAD_VISION_TELL::playSlot1);
     return thread;
@@ -46,25 +47,25 @@ void CVS_THREAD_VISION_TELL::playSlot1() {
     // Select voice ID based on iterator value
     int voiceId;
     switch (getVoiceMemberId(this->slot2)) {
-    case 2:
+    case cf::CHARA_REYN:
         voiceId = 0xC9;
         break;
-    case 5:
+    case cf::CHARA_SHARLA:
         voiceId = 0xCA;
         break;
-    case 4:
+    case cf::CHARA_DUNBAN:
         voiceId = 0xCB;
         break;
-    case 6:
+    case cf::CHARA_RIKI:
         voiceId = (isVoicePair26(this->slot1, this->slot2) == 0) ? 0xCC : 0x76F;
         break;
-    case 7:
+    case cf::CHARA_MELIA:
         voiceId = 0xCD;
         break;
-    case 3:
+    case cf::CHARA_FIORA:
         voiceId = 0xCE;
         break;
-    case 1:
+    case cf::CHARA_SHULK:
         voiceId = (checkVoicePairGate(this->slot1, this->slot2) == 0) ? 0xCF : 0x51A;
         break;
     default:

@@ -54,7 +54,6 @@ public:
         : mpLayout(NULL), mArcResAcc(acc), mAnimLoop(NULL), mAnimOn(NULL),
           mActive(FLOOR_CUR_ANIM_PRIMARY), mVisible(1) {}
     virtual void initLayout();
-    // The empty destructor changes the code of CFloorMapCursor::Init.
     ~CFloorCur() {}
     void setFloorName(const char* name);
 

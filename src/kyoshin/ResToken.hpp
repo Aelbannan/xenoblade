@@ -3,7 +3,7 @@
 #include <types.h>
 #include "monolib/util.hpp"
 
-void appendTokenText(ml::FixStr<64>& buf, int type, u32 arg1, u32 arg2, u32 arg3);
+void appendTokenText(ml::FixStr<64>& buf, int type, u32 number1, u32 number2, u32 number3);
 int ParseDigitStr(const char* str, int digitCount, int* out);
 u32 packToken08(u32 mapId, u32 areaId);
 u32 packTokenE0(u32 a, u32 b, u32 c);
@@ -14,6 +14,14 @@ int formatToken(ml::FixStr<64>& buf, u32 packed, int prefixFlag, int suffixFlag)
 ml::FixStr<64>* formatResToken(u32 packed);
 u32 getTokenPrefix(const char* str);
 u32 parseTokenFile(const char* path);
+
+// name-guess: kinds of a packed token, its top five bits. The others are not named yet.
+enum ResTokenKind {
+    RES_TOKEN_PC = 2,
+    RES_TOKEN_NPC = 3,
+    RES_TOKEN_ENE = 4,
+    RES_TOKEN_OBJ = 6
+};
 
 // Parameters of a packed token (layout: unpackToken). Name-guess; inline in retail:
 // CfObjectManager::updateAreas numbers their results as inline call results.

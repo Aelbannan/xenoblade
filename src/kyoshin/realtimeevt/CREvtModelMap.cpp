@@ -55,13 +55,13 @@ CREvtModelMap::CREvtModelMap(CREvtModelParam* pData)
     if (out0 == 1) {
         mIsFieldMap = 1;
         mCallback = static_cast<void (CREvtObj::*)()>(&CREvtModelMap::stepLoad);
-        mFlags |= 0x10;
+        mFlags |= FLAG_READY;
         sVisibleModel = this;
     } else {
         mCallback = static_cast<void (CREvtObj::*)()>(&CREvtModelMap::stepProbe);
         insertIntoModelList();
         if (mParam->mLoadStep != 0) {
-            mFlags |= 0x30;
+            mFlags |= FLAG_READY | FLAG_WAITS;
         }
     }
 }
@@ -102,7 +102,7 @@ bool CREvtModelMap::isBusy()
 
 int CREvtModelMap::reset()
 {
-    if (mFlags & 0x80) {
+    if (mFlags & FLAG_RESET) {
         return 0;
     }
     CREvtModel::reset();
@@ -114,24 +114,24 @@ int CREvtModelMap::reset()
         gmScene->mLgtCtrl->removeController(mLightCtrl);
         mLightCtrl = nullptr;
     }
-    nw4r::g3d::ResFileData* p1 = mFileData1;
-    if (p1) {
-        if (p1) {
-            mtl::MemManager::deallocate(p1);
+    nw4r::g3d::ResFileData* fileData1 = mFileData1;
+    if (fileData1) {
+        if (fileData1) {
+            mtl::MemManager::deallocate(fileData1);
             mFileData1 = 0;
         }
     }
-    u8* p2 = mFileData2;
-    if (p2) {
-        if (p2) {
-            mtl::MemManager::deallocate(p2);
+    u8* fileData2 = mFileData2;
+    if (fileData2) {
+        if (fileData2) {
+            mtl::MemManager::deallocate(fileData2);
             mFileData2 = 0;
         }
     }
-    u8* p3 = mFileData3;
-    if (p3) {
-        if (p3) {
-            mtl::MemManager::deallocate(p3);
+    u8* fileData3 = mFileData3;
+    if (fileData3) {
+        if (fileData3) {
+            mtl::MemManager::deallocate(fileData3);
             mFileData3 = 0;
         }
     }
@@ -183,11 +183,11 @@ void CREvtModelMap::stepProbe()
 
 void CREvtModelMap::stepLoad()
 {
-    mFlags |= 0x40;
+    mFlags |= FLAG_LOAD_STARTED;
     if (mIsFieldMap) {
         sFieldMapModel = this;
         mCallback = static_cast<void (CREvtObj::*)()>(&CREvtModelMap::stepUpdate);
-        mFlags |= 0x11;
+        mFlags |= FLAG_LOADED | FLAG_READY;
         cf::CfObjectMap* mgr = cf::CfGameManager::getMap();
         formatToken(mBasePath, mgr->mResToken, 1, 0);
         mBasePath += ".lod";
@@ -265,10 +265,10 @@ void CREvtModelMap::stepLoad()
                     CDeviceFile::setHandleTailAlloc(mFileHandle3);
                 }
             }
-            mFlags |= 0x2;
+            mFlags |= FLAG_FILES_ASKED;
             mCallback = static_cast<void (CREvtObj::*)()>(&CREvtModelMap::stepSetup);
         } else {
-            mFlags |= 0x11;
+            mFlags |= FLAG_LOADED | FLAG_READY;
             mCallback = static_cast<void (CREvtObj::*)()>(&CREvtModelMap::stepUpdate);
         }
     }
@@ -276,7 +276,7 @@ void CREvtModelMap::stepLoad()
 
 void CREvtModelMap::stepSetup()
 {
-    if (mFlags & 2) {
+    if (mFlags & FLAG_FILES_ASKED) {
         if (!mFileHandle1 && mFileData1 && !mMapModel) {
             mMapModel = gmScene->loadModel(mFileData1, 7, 1);
             mMapModel->setVisible(0);
@@ -288,11 +288,11 @@ void CREvtModelMap::stepSetup()
             }
         }
         if (mFileHandle2 || mFileHandle3 || mFileHandle1) {
-            if (!(mFlags & 4)) {
+            if (!(mFlags & FLAG_FILE_MISSING)) {
                 return;
             }
         }
-        mFlags |= 0x11;
+        mFlags |= FLAG_LOADED | FLAG_READY;
         mCallback = static_cast<void (CREvtObj::*)()>(&CREvtModelMap::stepUpdate);
     } else {
         mCallback = static_cast<void (CREvtObj::*)()>(&CREvtModelMap::stepUpdate);
@@ -389,11 +389,11 @@ void CREvtModelMap::setModelVisible(u32 visible)
     }
     if (mIsFieldMap) {
         s32 isZero = (CREvtCamera::hidesMpfPaint() == 0);
-        cf::CfObjectMap* m3 = cf::CfGameManager::getMap();
+        cf::CfObjectMap* map = cf::CfGameManager::getMap();
         if (isZero) {
-            m3->mMpf.mFlags |= MpfMapPart::FLAG_PAINT_MODE;
+            map->mMpf.mFlags |= MpfMapPart::FLAG_PAINT_MODE;
         } else {
-            m3->mMpf.mFlags &= ~MpfMapPart::FLAG_PAINT_MODE;
+            map->mMpf.mFlags &= ~MpfMapPart::FLAG_PAINT_MODE;
         }
     }
 }
@@ -422,7 +422,7 @@ bool CREvtModelMap::OnFileEvent(CEventFile* pEvent)
         if (pEvent->mResult == CBM_DONE) {
             mFileData1 = reinterpret_cast<nw4r::g3d::ResFileData*>(mFileHandle1->getData());
         } else {
-            mFlags |= 4;
+            mFlags |= FLAG_FILE_MISSING;
         }
         mFileHandle1 = 0;
         return 1;

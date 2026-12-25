@@ -20,14 +20,14 @@ namespace cf { class CHelpManager; }
 
 // One window that waits to open.
 struct CMenuUpdateEntry {
-    s32 mType; // 0x00: window type (0 = free slot)
-    s32 mArg1; // 0x04: e.g. help / quest id
-    s32 mArg2; // 0x08
-    s32 mArg3; // 0x0C: signed delta
+    s32 mType; // 0x00: a CUIWindowManager::NoticeType, NOTICE_NONE = free slot
+    s32 mId; // 0x04: e.g. help / quest id
+    s32 mTarget; // 0x08
+    s32 mDelta; // 0x0C: signed delta
 
-    CMenuUpdateEntry() : mType(0), mArg1(0), mArg2(0), mArg3(0) {}
-    CMenuUpdateEntry(u32 type, u32 arg1, u32 arg2, u32 arg3)
-        : mType(type), mArg1(arg1), mArg2(arg2), mArg3(arg3) {}
+    CMenuUpdateEntry() : mType(0), mId(0), mTarget(0), mDelta(0) {}
+    CMenuUpdateEntry(u32 type, u32 id, u32 target, u32 delta)
+        : mType(type), mId(id), mTarget(target), mDelta(delta) {}
 };
 
 #include "kyoshin/IUIWindow.hpp"
@@ -44,17 +44,24 @@ public:
     nw4r::lyt::AnimTransform* mActiveAnim; // 0x90
     CMenuUpdateEntry mEntries[8]; // 0x94 - 0x113 (queued requests)
     CMenuUpdateEntry mCurrent; // 0x114: request being shown
-    u32 mMode; // 0x124, default 2
+    // name-guess
+    enum Mode {
+        MODE_START = 0, // plays the sound
+        MODE_SHOW = 1,
+        MODE_IDLE = 2 // until the next message may be shown
+    };
+
+    u32 mMode; // 0x124 a Mode
     f32 mFloat128; // 0x128
     f32 mTutorialWait; // 0x12C frames to wait after a tutorial
 
-    CMenuUpdate(CScn* scene, u32 type, u32 arg1, u32 arg2, u32 arg3);
+    CMenuUpdate(CScn* scene, u32 type, u32 id, u32 target, u32 delta);
     virtual ~CMenuUpdate();
     virtual void Init();
     virtual void Term();
     virtual void Move();
     virtual void cbRenderBefore(CScn* scene);
-    void UpsertEntry(int type, u32 arg1, u32 arg2, u32 arg3);
+    void UpsertEntry(int type, u32 id, u32 target, u32 delta);
     void FormatNotifyText(const char* name, const char* fmtArg);
     void RebindLayout();
     int CheckBootGates();
@@ -67,7 +74,7 @@ public:
     int isRemoveRequested() { return mRemoveRequest; }
     void setRemoveRequest(u8 val) { mRemoveRequest = val; }
 
-    static CMenuUpdate* create(CProcess* process, CScn* scene, int mode, int arg1, int arg2, int arg3);
+    static CMenuUpdate* create(CProcess* process, CScn* scene, int mode, int id, int target, int delta);
     static void requestRemove();
 };
 

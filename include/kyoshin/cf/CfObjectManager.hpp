@@ -105,9 +105,9 @@ public:
     void removeFromLists(cf::CfObject* obj);
     void removeByPopTime(reslist<cf::CfObject*>* list);
     void loadNearestObjects(ShownObjectList* buf);
-    void updateObjects(cf::CfObjectMove* arg, int other);
+    void updateObjects(cf::CfObjectMove* player, int other);
     u32 addToLists(cf::CfObject* obj);
-    s32 updateAreas(cf::CfObjectMove* arg);
+    s32 updateAreas(cf::CfObjectMove* player);
     void collectAttrAreas(int id);
     bool isFoundArea(cf::CfObject* area); // name-guess: removed by the linker
     void updateDispOffArea();

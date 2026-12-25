@@ -54,9 +54,9 @@ int cf::CfObjectEne::initialize(CfObjectImpl* impl) {
     CfObjectModel::initialize(impl);
     setVisible(1);
     setShadowVisible(1);
-    setActorStatus(0x100000);
-    setActorStatus(0x08000000);
-    setActorStatus(0x10000000);
+    setActorStatus(cf::ACTOR_STATE_FIGHTS);
+    setActorStatus(cf::ACTOR_STATE_NOT_ATTACKED_YET);
+    setActorStatus(cf::ACTOR_STATE_NOT_HIT_YET);
     setColiEnabled(1);
     CColiNode* coli = &mColi;
     coli->setBodyColumn(0, 0.6f, 1.8f);
@@ -68,7 +68,7 @@ int cf::CfObjectEne::initialize(CfObjectImpl* impl) {
 
 // Outside a battle the enemy is in the status 0x35, in one the ground can hurt it. During a vision it stands still.
 void cf::CfObjectEne::update() {
-    if (hasActorStatus(0x803) == 0 &&
+    if (hasActorStatus(cf::ACTOR_STATE_IN_BATTLE) == 0 &&
         hasActorStatus(0xE) == 0) {
         if (isStatusActive(cf::BATTLE_STATUS_NATURAL_RECOVERY) == 0) {
             enterStatusId(cf::BATTLE_STATUS_NATURAL_RECOVERY);
@@ -86,7 +86,7 @@ void cf::CfObjectEne::update() {
     f32 f = t * sub;
     updateTick(1, f);
     if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_TALK_EVENT) != 0 &&
-        hasActorStatus(0x1) == 0) {
+        hasActorStatus(cf::ACTOR_STATE_TALK) == 0) {
         CScnItemModelNw4r* p = this->mModel;
         if (p != 0)
             p->mFlags.set(SCN_MODEL_STOP_ONE_FRAME);
@@ -114,7 +114,7 @@ void cf::CfObjectEne::loadRow() {
     this->mNamed = getBdatStringColumnValue(bdat, "named", this->mDataIndex).b;
     u32 flags = this->mActorFlags | getBdatStringColumnValue(bdat, "flag", this->mDataIndex).w;
     this->mActorFlags = flags;
-    if (!(flags & 0x800)) {
+    if (!(flags & cf::CActorParam::ACTOR_FLAG_FIXED)) {
         int moveSpeed = getBdatStringColumnValue(bdat, "move_speed", this->mDataIndex).b;
         setWalkSpeed(moveSpeed);
         int runSpeed = getBdatStringColumnValue(bdat, "run_speed", this->mDataIndex).b;
@@ -254,8 +254,8 @@ void cf::CfObjectEne::loadRow() {
     loadAttackSet();
     loadArtsSet();
     this->initEnemyBdatParams();
-    if (this->mActorFlags & 0x80000) {
-        this->mObjectFlags |= 0x20000000;
+    if (this->mActorFlags & cf::CActorParam::ACTOR_FLAG_DISTANCE_TO_BODY) {
+        this->mObjectFlags |= cf::CfObject::OBJ_DISTANCE_TO_BODY;
     }
     // The getter is called twice.
     if (getGimmickGlobal() != 0) {
@@ -345,12 +345,12 @@ void cf::CfObjectEne::loadArtsSet() {
         arts->mName = getBdatStringColumnValue(bdat2, "name", slot).str;
         arts->mFlags = getBdatStringColumnValue(bdat2, "flag", slot).w;
         arts->mCast = (f32)getBdatStringColumnValue(bdat2, "cast", slot).b / 10.0f;
-        u8 e5 = getBdatStringColumnValue(bdat2, "recast", slot).b;
-        if (e5 == 0xFF) {
+        u8 recast = getBdatStringColumnValue(bdat2, "recast", slot).b;
+        if (recast == 0xFF) {
             arts->mRecast = 10000.0f;
         } else {
-            e5 = getBdatStringColumnValue(bdat2, "recast", slot).b;
-            arts->mRecast = (f32)e5;
+            recast = getBdatStringColumnValue(bdat2, "recast", slot).b;
+            arts->mRecast = (f32)recast;
         }
         arts->mTp = (s8)getBdatStringColumnValue(bdat2, "tp", slot).b;
         arts->mDex = (s8)getBdatStringColumnValue(bdat2, "dex", slot).b;
@@ -388,10 +388,10 @@ void cf::CfObjectEne::loadArtsSet() {
         arts->mSpProc = getBdatStringColumnValue(bdat2, "sp_proc", slot).b;
         arts->mSpVal1 = getBdatStringColumnValue(bdat2, "sp_val1", slot).s;
         arts->mSpVal2 = getBdatStringColumnValue(bdat2, "sp_val2", slot).s;
-        arts->mFlags |= 0x40000000;
+        arts->mFlags |= cf::CAttackParam::ARTS_FLAG_IS_ARTS;
         if (arts->mArtsType == 1)
-            arts->mFlags |= 0x80000000;
-        if (arts->mFlags & 0x8000)
+            arts->mFlags |= cf::CAttackParam::ARTS_FLAG_TALENT;
+        if (arts->mFlags & cf::CAttackParam::ARTS_FLAG_FATAL_VISION)
             arts->mCast *= 100.0f;
     }
 }
@@ -431,7 +431,7 @@ void cf::CfObjectEne::loadAttackSet() {
         atk->mHate = 0;
         atk->mKbType = 0;
         atk->mKbLevel = 0;
-        atk->mTargetType = 1;
+        atk->mTargetType = cf::CAttackParam::ARTS_TARGET_ENEMY;
         atk->mRangeType = cf::CAttackParam::ARTS_RANGE_TYPE_NORMAL;
         atk->mRange = getTableStats()->hitRangeFar
                          ? getTableStats()->hitRangeFar
@@ -468,15 +468,15 @@ BdatValue cf::CfObjectEne::getEneBdatByIndex(const char* col, u32 index) {
 void cf::CfObjectEne::applyDamageFloor() {
     CScn* scene;
     BdatHeader* bdat;
-    if ((mActorFlags & 0x100000) != 0) return;
+    if ((mActorFlags & cf::CActorParam::ACTOR_FLAG_DAMAGE_FLOOR_SAFE) != 0) return;
     if ((gmGameFlags & GAME_MASK_BUSY) != 0) return;
     if (mTarget[0] == NULL) return;
-    if ((mTarget[0]->mMoveFlags & 0x100) == 0) return;
+    if ((mTarget[0]->mMoveFlags & cf::CActParamAnimGame::MOVE_DAMAGE_FLOOR) == 0) return;
     if (isDead() != 0) return;
     if (cf::CBattleManager::getInstance()->mChain.isBattleType() != 0) return;
     if (cf::CBattleManager::getInstance()->mSuddenCommu.isStateActive() != 0) return;
-    cf::CBattleManager* bm3 = cf::CBattleManager::getInstance();
-    if (bm3->mChainState.mState != cf::CChainState::STATE_IDLE) return;
+    cf::CBattleManager* battle = cf::CBattleManager::getInstance();
+    if (battle->mChainState.mState != cf::CChainState::STATE_IDLE) return;
     s32 key = mTarget[0]->mDamageFloorAttr;
     int channel = gmMapId * 100 + gmAreaId;
     CBdat::getInstance();

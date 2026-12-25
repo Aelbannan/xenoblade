@@ -50,7 +50,6 @@ BdatHeader* CBdat::getFP(const char* pName) {
             s32 hi = hdr->count;
             while (lo < hi) {
                 s32 mid = (lo + hi) / 2;
-                // Written as an address with the sum in brackets, an index into the array changes the code.
                 entry = base + *(u32*)(base + (mid * 4 + 8));
                 table = reinterpret_cast<BdatHeader*>(entry);
                 s32 cmp = strcmp(entry + table->nameOff, pName);
@@ -245,35 +244,34 @@ u32 CBdat::getFlagValue(const BdatHeader* bdat, const char* col1, s32 row, const
 }
 
 // Read one BDAT column element of the given type from data,
-// widening to u32. Types 1-3 are u8/u16/u32, 4-6 s8/s16/s32, 7 a string offset
-// resolved against the BDAT base and 8 a raw word (VM_TYPE_FIXED in scripts).
+// widening to u32. A string becomes its address.
 u32 CBdat::decodeValue(const BdatHeader* bdat, const void* data, u32 elemType) {
     const BdatValue* cell = static_cast<const BdatValue*>(data);
     BdatValue val;
     val.w = 0;
     switch (elemType) {
-    case 1:
+    case BDAT_CELL_U8:
         val.b = cell->b;
         break;
-    case 2:
+    case BDAT_CELL_U16:
         val.h = cell->h;
         break;
-    case 3:
+    case BDAT_CELL_U32:
         val.w = cell->w;
         break;
-    case 4:
+    case BDAT_CELL_S8:
         val.b = cell->b;
         break;
-    case 5:
+    case BDAT_CELL_S16:
         val.s = cell->s;
         break;
-    case 6:
+    case BDAT_CELL_S32:
         val.w = cell->w;
         break;
-    case 7:
+    case BDAT_CELL_STRING:
         val.w = reinterpret_cast<uintptr_t>(bdat) + cell->w;
         break;
-    case 8:
+    case BDAT_CELL_FIXED:
         val.w = cell->w;
         break;
     }
@@ -294,17 +292,17 @@ u32 readBdatArrayCell(const BdatHeader* bdat, const BdatColEntry* col, s32 row, 
     data += colHdr->dataOff;
     int elemType = colHdr->elemType;
     switch (elemType) {
-    case 1:
-    case 4:
+    case BDAT_CELL_U8:
+    case BDAT_CELL_S8:
         data += index;
         break;
-    case 2:
-    case 5:
+    case BDAT_CELL_U16:
+    case BDAT_CELL_S16:
         data += index * 2;
         break;
-    case 3:
-    case 6:
-    case 7:
+    case BDAT_CELL_U32:
+    case BDAT_CELL_S32:
+    case BDAT_CELL_STRING:
         data += index * 4;
         break;
     default:

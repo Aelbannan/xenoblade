@@ -111,11 +111,11 @@ void CSysWinBuff::cbRenderBefore(CScn*) {
     mSysWin.drawLayout(&drawInfo);
 }
 
-CSysWinBuff* CSysWinBuff::create(CProcess* registerParent, CScn* scene, u16 arg) {
+CSysWinBuff* CSysWinBuff::create(CProcess* registerParent, CScn* scene, u16 buffId) {
     if (sInstance != nullptr)
         return 0;
     CSysWinBuff* obj = new (CWorkThreadSystem::getWorkMem())
-        CSysWinBuff(scene, arg);
+        CSysWinBuff(scene, buffId);
     sInstance = obj;
     obj->Regist(registerParent, false);
     return sInstance;

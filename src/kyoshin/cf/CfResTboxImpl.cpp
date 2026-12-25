@@ -57,8 +57,8 @@ void CfResTboxImpl::load() {
         }
     }
     mtl::MemManager::setMemInitFlag(true);
-    if (mObject->getLoadFlags(0x20000000)) {
-        mObject->mLoadFlags &= ~0x20000000;
+    if (mObject->getLoadFlags(cf::CfObject::LOAD_SHOW_WHEN_LOADED)) {
+        mObject->mLoadFlags &= ~cf::CfObject::LOAD_SHOW_WHEN_LOADED;
         mObject->setTransparency(1.0f);
         mObject->fadeIn(20.0f);
     }
@@ -92,10 +92,10 @@ bool cf::CtrlObjectParamArtsTable::isLearned(int row, int art) {
 
 void cf::CtrlObjectParamArtsTable::unlockLevel7(int row, int page, int art) {
     cf::CtrlObjectParamArtsState* p = &rows[row].arts[page * 8] + art;
-    p->mFlags |= 0x80;
+    p->mFlags |= cf::CtrlObjectParamArtsState::UNLOCK_LEVEL_7;
 }
 
 void cf::CtrlObjectParamArtsTable::unlockLevel10(int row, int page, int art) {
     cf::CtrlObjectParamArtsState* p = &rows[row].arts[page * 8] + art;
-    p->mFlags |= 0x40;
+    p->mFlags |= cf::CtrlObjectParamArtsState::UNLOCK_LEVEL_10;
 }

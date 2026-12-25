@@ -3,6 +3,99 @@
 #include <types.h>
 
 namespace cf {
+    // name-guess: what an object does, the values of CObjectState::mState: a number in the low six bits, the order of the
+    // AI in the next five, flags above. CActorState::setActorStatus sets them, testActorStatus tests them and the groups.
+    // Not named, as their meaning is not known: 2 (counts as talking, nothing sets it), 0xD to 0xF (action 4 in battle, out
+    // of battle and while down; 0x800 any of them), 0x11 (after CAST) and 0x1B.
+    enum ActorState {
+        ACTOR_STATE_TALK = 0x1,
+        ACTOR_STATE_IDLE = 0x3, // out of battle
+        ACTOR_STATE_JUMP = 0x4, // out of battle
+        ACTOR_STATE_LOST_TARGET = 0x5, // battle: nobody left to attack, ends it after a moment
+        ACTOR_STATE_BATTLE = 0x6, // ready for the next action
+        ACTOR_STATE_BATTLE_START = 0x7, // draws the weapon
+        ACTOR_STATE_BATTLE_END = 0x8, // puts it away
+        ACTOR_STATE_ATTACK = 0x9,
+        ACTOR_STATE_ARTS = 0xA,
+        ACTOR_STATE_TALENT_ARTS = 0xB,
+        ACTOR_STATE_CAST = 0x10, // charges an arts
+        ACTOR_STATE_FLINCH = 0x12, // was hit
+        ACTOR_STATE_GUARD = 0x13, // guarded a blow
+        ACTOR_STATE_REPELLED = 0x14, // its blow was guarded or did nothing
+        ACTOR_STATE_FAINT = 0x15,
+        ACTOR_STATE_FALL_DOWN = 0x16,
+        ACTOR_STATE_DOWN = 0x17, // lies on the ground
+        ACTOR_STATE_GET_UP = 0x18,
+        ACTOR_STATE_KNOCK_BACK = 0x19,
+        ACTOR_STATE_BLOWN_AWAY = 0x1A,
+        ACTOR_STATE_DEFEATED = 0x1C, // plays the action of its defeat
+        ACTOR_STATE_REVIVE = 0x1D, // gets up again
+        ACTOR_STATE_GONE = 0x1E, // the defeat is over
+        ACTOR_STATE_COMMAND = 0x1F, // action 0x1B: help for others, chain attack
+
+        // orders, given by the actions AI_ACTION_CIRCLE to AI_ACTION_FOLLOW_LEADER
+        ACTOR_STATE_ORDER_NONE = 0x40,
+        ACTOR_STATE_ORDER_CIRCLE = 0x80,
+        ACTOR_STATE_ORDER_BACK_OFF = 0xC0,
+        ACTOR_STATE_ORDER_APPROACH_0 = 0x100,
+        ACTOR_STATE_ORDER_APPROACH_5 = 0x140,
+        ACTOR_STATE_ORDER_APPROACH_10 = 0x180,
+        ACTOR_STATE_ORDER_PURSUE = 0x1C0,
+        ACTOR_STATE_ORDER_GO_BESIDE = 0x200,
+        ACTOR_STATE_ORDER_GO_BEHIND = 0x240,
+        ACTOR_STATE_ORDER_WARP_BEHIND = 0x280,
+        ACTOR_STATE_ORDER_STOP = 0x2C0,
+        ACTOR_STATE_ORDER_FOLLOW_LEADER = 0x300,
+
+        // groups, only for tests
+        ACTOR_STATE_ANY_ACTION = 0x801, // ATTACK, ARTS, TALENT_ARTS
+        ACTOR_STATE_OUT_OF_BATTLE = 0x802, // IDLE, JUMP, BATTLE_END, LOST_TARGET, 0xE
+        ACTOR_STATE_IN_BATTLE = 0x803,
+        ACTOR_STATE_ANY_TALK = 0x804, // TALK, 2
+        ACTOR_STATE_ANY_DOWN = 0x805, // FALL_DOWN, DOWN, 0xF
+        ACTOR_STATE_ANY_CAST = 0x806, // CAST, 0x11
+        ACTOR_STATE_ANY_ORDER = 0x807, // all but ORDER_NONE
+
+        // flags
+        ACTOR_STATE_TURNS = 0x1000, // turns to the one it will talk to (action 3)
+        ACTOR_STATE_MUTTERS = 0x2000, // an npc says its own line
+        ACTOR_STATE_HELD = 0x4000, // stands still in a vision or chain attack
+        ACTOR_STATE_FIGHTS = 0x100000, // enemies and party members
+        ACTOR_STATE_TARGET_DEFEATED = 0x400000, // by its own move
+        ACTOR_STATE_NO_TARGET = 0x800000, // the target is gone
+        ACTOR_STATE_DEFEAT_HANDLED = 0x2000000,
+        ACTOR_STATE_HP_GONE = 0x4000000, // the action of the defeat was started
+        ACTOR_STATE_NOT_ATTACKED_YET = 0x8000000,
+        ACTOR_STATE_NOT_HIT_YET = 0x10000000,
+        ACTOR_STATE_ITEM_GIVEN = 0x20000000, // what it drops was handed out
+        ACTOR_STATE_DEFEAT_COUNTED = 0x40000000,
+        ACTOR_STATE_START_EFFECTS_DONE = 0x80000000 // the effects for the start of a battle
+    };
+
+    // name-guess: the actions of an object, first argument of CfObjectMove::startAct, named by the ActorState that
+    // CfObjectImplMove::driveTransition sets for them. 4 (after a hit, states 0xD to 0xF) and the others are not named.
+    enum ActionKind {
+        ACTION_IDLE = 0x1, // or what fits the move state: stands in battle, lies on the ground
+        ACTION_ATTACK = 0x2, // auto attack, arts and talent arts, by CActorMove::mActionNo
+        ACTION_TURN = 0x3, // turns to the one it will talk to
+        ACTION_DEFEATED = 0x5,
+        ACTION_JUMP = 0x6,
+        ACTION_BATTLE_END = 0x7,
+        ACTION_FALL_DOWN = 0xB,
+        ACTION_FAINT = 0xC,
+        ACTION_CAST = 0x11,
+        ACTION_BATTLE_START = 0x12,
+        ACTION_COMMAND = 0x1B,
+        ACTION_KNOCK_BACK = 0x1D,
+        ACTION_BLOWN_AWAY = 0x1E,
+        ACTION_FLINCH = 0x2C,
+        ACTION_REPELLED = 0x2D,
+        ACTION_GUARD = 0x2E,
+        ACTION_REVIVE = 0x2F,
+        ACTION_GET_UP = 0x30,
+        ACTION_BREAK_OFF = 0x31 // as IDLE, but the action before it was not finished
+    };
+
     //min size: 0x10
     class CObjectState {
     public:
@@ -12,10 +105,10 @@ namespace cf {
         virtual int checkObjFlags(int mask) { return (mFlags & (u32)mask) != 0 ? 1 : 0; }  //0xC
         virtual void clearObjFlags(u32 mask) { mFlags &= ~mask; }  //0x10
         virtual void resetObjFlags() { mFlags = 0; }  //0x14
-        virtual void setObjState(int arg) {
-            if ((u32)arg < 0x3f)
+        virtual void setObjState(int state) {
+            if ((u32)state < 0x3f)
                 clearObjState(0x3f);
-            mState |= (u32)arg;
+            mState |= (u32)state;
         }  //0x18
         virtual void resetObjState() { mState = 0; }  //0x1C
         virtual void clearObjState(int mask) { mState &= ~mask; }  //0x20
@@ -57,7 +150,7 @@ namespace cf {
         virtual void savePrevObjState() { mPrevState = mState; } //0x38
 
         u32 mFlags; // 0x04
-        u32 mState; // 0x08 low six bits: number of the state, above them flags
+        u32 mState; // 0x08 ActorState
         u32 mPrevState; // 0x0C mState at the last savePrevObjState
     };
 }

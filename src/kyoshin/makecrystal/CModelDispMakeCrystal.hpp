@@ -281,8 +281,15 @@ struct CMCCrystalProb {
         }
     }
 
+    // What the colour of the fire raises. name-guess
+    enum Color {
+        COLOR_ONE = 0, // one crystal
+        COLOR_ALL = 1, // all of them
+        COLOR_GAUGE = 2
+    };
+
     CMCryColorRow mRates; // +0x0 chance of each colour, in percent
-    u8 mColor;    // +0x3 colour drawn last (0, 1 or 2)
+    u8 mColor;    // +0x3 a Color, drawn last
     u8 mStreak;   // +0x4 times in a row that colour was drawn
     u8 mActive;   // +0x5 set once the rates are loaded
 };

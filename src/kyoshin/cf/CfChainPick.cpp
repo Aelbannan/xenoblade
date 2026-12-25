@@ -30,17 +30,17 @@ int pickChainTarget(CfChainPickResult* result, cf::CfObjectActor* actor, int mod
     result->mVisionPick = 0;
     result->mTarget = NULL;
 
-    if (actor->hasActorStatus(0x802)) return 0;
-    if (actor->hasActorStatus(1)) return 0;
+    if (actor->hasActorStatus(cf::ACTOR_STATE_OUT_OF_BATTLE)) return 0;
+    if (actor->hasActorStatus(cf::ACTOR_STATE_TALK)) return 0;
     if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_TALK_EVENT)) return 0;
     bool remoteIdle = getGameFlag(FLAG_TUTORIAL_SUDDEN_COMMU) == 0;
     if (remoteIdle) return 0;
     if (CMenuZeal::getInstance() != 0) return 0;
     if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT)) return 0;
     if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VOICE_EVENT)) return 0;
-    if (actor->hasActorStatus(0x1f)) return 0;
-    if (actor->hasActorStatus(0x1000)) return 0;
-    if (actor->hasActorStatus(0x806)) return 0;
+    if (actor->hasActorStatus(cf::ACTOR_STATE_COMMAND)) return 0;
+    if (actor->hasActorStatus(cf::ACTOR_STATE_TURNS)) return 0;
+    if (actor->hasActorStatus(cf::ACTOR_STATE_ANY_CAST)) return 0;
     bool chainIdle = cf::CBattleManager::getInstance()->mChain.mHead.mState == 0;
     bool chainActive = !chainIdle;
     if (chainActive) return 0;
@@ -67,9 +67,9 @@ int pickChainTarget(CfChainPickResult* result, cf::CfObjectActor* actor, int mod
         actor->isStatusActive(0xf0) != 0 ||
         actor->isStatusActive(0xf1) != 0 ||
         actor->isStatusActive(cf::BATTLE_STATUS_PLAY_DEAD) != 0 ||
-        actor->hasActorStatus(0xa) ||
-        actor->hasActorStatus(0xb) ||
-        actor->hasActorStatus(0x1a) ||
+        actor->hasActorStatus(cf::ACTOR_STATE_ARTS) ||
+        actor->hasActorStatus(cf::ACTOR_STATE_TALENT_ARTS) ||
+        actor->hasActorStatus(cf::ACTOR_STATE_BLOWN_AWAY) ||
         actor->mTarget[0]->getCurrentActionId() == 0x31) {
         return 0;
     }
@@ -118,7 +118,7 @@ int pickChainTarget(CfChainPickResult* result, cf::CfObjectActor* actor, int mod
             if (cand->isDead() != 0 &&
                 cand->isActEnd() != 0 &&
                 cand->mTarget[0]->getCurrentActionId() == 5 &&
-                !cand->hasActorStatus(0x1d) &&
+                !cand->hasActorStatus(cf::ACTOR_STATE_REVIVE) &&
                 cf::CBattleManager::getInstance()->mPartyGauge.gaugeValue >= 100 &&
                 !(dists[k] > getChainThreshold()) &&
                 (filter == NULL || filter == cand)) {
@@ -152,7 +152,7 @@ int pickChainTarget(CfChainPickResult* result, cf::CfObjectActor* actor, int mod
             cand = cands[k];
             if (cand->isDead() == 0 &&
                 cand->isStatusActive(cf::BATTLE_STATUS_DOWN) != 0 &&
-                !cand->hasActorStatus(0x16) &&
+                !cand->hasActorStatus(cf::ACTOR_STATE_FALL_DOWN) &&
                 !(dists[k] > getChainThreshold()) &&
                 (filter == NULL || filter == cand)) {
                 result->mTarget = cand;
@@ -179,7 +179,7 @@ int pickChainTarget(CfChainPickResult* result, cf::CfObjectActor* actor, int mod
                 cand = cands[k];
                 if (cand->isDead() == 0 &&
                     !(dists[k] > getChainThreshold()) &&
-                    !cand->ring.testFlag(0x8) &&
+                    !cand->ring.testFlag(cf::CAIActionRing::RING_MARKED) &&
                     cf::CBattleManager::getInstance()->mChainState.canStart(cand) != 0) {
                     result->mTarget = cand;
                     result->mVisionPick = 1;
@@ -195,7 +195,7 @@ int pickChainTarget(CfChainPickResult* result, cf::CfObjectActor* actor, int mod
         for (int k = 0; k < count; k++) {
             cand = cands[k];
             if (cand->isDead() == 0 &&
-                !cand->hasActorStatus(0x1d) &&
+                !cand->hasActorStatus(cf::ACTOR_STATE_REVIVE) &&
                 cand->getTensionLevel() < 2 &&
                 !(dists[k] > getChainThreshold())) {
                 result->mTarget = cand;

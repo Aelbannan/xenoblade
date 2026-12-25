@@ -253,14 +253,14 @@ void CMenuBattleDamage::filterNotifyDamage(int actorId, int value, u32 flags) {
     if (flags == 0) {
         return;
     }
-    if (flags & 0x8) {
+    if (flags & LABEL_SKILL) {
         char* s = BdatGetPtrDirect(::cf::CfBdat::spBtlPssListFileData,
                                 "name", value);
         if (strcmp(s, "") == 0) {
             return;
         }
-    } else if ((flags & 1) != 0 || (flags & 2) != 0 ||
-               (flags & 0x20) != 0 || (flags & 4) != 0) {
+    } else if ((flags & LABEL_BUFF) != 0 || (flags & LABEL_DEBUFF) != 0 ||
+               (flags & LABEL_SPIKE) != 0 || (flags & LABEL_GEM) != 0) {
         const char* s = getTelopString(value);
         if (strcmp(s, "") == 0) {
             return;
@@ -508,15 +508,15 @@ void CMenuBattleDamage::spawnPopup(int actorId, int value, u32 flags) {
 
         // Pick the label text for the small layout by flag bits.
         const char* text = getTelopString(value);
-        if (flags & 0x4) {
+        if (flags & LABEL_GEM) {
             text = BdatGetPtrDirect(
                 ::cf::CfBdat::spBtlBuffListFileData,
                 "name", value);
-        } else if (flags & 0x8) {
+        } else if (flags & LABEL_SKILL) {
             text = BdatGetPtrDirect(
                 ::cf::CfBdat::spBtlPssListFileData,
                 "name", value);
-        } else if (flags & 0x10) {
+        } else if (flags & LABEL_MESSAGE) {
             switch (value) {
             case 1:
                 text = getErrMesText12();
@@ -536,7 +536,7 @@ void CMenuBattleDamage::spawnPopup(int actorId, int value, u32 flags) {
         e.mBuffLayout->GetRootPane()->FindPaneByName("nul_b",
                                                   true)
             ->SetVisible(false);
-        if (flags & 0x22) {
+        if (flags & (LABEL_DEBUFF | LABEL_SPIKE)) {
             e.mBuffLayout->GetRootPane()
                 ->FindPaneByName("nul_b", true)
                 ->SetVisible(true);
@@ -552,16 +552,16 @@ void CMenuBattleDamage::spawnPopup(int actorId, int value, u32 flags) {
         // flag bits), then set the fixed label string if one was found.
         TPLPalette* res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(
             nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf71_btl16_bufmk02.tpl", 0));
-        if (flags & 0x4) {
+        if (flags & LABEL_GEM) {
             res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(
                 nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf71_btl16_bufmk01.tpl", 0));
-        } else if (flags & 0x8) {
+        } else if (flags & LABEL_SKILL) {
             res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(
                 nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf71_btl16_bufmk00.tpl", 0));
-        } else if (flags & 0x10) {
+        } else if (flags & LABEL_MESSAGE) {
             res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(
                 nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0));
-        } else if (flags & 0x20) {
+        } else if (flags & LABEL_SPIKE) {
             res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(
                 nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0));
         }

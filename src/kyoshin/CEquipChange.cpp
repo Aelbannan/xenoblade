@@ -33,7 +33,7 @@ nw4r::lyt::ArcResourceAccessor* sEquipChangeAccessor;
 
 CEquipChange::CEquipChange()
     : mArcFile(0), mIconFile(0), mArcResAcc(0), mIconArcResAcc(0), mpLayout(0), mAnimIn(0), mAnimInfoIn(0),
-      mAnimBoxIn(0), mLoaded(0), mState(EQUIP_CHANGE_STATE_IDLE), mReady(0), mIdle(1), mCursor(0), mPartyIndex(0),
+      mAnimBoxIn(0), mLoaded(0), mState(EQUIP_CHANGE_STATE_IDLE), mReady(0), mIdle(1), mCursor(CURSOR_WEAPON), mPartyIndex(0),
       mItemBoxInfo(0, 0) {
     mItemBoxInfo = CItemBoxInfo(4, 0);
     mEquipItemBox = CEquipItemBox();
@@ -192,13 +192,13 @@ void CEquipChange::CursorPrev() {
     u8 v = (u8)(mCursor - 1);
     mCursor = (s8)v;
     if ((s8)v < 0)
-        mCursor = 13;
+        mCursor = CURSOR_LEGG_GEM;
     u8 idx = (u8)MapCursorToSlot();
     if (idx != 0 && mSlotMarks[-1 + idx] == 0) {
         mCursor = (s8)(mCursor - 1);
         while (true) {
             if (mCursor < 0)
-                mCursor = 13;
+                mCursor = CURSOR_LEGG_GEM;
             idx = (u8)MapCursorToSlot();
             if (idx == 0)
                 break;
@@ -211,10 +211,10 @@ void CEquipChange::CursorPrev() {
     u8 partyIndex = mPartyIndex;
     u32 cur38 = (u32)MapCursorToCat();
     u32 cur3a = (u32)MapCursorToSlot();
-    CItemData* a8 = ResolveEquipItem();
+    CItemData* item = ResolveEquipItem();
     u16 packed = (u16)(((cur38 & 0xF) << 4) | (cur3a & 0xF));
     packed = (u16)(packed | ((u32)partyIndex << 8));
-    mItemBoxInfo.SetItem(packed, a8, 1);
+    mItemBoxInfo.SetItem(packed, item, 1);
     int category = MapCursorToCat();
     mItemBoxInfo.HidePanes((u8)category);
     playUISound(1);
@@ -229,14 +229,14 @@ void CEquipChange::CursorNext() {
     }
     u8 v = (u8)(mCursor + 1);
     mCursor = (s8)v;
-    if ((s8)v > 0xd)
-        mCursor = 0;
+    if ((s8)v > CURSOR_LEGG_GEM)
+        mCursor = CURSOR_WEAPON;
     u8 idx = (u8)MapCursorToSlot();
     if (idx != 0 && mSlotMarks[-1 + idx] == 0) {
         mCursor = (s8)(mCursor + 1);
         while (true) {
-            if (mCursor > 0xd)
-                mCursor = 0;
+            if (mCursor > CURSOR_LEGG_GEM)
+                mCursor = CURSOR_WEAPON;
             idx = (u8)MapCursorToSlot();
             if (idx == 0)
                 break;
@@ -249,10 +249,10 @@ void CEquipChange::CursorNext() {
     u8 partyIndex = mPartyIndex;
     u32 cur38 = (u32)MapCursorToCat();
     u32 cur3a = (u32)MapCursorToSlot();
-    CItemData* a8 = ResolveEquipItem();
+    CItemData* item = ResolveEquipItem();
     u16 packed = (u16)(((cur38 & 0xF) << 4) | (cur3a & 0xF));
     packed = (u16)(packed | ((u32)partyIndex << 8));
-    mItemBoxInfo.SetItem(packed, a8, 1);
+    mItemBoxInfo.SetItem(packed, item, 1);
     int category = MapCursorToCat();
     mItemBoxInfo.HidePanes((u8)category);
     playUISound(1);
@@ -267,29 +267,29 @@ void CEquipChange::CursorUp() {
     }
     getPartyCount();
     switch (mCursor) {
-    case 0: mCursor = 12; break;
-    case 1: mCursor = 0; break;
-    case 2: mCursor = 0; break;
-    case 3: mCursor = 0; break;
-    case 4: mCursor = 0; break;
-    case 5: mCursor = 4; break;
-    case 6: mCursor = 4; break;
-    case 7: mCursor = 6; break;
-    case 8: mCursor = 6; break;
-    case 9: mCursor = 8; break;
-    case 10: mCursor = 8; break;
-    case 11: mCursor = 10; break;
-    case 12: mCursor = 10; break;
-    case 13: mCursor = 12; break;
+    case CURSOR_WEAPON: mCursor = CURSOR_LEGG; break;
+    case CURSOR_WEAPON_GEM_1: mCursor = CURSOR_WEAPON; break;
+    case CURSOR_WEAPON_GEM_2: mCursor = CURSOR_WEAPON; break;
+    case CURSOR_WEAPON_GEM_3: mCursor = CURSOR_WEAPON; break;
+    case CURSOR_HEAD: mCursor = CURSOR_WEAPON; break;
+    case CURSOR_HEAD_GEM: mCursor = CURSOR_HEAD; break;
+    case CURSOR_BODY: mCursor = CURSOR_HEAD; break;
+    case CURSOR_BODY_GEM: mCursor = CURSOR_BODY; break;
+    case CURSOR_ARM: mCursor = CURSOR_BODY; break;
+    case CURSOR_ARM_GEM: mCursor = CURSOR_ARM; break;
+    case CURSOR_WAIST: mCursor = CURSOR_ARM; break;
+    case CURSOR_WAIST_GEM: mCursor = CURSOR_WAIST; break;
+    case CURSOR_LEGG: mCursor = CURSOR_WAIST; break;
+    case CURSOR_LEGG_GEM: mCursor = CURSOR_LEGG; break;
     }
     RefreshCursorPos();
     u8 partyIndex = mPartyIndex;
     u32 cur38 = (u32)MapCursorToCat();
     u32 cur3a = (u32)MapCursorToSlot();
-    CItemData* a8 = ResolveEquipItem();
+    CItemData* item = ResolveEquipItem();
     u16 packed = (u16)(((cur38 & 0xF) << 4) | (cur3a & 0xF));
     packed = (u16)(packed | ((u32)partyIndex << 8));
-    mItemBoxInfo.SetItem(packed, a8, 1);
+    mItemBoxInfo.SetItem(packed, item, 1);
     int category = MapCursorToCat();
     mItemBoxInfo.HidePanes((u8)category);
     playUISound(1);
@@ -303,29 +303,29 @@ void CEquipChange::CursorRight() {
     }
     getPartyCount();
     switch (mCursor) {
-    case 0: mCursor = 4; break;
-    case 1: mCursor = 4; break;
-    case 2: mCursor = 4; break;
-    case 3: mCursor = 4; break;
-    case 4: mCursor = 6; break;
-    case 5: mCursor = 6; break;
-    case 6: mCursor = 8; break;
-    case 7: mCursor = 8; break;
-    case 8: mCursor = 10; break;
-    case 9: mCursor = 10; break;
-    case 10: mCursor = 12; break;
-    case 11: mCursor = 12; break;
-    case 12: mCursor = 0; break;
-    case 13: mCursor = 0; break;
+    case CURSOR_WEAPON: mCursor = CURSOR_HEAD; break;
+    case CURSOR_WEAPON_GEM_1: mCursor = CURSOR_HEAD; break;
+    case CURSOR_WEAPON_GEM_2: mCursor = CURSOR_HEAD; break;
+    case CURSOR_WEAPON_GEM_3: mCursor = CURSOR_HEAD; break;
+    case CURSOR_HEAD: mCursor = CURSOR_BODY; break;
+    case CURSOR_HEAD_GEM: mCursor = CURSOR_BODY; break;
+    case CURSOR_BODY: mCursor = CURSOR_ARM; break;
+    case CURSOR_BODY_GEM: mCursor = CURSOR_ARM; break;
+    case CURSOR_ARM: mCursor = CURSOR_WAIST; break;
+    case CURSOR_ARM_GEM: mCursor = CURSOR_WAIST; break;
+    case CURSOR_WAIST: mCursor = CURSOR_LEGG; break;
+    case CURSOR_WAIST_GEM: mCursor = CURSOR_LEGG; break;
+    case CURSOR_LEGG: mCursor = CURSOR_WEAPON; break;
+    case CURSOR_LEGG_GEM: mCursor = CURSOR_WEAPON; break;
     }
     RefreshCursorPos();
     u8 partyIndex = mPartyIndex;
     u32 cur38 = (u32)MapCursorToCat();
     u32 cur3a = (u32)MapCursorToSlot();
-    CItemData* a8 = ResolveEquipItem();
+    CItemData* item = ResolveEquipItem();
     u16 packed = (u16)(((cur38 & 0xF) << 4) | (cur3a & 0xF));
     packed = (u16)(packed | ((u32)partyIndex << 8));
-    mItemBoxInfo.SetItem(packed, a8, 1);
+    mItemBoxInfo.SetItem(packed, item, 1);
     int category = MapCursorToCat();
     mItemBoxInfo.HidePanes((u8)category);
     playUISound(1);
@@ -370,10 +370,10 @@ void CEquipChange::ConfirmSelect() {
         u8 cat = mPartyIndex;
         int cur38 = MapCursorToCat();
         int cur3a = MapCursorToSlot();
-        CItemData* a8 = ResolveEquipItem();
+        CItemData* item = ResolveEquipItem();
         u16 packed = (u16)(((cur38 & 0xF) << 4) | (cur3a & 0xF));
         packed = (u16)(packed | ((u32)cat << 8));
-        mEquipItemBox.eibApplySelect(packed, a8);
+        mEquipItemBox.eibApplySelect(packed, item);
         RefreshCategory(mPartyIndex);
         return;
     }
@@ -428,10 +428,10 @@ void CEquipChange::RefreshCategory(u8 cat) {
                     else
                         mCursor = slotNum;
                 } else {
-                    mCursor = 0;
+                    mCursor = CURSOR_WEAPON;
                 }
             } else {
-                mCursor = 0;
+                mCursor = CURSOR_WEAPON;
             }
         } else {
             idx = (u8)cur3a - 4;
@@ -440,7 +440,7 @@ void CEquipChange::RefreshCategory(u8 cat) {
             ids[2] = obj->equip.items[2];
             ids[3] = obj->equip.items[3];
             ids[4] = obj->equip.items[4];
-            u8 kinds[5] = { 4, 5, 6, 7, 8 };
+            u8 kinds[5] = { ITEM_KIND_HEAD, ITEM_KIND_BODY, ITEM_KIND_ARM, ITEM_KIND_WAIST, ITEM_KIND_LEGG };
             s16 id = ids[idx];
             if (id != -1) {
                 CItemData* item = CItemBlock::getKindItem(kinds[idx], id);
@@ -450,7 +450,7 @@ void CEquipChange::RefreshCategory(u8 cat) {
                 }
             }
             if (flag == 0)
-                mCursor = (s8)(idx * 2 + 4);
+                mCursor = (s8)(idx * 2 + CURSOR_HEAD);
         }
         if (flag == 0) {
             RebuildCursorList();
@@ -468,35 +468,35 @@ void CEquipChange::RefreshCategory(u8 cat) {
         mEquipItemBox.eibOpenPages(packed, 0, 1);
 }
 
-// mCursor (s8) maps 0/4/6/8/10/12 -> 2/4/5/6/7/8, anything else -> 3.
+// The ItemKind of the place under the cursor; every gem slot is ITEM_KIND_GEM.
 int CEquipChange::MapCursorToCat() {
-    if (mCursor == 0)
-        return 2;
-    if (mCursor == 4)
-        return 4;
-    if (mCursor == 6)
-        return 5;
-    if (mCursor == 8)
-        return 6;
-    if (mCursor == 10)
-        return 7;
-    if (mCursor == 12)
-        return 8;
-    return 3;
+    if (mCursor == CURSOR_WEAPON)
+        return ITEM_KIND_WEAPON;
+    if (mCursor == CURSOR_HEAD)
+        return ITEM_KIND_HEAD;
+    if (mCursor == CURSOR_BODY)
+        return ITEM_KIND_BODY;
+    if (mCursor == CURSOR_ARM)
+        return ITEM_KIND_ARM;
+    if (mCursor == CURSOR_WAIST)
+        return ITEM_KIND_WAIST;
+    if (mCursor == CURSOR_LEGG)
+        return ITEM_KIND_LEGG;
+    return ITEM_KIND_GEM;
 }
 
-// Crystal slot under the cursor: 1 to 3 of the weapon, 4 to 8 of the pieces of armour. 0 on a piece of equipment.
+// The GemSlot under the cursor, GEM_SLOT_NONE on a piece of equipment.
 int CEquipChange::MapCursorToSlot() {
     switch (mCursor) {
-    case 1: return 1;
-    case 2: return 2;
-    case 3: return 3;
-    case 5: return 4;
-    case 7: return 5;
-    case 9: return 6;
-    case 11: return 7;
-    case 13: return 8;
-    default: return 0;
+    case CURSOR_WEAPON_GEM_1: return GEM_SLOT_WEAPON_1;
+    case CURSOR_WEAPON_GEM_2: return GEM_SLOT_WEAPON_2;
+    case CURSOR_WEAPON_GEM_3: return GEM_SLOT_WEAPON_3;
+    case CURSOR_HEAD_GEM: return GEM_SLOT_HEAD;
+    case CURSOR_BODY_GEM: return GEM_SLOT_BODY;
+    case CURSOR_ARM_GEM: return GEM_SLOT_ARM;
+    case CURSOR_WAIST_GEM: return GEM_SLOT_WAIST;
+    case CURSOR_LEGG_GEM: return GEM_SLOT_LEGG;
+    default: return GEM_SLOT_NONE;
     }
 }
 
@@ -504,10 +504,11 @@ int CEquipChange::MapCursorToSlot() {
 int CEquipChange::RunMainFlow() {
     cf::CtrlObjectParamEntry* obj = cf::CtrlObjectParamWork::getCharEntry(getPartyPcId(mPartyIndex));
     if (obj->mParam.mNamed == 1) {
-        if (mCursor == 0 || mCursor == 4 || mCursor == 6 || mCursor == 8 || mCursor == 10 || mCursor == 12)
+        if (mCursor == CURSOR_WEAPON || mCursor == CURSOR_HEAD || mCursor == CURSOR_BODY ||
+            mCursor == CURSOR_ARM || mCursor == CURSOR_WAIST || mCursor == CURSOR_LEGG)
             return 0;
     }
-    if (mEquipItemBox.getEIBOpenFlag() == 0 && mCursor == 0)
+    if (mEquipItemBox.getEIBOpenFlag() == 0 && mCursor == CURSOR_WEAPON)
         return 0;
     int cat = MapCursorToCat();
     if (mEquipItemBox.getEIBOpenFlag() != 0) {
@@ -636,18 +637,19 @@ int CEquipChange::RunMainFlow() {
         return 2;
     }
     switch (cursor) {
-    case 1: case 2: case 3: cat = ITEM_KIND_WEAPON; break;
-    case 4: cat = ITEM_KIND_HEAD; break;
-    case 5: cat = ITEM_KIND_BODY; break;
-    case 6: cat = ITEM_KIND_ARM; break;
-    case 7: cat = ITEM_KIND_WAIST; break;
-    case 8: cat = ITEM_KIND_LEGG; break;
+    case GEM_SLOT_WEAPON_1: case GEM_SLOT_WEAPON_2: case GEM_SLOT_WEAPON_3:
+        cat = ITEM_KIND_WEAPON; break;
+    case GEM_SLOT_HEAD: cat = ITEM_KIND_HEAD; break;
+    case GEM_SLOT_BODY: cat = ITEM_KIND_BODY; break;
+    case GEM_SLOT_ARM: cat = ITEM_KIND_ARM; break;
+    case GEM_SLOT_WAIST: cat = ITEM_KIND_WAIST; break;
+    case GEM_SLOT_LEGG: cat = ITEM_KIND_LEGG; break;
     }
     int gem;
-    if ((u8)v == 2)
+    if ((u8)v == GEM_SLOT_WEAPON_2)
         gem = 1;
     else
-        gem = (u8)v == 3 ? 2 : 0;
+        gem = (u8)v == GEM_SLOT_WEAPON_3 ? 2 : 0;
     s16 id = -1;
     switch ((u8)cat) {
     case ITEM_KIND_WEAPON: id = obj->equip.items[5]; break;
@@ -722,9 +724,9 @@ int CEquipChange::GetMenuId() {
 }
 
 // Item number of the equipment under the cursor, in the page or in the item box.
-int CEquipChange::GetEquippedResId(u32 param) {
+int CEquipChange::GetEquippedResId(u32 ignoreCategory) {
     if (mEquipItemBox.getEIBOpenFlag() != 0) {
-        if (param == 0 && mEquipItemBox.isEIBCatMatch() == 0)
+        if (ignoreCategory == 0 && mEquipItemBox.isEIBCatMatch() == 0)
             return 0;
         cf::CtrlObjectParamEntry* obj = cf::CtrlObjectParamWork::getCharEntry(getPartyPcId(mPartyIndex));
         int selCat = (u8)mEquipItemBox.getEIBSelCat();
@@ -745,12 +747,14 @@ int CEquipChange::GetEquippedResId(u32 param) {
         cf::CtrlObjectParamEntry* obj = cf::CtrlObjectParamWork::getCharEntry(getPartyPcId(mPartyIndex));
         CItemData* item;
         switch (mCursor) {
-        case 0: item = CItemBlock::getKindItem(ITEM_KIND_WEAPON, obj->equip.items[5]); break;
-        case 4: item = CItemBlock::getKindItem(ITEM_KIND_HEAD, obj->equip.items[0]); break;
-        case 6: item = CItemBlock::getKindItem(ITEM_KIND_BODY, obj->equip.items[1]); break;
-        case 8: item = CItemBlock::getKindItem(ITEM_KIND_ARM, obj->equip.items[2]); break;
-        case 10: item = CItemBlock::getKindItem(ITEM_KIND_WAIST, obj->equip.items[3]); break;
-        case 11: item = CItemBlock::getKindItem(ITEM_KIND_LEGG, obj->equip.items[4]); break;
+        case CURSOR_WEAPON: item = CItemBlock::getKindItem(ITEM_KIND_WEAPON, obj->equip.items[5]); break;
+        case CURSOR_HEAD: item = CItemBlock::getKindItem(ITEM_KIND_HEAD, obj->equip.items[0]); break;
+        case CURSOR_BODY: item = CItemBlock::getKindItem(ITEM_KIND_BODY, obj->equip.items[1]); break;
+        case CURSOR_ARM: item = CItemBlock::getKindItem(ITEM_KIND_ARM, obj->equip.items[2]); break;
+        case CURSOR_WAIST: item = CItemBlock::getKindItem(ITEM_KIND_WAIST, obj->equip.items[3]); break;
+        case CURSOR_WAIST_GEM: // not CURSOR_LEGG, the place of the legs
+            item = CItemBlock::getKindItem(ITEM_KIND_LEGG, obj->equip.items[4]);
+            break;
         default: return 0;
         }
         if (item != NULL && item->mBits != 0)
@@ -814,10 +818,10 @@ void CEquipChange::TickBoxOpenAnim() {
     int cur38 = MapCursorToCat();
     int cur3a = MapCursorToSlot();
     mEquipItemBox.setEIBBoxInfo(&mItemBoxInfo);
-    CItemData* a8 = ResolveEquipItem();
+    CItemData* item = ResolveEquipItem();
     u16 packed = (u16)(((cur38 & 0xF) << 4) | (cur3a & 0xF));
     packed = (u16)(packed | ((u32)partyIndex << 8));
-    mEquipItemBox.eibOpenPages(packed, a8, 0);
+    mEquipItemBox.eibOpenPages(packed, item, 0);
     mEquipItemBox.openEIBBox();
     mState = EQUIP_CHANGE_STATE_ITEM_BOX;
 }
@@ -859,7 +863,7 @@ void CEquipChange::MaybeRebuild() {
     RebuildCursorList();
     mReady = 1;
     mLoaded = 1;
-    mCursor = 0;
+    mCursor = CURSOR_WEAPON;
 }
 
 // Puts the cursor on the pane of the current place.
@@ -882,8 +886,8 @@ void CEquipChange::RefreshCursorPos() {
     scale = pane->GetScale();
     pos.x *= scale.x;
 
-    if (mCursor == 0 || mCursor == 4 || mCursor == 6 ||
-        mCursor == 8 || mCursor == 10 || mCursor == 12) {
+    if (mCursor == CURSOR_WEAPON || mCursor == CURSOR_HEAD || mCursor == CURSOR_BODY ||
+        mCursor == CURSOR_ARM || mCursor == CURSOR_WAIST || mCursor == CURSOR_LEGG) {
         mCur14.setRootPaneTranslate(&pos);
         mCur14.SetVisible(1);
         mCur15.SetVisible(0);
@@ -1152,17 +1156,18 @@ CItemData* CEquipChange::ResolveEquipItem() {
     if (mark == 1)
         return NULL;
     switch (cursor) {
-    case 1: case 2: case 3: cat = ITEM_KIND_WEAPON; break;
-    case 4: cat = ITEM_KIND_HEAD; break;
-    case 5: cat = ITEM_KIND_BODY; break;
-    case 6: cat = ITEM_KIND_ARM; break;
-    case 7: cat = ITEM_KIND_WAIST; break;
-    case 8: cat = ITEM_KIND_LEGG; break;
+    case GEM_SLOT_WEAPON_1: case GEM_SLOT_WEAPON_2: case GEM_SLOT_WEAPON_3:
+        cat = ITEM_KIND_WEAPON; break;
+    case GEM_SLOT_HEAD: cat = ITEM_KIND_HEAD; break;
+    case GEM_SLOT_BODY: cat = ITEM_KIND_BODY; break;
+    case GEM_SLOT_ARM: cat = ITEM_KIND_ARM; break;
+    case GEM_SLOT_WAIST: cat = ITEM_KIND_WAIST; break;
+    case GEM_SLOT_LEGG: cat = ITEM_KIND_LEGG; break;
     }
-    if ((u8)slot == 2)
+    if ((u8)slot == GEM_SLOT_WEAPON_2)
         gem = 1;
     else
-        gem = (u8)slot == 3 ? 2 : 0;
+        gem = (u8)slot == GEM_SLOT_WEAPON_3 ? 2 : 0;
     s16 id = -1;
     switch ((u8)cat) {
     case ITEM_KIND_WEAPON: id = obj->equip.items[5]; break;

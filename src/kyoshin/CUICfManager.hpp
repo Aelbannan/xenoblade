@@ -84,7 +84,7 @@ struct CUICfRequestList {
     int addPTChangeNotice();
     int addTutorial(u8 id);
     int addItems(CItemFour* items);
-    int addItemIds(u16 id1, u16 id2, u16 id3, u16 id4, u16 id5);
+    int addItemIds(u16 itemId1, u16 itemId2, u16 itemId3, u16 itemId4, u16 itemId5);
     int addQuest(u16 id, u32 state);
     int addMessage(const char* text);
     int addMessage(const char* text, const char* text2);
@@ -180,8 +180,8 @@ public:
     static CMenuSkipTimer* queueSkipTimerMenu();
     static CMenuItem* queueItemMenu();
     static CMenuItem* queueItemMenu(u32 category, CScn* scene, u32 loadBdatFiles);
-    static CMenuZeal* queueZealMenu(u32 param, f32 value);
-    static CMenuShopBuy* queueShopBuyMenu(u32 param);
+    static CMenuZeal* queueZealMenu(u32 kind, f32 speed);
+    static CMenuShopBuy* queueShopBuyMenu(u32 pageId);
     static CMenuShopSell* queueShopSellMenu();
     static CMenuPTState* queuePTStateMenu();
     static CMenuMakeCrystal* queueMakeCrystalMenu();
@@ -190,14 +190,14 @@ public:
     static CMenuMapSelectSC* queueMapSelectSCMenu();
     static CMenuPause* queuePauseMenu();
     static CMenuCollepedia* queueCollepediaMenu();
-    static CMenuKizunagram* queueKizunagramMenu(u32 arg);
+    static CMenuKizunagram* queueKizunagramMenu(u32 showAll);
     static CMenuPassiveSkill* queuePassiveSkillMenu();
     static CMenuPlayAward* queuePlayAwardMenu();
     static CMenuKizunaTalkList* queueKizunaTalkListMenu();
     static CMenuSave* queueSaveMenu(bool cantCancel, bool setsPresentation);
     static CMenuSave* openSaveMenu();
     static CMenuTutorial* queueTutorialMenu(u32 id, CScn* scene, u32 keepSlot);
-    static CMenuOption* queueOptionMenu(u32 arg);
+    static CMenuOption* queueOptionMenu(u32 kind);
     static CMenuTutorialList* queueTutorialListMenu(u32 page);
     static CMenuGameClear* queueGameClearMenu();
     static CMenuGCItem* queueGCItemMenu(u32 category);

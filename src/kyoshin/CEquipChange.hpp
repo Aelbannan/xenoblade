@@ -62,7 +62,7 @@ public:
     void TryCloseEIBRow();
     int GetLockedState();
     int GetMenuId();
-    int GetEquippedResId(u32 param);
+    int GetEquippedResId(u32 ignoreCategory);
     u32 IsEquipKept();
     void TickOpenAnim();
     void TickInfoOpenAnim();
@@ -94,7 +94,25 @@ public:
     CCur14 mCur14;                            // 0x50
     CCur15 mCur15;                            // 0x68
     CSubCur mSubCur;                          // 0x80
-    s8 mCursor;                                         // 0x98 place in the panel: 0..3 weapon and its slots, then armour piece and slot in turn
+    // The places of the panel: the equipment and the gem slots of each. name-guess
+    enum CursorPlace {
+        CURSOR_WEAPON = 0,
+        CURSOR_WEAPON_GEM_1 = 1,
+        CURSOR_WEAPON_GEM_2 = 2,
+        CURSOR_WEAPON_GEM_3 = 3,
+        CURSOR_HEAD = 4,
+        CURSOR_HEAD_GEM = 5,
+        CURSOR_BODY = 6,
+        CURSOR_BODY_GEM = 7,
+        CURSOR_ARM = 8,
+        CURSOR_ARM_GEM = 9,
+        CURSOR_WAIST = 10,
+        CURSOR_WAIST_GEM = 11,
+        CURSOR_LEGG = 12,
+        CURSOR_LEGG_GEM = 13
+    };
+
+    s8 mCursor;                                         // 0x98 a CursorPlace
     u8 mPartyIndex;                                     // 0x99
     u8 mSlotMarks[8];                         // 0x9A
     CItemBoxInfo mItemBoxInfo;                // 0xA4

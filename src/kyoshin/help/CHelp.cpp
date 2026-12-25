@@ -22,7 +22,7 @@ u32 CHelp::isTutorialOpen() {
 }
 
 void CHelp::showTips() {
-    CUIWindowManager::createMenuUpdate(3, mTutorialId, 0, 0);
+    CUIWindowManager::createMenuUpdate(CUIWindowManager::NOTICE_TUTORIAL, mTutorialId, 0, 0);
     setGameFlag(mSeenFlag, 1);
 }
 

@@ -40,6 +40,7 @@ namespace cf {
             KIND_EVENT = 0x10000,         // made during an event
             KIND_MAP_EFFECT = 0x100000,   // effect from the file of the map
             KIND_COMMON_EFFECT = 0x400000, // effect from the file for all maps
+            KIND_CHARA_EFFECT = 0x800000, // effect from the file of a character
             KIND_BIT_25 = 0x2000000,      // meaning not known: set with CfPopPoint::POP_FLAG_4, never read
             KIND_PARTY_LEADER = 0x4000000, // enemy that leads its party, see CfPartyInfo::updateLeader
             KIND_AIRBORNE = 0x8000000,    // no gravity, does not stand on the ground
@@ -59,29 +60,48 @@ namespace cf {
             OBJ_APPEAR = 0x2000,              // setAppearAlpha rises to 1
             OBJ_DISAPPEAR = 0x4000,           // setAppearAlpha falls to 0
             OBJ_DYNAMICS_RESET_OFF = 0x8000,  // setDyRstOff
+            OBJ_AREA_PUSHES = 0x10000,        // name-guess, CfObjectColl: gives the position it pushes an object to
             OBJ_SHADOW = 0x20000,             // dispShadow
+            OBJ_AREA_OFF = 0x40000,           // name-guess, CfObjectColl: nothing is inside
+            OBJ_AREA_ENTERED = 0x80000,       // name-guess, CfObjectColl: the player is inside this landmark
             OBJ_VISIBLE = 0x100000,           // dispOn, dispOff
             OBJ_WEAPON_VISIBLE = 0x200000,    // dispWeapon
             OBJ_DRAW_ENABLED = 0x400000,      // setDrawEnabled
+            OBJ_CAMERA_CLOSE = 0x800000,      // name-guess: mCameraAlpha goes to 0.7 instead of 1
             OBJ_GRAVITY_OFF = 0x1000000,      // setGravity
             OBJ_POS_LOCKED = 0x2000000,       // setPosLocked
             OBJ_LOAD_FIRST = 0x4000000,       // name-guess: its files are read before others
             OBJ_FADE_IN_LOCKED = 0x10000000,  // fadeIn does nothing
-            OBJ_IN_SCRIPT = 0x40000000        // name-guess: a script object holds it; survives release
+            OBJ_DISTANCE_TO_BODY = 0x20000000, // name-guess: distances are measured to its body, not its position
+            OBJ_IN_SCRIPT = 0x40000000,       // name-guess: a script object holds it; survives release
+            OBJ_NO_GRAVITY_ONCE = 0x80000000  // name-guess: no gravity in the next frame
         };
 
         // Bits of mLoadFlags: a request, then the parts that are asked for.
         enum LoadFlag {
             LOAD_REQUEST = 0x1,
             LOAD_UNLOAD = 0x2,
+            LOAD_RELEASED = 0x4,        // name-guess: the files were given back for others, see CfResPcImpl
             LOAD_MOTION = 0x10,
             LOAD_MODEL = 0x20,
+            LOAD_MODEL_2 = 0x40,        // the other parts of a character
+            LOAD_MODEL_3 = 0x80,
+            LOAD_MODEL_4 = 0x100,
+            LOAD_MODEL_5 = 0x200,
             LOAD_WEAPON0 = 0x1000,
             LOAD_WEAPON1 = 0x2000,
+            LOAD_MAP_PARTS = 0x8000,    // name-guess, CfObjectMap: mMpf is set up
             LOAD_BATTLE_MOTION = 0x10000,
             LOAD_WEAPON_MOTION = 0x20000,
             LOAD_EFFECT = 0x40000,
-            LOAD_SOUND = 0x200000
+            LOAD_PC_NPC_WEAPON0 = 0x80000, // setPcNpcWeapon
+            LOAD_PC_NPC_WEAPON1 = 0x100000, // setPcNpcWeapon2
+            LOAD_SOUND = 0x200000,
+            // name-guess: these are no parts
+            LOAD_MADE_ROOM = 0x4000000, // unloaded once for a named enemy
+            LOAD_DEFEATED = 0x8000000,  // an enemy taken out without a defeat of its own, counts as dead
+            LOAD_HIDE_CULLED = 0x10000000, // CfMapObjList: hidden while it is culled
+            LOAD_SHOW_WHEN_LOADED = 0x20000000 // a treasure box that fades in when it is ready
         };
 
         int isPcKind();  // mKindFlags bit 1 (out of line in CfCam.cpp)
@@ -101,7 +121,7 @@ namespace cf {
         u32 isHumanNpc() { return (mKindFlags >> 31) & 1; }
         int isNpcKind() { return (mKindFlags >> 3) & 1; }
         int testLoadFlags(u32 mask) { return (mLoadFlags & mask) != 0; }
-        u32 testLoadBit27() { return testLoadFlags(0x08000000); }
+        u32 testLoadBit27() { return testLoadFlags(LOAD_DEFEATED); }
         int isRemoveRequested() { return (mObjectFlags >> 6) & 1; }
         int testObjectFlags(u32 mask) { return (mObjectFlags & mask) != 0; }
         void requestLoad() {

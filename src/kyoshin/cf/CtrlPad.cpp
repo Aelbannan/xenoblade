@@ -35,9 +35,9 @@ static u32 sPadMaskDefaults[30] = {
     0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
 };
 
-// The CtrlRemote base is built with arg 0 (CtrlPad's own
-// arg is unused), then the pad is cached and the default masks installed.
-cf::CtrlPad::CtrlPad(CfObjectMove* owner, int arg) : CtrlRemote(owner, 0) {
+// The CtrlRemote base is built with padIndex 0 (CtrlPad's own
+// padIndex is unused), then the pad is cached and the default masks installed.
+cf::CtrlPad::CtrlPad(CfObjectMove* owner, int padIndex) : CtrlRemote(owner, 0) {
     mPad = CfGameManager::getCurrentPad();
     for (int i = 0; i < 30; i++) {
         setPadConfigEntry(i, sPadMaskDefaults[i]);
@@ -51,7 +51,7 @@ void cf::CtrlPad::updateAim() {
     CfObjectMove* target =
         static_cast<CfObjectMove*>(findObjectById(CfObjectSelectorData::getInstance()->mPrimary.mResult));
 
-    if (player()->hasActorStatus(1) || player()->hasActorStatus(2)) {
+    if (player()->hasActorStatus(cf::ACTOR_STATE_TALK) || player()->hasActorStatus(2)) {
         return;
     }
     int lock = 0;
@@ -67,7 +67,7 @@ void cf::CtrlPad::updateAim() {
         } else {
             unlock = 1;
         }
-    } else if ((cam->mFlags.mBits & 0x10) != 0) {
+    } else if ((cam->mFlags.mBits & CfCam::CAM_AIM) != 0) {
         unlock = 1;
     }
     // Clear the lock-on request when its button is released.
@@ -76,28 +76,28 @@ void cf::CtrlPad::updateAim() {
     }
     if (unlock != 0) {
         player()->mImpl->setObjectFlags(0x2000, 1);
-        if ((cam->mFlags.mBits & 0x10) != 0) {
-            cam->clearFlag(0x10);
+        if ((cam->mFlags.mBits & CfCam::CAM_AIM) != 0) {
+            cam->clearFlag(CfCam::CAM_AIM);
             if (player()->mImpl->hasAnyFlags(0x400) == 0) {
                 aimOff = 1;
             }
         }
     }
     if (lock != 0) {
-        if ((cam->mFlags.mBits & 0x10) == 0) {
+        if ((cam->mFlags.mBits & CfCam::CAM_AIM) == 0) {
             if (player()->mImpl->hasAnyFlags(0x2000) == 0) {
-                cam->setFlag(0x10, 1);
+                cam->setFlag(CfCam::CAM_AIM, 1);
                 aimOn = 1;
             }
         }
     }
-    if ((cam->mFlags.mBits & 0x10) != 0) {
+    if ((cam->mFlags.mBits & CfCam::CAM_AIM) != 0) {
         cam->setLookatSrc(target->getPosVector());
     }
     if (isShortPressed(getPadConfigEntry(0x13))) {
-        cam->setFlag(0x20, 1);
+        cam->setFlag(CfCam::CAM_TURN_BEHIND, 1);
     }
-    cam->setFlag(3, player()->mImpl->hasAnyFlags(0x400) == 0);
+    cam->setFlag(CfCam::CAM_NO_PAD_X | CfCam::CAM_NO_PAD_Y, player()->mImpl->hasAnyFlags(0x400) == 0);
     if (isPressed(getPadConfigEntry(0x14))) {
         int on = player()->mImpl->hasAnyFlags(0x1000);
         if (on != 0) {
@@ -110,15 +110,15 @@ void cf::CtrlPad::updateAim() {
     // Facing-angle sync: aim the player at the lock-on target.
     if (player()->mImpl->hasAnyFlags(0x1000) != 0) {
         if (target != 0) {
-            ml::CVec3* p1 = player()->getPosVector();
-            ml::CVec3* p2 = target->getPosVector();
-            ml::CVec3 d = *p2 - *p1;
+            ml::CVec3* playerPos = player()->getPosVector();
+            ml::CVec3* targetPos = target->getPosVector();
+            ml::CVec3 d = *targetPos - *playerPos;
             mFaceAngle = 0.0245436926f * nw4r::math::Atan2FIdx(d.x, d.z);
         } else {
             aimOff = 1;
         }
     }
-    if (player()->hasActorStatus(3)) {
+    if (player()->hasActorStatus(cf::ACTOR_STATE_IDLE)) {
         aimOff = 1;
         aimOn = 0;
     }

@@ -32,7 +32,7 @@ namespace cf {
 
 cf::CfObjectEff* chainStartEffect(u32 cls, cf::CfObjectActor* actor);
 cf::CfObjectEff* chainStartActorEffect(u32 cls, cf::CChainActor* src);
-int chainUnbindMatchingObjects(s32 id, u32 p2);
+int chainUnbindMatchingObjects(s32 id, u32 actor);
 
 
 cf::CfObjectEff* getObjectEff(cf::CfObject* object);

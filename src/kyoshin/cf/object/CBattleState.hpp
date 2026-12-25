@@ -293,6 +293,13 @@ namespace cf {
             SOURCE_STATUS = 0x8000 // effect of another status or skill
         };
 
+        // name-guess: bits of mValue of the statuses DOWN and FAINT: which guards of the target are ignored.
+        enum DownFlag {
+            DOWN_IGNORES_GUARD = 0x1,
+            DOWN_NEEDS_NO_BREAK = 0x2,
+            DOWN_CERTAIN = 0x4 // no test at all
+        };
+
         // name-guess: bits of mFlags.
         enum Flag {
             FLAG_NO_TIME_LIMIT = 0x1,

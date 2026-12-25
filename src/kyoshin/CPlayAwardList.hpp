@@ -45,7 +45,7 @@ public:
 // List of the awards (menu/jp/PlayAwardList.arc).
 class CPlayAwardList : public IWorkEvent {
 public:
-    CPlayAwardList(int arg = 0); // arg is not used
+    CPlayAwardList(int unused = 0); // arg is not used
     virtual ~CPlayAwardList();
     virtual bool OnFileEvent(CEventFile* event);
 

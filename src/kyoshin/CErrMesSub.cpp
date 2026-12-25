@@ -27,13 +27,13 @@ void CViewBlockers::release() {
 void CViewBlockers::update(int flag) {
     if (flag != 0) {
         CScnItemCamera* camera = cf::CfRes::getScene()->findCamera(-1);
-        cf::CfObjectActor* p1 = getObjectActor(cf::CfGameManager::getPlayer(0));
-        cf::CfObjectActor* p2 = getObjectActor(cf::CfGameManager::getPlayer(0));
+        cf::CfObjectActor* viewer = getObjectActor(cf::CfGameManager::getPlayer(0));
+        cf::CfObjectActor* player = getObjectActor(cf::CfGameManager::getPlayer(0));
         cf::CfObjectActor* candidate;
-        if (p2 == 0) {
+        if (player == 0) {
             candidate = 0;
         } else {
-            BOOL id = p2->getTargetId();
+            BOOL id = player->getTargetId();
             if (id == 0) {
                 candidate = 0;
             } else {
@@ -45,8 +45,8 @@ void CViewBlockers::update(int flag) {
                 }
             }
         }
-        if (p1 != 0 && candidate != 0) {
-            markBlockers(p1, candidate, camera);
+        if (viewer != 0 && candidate != 0) {
+            markBlockers(viewer, candidate, camera);
         } else {
             clearMarks();
         }

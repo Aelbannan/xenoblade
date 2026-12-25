@@ -32,7 +32,7 @@ void cf::CtrlBase::commitHeadAngle(f32 angle) {
     if (mMoveObj != nullptr) {
         mMoveObj->setRotY(angle);
         if (mMoveObj->isReady() != 0) {
-            mMoveObj->startAct(3, 0, -1, 1);
+            mMoveObj->startAct(cf::ACTION_TURN, 0, -1, 1);
         }
     }
 }
@@ -67,12 +67,12 @@ void cf::CtrlNpc::setMoveMode(u32 mode) {
             mArrivedFlag++;
             if (mMoveMode == 4) {
                 mMoveObj->setActBranch(0);
-                mCtrlFlags |= 0x10;
+                mCtrlFlags |= CTRL_MOTION_ENDS;
             } else if (mMoveMode == 5) {
-                mCtrlFlags |= 0x8;
+                mCtrlFlags |= CTRL_CORP_MOTION_ENDS;
             }
         } else if (mode <= 3) {
-            mMoveObj->startAct(1, 1, -1, 1);
+            mMoveObj->startAct(cf::ACTION_IDLE, 1, -1, 1);
         }
     }
     mSavedAnimPage = 0;
@@ -82,10 +82,10 @@ void cf::CtrlNpc::setMoveMode(u32 mode) {
     mBusyState = 0;
 }
 
-void cf::CfObjectMove::setActBranch(u32 val) {
+void cf::CfObjectMove::setActBranch(u32 id) {
     cf::CActParamAnimGame* target = mTarget[0];
     if (target != 0)
-        target->mActBranch = val;
+        target->mActBranch = id;
 }
 
 // Clear the input, then run the talk and the action of the frame.
@@ -107,8 +107,8 @@ inline void cf::CtrlNpc::settleSearchModel() {
 
 void cf::CtrlNpc::updateAction() {
     if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_TALK_EVENT) ||
-        this->mMoveObj->checkObjState(1) != 0 ||
-        this->mMoveObj->checkObjState(0x4000) != 0) {
+        this->mMoveObj->checkObjState(cf::ACTOR_STATE_TALK) != 0 ||
+        this->mMoveObj->checkObjState(cf::ACTOR_STATE_HELD) != 0) {
         this->mMoveRate = 0.0f;
         return;
     }
@@ -118,18 +118,18 @@ void cf::CtrlNpc::updateAction() {
         this->mMoveObj->lookAtNode(nullptr, "JUhead");
     }
 
-    if ((this->mCtrlFlags & 0x08) != 0) {
+    if ((this->mCtrlFlags & CTRL_CORP_MOTION_ENDS) != 0) {
         this->mMoveRate = 0.0f;
         CScnItemModel* search = this->mMoveObj->mModel;
         if (search == 0 || search->getAnimFrame() < 1.0f ||
             this->mMoveObj->mTarget[0] == 0) {
-            this->mCtrlFlags &= ~0x08;
+            this->mCtrlFlags &= ~CTRL_CORP_MOTION_ENDS;
             if (search != 0 && this->mAnimAlt2 >= 1) {
                 this->mMoveObj->startAct(this->mAnimAlt2, 1, -1, 1);
-                this->mCtrlFlags |= 0x10;
+                this->mCtrlFlags |= CTRL_MOTION_ENDS;
             }
         }
-    } else if ((this->mCtrlFlags & 0x10) != 0) {
+    } else if ((this->mCtrlFlags & CTRL_MOTION_ENDS) != 0) {
         // An int, a bool changes the code.
         int ready = this->mMoveObj->isMoveAllowed();
         if (ready == 0) {
@@ -138,7 +138,7 @@ void cf::CtrlNpc::updateAction() {
                 ready = 1;
         }
         if (ready != 0) {
-            this->mCtrlFlags &= ~0x10;
+            this->mCtrlFlags &= ~CTRL_MOTION_ENDS;
             this->mMoveObj->mActId = 1;
         }
     } else {
@@ -188,7 +188,7 @@ void cf::CtrlNpc::updateAction() {
     if (this->mMoveObj->checkObjFlags(4) != 0 && this->mMoveObj->mTarget[0] != 0) {
         this->mMoveRate = 0.0f;
         this->mMoveObj->setRotY(this->mMoveAngle);
-        this->mMoveObj->startAct(3, 0, -1, 1);
+        this->mMoveObj->startAct(cf::ACTION_TURN, 0, -1, 1);
         this->mMoveObj->clearObjFlags(4);
     }
 }
@@ -199,12 +199,12 @@ void cf::CtrlNpc::updateTalk() {
         ml::FixStr<256> message;
 
         if (mMoveObj->checkObjFlags(8) != 0) {
-            mMoveObj->setObjState(0x2000);
+            mMoveObj->setObjState(cf::ACTOR_STATE_MUTTERS);
         } else {
-            mMoveObj->clearObjState(0x2000);
+            mMoveObj->clearObjState(cf::ACTOR_STATE_MUTTERS);
         }
 
-        if (mMoveObj->checkObjState(1) != 0) {
+        if (mMoveObj->checkObjState(cf::ACTOR_STATE_TALK) != 0) {
             mMoveObj->clearObjFlags(1);
         } else if (mHeadingTrackFlag != 0) {
             f32 d = mSavedHeadAngle - mMoveObj->getRotY();
@@ -214,7 +214,7 @@ void cf::CtrlNpc::updateTalk() {
         }
 
         if (mMoveObj->checkObjFlags(1) != 0 &&
-            mMoveObj->checkObjState(0x1000) == 0) {
+            mMoveObj->checkObjState(cf::ACTOR_STATE_TURNS) == 0) {
             cf::CfObject* target = findObjectById(mMoveObj->getTargetId());
             if (target != 0 && mMoveObj->mTarget[0] != 0) {
                 int animId = mMoveObj->mTarget[0]->getCurrentActionId();
@@ -245,14 +245,14 @@ void cf::CtrlNpc::updateTalk() {
                     ml::CVec3 toTarget = *tgtPos - *selfPos;
                     f32 h = nw4r::math::Atan2Rad(toTarget.x, toTarget.z);
                     mMoveObj->setRotY(h);
-                    mMoveObj->startAct(3, 0, -1, 1);
+                    mMoveObj->startAct(cf::ACTION_TURN, 0, -1, 1);
                 } else {
                     mSavedAnimPage = 0;
                 }
             }
-            if (mMoveObj->checkObjState(0x1000) == 0) {
+            if (mMoveObj->checkObjState(cf::ACTOR_STATE_TURNS) == 0) {
                 mMoveObj->clearObjFlags(1);
-                mMoveObj->setObjState(1);
+                mMoveObj->setObjState(cf::ACTOR_STATE_TALK);
                 if (target != 0) {
                     mHeadingTrackFlag = 1;
                 }
@@ -261,16 +261,16 @@ void cf::CtrlNpc::updateTalk() {
 
         // Not in the talk state: put the heading and animation back.
         if (mMoveObj->checkObjFlags(1) == 0) {
-            if (mMoveObj->isObjStateChanged(1, 0) != 0 && mSavedAnimPage != 0) {
+            if (mMoveObj->isObjStateChanged(cf::ACTOR_STATE_TALK, 0) != 0 && mSavedAnimPage != 0) {
                 mMoveObj->setRotY(mSavedHeadAngle);
-                mMoveObj->startAct(3, 0, -1, 1);
-                if (mMoveObj->checkObjState(0x1000) == 0) {
+                mMoveObj->startAct(cf::ACTION_TURN, 0, -1, 1);
+                if (mMoveObj->checkObjState(cf::ACTOR_STATE_TURNS) == 0) {
                     mMoveObj->startAct(mSavedAnimPage, 0, -1, 1);
                     mSavedAnimPage = 0;
                 }
             }
-            if (mSavedAnimPage != 0 && mMoveObj->checkObjState(0x1000) == 0 &&
-                mMoveObj->checkObjState(1) == 0) {
+            if (mSavedAnimPage != 0 && mMoveObj->checkObjState(cf::ACTOR_STATE_TURNS) == 0 &&
+                mMoveObj->checkObjState(cf::ACTOR_STATE_TALK) == 0) {
                 mMoveObj->startAct(mSavedAnimPage, 0, -1, 1);
                 mSavedAnimPage = 0;
             }
@@ -283,7 +283,7 @@ void cf::CtrlNpc::updateTalk() {
                 gmAreaId);
         BdatHeader* talkList = CBdat::getInstance()->getFP(listName);
 
-        if (mMoveObj->isObjStateChanged(0x2000, 1) != 0) {
+        if (mMoveObj->isObjStateChanged(cf::ACTOR_STATE_MUTTERS, 1) != 0) {
             mBdatRowIndex = 0;
             // First of the character's six talk rows whose conditions all hold.
             for (u32 i = 0; i < 6; i++) {
@@ -373,19 +373,19 @@ void cf::CtrlNpc::updateTalk() {
                 mBdatRowIndex = row;
                 break;
             }
-        } else if (mMoveObj->checkObjState(0x2000) != 0) {
+        } else if (mMoveObj->checkObjState(cf::ACTOR_STATE_MUTTERS) != 0) {
             int row = mBdatRowIndex;
             if (row != 0) {
                 const char* time =
                     gNpcTimeColumnNamesAlt[(u16)cf::CfGameManager::getClockHour() / 3];
                 if (getBdatStringColumnValue(talkList, time, row).b == 0) {
-                    mMoveObj->clearObjState(0x2000);
+                    mMoveObj->clearObjState(cf::ACTOR_STATE_MUTTERS);
                     mMoveObj->clearObjFlags(8);
                 }
             }
         }
 
-        if (mMoveObj->isObjStateChanged(0x2000, 0) != 0) {
+        if (mMoveObj->isObjStateChanged(cf::ACTOR_STATE_MUTTERS, 0) != 0) {
             CUIWindowManager::closeTalkWhenDone(mMoveObj->mObjectId);
         }
     }
@@ -419,7 +419,7 @@ void cf::CtrlNpc::setupMoveAction(const ml::CVec3* vec, f32 scale, f32 paramB) {
     this->mWaypointIdx = 1;
     this->mTargetCount = 2;
     ml::CVec3 v;
-    ml::CVec3 v2;
+    ml::CVec3 toTarget;
     ml::CVec3 diff;
     ml::CVec3 diff2;
     nw4r::math::VEC3Sub(diff, *vec, *pos);
@@ -433,8 +433,8 @@ void cf::CtrlNpc::setupMoveAction(const ml::CVec3* vec, f32 scale, f32 paramB) {
     this->mMoveRate = 0.0f;
     this->mMoveFactor = clampedRate;
     nw4r::math::VEC3Sub(diff2, *vec, *pos);
-    v2.set(diff2);
-    f32 heading = nw4r::math::Atan2FIdx(v2.x, v2.z) * 0.024543693f;
+    toTarget.set(diff2);
+    f32 heading = nw4r::math::Atan2FIdx(toTarget.x, toTarget.z) * 0.024543693f;
     commitHeadAngle(heading);
 }
 
@@ -453,20 +453,20 @@ void cf::CtrlNpc::moveTo(const ml::CVec3* vec, f32 scale, f32 paramB, bool run) 
 // Whether the current action is over.
 int cf::CtrlNpc::isMoveEnd() const {
     int result = 0;
-    u32 c0 = this->mMoveMode;
-    if (c0 == 3) {
+    u32 moveMode = this->mMoveMode;
+    if (moveMode == 3) {
         if ((gmPauseFlags & PAUSE_FLAG_TIME_SKIP) != 0) {
             if (this->mBusyState == 2)
                 result = 1;
         } else {
             if (this->mBusyState == 2) {
-                if (this->mMoveObj->checkObjState(1) != 0 || this->mMoveObj->checkObjFlags(1) != 0)
+                if (this->mMoveObj->checkObjState(cf::ACTOR_STATE_TALK) != 0 || this->mMoveObj->checkObjFlags(1) != 0)
                     result = 0;
                 else
                     result = 1;
             }
         }
-    } else if (c0 == 6) {
+    } else if (moveMode == 6) {
         if (this->mBusyState == 4)
             result = 1;
     } else {
@@ -508,10 +508,10 @@ void cf::CtrlNpc::corpMotion(int animMain, int animAlt1, int animAlt2) {
     this->mBusyState = 0;
     this->mMoveMode = 5;
     this->mAnimMain = animMain;
-    int ok5 = (animAlt1 >= 0) && !(animAlt1 >= 0x68);
-    this->mAnimAlt1 = ok5 ? animAlt1 : 0;
-    int ok6 = (animAlt2 >= 0) && !(animAlt2 >= 0x68);
-    this->mAnimAlt2 = ok6 ? animAlt2 : 0;
+    int isValid1 = (animAlt1 >= 0) && !(animAlt1 >= 0x68);
+    this->mAnimAlt1 = isValid1 ? animAlt1 : 0;
+    int isValid2 = (animAlt2 >= 0) && !(animAlt2 >= 0x68);
+    this->mAnimAlt2 = isValid2 ? animAlt2 : 0;
     this->mSavedPos = *this->mMoveObj->getPosVector();
     this->mSavedAnimPage = 0;
     s16 state = this->mAnimMain != 0 ? this->mAnimMain : this->mAnimAlt1;
@@ -585,7 +585,7 @@ void cf::CtrlNpc::syncTargetFromPos() {
 // with the last one.
 void cf::CtrlNpc::turnToTarget() {
     cf::CfObjectMove* obj = this->mMoveObj;
-    if (obj->mTarget[0] != 0 && obj->checkObjState(0x1000) != 0)
+    if (obj->mTarget[0] != 0 && obj->checkObjState(cf::ACTOR_STATE_TURNS) != 0)
         return;
     const ml::CVec3* posf =
         this->mMoveObj->getPosVector();
@@ -632,7 +632,7 @@ void cf::CtrlNpc::updateMovement() {
             this->mWaitTimer = 0;
     }
     if (this->mMoveObj->mTarget[0] != 0 &&
-        this->mMoveObj->checkObjState(0x1000) != 0) {
+        this->mMoveObj->checkObjState(cf::ACTOR_STATE_TURNS) != 0) {
         this->mMoveRate = 0.0f;
         return;
     }
@@ -640,7 +640,7 @@ void cf::CtrlNpc::updateMovement() {
         this->mWanderTimer -= 1;
     cf::CfObjectMove* obj = this->mMoveObj;
     if (obj->mTarget[0] != 0) {
-        if ((obj->mTarget[0]->mMoveFlags & 0x02000000) != 0) {
+        if ((obj->mTarget[0]->mMoveFlags & cf::CActParamAnimGame::MOVE_HIT_WALL) != 0) {
             if (this->mWanderTimer <= 0) {
                 this->mWaitTimer = 0;
                 this->mTurnTimer = 0;
@@ -848,7 +848,7 @@ void cf::CtrlNpc::advanceWaypoint() {
     ml::CVec3 diff = target - *mMoveObj->getPosVector();
     f32 distSq = diff.x * diff.x + diff.z * diff.z;
 
-    if (mMoveObj->getAnimTarget() != nullptr && mMoveObj->checkObjState(0x1000) != 0) {
+    if (mMoveObj->getAnimTarget() != nullptr && mMoveObj->checkObjState(cf::ACTOR_STATE_TURNS) != 0) {
         mMoveRate = 0.0f;
         mActC6.mPending = 1;
         return;
@@ -873,7 +873,7 @@ void cf::CtrlNpc::advanceWaypoint() {
 
     // A character that has not moved for 30 updates on a short route counts as arrived.
     if (mMoveObj->getAnimTarget() != nullptr) {
-        if ((mMoveObj->getAnimTarget()->mMoveFlags & 0x02000000) != 0 && mTargetCount <= 2) {
+        if ((mMoveObj->getAnimTarget()->mMoveFlags & cf::CActParamAnimGame::MOVE_HIT_WALL) != 0 && mTargetCount <= 2) {
             f32 speed = PSVECMag(*mMoveObj->getMoveDelta());
             if (mWanderTimer < 30 && speed < 0.1f) {
                 mWanderTimer++;
@@ -997,7 +997,7 @@ void cf::CtrlNpc::advanceBehavior() {
         }
     } else if (this->mBusyState == 2) {
         if (this->mMoveObj->mTarget[0] == 0 ||
-            this->mMoveObj->checkObjState(0x1000) == 0) {
+            this->mMoveObj->checkObjState(cf::ACTOR_STATE_TURNS) == 0) {
             this->mWalkRadius = 5.0f;
             this->mBusyState = 3;
         }
@@ -1013,7 +1013,7 @@ void cf::CtrlNpc::advanceBehavior() {
 // Whether the NPC does something: its busy flag, or an action of the object.
 int cf::CtrlNpc::isActive() {
     if (this->mSavedAnimPage != 0 ||
-        this->mMoveObj->checkObjState(0x1000) != 0)
+        this->mMoveObj->checkObjState(cf::ACTOR_STATE_TURNS) != 0)
         return 1;
     return 0;
 }

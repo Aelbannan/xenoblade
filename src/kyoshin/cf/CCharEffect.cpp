@@ -514,20 +514,20 @@ int CharEffIsTime4(cf::CCharEffect* effect) {
     return cf::CfGameManager::getTimeOfDay() == 4;
 }
 
-// Whether the character is in the status 0x802; 1 when it is not an actor.
+// Whether the character is out of battle; 1 when it is not an actor.
 int CharEffGetBattleActorId(cf::CCharEffect* effect) {
     cf::CfObjectActor* battleObj = effect->mBattleObj;
     if (battleObj != NULL) {
-        return battleObj->hasActorStatus(0x802);
+        return battleObj->hasActorStatus(cf::ACTOR_STATE_OUT_OF_BATTLE);
     }
     return 1;
 }
 
-// Whether the character is in the status 0x803; 0 when it is not an actor.
+// Whether the character is in a battle; 0 when it is not an actor.
 int CharEffGetActorId803(cf::CCharEffect* effect) {
     cf::CfObjectActor* battleObj = effect->mBattleObj;
     if (battleObj != NULL) {
-        return battleObj->hasActorStatus(0x803);
+        return battleObj->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE);
     }
     return 0;
 }

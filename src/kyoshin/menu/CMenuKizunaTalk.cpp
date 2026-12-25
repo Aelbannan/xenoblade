@@ -187,12 +187,12 @@ void CMenuKizunaTalk::updateWindow() {
         if (mSysWin.isReady() == 0) {
             return;
         }
-        char* s1 = BdatTouchStringCell("MNU_sysmes", "name", 0x2a);
-        char* s2 = BdatGetPtrDirect(sKizunaBdatTable, "title", mCharId);
-        char* s3 = BdatTouchStringCell("MNU_sysmes", "name", 0x2c);
-        char* s4 = BdatTouchStringCell("MNU_sysmes", "name", 0x2d);
-        mSysWin.setKindContent(s1, s2);
-        mSysWin.setTwoTextValues(s3, s4);
+        char* kindText = BdatTouchStringCell("MNU_sysmes", "name", 0x2a);
+        char* titleText = BdatGetPtrDirect(sKizunaBdatTable, "title", mCharId);
+        char* choiceA = BdatTouchStringCell("MNU_sysmes", "name", 0x2c);
+        char* choiceB = BdatTouchStringCell("MNU_sysmes", "name", 0x2d);
+        mSysWin.setKindContent(kindText, titleText);
+        mSysWin.setTwoTextValues(choiceA, choiceB);
         mSysWin.applyKind(0);
         mSysWin.open();
         break;
@@ -275,15 +275,15 @@ void CMenuKizunaTalk::drivePad() {
             mPage = (s8)(mPage - 1);
             if (mPage < 0) mPage = 1;
             playUISound(1);
-            nw4r::math::VEC3 tmp = CSysWin::getPaneScreenPos(&mSysWin, (u8)mPage);
-            mCur.setRootPaneTranslate(&tmp);
+            nw4r::math::VEC3 cursorPos = CSysWin::getPaneScreenPos(&mSysWin, (u8)mPage);
+            mCur.setRootPaneTranslate(&cursorPos);
         } else if (confirm != 0) {
             // Confirm: move the cursor page down (wrap over 1 to 0).
             mPage = (s8)(mPage + 1);
             if (mPage > 1) mPage = 0;
             playUISound(1);
-            nw4r::math::VEC3 tmp = CSysWin::getPaneScreenPos(&mSysWin, (u8)mPage);
-            mCur.setRootPaneTranslate(&tmp);
+            nw4r::math::VEC3 cursorPos = CSysWin::getPaneScreenPos(&mSysWin, (u8)mPage);
+            mCur.setRootPaneTranslate(&cursorPos);
         } else if (left != 0) {
             // Left: confirm the current page and advance the window.
             mSelectNum = mPage + 1;
@@ -332,28 +332,28 @@ void CMenuKizunaTalk::pollReady() {
 void CMenuKizunaTalk::checkGate() {
     u16 total = BdatGetU16Direct(sKizunaBdatTable, "flag", mCharId);
     if ((u32)(u16)total <= getGameFlag(FLAG_SCENARIO)) {
-        u32 b1 = 0, b2 = 0, b3 = 0, b4 = 0;
-        u8 talk = BdatGetU8Direct(sKizunaBdatTable, "chara_01", mCharId);
-        u8 talk2 = BdatGetU8Direct(sKizunaBdatTable, "chara_02", mCharId);
-        u16 value = BdatGetU16Direct(sKizunaBdatTable, "friendly", mCharId);
-        u8 rank = BdatGetU8Direct(sKizunaBdatTable, "time", mCharId);
+        u32 firstInParty = 0, secondInParty = 0, affinityReached = 0, timeFits = 0;
+        u8 pcId1 = BdatGetU8Direct(sKizunaBdatTable, "chara_01", mCharId);
+        u8 pcId2 = BdatGetU8Direct(sKizunaBdatTable, "chara_02", mCharId);
+        u16 neededAffinity = BdatGetU16Direct(sKizunaBdatTable, "friendly", mCharId);
+        u8 timeOfDay = BdatGetU8Direct(sKizunaBdatTable, "time", mCharId);
         if (getGameFlag(FLAG_SCENARIO) >= 0x113) {
-            if ((u8)talk == 3) talk = 8;
-            if ((u8)talk2 == 3) talk2 = 8;
+            if ((u8)pcId1 == 3) pcId1 = 8;
+            if ((u8)pcId2 == 3) pcId2 = 8;
         }
         int* list = cf::CtrlObjectParamWork::getSlots()->ids.arr1;
         for (u32 i = 0; i < 3; i++) {
             u32 v = (u32)list[i];
-            if (talk == v) {
-                b1 = 1;
-            } else if (talk2 == v) {
-                b2 = 1;
+            if (pcId1 == v) {
+                firstInParty = 1;
+            } else if (pcId2 == v) {
+                secondInParty = 1;
             }
         }
-        if ((u16)value <= (u16)LookupRelateValue((u8)talk, (u8)talk2)) b3 = 1;
+        if ((u16)neededAffinity <= (u16)LookupRelateValue((u8)pcId1, (u8)pcId2)) affinityReached = 1;
         u8 cur = (u8)getClockTimeOfDay();
-        if ((u8)rank == 0 || (u8)rank == cur) b4 = 1;
-        if (b1 != 0 && b2 != 0 && b3 != 0 && b4 != 0) {
+        if ((u8)timeOfDay == 0 || (u8)timeOfDay == cur) timeFits = 1;
+        if (firstInParty != 0 && secondInParty != 0 && affinityReached != 0 && timeFits != 0) {
             mWindowState = KIZUNA_TALK_WINDOW_STATE_LEAVE;
         } else {
             mWindowState = KIZUNA_TALK_WINDOW_STATE_LOAD;

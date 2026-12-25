@@ -310,7 +310,7 @@ void CMenuArtsSelect::Init() {
     }
 
     mKizunaFlags = 0;
-    mDrawFlags = 4;
+    mDrawFlags = DRAW_GAUGE_FIRST;
 
     bindEntryPanes();
     updatePartyList(0);
@@ -493,7 +493,7 @@ void CMenuArtsSelect::Move() {
 
     switch (mState) {
     case ARTS_SELECT_WAIT:
-        mDrawFlags |= 0x10;
+        mDrawFlags |= DRAW_BASE_ANIMATE;
         if (CUIBattleManager::isReady() != 0) {
             refreshPaneTextures();
             playUISound(0x42);
@@ -501,7 +501,7 @@ void CMenuArtsSelect::Move() {
         }
         break;
     case ARTS_SELECT_OPENING:
-        mDrawFlags |= 0x10;
+        mDrawFlags |= DRAW_BASE_ANIMATE;
         if (advanceAnimTransform(mBaseAnimIn, 1.0f) != 0) {
             nw4r::lyt::Pane* rootPane8C = mCursorLayout->GetRootPane();
             rootPane8C->SetVisible(true);
@@ -520,15 +520,15 @@ void CMenuArtsSelect::Move() {
         updateOpen();
         break;
     case ARTS_SELECT_CLOSING:
-        mDrawFlags |= 0x90;
+        mDrawFlags |= DRAW_BASE_ANIMATE | DRAW_CLOSING;
         if (advanceAnimTransform(mBaseAnimOut, 1.0f) != 0) {
             mRemoveRequest = 1;
         }
-        if (mDrawFlags & 0x2) {
+        if (mDrawFlags & DRAW_GAUGE) {
             f32 frame = mBaseAnimOut->GetFrame();
             nw4r::lyt::Pane* rootPane = mTalentGaugeLayout->GetRootPane();
             rootPane->SetTranslate(nw4r::math::VEC2(0.0f, -80.0f * frame));
-            mDrawFlags |= 0x1;
+            mDrawFlags |= DRAW_GAUGE_ANIMATE;
         }
         break;
     case ARTS_SELECT_CONFIRM_ANIM:
@@ -570,14 +570,14 @@ void CMenuArtsSelect::Move() {
     if (mState != ARTS_SELECT_WAIT) {
         cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
         if (actor != NULL) {
-            if (mState >= ARTS_SELECT_OPEN && !(mDrawFlags & 0x80)) {
+            if (mState >= ARTS_SELECT_OPEN && !(mDrawFlags & DRAW_CLOSING)) {
                 if (mTalentMode == TALENT_MODE_ARTS) {
                     switch (mTalentGaugeState) {
                     case ARTS_SELECT_GAUGE_FILL:
                         driveArtsGauge();
                         break;
                     case ARTS_SELECT_GAUGE_FULL_IN:
-                        mDrawFlags |= 0x3;
+                        mDrawFlags |= DRAW_GAUGE_ANIMATE | DRAW_GAUGE;
                         if (advanceAnimTransform(mTalentGaugeAnimFullIn, 1.0f) != 0) {
                             mTalentGaugeState = ARTS_SELECT_GAUGE_FULL;
                         }
@@ -624,7 +624,7 @@ void CMenuArtsSelect::Move() {
             }
         }
 
-        if (mState >= ARTS_SELECT_OPEN && !(mDrawFlags & 0x80)) {
+        if (mState >= ARTS_SELECT_OPEN && !(mDrawFlags & DRAW_CLOSING)) {
             for (s32 i = 0; i < 9; i++) {
                 switch (mLockStates[i]) {
                 case ARTS_SELECT_LOCK_OFF: {
@@ -705,11 +705,11 @@ void CMenuArtsSelect::Move() {
         }
     }
 
-    if (mDrawFlags & 0x30) {
+    if (mDrawFlags & (DRAW_BASE_ANIMATE | DRAW_BASE_CHANGED)) {
         mBaseLayout->Animate(0);
     }
     mCursorLayout->Animate(0);
-    if (mDrawFlags & 0x1) {
+    if (mDrawFlags & DRAW_GAUGE_ANIMATE) {
         mTalentGaugeLayout->Animate(0);
     }
 
@@ -746,7 +746,7 @@ void CMenuArtsSelect::cbRenderBefore(CScn*) {
 
         u32 bit18;
         u32 bitI;
-        if (mState > ARTS_SELECT_OPENING && !(mDrawFlags & 0x80u)) {
+        if (mState > ARTS_SELECT_OPENING && !(mDrawFlags & DRAW_CLOSING)) {
             for (s32 i = 0; i < 9; i++) {
                 if (mKizunaFlags & (1u << i)) {
                     drawLayout(mKizunaLayouts[i], &drawInfo, 0, 1);
@@ -755,31 +755,31 @@ void CMenuArtsSelect::cbRenderBefore(CScn*) {
         }
 
         {
-            u32 notBit25 = !(mDrawFlags & 0x40u);
-            u32 merged = (mDrawFlags & 0x30u) | notBit25;
+            u32 notBit25 = !(mDrawFlags & DRAW_BASE_DRAWN);
+            u32 merged = (mDrawFlags & (DRAW_BASE_ANIMATE | DRAW_BASE_CHANGED)) | notBit25;
             int visible = merged != 0;
             drawLayout(mBaseLayout, &drawInfo, 0, visible);
         }
 
-        mDrawFlags |= 0x40u;
+        mDrawFlags |= DRAW_BASE_DRAWN;
 
         if (mState > ARTS_SELECT_OPENING) {
             if (mTalentMode == TALENT_MODE_ARTS) {
-                if (mDrawFlags & 0x2u) {
-                    u32 bit0 = mDrawFlags & 0x1u;
-                    u32 notBit28 = !(mDrawFlags & 0x8u);
+                if (mDrawFlags & DRAW_GAUGE) {
+                    u32 bit0 = mDrawFlags & DRAW_GAUGE_ANIMATE;
+                    u32 notBit28 = !(mDrawFlags & DRAW_GAUGE_DRAWN);
                     u32 merged = bit0 | notBit28;
                     int visible = merged != 0;
                     drawLayout(mTalentGaugeLayout, &drawInfo, 0, visible);
-                    mDrawFlags |= 0x8u;
+                    mDrawFlags |= DRAW_GAUGE_DRAWN;
                 } else {
-                    mDrawFlags &= ~0x8u;
+                    mDrawFlags &= ~DRAW_GAUGE_DRAWN;
                 }
             } else {
-                mDrawFlags &= ~0x8u;
+                mDrawFlags &= ~DRAW_GAUGE_DRAWN;
             }
 
-            if (!(mDrawFlags & 0x80u)) {
+            if (!(mDrawFlags & DRAW_CLOSING)) {
                 for (s32 i = 0; i < 8; i++) {
                     if (mGaugeFlags & (1u << i)) {
                         u32 bit18 = 1u << (i + 18);
@@ -952,7 +952,7 @@ static inline void endKizunaAnim() {
 
 // Per-frame input of the open menu: cursor moves, talent modes and the confirm button.
 void CMenuArtsSelect::updateOpen() {
-    mDrawFlags &= ~0x10;
+    mDrawFlags &= ~DRAW_BASE_ANIMATE;
 
     if (CMenuTutorial::isCreated() != 0) return;
 
@@ -1394,9 +1394,9 @@ void CMenuArtsSelect::handleConfirm() {
                     bool sorted = true;
                     for (s32 i = 0; i < count - 1; i++) {
                         if (screenX[order[i]] > screenX[order[i + 1]]) {
-                            u8 temp = order[i];
+                            u8 moved = order[i];
                             order[i] = order[i + 1];
-                            order[i + 1] = temp;
+                            order[i + 1] = moved;
                             sorted = false;
                         }
                     }
@@ -1495,9 +1495,9 @@ void CMenuArtsSelect::advanceConfirmState() {
                     refreshPaneTextures();
                     if (mode == 0) {
                         cf::CfObjectMove* pl = cf::CfGameManager::getPlayer(0);
-                        cf::CfObjectActor* a2 = static_cast<cf::CfObjectActor*>(pl);
-                        if (a2 != NULL) {
-                            cf::CArtsSet* arts = a2->getArtsSet2();
+                        cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(pl);
+                        if (actor != NULL) {
+                            cf::CArtsSet* arts = actor->getArtsSet2();
                             s32 q = mSlot;
                             if (q > 4) q--;
                             cf::CArtsParam* p = arts->getParamAt(q);
@@ -1520,29 +1520,29 @@ void CMenuArtsSelect::advanceConfirmState() {
 
 void CMenuArtsSelect::driveArtsGauge() {
     // ARTS_SELECT_GAUGE_FILL: the gauge follows the player's talent gauge.
-    mDrawFlags |= 0x2;
+    mDrawFlags |= DRAW_GAUGE;
 
     cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
     if (actor != NULL) {
         f32 frameLimit = static_cast<f32>(mTalentGaugeAnimFull->GetFrameSize()) - 1.0f;
         f32 v = frameLimit * actor->getTpRatio();
-        if (v != mTalentGaugeAnimFull->GetFrame() || (mDrawFlags & 0x4) != 0) {
-            mDrawFlags |= 0x1;
+        if (v != mTalentGaugeAnimFull->GetFrame() || (mDrawFlags & DRAW_GAUGE_FIRST) != 0) {
+            mDrawFlags |= DRAW_GAUGE_ANIMATE;
         } else {
-            mDrawFlags &= ~0x1;
+            mDrawFlags &= ~DRAW_GAUGE_ANIMATE;
         }
         mTalentGaugeAnimFull->SetFrame(v);
         if (v >= frameLimit) {
-            if (mDrawFlags & 0x4) {
+            if (mDrawFlags & DRAW_GAUGE_FIRST) {
                 mTalentGaugeState = ARTS_SELECT_GAUGE_FULL;
-                mDrawFlags &= ~0x3;
+                mDrawFlags &= ~(DRAW_GAUGE_ANIMATE | DRAW_GAUGE);
             } else {
                 mTalentGaugeLayout->SetAnimationEnable(mTalentGaugeAnimFull, false);
                 mTalentGaugeLayout->SetAnimationEnable(mTalentGaugeAnimFullIn, true);
                 playUISound(0x9f);
                 mTalentGaugeAnimFullIn->SetFrame(0.0f);
                 mTalentGaugeState = ARTS_SELECT_GAUGE_FULL_IN;
-                mDrawFlags |= 0x3;
+                mDrawFlags |= DRAW_GAUGE_ANIMATE | DRAW_GAUGE;
             }
         }
 
@@ -1575,12 +1575,12 @@ void CMenuArtsSelect::driveArtsGauge() {
         }
         PaneMatSetS16QuadByName(mTalentGaugeLayout, "pic_gage", &color, 1);
         PaneMatSetS16QuadByName(mTalentGaugeLayout, "pic_gage01", &color, 1);
-        mDrawFlags &= ~0x4;
+        mDrawFlags &= ~DRAW_GAUGE_FIRST;
     }
 }
 void CMenuArtsSelect::driveTalentGauge() {
     // ARTS_SELECT_GAUGE_FULL: back to filling once the gauge drops.
-    mDrawFlags &= ~0x3;
+    mDrawFlags &= ~(DRAW_GAUGE_ANIMATE | DRAW_GAUGE);
 
     cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
     if (actor != NULL) {
@@ -1615,7 +1615,7 @@ void CMenuArtsSelect::driveTalentGauge() {
                 if (mSpecialReady[i] != 0) flag = 0;
             }
             if (flag != 0) {
-                mDrawFlags |= 0x3;
+                mDrawFlags |= DRAW_GAUGE_ANIMATE | DRAW_GAUGE;
                 CColorS10 back = PaneMatGetS16QuadByName(mTalentGaugeLayout, "pic_gage", 1);
                 GXColorS10 color;
                 color.a = back.a;
@@ -1661,8 +1661,8 @@ void CMenuArtsSelect::updateSlotGauge(s32 index) {
                       1.0f;
             bool wasRunning = true;
             if (ratio > 0.0f) {
-                f32 fs2 = static_cast<f32>(mGaugeAnimFull[index]->GetFrameSize());
-                endFrame = endFrame - ratio * fs2;
+                f32 fullFrames = static_cast<f32>(mGaugeAnimFull[index]->GetFrameSize());
+                endFrame = endFrame - ratio * fullFrames;
                 if (endFrame < 0.0f) endFrame = 0.0f;
                 if (mSlotRecharged[index] != 0) {
                     mSlotRecharged[index] = 0;
@@ -1682,8 +1682,8 @@ void CMenuArtsSelect::updateSlotGauge(s32 index) {
                 }
             }
 
-            f32 fs3 = static_cast<f32>(mGaugeAnimFull[index]->GetFrameSize());
-            if (fs3 - 1.0f > endFrame) {
+            f32 fullFrames = static_cast<f32>(mGaugeAnimFull[index]->GetFrameSize());
+            if (fullFrames - 1.0f > endFrame) {
                 mGaugeFlags |= bitA;
             }
             if (endFrame != mGaugeAnimFull[index]->GetFrame()) {
@@ -2058,7 +2058,7 @@ int CMenuArtsSelect::checkSlotUsable(s32 index) {
 void CMenuArtsSelect::updateSlotStates() {
     // Character 1: arts 3 to 10 replace the palette by the Monado arts until one is used.
     // The loop also shows the icon of every slot that holds an art.
-    mDrawFlags &= ~0x20;
+    mDrawFlags &= ~DRAW_BASE_CHANGED;
 
     cf::CfObjectActor* actor = getObjectActor(cf::CfGameManager::getPlayer(0));
     cf::CArtsSet* arts = actor->getArtsSet2();
@@ -2125,7 +2125,7 @@ void CMenuArtsSelect::updateSlotStates() {
         if (b) {
             if (!(mDrawFlags & (1 << (i + 8)))) {
                 mDrawFlags |= 1 << (i + 8);
-                mDrawFlags |= 0x20;
+                mDrawFlags |= DRAW_BASE_CHANGED;
             }
             char* texName = MakeTplNameSysFile(param->mIconBase);
             TPLPalette* res = CUIBattleManager::findElemTimg(texName);
@@ -2140,7 +2140,7 @@ void CMenuArtsSelect::updateSlotStates() {
         } else {
             if (mDrawFlags & (1 << (i + 8))) {
                 mDrawFlags &= ~(1 << (i + 8));
-                mDrawFlags |= 0x20;
+                mDrawFlags |= DRAW_BASE_CHANGED;
             }
         }
     }
@@ -2174,9 +2174,9 @@ int CMenuArtsSelect::checkArtUsable() {
                     battle = 1;
                 } else {
                     cf::CfObjectMove* pl = cf::CfGameManager::getPlayer(0);
-                    cf::CfObjectActor* a2 = static_cast<cf::CfObjectActor*>(pl);
-                    if (a2 != NULL &&
-                        a2->getHp() <=
+                    cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(pl);
+                    if (actor != NULL &&
+                        actor->getHp() <=
                             0.0f) {
                         battle = 1;
                     } else {

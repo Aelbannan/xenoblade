@@ -25,6 +25,7 @@ int btlBegVoiceRelationTable[10][12] = {
 };
 
 #include "kyoshin/cf/object/CActorParam.hpp"
+#include "kyoshin/cf/CtrlObjectParam.hpp" // CharaId
 
 namespace cf {
 
@@ -206,42 +207,42 @@ void CVS_THREAD_BATTLE_BEGIN::DetachThreadVoice(cf::CfObjectMove* voicePtr) {
 int CVS_THREAD_BATTLE_BEGIN::selectVoiceId(cf::CfObjectActor* handle) {
     int r;
     switch (getVoiceMemberId(handle)) {
-    case 1: {
+    case cf::CHARA_SHULK: {
         int x = (int)handle->mActorFlags;
-        if ((x & 0x4000) != 0) {
+        if ((x & cf::CActorParam::ACTOR_FLAG_PIERCE_ARMOUR) != 0) {
             r = 1;
         } else {
             r = -(x >> 15 & 1) & 2;
         }
         break;
     }
-    case 2:
+    case cf::CHARA_REYN:
         r = 3;
         break;
-    case 3: {
+    case cf::CHARA_FIORA: {
         int y = handle->mDataIndex;
         r = (((y - 8) == 0) ? 1 : 0) + 4;
         break;
     }
-    case 4: {
+    case cf::CHARA_DUNBAN: {
         int x = (int)handle->mActorFlags;
-        if ((x & 0x4000) != 0) {
+        if ((x & cf::CActorParam::ACTOR_FLAG_PIERCE_ARMOUR) != 0) {
             r = 7;
         } else {
             r = 6;
-            if ((x & 0x8000) != 0) {
+            if ((x & cf::CActorParam::ACTOR_FLAG_PIERCE_ALL_ARMOUR) != 0) {
                 r = 8;
             }
         }
         break;
     }
-    case 5:
+    case cf::CHARA_SHARLA:
         r = 9;
         break;
-    case 6:
+    case cf::CHARA_RIKI:
         r = 10;
         break;
-    case 7:
+    case cf::CHARA_MELIA:
         r = 11;
         break;
     default:

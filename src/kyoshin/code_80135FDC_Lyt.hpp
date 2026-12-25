@@ -71,9 +71,9 @@ void PaneMatSetS16QuadByName(nw4r::lyt::Layout* layout, const char* name, const 
                              u8 idx);
 void PaneMatSetS16Quad(nw4r::lyt::Pane* pane, const GXColorS10* color, u8 idx);
 // Sets TEV colours 0 and 1 (the black/white interpolation pair).
-void PaneMatSetTevColorsByName(nw4r::lyt::Layout* layout, const char* name, const GXColorS10* c0,
-                               const GXColorS10* c1);
-void PaneMatSetTevColors(nw4r::lyt::Pane* pane, const GXColorS10* c0, const GXColorS10* c1);
+void PaneMatSetTevColorsByName(nw4r::lyt::Layout* layout, const char* name, const GXColorS10* black,
+                               const GXColorS10* white);
+void PaneMatSetTevColors(nw4r::lyt::Pane* pane, const GXColorS10* black, const GXColorS10* white);
 
 // --- text box colours ---
 void PaneSetColorFieldSingle(nw4r::lyt::Layout* layout, const char* name, u32 color);

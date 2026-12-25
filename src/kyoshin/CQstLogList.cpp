@@ -86,9 +86,9 @@ void QstData::Sort(u32 kind, u32 filter) {
             QstInfo* pa = &mList[j];
             QstInfo* pb = &mList[j + 1];
             if (pa->mId > pb->mId) {
-                const QstInfo tmp(*pa);
+                const QstInfo saved(*pa);
                 *pa = QstInfo(*pb);
-                *pb = QstInfo(tmp);
+                *pb = QstInfo(saved);
                 changed = false;
             }
         }
@@ -102,9 +102,9 @@ void QstData::Sort(u32 kind, u32 filter) {
             QstInfo* pa = &mList[j];
             QstInfo* pb = &mList[j + 1];
             if (pa->mOrder > pb->mOrder) {
-                const QstInfo tmp(*pa);
+                const QstInfo saved(*pa);
                 *pa = QstInfo(*pb);
-                *pb = QstInfo(tmp);
+                *pb = QstInfo(saved);
                 changed = false;
             }
         }
@@ -118,9 +118,9 @@ void QstData::Sort(u32 kind, u32 filter) {
             QstInfo* pa = &mList[j];
             QstInfo* pb = &mList[j + 1];
             if (pa->mShow < pb->mShow) {
-                const QstInfo tmp(*pa);
+                const QstInfo saved(*pa);
                 *pa = QstInfo(*pb);
-                *pb = QstInfo(tmp);
+                *pb = QstInfo(saved);
                 changed = false;
             }
         }
@@ -134,18 +134,18 @@ void QstData::Sort(u32 kind, u32 filter) {
             for (u16 j = 0; j < mCount - 1 - i; j++) {
                 QstInfo* pa = &mList[j];
                 QstInfo* pb = &mList[j + 1];
-                u32 m1, m2;
+                u32 matches, nextMatches;
                 if (kind == 4) {
-                    m1 = filter == pa->mCategory;
-                    m2 = filter == pb->mCategory;
+                    matches = filter == pa->mCategory;
+                    nextMatches = filter == pb->mCategory;
                 } else {
-                    m1 = kind == pa->mKind;
-                    m2 = kind == pb->mKind;
+                    matches = kind == pa->mKind;
+                    nextMatches = kind == pb->mKind;
                 }
-                if (m1 < m2) {
-                    const QstInfo tmp(*pa);
+                if (matches < nextMatches) {
+                    const QstInfo saved(*pa);
                     *pa = QstInfo(*pb);
-                    *pb = QstInfo(tmp);
+                    *pb = QstInfo(saved);
                     changed = false;
                 }
             }

@@ -11,7 +11,7 @@ class CfObjectPoint : public CfObject {
 public:
     // The object is not ready yet: the flag that CfObject sets is cleared again.
     CfObjectPoint() : mIsGimmick(0) {
-        mObjectFlags &= ~0x00100000;
+        mObjectFlags &= ~OBJ_VISIBLE;
     }
 
     virtual ~CfObjectPoint();

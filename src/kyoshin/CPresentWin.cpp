@@ -64,8 +64,8 @@ void CPresentWin::init(nw4r::lyt::ArcResourceAccessor* accessor) {
     SetLayoutSelfText(mGiverName, "", 0);
     SetLayoutSelfText(mReceiverName, "", 0);
 
-    char* s1 = BdatTouchStringCell("MNU_kyeassign", "help", 0x2b);
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_close00", s1, 0);
+    char* closeText = BdatTouchStringCell("MNU_kyeassign", "help", 0x2b);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_close00", closeText, 0);
 
     const char* msgName1 = cf::CfGameManager::isClassicController(-1) ? "fileID_2" : "fileID_1";
     char* texName1 = MakeTplNameSysFile(BdatGetU16ByTableKey("MNU_kyeassign", msgName1, 0x2b));
@@ -83,8 +83,8 @@ void CPresentWin::init(nw4r::lyt::ArcResourceAccessor* accessor) {
         }
     }
 
-    char* s2 = BdatTouchStringCell("MNU_kyeassign", "help", 0x9b);
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_change00", s2, 0);
+    char* changeText = BdatTouchStringCell("MNU_kyeassign", "help", 0x9b);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_change00", changeText, 0);
 
     const char* msgName2 = cf::CfGameManager::isClassicController(-1) ? "fileID_2" : "fileID_1";
     char* texName2 = MakeTplNameSysFile(BdatGetU16ByTableKey("MNU_kyeassign", msgName2, 0x9b));
@@ -156,10 +156,10 @@ void CPresentWin::open() {
         PaneSetTexPalette(mReceiverPic, tex);
     }
 
-    char* s1 = BdatTouchStringCell("MNU_kyeassign", "help", 0x2b);
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_close00", s1, 0);
-    char* s2 = BdatTouchStringCell("MNU_kyeassign", "help", 0x9b);
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_change00", s2, 0);
+    char* closeText = BdatTouchStringCell("MNU_kyeassign", "help", 0x2b);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_close00", closeText, 0);
+    char* changeText = BdatTouchStringCell("MNU_kyeassign", "help", 0x9b);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_change00", changeText, 0);
 
     const char* msgName = cf::CfGameManager::isClassicController(-1)
                               ? "fileID_2"
@@ -261,8 +261,8 @@ void CPresentWin::give() {
         u32 receiver = getPcId(mReceiver);
         AdjustRelateValue(giver, receiver, (s8)res);
     }
-    char* s1 = BdatTouchStringCell("MNU_kyeassign", "help", 0x2c);
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_close00", s1, 0);
+    char* closeText = BdatTouchStringCell("MNU_kyeassign", "help", 0x2c);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_close00", closeText, 0);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_change00", "", 0);
 
     TPLPalette* tex = (TPLPalette*)mAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", NULL);

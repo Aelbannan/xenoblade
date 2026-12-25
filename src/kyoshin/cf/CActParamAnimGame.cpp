@@ -53,7 +53,7 @@ void cf::CActParamAnimGame::initAnimState() {
 // Switches the movement off for actors that something else places: no gravity, no turning, no ground.
 void cf::CActParamAnimGame::setStateFlags() {
     mFlags.set(0x160);
-    mMoveFlags.set(1);
+    mMoveFlags.set(MOVE_NO_TRI_TREE);
 }
 
 // Per-frame ground update: probes straight down to follow the ground, scans the
@@ -66,14 +66,14 @@ void cf::CActParamAnimGame::trackGroundAt() {
     this->mFloorAttr = 0;
     this->mFloorMove = ml::CVec3::zero;
 
-    if (this->mMoveFlags.test(0x40)) {
-        this->mMoveFlags.clear(0x40);
+    if (this->mMoveFlags.test(MOVE_SKIP_GROUND_PROBE)) {
+        this->mMoveFlags.clear(MOVE_SKIP_GROUND_PROBE);
     } else if (this->mData.mMain.mFlags.test(ACT_FLAG_AIR)) {
         // Ground contact already tracked: probe straight down, then commit.
         ml::CVec3 start = this->mPos + ml::CVec3(0.0f, 2.0f, 0.0f);
         if (ScnColi_GetGroundMotion(&start, &this->mFloorMove, 0, 0, 0, -8.0f, 0.0f)) {
             if (ScnColi_GetHitNormal(0)->y < 0.0f) {
-                this->mMoveFlags.set(0x20000000);
+                this->mMoveFlags.set(MOVE_FLOOR_FACES_DOWN);
             } else {
                 setFallStartY(getFallStartY() + this->mFloorMove.y);
                 moveTo(this->mPos + this->mFloorMove);
@@ -82,7 +82,7 @@ void cf::CActParamAnimGame::trackGroundAt() {
         }
         if (!this->mFlags.test(0x80)) {
             if (this->mFallStartY - this->mPos.y >= 5000.0f) {
-                this->mMoveFlags.set(0x80);
+                this->mMoveFlags.set(MOVE_FATAL);
             }
         }
     } else {
@@ -92,7 +92,7 @@ void cf::CActParamAnimGame::trackGroundAt() {
         if (this->mInputMove.x == 0.0f && this->mInputMove.z == 0.0f) {
             if (ScnColi_GetGroundMotion(&start, &this->mFloorMove, &turn, 0, 0, -8.0f, 0.0f)) {
                 if (ScnColi_GetHitNormal(0)->y < 0.0f) {
-                    this->mMoveFlags.set(0x20000000);
+                    this->mMoveFlags.set(MOVE_FLOOR_FACES_DOWN);
                 } else {
                     setFallStartY(getFallStartY() + this->mFloorMove.y);
                     moveTo(this->mPos + this->mFloorMove);
@@ -103,7 +103,7 @@ void cf::CActParamAnimGame::trackGroundAt() {
         } else {
             if (ScnColi_GetGroundMotion(&start, &this->mFloorMove, 0, 0, 0, -8.0f, 0.0f)) {
                 if (ScnColi_GetHitNormal(0)->y < 0.0f) {
-                    this->mMoveFlags.set(0x20000000);
+                    this->mMoveFlags.set(MOVE_FLOOR_FACES_DOWN);
                 } else {
                     setFallStartY(getFallStartY() + this->mFloorMove.y);
                     moveTo(this->mPos + this->mFloorMove);
@@ -169,7 +169,7 @@ void cf::CActParamAnimGame::trackGroundAt() {
             selIdx = lowerIdx;
             if (this->mVelocity.y <= 0.0f) {
                 if (ml::math::abs(this->mPos.y - floorY) <= 0.01f) {
-                    if (!this->mMoveFlags.test(4)) {
+                    if (!this->mMoveFlags.test(MOVE_NO_DRIFT)) {
                         ml::CVec3 scroll;
                         if (ScnColi_GetHitScroll(&scroll.x, lowerIdx)) {
                             scroll *= CDeviceVI::getTargetFramerate();
@@ -186,7 +186,7 @@ void cf::CActParamAnimGame::trackGroundAt() {
             this->mWaterY = ceilY;
             if (lowerIdx != -1) this->mWaterDepth = ceilY - floorY;
             selIdx = upperIdx;
-            if (!this->mMoveFlags.test(4)) {
+            if (!this->mMoveFlags.test(MOVE_NO_DRIFT)) {
                 ml::CVec3 scroll;
                 if (ScnColi_GetHitScroll(&scroll.x, upperIdx)) {
                     scroll *= CDeviceVI::getTargetFramerate();
@@ -232,7 +232,7 @@ void cf::CActParamAnimGame::trackGroundAt() {
             if (this->mModel->mPolyShadow != 0) {
                 this->mModel->mPolyShadow->setGroundPos(&ml::CVec3(this->mFloorPos));
             }
-            if (this->mMoveFlags.test(0x20000000) && pushed == 0) {
+            if (this->mMoveFlags.test(MOVE_FLOOR_FACES_DOWN) && pushed == 0) {
                 if (this->mFloorNormal.x * this->mInputMove.x + this->mFloorNormal.z * this->mInputMove.z <= 0.0f) {
                     ml::CVec3 push(this->mFloorNormal.x, 0.0f, this->mFloorNormal.z);
                     ml::CVec3 along;
@@ -250,11 +250,11 @@ void cf::CActParamAnimGame::trackGroundAt() {
             }
             this->mFloorAttr = value;
             if (ScnColi_IsHitOnVolume(selIdx)) {
-                this->mMoveFlags.set(0x1000000);
+                this->mMoveFlags.set(MOVE_ON_VOLUME);
             }
             if (ScnColi_HitHasFlag(0x4000, selIdx)) {
                 if (ml::math::abs(this->mPos.y - floorY) <= 2.0f) {
-                    this->mMoveFlags.set(0x80);
+                    this->mMoveFlags.set(MOVE_FATAL);
                 }
             }
             if (refIdx != -1 && upperIdx == -1) {
@@ -264,15 +264,15 @@ void cf::CActParamAnimGame::trackGroundAt() {
             }
             if (ScnColi_HitHasFlag(0x20000, refIdx)) {
                 if (this->mPos.y - ScnColi_GetHitPos(refIdx)->y <= 1.0f) {
-                    this->mMoveFlags.set(0x100);
+                    this->mMoveFlags.set(MOVE_DAMAGE_FLOOR);
                     ScnColi_GetHitAttribute(&value, 0x20000, refIdx, 1);
                     this->mDamageFloorAttr = value;
                 }
             }
             if (ScnColi_HitHasFlag(0x8000, selIdx)) {
-                this->mMoveFlags.set(0x800000);
+                this->mMoveFlags.set(MOVE_FLAGGED_FLOOR);
             } else {
-                this->mMoveFlags.clear(0x800000);
+                this->mMoveFlags.clear(MOVE_FLAGGED_FLOOR);
             }
             if (ScnColi_HitHasFlag(0x400, selIdx) && this->mFlags.test(2) &&
                 !this->mData.mMain.mFlags.test(ACT_FLAG_AIR)) {
@@ -324,11 +324,11 @@ void cf::CActParamAnimGame::trackGroundAt() {
     } else {
         this->mFlags.reset(0x200000);
     }
-    if (this->mClimbFlags.test(0x400) && this->mData.mMain.mFlags.test(ACT_FLAG_AIR)) {
+    if (this->mClimbFlags.test(CLIMB_PLAYER) && this->mData.mMain.mFlags.test(ACT_FLAG_AIR)) {
         ml::CVec3 diff = this->mPos - this->mPrevPos;
         if (diff.lenSq() <= 64.0f) {
             if (isSegmentBlocked(this->mPos, this->mPrevPos, 0, 0x4000)) {
-                this->mMoveFlags.set(0x80);
+                this->mMoveFlags.set(MOVE_FATAL);
             }
         }
     }
@@ -348,7 +348,7 @@ void cf::CActParamAnimGame::updateSwim() {
         pos.y = this->mPos.y;
         pos.z = this->mPos.z;
         // First frame in the water.
-        this->mMoveFlags.set(0x400000, !this->mPrevMoveFlags.test(2));
+        this->mMoveFlags.set(MOVE_ENTERED_WATER, !this->mPrevMoveFlags.test(MOVE_IN_WATER));
         // Fall-timer overshoot penalty: past the cap the penalty saturates.
         f32 drop = this->mWaterY - (this->mSwimHeight + this->mPos.y);
         if (drop > 0.0f) {
@@ -379,12 +379,12 @@ void cf::CActParamAnimGame::updateSwim() {
         {
             if (this->mWaterY - (delta.y + pos.y) - 2.0f > 0.0f) {
                 this->mMoveScale = 0.0f;
-                this->mMoveFlags.set(0x40000000);
+                this->mMoveFlags.set(MOVE_SUBMERGED);
             }
         }
-        f32 sp2 = delta.x * delta.x + delta.z * delta.z;
+        f32 distSq = delta.x * delta.x + delta.z * delta.z;
         f32 len = 0.0f;
-        len = nw4r::math::FSqrt(sp2);
+        len = nw4r::math::FSqrt(distSq);
         this->mMoveLength = len;
         if (getScnHandle()->hasTriTree() != 0) {
             // Paused: only the landing is looked after.
@@ -408,8 +408,8 @@ void cf::CActParamAnimGame::updateSwim() {
 }
 
 void cf::CActParamAnimGame::updateClimb() {
-    this->mMoveFlags.clear(0xC0000);
-    this->mClimbFlags.clear(0xC0);
+    this->mMoveFlags.clear(MOVE_FALLING | MOVE_LANDED);
+    this->mClimbFlags.clear(CLIMB_MOVING | CLIMB_ENTERING);
     this->mClimbDir = 0;
     this->mMoveScale = 1.0f;
     this->mAirMoveScale = 1.0f;
@@ -419,27 +419,27 @@ void cf::CActParamAnimGame::updateClimb() {
 
     if (!this->mFlags.test(0x100) && this->mModel != 0) {
         bool moved = true;
-        this->mClimbFlags.set(0x800);
+        this->mClimbFlags.set(CLIMB_ON_WALL);
         ml::CVec3 pos;
         pos.x = this->mPos.x;
         pos.y = this->mPos.y;
         pos.z = this->mPos.z;
-        if (this->mClimbFlags.test(0xC)) {
+        if (this->mClimbFlags.test(CLIMB_ON)) {
             // Climbing onto or off the wall.
-            this->mClimbFlags.set(0x80);
-            if (this->mClimbFlags.test(2)) {
-                if (this->mClimbFlags.test(4)) pos.y += 0.5f;
-                if (this->mClimbFlags.test(8)) {
+            this->mClimbFlags.set(CLIMB_ENTERING);
+            if (this->mClimbFlags.test(CLIMB_DONE)) {
+                if (this->mClimbFlags.test(CLIMB_ON_BELOW)) pos.y += 0.5f;
+                if (this->mClimbFlags.test(CLIMB_ON_ABOVE)) {
                     pos.y -= 2.0f;
                     pos.x = this->mClimbPos.x - 2.0f * nw4r::math::SinRad(this->mRotY);
                     pos.z = this->mClimbPos.z - 2.0f * nw4r::math::CosRad(this->mRotY);
                 }
-                this->mClimbFlags.clear(0xE);
+                this->mClimbFlags.clear(CLIMB_DONE | CLIMB_ON_BELOW | CLIMB_ON_ABOVE);
             } else {
                 if (this->getAttachedAnimTime() +
                         this->getAttachedAnimSpeed() * (CDeviceVI::isTvFormatPal() ? 1.2f : 1.0f) >=
                     this->getAttachedAnimLength() - getFrameStep()) {
-                    this->mClimbFlags.set(2);
+                    this->mClimbFlags.set(CLIMB_DONE);
                 }
                 moved = false;
                 pos.x += 0.1f * (this->mClimbPos.x - pos.x);
@@ -449,7 +449,7 @@ void cf::CActParamAnimGame::updateClimb() {
                 facing.x = nw4r::math::SinRad(this->mRotY);
                 facing.z = nw4r::math::CosRad(this->mRotY);
                 facing.y = 0.0f;
-                if (this->mClimbFlags.test(4)) {
+                if (this->mClimbFlags.test(CLIMB_ON_BELOW)) {
                     start = this->mPos + ml::CVec3(0.0f, 1.0f, 0.0f);
                 } else {
                     start = this->mPos + ml::CVec3(0.0f, -1.5f, 0.0f);
@@ -465,7 +465,7 @@ void cf::CActParamAnimGame::updateClimb() {
                 if (this->mObj != 0) this->mObj->mColi.setPos(&pos);
             }
             setAnimSubPos(pos);
-        } else if (this->mClimbFlags.test(0x30)) {
+        } else if (this->mClimbFlags.test(CLIMB_OFF)) {
             ml::CVec3 start = this->mPos + ml::CVec3(0.0f, 1.0f, 0.0f);
             ml::CVec3 facing;
             facing.x = nw4r::math::SinRad(this->mRotY);
@@ -479,16 +479,16 @@ void cf::CActParamAnimGame::updateClimb() {
                     snapRotY(nw4r::math::Atan2Rad(-normal.x, -normal.z));
                 }
             }
-            if (this->mClimbFlags.test(0x20)) {
+            if (this->mClimbFlags.test(CLIMB_OFF_BOTTOM)) {
                 pos.y += 0.1f * (this->mClimbPos.y - pos.y);
                 setAnimSubPos(pos);
             }
             moved = false;
-        } else if (this->mClimbFlags.test(0x100)) {
+        } else if (this->mClimbFlags.test(CLIMB_APPROACHING)) {
             f32 dx = this->mClimbPos.x - pos.x;
             f32 dz = this->mClimbPos.z - pos.z;
             if (dx * dx + dz * dz < 0.0001f) {
-                this->mClimbFlags.clear(0x100);
+                this->mClimbFlags.clear(CLIMB_APPROACHING);
             } else {
                 pos.x += 0.3f * dx;
                 pos.z += 0.3f * dz;
@@ -496,28 +496,28 @@ void cf::CActParamAnimGame::updateClimb() {
                 moved = false;
             }
         }
-        if (this->mClimbFlags.test(0x200)) {
+        if (this->mClimbFlags.test(CLIMB_WAIT_RELEASE)) {
             if (this->mInput->isMoveAngleAbsolute() == 0 && this->isSpeedBelow() == 0) {
                 static f32 yawUpper = 60.0f * ml::deg2rad;
                 static f32 yawLower = -60.0f * ml::deg2rad;
                 f32 yaw = this->mInput->getMoveAngle();
                 if (!(yaw <= yawUpper && yaw > yawLower)) {
-                    this->mClimbFlags.clear(0x200);
+                    this->mClimbFlags.clear(CLIMB_WAIT_RELEASE);
                 }
             } else {
-                this->mClimbFlags.clear(0x200);
+                this->mClimbFlags.clear(CLIMB_WAIT_RELEASE);
             }
         }
         if (moved) {
             f32 speed = 0.0f;
             ml::CVec3 move(0.0f, 0.0f, 0.0f);
-            if (!this->mClimbFlags.test(0x200)) {
+            if (!this->mClimbFlags.test(CLIMB_WAIT_RELEASE)) {
                 f32 tilt = this->mInput->mMoveRate;
                 if (tilt * this->mMaxSpeed >= getAnimMinSpeed()) {
                     speed = this->mInput->mMoveRate * getMoveSpeedScale();
                 }
                 f32 dist = speed * (1000.0f * this->getAnimWalkKmh() / 3600.0f) * framesToSeconds(this->mFrameStep);
-                if (this->mClimbFlags.test(0x400)) {
+                if (this->mClimbFlags.test(CLIMB_PLAYER)) {
                     // Camera-relative: up and down with the stick, sideways along the wall.
                     f32 angle = this->mInput->getMoveAngle();
                     f32 side = ml::math::abs(dist * nw4r::math::SinRad(angle));
@@ -661,8 +661,8 @@ void cf::CActParamAnimGame::updateClimb() {
             }
             if (lost) {
                 // No wall to hold on to: let go, a little away from it.
-                this->mMoveFlags.set(0x40000);
-                this->mClimbFlags.clear(0x800);
+                this->mMoveFlags.set(MOVE_FALLING);
+                this->mClimbFlags.clear(CLIMB_ON_WALL);
                 startAnimSlot(6, 0, -1, 0);
                 snapRotY(this->mRotY);
                 setAnimVelocity(&ml::CVec3(0.0f, 0.0f, 0.0f));
@@ -682,8 +682,8 @@ void cf::CActParamAnimGame::stepAnimFrame() {
     this->mPrevMoveFlags = this->getMoveFlags();
     this->mWaterDepth = 0.0f;
     this->mWaterY = 0.0f;
-    this->mMoveFlags &= 0x14AE5A7D;
-    this->mClimbFlags.clear(0x1);
+    this->mMoveFlags &= ~MOVE_ALL_OF_FRAME;
+    this->mClimbFlags.clear(CLIMB_ACTIVE);
 
     // Water depths of the action data, then those of the actor.
     f32 timerA = this->mData.getSwimHeight();
@@ -693,32 +693,32 @@ void cf::CActParamAnimGame::stepAnimFrame() {
     if (timerB >= 0.0f) this->mSwimDepth = timerB;
     if (this->mSwimDepthOverride >= 0.0f) this->mSwimDepth = this->mSwimDepthOverride;
 
-    if (getScnHandle()->hasTriTree() != 0 && !this->mMoveFlags.test(1)) {
+    if (getScnHandle()->hasTriTree() != 0 && !this->mMoveFlags.test(MOVE_NO_TRI_TREE)) {
         trackGroundAt();
     }
 
     if (this->mMoveState == 2) {
         // In-battle mode: mark ready and run the full movement/step logic.
-        this->mClimbFlags.set(1);
+        this->mClimbFlags.set(CLIMB_ACTIVE);
         this->mFlags.reset(0x80000);
         updateClimb();
     } else {
         if (isInDeepWater() && !this->mFlags.test(0x10000)) {
             // Air timer exceeded the fall timer: switch to falling state.
-            this->mMoveFlags.set(2);
+            this->mMoveFlags.set(MOVE_IN_WATER);
             this->mFlags.reset(0x80000);
             updateSwim();
         } else {
-            if (this->mClimbFlags.test(0x30)) {
-                this->mClimbFlags.clear(0xA30);
+            if (this->mClimbFlags.test(CLIMB_OFF)) {
+                this->mClimbFlags.clear(CLIMB_OFF_TOP | CLIMB_OFF_BOTTOM | CLIMB_WAIT_RELEASE | CLIMB_ON_WALL);
                 setAnimSubPos(this->mClimbPos);
-            } else if (this->mClimbFlags.test(0x800)) {
+            } else if (this->mClimbFlags.test(CLIMB_ON_WALL)) {
                 // Climbing ended on the wall: step back from it.
                 ml::CVec3 p;
                 p.x = this->mPos.x;
                 p.y = this->mPos.y;
                 p.z = this->mPos.z;
-                this->mClimbFlags.clear(0x800);
+                this->mClimbFlags.clear(CLIMB_ON_WALL);
                 p.x -= 0.3f * nw4r::math::SinRad(this->mRotY);
                 p.z -= 0.3f * nw4r::math::CosRad(this->mRotY);
                 setAnimSubPos(p);
@@ -727,7 +727,7 @@ void cf::CActParamAnimGame::stepAnimFrame() {
                 // Airborne: pick the ground-following scale pair from the
                 // height delta below the actor.
                 f32 drop = this->mWaterY - this->mPos.y;
-                if (this->mMoveFlags.test(0x100)) {
+                if (this->mMoveFlags.test(MOVE_DAMAGE_FLOOR)) {
                     this->mMoveScale = 0.5f;
                     this->mAirMoveScale = 0.125f;
                 } else if (drop < 0.1f) {
@@ -754,16 +754,16 @@ void cf::CActParamAnimGame::stepAnimFrame() {
         IScnPolyShadow* sub = obj->mPolyShadow;
         s32 ac = this->mFloorAttr;
         if (sub != 0) {
-            int arg = 0;
+            int fadeIn = 0;
             if (ac < 5 && this->mWaterDepth < 0.1f && !this->mMoveFlags.test(0x8000000)) {
-                arg = 1;
+                fadeIn = 1;
             }
-            sub->setFadeIn(arg);
+            sub->setFadeIn(fadeIn);
         }
     }
 
     // Falling into the water clears the topple and faint gauges.
-    if (this->mMoveFlags.test(2) && !this->mPrevMoveFlags.test(2)) {
+    if (this->mMoveFlags.test(MOVE_IN_WATER) && !this->mPrevMoveFlags.test(MOVE_IN_WATER)) {
         cf::CfObjectActor* actor = getObjectActor(this->mObj);
         if (actor != 0) {
             actor->clearFaintGauge();
@@ -778,7 +778,8 @@ void cf::CActParamAnimGame::stepAnimFrame() {
 bool cf::CActParamAnimGame::startIfBattleStart(u32 type) {
     CActInput* owner = this->mInput;
     if (owner == 0) return false;
-    if (!(this->mCollisionMask == 0x44a05 && isInDeepWater()) && (owner->mInputFlags & 4) != 0) {
+    if (!(this->mCollisionMask == 0x44a05 && isInDeepWater()) &&
+        (owner->mInputFlags & CActInput::INPUT_BATTLE_START) != 0) {
         startAnimDual(type);
         return true;
     }
@@ -806,7 +807,7 @@ bool cf::CActParamAnimGame::startIfShallowWater(u32 type) {
 }
 
 int cf::CActParamAnimGame::startFallAnim(u32 action) {
-    if (mMoveFlags.test(2)) {
+    if (mMoveFlags.test(MOVE_IN_WATER)) {
         return 0;
     }
     return CActParamAnim::startFallAnim(action);
@@ -815,7 +816,7 @@ int cf::CActParamAnimGame::startFallAnim(u32 action) {
 // The actor just landed after a fall of 10 or more.
 bool cf::CActParamAnimGame::startIfHardLanded(u32 type) {
     if (this->isHardLanded()) {
-        this->mMoveFlags.clear(0x80000);
+        this->mMoveFlags.clear(MOVE_LANDED);
         startAnimDual(type);
         return true;
     }
@@ -826,15 +827,15 @@ bool cf::CActParamAnimGame::startIfHardLanded(u32 type) {
 bool cf::CActParamAnimGame::startClimbOn(u32 type, u32 state) {
     if (state == 0) {
         if (probeClimbOnBelow()) {
-            mClimbFlags = (mClimbFlags | 4) & 0xFEFF;
+            mClimbFlags = (mClimbFlags | CLIMB_ON_BELOW) & 0xFEFF; // without CLIMB_APPROACHING
             startAnimDual(type);
             return true;
         }
     } else if (state == 1) {
         if (probeClimbOnAbove()) {
-            mClimbFlags = (mClimbFlags | 8) & 0xFEFF;
+            mClimbFlags = (mClimbFlags | CLIMB_ON_ABOVE) & 0xFEFF; // without CLIMB_APPROACHING
             if (this->mInput->isMoveAngleAbsolute() == 0 && isSpeedBelow() == 0) {
-                mClimbFlags.set(0x200);
+                mClimbFlags.set(CLIMB_WAIT_RELEASE);
             }
             startAnimDual(type);
             return true;
@@ -845,29 +846,29 @@ bool cf::CActParamAnimGame::startClimbOn(u32 type, u32 state) {
 
 // Starts a climbing step: up (0), down (1) or sideways (2, 3).
 bool cf::CActParamAnimGame::startClimbMove(u32 type, u32 state) {
-    if (mClimbFlags.test(0x1C0)) return false;
+    if (mClimbFlags.test(CLIMB_MOVING | CLIMB_ENTERING | CLIMB_APPROACHING)) return false;
     if (this->isSpeedAbove() != 0 || isSpeedInRange() != 0) {
         if (state == 0) {
             if (mClimbDir == 1 && isClimbUpAllowed()) {
-                mClimbFlags.set(0x40);
+                mClimbFlags.set(CLIMB_MOVING);
                 startAnimDual(type);
                 return true;
             }
         } else if (state == 1) {
             if (mClimbDir == 2) {
-                mClimbFlags.set(0x40);
+                mClimbFlags.set(CLIMB_MOVING);
                 startAnimDual(type);
                 return true;
             }
         } else if (state == 2) {
             if (mClimbDir == 4) {
-                mClimbFlags.set(0x40);
+                mClimbFlags.set(CLIMB_MOVING);
                 startAnimDual(type);
                 return true;
             }
         } else if (state == 3) {
             if (mClimbDir == 3) {
-                mClimbFlags.set(0x40);
+                mClimbFlags.set(CLIMB_MOVING);
                 startAnimDual(type);
                 return true;
             }
@@ -881,8 +882,8 @@ bool cf::CActParamAnimGame::startClimbOff(u32 type, u32 state) {
     if (state == 1) {
         if (probeClimbOffBottom()) {
             u16 flags = this->mClimbFlags;
-            flags |= 0x20;
-            flags &= ~0x100;
+            flags |= CLIMB_OFF_BOTTOM;
+            flags &= ~CLIMB_APPROACHING;
             this->mClimbFlags = flags;
             startAnimDual(type);
             return true;
@@ -890,8 +891,8 @@ bool cf::CActParamAnimGame::startClimbOff(u32 type, u32 state) {
     } else if (state == 0) {
         if (probeClimbOffTop()) {
             u16 flags = this->mClimbFlags;
-            flags |= 0x10;
-            flags &= ~0x100;
+            flags |= CLIMB_OFF_TOP;
+            flags &= ~CLIMB_APPROACHING;
             this->mClimbFlags = flags;
             startAnimDual(type);
             return true;
@@ -903,7 +904,7 @@ bool cf::CActParamAnimGame::startClimbOff(u32 type, u32 state) {
 // Grabs a climbing wall that the actor reaches in the air.
 bool cf::CActParamAnimGame::startWallGrab(u32 type) {
     if (mData.mMain.mFlags.test(ACT_FLAG_AIR) && probeClimbWall()) {
-        mClimbFlags.set(0x100);
+        mClimbFlags.set(CLIMB_APPROACHING);
         mDrift = ml::CVec3::zero;
         setAnimVelocity(&ml::CVec3::zero);
         setMoveState(2);
@@ -914,7 +915,7 @@ bool cf::CActParamAnimGame::startWallGrab(u32 type) {
 }
 
 bool cf::CActParamAnimGame::startIfFalling(u32 type) {
-    if (this->mMoveFlags.test(0x00040000)) {
+    if (this->mMoveFlags.test(MOVE_FALLING)) {
         startAnimDual(type);
         return true;
     }
@@ -984,7 +985,7 @@ void cf::CActParamAnimGame::setJumpVelocity() {
     back.y = 0.0f;
     ml::CVec3 target = this->mPos - back;
     setAnimSubPos(target);
-    this->mMoveFlags.set(0x40000);
+    this->mMoveFlags.set(MOVE_FALLING);
     this->mFlags.reset(0x80);
 }
 
@@ -1205,7 +1206,7 @@ int cf::CActParamAnimGame::moveOnGround(ml::CVec3* pos, ml::CVec3* move) {
     bool grounded = false;
 
     if (this->mObj != 0) {
-        if (this->mMoveFlags.test(0x10) && (step.x || step.z)) {
+        if (this->mMoveFlags.test(MOVE_FIXED_LEVEL) && (step.x || step.z)) {
             // Moving on a fixed level: slide along what blocks the actor there.
             ml::CVec3 from(*pos);
             ml::CVec3 flat(step);
@@ -1252,15 +1253,15 @@ int cf::CActParamAnimGame::moveOnGround(ml::CVec3* pos, ml::CVec3* move) {
             setVelocityY(0.95f * this->mVelocity.y);
         }
         if (resolved.x || resolved.y || resolved.z) {
-            this->mMoveFlags.set(0x2000);
+            this->mMoveFlags.set(MOVE_PUSHED_BY_OBJECT);
         }
         nw4r::math::VEC3Add(step, step, resolved);
     }
 
-    if (this->mMoveFlags.test(0x28)) {
+    if (this->mMoveFlags.test(MOVE_AVOID_DEEP_WATER | MOVE_STOP_AT_EDGE)) {
         // Look at the ground a step ahead: do not walk over an edge.
         if (probeFloor(*pos + step * 1.5f + ml::CVec3(0.0f, 2.5f, 0.0f), -5.0f, this->mCollisionMask & ~0x40000)) {
-            if (this->mMoveFlags.test(8)) {
+            if (this->mMoveFlags.test(MOVE_AVOID_DEEP_WATER)) {
                 int best = -1;
                 f32 bestY = -1e+06f;
                 for (u32 i = 0; i < (u32)ScnColi_GetHitCount(); i++) {
@@ -1281,14 +1282,14 @@ int cf::CActParamAnimGame::moveOnGround(ml::CVec3* pos, ml::CVec3* move) {
                     }
                 }
             }
-        } else if (this->mMoveFlags.test(0x20)) {
+        } else if (this->mMoveFlags.test(MOVE_STOP_AT_EDGE)) {
             if (resolved.x || resolved.z) {
                 step = ml::CVec3::zero;
             }
         }
     }
 
-    if (this->mMoveFlags.test(0x10)) {
+    if (this->mMoveFlags.test(MOVE_FIXED_LEVEL)) {
         ml::CVec3 from(*pos);
         ml::CVec3 flat(step);
         from.y = this->mFixedLevelY;
@@ -1331,10 +1332,10 @@ int cf::CActParamAnimGame::moveOnGround(ml::CVec3* pos, ml::CVec3* move) {
         }
     }
 
-    if (this->mMoveFlags.test(0x1000)) {
+    if (this->mMoveFlags.test(MOVE_SET_DOWN)) {
         this->mFallStartY = pos->y;
         grounded = true;
-        this->mMoveFlags.clear(0x1000);
+        this->mMoveFlags.clear(MOVE_SET_DOWN);
         setAnimVelocity(&ml::CVec3(0.0f, 0.0f, 0.0f));
     } else if (this->mData.mMain.mFlags.test(ACT_FLAG_AIR)) {
         // Airborne.
@@ -1348,11 +1349,11 @@ int cf::CActParamAnimGame::moveOnGround(ml::CVec3* pos, ml::CVec3* move) {
             drop = -0.25f;
         }
         if (resolved.y > 0.01f) drop = 0.0f;
-        if (this->mMoveFlags.test(0x20000000)) {
+        if (this->mMoveFlags.test(MOVE_FLOOR_FACES_DOWN)) {
             step.x = 0.0f;
             step.z = 0.0f;
         }
-        if (this->mClimbFlags.test(0x400)) {
+        if (this->mClimbFlags.test(CLIMB_PLAYER)) {
             ScnColi_SetEdgeBlocking(1);
             grounded |= ScnColi_MoveOnGround(pos, &step, this->mCollisionMask, 0, this->mFlags.test(0x800000), 1,
                                                    getCollisionRadius(), getCollisionHeight(), drop, ScnColi_slopeCos45,
@@ -1365,7 +1366,7 @@ int cf::CActParamAnimGame::moveOnGround(ml::CVec3* pos, ml::CVec3* move) {
         }
         if (ScnColi_HasHitWall()) {
             // Ran into a wall.
-            this->mMoveFlags.set(0x2000000);
+            this->mMoveFlags.set(MOVE_HIT_WALL);
             setAnimVelocity(&ml::CVec3(0.99f * this->mVelocity.x, this->mVelocity.y, 0.99f * this->mVelocity.z));
             if (0.98f + getStartHeight() < pos->y && 0.02f + targetY < pos->y) {
                 if (move->x || move->z) {
@@ -1379,15 +1380,15 @@ int cf::CActParamAnimGame::moveOnGround(ml::CVec3* pos, ml::CVec3* move) {
         if (step.y < 0.0f && pos->y - targetY >= 0.1f && this->mVelocity.y <= -15.0f) {
             setVelocityY(0.95f * this->mVelocity.y);
         }
-        if (pos->y - getStartHeight() <= 1.5f && this->mVelocity.y > 0.0f && !this->mMoveFlags.test(0x1000000)) {
+        if (pos->y - getStartHeight() <= 1.5f && this->mVelocity.y > 0.0f && !this->mMoveFlags.test(MOVE_ON_VOLUME)) {
             grounded = false;
         }
         this->mOffGroundFrames = 0;
-        if (this->mMoveFlags.test(2)) grounded = true;
+        if (this->mMoveFlags.test(MOVE_IN_WATER)) grounded = true;
     } else {
         f32 targetY = pos->y + step.y;
         f32 drop;
-        if (this->mMoveFlags.test(2)) {
+        if (this->mMoveFlags.test(MOVE_IN_WATER)) {
             drop = 0.0f;
             grounded = true;
         } else if (this->mFlags.test(0x10000)) {
@@ -1403,34 +1404,36 @@ int cf::CActParamAnimGame::moveOnGround(ml::CVec3* pos, ml::CVec3* move) {
         }
         if (resolved.y > 0.01f) drop = 0.0f;
         ml::CVec3 before(*pos);
-        if (this->mClimbFlags.test(0x400)) {
+        if (this->mClimbFlags.test(CLIMB_PLAYER)) {
             ScnColi_SetEdgeBlocking(1);
             grounded |= ScnColi_MoveOnGround(pos, &step, this->mCollisionMask, 0, this->mFlags.test(0x800000),
-                                                   (this->mMoveFlags.test(0x20000000) | !this->mFlags.test(2)) != 0,
+                                                   (this->mMoveFlags.test(MOVE_FLOOR_FACES_DOWN) |
+                                                       !this->mFlags.test(2)) != 0,
                                                    getCollisionRadius(), getCollisionHeight(), drop, ScnColi_slopeCos45,
                                                    getCollisionOffset());
             ScnColi_SetEdgeBlocking(0);
         } else {
             grounded |= ScnColi_MoveOnGround(pos, &step, this->mCollisionMask, 0, this->mFlags.test(0x800000),
-                                                   (this->mMoveFlags.test(0x20000000) | !this->mFlags.test(2)) != 0,
+                                                   (this->mMoveFlags.test(MOVE_FLOOR_FACES_DOWN) |
+                                                       !this->mFlags.test(2)) != 0,
                                                    getCollisionRadius(), getCollisionHeight(), drop, ScnColi_slopeCos45,
                                                    getCollisionOffset());
         }
-        this->mMoveFlags.set(0x8000, grounded);
+        this->mMoveFlags.set(MOVE_ON_GROUND, grounded);
         if (ScnColi_HasHitWall()) {
-            this->mMoveFlags.set(0x2000000);
+            this->mMoveFlags.set(MOVE_HIT_WALL);
         } else {
-            this->mMoveFlags.clear(0x2000000);
+            this->mMoveFlags.clear(MOVE_HIT_WALL);
         }
         if (step.y < 0.0f && pos->y - targetY >= 0.1f && this->mVelocity.y <= -15.0f) {
             setVelocityY(0.95f * this->mVelocity.y);
         }
-        if (!grounded && this->mMoveFlags.test(0x20000)) {
+        if (!grounded && this->mMoveFlags.test(MOVE_GROUNDED)) {
             // Just lost the ground: hold the actor for up to mOffGroundFramesMax frames.
-            if (this->mMoveFlags.test(0x200)) {
-                if (!this->mMoveFlags.test(0x800) || resolved.x || resolved.z) {
+            if (this->mMoveFlags.test(MOVE_HOLD_AT_EDGE)) {
+                if (!this->mMoveFlags.test(MOVE_EDGE_GRACE) || resolved.x || resolved.z) {
                     *pos = before;
-                    this->mMoveFlags.set(0x400);
+                    this->mMoveFlags.set(MOVE_HELD_AT_EDGE);
                     this->mOffGroundFrames = 0;
                     grounded = true;
                 } else if (before.y + step.y < pos->y) {
@@ -1453,19 +1456,19 @@ int cf::CActParamAnimGame::moveOnGround(ml::CVec3* pos, ml::CVec3* move) {
     }
 
     if (ScnColi_WasPushed()) {
-        this->mMoveFlags.set(0x80000000);
+        this->mMoveFlags.set(MOVE_PUSHED);
     } else {
-        this->mMoveFlags.clear(0x80000000);
+        this->mMoveFlags.clear(MOVE_PUSHED);
     }
     if (!grounded && !this->mFlags.test(0x10000)) {
         // Falling: mFallStartY is the height the fall started at.
-        if (this->mMoveFlags.test(0x20000)) {
+        if (this->mMoveFlags.test(MOVE_GROUNDED)) {
             startFall();
         }
         if (this->mFallStartY < pos->y || this->mPrevPos.y - this->mPos.y > 5.0f) {
             this->mFallStartY = pos->y;
         } else if (this->mFallStartY - pos->y >= 10.0f && !this->mFlags.test(0x80)) {
-            this->mMoveFlags.set(0x100000);
+            this->mMoveFlags.set(MOVE_FALLING_DEEP);
             f32 fall = this->mFallStartY - pos->y;
             if (fall >= 10.0f) {
                 int damage = (int)fall / 10 * 20;
@@ -1474,18 +1477,18 @@ int cf::CActParamAnimGame::moveOnGround(ml::CVec3* pos, ml::CVec3* move) {
             }
         }
     } else {
-        if (this->mMoveFlags.test(0x40000)) {
+        if (this->mMoveFlags.test(MOVE_FALLING)) {
             // Landed.
             if (!this->mFlags.test(0x80)) {
                 f32 fall = this->mFallStartY - pos->y;
                 if (fall >= 10.0f) {
-                    if (!this->mMoveFlags.test(2)) {
-                        this->mMoveFlags.set(0x90000);
+                    if (!this->mMoveFlags.test(MOVE_IN_WATER)) {
+                        this->mMoveFlags.set(MOVE_LANDED_HARD | MOVE_LANDED);
                         this->mLandFrames = 0;
                         int damage = (int)fall / 10 * 20;
                         if (damage >= 100) damage = 100;
                         this->mFallDamage = damage;
-                    } else if (this->mClimbFlags.test(0x400) && fall >= 200.0f) {
+                    } else if (this->mClimbFlags.test(CLIMB_PLAYER) && fall >= 200.0f) {
                         if (cf::CfGameManager::getAwardCount(131) == 0) {
                             cf::CfGameManager::setAwardCount(131, 1);
                             cf::CfGameManager::queueAward(131);
@@ -1493,20 +1496,20 @@ int cf::CActParamAnimGame::moveOnGround(ml::CVec3* pos, ml::CVec3* move) {
                     }
                 }
             }
-            this->mMoveFlags.clear(0x40000);
-        } else if (this->mMoveFlags.test(0x80000)) {
+            this->mMoveFlags.clear(MOVE_FALLING);
+        } else if (this->mMoveFlags.test(MOVE_LANDED)) {
             if (this->getAttachedAnimSpeed() > 0.0f && this->mLandFrames++ > 6) {
-                this->mMoveFlags.clear(0x80000);
+                this->mMoveFlags.clear(MOVE_LANDED);
             }
         }
         this->mFallStartY = pos->y;
-        this->mMoveFlags.set(0x20000);
+        this->mMoveFlags.set(MOVE_GROUNDED);
         if (this->mFloorY <= pos->y) this->mFloorY = pos->y;
     }
-    if (this->mMoveFlags.test(2)) {
-        this->mMoveFlags.clear(0x1D0000);
+    if (this->mMoveFlags.test(MOVE_IN_WATER)) {
+        this->mMoveFlags.clear(MOVE_LANDED_HARD | MOVE_FALLING | MOVE_LANDED | MOVE_FALLING_DEEP);
     }
-    if (this->mMoveFlags.test(0x4000) && this->mModel->mPolyShadow != 0) {
+    if (this->mMoveFlags.test(MOVE_SHADOW_RAY) && this->mModel->mPolyShadow != 0) {
         // Drop the shadow onto the ground below.
         ml::CVec3 hit;
         ml::CVec3 normal;

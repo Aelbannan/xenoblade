@@ -63,7 +63,15 @@ public:
     nw4r::lyt::Layout* mLayout;                 // 0x0C - loaded layout
     nw4r::lyt::AnimTransform* mAnimTrans0;      // 0x10 - animation transform 0
     nw4r::lyt::AnimTransform* mAnimTrans1;      // 0x14 - animation transform 1
-    u8 mState;                                  // 0x18 - layout animation state
+    // name-guess
+    enum ClockState {
+        CLOCK_STATE_HIDDEN = 0,
+        CLOCK_STATE_FADE_IN = 1,
+        CLOCK_STATE_VISIBLE = 2,
+        CLOCK_STATE_FADE_OUT = 3
+    };
+
+    u8 mState;                                  // 0x18 - a ClockState
     u8 mTransDone;                              // 0x19 - animation transition finished
     u8 mReady;                                  // 0x1A - load-complete flag
     CLayoutRegion mScratchHeap;   // 0x1C
@@ -226,6 +234,14 @@ public:
     CScn* mScn;                   // 0x60 - owning scene (removeRenderCB receiver)
     CMMClock mClock;              // 0x64
     CMiniMap mMiniMap;            // 0x90
-    u8 mDisplayState;             // 0x8D4 - name-guess: display state machine (0 off / 1 fade-in / 2 active / 3 fade-out)
+    // name-guess
+    enum DisplayState {
+        DISPLAY_STATE_HIDDEN = 0,
+        DISPLAY_STATE_FADE_IN = 1,
+        DISPLAY_STATE_VISIBLE = 2,
+        DISPLAY_STATE_FADE_OUT = 3
+    };
+
+    u8 mDisplayState;             // 0x8D4 - name-guess: a DisplayState
 };
 

@@ -88,7 +88,7 @@ void cf::CfObjectImplTbox::tickFalling() {
     }
     cf::CActParamAnimGame* target = obj->mTarget[0];
 
-    if (target->mMoveFlags & 2) {
+    if (target->mMoveFlags & cf::CActParamAnimGame::MOVE_IN_WATER) {
         mState++;
 
         if (target->mVelocity.y < 0.001f) {

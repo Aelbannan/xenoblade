@@ -167,21 +167,21 @@ char* CMCGetItemList::getComment(u16 index) {
         char* scan = text.mString;
         while (*scan) {
             if (*scan == '$') {
-                char tmp[0x20];
-                memset(tmp, 0, sizeof(tmp));
+                char coloredText[0x20];
+                memset(coloredText, 0, sizeof(coloredText));
                 switch (*++scan) {
                 case '1':
                     scan++;
                     switch (fmt) {
-                        case 1: sprintf(tmp, "<col=red>%s<col=def2>", buf); break;
-                        case 2: sprintf(tmp, "<col=red>%s<col=def2>", buf); break;
-                        case 3:
-                            if (spaced) sprintf(tmp, "<col=red>%s %%<col=def2>", buf);
-                            else sprintf(tmp, "<col=red>%s%%<col=def2>", buf);
+                        case CItemBoxNameRecord::VALUE_NUMBER: sprintf(coloredText, "<col=red>%s<col=def2>", buf); break;
+                        case CItemBoxNameRecord::VALUE_NUMBER_2: sprintf(coloredText, "<col=red>%s<col=def2>", buf); break;
+                        case CItemBoxNameRecord::VALUE_PERCENT:
+                            if (spaced) sprintf(coloredText, "<col=red>%s %%<col=def2>", buf);
+                            else sprintf(coloredText, "<col=red>%s%%<col=def2>", buf);
                             break;
-                        case 4:
-                            if (spaced) sprintf(tmp, "<col=red>%s %%<col=def2>", buf);
-                            else sprintf(tmp, "<col=red>%s%%<col=def2>", buf);
+                        case CItemBoxNameRecord::VALUE_PERCENT_2:
+                            if (spaced) sprintf(coloredText, "<col=red>%s %%<col=def2>", buf);
+                            else sprintf(coloredText, "<col=red>%s%%<col=def2>", buf);
                             break;
                     }
                     break;
@@ -191,18 +191,18 @@ char* CMCGetItemList::getComment(u16 index) {
                     const char* columns[7] = { "", "percent_E", "percent_D", "percent_C",
                                                "percent_B", "percent_A", "percent_S" };
                     u8 r = BdatGetU8Direct(skills, columns[rank], (u16)skill);
-                    if (spaced) sprintf(tmp, "<col=red>%d %%<col=def2>", r);
-                    else sprintf(tmp, "<col=red>%d%%<col=def2>", r);
+                    if (spaced) sprintf(coloredText, "<col=red>%d %%<col=def2>", r);
+                    else sprintf(coloredText, "<col=red>%d%%<col=def2>", r);
                     break;
                 }
                 }
                 // Put the text in place of the tag.
                 u32 len = 0;
-                while (tmp[len++] != '\0') {}
+                while (coloredText[len++] != '\0') {}
                 char tailBuf[0x80];
                 sprintf(tailBuf, "%s", scan);
                 scan -= 2;
-                sprintf(scan, "%s", tmp);
+                sprintf(scan, "%s", coloredText);
                 scan += len - 1;
                 sprintf(scan, "%s", tailBuf);
             } else if ((0x81 <= *scan && *scan <= 0x9F) || (0xE0 <= *scan && *scan <= 0xEF)) {
@@ -398,8 +398,8 @@ void CMCGetItemBox::moveLeft() {
             }
             idx--;
         }
-        nw4r::math::VEC3 tmp = arr->GetPos((u8)(mInfoRow * 4 + mInfoColumn));
-        mInfoCursor.setRootPaneTranslate(&tmp);
+        nw4r::math::VEC3 cursorPos = arr->GetPos((u8)(mInfoRow * 4 + mInfoColumn));
+        mInfoCursor.setRootPaneTranslate(&cursorPos);
     } else {
         mColumn--;
         if (mColumn < -1) mColumn = 2;
@@ -422,8 +422,8 @@ void CMCGetItemBox::moveRight() {
             }
             idx++;
         }
-        nw4r::math::VEC3 tmp = arr->GetPos((u8)(mInfoRow * 4 + mInfoColumn));
-        mInfoCursor.setRootPaneTranslate(&tmp);
+        nw4r::math::VEC3 cursorPos = arr->GetPos((u8)(mInfoRow * 4 + mInfoColumn));
+        mInfoCursor.setRootPaneTranslate(&cursorPos);
     } else {
         mColumn++;
         if (mColumn >= 3) mColumn = -1;
@@ -446,8 +446,8 @@ void CMCGetItemBox::moveUp() {
             }
             idx--;
         }
-        nw4r::math::VEC3 tmp = arr->GetPos((u8)(mInfoRow * 4 + mInfoColumn));
-        mInfoCursor.setRootPaneTranslate(&tmp);
+        nw4r::math::VEC3 cursorPos = arr->GetPos((u8)(mInfoRow * 4 + mInfoColumn));
+        mInfoCursor.setRootPaneTranslate(&cursorPos);
     } else {
         if (mRow == 0) {
             mRow = 9;
@@ -477,8 +477,8 @@ void CMCGetItemBox::moveDown() {
             }
             idx++;
         }
-        nw4r::math::VEC3 tmp = arr->GetPos((u8)(mInfoRow * 4 + mInfoColumn));
-        mInfoCursor.setRootPaneTranslate(&tmp);
+        nw4r::math::VEC3 cursorPos = arr->GetPos((u8)(mInfoRow * 4 + mInfoColumn));
+        mInfoCursor.setRootPaneTranslate(&cursorPos);
     } else {
         if (mRow == 9) {
             mRow = 0;
@@ -599,8 +599,8 @@ void CMCGetItemBox::inspect() {
             mInfoColumn = v - mInfoRow * 4;
             mCursor.SetVisible(0);
             mInfoCursor.SetVisible(1);
-            nw4r::math::VEC3 tmp = arr->GetPos(v);
-            mInfoCursor.setRootPaneTranslate(&tmp);
+            nw4r::math::VEC3 cursorPos = arr->GetPos(v);
+            mInfoCursor.setRootPaneTranslate(&cursorPos);
             playUISound(2);
         } else {
             playUISound(5);
@@ -897,21 +897,21 @@ void CMCGetItemBox::showItem() {
 }
 
 void CMCGetItemBox::moveCursor() {
-    nw4r::lyt::Pane* p1;
-    nw4r::lyt::Pane* p2;
+    nw4r::lyt::Pane* targetPane;
+    nw4r::lyt::Pane* proportionPane;
     if (mColumn == -1) {
-        p1 = mLayout->GetRootPane()->FindPaneByName("nul_button00", true);
-        p2 = mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
-        nw4r::math::VEC3 posIf = ScalePaneWorldPos(p1, p2, mLayout->GetRootPane());
+        targetPane = mLayout->GetRootPane()->FindPaneByName("nul_button00", true);
+        proportionPane = mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
+        nw4r::math::VEC3 posIf = ScalePaneWorldPos(targetPane, proportionPane, mLayout->GetRootPane());
         mButtonCursor.setRootPaneTranslate(&posIf);
         mButtonCursor.SetVisible(1);
         mCursor.SetVisible(0);
     } else {
         char nameBuf[0x20];
         sprintf(nameBuf, "pic_icon%02d", mRow + mColumn * 10 + 1);
-        p1 = mLayout->GetRootPane()->FindPaneByName(nameBuf, true);
-        p2 = mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
-        nw4r::math::VEC3 posElse = ScalePaneWorldPos(p1, p2, mLayout->GetRootPane());
+        targetPane = mLayout->GetRootPane()->FindPaneByName(nameBuf, true);
+        proportionPane = mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
+        nw4r::math::VEC3 posElse = ScalePaneWorldPos(targetPane, proportionPane, mLayout->GetRootPane());
         mCursor.setRootPaneTranslate(&posElse);
         mButtonCursor.SetVisible(0);
         mCursor.SetVisible(1);

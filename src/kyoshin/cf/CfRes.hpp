@@ -292,12 +292,12 @@ int isStringEqual(const char* s1, const char* s2);
 class CFileHandle; // full definition in monolib/device/CFileHandle.hpp
 
 inline u32 packFourFields(u32 a, u32 b, u32 c, u32 d) {
-    u32 t0 = (c << 10) & 0xFFFFFC00;
-    u32 t1 = (b << 20) & 0xFFF00000;
-    u32 t2 = (a << 27) & 0xF8000000;
-    u32 t3 = d | t0;
-    u32 t4 = t2 | t1;
-    return t3 | t4;
+    u32 param2Bits = (c << 10) & 0xFFFFFC00;
+    u32 param1Bits = (b << 20) & 0xFFF00000;
+    u32 typeBits = (a << 27) & 0xF8000000;
+    u32 lowBits = d | param2Bits;
+    u32 highBits = typeBits | param1Bits;
+    return lowBits | highBits;
 }
 u32 CfRes_getTagId3(u32 packed);
 

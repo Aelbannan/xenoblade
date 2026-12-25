@@ -15,7 +15,7 @@ namespace cf {
 // Total size: 0x24 (allocated from the CREvtMem arena).
 class CREvtLight : public CREvtObj {
 public:
-    CREvtLight(CREvtLightParam* arg);
+    CREvtLight(CREvtLightParam* param);
     virtual ~CREvtLight();
     virtual void start();  // empty override of the pure slot
     virtual void updateFrame();  // empty override

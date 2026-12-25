@@ -85,13 +85,13 @@ void CfCollAABBImpl::drawDebug(CfObjectColl* coll) {
 
     ml::CCol4 lineCol;
     if ((int)coll->mAreaType == CfObjectColl::AREA_MAP_JUMP) {
-        ml::CCol4 tmp;
-        tmp.set(0.0f, 1.0f, 1.0f, 0.1f);
-        lineCol = tmp;
+        ml::CCol4 color;
+        color.set(0.0f, 1.0f, 1.0f, 0.1f);
+        lineCol = color;
     } else {
-        ml::CCol4 tmp;
-        tmp.set(0.0f, 0.5f, 1.0f, 0.15f);
-        lineCol = tmp;
+        ml::CCol4 color;
+        color.set(0.0f, 0.5f, 1.0f, 0.15f);
+        lineCol = color;
     }
 
     CDrawGX gx;
@@ -266,9 +266,9 @@ void CfObjectColl::vfunc6C(const ml::CVec3* vec) {
 int cf::CfObjectColl::hitTest(CfObject* obj, ml::CVec3* out, float radius) {
     if (obj == NULL)
         return 0;
-    if (mObjectFlags & 0x00040000)
+    if (mObjectFlags & cf::CfObject::OBJ_AREA_OFF)
         return 0;
-    if (!(mObjectFlags & 0x00010000) && out != NULL) {
+    if (!(mObjectFlags & cf::CfObject::OBJ_AREA_PUSHES) && out != NULL) {
         *out = *obj->getPosVector();
         out = NULL; // vector already captured; loader receives a null sink
     }

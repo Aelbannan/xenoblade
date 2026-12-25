@@ -149,7 +149,7 @@ void cf::CfGimmick::updatePartyState(const cf::CfObjectPoint* touched, s32 skipP
 
     f32 rem = 1.0f - gmScene->getFadeColor()->a;
     if (rem < 1.0f) {
-        gGimmickPartyFlags |= 0x8;
+        gGimmickPartyFlags |= GIMMICK_PARTY_SCREEN_FADED;
         gGimmickFadeRate = 1.0f - gmScene->getFadeColor()->a;
     }
 
@@ -158,11 +158,11 @@ void cf::CfGimmick::updatePartyState(const cf::CfObjectPoint* touched, s32 skipP
         gGimmickPlayerPos = *player->getPosVector();
         gGimmickPlayerRotY = player->getRotY();
         gGimmickTouchedObject = touched;
-        if (skipPc1) gGimmickPartyFlags |= 0x20;
-        if (skipPc2) gGimmickPartyFlags |= 0x40;
+        if (skipPc1) gGimmickPartyFlags |= GIMMICK_PARTY_SKIP_PC1;
+        if (skipPc2) gGimmickPartyFlags |= GIMMICK_PARTY_SKIP_PC2;
         if (((cf::CfObjectMove*)player)->mTarget[0] != 0 && player->isReady() && player->isVisible() &&
             (gmGameFlags & GAME_FLAG_FIELD_READY) != 0) {
-            gGimmickPartyFlags |= 0x2;
+            gGimmickPartyFlags |= GIMMICK_PARTY_PLAYER_READY;
         }
     } else {
         gGimmickPlayerPos.x = 30000.0f;
@@ -173,9 +173,9 @@ void cf::CfGimmick::updatePartyState(const cf::CfObjectPoint* touched, s32 skipP
     }
 
     if (gmGameFlags & (GAME_FLAG_EVENT_STARTED | GAME_FLAG_REALTIME_EVENT | GAME_FLAG_BIT_29))
-        gGimmickPartyFlags |= 0x4;
+        gGimmickPartyFlags |= GIMMICK_PARTY_EVENT;
     if (!cf::CfGameManager::isInBattle())
-        gGimmickPartyFlags |= 0x1;
+        gGimmickPartyFlags |= GIMMICK_PARTY_NOT_IN_BATTLE;
 }
 
 void cf::CfGimmick::initPartyGlobals() {
@@ -308,18 +308,19 @@ int cf::CfGimmick::isFlagSet(u16 flag) {
 // Save flag of the gimmick in row `id`.
 void cf::CfGimmick::setFlag(u32 id, u32 value) { setGameFlag(id + FLAG_GIMMICK, value); }
 
-// Whether the leading player triggers the gimmick. Mask bits (rectype): 0x21 the player must touch the marker `obj`
-// outside of battle, 0x4 the player must face it; then the checker of the placement kind decides.
+// Whether the leading player triggers the gimmick. `mask` holds RectypeFlag bits: with
+// RECT_TRIGGER_TOUCH the player must touch the marker `obj` outside of battle, with RECT_FACING face it; then
+// the checker of the placement kind decides.
 int cf::CfGimmick::checkTriggerGated(u32 mask, CfGimmickCollider* gimmick, const ml::CVec3* point,
                   const f32* ang, const cf::CfObjectPoint* partyId) {
-    if (mask & 0x21) {
-        if ((gGimmickPartyFlags & 1) == 0)
+    if (mask & RECT_TRIGGER_TOUCH) {
+        if ((gGimmickPartyFlags & GIMMICK_PARTY_NOT_IN_BATTLE) == 0)
             return 0;
         if (gGimmickTouchedObject == 0 || partyId != gGimmickTouchedObject)
             return 0;
     }
 
-    if (mask & 0x4) {
+    if (mask & RECT_FACING) {
         // The angle is read in a statement of its own, before the scale; one expression changes the code.
         f32 sa;
         f32 ca;
@@ -359,9 +360,9 @@ static inline bool cfIsPlayerActive(cf::CfObjectActor* base) {
         if (base->getHp() <= 0.0f)
             return false;
         cf::CActParamAnimGame* anim = base->mTarget[0];
-        if (anim != 0 && (anim->mMoveFlags & 0x100000)) {
+        if (anim != 0 && (anim->mMoveFlags & cf::CActParamAnimGame::MOVE_FALLING_DEEP)) {
             // The same flag is tested twice.
-            int flag = anim->mMoveFlags & 0x100000;
+            int flag = anim->mMoveFlags & cf::CActParamAnimGame::MOVE_FALLING_DEEP;
             if (flag != 0)
                 return false;
         }
@@ -371,23 +372,22 @@ static inline bool cfIsPlayerActive(cf::CfObjectActor* base) {
 }
 
 // Gimmick trigger query.
-// Mask bits: 0x21 marker touched outside of battle, 0x4 facing, 0xC0 fight-list scan,
-// 0x80 player scan after it, 0x10 player 0 only (otherwise all players minus
-// the 0x10<<i presence bits). Without 0xC0 the enemy list (party flag 4) or
-// the players are scanned.
+// `mask` holds RectypeFlag bits. With RECT_ENEMIES the enemies are scanned, with RECT_ENEMIES_AND_PARTY the party after
+// them; without both the enemies during an event, else the party. Party members with a GIMMICK_PARTY_SKIP_ bit do not
+// count.
 int cf::CfGimmick::queryTrigger(u32 mask, CfGimmickCollider* gimmick, const ml::CVec3* point,
                   const f32* ang, const cf::CfObjectPoint* partyId) {
     int i;
     int partyValid = 0;
-    if (mask & 0x21) {
-        if ((gGimmickPartyFlags & 1) == 0)
+    if (mask & RECT_TRIGGER_TOUCH) {
+        if ((gGimmickPartyFlags & GIMMICK_PARTY_NOT_IN_BATTLE) == 0)
             return 0;
         if (gGimmickTouchedObject == 0 || partyId != gGimmickTouchedObject)
             return 0;
         partyValid = 1;
     }
 
-    if (mask & 0x4) {
+    if (mask & RECT_FACING) {
         // Second variant: direction to the target and side test. The scaled angle is computed again for each call, with
         // a statement of its own to read it.
         f32 sa;
@@ -420,15 +420,15 @@ int cf::CfGimmick::queryTrigger(u32 mask, CfGimmickCollider* gimmick, const ml::
     if (partyValid) {
         if (gGimmickCheckers[gimmick->kind](gimmick, &gGimmickPlayerPos, point))
             return 1;
-    } else if (mask & 0xC0) {
+    } else if (mask & (RECT_ENEMIES | RECT_ENEMIES_AND_PARTY)) {
         // Fight-list scan, then optionally the player scan.
         reslist<cf::CfObject*>* list = getEneObjList();
         for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
             if (gGimmickCheckers[gimmick->kind](gimmick, (*it)->getPosVector(), point))
                 return 1;
         }
-        if (mask & 0x80) {
-            if (mask & 0x10) {
+        if (mask & RECT_ENEMIES_AND_PARTY) {
+            if (mask & RECT_LEADER) {
                 cf::CfObjectActor* base = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
                 if (cfIsPlayerActive(base)) {
                     if (gGimmickCheckers[gimmick->kind](gimmick, base->getPosVector(), point))
@@ -446,14 +446,14 @@ int cf::CfGimmick::queryTrigger(u32 mask, CfGimmickCollider* gimmick, const ml::
                 }
             }
         }
-    } else if (gGimmickPartyFlags & 4) {
+    } else if (gGimmickPartyFlags & GIMMICK_PARTY_EVENT) {
         // Enemy list.
         reslist<cf::CfObject*>* list = getNpcObjList();
         for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
             if (gGimmickCheckers[gimmick->kind](gimmick, (*it)->getPosVector(), point))
                 return 1;
         }
-    } else if (mask & 0x10) {
+    } else if (mask & RECT_LEADER) {
         cf::CfObjectActor* base = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
         if (cfIsPlayerActive(base)) {
             if (gGimmickCheckers[gimmick->kind](gimmick, base->getPosVector(), point))
@@ -684,7 +684,7 @@ mObject = cf::CfGimmick::spawnNamedObject(name, other, point);
 }
 
 int CfGimmick::isTouched(const cf::CfObjectPoint* obj) {
-    if (gGimmickTouchedObject != 0 && (gGimmickPartyFlags & 1u) != 0) {
+    if (gGimmickTouchedObject != 0 && (gGimmickPartyFlags & GIMMICK_PARTY_NOT_IN_BATTLE) != 0) {
         return obj == gGimmickTouchedObject;
     }
     return 0;
@@ -715,11 +715,11 @@ int cf::CfGimmick::checkCylinderLocal(CfGimmickCollider* collider, const ml::CVe
     ml::CVec3 diff;
     subVec(diff, *center, *point);
     if (diff.lenSq() <= collider->distance) {
-        Vec tmp;
-        PSMTXMultVec(collider->matrix.mtx, *point, &tmp);
+        Vec local;
+        PSMTXMultVec(collider->matrix.mtx, *point, &local);
         // Order as above.
-        if (tmp.x * tmp.x + tmp.z * tmp.z <= collider->extents[0] * collider->extents[0]) {
-            if (collider->extents[1] >= tmp.y && collider->extents[2] <= tmp.y)
+        if (local.x * local.x + local.z * local.z <= collider->extents[0] * collider->extents[0]) {
+            if (collider->extents[1] >= local.y && collider->extents[2] <= local.y)
                 return 1;
         }
     }
@@ -744,12 +744,12 @@ int cf::CfGimmick::checkBoxLocal(CfGimmickCollider* collider, const ml::CVec3* p
     subVec(diff, *center, *point);
     // Nested, an early return changes the code.
     if (diff.lenSq() <= collider->distance) {
-        Vec tmp;
-        PSMTXMultVec(collider->matrix.mtx, *point, &tmp);
+        Vec local;
+        PSMTXMultVec(collider->matrix.mtx, *point, &local);
         // Tested in the order x, z, y.
-        if (collider->extents[0] >= tmp.x && -collider->extents[0] <= tmp.x &&
-            collider->extents[3] >= tmp.z && -collider->extents[3] <= tmp.z &&
-            collider->extents[1] >= tmp.y && collider->extents[2] <= tmp.y)
+        if (collider->extents[0] >= local.x && -collider->extents[0] <= local.x &&
+            collider->extents[3] >= local.z && -collider->extents[3] <= local.z &&
+            collider->extents[1] >= local.y && collider->extents[2] <= local.y)
             return 1;
     }
     return 0;

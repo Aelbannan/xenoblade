@@ -50,7 +50,7 @@ f32 cf::CVisionSub::getTimeLeft() {
 
 // Share of the time that is left; 1 during a vision.
 f32 cf::CVisionSub::getRatio() {
-    if (mFlags & 0x100000)
+    if (mFlags & VISION_CARRIED_OUT)
         return 0.0f;
     if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT))
         return 1.0f;
@@ -60,10 +60,10 @@ f32 cf::CVisionSub::getRatio() {
 }
 
 /// (Re)initialises the record: clears all slots, resets the first five
-/// mMoves and zeroes the status flags. When the bit-17 status flag is set,
+/// mMoves and zeroes the status flags. When VISION_FATAL is set,
 /// first tears down the window with id 0x375.
 void cf::CVisionSub::reset() {
-    if (mFlags & 0x20000) {
+    if (mFlags & VISION_FATAL) {
         if (CFlagBuffer::queryPageFlag(0x375) == 0) {
             setGameFlag(0x30e3, 0);
             CFlagBuffer::build(0x375)->forget();
@@ -83,9 +83,9 @@ void cf::CVisionSub::reset() {
 }
 
 /// Applies status-flag priority to a combined size value, rounding to int.
-/// bit 17 of mFlags -> 99999; otherwise the move block's rounded damage.
+/// VISION_FATAL -> 99999; otherwise the move block's rounded damage.
 int cf::CVisionSub::getVisionDamage() {
-    if (mFlags & 0x20000)
+    if (mFlags & VISION_FATAL)
         return 99999;
     return mMove.getRoundedDamage();
 }
@@ -105,15 +105,15 @@ int cf::CVisionSub::isDistinctFrom(cf::CfObjectActor* actor) {
 /// that is set, else the value of bit 4.
 int cf::CVisionSub::decodeFlagPriority() {
     u32 flags = mFlags;
-    if (flags & 1)
+    if (flags & VISION_ATTACKER_DEAD)
         return 5;
-    if (flags & 2)
+    if (flags & VISION_ATTACKER_STOPPED)
         return 4;
-    if (flags & 4)
+    if (flags & VISION_NEW_TARGET)
         return 3;
-    if (flags & 8)
+    if (flags & VISION_NEW_DAMAGE)
         return 2;
-    return (flags & 0x10) != 0 ? 1 : 0;
+    return (flags & VISION_WENT_DOWN) != 0 ? 1 : 0;
 }
 
 cf::CAttackParam* cf::CVisionSub::getArts() {

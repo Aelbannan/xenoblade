@@ -130,12 +130,35 @@ public:
     void swayAround();
     void pickCircleDir();
     void stopAct();
+    void haltAct();
+    void setRateByKind(f32 pcRate, f32 otherRate);
     void resetApproach();
     void pickNearerDir();
     void walkToTargetEne(ml::CVec3* pos);
     int isMoveBlocked();
     int checkGroundAhead(int flag);
     void walkToTarget(ml::CVec3* pos, CfObjectActor* src, int flag);
+
+    // name-guess: bits of mStateFlags, named after their use.
+    enum StateFlag {
+        STATE_CLEAR_LINE = 0x1, // no wall between it and the target
+        STATE_GROUND_AHEAD = 0x2, // checkGroundAhead found ground
+        STATE_GROUND_HURTS = 0x4,
+        STATE_GROUND_TOO_DEEP = 0x8, // the water there is too deep
+        STATE_GROUND_ALL = 0xE,
+        STATE_FOLLOW_LEADER = 0x10,
+        STATE_NO_ROUTE = 0x20,
+        STATE_ON_DETOUR = 0x40, // walks to mDetourPos
+        STATE_DETOUR_FIRST = 0x80, // which is the first point
+        STATE_DETOUR_SECOND = 0x100, // the second point
+        STATE_SEEK_SECOND = 0x200, // looks for the second point
+        STATE_DETOUR_ALL = 0x3C0,
+        STATE_LONG_PROBE = 0x400, // the next look ahead is the longer one
+        STATE_STUCK = 0x800,
+        STATE_WAITING = 0x1000, // next to the target
+        STATE_NEVER_MOVES = 0x2000,
+        STATE_NEAR = 0x8000 // near the target, mNearTimer runs
+    };
 
     // 0x30-0x5B: the running movement action, cleared as one block when it ends.
     ml::CVec3 mCentre;          // 0x30 point the action moves around, or its goal
@@ -150,11 +173,7 @@ public:
     ml::CVec3 mDetourPos;       // 0x60 point to walk to first (walkToTarget)
     f32 mBlockedRotY;           // 0x6C heading of the actor when it was blocked
     f32 mSmoothRate;            // 0x70 eased move rate of slow walkers (approachActionTarget)
-    // 0x1 clear line to the target, 0x2 ground ahead, 0x4 it hurts, 0x8 it is too deep,
-    // 0x10 follow the leader, 0x20 no route, 0x40 heading for mDetourPos, 0x80 first and
-    // 0x100 second detour point, 0x200 looking for the second one, 0x400 long probe next,
-    // 0x800 stuck, 0x1000 waiting next to the target, 0x2000 never moves, 0x8000 near it.
-    u16 mStateFlags;            // 0x74
+    u16 mStateFlags;            // 0x74 StateFlag
     s16 mNearTimer;             // 0x76 updates before the actor walks again (approachActionTarget)
     u8 mWallCheckTimer;         // 0x78 updates until the next wall check (walkToTargetEne)
     u8 mNoGroundFrames;         // 0x79 updates without ground ahead

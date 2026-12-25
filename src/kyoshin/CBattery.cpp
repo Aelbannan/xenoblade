@@ -92,7 +92,7 @@ bool CBattery::OnFileEvent(CEventFile* pEventFile) {
 
         // Create a region for layout related stuff
         mMemRegion.createRegion(CWorkThreadSystem::getWorkMem(), 0xC00, "CBattery", 0);
-        CLayoutRegionScope sp8 = CLayoutRegionScope(&mMemRegion);
+        CLayoutRegionScope regionScope = CLayoutRegionScope(&mMemRegion);
         u8* data = mFileHandle->getData();
         mtl::MemManager::setMemInitFlag(0);
         mAccessor = CLibLayout::createArcResourceAccessor();

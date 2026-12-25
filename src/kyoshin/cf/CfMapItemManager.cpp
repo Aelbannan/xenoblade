@@ -445,7 +445,8 @@ void CfMapItemManager::tryPickupMapItem() {
     if (battle != 0) {
         inBattle = battle->mActorList1.size() != 0;
     }
-    bool canPickup = !inBattle && (actor->hasActorStatus(3) || actor->hasActorStatus(4));
+    bool canPickup = !inBattle && (actor->hasActorStatus(cf::ACTOR_STATE_IDLE) ||
+        actor->hasActorStatus(cf::ACTOR_STATE_JUMP));
     if (!canPickup) return;
 
     CfMapItem* item = &mItems[index];

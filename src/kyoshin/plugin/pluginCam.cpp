@@ -315,7 +315,7 @@ int keyAdd(VMThread* pThread) {
     }
     u32 extraArg = (u32)extra & 0xFFFF;
 
-    // Position, lookat and an optional seventh value. lookat is declared first, pos in front of it changes the code.
+    // Position, lookat and an optional seventh value.
     struct {
         ml::CVec3 lookat;
         ml::CVec3 pos;

@@ -163,7 +163,6 @@ int vision(VMThread* pThread) {
 }
 
 int voiceEvent(VMThread* pThread) {
-    // A conditional: `||` changes the code.
     if (vmArgOmitChk(pThread, 1) ? 1 : vmArgBoolGet(2, vmArgPtrGet(pThread, 1))) {
         cf::CBattleManager* bm = cf::CBattleManager::getInstance();
         bm->startVoiceEvent();

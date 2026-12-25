@@ -80,7 +80,7 @@ void CtrlMoveNpc::tick() {
     const ml::CVec3* pos =
         mCtrl->mMoveObj->getPosVector();
 
-    ml::CVec3 v2;
+    ml::CVec3 moveDir;
     ml::CVec3 v = mTargetPos - *pos;
 
     const f32 len2 = v.x * v.x + v.z * v.z;
@@ -93,9 +93,9 @@ void CtrlMoveNpc::tick() {
             speed = (mApproachSpeed - 0.1f) * ((len - 0.2f) / 2.0f) + 0.1f;
         }
 
-        v2.set(0.0f, 0.0f, 0.0f);
-        updateMove(&v2, &mTargetPos, 1, 0);
-        setFacing(&v2, speed);
+        moveDir.set(0.0f, 0.0f, 0.0f);
+        updateMove(&moveDir, &mTargetPos, 1, 0);
+        setFacing(&moveDir, speed);
         if (isCircleOverlapXZ(pos, &mTargetPos, speed, 0.2f) == 0) {
             return;
         }

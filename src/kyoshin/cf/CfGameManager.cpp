@@ -1854,13 +1854,13 @@ void cf::CfGameManager::resetCameraIfCurrentView() {
 }
 
 
-u32 cf::CfGameManager::pushSceneCommand(u8 command, u32 arg, u32 data, u32* args, int count) {
+u32 cf::CfGameManager::pushSceneCommand(u8 command, u32 option, u32 data, u32* args, int count) {
     CfGameManager* manager = getInstance();
     u32 result;
     if (manager->mResBuffer == nullptr) {
         result = 0;
     } else {
-        result = manager->mResBuffer->pushRec(command, arg, data, args, count);
+        result = manager->mResBuffer->pushRec(command, option, data, args, count);
     }
     return result;
 }
@@ -3324,7 +3324,7 @@ void cf::CfGameManager::beginGameOver(u32 faint) {
         if (faint == 1) {
             cf::CfObjectMove* leader = cf::CfGameManager::getLeader();
             if (leader != nullptr) {
-                leader->startAct(1, 0, 4, 1);
+                leader->startAct(cf::ACTION_IDLE, 0, 4, 1);
                 u32 voice = CCharVoiceMan::enqueueFaintVoice(getObjectActor(leader));
                 cf::CfGameManager::pushSceneCommand(0x16, 0, voice, nullptr, 0);
             }
@@ -3749,7 +3749,7 @@ void cf::CfGameManager::endEvent(int mode) {
     CfCam* cam = getActiveCameraObject();
     if (cam != nullptr && player != nullptr) {
         if (player->mImpl->hasAnyFlags(0x400) == 0) {
-            cam->setFlag(3, 1);
+            cam->setFlag(CfCam::CAM_NO_PAD_X | CfCam::CAM_NO_PAD_Y, 1);
         }
     }
 
@@ -3954,9 +3954,9 @@ static void resetNpcMotion() {
     for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
         cf::CfObjectActor* actor = getObjectActor(*it);
         if (actor != nullptr) {
-            actor->startAct(1, 0, -1, 1);
+            actor->startAct(cf::ACTION_IDLE, 0, -1, 1);
             actor->clearObjFlags(4);
-            actor->clearObjState(0x1000);
+            actor->clearObjState(cf::ACTOR_STATE_TURNS);
         }
     }
 }

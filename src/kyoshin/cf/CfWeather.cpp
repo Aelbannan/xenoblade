@@ -203,19 +203,19 @@ int checkWeatherStory(u32 area) {
 int isWeatherAreaTime(u32 area, int timeOfDay) {
     u16 row = (u16)getCurFldMapRow();
     BdatValue time = getBdatStringColumnValue(::cf::CfBdat::spFldMapListFileData, area == WEATHER_AREA_B ? "wb_time" : "wa_time", row);
-    if (time.h & 1) {
+    if (time.h & WEATHER_TIME_ALWAYS) {
         return 1;
     }
-    if ((time.h & 0x6) && timeOfDay == 1) {
+    if ((time.h & (WEATHER_TIME_MORNING | WEATHER_TIME_MORNING_10)) && timeOfDay == 1) {
         return 1;
     }
-    if ((time.h & 0x18) && timeOfDay == 2) {
+    if ((time.h & (WEATHER_TIME_DAY | WEATHER_TIME_DAY_10)) && timeOfDay == 2) {
         return 1;
     }
-    if ((time.h & 0x60) && timeOfDay == 3) {
+    if ((time.h & (WEATHER_TIME_EVENING | WEATHER_TIME_EVENING_10)) && timeOfDay == 3) {
         return 1;
     }
-    if ((time.h & 0x180) && timeOfDay == 4) {
+    if ((time.h & (WEATHER_TIME_NIGHT | WEATHER_TIME_NIGHT_10)) && timeOfDay == 4) {
         return 1;
     }
     return 0;
@@ -238,35 +238,35 @@ u16 rollWeatherArea(u32 area, u32 roll, int timeOfDay, u16* outSeconds, u16* out
     *outWeather = weatherCell.b;
     *outSeconds = seconds;
 
-    if ((time.h & 0x600) && roll < 3) {
+    if ((time.h & (WEATHER_TIME_SPECIAL_360 | WEATHER_TIME_SPECIAL_720)) && roll < 3) {
         u16 special = 360;
-        if (time.h & 0x400) {
+        if (time.h & WEATHER_TIME_SPECIAL_720) {
             special = 720;
         }
         *outSeconds = special;
         return 100;
     }
-    if ((time.h & 0x6) && timeOfDay == 1) {
+    if ((time.h & (WEATHER_TIME_MORNING | WEATHER_TIME_MORNING_10)) && timeOfDay == 1) {
         int bonus = 5;
-        if (time.h & 0x4) {
+        if (time.h & WEATHER_TIME_MORNING_10) {
             bonus = 10;
         }
         chance += bonus;
-    } else if ((time.h & 0x18) && timeOfDay == 2) {
+    } else if ((time.h & (WEATHER_TIME_DAY | WEATHER_TIME_DAY_10)) && timeOfDay == 2) {
         int bonus = 5;
-        if (time.h & 0x10) {
+        if (time.h & WEATHER_TIME_DAY_10) {
             bonus = 10;
         }
         chance += bonus;
-    } else if ((time.h & 0x60) && timeOfDay == 3) {
+    } else if ((time.h & (WEATHER_TIME_EVENING | WEATHER_TIME_EVENING_10)) && timeOfDay == 3) {
         int bonus = 5;
-        if (time.h & 0x40) {
+        if (time.h & WEATHER_TIME_EVENING_10) {
             bonus = 10;
         }
         chance += bonus;
-    } else if ((time.h & 0x180) && timeOfDay == 4) {
+    } else if ((time.h & (WEATHER_TIME_NIGHT | WEATHER_TIME_NIGHT_10)) && timeOfDay == 4) {
         int bonus = 5;
-        if (time.h & 0x100) {
+        if (time.h & WEATHER_TIME_NIGHT_10) {
             bonus = 10;
         }
         chance += bonus;

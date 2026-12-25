@@ -25,7 +25,7 @@ namespace cf {
         virtual int isActor() { return 1; } //0x5A4 (Move slot 0x200)
         virtual void clearStatusPair();  //0x5A8
         virtual void flushStatusPair();  //0x5AC
-        virtual void takeDamageValue(float value, int arg);  //0x5B0
+        virtual void takeDamageValue(float value, int flags);  //0x5B0
         virtual float getRotY();      //0x5B4 (CfObject slot 0xCC)
         virtual float getAdjustedFacing();  //0x5B8
         virtual float readActionScale();  //0x5BC

@@ -189,7 +189,7 @@ int SelectBattleVoice(cf::CfObjectActor* actor) {
         return -1;
     }
     switch (mode) {
-    case 1:
+    case cf::CHARA_SHULK:
         if (sub == 7) {
             // One-shot latch on the voice manager: reading it clears it.
             bool latched;
@@ -207,7 +207,7 @@ int SelectBattleVoice(cf::CfObjectActor* actor) {
             return loud ? 0xDD1 : 0xDB3;
         }
         break;
-    case 2:
+    case cf::CHARA_REYN:
         if (sub == 7) {
             if (!actor->isStatusActive(cf::BATTLE_STATUS_HATE_AROUND)) {
                 return loud ? 0xDD1 : 0xDBD;
@@ -215,7 +215,7 @@ int SelectBattleVoice(cf::CfObjectActor* actor) {
             return loud ? 0xDD2 : 0xDBD;
         }
         break;
-    case 3: {
+    case cf::CHARA_FIORA: {
         if (isQueueVoiceMode(actor)) {
             return loud ? 0xDD9 : 0xDAD;
         }
@@ -235,22 +235,22 @@ int SelectBattleVoice(cf::CfObjectActor* actor) {
         }
         break;
     }
-    case 4:
+    case cf::CHARA_DUNBAN:
         if (7 <= sub && sub <= 10) {
             return sub + 0xDCA;
         }
         break;
-    case 5:
+    case cf::CHARA_SHARLA:
         if (sub >= 7 && sub <= 8) {
             return loud ? 0xDD1 : 0xDBD;
         }
         break;
-    case 6:
+    case cf::CHARA_RIKI:
         if (sub == 7) {
             return 0xDD1;
         }
         break;
-    case 7:
+    case cf::CHARA_MELIA:
         if (8 <= sub && sub <= 13) {
             return loud ? sub + 0xDCC : 0xDBE;
         }

@@ -27,7 +27,7 @@ f32 CfObjectActor_PoolAnchor(f32 value) {
 namespace cf {
 
 CfObjectActor::CfObjectActor() : CActorParam(static_cast<CfObjectMove*>(this), NULL) {
-    setActorStatus(3);
+    setActorStatus(cf::ACTOR_STATE_IDLE);
     setOwner(this);
     mPartnerId = 0;
     mActBranch = -1;
@@ -127,7 +127,7 @@ void cf::CfObjectActor::restoreFromVision(cf::CVisionSlot* src) {
         *getSelectedMove() = src->mMoveSnapshot;
     }
     if (src->mActionId == 0x1B) {
-        startAct(1, 1, -1, 1);
+        startAct(cf::ACTION_IDLE, 1, -1, 1);
     } else if (src->mActionId == 2) {
         if (mKindFlags & cf::CfObject::KIND_PC) {
             if (mDataIndex == cf::CHARA_REYN) {
@@ -170,15 +170,15 @@ void cf::CfObjectActor::restoreFromVision(cf::CVisionSlot* src) {
 
 namespace cf {
 
-void CfObjectActor::addHate(CfObjectActor* arg, float a, float b, float c) {
-    if (arg == 0) return;
-    if (mObjectId == arg->mObjectId) return;
-    this->cf::CActorParam::addHate(arg, a, b, c);
+void CfObjectActor::addHate(CfObjectActor* target, float a, float b, float c) {
+    if (target == 0) return;
+    if (mObjectId == target->mObjectId) return;
+    this->cf::CActorParam::addHate(target, a, b, c);
 }
 
-void CfObjectActor::notifyEntryUpdated(CBattleStateEntry* arg) {
-    CActorParam::notifyEntryUpdated(arg);
-    switch (arg->mId) {
+void CfObjectActor::notifyEntryUpdated(CBattleStateEntry* entry) {
+    CActorParam::notifyEntryUpdated(entry);
+    switch (entry->mId) {
     case 0xE5:
         setTransparency(0.5f);
         break;
@@ -202,12 +202,12 @@ void CfObjectActor::notifyEntryUpdated(CBattleStateEntry* arg) {
     default:
         break;
     }
-    mImpl->dispatchStart(arg);
+    mImpl->dispatchStart(entry);
 }
 
-void CfObjectActor::notifyEntryRemoved(CBattleStateEntry* arg) {
-    CActorParam::notifyEntryRemoved(arg);
-    int v = arg->mId;
+void CfObjectActor::notifyEntryRemoved(CBattleStateEntry* entry) {
+    CActorParam::notifyEntryRemoved(entry);
+    int v = entry->mId;
     switch (v) {
     case 0xE5:
         setTransparency(0.0f);
@@ -221,7 +221,7 @@ void CfObjectActor::notifyEntryRemoved(CBattleStateEntry* arg) {
     default:
         break;
     }
-    mImpl->dispatchEvent(arg);
+    mImpl->dispatchEvent(entry);
 }
 
 void CfObjectActor::clearStatusPair() {
@@ -258,15 +258,20 @@ void CfObjectActor::applyDamage(float value, DamageType type, int dir, int flags
 
     flags &= 0x3FFFFFFF;
     if (f > 0.0f) {
-        CMenuBattleDamage::setSelectAnim2Flag((flags & (0x80000000 | 0x200)) != 0);
+        CMenuBattleDamage::setSelectAnim2Flag((flags & (cf::CActorMove::RESULT_SET |
+            cf::CActorMove::RESULT_TENSION_BONUS)) != 0);
         CMenuBattleDamage::setShowEfctPic(0);
         CMenuBattleDamage::setAsteriskNum(0);
     } else {
-        CMenuBattleDamage::setSelectAnim2Flag((flags & (0x80000000 | 0x100)) != 0);
-        CMenuBattleDamage::setShowEfctPic((flags & (0x80000000 | 0x400)) != 0);
-        if ((flags & 0x80500000) != 0) {
+        CMenuBattleDamage::setSelectAnim2Flag((flags & (cf::CActorMove::RESULT_SET |
+            cf::CActorMove::RESULT_CRITICAL)) != 0);
+        CMenuBattleDamage::setShowEfctPic((flags & (cf::CActorMove::RESULT_SET |
+            cf::CActorMove::RESULT_CONDITION_MET)) != 0);
+        if ((flags & (cf::CActorMove::RESULT_PHYS_RESIST_LOW | cf::CActorMove::RESULT_ETHER_RESIST_LOW |
+            cf::CActorMove::RESULT_SET)) != 0) {
             CMenuBattleDamage::setAsteriskNum(1);
-        } else if ((flags & 0x80A00000) != 0) {
+        } else if ((flags & (cf::CActorMove::RESULT_PHYS_RESIST_HIGH | cf::CActorMove::RESULT_ETHER_RESIST_HIGH |
+            cf::CActorMove::RESULT_SET)) != 0) {
             CMenuBattleDamage::setAsteriskNum(2);
         } else {
             CMenuBattleDamage::setAsteriskNum(0);
@@ -278,10 +283,10 @@ void CfObjectActor::applyDamage(float value, DamageType type, int dir, int flags
     // Status 0x33. One pointer serves all statuses below.
     cf::CBattleStateEntry* ep = 0;
     if (this->isStatusActive(cf::BATTLE_STATUS_BARRIER) != 0) {
-        if ((flags & 0x90000000) == 0) {
+        if ((flags & (cf::CActorMove::RESULT_INSTANT_DEATH | cf::CActorMove::RESULT_SET)) == 0) {
             ep = this->findStatusEntry(cf::BATTLE_STATUS_BARRIER);
             if (ep != 0) {
-                if ((flags & (0x80000000 | 0x8000)) != 0) {
+                if ((flags & (cf::CActorMove::RESULT_SET | cf::CActorMove::RESULT_BARRIER)) != 0) {
                     CMenuBattleDamage::filterNotifyDamage(mObjectId, 3, 0x10);
                     if (f > 0.0f) {
                         ep->mValue2 = (s16)(s32)f;
@@ -355,7 +360,7 @@ void CfObjectActor::applyDamage(float value, DamageType type, int dir, int flags
                     if (this->getHp() < 1.0f) {
                         s32 val = ep->mValue;
                         if (ep->mSource == cf::CBattleStateEntry::SOURCE_GEM) val += statusValue;
-                        if ((flags & 0xA0000000) != 0) {
+                        if ((flags & (cf::CActorMove::RESULT_SURVIVED | cf::CActorMove::RESULT_SET)) != 0) {
                             this->setHp(1.0f);
                         } else if (rand() % 100 < val) {
                             this->setHp(1.0f);
@@ -410,11 +415,11 @@ void CfObjectActor::addHp(float value) {
     }
 }
 
-void CfObjectActor::takeDamageValue(float value, int arg) {
+void CfObjectActor::takeDamageValue(float value, int flags) {
     if (value <= 0.0f) {
-        this->applyDamage(value, DAMAGE_TYPE_HIT, 0, arg);
+        this->applyDamage(value, DAMAGE_TYPE_HIT, 0, flags);
     } else {
-        this->applyDamage(value, DAMAGE_TYPE_RECOVERY, 0, arg);
+        this->applyDamage(value, DAMAGE_TYPE_RECOVERY, 0, flags);
     }
 }
 
@@ -427,7 +432,7 @@ void CfObjectActor::addDownGauge(int delta) {
     } else if (mDownGauge > max) {
         mDownGauge = (u16)max;
     }
-    if (hasActorStatus(0x802) != 0) {
+    if (hasActorStatus(cf::ACTOR_STATE_OUT_OF_BATTLE) != 0) {
         // The right side is called first.
         if (this->getDownGauge() == this->getDownGaugeMax()) {
             int mx = this->getDownGaugeMax();
@@ -445,7 +450,7 @@ void CfObjectActor::addFaintGauge(int delta) {
     } else if (mFaintGauge > max) {
         mFaintGauge = (u16)max;
     }
-    if (hasActorStatus(0x802) != 0) {
+    if (hasActorStatus(cf::ACTOR_STATE_OUT_OF_BATTLE) != 0) {
         s16 max2 = mFaintGaugeMax;
         mFaintGauge += (s16)delta;
         if (mFaintGauge < 0) {
@@ -463,8 +468,8 @@ void CfObjectActor::addFaintGauge(int delta) {
 
 void CfObjectActor::revive(int val) {
     this->cf::CActorParam::revive(val);
-    if (hasActorStatus(0x1c) != 0) {
-        startAct(0x2f, 1, -1, 1);
+    if (hasActorStatus(cf::ACTOR_STATE_DEFEATED) != 0) {
+        startAct(cf::ACTION_REVIVE, 1, -1, 1);
     }
 }
 
@@ -497,11 +502,11 @@ float CfObjectActor::readActionScale() {
     return p->mCastLeft;
 }
 
-int CfObjectActor::isSameSide(cf::CfObjectActor* arg) {
-    if (arg == 0) return 0;
-    if (arg == this) return 0;
-    if ((mKindFlags & 2) != 0 && (arg->mKindFlags & KIND_PC) != 0) return 1;
-    if ((mKindFlags & 4) != 0 && (arg->mKindFlags & KIND_ENE) != 0) return 1;
+int CfObjectActor::isSameSide(cf::CfObjectActor* other) {
+    if (other == 0) return 0;
+    if (other == this) return 0;
+    if ((mKindFlags & 2) != 0 && (other->mKindFlags & KIND_PC) != 0) return 1;
+    if ((mKindFlags & 4) != 0 && (other->mKindFlags & KIND_ENE) != 0) return 1;
     return 0;
 }
 

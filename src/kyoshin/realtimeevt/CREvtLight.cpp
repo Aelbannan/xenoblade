@@ -20,9 +20,9 @@
 // Resource globals / imports (C ABI from external TUs).
 
 // Constructor: base CREvtObj(2) (light kind), then the light fields.
-cf::CREvtLight::CREvtLight(CREvtLightParam* arg) : CREvtObj(2) {
+cf::CREvtLight::CREvtLight(CREvtLightParam* param) : CREvtObj(2) {
     field_14 = 0;
-    mParam = arg;
+    mParam = param;
     mLightCtrl = nullptr;
 }
 
@@ -96,20 +96,19 @@ int cf::CfObject::getAngleState(cf::CfObject* target) {
 
     // diff = targetPos - thisPos via VEC3::operator- (paired-single block),
     // then element-copied to a Vec for the angle computation below.
-    nw4r::math::VEC3 tmp = *pos - *static_cast<nw4r::math::VEC3*>(mPos);
+    nw4r::math::VEC3 toTarget = *pos - *static_cast<nw4r::math::VEC3*>(mPos);
     Vec diff;
-    diff.x = tmp.x;
-    diff.y = tmp.y;
-    diff.z = tmp.z;
+    diff.x = toTarget.x;
+    diff.y = toTarget.y;
+    diff.z = toTarget.z;
 
     // Compute angle using Atan2FIdx
     f32 angle = nw4r::math::Atan2FIdx(diff.x, diff.z);
 
-    // Two statements, one expression changes the code.
     f32 scaled = 0.024543693f * angle;
     f32 result = scaled - mRot.y;
 
-    // Brings the angle back into the range. Written with the constant first, the other way round changes the code.
+    // Brings the angle back into the range.
     while (ml::pi <= result) {
         result -= ml::tau;
     }

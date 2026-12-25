@@ -31,8 +31,8 @@ CMenuLandTelop* CMenuLandTelop::sInstance;
 #include "kyoshin/CSystemWindow.hpp"
 #include "kyoshin/CUICfManager.hpp"
 
-CMenuLandTelop::CMenuLandTelop(CScn* scene, u16 opt, u8 param)
-    : mScene(scene), mAnimTransform(0), mLandmarkId(opt), mTelopMode(param), mState(0),
+CMenuLandTelop::CMenuLandTelop(CScn* scene, u16 landmark, u8 mode)
+    : mScene(scene), mAnimTransform(0), mLandmarkId(landmark), mTelopMode(mode), mState(TELOP_STATE_START),
       mStateTimer(0.0f), mGetItemActive(0), mBannerBlocked(0), mBannerBlockTimer(0.0f), mQstCntActive(0) {}
 
 CMenuLandTelop::~CMenuLandTelop() {}
@@ -95,7 +95,7 @@ void CMenuLandTelop::Move() {
         }
 
         switch (mState) {
-        case 0: {
+        case TELOP_STATE_START: {
             if (CMenuBattlePlayerState::getInstance() == 0) return;
             if (mQstCntActive != 0) {
                 mQstCntActive = CMenuQstCnt::isCreated();
@@ -111,7 +111,7 @@ void CMenuLandTelop::Move() {
                                          "getAP", mLandmarkId);
                 u16 col1 = BdatGetU16ByTableKey("landmarklist",
                                          "getPP", mLandmarkId);
-                if (kind == 1) msgId = msgId * 10;
+                if (kind == LAND_CATEGORY_SECRET) msgId = msgId * 10;
 
                 // Everyone in the party gets the points for the discovery, with their bonus from passive skill effect 0x8a.
                 for (int i = 1; i <= 8; i++) {
@@ -127,13 +127,13 @@ void CMenuLandTelop::Move() {
                     s32 frames = (s32)(0.01f * (u32)(msgId * weight) +
                                        ((0.01f * (u32)(msgId * weight) > 0.0f) ? 0.5 : -0.5));
                     switch (kind) {
-                    case 0:
+                    case LAND_CATEGORY_LANDMARK:
                         data->gainExpApSp(frames, col0, col1);
                         break;
-                    case 1:
+                    case LAND_CATEGORY_SECRET:
                         data->gainExpApSp(frames, col0, col1);
                         break;
-                    case 2:
+                    case LAND_CATEGORY_AREA:
                         data->gainExpApSp(frames, col0, col1);
                         break;
                     }
@@ -142,23 +142,23 @@ void CMenuLandTelop::Move() {
 
             // Area-entry cue; volume comes from the scene BGM level.
             switch (kind) {
-            case 0:
+            case LAND_CATEGORY_LANDMARK:
                 CTaskGame::openStream(0, "snd/adx/j04.adx", MenuSndManager::getBgmOptionVolume(),
                                      gmScene->getBaseHandle(), 2, 1, 0);
                 break;
-            case 1:
+            case LAND_CATEGORY_SECRET:
                 CTaskGame::openStream(0, "snd/adx/j05.adx", MenuSndManager::getBgmOptionVolume(),
                                      gmScene->getBaseHandle(), 2, 1, 0x5a);
                 break;
-            case 2:
+            case LAND_CATEGORY_AREA:
                 CTaskGame::openStream(0, "snd/adx/j03.adx", 0.5f * MenuSndManager::getBgmOptionVolume(),
                                      gmScene->getBaseHandle(), 2, 1, 0);
                 break;
             }
-            mState = 3;
+            mState = TELOP_STATE_OUT;
             break;
         }
-        case 3:
+        case TELOP_STATE_OUT:
             // Banner finished animating in: consume the next queued entry.
             if (advanceAnimTransform(mAnimTransform, 1.0f)) {
                 if (consumeEntry() != 0) return;
@@ -171,22 +171,22 @@ void CMenuLandTelop::Move() {
     case TELOP_MODE_SIDEINFO: {
         if (cf::CfGameManager::isSceneStopped()) return;
         switch (mState) {
-        case 0:
+        case TELOP_STATE_START:
             if (mGetItemActive != 0) {
                 mGetItemActive = CMenuGetItem::isCreated();
                 if (mGetItemActive != 0 && CMenuGetItem::isWaiting() == 0) return;
             }
             playUISound(0x8b);
-            mState = 1;
+            mState = TELOP_STATE_IN;
             break;
-        case 1:
-            if (advanceAnimTransform(mAnimTransform, 1.0f)) mState = 2;
+        case TELOP_STATE_IN:
+            if (advanceAnimTransform(mAnimTransform, 1.0f)) mState = TELOP_STATE_HOLD;
             break;
-        case 2:
+        case TELOP_STATE_HOLD:
             mStateTimer += 1.0f;
-            if (mStateTimer >= 90.0f) mState = 3;
+            if (mStateTimer >= 90.0f) mState = TELOP_STATE_OUT;
             break;
-        case 3:
+        case TELOP_STATE_OUT:
             if (AnimRewindFrame(mAnimTransform, 1.0f)) {
                 if (consumeEntry() != 0) return;
                 mRemoveRequest = 1;
@@ -214,17 +214,17 @@ void CMenuLandTelop::cbRenderBefore(CScn*) {
 }
 
 // Opens the banner, or queues the name when it is open. A landmark (param 1) is not shown in battle.
-CMenuLandTelop* CMenuLandTelop::create(CProcess* parent, CScn* scene, u16 opt,
-                              u8 param) {
-    if (param == 1) {
+CMenuLandTelop* CMenuLandTelop::create(CProcess* parent, CScn* scene, u16 landmark,
+                              u8 mode) {
+    if (mode == 1) {
         if (cf::CBattleManager::getInstance()->mActorList1.size() != 0) return 0;
     }
     if (CMenuLandTelop::sInstance != 0) {
-        CMenuLandTelop::sInstance->retarget(opt, param);
+        CMenuLandTelop::sInstance->retarget(landmark, mode);
         return 0;
     }
     CMenuLandTelop::sInstance =
-        new (CWorkThreadSystem::getWorkMem()) CMenuLandTelop(scene, opt, param);
+        new (CWorkThreadSystem::getWorkMem()) CMenuLandTelop(scene, landmark, mode);
     CMenuLandTelop::sInstance->Regist(parent, 0);
     return CMenuLandTelop::sInstance;
 }
@@ -261,11 +261,11 @@ int CMenuLandTelop::isQstCntActive() {
 }
 
 // Queues a name. A landmark (param 1) that is shown or queued already is left out.
-void CMenuLandTelop::retarget(u16 opt, u8 param) {
-    if (param == 1) {
-        if (opt == mLandmarkId) return;
+void CMenuLandTelop::retarget(u16 landmark, u8 mode) {
+    if (mode == 1) {
+        if (landmark == mLandmarkId) return;
         for (u8 i = 0; i < 16; i++) {
-            if (opt == mEntries[i].telopId) return;
+            if (landmark == mEntries[i].telopId) return;
         }
     }
 
@@ -286,10 +286,10 @@ void CMenuLandTelop::retarget(u16 opt, u8 param) {
             mEntries[i] = pending[i];
         }
     }
-    mEntries[count].telopId = opt;
-    mEntries[count].mode = param;
-    mEntries[count].mode = param;
-    mEntries[count].mode = param;
+    mEntries[count].telopId = landmark;
+    mEntries[count].mode = mode;
+    mEntries[count].mode = mode;
+    mEntries[count].mode = mode;
 }
 
 // Takes the next name from the queue; 0 when there is none.
@@ -327,7 +327,7 @@ void CMenuLandTelop::buildTelopLayout() {
     CLayoutRegionScope regionGuard(&mMemRegion);
 
     mGetItemActive = CMenuGetItem::isCreated();
-    mState = 0;
+    mState = TELOP_STATE_START;
 
     const char* head;
     const char* land;
@@ -351,7 +351,7 @@ void CMenuLandTelop::buildTelopLayout() {
 
         category = BdatGetU8ByTableKey("landmarklist", "category", mLandmarkId);
         switch (category) {
-        case 0:
+        case LAND_CATEGORY_LANDMARK:
             mLayout->GetRootPane()
                 ->FindPaneByName("nul_land00", true)
                 ->SetVisible(true);
@@ -360,7 +360,7 @@ void CMenuLandTelop::buildTelopLayout() {
             land = BdatTouchStringCell("landmarklist", "name", mLandmarkId);
             LayoutSetTextBoxFmtValue(mLayout, "txt_land00", land, 0);
             break;
-        case 1:
+        case LAND_CATEGORY_SECRET:
             mLayout->GetRootPane()
                 ->FindPaneByName("nul_land01", true)
                 ->SetVisible(true);
@@ -369,7 +369,7 @@ void CMenuLandTelop::buildTelopLayout() {
             land = BdatTouchStringCell("landmarklist", "name", mLandmarkId);
             LayoutSetTextBoxFmtValue(mLayout, "txt_land01", land, 0);
             break;
-        case 2:
+        case LAND_CATEGORY_AREA:
             mLayout->GetRootPane()
                 ->FindPaneByName("nul_land02", true)
                 ->SetVisible(true);
@@ -404,7 +404,7 @@ void CMenuLandTelop::buildTelopLayout() {
 
         category = BdatGetU8ByTableKey("landmarklist", "category", mLandmarkId);
         switch (category) {
-        case 0:
+        case LAND_CATEGORY_LANDMARK:
             mLayout->GetRootPane()
                 ->FindPaneByName("pic_landmark", true)
                 ->SetVisible(true);
@@ -417,7 +417,7 @@ void CMenuLandTelop::buildTelopLayout() {
                               mLandmarkId),
                 0);
             break;
-        case 1:
+        case LAND_CATEGORY_SECRET:
             mLayout->GetRootPane()
                 ->FindPaneByName("pic_secret", true)
                 ->SetVisible(true);
@@ -430,7 +430,7 @@ void CMenuLandTelop::buildTelopLayout() {
                               mLandmarkId),
                 0);
             break;
-        case 2:
+        case LAND_CATEGORY_AREA:
             mLayout->GetRootPane()
                 ->FindPaneByName("pic_area", true)
                 ->SetVisible(true);

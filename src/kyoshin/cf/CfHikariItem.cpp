@@ -66,7 +66,7 @@ CfHikariItemRecord::~CfHikariItemRecord() {}
 // Start fading the record out; CfHikariItemRecord::tick reports it finished ten
 // frames later.
 void CfHikariItemRecord::startFade() {
-    mFlags |= 0x40;
+    mFlags |= GLINT_FADING;
     mFadeTimer = 0.0f;
     mSpawnTimer = 0.0f;
 }
@@ -75,7 +75,7 @@ void CfHikariItemRecord::startFade() {
 // record has nothing left to draw.
 BOOL CfHikariItemRecord::tick(f32 delta) {
     BOOL done = TRUE;
-    BOOL fading = mFlags & 0x40;
+    BOOL fading = mFlags & GLINT_FADING;
     BOOL visible = beginFrame();
 
     if (fading) {
@@ -107,17 +107,17 @@ BOOL CfHikariItemRecord::tick(f32 delta) {
                                                   sHikariRecordColorStops, 2);
             mQuadColor1 = hikariGradColor(&mQuadProgress1, sHikariQuadColors1[mType],
                                                   sHikariRecordColorStops, 2);
-            mFlags |= 0x100;
-        } else if (!(mFlags & 0x100)) {
+            mFlags |= GLINT_HAS_COLORS;
+        } else if (!(mFlags & GLINT_HAS_COLORS)) {
             mQuadColor0 = hikariGradColor(&mQuadProgress0, sHikariQuadColors0[mType],
                                                   sHikariRecordColorStops, 2);
             mQuadColor1 = hikariGradColor(&mQuadProgress1, sHikariQuadColors1[mType],
                                                   sHikariRecordColorStops, 2);
-            mFlags |= 0x100;
+            mFlags |= GLINT_HAS_COLORS;
         }
 
         if (visible) {
-            mFlags |= 0x3;
+            mFlags |= GLINT_DRAW_QUAD_0 | GLINT_DRAW_QUAD_1;
             sHikariQuadCount0++;
             sHikariQuadCount1++;
         }
@@ -132,11 +132,11 @@ BOOL CfHikariItemRecord::tick(f32 delta) {
             // One sparkle at the start of the cycle, the other half way.
             if (mSparkleTimer <= 0.0f) {
                 mSparkleProgress[0] = 0.0f;
-                mFlags |= 0x10;
+                mFlags |= GLINT_SPARKLE_0;
                 mSparkleOffset[0] = 0.75f + 0.005f * ml::math::mtRand(0, 100);
             } else if (prev < 20.0f && mSparkleTimer >= 20.0) {
                 mSparkleProgress[1] = 0.0f;
-                mFlags |= 0x20;
+                mFlags |= GLINT_SPARKLE_1;
                 mSparkleOffset[1] = 0.75f + 0.005f * ml::math::mtRand(0, 100);
             }
 
@@ -151,16 +151,16 @@ BOOL CfHikariItemRecord::tick(f32 delta) {
     }
 
     for (int i = 0; i < 2; i++) {
-        if (mFlags & (0x10 << i)) {
+        if (mFlags & (GLINT_SPARKLE_0 << i)) {
             done = FALSE;
             mSparkleProgress[i] += delta;
             mSparkleColor[i] = hikariGradColor(&mSparkleProgress[i],
                                                        sHikariSparkleColors[mType],
                                                        sHikariSparkleColorStops, 2);
             if (mSparkleProgress[i] == 0.0f) {
-                mFlags &= ~(0x10 << i);
+                mFlags &= ~(GLINT_SPARKLE_0 << i);
             } else if (visible) {
-                mFlags |= 0x4 << i;
+                mFlags |= GLINT_DRAW_SPARKLE_0 << i;
                 sHikariSparkleCount++;
             }
         }
@@ -170,31 +170,31 @@ BOOL CfHikariItemRecord::tick(f32 delta) {
 
 // Queue a record's quads without advancing it.
 void CfHikariItemRecord::queue() {
-    BOOL fading = mFlags & 0x40;
+    BOOL fading = mFlags & GLINT_FADING;
     BOOL visible = beginFrame();
 
     if (!(fading)) {
-        if (!(mFlags & 0x100)) {
+        if (!(mFlags & GLINT_HAS_COLORS)) {
             mQuadColor0 = hikariGradColor(&mQuadProgress0, sHikariQuadColors0[mType],
                                                   sHikariRecordColorStops, 2);
             mQuadColor1 = hikariGradColor(&mQuadProgress1, sHikariQuadColors1[mType],
                                                   sHikariRecordColorStops, 2);
-            mFlags |= 0x100;
+            mFlags |= GLINT_HAS_COLORS;
         }
         if (visible) {
-            mFlags |= 0x3;
+            mFlags |= GLINT_DRAW_QUAD_0 | GLINT_DRAW_QUAD_1;
             sHikariQuadCount0++;
             sHikariQuadCount1++;
         }
     }
 
     for (int i = 0; i < 2; i++) {
-        if (mFlags & (0x10 << i)) {
+        if (mFlags & (GLINT_SPARKLE_0 << i)) {
             mSparkleColor[i] = hikariGradColor(&mSparkleProgress[i],
                                                        sHikariSparkleColors[mType],
                                                        sHikariSparkleColorStops, 2);
             if (visible) {
-                mFlags |= 0x4 << i;
+                mFlags |= GLINT_DRAW_SPARKLE_0 << i;
                 sHikariSparkleCount++;
             }
         }
@@ -202,7 +202,7 @@ void CfHikariItemRecord::queue() {
 }
 
 void CfHikariItemRecord::emitQuad0(const ml::CVec3* corners) {
-    if (!(mFlags & 0x1)) {
+    if (!(mFlags & GLINT_DRAW_QUAD_0)) {
         return;
     }
 
@@ -228,7 +228,7 @@ void CfHikariItemRecord::emitQuad0(const ml::CVec3* corners) {
 }
 
 void CfHikariItemRecord::emitQuad1(const ml::CVec3* corners) {
-    if (!(mFlags & 0x2)) {
+    if (!(mFlags & GLINT_DRAW_QUAD_1)) {
         return;
     }
 
@@ -256,12 +256,12 @@ void CfHikariItemRecord::emitQuad1(const ml::CVec3* corners) {
 // Upright streaks: only the camera's sideways axis is used, and they narrow
 // and rise as they progress.
 void CfHikariItemRecord::emitSparkle(const ml::CVec3* corners) {
-    if (!(mFlags & 0xC)) {
+    if (!(mFlags & (GLINT_DRAW_SPARKLE_0 | GLINT_DRAW_SPARKLE_1))) {
         return;
     }
 
     for (int i = 0; i < 2; i++) {
-        if (mFlags & (0x4 << i)) {
+        if (mFlags & (GLINT_DRAW_SPARKLE_0 << i)) {
             f32 rate = 0.025f * mSparkleProgress[i];
             f32 top = rate + mSparkleOffset[i];
             f32 width = 0.5f * (0.9f - 0.7f * rate);

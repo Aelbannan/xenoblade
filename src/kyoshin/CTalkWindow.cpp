@@ -90,9 +90,9 @@ void CTalkWindow::Init() {
         mRemoveRequest = 1;
         break;
     case TagParam::TAG_PARAM_CODE_INVISIBLE: {
-        cf::CfObject* s3 = findObjectById(mObjectId);
-        if (s3 != 0) {
-            s3->setVisible(0);
+        cf::CfObject* speaker = findObjectById(mObjectId);
+        if (speaker != 0) {
+            speaker->setVisible(0);
         }
         mRemoveRequest = 1;
         break;
@@ -101,8 +101,8 @@ void CTalkWindow::Init() {
         mRemoveRequest = 1;
         break;
     case TagParam::TAG_PARAM_CODE_EXCHANGE: {
-        cf::CfObject* s5 = findObjectById(mObjectId);
-        CUIWindowManager::createItemExchange(s5->mDataIndex);
+        cf::CfObject* speaker = findObjectById(mObjectId);
+        CUIWindowManager::createItemExchange(speaker->mDataIndex);
         mRemoveRequest = 1;
         break;
     }
@@ -320,14 +320,14 @@ void CTalkWindow::Move() {
         mLayout->SetAnimationEnable(mAnimDefault, false);
         mLayout->SetAnimationEnable(mAnimFadeIn, true);
         mAnimFadeIn->SetFrame(0.0f);
-        nw4r::lyt::Pane* p2;
-        nw4r::lyt::Pane* p1 = mLayout->GetRootPane()->
+        nw4r::lyt::Pane* windowPane;
+        nw4r::lyt::Pane* textPane = mLayout->GetRootPane()->
             FindPaneByName("txt_mess00", 1);
-        p2 = mLayout->GetRootPane()->FindPaneByName(
+        windowPane = mLayout->GetRootPane()->FindPaneByName(
             TalkWinPagePaneName[mPageIndex], 1);
-        nw4r::lyt::Pane* p3 = mLayout->GetRootPane()->FindPaneByName(
+        nw4r::lyt::Pane* namePane = mLayout->GetRootPane()->FindPaneByName(
             "txt_name", 1);
-        mTagProc->resetPage(p1, p2, p3);
+        mTagProc->resetPage(textPane, windowPane, namePane);
         layoutTalkPanes();
         mWindowState = CTalkWindow::TALK_WINDOW_STATE_FADE_IN;
         break;
@@ -621,14 +621,14 @@ void CTalkWindow::driveTalkIntro() {
 // Shows the message, at once with the confirm button. At its end the speaker stops talking and the window goes out, or
 // the next page comes in.
 void CTalkWindow::driveTalkMessage() {
-    nw4r::lyt::TextBox* p2;
-    nw4r::lyt::TextBox* p1 = static_cast<nw4r::lyt::TextBox*>(mLayout->GetRootPane()->FindPaneByName("txt_mess00", true));
-    p2 = static_cast<nw4r::lyt::TextBox*>(mLayout->GetRootPane()->FindPaneByName(TalkWinPagePaneName[mPageIndex], true));
-    nw4r::lyt::TextBox* p3 = static_cast<nw4r::lyt::TextBox*>(mLayout->GetRootPane()->FindPaneByName("txt_name", true));
+    nw4r::lyt::TextBox* windowBox;
+    nw4r::lyt::TextBox* textBox = static_cast<nw4r::lyt::TextBox*>(mLayout->GetRootPane()->FindPaneByName("txt_mess00", true));
+    windowBox = static_cast<nw4r::lyt::TextBox*>(mLayout->GetRootPane()->FindPaneByName(TalkWinPagePaneName[mPageIndex], true));
+    nw4r::lyt::TextBox* nameBox = static_cast<nw4r::lyt::TextBox*>(mLayout->GetRootPane()->FindPaneByName("txt_name", true));
 
     int state;
     if (isTalkTextInstant() != 0) {
-        state = mTagProc->pumpMessage(p1, p2, p3);
+        state = mTagProc->pumpMessage(textBox, windowBox, nameBox);
     } else {
         CPad* pad = cf::CfGameManager::getCurrentPad();
         int confirm;
@@ -638,9 +638,9 @@ void CTalkWindow::driveTalkMessage() {
         else
             confirm = (pad->mPressedButtonFlags & (PAD_INPUT_FLAG_CORE_A | PAD_INPUT_FLAG_CORE_B)) != 0;
         if (confirm != 0)
-            state = mTagProc->pumpMessage(p1, p2, p3);
+            state = mTagProc->pumpMessage(textBox, windowBox, nameBox);
         else
-            state = mTagProc->stepMessage(p1, p2, p3);
+            state = mTagProc->stepMessage(textBox, windowBox, nameBox);
     }
 
     if (state == 4) {

@@ -24,20 +24,20 @@ class CEventFile;
 
 // One entry of the internal message/queue array (stride 8).
 struct BattleEndEntry {
-    BattleEndEntry() : flag(0), param(0) {}
+    BattleEndEntry() : flag(0), number(0) {}
 
     u8 flag;   // +0x00
     u8 _pad[3];
-    u32 param; // +0x04
+    u32 number; // +0x04
 };
 
 // The screen after a battle.
 class CMenuBattleEnd : public IUIWindow, public IWorkEvent, public IScnRender {
 public:
-    CMenuBattleEnd(CScn* scene, u8 mode, u32 param);
+    CMenuBattleEnd(CScn* scene, u8 mode, u32 number);
     virtual ~CMenuBattleEnd();
 
-    static CMenuBattleEnd* create(CProcess* parent, CScn* scene, u8 mode, u32 param);
+    static CMenuBattleEnd* create(CProcess* parent, CScn* scene, u8 mode, u32 number);
     static CMenuBattleEnd* sInstance;
 
     virtual void Init();
@@ -46,7 +46,7 @@ public:
     virtual void cbRenderBefore(CScn* scene);
 
     void advanceQueue();
-    void queueEntry(u8 flag, u32 param);
+    void queueEntry(u8 mode, u32 number);
 
     CScn* mScene;                          // 0x74 owning scene
     CLayoutRegion mMemRegion;          // 0x78
@@ -70,7 +70,7 @@ public:
 
     u8  mMode;                             // 0xB5
     u8  _padB6[2];
-    u32 mParam;                            // 0xB8
+    u32 mNumber;                            // 0xB8
 };
 
 

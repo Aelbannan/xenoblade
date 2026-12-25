@@ -81,7 +81,7 @@ CfGimmickJump::CfGimmickJump(int row) {
     BdatValue rotY = getBdatStringColumnValue(holder, "lnRotY", row);
     mLandYaw = (f32)rotY.s * ml::deg2rad;
     if (mLandPos.x || mLandPos.y || mLandPos.z) {
-        mStateFlags |= 0x1000;
+        mStateFlags |= FLAG_HAS_LANDING;
     } else {
         mLandPos = mPos;
     }
@@ -147,11 +147,11 @@ void CfGimmickJump::update() {
         moveRiders();
     }
 
-    if ((mStateFlags & 0x400) != 0) {
-        if ((mRectype & 1) != 0) {
+    if ((mStateFlags & FLAG_SHOW_MARKER) != 0) {
+        if ((mRectype & RECT_TOUCH) != 0) {
             mMarker.UpdateProximity(&mPos, mMsgId, 5.0f, 0, 0);
         }
-        mStateFlags &= ~0x400;
+        mStateFlags &= ~FLAG_SHOW_MARKER;
     } else {
         mMarker.UnregisterSpawnedObject();
     }
@@ -159,9 +159,9 @@ void CfGimmickJump::update() {
 
 // Pull landed players towards the landing point and turn them to face it.
 void CfGimmickJump::moveRiders() {
-    if ((mStateFlags & 0x380) != 0) {
+    if ((mStateFlags & FLAG_LANDS_ALL) != 0) {
         for (int i = 0; i < 3; i++) {
-            if ((mStateFlags & (0x80 << i)) != 0) {
+            if ((mStateFlags & (FLAG_RIDER1_LANDS << i)) != 0) {
                 bool done = true;
                 if (i == 0) {
                     CfGimmick::forbidControl();
@@ -169,8 +169,10 @@ void CfGimmickJump::moveRiders() {
                 CfObjectActor* actor = static_cast<CfObjectActor*>(CfGameManager::getPlayer(i));
                 if (actor != 0) {
                     CActParamAnimGame* anim = getRiderAnim(actor);
-                    if (anim != 0 && !anim->mFlags.test(2) && (anim->getMoveFlags() & 2) == 0) {
-                        anim->mMoveFlags = (anim->mMoveFlags & ~0xA0000) | 0x40000;
+                    if (anim != 0 && !anim->mFlags.test(2) &&
+                        (anim->getMoveFlags() & cf::CActParamAnimGame::MOVE_IN_WATER) == 0) {
+                        anim->mMoveFlags = (anim->mMoveFlags & ~(cf::CActParamAnimGame::MOVE_GROUNDED |
+                            cf::CActParamAnimGame::MOVE_LANDED)) | cf::CActParamAnimGame::MOVE_FALLING;
                         f32 step = 0.3f * gmScene->getFrameDelta();
                         f32 dx = step * mPullX[i];
                         f32 dz = step * mPullZ[i];
@@ -198,7 +200,7 @@ void CfGimmickJump::moveRiders() {
                     }
                 }
                 if (done) {
-                    mStateFlags &= ~(0x80 << i);
+                    mStateFlags &= ~(FLAG_RIDER1_LANDS << i);
                 }
             }
         }
@@ -208,20 +210,20 @@ void CfGimmickJump::moveRiders() {
 // State 0: wait until the pad is armed.
 void CfGimmickJump::tryFire() {
     mTimer = 0.0f;
-    if ((mRectype & 1) != 0) {
-        if ((mStateFlags & 0x800) != 0) {
+    if ((mRectype & RECT_TOUCH) != 0) {
+        if ((mStateFlags & FLAG_MESSAGE) != 0) {
             if (CfGimmick::isMessageSystemBusy() != 0) {
                 return;
             }
-            mStateFlags &= ~0x800;
+            mStateFlags &= ~FLAG_MESSAGE;
         } else if (isTouched(mMarker.mObject) != 0) {
             CfGimmick::postName(mMsgId);
-            mStateFlags |= 0x800;
+            mStateFlags |= FLAG_MESSAGE;
             return;
         }
     }
 
-    mStateFlags |= 0x400;
+    mStateFlags |= FLAG_SHOW_MARKER;
     if (mEventFlag == 0 || CfGimmick::isFlagSet(mEventFlag) != 0) {
         mState = STATE_START_LIFT;
         mTimer = 0.0f;
@@ -237,27 +239,27 @@ void CfGimmickJump::startLift() {
 
     if (gGimmickCheckers[mClCollider.kind](&mClCollider, actor->getPosVector(), &mPos) == 0) {
         mTimer = 0.0f;
-        mStateFlags &= ~0x2000;
+        mStateFlags &= ~FLAG_STOOD_LONG_ENOUGH;
         return;
     }
 
-    if (!testFlag(0x2000)) {
+    if (!testFlag(FLAG_STOOD_LONG_ENOUGH)) {
         if (mTimer >= mRiseWait) {
             mTimer = 0.0f;
-            mStateFlags |= 0x2000;
+            mStateFlags |= FLAG_STOOD_LONG_ENOUGH;
         } else {
             return;
         }
     }
 
-    if (!testFlag(1)) {
-        mStateFlags |= 0x400;
-        if ((mRectype & 8) == 0 &&
+    if (!testFlag(FLAG_LAUNCHING)) {
+        mStateFlags |= FLAG_SHOW_MARKER;
+        if ((mRectype & RECT_NO_TRIGGER) == 0 &&
             CfGimmick::checkTriggerGated(mRectype, &mCollider, &mPos, &mRot.x, mMarker.mObject) == 0) {
             mTimer = 0.0f;
             return;
         }
-        mStateFlags |= 1;
+        mStateFlags |= FLAG_LAUNCHING;
     }
 
     if (mTimer >= (f32)(mWait * 30)) {
@@ -265,7 +267,7 @@ void CfGimmickJump::startLift() {
         mEffectObj = static_cast<CfObjectEff*>(cf::CfGameManager::createMapEffect(mJumpEffect, 0));
         if (mEffectObj != 0) {
             mEffectObj->mListener = this;
-            if ((mEffectAttr & 0x10) != 0) {
+            if ((mEffectAttr & EFFECT_AT_GIMMICK) != 0) {
                 mEffectObj->setPos(&mPos);
                 mEffectObj->setRotY(mRot.y);
             }
@@ -282,7 +284,7 @@ void CfGimmickJump::startLift() {
             calcLiftSoundPos(&pos);
             mSoundHandle = CfGimmick::playSoundAtPosScaled(mJumpSe, &pos, 150.0f);
         }
-        mStateFlags &= ~1;
+        mStateFlags &= ~FLAG_LAUNCHING;
         mState = STATE_WAIT_LIFT;
     }
 }
@@ -311,13 +313,13 @@ void CfGimmickJump::runLift() {
 
         // Pick up players inside the rising collider.
         for (int i = 0; i < 3; i++) {
-            if ((mStateFlags & (2 << i)) == 0) {
+            if ((mStateFlags & (FLAG_RIDER1_ON << i)) == 0) {
                 CfObjectActor* actor = static_cast<CfObjectActor*>(CfGameManager::getPlayer(i));
                 if (actor != 0 && getRiderAnim(actor) != 0 &&
                     gGimmickCheckers[mLiftCollider.kind](&mLiftCollider, actor->getPosVector(),
                                                               &mPos) != 0 &&
                     actor->getPosVector()->y <= mLiftOffset + mPos.y) {
-                    mStateFlags |= 2 << i;
+                    mStateFlags |= FLAG_RIDER1_ON << i;
                     mRiderY[i] = actor->getPosVector()->y;
                 }
             }
@@ -328,7 +330,7 @@ void CfGimmickJump::runLift() {
 
     // Carry the riders up.
     for (int i = 0; i < 3; i++) {
-        if ((mStateFlags & (2 << i)) != 0 && (mStateFlags & (0x10 << i)) == 0) {
+        if ((mStateFlags & (FLAG_RIDER1_ON << i)) != 0 && (mStateFlags & (FLAG_RIDER1_AT_TOP << i)) == 0) {
             finished = false;
             CfObjectActor* actor = static_cast<CfObjectActor*>(CfGameManager::getPlayer(i));
             if (actor != 0) {
@@ -339,17 +341,17 @@ void CfGimmickJump::runLift() {
                                   actor->getPosVector()->z);
                     actor->setPos(&pos);
                     anim->setVelocityY(0.0f);
-                    anim->mMoveFlags |= 0x4000000;
+                    anim->mMoveFlags |= cf::CActParamAnimGame::MOVE_ON_JUMP_GIMMICK;
                     if (i == 0) {
                         CfGimmick::forbidControl();
                     }
 
                     if (mRiderY[i] >= mTop + mPos.y) {
-                        mStateFlags |= 0x10 << i;
-                        anim->mMoveFlags &= ~0x4000000;
-                        if (testFlag(0x1000)) {
+                        mStateFlags |= FLAG_RIDER1_AT_TOP << i;
+                        anim->mMoveFlags &= ~cf::CActParamAnimGame::MOVE_ON_JUMP_GIMMICK;
+                        if (testFlag(FLAG_HAS_LANDING)) {
                             // Head for the landing point.
-                            mStateFlags |= 0x80 << i;
+                            mStateFlags |= FLAG_RIDER1_LANDS << i;
                             mPullX[i] = mLandPos.x - actor->getPosVector()->x;
                             mPullZ[i] = mLandPos.z - actor->getPosVector()->z;
                             f32 len = nw4r::math::FSqrt(mPullX[i] * mPullX[i] + mPullZ[i] * mPullZ[i]);
@@ -362,7 +364,7 @@ void CfGimmickJump::runLift() {
                             }
                         }
                     } else {
-                        anim->mMoveFlags |= 0x4000000;
+                        anim->mMoveFlags |= cf::CActParamAnimGame::MOVE_ON_JUMP_GIMMICK;
                     }
                 }
             }
@@ -377,17 +379,18 @@ void CfGimmickJump::runLift() {
             mSoundHandle = 0;
         }
         for (int i = 0; i < 3; i++) {
-            if ((mStateFlags & (2 << i)) != 0 && (mStateFlags & (0x10 << i)) == 0) {
+            if ((mStateFlags & (FLAG_RIDER1_ON << i)) != 0 && (mStateFlags & (FLAG_RIDER1_AT_TOP << i)) == 0) {
                 CfObjectMove* player = CfGameManager::getPlayer(i);
                 if (player != 0) {
                     CActParamAnimGame* anim = player->mTarget[0];
                     if (anim != 0) {
-                        anim->mMoveFlags &= ~0x4000000;
+                        anim->mMoveFlags &= ~cf::CActParamAnimGame::MOVE_ON_JUMP_GIMMICK;
                     }
                 }
             }
         }
-        mStateFlags &= ~0x7E;
+        mStateFlags &= ~(FLAG_RIDER1_ON | FLAG_RIDER2_ON | FLAG_RIDER3_ON | FLAG_RIDER1_AT_TOP | FLAG_RIDER2_AT_TOP |
+            FLAG_RIDER3_AT_TOP);
     }
 }
 

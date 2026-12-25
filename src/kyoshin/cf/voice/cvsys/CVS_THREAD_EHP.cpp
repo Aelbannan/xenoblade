@@ -9,6 +9,7 @@
 #include "kyoshin/ObjListAccess.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/voice/CCharVoiceMan.hpp"
+#include "kyoshin/cf/CtrlObjectParam.hpp" // CharaId
 
 namespace cf {
 
@@ -88,26 +89,26 @@ void CVS_THREAD_EHP::startEhpVoice() {
         cf::CfObjectActor* rot = this->mRotatingVoiceHandles[this->mCurrentRotatingIndex];
         if (rot != NULL && rot->isDead() == 0) {
             switch (getVoiceMemberId(this->mOwnerActor)) {
-            case 1:
+            case cf::CHARA_SHULK:
                 voiceId = 0xAF1;
                 break;
-            case 2:
+            case cf::CHARA_REYN:
                 voiceId = 0xAF2;
                 break;
-            case 3:
+            case cf::CHARA_FIORA:
                 voiceId = 0xAF3;
                 break;
-            case 4:
+            case cf::CHARA_DUNBAN:
                 voiceId = 0xAF4;
                 break;
-            case 5:
+            case cf::CHARA_SHARLA:
                 voiceId = 0xAF5;
                 break;
-            case 6:
+            case cf::CHARA_RIKI:
                 voiceId =
                     (isVoicePair26(this->mRotatingVoiceHandles[this->mCurrentRotatingIndex], this->mOwnerActor) == 0) ? 0xAF6 : 0x450;
                 break;
-            case 7:
+            case cf::CHARA_MELIA:
                 voiceId = 0xAF7;
                 break;
             case 8:
@@ -241,7 +242,7 @@ cf::CVS_THREAD* selectEhpVoicePair(int a, int b) {
         return NULL;
     }
 
-    if (handle->hasActorStatus(0x803) == 0) {
+    if (handle->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE) == 0) {
         return NULL;
     }
 
@@ -264,7 +265,7 @@ cf::CVS_THREAD* selectEhpVoicePair(int a, int b) {
     return NULL;
 }
 
-// Voice 0xA8D while a living enemy is in the status 0x803. Always returns null.
+// Voice 0xA8D while a living enemy is in a battle. Always returns null.
 cf::CVS_THREAD* playEhpStartVoice(cf::CfObjectActor* voiceHandle) {
     reslist<cf::CfObject*>::iterator it;
     int played = 0;
@@ -281,7 +282,7 @@ cf::CVS_THREAD* playEhpStartVoice(cf::CfObjectActor* voiceHandle) {
     for (it = list->begin(); it != list->end(); ++it) {
         cf::CfObjectActor* handle = static_cast<cf::CfObjectActor*>(*it);
         if (handle->isDead() == 0) {
-            if (handle->hasActorStatus(0x803) != 0) {
+            if (handle->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE) != 0) {
                 played = 1;
                 break;
             }

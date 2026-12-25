@@ -97,6 +97,25 @@ char* BuildItemNameStr(u32 row);
 const char* GetBdatNameByNumId(const char* str);
 void ItemBlockSetDefaultFlags();
 
+// Column "type" in the marker table of a map: what the number in "marker" stands for. name-guess
+enum QuestMarkType {
+    QUEST_MARK_NPC = 1,
+    QUEST_MARK_POINT = 2,
+    QUEST_MARK_ENEMY = 3, // a place where enemies appear
+    QUEST_MARK_LANDMARK = 4,
+    QUEST_MARK_VALUABLE = 5, // row of FLD_valpoplist
+    QUEST_MARK_GIMMICK = 6
+};
+
+// The same column of "scmarkerlist", the marks of the story. name-guess
+enum StoryMarkType {
+    STORY_MARK_AREA = 1,
+    STORY_MARK_ENEMY = 2,
+    STORY_MARK_POINT = 3,
+    STORY_MARK_NPC = 4,
+    STORY_MARK_PC_NPC = 5 // a member of the party who stands there as npc
+};
+
 // --- people of FLD_npclist ---
 u8 getNpcSex(u32 row);
 u32 getNpcRace(u32 row); // group of the sex column: 1 to 5 (name-guess)

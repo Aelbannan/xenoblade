@@ -11,7 +11,7 @@ public:
     CVS_THREAD_HP(cf::CfObjectActor* handle, int voiceId)
         : mVoiceHandle(handle), mVoiceId(voiceId) {}
 
-    static CVS_THREAD_HP* create(cf::CfObjectActor* handle, int arg);
+    static CVS_THREAD_HP* create(cf::CfObjectActor* handle, int change);
 
     virtual void DetachThreadVoice(cf::CfObjectMove* voice);
     virtual int GetPriority();

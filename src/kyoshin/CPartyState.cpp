@@ -363,24 +363,24 @@ void CPartyState::refreshCursor() {
     char buf[0x28];
     sprintf(buf, "nul_pc%02d", mSlotPanes[(s8)mPartySelectIndex]);
     nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName(buf, true);
-    nw4r::math::VEC3 tmp = AccumPaneWorldPos(pane);
+    nw4r::math::VEC3 cursorPos = AccumPaneWorldPos(pane);
     if ((s8)mPartySelectIndex < 3) {
-        mCur22.PlacePaneByIndex(&tmp, 2);
+        mCur22.PlacePaneByIndex(&cursorPos, 2);
         mCur22.HighlightPane(2);
     } else {
-        mCur22.PlacePaneByIndex(&tmp, 3);
+        mCur22.PlacePaneByIndex(&cursorPos, 3);
         mCur22.HighlightPane(3);
     }
     if (mHighlightIndex >= 0) {
         sprintf(buf, "nul_pc%02d", mSlotPanes[mHighlightIndex]);
         nw4r::lyt::Pane* pane2 = mLayout->GetRootPane()->FindPaneByName(buf, true);
         nw4r::math::VEC3 slotPos = AccumPaneWorldPos(pane2);
-        tmp = slotPos;
+        cursorPos = slotPos;
         if (mHighlightIndex < 3) {
-            mCur22.PlacePaneByIndex(&tmp, 0);
+            mCur22.PlacePaneByIndex(&cursorPos, 0);
             mCur22.ShowPane(0, 1);
         } else {
-            mCur22.PlacePaneByIndex(&tmp, 1);
+            mCur22.PlacePaneByIndex(&cursorPos, 1);
             mCur22.ShowPane(1, 1);
         }
     }
@@ -427,33 +427,33 @@ void CPartyState::rebuildSelect() {
         u32 member = getPartyPcId(i);
         cf::CtrlObjectParamEntry* data = cf::CtrlObjectParamWork::getCharEntry(member);
         cf::CActorParam* s = &data->mParam;
-        s32 v0 = s->getLevel();
-        s32 v1 = s->getHp();
-        s32 v2 = s->getMaxHp();
-        s32 v3 = s->getExp();
-        s32 v4 = s->getLevelExp();
-        const char* v5 = s->getObjectName();
+        s32 level = s->getLevel();
+        s32 hp = s->getHp();
+        s32 maxHp = s->getMaxHp();
+        s32 exp = s->getExp();
+        s32 levelExp = s->getLevelExp();
+        const char* objectName = s->getObjectName();
 
         char levelText[0x20];
-        sprintf(levelText, "%02d", v0);
-        if (v0 >= 0x63) {
-            v3 = 0;
-            v4 = 0;
+        sprintf(levelText, "%02d", level);
+        if (level >= 0x63) {
+            exp = 0;
+            levelExp = 0;
         }
-        if (v1 > 0x270f) v1 = 0x270f;
-        if (v2 > 0x270f) v2 = 0x270f;
+        if (hp > 0x270f) hp = 0x270f;
+        if (maxHp > 0x270f) maxHp = 0x270f;
         sprintf(pcPaneName, "txt_pc%02dvalue700", mSlotPanes[i]);
         LayoutSetTextBoxText(mLayout, pcPaneName, levelText, 0);
         sprintf(pcPaneName, "txt_pc%02dvalue703", mSlotPanes[i]);
-        setLayoutTextBoxNumber(mLayout, pcPaneName, v1);
+        setLayoutTextBoxNumber(mLayout, pcPaneName, hp);
         sprintf(pcPaneName, "txt_pc%02dvalue704", mSlotPanes[i]);
-        setLayoutTextBoxNumber(mLayout, pcPaneName, v2);
+        setLayoutTextBoxNumber(mLayout, pcPaneName, maxHp);
         sprintf(pcPaneName, "txt_pc%02dpara705", mSlotPanes[i]);
-        LayoutSetTextBoxFmtValue(mLayout, pcPaneName, v5, 0);
+        LayoutSetTextBoxFmtValue(mLayout, pcPaneName, objectName, 0);
         sprintf(pcPaneName, "pic_gage_skl%02d", mSlotPanes[i]);
         scaleSlotPane(member, pcPaneName);
         sprintf(pcPaneName, "pic_gage_exp%02d", mSlotPanes[i]);
-        positionPane((float)v3, (float)v4, member, pcPaneName);
+        positionPane((float)exp, (float)levelExp, member, pcPaneName);
 
         if (i >= 3) {
             u16 id = BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, "icon_type2", member);
@@ -490,9 +490,9 @@ void CPartyState::rebuildSelect() {
             pane->SetVisible(false);
             continue;
         }
-        u8 m2 = getPartyNpcId(k);
-        if (m2 == 0) continue;
-        u16 id = BdatGetU16Direct(::cf::CfBdat::spFldNpcListFileData, "rlt_texture", m2);
+        u8 npcId = getPartyNpcId(k);
+        if (npcId == 0) continue;
+        u16 id = BdatGetU16Direct(::cf::CfBdat::spFldNpcListFileData, "rlt_texture", npcId);
         char* name = MakeTplNameSysFile(id);
         TPLPalette* tex = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, 0));
         if (tex != NULL) {
@@ -560,9 +560,9 @@ void CPartyState::scaleSlotPane(u16 memberIdx, const char* paneName) {
     nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName(paneName, true);
     if (pane != NULL) {
         float width = 82.0f * ratio;
-        nw4r::lyt::Size tmp = pane->GetSize();
-        tmp.width = width;
-        pane->SetSize(tmp);
+        nw4r::lyt::Size paneSize = pane->GetSize();
+        paneSize.width = width;
+        pane->SetSize(paneSize);
     }
 }
 
@@ -578,9 +578,9 @@ void CPartyState::positionPane(float value, float max, u32 member, const char* n
         u8 idx = 10.0f * ratio * 0.5f;
         CPartyStateFiveFloats table = sPartyPanePositions;
         float width = 14.0f * ratio + table.f[idx];
-        nw4r::lyt::Size tmp = pane->GetSize();
-        tmp.width = width;
-        pane->SetSize(tmp);
+        nw4r::lyt::Size paneSize = pane->GetSize();
+        paneSize.width = width;
+        pane->SetSize(paneSize);
     }
 }
 
@@ -627,26 +627,26 @@ bool CPartyState::OnFileEvent(CEventFile* pEventFile) {
         mLayout->SetAnimationEnable(mAnimTrans1, true);
         mLayout->Animate(0);
 
-        char* s2 = BdatTouchStringCell("MNU_party", "name", 2);
-        char* s3 = BdatTouchStringCell("MNU_party", "name", 3);
-        char* s4 = BdatTouchStringCell("MNU_party", "name", 4);
+        char* firstLabel = BdatTouchStringCell("MNU_party", "name", 2);
+        char* secondLabel = BdatTouchStringCell("MNU_party", "name", 3);
+        char* thirdLabel = BdatTouchStringCell("MNU_party", "name", 4);
         BdatTouchStringCell("MNU_party", "name", 5);
         for (u8 i = 1; i <= 7; i++) {
             char paneName[0x20];
             sprintf(paneName, "txt_pc%02dpara700", i);
-            LayoutSetTextBoxFmtValue(mLayout, paneName, s2, 0);
+            LayoutSetTextBoxFmtValue(mLayout, paneName, firstLabel, 0);
             sprintf(paneName, "txt_pc%02dpara703", i);
-            LayoutSetTextBoxFmtValue(mLayout, paneName, s3, 0);
+            LayoutSetTextBoxFmtValue(mLayout, paneName, secondLabel, 0);
             sprintf(paneName, "txt_pc%02dpara704", i);
-            LayoutSetTextBoxFmtValue(mLayout, paneName, s4, 0);
+            LayoutSetTextBoxFmtValue(mLayout, paneName, thirdLabel, 0);
         }
         refreshHeader();
-        char* s8 = BdatTouchStringCell("MNU_party", "name", 8);
+        char* moneyUnit = BdatTouchStringCell("MNU_party", "name", 8);
         char moneyText[0x20];
-        sprintf(moneyText, "%d%s", CItemBlock::getMoney(), s8);
+        sprintf(moneyText, "%d%s", CItemBlock::getMoney(), moneyUnit);
         LayoutSetTextBoxText(mLayout, "txt_othval01", moneyText, 0);
-        char* s9 = BdatTouchStringCell("MNU_party", "name", 9);
-        LayoutSetTextBoxFmtValue(mLayout, "txt_othunit02", s9, 0);
+        char* otherUnit = BdatTouchStringCell("MNU_party", "name", 9);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_othunit02", otherUnit, 0);
 
         mCur22 = CCur22(mArcResAcc);
         mCur22.initLayout();
